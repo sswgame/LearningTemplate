@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/UserSettings/Model/UserSettingsViewModel.h"
 #include "Editor/Panels/UserSettings/UserSettingsPanel.h"
@@ -32,7 +32,7 @@ namespace sw::editor
                 const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
                 {
-                    (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kPanelID, true );
+                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kPanelID, true );
                     return test::TestStep::WaitStable;
                 }
 
@@ -41,7 +41,7 @@ namespace sw::editor
                 const uint32                          categoryIndex = ( stepIndex - 1 ) / 2;
                 if ( categoryIndex >= static_cast<uint32>( listCategory.size() ) )
                 {
-                    (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kPanelID, false );
+                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kPanelID, false );
                     return test::TestStep::Done;
                 }
                 if ( ( stepIndex % 2 ) == 1 )

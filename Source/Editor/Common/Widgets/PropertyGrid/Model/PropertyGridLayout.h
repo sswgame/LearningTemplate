@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Foundation/Reflection/TextAddress.h"
+#include "Foundation/Reflection/TypedAddress.h"
 
 namespace sw
 {

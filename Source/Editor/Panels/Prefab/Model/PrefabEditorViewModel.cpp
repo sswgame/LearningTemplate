@@ -213,24 +213,24 @@ namespace sw::editor
         return true;
     }
 
-    PrefabFrameExit PrefabEditorViewModel::exitFrame( AssetWriter& writer, Scene* pScene, EditorSelectionSubsystem& selection, bool bSaveToPrefab )
+    PrefabExitResult PrefabEditorViewModel::exitPrefabLevel( AssetWriter& writer, Scene* pScene, EditorSelectionSubsystem& selection, bool bSaveToPrefab )
     {
         GameObjectManager*          pManager = Scene::findObjectManager( pScene );
         const PrefabIsolationFrame* pFrame   = _pIsolation->getFrame();
         if ( pManager == nullptr || pFrame == nullptr )
-            return PrefabFrameExit::Failed;
+            return PrefabExitResult::Failed;
 
         const PrefabIsolationFrame frame = *pFrame;
         GameObject*                pRoot = pManager->findGameObjectByID( frame._rootObjectID );
 
         // 저장하지 못하면(루트를 잃은 것도) 나가지 않는다. 나가면 편집한 프리팹 내용이 저장 없이 사라진다.
-        if ( bSaveToPrefab && saveFrame( writer, pScene ) == false )
+        if ( bSaveToPrefab && savePrefabLevel( writer, pScene ) == false )
         {
             SW_LOG_ERROR_ID( "PrefabEditorPanel.PrefabWindowCouldNot", "Prefab window could not save '%#' - still editing it", frame._prefabPath.c_str() );
-            return PrefabFrameExit::Failed;
+            return PrefabExitResult::Failed;
         }
         if ( _pIsolation->getDepth() <= 1 )
-            return PrefabFrameExit::DocumentStep;
+            return PrefabExitResult::DocumentStep;
 
         PrefabIsolationFrame popped;
         (void)_pIsolation->pop( pManager, popped );
@@ -241,10 +241,10 @@ namespace sw::editor
             EditorObjectRemoval::remove( *pManager, pRoot );
         }
         selection.selectObject( pManager->findGameObjectByID( _pIsolation->getRootObjectID() ) );
-        return PrefabFrameExit::PoppedNested;
+        return PrefabExitResult::PoppedNested;
     }
 
-    bool PrefabEditorViewModel::saveFrame( AssetWriter& writer, Scene* pScene )
+    bool PrefabEditorViewModel::savePrefabLevel( AssetWriter& writer, Scene* pScene )
     {
         GameObjectManager*          pManager = Scene::findObjectManager( pScene );
         const PrefabIsolationFrame* pFrame   = _pIsolation->getFrame();

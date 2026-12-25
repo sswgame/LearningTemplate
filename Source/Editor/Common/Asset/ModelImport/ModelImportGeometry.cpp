@@ -190,7 +190,7 @@ namespace sw::editor
         {
             case NormalVector::Unit:
             {
-                return transformed.normalizeOr( float3{}, MathUtil::kEpsilon );
+                return transformed.normalizedOr( float3{}, MathUtil::kEpsilon );
             }
             case NormalVector::Delta:
             {
@@ -660,7 +660,7 @@ namespace sw::editor
         {
             const ModelImportUtil::ImportVertex* arrCorner[3] = { &inoutMesh._listVertex[listIndex[triangleStart]], &inoutMesh._listVertex[listIndex[triangleStart + 1]],
                                                                   &inoutMesh._listVertex[listIndex[triangleStart + 2]] };
-            const float3                         faceNormal   = ( ( arrCorner[1]->_position - arrCorner[0]->_position ).cross( arrCorner[2]->_position - arrCorner[0]->_position ) ).normalizeOr( float3{}, MathUtil::kEpsilon );
+            const float3                         faceNormal   = ( ( arrCorner[1]->_position - arrCorner[0]->_position ).cross( arrCorner[2]->_position - arrCorner[0]->_position ) ).normalizedOr( float3{}, MathUtil::kEpsilon );
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
                 const uint32 source  = listIndex[triangleStart + corner];
@@ -699,7 +699,7 @@ namespace sw::editor
         }
     }
 
-    bool ModelImportGeometry::makeLODLevels( const BakeStageKey<MeshLODLevel>& /*key*/, const ModelImportUtil::ImportMesh& mesh, const ModelImportRule& rule, string_view sourcePath, uint32 skinBoneCount, vector<MeshLODLevel>& outListLevel )
+    bool ModelImportGeometry::makeLODLevels( const BakeStepKey<MeshLODLevel>& /*key*/, const ModelImportUtil::ImportMesh& mesh, const ModelImportRule& rule, string_view sourcePath, uint32 skinBoneCount, vector<MeshLODLevel>& outListLevel )
     {
         outListLevel.clear();
         if ( rule._listLOD.empty() )

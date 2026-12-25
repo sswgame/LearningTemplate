@@ -235,7 +235,7 @@ namespace sw
         io.value( _nextID );
         uint32 listingCount = static_cast<uint32>( _listListing.size() );
         io.count( AuctionHouseInternal::kListingMinBytes, listingCount );
-        if ( io.check( 0 < _nextID ) == false || io.isOk() == false )
+        if ( io.validate( 0 < _nextID ) == false || io.isOk() == false )
             return;
         if ( io.isReading() )
             _listListing.assign( listingCount, AuctionListing{} );
@@ -256,7 +256,7 @@ namespace sw
             const bool bAmountValid = bPricesValid && bMoneyValid;
             const bool bEntryValid  = bIDValid && listing._piece.isEmpty() == false;
             const bool bValid       = bAmountValid && bEntryValid;
-            if ( io.check( bValid ) == false || io.isOk() == false )
+            if ( io.validate( bValid ) == false || io.isOk() == false )
                 return;
         }
         uint32 mailCount = static_cast<uint32>( _listMail.size() );
@@ -270,7 +270,7 @@ namespace sw
             Inventory::serializeSlot( io, mail._piece );
             io.value( mail._owner );
             io.value( mail._money );
-            if ( io.check( 0 <= mail._money ) == false || io.isOk() == false )
+            if ( io.validate( 0 <= mail._money ) == false || io.isOk() == false )
                 return;
         }
         uint32 saleCount = static_cast<uint32>( _listSale.size() );
@@ -283,7 +283,7 @@ namespace sw
         {
             io.value( sale._itemID );
             io.value( sale._unitPrice );
-            if ( io.check( 0 <= sale._unitPrice ) == false || io.isOk() == false )
+            if ( io.validate( 0 <= sale._unitPrice ) == false || io.isOk() == false )
                 return;
         }
     }

@@ -29,9 +29,9 @@ namespace
     // CitySimulation 의 PROPERTY( RuntimeState ) 칸 이름
     constexpr const char* kFieldStepCount = "_stepCount";
 
-    sw::CityStep getStepCount( const sw::CitySimulation& city )
+    sw::CityStepCount getStepCount( const sw::CitySimulation& city )
     {
-        return sw::test::ReflectedFieldRead::readReference<sw::CityStep>( city, kFieldStepCount );
+        return sw::test::ReflectedFieldRead::readReference<sw::CityStepCount>( city, kFieldStepCount );
     }
 
     constexpr int32       kCitySize   = 4;
@@ -176,7 +176,7 @@ namespace
             if ( made.has_value() == false )
                 return false;
             sw::CitySimulation&       reflected                                                 = *made;
-            sw::test::ReflectedFieldRead::edit<sw::CityStep>( reflected, "_stepCount" )   = sw::CityStep{ _stepTicks };
+            sw::test::ReflectedFieldRead::edit<sw::CityStepCount>( reflected, "_stepCount" )   = sw::CityStepCount{ _stepTicks };
             sw::test::ReflectedFieldRead::edit<float32>( reflected, "_floodFertility" )   = _floodFertility;
             sw::test::ReflectedFieldRead::edit<float32>( reflected, "_wageDebt" )         = _wageDebt;
             sw::test::ReflectedFieldRead::edit<int32>( reflected, "_monthIncome" )        = 0;
@@ -199,7 +199,7 @@ namespace
 
         SW_DECLARE_STATE_IO_IN_PLACE()
         {
-            if ( io.check( _city.has_value() ) == false )
+            if ( io.validate( _city.has_value() ) == false )
                 return;
             io.value( *_city );
             io.value( *_pWallet );

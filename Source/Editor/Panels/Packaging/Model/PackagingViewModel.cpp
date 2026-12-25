@@ -178,7 +178,7 @@ namespace sw::editor
 
     namespace
     {
-        struct PackagingProgressParserInternal
+        struct PackagingViewModelInternal
         {
             static constexpr string_view kPrefix     = "[package] ";
             static constexpr string_view kStepWord   = "step ";
@@ -245,7 +245,7 @@ namespace sw::editor
 
     bool PackagingProgress::parseLine( string_view line, PackagingProgress& inoutProgress )
     {
-        using Internal            = PackagingProgressParserInternal;
+        using Internal            = PackagingViewModelInternal;
         const string_view trimmed = StringUtil::trim( line );
         if ( StringUtil::startsWith( trimmed, Internal::kPrefix ) == false )
             return false;

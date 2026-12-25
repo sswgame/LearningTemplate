@@ -15,7 +15,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorPreviewViewportViewInternal
+        struct EditorPreviewViewportInternal
         {
             static constexpr float32 kRotateRadiansPerPixel = 0.01f;
             /** @brief 자유 카메라에서 휠 한 칸이 시선 방향으로 옮기는 거리(m)입니다. */
@@ -43,8 +43,8 @@ namespace sw::editor
             const EditorPointerState pointer = EditorInputGUI::getPointerState();
             if ( pointer.isDown( EditorMouseButton::Left ) )
             {
-                _orbitYaw -= pointer._delta._x * EditorPreviewViewportViewInternal::kRotateRadiansPerPixel;
-                _orbitPitch = MathUtil::clamp( _orbitPitch + pointer._delta._y * EditorPreviewViewportViewInternal::kRotateRadiansPerPixel,
+                _orbitYaw -= pointer._delta._x * EditorPreviewViewportInternal::kRotateRadiansPerPixel;
+                _orbitPitch = MathUtil::clamp( _orbitPitch + pointer._delta._y * EditorPreviewViewportInternal::kRotateRadiansPerPixel,
                                                -kMaxPitch, kMaxPitch );
             }
             float3 forward{};
@@ -55,7 +55,7 @@ namespace sw::editor
             if ( pointer._wheel != 0.0f && _bFreeCamera )
             {
                 // 자유 카메라의 휠은 시선 방향으로 움직인다(줌인 = 앞으로, 휠 한 눈금 고정 거리).
-                _freeEye += forward * ( pointer._wheel * EditorPreviewViewportViewInternal::kFreeMoveMetersPerWheel );
+                _freeEye += forward * ( pointer._wheel * EditorPreviewViewportInternal::kFreeMoveMetersPerWheel );
             }
             else if ( pointer._wheel != 0.0f )
             {
@@ -63,7 +63,7 @@ namespace sw::editor
             }
             if ( pointer.isDown( EditorMouseButton::Middle ) )
             {
-                const float32 scale = EditorOrbitMath::panWorldPerPixel( _orbitDistance, _fieldOfViewY, size._y );
+                const float32 scale = EditorOrbitMath::computePanWorldPerPixel( _orbitDistance, _fieldOfViewY, size._y );
                 const float3  pan   = right * ( -pointer._delta._x * scale ) + up * ( pointer._delta._y * scale );
                 _orbitTarget += pan;
                 if ( _bFreeCamera )

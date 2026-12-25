@@ -121,7 +121,7 @@ namespace sw
 
     MetroidvaniaGameModeComponent::~MetroidvaniaGameModeComponent() = default;
 
-    MetroidvaniaRun::MetroidvaniaRun( MetroidvaniaAbilitySet&& abilities, MetroidvaniaMapState&& mapState, MetroidvaniaDeathRestState&& deathRest, MetroidvaniaTrinketLoadout&& loadout, MetroidvaniaDuelist&& player )
+    MetroidvaniaGameState::MetroidvaniaGameState( MetroidvaniaAbilitySet&& abilities, MetroidvaniaMapState&& mapState, MetroidvaniaRespawnState&& deathRest, MetroidvaniaCharmLoadout&& loadout, MetroidvaniaCombatant&& player )
         : _abilities{ std::move( abilities ) }
         , _mapState{ std::move( mapState ) }
         , _deathRest{ std::move( deathRest ) }
@@ -130,24 +130,24 @@ namespace sw
     {
     }
 
-    optional<MetroidvaniaRun> MetroidvaniaRun::make( const MetroidvaniaCatalog& catalog, const ItemCatalog& items, AreaGraph& graph, Wallet& wallet, const LootCatalog* pLoot )
+    optional<MetroidvaniaGameState> MetroidvaniaGameState::make( const MetroidvaniaCatalog& catalog, const ItemCatalog& items, AreaGraph& graph, Wallet& wallet, const LootCatalog* pLoot )
     {
         // 하나라도 못 만들면 아무것도 돌려주지 않는다 — 까닭은 그 상태가 오류로 남겼다.
-        optional<MetroidvaniaDuelist> player = MetroidvaniaDuelist::make( catalog );
+        optional<MetroidvaniaCombatant> player = MetroidvaniaCombatant::make( catalog );
         if ( player.has_value() == false )
             return nullopt;
-        optional<MetroidvaniaDeathRestState> deathRest = MetroidvaniaDeathRestState::make( catalog, wallet, pLoot ); // 적이 표를 적었는데 @p pLoot 가 없거나 표가 없으면 여기서 멈춘다
+        optional<MetroidvaniaRespawnState> deathRest = MetroidvaniaRespawnState::make( catalog, wallet, pLoot ); // 적이 표를 적었는데 @p pLoot 가 없거나 표가 없으면 여기서 멈춘다
         if ( deathRest.has_value() == false )
             return nullopt;
-        optional<MetroidvaniaTrinketLoadout> loadout = MetroidvaniaTrinketLoadout::make( catalog, items );
+        optional<MetroidvaniaCharmLoadout> loadout = MetroidvaniaCharmLoadout::make( catalog, items );
         if ( loadout.has_value() == false )
             return nullopt;
-        return optional<MetroidvaniaRun>{
-            MetroidvaniaRun{ MetroidvaniaAbilitySet{ catalog }, MetroidvaniaMapState{ catalog, graph }, std::move( *deathRest ), std::move( *loadout ), std::move( *player ) }
+        return optional<MetroidvaniaGameState>{
+            MetroidvaniaGameState{ MetroidvaniaAbilitySet{ catalog }, MetroidvaniaMapState{ catalog, graph }, std::move( *deathRest ), std::move( *loadout ), std::move( *player ) }
         };
     }
 
-    void MetroidvaniaRun::serializeState( StateIO& io )
+    void MetroidvaniaGameState::serializeState( StateIO& io )
     {
         // 능력은 싣지 않는다 — 플래그가 정본이고 읽은 뒤 `restoreFromFlags` 로 되살린다(디렉터 `serializeGameState`).
         io.value( _mapState );
@@ -241,7 +241,7 @@ namespace sw
 
     optional<MetroidvaniaEnemy> MetroidvaniaGameModeComponent::makeEnemy( const hashed_string& spawnID, const hashed_string& enemyID, const float2& position ) const
     {
-        optional<MetroidvaniaDuelist> duelist = MetroidvaniaDuelist::make( *_pCatalog );
+        optional<MetroidvaniaCombatant> duelist = MetroidvaniaCombatant::make( *_pCatalog );
         if ( duelist.has_value() == false )
             return nullopt;
         MetroidvaniaEnemy enemy{ std::move( *duelist ) };
@@ -287,7 +287,7 @@ namespace sw
         _graph = *_pAreas;
         _graph.resetState();
         _flags.clear();
-        optional<MetroidvaniaRun> run = MetroidvaniaRun::make( *_pCatalog, *_pItemCatalog, _graph, _wallet, _pLootCatalog.get() );
+        optional<MetroidvaniaGameState> run = MetroidvaniaGameState::make( *_pCatalog, *_pItemCatalog, _graph, _wallet, _pLootCatalog.get() );
         if ( run.has_value() == false )
             return false;
         _run.emplace( std::move( *run ) );
@@ -345,9 +345,9 @@ namespace sw
         return true;
     }
 
-    bool MetroidvaniaGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    bool MetroidvaniaGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return answerCameraFocus( toAbsolute( _motor.getPosition() )._value, outFocusObject, outFocusPosition );
+        return tryGetCameraFocus( toAbsolute( _motor.getPosition() )._value, outFocusObject, outFocusPosition );
     }
 
     optional<int32> MetroidvaniaGameModeComponent::findSiteInReach() const
@@ -370,12 +370,12 @@ namespace sw
     void MetroidvaniaGameModeComponent::stepMovement( StepSeconds step )
     {
         PlatformerInput input;
-        input._move          = _command._move;
-        input._bJumpHeld     = _command._bJumpHeld;
-        input._bJumpPressed  = _command._bJumpPressed;
-        input._bDashPressed  = _command._bDashPressed;
-        MetroidvaniaRun& run = requireRun();
-        input                = run._abilities.filterInput( input );
+        input._move                = _command._move;
+        input._bJumpHeld           = _command._bJumpHeld;
+        input._bJumpPressed        = _command._bJumpPressed;
+        input._bDashPressed        = _command._bDashPressed;
+        MetroidvaniaGameState& run = requireRun();
+        input                      = run._abilities.filterInput( input );
         if ( _focusedDuration > Duration::zero() )
         {
             input = PlatformerInput{}; // 집중하는 동안은 서 있는다
@@ -392,13 +392,13 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::hitEnemy( MetroidvaniaEnemy& enemy, const MetroidvaniaSwing& strength )
     {
-        MetroidvaniaRun& run = requireRun();
-        StatBlock        stats;
+        MetroidvaniaGameState& run = requireRun();
+        StatBlock              stats;
         run._loadout.mergeStats( stats );
         const StrikeRules&          rules       = _pCatalog->findEnemy( enemy._enemyID )->_strike;
         const MetroidvaniaCrestDef* pCrest      = findCurrentCrest();
         const float32               damageScale = strength._damageScale * run._loadout.computeSynergyDamageScale() * ( pCrest != nullptr ? pCrest->_damageScale : 1.0f );
-        HealthStateMachine&         health      = enemy._duelist.getHealthMachine();
+        HealthStateMachine&         health      = enemy._duelist.getHealthStateMachine();
         if ( enemy._strike.tryExecute( rules, health, nullopt ) )
         {
             ++_executionCount;
@@ -455,8 +455,8 @@ namespace sw
             _bRushRoundWon = SW_TRUE; // 도전 상대는 처치 기록 · 통화 · 의뢰 · 플래그가 없다
             return;
         }
-        MetroidvaniaRun& run = requireRun();
-        ItemStackList    drops;
+        MetroidvaniaGameState& run = requireRun();
+        ItemStackList          drops;
         (void)run._deathRest.recordKill( enemy._spawnID, enemy._enemyID, _flags, _random, drops );
         const MetroidvaniaQuestDef* pQuest = _pCatalog->findQuest( _quest );
         if ( pQuest != nullptr && pQuest->_enemy == enemy._enemyID )
@@ -469,7 +469,7 @@ namespace sw
 
     bool MetroidvaniaGameModeComponent::carveNearby()
     {
-        MetroidvaniaRun& run = requireRun();
+        MetroidvaniaGameState& run = requireRun();
         for ( MetroidvaniaEnemy& enemy : _listEnemy )
         {
             if ( enemy._bRush == SW_TRUE || float2::getDistanceSquared( enemy._position, _motor.getPosition() ) > _markerReach * _markerReach )
@@ -496,7 +496,7 @@ namespace sw
 
     bool MetroidvaniaGameModeComponent::grantCharm( const hashed_string& itemID )
     {
-        MetroidvaniaRun& run = requireRun();
+        MetroidvaniaGameState& run = requireRun();
         if ( run._loadout.grantCharm( itemID ) == false )
             return false;
         (void)run._loadout.equip( itemID ); // 슬롯이 모자라면 가방에 남는다
@@ -511,7 +511,7 @@ namespace sw
         const MetroidvaniaSiteDef* const pSite = _pCatalog->findSite( _listSitePlacement[static_cast<size_t>( *found )]._siteID.key() );
         if ( pSite != nullptr && pSite->_bRest )
         {
-            MetroidvaniaTrinketLoadout&  loadout   = requireRun()._loadout;
+            MetroidvaniaCharmLoadout&    loadout   = requireRun()._loadout;
             const vector<hashed_string>& listOwned = loadout.getOwned();
             if ( listOwned.empty() )
                 return;
@@ -565,7 +565,7 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::stepPlayerCombat( StepSeconds step )
     {
-        MetroidvaniaRun& run = requireRun();
+        MetroidvaniaGameState& run = requireRun();
         // 넘겨 낀 부적의 대가(아니면 1) x 난이도
         run._player.setDamageTakenScale( run._loadout.computeDamageTakenScale() * ContentRulesComponent::computeDifficultyScale( getOwner().getManager(), _listDifficultyScale ) );
         run._player.setGuarding( _command._bGuardHeld == SW_TRUE );
@@ -583,7 +583,7 @@ namespace sw
         }
         stepHeavyAttack( step );
         if ( _command._bFlaskPressed == SW_TRUE )
-            (void)run._deathRest.drinkFlask( run._player.getHealthMachine() ); // 충전이 없으면 할 일이 없다
+            (void)run._deathRest.drinkFlask( run._player.getHealthStateMachine() ); // 충전이 없으면 할 일이 없다
         const MetroidvaniaRules&    rules     = _pCatalog->getRules();
         const MetroidvaniaCrestDef* pCrest    = findCurrentCrest();
         const bool                  bCanStand = _motor.isGrounded() || ( pCrest != nullptr && pCrest->_bAirFocus );
@@ -591,7 +591,7 @@ namespace sw
         if ( MetroidvaniaSoulRule::advanceFocus( _soul, _focusedDuration, bFocusing, Duration::fromSeconds( step.count() ), rules._focusCost, rules._focusTime ) )
         {
             ++_focusCount;
-            (void)run._player.getHealthMachine().heal( rules._focusHeal ); // 가득 차 있으면 영혼만 쓴다(할로우 나이트)
+            (void)run._player.getHealthStateMachine().heal( rules._focusHeal ); // 가득 차 있으면 영혼만 쓴다(할로우 나이트)
         }
     }
 
@@ -627,16 +627,16 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::stepEnemies( StepSeconds step )
     {
-        MetroidvaniaRun& run = requireRun();
+        MetroidvaniaGameState& run = requireRun();
         for ( MetroidvaniaEnemy& enemy : _listEnemy )
         {
             if ( isFighting( enemy ) == false )
                 continue;
             enemy._duelist.update( step );
-            enemy._duelist.getHealthMachine().discardEvents();
+            enemy._duelist.getHealthStateMachine().discardEvents();
             (void)enemy._cooldown.update( step ); // 끝났는지는 아래 isActive 로 본다
             (void)enemy._stagger.update( step );
-            const bool bStaggered = enemy._duelist.getHealthMachine().isPoiseBroken() || enemy._stagger.isActive();
+            const bool bStaggered = enemy._duelist.getHealthStateMachine().isPoiseBroken() || enemy._stagger.isActive();
             const bool bGuards    = _pCatalog->findEnemy( enemy._enemyID )->_bGuard && enemy._startup.isActive() == false && bStaggered == false;
             enemy._duelist.setGuarding( bGuards );
             const bool bInReach = float2::getDistanceSquared( enemy._position, _motor.getPosition() ) <= _enemyReach * _enemyReach;
@@ -710,7 +710,7 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::collectPickup( const hashed_string& pickupID )
     {
-        MetroidvaniaRun&                   run     = requireRun();
+        MetroidvaniaGameState&             run     = requireRun();
         const MetroidvaniaPickupDef* const pPickup = run._mapState.collectPickup( pickupID );
         if ( pPickup == nullptr )
             return;
@@ -734,9 +734,9 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::stepMarkers()
     {
-        MetroidvaniaRun&     run      = requireRun();
-        const float2         position = _motor.getPosition();
-        const AreaDef* const pArea    = _graph.findAreaAt( position );
+        MetroidvaniaGameState& run      = requireRun();
+        const float2           position = _motor.getPosition();
+        const AreaDef* const   pArea    = _graph.findAreaAt( position );
         if ( pArea != nullptr && pArea->_id != _area )
         {
             _area = pArea->_id;
@@ -753,8 +753,8 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::restAt( const MetroidvaniaSiteDef& site )
     {
-        MetroidvaniaRun& run = requireRun();
-        if ( run._deathRest.rest( site._id, run._player.getHealthMachine() ) == false )
+        MetroidvaniaGameState& run = requireRun();
+        if ( run._deathRest.rest( site._id, run._player.getHealthStateMachine() ) == false )
             return;
         refillTool();
         _tools.clear();
@@ -779,8 +779,8 @@ namespace sw
         const MetroidvaniaSiteDef* const pSite  = _pCatalog->findSite( siteID );
         if ( pSite == nullptr )
             return;
-        MetroidvaniaRun& run     = requireRun();
-        const bool       bOpened = run._mapState.activateSite( siteID );
+        MetroidvaniaGameState& run     = requireRun();
+        const bool             bOpened = run._mapState.activateSite( siteID );
         if ( pSite->_quest.empty() == false )
         {
             useBoard( pSite->_quest );
@@ -900,10 +900,10 @@ namespace sw
             ++_toolHitCount;
             getSoundQueue().queueEvent( _enemyHitSound );
             splashInk( enemy._position );
-            if ( enemy._duelist.getHealthMachine().isAlive() == false )
+            if ( enemy._duelist.getHealthStateMachine().isAlive() == false )
                 settleKill( enemy );
         }
-        for ( ProjectileState& tool : _tools.accessProjectiles() )
+        for ( ProjectileState& tool : _tools.getMutableProjectiles() )
         {
             const MetroidvaniaToolDef* pTool = _pCatalog->findTool( tool._defID );
             const bool                 bTurn = tool._payload == 1u && pTool != nullptr && tool._travelled >= pTool->_range;
@@ -989,7 +989,7 @@ namespace sw
             return;
         if ( _pCatalog->findRush( _rush )->_listRound[static_cast<size_t>( _rushRound )]._bHeal )
         {
-            HealthStateMachine& health = requireRun()._player.getHealthMachine();
+            HealthStateMachine& health = requireRun()._player.getHealthStateMachine();
             (void)health.heal( health.getSettings()._maxHealth );
             refillTool();
         }
@@ -1036,10 +1036,10 @@ namespace sw
         if ( bInExplorePhase == false )
             return false;
         // 죽음은 시체 · 되살아날 곳 · 물약 · 적 부활을 한 번에 정하고 체력을 되살린다(키트 계약) — 몸은 기다린 뒤 세운다.
-        MetroidvaniaRun&           run = requireRun();
+        MetroidvaniaGameState&     run = requireRun();
         static const hashed_string s_deathPenaltyRule( "death_penalty" );
         const bool                 bDropCurrency = ContentRulesComponent::isRuleOn( getOwner().getManager(), s_deathPenaltyRule );
-        (void)run._deathRest.die( _area, _motor.getPosition(), run._player.getHealthMachine(), bDropCurrency );
+        (void)run._deathRest.die( _area, _motor.getPosition(), run._player.getHealthStateMachine(), bDropCurrency );
         (void)populateEnemies( _listEnemy ); // 카탈로그 규칙은 판을 열 때 받아들여졌다
         refillTool();
         _tools.clear();
@@ -1068,16 +1068,16 @@ namespace sw
         stepSideInputs( step );
         stepTools( step );
         stepRush();
-        MetroidvaniaRun& run              = requireRun();
-        const bool       bKilledByTerrain = _motor.getPosition()._y < _fallY || _motor.hasEvent( PlatformerEvent::kTouchedHazard );
+        MetroidvaniaGameState& run              = requireRun();
+        const bool             bKilledByTerrain = _motor.getPosition()._y < _fallY || _motor.hasEvent( PlatformerEvent::kTouchedHazard );
         if ( bKilledByTerrain )
-            run._player.getHealthMachine().kill();
-        if ( run._player.getHealthMachine().isAlive() == false )
+            run._player.getHealthStateMachine().kill();
+        if ( run._player.getHealthStateMachine().isAlive() == false )
         {
             (void)killPlayer();
             return;
         }
-        run._player.getHealthMachine().discardEvents();
+        run._player.getHealthStateMachine().discardEvents();
         stepMarkers();
         if ( _command._bUsePressed == SW_TRUE && carveNearby() == false )
             interactWithSite();
@@ -1151,10 +1151,10 @@ namespace sw
             return;
         // 방 · 지형 · 배치는 씬 데이터로 `startGame` 이 이미 세웠다. 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(그래프 · 지갑은 이 디렉터의 것을 빌린다).
         AreaGraphProgress progress = _graph.captureProgress(); // 읽을 때는 아래 줄이 덮는다
-        if ( io.valueMade( _run, [this]()
-        { return MetroidvaniaRun::make( *_pCatalog, *_pItemCatalog, _graph, _wallet, _pLootCatalog.get() ); } ) == false )
+        if ( io.optionalValue( _run, [this]()
+        { return MetroidvaniaGameState::make( *_pCatalog, *_pItemCatalog, _graph, _wallet, _pLootCatalog.get() ); } ) == false )
             return;
-        if ( io.isReading() && io.check( populateEnemies( _listEnemy ) ) == false )
+        if ( io.isReading() && io.validate( populateEnemies( _listEnemy ) ) == false )
             return;
         io.value( _flags );
         progress.serializeLists( io );
@@ -1162,7 +1162,7 @@ namespace sw
         if ( io.isReading() && _rush.empty() == false )
         {
             optional<MetroidvaniaEnemy> rushEnemy = makeRushEnemy();
-            if ( io.check( rushEnemy.has_value() ) == false )
+            if ( io.validate( rushEnemy.has_value() ) == false )
                 return;
             _listEnemy.push_back( std::move( *rushEnemy ) );
         }
@@ -1176,7 +1176,7 @@ namespace sw
             io.value( enemy._facing );
             io.reflected( enemy._strike );
             const StrikeRules& strikeRules = _pCatalog->findEnemy( enemy._enemyID )->_strike;
-            io.check( enemy._strike.getPartCount() == strikeRules._listPart.size() ); // 부위 수는 카탈로그가 정한다
+            io.validate( enemy._strike.getPartCount() == strikeRules._listPart.size() ); // 부위 수는 카탈로그가 정한다
             if ( io.isOk() == false )
                 return;
         }

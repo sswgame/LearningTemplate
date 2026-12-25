@@ -6,7 +6,7 @@
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
@@ -18,7 +18,7 @@ namespace sw
     {
         const PawnComponent*     pPawn     = target.getComponent<PawnComponent>();
         const GameObjectManager* pManager  = target.getManager();
-        const bool               bNetBound = pPawn != nullptr && pManager != nullptr && pManager->getSubsystem<SceneNetLinkSubsystem>().isBound();
+        const bool               bNetBound = pPawn != nullptr && pManager != nullptr && pManager->getSubsystem<SceneNetContextSubsystem>().isBound();
         if ( bNetBound && ControlSystem::isLocallyControlled( *pManager, *pPawn ) == false )
             return false;
         IPlayerNotificationSink* const pNotifications = game::findSubsystem<IPlayerNotificationSink>();

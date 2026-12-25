@@ -88,7 +88,7 @@ namespace sw
 
             /**
              * @brief enum 값 하나를 열거자 정체성으로 적습니다(`ValueSerializer::serializeValueBinary` 설명의 형식).
-             * @details 비트플래그의 이름은 텍스트(`toStringFlags`)와 같은 규칙으로 모으고(`EnumInfo::collectFlagNames`) 해시 오름차순으로 적는다. 같은 값은
+             * @details 비트플래그의 이름은 텍스트(`getFlagsStringByValue`)와 같은 규칙으로 모으고(`EnumInfo::collectFlagNames`) 해시 오름차순으로 적는다. 같은 값은
              *          같은 바이트라 바이트 비교(`isPropertyValueEqual`, diff)가 맞는다. 이름의 해시가 0 이면(사실상 없다) 값 전체를 값으로 싣는다.
              */
             static void writeEnumBinary( const EnumInfo& enumInfo, const ValueAddress address, vector<uint8>& buffer )
@@ -138,16 +138,16 @@ namespace sw
             }
 
             /** @brief 열거자 항목 하나를 읽습니다. 이름을 모르면 `outKnown` 이 false 이고 바이트는 읽었습니다. 바이트가 모자라면 false 입니다. */
-            [[nodiscard]] static bool readEnumEntry( const EnumInfo& enumInfo, const uint8* pData, size_t dataSize, size_t& inoutOffset, int64& outValue, bool& outKnown )
+            [[nodiscard]] static bool readEnumEntry( const EnumInfo& enumInfo, const uint8* pData, size_t dataSize, size_t& inoutOffset, int64& outValue, bool& outbKnown )
             {
                 uint32 nameHash{ 0 };
                 if ( readUint32( pData, dataSize, inoutOffset, nameHash ) == false )
                     return false;
-                outKnown = true;
+                outbKnown = true;
                 if ( nameHash == 0 )
                     return readInt64( pData, dataSize, inoutOffset, outValue );
-                outKnown = enumInfo.findValueByNameHash( nameHash, outValue );
-                if ( outKnown == false )
+                outbKnown = enumInfo.findValueByNameHash( nameHash, outValue );
+                if ( outbKnown == false )
                     warnUnknownEnumeratorOnce( enumInfo, nameHash );
                 return true;
             }
@@ -232,7 +232,7 @@ namespace sw
                         writer.writeBytes( opaque._pBytes, opaque._byteCount );
                     return writer.hasFailed() == false;
                 }
-                const TypeInfo* pRuntimeType = ( pObject != nullptr ) ? context.getRuntimeTypeInfo( pObject ) : nullptr;
+                const TypeInfo* pRuntimeType = ( pObject != nullptr ) ? context.findRuntimeTypeInfo( pObject ) : nullptr;
 
                 if ( pRuntimeType == nullptr )
                 {
@@ -494,22 +494,22 @@ namespace sw
         return bTextHandler || findEnum( context ) != nullptr || findStructType( context ) != nullptr;
     }
 
-    const SerializeContext::BinaryWriteFn* ValueSerializer::ValueCodecs::findBinaryWriter( const SerializeContext& context ) const
+    const SerializeContext::BinaryWriteFunction* ValueSerializer::ValueCodecs::findBinaryWriter( const SerializeContext& context ) const
     {
         return _builtinIndex != ReflectBuiltinIndex::kNone ? context.findBinaryWriter( _builtinIndex ) : context.findBinaryWriter( _handlerName );
     }
 
-    const SerializeContext::BinaryReadFn* ValueSerializer::ValueCodecs::findBinaryReader( const SerializeContext& context ) const
+    const SerializeContext::BinaryReadFunction* ValueSerializer::ValueCodecs::findBinaryReader( const SerializeContext& context ) const
     {
         return _builtinIndex != ReflectBuiltinIndex::kNone ? context.findBinaryReader( _builtinIndex ) : context.findBinaryReader( _handlerName );
     }
 
-    const SerializeContext::TextWriteFn* ValueSerializer::ValueCodecs::findTextWriter( const SerializeContext& context ) const
+    const SerializeContext::TextWriteFunction* ValueSerializer::ValueCodecs::findTextWriter( const SerializeContext& context ) const
     {
         return _builtinIndex != ReflectBuiltinIndex::kNone ? context.findTextWriter( _builtinIndex ) : context.findTextWriter( _handlerName );
     }
 
-    const SerializeContext::TextReadFn* ValueSerializer::ValueCodecs::findTextReader( const SerializeContext& context ) const
+    const SerializeContext::TextReadFunction* ValueSerializer::ValueCodecs::findTextReader( const SerializeContext& context ) const
     {
         return _builtinIndex != ReflectBuiltinIndex::kNone ? context.findTextReader( _builtinIndex ) : context.findTextReader( _handlerName );
     }
@@ -539,10 +539,10 @@ namespace sw
         // 묶음은 엔진 레지스트리의 사실이라 레지스트리를 따로 준 문맥은 이름으로 찾는다.
         if ( pBinding != nullptr && context.hasCustomTypeRegistry() == false )
         {
-            const ReflectValueFacts facts = pBinding->resolve( typeName, context.getTypeRegistry() );
-            codecs._pEnum                 = facts._pEnum;
-            codecs._pType                 = facts._pType;
-            codecs._pStateValue           = pBinding->findStateValue();
+            const ReflectValueTypeInfo facts = pBinding->resolve( typeName, context.getTypeRegistry() );
+            codecs._pEnum                    = facts._pEnum;
+            codecs._pType                    = facts._pType;
+            codecs._pStateValue              = pBinding->findStateValue();
             if ( facts._builtinIndex != ReflectBuiltinIndex::kNone )
             {
                 codecs._builtinIndex = facts._builtinIndex;
@@ -563,9 +563,9 @@ namespace sw
     bool ValueSerializer::serializeValueBinary( ValueAddress value, const hashed_string& typeName, vector<uint8>& listBuffer, const SerializeContext& context,
                                                 const ReflectValueBinding* pBinding )
     {
-        const void* const                      pValuePointer = value.get();
-        const ValueCodecs                      codecs        = findValueCodecs( typeName, pBinding, context );
-        const SerializeContext::BinaryWriteFn* pWriter       = codecs.findBinaryWriter( context );
+        const void* const                            pValuePointer = value.get();
+        const ValueCodecs                            codecs        = findValueCodecs( typeName, pBinding, context );
+        const SerializeContext::BinaryWriteFunction* pWriter       = codecs.findBinaryWriter( context );
         if ( pWriter != nullptr )
         {
             ( *pWriter )( pValuePointer, listBuffer );
@@ -585,7 +585,7 @@ namespace sw
             { return BinarySerializer::serialize( pValuePointer, *pStructInfo, listBuffer, {}, context ); } );
         }
 
-        const SerializeContext::TextWriteFn* pTextWriter = codecs.findTextWriter( context );
+        const SerializeContext::TextWriteFunction* pTextWriter = codecs.findTextWriter( context );
         if ( pTextWriter != nullptr )
         {
             const string text = ( *pTextWriter )( pValuePointer );
@@ -613,9 +613,9 @@ namespace sw
     FieldReadResult ValueSerializer::deserializeValueBinary( MutableValueAddress value, const hashed_string& typeName, const uint8* pData, size_t dataSize, size_t& offset,
                                                              const SerializeContext& context, BinaryWireVersion wireVersion, const ReflectValueBinding* pBinding )
     {
-        void* const                           pValuePointer = value.get();
-        const ValueCodecs                     codecs        = findValueCodecs( typeName, pBinding, context );
-        const SerializeContext::BinaryReadFn* pReader       = codecs.findBinaryReader( context );
+        void* const                                 pValuePointer = value.get();
+        const ValueCodecs                           codecs        = findValueCodecs( typeName, pBinding, context );
+        const SerializeContext::BinaryReadFunction* pReader       = codecs.findBinaryReader( context );
         if ( pReader != nullptr )
             return ContainerVisitor::makeFieldResult( ( *pReader )( pValuePointer, pData, dataSize, offset ) );
 
@@ -632,7 +632,7 @@ namespace sw
             return BinarySerializer::readNested( pValuePointer, *pStructInfo, pData + blockStart, blockSize, context );
         }
 
-        const SerializeContext::TextReadFn* pTextReader = codecs.findTextReader( context );
+        const SerializeContext::TextReadFunction* pTextReader = codecs.findTextReader( context );
         if ( pTextReader != nullptr )
         {
             size_t blockStart{ 0 };
@@ -675,9 +675,9 @@ namespace sw
     void ValueSerializer::valueToText( StringBuilder<constant::buffer::kMax8192>& ss, ValueAddress value, const hashed_string& typeName, const SerializeContext& context,
                                        const ReflectValueBinding* pBinding )
     {
-        const void* const                    pValuePointer = value.get();
-        const ValueCodecs                    codecs        = findValueCodecs( typeName, pBinding, context );
-        const SerializeContext::TextWriteFn* pTextWriter   = codecs.findTextWriter( context );
+        const void* const                          pValuePointer = value.get();
+        const ValueCodecs                          codecs        = findValueCodecs( typeName, pBinding, context );
+        const SerializeContext::TextWriteFunction* pTextWriter   = codecs.findTextWriter( context );
         if ( pTextWriter != nullptr )
         {
             ss.append( ( *pTextWriter )( pValuePointer ).c_str() );
@@ -689,7 +689,7 @@ namespace sw
         {
             const int64 enumValue = pEnumInfo->readValueFromMemory( pValuePointer );
             if ( pEnumInfo->_bIsBitFlag )
-                ss.append( pEnumInfo->toStringFlags( enumValue ) );
+                ss.append( pEnumInfo->getFlagsStringByValue( enumValue ) );
             else
                 ss.append( pEnumInfo->toString( enumValue ) );
             return;
@@ -740,9 +740,9 @@ namespace sw
     bool ValueSerializer::parseTextValue( MutableValueAddress value, const hashed_string& typeName, string_view valueString, const SerializeContext& context,
                                           const ReflectValueBinding* pBinding )
     {
-        void* const                         pValuePointer = value.get();
-        const ValueCodecs                   codecs        = findValueCodecs( typeName, pBinding, context );
-        const SerializeContext::TextReadFn* pTextReader   = codecs.findTextReader( context );
+        void* const                               pValuePointer = value.get();
+        const ValueCodecs                         codecs        = findValueCodecs( typeName, pBinding, context );
+        const SerializeContext::TextReadFunction* pTextReader   = codecs.findTextReader( context );
         if ( pTextReader != nullptr )
             return ( *pTextReader )( pValuePointer, valueString );
 

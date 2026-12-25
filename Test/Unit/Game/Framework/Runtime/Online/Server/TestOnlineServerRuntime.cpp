@@ -73,12 +73,12 @@ namespace
     class TestDirectory final : public ITestDirectory
     {
     public:
-        [[nodiscard]] bool findIdentity( AccountID accountID, AccountIdentity& outIdentity ) const override
+        [[nodiscard]] bool tryGetIdentity( AccountID accountID, AccountIdentity& outIdentity ) const override
         {
             outIdentity._accountID = accountID;
             return true;
         }
-        [[nodiscard]] bool findIdentityByDisplayName( string_view displayName, AccountIdentity& outIdentity ) const override
+        [[nodiscard]] bool tryGetIdentityByDisplayName( string_view displayName, AccountIdentity& outIdentity ) const override
         {
             outIdentity._displayName = string( displayName );
             return false;
@@ -815,7 +815,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, GameServerIsInTheDirectoryBeforeTheFirs
     OnlineServerRuntime runtime;
     SW_REQUIRE_TRUE( runtime.initialize( settings, UnixMilliseconds{ 1000 } ).has_value() );
     CacheStoreRouter&   router = *runtime.getContext()._pRouter;
-    const Subscription  owner  = router.openReplyOwner();
+    const Subscription  owner  = router.createReplySubscription();
     DirectoryIndexProbe probe;
     router.submit( CacheRequest::makeScoreRange( ServerRecord::IndexKey{ settings._config._serverKind }.view(), 0, 16 ),
                    owner, [&probe]( const CacheReply& reply )
@@ -839,7 +839,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, DirectoryLoadIsTheGameConnectionCount )
     runtime.setGameConnectionCount( 3 );
     runtime.update( UnixMilliseconds{ 1001 } );
     CacheStoreRouter&    router = *runtime.getContext()._pRouter;
-    const Subscription   owner  = router.openReplyOwner();
+    const Subscription   owner  = router.createReplySubscription();
     DirectoryRecordProbe probe;
     router.submit( CacheRequest::makeGet( ServerRecord::RecordKey{ runtime.getContext()._serverID }.view() ),
                    owner, [&probe]( const CacheReply& reply )

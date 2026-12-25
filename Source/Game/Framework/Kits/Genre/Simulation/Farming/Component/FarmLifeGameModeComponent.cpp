@@ -10,7 +10,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h"
-#include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmSpotComponent.h"
+#include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmInteractionPointComponent.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmVillageGameModeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -76,10 +76,10 @@ namespace sw
         const bool bBusy = _state._fishPhase != FarmFishPhase::Idle || _state._mineFloor > 0;
         if ( bBusy == false )
             return;
-        const FarmSpotComponent* const pSpot = findSpot( pFarm->getPlayerPosition()._value );
-        if ( pSpot == nullptr || pSpot->getKind() != FarmSpotKind::Fishing )
+        const FarmInteractionPointComponent* const pSpot = findSpot( pFarm->getPlayerPosition()._value );
+        if ( pSpot == nullptr || pSpot->getKind() != FarmInteractionPointKind::Fishing )
             _state.cancelFishing();
-        if ( pSpot == nullptr || pSpot->getKind() != FarmSpotKind::Mine )
+        if ( pSpot == nullptr || pSpot->getKind() != FarmInteractionPointKind::Mine )
             _state.leaveMine();
     }
 
@@ -105,10 +105,10 @@ namespace sw
 
     bool FarmLifeGameModeComponent::interact( const float3& position )
     {
-        const FarmSpotComponent* const  pSpot      = findSpot( position );
-        const GameStateComponent* const pRead      = GameStateComponent::findOnOwner( *this );
-        Inventory* const                pBag       = findBag();
-        const bool                      bNoContext = pSpot == nullptr || pRead == nullptr;
+        const FarmInteractionPointComponent* const pSpot      = findSpot( position );
+        const GameStateComponent* const            pRead      = GameStateComponent::findOnOwner( *this );
+        Inventory* const                           pBag       = findBag();
+        const bool                                 bNoContext = pSpot == nullptr || pRead == nullptr;
         if ( bNoContext || pBag == nullptr )
             return false;
         const hashed_string& spotID = pSpot->getSpotID();
@@ -123,7 +123,7 @@ namespace sw
         const hashed_string season = clock.getSeasonName();
         switch ( pSpot->getKind() )
         {
-            case FarmSpotKind::Forage:
+            case FarmInteractionPointKind::Forage:
             {
                 const optional<hashed_string> item = _state.peekForage( *_pLife, spotID, day, season, _seed );
                 if ( item.has_value() == false || pBag->addItem( *item, computeYield( LifeSkillKind::Gathering ) ) == 0 )
@@ -133,12 +133,12 @@ namespace sw
                 SW_LOG_INFO_ID( "FarmLife.Foraged", "[Farm] %# 을(를) 땄다", item->c_str() );
                 return true;
             }
-            case FarmSpotKind::Fishing:
+            case FarmInteractionPointKind::Fishing:
             {
                 if ( _state._fishPhase == FarmFishPhase::Idle )
                 {
                     const FarmGameModeComponent* const pFarm = getOwner().getComponent<FarmGameModeComponent>();
-                    return _state.castLine( *_pLife, season, clock.getHourInt(), pFarm != nullptr && pFarm->isRaining(), _seed );
+                    return _state.castLine( *_pLife, season, clock.getWholeHour(), pFarm != nullptr && pFarm->isRaining(), _seed );
                 }
                 const optional<hashed_string> fish = _state.reelIn();
                 if ( fish.has_value() == false || pBag->addItem( *fish, computeYield( LifeSkillKind::Fishing ) ) == 0 )
@@ -147,17 +147,17 @@ namespace sw
                 SW_LOG_INFO_ID( "FarmLife.FishCaught", "[Farm] %# 을(를) 낚았다", fish->c_str() );
                 return true;
             }
-            case FarmSpotKind::Mine:
+            case FarmInteractionPointKind::Mine:
             {
                 return useMine( spotID, day, *pBag );
             }
-            case FarmSpotKind::Machine:
-            case FarmSpotKind::Kitchen:
+            case FarmInteractionPointKind::Machine:
+            case FarmInteractionPointKind::Kitchen:
             {
                 const int32 minute = FarmLifeGameModeComponentInternal::computeMinute( clock );
                 if ( _state.findMachine( spotID ) != nullptr )
                 {
-                    const LifeSkillKind skill = pSpot->getKind() == FarmSpotKind::Kitchen ? LifeSkillKind::Cooking : LifeSkillKind::Processing;
+                    const LifeSkillKind skill = pSpot->getKind() == FarmInteractionPointKind::Kitchen ? LifeSkillKind::Cooking : LifeSkillKind::Processing;
                     if ( _state.collectMachine( *_pRecipes, spotID, *pBag, minute, computeYield( skill ) - 1 ) == false )
                         return false;
                     gainLifeXP( skill );
@@ -165,7 +165,7 @@ namespace sw
                 }
                 return _state.startMachine( *_pRecipes, spotID, *pBag, minute );
             }
-            case FarmSpotKind::Animal:
+            case FarmInteractionPointKind::Animal:
             {
                 const FarmAnimalDef* const pAnimal     = _pLife->findAnimal( spotID );
                 ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>();
@@ -179,7 +179,7 @@ namespace sw
                 gainLifeXP( LifeSkillKind::Taming );
                 return true;
             }
-            case FarmSpotKind::Project:
+            case FarmInteractionPointKind::Project:
             {
                 const FarmProjectDef* const pProject = _pLife->findProject( spotID );
                 GameStateComponent* const   pState   = GameStateComponent::findOnOwner( *this );
@@ -192,7 +192,7 @@ namespace sw
                 }
                 return true;
             }
-            case FarmSpotKind::Stall:
+            case FarmInteractionPointKind::Stall:
             {
                 return buyFromStall( spotID, *pBag );
             }
@@ -359,9 +359,9 @@ namespace sw
             return false;
         for ( const GameObjectHandle handle : _listSpot )
         {
-            const FarmSpotComponent* const pSpot = findOn<FarmSpotComponent>( handle );
-            AbsolutePosition               position;
-            const bool                     bWanted = pSpot != nullptr && pSpot->getSpotID() == spotID;
+            const FarmInteractionPointComponent* const pSpot = findOn<FarmInteractionPointComponent>( handle );
+            AbsolutePosition                           position;
+            const bool                                 bWanted = pSpot != nullptr && pSpot->getSpotID() == spotID;
             if ( bWanted && pFarm->tryGetObjectPosition( handle, position ) )
             {
                 pFarm->setFarmerPosition( float3{ position._value._x, 0.0f, position._value._z } );
@@ -380,11 +380,11 @@ namespace sw
         return true;
     }
 
-    const FarmSpotComponent* FarmLifeGameModeComponent::findSpot( const float3& position ) const
+    const FarmInteractionPointComponent* FarmLifeGameModeComponent::findSpot( const float3& position ) const
     {
-        const FarmGameModeComponent* const pFarm    = getOwner().getComponent<FarmGameModeComponent>();
-        const FarmSpotComponent*           pNearest = nullptr;
-        float32                            nearest  = _spotReach;
+        const FarmGameModeComponent* const   pFarm    = getOwner().getComponent<FarmGameModeComponent>();
+        const FarmInteractionPointComponent* pNearest = nullptr;
+        float32                              nearest  = _spotReach;
         for ( const GameObjectHandle handle : _listSpot )
         {
             AbsolutePosition spot;
@@ -393,7 +393,7 @@ namespace sw
             const float32 distance = float3::getHorizontalDistance( position, spot._value );
             if ( distance <= nearest )
             {
-                pNearest = findOn<FarmSpotComponent>( handle );
+                pNearest = findOn<FarmInteractionPointComponent>( handle );
                 nearest  = distance;
             }
         }

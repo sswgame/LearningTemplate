@@ -5,7 +5,7 @@
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStateMachine.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStoreLogic.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
@@ -570,7 +570,7 @@ namespace
         request._journalKey = string( journalKey );
         request._reason     = "test.mint";
         LedgerTransferResult result;
-        const LedgerResult   moved = Ledger::executeTransfer( world._database, request, result );
+        const LedgerResult   moved = LedgerStore::executeTransfer( world._database, request, result );
         if ( pOutReplayed != nullptr )
             *pOutReplayed = result._bReplayed == SW_TRUE;
         return moved;
@@ -612,7 +612,7 @@ SW_TEST_CASE( TradeLogicTest, EquipmentTradeKeepsItsState )
     SW_EXPECT_EQUAL( int64( 0 ), world.getBalanceOf( kAlice, kSocketedBlade ) );
     SW_EXPECT_EQUAL( int64( 1 ), world.getBalanceOf( kBob, kSocketedBlade ) );
     LedgerItemState stored;
-    SW_REQUIRE_TRUE( Ledger::readItem( world._database, LedgerAssetID::parseOrEmpty( kSocketedBlade ), stored ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::readItem( world._database, LedgerAssetID::parseOrEmpty( kSocketedBlade ), stored ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( int32( 2 ), stored._enhanceLevel );
     SW_EXPECT_TRUE( stored._listSocketed == state._listSocketed );
 }
@@ -692,7 +692,7 @@ SW_TEST_CASE( TradeLogicTest, EquipmentWithoutTransfersLeftClosesTheTrade )
     handOver._journalKey = "test/move/last";
     handOver._reason     = "test.move";
     LedgerTransferResult moved;
-    SW_REQUIRE_TRUE( Ledger::executeTransfer( world._database, handOver, moved ) == LedgerResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::executeTransfer( world._database, handOver, moved ) == LedgerResult::Ok );
 
     const TradeCompletion failed = rig.confirm( kBob, first._snapshot );
     SW_EXPECT_TRUE( failed._result == TradeResult::NotTradable );
@@ -720,7 +720,7 @@ SW_TEST_CASE( TradeLogicTest, EquipmentCountIsCappedPerAccount )
         request._journalKey = journalKey.toString();
         request._reason     = "test.mint";
         LedgerTransferResult result;
-        return Ledger::executeTransfer( world._database, request, result );
+        return LedgerStore::executeTransfer( world._database, request, result );
     };
     static_assert( LedgerConstant::kMaxItemInstancesPerAccount % LedgerConstant::kMaxPostingCount == 0, "한 요청에 다리 상한만큼 발행해 상한에 딱 맞춘다" );
     for ( int32 issued = 0; issued < LedgerConstant::kMaxItemInstancesPerAccount; issued += LedgerConstant::kMaxPostingCount )
@@ -759,7 +759,7 @@ SW_TEST_CASE( TradeLogicTest, EquipmentIsMintedOnceWithState )
     request._journalKey   = "test/mint/twin";
     request._reason       = "test.mint";
     LedgerTransferResult result;
-    SW_EXPECT_TRUE( Ledger::executeTransfer( world._database, request, result ) == LedgerResult::Invalid );
+    SW_EXPECT_TRUE( LedgerStore::executeTransfer( world._database, request, result ) == LedgerResult::Invalid );
 
     LedgerItemState bound;
     bound._bBound = SW_TRUE;
@@ -768,7 +768,7 @@ SW_TEST_CASE( TradeLogicTest, EquipmentIsMintedOnceWithState )
     handOver.addPosting( LedgerHolder::makeAccount( kAlice ), LedgerHolder::makeAccount( kBob ), LedgerAssetID::parseOrEmpty( kBoundBlade ), 1 );
     handOver._journalKey = "test/move/bound";
     handOver._reason     = "test.move";
-    SW_EXPECT_TRUE( Ledger::executeTransfer( world._database, handOver, result ) == LedgerResult::Invalid );
+    SW_EXPECT_TRUE( LedgerStore::executeTransfer( world._database, handOver, result ) == LedgerResult::Invalid );
     world.spend( kAlice, kBoundBlade, 1 ); // 소각은 된다
 }
 

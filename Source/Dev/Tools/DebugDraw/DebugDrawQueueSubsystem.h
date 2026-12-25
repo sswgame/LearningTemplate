@@ -65,7 +65,7 @@ namespace sw
      *          - 카테고리: 비우면 `Default` 입니다. 끈 카테고리는 보이는 목록에서 빠집니다(남은 시간은 그대로 흐릅니다).
      *          - 넣기는 어느 스레드에서 해도 됩니다(병렬 onTick). `endFrame` 과 `getVisible*` 는 게임 스레드에서만 부릅니다.
      *          - 자리: `float3` 는 씬 자리(월드 원점 기준 로컬)다. 시뮬레이션 · 격자 · 서버 · 기록의 절대 자리는 `AbsolutePosition` 과 원점을 받는 오버로드로 넣는다 —
-     *            큐가 그 자리에서 옮긴다(절대 자리는 `float3` 로 바뀌지 않으므로 원점을 빼는 것을 잊을 수 없다). 남은 도형은 원점이 옮겨질 때 함께 옮긴다(`shiftOrigin`).
+     *            큐가 그 자리에서 옮긴다(절대 자리는 `float3` 로 바뀌지 않으므로 원점을 빼는 것을 잊을 수 없다). 남은 도형은 원점이 옮겨질 때 함께 옮긴다(`applyWorldOffset`).
      *          - 2D 는 Z 가 같은 평면의 도형입니다. 반 크기 중 0 인 축이 있는 상자는 사각형 하나(선 넷)로 펼칩니다.
      */
     class SW_DEV_TOOLS_API DebugDrawQueueSubsystem : public Subsystem
@@ -76,7 +76,7 @@ namespace sw
         SW_SUBSYSTEM_NAME( "DebugDraw" );
 
         void                       resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8*                findGameInstanceState() const override;
+        const utf8*                findGameInstanceStateName() const override;
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;
 
         /** @brief 카테고리를 주지 않은 도형의 카테고리 이름입니다. */
@@ -128,7 +128,7 @@ namespace sw
         /** @brief 절대 자리의 글자를 @p origin 으로 옮겨 예약합니다. */
         void drawText( const WorldOrigin& origin, const AbsolutePosition& position, string_view text, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
         /** @brief 남은 도형과 보이는 도형을 @p delta 만큼 옮깁니다(월드 원점이 옮겨졌을 때 — 게임 스레드). 지속 시간이 긴 도형이 옛 자리에 남지 않게 한다. */
-        void shiftOrigin( const float3& delta );
+        void applyWorldOffset( const float3& delta );
 
         /** @brief 카테고리를 켜거나 끕니다. 처음 보는 이름이면 목록에 더합니다. */
         void setCategoryEnabled( const hashed_string& category, bool bEnabled );
@@ -182,7 +182,7 @@ namespace sw
                 _owner.drawText( position, text, color, durationSeconds, category );
             }
             void endFrame( GameSeconds deltaTime ) override { _owner.endFrame( deltaTime ); }
-            void shiftOrigin( const float3& delta ) override { _owner.shiftOrigin( delta ); }
+            void applyWorldOffset( const float3& delta ) override { _owner.applyWorldOffset( delta ); }
 
         private:
             DebugDrawQueueSubsystem& _owner;

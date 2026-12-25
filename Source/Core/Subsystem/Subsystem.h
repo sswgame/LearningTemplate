@@ -86,7 +86,7 @@ namespace sw
     /** @brief 서브시스템이 키에 상태를 싣는지와 그 까닭입니다(`SubsystemSimulationState`). */
     enum class SubsystemSimulationStateKind : uint8
     {
-        Carried,      ///< 다음 틱을 바꾸는 상태를 들고 있어 키에 싣는다(형식이 `writeSimulationState` · `restoreSimulationState` 를 public 멤버로 둔다)
+        Snapshotted,  ///< 다음 틱을 바꾸는 상태를 들고 있어 키에 싣는다(형식이 `writeSimulationState` · `restoreSimulationState` 를 public 멤버로 둔다)
         Derived,      ///< 오브젝트 · 컴포넌트 · 설정에서 다시 짓는 파생(등록 목록 · 색인 · 캐시 · 구독)이라 스냅숏 복원으로 같아진다
         Presentation, ///< 그리기 · 소리 · 화면 · 진단 · 플랫폼 전용이라 다음 틱의 시뮬레이션 상태에 닿지 않는다
         Process,      ///< 선언하지 않은 프로세스 수명 서브시스템이다. 키에 들 수 없고, 고를 수도 없다(컬렉션이 선언을 붙이기 전의 값)
@@ -94,20 +94,20 @@ namespace sw
 
     /**
      * @class SubsystemSimulationState
-     * @brief 리플레이 · 되감기 키에 싣는지의 선언입니다. `carried( 판 )` · `derived()` · `presentation()` 으로 만든다.
+     * @brief 리플레이 · 되감기 키에 싣는지의 선언입니다. `snapshotted( 판 )` · `derived()` · `presentation()` 으로 만든다.
      * @details 씬 서브시스템(`SW_SCENE_SUBSYSTEM`)과 게임 인스턴스 수명 서브시스템(엔진 · 모듈 등록 줄의 `GameInstance`, `GameInstanceSubsystem` 파생)은
      *          형식 상수 `static constexpr SubsystemSimulationState kSimulationState` 로 고르고, 빠뜨리면 컴파일 오류다. 컬렉션이 넣을 때 그 값을 서브시스템에 붙인다.
      */
     class SubsystemSimulationState
     {
     public:
-        static constexpr SubsystemSimulationState carried( uint32 version ) { return SubsystemSimulationState{ SubsystemSimulationStateKind::Carried, version }; }
+        static constexpr SubsystemSimulationState snapshotted( uint32 version ) { return SubsystemSimulationState{ SubsystemSimulationStateKind::Snapshotted, version }; }
         static constexpr SubsystemSimulationState derived() { return SubsystemSimulationState{ SubsystemSimulationStateKind::Derived, 0 }; }
         static constexpr SubsystemSimulationState presentation() { return SubsystemSimulationState{ SubsystemSimulationStateKind::Presentation, 0 }; }
 
         constexpr SubsystemSimulationStateKind getKind() const { return _kind; }
-        constexpr bool                         isCarried() const { return _kind == SubsystemSimulationStateKind::Carried; }
-        /** @brief 덩이 판 번호입니다(`Carried` 만). 바이트 모양을 바꾸면 올린다. 다른 판의 키는 복원이 거절한다. */
+        constexpr bool                         isCarried() const { return _kind == SubsystemSimulationStateKind::Snapshotted; }
+        /** @brief 덩이 판 번호입니다(`Snapshotted` 만). 바이트 모양을 바꾸면 올린다. 다른 판의 키는 복원이 거절한다. */
         constexpr uint32 getVersion() const { return _version; }
 
         /**
@@ -118,7 +118,7 @@ namespace sw
         template <typename TService>
         static constexpr bool isDeclaredBy();
 
-        /** @brief 선언이 @p TService 의 멤버와 맞으면 true 입니다(`carried` 면 두 함수가 있고, 아니면 없다). 등록 줄과 컬렉션이 static_assert 로 본다. */
+        /** @brief 선언이 @p TService 의 멤버와 맞으면 true 입니다(`snapshotted` 면 두 함수가 있고, 아니면 없다). 등록 줄과 컬렉션이 static_assert 로 본다. */
         template <typename TService>
         constexpr bool matches() const
         {
@@ -159,8 +159,8 @@ namespace sw
     private:
         SubsystemSimulationStateKind _kind;
         uint32                       _version;
-        WriteFunction                _pfnWrite;   ///< `linkTo` 가 찍은 형식의 `writeSimulationState`(`Carried` 만)
-        RestoreFunction              _pfnRestore; ///< `linkTo` 가 찍은 형식의 `restoreSimulationState`(`Carried` 만)
+        WriteFunction                _pfnWrite;   ///< `linkTo` 가 찍은 형식의 `writeSimulationState`(`Snapshotted` 만)
+        RestoreFunction              _pfnRestore; ///< `linkTo` 가 찍은 형식의 `restoreSimulationState`(`Snapshotted` 만)
     };
 
     /**
@@ -244,7 +244,7 @@ namespace sw
          */
         virtual void resetGameInstanceState( GameInstanceBoundary /*boundary*/ ) {}
         /** @brief 지금 든 게임 인스턴스 상태의 이름입니다(`"queued subtitles"`). 비었으면 nullptr 입니다. `resetGameInstanceState` 가 비우는 것과 같은 것을 본다(개발의 누수 검사가 이름을 댄다). */
-        virtual const utf8* findGameInstanceState() const { return nullptr; }
+        virtual const utf8* findGameInstanceStateName() const { return nullptr; }
         /**
          * @brief 디버그 도구(에디터 창 · 콘솔 명령)가 바꾼 프로세스 수명 값을 시작 값으로 되돌립니다. 이 서브시스템의 `ToolState` 칸을 모두 걷는다.
          * @details 게임을 다시 시작해도 남는 값이라 `resetGameInstanceState` 는 건드리지 않는다. 자동화 체인이 단계 사이에 모든 서브시스템에 부른다.
@@ -390,7 +390,7 @@ namespace sw
     template <typename T>
     inline constexpr uint32 kGameInstanceStateOverrideCount<T, std::enable_if_t<std::is_base_of_v<Subsystem, T>>> =
         ( std::is_same_v<decltype( &T::resetGameInstanceState ), decltype( &Subsystem::resetGameInstanceState )> ? 0u : 1u ) +
-        ( std::is_same_v<decltype( &T::findGameInstanceState ), decltype( &Subsystem::findGameInstanceState )> ? 0u : 1u );
+        ( std::is_same_v<decltype( &T::findGameInstanceStateName ), decltype( &Subsystem::findGameInstanceStateName )> ? 0u : 1u );
 
     /**
      * @brief 등록 줄이 고른 수명과 형식이 맞으면 true 입니다. `GameInstance` 는 두 함수를 재정의하고 `kSimulationState` 를 선언한다.

@@ -110,7 +110,7 @@ def _read_int(query: dict[str, list[str]], name: str) -> int:
     return int(values[0])
 
 
-def make_handler(root: Path) -> type[QuietRequestHandler]:
+def _make_handler(root: Path) -> type[QuietRequestHandler]:
     """루트 `root` 를 내주는 요청 처리기 형식."""
 
     class FileServerHandler(QuietRequestHandler):
@@ -156,7 +156,7 @@ def make_server(root: Path, bind: str, port: int) -> http.server.ThreadingHTTPSe
     """서버를 만든다(띄우지 않는다). 루트가 폴더가 아니면 ValueError."""
     if root.is_dir() is False:
         raise ValueError(f"fileserve root is not a folder: {root}")
-    return make_threading_server(make_handler(root), bind, port)
+    return make_threading_server(_make_handler(root), bind, port)
 
 
 class FileServerCommand(Command):

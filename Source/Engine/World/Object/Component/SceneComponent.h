@@ -73,8 +73,8 @@ namespace sw
         friend class SceneTransformHierarchy;
         friend class GameObject;         ///< 붙일 때 `linkToManager`
         friend class GameObjectRegistry; ///< 해체할 때 `unlinkFromManager`
-        friend class SceneMoveConsumer;
-        friend class SceneMoveDispatch; ///< 움직임 줄 — 칸의 관심 · 줄 비트
+        friend class SceneMoveListener;
+        friend class SceneMoveQueue; ///< 움직임 줄 — 칸의 관심 · 줄 비트
         friend class SceneTransformSlotRef;
 
     public:
@@ -122,7 +122,7 @@ namespace sw
         virtual void onTeleported( TeleportType /*type*/ ) {}
 
         /** @brief 상태 해시에 월드 위치 · 로컬 회전 · 로컬 스케일을 접습니다. */
-        void foldStateHash( Hasher& inoutBuilder ) const override;
+        void hashCombineState( Hasher& inoutBuilder ) const override;
 
         /** @brief 로컬 위치를 설정합니다. */
         void setLocalPosition( const float3& newPosition );
@@ -191,7 +191,7 @@ namespace sw
          * @brief 계층의 위치를 double 로 누적한 월드 좌표(LWC)입니다.
          * @details 로컬 포즈는 float3 이며, 부모 LWC 에 로컬 오프셋을 double 로 더한다.
          */
-        double3 getWorldPositionLwc() const;
+        double3 getWorldPositionLWC() const;
 
         /**
          * @brief 계층 TRS 를 합성한 4x4 월드 행렬(캐시)입니다.
@@ -229,7 +229,7 @@ namespace sw
          * @brief 셀 나누기(쿠킹 · 소스 셀 나누기)가 묻는 월드 상자입니다 — 그리거나 부딪히는 것을 덮는다. 크기가 없으면 false 입니다.
          * @details `getWorldBox` 와 달리 에셋이 아직 없으면 그 자리에서 읽어 잰다(나누기는 결과를 그 자리에서 쓴다, 워커에서도 부른다). 런타임 프레임 경로에서는 부르지 않는다.
          */
-        virtual bool computeStreamingBounds( AABB& outBox ) const { return getWorldBox( outBox ); }
+        virtual bool tryComputeStreamingBounds( AABB& outBox ) const { return getWorldBox( outBox ); }
         /** @brief HLOD 대리 굽기(`SceneCellSplitter`)가 묻는, 메시를 그리는 월드 자리들을 @p inoutListWorld 끝에 더합니다 — 자기 월드 행렬 하나이고, 인스턴스 메시는 인스턴스마다 하나다. */
         virtual void collectDrawnTransforms( vector<float4x4>& inoutListWorld ) const { inoutListWorld.push_back( getWorldMatrix() ); }
 

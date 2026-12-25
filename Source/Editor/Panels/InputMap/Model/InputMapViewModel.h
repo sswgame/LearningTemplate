@@ -43,7 +43,7 @@ namespace sw::editor
         hashed_string _actionA;
         hashed_string _actionB;
         hashed_string _layer;
-        InputSlot     _slot{};
+        InputKey      _slot{};
         uint32        _bindIndexA{ 0 }; ///< A 의 그 바인딩 번호
         uint32        _bindIndexB{ 0 }; ///< B 의 그 바인딩 번호
 
@@ -52,11 +52,11 @@ namespace sw::editor
         /** @brief @p inputMap 의 충돌을 @p outListConflict 에 담습니다(먼저 비운다). */
         static void collect( const InputMap& inputMap, vector<InputMapConflict>& outListConflict );
         /** @brief @p action 이 낀 충돌이 있으면 true 입니다. */
-        static bool isInvolved( const vector<InputMapConflict>& listConflict, const hashed_string& action );
+        static bool hasConflict( const vector<InputMapConflict>& listConflict, const hashed_string& action );
         /** @brief @p action 의 바인딩 @p bindIndex 가 낀 충돌이 있으면 true 입니다. */
-        static bool isInvolved( const vector<InputMapConflict>& listConflict, const hashed_string& action, uint32 bindIndex );
+        static bool hasConflict( const vector<InputMapConflict>& listConflict, const hashed_string& action, uint32 bindIndex );
         /** @brief @p action 이 낀 충돌을 그 액션 쪽에서 본 줄로 @p outListView 에 담습니다(먼저 비운다). */
-        static void collectFor( const vector<InputMapConflict>& listConflict, const hashed_string& action, vector<InputMapConflictView>& outListView );
+        static void collectForAction( const vector<InputMapConflict>& listConflict, const hashed_string& action, vector<InputMapConflictView>& outListView );
     };
 
     /** @brief 충돌 하나를 어느 한 액션 쪽에서 본 것입니다(상세 칸의 한 줄). */
@@ -64,7 +64,7 @@ namespace sw::editor
     {
         hashed_string _otherAction;
         hashed_string _layer;
-        InputSlot     _slot{};
+        InputKey      _slot{};
         uint32        _bindIndex{ 0 };      ///< 보는 액션의 바인딩 번호
         uint32        _otherBindIndex{ 0 }; ///< 상대 액션의 바인딩 번호
     };
@@ -223,7 +223,7 @@ namespace sw::editor
          * @details 2D 합성 · 스틱 · 마우스 축 · 가상 조이스틱 · AnyKey 는 매 프레임 읽는 값이라 형식에 이 칸이 없다(`InputMapXML`). 고치게 두면 저장 뒤 말없이 사라진다.
          */
         static bool canSaveTriggerProperties( BindingKind kind );
-        /** @brief 바인딩의 트리거가 실제로 쓰는 시간(초)입니다. 바인딩 값이 0 이면 엔진 입력 설정의 값이다(`InputTriggerRules::getEffectiveTriggerTime` — 편집하는 맵은 문턱을 갖지 않는다). */
+        /** @brief 바인딩의 트리거가 실제로 쓰는 시간(초)입니다. 바인딩 값이 0 이면 엔진 입력 설정의 값이다(`InputTriggerEvaluator::getEffectiveTriggerTime` — 편집하는 맵은 문턱을 갖지 않는다). */
         static float32 getEffectiveTriggerTime( const ActionBinding& binding );
         // ------------------------------------------------------------------------------
         // 장치 모니터 · 입력 주입 — 패널은 입력 매니저를 쥐지 않고 값 묶음을 읽고 이 명령을 낸다
@@ -276,7 +276,7 @@ namespace sw::editor
          */
         bool finishKeyCapture( Key newKey, uint8 modifierMask = ModifierKey::None );
         /** @brief 잡은 슬롯(패드 버튼)으로 끝냅니다. 단일 바인딩과 새 바인딩만 받습니다. 받지 않으면 잡기를 이어 가고 false 입니다. */
-        bool finishSlotCapture( const InputSlot& slot );
+        bool finishSlotCapture( const InputKey& slot );
         /** @brief 키 잡기 중 0 번 패드에서 새로 눌린 버튼이 있으면 그것으로 끝냅니다. 패널이 키 잡기 창을 그리는 동안 프레임마다 부릅니다. */
         void pollGamepadCapture();
 
@@ -331,7 +331,7 @@ namespace sw::editor
 
     private:
         /** @brief 호스트의 입력 매니저입니다. 에디터가 서 있을 때만 부른다 — 없으면 멈춘다. 모델 안에서만 쓴다(패널은 쥐지 않는다). */
-        static InputSubsystem& getInputManager();
+        static InputSubsystem& getInputSubsystem();
         /** @brief 이번 프레임의 스틱 · 트리거 · 마우스 변화량을 그래프 고리 버퍼에 담습니다. */
         void sampleInput( InputSubsystem& input );
         /** @brief @p path 의 맵을 새 맵에 읽습니다. 묶음 읽기는 실패하면 맵을 비우므로(`InputMap::loadSources`) 열린 맵에는 읽지 않는다. */

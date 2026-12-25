@@ -8,8 +8,8 @@
  *          `switchTo` 는 맨 위를 바꾼다(돌아올 자리를 그대로 두고 다음 씬 전환 미니게임으로 — 마리오 파티식). 깊이 한도는 엔진 설정 `_minigame._stackDepthLimit`(없으면 진입이 진다).
  *          켜기는 맵을 요청하기 전이다. 맵의 컴포넌트는 씬이 적용될 때(`beginPlay`, 맵 로드 완료 알림보다 앞) 기능 서비스 · 카탈로그를 찾는다. 진입은 원자적이라 지면 덮었던 미니게임을 다시 켠다.
  *          들어가기: `SceneSwitch` 는 들어갈 때의 활성 씬을 돌아올 자리(씬 경로 + `GameStateSnapshot` 목적 `Snapshot`)로 찍고 맵을 바꾼다. 찍기 직전에 자동 저장을 한 번 맡긴다.
- *          저장: 정의가 허락하면(`MinigameDefinition::_bSaveAllowed`) 세이브가 칸 스택(미니게임 이름 · 덮인 씬의 세이브 봉투)을 머리에 담고, 불러오면 그 미니게임을 켠 뒤 그 맵을 열어 되살린다
- *          (`travelToSavedMinigame` — 언리얼이 세이브의 맵으로 `OpenLevel` 할 때 URL 로 경험 · 게임 모드를 함께 싣는 자리). 막는 미니게임의 칸은 있는 동안 저장을 막는다(`SaveLock` 까닭 `minigame`).
+ *          저장: 정의가 허락하면(`MinigameDef::_bSaveAllowed`) 세이브가 칸 스택(미니게임 이름 · 덮인 씬의 세이브 봉투)을 머리에 담고, 불러오면 그 미니게임을 켠 뒤 그 맵을 열어 되살린다
+ *          (`travelToSavedMinigame` — 언리얼이 세이브의 맵으로 `OpenLevel` 할 때 URL 로 경험 · 게임 모드를 함께 싣는 자리). 막는 미니게임의 칸은 있는 동안 저장을 막는다(`SaveBlockList` 까닭 `minigame`).
  *          나올 때 그 씬을 연 뒤 복원하고 결과(`MinigameResult`)를 넘긴다. 돌아올 씬이 없으면(첫 진입이 미니게임 — `gv_firstMinigame`) gamesettings 입구 씬으로 간다.
  *          넷 세션이 열린 인스턴스에서 씬 전환 진입은 오류로 거절한다(세션의 모든 피어가 같은 씬을 돌아야 한다 — 세션 이동 갈래는 돌아올 자리 형식에 더할 자리만 둔다).
  *          `SubLevel` 은 들어갈 때의 활성 씬에 맵을 하위 레벨(이름 = 미니게임 이름)로 더하고 나올 때 뺀다. 자리는 진입을 건 사물(트리거)의 변환이다 — 언리얼 레벨 인스턴스 액터 자리,
@@ -32,10 +32,10 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Task/TaskFuture.h"
 
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
-#include "Engine/World/Scene/SceneSubLevelCapture.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
+#include "Engine/World/Scene/SubLevelSnapshot.h"
 
-#include "Game/Framework/Runtime/Base/Minigame/MinigameDefinition.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameDef.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameReplicationClient.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameReplicationServer.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
@@ -71,7 +71,7 @@ namespace sw
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 미니게임 스택은 키를 찍은 판 안에서 바뀌지 않는다
         SW_SUBSYSTEM_NAME( "MinigameSubsystem" );
         /** @brief 팩 매니페스트에서 미니게임 정의를 적는 종류 이름입니다(`<Data kind="minigame" owner="<이름>" asset="<guid>"/>`). */
-        static constexpr const utf8* kManifestKind = MinigameDefinition::kDataKind;
+        static constexpr const utf8* kManifestKind = MinigameDef::kDataKind;
 
         /** @brief 플레이어가 그만두고 나온 결과의 이름입니다(`requestQuit`). */
         static constexpr const utf8* kQuitResult = "quit";
@@ -97,7 +97,7 @@ namespace sw
         /**
          * @brief 미니게임 @p name 을 맨 위에 쌓아 들어갑니다(켜진 미니게임이 있으면 그 범위를 끄고 덮는다).
          * @param placement `SubLevel` 을 얹을 자리(진입을 건 사물의 변환). `SubLevel` 은 반드시 있어야 하고, `SceneSwitch` 는 보지 않는다.
-         *        매치형(`MinigameDefinition::isMatch`)이면 들어가지 않고 매칭 창구(`IMinigameMatchmaking`)로 줄을 선다 — 배정되면 창구가 `enterMatch` 한다. 첫 씬을 매치로 띄우는 전용 서버만 바로 들어간다.
+         *        매치형(`MinigameDef::isMatch`)이면 들어가지 않고 매칭 창구(`IMinigameMatchmaking`)로 줄을 선다 — 배정되면 창구가 `enterMatch` 한다. 첫 씬을 매치로 띄우는 전용 서버만 바로 들어간다.
          * @return 못 읽거나 검사에서 지거나, 매치형인데 매칭 창구가 없거나, 넷 세션이 열렸는데 `SceneSwitch` 이거나, `SubLevel` 인데 활성 씬 · 자리가 없거나, 맨 위와 같은 미니게임이거나, 깊이 한도에 닿았거나,
          *         다른 진입 · 나가기가 맵을 기다리는 중이면 알리고 false 입니다. 찍기 · 켜기 · 맵 · 하위 레벨 요청이 져도 false 이고, 그때는 덮었던 미니게임을 다시 켠다(원자적).
          */
@@ -178,7 +178,7 @@ namespace sw
         /** @brief 서버의 하위 레벨 미니게임을 보고 있으면 true 입니다(클라이언트) — 그 안의 디렉터는 이 피어의 판을 끝내지 않는다. */
         bool isObserving() const { return _listObserved.empty() == false; }
         /** @brief 켜진(맨 위) 미니게임입니다. 없거나, 덮인 것을 다시 켜지 못했거나, 서버의 것을 보고 있으면 nullptr 입니다. */
-        const MinigameDefinition* findActiveDefinition() const;
+        const MinigameDef* findActiveDefinition() const;
         /**
          * @brief 켜진 매치형 미니게임의 지금 점수입니다(정의의 `_matchScore` — 열린 디렉터들이 모은 값). 매치형이 아니거나 디렉터가 내지 않으면 nullopt 입니다.
          * @details 매치 서버가 판이 끝날 때 정의의 순위표(`_matchBoard`)에 낸다 — 클라이언트의 결과는 순위표에 가지 않는다.
@@ -203,7 +203,7 @@ namespace sw
         /** @brief 이름 @p name 의 미니게임 정의 에셋 id 입니다(팩 매니페스트의 `kManifestKind` 줄). 매니페스트가 그 이름을 적지 않았으면 그 이유입니다. */
         [[nodiscard]] static expected<string> makeAssetPath( const GamePack& packConfig, string_view name );
         /** @brief 팩 @p packConfig 의 미니게임 @p name 의 정의를 읽고 이름이 파일 이름과 같은지 봅니다(참조는 보지 않는다). 실패하면 이유를 알리고 false 입니다 — 인스턴스 없이도 쓴다(넷 시뮬레이션). */
-        [[nodiscard]] static bool loadDefinitionFile( const GamePack& packConfig, string_view name, MinigameDefinition& outDefinition );
+        [[nodiscard]] static bool loadDefinitionFile( const GamePack& packConfig, string_view name, MinigameDef& outDefinition );
         /**
          * @brief 팩 @p packRoot 의 매니페스트가 적은 미니게임 가운데 맵(`_map`)이 씬 @p sceneID 인 것의 이름입니다. 미니게임 전용 데이터(매니페스트의 `owner`)를 고를 때 쓴다(에디터 미리보기).
          * @details 씬이 든 폴더 이름으로 소유를 짐작하지 않는다. 그 씬을 맵으로 적은 미니게임이 없거나 둘 이상이면 빈 글이다(팩 공용 데이터를 본다).
@@ -213,14 +213,14 @@ namespace sw
          * @brief 팩의 미니게임 정의 가운데 허브 입구 자리(`portalSlot`)를 적은 것을 자리 순으로 @p outListPortal 에 모읍니다(먼저 비운다) — `MinigamePortalSpawnerComponent` 가 부른다.
          * @details 파일마다 들어갈 때와 같은 읽기 · 검사를 한다. 못 읽은 정의와 자리가 겹친 뒤의 정의는 오류를 남기고 빼며, 나머지 입구는 그대로 선다.
          */
-        void collectPortals( vector<MinigameDefinition>& outListPortal ) const;
+        void collectPortals( vector<MinigameDef>& outListPortal ) const;
         /** @brief 하위 레벨을 사물 @p anchor 의 변환(위치는 절대, 월드 원점을 더한다)에 얹는 자리입니다. 트리거 · 개발 명령이 쓴다. 장면 컴포넌트가 없으면 nullopt 입니다. */
         static optional<SubLevelPlacement> makeAnchorPlacement( const GameObject& anchor );
         /**
          * @brief @p definition 이 지금 인스턴스에서 들어갈 수 있는 방식인지 봅니다 — 넷 세션이 열렸으면(@p bNetSessionActive) 씬 전환은 거절한다(폴백 없음). 씬이 서기 전 첫 진입은 세션을 가르지 않아 열린 것으로 치지 않는다.
          * @return 거절이면 알리고 false 입니다.
          */
-        [[nodiscard]] static bool validateEntry( const MinigameDefinition& definition, bool bNetSessionActive );
+        [[nodiscard]] static bool validateEntry( const MinigameDef& definition, bool bNetSessionActive );
 
     private:
         /** @brief 나가며 돌아갈 씬을 기다리는 동안 쥐는 것입니다 — 나간 칸(찍은 씬 · 저장 막기를 복원까지 쥔다)과 넘길 결과. */
@@ -242,11 +242,11 @@ namespace sw
         /** @brief 클라이언트 — 서버가 들어간 하위 레벨 하나를 이 피어에 세운 것입니다(아래부터 위로, 맨 위만 켜져 있다). */
         struct ObservedMinigame
         {
-            optional<MinigameDefinition> _definition;            ///< 이 피어가 켤 수 있는 하위 레벨 정의. 쓸 수 없는 항목(없는 이름 · 씬 전환 · 매치)은 비어 있어 덮인 뒤에도 켜지지 않는다
-            string                       _scenePath;             ///< 얹은 바탕 씬(에셋 id)
-            uint32                       _entryID{ 0 };          ///< 서버의 항목 번호
-            uint8                        _bAnswered{ SW_FALSE }; ///< 서버에 준비를 알렸다
-            uint8                        _bFailed{ SW_FALSE };   ///< 세우지 못했다 — 서버의 목록에서 빠질 때까지 다시 시도하지 않는다
+            optional<MinigameDef> _definition;            ///< 이 피어가 켤 수 있는 하위 레벨 정의. 쓸 수 없는 항목(없는 이름 · 씬 전환 · 매치)은 비어 있어 덮인 뒤에도 켜지지 않는다
+            string                _scenePath;             ///< 얹은 바탕 씬(에셋 id)
+            uint32                _entryID{ 0 };          ///< 서버의 항목 번호
+            uint8                 _bAnswered{ SW_FALSE }; ///< 서버에 준비를 알렸다
+            uint8                 _bFailed{ SW_FALSE };   ///< 세우지 못했다 — 서버의 목록에서 빠질 때까지 다시 시도하지 않는다
         };
 
         /** @brief 활성 씬의 넷 링크에 맞춰 복제 처리기를 세우고 돌립니다. 링크가 없으면 거둡니다. */
@@ -289,15 +289,15 @@ namespace sw
         /** @brief 장치 밖 씬 이동: 기다리던 진입 · 나가기, 칸 스택, 켜진 미니게임을 모두 버린다(이동이 이미 들어왔으므로 맵은 바꾸지 않는다). */
         void clearForOutsideTravel( const string& scenePath );
         /** @brief @p name 의 정의를 읽고 이름 · 참조를 봅니다. 지면 알리고 false 입니다. */
-        [[nodiscard]] bool loadDefinition( string_view name, MinigameDefinition& outDefinition ) const;
+        [[nodiscard]] bool loadDefinition( string_view name, MinigameDef& outDefinition ) const;
         /** @brief 엔진 설정의 쌓기 깊이 한도를 보고 하나 더 쌓을 수 있으면 true 입니다. 한도가 없거나 닿았으면 알리고 false 입니다. */
         [[nodiscard]] bool validateDepth( string_view name ) const;
         /** @brief 검사를 마친 정의로 들어갑니다(`enter` · `enterMatch` 의 공통 몸) — 켜고, 돌아올 자리를 만들고, 맵을 요청한다. 지면 덮었던 미니게임을 다시 켠다(원자적). */
-        [[nodiscard]] bool enterDefinition( MinigameDefinition definition, const optional<SubLevelPlacement>& placement );
+        [[nodiscard]] bool enterDefinition( MinigameDef definition, const optional<SubLevelPlacement>& placement );
         /** @brief @p definition 을 켭니다 — 게임 기능(적은 순서) → 카탈로그 맞춤 → 입력 문맥 → UI. 하나라도 지면 그때까지 건 것을 거두고(해제 검사 포함) nullptr 입니다. */
-        [[nodiscard]] unique_ptr<GameFeatureScope> activate( const MinigameDefinition& definition, ActivationRole role );
+        [[nodiscard]] unique_ptr<GameFeatureScope> activate( const MinigameDef& definition, ActivationRole role );
         /** @brief 씬 전환 칸의 돌아올 자리를 만듭니다 — 활성 씬이 있으면 찍고(저장을 허락하는 미니게임이면 세이브 봉투도) 자동 저장을 한 번 맡긴다, 없으면 입구 씬. 찍지 못하면 알리고 false 입니다. */
-        [[nodiscard]] bool makeSceneReturn( const MinigameDefinition& definition, MinigameReturnPoint& outReturnPoint );
+        [[nodiscard]] bool tryMakeSceneReturn( const MinigameDef& definition, MinigameReturnPoint& outReturnPoint );
         /**
          * @brief 들어가기 직전의 자동 저장을 맡깁니다. 덮인 씬의 세이브 본문 @p pSceneSave 를 찍었으면 바깥 칸 스택으로 감싸 맡기고, 없으면(nullptr) 자동 저장이 찍는다.
          * @details 두 봉투는 같은 틱 · 같은 목적이라 칸 스택만 다르다 — 본문 하나를 두 번 감싼다(`GameStateSnapshot::wrapSaveEnvelope`).
@@ -324,9 +324,9 @@ namespace sw
         /** @brief 다른 진입 · 나가기가 맵을 기다리는 중이면 @p name 의 요청을 거절한다고 알리고 true 입니다. */
         bool rejectIfLoadPending( string_view name ) const;
         /** @brief 입력 맵 레이어를 모든 사용자의 스택에 넣어 켜고(`InputSubsystem::pushSharedLayer`) 범위가 그 구독을 들어 끌 때 뺍니다. 없는 레이어 · 입력 서비스가 없는 호스트에 적은 레이어는 오류입니다. */
-        [[nodiscard]] static bool pushInputLayers( GameFeatureScope& scope, const MinigameDefinition& definition );
+        [[nodiscard]] static bool pushInputLayers( GameFeatureScope& scope, const MinigameDef& definition );
         /** @brief 로컬 멀티 미니게임이면 입력 사용자를 열고 끌 때 닫습니다(레이어를 넣은 뒤 — 사용자마다의 맵이 그 레이어를 베낀다). 입력 서비스가 없는 호스트(전용 서버)는 할 일이 없다. */
-        [[nodiscard]] static bool openLocalUsers( GameFeatureScope& scope, const MinigameDefinition& definition );
+        [[nodiscard]] static bool openLocalUsers( GameFeatureScope& scope, const MinigameDef& definition );
 
     private:
         SubsystemCollection&         _gameScope;            ///< 기능이 서비스를 거는 게임 범위

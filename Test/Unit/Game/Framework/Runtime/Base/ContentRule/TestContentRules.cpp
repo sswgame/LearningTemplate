@@ -84,9 +84,9 @@ SW_TEST_CASE( ContentRulesTest, AgeAndBand )
     SW_EXPECT_EQUAL( 19, ContentAgeProfile::findBand( listBand, 40 ) );
 
     ContentAgeProfile profile;
-    SW_EXPECT_TRUE( profile.answerBirth( 2015, 1, today, listBand ) );
+    SW_EXPECT_TRUE( profile.submitBirthDate( 2015, 1, today, listBand ) );
     SW_EXPECT_EQUAL( 7, profile.getPlayerAge() );
-    SW_EXPECT_TRUE( profile.answerBirth( 1990, 1, today, listBand ) == false ); // 한 번만 답한다
+    SW_EXPECT_TRUE( profile.submitBirthDate( 1990, 1, today, listBand ) == false ); // 한 번만 답한다
 }
 
 /** @brief [ContentRulesTest] PIN 은 자리수가 맞아야 만들고, 정책 횟수만큼 틀리면 잠기며, 아동 구간에서 만든 PIN 은 신뢰하지 않는다. 기록은 글로 오간다 */

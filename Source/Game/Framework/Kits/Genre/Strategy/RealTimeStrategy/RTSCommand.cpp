@@ -9,10 +9,10 @@ namespace sw
     void RTSCommand::serializeState( StateIO& io )
     {
         io.enumValue( _kind, RTSCommandKind::Count );
-        io.check( _kind != RTSCommandKind::Count );
+        io.validate( _kind != RTSCommandKind::Count );
         io.list( _listUnit, sizeof( uint64 ), [&io]( RTSUnitID& unitID )
         { io.value( unitID ); } );
-        io.check( static_cast<int32>( _listUnit.size() ) <= kMaxUnitCount );
+        io.validate( static_cast<int32>( _listUnit.size() ) <= kMaxUnitCount );
         io.value( _target );
         io.value( _targetID );
         io.value( _defID );
@@ -27,7 +27,7 @@ namespace sw
     bool RTSCommand::writeList( const vector<RTSCommand>& listCommand, vector<uint8>& outBytes )
     {
         outBytes.clear();
-        // `serializeState` 의 상한 검사는 읽을 때만 걸린다(`StateIO::check`). 쓰기에서 거르지 않으면 상대가 거절할 바이트를 보낸다.
+        // `serializeState` 의 상한 검사는 읽을 때만 걸린다(`StateIO::validate`). 쓰기에서 거르지 않으면 상대가 거절할 바이트를 보낸다.
         for ( const RTSCommand& command : listCommand )
         {
             if ( static_cast<int32>( command._listUnit.size() ) <= kMaxUnitCount )

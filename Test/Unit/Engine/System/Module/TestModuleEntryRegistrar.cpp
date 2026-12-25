@@ -20,7 +20,7 @@ namespace
         {
             RegistrationList<const int32> _list{ "Test.ModuleEntrySubscribed" };
 
-            [[nodiscard]] Subscription subscribeEntry( const int32* pEntry ) { return _list.addSubscribed( pEntry, "Test module entry" ); }
+            [[nodiscard]] Subscription subscribeEntry( const int32* pEntry ) { return _list.subscribe( pEntry, "Test module entry" ); }
         };
 
         /** @brief 레지스트리를 찾아 주는 범위입니다. */

@@ -38,7 +38,7 @@ namespace sw
             }
 
             /** @brief 픽셀 검사기 서브시스템입니다. 이 프로세스에 없으면 명령이 돌려줄 실패를 담는다(`gpu.inspect` · `gpu.thread` · `gpu.show` 가 함께 쓴다). */
-            static expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspectorOrFailure()
+            static expected<GPUPixelInspectorSubsystem*, DevCommandFailure> findInspectorOrFailure()
             {
                 GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
                 if ( pInspector == nullptr )
@@ -48,7 +48,7 @@ namespace sw
 
             static DevCommandResult runInspect( const vector<string>& listArgument )
             {
-                const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = inspectorOrFailure();
+                const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = findInspectorOrFailure();
                 if ( inspector.has_value() == false )
                     return DevCommandFailure::make( inspector.error() );
                 GPUPixelInspectorSubsystem* const pInspector = *inspector;
@@ -69,7 +69,7 @@ namespace sw
 
             static DevCommandResult runThread( const vector<string>& listArgument )
             {
-                const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = inspectorOrFailure();
+                const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = findInspectorOrFailure();
                 if ( inspector.has_value() == false )
                     return DevCommandFailure::make( inspector.error() );
                 GPUPixelInspectorSubsystem* const pInspector = *inspector;
@@ -82,7 +82,7 @@ namespace sw
 
             static DevCommandResult runShow( const vector<string>& listArgument )
             {
-                const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = inspectorOrFailure();
+                const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = findInspectorOrFailure();
                 if ( inspector.has_value() == false )
                     return DevCommandFailure::make( inspector.error() );
                 GPUPixelInspectorSubsystem* const pInspector = *inspector;

@@ -43,7 +43,7 @@ namespace sw::editor
         static constexpr float32 kEditorColumns = 48.0f;
 
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "vfx_preview";
 
         VFXPreviewPanel();
@@ -84,7 +84,7 @@ namespace sw::editor
         void populatePreviewScene( Scene& scene ) override;
 
         /** @brief 맞춤(F)과 창을 처음 열 때의 카메라가 담을 구입니다. */
-        bool findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
+        bool tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
 
     private:
         ToolAssetLoadResult loadDocument( string_view path ) override;
@@ -122,7 +122,7 @@ namespace sw::editor
         , _grid{}
         , _autoReloadCount{ 0 }
     {
-        _model.registerDocumentEditRecorder( getDocumentEditRecorder() );
+        _model.setDocumentEditRecorder( getDocumentEditRecorder() );
     }
 
     bool VFXPreviewPanel::saveDocument( AssetWriter& writer )
@@ -190,12 +190,12 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", getLoadedAssetPath().c_str() );
         if ( drawDocumentFileButton( EditorDocumentFileAction::Reload, "vfx", SW_LOCKEY( "EdTip", "ReadTheEffectFileAgainAfterSaving" ) ) )
             _model.requestResync(); // 다시 읽은 효과를 미리보기에 다시 건다
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "Restart" ), SW_LOCKEY( "EdTip", "PlayTheEffectAgainFromTheStart" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "Restart" ), SW_LOCKEY( "EdTip", "PlayTheEffectAgainFromTheStart" ) ) ) )
             _model.restartSubject( getPreviewScene() );
-        EditorAutomationMarks::record( "vfx.restart" );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Stop" ), SW_LOCKEY( "EdTip", "StopAndClearTheParticles" ) ) ) )
+        EditorAutomationTags::record( "vfx.restart" );
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Stop" ), SW_LOCKEY( "EdTip", "StopAndClearTheParticles" ) ) ) )
             _model.stopSubject( getPreviewScene() );
-        EditorAutomationMarks::record( "vfx.stop" );
+        EditorAutomationTags::record( "vfx.stop" );
         ImGui::SameLine();
         // GPU 방출기의 살아 있는 입자는 GPU 버퍼에만 있다 — 이번 재생에서 만든 수(일정)와 CPU 방출기의 살아 있는 수를 따로 보인다.
         VFXPreviewSubjectStats stats;
@@ -208,23 +208,23 @@ namespace sw::editor
         for ( size_t rowIndex = 0; rowIndex < listRow.size(); ++rowIndex )
         {
             const VFXPreviewEmitterRow& row = listRow[rowIndex];
-            const EditorIDScope         idScope( static_cast<int32>( rowIndex ) );
+            const ScopedEditorID        idScope( static_cast<int32>( rowIndex ) );
             const bool                  bSolo = _model.getSoloEmitter() == static_cast<int32>( rowIndex );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Chip, SW_LOCKEY( "EdVFX", "Solo" ), bSolo } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Chip, SW_LOCKEY( "EdVFX", "Solo" ), bSolo } ) )
                 _model.toggleSolo( static_cast<int32>( rowIndex ) ); // 보기 상태 — 되돌리기에 남기지 않는다
-            EditorAutomationMarks::recordFormat( "vfx.solo.%#", rowIndex );
+            EditorAutomationTags::recordFormat( "vfx.solo.%#", rowIndex );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdVFX", "SoloTip" ) );
             ImGui::SameLine();
             const string text         = SW_LOCKEYFORMAT( "EdFormat", "Max", TextArgumentList().addText( "name", row._name.c_str() ).addText( "blend", row._bAdditive ? "additive" : "alpha" ).addText( "looping", row._loopMode == LoopMode::Loop ? "yes" : "no" ).addInteger( "maxParticles", static_cast<int64>( row._maxParticles ) ).addText( "texturePath", row._texturePath.c_str() ) );
             const bool   bIsolatedOut = _model.getSoloEmitter() != VFXPreviewViewModel::kNoSolo && bSolo == false;
             bool         bPicked      = false;
             {
-                EditorStyleScope textColor;
+                ScopedEditorStyle textColor;
                 if ( bIsolatedOut )
                     textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } ); // 격리로 꺼진 방출기는 흐리게
                 bPicked = EditorWidgets::drawSelectable( { text.c_str(), getSelectedEmitter() == static_cast<int32>( rowIndex ) } );
             }
-            EditorAutomationMarks::recordFormat( "vfx.emitter.%#", rowIndex );
+            EditorAutomationTags::recordFormat( "vfx.emitter.%#", rowIndex );
             if ( bPicked )
                 _model.selectEmitter( static_cast<uint32>( rowIndex ) ); // 보기 상태 — 되돌리기에 남기지 않는다
         }
@@ -232,15 +232,15 @@ namespace sw::editor
         // 캐릭터 타깃: 애니메이션이 도는 몸에 효과를 붙여 원을 돌린다(트레일 · 잔상 · 손 효과 — 언리얼 Niagara 미리보기의 Preview Mesh). 멈춤 · 한 프레임은 뷰포트 위 재생 막대.
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdVFX", "TargetLabel" ), SW_LOCKEY( "EdVFX", "TargetTip" ) );
         const utf8* const pSpawn = SW_LOCKEY( "EdText", "Spawn" );
-        (void)EditorWidgets::drawTextField( "##vfxPreview.target", _model.editTargetPrefabPath(), EditorWidth::fillLeaving( EditorChrome::measureSmallButton( pSpawn ) + ImGui::GetStyle().ItemSpacing.x ) );
+        (void)EditorWidgets::drawTextField( "##vfxPreview.target", _model.getMutableTargetPrefabPath(), EditorWidth::fillLeaving( EditorChrome::measureSmallButton( pSpawn ) + ImGui::GetStyle().ItemSpacing.x ) );
         EditorDropResult drop{};
         if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset }, ".prefab.xml" }, drop ) )
-            _model.editTargetPrefabPath() = drop._name;
-        EditorAutomationMarks::record( "vfx.targetField" );
+            _model.getMutableTargetPrefabPath() = drop._name;
+        EditorAutomationTags::record( "vfx.targetField" );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pSpawn } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, pSpawn } ) )
             _model.commitTargetPrefabPath(); // 빈 칸이면 타깃을 치운다
-        EditorAutomationMarks::record( "vfx.targetSpawn" );
+        EditorAutomationTags::record( "vfx.targetSpawn" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdVFX", "TargetSpawnTip" ) );
 
         if ( isDocumentLoadFailed() == false ) // 읽지 못한 효과는 걸지 않는다
@@ -257,11 +257,11 @@ namespace sw::editor
         else
             viewSize._y *= 0.5f;
         drawPreviewViewport( viewSize, false ); // 기즈모가 없다
-        EditorAutomationMarks::record( "vfx.previewScene" );
+        EditorAutomationTags::record( "vfx.previewScene" );
         if ( bSideBySide )
             ImGui::SameLine();
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##vfxEmitterEditor", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( viewSize._y ) }, ImGuiChildFlags_Borders );
+            const ScopedEditorChild childScope = EditorWidgets::beginChild( "##vfxEmitterEditor", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( viewSize._y ) }, ImGuiChildFlags_Borders );
             drawEmitterEditor();
         }
         EditorWidgets::drawPanelStatus( _model.getStatus().c_str() );
@@ -300,7 +300,7 @@ namespace sw::editor
         _model.populateScene( scene );
     }
 
-    bool VFXPreviewPanel::findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
+    bool VFXPreviewPanel::tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
     {
         outCenter = float3{ 0.0f, kFrameRadius * 0.5f, 0.0f };
         outRadius = kFrameRadius;

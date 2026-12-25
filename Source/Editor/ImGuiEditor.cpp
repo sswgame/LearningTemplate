@@ -37,7 +37,7 @@
 #include "Editor/Common/GUI/EditorPlayToolbar.h"
 #include "Editor/Common/GUI/EditorUIContextBinder.h"
 #include "Editor/Common/GUI/Model/EditorMainFrameSubsystem.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
 #include "Editor/Common/GUI/Theme/EditorFontSetup.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
@@ -285,7 +285,7 @@ namespace sw::editor
             static constexpr string_view kSessionStoreKey = "editor.session";
             static constexpr FormatDesc  kSessionFormat{ "EDSE" };
 
-            /** @brief 인스턴스가 종료하기 전에 선택 · 미저장 표시를 호스트의 맡김 칸에 맡깁니다. 다음 인스턴스가 `resumeEditSession` 으로 찾아갑니다. */
+            /** @brief 인스턴스가 종료하기 전에 선택 · 미저장 표시를 호스트의 맡김 칸에 맡깁니다. 다음 인스턴스가 `restoreEditSession` 으로 찾아갑니다. */
             static void storeEditSession()
             {
                 // 선택 조회(②): 종료 경로라 호스트가 서비스 결합을 먼저 풀었을 수 있다. 그때는 다음 인스턴스가 이어받을 상태가 없다.
@@ -301,7 +301,7 @@ namespace sw::editor
                 }
                 // 워크스페이스가 아직 이 세대를 보지 못했으면 선택 · 표시는 옛 씬의 것이다 — 세대를 그대로 적어 다음 인스턴스가 버리게 한다.
                 Archive archive;
-                archive.writeFormatHead( kSessionFormat );
+                archive.writeFormatHeader( kSessionFormat );
                 archive << workspace.getObservedSceneGeneration() << workspace.isSceneUnsaved();
                 writeUndoArgument( archive, listSelectedObjectID );
                 writeUndoArgument( archive, selection.getSelectedAssets() );
@@ -313,7 +313,7 @@ namespace sw::editor
              * @details 워크스페이스는 지금 씬 세대를 이미 본 것으로 둔다 — 새 인스턴스가 지금 씬을 "새 씬" 으로 여겨 되돌리기 기록을 비우지 않게 한다
              *          (`EditorWorkspaceSubsystem::applySceneGeneration`). 씬 오브젝트는 같은 id 로 이어지므로(게임 상태 복원 · 같은 씬) 선택 id 와 되돌리기 명령이 그대로 맞는다.
              */
-            static bool resumeEditSession()
+            static bool restoreEditSession()
             {
                 const uint64              generation = editor::getSubsystem<SceneSubsystem>().getSceneGeneration();
                 EditorWorkspaceSubsystem& workspace  = editor::getSubsystem<EditorWorkspaceSubsystem>();
@@ -329,7 +329,7 @@ namespace sw::editor
                 bool           bSceneDirty{ false };
                 vector<uint64> listSelectedObjectID;
                 vector<string> listSelectedAsset;
-                const bool     bRead = archive.validateFormatHead( kSessionFormat ).has_value() && ( archive >> storedGeneration >> bSceneDirty ).isOk() && readUndoArgument( archive, listSelectedObjectID ) && readUndoArgument( archive, listSelectedAsset );
+                const bool     bRead = archive.validateFormatHeader( kSessionFormat ).has_value() && ( archive >> storedGeneration >> bSceneDirty ).isOk() && readUndoArgument( archive, listSelectedObjectID ) && readUndoArgument( archive, listSelectedAsset );
                 if ( bRead == false || storedGeneration != generation )
                     return true; // 앞선 인스턴스는 있었다 — 씬이 바뀌었거나 형식이 달라 값만 버린다
                 // 되찾은 스택은 저장 지점을 잇지 않는다(`CommandStack::load`) — 맡긴 미저장 표시로 다시 찍는다.
@@ -651,13 +651,13 @@ namespace sw::editor
         }
         _editorScope->get<EditorRenderViewSubsystem>().setRenderer( _renderer.get(), std::move( uiTextureSink ) );
 
-        _editorScope->get<EditorPanelRegistrySubsystem>().registerDefaultPanels();
+        _editorScope->get<EditorPanelCollectionSubsystem>().registerDefaultPanels();
         EditorCommandGUI::registerDefaults();
         // 리로드 전에 기록한 오브젝트 편집을 되돌려도 이 모듈이 선택과 씬 dirty 상태를 맞춘다.
         _editorScope->get<EditorObjectEditBindingSubsystem>().ensureBound( editor::getSubsystem<CommandStack>() ); // 필수 - 기동 경로다
         EditorExtensionRegistryDump::dumpIfRequested();
         _dockLayout.loadPanelVisibility();
-        const bool bResumedSession = ImGuiEditorInternal::resumeEditSession();
+        const bool bResumedSession = ImGuiEditorInternal::restoreEditSession();
 
         // 모니터 DPI 에 맞춰 스타일과 글자를 키운다. 테마를 읽은 뒤에 해야 한다. 테마가 96 DPI 기준 크기를 기록하기 때문이다.
         // 모니터를 옮기면 글자와 플랫폼 창이 따라간다(ImGui 1.92 동적 폰트).
@@ -688,15 +688,15 @@ namespace sw::editor
         _pUICapture->releaseRHI( _pRHIDevice );
         _pUICapture = nullptr;
         _editorScope->get<EditorRenderViewSubsystem>().destroyViewTargets();
-        _editorScope->get<EditorPanelRegistrySubsystem>().shutdownAllPanels();
-        _editorScope->get<EditorPanelRegistrySubsystem>().clear();
+        _editorScope->get<EditorPanelCollectionSubsystem>().shutdownAllPanels();
+        _editorScope->get<EditorPanelCollectionSubsystem>().clear();
 
         // 범위를 허물기 전에 진행 중인 워커 일(임포트 · 색인 스캔 · 백그라운드 잡)이 끝나기를 기다린다. 워커가 제출 때 값으로 받은 서비스 포인터는 이 범위가 소유한다.
         // 엔진 전체(`TaskSubsystem::waitAll`)가 아니라 에디터가 낸 잡만 기다린다. 엔진의 영구 태스크는 끝나지 않는다.
         const Stopwatch      waitWatch;
         TaskSubsystem* const pTaskManager = editor::findSubsystem<TaskSubsystem>();
         if ( pTaskManager != nullptr )
-            pTaskManager->waitStage( _editorScope->get<EditorBackgroundJobSubsystem>().getStage(), "ImGuiEditor::shutdownEditorScope" ); // 중단은 앞서 올렸다(`requestBackgroundStop`) — 오래 걸리면 남은 태스크가 주기적으로 오류로 남는다
+            pTaskManager->waitTaskGroup( _editorScope->get<EditorBackgroundJobSubsystem>().getStage(), "ImGuiEditor::shutdownEditorScope" ); // 중단은 앞서 올렸다(`requestBackgroundStop`) — 오래 걸리면 남은 태스크가 주기적으로 오류로 남는다
         const int64 waitMilliseconds = waitWatch.getElapsed().toMilliseconds();
 
         LocalizationSubsystem* const pLocalization = editor::findSubsystem<LocalizationSubsystem>(); // 엔진 서비스 — 탑재와 같은 진입점
@@ -731,7 +731,7 @@ namespace sw::editor
         _closeQuery.reset();
         // 선택 조회(②): 종료 경로 - 창이 이미 닫혔으면 되돌릴 제목도 없다.
         MainWindowSubsystem* pWindowHost   = editor::findSubsystem<MainWindowSubsystem>();
-        GenericWindow*       pActiveWindow = pWindowHost != nullptr ? pWindowHost->getWindow() : nullptr;
+        GenericWindow*       pActiveWindow = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( pActiveWindow == nullptr )
             return;
         // 에디터를 종료하면 창 제목은 팩 설정 그대로 돌아간다. 창 제목의 출처는 팩 설정(`<Engine _windowTitle>`) 하나뿐이다.

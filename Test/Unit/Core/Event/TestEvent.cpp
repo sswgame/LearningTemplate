@@ -448,9 +448,9 @@ SW_TEST_CASE( EventTest, GameInstanceEndDropsQueuedEventsAndKeepsSubscriptions )
 
     DestructorCountingEvent::s_liveCount = 0;
     dispatcher.push( DestructorCountingEvent{} );
-    SW_EXPECT_TRUE( dispatcher.findGameInstanceState() != nullptr );
+    SW_EXPECT_TRUE( dispatcher.findGameInstanceStateName() != nullptr );
     dispatcher.resetGameInstanceState( sw::GameInstanceBoundary::Ended );
-    SW_EXPECT_TRUE( dispatcher.findGameInstanceState() == nullptr );
+    SW_EXPECT_TRUE( dispatcher.findGameInstanceStateName() == nullptr );
     SW_EXPECT_EQUAL( 0, DestructorCountingEvent::s_liveCount );
     dispatcher.processEvents();
     SW_EXPECT_EQUAL( 0u, receivedCount );

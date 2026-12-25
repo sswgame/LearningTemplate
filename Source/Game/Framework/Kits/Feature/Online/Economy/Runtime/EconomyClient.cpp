@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClientState.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyBalanceSyncUtil.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineClientFactory.h"
 
 namespace sw
@@ -81,12 +81,12 @@ namespace sw
 
     void EconomyClient::applyLedgerBalances( Wallet& inoutWallet ) const
     {
-        EconomyClientState::applyToWallet( _listBalance, true, inoutWallet );
+        EconomyBalanceSyncUtil::applyToWallet( _listBalance, true, inoutWallet );
     }
 
     int32 EconomyClient::applyLedgerEquipment( Inventory& inoutBag, Equipment& inoutEquipment ) const
     {
-        return EconomyClientState::applyItemsToInventory( _listBalance, _listItem, true, inoutBag, &inoutEquipment );
+        return EconomyBalanceSyncUtil::applyItemsToInventory( _listBalance, _listItem, true, inoutBag, &inoutEquipment );
     }
 
     int64 EconomyClient::getBalance( string_view assetID ) const
@@ -161,5 +161,5 @@ namespace sw
         applyChangedBalances( reply._listBalance );
     }
 
-    SW_REGISTER_ONLINE_CLIENT( EconomyClient );
+    SW_GAME_REGISTER_ONLINE_CLIENT( EconomyClient );
 } // namespace sw

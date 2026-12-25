@@ -3,8 +3,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="Camera">
+	<gameObjects>
+		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="3,8,-12"
@@ -21,8 +21,8 @@
 					                 _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Floor">
+		</node>
+		<node id="2" name="Floor">
 			<GameObject _schemaVersion="0" _name="Floor" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0,0"
@@ -65,8 +65,8 @@
 					</InterpToMovementComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Rider">
+		</node>
+		<node id="3" name="Rider">
 			<GameObject _schemaVersion="0" _name="Rider" _bActive="true">
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.4,0"
@@ -87,9 +87,9 @@
 					</PawnComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 사람 대전(minigames/shooter3d_floormatch)의 몸 · 감독 · 화면 — 값은 아레나(arena.scene.xml)와 같고 출발점만 바닥이 지나는 길 앞이다. 적은 내지 않는다(_bSpawnEnemies). -->
-		<entity id="50" name="Player">
+		<node id="50" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -217,8 +217,8 @@
 					</ShooterPlayerComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="51" name="ShooterGameMode">
+		</node>
+		<node id="51" name="ShooterGameMode">
 			<GameObject _schemaVersion="0" _name="ShooterGameMode" _bActive="true">
 				<_listComponent>
 					<ShooterGameModeComponent _localID="13246353635651928858" _componentName="ShooterGameModeComponent"
@@ -238,8 +238,8 @@
 					</ShooterGameModeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="120" name="PlayerCamera">
+		</node>
+		<node id="120" name="PlayerCamera">
 			<GameObject _schemaVersion="0" _name="PlayerCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -260,15 +260,15 @@
 					<CameraManagerComponent _localID="3555541265262269731" _componentName="CameraManagerComponent" _bActive="true" _viewTarget="52" _localPlayerIndex="0" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="121" name="PlayerController">
+		</node>
+		<node id="121" name="PlayerController">
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
 				<_listComponent>
 					<PlayerControllerComponent _localID="4811566279812111972" _componentName="PlayerControllerComponent" _bActive="true" _playerIndex="0" _bManageViewTarget="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="52" name="ViewCamera">
+		</node>
+		<node id="52" name="ViewCamera">
 			<GameObject _schemaVersion="0" _name="ViewCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -297,6 +297,6 @@
 					</CameraDirectorComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

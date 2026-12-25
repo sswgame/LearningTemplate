@@ -102,7 +102,7 @@ namespace sw
 
     namespace
     {
-        struct CustomizationSchemaInternal
+        struct CustomizationSchemaDefInternal
         {
             static bool isSliderDrive( CustomizationDriveKind kind )
             {
@@ -205,7 +205,7 @@ namespace sw
                 option._variant            = params._variant;
                 option._materialVariant    = params._materialVariant;
                 option._voiceSound         = params._voiceSound;
-                const hashed_string prefab = params._prefab.key();
+                const hashed_string prefab = params._prefab.getKey();
                 const hashed_string sprite = params._sprite;
                 option._asset              = prefab.empty() ? sprite : prefab;
                 option._offset             = params._offset;
@@ -281,17 +281,17 @@ namespace sw
 
                 bool readDrive( const XMLNode& node, ValidationContext& context )
                 {
-                    CustomizationSchemaInternal::readDrive( node, _param, context, _source, _schema._id );
+                    CustomizationSchemaDefInternal::readDrive( node, _param, context, _source, _schema._id );
                     return true;
                 }
                 bool readOption( const XMLNode& node, ValidationContext& context )
                 {
-                    CustomizationSchemaInternal::readOption( node, _param, context, _source, _schema._id );
+                    CustomizationSchemaDefInternal::readOption( node, _param, context, _source, _schema._id );
                     return true;
                 }
                 bool readCondition( const XMLNode& node, ValidationContext& context )
                 {
-                    CustomizationSchemaInternal::readCondition( node, _schema, _param, context, _source );
+                    CustomizationSchemaDefInternal::readCondition( node, _schema, _param, context, _source );
                     return true;
                 }
             };
@@ -578,7 +578,7 @@ namespace sw
 
             bool readPalette( const XMLNode& node, ValidationContext& context )
             {
-                CustomizationSchemaInternal::readPalette( node, _catalog._paletteCatalog, context, _source );
+                CustomizationSchemaDefInternal::readPalette( node, _catalog._paletteCatalog, context, _source );
                 return true;
             }
             bool readSchema( const XMLNode& node, ValidationContext& context )
@@ -591,11 +591,11 @@ namespace sw
                 {
                     if ( paramNode.isNamed( "Migration" ) )
                     {
-                        CustomizationSchemaInternal::readMigration( paramNode, schema, context, _source );
+                        CustomizationSchemaDefInternal::readMigration( paramNode, schema, context, _source );
                     }
                     else if ( const optional<CustomizationKind> kind = tryParseEnum<CustomizationKind>( paramNode.getName() ) )
                     {
-                        CustomizationSchemaInternal::readParameter( paramNode, *kind, schema, context, _source );
+                        CustomizationSchemaDefInternal::readParameter( paramNode, *kind, schema, context, _source );
                     }
                     else
                     {
@@ -769,7 +769,7 @@ namespace sw
                 return unexpected( Error{ ErrorKind::NotFound, "the schema has no migration step to this version", _id.view() } ); // 읽기가 이미 오류로 알린 스키마
             for ( const CustomizationMigrationOp& op : _listMigration[stepIndex]._listOp )
             {
-                CustomizationSchemaInternal::applyMigrationOp( op, listValue, listDropped );
+                CustomizationSchemaDefInternal::applyMigrationOp( op, listValue, listDropped );
             }
         }
         // 단계를 다 지나고도 이 판에 없는 이름은 뜻이 없다 — 그 값만 뺀다(쿠킹 검사가 단계 없는 제거 · 이름 바꾸기를 막으므로 정상 콘텐츠에서는 생기지 않는다)
@@ -801,7 +801,7 @@ namespace sw
         if ( hash == 0 )
             return hashed_string{};
         utf8               arrBuffer[constant::buffer::kMax16];
-        const FormatResult result = formatInto( arrBuffer, constant::buffer::kMax16, "#%#", Fmt( hash, Format().hex().width( CustomizationSchemaInternal::kHashPlaceholderDigits ).zeroPad() ) );
+        const FormatResult result = formatInto( arrBuffer, constant::buffer::kMax16, "#%#", Fmt( hash, Format().hex().width( CustomizationSchemaDefInternal::kHashPlaceholderDigits ).zeroPad() ) );
         return hashed_string( string_view( arrBuffer, result.getLength() ) );
     }
 
@@ -809,7 +809,7 @@ namespace sw
     {
         const string_view text         = name.view();
         uint64            hash         = 0;
-        const bool        bPlaceholder = static_cast<int32>( text.size() ) == 1 + CustomizationSchemaInternal::kHashPlaceholderDigits && text[0] == '#' && CharUtil::tryParseHexFixed( text.substr( 1 ), hash );
+        const bool        bPlaceholder = static_cast<int32>( text.size() ) == 1 + CustomizationSchemaDefInternal::kHashPlaceholderDigits && text[0] == '#' && CharUtil::tryParseHexFixed( text.substr( 1 ), hash );
         if ( bPlaceholder )
             return static_cast<uint32>( hash );
         return name.empty() ? 0u : static_cast<uint32>( name.getHash() );

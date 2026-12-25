@@ -74,7 +74,7 @@ namespace sw::editor
         const Scene* const pScene = editor::getActiveScene();
         const string&      owner  = refreshOwnerOfActiveScene( packRoot, pScene != nullptr ? string_view{ pScene->getSourcePath() } : string_view{}, bForce );
         // 패널과 시각화가 프레임마다 부른다 — 소유자 열쇠 · 폴더가 그대로이고 이미 읽었으면 경로 만들기와 파일 확인(디스크 조회)을 건너뛴다.
-        const bool bAlreadyRead = _model.getState() != ParkLayoutState::Unread && _model.getState() != ParkLayoutState::Missing;
+        const bool bAlreadyRead = _model.getState() != ParkLayoutLoadState::Unread && _model.getState() != ParkLayoutLoadState::Missing;
         const bool bWatchClean  = _layoutWatch.isActive() && _bFolderChanged == SW_FALSE;
         const bool bPathsKept   = _bPathsFresh != SW_FALSE && bAlreadyRead;
         const bool bCanReuse    = bWatchClean && bPathsKept;
@@ -121,7 +121,7 @@ namespace sw::editor
             return false;
         }
         const bool bReread = _model.applyTexts( layoutText, coasterText, _layoutPath, coasterPath, bForce );
-        if ( _model.getState() == ParkLayoutState::Loaded )
+        if ( _model.getState() == ParkLayoutLoadState::Loaded )
             _bWarned = SW_FALSE;
         return bReread;
     }

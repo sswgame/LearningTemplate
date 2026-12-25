@@ -121,8 +121,8 @@ namespace sw
     {
         ShaderCompilerTool _tool;
         const utf8*        _pExtension; ///< 쿠킹 바이너리 확장자. SPIR-V 둘은 같아야 한다
-        uint8              _bSpirv : 1; ///< 리플렉션 · 바인딩 검사가 SPIR-V 를 읽는다(WGSL 꾸러미는 안의 SPIR-V 를 꺼내 읽는다 — `WebGPUShaderContainer::findSpirv`)
-        /// 웨이브 연산이 없는 형식이다. 컴파일러가 `SW_NO_WAVE_OPS=1` 을 늘 넣고, 요청 define 의 같은 이름은 뺀다(`ShaderBackendCall::makeRequestDefines`). SM5.0 · WebGPU 의 subgroups(선택 기능)
+        uint8              _bSPIRV : 1; ///< 리플렉션 · 바인딩 검사가 SPIR-V 를 읽는다(WGSL 꾸러미는 안의 SPIR-V 를 꺼내 읽는다 — `WebGPUShaderContainer::findSPIRV`)
+        /// 웨이브 연산이 없는 형식이다. 컴파일러가 `SW_NO_WAVE_OPS=1` 을 늘 넣고, 요청 define 의 같은 이름은 뺀다(`ShaderBackendParams::makeRequestDefines`). SM5.0 · WebGPU 의 subgroups(선택 기능)
         uint8 _bNoWaveOperations : 1;
     };
 
@@ -374,7 +374,7 @@ namespace sw
         [[nodiscard]] static vector<optional<uint64>> findCurrentBytecodeHashes( const vector<ShaderCompileDesc>& listDesc );
         /**
          * @brief 컴파일 결과 @p result 가 요청 @p desc 에 지금도 맞으면 true 입니다(메모리 캐시). 입력을 기록하지 않은 결과는 맞을 수 없습니다.
-         * @details 입력의 지금 해시는 @p session 이 든다 — 메모리 적중마다 기록의 include 를 하나씩 찾고 도장을 보지 않는다. 표가 낡는 때는 `LiveShaderBytecodeProvider` 가 정한다.
+         * @details 입력의 지금 해시는 @p session 이 든다 — 메모리 적중마다 기록의 include 를 하나씩 찾고 도장을 보지 않는다. 표가 낡는 때는 `RuntimeShaderBytecodeProvider` 가 정한다.
          */
         [[nodiscard]] static bool isResultCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc, ShaderCompileSession& session );
 

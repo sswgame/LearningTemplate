@@ -121,9 +121,9 @@ namespace sw
 
     private:
         /** @brief 기록 주인 함수입니다(`recoverAbandoned` 의 함수 객체를 문맥 포인터로 넘긴다 — `FileUtil::forEachFolderEntry` 와 같은 꼴). */
-        using RecordRecoverFn = void ( * )( void* pContext, const AbsolutePath& sessionFolder );
+        using RecordRecoverFunction = void ( * )( void* pContext, const AbsolutePath& sessionFolder );
 
-        static void recoverAbandonedWith( const AbsolutePath& root, RecordRecoverFn recoverRecords, void* pContext );
+        static void recoverAbandonedWith( const AbsolutePath& root, RecordRecoverFunction recoverRecords, void* pContext );
 
     private:
         mutable mutex                      _mutex;

@@ -609,7 +609,7 @@ namespace sw
 
     void AdventureGameModeComponent::updateRelicState( float32 deltaTime, const AdventureRegionCatalog& regions, GameStateComponent& state )
     {
-        const AdventureRelicTick tick = _relicState.update( _relicRules, regions, _playerPosition, computeForward(), deltaTime, hasMetalGear() );
+        const AdventureRelicStepResult tick = _relicState.update( _relicRules, regions, _playerPosition, computeForward(), deltaTime, hasMetalGear() );
         if ( tick._bStruckPlayer )
         {
             SW_LOG_INFO_ID( "Adventure.LightningHit", "[Adventure] lightning struck the metal the player carries" );
@@ -625,7 +625,7 @@ namespace sw
             SW_LOG_INFO_ID( "Adventure.TimeLooped", "[Adventure] the days ran out - the world returns to the first day (%# loops)", _relicState.getLoopCount() );
         for ( const AdventureRegionDef& region : regions.getAll() )
         {
-            for ( const AdventurePlateDef& plate : region._listPlate )
+            for ( const AdventurePuzzleDef& plate : region._listPlate )
             {
                 if ( state.getFlags().hasFlag( plate._flag ) )
                     continue;
@@ -633,22 +633,22 @@ namespace sw
                 bool                 bSolvedNow = false;
                 switch ( plate._kind )
                 {
-                    case AdventurePlateKind::Weight:
+                    case AdventurePuzzleKind::Weight:
                     {
                         bSolvedNow = _relicState.isPlateWeighed( plate, _playerPosition );
                         break;
                     }
-                    case AdventurePlateKind::Burn:
+                    case AdventurePuzzleKind::Burn:
                     {
                         bSolvedNow = cell.has_value() && _elements->isBurning( *cell );
                         break;
                     }
-                    case AdventurePlateKind::Charge:
+                    case AdventurePuzzleKind::Charge:
                     {
                         bSolvedNow = cell.has_value() && _elements->isCharged( *cell );
                         break;
                     }
-                    case AdventurePlateKind::Race:
+                    case AdventurePuzzleKind::Race:
                     {
                         bSolvedNow = _relicState.updateRace( plate, _playerPosition );
                         break;
@@ -808,11 +808,11 @@ namespace sw
                         _campaign.getVitals().getHeartCount() );
     }
 
-    bool AdventureGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    bool AdventureGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         float3 focus = float3::fromHorizontal( _playerPosition ); // 지역 표 · 자리는 절대 자리다
         focus._y     = _relicState.getAltitude();
-        return answerCameraFocus( focus, outFocusObject, outFocusPosition );
+        return tryGetCameraFocus( focus, outFocusObject, outFocusPosition );
     }
 
     bool AdventureGameModeComponent::isUniqueInScene() const
@@ -866,13 +866,13 @@ namespace sw
             return;
         // 판 진행 · 자리 · 입력 · 방향 · 지역 · 전투 · 쓰러진 수 · 요리 상태 · 누름은 상태 칸이다(`GameModeComponent::serializeState`). 풀밭 격자는 리플렉션 밖 값이라 여기서 싣는다.
         // 열린 판만 쓰고 읽는다. 열리지 않은 판은 격자가 없어 어느 쪽이든 거절이다.
-        if ( io.valueMade( _elements, [this]()
+        if ( io.optionalValue( _elements, [this]()
         { return makeElementGrid(); } ) == false )
             return;
         // 탑 · 사당 · 던전 진행은 같은 카탈로그로 새로 만들어 읽고, 방 그래프는 방문 · 발견한 방 id 로 싣는다(열린 상자 · 장치 플래그는 판 상태의 깃발이 싣는다).
-        const bool bWorldRead = io.valueMade( _worldMap, [this]()
+        const bool bWorldRead = io.optionalValue( _worldMap, [this]()
         { return makeWorldMap(); } );
-        if ( bWorldRead == false || io.valueMade( _dungeonState, [this]()
+        if ( bWorldRead == false || io.optionalValue( _dungeonState, [this]()
         { return makeDungeonState(); } ) == false )
             return;
         AreaGraphProgress progress = _graph.captureProgress(); // 읽을 때는 아래 줄이 덮는다

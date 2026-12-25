@@ -23,7 +23,7 @@ namespace sw
 
     bool WorldClock::initialize( const WorldClockRules& settings )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "WorldClock" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "WorldClock" ) == false )
             return false;
         _settings = settings;
         if ( _settings._listSeason.empty() )
@@ -215,7 +215,7 @@ namespace sw
 
     void WorldClock::pollEvents( vector<WorldClockEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void WorldClock::serializeState( StateIO& io )

@@ -72,7 +72,7 @@ namespace sw
         explicit ReplicationClient( const NetObjectTypeSet& acceptedTypes );
 
         /**
-         * @brief 호스트와 월드의 서버 시계(`SceneNetLinkSubsystem::getServerClock`)와 설정을 받아 시작합니다. 설정이 범위 밖이거나 틱 간격이 서버 틱의 정수 배수가 아니면 오류를 남기고 false 를 반환합니다.
+         * @brief 호스트와 월드의 서버 시계(`SceneNetContextSubsystem::getServerClock`)와 설정을 받아 시작합니다. 설정이 범위 밖이거나 틱 간격이 서버 틱의 정수 배수가 아니면 오류를 남기고 false 를 반환합니다.
          * @details 거절된 클라이언트는 호스트가 없는 클라이언트와 같다. 입력을 보내지 않는다.
          */
         [[nodiscard]] bool initialize( INetPeers* pHost, NetClock& worldClock, const ReplicationClientDesc& settings );
@@ -111,7 +111,7 @@ namespace sw
             const NetObjectState* pFrom = nullptr;
             const NetObjectState* pTo   = nullptr;
             NetSampleRatio        ratio = NetSampleRatio::makeHeld();
-            if ( findSample( netObjectID, typeID, pFrom, pTo, ratio ) == false )
+            if ( tryGetSample( netObjectID, typeID, pFrom, pTo, ratio ) == false )
                 return nullopt;
             NetStateSample<TState> sample{ TState{}, TState{}, ratio };
             BitReader              fromReader( pFrom->_buffer.data(), static_cast<int32>( pFrom->_buffer.size() ) );
@@ -149,7 +149,7 @@ namespace sw
         /** @brief 링 버퍼를 뒤에서부터 훑어 구간을 찾습니다(보관한 스냅샷 수만큼). */
         Bracket computeBracket() const;
         /** @brief 화면 시각을 사이에 둔 두 스냅샷에서 그 복제 객체를 찾습니다. 그 시각에 없으면 false 입니다. */
-        [[nodiscard]] bool findSample( uint32 netObjectID, NetObjectTypeID typeID, const NetObjectState*& pOutFrom, const NetObjectState*& pOutTo, NetSampleRatio& outRatio ) const;
+        [[nodiscard]] bool tryGetSample( uint32 netObjectID, NetObjectTypeID typeID, const NetObjectState*& pOutFrom, const NetObjectState*& pOutTo, NetSampleRatio& outRatio ) const;
 
     private:
         PROPERTY( Transient )

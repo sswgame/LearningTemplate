@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Concurrency/DiskIOForbiddenScope.h"
+#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
@@ -25,7 +25,7 @@
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetScanCache.h"
-#include "Engine/Data/Content/IAssetKindSource.h"
+#include "Engine/Data/Content/IAssetTypeSource.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
@@ -80,7 +80,7 @@ namespace sw
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _loadStageMutex };
-        engine::getSubsystem<TaskSubsystem>().addToStage( _loadStage, task, "AssetLoad" );
+        engine::getSubsystem<TaskSubsystem>().addToTaskGroup( _loadStage, task, "AssetLoad" );
     }
 
     void AssetManager::launchLoadJob( string_view name, const TaskDelegate& job )
@@ -89,7 +89,7 @@ namespace sw
         // 먼저 보아 도착 프레임이 실행마다 갈린다. 언리얼 자동화의 FlushAsyncLoading 과 같은 자리이고, 군중 VAT 굽기(`AnimationCrowd`)도 같은 규칙이다.
         // shortcut: 한 프레임에 낸 로드를 나란히 읽지 않는다. 시나리오 벽시계가 문제 되면 도착을 프레임 경계에서만 드러내는 판으로 바꾼다.
         // 디스크 IO 를 금지한 스레드(렌더 스레드의 패킷 — 셰이더 요청)는 낸 자리에서 읽지 못한다. 태스크로 내도 아래 로드 단계에 올라 프레임 경계 대기가 기다린다.
-        if ( engine::getRunPolicy().shouldFinishAssetJobsEachFrame() && DiskIOForbiddenScope::isActive() == false )
+        if ( engine::getRunPolicy().shouldFinishAssetJobsEachFrame() && ScopedDisallowDiskIO::isActive() == false )
         {
             job();
             return;
@@ -102,13 +102,13 @@ namespace sw
 
     void AssetManager::waitLoadTasks( const utf8* pOwner )
     {
-        TaskStageHandle loadStage;
+        TaskGroupHandle loadStage;
         {
             ScopedLock<mutex> lock{ _loadStageMutex };
             loadStage = _loadStage;
         }
         if ( loadStage.isValid() )
-            engine::getSubsystem<TaskSubsystem>().waitStage( loadStage, pOwner );
+            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( loadStage, pOwner );
     }
 
     void AssetManager::finishPendingAssetJobs()
@@ -119,15 +119,15 @@ namespace sw
         AsyncFileIOSubsystem&         asyncIO     = engine::getSubsystem<AsyncFileIOSubsystem>();
         for ( ;; )
         {
-            TaskStageHandle loadStage;
+            TaskGroupHandle loadStage;
             {
                 ScopedLock<mutex> lock{ _loadStageMutex };
                 loadStage = _loadStage;
             }
-            taskManager.waitStage( loadStage, kOwner );
+            taskManager.waitTaskGroup( loadStage, kOwner );
             streaming.waitForOwnTasks( kOwner );
             asyncIO.waitIdle();
-            const bool bTasksDone = taskManager.getStagePendingCount( loadStage ) == 0 && streaming.getOwnTaskPendingCount() == 0;
+            const bool bTasksDone = taskManager.getTaskGroupPendingCount( loadStage ) == 0 && streaming.getOwnTaskPendingCount() == 0;
             if ( bTasksDone && asyncIO.getOutstandingCount() == 0 )
                 return;
         }
@@ -366,7 +366,7 @@ namespace sw
     Subscription AssetManager::registerAssetCache( AssetCacheBase* pCache, AssetCacheReloadFunction pReload )
     {
         // nullptr · 같은 종류 이름은 목록이 거절하고 로그로 남긴다(빈 구독).
-        Subscription subscription = _registeredAssetCache.addSubscribed( pCache, "Asset cache kind", findKindName( pCache ) );
+        Subscription subscription = _registeredAssetCache.subscribe( pCache, "Asset cache kind", findKindName( pCache ) );
         if ( subscription.isActive() && pReload != nullptr )
             _listReloadEntry.push_back( ReloadEntry{ pCache, pReload } );
         if ( subscription.isActive() )
@@ -388,7 +388,7 @@ namespace sw
     {
         if ( pCache == nullptr )
             return false;
-        return _registeredAssetCache.addLogged( pCache, "Asset cache kind", findKindName( pCache ) ) == RegistrationResult::Added;
+        return _registeredAssetCache.addOrLogError( pCache, "Asset cache kind", findKindName( pCache ) ) == RegistrationResult::Added;
     }
 
     bool AssetManager::isBuiltInAssetCache( const AssetCacheBase* pCache ) const
@@ -635,7 +635,7 @@ namespace sw
         SW_LOG_INFO_ID( "AssetManager.AssetIndexInstalled", "Asset index: %# assets from %# layers", registry->getCount(), listLayer.size() );
         (void)AssetIndex::installRebuilt( std::move( *registry ) ); // 기동 뒤 에디터가 적은 줄(만들기 · 옮기기)은 어느 층에도 없다 — 새 표에 다시 적는다
         // 붙인 팩이 바뀌었다 — 팩 매니페스트 종류 표를 다음 판정에 다시 짓게 한다(기동 첫 색인은 칸이 아직 서지 않았을 수 있다).
-        if ( IAssetKindSource* const pKinds = engine::findSubsystem<IAssetKindSource>() )
+        if ( IAssetTypeSource* const pKinds = engine::findSubsystem<IAssetTypeSource>() )
             pKinds->invalidate();
         return true;
     }
@@ -647,7 +647,7 @@ namespace sw
     }
 
     SW_ENGINE_SUBSYSTEM_SLOT( AssetManager );
-    SW_ENGINE_SUBSYSTEM( AssetManager, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( AssetManager, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         AssetManager& assetManager = scope.emplaceSubsystem<AssetManager>();
         (void)scope.exposeMember( assetManager, assetManager.getPackManager() ); // 새 범위 — 겹치지 않는다. 에셋 입구(`AssetIO`)가 서브시스템 칸으로 찾는다

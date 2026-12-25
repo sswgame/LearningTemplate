@@ -55,7 +55,7 @@ namespace sw
     {
         vector<string> listName;
         if ( count == 0 )
-            return listName; // 이름이 없는 빈 표(`OnlineNoPushName`)는 리플렉션을 찾지 않는다
+            return listName; // 이름이 없는 빈 표(`OnlineNoPushID`)는 리플렉션을 찾지 않는다
         // 해시는 핸드셰이크 때(타입 등록이 끝난 뒤) 계산하므로 레지스트리와 로거가 있다
         for ( int32 index = 0; index < count; ++index )
         {

@@ -38,7 +38,7 @@ namespace sw::editor
     };
 
     /** @brief 폴더의 직속 하위 폴더 절대 경로를 디스크에서 읽어 채우는 함수 타입입니다(`EditorFolderListing::collectChildFolders`). */
-    using ContentBrowserFolderScanFunc = void ( * )( const AbsolutePath& folderAbs, vector<AbsolutePath>& outListChild );
+    using ContentBrowserFolderScanFunction = void ( * )( const AbsolutePath& folderAbs, vector<AbsolutePath>& outListChild );
 
     /**
      * @class ContentBrowserFolderCache
@@ -50,7 +50,7 @@ namespace sw::editor
     {
     public:
         /** @brief 디스크를 읽는 함수를 받습니다. 테스트는 호출 횟수를 세는 함수를 넘깁니다. */
-        explicit ContentBrowserFolderCache( ContentBrowserFolderScanFunc pfnScan );
+        explicit ContentBrowserFolderCache( ContentBrowserFolderScanFunction pfnScan );
 
         /**
          * @brief 폴더의 하위 폴더를 절대 경로로 정렬해 반환합니다. 처음 묻는 폴더만 디스크를 읽습니다. 경로의 대소문자와 구분자가 달라도 같은 폴더로 봅니다.
@@ -64,7 +64,7 @@ namespace sw::editor
 
     private:
         unordered_map<string, unique_ptr<vector<AbsolutePath>>> _mapChildFolder; ///< 정규화한 폴더 경로에서 하위 폴더로의 대응이다. 값을 힙에 두므로 테이블이 커져도 참조가 유효하다
-        ContentBrowserFolderScanFunc                            _pfnScan;
+        ContentBrowserFolderScanFunction                        _pfnScan;
     };
 
     /** @brief 폴더 이동 이력의 항목 하나입니다. 돌아갈 때 브레드크럼도 그때 형태 그대로 복원합니다. */

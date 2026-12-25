@@ -43,7 +43,7 @@ namespace
     struct SkirmishTestMap
     {
         SkirmishMap    _map;
-        TileMapXMLData _tileMap;
+        TileMapData _tileMap;
 
         SkirmishTestMap()
         {

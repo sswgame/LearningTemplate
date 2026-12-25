@@ -17,9 +17,9 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
-#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ExplosiveBarrelComponent.h"
@@ -40,7 +40,7 @@ namespace sw
     {
     }
 
-    void DestructionNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key )
+    void DestructionNetSessionComponent::onNetSessionBegin( const SceneNetContext& link, GameObjectManager& manager, const SceneIterationKey& key )
     {
         DestructionReplicationDesc settings;
         settings._hashInterval       = _hashInterval;
@@ -127,7 +127,7 @@ namespace sw
         else
             _client.initialize( &host, &manager, router.getWorldClock(), settings );
         NetObjectTableSubsystem& table = manager.getSubsystem<NetObjectTableSubsystem>();
-        table.captureSceneObjects( key );
+        table.captureGameObjects( key );
         _seenSpawnedRevision = table.getSpawnedRevision();
         registerNumberedObjects();
         INetMessageHandler* pHandler = side == NetPeerRole::Server ? static_cast<INetMessageHandler*>( &_server ) : static_cast<INetMessageHandler*>( &_client );
@@ -237,7 +237,7 @@ namespace sw
         return builder.finish();
     }
 
-    bool DestructionNetSession::sampleStateHash( uint64 hostTick, StateHashSample& outSample ) const
+    bool DestructionNetSession::trySampleStateHash( uint64 hostTick, StateHashSample& outSample ) const
     {
         if ( isActive() == false )
             return false;

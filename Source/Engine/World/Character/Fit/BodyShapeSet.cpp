@@ -19,7 +19,7 @@ namespace sw
 {
     namespace
     {
-        struct BodyShapeInternal
+        struct BodyShapeSetInternal
         {
             /** @brief 축 값 @p axisValue 의 한쪽 끝 가중치(0..1)입니다. 0 이 기본 체형이고 양쪽은 max, 음쪽은 min 에서 1 이며 응답 곡선(`_response` 지수)을 지난다. */
             static float32 computeSideWeight( const BodyShapeAxis& axis, float32 axisValue )
@@ -132,7 +132,7 @@ namespace sw
             float4x4&     local = inoutBones._listLocal[*boneIndex];
             BoneTransform transform;
             (void)local.decomposeLossy( transform._scale, transform._rotation, transform._translation );
-            BodyShapeInternal::applyEntry( entry, transform );
+            BodyShapeSetInternal::applyEntry( entry, transform );
             local = transform.toMatrix();
         }
         inoutBones.computeModelTransforms();
@@ -160,19 +160,19 @@ namespace sw
             if ( boneIndex.has_value() == false || *boneIndex >= inoutPose.getBoneCount() )
                 continue;
             BoneTransform local = inoutPose.getBoneTransform( *boneIndex );
-            BodyShapeInternal::applyEntry( entry, local );
+            BodyShapeSetInternal::applyEntry( entry, local );
             inoutPose.setBoneTransform( *boneIndex, local );
         }
     }
 
     bool BodyShapeSet::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "BodyShapeSet", *this, &BodyShapeSet::readRoot );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "BodyShapeSet", *this, &BodyShapeSet::readRoot );
     }
 
     bool BodyShapeSet::loadFromAsset( const AssetID& assetID )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "BodyShapeSet", *this, &BodyShapeSet::readRoot );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAsset( assetID ), "BodyShapeSet", *this, &BodyShapeSet::readRoot );
     }
 
     void BodyShapeSet::readRoot( const XMLNode& root, CharacterDataReader& reader )
@@ -250,8 +250,8 @@ namespace sw
         bool bValid = true;
         for ( const BodyShapeAxis& axis : _listAxis )
         {
-            bValid = BodyShapeInternal::validateSide( axis, axis._positive, pBody, pBones, outIssues ) && bValid;
-            bValid = BodyShapeInternal::validateSide( axis, axis._negative, pBody, pBones, outIssues ) && bValid;
+            bValid = BodyShapeSetInternal::validateSide( axis, axis._positive, pBody, pBones, outIssues ) && bValid;
+            bValid = BodyShapeSetInternal::validateSide( axis, axis._negative, pBody, pBones, outIssues ) && bValid;
         }
         return bValid;
     }
@@ -271,12 +271,12 @@ namespace sw
         }
         for ( const BodyShapeAxis& axis : _listAxis )
         {
-            const float32            axisValue = BodyShapeInternal::resolveAxisValue( axis, listValue );
-            const float32            weight    = BodyShapeInternal::computeSideWeight( axis, axisValue );
+            const float32            axisValue = BodyShapeSetInternal::resolveAxisValue( axis, listValue );
+            const float32            weight    = BodyShapeSetInternal::computeSideWeight( axis, axisValue );
             const BodyShapeAxisSide& side      = axisValue > 0.0f ? axis._positive : axis._negative;
             if ( weight <= 0.0f )
                 continue;
-            BodyShapeInternal::addMorphWeight( outListMorphWeight, side._morph, weight );
+            BodyShapeSetInternal::addMorphWeight( outListMorphWeight, side._morph, weight );
             for ( const BoneProportionEntry& entry : side._listBone )
             {
                 outProportion.accumulate( entry, weight );
@@ -295,6 +295,6 @@ namespace sw
         const BodyShapeAxis* pAxis = _params._footLiftAxis.empty() ? nullptr : findAxis( _params._footLiftAxis );
         if ( pAxis == nullptr )
             return 0.0f;
-        return BodyShapeInternal::resolveAxisValue( *pAxis, listValue );
+        return BodyShapeSetInternal::resolveAxisValue( *pAxis, listValue );
     }
 } // namespace sw

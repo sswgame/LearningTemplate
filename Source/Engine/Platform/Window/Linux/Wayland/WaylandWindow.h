@@ -107,9 +107,9 @@ namespace sw
         [[nodiscard]] bool setCursorVisible( bool bVisible ) override;
 
     protected:
-        // 핸들 읽기는 기반의 보호 구역이다 — 바깥은 `getSurfaceHandle` · `getSurfaceDisplay` 를 종류(`getSurfaceKind`)와 함께 읽는다(여기서 다시 public 으로 열지 않는다).
+        // 핸들 읽기는 기반의 보호 구역이다 — 바깥은 `getSurfaceHandle` · `findSurfaceDisplay` 를 종류(`getSurfaceKind`)와 함께 읽는다(여기서 다시 public 으로 열지 않는다).
         void* getNativeHandle() const override;
-        void* getNativeDisplay() const override;
+        void* findNativeDisplay() const override;
 
         /** @brief `xdg_toplevel_set_min_size` 입니다. */
         void applyMinimumClientSize() override;

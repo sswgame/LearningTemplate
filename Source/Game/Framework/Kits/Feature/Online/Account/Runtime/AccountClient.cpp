@@ -17,10 +17,10 @@ namespace sw
     {
         struct AccountClientInternal
         {
-            static bool isGrantOperation( AccountMethodName operation )
+            static bool isGrantOperation( AccountMethodID operation )
             {
-                return operation == AccountMethodName::Login || operation == AccountMethodName::GuestLogin ||
-                       operation == AccountMethodName::PlatformLogin || operation == AccountMethodName::Resume;
+                return operation == AccountMethodID::Login || operation == AccountMethodID::GuestLogin ||
+                       operation == AccountMethodID::PlatformLogin || operation == AccountMethodID::Resume;
             }
 
             /** @brief 계정 클라이언트는 로그인에 빌드 글 · 플랫폼을 싣는다. */
@@ -93,7 +93,7 @@ namespace sw
             _replyBuffer.push( AccountClientReply{} );
             AccountClientReply& reply = _replyBuffer.getLast();
             reply._requestID          = allocateRequestID();
-            reply._operation          = AccountMethodName::Resume;
+            reply._operation          = AccountMethodID::Resume;
             reply._result             = LoginResult::InvalidToken;
             return reply._requestID;
         }
@@ -159,12 +159,12 @@ namespace sw
 
     int32 AccountClient::pollReplies( vector<AccountClientReply>& outListReply )
     {
-        return static_cast<int32>( _replyBuffer.moveAllTo( outListReply ) );
+        return static_cast<int32>( _replyBuffer.takeAll( outListReply ) );
     }
 
     int32 AccountClient::pollEvents( vector<AccountRevokedPush>& outListEvent )
     {
-        return static_cast<int32>( _eventBuffer.moveAllTo( outListEvent ) );
+        return static_cast<int32>( _eventBuffer.takeAll( outListEvent ) );
     }
 
     void AccountClient::makeConnectCredentials( const NetGameTicket& ticket, NetConnectCredentials& outCredentials )
@@ -251,16 +251,16 @@ namespace sw
             if ( bAccountChanged && pServiceClient != nullptr )
                 pServiceClient->notifyAccountChanged();
         }
-        const bool bLinkOperation = reply._operation == AccountMethodName::LinkCredential || reply._operation == AccountMethodName::LinkPlatform;
+        const bool bLinkOperation = reply._operation == AccountMethodID::LinkCredential || reply._operation == AccountMethodID::LinkPlatform;
         if ( bOk && bLinkOperation )
             _identity = reply._grant._identity;
-        const bool bSessionEnding = reply._operation == AccountMethodName::Logout || reply._operation == AccountMethodName::RequestDeletion;
+        const bool bSessionEnding = reply._operation == AccountMethodID::Logout || reply._operation == AccountMethodID::RequestDeletion;
         if ( bOk && bSessionEnding )
         {
             _bLoggedIn = SW_FALSE;
             _token     = LoginSessionToken{};
         }
-        if ( reply._operation != AccountMethodName::Resume )
+        if ( reply._operation != AccountMethodID::Resume )
         {
             _replyBuffer.push( std::move( reply ) );
             return;
@@ -324,5 +324,5 @@ namespace sw
         pServiceClient->releaseSessionRequests( failureCode );
     }
 
-    SW_REGISTER_ONLINE_CLIENT_WITH( AccountClient, &AccountClientInternal::create );
+    SW_GAME_REGISTER_ONLINE_CLIENT_WITH( AccountClient, &AccountClientInternal::create );
 } // namespace sw

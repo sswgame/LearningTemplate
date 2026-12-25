@@ -39,7 +39,7 @@ namespace sw
          */
         [[nodiscard]] static bool shouldRenderOffScreen( const CommandLine& commandLine );
         /**
-         * @brief 엔진 범위의 주 창입니다(`engine::findSubsystem<MainWindowSubsystem>()` 의 `getWindow()`). 이 서비스가 없는 호스트(서버 · 테스트 하네스)이거나 아직 창이 없으면 nullptr 입니다.
+         * @brief 엔진 범위의 주 창입니다(`engine::findSubsystem<MainWindowSubsystem>()` 의 `findWindow()`). 이 서비스가 없는 호스트(서버 · 테스트 하네스)이거나 아직 창이 없으면 nullptr 입니다.
          * @details 읽는 쪽(입력 · 클립보드 · 설정)이 "서비스 찾기 → 창 꺼내기" 두 줄을 자리마다 적지 않게 한다. 소유하지 않은 관찰 포인터로만 쓴다.
          */
         [[nodiscard]] static GenericWindow* findMainWindow();
@@ -63,7 +63,7 @@ namespace sw
         [[nodiscard]] bool attach( unique_ptr<GenericWindow>& window );
 
         /** @brief 주 창입니다. 아직 없으면 nullptr 입니다. 소유하지 않은 관찰 포인터로만 쓴다(이 서브시스템이 내려가면 무효). */
-        GenericWindow* getWindow() const { return _window.get(); }
+        GenericWindow* findWindow() const { return _window.get(); }
 
         /**
          * @brief 평소 창 제목(실행 정보를 붙이기 전의 제목)을 정합니다. 에디터가 프레임마다 씬 · 미저장 표시를 넣어 만든 제목을 여기에 건다.

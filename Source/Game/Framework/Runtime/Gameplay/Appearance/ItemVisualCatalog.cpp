@@ -48,7 +48,7 @@ namespace sw
 
     namespace
     {
-        struct ItemVisualInternal
+        struct ItemVisualCatalogInternal
         {
             /**
              * @brief 에셋 칸마다 @p function( 칸, 그 칸을 쓰는 부품 종류 ) 를 부릅니다. 종류와 에셋 칸의 짝은 여기 한 곳이다(몸 수정은 에셋이 없다).
@@ -152,7 +152,7 @@ namespace sw
 
                 bool readSection( const XMLNode& node, ValidationContext& context )
                 {
-                    ItemVisualInternal::readSection( node, _variant._listSection, context, _source, _visualID, _part._name );
+                    ItemVisualCatalogInternal::readSection( node, _variant._listSection, context, _source, _visualID, _part._name );
                     return true;
                 }
                 bool readMaterial( const XMLNode& node, ValidationContext& context )
@@ -239,7 +239,7 @@ namespace sw
                     readVariantChildren( node, _part, variant, context, _source, _visualID );
                     // 에셋 칸은 메시 변형(`<Variant>`)의 것이다 — 머티리얼 변형이 적으면 읽히고 쓰이지 않으므로 오류다.
                     bool bHasAsset = false;
-                    ItemVisualInternal::forEachAssetField( variant, [&bHasAsset]( const auto& field, AppearancePartKind )
+                    ItemVisualCatalogInternal::forEachAssetField( variant, [&bHasAsset]( const auto& field, AppearancePartKind )
                     { bHasAsset = bHasAsset || field.empty() == false; } );
                     if ( bHasAsset )
                     {
@@ -257,7 +257,7 @@ namespace sw
                 }
                 bool readSection( const XMLNode& node, ValidationContext& context )
                 {
-                    ItemVisualInternal::readSection( node, _part._listSection, context, _source, _visualID, _part._name );
+                    ItemVisualCatalogInternal::readSection( node, _part._listSection, context, _source, _visualID, _part._name );
                     return true;
                 }
                 bool readMorph( const XMLNode& node, ValidationContext& context )
@@ -351,7 +351,7 @@ namespace sw
             struct DamageStageReader
             {
                 const ItemVisualDef&      _visual;
-                AppearanceDamageStageDef& _stage;
+                AppearanceDamageLevelDef& _stage;
                 const XMLSourceText&      _source;
 
                 bool readVariant( const XMLNode& node, ValidationContext& context )
@@ -498,7 +498,7 @@ namespace sw
 
                 bool readDamageStage( const XMLNode& node, ValidationContext& context )
                 {
-                    auto [stage, bStageRead] = GameDataXML::readDef<AppearanceDamageStageDef>( node, _source, context );
+                    auto [stage, bStageRead] = GameDataXML::readDef<AppearanceDamageLevelDef>( node, _source, context );
                     if ( bStageRead == false )
                         return true;
                     const float32 previous            = _visual._listDamageStage.empty() ? 0.0f : _visual._listDamageStage.back()._threshold;
@@ -639,7 +639,7 @@ namespace sw
         return VectorUtil::findBy<&AppearanceStateDef::_name>( _listState, name );
     }
 
-    const AppearanceDamageStageDef* ItemVisualDef::findDamageStage( const hashed_string& name ) const
+    const AppearanceDamageLevelDef* ItemVisualDef::findDamageStage( const hashed_string& name ) const
     {
         const optional<int32> index = findDamageStageIndex( name );
         return index.has_value() ? &_listDamageStage[static_cast<size_t>( *index )] : nullptr;
@@ -647,7 +647,7 @@ namespace sw
 
     optional<int32> ItemVisualDef::findDamageStageIndex( const hashed_string& name ) const
     {
-        return VectorUtil::findIndexBy<&AppearanceDamageStageDef::_name, int32>( _listDamageStage, name );
+        return VectorUtil::findIndexBy<&AppearanceDamageLevelDef::_name, int32>( _listDamageStage, name );
     }
 
     int32 ItemVisualDef::computeDamageStageIndex( float32 damage ) const
@@ -666,7 +666,7 @@ namespace sw
         clear();
         const size_t errorCountBefore = context.getIssues().size();
         GameDataXML::reportRootAttributes( root, source, context );
-        (void)XMLCatalogEntryReader<ItemVisualDef>::readRoot<&ItemVisualInternal::readEntry>( _visualCatalog, root, "ItemVisual", context, source );
+        (void)XMLCatalogEntryReader<ItemVisualDef>::readRoot<&ItemVisualCatalogInternal::readEntry>( _visualCatalog, root, "ItemVisual", context, source );
         return context.getIssues().size() == errorCountBefore;
     }
 

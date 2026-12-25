@@ -9,7 +9,7 @@
 #include "Core/Base/EnumUtil.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Base/EngineSharedPch.h"
+#include "Engine/Base/EngineSharedPCH.h"
 
 namespace sw
 {

@@ -87,7 +87,7 @@ namespace sw
         static PhysicsBodyPairKey make( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
         {
             const bool bSwap = bodyB < bodyA;
-            return PhysicsBodyPairKey{ bSwap ? bodyB.packed() : bodyA.packed(), bSwap ? bodyA.packed() : bodyB.packed() };
+            return PhysicsBodyPairKey{ bSwap ? bodyB.getPacked() : bodyA.getPacked(), bSwap ? bodyA.getPacked() : bodyB.getPacked() };
         }
 
         bool operator==( const PhysicsBodyPairKey& other ) const noexcept { return _first == other._first && _second == other._second; }
@@ -232,12 +232,12 @@ namespace sw
             _uniqueRemovedScratch.clear();
             for ( const PhysicsBodyHandle& body : listBody )
             {
-                _uniqueRemovedScratch.insert( body.packed() );
+                _uniqueRemovedScratch.insert( body.getPacked() );
             }
             for ( auto& [key, state] : _mapPair )
             {
-                const bool bFirstGone  = _uniqueRemovedScratch.find( state._first._body.packed() ) != _uniqueRemovedScratch.end();
-                const bool bSecondGone = _uniqueRemovedScratch.find( state._second._body.packed() ) != _uniqueRemovedScratch.end();
+                const bool bFirstGone  = _uniqueRemovedScratch.find( state._first._body.getPacked() ) != _uniqueRemovedScratch.end();
+                const bool bSecondGone = _uniqueRemovedScratch.find( state._second._body.getPacked() ) != _uniqueRemovedScratch.end();
                 if ( bFirstGone || bSecondGone )
                 {
                     state._subContactCount = 0;

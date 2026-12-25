@@ -195,7 +195,7 @@ namespace sw
         cmd.setViewport( Internal::makeColumnViewport( Internal::kReturnColumn ) );
         cmd.draw( Internal::kVertexCount, 0 );
         cmd.endRenderPass();
-        cmd.prepareTextureForShaderRead( _target._texture );
+        cmd.transitionTextureToShaderRead( _target._texture );
     }
 
     void RHIContractCheck::comparePixels( const vector<uint8>& listByte )

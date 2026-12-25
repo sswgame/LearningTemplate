@@ -7,7 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Editor/Common/EditorProfileScope.h"
+#include "Editor/Common/ScopedEditorProfile.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
@@ -86,7 +86,7 @@ namespace sw::editor
         outState._pSnapshotTextureID                     = _pSnapshotTextureID;
         outState._snapshotDepthRange                     = _snapshotDepthRange;
         outState._histogram                              = _histogramResult._histogram;
-        const bool bHistogramCurrent                     = _histogramResult.isCountOf( _pSnapshot->_texture, _pSnapshot->_mip, _viewParams );
+        const bool bHistogramCurrent                     = _histogramResult.isHistogramCurrent( _pSnapshot->_texture, _pSnapshot->_mip, _viewParams );
         outState._bHasHistogram                          = bHistogramCurrent && hasSnapshot() ? SW_TRUE : SW_FALSE;
         outState._probedPixel                            = _probedPixel;
         outState._probedTexel                            = _probedTexel;
@@ -191,7 +191,7 @@ namespace sw::editor
         _bSnapshotImageDirty = SW_TRUE;
     }
 
-    bool RenderTargetViewModel::probePixel( const float2& localPosition, const float2& drawSize, RenderTargetPixelProbe& outProbe )
+    bool RenderTargetViewModel::inspectPixel( const float2& localPosition, const float2& drawSize, RenderTargetInspectedPixel& outProbe )
     {
         const RenderTargetInfo* pSelected = findSelected();
         if ( pSelected == nullptr || hasSnapshot() == false )
@@ -450,7 +450,7 @@ namespace sw::editor
             _snapshotPath.clear();
             return;
         }
-        _snapshotHandle = textures.request( _snapshotPath, ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream );
+        _snapshotHandle = textures.request( _snapshotPath, TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
         applySnapshotTextureIfReady();
     }
 } // namespace sw::editor

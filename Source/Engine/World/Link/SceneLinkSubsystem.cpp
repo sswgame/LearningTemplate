@@ -14,8 +14,8 @@
 #include "Engine/World/Link/SceneLinkStraddleComponent.h"
 #include "Engine/World/Link/SceneLinkViewComponent.h"
 #include "Engine/World/Object/Component/SceneLinkComponent.h"
-#include "Engine/World/Object/Component/SceneWorldEnvironmentComponent.h"
-#include "Engine/World/Object/Component/SceneWorldMemberComponent.h"
+#include "Engine/World/Object/Component/SubLevelEnvironmentComponent.h"
+#include "Engine/World/Object/Component/SubLevelMemberComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -82,7 +82,7 @@ namespace sw
         _listRequest.clear();
         _listLink.clear();
         _listStreamingSource.clear();
-        for ( const WorldClock& entry : _listClock )
+        for ( const SubLevelClock& entry : _listClock )
         {
             _manager.getTimeClocks().removeClock( entry._clock );
         }
@@ -123,7 +123,7 @@ namespace sw
         }
         // 링크가 없어도 세계별 환경은 고른다 — 영역 선포의 새 세계는 링크 없이 옮긴다
         const bool bNoWorld = _listLink.empty() && _listHeld.empty() && _listClock.empty() && _listDeclaredScale.empty();
-        const bool bIdle    = bNoWorld && _manager.getComponentRegistry().getAll<SceneWorldEnvironmentComponent>().empty();
+        const bool bIdle    = bNoWorld && _manager.getComponentRegistry().getAll<SubLevelEnvironmentComponent>().empty();
         if ( bIdle && _bFedSources == SW_FALSE )
         {
             applyStraddles(); // 링크가 없어진 프레임에 남은 사본을 끈다
@@ -158,7 +158,7 @@ namespace sw
             for ( const Source& source : _listSource )
             {
                 if ( source._world == world )
-                    significance.addFrameSource( through->mapPoint( source._position ) );
+                    significance.addFrameSource( through->transformPoint( source._position ) );
             }
         }
     }
@@ -184,7 +184,7 @@ namespace sw
 
     string SceneLinkSubsystem::findWorld( const GameObject& object ) const
     {
-        const SceneWorldMemberComponent* const pMember = object.getComponent<SceneWorldMemberComponent>();
+        const SubLevelMemberComponent* const pMember = object.getComponent<SubLevelMemberComponent>();
         if ( pMember != nullptr )
             return pMember->getWorldName();
         return string( _manager.getSubsystem<SceneSubLevelSubsystem>().findSubLevelName( object.getObjectID() ) );
@@ -198,7 +198,7 @@ namespace sw
     void SceneLinkSubsystem::releaseCrossedObjects( Scene& scene )
     {
         const SceneSubLevelSubsystem& subLevels = _manager.getSubsystem<SceneSubLevelSubsystem>();
-        for ( SceneWorldMemberComponent* pMember : _manager.getComponentRegistry().getAll<SceneWorldMemberComponent>() )
+        for ( SubLevelMemberComponent* pMember : _manager.getComponentRegistry().getAll<SubLevelMemberComponent>() )
         {
             // 하위 레벨이 지은 것이 다른 세계로 넘어갔으면 그 하위 레벨에서 뗀다 — 아니면 함께 내려간다
             GameObject&       object  = pMember->getOwner();
@@ -235,9 +235,9 @@ namespace sw
         }
     }
 
-    void SceneLinkSubsystem::addRequest( const WorldRequest& request )
+    void SceneLinkSubsystem::addRequest( const SubLevelRequest& request )
     {
-        for ( WorldRequest& existing : _listRequest )
+        for ( SubLevelRequest& existing : _listRequest )
         {
             if ( existing._name != request._name )
                 continue;
@@ -287,7 +287,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "SceneLinks.WorldWithoutName", "링크 '%#' 은 World Scene 이 있으면 World Name 이 있어야 합니다 — 건너편을 올리지 않습니다", link.getOwner().getName().c_str() );
                 continue;
             }
-            WorldRequest request{};
+            SubLevelRequest request{};
             request._name       = link._worldName;
             request._pLink      = &link;
             request._score      = score;
@@ -298,19 +298,19 @@ namespace sw
         }
 
         // 누가 든 세계는 링크가 멀어져도 놓지 않는다 — 넘어간 뒤에는 들어간 문이 아주 멀다
-        for ( const SceneWorldMemberComponent* pMember : _manager.getComponentRegistry().getAll<SceneWorldMemberComponent>() )
+        for ( const SubLevelMemberComponent* pMember : _manager.getComponentRegistry().getAll<SubLevelMemberComponent>() )
         {
             if ( isHeld( pMember->getWorldName() ) )
-                addRequest( WorldRequest{ pMember->getWorldName(), nullptr, 0.0f, false, true } );
+                addRequest( SubLevelRequest{ pMember->getWorldName(), nullptr, 0.0f, false, true } );
         }
         for ( const Source& source : _listSource )
         {
             if ( isHeld( source._world ) )
-                addRequest( WorldRequest{ source._world, nullptr, 0.0f, false, true } );
+                addRequest( SubLevelRequest{ source._world, nullptr, 0.0f, false, true } );
         }
         keepReturnWorlds();
 
-        VectorUtil::sort( _listRequest, []( const WorldRequest& left, const WorldRequest& right )
+        VectorUtil::sort( _listRequest, []( const SubLevelRequest& left, const SubLevelRequest& right )
         {
             if ( left._bKeep != right._bKeep )
                 return left._bKeep;
@@ -330,7 +330,7 @@ namespace sw
     void SceneLinkSubsystem::keepReturnWorlds()
     {
         vector<string> listKept;
-        for ( const WorldRequest& request : _listRequest )
+        for ( const SubLevelRequest& request : _listRequest )
         {
             if ( request._bKeep )
                 listKept.push_back( request._name );
@@ -345,7 +345,7 @@ namespace sw
                 if ( bReturn == false || findWorld( link.getOwner() ) != world )
                     continue;
                 if ( VectorUtil::addUnique( listKept, link._worldName ) )
-                    addRequest( WorldRequest{ link._worldName, nullptr, 0.0f, false, true } );
+                    addRequest( SubLevelRequest{ link._worldName, nullptr, 0.0f, false, true } );
             }
         }
     }
@@ -377,12 +377,12 @@ namespace sw
         { return isHeld( world ) || VectorUtil::containsBy<&DeclaredScale::_world>( _listDeclaredScale, world ); };
         const auto findClock = [this, &needsClock]( const string& world ) -> uint16
         {
-            const WorldClock* const pEntry = VectorUtil::findBy<&WorldClock::_world>( _listClock, world );
+            const SubLevelClock* const pEntry = VectorUtil::findBy<&SubLevelClock::_world>( _listClock, world );
             return pEntry != nullptr && needsClock( world ) ? pEntry->_clock : SceneTimeClocks::kInheritClock;
         };
 
         // 앵커를 먼저 잇는다 — 새 시계의 부모는 링크가 앵커에게서 물려받는 시계다
-        for ( const WorldClock& entry : _listClock )
+        for ( const SubLevelClock& entry : _listClock )
         {
             GameObject* const pAnchor = _manager.findGameObjectByName( hashed_string( entry._world.c_str() ) );
             if ( pAnchor != nullptr && subLevels.isObjectInSubLevel( entry._world, pAnchor->getObjectID() ) )
@@ -392,13 +392,13 @@ namespace sw
         // 앵커는 그 세계의 자식이 아니라 시계를 물려받지 못하므로, 부모가 기본 묶음이 아니면 1 배속도 시계를 둔다
         const auto setClock = [this, &clocks]( const string& world, float32 scale, uint16 parent )
         {
-            const WorldClock* pEntry = VectorUtil::findBy<&WorldClock::_world>( _listClock, world );
+            const SubLevelClock* pEntry = VectorUtil::findBy<&SubLevelClock::_world>( _listClock, world );
             if ( pEntry == nullptr )
             {
                 const bool bSameRate = MathUtil::abs( scale - 1.0f ) <= MathUtil::kEpsilon;
                 if ( bSameRate && parent == SceneTimeClocks::kDefaultGroupClock )
                     return;
-                _listClock.push_back( WorldClock{ world, clocks.addClock( parent ) } );
+                _listClock.push_back( SubLevelClock{ world, clocks.addClock( parent ) } );
                 pEntry = &_listClock.back();
             }
             else
@@ -433,38 +433,38 @@ namespace sw
             setClock( entry._world, entry._scale, SceneTimeClocks::kDefaultGroupClock );
         }
 
-        for ( SceneWorldMemberComponent* pMember : _manager.getComponentRegistry().getAll<SceneWorldMemberComponent>() )
+        for ( SubLevelMemberComponent* pMember : _manager.getComponentRegistry().getAll<SubLevelMemberComponent>() )
         {
             // 자기 시계(`TimeClockComponent`)를 든 오브젝트는 그대로 둔다
             GameObject&  object = pMember->getOwner();
             const uint16 own    = object.getOwnTimeClock();
-            if ( own == SceneTimeClocks::kInheritClock || VectorUtil::containsBy<&WorldClock::_clock>( _listClock, own ) )
+            if ( own == SceneTimeClocks::kInheritClock || VectorUtil::containsBy<&SubLevelClock::_clock>( _listClock, own ) )
                 object.setTimeClock( findClock( pMember->getWorldName() ) );
             pMember->_timeScale = object.computeTimeScale();
         }
 
         // 놓는 세계의 시계는 앵커와 오브젝트를 뗀 뒤에 지운다
-        for ( const WorldClock& entry : _listClock )
+        for ( const SubLevelClock& entry : _listClock )
         {
             if ( needsClock( entry._world ) == false )
                 clocks.removeClock( entry._clock );
         }
-        VectorUtil::removeIf( _listClock, [&needsClock]( const WorldClock& entry )
+        VectorUtil::removeIf( _listClock, [&needsClock]( const SubLevelClock& entry )
         { return needsClock( entry._world ) == false; } );
     }
 
     void SceneLinkSubsystem::applyWorldEnvironment()
     {
-        const auto listEnvironment = _manager.getComponentRegistry().getAll<SceneWorldEnvironmentComponent>();
+        const auto listEnvironment = _manager.getComponentRegistry().getAll<SubLevelEnvironmentComponent>();
         string     viewWorld       = _listSource.empty() ? string{} : _listSource[0]._world;
         bool       bOwnEnvironment{ false };
-        for ( const SceneWorldEnvironmentComponent* pEnvironment : listEnvironment )
+        for ( const SubLevelEnvironmentComponent* pEnvironment : listEnvironment )
         {
             bOwnEnvironment = bOwnEnvironment || findWorld( pEnvironment->getOwner() ) == viewWorld;
         }
         if ( bOwnEnvironment == false )
             viewWorld.clear(); // 제 환경이 없는 세계는 바탕 씬의 것을 쓴다
-        for ( SceneWorldEnvironmentComponent* pEnvironment : listEnvironment )
+        for ( SubLevelEnvironmentComponent* pEnvironment : listEnvironment )
         {
             GameObject& object = pEnvironment->getOwner();
             const bool  bShow  = findWorld( object ) == viewWorld;
@@ -480,7 +480,7 @@ namespace sw
         SceneSubsystem* const   pSceneManager = engine::findSubsystem<SceneSubsystem>();
 
         const auto isNotRequested = [this]( const string& name )
-        { return VectorUtil::containsBy<&WorldRequest::_name>( _listRequest, name ) == false; };
+        { return VectorUtil::containsBy<&SubLevelRequest::_name>( _listRequest, name ) == false; };
         for ( const string& name : _listHeld )
         {
             SubLevelState state{ SubLevelState::Queued };
@@ -489,13 +489,13 @@ namespace sw
                 continue;
             // 링크 배속은 링크가 선 세계에 대한 값이라, 중첩 세계까지 곱해진 시계에서 읽는다
             // shortcut: 놓는 순간 정지 · 음수 배속이면 0 이 굳어 따라잡지 않는다. 정지 중에 놓는 일이 생기면 시계를 들고 있는다
-            const WorldClock* const pClock    = VectorUtil::findBy<&WorldClock::_world>( _listClock, name );
-            const float32           timeScale = pClock != nullptr ? _manager.getTimeClocks().getRelativeScale( pClock->_clock ) : 1.0f;
-            (void)subLevels.holdSubLevel( name, timeScale ); // 있는 것을 물었으니 거절되지 않는다
+            const SubLevelClock* const pClock    = VectorUtil::findBy<&SubLevelClock::_world>( _listClock, name );
+            const float32              timeScale = pClock != nullptr ? _manager.getTimeClocks().getRelativeScale( pClock->_clock ) : 1.0f;
+            (void)subLevels.stashSubLevel( name, timeScale ); // 있는 것을 물었으니 거절되지 않는다
         }
         VectorUtil::removeIf( _listHeld, isNotRequested );
 
-        for ( const WorldRequest& request : _listRequest )
+        for ( const SubLevelRequest& request : _listRequest )
         {
             if ( request._pLink == nullptr )
                 continue;
@@ -538,7 +538,7 @@ namespace sw
             {
                 string exitName = link._exitName;
                 if ( link._worldName.empty() == false )
-                    SceneDocument::buildInstanceMemberName( exitName, link._worldName, link._exitName );
+                    SceneDocument::makeInstanceMemberName( exitName, link._worldName, link._exitName );
                 const GameObject* const pNamed = _manager.findGameObjectByName( hashed_string( exitName.c_str() ) );
                 link._resolvedExit             = pNamed != nullptr ? pNamed->getHandle() : GameObjectHandle{};
             }

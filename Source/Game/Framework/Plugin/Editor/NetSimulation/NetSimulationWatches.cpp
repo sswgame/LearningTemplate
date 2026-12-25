@@ -23,7 +23,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct NetSimulationAutomationInternal
+        struct NetSimulationWatchesInternal
         {
             /** @brief 돌고 있는 한 프로세스 재생 세션입니다(에디터 서브시스템이 없거나 돌지 않으면 nullptr). */
             static const NetSimulationEditorSubsystem* findRunningSession()
@@ -177,19 +177,19 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( editorNetSimulationRunning, "Editor.NetSimulationRunning", "1 while the In process tab runs a one-process play session", &NetSimulationAutomationInternal::tryGetRunning, Simulation );
-    SW_AUTOMATION_WATCH( editorNetSimulationWorldCount, "Editor.NetSimulationWorldCount", "Worlds of the one-process play session: the server plus the live clients", &NetSimulationAutomationInternal::tryGetSessionNumber<&NetSimulationAutomationInternal::getWorldCount>, Simulation );
+    SW_AUTOMATION_WATCH( editorNetSimulationRunning, "Editor.NetSimulationRunning", "1 while the In process tab runs a one-process play session", &NetSimulationWatchesInternal::tryGetRunning, Simulation );
+    SW_AUTOMATION_WATCH( editorNetSimulationWorldCount, "Editor.NetSimulationWorldCount", "Worlds of the one-process play session: the server plus the live clients", &NetSimulationWatchesInternal::tryGetSessionNumber<&NetSimulationWatchesInternal::getWorldCount>, Simulation );
     SW_AUTOMATION_WATCH( editorNetSimulationInputFocus, "Editor.NetSimulationInputFocus", "World that takes the human input in the one-process play session (0 server, N client, -1 none)",
-                         &NetSimulationAutomationInternal::tryGetSessionNumber<&NetSimulationAutomationInternal::getInputFocus>, Simulation );
+                         &NetSimulationWatchesInternal::tryGetSessionNumber<&NetSimulationWatchesInternal::getInputFocus>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( editorNetSimulationObjectX, "Editor.NetSimulationObjectX", "X of an object of one world of the one-process play session (target = world number, key = object name)",
-                               &NetSimulationAutomationInternal::tryGetObjectX, true, true, Simulation );
+                               &NetSimulationWatchesInternal::tryGetObjectX, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( editorNetSimulationObjectZ, "Editor.NetSimulationObjectZ", "Z of an object of one world of the one-process play session (target = world number, key = object name)",
-                               &NetSimulationAutomationInternal::tryGetObjectZ, true, true, Simulation );
+                               &NetSimulationWatchesInternal::tryGetObjectZ, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( editorNetSimulationValue, "Editor.NetSimulationValue", "Value a game exposes for one world of the one-process play session (target = world number, key = value name)",
-                               &NetSimulationAutomationInternal::tryGetSessionValue, true, true, Simulation );
-    SW_DEV_COMMAND( NetSimulationAct, "netsim.act", "netsim.act <world> <action> <argument>", "Ask the game session of one world of the one-process play session to do an action (names are the game's)", &NetSimulationAutomationInternal::runAct );
-    SW_DEV_COMMAND( NetSimulationAddClient, "netsim.addclient", "netsim.addclient", "Join one more client world to the running one-process play session (late join)", &NetSimulationAutomationInternal::runAddClient );
-    SW_DEV_COMMAND( NetSimulationStart, "netsim.start", "netsim.start <clients> <game name...>", "Start the one-process play session of a registered game (the In process tab must stay visible for it to run)", &NetSimulationAutomationInternal::runStart );
+                               &NetSimulationWatchesInternal::tryGetSessionValue, true, true, Simulation );
+    SW_DEV_COMMAND( NetSimulationAct, "netsim.act", "netsim.act <world> <action> <argument>", "Ask the game session of one world of the one-process play session to do an action (names are the game's)", &NetSimulationWatchesInternal::runAct );
+    SW_DEV_COMMAND( NetSimulationAddClient, "netsim.addclient", "netsim.addclient", "Join one more client world to the running one-process play session (late join)", &NetSimulationWatchesInternal::runAddClient );
+    SW_DEV_COMMAND( NetSimulationStart, "netsim.start", "netsim.start <clients> <game name...>", "Start the one-process play session of a registered game (the In process tab must stay visible for it to run)", &NetSimulationWatchesInternal::runStart );
     SW_AUTOMATION_WATCH( editorNetSimulationViewportCount, "Editor.NetSimulationViewportCount", "Worlds of the one-process play session whose preview viewport the tab has drawn at least once",
-                         &NetSimulationAutomationInternal::tryGetSessionNumber<&NetSimulationAutomationInternal::getViewportCount>, Simulation );
+                         &NetSimulationWatchesInternal::tryGetSessionNumber<&NetSimulationWatchesInternal::getViewportCount>, Simulation );
 } // namespace sw::editor

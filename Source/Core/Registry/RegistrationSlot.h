@@ -43,7 +43,7 @@ namespace sw
          */
         [[nodiscard]] Subscription bind( T* pItem, const utf8* pWhat )
         {
-            Subscription subscription = _list.addSubscribed( pItem, pWhat, getListName() );
+            Subscription subscription = _list.subscribe( pItem, pWhat, getListName() );
             publish();
             return subscription;
         }

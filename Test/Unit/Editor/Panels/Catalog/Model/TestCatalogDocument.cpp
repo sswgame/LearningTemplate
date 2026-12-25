@@ -589,14 +589,14 @@ SW_TEST_CASE( CatalogCurveModelTest, SamplingUsesOnlyValidKeys )
     SW_EXPECT_NEAR( 2.0f, CatalogCurve::computeEndTime( size ), 1e-5f );
 
     vector<float32> listValue;
-    SW_REQUIRE_TRUE( CatalogCurve::sample( size, 2.0f, 3, listValue ) );
+    SW_REQUIRE_TRUE( CatalogCurve::trySample( size, 2.0f, 3, listValue ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listValue.size() );
     SW_EXPECT_NEAR( 1.0f, listValue[0], 1e-4f );
     SW_EXPECT_NEAR( 2.0f, listValue[1], 1e-4f );
     SW_EXPECT_NEAR( 3.0f, listValue[2], 1e-4f );
 
-    SW_EXPECT_FALSE( CatalogCurve::sample( size, 2.0f, 1, listValue ) );
-    SW_EXPECT_FALSE( CatalogCurve::sample( listCurve[2], 2.0f, 3, listValue ) ); // 키가 없다
+    SW_EXPECT_FALSE( CatalogCurve::trySample( size, 2.0f, 1, listValue ) );
+    SW_EXPECT_FALSE( CatalogCurve::trySample( listCurve[2], 2.0f, 3, listValue ) ); // 키가 없다
     SW_EXPECT_NEAR( 1.0f, CatalogCurve::computeEndTime( listCurve[2] ), 1e-5f ); // 빈 곡선은 1 초 창이다
 }
 
@@ -839,10 +839,10 @@ SW_TEST_CASE( CatalogFileListTest, SortsByKindThenIDAndFiltersIntoGroups )
     SW_REQUIRE_EQUAL( size_t{ 2 }, listAll.size() );
     SW_EXPECT_EQUAL( size_t{ 2 }, listAll[0]._listRow.size() );
 
-    const vector<CatalogFileGroup>& listItems = list.updateGroups( "Z.ITEMS" ); // 거르면 머리의 수도 맞는 파일 수다
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listItems.size() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listItems[0]._listRow.size() );
-    SW_EXPECT_EQUAL( 1u, listItems[0]._listRow[0] );
+    const vector<CatalogFileGroup>& listItem = list.updateGroups( "Z.ITEMS" ); // 거르면 머리의 수도 맞는 파일 수다
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listItem.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listItem[0]._listRow.size() );
+    SW_EXPECT_EQUAL( 1u, listItem[0]._listRow[0] );
 
     SW_EXPECT_EQUAL( size_t{ 1 }, list.updateGroups( "vfx" ).size() ); // 종류 이름으로도 찾는다
     SW_EXPECT_TRUE( list.updateGroups( "nothing" ).empty() );          // 빈 머리를 남기지 않는다

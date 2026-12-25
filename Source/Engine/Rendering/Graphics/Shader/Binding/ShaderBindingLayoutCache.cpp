@@ -9,7 +9,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingValidatorIssue.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingValidator.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/RHIShaderRequest.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
@@ -20,7 +20,7 @@ namespace sw
 {
     namespace
     {
-        struct LayoutCacheInternal
+        struct ShaderBindingLayoutCacheInternal
         {
             /** @brief 한 스테이지를 컴파일하고 리플렉션합니다. 실패하면 false 입니다. */
             static bool reflectStage( const ShaderCompileDesc& compileDesc, ShaderReflectionData& outReflection )
@@ -33,7 +33,7 @@ namespace sw
 
                 // 리플렉션을 얻는 순간 계약과 대조한다. 어긋나면 로그에 이름과 숫자로 남는다(검증 에러는 안 난다).
                 const string& shaderPath = compileDesc._source.str();
-                ShaderBindingValidatorIssue::validate( outReflection, compileDesc._targetFormat, shaderPath, shaderPath );
+                ShaderBindingValidator::validate( outReflection, compileDesc._targetFormat, shaderPath, shaderPath );
                 if ( compileDesc._targetFormat != RHIBackend::WebGPU ) // WebGPU 는 reflect 가 이미 되돌렸다
                     outReflection.toRegisterNumbers( compileDesc._targetFormat );
                 return true;
@@ -101,7 +101,7 @@ namespace sw
         for ( size_t stageIndex = 0; stageIndex < listCompileDesc.size(); ++stageIndex )
         {
             const ShaderCompileDesc& compileDesc = listCompileDesc[stageIndex];
-            if ( compileDesc._source.isEmpty() == false && LayoutCacheInternal::reflectStage( compileDesc, listReflection[stageIndex] ) )
+            if ( compileDesc._source.isEmpty() == false && ShaderBindingLayoutCacheInternal::reflectStage( compileDesc, listReflection[stageIndex] ) )
                 listStage.push_back( { compileDesc._stage, &listReflection[stageIndex] } );
         }
 

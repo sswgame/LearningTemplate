@@ -86,7 +86,7 @@ namespace sw
                         ( bConstruct ? pOps->_pConstruct : pOps->_pDestroy )( pPropPointer );
                         return ReflectVisitFlow::Continue;
                     }
-                    const TypeInfo* pNested = prop.resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._pType;
+                    const TypeInfo* pNested = prop.resolveValueTypes( engine::getSubsystem<TypeRegistry>() )._pType;
                     if ( pNested == nullptr )
                         return ReflectVisitFlow::Continue;
                     if ( bConstruct )
@@ -165,41 +165,41 @@ namespace sw
 
             /**
              * @brief 글 하나로 읽는 숫자(불리언 · 정수 · 실수 · 성분이 하나인 압축 타입)인지 확인합니다.
-             * @details 이름 목록이 아니라 내장 타입 표의 갈래(`ReflectBuiltinClass`)로 가른다 — 표에 타입이 늘어도 숫자로 잘못 분류되지 않는다.
+             * @details 이름 목록이 아니라 내장 타입 표의 갈래(`ReflectBuiltinKind`)로 가른다 — 표에 타입이 늘어도 숫자로 잘못 분류되지 않는다.
              */
             static bool isNumericTypeName( hashed_string typeName )
             {
-                const ReflectBuiltinClass builtinClass = ReflectBuiltinInfo::getBuiltinClass( ReflectBuiltinInfo::findBuiltinIndex( typeName ) ); // 기록 타입의 이름이라 칸 묶음이 없다
-                return builtinClass == ReflectBuiltinClass::Bool || builtinClass == ReflectBuiltinClass::Number;
+                const ReflectBuiltinKind builtinClass = ReflectBuiltinInfo::getBuiltinKind( ReflectBuiltinInfo::findBuiltinIndex( typeName ) ); // 기록 타입의 이름이라 칸 묶음이 없다
+                return builtinClass == ReflectBuiltinKind::Bool || builtinClass == ReflectBuiltinKind::Number;
             }
 
             template <typename T>
-            [[nodiscard]] static bool readPOD( const uint8* pPayload, size_t payloadSize, T& out )
+            [[nodiscard]] static bool readPOD( const uint8* pPayload, size_t payloadSize, T& outValue )
             {
                 if ( payloadSize != sizeof( T ) )
                     return false;
-                Memory::copy( &out, pPayload, sizeof( T ) );
+                Memory::copy( &outValue, pPayload, sizeof( T ) );
                 return true;
             }
 
             /** @brief `ReadType` 으로 읽어 `PrintType` 으로 넓혀 적습니다(`to_string` 오버로드가 네 개뿐이기 때문입니다). */
             template <typename ReadType, typename PrintType>
-            static bool formatPODAs( const uint8* pPayload, size_t payloadSize, string& out )
+            static bool formatPODAs( const uint8* pPayload, size_t payloadSize, string& outValue )
             {
                 ReadType value{};
                 if ( readPOD( pPayload, payloadSize, value ) == false )
                     return false;
-                out = sw::to_string( static_cast<PrintType>( value ) );
+                outValue = sw::to_string( static_cast<PrintType>( value ) );
                 return true;
             }
 
             /** @brief 바이트로 읽어 0 과 1 로 접는다. bool 로 memcpy 하면 0 과 1 이 아닌 바이트가 정의되지 않은 값이 된다. */
-            static bool formatBoolPOD( const uint8* pPayload, size_t payloadSize, string& out )
+            static bool formatBoolPOD( const uint8* pPayload, size_t payloadSize, string& outValue )
             {
                 uint8 byteValue{ 0 };
                 if ( readPOD( pPayload, payloadSize, byteValue ) == false )
                     return false;
-                out = sw::to_string( static_cast<int32>( byteValue != 0 ? 1 : 0 ) );
+                outValue = sw::to_string( static_cast<int32>( byteValue != 0 ? 1 : 0 ) );
                 return true;
             }
 
@@ -496,7 +496,7 @@ namespace sw
 
     bool runVersionedDeserialize( const uint32 streamVersion, const MutableObjectAddress instance, const TypeInfo& typeInfo,
                                   uint32 currentVersion, SchemaVersionSource versionSource, SchemaOrphanPolicy orphanPolicy,
-                                  const SoftDeserializeFn& softDeserialize )
+                                  const SoftDeserializeFunction& softDeserialize )
     {
         if ( softDeserialize.isBound() == false )
             return false;
@@ -516,14 +516,14 @@ namespace sw
         return finishVersionedRead( bStreamVersion ? streamVersion : softVersion, currentVersion, typeInfo, listOrphan, orphanPolicy );
     }
 
-    SerializeRead runPayloadVersionedRead( const MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeReadParams& params, const PayloadSoftReadFn& softRead )
+    SerializeRead runPayloadVersionedRead( const MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeReadParams& params, const PayloadSoftReadFunction& softRead )
     {
         SerializeReadResult      softResult{ SerializeReadResult::NotParsed };
         uint32                   readVersion{ 0 };
         const SchemaOrphanPolicy orphanPolicy = params.getStrictness() == ReadStrictness::Soft ? SchemaOrphanPolicy::Ignore : SchemaOrphanPolicy::Reject;
         const bool               bRead        = runVersionedDeserialize(
             0, instance, typeInfo, params.getExpectedVersion(), SchemaVersionSource::Payload, orphanPolicy,
-            SW_DELEGATE_LAMBDA( SoftDeserializeFn,
+            SW_DELEGATE_LAMBDA( SoftDeserializeFunction,
                                 [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outSoftVersion ) -> bool
         {
             softResult  = softRead( target, targetType, listOrphan, outSoftVersion );

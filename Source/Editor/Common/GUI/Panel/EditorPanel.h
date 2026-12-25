@@ -133,7 +133,7 @@ namespace sw::editor
         bool hasUnsavedDocument() const;
         /**
          * @brief 이 창에 포커스가 오면 Ctrl+Z 가 갈 스택입니다. nullptr 이면 메인 스택이다(씬 뷰 · 계층 · 인스펙터 …). 문서 패널은 자기 문서의 스택을 답한다(감사 E-3).
-         * @details 패널 관리자가 그린 뒤 한 곳(`EditorPanelRegistrySubsystem::updateFocusedCommandStack`)에서 포커스 창의 답을 건다 — 패널마다 걸고 풀지 않는다.
+         * @details 패널 관리자가 그린 뒤 한 곳(`EditorPanelCollectionSubsystem::updateFocusedCommandStack`)에서 포커스 창의 답을 건다 — 패널마다 걸고 풀지 않는다.
          */
         virtual CommandStack* findPanelCommandStack() { return nullptr; }
         /** @brief 이 창에 포커스가 와도 Ctrl+Z 의 스택을 바꾸지 않으면 true 입니다. 지금 겨눈 스택을 보여 주는 창(History)만 true — 누르는 순간 메인으로 돌아가면 문서 기록을 볼 수 없다. */
@@ -150,9 +150,9 @@ namespace sw::editor
          * @brief true 면 엽니다. false 면 `requestClose` 를 부릅니다. 미저장 편집이 있으면 바로 닫히지 않으므로 부른 뒤에도 `isOpen()` 이 true 일 수 있습니다.
          * @details 확인 없이 닫는 입구는 없다. 편집을 버리고 닫으려면 문서 쪽 `applyCloseChoice( EditorUnsavedChoice::Discard )` 로 명시한다.
          */
-        void setOpen( bool open )
+        void setOpen( bool bOpen )
         {
-            if ( open )
+            if ( bOpen )
                 _bOpen = SW_TRUE;
             else
                 requestClose();

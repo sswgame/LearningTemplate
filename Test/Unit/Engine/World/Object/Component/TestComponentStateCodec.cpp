@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Engine/Data/Serialization/Serializer/ObjectIDRemap.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Object/Component/ComponentStableKey.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -149,7 +149,7 @@ SW_TEST_CASE( ComponentStateCodecTest, RestoredDerivedBodyKeepsItsStateThroughIt
     const ComponentStateCodec codec{ "SpawnInitTestComponent", &SpawnInitTestComponent::StaticType, &Util::writeSpawnValue, &Util::restoreSpawnValue };
     Subscription registration = ComponentStateCodec::subscribe( &codec );
     SW_REQUIRE_TRUE( registration.isActive() );
-    const DerivedKey orderKey = DerivedKey::make( 1, 0 );
+    const SpawnedChildKey orderKey = SpawnedChildKey::make( 1, 0 );
 
     GameObjectManager saved;
     GameObject*       pSavedBody = saved.createGameObject( hashed_string( "Body" ) );
@@ -157,7 +157,7 @@ SW_TEST_CASE( ComponentStateCodecTest, RestoredDerivedBodyKeepsItsStateThroughIt
     SpawnInitTestComponent* pSavedValue = pSavedBody->addComponent<SpawnInitTestComponent>();
     SW_REQUIRE_NOT_NULL( pSavedValue );
     pSavedValue->_value = 11;
-    DerivedBodyState body;
+    SpawnedChildState body;
     body._key = orderKey;
     SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pSavedBody, body._bytes ) );
     SW_REQUIRE_FALSE( body._bytes.empty() );
@@ -168,14 +168,14 @@ SW_TEST_CASE( ComponentStateCodecTest, RestoredDerivedBodyKeepsItsStateThroughIt
     const HandleTargetTestComponent* pSpawner = pOwner->addComponent<HandleTargetTestComponent>();
     SW_REQUIRE_NOT_NULL( pSpawner );
     manager.beginPlay();
-    vector<DerivedBodyState> listBody;
+    vector<SpawnedChildState> listBody;
     listBody.push_back( std::move( body ) );
     manager.restoreDerivedStates( *pSpawner, std::move( listBody ) );
     GameObject* pBody = manager.createGameObject( hashed_string( "Body" ) );
     SW_REQUIRE_NOT_NULL( pBody );
     const SpawnInitTestComponent* pValue = pBody->addComponent<SpawnInitTestComponent>();
     SW_REQUIRE_NOT_NULL( pValue );
-    pSpawner->recordDerived( *pBody, orderKey );
+    pSpawner->recordSpawnedChild( *pBody, orderKey );
     int32 passCount = 0;
     while ( passCount < 4 && manager.dispatchPendingBeginPlay() ) // 상태 복원(`GameStateSnapshot`)처럼 false 가 될 때까지 부른다
     {
@@ -196,7 +196,7 @@ SW_TEST_CASE( ComponentStateCodecTest, DerivedBodyStateKeepsTheObjectIDRemap )
     const ComponentStateCodec codec{ "SpawnInitTestComponent", &SpawnInitTestComponent::StaticType, &Util::writeSpawnValue, &Util::restoreRemappedSpawnValue };
     const Subscription        registration = ComponentStateCodec::subscribe( &codec );
     SW_REQUIRE_TRUE( registration.isActive() );
-    const DerivedKey orderKey = DerivedKey::make( 1, 0 );
+    const SpawnedChildKey orderKey = SpawnedChildKey::make( 1, 0 );
 
     GameObjectManager saved;
     GameObject*       pSavedOwner = saved.createGameObject( hashed_string( "Spawner" ) );
@@ -209,7 +209,7 @@ SW_TEST_CASE( ComponentStateCodecTest, DerivedBodyStateKeepsTheObjectIDRemap )
     SW_REQUIRE_NOT_NULL( pSavedValue );
     pSavedValue->_value = 11;
     saved.mergePendingAdds();
-    pSavedSpawner->recordDerived( *pSavedBody, orderKey );
+    pSavedSpawner->recordSpawnedChild( *pSavedBody, orderKey );
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pSavedOwner, bytes ) );
 
@@ -226,7 +226,7 @@ SW_TEST_CASE( ComponentStateCodecTest, DerivedBodyStateKeepsTheObjectIDRemap )
     SW_REQUIRE_NOT_NULL( pBody );
     const SpawnInitTestComponent* pValue = pBody->addComponent<SpawnInitTestComponent>();
     SW_REQUIRE_NOT_NULL( pValue );
-    pSpawner->recordDerived( *pBody, orderKey );
+    pSpawner->recordSpawnedChild( *pBody, orderKey );
     int32 passCount = 0;
     while ( passCount < 4 && manager.dispatchPendingBeginPlay() )
     {
@@ -280,7 +280,7 @@ SW_TEST_CASE( ComponentStateCodecTest, CaptureObjectFailsWhenASpawnedBodyCannotW
     SW_REQUIRE_NOT_NULL( pSpawner );
     SW_REQUIRE_NOT_NULL( pBody->addComponent<SpawnInitTestComponent>() );
     manager.mergePendingAdds();
-    pSpawner->recordDerived( *pBody, DerivedKey::make( 1, 0 ) );
+    pSpawner->recordSpawnedChild( *pBody, SpawnedChildKey::make( 1, 0 ) );
 
     vector<uint8> bytes{ 9 };
     SW_EXPECT_FALSE( ComponentStateCodec::captureObject( *pOwner, bytes ) );
@@ -302,9 +302,9 @@ SW_TEST_CASE( ComponentStateCodecTest, ReleasedDerivedIsForgottenByLedger )
     GameObject* pSecond = manager.createGameObject( hashed_string( "Body" ) );
     SW_REQUIRE_NOT_NULL( pFirst );
     SW_REQUIRE_NOT_NULL( pSecond );
-    pSpawner->recordDerived( *pFirst, DerivedKey::make( 1, 0 ) );
-    pSpawner->recordDerived( *pSecond, DerivedKey::make( 1, 1 ) );
-    vector<DerivedSpawnRecord> listRecord;
+    pSpawner->recordSpawnedChild( *pFirst, SpawnedChildKey::make( 1, 0 ) );
+    pSpawner->recordSpawnedChild( *pSecond, SpawnedChildKey::make( 1, 1 ) );
+    vector<SpawnedChildRecord> listRecord;
     manager.collectDerivedSpawnsOf( *pSpawner, listRecord );
     SW_EXPECT_EQUAL( size_t{ 2 }, listRecord.size() );
 

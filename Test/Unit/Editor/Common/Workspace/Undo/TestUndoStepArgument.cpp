@@ -26,15 +26,15 @@ SW_TEST_CASE( UndoStepArgumentTest, ListsRoundTrip )
     writeUndoArgument( writer, vector<uint32>{} );
 
     Archive        reader( writer.getData(), writer.getSize() );
-    vector<uint32> readNumber;
-    vector<string> readText;
-    vector<uint32> readEmpty{ 7u };
-    SW_REQUIRE_TRUE( readUndoArgument( reader, readNumber ) );
-    SW_REQUIRE_TRUE( readUndoArgument( reader, readText ) );
-    SW_REQUIRE_TRUE( readUndoArgument( reader, readEmpty ) );
-    SW_EXPECT_TRUE( readNumber == listNumber );
-    SW_EXPECT_TRUE( readText == listText );
-    SW_EXPECT_TRUE( readEmpty.empty() );
+    vector<uint32> listReadNumber;
+    vector<string> listReadText;
+    vector<uint32> listReadEmpty{ 7u };
+    SW_REQUIRE_TRUE( readUndoArgument( reader, listReadNumber ) );
+    SW_REQUIRE_TRUE( readUndoArgument( reader, listReadText ) );
+    SW_REQUIRE_TRUE( readUndoArgument( reader, listReadEmpty ) );
+    SW_EXPECT_TRUE( listReadNumber == listNumber );
+    SW_EXPECT_TRUE( listReadText == listText );
+    SW_EXPECT_TRUE( listReadEmpty.empty() );
 }
 
 /**

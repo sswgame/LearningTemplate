@@ -42,21 +42,21 @@ namespace sw
             }
 
             /** @brief 감시 값 `DevTools.ReloadAssetCount` — 이 실행에서 결과를 적은 에셋 경로 수입니다(성공 · 실패 모두). */
-            [[nodiscard]] static bool readAssetCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetAssetCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 return readFromTracker( outValue, []( const HotReloadTrackerSubsystem& tracker )
                 { return static_cast<float64>( tracker.countPaths( HotReloadKind::Asset ) ); } );
             }
 
             /** @brief 감시 값 `Reload.StaleCount` — 마지막 리로드가 실패해 이전 값으로 도는 경로 수입니다. */
-            [[nodiscard]] static bool readStaleCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetStaleCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 return readFromTracker( outValue, []( const HotReloadTrackerSubsystem& tracker )
                 { return static_cast<float64>( tracker.countStale() ); } );
             }
 
             /** @brief 감시 값 `Reload.FailedCount` — 이 실행의 리로드 실패 수(모든 길)입니다. */
-            [[nodiscard]] static bool readFailedCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetFailedCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 return readFromTracker( outValue, []( const HotReloadTrackerSubsystem& tracker )
                 { return static_cast<float64>( tracker.getFailedCount() ); } );
@@ -83,7 +83,7 @@ namespace sw
             [[nodiscard]] static bool readModulePhaseMs( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 return readFromTracker( outValue, []( const HotReloadTrackerSubsystem& tracker )
-                { return tracker.getLastModulePhases().getPhaseMs( kPhase ); } );
+                { return tracker.getLastModulePhases().getPhaseMilliseconds( kPhase ); } );
             }
 
             static uint32 toIndex( HotReloadKind source ) { return static_cast<uint32>( source ); }
@@ -322,11 +322,11 @@ namespace sw
     }
 
     SW_AUTOMATION_WATCH( devToolsReloadAssetCount, "DevTools.ReloadAssetCount", "Asset paths whose reload result the reload tracker holds (reload.status)",
-                         &HotReloadTrackerSubsystemInternal::readAssetCount, Simulation );
+                         &HotReloadTrackerSubsystemInternal::tryGetAssetCount, Simulation );
     // 결과 수 · 낡은 수는 바깥 일(파일 감시 · 빌드 프로세스 · 셰이더 컴파일러)을 따른다 — 벽시계 감시 값이라 `<WaitUntil … timeoutWall>` 로 기다린다. 활동 수는 없다(결과 하나가 곧 끝이다).
     SW_AUTOMATION_WALL_WATCH( reloadStaleCount, "Reload.StaleCount", "Paths whose last config / asset / shader / module reload failed (they run on the previous values)",
-                              &HotReloadTrackerSubsystemInternal::readStaleCount, nullptr, Simulation );
-    SW_AUTOMATION_WALL_WATCH( reloadFailedCount, "Reload.FailedCount", "Reload failures recorded in this run (config, asset, shader and module together)", &HotReloadTrackerSubsystemInternal::readFailedCount, nullptr, Simulation );
+                              &HotReloadTrackerSubsystemInternal::tryGetStaleCount, nullptr, Simulation );
+    SW_AUTOMATION_WALL_WATCH( reloadFailedCount, "Reload.FailedCount", "Reload failures recorded in this run (config, asset, shader and module together)", &HotReloadTrackerSubsystemInternal::tryGetFailedCount, nullptr, Simulation );
     SW_AUTOMATION_WALL_WATCH( reloadCountConfig, "Reload.Count.Config", "Config file reload results recorded in this run (reloaded or failed)",
                               &HotReloadTrackerSubsystemInternal::readAttemptCount<HotReloadKind::Config>, nullptr, Simulation );
     SW_AUTOMATION_WALL_WATCH( reloadCountAsset, "Reload.Count.Asset", "Asset reload results recorded in this run (reloaded or failed)", &HotReloadTrackerSubsystemInternal::readAttemptCount<HotReloadKind::Asset>, nullptr, Simulation );

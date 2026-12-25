@@ -34,7 +34,7 @@ HEADER_EXTENSIONS = {".h", ".hpp"}
 #: PCH 를 쓰라는 clang-cl 플래그(/Yu<헤더> · /Fp<파일>) — 붙여 쓴 꼴이라 한 낱말이다.
 PCH_USE_PATTERN = re.compile(r'\s/(Yu|Fp)("[^"]*"|\S*)')
 #: 강제 포함 한 개(`/FI<경로>` · `-FI<경로>` · `/FI"<경로>"`, 붙여 쓴 꼴). 그룹은 따옴표째 경로라 `unquote_argument` 로 벗긴다. 앞 공백까지 먹어 `sub("")` 가 낱말째 지운다.
-#: CMake 가 강제 포함하는 미리 컴파일 머리(`cmake_pch.hxx`)도 이 꼴이고, 담은 헤더를 본 트리의 절대 경로로 적는다(`expand_pch_header`).
+#: CMake 가 강제 포함하는 미리 컴파일 머리(`cmake_pch.hxx`)도 이 꼴이고, 담은 헤더를 본 트리의 절대 경로로 적는다(`_expand_pch_header`).
 FORCED_INCLUDE_PATTERN = re.compile(r'(?:^|\s)[-/]FI("[^"]+"|\S+)')
 PCH_HEADER_NAME = "cmake_pch.hxx"
 #: 저장소 include 꼴(`#include "Core/…/X.h"` — `Source/` 기준 경로). 따옴표 include 를 읽는 곳(린트 · 가드 생성기 · 바뀐 시나리오 고르기)은 모두 이것을 쓴다.
@@ -47,7 +47,7 @@ def unquote_argument(text: str) -> str:
     return text[1:-1] if len(text) >= 2 and text[0] == text[-1] == '"' else text
 
 
-def expand_pch_header(match: re.Match[str]) -> str:
+def _expand_pch_header(match: re.Match[str]) -> str:
     """`FORCED_INCLUDE_PATTERN` 의 `sub` 콜백 — 강제 포함한 `cmake_pch.hxx` 를 그 안의 헤더 강제 포함으로 바꾼다. 다른 강제 포함 · 아직 만들지 않은 PCH 는 그대로 둔다."""
     path = Path(unquote_argument(match.group(1)))
     if path.name != PCH_HEADER_NAME or not path.is_file():
@@ -57,8 +57,8 @@ def expand_pch_header(match: re.Match[str]) -> str:
 
 
 def expand_pch_headers(command: str) -> str:
-    """명령의 PCH 강제 포함을 모두 담은 헤더로 푼다(`expand_pch_header`)."""
-    return FORCED_INCLUDE_PATTERN.sub(expand_pch_header, command)
+    """명령의 PCH 강제 포함을 모두 담은 헤더로 푼다(`_expand_pch_header`)."""
+    return FORCED_INCLUDE_PATTERN.sub(_expand_pch_header, command)
 
 
 def rewrite_command(command: str, main_root: Path, tree_root: Path) -> str:
@@ -97,7 +97,7 @@ def find_missing_forced_headers(list_command: list[str], main_root: Path, tree_r
     return sorted(set_missing)
 
 
-def describe_stale_build(list_missing: list[str], preset: str) -> str:
+def _describe_stale_build(list_missing: list[str], preset: str) -> str:
     """`find_missing_forced_headers` 결과를 멈추는 글 한 줄로."""
     return (f"본 트리 빌드(build/{preset})의 PCH 가 이 트리에 없는 헤더 {len(list_missing)}개를 강제 포함한다(예: {', '.join(list_missing[:3])}) — "
             "워크트리가 본 트리를 구성한 커밋보다 옛것이다. 최신 main 을 병합하거나 rebase 한 뒤 다시 돌린다")
@@ -111,18 +111,18 @@ def read_database(main_root: Path, preset: str) -> list[dict]:
     return read_json(database_path)
 
 
-def is_unity_entry(entry: dict) -> bool:
+def _is_unity_entry(entry: dict) -> bool:
     """CMake 유니티 묶음 TU(`…/Unity/unity_*.cxx`)의 항목이면 True."""
     return "/unity/" in entry["file"].replace("\\", "/").lower()
 
 
-def expand_entry(entry: dict) -> list[str]:
+def _expand_entry(entry: dict) -> list[str]:
     """
     컴파일 DB 항목이 담은 원본 파일들(본 트리 경로) — 묶음 TU 면 담은 파일, 아니면 자기 자신.
     묶음 파일이 없으면 RuntimeError 다(구성이 쓰다 말았거나 빌드 폴더를 지웠다). 빈 목록을 돌려주면 그 묶음의 원본이 말없이 빠진다.
     """
     file_path = entry["file"].replace("\\", "/")
-    if not is_unity_entry(entry):
+    if not _is_unity_entry(entry):
         return [file_path]
     if not Path(file_path).is_file():
         raise RuntimeError(f"유니티 묶음 파일 {file_path} 가 없다 — 그 프리셋을 다시 구성한 뒤 돌린다")
@@ -132,7 +132,7 @@ def expand_entry(entry: dict) -> list[str]:
 def split_unity_entry(entry: dict) -> list[dict]:
     """유니티 묶음 항목을 원본 하나씩의 항목으로 바꾼다(명령은 그대로, 원본 자리만). 묶음이 아니면 그대로다."""
     unity = entry["file"].replace("\\", "/")
-    list_included = expand_entry(entry)
+    list_included = _expand_entry(entry)
     if list_included == [unity]:
         return [entry]
     list_entry = []
@@ -147,22 +147,22 @@ def split_unity_entry(entry: dict) -> list[dict]:
 def expand_unity_entries(list_entry: list[dict]) -> list[dict]:
     """
     유니티 묶음 항목을 원본 하나씩의 항목으로 펼친 DB(`split_unity_entry`, 묶음 항목은 빠진다). 원본마다 항목은 하나이고, 개별 항목이 있으면 그것을 남긴다.
-    묶음 파일이 없으면 RuntimeError(`expand_entry`).
+    묶음 파일이 없으면 RuntimeError(`_expand_entry`).
     """
     map_entry: dict[str, dict] = {}
-    for entry in sorted(list_entry, key=is_unity_entry):   # 안정 정렬이라 개별 항목이 먼저 자리를 잡는다(그 파일을 따로 짓는 명령이다)
+    for entry in sorted(list_entry, key=_is_unity_entry):   # 안정 정렬이라 개별 항목이 먼저 자리를 잡는다(그 파일을 따로 짓는 명령이다)
         for split in split_unity_entry(entry):
             map_entry.setdefault(split["file"].replace("\\", "/").lower(), split)
     return list(map_entry.values())
 
 
 def require_current_build(list_command: list[str], main_root: Path, tree_root: Path, preset: str) -> None:
-    """워크트리에서 고쳐 쓴 명령의 강제 포함이 이 트리에 없는 헤더를 끌어오면 RuntimeError(`describe_stale_build`). 본 트리면 보지 않는다."""
+    """워크트리에서 고쳐 쓴 명령의 강제 포함이 이 트리에 없는 헤더를 끌어오면 RuntimeError(`_describe_stale_build`). 본 트리면 보지 않는다."""
     if main_root.resolve() == tree_root.resolve():
         return
     list_missing = find_missing_forced_headers(list_command, main_root, tree_root)
     if list_missing:
-        raise RuntimeError(describe_stale_build(list_missing, preset))
+        raise RuntimeError(_describe_stale_build(list_missing, preset))
 
 
 def find_change_base(tree_root: Path, base: str) -> str:

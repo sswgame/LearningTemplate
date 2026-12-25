@@ -13,7 +13,7 @@ namespace sw
     template <typename TDimension>
     float32 JointBaseComponent::getSceneJointPosition() const
     {
-        const ScenePhysicsSubsystem* const      pPhysics = getScenePhysics();
+        const ScenePhysicsSubsystem* const      pPhysics = findScenePhysics();
         const typename TDimension::Scene* const pScene   = pPhysics != nullptr ? pPhysics->findScene<TDimension>() : nullptr;
         return pScene != nullptr ? pScene->getJointPosition( _joint ) : 0.0f;
     }
@@ -24,7 +24,7 @@ namespace sw
         _motorMode                                  = mode;
         _motorTarget                                = target;
         _motorMaxForce                              = maxForce;
-        const ScenePhysicsSubsystem* const pPhysics = getScenePhysics();
+        const ScenePhysicsSubsystem* const pPhysics = findScenePhysics();
         typename TDimension::Scene* const  pScene   = pPhysics != nullptr ? pPhysics->findScene<TDimension>() : nullptr;
         if ( pScene != nullptr && _joint.isValid() )
             pScene->setJointMotor( _joint, PhysicsJointMotor{ target, maxForce, mode } );

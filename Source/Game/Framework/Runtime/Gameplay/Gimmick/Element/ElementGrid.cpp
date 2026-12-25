@@ -377,7 +377,7 @@ namespace sw
 
     void ElementGrid::pollEvents( vector<ElementEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     uint64 ElementGrid::computeStateHash() const
@@ -397,13 +397,13 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 크기는 make 의 것이어야 한다. 셀마다 `Cell::serializeState` 의 바이트(`Cell::kStateBytes`)가 있어야 한다
-        if ( io.isReading() && io.check( io.getArchive().hasBytesAvailable( static_cast<uint64>( _listCell.size() ) * Cell::kStateBytes ) ) == false )
+        if ( io.isReading() && io.validate( io.getArchive().hasBytesAvailable( static_cast<uint64>( _listCell.size() ) * Cell::kStateBytes ) ) == false )
             return;
         for ( Cell& cell : _listCell )
         {
             cell.serializeState( io );
             // 읽은 재질 번호로 정의를 읽으므로 이 표에 있어야 한다(표가 줄었거나 깨진 바이트).
-            if ( io.isReading() && io.check( ElementGridInternal::isMaterial( *_pTable, cell._material ) ) == false )
+            if ( io.isReading() && io.validate( ElementGridInternal::isMaterial( *_pTable, cell._material ) ) == false )
                 return;
         }
         io.value( _wind );

@@ -90,7 +90,7 @@ namespace sw
         /** @brief 정한 뿌리입니다(시나리오 실행이 아니거나 OS 폴더를 그대로 쓰면 빈 글). */
         const string& getRoot() const { return _root; }
         /** @brief 사람의 데이터 폴더(OS 규칙 · 활성 게임) 경로입니다. 모르면 빈 글. */
-        const AbsolutePath& getPlatformFolder() const { return _platformFolder; }
+        const AbsolutePath& findPlatformFolder() const { return _platformFolder; }
         /** @brief 사람의 데이터 폴더가 기동 뒤로 바뀌었는지입니다. 폴더 전체를 훑으므로 1 초 안에 다시 물으면 지난 판정을 줍니다(대기 단계는 프레임마다 묻는다). */
         [[nodiscard]] bool pollPlatformFolderChanged();
 

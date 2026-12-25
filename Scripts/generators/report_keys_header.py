@@ -26,10 +26,10 @@ namespace sw::AutomationReportKey
 """)
 
 
-def generate_automation_report_keys(header_path: Path) -> None:
+def _generate_automation_report_keys(header_path: Path) -> None:
     write_generated_file(header_path, make_header_text(read_report_keys()), tag=TAG)
 
 
 class AutomationReportKeysGenerator(CodeGenerator):
     def generate(self, header_dir: Path, table_dir: Path) -> None:
-        generate_automation_report_keys(header_dir / "AutomationReportKeys.gen.h")
+        _generate_automation_report_keys(header_dir / "AutomationReportKeys.gen.h")

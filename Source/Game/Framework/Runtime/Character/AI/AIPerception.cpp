@@ -50,7 +50,7 @@ namespace sw
         const FogComponent* pFog = manager.getComponentRegistry().findUniqueActive<FogComponent>();
         _sightScale              = pFog != nullptr ? pFog->getSightScale() : 1.0f;
         const float32 range      = MathUtil::max( _settings._sightRange, _settings._loseSightRange );
-        AIStimulusSourceComponent::gatherStimuli( manager, ownTeam, eyePosition, range, _settings._hearingScale, _listCandidate, _listQueryKey );
+        AIStimulusSourceComponent::collectStimuli( manager, ownTeam, eyePosition, range, _settings._hearingScale, _listCandidate, _listQueryKey );
         reachThroughLinks( manager, ownTeam, eyePosition, range );
         // 연막에 가린 몸과 큰 소음원에 덮인 소리는 뺀다
         VectorUtil::removeIf( _listCandidate, [this, &manager, &eyePosition]( const AIStimulus& stimulus )
@@ -100,7 +100,7 @@ namespace sw
             if ( through.has_value() == false || float3::getDistance( eyePosition, through->_entryPosition ) > range )
                 continue;
             // 건너편의 원천은 눈을 둔 상자에 없다 — 눈을 출구로 옮긴 자리 둘레에서 고른다. 겹쳐 고른 것은 같은 id 라 기억이 하나다
-            AIStimulusSourceComponent::gatherStimuli( manager, ownTeam, through->mapPoint( eyePosition ), range, _settings._hearingScale, _listThroughLink, _listQueryKey );
+            AIStimulusSourceComponent::collectStimuli( manager, ownTeam, through->transformPoint( eyePosition ), range, _settings._hearingScale, _listThroughLink, _listQueryKey );
             _listCandidate.insert( _listCandidate.end(), _listThroughLink.begin(), _listThroughLink.end() );
         }
         for ( AIStimulus& stimulus : _listCandidate )
@@ -186,10 +186,10 @@ namespace sw
         {
             float3 position = origin.toAbsolute( target._lastKnownPosition );
             io.value( position );
-            io.check( position.isFinite() ); // 기억한 자리는 블랙보드를 지나 이동 목적지가 된다 — NaN 이 길찾기에 닿지 않게 읽기에서 거절한다
+            io.validate( position.isFinite() ); // 기억한 자리는 블랙보드를 지나 이동 목적지가 된다 — NaN 이 길찾기에 닿지 않게 읽기에서 거절한다
             io.value( target._id );
             io.value( target._age );
-            io.check( target._age >= 0.0f );
+            io.validate( target._age >= 0.0f );
             io.flag( target._bSeen );
             io.flag( target._bHeard );
             io.flag( target._bWasSeen );
@@ -216,7 +216,7 @@ namespace sw
             const DirectionalLightComponent* pSun = static_cast<const DirectionalLightComponent*>( pLight );
             if ( pSun->isPendingDestroy() || pSun->isActiveInHierarchy() == false )
                 continue;
-            const float3 toward = position - pSun->getLightDirection().normalize() * kSunDistance;
+            const float3 toward = position - pSun->getLightDirection().normalized() * kSunDistance;
             if ( bOcclusion == false || ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( position, toward, ignoreObjectID, pSun->getOwner().getObjectID() ) )
                 exposure += pSun->getIntensity();
         }
@@ -241,7 +241,7 @@ namespace sw
             const float3  offset   = position - pSpot->getLightPosition();
             const float32 distance = offset.getLength();
             const float32 falloff  = MathUtil::max( 0.0f, 1.0f - distance / pSpot->getRadius() );
-            const bool    bInCone  = distance <= MathUtil::kLooseEpsilon || pSpot->getLightDirection().normalize().dot( offset / distance ) >= MathUtil::cos( pSpot->getOuterConeAngle() );
+            const bool    bInCone  = distance <= MathUtil::kLooseEpsilon || pSpot->getLightDirection().normalized().dot( offset / distance ) >= MathUtil::cos( pSpot->getOuterConeAngle() );
             const bool    bBlocked = bOcclusion && falloff > 0.0f && ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( position, pSpot->getLightPosition(), ignoreObjectID, pSpot->getOwner().getObjectID() ) == false;
             if ( bInCone && bBlocked == false )
                 exposure += pSpot->getIntensity() * falloff * falloff;

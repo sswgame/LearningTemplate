@@ -92,7 +92,7 @@ namespace sw
         class AdminStaffDirectory final : public IStaffDirectory
         {
         public:
-            ServiceStoreResult readIsStaff( IServiceStoreConnection& connection, AccountID accountID, bool& outStaff ) const override
+            ServiceStoreResult readIsStaff( IServiceStoreConnection& connection, AccountID accountID, bool& outbStaff ) const override
             {
                 AdminRole                role    = AdminRole::None;
                 uint64                   version = 0;
@@ -198,7 +198,7 @@ namespace sw
         };
     } // namespace
 
-    SW_REGISTER_ONLINE_SERVER_KIT( AdminOnlineServerKit, OnlineServerKitName::kAdmin );
+    SW_GAME_REGISTER_ONLINE_SERVER_KIT( AdminOnlineServerKit, OnlineServerKitName::kAdmin );
 } // namespace sw
 
 #include "AdminOnlineServerKit.cpp.gen.inl"

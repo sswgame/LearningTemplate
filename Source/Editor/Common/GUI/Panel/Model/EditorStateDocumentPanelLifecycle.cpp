@@ -42,13 +42,13 @@ namespace sw::editor
         DocumentAutosaveResult result = DocumentAutosaveResult::Nothing;
         for ( const DiskPath& path : listPath )
         {
-            expected<string> text = tryMakeFileText( path );
+            expected<string> text = makeFileText( path );
             if ( text.has_value() == false )
             {
                 SW_LOG_WARNING_ID( "EditorStateDocumentPanel.CopyTextFailed", "Autosave: %# has no copy of %# - %#", getPanelTitle(), path.str(), text.error() );
                 continue;
             }
-            const uint64 textHash = ContentHash::computeBytes( reinterpret_cast<const uint8*>( text->data() ), text->size() );
+            const uint64 textHash = ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( text->data() ), text->size() );
             string       fileID   = EditorDocumentAutosaveEntry::makeFileID( path.str() );
             const auto   copied   = _mapCopyTextHash.find( fileID );
             if ( copied != _mapCopyTextHash.end() && copied->second == textHash )

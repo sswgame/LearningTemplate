@@ -91,14 +91,14 @@ namespace sw
         if ( bCanOpen == false || isScreenOpen() )
             return false;
         // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
-        const RowPanelScreen::RowSource source = SW_DELEGATE_METHOD( RowPanelScreen::RowSource, &SkillTreeComponent::buildRows, this );
-        const RowPanelScreen::RowAction action = SW_DELEGATE_METHOD( RowPanelScreen::RowAction, &SkillTreeComponent::handleRow, this );
+        const RowPanelScreen::FillRowsDelegate   source = SW_DELEGATE_METHOD( RowPanelScreen::FillRowsDelegate, &SkillTreeComponent::populateRows, this );
+        const RowPanelScreen::RowClickedDelegate action = SW_DELEGATE_METHOD( RowPanelScreen::RowClickedDelegate, &SkillTreeComponent::handleRow, this );
 
         _screen = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _panelDocument.path(), source, action ) );
         return _screen.isHeld();
     }
 
-    void SkillTreeComponent::buildRows( vector<PanelRow>& outListRow )
+    void SkillTreeComponent::populateRows( vector<PanelRow>& outListRow )
     {
         outListRow.clear();
         CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
@@ -160,7 +160,7 @@ namespace sw
         vector<hashed_string> listMet;
         for ( int32 treeIndex = 0; treeIndex < treeCount; ++treeIndex )
         {
-            const SkillTreeDef* const pTree = pGrowth->acquireSkillTree( treeIndex );
+            const SkillTreeDef* const pTree = pGrowth->acquireSkillTreeDef( treeIndex );
             if ( pTree == nullptr )
                 continue;
             for ( const SkillDef& skill : pTree->_listSkill )
@@ -192,28 +192,28 @@ namespace sw
     {
         CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
         vector<PanelRow>                listRow;
-        buildRows( listRow );
+        populateRows( listRow );
         const bool bInRange = 0 <= row && row < static_cast<int32>( listRow.size() );
         if ( pGrowth == nullptr || bInRange == false )
             return false;
         const PanelRow& panelRow = listRow[static_cast<size_t>( row )];
         if ( panelRow._bEnabled == false )
             return false;
-        if ( panelRow._verb == kRankUp )
+        if ( panelRow._command == kRankUp )
             return pGrowth->rankUpSkill( panelRow._id ) == SkillResult::Ok;
-        if ( panelRow._verb == kRankDown )
+        if ( panelRow._command == kRankDown )
             return pGrowth->rankDownSkill( panelRow._id ) == SkillResult::Ok;
-        if ( panelRow._verb == kReset )
+        if ( panelRow._command == kReset )
             return pGrowth->resetSkills( panelRow._argument );
-        if ( panelRow._verb == kSavePreset )
+        if ( panelRow._command == kSavePreset )
             return pGrowth->saveSkillPreset( panelRow._argument );
-        if ( panelRow._verb == kLoadPreset )
+        if ( panelRow._command == kLoadPreset )
             return pGrowth->applySkillPreset( panelRow._argument );
-        if ( panelRow._verb == kDevolve )
+        if ( panelRow._command == kDevolve )
             return pGrowth->devolveSkill( panelRow._id );
-        if ( panelRow._verb == kEvolve )
+        if ( panelRow._command == kEvolve )
         {
-            const SkillDef* const pSkill = pGrowth->acquireSkill( panelRow._id );
+            const SkillDef* const pSkill = pGrowth->acquireSkillDef( panelRow._id );
             return pSkill != nullptr && pGrowth->evolveSkill( panelRow._id, pSkill->_listEvolution[static_cast<size_t>( panelRow._argument )]._targetID );
         }
         return false;

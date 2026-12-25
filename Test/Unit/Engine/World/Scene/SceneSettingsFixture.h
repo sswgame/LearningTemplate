@@ -39,7 +39,7 @@ namespace sw::test
 
     /**
      * @brief 씬 글을 짓습니다. 루트 `<Scene>` 에 `<SceneSettings>` 를 넣고 @p body 를 잇습니다.
-     * @param body `<SceneSettings>` 뒤에 올 글(보통 `<sceneObjects>…</sceneObjects>`)
+     * @param body `<SceneSettings>` 뒤에 올 글(보통 `<gameObjectElements>…</gameObjectElements>`)
      * @param rootExtraAttributes 루트에 더 얹을 칸
      */
     inline string makeMinimalSceneXML( string_view name, string_view body, const SceneSettingsFixture& settings = {}, string_view rootExtraAttributes = {} )
@@ -51,17 +51,17 @@ namespace sw::test
         return string( builder.view() );
     }
 
-    /** @brief 씬 오브젝트 글 @p listSceneObject 를 차례로 `<entities>` 에 담은 씬 글을 짓습니다(`makeMinimalSceneXML` 과 같은 설정 · 루트 칸). */
-    inline string makeSceneObjectsXML( string_view name, std::initializer_list<string_view> listSceneObject, const SceneSettingsFixture& settings = {},
+    /** @brief 씬 오브젝트 글 @p listGameObject 를 차례로 `<gameObjects>` 에 담은 씬 글을 짓습니다(`makeMinimalSceneXML` 과 같은 설정 · 루트 칸). */
+    inline string makeGameObjectsXML( string_view name, std::initializer_list<string_view> listGameObject, const SceneSettingsFixture& settings = {},
                                        string_view rootExtraAttributes = {} )
     {
         StringBuilder<constant::buffer::kMax4096> builder;
-        builder.append( "<entities>" );
-        for ( const string_view sceneObject : listSceneObject )
+        builder.append( "<gameObjects>" );
+        for ( const string_view gameObjectNode : listGameObject )
         {
-            builder.append( sceneObject );
+            builder.append( gameObjectNode );
         }
-        builder.append( "</entities>" );
+        builder.append( "</gameObjects>" );
         return makeMinimalSceneXML( name, builder.view(), settings, rootExtraAttributes );
     }
 } // namespace sw::test

@@ -69,7 +69,7 @@ namespace sw
         MaterialQualityLevel         _qualityLevel;            ///< `setQualityCap`(`_mutex` 아래). 렌더러가 넣기 전에는 상한 없음(Epic)이고, 넣을 때 쥔 머티리얼도 함께 바뀐다
         uint32                       _maxShaderLOD;            ///< `setQualityCap`(`_mutex` 아래). 렌더러가 넣기 전에는 `kNoShaderLODCap`
         shared_mutex                 _mutex;
-        /// @brief 디바이스로 머티리얼을 초기화하는 구간(`DeviceInitScope`)을 지금 쥔 스레드입니다. 비어 있으면 아무도 안 쥐었습니다.
+        /// @brief 디바이스로 머티리얼을 초기화하는 구간(`ScopedDeviceInit`)을 지금 쥔 스레드입니다. 비어 있으면 아무도 안 쥐었습니다.
         atomic<std::thread::id> _initOwner;
         uint32                  _initDepth; ///< 쥔 스레드의 중첩 깊이입니다. 쥔 스레드만 읽고 씁니다
 
@@ -111,11 +111,11 @@ namespace sw
          *          동시에 초기화하는 것을 막던 것이 이 구간뿐이다. 호출처는 모두 게임 스레드(`initializePending` · `reload`)이고
          *          비용은 원자 비교 한 번이라 Release 에서도 확인한다. 같은 스레드의 중첩은 허용한다.
          */
-        struct DeviceInitScope
+        struct ScopedDeviceInit
         {
             Impl& _impl;
 
-            explicit DeviceInitScope( Impl& impl )
+            explicit ScopedDeviceInit( Impl& impl )
                 : _impl{ impl }
             {
                 const std::thread::id self = std::this_thread::get_id();
@@ -133,21 +133,21 @@ namespace sw
                 reportFatalError( "Materials are initialized on two threads at once - initialize them on the game thread (MaterialCache::acquire with a device, reload, initializePending)" );
             }
 
-            ~DeviceInitScope()
+            ~ScopedDeviceInit()
             {
                 if ( --_impl._initDepth == 0 )
                     _impl._initOwner.store( std::thread::id{} );
             }
 
-            DeviceInitScope( const DeviceInitScope& )            = delete;
-            DeviceInitScope& operator=( const DeviceInitScope& ) = delete;
+            ScopedDeviceInit( const ScopedDeviceInit& )            = delete;
+            ScopedDeviceInit& operator=( const ScopedDeviceInit& ) = delete;
         };
     };
 
     namespace
     {
         /** @brief 고정 토큰(`MaterialCache::pinAsset`)이 놓일 때 확보한 참조를 놓는 삭제자입니다. 머티리얼 객체는 캐시가 소유하므로 지우지 않는다. */
-        struct MaterialCachePinRelease
+        struct MaterialUnpin
         {
             MaterialCache* _pCache;
             string         _key;
@@ -222,11 +222,11 @@ namespace sw
         return pMaterial;
     }
 
-    MaterialCache::Lease MaterialCache::acquireForDraw( string_view relativePath )
+    MaterialCache::Handle MaterialCache::acquireForDraw( string_view relativePath )
     {
-        Lease lease;
+        Handle handle;
         if ( relativePath.empty() )
-            return lease;
+            return handle;
         string path{ relativePath };
         if ( AssetIO::hasAsset( AssetID{ relativePath } ) == false )
         {
@@ -234,21 +234,21 @@ namespace sw
             if ( pDefaults == nullptr )
             {
                 SW_LOG_ERROR_ID( "MaterialCache.MaterialMissing", "Material '%#' does not exist and the engine default assets are not loaded - the scene default material is used", relativePath );
-                return lease;
+                return handle;
             }
             path = pDefaults->_missingMaterial.get();
             SW_LOG_ERROR_ID( "MaterialCache.MaterialMissing", "Material '%#' does not exist - the missing-material checker '%#' is drawn instead", relativePath, path );
         }
         // 키 · 잠금 · 조회를 한 번에 한다(확보 뒤 `requestInitialize` 를 따로 부르면 같은 키를 두 번 만들고 두 번 찾는다).
-        lease._pMaterial = acquireByKey( AssetIndex::toCacheKey( path ), InitRequest::Queue );
-        if ( lease._pMaterial == nullptr )
-            return lease;
-        lease._pCache = this;
-        lease._path   = std::move( path );
-        return lease;
+        handle._pMaterial = acquireByKey( AssetIndex::toCacheKey( path ), InitRequest::Queue );
+        if ( handle._pMaterial == nullptr )
+            return handle;
+        handle._pCache = this;
+        handle._path   = std::move( path );
+        return handle;
     }
 
-    void MaterialCache::Lease::reset()
+    void MaterialCache::Handle::reset()
     {
         if ( _pCache != nullptr && engine::isEveryEngineSubsystemBound() )
             _pCache->release( _path );
@@ -361,7 +361,7 @@ namespace sw
             return;
 
         // 호출처는 모두 게임 스레드다(엔진 프레임 · 초상 스튜디오 · 프로브 베이커) — 다른 스레드가 쥐었으면 구간이 오류로 멈춘다.
-        const Impl::DeviceInitScope initScope{ *_impl };
+        const Impl::ScopedDeviceInit initScope{ *_impl };
 
         vector<string> listKey;
         {
@@ -500,7 +500,7 @@ namespace sw
             _impl->_psoWarmCount.store( static_cast<uint32>( _impl->_uniquePSOWarmKey.size() ), std::memory_order_release );
         }
         // 읽기는 게임 스레드의 초기화(`initializePending`)가 한 번 한다 — 내줄 로드가 없다.
-        return AssetPin{ shared_ptr<const void>( pMaterial, MaterialCachePinRelease{ this, key } ), {} };
+        return AssetPin{ shared_ptr<const void>( pMaterial, MaterialUnpin{ this, key } ), {} };
     }
 
     void MaterialCache::takePSOWarmEntries( vector<MaterialPSOWarmEntry>& outListEntry )
@@ -575,7 +575,7 @@ namespace sw
         if ( pDevice == nullptr )
             return ReloadResult::NotTracked;
 
-        const Impl::DeviceInitScope initScope{ *_impl };
+        const Impl::ScopedDeviceInit initScope{ *_impl };
         if ( material->getInitState() == AsyncLoadState::Ready )
         {
             // 다시 로드는 텍스처를 놓고 새로 빌린다. 참조가 0 이 된 텍스처의 핸들과 bindless 인덱스는 `releaseHandle` 이 이미 만든 패킷과 GPU 뒤로 미루므로 GPU 를 기다리지 않고

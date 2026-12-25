@@ -44,7 +44,7 @@ namespace sw
     {
         WebGPURootSlice            _arrRootSlice[RHIRecordingBindings::kBindPointCount]{};
         WebGPUBindGroupMemo        _arrGroupMemo[RHIRecordingBindings::kBindPointCount]{};
-        vector<WGPUBindGroupEntry> _listScratchEntry{};   ///< `findBindGroup` 이 항목을 모으는 임시 목록(그리기마다 새로 잡지 않는다). 메모와 맞바꿔 용량이 돌아다닌다
+        vector<WGPUBindGroupEntry> _listScratchEntry{};   ///< `getOrCreateBindGroup` 이 항목을 모으는 임시 목록(그리기마다 새로 잡지 않는다). 메모와 맞바꿔 용량이 돌아다닌다
         RHIPipelineStateHandle     _boundRenderPSO{ 0 };  ///< 열린 패스에 실제로 건 파이프라인(바뀔 때만 다시 건다)
         RHIPipelineStateHandle     _boundComputePSO{ 0 }; ///< 열린 계산 패스에 실제로 건 파이프라인(렌더와 같다)
         /// 열린 패스에 실제로 건 그룹 0 과 동적 오프셋입니다(바인드 포인트마다). 같은 그룹 · 오프셋이면 다시 걸지 않는다 — 브라우저에서 호출 하나는 JS 호출 하나다. 패스가 열리고 닫힐 때 지운다.
@@ -132,8 +132,8 @@ namespace sw
          * @details 앞 그리기 뒤로 슬롯 비트 · 번호 표가 그대로면 텍스처 · 버퍼 · 샘플러 항목은 메모의 것을 쓰고 상수 버퍼 항목만 다시 푼다.
          *          루트 상수 칸은 값이 바뀔 때만 새로 받는다(`RHIRootConstants::isDirty`). 상수 버퍼 칸의 링 오프셋은 동적 오프셋이라 그룹 항목에 들지 않는다.
          */
-        [[nodiscard]] WebGPUBoundGroup findBindGroup( const WebGPUPipelineRecord& pipeline, RHIBindPoint point );
-        /** @brief 텍스처 칸 @p slot 에 걸 뷰입니다. 걸지 않은 칸은 기본 텍스처다. 깊이 텍스처는 이 프레임에 채운 R32 사본이어야 한다 — 아니면 오류로 남긴다(`prepareTextureForShaderRead` 누락). */
+        [[nodiscard]] WebGPUBoundGroup getOrCreateBindGroup( const WebGPUPipelineRecord& pipeline, RHIBindPoint point );
+        /** @brief 텍스처 칸 @p slot 에 걸 뷰입니다. 걸지 않은 칸은 기본 텍스처다. 깊이 텍스처는 이 프레임에 채운 R32 사본이어야 한다 — 아니면 오류로 남긴다(`transitionTextureToShaderRead` 누락). */
         [[nodiscard]] WGPUTextureView resolveSampledView( uint32 slot, RHIDescriptorIndex index ) const;
         /** @brief 그리기 직전에 파이프라인 · 그룹 · 정점 버퍼를 겁니다. 걸 수 없으면 false 이고 그리기를 버린다. */
         [[nodiscard]] bool prepareDraw();

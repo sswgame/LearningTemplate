@@ -317,7 +317,7 @@ namespace
         static void countFileOpened( void* pUser, const DiskPath& /*filePath*/, size_t /*byteCount*/ ) { static_cast<FileOpenCounter*>( pUser )->_openCount.fetch_add( 1, std::memory_order_relaxed ); }
 
         atomic<uint32>         _openCount{ 0 };
-        const FileReadObserver _observer{ this, &ignoreDeviceRead, &countFileOpened };
+        const FileReadListener _observer{ this, &ignoreDeviceRead, &countFileOpened };
     };
 
     /** @brief 색인이 아는 파일의 표기 목록과 디스크를 새로 훑은 목록이 같으면 true 입니다. */

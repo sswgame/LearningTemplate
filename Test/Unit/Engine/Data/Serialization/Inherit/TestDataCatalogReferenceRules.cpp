@@ -56,9 +56,9 @@ namespace
   <Field owner="LootComponent" field="_listItem" tag="ItemDef"/>
 </DataCatalogReferenceTable>)";
 
-    constexpr const utf8* kLootScene = R"(<Scene><entities><entity id="1"><GameObject><_listComponent>
+    constexpr const utf8* kLootScene = R"(<Scene><gameObjects><node id="1"><GameObject><_listComponent>
   <LootComponent _item="helmet_knight"><_listItem><item>cape_rogue</item><item> my_extra </item></_listItem></LootComponent>
-</_listComponent></GameObject></entity></entities></Scene>)";
+</_listComponent></GameObject></node></gameObjects></Scene>)";
 
     /** @brief 글 @p xmlText 를 데이터 문서로 읽어(`_base` 를 펼친다) @p inoutCheck 에 넘깁니다. */
     void addDataText( DataCatalogKeyCheck& inoutCheck, string_view xmlText, string_view sourceName )

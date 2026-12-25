@@ -8,7 +8,7 @@
 
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
-#include "Engine/Platform/Input/Map/InputTriggerRules.h"
+#include "Engine/Platform/Input/Map/InputTriggerEvaluator.h"
 #include "Engine/UI/WidgetTree/UIReply.h"
 
 namespace sw
@@ -39,7 +39,7 @@ namespace sw
                 {    BindingKind::GamepadGyro2D, { 0, 0 }},
             } );
 
-            static bool isSlotDown( const InputSubsystem& input, const InputSlot& slot )
+            static bool isSlotDown( const InputSubsystem& input, const InputKey& slot )
             {
                 const IInputDevice* pDevice = input.getDevice( slot._deviceKind, slot._deviceIndex );
                 return pDevice != nullptr && pDevice->isConnected() && pDevice->isControlDown( slot._controlIndex );
@@ -113,7 +113,7 @@ namespace sw
             const UIInputConsumptionInternal::PressSlotRange& range = UIInputConsumptionInternal::kArrPressSlotRange[pBinding->_kind];
             for ( uint32 slotIndex = range._first; slotIndex < range._first + range._count; ++slotIndex )
             {
-                const InputSlot& slot = pBinding->_arrSlot[slotIndex];
+                const InputKey& slot = pBinding->_arrSlot[slotIndex];
                 if ( UIInputConsumptionInternal::isSlotDown( input, slot ) )
                     consumeSlot( slot );
             }
@@ -122,7 +122,7 @@ namespace sw
 
     void UIInputConsumption::consumeMouseButton( const UIPointerEvent& event )
     {
-        const InputSlot slot = InputSlot::fromMouseButton( event._button );
+        const InputKey slot = InputKey::fromMouseButton( event._button );
         consumeSlot( slot );
         if ( event._kind != UIPointerEventKind::Up )
             return;
@@ -156,7 +156,7 @@ namespace sw
             const UIInputConsumptionInternal::PressSlotRange& range = UIInputConsumptionInternal::kArrPressSlotRange[pBinding->_kind];
             for ( uint32 slotIndex = range._first; slotIndex < range._first + range._count; ++slotIndex )
             {
-                const InputSlot& slot = pBinding->_arrSlot[slotIndex];
+                const InputKey& slot = pBinding->_arrSlot[slotIndex];
                 // 소비된 슬롯은 뗀 프레임까지 "소비된 쪽" 으로 센다. 소비되지 않은 슬롯은 눌려 있을 때만 "보이는 쪽" 으로 센다.
                 if ( isSlotConsumed( slot, input ) )
                     bSawConsumed = true;
@@ -167,12 +167,12 @@ namespace sw
         return bSawConsumed && bSawFree == false;
     }
 
-    bool UIInputConsumption::isSlotConsumed( const InputSlot& slot ) const
+    bool UIInputConsumption::isSlotConsumed( const InputKey& slot ) const
     {
         return VectorUtil::containsBy<&ConsumedSlot::_slot>( _listConsumedSlot, slot );
     }
 
-    bool UIInputConsumption::isSlotConsumed( const InputSlot& slot, const InputSubsystem& input ) const
+    bool UIInputConsumption::isSlotConsumed( const InputKey& slot, const InputSubsystem& input ) const
     {
         if ( isSlotConsumed( slot ) )
             return true;
@@ -180,9 +180,9 @@ namespace sw
         if ( cursor.isEnabled() == false || slot._deviceKind != InputDeviceKind::Mouse )
             return false;
         if ( slot._controlIndex == static_cast<uint16>( MouseButton::Left ) )
-            return isSlotConsumed( InputSlot::fromGamepadButton( VirtualCursorSettings::kPrimaryButton, VirtualCursorSettings::kPadIndex ) );
+            return isSlotConsumed( InputKey::fromGamepadButton( VirtualCursorSettings::kPrimaryButton, VirtualCursorSettings::kPadIndex ) );
         if ( slot._controlIndex == static_cast<uint16>( MouseButton::Right ) )
-            return isSlotConsumed( InputSlot::fromGamepadButton( VirtualCursorSettings::kSecondaryButton, VirtualCursorSettings::kPadIndex ) );
+            return isSlotConsumed( InputKey::fromGamepadButton( VirtualCursorSettings::kSecondaryButton, VirtualCursorSettings::kPadIndex ) );
         return false;
     }
 
@@ -192,7 +192,7 @@ namespace sw
         _consumedStickMask = 0;
     }
 
-    void UIInputConsumption::consumeSlot( const InputSlot& slot )
+    void UIInputConsumption::consumeSlot( const InputKey& slot )
     {
         for ( ConsumedSlot& entry : _listConsumedSlot )
         {

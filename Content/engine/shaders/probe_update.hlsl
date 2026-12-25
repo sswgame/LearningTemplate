@@ -185,7 +185,7 @@ bool traceVoxelRay( VoxelGrid grid, float3 origin, float3 direction, float maxDi
 }
 
 /** @brief 닿은 칸(면 바로 안쪽 점 @p insidePoint)의 발광입니다. 발광 칸이 없는 볼륨은 0 이다. */
-float3 findEmission( VoxelGrid grid, uint emissionOffset, uint paletteRow, float3 insidePoint )
+float3 computeEmission( VoxelGrid grid, uint emissionOffset, uint paletteRow, float3 insidePoint )
 {
     float3 emission = float3( 0.0f, 0.0f, 0.0f );
     if ( emissionOffset != kNoEmission )
@@ -425,7 +425,7 @@ void CSMain( uint3 dispatchID : SV_DispatchThreadID )
                 const float3 surface = position + direction * hitDistance + hitNormal * ( grid._cellSize * kSurfaceOffset );
                 radiance             = computeDirectLight( grid, lightCount, surface, hitNormal ) * albedo;
                 if ( emissiveIntensity > 0.0f )
-                    radiance += findEmission( grid, emissionOffset, visibility.y, position + direction * hitDistance - hitNormal * ( grid._cellSize * 0.5f ) ) * emissiveIntensity;
+                    radiance += computeEmission( grid, emissionOffset, visibility.y, position + direction * hitDistance - hitNormal * ( grid._cellSize * 0.5f ) ) * emissiveIntensity;
             }
             else
             {

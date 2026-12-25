@@ -161,55 +161,55 @@ namespace sw
 
     CXChildVisitResult AstVisitor::visitCursor( CXCursor cursor, CXCursor parent, CXClientData clientData )
     {
-        AstVisitor*        self = static_cast<AstVisitor*>( clientData );
-        const CXCursorKind kind = clang_getCursorKind( cursor );
+        AstVisitor*        pSelf = static_cast<AstVisitor*>( clientData );
+        const CXCursorKind kind  = clang_getCursorKind( cursor );
 
         // 표식(`REFLECT(…)` 의 static_assert) 다음에 방문하는 커서는 그 바로 다음 형제다 — 표식의 자식으로는 내려가지 않는다.
-        const PendingMarker marker = self->takePendingMarker( parent );
+        const PendingMarker marker = pSelf->takePendingMarker( parent );
 
         if ( kind == CXCursor_Namespace )
         {
-            self->reportUnpairedMarker( marker, cursor );
+            pSelf->reportUnpairedMarker( marker, cursor );
             return CXChildVisit_Recurse;
         }
 
         // include 된 외부 · 시스템 헤더의 선언은 바로 건너뛴다(AST 순회 비용을 크게 줄인다)
-        const int32 targetIndex = self->findTargetIndex( cursor );
+        const int32 targetIndex = pSelf->findTargetIndex( cursor );
         if ( targetIndex == kNoTarget )
         {
-            self->reportUnpairedMarker( marker, cursor );
+            pSelf->reportUnpairedMarker( marker, cursor );
             return CXChildVisit_Continue;
         }
 
-        ParsedHeader& header = self->_listHeader[static_cast<size_t>( targetIndex )];
+        ParsedHeader& header = pSelf->_listHeader[static_cast<size_t>( targetIndex )];
 
         if ( kind == CXCursor_StaticAssert )
         {
-            self->reportUnpairedMarker( marker, cursor );
-            self->beginMarker( cursor, parent, targetIndex );
+            pSelf->reportUnpairedMarker( marker, cursor );
+            pSelf->beginMarker( cursor, parent, targetIndex );
             return CXChildVisit_Continue;
         }
 
         if ( kind == CXCursor_FieldDecl )
         {
-            self->reportUnpairedMarker( marker, cursor );
+            pSelf->reportUnpairedMarker( marker, cursor );
             const bool bOrphanProperty = CursorReader::findAnnotateAttribute( cursor, annotation::kProperty._pPrefix ).empty() == false &&
                                          DeclarationValidator::isInsideReflectType( cursor, annotation::kProperty._pMacroName ) == false;
             if ( bOrphanProperty )
-                self->markHeaderError( header );
+                pSelf->markHeaderError( header );
             return CXChildVisit_Continue;
         }
 
         if ( kind == CXCursor_CXXMethod )
         {
-            self->reportUnpairedMarker( marker, cursor );
+            pSelf->reportUnpairedMarker( marker, cursor );
             // REFLECT_BODY 표식 함수는 형식 쪽에서 본다 — REFLECT 와 서로 필수다(`onStructDeclaration`).
             const bool  bHasFunction = CursorReader::findAnnotateAttribute( cursor, annotation::kFunction._pPrefix ).empty() == false;
             const bool  bHasProperty = CursorReader::findAnnotateAttribute( cursor, annotation::kProperty._pPrefix ).empty() == false;
             const utf8* pMacroName   = bHasFunction ? annotation::kFunction._pMacroName : annotation::kProperty._pMacroName;
             const bool  bOrphanMacro = ( bHasFunction || bHasProperty ) && DeclarationValidator::isInsideReflectType( cursor, pMacroName ) == false;
             if ( bOrphanMacro )
-                self->markHeaderError( header );
+                pSelf->markHeaderError( header );
             return CXChildVisit_Continue;
         }
 
@@ -225,15 +225,15 @@ namespace sw
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.REFLECTClassTemplateNot", CursorReader::makeSourceSite( cursor ), "REFLECT on a class template is not supported: %# - reflect a concrete type",
                                         CursorReader::makeFullyQualifiedName( cursor ) );
-                self->markHeaderError( header );
+                pSelf->markHeaderError( header );
             }
             else if ( bContainerMarker )
             {
-                self->validateContainerMarker( marker, cursor );
+                pSelf->validateContainerMarker( marker, cursor );
             }
             else
             {
-                self->reportUnpairedMarker( marker, cursor );
+                pSelf->reportUnpairedMarker( marker, cursor );
             }
             return CXChildVisit_Continue;
         }
@@ -241,19 +241,19 @@ namespace sw
         if ( kind == CXCursor_StructDecl || kind == CXCursor_ClassDecl )
         {
             if ( bEnumMarker )
-                self->reportUnpairedMarker( marker, cursor );
+                pSelf->reportUnpairedMarker( marker, cursor );
             else if ( bContainerMarker )
-                self->validateContainerMarker( marker, cursor );
-            self->onStructDeclaration( cursor, bReflectMarker ? &marker._spelling : nullptr, header );
+                pSelf->validateContainerMarker( marker, cursor );
+            pSelf->onStructDeclaration( cursor, bReflectMarker ? &marker._spelling : nullptr, header );
             return CXChildVisit_Recurse;
         }
 
         if ( kind == CXCursor_EnumDecl && bEnumMarker )
         {
-            self->onEnumDeclaration( cursor, marker._spelling, header );
+            pSelf->onEnumDeclaration( cursor, marker._spelling, header );
             return CXChildVisit_Continue;
         }
-        self->reportUnpairedMarker( marker, cursor );
+        pSelf->reportUnpairedMarker( marker, cursor );
         return CXChildVisit_Continue;
     }
 
@@ -310,9 +310,9 @@ namespace sw
         reportMarker( marker, reason.view() );
     }
 
-    bool AstVisitor::resolveHiddenNested( const CXCursor cursor, const string& fqn, bool& outHidden ) const
+    bool AstVisitor::tryResolveHiddenNested( const CXCursor cursor, const string& fqn, bool& outbHidden ) const
     {
-        outHidden   = false;
+        outbHidden  = false;
         bool bValid = true;
         for ( CXCursor current = cursor;; )
         {
@@ -323,7 +323,7 @@ namespace sw
                 break;
             if ( clang_getCXXAccessSpecifier( current ) != CX_CXXPublic )
             {
-                outHidden = true;
+                outbHidden = true;
                 // 숨은 구조체의 등록기는 private 멤버를 만지므로 바깥 형식의 `REFLECT_BODY()` friend 가 있어야 한다(언리얼은 중첩 UCLASS · USTRUCT 자체를 막는다).
                 // 열거는 형식 이름만 받으면 되어 friend 가 없어도 된다. 클래스 템플릿 안은 등록 이름이 `typeFqn<E>()` 와 어긋나 둘 다 막는다.
                 const bool bEnum      = clang_getCursorKind( cursor ) == CXCursor_EnumDecl;
@@ -371,7 +371,7 @@ namespace sw
         typeInfo._fullyQualifiedName = CursorReader::makeFullyQualifiedName( cursor );
         typeInfo._site               = CursorReader::makeSourceSite( cursor );
         bool bHidden                 = false;
-        if ( resolveHiddenNested( cursor, typeInfo._fullyQualifiedName, bHidden ) == false )
+        if ( tryResolveHiddenNested( cursor, typeInfo._fullyQualifiedName, bHidden ) == false )
         {
             markHeaderError( outHeader );
             return;
@@ -520,7 +520,7 @@ namespace sw
         }
 
         bool bHidden = false;
-        if ( resolveHiddenNested( cursor, enumInfo._fullyQualifiedName, bHidden ) == false )
+        if ( tryResolveHiddenNested( cursor, enumInfo._fullyQualifiedName, bHidden ) == false )
         {
             markHeaderError( outHeader );
             return;
@@ -555,7 +555,7 @@ namespace sw
         // 비트플래그인지는 선언이 정한다. 값의 모양이 아니다. 비트플래그 열거형은 `ENUM( Flags )` 로 명시한다.
         //
         // 주의: "0 이 아닌 값이 모두 2의 거듭제곱이면 BitFlag" 같은 자동 감지를 두지 말 것 — `{ Game = 0, Editor = 1, Custom = 2 }`
-        // 같은 평범한 연속 열거형에도 맞아 문자열 변환이 `toStringFlags` 로 가고 인스펙터가 콤보 대신 체크박스를 그리며,
+        // 같은 평범한 연속 열거형에도 맞아 문자열 변환이 `getFlagsStringByValue` 로 가고 인스펙터가 콤보 대신 체크박스를 그리며,
         // C++ 트레이트(`IsBitFlagEnum<>`, 명시한 `ENUM( Flags )` 로만 나간다)와 레지스트리가 다른 답을 낸다. 명시하지 않아 놓친 쪽은
         // 비트 연산자가 없어 컴파일이 그 자리에서 막히지만, 명시하지 않았는데 켜지는 쪽은 조용히 틀린다.
 

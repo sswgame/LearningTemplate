@@ -68,7 +68,7 @@ namespace sw
         const WidgetTree&  getTree() const { return _tree; }
         const UIScreenDef& getDesc() const { return _desc; }
         UIScreenHandle     getHandle() const { return _handle; }
-        UISubsystem*       getUISystem() const { return _pUISystem; }
+        UISubsystem*       getUISubsystem() const { return _pUISubsystem; }
         /** @brief 이 화면 트리에서 포커스를 가진 위젯입니다. 포커스가 다른 화면에 있거나 UI 시스템에 묶이지 않았으면 nullptr 입니다. */
         const Widget* findFocusedWidget() const;
         /** @brief 포커스와 UI 액션을 받는 화면이면 true 입니다. 성질이 그렇고 HUD 나 오버레이 레이어가 아니어야 합니다. */
@@ -96,7 +96,7 @@ namespace sw
         /** @brief 문서(와 그 조각)가 지정한 스타일 시트 경로입니다(테마 시트 뒤에 붙습니다). */
         const vector<string>& getStyleSheets() const { return _listStyleSheet; }
         /** @brief 이 화면의 스타일 세트(테마, 문서 시트 순서)입니다. 올리기 전이면 nullptr 입니다. */
-        UIStyleResolver* getStyleResolver() const { return _styleResolver.get(); }
+        UIStyleResolver* findStyleResolver() const { return _styleResolver.get(); }
         /** @brief 바인딩 식 하나를 추가합니다(코드로 만든 화면용이며, 문서 화면은 `UISubsystem::openScreen` 이 넣습니다). 다음 바인딩 단계가 다시 연결합니다. */
         void addBinding( const UIBindingDef& binding );
         /** @brief 트리에 없는 위젯(코드가 지운 행)에 붙은 바인딩 식을 제거합니다. 제거했으면 다음 바인딩 단계가 다시 연결합니다. */
@@ -176,7 +176,7 @@ namespace sw
         unique_ptr<UIStyleResolver>  _styleResolver;    ///< 테마, 문서 시트 순서의 스타일 세트입니다(UISubsystem 이 설정합니다).
         unique_ptr<UIBindingManager> _bindingManager;   ///< 바인딩 식을 해석한 것입니다(뷰모델, 설정과 위젯 필드를 연결합니다).
         UIAnimationPlayer            _animationPlayer;  ///< 문서 애니메이션과 코드 트윈 재생기입니다(트리를 가리키므로 `_tree` 뒤에 생성합니다).
-        UISubsystem*                 _pUISystem;        ///< 이 화면을 올린 시스템입니다(올리기 전에는 nullptr).
+        UISubsystem*                 _pUISubsystem;     ///< 이 화면을 올린 시스템입니다(올리기 전에는 nullptr).
         UIScreenHandle               _handle;
         WidgetID                     _lastFocused; ///< 다른 화면에 덮일 때의 포커스 위젯입니다. 다시 활성이 되면 돌려줍니다.
         uint32                       _pushOrder;   ///< 같은 레이어 안의 쌓인 순서입니다(클수록 위).

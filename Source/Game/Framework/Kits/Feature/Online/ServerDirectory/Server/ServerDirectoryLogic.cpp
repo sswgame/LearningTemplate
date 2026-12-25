@@ -95,7 +95,7 @@ namespace sw
     };
 
     /** @brief 점검과 공지 두 테이블을 읽습니다. 손상된 영속 레코드는 건너뛰지 않는다 — 그 표의 읽기를 실패로 두어 이전 값을 지키고 오류 로그를 남긴다. */
-    struct ServerDirectoryStoreRun
+    struct ServerDirectoryStoreJobs
     {
         static ServiceStoreRead<ServerDirectoryTables> readTables( IServiceStoreConnection& connection )
         {
@@ -227,7 +227,7 @@ namespace sw
     void ServerDirectoryLogic::startReload( UnixMilliseconds now )
     {
         _store.submit( []( IServiceStoreConnection& connection )
-        { return ServerDirectoryStoreRun::readTables( connection ); },
+        { return ServerDirectoryStoreJobs::readTables( connection ); },
                        [this, now]( ServiceStoreRead<ServerDirectoryTables>& read )
         {
             _reloadJob.finish();

@@ -39,7 +39,7 @@ namespace sw
         INetConnectAuthenticator& operator=( const INetConnectAuthenticator& ) = delete;
 
         /** @brief 모르는 토큰이면 false 입니다. */
-        [[nodiscard]] virtual bool findSessionSecret( const uint8* pToken, int32 tokenSize, NetSessionSecret& outSecret, uint64& outPrincipalID ) = 0;
+        [[nodiscard]] virtual bool tryGetSessionSecret( const uint8* pToken, int32 tokenSize, NetSessionSecret& outSecret, uint64& outPrincipalID ) = 0;
     };
 
     /** @brief `NetEndpointDesc::_security` 입니다. */

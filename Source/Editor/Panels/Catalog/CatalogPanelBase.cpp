@@ -38,11 +38,11 @@ namespace sw::editor
         listDesc._pID       = "##CatalogList";
         listDesc._childSize = EditorSize{ _listWidth, EditorHeight::inherit() };
         listDesc._flags     = EditorSectionFlags::Border | EditorSectionFlags::ResizeX;
-        if ( const EditorChildScope list = EditorChrome::beginSection( listDesc ) )
+        if ( const ScopedEditorChild list = EditorChrome::beginSection( listDesc ) )
             drawCatalogList();
 
         ImGui::SameLine();
-        const EditorChromeScope groupScope = EditorChrome::beginGroup();
+        const ScopedEditorChrome groupScope = EditorChrome::beginGroup();
         if ( hasFile() )
             drawCatalogEditor();
         else
@@ -52,11 +52,11 @@ namespace sw::editor
     void CatalogPanelBase::drawToolbar()
     {
         drawToolbarLead();
-        const EditorChromeScope disabledScope = EditorChrome::beginDisabled( hasFile() == false );
+        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( hasFile() == false );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Save, _pMarkPrefix, nullptr );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
             revertToSavedText();
-        EditorAutomationMarks::recordFormat( "%#.revert", _pMarkPrefix );
+        EditorAutomationTags::recordFormat( "%#.revert", _pMarkPrefix );
         drawUndoRedoButtons( _pMarkPrefix, true ); // 표 · 항목 다시 짓기는 문서의 적용 콜백이 한다(파생 생성자)
         drawToolbarTail();
     }

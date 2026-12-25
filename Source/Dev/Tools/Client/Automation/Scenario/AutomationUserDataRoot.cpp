@@ -63,7 +63,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `UserData.Isolated` — 사용자 데이터 뿌리가 자동화 폴더 아래면 1, 아니면 0 입니다. */
-            [[nodiscard]] static bool readIsolated( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetIsolated( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 string     root;
                 const bool bUnder = Process::tryReadEnvironmentNonEmpty( kUserDataRootVariable, root ) && AutomationUserDataRoot::validateUnderBase( root, AutomationUserDataRoot::getBaseFolder().str() ).has_value();
@@ -72,10 +72,10 @@ namespace sw
             }
 
             /** @brief 감시 값 `UserData.PlatformFolderChanged` — 사람의 데이터 폴더(활성 게임)가 이 실행의 기동 뒤로 바뀌었으면 1 입니다. 그 폴더를 모르면 값이 없다. */
-            [[nodiscard]] static bool readPlatformFolderChanged( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetPlatformFolderChanged( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 AutomationUserDataSubsystem* const pIsolation = engine::findSubsystem<AutomationUserDataSubsystem>();
-                if ( pIsolation == nullptr || pIsolation->getPlatformFolder().empty() )
+                if ( pIsolation == nullptr || pIsolation->findPlatformFolder().empty() )
                     return false;
                 outValue = pIsolation->pollPlatformFolderChanged() ? 1.0 : 0.0;
                 return true;
@@ -84,11 +84,11 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( userDataIsolated, "UserData.Isolated", "1 while the user data root (SW_USER_DATA_ROOT) is under Automation - saves cannot touch the person's folder",
-                         &AutomationUserDataRootInternal::readIsolated, Simulation );
+                         &AutomationUserDataRootInternal::tryGetIsolated, Simulation );
     // 활동 수 없음: 바뀜은 OS 폴더 도장(항목 수 · 마지막 쓰기 시각)이 한 번 달라지는 사건이라 그 앞에 셀 중간 진척이 없다 — 시한만 본다.
     SW_AUTOMATION_WALL_WATCH( userDataPlatformFolderChanged, "UserData.PlatformFolderChanged",
                               "1 when the person's OS user data folder of the active game changed since this run started (entry count or latest write time)",
-                              &AutomationUserDataRootInternal::readPlatformFolderChanged, nullptr, Simulation );
+                              &AutomationUserDataRootInternal::tryGetPlatformFolderChanged, nullptr, Simulation );
 
     AbsolutePath AutomationUserDataRoot::getBaseFolder()
     {
@@ -126,8 +126,8 @@ namespace sw
     {
         vector<string> listFolder{ ProcessRoots::get()._state.join( config::kDirEditorState ).str() };
         // 게임마다 폴더의 부모(`SWEngine` · `swengine`) — 모든 게임의 사람 세이브 · 설정이다. 모르면(샌드박스) 그 칸이 없다.
-        const string listGameFolder[] = { UserDataPath::findPlatformDataFolder( "" ).str(), UserDataPath::findPlatformConfigFolder( "" ).str() };
-        for ( const string& gameFolder : listGameFolder )
+        const string arrListGameFolder[] = { UserDataPath::findPlatformDataFolder( "" ).str(), UserDataPath::findPlatformConfigFolder( "" ).str() };
+        for ( const string& gameFolder : arrListGameFolder )
         {
             if ( gameFolder.empty() == false )
                 listFolder.push_back( string( PathText::getFolderPart( gameFolder ) ) );

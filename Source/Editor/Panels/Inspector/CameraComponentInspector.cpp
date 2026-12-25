@@ -1,13 +1,13 @@
 /**
  * @file CameraComponentInspector.cpp
- * @brief CameraComponent 의 투영 컨트롤(트랜스폼은 SceneComponent 단계가 그린다). 값은 `InspectorComponentEdit` 가 모으고 넣는다(MVVM 계약).
+ * @brief CameraComponent 의 투영 컨트롤(트랜스폼은 SceneComponent 단계가 그린다). 값은 `InspectorComponentEditModel` 가 모으고 넣는다(MVVM 계약).
  */
 #include "pch.h"
 
 #include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Panels/Inspector/Model/ComponentInspectorSubsystem.h"
 #include "Editor/Panels/Inspector/Model/IComponentInspector.h"
-#include "Editor/Panels/Inspector/Model/InspectorComponentEdit.h"
-#include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
+#include "Editor/Panels/Inspector/Model/InspectorComponentEditModel.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 
@@ -24,7 +24,7 @@ namespace sw::editor
             void drawSection( const EditorPropertyGridTarget& target ) override
             {
                 CameraSectionValues values;
-                if ( InspectorComponentEdit::gatherCamera( target, values ) == false )
+                if ( InspectorComponentEditModel::gatherCamera( target, values ) == false )
                     return;
                 bool bChanged = false;
 
@@ -42,7 +42,7 @@ namespace sw::editor
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "CameraFar" ) );
 
                 bool bOrtho = values._bOrthographic != SW_FALSE;
-                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Orthographic" ), &bOrtho } ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Orthographic" ), &bOrtho } ) )
                 {
                     values._bOrthographic = bOrtho ? SW_TRUE : SW_FALSE;
                     bChanged              = true;
@@ -56,10 +56,10 @@ namespace sw::editor
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "CameraOrthoHeight" ) );
                 }
                 if ( bChanged )
-                    InspectorComponentEdit::applyCamera( target, values );
+                    InspectorComponentEditModel::applyCamera( target, values );
             }
         };
     } // namespace
 
-    SW_EDITOR_INSPECTOR( CameraComponent, &InspectorComponentEdit::getCameraComponentType, CameraComponentInspector );
+    SW_EDITOR_INSPECTOR( CameraComponent, &InspectorComponentEditModel::getCameraComponentType, CameraComponentInspector );
 } // namespace sw::editor

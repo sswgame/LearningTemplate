@@ -46,8 +46,8 @@ namespace sw::editor
         class RetargetListEdit
         {
         public:
-            explicit RetargetListEdit( const vector<T>& shown )
-                : _shown{ shown }
+            explicit RetargetListEdit( const vector<T>& listShown )
+                : _shown{ listShown }
                 , _edit{}
                 , _bEditing{ SW_FALSE }
             {
@@ -100,9 +100,9 @@ namespace sw::editor
          */
         [[nodiscard]] static bool drawSection( const utf8* pLabel, const utf8* pStableID )
         {
-            const EditorTreeNodeScope openHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, EditorThemeUtil::makeStableLabel( pLabel, pStableID ), EditorTreeNodeFlags::DefaultOpen } );
-            const bool                bOpen      = openHeader.isOpen();
-            EditorAutomationMarks::recordFormat( "retarget.section.%#", pStableID );
+            const ScopedEditorTreeNode openHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, EditorThemeUtil::makeStableLabel( pLabel, pStableID ), EditorTreeNodeFlags::DefaultOpen } );
+            const bool                 bOpen      = openHeader.isOpen();
+            EditorAutomationTags::recordFormat( "retarget.section.%#", pStableID );
             return bOpen;
         }
 
@@ -135,7 +135,7 @@ namespace sw::editor
         static constexpr const utf8* kPanelID = "charactereditor.retarget";
 
         /** @brief 자동화 감시 값이 읽는 값입니다. 패널이 그릴 때마다 게시합니다(게임 스레드). 값은 이 패널 인스턴스의 것이라 에디터마다 따로이고 패널과 함께 사라집니다. */
-        struct Published
+        struct WatchValues
         {
             uint32 _targetPoseCount{ 0 };     ///< 프로필의 리타깃 포즈 줄 수
             uint32 _previewSegmentCount{ 0 }; ///< 지난 그리기에 미리보기가 그은 선분 수
@@ -148,7 +148,7 @@ namespace sw::editor
         const utf8* getPanelTitle() const override { return "Retarget Profile"; }
 
         const RetargetProfile& getProfile() const { return _model.getProfile(); }
-        const Published&       getPublished() const { return _published; }
+        const WatchValues&     getPublished() const { return _published; }
 
     protected:
         void               drawDocumentContent() override;
@@ -158,7 +158,7 @@ namespace sw::editor
         [[nodiscard]] bool applyDocumentText( string_view text ) override;
 
         /** @brief 맞춤(F)이 담을 구입니다. 처음 열 때의 카메라와 같은 값입니다. */
-        bool findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override { return _preview.findFrameSphere( outCenter, outRadius ); }
+        bool tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override { return _preview.tryGetFrameSphere( outCenter, outRadius ); }
 
     private:
         /** @brief 사슬 한 줄의 편집 글(이름과 쉼표로 나눈 본 이름)입니다. 프로필과 같은 순서입니다. 본이 많은 사슬이 잘리지 않게 길이 제한 없는 글로 둔다. */
@@ -206,19 +206,19 @@ namespace sw::editor
         string                    _newPairSource;
         string                    _newPairTarget;
         string                    _newPoseBone;
-        Published                 _published; ///< 감시 값이 읽는 게시 값
+        WatchValues               _published; ///< 감시 값이 읽는 게시 값
     };
 
     SW_EDITOR_PANEL( RetargetPanel, RetargetPanel::kPanelID, EditorPanelCategory::Custom, Extension );
 
     SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorRetargetPoseCount, "Editor.RetargetPoseCount", "Retarget pose rows (target bone turns) in the profile the Retarget Profile window has open",
-                                         RetargetPanel, &RetargetPanel::getPublished, &RetargetPanel::Published::_targetPoseCount, Simulation );
+                                         RetargetPanel, &RetargetPanel::getPublished, &RetargetPanel::WatchValues::_targetPoseCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorRetargetPreviewSegments, "Editor.RetargetPreviewSegments", "Skeleton line segments the Retarget Profile window's 3D preview drew last frame",
-                                         RetargetPanel, &RetargetPanel::getPublished, &RetargetPanel::Published::_previewSegmentCount, Render );
+                                         RetargetPanel, &RetargetPanel::getPublished, &RetargetPanel::WatchValues::_previewSegmentCount, Render );
     SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorRetargetChainCount, "Editor.RetargetChainCount", "Chains in the profile the Retarget Profile window has open",
-                                         RetargetPanel, &RetargetPanel::getPublished, &RetargetPanel::Published::_chainCount, Simulation );
+                                         RetargetPanel, &RetargetPanel::getPublished, &RetargetPanel::WatchValues::_chainCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorRetargetPoseTurnDegrees, "Editor.RetargetPoseTurnDegrees", "Sum of the retarget pose turn sizes (degrees, rounded) in the profile the Retarget Profile window has open",
-                                         RetargetPanel, &RetargetPanel::getPublished, &RetargetPanel::Published::_poseTurnDegrees, Simulation );
+                                         RetargetPanel, &RetargetPanel::getPublished, &RetargetPanel::WatchValues::_poseTurnDegrees, Simulation );
 
     RetargetPanel::RetargetPanel()
         : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
@@ -240,7 +240,7 @@ namespace sw::editor
         , _newPoseBone{}
         , _published{}
     {
-        _model.registerDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델 연산이 낸다(감사 E-16)
+        _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델 연산이 낸다(감사 E-16)
     }
 
     void RetargetPanel::drawDocumentContent()
@@ -373,11 +373,11 @@ namespace sw::editor
         ImGui::SameLine();
         const bool bPathValid = canAcceptDocumentPath( _newDocumentPath );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bPathValid == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "New" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bPathValid == false );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "New" ) } ) )
                 requestOpenDocument( _newDocumentPath ); // 없는 파일이면 `loadDocument` 가 빈 문서로 연다
         }
-        EditorAutomationMarks::record( "retarget.new" );
+        EditorAutomationTags::record( "retarget.new" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "StartAnEmptyProfileAtThisAsset" ) );
     }
 
@@ -407,7 +407,7 @@ namespace sw::editor
             // 두 스켈레톤이 담기는 구로 카메라를 맞춘다.
             float3  center{};
             float32 radius = 0.0f;
-            if ( _preview.findFrameSphere( center, radius ) )
+            if ( _preview.tryGetFrameSphere( center, radius ) )
                 getPreviewViewport().frameSphere( center, radius );
         }
         ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Viewport", "BoneSource" ) ), "source" );
@@ -418,7 +418,7 @@ namespace sw::editor
         ImGui::TextDisabled( "target reference" );
         const float2 available = float2{ ImGui::GetContentRegionAvail().x, ImGui::GetContentRegionAvail().y };
         drawPreviewViewport( float2{ available._x, kPreviewHeight.toScreen() }, false );
-        EditorAutomationMarks::record( "retarget.preview" );
+        EditorAutomationTags::record( "retarget.preview" );
         drawSkeletonLines();
     }
 
@@ -451,7 +451,7 @@ namespace sw::editor
         bool              bChanged    = false;
         for ( uint32 index = 0; index < 4; ++index )
         {
-            const EditorIDScope idScope( static_cast<int32>( index ) );
+            const ScopedEditorID idScope( static_cast<int32>( index ) );
             EditorWidgets::drawInlineLabel( arrLabel[index] ); // 이름표는 칸 앞에(칸에 주면 오른쪽에 붙는다)
             EditorChrome::setNextItemWidthColumns( 21.0f );
             EditorWidgets::inputText( SW_WIDGET_ID( "##bone" ), _arrPairName[index] );
@@ -478,7 +478,7 @@ namespace sw::editor
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "HowRootAndPelvisMovementIsCarried" ) );
         bool bMapSameNames = _model.getProfile().shouldMapSameNames();
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "MapSameNames" ), &bMapSameNames } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdPlugin", "MapSameNames" ), &bMapSameNames } ) )
         {
             _model.setMapSameNames( bMapSameNames );
             refreshAfterEdit();
@@ -524,7 +524,7 @@ namespace sw::editor
         {
             const RetargetChain& chain = listShown[chainIndex];
             ChainText&           text  = _listChainText[chainIndex];
-            const EditorIDScope  idScope( static_cast<int32>( chainIndex ) );
+            const ScopedEditorID idScope( static_cast<int32>( chainIndex ) );
             ImGui::SeparatorText( chain._name.c_str() );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "Name" ) );
             (void)EditorWidgets::drawTextField( "##ChainName", text._name, EditorWidth::fill() );
@@ -556,13 +556,13 @@ namespace sw::editor
                 bChanged                                = true;
             }
             bool bIKGoal = chain._bIKGoal;
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "IKGoal" ), &bIKGoal } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdPlugin", "IKGoal" ), &bIKGoal } ) )
             {
                 list.edit()[chainIndex]._bIKGoal = bIKGoal;
                 bChanged                         = true;
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "SolveTheEndOntoTheSourceEnd" ) );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = chainIndex;
         }
         if ( removeIndex != constant::invalid_index::kUint32 )
@@ -584,8 +584,8 @@ namespace sw::editor
         // 빈 본 목록 · 겹친 이름은 다시 읽을 때 오류다 — 다 채워야 더한다.
         optional<RetargetChain> newChain = RetargetProfileEditModel::makeChain( list.view(), _newChainName.c_str(), _newChainSource, _newChainTarget );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( newChain.has_value() == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddChain" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( newChain.has_value() == false );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "AddChain" ) } ) )
             {
                 list.edit().push_back( std::move( *newChain ) );
                 _newChainSource.clear();
@@ -593,7 +593,7 @@ namespace sw::editor
                 bChanged = true;
             }
         }
-        EditorAutomationMarks::record( "retarget.addChain" );
+        EditorAutomationTags::record( "retarget.addChain" );
         if ( bChanged )
         {
             _model.setChains( list.take() );
@@ -614,7 +614,7 @@ namespace sw::editor
         for ( uint32 poseIndex = 0; poseIndex < static_cast<uint32>( listShown.size() ); ++poseIndex )
         {
             const RetargetPoseBone& poseBone = listShown[poseIndex];
-            const EditorIDScope     idScope( static_cast<int32>( poseIndex ) );
+            const ScopedEditorID    idScope( static_cast<int32>( poseIndex ) );
             ImGui::Text( "%s", poseBone._bone.c_str() );
             ImGui::SameLine( EditorChrome::measureColumns( kBoneNameColumns ) );
             const float3 degrees      = poseBone._rotation.degrees();
@@ -627,8 +627,8 @@ namespace sw::editor
             }
             if ( ImGui::IsItemDeactivatedAfterEdit() )
                 bChanged = true;
-            EditorAutomationMarks::record( "retarget.targetPose.rotation" );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+            EditorAutomationTags::record( "retarget.targetPose.rotation" );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = poseIndex;
         }
         if ( removeIndex != constant::invalid_index::kUint32 )
@@ -638,19 +638,19 @@ namespace sw::editor
         }
         EditorChrome::setNextItemWidthColumns( 21.0f );
         EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##NewPoseBone" ), "target bone", _newPoseBone );
-        EditorAutomationMarks::record( "retarget.targetPose.newBone" );
+        EditorAutomationTags::record( "retarget.targetPose.newBone" );
         ImGui::SameLine();
         const hashed_string newBone( _newPoseBone.c_str() );
         const bool          bBoneUsable = _preview.hasTargetBone( newBone ) && RetargetProfileEditModel::canAddPoseBone( list.view(), newBone ); // 대상 스켈레톤에 있는 본만 받는다
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBoneUsable == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddBoneTurn" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bBoneUsable == false );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "AddBoneTurn" ) } ) )
             {
                 list.edit().push_back( RetargetPoseBone{ newBone, EulerAngles{} } );
                 bChanged = true;
             }
         }
-        EditorAutomationMarks::record( "retarget.targetPose.add" );
+        EditorAutomationTags::record( "retarget.targetPose.add" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "TurnATargetBoneInItsParent" ) );
         // 끄는 값도 프로필에 넣는다 — 사본만 고치면 다음 프레임이 프로필에서 다시 복사해 끌기가 사라지고 미리보기도 앞 값을 그린다. 되돌리기 단계는 놓을 때 한 번(기준 글은 끌기 전 그대로다).
         // 끄는 동안의 알림은 상호작용 구간 하나로 묶인다 — 되돌리기 한 단계는 놓을 때다(모델이 알린다)
@@ -673,9 +673,9 @@ namespace sw::editor
             for ( int32 pairIndex = virtualList.getBegin(); pairIndex < virtualList.getEnd(); ++pairIndex )
             {
                 const RetargetBonePair& pair = listShown[static_cast<size_t>( pairIndex )];
-                const EditorIDScope     idScope( pairIndex );
+                const ScopedEditorID    idScope( pairIndex );
                 ImGui::Text( "%s -> %s", pair._source.c_str(), pair._target.c_str() );
-                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                     removeIndex = static_cast<uint32>( pairIndex );
             }
         }
@@ -696,14 +696,14 @@ namespace sw::editor
         // 두 스켈레톤에 있는 본만 받는다. 없는 이름을 적어 두면 프로필이 묶이지 않아 저장되지 않는다.
         const bool bPairUsable = _preview.hasSourceBone( newSource ) && _preview.hasTargetBone( newTarget ) && RetargetProfileEditModel::canAddBonePair( list.view(), newSource, newTarget );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bPairUsable == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddPair" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bPairUsable == false );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "AddPair" ) } ) )
             {
                 list.edit().push_back( RetargetBonePair{ newSource, newTarget } );
                 bChanged = true;
             }
         }
-        EditorAutomationMarks::record( "retarget.addPair" );
+        EditorAutomationTags::record( "retarget.addPair" );
         if ( bChanged )
         {
             _model.setBonePairs( list.take() );
@@ -716,7 +716,7 @@ namespace sw::editor
         if ( _inspectionError.empty() == false )
         {
             {
-                const EditorStyleScope textColor{
+                const ScopedEditorStyle textColor{
                     { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Warning" ) }
                 };
                 if ( _inspection._listProblem.empty() )
@@ -734,8 +734,8 @@ namespace sw::editor
             const float32 ratio = chain.computeLengthRatio();
             ImGui::BulletText( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "SourceMTargetM", TextArgumentList().addText( "name", chain._name.c_str() ).addDecimal( "sourceLength", static_cast<float64>( chain._sourceLength ), 3 ).addDecimal( "targetLength", static_cast<float64>( chain._targetLength ), 3 ).addDecimal( "ratio", static_cast<float64>( ratio ), 2 ) ).c_str() );
         }
-        EditorAutomationMarks::record( "retarget.check" );
-        const EditorStyleScope textColor{
+        EditorAutomationTags::record( "retarget.check" );
+        const ScopedEditorStyle textColor{
             { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Warning" ) }
         };
         for ( const string& warning : _inspection._listWarning )

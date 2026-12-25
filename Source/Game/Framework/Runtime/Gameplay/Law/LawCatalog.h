@@ -91,7 +91,7 @@ namespace sw
 
     /** @brief `<LawCatalog>` 루트 속성입니다. */
     REFLECT()
-    struct LawCatalogRootDef
+    struct LawCatalogRootParams
     {
         REFLECT_BODY();
 
@@ -116,7 +116,7 @@ namespace sw
 
     public:
         /** @brief 이 데이터 종류입니다(등록은 `LawCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( "law", {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( "law", {} );
 
         LawCatalog();
 

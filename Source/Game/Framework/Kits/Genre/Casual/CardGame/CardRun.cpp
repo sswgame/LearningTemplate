@@ -26,13 +26,13 @@ namespace sw
             return nullopt;
         }
         CardRun run;
-        if ( run._map.generate( pDef->buildMapRules(), seed ) == false )
+        if ( run._map.generate( pDef->makeMapRules(), seed ) == false )
             return nullopt;
         run._runID    = pDef->_id;
         run._listDeck = pDeck->_listCard;
         run._playerHP = pDef->_maxHP;
         run._random   = DeterministicRandom32{ seed };
-        run._step     = CardRunStep::Map;
+        run._step     = CardRunPhase::Map;
         // 판의 난수를 쓰지 않는다 — 방이 생겨도 지도 · 전투의 섞기는 그대로다. 0 은 시계의 처음 눈금이라 정답에서 뺀다.
         run._paintingHour = 1 + static_cast<int32>( seed % static_cast<uint32>( kClockHourCount - 1 ) );
         return optional<CardRun>{ std::move( run ) };
@@ -40,7 +40,7 @@ namespace sw
 
     bool CardRun::chooseNode( const CardBattleCatalog& catalog, int32 nodeIndex )
     {
-        if ( _step != CardRunStep::Map )
+        if ( _step != CardRunPhase::Map )
             return false;
         const CardRunDef* pDef = catalog.findRun( CatalogKey<CardRunDef>{ _runID } );
         if ( pDef == nullptr || _map.moveTo( nodeIndex ) == false )
@@ -48,12 +48,12 @@ namespace sw
         const hashed_string& kind = _map.findNode( nodeIndex )->_kind;
         if ( kind == hashed_string( "Rest" ) )
         {
-            _step = CardRunStep::Rest;
+            _step = CardRunPhase::Rest;
             return true;
         }
         if ( kind == hashed_string( "Altar" ) )
         {
-            _step = CardRunStep::Altar;
+            _step = CardRunPhase::Altar;
             return true;
         }
         vector<hashed_string> listEnemy;
@@ -64,13 +64,13 @@ namespace sw
         }
         // 카탈로그가 상대 없는 종류를 읽을 때 거절하고, 지도의 종류는 그 카탈로그의 규칙에서 나온다.
         _enemyID = listEnemy[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( listEnemy.size() ) - 1 ) )];
-        _step    = CardRunStep::Battle;
+        _step    = CardRunPhase::Battle;
         return true;
     }
 
     optional<CardBattle> CardRun::makeBattle( const CardBattleCatalog& catalog, const CardBattleRules& settings ) const
     {
-        if ( _step != CardRunStep::Battle )
+        if ( _step != CardRunPhase::Battle )
             return nullopt;
         const CardBattleEnemyDef* pEnemy = catalog.findEnemy( CatalogKey<CardBattleEnemyDef>{ _enemyID } );
         if ( pEnemy == nullptr )
@@ -92,7 +92,7 @@ namespace sw
     bool CardRun::finishBattle( const CardBattleCatalog& catalog, const CardBattle& battle )
     {
         const bool bOver = battle.getPhase() == MatchResult::Win || battle.getPhase() == MatchResult::Lose;
-        if ( _step != CardRunStep::Battle || bOver == false )
+        if ( _step != CardRunPhase::Battle || bOver == false )
             return false;
         const CardRunDef* pDef = catalog.findRun( CatalogKey<CardRunDef>{ _runID } );
         if ( pDef == nullptr )
@@ -117,38 +117,38 @@ namespace sw
             _listReward.push_back( listPool[static_cast<size_t>( picked )] );
             VectorUtil::removeAtSwap( listPool, static_cast<size_t>( picked ) );
         }
-        _step = _listReward.empty() ? CardRunStep::Map : CardRunStep::Reward;
+        _step = _listReward.empty() ? CardRunPhase::Map : CardRunPhase::Reward;
         return true;
     }
 
     bool CardRun::takeReward( int32 rewardIndex )
     {
-        if ( _step != CardRunStep::Reward || rewardIndex >= static_cast<int32>( _listReward.size() ) )
+        if ( _step != CardRunPhase::Reward || rewardIndex >= static_cast<int32>( _listReward.size() ) )
             return false;
         if ( rewardIndex >= 0 )
             _listDeck.push_back( _listReward[static_cast<size_t>( rewardIndex )] );
         _listReward.clear();
-        _step = CardRunStep::Map;
+        _step = CardRunPhase::Map;
         return true;
     }
 
     bool CardRun::restHeal( const CardBattleCatalog& catalog )
     {
         const CardRunDef* pDef = catalog.findRun( CatalogKey<CardRunDef>{ _runID } );
-        if ( _step != CardRunStep::Rest || pDef == nullptr )
+        if ( _step != CardRunPhase::Rest || pDef == nullptr )
             return false;
         _playerHP = MathUtil::min( _playerHP + pDef->_restHeal, pDef->_maxHP );
-        _step     = CardRunStep::Map;
+        _step     = CardRunPhase::Map;
         return true;
     }
 
     bool CardRun::removeCard( int32 deckIndex )
     {
         const bool bRemovable = 0 <= deckIndex && deckIndex < getDeckSize() && getDeckSize() > 1;
-        if ( _step != CardRunStep::Rest || bRemovable == false )
+        if ( _step != CardRunPhase::Rest || bRemovable == false )
             return false;
         removeDeckEntry( deckIndex );
-        _step = CardRunStep::Map;
+        _step = CardRunPhase::Map;
         return true;
     }
 
@@ -157,7 +157,7 @@ namespace sw
         const bool bDonorInDeck  = 0 <= donorIndex && donorIndex < getDeckSize();
         const bool bTargetInDeck = 0 <= targetIndex && targetIndex < getDeckSize();
         const bool bPair         = bDonorInDeck && bTargetInDeck && donorIndex != targetIndex;
-        if ( _step != CardRunStep::Altar || bPair == false )
+        if ( _step != CardRunPhase::Altar || bPair == false )
             return false;
         const CardBattleCardDef* pDonor = catalog.find( _listDeck[static_cast<size_t>( donorIndex )] );
         if ( pDonor == nullptr )
@@ -183,16 +183,16 @@ namespace sw
             _listImprint.push_back( imprint );
         }
         removeDeckEntry( donorIndex ); // 바친 카드의 각인은 함께 빠지고 뒤 번호가 당겨진다
-        _step = CardRunStep::Map;
+        _step = CardRunPhase::Map;
         return true;
     }
 
     bool CardRun::leaveNode()
     {
-        const bool bAtSite = _step == CardRunStep::Rest || _step == CardRunStep::Altar;
-        if ( bAtSite == false && _step != CardRunStep::Room )
+        const bool bAtSite = _step == CardRunPhase::Rest || _step == CardRunPhase::Altar;
+        if ( bAtSite == false && _step != CardRunPhase::Room )
             return false;
-        _step = CardRunStep::Map;
+        _step = CardRunPhase::Map;
         return true;
     }
 
@@ -200,16 +200,16 @@ namespace sw
     {
         const CardRunDef* pDef     = catalog.findRun( CatalogKey<CardRunDef>{ _runID } );
         const bool        bHasRoom = pDef != nullptr && pDef->_secretCardID.empty() == false;
-        if ( _step != CardRunStep::Map || bHasRoom == false )
+        if ( _step != CardRunPhase::Map || bHasRoom == false )
             return false;
-        _step = CardRunStep::Room;
+        _step = CardRunPhase::Room;
         return true;
     }
 
     bool CardRun::searchRoom( const CardBattleCatalog& catalog, CardRoomSpot spot )
     {
         const CardRunDef* pDef = catalog.findRun( CatalogKey<CardRunDef>{ _runID } );
-        if ( _step != CardRunStep::Room || pDef == nullptr )
+        if ( _step != CardRunPhase::Room || pDef == nullptr )
             return false;
         switch ( spot )
         {
@@ -270,7 +270,7 @@ namespace sw
         {
             bImprintsInDeck = bImprintsInDeck && imprint._deckIndex < getDeckSize();
         }
-        const bool bDeckPresent = _step == CardRunStep::Finished || _listDeck.empty() == false;
+        const bool bDeckPresent = _step == CardRunPhase::Finished || _listDeck.empty() == false;
         if ( bImprintsInDeck == false || bDeckPresent == false )
             context.addError( "CardRun.InconsistentState", "CardRun: an imprint points outside the deck or the deck is empty" );
     }
@@ -289,7 +289,7 @@ namespace sw
 
     void CardRun::finish( MatchResult result )
     {
-        _step   = CardRunStep::Finished;
+        _step   = CardRunPhase::Finished;
         _result = result;
         _listReward.clear();
     }

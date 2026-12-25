@@ -132,7 +132,7 @@ namespace sw
                     return false;
                 }
                 float32 value = 0.0f;
-                if ( pRig->getNodeOutputValue( hashed_string( nodeName ), hashed_string( outputName ), value ) == false )
+                if ( pRig->tryGetNodeOutputValue( hashed_string( nodeName ), hashed_string( outputName ), value ) == false )
                 {
                     outValue.setText( pRig->isRigReady() ? "that rig node output is missing" : "the part rig is not bound yet" );
                     return false;
@@ -155,7 +155,7 @@ namespace sw
                     return false;
                 }
                 float4x4 world;
-                if ( pAppearance->findSocketWorldTransform( hashed_string( name ), world ) == false )
+                if ( pAppearance->tryGetSocketWorldTransform( hashed_string( name ), world ) == false )
                 {
                     outValue.setText( "no such socket in the assembled appearance" );
                     return false;

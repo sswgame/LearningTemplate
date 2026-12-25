@@ -36,7 +36,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorWorkspaceInternal
+        struct EditorWorkspaceSubsystemInternal
         {
             /** @brief 창 제목 끝의 에디터 이름입니다. */
             static constexpr const utf8* kEditorName = "SW Editor";
@@ -300,7 +300,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorWorkspaceSubsystem.PrefabPathNotRecorded", "Prefab path of '%#' is not recorded: its scene is neither the active scene nor an open preview scene", object.getName().c_str() );
             return;
         }
-        pScene->setSceneObjectPrefabPath( object.getObjectID(), prefabPath );
+        pScene->setGameObjectPrefabPath( object.getObjectID(), prefabPath );
     }
 
     string_view EditorWorkspaceSubsystem::getPlacedPrefabPath( const GameObject& object ) const
@@ -308,7 +308,7 @@ namespace sw::editor
         const Scene* pScene = editor::findSceneOf( object.getMutableManager() );
         if ( pScene == nullptr )
             return {};
-        return pScene->getSceneObjectPrefabPath( object.getObjectID() );
+        return pScene->getGameObjectPrefabPath( object.getObjectID() );
     }
 
     string_view EditorWorkspaceSubsystem::findPrefabPath( const GameObject* pObject ) const
@@ -371,7 +371,7 @@ namespace sw::editor
 
     void EditorWorkspaceSubsystem::notifySceneEdited()
     {
-        if ( EditorPlaySessionSubsystem::isSceneEditHeld() )
+        if ( EditorPlaySessionSubsystem::isSceneEditLocked() )
         {
             SW_LOG_ERROR_ID( "EditorWorkspaceSubsystem.SceneEditedWhileScene", "The scene was edited while scene edits are held (a light probe bake) - the edit path did not ask EditorPlaySessionSubsystem::allowsSceneEdits" );
             EditorPlaySessionSubsystem::recordSceneEditWhileHeld();
@@ -447,15 +447,15 @@ namespace sw::editor
 
         string title;
         title.append( gameName );
-        title.append( EditorWorkspaceInternal::kSeparator );
+        title.append( EditorWorkspaceSubsystemInternal::kSeparator );
         if ( sceneName.empty() )
-            title.append( EditorWorkspaceInternal::kNoScene );
+            title.append( EditorWorkspaceSubsystemInternal::kNoScene );
         else
             title.append( sceneName );
         if ( bDirty )
             title.append( "*" );
-        title.append( EditorWorkspaceInternal::kSeparator );
-        title.append( EditorWorkspaceInternal::kEditorName );
+        title.append( EditorWorkspaceSubsystemInternal::kSeparator );
+        title.append( EditorWorkspaceSubsystemInternal::kEditorName );
         if ( StringUtil::isNullOrEmpty( pPlayState ) == false )
         {
             title.append( " (" );
@@ -469,8 +469,8 @@ namespace sw::editor
     {
         // `*` 는 씬 이름 바로 뒤, 에디터 이름 앞의 구분 앞에만 붙는다.
         string marker{ "*" };
-        marker.append( EditorWorkspaceInternal::kSeparator );
-        marker.append( EditorWorkspaceInternal::kEditorName );
+        marker.append( EditorWorkspaceSubsystemInternal::kSeparator );
+        marker.append( EditorWorkspaceSubsystemInternal::kEditorName );
         return title.find( string_view{ marker } ) != string_view::npos;
     }
 } // namespace sw::editor

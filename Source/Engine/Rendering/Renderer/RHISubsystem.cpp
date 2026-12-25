@@ -51,7 +51,7 @@ namespace sw
             SW_LOG_ERROR_ID( "RHI.RHINeedsMainWindowSubsystem", "RHI needs the MainWindow subsystem (the main window owner) in the engine scope" );
             return SubsystemInitResult::Failed;
         }
-        if ( pWindowHost->getWindow() == nullptr )
+        if ( pWindowHost->findWindow() == nullptr )
         {
             uint32 windowWidth  = display._bHasResolution ? display._width : engineConfig._window._width;
             uint32 windowHeight = display._bHasResolution ? display._height : engineConfig._window._height;
@@ -74,7 +74,7 @@ namespace sw
 
         _rhi->setVSync( display._bHasVSync ? display._bVSync : engineConfig._window._bVSync );
         // RHI 는 창 시스템을 모른다. 표면(IRenderSurface)만 넘긴다. 창은 위에서 만들었거나 호스트가 가지고 있다.
-        const bool bReady = _rhi->initialize( pWindowHost->getWindow() );
+        const bool bReady = _rhi->initialize( pWindowHost->findWindow() );
         _initResult       = _rhi->getInitResult();
         if ( bReady == false )
             return SubsystemInitResult::Failed;

@@ -2,8 +2,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="GameCamera">
+	<gameObjects>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -31,8 +31,8 @@
 					</CameraDirectorComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
@@ -67,8 +67,8 @@
 					                  _eveningYaw="68.75494" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Meadow">
+		</node>
+		<node id="3" name="Meadow">
 			<GameObject _schemaVersion="0" _name="Meadow" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -86,8 +86,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="FarmHouse">
+		</node>
+		<node id="4" name="FarmHouse">
 			<GameObject _schemaVersion="0" _name="FarmHouse" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -124,8 +124,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="ShippingBin">
+		</node>
+		<node id="5" name="ShippingBin">
 			<GameObject _schemaVersion="0" _name="ShippingBin" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="13.4,0.4,1" _localRotation="0,0,0" _localScale="1.2,0.8,1" _attachOwner="None" _attachComponent="None" />
@@ -163,8 +163,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="SeedShop">
+		</node>
+		<node id="6" name="SeedShop">
 			<GameObject _schemaVersion="0" _name="SeedShop" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -201,8 +201,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="Fence">
+		</node>
+		<node id="7" name="Fence">
 			<GameObject _schemaVersion="0" _name="Fence" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -239,8 +239,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="8" name="Fence_2">
+		</node>
+		<node id="8" name="Fence_2">
 			<GameObject _schemaVersion="0" _name="Fence_2" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -277,8 +277,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="9" name="Fence_3">
+		</node>
+		<node id="9" name="Fence_3">
 			<GameObject _schemaVersion="0" _name="Fence_3" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -315,8 +315,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="10" name="Fence_4">
+		</node>
+		<node id="10" name="Fence_4">
 			<GameObject _schemaVersion="0" _name="Fence_4" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -353,8 +353,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="11" name="Fence_5">
+		</node>
+		<node id="11" name="Fence_5">
 			<GameObject _schemaVersion="0" _name="Fence_5" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -391,8 +391,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="12" name="Fence_6">
+		</node>
+		<node id="12" name="Fence_6">
 			<GameObject _schemaVersion="0" _name="Fence_6" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -429,8 +429,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="13" name="Fence_7">
+		</node>
+		<node id="13" name="Fence_7">
 			<GameObject _schemaVersion="0" _name="Fence_7" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -467,8 +467,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="14" name="Fence_8">
+		</node>
+		<node id="14" name="Fence_8">
 			<GameObject _schemaVersion="0" _name="Fence_8" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -505,8 +505,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="15" name="Fence_9">
+		</node>
+		<node id="15" name="Fence_9">
 			<GameObject _schemaVersion="0" _name="Fence_9" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -543,8 +543,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="16" name="Tree">
+		</node>
+		<node id="16" name="Tree">
 			<GameObject _schemaVersion="0" _name="Tree" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -587,8 +587,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="17" name="Tree_2">
+		</node>
+		<node id="17" name="Tree_2">
 			<GameObject _schemaVersion="0" _name="Tree_2" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -631,8 +631,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="18" name="Tree_3">
+		</node>
+		<node id="18" name="Tree_3">
 			<GameObject _schemaVersion="0" _name="Tree_3" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -675,8 +675,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="19" name="Tree_4">
+		</node>
+		<node id="19" name="Tree_4">
 			<GameObject _schemaVersion="0" _name="Tree_4" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -719,8 +719,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="20" name="Tree_5">
+		</node>
+		<node id="20" name="Tree_5">
 			<GameObject _schemaVersion="0" _name="Tree_5" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -763,8 +763,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="21" name="Tree_6">
+		</node>
+		<node id="21" name="Tree_6">
 			<GameObject _schemaVersion="0" _name="Tree_6" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -807,8 +807,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="22" name="Tree_7">
+		</node>
+		<node id="22" name="Tree_7">
 			<GameObject _schemaVersion="0" _name="Tree_7" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -851,8 +851,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="23" name="Tree_8">
+		</node>
+		<node id="23" name="Tree_8">
 			<GameObject _schemaVersion="0" _name="Tree_8" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -895,8 +895,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="24" name="Log">
+		</node>
+		<node id="24" name="Log">
 			<GameObject _schemaVersion="0" _name="Log" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -933,8 +933,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="25" name="Stump">
+		</node>
+		<node id="25" name="Stump">
 			<GameObject _schemaVersion="0" _name="Stump" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -971,8 +971,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="26" name="Plant">
+		</node>
+		<node id="26" name="Plant">
 			<GameObject _schemaVersion="0" _name="Plant" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -996,8 +996,8 @@
 					                      _sectionName="flowers" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="27" name="Plant_2">
+		</node>
+		<node id="27" name="Plant_2">
 			<GameObject _schemaVersion="0" _name="Plant_2" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -1021,8 +1021,8 @@
 					                      _sectionName="flowers" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="28" name="Plant_3">
+		</node>
+		<node id="28" name="Plant_3">
 			<GameObject _schemaVersion="0" _name="Plant_3" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -1046,8 +1046,8 @@
 					                      _sectionName="flowers" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="29" name="Plant_4">
+		</node>
+		<node id="29" name="Plant_4">
 			<GameObject _schemaVersion="0" _name="Plant_4" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -1065,8 +1065,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="30" name="Plant_5">
+		</node>
+		<node id="30" name="Plant_5">
 			<GameObject _schemaVersion="0" _name="Plant_5" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -1090,8 +1090,8 @@
 					                      _sectionName="flowers" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="31" name="Plant_6">
+		</node>
+		<node id="31" name="Plant_6">
 			<GameObject _schemaVersion="0" _name="Plant_6" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -1115,8 +1115,8 @@
 					                      _sectionName="flowers" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="32" name="Plant_7">
+		</node>
+		<node id="32" name="Plant_7">
 			<GameObject _schemaVersion="0" _name="Plant_7" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -1140,8 +1140,8 @@
 					                      _sectionName="flowers" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="33" name="Farmer">
+		</node>
+		<node id="33" name="Farmer">
 			<GameObject _schemaVersion="0" _name="Farmer" _bActive="true">
 				<_listComponent>
 					<SignificanceSourceComponent _localID="6102934471825590317" _componentName="SignificanceSourceComponent" _bActive="true" />
@@ -1181,7 +1181,7 @@
 					<MoveAnimationComponent _localID="16603661262427416962" _componentName="MoveAnimationComponent"
 					                        _bActive="true"
 					                        _speedParameter="Speed" />
-					<FarmerComponent _localID="12882560504431958162" _componentName="FarmerComponent"
+					<FarmerViewComponent _localID="12882560504431958162" _componentName="FarmerViewComponent"
 					                 _bActive="true"
 					                 _gameMode="35"
 					                 _heightOffset="0"
@@ -1214,15 +1214,15 @@
 						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
-					<EstateCounterComponent _localID="7240193845561209377" _componentName="EstateCounterComponent"
+					<EstateKioskComponent _localID="7240193845561209377" _componentName="EstateKioskComponent"
 					                        _bActive="true"
 					                        _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6"
 					                        _openButton="Estate.Open"
 					                        _gameMode="35" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="39" name="FirstFieldHint">
+		</node>
+		<node id="39" name="FirstFieldHint">
 			<GameObject _schemaVersion="0" _name="FirstFieldHint" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1241,8 +1241,8 @@
 					                  _bOnce="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="34" name="FarmTarget">
+		</node>
+		<node id="34" name="FarmTarget">
 			<GameObject _schemaVersion="0" _name="FarmTarget" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -1258,16 +1258,16 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<FarmerComponent _localID="12882560504431958162" _componentName="FarmerComponent"
+					<FarmerViewComponent _localID="12882560504431958162" _componentName="FarmerViewComponent"
 					                 _bActive="true"
 					                 _gameMode="35"
 					                 _heightOffset="0.1"
 					                 _kind="Target" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 플레이어 상태 — 조종자 오브젝트가 지갑을 쥔다(디렉터의 _playerState). -->
-		<entity id="40" name="PlayerController">
+		<node id="40" name="PlayerController">
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
 				<_listComponent>
 					<PlayerControllerComponent _localID="4811566279812111972" _playerIndex="0" />
@@ -1300,8 +1300,8 @@
 					</LifeCareerComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="35" name="FarmGameMode">
+		</node>
+		<node id="35" name="FarmGameMode">
 			<GameObject _schemaVersion="0" _name="FarmGameMode" _bActive="true">
 				<_listComponent>
 					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" />
@@ -1419,8 +1419,8 @@
 					                        _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="41" name="ForageBush">
+		</node>
+		<node id="41" name="ForageBush">
 			<GameObject _schemaVersion="0" _name="ForageBush" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-4,0.2,1" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -1437,12 +1437,12 @@
 					               _boundsRadius="1.9"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<FarmSpotComponent _localID="7400000000000000041" _componentName="FarmSpotComponent"
+					<FarmInteractionPointComponent _localID="7400000000000000041" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _kind="Forage" _spotID="bush" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="42" name="ForageWoods">
+		</node>
+		<node id="42" name="ForageWoods">
 			<GameObject _schemaVersion="0" _name="ForageWoods" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-4,0.2,6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -1459,12 +1459,12 @@
 					               _boundsRadius="6.8"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<FarmSpotComponent _localID="7400000000000000042" _componentName="FarmSpotComponent"
+					<FarmInteractionPointComponent _localID="7400000000000000042" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _kind="Forage" _spotID="woods" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="43" name="FishingPond">
+		</node>
+		<node id="43" name="FishingPond">
 			<GameObject _schemaVersion="0" _name="FishingPond" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -1480,12 +1480,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<FarmSpotComponent _localID="7400000000000000043" _componentName="FarmSpotComponent"
+					<FarmInteractionPointComponent _localID="7400000000000000043" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _kind="Fishing" _spotID="pond" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="44" name="MineEntrance">
+		</node>
+		<node id="44" name="MineEntrance">
 			<GameObject _schemaVersion="0" _name="MineEntrance" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="15.5,0.2,8.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -1502,12 +1502,12 @@
 					               _boundsRadius="1.732"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<FarmSpotComponent _localID="7400000000000000044" _componentName="FarmSpotComponent"
+					<FarmInteractionPointComponent _localID="7400000000000000044" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _kind="Mine" _spotID="mine" _requiredFlag="harvestBridgeRepaired" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="45" name="Furnace">
+		</node>
+		<node id="45" name="Furnace">
 			<GameObject _schemaVersion="0" _name="Furnace" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="12.8,0.2,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -1524,12 +1524,12 @@
 					               _boundsRadius="2.01"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<FarmSpotComponent _localID="7400000000000000045" _componentName="FarmSpotComponent"
+					<FarmInteractionPointComponent _localID="7400000000000000045" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _kind="Machine" _spotID="furnace" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="46" name="PreserveJar">
+		</node>
+		<node id="46" name="PreserveJar">
 			<GameObject _schemaVersion="0" _name="PreserveJar" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="11,0.2,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -1546,12 +1546,12 @@
 					               _boundsRadius="0.829"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<FarmSpotComponent _localID="7400000000000000046" _componentName="FarmSpotComponent"
+					<FarmInteractionPointComponent _localID="7400000000000000046" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _kind="Machine" _spotID="preserves" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="47" name="MayonnaiseMachine">
+		</node>
+		<node id="47" name="MayonnaiseMachine">
 			<GameObject _schemaVersion="0" _name="MayonnaiseMachine" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-2,0.2,-4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -1568,12 +1568,12 @@
 					               _boundsRadius="0.829"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<FarmSpotComponent _localID="7400000000000000047" _componentName="FarmSpotComponent"
+					<FarmInteractionPointComponent _localID="7400000000000000047" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _kind="Machine" _spotID="mayonnaise_machine" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="48" name="Chicken">
+		</node>
+		<node id="48" name="Chicken">
 			<GameObject _schemaVersion="0" _name="Chicken" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -1589,12 +1589,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<FarmSpotComponent _localID="7400000000000000048" _componentName="FarmSpotComponent"
+					<FarmInteractionPointComponent _localID="7400000000000000048" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _kind="Animal" _spotID="chicken" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="49" name="Cow">
+		</node>
+		<node id="49" name="Cow">
 			<GameObject _schemaVersion="0" _name="Cow" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -1610,12 +1610,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<FarmSpotComponent _localID="7400000000000000049" _componentName="FarmSpotComponent"
+					<FarmInteractionPointComponent _localID="7400000000000000049" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _kind="Animal" _spotID="cow" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="50" name="BridgeBoard">
+		</node>
+		<node id="50" name="BridgeBoard">
 			<GameObject _schemaVersion="0" _name="BridgeBoard" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="14,0.2,4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -1632,12 +1632,12 @@
 					               _boundsRadius="1.418"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<FarmSpotComponent _localID="7400000000000000050" _componentName="FarmSpotComponent"
+					<FarmInteractionPointComponent _localID="7400000000000000050" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _kind="Project" _spotID="bridge" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="51" name="HayStall">
+		</node>
+		<node id="51" name="HayStall">
 			<GameObject _schemaVersion="0" _name="HayStall" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="3.5,0.2,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -1654,12 +1654,12 @@
 					               _boundsRadius="1.509"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<FarmSpotComponent _localID="7400000000000000051" _componentName="FarmSpotComponent"
+					<FarmInteractionPointComponent _localID="7400000000000000051" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _kind="Stall" _spotID="hay" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="52" name="FlowerStall">
+		</node>
+		<node id="52" name="FlowerStall">
 			<GameObject _schemaVersion="0" _name="FlowerStall" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="1.5,0.2,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -1676,12 +1676,12 @@
 					               _boundsRadius="1.509"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<FarmSpotComponent _localID="7400000000000000052" _componentName="FarmSpotComponent"
+					<FarmInteractionPointComponent _localID="7400000000000000052" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _kind="Stall" _spotID="bouquet" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="53" name="RingStall">
+		</node>
+		<node id="53" name="RingStall">
 			<GameObject _schemaVersion="0" _name="RingStall" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-0.5,0.2,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -1698,12 +1698,12 @@
 					               _boundsRadius="1.509"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<FarmSpotComponent _localID="7400000000000000053" _componentName="FarmSpotComponent"
+					<FarmInteractionPointComponent _localID="7400000000000000053" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _kind="Stall" _spotID="ring" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="54" name="Kitchen">
+		</node>
+		<node id="54" name="Kitchen">
 			<GameObject _schemaVersion="0" _name="Kitchen" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="8.4,0.2,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -1720,12 +1720,12 @@
 					               _boundsRadius="2.006"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<FarmSpotComponent _localID="7400000000000000054" _componentName="FarmSpotComponent"
+					<FarmInteractionPointComponent _localID="7400000000000000054" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _kind="Kitchen" _spotID="kitchen" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="55" name="SmithyWateringCan">
+		</node>
+		<node id="55" name="SmithyWateringCan">
 			<GameObject _schemaVersion="0" _name="SmithyWateringCan" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="10.5,0.2,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -1742,12 +1742,12 @@
 					               _boundsRadius="0.144"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<FarmSpotComponent _localID="7400000000000000055" _componentName="FarmSpotComponent"
+					<FarmInteractionPointComponent _localID="7400000000000000055" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _kind="Project" _spotID="watering_can_upgrade" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="56" name="SmithyPickaxe">
+		</node>
+		<node id="56" name="SmithyPickaxe">
 			<GameObject _schemaVersion="0" _name="SmithyPickaxe" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="12.6,0.2,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -1764,12 +1764,12 @@
 					               _boundsRadius="0.269"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<FarmSpotComponent _localID="7400000000000000056" _componentName="FarmSpotComponent"
+					<FarmInteractionPointComponent _localID="7400000000000000056" _componentName="FarmInteractionPointComponent"
 					                   _bActive="true" _kind="Project" _spotID="pickaxe_upgrade" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="900" name="Neighbor">
+		</node>
+		<node id="900" name="Neighbor">
 			<GameObject _schemaVersion="0" _name="Neighbor" _bActive="true">
 				<_listComponent>
 					<!-- 체중(욕구 "weight")이 체형을 바꾸는 것을 보이는 이웃. 몸은 villager.prefab.xml 과 같은 구성이다 -->
@@ -1785,8 +1785,8 @@
 					                _catalog="guid:c8a1974153cc4aa1ab600a3ba368587c" _secondsPerUnit="6" _bAutonomy="1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="36" name="Cc0.cart">
+		</node>
+		<node id="36" name="Cc0.cart">
 			<GameObject _schemaVersion="0" _name="Cc0.cart" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -1804,8 +1804,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="37" name="Cc0.crops_dirt_row">
+		</node>
+		<node id="37" name="Cc0.crops_dirt_row">
 			<GameObject _schemaVersion="0" _name="Cc0.crops_dirt_row" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -1823,8 +1823,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="38" name="Cc0.crops_dirt_single">
+		</node>
+		<node id="38" name="Cc0.crops_dirt_single">
 			<GameObject _schemaVersion="0" _name="Cc0.crops_dirt_single" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -1842,6 +1842,6 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

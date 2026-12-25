@@ -29,8 +29,8 @@ namespace sw
         ServiceBackfillJob( const ServiceBackfillJob& )            = delete;
         ServiceBackfillJob& operator=( const ServiceBackfillJob& ) = delete;
 
-        /** @brief 예약 테이블에 @p jobID 를 @p interval 마다 올립니다. 올리지 못하면 오류 로그를 남기고 false 이다. @p jobID 는 정적 글이어야 한다. */
-        [[nodiscard]] bool initialize( ServiceScheduler& scheduler, const utf8* jobID, Duration interval );
+        /** @brief 예약 테이블에 @p pJobID 를 @p interval 마다 올립니다. 올리지 못하면 오류 로그를 남기고 false 이다. @p pJobID 는 정적 글이어야 한다. */
+        [[nodiscard]] bool initialize( ServiceScheduler& scheduler, const utf8* pJobID, Duration interval );
         /** @brief 도는 표시를 내립니다. 맡긴 일은 서비스가 `ServiceStoreTracker` 로 거둔다. */
         void shutdown();
 

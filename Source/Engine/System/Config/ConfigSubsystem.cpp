@@ -86,9 +86,9 @@ namespace sw
         // 그 위에 고른 품질 단계(`RenderQualityOverride`, `gv_renderQuality`)가 선다 — 디스크 구성은 단계 표 파일, 정적 구성은 구운 표.
         const string       qualityTier  = gv_renderQuality.get();
         const ConfigSource engineSource = build::kStaticModules
-                                            ? ConfigSource::baked( shipping_host::kEngineConfigJSON, shipping_host::kEngineConfigPlatformOverrideJSON )
+                                            ? ConfigSource::makeFromBaked( shipping_host::kEngineConfigJSON, shipping_host::kEngineConfigPlatformOverrideJSON )
                                                   .withRenderQuality( shipping_host::kRenderQualityJSON, qualityTier )
-                                            : ConfigSource::disk( config::kFileRuntimeEngineConfig, PlatformConfigOverride::makeEngineConfigPath() )
+                                            : ConfigSource::makeFromDisk( config::kFileRuntimeEngineConfig, PlatformConfigOverride::makeEngineConfigPath() )
                                                   .withRenderQuality( config::kFileRuntimeRenderQuality, qualityTier );
         if ( loadEngineConfig( engineSource ) == nullptr )
             return SubsystemInitResult::Failed;
@@ -99,8 +99,8 @@ namespace sw
             SW_LOG_ERROR_ID( "ConfigSubsystem.RenderQualityVariableMissing", "gv_renderQuality is not registered - the render quality option cannot reach the engine config" );
             return SubsystemInitResult::Failed;
         }
-        _renderQualitySubscription    = pRenderQualityVariable->registerOnValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &ConfigSubsystem::onRenderQualityChanged, this ) );
-        const ConfigSource gameSource = build::kStaticModules ? ConfigSource::baked( shipping_host::kGameConfigJSON ) : ConfigSource::disk( GameSelection::getConfigPath() );
+        _renderQualitySubscription    = pRenderQualityVariable->registerValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &ConfigSubsystem::onRenderQualityChanged, this ) );
+        const ConfigSource gameSource = build::kStaticModules ? ConfigSource::makeFromBaked( shipping_host::kGameConfigJSON ) : ConfigSource::makeFromDisk( GameSelection::getConfigPath() );
         if ( loadHostConfig<GameConfig>( gameSource ) == nullptr )
             return SubsystemInitResult::Failed;
         return SubsystemInitResult::Succeeded;
@@ -381,7 +381,7 @@ namespace sw
     }
 
     // 설정 표는 Config 서브시스템이다 — 엔진 · 게임 설정을 읽어 자기 자리에 둔다(Resource 가 그 뒤에 서서 팩 루트를 안다).
-    SW_ENGINE_SUBSYSTEM( ConfigSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( ConfigSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         ConfigSubsystem& configManager = scope.emplaceSubsystem<ConfigSubsystem>();
         // 호스트 설정 둘은 Config 가 소유한다 - 읽는 것은 Config 의 초기화이고, 서브시스템 칸(`engine::getSubsystem<EngineConfig>()`)은 이 자리의 주소를 묶는다.

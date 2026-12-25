@@ -4,7 +4,7 @@
  * @details 역할은 실행 인자 · 서버 설정이 정한다(`NetSessionSubsystem`). 전용 서버(`Server -server-config=…`)가 허브를 돌리고,
  *          클라이언트는 로그인 뒤 게임 접속 티켓으로 붙는다(`net.ticketconnect` — 서버는 티켓의 계정으로 진행을 읽는다). 세션이 없으면(혼자 띄운 App) 규칙만 확인하고 쉰다.
  *          허브 맵(`maps/hub`)이 이 오브젝트(HubServer)를 둔다 — 전용 서버가 여는 시작 맵이 허브라 서버를 띄우면 허브가 선다. 티켓을 요구하지 않는 세션(리슨 호스트 ·
- *          티켓 없는 설정 — `NetLinkValue::_bTicketRequired`)에는 계정이 없으므로 허브 서버를 세우지 않고, 접속한 클라이언트는 아바타 없이 같은 씬에 있기만 한다. 클라이언트가 매치 서버로 옮기면(온라인 흐름)
+ *          티켓 없는 설정 — `SceneNetContext::_bTicketRequired`)에는 계정이 없으므로 허브 서버를 세우지 않고, 접속한 클라이언트는 아바타 없이 같은 씬에 있기만 한다. 클라이언트가 매치 서버로 옮기면(온라인 흐름)
  *          링크가 먼저 떨어져 클라이언트 링크를 내리고, 허브로 돌아와 다시 걸리면 새로 세운다.
  *          서버 링크는 서버 전용 코드라 공장(`IHubServerFactory`)으로 세운다. 진행 저장소는 전용 서버의 온라인 조립 저장소(저장소 계약 `ServiceStore`)다 — 두 프로세스
  *          시나리오는 서버 설정의 메모리 저장소라 실행마다 새로 시작하고, 한 번의 서버 실행 안에서 저장 → 재접속 읽기는 그대로 지난다(`py -3 -m Scripts login-connect-session mmo`).
@@ -68,25 +68,25 @@ namespace sw
 
         // 서버가 알린 값의 감시 값입니다. 접속 전 · 받기 전에는 값이 없다(0 과 구분한다).
         FUNCTION( Watch = "Hub.AvatarID", Tooltip = "Avatar id the server gave this client" )
-        optional<uint32> findAvatarID() const { return findShown( &HubAvatarAgent::_avatarID ); }
+        optional<uint32> findAvatarID() const { return findShown( &HubPlayerController::_avatarID ); }
         FUNCTION( Watch = "Hub.Level", Tooltip = "Level the server last sent" )
-        optional<int32> findShownLevel() const { return findShown( &HubAvatarAgent::_shownLevel ); }
+        optional<int32> findShownLevel() const { return findShown( &HubPlayerController::_shownLevel ); }
         FUNCTION( Watch = "Hub.Experience", Tooltip = "Experience the server last sent" )
-        optional<int32> findShownExperience() const { return findShown( &HubAvatarAgent::_shownExperience ); }
+        optional<int32> findShownExperience() const { return findShown( &HubPlayerController::_shownExperience ); }
         FUNCTION( Watch = "Hub.Coins", Tooltip = "Coins the server last sent" )
-        optional<int32> findShownCoins() const { return findShown( &HubAvatarAgent::_shownCoins ); }
+        optional<int32> findShownCoins() const { return findShown( &HubPlayerController::_shownCoins ); }
         FUNCTION( Watch = "Hub.Herbs", Tooltip = "Herbs gathered, as the server last sent" )
-        optional<int32> findShownHerbCount() const { return findShown( &HubAvatarAgent::_shownHerbCount ); }
+        optional<int32> findShownHerbCount() const { return findShown( &HubPlayerController::_shownHerbCount ); }
         FUNCTION( Watch = "Hub.Defeats", Tooltip = "Creatures felled, as the server last sent" )
-        optional<int32> findShownDefeatCount() const { return findShown( &HubAvatarAgent::_shownDefeatCount ); }
+        optional<int32> findShownDefeatCount() const { return findShown( &HubPlayerController::_shownDefeatCount ); }
         FUNCTION( Watch = "Hub.PartySize", Tooltip = "Party size the server last sent (1 alone)" )
-        optional<int32> findShownPartySize() const { return findShown( &HubAvatarAgent::_shownPartySize ); }
+        optional<int32> findShownPartySize() const { return findShown( &HubPlayerController::_shownPartySize ); }
         FUNCTION( Watch = "Hub.ResultCount", Tooltip = "Action results the server sent" )
-        optional<int32> findResultCount() const { return _client.isActive() ? optional<int32>( _client.getAgent()._resultCount ) : nullopt; }
+        optional<int32> findResultCount() const { return _client.isActive() ? optional<int32>( _client.getPlayerController()._resultCount ) : nullopt; }
         FUNCTION( Watch = "Hub.LastResult", Tooltip = "HubActionResult name of the last action result the server sent" )
         optional<HubActionResult> findLastResult() const
         {
-            return _client.isActive() && _client.getAgent()._resultCount > 0 ? optional<HubActionResult>( _client.getAgent()._lastResult ) : nullopt;
+            return _client.isActive() && _client.getPlayerController()._resultCount > 0 ? optional<HubActionResult>( _client.getPlayerController()._lastResult ) : nullopt;
         }
         FUNCTION( Watch = "Hub.VisibleNetObjects", Tooltip = "Creatures, herbs and avatars the MMO replication shows this client" )
         optional<int32> countVisibleNetObjects() const { return _client.isActive() ? optional<int32>( _client.getView().getNetObjectCount() ) : nullopt; }
@@ -94,9 +94,9 @@ namespace sw
     private:
         /** @brief 접속해 서버의 진행을 받은 뒤(아바타 번호가 있다)에만 @p pField 의 값입니다. */
         template <typename T>
-        optional<T> findShown( T HubAvatarAgent::* pField ) const
+        optional<T> findShown( T HubPlayerController::* pField ) const
         {
-            const HubAvatarAgent& agent = _client.getAgent();
+            const HubPlayerController& agent = _client.getPlayerController();
             return _client.isActive() && agent._avatarID != 0 ? optional<T>( agent.*pField ) : nullopt;
         }
         /** @brief 씬의 넷 링크가 걸려 있으면 역할에 맞는 링크를 한 번 세웁니다. */
@@ -115,7 +115,7 @@ namespace sw
         PROPERTY( Transient )
         HubClientLink _client;
         PROPERTY( Transient )
-        uint32 _linkSessionSerial; ///< 링크를 세운 세션의 번호(`NetLinkValue::_sessionSerial`). 달라졌으면 그 세션은 닫혔다
+        uint32 _linkSessionSerial; ///< 링크를 세운 세션의 번호(`SceneNetContext::_sessionSerial`). 달라졌으면 그 세션은 닫혔다
         PROPERTY( Transient )
         uint8 _bRulesValid;
         PROPERTY( Transient )

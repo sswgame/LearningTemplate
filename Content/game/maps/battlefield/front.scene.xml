@@ -2,15 +2,15 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="Camera">
+	<gameObjects>
+		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,30,-32" _localRotation="0.75,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="50" _nearZ="0.1" _farZ="200" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Ground">
+		</node>
+		<node id="2" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,-0.6,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -20,8 +20,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Commander">
+		</node>
+		<node id="3" name="Commander">
 			<GameObject _schemaVersion="0" _name="Commander" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,-20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -53,8 +53,8 @@
 					<BattleHUDComponent _localID="6120000000000000006" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="FrontPoint">
+		</node>
+		<node id="4" name="FrontPoint">
 			<GameObject _schemaVersion="0" _name="FrontPoint" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,-0.4,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -62,16 +62,16 @@
 					<CapturePointComponent _localID="7301592846105379421" _radius="5" _captureTime="2"><_firstTeamTags><_listTag><item>Objective.TeamA</item></_listTag></_firstTeamTags><_secondTeamTags><_listTag><item>Objective.TeamB</item></_listTag></_secondTeamTags></CapturePointComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="Tickets">
+		</node>
+		<node id="5" name="Tickets">
 			<GameObject _schemaVersion="0" _name="Tickets" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<TicketBoardComponent _localID="8463029175648201739" _startTickets="100" _drainPerSecond="1" />
+					<TicketCounterComponent _localID="8463029175648201739" _startTickets="100" _drainPerSecond="1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="Cart">
+		</node>
+		<node id="6" name="Cart">
 			<GameObject _schemaVersion="0" _name="Cart" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="14,0,-12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -79,8 +79,8 @@
 					<PayloadComponent _localID="5928174630295817346" _radius="4" _speed="2" _rollbackSpeed="0.5"><_listPathPoint><item>0,0,24</item></_listPathPoint><_pusherTags><_listTag><item>Objective.TeamA</item></_listTag></_pusherTags><_blockerTags><_listTag><item>Objective.TeamB</item></_listTag></_blockerTags></PayloadComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="CartEscort">
+		</node>
+		<node id="7" name="CartEscort">
 			<GameObject _schemaVersion="0" _name="CartEscort" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="13,1,-12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -88,22 +88,22 @@
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamA</item></_listTag></_tags></TagComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="8" name="RallyPoint">
+		</node>
+		<node id="8" name="RallyPoint">
 			<GameObject _schemaVersion="0" _name="RallyPoint" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,1,2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="9" name="SupportTarget">
+		</node>
+		<node id="9" name="SupportTarget">
 			<GameObject _schemaVersion="0" _name="SupportTarget" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-18,0,16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="10" name="AssaultA">
+		</node>
+		<node id="10" name="AssaultA">
 			<GameObject _schemaVersion="0" _name="AssaultA" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-2,1,-16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -127,8 +127,8 @@
 					</BattleSoldierComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="11" name="SupportA">
+		</node>
+		<node id="11" name="SupportA">
 			<GameObject _schemaVersion="0" _name="SupportA" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="2,1,-16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -148,8 +148,8 @@
 					</BattleSoldierComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="12" name="AceA">
+		</node>
+		<node id="12" name="AceA">
 			<GameObject _schemaVersion="0" _name="AceA" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,1,-18" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -166,8 +166,8 @@
 					</BattleSoldierComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="13" name="RecruitB1">
+		</node>
+		<node id="13" name="RecruitB1">
 			<GameObject _schemaVersion="0" _name="RecruitB1" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,1,9" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -181,8 +181,8 @@
 					</BattleSoldierComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="14" name="RecruitB2">
+		</node>
+		<node id="14" name="RecruitB2">
 			<GameObject _schemaVersion="0" _name="RecruitB2" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="2,1,10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -196,8 +196,8 @@
 					</BattleSoldierComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="15" name="RecruitB3">
+		</node>
+		<node id="15" name="RecruitB3">
 			<GameObject _schemaVersion="0" _name="RecruitB3" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-2,1,10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -211,9 +211,9 @@
 					</BattleSoldierComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 6 자유도 우주선. 조종하지 않을 때는 착륙장에 앉는다 -->
-		<entity id="21" name="ShipPad">
+		<node id="21" name="ShipPad">
 			<GameObject _schemaVersion="0" _name="ShipPad" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="18,-0.5,-16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _mass="0">
@@ -221,8 +221,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="20" name="Fighter">
+		</node>
+		<node id="20" name="Fighter">
 			<GameObject _schemaVersion="0" _name="Fighter" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="18,0.5,-16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _mass="800" _linearDamping="0">
@@ -246,9 +246,9 @@
 					</AircraftComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 결투장: 에너지 검 · 포탑 · 밀기 -->
-		<entity id="16" name="DuelistA">
+		<node id="16" name="DuelistA">
 			<GameObject _schemaVersion="0" _name="DuelistA" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-18,1,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -261,13 +261,13 @@
 						<_targetTags><_listTag><item>Capture.Shooter</item></_listTag></_targetTags>
 						<_rules _guardArc="360" _guardChip="0.2" _reflectRadius="3" _reflectTime="5" />
 					</EnergyBladeComponent>
-					<ForcePowerComponent _localID="6120000000000000021" _range="6" _halfAngle="60" _speed="8">
+					<TelekinesisComponent _localID="6120000000000000021" _range="6" _halfAngle="60" _speed="8">
 						<_targetTags><_listTag><item>Capture.Body</item></_listTag></_targetTags>
-					</ForcePowerComponent>
+					</TelekinesisComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="17" name="SparringA">
+		</node>
+		<node id="17" name="SparringA">
 			<GameObject _schemaVersion="0" _name="SparringA" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-19.5,1,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -282,8 +282,8 @@
 					</EnergyBladeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="18" name="DuelTurret">
+		</node>
+		<node id="18" name="DuelTurret">
 			<GameObject _schemaVersion="0" _name="DuelTurret" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-18,1,5" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -293,8 +293,8 @@
 					</TurretComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="19" name="ForceCrate">
+		</node>
+		<node id="19" name="ForceCrate">
 			<GameObject _schemaVersion="0" _name="ForceCrate" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-15.5,1,-4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _mass="10" _gravityFactor="0">
@@ -304,17 +304,17 @@
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Capture.Body</item></_listTag></_tags></TagComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 무너지는 건물: 지휘관의 포격(SupportTarget)이 받침 둘을 부수면 바닥판 셋이 떨어진다 -->
-		<entity id="22" name="Tower">
+		<node id="22" name="Tower">
 			<GameObject _schemaVersion="0" _name="Tower" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-18,0,16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<CollapseComponent _localID="6120000000000000100" _radius="4" _minSupports="1"><_pieceTags><_listTag><item>Collapse.Piece</item></_listTag></_pieceTags><_supportTags><_listTag><item>Collapse.Support</item></_listTag></_supportTags><_runnerTags><_listTag><item>Collapse.Runner</item></_listTag></_runnerTags></CollapseComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="23" name="TowerPillarL">
+		</node>
+		<node id="23" name="TowerPillarL">
 			<GameObject _schemaVersion="0" _name="TowerPillarL" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-19.5,0.5,16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -324,8 +324,8 @@
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Collapse.Support</item></_listTag></_tags></TagComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="24" name="TowerPillarR">
+		</node>
+		<node id="24" name="TowerPillarR">
 			<GameObject _schemaVersion="0" _name="TowerPillarR" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-16.5,0.5,16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -335,8 +335,8 @@
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Collapse.Support</item></_listTag></_tags></TagComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="25" name="TowerFloor1">
+		</node>
+		<node id="25" name="TowerFloor1">
 			<GameObject _schemaVersion="0" _name="TowerFloor1" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-18,2,16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Default" _mass="200">
@@ -346,8 +346,8 @@
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Collapse.Piece</item></_listTag></_tags></TagComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="26" name="TowerFloor2">
+		</node>
+		<node id="26" name="TowerFloor2">
 			<GameObject _schemaVersion="0" _name="TowerFloor2" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-18,3.5,16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Default" _mass="200">
@@ -357,8 +357,8 @@
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Collapse.Piece</item></_listTag></_tags></TagComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="27" name="TowerFloor3">
+		</node>
+		<node id="27" name="TowerFloor3">
 			<GameObject _schemaVersion="0" _name="TowerFloor3" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-18,5,16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Default" _mass="200">
@@ -368,32 +368,32 @@
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Collapse.Piece</item></_listTag></_tags></TagComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="28" name="Bystander">
+		</node>
+		<node id="28" name="Bystander">
 			<GameObject _schemaVersion="0" _name="Bystander" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-18,0.5,14" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Collapse.Runner</item></_listTag></_tags></TagComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 추격 장면: exec Chase collapse 로 시작해 앞선이 뒤에서 다리를 무너뜨린다. Runner 는 분대 명령으로 ChaseExit 까지 달아난다 -->
-		<entity id="29" name="Chase">
+		<node id="29" name="Chase">
 			<GameObject _schemaVersion="0" _name="Chase" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="20,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<CollapseComponent _localID="6120000000000000100" _radius="20" _speed="3" _maxLead="6" _catchUpScale="2" _startDistance="5" _escapeDistance="16"><_pieceTags><_listTag><item>Collapse.Piece</item></_listTag></_pieceTags><_runnerTags><_listTag><item>Collapse.Runner</item></_listTag></_runnerTags></CollapseComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="30" name="ChaseExit">
+		</node>
+		<node id="30" name="ChaseExit">
 			<GameObject _schemaVersion="0" _name="ChaseExit" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="20,1,20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="31" name="Runner">
+		</node>
+		<node id="31" name="Runner">
 			<GameObject _schemaVersion="0" _name="Runner" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="20,1,3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -407,8 +407,8 @@
 					</BattleSoldierComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="32" name="Bridge1">
+		</node>
+		<node id="32" name="Bridge1">
 			<GameObject _schemaVersion="0" _name="Bridge1" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="21.5,3,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Default" _mass="200">
@@ -418,8 +418,8 @@
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Collapse.Piece</item></_listTag></_tags></TagComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="33" name="Bridge2">
+		</node>
+		<node id="33" name="Bridge2">
 			<GameObject _schemaVersion="0" _name="Bridge2" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="21.5,3,7" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Default" _mass="200">
@@ -429,8 +429,8 @@
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Collapse.Piece</item></_listTag></_tags></TagComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="34" name="Bridge3">
+		</node>
+		<node id="34" name="Bridge3">
 			<GameObject _schemaVersion="0" _name="Bridge3" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="21.5,3,10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Default" _mass="200">
@@ -440,9 +440,9 @@
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Collapse.Piece</item></_listTag></_tags></TagComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 작전 홀로그램: 아군이 집결지에 오면 솟아올라 돈다 -->
-		<entity id="35" name="Hologram">
+		<node id="35" name="Hologram">
 			<GameObject _schemaVersion="0" _name="Hologram" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,2.5,2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -450,6 +450,6 @@
 					<HologramComponent _localID="6120000000000000200" _radius="3"><_viewerTags><_listTag><item>Objective.TeamA</item></_listTag></_viewerTags></HologramComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

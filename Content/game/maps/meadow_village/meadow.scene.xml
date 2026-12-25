@@ -2,8 +2,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="GameCamera">
+	<gameObjects>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -31,8 +31,8 @@
 					</CameraDirectorComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
@@ -51,32 +51,32 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 협동 자리를 대신 조종하는 AI — 평소에는 폰이 없다 -->
-		<entity id="12" name="PlayerStandIn">
+		<node id="12" name="PlayerStandIn">
 			<GameObject _schemaVersion="0" _name="PlayerStandIn" _bActive="true">
 				<_listComponent>
 					<CompanionAIControllerComponent _localID="7402215839506623503" _behaviorTree="guid:48850b20937d4df9a72fe0460452d5d5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="13" name="PlayerStandIn2">
+		</node>
+		<node id="13" name="PlayerStandIn2">
 			<GameObject _schemaVersion="0" _name="PlayerStandIn2" _bActive="true">
 				<_listComponent>
 					<CompanionAIControllerComponent _localID="7402215839506623504" _behaviorTree="guid:48850b20937d4df9a72fe0460452d5d5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 협동 자리의 폰이 서는 자리 — 게임 카메라 화면 안이다 -->
-		<entity id="16" name="CoopSpawn">
+		<node id="16" name="CoopSpawn">
 			<GameObject _schemaVersion="0" _name="CoopSpawn" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749354" _localPosition="-5,0,-6" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 걷는 폰이 딛는 바닥(윗면 y=0). 화면의 땅은 밭 · 집 타일이 그린다 -->
-		<entity id="17" name="VillageGround">
+		<node id="17" name="VillageGround">
 			<GameObject _schemaVersion="0" _name="VillageGround" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302790" _localPosition="6,-0.5,1.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0">
@@ -89,9 +89,9 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 주울 약초 둘 — 협동에서는 받는 사람을 CoopGroupComponent 의 규칙이 정한다. 부탁 meadow_forage 가 센다. -->
-		<entity id="14" name="HerbBundleA">
+		<node id="14" name="HerbBundleA">
 			<GameObject _schemaVersion="0" _name="HerbBundleA" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749352" _localPosition="-5,0,-7" />
@@ -100,8 +100,8 @@
 					<PickupComponent _localID="6323976741138821868" _itemID="herb_wild" _count="1" _bPickUpOnTouch="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="15" name="HerbBundleB">
+		</node>
+		<node id="15" name="HerbBundleB">
 			<GameObject _schemaVersion="0" _name="HerbBundleB" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749353" _localPosition="-5,0,-5" />
@@ -110,9 +110,9 @@
 					<PickupComponent _localID="6323976741138821869" _itemID="herb_wild" _count="1" _bPickUpOnTouch="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 플레이어 상태 — 조종자 오브젝트가 지갑을 쥔다(디렉터의 _playerState). -->
-		<entity id="9" name="PlayerController">
+		<node id="9" name="PlayerController">
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
 				<_listComponent>
 					<PlayerControllerComponent _localID="4811566279812111972" _playerIndex="0" />
@@ -155,8 +155,8 @@
 					</RaisingComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="VillageState">
+		</node>
+		<node id="3" name="VillageState">
 			<GameObject _schemaVersion="0" _name="VillageState" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -264,10 +264,10 @@
 						                           _inheritAction="CreatureTown.Inherit"
 						                           _inheritPartner="VillageState">
 						<_listRaisingInput>
-							<CreatureTownRaisingInput _action="CreatureTown.Train" _activity="run" />
-							<CreatureTownRaisingInput _action="CreatureTown.Play" _activity="play" />
-							<CreatureTownRaisingInput _action="CreatureTown.Nap" _activity="nap" />
-							<CreatureTownRaisingInput _action="CreatureTown.Feed" _activity="feed" />
+							<CreatureCareInput _action="CreatureTown.Train" _activity="run" />
+							<CreatureCareInput _action="CreatureTown.Play" _activity="play" />
+							<CreatureCareInput _action="CreatureTown.Nap" _activity="nap" />
+							<CreatureCareInput _action="CreatureTown.Feed" _activity="feed" />
 						</_listRaisingInput>
 						<_listObjectView>
 							<CreatureTownObjectView _object="grass" _prefab="guid:7f6aa4c55764768508a9a87826b53f2e" />
@@ -348,8 +348,8 @@
 					<RaisingComponent _localID="6630914582207734519" _componentName="RaisingComponent" _bActive="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="Cc0.crops_dirt_single">
+		</node>
+		<node id="4" name="Cc0.crops_dirt_single">
 			<GameObject _schemaVersion="0" _name="Cc0.crops_dirt_single" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -367,8 +367,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="Cc0.ground_grass">
+		</node>
+		<node id="5" name="Cc0.ground_grass">
 			<GameObject _schemaVersion="0" _name="Cc0.ground_grass" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -386,8 +386,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="Cc0.ground_path_tile">
+		</node>
+		<node id="6" name="Cc0.ground_path_tile">
 			<GameObject _schemaVersion="0" _name="Cc0.ground_path_tile" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -405,8 +405,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="Cc0.ground_river_tile">
+		</node>
+		<node id="7" name="Cc0.ground_river_tile">
 			<GameObject _schemaVersion="0" _name="Cc0.ground_river_tile" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -424,8 +424,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="8" name="OrchardSite">
+		</node>
+		<node id="8" name="OrchardSite">
 			<GameObject _schemaVersion="0" _name="OrchardSite" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="9,0,1.5"
@@ -437,6 +437,6 @@
 					<QuestObjectiveMarkerComponent _localID="56469045843044874" _quest="meadow_request" _kind="Habitat" _target="orchard" _arrowColor="1,0.82,0.25,1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

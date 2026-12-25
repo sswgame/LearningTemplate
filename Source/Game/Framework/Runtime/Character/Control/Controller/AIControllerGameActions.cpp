@@ -17,7 +17,7 @@ namespace sw
 {
     namespace
     {
-        struct AIControllerActionsInternal
+        struct AIControllerGameActionsInternal
         {
             /** @brief 이보다 짧은 수평 방향은 방향이 없다고 봅니다(제자리에 겹친 두 위치). */
             static constexpr float32 kMinHorizontalLength = 1.0e-4f;
@@ -26,7 +26,7 @@ namespace sw
             [[nodiscard]] static bool resolve( ActionContext& context, AIControllerComponent*& outController, const Blackboard*& outBlackboard )
             {
                 outController = context._world.find<AIControllerSlot>();
-                outBlackboard = context._world.find<BlackboardSlot>();
+                outBlackboard = context._world.find<BlackboardContextKey>();
                 return context._bAborted == SW_FALSE && outController != nullptr && outBlackboard != nullptr;
             }
 
@@ -157,20 +157,20 @@ namespace sw
     } // namespace
 
     // 행동 트리 데이터(`*.bt.xml`)의 `task` 이름이다. 표는 `AIControllerGameActions.h` 머리말에 있다.
-    SW_GAME_ACTION( AIMoveTo, "ai.moveTo", AIMoveToParams, &AIControllerActionsInternal::runMoveTo );
-    SW_GAME_ACTION( AIMoveAway, "ai.moveAway", AIMoveAwayParams, &AIControllerActionsInternal::runMoveAway );
-    SW_GAME_ACTION( AIArrive, "ai.arrive", AIArriveParams, &AIControllerActionsInternal::runArrive );
-    SW_GAME_ACTION( AIStop, "ai.stop", EmptyParams, &AIControllerActionsInternal::runStop );
-    SW_GAME_ACTION( AIFocus, "ai.focus", AIFocusParams, &AIControllerActionsInternal::runFocus );
-    SW_GAME_ACTION( AIClearFocus, "ai.clearFocus", EmptyParams, &AIControllerActionsInternal::runClearFocus );
-    SW_GAME_ACTION( AIPress, "ai.press", AIPressParams, &AIControllerActionsInternal::runPress );
-    SW_GAME_ACTION( AIHold, "ai.hold", AIHoldParams, &AIControllerActionsInternal::runHold );
-    SW_GAME_ACTION( AIState, "ai.state", AIStateParams, &AIControllerActionsInternal::runState );
-    SW_CONDITION( aiHasDestination, EmptyParams, &AIControllerActionsInternal::hasDestination );
-    SW_BLACKBOARD_ACTION_KEYS( AIMoveTo, "ai.moveTo", AIMoveToParams, BlackboardKeyParam::make<AIMoveToParams, &AIMoveToParams::_key>( BlackboardKeyNeed::Vector ) );
-    SW_BLACKBOARD_ACTION_KEYS( AIMoveAway, "ai.moveAway", AIMoveAwayParams, BlackboardKeyParam::make<AIMoveAwayParams, &AIMoveAwayParams::_from>( BlackboardKeyNeed::Vector ),
-                               BlackboardKeyParam::make<AIMoveAwayParams, &AIMoveAwayParams::_away>( BlackboardKeyNeed::Vector ) );
-    SW_BLACKBOARD_ACTION_KEYS( AIArrive, "ai.arrive", AIArriveParams, BlackboardKeyParam::make<AIArriveParams, &AIArriveParams::_key>( BlackboardKeyNeed::Vector ),
-                               BlackboardKeyParam::make<AIArriveParams, &AIArriveParams::_self>( BlackboardKeyNeed::Vector ) );
-    SW_BLACKBOARD_ACTION_KEYS( AIFocus, "ai.focus", AIFocusParams, BlackboardKeyParam::make<AIFocusParams, &AIFocusParams::_key>( BlackboardKeyNeed::Vector ) );
+    SW_GAME_ACTION( AIMoveTo, "ai.moveTo", AIMoveToParams, &AIControllerGameActionsInternal::runMoveTo );
+    SW_GAME_ACTION( AIMoveAway, "ai.moveAway", AIMoveAwayParams, &AIControllerGameActionsInternal::runMoveAway );
+    SW_GAME_ACTION( AIArrive, "ai.arrive", AIArriveParams, &AIControllerGameActionsInternal::runArrive );
+    SW_GAME_ACTION( AIStop, "ai.stop", EmptyParams, &AIControllerGameActionsInternal::runStop );
+    SW_GAME_ACTION( AIFocus, "ai.focus", AIFocusParams, &AIControllerGameActionsInternal::runFocus );
+    SW_GAME_ACTION( AIClearFocus, "ai.clearFocus", EmptyParams, &AIControllerGameActionsInternal::runClearFocus );
+    SW_GAME_ACTION( AIPress, "ai.press", AIPressParams, &AIControllerGameActionsInternal::runPress );
+    SW_GAME_ACTION( AIHold, "ai.hold", AIHoldParams, &AIControllerGameActionsInternal::runHold );
+    SW_GAME_ACTION( AIState, "ai.state", AIStateParams, &AIControllerGameActionsInternal::runState );
+    SW_CONDITION( aiHasDestination, EmptyParams, &AIControllerGameActionsInternal::hasDestination );
+    SW_GAME_BLACKBOARD_ACTION_KEYS( AIMoveTo, "ai.moveTo", AIMoveToParams, BlackboardKeyParam::make<AIMoveToParams, &AIMoveToParams::_key>( BlackboardKeyRequirement::Vector ) );
+    SW_GAME_BLACKBOARD_ACTION_KEYS( AIMoveAway, "ai.moveAway", AIMoveAwayParams, BlackboardKeyParam::make<AIMoveAwayParams, &AIMoveAwayParams::_from>( BlackboardKeyRequirement::Vector ),
+                                    BlackboardKeyParam::make<AIMoveAwayParams, &AIMoveAwayParams::_away>( BlackboardKeyRequirement::Vector ) );
+    SW_GAME_BLACKBOARD_ACTION_KEYS( AIArrive, "ai.arrive", AIArriveParams, BlackboardKeyParam::make<AIArriveParams, &AIArriveParams::_key>( BlackboardKeyRequirement::Vector ),
+                                    BlackboardKeyParam::make<AIArriveParams, &AIArriveParams::_self>( BlackboardKeyRequirement::Vector ) );
+    SW_GAME_BLACKBOARD_ACTION_KEYS( AIFocus, "ai.focus", AIFocusParams, BlackboardKeyParam::make<AIFocusParams, &AIFocusParams::_key>( BlackboardKeyRequirement::Vector ) );
 } // namespace sw

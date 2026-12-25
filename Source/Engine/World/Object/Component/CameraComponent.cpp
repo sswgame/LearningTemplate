@@ -91,7 +91,7 @@ namespace sw
     void CameraComponent::onRegister( GameObjectManager& manager )
     {
         SceneComponent::onRegister( manager );
-        manager.getCameraRegistry().recordChanged(); // 목록에는 타입별 레지스트리가 이미 올렸다(`Component::dispatchRegister`)
+        manager.getCameraRegistry().markSelectionDirty(); // 목록에는 타입별 레지스트리가 이미 올렸다(`Component::dispatchRegister`)
         declareRenderTexture();
     }
 
@@ -128,7 +128,7 @@ namespace sw
     void CameraComponent::recordSelectionInputChanged() const
     {
         if ( const GameObjectManager* pManager = findManager() )
-            pManager->getCameraRegistry().recordChanged(); // 원자 일련번호라 틱 중에도 const 레지스트리에 올린다
+            pManager->getCameraRegistry().markSelectionDirty(); // 원자 일련번호라 틱 중에도 const 레지스트리에 올린다
     }
 
     void CameraComponent::setRenderOutput( const CameraRenderOutput& output )
@@ -157,9 +157,9 @@ namespace sw
         SceneComponent::onUnregister( manager );
     }
 
-    void CameraComponent::foldStateHash( Hasher& inoutBuilder ) const
+    void CameraComponent::hashCombineState( Hasher& inoutBuilder ) const
     {
-        Component::foldStateHash( inoutBuilder ); // 트랜스폼(`SceneComponent::foldStateHash`)은 건너뛴다 — 헤더 주석
+        Component::hashCombineState( inoutBuilder ); // 트랜스폼(`SceneComponent::hashCombineState`)은 건너뛴다 — 헤더 주석
     }
 
     void CameraComponent::lookAt( const float3& target )
@@ -170,7 +170,7 @@ namespace sw
         const float32  lengthSq = forward.getLengthSquared();
         if ( lengthSq <= MathUtil::kEpsilon )
             return;
-        forward = forward.normalize();
+        forward = forward.normalized();
 
         const float32 yaw   = OrientationUtil::computeYaw( forward );
         const float32 pitch = -MathUtil::asin( MathUtil::clamp( forward._y, -1.0f, 1.0f ) );
@@ -203,7 +203,7 @@ namespace sw
         if ( forward.getLengthSquared() <= MathUtil::kEpsilon )
             forward = float3( 0.0f, 0.0f, 1.0f );
         else
-            forward = forward.normalize();
+            forward = forward.normalized();
         return forward;
     }
 

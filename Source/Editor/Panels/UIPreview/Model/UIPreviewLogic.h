@@ -140,7 +140,7 @@ namespace sw::editor
         /** @brief 누름 · 안에 있음을 잊습니다(트리를 새로 지었거나 입력 흉내를 껐다). */
         void reset();
         /** @brief 포인터가 안에 있음만 잊습니다 — 다음 프레임이 Move 를 다시 보내 호버를 새 구조로 다시 잡습니다(위젯이 붙거나 떨어졌다). */
-        void removeInside() { _bInside = SW_FALSE; }
+        void clearPointerInside() { _bInside = SW_FALSE; }
         /** @brief 포인터를 @p position 으로 옮겼다고 적습니다(확인 입력 흉내가 포커스 위젯 가운데로 옮겼다). */
         void recordPosition( const float2& position ) { _lastPosition = position; }
 

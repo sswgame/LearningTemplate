@@ -89,7 +89,7 @@ namespace sw
         };
     } // namespace
 
-    bool GameMacroStep::isMet( const IGameMacroActionSink& sink ) const
+    bool GameMacroStep::isMet( const IGameMacroContext& sink ) const
     {
         const bool bHealthCondition = _minHealthRatio > 0.0f || _maxHealthRatio < 1.0f;
         if ( bHealthCondition )
@@ -270,7 +270,7 @@ namespace sw
         _wait.clear();
     }
 
-    void GameMacroRunner::advance( GameSeconds deltaTime, const GameMacro& macro, const GameMacroPolicy& policy, IGameMacroActionSink& sink )
+    void GameMacroRunner::advance( GameSeconds deltaTime, const GameMacro& macro, const GameMacroPolicy& policy, IGameMacroContext& sink )
     {
         if ( isRunning() == false )
             return;
@@ -334,7 +334,7 @@ namespace sw
         }
     }
 
-    bool GameMacroRunner::tryStep( const GameMacroStep& step, const GameMacroPolicy& policy, IGameMacroActionSink& sink )
+    bool GameMacroRunner::tryStep( const GameMacroStep& step, const GameMacroPolicy& policy, IGameMacroContext& sink )
     {
         const bool bReady = step.isMet( sink ) && sink.canPerform( step._action );
         if ( bReady == false || sink.perform( step._action ) == false )

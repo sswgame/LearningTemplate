@@ -19,11 +19,11 @@
 namespace sw
 {
     /**
-     * @enum PairedAnimationRoleStage
-     * @brief 역할 하나의 실행 단계입니다. 복제 칸(`PairedAnimationRoleSnapshot::_stage`)이라 등록 열거자 밖 값은 읽기가 거절한다.
+     * @enum PairedAnimationRolePhase
+     * @brief 역할 하나의 실행 단계입니다. 복제 칸(`PairedAnimationRoleSnapshot::_phase`)이라 등록 열거자 밖 값은 읽기가 거절한다.
      */
     ENUM()
-    enum class PairedAnimationRoleStage : uint8
+    enum class PairedAnimationRolePhase : uint8
     {
         Unbound = 0, ///< 바인딩이 없는 선택 역할
         Waiting,     ///< 바인딩은 있고 `start` 를 기다립니다.
@@ -41,7 +41,7 @@ namespace sw
         float32 _entryAnchorTime{ 0.0f }; ///< 역할이 들어온 때의 앵커 시각입니다. `Playing` 일 때만 뜻이 있습니다. 범위는 NaN · 무한대를 거절하는 경계다
 
         PROPERTY( Replicated )
-        PairedAnimationRoleStage _stage{ PairedAnimationRoleStage::Unbound };
+        PairedAnimationRolePhase _phase{ PairedAnimationRolePhase::Unbound };
     };
 
     /**

@@ -156,7 +156,7 @@ namespace sw::editor
      */
     SW_EDITOR_API CommandStack* getFocusedCommandStack();
     /**
-     * @brief 앞 포커스 패널을 패널 id 로 기억합니다. 패널 관리자가 그린 뒤 포커스 창으로 건다(`EditorPanelRegistrySubsystem::updateFocusedCommandStack`).
+     * @brief 앞 포커스 패널을 패널 id 로 기억합니다. 패널 관리자가 그린 뒤 포커스 창으로 건다(`EditorPanelCollectionSubsystem::updateFocusedCommandStack`).
      * @details 스택 포인터를 걸지 않는다 — 읽는 순간 그 id 의 열린 패널에 스택을 묻는다(`IEditorPanelSubsystem::chooseFocusedCommandStack`). 스택이 사라지거나 창이 닫혀도 풀 것이 없다.
      */
     SW_EDITOR_API void setFocusedPanel( string_view panelID );

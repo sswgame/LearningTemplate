@@ -21,7 +21,7 @@
 
 namespace sw
 {
-    struct CharacterRayHit;
+    struct CharacterHitResult;
     struct HitInfo;
 
     class GameObjectManager;
@@ -44,11 +44,11 @@ namespace sw
 
         /**
          * @brief 맞음 @p hit 의 데칼이 놓일 면을 찾습니다 — 때린 방향으로 @p reach 안, 없으면 아래로 @p reach 안입니다. 3D 물리만 봅니다.
-         * @param inoutScratch 광선 질의(`raycastAll`)의 결과를 받는 그릇입니다. 호출자가 멤버로 쥐고 넘기며 안에서 지운다.
+         * @param inoutListScratch 광선 질의(`raycastAll`)의 결과를 받는 그릇입니다. 호출자가 멤버로 쥐고 넘기며 안에서 지운다.
          * @return 움직이지 않는 면을 찾았으면 true 입니다.
          */
-        [[nodiscard]] static bool findSurface( const GameObjectManager& manager, const HitInfo& hit, float32 reach, uint64 ignoreObjectID, vector<PhysicsCastHit3D>& inoutScratch,
-                                               CharacterRayHit& outSurface );
+        [[nodiscard]] static bool findSurface( const GameObjectManager& manager, const HitInfo& hit, float32 reach, uint64 ignoreObjectID, vector<PhysicsCastHit3D>& inoutListScratch,
+                                               CharacterHitResult& outSurface );
 
     protected:
         /** @brief 맞음 사건을 구독하고 난수를 씨앗에서 다시 시작합니다. */

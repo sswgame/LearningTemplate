@@ -75,7 +75,7 @@ namespace sw
         return true;
     }
 
-    bool GuardDemoComponent::readEye( float3& outEye, float3& outForward ) const
+    bool GuardDemoComponent::tryGetEye( float3& outEye, float3& outForward ) const
     {
         const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
@@ -85,7 +85,7 @@ namespace sw
         return true;
     }
 
-    void GuardDemoComponent::gatherLockCandidates( vector<LockOnCandidate>& outListCandidate ) const
+    void GuardDemoComponent::collectLockOnCandidates( vector<LockOnCandidate>& outListCandidate ) const
     {
         outListCandidate.clear();
         for ( const AIPerceivedTarget& target : _perception.getTargets() )
@@ -111,7 +111,7 @@ namespace sw
         const GameObjectManager* pManager  = findManager();
         float3                   eye{};
         float3                   forward{};
-        if ( pManager == nullptr || readEye( eye, forward ) == false )
+        if ( pManager == nullptr || tryGetEye( eye, forward ) == false )
             return;
         FlashReactionComponent::applyTo( _perception, getOwner() );
         _perception.sense( *pManager, static_cast<uint8>( _team ), eye, forward, &_sightGrid, deltaTime );
@@ -127,43 +127,43 @@ namespace sw
         _rememberedCount = static_cast<int32>( _perception.getTargets().size() );
 
         vector<LockOnCandidate> listCandidate;
-        gatherLockCandidates( listCandidate );
+        collectLockOnCandidates( listCandidate );
         (void)_lockOn.update( eye, listCandidate, deltaTime ); // 풀렸으면 아래가 빈 이름으로 적는다
         refreshLockedTarget();
     }
 
-    bool GuardDemoComponent::readEyeAndCandidates( float3& outEye, float3& outForward, vector<LockOnCandidate>& outListCandidate ) const
+    bool GuardDemoComponent::tryGetEyeAndCandidates( float3& outEye, float3& outForward, vector<LockOnCandidate>& outListCandidate ) const
     {
-        if ( readEye( outEye, outForward ) == false )
+        if ( tryGetEye( outEye, outForward ) == false )
             return false;
-        gatherLockCandidates( outListCandidate );
+        collectLockOnCandidates( outListCandidate );
         return true;
     }
 
-    bool GuardDemoComponent::lockBest()
+    bool GuardDemoComponent::lockOnBestTarget()
     {
         float3                  eye{};
         float3                  forward{};
         vector<LockOnCandidate> listCandidate;
-        if ( readEyeAndCandidates( eye, forward, listCandidate ) == false )
+        if ( tryGetEyeAndCandidates( eye, forward, listCandidate ) == false )
             return false;
         const bool bLocked = _lockOn.pickBest( eye, forward, listCandidate ) != 0;
         refreshLockedTarget();
         return bLocked;
     }
 
-    void GuardDemoComponent::cycleLock( int32 direction )
+    void GuardDemoComponent::cycleLockOnTarget( int32 direction )
     {
         float3                  eye{};
         float3                  forward{};
         vector<LockOnCandidate> listCandidate;
-        if ( readEyeAndCandidates( eye, forward, listCandidate ) == false )
+        if ( tryGetEyeAndCandidates( eye, forward, listCandidate ) == false )
             return;
         (void)_lockOn.cycle( eye, forward, listCandidate, direction ); // 그쪽에 없으면 그대로다
         refreshLockedTarget();
     }
 
-    void GuardDemoComponent::releaseLock()
+    void GuardDemoComponent::clearLockOn()
     {
         _lockOn.release();
         refreshLockedTarget();

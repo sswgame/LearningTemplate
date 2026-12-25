@@ -241,7 +241,7 @@ namespace sw
         [[nodiscard]] AccountLinkResult linkAccount( StreamConnectionHandle connection, AccountID accountID );
         /** @brief 계정의 연결을 닫고 서비스들에 `onAccountLeft` 를 알립니다. */
         void               unlinkAccount( AccountID accountID );
-        [[nodiscard]] bool findConnection( AccountID accountID, StreamConnectionHandle& outConnection ) const;
+        [[nodiscard]] bool tryGetConnection( AccountID accountID, StreamConnectionHandle& outConnection ) const;
         /** @brief 알림을 보냅니다. Message 프레임은 `[종류 u16][몸]` 이며, 종류는 영역에 0x80..0xFF 를 더한 값입니다. 그 계정이 이 프로세스에 없으면 false 입니다. */
         bool sendPush( AccountID accountID, uint16 kind, const BitWriter& body );
         /**
@@ -320,7 +320,7 @@ namespace sw
         /** @brief 요청 하나를 창 @p key 로 세고, 판정이 오면 `dispatchRequest` 로 넘깁니다. */
         void recordRequest( string_view key, const SharedWindowLimit& limit, WaitingRequest&& waiting );
         /** @brief 셈의 판정으로 요청을 거절하거나 서비스에 넘깁니다. 그사이 연결이 닫혔으면 버립니다. 연결 상태(계정 · 리슨)는 지금 값을 본다. */
-        void dispatchRequest( const WaitingRequest& waiting, const SharedWindowReply& windowReply );
+        void dispatchRequest( const WaitingRequest& waiting, const SharedWindowDecision& windowReply );
         /**
          * @brief `[kVersionMismatch u16][서버 스키마 해시 u64]` 로 답합니다. 둘 다 리틀 엔디언 고정 형식입니다.
          * @details `respondError` 는 자세한 몸을 `BitWriter` 로 받아 비트 배치를 그 형식에 맡깁니다. 이 답은 어느 빌드도 바이트로 읽어야 하므로 `ByteOrderCodec` 로 직접 씁니다.

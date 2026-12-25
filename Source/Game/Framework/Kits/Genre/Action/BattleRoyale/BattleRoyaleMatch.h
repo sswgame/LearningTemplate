@@ -19,7 +19,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLoadout.h"
-#include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLootSpot.h"
+#include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLootSpawnPoint.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleZone.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionProgress.h"
@@ -32,7 +32,7 @@ namespace sw
 {
     struct BattleRoyaleStepTag;
     /** @brief 배틀로얄 판의 고정 걸음 수입니다(`BattleRoyaleMatch::kFixedStep`). */
-    using BattleRoyaleStep = StepCount<BattleRoyaleStepTag>;
+    using BattleRoyaleStepCount = StepCount<BattleRoyaleStepTag>;
 
     class Archive;
     class BattleRoyaleCatalog;
@@ -42,7 +42,7 @@ namespace sw
     /** @brief 한 사람입니다. 번호는 `MatchState` 참가자 번호와 같습니다. */
     struct BattleRoyalePlayer
     {
-        HealthStateMachine  _healthMachine{};
+        HealthStateMachine  _healthStateMachine{};
         InteractionProgress _revive{}; ///< 이 사람을 살리는 진행(팀원이 붙는다)
         BattleRoyaleLoadout _loadout;
         Inventory           _inventory; ///< 슬롯 수와 무게 한도가 장비(`_loadout`)에서 나오므로 장비 뒤에 선언한다
@@ -55,11 +55,11 @@ namespace sw
 
         BattleRoyalePlayer( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog );
 
-        bool isAlive() const { return _healthMachine.isAlive(); }
+        bool isAlive() const { return _healthStateMachine.isAlive(); }
         /** @brief 기절시킨 사람입니다. 환경이 기절시켰거나 기절하지 않았으면 없음입니다. */
         optional<int32> findDownedBy() const { return _downedBy >= 0 ? optional<int32>( _downedBy ) : nullopt; }
-        bool            isDowned() const { return _healthMachine.isDowned(); }
-        bool            isDead() const { return _healthMachine.isDead(); }
+        bool            isDowned() const { return _healthStateMachine.isDowned(); }
+        bool            isDead() const { return _healthStateMachine.isDead(); }
     };
 
     /** @brief 떨어진 보급 상자 하나입니다. */
@@ -181,7 +181,7 @@ namespace sw
         /** @brief 카탈로그 설정으로 사람 하나를 만듭니다(체력, 부활, 장비, 가방). 체력 설정이 범위 밖이라 거절되면 false 입니다. */
         [[nodiscard]] bool initializePlayer( BattleRoyalePlayer& outPlayer, int32 team, int32 participant ) const;
         void               stepFixed( StepSeconds step );
-        void               processHealthMachine( int32 player );
+        void               processHealthStateMachine( int32 player );
         void               handleDowned( int32 player, optional<int32> instigator );
         void               handleDeath( int32 player, optional<int32> instigator );
         void               interruptRevive( int32 target, bool bNotify );
@@ -213,7 +213,7 @@ namespace sw
         const ItemCatalog*                    _pItemCatalog;
         const LootCatalog*                    _pLootCatalog;
         PROPERTY( RuntimeState )
-        BattleRoyaleStep _stepCount{}; ///< 진행 중에 돈 고정 걸음 수. 보급 상자 시각을 이것으로 잰다
+        BattleRoyaleStepCount _stepCount{}; ///< 진행 중에 돈 고정 걸음 수. 보급 상자 시각을 이것으로 잰다
         PROPERTY( RuntimeState, Min = 0 )
         int32 _nextSupplyDrop{ 0 }; ///< 다음에 떨어질 보급 상자 시각의 인덱스
     };

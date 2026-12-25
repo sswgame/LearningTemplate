@@ -6,7 +6,7 @@
 
 namespace sw
 {
-    bool LocalStoreRequest::makeInvalidCompletion( const LocalStoreRequest& request, LocalStoreCompletion& outCompletion )
+    bool LocalStoreRequest::tryMakeInvalidCompletion( const LocalStoreRequest& request, LocalStoreCompletion& outCompletion )
     {
         bool bValid = false;
         switch ( request._operation )
@@ -37,7 +37,7 @@ namespace sw
     LocalStoreCompletion LocalStoreRequest::execute( LocalStoreRequest& request, ILocalStoreBackend& storage, const LocalSealContext& sealContext )
     {
         LocalStoreCompletion completion;
-        if ( makeInvalidCompletion( request, completion ) )
+        if ( tryMakeInvalidCompletion( request, completion ) )
             return completion;
         completion = makeCompletion( request, LocalStoreResult::Ok );
         switch ( request._operation )

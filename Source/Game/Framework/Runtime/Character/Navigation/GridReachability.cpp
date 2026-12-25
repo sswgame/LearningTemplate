@@ -29,7 +29,7 @@ namespace sw
         }
     }
 
-    bool GridReachability::makePath( const int2& cell, vector<int2>& outListCell ) const
+    bool GridReachability::tryMakePath( const int2& cell, vector<int2>& outListCell ) const
     {
         outListCell.clear();
         const optional<int32> cellIndex = _topology.findIndex( cell );

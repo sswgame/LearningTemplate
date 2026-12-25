@@ -71,7 +71,7 @@ SW_TEST_CASE( LawCustodyTest, SurrenderServeEscapeAndBail )
     SW_EXPECT_EQUAL( 2, custody.serveDays( kPrisonerID, 1 ) );
 
     SW_REQUIRE_TRUE( custody.escape( kPrisonerID, law ) );
-    SW_EXPECT_TRUE( custody.findStage( kPrisonerID ) == CustodyStage::Free );
+    SW_EXPECT_TRUE( custody.findStage( kPrisonerID ) == CustodyPhase::Free );
     SW_EXPECT_EQUAL( 30, law.getBounty( region ) );
 
     SW_EXPECT_EQUAL( 2, custody.arrest( kPrisonerID, region, law ) );
@@ -81,7 +81,7 @@ SW_TEST_CASE( LawCustodyTest, SurrenderServeEscapeAndBail )
     wallet.setBalance( catalog.getCurrency(), 100 );
     SW_EXPECT_TRUE( custody.payBail( kPrisonerID, wallet ) == CustodyBailResult::Ok );
     SW_EXPECT_EQUAL( 25, static_cast<int32>( wallet.getBalance( catalog.getCurrency() ) ) );
-    SW_EXPECT_TRUE( custody.findStage( kPrisonerID ) == CustodyStage::Free );
+    SW_EXPECT_TRUE( custody.findStage( kPrisonerID ) == CustodyPhase::Free );
 }
 
 SW_TEST_CASE( LawCustodyTest, OnlySentLawmenWatch )
@@ -113,9 +113,9 @@ SW_TEST_CASE( LawCustodyTest, IndefiniteCaptivity )
     Wallet       wallet;
     wallet.setBalance( catalog.getCurrency(), 1000 );
     SW_REQUIRE_TRUE( custody.capture( kPrisonerID, hashed_string{ "keep" } ) ); // 동료 · 몬스터처럼 형기 없이 가둔다
-    SW_EXPECT_TRUE( custody.findStage( kPrisonerID ) == CustodyStage::Jailed );
+    SW_EXPECT_TRUE( custody.findStage( kPrisonerID ) == CustodyPhase::Jailed );
     custody.serveDays( kPrisonerID, 100 );
-    SW_EXPECT_TRUE( custody.findStage( kPrisonerID ) == CustodyStage::Jailed );
+    SW_EXPECT_TRUE( custody.findStage( kPrisonerID ) == CustodyPhase::Jailed );
     SW_EXPECT_TRUE( custody.payBail( kPrisonerID, wallet ) == CustodyBailResult::NoBail );
     SW_EXPECT_TRUE( custody.release( kPrisonerID ) );
 }
@@ -151,7 +151,7 @@ SW_TEST_CASE( LawCustodyTest, StateRemapsObjectIDs )
     LawState     loadedLaw{ catalog };
     SW_REQUIRE_TRUE( loadedCustody.readState( reading ) );
     SW_REQUIRE_TRUE( loadedLaw.readState( reading ) );
-    SW_EXPECT_TRUE( loadedCustody.findStage( 107 ) == CustodyStage::Jailed );
+    SW_EXPECT_TRUE( loadedCustody.findStage( 107 ) == CustodyPhase::Jailed );
 
     vector<uint64> listAfter;
     Archive        again;

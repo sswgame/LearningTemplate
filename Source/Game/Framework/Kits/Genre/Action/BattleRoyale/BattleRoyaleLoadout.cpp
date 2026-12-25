@@ -8,7 +8,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleCatalog.h"
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -63,7 +63,7 @@ namespace sw
             return result;
         result._absorbed = result._damage * pSlot->_pDef->_reduction;
         result._damage -= result._absorbed;
-        if ( DepletingValue::take( pSlot->_durability, damage )._bDepleted == SW_TRUE )
+        if ( DepletionUtil::take( pSlot->_durability, damage )._bDepleted == SW_TRUE )
         {
             *pSlot          = BattleRoyaleArmorSlot{};
             result._bBroken = SW_TRUE;
@@ -126,12 +126,12 @@ namespace sw
             const bool bHelmetSlot   = slotIndex == 0;
             const bool bSlotMatches  = slot._pDef != nullptr && ( slot._pDef->_kind == BattleRoyaleArmorKind::Helmet ) == bHelmetSlot;
             const bool bDurableValid = 0.0f < slot._durability && slot._durability <= ( slot._pDef != nullptr ? slot._pDef->_durability : 0.0f );
-            if ( io.check( bSlotMatches && bDurableValid ) == false )
+            if ( io.validate( bSlotMatches && bDurableValid ) == false )
                 return;
         }
         io.value( _backpackID );
         if ( io.isReading() )
-            io.check( _backpackID.empty() || _pItemCatalog->findFragment<BattleRoyaleBackpackFragment>( _backpackID ) != nullptr );
+            io.validate( _backpackID.empty() || _pItemCatalog->findFragment<BattleRoyaleBackpackFragment>( _backpackID ) != nullptr );
     }
 
 } // namespace sw

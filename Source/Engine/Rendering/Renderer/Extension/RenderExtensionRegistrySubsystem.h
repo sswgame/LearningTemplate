@@ -3,9 +3,9 @@
  * @brief 모듈(게임 · 키트)이 렌더 스레드 확장(`IRenderExtension`)과 씬 프록시(`IExtensionSceneProxy`)를 등록하는 창구입니다.
  * @details 계약은 `IRenderExtension.h` 에 있습니다. 이 레지스트리는 다음을 맡습니다.
  *          - 등록 목록: 확장 객체(소유하지 않음), 프록시(소유함), 프록시 갱신 대기열.
- *          - flush: 등록을 푸는 길(`subscribeExtension` 구독 해제 · `removeProxy`)은 렌더 스레드의 모듈 구간(`RenderScope`)이 끝나기를 기다린 뒤에야 목록을 바꾼다. 그래서 풀린 뒤에는 렌더 스레드가
+ *          - flush: 등록을 푸는 길(`subscribeExtension` 구독 해제 · `removeProxy`)은 렌더 스레드의 모듈 구간(`ScopedExtensionRender`)이 끝나기를 기다린 뒤에야 목록을 바꾼다. 그래서 풀린 뒤에는 렌더 스레드가
  *            그 모듈 코드를 다시 부르지 않고, 모듈이 내려가기 전(등록 객체의 소멸자)에 프록시가 모듈 안에서 소멸한다(언리얼 Live Coding 이 모듈을 내리기 전에 렌더링을 flush 하는 것과 같다).
- *          잠금 순서는 늘 `_runMutex` → `_mutex` 입니다. 렌더 스레드는 `RenderScope` 로 `_runMutex` 를 프레임의 모듈 구간 내내 쥐고 목록은 `_mutex` 로 잠깐만 읽습니다 —
+ *          잠금 순서는 늘 `_runMutex` → `_mutex` 입니다. 렌더 스레드는 `ScopedExtensionRender` 로 `_runMutex` 를 프레임의 모듈 구간 내내 쥐고 목록은 `_mutex` 로 잠깐만 읽습니다 —
  *          그래서 게임 스레드의 등록 · 갱신 올리기(`_mutex` 만)는 렌더 스레드를 막지 않는다.
  *          모듈 구간 안(확장 · 프록시 · 실행 콜백)에서 이 레지스트리의 등록 해제 함수를 부르면 교착합니다.
  */
@@ -34,7 +34,7 @@ namespace sw
     /** @brief 프록시 하나의 번호입니다. 0 은 등록 실패입니다. */
     using ExtensionSceneProxyID = TypedID<struct ExtensionSceneProxyIDTag, uint32>;
     /** @brief 프록시 갱신 함수입니다. 게임 스레드가 값을 캡처해 올리고, 렌더 스레드가 프레임 시작에 프록시에 적용합니다. */
-    using ExtensionProxyUpdateFn = Delegate<void( IExtensionSceneProxy& )>;
+    using ExtensionProxyUpdateFunction = Delegate<void( IExtensionSceneProxy& )>;
 
     /**
      * @class RenderExtensionRegistrySubsystem
@@ -48,19 +48,19 @@ namespace sw
         SW_SUBSYSTEM_NAME( "ExtensionRenderPass" );
 
         /**
-         * @class RenderScope
+         * @class ScopedExtensionRender
          * @brief 렌더 스레드가 프레임의 모듈 구간(확장 훅 → 기록 → 콜백 정리) 동안 잡는 잠금입니다. 이 구간 안에서만 모듈 코드가 불립니다.
          */
-        class RenderScope
+        class ScopedExtensionRender
         {
         public:
-            explicit RenderScope( RenderExtensionRegistrySubsystem& registry )
+            explicit ScopedExtensionRender( RenderExtensionRegistrySubsystem& registry )
                 : _deferredLog{}
                 , _lock{ registry._runMutex }
             {
             }
-            RenderScope( const RenderScope& )            = delete;
-            RenderScope& operator=( const RenderScope& ) = delete;
+            ScopedExtensionRender( const ScopedExtensionRender& )            = delete;
+            ScopedExtensionRender& operator=( const ScopedExtensionRender& ) = delete;
 
         private:
             const ScopedDeferredLog _deferredLog; ///< 잠금보다 먼저 — 구간(기록 · 제출 · 모듈 코드)이 남긴 줄은 놓은 뒤에 쓴다
@@ -82,9 +82,9 @@ namespace sw
         /** @brief 프록시를 풀고 소멸시킵니다. flush 한 뒤이므로 소멸자는 호출한 모듈 안에서 돕니다. 그 프록시에 대기 중인 갱신도 버립니다. 없는 번호면 아무것도 하지 않습니다. */
         void removeProxy( ExtensionSceneProxyID id );
         /** @brief 프록시 갱신을 올립니다. 렌더 스레드가 다음 프레임 시작에 적용합니다. 없는 번호이거나 함수가 비어 있으면 false 입니다. */
-        [[nodiscard]] bool enqueueProxyUpdate( ExtensionSceneProxyID id, ExtensionProxyUpdateFn update );
+        [[nodiscard]] bool enqueueProxyUpdate( ExtensionSceneProxyID id, ExtensionProxyUpdateFunction update );
 
-        // --- 아래는 렌더 스레드가 `RenderScope` 안에서만 부릅니다. ---
+        // --- 아래는 렌더 스레드가 `ScopedExtensionRender` 안에서만 부릅니다. ---
 
         /** @brief 대기 중인 프록시 갱신을 올린 순서대로 적용하고 비웁니다. */
         void applyPendingProxyUpdates();
@@ -93,9 +93,9 @@ namespace sw
          * @details 합친 사본 안의 실행 콜백은 해제가 비우므로(`releaseExtension`) 모듈이 내려간 뒤에 남지 않는다.
          */
         void refreshDeclarations();
-        /** @brief `refreshDeclarations` 가 합친 선언입니다. 해제는 `RenderScope` 가 끝나기를 기다리므로 그 안에서는 바뀌지 않아 참조가 유효합니다. */
+        /** @brief `refreshDeclarations` 가 합친 선언입니다. 해제는 `ScopedExtensionRender` 가 끝나기를 기다리므로 그 안에서는 바뀌지 않아 참조가 유효합니다. */
         [[nodiscard]] const ExtensionPassBuilder& getDeclarations() const { return _mergedDeclaration; }
-        /** @brief 등록된 프록시 포인터를 번호 순서로 복사합니다(`RenderScope` 가 살아 있는 동안 유효하다). */
+        /** @brief 등록된 프록시 포인터를 번호 순서로 복사합니다(`ScopedExtensionRender` 가 살아 있는 동안 유효하다). */
         void copyProxies( vector<IExtensionSceneProxy*>& outList ) const;
         /** @brief 그릴 수 없는 모듈 패스 · 요소의 오류를 키마다 한 번만 남기게 합니다. 처음이면 true 입니다. 키는 호출한 쪽이 정한 글입니다. */
         bool recordFailureOnce( string_view key );
@@ -114,8 +114,8 @@ namespace sw
         };
         struct PendingUpdate
         {
-            ExtensionSceneProxyID  _id{ 0 };
-            ExtensionProxyUpdateFn _update;
+            ExtensionSceneProxyID        _id{ 0 };
+            ExtensionProxyUpdateFunction _update;
         };
 
         /** @brief `subscribeExtension` 의 구독 해제입니다. 렌더 스레드의 모듈 구간이 끝나기를 기다린 뒤 뺀다(flush). 없으면 아무것도 하지 않는다. */
@@ -129,7 +129,7 @@ namespace sw
         vector<PendingUpdate> _listPendingUpdate SW_GUARDED_BY( _mutex );
         IDAllocator<uint32> _proxyIDAllocator    SW_GUARDED_BY( _mutex );
         uint32 _declarationGeneration            SW_GUARDED_BY( _mutex ){ 0 }; ///< 등록 · 해제마다 올라 `_mergedDeclaration` 이 낡았는지 가른다
-        /// 렌더 스레드가 `RenderScope` 안에서 합치고 읽는다. 해제는 `_runMutex` 를 쥔 채 비운다.
+        /// 렌더 스레드가 `ScopedExtensionRender` 안에서 합치고 읽는다. 해제는 `_runMutex` 를 쥔 채 비운다.
         ExtensionPassBuilder _mergedDeclaration;
         uint32               _mergedGeneration{ 0 }; ///< `_mergedDeclaration` 을 합친 때의 `_declarationGeneration`
         OnceKeySet           _failureLogged;         ///< 실패를 알린 키(`recordFailureOnce`)
@@ -154,7 +154,7 @@ namespace sw
 
         bool isRegistered() const { return _id.isValid(); }
         /** @brief 프록시 갱신을 올립니다(값을 캡처한 함수). 렌더 스레드가 다음 프레임 시작에 프록시에 적용합니다. 등록하지 못한 등록이면 false 입니다. */
-        [[nodiscard]] bool update( ExtensionProxyUpdateFn update );
+        [[nodiscard]] bool update( ExtensionProxyUpdateFunction update );
 
     private:
         RenderExtensionRegistrySubsystem& _registry;

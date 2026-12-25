@@ -49,8 +49,8 @@ SW_TEST_CASE( UIViewModelListenerTest, ObserverReleasedDuringDestroyNoticeIsNotC
     first._pOther = &second;
     {
         UIViewModel viewModel;
-        first._subscription  = viewModel.registerObserver( first );
-        second._subscription = viewModel.registerObserver( second );
+        first._subscription  = viewModel.subscribeListener( first );
+        second._subscription = viewModel.subscribeListener( second );
         SW_REQUIRE_TRUE( second._subscription.isActive() );
     }
     SW_EXPECT_EQUAL( 1, first._notifiedCount );
@@ -67,8 +67,8 @@ SW_TEST_CASE( UIViewModelListenerTest, ReleasedObserverIsNotNotified )
     UIViewModelListenerTestInternal::Listener second;
     {
         UIViewModel viewModel;
-        first._subscription  = viewModel.registerObserver( first );
-        second._subscription = viewModel.registerObserver( second );
+        first._subscription  = viewModel.subscribeListener( first );
+        second._subscription = viewModel.subscribeListener( second );
         first._subscription.reset();
     }
     SW_EXPECT_EQUAL( 0, first._notifiedCount );

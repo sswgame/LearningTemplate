@@ -129,7 +129,7 @@ namespace sw
             {
                 if ( enumeratorText.empty() )
                     return nullptr;
-                const string_view leaf = TypeSpelling::scopeLeaf( enumeratorText );
+                const string_view leaf = TypeSpelling::getScopeLeaf( enumeratorText );
                 for ( const ParsedEnumeratorInfo& en : enumInfo._listEnumerator )
                 {
                     if ( en._name == enumeratorText || en._name == leaf )
@@ -286,7 +286,7 @@ namespace sw
                     return b.toString();
                 }
                 // 한정해 적어도(`Mode::Orbit`) 끝 이름을 칸의 타입으로 다시 한정한다 — 적은 한정자가 다른 열거형이어도 칸과 맞춘다.
-                b.appendFormat( "%# %# ::std::decay_t<decltype( %# )>::%#", read, condition._op, read, TypeSpelling::scopeLeaf( condition._value ) );
+                b.appendFormat( "%# %# ::std::decay_t<decltype( %# )>::%#", read, condition._op, read, TypeSpelling::getScopeLeaf( condition._value ) );
                 return b.toString();
             }
 
@@ -834,8 +834,8 @@ namespace sw
     {
         const string registrarName = sanitizeIdentifier( enumInfo._fullyQualifiedName );
 
-        const ParsedEnumeratorInfo* invalidEn = CodeGeneratorInternal::findEnumerator( enumInfo, enumInfo._invalidEnumerator );
-        const ParsedEnumeratorInfo* countEn   = CodeGeneratorInternal::findEnumerator( enumInfo, enumInfo._countEnumerator );
+        const ParsedEnumeratorInfo* pInvalidEn = CodeGeneratorInternal::findEnumerator( enumInfo, enumInfo._invalidEnumerator );
+        const ParsedEnumeratorInfo* pCountEn   = CodeGeneratorInternal::findEnumerator( enumInfo, enumInfo._countEnumerator );
 
         // 열거형마다 맵 초기화를 펼치지 않고 항목 표(이름 · 값 배열) 하나만 낸다. 이름 표 · 값 표 · 인덱스 목록은 런타임이 이 표에서 짓는다(`EnumInfo::createFromDesc`).
         // 값은 숫자로 박지 않고 컴파일러가 계산하게 한다. libclang 의 값은 부호 있는 64 비트라 `uint8` 의 0x80 이 -128 로 적혔고,
@@ -907,8 +907,8 @@ namespace sw
                                 enumInfo._fullyQualifiedName, registrarKey, typeText.view(), tableBuffer.view() );
         outBuffer.appendFormat( "\t\t\tstatic constexpr ::sw::EnumInfoDesc kEnum{ \"%#\", \"%#\", \"%#\", %#, %#, %#, %#, %#, sizeof( E ), std::is_signed_v<std::underlying_type_t<E>>%# };\n",
                                 enumInfo._name, enumInfo._fullyQualifiedName, _moduleName, enumInfo._listEnumerator.empty() ? "{}" : "kArrEntry",
-                                bHasRedirect ? "kArrRedirect" : "{}", invalidEn != nullptr ? CodeEmit::quoted( invalidEn->_name ) : string( "nullptr" ),
-                                countEn != nullptr ? CodeEmit::quoted( countEn->_name ) : string( "nullptr" ), enumInfo._bIsBitFlag ? "true" : "false", aliases.view() );
+                                bHasRedirect ? "kArrRedirect" : "{}", pInvalidEn != nullptr ? CodeEmit::quoted( pInvalidEn->_name ) : string( "nullptr" ),
+                                pCountEn != nullptr ? CodeEmit::quoted( pCountEn->_name ) : string( "nullptr" ), enumInfo._bIsBitFlag ? "true" : "false", aliases.view() );
         outBuffer.appendFormat( "\t\t\treturn kEnum;\n\t\t}\n\t};\n\tstatic ::sw::EnumRegistrar s_%#_registrar{ &Registrar<%#>::getDesc };\n\n", registrarName, registrarKey );
     }
 
@@ -1243,19 +1243,19 @@ namespace sw
         vector<Level>              listLevel;
         listLevel.push_back( Level{ CodeGeneratorInternal::makeContainerKindExpr( root._containerKind ), root._typeName, _session._typeNameMap.normalize( root._elementTypeName ),
                                     _session._typeNameMap.normalize( root._keyTypeName ), wrapperType } );
-        const ParsedContainerNode* node         = root._elementNested.get();
+        const ParsedContainerNode* pNode        = root._elementNested.get();
         ContainerKind              previousKind = root._containerKind;
         int32                      depth        = 1;
         // 깊이 한도는 두지 않는다 — 단계마다 앞 단계의 원소 형식 별칭(`NestC<프로퍼티>_<깊이>`)을 잇는 반복이라 몇 겹이든 같다. 예전 한도(3)는 넘는 단계를 조용히 잘랐다.
-        while ( node != nullptr && node->_bIsContainer )
+        while ( pNode != nullptr && pNode->_bIsContainer )
         {
             emit.linef( "using NestC%#_%# = typename NestC%#_%#::%#;", propIndex, depth, propIndex, depth - 1,
                         CodeGeneratorInternal::getElementTypeMember( previousKind ) );
             // 안쪽 단계의 키 이름은 정규화하지 않는다(예전 출력과 같다).
-            listLevel.push_back( Level{ CodeGeneratorInternal::makeContainerKindExpr( node->_containerKind ), node->_typeName, _session._typeNameMap.normalize( node->_elementTypeName ), node->_keyTypeName,
-                                        makeWrapperType( node->_containerType, depth ) } );
-            previousKind = node->_containerKind;
-            node         = node->_elementNested.get();
+            listLevel.push_back( Level{ CodeGeneratorInternal::makeContainerKindExpr( pNode->_containerKind ), pNode->_typeName, _session._typeNameMap.normalize( pNode->_elementTypeName ), pNode->_keyTypeName,
+                                        makeWrapperType( pNode->_containerType, depth ) } );
+            previousKind = pNode->_containerKind;
+            pNode        = pNode->_elementNested.get();
             ++depth;
         }
         for ( size_t level = listLevel.size(); level-- > 0; )

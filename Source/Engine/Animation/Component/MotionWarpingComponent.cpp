@@ -15,12 +15,12 @@
 
 namespace sw
 {
-    MotionWarpingBinding::MotionWarpingBinding( MotionWarpingComponent& owner )
+    MotionWarpingRootMotionModifier::MotionWarpingRootMotionModifier( MotionWarpingComponent& owner )
         : _owner{ owner }
     {
     }
 
-    void MotionWarpingBinding::modifyRootMotion( const SkeletalAnimatorComponent& animator, RootMotionFrame& inoutFrame )
+    void MotionWarpingRootMotionModifier::modifyRootMotion( const SkeletalAnimatorComponent& animator, RootMotionFrame& inoutFrame )
     {
         _owner.warpRootMotion( animator, inoutFrame );
     }

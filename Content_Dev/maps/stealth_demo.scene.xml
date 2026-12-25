@@ -90,7 +90,7 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="1,0,5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.6,0.3,0.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-					<StealthBodyComponent _localID="8802144070180011007" />
+					<StealthCorpseComponent _localID="8802144070180011007" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -99,7 +99,7 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="40,0,40" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.6,0.3,0.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-					<StealthBodyComponent _localID="8802144070180011008" />
+					<StealthCorpseComponent _localID="8802144070180011008" />
 				</_listComponent>
 			</GameObject>
 		</entity>

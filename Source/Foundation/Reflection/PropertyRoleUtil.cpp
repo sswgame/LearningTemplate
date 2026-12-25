@@ -24,39 +24,39 @@ namespace sw
             template <typename T>
             static bool blend( const void* pFrom, const void* pTo, const float32 alpha, void* pOut )
             {
-                const T& from = *static_cast<const T*>( pFrom );
-                const T& to   = *static_cast<const T*>( pTo );
-                T&       out  = *static_cast<T*>( pOut );
+                const T& from     = *static_cast<const T*>( pFrom );
+                const T& to       = *static_cast<const T*>( pTo );
+                T&       outValue = *static_cast<T*>( pOut );
                 // bool 은 Interp 역할이 없어 `pickBlend` 가 이 함수를 인스턴스화하지 않는다
                 if constexpr ( std::is_floating_point_v<T> )
                 {
-                    out = MathUtil::lerpDelta( from, to, static_cast<T>( alpha ) );
+                    outValue = MathUtil::lerpDelta( from, to, static_cast<T>( alpha ) );
                 }
                 else if constexpr ( std::is_integral_v<T> )
                 {
                     const float64 mixed = MathUtil::lerpDelta( static_cast<float64>( from ), static_cast<float64>( to ), static_cast<float64>( alpha ) );
-                    out                 = static_cast<T>( mixed < 0.0 ? mixed - 0.5 : mixed + 0.5 );
+                    outValue            = static_cast<T>( mixed < 0.0 ? mixed - 0.5 : mixed + 0.5 );
                 }
                 else if constexpr ( std::is_same_v<T, quaternion> )
                 {
-                    out = quaternion::slerp( from, to, alpha );
+                    outValue = quaternion::slerp( from, to, alpha );
                 }
                 else if constexpr ( std::is_same_v<T, Radians> )
                 {
-                    out = from + ( to - from ) * alpha; // 감지 않는 직선 보간이다 — float32 각 칸이던 때와 같은 값(키가 정한 경로를 따른다)
+                    outValue = from + ( to - from ) * alpha; // 감지 않는 직선 보간이다 — float32 각 칸이던 때와 같은 값(키가 정한 경로를 따른다)
                 }
                 else
                 {
-                    out = T::lerp( from, to, alpha );
+                    outValue = T::lerp( from, to, alpha );
                 }
                 return true;
             }
 
-            using BlendFn = bool ( * )( const void* pFrom, const void* pTo, float32 alpha, void* pOut );
+            using BlendFunction = bool ( * )( const void* pFrom, const void* pTo, float32 alpha, void* pOut );
 
             /** @brief Interp 역할 줄이면 그 타입의 섞기, 아니면 nullptr 입니다. 섞지 않는 타입(글 · 핸들)은 `blend<T>` 를 인스턴스화하지 않는다. */
             template <typename T, bool bInterp>
-            static constexpr BlendFn pickBlend()
+            static constexpr BlendFunction pickBlend()
             {
                 if constexpr ( bInterp )
                     return &blend<T>;
@@ -65,9 +65,9 @@ namespace sw
             }
 
             /** @brief 섞을 수 있는 내장 타입이면 그 함수, 아니면 nullptr 입니다. 목록은 `ReflectBuiltins.xxx` 의 Interp 역할 하나다(파서의 `PROPERTY( Interp )` 검사와 같은 칸). */
-            static BlendFn findBlend( const PropertyInfo& prop )
+            static BlendFunction findBlend( const PropertyInfo& prop )
             {
-                static constexpr BlendFn kArrBlend[] = {
+                static constexpr BlendFunction kArrBlend[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) pickBlend<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::Interp )>(),
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
@@ -75,7 +75,7 @@ namespace sw
                 static_assert( SW_COUNT_OF( kArrBlend ) == static_cast<size_t>( ReflectBuiltinIndex::kCount ), "kArrBlend must have one row per ReflectBuiltins.xxx type" );
                 if ( prop._bIsContainer == SW_TRUE || prop._bIsBitField == SW_TRUE )
                     return nullptr;
-                const ReflectBuiltinIndex builtinIndex = prop.resolveValueFacts( TypeRegistry::getBound() )._builtinIndex;
+                const ReflectBuiltinIndex builtinIndex = prop.resolveValueTypes( TypeRegistry::getBound() )._builtinIndex;
                 return builtinIndex < ReflectBuiltinIndex::kCount ? kArrBlend[static_cast<size_t>( builtinIndex )] : nullptr;
             }
 
@@ -109,8 +109,8 @@ namespace sw
 
     bool PropertyRoleUtil::applyInterpolated( const PropertyInfo& prop, const MutableObjectAddress instance, const ValueAddress from, const ValueAddress to, const float32 alpha )
     {
-        const PropertyRoleUtilInternal::BlendFn pBlend            = PropertyRoleUtilInternal::findBlend( prop );
-        const bool                              bBlendUnavailable = pBlend == nullptr || instance.get() == nullptr || from.get() == nullptr || to.get() == nullptr;
+        const PropertyRoleUtilInternal::BlendFunction pBlend            = PropertyRoleUtilInternal::findBlend( prop );
+        const bool                                    bBlendUnavailable = pBlend == nullptr || instance.get() == nullptr || from.get() == nullptr || to.get() == nullptr;
         if ( bBlendUnavailable )
             return false;
         return pBlend( from.get(), to.get(), alpha, prop.getRawPointer( instance.get() ) );
@@ -120,7 +120,7 @@ namespace sw
     {
         for ( const PropertyInfo& prop : type.getProperties() )
         {
-            const PropertyRoleUtilInternal::BlendFn pBlend = PropertyRoleUtilInternal::findBlend( prop );
+            const PropertyRoleUtilInternal::BlendFunction pBlend = PropertyRoleUtilInternal::findBlend( prop );
             if ( pBlend != nullptr )
                 (void)pBlend( prop.getRawPointer( from.get() ), prop.getRawPointer( to.get() ), alpha, prop.getRawPointer( out.get() ) );
         }

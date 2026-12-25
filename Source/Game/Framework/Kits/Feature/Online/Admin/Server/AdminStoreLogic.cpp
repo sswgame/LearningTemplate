@@ -15,11 +15,11 @@
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
-#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailCampaign.h"
+#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailStore.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
-#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -34,17 +34,17 @@ namespace sw
     namespace
     {
         /** @brief 운영자 등급(`admin_role`) 키 `<계정 16진>` 입니다. */
-        struct AdminRoleKeyShape
+        struct AdminRoleKeyLayout
         {
             static constexpr const utf8* kLayout = "%x";
         };
-        using AdminRoleKey = ServiceKey<AdminRoleKeyShape>;
+        using AdminRoleKey = ServiceKey<AdminRoleKeyLayout>;
 
         struct AdminStoreLogicInternal
         {
             static constexpr const utf8* kGMSenderName     = "mail.sender.gm";
             static constexpr const utf8* kIdempotencyScope = "gm"; ///< GM 명령의 멱등 기록 범위. 주인은 명령을 낸 운영자 계정이다
-            /// 일괄 우편 한 통이 붙이는 쓰기 상한(우편 · 보낸 기록 · 보낸 색인 · 만료 색인 · 알림, `ServiceMail::stageSend`). GM 우편은 발행이라 맡김 분개가 없다
+            /// 일괄 우편 한 통이 붙이는 쓰기 상한(우편 · 보낸 기록 · 보낸 색인 · 만료 색인 · 알림, `ServiceMailStore::stageSend`). GM 우편은 발행이라 맡김 분개가 없다
             static constexpr int32 kMaxBulkMailWriteCount = 5;
             static constexpr int32 kAuditWriteCount       = 2; ///< 감사 기록 · 그 TTL 색인(`ServiceAuditLog::stageEntry`)
             static constexpr int32 kMaxRollbackScanPages  = 8; ///< 대상이 없는 내역 쪽을 한 요청에서 건너뛰는 상한. 넘으면 빈 쪽과 다음 커서를 돌려준다
@@ -103,7 +103,7 @@ namespace sw
             static ServiceMailMessage makeGMMail( const AdminCommand& command, AccountID recipient, string idempotencyKey )
             {
                 const AdminRequest& request = command._request;
-                ServiceMailMessage  message = ServiceMail::makeMintMessage( recipient, std::move( idempotencyKey ), command._now );
+                ServiceMailMessage  message = ServiceMailStore::makeMintMessage( recipient, std::move( idempotencyKey ), command._now );
                 message._listAttachment     = request._listAttachment;
                 message._titleKey           = request._titleKey;
                 message._body               = request._body;
@@ -145,7 +145,7 @@ namespace sw
                 const LedgerHolder            account   = LedgerHolder::makeAccount( request._accountID );
                 const optional<LedgerAssetID> assetID   = LedgerAssetID::tryParse( request._assetID.getText() ); // 명령 검사(`isValidCommand`)가 거른 id 다
                 LedgerBalance                 before;
-                if ( assetID.has_value() == false || Ledger::readBalance( connection, account, *assetID, before ) != ServiceStoreResult::Ok )
+                if ( assetID.has_value() == false || LedgerStore::readBalance( connection, account, *assetID, before ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 const bool            bRefund = bGrant == false && request._bRefund == SW_TRUE;
                 LedgerTransferRequest transfer{ command._policy };
@@ -161,9 +161,9 @@ namespace sw
                 else
                     transfer.addPosting( account, LedgerHolder::makeSink(), request._assetID, magnitude );
                 LedgerTransferResult serviceResult;
-                const LedgerResult   staged = Ledger::stageTransfer( connection, transfer, inoutTransaction, serviceResult );
+                const LedgerResult   staged = LedgerStore::stageTransfer( connection, transfer, inoutTransaction, serviceResult );
                 if ( staged != LedgerResult::Ok )
-                    return Ledger::toRequestResult<AdminResult>( staged );
+                    return LedgerStore::toRequestResult<AdminResult>( staged );
                 int64 after = before._amount;
                 for ( const LedgerTransferResult::HolderBalance& holderBalance : serviceResult._listHolderBalance )
                 {
@@ -195,25 +195,25 @@ namespace sw
                 if ( roleCheck != AdminResult::Ok )
                     return roleCheck;
                 ServiceSanctionState state;
-                if ( ServiceSanction::readState( connection, request._accountID, state ) != ServiceStoreResult::Ok )
+                if ( ServiceSanctionStore::readState( connection, request._accountID, state ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 inoutAudit._before = formatSanction( state );
                 // 자기 상한보다 긴 제재는 풀거나 줄이지도 못한다(Operator 가 Super 의 장기 제재를 덮어쓰지 않는다)
                 if ( instigatorRole < AdminRole::Super && state._arrUntil[request._sanctionKind] > command._now + command._roleLimit.getMaxSanction( instigatorRole, request._sanctionKind ) )
                     return rejectForRole( connection, command, "role-limit", outReply );
                 // 풀렸거나 끝난 종류를 새로 거는 것은 새 제재라 이의 신청 횟수를 다시 센다. 걸린 채 늘리거나 줄이면 같은 제재다.
-                if ( ServiceSanction::isActive( state, request._sanctionKind, command._now ) == false )
+                if ( ServiceSanctionStore::isActive( state, request._sanctionKind, command._now ) == false )
                     state._arrAppealCount[request._sanctionKind] = 0;
                 state._arrUntil[request._sanctionKind] = getStoredUntil( request );
                 if ( request._reasonCode.empty() == false )
                     state._reasonCode = request._reasonCode;
-                ServiceSanction::stageWrite( inoutTransaction, request._accountID, state );
+                ServiceSanctionStore::stageWrite( inoutTransaction, request._accountID, state );
                 inoutAudit._action = "admin.sanction";
                 inoutAudit._after  = formatSanction( state );
                 outReply._sanction = state;
                 // 저장한 값으로 본다 - 영구 정지는 요청의 시각이 지났어도 영구로 남는다
                 const bool bLoginKind     = request._sanctionKind == ServiceSanctionKind::Suspend || request._sanctionKind == ServiceSanctionKind::Ban;
-                const bool bLocksAccount  = bLoginKind && ServiceSanction::isActive( state, request._sanctionKind, command._now );
+                const bool bLocksAccount  = bLoginKind && ServiceSanctionStore::isActive( state, request._sanctionKind, command._now );
                 outReply._bRevokeSessions = bLocksAccount ? SW_TRUE : SW_FALSE;
                 return AdminResult::Ok;
             }
@@ -232,17 +232,17 @@ namespace sw
                 if ( roleCheck != AdminResult::Ok )
                     return roleCheck;
                 ServiceSanctionState state;
-                if ( ServiceSanction::readState( connection, request._accountID, state ) != ServiceStoreResult::Ok )
+                if ( ServiceSanctionStore::readState( connection, request._accountID, state ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 inoutAudit._before             = formatScoped( state, request );
-                const UnixMilliseconds current = ServiceSanction::getScopedUntil( state, request._scopedKind, request._sanctionScope, {}, command._now );
+                const UnixMilliseconds current = ServiceSanctionStore::getScopedUntil( state, request._scopedKind, request._sanctionScope, {}, command._now );
                 if ( instigatorRole < AdminRole::Super && current > command._now + command._roleLimit.getMaxScopedSanction( instigatorRole, request._scopedKind ) )
                     return rejectForRole( connection, command, "role-limit", outReply );
-                if ( ServiceSanction::setScoped( state, request._scopedKind, request._sanctionScope, request._until, command._now ) == false )
+                if ( ServiceSanctionStore::setScoped( state, request._scopedKind, request._sanctionScope, request._until, command._now ) == false )
                     return AdminServiceResult::fail( OnlineError::kCapExceeded );
                 if ( request._reasonCode.empty() == false )
                     state._reasonCode = request._reasonCode;
-                ServiceSanction::stageWrite( inoutTransaction, request._accountID, state );
+                ServiceSanctionStore::stageWrite( inoutTransaction, request._accountID, state );
                 inoutAudit._action = "admin.sanction.scoped";
                 inoutAudit._after  = formatScoped( state, request );
                 outReply._sanction = state;
@@ -255,7 +255,7 @@ namespace sw
             static string formatScoped( const ServiceSanctionState& state, const AdminRequest& request )
             {
                 StringBuilder<constant::buffer::kMax256> text;
-                const UnixMilliseconds                   until = ServiceSanction::getScopedUntil( state, request._scopedKind, request._sanctionScope, {}, UnixMilliseconds{} );
+                const UnixMilliseconds                   until = ServiceSanctionStore::getScopedUntil( state, request._scopedKind, request._sanctionScope, {}, UnixMilliseconds{} );
                 text.appendFormat( "scope=%# kind=%# until=%#", request._sanctionScope, static_cast<uint32>( request._scopedKind ), until.count() );
                 return text.toString();
             }
@@ -265,7 +265,7 @@ namespace sw
                 const AdminRequest&          request = command._request;
                 ServiceChannelOperatorRecord record;
                 uint64                       version = 0;
-                if ( ServiceSanction::readOperator( connection, request._accountID, record, version ) != ServiceStoreResult::Ok )
+                if ( ServiceSanctionStore::readOperator( connection, request._accountID, record, version ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 const bool bHas = VectorUtil::contains( record._listChannel, request._channelNumber );
                 if ( request._bAssign == SW_TRUE && bHas == false )
@@ -278,7 +278,7 @@ namespace sw
                 {
                     VectorUtil::removeValue( record._listChannel, request._channelNumber );
                 }
-                ServiceSanction::stageOperator( inoutTransaction, request._accountID, record, version );
+                ServiceSanctionStore::stageOperator( inoutTransaction, request._accountID, record, version );
                 inoutAudit._action = "admin.channel.operator";
                 StringBuilder<constant::buffer::kMax64> after;
                 after.appendFormat( "channel=%# assign=%#", request._channelNumber, static_cast<uint32>( request._bAssign ) );
@@ -298,9 +298,9 @@ namespace sw
                     string             key = keyBuilder.toString();
                     string             mailKey;
                     bool               bReplayed = false;
-                    const LedgerResult staged    = ServiceMail::stageSend( connection, makeGMMail( command, recipient, std::move( key ) ), inoutTransaction, mailKey, bReplayed );
+                    const LedgerResult staged    = ServiceMailStore::stageSend( connection, makeGMMail( command, recipient, std::move( key ) ), inoutTransaction, mailKey, bReplayed );
                     if ( staged != LedgerResult::Ok )
-                        return Ledger::toRequestResult<AdminResult>( staged );
+                        return LedgerStore::toRequestResult<AdminResult>( staged );
                     outReply._processedCount += bReplayed ? 0 : 1;
                 }
                 inoutAudit._action = "admin.bulk_mail";
@@ -523,8 +523,8 @@ namespace sw
                         StringBuilder<constant::buffer::kMax64> keyBuilder;
                         keyBuilder.appendFormat( "gm.%#.%#", ServiceKeyUtil::makeHex64( command._adminID ), ServiceKeyUtil::makeHex64( command._keyLow ) );
                         string             key  = keyBuilder.toString();
-                        const LedgerResult sent = ServiceMail::stageSend( connection, makeGMMail( command, request._accountID, std::move( key ) ), inoutTransaction, mailKey, bReplayed );
-                        staged                  = Ledger::toRequestResult<AdminResult>( sent );
+                        const LedgerResult sent = ServiceMailStore::stageSend( connection, makeGMMail( command, request._accountID, std::move( key ) ), inoutTransaction, mailKey, bReplayed );
+                        staged                  = LedgerStore::toRequestResult<AdminResult>( sent );
                         // 우편 키는 멱등 키의 낮은 절반만 쓴다(저장 키 형식). 같은 키의 재전송은 위 멱등 기록이 이미 답했으므로 여기서 보낸 기록이 있으면 높은 절반만 다른 다른 명령이다 — 조용히 합치지 않고 거절한다
                         if ( sent == LedgerResult::Ok && bReplayed )
                             staged = AdminServiceResult::fail( OnlineError::kInvalidRequest );
@@ -601,7 +601,7 @@ namespace sw
                         // 입장 금지는 들어가는 곳(서버 · 채널)에만 건다. 대화방 범위는 채팅 금지뿐이다
                         const bool bPlace = StringUtil::startsWith( request._sanctionScope, "server." ) || StringUtil::startsWith( request._sanctionScope, "channel." );
                         const bool bKind  = request._scopedKind == ServiceScopedSanctionKind::ChatMute || ( request._scopedKind == ServiceScopedSanctionKind::EntryBan && bPlace );
-                        return ServiceSanction::isValidScope( request._sanctionScope ) && bKind;
+                        return ServiceSanctionStore::isValidScope( request._sanctionScope ) && bKind;
                     }
                     case AdminMethod::SetChannelOperator::kID:
                     {
@@ -653,7 +653,7 @@ namespace sw
              * @brief 계정 하나를 조회합니다. 계정 id 가 없으면 표시 이름으로 계정 키트의 이름 색인에서 찾으므로 접속하지 않은 계정도 찾습니다.
              * @details 찾은 계정 id 와 공개 신원은 `_identity` 에 담는다. 접속 여부는 서비스가 이 프로세스의 디렉터리로 채운다.
              */
-            static AdminServiceResult lookup( IServiceStoreConnection& connection, const AdminCommand& command, AdminReply& outReply )
+            static AdminServiceResult readAccountDetail( IServiceStoreConnection& connection, const AdminCommand& command, AdminReply& outReply )
             {
                 const AdminRequest& request   = command._request;
                 AccountID           accountID = request._accountID; // 이름으로 찾으면 찾은 id 로 바뀐다(요청 전체를 복사하지 않는다)
@@ -678,16 +678,16 @@ namespace sw
                 }
                 outReply._identity._accountID = accountID;
                 const LedgerHolder account    = LedgerHolder::makeAccount( accountID );
-                if ( Ledger::listBalances( connection, account, outReply._listBalance ) != ServiceStoreResult::Ok )
+                if ( LedgerStore::listBalances( connection, account, outReply._listBalance ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
-                if ( ServiceSanction::readState( connection, accountID, outReply._sanction ) != ServiceStoreResult::Ok )
+                if ( ServiceSanctionStore::readState( connection, accountID, outReply._sanction ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 uint64 roleVersion = 0;
                 if ( AdminStoreLogic::readRole( connection, accountID, outReply._targetRole, roleVersion ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 vector<LedgerJournalEntry> listEntry;
                 string                     ignoredCursor;
-                if ( Ledger::listHistory( connection, account, "", AdminProtocol::kMaxLookupCount, listEntry, ignoredCursor ) != ServiceStoreResult::Ok )
+                if ( LedgerStore::listHistory( connection, account, "", AdminProtocol::kMaxLookupCount, listEntry, ignoredCursor ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 for ( const LedgerJournalEntry& entry : listEntry )
                 {
@@ -727,7 +727,7 @@ namespace sw
                 string              cursor  = request._cursor;
                 if ( cursor.empty() )
                 {
-                    const optional<string> first = Ledger::tryMakeHistoryCursor( account, request._end );
+                    const optional<string> first = LedgerStore::tryMakeHistoryCursor( account, request._end );
                     if ( first.has_value() == false )
                         return ServiceStoreResult::Invalid;
                     cursor = *first;
@@ -736,14 +736,14 @@ namespace sw
                 {
                     vector<LedgerJournalEntry> listEntry;
                     string                     nextCursor;
-                    const ServiceStoreResult   listed = Ledger::listHistory( connection, account, cursor, AdminProtocol::kMaxRollbackCount, listEntry, nextCursor );
+                    const ServiceStoreResult   listed = LedgerStore::listHistory( connection, account, cursor, AdminProtocol::kMaxRollbackCount, listEntry, nextCursor );
                     if ( listed != ServiceStoreResult::Ok )
                         return listed;
                     for ( LedgerJournalEntry& entry : listEntry )
                     {
                         if ( entry._time < request._start )
                             return ServiceStoreResult::Ok; // 최근 것부터라 뒤는 모두 기간 앞이다
-                        if ( entry._time >= request._end || Ledger::findRevertBlock( entry ) == LedgerRevertBlock::Rollback )
+                        if ( entry._time >= request._end || LedgerStore::findRevertBlock( entry ) == LedgerRevertBlockReason::Rollback )
                             continue;
                         const bool bHasAsset = request._assetID.getText().empty() ||
                                                ContainerUtil::containsIf( entry._listPosting, [&request]( const LedgerPosting& posting )
@@ -776,13 +776,13 @@ namespace sw
             static LedgerTransferRequest makeRevertTransfer( const AdminCommand& command, const LedgerJournalEntry& entry )
             {
                 LedgerTransferRequest transfer{ command._policy };
-                transfer._journalKey     = Ledger::makeRevertKey( entry._journalKey );
-                transfer._reason         = Ledger::kRevertReason;
+                transfer._journalKey     = LedgerStore::makeRevertKey( entry._journalKey );
+                transfer._reason         = LedgerStore::kRevertReason;
                 transfer._memo           = command._request._memo.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
                 transfer._time           = command._now;
                 transfer._instigatorID   = command._adminID;
                 transfer._instigatorKind = LedgerInstigatorKind::Admin;
-                Ledger::addReversePosting( entry, transfer );
+                LedgerStore::addReversePosting( entry, transfer );
                 return transfer;
             }
 
@@ -794,31 +794,31 @@ namespace sw
                                           const LedgerTransferRequest& transfer, AdminRollbackStatus& outStatus )
             {
                 outStatus = AdminRollbackStatus::Ready;
-                switch ( Ledger::findRevertBlock( entry ) )
+                switch ( LedgerStore::findRevertBlock( entry ) )
                 {
-                    case LedgerRevertBlock::AccountDeletion:
+                    case LedgerRevertBlockReason::AccountDeletion:
                     {
                         outStatus = AdminRollbackStatus::AccountDeletion;
                         return true;
                     }
-                    case LedgerRevertBlock::Escrow:
+                    case LedgerRevertBlockReason::Escrow:
                     {
                         outStatus = AdminRollbackStatus::Escrow;
                         return true;
                     }
-                    case LedgerRevertBlock::ItemInstance:
+                    case LedgerRevertBlockReason::ItemInstance:
                     {
                         outStatus = AdminRollbackStatus::ItemInstance;
                         return true;
                     }
-                    case LedgerRevertBlock::Rollback:
-                    case LedgerRevertBlock::None:
+                    case LedgerRevertBlockReason::Rollback:
+                    case LedgerRevertBlockReason::None:
                     {
                         break;
                     }
                 }
                 LedgerJournalEntry       reversed;
-                const ServiceStoreResult found = Ledger::findJournal( connection, transfer._journalKey, reversed );
+                const ServiceStoreResult found = LedgerStore::findJournal( connection, transfer._journalKey, reversed );
                 if ( found == ServiceStoreResult::Ok )
                 {
                     outStatus = AdminRollbackStatus::AlreadyReverted;
@@ -870,7 +870,7 @@ namespace sw
                             return &balance;
                     }
                     LedgerBalance stored;
-                    if ( Ledger::readBalance( connection, holder, assetID, stored ) != ServiceStoreResult::Ok )
+                    if ( LedgerStore::readBalance( connection, holder, assetID, stored ) != ServiceStoreResult::Ok )
                         return nullptr;
                     listNext.push_back( RollbackBalance{ assetID, holder._accountID, stored._amount } );
                     return &listNext.back();
@@ -923,19 +923,19 @@ namespace sw
                         return AdminServiceResult{ AdminResult::Ok };
                     ServiceTransaction   transaction;
                     LedgerTransferResult moved;
-                    LedgerResult         result = Ledger::stageTransfer( attempt, transfer, transaction, moved );
+                    LedgerResult         result = LedgerStore::stageTransfer( attempt, transfer, transaction, moved );
                     if ( result == LedgerResult::Ok && moved._bReplayed == SW_FALSE )
                     {
                         ServiceAuditEntry audit;
                         audit._instigator = ServiceAuditLog::makeOperatorInstigator( command._adminID );
                         audit._subject    = ServiceAuditLog::makeAccountInstigator( command._request._accountID );
-                        audit._action     = Ledger::kRevertReason;
+                        audit._action     = LedgerStore::kRevertReason;
                         audit._before     = entry._journalKey;
                         audit._after      = transfer._journalKey;
                         audit._memo       = command._request._memo;
                         audit._time       = command._now;
                         ServiceAuditLog::stageEntry( transaction, audit, command._keyHigh, command._keyLow ^ Hash::compute( transfer._journalKey, TextCase::Exact ) );
-                        result = Ledger::commitTransfer( attempt, transaction, transfer, moved );
+                        result = LedgerStore::commitTransfer( attempt, transaction, transfer, moved );
                     }
                     if ( result == LedgerResult::Conflict )
                         return nullopt;
@@ -998,7 +998,7 @@ namespace sw
                     if ( line._status == AdminRollbackStatus::Ready && simulateRollback( connection, transfer, listBalance, line._status ) == false )
                         return AdminServiceResult::fail( OnlineError::kUnavailable );
                 }
-                if ( bApply && Ledger::listBalances( connection, LedgerHolder::makeAccount( accountID ), outReply._listBalance ) != ServiceStoreResult::Ok )
+                if ( bApply && LedgerStore::listBalances( connection, LedgerHolder::makeAccount( accountID ), outReply._listBalance ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 return AdminResult::Ok;
             }
@@ -1009,7 +1009,7 @@ namespace sw
     {
         ServiceTransaction transaction;
         transaction.erase( getRoleTable(), AdminRoleKey{ accountID }.view() );
-        transaction.erase( ServiceSanction::getOperatorTable(), AdminRoleKey{ accountID }.view() ); // 키 모양이 같다(`<계정 16진>`)
+        transaction.erase( ServiceSanctionStore::getOperatorTable(), AdminRoleKey{ accountID }.view() ); // 키 모양이 같다(`<계정 16진>`)
         const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
         if ( committed != ServiceStoreResult::Ok )
             return committed;
@@ -1099,7 +1099,7 @@ namespace sw
         if ( AdminMethod::isForwardedMethod( command._method ) )
             return AdminStoreLogicInternal::finish( outReply, AdminResult::Ok ); // 등급과 형식만 확인했다. 효과와 감사 기록은 서비스가 넘긴 키트(서버 디렉터리, 라이브 운영)가 쓴다
         if ( command._method == AdminMethod::LookupAccount::kID )
-            return AdminStoreLogicInternal::finish( outReply, AdminStoreLogicInternal::lookup( connection, command, outReply ) );
+            return AdminStoreLogicInternal::finish( outReply, AdminStoreLogicInternal::readAccountDetail( connection, command, outReply ) );
         if ( command._method == AdminMethod::ListAudit::kID )
         {
             const ServiceStoreResult listed = ServiceAuditLog::listEntries( connection, command._request._subject, command._request._cursor, command._request._maxCount,

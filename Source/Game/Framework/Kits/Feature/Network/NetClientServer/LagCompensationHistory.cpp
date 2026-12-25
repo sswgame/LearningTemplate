@@ -54,7 +54,7 @@ namespace sw
         return frames;
     }
 
-    bool LagCompensationHistory::sampleAt( float64 tick, uint32 netObjectID, LagRecord& outRecord ) const
+    bool LagCompensationHistory::trySampleAt( float64 tick, uint32 netObjectID, LagRecord& outRecord ) const
     {
         const optional<FramePair> frames = findFrames( tick );
         if ( frames.has_value() == false )

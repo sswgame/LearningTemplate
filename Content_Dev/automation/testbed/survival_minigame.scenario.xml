@@ -32,7 +32,7 @@
 	<Expect watch="Object.Exists" target="Shambler_Leg_L" equals="1"/>
 	<WaitUntil watch="Survival.CanStrike" target="Player" equals="1" timeoutFrames="60"/>
 	<Tap slot="Key.J" hold="1"/>
-	<WaitUntil watch="Object.Property" target="Shambler" key="ThreatComponent._damageTaken" equals="50" timeoutFrames="30"/>
+	<WaitUntil watch="Object.Property" target="Shambler" key="InfectedComponent._damageTaken" equals="50" timeoutFrames="30"/>
 	<WaitUntil watch="Survival.CanStrike" target="Player" equals="1" timeoutFrames="60"/>
 	<Tap slot="Key.J" hold="1"/>
 	<WaitUntil watch="Survival.Kills" target="Player" equals="1" timeoutFrames="30"/>
@@ -42,11 +42,11 @@
 	<Variable name="gv_gore" value="0"/>
 	<WaitUntil watch="Survival.CanStrike" target="Player" equals="1" timeoutFrames="60"/>
 	<Tap slot="Key.K" hold="1"/>
-	<WaitUntil watch="Object.Property" target="Straggler" key="ThreatComponent._legDamageTaken" equals="40" timeoutFrames="30"/>
+	<WaitUntil watch="Object.Property" target="Straggler" key="InfectedComponent._legDamageTaken" equals="40" timeoutFrames="30"/>
 	<Expect watch="SkeletalDismemberment.SeveredCount" target="Straggler" equals="0"/>
 	<WaitUntil watch="Survival.CanStrike" target="Player" equals="1" timeoutFrames="60"/>
 	<Tap slot="Key.J" hold="1"/>
-	<WaitUntil watch="Object.Property" target="Straggler" key="ThreatComponent._damageTaken" equals="50" timeoutFrames="30"/>
+	<WaitUntil watch="Object.Property" target="Straggler" key="InfectedComponent._damageTaken" equals="50" timeoutFrames="30"/>
 	<WaitUntil watch="Survival.CanStrike" target="Player" equals="1" timeoutFrames="60"/>
 	<Tap slot="Key.J" hold="1"/>
 	<WaitUntil watch="Survival.Kills" target="Player" equals="2" timeoutFrames="30"/>

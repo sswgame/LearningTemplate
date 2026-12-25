@@ -16,7 +16,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHICompiledGraphicsStages.h"
 #include "Engine/Rendering/Graphics/RHI/RHIRenderResource.h"
-#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanPhysicalDeviceProbe.h"
+#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanPhysicalDeviceCapabilities.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanPhysicalDeviceRank.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIRequiredVersion.h"
 
@@ -565,7 +565,7 @@ SW_TEST_CASE( RHIProgramBinaryTableTest, FileRoundTripAndRejection )
     SW_REQUIRE_TRUE( loaded.load( bytes, 100u ).has_value() );
     uint32        binaryFormat{ 0 };
     vector<uint8> binary;
-    SW_REQUIRE_TRUE( loaded.tryFind( 7u, binaryFormat, binary ) );
+    SW_REQUIRE_TRUE( loaded.tryGet( 7u, binaryFormat, binary ) );
     SW_EXPECT_EQUAL( 0x87u, binaryFormat );
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( binary.size() ) );
     SW_EXPECT_EQUAL( 4u, static_cast<uint32>( loaded.getByteCount() ) );
@@ -602,16 +602,16 @@ SW_TEST_CASE( RHIProgramBinaryTableTest, ReplacesRemovesAndStaysWithinTheLimit )
     table.remove( 1u );
     uint32        binaryFormat{ 0 };
     vector<uint8> binary;
-    SW_EXPECT_FALSE( table.tryFind( 1u, binaryFormat, binary ) );
+    SW_EXPECT_FALSE( table.tryGet( 1u, binaryFormat, binary ) );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( table.getByteCount() ) );
 
     table.store( 2u, 1u, vector<uint8>( 5u, uint8{ 1 } ) );
     table.store( 3u, 1u, vector<uint8>( 5u, uint8{ 1 } ) ); // 10 > 8 — 앞 항목을 비운다
-    SW_EXPECT_FALSE( table.tryFind( 2u, binaryFormat, binary ) );
-    SW_EXPECT_TRUE( table.tryFind( 3u, binaryFormat, binary ) );
+    SW_EXPECT_FALSE( table.tryGet( 2u, binaryFormat, binary ) );
+    SW_EXPECT_TRUE( table.tryGet( 3u, binaryFormat, binary ) );
     table.store( 4u, 1u, vector<uint8>( 9u, uint8{ 1 } ) ); // 상한보다 큰 한 장은 넣지 않는다
-    SW_EXPECT_FALSE( table.tryFind( 4u, binaryFormat, binary ) );
-    SW_EXPECT_TRUE( table.tryFind( 3u, binaryFormat, binary ) );
+    SW_EXPECT_FALSE( table.tryGet( 4u, binaryFormat, binary ) );
+    SW_EXPECT_TRUE( table.tryGet( 3u, binaryFormat, binary ) );
 }
 
 /** @brief [RHIAvailabilityTest] 다른 백엔드: 지금 것이 아니고 이 플랫폼에서 되는 것이다. Windows 는 DX12 ↔ DX11, Linux 는 Vulkan ↔ OpenGL 이다 */
@@ -619,19 +619,19 @@ SW_TEST_CASE( RHIAvailabilityTest, OtherBackendFitsThePlatform )
 {
     sw::RHIBackend other{};
 #if defined( SW_PLATFORM_WINDOWS )
-    SW_REQUIRE_TRUE( sw::RHIAvailability::findOtherBackend( sw::RHIBackend::DirectX12, other ) );
+    SW_REQUIRE_TRUE( sw::RHIAvailability::tryGetOtherBackend( sw::RHIBackend::DirectX12, other ) );
     SW_EXPECT_TRUE( other == sw::RHIBackend::DirectX11 );
-    SW_REQUIRE_TRUE( sw::RHIAvailability::findOtherBackend( sw::RHIBackend::Vulkan, other ) );
+    SW_REQUIRE_TRUE( sw::RHIAvailability::tryGetOtherBackend( sw::RHIBackend::Vulkan, other ) );
     SW_EXPECT_TRUE( other == sw::RHIBackend::DirectX12 );
 #elif defined( SW_PLATFORM_LINUX )
-    SW_REQUIRE_TRUE( sw::RHIAvailability::findOtherBackend( sw::RHIBackend::Vulkan, other ) );
+    SW_REQUIRE_TRUE( sw::RHIAvailability::tryGetOtherBackend( sw::RHIBackend::Vulkan, other ) );
     SW_EXPECT_TRUE( other == sw::RHIBackend::OpenGL );
-    SW_REQUIRE_TRUE( sw::RHIAvailability::findOtherBackend( sw::RHIBackend::OpenGL, other ) );
+    SW_REQUIRE_TRUE( sw::RHIAvailability::tryGetOtherBackend( sw::RHIBackend::OpenGL, other ) );
     SW_EXPECT_TRUE( other == sw::RHIBackend::Vulkan );
 #elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
     // 백엔드가 하나뿐인 플랫폼(Android Vulkan · 웹 WebGPU)은 건너갈 곳이 없다.
     SW_EXPECT_EQUAL( size_t{ 1 }, static_cast<size_t>( sw::RHIAvailability::getPlatformBackendOrder().size() ) );
-    SW_EXPECT_FALSE( sw::RHIAvailability::findOtherBackend( sw::RHIAvailability::getPlatformBackendOrder()[0], other ) );
+    SW_EXPECT_FALSE( sw::RHIAvailability::tryGetOtherBackend( sw::RHIAvailability::getPlatformBackendOrder()[0], other ) );
 #else
     #error "Unsupported platform"
 #endif
@@ -727,9 +727,9 @@ SW_TEST_CASE( VulkanPhysicalDeviceRankTest, CPUIsAlwaysLast )
 namespace
 {
     /** @brief 하한을 딱 넘는 가짜 물리 장치 값입니다(데스크톱 GPU 처럼 ARM 드라이버가 아니고 지연 할당 메모리가 없다). */
-    VulkanPhysicalDeviceProbe makeFloorProbe()
+    VulkanPhysicalDeviceCapabilities makeFloorProbe()
     {
-        using Probe = VulkanPhysicalDeviceProbe;
+        using Probe = VulkanPhysicalDeviceCapabilities;
         Probe probe;
         probe._maxComputeWorkGroupInvocations             = RHICapabilities::kMinComputeWorkGroupInvocations;
         probe._maxComputeWorkGroupSizeX                   = RHICapabilities::kMinComputeWorkGroupInvocations;
@@ -759,7 +759,7 @@ namespace
  */
 SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, RejectsDeviceBelowFloor )
 {
-    using Probe = VulkanPhysicalDeviceProbe;
+    using Probe = VulkanPhysicalDeviceCapabilities;
     SW_EXPECT_TRUE( makeFloorProbe().findMissingRequirement() == nullptr );
 
     Probe probe                           = makeFloorProbe();
@@ -837,7 +837,7 @@ SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, RejectsDeviceBelowFloor )
  */
 SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, ClassifiesMobileGPUTraits )
 {
-    using Probe = VulkanPhysicalDeviceProbe;
+    using Probe = VulkanPhysicalDeviceCapabilities;
     Probe probe = makeFloorProbe();
     SW_EXPECT_TRUE( probe.isFastIndirectDraw() );
     SW_EXPECT_FALSE( probe.isTileBasedRenderer( false ) );
@@ -861,7 +861,7 @@ SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, ClassifiesMobileGPUTraits )
  */
 SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, PicksTransferOnlyQueueFamily )
 {
-    using Probe                = VulkanPhysicalDeviceProbe;
+    using Probe                = VulkanPhysicalDeviceCapabilities;
     constexpr uint32 kGraphics = Probe::kQueueGraphics | Probe::kQueueCompute | Probe::kQueueTransfer;
     constexpr uint32 kCompute  = Probe::kQueueCompute | Probe::kQueueTransfer;
     constexpr uint32 kSparse   = 0x00000008; // VK_QUEUE_SPARSE_BINDING_BIT — 전송 전용 패밀리가 함께 낼 수 있다

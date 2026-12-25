@@ -11,11 +11,11 @@ SW_TEST_FILE_BEGIN( TestUserSettingsFileEntry )
 
 namespace
 {
-    /** @brief 엔진 판 @p engineXML 위에 게임 판 @p gameXML 을 덧붙인 스키마입니다. */
-    void loadEngineAndGame( sw::UserSettingsSchema& schema, const char* engineXML, const char* gameXML )
+    /** @brief 엔진 판 @p pEngineXML 위에 게임 판 @p pGameXML 을 덧붙인 스키마입니다. */
+    void loadEngineAndGame( sw::UserSettingsSchema& schema, const char* pEngineXML, const char* pGameXML )
     {
-        SW_REQUIRE_TRUE( schema.loadFromDetachedText( engineXML, "engine" ) );
-        SW_REQUIRE_TRUE( schema.loadFromDetachedText( gameXML, "game" ) );
+        SW_REQUIRE_TRUE( schema.loadFromDetachedText( pEngineXML, "engine" ) );
+        SW_REQUIRE_TRUE( schema.loadFromDetachedText( pGameXML, "game" ) );
     }
 
     const sw::UserSettingsFileEntry* findEntry( const sw::UserSettingsFileContent& content, const char* pKey )

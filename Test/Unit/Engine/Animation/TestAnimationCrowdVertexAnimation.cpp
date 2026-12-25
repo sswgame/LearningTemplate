@@ -147,12 +147,12 @@ SW_TEST_CASE( AnimationCrowdVertexAnimationTest, LateAssignedMeshBecomesCrowdSki
     SW_EXPECT_TRUE( pMesh->getCrowdMode() == AnimationCrowdMode::Own ); // 아직 메시가 없다
 
     pMesh->setMesh( rig._mesh );
-    SW_EXPECT_TRUE( pMesh->getSkinSourceMesh() == rig._mesh );
+    SW_EXPECT_TRUE( pMesh->findSkinSourceMesh() == rig._mesh );
     pMesh->updateCrowdMembership( crowd );
     SW_EXPECT_TRUE( pMesh->getCrowdMode() == AnimationCrowdMode::Solo ); // 나눌 포즈 작업이 없어 혼자지만 공유 판정에 들었다
 
     pMesh->setMesh( nullptr );
-    SW_EXPECT_TRUE( pMesh->getSkinSourceMesh() == nullptr );
+    SW_EXPECT_TRUE( pMesh->findSkinSourceMesh() == nullptr );
     SW_EXPECT_TRUE( pMesh->getCrowdMode() == AnimationCrowdMode::Own );
     pMesh->updateCrowdMembership( crowd );
     SW_EXPECT_TRUE( pMesh->shouldShareCrowdPose() );

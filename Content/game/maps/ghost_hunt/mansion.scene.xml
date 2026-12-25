@@ -3,9 +3,9 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
+	<gameObjects>
 		<!-- 화면 카메라 — 디렉터가 답하는 초점을 비스듬히 위에서 따라간다(FollowCameraComponent). -->
-		<entity id="1" name="GameCamera">
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -30,8 +30,8 @@
 					                      _minFarPlane="120" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Moon">
+		</node>
+		<node id="2" name="Moon">
 			<GameObject _schemaVersion="0" _name="Moon" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
@@ -50,8 +50,8 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Ground">
+		</node>
+		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -69,9 +69,9 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 디렉터 → 입력 · 그리기(클라이언트) → HUD 순서로 붙인다. -->
-		<entity id="10" name="Mansion">
+		<node id="10" name="Mansion">
 			<GameObject _schemaVersion="0" _name="Mansion" _bActive="true">
 				<_listComponent>
 					<GhostHuntGameModeComponent _localID="8351720046193582771" _componentName="GhostHuntGameModeComponent"
@@ -107,7 +107,7 @@
 							<entry key="CoinsCollected">GhostHuntCoins</entry>
 						</_arrMansionSound>
 					</GhostHuntGameModeComponent>
-					<GhostHuntAvatarComponent _localID="3366914087250417925" _componentName="GhostHuntAvatarComponent"
+					<GhostHuntViewComponent _localID="3366914087250417925" _componentName="GhostHuntViewComponent"
 					                          _bActive="true"
 					                          _moveAction="Move"
 					                          _lightAction="GhostHunt.Light"
@@ -125,22 +125,22 @@
 					                          _playerColor="0.25,0.75,0.35,1"
 					                          _beamColor="1,0.95,0.7,1">
 						<_arrGhostLook>
-							<entry key="Hidden"><GhostStateLook _bVisible="false" /></entry>
-							<entry key="Visible"><GhostStateLook _bVisible="true" _color="0.4,0.8,0.95,1" /></entry>
-							<entry key="Attacking"><GhostStateLook _bVisible="true" _color="0.95,0.3,0.3,1" /></entry>
-							<entry key="Stunned"><GhostStateLook _bVisible="true" _color="0.95,0.9,0.4,1" /></entry>
-							<entry key="Sucking"><GhostStateLook _bVisible="true" _color="0.95,0.9,0.4,1" /></entry>
-							<entry key="Caught"><GhostStateLook _bVisible="false" /></entry>
+							<entry key="Hidden"><GhostStateVisual _bVisible="false" /></entry>
+							<entry key="Visible"><GhostStateVisual _bVisible="true" _color="0.4,0.8,0.95,1" /></entry>
+							<entry key="Attacking"><GhostStateVisual _bVisible="true" _color="0.95,0.3,0.3,1" /></entry>
+							<entry key="Stunned"><GhostStateVisual _bVisible="true" _color="0.95,0.9,0.4,1" /></entry>
+							<entry key="Sucking"><GhostStateVisual _bVisible="true" _color="0.95,0.9,0.4,1" /></entry>
+							<entry key="Caught"><GhostStateVisual _bVisible="false" /></entry>
 						</_arrGhostLook>
-					</GhostHuntAvatarComponent>
+					</GhostHuntViewComponent>
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent"
 					                        _bActive="true"
 					                        _documentPath="guid:d7251d7015ea49d68a1431dd1d8a352b" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 유령 사냥 — 캠코더로 찍는 화면(VHS). -->
-		<entity id="400" name="CamcorderVhs">
+		<node id="400" name="CamcorderVhs">
 			<GameObject _schemaVersion="0" _name="CamcorderVhs" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _blendRadius="0" _blendWeight="1" _priority="0">
@@ -154,6 +154,6 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

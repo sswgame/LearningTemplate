@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -78,7 +78,7 @@ namespace sw::editor
 
     void RTSMapPanel::drawReload()
     {
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPluginRTSMap", "Reload" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPluginRTSMap", "Reload" ) } ) )
             _viewModel.reload();
     }
 
@@ -113,7 +113,7 @@ namespace sw::editor
         const ImVec2  size{ cell * static_cast<float32>( _viewState._width ), cell * static_cast<float32>( _viewState._height ) };
         EditorWidgets::invisibleButton( "##RTSMapCanvas", EditorSize::measured( size ), ImGuiButtonFlags_MouseButtonLeft );
         const bool bPressed = EditorInputGUI::wasItemClicked();
-        EditorAutomationMarks::record( "rts.map.canvas" );
+        EditorAutomationTags::record( "rts.map.canvas" );
 
         ImDrawList* pDraw = ImGui::GetWindowDrawList();
         // 화면의 아래가 y 0 이다(월드 Z 가 위로 는다)

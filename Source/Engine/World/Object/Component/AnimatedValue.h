@@ -1,6 +1,6 @@
 /**
  * @file AnimatedValue.h
- * @brief 시퀀서 · 트윈 · UI 애니메이션이 움직이는 값 하나(`AnimatedValue`)와, 리플렉션 객체의 프로퍼티 경로를 그 값으로 읽고 쓰는 일(`ReflectedAnimation`)입니다.
+ * @brief 시퀀서 · 트윈 · UI 애니메이션이 움직이는 값 하나(`AnimatedValue`)와, 리플렉션 객체의 프로퍼티 경로를 그 값으로 읽고 쓰는 일(`AnimatedPropertyUtil`)입니다.
  * @details 컴포넌트는 형식을 리플렉션에 등록하면 곧 움직일 수 있다(언리얼 Sequencer 의 프로퍼티 트랙 · 유니티 AnimationClip 바인딩). 리플렉션 칸이 아닌 값(머티리얼 ·
  *          이펙트 파라미터, 위젯 트리)은 그 컴포넌트가 `Component::readAnimatedValue` · `writeAnimatedValue` 를 재정의한다.
  */
@@ -35,7 +35,7 @@ namespace sw
     };
 
     /** @brief 리플렉션 객체의 `필드[.필드…]` 경로를 움직이는 값으로 읽고 쓰는 도우미입니다. */
-    struct SW_API ReflectedAnimation
+    struct SW_API AnimatedPropertyUtil
     {
         /** @brief 성분으로 섞는 내장 타입의 성분 수입니다(실수 1, 벡터 · 색 2 ~ 4, 각도 1). 정수 · 불리언 · 쿼터니언 · 그 밖은 0 입니다. */
         static uint32 findInterpolatedCount( ReflectBuiltinIndex builtinIndex );

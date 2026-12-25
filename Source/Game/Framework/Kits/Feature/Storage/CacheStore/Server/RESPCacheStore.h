@@ -42,7 +42,7 @@ namespace sw
      * @details 저장소가 쓰는 엔드포인트 칸은 `_address` · `_keyPrefix`(모든 키와 채널 앞의 접두어, 예: `game1:`) · `_userName`(비면 `AUTH <비밀번호>`) ·
      *          `_timeout`(요청 하나의 시한 — 넘으면 그 연결을 끊고 다시 연다. 답 순서에 기대므로 하나가 늦으면 뒤의 요청도 모두 늦어진다)이다.
      */
-    struct RESPStoreDesc
+    struct RESPCacheStoreDesc
     {
         CacheEndpoint _endpoint{};                                       ///< 엔드포인트 글을 읽은 값(`CacheEndpoint::parseEndpoint`)
         SecretText    _password{};                                       ///< 비면 AUTH 를 보내지 않는다. 다시 이을 때마다 쓰므로 저장소가 사는 동안 든다
@@ -70,7 +70,7 @@ namespace sw
          * @param transport 이 저장소가 소유합니다. `_ioThreadCount` 는 설정 그대로 둡니다. 0이면 이 저장소가 직접 돌립니다.
          * @param tlsContext 있으면 연결마다 TLS 세션(클라이언트 역할)을 만듭니다.
          */
-        [[nodiscard]] expected<void> initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const RESPStoreDesc& settings,
+        [[nodiscard]] expected<void> initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const RESPCacheStoreDesc& settings,
                                                  unique_ptr<ITLSContext> tlsContext );
 
         uint64 submit( const CacheRequest& request ) override;
@@ -143,7 +143,7 @@ namespace sw
     private:
         const IClock&                               _clock;
         StreamHandlerRelay<RESPCacheStore>          _streamEvents; ///< 전송에 넘기는 처리기(`initialize`). 전송보다 먼저 선언해 나중에 사라진다
-        OnceInit<RESPStoreDesc>                     _settings;
+        OnceInit<RESPCacheStoreDesc>                _settings;
         OnceInit<StreamTransportDesc>               _transportSettings;
         mutable mutex                               _mutex; ///< 두 연결과 받은 메시지를 보호한다. I/O 스레드와 함께 쓴다
         RESPConnection _commandConnection           SW_GUARDED_BY( _mutex );

@@ -2,7 +2,7 @@
 <!--
   서부 평원의 서부극 카탈로그(Game_OpenWorldWestern `WesternCatalog`) — 디렉터 `_westernDataPath` 가 가리킨다.
   말: 품종 둘, 말 먹이(H 돌봄 입력으로 먹인다), 유대. 말 오브젝트의 `WesternHorseComponent::_breed` 가 `<Horse id healthRegenRatio="0.02" healthRegenDelay="3" staminaRegenRatio="0.1" staminaRegenDelay="1" exhaustRatio="0.25">` 다.
-  플레이어(`WesternOutlaw`): 범죄 · 지역 · 추적 · 명예 · 생존 · 사냥. 평원 동쪽 마을(prairie 씬의 `WesternDeedComponent`)이 id 로 쓴다. 빠른 반응을 보이려 신고 · 식는 시간을 짧게 잡았다.
+  플레이어(`WesternOutlaw`): 범죄 · 지역 · 추적 · 명예 · 생존 · 사냥. 평원 동쪽 마을(prairie 씬의 `WesternInteractionComponent`)이 id 로 쓴다. 빠른 반응을 보이려 신고 · 식는 시간을 짧게 잡았다.
   음식(oats · jerky) · 옷(duster) · 사냥 무기(rifle)는 common/data/common.items.xml 의 아이템 조각(WesternFood · WesternClothing · WesternHuntWeapon)이다.
 -->
 <WesternCatalog currency="Dollar" extraHitPenalty="1">
@@ -34,8 +34,8 @@
 	<BondExperience ride="0.5" brush="15" feed="10" calm="5" brushCooldown="6"/>
 	<Survival comfortMin="5" comfortMax="30" coreDrain="1.5" temperatureDrain="0.5" minRegenScale="0.2" deadEyeDrain="20" deadEyeMinimum="10"
 	          healthRegenDelay="4" staminaRegenDelay="1" deadEyeRegenDelay="2" exhaustRatio="0.2"/>
-	<DeadEye level="1" timeScale="0.5" marks="2"/>
-	<DeadEye level="2" timeScale="0.35" marks="3" hunts="2"/>
+	<SlowAim level="1" timeScale="0.5" marks="2"/>
+	<SlowAim level="2" timeScale="0.35" marks="3" hunts="2"/>
 	<!-- 무기 손질: 한 발에 때 20, 100 이면 등급 -1. 총포상에서 $2. -->
 	<WeaponCare foulPerShot="20" dirtyAt="100" starPenalty="1" cleanCost="2"/>
 	<!-- 부동산 · 사업: 술집은 john 만 산다. 새 판의 $20 으로 살 수 있는 값이다. -->

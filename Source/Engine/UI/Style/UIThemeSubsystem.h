@@ -14,7 +14,7 @@
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/UI/Style/UIStyleSheetAssetKind.h"
+#include "Engine/UI/Style/UIStyleSheetAssetType.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

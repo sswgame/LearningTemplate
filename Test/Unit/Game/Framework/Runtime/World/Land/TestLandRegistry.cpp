@@ -31,7 +31,7 @@ namespace
         LandRegistry& land = *static_cast<LandRegistry*>( pValue );
         land.initialize( 2, 2, 1.0f, AbsolutePosition{ float3{ 0.0f, 0.0f, 0.0f } } );
         const uint16 owner = land.registerOwner( hashed_string( "Test.StateSample.Owner" ) );
-        (void)land.claimRect( owner, 0, 0, 0, 0, LandClaim::Blocking ); // 견본이 서지 않으면 전수 테스트가 바이트 차이로 알린다
+        (void)land.claimRect( owner, 0, 0, 0, 0, LandTraversal::Blocking ); // 견본이 서지 않으면 전수 테스트가 바이트 차이로 알린다
     }
 
     SW_TEST_STATE_SAMPLE( LandRegistry, "LandRegistry", &fillLandRegistrySample );

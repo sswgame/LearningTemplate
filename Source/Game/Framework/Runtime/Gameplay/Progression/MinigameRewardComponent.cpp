@@ -89,7 +89,7 @@ namespace sw
         }
         AbilityEffectSpec effect = pAbility->makeOutgoingSpec( pDef );
         effect.setSetByCallerMagnitude( s_amountName, static_cast<float32>( value._amount ) );
-        if ( pAbility->applyGameplayEffectSpecToSelf( effect ).isValid() == false )
+        if ( pAbility->applyEffectSpecToSelf( effect ).isValid() == false )
         {
             SW_LOG_ERROR_ID( "MinigameReward.EffectRejected", "Minigame '%#' result value '%#': effect '%#' was not applied (blocked by the target's tags)", result._minigame.c_str(),
                              value._name.c_str(), reward._effect.c_str() );

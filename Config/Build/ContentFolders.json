@@ -60,7 +60,7 @@
         ".spritelib.xml": "sprites",
         ".tileset.xml": "tilesets",
         ".zone.xml": "zones",
-        ".zonemodule.xml": "zones",
+        ".zonebehavior.xml": "zones",
         ".vehicle.xml": "vehicles",
         ".vfx.xml": "vfx",
         ".lensflare.xml": "lens_flares",

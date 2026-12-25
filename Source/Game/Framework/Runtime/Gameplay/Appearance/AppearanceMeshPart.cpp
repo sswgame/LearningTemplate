@@ -31,7 +31,7 @@ namespace sw
 {
     namespace
     {
-        struct AppearanceMeshAssemblyInternal
+        struct AppearanceMeshPartInternal
         {
             /**
              * @brief 베이크한 메시 캐시의 항목 하나입니다. 결과와 원본을 강한 참조로 쥔다 — 수명은 그리는 유닛(씬)이 아니라 캐시의 예산이다.
@@ -172,7 +172,7 @@ namespace sw
             static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 구운 메시 캐시는 외형 데이터에서 다시 짓는다
             SW_SUBSYSTEM_NAME( "AppearanceBakedMeshSubsystem" );
 
-            using EntryMap = LRUCache<uint64, AppearanceMeshAssemblyInternal::BakedEntry>;
+            using EntryMap = LRUCache<uint64, AppearanceMeshPartInternal::BakedEntry>;
 
             mutable mutex       _mutex;
             EntryMap _mapEntry  SW_GUARDED_BY( _mutex );      ///< 쓴 순서를 함께 든다 — 넣기 · 꺼내기가 가장 최근으로 옮긴다
@@ -193,7 +193,7 @@ namespace sw
                 clearEntries();
                 _hitCount.reset();
             }
-            const utf8* findGameInstanceState() const override
+            const utf8* findGameInstanceStateName() const override
             {
                 ScopedLock<mutex> lock{ _mutex };
                 return _mapEntry.empty() ? nullptr : "baked appearance meshes";
@@ -212,13 +212,13 @@ namespace sw
              * @brief @p budgetBytes 를 넘는 동안 그리는 쪽이 없는 항목을 가장 오래 안 쓴 것부터 뺍니다. @p keepKey 는 방금 넣은 항목이다.
              * @param outListEvicted 뺀 항목 — 부르는 쪽이 잠금을 놓은 뒤 놓는다(메시 하나가 수 MB 이고 GPU 자원까지 놓는다).
              */
-            void evictOverBudgetLocked( uint64 keepKey, uint64 budgetBytes, vector<AppearanceMeshAssemblyInternal::BakedEntry>& outListEvicted ) SW_REQUIRES_LOCK( _mutex )
+            void evictOverBudgetLocked( uint64 keepKey, uint64 budgetBytes, vector<AppearanceMeshPartInternal::BakedEntry>& outListEvicted ) SW_REQUIRES_LOCK( _mutex )
             {
                 // 가장 오래 안 쓴 것부터 한 번 걷는다 — 그리는 쪽이 있는 것만 건너뛴다.
                 auto it = _mapEntry.begin();
                 while ( _cachedBytes > budgetBytes && it != _mapEntry.end() )
                 {
-                    const bool bEvictable = it->_key != keepKey && AppearanceMeshAssemblyInternal::isHeldOutside( it->_value ) == false;
+                    const bool bEvictable = it->_key != keepKey && AppearanceMeshPartInternal::isHeldOutside( it->_value ) == false;
                     if ( bEvictable == false )
                     {
                         ++it;
@@ -243,7 +243,7 @@ namespace sw
     bool AppearanceMeshPart::assemble( const ResolvedAppearance& resolved, vector_reference<const AppearanceMeshPart> listPart, const FitTables* pTables,
                                        const CharacterBoneArray& bindBones, vector<shared_ptr<Mesh>>& outListMesh, string& outReport, FitResult* pOutFitResult )
     {
-        using Internal = AppearanceMeshAssemblyInternal;
+        using Internal = AppearanceMeshPartInternal;
         outListMesh.clear();
         const size_t partCount = listPart.size();
 
@@ -373,7 +373,7 @@ namespace sw
             if ( bBody == false )
                 mergedName.appendFormat( "%#/%#", merge._name.c_str(), section._name.c_str() );
             const hashed_string name = bBody ? section._name : hashed_string( mergedName.view() );
-            merge._listSection.push_back( MeshMergeSectionPick{ section._name, name, section._material.key() } );
+            merge._listSection.push_back( MeshMergeSectionSelection{ section._name, name, section._material.getKey() } );
         }
         return merge;
     }
@@ -400,14 +400,14 @@ namespace sw
         expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( listMergePart, nullptr );
         if ( result.has_value() == false )
             return unexpected( result.error() );
-        // 합친 메시의 LOD 는 여기서 한 번 만든다(조립한 메시라 임포트 LOD 가 없다). 만들지 못하면 buildLODs 가 오류를 남기고 LOD 0 만 그린다.
-        (void)CharacterLODSettings::buildLODs( *result->_mesh, lodSettings, listLODRule );
+        // 합친 메시의 LOD 는 여기서 한 번 만든다(조립한 메시라 임포트 LOD 가 없다). 만들지 못하면 populateLODs 가 오류를 남기고 LOD 0 만 그린다.
+        (void)CharacterLODSettings::populateLODs( *result->_mesh, lodSettings, listLODRule );
         return std::move( result->_mesh );
     }
 
     bool AppearanceBakedMeshCache::tryGet( uint64 key, vector<shared_ptr<Mesh>>& outListMesh )
     {
-        using Internal = AppearanceMeshAssemblyInternal;
+        using Internal = AppearanceMeshPartInternal;
         outListMesh.clear();
         AppearanceBakedMeshSubsystem* const pTable = game::findSubsystem<AppearanceBakedMeshSubsystem>();
         if ( pTable == nullptr )
@@ -431,7 +431,7 @@ namespace sw
 
     void AppearanceBakedMeshCache::store( uint64 key, const vector<shared_ptr<Mesh>>& listMesh, const vector<shared_ptr<Mesh>>& listSource, const vector<IdentityToken>& listSourceContent )
     {
-        using Internal                             = AppearanceMeshAssemblyInternal;
+        using Internal                             = AppearanceMeshPartInternal;
         AppearanceBakedMeshSubsystem* const pTable = game::findSubsystem<AppearanceBakedMeshSubsystem>();
         if ( pTable == nullptr )
             return; // 게임 서비스가 없는 실행 — 기억할 곳이 없다

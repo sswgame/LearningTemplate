@@ -2,7 +2,7 @@
  * @file ServiceAuditedWriteQueue.h
  * @brief 운영 변경(감사 붙은 쓰기)의 요청 태그별 완료 큐입니다. 저장소에 맡기고, 결과를 서비스 결과로 바꿔 쌓고, 커밋됐을 때만 부르는 쪽의 후속(다시 읽기 · 버스 알림)을 부릅니다.
  * @details - 감사 줄과 허락 가드는 `ServiceAuditedWrite::commit` 안에 있다. 이 큐는 그 앞뒤 순서(거절 → 맡김 → 완료 push → Ok 일 때만 후속)만 한 곳에 둔다.
- *          - 완료는 `OnlineServiceCompletion<TResult>`(요청 태그 + 서비스 결과)다. 같은 프로세스는 `takeCompletions`, GM 창(`I*Control`)은 `takeControlCompletions` 로 받는다.
+ *          - 완료는 `OnlineServiceCompletion<TResult>`(요청 태그 + 서비스 결과)다. 같은 프로세스는 `takeCompletions`, GM 창(`I*Control`)은 `pollControlCompletions` 로 받는다.
  *          - 완료 람다가 이 큐의 주소를 잡는다. 큐를 든 서비스는 맡긴 저장소 일이 다 거둬질 때까지 살아 있어야 한다(`ServiceStoreTracker` 와 같은 계약). 서비스 스레드 하나에서만 쓴다.
  */
 #pragma once
@@ -49,13 +49,13 @@ namespace sw
             } );
         }
 
-        void takeCompletions( vector<Completion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
+        void takeCompletions( vector<Completion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
 
         /** @brief GM 창의 완료입니다. 변경은 Ok 아니면 공통 범주로 끝나므로 범주 코드만 넘깁니다. */
-        void takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion )
+        void pollControlCompletions( vector<ServiceControlCompletion>& outListCompletion )
         {
             vector<Completion> listCompletion;
-            _completionBuffer.moveAllTo( listCompletion );
+            _completionBuffer.takeAll( listCompletion );
             for ( const Completion& completion : listCompletion )
             {
                 outListCompletion.push_back( ServiceControlCompletion{ completion._requestTag, completion._result._errorCode } );

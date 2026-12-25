@@ -86,14 +86,14 @@ namespace sw
         bool                      operator==( const LedgerHolder& other ) const;
         bool                      operator!=( const LedgerHolder& other ) const { return ( *this == other ) == false; }
 
-        /** @brief 분개 내용 해시(`Ledger` 의 멱등 비교)의 재료를 씁니다. 저장된 해시와 맞아야 하므로 꼴을 바꾸지 않는다. 읽는 쪽은 없다. */
+        /** @brief 분개 내용 해시(`LedgerStore` 의 멱등 비교)의 재료를 씁니다. 저장된 해시와 맞아야 하므로 꼴을 바꾸지 않는다. 읽는 쪽은 없다. */
         static void write( BitWriter& outWriter, const LedgerHolder& holder );
     };
 
     /**
      * @class LedgerAssetID
      * @brief 원장 글자 규칙(`[0-9a-z_.-]`, 1..`LedgerConstant::kMaxAssetIDSize`)을 지난 자산 id 이거나 빈 id 입니다. 규칙 밖 글로는 만들 수 없습니다(`tryParse`).
-     * @details 언리얼 `FUniqueNetIdRepl` · 유니티 Services `PlayerId` 처럼 식별자를 검증된 값 형식으로 둔다. 원장 잔액 질의(`Ledger::readBalance` · `listBalancePage`)와
+     * @details 언리얼 `FUniqueNetIdRepl` · 유니티 Services `PlayerId` 처럼 식별자를 검증된 값 형식으로 둔다. 원장 잔액 질의(`LedgerStore::readBalance` · `listBalancePage`)와
      *          이동 다리(`LedgerPosting`) · 거래 항목(`LedgerAssetAmount`) · 와이어 요청 칸(`GuildAssetRequest` · `GuildWithdrawalGrantRequest` · `AdminRequest`)이 이 형식이라,
      *          글을 넘기는 쪽이 검사를 빼먹으면 컴파일에서 멈춘다. 상점 카탈로그(가격 · 지급은 `LedgerAssetAmount`, 재원 목록)와 영수증 줄도 이 형식이다.
      *          와이어 · 저장소 읽기는 읽기 검사(`validateRead`)가 규칙 밖 글을 거절한다 — 스키마 결합형 읽기(`LayoutSerializer::read`)와 이진 · 글 읽기 공통 끝이
@@ -167,7 +167,7 @@ namespace sw
         PROPERTY()
         LedgerHolder _to{};
         PROPERTY()
-        LedgerAssetID _assetID{}; ///< 빈 id 는 원장이 이동 앞에서 거절한다(`Ledger::stageTransfer`)
+        LedgerAssetID _assetID{}; ///< 빈 id 는 원장이 이동 앞에서 거절한다(`LedgerStore::stageTransfer`)
         PROPERTY()
         int64 _amount{ 0 };
 
@@ -177,7 +177,7 @@ namespace sw
 
     /**
      * @brief 자산 하나와 그 수량(1 이상)입니다. 거래 항목 · 우편 첨부 · 상점 상품의 가격 · 지급(`<Price asset amount>` · `<Grant asset amount>`)이 이 형식이다. 온라인 메시지 · 레코드에 스키마 결합형으로 실린다.
-     * @details 규칙 밖 자산 id 는 읽기가 거절하고(`LedgerAssetID::validateRead`), 빈 id · 0 이하 수량은 쓰는 쪽 검사(거래 상태 기계 · `ServiceMail::isValidMessage` · 상품 카탈로그 읽기)가 거절한다.
+     * @details 규칙 밖 자산 id 는 읽기가 거절하고(`LedgerAssetID::validateRead`), 빈 id · 0 이하 수량은 쓰는 쪽 검사(거래 상태 기계 · `ServiceMailStore::isValidMessage` · 상품 카탈로그 읽기)가 거절한다.
      *          계정 잔액은 음수(빚)가 될 수 있고 레코드 판을 들어 따로 `LedgerBalance` 다.
      *          상품 카탈로그 읽기(`OfferCatalog`)가 `XMLFields::readProperties` 로 읽어 키트 DLL 이 `StaticType()` 을 부르므로 내보낸다.
      */
@@ -340,8 +340,8 @@ namespace sw
         static constexpr int32 kMaxReasonSize              = 32;
         static constexpr int32 kMaxMemoSize                = 256;
         static constexpr int32 kMaxJournalKeySize          = 200;
-        static constexpr int32 kMaxJournalScopeSize        = 32; ///< `makeFromToken` 의 범위(`rcpt.<스토어>` · `mail.claim`) 길이
-        /// `makeFromToken` 이 16 진으로 펴는 토큰 바이트(83). 범위 상한 + '/' + 16 진이 분개 키 상한에 들도록 키 상한에서 낸다 — 와이어(청약철회 거래 id)가 받은 토큰은 언제나 원장 키가 된다.
+        static constexpr int32 kMaxJournalScopeSize        = 32; ///< `tryMakeFromToken` 의 범위(`rcpt.<스토어>` · `mail.claim`) 길이
+        /// `tryMakeFromToken` 이 16 진으로 펴는 토큰 바이트(83). 범위 상한 + '/' + 16 진이 분개 키 상한에 들도록 키 상한에서 낸다 — 와이어(청약철회 거래 id)가 받은 토큰은 언제나 원장 키가 된다.
         static constexpr int32 kMaxTokenBytes = ( kMaxJournalKeySize - 1 - kMaxJournalScopeSize ) / 2;
     };
 
@@ -466,10 +466,10 @@ namespace sw
         /** @brief 클라이언트 멱등 키(128 비트)로 `<범위>/<16 진 32>` 키를 만듭니다. */
         static string makeFromIdempotency( string_view scope, uint64 keyHigh, uint64 keyLow );
         /** @brief 바깥 토큰(영수증 거래 id, 우편 키, 거래 id)으로 `<범위>/<토큰 바이트의 16 진>` 키를 만듭니다. 범위가 틀리거나(`kMaxJournalScopeSize` 초과 포함) 토큰이 비거나 `kMaxTokenBytes` 를 넘으면 false 입니다. 만든 키는 늘 `kMaxJournalKeySize` 안입니다. */
-        [[nodiscard]] static bool makeFromToken( string_view scope, string_view token, string& outKey );
+        [[nodiscard]] static bool tryMakeFromToken( string_view scope, string_view token, string& outKey );
         static string             makeAccountScope( uint64 accountID );    ///< `acct.<16 진 16>`
         static string             makeAdminScope( uint64 adminAccountID ); ///< `gm.<16 진 16>`
-        /** @brief 범위 규칙(`[0-9a-z_.]`, 1..`LedgerConstant::kMaxJournalScopeSize`)에 맞으면 true 입니다. `makeFromToken` 이 같은 규칙으로 거른다. */
+        /** @brief 범위 규칙(`[0-9a-z_.]`, 1..`LedgerConstant::kMaxJournalScopeSize`)에 맞으면 true 입니다. `tryMakeFromToken` 이 같은 규칙으로 거른다. */
         [[nodiscard]] static bool isValidScope( string_view scope );
         /** @brief 분개 키 규칙(저장소 키 글자, 1..`LedgerConstant::kMaxJournalKeySize`, 앞뒤가 아닌 `/` 하나 이상)에 맞으면 true 입니다. */
         [[nodiscard]] static bool isValid( string_view journalKey );

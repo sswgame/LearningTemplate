@@ -118,7 +118,7 @@ namespace sw
         void setShadowExtent( float32 extent );
 
         /** @brief 그림자 카메라를 원점에서 얼마나 뒤로 뺄지입니다. */
-        float32 getShadowDistance() const { return _shadowDistance; }
+        float32 getShadowCameraOffset() const { return _shadowDistance; }
         /** @brief 그림자 카메라 거리를 설정합니다. */
         void setShadowDistance( float32 distance );
 

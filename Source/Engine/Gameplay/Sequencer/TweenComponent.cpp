@@ -86,7 +86,7 @@ namespace sw
             if ( sample._bStarted == false )
                 continue;
             string_view path;
-            Component*  pTarget = ReflectedAnimation::findComponent( getOwner(), active._desc._path, path );
+            Component*  pTarget = AnimatedPropertyUtil::findComponent( getOwner(), active._desc._path, path );
             if ( pTarget != nullptr && active._bCaptured == false )
                 active._bCaptured = pTarget->readAnimatedValue( path, active._from );
             const bool bUsable = pTarget != nullptr && active._bCaptured;

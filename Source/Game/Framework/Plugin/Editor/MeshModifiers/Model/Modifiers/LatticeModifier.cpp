@@ -15,7 +15,7 @@
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/ModifierGizmoLogic.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/ModifierGizmoMath.h"
 
 #include "shared/mesh/mesh_modifier_math.hlsli" // 격자 상자 좌표 식(GPU mesh_modifier.hlsli 와 한 벌)
 
@@ -283,7 +283,7 @@ namespace sw::editor
         MeshModifier::setComponent( mirroredDelta, mirrorAxisIndex, -MeshModifier::getComponent( delta, mirrorAxisIndex ) );
         for ( const int32 index : listIndex )
         {
-            const optional<int32> mirrorIndex = ModifierGizmoLogic::findMirrorIndex( index, _countX, _countY, _countZ, mirrorAxisIndex );
+            const optional<int32> mirrorIndex = ModifierGizmoMath::findMirrorIndex( index, _countX, _countY, _countZ, mirrorAxisIndex );
             if ( mirrorIndex.has_value() == false )
                 continue;
             const bool bSelected = *mirrorIndex == index || VectorUtil::contains( listIndex, *mirrorIndex );
@@ -381,10 +381,10 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_MESH_MODIFIER( LatticeModifier, "lattice", "Lattice (Custom)", "Lattice", SW_MODIFIER_LATTICE );
-    SW_MESH_MODIFIER_PRESET( LatticeFFD2, "ffd2", "FFD 2x2x2", "Lattice", &createLatticePreset<2>, SW_MODIFIER_FFD2 );
-    SW_MESH_MODIFIER_PRESET( LatticeFFD3, "ffd3", "FFD 3x3x3", "Lattice", &createLatticePreset<3>, SW_MODIFIER_FFD3 );
-    SW_MESH_MODIFIER_PRESET( LatticeFFD4, "ffd4", "FFD 4x4x4", "Lattice", &createLatticePreset<4>, SW_MODIFIER_FFD4 );
+    SW_GAME_MESH_MODIFIER( LatticeModifier, "lattice", "Lattice (Custom)", "Lattice", SW_MODIFIER_LATTICE );
+    SW_GAME_MESH_MODIFIER_PRESET( LatticeFFD2, "ffd2", "FFD 2x2x2", "Lattice", &createLatticePreset<2>, SW_MODIFIER_FFD2 );
+    SW_GAME_MESH_MODIFIER_PRESET( LatticeFFD3, "ffd3", "FFD 3x3x3", "Lattice", &createLatticePreset<3>, SW_MODIFIER_FFD3 );
+    SW_GAME_MESH_MODIFIER_PRESET( LatticeFFD4, "ffd4", "FFD 4x4x4", "Lattice", &createLatticePreset<4>, SW_MODIFIER_FFD4 );
 
     /**
      * @brief 스프라이트 사각형 메시(XY 평면)에 2 차원 격자 자유 형태 변형(베른슈타인 FFD)을 거는 모디파이어입니다. Z 는 그대로 둡니다.
@@ -502,7 +502,7 @@ namespace sw::editor
             listOffset[point * kOffsetStride + 1] += delta._y;
             if ( bMirror )
             {
-                const optional<int32> mirror = ModifierGizmoLogic::findMirrorIndex( index, countX, countY, 1, mirrorAxis );
+                const optional<int32> mirror = ModifierGizmoMath::findMirrorIndex( index, countX, countY, 1, mirrorAxis );
                 if ( mirror.has_value() && *mirror != index )
                 {
                     const size_t mirrorPoint = static_cast<size_t>( *mirror );
@@ -533,7 +533,7 @@ namespace sw::editor
         uint32 _offsetsParam;
     };
 
-    SW_MESH_MODIFIER( FFD2DModifier, "ffd2d", "FFD 2D (Sprite)", "Lattice", SW_MODIFIER_FFD2D );
+    SW_GAME_MESH_MODIFIER( FFD2DModifier, "ffd2d", "FFD 2D (Sprite)", "Lattice", SW_MODIFIER_FFD2D );
 } // namespace sw::editor
 
 #include "LatticeModifier.cpp.gen.inl"

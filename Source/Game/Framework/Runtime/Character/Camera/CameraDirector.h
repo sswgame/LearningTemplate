@@ -86,7 +86,7 @@ namespace sw
          * @details 지역의 화면 반응(독가스 · 유황 · 늪 — `TagPostProcessComponent`)이 쓴다. 가중치를 올리고 내리는 것(페이드)은 출처가 하고, 디렉터는 프레임마다 받은 값만 섞는다.
          *          스택(저장 상태)에 넣지 않는다 — 출처가 프레임마다 다시 정한다. 언리얼 PostProcessVolume 의 BlendWeight · 유니티 Volume weight 와 같은 자리다.
          */
-        void setPostProcessOverlay( const ComponentHandle& source, const PostProcessValues& values, float32 weight );
+        void setPostProcessOverlay( const ComponentHandle& source, const PostProcessSettings& values, float32 weight );
         /**
          * @brief 다음 `step` 부터 쓸 사용자 설정(시야각, 흔들림 배율, 머리 흔들림)을 정합니다. 기본값은 바꾸지 않은 상태입니다.
          * @details 디렉터는 전역 변수를 읽지 않는다. 컴포넌트가 `CameraUserSettings::makeFromGlobalVariables` 로 읽어 넣고, 테스트는 값을 직접 넣는다.
@@ -153,9 +153,9 @@ namespace sw
         /** @brief 출처 하나의 후처리 덧칠입니다. */
         struct PostProcessOverlay
         {
-            ComponentHandle   _source{};
-            PostProcessValues _values{};
-            float32           _weight{ 0.0f };
+            ComponentHandle     _source{};
+            PostProcessSettings _values{};
+            float32             _weight{ 0.0f };
         };
 
     private:

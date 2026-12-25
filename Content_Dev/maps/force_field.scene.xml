@@ -23,7 +23,7 @@
 			<GameObject _schemaVersion="0" _name="Session" _bActive="true">
 				<_listComponent>
 					<GameStateComponent _localID="6673597520240684436" />
-					<WeatherDirectorComponent _localID="3377167033740769073" _weatherDataPath="guid:6b8d0f2a4c6e48a0b2d4f6081a3c5e7f" _startWeather="clear" _seed="7" />
+					<WeatherComponent _localID="3377167033740769073" _weatherDataPath="guid:6b8d0f2a4c6e48a0b2d4f6081a3c5e7f" _startWeather="clear" _seed="7" />
 				</_listComponent>
 			</GameObject>
 		</entity>

@@ -34,7 +34,7 @@ namespace sw
 {
     namespace
     {
-        struct SceneAudioInternal
+        struct SceneAudioSubsystemInternal
         {
             /** @brief 직교 카메라의 화면 가로세로비 가정입니다(창 크기를 모르는 자리 — 정확한 반폭은 리스너 컴포넌트로). */
             static constexpr float32 kAssumedAspect = 16.0f / 9.0f;
@@ -143,7 +143,7 @@ namespace sw
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
-        return _listener.addSubscribed( pListener, "Audio listener" );
+        return _listener.subscribe( pListener, "Audio listener" );
     }
 
     Subscription SceneAudioSubsystem::addEmitter( AudioEmitterComponent* pEmitter )
@@ -192,7 +192,7 @@ namespace sw
         if ( _bUpdateEnabled == false )
             return;
         const ScenePhysicsSubsystem& physics = _manager.getSubsystem<ScenePhysicsSubsystem>();
-        update( deltaTime.count(), _manager.getFrameCamera(), physics.findScene3D(), physics.findScene2D() );
+        update( deltaTime.count(), _manager.findFrameCamera(), physics.findScene3D(), physics.findScene2D() );
     }
 
     void SceneAudioSubsystem::update( float32 deltaSeconds, const CameraComponent* pCamera, const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D )
@@ -289,7 +289,7 @@ namespace sw
         bool   bHavePrimary = false;
         for ( AudioListenerComponent* pListener : _listener.getItems() )
         {
-            if ( SceneAudioInternal::isUsable( pListener ) == false )
+            if ( SceneAudioSubsystemInternal::isUsable( pListener ) == false )
                 continue;
             const uint32 listenerIndex = MathUtil::min( pListener->getListenerIndex(), AudioEngine::kMaxListenerCount - 1 );
             // 트랜스폼이 그대로면(월드 변경 번호) 자리 · 앞 · 위를 지난 상태에서 잇는다 — 자리가 같으니 속도는 0 이다. 모드 · 반폭은 세터가 바꾸므로 늘 넣는다.
@@ -297,7 +297,7 @@ namespace sw
             const bool         bPoseUnchanged = pListener->_bHasLastState && version == pListener->_seenTransformVersion;
             AudioListenerState state          = pListener->makeListenerState( bPoseUnchanged );
             if ( bPoseUnchanged == false )
-                state._velocity = SceneAudioInternal::computeVelocity( state._position, pListener->_bHasLastState ? optional<float3>{ pListener->_lastState._position } : nullopt, deltaSeconds );
+                state._velocity = SceneAudioSubsystemInternal::computeVelocity( state._position, pListener->_bHasLastState ? optional<float3>{ pListener->_lastState._position } : nullopt, deltaSeconds );
             pListener->_lastState            = state;
             pListener->_seenTransformVersion = version;
             pListener->_bHasLastState        = true;
@@ -320,11 +320,11 @@ namespace sw
                     continue;
                 AudioListenerState state;
                 state.setPose( pView->getWorldMatrix() );
-                state._velocity = SceneAudioInternal::computeVelocity( state._position, _listCameraPosition[cameraIndex], deltaSeconds );
+                state._velocity = SceneAudioSubsystemInternal::computeVelocity( state._position, _listCameraPosition[cameraIndex], deltaSeconds );
                 if ( pView->isOrthographic() )
                 {
                     state._mode            = AudioSpatialMode::Screen2D;
-                    state._screenHalfWidth = pView->getOrthoHeight() * SceneAudioInternal::kAssumedAspect * 0.5f;
+                    state._screenHalfWidth = pView->getOrthoHeight() * SceneAudioSubsystemInternal::kAssumedAspect * 0.5f;
                 }
                 state._bActive                   = SW_TRUE;
                 _listCameraPosition[cameraIndex] = state._position;
@@ -365,7 +365,7 @@ namespace sw
         _listEmitterSnapshot.clear();
         for ( AudioEmitterComponent* pEmitter : _listEmitterSorted )
         {
-            if ( SceneAudioInternal::isUsable( pEmitter ) )
+            if ( SceneAudioSubsystemInternal::isUsable( pEmitter ) )
                 _listEmitterSnapshot.push_back( pEmitter );
         }
     }
@@ -379,7 +379,7 @@ namespace sw
         const uint32 version          = emitter.getWorldTransformVersion();
         const bool   bUnmoved         = emitter._lastAudioPosition.has_value() && bListenerMoved == false && version == emitter._seenTransformVersion;
         outMotion._position           = bUnmoved ? *emitter._lastAudioPosition : emitter.computeAudioPosition( _primaryListenerPosition );
-        outMotion._velocity           = bUnmoved ? float3{} : SceneAudioInternal::computeVelocity( outMotion._position, emitter._lastAudioPosition, deltaSeconds );
+        outMotion._velocity           = bUnmoved ? float3{} : SceneAudioSubsystemInternal::computeVelocity( outMotion._position, emitter._lastAudioPosition, deltaSeconds );
         emitter._lastAudioPosition    = outMotion._position;
         emitter._seenTransformVersion = version;
     }

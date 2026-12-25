@@ -93,7 +93,7 @@ namespace sw
          */
         uint8 _bDrawIndirectCount{ SW_FALSE };
         /**
-         * @brief 간접 그리기가 직접 그리기와 비슷한 값인지입니다. Mali Job Manager 세대(G57 ~ G78)는 거짓이다(`VulkanPhysicalDeviceProbe::isFastIndirectDraw`).
+         * @brief 간접 그리기가 직접 그리기와 비슷한 값인지입니다. Mali Job Manager 세대(G57 ~ G78)는 거짓이다(`VulkanPhysicalDeviceCapabilities::isFastIndirectDraw`).
          * @details 거짓인 장치는 GPU 컬링 결과를 직접 그리기로 내는 길(모바일 계획 M4)이 쓸 값이다. 데스크톱 백엔드는 참이다.
          */
         uint8 _bFastIndirectDraw{ SW_FALSE };

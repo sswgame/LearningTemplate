@@ -112,7 +112,7 @@ def wrap_long_line(line: str) -> str:
     return "\n".join(list_line) + line[list_end[-1]:]
 
 
-def write_table(root_name: str, culture: str, list_entry: list[tuple[list[tuple[str, str]], list[str]]]) -> str:
+def _write_table(root_name: str, culture: str, list_entry: list[tuple[list[tuple[str, str]], list[str]]]) -> str:
     """표 문서 하나의 글(머리 줄 없이). 항목은 (속성 목록, 출처 목록)이고 출처가 있으면 `<origins><item>` 자식을 단다."""
     list_line = [f'<{root_name} culture="{escape_xml(culture, True)}">']
     if not list_entry:
@@ -175,7 +175,7 @@ def read_sources(path: Path) -> tuple[str, dict[str, SourceRow]]:
     return culture, map_row
 
 
-def write_sources(culture: str, map_row: dict[str, SourceRow]) -> str:
+def _write_sources(culture: str, map_row: dict[str, SourceRow]) -> str:
     """`SourceStringTable::saveToString`."""
     list_entry = []
     for key, row in sorted(map_row.items()):
@@ -183,7 +183,7 @@ def write_sources(culture: str, map_row: dict[str, SourceRow]) -> str:
         list_attribute += [(name, value) for name, value in (("context", row.context), ("comment", row.comment)) if value]
         list_attribute += [("maxLength", str(row.max_length))] if row.max_length else []
         list_entry.append((list_attribute, row.list_origin))
-    return write_table("SourceStringTable", culture, list_entry)
+    return _write_table("SourceStringTable", culture, list_entry)
 
 
 def read_translations(path: Path) -> tuple[str, dict[str, TranslationRow]]:
@@ -195,7 +195,7 @@ def read_translations(path: Path) -> tuple[str, dict[str, TranslationRow]]:
     return culture, map_row
 
 
-def write_translations(culture: str, map_row: dict[str, TranslationRow]) -> str:
+def _write_translations(culture: str, map_row: dict[str, TranslationRow]) -> str:
     """`TranslationTable::saveToString`."""
     list_entry = []
     for key, row in sorted(map_row.items()):
@@ -204,26 +204,26 @@ def write_translations(culture: str, map_row: dict[str, TranslationRow]) -> str:
         list_attribute += [("review", "true")] if row.review else []
         list_attribute += [("translatorComment", row.translator_comment)] if row.translator_comment else []
         list_entry.append((list_attribute, []))
-    return write_table("TranslationTable", culture, list_entry)
+    return _write_table("TranslationTable", culture, list_entry)
 
 
-def read_memory(path: Path) -> tuple[str, dict[str, str]]:
+def _read_memory(path: Path) -> tuple[str, dict[str, str]]:
     """번역 메모리 하나: (문화권, 원문 → 번역)."""
     culture, map_element = _read_entries(path, "TranslationMemory", "source")
     return culture, {source: element.get("text", "") for source, element in map_element.items()}
 
 
-def write_memory(culture: str, map_text: dict[str, str]) -> str:
+def _write_memory(culture: str, map_text: dict[str, str]) -> str:
     """`TranslationMemory::saveToString`."""
-    return write_table("TranslationMemory", culture, [([("source", source), ("text", text)], []) for source, text in sorted(map_text.items())])
+    return _write_table("TranslationMemory", culture, [([("source", source), ("text", text)], []) for source, text in sorted(map_text.items())])
 
 
-def is_current(row: TranslationRow, source: SourceRow) -> bool:
+def _is_current(row: TranslationRow, source: SourceRow) -> bool:
     """`TranslationTable::computeState` 가 Current 인가."""
     return not row.review and row.source_hash in (0, compute_source_hash(source.source))
 
 
-def reconcile(map_source: dict[str, SourceRow], map_translation: dict[str, TranslationRow], map_memory: dict[str, str]) -> None:
+def _reconcile(map_source: dict[str, SourceRow], map_translation: dict[str, TranslationRow], map_memory: dict[str, str]) -> None:
     """`reconcileTranslation`: 해시가 없는 줄을 채우고, 지금 번역을 메모리에 쌓고(`TranslationMemory::addPair`), 원문 없는 키를 뺀다."""
     for key in list(map_translation):
         source = map_source.get(key)
@@ -232,7 +232,7 @@ def reconcile(map_source: dict[str, SourceRow], map_translation: dict[str, Trans
             continue
         row = map_translation[key]
         row.source_hash = row.source_hash or compute_source_hash(source.source)
-        if is_current(row, source) and source.source and row.text:
+        if _is_current(row, source) and source.source and row.text:
             map_memory[source.source] = row.text
 
 
@@ -241,7 +241,7 @@ def _escape_po(text: str) -> str:
     return text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\t", "\\t").replace("\r", "\\r")
 
 
-def write_po(project_name: str, culture: str, map_source: dict[str, SourceRow], map_translation: dict[str, TranslationRow], map_memory: dict[str, str]) -> str:
+def _write_po(project_name: str, culture: str, map_source: dict[str, SourceRow], map_translation: dict[str, TranslationRow], map_memory: dict[str, str]) -> str:
     """`makePortableObject` 다음 `PortableObjectFile::toText`."""
     list_part = [f'msgid ""\nmsgstr ""\n"Language: {_escape_po(culture)}\\n"\n"X-Localization-Project: {_escape_po(project_name)}\\n"\n', PO_HEADER]
     map_previous: dict[str, str] = {}   # 번역 → 그 번역을 가진 원문 가운데 정렬 첫 것. 오래된 줄마다 메모리 전체를 정렬하면 줄 수 × 메모리 크기였다
@@ -256,7 +256,7 @@ def write_po(project_name: str, culture: str, map_source: dict[str, SourceRow], 
         list_comment += [f"Max length: {source.max_length}"] if source.max_length else []
         list_part += [f"#. {comment}\n" for comment in list_comment]
         list_part += [f"#: {origin}\n" for origin in source.list_origin]
-        if row is not None and not is_current(row, source):
+        if row is not None and not _is_current(row, source):
             list_part.append("#, fuzzy\n")
             stale = not row.review   # 이전 원문(`#|`)은 오래된 번역에만 단다
             previous = map_previous.get(row.text, "") if stale else ""
@@ -275,7 +275,7 @@ def make_project_files(project_path: Path) -> dict[Path, str]:
     for item in root.iterfind("stringTables/item"):
         table_path = folder / (item.text or "")
         culture, map_row = read_sources(table_path)
-        map_output[table_path] = write_sources(culture, map_row)
+        map_output[table_path] = _write_sources(culture, map_row)
         for key, row in map_row.items():
             map_source.setdefault(key, row)   # 같은 키는 앞 표의 것(`collectSourceEntries`)
     for item in root.iterfind("cultures/item"):
@@ -284,14 +284,14 @@ def make_project_files(project_path: Path) -> dict[Path, str]:
         memory_path = folder / "tm" / f"{culture}.tm.xml"
         po_path = folder / "po" / f"{culture}.po"
         translation_culture, map_translation = read_translations(translation_path) if translation_path.is_file() else (culture, {})
-        memory_culture, map_memory = read_memory(memory_path) if memory_path.is_file() else (culture, {})
-        reconcile(map_source, map_translation, map_memory)
+        memory_culture, map_memory = _read_memory(memory_path) if memory_path.is_file() else (culture, {})
+        _reconcile(map_source, map_translation, map_memory)
         if translation_path.is_file():
-            map_output[translation_path] = write_translations(translation_culture, map_translation)
+            map_output[translation_path] = _write_translations(translation_culture, map_translation)
         if memory_path.is_file():
-            map_output[memory_path] = write_memory(memory_culture, map_memory)
+            map_output[memory_path] = _write_memory(memory_culture, map_memory)
         if po_path.is_file():
-            map_output[po_path] = write_po(project_name, culture, map_source, map_translation, map_memory)
+            map_output[po_path] = _write_po(project_name, culture, map_source, map_translation, map_memory)
     return map_output
 
 

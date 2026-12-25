@@ -19,7 +19,7 @@ namespace sw
         onPropertyChanged( SW_PROPERTY_NAME( ShadowCastingLightComponent, _shadowSettings ) );
     }
 
-    void ShadowCastingLightComponent::setCastShadow( bool bCastShadow )
+    void ShadowCastingLightComponent::setCastShadows( bool bCastShadow )
     {
         _bCastShadow = bCastShadow ? SW_TRUE : SW_FALSE;
         onPropertyChanged( SW_PROPERTY_NAME( ShadowCastingLightComponent, _bCastShadow ) );

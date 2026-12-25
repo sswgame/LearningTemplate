@@ -66,7 +66,7 @@ namespace sw
          * @brief 에셋 로드(또는 그 뒤의 등장 · 조립)를 기다리는 컴포넌트가 프레임마다 받는 함수입니다. 아직 기다리면 true, 다 끝났으면 false 를 반환합니다.
          * @details 씬 컴포넌트에 묶지 않는다 — 메시를 직접 그리지 않고 읽은 에셋으로 다른 컴포넌트를 조립하는 컴포넌트(외형)도 같은 목록에 걸어야
          *          자동화의 "에셋 일 0" 이 그 조립까지 센다(따로 세는 길을 두지 않는다).
-         * @param deltaTime 이번 씬 프레임의 시간입니다 — 등장 비율을 올리고 내리는 데 쓴다(`MeshComponent::beginAppearance`).
+         * @param deltaTime 이번 씬 프레임의 시간입니다 — 등장 비율을 올리고 내리는 데 쓴다(`MeshComponent::beginFadeIn`).
          */
         using AssetWaitFunction = bool ( * )( Component& component, GameSeconds deltaTime );
         /**

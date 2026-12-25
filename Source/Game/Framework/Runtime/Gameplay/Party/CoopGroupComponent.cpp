@@ -13,7 +13,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
@@ -44,7 +44,7 @@ namespace sw
 
             static bool isServerWorld( const GameObjectManager* pManager )
             {
-                return pManager != nullptr && GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager );
+                return pManager != nullptr && GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager );
             }
 
             /** @brief @p object 의 조종자입니다. 원격 조종자가 있으면 그것입니다 — 씬의 플레이어 오브젝트는 로컬 조종자와 함께 든다. */
@@ -62,15 +62,15 @@ namespace sw
             }
 
             /** @brief 새로 세운 표식 하나가 편성 @p pParty 의 동료에게 내는 명령입니다. */
-            static void commandParty( PartyComponent* pParty, const GameObjectManager& manager, MarkKind kind, const float3& position, const GameObjectHandle& target )
+            static void commandParty( PartyComponent* pParty, const GameObjectManager& manager, PingKind kind, const float3& position, const GameObjectHandle& target )
             {
                 if ( pParty == nullptr )
                     return;
-                if ( kind == MarkKind::Move || kind == MarkKind::Item )
+                if ( kind == PingKind::Move || kind == PingKind::Item )
                     pParty->sendTo( manager.getWorldOrigin().toAbsolute( position ) );
-                else if ( kind == MarkKind::Enemy && target.isValid() )
+                else if ( kind == PingKind::Enemy && target.isValid() )
                     pParty->orderAttack( target );
-                else if ( kind == MarkKind::Help )
+                else if ( kind == PingKind::Help )
                     pParty->orderFollow();
             }
         };
@@ -104,12 +104,12 @@ namespace sw
         return pSelf != nullptr && pOther != nullptr && isFriendlyTeam( pSelf->getTeam(), pOther->getTeam() );
     }
 
-    bool CoopGroupComponent::placeMark( int32 connectionID, MarkKind kind, const float3& position, const GameObjectHandle& target )
+    bool CoopGroupComponent::placePing( int32 connectionID, PingKind kind, const float3& position, const GameObjectHandle& target )
     {
         const GameObjectManager* const pManager   = findManager();
         const optional<uint32>         seat       = findSeatOf( connectionID );
         const bool                     bAuthority = CoopGroupComponentInternal::isServerWorld( pManager );
-        const bool                     bKnownKind = kind < MarkKind::Count;
+        const bool                     bKnownKind = kind < PingKind::Count;
         const bool                     bAccepted  = bAuthority && seat.has_value();
         if ( bAccepted == false || bKnownKind == false )
             return false;
@@ -136,7 +136,7 @@ namespace sw
         return true;
     }
 
-    void CoopGroupComponent::commandHostParty( MarkKind kind, const float3& position, const GameObjectHandle& target )
+    void CoopGroupComponent::commandHostParty( PingKind kind, const float3& position, const GameObjectHandle& target )
     {
         const GameObjectManager* const pManager   = findManager();
         const bool                     bSeatTaken = _listSeat.empty() == false && _listSeat[0]._connectionID != kNoConnection;
@@ -145,13 +145,13 @@ namespace sw
         CoopGroupComponentInternal::commandParty( findParty( 0 ), *pManager, kind, position, target );
     }
 
-    void CoopGroupComponent::takeOutgoingMarks( vector<CoopMark>& outListMark )
+    void CoopGroupComponent::takeOutgoingMarks( vector<CoopPing>& outListMark )
     {
         outListMark = std::move( _listOutgoingMark );
         _listOutgoingMark.clear();
     }
 
-    void CoopGroupComponent::appendSeatMarks( vector<CoopMark>& outListMark ) const
+    void CoopGroupComponent::appendSeatMarks( vector<CoopPing>& outListMark ) const
     {
         const GameObjectManager* const pManager = findManager();
         for ( const Seat& seat : _listSeat )
@@ -160,27 +160,27 @@ namespace sw
             {
                 const bool bGone = mark._target.isValid() && ( pManager == nullptr || pManager->resolveGameObject( mark._target ) == nullptr );
                 if ( bGone == false )
-                    outListMark.push_back( CoopMark{ mark._position, mark._kind, mark._target } );
+                    outListMark.push_back( CoopPing{ mark._position, mark._kind, mark._target } );
             }
         }
     }
 
-    vector<CoopMark> CoopGroupComponent::gatherMarks() const
+    vector<CoopPing> CoopGroupComponent::collectMarks() const
     {
-        vector<CoopMark> listMark;
+        vector<CoopPing> listMark;
         appendSeatMarks( listMark );
-        for ( const CoopMark& mark : _listHostMark )
+        for ( const CoopPing& mark : _listHostMark )
         {
             listMark.push_back( mark );
         }
         return listMark;
     }
 
-    vector<CoopMark> CoopGroupComponent::gatherVisibleMarks() const
+    vector<CoopPing> CoopGroupComponent::collectVisibleMarks() const
     {
         if ( CoopGroupComponentInternal::isServerWorld( findManager() ) == false )
             return _listReplicatedMark;
-        vector<CoopMark> listMark;
+        vector<CoopPing> listMark;
         appendSeatMarks( listMark );
         return listMark;
     }
@@ -188,20 +188,20 @@ namespace sw
     int32 CoopGroupComponent::countMarks() const
     {
         const bool bAuthority = CoopGroupComponentInternal::isServerWorld( findManager() );
-        return static_cast<int32>( bAuthority ? gatherMarks().size() : _listReplicatedMark.size() );
+        return static_cast<int32>( bAuthority ? collectMarks().size() : _listReplicatedMark.size() );
     }
 
     bool CoopGroupComponent::markByName( int32 connectionID, const hashed_string& kindName, const hashed_string& targetName )
     {
         const GameObjectManager* const pManager = findManager();
-        const optional<MarkKind>       kind     = tryParseEnum<MarkKind>( kindName.c_str() );
+        const optional<PingKind>       kind     = tryParseEnum<PingKind>( kindName.c_str() );
         const GameObject* const        pTarget  = pManager != nullptr ? pManager->findGameObjectByName( targetName ) : nullptr;
         const SceneComponent* const    pRoot    = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
         const bool                     bFound   = kind.has_value() && pRoot != nullptr;
         if ( bFound == false )
             return false;
-        const bool bTag = *kind == MarkKind::Enemy && canTag( *pTarget );
-        return placeMark( connectionID, *kind, pRoot->getWorldPosition(), bTag ? pTarget->getHandle() : GameObjectHandle{} );
+        const bool bTag = *kind == PingKind::Enemy && canTag( *pTarget );
+        return placePing( connectionID, *kind, pRoot->getWorldPosition(), bTag ? pTarget->getHandle() : GameObjectHandle{} );
     }
 
     CoopGroupComponent* CoopGroupComponent::find( const GameObjectManager& manager )
@@ -302,7 +302,7 @@ namespace sw
         if ( pRemote != nullptr )
             pRemote->clearReceived(); // 떠난 연결의 의도를 되풀이하지 않는다
         _listSeat[*seat]._connectionID = kNoConnection;
-        _listSeat[*seat]._marks        = MarkBoard{};
+        _listSeat[*seat]._marks        = PingBoard{};
         SW_LOG_INFO_ID( "Coop.Left", "연결 %#이(가) 협동 파티 자리 %#을(를) 비웠습니다", connectionID, *seat );
     }
 
@@ -406,8 +406,8 @@ namespace sw
             return;
         }
         // 넷 서버에서는 씬의 플레이어 오브젝트(로컬 조종자가 든)에도 원격 조종자를 단다 — 없으면 그 자리 연결의 입력이 폰에 닿지 않는다.
-        const SceneNetLinkSubsystem& link       = manager.getSubsystem<SceneNetLinkSubsystem>();
-        const bool                   bNetServer = link.isBound() && link.get()._role == NetPeerRole::Server;
+        const SceneNetContextSubsystem& link       = manager.getSubsystem<SceneNetContextSubsystem>();
+        const bool                      bNetServer = link.isBound() && link.get()._role == NetPeerRole::Server;
         if ( pPlayer->getComponent<ControllerComponent>() != nullptr && bNetServer == false )
             return;
         RemoteControllerComponent* const pAttached = RemoteControllerComponent::attachForConnection( *pPlayer, connectionID ); // 거절하면 까닭을 남긴다
@@ -543,7 +543,7 @@ namespace sw
     bool CoopGroupComponent::canGrantLoot() const
     {
         const GameObjectManager* const pManager = findManager();
-        return _lootRule == CoopLootRule::Collector || pManager == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager );
+        return _lootRule == CoopLootRule::Collector || pManager == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager );
     }
 
     optional<uint32> CoopGroupComponent::findSeatOfController( const GameObject& object ) const

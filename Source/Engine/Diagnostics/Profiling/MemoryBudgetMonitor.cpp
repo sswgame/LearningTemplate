@@ -39,7 +39,7 @@ namespace sw
         for ( const auto& entry : budget._mapBudget )
         {
             MemoryTag tag{ MemoryTag::Unknown };
-            if ( tryFindMemoryTagByName( entry.first, tag ) )
+            if ( tryGetMemoryTagByName( entry.first, tag ) )
                 arrBudgetBytes[static_cast<uint32>( tag )] = static_cast<uint64>( entry.second._megabytes * static_cast<float64>( constant::memory::kBytesPerMegabyte ) );
         }
         for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )

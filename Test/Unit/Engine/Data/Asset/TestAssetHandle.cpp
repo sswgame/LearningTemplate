@@ -215,8 +215,8 @@ SW_TEST_CASE( AssetHandleTest, MarkedOperationsNeverRunTheLoad )
 {
     shared_ptr<FakeAssetLoadOperation> pReady = Util::makeReady();
     pReady->_pAsset                           = sw::make_shared<int32>( 1 );
-    AssetLoadOperation::startLoad( pReady, ExecutionPlacement::CallingThread );
-    AssetLoadOperation::startLoad( pReady, ExecutionPlacement::Worker );
+    AssetLoadOperation::startLoad( pReady, TaskExecutionThread::CallingThread );
+    AssetLoadOperation::startLoad( pReady, TaskExecutionThread::Worker );
     pReady->runLoadIfUnclaimed();
     pReady->wait();
     SW_EXPECT_EQUAL( 0u, pReady->_loadCount );
@@ -224,7 +224,7 @@ SW_TEST_CASE( AssetHandleTest, MarkedOperationsNeverRunTheLoad )
     SW_EXPECT_TRUE( pReady->getError().empty() );
 
     shared_ptr<FakeAssetLoadOperation> pFailed = Util::makeFailed( "", "empty path" );
-    AssetLoadOperation::startLoad( pFailed, ExecutionPlacement::CallingThread );
+    AssetLoadOperation::startLoad( pFailed, TaskExecutionThread::CallingThread );
     pFailed->wait();
     SW_EXPECT_EQUAL( 0u, pFailed->_loadCount );
     SW_EXPECT_EQUAL( AsyncLoadState::Failed, pFailed->getState() );
@@ -235,7 +235,7 @@ SW_TEST_CASE( AssetHandleTest, MarkedOperationsNeverRunTheLoad )
 SW_TEST_CASE( AssetHandleTest, StartOnCallingThreadFinishesInPlace )
 {
     shared_ptr<FakeAssetLoadOperation> pOperation = Util::createOperation();
-    AssetLoadOperation::startLoad( pOperation, ExecutionPlacement::CallingThread );
+    AssetLoadOperation::startLoad( pOperation, TaskExecutionThread::CallingThread );
     SW_EXPECT_EQUAL( 1u, pOperation->_loadCount );
     SW_EXPECT_EQUAL( AsyncLoadState::Ready, pOperation->getState() );
 }
@@ -244,7 +244,7 @@ SW_TEST_CASE( AssetHandleTest, StartOnCallingThreadFinishesInPlace )
 SW_TEST_CASE( AssetHandleTest, AsyncStartRunsTheLoadOnce )
 {
     shared_ptr<FakeAssetLoadOperation> pOperation = Util::createOperation();
-    AssetLoadOperation::startLoad( pOperation, ExecutionPlacement::Worker );
+    AssetLoadOperation::startLoad( pOperation, TaskExecutionThread::Worker );
     pOperation->wait();
     SW_EXPECT_EQUAL( AsyncLoadState::Ready, pOperation->getState() );
     SW_EXPECT_EQUAL( 1u, pOperation->_loadCount );
@@ -259,7 +259,7 @@ SW_TEST_CASE( AssetHandleTest, DeterministicAsyncStartFinishesInPlace )
     shared_ptr<FakeAssetLoadOperation> pOperation = Util::createOperation();
     {
         const test::ScopedDeterministicRunPolicy finishNow{ true };
-        AssetLoadOperation::startLoad( pOperation, ExecutionPlacement::Worker );
+        AssetLoadOperation::startLoad( pOperation, TaskExecutionThread::Worker );
     }
     const AsyncLoadState state     = pOperation->getState(); // wait() 없이 본다
     const uint32         loadCount = pOperation->_loadCount;

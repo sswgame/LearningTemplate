@@ -175,7 +175,7 @@ namespace sw
         if ( worldDirection.getLengthSquared() <= MathUtil::kEpsilon )
             worldDirection = localDirection;
         else
-            worldDirection = worldDirection.normalize();
+            worldDirection = worldDirection.normalized();
         return worldDirection;
     }
 
@@ -183,6 +183,6 @@ namespace sw
     {
         const float3 forward = getLightDirection();
         const float3 right   = computeLightDirection( float3::UnitX );
-        return ( right - forward * right.dot( forward ) ).normalizeOr( forward.cross( float3::Up ).normalizeOr( float3::UnitX, MathUtil::kEpsilon ), MathUtil::kEpsilon );
+        return ( right - forward * right.dot( forward ) ).normalizedOr( forward.cross( float3::Up ).normalizedOr( float3::UnitX, MathUtil::kEpsilon ), MathUtil::kEpsilon );
     }
 } // namespace sw

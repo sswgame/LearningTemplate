@@ -17,12 +17,12 @@ namespace sw
     class SW_API DurableRecordType
     {
     public:
-        using StaticTypeFn = const TypeInfo* ( * )();
+        using StaticTypeFunction = const TypeInfo* ( * )();
 
         /**
          * @param pName 목록 안에서 형식을 가리는 정적 수명 글입니다(목록이 이름을 요구해 비면 단언한다). 정적 초기화 중이라 `TypeInfo` 이름 대신 형식 서명을 받는다.
          */
-        DurableRecordType( const utf8* pName, StaticTypeFn pfnStaticType ) noexcept; // 정적 등록자 계약: 던질 길은 메모리 부족뿐이다(`StaticRegistrarSite`)
+        DurableRecordType( const utf8* pName, StaticTypeFunction pfnStaticType ) noexcept; // 정적 등록자 계약: 던질 길은 메모리 부족뿐이다(`StaticRegistrarSite`)
         ~DurableRecordType();
 
         DurableRecordType( const DurableRecordType& )            = delete;
@@ -45,6 +45,6 @@ namespace sw
         static uint32                   getCount();
         static const DurableRecordType* getAt( uint32 index );
 
-        StaticTypeFn _pfnStaticType;
+        StaticTypeFunction _pfnStaticType;
     };
 } // namespace sw

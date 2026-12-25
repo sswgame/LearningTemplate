@@ -66,7 +66,7 @@ namespace sw
     };
 
     /** @brief 이번 걸음의 플레이어 명령입니다. */
-    struct SeaOrders
+    struct SeaVoyageCommand
     {
         float2 _move;         ///< 갑판 로컬 걷기(길이 1 이하)
         uint8  _bAttack  : 1; ///< 이번 걸음에 칼을 휘두른다
@@ -76,7 +76,7 @@ namespace sw
         uint8  _bFish    : 1; ///< 낚싯줄을 던지거나 챈다
         uint8  _bUpgrade : 1; ///< 항구에서 다음 강화를 산다
 
-        SeaOrders()
+        SeaVoyageCommand()
             : _move{}
             , _bAttack{ SW_FALSE }
             , _bFire{ SW_FALSE }
@@ -164,7 +164,7 @@ namespace sw
         void setPose( int32 ship, const SeaPose& pose ) { _arrShip[ship]._pose = pose; }
         void setAnchorDown( bool bDown ) { _bAnchorDown = bDown ? SW_TRUE : SW_FALSE; }
         /** @brief 규칙을 한 걸음 진행합니다. */
-        void step( const SeaOrders& orders, float32 deltaTime );
+        void step( const SeaVoyageCommand& orders, float32 deltaTime );
 
         const SeaShip&              getShip( int32 ship ) const { return _arrShip[ship]; }
         const vector<SeaBall>&      getBalls() const { return _listBall; }
@@ -216,10 +216,10 @@ namespace sw
         void stepWake( SeaShip& ship, float32 deltaTime );
         void fire( int32 shooter, int32 side );
         void stepBalls( float32 deltaTime );
-        void stepBoarding( const SeaOrders& orders, float32 deltaTime );
-        void stepSites( const SeaOrders& orders, float32 deltaTime );
+        void stepBoarding( const SeaVoyageCommand& orders, float32 deltaTime );
+        void stepSites( const SeaVoyageCommand& orders, float32 deltaTime );
         void walkPlayer( const float2& move, const SeaShipDef& deck, float32 deltaTime );
-        void stepFishing( const SeaOrders& orders, float32 deltaTime );
+        void stepFishing( const SeaVoyageCommand& orders, float32 deltaTime );
         void buyNextUpgrade();
         /** @brief 목록 순서로 산 `_upgradeCount` 개의 강화 값(화력 · 누수 · 선원)을 내 배에 다시 계산합니다. */
         void applyUpgrades();

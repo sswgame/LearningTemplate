@@ -11,7 +11,7 @@
 
 #include "Editor/Common/EditorSubsystem.h"
 
-#include "Foundation/Reflection/TextAddress.h"
+#include "Foundation/Reflection/TypedAddress.h"
 
 namespace sw
 {

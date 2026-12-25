@@ -39,7 +39,7 @@ namespace sw
             { ".ies", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `IESProfile.cpp` 의 공유 캐시 줄 — 파일을 고치면 다시 읽고 `SharedAssetRef` 로 쥔 수집기가 새 판을 본다). */
-        static constexpr AssetTypeDef kAssetType{ "IESProfile", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "IESProfile", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         vector<float32> _listVerticalAngle;   ///< 수직각(오름차순, 0° = 빛 축)
         vector<float32> _listHorizontalAngle; ///< 수평각(오름차순)

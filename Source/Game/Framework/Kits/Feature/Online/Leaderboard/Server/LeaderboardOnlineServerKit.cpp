@@ -146,5 +146,5 @@ namespace sw
         };
     } // namespace
 
-    SW_REGISTER_ONLINE_SERVER_KIT( LeaderboardOnlineServerKit, OnlineServerKitName::kLeaderboard );
+    SW_GAME_REGISTER_ONLINE_SERVER_KIT( LeaderboardOnlineServerKit, OnlineServerKitName::kLeaderboard );
 } // namespace sw

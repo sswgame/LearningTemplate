@@ -15,15 +15,15 @@
 # Dev 는 RHI_* MODULE 이, Shipping 은 아래 5) 가 고른 백엔드 하나를 같은 함수로 가져다 짓는다.
 # ------------------------------------------------------------------------------
 if(SW_STATIC_MODULES)
-	set(core_lib_type STATIC)
+	set(engine_lib_type STATIC)
 else()
-	set(core_lib_type SHARED)
+	set(engine_lib_type SHARED)
 endif()
 
-sw_glob_source_tree(ENGINE_SOURCES RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
+sw_glob_source_tree(list_engine_source RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
 # Jolt 백엔드 소스(`World/Physics/Jolt/` 바로 아래 .cpp)는 EngineJolt_objects 가 짓는다(아래 9) — 같은 목록 하나로 빼고 넣는다.
 sw_glob_source_tree(jolt_backend_sources "${CMAKE_CURRENT_SOURCE_DIR}/World/Physics/Jolt/*.cpp")
-list(REMOVE_ITEM ENGINE_SOURCES ${jolt_backend_sources})
+list(REMOVE_ITEM list_engine_source ${jolt_backend_sources})
 
 # 플랫폼 폴더(`Windows/` · `Linux/` · `Android/` · `Web/`)는 그 플랫폼에서만 짓는다(Core · DevTools 와 같은 규칙) — 파일 안 플랫폼 `#if` 로 빈 TU 를
 # 모든 플랫폼에서 컴파일하지 않는다(언리얼 UBT 가 `Windows/` · `Linux/` 폴더를 플랫폼마다 고르는 것과 같다). 전용 서버의 차이도 폴더가 맡는다 —
@@ -31,17 +31,17 @@ list(REMOVE_ITEM ENGINE_SOURCES ${jolt_backend_sources})
 # 같은 표(`sw_filter_configuration_sources`)가 대상 전용 폴더와 배포의 개발 전용 소스도 뺀다. 서버 전용 소스(`Server` — 운영 HTTP 끝점 · 관리 채널 ·
 # 서버 서비스 레지스트리, `Config/Server` — 서버 비밀)는 클라이언트 구성이, 클라이언트 전용 소스(`Client/`)는 전용 서버가 짓지 않는다(헤더는 가드 `clientbuild` · `serverbuild`).
 # 렌더러에 기대는 감시 값 · 조건은 `Client/` 가 아니라 렌더러 폴더 안 주인 곁에 둔다(서버는 `Renderer` 를 통째로 짓지 않는다).
-sw_filter_configuration_sources(ENGINE_SOURCES)
+sw_filter_configuration_sources(list_engine_source)
 
 # RHI 백엔드 장치 소스와 진입 파일(`Module/ModuleEntry.cpp`)은 Engine 이 짓지 않는다 — Dev 는 RHI_* 모듈이, Shipping 은 아래 5) 가 고른 하나를 가져간다(백엔드 표 RHIBackends.cmake).
 sw_get_all_rhi_backend_sources(list_rhi_backend_source)
-list(REMOVE_ITEM ENGINE_SOURCES ${list_rhi_backend_source})
+list(REMOVE_ITEM list_engine_source ${list_rhi_backend_source})
 # 백엔드 한 벌의 단위 테스트(`Test/Unit/Engine/Rendering/Graphics/RHI/<백엔드 폴더>/`)는 그 백엔드 API 헤더(vulkan.h …)를 포함한다 — 백엔드 모듈이 꺼진 구성(웹의 Vulkan · 전용 서버)은 짓지 않는다.
 # 테스트는 nogpu 단위 실행(Engine)에 들어야 돌므로 백엔드 모듈이 아니라 Engine 이 짓고, 켜짐만 백엔드 모듈을 따른다.
 foreach(rhi_backend_name IN LISTS SW_RHI_BACKEND_NAMES)
 	get_property(rhi_backend_active GLOBAL PROPERTY SW_MODULE_${SW_RHI_BACKEND_${rhi_backend_name}_MODULE}_ACTIVE)
 	if(NOT rhi_backend_active)
-		sw_remove_excluded_sources(ENGINE_SOURCES "/Test/Unit/Engine/Rendering/Graphics/RHI/${SW_RHI_BACKEND_${rhi_backend_name}_SOURCE_FOLDER}/")
+		sw_remove_excluded_sources(list_engine_source "/Test/Unit/Engine/Rendering/Graphics/RHI/${SW_RHI_BACKEND_${rhi_backend_name}_SOURCE_FOLDER}/")
 	endif()
 endforeach()
 
@@ -59,7 +59,7 @@ endforeach()
 # 오디오를 짓는 구성(클라이언트 · 에디터)은 플랫폼 장치 백엔드(`Audio/<플랫폼>/*AudioBackend.cpp`)를 정확히 하나 담는다 — 없으면 기동에서 `AudioSubsystem::create` 가
 # 치명 오류로 섰다(감사 P0-11). 구성에서 멈춰 빌드 오류로 옮긴다. 언리얼 AudioMixer 는 플랫폼마다 백엔드 모듈이 있고 없는 플랫폼은 패키징 대상이 아니다.
 if(NOT "Audio" IN_LIST SW_EXCLUDED_ENGINE_FOLDERS)
-	set(list_audio_backend_source ${ENGINE_SOURCES})
+	set(list_audio_backend_source ${list_engine_source})
 	list(FILTER list_audio_backend_source INCLUDE REGEX "/Source/Engine/Audio/[^/]+/[^/]+AudioBackend\\.cpp$")
 	list(LENGTH list_audio_backend_source audio_backend_count)
 	if(NOT audio_backend_count EQUAL 1)
@@ -81,17 +81,17 @@ include("${SW_CONFIG_TABLE_DIR}/EngineLayers.cmake")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Config/Build/Layers/EngineLayers.toml")
 set(list_engine_layer_source "")
 foreach(layer IN LISTS SW_ENGINE_LAYER_LIST)
-	# 이 구성이 짓는 것(ENGINE_SOURCES — 짓지 않는 폴더 · RHI 백엔드 · Jolt 를 뺀 것)만 남긴다.
+	# 이 구성이 짓는 것(list_engine_source — 짓지 않는 폴더 · RHI 백엔드 · Jolt 를 뺀 것)만 남긴다.
 	set(list_layer_source ${SW_ENGINE_LAYER_${layer}_SOURCES})
 	set(list_layer_excluded ${list_layer_source})
-	list(REMOVE_ITEM list_layer_excluded ${ENGINE_SOURCES})
+	list(REMOVE_ITEM list_layer_excluded ${list_engine_source})
 	if(list_layer_excluded)
 		list(REMOVE_ITEM list_layer_source ${list_layer_excluded})
 	endif()
 	set(engine_layer_source_${layer} ${list_layer_source})
 	list(APPEND list_engine_layer_source ${list_layer_source})
 endforeach()
-list(REMOVE_ITEM ENGINE_SOURCES ${list_engine_layer_source})
+list(REMOVE_ITEM list_engine_source ${list_engine_layer_source})
 
 # ------------------------------------------------------------------------------
 # 2) 압축 코덱(zlib · LZ4 · Zstd) — Engine 에만 붙인다. 찾기 · 진단 · 링크 항목은 `sw_find_engine_compression_libraries`(cmake/Modules/Build/ThirdPartyLibs.cmake).
@@ -104,7 +104,7 @@ sw_find_engine_compression_libraries(list_engine_compression_lib)
 # Dev에서 App/Editor가 Engine.dll로부터 FileUtil/Logger를 dllimport
 # ReflectionParser는 Core STATIC만 링크해 Engine.dll 순환을 피함
 # ------------------------------------------------------------------------------
-sw_add_bin_library(Engine ${core_lib_type} ${ENGINE_SOURCES}) # 서드파티 DLL 은 `Bin/ThirdParty` 로 모은다
+sw_add_bin_library(Engine ${engine_lib_type} ${list_engine_source}) # 서드파티 DLL 은 `Bin/ThirdParty` 로 모은다
 sw_enable_undefined_template_error(Engine) # `.inl` 누락을 링크가 아니라 컴파일에서 — 층 부분 · Jolt 오브젝트도 이 옵션을 복사한다
 
 # 핫 리로드 ABI 다이제스트 — Engine 이 자기 헤더 지문을 박는다(`Engine/Base/Module/EngineABIDigest.cpp`). 모듈도 같은 값을 박는다.
@@ -250,7 +250,7 @@ if(list_core_link_library)
 	target_link_libraries(Engine PRIVATE ${list_core_link_library})
 endif()
 
-sw_configure_dll_exports(Engine ${core_lib_type} ENGINE)
+sw_configure_dll_exports(Engine ${engine_lib_type} ENGINE)
 sw_keep_import_library_if_unchanged(Engine)
 sw_set_module_bin_output(Engine Engine) # `Bin/Modules` — 개발의 실행 파일(부트스트랩)이 import 하지 않고 코드 이미지가 import 한다(ModuleOutputs.cmake)
 set_target_properties(Engine PROPERTIES FOLDER "Source/Engine")

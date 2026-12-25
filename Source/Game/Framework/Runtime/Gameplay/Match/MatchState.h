@@ -26,7 +26,7 @@ namespace sw
 {
     struct MatchStepTag;
     /** @brief 점수판이 진행 중에 돈 고정 걸음 수입니다. 한 걸음 길이는 주인 시뮬레이션이 `MatchState::initialize` 에 준다. */
-    using MatchStep = StepCount<MatchStepTag>;
+    using MatchStepCount = StepCount<MatchStepTag>;
 
     class Archive;
     class ValidationContext;
@@ -208,9 +208,9 @@ namespace sw
         PROPERTY( Transient )
         StepSeconds _step{}; ///< 한 걸음 길이. 설정처럼 `initialize` 가 받으므로 싣지 않는다
         PROPERTY( RuntimeState )
-        MatchStep _elapsedStep{}; ///< 시작(대기 뒤)부터 돈 걸음 수
+        MatchStepCount _elapsedStep{}; ///< 시작(대기 뒤)부터 돈 걸음 수
         PROPERTY( RuntimeState )
-        MatchStep _phaseStartStep{};       ///< 지금 단계에 들어온 걸음. 읽기가 `_elapsedStep` 이하인지 본다
+        MatchStepCount _phaseStartStep{};  ///< 지금 단계에 들어온 걸음. 읽기가 `_elapsedStep` 이하인지 본다
         PROPERTY( RuntimeState, Min = -1 ) // 승리 팀 없음은 팀 정본의 `kNoTeam`(-1, `TeamAttitude.h`)이다. 밖으로는 `getWinningTeam` 이 optional 로 낸다
         int32 _winningTeam;
         PROPERTY( RuntimeState )

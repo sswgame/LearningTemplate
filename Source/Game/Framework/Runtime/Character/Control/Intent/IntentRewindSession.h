@@ -1,8 +1,8 @@
 /**
  * @file IntentRewindSession.h
  * @brief 의도 재생의 되감기 실행입니다 — 키 상태(`IntentRewindBuffer`)로 되돌린 뒤 목표 틱까지 같은 고정 프레임으로 다시 돕니다.
- * @details 세션은 세계의 모양(`IIntentRewindWorld`)만 안다: 키를 찍고, 키로 되돌리고, 고정 틱 하나를 돈다. 장면 하나를 실제로 다루는 짝은
- *          `ControlSceneRewindWorld` 이고, 이 파일은 순서(찾기 → 미래 버리기 → 되돌리기 → 다시 돌기)와 한 프레임에 돌 틱 수의 나눔만 가진다.
+ * @details 세션은 세계의 모양(`IIntentRewindTarget`)만 안다: 키를 찍고, 키로 되돌리고, 고정 틱 하나를 돈다. 장면 하나를 실제로 다루는 짝은
+ *          `ControlSceneRewindTarget` 이고, 이 파일은 순서(찾기 → 미래 버리기 → 되돌리기 → 다시 돌기)와 한 프레임에 돌 틱 수의 나눔만 가진다.
  *
  *
  *          - 키 찍기: 호스트가 틱 하나를 돌리기 전에 `captureIfDue` 를 부른다. 간격의 배수 틱이고 그 틱의 키가 아직 없을 때만 찍는다(되감은 자리를 다시 돌 때 같은 키를 두 번 넣지 않는다).
@@ -21,13 +21,13 @@
 namespace sw
 {
     class ReplayFile;
-    struct SceneObjectHash;
+    struct GameObjectHash;
 
     /** @brief 되감기 세션이 다루는 세계입니다. 장면 · 시뮬레이션 하나가 구현합니다. */
-    class IIntentRewindWorld
+    class IIntentRewindTarget
     {
     public:
-        virtual ~IIntentRewindWorld() = default;
+        virtual ~IIntentRewindTarget() = default;
 
         /** @brief 지금까지 돈 틱 수(다음에 돌 틱의 번호)입니다. */
         virtual uint32 getTick() const = 0;
@@ -52,12 +52,12 @@ namespace sw
          * @brief 마지막 `stepReplayTick` 의 해시 자리에서 잰 오브젝트별 해시입니다. 재생기가 갈린 틱에서 기록 요약(`ReplayTrack::ObjectHashes`)과 견준다.
          * @return 오브젝트로 나눌 수 없는 세계면 nullptr 입니다(갈림 글에 이름이 빠진다).
          */
-        virtual const vector<SceneObjectHash>* findTickObjectHashes() const { return nullptr; }
+        virtual const vector<GameObjectHash>* findTickObjectHashes() const { return nullptr; }
 
     protected:
-        IIntentRewindWorld()                                       = default;
-        IIntentRewindWorld( const IIntentRewindWorld& )            = delete;
-        IIntentRewindWorld& operator=( const IIntentRewindWorld& ) = delete;
+        IIntentRewindTarget()                                        = default;
+        IIntentRewindTarget( const IIntentRewindTarget& )            = delete;
+        IIntentRewindTarget& operator=( const IIntentRewindTarget& ) = delete;
     };
 
     /**
@@ -70,7 +70,7 @@ namespace sw
         IntentRewindSession();
 
         /** @brief 설정과 세계를 받아 비운 채 시작합니다. 설정이 범위 밖이면 오류를 남기고 false 이며 이전 상태 그대로입니다. 세계는 세션보다 오래 살아야 합니다. */
-        [[nodiscard]] bool initialize( const IntentRewindDesc& config, IIntentRewindWorld* pWorld );
+        [[nodiscard]] bool initialize( const IntentRewindDesc& config, IIntentRewindTarget* pWorld );
 
         /** @brief 지금 틱이 키를 찍을 차례이고 그 틱의 키가 아직 없으면 찍습니다. 틱 하나를 돌리기 전에 부릅니다. 찍지 못하면 false(오류는 남긴다)입니다. */
         [[nodiscard]] bool captureIfDue();
@@ -96,12 +96,12 @@ namespace sw
         uint32                    getRemainingTickCount() const;
         const IntentRewindBuffer& getBuffer() const { return _buffer; }
         /** @brief 되감을 수 있는 가장 이른 틱(가장 오래된 키)입니다. 키가 없으면 false 입니다. */
-        [[nodiscard]] bool findEarliestSeekableTick( uint32& outTick ) const;
+        [[nodiscard]] bool tryGetEarliestSeekableTick( uint32& outTick ) const;
 
     private:
-        IntentRewindBuffer  _buffer;
-        IIntentRewindWorld* _pWorld;
-        uint32              _targetTick;
-        uint8               _bSeeking;
+        IntentRewindBuffer   _buffer;
+        IIntentRewindTarget* _pWorld;
+        uint32               _targetTick;
+        uint8                _bSeeking;
     };
 } // namespace sw

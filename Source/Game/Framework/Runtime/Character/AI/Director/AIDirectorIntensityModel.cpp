@@ -16,7 +16,7 @@ namespace sw
 {
     namespace
     {
-        struct AIDirectorIntensityInternal
+        struct AIDirectorIntensityModelInternal
         {
             static float32 clampContribution( const AIDirectorSignalDef& signal, float32 value ) { return signal._max.has_value() ? MathUtil::min( *signal._max, value ) : value; }
         };
@@ -60,7 +60,7 @@ namespace sw
         if ( signal._kind != AIDirectorSignalKind::Impulse )
             return false;
         _listSignalValue[static_cast<size_t>( signalIndex )] = amount;
-        const float32 added                                  = AIDirectorIntensityInternal::clampContribution( signal, MathUtil::max( 0.0f, amount ) * signal._scale );
+        const float32 added                                  = AIDirectorIntensityModelInternal::clampContribution( signal, MathUtil::max( 0.0f, amount ) * signal._scale );
         _stress                                              = MathUtil::clamp( _stress + added, 0.0f, _pDef->_max );
         if ( signal._bCombat )
             recordCombat();
@@ -91,7 +91,7 @@ namespace sw
             const AIDirectorSignalDef& signal = _pDef->_listSignal[index];
             if ( signal._kind != AIDirectorSignalKind::Rate || _listSignalValue[index] <= 0.0f )
                 continue;
-            const float32 perSecond = AIDirectorIntensityInternal::clampContribution( signal, _listSignalValue[index] * signal._scale );
+            const float32 perSecond = AIDirectorIntensityModelInternal::clampContribution( signal, _listSignalValue[index] * signal._scale );
             _stress += perSecond * deltaTime;
             bCombatNow = bCombatNow || signal._bCombat;
         }
@@ -116,7 +116,7 @@ namespace sw
         {
             const AIDirectorSignalDef& signal = _pDef->_listSignal[index];
             if ( signal._kind == AIDirectorSignalKind::Level )
-                floor += AIDirectorIntensityInternal::clampContribution( signal, MathUtil::max( 0.0f, _listSignalValue[index] ) * signal._scale );
+                floor += AIDirectorIntensityModelInternal::clampContribution( signal, MathUtil::max( 0.0f, _listSignalValue[index] ) * signal._scale );
         }
         return floor;
     }

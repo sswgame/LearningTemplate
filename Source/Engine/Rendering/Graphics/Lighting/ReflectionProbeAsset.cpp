@@ -102,7 +102,7 @@ namespace sw
                 const float32 alpha            = clampedRoughness * clampedRoughness;
                 const float32 alphaSquared     = alpha * alpha;
                 const float3  up               = MathUtil::abs( normal._y ) < 0.999f ? float3{ 0.0f, 1.0f, 0.0f } : float3{ 1.0f, 0.0f, 0.0f };
-                const float3  tangent          = up.cross( normal ).normalize();
+                const float3  tangent          = up.cross( normal ).normalized();
                 const float3  bitangent        = normal.cross( tangent );
                 // 옥타헤드럴 텍셀의 평균 입체각 — 밉 고르기의 기준이다(텍셀마다 입체각이 다른 것은 무시한다, 큐브맵 거르기도 면 가운데 텍셀로 셈한다).
                 const float32 sourceResolution = static_cast<float32>( source.getResolution() );
@@ -128,7 +128,7 @@ namespace sw
                     const float32 sampleSolidAngle   = 1.0f / ( static_cast<float32>( sampleCount ) * probabilityDensity );
                     // 텍셀 한 변(입체각의 제곱근)이 표본 간격과 같은 밉이다.
                     const float32 lod = MathUtil::max( MathUtil::log2( MathUtil::sqrt( sampleSolidAngle / texelSolidAngle ) ) + kFilterLODBias, 0.0f );
-                    sum += source.sample( toLight.normalize(), lod ) * normalDotLight;
+                    sum += source.sample( toLight.normalized(), lod ) * normalDotLight;
                     weight += normalDotLight;
                 }
                 return weight > 0.0f ? sum / weight : source.sample( normal, 0.0f );

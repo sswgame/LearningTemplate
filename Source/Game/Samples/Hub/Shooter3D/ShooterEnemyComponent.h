@@ -61,9 +61,9 @@ namespace sw
      *          `Attack` · `Hit`(트리거) · `Dead` 로 움직입니다. 플레이어를 때리는 것은 다른 오브젝트에 쓰는 일이라 틱 뒤로 미룹니다.
      *          휘두름이 맞는 시각은 클립 데이터다 — 클립 알림 `Impact` → 알림 표(`characters/skeleton_minion/skeleton_minion.notifies.xml`)의 `AbilityEvent` →
      *          알림 사건(`GameObjectEvents::_animationNotify`)이 이벤트 `_attackHitEvent` 를 주면 다음 틱에 손이 닿는지 보고 때린다. 휘두름이 끝날 때까지 이벤트가 없으면 데이터 오류로 알린다.
-     *          맞음은 플레이어의 물리 질의 히트스캔이 틱 뒤에 `CharacterRayHit::deliverHit` 으로 보낸다(맞음 사건 `GameObjectEvents::_hitReceived`). 히트박스는 같은 오브젝트의
+     *          맞음은 플레이어의 물리 질의 히트스캔이 틱 뒤에 `CharacterHitResult::deliverHit` 으로 보낸다(맞음 사건 `GameObjectEvents::_hitReceived`). 히트박스는 같은 오브젝트의
      *          `RagdollComponent`(물리 에셋 `skeleton_warrior.physics.xml` — 뼈마다 바디와 히트 존 배율)이고, 피해는 기본 피해 × 히트 존 배율이다.
-     *          쓰러지면 치명 사건을 낸다(`CharacterRayHit::deliverFatalHit`). 래그돌이 맞은 바디에 충격량을 받으며 넘어가고, 절단이 있는 해골은 맞은 영역이 떨어진다. 쓰러지지 않은 맞음의 몸 흔들림은 래그돌 컴포넌트가 같은 맞음으로 스스로 한다.
+     *          쓰러지면 치명 사건을 낸다(`CharacterHitResult::deliverFatalHit`). 래그돌이 맞은 바디에 충격량을 받으며 넘어가고, 절단이 있는 해골은 맞은 영역이 떨어진다. 쓰러지지 않은 맞음의 몸 흔들림은 래그돌 컴포넌트가 같은 맞음으로 스스로 한다.
      *          `_radius` · `_height` 는 몸 이동 · 내비 에이전트 · 자동 조준이 쓰는 몸 크기다(판정에는 쓰지 않는다).
      */
     REFLECT( Category = "Shooter", DisplayName = "Shooter Enemy", Tooltip = "Skeleton enemy that rises, walks to the player, swings, staggers when hit and collapses" )
@@ -117,8 +117,8 @@ namespace sw
         /** @brief 복제 모습의 이번 프레임 자리 · 속도 · 요 · 단계입니다(감독이 화면 시각의 표본으로 부른다). 속도는 두 스냅샷에서 낸 것이다 — 화면 자리 차이로 재지 않는다. */
         void setReplicatedPose( const AbsolutePosition& position, const float3& velocity, float32 yaw, ShooterEnemyPhase phase );
 
-        bool isAlive() const { return _bLaunched == SW_TRUE && _healthMachine.isAlive(); }
-        bool isDead() const { return _bLaunched == SW_TRUE && _healthMachine.isAlive() == false; }
+        bool isAlive() const { return _bLaunched == SW_TRUE && _healthStateMachine.isAlive(); }
+        bool isDead() const { return _bLaunched == SW_TRUE && _healthStateMachine.isAlive() == false; }
         /** @brief 체력 원천의 읽기입니다 — 쓰러짐은 `isDead()`. */
         HealthReading getHealthReading() const;
         /**
@@ -133,7 +133,7 @@ namespace sw
         bool isLooseCorpse() const { return isDead() && _corpseGrip == ShooterCorpseGrip::Free && isRemovable() == false; }
         /** @brief 쓰러진 지 @p delay 가 지났고 아직 아무도 보지 못한 드러난 시체면 true 입니다. */
         bool canFindCorpse( const Duration& delay ) const { return isLooseCorpse() && _bCorpseFound == SW_FALSE && _phaseTime >= delay.toSecondsFloat32(); }
-        void markCorpseFound() { _bCorpseFound = SW_TRUE; }
+        void markCorpseDiscovered() { _bCorpseFound = SW_TRUE; }
         /** @brief 몸을 선 자리에 묶습니다(난입 저격수). 풀에 돌려줄 때 풉니다. 게임 스레드, 틱 밖. */
         void holdPosition();
         /** @brief 시체에 부비트랩을 겁니다. 게임 스레드, 틱 밖. */
@@ -228,7 +228,7 @@ namespace sw
         PROPERTY( Transient )
         float3 _replicaVelocity; ///< 복제 모습 — 두 스냅샷에서 낸 속도(걷기 클립을 고르는 빠르기)
         PROPERTY( RuntimeState )
-        HealthStateMachine _healthMachine{}; ///< 체력(플레이어와 같은 Base 체력 — 실드 · 회복 · 기절은 쓰지 않는다)
+        HealthStateMachine _healthStateMachine{}; ///< 체력(플레이어와 같은 Base 체력 — 실드 · 회복 · 기절은 쓰지 않는다)
         PROPERTY( RuntimeState )
         float32 _speed{ 3.0f };
         PROPERTY( RuntimeState, Min = 0 )

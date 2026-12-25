@@ -115,7 +115,7 @@ namespace sw
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;
         void                resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8*         findGameInstanceState() const override;
+        const utf8*         findGameInstanceStateName() const override;
         /** @brief 입력(행동 · 포인터)을 읽고 글꼴로 측정한다. UI 배율 · 글자 크기는 사용자 설정이다. */
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
@@ -184,7 +184,7 @@ namespace sw
         /**
          * @brief @p ScreenType 화면을 만들고, 올리기 전에 @p prepare( 화면 ) 을 부릅니다 — 코드가 위젯을 짓는 화면(가방 칸 · 상품 줄)은 여기서 짓는다(언리얼 CommonUI `PushWidget` 의 올리기 전 람다 자리).
          * @details 올리는 순간 탐색 방식이면 기본 포커스가 선다 — 그때 기본 포커스 위젯이 아직 없으면 첫 위젯으로 튄다(가방이 `Slot0` 대신 `Sort`). @p prepare 가 false 면 올리지 않고 무효 핸들이다.
-         *          문서 경로 · 바인딩은 @p prepare 앞에 기록한다(짓기 오류 글이 `getDocumentPath` 를 싣는다). 올리기 전이라 @p prepare 안에서 `getUISystem` 은 nullptr 이다.
+         *          문서 경로 · 바인딩은 @p prepare 앞에 기록한다(짓기 오류 글이 `getDocumentPath` 를 싣는다). 올리기 전이라 @p prepare 안에서 `getUISubsystem` 은 nullptr 이다.
          */
         template <typename ScreenType, typename PrepareFunc>
         [[nodiscard]] UIScreenHandle openScreen( string_view documentPath, PrepareFunc&& prepare )
@@ -303,7 +303,7 @@ namespace sw
         /** @brief 입력 방식을 바꿉니다. 탐색으로 바뀌는 순간 활성 화면에 포커스가 없으면 기본 포커스로 옮깁니다. */
         void setInputMode( UIInputMode mode );
 
-        InputSubsystem* getInputManager() const;
+        InputSubsystem* getInputSubsystem() const;
         /** @brief 액션 글리프가 바뀔 때마다 오르는 번호입니다(입력 장치 종류 · 키 재배치). 글리프를 코드로 쓰는 화면이 바뀐 때만 다시 쓰려고 견줍니다. */
         uint32            getGlyphRevision() const { return _glyphRevision; }
         FontSubsystem*    getFontSubsystem() const { return _pFontSubsystem; }

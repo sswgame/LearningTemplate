@@ -45,10 +45,10 @@ namespace sw
         EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher == nullptr )
             return;
-        _gateSubscription     = pDispatcher->subscribe<ClearGateStateChangedEvent, &ActionCombatRoomHUDComponent::onGateStateChanged>( gameEventChannel(), this );
-        _clearedSubscription  = pDispatcher->subscribe<RoomClearedEvent, &ActionCombatRoomHUDComponent::onRoomCleared>( gameEventChannel(), this );
-        _defeatedSubscription = pDispatcher->subscribe<PlayerDefeatedInRoomEvent, &ActionCombatRoomHUDComponent::onPlayerDefeated>( gameEventChannel(), this );
-        _damageSubscription   = pDispatcher->subscribe<DamageAppliedEvent, &ActionCombatRoomHUDComponent::onDamageApplied>( gameEventChannel(), this );
+        _gateSubscription     = pDispatcher->subscribe<ClearGateStateChangedEvent, &ActionCombatRoomHUDComponent::onGateStateChanged>( getGameEventChannel(), this );
+        _clearedSubscription  = pDispatcher->subscribe<RoomClearedEvent, &ActionCombatRoomHUDComponent::onRoomCleared>( getGameEventChannel(), this );
+        _defeatedSubscription = pDispatcher->subscribe<PlayerDefeatedInRoomEvent, &ActionCombatRoomHUDComponent::onPlayerDefeated>( getGameEventChannel(), this );
+        _damageSubscription   = pDispatcher->subscribe<DamageAppliedEvent, &ActionCombatRoomHUDComponent::onDamageApplied>( getGameEventChannel(), this );
     }
 
     void ActionCombatRoomHUDComponent::onUnregister( GameObjectManager& manager )

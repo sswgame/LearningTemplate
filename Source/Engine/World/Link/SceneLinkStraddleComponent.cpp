@@ -17,12 +17,12 @@ namespace sw
     namespace
     {
         /** @brief 행 벡터 월드 행렬의 세 축(길이 = 배율)과 자리를 링크 너머로 옮깁니다. */
-        float4x4 mapMatrix( const SceneLinkTransform& through, const float4x4& world )
+        float4x4 transformMatrix( const SceneLinkTransform& through, const float4x4& world )
         {
-            const float3 right    = through.mapDirection( float3{ world._11, world._12, world._13 } );
-            const float3 up       = through.mapDirection( float3{ world._21, world._22, world._23 } );
-            const float3 front    = through.mapDirection( float3{ world._31, world._32, world._33 } );
-            const float3 position = through.mapPoint( float3{ world._41, world._42, world._43 } );
+            const float3 right    = through.transformDirection( float3{ world._11, world._12, world._13 } );
+            const float3 up       = through.transformDirection( float3{ world._21, world._22, world._23 } );
+            const float3 front    = through.transformDirection( float3{ world._31, world._32, world._33 } );
+            const float3 position = through.transformPoint( float3{ world._41, world._42, world._43 } );
             float4x4     mapped   = world;
             mapped._11            = right._x;
             mapped._12            = right._y;
@@ -92,11 +92,11 @@ namespace sw
         if ( pMesh == nullptr )
             return;
         SkeletalMeshComponent* const pCopySkeletal = pCopy->getComponent<SkeletalMeshComponent>();
-        const bool                   bSkinned      = pSkeletal != nullptr && pCopySkeletal != nullptr && pSkeletal->getSkinSourceMesh() != nullptr;
-        if ( bSkinned && pCopySkeletal->getSkinSourceMesh() != pSkeletal->getSkinSourceMesh() )
+        const bool                   bSkinned      = pSkeletal != nullptr && pCopySkeletal != nullptr && pSkeletal->findSkinSourceMesh() != nullptr;
+        if ( bSkinned && pCopySkeletal->findSkinSourceMesh() != pSkeletal->findSkinSourceMesh() )
         {
             pCopySkeletal->setSkeleton( pSkeletal->getSharedSkeleton().snapshot() );
-            pCopySkeletal->setSkinSourceMesh( pSkeletal->getSkinSourceMesh() );
+            pCopySkeletal->setSkinSourceMesh( pSkeletal->findSkinSourceMesh() );
             pCopySkeletal->setLeaderPose( pSkeletal );
         }
         if ( pSource != nullptr )
@@ -111,7 +111,7 @@ namespace sw
 
         const SceneComponent* const pRoot = pSource != nullptr ? pSource : owner.getPrimarySceneComponent();
         if ( pRoot != nullptr )
-            pMesh->setWorldTransform( mapMatrix( through, pRoot->getWorldMatrix() ) );
+            pMesh->setWorldTransform( transformMatrix( through, pRoot->getWorldMatrix() ) );
         pCopy->setActive( true );
         _bMirrored = SW_TRUE;
     }

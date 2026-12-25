@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -43,7 +43,7 @@ namespace sw::editor
 
     PrefabEditorPanel* PrefabEditorPanel::findWindow()
     {
-        return getInEditorScope<EditorPanelRegistrySubsystem>().findPanel<PrefabEditorPanel>();
+        return getInEditorScope<EditorPanelCollectionSubsystem>().findPanel<PrefabEditorPanel>();
     }
 
     PrefabEditorPanel* PrefabEditorPanel::findIsolatingWindow()
@@ -90,12 +90,12 @@ namespace sw::editor
 
     bool PrefabEditorPanel::exitIsolation( bool bSaveToPrefab )
     {
-        const PrefabFrameExit result = _viewModel.exitFrame( getAssetWriter(), getPreviewScene(), getPreviewSelection(), bSaveToPrefab );
-        if ( result == PrefabFrameExit::Failed )
+        const PrefabExitResult result = _viewModel.exitPrefabLevel( getAssetWriter(), getPreviewScene(), getPreviewSelection(), bSaveToPrefab );
+        if ( result == PrefabExitResult::Failed )
             return false;
         if ( bSaveToPrefab )
             clearDocumentDirty(); // 저장 경로 밖에서 문서를 썼다 — 지금 판이 저장 지점이다
-        if ( result == PrefabFrameExit::DocumentStep )
+        if ( result == PrefabExitResult::DocumentStep )
         {
             setOpen( false ); // 문서 단계 — 창을 닫는다(편집이 남았으면 확인을 거친다). 닫히면 기반이 미리보기 씬을 놓고, 다시 열면 문서 루트를 새로 스폰한다
             if ( isOpen() == false )
@@ -108,7 +108,7 @@ namespace sw::editor
 
     bool PrefabEditorPanel::saveDocument( AssetWriter& writer )
     {
-        return _viewModel.saveFrame( writer, getPreviewScene() );
+        return _viewModel.savePrefabLevel( writer, getPreviewScene() );
     }
 
     void PrefabEditorPanel::revertDocument()
@@ -126,11 +126,11 @@ namespace sw::editor
             {
                 const PrefabEditorChildRow& row = _viewState._listChildRow[static_cast<size_t>( rowIndex )];
                 const EditorPx              indent{ PrefabEditorPanelInternal::kChildIndent * static_cast<float32>( row._depth ) };
-                const EditorIDScope         idScope( static_cast<int32>( row._objectID ) );
-                const EditorChromeScope     indentScope = EditorChrome::beginIndent( indent );
+                const ScopedEditorID        idScope( static_cast<int32>( row._objectID ) );
+                const ScopedEditorChrome    indentScope = EditorChrome::beginIndent( indent );
                 if ( EditorWidgets::drawSelectable( { row._name.c_str(), row._bSelected != SW_FALSE } ) )
                     _viewModel.selectObject( getPreviewScene(), getPreviewSelection(), row._objectID );
-                EditorAutomationMarks::recordFormat( "prefabwindow.child.%#", row._name );
+                EditorAutomationTags::recordFormat( "prefabwindow.child.%#", row._name );
             }
         }
     }
@@ -139,9 +139,9 @@ namespace sw::editor
     {
         const bool bNested = _viewState._bNested != SW_FALSE;
         (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "prefabwindow", nullptr ); // 열기 막대의 콤보가 줄을 채워 다음 줄 첫 항목이 된다
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, bNested ? "Save & Back" : "Save & Close" } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, bNested ? "Save & Back" : "Save & Close" } ) )
             (void)exitIsolation( true );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, bNested ? "Back" : "Close" } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, bNested ? "Back" : "Close" } ) )
             (void)exitIsolation( false );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "prefabwindow", nullptr );
     }
@@ -179,7 +179,7 @@ namespace sw::editor
         if ( _viewState._listChildRow.empty() == false )
         {
             ImGui::Separator();
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##PrefabChildren", EditorSize::inherit(), ImGuiChildFlags_None );
+            const ScopedEditorChild childScope = EditorWidgets::beginChild( "##PrefabChildren", EditorSize::inherit(), ImGuiChildFlags_None );
             drawChildRows();
         }
         EditorWidgets::drawPanelStatus( _viewModel.getStatus().c_str() );

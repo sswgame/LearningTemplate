@@ -188,7 +188,7 @@ SW_TEST_CASE( LoadBotScheduleTest, ArrivalRunnerLaunchesAtTheRate )
     const expected<LoadBotScenario> scenario = makeArrivalScenario( Duration::zero() );
     SW_REQUIRE_TRUE( scenario.has_value() );
     ManualClock           clock{ MonotonicMilliseconds{ 0 } };
-    LoadBotRunnerSettings settings;
+    LoadBotRunnerDesc settings;
     settings._serverAddress = NetAddress::makeLoopback( 1 );
     settings._pClock        = &clock;
     LoopbackStreamNetwork        network;
@@ -221,7 +221,7 @@ SW_TEST_CASE( LoadBotScheduleTest, ArrivalRunnerRefusesRampUp )
     const expected<LoadBotScenario> scenario = makeArrivalScenario( Duration::fromSeconds( 1 ) );
     SW_REQUIRE_TRUE( scenario.has_value() );
     ManualClock           clock{ MonotonicMilliseconds{ 0 } };
-    LoadBotRunnerSettings settings;
+    LoadBotRunnerDesc settings;
     settings._serverAddress = NetAddress::makeLoopback( 1 );
     settings._pClock        = &clock;
     LoopbackStreamNetwork        network;

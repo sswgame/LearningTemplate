@@ -78,9 +78,9 @@ namespace sw
 
     private:
         /** @brief 누르고 있기 단계의 진행 규칙입니다. 단계 시작과 상태 읽기가 같은 규칙으로 초기화한다. */
-        static InteractionDesc makeHoldDesc( const InteractionStepDef& step );
-        void                   beginStep();
-        void                   completeStep();
+        static InteractionRules makeHoldDesc( const InteractionStepDef& step );
+        void                    beginStep();
+        void                    completeStep();
 
     private:
         shared_ptr<const InteractionDef>            _pDef;

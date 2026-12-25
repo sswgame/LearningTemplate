@@ -60,7 +60,7 @@ namespace sw
     {
         if ( hasRun() == false || _bPreparing == SW_FALSE )
             return;
-        _gear = ( _gear + 1 ) % static_cast<int32>( _pCatalog->getGears().size() );
+        _gear = ( _gear + 1 ) % static_cast<int32>( _pCatalog->getGear().size() );
         getSoundQueue().queueEvent( _chooseSound );
     }
 
@@ -90,7 +90,7 @@ namespace sw
         const RuinTrialPhase before       = _encounter.getPhase();
         const float32        bossHealth   = _encounter.getBossHealth().getHealth();
         const float32        playerHealth = _encounter.getPlayerHealth().getHealth();
-        _encounter.update( frameTime, isAutoPlayOn() ? _encounter.makeAutoCommand() : _command );
+        _encounter.update( frameTime, isAutoPlayOn() ? _encounter.makeBotCommand() : _command );
         // 누름은 한 걸음에만 쓴다(이동 · 가드 유지는 다음 입력까지 유지)
         const float2 move    = _command._move;
         const bool   bHeld   = _command._bGuardHeld;
@@ -312,7 +312,7 @@ namespace sw
         const bool bLoaded = io.isReading() && io.isOk();
         if ( bLoaded == false || hasRun() == false )
             return;
-        const bool bGear    = 0 <= gear && gear < static_cast<int32>( _pCatalog->getGears().size() );
+        const bool bGear    = 0 <= gear && gear < static_cast<int32>( _pCatalog->getGear().size() );
         const bool bUnbound = bPreparing == false && encounter.bind( *_pCatalog ) == false;
         if ( bGear == false || bUnbound )
         {

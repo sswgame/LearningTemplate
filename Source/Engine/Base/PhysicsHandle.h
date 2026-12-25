@@ -29,13 +29,13 @@ namespace sw
             handle._slot = slot;
             return handle;
         }
-        /** @brief 묶은 값(`packed`)에서 되돌립니다. */
+        /** @brief 묶은 값(`getPacked`)에서 되돌립니다. */
         static constexpr PhysicsHandle fromPacked( uint64 packed ) noexcept { return fromSlot( SlotHandle::fromPacked( packed ) ); }
 
         /** @brief 슬롯 핸들입니다. */
         [[nodiscard]] constexpr SlotHandle getSlot() const noexcept { return _slot; }
         /** @brief (세대 << 32) | 인덱스 입니다. 0 이면 무효입니다. */
-        [[nodiscard]] constexpr uint64 packed() const noexcept { return _slot.packed(); }
+        [[nodiscard]] constexpr uint64 getPacked() const noexcept { return _slot.getPacked(); }
         /** @brief 세대가 0 이 아니면 true 입니다. 씬에 아직 살아 있는지는 씬에 묻습니다(`isBodyValid` 등). */
         [[nodiscard]] constexpr bool isValid() const noexcept { return _slot.isValid(); }
 

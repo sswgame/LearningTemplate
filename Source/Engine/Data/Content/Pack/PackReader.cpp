@@ -228,7 +228,7 @@ namespace sw
     {
         if ( size > static_cast<uint64>( MathUtil::kMaxInt32 ) )
             return false;
-        return provider.computeSHA256( pData, static_cast<int32>( size ), outDigest._arrByte );
+        return provider.tryComputeSHA256( pData, static_cast<int32>( size ), outDigest._arrByte );
     }
 
     bool PackReader::tryComputeIndexDigest( INetSecurityProvider& provider, const uint8* pFileData, const uint64 fileSize, PackDigest& outDigest )
@@ -491,7 +491,7 @@ namespace sw
                     const DigestProviderSlot&      slot = *plan._pDigestSlot;
                     ScopedSharedLock<shared_mutex> providerLock{ slot._mutex };
                     bRetired = slot._pProvider == nullptr;
-                    bHashed  = bRetired == false && slot._pProvider->computeSHA256( pStored, static_cast<int32>( storedSize ), actualDigest._arrByte );
+                    bHashed  = bRetired == false && slot._pProvider->tryComputeSHA256( pStored, static_cast<int32>( storedSize ), actualDigest._arrByte );
                 }
                 if ( bRetired )
                 {
@@ -601,7 +601,7 @@ namespace sw
             const Completion& completion = *pCompletion;
             vector<uint8>     bytes;
             bool              bSuccess = false;
-            if ( result.isSucceeded() )
+            if ( result.hasSucceeded() )
                 bSuccess = decodeStoredBytes( completion._plan, completion._file.getPath(), result._bytes, bytes );
             else if ( result._status != AsyncIOStatus::Canceled )
                 SW_LOG_ERROR_ID( "PackReader.ReadErrorPackOffset", "Read error in pack %# (%# at offset %#)", completion._file.getPath(), getEnumName( result._status ), completion._plan._storedOffset );

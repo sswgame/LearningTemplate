@@ -11,7 +11,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCombatResult.h"
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Character/Navigation/GridReachability.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
@@ -129,14 +129,14 @@ namespace sw
 
     void SRPGBattlefield::setCommander( int32 unitIndex, bool bCommander )
     {
-        SRPGUnit* pUnit = editUnit( unitIndex );
+        SRPGUnit* pUnit = getMutableUnit( unitIndex );
         if ( pUnit != nullptr )
             pUnit->_bCommander = bCommander ? SW_TRUE : SW_FALSE;
     }
 
     bool SRPGBattlefield::claimLand( LandRegistry& land, const int2& origin )
     {
-        return _land.tryClaimAll( land, origin, hashed_string( "TacticsSRPG" ), _topology._width, _topology._height, LandClaim::Walkable );
+        return _land.tryClaimAll( land, origin, hashed_string( "TacticsSRPG" ), _topology._width, _topology._height, LandTraversal::Walkable );
     }
 
     void SRPGBattlefield::releaseLand()
@@ -279,7 +279,7 @@ namespace sw
         while ( _turnOrder.getCombatantCount() > 0 )
         {
             const int32 unitIndex = _turnOrder.next().value(); // 행위자가 있는 동안만 돈다
-            SRPGUnit*   pUnit     = editUnit( unitIndex );
+            SRPGUnit*   pUnit     = getMutableUnit( unitIndex );
             if ( _turnOrder.getRound() > _turn )
             {
                 const bool bNewRound = _turn > 0; // 첫 라운드는 전투 시작이라 표면이 돌지 않는다
@@ -288,7 +288,7 @@ namespace sw
                     stepSurfaces();
                 if ( isBattleDecided() )
                     return;
-                pUnit = editUnit( unitIndex );
+                pUnit = getMutableUnit( unitIndex );
             }
             if ( pUnit == nullptr || pUnit->_bAlive == SW_FALSE )
             {
@@ -405,7 +405,7 @@ namespace sw
         GridReachability reach;
         computeMoveRange( unitIndex, reach );
         vector<int2> listPath;
-        if ( reach.isReachable( cell ) == false || reach.makePath( cell, listPath ) == false )
+        if ( reach.isReachable( cell ) == false || reach.tryMakePath( cell, listPath ) == false )
             return false;
         const int32 steps = static_cast<int32>( listPath.size() ) - 1;
         unit._cell        = cell;
@@ -432,11 +432,11 @@ namespace sw
         const bool bBlocked = isInside( to ) == false || findUnitAt( to ).has_value() || computeTerrainCost( *pTarget, to ) < 0 || computeHeight( to ) > computeHeight( from );
         if ( bBlocked )
             return false;
-        const bool  bFlying                = pTarget->_pDef->_moveType == SRPGMoveKind::Air;
-        const int32 drop                   = bFlying ? 0 : computeHeight( from ) - computeHeight( to );
-        const int32 team                   = pTarget->_team;
-        editUnit( unitIndex )->_bShoveUsed = SW_TRUE;
-        editUnit( targetIndex )->_cell     = to;
+        const bool  bFlying                      = pTarget->_pDef->_moveType == SRPGMoveKind::Air;
+        const int32 drop                         = bFlying ? 0 : computeHeight( from ) - computeHeight( to );
+        const int32 team                         = pTarget->_team;
+        getMutableUnit( unitIndex )->_bShoveUsed = SW_TRUE;
+        getMutableUnit( targetIndex )->_cell     = to;
         pushEvent( SRPGEvent{ unitIndex, targetIndex, 1, SRPGEvent::Kind::Shoved, pPusher->_team } );
         if ( drop > 0 )
         {
@@ -568,7 +568,7 @@ namespace sw
 
     void SRPGBattlefield::consumeWeapon( int32 unitIndex, int32 weaponIndex )
     {
-        SRPGUnit* pUnit = editUnit( unitIndex );
+        SRPGUnit* pUnit = getMutableUnit( unitIndex );
         if ( pUnit == nullptr )
             return;
         const SRPGWeaponDef* pWeapon = findWeapon( *pUnit, weaponIndex );
@@ -615,10 +615,10 @@ namespace sw
 
     bool SRPGBattlefield::applyDamage( int32 unitIndex, int32 amount, optional<int32> attackerIndex )
     {
-        SRPGUnit* pUnit = editUnit( unitIndex );
+        SRPGUnit* pUnit = getMutableUnit( unitIndex );
         if ( pUnit == nullptr || pUnit->_bAlive == SW_FALSE )
             return false;
-        if ( DepletingValue::take( pUnit->_hp, amount )._bDepleted == SW_FALSE )
+        if ( DepletionUtil::take( pUnit->_hp, amount )._bDepleted == SW_FALSE )
             return false;
         pUnit->_bAlive = SW_FALSE;
         if ( _settings._turnMode == SRPGTurnMode::Individual )
@@ -629,14 +629,14 @@ namespace sw
 
     void SRPGBattlefield::addMorale( int32 unitIndex, int32 delta )
     {
-        SRPGUnit* pUnit = editUnit( unitIndex );
+        SRPGUnit* pUnit = getMutableUnit( unitIndex );
         if ( pUnit != nullptr )
             pUnit->_morale = MathUtil::clamp( pUnit->_morale + delta, _settings._moraleMin, _settings._moraleMax );
     }
 
     void SRPGBattlefield::addXP( int32 unitIndex, int64 amount )
     {
-        SRPGUnit*  pUnit          = editUnit( unitIndex );
+        SRPGUnit*  pUnit          = getMutableUnit( unitIndex );
         const bool bCannotGrantXP = pUnit == nullptr || amount <= 0;
         if ( bCannotGrantXP )
             return;
@@ -672,11 +672,11 @@ namespace sw
             {
                 unit._pDef   = _pCatalog->findUnit( unitID );
                 unit._pPilot = _pCatalog->findPilot( pilotID );
-                if ( io.check( unit._pDef != nullptr && unit._pPilot != nullptr ) == false )
+                if ( io.validate( unit._pDef != nullptr && unit._pPilot != nullptr ) == false )
                     return;
                 // 무기는 기체 정의의 순서로 다시 만든다. 탄 수가 그 무기 수와 같아야 한다.
                 refillUnit( unit );
-                if ( io.check( ammoCount == unit._listAmmo.size() ) == false )
+                if ( io.validate( ammoCount == unit._listAmmo.size() ) == false )
                     return;
             }
             for ( int32& ammo : unit._listAmmo )
@@ -699,9 +699,9 @@ namespace sw
             io.flag( unit._bCommander );
             io.flag( unit._bSupportUsed );
             io.flag( unit._bShoveUsed );
-            io.check( 0 <= unit._hp && 0 <= unit._en && 0 <= unit._morale && 0 <= unit._dodge && constant::invalid_index::kInt32 <= unit._rosterIndex && isInside( unit._cell ) && 0 <= unit._team && unit._team < kSRPGTeamCount );
+            io.validate( 0 <= unit._hp && 0 <= unit._en && 0 <= unit._morale && 0 <= unit._dodge && constant::invalid_index::kInt32 <= unit._rosterIndex && isInside( unit._cell ) && 0 <= unit._team && unit._team < kSRPGTeamCount );
         } );
-        io.check( _activeUnit < static_cast<int32>( _listUnit.size() ) ); // 칸 사이 검사만 손으로
+        io.validate( _activeUnit < static_cast<int32>( _listUnit.size() ) ); // 칸 사이 검사만 손으로
         if ( io.isReading() )
             _eventBuffer.clear();
     }
@@ -713,14 +713,14 @@ namespace sw
         // 격파된 유닛을 개발하면 HP 가 가득 찬 채 죽어 있는 유닛이 된다.
         if ( pUnit == nullptr || pUnit->_bAlive == SW_FALSE )
             return;
-        for ( const SRPGDevelopTarget& target : pUnit->_pDef->_listDevelop )
+        for ( const SRPGUpgradePath& target : pUnit->_pDef->_listDevelop )
         {
             if ( pUnit->_unitLevel.getLevel() >= target._requiredLevel && _pCatalog->findUnit( target._unitID ) != nullptr )
                 outListUnitID.push_back( target._unitID );
         }
     }
 
-    bool SRPGBattlefield::developUnit( int32 unitIndex, const hashed_string& targetUnitID )
+    bool SRPGBattlefield::upgradeUnit( int32 unitIndex, const hashed_string& targetUnitID )
     {
         vector<hashed_string> listOption;
         collectDevelopChoices( unitIndex, listOption );
@@ -769,7 +769,7 @@ namespace sw
         { return unit._team == team && unit._bAlive == SW_TRUE; } );
     }
 
-    SRPGUnit* SRPGBattlefield::editUnit( int32 unitIndex )
+    SRPGUnit* SRPGBattlefield::getMutableUnit( int32 unitIndex )
     {
         ++_revision; // 고치려고 받는 포인터다 — 고치는 쪽마다 올리지 않고 여기서 한 번에 올린다
         return VectorUtil::findAt( _listUnit, unitIndex );
@@ -801,7 +801,7 @@ namespace sw
             static constexpr int32 kLastPercentRoll = constant::ratio::kPercent<int32> - 1; ///< 백분율 굴림(0 ~ 99)의 끝 값
 
             /** @brief 기대 피해(명중률 x 피해)를 반환합니다. 무기와 지원자를 고르는 점수로 씁니다. */
-            static int32 computeExpected( const SRPGStrikePreview& preview ) { return preview._hit * preview._damage; }
+            static int32 computeExpectedDamage( const SRPGStrikePreview& preview ) { return preview._hit * preview._damage; }
 
             static SRPGPilotStat findWeaponStat( SRPGWeaponKind kind )
             {
@@ -834,7 +834,7 @@ namespace sw
                         continue;
                     const SRPGStrikePreview preview =
                         field.computeStrike( unitIndex, pUnit->_cell, weaponIndex, targetIndex, pTarget->_cell, damagePercent );
-                    if ( best.isValid() == false || computeExpected( preview ) > computeExpected( best ) )
+                    if ( best.isValid() == false || computeExpectedDamage( preview ) > computeExpectedDamage( best ) )
                         best = preview;
                 }
                 return best;
@@ -858,7 +858,7 @@ namespace sw
             static void commitAttack( SRPGBattlefield& field, int32 attackerIndex, int32 weaponIndex )
             {
                 field.consumeWeapon( attackerIndex, weaponIndex );
-                SRPGUnit* pAttacker   = field.editUnit( attackerIndex );
+                SRPGUnit* pAttacker   = field.getMutableUnit( attackerIndex );
                 pAttacker->_bAttacked = SW_TRUE;
                 pAttacker->_bMoved    = SW_TRUE;
             }
@@ -905,7 +905,7 @@ namespace sw
                     const SRPGStrikePreview preview = findBestStrike( field, index, defenderIndex, constant::ratio::kPercent<int32> );
                     if ( preview.isValid() == false )
                         continue;
-                    if ( best.isValid() == false || computeExpected( preview ) > computeExpected( best ) )
+                    if ( best.isValid() == false || computeExpectedDamage( preview ) > computeExpectedDamage( best ) )
                         best = preview;
                 }
                 return best;
@@ -1086,7 +1086,7 @@ namespace sw
             if ( bUsable == false || SRPGBattlefield::isInWeaponRange( weapon, pDefender->_cell, attackerCell ) == false )
                 continue;
             const int32 expected =
-                SRPGCombatInternal::computeExpected( computeStrike( defenderIndex, pDefender->_cell, weaponIndex, attackerIndex, attackerCell ) );
+                SRPGCombatInternal::computeExpectedDamage( computeStrike( defenderIndex, pDefender->_cell, weaponIndex, attackerIndex, attackerCell ) );
             if ( expected > bestExpected )
             {
                 bestExpected = expected;
@@ -1110,7 +1110,7 @@ namespace sw
         SRPGCombatInternal::commitAttack( *this, attackerIndex, weaponIndex );
         applyElement( *findWeapon( *findUnit( attackerIndex ), weaponIndex ), listTargetCell );
         if ( forecast._supportDefender.has_value() )
-            editUnit( *forecast._supportDefender )->_bSupportUsed = SW_TRUE;
+            getMutableUnit( *forecast._supportDefender )->_bSupportUsed = SW_TRUE;
 
         SRPGCombatInternal::resolveStrike( *this, forecast._attack, SRPGStrikeRole::Main, outResult );
         for ( const SRPGStrikePreview& sync : forecast._listSync )
@@ -1120,7 +1120,7 @@ namespace sw
         if ( forecast._supportAttack.isValid() && findUnit( defenderIndex )->_bAlive == SW_TRUE )
         {
             consumeWeapon( forecast._supportAttack._attacker, forecast._supportAttack._weapon );
-            editUnit( forecast._supportAttack._attacker )->_bSupportUsed = SW_TRUE;
+            getMutableUnit( forecast._supportAttack._attacker )->_bSupportUsed = SW_TRUE;
             SRPGCombatInternal::resolveStrike( *this, forecast._supportAttack, SRPGStrikeRole::Support, outResult );
         }
         const bool bCounterPossible = forecast._counter.isValid() && findUnit( defenderIndex )->_bAlive == SW_TRUE && findUnit( attackerIndex )->_bAlive == SW_TRUE;

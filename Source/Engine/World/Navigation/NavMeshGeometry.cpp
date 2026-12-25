@@ -65,7 +65,7 @@ namespace sw
             };
 
             /** @brief 셰이프 점들의 로컬 경계 상자의 반 크기와 중심을 구합니다. 점이 없으면 false 를 반환합니다. */
-            static bool computePointBox( const vector<float3>& listPoint, float3& outCenter, float3& outHalfExtents )
+            static bool tryComputePointBox( const vector<float3>& listPoint, float3& outCenter, float3& outHalfExtents )
             {
                 if ( listPoint.empty() )
                     return false;
@@ -280,7 +280,7 @@ namespace sw
             {
                 float3 center{};
                 float3 halfExtents{};
-                if ( Internal::computePointBox( shape._listPoint, center, halfExtents ) == false )
+                if ( Internal::tryComputePointBox( shape._listPoint, center, halfExtents ) == false )
                     return false;
                 return addBox( halfExtents, float4x4::makeTrs( center, float3{}, float3{ 1.0f, 1.0f, 1.0f } ) * world, area );
             }

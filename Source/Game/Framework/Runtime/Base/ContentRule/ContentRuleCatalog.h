@@ -32,7 +32,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".contentrules.xml", AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDef kAssetType{ "ContentRuleCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "ContentRuleCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief 등급 카탈로그의 지역 등급 표 · 나이 구간 · 정책 · 가릴 말입니다. 규칙만 적는 카탈로그는 비어 있습니다. */
         const vector<ContentRegionRating>&  getRatings() const { return _listRating; }

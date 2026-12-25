@@ -128,7 +128,7 @@ namespace sw
         void                   onSlotActivated( int32 bagSlot );
         void                   openActions( int32 bagSlot );
         void                   closeActions();
-        void                   buildWidgets();
+        void                   populateWidgets();
         void                   refresh();
         void                   refreshDetails();
         void                   setStatus( const string& text );

@@ -42,7 +42,7 @@ namespace sw
         ReputationComponent* pReputation  = io.isReading() ? findOnPlayerState<ReputationComponent>() : nullptr;
         QuestLogComponent*   pQuestLog    = io.isReading() ? findOnPlayerState<QuestLogComponent>() : nullptr;
         const bool           bStatesFound = pState != nullptr && pReputation != nullptr && pQuestLog != nullptr;
-        if ( io.check( bStatesFound ) == false )
+        if ( io.validate( bStatesFound ) == false )
             return;
         io.header( kStateFormat );
         if ( io.isOk() == false )
@@ -55,7 +55,7 @@ namespace sw
                 return;
             }
             optional<CreatureTown> read = makeTown( *pState, *pReputation, *pQuestLog );
-            if ( bodyIO.check( read.has_value() ) == false )
+            if ( bodyIO.validate( read.has_value() ) == false )
                 return; // 까닭은 마을이 남겼다
             bodyIO.value( *read );
             if ( bodyIO.isOk() )

@@ -29,7 +29,7 @@ namespace sw
 
     /** @brief 판의 단계입니다. */
     ENUM()
-    enum class BeastHuntStage : uint8
+    enum class BeastHuntPhase : uint8
     {
         Hunt = 0,
         Carve,    ///< 토벌한 몸을 갈무리한다
@@ -40,7 +40,7 @@ namespace sw
 
     /** @brief 괴물의 지금 상태입니다. */
     ENUM()
-    enum class BeastHuntMood : uint8
+    enum class BeastHuntMonsterState : uint8
     {
         Fight = 0,
         Flee,    ///< 절뚝이며 둥지로 간다
@@ -156,7 +156,7 @@ namespace sw
         /** @brief 걸음 하나입니다. */
         void update( GameSeconds frameTime, const BeastHuntCommand& command );
         /** @brief 자동 플레이의 이번 걸음 명령입니다(괴물에게 다가가 친다). */
-        BeastHuntCommand makeAutoCommand() const;
+        BeastHuntCommand makeBotCommand() const;
 
         // ---- 시나리오 · 확인용 ----
         /** @brief 사냥꾼을 괴물의 @p zone 쪽 무기 사거리 안에 세웁니다. */
@@ -199,18 +199,18 @@ namespace sw
         const BeastHuntElementDef* findElement() const;
 
         // ---- 읽기 ----
-        BeastHuntStage               getStage() const { return _stage; }
-        BeastHuntMood                getMood() const { return _mood; }
+        BeastHuntPhase               getPhase() const { return _stage; }
+        BeastHuntMonsterState        getMonsterState() const { return _mood; }
         BeastHuntAction              getAction() const { return _action; }
         const HealthStateMachine&    getHunterHealth() const { return _hunter; }
-        const HealthStateMachine&    getQuarryHealth() const { return _quarry; }
+        const HealthStateMachine&    getMonsterHealth() const { return _quarry; }
         const StrikeState&           getStrike() const { return _strike; }
         const BeastHuntEffects&      getEffects() const { return _effects; }
         const vector<BeastHuntAlly>& getAllies() const { return _listAlly; }
         const vector<hashed_string>& getHaul() const { return _listHaul; }
         const float2&                getHunterPosition() const { return _hunterPosition; }
-        const float2&                getQuarryPosition() const { return _quarryPosition; }
-        const float2&                getQuarryFacing() const { return _quarryFacing; }
+        const float2&                getMonsterPosition() const { return _quarryPosition; }
+        const float2&                getMonsterFacing() const { return _quarryFacing; }
         const float2&                getRivalPosition() const { return _rivalPosition; }
         const float2&                getTrapPosition() const { return _trapPosition; }
         const float2&                getTailPosition() const { return _tailPosition; }
@@ -259,7 +259,7 @@ namespace sw
         /** @brief 지금 동작의 무기 판정을 괴물에게 냅니다. */
         void resolveSwing();
         /** @brief 괴물에게 타격 하나를 줍니다(사냥꾼 · 동행 공용). @p aimedPart 가 있으면 그 부위를 치고, 터진 상처의 전리품을 얻습니다. */
-        void strikeQuarry( float32 damage, float32 poise, HitZone zone, StrikeKind kind, bool bHeavy, optional<int32> aimedPart );
+        void strikeMonster( float32 damage, float32 poise, HitZone zone, StrikeKind kind, bool bHeavy, optional<int32> aimedPart );
         /** @brief 지금 계절입니다. 계절이 없는 데이터면 nullptr 입니다. */
         const BeastHuntSeasonDef* findSeason() const;
         void                      updateMounted( const BeastHuntCommand& command );
@@ -480,9 +480,9 @@ namespace sw
         PROPERTY( RuntimeState )
         bool _bPacified{ false };
         PROPERTY( RuntimeState )
-        BeastHuntStage _stage{ BeastHuntStage::Hunt };
+        BeastHuntPhase _stage{ BeastHuntPhase::Hunt };
         PROPERTY( RuntimeState )
-        BeastHuntMood _mood{ BeastHuntMood::Fight };
+        BeastHuntMonsterState _mood{ BeastHuntMonsterState::Fight };
         PROPERTY( RuntimeState )
         BeastHuntAction _action{ BeastHuntAction::None };
     };

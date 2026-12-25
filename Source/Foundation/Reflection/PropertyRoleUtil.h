@@ -8,7 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreMinimal.h"
 
-#include "Foundation/Reflection/TextAddress.h"
+#include "Foundation/Reflection/TypedAddress.h"
 
 namespace sw
 {

@@ -8,7 +8,7 @@ namespace sw
 {
     namespace
     {
-        struct GameInstanceClientHookInternal
+        struct IGameInstanceClientHookInternal
         {
             /** @brief 걸린 창구입니다(이미지에 하나 — 둘째는 거절). 함수 정적이라 등록자의 정적 초기화 순서와 무관하다. */
             static SW_DEFINE_REGISTRATION_SLOT( getSlot, IGameInstanceClientHook, "GameInstanceClientHook" )
@@ -18,11 +18,11 @@ namespace sw
     IGameInstanceClientHook* IGameInstanceClientHook::find()
     {
         // 선택 창구라 getDevRequired 가 아니다. 전용 서버 개발 구성은 Game/Framework/Client 를 짓지 않아 비어 있다.
-        return GameInstanceClientHookInternal::getSlot().get();
+        return IGameInstanceClientHookInternal::getSlot().get();
     }
 
     Subscription IGameInstanceClientHook::subscribe( IGameInstanceClientHook* pHook )
     {
-        return GameInstanceClientHookInternal::getSlot().bind( pHook, "Game instance client hook" );
+        return IGameInstanceClientHookInternal::getSlot().bind( pHook, "Game instance client hook" );
     }
 } // namespace sw

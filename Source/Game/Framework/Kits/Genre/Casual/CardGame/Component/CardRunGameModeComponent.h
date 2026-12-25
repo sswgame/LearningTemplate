@@ -66,8 +66,8 @@ namespace sw
         /** @brief @p slot 번째 자리의 이름입니다(노드 종류 · 카드 이름 · 카드 id). 자리 밖이면 빈 글입니다. */
         string findSlotLabel( int32 slot ) const;
 
-        FUNCTION( Watch = "CardRun.Step", Tooltip = "CardRunStep name of the run" )
-        optional<CardRunStep> findStep() const { return _run.transform( &CardRun::getStep ); }
+        FUNCTION( Watch = "CardRun.Step", Tooltip = "CardRunPhase name of the run" )
+        optional<CardRunPhase> findStep() const { return _run.transform( &CardRun::getStep ); }
         FUNCTION( Watch = "CardRun.Floor", Tooltip = "Floor of the current node (-1 before the first pick)" )
         optional<int32> findFloor() const { return _run.transform( &CardRun::getFloor ); }
         FUNCTION( Watch = "CardRun.DeckSize", Tooltip = "Cards in the run deck" )

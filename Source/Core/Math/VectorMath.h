@@ -174,10 +174,10 @@ namespace sw
             { return MathUtil::isFinite( value ); }, self() );
         }
         /** @brief 성분마다 차이가 @p tolerance 보다 작으면 true 입니다(언리얼 `Equals( V, Tolerance )`). `==` 는 허용치가 `MathUtil::kEpsilon` 으로 고정이다. */
-        bool nearEqual( const TVector& other, TScalar tolerance ) const noexcept
+        bool isNearlyEqual( const TVector& other, TScalar tolerance ) const noexcept
         {
             return all( [tolerance]( TScalar a, TScalar b )
-            { return MathUtil::nearEqual( a, b, tolerance ); }, self(), other );
+            { return MathUtil::isNearlyEqual( a, b, tolerance ); }, self(), other );
         }
 
         /** @brief 다른 벡터와의 내적을 구합니다. */
@@ -192,7 +192,7 @@ namespace sw
          * @details 제자리 판을 두지 않는다. const 아닌 값에서 같은 이름의 제자리 판이 골라져 원본을 몰래 바꿨다(제자리로 쓸 때는 `v = v.normalize()` 로 대입을 드러낸다).
          *          언리얼 `FVector::GetSafeNormal` · 유니티 `Vector3.normalized` 처럼 값만 돌려준다.
          */
-        [[nodiscard]] TVector normalize() const noexcept
+        [[nodiscard]] TVector normalized() const noexcept
         {
             const TScalar lengthSquared = getLengthSquared();
             if ( lengthSquared > TScalar( 0 ) )
@@ -200,7 +200,7 @@ namespace sw
             return TVector::Zero;
         }
         /** @brief 정규화한 사본입니다. 길이가 @p minLength 이하이거나 유한하지 않으면 @p fallback 입니다(방향이 없는 입력 — 문턱은 부르는 쪽의 단위가 정한다). */
-        TVector normalizeOr( const TVector& fallback, TScalar minLength ) const noexcept
+        TVector normalizedOr( const TVector& fallback, TScalar minLength ) const noexcept
         {
             const TScalar length = getLength();
             if ( length <= minLength || MathUtil::isFinite( length ) == false )
@@ -208,7 +208,7 @@ namespace sw
             return self() / length;
         }
 
-        /** @brief 각 성분을 minValue ~ maxValue 로 자른 사본을 반환합니다. 제자리 판(`clamp`)은 `normalize` 와 같은 까닭으로 두지 않는다. */
+        /** @brief 각 성분을 minValue ~ maxValue 로 자른 사본을 반환합니다. 제자리 판(`clamp`)은 `normalized` 와 같은 까닭으로 두지 않는다. */
         [[nodiscard]] TVector clamped( const TVector& minValue, const TVector& maxValue ) const noexcept
         {
             return each( []( TScalar value, TScalar low, TScalar high )
@@ -239,11 +239,11 @@ namespace sw
         /** @brief 길이의 제곱을 반환합니다. */
         TScalar getLengthSquared() const noexcept { return dot( self() ); }
 
-        /** @brief 성분마다 `MathUtil::nearEqual`(기본 허용치)로 같은지 비교합니다. */
+        /** @brief 성분마다 `MathUtil::isNearlyEqual`(기본 허용치)로 같은지 비교합니다. */
         bool operator==( const TVector& other ) const noexcept
         {
             return all( []( TScalar a, TScalar b )
-            { return MathUtil::nearEqual( a, b ); }, self(), other );
+            { return MathUtil::isNearlyEqual( a, b ); }, self(), other );
         }
         /** @brief 다른지 비교합니다. */
         bool operator!=( const TVector& other ) const noexcept { return ( *this == other ) == false; }
@@ -595,7 +595,7 @@ namespace sw
         /** @brief 높이(y)를 뺀 수평(XZ 평면) 거리의 제곱을 구합니다. */
         static float32 getHorizontalDistanceSquared( const float3& from, const float3& to ) noexcept;
 
-        /** @brief 높이(y)를 0 으로 둔 수평(XZ 평면) 사본입니다. 수평 방향은 `getHorizontal().normalizeOr( … )` 다(언리얼 `FVector::GetSafeNormal2D`). */
+        /** @brief 높이(y)를 0 으로 둔 수평(XZ 평면) 사본입니다. 수평 방향은 `getHorizontal().normalizedOr( … )` 다(언리얼 `FVector::GetSafeNormal2D`). */
         float3 getHorizontal() const noexcept { return float3{ _x, 0.0f, _z }; }
 
         /** @brief 성분별 곱(스케일 적용 · 색 곱)입니다. `operator*` 는 스칼라 곱만이라 손으로 세 성분을 적던 자리가 쓴다. */
@@ -814,7 +814,7 @@ namespace sw
     {
         constexpr float32 kMaxHelperAlignment = 0.9f;
         const float3      helper              = MathUtil::abs( normal._y ) < kMaxHelperAlignment ? float3{ 0.0f, 1.0f, 0.0f } : float3{ 1.0f, 0.0f, 0.0f };
-        outTangent                            = helper.cross( normal ).normalize();
+        outTangent                            = helper.cross( normal ).normalized();
         outBitangent                          = normal.cross( outTangent );
     }
 

@@ -12,7 +12,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Environment/Fog/SmokeCloudComponent.h"
-#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
 #include "Engine/World/Environment/SurfaceReaction/SurfaceReactionSubsystem.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
@@ -22,10 +22,10 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
-#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
+#include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 #include "Engine/World/Physics/PhysicsFieldSample.h"
 #include "Engine/World/Physics/PhysicsSubsystem.h"
-#include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
+#include "Engine/World/Physics/Smoke/SmokeHoleQueueSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
@@ -72,24 +72,24 @@ namespace sw
         for ( const ProjectileState& projectile : simulation.getProjectiles() )
         {
             if ( projectile._bStuck == SW_FALSE )
-                SmokeHoleSubsystem::addHole( manager, SmokeHole::makeTracer( projectile._previousPosition, projectile._position ) );
+                SmokeHoleQueueSubsystem::addHole( manager, SmokeHole::makeTracer( projectile._previousPosition, projectile._position ) );
         }
         for ( const ProjectileEvent& event : listEvent )
         {
             // 끝난 탄은 목록에서 빠졌다. 마지막 구간은 사건에 실려 온다.
             if ( event._projectile._bAlive == SW_FALSE && event._projectile._bStuck == SW_FALSE )
-                SmokeHoleSubsystem::addHole( manager, SmokeHole::makeTracer( event._projectile._previousPosition, event._projectile._position ) );
+                SmokeHoleQueueSubsystem::addHole( manager, SmokeHole::makeTracer( event._projectile._previousPosition, event._projectile._position ) );
         }
     }
 
-    void TurretShotWorld::setSurfaceContext( const GameObjectManager& manager, const SurfaceKindTable& table, const TagContainer& shotTags )
+    void TurretShotWorld::setSurfaceContext( const GameObjectManager& manager, const SurfaceKindCatalog& table, const TagContainer& shotTags )
     {
         _pManager  = &manager;
         _pTable    = &table;
         _pShotTags = &shotTags;
     }
 
-    bool TurretShotWorld::findTargetPoint( const ProjectileState& projectile, float3& outPoint ) const
+    bool TurretShotWorld::tryGetTargetPoint( const ProjectileState& projectile, float3& outPoint ) const
     {
         // 유도하는 탄(붙잡는 힘장이 되돌려 보낸 것)만 묻는다. 대상 번호를 들지 않고 걸음마다 진행 방향에 가장 가까운 앞쪽 대상을 고른다 — 목록이 바뀌어도 어긋나지 않는다.
         if ( projectile._bReflected == SW_FALSE )
@@ -146,7 +146,7 @@ namespace sw
         return pKind != nullptr ? pKind->findReaction( SurfaceEvent::ProjectileHit, false, *_pShotTags, contact ) : nullptr;
     }
 
-    bool TurretShotWorld::sampleField( const float3& position, PhysicsFieldSample& outSample ) const
+    bool TurretShotWorld::trySampleField( const float3& position, PhysicsFieldSample& outSample ) const
     {
         if ( _pManager == nullptr )
             return false;
@@ -161,7 +161,7 @@ namespace sw
         return true;
     }
 
-    bool TurretShotWorld::findAnchorTransform( uint64 objectID, float4x4& outWorld ) const
+    bool TurretShotWorld::tryGetAnchorTransform( uint64 objectID, float4x4& outWorld ) const
     {
         const GameObject* const     pObject = _pManager != nullptr ? _pManager->findGameObjectByID( objectID ) : nullptr;
         const SceneComponent* const pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
@@ -231,7 +231,7 @@ namespace sw
     {
         Component::onBeginPlay();
         if ( _projectileSpeed > 0.0f )
-            _surfaceTableRef = SurfaceKindTable::findDefault(); // 못 읽으면 `findDefault` 가 오류를 남긴다
+            _surfaceTableRef = SurfaceKindCatalog::findDefault(); // 못 읽으면 `findDefault` 가 오류를 남긴다
         if ( _bFireForward == SW_TRUE && _projectileSpeed <= 0.0f )
             SW_LOG_ERROR_ID( "Turret.FireForwardWithoutSpeed", "Turret '%#' sets _bFireForward without _projectileSpeed - it fires nothing", getOwner().getName().c_str() );
     }
@@ -384,7 +384,7 @@ namespace sw
             const SceneComponent*    pVictimScene = victim.getPrimarySceneComponent();
             const GameObjectManager* pManager     = owner.getManager(); // 틱에서 부른다
             if ( pManager != nullptr && pVictimScene != nullptr )
-                SmokeHoleSubsystem::addHole( *pManager, SmokeHole::makeTracer( origin, pVictimScene->getWorldPosition() ) );
+                SmokeHoleQueueSubsystem::addHole( *pManager, SmokeHole::makeTracer( origin, pVictimScene->getWorldPosition() ) );
             ++_hitCount;
             GimmickUtil::applyDamage( victim, &owner, TurretComponentInternal::getDamageKind(), _damage );
             return;
@@ -470,7 +470,7 @@ namespace sw
             stepProjectiles( owner );
             if ( _cooldownSteps > 0 || _projectileSpeed <= 0.0f )
                 return;
-            _cooldownSteps = TickTurn::countIntervals( kTickInterval, _fireInterval, 1 );
+            _cooldownSteps = TickSchedule::computeIntervalCount( kTickInterval, _fireInterval, 1 );
             ++_shotCount;
             launchShot( origin, float3{ viewer._forward }.normalize() );
             return;
@@ -528,7 +528,7 @@ namespace sw
         const bool bCanFire = bAimed && bCanHit;
         if ( bCanFire == false || _cooldownSteps > 0 )
             return;
-        _cooldownSteps = TickTurn::countIntervals( kTickInterval, _fireInterval, 1 );
+        _cooldownSteps = TickSchedule::computeIntervalCount( kTickInterval, _fireInterval, 1 );
         if ( pTarget != nullptr )
             fireAt( owner, *pTarget, origin, direction );
     }

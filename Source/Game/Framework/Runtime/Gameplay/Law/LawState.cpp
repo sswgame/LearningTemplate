@@ -293,7 +293,7 @@ namespace sw
 
     void LawState::pollEvents( vector<LawEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void LawState::remapObjectIDs( const StateIO& io )

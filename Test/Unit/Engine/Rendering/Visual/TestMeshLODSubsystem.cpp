@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Concurrency/DiskIOForbiddenScope.h"
+#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
@@ -217,7 +217,7 @@ SW_TEST_CASE( MeshLODSystemTest, DefaultSettingsReadWithoutDiskIO )
 {
     const test::ScopedAssertCapture capture;
     {
-        const DiskIOForbiddenScope forbidden;
+        const ScopedDisallowDiskIO forbidden;
         SW_EXPECT_TRUE( MeshLODSettings::getDefault()._referenceViewHeight >= 1.0f );
     }
     SW_EXPECT_EQUAL( 0u, capture.getCount() );
@@ -439,7 +439,7 @@ SW_TEST_CASE( MeshLODSystemTest, IncrementalCopyFollowsMovesAcrossConsumeDirty )
     manager.flushSceneTransforms();
     manager.getPrimitiveRegistry().consumeDirty( listStateSlot, listTransformSlot ); // GPUScene 빌더 자리
     lodSystem.update( GameSeconds{ 0.0f } );
-    SW_REQUIRE_TRUE( slot < static_cast<uint32>( lodSystem.getSlotCopies().size() ) );
+    SW_REQUIRE_TRUE( getSlot < static_cast<uint32>( lodSystem.getSlotCopies().size() ) );
     SW_EXPECT_NEAR( 50.0f, lodSystem.getSlotCopies()[slot]._position._z, 1.0e-4f );
 
     pMesh->setWorldPosition( float3{ 0.0f, 0.0f, 20.0f } );
@@ -573,9 +573,9 @@ SW_TEST_CASE( MeshLODSystemTest, SkinBudgetCoarsensSmallestScreenErrorFirst )
     SW_REQUIRE_TRUE( 0.0f < refineHysteresis && refineHysteresis < 0.3f ); // 아래 수는 여유가 이 범위일 때의 차례다
     const MeshLODTable levels{ *mesh };
 
-    vector<MeshLODSubsystem::SkinBudgetCandidate> listFits = Internal::makeCandidates( levels, arrStart );
-    SW_EXPECT_EQUAL( 30u, MeshLODSubsystem::fitSkinDeformBudget( listFits, 30 ) ); // 12 + 12 + 6
-    Internal::expectLevels( listFits, 0, 0, 1 );
+    vector<MeshLODSubsystem::SkinBudgetCandidate> listFit = Internal::makeCandidates( levels, arrStart );
+    SW_EXPECT_EQUAL( 30u, MeshLODSubsystem::fitSkinDeformBudget( listFit, 30 ) ); // 12 + 12 + 6
+    Internal::expectLevels( listFit, 0, 0, 1 );
 
     // 문턱 바로 안쪽의 캐릭터가 가장 적은 배율로 내려간다.
     vector<MeshLODSubsystem::SkinBudgetCandidate> listOneStep = Internal::makeCandidates( levels, arrStart );
@@ -583,9 +583,9 @@ SW_TEST_CASE( MeshLODSystemTest, SkinBudgetCoarsensSmallestScreenErrorFirst )
     Internal::expectLevels( listOneStep, 0, 1, 1 );
 
     // 그다음은 먼 캐릭터다(배율 0.2 / 0.15). 가까운 캐릭터(배율 5)는 그대로다.
-    vector<MeshLODSubsystem::SkinBudgetCandidate> listTwoSteps = Internal::makeCandidates( levels, arrStart );
-    SW_EXPECT_EQUAL( 21u, MeshLODSubsystem::fitSkinDeformBudget( listTwoSteps, 21 ) );
-    Internal::expectLevels( listTwoSteps, 0, 1, 2 );
+    vector<MeshLODSubsystem::SkinBudgetCandidate> listTwoStep = Internal::makeCandidates( levels, arrStart );
+    SW_EXPECT_EQUAL( 21u, MeshLODSubsystem::fitSkinDeformBudget( listTwoStep, 21 ) );
+    Internal::expectLevels( listTwoStep, 0, 1, 2 );
 
     vector<MeshLODSubsystem::SkinBudgetCandidate> listOver = Internal::makeCandidates( levels, arrStart );
     SW_EXPECT_EQUAL( 9u, MeshLODSubsystem::fitSkinDeformBudget( listOver, 5 ) );

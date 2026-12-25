@@ -11,10 +11,10 @@
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneLinkTransform.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
@@ -181,7 +181,7 @@ namespace sw
         io.value( _yawOffsetUnits );
         io.value( _pitchOffsetUnits );
         io.flag( _bRotationRequested );
-        (void)io.check( MathUtil::isFinite( _controlYaw ) && MathUtil::isFinite( _controlPitch ) && MathUtil::isFinite( _controllerYaw ) && MathUtil::isFinite( _controllerPitch ) );
+        (void)io.validate( MathUtil::isFinite( _controlYaw ) && MathUtil::isFinite( _controlPitch ) && MathUtil::isFinite( _controllerYaw ) && MathUtil::isFinite( _controllerPitch ) );
     }
 
     void PawnComponent::serializeState( StateIO& io )
@@ -260,7 +260,7 @@ namespace sw
     {
         if ( &traveler != &getOwner() )
             return;
-        requestControlRotation( link.mapYaw( _intent._controlYaw ), _intent._controlPitch );
+        requestControlRotation( link.transformYaw( _intent._controlYaw ), _intent._controlPitch );
     }
 
     void PawnComponent::clearMotion()

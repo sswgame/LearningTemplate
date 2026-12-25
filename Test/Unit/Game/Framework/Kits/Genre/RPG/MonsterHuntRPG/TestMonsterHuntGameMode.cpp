@@ -49,10 +49,10 @@ namespace
 
     constexpr const utf8* kHuntChartBody = R"(<Element id="Beast"/><Element id="BeastOil"/><Element id="Gust"/><Rule attack="BeastOil" defend="Beast" multiplier="1.5"/>)";
 
-    /** @brief 루트 @p root 로 감싼 본문 뒤에 시험용 줄 @p extra 를 붙여 @p out 에 짓습니다(상태이상 시험만 카탈로그 · 상성표에 줄을 더한다). */
-    void buildHuntText( StringBuilder<constant::buffer::kMax4096>& out, string_view root, const utf8* pBody, string_view extra )
+    /** @brief 루트 @p root 로 감싼 본문 뒤에 시험용 줄 @p extra 를 붙여 @p outValue 에 짓습니다(상태이상 시험만 카탈로그 · 상성표에 줄을 더한다). */
+    void buildHuntText( StringBuilder<constant::buffer::kMax4096>& outValue, string_view root, const utf8* pBody, string_view extra )
     {
-        out.appendFormat( "<%#>%#%#</%#>", root, pBody, extra, root );
+        outValue.appendFormat( "<%#>%#%#</%#>", root, pBody, extra, root );
     }
 
     constexpr const utf8* kHuntRecipeXML = R"(<RecipeCatalog><Recipe id="beast_oil"><In item="fat" count="1"/><Out item="beast_oil"/></Recipe></RecipeCatalog>)";

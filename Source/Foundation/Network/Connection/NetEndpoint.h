@@ -215,7 +215,7 @@ namespace sw
             _listEvent.clear();
             _listMessage.clear();
             _listDeliveryNotification.clear();
-            _bytes.secureZero();
+            _bytes.secureClear();
         }
     };
 
@@ -306,7 +306,7 @@ namespace sw
         [[nodiscard]] virtual bool getConnectionStats( int32 connectionID, NetConnectionStats& outStats ) const = 0;
         virtual NetAddress         getConnectionAddress( int32 connectionID ) const                             = 0;
         /**
-         * @brief 서버에서 접속 인증기가 이 연결에 지정한 주체(로그인 계정, `INetConnectAuthenticator::findSessionSecret`)입니다. 자격 없이 붙은 연결 · 클라이언트는 0 입니다.
+         * @brief 서버에서 접속 인증기가 이 연결에 지정한 주체(로그인 계정, `INetConnectAuthenticator::tryGetSessionSecret`)입니다. 자격 없이 붙은 연결 · 클라이언트는 0 입니다.
          * @details 게임 서버가 연결을 계정에 잇는 유일한 길이다 — 클라이언트가 보낸 이름 · 번호로 계정을 고르지 않는다(남의 계정을 주장할 수 있다).
          */
         virtual uint64 getConnectionPrincipal( int32 connectionID ) const = 0;

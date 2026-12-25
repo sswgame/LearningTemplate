@@ -9,7 +9,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Editor/Common/Asset/AssetImportDigestUtil.h"
+#include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -136,10 +136,10 @@ namespace sw::editor
         };
 
         /**
-         * @class StrandGroomRawImporter
+         * @class StrandGroomSourceImporter
          * @brief 머리카락 원본이 일괄 임포트에 답하는 것들입니다.
          */
-        class StrandGroomRawImporter final : public IRawAssetImporter
+        class StrandGroomSourceImporter final : public IAssetSourceImporter
         {
         private:
             static constexpr string_view kImportDigestHeader = "SWGROOMIMPORT 0";
@@ -154,7 +154,7 @@ namespace sw::editor
             bool         isSourceFile( string_view path ) const override { return AssetIdentityRules::getProjectRules().isImportSource( StrandGroomImporter::kImportFolder, path ); }
             AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override
             {
-                return AssetImportDigestUtil::makeImportedPath( contentRoot, sourcePath, StrandGroomImporter::kImportFolder, StrandGroomAsset::kExtension );
+                return AssetImportPipeline::makeImportedPath( contentRoot, sourcePath, StrandGroomImporter::kImportFolder, StrandGroomAsset::kExtension );
             }
             uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view /*assetPath*/, AssetImportInputList& /*outInput*/ ) const override
             {
@@ -239,19 +239,19 @@ namespace sw::editor
 
     AssetImportSummary StrandGroomImporter::importAllGrooms( const AssetPaths& assetPaths, WriteMode mode )
     {
-        const StrandGroomRawImporter importer;
-        return AssetImportDigestUtil::importAll( assetPaths.getRootFolderPath(), importer, mode, editor::findSubsystem<TaskSubsystem>() ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
+        const StrandGroomSourceImporter importer;
+        return AssetImportPipeline::importAll( assetPaths.getRootFolderPath(), importer, mode, editor::findSubsystem<TaskSubsystem>() ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
     }
 
     bool StrandGroomImporter::isRawGroomPath( string_view path )
     {
-        return AssetIdentityRules::getProjectRules().isImportSource( kImportFolder, path ) && AssetImportDigestUtil::isUnderSourceFolder( path, kImportFolder );
+        return AssetIdentityRules::getProjectRules().isImportSource( kImportFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, kImportFolder );
     }
 
     void StrandGroomImporter::importChangedSources( AssetSourceBatch& batch )
     {
         const vector<AssetSourceBatchEntry> listEntry = batch.collectSourceEntries( &isRawGroomPath );
-        const StrandGroomRawImporter        importer;
-        AssetImportDigestUtil::importChangedSources( batch, listEntry, importer );
+        const StrandGroomSourceImporter     importer;
+        AssetImportPipeline::importChangedSources( batch, listEntry, importer );
     }
 } // namespace sw::editor

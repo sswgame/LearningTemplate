@@ -2,9 +2,9 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
+	<gameObjects>
 		<!-- 화면 카메라 — 디렉터가 답하는 초점(플레이어)을 비스듬히 위에서 따라간다. -->
-		<entity id="1" name="GameCamera">
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,10,-9" _localRotation="0.85,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None"
@@ -12,24 +12,24 @@
 					<FollowCameraComponent _localID="15357652970512560881" _gameMode="10" _offset="1,10,-9" _minFarPlane="120" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.448254,-2.121679,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None"
 					                           _color="1,0.94,0.85,1" _intensity="1.3" _ambient="0.35" _shadowExtent="30" _shadowDistance="60" _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Ground">
+		</node>
+		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="6,0,0" _localRotation="0,0,0" _localScale="28,1,10" _attachOwner="None" _attachComponent="None"
 					               _meshID="Plane" _materialPath="guid:22316f8b0773f7b5ce4f19a9ae0db021" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="TreeWest">
+		</node>
+		<node id="4" name="TreeWest">
 			<GameObject _schemaVersion="0" _name="TreeWest" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="2,0.75,3.4" _localRotation="0,0,0" _localScale="0.8,1.5,0.8" _attachOwner="None" _attachOwnerID="0" _attachComponent="None"
@@ -47,8 +47,8 @@
 					<MeshSectionComponent _localID="163493842152903305" _attachComponent="#0244d8c8807cd288" _materialPath="common/materials/quaternius/nature/common_tree/common_tree_1/leaves_normaltree.material" _sectionName="leaves_normaltree" _boundsRadius="7.6" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="TreeEast">
+		</node>
+		<node id="5" name="TreeEast">
 			<GameObject _schemaVersion="0" _name="TreeEast" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="10,0.75,-3.4" _localRotation="0,0,0" _localScale="0.8,1.5,0.8" _attachOwner="None" _attachOwnerID="0" _attachComponent="None"
@@ -65,9 +65,9 @@
 					<MeshSectionComponent _localID="163493842152903305" _attachComponent="#0244d8c8807cd288" _materialPath="common/materials/quaternius/nature/common_tree/common_tree_2/leaves_normaltree.material" _sectionName="leaves_normaltree" _boundsRadius="7.9" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 디렉터 → 입력 · 그리기(클라이언트) → HUD 순서로 붙인다. 걸음(1 m) 네 번마다 야생을 만난다(rate 1 · grace 3). 시작 자리가 쉼터다. -->
-		<entity id="10" name="Director">
+		<node id="10" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
 					<MonsterCollectorGameModeComponent _localID="10936037393071947912"
@@ -148,7 +148,7 @@
 							<item>ripplet</item>
 						</_listTwinFoe>
 					</MonsterCollectorGameModeComponent>
-					<MonsterCollectorAvatarComponent _localID="3541121106675105712"
+					<MonsterCollectorViewComponent _localID="3541121106675105712"
 					                                 _moveAction="Move"
 					                                 _attackAction="MonsterCollector.Attack"
 					                                 _targetAction="MonsterCollector.Target"
@@ -176,6 +176,6 @@
 					<HUDControllerComponent _localID="17122754535480611078" _documentPath="guid:af5b51be6fb8e4fc09855060dfdf8027" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

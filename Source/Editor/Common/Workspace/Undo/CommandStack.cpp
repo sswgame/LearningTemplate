@@ -148,7 +148,7 @@ namespace sw
         *_pAlive = nullptr; // 남은 상호작용 핸들은 이제 아무것도 하지 않는다
     }
 
-    void CommandStackInteractionScope::reset()
+    void ScopedCommandStackInteraction::reset()
     {
         if ( _pStack == nullptr )
             return;
@@ -157,10 +157,10 @@ namespace sw
         _pStack.reset();
     }
 
-    CommandStackInteractionScope CommandStack::openInteraction()
+    ScopedCommandStackInteraction CommandStack::openInteraction()
     {
         ++_interactionDepth;
-        return CommandStackInteractionScope{ _pAlive };
+        return ScopedCommandStackInteraction{ _pAlive };
     }
 
     void CommandStack::subscribeOwners( const Command& cmd )
@@ -515,7 +515,7 @@ namespace sw
 
     void CommandStack::save( Archive& outArchive ) const
     {
-        outArchive.writeFormatHead( CommandStackInternal::kSaveFormat );
+        outArchive.writeFormatHeader( CommandStackInternal::kSaveFormat );
         CommandStackInternal::writeList( outArchive, _history._listCommand, _history._index, &CommandStack::isPersistable );
         outArchive << _bHistorySuspended;
         CommandStackInternal::writeList( outArchive, _suspended._listCommand, _suspended._index, &CommandStack::isPersistable );
@@ -530,7 +530,7 @@ namespace sw
         History    history;
         History    suspended;
         bool       bSuspended{ false };
-        const bool bLoaded = archive.validateFormatHead( CommandStackInternal::kSaveFormat ).has_value() &&
+        const bool bLoaded = archive.validateFormatHeader( CommandStackInternal::kSaveFormat ).has_value() &&
                              CommandStackInternal::readList( archive, history._listCommand, history._index ) && ( archive >> bSuspended ).isOk() &&
                              CommandStackInternal::readList( archive, suspended._listCommand, suspended._index );
         if ( bLoaded == false )

@@ -35,7 +35,7 @@ namespace sw
 {
     struct CanvasDrawList;
     class ExtensionConstant;
-    class FrameExtensionHost;
+    class FrameExtensionPasses;
     struct ExtensionFramePass;
     struct FrameRenderState;
     class IFrameCapture;
@@ -47,7 +47,7 @@ namespace sw
     struct GPUMeshBatchPSO;
     class IRHICommandList;
     class IRHIDevice;
-    class IRenderDebugChecks;
+    class IRenderDebugHook;
     class RenderPipelineAsset;
     struct RHISurfaceRotation;
     class SharedConstantBufferTable;
@@ -56,7 +56,7 @@ namespace sw
 
     /**
      * @class FramePassContextSlots
-     * @brief 그래프 패스 번호마다의 패스 컨텍스트 칸입니다. 칸 수는 기록 밖(`ensureCount`)에서만 늘리고, 병렬 기록의 워커는 제 칸(`slot`)만 고칩니다.
+     * @brief 그래프 패스 번호마다의 패스 컨텍스트 칸입니다. 칸 수는 기록 밖(`ensureCount`)에서만 늘리고, 병렬 기록의 워커는 제 칸(`getSlot`)만 고칩니다.
      * @details 칸마다 따로 잡아 두어 칸을 고쳐도 칸 목록은 읽기만 한다. `vector<FramePassContext>` 의 비-const 인덱싱은 컨테이너 레이스 탐지기가 목록 쓰기로 잡아,
      *          칸이 달라도 워커 둘이 들어오면 울렸다. 늘려도 있던 칸은 옮기지 않아 그 주소와 안의 용량(값 목록 · 레지스트리)이 남는다.
      */
@@ -73,7 +73,7 @@ namespace sw
         }
         size_t size() const { return _listSlot.size(); }
         /** @brief 칸 @p index 입니다. 목록은 읽기만 하므로 여러 워커가 서로 다른 칸을 함께 받아도 된다. */
-        FramePassContext& slot( size_t index ) const
+        FramePassContext& getSlot( size_t index ) const
         {
             SW_ASSERT( index < _listSlot.size() );
             return *_listSlot[index];
@@ -97,10 +97,10 @@ namespace sw
     public:
         REFLECT_BODY( DevOnly );
         /** @brief 개발 검사 셋입니다(렌더 타깃 목록 공개 · 렌더 스레드 프레임 끝). 개발 도구가 없는 구성은 nullptr 입니다. */
-        [[nodiscard]] IRenderDebugChecks* findDebugChecks() const { return _pDebugChecks.get(); }
+        [[nodiscard]] IRenderDebugHook* findDebugChecks() const { return _pDebugChecks.get(); }
 
         FrameRecorder( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, FrameRenderState& state, FramePSOManager& psoManager,
-                       FrameAutoExposure& autoExposure, FrameUpscale& upscale, FrameFog& fog, FrameExtensionHost& extensionHost, IFrameCapture* pCapture,
+                       FrameAutoExposure& autoExposure, FrameUpscale& upscale, FrameFog& fog, FrameExtensionPasses& extensionHost, IFrameCapture* pCapture,
                        FrameDisplayEncode& displayEncode );
         ~FrameRecorder(); ///< 밖에 둔다 — 내보내는 클래스의 소멸자는 쓰는 곳마다 만들어져 앞선 선언만 본 `unique_ptr<IRHICommandList>` 을 지우지 못한다
         FrameRecorder( const FrameRecorder& )            = delete;
@@ -230,7 +230,7 @@ namespace sw
             RHITextureHandle    _texture{ 0 }; ///< `kRHIBackBufferTexture` 면 스왑체인(백버퍼)
             uint32              _width{ 0 };   ///< 논리 크기(사용자가 보는 방향). 미리 돌린 백버퍼의 실제 이미지 크기는 `getRotation().getPhysicalExtent()`
             uint32              _height{ 0 };
-            RHISurfaceTransform _transform{};                  ///< 대상이 미리 돌린 백버퍼면 그 회전, 텍스처면 Identity(`IRHIDevice::findTargetTransform`)
+            RHISurfaceTransform _transform{};                  ///< 대상이 미리 돌린 백버퍼면 그 회전, 텍스처면 Identity(`IRHIDevice::getTargetTransform`)
             RHIFormat           _format{ RHIFormat::Unknown }; ///< 대상의 실제 포맷(PSO 를 고를 때 쓴다)
             uint8               _bOwnOutput{ SW_FALSE };       ///< 추가 뷰의 자기 출력 전체(렌더 텍스처, 호스트 타깃)
             uint8               _bCapture{ SW_FALSE };         ///< 백버퍼 대신 스크린샷 캡처 텍스처에 그린다.
@@ -485,7 +485,7 @@ namespace sw
         /** @brief 이름 바인딩 컴퓨트 패스(`RenderPassInputBinding::Name`)를 돌립니다 — 루트 상수를 선언 차례로 채워 출력 크기만큼 디스패치한다(`executeComputePass` 가 부른다). */
         void executeNamedComputePass( const PassExecuteInput& input, const ComputePipeline& pipeline, const TransientAttachmentPool::Attachment& output );
         /** @brief 컴퓨트로 그리는 패스(파이프라인 컴퓨트 · 일반 풀스크린의 컴퓨트 구현)의 PSO 와 RW 출력(첫 컬러 출력)을 찾습니다. 둘 중 하나가 없으면 오류를 한 번 남기고 false 입니다. */
-        [[nodiscard]] bool tryFindComputeOutput( const PassExecuteInput& input, ComputePipeline& outPipeline, const TransientAttachmentPool::Attachment*& outOutput );
+        [[nodiscard]] bool tryGetComputeOutput( const PassExecuteInput& input, ComputePipeline& outPipeline, const TransientAttachmentPool::Attachment*& outOutput );
         /**
          * @brief 첫 출력의 지난 기록을 이번 프레임에 읽을 수 있으면 셰이더 읽기로 옮기고 그 SRV 를 돌려줍니다(이름 바인딩 패스의 기록 칸).
          * @return 버리는 프레임 · 등록되지 않은 기록이면 무효 번호입니다 — 셰이더가 기록 없이 시작한다.
@@ -577,7 +577,7 @@ namespace sw
         /** @brief @p view 에 자리 @p location 의 그릴 후처리 머티리얼이 있으면 true 입니다(후처리를 끈 뷰는 false). */
         static bool hasPostProcessMaterialDraw( const FrameViewTarget& view, PostProcessBlendableLocation location );
         /**
-         * @brief @p target 을 화면에 낼 때의 대상입니다 — 크기는 그대로이고 텍스처는 `getScreenTarget`, 포맷은 UI 대상 포맷, 회전은 `IRHIDevice::findTargetTransform` 이다.
+         * @brief @p target 을 화면에 낼 때의 대상입니다 — 크기는 그대로이고 텍스처는 `getScreenTarget`, 포맷은 UI 대상 포맷, 회전은 `IRHIDevice::getTargetTransform` 이다.
          * @details 캡처를 화면에 다시 그리는 Present · Canvas(`shouldDrawCaptureOnScreen`)와 개발 겹치기가 쓴다.
          */
         PresentTarget resolveScreenTarget( const PresentTarget& target ) const;
@@ -712,7 +712,7 @@ namespace sw
         bool isDrawMergeEnabled() const;
 
         // ------------------------------------------------------------------------------
-        // 모듈 확장 패스의 기록 — 받아들이기는 `FrameExtensionHost`
+        // 모듈 확장 패스의 기록 — 받아들이기는 `FrameExtensionPasses`
         // ------------------------------------------------------------------------------
         /** @brief 모듈 확장 패스 하나를 실행합니다(그래프 노드 콜백이 부른다). 모듈의 실행 콜백에 `ExtensionPassContext` 를 넘깁니다. */
         void executeExtensionPass( FramePassContext& context, const ExtensionFramePass& pass );
@@ -724,7 +724,7 @@ namespace sw
         static bool canDrawExtensionPass( const FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant );
 
         /**
-         * @brief 그래프가 끝난 뒤 주 시점의 부동소수 컬러 패스 출력을 NaN · Inf 감시 컴퓨트로 훑게 합니다(`IRenderDebugChecks::recordNanCheck`). 꺼져 있으면(`-gv_nanCheck` 없음 · 에뮬 백엔드 · 개발 도구 없음) 아무것도 하지 않는다.
+         * @brief 그래프가 끝난 뒤 주 시점의 부동소수 컬러 패스 출력을 NaN · Inf 감시 컴퓨트로 훑게 합니다(`IRenderDebugHook::recordNanCheck`). 꺼져 있으면(`-gv_nanCheck` 없음 · 에뮬 백엔드 · 개발 도구 없음) 아무것도 하지 않는다.
          * @details 패스 이름 + 첨부 이름이 로그의 이름이다. 같은 텍스처를 가리키는 출력은 한 번만 훑는다. 텍스처는 훑기 위해 셰이더 읽기 상태로 옮기고 렌더 타깃 상태로 되돌린다.
          */
         void scanPassOutputsForNan( IRHIDevice* pDevice );
@@ -789,10 +789,10 @@ namespace sw
          * @brief 주 시점에서 `gpu.show` 가 고른 첨부를 찾습니다. 보기가 꺼졌거나 추가 뷰면 false 입니다.
          * @details @p outTarget 은 이 뷰 풀의 첨부(참조)이고, 이름이 intern 되지 않았거나 풀에 없으면 텍스처가 빈 값입니다(부르는 쪽이 알린다). true 일 때 늘 채운다.
          */
-        [[nodiscard]] bool tryFindVisualizedTarget( string& outAttachment, hashed_string& outName, const TransientAttachmentPool::Attachment*& outTarget ) const;
+        [[nodiscard]] bool tryGetVisualizedTarget( string& outAttachment, hashed_string& outName, const TransientAttachmentPool::Attachment*& outTarget ) const;
         /** @brief 지금 그리는 뷰의 트랜지언트 풀입니다. */
-        TransientAttachmentPool&       activePool() { return _pActiveView->_transientPool; }
-        const TransientAttachmentPool& activePool() const { return _pActiveView->_transientPool; }
+        TransientAttachmentPool&       getActivePool() { return _pActiveView->_transientPool; }
+        const TransientAttachmentPool& getActivePool() const { return _pActiveView->_transientPool; }
         /** @brief 지금 그리는 뷰가 추가 뷰면 true 입니다. */
         bool isRenderingExtraView() const { return _pActiveView != _pMainView; }
         /** @brief 지금 그리는 뷰의 보기 모드가 장면 효과(하늘 · 안개 · 외곽선 · 렌즈 플레어)를 그리면 true 입니다(`RenderViewModeInfo::usesSceneEffects`). */
@@ -806,7 +806,7 @@ namespace sw
         FrameAutoExposure&         _autoExposure;
         FrameUpscale&              _upscale;
         FrameFog&                  _fog;
-        FrameExtensionHost&        _extensionHost;
+        FrameExtensionPasses&      _extensionHost;
         IFrameCapture* const       _pCapture;      ///< 렌더러가 든 캡처(개발 도구가 없는 구성은 nullptr)
         FrameDisplayEncode&        _displayEncode; ///< HDR 출력이면 Present 는 장면 출력 RT, 화면에 쓰는 나머지는 UI RT 에 쓴다
         /// @brief 프레임 패스 종류마다의 실행(깊이 히스토리 · 가림 타일 · 입자 · 변형 · 컬링 · 라이트 그리드 · 볼륨 안개 · 프로브 · 마커)입니다. 순서는 프레임 그래프가 정한다.
@@ -817,13 +817,13 @@ namespace sw
         RenderGraphImportedResourceTable _importedResourceTable;
         /**
          * @brief 뷰 그래프 엔진 자원(`ViewGraphResource`)의 지금 뷰 핸들입니다(칸 0). 뷰를 돌릴 때마다 `registerViewResources` 가 비우고 다시 채운다.
-         * @details 병렬 기록 중에는 읽기만 한다(등록은 그 뷰 그래프 앞에 끝났다). 첨부는 넣지 않는다 — 첨부는 풀(`activePool`)이 이름으로 준다.
+         * @details 병렬 기록 중에는 읽기만 한다(등록은 그 뷰 그래프 앞에 끝났다). 첨부는 넣지 않는다 — 첨부는 풀(`getActivePool`)이 이름으로 준다.
          */
         RenderGraphImportedResourceTable _viewResourceTable;
         /// @brief 지금 뷰의 패스 상태입니다(`selectGraphPlan` 의 실행 계획 열쇠). 용량을 뷰 · 프레임 사이에 다시 쓴다.
         vector<uint8> _listScratchPassState;
-        /// @brief 개발 검사입니다(NaN 감시, 주 렌더러는 우편함 요청의 정점 대조 · RHI 계약 · 버퍼 보기 — `IRenderDebugChecks`). 만들 때 하나 받는다. 개발 도구가 없는 구성은 비어 있다.
-        unique_ptr<IRenderDebugChecks> _pDebugChecks;
+        /// @brief 개발 검사입니다(NaN 감시, 주 렌더러는 우편함 요청의 정점 대조 · RHI 계약 · 버퍼 보기 — `IRenderDebugHook`). 만들 때 하나 받는다. 개발 도구가 없는 구성은 비어 있다.
+        unique_ptr<IRenderDebugHook> _pDebugChecks;
         /// @brief 레벨 콜백이 모은 버퍼 전이입니다(`transitionBuffers` 한 번). 레벨 콜백은 한 스레드에서만 돈다 — 용량을 프레임 사이에 다시 쓴다.
         RHIBufferTransitionBatch _levelBufferTransitions;
         /// @brief 이번 프레임에 레벨 콜백이 낸 전이 · UAV 배리어 수입니다(지표 `RT.Graph.transitions` — 그래프로 옮긴 단계가 이 수를 늘리지 않아야 한다).

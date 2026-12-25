@@ -4,11 +4,11 @@
 -->
 <ZoneProfile>
 	<_listModule>
-		<ZoneModuleDef _name="field" _kind="PhysicsField">
+		<ZoneBehaviorDef _name="field" _kind="PhysicsField">
 			<_listParam>
 				<ZoneParamDef _name="gravityScale" _value="0" />
 				<ZoneParamDef _name="drag" _value="0.8" />
 			</_listParam>
-		</ZoneModuleDef>
+		</ZoneBehaviorDef>
 	</_listModule>
 </ZoneProfile>

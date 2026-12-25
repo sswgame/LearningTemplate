@@ -48,7 +48,7 @@ from lint.lint_scope import LintScope, list_repo_files, read_staged_renames
 from lint.rule_tables import Baseline
 
 
-def find_relative_includes(found: Mapping[str, Sequence[str]], set_repo: set[str]) -> list[str]:
+def _find_relative_includes(found: Mapping[str, Sequence[str]], set_repo: set[str]) -> list[str]:
     """@p found 는 저장소 기준 경로 → include 글이다. 같은 폴더 기준으로 풀리는 include(`"Foo.h"` · `"../Foo.h"` · `"Model/Foo.h"`)를 찾는다.
 
     include 는 `Source` 기준 전체 경로로 쓴다. 경계 판정(`targets`)과 격자(`grid`)가 그 글로 헤더를 찾는다.
@@ -65,13 +65,13 @@ def find_relative_includes(found: Mapping[str, Sequence[str]], set_repo: set[str
     return list_problem
 
 
-def find_module_includes(module: str, text: str) -> list[str]:
+def _find_module_includes(module: str, text: str) -> list[str]:
     """글 하나가 include 하는 `<module>/` 아래 경로(모듈 기준) — 위 층 갈래와 같은 include 글(`QUOTED_INCLUDE`)에서 고른다."""
     head = module + "/"
     return [include[len(head):] for include in QUOTED_INCLUDE.findall(text) if include.startswith(head)]
 
 
-def count_include_pairs(map_layer: dict[str, int], map_include: dict[str, list[str]]) -> Counter[tuple[str, str]]:
+def _count_include_pairs(map_layer: dict[str, int], map_include: dict[str, list[str]]) -> Counter[tuple[str, str]]:
     """같은 층의 다른 키 사이 include 수 — (include 하는 키, include 되는 키). `map_include` 는 모듈 기준 경로 → include 목록."""
     counter: Counter[tuple[str, str]] = Counter()
     for relative, list_include in map_include.items():
@@ -85,7 +85,7 @@ def count_include_pairs(map_layer: dict[str, int], map_include: dict[str, list[s
     return counter
 
 
-def find_cycles(map_layer: dict[str, int], counter: Counter[tuple[str, str]], set_allowed_layer: set[int]) -> list[str]:
+def _find_cycles(map_layer: dict[str, int], counter: Counter[tuple[str, str]], set_allowed_layer: set[int]) -> list[str]:
     list_problem: list[str] = []
     for (source, target), count in sorted(counter.items()):
         back = counter.get((target, source), 0)
@@ -94,17 +94,17 @@ def find_cycles(map_layer: dict[str, int], counter: Counter[tuple[str, str]], se
     return list_problem
 
 
-def count_pairs(map_layer: dict[str, int], module: str, list_source: Iterable[tuple[str, str]]) -> Counter[tuple[str, str]]:
-    return count_include_pairs(map_layer, {relative: find_module_includes(module, text) for relative, text in list_source})
+def _count_pairs(map_layer: dict[str, int], module: str, list_source: Iterable[tuple[str, str]]) -> Counter[tuple[str, str]]:
+    return _count_include_pairs(map_layer, {relative: _find_module_includes(module, text) for relative, text in list_source})
 
 
-def read_pairs(project_root: Path, module: str, map_layer: dict[str, int]) -> Counter[tuple[str, str]]:
+def _read_pairs(project_root: Path, module: str, map_layer: dict[str, int]) -> Counter[tuple[str, str]]:
     """같은 층 키 사이 include 수 — 파일마다의 include 는 색인(`index_cache`)에 두고(바뀐 파일만 다시 뽑는다), 판정은 파일마다 접은 쌍의 수(요약)만 읽는다."""
     head = f"Source/{module}/"
     list_path = [path for path in list_repo_files(project_root) if path.startswith(head) and path.endswith(CPP_LAYERED_SUFFIXES)]
     facts = open_facts(project_root, f"layers-{module}", [__file__, str(get_layer_table_path(module, project_root))], list_path,
-                      lambda _, text: find_module_includes(module, text), errors="replace",
-                      contribute=lambda path, list_include: [f"{source}\t{target}" for (source, target), count in count_include_pairs(map_layer, {path[len(head):]: list_include}).items()
+                      lambda _, text: _find_module_includes(module, text), errors="replace",
+                      contribute=lambda path, list_include: [f"{source}\t{target}" for (source, target), count in _count_include_pairs(map_layer, {path[len(head):]: list_include}).items()
                                                             for _ in range(count)])
     return Counter({tuple(token.split("\t")): count for token, count in facts.summary.items()})
 
@@ -123,14 +123,14 @@ class RelativeIncludePart(RulePart):
     def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
         if not found:
             return []   # 볼 C++ 파일이 없으면 저장소 목록(git ls-files, 약 500 ms)을 만들지 않는다
-        return find_relative_includes(found, set(list_repo_files(self.root)))
+        return _find_relative_includes(found, set(list_repo_files(self.root)))
 
     def self_check(self) -> None:
         set_repo = {"Source/Editor/Panels/P.h", "Source/Editor/Panels/Model/M.cpp", "Source/Editor/Panels/Model/N.h", "Source/Editor/Panels/pch.h"}
         for path, include in (("Source/Editor/Panels/x.cpp", "P.h"), ("Source/Editor/Panels/Model/M.cpp", "../P.h"), ("Source/Editor/Panels/Model/M.cpp", "N.h")):
-            assert len(find_relative_includes({path: [include]}, set_repo)) == 1, f"폴더 기준 include {include}"
+            assert len(_find_relative_includes({path: [include]}, set_repo)) == 1, f"폴더 기준 include {include}"
         full = {"Source/Editor/Panels/Model/M.cpp": ["Editor/Panels/P.h", "pch.h", "Gen/Shader.hlsli", "M.cpp.gen.inl"], "Source/Editor/Panels/x.cpp": ["pch.h"]}
-        assert find_relative_includes(full, set_repo) == [], "Source 기준 경로 · pch.h · include 자리로만 풀리는 글은 통과한다"
+        assert _find_relative_includes(full, set_repo) == [], "Source 기준 경로 · pch.h · include 자리로만 풀리는 글은 통과한다"
 
 
 class SameLayerCyclePart(RulePart):
@@ -143,17 +143,17 @@ class SameLayerCyclePart(RulePart):
         table = read_layer_table("Engine", self.root)
         map_layer: dict[str, int] = table["layer"]
         set_allowed_layer = {int(layer) for layer in table.get("sameLayerCycle", {})}
-        return find_cycles(map_layer, read_pairs(self.root, "Engine", map_layer), set_allowed_layer)
+        return _find_cycles(map_layer, _read_pairs(self.root, "Engine", map_layer), set_allowed_layer)
 
     def self_check(self) -> None:
         map_layer = {"A": 6, "B": 6, "C": 7, "A/Low": 5}
         list_source = [("A/x.cpp", '#include "Engine/B/y.h"\n'), ("B/y.cpp", '#include "Engine/A/x.h"\n'),
                       ("C/z.cpp", '#include "Engine/A/x.h"\n'), ("A/Low/w.cpp", '#include "Engine/B/y.h"\n')]
-        counter = count_pairs(map_layer, "Engine", list_source)
+        counter = _count_pairs(map_layer, "Engine", list_source)
         assert counter == Counter({("A", "B"): 1, ("B", "A"): 1}), "다른 층 · 더 긴 키(A/Low)는 세지 않는다"
-        assert len(find_cycles(map_layer, counter, set())) == 1, "A ↔ B 는 하나로 낸다"
-        assert find_cycles(map_layer, counter, {6}) == [], "적은 층은 두고 본다"
-        assert find_cycles(map_layer, count_pairs(map_layer, "Engine", list_source[:1]), set()) == [], "한 방향은 통과한다"
+        assert len(_find_cycles(map_layer, counter, set())) == 1, "A ↔ B 는 하나로 낸다"
+        assert _find_cycles(map_layer, counter, {6}) == [], "적은 층은 두고 본다"
+        assert _find_cycles(map_layer, _count_pairs(map_layer, "Engine", list_source[:1]), set()) == [], "한 방향은 통과한다"
 
 
 class TargetIncludePart(RulePart):
@@ -186,21 +186,21 @@ FRIEND_FUNCTION = re.compile(r"\bfriend\s+(?!class\b|struct\b)[^;{}()]*?((?:\w+\
 NAMESPACE_DEFINITION = re.compile(r"\bnamespace\s+(\w+(?:\s*::\s*\w+)*)\s*\{")
 
 
-def find_type_definitions(text: str) -> list[str]:
+def _find_type_definitions(text: str) -> list[str]:
     """형식 정의와 이름공간 이름이다 — 이름공간은 friend 함수의 한정 이름(`friend void editor::f();`)이 어느 층 것인지 가르는 데 쓴다."""
     code = strip_code(text)
     set_namespace = {part.strip() for chain in NAMESPACE_DEFINITION.findall(code) for part in chain.split("::")}
     return sorted(set(TYPE_DEFINITION.findall(code)) | set_namespace)
 
 
-def find_type_name_uses(code: str) -> list[str]:
+def _find_type_name_uses(code: str) -> list[str]:
     """friend 선언 · 전방 선언이 받는 형식 이름과 friend 함수의 한정 이름 — include 없이 위 층 이름을 아는 길이다."""
     set_name = {friend or forward for friend, forward in TYPE_NAME_USE.findall(code)}
     set_name.update(part.strip() for chain in FRIEND_FUNCTION.findall(code) for part in chain.split("::") if part.strip())
     return sorted(set_name)
 
 
-def find_upward_names(found: Mapping[str, Sequence[str]], map_definition: Mapping[str, Sequence[str]], map_guard: Mapping[str, Sequence[str]],
+def _find_upward_names(found: Mapping[str, Sequence[str]], map_definition: Mapping[str, Sequence[str]], map_guard: Mapping[str, Sequence[str]],
                       map_allow: Mapping[str, Sequence[str]] | None = None) -> list[str]:
     """@p found 는 볼 파일(저장소 기준) → 받는 형식 이름, @p map_definition 은 이름 → 그 이름을 정의하는 파일(`Source/` 기준)이다.
     정의가 모두 그 타깃이 볼 수 없는 접두어 아래면 위 층 이름이다. 같은 이름이 볼 수 있는 곳에도 있으면 어느 쪽인지 모르므로 넘긴다(정의가 없는 서드파티 이름도).
@@ -230,7 +230,7 @@ class UpwardNamePart(RulePart):
         return path.endswith(CPP_LAYERED_SUFFIXES) and to_source_form(path).startswith(tuple(f"Source/{target}/" for target in NAME_GUARDS))
 
     def inspect(self, file: SourceFile) -> list[str]:
-        return find_type_name_uses(file.code)
+        return _find_type_name_uses(file.code)
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
         found = {path: list_name for path, list_name in found.items() if list_name}
@@ -243,37 +243,37 @@ class UpwardNamePart(RulePart):
         map_rule_allow = require_value(table, "allow", dict, table_path)
         map_allow = {target: map_rule_allow.get(guard, []) for target, guard in NAME_GUARDS.items()}
         list_path = [path for path in list_repo_files(self.root) if path.startswith(SOURCE_ROOT) and path.endswith(CPP_LAYERED_SUFFIXES)]
-        facts = open_facts(self.root, "layers-names", [__file__], list_path, lambda _, text: find_type_definitions(text), errors="replace",
+        facts = open_facts(self.root, "layers-names", [__file__], list_path, lambda _, text: _find_type_definitions(text), errors="replace",
                           contribute=lambda path, list_name: [f"{name}\t{path[len(SOURCE_ROOT):]}" for name in list_name])
         map_definition: dict[str, list[str]] = {}
         for token in sorted(facts.summary):
             name, owner = token.split("\t")
             map_definition.setdefault(name, []).append(owner)
-        return find_upward_names(found, map_definition, map_guard, map_allow)
+        return _find_upward_names(found, map_definition, map_guard, map_allow)
 
     def self_check(self) -> None:
         code = "namespace sw { class Up; }\nclass Low;\n struct SW_API Gap;\nfriend class sw::Up;\nfriend struct Same;\nclass Def : public Base {};\n"
-        assert find_type_name_uses(code) == ["Gap", "Low", "Same", "Up"], "friend · 전방 선언만 고르고 정의는 넘긴다"
+        assert _find_type_name_uses(code) == ["Gap", "Low", "Same", "Up"], "friend · 전방 선언만 고르고 정의는 넘긴다"
         functions = "friend void Up::run();\nfriend sw::string editor::Panel::name( int ) const;\nfriend bool Op::operator==( const A& );\nfriend void local( Up& );\n"
-        assert find_type_name_uses(functions) == ["Op", "Panel", "Up", "editor"], "friend 함수는 함수 이름 앞의 한정 이름만(반환 형식 · 한정 없는 함수는 넘긴다)"
-        assert find_type_definitions("class SW_API Up final : public X {};\nstruct Low{};\nclass Fwd;\nstd::a::b c;") == ["Low", "Up"]
-        assert find_type_definitions("struct Owner::Inner\n{\n};\n") == ["Inner"], "밖에서 정의하는 안쪽 형식"
-        assert find_type_definitions("namespace sw::editor {\nnamespace inner { }\n}") == ["editor", "inner", "sw"], "이름공간도 정의로 센다"
+        assert _find_type_name_uses(functions) == ["Op", "Panel", "Up", "editor"], "friend 함수는 함수 이름 앞의 한정 이름만(반환 형식 · 한정 없는 함수는 넘긴다)"
+        assert _find_type_definitions("class SW_API Up final : public X {};\nstruct Low{};\nclass Fwd;\nstd::a::b c;") == ["Low", "Up"]
+        assert _find_type_definitions("struct Owner::Inner\n{\n};\n") == ["Inner"], "밖에서 정의하는 안쪽 형식"
+        assert _find_type_definitions("namespace sw::editor {\nnamespace inner { }\n}") == ["editor", "inner", "sw"], "이름공간도 정의로 센다"
         map_space = {"editor": ["Editor/E.cpp"], "sw": ["Core/C.h", "Editor/E.cpp"]}
-        list_space = find_upward_names({"Source/Engine/k.h": find_type_name_uses("friend void sw::editor::open();\n")}, map_space, {"Engine": ["Editor"]})
+        list_space = _find_upward_names({"Source/Engine/k.h": _find_type_name_uses("friend void sw::editor::open();\n")}, map_space, {"Engine": ["Editor"]})
         assert len(list_space) == 1 and "`editor`" in list_space[0], "위 층에만 있는 이름공간의 friend 함수"
         map_definition = {"Up": ["Editor/Up.h"], "Low": ["Core/Low.h"], "Twin": ["Editor/Twin.h", "Engine/Twin.h"]}
         map_guard = {"Core": ["Engine", "Editor"], "Engine": ["Editor"]}
         found = {"Source/Core/a.h": ["Up", "Low", "Twin", "ThirdParty"], "Source/Engine/b.h": ["Twin"]}
-        list_problem = find_upward_names(found, map_definition, map_guard)
+        list_problem = _find_upward_names(found, map_definition, map_guard)
         assert len(list_problem) == 2 and "`Up`" in list_problem[0] and "Core/a.h: Core" in list_problem[1] and "`Twin`" in list_problem[1], list_problem
-        assert find_upward_names({"Source/Editor/c.h": ["Up"]}, map_definition, map_guard) == [], "표에 없는 타깃은 보지 않는다"
-        assert find_upward_names({"Source/Core/a.h": ["Up"]}, map_definition, map_guard, {"Core": ["Editor/Up.h"]}) == [], "[allow] 가 연 헤더의 이름은 볼 수 있다"
+        assert _find_upward_names({"Source/Editor/c.h": ["Up"]}, map_definition, map_guard) == [], "표에 없는 타깃은 보지 않는다"
+        assert _find_upward_names({"Source/Core/a.h": ["Up"]}, map_definition, map_guard, {"Core": ["Editor/Up.h"]}) == [], "[allow] 가 연 헤더의 이름은 볼 수 있다"
 
 
 
 
-def find_grid_violations(grid: LayerGrid, found: Mapping[str, Sequence[str]], set_repo: set[str]) -> tuple[dict[str, dict[str, int]], list[str]]:
+def _find_grid_violations(grid: LayerGrid, found: Mapping[str, Sequence[str]], set_repo: set[str]) -> tuple[dict[str, dict[str, int]], list[str]]:
     """@p found 는 저장소 기준 경로 → include 글이다. (파일 → 어긋난 include → 수, 칸이 없는 파일의 문제 줄)."""
     actual: dict[str, dict[str, int]] = {}
     list_problem: list[str] = []
@@ -310,14 +310,14 @@ class LayerGridPart(RulePart):
         return QUOTED_INCLUDE.findall(file.text)
 
     def count(self, scope: LintScope, found: Mapping[str, list[str]]) -> dict[str, dict[str, int]]:
-        return find_grid_violations(self.grid, found, set(list_repo_files(self.root)))[0]
+        return _find_grid_violations(self.grid, found, set(list_repo_files(self.root)))[0]
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
         list_path = [path for path in scope.list_file if self.selects(path)]
         list_problem = find_runtime_dev_roots(self.grid, self.dev_folders) if scope.whole_repo else []
         if not list_path:
             return list_problem
-        actual, list_uncovered = find_grid_violations(self.grid, {path: found.get(path, []) for path in list_path}, set(list_repo_files(self.root)))
+        actual, list_uncovered = _find_grid_violations(self.grid, {path: found.get(path, []) for path in list_path}, set(list_repo_files(self.root)))
         baseline = Baseline.load(self.root, self.id)
         for path, include, limit, count in baseline.find_changes(actual, list_path, read_staged_renames(self.root, scope)):
             if count > limit:
@@ -348,7 +348,7 @@ class LayerGridPart(RulePart):
                  "Source/Dev/Engine/d.cpp": ["Engine/e.h", "Editor/ed.h"],
                  "Source/Kits/A/Dev/k.cpp": ["Dev/Engine/d.h", "Engine/e.h"],
                  "Source/Game/Samples/g.cpp": []}
-        actual, list_uncovered = find_grid_violations(grid, found, set_repo)
+        actual, list_uncovered = _find_grid_violations(grid, found, set_repo)
         assert actual == {"Source/Core/a.cpp": {"Core/Up.h": 1, "Engine/e.h": 1}, "Source/Engine/e.cpp": {"Dev/Engine/d.h": 1, "Editor/ed.h": 1},
                           "Source/Dev/Engine/d.cpp": {"Editor/ed.h": 1}}, actual
         assert len(list_uncovered) == 1 and "Game/Samples/g.cpp" in list_uncovered[0], "칸이 없는 파일은 진다"

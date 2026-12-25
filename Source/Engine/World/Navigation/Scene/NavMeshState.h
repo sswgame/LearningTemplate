@@ -111,7 +111,7 @@ namespace sw
         unordered_set<uint64>                     _uniqueDirtyTile; ///< `_listDirtyTile` 에 든 타일 — 중복 검사가 줄 길이에 비례하지 않게
         vector<unique_ptr<NavTileBakeJob>>        _listJob;
         /** @brief 이 줄이 낸 베이크 태스크 전부입니다(일마다 스테이지를 따로 만들지 않는다 — 언리얼 FGraphEventArray 처럼 주인 하나가 묶는다). 게임 스레드만 넣는다. */
-        TaskStageHandle                _bakeStage;
+        TaskGroupHandle                _bakeStage;
         vector<NavCacheObstacleEntry>  _listCacheObstacle; ///< 장애물 캐시에 든 장애물(캐시 모드에서만 — 다시 베이크 모드는 `_pVolume` 이다)
         NavQueryFilter                 _filter{};
         NavMeshBakeStats               _bakeStats{};
@@ -144,7 +144,7 @@ namespace sw
             {
                 if ( pJob->_task.isCompleted() )
                     continue;
-                engine::getSubsystem<TaskSubsystem>().waitStage( _bakeStage, "NavMeshState" );
+                engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _bakeStage, "NavMeshState" );
                 return;
             }
         }
@@ -207,11 +207,11 @@ namespace sw
         }
         /** @brief `_uniqueDirtyTile` 의 키입니다. */
         static uint64 makeTileKey( const int2& tile ) { return ( static_cast<uint64>( static_cast<uint32>( tile._x ) ) << 32 ) | static_cast<uint32>( tile._y ); }
-        /** @brief 상자 @p area 에 걸친 타일을 모두 재베이크 줄에 넣는다. @p scratchTile 은 부르는 쪽이 되풀이해 쓰는 임시 목록이다. */
-        void addDirtyTilesOverlapping( const AABB& area, vector<int2>& scratchTile )
+        /** @brief 상자 @p area 에 걸친 타일을 모두 재베이크 줄에 넣는다. @p listScratchTile 은 부르는 쪽이 되풀이해 쓰는 임시 목록이다. */
+        void addDirtyTilesOverlapping( const AABB& area, vector<int2>& listScratchTile )
         {
-            _pNavMesh->collectTilesOverlapping( area, scratchTile );
-            for ( const int2& tile : scratchTile )
+            _pNavMesh->collectTilesOverlapping( area, listScratchTile );
+            for ( const int2& tile : listScratchTile )
             {
                 addDirtyTile( tile );
             }

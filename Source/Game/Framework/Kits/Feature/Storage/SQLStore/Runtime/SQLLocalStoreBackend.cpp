@@ -10,7 +10,7 @@
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQLMigrationRunner.h"
 #include "Game/Framework/Runtime/Base/SQL/ISQLDriver.h"
 #include "Game/Framework/Runtime/Base/Save/Local/LocalSealContext.h"
-#include "Game/Framework/Runtime/Base/Save/Local/LocalStoreFactory.h"
+#include "Game/Framework/Runtime/Base/Save/Local/LocalStoreBackendDesc.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
@@ -96,12 +96,12 @@ namespace sw
         if ( _connection->execute( "SELECT slot, length( bytes ), written_at_ms FROM sw_local_slot WHERE slot >= ? AND slot < ? ORDER BY slot", arrParam, 2, &rowSet ) !=
              SQLResult::Ok )
             return LocalStoreResult::IOError;
-        for ( const vector<SQLValue>& row : rowSet._listRow )
+        for ( const vector<SQLValue>& listRow : rowSet._listRow )
         {
             LocalSlotEntry& slotInfo = outListSlotInfo.emplace_back();
-            slotInfo._slot           = string( row[0].getText() );
-            slotInfo._byteCount      = row[1]._integer;
-            slotInfo._writtenAt      = FileTimeMilliseconds{ row[2]._integer }; // 열 `written_at_ms` 는 파일 시계 밀리초다
+            slotInfo._slot           = string( listRow[0].getText() );
+            slotInfo._byteCount      = listRow[1]._integer;
+            slotInfo._writtenAt      = FileTimeMilliseconds{ listRow[2]._integer }; // 열 `written_at_ms` 는 파일 시계 밀리초다
         }
         return LocalStoreResult::Ok;
     }

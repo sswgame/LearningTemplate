@@ -63,7 +63,7 @@ namespace sw
 
     /** @brief 수치의 비율 구간 하나의 효과입니다. 단계는 지금 값만으로 정해진다(따로 저장하지 않는다). */
     REFLECT()
-    struct SW_GAME_API NeedStageDef
+    struct SW_GAME_API NeedLevelDef
     {
         REFLECT_BODY();
 
@@ -104,7 +104,7 @@ namespace sw
         PROPERTY()
         bool _bProgressOnceHurt{ false };
 
-        vector<NeedStageDef>  _listStage;
+        vector<NeedLevelDef>  _listStage;
         vector<NeedStressDef> _listStress;
     };
 
@@ -175,7 +175,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".needs.xml", AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDef kAssetType{ "NeedCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "NeedCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         NeedCatalog();
 

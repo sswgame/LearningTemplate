@@ -19,7 +19,7 @@ namespace sw
 {
     namespace
     {
-        struct NavWanderInternal
+        struct NavWanderComponentInternal
         {
             /** @brief 떠돌기 수열의 씨앗을 섞는 값입니다(같은 씨앗을 쓰는 다른 수열과 겹치지 않게). */
             static constexpr uint32 kWanderSalt = 0x57414e44u; // "WAND"
@@ -72,7 +72,7 @@ namespace sw
     void NavWanderComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _random.setSeed( DeterministicRandom32::deriveSeed( _wander._seed, NavWanderInternal::kWanderSalt ) );
+        _random.setSeed( DeterministicRandom32::deriveSeed( _wander._seed, NavWanderComponentInternal::kWanderSalt ) );
     }
 
     void NavWanderComponent::onEndPlay()
@@ -118,7 +118,7 @@ namespace sw
     }
 
     SW_AUTOMATION_WATCH( testbedNavWanderArrivals, "TestbedNav.WanderArrivals", "Destinations the wandering navmesh agents reached so far (all wanderers)",
-                         &NavWanderInternal::sumWanderers<&NavWanderComponent::getArrivalCount>, Simulation );
+                         &NavWanderComponentInternal::sumWanderers<&NavWanderComponent::getArrivalCount>, Simulation );
     SW_AUTOMATION_WATCH( testbedNavWanderAsyncPathResults, "TestbedNav.WanderAsyncPathResults", "Async path queries the wanderers received a result for (all wanderers)",
-                         &NavWanderInternal::sumWanderers<&NavWanderComponent::getAsyncPathResultCount>, Simulation );
+                         &NavWanderComponentInternal::sumWanderers<&NavWanderComponent::getAsyncPathResultCount>, Simulation );
 } // namespace sw

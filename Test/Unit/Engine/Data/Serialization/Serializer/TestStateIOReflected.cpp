@@ -121,8 +121,8 @@ SW_TEST_CASE( StateIOReflectedTest, SameVersionWithAnotherLayoutIsRefused )
     SW_EXPECT_TRUE( now != computeLayoutHash<sw::StateIOReflectedTestMixed>() );
     SW_EXPECT_EQUAL( now, computeLayoutHash<sw::StateIOReflectedTestVersioned>() ); // 같은 선언이면 같은 해시다
 
-    const auto body = []( sw::Archive& out )
-    { out << int32{ 3 } << 2.0f; };
+    const auto body = []( sw::Archive& outValue )
+    { outValue << int32{ 3 } << 2.0f; };
     SW_EXPECT_LOG( "StateIO.ReflectedLayoutChanged" );
     SW_EXPECT_FALSE( readCrafted( 1, now + 1, body, state ) );
     SW_EXPECT_EQUAL( 11, state._health );
@@ -136,8 +136,8 @@ SW_TEST_CASE( StateIOReflectedTest, SameVersionWithAnotherLayoutIsRefused )
 SW_TEST_CASE( StateIOReflectedTest, OldVersionIsPatchedThroughTheTypeChain )
 {
     sw::StateIOReflectedTestVersioned state;
-    SW_REQUIRE_TRUE( readCrafted( 0, 0, []( sw::Archive& out )
-    { out << int16{ 7 }; }, state ) );
+    SW_REQUIRE_TRUE( readCrafted( 0, 0, []( sw::Archive& outValue )
+    { outValue << int16{ 7 }; }, state ) );
     SW_EXPECT_EQUAL( 7, state._health );
     SW_EXPECT_NEAR( 1.5f, state._speed, 1.0e-6f );
 
@@ -150,8 +150,8 @@ SW_TEST_CASE( StateIOReflectedTest, OldVersionIsPatchedThroughTheTypeChain )
     SW_EXPECT_EQUAL( 7, reread._health );
 
     SW_EXPECT_LOG( "FormatUpgrade.NewerThanSupported" );
-    SW_EXPECT_FALSE( readCrafted( 2, 0, []( sw::Archive& out )
-    { out << int32{ 1 } << 1.0f; }, state ) );
+    SW_EXPECT_FALSE( readCrafted( 2, 0, []( sw::Archive& outValue )
+    { outValue << int32{ 1 } << 1.0f; }, state ) );
     SW_EXPECT_EQUAL( 7, state._health );
 }
 
@@ -194,8 +194,8 @@ SW_TEST_CASE( StateIOReflectedTest, HandBodyAddsValuesOutsideReflection )
 
     const uint64 hash = computeLayoutHash<sw::StateIOReflectedTestMixed>();
     // 판을 적지 않은 형식은 첫 판(0)이다 — 지금 판의 바이트라 손 검사까지 간다.
-    SW_EXPECT_FALSE( readCrafted( 0, hash, []( sw::Archive& out )
-    { out << int32{ 5 } << int32{ 6 }; }, restored ) ); // 손 값이 한도를 넘는다
+    SW_EXPECT_FALSE( readCrafted( 0, hash, []( sw::Archive& outValue )
+    { outValue << int32{ 5 } << int32{ 6 }; }, restored ) ); // 손 값이 한도를 넘는다
     SW_EXPECT_EQUAL( 15, restored._handOnly );
 }
 
@@ -346,8 +346,8 @@ SW_TEST_CASE( StateIOReflectedTest, ValueTypesCarryTheirOwnStateCodec )
     const uint64 hash        = computeLayoutHash<sw::StateIOReflectedTestValues>();
     const auto   craftValues = [&]( float32 remaining, uint32 randomState, uint32 ticket )
     {
-        return [=]( sw::Archive& out )
-        { out << remaining << 0.5f << randomState << ticket << uint32{ 0 }; };
+        return [=]( sw::Archive& outValue )
+        { outValue << remaining << 0.5f << randomState << ticket << uint32{ 0 }; };
     };
     // 음성 대조: 같은 꼴의 바른 바이트는 읽힌다
     sw::StateIOReflectedTestValues target;

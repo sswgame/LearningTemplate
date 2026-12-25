@@ -103,7 +103,7 @@ namespace sw
             bag.appendFormat( " %#x%#", item._itemID.c_str(), item._count );
         }
         bag.append( "  Craft:" );
-        for ( const SurvivalGearDef& gear : catalog.getGears().getAll() )
+        for ( const SurvivalGearDef& gear : catalog.getGear().getAll() )
         {
             ItemStackList crafted = self._bag;
             if ( match.tryCraft( crafted, gear._id ) )
@@ -132,10 +132,10 @@ namespace sw
             const float32   height   = survivor.isAlive() ? kSurvivorHeight : kHiddenHeight;
             placeRoot( manager, _listSurvivorMarker[index], AbsolutePosition::fromGround( survivor._position, height ), float3( 1.0f, 2.0f, 1.0f ) );
         }
-        for ( size_t index = 0; index < match.getWilds().size() && index < _listWildMarker.size(); ++index )
+        for ( size_t index = 0; index < match.getWildlife().size() && index < _listWildMarker.size(); ++index )
         {
-            const SurvivalWild& wild   = match.getWilds()[index];
-            const float32       height = wild.isAlive() ? kWildHeight : kHiddenHeight;
+            const SurvivalWildlife& wild   = match.getWildlife()[index];
+            const float32           height = wild.isAlive() ? kWildHeight : kHiddenHeight;
             placeRoot( manager, _listWildMarker[index], AbsolutePosition::fromGround( wild._position, height ), float3( kWildSize, kWildSize, kWildSize ) );
         }
     }
@@ -183,10 +183,10 @@ namespace sw
                 target = index;
                 best   = distance;
             }
-            for ( int32 index = 0; index < static_cast<int32>( match.getWilds().size() ); ++index )
+            for ( int32 index = 0; index < static_cast<int32>( match.getWildlife().size() ); ++index )
             {
-                const SurvivalWild& wild     = match.getWilds()[static_cast<size_t>( index )];
-                const float32       distance = computeDistanceSquared( wild._position );
+                const SurvivalWildlife& wild     = match.getWildlife()[static_cast<size_t>( index )];
+                const float32           distance = computeDistanceSquared( wild._position );
                 if ( wild.isAlive() == false || distance > best )
                     continue;
                 kind   = SurvivalCommandKind::Hunt;
@@ -208,7 +208,7 @@ namespace sw
         }
         if ( input.wasActionTriggered( _craftAction ) )
         {
-            for ( const SurvivalGearDef& gear : pCatalog->getGears().getAll() )
+            for ( const SurvivalGearDef& gear : pCatalog->getGear().getAll() )
             {
                 const bool bOwned = self._bag.hasItem( gear._id ) && gear._slot != SurvivalGearSlot::Food;
                 if ( bOwned || send( SurvivalCommandKind::Craft, 0, float2{}, gear._id ) == false )
@@ -219,7 +219,7 @@ namespace sw
         }
         if ( input.wasActionTriggered( _useAction ) )
         {
-            for ( const SurvivalGearDef& gear : pCatalog->getGears().getAll() )
+            for ( const SurvivalGearDef& gear : pCatalog->getGear().getAll() )
             {
                 if ( send( SurvivalCommandKind::Use, 0, float2{}, gear._id ) )
                     break;

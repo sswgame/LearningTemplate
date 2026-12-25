@@ -151,7 +151,7 @@ namespace sw
         hashed_string _param{};
     };
 
-    /** @brief `<link>` 의 자식 원소 이름입니다. 둘 중 하나만 적는다 — `AnimationGraphAsset` 이 읽어 `AnimationGraphLink` 의 조건 칸으로 옮긴다. */
+    /** @brief `<link>` 의 자식 원소 이름입니다. 둘 중 하나만 적는다 — `AnimationGraphAsset` 이 읽어 `AnimationStateTransition` 의 조건 칸으로 옮긴다. */
     REFLECT()
     struct SW_API AnimationGraphLinkShape
     {
@@ -165,7 +165,7 @@ namespace sw
 
     /** @brief `<bone_masks><bone_mask>` 입니다. 본문은 프리셋 파일(`file`)이나 바로 적은 자식(기반의 `<roots>` · `<bones>` — `AnimationBoneMaskDef::parseObject`) 중 하나다. */
     REFLECT()
-    struct SW_API AnimationGraphBoneMaskParams : public AnimationBoneMaskFileShape
+    struct SW_API AnimationGraphBoneMaskParams : public AnimationBoneMaskRootParams
     {
         REFLECT_BODY();
 
@@ -202,7 +202,7 @@ namespace sw
         PROPERTY( HandRead )
         vector<AnimationMontageSection> _section{};
         PROPERTY( HandRead )
-        vector<AnimationGraphLink> _link{};
+        vector<AnimationStateTransition> _link{};
         PROPERTY( HandRead )
         vector<GraphCommentBox> _comment{};
         PROPERTY( HandRead, Name = "bone_mask" )

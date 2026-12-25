@@ -15,7 +15,7 @@
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/DebugHUDSectionFormat.h"
 #include "Dev/Engine/System/Console/GameplayDebugTarget.h"
-#include "Dev/Engine/World/Physics/CharacterStepHistorySubsystem.h"
+#include "Dev/Engine/World/Physics/CharacterMoveHistorySubsystem.h"
 
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -121,8 +121,8 @@ namespace sw
                 addVectorLine( writer, "ground normal", state._groundNormal );
                 writer.addLineFormat( "carried", "(%#, %#, %#) yaw rate %#", state._carriedVelocity._x, state._carriedVelocity._y, state._carriedVelocity._z, state._groundYawRate );
                 writer.addLineFormat( "capsule", "r %# half %# step %#", controller.getRadius(), controller.getHalfHeight(), controller.getStepHeight() );
-                const CharacterStepHistorySubsystem&              history = game::getSubsystem<CharacterStepHistorySubsystem>();
-                vector<CharacterStepHistorySubsystem::StepRecord> listRecord;
+                const CharacterMoveHistorySubsystem&              history = game::getSubsystem<CharacterMoveHistorySubsystem>();
+                vector<CharacterMoveHistorySubsystem::MoveRecord> listRecord;
                 history.collect( controller, listRecord );
                 if ( listRecord.empty() )
                 {

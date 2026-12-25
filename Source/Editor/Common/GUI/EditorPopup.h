@@ -81,8 +81,8 @@ namespace sw::editor
         {
         }
 
-        /** @brief 팝업 본문을 렌더링합니다. 창이 닫기를 요청하면 @p inoutKeepOpen 을 false 로 씁니다(ImGui `p_open` 에 `&inoutKeepOpen` 을 넘긴다). */
-        virtual void drawContent( bool& inoutKeepOpen ) = 0;
+        /** @brief 팝업 본문을 렌더링합니다. 창이 닫기를 요청하면 @p inoutbKeepOpen 을 false 로 씁니다(ImGui `p_open` 에 `&inoutKeepOpen` 을 넘긴다). */
+        virtual void drawContent( bool& inoutbKeepOpen ) = 0;
 
         /** @brief 팝업이 열릴 때 불립니다. */
         virtual void onOpen() {}

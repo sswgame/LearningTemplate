@@ -9,7 +9,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
@@ -46,7 +46,7 @@ namespace
         {
             vector<AIStimulus> listStimulus;
             vector<Component*> listKey;
-            AIStimulusSourceComponent::gatherStimuli( manager, ownTeam, float3{}, 5.0f, 1.0f, listStimulus, listKey );
+            AIStimulusSourceComponent::collectStimuli( manager, ownTeam, float3{}, 5.0f, 1.0f, listStimulus, listKey );
             size_t count = 0;
             for ( const AIStimulus& stimulus : listStimulus )
             {
@@ -172,7 +172,7 @@ SW_TEST_CASE( TamingTest, WorldWithoutAuthorityDoesNotJudge )
     TameableComponent* const pTameable = pCreature->addComponent<TameableComponent>();
     TamingRosterComponent* const pRoster = pOwner->addComponent<TamingRosterComponent>();
     pTameable->restoreTamed( pOwner->getHandle(), Util::makeRecord( 10, 50 ) );
-    manager.getSubsystem<SceneNetLinkSubsystem>().markServerWorld();
+    manager.getSubsystem<SceneNetContextSubsystem>().markServerWorld();
 
     SW_EXPECT_FALSE( pTameable->tame( *pOwner ) );
     SW_EXPECT_FALSE( pTameable->feed( *pOwner ) );

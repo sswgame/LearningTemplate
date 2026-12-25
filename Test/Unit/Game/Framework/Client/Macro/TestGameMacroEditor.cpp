@@ -1,4 +1,4 @@
-// GameMacroEditorTest: 편집 화면의 줄(화면 없이 `buildRows` · `pickMacroRow`, nogpu).
+// GameMacroEditorTest: 편집 화면의 줄(화면 없이 `populateRows` · `pickMacroRow`, nogpu).
 #include "pch.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -35,13 +35,13 @@ namespace
         }
 
         /** @brief 동작 @p verb 의 첫 줄 번호입니다. */
-        int32 findRow( GameMacroEditorVerb verb ) const
+        int32 findRow( GameMacroEditorCommand verb ) const
         {
             vector<PanelRow> listRow;
-            _pEditor->buildRows( listRow );
+            _pEditor->populateRows( listRow );
             for ( size_t index = 0; index < listRow.size(); ++index )
             {
-                if ( listRow[index]._verb == static_cast<int32>( verb ) )
+                if ( listRow[index]._command == static_cast<int32>( verb ) )
                     return static_cast<int32>( index );
             }
             return static_cast<int32>( listRow.size() );
@@ -53,21 +53,21 @@ namespace
 SW_TEST_CASE( GameMacroEditorTest, CreatesAndReordersSteps )
 {
     GameMacroEditorFixture rig;
-    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorVerb::NewMacro ) ) );
+    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorCommand::NewMacro ) ) );
     SW_REQUIRE_TRUE( rig._pMacros->getMacros().size() == 1 );
     const hashed_string name = rig._pMacros->getMacros().front()._name;
 
-    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorVerb::AddStep ) + 1 ) ); // 두 번째 칸(회복 스킬)
+    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorCommand::AddStep ) + 1 ) ); // 두 번째 칸(회복 스킬)
     SW_REQUIRE_TRUE( rig._pMacros->findMacro( name )->_listStep.size() == 2 );
-    SW_EXPECT_FALSE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorVerb::MoveUp ) ) ); // 첫 단계는 위로 못 간다
-    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorVerb::MoveDown ) ) );
+    SW_EXPECT_FALSE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorCommand::MoveUp ) ) ); // 첫 단계는 위로 못 간다
+    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorCommand::MoveDown ) ) );
     SW_EXPECT_TRUE( rig._pMacros->findMacro( name )->_listStep.front()._action._entryID == hashed_string( "GA_Heal" ) );
 
-    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorVerb::RemoveStep ) ) );
+    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorCommand::RemoveStep ) ) );
     SW_EXPECT_TRUE( rig._pMacros->findMacro( name )->_listStep.size() == 1 );
-    SW_EXPECT_FALSE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorVerb::RemoveStep ) ) ); // 마지막 단계는 남는다
+    SW_EXPECT_FALSE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorCommand::RemoveStep ) ) ); // 마지막 단계는 남는다
 
-    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorVerb::NewMacro ) ) ); // 둘째 매크로
+    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorCommand::NewMacro ) ) ); // 둘째 매크로
     SW_EXPECT_TRUE( rig._pMacros->getMacros().size() == 2 );
 }
 
@@ -75,12 +75,12 @@ SW_TEST_CASE( GameMacroEditorTest, CreatesAndReordersSteps )
 SW_TEST_CASE( GameMacroEditorTest, TogglesModeAndPutsOnAnEmptySlot )
 {
     GameMacroEditorFixture rig;
-    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorVerb::NewMacro ) ) );
+    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorCommand::NewMacro ) ) );
     const hashed_string name = rig._pMacros->getMacros().front()._name;
 
-    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorVerb::ToggleMode ) ) );
+    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorCommand::ToggleMode ) ) );
     SW_EXPECT_TRUE( rig._pMacros->findMacro( name )->_mode == GameMacroRunMode::Priority );
-    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorVerb::AssignQuickSlot ) ) );
+    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorCommand::AssignQuickSlot ) ) );
     SW_EXPECT_TRUE( rig._pQuickSlot->getBar().getEntry( 2 )._kind == QuickSlotKind::Macro );
 }
 
@@ -88,20 +88,20 @@ SW_TEST_CASE( GameMacroEditorTest, TogglesModeAndPutsOnAnEmptySlot )
 SW_TEST_CASE( GameMacroEditorTest, CyclesHealthConditions )
 {
     GameMacroEditorFixture rig;
-    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorVerb::NewMacro ) ) );
+    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorCommand::NewMacro ) ) );
     const hashed_string name = rig._pMacros->getMacros().front()._name;
 
-    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorVerb::CycleStepHealth ) ) );
+    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorCommand::CycleStepHealth ) ) );
     SW_EXPECT_EQUAL( 0.75f, rig._pMacros->findMacro( name )->_listStep.front()._maxHealthRatio );
-    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorVerb::CycleStopHealth ) ) );
+    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorCommand::CycleStopHealth ) ) );
     SW_EXPECT_EQUAL( 0.25f, rig._pMacros->findMacro( name )->_stopHealthRatio );
     const optional<GameMacro> shared = GameMacro::fromText( rig._pMacros->findMacro( name )->toText() );
     SW_REQUIRE_TRUE( shared.has_value() );
     SW_EXPECT_EQUAL( 0.75f, shared->_listStep.front()._maxHealthRatio );
     // 정책에 자원 속성이 없으면 자원 줄이 없다
     vector<PanelRow> listRow;
-    rig._pEditor->buildRows( listRow );
-    SW_EXPECT_TRUE( rig.findRow( GameMacroEditorVerb::CycleStepAttribute ) == static_cast<int32>( listRow.size() ) );
+    rig._pEditor->populateRows( listRow );
+    SW_EXPECT_TRUE( rig.findRow( GameMacroEditorCommand::CycleStepAttribute ) == static_cast<int32>( listRow.size() ) );
     SW_EXPECT_FALSE( rig._pMacros->cycleStepAttribute( name, 0 ) );
 }
 

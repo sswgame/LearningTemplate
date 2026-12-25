@@ -60,7 +60,7 @@ namespace sw
         /** @brief 연락처 @p index 에 겁니다(화면의 줄 · 시나리오). 받지 않는 연락처면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "UI", Exec ) bool callContact( int32 index );
         /** @brief 지금 줄 목록을 만듭니다. */
-        void buildRows( vector<PanelRow>& outListRow );
+        void populateRows( vector<PanelRow>& outListRow );
 
         FUNCTION( Watch = "Phone.Calls", Tooltip = "Number of calls answered since begin play" )
         int32 getCallCount() const { return _callCount; }

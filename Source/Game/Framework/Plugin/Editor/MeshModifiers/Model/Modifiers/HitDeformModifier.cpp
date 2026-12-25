@@ -54,7 +54,7 @@ namespace sw::editor
             {
                 const float32* pItem = listNumber.data() + index * kStride;
                 const float3   center{ pItem[0], pItem[1], pItem[2] };
-                const float3   direction = ( float3{ pItem[3], pItem[4], pItem[5] } ).normalizeOr( float3{ 0.0f, -1.0f, 0.0f }, MathUtil::kEpsilon );
+                const float3   direction = ( float3{ pItem[3], pItem[4], pItem[5] } ).normalizedOr( float3{ 0.0f, -1.0f, 0.0f }, MathUtil::kEpsilon );
                 // 거리 · 단위 방향은 벡터 형식이 언어마다 달라 따로 재고, 감쇠 식만 공유한다
                 offset = shadermath::MeshModifierMath::addHitOffset( offset, MeshModifier::toFreePoint( direction ), ( point._position - center ).getLength(), pItem[6], pItem[7], pItem[8] );
             }
@@ -66,5 +66,5 @@ namespace sw::editor
         uint32 _scaleParam;
     };
 
-    SW_MESH_MODIFIER( HitDeformModifier, "hitdeform", "Hit Deform", "Data", SW_MODIFIER_HITDEFORM );
+    SW_GAME_MESH_MODIFIER( HitDeformModifier, "hitdeform", "Hit Deform", "Data", SW_MODIFIER_HITDEFORM );
 } // namespace sw::editor

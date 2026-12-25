@@ -29,7 +29,7 @@ namespace sw
             { return false; } ); // 글에는 값이 없다 — 가린 글을 값으로 읽지 않는다
         }
 
-        struct SecretShapeInternal
+        struct SecretTextInternal
         {
             /** @brief 들어가는 구조체 깊이의 상한입니다. 컨테이너로 자기를 품는 형식에서 끝없이 돌지 않게 한다. */
             static constexpr ReadLimits kScanLimits = ReadLimits::depthOnly( 16 );
@@ -62,7 +62,7 @@ namespace sw
 
     bool SecretShape::hasSecret( const PropertyInfo& prop, const SerializeContext& context )
     {
-        return SecretShapeInternal::hasSecret( prop, context, 0 );
+        return SecretTextInternal::hasSecret( prop, context, 0 );
     }
 
     void Secret32::registerSerializeHandler( SerializeContext& context )

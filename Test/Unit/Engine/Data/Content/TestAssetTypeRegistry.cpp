@@ -66,13 +66,13 @@ SW_TEST_CASE( AssetTypeRegistryTest, RegistrarCarriesRuleAndLoader )
 {
     AssetTypeTestAsset::s_loadCount = 0;
     {
-        const AssetTypeRegistrar registrar{ AssetTypeDef::makeDataFile( "assettypetest", AssetPathRule{ {}, {}, ".assettypetest.xml" }, AssetTypeLoader::of<AssetTypeTestAsset>( MemoryTag::Game ) ) };
+        const AssetTypeRegistrar registrar{ AssetTypeDesc::makeDataFile( "assettypetest", AssetPathRule{ {}, {}, ".assettypetest.xml" }, AssetTypeLoader::of<AssetTypeTestAsset>( MemoryTag::Game ) ) };
 
-        const AssetTypeDef* pType = AssetTypeRegistry::findType( "AssetTypeTest" ); // 이름은 대소문자를 가리지 않는다
+        const AssetTypeDesc* pType = AssetTypeRegistry::findType( "AssetTypeTest" ); // 이름은 대소문자를 가리지 않는다
         SW_REQUIRE_TRUE( pType != nullptr );
         SW_EXPECT_TRUE( pType->_loader._memoryTag == MemoryTag::Game );
 
-        vector<const AssetTypeDef*> listMatch;
+        vector<const AssetTypeDesc*> listMatch;
         AssetTypeRegistry::collectPathMatches( "game/x/a.assettypetest.xml", listMatch );
         SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listMatch.size() );
         SW_EXPECT_TRUE( listMatch[0] == pType );
@@ -92,7 +92,7 @@ SW_TEST_CASE( AssetTypeRegistryTest, SuffixWithoutLeadingDotIsRejected )
     static constexpr AssetSuffix kArrSuffix[] = {
         { "nodotsuffixtest", AssetSuffixRole::CookSource }
     };
-    AssetTypeDef def{ "nodotsuffixtest" };
+    AssetTypeDesc def{ "nodotsuffixtest" };
     def._pSuffix     = kArrSuffix;
     def._suffixCount = 1;
     {
@@ -117,10 +117,10 @@ SW_TEST_CASE( AssetTypeRegistryTest, RejectedTypeIsPromotedWhenItsBlockerLeaves 
     static constexpr AssetSuffix kArrSuffix[] = {
         { ".blockedsuffixtest.xml", AssetSuffixRole::CookSource }
     };
-    AssetTypeDef owner{ "blockedsuffixowner" };
+    AssetTypeDesc owner{ "blockedsuffixowner" };
     owner._pSuffix     = kArrSuffix;
     owner._suffixCount = 1;
-    AssetTypeDef blocked{ "blockedsuffixwaiter" };
+    AssetTypeDesc blocked{ "blockedsuffixwaiter" };
     blocked._pSuffix     = kArrSuffix;
     blocked._suffixCount = 1;
     {
@@ -151,13 +151,13 @@ SW_TEST_CASE( AssetTypeRegistryTest, RejectedRegistrarThatLeftFirstIsNotPromoted
     static constexpr AssetSuffix kArrSuffix[] = {
         { ".gonesuffixtest.xml", AssetSuffixRole::CookSource }
     };
-    AssetTypeDef owner{ "gonesuffixowner" };
+    AssetTypeDesc owner{ "gonesuffixowner" };
     owner._pSuffix     = kArrSuffix;
     owner._suffixCount = 1;
-    AssetTypeDef gone{ "gonesuffixwaiter" };
+    AssetTypeDesc gone{ "gonesuffixwaiter" };
     gone._pSuffix     = kArrSuffix;
     gone._suffixCount = 1;
-    AssetTypeDef stay{ "staysuffixwaiter" };
+    AssetTypeDesc stay{ "staysuffixwaiter" };
     stay._pSuffix     = kArrSuffix;
     stay._suffixCount = 1;
     {
@@ -189,13 +189,13 @@ SW_TEST_CASE( AssetTypeRegistryTest, RejectedRegistrarsArePromotedInTurnWhenBloc
     static constexpr AssetSuffix kArrSuffix[] = {
         { ".turnsuffixtest.xml", AssetSuffixRole::CookSource }
     };
-    AssetTypeDef owner{ "turnsuffixowner" };
+    AssetTypeDesc owner{ "turnsuffixowner" };
     owner._pSuffix     = kArrSuffix;
     owner._suffixCount = 1;
-    AssetTypeDef first{ "turnsuffixfirst" };
+    AssetTypeDesc first{ "turnsuffixfirst" };
     first._pSuffix     = kArrSuffix;
     first._suffixCount = 1;
-    AssetTypeDef second{ "turnsuffixsecond" };
+    AssetTypeDesc second{ "turnsuffixsecond" };
     second._pSuffix     = kArrSuffix;
     second._suffixCount = 1;
     {
@@ -225,15 +225,15 @@ SW_TEST_CASE( AssetTypeRegistryTest, RejectedRegistrarsArePromotedInTurnWhenBloc
  */
 SW_TEST_CASE( AssetTypeRegistryTest, EveryDataKindHasALoaderAndOwnsItsPaths )
 {
-    const AssetTypeDef noLoader{ "noLoader" };
+    const AssetTypeDesc noLoader{ "noLoader" };
     SW_EXPECT_FALSE( AssetTypeRegistry::validateLoad( noLoader, AssetID{ "game/x.xml" } ) );
 
     vector<string> listProblem;
     AssetTypeRegistry::collectProblems( listProblem );
     SW_EXPECT_TRUE( listProblem.empty() );
 
-    vector<const AssetTypeDef*> listMatch;
-    for ( const AssetTypeDef* pType : AssetTypeRegistry::collectTypes() )
+    vector<const AssetTypeDesc*> listMatch;
+    for ( const AssetTypeDesc* pType : AssetTypeRegistry::collectTypes() )
     {
         if ( pType->_pathRule.isEmpty() )
             continue;
@@ -262,15 +262,15 @@ SW_TEST_CASE( AssetTypeRegistryTest, RegistrarBuiltWhileAModuleImageLoadsWaitsFo
     (void)chain.takeAll();
     const AssetPathRule rule{ {}, {}, ".reloadtypetest.xml" };
     {
-        unique_ptr<AssetTypeRegistrar> pOldRegistrar = make_unique<AssetTypeRegistrar>( AssetTypeDef::makeDataFile( "reloadtypetest", rule, AssetTypeLoader::of<AssetTypeTestAsset>( MemoryTag::Game ) ) );
+        unique_ptr<AssetTypeRegistrar> pOldRegistrar = make_unique<AssetTypeRegistrar>( AssetTypeDesc::makeDataFile( "reloadtypetest", rule, AssetTypeLoader::of<AssetTypeTestAsset>( MemoryTag::Game ) ) );
         optional<AssetTypeRegistrar>   newRegistrar;
         {
-            const ModuleImageLoadScope imageLoadScope;
-            newRegistrar.emplace( AssetTypeDef::makeDataFile( "reloadtypetest", rule, AssetTypeLoader::of<AssetTypeTestAsset>( MemoryTag::EngineMisc ) ) );
+            const ScopedModuleLibraryLoad imageLoadScope;
+            newRegistrar.emplace( AssetTypeDesc::makeDataFile( "reloadtypetest", rule, AssetTypeLoader::of<AssetTypeTestAsset>( MemoryTag::EngineMisc ) ) );
         }
         ModuleObjectRegistrar* const pTaken = chain.takeAll();
         SW_REQUIRE_NOT_NULL( pTaken );
-        const AssetTypeDef* pType = AssetTypeRegistry::findType( "reloadtypetest" );
+        const AssetTypeDesc* pType = AssetTypeRegistry::findType( "reloadtypetest" );
         SW_REQUIRE_NOT_NULL( pType );
         SW_EXPECT_TRUE( pType->_loader._memoryTag == MemoryTag::Game );
         vector<string> listProblem;
@@ -298,7 +298,7 @@ SW_TEST_CASE( AssetTypeRegistryTest, SuffixTableGivesStemAndCompanionPath )
         {     ".companiontest.bin",     AssetSuffixRole::Cooked},
         {         ".companiontest", AssetSuffixRole::CookedAlias},
     };
-    AssetTypeDef def{ "companiontest" };
+    AssetTypeDesc def{ "companiontest" };
     def._pSuffix     = kArrSuffix;
     def._suffixCount = static_cast<uint32>( SW_COUNT_OF( kArrSuffix ) );
 

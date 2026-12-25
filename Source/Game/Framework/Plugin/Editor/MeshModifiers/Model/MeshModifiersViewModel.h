@@ -16,7 +16,7 @@ namespace sw::editor
 {
     struct MeshModifierRegistration;
 
-    class DeformableModifier;
+    class GroupModifier;
     class MeshModifier;
     class MeshModifierEditorSubsystem;
     class MeshModifierStack;
@@ -37,7 +37,7 @@ namespace sw::editor
          * @brief 묶음 @p root 아래에서 지금 보일 하위 스택을 찾습니다. 다른 묶음이면 경로 · 고른 번호를 처음으로 되돌리고,
          *        경로가 무효면(되돌리기 · 지우기) 처음으로 돌립니다. 그리기 앞에 한 번 부르고, 그 프레임의 들어가기 · 나오기는 `applyNestedRequest` 까지 미룬다.
          */
-        MeshModifierStack& resolveNestedStack( DeformableModifier& root );
+        MeshModifierStack& resolveNestedStack( GroupModifier& root );
         /** @brief 들어간 깊이(고른 묶음 자신의 하위 스택이 1)입니다. */
         uint32 getNestedDepth() const { return static_cast<uint32>( _listNestedPath.size() ) + 1u; }
         bool   canLeaveNested() const { return _listNestedPath.empty() == false; }
@@ -72,7 +72,7 @@ namespace sw::editor
         const string& findDescription( const MeshModifierRegistration& registration );
 
         /** @brief 입력칸이 바로 고치는 워프 정의 파일 경로(`.mfwarp`)입니다. */
-        string& editWarpExportPath() { return _warpExportPath; }
+        string& getMutableWarpExportPath() { return _warpExportPath; }
         /** @brief 경로 확장자가 맞고 @p shown 에 모디파이어가 있으면 true 입니다(단추를 켠다). */
         bool canExportWarp( const MeshModifierStack& shown ) const;
         /** @brief 보이는 하위 스택 @p shown 을 워프 정의 파일로 씁니다. 결과는 로그로 알린다. */

@@ -31,8 +31,8 @@ using namespace sw;
  *             "Precompiled shader binary not found" 로 진다. 기본 VS · PS 원본은 enginedefaultassets.xml 의 참조를 쿠킹 목록(6 단계)이 모으고, define · 컴퓨트 진입점이 붙는
  *             원본만 손 목록에 있다. 칸을 리플렉션으로 훑어 두 길 어디서든 빠짐을 여기서 잡는다.
  *          3) 그림자 · 깊이 프리패스의 표 단계는 컬러 출력이 없어 PS 가 없고, 픽셀에서 버리는 변형만 PS 를 붙인다(`RenderPassKindInfo::hasMaterialDepthPixelStage` ·
- *             `needsAppearanceDitherPixelStage`, 런타임 `MaterialPSOVariantManager` 와 같은 판정). 그 PS 요청이 빠지면 Shipping 에서 PSO 를 못 만들어 배치가 사라진다.
- *             변이: 쿠커의 `bHasPixelStage` 계산에서 `needsAppearanceDitherPixelStage` 를 빼면 3) 이 진다.
+ *             `needsFadeDitherPixelStage`, 런타임 `MaterialPSOVariantManager` 와 같은 판정). 그 PS 요청이 빠지면 Shipping 에서 PSO 를 못 만들어 배치가 사라진다.
+ *             변이: 쿠커의 `bHasPixelStage` 계산에서 `needsFadeDitherPixelStage` 를 빼면 3) 이 진다.
  */
 // 엔진 파이프라인 열둘을 모두 읽어 ASan 에서 25 초 안팎이다 — 기본 30 초는 기계가 바쁘면 넘는다.
 SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEveryShaderField, ._tags = "slow", ._timeout = Duration::fromSeconds( 120 ) )
@@ -48,7 +48,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     bool                 bTableRequest         = false;
     bool                 bParticleFromReferrer = false; // 손 목록에 없는 원본은 글 에셋의 참조(6 단계)가 모으고, 참조한 에셋이 출처다
     const vector<string> listGIPipeline{ "engine/pipeline/deferred_pipeline_gi.xml" };
-    const vector<string> listDefaultAssets{ "engine/data/engine.defaultassets.xml" };
+    const vector<string> listDefaultAsset{ "engine/data/engine.defaultassets.xml" };
     const auto           hasOrigin = []( const ShaderCookRequest& request, const vector<string>& listAsset )
     { return ContainerUtil::containsIf( request._listOrigin, [&listAsset]( const ShaderCookRequest::OriginAssets& pOrigin )
       { return *pOrigin == listAsset; } ); };
@@ -58,7 +58,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
         if ( request._shaderPath == "engine/shaders/gtao.hlsl" )
             bGTAOFromPipeline = bGTAOFromPipeline || hasOrigin( request, listGIPipeline );
         if ( request._shaderPath == "engine/shaders/particle.hlsl" )
-            bParticleFromReferrer = bParticleFromReferrer || hasOrigin( request, listDefaultAssets );
+            bParticleFromReferrer = bParticleFromReferrer || hasOrigin( request, listDefaultAsset );
         bTableRequest = bTableRequest || hasOrigin( request, {} );
     }
     SW_EXPECT_TRUE( bGTAOFromPipeline );
@@ -78,7 +78,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
                 continue;
             const vector<string>& listDefine  = request._listPermutation;
             const bool            bNeedsPixel = info.usesMaterialShaderForDepth( &listDefine ) ? info.hasMaterialDepthPixelStage( &listDefine )
-                                                                                               : info.needsAppearanceDitherPixelStage( &listDefine );
+                                                                                               : info.needsFadeDitherPixelStage( &listDefine );
             if ( bNeedsPixel == false )
                 continue;
             ++discardVariantCount;
@@ -185,7 +185,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
     for ( const AbsolutePath& materialFile : listMaterialFile )
     {
         const shared_ptr<Material> material = Material::create();
-        SW_REQUIRE_TRUE_MSG( material->loadFromDiskFile( materialFile ), materialFile.str().c_str() );
+        SW_REQUIRE_TRUE_MSG( material->loadFromFile( materialFile ), materialFile.str().c_str() );
         if ( material->getShaderPath().empty() )
             continue;
         const vector<string> listLayoutDefine = material->getShaderLayoutDefines();

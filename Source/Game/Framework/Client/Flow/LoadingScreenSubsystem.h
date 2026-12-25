@@ -103,7 +103,7 @@ namespace sw
 
         /** @brief 쓸 UI 시스템을 정합니다. 이전 UI 시스템의 화면은 닫으며, nullptr 이면 아무것도 띄우지 않습니다. 테스트는 자기 것을 넘깁니다. */
         void         linkUISystem( UISubsystem* pUISystem );
-        UISubsystem* getUISystem() const { return _pUISystem; }
+        UISubsystem* getUISubsystem() const { return _pUISubsystem; }
 
         /** @brief 설정을 바꿉니다. 팁 시드를 다시 겁니다. */
         void                         setSettings( const LoadingScreenSettings& settings );
@@ -174,7 +174,7 @@ namespace sw
         LoadingScreenProxy     _loadingScreenPort;
         LoadingScreenSettings  _settings;
         string                 _currentTip;
-        UISubsystem*           _pUISystem;
+        UISubsystem*           _pUISubsystem;
         LoadingScreenViewModel _viewModel; ///< 로딩 화면 문서가 읽는 진행 · 팁 — 화면보다 먼저 선언해 화면이 먼저 닫힌다
         UIOwnedScreen          _loadingScreen;
         UIOwnedScreen          _fadeScreen;

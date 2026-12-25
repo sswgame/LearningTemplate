@@ -40,7 +40,7 @@ namespace sw
         const SignificanceComponent* const pSignificance = getOwner().getComponent<SignificanceComponent>();
         if ( pSignificance != nullptr && pSignificance->isActiveSelf() )
         {
-            deltaSeconds = pSignificance->getTurnDuration().toSecondsFloat32();
+            deltaSeconds = pSignificance->getScheduledDuration().toSecondsFloat32();
             if ( _bPlaced && deltaSeconds <= 0.0f )
                 return; // 차례가 아니다 — 건너뛴 시간은 다음 차례에 모아 받는다
         }

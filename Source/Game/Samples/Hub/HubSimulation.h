@@ -41,7 +41,7 @@ namespace sw
         Herb          ///< 빛버섯 — 곁에서 캔다
     };
 
-    /** @brief 행동 하나를 서버가 판정한 결과입니다. 클라이언트에 그대로 알린다(`HubAvatarAgent::receiveActionResult`). */
+    /** @brief 행동 하나를 서버가 판정한 결과입니다. 클라이언트에 그대로 알린다(`HubPlayerController::receiveActionResult`). */
     ENUM()
     enum class HubActionResult : uint8
     {

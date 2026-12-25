@@ -12,7 +12,7 @@
 #include "Core/String/formatString.h"
 
 #include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
-#include "Dev/Tools/Material/MaterialGraphGeneratedPaths.h"
+#include "Dev/Tools/Material/MaterialGraphCooker.h"
 #include "Dev/Tools/Material/MaterialGraphNodeRegistry.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
@@ -91,7 +91,7 @@ namespace sw::editor
         reloadPackKinds();
         rebuildPins();
         _bPreviewDirty = SW_TRUE;
-        (void)MaterialGraphGeneratedPaths::refreshForChangedSource( editor::getSubsystem<AssetPaths>(), documentPath );
+        (void)MaterialGraphCooker::refreshForChangedSource( editor::getSubsystem<AssetPaths>(), documentPath );
     }
 
     ToolAssetLoadResult MaterialGraphViewModel::readDocument( string_view path, MaterialGraphDocument& outStaged, string& /*outStatus*/ ) const
@@ -471,15 +471,15 @@ namespace sw::editor
         const bool bCompiled = _result._listIssue.empty() && _result._hlsl.empty() == false;
         if ( _bSubgraph != SW_FALSE || bCompiled == false )
             return;
-        MaterialGraphGeneratedPaths paths;
-        if ( MaterialGraphGeneratedPaths::makeGeneratedPaths( documentPath, paths ) == false )
+        MaterialGraphCooker paths;
+        if ( MaterialGraphCooker::makeGeneratedPaths( documentPath, paths ) == false )
             return;
-        const MaterialGraphGeneratedPaths previewPaths = MaterialGraphGeneratedPaths::makePreviewPaths( paths );
-        const AssetPaths&                 assetPaths   = editor::getSubsystem<AssetPaths>();
-        uint32                            writtenCount = 0;
-        if ( MaterialGraphGeneratedPaths::writeGenerated( assetPaths, documentPath, previewPaths, _result, &writtenCount ) == false )
+        const MaterialGraphCooker previewPaths = MaterialGraphCooker::makePreviewPaths( paths );
+        const AssetPaths&         assetPaths   = editor::getSubsystem<AssetPaths>();
+        uint32                    writtenCount = 0;
+        if ( MaterialGraphCooker::writeGenerated( assetPaths, documentPath, previewPaths, _result, &writtenCount ) == false )
             return;
-        _previewShaderPath = MaterialGraphGeneratedPaths::makeShaderPath( previewPaths, _result );
+        _previewShaderPath = MaterialGraphCooker::makeShaderPath( previewPaths, _result );
         if ( _previewPath == previewPaths._materialPath )
         {
             if ( writtenCount > 0 )

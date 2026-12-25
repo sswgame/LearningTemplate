@@ -653,7 +653,7 @@ namespace sw
                 // 글 타입 판정은 내장 타입 표의 자리로 한다(별칭도 같은 자리) — 이름 리터럴을 두지 않는다. 키를 드는 칸은 hashed_string 이기도 하다(오디오 자막 키).
                 if ( property._container._kind != ContainerKind::None )
                     return false;
-                const ReflectBuiltinIndex builtinIndex = property.resolveValueFacts( editor::getSubsystem<TypeRegistry>() )._builtinIndex;
+                const ReflectBuiltinIndex builtinIndex = property.resolveValueTypes( editor::getSubsystem<TypeRegistry>() )._builtinIndex;
                 return builtinIndex == ReflectBuiltinOf<string>::kIndex || builtinIndex == ReflectBuiltinOf<hashed_string>::kIndex;
             }
 
@@ -818,11 +818,11 @@ namespace sw
             TextGathererInternal::gatherNode( root, originName, *this, 0 );
     }
 
-    GatheredText& TextGatherer::getOrAddText( string_view key, GatheredTextKind kind, string_view origin, bool& outAdded )
+    GatheredText& TextGatherer::getOrAddText( string_view key, GatheredTextKind kind, string_view origin, bool& outbAdded )
     {
         const auto it = _mapTextIndex.find( key );
-        outAdded      = it == _mapTextIndex.end();
-        if ( outAdded == false )
+        outbAdded     = it == _mapTextIndex.end();
+        if ( outbAdded == false )
         {
             GatheredText& existing = _listText[it->second];
             TextGathererInternal::appendOrigin( existing._listOrigin, origin );

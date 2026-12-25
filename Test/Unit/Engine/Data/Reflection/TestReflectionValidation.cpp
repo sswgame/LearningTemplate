@@ -213,16 +213,16 @@ SW_TEST_CASE( ReflectionValidationTest, MutuallyHoldingTypesAreWalkedOnce )
     constexpr size_t                listSize = sizeof( sw::vector<sw::ValidatedPart> );
     const sw::PropertyContainerDesc listOfB{ sw::ContainerKind::Sequence, "swtest::ValidatorCycleB", nullptr, pList->_container._wrapper, nullptr };
     const sw::PropertyContainerDesc listOfA{ sw::ContainerKind::Sequence, "swtest::ValidatorCycleA", nullptr, pList->_container._wrapper, nullptr };
-    const sw::PropertyDesc          propertiesA[] = {
+    const sw::PropertyDesc          arrPropertiesA[] = {
         { "_first", "vector<swtest::ValidatorCycleB>", 0u, nullptr, &listOfB },
         { "_second", "vector<swtest::ValidatorCycleB>", listSize, nullptr, &listOfB },
     };
-    const sw::PropertyDesc propertiesB[] = {
+    const sw::PropertyDesc arrPropertiesB[] = {
         { "_first", "vector<swtest::ValidatorCycleA>", 0u, nullptr, &listOfA },
         { "_second", "vector<swtest::ValidatorCycleA>", listSize, nullptr, &listOfA },
     };
-    registry.registerType( sw::TypeDesc{ "ValidatorCycleA", "swtest::ValidatorCycleA", "", "TestValidatorCycle", listSize * 2 }.withProperties( propertiesA ) );
-    registry.registerType( sw::TypeDesc{ "ValidatorCycleB", "swtest::ValidatorCycleB", "", "TestValidatorCycle", listSize * 2 }.withProperties( propertiesB ) );
+    registry.registerType( sw::TypeDesc{ "ValidatorCycleA", "swtest::ValidatorCycleA", "", "TestValidatorCycle", listSize * 2 }.withProperties( arrPropertiesA ) );
+    registry.registerType( sw::TypeDesc{ "ValidatorCycleB", "swtest::ValidatorCycleB", "", "TestValidatorCycle", listSize * 2 }.withProperties( arrPropertiesB ) );
     const sw::TypeInfo* pA = registry.findType( sw::hashed_string( "swtest::ValidatorCycleA" ) );
     SW_REQUIRE_NOT_NULL( pA );
     SW_EXPECT_FALSE( pA->hasValidator() );
@@ -230,7 +230,7 @@ SW_TEST_CASE( ReflectionValidationTest, MutuallyHoldingTypesAreWalkedOnce )
 }
 
 /**
- * @brief [ReflectionValidationTest] 시퀀스 원소가 많은 값의 검증 비용(ns/원소)을 로그로 남깁니다. 원소마다 프로퍼티의 묶음(`PropertyInfo::resolveElementFacts`)을 읽는 길이다 — 시간 문턱은 두지 않는다
+ * @brief [ReflectionValidationTest] 시퀀스 원소가 많은 값의 검증 비용(ns/원소)을 로그로 남깁니다. 원소마다 프로퍼티의 묶음(`PropertyInfo::resolveElementTypes`)을 읽는 길이다 — 시간 문턱은 두지 않는다
  * @details 재는 법: Release `App --test --test-filter=ReflectionValidationTest.NestedElementCost` 5 번, 로그 `ReflectionValidationTest.NestedElementCost` 의 중앙값.
  */
 SW_TEST_CASE( ReflectionValidationTest, NestedElementCost, ._tags = "bench" )

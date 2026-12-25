@@ -22,7 +22,7 @@ namespace sw
         const StatefulComponentRegistrar<GameMacroComponent> s_skillMacroStateRegistration{ "GameMacroComponent" };
 
         /** @brief 매크로 조건 · 행동을 같은 오브젝트의 어빌리티 시스템과 퀵슬롯에 잇습니다. */
-        class GameMacroSink : public IGameMacroActionSink
+        class GameMacroSink : public IGameMacroContext
         {
         public:
             GameMacroSink( GameObject& owner, const optional<float32>& targetDistance )

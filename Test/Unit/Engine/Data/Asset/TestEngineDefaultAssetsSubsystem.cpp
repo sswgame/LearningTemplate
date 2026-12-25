@@ -1,7 +1,7 @@
 // EngineDefaultSettingsTest — 엔진 기본 설정 표: 기동이 등록한 형식을 모두 읽어 두고, 디스크 IO 를 막은 스레드(렌더 스레드 패킷)에서 읽어도 디스크를 읽지 않는다.
 #include "pch.h"
 
-#include "Core/Concurrency/DiskIOForbiddenScope.h"
+#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/File/ProcessRoots.h"
 
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
@@ -28,7 +28,7 @@ SW_TEST_CASE( EngineDefaultSettingsTest, StartupLoadsEveryRegisteredDefault )
     SW_REQUIRE_NOT_NULL( pDefaultAssets );
     uint32 hostCount = 0;
     {
-        const DiskIOForbiddenScope forbidden;
+        const ScopedDisallowDiskIO forbidden;
         for ( const EngineDefaultAssetsSubsystem::LoadedSettings& loaded : pDefaultAssets->getLoadedSettings() )
         {
             hostCount += string_view{ loaded._moduleName } == "Engine" ? 1u : 0u;
@@ -58,7 +58,7 @@ SW_TEST_CASE( EngineDefaultSettingsTest, StartupSettingsReadWithoutDiskIO )
     }
     SW_EXPECT_TRUE( hostCount >= 7u ); // 기본 설정 셋 + 정체성 규칙 · 블렌드 프리셋 · 셰이더 DDC · 경고 목록
     {
-        const DiskIOForbiddenScope forbidden;
+        const ScopedDisallowDiskIO forbidden;
         SW_EXPECT_FALSE( AssetIdentityRules::getProjectRules()._listImportedFolder.empty() );
     }
     SW_EXPECT_EQUAL( 0u, capture.getCount() );

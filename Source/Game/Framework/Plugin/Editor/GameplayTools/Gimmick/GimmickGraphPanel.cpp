@@ -11,7 +11,7 @@
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -83,7 +83,7 @@ namespace sw::editor
         _nodeGraph.shutdown();
     }
 
-    void GimmickGraphPanel::onReloaded( GimmickSync sync, const hashed_string& selectedID )
+    void GimmickGraphPanel::onReloaded( GimmickSyncResult sync, const hashed_string& selectedID )
     {
         // 자리는 컴포넌트에 실려 왔다 — 다음 그리기에서 캔버스에 넣는다(주석 상자도).
         for ( GimmickGraphNode& node : _model.getMutableNodes() )
@@ -94,7 +94,7 @@ namespace sw::editor
         _bLayoutPending = SW_FALSE; // 다시 읽은 내용이 커밋한 내용이다
         _signature      = _model.computeSignature();
         // 그래프 번호는 읽을 때마다 새로 매긴다. 번호로 두면 다른 회로 · 되돌린 회로의 엉뚱한 노드를 고른 채 보인다.
-        const bool             bKeepSelection = sync != GimmickSync::OwnerChanged && selectedID.empty() == false;
+        const bool             bKeepSelection = sync != GimmickSyncResult::OwnerChanged && selectedID.empty() == false;
         const optional<uint32> selectedIndex  = bKeepSelection ? _model.findNodeIndexByID( selectedID ) : nullopt;
         _selectedNode                         = selectedIndex.has_value() ? _model.getNodes()[*selectedIndex]._graphID : 0;
         _formFrom                             = PortChoice{};
@@ -154,10 +154,10 @@ namespace sw::editor
 
     void GimmickGraphPanel::drawContent()
     {
-        const optional<uint32> selectedIndex = _model.findNodeIndex( _selectedNode );
-        const hashed_string    selectedID    = selectedIndex.has_value() ? _model.getNodes()[*selectedIndex]._id : hashed_string{};
-        const GimmickSync      sync          = _session.sync( _model, _signature );
-        if ( sync == GimmickSync::NoCircuit )
+        const optional<uint32>  selectedIndex = _model.findNodeIndex( _selectedNode );
+        const hashed_string     selectedID    = selectedIndex.has_value() ? _model.getNodes()[*selectedIndex]._id : hashed_string{};
+        const GimmickSyncResult sync          = _session.sync( _model, _signature );
+        if ( sync == GimmickSyncResult::NoCircuit )
         {
             _model.clear();
             _listIssue.clear();
@@ -165,9 +165,9 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "SelectAnObjectThatHasAGimmickComponent" ) );
             return;
         }
-        if ( sync != GimmickSync::Unchanged )
+        if ( sync != GimmickSyncResult::Unchanged )
             onReloaded( sync, selectedID );
-        if ( sync == GimmickSync::OwnerChanged )
+        if ( sync == GimmickSyncResult::OwnerChanged )
             _nodeGraph.requestContentFit();
 
         drawToolbar();
@@ -179,10 +179,10 @@ namespace sw::editor
 
     void GimmickGraphPanel::drawToolbar()
     {
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddNode" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "AddNode" ) } ) )
             EditorInputGUI::openPopup( "##gimmickAddNode" );
-        EditorAutomationMarks::record( "gimmick.addnode" );
-        if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##gimmickAddNode" ) )
+        EditorAutomationTags::record( "gimmick.addnode" );
+        if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##gimmickAddNode" ) )
         {
             const GimmickNodeCategory arrCategory[] = { GimmickNodeCategory::Trigger, GimmickNodeCategory::Operator, GimmickNodeCategory::Actuator };
             for ( const GimmickNodeCategory category : arrCategory )
@@ -198,17 +198,17 @@ namespace sw::editor
                         const float2 position = _model.computeNewNodePosition();
                         editAddNode( kind._name, &position );
                     }
-                    EditorAutomationMarks::recordFormat( "gimmick.kind.%#", kind._name.c_str() );
+                    EditorAutomationTags::recordFormat( "gimmick.kind.%#", kind._name.c_str() );
                 }
             }
         }
 
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AutoLayout" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "AutoLayout" ) } ) )
         {
             _model.autoLayout();
             _bLayoutPending = SW_TRUE; // 새 자리는 다음 그리기에서 캔버스로 들어가고 커밋은 그 뒤 `commitLayoutWhenReleased` 가 한다
         }
-        EditorAutomationMarks::record( "gimmick.layout" );
+        EditorAutomationTags::record( "gimmick.layout" );
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "NodesWiresProblems", TextArgumentList().addText( "name", _session.getOwnerName().c_str() ).addInteger( "nodesCount", static_cast<int64>( _model.getNodes().size() ) ).addInteger( "wiresCount", static_cast<int64>( _model.getWires().size() + _model.getOrphanWires().size() ) ).addInteger( "issueCount", static_cast<int64>( _listIssue.size() ) ) ).c_str() );
         if ( _statusText.empty() == false )
@@ -222,10 +222,10 @@ namespace sw::editor
     {
         const float32     sideWidth = EditorChrome::measureColumns( GimmickGraphPanelInternal::kSidePanelColumns );
         EditorSectionDesc canvasDesc{};
-        canvasDesc._pID               = "GimmickCanvasRegion";
-        canvasDesc._childSize         = EditorSize{ EditorWidth::measured( ImGui::GetContentRegionAvail().x - sideWidth - ImGui::GetStyle().ItemSpacing.x ), EditorHeight::inherit() };
-        canvasDesc._flags             = EditorSectionFlags::NoScrollbar | EditorSectionFlags::NoScrollWithMouse;
-        const EditorChildScope canvas = EditorChrome::beginSection( canvasDesc );
+        canvasDesc._pID                = "GimmickCanvasRegion";
+        canvasDesc._childSize          = EditorSize{ EditorWidth::measured( ImGui::GetContentRegionAvail().x - sideWidth - ImGui::GetStyle().ItemSpacing.x ), EditorHeight::inherit() };
+        canvasDesc._flags              = EditorSectionFlags::NoScrollbar | EditorSectionFlags::NoScrollWithMouse;
+        const ScopedEditorChild canvas = EditorChrome::beginSection( canvasDesc );
 
         if ( _nodeGraph.beginCanvas( GimmickGraphPanelInternal::kCanvasID, GimmickGraphPanelInternal::kCanvasSettingsFile, "gimmickGraph" ) == false )
         {
@@ -276,7 +276,7 @@ namespace sw::editor
         else
         {
             {
-                const EditorChromeScope groupScope = EditorChrome::beginGroup();
+                const ScopedEditorChrome groupScope = EditorChrome::beginGroup();
                 for ( size_t portIndex = 0; portIndex < pKind->_listInput.size(); ++portIndex )
                 {
                     const uint32 pinID = GimmickGraphPanelInternal::makeInputPin( node._graphID, static_cast<uint32>( portIndex ) );
@@ -289,7 +289,7 @@ namespace sw::editor
             }
             ImGui::SameLine();
             {
-                const EditorChromeScope groupScope = EditorChrome::beginGroup();
+                const ScopedEditorChrome groupScope = EditorChrome::beginGroup();
                 for ( size_t portIndex = 0; portIndex < pKind->_listOutput.size(); ++portIndex )
                 {
                     const uint32 pinID = GimmickGraphPanelInternal::makeOutputPin( node._graphID, static_cast<uint32>( portIndex ) );
@@ -314,7 +314,7 @@ namespace sw::editor
         return port < listPort.size() ? &listPort[port] : nullptr;
     }
 
-    bool GimmickGraphPanel::findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const
+    bool GimmickGraphPanel::tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const
     {
         if ( findPinPort( pinID ) == nullptr )
             return false;
@@ -363,7 +363,7 @@ namespace sw::editor
         // 새 링크: 방향과 타입 판정, 거절 표시는 프레임워크(`EditorNodeGraph::queryNewLink`)가 한다
         uint32 fromPin{ 0 };
         uint32 toPin{ 0 };
-        if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( uint32, EditorGraphPinInfo& )>, &GimmickGraphPanel::findGraphPin, this ), fromPin, toPin ) )
+        if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( uint32, EditorGraphPinInfo& )>, &GimmickGraphPanel::tryGetGraphPin, this ), fromPin, toPin ) )
         {
             const hashed_string* pFromPort = findPinPort( fromPin );
             const hashed_string* pToPort   = findPinPort( toPin );
@@ -394,9 +394,9 @@ namespace sw::editor
     void GimmickGraphPanel::drawSidePanel()
     {
         EditorSectionDesc sideDesc{};
-        sideDesc._pID               = "GimmickSidePanel";
-        sideDesc._flags             = EditorSectionFlags::Border;
-        const EditorChildScope side = EditorChrome::beginSection( sideDesc );
+        sideDesc._pID                = "GimmickSidePanel";
+        sideDesc._flags              = EditorSectionFlags::Border;
+        const ScopedEditorChild side = EditorChrome::beginSection( sideDesc );
         drawNodeInspector();
         ImGui::Separator();
         drawWireSection();
@@ -423,7 +423,7 @@ namespace sw::editor
             editRename( node._graphID, newID );
             return;
         }
-        EditorAutomationMarks::record( "gimmick.node.id" );
+        EditorAutomationTags::record( "gimmick.node.id" );
 
         if ( pKind != nullptr )
         {
@@ -441,7 +441,7 @@ namespace sw::editor
                     editSetParam( node._graphID, paramInfo._name.c_str(), newValue );
                     return;
                 }
-                EditorAutomationMarks::recordFormat( "gimmick.param.%#", paramInfo._name.c_str() );
+                EditorAutomationTags::recordFormat( "gimmick.param.%#", paramInfo._name.c_str() );
             }
         }
 
@@ -451,7 +451,7 @@ namespace sw::editor
         {
             ImGui::TextDisabled( "(the object that owns this circuit)" );
         }
-        else if ( _session.findObjectName( node._target, targetName ) )
+        else if ( _session.tryGetObjectName( node._target, targetName ) )
         {
             ImGui::Text( "%s", targetName.c_str() );
         }
@@ -461,7 +461,7 @@ namespace sw::editor
             missing.appendFormat( "(missing object #%#)", node._target.objectID() );
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", missing.c_str() );
         }
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "UseSelectedObject" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "UseSelectedObject" ) } ) )
         {
             const GameObjectHandle selected = _session.findFirstSelectedObject(); // 회로와 같은 선택 — 대상은 회로와 같은 씬에 있어야 한다
             if ( selected.isValid() )
@@ -471,20 +471,20 @@ namespace sw::editor
             }
             _statusText = SW_LOCKEY( "EdPlugin", "SelectAnObjectInTheHierarchyFirst" );
         }
-        EditorAutomationMarks::record( "gimmick.target.use" );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ClearTarget" ) } ) && node._target.isValid() )
+        EditorAutomationTags::record( "gimmick.target.use" );
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "ClearTarget" ) } ) && node._target.isValid() )
         {
             editSetTarget( node._graphID, GameObjectHandle{} );
             return;
         }
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "DeleteNode" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "DeleteNode" ) } ) )
         {
             EditorGraphRemoval removal;
             removal._listNodeID.push_back( node._graphID );
             editRemove( removal );
             return;
         }
-        EditorAutomationMarks::record( "gimmick.node.delete" );
+        EditorAutomationTags::record( "gimmick.node.delete" );
     }
 
     void GimmickGraphPanel::drawWireSection()
@@ -495,13 +495,13 @@ namespace sw::editor
         drawPortCombo( true, _formFrom );
         drawPortCombo( false, _formTo );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _formFrom._label.empty() || _formTo._label.empty() );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Connect" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _formFrom._label.empty() || _formTo._label.empty() );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Connect" ) } ) )
             {
                 editConnect( _formFrom._nodeGraphID, _formFrom._port, _formTo._nodeGraphID, _formTo._port );
                 return;
             }
-            EditorAutomationMarks::record( "gimmick.wire.connect" );
+            EditorAutomationTags::record( "gimmick.wire.connect" );
         }
 
         uint32 removeWireID = 0;
@@ -511,16 +511,16 @@ namespace sw::editor
             uint32 fromIndex = 0;
             uint32 toIndex   = 0;
             _model.findWireEnds( wire, fromIndex, toIndex );
-            const EditorIDScope idScope( static_cast<int32>( wire._graphID ) );
+            const ScopedEditorID idScope( static_cast<int32>( wire._graphID ) );
             ImGui::Text( "%s.%s -> %s.%s", _model.getNodes()[fromIndex]._id.c_str(), wire._fromPort.c_str(), _model.getNodes()[toIndex]._id.c_str(), wire._toPort.c_str() );
             bool bInvert = wire._bInvert;
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdPlugin", "Invert" ) ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "Invert" ), &bInvert } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdPlugin", "Invert" ), &bInvert } ) )
             {
                 editSetInvert( wire._graphID, bInvert );
                 return;
             }
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeWireID = wire._graphID;
         }
         if ( removeWireID != 0 )
@@ -537,7 +537,7 @@ namespace sw::editor
                                                      : EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "To" ), "To##gimmickWireTo" );
         const utf8*           pPlaceholder = bOutput ? SW_LOCKEY( "EdPlugin", "OutputPortPlaceholder" ) : SW_LOCKEY( "EdPlugin", "InputPortPlaceholder" );
         const utf8*           pMark        = bOutput ? "gimmick.wire.from" : "gimmick.wire.to";
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( label, inoutChoice._label.empty() ? pPlaceholder : inoutChoice._label.c_str() ) )
+        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( label, inoutChoice._label.empty() ? pPlaceholder : inoutChoice._label.c_str() ) )
         {
             for ( const GimmickGraphNode& node : _model.getNodes() )
             {
@@ -551,11 +551,11 @@ namespace sw::editor
                     const string portLabel = labelBuilder.toString();
                     if ( EditorWidgets::drawSelectable( { portLabel.c_str(), portLabel == inoutChoice._label } ) )
                         inoutChoice = PortChoice{ portLabel, port.c_str(), node._graphID };
-                    EditorAutomationMarks::recordFormat( "%#.%#", pMark, portLabel );
+                    EditorAutomationTags::recordFormat( "%#.%#", pMark, portLabel );
                 }
             }
         }
-        EditorAutomationMarks::record( pMark );
+        EditorAutomationTags::record( pMark );
     }
 
     void GimmickGraphPanel::drawIssueSection()
@@ -571,9 +571,9 @@ namespace sw::editor
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", issue._message.c_str() );
         }
         // 가리키는 노드가 없는 배선은 저장 내용에 남아 있다 - 지우면 저장 내용이 바뀌므로 편집(Undo 가능)으로 다룬다
-        if ( _model.getOrphanWires().empty() == false && EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "RemoveBrokenWires" ) } ) )
+        if ( _model.getOrphanWires().empty() == false && EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "RemoveBrokenWires" ) } ) )
             editRemoveOrphanWires();
-        EditorAutomationMarks::record( "gimmick.wire.removeBroken" );
+        EditorAutomationTags::record( "gimmick.wire.removeBroken" );
     }
 
     void GimmickGraphPanel::commitEdit( const utf8* pLabel )

@@ -31,29 +31,29 @@ namespace sw
     namespace
     {
         /** @brief 친구 · 막음 줄(`social_link`) 키 `<주인>/<상대>` 입니다. */
-        struct SocialLinkKeyShape
+        struct SocialLinkKeyLayout
         {
             static constexpr const utf8* kLayout = "%x/%x";
         };
         /** @brief 막음 역색인(`social_blocked_by`) 키 `<막힌 사람>/<막은 사람>` 입니다. 줄 `<주인>/<상대>` 의 칸을 뒤집은 것이다. */
-        struct SocialBlockedByKeyShape
+        struct SocialBlockedByKeyLayout
         {
             static constexpr const utf8* kLayout = "%x/%x";
         };
         /** @brief 캐시 접속 상태 키 `social/rp/<계정 16진>` 입니다. */
-        struct SocialPresenceKeyShape
+        struct SocialPresenceKeyLayout
         {
             static constexpr const utf8* kLayout = "social/rp/%x";
         };
         /** @brief 관계 개수(`social_count`) 키 `<계정 16진>` 입니다. */
-        struct SocialCountKeyShape
+        struct SocialCountKeyLayout
         {
             static constexpr const utf8* kLayout = "%x";
         };
-        using SocialLinkKey      = ServiceKey<SocialLinkKeyShape>;
-        using SocialBlockedByKey = ServiceKey<SocialBlockedByKeyShape>;
-        using SocialPresenceKey  = ServiceKey<SocialPresenceKeyShape>;
-        using SocialCountKey     = ServiceKey<SocialCountKeyShape>;
+        using SocialLinkKey      = ServiceKey<SocialLinkKeyLayout>;
+        using SocialBlockedByKey = ServiceKey<SocialBlockedByKeyLayout>;
+        using SocialPresenceKey  = ServiceKey<SocialPresenceKeyLayout>;
+        using SocialCountKey     = ServiceKey<SocialCountKeyLayout>;
 
         struct SocialLogicInternal
         {
@@ -250,11 +250,11 @@ namespace sw
             AccountID          _otherID{ kInvalidAccountID }; ///< 이름으로 신청했으면 찾은 계정이다
         };
 
-        class SocialLinkStoreRun final
+        class SocialLinkStoreJobs final
         {
         public:
-            SocialLinkStoreRun( const SocialLinkPolicy& policy, const IAccountNameIndex* pNameIndex, SocialLinkOperation operation, AccountID accountID, AccountID otherID, string_view displayName,
-                                UnixMilliseconds now )
+            SocialLinkStoreJobs( const SocialLinkSettings& policy, const IAccountNameIndex* pNameIndex, SocialLinkOperation operation, AccountID accountID, AccountID otherID, string_view displayName,
+                                 UnixMilliseconds now )
                 : _decision{}
                 , _displayName{ displayName }
                 , _policy{ policy }
@@ -368,7 +368,7 @@ namespace sw
         private:
             SocialLinkDecision       _decision;
             string                   _displayName;
-            SocialLinkPolicy         _policy; ///< 서비스 스레드에서 복사해 둔다. 저장소 스레드는 서비스를 읽지 않는다
+            SocialLinkSettings       _policy; ///< 서비스 스레드에서 복사해 둔다. 저장소 스레드는 서비스를 읽지 않는다
             const IAccountNameIndex* _pNameIndex;
             AccountID                _accountID;
             AccountID                _otherID;
@@ -377,7 +377,7 @@ namespace sw
         };
 
         /** @brief 한 계정의 관계를 모두 읽습니다. 읽지 못한 줄이 하나라도 있으면 읽기 전체가 Corrupt 다(건너뛰면 그 줄의 막음이 빠진 목록이 된다). */
-        struct SocialStoreRun
+        struct SocialStoreJobs
         {
             static ServiceStoreRead<vector<SocialLink>> readLinks( IServiceStoreConnection& connection, AccountID accountID )
             {
@@ -430,7 +430,7 @@ namespace sw
         SW_ASSERT( dependencies._pStore != nullptr );
         _dependencies = dependencies;
         _store.linkStore( dependencies._pStore );
-        _replyOwner = dependencies._pRouter != nullptr ? dependencies._pRouter->openReplyOwner() : Subscription{};
+        _replyOwner = dependencies._pRouter != nullptr ? dependencies._pRouter->createReplySubscription() : Subscription{};
     }
 
     void SocialLogic::shutdown()
@@ -531,7 +531,7 @@ namespace sw
         (void)ensureLocal( accountID ); // 항목을 있게만 한다 — 쓰는 쪽은 저마다 다시 찾는다
         _store.submit( [policy = _dependencies._linkPolicy, pNameIndex = _dependencies._pNameIndex, operation, accountID, otherID, name = string( displayName ), now]( IServiceStoreConnection& connection )
         {
-            SocialLinkStoreRun runner{ policy, pNameIndex, operation, accountID, otherID, name, now };
+            SocialLinkStoreJobs runner{ policy, pNameIndex, operation, accountID, otherID, name, now };
             return runner.run( connection );
         }, [this, requestTag, accountID]( const SocialLinkResult& done )
         { applyLinkChange( requestTag, accountID, done._otherID, done._decision ); } );
@@ -716,7 +716,7 @@ namespace sw
     {
         _mapAccountToLocal[accountID]._bLoading = SW_TRUE;
         _store.submit( [accountID]( IServiceStoreConnection& connection )
-        { return SocialStoreRun::readLinks( connection, accountID ); },
+        { return SocialStoreJobs::readLinks( connection, accountID ); },
                        [this, accountID, requestTag]( ServiceStoreRead<vector<SocialLink>>& read )
         { applyLinksLoaded( accountID, requestTag, read.isOk(), std::move( read._value ) ); } );
     }

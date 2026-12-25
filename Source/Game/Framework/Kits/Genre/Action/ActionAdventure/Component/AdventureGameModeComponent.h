@@ -3,7 +3,7 @@
  * @brief 액션 어드벤처 키트(`Game_ActionAdventure`)의 디렉터 — 플레이어를 지역 사이로 걷게 하고(입력 명령), 지역에 들어서면 진행 규칙(`AdventureCampaign`)을 돌리고,
  *        봉화 · 야영지를 쓰게 하고, 퀘스트 보상을 주고, 자동 저장에 지역 이동 · 보스 앞 · 체크포인트를 알립니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트의 `AdventureCampaign` · `AdventureRegionCatalog`)을 들고 씬과 잇는다. 입력 읽기 · 모습은 클라이언트 모듈
- *          (`Game_Client_ActionAdventure` 의 `AdventureAvatarComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
+ *          (`Game_Client_ActionAdventure` 의 `AdventureViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          지역 전투는 이 디렉터가 돌리지 않는다. 전투 키트를 섞는 것은 게임이다. 전투를 도는 쪽은 같은 오브젝트의 뒤에 붙어 기다리는 전투(`getPendingEncounter`)를 열고(`openEncounter` —
  *          게이트가 닫힌다) 피해(`applyPlayerDamage`) · 보스 앞(`announceBoss`) · 클리어(`finishEncounter`)를 알린다. 도는 쪽이 없으면 게이트는 닫히지 않는다(탐험만 한다).
  */
@@ -79,7 +79,7 @@ namespace sw
      *          - 쓰러지면 전투가 닫히고 일어설 지역의 자리에서 체력을 채워 일어선다. 그 지역의 전투는 깨지 않은 채로 남는다.
      *          - 자동 저장 요청은 게임 스레드에서 낸다(틱 뒤 플러시) — 관리자는 게임 스레드 전용이다.
      *          - 불러온 판의 지역이 지금 표에 없으면(확장 팩을 끈 판) 플레이어를 일어설 지역(없으면 시작 지역)으로 옮긴다 — 판은 이어진다.
-     *          카메라는 `FollowCameraComponent` 가 `readCameraFocus` 로 따라간다.
+     *          카메라는 `FollowCameraComponent` 가 `tryGetCameraFocus` 로 따라간다.
      */
     REFLECT( Category = "ActionAdventure", DisplayName = "Adventure Game Mode",
              Tooltip = "Runs an action adventure: regions, beacons, camps, quest rewards and autosave hooks; region fights are run by another game mode behind it on the same object" )
@@ -94,7 +94,7 @@ namespace sw
         explicit AdventureGameModeComponent( GameObject& owner );
         ~AdventureGameModeComponent() override;
 
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
+        [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
         /**

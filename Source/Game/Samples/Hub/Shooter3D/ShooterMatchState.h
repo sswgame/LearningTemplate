@@ -12,7 +12,7 @@
 namespace sw
 {
     /** @brief 저장한 사람 하나입니다. */
-    struct ShooterMatchSeat
+    struct ShooterMatchPlayerSlot
     {
         uint64  _accountID{ 0 };
         uint64  _matchID{ 0 }; ///< 저장할 때 명단의 경기다. 다시 앉을 때 다른 경기면 버린다
@@ -29,7 +29,7 @@ namespace sw
     {
         static constexpr uint8 kVersion = 0;
 
-        vector<ShooterMatchSeat> _listSeat{};
+        vector<ShooterMatchPlayerSlot> _listSeat{};
 
         /** @brief 바이트로 씁니다(@p outBytes 를 비우고 채운다). */
         void encode( vector<uint8>& outBytes ) const;

@@ -17,8 +17,8 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
-#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
+#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailStore.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
@@ -76,12 +76,12 @@ namespace sw
     namespace
     {
         /** @brief 점수(`lb_score`) 키 `<보드>/<기간 16진>/<계정 16진>` 입니다. 기간 id 는 기간 시작 시각(시즌 보드는 시즌 id)이다. */
-        struct LeaderboardScoreKeyShape
+        struct LeaderboardScoreKeyLayout
         {
             static constexpr const utf8* kLayout = "%s/%x/%x";
         };
         /** @brief 시즌 결과(`lb_season_result`) 키 `<보드>/<시즌 16진 8자>/<계정 16진>` 입니다. 시즌은 8자라 작업 id 와 우편 멱등 키가 64바이트 안에 든다. */
-        struct LeaderboardSeasonResultKeyShape
+        struct LeaderboardSeasonResultKeyLayout
         {
             static constexpr const utf8* kLayout = "%s/%h/%x";
         };
@@ -89,55 +89,55 @@ namespace sw
          * @brief 시즌 정산 예약 작업 id `lb.settle.<보드>.<시즌 16진 8자>` 입니다.
          * @details 보드 칸은 뒤의 '.' 까지라 '.' 든 보드 id 는 만들기(`tryMake`)가 레이아웃 오류로 거절한다(보드 id 규칙 `LeaderboardNameRule` 과 따로 지킨다).
          */
-        struct LeaderboardSettlementJobKeyShape
+        struct LeaderboardSettlementJobKeyLayout
         {
             static constexpr const utf8* kLayout = "lb.settle.%s.%h";
         };
         /** @brief 시즌 보상 우편의 멱등 키 `lb.<보드>.<시즌 16진 8자>.<계정 16진>` 입니다. */
-        struct LeaderboardSeasonRewardMailKeyShape
+        struct LeaderboardSeasonRewardMailKeyLayout
         {
             static constexpr const utf8* kLayout = "lb.%s.%h.%x";
         };
         /** @brief 캐시 표시 이름 키 `lb/name/<계정 16진>` 입니다. */
-        struct LeaderboardNameKeyShape
+        struct LeaderboardNameKeyLayout
         {
             static constexpr const utf8* kLayout = "lb/name/%x";
         };
         /** @brief 캐시 순위가 다 채워졌다는 표시 키 `<순위 키>/ready` 입니다. 순위 키(`lb/<보드>/<기간>`)가 '/' 를 담아 경로 칸이다. */
-        struct LeaderboardReadyKeyShape
+        struct LeaderboardReadyKeyLayout
         {
             static constexpr const utf8* kLayout = "%p/ready";
         };
         /** @brief 캐시 순위(정렬 집합) 키 `lb/<보드>/<기간 16진>` 입니다. */
-        struct LeaderboardRankKeyShape
+        struct LeaderboardRankKeyLayout
         {
             static constexpr const utf8* kLayout = "lb/%s/%x";
         };
         /** @brief 통계(`lb_stat`) 키 `<계정 16진>/<통계 이름>` 입니다. */
-        struct LeaderboardStatKeyShape
+        struct LeaderboardStatKeyLayout
         {
             static constexpr const utf8* kLayout = "%x/%s";
         };
         /** @brief 업적 달성(`lb_achievement`) 키 `<계정 16진>/<업적 id>` 입니다. */
-        struct LeaderboardAchievementKeyShape
+        struct LeaderboardAchievementKeyLayout
         {
             static constexpr const utf8* kLayout = "%x/%s";
         };
         /** @brief 업적 보상 우편의 멱등 키 `ach.<계정 16진>.<업적 id>` 입니다. */
-        struct LeaderboardAchievementRewardMailKeyShape
+        struct LeaderboardAchievementRewardMailKeyLayout
         {
             static constexpr const utf8* kLayout = "ach.%x.%s";
         };
-        using LeaderboardScoreKey                 = ServiceKey<LeaderboardScoreKeyShape>;
-        using LeaderboardStatKey                  = ServiceKey<LeaderboardStatKeyShape>;
-        using LeaderboardAchievementKey           = ServiceKey<LeaderboardAchievementKeyShape>;
-        using LeaderboardAchievementRewardMailKey = ServiceKey<LeaderboardAchievementRewardMailKeyShape>;
-        using LeaderboardSeasonResultKey          = ServiceKey<LeaderboardSeasonResultKeyShape>;
-        using LeaderboardSettlementJobKey         = ServiceKey<LeaderboardSettlementJobKeyShape>;
-        using LeaderboardSeasonRewardMailKey      = ServiceKey<LeaderboardSeasonRewardMailKeyShape>;
-        using LeaderboardNameKey                  = ServiceKey<LeaderboardNameKeyShape>;
-        using LeaderboardReadyKey                 = ServiceKey<LeaderboardReadyKeyShape>;
-        using LeaderboardRankKey                  = ServiceKey<LeaderboardRankKeyShape>;
+        using LeaderboardScoreKey                 = ServiceKey<LeaderboardScoreKeyLayout>;
+        using LeaderboardStatKey                  = ServiceKey<LeaderboardStatKeyLayout>;
+        using LeaderboardAchievementKey           = ServiceKey<LeaderboardAchievementKeyLayout>;
+        using LeaderboardAchievementRewardMailKey = ServiceKey<LeaderboardAchievementRewardMailKeyLayout>;
+        using LeaderboardSeasonResultKey          = ServiceKey<LeaderboardSeasonResultKeyLayout>;
+        using LeaderboardSettlementJobKey         = ServiceKey<LeaderboardSettlementJobKeyLayout>;
+        using LeaderboardSeasonRewardMailKey      = ServiceKey<LeaderboardSeasonRewardMailKeyLayout>;
+        using LeaderboardNameKey                  = ServiceKey<LeaderboardNameKeyLayout>;
+        using LeaderboardReadyKey                 = ServiceKey<LeaderboardReadyKeyLayout>;
+        using LeaderboardRankKey                  = ServiceKey<LeaderboardRankKeyLayout>;
 
         struct LeaderboardLogicInternal
         {
@@ -159,7 +159,7 @@ namespace sw
             }
 
             /** @brief 일간 · 주간 보드의 기간 길이입니다. */
-            static Duration getPeriodLength( LeaderboardReset reset ) { return reset == LeaderboardReset::Daily ? kDay : kWeek; }
+            static Duration getPeriodLength( LeaderboardResetPeriod reset ) { return reset == LeaderboardResetPeriod::Daily ? kDay : kWeek; }
 
             /** @brief 시즌 결과 · 시즌 점수가 더 쓰이지 않게 되는 시각(시즌 끝 + 정산 창)입니다. 정산이 점수를 모두 읽은 뒤에야 지운다. */
             static UnixMilliseconds computeSettlementEnd( const LeaderboardSeason& season ) { return season._end + kSettlementSpan; }
@@ -169,12 +169,12 @@ namespace sw
             {
                 switch ( definition._reset )
                 {
-                    case LeaderboardReset::Daily:
-                    case LeaderboardReset::Weekly:
+                    case LeaderboardResetPeriod::Daily:
+                    case LeaderboardResetPeriod::Weekly:
                     {
                         return UnixMilliseconds{ static_cast<int64>( periodID ) } + getPeriodLength( definition._reset );
                     }
-                    case LeaderboardReset::Season:
+                    case LeaderboardResetPeriod::Season:
                     {
                         const LeaderboardSeason* pSeason = definition.findSeason( periodID );
                         return pSeason != nullptr ? optional<UnixMilliseconds>{ pSeason->_end } : nullopt;
@@ -190,7 +190,7 @@ namespace sw
             static optional<UnixMilliseconds> computeScoreExpiryBase( const LeaderboardDef& definition, uint64 periodID )
             {
                 const optional<UnixMilliseconds> periodEnd = findPeriodEnd( definition, periodID );
-                if ( periodEnd.has_value() == false || definition._reset != LeaderboardReset::Season )
+                if ( periodEnd.has_value() == false || definition._reset != LeaderboardResetPeriod::Season )
                     return periodEnd;
                 return computeSettlementEnd( *definition.findSeason( periodID ) );
             }
@@ -205,8 +205,8 @@ namespace sw
                 outListPeriodID.push_back( currentPeriodID );
                 switch ( definition._reset )
                 {
-                    case LeaderboardReset::Daily:
-                    case LeaderboardReset::Weekly:
+                    case LeaderboardResetPeriod::Daily:
+                    case LeaderboardResetPeriod::Weekly:
                     {
                         // 여유가 가장 짧은 기간(하루)을 넘지 않으니 남는 지난 기간은 바로 앞 하나다
                         static_assert( kRankRetentionGrace <= kDay, "only the previous period can outlive its end" );
@@ -215,7 +215,7 @@ namespace sw
                             outListPeriodID.push_back( currentPeriodID - period ); // 기간 id 는 기간 시작 시각이다
                         break;
                     }
-                    case LeaderboardReset::Season:
+                    case LeaderboardResetPeriod::Season:
                     {
                         for ( const LeaderboardSeason& season : definition._listSeason )
                         {
@@ -245,7 +245,7 @@ namespace sw
             /** @brief 시즌 보드의 시즌 목록 규칙을 검사합니다. id 는 1 이상이고 유일해야 하며, 시작이 끝보다 앞서야 합니다. 보상 구간은 1 ≤ from ≤ to 이고 자산, 수량, 우편 제목이 있어야 합니다. */
             static bool isEverySeasonValid( const LeaderboardDef& definition )
             {
-                if ( definition._reset != LeaderboardReset::Season )
+                if ( definition._reset != LeaderboardResetPeriod::Season )
                     return definition._listSeason.empty();
                 for ( size_t seasonIndex = 0; seasonIndex < definition._listSeason.size(); ++seasonIndex )
                 {
@@ -273,13 +273,13 @@ namespace sw
             static LedgerResult stageRewardMail( IServiceStoreConnection& connection, ServiceTransaction& inoutTransaction, AccountID accountID, const LedgerAssetID& assetID,
                                                  int64 amount, string_view titleKey, string_view senderName, string idempotencyKey, UnixMilliseconds now )
             {
-                ServiceMailMessage mail = ServiceMail::makeMintMessage( accountID, std::move( idempotencyKey ), now );
+                ServiceMailMessage mail = ServiceMailStore::makeMintMessage( accountID, std::move( idempotencyKey ), now );
                 mail._listAttachment.push_back( LedgerAssetAmount{ assetID, amount } );
                 mail._titleKey   = string( titleKey );
                 mail._senderName = string( senderName );
                 string mailKey;
                 bool   bReplayed = false;
-                return ServiceMail::stageSend( connection, mail, inoutTransaction, mailKey, bReplayed );
+                return ServiceMailStore::stageSend( connection, mail, inoutTransaction, mailKey, bReplayed );
             }
 
             /** @brief 캐시 순위의 멤버입니다. 캐시가 같은 점수를 멤버 역순으로 세우므로 보수를 써서 계정 id 오름차순이 되게 합니다. */
@@ -323,25 +323,25 @@ namespace sw
             }
 
             /** @brief 갱신 방식에 따라 새 값을 정합니다. 쓸 필요가 없으면 @p outbChanged 가 false 입니다. */
-            static int64 applyUpdate( LeaderboardUpdate update, LeaderboardOrder order, bool bHasOld, int64 oldValue, int64 value, bool& outbChanged )
+            static int64 applyUpdate( LeaderboardScoreUpdateMode update, LeaderboardSortOrder order, bool bHasOld, int64 oldValue, int64 value, bool& outbChanged )
             {
                 outbChanged = true;
                 if ( bHasOld == false )
                     return value;
                 switch ( update )
                 {
-                    case LeaderboardUpdate::Latest:
+                    case LeaderboardScoreUpdateMode::Latest:
                     {
                         outbChanged = oldValue != value;
                         return value;
                     }
-                    case LeaderboardUpdate::Sum:
+                    case LeaderboardScoreUpdateMode::Sum:
                     {
                         return MathUtil::clamp( oldValue + value, -LeaderboardLimit::kMaxAbsScore, LeaderboardLimit::kMaxAbsScore );
                     }
                     default:
                     {
-                        const bool bBetter = order == LeaderboardOrder::Descending ? value > oldValue : value < oldValue;
+                        const bool bBetter = order == LeaderboardSortOrder::Descending ? value > oldValue : value < oldValue;
                         outbChanged        = bBetter;
                         return bBetter ? value : oldValue;
                     }
@@ -376,13 +376,13 @@ namespace sw
         /** @brief 순위 규칙 하나입니다. 정렬 방향으로 세우고 같은 점수는 계정 id 오름차순입니다. 다시 돌아도 같은 순위여야 하고, 캐시 순위(`makeRankMember`)도 이 순서입니다. */
         struct LeaderboardRankOrder
         {
-            LeaderboardOrder _order{ LeaderboardOrder::Descending };
+            LeaderboardSortOrder _order{ LeaderboardSortOrder::Descending };
 
             template <typename TRow>
             bool operator()( const TRow& left, const TRow& right ) const
             {
                 if ( left._score != right._score )
-                    return _order == LeaderboardOrder::Descending ? left._score > right._score : left._score < right._score;
+                    return _order == LeaderboardSortOrder::Descending ? left._score > right._score : left._score < right._score;
                 return left._accountID < right._accountID;
             }
         };
@@ -408,7 +408,7 @@ namespace sw
             {
             }
 
-            [[nodiscard]] bool makeIndexKey( IServiceStoreConnection& /*connection*/, const ServiceRecord& record, string& outIndexKey ) const override
+            [[nodiscard]] bool tryMakeIndexKey( IServiceStoreConnection& /*connection*/, const ServiceRecord& record, string& outIndexKey ) const override
             {
                 string_view boardID;
                 uint64      periodID  = 0;
@@ -454,8 +454,8 @@ namespace sw
         string                                            _displayName{};
         int64                                             _value{ 0 };
         UnixMilliseconds                                  _now{ 0 };
-        LeaderboardUpdate                                 _update{ LeaderboardUpdate::Best };
-        LeaderboardOrder                                  _order{ LeaderboardOrder::Descending };
+        LeaderboardScoreUpdateMode                        _update{ LeaderboardScoreUpdateMode::Best };
+        LeaderboardSortOrder                              _order{ LeaderboardSortOrder::Descending };
         NetIdempotencyKey                                 _idempotencyKey{};               ///< Sum · Latest 쓰기의 멱등 기록 키. 비면(서버 안의 파생 쓰기) 기록하지 않는다
         AccountID                                         _accountID{ kInvalidAccountID }; ///< 쓰는 계정. 멱등 기록의 주인이다(탈퇴 정리가 계정으로 지운다)
         optional<UnixMilliseconds>                        _expiryBase{};                   ///< 있으면 레코드를 처음 만들 때 이 시각의 TTL 색인 줄(`lb_score_expiry`)을 함께 넣는다
@@ -481,7 +481,7 @@ namespace sw
         };
 
         /** @brief 저장소 스레드에서 도는 일입니다. 서비스 멤버를 만지지 않고 인자로 받은 값만 씁니다. */
-        struct LeaderboardStoreRun
+        struct LeaderboardStoreJobs
         {
             /** @brief 쓰기 요청의 멱등 기록 칸입니다. 범위는 점수 줄 키이고, 지문은 갱신 방식과 값이라 같은 멱등 키로 다른 값을 보내면 멱등 기록이 가린다. */
             static ServiceIdempotentRequest makeIdempotentRequest( const LeaderboardWriteInput& input )
@@ -508,7 +508,7 @@ namespace sw
                 using Internal = LeaderboardLogicInternal;
                 LeaderboardWriteResult write;
                 // 누적 · 덮어쓰기는 다시 적용하면 값이 달라진다 — 멱등 기록이 재시도를 가린다(Best 는 다시 해도 같다)
-                const bool bRecorded = input._idempotencyKey.isValid() && ( input._update == LeaderboardUpdate::Sum || input._update == LeaderboardUpdate::Latest );
+                const bool bRecorded = input._idempotencyKey.isValid() && ( input._update == LeaderboardScoreUpdateMode::Sum || input._update == LeaderboardScoreUpdateMode::Latest );
                 write._result        = ServiceCommitRunner::run<LeaderboardServiceResult>( connection, "Leaderboard.Write", [&]( ServiceCommitAttempt& attempt ) -> optional<LeaderboardServiceResult>
                 {
                     if ( bRecorded )
@@ -670,7 +670,7 @@ namespace sw
                 const bool                                    bRead = readAccountPage<LeaderboardAchievementKey>( connection, LeaderboardLogic::getAchievementTable(), accountID, cursor, maxCount, read._value._nextCursor,
                                                                                                                   [&]( string_view achievementID, const ServiceRecord& record )
                 {
-                    AchievementState achievement;
+                    UnlockedAchievement achievement;
                     achievement._achievementID = string( achievementID );
                     int64 unlockedCount        = 0; // 업적 표는 점수 표와 같은 정수 값 레코드다
                     if ( LeaderboardLogicInternal::decodeScore( record, unlockedCount ) )
@@ -713,7 +713,7 @@ namespace sw
                 {
                     AchievementProgress progress;
                     int64               unlockedCount = 0;
-                    if ( findValue<LeaderboardAchievementKey>( listAchievementRecord, definition._achievementID, unlockedCount ) == false )
+                    if ( tryGetValue<LeaderboardAchievementKey>( listAchievementRecord, definition._achievementID, unlockedCount ) == false )
                     {
                         read._value.clear();
                         return read;
@@ -725,7 +725,7 @@ namespace sw
                         read._value.push_back( std::move( progress ) );
                         continue;
                     }
-                    if ( findValue<LeaderboardStatKey>( listStatRecord, definition._statName, progress._progress ) == false )
+                    if ( tryGetValue<LeaderboardStatKey>( listStatRecord, definition._statName, progress._progress ) == false )
                     {
                         read._value.clear();
                         return read;
@@ -741,7 +741,7 @@ namespace sw
 
             /** @brief 계정 목록의 점수를 읽어 목록 안 순위를 매깁니다. 손상된 점수는 건너뛰지 않고 이 읽기를 실패로 돌려준다. */
             static LeaderboardRead<vector<LeaderboardEntry>> readScoresOf( IServiceStoreConnection& connection, const ServiceKeySegment& boardID, uint64 periodID, const vector<AccountID>& listAccountID,
-                                                                           LeaderboardOrder order )
+                                                                           LeaderboardSortOrder order )
             {
                 LeaderboardRead<vector<LeaderboardEntry>> read;
                 for ( const AccountID accountID : listAccountID )
@@ -799,7 +799,7 @@ namespace sw
             }
 
             /** @brief 정산의 첫 단계입니다. 시즌 점수를 모두 읽어 순위대로 정렬합니다. 쓰기는 하지 않는다. 못 읽었으면 결과가 실패다. */
-            static LeaderboardRead<vector<LeaderboardScoreRow>> readRanking( IServiceStoreConnection& connection, const string& scorePrefix, LeaderboardOrder order )
+            static LeaderboardRead<vector<LeaderboardScoreRow>> readRanking( IServiceStoreConnection& connection, const string& scorePrefix, LeaderboardSortOrder order )
             {
                 LeaderboardRead<vector<LeaderboardScoreRow>> read = readScores( connection, scorePrefix );
                 if ( read._result == LeaderboardResult::Ok )
@@ -831,7 +831,7 @@ namespace sw
         private:
             /** @brief @p listRecord(한 계정의 @p TKey 행)에서 이름 칸이 @p name 인 값을 읽습니다. 없으면 @p outValue 는 그대로이고 true, 있는데 읽지 못하면 false 입니다. */
             template <typename TKey>
-            [[nodiscard]] static bool findValue( const vector<ServiceRecord>& listRecord, string_view name, int64& outValue )
+            [[nodiscard]] static bool tryGetValue( const vector<ServiceRecord>& listRecord, string_view name, int64& outValue )
             {
                 AccountID   ownerID = kInvalidAccountID;
                 string_view rowName;
@@ -912,7 +912,7 @@ namespace sw
     {
         SW_ASSERT( dependencies._pStore != nullptr && dependencies._pRouter != nullptr && dependencies._pScheduler != nullptr );
         _dependencies = dependencies;
-        _replyOwner   = dependencies._pRouter->openReplyOwner();
+        _replyOwner   = dependencies._pRouter->createReplySubscription();
         _store.linkStore( dependencies._pStore );
     }
 
@@ -936,9 +936,9 @@ namespace sw
         const optional<ServiceKeySegment> keyID  = ServiceKeySegment::tryMake( definition._boardID );
         const bool                        bValid = keyID.has_value() && LeaderboardNameRule::isValidID( definition._boardID ) &&
                                                    ( definition._sourceStat.empty() || LeaderboardNameRule::isValidID( definition._sourceStat ) ) &&
-                                                   definition._order < LeaderboardOrder::Count && definition._update < LeaderboardUpdate::Count && definition._reset < LeaderboardReset::Count;
+                                                   definition._order < LeaderboardSortOrder::Count && definition._update < LeaderboardScoreUpdateMode::Count && definition._reset < LeaderboardResetPeriod::Count;
         // 통계에 연결된 보드는 통계의 누적값을 받는다 — Sum 이면 누적값을 또 더해 부풀린다.
-        const bool bSourceOk = definition._sourceStat.empty() || definition._update != LeaderboardUpdate::Sum;
+        const bool bSourceOk = definition._sourceStat.empty() || definition._update != LeaderboardScoreUpdateMode::Sum;
         // 클라이언트 제출 보드는 위조를 감수하는 기록용이다 — 시즌 보상(발행)이 붙으면 위조한 순위가 화폐를 만든다.
         bool bRewardOk = true;
         for ( const LeaderboardSeason& season : definition._listSeason )
@@ -961,7 +961,7 @@ namespace sw
         const bool bAlreadyRegistered         = _boardCatalog.replace( board ); // 다시 등록하면 제자리에서 바꾼다(순회 순서는 처음 등록 순서)
         if ( bAlreadyRegistered == false && _boardCatalog.tryAdd( board ).has_value() == false )
             return false; // id 는 위에서 보았다
-        const bool bSkipSeasonJobs = definition._reset != LeaderboardReset::Season || bAlreadyRegistered;
+        const bool bSkipSeasonJobs = definition._reset != LeaderboardResetPeriod::Season || bAlreadyRegistered;
         if ( bSkipSeasonJobs )
             return true; // 같은 보드를 다시 등록해도 정산 작업은 한 번만 만든다
         for ( const LeaderboardSeason& season : definition._listSeason )
@@ -1026,8 +1026,8 @@ namespace sw
             ServiceStoreResult erased = ServiceStoreResult::Ok;
             switch ( board._reset )
             {
-                case LeaderboardReset::Daily:
-                case LeaderboardReset::Weekly:
+                case LeaderboardResetPeriod::Daily:
+                case LeaderboardResetPeriod::Weekly:
                 {
                     // 기간 끝 + 보존 기간이 지나지 않은 기간을 지금부터 거꾸로 걷는다(기간 시작은 초기화 시각마다다)
                     const Duration period = Internal::getPeriodLength( board._reset );
@@ -1038,7 +1038,7 @@ namespace sw
                     }
                     break;
                 }
-                case LeaderboardReset::Season:
+                case LeaderboardResetPeriod::Season:
                 {
                     for ( const LeaderboardSeason& season : board._listSeason )
                     {
@@ -1117,19 +1117,19 @@ namespace sw
         schedule._dayOfWeek   = definition._resetDayOfWeek;
         switch ( definition._reset )
         {
-            case LeaderboardReset::Daily:
+            case LeaderboardResetPeriod::Daily:
             {
                 schedule._kind                              = ScheduleKind::Daily;
                 const optional<UnixMilliseconds> occurrence = ServiceScheduler::computeLatestOccurrence( schedule, now );
                 return occurrence.has_value() ? static_cast<uint64>( occurrence->count() ) : uint64{ 0 }; // 기간 id 는 기간 시작 시각의 정수다
             }
-            case LeaderboardReset::Weekly:
+            case LeaderboardResetPeriod::Weekly:
             {
                 schedule._kind                              = ScheduleKind::Weekly;
                 const optional<UnixMilliseconds> occurrence = ServiceScheduler::computeLatestOccurrence( schedule, now );
                 return occurrence.has_value() ? static_cast<uint64>( occurrence->count() ) : uint64{ 0 };
             }
-            case LeaderboardReset::Season:
+            case LeaderboardResetPeriod::Season:
             {
                 for ( const LeaderboardSeason& season : definition._listSeason )
                 {
@@ -1162,7 +1162,7 @@ namespace sw
             return;
         }
         const uint64 periodID = computePeriodID( *pBoard, now );
-        if ( pBoard->_reset == LeaderboardReset::Season && periodID == 0 )
+        if ( pBoard->_reset == LeaderboardResetPeriod::Season && periodID == 0 )
         {
             pushCompletion( requestTag, LeaderboardOperation::Submit, LeaderboardResult::NotRanked );
             return;
@@ -1220,17 +1220,17 @@ namespace sw
             const bool      bNeedsName = input._displayName.empty() && pNameIndex != nullptr;
             if ( bNeedsName && pNameIndex->readIdentity( connection, accountID, identity ) == ServiceStoreResult::Ok )
                 input._displayName = identity._displayName;
-            LeaderboardWriteResult write = LeaderboardStoreRun::writeValue( connection, input );
+            LeaderboardWriteResult write = LeaderboardStoreJobs::writeValue( connection, input );
             write._displayName           = std::move( input._displayName );
             return write; },
                        [this, boardID, now, accountID, periodID, requestTag, operation]( const LeaderboardWriteResult& write )
         { applyScoreWrite( boardID, periodID, accountID, write._displayName, write._finalValue, write._bApplied == SW_TRUE, write._result, requestTag, operation, now ); } );
     }
 
-    void LeaderboardLogic::changeStat( AccountID accountID, string_view displayName, string_view statName, int64 value, LeaderboardUpdate update,
+    void LeaderboardLogic::changeStat( AccountID accountID, string_view displayName, string_view statName, int64 value, LeaderboardScoreUpdateMode update,
                                        const NetIdempotencyKey& idempotencyKey, UnixMilliseconds now, uint64 requestTag )
     {
-        const bool bValid = LeaderboardNameRule::isValidID( statName ) && update < LeaderboardUpdate::Count && accountID != kInvalidAccountID &&
+        const bool bValid = LeaderboardNameRule::isValidID( statName ) && update < LeaderboardScoreUpdateMode::Count && accountID != kInvalidAccountID &&
                           -LeaderboardLimit::kMaxAbsScore <= value && value <= LeaderboardLimit::kMaxAbsScore;
         if ( bValid == false )
         {
@@ -1244,7 +1244,7 @@ namespace sw
         input._value          = value;
         input._now            = now;
         input._update         = update;
-        input._order          = LeaderboardOrder::Descending; // 통계의 Best 는 큰 값이다
+        input._order          = LeaderboardSortOrder::Descending; // 통계의 Best 는 큰 값이다
         input._idempotencyKey = idempotencyKey;
         input._accountID      = accountID;
         submitWrite( std::move( input ), string( statName ), accountID, 0, requestTag, LeaderboardOperation::StatChange );
@@ -1277,8 +1277,8 @@ namespace sw
                 if ( achievement._statName == boardID && finalScore >= achievement._threshold )
                 {
                     _store.submit( [achievement = achievement, accountID, now]( IServiceStoreConnection& connection )
-                    { return LeaderboardStoreRun::unlockAchievement( connection, achievement, accountID, now ); },
-                                   [this, accountID, state = AchievementState{ achievement._achievementID, now }]( bool bUnlocked )
+                    { return LeaderboardStoreJobs::unlockAchievement( connection, achievement, accountID, now ); },
+                                   [this, accountID, state = UnlockedAchievement{ achievement._achievementID, now }]( bool bUnlocked )
                     { applyAchievementUnlock( accountID, state, bUnlocked ); } );
                 }
             }
@@ -1386,7 +1386,7 @@ namespace sw
             if ( listWaiting.size() == 1 )
             {
                 _store.submit( [scorePrefix = LeaderboardScoreKey::makePrefix( read._boardID, read._periodID )]( IServiceStoreConnection& connection )
-                { return LeaderboardStoreRun::readScores( connection, scorePrefix ); }, [this, rankKey]( LeaderboardRead<vector<LeaderboardScoreRow>>& rebuild )
+                { return LeaderboardStoreJobs::readScores( connection, scorePrefix ); }, [this, rankKey]( LeaderboardRead<vector<LeaderboardScoreRow>>& rebuild )
                 { applyRebuildRead( rankKey, std::move( rebuild._value ), rebuild._result == LeaderboardResult::Ok ); } );
             }
             return;
@@ -1428,8 +1428,8 @@ namespace sw
             }
             return;
         }
-        const LeaderboardBoard* pBoard = listWaiting.empty() ? nullptr : findBoard( listWaiting.front()._boardID.view() );
-        const LeaderboardOrder  order  = pBoard != nullptr ? pBoard->_order : LeaderboardOrder::Descending;
+        const LeaderboardBoard*    pBoard = listWaiting.empty() ? nullptr : findBoard( listWaiting.front()._boardID.view() );
+        const LeaderboardSortOrder order  = pBoard != nullptr ? pBoard->_order : LeaderboardSortOrder::Descending;
         for ( const LeaderboardScoreRow& row : listScore )
         {
             _dependencies._pRouter->submit( CacheRequest::makeScoreSet( rankKey, LeaderboardLogicInternal::makeRankMember( row._accountID ), toCacheScore( order, row._score ) ) );
@@ -1484,8 +1484,8 @@ namespace sw
             _mapQuery.erase( queryIt );
             return;
         }
-        const LeaderboardBoard* pBoard = findBoard( query._read._boardID.view() );
-        const LeaderboardOrder  order  = pBoard != nullptr ? pBoard->_order : LeaderboardOrder::Descending;
+        const LeaderboardBoard*    pBoard = findBoard( query._read._boardID.view() );
+        const LeaderboardSortOrder order  = pBoard != nullptr ? pBoard->_order : LeaderboardSortOrder::Descending;
         for ( size_t memberIndex = 0; memberIndex < reply._listMember.size(); ++memberIndex )
         {
             LeaderboardEntry entry;
@@ -1560,7 +1560,7 @@ namespace sw
         }
         const int32 pageSize = std::min( maxCount, LeaderboardLimit::kMaxStatCount ); // 클라이언트가 정한 크기를 서버 상한으로 자른다
         _store.submit( [accountID, cursorText = string( cursor ), pageSize]( IServiceStoreConnection& connection )
-        { return LeaderboardStoreRun::readStats( connection, accountID, cursorText, pageSize ); },
+        { return LeaderboardStoreJobs::readStats( connection, accountID, cursorText, pageSize ); },
                        [this, requestTag]( LeaderboardRead<LeaderboardStatsReply>& read )
         {
             LeaderboardCompletion completion = LeaderboardCompletion::make( requestTag, LeaderboardOperation::Stats, read._result );
@@ -1578,7 +1578,7 @@ namespace sw
             return;
         stats._bLoading = SW_TRUE;
         _store.submit( [accountID]( IServiceStoreConnection& connection )
-        { return LeaderboardStoreRun::readAllStats( connection, accountID ); },
+        { return LeaderboardStoreJobs::readAllStats( connection, accountID ); },
                        [this, accountID]( LeaderboardRead<vector<LeaderboardStat>>& read, ServiceStoreCompletion completion )
         { applyStatCache( accountID, read._result == LeaderboardResult::Ok, completion, std::move( read._value ) ); } );
     }
@@ -1609,16 +1609,16 @@ namespace sw
         statsIt->second._bLoaded = SW_TRUE;
     }
 
-    AccountStatLookup LeaderboardLogic::findStat( AccountID accountID, string_view statName, int64& outValue ) const
+    AccountStatLookupResult LeaderboardLogic::findStat( AccountID accountID, string_view statName, int64& outValue ) const
     {
         const auto statsIt = _mapAccountStats.find( accountID );
         if ( statsIt == _mapAccountStats.end() || statsIt->second._bLoaded == SW_FALSE )
-            return AccountStatLookup::NotLoaded;
+            return AccountStatLookupResult::NotLoaded;
         const auto valueIt = ContainerUtil::find( statsIt->second._mapValue, statName );
         if ( valueIt == statsIt->second._mapValue.end() )
-            return AccountStatLookup::Missing;
+            return AccountStatLookupResult::Missing;
         outValue = valueIt->second;
-        return AccountStatLookup::Found;
+        return AccountStatLookupResult::Found;
     }
 
     void LeaderboardLogic::readAchievements( AccountID accountID, string_view cursor, int32 maxCount, uint64 requestTag )
@@ -1631,7 +1631,7 @@ namespace sw
         static_assert( LeaderboardLimit::kMaxAchievementCount <= OnlineLimit::kMaxListPage, "a page of achievements must fit the store list limit" );
         const int32 pageSize = std::min( maxCount, LeaderboardLimit::kMaxAchievementCount ); // 클라이언트가 정한 크기를 서버 상한으로 자른다
         _store.submit( [accountID, cursorText = string( cursor ), pageSize]( IServiceStoreConnection& connection )
-        { return LeaderboardStoreRun::readAchievements( connection, accountID, cursorText, pageSize ); },
+        { return LeaderboardStoreJobs::readAchievements( connection, accountID, cursorText, pageSize ); },
                        [this, requestTag]( LeaderboardRead<LeaderboardAchievementsReply>& read )
         {
             LeaderboardCompletion completion = LeaderboardCompletion::make( requestTag, LeaderboardOperation::Achievements, read._result );
@@ -1646,7 +1646,7 @@ namespace sw
         vector<OnlineAchievementDef> listDefinition = _achievementCatalog.getAll();
         VectorUtil::sort( listDefinition, Ascending<&OnlineAchievementDef::_achievementID>{} );
         _store.submit( [listDefinition = std::move( listDefinition ), accountID]( IServiceStoreConnection& connection )
-        { return LeaderboardStoreRun::readAchievementProgress( connection, listDefinition, accountID ); },
+        { return LeaderboardStoreJobs::readAchievementProgress( connection, listDefinition, accountID ); },
                        [this, requestTag]( LeaderboardRead<vector<AchievementProgress>>& read )
         {
             LeaderboardCompletion completion = LeaderboardCompletion::make( requestTag, LeaderboardOperation::AchievementProgress, read._result );
@@ -1672,7 +1672,7 @@ namespace sw
         VectorUtil::sortUnique( listUnique ); // 같은 계정을 두 번 세지 않는다
         const uint64 periodID = computePeriodID( *pBoard, now );
         _store.submit( [board = pBoard->_keyID, periodID, listUnique = std::move( listUnique ), order = pBoard->_order]( IServiceStoreConnection& connection )
-        { return LeaderboardStoreRun::readScoresOf( connection, board, periodID, listUnique, order ); },
+        { return LeaderboardStoreJobs::readScoresOf( connection, board, periodID, listUnique, order ); },
                        [this, requestTag, periodID]( LeaderboardRead<vector<LeaderboardEntry>>& read )
         {
             LeaderboardCompletion completion = LeaderboardCompletion::make( requestTag, LeaderboardOperation::ScoresOf, read._result );
@@ -1682,7 +1682,7 @@ namespace sw
         } );
     }
 
-    void LeaderboardLogic::applyAchievementUnlock( AccountID accountID, const AchievementState& achievement, bool bUnlocked )
+    void LeaderboardLogic::applyAchievementUnlock( AccountID accountID, const UnlockedAchievement& achievement, bool bUnlocked )
     {
         if ( bUnlocked )
             _unlockBuffer.push( AchievementUnlock{ achievement, accountID } );
@@ -1691,13 +1691,13 @@ namespace sw
     void LeaderboardLogic::readSeasonResult( string_view boardID, uint32 seasonID, AccountID accountID, uint64 requestTag )
     {
         const LeaderboardBoard* pBoard = findBoard( boardID );
-        if ( pBoard == nullptr || pBoard->_reset != LeaderboardReset::Season )
+        if ( pBoard == nullptr || pBoard->_reset != LeaderboardResetPeriod::Season )
         {
             pushCompletion( requestTag, LeaderboardOperation::SeasonResult, pBoard == nullptr ? LeaderboardResult::UnknownBoard : LeaderboardServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
         _store.submit( [key = LeaderboardSeasonResultKey{ pBoard->_keyID, seasonID, accountID }, accountID]( IServiceStoreConnection& connection )
-        { return LeaderboardStoreRun::readSeasonResult( connection, key.str(), accountID ); },
+        { return LeaderboardStoreJobs::readSeasonResult( connection, key.str(), accountID ); },
                        [this, requestTag, seasonID]( const LeaderboardRead<LeaderboardEntry>& read )
         {
             LeaderboardCompletion completion = LeaderboardCompletion::make( requestTag, LeaderboardOperation::SeasonResult, read._result );
@@ -1748,7 +1748,7 @@ namespace sw
         progress._onDone                 = onDone;
         progress._now                    = now;
         _store.submit( [scorePrefix = LeaderboardScoreKey::makePrefix( board._keyID, uint64{ season._seasonID } ), order = board._order]( IServiceStoreConnection& connection )
-        { return LeaderboardStoreRun::readRanking( connection, scorePrefix, order ); },
+        { return LeaderboardStoreJobs::readRanking( connection, scorePrefix, order ); },
                        [this, settlementID]( LeaderboardRead<vector<LeaderboardScoreRow>>& read )
         { applySettlementRanking( settlementID, read._result == LeaderboardResult::Ok, std::move( read._value ) ); } );
     }
@@ -1793,7 +1793,7 @@ namespace sw
         progress._nextIndex = last;
         _store.submit( [board = progress._board, season = progress._season, listPage = std::move( listPage ), firstRank = static_cast<int32>( first ) + 1,
                         now = progress._now]( IServiceStoreConnection& connection )
-        { return LeaderboardStoreRun::writeSettlementPage( connection, board, season, listPage, firstRank, now ); },
+        { return LeaderboardStoreJobs::writeSettlementPage( connection, board, season, listPage, firstRank, now ); },
                        [this, settlementID]( bool bCommitted )
         { applySettlementPage( settlementID, bCommitted ); } );
     }

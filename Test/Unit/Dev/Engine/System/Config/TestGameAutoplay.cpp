@@ -44,23 +44,23 @@ SW_TEST_CASE( GameAutoplayTest, FakeGameRegistersAndTheSwitchFlipsItsVariable )
     SW_EXPECT_NOT_NULL( pInfo );
     if ( pInfo != nullptr )
     {
-        const Subscription changedSubscription = pInfo->registerOnValueChanged( SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &onFakeAutoPlayChanged ) );
+        const Subscription changedSubscription = pInfo->registerValueChanged( SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &onFakeAutoPlayChanged ) );
         s_autoPlayChangedCount                 = 0;
         {
             const GameAutoplayRegistration registration{ "FakeGame", "AI plays the fake game", "gv_fakeGameAutoPlay", &s_fakeGameAutoPlay };
             const GameAutoplayRegistrar    registrar{ &registration };
             SW_EXPECT_TRUE( GameAutoplay::findActive() == &registration ); // 나중에 오른 등록이 쓰인다
-            SW_EXPECT_FALSE( GameAutoplay::isOn() );
+            SW_EXPECT_FALSE( GameAutoplay::isEnabled() );
 
             // 명령줄 · 콘솔이 전역 변수를 켜면 스위치가 켜진 것이다.
             s_fakeGameAutoPlay = 1;
-            SW_EXPECT_TRUE( GameAutoplay::isOn() );
+            SW_EXPECT_TRUE( GameAutoplay::isEnabled() );
 
             // 툴바 · 콘솔의 스위치는 전역 변수 표를 거쳐 쓴다 — 콜백이 불린다.
-            SW_EXPECT_TRUE( GameAutoplay::setOn( false ) );
+            SW_EXPECT_TRUE( GameAutoplay::setEnabled( false ) );
             SW_EXPECT_EQUAL( 0, static_cast<int32>( s_fakeGameAutoPlay ) );
             SW_EXPECT_EQUAL( 1, s_autoPlayChangedCount );
-            SW_EXPECT_TRUE( GameAutoplay::setOn( true ) );
+            SW_EXPECT_TRUE( GameAutoplay::setEnabled( true ) );
             SW_EXPECT_EQUAL( 1, static_cast<int32>( s_fakeGameAutoPlay ) );
         }
         SW_EXPECT_TRUE_MSG( GameAutoplay::findActive() == pBefore, "the unloaded game's autoplay is still registered" );

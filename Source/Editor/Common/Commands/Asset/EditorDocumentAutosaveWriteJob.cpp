@@ -17,7 +17,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorDocumentAutosaveInternal
+        struct EditorDocumentAutosaveWriteJobInternal
         {
             static constexpr const utf8* kTextSuffix = ".autosave.txt";
             static constexpr const utf8* kMetaSuffix = ".meta";
@@ -32,7 +32,7 @@ namespace sw::editor
 
     bool EditorDocumentAutosaveEntry::write( const AbsolutePath& sessionFolder ) const
     {
-        using Internal = EditorDocumentAutosaveInternal;
+        using Internal = EditorDocumentAutosaveWriteJobInternal;
         if ( _documentPath.empty() )
             return false;
         const AbsolutePath textPath = Internal::makePath( sessionFolder, _documentPath, Internal::kTextSuffix );
@@ -49,7 +49,7 @@ namespace sw::editor
 
     void EditorDocumentAutosaveEntry::remove( const AbsolutePath& sessionFolder, string_view documentPath )
     {
-        using Internal = EditorDocumentAutosaveInternal;
+        using Internal = EditorDocumentAutosaveWriteJobInternal;
         if ( sessionFolder.empty() || documentPath.empty() )
             return;
         for ( const utf8* pSuffix : { Internal::kTextSuffix, Internal::kMetaSuffix } )
@@ -63,7 +63,7 @@ namespace sw::editor
     void EditorDocumentAutosaveEntry::scan( const vector<AbsolutePath>& listSessionFolder, string_view projectRoot, expected<uint64> ( *computeSourceHash )( const EditorDocumentAutosaveEntry& entry ),
                                             vector<EditorDocumentAutosaveEntry>& outListEntry )
     {
-        using Internal = EditorDocumentAutosaveInternal;
+        using Internal = EditorDocumentAutosaveWriteJobInternal;
         outListEntry.clear();
         const ComparableDiskPath projectKey = PathText::makeComparableDiskPath( projectRoot ); // 사본마다 견주는 고정 쪽은 한 번 접는다
         for ( const AbsolutePath& sessionFolder : listSessionFolder )
@@ -100,7 +100,7 @@ namespace sw::editor
     {
         // `makePath( 세션 폴더, … )` 와 견주는 것과 같다 — 세션 폴더는 이 사본의 할아버지라 사본 폴더 이름과 파일 이름만 뷰로 견준다(항목마다 경로 셋을 짓지 않는다).
         StringBuilder<constant::buffer::kMax256> fileNameBuilder;
-        fileNameBuilder.appendFormat( "%#%#", EditorAutosaveCommands::makeSlotName( documentPath ), EditorDocumentAutosaveInternal::kTextSuffix );
+        fileNameBuilder.appendFormat( "%#%#", EditorAutosaveCommands::makeSlotName( documentPath ), EditorDocumentAutosaveWriteJobInternal::kTextSuffix );
         const string_view folderName = PathText::getFileNamePart( PathText::getFolderPart( _textAbs.str() ) );
         return folderName == string_view( EditorDocumentAutosaveEntry::kFolderName ) && PathText::getFileNamePart( _textAbs.str() ) == fileNameBuilder.view();
     }

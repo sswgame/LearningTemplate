@@ -447,7 +447,7 @@ namespace sw
         return true;
     }
 
-    bool PlatformFileSystem::forEachHeldChild( const HeldFolder& folder, const ChildVisitFn visit, void* pContext )
+    bool PlatformFileSystem::forEachHeldChild( const HeldFolder& folder, const ChildVisitFunction visit, void* pContext )
     {
         return folder._handle != kInvalidNativeFileHandle && forEachChild( folder._realPath, visit, pContext ); // 나열은 이름만 쓴다 — 이름마다 연산은 `*Child*` 가 다시 연 폴더 기준으로 본다
     }
@@ -591,7 +591,7 @@ namespace sw
         { return GetTempPathW( capacity, pBuffer ); }, outResult );
     }
 
-    bool PlatformFileSystem::forEachChild( string_view folder, const ChildVisitFn visit, void* pContext )
+    bool PlatformFileSystem::forEachChild( string_view folder, const ChildVisitFunction visit, void* pContext )
     {
         wstring pattern = WindowsFileSystemInternal::toWide( folder );
         if ( pattern.empty() || visit == nullptr )

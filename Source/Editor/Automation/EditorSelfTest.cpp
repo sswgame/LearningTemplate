@@ -66,9 +66,9 @@ namespace sw::editor
                 _failedCount       = 0;
                 _skippedCount      = 0;
                 _bStableForPending = SW_FALSE;
-                // 테스트가 도는 동안 패널이 누를 위젯의 레이블을 적는다(EditorAutomationMarks::note). 끝나면 시작 전 상태로 되돌린다.
-                _bMarksWereEnabled = EditorAutomationMarks::isEnabled() ? SW_TRUE : SW_FALSE;
-                (void)EditorAutomationMarks::setEnabled( true ); // 이 서브시스템이 있으니 에디터 범위도 있다
+                // 테스트가 도는 동안 패널이 누를 위젯의 레이블을 적는다(EditorAutomationTags::note). 끝나면 시작 전 상태로 되돌린다.
+                _bMarksWereEnabled = EditorAutomationTags::isEnabled() ? SW_TRUE : SW_FALSE;
+                (void)EditorAutomationTags::setEnabled( true ); // 이 서브시스템이 있으니 에디터 범위도 있다
                 SW_LOG_INFO_ID( "EditorSelfTest.RunningEditorSelfTests", "Running editor self tests matching '%#'", _filter.c_str() );
 
                 test::TestRunParams params;
@@ -156,7 +156,7 @@ namespace sw::editor
                     _bStopping = SW_FALSE;
                     _stabilityWait.reset();
                     _bStableForPending = SW_FALSE;
-                    (void)EditorAutomationMarks::setEnabled( _bMarksWereEnabled == SW_TRUE );
+                    (void)EditorAutomationTags::setEnabled( _bMarksWereEnabled == SW_TRUE );
                 }
                 _listResult.clear();
                 ++_resultRevision;
@@ -200,7 +200,7 @@ namespace sw::editor
             {
                 const bool bPassed = _pRun->hasPassed() && _failedCount == 0;
                 _pRun.reset();
-                (void)EditorAutomationMarks::setEnabled( _bMarksWereEnabled == SW_TRUE );
+                (void)EditorAutomationTags::setEnabled( _bMarksWereEnabled == SW_TRUE );
                 utf8 arrLine[constant::buffer::kMax256];
                 test::TestResultLine::format( arrLine, constant::buffer::kMax256, test::TestResultKind::EditorTest, bPassed ? "PASSED" : "FAILED",
                                               {

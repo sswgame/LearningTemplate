@@ -114,7 +114,7 @@ namespace sw
     };
 
     /** @brief 섹션 본문입니다 — 이미 있는 서비스에서 읽기만 하고 @p writer 에 적습니다(새 수집을 프레임에 더하지 않는다). 게임 스레드에서 부릅니다. */
-    using DebugHUDSectionFunc = void ( * )( DebugHUDSectionWriter& writer );
+    using DebugHUDSectionFunction = void ( * )( DebugHUDSectionWriter& writer );
 
     /** @brief 섹션이 월드에 그릴 때 받는 것입니다. */
     struct DebugHUDSectionDraw
@@ -125,7 +125,7 @@ namespace sw
     };
 
     /** @brief 섹션이 도형을 그리는 본문입니다(씬 틱 뒤 프레임마다, 게임 스레드). 씬 뷰와 `-gv_debugDrawGameView` 의 게임 화면에 보입니다. */
-    using DebugHUDSectionDrawFunc = void ( * )( const DebugHUDSectionDraw& draw );
+    using DebugHUDSectionDrawFunction = void ( * )( const DebugHUDSectionDraw& draw );
 
     /** @brief 섹션 등록 줄의 플래그입니다. */
     struct DebugHUDSectionFlag
@@ -145,13 +145,13 @@ namespace sw
     /** @brief 섹션 하나의 등록 줄입니다. 문자열 · 함수는 등록한 이미지(모듈)의 정적 저장소에 있습니다. */
     struct DebugHUDSectionRegistration
     {
-        const utf8*             _pName{};                ///< 명령 · 설정에 쓰는 이름(`fps` · `physics` — 공백 · 쉼표 · `-` 로 시작 금지, 대소문자 무시). 비주얼 로거의 분류 이름이기도 하다
-        const utf8*             _pTitle{};               ///< HUD 에 보이는 제목(개발 도구라 영어 고정)
-        DebugHUDSectionFunc     _pFunc{};                ///< HUD 줄 본문(그리기만 하는 섹션은 nullptr)
-        int32                   _order{};                ///< 작을수록 위(같으면 이름순)
-        uint8                   _flags{};                ///< `DebugHUDSectionFlag`
-        DebugHUDSectionDrawFunc _pDrawFunc{ nullptr };   ///< 월드에 그리는 본문(없으면 nullptr)
-        const utf8*             _pWatchGroup{ nullptr }; ///< 줄 본문 아래에 보일 감시 값 묶음 — 이름이 `<묶음>.` 으로 시작하는 씬 감시 값(없으면 nullptr)
+        const utf8*                 _pName{};                ///< 명령 · 설정에 쓰는 이름(`fps` · `physics` — 공백 · 쉼표 · `-` 로 시작 금지, 대소문자 무시). 비주얼 로거의 분류 이름이기도 하다
+        const utf8*                 _pTitle{};               ///< HUD 에 보이는 제목(개발 도구라 영어 고정)
+        DebugHUDSectionFunction     _pFunc{};                ///< HUD 줄 본문(그리기만 하는 섹션은 nullptr)
+        int32                       _order{};                ///< 작을수록 위(같으면 이름순)
+        uint8                       _flags{};                ///< `DebugHUDSectionFlag`
+        DebugHUDSectionDrawFunction _pDrawFunc{ nullptr };   ///< 월드에 그리는 본문(없으면 nullptr)
+        const utf8*                 _pWatchGroup{ nullptr }; ///< 줄 본문 아래에 보일 감시 값 묶음 — 이름이 `<묶음>.` 으로 시작하는 씬 감시 값(없으면 nullptr)
 
         /** @brief `DebugHUDSectionFlag` 의 @p flag 가 켜져 있으면 true 입니다. */
         bool hasFlag( uint8 flag ) const { return ( _flags & flag ) != 0; }

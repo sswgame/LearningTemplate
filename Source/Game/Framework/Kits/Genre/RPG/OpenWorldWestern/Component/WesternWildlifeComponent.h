@@ -53,7 +53,7 @@ namespace sw
 
     /**
      * @class WesternWildlifeComponent
-     * @brief 씬에서 `_animal` 을 잡는 사냥 자리(`WesternDeedComponent`)를 한 무리로 보고 날짜가 바뀔 때 생태를 하루씩 돌립니다.
+     * @brief 씬에서 `_animal` 을 잡는 사냥 자리(`WesternInteractionComponent`)를 한 무리로 보고 날짜가 바뀔 때 생태를 하루씩 돌립니다.
      * @details 하루는 먹고, 잡아먹히고(`_predator` 사냥 자리가 남아 있으면 `_predationDays` 마다 한 마리), 먹이가 자라고, 다음 날 몫이 모자라면 먹이가 가장 많은
      *          서식지로 옮기고, 먹이가 남아 있으면 돌아오는 차례입니다. 남은 수가 `_minLiving` 보다 적으면 한 마리가 돌아오는 데 두 배가 걸립니다.
      *          서식지가 없는 무리는 먹이 · 이동 없이 돌아오기만 합니다. 날짜는 씬의 판 상태(`GameStateComponent`)입니다.

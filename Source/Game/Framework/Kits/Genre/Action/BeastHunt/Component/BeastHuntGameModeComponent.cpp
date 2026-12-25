@@ -203,11 +203,11 @@ namespace sw
                 startHunt();
             return;
         }
-        const BeastHuntStage before       = _encounter.getStage();
-        const float32        quarryHealth = _encounter.getQuarryHealth().getHealth();
+        const BeastHuntPhase before       = _encounter.getPhase();
+        const float32        quarryHealth = _encounter.getMonsterHealth().getHealth();
         const float32        hunterHealth = _encounter.getHunterHealth().getHealth();
         const int32          roarCount    = countRoars();
-        _encounter.update( frameTime, isAutoPlayOn() ? _encounter.makeAutoCommand() : _command );
+        _encounter.update( frameTime, isAutoPlayOn() ? _encounter.makeBotCommand() : _command );
         // 누름은 한 걸음에만 쓴다(이동은 다음 입력까지 유지)
         const float2 move   = _command._move;
         const bool   bFocus = _command._bFocus;
@@ -217,10 +217,10 @@ namespace sw
         settle( before, quarryHealth, hunterHealth, roarCount );
     }
 
-    void BeastHuntGameModeComponent::settle( BeastHuntStage before, float32 quarryHealth, float32 hunterHealth, int32 roarCount )
+    void BeastHuntGameModeComponent::settle( BeastHuntPhase before, float32 quarryHealth, float32 hunterHealth, int32 roarCount )
     {
-        const BeastHuntStage stage = _encounter.getStage();
-        if ( _encounter.getQuarryHealth().getHealth() < quarryHealth )
+        const BeastHuntPhase stage = _encounter.getPhase();
+        if ( _encounter.getMonsterHealth().getHealth() < quarryHealth )
             getSoundQueue().queueEvent( _hitSound );
         if ( _encounter.getHunterHealth().getHealth() < hunterHealth )
             getSoundQueue().queueEvent( _hurtSound );
@@ -228,8 +228,8 @@ namespace sw
             getSoundQueue().queueEvent( _roarSound );
         if ( stage == before )
             return;
-        const bool bWon = stage == BeastHuntStage::Slain || stage == BeastHuntStage::Captured;
-        if ( bWon == false && stage != BeastHuntStage::Failed )
+        const bool bWon = stage == BeastHuntPhase::Slain || stage == BeastHuntPhase::Captured;
+        if ( bWon == false && stage != BeastHuntPhase::Failed )
             return;
         _camp.settleHunt( *_pCatalog, *_pLoot, _pCatalog->getMeals()[static_cast<size_t>( _build._meal )], _encounter.getMealTimeLeft(), _encounter.getHaul(), bWon, _seed );
         saveCamp();
@@ -237,25 +237,25 @@ namespace sw
         finishMatch( bWon ? MatchResult::Win : MatchResult::Lose );
     }
 
-    void BeastHuntGameModeComponent::placeHunterByBeast( int32 bBehind )
+    void BeastHuntGameModeComponent::placeHunterByMonster( int32 bBehind )
     {
         if ( isHunting() )
             _encounter.placeHunter( bBehind != 0 ? HitZone::Back : HitZone::Front );
     }
 
-    void BeastHuntGameModeComponent::setBeastPacified( int32 bPacified )
+    void BeastHuntGameModeComponent::setMonsterPacified( int32 bPacified )
     {
         if ( isHunting() )
             _encounter.setPacified( bPacified != 0 );
     }
 
-    void BeastHuntGameModeComponent::weakenBeast( int32 percent )
+    void BeastHuntGameModeComponent::weakenMonster( int32 percent )
     {
         if ( isHunting() )
             _encounter.weaken( static_cast<float32>( percent ) / BeastHuntGameModeComponentInternal::kPercent );
     }
 
-    void BeastHuntGameModeComponent::placeBeast( int32 x, int32 z )
+    void BeastHuntGameModeComponent::placeMonster( int32 x, int32 z )
     {
         if ( isHunting() )
             _encounter.placeQuarry( float2{ static_cast<float32>( x ), static_cast<float32>( z ) } );
@@ -266,14 +266,14 @@ namespace sw
         return hasRun() ? optional<int32>{ _bPreparing == SW_TRUE ? 1 : 0 } : nullopt;
     }
 
-    optional<BeastHuntStage> BeastHuntGameModeComponent::findStage() const
+    optional<BeastHuntPhase> BeastHuntGameModeComponent::findStage() const
     {
-        return isHunting() ? optional<BeastHuntStage>{ _encounter.getStage() } : nullopt;
+        return isHunting() ? optional<BeastHuntPhase>{ _encounter.getPhase() } : nullopt;
     }
 
-    optional<BeastHuntMood> BeastHuntGameModeComponent::findMood() const
+    optional<BeastHuntMonsterState> BeastHuntGameModeComponent::findMood() const
     {
-        return isHunting() ? optional<BeastHuntMood>{ _encounter.getMood() } : nullopt;
+        return isHunting() ? optional<BeastHuntMonsterState>{ _encounter.getMonsterState() } : nullopt;
     }
 
     optional<int32> BeastHuntGameModeComponent::findWeaponIndex() const
@@ -296,14 +296,14 @@ namespace sw
         return hasRun() ? optional<int32>{ _build._allies + 1 } : nullopt;
     }
 
-    optional<float32> BeastHuntGameModeComponent::findQuarryMaxHealth() const
+    optional<float32> BeastHuntGameModeComponent::findMonsterMaxHealth() const
     {
-        return isHunting() ? optional<float32>{ _encounter.getQuarryHealth().getSettings()._maxHealth } : nullopt;
+        return isHunting() ? optional<float32>{ _encounter.getMonsterHealth().getSettings()._maxHealth } : nullopt;
     }
 
-    optional<float32> BeastHuntGameModeComponent::findQuarryHealth() const
+    optional<float32> BeastHuntGameModeComponent::findMonsterHealth() const
     {
-        return isHunting() ? optional<float32>{ _encounter.getQuarryHealth().getHealthRatio() } : nullopt;
+        return isHunting() ? optional<float32>{ _encounter.getMonsterHealth().getHealthRatio() } : nullopt;
     }
 
     optional<float32> BeastHuntGameModeComponent::findHunterMaxHealth() const

@@ -169,7 +169,7 @@ namespace sw
         [[nodiscard]] bool bind( const RuinTrialCatalog& catalog );
         void               update( GameSeconds frameTime, const RuinTrialCommand& command );
         /** @brief 자동 플레이의 명령입니다(가까운 적에게 걸어가 친다, 예고를 보면 구른다). */
-        RuinTrialCommand makeAutoCommand() const;
+        RuinTrialCommand makeBotCommand() const;
 
         // ---- 시나리오 · 테스트가 자리를 잡는 함수(판정은 평소 규칙 그대로) ----
         void setPacified( bool bPacified ) { _bPacified = bPacified; }

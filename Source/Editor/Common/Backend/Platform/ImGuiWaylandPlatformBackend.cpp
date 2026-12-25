@@ -60,7 +60,7 @@ namespace sw::editor
     protected:
         bool processPlatformEvent( const NativeWindowEvent& event ) override
         {
-            const PlatformInputEvent* const pInput = event.tryGetPlatformInput();
+            const PlatformInputEvent* const pInput = event.findPlatformInput();
             if ( pInput == nullptr )
                 return false;
             const PlatformInputEvent& input = *pInput;

@@ -247,7 +247,7 @@ SW_TEST_CASE( RHIBufferUploadQueueTest, UpdateDuringPassRecordingIsRejected )
     const uint32          value  = 1;
     SW_EXPECT_LOG( "RHI.UploadDuringPassRecording" );
     {
-        const IRHIDevice::PassRecordingScope recordingScope{ device };
+        const IRHIDevice::ScopedPassRecording recordingScope{ device };
         SW_EXPECT_TRUE( device.updateBuffer( buffer, &value, sizeof( value ) ) == RHISubmitResult::Rejected );
     }
     SW_EXPECT_EQUAL( 0u, device._bufferUpdateCount );
@@ -280,7 +280,7 @@ SW_TEST_CASE( RHIUploadLogTest, TextureEntryPointsFeedTheLog )
     SW_EXPECT_TRUE( log.hasEarlierContent( kUploaded ) );
     SW_EXPECT_FALSE( log.hasRecordedUse( kUploaded ) );
     SW_EXPECT_FALSE( log.isUsedByFrameOnOtherThread( kUploaded ) );
-    context.prepareTextureForShaderRead( kRead );
+    context.transitionTextureToShaderRead( kRead );
     context.beginRenderPass( RHIRenderPassBeginInfo::color( kTarget, RHIRenderPassLoadOp::Clear, float4{} ).setDepth( kDepth, RHIRenderPassLoadOp::Clear ) );
     context.endRenderPass();
     SW_EXPECT_TRUE( log.hasRecordedUse( kRead ) );
@@ -313,7 +313,7 @@ SW_TEST_CASE( RHITextureReadbackRouteTest, ReadbackOfTextureRecordedThisFrameIsR
     RHITextureMipSpan          layout{};
 
     device.beginFrame();
-    context.prepareTextureForShaderRead( kRecorded );
+    context.transitionTextureToShaderRead( kRecorded );
     SW_EXPECT_LOG( "RHI.TextureReadbackAfterFrameUse" );
     SW_EXPECT_TRUE( device.submitTextureReadback( kRecorded, 0, 0, layout )._result == RHISubmitResult::Rejected );
     SW_EXPECT_EQUAL( 0u, device._textureReadbackCount );
@@ -364,7 +364,7 @@ SW_TEST_CASE( RHITextureUploadRouteTest, RewriteDuringPassRecordingIsRejected )
     const vector<uint8>        part( 2 * 2 * 4, 2 );
     SW_EXPECT_LOG( "RHI.UploadDuringPassRecording" );
     {
-        const IRHIDevice::PassRecordingScope recordingScope{ device };
+        const IRHIDevice::ScopedPassRecording recordingScope{ device };
         SW_EXPECT_TRUE( device.submitTextureUpload( kTexture, makeWholeUpload( whole ) ).isAccepted() );
         SW_EXPECT_TRUE( device.submitTextureRegionUpload( kTexture, makeRegionUpload( part ) )._result == RHISubmitResult::Rejected );
     }

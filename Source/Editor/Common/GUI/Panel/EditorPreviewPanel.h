@@ -90,7 +90,7 @@ namespace sw::editor
          * @brief 맞춤(F)이 화면에 담을 구입니다. 파생 창이 미리보기 대상의 중심과 반지름을 돌려줍니다. 담을 것이 없으면 false 이고 맞춤 단추를 끕니다.
          * @details 창을 처음 열 때의 카메라(`populatePreviewScene` 의 `frameSphere`)와 같은 값을 돌려주면 된다 — 사용자가 돌리고 멀어진 뒤 되돌아오는 길이다.
          */
-        virtual bool findPreviewFrameSphere( float3& /*outCenter*/, float32& /*outRadius*/ ) const { return false; }
+        virtual bool tryGetPreviewFrameSphere( float3& /*outCenter*/, float32& /*outRadius*/ ) const { return false; }
         /** @brief 문지르기 막대가 보일 시각과 길이(초)입니다. 시간축이 있는 미리보기(클립 · 짝 애니메이션)만 true 를 돌려줍니다. */
         virtual bool tryGetPreviewTimeline( float32& /*outTime*/, float32& /*outDuration*/ ) const { return false; }
         /** @brief 문지르기 막대를 끌었을 때 그 시각(초)으로 옮깁니다. `tryGetPreviewTimeline` 이 true 인 창만 불린다. */

@@ -60,8 +60,8 @@ namespace sw
                 GameFlags&    flags  = pResult->_flags;
                 flags.clear();
                 GameplayContext world;
-                world.set<GameFlagsSlot>( &flags );
-                world.set<GameFlagsWriteSlot>( &flags );
+                world.set<GameFlagsContextKey>( &flags );
+                world.set<GameFlagsWriteContextKey>( &flags );
 
                 // 1) 행동 트리: 경보가 꺼져 있으면 켠다.
                 StringBuilder<constant::buffer::kMax512> treePath;
@@ -108,7 +108,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `SharedConditions.Flag` 입니다. 마지막 `sharedconditions.run` 의 플래그 `key` 값입니다. 선언되지 않은 플래그면 읽지 못한다. */
-            [[nodiscard]] static bool readFlag( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetFlag( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SharedConditionsRunResult* const pResult = game::findSubsystem<SharedConditionsRunResult>();
                 const optional<FlagName>               flag    = FlagRegistry::find( query._key );
@@ -125,5 +125,5 @@ namespace sw
 
     SW_DEV_COMMAND( SharedConditionsRun, "sharedconditions.run", "sharedconditions.run <folder>", "Run a behavior tree, a schedule and a dialogue from the folder on one flag table (shared conditions and actions)",
                     &SharedConditionsRunResultInternal::run );
-    SW_AUTOMATION_QUERY_WATCH( sharedConditionsFlag, "SharedConditions.Flag", "Flag key after the last sharedconditions.run", &SharedConditionsRunResultInternal::readFlag, false, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( sharedConditionsFlag, "SharedConditions.Flag", "Flag key after the last sharedconditions.run", &SharedConditionsRunResultInternal::tryGetFlag, false, true, Simulation );
 } // namespace sw

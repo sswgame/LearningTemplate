@@ -6,7 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 
-#include "Editor/Common/Asset/EditorAssetWriteAccess.h"
+#include "Editor/Common/Asset/EditorAssetWriteKey.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 
@@ -163,7 +163,7 @@ namespace sw::editor
         AssetWriter   writer;
         const string& expectedText = expected.getText();
         if ( bExists )
-            writer.setBaseline( path, ContentHash::computeBytes( reinterpret_cast<const uint8*>( expectedText.data() ), expectedText.size() ) );
+            writer.setBaseline( path, ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( expectedText.data() ), expectedText.size() ) );
         return writer.writeText( path, text );
     }
 
@@ -209,7 +209,7 @@ namespace sw::editor
     {
         if ( validateSave( path ) == false )
             return AssetWriteResult::Refused;
-        outWritable = EditorAssetWriteAccess::toWritablePath( path );
+        outWritable = EditorAssetWriteKey::toWritablePath( path );
         return FileUtil::ensureParentFolderExists( outWritable ).has_value() ? AssetWriteResult::Written : AssetWriteResult::Failed;
     }
 
@@ -221,7 +221,7 @@ namespace sw::editor
         { return FileUtil::writeFile( writable, text ).has_value(); };
         const AssetWriteResult written = writeThrough( path, writeTo );
         if ( written == AssetWriteResult::Written )
-            setBaseline( path, ContentHash::computeBytes( reinterpret_cast<const uint8*>( text.data() ), text.size() ) );
+            setBaseline( path, ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( text.data() ), text.size() ) );
         return written;
     }
 
@@ -231,7 +231,7 @@ namespace sw::editor
         { return FileUtil::writeFile( writable, bytes.data(), bytes.size() ).has_value(); };
         const AssetWriteResult written = writeThrough( path, writeTo );
         if ( written == AssetWriteResult::Written )
-            setBaseline( path, ContentHash::computeBytes( bytes.data(), bytes.size() ) );
+            setBaseline( path, ContentHash::computeBytesHash( bytes.data(), bytes.size() ) );
         return written;
     }
 } // namespace sw::editor

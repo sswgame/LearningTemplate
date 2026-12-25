@@ -93,7 +93,7 @@ namespace sw
         const ClueBoard&    evidence = pRunner->getRecord().getEvidence();
         if ( evidence.hasClue( first ) == false || evidence.hasClue( second ) == false )
             return false;
-        for ( const InvestigationLogic& logic : _listLogic )
+        for ( const InvestigationDeduction& logic : _listLogic )
         {
             if ( ClueLink{ logic._first, logic._second }.isSame( first, second ) )
                 return pRunner->startDialogue( logic._node );

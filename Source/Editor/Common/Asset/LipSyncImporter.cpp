@@ -8,13 +8,13 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Editor/Common/Asset/AssetImportDigestUtil.h"
+#include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Animation/Facial/VisemeTrack.h"
 #include "Engine/Audio/Interface/AudioPlayableAsset.h"
-#include "Engine/Audio/Interface/IVoiceDecoder.h"
+#include "Engine/Audio/Interface/IMonoAudioDecoder.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -33,7 +33,7 @@ namespace sw::editor
             string                            _tablePath;
             shared_ptr<const LipSyncSettings> _pTable;
             uint64                            _tableHash{ 0 };
-            IVoiceDecoder*                    _pDecoder{ nullptr };
+            IMonoAudioDecoder*                _pDecoder{ nullptr };
 
             /**
              * @brief 분석 표와 디코더를 찾습니다. 다 찾으면 빈 글이고, 못 찾으면 까닭 한 줄입니다.
@@ -44,11 +44,11 @@ namespace sw::editor
                 if ( LipSyncImporter::hasDecodableVoiceExtensions( AssetIdentityRules::getProjectRules() ) == false )
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
-                    problemBuilder.appendFormat( "%# 의 '%#' 줄 원본 확장자가 공통 디코더가 읽는 소리 접미사(AudioClipAssetKind)와 다릅니다 - 비즘 트랙을 임포트하지 않습니다", AssetIdentityRules::kConfigFile,
+                    problemBuilder.appendFormat( "%# 의 '%#' 줄 원본 확장자가 공통 디코더가 읽는 소리 접미사(AudioClipAssetType)와 다릅니다 - 비즘 트랙을 임포트하지 않습니다", AssetIdentityRules::kConfigFile,
                                                  VisemeTrack::kVoiceFolder );
                     return problemBuilder.toString();
                 }
-                _pDecoder = IVoiceDecoder::find();
+                _pDecoder = IMonoAudioDecoder::find();
                 if ( _pDecoder == nullptr )
                     return "Lip sync import needs the audio decoder - this build has no audio (the client build imports)";
                 const unique_ptr<EngineDefaultAssets> pDefaults = EngineDefaultAssets::load();
@@ -70,10 +70,10 @@ namespace sw::editor
         };
 
         /**
-         * @class LipSyncRawImporter
+         * @class LipSyncSourceImporter
          * @brief 음성 원본이 일괄 임포트에 답하는 것들입니다. 분석 표 · 디코더는 만든 쪽(호출 스레드)이 찾아 넘긴다 — 워커는 서비스를 찾지 않는다.
          */
-        class LipSyncRawImporter final : public IRawAssetImporter
+        class LipSyncSourceImporter final : public IAssetSourceImporter
         {
         private:
             static constexpr string_view kImportDigestHeader = "SWLIPSYNCIMPORT 0";
@@ -81,7 +81,7 @@ namespace sw::editor
             static constexpr uint32 kAnalyzerVersion = 0;
 
         public:
-            LipSyncRawImporter( const LipSyncSettings& table, string tablePath, uint64 tableHash, IVoiceDecoder& decoder )
+            LipSyncSourceImporter( const LipSyncSettings& table, string tablePath, uint64 tableHash, IMonoAudioDecoder& decoder )
                 : _table{ table }
                 , _tablePath{ std::move( tablePath ) }
                 , _tableHash{ tableHash }
@@ -130,7 +130,7 @@ namespace sw::editor
             const LipSyncSettings& _table; ///< 분석 표(공유 캐시의 한 벌, 만든 쪽이 쥔다)
             const string           _tablePath;
             const uint64           _tableHash;
-            IVoiceDecoder&         _decoder; // 상태가 없어 어느 스레드에서 불러도 된다(`IVoiceDecoder`)
+            IMonoAudioDecoder&     _decoder; // 상태가 없어 어느 스레드에서 불러도 된다(`IMonoAudioDecoder`)
         };
     } // namespace
 
@@ -140,13 +140,13 @@ namespace sw::editor
         string              problem = inputs.find();
         if ( problem.empty() == false )
             return AssetImportSummary::makeFailed( std::move( problem ) );
-        const LipSyncRawImporter importer{ *inputs._pTable, inputs._tablePath, inputs._tableHash, *inputs._pDecoder };
-        return AssetImportDigestUtil::importAll( assetPaths.getRootFolderPath(), importer, mode, editor::findSubsystem<TaskSubsystem>() ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
+        const LipSyncSourceImporter importer{ *inputs._pTable, inputs._tablePath, inputs._tableHash, *inputs._pDecoder };
+        return AssetImportPipeline::importAll( assetPaths.getRootFolderPath(), importer, mode, editor::findSubsystem<TaskSubsystem>() ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
     }
 
     bool LipSyncImporter::isRawVoicePath( string_view path )
     {
-        return AssetIdentityRules::getProjectRules().isImportSource( VisemeTrack::kVoiceFolder, path ) && AssetImportDigestUtil::isUnderSourceFolder( path, VisemeTrack::kVoiceFolder );
+        return AssetIdentityRules::getProjectRules().isImportSource( VisemeTrack::kVoiceFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, VisemeTrack::kVoiceFolder );
     }
 
     bool LipSyncImporter::hasDecodableVoiceExtensions( const AssetIdentityRules& rules )
@@ -156,12 +156,12 @@ namespace sw::editor
         rules.forEachSourceExtension( VisemeTrack::kVoiceFolder, [&ruleCount, &bAllDecodable]( string_view extension )
         {
             ++ruleCount;
-            bAllDecodable = bAllDecodable && AudioClipAssetKind::isDecodable( extension );
+            bAllDecodable = bAllDecodable && AudioClipAssetType::isDecodable( extension );
         } );
         uint32 decodableCount = 0;
-        for ( const AssetSuffix& suffix : AudioClipAssetKind::kArrAssetSuffix )
+        for ( const AssetSuffix& suffix : AudioClipAssetType::kArrAssetSuffix )
         {
-            if ( AudioClipAssetKind::isDecodable( suffix._text ) )
+            if ( AudioClipAssetType::isDecodable( suffix._text ) )
                 ++decodableCount;
         }
         // 규칙 줄이 모두 디코더 접미사이고 수가 같으면 같은 집합이다(규칙 줄에 겹친 확장자가 없다).
@@ -170,7 +170,7 @@ namespace sw::editor
 
     void LipSyncImporter::importChangedSources( AssetSourceBatch& batch )
     {
-        // 바뀐 음성의 트랙만 다시 굽는다. 스탬프를 적는 길은 `importAllLipSync` 와 같은 `AssetImportDigestUtil` 한 곳이다.
+        // 바뀐 음성의 트랙만 다시 굽는다. 스탬프를 적는 길은 `importAllLipSync` 와 같은 `AssetImportPipeline` 한 곳이다.
         const vector<AssetSourceBatchEntry> listEntry = batch.collectSourceEntries( &isRawVoicePath );
         if ( listEntry.empty() )
             return;
@@ -181,7 +181,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "LipSyncImporter.ChangedVoiceNotImported", "%#", problem.c_str() );
             return;
         }
-        const LipSyncRawImporter importer{ *inputs._pTable, inputs._tablePath, inputs._tableHash, *inputs._pDecoder };
-        AssetImportDigestUtil::importChangedSources( batch, listEntry, importer );
+        const LipSyncSourceImporter importer{ *inputs._pTable, inputs._tablePath, inputs._tableHash, *inputs._pDecoder };
+        AssetImportPipeline::importChangedSources( batch, listEntry, importer );
     }
 } // namespace sw::editor

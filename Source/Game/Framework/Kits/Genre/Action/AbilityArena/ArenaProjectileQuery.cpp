@@ -7,7 +7,7 @@
 
 namespace sw
 {
-    ArenaProjectileQuery::ArenaProjectileQuery( const vector<ArenaUnitView>& listView, float32 unitRadius, float32 boundsHalfSize )
+    ArenaProjectileQuery::ArenaProjectileQuery( const vector<ArenaUnitSnapshot>& listView, float32 unitRadius, float32 boundsHalfSize )
         : _listView{ listView }
         , _unitRadius{ unitRadius }
         , _boundsHalfSize{ boundsHalfSize }
@@ -16,15 +16,15 @@ namespace sw
 
     bool ArenaProjectileQuery::sweep( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const
     {
-        const float3         segment  = to - from;
-        const float32        reach    = _unitRadius + projectile._radius;
-        const ArenaUnitView* pView    = _listView.data(); // 같은 그룹의 다른 투사체 모습과 함께 읽으므로 첨자 대신 포인터로
-        const ArenaUnitView* pHit     = nullptr;
-        float32              hitRatio = 2.0f;
+        const float3             segment  = to - from;
+        const float32            reach    = _unitRadius + projectile._radius;
+        const ArenaUnitSnapshot* pView    = _listView.data(); // 같은 그룹의 다른 투사체 모습과 함께 읽으므로 첨자 대신 포인터로
+        const ArenaUnitSnapshot* pHit     = nullptr;
+        float32                  hitRatio = 2.0f;
         for ( size_t viewIndex = 0; viewIndex < _listView.size(); ++viewIndex )
         {
-            const ArenaUnitView& view         = pView[viewIndex];
-            const bool           bLiveHostile = isHostileTeam( projectile._team, view._team ) && view._bAlive != SW_FALSE;
+            const ArenaUnitSnapshot& view         = pView[viewIndex];
+            const bool               bLiveHostile = isHostileTeam( projectile._team, view._team ) && view._bAlive != SW_FALSE;
             if ( bLiveHostile == false || projectile.hasHit( ProjectileTargetID{ view._unitID } ) )
                 continue;
             const float32 ratio = float3::getClosestRatioOnSegment( view._position._value, from, to );
@@ -51,8 +51,8 @@ namespace sw
         return true;
     }
 
-    const ArenaUnitView* ArenaProjectileQuery::findView( ProjectileTargetID other ) const
+    const ArenaUnitSnapshot* ArenaProjectileQuery::findView( ProjectileTargetID other ) const
     {
-        return other.isValid() ? VectorUtil::findBy<&ArenaUnitView::_unitID>( _listView, other._value ) : nullptr;
+        return other.isValid() ? VectorUtil::findBy<&ArenaUnitSnapshot::_unitID>( _listView, other._value ) : nullptr;
     }
 } // namespace sw

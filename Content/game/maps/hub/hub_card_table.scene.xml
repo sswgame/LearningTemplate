@@ -4,28 +4,28 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="Table">
+	<gameObjects>
+		<node id="1" name="Table">
 			<GameObject _schemaVersion="0" _name="Table" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,-0.6,3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.4,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.7" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:b3fe38b2d3ca339230132664c9124877" _materialPath="guid:013d461677af91548a619d5234951063" _boundsRadius="2.062" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Deck">
+		</node>
+		<node id="2" name="Deck">
 			<GameObject _schemaVersion="0" _name="Deck" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="-0.5,-0.15,3" _localRotation="0,0,0" _localScale="0.32,0.1,0.45" _attachOwner="None" _attachComponent="None" _meshID="guid:22b01794d4ec43359435a06beca868d8" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Hand">
+		</node>
+		<node id="3" name="Hand">
 			<GameObject _schemaVersion="0" _name="Hand" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0.5,-0.18,3" _localRotation="0,0,0" _localScale="0.6,0.04,0.45" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:e423c05c32192b5afc2938f4959de2fb" _boundsRadius="0.866" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

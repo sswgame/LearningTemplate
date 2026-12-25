@@ -84,7 +84,7 @@ namespace sw
 
     namespace
     {
-        struct CharacterAppearanceInternal
+        struct CharacterAppearanceCatalogInternal
         {
             // 뽑기 키: 슬롯이나 매개변수 이름 해시와 섞어서 키마다 다른 난수열을 쓴다.
             static constexpr uint64 kKeyBodyType  = 0x51ed2701a3c1b5e7ull;
@@ -169,12 +169,12 @@ namespace sw
 
                 bool readValue( const XMLNode& node, ValidationContext& context )
                 {
-                    CharacterAppearanceInternal::readValue( node, _def, context, _source );
+                    CharacterAppearanceCatalogInternal::readValue( node, _def, context, _source );
                     return true;
                 }
                 bool readEquip( const XMLNode& node, ValidationContext& context )
                 {
-                    CharacterAppearanceInternal::readEquip( node, _def, context, _source );
+                    CharacterAppearanceCatalogInternal::readEquip( node, _def, context, _source );
                     return true;
                 }
                 bool readSkinLayer( const XMLNode& node, ValidationContext& context )
@@ -494,7 +494,7 @@ namespace sw
         clear();
         const size_t errorCountBefore = context.getIssues().size();
         GameDataXML::reportRootAttributes( root, source, context );
-        (void)XMLCatalogEntryReader<CharacterAppearanceDef>::readRoot<&CharacterAppearanceInternal::readEntry>( _presetCatalog, root, "CharacterAppearance", context, source );
+        (void)XMLCatalogEntryReader<CharacterAppearanceDef>::readRoot<&CharacterAppearanceCatalogInternal::readEntry>( _presetCatalog, root, "CharacterAppearance", context, source );
         return context.getIssues().size() == errorCountBefore;
     }
 
@@ -506,7 +506,7 @@ namespace sw
             context.addError( "Appearance.RootUnknown", "%#: a preset asset needs a <CharacterAppearance> root, got <%#>", source._path, presetNode.getName() );
             return false;
         }
-        const CharacterAppearanceDef def = CharacterAppearanceInternal::readPreset( presetNode, context, source ); // 빠진 id 도 보고서에 남는다
+        const CharacterAppearanceDef def = CharacterAppearanceCatalogInternal::readPreset( presetNode, context, source ); // 빠진 id 도 보고서에 남는다
         if ( context.getIssues().size() != errorCountBefore )
             return false;
         // 같은 출처를 다시 읽으면(다시 내보낸 파일) 바꾸고, 다른 출처의 같은 id 는 load 처럼 겹침 오류로 거절해 먼저 것을 둔다.
@@ -518,7 +518,7 @@ namespace sw
 
     expected<void> CharacterAppearanceCatalog::writePresetToNode( const CharacterAppearanceDef& def, const XMLNode& outNode )
     {
-        using Internal = CharacterAppearanceInternal;
+        using Internal = CharacterAppearanceCatalogInternal;
         if ( def._id.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a preset needs an id" } );
         for ( const CharacterAppearanceSlotDef& slot : def._listSlot )
@@ -594,11 +594,11 @@ namespace sw
                 outMerged._schema = level._schema;
             if ( level._bodyProfile.empty() == false )
                 outMerged._bodyProfile = level._bodyProfile;
-            CharacterAppearanceInternal::replaceIfGiven( outMerged._listSkinLayer, level._listSkinLayer );
-            CharacterAppearanceInternal::replaceIfGiven( outMerged._listBodyType, level._listBodyType );
-            CharacterAppearanceInternal::replaceIfGiven( outMerged._listBodyShape, level._listBodyShape );
-            CharacterAppearanceInternal::replaceIfGiven( outMerged._listFace, level._listFace );
-            CharacterAppearanceInternal::replaceIfGiven( outMerged._listBody, level._listBody );
+            CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._listSkinLayer, level._listSkinLayer );
+            CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._listBodyType, level._listBodyType );
+            CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._listBodyShape, level._listBodyShape );
+            CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._listFace, level._listFace );
+            CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._listBody, level._listBody );
             for ( const TagID tag : level._tags.getTags() )
             {
                 outMerged._tags.addTag( tag );
@@ -624,13 +624,13 @@ namespace sw
     {
         if ( count <= 1 )
             return 0;
-        const uint32 key = CharacterAppearanceInternal::foldKey( keyHash );
+        const uint32 key = CharacterAppearanceCatalogInternal::foldKey( keyHash );
         return RandomMix::mix32( seed ^ RandomMix::mix32( key ) ) % count;
     }
 
     float32 CharacterAppearanceCatalog::pickUnit( uint32 seed, uint64 keyHash )
     {
-        const uint32 key = CharacterAppearanceInternal::foldKey( keyHash );
+        const uint32 key = CharacterAppearanceCatalogInternal::foldKey( keyHash );
         return RandomMix::toUnitFloat( RandomMix::mix32( seed ^ RandomMix::mix32( key ^ 0x68e31da4u ) ) );
     }
 
@@ -641,7 +641,7 @@ namespace sw
         vector<const CharacterAppearanceDef*> listChain;
         if ( mergeChain( id, merged, listChain ) == false )
             return false;
-        using Internal              = CharacterAppearanceInternal;
+        using Internal              = CharacterAppearanceCatalogInternal;
         outSpec                     = ExpandedAppearance{};
         outSpec._presetID           = id;
         outSpec._seed               = seed;

@@ -21,7 +21,7 @@ from .run_process import ProcessResult, run_process
 MOVE_LOCK_TIMEOUT_SECONDS = 10.0   # IDE 의 git 이 잠깐 잡은 index.lock 이 풀리기를 기다리는 시한
 
 
-def resolve_git_executable() -> str | None:
+def _resolve_git_executable() -> str | None:
     """
     시스템 PATH 및 Windows 기본 설치 폴더(Program Files, LocalAppData 등)에서 git 실행 파일(git.exe)을 찾습니다.
     (CMake Tools나 IDE 터미널 등 PATH 환경변수가 축소된 환경에서도 Git for Windows를 안정적으로 찾아냅니다.)
@@ -49,7 +49,7 @@ def ensure_git_on_path() -> str | None:
     git 실행 파일을 찾아 프로세스 환경변수(PATH)에 등록하고 실행 파일 경로를 반환합니다.
     (git을 찾지 못한 경우 None을 반환합니다.)
     """
-    git_path = resolve_git_executable()
+    git_path = _resolve_git_executable()
     if git_path is None:
         return None
 
@@ -73,7 +73,7 @@ def run_git(args: Sequence[str], *, cwd: Path | None = None) -> ProcessResult:
     저장소는 `cwd`(없으면 이 프로세스의 폴더)가 고른다 — 물려받은 `GIT_DIR` · `GIT_INDEX_FILE` · `GIT_WORK_TREE` 등은 `common/__init__.py` 가 프로세스
     시작에 떼어 두었다. Scripts 는 git 을 이 입구(또는 `run_git_in_hook_repository` · `run_git_bytes`)로만 부른다 — 린트 `code-patterns` 의 platformChains 가 subprocess 로 직접 부르는 것을 막는다.
     """
-    git_exe = resolve_git_executable() or "git"
+    git_exe = _resolve_git_executable() or "git"
     return run_process([git_exe, *args], cwd=cwd)
 
 
@@ -182,13 +182,13 @@ def run_git_in_hook_repository(args: Sequence[str], *, cwd: Path) -> ProcessResu
     물려받은 git 환경 변수를 그대로 둔 git — 커밋 훅 린트가 지금 커밋하는 인덱스를 볼 때만 쓴다. `git commit -a` · `git commit <경로>` 는 임시 인덱스를
     `GIT_INDEX_FILE` 로 넘기므로, 빼면 스테이지 목록 · 블롭이 커밋 내용과 어긋난다. 훅 밖에서는 `run_git` 과 같다.
     """
-    git_exe = resolve_git_executable() or "git"
+    git_exe = _resolve_git_executable() or "git"
     return run_process([git_exe, *args], cwd=cwd, environment=make_hook_environment())
 
 
 def run_git_bytes(args: Sequence[str], *, cwd: Path, input_bytes: bytes, hook_repository: bool) -> tuple[int, bytes, str]:
     """표준 입력을 넘기고 바이트 출력을 받는 git(`cat-file --batch`) — (종료 코드, 출력, 오류 글). 환경은 `hook_repository` 가 고른다(위 두 입구와 같은 뜻)."""
-    completed = subprocess.run([resolve_git_executable() or "git", *args], input=input_bytes, cwd=cwd, capture_output=True, check=False,
+    completed = subprocess.run([_resolve_git_executable() or "git", *args], input=input_bytes, cwd=cwd, capture_output=True, check=False,
                                env=make_hook_environment() if hook_repository else None)
     return completed.returncode, completed.stdout, completed.stderr.decode("utf-8", "replace")
 

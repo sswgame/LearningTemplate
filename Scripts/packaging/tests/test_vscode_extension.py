@@ -58,7 +58,7 @@ class VscodeExtensionTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             extension = write_extension(Path(folder))
             args = argparse.Namespace(mode="package", extension=[str(extension)], code=None, integration=False, skip_tests=True)
-            with mock.patch.object(vscode_extension, "find_code_executable", side_effect=AssertionError("VS Code 를 찾았다")):
+            with mock.patch.object(vscode_extension, "_find_code_executable", side_effect=AssertionError("VS Code 를 찾았다")):
                 self.assertEqual(VscodeExtensionCommand().run(ScriptContext(Path(folder)), args), 0)
             with zipfile.ZipFile(extension / "dist" / "demo-0.0.1.vsix") as archive:
                 self.assertIn("extension/LICENSE", archive.namelist())

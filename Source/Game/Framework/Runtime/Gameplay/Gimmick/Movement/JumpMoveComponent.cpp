@@ -2,12 +2,12 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/JumpMoveComponent.h"
 
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
-#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
+#include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -114,7 +114,7 @@ namespace sw
             return;
         }
         applyStage( _chainStage + 1 );
-        _windowStepsLeft = TickTurn::countIntervals( kTickInterval, _chainWindow, 1 );
+        _windowStepsLeft = TickSchedule::computeIntervalCount( kTickInterval, _chainWindow, 1 );
     }
 
     void JumpMoveComponent::startPound()
@@ -143,9 +143,9 @@ namespace sw
         const SceneComponent* const pScene = findOwnerScene();
         if ( pScene == nullptr )
             return;
-        const float3    origin = pScene->getWorldPosition() + float3{ 0.0f, JumpMoveComponentInternal::kProbeLift, 0.0f };
-        CharacterRayHit hit;
-        const bool      bHit = CharacterRayHit::raycast3D( manager, origin, float3{ 0.0f, -1.0f, 0.0f }, JumpMoveComponentInternal::kProbeLength, CharacterRayHit::kAllLayers, getOwner().getObjectID(), hit );
+        const float3       origin = pScene->getWorldPosition() + float3{ 0.0f, JumpMoveComponentInternal::kProbeLift, 0.0f };
+        CharacterHitResult hit;
+        const bool         bHit = CharacterHitResult::raycast3D( manager, origin, float3{ 0.0f, -1.0f, 0.0f }, JumpMoveComponentInternal::kProbeLength, CharacterHitResult::kAllLayers, getOwner().getObjectID(), hit );
         if ( bHit == false || hit._pObject == nullptr )
             return;
         GameObject* const       pObject = manager.findGameObjectByID( hit._pObject->getObjectID() );

@@ -139,7 +139,7 @@
 	<WaitUntil watch="Hologram.Reveal" target="Hologram" atLeast="1" timeoutFrames="600"/>
 	<!-- 거점 · 티켓 · 화물 -->
 	<WaitUntil watch="Object.Property" target="FrontPoint" key="CapturePointComponent._ownerTeam" equals="0" timeoutFrames="900"/>
-	<WaitUntil watch="Object.Property" target="Tickets" key="TicketBoardComponent._secondTickets" atMost="99" timeoutFrames="300"/>
+	<WaitUntil watch="Object.Property" target="Tickets" key="TicketCounterComponent._secondTickets" atMost="99" timeoutFrames="300"/>
 	<WaitUntil watch="Object.Property" target="Cart" key="PayloadComponent._distance" atLeast="1" timeoutFrames="300"/>
 	<!-- 6 자유도 우주선: 앞 · 옆 · 위로 병진하고 손을 놓으면 선다(중력에 떨어지지 않는다) -->
 	<Intent pawn="Fighter" move="0,1" frames="90"/>

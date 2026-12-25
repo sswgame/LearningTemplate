@@ -85,7 +85,7 @@ namespace sw::editor
         {
             const string                 targetName    = compiler.getTargetName();
             const string                 displayName   = targetName.empty() ? string{ SW_LOCKEY( "EdCommon", "LiveCodingAllModules" ) } : targetName;
-            const float32                duration      = compiler.getLastDurationSec();
+            const float32                duration      = compiler.getLastElapsedSeconds();
             EditorNotificationSubsystem& notifications = editor::getSubsystem<EditorNotificationSubsystem>();
 
             if ( state == BuildState::Success )

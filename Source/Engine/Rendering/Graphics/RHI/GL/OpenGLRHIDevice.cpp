@@ -584,10 +584,10 @@ namespace sw
         }
 
         // COHERENT 라 업로드에 복사한 바이트는 뒤에 낸 GL 명령에 보이고, 되읽기는 펜스가 신호한 뒤 GPU 가 쓴 바이트가 매핑에 보인다(flush · glMemoryBarrier 가 필요 없다).
-        if ( initializeTransferRing( _stagingRing, deviceDesc._stagingRingBytes, deviceDesc._stagingSoloMaxBytes, GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT,
+        if ( initializeTransferRing( _stagingRing, deviceDesc._stagingRingBytes, deviceDesc._stagingDedicatedMaxBytes, GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT,
                                      "_rhi._stagingRingMegabytes" ) == false )
             return false;
-        if ( initializeTransferRing( _readbackRing, deviceDesc._readbackRingBytes, deviceDesc._stagingSoloMaxBytes, GL_MAP_READ_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT,
+        if ( initializeTransferRing( _readbackRing, deviceDesc._readbackRingBytes, deviceDesc._stagingDedicatedMaxBytes, GL_MAP_READ_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT,
                                      "_rhi._readbackRingMegabytes" ) == false )
         {
             shutdownTransferRing( _stagingRing ); // _bInitialized 전이라 shutdownInternal 이 링을 지우지 않는다
@@ -817,7 +817,7 @@ namespace sw
         if ( ring._buffer == 0 )
             return;
         // 매핑된 버퍼를 지우면 매핑도 풀린다. 전송은 waitIdle(종료 2단계)이 모두 끝냈다.
-        deleteSoloBuffer( ring._solo );
+        deleteDedicatedBuffer( ring._solo );
         GLuint name = ring._buffer;
         glDeleteBuffers( 1, &name );
         getMemoryTracker().recordFree( RHIMemoryKey::makeDeviceObject( &ring ) );
@@ -1270,9 +1270,9 @@ namespace sw
         return true;
     }
 
-    void OpenGLRHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
+    void OpenGLRHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const
     {
-        _bindless.collectOccupancy( out );
+        _bindless.collectOccupancy( outValue );
     }
 
     void OpenGLRHIDevice::beginFrameInternal()
@@ -1298,7 +1298,7 @@ namespace sw
         _programCacheFile.saveIfDue( _programBinaries.getByteCount() ); // 실행 중에 죽어도 주기 앞까지의 컴파일이 남는다(R-13)
     }
 
-    void OpenGLRHIDevice::endFrameInternal( bool vsync, bool bPresent )
+    void OpenGLRHIDevice::endFrameInternal( bool bVsync, bool bPresent )
     {
         if ( _bInitialized == SW_FALSE )
             return;
@@ -1321,11 +1321,11 @@ namespace sw
             return;
         }
 
-        const int8 desired = vsync ? 1 : 0;
+        const int8 desired = bVsync ? 1 : 0;
         if ( _lastVsync != desired )
         {
             if ( _platformContext != nullptr )
-                _platformContext->setSwapInterval( vsync );
+                _platformContext->setSwapInterval( bVsync );
             _lastVsync = desired;
         }
 
@@ -1426,22 +1426,22 @@ namespace sw
         if ( ring._solo._buffer == 0 )
             return;
         ring._allocator.freeCompleted( completedSerial );
-        if ( ring._allocator.hasLiveSolo() )
+        if ( ring._allocator.hasLiveDedicated() )
             return;
-        deleteSoloBuffer( ring._solo );
+        deleteDedicatedBuffer( ring._solo );
     }
 
-    void OpenGLRHIDevice::deleteSoloBuffer( OpenGLSoloTransferBuffer& rSolo )
+    void OpenGLRHIDevice::deleteDedicatedBuffer( OpenGLDedicatedTransferBuffer& rSolo )
     {
         if ( rSolo._buffer == 0 )
             return;
         GLuint name = rSolo._buffer;
         glDeleteBuffers( 1, &name ); // 매핑된 버퍼를 지우면 매핑도 풀린다
         getMemoryTracker().recordFree( RHIMemoryKey::makeDeviceObject( &rSolo ) );
-        rSolo = OpenGLSoloTransferBuffer{};
+        rSolo = OpenGLDedicatedTransferBuffer{};
     }
 
-    RHISubmitResult OpenGLRHIDevice::attachSoloBuffer( OpenGLTransferRing& ring, RHIStagingSpan& span, const utf8* pCaller )
+    RHISubmitResult OpenGLRHIDevice::attachDedicatedBuffer( OpenGLTransferRing& ring, RHIStagingSpan& span, const utf8* pCaller )
     {
         // 버퍼를 만드는 동안만 컨텍스트를 빌린다. 바이트 복사(업로드)는 돌아간 뒤 컨텍스트 밖에서 한다.
         const ScopedOpenGLContext contextScope( this );
@@ -1452,8 +1452,8 @@ namespace sw
             SW_LOG_ERROR_ID( "OpenGL.GLContextCouldNot", "%#: the GL context could not be acquired to create a %#-byte single transfer buffer; submit again later", pCaller, sizeBytes );
             return RHISubmitResult::Busy;
         }
-        OpenGLSoloTransferBuffer& rSolo = ring._solo;
-        deleteSoloBuffer( rSolo ); // 할당기가 이미 돌려받았지만 아직 지우지 못한 앞 단독 버퍼
+        OpenGLDedicatedTransferBuffer& rSolo = ring._solo;
+        deleteDedicatedBuffer( rSolo ); // 할당기가 이미 돌려받았지만 아직 지우지 못한 앞 단독 버퍼
         rSolo._pMapped = createPersistentRingBuffer( sizeBytes, ring._mapFlags, rSolo._buffer );
         if ( rSolo._pMapped == nullptr )
         {
@@ -1492,9 +1492,9 @@ namespace sw
         // Busy 는 앞선 전송이 끝나거나 앞선 되읽기를 가져가면 비므로 호출자가 다시 제출한다.
         const RHISubmitResult submitResult = RHIStagingAllocator::allocateAndComplete( ring._allocator, _transferSerials, sizeBytes, "GL", pCaller, [this]()
         { return tryRetireFinishedTransfers(); }, outSpan );
-        if ( submitResult != RHISubmitResult::Accepted || outSpan.isSolo() == false )
+        if ( submitResult != RHISubmitResult::Accepted || outSpan.isDedicated() == false )
             return submitResult;
-        return attachSoloBuffer( ring, outSpan, pCaller );
+        return attachDedicatedBuffer( ring, outSpan, pCaller );
     }
 
     void OpenGLRHIDevice::retireFrameOnGPU()

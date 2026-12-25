@@ -23,9 +23,9 @@ namespace sw
              *        다시 켤 때까지 "안" 으로 남았다 — 언리얼 콜리전 끔 → EndOverlap · Godot `monitoring` 끔과 같게 나간다. 다시 켜지면 다음 갱신에서 진입한다.
              */
             template <typename T>
-            static void releaseInactive( GameObjectManager& manager, vector<ComponentHandle>& inoutScratch )
+            static void releaseInactive( GameObjectManager& manager, vector<ComponentHandle>& inoutListScratch )
             {
-                manager.forEachInactiveRegistered<T>( inoutScratch, [&manager]( T& zone )
+                manager.forEachInactiveRegistered<T>( inoutListScratch, [&manager]( T& zone )
                 { zone.releaseOccupants( manager ); } );
             }
 

@@ -12,7 +12,7 @@
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
@@ -93,11 +93,11 @@ namespace sw
                 SW_REQUIRE_TRUE( loadWeapons( _weapons, _projectiles ) );
                 SW_REQUIRE_TRUE( _scope.registerBorrowed<const WeaponCatalog>( &_weapons ) && _scope.registerBorrowed<const ProjectileCatalog>( &_projectiles ) );
             }
-            NetLinkValue link;
+            SceneNetContext link;
             link._pPeers  = &_peers;
             link._pRouter = &_router;
             link._role    = NetPeerRole::Server;
-            SW_REQUIRE_TRUE( _manager.getSubsystem<SceneNetLinkSubsystem>().link( link, 0 ) );
+            SW_REQUIRE_TRUE( _manager.getSubsystem<SceneNetContextSubsystem>().link( link, 0 ) );
             GameObject* pGameMode = _manager.createGameObject( hashed_string( "GameMode" ) );
             _pPlayer              = _manager.createGameObject( hashed_string( "Player" ) );
             linkScenePlayer( *pGameMode->addComponent<ShooterGameModeComponent>(), *_pPlayer );
@@ -122,7 +122,7 @@ namespace sw
         ~ShooterServerTestWorld()
         {
             _manager.endPlay();
-            _manager.getSubsystem<SceneNetLinkSubsystem>().unlink();
+            _manager.getSubsystem<SceneNetContextSubsystem>().unlink();
         }
 
         /** @brief 맞음 소리의 경고를 적습니다 — 사운드 이벤트 표가 없다. 오디오를 짓지 않는 서버 구성에는 경고도 없다. */

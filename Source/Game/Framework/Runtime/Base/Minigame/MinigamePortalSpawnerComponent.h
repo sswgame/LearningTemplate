@@ -8,7 +8,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/Data/Asset/PrefabAssetKind.h"
+#include "Engine/Data/Asset/PrefabAssetType.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -18,7 +18,7 @@ namespace sw
 {
     class GameObjectManager;
     class MinigameSubsystem;
-    struct MinigameDefinition;
+    struct MinigameDef;
 
     /**
      * @class MinigamePortalSpawnerComponent
@@ -42,7 +42,7 @@ namespace sw
         explicit MinigamePortalSpawnerComponent( GameObject& owner );
         ~MinigamePortalSpawnerComponent() override = default;
 
-        /** @brief 입구를 정의 목록 차례로 세웁니다(`Component::spawnDerived` — 복원의 시작이 같은 차례로 다시 세워 트리거 바디가 짝지어진다). 프리팹이 비었거나 스폰하지 못하면 오류를 남긴다. */
+        /** @brief 입구를 정의 목록 차례로 세웁니다(`Component::spawnChild` — 복원의 시작이 같은 차례로 다시 세워 트리거 바디가 짝지어진다). 프리팹이 비었거나 스폰하지 못하면 오류를 남긴다. */
         void onBeginPlay() override;
         /** @brief 세운 입구를 지웁니다. */
         void onEndPlay() override;
@@ -51,13 +51,13 @@ namespace sw
         float3 computeSlotPosition( int32 slot ) const;
 
     private:
-        /** @brief 세운 볼륨 종류입니다(파생 열쇠 `DerivedKey` 의 앞 칸 — 바꾸면 복원이 트리거 바디를 짝짓지 못한다). */
+        /** @brief 세운 볼륨 종류입니다(파생 열쇠 `SpawnedChildKey` 의 앞 칸 — 바꾸면 복원이 트리거 바디를 짝짓지 못한다). */
         static constexpr uint32 kPortalVolumeKind  = 0;
         static constexpr uint32 kPreloadVolumeKind = 1;
 
         /** @brief 프리팹 @p prefab 을 이름 @p pName 으로 @p definition 의 자리에 세우고 그 트리거 @p TTrigger 를 돌려줍니다. 지면 오류를 남기고 nullptr 입니다. */
         template <typename TTrigger>
-        [[nodiscard]] TTrigger* spawnVolume( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName, uint32 volumeKind, const MinigameDefinition& definition );
+        [[nodiscard]] TTrigger* spawnVolume( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName, uint32 volumeKind, const MinigameDef& definition );
         /** @brief 정의마다 입구(와 진입 동작 `minigame.preload` 를 넣은 미리 읽기 볼륨)를 세웁니다. */
         void spawnPortals( GameObjectManager& manager, const MinigameSubsystem& flow );
 

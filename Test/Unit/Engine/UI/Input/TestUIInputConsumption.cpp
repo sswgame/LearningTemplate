@@ -6,7 +6,7 @@
 #include "Engine/Platform/Input/Devices/MouseDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
-#include "Engine/Platform/Input/Map/InputTriggerRules.h"
+#include "Engine/Platform/Input/Map/InputTriggerEvaluator.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
 #include "Engine/UI/Input/UIInputConsumption.h"
 #include "Engine/UI/Input/UIInputRouter.h"
@@ -69,8 +69,8 @@ SW_TEST_CASE( UIInputConsumptionTest, FreeBindingKeepsTheActionVisible )
     scene.setKey( Key::Enter, true );
     scene._consumption.consumeAction( scene._map, scene._input, scene._action );
     SW_EXPECT_TRUE( scene.isConsumed() );
-    SW_EXPECT_TRUE( scene._consumption.isSlotConsumed( InputSlot::fromKey( Key::Enter ) ) );
-    SW_EXPECT_FALSE( scene._consumption.isSlotConsumed( InputSlot::fromKey( Key::Space ) ) );
+    SW_EXPECT_TRUE( scene._consumption.isSlotConsumed( InputKey::fromKey( Key::Enter ) ) );
+    SW_EXPECT_FALSE( scene._consumption.isSlotConsumed( InputKey::fromKey( Key::Space ) ) );
 
     scene.setKey( Key::Space, true );
     SW_EXPECT_FALSE( scene.isConsumed() );
@@ -84,8 +84,8 @@ SW_TEST_CASE( UIInputConsumptionTest, ChordConsumesOnlyTheTrigger )
     scene.setKey( Key::LeftShift, true );
     scene.setKey( Key::Tab, true );
     scene._consumption.consumeAction( scene._map, scene._input, scene._action );
-    SW_EXPECT_TRUE( scene._consumption.isSlotConsumed( InputSlot::fromKey( Key::Tab ) ) );
-    SW_EXPECT_FALSE( scene._consumption.isSlotConsumed( InputSlot::fromKey( Key::LeftShift ) ) );
+    SW_EXPECT_TRUE( scene._consumption.isSlotConsumed( InputKey::fromKey( Key::Tab ) ) );
+    SW_EXPECT_FALSE( scene._consumption.isSlotConsumed( InputKey::fromKey( Key::LeftShift ) ) );
 
     InputMap            gameMap;
     const hashed_string gameAction( "GameTab" );
@@ -100,7 +100,7 @@ SW_TEST_CASE( UIInputConsumptionTest, ChordConsumesOnlyTheTrigger )
 SW_TEST_CASE( UIInputConsumptionTest, MouseButtonEventLifetime )
 {
     UIConsumptionScene scene;
-    const InputSlot    slot = InputSlot::fromMouseButton( MouseButton::Left );
+    const InputKey    slot = InputKey::fromMouseButton( MouseButton::Left );
     UIPointerEvent     event;
     event._button = MouseButton::Left;
     event._kind   = UIPointerEventKind::Down;
@@ -121,7 +121,7 @@ SW_TEST_CASE( UIInputConsumptionTest, MouseButtonEventLifetime )
 SW_TEST_CASE( UIInputConsumptionTest, ConsumeSlotAndClear )
 {
     UIConsumptionScene scene;
-    const InputSlot    slot = InputSlot::fromKey( Key::Escape );
+    const InputKey    slot = InputKey::fromKey( Key::Escape );
     scene._consumption.consumeSlot( slot );
     scene._consumption.update( scene._input ); // 눌리지 않았으니 뗀 것으로 적힌다
     SW_EXPECT_TRUE( scene._consumption.isSlotConsumed( slot ) );

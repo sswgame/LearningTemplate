@@ -1,6 +1,6 @@
 /**
  * @file TileMapComponent.h
- * @brief 타일맵(`TileMapXMLData` 의 타일 레이어 + `.tileset.xml`)을 그리고 충돌 · 그림자 외곽선 · 이동 비용을 만드는 컴포넌트입니다.
+ * @brief 타일맵(`TileMapData` 의 타일 레이어 + `.tileset.xml`)을 그리고 충돌 · 그림자 외곽선 · 이동 비용을 만드는 컴포넌트입니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -19,7 +19,7 @@
 #include "Engine/World/Object/GameObject/Registry/PrimitiveComponent.h"
 #include "Engine/World/Physics/IPhysicsSceneFwd.h"
 #include "Engine/World/TileMap/TileGridUtil.h"
-#include "Engine/World/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileMapData.h"
 #include "Engine/World/TileMap/TileSetAsset.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -28,7 +28,7 @@ namespace sw
 {
 
     struct PhysicsShapeDesc2D;
-    struct TileMapXMLData;
+    struct TileMapData;
     class Material;
     class SceneComponent;
     class SpriteInstanceBatch;
@@ -78,7 +78,7 @@ namespace sw
         /** @brief `_tileMapPath` 의 맵과 그 타일셋을 읽습니다. 읽으면 true 입니다(배치 · 바디는 `rebuild` 가 만듭니다). */
         [[nodiscard]] bool loadTileMap();
         /** @brief 이미 읽은 데이터로 맵을 쓰게 합니다(테스트 · 절차 생성). @p pTileSet 이 nullptr 이면 맵을 쓰지 않습니다. */
-        void setTileMapData( const TileMapXMLData& map, shared_ptr<const TileSetAsset> pTileSet );
+        void setTileMapData( const TileMapData& map, shared_ptr<const TileSetAsset> pTileSet );
         /** @brief 청크마다의 스프라이트 배치를 (다시) 만들고 모든 칸 · 바디 · 외곽선을 맞춥니다. 바디는 그리기 배치와 따로 짓습니다. 읽지 않았거나 그리기 배치를 못 만들면 false 입니다. */
         bool rebuild();
         /** @brief 칸에 브러시를 칠합니다(빈 이름은 지우기). 그 칸과 이웃의 모습 · 바디 · 외곽선을 다시 맞춥니다. 모르는 브러시 · 맵 밖은 false 입니다. */
@@ -101,7 +101,7 @@ namespace sw
         /** @brief 청크 수입니다(배치를 만들지 않은 빈 청크 포함). */
         uint32 getChunkCount() const { return static_cast<uint32>( _listChunkBatch.size() ); }
         /** @brief 맵 데이터입니다. */
-        const TileMapXMLData& getTileMap() const { return _map; }
+        const TileMapData& getTileMap() const { return _map; }
         /** @brief 타일셋입니다. 읽기 전에는 빈 타일셋(브러시 없음)입니다. */
         const TileSetAsset& getTileSet() const;
 
@@ -153,7 +153,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Tile Map", DisplayName = "Tile Map", Tooltip = "Tile map XML whose tile layer is drawn" )
-        AssetRef<TileMapXMLData> _tileMapPath;
+        AssetRef<TileMapData> _tileMapPath;
         PROPERTY( Required, Category = "Tile Map", DisplayName = "Material", Tooltip = "Sprite material for the tiles (point filter or lit)" )
         AssetRef<Material> _materialPath;
         PROPERTY( DefaultName, Category = "Sorting", DisplayName = "Sorting Layer", Tooltip = "Sorting layer name from *.render2d.xml", NameSource = SortingLayer )
@@ -171,7 +171,7 @@ namespace sw
         uint8 _bGenerateColliders : 1;
 
         PROPERTY( Transient )
-        TileMapXMLData                 _map;      ///< 읽은 맵에 칠한 것을 얹은 것. 맵 파일과 칠한 칸에서 다시 선다
+        TileMapData                    _map;      ///< 읽은 맵에 칠한 것을 얹은 것. 맵 파일과 칠한 칸에서 다시 선다
         shared_ptr<const TileSetAsset> _pTileSet; ///< 읽은 타일셋(공유 캐시의 한 벌). 읽기 전이면 nullptr
         PROPERTY( Transient )
         TileChunkGrid _chunkGrid; ///< 칸 → 청크 배치

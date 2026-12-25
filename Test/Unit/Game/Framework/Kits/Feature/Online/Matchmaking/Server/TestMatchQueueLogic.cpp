@@ -10,7 +10,7 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchBackfillSink.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchSanctionSource.h"
-#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerAgent.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerRoster.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
@@ -20,7 +20,7 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "Game/Framework/Runtime/Online/Directory/Server/ServerRegistration.h"
-#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
@@ -70,15 +70,15 @@ namespace
         unordered_map<AccountID, int64> _mapStat{};     ///< 음수는 Missing 이다
         unordered_map<AccountID, int32> _mapRetained{}; ///< 올려 달라고 한 수이다
 
-        AccountStatLookup findStat( AccountID accountID, string_view /*statName*/, int64& outValue ) const override
+        AccountStatLookupResult findStat( AccountID accountID, string_view /*statName*/, int64& outValue ) const override
         {
             const auto loadedIt = _mapStat.find( accountID );
             if ( loadedIt == _mapStat.end() )
-                return AccountStatLookup::NotLoaded;
+                return AccountStatLookupResult::NotLoaded;
             if ( loadedIt->second < 0 )
-                return AccountStatLookup::Missing;
+                return AccountStatLookupResult::Missing;
             outValue = loadedIt->second;
-            return AccountStatLookup::Found;
+            return AccountStatLookupResult::Found;
         }
 
         void retainStats( AccountID accountID ) override { ++_mapRetained[accountID]; }
@@ -769,7 +769,7 @@ SW_TEST_CASE( MatchQueueLogicTest, GameServerAcceptsFromMatchRecordWithoutBus )
 {
     SoloWorld world; // 버스가 없다 — 배정 버스 메시지가 하나도 닿지 않는 경우(잃은 것과 같다)
     world.startWithGameServer( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
-    MatchServerAgent agent;
+    MatchServerRoster agent;
     agent.initialize( kGameID, 100, test::MatchmakingTestPolicy::makeAgent() );
     agent.startReading( &world._server._router );
 
@@ -841,7 +841,7 @@ SW_TEST_CASE( MatchQueueLogicTest, MatchRecordWriteFailureEndsAsNoServer )
     SW_EXPECT_LOG( "MatchQueueLogic.MatchRecordWriteFailed" );
     SoloWorld world;
     world.startWithGameServer( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
-    MatchServerAgent agent;
+    MatchServerRoster agent;
     agent.initialize( kGameID, 100, test::MatchmakingTestPolicy::makeAgent() );
     agent.startReading( &world._server._router );
     world._server._faultCache._bFailMatchRecord = SW_TRUE;
@@ -878,7 +878,7 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsReachTheGameServerSeat )
 {
     SoloWorld world;
     world.startWithGameServer( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "duel", 1 ) } );
-    MatchServerAgent agent;
+    MatchServerRoster agent;
     agent.initialize( kGameID, 100, test::MatchmakingTestPolicy::makeAgent() );
     agent.startReading( &world._server._router );
 
@@ -893,7 +893,7 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsReachTheGameServerSeat )
     agent.update( kNow + Duration::fromMilliseconds( 1 ) );
     world._server.poll( kNow + Duration::fromMilliseconds( 1 ) );
 
-    const MatchSeat* const pSeat = agent.findSeat( kAlice );
+    const MatchPlayerSlot* const pSeat = agent.findSeat( kAlice );
     SW_REQUIRE_NOT_NULL( pSeat );
     SW_REQUIRE_EQUAL( size_t( 1 ), pSeat->_listSetting.size() );
     SW_EXPECT_TRUE( pSeat->_listSetting[0]._value == "2" );
@@ -905,7 +905,7 @@ SW_TEST_CASE( MatchQueueLogicTest, RefusedConnectReadsMatchListAtOnce )
 {
     SoloWorld world; // 버스가 없다 — 배정 버스 메시지를 잃은 것과 같다
     world.startWithGameServer( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
-    MatchServerAgent agent;
+    MatchServerRoster agent;
     agent.initialize( kGameID, 100, test::MatchmakingTestPolicy::makeAgent() );
     agent.startReading( &world._server._router );
     agent.update( kNow ); // 첫 읽기 — 목록이 아직 없다. 다음 주기는 1 초 뒤이다
@@ -938,7 +938,7 @@ SW_TEST_CASE( MatchQueueLogicTest, BackfillSenderFillsServerFromDescriptor )
     descriptor._address   = "10.0.0.5";
     descriptor._port      = 7100;
     descriptor._portCount = 1;
-    MatchServerAgent  agent; // 이 테스트는 자리를 꺼내지 않는다(빈 슬롯을 직접 적는다)
+    MatchServerRoster  agent; // 이 테스트는 자리를 꺼내지 않는다(빈 슬롯을 직접 적는다)
     MatchBackfillSink sender;
     agent.initialize( kGameID, 100, test::MatchmakingTestPolicy::makeAgent() );
     sender.initialize( &world._serverB._queue, &agent, descriptor );
@@ -1013,7 +1013,7 @@ SW_TEST_CASE( MatchQueueLogicTest, MatchesOfDifferentModesKeepTheirOwnRecords )
 {
     SoloWorld world;
     world.startWithGameServer( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "duel" ), MatchQueueTestUtil::makeMode( "arena" ) } );
-    MatchServerAgent agent;
+    MatchServerRoster agent;
     agent.initialize( kGameID, 100, test::MatchmakingTestPolicy::makeAgent() );
     agent.startReading( &world._server._router );
 
@@ -1197,7 +1197,7 @@ SW_TEST_CASE( MatchQueueLogicTest, StoreSanctionSourceReadsActiveBan )
     ServiceSanctionState  state;
     state._arrUntil[ServiceSanctionKind::MatchBan] = kNow + Duration::fromMilliseconds( 100 );
     ServiceTransaction transaction;
-    ServiceSanction::stageWrite( transaction, kBob, state );
+    ServiceSanctionStore::stageWrite( transaction, kBob, state );
     SW_REQUIRE_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
 
     MatchSanctionSink   sink;
@@ -1503,7 +1503,7 @@ SW_TEST_CASE( MatchQueueLogicTest, SeatTakenFromTheBusStaysTakenAfterTheRecord )
     MetricRegistry   gameMetrics;
     ServerBusReadLog gameReadLog( gameMetrics );
     const ServerBus  gameFront( gameBus, gameReadLog );
-    MatchServerAgent agent;
+    MatchServerRoster agent;
     agent.initialize( kGameID, 100, test::MatchmakingTestPolicy::makeAgent() );
     agent.startReading( &world._serverA._router );
     ServerDescriptor descriptor;
@@ -1535,7 +1535,7 @@ SW_TEST_CASE( MatchQueueLogicTest, OlderRosterDoesNotReplaceTheNewerSeat )
 {
     SoloWorld world;
     world.startWithGameServer( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
-    MatchServerAgent agent;
+    MatchServerRoster agent;
     agent.initialize( kGameID, 100, test::MatchmakingTestPolicy::makeAgent() );
     agent.startReading( &world._server._router );
 
@@ -1552,10 +1552,10 @@ SW_TEST_CASE( MatchQueueLogicTest, OlderRosterDoesNotReplaceTheNewerSeat )
 
     agent.update( kNow + Duration::fromMilliseconds( 11 ) ); // 두 기록을 한 번에 읽는다
     world._server.poll( kNow + Duration::fromMilliseconds( 11 ) );
-    MatchSeat aliceSeat;
+    MatchPlayerSlot aliceSeat;
     SW_REQUIRE_TRUE( agent.takeSeat( kAlice, aliceSeat ) );
     SW_EXPECT_EQUAL( listNewer[0]._assignment._matchID, aliceSeat._matchID );
-    MatchSeat bobSeat;
+    MatchPlayerSlot bobSeat;
     SW_REQUIRE_TRUE( agent.takeSeat( kBob, bobSeat ) ); // 옛 경기에만 있는 계정은 그 자리 그대로다
     SW_EXPECT_EQUAL( listOlder[0]._assignment._matchID, bobSeat._matchID );
     agent.shutdown();
@@ -1566,7 +1566,7 @@ SW_TEST_CASE( MatchQueueLogicTest, LeftPlayerSeatIsBackfilledOnce )
 {
     SoloWorld world;
     world.startWithGameServer( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
-    MatchServerAgent agent;
+    MatchServerRoster agent;
     agent.initialize( kGameID, 100, test::MatchmakingTestPolicy::makeAgent() );
     agent.startReading( &world._server._router );
     ServerDescriptor descriptor;
@@ -1609,7 +1609,7 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbyOwnerIsOwnerOnlyInItsOwnMatch )
 {
     SoloWorld world;
     world.startWithGameServer( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
-    MatchServerAgent agent;
+    MatchServerRoster agent;
     agent.initialize( kGameID, 100, test::MatchmakingTestPolicy::makeAgent() );
     agent.startReading( &world._server._router );
     ServerDescriptor descriptor;
@@ -1639,7 +1639,7 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbyOwnerIsOwnerOnlyInItsOwnMatch )
     SW_EXPECT_FALSE( sender.isMatchOwner( kBob, kAlice ) );
     SW_EXPECT_FALSE( sender.isMatchOwner( kAlice, kDave ) ); // 다른 경기의 사람
     SW_EXPECT_TRUE( sender.isMatchOwner( kCarol, kDave ) );
-    MatchSeat seat;
+    MatchPlayerSlot seat;
     SW_REQUIRE_TRUE( agent.takeSeat( kAlice, seat ) );
     SW_EXPECT_FALSE( sender.isMatchOwner( kAlice, kBob ) );
     agent.shutdown();
@@ -1691,7 +1691,7 @@ SW_TEST_CASE( MatchQueueLogicTest, AcceptedPlayersNeverExceedTheSeats )
 {
     SoloWorld world;
     world.startWithGameServer( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
-    MatchServerAgent agent;
+    MatchServerRoster agent;
     agent.initialize( kGameID, 100, test::MatchmakingTestPolicy::makeAgent() );
     agent.startReading( &world._server._router );
     ServerDescriptor descriptor;
@@ -1715,7 +1715,7 @@ SW_TEST_CASE( MatchQueueLogicTest, AcceptedPlayersNeverExceedTheSeats )
     SW_EXPECT_EQUAL( 4, agent.getExpectedCount() );
 
     // 맵이 두 사람만 받는다 — 앞 경기는 자리를 새 경기에 넘겼다. 정원은 디렉터리에 올릴 설명에도 실린다.
-    sender.setSeatCapacity( 2 );
+    sender.setPlayerCapacity( 2 );
     SW_EXPECT_EQUAL( 2, descriptor._capacity );
     SW_EXPECT_EQUAL( 2, agent.getExpectedCount() );
     SW_EXPECT_FALSE( agent.isAccepted( kAlice ) );

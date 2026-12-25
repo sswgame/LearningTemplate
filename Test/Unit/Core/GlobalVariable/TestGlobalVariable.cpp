@@ -608,7 +608,7 @@ SW_TEST_CASE( GlobalVariableTest, UnregisterDuringBroadcastAsserts )
     SW_REQUIRE_TRUE( manager.registerVariable( "gv_testBroadcastOther", otherValue, int32{ 2 }, "", "", "Other" ) );
     sw::GlobalVariableInfo* pWatched = manager.findVariable( "gv_testBroadcastWatched" );
     SW_REQUIRE_NOT_NULL( pWatched );
-    const sw::Subscription subscription = pWatched->registerOnValueChanged( SW_DELEGATE_FUNCTION( sw::GlobalVariableChangedDelegate, &unregisterOtherModuleOnValueChanged ) );
+    const sw::Subscription subscription = pWatched->registerValueChanged( SW_DELEGATE_FUNCTION( sw::GlobalVariableChangedDelegate, &unregisterOtherModuleOnValueChanged ) );
 
     s_pManagerToUnregisterFrom = &manager;
     {

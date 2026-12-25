@@ -59,7 +59,7 @@ namespace sw
                 { return static_cast<float64>( profiler.getLastFrameCount( slot ) ); }, outValue );
             }
             /** @brief 시간 구간의 지난 프레임 합(마이크로초)입니다. 잠금 대기(`RT.Bindless.lockWait`)처럼 드물게 열리는 구간을 시나리오가 남긴다. */
-            [[nodiscard]] static bool tryGetScopeMicros( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetScopeMicroseconds( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 return tryGetSlot( query, false, []( const FrameProfilerSubsystem& profiler, uint32 slot )
                 { return static_cast<float64>( profiler.getLastFrameNanos( slot ) ) / constant::time::kNanosecondsPerMicrosecond; }, outValue );
@@ -75,7 +75,7 @@ namespace sw
 
     SW_AUTOMATION_QUERY_WATCH( profileCount, "Profile.Count", "Last folded frame's sum of the profile counter named key (0 while the profiler is off - gpu.timings on)", &ProfileCounterWatchesInternal::tryGetCount, false, true, Render );
     SW_AUTOMATION_QUERY_WATCH( profileScopeMicros, "Profile.ScopeMicros", "Last folded frame's total microseconds of the profile time scope named key (0 while the profiler is off - gpu.timings on)",
-                               &ProfileCounterWatchesInternal::tryGetScopeMicros, false, true, Render );
+                               &ProfileCounterWatchesInternal::tryGetScopeMicroseconds, false, true, Render );
     SW_AUTOMATION_QUERY_WATCH( profileScopeCalls, "Profile.ScopeCalls", "Last folded frame's number of times the profile time scope named key opened (0 while the profiler is off - gpu.timings on)",
                                &ProfileCounterWatchesInternal::tryGetScopeCalls, false, true, Render );
 } // namespace sw

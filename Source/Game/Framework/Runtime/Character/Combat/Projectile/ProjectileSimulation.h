@@ -178,7 +178,7 @@ namespace sw
     public:
         virtual ~IProjectileWorld() = default;
         /** @brief @p projectile 의 유도 대상(`_target`)의 겨눌 점입니다. 대상이 없거나 맞힐 수 없으면 false 입니다(그 걸음은 곧게 간다). 기본은 유도하지 않는 세계입니다. */
-        virtual bool findTargetPoint( const ProjectileState& /*projectile*/, float3& /*outPoint*/ ) const { return false; }
+        virtual bool tryGetTargetPoint( const ProjectileState& /*projectile*/, float3& /*outPoint*/ ) const { return false; }
         /** @brief @p from → @p to 선분에서 가장 먼저 닿는 것입니다. `hasHit` 인 대상과 쏜 쪽은 쓰는 쪽의 규칙대로 건너뜁니다. 닿은 것이 없으면 false 입니다. */
         virtual bool sweep( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const = 0;
         /** @brief 맞음 @p hit 의 표면 반응 줄(`ProjectileHit` 사건, 탄 태그 조건)입니다. 기본은 표면 반응이 없는 세계입니다. */
@@ -187,9 +187,9 @@ namespace sw
             return nullptr;
         }
         /** @brief @p position 의 물리 필드(물 · 바람 · 저중력)입니다. 없으면 false 입니다. */
-        virtual bool sampleField( const float3& /*position*/, PhysicsFieldSample& /*outSample*/ ) const { return false; }
+        virtual bool trySampleField( const float3& /*position*/, PhysicsFieldSample& /*outSample*/ ) const { return false; }
         /** @brief 오브젝트 @p objectID 의 월드 행렬입니다. 없어진 오브젝트면 false 입니다(박힌 탄도 사라진다). */
-        virtual bool findAnchorTransform( uint64 /*objectID*/, float4x4& /*outWorld*/ ) const { return false; }
+        virtual bool tryGetAnchorTransform( uint64 /*objectID*/, float4x4& /*outWorld*/ ) const { return false; }
     };
 
     /**
@@ -256,7 +256,7 @@ namespace sw
 
         const vector<ProjectileState>& getProjectiles() const { return _listProjectile; }
         /** @brief 쓰는 쪽이 탄을 고칩니다(유도 대상 바꾸기 · 반사 · 맞아서 끝내기). 끝낸 탄은 `removeDead` 나 다음 `step` 이 뺍니다. */
-        vector<ProjectileState>& accessProjectiles() { return _listProjectile; }
+        vector<ProjectileState>& getMutableProjectiles() { return _listProjectile; }
         uint32                   getNextID() const { return _projectileIDAllocator.getNextValue(); }
 
         /**

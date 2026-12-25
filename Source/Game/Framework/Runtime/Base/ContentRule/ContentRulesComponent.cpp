@@ -191,7 +191,7 @@ namespace sw
     {
         const GameObjectManager* const pManager = getOwner().getManager();
         // 방 설정 초안은 이 클라이언트의 것이다 — 값은 매치 서버가 다시 검사한다.
-        return _bRoomDraft || pManager == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager );
+        return _bRoomDraft || pManager == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager );
     }
 
     void ContentRulesComponent::mirrorFlags()

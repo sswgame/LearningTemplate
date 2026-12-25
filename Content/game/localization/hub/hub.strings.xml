@@ -963,17 +963,17 @@
 		</entry>
 		<entry key="Hub.ChannelNormal" source="Town square">
 			<origins>
-				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineCounterComponent.cpp</item>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Hub.ChannelPvp" source="Open combat">
 			<origins>
-				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineCounterComponent.cpp</item>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Hub.ChannelVeteran" source="Veterans">
 			<origins>
-				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineCounterComponent.cpp</item>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Hub.RemovedForAbuse" source="You were removed from the room for abusive behavior.">
@@ -2863,7 +2863,7 @@
 				<item>game/maps/velmora/vale.scene.xml</item>
 			</origins>
 		</entry>
-		<entry key="마을 씨앗" source="마을 씨앗" context="AdventureTomeBoardComponent._regionName">
+		<entry key="마을 씨앗" source="마을 씨앗" context="CodexBoardComponent._regionName">
 			<origins>
 				<item>game/maps/hub/hub.scene.xml</item>
 			</origins>

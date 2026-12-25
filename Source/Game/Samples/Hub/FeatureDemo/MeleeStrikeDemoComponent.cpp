@@ -49,7 +49,7 @@ namespace sw
         const float3       feet = pRoot->getWorldPosition();
         vector<AIStimulus> listStimulus;
         vector<Component*> listKey;
-        AIStimulusSourceComponent::gatherStimuli( *pManager, pOwn->getTeam(), feet, _reach, 1.0f, listStimulus, listKey );
+        AIStimulusSourceComponent::collectStimuli( *pManager, pOwn->getTeam(), feet, _reach, 1.0f, listStimulus, listKey );
 
         const GameObject* pTarget         = nullptr;
         float32           nearestDistance = _reach;

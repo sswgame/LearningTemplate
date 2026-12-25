@@ -65,7 +65,7 @@ namespace
             if ( boundary == GameInstanceBoundary::Ended )
                 _queuedCount = 0;
         }
-        const utf8* findGameInstanceState() const override { return _queuedCount == 0 ? nullptr : "queued items"; }
+        const utf8* findGameInstanceStateName() const override { return _queuedCount == 0 ? nullptr : "queued items"; }
     };
 
     /** @brief 하나만 재정의한 서브시스템입니다 — 어느 수명으로도 등록할 수 없다. */
@@ -82,7 +82,7 @@ namespace
     public:
         SW_SUBSYSTEM_NAME( "ScopeUndeclaredInstance" );
         void                resetGameInstanceState( GameInstanceBoundary boundary ) override { (void)boundary; }
-        const utf8*         findGameInstanceState() const override { return nullptr; }
+        const utf8*         findGameInstanceStateName() const override { return nullptr; }
     };
 
     /** @brief 표지(`SubsystemSimulationStateRequired`)를 두는 기반과, 선언을 빠뜨린 파생 · 선언한 파생입니다(`GameInstanceSubsystem` 과 같은 모양). */
@@ -559,12 +559,12 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, CollectsInitializedSubsystemsOfMoun
     SW_EXPECT_TRUE( listSubsystem[1] == &instance );
 
     instance._queuedCount = 3;
-    SW_EXPECT_TRUE( listSubsystem[1]->findGameInstanceState() != nullptr );
+    SW_EXPECT_TRUE( listSubsystem[1]->findGameInstanceStateName() != nullptr );
     for ( Subsystem* const pSubsystem : listSubsystem )
     {
         pSubsystem->resetGameInstanceState( GameInstanceBoundary::Ended );
     }
-    SW_EXPECT_TRUE( listSubsystem[1]->findGameInstanceState() == nullptr );
+    SW_EXPECT_TRUE( listSubsystem[1]->findGameInstanceStateName() == nullptr );
 }
 
 /**

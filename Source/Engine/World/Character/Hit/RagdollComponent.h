@@ -90,7 +90,7 @@ namespace sw
         /** @brief 물리 에셋 경로를 바꿉니다(바디를 다시 만듭니다). */
         void setPhysicsAssetPath( string_view path );
         /** @brief 물리 에셋입니다(없으면 nullptr). */
-        const PhysicsAsset* getPhysicsAsset() const { return _asset.get(); }
+        const PhysicsAsset* findPhysicsAsset() const { return _asset.get(); }
         /** @brief 만든 바디들을 반환합니다(시작 전이거나 에셋이 없으면 비어 있습니다). */
         const PhysicsRagdoll& getRagdoll() const { return _ragdoll; }
         /** @brief 지금 상태입니다. */
@@ -111,9 +111,9 @@ namespace sw
         /** @brief 부분 래그돌을 끝내고 `_blendBack` 동안 애니메이션으로 섞어 돌아갑니다. */
         void stopPartialRagdoll();
         /** @brief 바디가 가라앉았는지입니다(래그돌 상태에서 모든 바디가 `_sleepSpeed` 보다 느리게 `_sleep` 동안). */
-        bool isAsleep() const { return _bAsleep; }
+        bool isSleeping() const { return _bAsleep; }
         /** @brief 치명 사건(`GameObjectEvents::_fatalHitReceived`)에서 래그돌로 넘어가는지입니다. 쓰러짐을 치명 사건으로 넘기는 쪽(체력 원천)이 데이터를 확인할 때 씁니다. */
-        bool isRagdollOnFatalHit() const { return _bRagdollOnFatalHit; }
+        bool isRagdollOnFatalHitEnabled() const { return _bRagdollOnFatalHit; }
         /**
          * @brief 기상입니다. 오브젝트를 골반 아래로 옮겨 기상 클립(엎드림이나 누움에 따라)의 첫 자세에 맞추고, 래그돌 자세에서 그 클립으로 섞어 돌아갑니다.
          * @return 래그돌이 아니거나 기상 클립이 없으면 false 를 반환합니다.

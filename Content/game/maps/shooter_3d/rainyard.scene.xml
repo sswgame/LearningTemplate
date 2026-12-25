@@ -8,9 +8,9 @@
 	     하늘(Sky)은 흐린 날의 그러데이션이다 — 스카이 라이트가 이것을 걸러 젖은 땅과 웅덩이에 비춘다(하늘이 없으면 환경 반사가 앰비언트 색 하나라 빗방울 링이 보이지 않는다).
 	     천정보다 지평선이 밝아 비스듬히 보는 젖은 면이 밝게 비치고, 링이 노멀을 흔들면 비치는 높이가 달라져 무늬가 드러난다. 구름 층은 두지 않는다(시간에 흐르는 무늬가 사진에 섞인다).
 	     적은 나오지 않는다(게임 모드의 스폰 표만 rainyard.spawns.xml — 예산 0). 길을 막는 엄폐물 Cover_10 (0, 1, -12) 은 뺀다(Cover_6 (4, 0.6, -4) 은 패드 옆이라 둔다). -->
-	<entities>
-		<entity id="37" _op="Remove" />
-		<entity id="51" name="ShooterGameMode">
+	<gameObjects>
+		<node id="37" _op="Remove" />
+		<node id="51" name="ShooterGameMode">
 			<GameObject _schemaVersion="0" _name="ShooterGameMode" _bActive="true">
 				<_listComponent>
 					<ShooterGameModeComponent _localID="13246353635651928858" _componentName="ShooterGameModeComponent"
@@ -61,8 +61,8 @@
 					</ShooterGameModeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="300" name="DirtPad">
+		</node>
+		<node id="300" name="DirtPad">
 			<GameObject _schemaVersion="0" _name="DirtPad" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0.01,-12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="Dirt" _mass="0">
@@ -76,22 +76,22 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.011,0" _localRotation="0,0,0" _localScale="3,1,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="PlaneDense" _materialPath="guid:957c306f190d4c88aa615b3e1b90ef94" _boundsRadius="3" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="301" name="StoneGround">
+		</node>
+		<node id="301" name="StoneGround">
 			<GameObject _schemaVersion="0" _name="StoneGround" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="-3.5,0.004,-12" _localRotation="0,0,0" _localScale="3,1,4" _attachOwner="None" _attachComponent="None" _meshID="PlaneDense" _materialPath="guid:952f4ad9eb6f433abc3a46e1b31032a5" _boundsRadius="3" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="302" name="Puddle">
+		</node>
+		<node id="302" name="Puddle">
 			<GameObject _schemaVersion="0" _name="Puddle" _bActive="true">
 				<_listComponent>
 					<WaterBodyComponent _localID="5729965392566960456" _localPosition="0,0.04,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _shape="Lake" _materialPath="guid:1546675df109d0a941207e13ed3a21b6" _size="3,4" _cellSize="0.5" _shallowColor="0.506,0.547,0.547,0.25" _deepColor="0.349,0.41,0.437,0.6" _deepDepth="2" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="303" name="MudPad">
+		</node>
+		<node id="303" name="MudPad">
 			<GameObject _schemaVersion="0" _name="MudPad" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0.01,-4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="Mud" _mass="0">
@@ -105,8 +105,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.011,0" _localRotation="0,0,0" _localScale="3,1,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="PlaneDense" _materialPath="guid:4318d5b5973d4f06bd5623c7b2f74fb3" _boundsRadius="3" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="304" name="Walker">
+		</node>
+		<node id="304" name="Walker">
 			<GameObject _schemaVersion="0" _name="Walker" _bActive="true">
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="16,0.05,-18" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
@@ -117,24 +117,24 @@
 					<GroundSurfaceComponent _localID="15610695408950179667" _probeLength="0.6" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="305" name="Weather">
+		</node>
+		<node id="305" name="Weather">
 			<GameObject _schemaVersion="0" _name="Weather" _bActive="true">
 				<_listComponent>
 					<GameStateComponent _localID="6673597520240684436" />
-					<WeatherDirectorComponent _localID="3377167033740769073" _weatherDataPath="guid:f4d756b52a404f1b90e435883e0c93c3" _startWeather="clear" _seed="7" />
+					<WeatherComponent _localID="3377167033740769073" _weatherDataPath="guid:f4d756b52a404f1b90e435883e0c93c3" _startWeather="clear" _seed="7" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="306" name="Sky">
+		</node>
+		<node id="306" name="Sky">
 			<GameObject _schemaVersion="0" _name="Sky" _bActive="true">
 				<_listComponent>
 					<SkyComponent _localID="14376368575749838118" _zenithColor="0.42,0.45,0.5,1" _horizonColor="0.78,0.8,0.82,1" _groundColor="0.16,0.15,0.14,1" _intensity="1" _horizonExponent="2" _mode="Gradient" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 비 오는 마당 — 렌즈에 맺히는 물방울. -->
-		<entity id="307" name="LensWater">
+		<node id="307" name="LensWater">
 			<GameObject _schemaVersion="0" _name="LensWater" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _blendRadius="0" _blendWeight="1" _priority="0">
@@ -148,9 +148,9 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 빗마당 동쪽 처마 — 그 아래에서는 물이 새는 유리 너머로 본다. -->
-		<entity id="308" name="LeakingPane">
+		<node id="308" name="LeakingPane">
 			<GameObject _schemaVersion="0" _name="LeakingPane" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="8,1.5,-16" _blendRadius="0" _blendWeight="1" _priority="0">
@@ -164,6 +164,6 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

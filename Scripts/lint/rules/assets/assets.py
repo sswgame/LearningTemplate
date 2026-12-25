@@ -145,7 +145,7 @@ ASSET_MARK = "contentBrowser.asset."
 SEARCH_MARK = "contentBrowser.search"
 
 
-def find_opened_folder_references(relative_path: str, text: str) -> list[Reference]:
+def _find_opened_folder_references(relative_path: str, text: str) -> list[Reference]:
     """
     시나리오가 `content.open <폴더>` 로 연 폴더에서 이름으로 고르는 에셋(`contentBrowser.asset.<이름>` 마크, 검색 칸에 친 파일 이름)을 `<폴더>/<이름>` 참조로 냅니다.
     폴더는 남아 명령 줄 검사를 통과해도 그 이름의 파일이 다른 폴더로 옮겨졌으면 여기서 걸린다. 점이 없는 검색 글(`zzz` · 이름 일부)은 파일 이름이 아니라 보지 않는다.
@@ -179,9 +179,9 @@ class ReferencePart(RulePart):
                 '<EditorClick mark="contentBrowser.search"/>\n<EditorText value="zzz"/>\n<EditorKey key="Ctrl+A"/>\n<EditorText value="crate.mesh"/>\n'
                 '<!-- <EditorClick mark="contentBrowser.asset.comment.mesh"/> -->\n<EditorDrag mark="contentBrowser.asset.crate.mesh" toMark="sceneView.canvas"/>\n'
                 '<EditorClick mark="sceneView.canvas"/>\n<EditorText value="renamed.mesh"/>\n</Scenario>\n')
-        found = [(reference.line, reference.path) for reference in find_opened_folder_references("Content/a/x.scenario.xml", text)]
+        found = [(reference.line, reference.path) for reference in _find_opened_folder_references("Content/a/x.scenario.xml", text)]
         assert found == [(7, "game/p/models/crate.mesh"), (9, "game/p/models/crate.mesh")], found   # 연 폴더 앞 마크 · 점 없는 검색 글 · 주석 · 검색 칸 밖 글은 보지 않는다
-        assert find_opened_folder_references("Content/a/x.xml", text) == []
+        assert _find_opened_folder_references("Content/a/x.xml", text) == []
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         """
@@ -205,7 +205,7 @@ class ReferencePart(RulePart):
         def open_references(**options: Any) -> Facts:
             return open_facts(self.root, "assets-references", [__file__, str(self.root / CONFIG_PATH), str(table_path), str(self.root / RULES_PATH)], list_referrer,
                              lambda path, text: [[reference.line, reference.field, reference.start, reference.end, reference.path]
-                                                 for reference in extract_references(path, text, config) + find_opened_folder_references(path, text)],
+                                                 for reference in extract_references(path, text, config) + _find_opened_folder_references(path, text)],
                              map_key=map_key, read_texts=lambda list_path: read_staged_texts(self.root, list_path),
                              contribute=lambda _, list_row: [row[4] for row in list_row if row[1] not in config.list_write_target_field], **options)
 
@@ -233,7 +233,7 @@ AUTOMATION_FOLDER = "automation"   # 시나리오 접미사의 형식 폴더 —
 CHECKED_DOUBLE_EXTENSIONS = (".xml", ".json")   # 이중 접미사(`.x.xml`)가 형식을 말하는 끝 확장자 — 그 밖(`foo.v2.png`)은 이름의 점일 수 있다
 
 
-def find_placement_problem(path: str, table: Mapping[str, Any]) -> str | None:
+def _find_placement_problem(path: str, table: Mapping[str, Any]) -> str | None:
     """
     콘텐츠 뿌리 아래 파일 하나의 자리 문제(없으면 None) — `Content/<도메인>/<형식 폴더>/…`. 개발 뿌리는 뿌리가 곧 도메인이다(`Content_Dev/<형식 폴더>/…`). 도메인은 한 마디(`engine` · `common` · `game`)이고
     미니게임 이름은 형식 폴더 뒤 상대 경로에 든다. 형식 폴더는 표의 이름, 접미사가 표에 있으면 그 폴더,
@@ -275,7 +275,7 @@ class PlacementPart(RulePart):
 
     def find_problems(self, list_path: list[str]) -> dict[str, str]:
         table = read_table(self.root, CONTENT_FOLDERS_FILE)
-        return {path: problem for path in list_path if (problem := find_placement_problem(path, table))}
+        return {path: problem for path in list_path if (problem := _find_placement_problem(path, table))}
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         list_path = scope.select(CONTENT_FOLDERS)
@@ -298,12 +298,12 @@ class PlacementPart(RulePart):
                      "Content/game/maps/p/a.scene.xml", "Content/game/data/p/a.xml", "Content/game/game.pack.xml", "Content/game/models/p/a.mirrortable.xml",
                      "Content_Dev/automation/p/x/a.scene.xml", "Content_Dev/automation/engine/a.scenario.xml", "Content_Dev/maps/a.scene.xml", "Content_Dev/dev.pack.xml", "Content_Raw/dev/textures/a.png", "Content/engine/textures/test/a.sprite.xml", "Content/game/input/p/a.input.xml", "Content/common/sounds/a.ogg",
                      "Content/game/maps/p/a.scene.xml.meta"]
-        assert [path for path in list_pass if find_placement_problem(path, table)] == [], [find_placement_problem(path, table) for path in list_pass]
+        assert [path for path in list_pass if _find_placement_problem(path, table)] == [], [_find_placement_problem(path, table) for path in list_pass]
         list_fail = ["Content/common/data/a.input.xml", "Content/engine/character/a.xml", "Content/game/p/maps/a.scene.xml", "Content/game/stuff/p/a.xml",
                      "Content/common/data/a.unknown.xml", "Content/game/input/p/a.scene.xml", "Content/game/data/dlc_w/a.input.xml", "Content/game/data/p/a.settings.xml",
                      "Content_Raw/common/data/a.png", "Content_Raw/game/maps/p/a.png", "Content/game/textures_raw/p/a.png",
                      "Content/game/automation/p/x/a.scene.xml", "Content_Dev/maps/a.input.xml", "Content_Dev/stuff/a.xml"]
-        assert all(find_placement_problem(path, table) for path in list_fail), [(path, find_placement_problem(path, table)) for path in list_fail]
+        assert all(_find_placement_problem(path, table) for path in list_fail), [(path, _find_placement_problem(path, table)) for path in list_fail]
 
 
 SETTINGS_PREFIX = "Content/engine/settings/"   # 설정 표 — 파일 이름이 코드의 표 이름이다
@@ -311,13 +311,13 @@ JOINED_WORD_LENGTH = 3   # 이보다 짧은 낱말은 아무 이름이나 나누
 SHORT_WORDS = ("ui", "2d", "3d")
 
 
-def make_joined_pattern(set_word: AbstractSet[str]) -> re.Pattern[str]:
+def _make_joined_pattern(set_word: AbstractSet[str]) -> re.Pattern[str]:
     """낱말 둘 이상이 그대로 이어진 글."""
     list_word = sorted({word for word in set_word if len(word) >= JOINED_WORD_LENGTH} | set(SHORT_WORDS))
     return re.compile("(?:" + "|".join(map(re.escape, list_word)) + "){2,}")
 
 
-def find_joined_words(meta_path: str, set_single: AbstractSet[str], joined: re.Pattern[str]) -> list[str]:
+def _find_joined_words(meta_path: str, set_single: AbstractSet[str], joined: re.Pattern[str]) -> list[str]:
     """
     곁 `.meta` @p meta_path 의 에셋 이름에서 붙여 쓴 토막들. `.meta` 가 있는 것만 보면 임포트 산출물이 빠진다 — 산출물 이름은 원본이 정한다.
     형식 접미사(첫 `.` 뒤)는 이름이 아니다.
@@ -330,7 +330,7 @@ def find_joined_words(meta_path: str, set_single: AbstractSet[str], joined: re.P
     return [token for token in dict.fromkeys(list_token) if token not in set_single and joined.fullmatch(token)]
 
 
-def make_name_words(table: Mapping[str, object]) -> tuple[set[str], set[str]]:
+def _make_name_words(table: Mapping[str, object]) -> tuple[set[str], set[str]]:
     """이름 표의 (나누는 데 쓰는 낱말, 그대로 낱말인 것). `_scopedWords` 는 뒤에만 넣는다 — 빠지면 `footprint` 를 `foot` + `print` 로 붙여 썼다고 보고,
     나누는 낱말에 넣으면 `physicssettings` 같은 지금 이름까지 새로 걸린다."""
     set_word = {word for key, list_word in table["_words"].items() if key != "_comment" for word in list_word}
@@ -346,20 +346,20 @@ class SnakeCasePart(RulePart):
         list_path = [path for path in scope.select(CONTENT_FOLDERS) if path.endswith(META_EXTENSION)]
         if not list_path:
             return []
-        set_word, set_known = make_name_words(read_table(self.root, NAMING_WORDS_FILE))
+        set_word, set_known = _make_name_words(read_table(self.root, NAMING_WORDS_FILE))
         set_single = {word for key, list_word in read_table(self.root, CONTENT_FOLDERS_FILE)["_singleWords"].items() if key != "_comment" for word in list_word}
-        joined = make_joined_pattern(set_word)
+        joined = _make_joined_pattern(set_word)
         return [f"{path.removesuffix(META_EXTENSION)}: 이름의 '{token}' 은 붙여 쓴 낱말이다 — `move-asset` 으로 낱말을 `_` 로 나눈다(한 낱말이면 {CONTENT_FOLDERS_FILE} 의 _singleWords)"
-                for path in list_path for token in find_joined_words(path, set_known | set_single, joined)]
+                for path in list_path for token in _find_joined_words(path, set_known | set_single, joined)]
 
     def self_check(self) -> None:
         set_word = {"common", "tree", "hub", "match", "ability", "gate", "data", "break", "point"}
-        assert make_name_words({"_words": {"a": ["foot", "print"]}, "_scopedWords": {"_comment": "", "footprint": {}}}) == ({"foot", "print"}, {"foot", "print", "footprint"})
-        joined = make_joined_pattern(set_word)
+        assert _make_name_words({"_words": {"a": ["foot", "print"]}, "_scopedWords": {"_comment": "", "footprint": {}}}) == ({"foot", "print"}, {"foot", "print", "footprint"})
+        joined = _make_joined_pattern(set_word)
         map_expected = {"Content_Raw/common/models/commontree_1.gltf.meta": ["commontree"], "Content/game/hubmatch/abilitygate3d.scene.xml.meta": ["hubmatch", "abilitygate3d"],
                         "Content_Raw/common/models/common_tree_1.gltf.meta": [], "Content/game/data/a.datagate.xml.meta": [], "Content/common/models/commontree_1/commontree_1.prefab.xml": [],
                         "Content/engine/settings/hubmatch.xml.meta": [], "Content/game/data/breakpoint.xml.meta": []}
-        found = {path: find_joined_words(path, set_word | {"breakpoint"}, joined) for path in map_expected}
+        found = {path: _find_joined_words(path, set_word | {"breakpoint"}, joined) for path in map_expected}
         assert found == map_expected, found
 
 
@@ -369,7 +369,7 @@ GUID_TOKEN = re.compile(r"(?<![0-9a-fA-F])[0-9a-f]{32}(?![0-9a-fA-F])")
 LAYERS = frozenset({"engine", "common", "editor", "game", DEVELOPMENT_DOMAIN})   # 에셋 id 의 첫 마디. 원본 · 작업 사본 같은 역할 도메인은 층이 아니다
 
 
-def find_layer_problem(source: str, target: str) -> str | None:
+def _find_layer_problem(source: str, target: str) -> str | None:
     """층 @p source 의 파일이 층 @p target 의 에셋을 가리켜도 되는지(안 되면 까닭). 방향은 `_layerReferences` 의 `_comment` 가 말한다."""
     if source == target or target == "engine" or source == DEVELOPMENT_DOMAIN:
         return None
@@ -410,15 +410,15 @@ class LayerPart(RulePart):
             set_target.discard(asset_id.lower())
             for target_id in sorted(set_target):
                 target = target_id.split("/", 1)[0]
-                problem = find_layer_problem(source, target) if target in LAYERS else None
+                problem = _find_layer_problem(source, target) if target in LAYERS else None
                 if problem:
                     list_problem.append(f"{path}: {target_id} — {problem}")
         return list_problem
 
     def self_check(self) -> None:
-        assert [find_layer_problem(source, target) for source, target in (("game", "engine"), ("game", "common"), ("game", "game"), ("common", "common"), ("editor", "common"),
+        assert [_find_layer_problem(source, target) for source, target in (("game", "engine"), ("game", "common"), ("game", "game"), ("common", "common"), ("editor", "common"),
                                                                          ("dev", "game"), ("dev", "editor"))] == [None] * 7
-        assert all(find_layer_problem(source, target) for source, target in (("engine", "common"), ("common", "game"), ("engine", "game"), ("editor", "game"), ("common", "editor"),
+        assert all(_find_layer_problem(source, target) for source, target in (("engine", "common"), ("common", "game"), ("engine", "game"), ("editor", "game"), ("common", "editor"),
                                                                             ("game", "editor"), ("game", "dev"), ("engine", "dev")))
 
 
@@ -426,7 +426,7 @@ CATALOG_TABLE_FILE = "Content/engine/settings/datacatalogreferences.xml"
 CATALOG_ROOT = re.compile(r'kXMLRootName\s*=\s*"(\w+)"')
 
 
-def find_missing_cooked_rows(map_root: Mapping[str, list[str]], table_text: str) -> list[str]:
+def _find_missing_cooked_rows(map_root: Mapping[str, list[str]], table_text: str) -> list[str]:
     set_cooked = set(re.findall(r'<Cooked root="(\w+)"', table_text))
     return [f"{path}: 카탈로그 루트 <{root}> 에 `<Cooked root>` 줄이 {CATALOG_TABLE_FILE} 에 없다 — 첫 읽기가 XMLCatalog.RootNotCooked 로 실패한다"
             for path, list_root in map_root.items() for root in list_root if root not in set_cooked]
@@ -443,10 +443,10 @@ class CookedRootPart(RulePart):
         return CATALOG_ROOT.findall(file.text) if "XMLCatalog<" in file.text else []
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
-        return find_missing_cooked_rows(found,read_text(self.root / CATALOG_TABLE_FILE) or "") if found else []
+        return _find_missing_cooked_rows(found,read_text(self.root / CATALOG_TABLE_FILE) or "") if found else []
 
     def self_check(self) -> None:
-        assert len(find_missing_cooked_rows({"a.h": ["A", "B"]}, '<Cooked root="A"/>')) == 1
+        assert len(_find_missing_cooked_rows({"a.h": ["A", "B"]}, '<Cooked root="A"/>')) == 1
 
 
 class AssetsRule(LintRule):

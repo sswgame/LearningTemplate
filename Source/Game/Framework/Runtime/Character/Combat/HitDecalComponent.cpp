@@ -8,7 +8,7 @@
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Visual/Component/DecalComponent.h"
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Environment/SurfaceReaction/SurfaceReactionSubsystem.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -29,17 +29,17 @@ namespace sw
         struct HitDecalComponentInternal
         {
             /** @brief 움직이는 것(캐릭터 · 손에 든 무기 · 키네마틱)을 뚫고 처음 닿는 움직이지 않는 면입니다(언리얼 WorldStatic 광선). 강체가 없는 지형 · 타일은 움직이지 않는다. */
-            static bool castToStatic( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 reach, uint64 ignoreObjectID, vector<PhysicsCastHit3D>& inoutScratch,
-                                      CharacterRayHit& outSurface )
+            static bool traceStaticSurface( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 reach, uint64 ignoreObjectID, vector<PhysicsCastHit3D>& inoutListScratch,
+                                            CharacterHitResult& outSurface )
             {
                 const IPhysicsScene3D* pScene = manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D();
                 if ( pScene == nullptr )
                     return false;
                 PhysicsQueryFilter filter;
                 filter._ignoreUserData = ignoreObjectID;
-                inoutScratch.clear();
-                (void)pScene->raycastAll( origin, float3{ direction }.normalize(), reach, filter, inoutScratch ); // 가까운 순서다
-                for ( const PhysicsCastHit3D& hit : inoutScratch )
+                inoutListScratch.clear();
+                (void)pScene->raycastAll( origin, float3{ direction }.normalize(), reach, filter, inoutListScratch ); // 가까운 순서다
+                for ( const PhysicsCastHit3D& hit : inoutListScratch )
                 {
                     const GameObject*         pObject = hit._userData != 0 ? manager.findGameObjectByID( hit._userData ) : nullptr;
                     const RigidBodyComponent* pBody   = pObject != nullptr ? pObject->getComponent<RigidBodyComponent>() : nullptr;
@@ -77,15 +77,15 @@ namespace sw
         _hitSubscription = GameObjectEvents::listen<&HitDecalComponent::handleHit>( *this, &GameObjectEvents::_hitReceived );
     }
 
-    bool HitDecalComponent::findSurface( const GameObjectManager& manager, const HitInfo& hit, float32 reach, uint64 ignoreObjectID, vector<PhysicsCastHit3D>& inoutScratch,
-                                         CharacterRayHit& outSurface )
+    bool HitDecalComponent::findSurface( const GameObjectManager& manager, const HitInfo& hit, float32 reach, uint64 ignoreObjectID, vector<PhysicsCastHit3D>& inoutListScratch,
+                                         CharacterHitResult& outSurface )
     {
         if ( hit._bIs2D )
             return false;
         const bool bDirected = hit._direction.getLengthSquared() > MathUtil::kEpsilon;
-        if ( bDirected && HitDecalComponentInternal::castToStatic( manager, hit._point, hit._direction, reach, ignoreObjectID, inoutScratch, outSurface ) )
+        if ( bDirected && HitDecalComponentInternal::traceStaticSurface( manager, hit._point, hit._direction, reach, ignoreObjectID, inoutListScratch, outSurface ) )
             return true;
-        return HitDecalComponentInternal::castToStatic( manager, hit._point, float3{ 0.0f, -1.0f, 0.0f }, reach, ignoreObjectID, inoutScratch, outSurface );
+        return HitDecalComponentInternal::traceStaticSurface( manager, hit._point, float3{ 0.0f, -1.0f, 0.0f }, reach, ignoreObjectID, inoutListScratch, outSurface );
     }
 
     void HitDecalComponent::handleHit( const HitInfo& hit )
@@ -96,7 +96,7 @@ namespace sw
             return;
         GameObject&              owner    = getOwner();
         GameObjectManager* const pManager = findMutableManager();
-        CharacterRayHit          surface;
+        CharacterHitResult       surface;
         const bool               bCanShow = pManager != nullptr && ContentRulesComponent::isBloodShown( pManager );
         if ( bCanShow == false || findSurface( *pManager, hit, _reach, owner.getObjectID(), _listCastScratch, surface ) == false )
             return; // 튈 면이 닿지 않는다(허공 · 움직이는 것)

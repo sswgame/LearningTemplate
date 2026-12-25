@@ -271,7 +271,7 @@ namespace sw
 
     bool CultureInfo::tryParsePluralKeyword( string_view keyword, PluralCategory& outCategory )
     {
-        return tryFindEnumIf( [keyword]( PluralCategory category )
+        return tryGetEnumIf( [keyword]( PluralCategory category )
         { return keyword == CultureInfoInternal::kArrCategoryName[category]; }, outCategory );
     }
 

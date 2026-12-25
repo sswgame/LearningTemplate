@@ -39,14 +39,14 @@ namespace
             return motor;
         }
 
-        static void run( sw::PlatformerMotor2D& motor, const sw::PlatformTileMap& map, float32 moveX, int32 tickCount, bool& outAlwaysGrounded )
+        static void run( sw::PlatformerMotor2D& motor, const sw::PlatformTileMap& map, float32 moveX, int32 tickCount, bool& outbAlwaysGrounded )
         {
             sw::PlatformerInput input;
             input._move = sw::float2{ moveX, 0.0f };
             for ( int32 tick = 0; tick < tickCount; ++tick )
             {
                 motor.update( map, input, sw::GameSeconds{ kStep } );
-                outAlwaysGrounded = outAlwaysGrounded && motor.isGrounded();
+                outbAlwaysGrounded = outbAlwaysGrounded && motor.isGrounded();
             }
         }
     };

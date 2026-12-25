@@ -65,7 +65,7 @@ def _scenario(name: str) -> str:
     return f"{PAIR_SCENARIO_FOLDER}/{name}.scenario.xml"
 
 
-def make_online_config(kits: tuple[str, ...], accounts: tuple[tuple[str, str], ...], server_name: str) -> dict:
+def _make_online_config(kits: tuple[str, ...], accounts: tuple[tuple[str, str], ...], server_name: str) -> dict:
     """저장소의 허브 온라인 설정에서 @p kits 만 남긴 사본. @p accounts 는 시드 계정의 이름 · 비밀번호, @p server_name 은 게임 접속 티켓이 가리키는 서버다. 배정받는 주소는 비운다."""
     config = require_config((get_project_root() / HUB_SERVER_CONFIG).with_suffix(".online.json"))
     del config[_OnlineField._publicAddress]
@@ -74,12 +74,12 @@ def make_online_config(kits: tuple[str, ...], accounts: tuple[tuple[str, str], .
     account = map_kit["account"]
     account[_AccountField._ticketKeySecretEnvironment] = _TICKET_KEY_ENVIRONMENT
     account[_AccountField._listSeedTestAccount] = [{_SeedField._loginName: name, _SeedField._password: password} for name, password in accounts]
-    account[_AccountField._login][ScriptMember.LoginPolicy._sharedAttemptLimit] = _SHARED_ATTEMPT_LIMIT
+    account[_AccountField._login][ScriptMember.LoginSettings._sharedAttemptLimit] = _SHARED_ATTEMPT_LIMIT
     map_kit["gameConnect"].update({_GameConnectField._ticketKeySecretEnvironment: _TICKET_KEY_ENVIRONMENT, _GameConnectField._serverName: server_name})
     return config
 
 
-def write_server(out_dir: Path, name: str, game_port: int, service_port: int, online_config: dict, store: dict, cache: dict) -> Path:
+def _write_server(out_dir: Path, name: str, game_port: int, service_port: int, online_config: dict, store: dict, cache: dict) -> Path:
     """저장소의 허브 서버 설정에서 포트 · 저장소 · 캐시를 바꾼 사본 `<name>.json` 과 옆 온라인 설정을 쓴다. 서버 설정 경로를 돌려준다."""
     server_config = require_config(get_project_root() / HUB_SERVER_CONFIG)
     del server_config[_ServerField._adminServicePort]  # 관리 서비스를 열지 않는다 - 고정 포트는 나란히 도는 서버와 겹친다
@@ -135,8 +135,8 @@ def _run_mmo(argument: argparse.Namespace) -> int:
         server_exe, client_exe = list_exe
         game_port, service_port = free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM)
         accounts = (_MMO_ACCOUNT, *((account, f"{account}_pw_1") for _, account in _MMO_PAWN_CLIENTS))
-        online_config = make_online_config(("account", "gameConnect"), accounts, _MMO_SERVER_NAME)
-        server_config = write_server(group.out_dir, "Hub", game_port, service_port, online_config, {_StoreField._driver: "memory"}, {_CacheField._driver: "memory"})
+        online_config = _make_online_config(("account", "gameConnect"), accounts, _MMO_SERVER_NAME)
+        server_config = _write_server(group.out_dir, "Hub", game_port, service_port, online_config, {_StoreField._driver: "memory"}, {_CacheField._driver: "memory"})
         # 서버 진행 저장소는 서버 설정의 온라인 저장소(`_mapStore` 의 memory — 저장소 계약 `ServiceStore`)라 실행마다 새 진행으로 시작한다
         # (한 서버 실행 안의 저장 → 재접속 읽기는 같은 저장소를 지난다). 사용자 데이터 폴더도 실행마다 빈 폴더로 옮겨 다른 서버 파일이 섞이지 않게 한다.
         server_user_data = group.out_dir / "server_userdata"
@@ -398,7 +398,7 @@ class _CacheServer(socketserver.ThreadingTCPServer):
 
 def make_match_online_configs(accounts: tuple[tuple[str, str], ...], server_kind: str) -> tuple[dict, dict]:
     """저장소 · 캐시를 나눠 가지는 (허브 서버, 매치 서버)의 온라인 설정. 허브는 배정받는 서버가 아니다(`_publicAddress` 없음) - 매치 서버만 디렉터리에 선다."""
-    hub, match = make_online_config(_MATCH_KITS, accounts, _MMO_SERVER_NAME), make_online_config(_MATCH_KITS, (), f"{_MATCH_SERVER_ID:016x}")
+    hub, match = _make_online_config(_MATCH_KITS, accounts, _MMO_SERVER_NAME), _make_online_config(_MATCH_KITS, (), f"{_MATCH_SERVER_ID:016x}")
     for config, is_game_server in ((hub, False), (match, True)):
         config[_OnlineField._topology] = "MultiServer"
         del config[_OnlineField._mapKit]["directory"][ScriptMember.ServerDirectoryKitConfig._channel]  # 채널을 쓰지 않는다
@@ -414,8 +414,8 @@ def _start_match_servers(group: MultiProcessSession, server_exe: Path, cache_ser
     cache = {_CacheField._driver: "resp", _CacheField._endpoint: f"127.0.0.1:{cache_server.server_address[1]}?prefix=netpair:"}
     hub_port, hub_service_port = free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM)
     hub_online, match_online = make_match_online_configs(accounts, server_kind)
-    hub_config = write_server(group.out_dir, "Hub", hub_port, hub_service_port, hub_online, store, cache)
-    match_config = write_server(group.out_dir, "Match", free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM), match_online, store, cache)
+    hub_config = _write_server(group.out_dir, "Hub", hub_port, hub_service_port, hub_online, store, cache)
+    match_config = _write_server(group.out_dir, "Match", free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM), match_online, store, cache)
     list_server = []
     for name, config, list_extra in (("hub", hub_config, []), ("match", match_config, [app_arguments.variable("gv_firstMinigame", minigame), *match_arguments])):
         user_data = group.out_dir / f"{name}_userdata"

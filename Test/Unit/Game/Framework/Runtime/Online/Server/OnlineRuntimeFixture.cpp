@@ -60,5 +60,5 @@ namespace sw::test
         return _runtime.initialize( std::move( settings ), serverNow );
     }
 
-    SW_REGISTER_ONLINE_SERVER_KIT( TestLoginServerKit, "testLogin" );
+    SW_GAME_REGISTER_ONLINE_SERVER_KIT( TestLoginServerKit, "testLogin" );
 } // namespace sw::test

@@ -1,7 +1,7 @@
 // RagdollHitImpulseTest: 죽인 맞음 하나는 래그돌에 충격을 한 번 준다 — 맞음 사건과 치명 사건이 어느 차례로 와도(nogpu, 에셋 없음. 충격은 쌓인 채 본다).
 #include "pch.h"
 
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Character/Hit/RagdollComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -57,8 +57,8 @@ SW_TEST_CASE( RagdollHitImpulseTest, FatalThenHitGivesOneImpulse )
     SW_REQUIRE_NOT_NULL( pRagdoll );
     manager.beginPlay();
     const HitInfo hit = Util::makeFatalHit();
-    CharacterRayHit::deliverFatalHit( *pObject, hit ); // 체력 원천이 receiveHit 안에서 바로 쓰러뜨린 차례
-    CharacterRayHit::deliverHit( *pObject, hit );
+    CharacterHitResult::deliverFatalHit( *pObject, hit ); // 체력 원천이 receiveHit 안에서 바로 쓰러뜨린 차례
+    CharacterHitResult::deliverHit( *pObject, hit );
     SW_EXPECT_TRUE( pRagdoll->getState() == RagdollState::Ragdoll );
     SW_EXPECT_NEAR( 40.0f, RagdollTestAccess::sumPendingImpulseZ( *pRagdoll ), 1.0e-4f );
     manager.endPlay();
@@ -74,8 +74,8 @@ SW_TEST_CASE( RagdollHitImpulseTest, HitThenFatalGivesOneImpulse )
     SW_REQUIRE_NOT_NULL( pRagdoll );
     manager.beginPlay();
     const HitInfo hit = Util::makeFatalHit();
-    CharacterRayHit::deliverHit( *pObject, hit );
-    CharacterRayHit::deliverFatalHit( *pObject, hit );
+    CharacterHitResult::deliverHit( *pObject, hit );
+    CharacterHitResult::deliverFatalHit( *pObject, hit );
     SW_EXPECT_TRUE( pRagdoll->getState() == RagdollState::Ragdoll );
     SW_EXPECT_NEAR( 40.0f, RagdollTestAccess::sumPendingImpulseZ( *pRagdoll ), 1.0e-4f );
     manager.endPlay();

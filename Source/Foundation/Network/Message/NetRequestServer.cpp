@@ -125,7 +125,7 @@ namespace sw
     void NetRequestServer::setPrincipal( StreamConnectionHandle handle, uint64 principalID )
     {
         ScopedLock<mutex> lock{ _mutex };
-        _mapPrincipal[handle.packed()] = principalID;
+        _mapPrincipal[handle.getPacked()] = principalID;
     }
 
     void NetRequestServer::sendResponse( StreamConnectionHandle handle, uint64 requestID, NetRequestStatus status, const uint8* pBody, int32 bodySize )
@@ -158,7 +158,7 @@ namespace sw
         if ( reader.hasFailed() )
             return;
         ScopedLock<mutex> lock{ _mutex };
-        const auto        found = _mapSerialByRequest.find( RequestKey{ handle.packed(), requestID } );
+        const auto        found = _mapSerialByRequest.find( RequestKey{ handle.getPacked(), requestID } );
         if ( found != _mapSerialByRequest.end() )
             _mapInFlight[found->second]._bCancelled = SW_TRUE;
     }
@@ -201,7 +201,7 @@ namespace sw
             return admission;
         }
         const auto handlerFound  = _mapHandler.find( header._method );
-        int32&     inFlightCount = _mapInFlightCount[handle.packed()];
+        int32&     inFlightCount = _mapInFlightCount[handle.getPacked()];
         if ( handlerFound == _mapHandler.end() || inFlightCount >= _settings->_maxInFlightPerConnection )
         {
             admission._action      = RequestAdmission::Action::Reply;
@@ -209,7 +209,7 @@ namespace sw
             return admission;
         }
         admission._function                       = handlerFound->second;
-        const auto                 principalFound = _mapPrincipal.find( handle.packed() );
+        const auto                 principalFound = _mapPrincipal.find( handle.getPacked() );
         const uint64               principalID    = principalFound != _mapPrincipal.end() ? principalFound->second : 0;
         const MonotonicNanoseconds now            = _pClock->now();
         InFlight                   inFlight;
@@ -218,7 +218,7 @@ namespace sw
         if ( header._key.isValid() )
         {
             const bool bPrincipal = principalID != 0;
-            inFlight._scope       = makeScopeKey( bPrincipal ? principalID : handle.packed(), header._key, header._method, bPrincipal == false );
+            inFlight._scope       = makeScopeKey( bPrincipal ? principalID : handle.getPacked(), header._key, header._method, bPrincipal == false );
             auto found            = _mapIdempotency.find( inFlight._scope );
             if ( found == _mapIdempotency.end() )
             {
@@ -265,15 +265,15 @@ namespace sw
             inFlight._bIdempotent = SW_TRUE;
         }
         ++inFlightCount;
-        _mapSerialByRequest[RequestKey{ handle.packed(), header._requestID }] = inFlight._token._serial;
-        NetRequestContext& context                                            = admission._context;
-        context._token                                                        = inFlight._token;
-        context._idempotencyKey                                               = header._key;
-        context._traceID                                                      = header._traceID;
-        context._principalID                                                  = principalID;
-        context._deadline                                                     = inFlight._deadline;
-        context._pBody                                                        = header._pPayload;
-        context._bodySize                                                     = header._payloadSize;
+        _mapSerialByRequest[RequestKey{ handle.getPacked(), header._requestID }] = inFlight._token._serial;
+        NetRequestContext& context                                               = admission._context;
+        context._token                                                           = inFlight._token;
+        context._idempotencyKey                                                  = header._key;
+        context._traceID                                                         = header._traceID;
+        context._principalID                                                     = principalID;
+        context._deadline                                                        = inFlight._deadline;
+        context._pBody                                                           = header._pPayload;
+        context._bodySize                                                        = header._payloadSize;
         _mapInFlight.emplace( inFlight._token._serial, inFlight );
         return admission;
     }
@@ -372,8 +372,8 @@ namespace sw
     {
         // 처리 중 기록은 지우지 않는다 — 처리기가 나중에 답하면 멱등 기억이 남아 재접속한 재시도가 받는다. 연결별 수 · 주체만 지운다.
         ScopedLock<mutex> lock{ _mutex };
-        _mapInFlightCount.erase( handle.packed() );
-        _mapPrincipal.erase( handle.packed() );
+        _mapInFlightCount.erase( handle.getPacked() );
+        _mapPrincipal.erase( handle.getPacked() );
     }
 
     void NetRequestServer::update()
@@ -443,8 +443,8 @@ namespace sw
 
     void NetRequestServer::releaseInFlightLocked( const InFlight& inFlight )
     {
-        _mapSerialByRequest.erase( RequestKey{ inFlight._token._handle.packed(), inFlight._token._requestID } );
-        const auto foundCount = _mapInFlightCount.find( inFlight._token._handle.packed() );
+        _mapSerialByRequest.erase( RequestKey{ inFlight._token._handle.getPacked(), inFlight._token._requestID } );
+        const auto foundCount = _mapInFlightCount.find( inFlight._token._handle.getPacked() );
         if ( foundCount != _mapInFlightCount.end() && --foundCount->second <= 0 )
             _mapInFlightCount.erase( foundCount );
     }

@@ -17,8 +17,8 @@
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
+#include "Engine/Rendering/Graphics/View/FrameSkipSubsystem.h"
 #include "Engine/Rendering/Graphics/View/RenderViewSettings.h"
-#include "Engine/Rendering/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
 #include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
@@ -112,19 +112,19 @@ namespace sw
         }
         IRHIDevice& device = pRHI->getDevice();
         _packetBuilder->initialize( device, &engine::getSubsystem<TaskSubsystem>() );
-        // 주 렌더러만 하는 일의 상대 — 화면 밖 씬 렌더러는 걸지 않는다(`FrameRendererHost`). initialize 앞이다(파이프라인 로드가 렌더 타깃을 공개한다).
-        FrameRendererHost host{};
+        // 주 렌더러만 하는 일의 상대 — 화면 밖 씬 렌더러는 걸지 않는다(`FrameRendererDependencies`). initialize 앞이다(파이프라인 로드가 렌더 타깃을 공개한다).
+        FrameRendererDependencies host{};
         host._pProfiler        = &engine::getSubsystem<FrameProfilerSubsystem>();
         host._pExtensions      = engine::findSubsystem<RenderExtensionRegistrySubsystem>();
         host._pRenderTargets   = engine::findSubsystem<RenderTargetRegistrySubsystem>();
         host._pRenderDebug     = engine::findSubsystem<RenderDebugRegistrySubsystem>();
         host._pPixelInspector  = engine::findSubsystem<GPUPixelInspectorSubsystem>();
-        host._pSimulationOnly  = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>();
+        host._pSimulationOnly  = engine::findSubsystem<FrameSkipSubsystem>();
         host._pPinnedMaterials = &engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
 
         const RenderSettings& render = engine::getSubsystem<EngineConfig>()._render;
         host._pPinnedMaterials->setQualityCap( render._materialQualityLevel, render._maxShaderLOD ); // 단계가 바뀌면 onConfigReloaded 가 다시 넣는다
-        _frameRenderer->linkHost( host );
+        _frameRenderer->linkDependencies( host );
         // 커맨드라인이 주 출력의 보기 모드를 정했으면 여기서 받는다(에디터 씬 뷰는 툴바가 따로 정한다).
         // 모드가 아닌 값(`Count` 표식, 에디터 · 콘솔이 숫자로 넣은 범위 밖 값)은 Lit 으로 바꾸지 않고 기동을 멈춘다 — 검증 실행이 다른 모드를 찍고 통과하면 안 된다.
         const RenderViewMode viewMode = gv_viewMode;
@@ -156,7 +156,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "FrameRenderer.PipelineVariableGvRenderPipeline", "A pipeline variable (gv_renderPipeline · gv_deferredShading) is not registered" );
                 return SubsystemInitResult::Failed;
             }
-            _arrPipelineVariableSubscription[index] = pVariable->registerOnValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &FrameRendererSubsystem::onPipelineVariableChanged, this ) );
+            _arrPipelineVariableSubscription[index] = pVariable->registerValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &FrameRendererSubsystem::onPipelineVariableChanged, this ) );
         }
         // 품질 단계 · 플랫폼 층이 바뀌면(`ConfigSubsystem::applyRenderQuality`) 엔진 렌더 설정의 파이프라인이 바뀔 수 있다 — 고른 결과가 달라졌을 때만 바꾼다.
         ConfigSubsystem* const pConfigManager = engine::findSubsystem<ConfigSubsystem>();
@@ -244,7 +244,7 @@ namespace sw
     span<const utf8* const> FrameRendererSubsystem::getSubsystemDependencies() const
     {
         // 렌더 파이프라인은 팩 설정이 요구한 기능(`<Engine><_listRequiredRenderFeature>`)을 받는 계열 파일이다. 2D 정렬 레이어 표는 엔진 파일이고 기동에서 Render2DSettings 가 읽는다.
-        // RHI 는 공장이 받아 의존이 적힌다(`EngineSubsystemFactoryScope::get`).
+        // RHI 는 공장이 받아 의존이 적힌다(`ScopedEngineSubsystemFactory::get`).
         static constexpr const utf8* kArrDependency[] = { PackEngineSettingsSubsystem::kSubsystemName, Render2DSettingsSubsystem::kSubsystemName, TaskSubsystem::kSubsystemName };
         return kArrDependency;
     }
@@ -254,7 +254,7 @@ namespace sw
         return kSubsystemHost;
     }
 
-    SW_ENGINE_SUBSYSTEM( FrameRendererSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( FrameRendererSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         unique_ptr<FrameRenderer> frameRenderer          = make_unique<FrameRenderer>(); // 공장이 도는 동안 형식의 용도 태그가 걸려 있다(`EngineSubsystemRegistration::_memoryTag`)
         FrameRendererSubsystem&   frameRendererSubsystem = scope.emplaceSubsystem<FrameRendererSubsystem>( std::move( frameRenderer ), scope.get<RHISubsystem>() );

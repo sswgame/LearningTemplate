@@ -243,7 +243,7 @@ namespace sw
             }
 
             /** @brief 캐시에서 찾습니다. 찾았으면 true 이고 @p outPath 가 비면 "없음" 입니다. 기억한 뒤 파일이 만들어졌거나(음성 칸) 지워진(양성 칸) 낡은 칸은 없는 것으로 칩니다. */
-            [[nodiscard]] static bool findResolved( State& state, const string& cacheKey, AbsolutePath& outPath )
+            [[nodiscard]] static bool tryGetResolved( State& state, const string& cacheKey, AbsolutePath& outPath )
             {
                 const uint64      creationEpoch = FileUtil::getCreationEpoch();
                 const uint64      removalEpoch  = FileUtil::getRemovalEpoch();
@@ -317,7 +317,7 @@ namespace sw
             }
 
             /** @brief 절대 경로 @p absolutePath 가 붙인 디스크 도메인 폴더 아래면 그 도메인의 id(`<도메인>/<폴더 아래 경로>`)를 적고 true 입니다. */
-            [[nodiscard]] static bool findDiskDomainID( State& state, const DiskPath& absolutePath, string& outID )
+            [[nodiscard]] static bool tryGetDiskDomainID( State& state, const DiskPath& absolutePath, string& outID )
             {
                 ScopedLock<mutex> lock{ state._diskDomainMutex };
                 for ( const MountedDiskDomain& mounted : state._listDiskDomain )
@@ -404,7 +404,7 @@ namespace sw
              * @param relFile 루트 아래 상대 파일
              * @return 있으면 그 경로, 없으면 빈 경로
              */
-            static AbsolutePath tryUnderRoot( const AbsolutePath& root, string_view relFile )
+            static AbsolutePath findUnderRoot( const AbsolutePath& root, string_view relFile )
             {
                 if ( root.empty() )
                     return {};
@@ -414,16 +414,16 @@ namespace sw
             }
 
             /**
-             * @brief 검색 루트 목록을 돌며 tryUnderRoot 를 부릅니다.
+             * @brief 검색 루트 목록을 돌며 findUnderRoot 를 부릅니다.
              * @param listRoot findLooseFile 검색 루트들
              * @param relFile 상대 파일 키
              * @return 처음 찾은 절대 경로입니다. 없으면 빈 경로입니다.
              */
-            static AbsolutePath tryResolveAmong( const vector<AbsolutePath>& listRoot, string_view relFile )
+            static AbsolutePath findAmongRoots( const vector<AbsolutePath>& listRoot, string_view relFile )
             {
                 for ( const AbsolutePath& root : listRoot )
                 {
-                    AbsolutePath hit = tryUnderRoot( root, relFile );
+                    AbsolutePath hit = findUnderRoot( root, relFile );
                     if ( hit.empty() == false )
                         return hit;
                 }
@@ -443,7 +443,7 @@ namespace sw
                 {
                     found = bCookedOverlay ? findInCookedOverlay( table, location->_root, location->_key ) : AbsolutePath{};
                     if ( found.empty() )
-                        found = tryUnderRoot( location->_root, location->_key );
+                        found = findUnderRoot( location->_root, location->_key );
 #if defined( SW_PLATFORM_POSIX )
                     // 대소문자를 가리는 파일시스템: 소문자 키로 못 찾았으면 원래 표기로 다시 찾는다. 키는 접은 글의 끝 조각이라 같은 길이로 원문에서 뗀다 —
                     // 붙인 디스크 도메인은 `scratch/raw` 처럼 `/` 를 담을 수 있어 첫 `/` 뒤를 키로 볼 수 없다. 접기가 글 길이를 바꿨으면(`./` 를 뗐다) 원문 표기를 맞출 수 없어 다시 찾지 않는다.
@@ -452,7 +452,7 @@ namespace sw
                     if ( bRetryRaw )
                     {
                         const string rawKey = raw.substr( raw.size() - location->_key.size() );
-                        found               = rejectUppercaseContentFile( assetID, tryUnderRoot( location->_root, rawKey ) );
+                        found               = rejectUppercaseContentFile( assetID, findUnderRoot( location->_root, rawKey ) );
                     }
                     // 붙인 디스크 도메인의 폴더는 대소문자가 섞일 수 있고, 기록해 둔 id(쿠킹 입력 등)는 소문자뿐이라 원래 표기가 없다 — 폴더를 훑어 소문자가 같은 항목으로 푼다.
                     // 콘텐츠 트리의 도메인은 소문자 규칙이라 훑지 않는다(없는 파일을 묻는 호출이 훑기를 부르지 않게).
@@ -473,13 +473,13 @@ namespace sw
                 {
                     found = bCookedOverlay ? findInCookedOverlay( table, root, lowerFile ) : AbsolutePath{};
                     if ( found.empty() )
-                        found = tryUnderRoot( root, lowerFile );
+                        found = findUnderRoot( root, lowerFile );
                     if ( found.empty() == false )
                         return found;
                 }
 #if defined( SW_PLATFORM_POSIX )
                 if ( lowerFile != assetID )
-                    found = rejectUppercaseContentFile( assetID, tryResolveAmong( table._listAssetFolder, assetID ) );
+                    found = rejectUppercaseContentFile( assetID, findAmongRoots( table._listAssetFolder, assetID ) );
 #endif
                 return found;
             }
@@ -891,7 +891,7 @@ namespace sw
         const PathCacheGeneration generation = AssetPathsInternal::captureGeneration( state );
         {
             AbsolutePath cached;
-            if ( AssetPathsInternal::findResolved( state, cacheKey, cached ) )
+            if ( AssetPathsInternal::tryGetResolved( state, cacheKey, cached ) )
             {
                 AssetPathsInternal::getPathStats().recordHit();
                 if ( cached.empty() )
@@ -933,9 +933,9 @@ namespace sw
         for ( const AbsolutePath& root : AssetPathsInternal::getTable( state )._listAssetFolder )
         {
             // 콘텐츠 트리는 소문자 규칙이다. 원래 표기는 대소문자를 가리는 파일시스템에서 소문자로 못 찾았을 때만 본다.
-            AbsolutePath found = AssetPathsInternal::tryUnderRoot( root, lowerFolder );
+            AbsolutePath found = AssetPathsInternal::findUnderRoot( root, lowerFolder );
             if ( found.empty() && rawFolder != lowerFolder )
-                found = AssetPathsInternal::tryUnderRoot( root, rawFolder );
+                found = AssetPathsInternal::findUnderRoot( root, rawFolder );
             if ( found.empty() == false && FileUtil::isFolder( found ) )
                 outListFolder.push_back( std::move( found ) );
         }
@@ -953,7 +953,7 @@ namespace sw
             return makeAssetID( getDomainName( AssetDomainRole::Scratch ), underScratch );
         string domainID;
         // 붙인 디스크 도메인(시나리오의 `automation/` 등) 아래면 그 도메인의 id 다 — 에셋 입구는 OS 경로를 받지 않는다.
-        if ( AssetPathsInternal::findDiskDomainID( *_pState, absolutePath, domainID ) )
+        if ( AssetPathsInternal::tryGetDiskDomainID( *_pState, absolutePath, domainID ) )
             return domainID;
         return normalizeAssetID( toContentAssetID( getRootFolderPath(), absolutePath.str() ) );
     }

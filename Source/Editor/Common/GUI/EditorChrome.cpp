@@ -71,19 +71,19 @@ namespace sw::editor
                 const ImGuiWindow* pWindow   = ImGui::GetCurrentWindow();
                 const bool         bDocked   = pWindow->DockIsActive;
                 const bool         bNoButton = pOpen == nullptr || pWindow->Collapsed || ( bDocked && pWindow->DockTabIsVisible == false );
-                if ( bNoButton || EditorAutomationMarks::isEnabled() == false )
+                if ( bNoButton || EditorAutomationTags::isEnabled() == false )
                     return;
                 const ImVec2  padding = ImGui::GetStyle().FramePadding;
                 const float32 size    = ImGui::GetFontSize();
                 const ImRect  strip   = bDocked ? pWindow->DC.DockTabItemRect : pWindow->TitleBarRect();
                 const float32 left    = bDocked ? ImMax( strip.Min.x, strip.Max.x - padding.x * 2.0f - size ) : strip.Max.x - padding.x - size;
                 const float32 top     = strip.Min.y + padding.y;
-                EditorAutomationMarks::recordRectFormat( float2{ left, top }, float2{ left + size, top + size }, "panel.close.%#", pTitle );
+                EditorAutomationTags::recordRectFormat( float2{ left, top }, float2{ left + size, top + size }, "panel.close.%#", pTitle );
             }
         };
     } // namespace
 
-    EditorChromeScope::EditorChromeScope( EditorChromeScope&& other ) noexcept
+    ScopedEditorChrome::ScopedEditorChrome( ScopedEditorChrome&& other ) noexcept
         : _kind( other._kind )
         , _styleColorCount( other._styleColorCount )
         , _styleVarCount( other._styleVarCount )
@@ -98,10 +98,10 @@ namespace sw::editor
         other._bDisabled       = SW_FALSE;
     }
 
-    EditorChromeScope EditorChrome::beginPanel( const utf8* pTitle, bool* pOpen, EditorPanelFlags flags )
+    ScopedEditorChrome EditorChrome::beginPanel( const utf8* pTitle, bool* pOpen, EditorPanelFlags flags )
     {
         if ( pTitle == nullptr )
-            return EditorChromeScope{ EditorChromeScope::Kind::None, false };
+            return ScopedEditorChrome{ ScopedEditorChrome::Kind::None, false };
 
         // 진단 스위치가 켜지면 저장된 레이아웃 없이 전부 떠 있는 창이 된다. ImGui 기본 크기는
         // 내용에 비해 작아 내부 Child 가 한 줄 높이로 눌리고, 그러면 덤프가 "내용 없음" 으로 읽는다.
@@ -112,14 +112,14 @@ namespace sw::editor
         bool bVisible = false;
         {
             // 여백 0 은 창 하나에만 건다 — `Begin` 바로 뒤에 범위가 끝난다
-            EditorStyleScope noPadding;
+            ScopedEditorStyle noPadding;
             if ( ( flags & EditorPanelFlags::NoPadding ) != EditorPanelFlags::None )
                 noPadding.push( EditorStyleVar{ ImGuiStyleVar_WindowPadding, EditorPx{ 0.0f }, EditorPx{ 0.0f } } );
             // 창 이름은 "보이는 이름###제목" — 탭은 지금 언어로 보이고 ID(도킹 · 포커스 · 테스트가 찾는 이름)는 제목으로 고정이다.
             bVisible = ImGui::Begin( EditorPanelTitles::makeWindowName( pTitle ).c_str(), pOpen, EditorChromeInternal::toImGuiPanelFlags( flags ) );
         }
         EditorChromeInternal::recordCloseButton( pTitle, pOpen );
-        return EditorChromeScope{ EditorChromeScope::Kind::Window, bVisible };
+        return ScopedEditorChrome{ ScopedEditorChrome::Kind::Window, bVisible };
     }
 
     uint32 EditorChrome::getCurrentWindowID()
@@ -334,7 +334,7 @@ namespace sw::editor
         return true;
     }
 
-    EditorChildScope EditorChrome::beginSection( const EditorSectionDesc& desc )
+    ScopedEditorChild EditorChrome::beginSection( const EditorSectionDesc& desc )
     {
         SW_ASSERT( desc._pID != nullptr ); // id 는 필수다 — 기본 id 를 주면 서로 다른 섹션이 같은 창으로 겹친다
         const EditorSize childSize = ( desc._flags & EditorSectionFlags::FillRemaining ) != EditorSectionFlags::None
@@ -358,17 +358,17 @@ namespace sw::editor
         return EditorWidgets::beginChild( desc._pID, childSize, childFlags, windowFlags );
     }
 
-    EditorChromeScope EditorChrome::beginToolbar()
+    ScopedEditorChrome EditorChrome::beginToolbar()
     {
-        const EditorStyleScope::Pushed pushed = EditorStyleScope::pushDetached( {
+        const ScopedEditorStyle::Pushed pushed = ScopedEditorStyle::pushDetached( {
         },
-                                                                                { { ImGuiStyleVar_FrameRounding, EditorPx{ 3.0f } }, { ImGuiStyleVar_ItemSpacing, EditorPx{ 4.0f }, EditorPx{ 2.0f } } } );
-        EditorChromeScope              scope  = beginGroup();
-        scope._styleVarCount                  = pushed._varCount;
+                                                                                  { { ImGuiStyleVar_FrameRounding, EditorPx{ 3.0f } }, { ImGuiStyleVar_ItemSpacing, EditorPx{ 4.0f }, EditorPx{ 2.0f } } } );
+        ScopedEditorChrome              scope  = beginGroup();
+        scope._styleVarCount                   = pushed._varCount;
         return scope;
     }
 
-    EditorChromeScope EditorChrome::beginOverlay( const EditorOverlayDesc& desc )
+    ScopedEditorChrome EditorChrome::beginOverlay( const EditorOverlayDesc& desc )
     {
         SW_ASSERT( desc._pID != nullptr ); // id 는 필수다 — 기본 id 를 주면 서로 다른 오버레이가 같은 창으로 겹친다
         const utf8* pID = desc._pID;
@@ -384,18 +384,18 @@ namespace sw::editor
             ImGui::SetNextWindowBgAlpha( desc._bgAlpha );
 
         // 둥글기 · 테두리는 쓰지 않을 때(0) 넣지 않아 테마 값이 남는다
-        EditorStyleScope overlayStyle;
+        ScopedEditorStyle overlayStyle;
         if ( desc._rounding.toScreen() > 0.0f )
             overlayStyle.push( EditorStyleVar{ ImGuiStyleVar_WindowRounding, desc._rounding } );
         if ( desc._borderSize.toScreen() > 0.0f )
             overlayStyle.push( EditorStyleVar{ ImGuiStyleVar_WindowBorderSize, desc._borderSize } );
-        const EditorStyleScope::Pushed pushed = overlayStyle.detach();
-        EditorChromeScope              scope{ EditorChromeScope::Kind::Window, ImGui::Begin( pID, desc._pOpen, EditorChromeInternal::toImGuiOverlayFlags( desc._flags ) ) };
+        const ScopedEditorStyle::Pushed pushed = overlayStyle.detach();
+        ScopedEditorChrome              scope{ ScopedEditorChrome::Kind::Window, ImGui::Begin( pID, desc._pOpen, EditorChromeInternal::toImGuiOverlayFlags( desc._flags ) ) };
         scope._styleVarCount = pushed._varCount;
         return scope;
     }
 
-    EditorChromeScope EditorChrome::beginSearchOverlay( const EditorSearchOverlayDesc& desc )
+    ScopedEditorChrome EditorChrome::beginSearchOverlay( const EditorSearchOverlayDesc& desc )
     {
         float2 viewportPosition{};
         float2 viewportSize{};
@@ -403,7 +403,7 @@ namespace sw::editor
         const bool bHasViewport = tryGetMainViewportRect( viewportPosition, viewportSize );
         SW_ASSERT( bHasViewport );
         if ( bHasViewport == false )
-            return EditorChromeScope{ EditorChromeScope::Kind::None, false };
+            return ScopedEditorChrome{ ScopedEditorChrome::Kind::None, false };
 
         EditorOverlayDesc overlayDesc{};
         overlayDesc._pID            = desc._pID; // null 이면 beginOverlay 가 멈춘다
@@ -417,14 +417,14 @@ namespace sw::editor
         overlayDesc._flags          = EditorOverlayFlags::NoTitleBar | EditorOverlayFlags::NoResize |
                                       EditorOverlayFlags::NoMove | EditorOverlayFlags::NoSavedSettings;
 
-        const EditorStyleScope::Pushed colors = EditorStyleScope::pushDetached(
+        const ScopedEditorStyle::Pushed colors = ScopedEditorStyle::pushDetached(
             {
                 {ImGuiCol_WindowBg, SW_THEME_COLOR( "Base",  "OverlayBg" ).scaleAlpha( desc._bgAlpha )},
                 {  ImGuiCol_Border, SW_THEME_COLOR( "Base", "Accent" ).scaleAlpha( desc._borderAlpha )}
         } );
 
-        EditorChromeScope scope = beginOverlay( overlayDesc );
-        scope._styleColorCount  = colors._colorCount; // 색은 바깥 창 값이 아니라 이 오버레이 창 것이라 창과 함께 되돌린다
+        ScopedEditorChrome scope = beginOverlay( overlayDesc );
+        scope._styleColorCount   = colors._colorCount; // 색은 바깥 창 값이 아니라 이 오버레이 창 것이라 창과 함께 되돌린다
         if ( scope._bVisible == 0 )
             return scope;
 

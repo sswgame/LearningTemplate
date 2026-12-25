@@ -42,7 +42,7 @@ namespace sw
         bool  _bTied{ false };                           ///< 같은 최고 점수를 낸 번호가 둘 이상이다
 
         /** @brief 최고 점수가 하나뿐일 때만 그 번호이고, 후보가 없거나 동점이면 -1 입니다. */
-        [[nodiscard]] int32 getUniqueIndex() const { return _bTied ? constant::invalid_index::kInt32 : _index; }
+        [[nodiscard]] int32 findUniqueIndex() const { return _bTied ? constant::invalid_index::kInt32 : _index; }
     };
 
     /**

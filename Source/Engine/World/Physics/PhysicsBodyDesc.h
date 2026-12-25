@@ -141,8 +141,8 @@ namespace sw
         bool              _bCollideConnectedBodies{ false }; ///< 연결된 두 바디끼리 충돌한다(기본은 false 이며, 래그돌 이웃 뼈가 그렇다).
 
         /**
-         * @brief 이 차원이 만들 수 있는 종류인지(`TDimension::supportsJoint`), 점 · 축이 유한한지, 종류별 값이 백엔드가 받는 값인지(`isHingeUsable` · `isSliderUsable` ·
-         *        `isDistanceUsable` · `isConeAxesUsable` · `isConeLimitsUsable`) 봅니다. 아니면 오류(`PhysicsScene.*`)를 남기고 false 입니다. 바디 핸들은 씬이 본다.
+         * @brief 이 차원이 만들 수 있는 종류인지(`TDimension::supportsJoint`), 점 · 축이 유한한지, 종류별 값이 백엔드가 받는 값인지(`isHingeValid` · `isSliderValid` ·
+         *        `isDistanceValid` · `areConeAxesValid` · `areConeLimitsValid`) 봅니다. 아니면 오류(`PhysicsScene.*`)를 남기고 false 입니다. 바디 핸들은 씬이 본다.
          */
         [[nodiscard]] bool validate() const;
 
@@ -150,7 +150,7 @@ namespace sw
          * @brief Cone 관절이면 비틀림 축과 기준 축이 서로 수직인 단위 축인지 봅니다. 다른 종류는 true 입니다.
          * @details Jolt 5.6 `SwingTwistConstraint` 의 조건이다(2D 는 Cone 을 만들지 않아 `supportsJoint` 가 먼저 거절한다).
          */
-        [[nodiscard]] bool isConeAxesUsable() const
+        [[nodiscard]] bool areConeAxesValid() const
         {
             if ( _type != PhysicsJointType::Cone )
                 return true;
@@ -159,7 +159,7 @@ namespace sw
         }
 
         /** @brief Cone 관절이면 비틀림 한계가 [-π, π] 안의 아래 <= 위이고 스윙 반각이 [0, π] 인 유한한 값인지 봅니다. 다른 종류는 true 입니다. */
-        [[nodiscard]] bool isConeLimitsUsable() const
+        [[nodiscard]] bool areConeLimitsValid() const
         {
             if ( _type != PhysicsJointType::Cone )
                 return true;
@@ -172,7 +172,7 @@ namespace sw
          * @details 두 백엔드 입구(`createJoint`)가 같은 규칙으로 거절한다. Box2D 3.2 는 0 이하 · 무한 길이를 거절하고, Jolt 5.6 은 아래 > 위를 단언하며
          *          음수 한계를 "지금 거리" 로 바꿔 읽는다(`DistanceConstraintSettings::mMinDistance`). 둘 다 Release 에서는 그대로 짓는다.
          */
-        [[nodiscard]] bool isDistanceUsable() const
+        [[nodiscard]] bool isDistanceValid() const
         {
             if ( _type != PhysicsJointType::Distance )
                 return true;
@@ -186,7 +186,7 @@ namespace sw
          * @brief Pulley 관절이면 바퀴 점이 유한하고 로프 길이가 있으며, 한계를 켰으면 0 <= 아래 <= 위 · 위 > 0 인 유한한 값인지 봅니다. 다른 종류는 true 입니다.
          * @details Jolt 5.6 `PulleyConstraint::SetLength` 는 0 <= 아래 <= 위를 단언한다.
          */
-        [[nodiscard]] bool isPulleyUsable() const
+        [[nodiscard]] bool isPulleyValid() const
         {
             if ( _type != PhysicsJointType::Pulley )
                 return true;
@@ -201,7 +201,7 @@ namespace sw
          * @details 두 백엔드가 다 받는 교집합이다. 0 은 지을 때의 각이다. Jolt 5.6 `HingeConstraint::SetLimits` 는 아래 [-π, 0] · 위 [0, π] 를, 생성자는 아래 != 위(같으면
          *          Fixed 를 쓰라)를 단언하고, Box2D 3.2 `b2CreateRevoluteJoint` 는 아래 <= 위를 단언하고 ±0.99π 밖을 말없이 자른다. 같은 한계는 Jolt 단언에 걸리므로 아래 < 위로 둔다.
          */
-        [[nodiscard]] bool isHingeUsable() const
+        [[nodiscard]] bool isHingeValid() const
         {
             if ( _type != PhysicsJointType::Hinge || _bLimitsEnabled == false )
                 return true;
@@ -216,7 +216,7 @@ namespace sw
          *          생성자에서 아래 != 위를 단언하고 0 축은 `NormalizedOr` 로 Y 축이 된다. Box2D 3.2 는 아래 <= 위만 단언하고 0 축은 관절 프레임의 회전이 되지 못한다.
          *          언리얼 Prismatic 의 선형 한계는 기준 자리를 가운데 둔 대칭 범위라 늘 0 을 품는다. 유니티 SliderJoint2D 는 아무 범위나 받아 기준 밖이면 첫 스텝에 몸을 끌어당기므로, 두 백엔드가 다 받는 언리얼 쪽을 따른다.
          */
-        [[nodiscard]] bool isSliderUsable() const
+        [[nodiscard]] bool isSliderValid() const
         {
             if ( _type != PhysicsJointType::Slider )
                 return true;

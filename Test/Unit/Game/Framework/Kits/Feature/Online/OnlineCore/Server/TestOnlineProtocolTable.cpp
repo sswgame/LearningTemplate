@@ -4,7 +4,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceMetrics.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
-#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
+#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailStore.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
@@ -19,7 +19,7 @@ using namespace sw;
 
 namespace
 {
-    enum class TestMethodName : uint8
+    enum class TestMethodID : uint8
     {
         Read,
         Write,
@@ -27,7 +27,7 @@ namespace
         Count
     };
 
-    enum class TestPushName : uint8
+    enum class TestPushID : uint8
     {
         Changed,
         Count
@@ -40,19 +40,19 @@ namespace
         Count
     };
 
-    struct TestMethod : OnlineMethodTable<TestMethodName, OnlineMethodRange::kGame, TestPushName>
+    struct TestMethod : OnlineMethodTable<TestMethodID, OnlineMethodRange::kGame, TestPushID>
     {
-        using ReadCall  = Method<MethodName::Read, LedgerAssetAmount, LedgerBalance, OnlineMethodFlag::ReadOnly>;
-        using WriteCall = Method<MethodName::Write, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using LoginCall = Method<MethodName::Login, OnlineNoBody, OnlineNoBody, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>;
-        using Changed   = Push<PushName::Changed, LedgerBalance>;
+        using ReadCall  = Method<MethodID::Read, LedgerAssetAmount, LedgerBalance, OnlineMethodFlag::ReadOnly>;
+        using WriteCall = Method<MethodID::Write, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using LoginCall = Method<MethodID::Login, OnlineNoBody, OnlineNoBody, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>;
+        using Changed   = Push<PushID::Changed, LedgerBalance>;
 
         // 두 메서드의 타입만 맞바꾼 표 — 메시지 집합과 이름 순서가 같아도 짝이 다르다
-        using SwappedRead  = Method<MethodName::Read, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::ReadOnly>;
-        using SwappedWrite = Method<MethodName::Write, LedgerAssetAmount, LedgerBalance, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using SwappedRead  = Method<MethodID::Read, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::ReadOnly>;
+        using SwappedWrite = Method<MethodID::Write, LedgerAssetAmount, LedgerBalance, OnlineMethodFlag::RequiresIdempotencyKey>;
         // 호출 규칙만 다른 메서드 — 본래 멱등으로 적었고, 까닭만 다른 것도 따로 둔다
-        using UnkeyedWrite = Method<MethodName::Write, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::IdempotentSet>;
-        using RemoveWrite  = Method<MethodName::Write, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::IdempotentRemove>;
+        using UnkeyedWrite = Method<MethodID::Write, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::IdempotentSet>;
+        using RemoveWrite  = Method<MethodID::Write, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::IdempotentRemove>;
     };
 
     using TestTable    = OnlineProtocolTable<TestMethod, OnlineMethodList<TestMethod::ReadCall, TestMethod::WriteCall, TestMethod::LoginCall>, OnlinePushList<TestMethod::Changed>>;
@@ -85,8 +85,8 @@ namespace
 /** @brief [OnlineProtocolTableTest] 서술자의 번호는 메서드 표와 같고(영역 + 1 부터 · 알림은 + 0x80 부터) 호출 규칙이 형식에 있다 */
 SW_TEST_CASE( OnlineProtocolTableTest, DescriptorsCarryNumbersAndRules )
 {
-    SW_EXPECT_EQUAL( TestMethod::toMethod( TestMethodName::Write ), TestMethod::WriteCall::kID );
-    SW_EXPECT_EQUAL( TestMethod::toPush( TestPushName::Changed ), TestMethod::Changed::kKind );
+    SW_EXPECT_EQUAL( TestMethod::toMethod( TestMethodID::Write ), TestMethod::WriteCall::kID );
+    SW_EXPECT_EQUAL( TestMethod::toPush( TestPushID::Changed ), TestMethod::Changed::kKind );
     SW_EXPECT_EQUAL( 1, TestMethod::WriteCall::kIndex );
     SW_EXPECT_TRUE( TestMethod::WriteCall::kRequiresIdempotencyKey );
     SW_EXPECT_FALSE( TestMethod::ReadCall::kRequiresIdempotencyKey );

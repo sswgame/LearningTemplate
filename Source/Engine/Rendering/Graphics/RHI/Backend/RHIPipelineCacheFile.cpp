@@ -68,10 +68,10 @@ namespace sw
         if ( isPeriodicSaveDue( now, _lastSave, _saveInterval, cacheBytes, _lastSavedBytes ) )
         {
             TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
-            if ( taskManager.isStageComplete( _saveStage ) == false )
+            if ( taskManager.isTaskGroupComplete( _saveStage ) == false )
                 return; // 앞 저장이 아직 쓰는 중이다(느린 디스크) — 시각을 옮기지 않아 다음 프레임에 다시 본다
             TaskHandle saveTask = taskManager.emplaceTask( "RHIPipelineCacheSave", SW_DELEGATE_METHOD( TaskDelegate, &RHIPipelineCacheFile::write, this ) );
-            taskManager.addToStage( _saveStage, saveTask, "RHIPipelineCacheSave" );
+            taskManager.addToTaskGroup( _saveStage, saveTask, "RHIPipelineCacheSave" );
             saveTask.submit();
             _lastSavedBytes = cacheBytes;
         }
@@ -83,7 +83,7 @@ namespace sw
         if ( isOpen() == false )
             return;
         if ( engine::isEveryEngineSubsystemBound() )
-            engine::getSubsystem<TaskSubsystem>().waitStage( _saveStage, "RHIPipelineCacheFile::saveAndClose" );
+            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _saveStage, "RHIPipelineCacheFile::saveAndClose" );
         write();
         _serialize = RHIPipelineCacheSerializeDelegate{};
     }
@@ -146,7 +146,7 @@ namespace sw
             return head;
         if ( fileDriverHash != driverHash )
             return {}; // 다른 드라이버의 파일이다 — 다음 저장이 덮는다
-        if ( ContentHash::computeBytes( bytes.data() + kProgramTableHeaderBytes, bytes.size() - kProgramTableHeaderBytes ) != expectedBodyHash )
+        if ( ContentHash::computeBytesHash( bytes.data() + kProgramTableHeaderBytes, bytes.size() - kProgramTableHeaderBytes ) != expectedBodyHash )
             return unexpected( Error{ ErrorKind::InvalidArgument, "program binary cache is corrupt" } );
         struct LoadedEntry
         {
@@ -188,11 +188,11 @@ namespace sw
             writer.writeUint32( entry._binaryFormat );
             writer.writeByteVector( entry._binary );
         }
-        writer.writePodAt( hashOffset, ContentHash::computeBytes( outBytes.data() + kProgramTableHeaderBytes, outBytes.size() - kProgramTableHeaderBytes ) );
+        writer.writePodAt( hashOffset, ContentHash::computeBytesHash( outBytes.data() + kProgramTableHeaderBytes, outBytes.size() - kProgramTableHeaderBytes ) );
         return writer.hasFailed() == false;
     }
 
-    bool RHIProgramBinaryTable::tryFind( uint64 key, uint32& outBinaryFormat, vector<uint8>& outBinary ) const
+    bool RHIProgramBinaryTable::tryGet( uint64 key, uint32& outBinaryFormat, vector<uint8>& outBinary ) const
     {
         const ScopedLock<mutex> lock{ _mutex };
         const auto              iter = _mapEntry.find( key );

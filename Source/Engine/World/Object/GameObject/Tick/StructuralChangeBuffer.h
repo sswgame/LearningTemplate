@@ -5,7 +5,7 @@
  *          (디스패치, 쓴 오브젝트, 부른 순서) 순으로 재생합니다(`DeferredDelegateQueue`). `GameObjectManager` 가 소유하고, 게임이 부르는 API(`executeOrDeferPostTick` · `isStructuralMutationFrozen` …)는
  *          매니저가 같은 이름으로 전달합니다.
  *
- *          동결 구간은 `StructuralFreezeScope` 하나로만 엽니다. 종류가 둘입니다. 병렬 틱(`ParallelTick`, 틱 디스패치)은 구조 변경을 모두 미루고
+ *          동결 구간은 `ScopedStructuralFreeze` 하나로만 엽니다. 종류가 둘입니다. 병렬 틱(`ParallelTick`, 틱 디스패치)은 구조 변경을 모두 미루고
  *          트랜스폼을 읽기 전용으로 둡니다(`isFrozen`). 콜백(`Callback`, 고정 스텝 그룹 · 물리 사건 · 애니메이션 알림처럼 날 포인터 목록을 든 채
  *          사용자 코드를 부르는 자리)은 컴포넌트 해체만 미룹니다(`isComponentDestroyDeferred`). 둘 다 지운 컴포넌트를 삭제 대기로 두었다가 파괴
  *          단계에서 해체합니다(언리얼 PendingKill · 유니티 프레임 끝 `Destroy` 와 같은 지연 파괴).
@@ -155,20 +155,20 @@ namespace sw
     };
 
     /**
-     * @class StructuralFreezeScope
+     * @class ScopedStructuralFreeze
      * @brief 구조 변경 동결 구간입니다(RAII). 동결을 여는 길은 이것 하나이고, 콜백을 부르는 함수는 이 형식을 인자로 받아 구간 밖에서는 부를 수 없습니다.
      * @details 겹쳐 열 수 있습니다(깊이를 센다). 게임 스레드에서 엽니다.
      */
-    class SW_API StructuralFreezeScope
+    class SW_API ScopedStructuralFreeze
     {
     public:
-        StructuralFreezeScope( StructuralChangeBuffer& buffer, StructuralFreezeKind kind );
-        ~StructuralFreezeScope();
+        ScopedStructuralFreeze( StructuralChangeBuffer& buffer, StructuralFreezeKind kind );
+        ~ScopedStructuralFreeze();
 
-        StructuralFreezeScope( const StructuralFreezeScope& )            = delete;
-        StructuralFreezeScope& operator=( const StructuralFreezeScope& ) = delete;
-        StructuralFreezeScope( StructuralFreezeScope&& )                 = delete;
-        StructuralFreezeScope& operator=( StructuralFreezeScope&& )      = delete;
+        ScopedStructuralFreeze( const ScopedStructuralFreeze& )            = delete;
+        ScopedStructuralFreeze& operator=( const ScopedStructuralFreeze& ) = delete;
+        ScopedStructuralFreeze( ScopedStructuralFreeze&& )                 = delete;
+        ScopedStructuralFreeze& operator=( ScopedStructuralFreeze&& )      = delete;
 
     private:
         StructuralChangeBuffer& _buffer;
@@ -239,9 +239,9 @@ namespace sw
         static const GameObject* getTickingObject();
 
     private:
-        friend class StructuralFreezeScope;
+        friend class ScopedStructuralFreeze;
 
-        /** @brief 계층 변경 미룸 표시를 지우고 병렬 틱 동결을 겁니다(`StructuralFreezeScope` 만 부른다). */
+        /** @brief 계층 변경 미룸 표시를 지우고 병렬 틱 동결을 겁니다(`ScopedStructuralFreeze` 만 부른다). */
         void freeze();
         /** @brief 병렬 틱 동결을 풉니다. 쌓인 일은 `flush` 가 비웁니다. */
         void thaw();

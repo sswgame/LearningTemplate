@@ -45,7 +45,7 @@ namespace sw
              */
             [[nodiscard]] static bool acceptSettings( const SheddingCardRules& settings )
             {
-                if ( ConfigRangeUtil::acceptRanges( settings, "SheddingCardGame" ) == false )
+                if ( ConfigRangeUtil::validateRanges( settings, "SheddingCardGame" ) == false )
                     return false;
                 if ( settings._playerCount * settings._handSize + 1 > kDeckCardCount )
                 {
@@ -385,7 +385,7 @@ namespace sw
 
     void SheddingCardGame::pollEvents( vector<SheddingCardEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void SheddingCardGame::serializeState( StateIO& io )
@@ -393,24 +393,24 @@ namespace sw
         const size_t savedHandCount = _listHand.size(); // 사람 수는 설정이 정한다
         io.reflected( *this );                          // 차례 · 방향 · 쌓인 벌칙 · 선언 누락 대상 · 이긴 사람 · 색 · 손패 · 더미 · 난수 — 바닥은 칸의 `PROPERTY( Min · Max )`
         const bool bReadOk = io.isWriting() == false && io.isOk();
-        if ( bReadOk == false || io.check( _listHand.size() == savedHandCount ) == false )
+        if ( bReadOk == false || io.validate( _listHand.size() == savedHandCount ) == false )
             return;
         const int32 handCount = static_cast<int32>( _listHand.size() );
         // 쌓인 벌칙은 덱을 넘지 못한다 — 쌓는 동안에는 뽑지 않아 카드가 돌아오지 않는다. 터무니없는 값은 `_pendingDraw += amount` 를 넘친다.
         const bool bSeatsValid = _currentPlayer < handCount && _lastCardTarget < handCount && _winner < handCount;
         const bool bTableValid = bSeatsValid && _direction != 0 && _pendingDraw <= SheddingCardGameInternal::kDeckCardCount;
-        if ( io.check( bTableValid ) == false ) // 칸 사이 · 설정 상한
+        if ( io.validate( bTableValid ) == false ) // 칸 사이 · 설정 상한
             return;
         // 이긴 사람은 손패를 다 낸 사람이다.
-        io.check( _winner < 0 || _listHand[static_cast<size_t>( _winner )].isEmpty() );
+        io.validate( _winner < 0 || _listHand[static_cast<size_t>( _winner )].isEmpty() );
         // 비밀 섞기 판의 키는 상태 바이트에 없다. 같은 키로 `initializeSecret` 한 판만 읽어야 하고, 키 없는 판이 읽으면 32 비트 난수 섞기로 이어지므로 거절한다.
-        io.check( ( _shuffleCount != 0 ) == _shuffleKey.has_value() );
+        io.validate( ( _shuffleCount != 0 ) == _shuffleKey.has_value() );
         vector<const CardPile*> listPile{ &_drawPile, &_discardPile };
         for ( const CardPile& hand : _listHand )
         {
             listPile.push_back( &hand );
         }
-        io.check( SheddingCardGameInternal::isPileSetFromDeck( listPile ) );
+        io.validate( SheddingCardGameInternal::isPileSetFromDeck( listPile ) );
         _eventBuffer.clear();
     }
 

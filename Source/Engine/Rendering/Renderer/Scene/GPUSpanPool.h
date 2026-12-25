@@ -3,9 +3,9 @@
  * @brief 여러 메시의 데이터를 GPU 버퍼 하나에 구간으로 나눠 담는 풀의 공통 몸통입니다. 언리얼 GPUScene 의 `FSpanAllocator` 구간 관리와 같은 자리입니다.
  *
  * [무엇을 모으는가]
- * 구간 풀은 프레임마다 같은 일을 한다. 이번 프레임 목록을 키(내용 토큰)로 표시하고, 못 본 항목은 쓸어 구간을 펜스 값과 함께 미뤄 돌려주고(`RHIFence`),
+ * 구간 풀은 프레임마다 같은 일을 한다. 이번 프레임 목록을 키(내용 토큰)로 표시하고, 못 본 항목은 쓸어 구간을 펜스 값과 함께 미뤄 돌려주고(`GPUFrameFence`),
  * 새 항목에 구간을 주고, 자리가 없으면 살아 있는 양의 1.5 배로 다시 꾸린다. 그 집합 비교 · 구간 할당기 · 펜스 지연 반납 · 늘림 규칙을 여기 하나에 둔다.
- * 쓰는 곳은 정점 풀(`GPUMeshVertexPool`), 모프 풀의 모프 구간 · 스킨 원본(`GPUMeshMorphPool`), 정점 애니메이션 풀(`GPUVertexAnimationPool`)이다.
+ * 쓰는 곳은 정점 풀(`GPUMeshVertexPool`), 모프 풀의 모프 구간 · 스킨 원본(`GPUDeformPool`), 정점 애니메이션 풀(`GPUVertexAnimationPool`)이다.
  *
  * [정책 인자]
  * `TPolicy` 가 키 형식(`Key`), 항목마다 풀이 따로 드는 값(`Payload`), 항목 하나가 받는 구간 수(`kSpanCount`)와 할당기 수(`kAllocatorCount`),
@@ -36,15 +36,15 @@ namespace sw
     class IRHIDevice;
 
     /**
-     * @class RHIFence
-     * @brief "이 자원은 펜스 값 N 이 끝나면 다시 쓴다" 를 형식으로 적는 렌더러 쪽 펜스입니다. `IRHIDevice::notifyFrameCompletion`(GPU 완료 통지) 위에 섭니다.
+     * @class GPUFrameFence
+     * @brief "이 자원은 펜스 값 N 이 끝나면 다시 쓴다" 를 형식으로 적는 렌더러 쪽 펜스입니다. `IRHIDevice::enqueueFrameCompletion`(GPU 완료 통지) 위에 섭니다.
      * @details 펜스 값(1 부터)을 내고 GPU 가 끝낸 값을 원자적으로 기억한다. 구간 풀(`GPUSpanPool`)은 돌려받은 구간을 GPU 가 그 구간을 읽던 프레임을 끝낸 뒤에만
      *          다시 내준다. `signal` 이 낸 값을 키로 두고(`SpanAllocator::freeDeferred`), 디바이스가 그 프레임의 GPU 작업을 끝냈다고 알려 준 값(`getCompletedValue`)까지만
      *          돌려받는다(`retireDeferred`). 프레임 수로 짐작하지 않는다(호출이 프레임마다 정확히 한 번이고 앞서가기 상한이 상수와 같아야만 맞는다).
      *          언리얼 RHI 의 지연 삭제(펜스가 지난 뒤 `FRHIResource` 를 놓는 줄)와 D3D12 의 펜스 값 링(`Signal` 값 ≤ `GetCompletedValue` 인 칸만 재사용)과
      *          같은 모양이다(기억에 의존한 비교). 백엔드의 프레임 시리얼을 바깥에 드러내지 않고 계약 함수 하나만 쓴다(다섯 백엔드가 같은 약속을 이미 테스트로 건다).
      *          완료 값은 공유 칸에 둔다. 디바이스 해제 큐에 맡긴 콜백이 풀보다 오래 살 수 있고(종료 · 장치 교체) 풀이 이동해도 콜백이 같은 칸을 가리킨다.
-     *          `signal` 은 `notifyFrameCompletion` 과 같이 렌더 스레드(프레임을 기록하는 스레드)에서만 부른다. 완료 값은 어느 스레드에서 읽어도 된다.
+     *          `signal` 은 `enqueueFrameCompletion` 과 같이 렌더 스레드(프레임을 기록하는 스레드)에서만 부른다. 완료 값은 어느 스레드에서 읽어도 된다.
      *          펜스를 쓰는 곳은 구간 풀뿐이라 같은 헤더에 둔다(헤더를 따로 두면 `FrameRecorder.h` 가 끌어오는 헤더가 하나 늘어 린트 `header-include-limits` 에 걸린다).
      * @code
      *     const uint64 fenceValue = _fence.signal( *pDevice ); // 렌더 스레드, 프레임 기록 중
@@ -52,16 +52,16 @@ namespace sw
      *     _allocator.freeDeferred( offset, count, fenceValue );
      * @endcode
      */
-    class SW_API RHIFence
+    class SW_API GPUFrameFence
     {
     public:
-        RHIFence();
-        ~RHIFence() = default;
+        GPUFrameFence();
+        ~GPUFrameFence() = default;
         // 복사하면 두 펜스가 완료 칸 하나를 나누면서 낸 값은 따로 세어, 한쪽의 완료가 다른 쪽의 값을 끝냈다고 잘못 알린다 — 이동만 둔다(풀이 이동한다).
-        RHIFence( const RHIFence& )                = delete;
-        RHIFence& operator=( const RHIFence& )     = delete;
-        RHIFence( RHIFence&& ) noexcept            = default;
-        RHIFence& operator=( RHIFence&& ) noexcept = default;
+        GPUFrameFence( const GPUFrameFence& )                = delete;
+        GPUFrameFence& operator=( const GPUFrameFence& )     = delete;
+        GPUFrameFence( GPUFrameFence&& ) noexcept            = default;
+        GPUFrameFence& operator=( GPUFrameFence&& ) noexcept = default;
 
         /**
          * @brief 새 펜스 값을 내고, 지금 기록 중인(프레임 밖이면 다음에 낼) 프레임의 GPU 작업이 끝나면 완료 값을 그 값으로 올리게 디바이스에 맡깁니다.
@@ -235,7 +235,7 @@ namespace sw
             }
             if ( create( arrCapacity ) == false )
             {
-                dropPlacements();
+                clearPlacements();
                 return 0;
             }
             for ( uint32 index = 0; index < kAllocatorCount; ++index )
@@ -266,7 +266,7 @@ namespace sw
         }
 
         /** @brief 항목은 남기고 모든 자리를 지웁니다(할당기 용량 0). 버퍼를 못 만들었을 때 — 집합이 바뀐 프레임에 다시 시도한다. */
-        void dropPlacements()
+        void clearPlacements()
         {
             for ( SpanAllocator& allocator : _arrAllocator )
             {
@@ -368,12 +368,12 @@ namespace sw
         unordered_map<Key, Entry> _mapEntry;
         SpanAllocator             _arrAllocator[kAllocatorCount];
         /// @brief 이번 갱신에 구간이 필요한 키 · 예산 때문에 못 들어간 채 남은 키 · 나간 키입니다. 프레임마다 할당하지 않는다.
-        vector<Key> _listAdded;
-        vector<Key> _listRetry;
-        vector<Key> _listRemoved;
-        RHIFence    _gpuFence;                  ///< 돌려받은 구간의 대기 키(펜스 값)를 내고 GPU 가 끝낸 값을 안다
-        uint64      _updateCount{ 0 };          ///< `beginUpdate` 를 부른 수 — 이번 목록에서 본 항목의 표시(`Entry::_seenUpdate`)다
-        size_t      _seenCount{ 0 };            ///< 이번 갱신에서 표시한 항목 수(`mark` 가 센다, `beginUpdate` 가 0 으로)
-        uint8       _bMarkedChange{ SW_FALSE }; ///< 이번 갱신에서 새 키를 표시했다(`sweep` 의 바뀜 판정)
+        vector<Key>   _listAdded;
+        vector<Key>   _listRetry;
+        vector<Key>   _listRemoved;
+        GPUFrameFence _gpuFence;                  ///< 돌려받은 구간의 대기 키(펜스 값)를 내고 GPU 가 끝낸 값을 안다
+        uint64        _updateCount{ 0 };          ///< `beginUpdate` 를 부른 수 — 이번 목록에서 본 항목의 표시(`Entry::_seenUpdate`)다
+        size_t        _seenCount{ 0 };            ///< 이번 갱신에서 표시한 항목 수(`mark` 가 센다, `beginUpdate` 가 0 으로)
+        uint8         _bMarkedChange{ SW_FALSE }; ///< 이번 갱신에서 새 키를 표시했다(`sweep` 의 바뀜 판정)
     };
 } // namespace sw

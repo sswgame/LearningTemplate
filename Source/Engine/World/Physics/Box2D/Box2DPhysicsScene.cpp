@@ -194,7 +194,7 @@ namespace sw
             }
 
             /** @brief 셰이프 서술자를 질의 프록시(점 + 반지름, 월드)로 바꿉니다. 체인은 질의 셰이프가 될 수 없습니다. */
-            static bool makeProxy( const PhysicsShapeDesc2D& shape, const float2& position, float32 rotation, b2ShapeProxy& outProxy )
+            static bool tryMakeProxy( const PhysicsShapeDesc2D& shape, const float2& position, float32 rotation, b2ShapeProxy& outProxy )
             {
                 const b2Transform body{ Box2DUtil::toBox2D( position ), b2MakeRot( rotation ) };
                 const b2Transform local{ Box2DUtil::toBox2D( shape._localPosition ), b2MakeRot( shape._localAngle.radians() ) };
@@ -685,7 +685,7 @@ namespace sw
         return true;
     }
 
-    PhysicsShapeHandle Box2DPhysicsScene::createValidShape( span<const PhysicsShapeDesc2D> listShape, const hashed_string& material )
+    PhysicsShapeHandle Box2DPhysicsScene::createShapeImpl( span<const PhysicsShapeDesc2D> listShape, const hashed_string& material )
     {
         ShapeRecord record;
         record._pListShape = make_shared<const ShapeDescList>( listShape.begin(), listShape.end() );
@@ -693,7 +693,7 @@ namespace sw
         return PhysicsShapeHandle::fromSlot( _shapes.insert( std::move( record ) ) );
     }
 
-    PhysicsShapeHandle Box2DPhysicsScene::createValidCompoundShape( span<const PhysicsShapeHandle> listChild )
+    PhysicsShapeHandle Box2DPhysicsScene::createCompoundShapeImpl( span<const PhysicsShapeHandle> listChild )
     {
         // Box2D 바디는 셰이프를 여럿 붙일 수 있으므로 자식 서술자를 이어 붙인다. 재질을 지정하지 않은 자식 셰이프에는 그 자식의 재질을 적어 둔다.
         ShapeDescList listDesc;
@@ -747,7 +747,7 @@ namespace sw
         return iter != _mapShapeToBody.end() ? &iter->second : nullptr;
     }
 
-    PhysicsBodyHandle Box2DPhysicsScene::createValidBody( const PhysicsBodyDesc2D& desc )
+    PhysicsBodyHandle Box2DPhysicsScene::createBodyImpl( const PhysicsBodyDesc2D& desc )
     {
         PhysicsBodyHandle               handle{};
         shared_ptr<const ShapeDescList> pListShape;
@@ -809,16 +809,16 @@ namespace sw
         return handle;
     }
 
-    void Box2DPhysicsScene::createValidBodies( span<const PhysicsBodyDesc2D> listDesc, vector<PhysicsBodyHandle>& outListBody )
+    void Box2DPhysicsScene::createBodiesImpl( span<const PhysicsBodyDesc2D> listDesc, vector<PhysicsBodyHandle>& outListBody )
     {
         // Box2D 는 바디를 넣을 때 넓은 단계 트리를 항상 고치므로 배치 경로가 따로 없다. 하나씩 만든다.
         for ( const PhysicsBodyDesc2D& desc : listDesc )
         {
-            outListBody.push_back( createValidBody( desc ) ); // 공통 입구(`createBodies`)가 서술마다 검증했다
+            outListBody.push_back( createBodyImpl( desc ) ); // 공통 입구(`createBodies`)가 서술마다 검증했다
         }
     }
 
-    bool Box2DPhysicsScene::setValidBodyShape( PhysicsBodyHandle body, span<const PhysicsShapeDesc2D> listShape, const hashed_string& material, float32 mass )
+    bool Box2DPhysicsScene::setBodyShapeImpl( PhysicsBodyHandle body, span<const PhysicsShapeDesc2D> listShape, const hashed_string& material, float32 mass )
     {
         BodyRecord* pRecord = findBody( body );
         if ( pRecord == nullptr )
@@ -879,7 +879,7 @@ namespace sw
                 continue;
             listDestroyed.push_back( body );
             listRecord.push_back( std::move( record ) );
-            _uniqueDestroyScratch.insert( body.packed() );
+            _uniqueDestroyScratch.insert( body.getPacked() );
         }
         // Box2D 가 바디에 붙은 관절을 함께 지운다. 엔진 쪽 관절 기록도 지운다. 관절이 없으면 표를 훑지 않는다(바디 하나씩 지우는 길이 바디 수만큼 부른다).
         if ( _joints.empty() == false )
@@ -887,7 +887,7 @@ namespace sw
             vector<PhysicsJointHandle> listPendingDestroy;
             _joints.forEachHandle( [&]( SlotHandle slot, const JointRecord& joint )
             {
-                if ( _uniqueDestroyScratch.count( joint._bodyA.packed() ) != 0 || _uniqueDestroyScratch.count( joint._bodyB.packed() ) != 0 )
+                if ( _uniqueDestroyScratch.count( joint._bodyA.getPacked() ) != 0 || _uniqueDestroyScratch.count( joint._bodyB.getPacked() ) != 0 )
                     listPendingDestroy.push_back( PhysicsJointHandle::fromSlot( slot ) );
             } );
             for ( const PhysicsJointHandle& joint : listPendingDestroy )
@@ -976,7 +976,7 @@ namespace sw
             b2Body_SetAwake( pRecord->_bodyID, true );
     }
 
-    void Box2DPhysicsScene::shiftOrigin( const float2& delta )
+    void Box2DPhysicsScene::applyWorldOffset( const float2& delta )
     {
         const b2Vec2 offset = Box2DUtil::toBox2D( delta );
         _bodies.forEach( [&offset]( BodyRecord& record )
@@ -1112,7 +1112,7 @@ namespace sw
             b2Body_SetAwake( pRecord->_bodyID, true );
     }
 
-    void Box2DPhysicsScene::setPairCollision( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide )
+    void Box2DPhysicsScene::setPairCollisionEnabled( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide )
     {
         const BodyRecord* pRecordA            = findBody( bodyA );
         const BodyRecord* pRecordB            = findBody( bodyB );
@@ -1296,7 +1296,7 @@ namespace sw
 
     // --- 관절 -------------------------------------------------------------------------------------------------------------
 
-    PhysicsJointHandle Box2DPhysicsScene::createValidJoint( const PhysicsJointDesc2D& desc )
+    PhysicsJointHandle Box2DPhysicsScene::createJointImpl( const PhysicsJointDesc2D& desc )
     {
         const BodyRecord* pRecordA    = findBody( desc._bodyA );
         const BodyRecord* pRecordB    = desc._bodyB.isValid() ? findBody( desc._bodyB ) : nullptr;
@@ -1432,7 +1432,7 @@ namespace sw
         };
     }
 
-    PhysicsCharacterHandle Box2DPhysicsScene::createValidCharacter( const PhysicsCharacterDesc2D& desc )
+    PhysicsCharacterHandle Box2DPhysicsScene::createCharacterImpl( const PhysicsCharacterDesc2D& desc )
     {
         CharacterRecord record;
         record._desc            = desc;
@@ -1454,7 +1454,7 @@ namespace sw
         return PhysicsCharacterHandle::fromSlot( _characters.insert( std::move( record ) ) );
     }
 
-    bool Box2DPhysicsScene::setValidCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )
+    bool Box2DPhysicsScene::setCharacterSizeImpl( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )
     {
         CharacterRecord* pRecord = _characters.find( character.getSlot() );
         if ( pRecord == nullptr )
@@ -1624,7 +1624,7 @@ namespace sw
                                        const PhysicsQueryFilter& filter, PhysicsCastHit2D& outHit ) const
     {
         b2ShapeProxy proxy{};
-        if ( Box2DPhysicsSceneInternal::makeProxy( shape, position, rotation, proxy ) == false )
+        if ( Box2DPhysicsSceneInternal::tryMakeProxy( shape, position, rotation, proxy ) == false )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.ShapeCastChainCannotCast", "shapeCast: 체인이거나 점이 없거나 상한을 넘는 다각형은 쓸 수 없습니다" );
             return false;
@@ -1653,7 +1653,7 @@ namespace sw
                                             float32 maxDistance, const PhysicsQueryFilter& filter, vector<PhysicsCastHit2D>& outListHit ) const
     {
         b2ShapeProxy proxy{};
-        if ( Box2DPhysicsSceneInternal::makeProxy( shape, position, rotation, proxy ) == false )
+        if ( Box2DPhysicsSceneInternal::tryMakeProxy( shape, position, rotation, proxy ) == false )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.ShapeCastAllChainCannotCast", "shapeCastAll: 체인이거나 점이 없거나 상한을 넘는 다각형은 쓸 수 없습니다" );
             return 0;
@@ -1668,7 +1668,7 @@ namespace sw
                                             vector<PhysicsBodyHandle>& outListBody ) const
     {
         b2ShapeProxy proxy{};
-        if ( Box2DPhysicsSceneInternal::makeProxy( shape, position, rotation, proxy ) == false )
+        if ( Box2DPhysicsSceneInternal::tryMakeProxy( shape, position, rotation, proxy ) == false )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.OverlapShapeUnusable", "overlapShape: 체인이거나 점이 없거나 상한을 넘는 다각형은 쓸 수 없습니다" );
             return 0;

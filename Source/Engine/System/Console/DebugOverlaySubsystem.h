@@ -37,7 +37,7 @@ namespace sw
         [[maybe_unused]] uint8                _reserved : 7;
 
         void        resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8* findGameInstanceState() const override;
+        const utf8* findGameInstanceStateName() const override;
 
         DebugOverlaySubsystem()
             : _mapFloat{}

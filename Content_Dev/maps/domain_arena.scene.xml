@@ -30,7 +30,7 @@
 			<GameObject _schemaVersion="0" _name="ArenaSun" _bActive="false">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891275" _localPosition="0,10,0" _localRotation="0.356582,-2.138715,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.45,0.35,1" _intensity="1.2" _ambient="0.5" _shadowExtent="30" _shadowDistance="60" _bCastShadow="false" />
-					<SceneWorldEnvironmentComponent _localID="51927904365891276" />
+					<SubLevelEnvironmentComponent _localID="51927904365891276" />
 				</_listComponent>
 			</GameObject>
 		</entity>

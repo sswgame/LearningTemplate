@@ -35,7 +35,7 @@ namespace
         return command;
     }
 
-    TradeCommand makeOffer( AccountID instigatorID, vector<LedgerAssetAmount> listLeg )
+    TradeCommand tryMakeOffer( AccountID instigatorID, vector<LedgerAssetAmount> listLeg )
     {
         TradeCommand command = makeCommand( TradeCommandKind::SetOffer, instigatorID );
         command._listLeg     = std::move( listLeg );
@@ -95,8 +95,8 @@ SW_TEST_CASE( TradeStateMachineTest, StrangersCannotTouchTheTrade )
 SW_TEST_CASE( TradeStateMachineTest, ConfirmNeedsBothLocksAndIsIdempotent )
 {
     TradeSnapshot trade = makeTrade( TradeState::Open );
-    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeOffer( kInviter, { makeLeg( "cur.gold", 100 ) } ), getPolicy(), UnixMilliseconds{ 1 } ) == TradeResult::Ok );
-    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeOffer( kInvitee, { makeLeg( "item.sword", 1 ) } ), getPolicy(), UnixMilliseconds{ 2 } ) == TradeResult::Ok );
+    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, tryMakeOffer( kInviter, { makeLeg( "cur.gold", 100 ) } ), getPolicy(), UnixMilliseconds{ 1 } ) == TradeResult::Ok );
+    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, tryMakeOffer( kInvitee, { makeLeg( "item.sword", 1 ) } ), getPolicy(), UnixMilliseconds{ 2 } ) == TradeResult::Ok );
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandKind::Lock, kInviter ), getPolicy(), UnixMilliseconds{ 3 } ) == TradeResult::Ok );
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeConfirm( trade, kInviter ), getPolicy(), UnixMilliseconds{ 4 } ) == TradeResult::WrongState ); // 상대가 아직 잠그지 않았다
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandKind::Lock, kInvitee ), getPolicy(), UnixMilliseconds{ 5 } ) == TradeResult::Ok );
@@ -112,12 +112,12 @@ SW_TEST_CASE( TradeStateMachineTest, ConfirmNeedsBothLocksAndIsIdempotent )
 SW_TEST_CASE( TradeStateMachineTest, ChangingAnOfferUnlocksBothSidesAndStalesConfirms )
 {
     TradeSnapshot trade = makeTrade( TradeState::Open );
-    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeOffer( kInviter, { makeLeg( "cur.gold", 100 ) } ), getPolicy(), UnixMilliseconds{ 1 } ) == TradeResult::Ok );
+    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, tryMakeOffer( kInviter, { makeLeg( "cur.gold", 100 ) } ), getPolicy(), UnixMilliseconds{ 1 } ) == TradeResult::Ok );
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandKind::Lock, kInviter ), getPolicy(), UnixMilliseconds{ 2 } ) == TradeResult::Ok );
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandKind::Lock, kInvitee ), getPolicy(), UnixMilliseconds{ 3 } ) == TradeResult::Ok );
     const TradeCommand seenBefore = makeConfirm( trade, kInvitee );
 
-    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeOffer( kInviter, { makeLeg( "cur.gold", 1 ) } ), getPolicy(), UnixMilliseconds{ 4 } ) == TradeResult::Ok );
+    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, tryMakeOffer( kInviter, { makeLeg( "cur.gold", 1 ) } ), getPolicy(), UnixMilliseconds{ 4 } ) == TradeResult::Ok );
     SW_EXPECT_EQUAL( trade._arrSide[0]._offerRevision, 2u );
     for ( const TradeSide& side : trade._arrSide )
     {
@@ -153,7 +153,7 @@ SW_TEST_CASE( TradeStateMachineTest, OfferRulesRejectBadLegs )
     SW_EXPECT_TRUE( TradeStateMachine::validateOffer( { makeLeg( instanceID->getText(), 2 ) }, getPolicy() ).hasError( OnlineError::kInvalidRequest ) );
 
     TradeSnapshot trade = makeTrade( TradeState::Open );
-    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeOffer( kInviter, { makeLeg( "xp.level", 1 ) } ), getPolicy(), UnixMilliseconds{ 9 } ) == TradeResult::NotTradable );
+    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, tryMakeOffer( kInviter, { makeLeg( "xp.level", 1 ) } ), getPolicy(), UnixMilliseconds{ 9 } ) == TradeResult::NotTradable );
     SW_EXPECT_EQUAL( trade._arrSide[0]._offerRevision, 0u );
     SW_EXPECT_EQUAL( trade._updated.count(), 0 );
 }

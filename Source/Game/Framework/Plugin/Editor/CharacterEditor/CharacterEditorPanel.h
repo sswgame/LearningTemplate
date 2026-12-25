@@ -43,7 +43,7 @@ namespace sw
 
 namespace sw::editor
 {
-    class SocketPreviewFrame;
+    class SocketPreviewPose;
 
     /**
      * @class CharacterEditorPanel
@@ -52,11 +52,11 @@ namespace sw::editor
     class CharacterEditorPanel final : public EditorPreviewPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 열기(`EditorPanelRegistrySubsystem::setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 열기(`EditorPanelCollectionSubsystem::setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "charactereditor.main";
 
         /** @brief 자동화 감시 값이 읽는 값입니다. 패널이 그릴 때마다 게시합니다(게임 스레드). 값은 이 패널 인스턴스의 것이라 에디터마다 따로이고 패널과 함께 사라집니다. */
-        struct Published
+        struct WatchValues
         {
             uint32  _boneCount{ 0 };
             uint32  _socketCount{ 0 };
@@ -93,7 +93,7 @@ namespace sw::editor
         };
 
         CharacterEditorPanel();
-        ~CharacterEditorPanel() override; // `SocketPreviewFrame` 는 앞 선언이라 `unique_ptr` 가 지우는 자리를 .cpp 에 둔다
+        ~CharacterEditorPanel() override; // `SocketPreviewPose` 는 앞 선언이라 `unique_ptr` 가 지우는 자리를 .cpp 에 둔다
 
         const utf8* getPanelTitle() const override { return "Character Editor"; }
         /** @brief 연 캐릭터가 아니라 미저장인 소켓 · 포즈 파일에 쓴다(`CharacterEditorViewModel::collectFilesToSave`). */
@@ -102,7 +102,7 @@ namespace sw::editor
         /** @brief 창의 모델(상태와 명령)입니다. 피팅 결과도 모델에 올린다(`CharacterEditorViewModel::setFitResult`). */
         CharacterEditorViewModel&       getDocument() { return _document; }
         const CharacterEditorViewModel& getDocument() const { return _document; }
-        const Published&                getPublished() const { return _published; }
+        const WatchValues&              getPublished() const { return _published; }
         /** @brief 요청한 썸네일 캡처를 아직 거두지 않았으면 true 입니다 — 자동화의 끝 차단(`CharacterEditorThumbnail`)이 캡처 · 저장 사이 틈을 진행 중인 일로 본다. */
         [[nodiscard]] bool isThumbnailCapturePending() const { return _thumbnailCaptureTicket != 0; }
 
@@ -140,7 +140,7 @@ namespace sw::editor
         void populatePreviewScene( Scene& scene ) override;
 
         /** @brief 맞춤(F)과 창을 처음 열 때의 카메라가 담을 구입니다. */
-        bool findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
+        bool tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
 
         /** @brief 기본 정책에 플레이를 더합니다 — 몸의 애니메이터가 `onBeginPlay` 에서 스켈레톤 유닛에 붙어야 클립이 포즈를 낸다. */
         ScenePreviewPolicy getPreviewPolicy() const override;
@@ -187,7 +187,7 @@ namespace sw::editor
          */
         void syncPreviewGizmo();
         /** @brief 고른 소켓의 월드 자리(로컬 × 부모 본 × 몸 월드, 지금 포즈)와 그 부모의 월드 자리입니다. 소켓 · 부모를 못 찾으면 false 입니다. 같은 프레임에 `gatherPreview` 가 먼저 옮긴 포즈(`_socketFrame`)를 쓴다. */
-        [[nodiscard]] bool findSocketGizmoFrame( const GameObject& body, float4x4& outWorld, float4x4& outParentWorld ) const;
+        [[nodiscard]] bool tryGetSocketGizmoFrame( const GameObject& body, float4x4& outWorld, float4x4& outParentWorld ) const;
         /** @brief 자동화가 기즈모 가운데를 끌 수 있게 그 화면 자리를 표시(`charactereditor.gizmoCenter`)로 남깁니다. */
         void recordGizmoMark();
         /** @brief 피팅이 찾은 관통 점(`FitPenetration::_listPoint`, 바인드 공간)을 몸의 월드 변환으로 옮겨 빨간 십자 선 값으로 모읍니다. 관통이 없으면 비어 있다. */
@@ -261,43 +261,43 @@ namespace sw::editor
         void drawHistoryRow();
 
     private:
-        CharacterEditorViewModel       _document;                 ///< 상태와 명령. 이 패널은 그리기와 미리보기 동기화만 한다
-        vector<int32>                  _listBoneFirstChild;       ///< 본 트리: 본마다 첫 자식(없으면 -1). 그리기마다 `drawSkeletonTab` 이 저장 공간을 다시 쓰며 채운다
-        vector<int32>                  _listBoneNextSibling;      ///< 본 트리: 본마다 다음 형제(없으면 -1)
-        string                         _newName;                  ///< 새 소켓 · 칸 이름 입력칸
-        string                         _renameBuffer;             ///< 고른 소켓의 새 이름 입력칸
-        uint8                          _bClipLoop;                ///< 고른 클립을 반복 재생하는지
-        GameObjectHandle               _previewBody;              ///< 미리보기 씬의 몸 오브젝트
-        uint32                         _previewBodyRevision;      ///< 몸에 마지막으로 입힌 외형 선택의 세대(`AppearanceEditModel::getRevision`)
-        uint32                         _previewDatabaseRevision;  ///< 몸에 마지막으로 입힌 외형 데이터의 세대(`AppearanceDatabase::getRevision`)
-        uint8                          _bPreviewBodyDressed  : 1; ///< 몸에 한 번이라도 입혔다 — 세대가 같아도 첫 입히기는 한다
-        uint8                          _bCustomizationOpen   : 1; ///< 꾸미기 머리글이 펼쳐져 있다 — 뷰포트가 슬라이더 몇 줄 자리를 남긴다
-        uint8                          _bCustomizationActive : 1; ///< 꾸미기 슬라이더를 끄는 중이다(`drawCustomizationSliders`) — 미리보기 몸 다시 입히기를 놓을 때까지 미룬다
-        uint8                          _bGizmoPlaced         : 1; ///< `_placedGizmoWorld` 가 유효하다
-        uint8                          _bBodyPicking         : 1; ///< 뷰포트 몸 표면 집기가 켜져 있다(몸 탭이 켜고 미리보기 탭이 받는다)
-        uint8                          _bBodyPickDrag        : 1; ///< 배치 층을 끄는 중이다(놓으면 되돌리기 단계를 끊는다)
-        uint8                          _bBodyPickShown       : 1; ///< `_bodyPickMarker` 가 유효하다
-        uint32                         _seenFitRevision;          ///< 확인 표시에 올린 피팅 결과의 세대(`CharacterAppearanceComponent::getFitResultRevision`)
-        EditorPreviewGizmo             _gizmo;                    ///< 고른 소켓의 기즈모(`syncPreviewGizmo`)
-        GameObjectHandle               _gizmoProxy;               ///< 기즈모가 잡는 미리보기 씬의 표시 오브젝트 — 소켓의 월드 자리에 놓는다
-        float4x4                       _placedGizmoWorld;         ///< 지난 그리기에 표시 오브젝트를 놓은 월드 변환 — 달라졌으면 기즈모가 옮긴 것이다
-        uint8                          _bRigPreview;              ///< 제약 리그를 미리보기 몸에 켠다(`syncRigPreview`)
-        Published                      _published;                ///< 감시 값이 읽는 게시 값
-        PreviewViewState               _previewState;             ///< 미리보기 탭의 이번 프레임 값(`gatherPreview` — 벡터 저장소를 다시 쓴다)
-        BodyCustomizationViewState     _bodyState;                ///< 몸 탭의 상태(그리기마다 `gather` — 벡터 저장소를 다시 쓴다)
-        uint32                         _bodyHighlightDrive;       ///< 강조할 드라이브의 `_listDrive` 번호(무효면 강조 없음)
-        optional<uint32>               _bodySelectedSection;      ///< 고른 구간 줄(뷰포트에서 집었거나 표에서 눌렀다). 고르지 않았으면 비어 있다.
-        uint32                         _bodyPickLayer;            ///< 배치 집기 중인 층 번호(무효면 구간 고르기)
-        hashed_string                  _bodyPickLayerID;          ///< 그 층의 이름. 번호가 다른 층을 가리키게 되면 집기를 끝낸다(`dropStalePickLayer`)
-        float3                         _bodyPickMarker;           ///< 마지막으로 집은 월드 자리
-        RealCountdown                  _bodyStepTimer;            ///< 동작 태그 시험의 다음 걸음까지 남은 시간
-        vector<const GameObject*>      _pickObjectScratch;        ///< 집기 오브젝트 목록(`collectPickObjects`) — 프레임마다 저장 공간을 다시 쓴다
-        vector<GameObjectHandle>       _pickPartScratch;          ///< 외형 조립이 스폰한 부품 핸들(`collectPickObjects`)
-        vector<BodySurfacePick>        _pickSurfaceScratch;       ///< 광선 집기 표면(정점 목록이 표면마다 크다) — 저장 공간과 스키닝 결과를 다시 쓴다
-        vector<BodySurfacePick>        _outlineSurfaceScratch;    ///< 구간 윤곽 표면. 칸 순서 · 정점 마스크가 집기와 달라 나눠 둔다(같이 쓰면 서로의 칸을 덮어 다시 스키닝한다)
-        string                         _socketResolveError;       ///< 미리보기가 지난 프레임에 상태 줄에 올린 소켓 풀기 오류(풀리면 지운다)
-        unique_ptr<SocketPreviewFrame> _socketFrame;              ///< 미리보기 몸의 포즈 뼈 배열과 푼 소켓 표(`gatherPreview` 가 포즈를 옮기고 `gatherSocketAxes` · `findSocketGizmoFrame` 이 쓴다)
-        string                         _thumbnailCapturePreset;   ///< 그 캡처를 붙일 프리셋 이름
-        uint32                         _thumbnailCaptureTicket;   ///< 그 캡처 요청의 표(`EditorPreviewViewport::requestImagePNGBytes`), 요청이 없으면 0
+        CharacterEditorViewModel      _document;                 ///< 상태와 명령. 이 패널은 그리기와 미리보기 동기화만 한다
+        vector<int32>                 _listBoneFirstChild;       ///< 본 트리: 본마다 첫 자식(없으면 -1). 그리기마다 `drawSkeletonTab` 이 저장 공간을 다시 쓰며 채운다
+        vector<int32>                 _listBoneNextSibling;      ///< 본 트리: 본마다 다음 형제(없으면 -1)
+        string                        _newName;                  ///< 새 소켓 · 칸 이름 입력칸
+        string                        _renameBuffer;             ///< 고른 소켓의 새 이름 입력칸
+        uint8                         _bClipLoop;                ///< 고른 클립을 반복 재생하는지
+        GameObjectHandle              _previewBody;              ///< 미리보기 씬의 몸 오브젝트
+        uint32                        _previewBodyRevision;      ///< 몸에 마지막으로 입힌 외형 선택의 세대(`AppearanceEditModel::getRevision`)
+        uint32                        _previewDatabaseRevision;  ///< 몸에 마지막으로 입힌 외형 데이터의 세대(`AppearanceDatabase::getRevision`)
+        uint8                         _bPreviewBodyDressed  : 1; ///< 몸에 한 번이라도 입혔다 — 세대가 같아도 첫 입히기는 한다
+        uint8                         _bCustomizationOpen   : 1; ///< 꾸미기 머리글이 펼쳐져 있다 — 뷰포트가 슬라이더 몇 줄 자리를 남긴다
+        uint8                         _bCustomizationActive : 1; ///< 꾸미기 슬라이더를 끄는 중이다(`drawCustomizationSliders`) — 미리보기 몸 다시 입히기를 놓을 때까지 미룬다
+        uint8                         _bGizmoPlaced         : 1; ///< `_placedGizmoWorld` 가 유효하다
+        uint8                         _bBodyPicking         : 1; ///< 뷰포트 몸 표면 집기가 켜져 있다(몸 탭이 켜고 미리보기 탭이 받는다)
+        uint8                         _bBodyPickDrag        : 1; ///< 배치 층을 끄는 중이다(놓으면 되돌리기 단계를 끊는다)
+        uint8                         _bBodyPickShown       : 1; ///< `_bodyPickMarker` 가 유효하다
+        uint32                        _seenFitRevision;          ///< 확인 표시에 올린 피팅 결과의 세대(`CharacterAppearanceComponent::getFitResultRevision`)
+        EditorPreviewGizmo            _gizmo;                    ///< 고른 소켓의 기즈모(`syncPreviewGizmo`)
+        GameObjectHandle              _gizmoProxy;               ///< 기즈모가 잡는 미리보기 씬의 표시 오브젝트 — 소켓의 월드 자리에 놓는다
+        float4x4                      _placedGizmoWorld;         ///< 지난 그리기에 표시 오브젝트를 놓은 월드 변환 — 달라졌으면 기즈모가 옮긴 것이다
+        uint8                         _bRigPreview;              ///< 제약 리그를 미리보기 몸에 켠다(`syncRigPreview`)
+        WatchValues                   _published;                ///< 감시 값이 읽는 게시 값
+        PreviewViewState              _previewState;             ///< 미리보기 탭의 이번 프레임 값(`gatherPreview` — 벡터 저장소를 다시 쓴다)
+        BodyCustomizationViewState    _bodyState;                ///< 몸 탭의 상태(그리기마다 `gather` — 벡터 저장소를 다시 쓴다)
+        uint32                        _bodyHighlightDrive;       ///< 강조할 드라이브의 `_listDrive` 번호(무효면 강조 없음)
+        optional<uint32>              _bodySelectedSection;      ///< 고른 구간 줄(뷰포트에서 집었거나 표에서 눌렀다). 고르지 않았으면 비어 있다.
+        uint32                        _bodyPickLayer;            ///< 배치 집기 중인 층 번호(무효면 구간 고르기)
+        hashed_string                 _bodyPickLayerID;          ///< 그 층의 이름. 번호가 다른 층을 가리키게 되면 집기를 끝낸다(`dropStalePickLayer`)
+        float3                        _bodyPickMarker;           ///< 마지막으로 집은 월드 자리
+        RealCountdown                 _bodyStepTimer;            ///< 동작 태그 시험의 다음 걸음까지 남은 시간
+        vector<const GameObject*>     _pickObjectScratch;        ///< 집기 오브젝트 목록(`collectPickObjects`) — 프레임마다 저장 공간을 다시 쓴다
+        vector<GameObjectHandle>      _pickPartScratch;          ///< 외형 조립이 스폰한 부품 핸들(`collectPickObjects`)
+        vector<BodySurfacePick>       _pickSurfaceScratch;       ///< 광선 집기 표면(정점 목록이 표면마다 크다) — 저장 공간과 스키닝 결과를 다시 쓴다
+        vector<BodySurfacePick>       _outlineSurfaceScratch;    ///< 구간 윤곽 표면. 칸 순서 · 정점 마스크가 집기와 달라 나눠 둔다(같이 쓰면 서로의 칸을 덮어 다시 스키닝한다)
+        string                        _socketResolveError;       ///< 미리보기가 지난 프레임에 상태 줄에 올린 소켓 풀기 오류(풀리면 지운다)
+        unique_ptr<SocketPreviewPose> _socketFrame;              ///< 미리보기 몸의 포즈 뼈 배열과 푼 소켓 표(`gatherPreview` 가 포즈를 옮기고 `gatherSocketAxes` · `tryGetSocketGizmoFrame` 이 쓴다)
+        string                        _thumbnailCapturePreset;   ///< 그 캡처를 붙일 프리셋 이름
+        uint32                        _thumbnailCaptureTicket;   ///< 그 캡처 요청의 표(`EditorPreviewViewport::requestImagePNGBytes`), 요청이 없으면 0
     };
 } // namespace sw::editor

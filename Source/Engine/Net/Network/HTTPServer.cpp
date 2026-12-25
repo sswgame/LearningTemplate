@@ -80,11 +80,11 @@ namespace sw
         }
         for ( ReadyRequest& ready : listReady )
         {
-            answer( ready );
+            respond( ready );
         }
     }
 
-    void HTTPServer::answer( ReadyRequest& ready )
+    void HTTPServer::respond( ReadyRequest& ready )
     {
         HTTPServerResponse response;
         if ( ready._failureStatus != 0 )
@@ -100,7 +100,7 @@ namespace sw
             (void)HTTPServerResponse::write( failure, bytes ); // 사용자 머리가 없어 늘 쓴다
         }
         ScopedLock<mutex> lock{ _mutex };
-        const auto        peerIt = _mapPeer.find( ready._handle.packed() );
+        const auto        peerIt = _mapPeer.find( ready._handle.getPacked() );
         if ( peerIt == _mapPeer.end() )
             return; // 그새 끊겼다
         const bool bWritten = peerIt->second->_link->writePlain( *_transport.get(), bytes.data(), bytes.size() );
@@ -141,8 +141,8 @@ namespace sw
             return;
         }
         peer->_parser.reset( HTTPMessageKind::Request, _settings->_maxRequestBodyBytes, _settings->_maxRequestHeadBytes );
-        peer->_deadline           = _pClock->now() + _settings->_requestTimeout;
-        _mapPeer[handle.packed()] = std::move( peer );
+        peer->_deadline              = _pClock->now() + _settings->_requestTimeout;
+        _mapPeer[handle.getPacked()] = std::move( peer );
     }
 
     void HTTPServer::onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )
@@ -150,7 +150,7 @@ namespace sw
         ReadyRequest ready;
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        peerIt = _mapPeer.find( handle.packed() );
+            const auto        peerIt = _mapPeer.find( handle.getPacked() );
             if ( peerIt == _mapPeer.end() || peerIt->second->_bComplete == SW_TRUE )
                 return;
             Peer& peer = *peerIt->second;
@@ -159,14 +159,14 @@ namespace sw
             StreamParseResult state    = StreamParseResult::Failed;
             if ( bExpired == false )
             {
-                peer._plainBytes.secureZero();
+                peer._plainBytes.secureClear();
                 if ( peer._link->readReceived( *_transport.get(), pData, size, peer._plainBytes ) == false )
                 {
                     _transport->close( handle, StreamCloseMode::Abort );
                     return;
                 }
                 state = peer._parser.append( peer._plainBytes.data(), peer._plainBytes.size() );
-                peer._plainBytes.secureZero();
+                peer._plainBytes.secureClear();
                 if ( state == StreamParseResult::NeedMore )
                     return;
             }
@@ -184,12 +184,12 @@ namespace sw
                 return;
             }
         }
-        answer( ready );
+        respond( ready );
     }
 
     void HTTPServer::onStreamClosed( StreamConnectionHandle handle, StreamCloseReason /*reason*/ )
     {
         ScopedLock<mutex> lock{ _mutex };
-        _mapPeer.erase( handle.packed() );
+        _mapPeer.erase( handle.getPacked() );
     }
 } // namespace sw

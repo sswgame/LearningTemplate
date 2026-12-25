@@ -25,7 +25,7 @@
 
 namespace sw
 {
-    struct SurfaceKindTable;
+    struct SurfaceKindCatalog;
     struct SurfaceSample;
     struct SurfaceReactionDef;
 
@@ -58,7 +58,7 @@ namespace sw
         /** @brief 마지막 발걸음의 기록입니다. 발걸음이 없으면 nullptr 입니다. */
         const SurfaceFootstepKindStats* findLast() const { return findKind( _lastKind ); }
         /** @brief 발걸음 하나(종류 @p kind, 고른 반응 @p step, 젖음 @p bWet)를 적습니다. */
-        void note( const hashed_string& kind, const SurfaceReactionDef& step, bool bWet );
+        void record( const hashed_string& kind, const SurfaceReactionDef& step, bool bWet );
     };
 
     /**
@@ -90,7 +90,7 @@ namespace sw
          * @param table         표면 종류 표 — @p sample 을 읽은 그 표(젖음 문턱 · 젖은 발 걸음 수). 반환한 반응은 이 표 안에 있다
          * @return 고른 반응입니다(효과는 부르는 쪽이 튼다). 맞는 줄이 없으면 아무것도 내지 않는 빈 반응입니다.
          */
-        const SurfaceReactionDef& addFootstep( const SurfaceSample& sample, const SurfaceKindTable& table, float32 yaw, uint64 ownerObjectID );
+        const SurfaceReactionDef& addFootstep( const SurfaceSample& sample, const SurfaceKindCatalog& table, float32 yaw, uint64 ownerObjectID );
 
         /** @brief 이 씬에서 찍은 발자국 수입니다(누적). */
         uint32 getPlacedCount() const { return _placedCount; }
@@ -110,7 +110,7 @@ namespace sw
         };
 
         /** @brief 젖은 발을 고칩니다 — 반응이 발을 적시면 다시 채우고, 마른 땅의 걸음이면 자국 하나를 찍고 줄입니다. */
-        void updateWetFeet( const SurfaceKindTable& table, const SurfaceReactionDef& step, bool bGroundWet, const float3& point, float32 yaw, uint64 ownerObjectID );
+        void updateWetFeet( const SurfaceKindCatalog& table, const SurfaceReactionDef& step, bool bGroundWet, const float3& point, float32 yaw, uint64 ownerObjectID );
         /** @brief 소리 이벤트 @p sound 를 @p point 에서 @p pSource 의 시계로 냅니다. 소리 창구가 없으면(전용 서버) 아무것도 하지 않는다. */
         void playSound( const hashed_string& sound, const float3& point, const GameObject* pSource ) const;
 

@@ -21,7 +21,7 @@ namespace sw
 {
     namespace
     {
-        struct HubOnlineShopInternal
+        struct OnlineShopDevCommandsInternal
         {
             /** @brief `hub.online.shop` — 세션의 경제 클라이언트로 상점 화면을 연다. 로그인 뒤에 쓴다(구매는 세션 요청이다). */
             static DevCommandResult runOpenShop( const vector<string>& /*listArgument*/ )
@@ -46,5 +46,5 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( HubOnlineShop, "hub.online.shop", "hub.online.shop", "Open the online shop screen (economy kit purchases through the session)", &HubOnlineShopInternal::runOpenShop );
+    SW_DEV_COMMAND( HubOnlineShop, "hub.online.shop", "hub.online.shop", "Open the online shop screen (economy kit purchases through the session)", &OnlineShopDevCommandsInternal::runOpenShop );
 } // namespace sw

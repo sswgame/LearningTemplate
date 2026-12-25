@@ -22,7 +22,7 @@ namespace sw
 
     void VehiclePartComponent::onStateApplied( bool /*bRestored*/ )
     {
-        applyLook();
+        applyStageVisuals();
     }
 
     bool VehiclePartComponent::addDamage( float32 amount )
@@ -31,14 +31,14 @@ namespace sw
         _damage += MathUtil::max( amount, 0.0f );
         if ( getStage() == previous )
             return false;
-        applyLook();
+        applyStageVisuals();
         const bool bFalls = getStage() == VehiclePartStage::Broken && _bDetachable == SW_TRUE;
         if ( bFalls )
             detach();
         return true;
     }
 
-    void VehiclePartComponent::applyLook()
+    void VehiclePartComponent::applyStageVisuals()
     {
         if ( getStage() == VehiclePartStage::Intact )
             return;

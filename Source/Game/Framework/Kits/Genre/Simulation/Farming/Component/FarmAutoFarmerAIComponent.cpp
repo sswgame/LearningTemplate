@@ -171,7 +171,7 @@ namespace sw
     {
         using Internal                     = FarmAutoFarmerAIComponentInternal;
         AIControllerComponent* pController = context._world.find<AIControllerSlot>();
-        const Blackboard*      pBlackboard = context._world.find<BlackboardSlot>();
+        const Blackboard*      pBlackboard = context._world.find<BlackboardContextKey>();
         const optional<float3> spot        = pBlackboard != nullptr ? pBlackboard->findPositionByName( params._key ) : nullopt;
         const optional<float3> position    = pBlackboard != nullptr ? pBlackboard->get( Internal::kPlayerPositionKey ) : nullopt;
         const optional<bool>   facingUp    = pBlackboard != nullptr ? pBlackboard->get( Internal::kFacingUpKey ) : nullopt;
@@ -241,7 +241,7 @@ namespace sw
 
     // 자동 농부 트리 데이터(`ai/harvest_valley/auto_farmer.bt.xml`)가 `task` 속성으로 가리키는 이름이다.
     SW_GAME_ACTION( FarmWalkUpTo, "farm.walkUpTo", FarmWalkUpToParams, &FarmAutoFarmerAIComponent::taskWalkUpTo );
-    SW_BLACKBOARD_ACTION_KEYS( FarmWalkUpTo, "farm.walkUpTo", FarmWalkUpToParams, BlackboardKeyParam::make<FarmWalkUpToParams, &FarmWalkUpToParams::_key>( BlackboardKeyNeed::Vector ) );
+    SW_GAME_BLACKBOARD_ACTION_KEYS( FarmWalkUpTo, "farm.walkUpTo", FarmWalkUpToParams, BlackboardKeyParam::make<FarmWalkUpToParams, &FarmWalkUpToParams::_key>( BlackboardKeyRequirement::Vector ) );
 } // namespace sw
 
 #include "FarmAutoFarmerAIComponent.cpp.gen.inl"

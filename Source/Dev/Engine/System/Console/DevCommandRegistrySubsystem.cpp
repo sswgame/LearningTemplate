@@ -182,7 +182,7 @@ namespace sw
                              pRegistration->_pUsage != nullptr ? pRegistration->_pUsage : "" );
             return {};
         }
-        return _registration.addSubscribed( pRegistration, "Dev command", pRegistration->_pName );
+        return _registration.subscribe( pRegistration, "Dev command", pRegistration->_pName );
     }
 
     const DevCommandRegistration* DevCommandRegistrySubsystem::findCommand( string_view name ) const

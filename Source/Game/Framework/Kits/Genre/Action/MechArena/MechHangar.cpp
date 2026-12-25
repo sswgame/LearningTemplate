@@ -12,14 +12,14 @@ namespace sw
         return pTree == nullptr || pTree->findSkill( mechID ) == nullptr || _state.getRank( mechID ) > 0;
     }
 
-    optional<hashed_string> MechHangar::developNext()
+    optional<hashed_string> MechHangar::unlockNextMech()
     {
         const SkillTreeDef* const pTree = _state.getTree();
         if ( pTree == nullptr )
             return nullopt;
         for ( const SkillDef& mech : pTree->_listSkill )
         {
-            if ( develop( mech._id ) == SkillResult::Ok )
+            if ( unlockMech( mech._id ) == SkillResult::Ok )
                 return mech._id;
         }
         return nullopt;
@@ -81,12 +81,12 @@ namespace sw
         }
         for ( const MechLiveryChoice& choice : listLivery )
         {
-            if ( io.check( choice._mechID.empty() == false && choice._liveryID.empty() == false ) == false )
+            if ( io.validate( choice._mechID.empty() == false && choice._liveryID.empty() == false ) == false )
                 return;
         }
         // 파일은 바깥 입력이다 — 트리의 규칙으로 닿을 수 있는 배치만 받는다.
         const bool bOpened = _state.getTree() != nullptr && points >= 0;
-        if ( io.check( bOpened && _state.restoreRankList( listRank, points, 0 ) ) )
+        if ( io.validate( bOpened && _state.restoreRankList( listRank, points, 0 ) ) )
             _listLivery = std::move( listLivery );
     }
 } // namespace sw

@@ -63,7 +63,7 @@ namespace sw
 
     TerrainHeightLayerStack* TerrainHeightLayerStack::findMutable( const TerrainComponent& terrain )
     {
-        TerrainHeightOverlay* const pOverlay = terrain.getHeightOverlay();
+        TerrainHeightOverlay* const pOverlay = terrain.findHeightOverlay();
         if ( pOverlay == nullptr || pOverlay->getKind() != &TerrainHeightLayerStackInternal::kKind )
             return nullptr;
         return static_cast<TerrainHeightLayerStack*>( pOverlay );

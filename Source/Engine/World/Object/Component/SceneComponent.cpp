@@ -223,9 +223,9 @@ namespace sw
         return _pTransformPage->_arrLocalScale[getPageIndex()];
     }
 
-    void SceneComponent::foldStateHash( Hasher& inoutBuilder ) const
+    void SceneComponent::hashCombineState( Hasher& inoutBuilder ) const
     {
-        Component::foldStateHash( inoutBuilder ); // 상태 칸(리플렉션) 뒤에 칸이 아닌 트랜스폼 페이지 값을 더한다
+        Component::hashCombineState( inoutBuilder ); // 상태 칸(리플렉션) 뒤에 칸이 아닌 트랜스폼 페이지 값을 더한다
         inoutBuilder.add( getWorldPosition() );
         inoutBuilder.add( getLocalRotation() );
         inoutBuilder.add( getLocalScale() );
@@ -235,7 +235,7 @@ namespace sw
     {
         // float32 월드 위치는 LWC 를 내린 값이다. 따로 들지 않는다.
         ensureWorldCache();
-        return _pTransformPage->_arrWorldPositionLwc[getPageIndex()].toFloat3();
+        return _pTransformPage->_arrWorldPositionLWC[getPageIndex()].toFloat3();
     }
 
     void SceneComponent::setWorldPosition( const float3& worldPosition )
@@ -404,10 +404,10 @@ namespace sw
         return true;
     }
 
-    double3 SceneComponent::getWorldPositionLwc() const
+    double3 SceneComponent::getWorldPositionLWC() const
     {
         ensureWorldCache();
-        return _pTransformPage->_arrWorldPositionLwc[getPageIndex()];
+        return _pTransformPage->_arrWorldPositionLWC[getPageIndex()];
     }
 
     float4x4 SceneComponent::getWorldMatrix() const
@@ -450,7 +450,7 @@ namespace sw
     {
         ensureWorldCache();
         const uint32  pageIndex          = getPageIndex();
-        const double3 relativePosition64 = _pTransformPage->_arrWorldPositionLwc[pageIndex] - cameraWorldPosition;
+        const double3 relativePosition64 = _pTransformPage->_arrWorldPositionLWC[pageIndex] - cameraWorldPosition;
         float4x4      cameraRel          = _pTransformPage->_arrWorldMatrix[pageIndex];
         cameraRel.setTranslation( relativePosition64.toFloat3() );
         return cameraRel;
@@ -463,7 +463,7 @@ namespace sw
             const SceneTransformPage& parentPage      = *_pParent->_pTransformPage;
             const uint32              parentPageIndex = _pParent->getPageIndex();
             SceneTransformStorageSubsystem::composeWorld( *_pTransformPage, getPageIndex(), &parentPage._arrWorldMatrix[parentPageIndex],
-                                                          &parentPage._arrWorldPositionLwc[parentPageIndex] );
+                                                          &parentPage._arrWorldPositionLWC[parentPageIndex] );
         }
         else
         {

@@ -1,7 +1,7 @@
 /**
  * @file ActionPlatformerGameModeComponent.h
- * @brief 액션 플랫포머 키트(`Game_ActionPlatformer`)의 디렉터 — 스테이지 한 판을 진행합니다. 키트의 몸(`ActionPlatformerBody`)과 진행(`ActionStageRun`)을 플레이어 입력 명령(`submitPlayerInput`)으로 돌립니다.
- * @details 키트 세 갈래의 가운데다: 규칙(키트 루트)을 들고 씬과 잇는다. 입력 읽기 · 모습은 클라이언트 모듈(`Game_Client_ActionPlatformer` 의 `ActionPlatformerAvatarComponent`)이
+ * @brief 액션 플랫포머 키트(`Game_ActionPlatformer`)의 디렉터 — 스테이지 한 판을 진행합니다. 키트의 몸(`ActionPlatformerMotor`)과 진행(`ActionStageRun`)을 플레이어 입력 명령(`submitPlayerInput`)으로 돌립니다.
+ * @details 키트 세 갈래의 가운데다: 규칙(키트 루트)을 들고 씬과 잇는다. 입력 읽기 · 모습은 클라이언트 모듈(`Game_Client_ActionPlatformer` 의 `ActionPlatformerViewComponent`)이
  *          이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          지형은 씬 데이터(키트 글자 형식의 줄 — '#' 벽, '-' 발판, 'D' 흙, 'O' 갈고리 지점, 나머지는 빈 칸)이고, 체크포인트 · 비밀 · 골은 스테이지 정의(카탈로그)의 id 에 씬의 자리를 맞춘 것이다.
  *          아래로 떨어지거나(낙사) 개발 명령 `actionplatformer.kill` 로 죽으면(목숨 하나) 공통 부활 흐름(`RespawnFlow`)이 스테이지의 `<Respawn>` 규칙대로
@@ -25,10 +25,10 @@
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionEnemyBrain.h"
-#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionHook.h"
-#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerBody.h"
+#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionGrapplingHook.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCombatSimulation.h"
+#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerMotor.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionStageRun.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
@@ -58,7 +58,7 @@ namespace sw
 
     /**
      * @brief 한 프레임의 플레이어 입력입니다. 누름(`…Pressed`)은 이번 프레임에 눌렀다는 뜻이고 디렉터가 다음 걸음까지 모은다. 누른 채(`…Held`)는 마지막 값으로 덮는다(눌린 순간은 디렉터가 가린다).
-     * @details 글라이드 · 갈고리 · 드릴은 몸의 이동 모드(`ActionBodyInput`)로, 공격 · 패리 · 사격은 싸움 시뮬레이션으로 간다.
+     * @details 글라이드 · 갈고리 · 드릴은 몸의 이동 모드(`ActionMotorInput`)로, 공격 · 패리 · 사격은 싸움 시뮬레이션으로 간다.
      */
     REFLECT()
     struct SW_KIT_API ActionPlatformerPlayerCommand
@@ -184,9 +184,9 @@ namespace sw
         int32 getInPlaceUses() const { return _respawn.getPolicyUses( RespawnPolicyKind::InPlace ); }
         FUNCTION( Watch = "ActionPlatformer.MoveMode", Tooltip = "ActionMoveMode name of the body (Normal, Glide, Grapple, Drill)" )
         ActionMoveMode getMoveMode() const { return _body.getMode(); }
-        FUNCTION( Watch = "ActionPlatformer.Hooked", Tooltip = "ActionHookTarget name of what the chain holds (None, Enemy, Shot)" )
-        ActionHookTarget  getHookTarget() const { return _hook.getTarget(); }
-        const ActionHook& getHook() const { return _hook; }
+        FUNCTION( Watch = "ActionPlatformer.Hooked", Tooltip = "ActionGrapplingHookTarget name of what the chain holds (None, Enemy, Shot)" )
+        ActionGrapplingHookTarget  getHookTarget() const { return _hook.getTarget(); }
+        const ActionGrapplingHook& getHook() const { return _hook; }
         /** @brief 방 갈림길을 도는 판(`Rogue` 를 적은 판)이면 true 입니다. */
         bool                  isRogue() const { return _rogueID.empty() == false; }
         const ActionRogueRun& getRogue() const { return _rogue; }
@@ -287,7 +287,7 @@ namespace sw
         [[nodiscard]] bool populateEnemies( const vector<ActionPlatformerEnemyPlacement>& listPlacement );
         /** @brief 규칙 걸음(60 Hz) 하나만큼 싸움을 진행합니다 — 입력, 근접, 탄, 적 두뇌, 맞음. */
         /** @brief 사슬로 걸기 · 끌어오기 · 던지기 · 돌진 처치를 처리합니다. 사슬이 쥐면 @p input 의 갈고리 입력을 몸에 주지 않는다. */
-        void updateHook( ActionBodyInput& input, float32 deltaTime );
+        void updateHook( ActionMotorInput& input, float32 deltaTime );
         /** @brief 살아 있는 적(@p pExclude 는 뺀다)의 자리와 `_listEnemy` 번호를 담습니다. */
         void gatherAliveEnemies( const ActionPlatformerEnemy* pExclude, vector<float2>& outListPosition, vector<size_t>& outListIndex ) const;
         /** @brief 눈앞에 걸 수 있는 가장 가까운 적 탄입니다. */
@@ -371,7 +371,7 @@ namespace sw
         PROPERTY( Transient )
         ActionTerrainGrid _terrain;
         PROPERTY( CustomState )
-        ActionPlatformerBody _body;
+        ActionPlatformerMotor _body;
         PROPERTY( CustomState )
         optional<ActionStageRun> _run; ///< 열린 판의 진행(카탈로그와 함께만 만든다). 열리지 않았으면 비어 있다
         PROPERTY( CustomState )
@@ -395,7 +395,7 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _playerFacing{ 1 };
         PROPERTY( RuntimeState )
-        ActionHook _hook{}; ///< 사슬이 쥔 것과 조준 감속의 남은 양
+        ActionGrapplingHook _hook{}; ///< 사슬이 쥔 것과 조준 감속의 남은 양
         PROPERTY( RuntimeState )
         hashed_string _cutsceneID{}; ///< 방에 들어서며 보는 컷신(비면 없음)
         PROPERTY( RuntimeState )

@@ -1,6 +1,6 @@
 /**
  * @file RTSSimulation.h
- * @brief RTS 한 판의 규칙을 담습니다. 플레이어, 유닛, 명령 대기열, 채취, 건설, 생산, 테크, 전투, 전장의 안개, 승패와 유닛 이웃 탐색 버킷(`RTSUnitBuckets`)을 다룹니다.
+ * @brief RTS 한 판의 규칙을 담습니다. 플레이어, 유닛, 명령 대기열, 채취, 건설, 생산, 테크, 전투, 전장의 안개, 승패와 유닛 이웃 탐색 버킷(`RTSUnitSpatialGrid`)을 다룹니다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -38,12 +38,12 @@
 namespace sw
 {
     /**
-     * @class RTSUnitBuckets
+     * @class RTSUnitSpatialGrid
      * @brief 버킷마다 첫 슬롯(`_listHead`)과 슬롯마다 다음 슬롯(`_listNext`)을 듭니다. 할당 없이 걸음마다 다시 짓습니다(`rebuild`).
      * @details 유닛 슬롯 번호만 알고 유닛 모양은 모른다 — 위치를 주는 쪽(`RTSSimulation`)이 넣고 거른다. 훑는 순서는 버킷 행 · 열, 버킷 안은 나중에 넣은 슬롯부터다
      *          (결정적 시뮬레이션이라 순서가 결과에 들어간다). 해시 격자(`SpatialHashGrid2D`)는 맵 크기가 정해진 판에 비해 무겁고 결과를 정렬해 순서가 달라진다.
      */
-    class SW_KIT_API RTSUnitBuckets
+    class SW_KIT_API RTSUnitSpatialGrid
     {
     public:
         /** @brief 격자 크기와 버킷 한 변(셀 수)으로 비웁니다. */
@@ -184,7 +184,7 @@ namespace sw
         RTSUnitID                                _harvester{};      ///< 자원과 정제소가 쓴다. 지금 캐고 있는 일꾼
         RTSUnitID                                _builder{};        ///< 건설 중인 건물이 쓴다. 짓고 있는 일꾼
         RTSUnitID                                _linkedResource{}; ///< 정제소가 쓴다. 아래에 있는 간헐천
-        PathRequestQueue<GridPathSolver>::Ticket _pathRequest{};    ///< 이번 걸음에 세운 땅 경로 요청(걸음 끝 `applyPathResults` 가 받는다 — 걸음을 넘겨 남지 않아 저장하지 않는다)
+        PathRequestQueue<GridPathSolver>::Handle _pathRequest{};    ///< 이번 걸음에 세운 땅 경로 요청(걸음 끝 `applyPathResults` 가 받는다 — 걸음을 넘겨 남지 않아 저장하지 않는다)
         float32                                  _hp{ 0.0f };
         Countdown                                _cooldown{};            ///< 다음 공격까지 남은 시간
         float32                                  _buildProgress{ 1.0f }; ///< 0..1 범위이고 1이면 건설이 끝난 것이다
@@ -221,26 +221,26 @@ namespace sw
 
     struct RTSStepTag;
     /** @brief RTS 월드의 고정 걸음 수입니다. */
-    using RTSStep = StepCount<RTSStepTag>;
+    using RTSStepCount = StepCount<RTSStepTag>;
 
     /** @brief 플레이어 하나입니다. */
     struct RTSPlayer
     {
-        float3                _startPosition{};
-        Wallet*               _pWallet{ nullptr }; ///< 빌린 지갑이다(`addPlayer` 뒤 늘 있다). `RTSRules` 의 통화(광물, 가스)를 담는다. 지역 플레이어는 공유 지갑을 쓰고, AI 의 지갑은 게임이 가지고 있다
-        int32                 _supplyUsed{ 0 };
-        int32                 _supplyCap{ 0 };
-        int32                 _powerProduced{ 0 }; ///< 걸음 시작에 `computeSupply` 가 다시 센다(저장하지 않는다)
-        int32                 _powerUsed{ 0 };     ///< 위와 같다
-        int32                 _team{ 0 };
-        optional<RTSStep>     _lastUnderAttackAlert{}; ///< "공격받고 있다" 를 마지막으로 알린 걸음(알린 적 없으면 비어 있다)
-        vector<RTSUnitID>     _listDepot{};            ///< 걸음 시작에 `computeSupply` 가 모은 본진 후보(슬롯 순서). 저장하지 않는 캐시다
-        vector<RTSUnitID>     _listHero{};             ///< `_listDepot` 처럼 걸음 시작에 모은 영웅. 저장하지 않는 캐시다
-        vector<hashed_string> _listResearch{};         ///< 끝낸 연구 · 시대 · 진영 보너스 id(끝낸 순서)
-        hashed_string         _faction{};              ///< 진영 id(비면 진영 없음)
-        Countdown             _blackout{};             ///< 첩보원이 끊은 전력이 돌아오기까지
-        uint8                 _bDefeated{ SW_FALSE };
-        uint8                 _bHadBuilding{ SW_FALSE }; ///< 건물을 가진 적이 있다(시작 전에는 패배하지 않는다)
+        float3                 _startPosition{};
+        Wallet*                _pWallet{ nullptr }; ///< 빌린 지갑이다(`addPlayer` 뒤 늘 있다). `RTSRules` 의 통화(광물, 가스)를 담는다. 지역 플레이어는 공유 지갑을 쓰고, AI 의 지갑은 게임이 가지고 있다
+        int32                  _supplyUsed{ 0 };
+        int32                  _supplyCap{ 0 };
+        int32                  _powerProduced{ 0 }; ///< 걸음 시작에 `computeSupply` 가 다시 센다(저장하지 않는다)
+        int32                  _powerUsed{ 0 };     ///< 위와 같다
+        int32                  _team{ 0 };
+        optional<RTSStepCount> _lastUnderAttackAlert{}; ///< "공격받고 있다" 를 마지막으로 알린 걸음(알린 적 없으면 비어 있다)
+        vector<RTSUnitID>      _listDepot{};            ///< 걸음 시작에 `computeSupply` 가 모은 본진 후보(슬롯 순서). 저장하지 않는 캐시다
+        vector<RTSUnitID>      _listHero{};             ///< `_listDepot` 처럼 걸음 시작에 모은 영웅. 저장하지 않는 캐시다
+        vector<hashed_string>  _listResearch{};         ///< 끝낸 연구 · 시대 · 진영 보너스 id(끝낸 순서)
+        hashed_string          _faction{};              ///< 진영 id(비면 진영 없음)
+        Countdown              _blackout{};             ///< 첩보원이 끊은 전력이 돌아오기까지
+        uint8                  _bDefeated{ SW_FALSE };
+        uint8                  _bHadBuilding{ SW_FALSE }; ///< 건물을 가진 적이 있다(시작 전에는 패배하지 않는다)
     };
 
     /** @brief 게임에 알리는 이벤트입니다. */
@@ -426,7 +426,7 @@ namespace sw
         /** @brief 고정 걸음 하나의 길이입니다. */
         StepSeconds getStep() const { return _stepTimer.getStep(); }
         /** @brief 이벤트를 꺼내는 창구입니다. `claim` 으로 표를 받은 쪽만 꺼낼 수 있다 — 같은 월드를 붙인 화면 · 시스템이 서로의 이벤트를 가져가지 못한다. */
-        NotificationPoller<RTSEvent> acquireEventPoller() { return NotificationPoller<RTSEvent>{ _eventBuffer }; }
+        NotificationPoller<RTSEvent> makeEventPoller() { return NotificationPoller<RTSEvent>{ _eventBuffer }; }
 
         // 조회
         const RTSUnit*   findUnit( RTSUnitID unitID ) const;
@@ -468,11 +468,11 @@ namespace sw
         /** @brief 건물을 그 셀에 놓을 수 있는지 반환합니다. 격자, 다른 건물, 땅 위의 유닛, 정제소는 간헐천 위인지, 빌린 공유 땅이 남의 것이 아닌지를 확인합니다. @p ignoreUnit 은 건설 중인 일꾼입니다. */
         bool canPlaceBuilding( const hashed_string& buildingID, const int2& cell, RTSUnitID ignoreUnit = RTSUnitID{} ) const;
         /** @brief @p nearPosition 둘레에서 건물을 놓을 자리를 찾습니다. 건물 둘레 한 셀은 비워 둡니다(AI 와 자동 배치용). 정제소는 가까운 빈 간헐천을 고릅니다. */
-        [[nodiscard]] bool findBuildSite( const hashed_string& buildingID, const float3& nearPosition, int32 minRadius, int32 maxRadius, int2& outCell ) const;
+        [[nodiscard]] bool tryGetBuildSite( const hashed_string& buildingID, const float3& nearPosition, int32 minRadius, int32 maxRadius, int2& outCell ) const;
         /** @brief @p position 에서 가장 가까운 그 종류의 자원을 반환합니다. @p maxDistance 밖이면 무효 id 입니다. */
         RTSUnitID findNearestResource( const float3& position, const hashed_string& resource, float32 maxDistance ) const;
         /** @brief 가장 많은 자원(팔 양 이상)을 팔아 가장 적은 자원을 사는 거래를 고릅니다. 고를 것이 없으면 false 입니다. */
-        [[nodiscard]] bool tryFindTradeOffer( int32 player, hashed_string& outSell, hashed_string& outBuy ) const;
+        [[nodiscard]] bool tryGetTradeOffer( int32 player, hashed_string& outSell, hashed_string& outBuy ) const;
         /** @brief 교역소 @p marketID 에서 @p sell 을 정한 양만큼 팔고 @p buy 를 받습니다. */
         RTSCommandResult trade( RTSUnitID marketID, const hashed_string& sell, const hashed_string& buy );
         /** @brief 그 플레이어의 가장 가까운, 건설이 끝난 본진을 반환합니다. */
@@ -570,13 +570,13 @@ namespace sw
         void               killUnit( RTSUnit& unit, RTSUnitID killerID );
         void               placeFootprint( const RTSUnit& unit, bool bBlocked );
         /** @brief 땅 격자를 지형, 남이 막은 땅, 서 있는 건물과 자원의 발자국으로 다시 칠합니다. */
-        void    repaintGrid();
+        void    rebuildGrid();
         void    startConstruction( RTSUnit& worker, RTSOrder& order );
         void    completeProduction( RTSUnit& building );
         float32 computeBonus( const RTSUnit& unit, float32 RTSUnitDef::* bonus ) const;
         /** @brief 길찾기 에이전트의 반지름 · 최고 속도를 정의와 연구 보너스로 맞춥니다(놓기 · 복원 · 연구 완료). */
         void               applyAgentSettings( RTSUnit& unit );
-        [[nodiscard]] bool findSpawnPosition( const RTSUnit& building, const NavGrid& grid, float3& outPosition ) const;
+        [[nodiscard]] bool tryGetSpawnPosition( const RTSUnit& building, const NavGrid& grid, float3& outPosition ) const;
         /** @brief 정의가 다니는 격자(땅 · 하늘 · 물)입니다. */
         const NavGrid& getDomainGrid( const RTSUnitDef& def ) const;
         /** @brief 해상 유닛을 만드는 건물이면 발자국 둘레에 물이 있어야 합니다. 그 밖은 늘 true 입니다. */
@@ -603,7 +603,7 @@ namespace sw
         vector<uint8>                           _listTerrainBlocked;
         vector<uint8>                           _listWater; ///< 칸마다 물이면 SW_TRUE
         FogOfWar                                _vision;    ///< 팀 시야(안개)와 다시 칠하기 타이머
-        RTSUnitBuckets                          _buckets;   ///< 이웃 탐색 버킷(버킷 하나는 `_settings._bucketSize` 셀)
+        RTSUnitSpatialGrid                      _buckets;   ///< 이웃 탐색 버킷(버킷 하나는 `_settings._bucketSize` 셀)
         vector<float3>                          _listNeighborScratch;
         vector<RTSUnitID>                       _listQueryScratch;
         vector<int32>                           _listBuildingCountScratch; ///< `updateDefeat` 가 걸음마다 쓰는 플레이어별 건물 수
@@ -612,10 +612,10 @@ namespace sw
         RTSRules                                _settings;
         FixedStepTimer                          _stepTimer;
         PROPERTY( Transient )
-        RTSStep     _stepCount;    ///< 판을 연 뒤 돈 고정 걸음 수(테스트가 반사 칸으로 읽는다)
-        LandBinding _land;         ///< 빌린 공유 땅(없으면 단독 동작)
-        int32       _winningTeam;  ///< 판이 이어지거나 무승부면 팀 정본의 `kNoTeam`(`TeamAttitude.h`)
-        uint32      _landRevision; ///< 마지막으로 땅 격자를 칠한 땅 리비전
-        uint8       _bMatchOver;   ///< 판이 끝났다. 이긴 팀이 없으면 무승부다
+        RTSStepCount _stepCount;    ///< 판을 연 뒤 돈 고정 걸음 수(테스트가 반사 칸으로 읽는다)
+        LandBinding  _land;         ///< 빌린 공유 땅(없으면 단독 동작)
+        int32        _winningTeam;  ///< 판이 이어지거나 무승부면 팀 정본의 `kNoTeam`(`TeamAttitude.h`)
+        uint32       _landRevision; ///< 마지막으로 땅 격자를 칠한 땅 리비전
+        uint8        _bMatchOver;   ///< 판이 끝났다. 이긴 팀이 없으면 무승부다
     };
 } // namespace sw

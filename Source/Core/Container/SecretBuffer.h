@@ -23,7 +23,7 @@ namespace sw
     {
     public:
         SecretBuffer() = default;
-        ~SecretBuffer() { secureZero(); }
+        ~SecretBuffer() { secureClear(); }
 
         SecretBuffer( const SecretBuffer& )            = delete;
         SecretBuffer& operator=( const SecretBuffer& ) = delete;
@@ -37,7 +37,7 @@ namespace sw
         {
             if ( this != &other )
             {
-                secureZero();
+                secureClear();
                 _bytes = std::move( other._bytes );
                 other._bytes.clear();
             }
@@ -71,7 +71,7 @@ namespace sw
                 truncate( size );
                 return;
             }
-            secureZero();
+            secureClear();
             append( pData, size );
         }
 
@@ -94,7 +94,7 @@ namespace sw
          */
         uint8* resetForWrite( size_t size )
         {
-            secureZero();
+            secureClear();
             reserve( size );
             _bytes.resize( size );
             return _bytes.data();
@@ -106,7 +106,7 @@ namespace sw
          */
         uint8* beginWrite( size_t maxSize )
         {
-            secureZero();
+            secureClear();
             reserve( maxSize );
             VectorUtil::resizeForOverwrite( _bytes, maxSize );
             return _bytes.data();
@@ -124,7 +124,7 @@ namespace sw
         }
         /**
          * @brief `beginWrite` 뒤 바깥이 쓴 앞 @p writtenSize 바이트만 남깁니다. 크기보다 크면 아무것도 하지 않습니다.
-         * @details 뒤는 아무도 쓰지 않은 자리라 지우지 않는다. 바깥이 뒤까지 썼을 수 있으면(실패한 받기 · 잘린 데이터그램) `secureZero` 로 버린다.
+         * @details 뒤는 아무도 쓰지 않은 자리라 지우지 않는다. 바깥이 뒤까지 썼을 수 있으면(실패한 받기 · 잘린 데이터그램) `secureClear` 로 버린다.
          */
         void commitWrite( size_t writtenSize )
         {
@@ -150,7 +150,7 @@ namespace sw
         void swap( SecretBuffer& other ) noexcept { _bytes.swap( other._bytes ); }
 
         /** @brief 담긴 바이트를 지우고 비웁니다(용량은 둔다). */
-        void secureZero()
+        void secureClear()
         {
             if ( _bytes.empty() == false )
                 Memory::secureZero( _bytes.data(), _bytes.size() );
@@ -227,7 +227,7 @@ namespace sw
             _bytes.append( pData, size );
         }
         /** @brief 앞 @p size 바이트를 읽었다고 표시합니다. 남은 것보다 크면 남은 것 전부입니다. */
-        void markRead( size_t size ) { _readOffset += size < getUnreadSize() ? size : getUnreadSize(); }
+        void consume( size_t size ) { _readOffset += size < getUnreadSize() ? size : getUnreadSize(); }
 
         const uint8* getUnreadData() const { return _bytes.data() + _readOffset; }
         uint8*       getUnreadData() { return _bytes.data() + _readOffset; }

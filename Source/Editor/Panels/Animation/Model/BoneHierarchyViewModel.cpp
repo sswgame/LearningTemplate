@@ -66,15 +66,15 @@ namespace sw::editor
         if ( StringUtil::isNullOrEmpty( pObjectName ) )
             pObjectName = "GameObject";
 
-        vector<GameObject*> listChildren;
-        object.getChildren( listChildren );
+        vector<GameObject*> listChild;
+        object.getChildren( listChild );
         const SceneComponent* pRootComp = object.getPrimarySceneComponent();
 
         BoneHierarchyRow row{};
         row._name             = pObjectName;
         row._id               = object.getObjectID();
         row._depth            = depth;
-        row._bHasChildren     = ( listChildren.empty() == false || pRootComp != nullptr ) ? SW_TRUE : SW_FALSE;
+        row._bHasChildren     = ( listChild.empty() == false || pRootComp != nullptr ) ? SW_TRUE : SW_FALSE;
         row._bExpanded        = VectorUtil::contains( _listCollapsedObjectID, object.getObjectID() ) ? SW_FALSE : SW_TRUE;
         const bool bCollapsed = row._bExpanded == SW_FALSE;
         outListRow.push_back( std::move( row ) );
@@ -83,7 +83,7 @@ namespace sw::editor
 
         if ( pRootComp != nullptr )
             collectComponentRows( *pRootComp, depth + 1, outListRow );
-        for ( const GameObject* pChild : listChildren )
+        for ( const GameObject* pChild : listChild )
         {
             if ( pChild != nullptr )
                 collectObjectRows( *pChild, depth + 1, outListRow );

@@ -8,7 +8,7 @@
 #include "Engine/World/Environment/Surface/SurfaceDeformGrid.h"
 #include "Engine/World/Environment/Surface/SurfaceDeformSubsystem.h"
 #include "Engine/World/Environment/Surface/SurfaceFootprintSubsystem.h"
-#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
 #include "Engine/World/Environment/Surface/SurfaceStampDef.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -238,7 +238,7 @@ SW_TEST_CASE( SurfaceDeformGridTest, MarksOutsideTheWindowComeBackWithinTheBudge
         const float32 stamped = grid.getHeightAt( 1.0f, 1.0f );
         SW_REQUIRE_TRUE( stamped < -0.03f );
         SW_EXPECT_TRUE( grid.recenter( 100.0f, 0.0f ) );
-        grid.shiftOrigin( 16.0f, 0.0f ); // 원점이 옮겨도 보관분은 따라간다
+        grid.applyWorldOffset( 16.0f, 0.0f ); // 원점이 옮겨도 보관분은 따라간다
         grid.fill( 2.0f );
         SW_EXPECT_TRUE( grid.recenter( 16.0f, 0.0f ) );
         const float32 expected = budget > 0 ? stamped + 0.02f : 0.0f;
@@ -359,7 +359,7 @@ SW_TEST_CASE( SurfaceDeformSystemTest, SegmentAndFootstepsStampTheLayer )
     SW_EXPECT_TRUE( deform.getHeightAt( 0.8f, 0.0f ) < -0.02f );
     SW_EXPECT_NEAR( 0.0f, deform.getHeightAt( 0.0f, 0.5f ), 1.0e-6f );
 
-    const SharedAssetRef<SurfaceKindTable> pTable = SurfaceKindTable::findDefault();
+    const SharedAssetRef<SurfaceKindCatalog> pTable = SurfaceKindCatalog::findDefault();
     SW_REQUIRE_NOT_NULL( pTable );
     const SurfaceKindDef* pSnow  = pTable->findKind( "Snow" );
     const SurfaceKindDef* pStone = pTable->findKind( "Stone" );
@@ -387,7 +387,7 @@ SW_TEST_CASE( SurfaceDeformSystemTest, WetFeetLeaveFadingWetPrintsThatDry )
     GameObjectManager                      manager;
     SurfaceDeformSubsystem&                deform     = manager.getSubsystem<SurfaceDeformSubsystem>();
     SurfaceFootprintSubsystem&             footprints = manager.getSubsystem<SurfaceFootprintSubsystem>();
-    const SharedAssetRef<SurfaceKindTable> pTable     = SurfaceKindTable::findDefault();
+    const SharedAssetRef<SurfaceKindCatalog> pTable     = SurfaceKindCatalog::findDefault();
     SW_REQUIRE_NOT_NULL( pTable );
     const SurfaceKindDef* pStone = pTable->findKind( "Stone" );
     SW_REQUIRE_NOT_NULL( pStone );
@@ -436,7 +436,7 @@ SW_TEST_CASE( SurfaceDeformSystemTest, VanishedObjectRecordsAreRemoved )
 {
     GameObjectManager                      manager;
     SurfaceFootprintSubsystem&             footprints = manager.getSubsystem<SurfaceFootprintSubsystem>();
-    const SharedAssetRef<SurfaceKindTable> pTable     = SurfaceKindTable::findDefault();
+    const SharedAssetRef<SurfaceKindCatalog> pTable     = SurfaceKindCatalog::findDefault();
     SW_REQUIRE_NOT_NULL( pTable );
     const SurfaceKindDef* pStone = pTable->findKind( "Stone" );
     SW_REQUIRE_NOT_NULL( pStone );
@@ -533,7 +533,7 @@ SW_TEST_CASE( SurfaceDeformGridTest, OriginShiftKeepsTracksInPlace )
     grid.applyStamp( SurfaceDeformTestUtil::makePrint(), 1.0f, 1.0f, 0.0f, 0.0f, 0.0f );
     const float32 depth = grid.getHeightAt( 1.0f, 1.0f );
     SW_REQUIRE_TRUE( depth < 0.0f );
-    grid.shiftOrigin( -100.0f, -40.0f );
+    grid.applyWorldOffset( -100.0f, -40.0f );
     SW_EXPECT_NEAR( depth, grid.getHeightAt( -99.0f, -39.0f ), 1e-6f );
     SW_EXPECT_NEAR( 0.0f, grid.getHeightAt( 1.0f, 1.0f ), 1e-6f );
 }

@@ -1008,7 +1008,7 @@ SW_TEST_CASE( GimmickTest, CircuitActionsPickTheGimmickByName )
     GimmickCheckpointRig rig( true );
     const uint64         initialHash = rig._pGimmick->getCircuit().computeStateHash();
     ActionContext        context;
-    context._world.set<ActionTargetSlot>( rig._manager.createGameObject( hashed_string( "Visitor" ) ) );
+    context._world.set<ActionTargetContextKey>( rig._manager.createGameObject( hashed_string( "Visitor" ) ) );
     const auto run = [&context]( string_view text )
     {
         GameActionCall call;

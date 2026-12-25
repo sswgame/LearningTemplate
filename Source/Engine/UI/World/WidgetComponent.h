@@ -197,9 +197,9 @@ namespace sw
          * @brief 등록할 위젯 컴포넌트 서비스를 바꿉니다. 기존 서비스에서 마커를 떼고 등록을 해제한 뒤, 새 서비스에 등록하고 마커를 붙입니다. nullptr 이면 해제만 합니다.
          * @details 시작할 때 씬이 받은 엔진 범위의 서비스로 부르고(서버처럼 없으면 아무것도 하지 않는다), 끝날 때 nullptr 로 부른다. 테스트는 자기 서비스를 넘긴다.
          */
-        void linkUIService( UIWidgetComponentSubsystem* pService );
+        void linkWidgetSubsystem( UIWidgetComponentSubsystem* pService );
         /** @brief 서비스가 먼저 종료된 경우 등록과 마커를 알림 없이 잊습니다(`UIWidgetComponentSubsystem::shutdownSubsystem` 이 부릅니다). */
-        void removeUIService();
+        void onWidgetSubsystemRemoved();
 
         // --- World(렌더 텍스처 사각형) -----------------------------------------------
         /** @brief World 의 렌더 텍스처 크기입니다(픽셀 = UI 단위, 배율 1). `_drawSize` 를 쓰며, 없으면 기본 256 × 128 입니다. */
@@ -221,8 +221,8 @@ namespace sw
         bool canAcceptWorldInput() const { return _space == WidgetSpace::World && _bAcceptsInput && _worldTree != nullptr; }
         void setAcceptsInput( bool bAccepts ) { _bAcceptsInput = bAccepts; }
         /** @brief 물리 바디가 광선(World 입력) · 카메라와 마커 점 사이(Screen 마커)를 막으면 입력을 받지 않거나 마커를 숨깁니다. */
-        void setOccludedByPhysics( bool bOccluded ) { _bOccludedByPhysics = bOccluded; }
-        bool isOccludedByPhysics() const { return _bOccludedByPhysics; }
+        void setOcclusionCheckEnabled( bool bOccluded ) { _bOccludedByPhysics = bOccluded; }
+        bool isOcclusionCheckEnabled() const { return _bOccludedByPhysics; }
         /**
          * @brief 광선이 이 위젯의 사각형을 맞히는 자리를 위젯 좌표로 구합니다. 사각형은 오브젝트의 주 씬 컴포넌트 월드 행렬에 `_worldSize` 를 곱한 것입니다(`createWorldQuad` 와 같다).
          * @param bRequireInside false 면 사각형 밖의 평면 점도 돌려줍니다(포인터를 잡은 위젯의 끌기).
@@ -292,8 +292,8 @@ namespace sw
         PROPERTY( Transient )
         WidgetMarkerCache _markerCache; ///< `_markerWidget` 찾기의 지난 답입니다.
         PROPERTY( Transient )
-        UIPointerState              _worldPointer; ///< World 위젯 트리의 호버와 포인터 잡기 상태입니다(광선 입력).
-        UIWidgetComponentSubsystem* _pUIService;   ///< 등록한 위젯 컴포넌트 서비스입니다(없으면 nullptr).
+        UIPointerState              _worldPointer;     ///< World 위젯 트리의 호버와 포인터 잡기 상태입니다(광선 입력).
+        UIWidgetComponentSubsystem* _pWidgetSubsystem; ///< 등록한 위젯 컴포넌트 서비스입니다(없으면 nullptr).
         PROPERTY( Transient )
         unique_ptr<WidgetTree> _worldTree; ///< World 위젯 트리입니다(루트는 콘텐츠).
         PROPERTY( Transient )

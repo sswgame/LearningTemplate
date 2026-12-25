@@ -68,7 +68,7 @@ namespace sw::editor
         void populatePreviewScene( Scene& scene ) override;
 
         /** @brief 맞춤(F)과 창을 처음 열 때의 카메라가 담을 구입니다. */
-        bool findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
+        bool tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
 
     private:
         ToolAssetLoadResult loadDocument( string_view path ) override;
@@ -126,7 +126,7 @@ namespace sw::editor
 
         const float2 viewSize = computeViewportFillSize();
         drawPreviewViewport( viewSize, false ); // 기즈모가 없다
-        EditorAutomationMarks::record( "mesh.previewScene" );
+        EditorAutomationTags::record( "mesh.previewScene" );
         EditorWidgets::drawPanelStatus( _model.getStatus().c_str() );
     }
 
@@ -139,7 +139,7 @@ namespace sw::editor
         }
 
         int32& lodChoice = _model.editLODChoice();
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Auto" ), "Auto" ), nullptr, lodChoice == MeshPreviewViewModel::kAutoLOD } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Radio, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Auto" ), "Auto" ), nullptr, lodChoice == MeshPreviewViewModel::kAutoLOD } ) )
             lodChoice = MeshPreviewViewModel::kAutoLOD;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PickTheLevelByTheScreenSize" ) );
         const uint32 lodCount = _lodState._lodCount;
@@ -148,7 +148,7 @@ namespace sw::editor
             fixed_string<constant::buffer::kMax32> label;
             formatstring( label, "LOD %#", lod );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( label.c_str() ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, label.c_str(), nullptr, lodChoice == static_cast<int32>( lod ) } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleKind::Radio, label.c_str(), nullptr, lodChoice == static_cast<int32>( lod ) } ) )
                 lodChoice = static_cast<int32>( lod );
         }
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "DrawingLOD", TextArgumentList().addInteger( "lod", static_cast<int64>( _lodState._drawnLOD ) ).addInteger( "count", lodCount ) ).c_str() );
@@ -222,7 +222,7 @@ namespace sw::editor
         getPreviewViewport().frameSphere( center, radius );
     }
 
-    bool MeshPreviewPanel::findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
+    bool MeshPreviewPanel::tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
     {
         outCenter = _frameCenter;
         outRadius = _frameRadius;

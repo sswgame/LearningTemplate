@@ -36,7 +36,7 @@ namespace sw
 {
     namespace
     {
-        struct DataCatalogReferencesInternal
+        struct DataCatalogReferenceRulesInternal
         {
             static constexpr const utf8* kCatalogElement    = "Catalog";    ///< 표: 카탈로그 루트 하나
             static constexpr const utf8* kReferenceElement  = "Reference";  ///< 표: 참조 한 줄
@@ -290,7 +290,7 @@ namespace sw
 
     struct DataCatalogReferenceRules::TableReader
     {
-        using Internal = DataCatalogReferencesInternal;
+        using Internal = DataCatalogReferenceRulesInternal;
 
         DataCatalogReferenceRules& _rules;
         XMLSourceText              _source;
@@ -395,7 +395,7 @@ namespace sw
 
     bool DataCatalogReferenceRules::readTable( string_view tableText, string_view sourceName )
     {
-        using Internal = DataCatalogReferencesInternal;
+        using Internal = DataCatalogReferenceRulesInternal;
         XMLDocument doc;
         if ( doc.parse( tableText, sourceName ) == false )
         {
@@ -413,7 +413,7 @@ namespace sw
             Row::of<&TableReader::readCatalog>( Internal::kCatalogElement ),
         };
         ValidationContext issues( sourceName );
-        TableReader       reader{ *this, XMLSourceText::of( doc ) };
+        TableReader       reader{ *this, XMLSourceText::make( doc ) };
         (void)XMLElementReadResult::readChildren( reader, doc.getRoot(), issues, kArrRow, reader._source ); // 오류는 모두 issues 에 있다
         // 칸 줄의 종류는 표에 있어야 한다 — 없으면 쿠커가 그 칸을 어느 카탈로그와 대조할지 모른다.
         for ( const DataCatalogKeyField& field : _listKeyField )
@@ -466,7 +466,7 @@ namespace sw
 
     void DataCatalogReferenceRules::collectEntryIDs( const XMLNode& root, const DataCatalogKeyTarget& target, vector<string_view>& inoutListID )
     {
-        const vector<string> listPath = DataCatalogReferencesInternal::splitElementPath( target._entry );
+        const vector<string> listPath = DataCatalogReferenceRulesInternal::splitElementPath( target._entry );
         if ( listPath.empty() )
             return;
         // 항목 하나짜리 파일(루트가 항목 원소 — 에디터가 내보낸 `*.appearance.xml`, 런타임 `AppearanceDatabase::loadPresetFile` 이 읽는 꼴)도 그 항목을 정의한다.
@@ -480,7 +480,7 @@ namespace sw
         }
         if ( target._catalog != string_view( root.getName() ) )
             return;
-        DataCatalogReferencesInternal::visitOwners( root, listPath, 0, [&]( const XMLNode& entry )
+        DataCatalogReferenceRulesInternal::visitOwners( root, listPath, 0, [&]( const XMLNode& entry )
         {
             const string_view id = entry.getAttributeText( target._targetKey.c_str() );
             if ( id.empty() == false )
@@ -515,18 +515,18 @@ namespace sw
     bool DataCatalogReferenceRules::isCookedRootMentioned( string_view text ) const
     {
         return ContainerUtil::containsIf( _listCookedRoot, [text]( const string& root )
-        { return DataCatalogReferencesInternal::isElementMentioned( text, root ); } );
+        { return DataCatalogReferenceRulesInternal::isElementMentioned( text, root ); } );
     }
 
     bool DataCatalogReferenceRules::isRootMentioned( string_view text ) const
     {
         return ContainerUtil::containsIf( _listRule, [text]( const DataCatalogReferenceRule& rule )
-        { return DataCatalogReferencesInternal::isElementMentioned( text, rule._rootName ); } );
+        { return DataCatalogReferenceRulesInternal::isElementMentioned( text, rule._rootName ); } );
     }
 
     bool DataCatalogReferenceRules::validateDocument( const XMLNode& root, ValidationContext& issues ) const
     {
-        using Internal             = DataCatalogReferencesInternal;
+        using Internal             = DataCatalogReferenceRulesInternal;
         const string_view rootName = root.getName();
         bool              bValid   = true;
         for ( const DataCatalogReferenceRule& rule : _listRule )
@@ -629,7 +629,7 @@ namespace sw
             if ( rule._listOwnerPath.size() == 1 )
                 validateNode( entry );
             else
-                DataCatalogReferencesInternal::visitOwners( entry, rule._listOwnerPath, 1, validateNode );
+                DataCatalogReferenceRulesInternal::visitOwners( entry, rule._listOwnerPath, 1, validateNode );
         }
         return bValid;
     }
@@ -658,7 +658,7 @@ namespace sw
         const auto isMentionedIn = [text]( const auto& listRow, const auto pNameField )
         {
             return ContainerUtil::containsIf( listRow, [text, pNameField]( const auto& row )
-            { return DataCatalogReferencesInternal::isElementMentioned( text, row.*pNameField ); } );
+            { return DataCatalogReferenceRulesInternal::isElementMentioned( text, row.*pNameField ); } );
         };
         return isMentionedIn( _rules.getKeyTargets(), &DataCatalogKeyTarget::_catalog ) || isMentionedIn( _rules.getFieldRows(), &DataCatalogKeyField::_owner ) || isMentionedIn( _rules.getStructRows(), &DataCatalogKeyStruct::_owner ) || isMentionedIn( _rules.getDerivedRows(), &DataCatalogKeyDerived::_type ) || isMentionedIn( _rules.getElementRows(), &DataCatalogKeyElement::_catalog );
     }
@@ -692,10 +692,10 @@ namespace sw
         {
             if ( element._catalog != rootName )
                 continue;
-            const vector<string> listPath = DataCatalogReferencesInternal::splitElementPath( element._path );
+            const vector<string> listPath = DataCatalogReferenceRulesInternal::splitElementPath( element._path );
             if ( listPath.empty() == false )
             {
-                DataCatalogReferencesInternal::visitOwners( root, listPath, 0, [&]( const XMLNode& node )
+                DataCatalogReferenceRulesInternal::visitOwners( root, listPath, 0, [&]( const XMLNode& node )
                 { collectTypedUses( node, element._type, true, inoutListUse ); } );
             }
         }
@@ -714,7 +714,7 @@ namespace sw
 
     void DataCatalogReferenceRules::collectTypedUses( const XMLNode& node, string_view typeName, bool bCatalogElement, vector<DataCatalogKeyUse>& inoutListUse ) const
     {
-        using Internal           = DataCatalogReferencesInternal;
+        using Internal           = DataCatalogReferenceRulesInternal;
         const size_t ownerOffset = node.getSourceOffset().value_or( string_view::npos );
         for ( const DataCatalogKeyField& field : _listKeyField )
         {

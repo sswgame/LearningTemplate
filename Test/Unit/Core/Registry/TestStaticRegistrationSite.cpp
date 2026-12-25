@@ -27,7 +27,7 @@ namespace
     /** @brief 이 테스트만의 정적 등록 표입니다(이름 필수). */
     struct DuplicateProbeRegistry
     {
-        static Subscription subscribe( const DuplicateProbe* pProbe ) { return getList().addSubscribed( pProbe, "Duplicate probe", pProbe->_pName ); }
+        static Subscription subscribe( const DuplicateProbe* pProbe ) { return getList().subscribe( pProbe, "Duplicate probe", pProbe->_pName ); }
 
         static SW_DEFINE_REGISTRATION_LIST( getList, const DuplicateProbe, "DuplicateProbeRegistry", RegistrationOrder::Insertion )
     };
@@ -98,7 +98,7 @@ SW_TEST_CASE( StaticRegistrationTest, DuplicateStaticRegistrationIsALoadErrorWit
 }
 
 /**
- * @brief [StaticRegistrationTest] 모듈 이미지를 올리는 구간(`ModuleImageLoadScope`)에서 만든 정적 등록자는 사슬에 달려 붙일 때 오르고, 떼면 내리고, 다시 붙이면 다시 오른다. 구간 밖은 만들 때 오른다
+ * @brief [StaticRegistrationTest] 모듈 이미지를 올리는 구간(`ScopedModuleLibraryLoad`)에서 만든 정적 등록자는 사슬에 달려 붙일 때 오르고, 떼면 내리고, 다시 붙이면 다시 오른다. 구간 밖은 만들 때 오른다
  * @details 핫 리로드는 옛 이미지를 뗀 뒤 새 이미지를 붙여 같은 이름이 겹치지 않는다. 사슬을 걷어 붙이는 쪽은 엔진 모듈 등록이다(`engine::registerModuleTypes`).
  */
 SW_TEST_CASE( StaticRegistrationTest, RegistrarBuiltWhileAModuleImageLoadsWaitsForTheAttach )
@@ -122,10 +122,10 @@ SW_TEST_CASE( StaticRegistrationTest, RegistrarBuiltWhileAModuleImageLoadsWaitsF
 
         optional<StaticRegistrar<const DuplicateProbe*>> deferredRegistrar;
         {
-            const ModuleImageLoadScope imageLoadScope;
+            const ScopedModuleLibraryLoad imageLoadScope;
             deferredRegistrar.emplace( &deferred, &DuplicateProbeRegistry::subscribe, SourceLocation::current() );
         }
-        SW_EXPECT_FALSE( ModuleImageLoadScope::isActive() );
+        SW_EXPECT_FALSE( ScopedModuleLibraryLoad::isActive() );
         ModuleObjectRegistrar* const pTaken = chain.takeAll();
         SW_EXPECT_TRUE( pTaken == &*deferredRegistrar );
         SW_EXPECT_TRUE( deferredRegistrar->getAttachStage() == ModuleObjectAttachStage::BeforeTypes );

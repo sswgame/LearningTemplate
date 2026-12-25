@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 

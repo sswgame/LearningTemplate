@@ -7,7 +7,7 @@
 
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
-#include "Editor/Common/EditorProfileScope.h"
+#include "Editor/Common/ScopedEditorProfile.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"

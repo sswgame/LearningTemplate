@@ -11,7 +11,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/Asset/AssetImportDigestUtil.h"
+#include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
@@ -25,11 +25,11 @@ namespace sw::editor
 {
     class AssetImportInputIndex;
 
-    /** @brief 임포트 잡이 워커에서 부를 임포터와 그 원본입니다. 임포터는 `AssetSourceBatchImporterFunc` 이며 UI 와 공유 상태를 건드리지 않는 것만 올립니다. */
+    /** @brief 임포트 잡이 워커에서 부를 임포터와 그 원본입니다. 임포터는 `AssetSourceBatchImporterFunction` 이며 UI 와 공유 상태를 건드리지 않는 것만 올립니다. */
     struct EditorAssetImportItem
     {
-        string                       _relativePath;         ///< 콘텐츠 루트 기준 원본 경로
-        AssetSourceBatchImporterFunc _pfnImport{ nullptr }; ///< nullptr 이면 원본이 아닌 바뀐 입력(분석 표 · 몸 메시)이다. 잡은 그 파일을 입력으로 적은 원본만 찾는다(`_listDependent`)
+        string                           _relativePath;         ///< 콘텐츠 루트 기준 원본 경로
+        AssetSourceBatchImporterFunction _pfnImport{ nullptr }; ///< nullptr 이면 원본이 아닌 바뀐 입력(분석 표 · 몸 메시)이다. 잡은 그 파일을 입력으로 적은 원본만 찾는다(`_listDependent`)
     };
 
     /** @brief 임포트 잡 한 번의 입력입니다. 같은 임포터의 원본은 한 번에 넘깁니다(`AssetSourceBatch`). */
@@ -71,7 +71,7 @@ namespace sw::editor
 
         /**
          * @brief @p listItem 을 임포터마다 한 묶음으로 나눕니다(값은 입력 목록의 번호, 묶음 순서는 임포터가 처음 나온 순서, 묶음 안은 입력 순서). 임포터가 없는 항목(바뀐 입력)은 어느 묶음에도 넣지 않는다. 묶음은 차례로 돌고 묶음 안의 병렬은 임포터가 합니다.
-         * @details 임포터 하나의 원본을 폴더로 쪼개지 않는다 — 한 원본 폴더의 `import.stamp` 는 하위 폴더까지 한 파일이고, 다른 폴더의 원본 결과를 읽는 원본이 있다(`IRawAssetImporter::hasOrderDependency`).
+         * @details 임포터 하나의 원본을 폴더로 쪼개지 않는다 — 한 원본 폴더의 `import.stamp` 는 하위 폴더까지 한 파일이고, 다른 폴더의 원본 결과를 읽는 원본이 있다(`IAssetSourceImporter::hasOrderDependency`).
          */
         [[nodiscard]] static vector<vector<uint32>> planBatches( const vector<EditorAssetImportItem>& listItem );
 

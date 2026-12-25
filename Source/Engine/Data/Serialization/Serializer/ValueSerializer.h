@@ -10,8 +10,8 @@
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 
 #include "Foundation/Reflection/PropertyMetadata.h"
-#include "Foundation/Reflection/TextAddress.h"
 #include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypedAddress.h"
 
 namespace sw
 {
@@ -37,10 +37,10 @@ namespace sw
             /** @brief 값 형식이 낸 상태 코덱입니다(묶음의 칸, `StateIO::findStateValue`). 처리기 · 열거형 · 구조체가 없을 때 쓴다 — 바이너리는 크기 블록 안의 코덱 바이트, 글은 그 16 진이다. */
             void ( *_pStateValue )( StateIOBase& io, void* pValue ){ nullptr };
 
-            const SerializeContext::BinaryWriteFn* findBinaryWriter( const SerializeContext& context ) const;
-            const SerializeContext::BinaryReadFn*  findBinaryReader( const SerializeContext& context ) const;
-            const SerializeContext::TextWriteFn*   findTextWriter( const SerializeContext& context ) const;
-            const SerializeContext::TextReadFn*    findTextReader( const SerializeContext& context ) const;
+            const SerializeContext::BinaryWriteFunction* findBinaryWriter( const SerializeContext& context ) const;
+            const SerializeContext::BinaryReadFunction*  findBinaryReader( const SerializeContext& context ) const;
+            const SerializeContext::TextWriteFunction*   findTextWriter( const SerializeContext& context ) const;
+            const SerializeContext::TextReadFunction*    findTextReader( const SerializeContext& context ) const;
             /** @brief 처리기 이름입니다 — 내장형이면 정규 이름(`string` · `bool` …), 아니면 `_handlerName`. 형식 갈래(글 · 불리언)를 이름 없이 묻는 곳이 쓴다. */
             const hashed_string& getHandlerName() const;
             /** @brief 열거형 정보입니다. 이름으로 찾는 길이면 지금 레지스트리에서 찾습니다. */

@@ -9,7 +9,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyMarketLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
@@ -263,9 +263,9 @@ namespace
     constexpr uint64 kOtherAccount = 43;
 
     /** @brief 칸 1 개에서 시작해 100 골드로 한 번(1 칸) 늘리는 창고 정책입니다. */
-    EconomyStashPolicy makeStashPolicy()
+    EconomyStashSettings makeStashPolicy()
     {
-        EconomyStashPolicy policy;
+        EconomyStashSettings policy;
         policy._baseSlotCount     = 1;
         policy._slotsPerExpansion = 1;
         policy._maxExpansionCount = 1;
@@ -352,7 +352,7 @@ SW_TEST_CASE( EconomyPurchaseTest, BoundEquipmentUsesOwnStashOnly )
     mint.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kBuyer ), blade, 1 );
     mint._listMintItem.push_back( LedgerItem{ blade, state } );
     LedgerTransferResult result;
-    SW_REQUIRE_TRUE( Ledger::executeTransfer( fixture.database, mint, result ) == LedgerResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::executeTransfer( fixture.database, mint, result ) == LedgerResult::Ok );
 
     EconomyWalletReply wallet;
     SW_REQUIRE_TRUE( EconomyStoreLogic::readWallet( fixture.database, kBuyer, wallet ) == EconomyResult::Ok );
@@ -369,7 +369,7 @@ SW_TEST_CASE( EconomyPurchaseTest, BoundEquipmentUsesOwnStashOnly )
     handOver._journalKey           = "test/hand/blade";
     handOver._reason               = "test.hand";
     handOver.addPosting( LedgerHolder::makeAccount( kBuyer ), LedgerHolder::makeAccount( kOtherAccount ), blade, 1 );
-    SW_EXPECT_TRUE( Ledger::executeTransfer( fixture.database, handOver, result ) == LedgerResult::Invalid );
+    SW_EXPECT_TRUE( LedgerStore::executeTransfer( fixture.database, handOver, result ) == LedgerResult::Invalid );
     SW_EXPECT_EQUAL( getBalanceOf( fixture.database, blade.getText() ), int64( 1 ) );
 }
 
@@ -386,7 +386,7 @@ SW_TEST_CASE( EconomyPurchaseTest, EquipmentTransferLimit )
     mint.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kBuyer ), blade, 1 );
     mint._listMintItem.push_back( LedgerItem{ blade, state } );
     LedgerTransferResult result;
-    SW_REQUIRE_TRUE( Ledger::executeTransfer( fixture.database, mint, result ) == LedgerResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::executeTransfer( fixture.database, mint, result ) == LedgerResult::Ok );
 
     EconomyStashReply reply;
     SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, blade.getText(), 1, true, 1, reply ) == EconomyResult::Ok );
@@ -399,11 +399,11 @@ SW_TEST_CASE( EconomyPurchaseTest, EquipmentTransferLimit )
         request._reason               = "test.hand";
         request.addPosting( LedgerHolder::makeAccount( from ), LedgerHolder::makeAccount( to ), blade, 1 );
         LedgerTransferResult moved;
-        return Ledger::executeTransfer( fixture.database, request, moved );
+        return LedgerStore::executeTransfer( fixture.database, request, moved );
     };
     SW_REQUIRE_TRUE( handOver( kBuyer, kOtherAccount, "test/hand/1" ) == LedgerResult::Ok );
     LedgerItemState stored;
-    SW_REQUIRE_TRUE( Ledger::readItem( fixture.database, blade, stored ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::readItem( fixture.database, blade, stored ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( int32( 0 ), stored._transferLeft );
     SW_EXPECT_TRUE( handOver( kOtherAccount, kBuyer, "test/hand/2" ) == LedgerResult::Invalid );
 }
@@ -425,7 +425,7 @@ SW_TEST_CASE( EconomyPurchaseTest, EquipmentIsNeverIssuedAsStack )
         request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kBuyer ), LedgerAssetID::parseOrEmpty( assetID ), 1 );
         ServiceTransaction   transaction;
         LedgerTransferResult result;
-        return Ledger::stageTransfer( fixture.database, request, transaction, result );
+        return LedgerStore::stageTransfer( fixture.database, request, transaction, result );
     };
     SW_EXPECT_TRUE( grant( "item.core", 1 ) == LedgerResult::Invalid );
     SW_EXPECT_TRUE( grant( "item.ore", 2 ) == LedgerResult::Ok );
@@ -460,7 +460,7 @@ SW_TEST_CASE( EconomyPurchaseTest, PurchaseIssuesEquipmentInstance )
     }
     SW_REQUIRE_TRUE( pInstance != nullptr );
     LedgerItemState state;
-    SW_REQUIRE_TRUE( Ledger::readItem( fixture.database, pInstance->_assetID, state ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::readItem( fixture.database, pInstance->_assetID, state ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( int32( 2 ), state._transferLeft );
     SW_REQUIRE_EQUAL( size_t( 1 ), state._listOption.size() );
     SW_EXPECT_EQUAL( int32( 7 ), state._listOption[0]._value );
@@ -511,7 +511,7 @@ SW_TEST_CASE( EconomyPurchaseTest, AccountDeletionBurnsTheStash )
     SW_REQUIRE_TRUE( EconomyStoreLogic::deleteAccount( fixture.database, kBuyer, kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, fixture.database.countRecords( EconomyStoreLogic::getStashTable() ) );
     vector<LedgerBalance> listLeft;
-    SW_REQUIRE_TRUE( Ledger::listBalances( fixture.database, EconomyStoreLogic::makeStashHolder( kBuyer ), listLeft ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( fixture.database, EconomyStoreLogic::makeStashHolder( kBuyer ), listLeft ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listLeft.empty() );
 }
 
@@ -633,9 +633,9 @@ namespace
     }
 
     /** @brief 수수료 5%, 값 1..1000, 계정당 1 건, 1 시간 동안 파는 거래소입니다. */
-    EconomyMarketPolicy makeMarketPolicy( EconomyMarketScope scope, string_view world, string_view channel )
+    EconomyMarketSettings makeMarketPolicy( EconomyMarketScope scope, string_view world, string_view channel )
     {
-        EconomyMarketPolicy policy;
+        EconomyMarketSettings policy;
         policy._scope           = scope;
         policy._worldName       = string( world );
         policy._channelName     = string( channel );
@@ -659,7 +659,7 @@ namespace
         return input;
     }
 
-    EconomyServiceResult sellHat( ShopFixture& fixture, const EconomyMarketPolicy& policy, string_view listingID, int64 price, uint64 idempotencyLow )
+    EconomyServiceResult sellHat( ShopFixture& fixture, const EconomyMarketSettings& policy, string_view listingID, int64 price, uint64 idempotencyLow )
     {
         EconomyMarketInput input = makeMarketInput( kBuyer, listingID, idempotencyLow );
         input._assetID           = LedgerAssetID::parseOrEmpty( "item.hat" );
@@ -669,7 +669,7 @@ namespace
         return EconomyMarketLogic::sell( fixture.database, fixture.currencies, policy, input, reply );
     }
 
-    EconomyServiceResult buyListing( ShopFixture& fixture, const EconomyMarketPolicy& policy, uint64 accountID, string_view listingID, uint64 idempotencyLow )
+    EconomyServiceResult buyListing( ShopFixture& fixture, const EconomyMarketSettings& policy, uint64 accountID, string_view listingID, uint64 idempotencyLow )
     {
         const EconomyMarketInput input = makeMarketInput( accountID, listingID, idempotencyLow );
         EconomyPurchaseReply     reply;
@@ -678,7 +678,7 @@ namespace
         return EconomyMarketLogic::buy( fixture.database, fixture.currencies, policy, input, reply, sellerID, listSellerChange );
     }
 
-    size_t countListings( ShopFixture& fixture, const EconomyMarketPolicy& policy, uint64 accountID )
+    size_t countListings( ShopFixture& fixture, const EconomyMarketSettings& policy, uint64 accountID )
     {
         EconomyMarketReply reply;
         SW_EXPECT_TRUE( EconomyMarketLogic::browse( fixture.database, policy, accountID, EconomyMarketRequest{}, kNow, reply ) == EconomyResult::Ok );
@@ -751,7 +751,7 @@ SW_TEST_CASE( EconomyPurchaseTest, GiftPaysOnceAndRefusesBadRecipients )
 SW_TEST_CASE( EconomyPurchaseTest, MarketSellsOnceAndPaysTheSellerLessTheFee )
 {
     ShopFixture                fixture;
-    const EconomyMarketPolicy policy = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    const EconomyMarketSettings policy = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
     grant( fixture.database, "item.hat", 1 );
     grant( fixture.database, "cur.gem_free", 1000 );
     test::LedgerTestUtil::grant( fixture.database, test::OpenLedgerPolicy::get(), kOtherAccount, "cur.gold", 100, "test/other/gold" );
@@ -774,10 +774,10 @@ SW_TEST_CASE( EconomyPurchaseTest, MarketScopesAreSeparate )
 {
     ShopFixture fixture;
     grant( fixture.database, "item.hat", 1 );
-    const EconomyMarketPolicy channelOne = makeMarketPolicy( EconomyMarketScope::Channel, "alpha", "1" );
-    const EconomyMarketPolicy channelTwo = makeMarketPolicy( EconomyMarketScope::Channel, "alpha", "2" );
-    const EconomyMarketPolicy server     = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
-    const EconomyMarketPolicy global     = makeMarketPolicy( EconomyMarketScope::Global, "beta", "" );
+    const EconomyMarketSettings channelOne = makeMarketPolicy( EconomyMarketScope::Channel, "alpha", "1" );
+    const EconomyMarketSettings channelTwo = makeMarketPolicy( EconomyMarketScope::Channel, "alpha", "2" );
+    const EconomyMarketSettings server     = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    const EconomyMarketSettings global     = makeMarketPolicy( EconomyMarketScope::Global, "beta", "" );
     SW_REQUIRE_TRUE( sellHat( fixture, channelOne, "l1", 10, 1 ) == EconomyResult::Ok );
     SW_EXPECT_EQUAL( countListings( fixture, channelOne, kOtherAccount ), size_t( 1 ) );
     SW_EXPECT_EQUAL( countListings( fixture, channelTwo, kOtherAccount ), size_t( 0 ) );
@@ -803,7 +803,7 @@ SW_TEST_CASE( EconomyPurchaseTest, MarketScopesAreSeparate )
 SW_TEST_CASE( EconomyPurchaseTest, MarketCancelReturnsAndDeletionBurns )
 {
     ShopFixture                fixture;
-    const EconomyMarketPolicy policy = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    const EconomyMarketSettings policy = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
     grant( fixture.database, "item.hat", 2 );
     SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 10, 1 ) == EconomyResult::Ok );
     SW_EXPECT_TRUE( sellHat( fixture, policy, "l2", 10, 2 ) == EconomyResult::ListingLimit );
@@ -817,7 +817,7 @@ SW_TEST_CASE( EconomyPurchaseTest, MarketCancelReturnsAndDeletionBurns )
     SW_REQUIRE_TRUE( EconomyMarketLogic::deleteAccount( fixture.database, kBuyer, kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( countListings( fixture, policy, kOtherAccount ), size_t( 0 ) );
     vector<LedgerBalance> listLeft;
-    SW_REQUIRE_TRUE( Ledger::listBalances( fixture.database, EconomyMarketLogic::makeEscrowHolder( "l3" ), listLeft ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( fixture.database, EconomyMarketLogic::makeEscrowHolder( "l3" ), listLeft ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listLeft.empty() );
 }
 

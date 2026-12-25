@@ -85,9 +85,9 @@ namespace sw
         const unordered_set<uint64>  uniqueProxyID = Internal::collectProxyFileIDs( inoutDoc );
         uint32                       replacedCount = 0;
         vector<pair<size_t, string>> listState;
-        for ( size_t nodeIndex = 0; nodeIndex < inoutDoc._listSceneObjectNode.size(); ++nodeIndex )
+        for ( size_t nodeIndex = 0; nodeIndex < inoutDoc._listGameObjectNode.size(); ++nodeIndex )
         {
-            const SceneDocument::SceneObjectNode& node = inoutDoc._listSceneObjectNode[nodeIndex];
+            const SceneDocument::GameObjectNode& node = inoutDoc._listGameObjectNode[nodeIndex];
             if ( uniqueProxyID.count( node._fileID ) == 0 || node._embeddedXML.find( Internal::kPartsName ) == string::npos )
                 continue;
             XMLDocument state;
@@ -118,7 +118,7 @@ namespace sw
         }
         for ( pair<size_t, string>& replaced : listState )
         {
-            inoutDoc._listSceneObjectNode[replaced.first]._embeddedXML = std::move( replaced.second );
+            inoutDoc._listGameObjectNode[replaced.first]._embeddedXML = std::move( replaced.second );
         }
         return replacedCount;
     }
@@ -131,12 +131,12 @@ namespace sw
         // 대리만 짓는다. 원점의 씬 컴포넌트와 그 아래 컴포넌트뿐이라 다른 씬 오브젝트가 필요 없다. 합친 대리 컴포넌트는 지은 오브젝트에서 부품을 가진 인스턴스 메시로 고른다(글은 보지 않는다).
         SceneDocument proxyDoc{};
         proxyDoc._name = doc._name;
-        for ( const SceneDocument::SceneObjectNode& node : doc._listSceneObjectNode )
+        for ( const SceneDocument::GameObjectNode& node : doc._listGameObjectNode )
         {
             if ( uniqueProxyID.count( node._fileID ) != 0 )
-                proxyDoc._listSceneObjectNode.push_back( node );
+                proxyDoc._listGameObjectNode.push_back( node );
         }
-        if ( proxyDoc._listSceneObjectNode.empty() )
+        if ( proxyDoc._listGameObjectNode.empty() )
             return true;
         Scene scene{ "SceneHLODMeshCooker", services };
         if ( scene.instantiateAllDataLayers( proxyDoc ) == false )
@@ -146,7 +146,7 @@ namespace sw
         }
         unordered_map<uint64, GameObject*> mapObjectByFileID;
         scene.collectObjectsByFileID( mapObjectByFileID );
-        for ( const SceneDocument::SceneObjectNode& node : proxyDoc._listSceneObjectNode )
+        for ( const SceneDocument::GameObjectNode& node : proxyDoc._listGameObjectNode )
         {
             const auto objectIt = mapObjectByFileID.find( node._fileID );
             if ( objectIt == mapObjectByFileID.end() )

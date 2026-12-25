@@ -19,13 +19,13 @@ namespace sw
         return count == 0 ? nullptr : registration.getAt( count - 1 );
     }
 
-    bool GameAutoplay::isOn()
+    bool GameAutoplay::isEnabled()
     {
         const GameAutoplayRegistration* pActive = findActive();
         return pActive != nullptr && static_cast<int32>( *pActive->_pValue ) != 0;
     }
 
-    bool GameAutoplay::setOn( bool bOn )
+    bool GameAutoplay::setEnabled( bool bOn )
     {
         const GameAutoplayRegistration* pActive = findActive();
         if ( pActive == nullptr )

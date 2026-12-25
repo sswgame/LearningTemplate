@@ -70,7 +70,7 @@ namespace sw
     {
         float3      _position{}; ///< 절대 자리
         NetObjectID _targetID{ 0 };
-        MarkKind    _kind{ MarkKind::Enemy };
+        PingKind    _kind{ PingKind::Enemy };
     };
 
     /** @brief 편성 복제의 메시지 표 · 본문입니다. */
@@ -131,7 +131,7 @@ namespace sw
         vector<Event>        _listEvent;
         vector<PartyNetSeat> _listSent; ///< 마지막으로 보낸 상태
         vector<int32>        _listJoining;
-        vector<CoopMark>     _listSentMark;
+        vector<CoopPing>     _listSentMark;
         NetMessageWriter     _writer;
         INetPeers*           _pPeers;
     };
@@ -154,7 +154,7 @@ namespace sw
         vector<PartyNetSeat> _listSeat;
         vector<PartyCommand> _listCommand;
         vector<PartyNetMark> _listMark;
-        vector<CoopMark>     _listOutgoingMark;
+        vector<CoopPing>     _listOutgoingMark;
         NetMessageWriter     _writer;
         INetPeers*           _pPeers;
         uint32               _ownSeat;
@@ -178,7 +178,7 @@ namespace sw
         ~PartyNetSessionComponent() override = default;
 
     protected:
-        void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
+        void onNetSessionBegin( const SceneNetContext& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
         void updateNetSession( GameObjectManager& manager ) override;
 
     private:

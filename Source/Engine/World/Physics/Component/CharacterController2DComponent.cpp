@@ -88,9 +88,9 @@ namespace sw
         requestRebuild();
     }
 
-    void CharacterController2DComponent::foldStateHash( Hasher& inoutBuilder ) const
+    void CharacterController2DComponent::hashCombineState( Hasher& inoutBuilder ) const
     {
-        PhysicsComponent::foldStateHash( inoutBuilder );
+        PhysicsComponent::hashCombineState( inoutBuilder );
         inoutBuilder.add( getVelocity() );
         inoutBuilder.add( static_cast<uint8>( isGrounded() ? 1 : 0 ) );
     }
@@ -228,10 +228,10 @@ namespace sw
         if ( decomposeWorldMatrix( bodyPosition, bodyRotation, bodyScale ) )
             setLocalRotation( float3{ 0.0f, SceneLinkTransform::computeUprightYaw( bodyRotation ), 0.0f } );
 
-        const float3 velocity = link.mapDirection( float3{ _airVelocity, _verticalSpeed, 0.0f } );
+        const float3 velocity = link.transformDirection( float3{ _airVelocity, _verticalSpeed, 0.0f } );
         _airVelocity          = velocity._x;
         _verticalSpeed        = velocity._y;
-        _frameSurfaceVelocity = link.mapDirection( float3{ _frameSurfaceVelocity, 0.0f, 0.0f } )._x;
+        _frameSurfaceVelocity = link.transformDirection( float3{ _frameSurfaceVelocity, 0.0f, 0.0f } )._x;
         if ( link.isTilted() )
         {
             _bGrounded        = SW_FALSE;
@@ -239,12 +239,12 @@ namespace sw
         }
         _commandSlot.edit( [&link]( CharacterCommand2D& command )
         {
-            command._moveVelocity  = link.mapDirection( float3{ command._moveVelocity, 0.0f, 0.0f } )._x;
-            const float3 launch    = link.mapDirection( float3{ command._pendingLaunch._x, command._pendingLaunch._y, 0.0f } );
+            command._moveVelocity  = link.transformDirection( float3{ command._moveVelocity, 0.0f, 0.0f } )._x;
+            const float3 launch    = link.transformDirection( float3{ command._pendingLaunch._x, command._pendingLaunch._y, 0.0f } );
             command._pendingLaunch = float2{ launch._x, launch._y };
         } );
 
-        ScenePhysicsSubsystem* const pPhysics = getScenePhysics();
+        ScenePhysicsSubsystem* const pPhysics = findScenePhysics();
         IPhysicsScene2D* const       pScene   = pPhysics != nullptr ? pPhysics->findScene2D() : nullptr;
         if ( pScene == nullptr || _character.isValid() == false )
             return;

@@ -151,17 +151,17 @@ SW_TEST_CASE( ColorTest, SaturateClampsEveryChannel )
  */
 SW_TEST_CASE( ColorTest, HueSaturationValueRoundTripsAndHitsPrimaryColors )
 {
-    SW_EXPECT_TRUE( Color::fromHueSaturationValue( 0.0f, 1.0f, 1.0f ).nearEqual( Color::kRed, 1e-6f ) );
-    SW_EXPECT_TRUE( Color::fromHueSaturationValue( 1.0f / 3.0f, 1.0f, 1.0f ).nearEqual( Color::kGreen, 1e-5f ) );
-    SW_EXPECT_TRUE( Color::fromHueSaturationValue( 2.0f / 3.0f, 1.0f, 1.0f ).nearEqual( Color::kBlue, 1e-5f ) );
-    SW_EXPECT_TRUE( Color::fromHueSaturationValue( 1.0f / 6.0f, 1.0f, 1.0f ).nearEqual( Color::kYellow, 1e-5f ) );
-    SW_EXPECT_TRUE( Color::fromHueSaturationValue( 1.0f, 1.0f, 1.0f ).nearEqual( Color::kRed, 1e-6f ) );
-    SW_EXPECT_TRUE( Color::fromHueSaturationValue( 0.3f, 0.0f, 0.5f ).nearEqual( Color::kGray, 1e-6f ) );
+    SW_EXPECT_TRUE( Color::fromHueSaturationValue( 0.0f, 1.0f, 1.0f ).isNearlyEqual( Color::kRed, 1e-6f ) );
+    SW_EXPECT_TRUE( Color::fromHueSaturationValue( 1.0f / 3.0f, 1.0f, 1.0f ).isNearlyEqual( Color::kGreen, 1e-5f ) );
+    SW_EXPECT_TRUE( Color::fromHueSaturationValue( 2.0f / 3.0f, 1.0f, 1.0f ).isNearlyEqual( Color::kBlue, 1e-5f ) );
+    SW_EXPECT_TRUE( Color::fromHueSaturationValue( 1.0f / 6.0f, 1.0f, 1.0f ).isNearlyEqual( Color::kYellow, 1e-5f ) );
+    SW_EXPECT_TRUE( Color::fromHueSaturationValue( 1.0f, 1.0f, 1.0f ).isNearlyEqual( Color::kRed, 1e-6f ) );
+    SW_EXPECT_TRUE( Color::fromHueSaturationValue( 0.3f, 0.0f, 0.5f ).isNearlyEqual( Color::kGray, 1e-6f ) );
     SW_EXPECT_NEAR( 0.25f, Color::fromHueSaturationValue( 0.0f, 1.0f, 1.0f, 0.25f )._a, 1e-6f );
 
     const Color  warm   = Color::fromBytes( 255, 128, 32 );
     const float3 values = warm.toHueSaturationValue();
-    SW_EXPECT_TRUE( Color::fromHueSaturationValue( values._x, values._y, values._z ).nearEqual( warm, 1e-5f ) );
+    SW_EXPECT_TRUE( Color::fromHueSaturationValue( values._x, values._y, values._z ).isNearlyEqual( warm, 1e-5f ) );
     const float3 grayValues = Color::kGray.toHueSaturationValue();
     SW_EXPECT_EQUAL( 0.0f, grayValues._x );
     SW_EXPECT_EQUAL( 0.0f, grayValues._y );
@@ -171,13 +171,13 @@ SW_TEST_CASE( ColorTest, HueSaturationValueRoundTripsAndHitsPrimaryColors )
 }
 
 /**
- * @brief [ColorTest] nearEqual 은 허용치로 비교한다, 패킹은 NaN 채널을 0 으로 담는다(예전에는 clamp 가 NaN 을 넘겨 정수 변환이 정의되지 않았다)
+ * @brief [ColorTest] isNearlyEqual 은 허용치로 비교한다, 패킹은 NaN 채널을 0 으로 담는다(예전에는 clamp 가 NaN 을 넘겨 정수 변환이 정의되지 않았다)
  */
 SW_TEST_CASE( ColorTest, NearEqualAndNanPacking )
 {
     const Color color( 0.2f, 0.4f, 0.6f, 0.5f );
-    SW_EXPECT_TRUE( color.nearEqual( Color( 0.21f, 0.4f, 0.6f, 0.5f ), 0.02f ) );
-    SW_EXPECT_FALSE( color.nearEqual( Color( 0.25f, 0.4f, 0.6f, 0.5f ), 0.02f ) );
+    SW_EXPECT_TRUE( color.isNearlyEqual( Color( 0.21f, 0.4f, 0.6f, 0.5f ), 0.02f ) );
+    SW_EXPECT_FALSE( color.isNearlyEqual( Color( 0.25f, 0.4f, 0.6f, 0.5f ), 0.02f ) );
     SW_EXPECT_EQUAL( 0x00FF00FFu, Color( std::numeric_limits<float32>::quiet_NaN(), 1.0f, 0.0f, 1.0f ).toRGBA() );
 }
 

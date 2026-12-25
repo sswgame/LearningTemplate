@@ -56,15 +56,15 @@ namespace sw
 
             [[nodiscard]] static ValidatorResult createApple( const ReceiptProviderConfig& config, const AppleReceiptEntry& apple, string_view trustFile, OwnedHTTPClient& httpClient )
             {
-                SecretText privateKeyPem;
-                if ( ServerSecret::read( apple._signingKeySecretEnvironment, Requirement::Required, privateKeyPem ) == false )
+                SecretText privateKeyPEM;
+                if ( ServerSecret::read( apple._signingKeySecretEnvironment, Requirement::Required, privateKeyPEM ) == false )
                     return unexpected( Error{ ErrorKind::NotFound, "the apple signing key environment variable is not set", apple._signingKeySecretEnvironment } );
                 AppleReceiptSettings settings;
-                settings._privateKeyPem               = privateKeyPem;
+                settings._privateKeyPEM               = privateKeyPEM;
                 const expected<AbsolutePath> rootPath = NetSecurity::resolveProjectPath( apple._rootCertificateFile );
                 if ( rootPath.has_value() == false )
                     return unexpected( rootPath.error() );
-                if ( FileUtil::readTextFile( *rootPath, settings._trustedRootsPem ).has_value() == false || settings._trustedRootsPem.empty() )
+                if ( FileUtil::readTextFile( *rootPath, settings._trustedRootsPEM ).has_value() == false || settings._trustedRootsPEM.empty() )
                     return unexpected( Error{ ErrorKind::NotFound, "cannot read the apple root certificate file", rootPath->str() } );
                 settings._issuerID            = apple._issuerID;
                 settings._keyID               = apple._keyID;

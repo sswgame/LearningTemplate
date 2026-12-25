@@ -1,7 +1,7 @@
 /**
  * @file VolumeBoundsVisualizer.cpp
  * @brief 뷰포트 시각화 gameplay.volumes(툴바 "Volumes")를 구현합니다. 씬의 지역 · 후처리 · 리버브 볼륨의 월드 경계 상자를 씬 뷰 선 값으로 모읍니다.
- * @details 상자는 셀 나누기가 묻는 것(`computeStreamingBounds`)이라 스트리밍이 보는 크기와 같다(블렌드 반경 · 퍼짐 · 회전 포함, 무한 볼륨은 없다).
+ * @details 상자는 셀 나누기가 묻는 것(`tryComputeStreamingBounds`)이라 스트리밍이 보는 크기와 같다(블렌드 반경 · 퍼짐 · 회전 포함, 무한 볼륨은 없다).
  *          모양 그대로의 손잡이는 고른 오브젝트에 `Meta="Shape=..."` 선언이 세운다(`PropertyShapeTool`). 트리거 강체는 물리 모양 시각화가 그린다.
  */
 #include "pch.h"
@@ -39,7 +39,7 @@ namespace sw::editor
                     const bool        bOwnerActive = owner.isActiveInHierarchy();
                     AABB              bounds{};
                     const bool        bShown = bOwnerActive && pVolume->isActiveInHierarchy();
-                    if ( bShown == false || pVolume->computeStreamingBounds( bounds ) == false )
+                    if ( bShown == false || pVolume->tryComputeStreamingBounds( bounds ) == false )
                         continue;
                     outDrawList.addBox( bounds, prototype );
                 }

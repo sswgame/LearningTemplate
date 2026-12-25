@@ -30,7 +30,7 @@ namespace sw
         {
             static const hashed_string healthName( "health" );
             static const hashed_string staminaName( "stamina" );
-            static const hashed_string deadEyeName( "deadEye" );
+            static const hashed_string deadEyeName( "slowAim" );
             if ( core == WesternCore::Health )
                 return healthName;
             return core == WesternCore::Stamina ? staminaName : deadEyeName;
@@ -49,7 +49,7 @@ namespace sw
         }
 
         /** @brief 코어 셋은 시간이 지나면 줄고, 추위는 체력 코어를 · 더위는 스태미나 코어를 더 깎습니다. */
-        [[nodiscard]] bool buildCoreNeeds( const WesternSurvivalDef& survival, NeedCatalog& outCatalog )
+        [[nodiscard]] bool tryMakeCoreNeeds( const WesternSurvivalDef& survival, NeedCatalog& outCatalog )
         {
             for ( size_t index = 0; index < kEnumCount<WesternCore>; ++index )
             {
@@ -58,7 +58,7 @@ namespace sw
                 def._id   = getCoreName( core );
                 def._max  = WesternSurvival::kCoreMax;
                 def._rate = -survival._coreDrainPerHour;
-                if ( core != WesternCore::DeadEye )
+                if ( core != WesternCore::SlowAim )
                 {
                     NeedStressDef temperature{};
                     temperature._input = core == WesternCore::Health ? getColdName() : getHeatName();
@@ -72,7 +72,7 @@ namespace sw
         }
     } // namespace
 
-    WesternSurvival::WesternSurvival( const WesternCatalog& catalog, const ItemCatalog& items, NeedCatalog coreNeeds, const RegenGauge& health, const RegenGauge& stamina, const RegenGauge& deadEye )
+    WesternSurvival::WesternSurvival( const WesternCatalog& catalog, const ItemCatalog& items, NeedCatalog coreNeeds, const RegenGauge& health, const RegenGauge& stamina, const RegenGauge& slowAim )
         : _coreNeeds{ std::move( coreNeeds ) }
         , _pCatalog{ &catalog }
         , _pItemCatalog{ &items }
@@ -80,7 +80,7 @@ namespace sw
         _needs.reset( _coreNeeds );
         _arrGauge[static_cast<size_t>( WesternCore::Health )]  = health;
         _arrGauge[static_cast<size_t>( WesternCore::Stamina )] = stamina;
-        _arrGauge[static_cast<size_t>( WesternCore::DeadEye )] = deadEye;
+        _arrGauge[static_cast<size_t>( WesternCore::SlowAim )] = slowAim;
     }
 
     optional<WesternSurvival> WesternSurvival::make( const WesternCatalog& catalog, const ItemCatalog& items )
@@ -96,22 +96,22 @@ namespace sw
         staminaSettings._regenDelay       = survival._staminaRegenDelay;
         staminaSettings._exhaustThreshold = survival._stamina * survival._exhaustRatio;
         RegenGaugeRules deadEyeSettings;
-        deadEyeSettings._max            = survival._deadEye;
+        deadEyeSettings._max            = survival._slowAim;
         deadEyeSettings._regenRate      = survival._deadEyeRegen;
         deadEyeSettings._regenDelay     = survival._deadEyeRegenDelay;
         deadEyeSettings._drainPerSecond = survival._deadEyeDrain;
         // 셋 다 받아들여질 때만 만든다.
         RegenGauge  health;
         RegenGauge  stamina;
-        RegenGauge  deadEye;
+        RegenGauge  slowAim;
         const bool  bHealthAccepted  = health.initialize( healthSettings );
         const bool  bStaminaAccepted = stamina.initialize( staminaSettings );
-        const bool  bDeadEyeAccepted = deadEye.initialize( deadEyeSettings );
-        const bool  bAllAccepted     = bHealthAccepted && bStaminaAccepted && bDeadEyeAccepted;
+        const bool  bSlowAimAccepted = slowAim.initialize( deadEyeSettings );
+        const bool  bAllAccepted     = bHealthAccepted && bStaminaAccepted && bSlowAimAccepted;
         NeedCatalog coreNeeds;
-        if ( bAllAccepted == false || buildCoreNeeds( survival, coreNeeds ) == false )
+        if ( bAllAccepted == false || tryMakeCoreNeeds( survival, coreNeeds ) == false )
             return nullopt;
-        return WesternSurvival{ catalog, items, std::move( coreNeeds ), health, stamina, deadEye };
+        return WesternSurvival{ catalog, items, std::move( coreNeeds ), health, stamina, slowAim };
     }
 
     void WesternSurvival::update( GameSeconds frameTime, float32 gameHours, float32 airTemperature )
@@ -128,12 +128,12 @@ namespace sw
         }
         if ( deltaTime <= 0.0f )
             return;
-        RegenGauge& deadEyeGauge = getGauge( WesternCore::DeadEye );
-        if ( _bDeadEyeActive != SW_FALSE && deadEyeGauge.drain( deltaTime ) == false )
-            deactivateDeadEye(); // 바닥났다. 표시한 대상은 게임이 이미 쐈거나 놓친 것이다
+        RegenGauge& deadEyeGauge = getGauge( WesternCore::SlowAim );
+        if ( _bSlowAimActive != SW_FALSE && deadEyeGauge.drain( deltaTime ) == false )
+            deactivateSlowAim(); // 바닥났다. 표시한 대상은 게임이 이미 쐈거나 놓친 것이다
         for ( size_t index = 0; index < kCoreCount; ++index )
         {
-            if ( index == static_cast<size_t>( WesternCore::DeadEye ) && _bDeadEyeActive != SW_FALSE )
+            if ( index == static_cast<size_t>( WesternCore::SlowAim ) && _bSlowAimActive != SW_FALSE )
                 continue; // 켜 둔 동안은 차지 않는다
             _arrGauge[index].setRegenScale( _pCatalog->getSurvival().computeRegenScale( getCore( static_cast<WesternCore>( index ) ) ) );
             _arrGauge[index].update( frameTime );
@@ -152,7 +152,7 @@ namespace sw
             return false;
         setCore( WesternCore::Health, getCore( WesternCore::Health ) + pFood->_healthCore );
         setCore( WesternCore::Stamina, getCore( WesternCore::Stamina ) + pFood->_staminaCore );
-        setCore( WesternCore::DeadEye, getCore( WesternCore::DeadEye ) + pFood->_deadEyeCore );
+        setCore( WesternCore::SlowAim, getCore( WesternCore::SlowAim ) + pFood->_deadEyeCore );
         getGauge( WesternCore::Health ).restore( pFood->_health );
         getGauge( WesternCore::Stamina ).restore( pFood->_stamina );
         return true;
@@ -191,21 +191,21 @@ namespace sw
         return false;
     }
 
-    bool WesternSurvival::activateDeadEye()
+    bool WesternSurvival::activateSlowAim()
     {
-        if ( _bDeadEyeActive != SW_FALSE )
+        if ( _bSlowAimActive != SW_FALSE )
             return false;
-        const RegenGauge& gauge = getGauge( WesternCore::DeadEye );
+        const RegenGauge& gauge = getGauge( WesternCore::SlowAim );
         if ( gauge.canUse() == false || gauge.getValue() < _pCatalog->getSurvival()._deadEyeMinimum )
             return false;
-        _bDeadEyeActive = SW_TRUE;
+        _bSlowAimActive = SW_TRUE;
         _listMark.clear();
         return true;
     }
 
     bool WesternSurvival::markTarget( uint64 targetID )
     {
-        if ( _bDeadEyeActive == SW_FALSE || static_cast<int32>( _listMark.size() ) >= getMarkLimit() )
+        if ( _bSlowAimActive == SW_FALSE || static_cast<int32>( _listMark.size() ) >= getMarkLimit() )
             return false;
         _listMark.push_back( targetID ); // 같은 대상에 여러 번 표시해도 된다(한 발씩 쏜다)
         return true;
@@ -221,15 +221,15 @@ namespace sw
 
     float32 WesternSurvival::getTimeScale() const
     {
-        if ( _bDeadEyeActive == SW_FALSE )
+        if ( _bSlowAimActive == SW_FALSE )
             return 1.0f;
-        const WesternDeadEyeLevelDef* pLevel = _pCatalog->findDeadEyeLevel( _deadEyeLevel );
+        const WesternSlowAimLevelDef* pLevel = _pCatalog->findSlowAimLevel( _deadEyeLevel );
         return pLevel != nullptr ? pLevel->_timeScale : 1.0f;
     }
 
     int32 WesternSurvival::getMarkLimit() const
     {
-        const WesternDeadEyeLevelDef* pLevel = _pCatalog->findDeadEyeLevel( _deadEyeLevel );
+        const WesternSlowAimLevelDef* pLevel = _pCatalog->findSlowAimLevel( _deadEyeLevel );
         return pLevel != nullptr ? pLevel->_markCount : 0;
     }
 
@@ -248,7 +248,7 @@ namespace sw
         if ( _needs.isMatching( _coreNeeds ) == false )
             context.addError( "core needs do not match the survival settings or exceed the core maximum" );
         // 표시는 켜 둔 동안 단계의 개수까지만 찍는다(`markTarget`)
-        const bool bMarksFit = _bDeadEyeActive != SW_FALSE ? static_cast<int32>( _listMark.size() ) <= getMarkLimit() : _listMark.empty();
+        const bool bMarksFit = _bSlowAimActive != SW_FALSE ? static_cast<int32>( _listMark.size() ) <= getMarkLimit() : _listMark.empty();
         if ( bMarksFit == false )
             context.addError( "dead eye marks exceed the level's mark count or remain while it is off" );
     }

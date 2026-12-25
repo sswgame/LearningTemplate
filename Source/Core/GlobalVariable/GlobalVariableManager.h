@@ -474,7 +474,7 @@ namespace sw
         std::variant<bool, int32, float32, string> _defaultValue;
         string_view                                _description;
         string_view                                _enumType;      ///< enum 변수의 리플렉션 enum 이름. 다른 타입은 빈 글
-        string_view                                _moduleName;    ///< 정의한 대상의 런타임 모듈 이름(`SW_REGISTRAR_MODULE`)
+        string_view                                _moduleName;    ///< 정의한 대상의 런타임 모듈 이름(`SW_GAME_REGISTRAR_MODULE`)
         GlobalVariableRange                        _range;         ///< 칸이 선언한 범위(`getGlobalVariableRange`, 범위 없는 칸은 끝이 없다)
         uint32                                     _typeSize{ 0 }; ///< enum 변수의 바이트 수. 다른 타입은 읽지 않는다
         GlobalVariableType                         _type{ GlobalVariableType::Boolean };
@@ -529,7 +529,7 @@ namespace sw
          * @details 구독이 풀리면 칸이 빈다. 변수가 먼저 사라져도(모듈 내리기 · 매니저 종료) 구독은 무효가 될 뿐 사라진 칸을 건드리지 않는다 — 예전에는 거는 쪽이
          *          `{}` 대입으로 떼다가 남이 건 것까지 지울 수 있었고, 떼는 일을 잊으면 사라진 객체를 가리켰다.
          */
-        [[nodiscard]] Subscription registerOnValueChanged( GlobalVariableChangedDelegate delegate ) { return _onValueChanged.bind( std::move( delegate ) ); }
+        [[nodiscard]] Subscription registerValueChanged( GlobalVariableChangedDelegate delegate ) { return _onValueChanged.bind( std::move( delegate ) ); }
 
         /**
          * @brief *_pData 를 @p T 로 읽습니다. bool(Boolean) · int32(Int32 · Enum) · float32(Float)이고, 변수 형식이 맞지 않으면 T{} 입니다(.cpp 에서 구체화).
@@ -598,7 +598,7 @@ namespace sw
         void notifyValueChanged();
 
     private:
-        DelegateSlot<GlobalVariableChangedDelegate> _onValueChanged; ///< 값 변경 콜백 칸(`registerOnValueChanged`)
+        DelegateSlot<GlobalVariableChangedDelegate> _onValueChanged; ///< 값 변경 콜백 칸(`registerValueChanged`)
     };
 
     // 몸통은 .cpp 에 있다(처리 표 · enum 쓰기가 .cpp 안쪽이다) — 형식 넷만 구체화한다.
@@ -767,7 +767,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     /**
      * @brief 정적 객체가 전역 사슬(`getChain()`)에 자신을 붙입니다. 어느 이미지(Engine, 모듈, App, 테스트)에서 정의해도 같습니다.
-     * @details 등록자는 자기 모듈 이름을 안다 — 정의 매크로가 CMake 가 대상마다 준 `SW_REGISTRAR_MODULE`(리플렉션 `--module` 과 같은 값)을 찍는다.
+     * @details 등록자는 자기 모듈 이름을 안다 — 정의 매크로가 CMake 가 대상마다 준 `SW_GAME_REGISTRAR_MODULE`(리플렉션 `--module` 과 같은 값)을 찍는다.
      *          정의가 없는 대상에서 매크로를 쓰면 컴파일 오류다(폴백 없음). 언리얼은 UBT 가 대상마다 `UE_MODULE_NAME` 을 정의한다.
      *          - 호스트 이미지(Engine · App · Server · DevTools, 배포본의 모든 것): 기동할 때 `CommandLineSubsystem` 이 걷어 등록자의 이름으로 올린다.
      *          - 동적 모듈(EditorModule, SWGame, 키트 …): 로드 직후 올리는 쪽이 타입 등록자와 함께 걷어 등록하고(`engine::registerModuleTypes`),
@@ -790,7 +790,7 @@ namespace sw
          * @brief 정의 매크로가 부르는 오버로드입니다. 저장 타입과 크기는 칸이, 기본값은 지금 @p variable 의 값이 정합니다(`GlobalVariableDesc::make`).
          * @details 매크로가 변수를 기본값으로 초기화한 바로 다음 줄에서 만들어지므로(같은 TU 의 정적 초기화는 선언 순서다) 읽는 값이 곧 기본값이다.
          *          @p pTypeName 은 매크로 첫 인자의 문자열(`#type`)이고 enum 일 때만 남긴다. 에디터와 명령줄이 그 이름으로 리플렉션 enum 테이블을 찾는다.
-         *          @p pModuleName 은 매크로가 넘기는 `SW_REGISTRAR_MODULE` 이다.
+         *          @p pModuleName 은 매크로가 넘기는 `SW_GAME_REGISTRAR_MODULE` 이다.
          */
         template <typename TStorage>
         GlobalVariableRegistrar( const utf8* pName, TStorage& variable, const utf8* pTypeName, const utf8* pDescription, const utf8* pModuleName, bool bTestOnly ) noexcept
@@ -841,7 +841,7 @@ namespace sw
 // 다른 TU 에서 읽는 테스트용 변수는 `SW_EXTERN_TEST_GLOBAL_VARIABLE` 로 참조한다 — 정의와 `const` 여부가 같아야 링크된다(일반 참조로 적으면 Shipping 링크가 멈춘다).
 // 상수가 된 변수에 값을 쓰는 코드는 Shipping 에서 컴파일 오류다 — 개발 분기에서만 쓰게 한다.
 //
-// 정의 매크로는 대상의 `SW_REGISTRAR_MODULE`(CMake 가 준다)을 등록자에 찍는다 — 정의가 없는 대상에서 쓰면 컴파일 오류다.
+// 정의 매크로는 대상의 `SW_GAME_REGISTRAR_MODULE`(CMake 가 준다)을 등록자에 찍는다 — 정의가 없는 대상에서 쓰면 컴파일 오류다.
 // `name` 은 선언자 이름이면서 `#name`(문자열화)과 `sw_reg_##name`(토큰 붙이기)으로도 쓰이고, `type` 은 선언 타입이면서 `#type` 이다.
 // 괄호를 씌우면 깨진다. 값 인자(`defaultValue`)는 괄호로 감싸 두었다.
 // NOLINTBEGIN(bugprone-macro-parentheses)
@@ -850,7 +850,7 @@ namespace sw
 #define SW_GLOBAL_VARIABLE_INTERNAL( type, name, defaultValue, desc, bTestOnly ) \
     extern ::sw::GlobalVariableStorage<type> name;                               \
     ::sw::GlobalVariableStorage<type>        name = ( defaultValue );            \
-    static ::sw::GlobalVariableRegistrar     sw_reg_##name( #name, name, #type, desc, SW_REGISTRAR_MODULE, bTestOnly )
+    static ::sw::GlobalVariableRegistrar     sw_reg_##name( #name, name, #type, desc, SW_GAME_REGISTRAR_MODULE, bTestOnly )
 
 // 일반 정의는 `Dev/` 소스(`isDevFolderSourcePath`)에 두지 않는다. 배포가 짓지 않는 개발 도구의 스위치는 테스트용이다(에디터 전역 변수 창 · 프리셋에서 빠진다).
 #define SW_GLOBAL_VARIABLE_PATH_CHECK( pMacroName ) \
@@ -870,7 +870,7 @@ namespace sw
     SW_GLOBAL_VARIABLE_RANGE_CHECK( type, name, defaultValue, minValue, maxValue );                                                                                     \
     extern ::sw::GlobalRangedValue<type> name;                                                                                                                          \
     ::sw::GlobalRangedValue<type>        name( ( defaultValue ), ::sw::GlobalVariableRange{ static_cast<::float64>( minValue ), static_cast<::float64>( maxValue ) } ); \
-    static ::sw::GlobalVariableRegistrar sw_reg_##name( #name, name, #type, desc, SW_REGISTRAR_MODULE, bTestOnly )
+    static ::sw::GlobalVariableRegistrar sw_reg_##name( #name, name, #type, desc, SW_GAME_REGISTRAR_MODULE, bTestOnly )
 
 /**
  * @brief 받는 값의 범위(양 끝 포함)가 있는 int32 · float32 전역 변수를 정의합니다: `( type, name, defaultValue, desc, minValue, maxValue )`.

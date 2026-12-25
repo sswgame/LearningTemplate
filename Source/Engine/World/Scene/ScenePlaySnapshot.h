@@ -2,7 +2,7 @@
  * @file ScenePlaySnapshot.h
  * @brief 플레이(PIE)를 시작할 때 찍은 편집 씬의 롤백 스냅샷입니다 — Stop 이 이것으로 편집 씬을 되돌린다.
  * @details 편집기(`EditorPlaySessionSubsystem`)가 찍고 되돌리지만 형은 엔진 것이다. 에디터 모듈을 리로드하는 동안 스냅샷은 씬 관리자가 맡는다
- *          (`SceneSubsystem::holdPlaySnapshot`). 조립 기록(`Scene::AssemblySnapshot`)은 바이트로 옮기기에 크고, 엔진 라이브러리는 리로드하지 않으니
+ *          (`SceneSubsystem::stashPlaySnapshot`). 조립 기록(`Scene::AssemblySnapshot`)은 바이트로 옮기기에 크고, 엔진 라이브러리는 리로드하지 않으니
  *          형의 모양이 옛 이미지와 함께 바뀌지 않는다. 에디터 쪽 세션 상태는 모양이 바뀔 수 있어 바이트(`_carriedSessionState`)로 함께 든다.
  *          언리얼이 PIE 동안 편집 월드를 엔진 쪽에 두는 자리다.
  */
@@ -34,7 +34,7 @@ namespace sw
             ObjectIdentity _identity;
             string         _name;
             vector<uint8>  _bytes;
-            string         _prefabPath; ///< 씬이 이 오브젝트에 연결한 프리팹 경로(`Scene::getSceneObjectPrefabPath`). 씬을 다시 만들 때 복원한다
+            string         _prefabPath; ///< 씬이 이 오브젝트에 연결한 프리팹 경로(`Scene::getGameObjectPrefabPath`). 씬을 다시 만들 때 복원한다
             /**
              * @brief 중첩 프리팹 부품 표시(`PrefabInstanceRegistrySubsystem`)입니다. `_bNestedPart` 가 false 면 부품이 아닙니다.
              * @details 레지스트리는 놓인 오브젝트의 표시를 제거하므로, 플레이 중에 지워진 부품을 원래 id 로 복원할 때 이 값으로 다시 기록한다.
@@ -60,7 +60,7 @@ namespace sw
         vector<ObjectSnapshot> _listKept;
         /**
          * @brief 에디터 모듈을 리로드하는 동안 에디터가 맡긴 세션 상태 바이트입니다(형식 판 머리 포함). 엔진은 읽지 않습니다.
-         * @details 상태와 롤백 스냅샷을 한 값으로 맡겨, 상태만 넘어가고 스냅샷을 잃은 세션이 생기지 않게 한다(`EditorPlaySessionSubsystem::carryOut`).
+         * @details 상태와 롤백 스냅샷을 한 값으로 맡겨, 상태만 넘어가고 스냅샷을 잃은 세션이 생기지 않게 한다(`EditorPlaySessionSubsystem::saveSessionState`).
          */
         vector<uint8> _carriedSessionState;
         /**

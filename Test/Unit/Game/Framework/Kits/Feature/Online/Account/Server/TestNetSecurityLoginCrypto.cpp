@@ -39,7 +39,7 @@ SW_TEST_CASE( NetSecurityLoginCryptoTest, KeyedHashMatchesRfc5869 )
     static constexpr uint8 kArrExpected[42] = { 0x8d, 0xa4, 0xe7, 0x75, 0xa5, 0x63, 0xc1, 0x8f, 0x71, 0x5f, 0x80, 0x2a, 0x06, 0x3c, 0x5a, 0x31, 0xb8, 0xa1, 0x1f, 0x5c, 0x5e,
                                                 0xe1, 0x87, 0x9e, 0xc3, 0x45, 0x4e, 0x5f, 0x3c, 0x73, 0x8d, 0x2d, 0x9d, 0x20, 0x13, 0x95, 0xfa, 0xa4, 0xb6, 0x1a, 0x96, 0xc8 };
     uint8                  arrOut[42]       = {};
-    SW_REQUIRE_TRUE( crypto.computeKeyedHash( arrKey, 22, nullptr, 0, arrOut, 42 ) );
+    SW_REQUIRE_TRUE( crypto.tryComputeKeyedHash( arrKey, 22, nullptr, 0, arrOut, 42 ) );
     for ( int32 index = 0; index < 42; ++index )
     {
         SW_EXPECT_EQUAL( static_cast<int32>( kArrExpected[index] ), static_cast<int32>( arrOut[index] ) );
@@ -66,9 +66,9 @@ SW_TEST_CASE( NetSecurityLoginCryptoTest, PasswordHashIsDeterministicPerSalt )
     uint8 arrFirst[32]  = {};
     uint8 arrSecond[32] = {};
     uint8 arrOther[32]  = {};
-    SW_REQUIRE_TRUE( crypto.computePasswordHash( "correct horse", arrSaltA, 16, params, arrFirst, 32 ) );
-    SW_REQUIRE_TRUE( crypto.computePasswordHash( "correct horse", arrSaltA, 16, params, arrSecond, 32 ) );
-    SW_REQUIRE_TRUE( crypto.computePasswordHash( "correct horse", arrSaltB, 16, params, arrOther, 32 ) );
+    SW_REQUIRE_TRUE( crypto.tryComputePasswordHash( "correct horse", arrSaltA, 16, params, arrFirst, 32 ) );
+    SW_REQUIRE_TRUE( crypto.tryComputePasswordHash( "correct horse", arrSaltA, 16, params, arrSecond, 32 ) );
+    SW_REQUIRE_TRUE( crypto.tryComputePasswordHash( "correct horse", arrSaltB, 16, params, arrOther, 32 ) );
     bool bSame      = true;
     bool bDifferent = false;
     for ( int32 index = 0; index < 32; ++index )
@@ -98,9 +98,9 @@ SW_TEST_CASE( NetSecurityLoginCryptoTest, RandomFillsAndMissingProviderFails )
     NetSecurityLoginCrypto missing{ nullptr };
     uint8                  arrOut[16] = {};
     SW_EXPECT_FALSE( missing.fillRandom( arrOut, 16 ) );
-    SW_EXPECT_FALSE( missing.computeKeyedHash( arrOut, 16, nullptr, 0, arrOut, 16 ) );
+    SW_EXPECT_FALSE( missing.tryComputeKeyedHash( arrOut, 16, nullptr, 0, arrOut, 16 ) );
     NetSecurityPasswordHasher missingHasher{ nullptr };
-    SW_EXPECT_FALSE( missingHasher.computePasswordHash( "x", arrOut, 16, NetSecurityLoginCryptoTestUtil::makeSmallParams(), arrOut, 16 ) );
+    SW_EXPECT_FALSE( missingHasher.tryComputePasswordHash( "x", arrOut, 16, NetSecurityLoginCryptoTestUtil::makeSmallParams(), arrOut, 16 ) );
 }
 
 SW_TEST_FILE_END()

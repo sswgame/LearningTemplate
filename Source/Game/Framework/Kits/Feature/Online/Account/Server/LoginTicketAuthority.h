@@ -58,8 +58,8 @@ namespace sw
         [[nodiscard]] bool verifyTicket( const uint8* pToken, int32 tokenSize, const hashed_string& serverID, UnixMilliseconds now, NetGameTicketClaim& outClaim ) const;
 
     private:
-        [[nodiscard]] bool computeTag( const uint8* pBody, uint8 ( &outTag )[NetGameTicket::kTagSize] ) const;
-        [[nodiscard]] bool computeSecret( const uint8* pBody, uint8 ( &outSecret )[NetGameTicket::kSecretSize] ) const;
+        [[nodiscard]] bool tryComputeTag( const uint8* pBody, uint8 ( &outTag )[NetGameTicket::kTagSize] ) const;
+        [[nodiscard]] bool tryComputeSecret( const uint8* pBody, uint8 ( &outSecret )[NetGameTicket::kSecretSize] ) const;
 
     private:
         ILoginCrypto* _pCrypto;

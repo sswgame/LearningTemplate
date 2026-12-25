@@ -62,11 +62,11 @@ namespace sw
                 release( manager, pawn );
                 return nullptr;
             }
-            if ( canTake( manager, pawn ) == false )
+            if ( canPossess( manager, pawn ) == false )
                 return findController( manager ); // 이 칸의 AI 가 이미 쥐었거나 남이 쥐었다
             AIControllerComponent* const pController = ensureController( manager, spawn );
             if ( pController != nullptr )
-                take( pawn, *pController );
+                possess( pawn, *pController );
             return pController;
         }
 
@@ -79,8 +79,8 @@ namespace sw
         AIControllerComponent* findController( GameObjectManager& manager ) const;
         AIControllerComponent* acceptSpawned( GameObjectManager& manager, GameObject* pSpawned );
         /** @brief 폰이 비었거나 플레이어 조종자가 쥐었을 때만 자동 플레이가 가져갑니다. 컷신 · 재생 · 다른 AI 가 쥔 폰은 놓을 때까지 기다린다. */
-        [[nodiscard]] static bool canTake( const GameObjectManager& manager, const PawnComponent& pawn );
-        static void               take( PawnComponent& pawn, AIControllerComponent& controller );
+        [[nodiscard]] static bool canPossess( const GameObjectManager& manager, const PawnComponent& pawn );
+        static void               possess( PawnComponent& pawn, AIControllerComponent& controller );
         void                      release( GameObjectManager& manager, PawnComponent& pawn );
 
     private:

@@ -48,7 +48,7 @@ namespace sw
     };
 
     /** @brief 알림을 보내지 않는 키트가 `OnlineMethodTable` 의 알림 테이블로 고르는 빈 열거형입니다. 열거자가 없으므로 이름을 찾지 않습니다. */
-    enum class OnlineNoPushName : uint8
+    enum class OnlineNoPushID : uint8
     {
         Count,
     };
@@ -86,7 +86,7 @@ namespace sw
 
     /**
      * @brief 키트의 요청 메서드와 알림 종류의 표입니다. @p TMethodName 과 @p TPushName 은 끝 열거자 `Count` 가 있는 열거형이고, 열거자 순서가 와이어 번호입니다.
-     *        메서드는 @p RangeBase + 1 부터, 알림은 @p RangeBase + 0x80 부터 연속입니다. 알림이 없는 키트는 @p TPushName 으로 `OnlineNoPushName` 을 적습니다.
+     *        메서드는 @p RangeBase + 1 부터, 알림은 @p RangeBase + 0x80 부터 연속입니다. 알림이 없는 키트는 @p TPushName 으로 `OnlineNoPushID` 을 적습니다.
      * @details 키트의 `XxxMethod` 가 이 테이블을 상속해 와이어 상수를 `toMethod` 와 `toPush` 로 만들고, 등록 항목(`OnlineProtocolEntry`)이 이 테이블을 받아
      *          두 열거형의 이름 순서를 온라인 스키마 해시에 섞습니다. 그래서 같은 타입을 받는 두 메서드의 번호를 맞바꾸면(열거자 순서를 바꾸면) 해시가 바뀌어
      *          빌드가 다른 서버와 클라이언트가 접속 때 갈립니다. 번호를 손으로 적는 곳이 없으므로 테이블 밖의 번호가 생기지 않습니다.
@@ -96,8 +96,8 @@ namespace sw
     template <typename TMethodName, uint16 RangeBase, typename TPushName>
     struct OnlineMethodTable
     {
-        using MethodName = TMethodName;
-        using PushName   = TPushName;
+        using MethodID = TMethodName;
+        using PushID   = TPushName;
 
         static constexpr uint16 kRangeBase   = RangeBase;
         static constexpr int32  kCount       = static_cast<int32>( TMethodName::Count );
@@ -109,7 +109,7 @@ namespace sw
         static constexpr uint16 toPush( TPushName name ) { return static_cast<uint16>( kFirstPush + static_cast<uint16>( name ) ); }
 
         /**
-         * @brief 메서드 서술자입니다. 메서드와 요청 · 응답 타입의 짝, 호출 규칙을 형식 하나에 적습니다. 키트는 `using Claim = Method<MethodName::Claim, XRequest, XReply, OnlineMethodFlag::RequiresIdempotencyKey>;` 로 씁니다.
+         * @brief 메서드 서술자입니다. 메서드와 요청 · 응답 타입의 짝, 호출 규칙을 형식 하나에 적습니다. 키트는 `using Claim = Method<MethodID::Claim, XRequest, XReply, OnlineMethodFlag::RequiresIdempotencyKey>;` 로 씁니다.
          * @details 번호는 지금까지처럼 열거자 순서이고, 짝은 `OnlineProtocolTable` 이 스키마 해시에 섞습니다. gRPC `rpc Claim(ClaimRequest) returns (ClaimReply)`, 언리얼 Online Services 의 `struct FOp { Params; Result; }` 자리입니다(기억에 의존).
          *          @p Flags 는 기본값이 없다 — 호출 종류(`OnlineMethodFlag`)를 꼭 하나 적는다.
          */
@@ -130,7 +130,7 @@ namespace sw
                            "an online method states exactly one call kind: ReadOnly, RequiresIdempotencyKey, IdempotentSet, IdempotentRemove or IdempotentIssue" );
         };
 
-        /** @brief 알림 서술자입니다. 알림과 본문 타입의 짝을 적습니다. 키트는 `using NewMail = Push<PushName::NewMail, XBody>;` 로 씁니다. 다른 서버로 중계하는 알림은 서버 `.cpp` 의 `OnlinePushRelayEntry` 가 이 서술자를 받습니다. */
+        /** @brief 알림 서술자입니다. 알림과 본문 타입의 짝을 적습니다. 키트는 `using NewMail = Push<PushID::NewMail, XBody>;` 로 씁니다. 다른 서버로 중계하는 알림은 서버 `.cpp` 의 `OnlinePushRelayEntry` 가 이 서술자를 받습니다. */
         template <TPushName Name, typename TBody>
         struct Push
         {

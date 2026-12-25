@@ -7,7 +7,7 @@
 	<Launch variable="gv_firstMinigame" value="parallelworld"/>
 	<WaitUntil watch="Minigame.Active" is="parallelworld" timeoutWall="60"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
-	<WaitUntil watch="Object.Property" target="GateRule" key="ParallelEchoComponent._bEchoActive" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Object.Property" target="GateRule" key="ParallelCausalityComponent._bEchoActive" equals="1" timeoutFrames="60"/>
 
 	<!-- 상자: 과거에서 옮기면 현재의 상자가 같은 간격으로 따라온다 -->
 	<DevCommand line="object.place CrateSource -2 0.4 1"/>
@@ -24,7 +24,7 @@
 	<!-- 포털 총: 양 벽에 한 쌍 -->
 	<DevCommand line="portalgun.shoot Player 0 -90 0"/>
 	<DevCommand line="portalgun.shoot Player 1 90 0"/>
-	<WaitUntil watch="Object.Property" target="Player" key="PortalGunComponent._placedMask" equals="3" timeoutFrames="60"/>
+	<WaitUntil watch="Object.Property" target="Player" key="PortalLauncherComponent._placedMask" equals="3" timeoutFrames="60"/>
 
 	<!-- 왼쪽으로 걸어 A 에 들어가면 맞은편 벽의 B 에서 나온다 -->
 	<Press slot="Key.A"/>
@@ -46,7 +46,7 @@
 	<DevCommand line="parallel.shift Player"/>
 	<DevCommand line="teleport Player 3 0.05 1"/>
 	<WaitUntil watch="Object.Property" target="Fuse" key="ParallelSwitchComponent._fireCount" equals="1" timeoutFrames="60"/>
-	<WaitUntil watch="Object.Property" target="GateRule" key="ParallelEchoComponent._bEchoActive" equals="0" timeoutFrames="60"/>
+	<WaitUntil watch="Object.Property" target="GateRule" key="ParallelCausalityComponent._bEchoActive" equals="0" timeoutFrames="60"/>
 	<DevCommand line="parallel.shift Player"/>
 	<DevCommand line="teleport Player 100 0.05 1"/>
 	<Press slot="Key.W"/>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   되돌리기 전수 — 거래를 받는 씬 명령(EditorCommandEdit::Scene · SceneDuringPlay)을 모두 실행하고 되돌린 뒤 씬 해시(Editor.SceneHash)가 처음과 같은지 본다.
-  명령 동작은 형식으로 거래를 받는다(EditorSceneCommandActionFn — 레지스트리가 FScopedTransaction 처럼 연다). 형식이 막지 못하는 틈을 여기서 잡는다:
+  명령 동작은 형식으로 거래를 받는다(EditorSceneCommandActionFunction — 레지스트리가 FScopedTransaction 처럼 연다). 형식이 막지 못하는 틈을 여기서 잡는다:
   ① 씬을 바꾸고 기록이 없음(Editor.UndoCoverageUnrecorded) ② 한 번 실행이 두 단계 이상(Editor.UndoCoverageSteps) ③ 되돌려도 해시가 다름(Editor.UndoCoverageMismatch).
   선택은 씬의 모든 씬 컴포넌트 오브젝트다 — 정렬 · 분산(둘 이상) · 복제 · 지우기 · 부모 풀기가 켜진다. 선택이 맞지 않아 꺼진 명령은 건너뛰고 로그(Editor.UndoCoverageSkipped)로 남긴다.
   건너뛰는 것은 이유와 함께 목록에 적은 둘뿐이다: prefab.applyOverrides(프리팹 파일을 쓰므로 씬 되돌리기가 파일까지 돌리지 않는다 — 언리얼도 에셋 저장은 트랜잭션 밖),

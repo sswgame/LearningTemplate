@@ -43,7 +43,7 @@ namespace sw
 
     /** @brief `setPieces(id, n)` 의 칸입니다. */
     REFLECT()
-    struct SW_GAME_API EquipmentSetPiecesArgs
+    struct SW_GAME_API EquipmentSetPiecesParams
     {
         REFLECT_BODY();
 
@@ -77,7 +77,7 @@ namespace sw
          * @details 간선은 "A 의 조건을 B 가 채울 수 있다" 는 뜻이다. A 가 요구하는 세트의 조각이나 A 가 요구하는 태그를 가진 아이템이 B 가 된다.
          *          조건이 없는 아이템은 경로를 연결하지 않는다. 그냥 끼면 되기 때문이다. 자기 자신으로 가는 간선은 세지 않는다. 조건은 자기를 낀 상태로 판정하기 때문이다.
          */
-        [[nodiscard]] static bool findConditionCycle( const ItemCatalog& catalog, const IEquipmentSetLookup* pSetLookup, vector<hashed_string>& outListCycle );
+        [[nodiscard]] static bool tryGetConditionCycle( const ItemCatalog& catalog, const IEquipmentSetLookup* pSetLookup, vector<hashed_string>& outListCycle );
     };
 
     /** @brief 장착 조건이 참조하는 캐릭터 쪽 정보입니다. 캐릭터(장비의 주인)가 들고 장비가 빌려 봅니다. 바꾸면 `Equipment::settleCharacterChange` 를 부릅니다. */

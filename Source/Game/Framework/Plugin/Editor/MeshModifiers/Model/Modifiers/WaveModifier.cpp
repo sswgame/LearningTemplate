@@ -45,7 +45,7 @@ namespace sw::editor
         uint32 _speedParam;
     };
 
-    SW_MESH_MODIFIER( WaveModifier, "wave", "Wave", "Wave", SW_MODIFIER_WAVE );
+    SW_GAME_MESH_MODIFIER( WaveModifier, "wave", "Wave", "Wave", SW_MODIFIER_WAVE );
 
     /**
      * @brief 한쪽 끝이 고정된 깃발처럼 펄럭이는 모디파이어입니다.
@@ -53,10 +53,10 @@ namespace sw::editor
      *          변위(주축, 고정 축과 같으면 그다음 축) = 진폭 · k · sin(2π (d / 파장 - 속도 · 시간)).
      *          진폭이 0 이면 항등이다.
      */
-    class WavingModifier final : public MeshModifier
+    class FlagWaveModifier final : public MeshModifier
     {
     public:
-        WavingModifier()
+        FlagWaveModifier()
             : MeshModifier()
             , _amplitudeParam{
                   addParam( MeshModifierParamDef{ "Amplitude", MeshModifierParamKind::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
@@ -92,7 +92,7 @@ namespace sw::editor
         uint32 _fixedPositionParam;
     };
 
-    SW_MESH_MODIFIER( WavingModifier, "waving", "Waving", "Wave", SW_MODIFIER_WAVING );
+    SW_GAME_MESH_MODIFIER( FlagWaveModifier, "waving", "Waving", "Wave", SW_MODIFIER_WAVING );
 
     /**
      * @brief 기즈모 중심에서 퍼지는 동심원 물결로 주축 방향을 밀어내는 모디파이어입니다.
@@ -128,7 +128,7 @@ namespace sw::editor
         uint32 _speedParam;
     };
 
-    SW_MESH_MODIFIER( RippleModifier, "ripple", "Ripple", "Wave", SW_MODIFIER_RIPPLE );
+    SW_GAME_MESH_MODIFIER( RippleModifier, "ripple", "Ripple", "Wave", SW_MODIFIER_RIPPLE );
 
     /**
      * @brief 기즈모 중심에서 바깥으로 퍼져 나가며 시간에 따라 감쇠하는 물결 모디파이어입니다.
@@ -171,7 +171,7 @@ namespace sw::editor
         uint32 _radiusParam;
     };
 
-    SW_MESH_MODIFIER( DynamicRippleModifier, "dynamicripple", "Dynamic Ripple", "Wave", SW_MODIFIER_DYNAMICRIPPLE );
+    SW_GAME_MESH_MODIFIER( DynamicRippleModifier, "dynamicripple", "Dynamic Ripple", "Wave", SW_MODIFIER_DYNAMICRIPPLE );
 
     /**
      * @brief 바람에 흔들리는 나무처럼 높이의 제곱에 비례해 옆으로 휘는 모디파이어입니다.
@@ -214,5 +214,5 @@ namespace sw::editor
         uint32 _rootHeightParam;
     };
 
-    SW_MESH_MODIFIER( TreeBendModifier, "treebend", "Tree Bend", "Wave", SW_MODIFIER_TREEBEND );
+    SW_GAME_MESH_MODIFIER( TreeBendModifier, "treebend", "Tree Bend", "Wave", SW_MODIFIER_TREEBEND );
 } // namespace sw::editor

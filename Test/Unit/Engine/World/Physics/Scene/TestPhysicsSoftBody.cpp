@@ -82,13 +82,13 @@ namespace
             constexpr uint32  kRestStreak     = 30;
             constexpr float32 kRestStepMeters = 1.0e-3f;
             vector<float3>    listPrevious;
-            SW_REQUIRE_TRUE( scene.getSoftBodyVertices( softBody, listPrevious ) );
+            SW_REQUIRE_TRUE( scene.tryGetSoftBodyVertices( softBody, listPrevious ) );
             outListVertex     = listPrevious;
             uint32 restStreak = 0;
             for ( uint32 stepIndex = 0; stepIndex < maxStepCount && restStreak < kRestStreak; ++stepIndex )
             {
                 scene.step( kFrame );
-                SW_REQUIRE_TRUE( scene.getSoftBodyVertices( softBody, outListVertex ) );
+                SW_REQUIRE_TRUE( scene.tryGetSoftBodyVertices( softBody, outListVertex ) );
                 SW_REQUIRE_EQUAL( listPrevious.size(), outListVertex.size() );
                 bool bResting = true;
                 for ( size_t index = 0; index < outListVertex.size(); ++index )
@@ -264,7 +264,7 @@ SW_TEST_CASE( PhysicsSoftBodyTest, GravityFactorFollowsTheSetter )
     {
         pScene->step( 1.0f / 60.0f );
     }
-    SW_REQUIRE_TRUE( pScene->getSoftBodyVertices( softBody, listVertex ) );
+    SW_REQUIRE_TRUE( pScene->tryGetSoftBodyVertices( softBody, listVertex ) );
     SW_EXPECT_NEAR( 5.0f, listVertex.front()._y, 0.05f );
 
     pScene->setSoftBodyGravityFactor( softBody, 1.0f );
@@ -272,7 +272,7 @@ SW_TEST_CASE( PhysicsSoftBodyTest, GravityFactorFollowsTheSetter )
     {
         pScene->step( 1.0f / 60.0f );
     }
-    SW_REQUIRE_TRUE( pScene->getSoftBodyVertices( softBody, listVertex ) );
+    SW_REQUIRE_TRUE( pScene->tryGetSoftBodyVertices( softBody, listVertex ) );
     SW_EXPECT_TRUE( listVertex.front()._y < 3.0f );
 }
 
@@ -303,7 +303,7 @@ SW_TEST_CASE( PhysicsSoftBodyTest, SkinnedVerticesFollowTheJoint )
         pScene->step( Internal::kFrame );
     }
     vector<float3> listVertex;
-    SW_REQUIRE_TRUE( pScene->getSoftBodyVertices( softBody, listVertex ) );
+    SW_REQUIRE_TRUE( pScene->tryGetSoftBodyVertices( softBody, listVertex ) );
     SW_EXPECT_NEAR( 1.0f, listVertex[0]._x, 0.02f );
     SW_EXPECT_NEAR( 6.0f, listVertex[0]._y, 0.02f );
     SW_EXPECT_TRUE( listVertex[Internal::kLastVertex]._y < 5.8f ); // 나머지는 매달린다
@@ -343,7 +343,7 @@ SW_TEST_CASE( PhysicsSoftBodyTest, SimulationStateReplaysClothExactly )
         for ( uint32 step = 0; step < stepCount; ++step )
         {
             scene.step( Internal::kFrame );
-            SW_REQUIRE_TRUE( scene.getSoftBodyVertices( softBody, listVertex ) );
+            SW_REQUIRE_TRUE( scene.tryGetSoftBodyVertices( softBody, listVertex ) );
             outListVertex.insert( outListVertex.end(), listVertex.begin(), listVertex.end() );
         }
     };
@@ -402,7 +402,7 @@ SW_TEST_CASE( PhysicsSoftBodyTest, DestroyedHandleStaysDead )
     SW_EXPECT_TRUE( pScene->isSoftBodyValid( second ) );
     SW_EXPECT_FALSE( pScene->isSoftBodyValid( first ) );
     vector<float3> listVertex{ float3{} };
-    SW_EXPECT_FALSE( pScene->getSoftBodyVertices( first, listVertex ) );
+    SW_EXPECT_FALSE( pScene->tryGetSoftBodyVertices( first, listVertex ) );
     SW_EXPECT_TRUE( listVertex.empty() );
     pScene->destroySoftBody( first ); // 다시 지워도 새 바디는 그대로다
     SW_EXPECT_TRUE( pScene->isSoftBodyValid( second ) );

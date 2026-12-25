@@ -45,7 +45,7 @@ namespace sw
         , _campaign{}
         , _field{}
         , _ai{}
-        , _eventLease{}
+        , _eventToken{}
         , _listEvent{}
         , _growthLog{}
     {
@@ -188,7 +188,7 @@ namespace sw
         }
         _selectedUnit = constant::invalid_index::kInt32;
         _field->startBattle();
-        if ( bFirstMission && _field->acquireEventPoller().claim( _eventLease ) == false )
+        if ( bFirstMission && _field->makeEventPoller().claim( _eventToken ) == false )
             return false; // 이 디렉터의 표뿐이라 일어날 수 없다 — 둘째 소비자가 생기면 게이트가 어서션을 남긴다
         return claimFieldLand();
     }
@@ -317,13 +317,13 @@ namespace sw
         return true;
     }
 
-    bool SRPGGameModeComponent::developSelected()
+    bool SRPGGameModeComponent::upgradeSelected()
     {
         if ( isAwaitingCommand() == false || _selectedUnit < 0 )
             return false;
         vector<hashed_string> listChoice;
         requireField().collectDevelopChoices( _selectedUnit, listChoice );
-        if ( listChoice.empty() || requireField().developUnit( _selectedUnit, listChoice.front() ) == false )
+        if ( listChoice.empty() || requireField().upgradeUnit( _selectedUnit, listChoice.front() ) == false )
         {
             SW_LOG_INFO_ID( "SRPG.CannotDevelop", "[SRPG] unit %# has no develop branch it can take (unit level too low or none defined)", _selectedUnit );
             return false;
@@ -358,7 +358,7 @@ namespace sw
     void SRPGGameModeComponent::settle()
     {
         _listEvent.clear();
-        requireField().acquireEventPoller().moveAllTo( _eventLease, _listEvent );
+        requireField().makeEventPoller().takeAll( _eventToken, _listEvent );
         fixed_string<constant::buffer::kMax64> cause; // 레벨 오름의 출처 — 같은 이벤트 묶음에서 그 앞의 명중 · 격파다(전장은 경험치를 그 자리에서 준다)
         for ( const SRPGEvent& event : _listEvent )
         {
@@ -450,7 +450,7 @@ namespace sw
             if ( io.isOk() == false )
                 return;
             const SRPGMissionLayout* const pLayout = findMissionLayout( restoredCampaign );
-            if ( io.check( pLayout != nullptr ) == false )
+            if ( io.validate( pLayout != nullptr ) == false )
                 return;
             // 같은 카탈로그 · 같은 크기로 새로 지은 전장에 읽고 끝까지 맞을 때만 갈아 끼운다(`StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다).
             // 꺼내기 표는 대입이 옮기지 않아 이 디렉터의 표가 그대로다. 고른 유닛 · 결과는 상태 칸이다(`GameModeComponent::serializeState`).
@@ -462,7 +462,7 @@ namespace sw
             _field->releaseLand(); // 대입은 땅 바인딩을 비우므로 놓고 다시 빌린다(같은 주인의 칸이라 다시 빌릴 수 있다)
             _campaign = std::move( restoredCampaign );
             *_field   = std::move( *restored );
-            if ( io.check( claimFieldLand() ) == false )
+            if ( io.validate( claimFieldLand() ) == false )
                 return;
         }
         io.end();

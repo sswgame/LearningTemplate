@@ -42,7 +42,7 @@ namespace sw
     {
         GameObject&    owner = getOwner();
         PawnComponent* pPawn = getOwner().getComponent<PawnComponent>();
-        if ( pPawn == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *owner.getManager() ) == false )
+        if ( pPawn == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *owner.getManager() ) == false )
             return; // 접속한 클라이언트의 버튼은 의도로 서버의 폰에 닿는다 — 타고 내리는 것은 서버가 정한다
         const VehicleSeatComponent* pCurrentSeat = VehicleSeatComponent::findSeatOf( *pPawn );
         if ( pCurrentSeat != nullptr )

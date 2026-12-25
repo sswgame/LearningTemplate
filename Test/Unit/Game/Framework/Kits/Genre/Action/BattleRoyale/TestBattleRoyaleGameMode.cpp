@@ -231,7 +231,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, ThrownFragHurtsTheEnemy )
         test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame } );
     }
     SW_EXPECT_EQUAL( 0, test._pGameMode->getHazardCount() );
-    SW_EXPECT_TRUE( test._pGameMode->getMatch().findPlayer( 1 )->_healthMachine.getHealth() < 50.0f );
+    SW_EXPECT_TRUE( test._pGameMode->getMatch().findPlayer( 1 )->_healthStateMachine.getHealth() < 50.0f );
     test._manager.endPlay();
 }
 
@@ -408,7 +408,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, DropThenZoneEndsTheMatch )
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
-    SW_EXPECT_EQUAL( BattleRoyaleDropStage::OnPlane, test._pGameMode->getPlayerDropStage() );
+    SW_EXPECT_EQUAL( BattleRoyaleDropPhase::OnPlane, test._pGameMode->getPlayerDropPhase() );
     SW_EXPECT_TRUE( test._pGameMode->getPersonPosition( BattleRoyaleGameModeComponent::kPlayer )._value._y > 0.0f );
     test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame } );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( makeUsePress() ) );
@@ -416,21 +416,21 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, DropThenZoneEndsTheMatch )
     {
         test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame } );
     }
-    SW_EXPECT_EQUAL( BattleRoyaleDropStage::Falling, test._pGameMode->getPlayerDropStage() );
+    SW_EXPECT_EQUAL( BattleRoyaleDropPhase::Falling, test._pGameMode->getPlayerDropPhase() );
 
     // 낙하 도중의 상태 바이트가 같은 판으로 되살아난다.
     Archive written;
     test._pGameMode->writeState( written );
     vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
     sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
-    SW_EXPECT_EQUAL( BattleRoyaleDropStage::Falling, test._pGameMode->getPlayerDropStage() );
+    SW_EXPECT_EQUAL( BattleRoyaleDropPhase::Falling, test._pGameMode->getPlayerDropPhase() );
     SW_EXPECT_EQUAL( 2, test._pGameMode->findRemaining().value() );
     Archive rewritten;
     test._pGameMode->writeState( rewritten );
     SW_EXPECT_EQUAL( written.getSize(), rewritten.getSize() );
 
     SW_REQUIRE_TRUE( test.runUntil( BattleRoyalePhase::Battle ) );
-    SW_EXPECT_EQUAL( BattleRoyaleDropStage::Landed, test._pGameMode->getPlayerDropStage() );
+    SW_EXPECT_EQUAL( BattleRoyaleDropPhase::Landed, test._pGameMode->getPlayerDropPhase() );
     SW_EXPECT_EQUAL( 0.0f, test._pGameMode->getPersonPosition( BattleRoyaleGameModeComponent::kPlayer )._value._y );
     SW_REQUIRE_TRUE( test.runUntil( BattleRoyalePhase::Ended ) );
     SW_EXPECT_FALSE( test._pGameMode->isAcceptingInput() );

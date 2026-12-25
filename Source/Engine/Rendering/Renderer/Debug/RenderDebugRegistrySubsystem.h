@@ -3,9 +3,9 @@
  * @brief 렌더링 런타임 디버그의 우편함입니다 — UI(에디터 렌더 디버거 창 · 개발 명령 · HUD)가 요청하고 렌더 스레드가 프레임 경계에서 처리해 값으로 공개합니다.
  * @details 다섯을 나른다: 렌더 그래프 사본(`RenderGraphSnapshot`), 프레임 디버거(멈춤 지점 설정 · 드로우 기록 — 유니티 Frame Debugger), 프레임 통계(드로우 · 삼각형 상한),
  *          그래프 밖 버퍼 읽기(`RenderGraphImportedResourceTable` 등록분 — `RenderBufferInspector` 가 렌더 쪽에서 읽는다), 메시 정점 대조 요청(`MeshVertexCheck`). `RenderTargetRegistrySubsystem` 와 같은 꼴이다: 값만 복사해 넘기고
- *          공개 번호(`get…Serial`)로 다시 읽을지 안다. 렌더러는 호스트(`FrameRendererHost::_pRenderDebug`)로만 이것을 받아 화면 밖 렌더러는 기록하지 않는다.
+ *          공개 번호(`get…Serial`)로 다시 읽을지 안다. 렌더러는 호스트(`FrameRendererDependencies::_pRenderDebug`)로만 이것을 받아 화면 밖 렌더러는 기록하지 않는다.
  *          렌더러 쪽 훅은 배포 구성(`SW_SHIPPING`)에서 빠진다 — 그때 이 객체는 아무도 채우지 않는다.
- *          요청을 처리하는 렌더 스레드 검사(정점 대조 · RHI 계약 · 버퍼 보기)는 개발 도구(`Dev/Tools/Client/Render`)가 `IRenderDebugChecks` 로 붙인다. 배포 구성은 그 코드를 짓지 않는다.
+ *          요청을 처리하는 렌더 스레드 검사(정점 대조 · RHI 계약 · 버퍼 보기)는 개발 도구(`Dev/Tools/Client/Render`)가 `IRenderDebugHook` 로 붙인다. 배포 구성은 그 코드를 짓지 않는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -44,15 +44,15 @@ namespace sw
     enum class ShaderScalarKind : uint8;
 
     /**
-     * @class IRenderDebugChecks
+     * @class IRenderDebugHook
      * @brief 렌더 스레드의 개발 검사(패스 출력 NaN 감시, 주 렌더러는 우편함 요청의 메시 정점 대조 · RHI 계약 · 그래프 밖 버퍼 읽기)를 실행기에 붙이는 창구입니다.
      * @details 구현은 개발 도구(`Dev/Tools/Client/Render`)가 정적 등록자(`Registrar`)로 만들기 함수를 건다. 배포 구성 · 전용 서버는 그 소스를 짓지 않아 `create` 가 nullptr 이고,
      *          실행기는 아무것도 부르지 않는다. 실행기 하나가 하나를 만들어 든다(장치 자원을 렌더러 수명에 맞춘다). 언리얼 Gameplay Debugger 처럼 디버그 구현이 따로 된 모듈에 있다.
      */
-    class SW_API IRenderDebugChecks
+    class SW_API IRenderDebugHook
     {
     public:
-        virtual ~IRenderDebugChecks() = default;
+        virtual ~IRenderDebugHook() = default;
 
         /** @brief 프레임 업로드 단계 바로 뒤(렌더 패스 · 병렬 기록 밖)입니다. 정점 대조 · RHI 계약 검사가 요청을 꺼내 @p cmd 에 기록한다. */
         virtual void recordAfterFrameUploads( IRHICommandList& cmd, IRHIDevice& device, const GPUScene& scene, RenderDebugRegistrySubsystem& registry ) = 0;
@@ -88,14 +88,14 @@ namespace sw
         virtual void release( IRHIDevice* pDevice ) = 0;
 
         /** @brief 만드는 함수입니다(등록 칸에 거는 값). */
-        using Factory = unique_ptr<IRenderDebugChecks> ( * )();
+        using Factory = unique_ptr<IRenderDebugHook> ( * )();
         /** @brief 걸린 만들기 함수로 하나 만듭니다. 걸린 것이 없으면(배포 · 전용 서버) nullptr 입니다. */
-        [[nodiscard]] static unique_ptr<IRenderDebugChecks> create();
+        [[nodiscard]] static unique_ptr<IRenderDebugHook> create();
         /** @brief 만들기 함수를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 것이 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다(이미지에 하나다). */
         [[nodiscard]] static Subscription subscribe( Factory factory );
 
         /** @struct Registrar @brief 개발 도구가 정적 객체로 만들기 함수를 겁니다 — 공통 틀 `StaticRegistrar` 라 건 이미지가 내려가면 뗀다. */
-        SW_DEFINE_STATIC_REGISTRAR( Registrar, Factory, &IRenderDebugChecks::subscribe );
+        SW_DEFINE_STATIC_REGISTRAR( Registrar, Factory, &IRenderDebugHook::subscribe );
     };
 
     /**

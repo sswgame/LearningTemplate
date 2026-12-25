@@ -6,7 +6,7 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IExperienceRate.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IExperienceRateSource.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlinePushRelay.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/SocialCounts.h"
@@ -392,7 +392,7 @@ namespace sw
         _pGuildLogic->pollNotifications( _listNotificationScratch );
         for ( const SocialNotification& notification : _listNotificationScratch )
         {
-            sendPushOrRelay( host, _pPresence, notification._recipientID, SocialPushName::Notification, notification );
+            sendPushOrRelay( host, _pPresence, notification._recipientID, SocialPushID::Notification, notification );
         }
         _listNotificationScratch.clear();
     }

@@ -2,7 +2,7 @@
  * @file AdventureRelicState.h
  * @brief 액션 어드벤처의 유물 능력과 환경 퍼즐 규칙입니다 — 자석 · 시간 정지 · 되돌리기 · 얼음 기둥 · 원격 폭탄 · 무기 합치기 · 조립해 타기 · 베껴 불러내기 · 곡 · 가면 · 천장 오르기 · 방패 타기.
  * @details 엔진 오브젝트를 모르는 보통 클래스다. 세계의 물체 · 발판은 지역 표(`*.regions.xml` 의 `<Prop>` · `<Plate>`)가 놓고, 판 상태(자리 · 손에 든 것 · 시각)는 반사 칸으로 저장한다.
- *          화학 격자 · 물 · 피해 · 깃발처럼 판 밖의 것은 결과(`AdventureRelicUseResult` · `AdventureRelicTick`)로 돌려주고 디렉터가 적용한다.
+ *          화학 격자 · 물 · 피해 · 깃발처럼 판 밖의 것은 결과(`AdventureRelicUseResult` · `AdventureRelicStepResult`)로 돌려주고 디렉터가 적용한다.
  *          같은 입력 열이면 같은 결과다(난수 없음).
  */
 #pragma once
@@ -114,7 +114,7 @@ namespace sw
 
     /** @brief 작은 퍼즐을 푸는 조건입니다. */
     ENUM()
-    enum class AdventurePlateKind : uint8
+    enum class AdventurePuzzleKind : uint8
     {
         Weight = 0, ///< 물체 · 돌 가면으로 누른다
         Burn,       ///< 그 자리의 풀밭 칸을 태운다
@@ -124,7 +124,7 @@ namespace sw
 
     /** @brief `<Plate id at radius flag gold high kind end time/>` 한 줄 — 작은 퍼즐과 보상입니다. */
     REFLECT()
-    struct AdventurePlateDef
+    struct AdventurePuzzleDef
     {
         REFLECT_BODY();
 
@@ -143,7 +143,7 @@ namespace sw
         PROPERTY( Name = "tool" )
         FlagName _toolFlag{}; ///< 풀면 얻는 도구의 플래그(`<Barrier needs>` 가 본다). 비면 도구가 없다
         PROPERTY()
-        AdventurePlateKind _kind{ AdventurePlateKind::Weight };
+        AdventurePuzzleKind _kind{ AdventurePuzzleKind::Weight };
         PROPERTY( Name = "end" )
         float2 _end{ 0.0f, 0.0f }; ///< 달리기의 끝 자리
         PROPERTY( Name = "time", Min = 0.0, Units = s )
@@ -241,7 +241,7 @@ namespace sw
     };
 
     /** @brief 걸음 하나에 일어난 일입니다. */
-    struct AdventureRelicTick
+    struct AdventureRelicStepResult
     {
         float2 _groundStrikePoint{ 0.0f, 0.0f };
         bool   _bStruckPlayer{ false }; ///< 금속을 지닌 플레이어에게 벼락이 쳤다
@@ -266,17 +266,17 @@ namespace sw
         /** @brief 고른 능력을 @p position 에서 @p forward(단위 벡터)를 보고 씁니다. */
         AdventureRelicUseResult usePower( const AdventureRelicRules& rules, const float2& position, const float2& forward );
         /** @brief 걸음 하나 — 든 물체 · 탄 장치가 따라오고, 날아가고, 되돌아가고, 시각이 흐릅니다. @p bMetalGear 는 가방에 금속 장비가 있는지입니다. */
-        AdventureRelicTick update( const AdventureRelicRules& rules, const AdventureRegionCatalog& regions, const float2& position, const float2& forward, float32 deltaTime,
-                                   bool bMetalGear );
+        AdventureRelicStepResult update( const AdventureRelicRules& rules, const AdventureRegionCatalog& regions, const float2& position, const float2& forward, float32 deltaTime,
+                                         bool bMetalGear );
         /** @brief 지닌 장비를 넣거나 꺼냅니다. 넣은 동안은 벼락이 장비를 치지 않고 맨손으로 싸운다. */
         void toggleStow() { _bStowed = _bStowed == SW_TRUE ? SW_FALSE : SW_TRUE; }
         /** @brief 달리기 퍼즐 @p plate 를 이번 자리 @p position 으로 진행합니다. 시간 안에 끝에 닿은 걸음에 true 입니다. */
-        [[nodiscard]] bool updateRace( const AdventurePlateDef& plate, const float2& position );
+        [[nodiscard]] bool updateRace( const AdventurePuzzleDef& plate, const float2& position );
         /** @brief @p point(물 위)에 얼음 기둥을 세웁니다. 셋을 넘으면 가장 오래된 것이 녹습니다. */
         void raisePillar( const float2& point );
 
         /** @brief 발판이 지금 눌렸는지입니다(놓인 물체, 돌 가면 · 천장 위의 플레이어). */
-        bool isPlateWeighed( const AdventurePlateDef& plate, const float2& playerPosition ) const;
+        bool isPlateWeighed( const AdventurePuzzleDef& plate, const float2& playerPosition ) const;
         /** @brief 바위 · 얼음 기둥이 @p from 에서 @p to 로 가는 걸음을 막는지입니다. 이미 겹친 것(날아와 덮친 바위)과 타고 있는 장치는 막지 않는다. */
         bool isBlocked( const float2& from, const float2& to ) const;
 

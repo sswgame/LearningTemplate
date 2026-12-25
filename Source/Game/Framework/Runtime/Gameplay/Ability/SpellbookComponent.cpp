@@ -62,7 +62,7 @@ namespace sw
 
             static SpellbookComponent* findTargetSpellbook( const ActionContext& context )
             {
-                GameObject* const pTarget = context._world.find<ActionTargetSlot>();
+                GameObject* const pTarget = context._world.find<ActionTargetContextKey>();
                 return pTarget != nullptr ? pTarget->getComponent<SpellbookComponent>() : nullptr;
             }
 
@@ -226,10 +226,10 @@ namespace sw
         if ( costSpec.isValid() == false )
             return false;
         costSpec.setSetByCallerMagnitude( hashed_string( "Data.Mana" ), -cost );
-        (void)pCaster->applyGameplayEffectSpecToTarget( costSpec, pCaster );
+        (void)pCaster->applyEffectSpecToTarget( costSpec, pCaster );
         for ( size_t index = 0; index < listSpec.size(); ++index )
         {
-            (void)pCaster->applyGameplayEffectSpecToTarget( listSpec[index], listTarget[index] );
+            (void)pCaster->applyEffectSpecToTarget( listSpec[index], listTarget[index] );
         }
         return true;
     }
@@ -267,7 +267,7 @@ namespace sw
             return false;
         spec.setSetByCallerMagnitude( word._setByCaller, word._value );
         spec._durationOverride = word._duration;
-        (void)pCaster->applyGameplayEffectSpecToTarget( spec, pTarget );
+        (void)pCaster->applyEffectSpecToTarget( spec, pTarget );
         _shoutCooldown.start( word._cooldown );
         return true;
     }

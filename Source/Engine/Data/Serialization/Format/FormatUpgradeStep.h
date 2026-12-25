@@ -22,7 +22,7 @@ namespace sw
     ENUM()
     enum class FormatUpgradeDomain : uint8
     {
-        AssetXML, ///< XML 에셋 — 종류 이름은 `AssetTypeDef::_name`, 판은 루트의 `formatVersion`
+        AssetXML, ///< XML 에셋 — 종류 이름은 `AssetTypeDesc::_name`, 판은 루트의 `formatVersion`
         /**
          * 리플렉션 타입 하나의 본문 — 종류 이름은 타입 FQN(`TypeInfo::_fullyQualifiedName`), 판은 `REFLECT( Version = N )`(`TypeMetadata::getVersion`).
          * 판은 그릇이 아니라 타입에 있다: 이 타입을 싣는 곳(상태 바이트의 `StateIO::reflected` 본문, 서비스 레코드)마다 같은 사슬이 돈다(ezEngine GraphPatch 의 타입 판 자리).
@@ -103,9 +103,9 @@ namespace sw
          * @details 단계는 형식이 든다(`FormatDesc::_pSteps`). 단계가 `Archive` 를 받아 형식(층 0)이 아니라 이 층에 둔다.
          * @return 새 판(내리기) · 단계 없음 · 단계 실패면 오류를 남기고 false 입니다(@p inoutBody 는 중간 판일 수 있다 — 쓰지 않는다).
          */
-        [[nodiscard]] static bool raise( const FormatDesc& format, uint32 fromVersion, vector<uint8>& inoutBody );
+        [[nodiscard]] static bool upgrade( const FormatDesc& format, uint32 fromVersion, vector<uint8>& inoutBody );
         /** @brief 단계 하나로 @p inoutBody 의 앞 칸을 다시 쓰고 읽지 않은 나머지를 그대로 붙입니다(`SW_TYPE_VERSION_PATCH` 가 부른다). */
-        [[nodiscard]] static bool runStep( FormatStep pStep, vector<uint8>& inoutBody );
+        [[nodiscard]] static bool runStep( FormatDescUpgradeFunction pStep, vector<uint8>& inoutBody );
     };
 
     /** @brief `SW_*_FORMAT_UPGRADE` 가 두는 정적 등록자입니다. */
@@ -113,7 +113,7 @@ namespace sw
 } // namespace sw
 
 /**
- * @brief XML 에셋 종류 @p kindName(`AssetTypeDef::_name`)의 판 @p fromVersion → @p toVersion 단계를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안).
+ * @brief XML 에셋 종류 @p kindName(`AssetTypeDesc::_name`)의 판 @p fromVersion → @p toVersion 단계를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안).
  *        @p toVersion 은 @p fromVersion + 1 이어야 한다(한 단계씩 — 건너뛰는 단계는 컴파일 오류). @p id 는 정적 이름을 만드는 식별자입니다.
  */
 #define SW_ASSET_FORMAT_UPGRADE( id, kindName, fromVersion, toVersion, pFunction )                             \
@@ -121,7 +121,7 @@ namespace sw
     SW_STATIC_REGISTRATION( formatUpgrade, ::sw::FormatUpgradeStep, ::sw::FormatUpgradeRegistrar, id, ::sw::FormatUpgradeDomain::AssetXML, kindName, fromVersion, pFunction )
 
 /**
- * @brief 리플렉션 타입 @p typeFqn(`"sw::LevelProgress"` — `TypeInfo::_fullyQualifiedName` 과 같은 글)의 판 @p fromVersion → @p toVersion 패치 @p pFunction(`FormatStep`)을 등록합니다.
+ * @brief 리플렉션 타입 @p typeFqn(`"sw::LevelProgress"` — `TypeInfo::_fullyQualifiedName` 과 같은 글)의 판 @p fromVersion → @p toVersion 패치 @p pFunction(`FormatDescUpgradeFunction`)을 등록합니다.
  * @details 판은 타입의 `REFLECT( Version = N )` 한 곳이다. 패치는 옛 판 본문에서 자기 칸만 읽어 다음 판 칸으로 쓴다(읽지 않은 꼬리는 그대로 붙는다).
  *          이 타입을 싣는 모든 그릇이 같은 사슬을 탄다 — `StateIO::reflected` 의 상태 본문과 `ServiceRecordUtil` 의 영속 레코드.
  *          ezEngine `ezGraphPatch`(타입 이름 + 판마다 패치 하나, 그릇이 아니라 타입마다)를 바이트 본문에 둔 자리다. 규칙은 `SW_ASSET_FORMAT_UPGRADE` 와 같다.

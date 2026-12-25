@@ -6,7 +6,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginStoreLogic.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
@@ -32,7 +32,7 @@ namespace
         mutable int32             _conflictCount{ 1 };
         uint32                    _version{ IAccountDeletionHook::kFirstVersion };
 
-        ServiceStoreResult accountDeletionHook( IServiceStoreConnection& /*connection*/, AccountID accountID, UnixMilliseconds /*now*/ ) const override
+        ServiceStoreResult onAccountDeleted( IServiceStoreConnection& /*connection*/, AccountID accountID, UnixMilliseconds /*now*/ ) const override
         {
             _listAccountID.push_back( accountID );
             if ( _conflictCount > 0 )
@@ -67,7 +67,7 @@ namespace
     public:
         int32 _callCount{ 0 };
 
-        bool computePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& /*params*/, uint8* pOut, int32 outSize ) override
+        bool tryComputePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& /*params*/, uint8* pOut, int32 outSize ) override
         {
             ++_callCount;
             return test::FakeLoginCrypto::fill( reinterpret_cast<const uint8*>( password.data() ), static_cast<int32>( password.size() ), pSalt, saltSize, pOut, outSize );
@@ -96,7 +96,7 @@ namespace
             PasswordHashParams& input = prepared._hashParams;
             input._params             = settings._passwordHashParams;
             SW_EXPECT_TRUE( crypto.fillRandom( input._arrSalt, LoginConstant::kSaltSize ) );
-            SW_EXPECT_TRUE( hasher.computePasswordHash( password, input._arrSalt, LoginConstant::kSaltSize, input._params, prepared._arrHash, LoginConstant::kPasswordHashSize ) );
+            SW_EXPECT_TRUE( hasher.tryComputePasswordHash( password, input._arrSalt, LoginConstant::kSaltSize, input._params, prepared._arrHash, LoginConstant::kPasswordHashSize ) );
             return prepared;
         }
 
@@ -115,7 +115,7 @@ namespace
         PasswordHashResult hashChallenge( const PasswordHashChallenge& challenge, string_view password )
         {
             PasswordHashResult hashResult;
-            SW_EXPECT_TRUE( hasher.computePasswordHash( password, challenge._hashParams._arrSalt, LoginConstant::kSaltSize, challenge._hashParams._params, hashResult._arrHash, LoginConstant::kPasswordHashSize ) );
+            SW_EXPECT_TRUE( hasher.tryComputePasswordHash( password, challenge._hashParams._arrSalt, LoginConstant::kSaltSize, challenge._hashParams._params, hashResult._arrHash, LoginConstant::kPasswordHashSize ) );
             if ( challenge._bRehash == SW_TRUE )
             {
                 hashResult._rehash     = prepare( password );
@@ -361,8 +361,8 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
     SW_EXPECT_EQUAL( int64{ 50 }, test::LedgerTestUtil::readAccountBalance( fixture.database, listAccountID[0], "cur.gold" ) );
     SW_EXPECT_EQUAL( int64{ 0 }, test::LedgerTestUtil::readAccountBalance( fixture.database, listAccountID[1], "cur.gold" ) );
     ServiceRecord tombstone;
-    SW_EXPECT_TRUE( fixture.database.readRecord( Ledger::getTombstoneTable(), LedgerHolder::makeAccountKey( listAccountID[1] ), tombstone ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( fixture.database.readRecord( Ledger::getTombstoneTable(), LedgerHolder::makeAccountKey( listAccountID[0] ), tombstone ) == ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( fixture.database.readRecord( LedgerStore::getTombstoneTable(), LedgerHolder::makeAccountKey( listAccountID[1] ), tombstone ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( fixture.database.readRecord( LedgerStore::getTombstoneTable(), LedgerHolder::makeAccountKey( listAccountID[0] ), tombstone ) == ServiceStoreResult::NotFound );
 }
 
 /**
@@ -530,8 +530,8 @@ SW_TEST_CASE( LoginStoreLogicTest, RaisedDeletionHookRunsAgainForDeletedAccounts
     constexpr AccountID kDeletedLow  = 0x11;
     constexpr AccountID kDeletedHigh = 0x22;
     ServiceTransaction  deletion;
-    Ledger::stageAccountDeletion( kDeletedLow, kNow.count(), deletion );
-    Ledger::stageAccountDeletion( kDeletedHigh, kNow.count(), deletion );
+    LedgerStore::stageAccountDeletion( kDeletedLow, kNow.count(), deletion );
+    LedgerStore::stageAccountDeletion( kDeletedHigh, kNow.count(), deletion );
     SW_REQUIRE_TRUE( fixture.database.commit( deletion ) == ServiceStoreResult::Ok );
     // 살아 있는 계정과 유예 중인 탈퇴 예약 계정은 묘비가 없다
     SW_REQUIRE_TRUE( fixture.registerAccount( "Liam_14", "correct horse" ) == LoginResult::Ok );
@@ -586,7 +586,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletedAccountIDIsNeverReused )
     }
     Fixture            second;
     ServiceTransaction deletion;
-    Ledger::stageAccountDeletion( firstID, kNow.count(), deletion );
+    LedgerStore::stageAccountDeletion( firstID, kNow.count(), deletion );
     SW_REQUIRE_TRUE( second.database.commit( deletion ) == ServiceStoreResult::Ok );
     uint64           secondID = 0;
     LoginStoreResult result;

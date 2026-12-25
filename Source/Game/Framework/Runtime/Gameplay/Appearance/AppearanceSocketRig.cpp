@@ -128,7 +128,7 @@ namespace sw
         return bSucceeded;
     }
 
-    bool AppearanceSocketRig::computePlacement( const AppearancePlacement& placement, const CharacterBoneArray& bodyBones, float4x4& outInUnit, uint32& outUnitIndex ) const
+    bool AppearanceSocketRig::tryComputePlacement( const AppearancePlacement& placement, const CharacterBoneArray& bodyBones, float4x4& outInUnit, uint32& outUnitIndex ) const
     {
         return tryComputeResolvedPlacement( resolvePlacement( placement ), bodyBones, outInUnit, outUnitIndex );
     }
@@ -151,7 +151,7 @@ namespace sw
         return true;
     }
 
-    bool AppearanceSocketRig::findSocketUnitTransform( const hashed_string& fullName, const CharacterBoneArray& bodyBones, float4x4& outInUnit, uint32& outUnitIndex ) const
+    bool AppearanceSocketRig::tryGetSocketUnitTransform( const hashed_string& fullName, const CharacterBoneArray& bodyBones, float4x4& outInUnit, uint32& outUnitIndex ) const
     {
         return tryComputeSocketTransform( _table.findSocket( fullName ), bodyBones, outInUnit, outUnitIndex );
     }

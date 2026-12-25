@@ -2,7 +2,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/World/Character/Socket/SocketBindingComponent.h"
+#include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"

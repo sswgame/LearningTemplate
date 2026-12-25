@@ -35,7 +35,7 @@ namespace sw
     namespace
     {
         /** @brief PSO 의 렌더 상태를 GL 상태로 겁니다. GL 은 PSO 가 없어 상태를 모두 다시 건다 — 앞 PSO 의 값이 다음 드로우로 새지 않게 칸을 빠뜨리지 않는다. */
-        struct OpenGLRenderStateInternal
+        struct OpenGLRHICommandContextInternal
         {
             static constexpr auto kArrBlendFactor = makeKeyedEnumTable<BlendFactor, GLenum>( {
                 {               BlendFactor::Zero,                GL_ZERO},
@@ -304,22 +304,22 @@ namespace sw
         const bool       bBindColor = beginInfo._bBindColor != SW_FALSE;
         const bool       bHasDepth  = beginInfo._depthTarget != nullptr;
         const uint32     colorCount = beginInfo.getBoundColorCount();
-        RHITextureHandle colorHandles[kMaxColorAttachments]{};
+        RHITextureHandle arrColorHandles[kMaxColorAttachments]{};
         for ( uint32 attachmentIndex = 0; attachmentIndex < colorCount; ++attachmentIndex )
         {
-            colorHandles[attachmentIndex] = beginInfo._arrColorTarget[attachmentIndex];
+            arrColorHandles[attachmentIndex] = beginInfo._arrColorTarget[attachmentIndex];
         }
 
         bool       bDepthOnly         = ( bBindColor == false );
-        const bool bSingleColorTarget = bDepthOnly == false && colorCount == 1 && colorHandles[0] != kRHIBackBufferTexture;
+        const bool bSingleColorTarget = bDepthOnly == false && colorCount == 1 && arrColorHandles[0] != kRHIBackBufferTexture;
         if ( bSingleColorTarget )
         {
-            const OpenGLRHIDevice::OpenGLTextureRecord* pColorRecord = _pDevice->resolveTexture( colorHandles[0] );
+            const OpenGLRHIDevice::OpenGLTextureRecord* pColorRecord = _pDevice->resolveTexture( arrColorHandles[0] );
             if ( pColorRecord != nullptr && pColorRecord->_bDepthStencil != SW_FALSE )
                 bDepthOnly = true;
         }
 
-        const RHITextureHandle sizedTarget = bBindColor ? colorHandles[0] : beginInfo._depthTarget;
+        const RHITextureHandle sizedTarget = bBindColor ? arrColorHandles[0] : beginInfo._depthTarget;
         if ( sizedTarget != nullptr && sizedTarget != kRHIBackBufferTexture )
         {
             const OpenGLRHIDevice::OpenGLTextureRecord* const pSized = _pDevice->resolveTexture( sizedTarget );
@@ -331,16 +331,16 @@ namespace sw
         // 프레임버퍼는 합성 FBO 하나로만 만든다. 만들지 못하면 텍스처별 FBO 로 대신하지 않고 멈춘다 — 대신하면 깊이 · 나머지 컬러 첨부가
         // 조용히 빠진 채 그려진다(다른 백엔드도 패스를 열지 못한 대상에는 그리지 않는다).
         GLuint     fbo{ 0 };
-        const bool bUseColorComposite = bBindColor && bDepthOnly == false && colorCount > 0 && colorHandles[0] != kRHIBackBufferTexture;
+        const bool bUseColorComposite = bBindColor && bDepthOnly == false && colorCount > 0 && arrColorHandles[0] != kRHIBackBufferTexture;
         const bool bDepthAsColor      = bSingleColorTarget && bDepthOnly; // 깊이 텍스처를 컬러 자리로 건 경우 — 그 텍스처를 깊이 첨부로 쓴다
         if ( bUseColorComposite )
         {
-            fbo = _pDevice->ensureCompositeFboMrt( colorHandles, beginInfo._arrColorTargetSlice, beginInfo._arrColorTargetMip, colorCount, beginInfo._depthTarget,
+            fbo = _pDevice->ensureCompositeFboMrt( arrColorHandles, beginInfo._arrColorTargetSlice, beginInfo._arrColorTargetMip, colorCount, beginInfo._depthTarget,
                                                    beginInfo._depthTargetSlice, beginInfo._depthTargetMip );
         }
         else if ( bDepthAsColor )
         {
-            fbo = _pDevice->ensureCompositeFboMrt( nullptr, nullptr, nullptr, 0, colorHandles[0], beginInfo._arrColorTargetSlice[0], beginInfo._arrColorTargetMip[0] );
+            fbo = _pDevice->ensureCompositeFboMrt( nullptr, nullptr, nullptr, 0, arrColorHandles[0], beginInfo._arrColorTargetSlice[0], beginInfo._arrColorTargetMip[0] );
         }
         else if ( bBindColor == false && bHasDepth )
         {
@@ -353,7 +353,7 @@ namespace sw
 
         const bool bOffscreenRequested = bUseColorComposite || bDepthAsColor || ( bBindColor == false && bHasDepth );
         if ( bOffscreenRequested && fbo == 0 )
-            reportFatalError( "GL render pass could not build its framebuffer (color0 %#, depth %#) - invalid attachment or incomplete FBO", colorHandles[0].getPacked(), beginInfo._depthTarget.getPacked() );
+            reportFatalError( "GL render pass could not build its framebuffer (color0 %#, depth %#) - invalid attachment or incomplete FBO", arrColorHandles[0].getPacked(), beginInfo._depthTarget.getPacked() );
 
         glBindFramebuffer( GL_FRAMEBUFFER, fbo );
 
@@ -391,12 +391,12 @@ namespace sw
             {
                 if ( colorCount > 1 )
                 {
-                    GLenum drawBuffers[kMaxColorAttachments]{};
+                    GLenum arrDrawBuffers[kMaxColorAttachments]{};
                     for ( uint32 attachmentIndex = 0; attachmentIndex < colorCount; ++attachmentIndex )
                     {
-                        drawBuffers[attachmentIndex] = GL_COLOR_ATTACHMENT0 + attachmentIndex;
+                        arrDrawBuffers[attachmentIndex] = GL_COLOR_ATTACHMENT0 + attachmentIndex;
                     }
-                    glDrawBuffers( static_cast<GLsizei>( colorCount ), drawBuffers );
+                    glDrawBuffers( static_cast<GLsizei>( colorCount ), arrDrawBuffers );
                 }
                 else
                 {
@@ -688,7 +688,7 @@ namespace sw
         useProgram( pPSO->_program ); // 디스패치가 프로그램을 바꾸므로 `useProgram` 이 현재 프로그램과 비교해 건다
         if ( _pState->_boundNativeGraphicsPSO != _bindings._graphicsPSO )
         {
-            OpenGLRenderStateInternal::apply( pPSO->_renderState, _pState->_boundColorCount );
+            OpenGLRHICommandContextInternal::apply( pPSO->_renderState, _pState->_boundColorCount );
             _pState->_boundNativeGraphicsPSO = _bindings._graphicsPSO;
         }
         flushBindings( RHIBindPoint::Graphics );

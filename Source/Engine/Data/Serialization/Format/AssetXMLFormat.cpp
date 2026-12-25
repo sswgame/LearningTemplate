@@ -38,7 +38,7 @@ namespace sw
         root.setAttribute( kXMLAttributeName, static_cast<uint32>( version ) );
     }
 
-    bool AssetXMLFormat::upgradeToCurrentXMLVersion( const AssetTypeDef& type, XMLNode root )
+    bool AssetXMLFormat::upgradeToCurrentXMLVersion( const AssetTypeDesc& type, XMLNode root )
     {
         if ( root.isValid() == false )
             return false;

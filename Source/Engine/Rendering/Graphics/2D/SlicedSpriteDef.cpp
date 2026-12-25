@@ -18,7 +18,7 @@ namespace sw
 {
     namespace
     {
-        struct SpriteMeshBuilderInternal
+        struct SlicedSpriteDefInternal
         {
             /** @brief 한 축의 구간 하나입니다. 위치 [start, end] 와 그 구간이 읽는 프레임 좌표 [uvStart, uvEnd] 를 가집니다. */
             struct Span
@@ -164,7 +164,7 @@ namespace sw
 
     void SlicedSpriteDef::makeSlicedVertices( const SlicedSpriteDef& desc, vector<MeshVertex>& outListVertex )
     {
-        using Internal = SpriteMeshBuilderInternal;
+        using Internal = SlicedSpriteDefInternal;
         outListVertex.clear();
         const float32 width  = MathUtil::max( desc._size._x, 0.0f );
         const float32 height = MathUtil::max( desc._size._y, 0.0f );
@@ -202,8 +202,8 @@ namespace sw
     shared_ptr<Mesh> SlicedSpriteDef::acquireSlicedMesh( const SlicedSpriteDef& desc )
     {
         const ScopedMemoryTag memoryScope{ PrimitiveMeshBuilder::kMemoryTag };
-        return SpriteMeshBuilderInternal::getSlicedMeshCache().acquire( desc, &SpriteMeshBuilderInternal::createSlicedMesh );
+        return SlicedSpriteDefInternal::getSlicedMeshCache().acquire( desc, &SlicedSpriteDefInternal::createSlicedMesh );
     }
 
-    SW_BUILT_IN_ASSET_CACHE( SlicedSpriteMeshCache, AssetCache<SpriteMeshBuilderInternal::SlicedMeshCachePolicy> );
+    SW_BUILT_IN_ASSET_CACHE( SlicedSpriteMeshCache, AssetCache<SlicedSpriteDefInternal::SlicedMeshCachePolicy> );
 } // namespace sw

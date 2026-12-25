@@ -6,7 +6,7 @@
  *          보존(retention)은 설정 이름에만 남는다(`OnlineServerConfig`).
  *
  *          테이블마다 규칙(`ServiceTTLRule`) 하나를 둡니다. 규칙은 지울 테이블, 보존 기간, 레코드에서 기록 시각을 읽는 함수를 가집니다.
- *          시각을 읽는 함수는 그 테이블의 형식을 아는 쪽(`ServiceAuditLog`, `Ledger`, `ServiceReportStore`)이 내놓습니다. 이 파일은 키 형식을 모릅니다.
+ *          시각을 읽는 함수는 그 테이블의 형식을 아는 쪽(`ServiceAuditLog`, `LedgerStore`, `ServiceReportStore`)이 내놓습니다. 이 파일은 키 형식을 모릅니다.
  *          - 시각을 읽지 못하는 레코드(형식이 다르거나 깨졌다)는 지우지 않습니다. 모르는 것을 지우는 쪽이 아니라 남기는 쪽으로 틀립니다.
  *          - 키 순서는 시각 순서가 아니므로(감사 기록은 대상이 앞이다) 커서로 테이블을 처음부터 끝까지 돌며 훑습니다. 한 번에 훑는 수와 지우는 수에 상한이 있어
  *            저장소를 오래 잡지 않고, 커서는 규칙에 남아 다음 회차가 이어서 훑습니다. 끝에 닿으면 커서를 비워 처음부터 다시 돕니다.
@@ -49,13 +49,13 @@ namespace sw
     class ServiceRecordTable;
 
     /** @brief 레코드에서 기록 시각(유닉스 시각)을 읽습니다. 읽지 못하면 false 이고 그 레코드는 지우지 않습니다. */
-    using ServiceTTLTimeFn = bool ( * )( const ServiceRecord& record, UnixMilliseconds& outTime );
+    using ServiceTTLTimeFunction = bool ( * )( const ServiceRecord& record, UnixMilliseconds& outTime );
 
     /**
      * @brief 지울 레코드 @p listErased 와 같은 트랜잭션에 넣을 쓰기를 @p inoutTransaction 에 붙입니다. Ok 가 아니면 쓸기가 그 결과로 멈추고 아무것도 지우지 않습니다.
      * @details 붙인 쓰기가 많아 트랜잭션 상한을 넘으면 쓸기가 지울 묶음을 반으로 나눠 다시 부른다. 레코드 하나와 그 쓰기는 상한 안이어야 한다.
      */
-    using ServiceTTLStageFn = ServiceStoreResult ( * )( IServiceStoreConnection& connection, const vector<const ServiceRecord*>& listErased, ServiceTransaction& inoutTransaction );
+    using ServiceTTLStageFunction = ServiceStoreResult ( * )( IServiceStoreConnection& connection, const vector<const ServiceRecord*>& listErased, ServiceTransaction& inoutTransaction );
 
     /**
      * @class IServiceTTLBackfillSource
@@ -66,15 +66,15 @@ namespace sw
     public:
         virtual ~IServiceTTLBackfillSource() = default;
         /** @brief @p record 의 색인 키를 만듭니다. 만들 수 없으면(기준 시각이 아직 없다 · 형식이 틀리다) false 이고 그 레코드는 건너뜁니다. 다른 표를 읽어야 하면 @p connection 으로 읽는다. */
-        [[nodiscard]] virtual bool makeIndexKey( IServiceStoreConnection& connection, const ServiceRecord& record, string& outIndexKey ) const = 0;
+        [[nodiscard]] virtual bool tryMakeIndexKey( IServiceStoreConnection& connection, const ServiceRecord& record, string& outIndexKey ) const = 0;
     };
 
     /** @brief 대상이 레코드 키이고 기준 시각을 @p TReadTime 이 읽는 표의 백필 출처입니다(쓰는 쪽이 `makeTTLIndexKey( 그 시각, 레코드 키 )` 로 줄을 넣는 표). */
-    template <ServiceTTLTimeFn TReadTime>
+    template <ServiceTTLTimeFunction TReadTime>
     class ServiceTTLRecordBackfillSource final : public IServiceTTLBackfillSource
     {
     public:
-        [[nodiscard]] bool makeIndexKey( IServiceStoreConnection& connection, const ServiceRecord& record, string& outIndexKey ) const override;
+        [[nodiscard]] bool tryMakeIndexKey( IServiceStoreConnection& connection, const ServiceRecord& record, string& outIndexKey ) const override;
     };
 
     /** @brief 테이블 하나의 TTL 규칙입니다. */
@@ -84,8 +84,8 @@ namespace sw
         ServiceIndexTable                           _ttlIndexTable{}; ///< 비우면 `_table` 을 커서로 훑는다. 값이 있으면 이 TTL 색인을 시각 순으로 범위 읽기한다
         string                                      _keyPrefix{};     ///< 비우면 테이블 전체. 값이 있으면 이 접두어의 레코드만 훑는다(색인 규칙은 백필이 훑을 범위다)
         Duration                                    _expireAfter{};
-        ServiceTTLTimeFn                            _pfnReadTime{ nullptr };   ///< 색인 규칙은 비워도 된다(색인의 시각을 믿는다). 커서 규칙은 필수다
-        ServiceTTLStageFn                           _pfnStageErase{ nullptr }; ///< 비우면 지우기만 한다. 값이 있으면 지우는 트랜잭션에 이 쓰기를 함께 넣는다
+        ServiceTTLTimeFunction                      _pfnReadTime{ nullptr };   ///< 색인 규칙은 비워도 된다(색인의 시각을 믿는다). 커서 규칙은 필수다
+        ServiceTTLStageFunction                     _pfnStageErase{ nullptr }; ///< 비우면 지우기만 한다. 값이 있으면 지우는 트랜잭션에 이 쓰기를 함께 넣는다
         shared_ptr<const IServiceTTLBackfillSource> _pBackfillSource{};        ///< 색인 규칙만. 값이 있으면 색인 없는 기존 레코드를 훑어 줄을 채운다(`_keyPrefix` 가 훑을 범위다)
         optional<uint32>                            _backfillVersion{};        ///< 색인 줄 모양의 판. 백필이 있으면 적어야 하고, 쓰는 쪽의 줄 모양을 바꾸면 올려 다시 훑게 한다
         Duration                                    _backfillRollout{};        ///< 판을 처음 본 뒤 이 시간 안에 끝난 바퀴는 다시 돈다(순차 배포 창, 운영 설정 `_backfillRolloutHours`)
@@ -118,7 +118,7 @@ namespace sw
         static const ServiceRecordTable<ServiceBackfillRecord>& getBackfillTable();
 
         /** @brief `ServiceTTLRecordBackfillSource<TReadTime>` 하나를 만듭니다. 줄의 시각이 레코드에서 나오지 않는 표(시즌 끝으로 재는 결과)는 자기 출처를 쓴다. */
-        template <ServiceTTLTimeFn TReadTime>
+        template <ServiceTTLTimeFunction TReadTime>
         static shared_ptr<const IServiceTTLBackfillSource> makeRecordBackfillSource()
         {
             return shared_ptr<const IServiceTTLBackfillSource>( make_shared<ServiceTTLRecordBackfillSource<TReadTime>>() );
@@ -144,8 +144,8 @@ namespace sw
         uint8 _bWrapped{ SW_FALSE }; ///< 테이블 끝까지 훑어 커서를 비웠다
     };
 
-    template <ServiceTTLTimeFn TReadTime>
-    bool ServiceTTLRecordBackfillSource<TReadTime>::makeIndexKey( IServiceStoreConnection& /*connection*/, const ServiceRecord& record, string& outIndexKey ) const
+    template <ServiceTTLTimeFunction TReadTime>
+    bool ServiceTTLRecordBackfillSource<TReadTime>::tryMakeIndexKey( IServiceStoreConnection& /*connection*/, const ServiceRecord& record, string& outIndexKey ) const
     {
         UnixMilliseconds time{};
         if ( TReadTime( record, time ) == false )

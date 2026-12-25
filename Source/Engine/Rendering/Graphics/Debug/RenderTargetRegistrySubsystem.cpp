@@ -13,7 +13,7 @@ namespace sw
 {
     namespace
     {
-        struct RenderTargetReadbackInternal
+        struct RenderTargetRegistrySubsystemInternal
         {
             static constexpr float32 kUnorm8Max    = 255.0f; ///< 8 비트 정규화 채널의 최댓값
             static constexpr float32 kSignedToUnit = 0.5f;   ///< [-1, 1] 방향을 [0, 1] 색으로 옮기는 배율 · 치우침(n * 0.5 + 0.5)
@@ -70,7 +70,7 @@ namespace sw
 
     RenderTargetReadback::TexelDecoder RenderTargetReadback::findTexelDecoder( RHIFormat format )
     {
-        using Internal = RenderTargetReadbackInternal;
+        using Internal = RenderTargetRegistrySubsystemInternal;
         // default 를 두지 않는다 — RHIFormat 에 열거자가 늘면 -Werror=switch 로 컴파일이 멈춘다.
         switch ( format )
         {

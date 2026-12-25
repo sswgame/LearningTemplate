@@ -6,7 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Editor/Common/Asset/AssetImportDigestUtil.h"
+#include "Editor/Common/Asset/AssetImportPipeline.h"
 
 namespace sw::editor
 {
@@ -23,8 +23,8 @@ namespace sw::editor
 
     vector<vector<uint32>> EditorAssetImportJob::planBatches( const vector<EditorAssetImportItem>& listItem )
     {
-        vector<vector<uint32>>               listBatch;
-        vector<AssetSourceBatchImporterFunc> listImporter;
+        vector<vector<uint32>>                   listBatch;
+        vector<AssetSourceBatchImporterFunction> listImporter;
         for ( uint32 itemIndex = 0; itemIndex < static_cast<uint32>( listItem.size() ); ++itemIndex )
         {
             if ( listItem[itemIndex]._pfnImport == nullptr )

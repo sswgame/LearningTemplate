@@ -11,7 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
-#include "Engine/UI/Style/UIStyleSheetAssetKind.h"
+#include "Engine/UI/Style/UIStyleSheetAssetType.h"
 #include "Engine/UI/Style/WidgetStyle.h"
 
 #include "Foundation/Reflection/PropertyHandle.h"
@@ -133,9 +133,9 @@ namespace sw
     struct SW_API UIStyleSheetAsset
     {
         static constexpr uint32 kVersion = 0;
-        /** @brief 이 에셋 종류입니다(정의는 `UIStyleSheetAssetKind`, 등록은 `UIStyleSheetAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr const AssetTypeDef& kAssetType         = UIStyleSheetAssetKind::kAssetType;
-        static constexpr utf8                kRootElementName[] = "UIStyleSheet";
+        /** @brief 이 에셋 종류입니다(정의는 `UIStyleSheetAssetType`, 등록은 `UIStyleSheetAsset.cpp` 의 `SW_ASSET_TYPE`). */
+        static constexpr const AssetTypeDesc& kAssetType         = UIStyleSheetAssetType::kAssetType;
+        static constexpr utf8                 kRootElementName[] = "UIStyleSheet";
 
         string              _path{};
         vector<UIStyleRule> _listRule{}; ///< 시트 안의 순서입니다(같은 특정도에서는 뒤의 규칙이 이깁니다).

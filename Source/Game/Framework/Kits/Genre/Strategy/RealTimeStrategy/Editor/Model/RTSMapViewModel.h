@@ -17,7 +17,7 @@ namespace sw
 {
     class RTSCatalog;
     struct SkirmishMap;
-    struct TileMapXMLData;
+    struct TileMapData;
 } // namespace sw
 
 namespace sw::editor
@@ -79,7 +79,7 @@ namespace sw::editor
         ~RTSMapViewModel();
 
         /** @brief 지금 붓을 @p cell 에 적용합니다. 바꾸지 않았으면 `Ok` 가 아닌 까닭입니다. */
-        [[nodiscard]] RTSMapEditResult apply( SkirmishMap& map, const RTSCatalog& catalog, const TileMapXMLData& tileMap, const int2& cell ) const;
+        [[nodiscard]] RTSMapEditResult apply( SkirmishMap& map, const RTSCatalog& catalog, const TileMapData& tileMap, const int2& cell ) const;
 
         /** @brief 열린 씬의 교전 지도를 @p outState 에 담습니다. 유닛을 아직 고르지 않았으면 카탈로그의 첫 유닛을 고른다. */
         void gather( RTSMapViewState& outState );
@@ -93,7 +93,7 @@ namespace sw::editor
         void setOwner( int32 owner ) { _owner = owner; }
 
     private:
-        [[nodiscard]] RTSMapEditResult place( SkirmishMap& map, const RTSCatalog& catalog, const TileMapXMLData& tileMap, const int2& cell ) const;
+        [[nodiscard]] RTSMapEditResult place( SkirmishMap& map, const RTSCatalog& catalog, const TileMapData& tileMap, const int2& cell ) const;
         /** @brief 씬이 적은 카탈로그 · 타일맵을 읽어 둡니다(경로와 타일맵 폴더가 그대로면 다시 읽지 않는다). 읽지 못하면 false 입니다. */
         [[nodiscard]] bool refreshAssets( string_view catalogPath, string_view tileMapPath );
         void               watchTileMapFolder();
@@ -101,7 +101,7 @@ namespace sw::editor
 
     private:
         SharedAssetRef<RTSCatalog> _catalog; ///< 다시 읽히면 새 판을 본다
-        unique_ptr<TileMapXMLData> _pTileMap;
+        unique_ptr<TileMapData>    _pTileMap;
         string                     _catalogPath;
         string                     _tileMapPath;
         hashed_string              _unitID; ///< 놓을 유닛

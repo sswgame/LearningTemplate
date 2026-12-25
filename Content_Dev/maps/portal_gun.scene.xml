@@ -14,7 +14,7 @@
 			<GameObject _schemaVersion="0" _name="Gun" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="6811245390127734001" _localPosition="0,2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<PortalGunComponent _localID="3901188201774410021" _portalA="4" _portalB="5" _surfaceOffset="1" />
+					<PortalLauncherComponent _localID="3901188201774410021" _portalA="4" _portalB="5" _surfaceOffset="1" />
 				</_listComponent>
 			</GameObject>
 		</entity>

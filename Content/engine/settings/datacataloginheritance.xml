@@ -102,7 +102,7 @@
 		</Field>
 		<Field name="_listUserParameter" key="_name"/>
 	</Document>
-	<Document root="ZoneModuleDef">
+	<Document root="ZoneBehaviorDef">
 		<Field name="_listParam" key="_name"/>
 		<Field name="_listCase" key="_name"/>
 	</Document>

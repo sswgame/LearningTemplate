@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/DiskIOForbiddenScope.h"
+#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringBuilder.h"
@@ -30,7 +30,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, ProjectRulesReadWithoutDiskIO )
     SW_REQUIRE_TRUE( ProcessRoots::get()._bSourceTree != 0 );
     const test::ScopedAssertCapture capture;
     {
-        const DiskIOForbiddenScope forbidden;
+        const ScopedDisallowDiskIO forbidden;
         SW_EXPECT_FALSE( AssetReferenceFields::getProjectRules().getDomains().empty() );
     }
     SW_EXPECT_EQUAL( 0u, capture.getCount() );
@@ -109,8 +109,8 @@ SW_TEST_CASE( AssetReferenceFieldsTest, ExtractsOnlyListedPropertiesFromXML )
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
     constexpr string_view kText    = "<Root>\n"
-                                     "  <!-- <entity prefab=\"game/x/commented.prefab.xml\"/> -->\n"
-                                     "  <entity prefab=\"Game/X/A.prefab.xml\" name=\"game/x/notapath.xml\"/>\n"
+                                     "  <!-- <node prefab=\"game/x/commented.prefab.xml\"/> -->\n"
+                                     "  <node prefab=\"Game/X/A.prefab.xml\" name=\"game/x/notapath.xml\"/>\n"
                                      "  <MeshComponent _meshID=\"Plane\" _materialPath=\"{bind:_material}\"/>\n"
                                      "  <_listDefaultGrowingModel>\n"
                                      "    <item>game/x/models/stage_a.mesh</item>\n"

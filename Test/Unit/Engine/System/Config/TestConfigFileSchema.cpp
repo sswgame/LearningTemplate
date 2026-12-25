@@ -138,7 +138,7 @@ namespace
             for ( const sw::string& tier : tiers.getRoot().getMemberNames() )
             {
                 sw::ConfigSubsystem                             manager;
-                const bool                                      bRead = manager.loadHostConfig<sw::EngineConfig>( sw::ConfigSource::disk( enginePath ).withRenderQuality( absolutePath.str(), tier ) ) != nullptr;
+                const bool                                      bRead = manager.loadHostConfig<sw::EngineConfig>( sw::ConfigSource::makeFromDisk( enginePath ).withRenderQuality( absolutePath.str(), tier ) ) != nullptr;
                 sw::fixed_string<sw::constant::buffer::kMax512> message;
                 formatTruncated( message, "%#: tier '%#' does not load over the engine config", absolutePath.str(), tier );
                 SW_EXPECT_TRUE_MSG( bRead, message );
@@ -147,13 +147,13 @@ namespace
             return bAllRead;
         }
 
-        /** @brief 플랫폼 덮어쓰기를 실제 로드 길로 읽습니다 — 커밋된 엔진 설정 위에 덮은 글(`ConfigSource::disk` 의 덮어쓰기)을 엄격하게 읽는다(바뀌는 키만 적으므로 혼자서는 형식이 서지 않는다). */
+        /** @brief 플랫폼 덮어쓰기를 실제 로드 길로 읽습니다 — 커밋된 엔진 설정 위에 덮은 글(`ConfigSource::makeFromDisk` 의 덮어쓰기)을 엄격하게 읽는다(바뀌는 키만 적으므로 혼자서는 형식이 서지 않는다). */
         [[nodiscard]] static bool loadPlatformOverride( const sw::AbsolutePath& absolutePath )
         {
             // Config/Platform/<플랫폼>/EngineConfig.json → Config/Engine/EngineConfig.json
             const sw::AbsolutePath enginePath = absolutePath.getParent().getParent().getParent().join( "Engine/EngineConfig.json" );
             sw::ConfigSubsystem    manager;
-            return manager.loadHostConfig<sw::EngineConfig>( sw::ConfigSource::disk( enginePath.str(), absolutePath.str() ) ) != nullptr;
+            return manager.loadHostConfig<sw::EngineConfig>( sw::ConfigSource::makeFromDisk( enginePath.str(), absolutePath.str() ) ) != nullptr;
         }
 
         /** @brief 앞의 줄이 먼저 맞습니다. */

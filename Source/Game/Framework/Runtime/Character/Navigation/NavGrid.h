@@ -62,7 +62,7 @@ namespace sw
          */
         bool hasLineOfSight( const int2& from, const int2& to ) const;
         /** @brief @p cell 에서 @p maxRadius 셀 안의 가장 가까운 걸을 셀입니다. 없으면 false 입니다(목적지가 건물 안일 때). */
-        [[nodiscard]] bool findNearestWalkable( const int2& cell, int32 maxRadius, int2& outCell ) const;
+        [[nodiscard]] bool tryGetNearestWalkable( const int2& cell, int32 maxRadius, int2& outCell ) const;
 
         int32         getWidth() const { return _topology._width; }
         int32         getHeight() const { return _topology._height; }

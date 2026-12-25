@@ -19,7 +19,7 @@
 #include "Editor/Common/Commands/EditorCommandInfo.h"
 #include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/EditorProfileScope.h"
+#include "Editor/Common/ScopedEditorProfile.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorDragPayload.h"
@@ -275,7 +275,7 @@ namespace sw::editor
         const EditorCommandDesc* pDesc = find( commandID );
         if ( pDesc == nullptr || isEnabled( *pDesc, target ) == false )
             return false;
-        if ( EditorCommandSubsystem::isRequested( pDesc->_edit ) == false )
+        if ( EditorCommandSubsystem::isDeferredToGameStep( pDesc->_edit ) == false )
             return executeDesc( *pDesc, target ); // 씬을 바꾸지 않는 명령(창 · 저장 · 플레이 요청)은 UI 쪽에서 바로 — 씬은 명령 안에서 다시 명령으로 넘긴다
         _requestedQueue.push( RequestedCommand{ string( commandID ), target, {}, {} } );
         return true;

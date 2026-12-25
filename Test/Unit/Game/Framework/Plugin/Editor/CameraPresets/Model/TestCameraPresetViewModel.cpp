@@ -79,7 +79,7 @@ SW_TEST_CASE( CameraPresetViewModelTest, TargetYawTurnsTheFollowPose )
     CameraPresetViewportPose backward;
     model.selectPreset( follow );
     SW_REQUIRE_TRUE( model.takeViewportPose( imageSize, forward ) );
-    model.editTargetYawDegrees() = 180.0f;
+    model.getMutableTargetYawDegrees() = 180.0f;
     model.markViewportDirty();
     SW_REQUIRE_TRUE( model.takeViewportPose( imageSize, backward ) );
     SW_EXPECT_NEAR( -forward._position._z, backward._position._z, 1.0e-2f );

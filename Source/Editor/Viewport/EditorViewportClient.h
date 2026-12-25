@@ -58,7 +58,7 @@ namespace sw::editor
         /** @brief 현재 선택한 GameObject 가 화면에 들어오도록 카메라를 맞춥니다(F 키). */
         void frameSelected() { _camera.frameSelected(); }
         /** @brief 에디터 카메라가 @p target 을 반지름 @p radius 의 물체처럼 화면에 담도록 현재 방향 그대로 물러납니다. `frameSelected` 의 위치 버전입니다. */
-        void focusOnPoint( const float3& target, float32 radius ) { _camera.focusOnPoint( target, radius ); }
+        void framePoint( const float3& target, float32 radius ) { _camera.framePoint( target, radius ); }
 
         const float3& getCameraPosition() const { return _camera.getPosition(); }
         /** @brief 씬 뷰 카메라의 궤도 거리(m)입니다. 감시 값 `Editor.SceneViewOrbitDistance` 가 읽습니다. */

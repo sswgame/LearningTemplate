@@ -76,7 +76,7 @@ namespace sw
          * @brief 이번 프레임의 탐색 입력이 포커스를 옮기지 않게 합니다 — 입력 방식이 탐색으로 바뀌며 기본 포커스를 잡은 프레임(`UISubsystem::setInputMode`).
          * @details 첫 탐색 입력은 기본 포커스를 보이는 데만 쓴다(`handleNavigation` 규칙). 방식 전환이 먼저 포커스를 잡으면 같은 프레임의 그 입력이 한 칸 더 옮겼다. 다음 `update` 가 푼다.
          */
-        void holdNavigationThisFrame() { _bFocusOnlyThisFrame = SW_TRUE; }
+        void suppressNavigationThisFrame() { _bFocusOnlyThisFrame = SW_TRUE; }
         /**
          * @brief 이번 프레임 원시 이벤트에서 마지막으로 쓴 장치로 입력 방식을 정합니다(커서는 위치가 실제로 바뀐 이동만 인정합니다).
          * @return 방식을 가리키는 이벤트가 있었으면 true 이고 @p outMode 에 그 방식을 넣습니다. 지금 방식과 같을 수 있습니다.
@@ -127,7 +127,7 @@ namespace sw
         UIInputConsumption&       getConsumption() { return _consumption; }
         const UIInputConsumption& getConsumption() const { return _consumption; }
         UIInputMode               getInputMode() const { return _inputMode; }
-        InputSubsystem*           getInputManager() const { return _pInput; }
+        InputSubsystem*           getInputSubsystem() const { return _pInput; }
         /** @brief UI 액션 맵입니다(액션 맵을 지정하지 않았으면 nullptr). */
         InputMap* getUIInputMap() const { return _uiInputMap.get(); }
 
@@ -174,6 +174,6 @@ namespace sw
         uint8                        _bTouchActive        : 1; ///< 첫 손가락이 닿아 있습니다(`processTouch` — 끌기 Move 를 보낸다).
         uint8                        _bStickHeld          : 1; ///< 스틱이 탐색 임계값을 넘어 기울어 있는지 나타냅니다.
         uint8                        _bMousePixelKnown    : 1; ///< `_lastMousePixel` 을 한 번 읽었는지 나타냅니다.
-        uint8                        _bFocusOnlyThisFrame : 1; ///< 이번 프레임에 탐색 방식으로 바뀌며 기본 포커스를 잡았다 — 이 프레임의 탐색 입력은 옮기지 않는다(`holdNavigationThisFrame`).
+        uint8                        _bFocusOnlyThisFrame : 1; ///< 이번 프레임에 탐색 방식으로 바뀌며 기본 포커스를 잡았다 — 이 프레임의 탐색 입력은 옮기지 않는다(`suppressNavigationThisFrame`).
     };
 } // namespace sw

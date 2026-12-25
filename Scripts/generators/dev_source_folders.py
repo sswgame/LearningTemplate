@@ -73,10 +73,10 @@ namespace sw
 """)
 
 
-def generate_dev_source_folders(header_path: Path) -> None:
+def _generate_dev_source_folders(header_path: Path) -> None:
     write_generated_file(header_path, make_header_text(load_tables(get_project_root())), tag=TAG)
 
 
 class DevSourceFoldersGenerator(CodeGenerator):
     def generate(self, header_dir: Path, table_dir: Path) -> None:
-        generate_dev_source_folders(header_dir / "DevSourceFolders.gen.h")
+        _generate_dev_source_folders(header_dir / "DevSourceFolders.gen.h")

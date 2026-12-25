@@ -190,7 +190,7 @@ namespace sw
         /** @brief 맡긴 패킷 사진이 없으면(다음 것을 받을 수 있으면) true 입니다. */
         [[nodiscard]] bool isPacketSlotFree() const;
         /** @brief 처리한 패킷 사진 수입니다(이 우편함이 선 뒤 누적). */
-        uint32 getCompletedPacketSerial() const { return _completedPacketSerial.load( std::memory_order_acquire ); }
+        uint32 getCompletedPacketCount() const { return _completedPacketSerial.load( std::memory_order_acquire ); }
 
     private:
         friend class PacketScreenshotClaim;

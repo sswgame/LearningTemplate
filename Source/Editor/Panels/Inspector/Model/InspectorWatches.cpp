@@ -23,8 +23,8 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Scene/GameObjectReference.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/SceneObjectReference.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Foundation/Reflection/ReflectValueBinding.h"
@@ -45,7 +45,7 @@ namespace sw::editor
             const PropertyInfo* pProperty  = nullptr;
             if ( tryGetWatchedProperty( findPrimarySelectedObject(), pComponent, pProperty ) == false )
                 return false;
-            return pProperty->readObjectNumber( pProperty->resolveValueFacts( editor::getSubsystem<TypeRegistry>() )._builtinIndex, static_cast<const void*>( pComponent ), outValue );
+            return pProperty->readObjectNumber( pProperty->resolveValueTypes( editor::getSubsystem<TypeRegistry>() )._builtinIndex, static_cast<const void*>( pComponent ), outValue );
         }
 
         /**
@@ -82,7 +82,7 @@ namespace sw::editor
                 float64             value      = 0.0;
                 if ( tryGetWatchedProperty( pObject, pComponent, pProperty ) == false )
                     return false;
-                if ( pProperty->readObjectNumber( pProperty->resolveValueFacts( registry )._builtinIndex, static_cast<const void*>( pComponent ), value ) == false )
+                if ( pProperty->readObjectNumber( pProperty->resolveValueTypes( registry )._builtinIndex, static_cast<const void*>( pComponent ), value ) == false )
                     return false;
                 sum += value;
             }
@@ -145,10 +145,10 @@ namespace sw::editor
             const PropertyInfo* pProperty  = nullptr;
             if ( tryGetWatchedProperty( findPrimarySelectedObject(), pComponent, pProperty ) == false )
                 return false;
-            if ( SceneObjectReference::isReferenceTypeName( pProperty->_typeName ) == false )
+            if ( GameObjectReference::isReferenceTypeName( pProperty->_typeName ) == false )
                 return false;
-            const SceneObjectReference* pReference    = pProperty->getValuePointer<SceneObjectReference>( pComponent );
-            const SceneSubsystem*       pSceneManager = editor::findSubsystem<SceneSubsystem>();
+            const GameObjectReference* pReference    = pProperty->getValuePointer<GameObjectReference>( pComponent );
+            const SceneSubsystem*      pSceneManager = editor::findSubsystem<SceneSubsystem>();
             if ( pSceneManager == nullptr ) // 필수 서비스: 없으면 버그
             {
                 SW_LOG_ERROR_ID( "InspectorWatches.SceneReferenceWatchSceneManager", "[Scenario] scene reference watch: SceneSubsystem is missing" );
@@ -156,31 +156,31 @@ namespace sw::editor
             }
             if ( pReference == nullptr )
                 return false; // 프로퍼티 값 포인터가 없으면 값이 없다
-            uint64                         objectID{ 0 };
-            const SceneObjectResolveResult state = SceneObjectReference::resolve( *pSceneManager, *pReference, objectID );
+            uint64                        objectID{ 0 };
+            const GameObjectResolveResult state = GameObjectReference::resolve( *pSceneManager, *pReference, objectID );
             switch ( state )
             {
-                case SceneObjectResolveResult::Unset:
+                case GameObjectResolveResult::Unset:
                 {
                     outValue.setText( "(none)" );
                     return true;
                 }
-                case SceneObjectResolveResult::SceneNotLoaded:
+                case GameObjectResolveResult::SceneNotLoaded:
                 {
                     outValue.setText( "(scene not loaded)" );
                     return true;
                 }
-                case SceneObjectResolveResult::ObjectMissing:
+                case GameObjectResolveResult::ObjectMissing:
                 {
                     outValue.setText( "(missing)" );
                     return true;
                 }
-                case SceneObjectResolveResult::ObjectNotLoaded:
+                case GameObjectResolveResult::ObjectNotLoaded:
                 {
                     outValue.setText( "(not loaded)" );
                     return true;
                 }
-                case SceneObjectResolveResult::Resolved:
+                case GameObjectResolveResult::Resolved:
                 {
                     break;
                 }

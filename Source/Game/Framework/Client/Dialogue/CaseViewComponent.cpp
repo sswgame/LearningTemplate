@@ -29,7 +29,7 @@ namespace sw
 {
     namespace
     {
-        /** @brief 메뉴 줄의 동작입니다(`PanelRow::_verb`, 0 은 누를 수 없는 줄). */
+        /** @brief 메뉴 줄의 동작입니다(`PanelRow::_command`, 0 은 누를 수 없는 줄). */
         struct CaseViewComponentInternal
         {
             static constexpr int32   kLabel      = 0;
@@ -72,9 +72,9 @@ namespace sw
             }
 
             /** @brief 증거의 지금 개정 이름 · 설명입니다. */
-            static string evidenceName( const DialogueRunnerComponent& runner, const hashed_string& id )
+            static string getEvidenceName( const DialogueRunnerComponent& runner, const hashed_string& id )
             {
-                const DialogueEvidence* pEvidence = runner.getGraph().findEvidence( id );
+                const DialogueRecordItem* pEvidence = runner.getGraph().findRecordItem( id );
                 return pEvidence != nullptr ? resolve( pEvidence->_name ) : string( id.c_str() );
             }
         };
@@ -120,20 +120,20 @@ namespace sw
     {
         using Internal = CaseViewComponentInternal;
         vector<PanelRow> listRow;
-        buildRows( listRow );
+        populateRows( listRow );
         const bool bInRange = 0 <= row && row < static_cast<int32>( listRow.size() );
         if ( bInRange == false )
             return false;
         const PanelRow&          picked  = listRow[static_cast<size_t>( row )];
         DialogueRunnerComponent* pRunner = getOwner().getComponent<DialogueRunnerComponent>();
-        if ( picked._verb == Internal::kLabel || pRunner == nullptr )
+        if ( picked._command == Internal::kLabel || pRunner == nullptr )
             return false;
         InvestigationComponent*  pInvestigation = getOwner().getComponent<InvestigationComponent>();
         ForensicComponent*       pForensic      = getOwner().getComponent<ForensicComponent>();
         const string_view        id             = picked._id.view();
         const vector<ClueEntry>& listClue       = pRunner->getRecord().getEvidence().getClues();
         const bool               bClue          = 0 <= picked._argument && picked._argument < static_cast<int32>( listClue.size() );
-        switch ( picked._verb )
+        switch ( picked._command )
         {
             case Internal::kPageShow:
             {
@@ -169,7 +169,7 @@ namespace sw
             }
             case Internal::kContrast:
             {
-                return pRunner->contrast();
+                return pRunner->presentContradiction();
             }
             case Internal::kPerceive:
             {
@@ -190,7 +190,7 @@ namespace sw
             }
             case Internal::kLook:
             {
-                return pRunner->examineEvidence();
+                return pRunner->examineRecordItem();
             }
             case Internal::kMove:
             {
@@ -235,9 +235,9 @@ namespace sw
         if ( pRunner == nullptr )
             return 0;
         if ( _page == CaseViewPage::Actions )
-            buildActionRows( *pRunner, listRow );
+            populateActionRows( *pRunner, listRow );
         else if ( _page == CaseViewPage::Record )
-            buildRecordRows( *pRunner, listRow );
+            populateRecordRows( *pRunner, listRow );
         else
             return static_cast<uint32>( pRunner->getRecord().getBacklog().size() ) + 1;
         return static_cast<uint32>( listRow.size() );
@@ -360,14 +360,14 @@ namespace sw
         if ( bNoUI || bNothingToOpen )
             return;
         // 메뉴가 이 게임의 조작이라 닫혀도 다시 연다. 화면은 `_menu` 가 쥐고 이 컴포넌트와 함께 닫히므로 this 를 붙인다.
-        const RowPanelScreen::RowSource   source   = SW_DELEGATE_METHOD( RowPanelScreen::RowSource, &CaseViewComponent::buildRows, this );
-        const RowPanelScreen::RowAction   action   = SW_DELEGATE_METHOD( RowPanelScreen::RowAction, &CaseViewComponent::handleRow, this );
-        const RowPanelScreen::RowRevision revision = SW_DELEGATE_METHOD( RowPanelScreen::RowRevision, &CaseViewComponent::pollRevision, this );
-        _menu                                      = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _menuDocument.path(), source, action, revision ) );
-        _bMenuFailed                               = _menu.isHeld() == false; // 못 연 문서를 틱마다 다시 열지 않는다(오류는 연 쪽이 남겼다)
+        const RowPanelScreen::FillRowsDelegate    source   = SW_DELEGATE_METHOD( RowPanelScreen::FillRowsDelegate, &CaseViewComponent::populateRows, this );
+        const RowPanelScreen::RowClickedDelegate  action   = SW_DELEGATE_METHOD( RowPanelScreen::RowClickedDelegate, &CaseViewComponent::handleRow, this );
+        const RowPanelScreen::RowRevisionDelegate revision = SW_DELEGATE_METHOD( RowPanelScreen::RowRevisionDelegate, &CaseViewComponent::pollRevision, this );
+        _menu                                              = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _menuDocument.path(), source, action, revision ) );
+        _bMenuFailed                                       = _menu.isHeld() == false; // 못 연 문서를 틱마다 다시 열지 않는다(오류는 연 쪽이 남겼다)
     }
 
-    void CaseViewComponent::buildRows( vector<PanelRow>& outListRow )
+    void CaseViewComponent::populateRows( vector<PanelRow>& outListRow )
     {
         using Internal = CaseViewComponentInternal;
         outListRow.clear();
@@ -376,12 +376,12 @@ namespace sw
             return;
         if ( _page == CaseViewPage::Actions )
         {
-            buildActionRows( *pRunner, outListRow );
+            populateActionRows( *pRunner, outListRow );
             return;
         }
         if ( _page == CaseViewPage::Record )
         {
-            buildRecordRows( *pRunner, outListRow );
+            populateRecordRows( *pRunner, outListRow );
             return;
         }
         Internal::addRow( outListRow, "< Back", Internal::kPageShow, hashed_string( "Actions" ) );
@@ -391,7 +391,7 @@ namespace sw
         }
     }
 
-    void CaseViewComponent::buildActionRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const
+    void CaseViewComponent::populateActionRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const
     {
         using Internal                     = CaseViewComponentInternal;
         const DialogueRunnerState state    = runner.getState();
@@ -427,7 +427,7 @@ namespace sw
             }
             for ( const ClueEntry& clue : listClue )
             {
-                Internal::addRow( outListRow, Internal::join( "Present", Internal::evidenceName( runner, clue._id ) ), Internal::kPresent, clue._id );
+                Internal::addRow( outListRow, Internal::join( "Present", Internal::getEvidenceName( runner, clue._id ) ), Internal::kPresent, clue._id );
             }
             return;
         }
@@ -465,16 +465,16 @@ namespace sw
                 const bool bPerson = VectorUtil::findBy<&InvestigationReaction::_spot>( pInvestigation->_listReaction, pSpot->_id ) != nullptr;
                 for ( size_t index = 0; bPerson && index < listClue.size(); ++index )
                 {
-                    const string label = Internal::join( name, Internal::evidenceName( runner, listClue[index]._id ) );
+                    const string label = Internal::join( name, Internal::getEvidenceName( runner, listClue[index]._id ) );
                     Internal::addRow( outListRow, Internal::join( "Show", label ), Internal::kShow, pSpot->_id, static_cast<int32>( index ) );
                 }
             }
-            for ( const InvestigationLogic& logic : pInvestigation->_listLogic )
+            for ( const InvestigationDeduction& logic : pInvestigation->_listLogic )
             {
                 const optional<size_t> second = VectorUtil::findIndexBy<&ClueEntry::_id>( listClue, logic._second );
                 if ( second.has_value() && runner.getRecord().getEvidence().hasClue( logic._first ) )
                 {
-                    const string label = Internal::join( Internal::evidenceName( runner, logic._first ), Internal::evidenceName( runner, logic._second ) );
+                    const string label = Internal::join( Internal::getEvidenceName( runner, logic._first ), Internal::getEvidenceName( runner, logic._second ) );
                     Internal::addRow( outListRow, Internal::join( "Connect", label ), Internal::kConnect, logic._first, static_cast<int32>( *second ) );
                 }
             }
@@ -489,13 +489,13 @@ namespace sw
         }
     }
 
-    void CaseViewComponent::buildRecordRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const
+    void CaseViewComponent::populateRecordRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const
     {
         using Internal = CaseViewComponentInternal;
         Internal::addRow( outListRow, "< Back", Internal::kPageShow, hashed_string( "Actions" ) );
         for ( const ClueEntry& clue : runner.getRecord().getEvidence().getClues() )
         {
-            const DialogueEvidence* pEvidence = runner.getGraph().findEvidence( clue._id );
+            const DialogueRecordItem* pEvidence = runner.getGraph().findRecordItem( clue._id );
             if ( pEvidence == nullptr )
                 continue;
             Internal::addRow( outListRow, Internal::resolve( pEvidence->_name ), Internal::kLabel );

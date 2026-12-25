@@ -13,8 +13,8 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 
-#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternDeedComponent.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternHorseComponent.h"
+#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternInteractionComponent.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternProtagonistComponent.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
@@ -26,8 +26,8 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/DamageMarkComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionView.h"
-#include "Game/Framework/Runtime/Gameplay/Interaction/TraceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/GoodsDisplayComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
@@ -72,7 +72,7 @@ namespace sw
             return;
         if ( io.isReading() )
         {
-            if ( io.check( _pWesternCatalog->getLawCatalog().findRegion( _regionID.key() ) != nullptr ) == false )
+            if ( io.validate( _pWesternCatalog->getLawCatalog().findRegion( _regionID.key() ) != nullptr ) == false )
                 return;
             _outlaw->relinkCatalog( *_pWesternCatalog, *_pItemCatalog ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
             if ( _store.has_value() )
@@ -213,19 +213,19 @@ namespace sw
     {
         if ( _store->getBasketItems().isEmpty() )
             return;
-        const WesternDeedComponent* pCounter = WesternDeedComponent::findFirst( manager, WesternDeedKind::Checkout );
-        const SceneComponent*       pScene   = pCounter != nullptr ? pCounter->findOwnerScene() : nullptr;
+        const WesternInteractionComponent* pCounter = WesternInteractionComponent::findFirst( manager, WesternInteractionKind::Checkout );
+        const SceneComponent*              pScene   = pCounter != nullptr ? pCounter->findOwnerScene() : nullptr;
         if ( pScene == nullptr || float3::getDistance( pScene->getWorldPosition(), position ) <= _storeLeaveRange )
             return;
         _bGoodsDirty = SW_TRUE;
         if ( _store->takeUnpaid() == false )
             return;
-        WesternDeed deed;
-        deed._kind     = WesternDeedKind::Crime;
+        WesternInteraction deed;
+        deed._kind     = WesternInteractionKind::Crime;
         deed._id       = _unpaidCrime.key();
         deed._position = position;
         LawWitnessComponent::collect( manager, _listWitness );
-        const bool bWitnessed = requireOutlaw().commitDeed( deed, _listWitness );
+        const bool bWitnessed = requireOutlaw().performInteraction( deed, _listWitness );
         SW_LOG_INFO_ID( "WesternGameMode.Shoplifted", "[Western] 값을 치르지 않고 가게를 나갔다 - 목격 %#", bWitnessed ? "있음" : "없음" );
     }
 
@@ -239,15 +239,15 @@ namespace sw
         const GameObject* pPlayer = findGameObject( findPlayerHandle() );
         for ( GoodsDisplayComponent* pDisplay : manager.getComponentRegistry().getAll<GoodsDisplayComponent>() )
         {
-            const GameObject&           owner = pDisplay->getOwner();
-            const WesternDeedComponent* pDeed = owner.getComponent<WesternDeedComponent>();
+            const GameObject&                  owner = pDisplay->getOwner();
+            const WesternInteractionComponent* pDeed = owner.getComponent<WesternInteractionComponent>();
             if ( &owner == pPlayer )
                 pDisplay->setItems( worn );
             else if ( owner.getComponent<WesternHorseComponent>() != nullptr )
                 pDisplay->setItems( _store->getLoadedItems() );
-            else if ( pDeed != nullptr && pDeed->getKind() == WesternDeedKind::PickGoods )
+            else if ( pDeed != nullptr && pDeed->getKind() == WesternInteractionKind::PickGoods )
                 pDisplay->setItems( shelf );
-            else if ( pDeed != nullptr && pDeed->getKind() == WesternDeedKind::Checkout )
+            else if ( pDeed != nullptr && pDeed->getKind() == WesternInteractionKind::Checkout )
                 pDisplay->setItems( _store->getBasketItems() );
         }
     }
@@ -284,11 +284,11 @@ namespace sw
             pManager->executeOrDeferPostTickOnComponent( *this, []( WesternGameModeComponent& gameMode )
             { gameMode.whistleHorses(); } );
         }
-        const bool bDeadEye = pPlayerPawn->wasButtonTriggered( pPlayerPawn->findButton( _deadEyeButton ) );
-        if ( bDeadEye )
+        const bool bSlowAim = pPlayerPawn->wasButtonTriggered( pPlayerPawn->findButton( _deadEyeButton ) );
+        if ( bSlowAim )
         {
             pManager->executeOrDeferPostTickOnComponent( *this, []( WesternGameModeComponent& gameMode )
-            { gameMode.toggleDeadEye(); } );
+            { gameMode.toggleSlowAim(); } );
         }
         const PawnComponent* pControlledPawn = findControlledPawn( pMount ); // 탄 동안은 말 폰이 의도를 받는다
         const bool           bCare           = pControlledPawn != nullptr && pControlledPawn->wasButtonTriggered( pControlledPawn->findButton( _careButton ) );
@@ -319,7 +319,7 @@ namespace sw
         if ( bUse )
         {
             pManager->executeOrDeferPostTickOnComponent( *this, []( WesternGameModeComponent& gameMode )
-            { gameMode.useDeed(); } );
+            { gameMode.useInteraction(); } );
         }
         for ( size_t index = 0; index < static_cast<size_t>( SocialVerb::Count ); ++index )
         {
@@ -338,7 +338,7 @@ namespace sw
             { gameMode.mountNearestHorse(); } );
         }
         // 수배가 아닌 프레임(거의 전부)은 일감을 올리지 않는다. 수배 단계를 올리는 길은 앞에서 올린 행동 · 데드아이 발사뿐이라(같은 큐에서 이 일감보다 먼저 돈다) 그 프레임은 올려 막 수배된 프레임에도 시야를 판정한다.
-        const bool bMayRaiseWanted = bUse || bDeadEye;
+        const bool bMayRaiseWanted = bUse || bSlowAim;
         if ( bMayRaiseWanted || requireOutlaw().getWantedLevel() > 0 )
         {
             pManager->executeOrDeferPostTickOnComponent( *this, []( WesternGameModeComponent& gameMode )
@@ -375,7 +375,7 @@ namespace sw
         }
         if ( pawn.findButton( _deadEyeButton ).has_value() == false )
         {
-            SW_LOG_ERROR_ID( "WesternGameMode.RiderPawnNoDeadEye", "[Western] the rider pawn has no dead eye button '%#' - the game cannot open", _deadEyeButton.c_str() );
+            SW_LOG_ERROR_ID( "WesternGameMode.RiderPawnNoSlowAim", "[Western] the rider pawn has no dead eye button '%#' - the game cannot open", _deadEyeButton.c_str() );
             return false;
         }
         if ( pawn.findButton( _careButton ).has_value() == false )
@@ -402,7 +402,7 @@ namespace sw
     void WesternGameModeComponent::switchProtagonist()
     {
         GameObjectManager* pManager = findMutableManager();
-        if ( pManager == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
+        if ( pManager == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
             return;
         WesternOutlaw&                           outlaw       = requireOutlaw();
         const WesternProtagonistComponent* const pNext        = WesternProtagonistComponent::findNext( *pManager, outlaw.getProtagonist() );
@@ -460,12 +460,12 @@ namespace sw
         const WesternOutlaw& outlaw    = requireOutlaw();
         const float32        timeScale = outlaw.getSurvival().getTimeScale();
         if ( pManager->getTimeClocks().setScale( SceneTimeClocks::kWorldClock, timeScale ) == false )
-            SW_LOG_ERROR_ID( "WesternGameMode.DeadEyeTimeScale", "[Western] 데드아이 시간 배율 %# 을 월드가 거절했다", timeScale );
+            SW_LOG_ERROR_ID( "WesternGameMode.SlowAimTimeScale", "[Western] 데드아이 시간 배율 %# 을 월드가 거절했다", timeScale );
         for ( WesternHorseComponent* pHorse : pManager->getComponentRegistry().getAll<WesternHorseComponent>() )
         {
             pHorse->addGameHours( outlaw.getFrameGameHours() ); // 말도 월드 시계로 산다
         }
-        for ( TraceComponent* pTrace : pManager->getComponentRegistry().getAll<TraceComponent>() )
+        for ( DamageMarkComponent* pTrace : pManager->getComponentRegistry().getAll<DamageMarkComponent>() )
         {
             pTrace->advanceHours( outlaw.getFrameGameHours() );
         }
@@ -499,17 +499,17 @@ namespace sw
         }
     }
 
-    void WesternGameModeComponent::raiseDeadEyeLevel()
+    void WesternGameModeComponent::raiseSlowAimLevel()
     {
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
         WesternSurvival& survival = requireOutlaw().getMutableSurvival();
-        const int32      level    = _pWesternCatalog->findDeadEyeLevelForHuntCount( WesternDeedComponent::countUses( *pManager, WesternDeedKind::Hunt ) );
-        if ( level <= survival.getDeadEyeLevel() )
+        const int32      level    = _pWesternCatalog->findSlowAimLevelForHuntCount( WesternInteractionComponent::countUses( *pManager, WesternInteractionKind::Hunt ) );
+        if ( level <= survival.getSlowAimLevel() )
             return;
-        survival.setDeadEyeLevel( level );
-        SW_LOG_INFO_ID( "WesternGameMode.DeadEyeLevelUp", "[Western] 데드아이 %# 단계가 열렸다", level );
+        survival.setSlowAimLevel( level );
+        SW_LOG_INFO_ID( "WesternGameMode.SlowAimLevelUp", "[Western] 데드아이 %# 단계가 열렸다", level );
     }
 
     void WesternGameModeComponent::whistleHorses()
@@ -525,7 +525,7 @@ namespace sw
     {
         PawnComponent*           pPawn    = findOn<PawnComponent>( findPlayerHandle() );
         const GameObjectManager* pManager = findManager();
-        if ( pManager == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
+        if ( pManager == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
             return; // 탑승은 서버가 정해 복제하는 상태라 접속한 클라이언트의 월드는 바꾸지 않는다
         if ( pPawn == nullptr || VehicleSeatComponent::findSeatOf( *pPawn ) != nullptr )
             return;
@@ -540,18 +540,18 @@ namespace sw
             SW_LOG_WARNING_ID( "WesternGameMode.AutoPlayRiderCould", "[Western] auto play: the rider could not mount '%#' (result %#)", pSeat->getOwner().getName().c_str(), static_cast<int32>( result ) );
     }
 
-    void WesternGameModeComponent::useDeed()
+    void WesternGameModeComponent::useInteraction()
     {
         GameObjectManager*    pManager = findMutableManager();
         const SceneComponent* pRoot    = findPlayerScene();
         if ( pManager == nullptr || pRoot == nullptr )
             return;
         WesternOutlaw& outlaw = requireOutlaw();
-        if ( outlaw.getSurvival().isDeadEyeActive() )
+        if ( outlaw.getSurvival().isSlowAimActive() )
         {
-            const WesternDeedComponent* pMarked = WesternDeedComponent::markNearest( *pManager, pRoot->getWorldPosition(), outlaw.getMutableSurvival() );
+            const WesternInteractionComponent* pMarked = WesternInteractionComponent::markNearest( *pManager, pRoot->getWorldPosition(), outlaw.getMutableSurvival() );
             if ( pMarked != nullptr )
-                SW_LOG_INFO_ID( "WesternGameMode.DeadEyeMarked", "[Western] dead eye marked '%#' (%# of %#)", pMarked->getOwner().getName().c_str(), static_cast<int32>( outlaw.getSurvival().getMarks().size() ), outlaw.getSurvival().getMarkLimit() );
+                SW_LOG_INFO_ID( "WesternGameMode.SlowAimMarked", "[Western] dead eye marked '%#' (%# of %#)", pMarked->getOwner().getName().c_str(), static_cast<int32>( outlaw.getSurvival().getMarks().size() ), outlaw.getSurvival().getMarkLimit() );
             return;
         }
         // 짐은 걸어서 싣는다 — 탄 채로는 말의 짐 자리가 늘 가장 가까워 다른 행동을 가린다.
@@ -559,13 +559,13 @@ namespace sw
         const bool bSkipCargo = bCanLoad == false || findMountedHorse() != nullptr;
         if ( _store.has_value() )
             _store->setServing( isShopkeeperServing() );
-        const WesternDeedComponent* pUsed = WesternDeedComponent::useNearest( *pManager, pRoot->getWorldPosition(), outlaw, _store.findValue(), bSkipCargo );
+        const WesternInteractionComponent* pUsed = WesternInteractionComponent::useNearest( *pManager, pRoot->getWorldPosition(), outlaw, _store.findValue(), bSkipCargo );
         if ( pUsed == nullptr )
             return;
         _bGoodsDirty = SW_TRUE;
         SW_LOG_INFO_ID( "WesternGameMode.DeedDone", "[Western] did the deed at '%#'", pUsed->getOwner().getName().c_str() );
         frightenHorses( *pUsed );
-        raiseDeadEyeLevel(); // 사냥 수가 찼으면 다음 데드아이 단계가 열린다
+        raiseSlowAimLevel(); // 사냥 수가 찼으면 다음 데드아이 단계가 열린다
     }
 
     void WesternGameModeComponent::talkToNearest()
@@ -597,30 +597,30 @@ namespace sw
         return pPerson == nullptr || pPerson->getMoodState() != SocialMood::Angry;
     }
 
-    void WesternGameModeComponent::toggleDeadEye()
+    void WesternGameModeComponent::toggleSlowAim()
     {
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
         WesternOutlaw&   outlaw   = requireOutlaw();
         WesternSurvival& survival = outlaw.getMutableSurvival();
-        if ( survival.isDeadEyeActive() == false )
+        if ( survival.isSlowAimActive() == false )
         {
-            if ( survival.activateDeadEye() == false )
-                SW_LOG_INFO_ID( "WesternGameMode.DeadEyeTooLow", "[Western] dead eye is too low to turn on" );
+            if ( survival.activateSlowAim() == false )
+                SW_LOG_INFO_ID( "WesternGameMode.SlowAimTooLow", "[Western] dead eye is too low to turn on" );
             return;
         }
         // shortcut: 게이지가 바닥나 저절로 꺼지면 `WesternSurvival::update` 가 표시를 지워 쏘지 않고 버린다, 바닥날 때 쏘게 하려면 `update` 앞뒤로 표시를 읽는다.
         const vector<uint64> listMark = survival.getMarks();
-        survival.deactivateDeadEye();
-        vector<const WesternDeedComponent*> listUsed;
-        WesternDeedComponent::fireMarked( *pManager, listMark, outlaw, listUsed );
-        for ( const WesternDeedComponent* pUsed : listUsed )
+        survival.deactivateSlowAim();
+        vector<const WesternInteractionComponent*> listUsed;
+        WesternInteractionComponent::fireMarked( *pManager, listMark, outlaw, listUsed );
+        for ( const WesternInteractionComponent* pUsed : listUsed )
         {
-            SW_LOG_INFO_ID( "WesternGameMode.DeadEyeFired", "[Western] dead eye fired at '%#'", pUsed->getOwner().getName().c_str() );
+            SW_LOG_INFO_ID( "WesternGameMode.SlowAimFired", "[Western] dead eye fired at '%#'", pUsed->getOwner().getName().c_str() );
             frightenHorses( *pUsed );
         }
-        raiseDeadEyeLevel(); // 쏜 사냥감이 사냥 수를 채웠으면 다음 단계가 열린다
+        raiseSlowAimLevel(); // 쏜 사냥감이 사냥 수를 채웠으면 다음 단계가 열린다
     }
 
     void WesternGameModeComponent::careForHorse()
@@ -677,7 +677,7 @@ namespace sw
         return picker.pick( pRoot->getWorldPosition() );
     }
 
-    void WesternGameModeComponent::frightenHorses( const WesternDeedComponent& deed )
+    void WesternGameModeComponent::frightenHorses( const WesternInteractionComponent& deed )
     {
         GameObjectManager*    pManager   = findMutableManager();
         const SceneComponent* pDeedScene = deed.findOwnerScene();

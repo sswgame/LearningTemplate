@@ -16,7 +16,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
@@ -107,7 +107,7 @@ namespace sw
         if ( bWillTick == false )
             return false;
         // 권한이 없는 월드는 되감지 않으므로 평소대로 지운다
-        if ( _pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority() == false )
+        if ( _pManager->getSubsystem<SceneNetContextSubsystem>().hasAuthority() == false )
             return false;
         _bDestroyRequested.store( true, std::memory_order_release );
         return true;
@@ -255,7 +255,7 @@ namespace sw
                     _pManager->removeGameObject( &getOwner(), ObjectRemovalKey{} ); // 되감을 수 있는 시간이 지났다
                 return;
             }
-            if ( _pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority() == false )
+            if ( _pManager->getSubsystem<SceneNetContextSubsystem>().hasAuthority() == false )
                 return;
             if ( rewound < _retiredTime )
             {
@@ -293,7 +293,7 @@ namespace sw
         }
 
         // 권한이 없는 월드(네트워크 클라이언트)는 서버가 되감은 결과를 복제로 받는다
-        if ( _pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority() == false || _history.getFrameCount() == 0 )
+        if ( _pManager->getSubsystem<SceneNetContextSubsystem>().hasAuthority() == false || _history.getFrameCount() == 0 )
             return;
         if ( _rewindBudget > Duration::zero() )
         {
@@ -320,13 +320,13 @@ namespace sw
         const bool    bCanStep  = bBlocked == false && bAtRecord;
         while ( bCanStep && _history.getFrameCount() > 1 )
         {
-            if ( _pendingRewind < _history.getNewestGap() )
+            if ( _pendingRewind < _history.getNewestFrameInterval() )
                 break;
             if ( bWait && _history.composeOlder( older ) )
                 bBlocked = isBlocked( older );
             if ( bBlocked )
                 break;
-            _pendingRewind -= _history.getNewestGap();
+            _pendingRewind -= _history.getNewestFrameInterval();
             if ( _history.stepBack() == false )
                 break;
             bRestore = true;

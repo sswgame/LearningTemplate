@@ -10,7 +10,7 @@ namespace sw
 {
     namespace
     {
-        struct VoxelRaycastInternal
+        struct VoxelRayHitInternal
         {
             /** @brief 한 축의 걸음 준비 값입니다. 다음 셀 경계까지의 t 와 셀 하나를 건너는 t 를 가집니다. */
             static void prepareAxis( float32 origin, float32 direction, int32 cell, int32& outStep, float32& outNextT, float32& outDeltaT )
@@ -60,9 +60,9 @@ namespace sw
         float32    deltaX = 0.0f;
         float32    deltaY = 0.0f;
         float32    deltaZ = 0.0f;
-        VoxelRaycastInternal::prepareAxis( origin._x, dir._x, cell._x, stepX, nextX, deltaX );
-        VoxelRaycastInternal::prepareAxis( origin._y, dir._y, cell._y, stepY, nextY, deltaY );
-        VoxelRaycastInternal::prepareAxis( origin._z, dir._z, cell._z, stepZ, nextZ, deltaZ );
+        VoxelRayHitInternal::prepareAxis( origin._x, dir._x, cell._x, stepX, nextX, deltaX );
+        VoxelRayHitInternal::prepareAxis( origin._y, dir._y, cell._y, stepY, nextY, deltaY );
+        VoxelRayHitInternal::prepareAxis( origin._z, dir._z, cell._z, stepZ, nextZ, deltaZ );
 
         VoxelCoord previous = cell;
         VoxelCoord normal{};
@@ -70,7 +70,7 @@ namespace sw
         while ( distance <= maxDistance )
         {
             const VoxelBlockIndex block = world.getBlock( cell );
-            if ( VoxelRaycastInternal::isStopBlock( world, block, bHitNonSolid ) )
+            if ( VoxelRayHitInternal::isStopBlock( world, block, bHitNonSolid ) )
             {
                 outHit._block      = cell;
                 outHit._previous   = previous;

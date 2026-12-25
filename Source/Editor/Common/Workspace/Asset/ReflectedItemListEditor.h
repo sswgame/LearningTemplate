@@ -44,7 +44,7 @@ namespace sw::editor
          */
         [[nodiscard]] expected<void> openText( bool bTextRead, const TypeInfo& type, string_view text, string_view sourceID );
         /** @brief 편집 알림 창구를 겁니다(패널이 만들 때 한 번). */
-        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder );
+        void setDocumentEditRecorder( const DocumentEditRecorder& recorder );
         /** @brief 문서 원문입니다(되돌리기 단계). 열지 않았으면 빈 글입니다. */
         [[nodiscard]] string captureText() const;
         /** @brief 사본을 열었으면(고칠 수 있으면) true 입니다. 물려받은 문서(`_base`)는 부모와 다른 칸만 쓴다. */

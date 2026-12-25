@@ -157,7 +157,7 @@ namespace sw
     {
         const SkeletalMeshComponent* pSource     = findSourceMesh();
         const bool                   bCanCapture = pSource != nullptr && _listGhost.empty() == false;
-        if ( bCanCapture == false || pSource->getSkinSourceMesh() == nullptr )
+        if ( bCanCapture == false || pSource->findSkinSourceMesh() == nullptr )
             return; // 외형이 아직 메시를 입히지 않았다 — 다음 간격에 다시 본다
         // 빈 사본, 없으면 가장 오래된 사본을 다시 쓴다(고정 용량).
         Ghost* pPick = &_listGhost[0];
@@ -174,10 +174,10 @@ namespace sw
         SkeletalMeshComponent* pGhostMesh = findGhostMesh( *pPick );
         if ( pGhostMesh == nullptr )
             return;
-        if ( pGhostMesh->getSkinSourceMesh() != pSource->getSkinSourceMesh() )
+        if ( pGhostMesh->findSkinSourceMesh() != pSource->findSkinSourceMesh() )
         {
             pGhostMesh->setSkeleton( pSource->getSharedSkeleton().snapshot() );
-            pGhostMesh->setSkinSourceMesh( pSource->getSkinSourceMesh() );
+            pGhostMesh->setSkinSourceMesh( pSource->findSkinSourceMesh() );
         }
         // 포즈는 고정이다 — 사본에는 애니메이터가 없어 다음 프레임에도 이 포즈다.
         if ( pGhostMesh->applyRewindPose( pSource->getLocalPose() ) == false )

@@ -203,7 +203,7 @@ namespace sw
         /**
          * @brief X11 창이면 서버 연결(`Display*`)과 창 ID 를 @p outHandles 에 담고 true 입니다.
          * @details 연결 포인터는 창 시스템마다 다른 것이다(Wayland 는 `wl_display*`). 이를 `Display*` 로 읽으면 `DefaultScreen` 에서 죽는다(CI Wayland 스모크 SIGSEGV).
-         *          그래서 연결만 따로 꺼내는 길(`getNativeDisplay`)은 보호 구역에만 두고, X11 호출은 종류 확인과 값 확인이 함께 있는 이 함수로만 얻는다.
+         *          그래서 연결만 따로 꺼내는 길(`findNativeDisplay`)은 보호 구역에만 두고, X11 호출은 종류 확인과 값 확인이 함께 있는 이 함수로만 얻는다.
          * @return X11 창이 아니거나(Wayland · Win32) 연결 · 창 ID 가 아직 없으면 false 이며 @p outHandles 는 비어 있다.
          */
         [[nodiscard]] bool tryGetX11Surface( X11SurfaceHandles& outHandles ) const;
@@ -401,7 +401,7 @@ namespace sw
         // IRenderSurface: RHI 가 창 시스템을 모르는 채로 묻는 다섯 가지
         // ------------------------------------------------------------------------------
         void*              getSurfaceHandle() const override { return getNativeHandle(); }
-        void*              getSurfaceDisplay() const override { return getNativeDisplay(); }
+        void*              findSurfaceDisplay() const override { return findNativeDisplay(); }
         RHILogicalExtent   getSurfaceExtent() const override { return RHILogicalExtent{ getWidth(), getHeight() }; }
         [[nodiscard]] bool recreateSurface() override { return recreate(); }
         /**
@@ -488,9 +488,9 @@ namespace sw
 
         /**
          * @brief 네이티브 디스플레이 연결을 반환합니다. 없으면 nullptr. 어느 창 시스템의 것인지는 `getSurfaceKind` 가 말한다.
-         * @details 보호 구역이다 — 바깥에서 `Display*` 로 읽을 수 있으면 Wayland 의 `wl_display*` 를 읽는 호출이 다시 생긴다. 바깥은 `tryGetX11Surface` 나 `getSurfaceDisplay`(종류와 함께 읽는 RHI) 를 쓴다.
+         * @details 보호 구역이다 — 바깥에서 `Display*` 로 읽을 수 있으면 Wayland 의 `wl_display*` 를 읽는 호출이 다시 생긴다. 바깥은 `tryGetX11Surface` 나 `findSurfaceDisplay`(종류와 함께 읽는 RHI) 를 쓴다.
          */
-        virtual void* getNativeDisplay() const { return nullptr; }
+        virtual void* findNativeDisplay() const { return nullptr; }
 
         /** @brief 실제로 창을 띄우거나 내립니다. 의도 기록은 기반이 이미 했습니다. */
         virtual void applyWindowVisibility( bool /*bShow*/ ) {}

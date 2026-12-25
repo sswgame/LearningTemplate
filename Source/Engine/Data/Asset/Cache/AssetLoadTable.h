@@ -36,7 +36,7 @@
 
 namespace sw
 {
-    enum class ExecutionPlacement : uint8;
+    enum class TaskExecutionThread : uint8;
 
     /**
      * @class AssetLoadTable
@@ -76,7 +76,7 @@ namespace sw
          * @param args 정책의 요청 인자(`createOperation` · `joinLoading` · `acceptLive` 에 그대로 넘긴다)
          */
         template <typename... TArgs>
-        shared_ptr<LoadOperation> request( string_view path, ExecutionPlacement placement, const CacheStatsHandle& stats, const TArgs&... args )
+        shared_ptr<LoadOperation> request( string_view path, TaskExecutionThread placement, const CacheStatsHandle& stats, const TArgs&... args )
         {
             if ( path.empty() )
             {

@@ -1,6 +1,6 @@
 /**
  * @file WesternOutlaw.h
- * @brief 플레이어 한 명의 서부극 삶입니다. 명예(`WesternHonor`), 법(`LawState`), 생존(`WesternSurvival`), 사냥한 사체와 가죽을 한 지역에 묶어 시계로 흘리고, 행동(`WesternDeed`) 하나를 규칙들에 나눠 줍니다.
+ * @brief 플레이어 한 명의 서부극 삶입니다. 명예(`WesternHonor`), 법(`LawState`), 생존(`WesternSurvival`), 사냥한 사체와 가죽을 한 지역에 묶어 시계로 흘리고, 행동(`WesternInteraction`) 하나를 규칙들에 나눠 줍니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -18,7 +18,7 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternSurvival.h"
 #include "Game/Framework/Runtime/Gameplay/Law/CustodyState.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawState.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/LiveProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -74,9 +74,9 @@ namespace sw
     class WesternStore;
     class WorldClock;
 
-    /** @brief 플레이어가 세상에 하는 일 하나의 종류입니다(씬의 `WesternDeedComponent` 가 데이터로 고른다). */
+    /** @brief 플레이어가 세상에 하는 일 하나의 종류입니다(씬의 `WesternInteractionComponent` 가 데이터로 고른다). */
     ENUM()
-    enum class WesternDeedKind : uint8
+    enum class WesternInteractionKind : uint8
     {
         Crime = 0,      ///< 범죄를 저지른다(`_id` 는 `<Crime>`). 근처 사람이 보면 신고된다
         HonorAction,    ///< 이름 붙은 행동(`_id` 는 `<Honor><Action>`)
@@ -101,16 +101,16 @@ namespace sw
     };
 
     /** @brief 행동 하나입니다. */
-    struct WesternDeed
+    struct WesternInteraction
     {
-        hashed_string   _id{};
-        hashed_string   _weapon{};
-        hashed_string   _zone{};
-        float3          _position{};    ///< 일어난 자리(범죄 목격 판정)
-        uint64          _targetID{ 0 }; ///< 행동이 겨누는 목격자의 오브젝트 id(`SilenceWitness`)
-        int32           _hitCount{ 1 };
-        WesternDeedKind _kind{ WesternDeedKind::HonorAction };
-        uint8           _bAlarm{ SW_FALSE }; ///< 경보가 울리는 범죄(목격자가 없어도 곧바로 신고된다)
+        hashed_string          _id{};
+        hashed_string          _weapon{};
+        hashed_string          _zone{};
+        float3                 _position{};    ///< 일어난 자리(범죄 목격 판정)
+        uint64                 _targetID{ 0 }; ///< 행동이 겨누는 목격자의 오브젝트 id(`SilenceWitness`)
+        int32                  _hitCount{ 1 };
+        WesternInteractionKind _kind{ WesternInteractionKind::HonorAction };
+        uint8                  _bAlarm{ SW_FALSE }; ///< 경보가 울리는 범죄(목격자가 없어도 곧바로 신고된다)
     };
 
     /**
@@ -150,7 +150,7 @@ namespace sw
          * @brief 행동을 규칙에 넘깁니다. @p listCandidate 는 범죄를 볼 수 있는 후보입니다. 받아들였으면 true 입니다(모르는 id · 벗길 사체 없음 · 낼 현상금 없음 · 돈 모자람은 false).
          * @details 가게 행동은 @p pStore 가 하며 없으면 거절한다. 갇힌 동안의 제한은 가게 행동까지 여기 한 곳에서 건다.
          */
-        [[nodiscard]] bool commitDeed( const WesternDeed& deed, const vector<LawWitness>& listCandidate, WesternStore* pStore = nullptr );
+        [[nodiscard]] bool performInteraction( const WesternInteraction& deed, const vector<LawWitness>& listCandidate, WesternStore* pStore = nullptr );
         /** @brief 법이 지금 플레이어를 보는지 알립니다(보는 동안 수배가 식지 않는다). 후보 가운데 보안관이 플레이어 자리 @p position 을 보면 그렇습니다. */
         void updateSeenByLaw( const float3& position, const vector<LawWitness>& listCandidate );
         /** @brief 지난번에 부른 뒤 법이 플레이어(의 범죄)를 확인한 자리를 꺼냅니다 — 누가 본 범죄 · 경보가 울린 범죄 · 탈옥의 자리와 보안관이 본 자리. 없으면 비어 있습니다. */
@@ -194,7 +194,7 @@ namespace sw
         /** @brief 데드아이 켜기 · 끄기 · 표시처럼 생존 상태를 바꾸는 쪽(디렉터)이 씁니다. */
         WesternSurvival& getMutableSurvival() { return _survival; }
         /** @brief 법 쪽에서 생긴 일을 꺼냅니다(로그는 `update` 가 남겼다). 디렉터가 소리로 알린다. */
-        void pollLawEvents( vector<LawEvent>& outListEvent ) { _lawEventBuffer.moveAllTo( outListEvent ); }
+        void pollLawEvents( vector<LawEvent>& outListEvent ) { _lawEventBuffer.takeAll( outListEvent ); }
 
         /**
          * @brief 법 · 구금 · 생존 · 사체 · 가죽 · 넘긴 센트 · 전리품 난수 · 지난 `update` 의 시계와 코어에서 뺄 형기 시간을 씁니다. 지갑 · 평판 · 시계는 판 상태가 싣는다.
@@ -207,8 +207,8 @@ namespace sw
                        WeatherState& weather, Inventory* pInventory, const hashed_string& regionID, float32 regionBaseTemperature, const AIPerceptionSettings& sight,
                        WesternSurvival&& survival );
 
-        [[nodiscard]] bool commitCrime( const WesternDeed& deed, const vector<LawWitness>& listCandidate );
-        [[nodiscard]] bool hunt( const WesternDeed& deed );
+        [[nodiscard]] bool commitCrime( const WesternInteraction& deed, const vector<LawWitness>& listCandidate );
+        [[nodiscard]] bool hunt( const WesternInteraction& deed );
         [[nodiscard]] bool skinCarcasses();
         [[nodiscard]] bool sellPelts();
         [[nodiscard]] bool sellCarcasses();

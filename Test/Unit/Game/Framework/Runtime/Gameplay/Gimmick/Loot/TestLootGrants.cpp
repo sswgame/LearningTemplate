@@ -163,7 +163,7 @@ SW_TEST_CASE( LootGrantTest, ChestOpensOnceForWhoUsesIt )
     def._id = hashed_string( "open" );
     pInteractable->setDefinition( def );
     TestLootGrantsInternal::setSingleChoice( *pBox, hashed_string( "Gem" ), 2 );
-    TestLootGrantsInternal::setBoxField( *pBox, "_openBy", ItemBoxOpenBy::Use );
+    TestLootGrantsInternal::setBoxField( *pBox, "_openBy", ItemBoxOpenKind::Use );
     TestLootGrantsInternal::setBoxField( *pBox, "_maxOpenCount", int32{ 1 } );
     manager.beginPlay();
 
@@ -245,7 +245,7 @@ SW_TEST_CASE( LootGrantTest, GatheringRunsOnTheCompletedInteraction )
     InteractableComponent* pInteractable  = pHerb->addComponent<InteractableComponent>();
     ItemBoxComponent*      pBox           = pHerb->addComponent<ItemBoxComponent>();
     TestLootGrantsInternal::setSingleChoice( *pBox, hashed_string( "Leaf" ), 2 );
-    TestLootGrantsInternal::setBoxField( *pBox, "_openBy", ItemBoxOpenBy::Use );
+    TestLootGrantsInternal::setBoxField( *pBox, "_openBy", ItemBoxOpenKind::Use );
     TestLootGrantsInternal::setBoxField( *pBox, "_openCountPerRespawn", int32{ 2 } );
     InteractionDef def;
     def._id = hashed_string( "gather" );
@@ -276,7 +276,7 @@ SW_TEST_CASE( LootGrantTest, SameFrameDoubleCompletionGrantsOnce )
     InteractableComponent* pInteractable        = pHerb->addComponent<InteractableComponent>();
     ItemBoxComponent*      pBox                 = pHerb->addComponent<ItemBoxComponent>();
     TestLootGrantsInternal::setSingleChoice( *pBox, hashed_string( "Leaf" ), 2 );
-    TestLootGrantsInternal::setBoxField( *pBox, "_openBy", ItemBoxOpenBy::Use );
+    TestLootGrantsInternal::setBoxField( *pBox, "_openBy", ItemBoxOpenKind::Use );
     TestLootGrantsInternal::setBoxField( *pBox, "_openCountPerRespawn", int32{ 3 } );
     InteractionDef def;
     def._id = hashed_string( "gather" );

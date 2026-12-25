@@ -22,7 +22,7 @@ namespace
 
         WeaponCatalog     _weapons{};
         ProjectileCatalog _projectiles{};
-        SquadSetup        _setup{};
+        SquadBattleDef        _setup{};
         SquadBattle       _battle{};
 
         /** @brief 소총 한 종류와 분대원 @p memberCount 명(버스트 단계 1, 2, 3 …), 팔 하나와 코어를 가진 보스입니다. */

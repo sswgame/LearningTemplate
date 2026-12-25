@@ -268,8 +268,8 @@ namespace sw
             { ".mechs.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `MechCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.mechs.xml` 은 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         MechCatalog();
 

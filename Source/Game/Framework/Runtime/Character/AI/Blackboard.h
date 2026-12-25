@@ -29,7 +29,7 @@ namespace sw
         Int,
         Bool,
         Vector,
-        Object ///< 오브젝트나 유닛의 id. 핸들을 하나로 묶은 값이다(`SlotHandle::packed` 등)
+        Object ///< 오브젝트나 유닛의 id. 핸들을 하나로 묶은 값이다(`SlotHandle::getPacked` 등)
     };
 
     /** @brief 값 하나입니다. 종류에 맞는 필드만 씁니다. */
@@ -68,14 +68,14 @@ namespace sw
     class Blackboard;
 
     /** @brief 조건(`blackboard` · `hasBlackboard`)이 읽는 칸입니다. */
-    struct BlackboardSlot
+    struct BlackboardContextKey
     {
         using Type                      = const Blackboard;
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "BBRD" );
     };
 
     /** @brief 동작이 쓰는 칸입니다. */
-    struct BlackboardWriteSlot
+    struct BlackboardWriteContextKey
     {
         using Type                      = Blackboard;
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "BBWR" );

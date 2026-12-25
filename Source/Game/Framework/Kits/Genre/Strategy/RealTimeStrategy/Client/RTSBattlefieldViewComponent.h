@@ -60,8 +60,8 @@ namespace sw
         void onBeginPlay() override;
 
         /** @brief 유닛 주인(또는 자원 종류)과 선택 여부의 색 인스턴스입니다. 아직 없으면 비어 있습니다. */
-        const shared_ptr<MaterialInstance>& findUnitLook( const RTSUnit& unit, bool bSelected ) const;
-        /** @brief `findUnitLook` 이 곱하는 색입니다(임포스터 카드의 색 — 머티리얼 인스턴스가 카드 셰이더와 다르다). */
+        const shared_ptr<MaterialInstance>& findUnitVisual( const RTSUnit& unit, bool bSelected ) const;
+        /** @brief `findUnitVisual` 이 곱하는 색입니다(임포스터 카드의 색 — 머티리얼 인스턴스가 카드 셰이더와 다르다). */
         SRGBColor computeUnitTint( const RTSUnit& unit, bool bSelected ) const;
 
     protected:

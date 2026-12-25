@@ -9,9 +9,9 @@
 #include "Engine/Animation/Notify/AnimationNotifyComponent.h"
 #include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Character/Hit/RagdollComponent.h"
-#include "Engine/World/Character/Socket/SocketBindingComponent.h"
+#include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
 #include "Engine/World/Character/Socket/SocketSetComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -90,7 +90,7 @@ namespace sw
         pFloorBody->setBodyType( PhysicsBodyType::Static );
         pFloorBody->setLayer( hashed_string( "Static" ) );
         pFloorBody->setMaterial( hashed_string( "Stone" ) );
-        pFloorMesh->setMesh( PrimitiveMeshBuilder::createPlane( 16 ) );
+        pFloorMesh->setMesh( PrimitiveMeshBuilder::createBuiltinPlane( 16 ) );
         pFloorMesh->setLocalScale( float3{ 12.0f, 1.0f, 12.0f } );
         outListObject.push_back( pFloor->getHandle() );
 
@@ -103,7 +103,7 @@ namespace sw
         GameObject*         pSword     = pObjects->createGameObject( hashed_string( "CombatSword" ) );
         RigidBodyComponent* pSwordBody = pSword->addComponent<RigidBodyComponent>();
         MeshComponent*      pSwordMesh = pSword->addComponent<MeshComponent>();
-        pSword->addComponent<SocketBindingComponent>();
+        pSword->addComponent<SocketAttachmentComponent>();
         PhysicsShapeDesc3D blade;
         blade._halfExtents   = float3{ 0.08f, 0.62f, 0.04f };
         blade._localPosition = float3{ 0.0f, 0.42f, 0.0f };
@@ -126,14 +126,14 @@ namespace sw
 
     void StressTestCombatComponent::followHandSocket( GameObject& enemy, GameObject& sword ) const
     {
-        SocketBindingComponent* pBinding = sword.getComponent<SocketBindingComponent>();
-        SkeletalMeshComponent*  pUnit    = enemy.getComponent<SkeletalMeshComponent>();
-        float4x4                hand;
-        const bool              bHandUnavailable = pBinding == nullptr || pUnit == nullptr || pUnit->findBoneModelTransform( hashed_string( StressTestCombatComponentInternal::kHandSocket ), hand ) == false;
+        SocketAttachmentComponent* pBinding = sword.getComponent<SocketAttachmentComponent>();
+        SkeletalMeshComponent*     pUnit    = enemy.getComponent<SkeletalMeshComponent>();
+        float4x4                   hand;
+        const bool                 bHandUnavailable = pBinding == nullptr || pUnit == nullptr || pUnit->findBoneModelTransform( hashed_string( StressTestCombatComponentInternal::kHandSocket ), hand ) == false;
         if ( bHandUnavailable )
             return;
         // 유닛이 적의 루트이므로 모델 공간이 곧 루트 기준입니다. 아직 붙지 않았다면 붙이고, 이미 붙어 있다면 바뀐 손 위치만 넘깁니다.
-        if ( pBinding->getState() == SocketBindingState::Bound && pBinding->getHolder() == enemy.getHandle() )
+        if ( pBinding->getState() == SocketBindingState::Attached && pBinding->getHolder() == enemy.getHandle() )
             pBinding->updateSocketTransform( hand );
         else if ( _stage < 3 )
             (void)pBinding->attachToSocket( &enemy, hashed_string( StressTestCombatComponentInternal::kHandSocket ), hand ); // 못 붙이면 바인딩이 그대로이고 다음 갱신이 다시 붙인다
@@ -149,15 +149,15 @@ namespace sw
         HitInfo      hit;
         if ( bFatal == false )
         {
-            if ( CharacterRayHit::traceWeaponHit( manager, muzzle, float3{ 0.0f, 0.0f, 1.0f }, 10.0f, 0xFFFFFFFFu, &getOwner(), 20.0f, 40.0f, false, hit ) )
+            if ( CharacterHitResult::traceWeaponHit( manager, muzzle, float3{ 0.0f, 0.0f, 1.0f }, 10.0f, 0xFFFFFFFFu, &getOwner(), 20.0f, 40.0f, false, hit ) )
             {
                 SW_LOG_INFO_ID( "StressTestCombat.THitZoneX", "[StressTestCombat] t=%# hit '%#' zone '%#' x%# (body %#)", _elapsed, pBone, hit._zone.c_str(), hit._damageMultiplier,
                                 hit._bodyIndex.has_value() ? to_string( *hit._bodyIndex ).c_str() : "none" );
             }
             return;
         }
-        CharacterRayHit rayHit;
-        if ( CharacterRayHit::raycast3D( manager, muzzle, float3{ 0.0f, 0.0f, 1.0f }, 10.0f, 0xFFFFFFFFu, 0, rayHit ) == false || rayHit._pObject == nullptr )
+        CharacterHitResult rayHit;
+        if ( CharacterHitResult::raycast3D( manager, muzzle, float3{ 0.0f, 0.0f, 1.0f }, 10.0f, 0xFFFFFFFFu, 0, rayHit ) == false || rayHit._pObject == nullptr )
             return;
         hit._pInstigator = &getOwner();
         hit._body        = rayHit._body;
@@ -166,8 +166,8 @@ namespace sw
         hit._direction   = float3{ 0.0f, 0.0f, 1.0f };
         hit._damage      = 100.0f;
         hit._impulse     = 180.0f;
-        CharacterRayHit::resolveHitZone( *rayHit._pObject, rayHit._body, hit );
-        CharacterRayHit::deliverFatalHit( *rayHit._pObject, hit );
+        CharacterHitResult::resolveHitZone( *rayHit._pObject, rayHit._body, hit );
+        CharacterHitResult::deliverFatalHit( *rayHit._pObject, hit );
         // 맞음 사건 없이 쓰러뜨리니 충격은 래그돌에 직접 준다(치명 사건은 충격을 주지 않는다). 벤치 기록이 바뀌지 않게 바디 가운데에 준다.
         RagdollComponent* const pRagdoll = rayHit._pObject->getComponent<RagdollComponent>();
         if ( pRagdoll != nullptr && hit._bodyIndex.has_value() )
@@ -208,7 +208,7 @@ namespace sw
             else if ( combat._stage == 2 && combat._frame >= 180 )
             {
                 combat.shootAt( manager, *pEnemyObject, "chest", true );
-                SocketBindingComponent* pBinding = pSwordObject->getComponent<SocketBindingComponent>();
+                SocketAttachmentComponent* pBinding = pSwordObject->getComponent<SocketAttachmentComponent>();
                 if ( pBinding != nullptr && pBinding->release( SocketReleaseMode::Physics, float3{ 1.2f, 2.0f, -1.0f } ) )
                     SW_LOG_INFO_ID( "StressTestCombat.TSwordReleasedPhysics", "[StressTestCombat] t=%# sword released from '%#' to physics", combat._elapsed, StressTestCombatComponentInternal::kHandSocket );
                 combat._stage = 3;
@@ -216,7 +216,7 @@ namespace sw
             else if ( combat._stage == 3 && combat._frame >= 900 )
             {
                 RagdollComponent* pRagdoll        = pEnemyObject->getComponent<RagdollComponent>();
-                const bool        bRagdollSettled = pRagdoll != nullptr && pRagdoll->isAsleep() && pRagdoll->startGetUp();
+                const bool        bRagdollSettled = pRagdoll != nullptr && pRagdoll->isSleeping() && pRagdoll->startGetUp();
                 if ( bRagdollSettled )
                     SW_LOG_INFO_ID( "StressTestCombat.TRagdollSettledGet", "[StressTestCombat] t=%# ragdoll settled -> get up", combat._elapsed );
                 combat._stage = 4;

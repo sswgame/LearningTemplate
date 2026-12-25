@@ -50,7 +50,7 @@ namespace sw
     public:
         explicit SpriteAnimatorLODClient( SpriteAnimatorComponent& owner );
 
-        [[nodiscard]] bool findAnimationLODBounds( float3& outCenter, float32& outRadius ) const override;
+        [[nodiscard]] bool tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const override;
         bool               isRendered() const override;
         uint32             getSignificanceFramePeriod() const override;
         void               applyAnimationLOD( const AnimationLODState& state ) override;

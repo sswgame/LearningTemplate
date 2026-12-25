@@ -35,12 +35,12 @@ def _clang_format_file_name() -> str:
     return _CLANG_FORMAT_WIN if is_windows_host() else _CLANG_FORMAT_POSIX
 
 
-def pinned_clang_format_version() -> str:
+def _pinned_clang_format_version() -> str:
     """SearchPaths.json 이 고정한 clang-format 버전입니다(필수 키 — 없으면 KeyError)."""
     return str(load_search_paths()[KEY_CLANG_FORMAT_VERSION]).strip()
 
 
-def clang_format_version_of(path: Path | str) -> str:
+def _clang_format_version_of(path: Path | str) -> str:
     """`clang-format --version` 이 찍는 버전 문자열을 뽑습니다. 못 뜨면 빈 문자열."""
     completed = run_process([path, "--version"], timeout_seconds=20)
     if not completed.succeeded:
@@ -51,7 +51,7 @@ def clang_format_version_of(path: Path | str) -> str:
     return ""
 
 
-def find_clang_format_path(llvm_path: str = "") -> str:
+def _find_clang_format_path(llvm_path: str = "") -> str:
     """
     고정 버전으로 설치해 둔 clang-format 을 찾습니다 (주어진 LLVM 경로, 그다음 Tools/LLVM/bin).
 
@@ -61,7 +61,7 @@ def find_clang_format_path(llvm_path: str = "") -> str:
     "정해진 것" 을 써야 두 PC 의 커밋이 서로를 되돌리지 않는다.
     """
     name = _clang_format_file_name()
-    want = pinned_clang_format_version()
+    want = _pinned_clang_format_version()
 
     list_candidate: list[Path] = []
     if llvm_path:
@@ -69,7 +69,7 @@ def find_clang_format_path(llvm_path: str = "") -> str:
     list_candidate.append(resolve_tools_subdir(KEY_LLVM_TOOLS_SUBDIR, load_search_paths()) / "bin" / name)
 
     for candidate in list_candidate:
-        if candidate.is_file() and clang_format_version_of(candidate) == want:
+        if candidate.is_file() and _clang_format_version_of(candidate) == want:
             return normalize_path(candidate)
     return ""
 
@@ -122,17 +122,17 @@ def ensure_clang_format(llvm_path: str = "", *, allow_download: bool = True) -> 
     Returns:
         clang-format 실행 파일의 절대 경로. 고정본을 찾지도 설치하지도 못하면 RuntimeError.
     """
-    if found := find_clang_format_path(llvm_path):
+    if found := _find_clang_format_path(llvm_path):
         return found
 
-    version = pinned_clang_format_version()
+    version = _pinned_clang_format_version()
     if not version:
         raise RuntimeError(f"[ClangFormat] SearchPaths 의 {KEY_CLANG_FORMAT_VERSION} 이 비어 있습니다")
 
     if allow_download:
         dest_bin = resolve_tools_subdir(KEY_LLVM_TOOLS_SUBDIR, load_search_paths()) / "bin"
         if _install_clang_format_from_wheel(_download_clang_format_wheel(version), dest_bin):
-            if found := find_clang_format_path(llvm_path):
+            if found := _find_clang_format_path(llvm_path):
                 return found
             sys.stderr.write(f"[ClangFormat] 설치한 clang-format 이 {version} 이 아닙니다.\n")
 

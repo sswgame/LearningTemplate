@@ -216,11 +216,11 @@ namespace sw
                     bool             _bMax;
                     string_view      _label;
                 };
-                const Side listSide[] = {
+                const Side arrListSide[] = {
                     {&prop._minRangeExpr, false, "Min"},
                     {&prop._maxRangeExpr,  true, "Max"}
                 };
-                for ( const Side& side : listSide )
+                for ( const Side& side : arrListSide )
                 {
                     StringBuilder<constant::buffer::kMax256> resolved;
                     bool                                     bChanged = false;
@@ -291,7 +291,7 @@ namespace sw
              * @brief 타입 선언의 REFLECT_CONTAINER(Kind [, WrapperStem]) 를 조회합니다.
              * @return 어노테이션된 컨테이너 메타를 찾으면 true
              */
-            [[nodiscard]] static bool tryFindReflectContainer( const CXType type, ContainerKind& outKind, string& outWrapperStem )
+            [[nodiscard]] static bool tryGetReflectContainer( const CXType type, ContainerKind& outKind, string& outWrapperStem )
             {
                 const CXCursor declaration = findContainerDeclaration( type );
                 if ( clang_Cursor_isNull( declaration ) )
@@ -397,19 +397,19 @@ namespace sw
                 }
 
                 const string             spelling = CursorReader::takeString( clang_getTypeSpelling( type ) );
-                const ContainerTypeRule* rule     = session._containerTypeMap.match( spelling, session._typeNameMap );
+                const ContainerTypeRule* pRule    = session._containerTypeMap.match( spelling, session._typeNameMap );
 
                 ContainerKind kind = ContainerKind::None;
                 string        wrapperStem;
-                if ( tryFindReflectContainer( type, kind, wrapperStem ) )
+                if ( tryGetReflectContainer( type, kind, wrapperStem ) )
                     markContainer( *node, kind, wrapperStem, session );
-                else if ( rule != nullptr )
-                    markContainer( *node, rule->_kind, rule->_type, session );
+                else if ( pRule != nullptr )
+                    markContainer( *node, pRule->_kind, pRule->_type, session );
                 else
                     return node;
 
-                if ( rule != nullptr )
-                    node->_typeName = rule->_match;
+                if ( pRule != nullptr )
+                    node->_typeName = pRule->_match;
                 fillContainerArgs( *node, type, session );
                 return node;
             }
@@ -541,7 +541,7 @@ namespace sw
         // 컨테이너의 인자만 다시 짠다. 알려진 이름(`string` 은 `basic_string<utf8>`)의 인자를 벗기면 `string<char>` 같은 모르는 이름이 된다.
         ContainerKind kind = ContainerKind::None;
         string        wrapperStem;
-        const bool    bContainer    = session._containerTypeMap.match( outSpelling, session._typeNameMap ) != nullptr || PropertyResolverInternal::tryFindReflectContainer( resolved, kind, wrapperStem );
+        const bool    bContainer    = session._containerTypeMap.match( outSpelling, session._typeNameMap ) != nullptr || PropertyResolverInternal::tryGetReflectContainer( resolved, kind, wrapperStem );
         const int32   argumentCount = clang_Type_getNumTemplateArguments( resolved );
         if ( bContainer == false || argumentCount <= 0 )
             return bChanged;
@@ -576,7 +576,7 @@ namespace sw
             ContainerKind kind     = ContainerKind::None;
             string        wrapperStem;
             const CXType  named         = current.kind == CXType_Elaborated ? clang_Type_getNamedType( current ) : current;
-            const bool    bResolvedType = session._containerTypeMap.match( spelling, session._typeNameMap ) != nullptr || PropertyResolverInternal::tryFindReflectContainer( current, kind, wrapperStem ) ||
+            const bool    bResolvedType = session._containerTypeMap.match( spelling, session._typeNameMap ) != nullptr || PropertyResolverInternal::tryGetReflectContainer( current, kind, wrapperStem ) ||
                                           session._typeNameMap.isKnown( spelling ) || named.kind != CXType_Typedef;
             if ( bResolvedType )
             {

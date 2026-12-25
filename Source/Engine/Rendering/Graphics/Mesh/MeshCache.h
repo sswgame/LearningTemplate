@@ -17,7 +17,7 @@
 
 namespace sw
 {
-    class AssetLoadScope;
+    class ScopedAssetLoad;
     class IRHIDevice;
     class Mesh;
     struct MeshAssetData;
@@ -45,7 +45,7 @@ namespace sw
 
     private:
         /** @brief 읽은 내용으로 메시를 만듭니다(표에는 넣지 않는다). 구간 · LOD 가 정점과 맞지 않는 깨진 파일이면 nullptr 입니다. */
-        [[nodiscard]] shared_ptr<Mesh> createFromData( MeshAssetData&& data, AssetLoadScope& loadScope ) const;
+        [[nodiscard]] shared_ptr<Mesh> createFromData( MeshAssetData&& data, ScopedAssetLoad& loadScope ) const;
 
     private:
         friend class AssetLoadTable<MeshLoadPolicy>; // 캐시 적중은 읽지 않고 메시를 채워 `Ready` 로 만든다
@@ -90,7 +90,7 @@ namespace sw
         static MeshHandle request( string_view path, MeshCPUAccess cpuAccess );
 
         /**
-         * @brief 경로의 메시를 공유받습니다. `request` 와 같은 로드 작업을 기다립니다 — 아직 아무도 읽지 않았으면 이 스레드가 읽습니다(`ExecutionPlacement::CallingThread`).
+         * @brief 경로의 메시를 공유받습니다. `request` 와 같은 로드 작업을 기다립니다 — 아직 아무도 읽지 않았으면 이 스레드가 읽습니다(`TaskExecutionThread::CallingThread`).
          * @param cpuAccess `request` 와 같다
          * @return 읽을 수 없으면 nullptr 입니다.
          */
@@ -137,8 +137,8 @@ namespace sw
         AssetPin pinAsset( string_view relativePath ) override;
 
     private:
-        /** @brief `request` 와 `acquire` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(동기 API 는 이 자리에서 읽는다 — `ExecutionPlacement`). */
-        static MeshHandle requestWith( string_view path, MeshCPUAccess cpuAccess, ExecutionPlacement placement );
+        /** @brief `request` 와 `acquire` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(동기 API 는 이 자리에서 읽는다 — `TaskExecutionThread`). */
+        static MeshHandle requestWith( string_view path, MeshCPUAccess cpuAccess, TaskExecutionThread placement );
         /** @brief 메시에서 기하를 만든 위 층 캐시(엔진 범위의 `IMeshDerivedCache`)를 비웁니다. 걸린 것이 없으면(물리 없는 실행) 할 일이 없다. */
         static void invalidateDerivedCaches();
 

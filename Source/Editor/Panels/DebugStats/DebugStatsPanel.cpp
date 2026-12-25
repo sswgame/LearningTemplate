@@ -6,7 +6,7 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
@@ -67,28 +67,28 @@ namespace sw::editor
         const uint32 sectionIndex = _viewState._sectionIndex;
         EditorChrome::setNextItemWidthColumns( DebugStatsPanelInternal::kSectionColumns );
         // 섹션이 기본 목록 높이(8 줄)보다 많다 — 접힌 줄 없이 고르게 펼친다.
-        const EditorMenuScope combo = EditorWidgets::beginCombo( "##debugStatsSection", _viewState._listSection[sectionIndex].c_str(), ImGuiComboFlags_HeightLargest );
-        EditorAutomationMarks::record( "debugStats.section" );
+        const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##debugStatsSection", _viewState._listSection[sectionIndex].c_str(), ImGuiComboFlags_HeightLargest );
+        EditorAutomationTags::record( "debugStats.section" );
         if ( combo.isOpen() == false )
             return;
         for ( uint32 index = 0; index < static_cast<uint32>( _viewState._listSection.size() ); ++index )
         {
-            const EditorIDScope idScope( static_cast<int32>( index ) );
+            const ScopedEditorID idScope( static_cast<int32>( index ) );
             if ( EditorWidgets::drawSelectable( { _viewState._listSection[index].c_str(), index == sectionIndex } ) )
                 _viewModel.selectSection( index );
-            EditorAutomationMarks::recordFormat( "debugStats.section.%#", _viewState._listSection[index] );
+            EditorAutomationTags::recordFormat( "debugStats.section.%#", _viewState._listSection[index] );
         }
     }
 
     void DebugStatsPanel::drawExportButtons()
     {
-        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EditorDebugStats", "Export" ), SW_LOCKEY( "EditorDebugStats", "ExportTooltip" ) ) ) )
+        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EditorDebugStats", "Export" ), SW_LOCKEY( "EditorDebugStats", "ExportTooltip" ) ) ) )
             _viewModel.exportCSV();
-        EditorAutomationMarks::record( "debugStats.export" );
+        EditorAutomationTags::record( "debugStats.export" );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EditorDebugStats", "ExportHistory" ), SW_LOCKEY( "EditorDebugStats", "ExportHistoryTooltip" ) ) ) )
+        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EditorDebugStats", "ExportHistory" ), SW_LOCKEY( "EditorDebugStats", "ExportHistoryTooltip" ) ) ) )
             _viewModel.exportHistoryCSV();
-        EditorAutomationMarks::record( "debugStats.exportHistory" );
+        EditorAutomationTags::record( "debugStats.exportHistory" );
         if ( _viewState._exportStatus.empty() == false )
             ImGui::TextUnformatted( _viewState._exportStatus.c_str() );
     }
@@ -116,7 +116,7 @@ namespace sw::editor
         const bool        bClicked  = EditorWidgets::invisibleButton( "##debugStatsMap", EditorSize::measured( side, side ) );
         ImDrawList* const pDrawList = ImGui::GetWindowDrawList();
         pDrawList->AddRect( origin, ImVec2( origin.x + side, origin.y + side ), ImGui::GetColorU32( ImGuiCol_Border ) );
-        for ( const DebugStatsMapDot& dot : _viewState._listMapDot )
+        for ( const DebugStatsMapPoint& dot : _viewState._listMapDot )
         {
             const ImVec2 center( origin.x + dot._position._x * side, origin.y + dot._position._y * side );
             pDrawList->AddCircleFilled( center, DebugStatsPanelInternal::kDotRadius, ImGui::GetColorU32( dot._levelIndex == 0 ? ImGuiCol_Text : ImGuiCol_PlotHistogram ) );
@@ -137,7 +137,7 @@ namespace sw::editor
         }
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_Sortable | ImGuiTableFlags_SortTristate | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerH |
                                            ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoSavedSettings;
-        const EditorTableScope    table  = EditorWidgets::beginHeaderTable(
+        const ScopedEditorTable   table  = EditorWidgets::beginHeaderTable(
             "##debugStatsTable",
             { EditorTableColumn::stretch( SW_LOCKEY( "EditorDebugStats", "Line" ), DebugStatsPanelInternal::kLabelWeight ),
               EditorTableColumn::stretch( SW_LOCKEY( "EditorDebugStats", "Value" ), DebugStatsPanelInternal::kValueWeight ) },
@@ -164,11 +164,11 @@ namespace sw::editor
             for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
             {
                 const DebugStatsTableRow& row = _viewState._listRow[static_cast<size_t>( rowIndex )];
-                const EditorIDScope       idScope( rowIndex );
+                const ScopedEditorID      idScope( rowIndex );
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 const bool bClicked = EditorWidgets::drawSelectable( { row._label.c_str(), row._bSelected != SW_FALSE, EditorSelectableFlags::SpanAllColumns } );
-                EditorAutomationMarks::recordFormat( "debugStats.row.%#", row._label );
+                EditorAutomationTags::recordFormat( "debugStats.row.%#", row._label );
                 if ( bClicked )
                     (void)_viewModel.selectRow( static_cast<uint32>( rowIndex ) ); // 사라진 오브젝트면 다음 갱신에 줄이 빠진다
                 ImGui::TableNextColumn();

@@ -42,7 +42,7 @@ namespace sw
          */
         ActionResult runTutorialHint( ActionContext& context, const TutorialHintActionParams& params )
         {
-            const GameObject* const pTarget = context._world.find<ActionTargetSlot>();
+            const GameObject* const pTarget = context._world.find<ActionTargetContextKey>();
             if ( params._text.empty() || pTarget == nullptr )
                 return ActionResult::Failed;
             const UserSettingsSubsystem* pSettings = game::findSubsystem<UserSettingsSubsystem>();

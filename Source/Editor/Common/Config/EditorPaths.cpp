@@ -35,7 +35,7 @@ namespace sw::editor
              *          사용자의 State/Editor 에 남아 다음 실행(사람 · 다른 시나리오)이 그 상태로 시작했다. 실행 뿌리(`ProcessRoots::_run`)가 실행마다 새 폴더라 비우지 않고,
              *          동시에 도는 App 끼리 겹치지 않는다. 리로드 · 백엔드 교체로 다시 선 인스턴스는 같은 폴더를 이어 쓴다(자동 저장 세션 폴더 · 레이아웃).
              */
-            static AbsolutePath ensureStateFolder( AbsolutePath folder )
+            static AbsolutePath getOrCreateStateFolder( AbsolutePath folder )
             {
                 (void)FileUtil::ensureFolderExists( folder );
                 return folder;
@@ -86,10 +86,10 @@ namespace sw::editor
         // `gv_editorStateDir` 는 디스크 경로 변수라 값을 받을 때 이미 절대로 풀었다(R5) — 여기서 다시 풀지 않는다.
         const AbsolutePath variableDir = gv_editorStateDir.getPath();
         if ( variableDir.empty() == false )
-            return EditorPathsInternal::ensureStateFolder( variableDir );
+            return EditorPathsInternal::getOrCreateStateFolder( variableDir );
         const ProcessRoots& roots = ProcessRoots::get();
-        return EditorPathsInternal::ensureStateFolder( editor::getSubsystem<CommandLine>().isAutomatedRun() ? roots._run.join( EditorPathsInternal::kRunStateFolder )
-                                                                                                            : roots._state.join( config::kDirEditorState ) );
+        return EditorPathsInternal::getOrCreateStateFolder( editor::getSubsystem<CommandLine>().isAutomatedRun() ? roots._run.join( EditorPathsInternal::kRunStateFolder )
+                                                                                                                 : roots._state.join( config::kDirEditorState ) );
     }
 
     AbsolutePath EditorPaths::resolveEditorStateFile( const utf8* pFileName )

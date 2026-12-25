@@ -5,7 +5,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Commands/Asset/EditorDataTableCommands.h"
+#include "Editor/Common/Commands/Asset/EditorLocalizationCommands.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
@@ -469,7 +469,7 @@ SW_TEST_CASE( DataTableViewModelTest, ConfirmedTranslationIsSavedAsCurrent )
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
     CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
-    SW_REQUIRE_TRUE( EditorDataTableCommands::loadLocalizationProject( projectPath.str(), model.editSheet() ) );
+    SW_REQUIRE_TRUE( EditorLocalizationCommands::loadLocalizationProject( projectPath.str(), model.editSheet() ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, model.getSheet()._listRecord.size() );
     SW_REQUIRE_TRUE( model.getSheet()._listRecord[0]._listState[0] == TranslationState::Stale );
 
@@ -479,7 +479,7 @@ SW_TEST_CASE( DataTableViewModelTest, ConfirmedTranslationIsSavedAsCurrent )
     SW_EXPECT_FALSE( model.isLocalizationDirty() );
 
     LocalizationSheet saved;
-    SW_REQUIRE_TRUE( EditorDataTableCommands::loadLocalizationProject( projectPath.str(), saved ) );
+    SW_REQUIRE_TRUE( EditorLocalizationCommands::loadLocalizationProject( projectPath.str(), saved ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, saved._listRecord.size() );
     SW_EXPECT_TRUE( saved._listRecord[0]._listState[0] == TranslationState::Current );
     SW_EXPECT_TRUE( saved._listRecord[0]._listTranslation[0] == "글" );
@@ -499,7 +499,7 @@ SW_TEST_CASE( DataTableViewModelTest, FailedTranslationWriteRollsBackTheSourceTa
     SW_REQUIRE_TRUE( FileUtil::writeFile( tablePath, tableText ).has_value() );
 
     LocalizationSheet sheet;
-    SW_REQUIRE_TRUE( EditorDataTableCommands::loadLocalizationProject( projectPath.str(), sheet ) );
+    SW_REQUIRE_TRUE( EditorLocalizationCommands::loadLocalizationProject( projectPath.str(), sheet ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, sheet._listRecord.size() );
     sheet._listRecord[0]._source             = "New";
     sheet._listRecord[0]._listTranslation[0] = "글"; // 없던 번역 표를 새로 쓰게 한다
@@ -509,8 +509,8 @@ SW_TEST_CASE( DataTableViewModelTest, FailedTranslationWriteRollsBackTheSourceTa
     SW_EXPECT_LOG( "File.WriteRefused" );
     SW_EXPECT_LOG( "AssetIdentity.WriteFailed" );
     SW_EXPECT_LOG( "EditorFileTransaction.WriteFailed" );
-    SW_EXPECT_LOG( "EditorDataTableCommands.SaveRolledBack" );
-    SW_EXPECT_FALSE( EditorDataTableCommands::saveLocalizationProject( writer, sheet ) );
+    SW_EXPECT_LOG( "EditorLocalizationCommands.SaveRolledBack" );
+    SW_EXPECT_FALSE( EditorLocalizationCommands::saveLocalizationProject( writer, sheet ) );
     SW_EXPECT_TRUE( sheet._listRecord[0]._bModified ); // 다시 저장할 수 있게 고친 표시가 남는다
 
     string afterText;
@@ -534,8 +534,8 @@ SW_TEST_CASE( DataTableViewModelTest, RecordWithUnknownTableIsNotSaved )
     record._listState.push_back( TranslationState::Missing );
     record._bModified = true;
 
-    SW_EXPECT_LOG( "EditorDataTableCommands.RecordOutOfShape" );
-    SW_EXPECT_FALSE( EditorDataTableCommands::saveLocalizationProject( writer, sheet ) );
+    SW_EXPECT_LOG( "EditorLocalizationCommands.RecordOutOfShape" );
+    SW_EXPECT_FALSE( EditorLocalizationCommands::saveLocalizationProject( writer, sheet ) );
     SW_EXPECT_FALSE( FileUtil::exists( sheet._listTablePath[0] ) );
 }
 
@@ -593,13 +593,13 @@ SW_TEST_CASE( DataTableViewModelTest, TranslationLengthCountsCharactersNotBytes 
 SW_TEST_CASE( DataTableViewModelTest, ToolFinishWithUnsavedEditsIsAConflict )
 {
     using Tool   = DataTableViewModel::LocalizationTool;
-    using Finish = DataTableViewModel::LocalizationToolFinish;
-    SW_EXPECT_TRUE( DataTableViewModel::decideToolFinish( Tool::GatherText, false ) == Finish::Reload );
-    SW_EXPECT_TRUE( DataTableViewModel::decideToolFinish( Tool::ImportPo, false ) == Finish::Reload );
-    SW_EXPECT_TRUE( DataTableViewModel::decideToolFinish( Tool::GatherText, true ) == Finish::Conflict );
-    SW_EXPECT_TRUE( DataTableViewModel::decideToolFinish( Tool::ImportPo, true ) == Finish::Conflict );
-    SW_EXPECT_TRUE( DataTableViewModel::decideToolFinish( Tool::CheckText, true ) == Finish::Keep ); // 표를 고치지 않는 도구다
-    SW_EXPECT_TRUE( DataTableViewModel::decideToolFinish( Tool::ExportPo, false ) == Finish::Keep );
+    using Finish = DataTableViewModel::LocalizationReloadResult;
+    SW_EXPECT_TRUE( DataTableViewModel::computeReloadResult( Tool::GatherText, false ) == Finish::Reload );
+    SW_EXPECT_TRUE( DataTableViewModel::computeReloadResult( Tool::ImportPo, false ) == Finish::Reload );
+    SW_EXPECT_TRUE( DataTableViewModel::computeReloadResult( Tool::GatherText, true ) == Finish::Conflict );
+    SW_EXPECT_TRUE( DataTableViewModel::computeReloadResult( Tool::ImportPo, true ) == Finish::Conflict );
+    SW_EXPECT_TRUE( DataTableViewModel::computeReloadResult( Tool::CheckText, true ) == Finish::Keep ); // 표를 고치지 않는 도구다
+    SW_EXPECT_TRUE( DataTableViewModel::computeReloadResult( Tool::ExportPo, false ) == Finish::Keep );
 }
 
 // 결함: 읽기가 도는 사이 다른 프로젝트를 고르면 앞 프로젝트의 표를 받아, 콤보와 표 · 저장 대상이 어긋났다.
@@ -676,7 +676,7 @@ SW_TEST_CASE( DataTableViewModelTest, GameDataListNamesThePackOfEachTable )
         SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( dataFolder ).has_value() );
         SW_REQUIRE_TRUE( FileUtil::writeFile( dataFolder.join( "flags.xml" ), "<Flags/>" ).has_value() );
         vector<GameDataFileEntry> listEntry;
-        SW_REQUIRE_TRUE( EditorDataTableCommands::collectGameDataFiles( dataFolder, listEntry ) );
+        SW_REQUIRE_TRUE( EditorLocalizationCommands::collectGameDataFiles( dataFolder, listEntry ) );
         SW_REQUIRE_EQUAL( size_t{ 1 }, listEntry.size() );
         listLabel.push_back( listEntry.front()._label );
     }

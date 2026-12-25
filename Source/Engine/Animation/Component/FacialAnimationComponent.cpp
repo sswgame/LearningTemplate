@@ -16,8 +16,8 @@
 #include "Engine/Animation/Facial/FacialRig.h"
 #include "Engine/Animation/Facial/LiveLinkFaceLayout.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Audio/Interface/IMonoAudioDecoder.h"
 #include "Engine/Audio/Interface/ISoundPlayer.h"
-#include "Engine/Audio/Interface/IVoiceDecoder.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
@@ -29,7 +29,7 @@
 namespace sw
 {
     /** @brief 워커가 푸는 음성 하나입니다. 컴포넌트와 작업이 함께 쥐어, 컴포넌트가 먼저 사라지거나 다른 말을 시작해도 작업은 제 칸에만 쓴다. */
-    struct VoiceDecodeJob
+    struct SpeechDecodeJob
     {
         AssetID         _assetID{};
         vector<float32> _listSample{};
@@ -40,7 +40,7 @@ namespace sw
 
     namespace
     {
-        struct FacialAnimationInternal
+        struct FacialAnimationComponentInternal
         {
             /** @brief 이름들을 그리는 메시의 타깃 번호로 바꿉니다(없으면 없음 — 검증 `FacialRig::validate` 가 이미 알렸고 적용이 건너뛴다). */
             static void mapTargets( const SkeletalMeshComponent& skeletalMesh, const vector<FacialPose>& listPose, vector<vector<optional<uint32>>>& outListPoseIndex )
@@ -151,7 +151,7 @@ namespace sw
         , _listLiveInput{}
         , _liveInputGeneration{ 0 }
         , _pLiveSource{ nullptr }
-        , _liveSourceSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<const LiveLinkFaceSource*>::ReleaseFunction, &FacialAnimationComponent::detachLiveSource, this ) }
+        , _liveSourceSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<const LiveLinkFaceSource*>::ReleaseFunction, &FacialAnimationComponent::unregisterLiveSource, this ) }
         , _listExpressionTarget{}
         , _listVisemeTarget{}
         , _listBlinkTarget{}
@@ -205,7 +205,7 @@ namespace sw
         if ( isAnimationActive() == false )
             loadRig();
         linkToUnit();
-        _blinkTimer.start( FacialAnimationInternal::pickBetween( getFacialRig().getBlink()._minInterval, getFacialRig().getBlink()._maxInterval, _random.nextFloat() ) );
+        _blinkTimer.start( FacialAnimationComponentInternal::pickBetween( getFacialRig().getBlink()._minInterval, getFacialRig().getBlink()._maxInterval, _random.nextFloat() ) );
     }
 
     void FacialAnimationComponent::onEndPlay()
@@ -294,7 +294,7 @@ namespace sw
         return _liveSourceSubscriptions.issue( pSource );
     }
 
-    void FacialAnimationComponent::detachLiveSource( const LiveLinkFaceSource* pSource )
+    void FacialAnimationComponent::unregisterLiveSource( const LiveLinkFaceSource* pSource )
     {
         if ( _pLiveSource != pSource )
             return;
@@ -381,13 +381,13 @@ namespace sw
     bool FacialAnimationComponent::startVoiceDecode( const AssetID& assetID )
     {
         // 음성 디코드는 오디오의 창구다 — 오디오를 짓지 않는 구성(전용 서버)은 트랙만 쓴다.
-        IVoiceDecoder* pDecoder = IVoiceDecoder::find();
+        IMonoAudioDecoder* pDecoder = IMonoAudioDecoder::find();
         if ( pDecoder == nullptr || AssetIO::hasAsset( assetID ) == false )
             return false;
         // 음성 클립 하나의 디코드는 수 ms 라 게임 스레드에서 풀지 않는다(언리얼 `FAsyncAudioDecompress`)
-        shared_ptr<VoiceDecodeJob> pJob = make_shared<VoiceDecodeJob>();
-        pJob->_assetID                  = assetID;
-        TaskHandle task                 = engine::getSubsystem<TaskSubsystem>().emplaceTask( "VoiceDecode", SW_DELEGATE_LAMBDA( TaskDelegate, [pDecoder, pJob]()
+        shared_ptr<SpeechDecodeJob> pJob = make_shared<SpeechDecodeJob>();
+        pJob->_assetID                   = assetID;
+        TaskHandle task                  = engine::getSubsystem<TaskSubsystem>().emplaceTask( "VoiceDecode", SW_DELEGATE_LAMBDA( TaskDelegate, [pDecoder, pJob]()
         {
             pJob->_bDecoded = pDecoder->decodeMono( pJob->_assetID, pJob->_listSample, pJob->_sampleRate );
             pJob->_bDone.store( true, std::memory_order_release );
@@ -411,7 +411,7 @@ namespace sw
     {
         if ( _pVoiceDecode == nullptr || _pVoiceDecode->_bDone.load( std::memory_order_acquire ) == false )
             return;
-        const shared_ptr<VoiceDecodeJob> pJob = std::move( _pVoiceDecode );
+        const shared_ptr<SpeechDecodeJob> pJob = std::move( _pVoiceDecode );
         if ( pJob->_bDecoded == false )
         {
             _bSpeaking = SW_FALSE; // 입만 멈춘다 — 이미 낸 소리는 입 해석 실패와 무관하다
@@ -496,7 +496,7 @@ namespace sw
                 if ( _blinkElapsed >= blinkDuration )
                 {
                     _blinkElapsed = -1.0f;
-                    _blinkTimer.start( FacialAnimationInternal::pickBetween( blink._minInterval, blink._maxInterval, _random.nextFloat() ) ); // 간격은 깜빡임이 끝난 뒤부터 잰다
+                    _blinkTimer.start( FacialAnimationComponentInternal::pickBetween( blink._minInterval, blink._maxInterval, _random.nextFloat() ) ); // 간격은 깜빡임이 끝난 뒤부터 잰다
                 }
             }
             else
@@ -505,7 +505,7 @@ namespace sw
                 if ( _blinkTimer.isActive() == false )
                     _blinkElapsed = 0.0f;
             }
-            _blinkAmount = FacialAnimationInternal::computeBlinkAmount( _blinkElapsed, blink._duration );
+            _blinkAmount = FacialAnimationComponentInternal::computeBlinkAmount( _blinkElapsed, blink._duration );
         }
         else
         {
@@ -522,7 +522,7 @@ namespace sw
             {
                 const float32 amplitude = gaze._saccadeAmplitude.radians();
                 _saccadeOffset          = float2{ ( _random.nextFloat() * 2.0f - 1.0f ) * amplitude, ( _random.nextFloat() * 2.0f - 1.0f ) * amplitude };
-                _saccadeTimer.restart( FacialAnimationInternal::pickBetween( gaze._saccadeMinInterval, gaze._saccadeMaxInterval, _random.nextFloat() ) ); // 늦음을 다음 간격에서 뺀다
+                _saccadeTimer.restart( FacialAnimationComponentInternal::pickBetween( gaze._saccadeMinInterval, gaze._saccadeMaxInterval, _random.nextFloat() ) ); // 늦음을 다음 간격에서 뺀다
             }
         }
         else
@@ -560,8 +560,8 @@ namespace sw
         }
         (void)getFacialRig().validate( listMorphTargetName, *pSkeleton, _facialRigPath.empty() ? string_view( "(runtime rig)" ) : string_view( _facialRigPath ) );
 
-        FacialAnimationInternal::mapTargets( skeletalMesh, getFacialRig().getExpressions(), _listExpressionTarget );
-        FacialAnimationInternal::mapTargets( skeletalMesh, getFacialRig().getVisemes(), _listVisemeTarget );
+        FacialAnimationComponentInternal::mapTargets( skeletalMesh, getFacialRig().getExpressions(), _listExpressionTarget );
+        FacialAnimationComponentInternal::mapTargets( skeletalMesh, getFacialRig().getVisemes(), _listVisemeTarget );
         _listBlinkTarget.clear();
         for ( const hashed_string& target : getFacialRig().getBlink()._listTarget )
         {
@@ -755,9 +755,9 @@ namespace sw
             float3         desired     = float3::transformVector( _lookAtModel - eyePosition, toParent );
             if ( desired.getLengthSquared() <= MathUtil::kEpsilon )
                 continue;
-            desired                         = float3::transform( desired.normalize(), saccade );
+            desired                         = float3::transform( desired.normalized(), saccade );
             const quaternion localRotation  = pRotation[boneIndex];
-            const float3     currentForward = float3::transform( gaze._forwardAxis, localRotation ).normalize();
+            const float3     currentForward = float3::transform( gaze._forwardAxis, localRotation ).normalized();
             const quaternion delta          = quaternion::rotateTowards( quaternion::Identity, quaternion::fromToRotation( currentForward, desired ), maxAngle );
             pRotation[boneIndex]            = quaternion::concatenate( localRotation, delta ).normalize();
         }

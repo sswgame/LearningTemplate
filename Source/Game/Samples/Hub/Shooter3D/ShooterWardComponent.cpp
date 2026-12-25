@@ -273,7 +273,7 @@ namespace sw
         if ( _finisher.canFinish( ratio, _guardianHealth.isPoiseBroken(), distance ) == false )
             return;
         _guardianHealth.kill();
-        pGuardian->getOwner().setActive( false ); // 태그로 세는 라디오 잡음(ProximityStaticComponent)이 함께 멎는다
+        pGuardian->getOwner().setActive( false ); // 태그로 세는 라디오 잡음(ThreatProximityComponent)이 함께 멎는다
         ++_finisherCount;
     }
 

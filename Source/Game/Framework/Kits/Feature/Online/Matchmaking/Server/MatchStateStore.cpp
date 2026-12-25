@@ -5,7 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/ByteReader.h"
 
-#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerAgent.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerRoster.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
@@ -162,7 +162,7 @@ namespace sw
     {
     }
 
-    void MatchStateStore::initialize( ServiceStore* pStore, uint64 serverID, const MatchStatePolicy& policy, const MatchServerAgent* pAgent )
+    void MatchStateStore::initialize( ServiceStore* pStore, uint64 serverID, const MatchStateSettings& policy, const MatchServerRoster* pAgent )
     {
         SW_ASSERT( pStore != nullptr );
         _pStore = pStore;
@@ -223,7 +223,7 @@ namespace sw
 
     uint64 MatchStateStore::findMatchID( AccountID accountID ) const
     {
-        const MatchSeat* const pSeat = _pAgent != nullptr ? _pAgent->findSeat( accountID ) : nullptr;
+        const MatchPlayerSlot* const pSeat = _pAgent != nullptr ? _pAgent->findSeat( accountID ) : nullptr;
         return pSeat != nullptr ? pSeat->_matchID : 0;
     }
 

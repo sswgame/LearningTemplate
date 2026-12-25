@@ -34,9 +34,9 @@ namespace
     {
         static constexpr const utf8* kSnapshotSaveField = "_pfnSnapshotSaveForTest";
 
-        static void setSnapshotSave( PlaySessionData& data, PlaySessionData::SnapshotSaveFunc pfnSave )
+        static void setSnapshotSave( PlaySessionData& data, PlaySessionData::SnapshotSaveFunction pfnSave )
         {
-            test::ReflectedFieldRead::edit<PlaySessionData::SnapshotSaveFunc>( data, kSnapshotSaveField ) = pfnSave;
+            test::ReflectedFieldRead::edit<PlaySessionData::SnapshotSaveFunction>( data, kSnapshotSaveField ) = pfnSave;
         }
     };
 
@@ -92,7 +92,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, StopCancelsTravelInFlight )
     PlaySessionData data;
     SW_REQUIRE_TRUE( EditorPlaySessionSubsystem::captureSnapshot( data ) );
     const uint64            generation = sceneManager.getSceneGeneration();
-    TaskFuture<SceneHandle> travel     = sceneManager.requestLoadFuture( test::ScopedScratchDomain::makeID( "next.scene.xml" ).str(), SceneLoadKind::Travel );
+    TaskFuture<SceneHandle> travel     = sceneManager.loadSceneAsync( test::ScopedScratchDomain::makeID( "next.scene.xml" ).str(), SceneLoadKind::Travel );
     SW_REQUIRE_TRUE( travel.isValid() );
     SW_REQUIRE_TRUE( sceneManager.isTransitioning() );
     EditorPlaySessionSubsystem::restoreSnapshot( data );
@@ -184,7 +184,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, SuspendedTravelFinishesAfterReload )
     SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
     SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "next.scene.xml" ) ) );
     const string            nextID = test::ScopedScratchDomain::makeID( "next.scene.xml" ).str();
-    TaskFuture<SceneHandle> travel = sceneManager.requestLoadFuture( nextID, SceneLoadKind::Travel );
+    TaskFuture<SceneHandle> travel = sceneManager.loadSceneAsync( nextID, SceneLoadKind::Travel );
     SW_REQUIRE_TRUE( travel.isValid() );
 
     sceneManager.suspendPendingLoad();
@@ -212,11 +212,11 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, PlayingSceneIsNotWrittenToItsSource 
     SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
     SW_REQUIRE_TRUE( sceneManager.saveActiveSceneAs( domain.makeDiskPath( "edit.scene.xml" ) ) );
 
-    sceneManager.setWorldPlaying( true );
+    sceneManager.setScenePlaying( true );
     SW_EXPECT_LOG( "SceneSubsystem.SceneSaveWhilePlaying" );
     SW_EXPECT_FALSE( sceneManager.saveActiveScene() );
     SW_EXPECT_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "copy.scene.xml" ) ) );
-    sceneManager.setWorldPlaying( false );
+    sceneManager.setScenePlaying( false );
     SW_EXPECT_TRUE( sceneManager.saveActiveScene() );
 }
 

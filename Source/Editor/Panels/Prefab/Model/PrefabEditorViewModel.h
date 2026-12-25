@@ -33,8 +33,8 @@ namespace sw::editor
     class EditorPrefabIsolation;
     class EditorSelectionSubsystem;
 
-    /** @brief `PrefabEditorViewModel::exitFrame` 의 결과입니다. 패널이 문서 dirty · 창 닫기 · 알림을 이것으로 고른다. */
-    enum class PrefabFrameExit : uint8
+    /** @brief `PrefabEditorViewModel::exitPrefabLevel` 의 결과입니다. 패널이 문서 dirty · 창 닫기 · 알림을 이것으로 고른다. */
+    enum class PrefabExitResult : uint8
     {
         Failed,       ///< 단계가 없거나 저장하지 못했다 — 나가지 않았다
         DocumentStep, ///< 문서 단계다 — 스택은 그대로이고 패널이 창을 닫는다(미리보기 씬은 닫힐 때 놓인다)
@@ -114,9 +114,9 @@ namespace sw::editor
          * @brief 지금 단계를 나갑니다. @p bSaveToPrefab 이면 먼저 지금 단계의 루트를 프리팹 파일에 씁니다. 쓰지 못하면 나가지 않습니다.
          * @details 중첩 단계면 한 단계 내려가고(저장하지 않고 나가면 이 단계가 스폰한 루트를 지운다) 아래 단계 루트를 고른다. 문서 단계면 스택을 두고 `DocumentStep` 을 돌려준다.
          */
-        PrefabFrameExit exitFrame( AssetWriter& writer, Scene* pScene, EditorSelectionSubsystem& selection, bool bSaveToPrefab );
+        PrefabExitResult exitPrefabLevel( AssetWriter& writer, Scene* pScene, EditorSelectionSubsystem& selection, bool bSaveToPrefab );
         /** @brief 지금 단계의 루트를 그 단계의 프리팹 파일에 씁니다. 결과는 상태 줄에 남는다. 썼으면 true 입니다. */
-        [[nodiscard]] bool saveFrame( AssetWriter& writer, Scene* pScene );
+        [[nodiscard]] bool savePrefabLevel( AssetWriter& writer, Scene* pScene );
         /** @brief 자식 목록에서 고른 오브젝트 @p objectID 를 창 선택으로 삼습니다. 보기만 바꾸므로 되돌리기에 남지 않는다. 없으면 아무것도 하지 않습니다. */
         void selectObject( Scene* pScene, EditorSelectionSubsystem& selection, uint64 objectID ) const;
 

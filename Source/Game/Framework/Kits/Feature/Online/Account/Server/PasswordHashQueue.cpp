@@ -19,27 +19,27 @@ namespace sw
         };
     } // namespace
 
-    PasswordHashTicket::PasswordHashTicket( PasswordHashTicket&& other ) noexcept
+    PasswordHashReservation::PasswordHashReservation( PasswordHashReservation&& other ) noexcept
         : _pQueue{ other._pQueue }
     {
         other._pQueue = nullptr;
     }
 
-    PasswordHashTicket& PasswordHashTicket::operator=( PasswordHashTicket&& other ) noexcept
+    PasswordHashReservation& PasswordHashReservation::operator=( PasswordHashReservation&& other ) noexcept
     {
         if ( this == &other )
             return *this;
         if ( _pQueue != nullptr )
-            _pQueue->returnSeat();
+            _pQueue->releaseReservation();
         _pQueue       = other._pQueue;
         other._pQueue = nullptr;
         return *this;
     }
 
-    PasswordHashTicket::~PasswordHashTicket()
+    PasswordHashReservation::~PasswordHashReservation()
     {
         if ( _pQueue != nullptr )
-            _pQueue->returnSeat(); // 쓰지 않은 자리는 돌려준다
+            _pQueue->releaseReservation(); // 쓰지 않은 자리는 돌려준다
     }
 
     void PasswordHashQueue::HashJob::run()
@@ -51,8 +51,8 @@ namespace sw
         for ( int32 index = 0; index < _request._hashCount && bComputed; ++index )
         {
             const PasswordHashParams& hashParams = _request._arrHashParams[index];
-            bComputed                            = _pOwner->_pHasher->computePasswordHash( password, hashParams._arrSalt, LoginConstant::kSaltSize, hashParams._params, _completion._arrHash[index],
-                                                                                           LoginConstant::kPasswordHashSize );
+            bComputed                            = _pOwner->_pHasher->tryComputePasswordHash( password, hashParams._arrSalt, LoginConstant::kSaltSize, hashParams._params, _completion._arrHash[index],
+                                                                                              LoginConstant::kPasswordHashSize );
         }
         _completion._bComputed = bComputed ? SW_TRUE : SW_FALSE;
         _request._password.secureZero(); // 해시가 끝난 워커에서 비밀번호를 지운다
@@ -89,16 +89,16 @@ namespace sw
         return {};
     }
 
-    optional<PasswordHashTicket> PasswordHashQueue::tryReserve()
+    optional<PasswordHashReservation> PasswordHashQueue::tryReserve()
     {
         const int32 capacity = _settings._maxConcurrentPasswordHashes + _settings._maxQueuedPasswordHashes;
         if ( _pTaskManager == nullptr || _reservedCount >= capacity )
             return nullopt;
         ++_reservedCount;
-        return PasswordHashTicket{ this };
+        return PasswordHashReservation{ this };
     }
 
-    uint64 PasswordHashQueue::submit( PasswordHashTicket&& ticket, PasswordHashRequest&& request )
+    uint64 PasswordHashQueue::submit( PasswordHashReservation&& ticket, PasswordHashRequest&& request )
     {
         SW_ASSERT( ticket._pQueue == this && "a password hash ticket goes back to the queue that issued it" );
         ticket.release(); // 자리는 이제 일의 것이다 — 완료를 거둘 때 돌려준다
@@ -121,7 +121,7 @@ namespace sw
         ++_runningCount;
         TaskSubsystem& taskManager = *_pTaskManager;
         TaskHandle     task        = taskManager.emplaceTask( PasswordHashQueueInternal::kStageName, SW_DELEGATE_METHOD( TaskDelegate, &HashJob::run, pRaw ) );
-        taskManager.addToStage( _stage, task, PasswordHashQueueInternal::kStageName );
+        taskManager.addToTaskGroup( _stage, task, PasswordHashQueueInternal::kStageName );
         taskManager.submit( task );
     }
 
@@ -130,7 +130,7 @@ namespace sw
         _finishedQueue.push( pJob );
     }
 
-    void PasswordHashQueue::returnSeat()
+    void PasswordHashQueue::releaseReservation()
     {
         SW_ASSERT( _reservedCount > 0 );
         --_reservedCount;
@@ -151,7 +151,7 @@ namespace sw
                 break;
             }
             --_runningCount;
-            returnSeat();
+            releaseReservation();
         }
         // 빈 돌 자리에 기다리던 일을 맡긴 순서대로 올린다.
         while ( _listWaiting.empty() == false && _runningCount < _settings._maxConcurrentPasswordHashes )
@@ -166,17 +166,17 @@ namespace sw
     void PasswordHashQueue::shutdown( vector<PasswordHashCompletion>& outListCompletion )
     {
         if ( _pTaskManager != nullptr && _stage.isValid() )
-            _pTaskManager->waitStage( _stage, "PasswordHashQueue::shutdown" ); // 도는 해시는 끝까지 — 워커가 쓰는 칸을 먼저 놓지 않는다
+            _pTaskManager->waitTaskGroup( _stage, "PasswordHashQueue::shutdown" ); // 도는 해시는 끝까지 — 워커가 쓰는 칸을 먼저 놓지 않는다
         // 기다리던 일은 돌리지 않는다 — 취소 완료로 돌려준다(먼저 빼야 아래 거두기가 올리지 않는다).
         deque<unique_ptr<HashJob>> listWaiting;
         listWaiting.swap( _listWaiting );
         (void)pollCompletions( outListCompletion );
         for ( unique_ptr<HashJob>& pWaiting : listWaiting )
         {
-            pWaiting->_request._password.secureZero();
+            pWaiting->_request._password.secureClear();
             pWaiting->_completion._bCancelled = SW_TRUE;
             outListCompletion.push_back( pWaiting->_completion );
-            returnSeat();
+            releaseReservation();
         }
         _pTaskManager = nullptr;
         _pHasher      = nullptr;

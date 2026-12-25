@@ -19,7 +19,7 @@ namespace
     {
         static bool               run( IAutomationStepContext&, const AutomationStep& ) { return true; }
         static expected<void>     prepare( IAutomationStepContext&, const AutomationStep& ) { return {}; }
-        static AutomationStepHold hold( IAutomationStepContext&, const AutomationStep&, InputSubsystem& ) { return AutomationStepHold::Run; }
+        static AutomationStepReadiness hold( IAutomationStepContext&, const AutomationStep&, InputSubsystem& ) { return AutomationStepReadiness::Run; }
         static bool               needsStable( const AutomationStep& step ) { return step._frameIndex == 0; }
         static optional<string>   declaredLog( const AutomationStep& ) { return {}; }
     };
@@ -34,7 +34,7 @@ SW_TEST_CASE( AutomationStepParamsTest, ParamsReachTheirRegistrationProperties )
 
     const AutomationStepRegistration plain{ AutomationStepDesc{}, "Plain", &Util::run, AutomationStepSchema{},AutomationReadSource::Simulation };
     SW_EXPECT_TRUE( plain._pPrepare == nullptr );
-    SW_EXPECT_TRUE( plain._pHold == nullptr );
+    SW_EXPECT_TRUE( plain._pStepReadiness == nullptr );
     SW_EXPECT_FALSE( plain._bBeforeInput );
     SW_EXPECT_FALSE( plain._bUsesDesktop );
     SW_EXPECT_TRUE( plain._wallBudget == Duration::zero() );
@@ -50,15 +50,15 @@ SW_TEST_CASE( AutomationStepParamsTest, ParamsReachTheirRegistrationProperties )
     AutomationStep step;
     SW_EXPECT_FALSE( plain.needsRenderStable( step ) ); // 묻는 함수가 없으면 정착을 기다리지 않는다
 
-    const AutomationStepRegistration full{ AutomationStepDesc{}.withPrepare( &Util::prepare ).withHold( &Util::hold ).withBeforeInput().withDesktop().withWallBudget( Duration::fromSeconds( 7 ) ), "Full", &Util::run, AutomationStepSchema{},AutomationReadSource::Render };
+    const AutomationStepRegistration full{ AutomationStepDesc{}.withPrepare( &Util::prepare ).withStepReadiness( &Util::hold ).withBeforeInput().withDesktop().withWallBudget( Duration::fromSeconds( 7 ) ), "Full", &Util::run, AutomationStepSchema{},AutomationReadSource::Render };
     SW_EXPECT_TRUE( full._pPrepare == &Util::prepare );
-    SW_EXPECT_TRUE( full._pHold == &Util::hold );
+    SW_EXPECT_TRUE( full._pStepReadiness == &Util::hold );
     SW_EXPECT_TRUE( full._bBeforeInput );
     SW_EXPECT_TRUE( full._bUsesDesktop );
     SW_EXPECT_TRUE( full._wallBudget == Duration::fromSeconds( 7 ) );
     SW_EXPECT_TRUE( full._source == AutomationReadSource::Render );
 
-    const AutomationStepRegistration waitOnly{ AutomationStepDesc{}.withHold( &Util::hold ), "Wait", nullptr, AutomationStepSchema{},AutomationReadSource::Simulation };
+    const AutomationStepRegistration waitOnly{ AutomationStepDesc{}.withStepReadiness( &Util::hold ), "Wait", nullptr, AutomationStepSchema{},AutomationReadSource::Simulation };
     SW_EXPECT_TRUE( waitOnly.isWaitOnly() );
     SW_EXPECT_FALSE( full.isWaitOnly() );
 }

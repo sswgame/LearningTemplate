@@ -88,7 +88,7 @@ namespace sw
     bool SkillTreeCatalog::loadTree( const XMLNode& treeNode, ValidationContext& context )
     {
 
-        auto [head, bHeadRead] = XMLFields::readProperties<SkillTreeHeadParams>( treeNode, context );
+        auto [head, bHeadRead] = XMLFields::readProperties<SkillTreeHeaderParams>( treeNode, context );
         if ( bHeadRead == false )
             return false;
         SkillTreeDef tree;

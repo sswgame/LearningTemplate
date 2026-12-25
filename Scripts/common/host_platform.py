@@ -38,7 +38,7 @@ MAP_HOST_TRAITS: dict[str, HostTraits] = {
 }
 
 
-def resolve_host_traits() -> HostTraits:
+def _resolve_host_traits() -> HostTraits:
     """지금 호스트의 줄이다. 표에 없으면 멈춘다(폴백하지 않는다)."""
     system_name = sys.platform
     if system_name not in MAP_HOST_TRAITS:
@@ -46,7 +46,7 @@ def resolve_host_traits() -> HostTraits:
     return MAP_HOST_TRAITS[system_name]
 
 
-HOST: HostTraits = resolve_host_traits()
+HOST: HostTraits = _resolve_host_traits()
 
 
 def is_windows_host() -> bool:

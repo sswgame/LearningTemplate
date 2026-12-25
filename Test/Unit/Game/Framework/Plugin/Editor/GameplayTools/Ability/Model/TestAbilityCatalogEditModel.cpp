@@ -23,7 +23,7 @@ namespace
     constexpr const utf8* kCatalogXML = "<AbilityCatalog>\n"
                                         "  <!-- 피해 -->\n"
                                         "  <AbilityEffect id=\"GE_Damage\" durationPolicy=\"Instant\">\n"
-                                        "    <Cue tag=\"AbilityPresentation.Hit.Fire\"/>\n"
+                                        "    <Cue tag=\"AbilityCue.Hit.Fire\"/>\n"
                                         "  </AbilityEffect>\n"
                                         "  <AbilityEffect id=\"GE_Cost\" durationPolicy=\"Instant\"/>\n"
                                         "  <AbilityEffect id=\"GE_Cooldown\" durationPolicy=\"HasDuration\" duration=\"1\"/>\n"
@@ -36,7 +36,7 @@ namespace
                                         "    <Ability id=\"GA_Bolt\" input=\"1\"/>\n"
                                         "    <Ability id=\"GA_Missing\" input=\"2\"/>\n"
                                         "  </AbilitySet>\n"
-                                        "  <AbilityPresentation tag=\"AbilityPresentation.Hit\" sound=\"Hit\"/>\n"
+                                        "  <AbilityCue tag=\"AbilityCue.Hit\" sound=\"Hit\"/>\n"
                                         "</AbilityCatalog>\n";
 
     struct AbilityCatalogEditModelTestUtil
@@ -60,7 +60,7 @@ namespace
 SW_TEST_CASE( AbilityCatalogEditModelTest, ReferencesFollowTheLoader )
 {
     // 큐는 태그 표의 부모 사슬을 오른다(런타임 `AbilityCatalog::findCue` 와 같다) - 단위 실행은 팩 tags.xml 을 읽지 않아 쓰는 태그를 선언한다.
-    (void)test::declareTestTag( "AbilityPresentation.Hit.Fire" );
+    (void)test::declareTestTag( "AbilityCue.Hit.Fire" );
     CommandStack            modelStack{ kTestLimit };
     AbilityCatalogEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kCatalogXML, nullptr ) );
@@ -78,9 +78,9 @@ SW_TEST_CASE( AbilityCatalogEditModelTest, ReferencesFollowTheLoader )
     model.collectReferencesFrom( model.findEntry( AbilityEntryKind::Ability, "GA_Free" ).value(), listFrom );
     SW_EXPECT_TRUE( listFrom.empty() );
 
-    const optional<int32> cue = Util::findReference( model, "cue", "AbilityPresentation.Hit.Fire" );
+    const optional<int32> cue = Util::findReference( model, "cue", "AbilityCue.Hit.Fire" );
     SW_REQUIRE_TRUE( cue.has_value() );
-    SW_EXPECT_TRUE( model.getReferences()[static_cast<size_t>( *cue )]._target == model.findEntry( AbilityEntryKind::Presentation, "AbilityPresentation.Hit" ) );
+    SW_EXPECT_TRUE( model.getReferences()[static_cast<size_t>( *cue )]._target == model.findEntry( AbilityEntryKind::Presentation, "AbilityCue.Hit" ) );
 
     // 쓰이는 곳: GE_Cost 는 GA_Bolt 하나가 쓴다.
     vector<int32> listTo;

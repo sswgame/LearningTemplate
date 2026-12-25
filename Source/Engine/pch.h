@@ -15,7 +15,7 @@
 
 #include "Engine/Base/EngineFwd.h" // 앞 선언만 든 잎 헤더 — 쓰는 헤더가 include 해도 include 상한에 세지 않게 pch 닫힘에 둔다
 #include "Engine/Base/EngineMinimal.h"
-#include "Engine/Base/EngineSharedPch.h"
+#include "Engine/Base/EngineSharedPCH.h"
 
 #include "Foundation/Reflection/ReflectionFwd.h"    // include 가 없는 잎 헤더다. StateIO · LayoutSchema 가 여기 바탕을 물려받아 엔진 TU 는 어차피 모두 읽는다
 #include "Foundation/Reflection/ReflectionMacros.h" // `REFLECT` · `PROPERTY` · `REFLECT_BODY` — 반사 형식(`REFLECT( DevOnly )` 를 단 Foundation 헤더 포함)이 모두 끌어 엔진 TU 는 어차피 모두 읽는다

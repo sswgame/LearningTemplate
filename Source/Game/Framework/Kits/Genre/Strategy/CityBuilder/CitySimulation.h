@@ -68,27 +68,27 @@ namespace sw
 
     struct CityStepTag;
     /** @brief 도시 시뮬레이션의 고정 걸음 수입니다. */
-    using CityStep = StepCount<CityStepTag>;
+    using CityStepCount = StepCount<CityStepTag>;
 
     /** @brief 지은 건물 하나입니다(집 포함). */
     struct CityBuilding
     {
-        ItemStackList              _stock{};
-        const CityBuildingDef*     _pDef{ nullptr };
-        int2                       _origin{};
-        int2                       _accessTile{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 }; ///< 붙어 있는 도로 타일이다(없으면 -1)
-        float32                    _efficiency{ 0.0f };                                                             ///< 배정된 일꾼 수 / 필요한 일꾼 수이다(일꾼이 필요 없는 건물은 길만 있으면 1)
-        Countdown                  _walkerTimer{};                                                                  ///< 다음 일꾼까지 남은 시간(일꾼 비율만큼 흐른다)
-        float32                    _productionProgress{ 0.0f };
-        vector<optional<CityStep>> _listLastServed{}; ///< 서비스 행마다 마지막으로 받은 걸음(받은 적 없으면 비어 있다)
-        float32                    _evolveTimer{ 0.0f };
-        float32                    _devolveTimer{ 0.0f };
-        Countdown                  _immigrationTimer{}; ///< 다음 이민까지 남은 시간(이민을 받을 수 있을 때만 흐른다)
-        int32                      _assignedWorkers{ 0 };
-        int32                      _activeWalkerCount{ 0 };
-        int32                      _level{ 0 }; ///< 집 단계
-        int32                      _population{ 0 };
-        uint8                      _bAlive{ SW_TRUE };
+        ItemStackList                   _stock{};
+        const CityBuildingDef*          _pDef{ nullptr };
+        int2                            _origin{};
+        int2                            _accessTile{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 }; ///< 붙어 있는 도로 타일이다(없으면 -1)
+        float32                         _efficiency{ 0.0f };                                                             ///< 배정된 일꾼 수 / 필요한 일꾼 수이다(일꾼이 필요 없는 건물은 길만 있으면 1)
+        Countdown                       _walkerTimer{};                                                                  ///< 다음 일꾼까지 남은 시간(일꾼 비율만큼 흐른다)
+        float32                         _productionProgress{ 0.0f };
+        vector<optional<CityStepCount>> _listLastServed{}; ///< 서비스 행마다 마지막으로 받은 걸음(받은 적 없으면 비어 있다)
+        float32                         _evolveTimer{ 0.0f };
+        float32                         _devolveTimer{ 0.0f };
+        Countdown                       _immigrationTimer{}; ///< 다음 이민까지 남은 시간(이민을 받을 수 있을 때만 흐른다)
+        int32                           _assignedWorkers{ 0 };
+        int32                           _activeWalkerCount{ 0 };
+        int32                           _level{ 0 }; ///< 집 단계
+        int32                           _population{ 0 };
+        uint8                           _bAlive{ SW_TRUE };
 
         bool hasRoadAccess() const { return _accessTile._x >= 0; }
         bool isHouse() const { return _pDef != nullptr && _pDef->_kind == CityBuildingKind::House; }
@@ -214,7 +214,7 @@ namespace sw
          */
         float32 update( GameSeconds frameTime, float32 timeScale );
         /** @brief 쌓인 이벤트를 꺼내는 창구입니다. `claim` 으로 표를 받은 쪽만 꺼낼 수 있다 — 같은 월드를 붙인 화면 · 시스템이 서로의 이벤트를 가져가지 못한다. */
-        NotificationPoller<CityEvent> acquireEventPoller() { return NotificationPoller<CityEvent>{ _eventBuffer }; }
+        NotificationPoller<CityEvent> makeEventPoller() { return NotificationPoller<CityEvent>{ _eventBuffer }; }
 
         const CityTile*             findTile( int32 x, int32 y ) const;
         const vector<CityBuilding>& getBuildings() const { return _listBuilding; }
@@ -276,7 +276,7 @@ namespace sw
         void startReturn( CityWalker& walker );
         void removeWalker( CityWalker& walker );
         /** @brief 도로 타일 사이의 가장 짧은 경로(너비 우선)를 구합니다. 갈 수 없으면 false 를 반환합니다. */
-        [[nodiscard]] bool findRoadPath( const int2& from, const int2& to, vector<int2>& outListPath ) const;
+        [[nodiscard]] bool tryGetRoadPath( const int2& from, const int2& to, vector<int2>& outListPath ) const;
         /** @brief 그 물건을 @p amount 만큼 받을 수 있고 같은 도로망에 있는 가장 가까운 창고입니다. 없으면 비어 있습니다. */
         optional<int32> findStorageFor( const hashed_string& goodID, int32 roadComponent, const int2& from, int32 amount ) const;
         int32           computeStorageFree( const CityBuilding& storage ) const;
@@ -295,7 +295,7 @@ namespace sw
         PROPERTY( Transient )
         NotificationBuffer<CityEvent> _eventBuffer;
         PROPERTY( Transient )
-        mutable GridSearchScratch _roadSearch; ///< 일꾼 길 찾기(`findRoadPath`)가 호출마다 재사용하는 스크래치이다
+        mutable GridSearchScratch _roadSearch; ///< 일꾼 길 찾기(`tryGetRoadPath`)가 호출마다 재사용하는 스크래치이다
         const CityCatalog*        _pCatalog;
         Wallet*                   _pWallet; ///< 빌린 지갑
         PROPERTY( Transient )
@@ -305,7 +305,7 @@ namespace sw
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
-        CityStep _stepCount{};
+        CityStepCount _stepCount{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         float32 _floodFertility{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )

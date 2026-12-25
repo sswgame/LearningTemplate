@@ -76,7 +76,7 @@ namespace sw
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
         void                    resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8*             findGameInstanceState() const override;
+        const utf8*             findGameInstanceStateName() const override;
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 

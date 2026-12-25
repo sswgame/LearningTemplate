@@ -9,7 +9,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/PrefabViewPool.h"
 #include "Game/Framework/Client/View/RunHUDViewModel.h"
 #include "Game/Framework/Client/View/VoiceCapture.h"
 #include "Game/Framework/Client/View/VoicePlayback.h"
@@ -85,9 +85,9 @@ namespace sw
         SRGBColor _taskColor{};
 
         PROPERTY( Transient )
-        PrefabViewBatch _playerViews;
+        PrefabViewPool _playerViews;
         PROPERTY( Transient )
-        PrefabViewBatch _blockViews;
+        PrefabViewPool _blockViews;
         PROPERTY( Transient )
         unique_ptr<RunHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
         PROPERTY( Transient, ReadOnly, Watch = "HiddenRole.SelectedSlot", Tooltip = "Picked slot" )

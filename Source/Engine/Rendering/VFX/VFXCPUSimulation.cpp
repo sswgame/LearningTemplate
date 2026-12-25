@@ -140,7 +140,7 @@ namespace sw
             VFXCollisionHit roof{};
             const bool      bLooksUp = def._collision._openSkyDistance > 0.0f && pCollision != nullptr;
             const float3    sky      = particle._position + float3{ 0.0f, def._collision._openSkyDistance, 0.0f };
-            if ( bLooksUp && pCollision->castSegment( particle._position, sky, def._collision._layerMask, roof ) )
+            if ( bLooksUp && pCollision->raycastSegment( particle._position, sky, def._collision._layerMask, roof ) )
                 continue;
             (void)_freeSlot.tryPop( particle._instanceSlot ); // spawnCount 가 빈 칸 수 이하라 늘 있다
             _listParticle.push_back( particle );
@@ -198,7 +198,7 @@ namespace sw
     {
         const VFXEmitterDef& def = getDef();
         VFXCollisionHit      hit{};
-        if ( collision.castSegment( from, particle._position, def._collision._layerMask, hit ) == false )
+        if ( collision.raycastSegment( from, particle._position, def._collision._layerMask, hit ) == false )
             return true;
         if ( def._collision._mode == VFXCollisionMode::Kill )
             return false;

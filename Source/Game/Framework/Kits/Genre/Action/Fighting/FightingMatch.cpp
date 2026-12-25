@@ -13,7 +13,7 @@
 #include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -83,7 +83,7 @@ namespace sw
 
     bool FightingMatch::initialize( const FighterDef& fighter0, const FighterDef& fighter1, const FightingRules& settings )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "FightingMatch" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "FightingMatch" ) == false )
             return false;
         if ( _series.initialize( FightingMatchInternal::makeSeriesSettings( settings ) ) == false )
             return false;
@@ -176,7 +176,7 @@ namespace sw
 
         if ( _series.getPhase() == RoundSeriesPhase::Intermission )
         {
-            if ( _series.advanceTick() == RoundSeriesTick::RoundStarted )
+            if ( _series.step() == RoundSeriesStepResult::RoundStarted )
                 startRound();
             return;
         }
@@ -338,7 +338,7 @@ namespace sw
     {
         FighterInstance& fighter   = _arrFighter[player];
         const bool       bAdvanced = fighter._timeline.advanceFrame();
-        if ( fighter._bAirborne == SW_TRUE && fighter._timeline.isInHitstop() == false )
+        if ( fighter._bAirborne == SW_TRUE && fighter._timeline.isInHitStop() == false )
             updateAirMotion( player );
         if ( fighter._timeline.isPlaying() == false )
         {
@@ -672,7 +672,7 @@ namespace sw
     {
         FighterInstance& fighter = _arrFighter[player];
         const float2     facing{ fighter._dirX, fighter._dirZ };
-        const float2     direction = ( _arrFighter[1 - player].getGroundPosition() - fighter.getGroundPosition() ).normalizeOr( facing, 1.0e-5f );
+        const float2     direction = ( _arrFighter[1 - player].getGroundPosition() - fighter.getGroundPosition() ).normalizedOr( facing, 1.0e-5f );
         fighter._dirX              = direction._x;
         fighter._dirZ              = direction._y;
     }
@@ -696,7 +696,7 @@ namespace sw
         if ( length < minimum )
         {
             // 한 자리에 겹쳐 서면 x 축으로 벌린다.
-            const float2 push = delta.normalizeOr( float2::UnitX, 1.0e-5f ) * ( ( minimum - length ) * 0.5f );
+            const float2 push = delta.normalizedOr( float2::UnitX, 1.0e-5f ) * ( ( minimum - length ) * 0.5f );
             first._x -= push._x;
             first._z -= push._y;
             second._x += push._x;
@@ -758,7 +758,7 @@ namespace sw
     {
         const FighterInstance& fighter    = _arrFighter[attacker];
         const FighterInstance& other      = _arrFighter[1 - attacker];
-        const bool             bCannotHit = fighter._state != FighterState::Attacking || fighter._timeline.isInHitstop() || fighter._timeline.hasContact() ||
+        const bool             bCannotHit = fighter._state != FighterState::Attacking || fighter._timeline.isInHitStop() || fighter._timeline.hasContact() ||
                                             fighter._timeline.getPhase() != MovePhase::Active;
         if ( bCannotHit )
             return false;
@@ -844,7 +844,7 @@ namespace sw
     void FightingMatch::applyDamage( int32 defender, int32 damage )
     {
         FighterInstance& fighter = _arrFighter[defender];
-        DepletingValue::take( fighter._health, damage );
+        DepletionUtil::take( fighter._health, damage );
     }
 
     void FightingMatch::resolveHits()
@@ -1057,7 +1057,7 @@ namespace sw
             }
         }
 
-        if ( _series.advanceTick() != RoundSeriesTick::TimeUp )
+        if ( _series.step() != RoundSeriesStepResult::TimeUp )
             return;
         // 시간이 초과되면 체력 비율이 높은 쪽이 이긴다(정수 교차 곱으로 정확히 비교한다).
         const int64 left  = static_cast<int64>( _arrFighter[0]._health ) * MathUtil::max( 1, _arrFighter[1]._pDef->_health );
@@ -1102,7 +1102,7 @@ namespace sw
 
     void FightingMatch::pollEvents( vector<FightingEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     // ------------------------------------------------------------------------------
@@ -1160,7 +1160,7 @@ namespace sw
         }
         // 세이브에 없는 필드(정의 포인터, 설정)는 사본에서 이어진다. 선언된 `Min` · `Max` 와 읽기 검사(이 타입과 값으로 든 고리 버퍼 · 라운드 시리즈의 `ReadValidate`)는
         // 읽기 공통 끝이 본다(`PropertyConstraints::isReadAccepted`).
-        if ( io.check( BinarySerializer::deserialize( this, *StaticType(), io.getArchive(), SerializeReadParams::versioned( StaticType()->_metadata->getVersion(), ReadStrictness::Soft ) ).isRead() ) )
+        if ( io.validate( BinarySerializer::deserialize( this, *StaticType(), io.getArchive(), SerializeReadParams::versioned( StaticType()->_metadata->getVersion(), ReadStrictness::Soft ) ).isRead() ) )
             completeLoad();
     }
 

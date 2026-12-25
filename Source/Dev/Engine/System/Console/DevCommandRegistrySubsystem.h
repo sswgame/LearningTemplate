@@ -139,13 +139,13 @@ namespace sw
     using DevCommandResult = expected<DevCommandReply, DevCommandFailure>;
 
     /** @brief 개발 명령 하나의 본문입니다. @p listArgument 는 명령 이름 뒤의 단어입니다(따옴표로 묶은 것은 한 단어입니다). */
-    using DevCommandFunc = DevCommandResult ( * )( const vector<string>& listArgument );
+    using DevCommandFunction = DevCommandResult ( * )( const vector<string>& listArgument );
     /** @brief 씬 전체를 도는 개발 명령의 본문입니다(`SW_DEV_SCENE_COMMAND`). 레지스트리가 순회 열쇠를 넘긴다(틱 코드는 열쇠가 없다, `SceneIterationKey`). */
-    using DevSceneCommandFunc = DevCommandResult ( * )( const SceneIterationKey& key, const vector<string>& listArgument );
+    using DevSceneCommandFunction = DevCommandResult ( * )( const SceneIterationKey& key, const vector<string>& listArgument );
 
     struct DevCommandRegistration;
     /** @brief 등록 줄 자신을 받는 명령 본문입니다. 실행 중에 지은 줄(반사 명령 `FUNCTION( DevCommand )`)이 쓴다 — 어느 함수를 부르는지는 줄의 `_pContext` 가 든다. */
-    using DevBoundCommandFunc = DevCommandResult ( * )( const DevCommandRegistration& command, const vector<string>& listArgument );
+    using DevBoundCommandFunction = DevCommandResult ( * )( const DevCommandRegistration& command, const vector<string>& listArgument );
 
     /**
      * @class DevCommandArgumentCounts
@@ -352,13 +352,13 @@ namespace sw
     /** @brief 개발 명령 하나의 등록 줄입니다. 문자열은 등록한 이미지(모듈)의 정적 저장소에 있습니다. 세 본문 중 하나만 있고, 부르는 길은 `DevCommandRegistrySubsystem::run` 하나다. */
     struct DevCommandRegistration
     {
-        const utf8*         _pName;      ///< 콘솔에 치는 이름입니다(점으로 묶습니다. 예: `debugdraw.category`). 대소문자를 가리지 않습니다.
-        const utf8*         _pUsage;     ///< 사용법 한 줄(`teleport <object> <x> <y> <z>`). 문법은 `DevCommandArgumentCounts` 다.
-        const utf8*         _pHelp;      ///< 설명 한 줄입니다.
-        DevCommandFunc      _pFunc;      ///< 보통 명령
-        DevSceneCommandFunc _pSceneFunc; ///< 씬 전체를 도는 명령(`SW_DEV_SCENE_COMMAND`)
-        DevBoundCommandFunc _pBoundFunc; ///< 줄 자신을 받는 명령(실행 중에 지은 줄)
-        const void*         _pContext;   ///< `_pBoundFunc` 가 읽는 문맥(지은 쪽이 소유한다)
+        const utf8*             _pName;      ///< 콘솔에 치는 이름입니다(점으로 묶습니다. 예: `debugdraw.category`). 대소문자를 가리지 않습니다.
+        const utf8*             _pUsage;     ///< 사용법 한 줄(`teleport <object> <x> <y> <z>`). 문법은 `DevCommandArgumentCounts` 다.
+        const utf8*             _pHelp;      ///< 설명 한 줄입니다.
+        DevCommandFunction      _pFunc;      ///< 보통 명령
+        DevSceneCommandFunction _pSceneFunc; ///< 씬 전체를 도는 명령(`SW_DEV_SCENE_COMMAND`)
+        DevBoundCommandFunction _pBoundFunc; ///< 줄 자신을 받는 명령(실행 중에 지은 줄)
+        const void*             _pContext;   ///< `_pBoundFunc` 가 읽는 문맥(지은 쪽이 소유한다)
         /**
          * @brief 로그 · 입력 기록에서 가릴 인자 자리입니다. 비트 i 가 i 번째 인자(명령 이름 뒤 1 부터)다(`SW_DEV_SECRET_COMMAND`).
          * @details 사용법의 자리 이름으로 짐작하면 `<token>` · `<ticket>` 처럼 적은 비밀이 그대로 남는다. 등록한 쪽이 자리를 밝힌다.
@@ -369,8 +369,8 @@ namespace sw
         /// 렌더의 시간 누적 기록(TAA · 노출)을 다시 세우는 명령이다(`SW_DEV_RENDER_STABLE_COMMAND`, 예 `camera.cut`). 시나리오 시작 검사가 사진 앞 정착 차례에 센다
         uint8 _bRenderStableOrder : 1;
 
-        constexpr DevCommandRegistration( const utf8* pName, const utf8* pUsage, const utf8* pHelp, DevCommandFunc pFunc, DevSceneCommandFunc pSceneFunc = nullptr,
-                                          DevBoundCommandFunc pBoundFunc = nullptr, const void* pContext = nullptr, uint32 secretArgumentMask = 0, bool bRenderStableOrder = false )
+        constexpr DevCommandRegistration( const utf8* pName, const utf8* pUsage, const utf8* pHelp, DevCommandFunction pFunc, DevSceneCommandFunction pSceneFunc = nullptr,
+                                          DevBoundCommandFunction pBoundFunc = nullptr, const void* pContext = nullptr, uint32 secretArgumentMask = 0, bool bRenderStableOrder = false )
             : _pName{ pName }
             , _pUsage{ pUsage }
             , _pHelp{ pHelp }
@@ -426,12 +426,12 @@ namespace sw
          * @brief 개발 명령의 선택 불리언 인자(`hud on`, `cheat.god off` 등)를 읽습니다. 철자 표는 `StringUtil::tryParseBool` 하나입니다.
          * @details 명령마다 `== "on"` 을 손으로 비교하면 철자(`1`, `true`, 대소문자)가 명령마다 갈라졌다. 인자 읽기는 이 함수로만 한다.
          * @param index    읽을 인자의 자리입니다.
-         * @param outValue 인자가 없으면 건드리지 않으므로(호출자의 뒤집기 기본값이 남는다) 미리 기본값을 넣어 두세요. 읽지 못하면 그대로 둡니다.
+         * @param outbValue 인자가 없으면 건드리지 않으므로(호출자의 뒤집기 기본값이 남는다) 미리 기본값을 넣어 두세요. 읽지 못하면 그대로 둡니다.
          * @return 인자가 없거나(기본값을 쓴다) 불리언으로 읽었으면 true, 있는데 읽지 못하면 false(사용법으로 거절)입니다.
          */
-        [[nodiscard]] static bool readOptionalBoolArgument( const vector<string>& listArgument, size_t index, bool& outValue )
+        [[nodiscard]] static bool readOptionalBoolArgument( const vector<string>& listArgument, size_t index, bool& outbValue )
         {
-            return index >= listArgument.size() || StringUtil::tryParseBool( listArgument[index], outValue );
+            return index >= listArgument.size() || StringUtil::tryParseBool( listArgument[index], outbValue );
         }
 
         /**

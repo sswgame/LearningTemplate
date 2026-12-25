@@ -51,7 +51,7 @@ namespace sw
         bool                             getBodyTransform( PhysicsBodyHandle, Vector&, Rotation& ) const override { return false; }
         void                             readBodyStates( span<const PhysicsBodyHandle>, span<BodyState> ) const override {}
         void                             setBodyTransform( PhysicsBodyHandle, const Vector&, const Rotation& ) override {}
-        void                             shiftOrigin( const Vector& ) override {}
+        void                             applyWorldOffset( const Vector& ) override {}
         void                             moveKinematic( PhysicsBodyHandle, const Vector&, const Rotation&, float32 ) override {}
         Vector                           getLinearVelocity( PhysicsBodyHandle ) const override { return Vector{}; }
         void                             setLinearVelocity( PhysicsBodyHandle, const Vector& ) override {}
@@ -68,7 +68,7 @@ namespace sw
         float32                          getBodyMass( PhysicsBodyHandle ) const override { return 0.0f; }
         bool                             isBodySleeping( PhysicsBodyHandle ) const override { return false; }
         void                             wakeBody( PhysicsBodyHandle ) override {}
-        void                             setPairCollision( PhysicsBodyHandle, PhysicsBodyHandle, bool ) override {}
+        void                             setPairCollisionEnabled( PhysicsBodyHandle, PhysicsBodyHandle, bool ) override {}
 
         void    destroyJoint( PhysicsJointHandle ) override {}
         bool    isJointValid( PhysicsJointHandle ) const override { return false; }
@@ -92,14 +92,14 @@ namespace sw
     protected:
         const CharacterState* findCharacterState( PhysicsCharacterHandle ) const override { return nullptr; }
 
-        PhysicsShapeHandle     createValidShape( span<const ShapeDesc>, const hashed_string& ) override { return PhysicsShapeHandle{}; }
-        PhysicsShapeHandle     createValidCompoundShape( span<const PhysicsShapeHandle> ) override { return PhysicsShapeHandle{}; }
-        PhysicsBodyHandle      createValidBody( const BodyDesc& ) override { return PhysicsBodyHandle{}; }
-        void                   createValidBodies( span<const BodyDesc>, vector<PhysicsBodyHandle>& ) override {}
-        bool                   setValidBodyShape( PhysicsBodyHandle, span<const ShapeDesc>, const hashed_string&, float32 ) override { return false; }
-        PhysicsJointHandle     createValidJoint( const JointDesc& ) override { return PhysicsJointHandle{}; }
-        PhysicsCharacterHandle createValidCharacter( const CharacterDesc& ) override { return PhysicsCharacterHandle{}; }
-        bool                   setValidCharacterSize( PhysicsCharacterHandle, float32, float32 ) override { return false; }
+        PhysicsShapeHandle     createShapeImpl( span<const ShapeDesc>, const hashed_string& ) override { return PhysicsShapeHandle{}; }
+        PhysicsShapeHandle     createCompoundShapeImpl( span<const PhysicsShapeHandle> ) override { return PhysicsShapeHandle{}; }
+        PhysicsBodyHandle      createBodyImpl( const BodyDesc& ) override { return PhysicsBodyHandle{}; }
+        void                   createBodiesImpl( span<const BodyDesc>, vector<PhysicsBodyHandle>& ) override {}
+        bool                   setBodyShapeImpl( PhysicsBodyHandle, span<const ShapeDesc>, const hashed_string&, float32 ) override { return false; }
+        PhysicsJointHandle     createJointImpl( const JointDesc& ) override { return PhysicsJointHandle{}; }
+        PhysicsCharacterHandle createCharacterImpl( const CharacterDesc& ) override { return PhysicsCharacterHandle{}; }
+        bool                   setCharacterSizeImpl( PhysicsCharacterHandle, float32, float32 ) override { return false; }
 
     private:
         vector<ContactEvent>      _listContactEvent{};
@@ -121,7 +121,7 @@ namespace sw
 
         void destroySoftBody( PhysicsSoftBodyHandle ) override {}
         bool isSoftBodyValid( PhysicsSoftBodyHandle ) const override { return false; }
-        bool getSoftBodyVertices( PhysicsSoftBodyHandle, vector<float3>& ) const override { return false; }
+        bool tryGetSoftBodyVertices( PhysicsSoftBodyHandle, vector<float3>& ) const override { return false; }
         void setSoftBodyPinnedTransform( PhysicsSoftBodyHandle, const float3&, const quaternion& ) override {}
         void setSoftBodySkinningPose( PhysicsSoftBodyHandle, const vector<float4x4>&, bool ) override {}
         void setSoftBodyIterationCount( PhysicsSoftBodyHandle, uint32 ) override {}
@@ -134,8 +134,8 @@ namespace sw
         [[nodiscard]] bool restoreSimulationState( span<const uint8>, const unordered_map<uint64, uint64>& ) override { return false; }
 
     protected:
-        PhysicsVehicleHandle  createValidWheeledVehicle( PhysicsBodyHandle, const PhysicsWheeledVehicleDesc& ) override { return PhysicsVehicleHandle{}; }
-        PhysicsSoftBodyHandle createValidSoftBody( const PhysicsSoftBodyDesc& ) override { return PhysicsSoftBodyHandle{}; }    };
+        PhysicsVehicleHandle  createWheeledVehicleImpl( PhysicsBodyHandle, const PhysicsWheeledVehicleDesc& ) override { return PhysicsVehicleHandle{}; }
+        PhysicsSoftBodyHandle createSoftBodyImpl( const PhysicsSoftBodyDesc& ) override { return PhysicsSoftBodyHandle{}; }    };
 
     using FakePhysicsScene2D = FakePhysicsScene<PhysicsDimension2D>;
 } // namespace sw

@@ -19,10 +19,10 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Match/HideSeekAvatarComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekNetSessionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekState.h"
+#include "Game/Framework/Runtime/Gameplay/Match/HideSeekViewComponent.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"
@@ -56,8 +56,8 @@ namespace sw
             /** @brief `Seekers` · `Winner` 는 `GamePaint` 판, `Pose` · `Clones` 는 `PaintHider` 의 값입니다. */
             bool readValue( string_view key, AutomationWatchValue& outValue ) const override
             {
-                const HideSeekComponent*       pGame   = findComponent<HideSeekComponent>( "GamePaint" );
-                const HideSeekAvatarComponent* pAvatar = findComponent<HideSeekAvatarComponent>( "PaintHider" );
+                const HideSeekComponent*     pGame   = findComponent<HideSeekComponent>( "GamePaint" );
+                const HideSeekViewComponent* pAvatar = findComponent<HideSeekViewComponent>( "PaintHider" );
                 if ( pGame == nullptr || pAvatar == nullptr )
                     return false;
                 if ( key == "Seekers" )

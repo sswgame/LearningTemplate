@@ -89,7 +89,7 @@ namespace sw
             Element::of<&JRPGCatalog::loadClass>( "Class" ),
             Element::of<&JRPGCatalog::_spellCatalog>( "Spell" ),
             Element::of<&JRPGCatalog::loadCombo>( "Combo" ),
-            Element::of<&JRPGCatalog::loadManual>( "Manual" ),
+            Element::of<&JRPGCatalog::loadSkillBook>( "Manual" ),
             Element::of<&JRPGCatalog::loadEnemy>( "Enemy" ),
             Element::of<&JRPGCatalog::loadArea>( "Area" ),
             Element::of<&JRPGCatalog::loadPassive>( "Passive" ),
@@ -128,9 +128,9 @@ namespace sw
         return GameDataXML::addUnique( def, context, _comboCatalog );
     }
 
-    bool JRPGCatalog::loadManual( const XMLNode& node, ValidationContext& context )
+    bool JRPGCatalog::loadSkillBook( const XMLNode& node, ValidationContext& context )
     {
-        auto [def, bValid] = XMLFields::readProperties<JRPGManualDef>( node, context );
+        auto [def, bValid] = XMLFields::readProperties<JRPGSkillBookDef>( node, context );
         bValid             = GameDataXML::readChildrenInto( node, "Stage", context, def._listStage ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _manualCatalog );
     }

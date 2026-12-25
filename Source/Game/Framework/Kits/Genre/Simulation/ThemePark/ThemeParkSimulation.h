@@ -40,7 +40,7 @@ namespace sw
     class LandRegistry;
     struct ParkStepTag;
     /** @brief 테마파크 시뮬레이션의 고정 걸음 수입니다. */
-    using ParkStep = StepCount<ParkStepTag>;
+    using ParkStepCount = StepCount<ParkStepTag>;
 
     class Archive;
     class NavGrid;
@@ -546,7 +546,7 @@ namespace sw
         PROPERTY( CustomState )
         RateAccumulator _arrival; ///< 손님 도착(명). 공원이 차면 1 위로 쌓여 상태 코덱(1 미만만 받는다) 대신 손 본문이 싣는다
         PROPERTY( RuntimeState )
-        ParkStep       _stepCount{}; ///< 공원을 연 뒤 돈 고정 걸음 수
+        ParkStepCount  _stepCount{}; ///< 공원을 연 뒤 돈 고정 걸음 수
         Wallet*        _pWallet;     ///< 빌린 지갑(공원 돈 — `initialize` 뒤 늘 있다)
         LandRegistry*  _pLand;       ///< 빌린 공유 땅(없으면 단독 동작)
         const NavGrid* _pWalkGrid;   ///< 빌린 걷기 격자(`initialize` 뒤 늘 있다)

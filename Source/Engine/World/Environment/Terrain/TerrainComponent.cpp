@@ -370,7 +370,7 @@ namespace sw
         _heightMax = heightMax;
     }
 
-    bool TerrainComponent::computeStreamingBounds( AABB& outBox ) const
+    bool TerrainComponent::tryComputeStreamingBounds( AABB& outBox ) const
     {
         const float3 origin = getWorldPosition();
         outBox              = AABB{

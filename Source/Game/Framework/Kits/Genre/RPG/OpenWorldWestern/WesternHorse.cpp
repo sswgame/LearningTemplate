@@ -40,7 +40,7 @@ namespace sw
             }
 
             /** @brief 코어 둘은 게임 시간으로 줄고, 질주한 걸음에는 더 줍니다. */
-            [[nodiscard]] static bool buildCoreNeeds( const WesternHorseDef& def, NeedCatalog& outCatalog )
+            [[nodiscard]] static bool tryMakeCoreNeeds( const WesternHorseDef& def, NeedCatalog& outCatalog )
             {
                 for ( const hashed_string* pName : { &getHealthName(), &getStaminaName() } )
                 {
@@ -99,7 +99,7 @@ namespace sw
         if ( health.initialize( healthSettings ) == false || stamina.initialize( staminaSettings ) == false )
             return nullopt; // 게이지 설정이 거절된 말은 서지 않는다
         NeedCatalog coreNeeds;
-        if ( WesternHorseInternal::buildCoreNeeds( *pDef, coreNeeds ) == false )
+        if ( WesternHorseInternal::tryMakeCoreNeeds( *pDef, coreNeeds ) == false )
             return nullopt;
         return WesternHorse{ catalog, items, *pDef, std::move( coreNeeds ), health, stamina, seed };
     }
@@ -156,8 +156,8 @@ namespace sw
         const WesternFoodFragment* pFood = _pItemCatalog->findFragment<WesternFoodFragment>( foodID );
         if ( pFood == nullptr )
             return false;
-        (void)_needs.change( _coreNeeds, WesternHorseInternal::getHealthName(), pFood->_healthCore ); // 바뀐 양은 쓰지 않는다
-        (void)_needs.change( _coreNeeds, WesternHorseInternal::getStaminaName(), pFood->_staminaCore );
+        (void)_needs.addValue( _coreNeeds, WesternHorseInternal::getHealthName(), pFood->_healthCore ); // 바뀐 양은 쓰지 않는다
+        (void)_needs.addValue( _coreNeeds, WesternHorseInternal::getStaminaName(), pFood->_staminaCore );
         _health.restore( pFood->_health );
         _stamina.restore( pFood->_stamina );
         addBondXP( pFood->_bond > 0.0f ? pFood->_bond : _pCatalog->getBondExperience()._feed );
@@ -300,7 +300,7 @@ namespace sw
 
     void WesternHorse::pollEvents( vector<WesternHorseEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void WesternHorse::serializeState( StateIO& io )
@@ -313,7 +313,7 @@ namespace sw
         if ( io.isReading() && _pDef->_id != horseID )
         {
             optional<WesternHorse> breed = make( *_pCatalog, *_pItemCatalog, horseID, 1 );
-            if ( io.check( breed.has_value() ) == false )
+            if ( io.validate( breed.has_value() ) == false )
                 return;
             *this = std::move( *breed );
         }
@@ -322,9 +322,9 @@ namespace sw
             return;
         // 카탈로그 · 칸 사이 검사만 손으로 — 칸마다의 범위(코어, 공포, 솔질, 깃발)는 `PROPERTY( Min · Max )` 가 지킨다. 유대의 상한은 카탈로그가 정한다.
         const bool bBondInRange = 0 <= _bond._value && _bond._value <= computeMaxBondXP();
-        io.check( _bondXPCarry < 1.0f && bBondInRange );
-        io.check( hasUnlockedAbilities() );
-        io.check( _needs.isMatching( _coreNeeds ) );
+        io.validate( _bondXPCarry < 1.0f && bBondInRange );
+        io.validate( hasUnlockedAbilities() );
+        io.validate( _needs.isMatching( _coreNeeds ) );
         _eventBuffer.clear();
     }
 

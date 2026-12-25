@@ -45,7 +45,7 @@ namespace sw
 namespace sw::editor
 {
     class EditorAssetType;
-    class EditorStyleScope;
+    class ScopedEditorStyle;
 
     /**
      * @class EditorIconLabel
@@ -158,12 +158,12 @@ namespace sw::editor
         static void textMuted( const utf8* pText );
         static void textInfo( const utf8* pText );
 
-        // 서식이 필요한 색 글(`"Frame #%u"`)은 `EditorStyleScope{ { ImGuiCol_Text, 색 } }` 범위 안에서 `ImGui::Text` 로 그린다.
+        // 서식이 필요한 색 글(`"Frame #%u"`)은 `ScopedEditorStyle{ { ImGuiCol_Text, 색 } }` 범위 안에서 `ImGui::Text` 로 그린다.
 
         /** @brief 단추 색 셋(바탕 · 호버 · 누름)을 강조색으로 바꾼 범위입니다. */
-        [[nodiscard]] static EditorStyleScope pushAccentButton( float32 alpha = 1.0f );
+        [[nodiscard]] static ScopedEditorStyle pushAccentButton( float32 alpha = 1.0f );
         /** @brief 머리 색 셋(바탕 · 호버 · 누름)을 강조색으로 바꾼 범위입니다. */
-        [[nodiscard]] static EditorStyleScope pushAccentHeader( float32 alpha = 1.0f );
+        [[nodiscard]] static ScopedEditorStyle pushAccentHeader( float32 alpha = 1.0f );
 
         // ----------------------------------------------------------------------
         // 3) 리소스와 애셋 아이콘, 테마 색상 헬퍼
@@ -228,7 +228,7 @@ namespace sw::editor
 
 /**
  * @brief 테마 색 토큰 `Namespace.Key` 입니다(`Content/editor/theme/` 의 `.tokens.json` 파일 `_color`). 두 인자 모두 문자열 리터럴이어야 한다 — 목록(`EditorThemeColorKeyList`)에 없는 키는 컴파일되지 않는다.
- * @details `SW_LOCKEY` 와 같은 모양이다. 키는 이름마다 한 번만 intern 한다(`EditorListedName::internAt`).
+ * @details `SW_LOCKEY` 와 같은 모양이다. 키는 이름마다 한 번만 intern 한다(`EditorCheckedName::internAt`).
  */
 #define SW_THEME_COLOR( NamespaceLiteral, KeyLiteral ) \
     ::sw::editor::EditorThemeUtil::findColor( ::sw::editor::EditorThemeColorKey::internAt<::sw::editor::EditorThemeColorKey::findIndex( NamespaceLiteral "." KeyLiteral )>() )

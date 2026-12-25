@@ -41,12 +41,12 @@ CONTENT_SUFFIX = (".scene.xml", ".prefab.xml")
 SCOPE_SEPARATOR = "::"
 
 
-def collect_manifests(source_root: Path) -> dict[str, ModuleManifest]:
+def _collect_manifests(source_root: Path) -> dict[str, ModuleManifest]:
     """게임 아닌 모듈 이름 → 매니페스트(게임 의존을 따라가는 데 쓴다)."""
     return {manifest.name: manifest for manifest in read_module_manifests(source_root) if manifest.kind != "Game"}
 
 
-def read_type_owners(inputs_path: Path) -> dict[str, set[str | None]]:
+def _read_type_owners(inputs_path: Path) -> dict[str, set[str | None]]:
     """리플렉션 형식의 짧은 이름(씬 요소 이름) → 주인 키 집합. 주인 None 은 늘 있는 것(엔진 · 실행 파일)이다.
 
     `inputs_path` 의 줄은 `<주인>\t<ReflectedTypes.list>`(CMake `sw_add_content_module_check`), 목록의 줄은 `<FQN>\t<모듈>`(파서)이다.
@@ -79,7 +79,7 @@ def read_type_owners(inputs_path: Path) -> dict[str, set[str | None]]:
     return map_owner
 
 
-def collect_game_modules(game_folder: Path, manifest: ModuleManifest, map_manifest_by_name: dict[str, ModuleManifest]) -> set[str]:
+def _collect_game_modules(game_folder: Path, manifest: ModuleManifest, map_manifest_by_name: dict[str, ModuleManifest]) -> set[str]:
     """게임이 가진 모듈 키 — 자기 폴더, 의존을 따라 닿는 것(키트의 서버 · 클라이언트 짝 포함), 오버라이드로 켠 것."""
     def on_missing(name: str) -> None:
         raise GeneratorError(game_folder / "SWGame.module.json", f"의존 '{name}' 의 매니페스트가 없다")
@@ -88,7 +88,7 @@ def collect_game_modules(game_folder: Path, manifest: ModuleManifest, map_manife
     return set_reached | {f"game:{game_folder.name}"}
 
 
-def collect_content_types(pack_folder: Path) -> dict[str, list[str]]:
+def _collect_content_types(pack_folder: Path) -> dict[str, list[str]]:
     """팩의 씬 · 프리팹이 쓰는 요소 이름 → 쓰는 파일(팩 기준)."""
     map_use: dict[str, list[str]] = {}
     for path in sorted(pack_folder.rglob("*.xml")):
@@ -104,10 +104,10 @@ def collect_content_types(pack_folder: Path) -> dict[str, list[str]]:
     return map_use
 
 
-def find_problems(pack_root: str, pack_folder: Path, set_module: set[str], map_owner: dict[str, set[str | None]], fix: str) -> list[str]:
+def _find_problems(pack_root: str, pack_folder: Path, set_module: set[str], map_owner: dict[str, set[str | None]], fix: str) -> list[str]:
     """팩 하나가 `set_module` 밖 모듈의 형식을 쓰는 자리. 엔진 형식(주인 None)은 늘 된다."""
     list_problem: list[str] = []
-    for type_name, list_file in sorted(collect_content_types(pack_folder).items()):
+    for type_name, list_file in sorted(_collect_content_types(pack_folder).items()):
         set_owner = map_owner.get(type_name)
         if set_owner is None or None in set_owner or set_owner & set_module:
             continue
@@ -125,8 +125,8 @@ def require_content_modules(project_root: Path, inputs_path: Path) -> int:
     코드가 이름으로 찾는다), `editor/` 는 엔진과 `EditorModule`, `engine/` 은 엔진만(모든 호스트 — 서버 · 도구도 읽는다).
     """
     source_root = project_root / "Source"
-    map_manifest_by_name = collect_manifests(source_root)
-    map_owner = read_type_owners(inputs_path)
+    map_manifest_by_name = _collect_manifests(source_root)
+    map_owner = _read_type_owners(inputs_path)
 
     list_problem: list[str] = []
     set_every_game: set[str] | None = None
@@ -137,7 +137,7 @@ def require_content_modules(project_root: Path, inputs_path: Path) -> int:
         pack_folder = project_root / make_source_disk_path(pack_root)
         if not pack_folder.is_dir():
             raise GeneratorError(preset_path, f"{ScriptMember.GameConfig._packRoot} '{pack_root}' 폴더가 없다")
-        set_module = collect_game_modules(game_folder, read_module_manifest(game_folder / "SWGame.module.json", source_root, read_module_words(source_root)), map_manifest_by_name)
+        set_module = _collect_game_modules(game_folder, read_module_manifest(game_folder / "SWGame.module.json", source_root, read_module_words(source_root)), map_manifest_by_name)
         set_shared = set_module - {f"game:{game_folder.name}"}
         set_every_game = set_shared if set_every_game is None else set_every_game & set_shared
         try:
@@ -145,12 +145,12 @@ def require_content_modules(project_root: Path, inputs_path: Path) -> int:
         except ConfigError as error:
             raise GeneratorError(preset_path, f"그 게임이 싣는 팩을 모른다 — {error}") from error
         for game_pack_root in list_pack_root:
-            list_problem += find_problems(game_pack_root, project_root / make_source_disk_path(game_pack_root), set_module, map_owner,
+            list_problem += _find_problems(game_pack_root, project_root / make_source_disk_path(game_pack_root), set_module, map_owner,
                                         f"Source/Game/Samples/{game_folder.name}/SWGame.module.json 의 _listDependency 에 그 모듈을 더하거나 콘텐츠에서 빼세요")
-    list_problem += find_problems("common", project_root / make_source_disk_path("common"), set_every_game or set(), map_owner,
+    list_problem += _find_problems("common", project_root / make_source_disk_path("common"), set_every_game or set(), map_owner,
                                 "common/ 은 모든 게임이 가진 모듈(" + ", ".join(sorted(set_every_game or set())) + ")의 형식만 쓴다 — 그 게임의 팩으로 옮기세요")
-    list_problem += find_problems("editor", project_root / make_source_disk_path("editor"), {"EditorModule"}, map_owner, "editor/ 는 엔진 · EditorModule 형식만 쓴다")
-    list_problem += find_problems("engine", project_root / make_source_disk_path("engine"), set(), map_owner, "engine/ 은 엔진 형식만 쓴다(모든 호스트가 읽는다)")
+    list_problem += _find_problems("editor", project_root / make_source_disk_path("editor"), {"EditorModule"}, map_owner, "editor/ 는 엔진 · EditorModule 형식만 쓴다")
+    list_problem += _find_problems("engine", project_root / make_source_disk_path("engine"), set(), map_owner, "engine/ 은 엔진 형식만 쓴다(모든 호스트가 읽는다)")
     if list_problem:
         raise GeneratorError(project_root, "그 도메인이 가질 수 없는 모듈의 형식을 쓴다:\n  " + "\n  ".join(list_problem))
     return len(list_game_folder)

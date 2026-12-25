@@ -80,7 +80,7 @@ SW_TEST_CASE( EditorSaveFileLockTest, LedgerOfAnEndedSessionIsRestored )
     const AbsolutePath sessionFolder = owner.getFolder();
     string             ledger{ path.str() };
     ledger.append( 1, '\n' );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( sessionFolder.join( EditorSaveFileLock::kLedgerFileName ), ledger ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sessionFolder.join( EditorSaveFileLock::kLockRecordFileName ), ledger ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::setWritable( path, false ).has_value() );
 
     EditorSaveFileLock::releaseStaleLocks();

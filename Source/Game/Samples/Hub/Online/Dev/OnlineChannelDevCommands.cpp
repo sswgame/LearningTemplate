@@ -9,7 +9,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryClient.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
-#include "Game/Samples/Hub/Online/Dev/HubOnlineDevParts.h"
+#include "Game/Samples/Hub/Online/Dev/HubOnlineDevContext.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -17,7 +17,7 @@ namespace sw
 {
     namespace
     {
-        struct OnlineChannelDevInternal
+        struct OnlineChannelDevCommandsInternal
         {
             static constexpr int32 kMaxChannelNumber = 100000;
             static constexpr int32 kMaxMuteSeconds   = 86400;
@@ -33,8 +33,8 @@ namespace sw
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
                 ServerDirectoryClient& client = pSession->get<ServerDirectoryClient>();
                 const string&          verb   = listArgument[0];
                 if ( verb == "list" && listArgument.size() == 1 )
@@ -141,16 +141,16 @@ namespace sw
 
     SW_DEV_COMMAND( HubOnlineChannel, "hub.online.channel", "hub.online.channel list | enter <number> | leave | kick <account id hex> | mute <account id hex> <seconds>",
                     "List the game channels, move to one, leave, or kick or mute as its operator",
-                    &OnlineChannelDevInternal::runChannel );
+                    &OnlineChannelDevCommandsInternal::runChannel );
 
-    SW_AUTOMATION_WATCH( hubChannel, "Hub.Channel", "Game channel this player is in (0 when in none)", &OnlineChannelDevInternal::tryGetChannel, Simulation );
-    SW_AUTOMATION_WATCH( hubChannelCount, "Hub.ChannelCount", "Channels in the last channel list", &OnlineChannelDevInternal::tryGetChannelCount, Simulation );
+    SW_AUTOMATION_WATCH( hubChannel, "Hub.Channel", "Game channel this player is in (0 when in none)", &OnlineChannelDevCommandsInternal::tryGetChannel, Simulation );
+    SW_AUTOMATION_WATCH( hubChannelCount, "Hub.ChannelCount", "Channels in the last channel list", &OnlineChannelDevCommandsInternal::tryGetChannelCount, Simulation );
     SW_AUTOMATION_WATCH( hubChannelPlayerKill, "Hub.ChannelPlayerKill", "1 when the channel this player is in allows player kill (from the last channel list)",
-                         &OnlineChannelDevInternal::tryGetChannelPlayerKill, Simulation );
-    SW_AUTOMATION_WATCH( hubChannelExperience, "Hub.ChannelExperience", "Experience percent of this player's channel in the last channel list", &OnlineChannelDevInternal::tryGetChannelExperience,
+                         &OnlineChannelDevCommandsInternal::tryGetChannelPlayerKill, Simulation );
+    SW_AUTOMATION_WATCH( hubChannelExperience, "Hub.ChannelExperience", "Experience percent of this player's channel in the last channel list", &OnlineChannelDevCommandsInternal::tryGetChannelExperience,
                          Simulation );
-    SW_AUTOMATION_QUERY_WATCH( hubChannelResult, "Hub.ChannelResult", "Result of the last channel move: a ChannelResult name", &OnlineChannelDevInternal::tryGetChannelResult, false, false,
+    SW_AUTOMATION_QUERY_WATCH( hubChannelResult, "Hub.ChannelResult", "Result of the last channel move: a ChannelResult name", &OnlineChannelDevCommandsInternal::tryGetChannelResult, false, false,
                                Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubChannelModerationResult, "Hub.ChannelModerationResult", "Result of the last channel kick or mute: a ChannelResult name",
-                               &OnlineChannelDevInternal::tryGetModerationResult, false, false, Simulation );
+                               &OnlineChannelDevCommandsInternal::tryGetModerationResult, false, false, Simulation );
 } // namespace sw

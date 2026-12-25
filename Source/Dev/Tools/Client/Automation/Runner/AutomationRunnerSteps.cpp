@@ -66,21 +66,21 @@ namespace sw
         //     기본값은 구조체의 초기값 하나다.
 
         /** @brief `Press` · `Release` · `Tap` 의 읽은 값입니다. */
-        struct SlotStepArgs
+        struct SlotStepRequest
         {
-            InputSlot _slot{};
-            uint32    _holdFrameCount{ 1 }; ///< `Tap` 이 누르고 있는 프레임 수
+            InputKey _slot{};
+            uint32   _holdFrameCount{ 1 }; ///< `Tap` 이 누르고 있는 프레임 수
         };
 
-        [[nodiscard]] static expected<SlotStepArgs> parseSlotStep( const AutomationStep& step )
+        [[nodiscard]] static expected<SlotStepRequest> parseSlotStep( const AutomationStep& step )
         {
             const expected<AutomationSlotStepParams> read = step.readProperties<AutomationSlotStepParams>();
             if ( read.has_value() == false )
                 return unexpected( read.error() );
             const AutomationSlotStepParams& params = *read;
-            SlotStepArgs                    args;
+            SlotStepRequest                 args;
             args._holdFrameCount = params._hold;
-            if ( InputSlot::tryParse( params._slot, args._slot ) == false )
+            if ( InputKey::tryParse( params._slot, args._slot ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "unknown slot (Key.E · Mouse.Left · Gamepad.A · Gamepad1.A)", params._slot } );
             return args;
         }
@@ -90,7 +90,7 @@ namespace sw
         /** @brief `Press` · `Release` · `Tap` 의 슬롯 글을 봅니다. `hold` 는 `Tap` 의 스키마에만 있다. */
         static expected<void> validateSlot( const AutomationStep& step )
         {
-            const expected<SlotStepArgs> args = parseSlotStep( step );
+            const expected<SlotStepRequest> args = parseSlotStep( step );
             if ( args.has_value() == false )
                 return unexpected( args.error() );
             return {};
@@ -122,7 +122,7 @@ namespace sw
             const expected<AutomationWaitUntilParams> params = step.readProperties<AutomationWaitUntilParams>();
             if ( params.has_value() == false )
                 return {};
-            const AutomationStepArgsUtil::WaitTimeoutArgs timeout = AutomationStepArgsUtil::resolveWaitTimeout( *params );
+            const AutomationStepArgsUtil::WaitTimeoutParams timeout = AutomationStepArgsUtil::resolveWaitTimeout( *params );
             if ( timeout._declaredCount == 0 )
                 return {};
             if ( timeout._bWallSeconds )
@@ -164,7 +164,7 @@ namespace sw
          * @brief 감시 값 `GlobalVariable.Value`(key = 변수 이름)입니다. 정수 · 실수 변수는 수(`equals` · `near` 로 견준다), 나머지는 `getValueAsString` 글(`is`)입니다.
          * @details bool 은 `true` · `false`, enum 은 열거자 이름이다. 비밀 변수는 늘 가린 글이라 값을 내지 않는다.
          */
-        [[nodiscard]] static bool readGlobalVariable( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] static bool tryGetGlobalVariableValue( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const GlobalVariableInfo* pInfo = findVariableInfo( query._key );
             if ( pInfo == nullptr )
@@ -293,7 +293,7 @@ namespace sw
             const expected<AutomationWaitUntilParams> read = step.readProperties<AutomationWaitUntilParams>();
             if ( read.has_value() == false )
                 return unexpected( read.error() );
-            const AutomationStepArgsUtil::WaitTimeoutArgs timeout = AutomationStepArgsUtil::resolveWaitTimeout( *read );
+            const AutomationStepArgsUtil::WaitTimeoutParams timeout = AutomationStepArgsUtil::resolveWaitTimeout( *read );
             if ( timeout._declaredCount > 1 )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "give one of timeoutFrames, timeout or timeoutWall" } );
             const expected<void> comparison = validateWatchComparison( *read );
@@ -367,7 +367,7 @@ namespace sw
 
         static expected<void> validateExpectImage( const AutomationStep& step )
         {
-            const expected<AutomationStepArgsUtil::ExpectImageArgs> args = AutomationStepArgsUtil::parseExpectImage( step );
+            const expected<AutomationStepArgsUtil::ExpectImageParams> args = AutomationStepArgsUtil::parseExpectImage( step );
             if ( args.has_value() == false )
                 return unexpected( args.error() );
             return {};
@@ -379,9 +379,9 @@ namespace sw
         // --- 준비(`AutomationStepPrepareFunction`): 입력 단계는 가상 입력 원천으로 옮긴다. 인자는 검사와 같은 `parse*` 로 읽고, 실패하면 버리지 않고 오류다 ---
 
         /** @brief 슬롯 단계의 인자를 읽고, 패드 단추면 그 패드를 먼저 연결합니다. 가상 입력 세션의 패드는 끊긴 채 시작한다(안 하면 단추가 입력 맵에 닿지 않는다). */
-        [[nodiscard]] static expected<SlotStepArgs> prepareSlotArgs( AutomationRunner& runner, const AutomationStep& step )
+        [[nodiscard]] static expected<SlotStepRequest> prepareSlotArgs( AutomationRunner& runner, const AutomationStep& step )
         {
-            const expected<SlotStepArgs> args = parseSlotStep( step );
+            const expected<SlotStepRequest> args = parseSlotStep( step );
             if ( args.has_value() && args->_slot._deviceKind == InputDeviceKind::Gamepad )
                 runner._inputScript.addGamepadConnection( step._frameIndex, args->_slot._deviceIndex );
             return args;
@@ -397,8 +397,8 @@ namespace sw
         /** @brief `Press` · `Release` 의 몸통입니다. */
         [[nodiscard]] static expected<void> prepareSlotEdge( IAutomationStepContext& context, const AutomationStep& step, bool bPressed )
         {
-            AutomationRunner&            runner = asRunner( context );
-            const expected<SlotStepArgs> args   = prepareSlotArgs( runner, step );
+            AutomationRunner&               runner = asRunner( context );
+            const expected<SlotStepRequest> args   = prepareSlotArgs( runner, step );
             if ( args.has_value() == false )
                 return unexpected( args.error() );
             return validateSlotAdded( runner._inputScript.addSlot( step._frameIndex, args->_slot, bPressed ) );
@@ -410,8 +410,8 @@ namespace sw
 
         [[nodiscard]] static expected<void> prepareTap( IAutomationStepContext& context, const AutomationStep& step )
         {
-            AutomationRunner&            runner = asRunner( context );
-            const expected<SlotStepArgs> args   = prepareSlotArgs( runner, step );
+            AutomationRunner&               runner = asRunner( context );
+            const expected<SlotStepRequest> args   = prepareSlotArgs( runner, step );
             if ( args.has_value() == false )
                 return unexpected( args.error() );
             return validateSlotAdded( runner._inputScript.addTap( step._frameIndex, args->_slot, args->_holdFrameCount ) );
@@ -597,16 +597,16 @@ namespace sw
          * @brief 뒤의 일 - 요청한 스크린샷의 쓰기와 등록된 끝 차단 조건(`AutomationBlocker::findWaiting( Finish )`, 편집기 UI 캡처의 파일 쓰기) - 이 끝날 때까지 `<Pass/>` 를 붙잡습니다.
          *        미룬 `<ExpectImage>` 는 그 뒤 `runPass` 가 판정한다. 상한을 넘기면 실패로 적고 끝낸다.
          */
-        static AutomationStepHold holdPass( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
+        static AutomationStepReadiness holdPass( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
         {
             AutomationRunner&                       runner   = asRunner( context );
             const utf8*                             pBlocker = runner._run.hasPendingScreenshot() ? "Screenshot" : AutomationBlocker::findWaiting( AutomationBlockScope::Finish )._pName;
             fixed_string<constant::buffer::kMax256> waitingFor;
             if ( runner.isWaitingForDue() ) // 대기 까닭 글은 실행기가 글을 쓸 차례에만 짓는다 — 나머지 프레임은 앞 글이 남는다
                 formatTruncated( waitingFor, "background work to finish before <Pass/> (%#)", pBlocker != nullptr ? pBlocker : "none" );
-            const AutomationStepHold hold = runner.holdUntilReady( step, input, pBlocker == nullptr, AutomationTimeLimits::kMaxFinishWaitFrames, waitingFor.view() );
-            runner._run._bFinishWaiting   = hold == AutomationStepHold::Hold;
-            if ( hold == AutomationStepHold::Run && pBlocker != nullptr )
+            const AutomationStepReadiness hold = runner.waitUntilReady( step, input, pBlocker == nullptr, AutomationTimeLimits::kMaxFinishWaitFrames, waitingFor.view() );
+            runner._run._bFinishWaiting        = hold == AutomationStepReadiness::Wait;
+            if ( hold == AutomationStepReadiness::Run && pBlocker != nullptr )
             {
                 fixed_string<constant::buffer::kMax256> failure;
                 formatTruncated( failure, "background work did not finish before the scenario ended (%#)", pBlocker );
@@ -657,17 +657,17 @@ namespace sw
             return true;
         }
 
-        // --- 차례(`AutomationStepHoldFunction`) -------------------------------------------------------------------
+        // --- 차례(`AutomationStepReadinessFunction`) -------------------------------------------------------------------
 
         /** @brief 조건이 참이 될 때까지(또는 시한까지) 시나리오 시계를 붙잡습니다. 놓으면 단계는 끝난다(실행 함수가 없다). */
-        static AutomationStepHold holdWaitUntil( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
+        static AutomationStepReadiness holdWaitUntil( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
         {
             AutomationRunner& runner = asRunner( context );
-            return runner.shouldHoldForCondition( step, input ) ? AutomationStepHold::Hold : AutomationStepHold::Run;
+            return runner.shouldHoldForCondition( step, input ) ? AutomationStepReadiness::Wait : AutomationStepReadiness::Run;
         }
 
         /**
-         * @brief 렌더러의 뷰 기록(TAA · 노출 · 지터 순번 — `IEngineRenderer::discardViewTargets`)을 버리고, 새 기록의 첫 프레임을 그린 때의 그린 프레임 수를 적습니다.
+         * @brief 렌더러의 뷰 기록(TAA · 노출 · 지터 순번 — `IEngineRenderer::resetViewTargets`)을 버리고, 새 기록의 첫 프레임을 그린 때의 그린 프레임 수를 적습니다.
          * @details 렌더 정착 대기에서 에셋 일이 처음 0 이 된 프레임에 한 번 부른다. 그 전의 기록에는 텍스처 · PSO 를 기다리며 덜 그린 프레임이 남는데, 그 수는
          *          프로세스 안 캐시 상태(같은 에셋을 처음 쓰는가)에 따라 실행마다 다르다. 정착 조건(TAA 정지 프레임 · 지터 위상 0)은 버린 뒤부터 다시 세므로 사진의 기록은
          *          늘 "다 그린 프레임 N 장" 이다. 언리얼이 카메라 컷(`bCameraCut`)에서 `FSceneViewState` 기록을 버리는 자리이고, 시나리오가 손으로 넣던 `camera.cut` 과 같은 일이다.
@@ -681,15 +681,15 @@ namespace sw
                 run._historyRestartPresentedFrames = 0u;
                 return;
             }
-            // 받은 패킷을 다 그린 뒤 버린다(`EngineRenderer::discardViewTargets`). 그래서 이 프레임의 패킷이 새 기록의 첫 프레임이다.
-            pEngineRenderer->discardViewTargets();
+            // 받은 패킷을 다 그린 뒤 버린다(`EngineRenderer::resetViewTargets`). 그래서 이 프레임의 패킷이 새 기록의 첫 프레임이다.
+            pEngineRenderer->resetViewTargets();
             run._historyRestartPresentedFrames = RenderPresentCounter::read() + 1u;
         }
 
         /**
          * @brief 렌더 정착: 화면 덮개(`AutomationBlocker::findWaiting( Capture )`: 로딩 화면 · 화면 페이드)가 걷히고, 에셋 일이 0 이고, 정착 조건(`AutomationBlocker::findWaiting( RenderStable )`:
          *        TAA 기록 · 노출 적응, 해당 없음은 막지 않는다)이 모두 설 때까지 붙잡습니다.
-         * @return 섰으면 Run(이 프레임은 붙잡지 않고 붙잡기를 놓았다 — `holdUntilReady`), 아직이면 Hold, 정지 시한 · 벽시계 상한에 걸려 시나리오를 끝냈으면 Skip
+         * @return 섰으면 Run(이 프레임은 붙잡지 않고 붙잡기를 놓았다 — `waitUntilReady`), 아직이면 Hold, 정지 시한 · 벽시계 상한에 걸려 시나리오를 끝냈으면 Skip
          * @details 정지 시한은 그린 프레임(`RenderPresentCounter`)으로 센다. 장치를 다시 만드는 동안처럼 그리지 않는 프레임에는 조건이 나아갈 기회가 없다. 덮개와 에셋 일은 바깥 일(씬 로드 ·
          *          워커 로드)이라 진척을 세지 않고 벽시계 상한(`kMaxRenderStableWall`)만 본다. 페이드는 고정 프레임 시간 실행에서 프레임마다 같은 만큼 걷히므로(`FrameClock::advance` 가
          *          덮어쓴 시간을 실제 경과에도 쓴다) 덮개를 기다린 프레임 수는 실행마다 같다. 기다리는 동안 게임 시간을 멈추므로(`AutomationRunner::holdGameTimeUntilRenderStable`)
@@ -698,11 +698,11 @@ namespace sw
          *          `stability="None"` 사진 앞 자리를 잡으면 그 장면의 상태가 아니어서, 사진이 아닌 대기도 덮개를 기다린다.
          *          덮개가 걷히고 에셋 일이 처음 0 이 된 프레임에 뷰 기록을 새로 시작한다(`restartViewHistory`). 그래서 정착 조건이 세는 기록에는 다 그린 프레임만 든다.
          */
-        static AutomationStepHold holdForRenderStable( AutomationRunner& runner, const AutomationStep& step, InputSubsystem& input )
+        static AutomationStepReadiness holdForRenderStable( AutomationRunner& runner, const AutomationStep& step, InputSubsystem& input )
         {
             const AutomationRunPolicy* pPolicy = runner.loadRunPolicy( step );
             if ( pPolicy == nullptr )
-                return AutomationStepHold::Skip;
+                return AutomationStepReadiness::Skip;
             runner.holdGameTimeUntilRenderStable(); // 기다리는 동안 장면은 단계를 적은 순간에 서고 렌더만 돈다 — 놓는 쪽은 `holdWaitRenderStable` · 사진 전달
             GameObjectManager* const pManager = runner.findActiveObjectManager();
             // 멈춘 게임 시간(경과 0 인 도착 단계)으로는 등장 디더가 끝나지 않아 에셋 일이 0 이 되지 않는다. 정착 사진은 다 나타난 그림이라 여기서 끝낸다(로드 대기는 남는다).
@@ -723,7 +723,7 @@ namespace sw
             {
                 run._stabilityStallClock.reset();
                 run._historyRestartPresentedFrames.reset();                                   // 다음 정착 대기가 다시 새로 시작한다
-                return runner.holdUntilReady( step, input, true, 0, "the render to settle" ); // 놓는다 — 붙잡은 프레임 수를 남기고 0 으로 되돌린다
+                return runner.waitUntilReady( step, input, true, 0, "the render to settle" ); // 놓는다 — 붙잡은 프레임 수를 남기고 0 으로 되돌린다
             }
             if ( presentedFrames != run._stabilityPresentedFrames )
             {
@@ -740,7 +740,7 @@ namespace sw
                 textBuilder.appendFormat( "the render did not settle - %# made no progress for %# drawn frame(s): %#", conditionName, run._stabilityStallClock.getUnchangedCount(),
                                           condition._pWhat != nullptr ? condition._pWhat : "" );
                 runner.giveUpWait( step, AutomationFailureKind::WaitStalled, conditionName, textBuilder.view() );
-                return AutomationStepHold::Skip;
+                return AutomationStepReadiness::Skip;
             }
             // 대기 까닭 글은 실행기가 글을 쓸 차례(`isWaitingForDue`)와 시한이 나 실패 문구가 쓸 때만 짓는다 — 나머지 프레임은 앞 글이 남는다.
             StringBuilder<constant::buffer::kMax256> waitingForBuilder;
@@ -756,13 +756,13 @@ namespace sw
                     waitingForBuilder.appendFormat( "the render to settle (%#: %#, progress %#)", conditionName, condition._pWhat != nullptr ? condition._pWhat : "", condition._progress );
                 return waitingForBuilder.view();
             };
-            const AutomationStepHold hold = runner.holdUntilReadyWithin( step, input, false, AutomationTimeLimits::kMaxRenderStableWall, runner.isWaitingForDue() ? describeWaiting() : string_view{} );
-            if ( hold == AutomationStepHold::Hold )
+            const AutomationStepReadiness hold = runner.waitUntilReadyWithin( step, input, false, AutomationTimeLimits::kMaxRenderStableWall, runner.isWaitingForDue() ? describeWaiting() : string_view{} );
+            if ( hold == AutomationStepReadiness::Wait )
                 return hold;
             StringBuilder<constant::buffer::kMax256> reason;
             reason.appendFormat( "the render did not settle within its wall-clock limit - waited for %#", waitingForBuilder.view().empty() ? describeWaiting() : waitingForBuilder.view() );
             runner.giveUpWait( step, AutomationFailureKind::WaitTimeout, conditionName, reason.view() );
-            return AutomationStepHold::Skip;
+            return AutomationStepReadiness::Skip;
         }
 
         /** @brief 같은 시나리오 프레임에 @p step 보다 앞에 적힌 단계가 있으면 true 입니다 — 그 단계는 이 엔진 프레임에 먼저 돌았다. */
@@ -797,26 +797,26 @@ namespace sw
          *          기다리는 동안은 `WaitUntil` 처럼 시나리오 시계를 붙잡는다 — 세면 뒤 단계의 프레임이 지나 버려 사진을 요청한 프레임에 한꺼번에 돌고,
          *          그 변화(순간이동 · 변수)가 다음 패킷이 찍는 사진에 들어간다. 상용 엔진 비교: 언리얼 스크린샷 기능 테스트는 흔들리는 기능을 끄고 지연 뒤 찍는다 — 여기서는 끄지 않고 정착을 기다린다.
          */
-        static AutomationStepHold holdScreenshot( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
+        static AutomationStepReadiness holdScreenshot( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
         {
             AutomationRunner& runner = asRunner( context );
             // 정착을 기다리는 프레임마다 도는 길이라 단계 칸 전체(파일 · 영역 글 …)를 다시 읽지 않는다 — 붙잡는 동안 정착 방식만 단계 상태에 든다.
             ScreenshotHoldState* pState = static_cast<ScreenshotHoldState*>( runner.findHeldStepState( step ) );
             if ( pState == nullptr )
                 pState = static_cast<ScreenshotHoldState*>( &runner.setHeldStepState( step, make_unique<ScreenshotHoldState>( step.readValidatedProperties<AutomationScreenshotParams>()._stability ) ) );
-            const AutomationScreenshotStability stability = pState->_stability; // 아래 `holdUntilReady` 가 놓으면 상태가 지워지므로 값으로 복사한다
+            const AutomationScreenshotStability stability = pState->_stability; // 아래 `waitUntilReady` 가 놓으면 상태가 지워지므로 값으로 복사한다
             AutomationStepTimeline&             run       = runner._run;
             if ( stability == AutomationScreenshotStability::Render && run._stableHoldFrame == AutomationStepTimeline::kNotStable )
             {
                 // 같은 프레임에 앞 단계가 있으면 첫 프레임은 보지 않고 붙잡는다 — 옛 대기 단계는 제 프레임을 혼자 가져(`AutomationScenario` 의 프레임 배정) 앞 단계 다음 프레임부터 봤다.
                 if ( run._holdFrameCount == 0 && hasEarlierStepInItsFrame( runner, step ) )
-                    return runner.holdUntilReady( step, input, false, UINT32_MAX, "the render to settle (the step before it in this frame runs first)" );
-                const AutomationStepHold stableHold = holdForRenderStable( runner, step, input );
-                if ( stableHold != AutomationStepHold::Run )
+                    return runner.waitUntilReady( step, input, false, UINT32_MAX, "the render to settle (the step before it in this frame runs first)" );
+                const AutomationStepReadiness stableHold = holdForRenderStable( runner, step, input );
+                if ( stableHold != AutomationStepReadiness::Run )
                     return stableHold;
                 // 선 프레임은 붙잡는다 — 다음 프레임부터 덮개 · 뒤 프레임을 센다(옛 대기 단계가 놓인 뒤 사진 단계가 다음 프레임에 돌던 것과 같은 프레임에 찍는다).
                 run._stableHoldFrame = run._holdFrameCount;
-                return runner.holdUntilReady( step, input, false, UINT32_MAX, "the screen to settle before the screenshot (the render settled - trailing frames)" );
+                return runner.waitUntilReady( step, input, false, UINT32_MAX, "the screen to settle before the screenshot (the render settled - trailing frames)" );
             }
             const AutomationWaitingCondition cover = AutomationBlocker::findWaiting( AutomationBlockScope::Capture );
             // `None` 도 덮개(로딩 화면 · 화면 페이드)는 기다린다. 덮인 화면은 그 프레임의 그림이 아니어서, LoadScene 바로 뒤 사진이 검은 페이드를 찍었다.
@@ -836,8 +836,8 @@ namespace sw
                 else
                     formatTruncated( waitingFor, "the screen to settle before the screenshot (%#)", bStable ? "trailing frames" : "assets pending" );
             }
-            const AutomationStepHold hold = runner.holdUntilReady( step, input, bReady, firstFrame + AutomationTimeLimits::kMaxAssetStabilityFrames, waitingFor.view() );
-            if ( hold == AutomationStepHold::Hold )
+            const AutomationStepReadiness hold = runner.waitUntilReady( step, input, bReady, firstFrame + AutomationTimeLimits::kMaxAssetStabilityFrames, waitingFor.view() );
+            if ( hold == AutomationStepReadiness::Wait )
                 return hold;
             if ( bReady == false )
             {
@@ -847,18 +847,18 @@ namespace sw
                 else
                     formatstring( reason, "assets were still loading when the screenshot was due (Assets.Pending never reached 0)" );
                 runner.giveUpWait( step, AutomationFailureKind::WaitTimeout, cover.isWaiting() ? cover._pName : "Assets.Pending", reason.view() );
-                return AutomationStepHold::Skip;
+                return AutomationStepReadiness::Skip;
             }
             run.clearScreenshotStability();
             return hold;
         }
 
         /** @brief `<WaitRenderStable/>` — 화면 덮개와 렌더 정착(`holdForRenderStable`, 사진 `stability="Render"` 와 같은 대기)을 기다립니다. 사진이 아닌 단계(백엔드 교체 · 창 크기 · 값 단언) 앞이나 프레임이 정해진 사진(`stability="None"`) 앞에 둔다. */
-        static AutomationStepHold holdWaitRenderStable( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
+        static AutomationStepReadiness holdWaitRenderStable( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
         {
-            AutomationRunner&        runner = asRunner( context );
-            const AutomationStepHold hold   = holdForRenderStable( runner, step, input );
-            if ( hold != AutomationStepHold::Hold )
+            AutomationRunner&             runner = asRunner( context );
+            const AutomationStepReadiness hold   = holdForRenderStable( runner, step, input );
+            if ( hold != AutomationStepReadiness::Wait )
                 runner._renderStablePause.reset(); // 뒤 단계는 다음 프레임부터 흐르는 시간에서 돈다
             return hold;
         }
@@ -876,24 +876,24 @@ namespace sw
     SW_AUTOMATION_STEP( runnerText, "Text", nullptr, AutomationStepSchema::of<AutomationTextStepParams>(), AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareText ), Simulation );
     SW_AUTOMATION_STEP( runnerVariable, "Variable", &AutomationRunnerEngineSteps::runVariable, AutomationStepSchema::of<AutomationVariableParams>( &AutomationRunnerEngineSteps::validateVariable ), AutomationStepDesc{}.withReference( AutomationStepReference::GlobalVariable ), Simulation );
     SW_AUTOMATION_QUERY_WATCH( runnerGlobalVariable, "GlobalVariable.Value", "Value of the global variable named by key (a number for int and float variables, text otherwise)",
-                               &AutomationRunnerEngineSteps::readGlobalVariable, false, true, Simulation );
+                               &AutomationRunnerEngineSteps::tryGetGlobalVariableValue, false, true, Simulation );
     SW_AUTOMATION_STEP( runnerExpect, "Expect", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runExpect>, AutomationStepSchema::of<AutomationExpectParams>( &AutomationRunnerEngineSteps::validateExpect ), AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerWaitUntil, "WaitUntil", nullptr, AutomationStepSchema::of<AutomationWaitUntilParams>( &AutomationRunnerEngineSteps::validateWaitUntil ),
-                        AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareWaitUntil ).withHold( &AutomationRunnerEngineSteps::holdWaitUntil ).withDeclaredWait( &AutomationRunnerEngineSteps::findDeclaredWait ), Simulation );
+                        AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareWaitUntil ).withStepReadiness( &AutomationRunnerEngineSteps::holdWaitUntil ).withDeclaredWait( &AutomationRunnerEngineSteps::findDeclaredWait ), Simulation );
     SW_AUTOMATION_STEP( runnerExpectVisited, "ExpectVisited", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runExpectVisited>, AutomationStepSchema::of<AutomationExpectVisitedParams>( &AutomationRunnerEngineSteps::validateExpectVisited ), AutomationStepDesc{}.withFrameHistory(), Simulation );
     SW_AUTOMATION_STEP( runnerRecord, "Record", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runRecord>, AutomationStepSchema::of<AutomationRecordParams>( &AutomationRunnerEngineSteps::validateRecord ), AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerStore, "Store", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runStore>, AutomationStepSchema::of<AutomationStoreParams>( &AutomationRunnerEngineSteps::validateStore ), AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerExpectLog, "ExpectLog", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runExpectLog>, AutomationStepSchema::of<AutomationExpectLogParams>( &AutomationRunnerEngineSteps::validateExpectLog ),
                         AutomationStepDesc{}.withLogDeclaration( &AutomationRunnerEngineSteps::findDeclaredLog ), Simulation );
     SW_AUTOMATION_STEP( runnerScreenshot, "Screenshot", &AutomationRunnerEngineSteps::runScreenshot, AutomationStepSchema::of<AutomationScreenshotParams>(),
-                        AutomationStepDesc{}.withHold( &AutomationRunnerEngineSteps::holdScreenshot ).withRenderStableWait( &AutomationRunnerEngineSteps::needsRenderStableForScreenshot ).withImageOutput(), Render );
+                        AutomationStepDesc{}.withStepReadiness( &AutomationRunnerEngineSteps::holdScreenshot ).withRenderStableWait( &AutomationRunnerEngineSteps::needsRenderStableForScreenshot ).withImageOutput(), Render );
     SW_AUTOMATION_STEP( runnerWaitRenderStable, "WaitRenderStable", nullptr, AutomationStepSchema::of<AutomationNoParams>(),
-                        AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareWaitUntil ).withHold( &AutomationRunnerEngineSteps::holdWaitRenderStable ).withRenderStableWait( &AutomationRunnerEngineSteps::needsRenderStableAlways ), Render );
+                        AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareWaitUntil ).withStepReadiness( &AutomationRunnerEngineSteps::holdWaitRenderStable ).withRenderStableWait( &AutomationRunnerEngineSteps::needsRenderStableAlways ), Render );
     SW_AUTOMATION_STEP( runnerExpectImage, "ExpectImage", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::deferExpectImage>, AutomationStepSchema::of<AutomationExpectImageParams>( &AutomationRunnerEngineSteps::validateExpectImage ), AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerExpectImagesDiffer, "ExpectImagesDiffer", &AutomationRunnerEngineSteps::runExpectImagesDiffer, AutomationStepSchema::of<AutomationExpectImagesDifferParams>( &AutomationRunnerEngineSteps::validateExpectImagesDiffer ), AutomationStepDesc{}.withImageComparison(), Simulation );
     SW_AUTOMATION_STEP( runnerCloseWindow, "CloseWindow", &AutomationRunnerEngineSteps::runCloseWindow, AutomationStepSchema::of<AutomationCloseWindowParams>(), AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerExpectExitWithin, "ExpectExitWithin", &AutomationRunnerEngineSteps::runExpectExitWithin, AutomationStepSchema::of<AutomationExpectExitWithinParams>(), AutomationStepDesc{}.withPassEnd(), Simulation );
-    SW_AUTOMATION_STEP( runnerPass, "Pass", &AutomationRunnerEngineSteps::runPass, AutomationStepSchema::of<AutomationNoParams>(), AutomationStepDesc{}.withHold( &AutomationRunnerEngineSteps::holdPass ).withPassEnd(), Simulation );
+    SW_AUTOMATION_STEP( runnerPass, "Pass", &AutomationRunnerEngineSteps::runPass, AutomationStepSchema::of<AutomationNoParams>(), AutomationStepDesc{}.withStepReadiness( &AutomationRunnerEngineSteps::holdPass ).withPassEnd(), Simulation );
     SW_AUTOMATION_STEP( runnerFail, "Fail", &AutomationRunnerEngineSteps::runFail, AutomationStepSchema::of<AutomationEndStepParams>(), AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerSkip, "Skip", &AutomationRunnerEngineSteps::runSkip, AutomationStepSchema::of<AutomationEndStepParams>(), AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerSkipUnless, "SkipUnless", &AutomationRunnerEngineSteps::runSkipUnless, AutomationStepSchema::of<AutomationSkipUnlessParams>(), AutomationStepDesc{}, Simulation );

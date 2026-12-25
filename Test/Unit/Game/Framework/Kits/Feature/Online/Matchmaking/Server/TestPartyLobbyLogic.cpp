@@ -740,12 +740,12 @@ SW_TEST_CASE( PartyLobbyLogicTest, OwnerKickBlocksRejoinAndHidesTheBanList )
     const PartyLobbyCompletion kicked = rig.kick( kAlice, lobbyID, kBob );
     SW_EXPECT_TRUE( kicked._result == MatchmakingResult::Ok );
     SW_EXPECT_FALSE( kicked._lobby.hasMember( kBob ) );
-    SW_EXPECT_TRUE( kicked._lobby._kickBallot._listBannedID.empty() );
+    SW_EXPECT_TRUE( kicked._lobby._voteKickState._listBannedID.empty() );
 
     bool bToldReason = false;
     for ( const PartyLobbyNotification& notification : rig.takeNotifications() )
     {
-        SW_EXPECT_TRUE( notification._lobby._kickBallot._listBannedID.empty() );
+        SW_EXPECT_TRUE( notification._lobby._voteKickState._listBannedID.empty() );
         if ( notification._lobby._listMember.empty() )
             bToldReason = notification._lobby._removedReason == KickReason::Abuse;
     }
@@ -754,7 +754,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, OwnerKickBlocksRejoinAndHidesTheBanList )
     SW_EXPECT_TRUE( rig.join( kBob, lobbyID )._result == MatchmakingResult::BannedFromLobby );
     const vector<LobbySnapshot> listLobby = rig.list();
     SW_REQUIRE_EQUAL( size_t( 1 ), listLobby.size() );
-    SW_EXPECT_TRUE( listLobby[0]._kickBallot._listBannedID.empty() );
+    SW_EXPECT_TRUE( listLobby[0]._voteKickState._listBannedID.empty() );
 }
 
 /** @brief [PartyLobbyLogicTest] 투표 추방은 과반이고 두 표 이상일 때만 통과한다. 방장과 자신은 대상이 아니다 */
@@ -774,7 +774,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, VoteKickNeedsMajorityAndProtectsTheOwner )
     const PartyLobbyCompletion passed = rig.voteKick( kCarol, lobbyID, kBob );
     SW_EXPECT_TRUE( passed._result == MatchmakingResult::Ok );
     SW_EXPECT_FALSE( passed._lobby.hasMember( kBob ) );
-    SW_EXPECT_TRUE( passed._lobby._kickBallot._listVote.empty() );
+    SW_EXPECT_TRUE( passed._lobby._voteKickState._listVote.empty() );
     SW_EXPECT_TRUE( rig.join( kBob, lobbyID )._result == MatchmakingResult::BannedFromLobby );
 }
 

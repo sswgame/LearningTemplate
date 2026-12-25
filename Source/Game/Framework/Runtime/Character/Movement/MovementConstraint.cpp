@@ -43,7 +43,7 @@ namespace sw
         MovementConstraint result{};
         for ( const IMovementConstraintSource* pSource : listSource )
         {
-            const MovementConstraint constraint = pSource->readMovementConstraint();
+            const MovementConstraint constraint = pSource->getMovementConstraint();
             result._speedScale *= constraint._speedScale;
             result._bMoveBlocked |= constraint._bMoveBlocked;
             result._bJumpBlocked |= constraint._bJumpBlocked;

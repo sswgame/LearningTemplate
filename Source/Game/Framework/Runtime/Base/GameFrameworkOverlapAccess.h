@@ -19,7 +19,7 @@ namespace sw
         friend class TriggerComponent;        // 활성자 볼륨의 바탕(진입 · 이탈 거름 한 벌)
         friend class GimmickTriggerComponent; // 꼴이 다르다: 안에 든 수 · 무게를 세는 점유 카운터라 진입 · 이탈을 둘 다 세고, 한 번 · 판정 자리가 없다
 
-        static GameObjectEvents::OverlapEvent overlapBegin() { return GameObjectEvents::getOverlapEvent( issueKey(), true ); }
+        static GameObjectEvents::OverlapEvent getOverlapBeginEvent() { return GameObjectEvents::getOverlapEvent( issueKey(), true ); }
         static GameObjectEvents::OverlapEvent overlapEnd() { return GameObjectEvents::getOverlapEvent( issueKey(), false ); }
     };
 } // namespace sw

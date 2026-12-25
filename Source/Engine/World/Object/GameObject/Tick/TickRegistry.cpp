@@ -39,7 +39,7 @@ namespace sw
 
     TickTypeDispatch TickTypeDispatchCache::resolve( TickBatchRegistrySubsystem* pBatchRegistry, const Component* pComp )
     {
-        const TypeInfo* pType = pComp->findCachedTypeInfo();
+        const TypeInfo* pType = pComp->getCachedTypeInfo();
         auto            found = _mapTypeDispatch.find( pType );
         if ( found != _mapTypeDispatch.end() )
             return found->second;
@@ -296,7 +296,7 @@ namespace sw
             }
             // 타입이 섞이는 목록(가상 호출 · 기반 일괄 함수)은 타입끼리 모이고, 같은 타입은 풀 블록 번호 순이다.
             Component* const      pComp      = item._pComponent;
-            const TypeInfo* const pType      = pComp->findCachedTypeInfo();
+            const TypeInfo* const pType      = pComp->getCachedTypeInfo();
             const uint32          typeID     = pType != nullptr ? pType->_typeID : 0u;
             const uint32          blockIndex = pComp->_pPoolEntry != nullptr ? pComp->_pPoolEntry->_pool.getBlockIndex( pComp ) : constant::invalid_index::kUint32;
             item._batchKey                   = ( static_cast<uint64>( typeID ) << 32 ) | blockIndex;

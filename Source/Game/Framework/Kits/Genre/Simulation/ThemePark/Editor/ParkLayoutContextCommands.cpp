@@ -8,7 +8,7 @@
 #include "pch.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
-#include "Editor/Common/Commands/Scene/EditorSceneObjectCommands.h"
+#include "Editor/Common/Commands/Scene/EditorGameObjectCommands.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -43,7 +43,7 @@ namespace sw::editor
             {
                 if ( target._kind == EditorCommandTargetKind::GameObject )
                 {
-                    const GameObject*     pObject    = EditorSceneObjectCommands::findTargetObject( target );
+                    const GameObject*     pObject    = EditorGameObjectCommands::findTargetObject( target );
                     const SceneComponent* pSceneComp = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
                     if ( pSceneComp == nullptr )
                         return false;

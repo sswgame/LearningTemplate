@@ -11,7 +11,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/DamageMath.h"
 
@@ -243,7 +243,7 @@ namespace sw
         Combatant&    combatant = _listCombatant[index];
         const float32 defense   = static_cast<float32>( _listMonsterDef[combatant._defIndex]._stats._def );
         ++outResult._hitCount;
-        if ( DepletingValue::take( combatant._hp, DamageMath::applyArmor( damage, defense, 0.0f, 1.0f ) )._bDepleted == SW_FALSE )
+        if ( DepletionUtil::take( combatant._hp, DamageMath::applyArmor( damage, defense, 0.0f, 1.0f ) )._bDepleted == SW_FALSE )
             return true;
         combatant._bAlive = SW_FALSE;
         outResult._listDefeatedMonster.push_back( _listMonsterDef[combatant._defIndex]._id );
@@ -366,7 +366,7 @@ namespace sw
             ++outResult._hitCount;
             const MonsterStatsDef& stats   = _listMonsterDef[combatant._defIndex]._stats;
             const float32          defense = static_cast<float32>( stats._def );
-            if ( DepletingValue::take( combatant._hp, DamageMath::applyArmor( input._attackDamage.value_or( _settings._playerAttackDamage ), defense, 0.0f, 1.0f ) )._bDepleted == SW_FALSE )
+            if ( DepletionUtil::take( combatant._hp, DamageMath::applyArmor( input._attackDamage.value_or( _settings._playerAttackDamage ), defense, 0.0f, 1.0f ) )._bDepleted == SW_FALSE )
             {
                 combatant._invulnerableTimer.start( Duration::fromSeconds( stats._invincibility ) );
                 continue;
@@ -440,7 +440,7 @@ namespace sw
             _invulnerable.start( _settings._hitInvulnerable );
             return;
         }
-        for ( ProjectileState& projectile : _projectiles.accessProjectiles() )
+        for ( ProjectileState& projectile : _projectiles.getMutableProjectiles() )
         {
             if ( isOverlapping( hurt, kLayerPlayer, computeProjectileBounds( projectile ), kLayerProjectile, _layers ) == false )
                 continue;
@@ -511,7 +511,7 @@ namespace sw
             io.value( monsterID );
             if ( io.isReading() == false )
                 continue;
-            if ( io.isOk() == false || io.check( getOrCreateMonsterDef( monsterID ) == static_cast<int32>( defIndex ) ) == false )
+            if ( io.isOk() == false || io.validate( getOrCreateMonsterDef( monsterID ) == static_cast<int32>( defIndex ) ) == false )
                 return;
         }
 
@@ -520,13 +520,13 @@ namespace sw
         // 적 · 탄은 리플렉션 칸으로 이미 읽었다. 종 인덱스와 체력 범위는 다시 찾은 정의로 본다.
         for ( const Combatant& combatant : _listCombatant )
         {
-            if ( io.check( combatant._defIndex < defCount ) )
-                io.check( 0.0f <= combatant._hp && combatant._hp <= static_cast<float32>( _listMonsterDef[combatant._defIndex]._stats._maxHP ) );
+            if ( io.validate( combatant._defIndex < defCount ) )
+                io.validate( 0.0f <= combatant._hp && combatant._hp <= static_cast<float32>( _listMonsterDef[combatant._defIndex]._stats._maxHP ) );
         }
         // 탄 수치(유한 · 음수 아닌 반지름 · 수명)는 시뮬레이션이 보고, 룸 평면과 피해는 여기서 본다.
         for ( const ProjectileState& projectile : _projectiles.getProjectiles() )
         {
-            io.check( 0.0f <= projectile._damage && projectile._position._z == 0.0f && projectile._velocity._z == 0.0f );
+            io.validate( 0.0f <= projectile._damage && projectile._position._z == 0.0f && projectile._velocity._z == 0.0f );
         }
     }
 

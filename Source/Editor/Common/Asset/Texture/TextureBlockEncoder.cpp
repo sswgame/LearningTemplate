@@ -48,7 +48,7 @@ namespace sw::editor
             };
 
             /** @brief 이 스레드의 ASTC 4x4 LDR 문맥입니다. 만들지 못하면 오류를 남기고 nullptr 입니다. */
-            static astcenc_context* getThreadASTCContext()
+            static astcenc_context* getOrCreateThreadASTCContext()
             {
                 thread_local ASTCContext t_context{};
                 if ( t_context._pContext != nullptr )
@@ -70,7 +70,7 @@ namespace sw::editor
             /** @brief astcenc 로 ASTC 4x4 블록을 @p pOut 에 씁니다. 가장자리 블록은 astcenc 가 마지막 화소를 되풀이해 채운다. */
             static bool encodeASTC( const uint8* pRGBA, uint32 width, uint32 height, uint8* pOut, size_t outBytes )
             {
-                astcenc_context* const pContext = getThreadASTCContext();
+                astcenc_context* const pContext = getOrCreateThreadASTCContext();
                 if ( pContext == nullptr )
                     return false;
                 // 입력 칸이 const 가 아니다(astcenc 의 slice 배열) — 원본을 건드리지 않게 사본을 넘긴다.
@@ -114,19 +114,19 @@ namespace sw::editor
             /** @brief etcpak 으로 ETC2 RGBA8(EAC 알파 + 색) · EAC R11 · RG11 블록을 @p pOut 에 씁니다. 블록은 줄 우선이고 바이트 배치는 명세 그대로다(etcpak 이 바꿔 쓴다). */
             static void encodeETC( RHIFormat format, const uint8* pRGBA, uint32 width, uint32 height, uint8* pOut )
             {
-                const uint32         blocksX = ( width + kBlockSize - 1 ) / kBlockSize;
-                const uint32         blocksY = ( height + kBlockSize - 1 ) / kBlockSize;
-                const vector<uint32> source  = makeETCSource( pRGBA, width, height, blocksX * kBlockSize, blocksY * kBlockSize );
-                const uint32         blocks  = blocksX * blocksY;
-                const bool           bTwo    = format != RHIFormat::EAC_R11_UNORM;
+                const uint32         blocksX    = ( width + kBlockSize - 1 ) / kBlockSize;
+                const uint32         blocksY    = ( height + kBlockSize - 1 ) / kBlockSize;
+                const vector<uint32> listSource = makeETCSource( pRGBA, width, height, blocksX * kBlockSize, blocksY * kBlockSize );
+                const uint32         blocks     = blocksX * blocksY;
+                const bool           bTwo       = format != RHIFormat::EAC_R11_UNORM;
                 vector<uint64>       encoded( static_cast<size_t>( blocks ) * ( bTwo ? 2 : 1 ) );
                 const size_t         width4 = static_cast<size_t>( blocksX ) * kBlockSize;
                 if ( format == RHIFormat::ETC2_RGBA8_UNORM )
-                    CompressEtc2Rgba( source.data(), encoded.data(), blocks, width4, false ); // 휴리스틱 끔 — 쿠킹은 오프라인이라 planar 를 포함한 모든 모드를 본다(켜면 2 축 그라디언트가 26 dB 로 무너진다)
+                    CompressEtc2Rgba( listSource.data(), encoded.data(), blocks, width4, false ); // 휴리스틱 끔 — 쿠킹은 오프라인이라 planar 를 포함한 모든 모드를 본다(켜면 2 축 그라디언트가 26 dB 로 무너진다)
                 else if ( format == RHIFormat::EAC_RG11_UNORM )
-                    CompressEacRg( source.data(), encoded.data(), blocks, width4 );
+                    CompressEacRg( listSource.data(), encoded.data(), blocks, width4 );
                 else
-                    CompressEacR( source.data(), encoded.data(), blocks, width4 );
+                    CompressEacR( listSource.data(), encoded.data(), blocks, width4 );
                 Memory::copy( pOut, encoded.data(), encoded.size() * sizeof( uint64 ) );
             }
         };

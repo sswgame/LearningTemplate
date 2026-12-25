@@ -16,7 +16,7 @@
 #include "Core/Diagnostics/ProfilerTimeline.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Dev/Tools/Profiling/ProfilerTraceExport.h"
+#include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
 #include "Editor/Panels/Profiler/Model/ProfilerCallNode.h"
 

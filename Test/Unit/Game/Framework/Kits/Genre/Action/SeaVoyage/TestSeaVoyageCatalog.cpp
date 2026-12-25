@@ -10,7 +10,7 @@ SW_TEST_FILE_BEGIN( TestSeaVoyageCatalog )
 
 namespace
 {
-    struct SeaVoyageTestInternal
+    struct SeaVoyageCatalogTestInternal
     {
         static constexpr float32 kStep = 0.1f;
 
@@ -21,7 +21,7 @@ namespace
             return pose;
         }
 
-        static void run( sw::SeaVoyageSimulation& sim, const sw::SeaOrders& orders, int32 stepCount )
+        static void run( sw::SeaVoyageSimulation& sim, const sw::SeaVoyageCommand& orders, int32 stepCount )
         {
             for ( int32 step = 0; step < stepCount; ++step )
             {
@@ -62,15 +62,15 @@ SW_TEST_CASE( SeaVoyageSimulationTest, BroadsideBreachesAndCrewRepairs )
     target._cannonsPerSide = 0;
     sw::SeaVoyageSimulation sim;
     sim.initialize( ship, target, {} );
-    sw::SeaOrders fire;
+    sw::SeaVoyageCommand fire;
     fire._bFire = SW_TRUE;
 
-    sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageTestInternal::makePose( 0.0f, 20.0f ) ); // 정면은 현측이 아니다
-    SeaVoyageTestInternal::run( sim, fire, 20 );
+    sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 0.0f, 20.0f ) ); // 정면은 현측이 아니다
+    SeaVoyageCatalogTestInternal::run( sim, fire, 20 );
     SW_EXPECT_TRUE( sim.getHitCount() == 0 );
 
-    sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageTestInternal::makePose( 20.0f, 0.0f ) );
-    SeaVoyageTestInternal::run( sim, fire, 30 );
+    sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 20.0f, 0.0f ) );
+    SeaVoyageCatalogTestInternal::run( sim, fire, 30 );
     const sw::SeaShip& enemy = sim.getShip( sw::SeaVoyageSimulation::kEnemyShip );
     SW_EXPECT_TRUE( sim.getHitCount() > 0 );
     SW_EXPECT_TRUE( enemy.computeHull() < 1.0f );
@@ -94,10 +94,10 @@ SW_TEST_CASE( SeaVoyageSimulationTest, BoardingFightsInDeckSpace )
     weak._crewHealth    = 10.0f;
     sw::SeaVoyageSimulation sim;
     sim.initialize( ship, weak, {} );
-    sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageTestInternal::makePose( 4.0f, 0.0f ) );
-    sw::SeaOrders attack;
+    sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 4.0f, 0.0f ) );
+    sw::SeaVoyageCommand attack;
     attack._bAttack = SW_TRUE;
-    SeaVoyageTestInternal::run( sim, attack, 80 );
+    SeaVoyageCatalogTestInternal::run( sim, attack, 80 );
     SW_EXPECT_TRUE( sim.isCaptured() );
     SW_EXPECT_FALSE( sim.isBoarding() );
 
@@ -123,20 +123,20 @@ SW_TEST_CASE( SeaVoyageSimulationTest, AnchorAllowsDiveForTreasure )
     island._radius = 10.0f;
     sw::SeaVoyageSimulation sim;
     sim.initialize( ship, ship, { wreck }, { island } );
-    sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageTestInternal::makePose( 500.0f, 0.0f ) );
-    sw::SeaOrders dive;
+    sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 500.0f, 0.0f ) );
+    sw::SeaVoyageCommand dive;
     dive._bDive = SW_TRUE;
-    sim.step( dive, SeaVoyageTestInternal::kStep );
+    sim.step( dive, SeaVoyageCatalogTestInternal::kStep );
     SW_EXPECT_FALSE( sim.isDiving() ); // 닻 없이는 내려가지 않는다
     SW_EXPECT_TRUE( sim.getChartedCount() == 1 );
 
     sim.setAnchorDown( true );
-    sim.step( dive, SeaVoyageTestInternal::kStep );
+    sim.step( dive, SeaVoyageCatalogTestInternal::kStep );
     SW_REQUIRE_TRUE( sim.isDiving() );
-    SeaVoyageTestInternal::run( sim, sw::SeaOrders{}, 40 );
+    SeaVoyageCatalogTestInternal::run( sim, sw::SeaVoyageCommand{}, 40 );
     SW_EXPECT_TRUE( sim.getGold() == 40 );
     SW_EXPECT_TRUE( sim.getBreath() < 1.0f );
-    sim.step( dive, SeaVoyageTestInternal::kStep );
+    sim.step( dive, SeaVoyageCatalogTestInternal::kStep );
     SW_EXPECT_FALSE( sim.isDiving() );
 }
 
@@ -151,14 +151,14 @@ SW_TEST_CASE( SeaVoyageSimulationTest, SeabedDecidesAnchorAndGrounding )
     sw::SeaVoyageSimulation sim;
     sim.initialize( ship, ship, {}, { island } );
     sim.setAnchorDown( true );
-    sim.setPose( sw::SeaVoyageSimulation::kPlayerShip, SeaVoyageTestInternal::makePose( 100.0f, 0.0f ) );
+    sim.setPose( sw::SeaVoyageSimulation::kPlayerShip, SeaVoyageCatalogTestInternal::makePose( 100.0f, 0.0f ) );
     SW_EXPECT_FALSE( sim.doesAnchorHold() );
     SW_EXPECT_FALSE( sim.isAground( sw::SeaVoyageSimulation::kPlayerShip ) );
 
-    sw::SeaPose shoal = SeaVoyageTestInternal::makePose( 11.0f, 0.0f ); // 물가에서 1 m — 수심 0.5 m
+    sw::SeaPose shoal = SeaVoyageCatalogTestInternal::makePose( 11.0f, 0.0f ); // 물가에서 1 m — 수심 0.5 m
     shoal._speed      = 2.0f;
     sim.setPose( sw::SeaVoyageSimulation::kPlayerShip, shoal );
-    sim.step( sw::SeaOrders{}, SeaVoyageTestInternal::kStep );
+    sim.step( sw::SeaVoyageCommand{}, SeaVoyageCatalogTestInternal::kStep );
     SW_EXPECT_TRUE( sim.doesAnchorHold() );
     SW_EXPECT_TRUE( sim.isAground( sw::SeaVoyageSimulation::kPlayerShip ) );
     SW_EXPECT_TRUE( sim.getShip( sw::SeaVoyageSimulation::kPlayerShip ).computeHull() < 1.0f );
@@ -180,14 +180,14 @@ SW_TEST_CASE( SeaVoyageSimulationTest, LargerCrewRaidsPlayerDeck )
     sw::SeaVoyageSimulation sim;
     sim.initialize( ship, raider, {} );
     // 멀리 둔 채 교전 시간을 보낸 뒤 붙인다 — 붙으러 오기 전에 갈고리 거리 안이면 내가 건너간다
-    sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageTestInternal::makePose( 500.0f, 0.0f ) );
-    sim.step( sw::SeaOrders{}, SeaVoyageTestInternal::kStep );
-    sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageTestInternal::makePose( 4.0f, 0.0f ) );
-    sim.step( sw::SeaOrders{}, SeaVoyageTestInternal::kStep );
+    sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 500.0f, 0.0f ) );
+    sim.step( sw::SeaVoyageCommand{}, SeaVoyageCatalogTestInternal::kStep );
+    sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 4.0f, 0.0f ) );
+    sim.step( sw::SeaVoyageCommand{}, SeaVoyageCatalogTestInternal::kStep );
     SW_REQUIRE_TRUE( sim.isRaided() );
     SW_EXPECT_TRUE( sim.getPlayerDeck() == sw::SeaVoyageSimulation::kPlayerShip );
     SW_EXPECT_TRUE( sim.getBoarders().size() == 2 );
-    SeaVoyageTestInternal::run( sim, sw::SeaOrders{}, 80 );
+    SeaVoyageCatalogTestInternal::run( sim, sw::SeaVoyageCommand{}, 80 );
     SW_EXPECT_TRUE( sim.isCaptured() );
     SW_EXPECT_FALSE( sim.isBoarding() );
 }
@@ -204,25 +204,25 @@ SW_TEST_CASE( SeaVoyageSimulationTest, FishesOnBiteAndDocksAtAnchor )
     island._radius = 10.0f;
     sw::SeaVoyageSimulation sim;
     sim.initialize( ship, ship, { port }, { island } );
-    sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageTestInternal::makePose( 500.0f, 0.0f ) );
+    sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 500.0f, 0.0f ) );
 
-    sw::SeaOrders fish;
+    sw::SeaVoyageCommand fish;
     fish._bFish = SW_TRUE;
-    sim.step( fish, SeaVoyageTestInternal::kStep );
-    sim.step( fish, SeaVoyageTestInternal::kStep ); // 입질 전에 채면 놓친다
+    sim.step( fish, SeaVoyageCatalogTestInternal::kStep );
+    sim.step( fish, SeaVoyageCatalogTestInternal::kStep ); // 입질 전에 채면 놓친다
     SW_EXPECT_TRUE( sim.getFishCount() == 0 );
-    sim.step( fish, SeaVoyageTestInternal::kStep );
-    SeaVoyageTestInternal::run( sim, sw::SeaOrders{}, 35 );
+    sim.step( fish, SeaVoyageCatalogTestInternal::kStep );
+    SeaVoyageCatalogTestInternal::run( sim, sw::SeaVoyageCommand{}, 35 );
     SW_REQUIRE_TRUE( sim.isBiting() );
-    sim.step( fish, SeaVoyageTestInternal::kStep );
+    sim.step( fish, SeaVoyageCatalogTestInternal::kStep );
     SW_EXPECT_TRUE( sim.getFishCount() == 1 );
 
-    sw::SeaOrders dock;
+    sw::SeaVoyageCommand dock;
     dock._bDock = SW_TRUE;
-    sim.step( dock, SeaVoyageTestInternal::kStep );
+    sim.step( dock, SeaVoyageCatalogTestInternal::kStep );
     SW_EXPECT_TRUE( sim.getDockCount() == 0 ); // 닻 없이는 정박하지 않는다
     sim.setAnchorDown( true );
-    sim.step( dock, SeaVoyageTestInternal::kStep );
+    sim.step( dock, SeaVoyageCatalogTestInternal::kStep );
     SW_EXPECT_TRUE( sim.getDockCount() == 1 );
 }
 
@@ -231,13 +231,13 @@ SW_TEST_CASE( SeaVoyageSimulationTest, FishesOnBiteAndDocksAtAnchor )
  */
 SW_TEST_CASE( SeaVoyageSimulationTest, HelmApproachesThenTurnsBroadside )
 {
-    const sw::SeaPose self = SeaVoyageTestInternal::makePose( 0.0f, 0.0f );
+    const sw::SeaPose self = SeaVoyageCatalogTestInternal::makePose( 0.0f, 0.0f );
     float32       rudder{};
     float32       throttle{};
-    sw::SeaVoyageSimulation::computeHelm( self, SeaVoyageTestInternal::makePose( 30.0f, 30.0f ), 40.0f, rudder, throttle );
+    sw::SeaVoyageSimulation::computeHelm( self, SeaVoyageCatalogTestInternal::makePose( 30.0f, 30.0f ), 40.0f, rudder, throttle );
     SW_EXPECT_TRUE( rudder > 0.0f );
     SW_EXPECT_TRUE( throttle == 1.0f );
-    sw::SeaVoyageSimulation::computeHelm( self, SeaVoyageTestInternal::makePose( 1.0f, 10.0f ), 40.0f, rudder, throttle );
+    sw::SeaVoyageSimulation::computeHelm( self, SeaVoyageCatalogTestInternal::makePose( 1.0f, 10.0f ), 40.0f, rudder, throttle );
     SW_EXPECT_TRUE( rudder < 0.0f );
     SW_EXPECT_TRUE( throttle < 1.0f );
 }
@@ -252,31 +252,31 @@ SW_TEST_CASE( SeaVoyageSimulationTest, GroundedHelmBacksOffWithMargin )
     island._radius = 10.0f; // 물가에서 1 m 나갈 때마다 0.5 m 깊어진다
     sw::SeaVoyageSimulation sim;
     sim.initialize( ship, ship, {}, { island } );
-    sim.setPose( sw::SeaVoyageSimulation::kPlayerShip, SeaVoyageTestInternal::makePose( -60.0f, 0.0f ) );
+    sim.setPose( sw::SeaVoyageSimulation::kPlayerShip, SeaVoyageCatalogTestInternal::makePose( -60.0f, 0.0f ) );
     const sw::SeaShip& enemy  = sim.getShip( sw::SeaVoyageSimulation::kEnemyShip );
-    sw::SeaPose        toward = SeaVoyageTestInternal::makePose( 13.0f, 0.0f ); // 수심 1.5 m, 섬 너머 플레이어를 본다
+    sw::SeaPose        toward = SeaVoyageCatalogTestInternal::makePose( 13.0f, 0.0f ); // 수심 1.5 m, 섬 너머 플레이어를 본다
     toward._forward           = sw::float2{ -1.0f, 0.0f };
     sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, toward );
-    sim.step( sw::SeaOrders{}, SeaVoyageTestInternal::kStep );
+    sim.step( sw::SeaVoyageCommand{}, SeaVoyageCatalogTestInternal::kStep );
     SW_EXPECT_TRUE( enemy._throttle > 0.0f ); // 얹히기 전에는 다가간다
 
     toward._position._x = 11.0f; // 수심 0.5 m
     sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, toward );
-    sim.step( sw::SeaOrders{}, SeaVoyageTestInternal::kStep );
+    sim.step( sw::SeaVoyageCommand{}, SeaVoyageCatalogTestInternal::kStep );
     SW_EXPECT_TRUE( enemy._throttle < 0.0f );
     toward._position._x = 13.0f; // 흘수는 넘었지만 여유가 없다
     sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, toward );
-    sim.step( sw::SeaOrders{}, SeaVoyageTestInternal::kStep );
+    sim.step( sw::SeaVoyageCommand{}, SeaVoyageCatalogTestInternal::kStep );
     SW_EXPECT_TRUE( enemy._throttle < 0.0f );
     toward._position._x = 16.0f; // 수심 3 m
     sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, toward );
-    sim.step( sw::SeaOrders{}, SeaVoyageTestInternal::kStep );
+    sim.step( sw::SeaVoyageCommand{}, SeaVoyageCatalogTestInternal::kStep );
     SW_EXPECT_TRUE( enemy._throttle > 0.0f );
 
-    sw::SeaPose away = SeaVoyageTestInternal::makePose( 11.0f, 0.0f );
+    sw::SeaPose away = SeaVoyageCatalogTestInternal::makePose( 11.0f, 0.0f );
     away._forward    = sw::float2{ 1.0f, 0.0f };
     sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, away );
-    sim.step( sw::SeaOrders{}, SeaVoyageTestInternal::kStep );
+    sim.step( sw::SeaVoyageCommand{}, SeaVoyageCatalogTestInternal::kStep );
     SW_EXPECT_TRUE( enemy._throttle > 0.0f );
 }
 
@@ -295,24 +295,24 @@ SW_TEST_CASE( SeaVoyageSimulationTest, UpgradeNeedsPortAndGold )
     guns._cannonDamage = 0.1f;
     sw::SeaVoyageSimulation sim;
     sim.initialize( ship, ship, { port }, { island }, { guns } );
-    sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageTestInternal::makePose( 500.0f, 0.0f ) );
+    sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 500.0f, 0.0f ) );
     sw::SeaVoyageSnapshot snapshot;
     sim.makeSnapshot( snapshot );
     snapshot._gold = 100;
     SW_REQUIRE_TRUE( sim.applySnapshot( snapshot ) );
 
-    sw::SeaOrders upgrade;
+    sw::SeaVoyageCommand upgrade;
     upgrade._bUpgrade = SW_TRUE;
-    sim.step( upgrade, SeaVoyageTestInternal::kStep ); // 닻을 내리지 않았다
+    sim.step( upgrade, SeaVoyageCatalogTestInternal::kStep ); // 닻을 내리지 않았다
     SW_EXPECT_TRUE( sim.getUpgradeCount() == 0 );
 
     sim.setAnchorDown( true );
-    sim.step( upgrade, SeaVoyageTestInternal::kStep );
+    sim.step( upgrade, SeaVoyageCatalogTestInternal::kStep );
     SW_EXPECT_TRUE( sim.getUpgradeCount() == 1 );
     SW_EXPECT_TRUE( sim.getGold() == 20 );
     SW_EXPECT_TRUE( sim.findNextUpgrade() == nullptr );
 
-    sim.step( upgrade, SeaVoyageTestInternal::kStep ); // 더 살 것이 없다
+    sim.step( upgrade, SeaVoyageCatalogTestInternal::kStep ); // 더 살 것이 없다
     SW_EXPECT_TRUE( sim.getGold() == 20 );
 
     // 호스트가 산 강화의 값은 클라이언트 배에도 붙는다. 같은 상태를 다시 덮어도 쌓이지 않는다.
@@ -355,10 +355,10 @@ SW_TEST_CASE( SeaVoyageSimulationTest, SnapshotRoundTripsAndRejectsBadShape )
     ship._crewCount = 3;
     sw::SeaVoyageSimulation host;
     host.initialize( ship, ship, {} );
-    host.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageTestInternal::makePose( 20.0f, 0.0f ) );
-    sw::SeaOrders fire;
+    host.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 20.0f, 0.0f ) );
+    sw::SeaVoyageCommand fire;
     fire._bFire = SW_TRUE;
-    SeaVoyageTestInternal::run( host, fire, 30 );
+    SeaVoyageCatalogTestInternal::run( host, fire, 30 );
     sw::SeaVoyageSnapshot snapshot;
     host.makeSnapshot( snapshot );
 
@@ -387,15 +387,15 @@ SW_TEST_CASE( SeaVoyageSimulationTest, DeckVelocityIgnoresShipSpeed )
     still.initialize( ship, ship, {} );
     moving.initialize( ship, ship, {} );
     // 처음 두 배는 같은 자리라 적선을 멀리 둔다(붙어 있으면 승선한다)
-    still.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageTestInternal::makePose( 500.0f, 0.0f ) );
-    moving.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageTestInternal::makePose( 500.0f, 0.0f ) );
-    sw::SeaPose fast = SeaVoyageTestInternal::makePose( 0.0f, 0.0f );
+    still.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 500.0f, 0.0f ) );
+    moving.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 500.0f, 0.0f ) );
+    sw::SeaPose fast = SeaVoyageCatalogTestInternal::makePose( 0.0f, 0.0f );
     fast._speed      = 5.0f;
     moving.setPose( sw::SeaVoyageSimulation::kPlayerShip, fast );
-    sw::SeaOrders walk;
+    sw::SeaVoyageCommand walk;
     walk._move = sw::float2{ 1.0f, 0.0f };
-    still.step( walk, SeaVoyageTestInternal::kStep );
-    moving.step( walk, SeaVoyageTestInternal::kStep );
+    still.step( walk, SeaVoyageCatalogTestInternal::kStep );
+    moving.step( walk, SeaVoyageCatalogTestInternal::kStep );
     SW_EXPECT_TRUE( still.getPlayer()._velocity._x > 0.0f );
     SW_EXPECT_TRUE( still.getPlayer()._velocity._x == moving.getPlayer()._velocity._x );
 }

@@ -64,12 +64,12 @@ namespace sw
             }
 
             /** @brief 부모의 조건 원소 다음에 자식의 조건 원소를 붙입니다 — 조건은 바꾸지 않고 쌓는다(합친 결과에서 위에서 아래로 얹는다). */
-            static void appendWhenElements( const XMLNode& parent, const XMLNode& child, const XMLNode& out )
+            static void appendWhenElements( const XMLNode& parent, const XMLNode& child, const XMLNode& outValue )
             {
                 for ( const XMLNode& source : { parent, child } )
                 {
                     if ( source.isValid() )
-                        appendAllNamed( source, DataInheritance::kWhenElement, out );
+                        appendAllNamed( source, DataInheritance::kWhenElement, outValue );
                 }
             }
 
@@ -77,7 +77,7 @@ namespace sw
              * @brief 차이에 적을 조건 원소입니다 — @p full 의 조건이 @p parent 의 조건으로 시작하면 그 뒤만 적습니다.
              * @return 부모의 조건을 지우거나 바꾼 결과라 쌓기로 적을 수 없으면 오류를 남기고 false 입니다.
              */
-            [[nodiscard]] static bool writeWhenDelta( const XMLNode& full, const XMLNode& parent, const XMLNode& out )
+            [[nodiscard]] static bool writeWhenDelta( const XMLNode& full, const XMLNode& parent, const XMLNode& outValue )
             {
                 XMLNode fullWhen   = full.isValid() ? full.findChild( DataInheritance::kWhenElement ) : XMLNode{};
                 XMLNode parentWhen = parent.isValid() ? parent.findChild( DataInheritance::kWhenElement ) : XMLNode{};
@@ -93,7 +93,7 @@ namespace sw
                 }
                 for ( ; fullWhen.isValid(); fullWhen = fullWhen.findNextSibling( DataInheritance::kWhenElement ) )
                 {
-                    (void)out.appendClone( fullWhen );
+                    (void)outValue.appendClone( fullWhen );
                 }
                 return true;
             }
@@ -164,7 +164,7 @@ namespace sw
             };
 
             /** @brief 부모 속성 위에 자식 속성을 덮어 씁니다. 파일에만 있는 속성은 옮기지 않습니다. */
-            static void mergeAttributes( const XMLNode& parent, const XMLNode& child, const XMLNode& out )
+            static void mergeAttributes( const XMLNode& parent, const XMLNode& child, const XMLNode& outValue )
             {
                 for ( const XMLNode& source : { parent, child } )
                 {
@@ -173,17 +173,17 @@ namespace sw
                     for ( XMLAttribute attribute = source.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                     {
                         if ( DataInheritance::isMetaAttribute( attribute.getName() ) == false )
-                            out.setAttribute( attribute.getName(), attribute.getValue() );
+                            outValue.setAttribute( attribute.getName(), attribute.getValue() );
                     }
                 }
             }
 
-            /** @brief @p parent 아래 이름이 @p pName 인 자식 원소를 모두 @p out 에 옮깁니다. */
-            static void appendAllNamed( const XMLNode& parent, const utf8* pName, const XMLNode& out )
+            /** @brief @p parent 아래 이름이 @p pName 인 자식 원소를 모두 @p outValue 에 옮깁니다. */
+            static void appendAllNamed( const XMLNode& parent, const utf8* pName, const XMLNode& outValue )
             {
                 for ( const XMLNode element : parent.children( pName ) )
                 {
-                    (void)out.appendClone( element );
+                    (void)outValue.appendClone( element );
                 }
             }
 
@@ -199,7 +199,7 @@ namespace sw
             }
 
             /** @brief 구조체 칸은 하나다 — 같은 이름을 또 적었으면 오류를 남기고 false 입니다(첫 원소만 합치면 뒤 원소가 말없이 사라진다). */
-            [[nodiscard]] static bool isSingleField( const XMLNode& element, string_view sourceName )
+            [[nodiscard]] static bool validateSingleField( const XMLNode& element, string_view sourceName )
             {
                 if ( element.isValid() == false || element.findNextSibling( element.getName() ).isValid() == false )
                     return true;
@@ -211,7 +211,7 @@ namespace sw
              * @brief 칸 원소들을 합칩니다. 부모 순서를 지키고 자식에만 있는 칸은 뒤에 더합니다.
              * @details 규칙에 없는 이름은 같은 이름의 형제까지 묶음 하나다 — 자식이 하나라도 적으면 부모의 첫 자리에 자식의 묶음이 들어가고 부모의 묶음은 모두 빠진다. 자식이 적지 않은 이름은 부모 자리 그대로다.
              */
-            [[nodiscard]] static bool mergeFieldElements( const XMLNode& parent, const XMLNode& child, const DataInheritanceSchema& schema, const XMLNode& out, string_view sourceName )
+            [[nodiscard]] static bool mergeFieldElements( const XMLNode& parent, const XMLNode& child, const DataInheritanceSchema& schema, const XMLNode& outValue, string_view sourceName )
             {
                 if ( parent.isValid() )
                 {
@@ -224,19 +224,19 @@ namespace sw
                         const DataInheritanceSchema* pField       = schema.findField( element.getName() );
                         if ( childElement.isValid() == false )
                         {
-                            (void)out.appendClone( element );
+                            (void)outValue.appendClone( element );
                         }
                         else if ( pField == nullptr )
                         {
                             const string name{ element.getName() };
                             if ( VectorUtil::addUnique( listReplacedName, name ) == false )
                                 continue;
-                            appendAllNamed( child, element.getName(), out );
+                            appendAllNamed( child, element.getName(), outValue );
                         }
                         else
                         {
-                            const bool bBothSingle = isSingleField( element, sourceName ) && isSingleField( childElement, sourceName );
-                            if ( bBothSingle == false || mergeElement( element, childElement, *pField, out.appendChild( element.getName() ), sourceName ) == false )
+                            const bool bBothSingle = validateSingleField( element, sourceName ) && validateSingleField( childElement, sourceName );
+                            if ( bBothSingle == false || mergeElement( element, childElement, *pField, outValue.appendChild( element.getName() ), sourceName ) == false )
                                 return false;
                         }
                     }
@@ -250,12 +250,12 @@ namespace sw
                             continue;
                         const DataInheritanceSchema* pField = schema.findField( element.getName() );
                         if ( pField == nullptr )
-                            (void)out.appendClone( element );
-                        else if ( isSingleField( element, sourceName ) == false || mergeElement( XMLNode{}, element, *pField, out.appendChild( element.getName() ), sourceName ) == false )
+                            (void)outValue.appendClone( element );
+                        else if ( validateSingleField( element, sourceName ) == false || mergeElement( XMLNode{}, element, *pField, outValue.appendChild( element.getName() ), sourceName ) == false )
                             return false;
                     }
                 }
-                appendWhenElements( parent, child, out );
+                appendWhenElements( parent, child, outValue );
                 return true;
             }
 
@@ -373,8 +373,8 @@ namespace sw
                 return moveEntry( inoutListEntry, key, element, sourceName );
             }
 
-            /** @brief 열쇠로 목록을 합칩니다. @p out 에 결과 원소를 씁니다. */
-            [[nodiscard]] static bool mergeKeyedList( const XMLNode& parent, const XMLNode& child, const DataInheritanceSchema& schema, const XMLNode& out, string_view sourceName )
+            /** @brief 열쇠로 목록을 합칩니다. @p outValue 에 결과 원소를 씁니다. */
+            [[nodiscard]] static bool mergeKeyedList( const XMLNode& parent, const XMLNode& child, const DataInheritanceSchema& schema, const XMLNode& outValue, string_view sourceName )
             {
                 KeyedEntryList listEntry;
                 if ( collectParentEntries( parent, schema, listEntry, sourceName ) == false )
@@ -388,15 +388,15 @@ namespace sw
                             return false;
                     }
                 }
-                appendWhenElements( parent, child, out );
+                appendWhenElements( parent, child, outValue );
                 for ( const ListEntry& entry : listEntry._listEntry )
                 {
                     if ( entry._childNode.isValid() == false )
                     {
-                        (void)out.appendClone( entry._parentNode );
+                        (void)outValue.appendClone( entry._parentNode );
                         continue;
                     }
-                    const XMLNode item = out.appendChild( entry._childNode.getName() );
+                    const XMLNode item = outValue.appendChild( entry._childNode.getName() );
                     mergeAttributes( entry._parentNode, entry._childNode, item );
                     schema.writeElementKey( item, entry._key ); // 열쇠가 글이면 속성 합치기가 옮기지 않는다
                     if ( schema._bSelfNested != SW_FALSE )
@@ -421,10 +421,10 @@ namespace sw
             }
 
             /** @brief 원소 하나를 합칩니다(속성 + 목록 또는 칸 원소). @p parent 는 무효일 수 있습니다(부모에 없는 칸). */
-            [[nodiscard]] static bool mergeElement( const XMLNode& parent, const XMLNode& child, const DataInheritanceSchema& schema, const XMLNode& out, string_view sourceName )
+            [[nodiscard]] static bool mergeElement( const XMLNode& parent, const XMLNode& child, const DataInheritanceSchema& schema, const XMLNode& outValue, string_view sourceName )
             {
-                mergeAttributes( parent, child, out );
-                return schema._keyAttribute.empty() ? mergeFieldElements( parent, child, schema, out, sourceName ) : mergeKeyedList( parent, child, schema, out, sourceName );
+                mergeAttributes( parent, child, outValue );
+                return schema._keyAttribute.empty() ? mergeFieldElements( parent, child, schema, outValue, sourceName ) : mergeKeyedList( parent, child, schema, outValue, sourceName );
             }
 
             /** @brief 저장이 @p attributeName 을 지우지 않는 칸이면 true 입니다. */
@@ -435,26 +435,26 @@ namespace sw
             }
 
             /** @brief 다른 속성만 적습니다. @p parent 는 무효일 수 있습니다. */
-            static void writeAttributeDelta( const XMLNode& full, const XMLNode& parent, const DataInheritanceSchema& schema, const XMLNode& out )
+            static void writeAttributeDelta( const XMLNode& full, const XMLNode& parent, const DataInheritanceSchema& schema, const XMLNode& outValue )
             {
                 for ( XMLAttribute attribute = full.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     const utf8* pInherited = parent.isValid() ? parent.findAttribute( attribute.getName() ) : nullptr;
                     const bool  bDiffers   = pInherited == nullptr || string_view( pInherited ) != string_view( attribute.getValue() );
                     if ( bDiffers || isKeptAttribute( schema, attribute.getName() ) )
-                        out.setAttribute( attribute.getName(), attribute.getValue() );
+                        outValue.setAttribute( attribute.getName(), attribute.getValue() );
                 }
                 if ( schema._bEmptyClears == SW_FALSE || parent.isValid() == false )
                     return;
                 for ( XMLAttribute attribute = parent.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     if ( full.findAttribute( attribute.getName() ) == nullptr )
-                        out.setAttribute( attribute.getName(), string_view{} );
+                        outValue.setAttribute( attribute.getName(), string_view{} );
                 }
             }
 
             /** @brief 다른 칸 원소만 적습니다. */
-            [[nodiscard]] static bool writeFieldDelta( const XMLNode& full, const XMLNode& parent, const DataInheritanceSchema& schema, const XMLNode& out )
+            [[nodiscard]] static bool writeFieldDelta( const XMLNode& full, const XMLNode& parent, const DataInheritanceSchema& schema, const XMLNode& outValue )
             {
                 vector<string> listComparedName;
                 for ( const XMLNode element : full.children() )
@@ -465,7 +465,7 @@ namespace sw
                     const DataInheritanceSchema* pField    = schema.findField( element.getName() );
                     if ( inherited.isValid() == false )
                     {
-                        (void)out.appendClone( element );
+                        (void)outValue.appendClone( element );
                         continue;
                     }
                     if ( pField == nullptr )
@@ -475,13 +475,13 @@ namespace sw
                         if ( VectorUtil::addUnique( listComparedName, name ) == false )
                             continue;
                         if ( joinAllNamed( parent, element.getName() ) != joinAllNamed( full, element.getName() ) )
-                            appendAllNamed( full, element.getName(), out );
+                            appendAllNamed( full, element.getName(), outValue );
                         continue;
                     }
-                    if ( writeElementDeltaIfAny( element, inherited, *pField, out ) == false )
+                    if ( writeElementDeltaIfAny( element, inherited, *pField, outValue ) == false )
                         return false;
                 }
-                if ( writeWhenDelta( full, parent, out ) == false )
+                if ( writeWhenDelta( full, parent, outValue ) == false )
                     return false;
                 if ( parent.isValid() == false )
                     return true;
@@ -493,19 +493,19 @@ namespace sw
                     const DataInheritanceSchema* pField = schema.findField( element.getName() );
                     if ( pField != nullptr && pField->_keyAttribute.empty() == false )
                     {
-                        if ( writeElementDeltaIfAny( XMLNode{}, element, *pField, out ) == false )
+                        if ( writeElementDeltaIfAny( XMLNode{}, element, *pField, outValue ) == false )
                             return false;
                     }
                     else if ( schema._bEmptyClears == SW_TRUE )
                     {
-                        (void)out.appendChild( element.getName() ); // 비어서 쓰지 않은 칸이다 — 부모 값을 지운다
+                        (void)outValue.appendChild( element.getName() ); // 비어서 쓰지 않은 칸이다 — 부모 값을 지운다
                     }
                 }
                 return true;
             }
 
             /** @brief 차이가 있을 때만 원소를 적습니다. 지울 수 없는 노드라 임시 문서에 만들어 보고 옮깁니다. */
-            [[nodiscard]] static bool writeElementDeltaIfAny( const XMLNode& full, const XMLNode& parent, const DataInheritanceSchema& schema, const XMLNode& out )
+            [[nodiscard]] static bool writeElementDeltaIfAny( const XMLNode& full, const XMLNode& parent, const DataInheritanceSchema& schema, const XMLNode& outValue )
             {
                 const XMLNode& named = full.isValid() ? full : parent;
                 XMLDocument    scratch;
@@ -514,7 +514,7 @@ namespace sw
                     writeAttributeDelta( full, parent, schema, scratchRoot );
                 const bool bWritten = schema._keyAttribute.empty() ? writeFieldDelta( full, parent, schema, scratchRoot ) : writeKeyedListDelta( full, parent, schema, scratchRoot );
                 if ( bWritten && hasContent( scratchRoot ) )
-                    (void)out.appendClone( scratchRoot );
+                    (void)outValue.appendClone( scratchRoot );
                 return bWritten;
             }
 
@@ -522,7 +522,7 @@ namespace sw
              * @brief 목록의 차이를 적습니다. 지운 원소, 그다음 @p full 순서대로 다른 원소 · 새 원소 · 자리가 다른 원소입니다.
              * @details 합치기와 같은 순서로 작업 목록을 움직이며 자리를 맞춘다 — 앞 칸이 같으면 그 칸은 더 움직이지 않으므로 옮김을 최소로 적는다.
              */
-            [[nodiscard]] static bool writeKeyedListDelta( const XMLNode& full, const XMLNode& parent, const DataInheritanceSchema& schema, const XMLNode& out )
+            [[nodiscard]] static bool writeKeyedListDelta( const XMLNode& full, const XMLNode& parent, const DataInheritanceSchema& schema, const XMLNode& outValue )
             {
                 KeyedEntryList parentEntries;
                 if ( collectParentEntries( parent, schema, parentEntries, "delta" ) == false )
@@ -531,14 +531,14 @@ namespace sw
                 if ( collectParentEntries( full, schema, fullEntries, "delta" ) == false )
                     return false;
                 const vector<ListEntry>& listFull = fullEntries._listEntry;
-                if ( writeWhenDelta( full, parent, out ) == false )
+                if ( writeWhenDelta( full, parent, outValue ) == false )
                     return false;
                 for ( size_t index = parentEntries._listEntry.size(); index > 0; --index )
                 {
                     const ListEntry& entry = parentEntries._listEntry[index - 1];
                     if ( fullEntries.find( entry._key ) != nullptr )
                         continue;
-                    const XMLNode removed = out.appendChild( entry._parentNode.getName() );
+                    const XMLNode removed = outValue.appendChild( entry._parentNode.getName() );
                     schema.writeElementKey( removed, entry._key );
                     removed.setAttribute( DataInheritance::kOpAttribute, DataInheritance::kOpRemove );
                 }
@@ -594,7 +594,7 @@ namespace sw
                     if ( hasContent( item ) == false && bNew == false )
                         continue; // 새 원소는 열쇠(글)만으로도 차이다
                     schema.writeElementKey( item, fullEntry._key );
-                    (void)out.appendClone( item );
+                    (void)outValue.appendClone( item );
                 }
                 return true;
             }
@@ -614,15 +614,15 @@ namespace sw
                 return nullptr;
             }
 
-            static void fill( const TypeInfo& typeInfo, DataInheritanceSchema& out, vector<const TypeInfo*>& inoutStack )
+            static void fill( const TypeInfo& typeInfo, DataInheritanceSchema& outValue, vector<const TypeInfo*>& inoutListStack )
             {
-                inoutStack.push_back( &typeInfo );
+                inoutListStack.push_back( &typeInfo );
                 const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
                 for ( const PropertyInfo& prop : typeInfo.getProperties() )
                 {
                     // 열쇠 칸은 목록 원소를 쓸 때 따로 적는다 — 남기는 칸에 넣으면 바뀌지 않은 원소도 "내용이 있다" 로 보여 자식 파일에 모두 적힌다
                     if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) && prop._metadata->hasFlag( PropertyMetadataFlag::kInheritKey ) == false )
-                        out._listKeptAttribute.emplace_back( prop._name.c_str() );
+                        outValue._listKeptAttribute.emplace_back( prop._name.c_str() );
                     const bool      bContainer = prop._bIsContainer == SW_TRUE;
                     const bool      bSequence  = prop.findFlatSequence() != nullptr;
                     const TypeInfo* pFieldType = nullptr;
@@ -634,10 +634,10 @@ namespace sw
                     const bool bTextList = bSequence && pFieldType == nullptr;
                     if ( bTextList && prop._metadata->hasFlag( PropertyMetadataFlag::kInheritKey ) )
                     {
-                        out._listField.push_back( DataInheritanceSchema::makeKeyedList( prop._name.c_str(), DataInheritanceSchema::kTextKey ) );
+                        outValue._listField.push_back( DataInheritanceSchema::makeKeyedList( prop._name.c_str(), DataInheritanceSchema::kTextKey ) );
                         continue;
                     }
-                    if ( pFieldType == nullptr || VectorUtil::contains( inoutStack, pFieldType ) )
+                    if ( pFieldType == nullptr || VectorUtil::contains( inoutListStack, pFieldType ) )
                         continue;
                     const PropertyInfo* pKey = bContainer ? findKeyProperty( *pFieldType ) : nullptr;
                     if ( bContainer && pKey == nullptr )
@@ -645,10 +645,10 @@ namespace sw
                     DataInheritanceSchema field{ prop._name.c_str() };
                     if ( pKey != nullptr )
                         field._keyAttribute = pKey->_name.c_str();
-                    fill( *pFieldType, field, inoutStack );
-                    out._listField.push_back( std::move( field ) );
+                    fill( *pFieldType, field, inoutListStack );
+                    outValue._listField.push_back( std::move( field ) );
                 }
-                inoutStack.pop_back();
+                inoutListStack.pop_back();
             }
         };
     } // namespace

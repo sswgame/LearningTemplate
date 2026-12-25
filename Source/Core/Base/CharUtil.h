@@ -115,21 +115,21 @@ namespace sw
         }
         /** @brief 공백 · 탭 · 줄 바꿈(`\r` · `\n`)인지입니다. JSON · XML 이 공백으로 보는 네 글자다(`\f` · `\v` 는 넣지 않는다). */
         template <typename CharT>
-        [[nodiscard]] static constexpr bool isSpace( const CharT ch ) noexcept
+        [[nodiscard]] static constexpr bool isJSONSpace( const CharT ch ) noexcept
         {
             return ch == CharT( ' ' ) || ch == CharT( '\t' ) || ch == CharT( '\r' ) || ch == CharT( '\n' );
         }
-        /** @brief 공백 · 탭(C 의 `isblank`)인지입니다. 줄 안의 들여쓰기 · 줄 끝 여백을 가를 때 쓴다(줄 바꿈은 `isSpace`). */
+        /** @brief 공백 · 탭(C 의 `isblank`)인지입니다. 줄 안의 들여쓰기 · 줄 끝 여백을 가를 때 쓴다(줄 바꿈은 `isJSONSpace`). */
         template <typename CharT>
         [[nodiscard]] static constexpr bool isBlank( const CharT ch ) noexcept
         {
             return ch == CharT( ' ' ) || ch == CharT( '\t' );
         }
-        /** @brief `isSpace` 에 `\f` · `\v` 를 더한 여섯 글자(C 로캘 `isspace`)인지입니다. 사람이 쓴 글 다듬기(`StringUtil::trim`)가 쓴다. */
+        /** @brief `isJSONSpace` 에 `\f` · `\v` 를 더한 여섯 글자(C 로캘 `isspace`)인지입니다. 사람이 쓴 글 다듬기(`StringUtil::trim`)가 쓴다. */
         template <typename CharT>
-        [[nodiscard]] static constexpr bool isWhiteSpace( const CharT ch ) noexcept
+        [[nodiscard]] static constexpr bool isSpace( const CharT ch ) noexcept
         {
-            return isSpace( ch ) || ch == CharT( '\f' ) || ch == CharT( '\v' );
+            return isJSONSpace( ch ) || ch == CharT( '\f' ) || ch == CharT( '\v' );
         }
         /** @brief 경로 구분자(`/` · `\`)인지입니다. 경로 규칙(`PathRules`)과 층 0 의 소스 경로 판정(`DevSourcePath.h`)이 함께 쓴다. */
         [[nodiscard]] static constexpr bool isPathSeparator( const utf8 ch ) noexcept { return ch == '/' || ch == '\\'; }
@@ -181,7 +181,7 @@ namespace sw
          *          이어지는 바이트를 `kMaxUTF8CharacterBytes - 1` 번까지만 물린다. 0 아래로는 가지 않는다. 층 0 이라 단언 보고 · 스레드 이름도 이것으로 자른다.
          */
         template <typename TChar>
-        [[nodiscard]] static constexpr size_t backOffToUTF8CharacterStart( const TChar* pText, size_t cut ) noexcept
+        [[nodiscard]] static constexpr size_t floorToUTF8Boundary( const TChar* pText, size_t cut ) noexcept
         {
             for ( uint32 step = 0; step + 1 < kMaxUTF8CharacterBytes && cut > 0 && isUTF8Continuation( pText[cut] ); ++step )
             {

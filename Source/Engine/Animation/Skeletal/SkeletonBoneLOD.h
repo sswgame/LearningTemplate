@@ -59,7 +59,7 @@ namespace sw
 
     /** @brief 본 LOD 파일 루트의 모양입니다. 받는 자식 원소(`coreBones` · `levels`)를 칸으로 선언한다 — 줄마다 `SkeletonBoneLOD` 가 손으로 읽는다. */
     REFLECT()
-    struct SW_API SkeletonBoneLODFileShape
+    struct SW_API SkeletonBoneLODRootParams
     {
         REFLECT_BODY();
 
@@ -103,7 +103,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `SkeletonBoneLOD.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "SkeletonBoneLOD", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "SkeletonBoneLOD", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief XML 을 읽습니다(`_base` 는 에셋에서 부모를 읽어 펼친다). 형식이 틀리면 오류를 남기고 false 이며 내용은 부르기 전 그대로입니다(`StagedRead::into`). */
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );

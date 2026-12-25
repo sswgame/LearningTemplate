@@ -52,7 +52,7 @@ namespace
         class HalfRoofScene final : public IVFXCollisionScene
         {
         public:
-            bool castSegment( const float3& from, const float3& to, uint32 layerMask, VFXCollisionHit& outHit ) const override
+            bool raycastSegment( const float3& from, const float3& to, uint32 layerMask, VFXCollisionHit& outHit ) const override
             {
                 (void)layerMask;
                 (void)outHit;

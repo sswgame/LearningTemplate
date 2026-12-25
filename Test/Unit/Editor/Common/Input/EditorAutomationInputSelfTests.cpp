@@ -55,8 +55,8 @@ namespace sw::editor
                                                     ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking );
                 if ( bVisible )
                 {
-                    (void)EditorWidgets::drawButton( { EditorButtonShape::Text, "Hover me##SelfTestTooltip" } );
-                    EditorAutomationMarks::record( "selftest.tooltipButton" );
+                    (void)EditorWidgets::drawButton( { EditorButtonKind::Text, "Hover me##SelfTestTooltip" } );
+                    EditorAutomationTags::record( "selftest.tooltipButton" );
                     EditorWidgets::drawTooltip( "self-test tooltip" );
                 }
                 const bool bShown = bVisible && isAnyTooltipShown();
@@ -79,11 +79,11 @@ namespace sw::editor
                 }
                 // 지연 동안 마우스를 버튼 위에 붙잡아 둔다(입구가 그 점에 누가 닿는지도 판정한다 — 가려졌으면 덮은 창의 툴팁을 기다리지 않는다).
                 string              coverName;
-                const EditorMarkHit hit = EditorAutomationInput::hoverMark( "selftest.tooltipButton", float2{ 0.5f, 0.5f }, coverName );
-                if ( hit == EditorMarkHit::Missing || hit == EditorMarkHit::Covered )
+                const EditorTagHit hit = EditorAutomationInput::hoverMark( "selftest.tooltipButton", float2{ 0.5f, 0.5f }, coverName );
+                if ( hit == EditorTagHit::Missing || hit == EditorTagHit::Covered )
                 {
                     fixed_string<constant::buffer::kMax256> what;
-                    if ( hit == EditorMarkHit::Missing )
+                    if ( hit == EditorTagHit::Missing )
                         what = "the probe button left no mark";
                     else
                         formatTruncated( what, "the probe button is covered by window '%#'", coverName );
@@ -124,19 +124,19 @@ namespace sw::editor
                 if ( ImGui::Begin( "Self Test Hit Probe##EditorSelfTestHitProbe", nullptr, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking ) )
                 {
                     (void)EditorWidgets::drawButton( EditorButtonDesc::sizedText( "Covered##SelfTestHit", EditorSize::measured( kHitProbeWidgetSize ) ) );
-                    EditorAutomationMarks::record( "selftest.hit.covered" );
+                    EditorAutomationTags::record( "selftest.hit.covered" );
                     const ImVec2 coveredMin = ImGui::GetItemRectMin();
                     (void)EditorWidgets::drawButton( EditorButtonDesc::sizedText( "Open##SelfTestHit", EditorSize::measured( kHitProbeWidgetSize ) ) );
-                    EditorAutomationMarks::record( "selftest.hit.open" );
+                    EditorAutomationTags::record( "selftest.hit.open" );
                     {
-                        const EditorChildScope childScope = EditorWidgets::beginChild( "##SelfTestHitContent", EditorSize::measured( kHitProbeWidgetSize.x, kHitProbeWidgetSize.y ), ImGuiChildFlags_Borders );
+                        const ScopedEditorChild childScope = EditorWidgets::beginChild( "##SelfTestHitContent", EditorSize::measured( kHitProbeWidgetSize.x, kHitProbeWidgetSize.y ), ImGuiChildFlags_Borders );
                         ImGui::TextUnformatted( "content" );
                     }
-                    EditorAutomationMarks::record( "selftest.hit.content" );
+                    EditorAutomationTags::record( "selftest.hit.content" );
                     // 덮개는 버튼 뒤에 같은 창의 자식으로 그린다 — 씬 뷰 오버레이 툴바(`EditorViewportOverlays::drawBar`)와 같은 모양이다.
                     // 버튼 가운데를 덮되 버튼 사각형 밖으로 나가게 둔다 — 레이블 안에 든 자식 창은 레이블이 담은 내용으로 치기 때문이다.
                     ImGui::SetCursorScreenPos( ImVec2( coveredMin.x + kHitProbeCoverOffset.x, coveredMin.y + kHitProbeCoverOffset.y ) );
-                    const EditorChildScope childScope = EditorWidgets::beginChild( "##SelfTestHitCover", EditorSize::measured( kHitProbeCoverSize.x, kHitProbeCoverSize.y ), ImGuiChildFlags_Borders );
+                    const ScopedEditorChild childScope = EditorWidgets::beginChild( "##SelfTestHitCover", EditorSize::measured( kHitProbeCoverSize.x, kHitProbeCoverSize.y ), ImGuiChildFlags_Borders );
                     ImGui::TextUnformatted( "cover" );
                 }
                 ImGui::End();
@@ -147,12 +147,12 @@ namespace sw::editor
                 struct HitCase
                 {
                     const utf8*   _pMark;
-                    EditorMarkHit _expected;
+                    EditorTagHit _expected;
                 };
                 constexpr HitCase kArrCase[] = {
-                    {"selftest.hit.covered",   EditorMarkHit::Covered},
-                    {   "selftest.hit.open", EditorMarkHit::Reachable},
-                    {"selftest.hit.content", EditorMarkHit::Reachable},
+                    {"selftest.hit.covered",   EditorTagHit::Covered},
+                    {   "selftest.hit.open", EditorTagHit::Reachable},
+                    {"selftest.hit.content", EditorTagHit::Reachable},
                 };
                 drawHitTestProbeWindow();
                 if ( context.getStepIndex() == 0 )
@@ -165,13 +165,13 @@ namespace sw::editor
                 }
                 const HitCase&      hitCase = kArrCase[probe._caseIndex];
                 string              coverName;
-                const EditorMarkHit hit = EditorAutomationInput::hoverMark( hitCase._pMark, float2{ 0.5f, 0.5f }, coverName );
-                if ( context.expect( hit != EditorMarkHit::Missing, "the hit probe window left no mark" ) == false )
+                const EditorTagHit hit = EditorAutomationInput::hoverMark( hitCase._pMark, float2{ 0.5f, 0.5f }, coverName );
+                if ( context.expect( hit != EditorTagHit::Missing, "the hit probe window left no mark" ) == false )
                 {
                     EditorAutomationInput::moveMouseAway();
                     return test::TestStep::Done;
                 }
-                if ( hit == EditorMarkHit::Pending && ++probe._waitSteps < kMaxHitWaitStep )
+                if ( hit == EditorTagHit::Pending && ++probe._waitSteps < kMaxHitWaitStep )
                     return test::TestStep::Continue;
                 StringBuilder<constant::buffer::kMax256> whatBuilder;
                 whatBuilder.appendFormat( "hover '%#' judged %# (cover '%#'), expected %#", hitCase._pMark, static_cast<uint32>( hit ), coverName.c_str(),

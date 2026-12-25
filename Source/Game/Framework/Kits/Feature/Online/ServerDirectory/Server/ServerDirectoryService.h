@@ -24,7 +24,7 @@ namespace sw
     class IPartyQuery;
     class IStaffDirectory;
     class MetricRegistry;
-    struct PartyQueryAnswer;
+    struct PartyQueryResult;
     class ServiceStore;
     struct OnlineCallContext;
     class OnlineServiceHost;
@@ -59,7 +59,7 @@ namespace sw
         /** @brief @p pService 는 빌려 씁니다. 첫 서비스 틱 전에 지정합니다. */
         void initialize( ServerDirectoryLogic* pService, MetricRegistry& metricRegistry );
         /** @brief 채널 설정을 받습니다. 설정이 틀리면 오류입니다. */
-        [[nodiscard]] expected<void> initializeChannels( const ChannelPolicy& policy, const ChannelDependencies& dependencies );
+        [[nodiscard]] expected<void> initializeChannels( const ChannelSettings& policy, const ChannelDependencies& dependencies );
         const ChannelLogic&          getChannelLogic() const { return _channels; }
         /** @brief 버스 구독을 해제합니다. 로직은 호출하는 쪽이 종료합니다. */
         void shutdown();
@@ -88,7 +88,7 @@ namespace sw
             uint32                                                _number{ 0 };
         };
 
-        void onPartyFound( uint64 tag, const PartyQueryAnswer& answer );
+        void onPartyFound( uint64 tag, const PartyQueryResult& answer );
         /** @brief 제재를 읽고 조건을 본 뒤 앉힙니다. */
         void submitEnter( const PendingEnter& pending, vector<AccountID> listMember );
         bool isQualified( AccountID accountID, const ChannelDef& def ) const;

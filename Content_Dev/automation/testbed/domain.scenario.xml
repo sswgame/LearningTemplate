@@ -27,9 +27,9 @@
 	<Expect watch="Object.Z" target="Outsider" near="0" tolerance="0.1"/>
 	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="60"/> <!-- 새 세계의 바닥에 선다 -->
 	<!-- 보는 자의 소속과 환경이 새 세계를 따른다 -->
-	<Expect watch="Object.Property" target="Player" key="SceneWorldMemberComponent._worldName" is="Domain_1"/>
-	<WaitUntil watch="Object.Property" target="Domain_1/ArenaSun" key="SceneWorldEnvironmentComponent._bShown" equals="1" timeoutFrames="10"/>
-	<Expect watch="Object.Property" target="Sun" key="SceneWorldEnvironmentComponent._bShown" equals="0"/>
+	<Expect watch="Object.Property" target="Player" key="SubLevelMemberComponent._worldName" is="Domain_1"/>
+	<WaitUntil watch="Object.Property" target="Domain_1/ArenaSun" key="SubLevelEnvironmentComponent._bShown" equals="1" timeoutFrames="10"/>
+	<Expect watch="Object.Property" target="Sun" key="SubLevelEnvironmentComponent._bShown" equals="0"/>
 
 	<!-- ② 경계 · 시한 -->
 	<Press slot="Key.W"/>
@@ -52,8 +52,8 @@
 	<WaitUntil watch="Object.Z" target="Player" near="0" tolerance="0.5" timeoutFrames="10"/>
 	<Expect watch="Object.Z" target="Rival" near="0" tolerance="0.3"/>
 	<Expect watch="Object.X" target="Rival" near="2" tolerance="0.3"/>
-	<Expect watch="Object.Property" target="Player" key="SceneWorldMemberComponent._worldName" is=""/>
-	<WaitUntil watch="Object.Property" target="Sun" key="SceneWorldEnvironmentComponent._bShown" equals="1" timeoutFrames="10"/>
+	<Expect watch="Object.Property" target="Player" key="SubLevelMemberComponent._worldName" is=""/>
+	<WaitUntil watch="Object.Property" target="Sun" key="SubLevelEnvironmentComponent._bShown" equals="1" timeoutFrames="10"/>
 	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutFrames="30"/>
 
 	<!-- ⑤ 나갈 수 있는 경계: 시전자가 넘으면 들기 전 자리로 돌아가고 영역이 닫힌다 -->
@@ -62,11 +62,11 @@
 	<WaitUntil watch="Object.Z" target="Player" near="500" tolerance="1" timeoutFrames="10"/>
 	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="60"/>
 	<!-- bubble 은 배속 0.5 인 세계다 -->
-	<WaitUntil watch="Object.Property" target="Player" key="SceneWorldMemberComponent._timeScale" near="0.5" tolerance="0.001" timeoutFrames="10"/>
+	<WaitUntil watch="Object.Property" target="Player" key="SubLevelMemberComponent._timeScale" near="0.5" tolerance="0.001" timeoutFrames="10"/>
 	<Press slot="Key.W"/>
 	<WaitUntil watch="Domain.OpenCount" target="DomainDirector" equals="0" timeoutFrames="300"/>
 	<Release slot="Key.W"/>
-	<WaitUntil watch="Object.Property" target="Player" key="SceneWorldMemberComponent._timeScale" near="1" tolerance="0.001" timeoutFrames="10"/>
+	<WaitUntil watch="Object.Property" target="Player" key="SubLevelMemberComponent._timeScale" near="1" tolerance="0.001" timeoutFrames="10"/>
 	<Expect watch="Object.Z" target="Player" near="0" tolerance="1.5"/>
 	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutFrames="30"/>
 

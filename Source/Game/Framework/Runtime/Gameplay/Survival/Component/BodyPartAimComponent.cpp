@@ -100,7 +100,7 @@ namespace sw
         return false;
     }
 
-    MovementConstraint BodyPartAimComponent::readMovementConstraint() const
+    MovementConstraint BodyPartAimComponent::getMovementConstraint() const
     {
         MovementConstraint constraint{};
         if ( isAiming() )

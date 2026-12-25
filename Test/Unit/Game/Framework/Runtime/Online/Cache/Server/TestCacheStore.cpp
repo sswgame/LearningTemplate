@@ -465,7 +465,7 @@ SW_TEST_CASE( CacheStoreTest, RouterDispatchesRepliesToLiveOwnersOnly )
 
     int32             callCount = 0;
     sw::vector<uint8> listGotValue;
-    sw::Subscription  owner = router.openReplyOwner();
+    sw::Subscription  owner = router.createReplySubscription();
     router.submit( sw::CacheRequest::makeSet( "k", makeValue( "v" ), sw::Duration::zero() ), owner, [&callCount]( const sw::CacheReply& reply )
     {
         ++callCount;
@@ -509,7 +509,7 @@ SW_TEST_CASE( CacheStoreTest, RouterRefusesDeadOwnerEmptyDelegateAndEarlySubscri
     router.initialize( rig._store );
 
     sw::CacheStoreRouter   otherRouter;
-    const sw::Subscription foreignOwner = otherRouter.openReplyOwner(); // 다른 라우터의 몫
+    const sw::Subscription foreignOwner = otherRouter.createReplySubscription(); // 다른 라우터의 몫
     sw::Subscription       deadOwner;
     int32                  unavailableCount = 0;
     for ( const sw::Subscription* pOwner : { static_cast<const sw::Subscription*>( &deadOwner ), &foreignOwner } )
@@ -573,7 +573,7 @@ SW_TEST_CASE( CacheStoreTest, RouterShutdownAnswersPendingExactlyOnce )
     CacheFixture         rig;
     sw::CacheStoreRouter router;
     router.initialize( rig._store );
-    const sw::Subscription owner   = router.openReplyOwner();
+    const sw::Subscription owner   = router.createReplySubscription();
     sw::Subscription       channel = router.subscribe( "chan", []( const sw::CacheMessage& ) {} );
 
     int32 unavailableCount = 0;

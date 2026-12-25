@@ -7,7 +7,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
-#include "Engine/World/Object/Component/SceneWorldMemberComponent.h"
+#include "Engine/World/Object/Component/SubLevelMemberComponent.h"
 #include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -52,14 +52,14 @@ SW_TEST_CASE( PrefabPoolTest, ReleasedInstanceIsReusedInsteadOfCreated )
     GameObject*       pObject = pool.acquire( manager, "Shot" );
     SW_REQUIRE_TRUE( pObject != nullptr );
     const GameObjectHandle handle = pObject->getHandle();
-    SW_EXPECT_EQUAL( 1u, pool.getBusyCount() );
+    SW_EXPECT_EQUAL( 1u, pool.getActiveCount() );
 
     pool.release( manager, handle );
-    SW_EXPECT_EQUAL( 0u, pool.getBusyCount() );
-    SW_EXPECT_EQUAL( 1u, pool.getIdleCount() );
+    SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
+    SW_EXPECT_EQUAL( 1u, pool.getInactiveCount() );
     SW_EXPECT_FALSE( pObject->isActiveInHierarchy() );
     pool.release( manager, handle ); // 같은 생을 두 번 돌려줘도 두 번 쉬지 않는다
-    SW_EXPECT_EQUAL( 1u, pool.getIdleCount() );
+    SW_EXPECT_EQUAL( 1u, pool.getInactiveCount() );
 
     GameObject* pAgain = pool.acquire( manager, "Shot" );
     SW_EXPECT_TRUE( pAgain == pObject );
@@ -107,7 +107,7 @@ SW_TEST_CASE( PrefabPoolTest, ReleaseBeyondTheIdleLimitDestroys )
     const GameObjectHandle otherHandle = pOther->getHandle();
     pool.release( manager, pFirst->getHandle() );
     pool.release( manager, otherHandle );
-    SW_EXPECT_EQUAL( 1u, pool.getIdleCount() );
+    SW_EXPECT_EQUAL( 1u, pool.getInactiveCount() );
     SW_EXPECT_TRUE( Util::isGone( manager, otherHandle ) );
 }
 
@@ -117,7 +117,7 @@ SW_TEST_CASE( PrefabPoolTest, PrewarmFillsUpToTheLimit )
     GameObjectManager manager;
     PrefabPool        pool = PrefabPoolComponentSpawner<>::makePool( 3 );
     SW_EXPECT_EQUAL( 3u, pool.prewarm( manager, 5, "Shot" ) );
-    SW_EXPECT_EQUAL( 3u, pool.getIdleCount() );
+    SW_EXPECT_EQUAL( 3u, pool.getInactiveCount() );
     SW_REQUIRE_TRUE( pool.acquire( manager, "Shot" ) != nullptr );
     SW_EXPECT_EQUAL( uint64{ 3 }, pool.getCreatedCount().get() );
 }
@@ -133,7 +133,7 @@ SW_TEST_CASE( PrefabPoolTest, RecyclingHandsBackTheOldestWhenFull )
     SW_EXPECT_TRUE( pool.acquireRecycling( manager, 2, "Shot" ) == pFirst );
     SW_EXPECT_TRUE( pool.acquireRecycling( manager, 2, "Shot" ) == pOther );
     SW_EXPECT_EQUAL( uint64{ 2 }, pool.getCreatedCount().get() );
-    SW_EXPECT_EQUAL( 2u, pool.getBusyCount() );
+    SW_EXPECT_EQUAL( 2u, pool.getActiveCount() );
 }
 
 /** @brief [PrefabPoolTest] 결함: 다시 내주기가 되돌리기를 건너뛰어 앞 생에 붙은 태그(쓰러짐 표시)가 다음 생에 남았다 */
@@ -169,7 +169,7 @@ SW_TEST_CASE( PrefabPoolTest, HandleOfAnEarlierLifeDoesNotSeeTheNext )
 
     SW_REQUIRE_TRUE( pool.acquireRecycling( manager, 1, "Enemy" ) == pEnemy ); // 쓰던 것을 빼앗아 다시 내준다
     SW_EXPECT_TRUE( manager.resolveGameObject( secondLife ) == nullptr );
-    SW_EXPECT_EQUAL( 1u, pool.getBusyCount() );
+    SW_EXPECT_EQUAL( 1u, pool.getActiveCount() );
     pool.destroyAll( manager );
     SW_EXPECT_TRUE( manager.resolveGameObject( pEnemy->getHandle() ) == nullptr );
 }
@@ -184,14 +184,14 @@ SW_TEST_CASE( PrefabPoolTest, ReleaseBusyIfAndDestroyAll )
     SW_REQUIRE_TRUE( pFirst != nullptr && pOther != nullptr );
     const GameObjectHandle firstHandle = pFirst->getHandle();
     const GameObjectHandle otherHandle = pOther->getHandle();
-    pool.releaseBusyIf( manager, [firstHandle]( const GameObject& object )
+    pool.releaseIf( manager, [firstHandle]( const GameObject& object )
     { return object.getHandle() == firstHandle; } );
-    SW_EXPECT_EQUAL( 1u, pool.getIdleCount() );
-    SW_EXPECT_EQUAL( 1u, pool.getBusyCount() );
+    SW_EXPECT_EQUAL( 1u, pool.getInactiveCount() );
+    SW_EXPECT_EQUAL( 1u, pool.getActiveCount() );
 
     pool.destroyAll( manager );
-    SW_EXPECT_EQUAL( 0u, pool.getIdleCount() );
-    SW_EXPECT_EQUAL( 0u, pool.getBusyCount() );
+    SW_EXPECT_EQUAL( 0u, pool.getInactiveCount() );
+    SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
     SW_EXPECT_TRUE( Util::isGone( manager, firstHandle ) );
     SW_EXPECT_TRUE( Util::isGone( manager, otherHandle ) );
 }
@@ -206,13 +206,13 @@ SW_TEST_CASE( PrefabPoolTest, ReleaseBusyIfKeepsTheLatestWhenOverTheIdleLimit )
     GameObject*       pNewest = pool.acquire( manager, "Newest" );
     SW_REQUIRE_TRUE( pOldest != nullptr && pMiddle != nullptr && pNewest != nullptr );
     const GameObjectHandle oldestHandle = pOldest->getHandle();
-    pool.releaseBusyIf( manager, []( const GameObject& object )
+    pool.releaseIf( manager, []( const GameObject& object )
     {
         (void)object;
         return true;
     } );
-    SW_EXPECT_EQUAL( 2u, pool.getIdleCount() );
-    SW_EXPECT_EQUAL( 0u, pool.getBusyCount() );
+    SW_EXPECT_EQUAL( 2u, pool.getInactiveCount() );
+    SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
     SW_EXPECT_TRUE( Util::isGone( manager, oldestHandle ) );
     SW_EXPECT_TRUE( pool.acquire( manager, "Middle" ) == pMiddle ); // 쉬는 목록 [Newest, Middle] 의 끝
     SW_EXPECT_TRUE( pool.acquire( manager, "Newest" ) == pNewest );
@@ -227,7 +227,7 @@ SW_TEST_CASE( PrefabPoolTest, ComponentWithoutSpawnStateResetRefusesThePool )
     SW_EXPECT_TRUE( pool.acquire( manager, "Bare" ) == nullptr );
     SW_EXPECT_TRUE( pool.acquire( manager, "Bare" ) == nullptr );
     SW_EXPECT_EQUAL( uint64{ 0 }, pool.getCreatedCount().get() );
-    SW_EXPECT_EQUAL( 0u, pool.getBusyCount() );
+    SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
     SW_EXPECT_EQUAL( 0u, pool.prewarm( manager, 2, "Bare" ) );
 }
 
@@ -238,11 +238,11 @@ SW_TEST_CASE( PrefabPoolTest, ReleasedInstanceForgetsTheLinkedWorld )
     PrefabPool        pool    = PrefabPoolComponentSpawner<>::makePool( 1 );
     GameObject*       pObject = pool.acquire( manager, "Traveller" );
     SW_REQUIRE_TRUE( pObject != nullptr );
-    SceneWorldMemberComponent::assign( *pObject, "Interior" );
+    SubLevelMemberComponent::assign( *pObject, "Interior" );
     pool.release( manager, pObject->getHandle() );
 
     SW_REQUIRE_TRUE( pool.acquire( manager, "Traveller" ) == pObject );
-    const SceneWorldMemberComponent* pMember = pObject->getComponent<SceneWorldMemberComponent>();
+    const SubLevelMemberComponent* pMember = pObject->getComponent<SubLevelMemberComponent>();
     SW_REQUIRE_TRUE( pMember != nullptr );
     SW_EXPECT_TRUE( pMember->getWorldName().empty() );
 }

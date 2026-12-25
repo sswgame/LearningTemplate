@@ -116,7 +116,7 @@ namespace sw::editor
             }
 
             /** @brief 수 · 참거짓 · null 글의 글자입니다(공백 · `,` · `]` · `}` 앞까지). */
-            static bool isScalarChar( utf8 ch ) { return CharUtil::isSpace( ch ) == false && CharUtil::isAnyOf( ch, ",]}" ) == false; }
+            static bool isScalarChar( utf8 ch ) { return CharUtil::isJSONSpace( ch ) == false && CharUtil::isAnyOf( ch, ",]}" ) == false; }
 
             /** @brief 마지막 줄바꿈 뒤의 공백(@p text 안에 줄바꿈이 없으면 빈 글)입니다 — 그 줄의 들여쓰기다. */
             static string_view getIndentAfterLastBreak( string_view text )
@@ -124,7 +124,7 @@ namespace sw::editor
                 const size_t lineBreak = text.rfind( '\n' );
                 if ( lineBreak == string_view::npos )
                     return {};
-                return TextCursor{ text.substr( lineBreak + 1 ) }.readWhile( CharUtil::isSpace<utf8> );
+                return TextCursor{ text.substr( lineBreak + 1 ) }.readWhile( CharUtil::isJSONSpace<utf8> );
             }
 
             /** @brief @p position 가 든 줄의 들여쓰기입니다. */
@@ -168,17 +168,17 @@ namespace sw::editor
     {
         _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _listNode; } ),
-                             SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const vector<ProjectSettingsJSONNode>& snapshot )
+                             SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const vector<ProjectSettingsJSONNode>& listSnapshot )
         {
-            _listNode = snapshot;
+            _listNode = listSnapshot;
             if ( _onUndoApplied.isBound() )
                 _onUndoApplied();
             return true;
         } ),
-                             SW_DELEGATE_LAMBDA( MeasureDelegate, []( const vector<ProjectSettingsJSONNode>& snapshot )
+                             SW_DELEGATE_LAMBDA( MeasureDelegate, []( const vector<ProjectSettingsJSONNode>& listSnapshot )
         {
             uint64 bytes = 0;
-            for ( const ProjectSettingsJSONNode& node : snapshot )
+            for ( const ProjectSettingsJSONNode& node : listSnapshot )
             {
                 bytes += node.getHeldBytes();
             }

@@ -252,7 +252,7 @@ namespace sw::editor
         collectMinimap();
         measureCommentRequest();
         ed::End();
-        EditorAutomationMarks::recordFormat( "%#.canvas", _markScope ); // 마지막 항목은 캔버스 자식 창이다
+        EditorAutomationTags::recordFormat( "%#.canvas", _markScope ); // 마지막 항목은 캔버스 자식 창이다
         // 막대 · 미니맵은 캔버스 다음에 연 자식 창이라 캔버스 위에 놓이고 마우스도 먼저 받는다(노드 편집기는 그 아래를 누른 것으로 보지 않는다).
         drawViewBar();
         if ( _bMinimapVisible )
@@ -284,14 +284,14 @@ namespace sw::editor
     void EditorNodeGraph::endPin()
     {
         ed::EndPin();
-        if ( EditorAutomationMarks::isEnabled() == false || _listFramePin.empty() )
+        if ( EditorAutomationTags::isEnabled() == false || _listFramePin.empty() )
             return;
         // 캔버스 안의 항목 좌표는 캔버스 좌표다 — 화면 좌표로 바꿔 적는다(시나리오가 핀을 빈 곳으로 끈다).
         const ImVec2                            pinMin = ed::CanvasToScreen( ImGui::GetItemRectMin() );
         const ImVec2                            pinMax = ed::CanvasToScreen( ImGui::GetItemRectMax() );
         StringBuilder<constant::buffer::kMax64> markName;
         markName.appendFormat( "%#.pin.%#", _markScope.c_str(), _listFramePin.back()._pinID );
-        EditorAutomationMarks::recordRect( markName.c_str(), float2{ pinMin.x, pinMin.y }, float2{ pinMax.x, pinMax.y } );
+        EditorAutomationTags::recordRect( markName.c_str(), float2{ pinMin.x, pinMin.y }, float2{ pinMax.x, pinMax.y } );
     }
 
     void EditorNodeGraph::applyViewRequests()
@@ -379,7 +379,7 @@ namespace sw::editor
             if ( pComment != nullptr )
                 EditorInputGUI::openPopup( "##graphCommentRename" );
         }
-        if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##graphCommentRename" ) )
+        if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##graphCommentRename" ) )
         {
             if ( ImGui::IsWindowAppearing() )
                 ImGui::SetKeyboardFocusHere();
@@ -614,37 +614,37 @@ namespace sw::editor
     {
         const float32 margin = ImGui::GetStyle().ItemSpacing.x;
         ImGui::SetCursorScreenPos( ImVec2{ _canvasOrigin._x + _canvasSize._x - _viewBarSize._x - margin, _canvasOrigin._y + margin } );
-        const EditorStyleScope colors{
+        const ScopedEditorStyle colors{
             { ImGuiCol_ChildBg, SW_THEME_COLOR( "Base", "PanelBg" ) }
         };
         const ImGuiChildFlags childFlags = ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding;
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##graphViewBar", EditorSize::inherit(), childFlags, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
+        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##graphViewBar", EditorSize::inherit(), childFlags, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
         {
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphFit" ), "Fit" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphFit" ), "Fit" ) } ) )
                 _bPendingNavigate = SW_TRUE;
-            EditorAutomationMarks::recordFormat( "%#.view.fit", _markScope );
+            EditorAutomationTags::recordFormat( "%#.view.fit", _markScope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphFitTip" ) );
             if ( _bAutoLayout == false )
             {
                 ImGui::SameLine();
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphAlign" ), "Align" ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphAlign" ), "Align" ) } ) )
                     EditorInputGUI::openPopup( "##graphAlignMenu" );
-                EditorAutomationMarks::recordFormat( "%#.view.align", _markScope );
+                EditorAutomationTags::recordFormat( "%#.view.align", _markScope );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphAlignTip" ) );
                 drawAlignMenu();
             }
             if ( _bCommentsEnabled )
             {
                 ImGui::SameLine();
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphComment" ), "Comment" ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphComment" ), "Comment" ) } ) )
                     _bCommentRequested = SW_TRUE;
-                EditorAutomationMarks::recordFormat( "%#.view.comment", _markScope );
+                EditorAutomationTags::recordFormat( "%#.view.comment", _markScope );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphCommentTip" ) );
             }
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphMinimap" ), "Minimap" ), _bMinimapVisible != SW_FALSE } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphMinimap" ), "Minimap" ), _bMinimapVisible != SW_FALSE } ) )
                 _bMinimapVisible = _bMinimapVisible == false;
-            EditorAutomationMarks::recordFormat( "%#.view.minimap", _markScope );
+            EditorAutomationTags::recordFormat( "%#.view.minimap", _markScope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphMinimapTip" ) );
             const ImVec2 barSize = ImGui::GetWindowSize();
             _viewBarSize         = float2{ barSize.x, barSize.y };
@@ -653,7 +653,7 @@ namespace sw::editor
 
     void EditorNodeGraph::drawAlignMenu()
     {
-        const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##graphAlignMenu" );
+        const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##graphAlignMenu" );
         if ( popupScope.isOpen() == false )
             return;
         // 언리얼 그래프 Alignment 메뉴의 순서 — 맞추기 넷, 나누기 둘. 고른 노드가 모자라면 끄고 까닭은 툴팁으로.
@@ -677,7 +677,7 @@ namespace sw::editor
         {
             if ( EditorWidgets::drawMenuItem( { EditorThemeUtil::makeStableLabel( item._pLabel, item._pMark ), false, ( selectedCount >= item._minCount ) ? nullptr : "" } ) )
                 _pendingAlign = item._align;
-            EditorAutomationMarks::recordFormat( "%#%#", _markScope, item._pMark );
+            EditorAutomationTags::recordFormat( "%#%#", _markScope, item._pMark );
             if ( selectedCount < item._minCount )
                 EditorWidgets::drawTooltip( item._minCount > 2 ? SW_LOCKEY( "EdCommon", "GraphNeedThreeNodes" ) : SW_LOCKEY( "EdCommon", "GraphNeedTwoNodes" ) );
         }
@@ -693,10 +693,10 @@ namespace sw::editor
         const float32 margin = ImGui::GetStyle().ItemSpacing.x;
         const ImVec2  mapMin{ _canvasOrigin._x + _canvasSize._x - width - margin, _canvasOrigin._y + _canvasSize._y - height - margin };
         ImGui::SetCursorScreenPos( mapMin );
-        const EditorStyleScope colors{
+        const ScopedEditorStyle colors{
             { ImGuiCol_ChildBg, SW_THEME_COLOR( "Base", "PanelBg" ) }
         };
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##graphMinimap", EditorSize{ EditorWidth::measured( width ), EditorHeight::measured( height ) }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
+        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##graphMinimap", EditorSize{ EditorWidth::measured( width ), EditorHeight::measured( height ) }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
         {
             const float2                inset{ ImGui::GetStyle().WindowPadding.x, ImGui::GetStyle().WindowPadding.y };
             const float2                inner{ width - inset._x * 2.0f, height - inset._y * 2.0f };
@@ -730,7 +730,7 @@ namespace sw::editor
             }
             ImGui::SetCursorScreenPos( mapMin );
             ImGui::InvisibleButton( "##graphMinimapArea", ImVec2{ width, height } );
-            EditorAutomationMarks::recordFormat( "%#.minimap", _markScope );
+            EditorAutomationTags::recordFormat( "%#.minimap", _markScope );
             // 누르거나 끄는 곳에 가장 가까운 노드로 보기를 옮긴다(Godot GraphEdit · 언리얼 머티리얼 그래프 미니맵의 끌어 옮기기).
             if ( ImGui::IsItemActive() && transform._scale > 0.0f )
             {
@@ -762,7 +762,7 @@ namespace sw::editor
             EditorInputGUI::openPopup( "AddGraphNode" );
         }
         bool bPicked = false;
-        if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "AddGraphNode" ) )
+        if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "AddGraphNode" ) )
         {
             collectKinds( _listAddKind );
             const vector<EditorGraphNodeKind>& listKind = _listAddKind;

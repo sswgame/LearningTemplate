@@ -207,19 +207,19 @@ namespace sw
         }
         uint32 dirtyCount = static_cast<uint32>( listDirty.size() );
         io.count( sizeof( uint64 ), dirtyCount );
-        set<uint64> setRead;
+        set<uint64> uniqueRead;
         for ( uint32 index = 0; index < dirtyCount && io.isOk(); ++index )
         {
             uint64 key = io.isWriting() ? listDirty[index] : 0;
             io.value( key );
             if ( io.isReading() )
-                setRead.insert( key );
+                uniqueRead.insert( key );
         }
         io.value( _stepCount );
         if ( io.isReading() && io.isOk() )
         {
             _mapLevel = std::move( mapRead );
-            _setDirty = std::move( setRead );
+            _setDirty = std::move( uniqueRead );
         }
     }
 } // namespace sw

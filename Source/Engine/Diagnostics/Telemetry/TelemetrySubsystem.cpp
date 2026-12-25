@@ -2,7 +2,7 @@
 
 #include "Engine/Diagnostics/Telemetry/TelemetrySubsystem.h"
 
-#include "Core/Algorithm/SampleStatistics.h"
+#include "Core/Algorithm/SampleStats.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/PathText.h"
@@ -134,7 +134,7 @@ namespace sw
         if ( _count == 0 )
             return 0.0f;
         // 최근접 순위 — 100 프레임의 p99 는 99 번째(위에서 둘째), p50 은 50 번째다.
-        const uint64 rank       = SampleStatistics::getNearestRank( _count, percent );
+        const uint64 rank       = SampleStats::getNearestRank( _count, percent );
         uint64       cumulative = 0;
         for ( uint32 bucketIndex = 0; bucketIndex < kBucketCount; ++bucketIndex )
         {
@@ -151,7 +151,7 @@ namespace sw
         , _context{}
         , _stats{}
         , _frames{}
-        , _consentLink{ kConsentSettingID, &StringUtil::tryParseBool, false, SW_DELEGATE_METHOD( ConsentLink<bool>::Listener, &TelemetrySubsystem::setConsent, this ) }
+        , _consentSettingListener{ kConsentSettingID, &StringUtil::tryParseBool, false, SW_DELEGATE_METHOD( ConsentSettingListener<bool>::Listener, &TelemetrySubsystem::setConsent, this ) }
         , _listPendingLine{}
         , _listEventOccurrence{}
         , _spoolFolder{}
@@ -198,7 +198,7 @@ namespace sw
 
     void TelemetrySubsystem::shutdown()
     {
-        _consentLink.unlink();
+        _consentSettingListener.unlink();
         uint64 lastJob = 0;
         {
             const ScopedDeferredLog deferredLog;
@@ -505,8 +505,8 @@ namespace sw
             summary.setInt( "frames", _frames.getCount() );
             summary.setFloat( "seconds", _frames.getTotalMs() / constant::time::kMillisecondsPerSecond );
             summary.setFloat( "avgMs", _frames.getTotalMs() / static_cast<float64>( _frames.getCount() ) );
-            summary.setFloat( "p50Ms", static_cast<float64>( _frames.computePercentileMs( SampleStatistics::kPercentMedian ) ) );
-            summary.setFloat( "p99Ms", static_cast<float64>( _frames.computePercentileMs( SampleStatistics::kPercentTail ) ) );
+            summary.setFloat( "p50Ms", static_cast<float64>( _frames.computePercentileMs( SampleStats::kPercentMedian ) ) );
+            summary.setFloat( "p99Ms", static_cast<float64>( _frames.computePercentileMs( SampleStats::kPercentTail ) ) );
             summary.setFloat( "maxMs", static_cast<float64>( _frames.getMaxMs() ) );
             (void)recordLocked( summary );
         }

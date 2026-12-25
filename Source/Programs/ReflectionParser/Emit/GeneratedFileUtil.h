@@ -27,7 +27,7 @@ namespace sw
         explicit CodeEmit( CodeEmitBuffer& outBuffer ) noexcept;
 
         /** @brief 내부 출력 버퍼를 반환합니다. */
-        CodeEmitBuffer& buffer() noexcept { return _out; }
+        CodeEmitBuffer& getBuffer() noexcept { return _out; }
 
         /** @brief 들여쓰기 단계를 올립니다. */
         CodeEmit& push( int32 levels = 1 );

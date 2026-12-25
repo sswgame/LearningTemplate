@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"
-#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerAgent.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerRoster.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"
 
 namespace sw::test
@@ -13,9 +13,9 @@ namespace sw::test
     {
         static constexpr int32 kMaxPartySize = 4; ///< 서버 설정 `_maxPartySize` 와 같은 값
 
-        static PartyLobbyPolicy makePartyLobby()
+        static PartyLobbySettings makePartyLobby()
         {
-            PartyLobbyPolicy policy;
+            PartyLobbySettings policy;
             policy._partyTTL  = Duration::fromMilliseconds( 1800000 );
             policy._lobbyTTL  = Duration::fromMilliseconds( 7200000 );
             policy._inviteTTL = Duration::fromMilliseconds( 300000 );
@@ -24,9 +24,9 @@ namespace sw::test
             return policy;
         }
 
-        static MatchQueuePolicy makeQueue()
+        static MatchQueueSettings makeQueue()
         {
-            MatchQueuePolicy policy;
+            MatchQueueSettings policy;
             policy._leaseTTL       = Duration::fromMilliseconds( 10000 );
             policy._leaseRenew     = Duration::fromMilliseconds( 3000 );
             policy._noServerGiveUp = Duration::fromMilliseconds( 30000 );
@@ -35,9 +35,9 @@ namespace sw::test
             return policy;
         }
 
-        static MatchServerAgentPolicy makeAgent()
+        static MatchServerRosterSettings makeAgent()
         {
-            MatchServerAgentPolicy policy;
+            MatchServerRosterSettings policy;
             policy._expectTTL      = Duration::fromMilliseconds( 120000 );
             policy._recordRefresh  = Duration::fromMilliseconds( 1000 );
             policy._maxRecordCount = 256;

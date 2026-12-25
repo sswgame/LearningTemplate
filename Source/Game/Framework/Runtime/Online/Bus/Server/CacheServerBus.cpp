@@ -95,7 +95,7 @@ namespace sw
 
     int32 CacheServerBus::pollMessages( vector<ServerBusMessage>& outListMessage )
     {
-        return static_cast<int32>( _messageBuffer.moveAllTo( outListMessage ) );
+        return static_cast<int32>( _messageBuffer.takeAll( outListMessage ) );
     }
 
     void CacheServerBus::onChannelMessage( const CacheMessage& message )

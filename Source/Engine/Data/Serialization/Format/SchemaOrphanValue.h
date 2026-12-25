@@ -13,7 +13,7 @@
 #include "Engine/Data/Serialization/Format/BinaryWireVersion.h"
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 
-#include "Foundation/Reflection/TextAddress.h"
+#include "Foundation/Reflection/TypedAddress.h"
 
 namespace sw
 {
@@ -370,7 +370,7 @@ namespace sw
      * @details 인자는 (대상 객체의 주소, 그 타입, orphan 수집함, 버전 출력)입니다. 버전을 본문에서 얻지 않는
      *          포맷(Binary)은 마지막 인자를 건드리지 않습니다.
      */
-    using SoftDeserializeFn = Delegate<bool( MutableObjectAddress, const TypeInfo&, vector<SchemaOrphanValue>&, uint32& )>;
+    using SoftDeserializeFunction = Delegate<bool( MutableObjectAddress, const TypeInfo&, vector<SchemaOrphanValue>&, uint32& )>;
 
     /**
      * @brief 버전 읽기(`SerializeReadParams::versioned`)의 공통 절차입니다. 세 포맷이 함께 씁니다.
@@ -384,10 +384,10 @@ namespace sw
      */
     [[nodiscard]] SW_API bool runVersionedDeserialize( uint32 streamVersion, MutableObjectAddress instance, const TypeInfo& typeInfo,
                                                        uint32 currentVersion, SchemaVersionSource versionSource, SchemaOrphanPolicy orphanPolicy,
-                                                       const SoftDeserializeFn& softDeserialize );
+                                                       const SoftDeserializeFunction& softDeserialize );
 
     /** @brief 본문 안에 판을 적는 형식(JSON · XML)의 소프트 읽기입니다. 인자는 (대상, 타입, orphan 수집함, `_schemaVersion` 출력)입니다. */
-    using PayloadSoftReadFn = Delegate<SerializeReadResult( MutableObjectAddress, const TypeInfo&, vector<SchemaOrphanValue>&, uint32& )>;
+    using PayloadSoftReadFunction = Delegate<SerializeReadResult( MutableObjectAddress, const TypeInfo&, vector<SchemaOrphanValue>&, uint32& )>;
 
     /**
      * @brief JSON · XML `deserialize` 의 버전 읽기(`SerializeReadParams::versioned`)입니다. `runVersionedDeserialize` 를 부르고 결과를 `SerializeRead` 로 가릅니다.
@@ -395,5 +395,5 @@ namespace sw
      * @return 본문을 못 읽었으면 `NotParsed`, 판이 다르면 `VersionMismatch`, 판은 같은데 읽지 못했으면 `Rejected` 입니다.
      */
     [[nodiscard]] SW_API SerializeRead runPayloadVersionedRead( MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeReadParams& params,
-                                                                const PayloadSoftReadFn& softRead );
+                                                                const PayloadSoftReadFunction& softRead );
 } // namespace sw

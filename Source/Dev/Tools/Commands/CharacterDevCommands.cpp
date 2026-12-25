@@ -8,7 +8,7 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Character/Hit/RagdollComponent.h"
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -39,7 +39,7 @@ namespace sw
                     return DevCommandFailure::make( ragdoll.error() );
                 RagdollComponent* const pRagdoll = *ragdoll;
                 GameObject&             owner    = pRagdoll->getOwner();
-                const PhysicsAsset*     pAsset   = pRagdoll->getPhysicsAsset();
+                const PhysicsAsset*     pAsset   = pRagdoll->findPhysicsAsset();
                 if ( pAsset == nullptr )
                     return DevCommandFailure::makeFormat( "'%#' has no ragdoll physics asset", objectName );
                 const hashed_string bone( boneName );
@@ -55,12 +55,12 @@ namespace sw
                     if ( bFatal )
                     {
                         // 맞음 사건이 없으니 충격은 래그돌에 직접 준다(치명 사건은 충격을 주지 않는다).
-                        CharacterRayHit::deliverFatalHit( owner, hit );
+                        CharacterHitResult::deliverFatalHit( owner, hit );
                         pRagdoll->applyHitReaction( *hit._bodyIndex, hit._direction * hit._impulse, hit._point );
                     }
                     else
                     {
-                        CharacterRayHit::deliverHit( owner, hit );
+                        CharacterHitResult::deliverHit( owner, hit );
                     }
                     return DevCommandReply::okFormat( "%#%#", bFatal ? "fatal hit on " : "hit on ", boneName );
                 }

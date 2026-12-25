@@ -178,9 +178,9 @@ SW_TEST_CASE( HTTPClientTest, StalledHandshakeIsDroppedAfterItsRequestsTimeOut )
     server.start( network );
     // 실제 클라이언트 컨텍스트다. 서버가 답하지 않아 핸드셰이크가 ClientHello 에서 멈춘다.
     TLSContextDesc tlsSettings;
-    SecretBuffer   privateKeyPem;
+    SecretBuffer   privateKeyPEM;
     tlsSettings._role = NetPeerRole::Client;
-    SW_REQUIRE_TRUE( pSecurity->tryMakeSelfSignedCertificate( "localhost", 1, tlsSettings._trustPem, privateKeyPem ) );
+    SW_REQUIRE_TRUE( pSecurity->tryMakeSelfSignedCertificate( "localhost", 1, tlsSettings._trustPEM, privateKeyPEM ) );
     expected<unique_ptr<ITLSContext>> tlsContext = pSecurity->createTLSContext( tlsSettings );
     SW_REQUIRE_TRUE( tlsContext.has_value() );
     HTTPClient          client{ clock };
@@ -276,14 +276,14 @@ SW_TEST_CASE( HTTPClientTest, ControlFrameFloodFailsTheConnection )
     }
     SW_REQUIRE_TRUE( connection.feed( inBytes.data(), inBytes.size(), start, outBytes ).has_value() ); // SETTINGS 하나 + PING 셋 = 상한
 
-    inBytes.secureZero();
+    inBytes.secureClear();
     for ( int32 index = 0; index < 4; ++index )
     {
         SW_REQUIRE_TRUE( HTTP2FrameHeader::writePing( arrOpaque, false, inBytes ) );
     }
     SW_REQUIRE_TRUE( connection.feed( inBytes.data(), inBytes.size(), start + sw::Duration::fromSeconds( 1 ), outBytes ).has_value() ); // 새 창
 
-    inBytes.secureZero();
+    inBytes.secureClear();
     SW_REQUIRE_TRUE( HTTP2FrameHeader::writeSettings( {}, false, inBytes ) );
     SW_EXPECT_FALSE( connection.feed( inBytes.data(), inBytes.size(), start + sw::Duration::fromMilliseconds( 1500 ), outBytes ).has_value() );
     SW_EXPECT_FALSE( connection.isUsable() );

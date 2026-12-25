@@ -8,7 +8,7 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 
 namespace sw
@@ -50,7 +50,7 @@ namespace sw
         }
         *this   = SurvivorsRun{};
         _random = DeterministicRandom32{ seed };
-        buildPrepareChoices( catalog );
+        makePrepareChoices( catalog );
         return true;
     }
 
@@ -73,7 +73,7 @@ namespace sw
                 {
                     if ( _permanent.refund( catalog, _gold ) == false )
                         return false;
-                    buildPrepareChoices( catalog );
+                    makePrepareChoices( catalog );
                     return true;
                 }
                 const RunUpgradeDef* pDef = catalog.find( id );
@@ -90,7 +90,7 @@ namespace sw
                     return _conditions.cycle( catalog, id );         // 최대 랭크에서 다시 고르면 끈다
                 if ( _permanent.buy( catalog, id, _gold ) == false ) // 영구 강화는 금화를 낸다
                     return false;
-                buildPrepareChoices( catalog ); // 처음 사면 환불 자리가 생긴다
+                makePrepareChoices( catalog ); // 처음 사면 환불 자리가 생긴다
                 return true;
             }
             case SurvivorsPhase::LevelUp:
@@ -121,7 +121,7 @@ namespace sw
             case SurvivorsPhase::Victory:
             {
                 _phase = SurvivorsPhase::Prepare;
-                buildPrepareChoices( catalog );
+                makePrepareChoices( catalog );
                 return true;
             }
             case SurvivorsPhase::Playing:
@@ -160,7 +160,7 @@ namespace sw
         return pNode != nullptr ? pNode->_floor : RunMap::kStart;
     }
 
-    void SurvivorsRun::buildPrepareChoices( const RunUpgradeCatalog& catalog )
+    void SurvivorsRun::makePrepareChoices( const RunUpgradeCatalog& catalog )
     {
         _listChoice.clear();
         _listChoice.push_back( hashed_string( SurvivorsRunInternal::kStart ) );
@@ -399,7 +399,7 @@ namespace sw
                 for ( SurvivorsEnemy& enemy : _listEnemy )
                 {
                     if ( float2::getDistanceSquared( enemy._position, _playerPosition ) <= rangeSquare )
-                        (void)DepletingValue::take( enemy._hp, damage );
+                        (void)DepletionUtil::take( enemy._hp, damage );
                 }
                 continue;
             }
@@ -423,7 +423,7 @@ namespace sw
                 if ( pNearest == nullptr )
                     break;
                 listHit.push_back( pNearest );
-                (void)DepletingValue::take( pNearest->_hp, damage );
+                (void)DepletionUtil::take( pNearest->_hp, damage );
             }
         }
     }
@@ -552,7 +552,7 @@ namespace sw
         _deathCount  = progress._deathCount;
         _heatCleared = progress._heatCleared;
         if ( _phase == SurvivorsPhase::Prepare )
-            buildPrepareChoices( catalog );
+            makePrepareChoices( catalog );
     }
 
     void SurvivorsRun::serializeState( StateIO& io )

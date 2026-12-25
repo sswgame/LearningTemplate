@@ -325,7 +325,7 @@ namespace sw
                 {
                     const WriteMode mode = bCheck ? WriteMode::CheckOnly : WriteMode::Apply; // 명령줄 경계에서 한 번 바꾼다(둘 다 준 것은 위에서 거절했다)
                     // 변경 없는 임포트 · 대조가 원본과 산출물을 다시 읽지 않는다(git 색인처럼 크기 · 시각이 그대로인 파일만 건너뛴다 — 판정은 여전히 내용 해시다).
-                    const LocalContentHashCacheScope hashCacheScope{ mode == WriteMode::CheckOnly ? LocalContentHashCacheUse::LoadOnly : LocalContentHashCacheUse::LoadAndSave };
+                    const ScopedLocalContentHashCache hashCacheScope{ mode == WriteMode::CheckOnly ? LocalContentHashCacheUse::LoadOnly : LocalContentHashCacheUse::LoadAndSave };
                     return editorModule.importAssets( kKind, mode );
                 }
             }

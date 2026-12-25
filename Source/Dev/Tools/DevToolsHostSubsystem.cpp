@@ -33,7 +33,7 @@
 #include "Dev/Tools/Profiling/FrameProfileSessionSubsystem.h"
 #include "Dev/Tools/Profiling/Memory/MemoryExportSubsystem.h"
 #include "Dev/Tools/Profiling/ProfilerLaunchSubsystem.h"
-#include "Dev/Tools/Profiling/ProfilerTraceExport.h"
+#include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 #include "Dev/Tools/RenderDoc/RenderDocCapture.h"
 
 #include "Engine/Base/CommandletRegistration.h"
@@ -45,7 +45,7 @@
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Launch/Engine.h"
-#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -165,7 +165,7 @@ namespace sw
             _sessionInput.recordFrame( deltaTime, input.getLastFrameEvents() );
         _sessionInputBeginFrame = input.getBeginFrameCount();
         // 재생은 끝 프레임이 맵까지 흐른 프레임의 끝에서 뗀다(떼면 장치 상태를 지운다).
-        if ( input.getVirtualInput() == &_sessionInput && _sessionInput.isFinished( input.getVirtualFrameIndex( _sessionInput ) ) )
+        if ( input.findTopVirtualInput() == &_sessionInput && _sessionInput.isFinished( input.getVirtualFrameIndex( _sessionInput ) ) )
             _sessionInputPlayback.reset();
     }
 
@@ -304,7 +304,7 @@ namespace sw
     {
         // 긴 캡처(`profile.trace record`)의 끝 시각 확인(진행 중이 아니면 atomic 하나) — 루프가 `FrameProfilerSubsystem` 프레임을 마감한 뒤다. 내보내기는 개발 도구라
         // 엔진 루프가 이름으로 부르지 않고 이 훅이 부른다(언리얼 Insights 내보내기도 Developer 쪽).
-        ProfilerTraceExport::updateRecording( engine::getSubsystem<FrameProfilerSubsystem>() );
+        ProfilerTraceFile::updateRecording( engine::getSubsystem<FrameProfilerSubsystem>() );
         // 세션 입력 기록(`bugreport.input.start`) — 입력 프레임을 닫기 전이라 이번 `beginFrame` 의 이벤트가 아직 있다.
         if ( context._pInput != nullptr )
             updateSessionInput( *context._pInput, context._unscaledDeltaTime );

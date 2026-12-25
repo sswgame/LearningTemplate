@@ -33,7 +33,7 @@ namespace sw
     struct ServiceStoreCommitStats;
 
     /** @brief 조립 설정입니다. */
-    struct LoadBotLocalServerSettings
+    struct LoadBotLocalServerDesc
     {
         OnlineServerConfig  _config{};                ///< `LoadBot.online.json` 에서 읽은 키트 목록 · 옵션 · 서버 값. 아래 부하 값이 그 위에 얹힌다
         const ServerConfig* _pStoreConfig{ nullptr }; ///< 있으면 그 `_mapStore` · `_mapCache` 에서 온라인 설정의 `_storeName` · `_cacheName` 을 고른다(비밀은 환경 변수). 없으면 메모리. 빌려 쓴다
@@ -59,7 +59,7 @@ namespace sw
         LoadBotLocalServer& operator=( const LoadBotLocalServer& ) = delete;
 
         /** @brief 서비스를 올리고 받기 시작합니다. 리슨 전송은 전용 서버처럼 런타임이 플랫폼 전송으로 만든다. 실패하면 그 이유입니다. */
-        [[nodiscard]] expected<void> initialize( const LoadBotLocalServerSettings& settings );
+        [[nodiscard]] expected<void> initialize( const LoadBotLocalServerDesc& settings );
         void                         shutdown();
 
         /** @brief 호스트 틱 · 서버 등록 하트비트입니다. @p now 는 서비스 시각(실제 실행은 UTC 밀리초, 테스트는 가짜 시각) — 캐시 만료도 이 시각으로 측정한다. */

@@ -198,7 +198,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Time.ScaleSetting` — `timescale` 이 정한 배율입니다(정지 요청은 `Time.Paused` 가 따로 본다). */
-            [[nodiscard]] static bool readTimeScaleSetting( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetTimeScaleSetting( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const GameTimeScaleSubsystem* const pTimeScale = engine::findSubsystem<GameTimeScaleSubsystem>();
                 if ( pTimeScale == nullptr )
@@ -267,6 +267,6 @@ namespace sw
     SW_DEV_COMMAND( TagAdd, "tag.add", "tag.add <object> <tag>", "Add a gameplay tag to a named object of the active scene", &SceneDevCommandsInternal::runTagAdd );
     SW_DEV_COMMAND( TimeScale, "timescale", "timescale [scale]", "Show or set the game time scale (gv_timeScale, 0 = frozen)",
                     &SceneDevCommandsInternal::runTimeScale );
-    SW_AUTOMATION_WATCH( timeScaleSetting, "Time.ScaleSetting", "Game time scale set by timescale or gv_timeScale (a held pause is Time.Paused)", &SceneDevCommandsInternal::readTimeScaleSetting,
+    SW_AUTOMATION_WATCH( timeScaleSetting, "Time.ScaleSetting", "Game time scale set by timescale or gv_timeScale (a held pause is Time.Paused)", &SceneDevCommandsInternal::tryGetTimeScaleSetting,
                          Simulation );
 } // namespace sw

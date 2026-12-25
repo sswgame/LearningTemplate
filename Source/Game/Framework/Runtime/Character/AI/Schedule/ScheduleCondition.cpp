@@ -124,25 +124,25 @@ namespace sw
 
             /** @brief 문맥의 달력 이름 칸 @p Field 가 목록에 있으면 참입니다(`weekday` · `season` · `weather`). */
             template <hashed_string ScheduleConditionContext::* Field>
-            static bool readCalendarName( const GameplayContext& context, const ConditionNameListArgs& args )
+            static bool readCalendarName( const GameplayContext& context, const ConditionNameListParams& args )
             {
                 const ScheduleConditionContext* pSchedule = context.find<ScheduleConditionSlot>();
                 return pSchedule != nullptr && VectorUtil::contains( args._listName, pSchedule->*Field );
             }
 
-            static bool readPhase( const GameplayContext& context, const ScheduleDayPhaseArgs& args )
+            static bool readPhase( const GameplayContext& context, const ScheduleDayPhaseParams& args )
             {
                 const ScheduleConditionContext* pSchedule = context.find<ScheduleConditionSlot>();
                 return pSchedule != nullptr && VectorUtil::contains( args._listPhase, pSchedule->_phase );
             }
 
-            static bool readDayOfSeason( const GameplayContext& context, const ScheduleNumberListArgs& args )
+            static bool readDayOfSeason( const GameplayContext& context, const ScheduleNumberListParams& args )
             {
                 const ScheduleConditionContext* pSchedule = context.find<ScheduleConditionSlot>();
                 return pSchedule != nullptr && VectorUtil::contains( args._listValue, pSchedule->_dayOfSeason );
             }
 
-            static bool readWeek( const GameplayContext& context, const ScheduleNumberListArgs& args )
+            static bool readWeek( const GameplayContext& context, const ScheduleNumberListParams& args )
             {
                 const ScheduleConditionContext* pSchedule = context.find<ScheduleConditionSlot>();
                 return pSchedule != nullptr && VectorUtil::contains( args._listValue, ( pSchedule->_dayOfSeason - 1 ) / kDaysPerWeek + 1 );
@@ -154,7 +154,7 @@ namespace sw
                 return pSchedule != nullptr ? static_cast<float64>( pSchedule->_affinity ) : 0.0;
             }
 
-            static bool readDate( const GameplayContext& context, const ScheduleDateArgs& args )
+            static bool readDate( const GameplayContext& context, const ScheduleDateParams& args )
             {
                 const ScheduleConditionContext* pSchedule = context.find<ScheduleConditionSlot>();
                 if ( pSchedule == nullptr )
@@ -353,7 +353,7 @@ namespace sw
 
     void ScheduleConditionContext::fillGameplayContext( GameplayContext& outContext ) const
     {
-        outContext.set<GameFlagsSlot>( _pFlags );
+        outContext.set<GameFlagsContextKey>( _pFlags );
         outContext.set<SubjectTagsSlot>( _pNPCTags );
         outContext.set<WorldTagsSlot>( _pWorldTags );
         outContext.set<ScheduleConditionSlot>( this );
@@ -377,12 +377,12 @@ namespace sw
         return result;
     }
 
-    SW_CONDITION( weekday, ConditionNameListArgs, &ScheduleConditionInternal::readCalendarName<&ScheduleConditionContext::_weekday> );
-    SW_CONDITION( season, ConditionNameListArgs, &ScheduleConditionInternal::readCalendarName<&ScheduleConditionContext::_season> );
-    SW_CONDITION( weather, ConditionNameListArgs, &ScheduleConditionInternal::readCalendarName<&ScheduleConditionContext::_weather> );
-    SW_CONDITION( phase, ScheduleDayPhaseArgs, &ScheduleConditionInternal::readPhase );
-    SW_CONDITION( dayOfSeason, ScheduleNumberListArgs, &ScheduleConditionInternal::readDayOfSeason );
-    SW_CONDITION( week, ScheduleNumberListArgs, &ScheduleConditionInternal::readWeek );
-    SW_CONDITION( date, ScheduleDateArgs, &ScheduleConditionInternal::readDate );
+    SW_CONDITION( weekday, ConditionNameListParams, &ScheduleConditionInternal::readCalendarName<&ScheduleConditionContext::_weekday> );
+    SW_CONDITION( season, ConditionNameListParams, &ScheduleConditionInternal::readCalendarName<&ScheduleConditionContext::_season> );
+    SW_CONDITION( weather, ConditionNameListParams, &ScheduleConditionInternal::readCalendarName<&ScheduleConditionContext::_weather> );
+    SW_CONDITION( phase, ScheduleDayPhaseParams, &ScheduleConditionInternal::readPhase );
+    SW_CONDITION( dayOfSeason, ScheduleNumberListParams, &ScheduleConditionInternal::readDayOfSeason );
+    SW_CONDITION( week, ScheduleNumberListParams, &ScheduleConditionInternal::readWeek );
+    SW_CONDITION( date, ScheduleDateParams, &ScheduleConditionInternal::readDate );
     SW_CONDITION( affinity, EmptyParams, &ScheduleConditionInternal::readAffinity );
 } // namespace sw

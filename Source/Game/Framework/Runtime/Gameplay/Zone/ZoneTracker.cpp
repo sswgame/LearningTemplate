@@ -156,9 +156,9 @@ namespace sw
 
     void ZoneTracker::onZoneOpened( GameObjectManager& manager, const ZoneCompiledProfile& profile )
     {
-        for ( const ZoneCompiledModule& module : profile.getModules() )
+        for ( const ZoneCompiledBehavior& module : profile.getModules() )
         {
-            if ( GameplayAuthorityRule::hasAuthority( module._pProcessor->getAuthority(), manager ) )
+            if ( GameplayAuthorityInfo::hasAuthority( module._pProcessor->getAuthority(), manager ) )
                 module._pProcessor->onSourceBegin( manager, module );
         }
     }
@@ -188,9 +188,9 @@ namespace sw
 
     void ZoneTracker::updateModuleTargets( GameObjectManager& manager, const ZoneCompiledProfile& profile, const ActionSource& source, OccupantRecord& occupancy, bool bInside, float32 deltaTime )
     {
-        const vector<ZoneCompiledModule>& listModule   = profile.getModules();
-        const GameObjectHandle            occupant     = occupancy._target;
-        const auto                        findOccupant = [&manager, occupant]() -> GameObject*
+        const vector<ZoneCompiledBehavior>& listModule   = profile.getModules();
+        const GameObjectHandle              occupant     = occupancy._target;
+        const auto                          findOccupant = [&manager, occupant]() -> GameObject*
         {
             GameObject* const pOccupant = manager.resolveGameObject( occupant );
             return pOccupant != nullptr && pOccupant->isPendingDestroy() == false ? pOccupant : nullptr;
@@ -201,8 +201,8 @@ namespace sw
         vector<GameObject*>&  listTarget = _listTargetScratch;
         for ( size_t moduleIndex = 0; moduleIndex < listModule.size(); ++moduleIndex )
         {
-            const ZoneCompiledModule& module = listModule[moduleIndex];
-            if ( GameplayAuthorityRule::hasAuthority( module._pProcessor->getAuthority(), manager ) == false )
+            const ZoneCompiledBehavior& module = listModule[moduleIndex];
+            if ( GameplayAuthorityInfo::hasAuthority( module._pProcessor->getAuthority(), manager ) == false )
                 continue; // 이 월드가 판정하지 않는 효과(클라이언트의 Server 모듈) — 대상 기록은 같이 두고 결과는 복제로 온다
             listTarget.clear();
             GameObject* const pOccupant = bInside ? findOccupant() : nullptr;
@@ -259,7 +259,7 @@ namespace sw
         }
     }
 
-    void ZoneTracker::dispatch( GameObjectManager& manager, const ZoneCompiledModule& module, const ActionSource& source, const OccupantRecord& occupancy, GameObject& target, ZoneModuleMemory& memory, Event event,
+    void ZoneTracker::dispatch( GameObjectManager& manager, const ZoneCompiledBehavior& module, const ActionSource& source, const OccupantRecord& occupancy, GameObject& target, ZoneBehaviorMemory& memory, Event event,
                                 float32 deltaTime )
     {
         GameStateComponent* const pSession = GameStateComponent::findOpen( &manager );
@@ -277,19 +277,19 @@ namespace sw
         context._pOccupant = manager.resolveGameObject( occupancy._target );
         context._pManager  = &manager;
         context._pSample   = &sample;
-        context._world.set<ZoneSampleSlot>( &sample );
+        context._world.set<ZoneSampleContextKey>( &sample );
         context._world.set<SubjectTagsSlot>( &tags );
-        context._world.set<ActionTargetSlot>( &target );
-        context._world.set<ActionSourceSlot>( &source );
-        context._world.set<GameFlagsSlot>( pFlags );
-        context._world.set<GameFlagsWriteSlot>( pFlags );
+        context._world.set<ActionTargetContextKey>( &target );
+        context._world.set<ActionSourceContextKey>( &source );
+        context._world.set<GameFlagsContextKey>( pFlags );
+        context._world.set<GameFlagsWriteContextKey>( pFlags );
         if ( pAI != nullptr )
         {
-            context._world.set<BlackboardSlot>( &pAI->getBlackboard() );
-            context._world.set<BlackboardWriteSlot>( &pAI->getBlackboard() );
+            context._world.set<BlackboardContextKey>( &pAI->getBlackboard() );
+            context._world.set<BlackboardWriteContextKey>( &pAI->getBlackboard() );
         }
         module.evaluateActionParams( context._world, values );
-        context._world.set<ActionValuesSlot>( &values );
+        context._world.set<ActionValuesContextKey>( &values );
         context._bConditionTrue = module._condition.evaluate( context._world ) ? SW_TRUE : SW_FALSE;
         switch ( event )
         {
@@ -305,7 +305,7 @@ namespace sw
         }
     }
 
-    void ZoneTracker::resolveRoleTargets( GameObjectManager& manager, const ZoneCompiledModule& module, GameObject& occupant, vector<GameObject*>& outListTarget )
+    void ZoneTracker::resolveRoleTargets( GameObjectManager& manager, const ZoneCompiledBehavior& module, GameObject& occupant, vector<GameObject*>& outListTarget )
     {
         switch ( module._target )
         {
@@ -342,7 +342,7 @@ namespace sw
             case ZoneTargetRole::Nearby:
             {
                 const optional<uint32>& radiusParam = module._nearbyRadiusParam;
-                const float32           radius      = radiusParam.has_value() ? ZoneCompiledModule::evaluateNumber( module._listParam[*radiusParam], GameplayContext{} ) : kDefaultNearbyRadius;
+                const float32           radius      = radiusParam.has_value() ? ZoneCompiledBehavior::evaluateNumber( module._listParam[*radiusParam], GameplayContext{} ) : kDefaultNearbyRadius;
                 const float3            center      = occupant.findWorldPosition().value_or( float3{} );
                 // 근처는 물리로 움직이는 개체(캐릭터 · 움직이는 강체)다 — 씬을 훑지 않고 씬 공간 색인의 물리 층에서 고른다(지역 볼륨 · 표면 지역이 그 층의 사용자다).
                 ZoneOccupantIndex::queryCandidates( manager, radius * 2.0f, center._x - radius, center._z - radius, center._x + radius, center._z + radius, _listKeyScratch, _listCandidateScratch );

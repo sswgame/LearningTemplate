@@ -1,6 +1,6 @@
 /**
  * @file InputTestUtil.h
- * @brief 입력 테스트가 함께 쓰는 엔진 입력 설정입니다. `InputSubsystem::initialize` · `InputTriggerRules` 는 설정 값을 받아야 만들어진다.
+ * @brief 입력 테스트가 함께 쓰는 엔진 입력 설정입니다. `InputSubsystem::initialize` · `InputTriggerEvaluator` 는 설정 값을 받아야 만들어진다.
  * @details 값은 테스트가 기대하는 숫자라 여기에 적는다. 엔진 설정 파일(`Config/Engine/EngineConfig.json` 의 `_input`)을 읽지 않으므로 그 파일을 고쳐도 단위 테스트의 판정은 그대로다.
  */
 #pragma once

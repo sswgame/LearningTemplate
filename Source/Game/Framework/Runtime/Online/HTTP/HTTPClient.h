@@ -201,7 +201,7 @@ namespace sw
         unordered_map<string, ITLSContext*> _mapHostToTLSContext SW_GUARDED_BY( _mutex );
         unordered_set<string> _uniqueHTTP1Keys                   SW_GUARDED_BY( _mutex ); ///< ALPN 이 `h2` 를 고르지 않은 호스트:포트. 뒤 요청은 기다리지 않고 요청마다 연결을 맺는다
         EventBuffer<HTTPClientResponse> _doneBuffer              SW_GUARDED_BY( _mutex ); ///< 끝난 응답. `pollResponses` 가 넘긴 수를 그대로 돌려준다
-        FutexBroadcast                                           _progressBroadcast;      ///< 응답이 쌓이거나 해석이 끝나면 `waitForProgress` 를 깨운다
+        EventCount                                               _progressBroadcast;      ///< 응답이 쌓이거나 해석이 끝나면 `waitForProgress` 를 깨운다
         OnceInit<unique_ptr<IStreamTransport>>                   _transport;
         OnceInit<HTTPClientDesc>                                 _settings;
         OnceInit<HTTP2ConnectionDesc>                            _http2Settings; ///< HTTP/2 연결마다 복사해 넘긴다(본문 상한은 `_settings` 값으로 덮는다)

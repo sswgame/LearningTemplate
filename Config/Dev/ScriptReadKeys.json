@@ -271,7 +271,7 @@
                     "_listSeedTestAccount",
                     "_ticketKeySecretEnvironment"
                 ],
-                "LoginPolicy": [
+                "LoginSettings": [
                     "_attemptBurst",
                     "_sharedAttemptLimit"
                 ],

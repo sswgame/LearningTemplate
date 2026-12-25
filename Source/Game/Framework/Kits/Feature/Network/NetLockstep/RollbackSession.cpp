@@ -50,7 +50,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Rollback.RefusedToStart", "RollbackSession: refused to start - game %#, players %#, local player %#", pGame != nullptr ? "set" : "missing", playerCount, localPlayer );
             return false;
         }
-        if ( ConfigRangeUtil::acceptRanges( settings, "RollbackSession" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "RollbackSession" ) == false )
             return false;
         _pHost       = pHost;
         _pGame       = pGame;
@@ -100,7 +100,7 @@ namespace sw
         return confirmed;
     }
 
-    bool RollbackSession::sampleStateHash( uint64 /*hostTick*/, StateHashSample& outSample ) const
+    bool RollbackSession::trySampleStateHash( uint64 /*hostTick*/, StateHashSample& outSample ) const
     {
         // 롤백의 같은 시각은 호스트 틱이 아니라 프레임 번호다
         const int32        frame   = getConfirmedFrame();

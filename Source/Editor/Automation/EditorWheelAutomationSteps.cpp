@@ -20,12 +20,12 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorWheelStepInternal
+        struct EditorWheelAutomationStepsInternal
         {
             /** @brief 입력 큐가 에디터 범위에 있으므로 에디터가 없는 실행은 오류로 멈춘다. */
             [[nodiscard]] static expected<void> prepare( IAutomationStepContext& /*runner*/, const AutomationStep& /*step*/ )
             {
-                if ( EditorAutomationMarks::setEnabled( true ) )
+                if ( EditorAutomationTags::setEnabled( true ) )
                     return {};
                 return unexpected( Error{ ErrorKind::Unsupported, "needs the editor (no editor context to queue the wheel - run with -EnableEditor)" } );
             }
@@ -38,5 +38,5 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_AUTOMATION_STEP( editorWheel, "EditorWheel", &EditorWheelStepInternal::run, AutomationStepSchema::of<EditorWheelParams>(), AutomationStepDesc{}.withPrepare( &EditorWheelStepInternal::prepare ), Render );
+    SW_AUTOMATION_STEP( editorWheel, "EditorWheel", &EditorWheelAutomationStepsInternal::run, AutomationStepSchema::of<EditorWheelParams>(), AutomationStepDesc{}.withPrepare( &EditorWheelAutomationStepsInternal::prepare ), Render );
 } // namespace sw::editor

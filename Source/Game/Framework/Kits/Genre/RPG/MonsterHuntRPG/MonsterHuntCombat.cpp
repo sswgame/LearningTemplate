@@ -75,13 +75,13 @@ namespace sw
         return cast;
     }
 
-    void MonsterHuntCombat::registerHitLanded()
+    void MonsterHuntCombat::recordHitLanded()
     {
         const MonsterHuntCombatDef& combat = _pCatalog->getCombat();
         _adrenaline                        = MathUtil::min( combat._adrenalineMax, _adrenaline + combat._adrenalinePerHit );
     }
 
-    void MonsterHuntCombat::registerHitTaken()
+    void MonsterHuntCombat::recordHitTaken()
     {
         _adrenaline = MathUtil::max( 0.0f, _adrenaline - _pCatalog->getCombat()._adrenalineLossOnHit );
     }
@@ -127,7 +127,7 @@ namespace sw
         io.reflected( *this ); // 아드레날린 · 난수 · 스태미나
         // 상한(카탈로그)만 손으로 — 음수는 칸의 Min, NaN · 무한은 실수 읽기가 거절한다. 상한 밖은 포인트 변환(`static_cast<int32>`)과 피해 배율을 깨뜨린다.
         if ( io.isReading() )
-            io.check( _adrenaline <= _pCatalog->getCombat()._adrenalineMax );
+            io.validate( _adrenaline <= _pCatalog->getCombat()._adrenalineMax );
     }
 
 } // namespace sw

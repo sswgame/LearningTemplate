@@ -3,7 +3,7 @@
  * @brief `SharedAssetCache` 의 멤버 정의입니다. 에셋 종류를 명시적으로 인스턴스화하는 .cpp 만 포함합니다(Engine · GameFramework · 키트 · 게임).
  * @details 그 .cpp 는 이 헤더를 포함하고 `SW_SHARED_ASSET_CACHE( id, 에셋, 정의 );`(Engine) 또는
  *          `SW_MODULE_SHARED_ASSET_CACHE( id, 에셋, 내보내기 매크로, 정의 );`(모듈, `Engine/System/Module/ModuleSharedAssetCache.h`) 한 줄로(`namespace sw` 안) 종류 정의 · 명시적 인스턴스화 ·
- *          캐시 레지스트리 등록 · 종류 등록(`SW_ASSET_TYPE`)을 함께 합니다. 정의는 `AssetTypeDef` 값이고 로더(`AssetTypeLoader`)가 읽는 함수 · 메모리 태그를 든다 —
+ *          캐시 레지스트리 등록 · 종류 등록(`SW_ASSET_TYPE`)을 함께 합니다. 정의는 `AssetTypeDesc` 값이고 로더(`AssetTypeLoader`)가 읽는 함수 · 메모리 태그를 든다 —
  *          캐시가 따로 적는 특성 표는 없다. 정의의 이름이 레지스트리의 종류 이름이다.
  */
 #pragma once
@@ -33,7 +33,7 @@ namespace sw
     template <typename AssetType>
     struct SharedAssetCacheType
     {
-        static constexpr const AssetTypeDef& kDef = SharedAssetCacheTraits<AssetType>::kType;
+        static constexpr const AssetTypeDesc& kDef = SharedAssetCacheTraits<AssetType>::kType;
         static_assert( kDef._loader._pLoadInto != nullptr, "a shared asset cache needs a loader in its asset type definition (AssetTypeLoader::of / with)" );
         // 캐시의 종류 이름(`SharedAssetCache::kAssetKindName`)은 헤더의 정의에서 나오므로 등록 줄이 이름을 따로 적으면 레지스트리 이름과 종류 표 이름이 갈린다.
         static_assert( kDef._name == AssetType::kAssetType._name, "register the asset header's kAssetType (AssetType::kAssetType.withLoader( ... ))" );
@@ -49,19 +49,19 @@ namespace sw
     template <typename AssetType>
     SharedAssetHandle<AssetType> SharedAssetCache<AssetType>::request( string_view path )
     {
-        return requestWith( path, ExecutionPlacement::Worker );
+        return requestWith( path, TaskExecutionThread::Worker );
     }
 
     template <typename AssetType>
     SharedAssetRef<AssetType> SharedAssetCache<AssetType>::acquire( string_view path )
     {
-        shared_ptr<const AssetType>                     pAsset   = requestWith( path, ExecutionPlacement::CallingThread ).wait();
+        shared_ptr<const AssetType>                     pAsset   = requestWith( path, TaskExecutionThread::CallingThread ).wait();
         const WeakInternVersion<const AssetType>* const pVersion = pAsset != nullptr ? getCache()._pTable->findVersion( pAsset.get() ) : nullptr;
         return SharedAssetRef<AssetType>{ std::move( pAsset ), pVersion };
     }
 
     template <typename AssetType>
-    SharedAssetHandle<AssetType> SharedAssetCache<AssetType>::requestWith( string_view path, ExecutionPlacement placement )
+    SharedAssetHandle<AssetType> SharedAssetCache<AssetType>::requestWith( string_view path, TaskExecutionThread placement )
     {
         SharedAssetCache& cache = getCache();
         return SharedAssetHandle<AssetType>{ cache._pTable->request( path, placement, cache.getCacheStats(), kAssetKindName, SharedAssetCacheType<AssetType>::kMemoryTag ) };
@@ -176,7 +176,7 @@ namespace sw
     }
 
     /**
-     * @brief 에셋 종류의 정의(@p ... 는 `AssetTypeDef` 값)를 적고 `SharedAssetCache<AssetType>` 을 @p ExportMacro 로 내보내도록 인스턴스화하며 종류를 등록합니다(`SW_ASSET_TYPE`).
+     * @brief 에셋 종류의 정의(@p ... 는 `AssetTypeDesc` 값)를 적고 `SharedAssetCache<AssetType>` 을 @p ExportMacro 로 내보내도록 인스턴스화하며 종류를 등록합니다(`SW_ASSET_TYPE`).
      * @details 아래 `SW_SHARED_ASSET_CACHE`(엔진)와 `SW_MODULE_SHARED_ASSET_CACHE`(모듈)의 공통 몫이다 — 직접 쓰지 않는다(캐시의 주인이 서지 않는다).
      */
 #define SW_SHARED_ASSET_CACHE_TYPE( id, AssetType, ExportMacro, ... )                                                                                                       \
@@ -184,13 +184,13 @@ namespace sw
     template <>                                                                                                                                                             \
     struct SharedAssetCacheTraits<AssetType>                                                                                                                                \
     {                                                                                                                                                                       \
-        static constexpr AssetTypeDef kType = __VA_ARGS__;                                                                                                                  \
+        static constexpr AssetTypeDesc kType = __VA_ARGS__;                                                                                                                 \
     };                                                                                                                                                                      \
     template class ExportMacro SharedAssetCache<AssetType>;                                                                                                                 \
     SW_ASSET_TYPE( id, SharedAssetCacheTraits<AssetType>::kType )
 
     /**
-     * @brief 에셋 종류의 정의를 적고(@p ... 는 `AssetTypeDef` 값) `SharedAssetCache<AssetType>` 을 Engine.dll 에서 내보내도록 인스턴스화해 내장 캐시로 등록하며, 같은 정의로 종류를 등록합니다(`SW_ASSET_TYPE`).
+     * @brief 에셋 종류의 정의를 적고(@p ... 는 `AssetTypeDesc` 값) `SharedAssetCache<AssetType>` 을 Engine.dll 에서 내보내도록 인스턴스화해 내장 캐시로 등록하며, 같은 정의로 종류를 등록합니다(`SW_ASSET_TYPE`).
      * @details 인스턴스화하는 .cpp, `namespace sw` 안에 둔다. @p id 는 정적 이름을 만드는 식별자다. 예:
      * @code
      *     SW_SHARED_ASSET_CACHE( Skeleton, Skeleton, Skeleton::kAssetType.withLoader( AssetTypeLoader::of<Skeleton>( MemoryTag::Animation ) ) );

@@ -25,7 +25,7 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationStepArgsUtil.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationStepValidation.h"
-#include "Dev/Tools/DevToolsAssetWriteAccess.h"
+#include "Dev/Tools/DevToolsAssetWriteKey.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -173,11 +173,11 @@ namespace sw
         return AutomationWatchRegistry::read( registration, query, outValue );
     }
 
-    bool AutomationEvaluator::compareWatch( const IAutomationStepContext& context, const AutomationExpectParams& params, AutomationWatchText text, bool& outMatched, string& outMessage ) const
+    bool AutomationEvaluator::compareWatch( const IAutomationStepContext& context, const AutomationExpectParams& params, AutomationWatchText text, bool& outbMatched, string& outMessage ) const
     {
         using Internal = AutomationStepArgsUtil;
         AutomationWatchValue value{};
-        outMatched = false;
+        outbMatched = false;
         if ( readWatchValue( context, params._watch, params._target, params._key, text, value, outMessage ) == false )
             return false;
         using Rule                                           = Internal::WatchRule;
@@ -245,8 +245,8 @@ namespace sw
                     }
                     bSame = MathUtil::abs( value._number - static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
                 }
-                bOk        = bSameAs ? bSame : bSame == false;
-                outMatched = bOk;
+                bOk         = bSameAs ? bSame : bSame == false;
+                outbMatched = bOk;
                 if ( bBuild == false )
                     return true;
                 const utf8* pRule = bSameAs ? " same as " : " differs from ";
@@ -270,7 +270,7 @@ namespace sw
                 }
                 const float32 tolerance = params._tolerance.value_or( MathUtil::kLooseEpsilon );
                 bOk                     = MathUtil::abs( value._number + static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
-                outMatched              = bOk;
+                outbMatched             = bOk;
                 if ( bBuild )
                     report( "%# opposite of %# ('%#'), got %#", subject, *pOppositeOf, *pStored, valueText );
                 return true;
@@ -293,8 +293,8 @@ namespace sw
                         report( "%# (increaseFrom '%#'): %#", subject, *pIncreaseFrom, toString( increaseMatch.error() ) );
                     return false;
                 }
-                bOk        = *increaseMatch;
-                outMatched = bOk;
+                bOk         = *increaseMatch;
+                outbMatched = bOk;
                 if ( bBuild )
                     report( "%# increase by %# from %# ('%#'), got %#", subject, operand, *pIncreaseFrom, *pStored, valueText );
                 return true;
@@ -344,7 +344,7 @@ namespace sw
                 break;
             }
         }
-        outMatched = bOk;
+        outbMatched = bOk;
         if ( bBuild )
             report( "%# %#, got %#", subject, rule, valueText );
         return true;
@@ -500,7 +500,7 @@ namespace sw
 
     void AutomationEvaluator::deferExpectImage( IAutomationStepContext& context, const AutomationStep& step )
     {
-        const expected<AutomationStepArgsUtil::ExpectImageArgs> args = AutomationStepArgsUtil::parseExpectImage( step );
+        const expected<AutomationStepArgsUtil::ExpectImageParams> args = AutomationStepArgsUtil::parseExpectImage( step );
         if ( args.has_value() == false )
         {
             context.recordFailure( step, toString( args.error() ) ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
@@ -617,7 +617,7 @@ namespace sw
 
     void AutomationEvaluator::evaluateImage( IAutomationStepContext& context, const AutomationStep& step, string_view backendTag )
     {
-        const expected<AutomationStepArgsUtil::ExpectImageArgs> parsedArgs = AutomationStepArgsUtil::parseExpectImage( step );
+        const expected<AutomationStepArgsUtil::ExpectImageParams> parsedArgs = AutomationStepArgsUtil::parseExpectImage( step );
         if ( parsedArgs.has_value() == false )
         {
             context.recordFailure( step, toString( parsedArgs.error() ) ); // 미룰 때 읽혔다 — 그 뒤 단계가 바뀌었다(핫 리로드)
@@ -633,11 +633,11 @@ namespace sw
             context.recordFailureFormat( step, "could not judge the image: %#", toString( _goldenWriteMode.error() ) );
             return;
         }
-        const AutomationGoldenPolicy&                  policy = *_goldenPolicy;
-        const AutomationStepArgsUtil::ExpectImageArgs& args   = *parsedArgs;
-        const AutomationGoldenLimits                   limits = args.resolveLimits( policy._limits );
-        const string                                   file   = step.readValidatedProperties<AutomationExpectImageParams>()._file;
-        const expected<AutomationImage>                loaded =
+        const AutomationGoldenPolicy&                    policy = *_goldenPolicy;
+        const AutomationStepArgsUtil::ExpectImageParams& args   = *parsedArgs;
+        const AutomationGoldenLimits                     limits = args.resolveLimits( policy._limits );
+        const string                                     file   = step.readValidatedProperties<AutomationExpectImageParams>()._file;
+        const expected<AutomationImage>                  loaded =
             AutomationImage::loadPpm( context.resolveOutputPath( file ) ).and_then( [&]( const AutomationImage& image )
         { return AutomationImage::reduce( image, args._region, AutomationImage::kGoldenMaxWidth ); } );
         if ( loaded.has_value() == false )
@@ -805,9 +805,9 @@ namespace sw
         bool                     bWritten  = imagePath.has_value() && metaPath.has_value();
         if ( bWritten )
         {
-            const AbsolutePath writableImage = DevToolsAssetWriteAccess::toWritablePath( *imagePath );
+            const AbsolutePath writableImage = DevToolsAssetWriteKey::toWritablePath( *imagePath );
             bWritten                         = FileUtil::writeFile( writableImage, listEncoded ).has_value() &&
-                                               FileUtil::writeFile( DevToolsAssetWriteAccess::toWritablePath( *metaPath ), AutomationGoldenUtil::makeMetaText( meta ) ).has_value();
+                                               FileUtil::writeFile( DevToolsAssetWriteKey::toWritablePath( *metaPath ), AutomationGoldenUtil::makeMetaText( meta ) ).has_value();
         }
         if ( bWritten == false )
         {

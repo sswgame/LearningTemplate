@@ -9,7 +9,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLoadout.h"
-#include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLootSpot.h"
+#include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLootSpawnPoint.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -388,7 +388,7 @@ SW_TEST_CASE( BattleRoyaleLootTest, PlacementHonorsChanceAndKind )
     sw::LootCatalog loot;
     SW_REQUIRE_TRUE( loot.loadFromDetachedText( kGearLootXML, "loot" ) );
 
-    sw::vector<sw::BattleRoyaleLootSpot> listSpot( 4 );
+    sw::vector<sw::BattleRoyaleLootSpawnPoint> listSpot( 4 );
     listSpot[0]._kind     = sw::hashed_string( "house" );
     listSpot[0]._position = sw::float2{ 1.0f, 2.0f };
     listSpot[1]._kind     = sw::hashed_string( "never" );
@@ -405,7 +405,7 @@ SW_TEST_CASE( BattleRoyaleLootTest, PlacementHonorsChanceAndKind )
     SW_EXPECT_EQUAL( 3, listItem[1]._spotIndex );
     SW_EXPECT_NEAR( 5.0f, listItem[1]._position._x, kGearTolerance );
 
-    const sw::vector<sw::BattleRoyaleLootSpot> listNone;
+    const sw::vector<sw::BattleRoyaleLootSpawnPoint> listNone;
     SW_EXPECT_EQUAL( 0, sw::BattleRoyaleGroundItem::placeMapLoot( catalog, loot, listNone, 42, listItem ) );
     SW_EXPECT_TRUE( listItem.empty() );
 }
@@ -443,8 +443,8 @@ SW_TEST_CASE( BattleRoyaleLootTest, PlacementIsStableWhenSpotsAreAppended )
     sw::LootCatalog loot;
     SW_REQUIRE_TRUE( loot.loadFromDetachedText( kGearLootXML, "loot" ) );
 
-    sw::vector<sw::BattleRoyaleLootSpot> listSpot( 30 );
-    for ( sw::BattleRoyaleLootSpot& spot : listSpot )
+    sw::vector<sw::BattleRoyaleLootSpawnPoint> listSpot( 30 );
+    for ( sw::BattleRoyaleLootSpawnPoint& spot : listSpot )
     {
         spot._kind = sw::hashed_string( "chancy" );
     }

@@ -184,7 +184,7 @@ namespace sw
             }
         }
         _dependencies = dependencies;
-        _replyOwner   = dependencies._pRouter != nullptr ? dependencies._pRouter->openReplyOwner() : Subscription{};
+        _replyOwner   = dependencies._pRouter != nullptr ? dependencies._pRouter->createReplySubscription() : Subscription{};
         _sequence     = static_cast<uint32>( SecureRandom::nextUint64() ); // 순번은 난수에서 시작한다 — 0 에서 시작하면 재시작 뒤 캐시에 살아 있는 옛 기록(파티 30 분 · 로비 2 시간 · 티켓)과 id 가 겹친다(감사 O-7). 32 비트 순번이 한 바퀴 돌 때까지 겹치지 않는다
         _listModeID.clear();
         for ( const MatchModeDef& mode : listMode )
@@ -194,9 +194,9 @@ namespace sw
                 SW_LOG_ERROR_ID( "MatchQueueLogic.MatchQueueModeIdBreaks", "MatchQueue: mode id '%#' breaks the id rule — skipped", mode._modeID );
                 continue;
             }
-            MatchMaker maker;
+            Matchmaker maker;
             if ( maker.initialize( mode ) == false )
-                continue; // 범위 밖 규칙은 `MatchMaker` 가 오류를 남겼다. 맞춰 돌리지 않고 이 모드를 등록하지 않는다
+                continue; // 범위 밖 규칙은 `Matchmaker` 가 오류를 남겼다. 맞춰 돌리지 않고 이 모드를 등록하지 않는다
             if ( findModeState( mode._modeID ) != nullptr )
             {
                 SW_LOG_ERROR_ID( "MatchQueueLogic.MatchQueueModeIdTwice", "MatchQueue: mode id '%#' is defined twice - the later one is skipped", mode._modeID );
@@ -311,16 +311,16 @@ namespace sw
         return pState != nullptr ? pState->_maker.getTicketCount() : 0;
     }
 
-    bool MatchQueueLogic::findRating( AccountID accountID, const MatchModeDef& mode, int32& outRating ) const
+    bool MatchQueueLogic::tryGetRating( AccountID accountID, const MatchModeDef& mode, int32& outRating ) const
     {
         outRating = mode._initialRating;
         if ( mode._ratingStat.empty() )
             return true; // 실력을 보지 않는 모드이다
-        int64                   value  = 0;
-        const AccountStatLookup lookup = _dependencies._pStatSource->findStat( accountID, mode._ratingStat, value );
-        if ( lookup == AccountStatLookup::NotLoaded )
+        int64                         value  = 0;
+        const AccountStatLookupResult lookup = _dependencies._pStatSource->findStat( accountID, mode._ratingStat, value );
+        if ( lookup == AccountStatLookupResult::NotLoaded )
             return false;
-        if ( lookup == AccountStatLookup::Found )
+        if ( lookup == AccountStatLookupResult::Found )
             outRating = static_cast<int32>( MathUtil::clamp<int64>( value, INT32_MIN, INT32_MAX ) );
         return true;
     }
@@ -443,9 +443,9 @@ namespace sw
         }
         // 파티장이면 파티 전체를 넣는다. 파티 기록을 읽은 뒤(onPartyFound)에 처리한다
         const uint64 lookupTag = _lookupTagAllocator.allocate();
-        (void)_partyLookupTable.track( lookupTag, accountID, [this, join]( const PartyLookup& lookup, PendingRequestEnd end )
+        (void)_partyLookupTable.track( lookupTag, accountID, [this, join]( const PartyLookup& lookup, PendingRequestEndReason end )
         {
-            if ( end == PendingRequestEnd::Answered )
+            if ( end == PendingRequestEndReason::Answered )
                 applyJoinParty( join, lookup._result, lookup._party );
             else
                 _completionBuffer.push( MatchQueueCompletion{ join._requestTag, 0, MatchmakingResult::NotQueued } ); // 찾는 동안 빠졌다
@@ -534,7 +534,7 @@ namespace sw
     bool MatchQueueLogic::isRatingLoaded( const MatchModeDef& mode, AccountID accountID ) const
     {
         int32 rating = 0;
-        return findRating( accountID, mode, rating );
+        return tryGetRating( accountID, mode, rating );
     }
 
     void MatchQueueLogic::prepareTicket( const PendingJoin& join, const vector<AccountID>& listAccount, uint64 partyID )
@@ -612,7 +612,7 @@ namespace sw
         for ( const AccountID accountID : listAccount )
         {
             int32 rating = 0;
-            if ( findRating( accountID, mode, rating ) == false )
+            if ( tryGetRating( accountID, mode, rating ) == false )
             {
                 _completionBuffer.push( MatchQueueCompletion{ join._requestTag, 0, MatchmakingResult::RatingUnavailable } );
                 return;
@@ -773,7 +773,7 @@ namespace sw
             SW_LOG_WARNING_ID( "MatchQueueLogic.MatchQueueBackfillUnknownMode", "MatchQueue: backfill for unknown mode '%#' (match %#) refused", request._modeID, request._matchID );
             return MatchmakingResult::UnknownMode;
         }
-        if ( MatchMaker::isBackfillShapeValid( pState->_maker.getDefinition(), request ) == false )
+        if ( Matchmaker::isBackfillShapeValid( pState->_maker.getDefinition(), request ) == false )
         {
             SW_LOG_WARNING_ID( "MatchQueueLogic.MatchQueueBackfillMatchDoes", "MatchQueue: backfill for match %# does not fit mode '%#' - refused", request._matchID, request._modeID );
             return MatchmakingServiceResult::fail( OnlineError::kInvalidRequest );

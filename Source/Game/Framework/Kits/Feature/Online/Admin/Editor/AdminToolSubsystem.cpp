@@ -45,7 +45,7 @@ namespace sw::editor
     AdminToolSubsystem::~AdminToolSubsystem()
     {
         // 연결을 닫으면 날아가던 요청의 답(Cancelled)이 `onReply` 로 온다. 멤버 소멸 순서에 맡기면 `_connection` 보다 뒤에 선언한 결과 칸이 먼저 사라져 사라진 칸에 썼다.
-        disconnectLive();
+        disconnectServer();
     }
 
     void AdminToolSubsystem::useFake()
@@ -53,13 +53,13 @@ namespace sw::editor
         _pActive = &_fake;
     }
 
-    void AdminToolSubsystem::useLiveClient( AdminClient* pClient )
+    void AdminToolSubsystem::useServerClient( AdminClient* pClient )
     {
         _live.link( pClient );
         _pActive = &_live;
     }
 
-    expected<void> AdminToolSubsystem::connectLive( string_view address, string_view gameBuild )
+    expected<void> AdminToolSubsystem::connectServer( string_view address, string_view gameBuild )
     {
         expected<void> opened = _connection.open( address, gameBuild );
         if ( opened.has_value() == false )
@@ -69,7 +69,7 @@ namespace sw::editor
             _statusLine         = SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", reason ) );
             return opened;
         }
-        useLiveClient( _connection.getAdminClient() );
+        useServerClient( _connection.findAdminClient() );
         _statusLine = SW_LOCKEY( "EdPlugin", "AdminConnecting" );
         return {};
     }
@@ -83,10 +83,10 @@ namespace sw::editor
             _statusLine = SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", SW_LOCKEY( "EdPlugin", "AdminLoginNeedsCredentials" ) ) );
             return unexpected( Error{ ErrorKind::InvalidArgument, "the account name and the password are required" } );
         }
-        return connectLive( address, gameBuild );
+        return connectServer( address, gameBuild );
     }
 
-    void AdminToolSubsystem::disconnectLive()
+    void AdminToolSubsystem::disconnectServer()
     {
         useFake(); // 클라이언트를 가리키는 제공자를 먼저 떼고 닫는다
         _live.link( nullptr );
@@ -96,7 +96,7 @@ namespace sw::editor
 
     void AdminToolSubsystem::resetToFreshEditor()
     {
-        disconnectLive(); // 날아가던 요청의 답(Cancelled)이 여기서 온다 — 결과 칸은 그 뒤에 비운다
+        disconnectServer(); // 날아가던 요청의 답(Cancelled)이 여기서 온다 — 결과 칸은 그 뒤에 비운다
         _fake            = FakeAdminProvider{ WallClock::nowUnixMilliseconds() };
         _lookup          = AdminReply{};
         _lookupAudit     = AdminReply{};
@@ -488,7 +488,7 @@ namespace sw::editor
     const utf8* AdminToolSubsystem::getMethodName( uint16 method )
     {
         const int32 index = AdminMethod::toIndex( method );
-        return index < 0 ? "Unknown" : getEnumName( static_cast<AdminMethodName>( index ) ); // 표 밖 번호는 제공자가 kInvalidRequest 로 돌려준 것이다
+        return index < 0 ? "Unknown" : getEnumName( static_cast<AdminMethodID>( index ) ); // 표 밖 번호는 제공자가 kInvalidRequest 로 돌려준 것이다
     }
 
     namespace

@@ -80,8 +80,8 @@ namespace sw
 
     void FrameAutoExposure::prepareAutoExposure( FrameViewTarget& view, float32 now, float32& inoutExposureScale )
     {
-        const PostProcessValues& post = view._settings._postProcess;
-        view._exposureErrorEv         = 0.0f; // 재지 않으면 노출이 고정이다(아래에서 재면 다시 정한다)
+        const PostProcessSettings& post = view._settings._postProcess;
+        view._exposureErrorEv           = 0.0f; // 재지 않으면 노출이 고정이다(아래에서 재면 다시 정한다)
         // 범위가 한 점이면 재지 않는 고정 노출이다(기본 0 · 0 은 노출 1). 후처리를 끈 뷰 · 표면 값 보기는 톤맵이 카메라 노출을 걸지 않으므로 재지 않는다.
         if ( post.usesAutoExposure() == false )
         {
@@ -112,7 +112,7 @@ namespace sw
 
     RHIPipelineStateHandle FrameAutoExposure::findHistogramPSO( const FrameViewTarget& view ) const
     {
-        return view._autoExposureHistory.isUnorderedAccess() ? _psoManager.getEnginePSO( RenderPassKind::AutoExposureHistogram ) : RHIPipelineStateHandle{ 0 };
+        return view._autoExposureHistory.supportsUnorderedAccess() ? _psoManager.getEnginePSO( RenderPassKind::AutoExposureHistogram ) : RHIPipelineStateHandle{ 0 };
     }
 
     void FrameAutoExposure::readBackAdaptation( FrameViewTarget& view )
@@ -169,7 +169,7 @@ namespace sw
         constants._rateDown     = view._autoExposureParams._w;
         constants._sourceWidth  = view.scaleToRect( source, true );
         constants._sourceHeight = view.scaleToRect( source, false );
-        // 원본은 이 패스의 입력 선언이, 지난 칸 · 이번 칸은 종류의 선언(`ViewGraphResource::autoExposureHistory` · `autoExposureTarget` — 재는 뷰만 등록)이 레벨 콜백에서 옮겼다
+        // 원본은 이 패스의 입력 선언이, 지난 칸 · 이번 칸은 종류의 선언(`ViewGraphResource::getAutoExposureHistory` · `autoExposureTarget` — 재는 뷰만 등록)이 레벨 콜백에서 옮겼다
         // (지난 칸 셰이더 읽기, 이번 칸 RW 텍스처). 이번 칸은 같은 패스(톤맵)가 읽으므로 쓴 뒤 셰이더 읽기로 옮긴다.
         const RenderGraphPassContext& graphPass = *context._pGraphPass;
 
@@ -183,12 +183,12 @@ namespace sw
             constants._output  = cmd.bindComputeRWTexture( ComputeRWTextureSlot::Slot0, current._uav );
             cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
             cmd.dispatchCompute( 1, 1, 1 );
-            graphPass.transition( ViewGraphResource::autoExposureTarget(), RenderGraphAccess::ShaderRead );
+            graphPass.transition( ViewGraphResource::getAutoExposureTarget(), RenderGraphAccess::ShaderRead );
             context._resourceRegistry.registerTexture( EngineTextureRole::AutoExposure, target, current._srv );
             return;
         }
         // 1 px 그리기 판: 이번 칸을 렌더 타깃으로 옮긴다(선언은 UAV, 컴퓨트 판이 기본이다).
-        graphPass.transition( ViewGraphResource::autoExposureTarget(), RenderGraphAccess::RenderTarget );
+        graphPass.transition( ViewGraphResource::getAutoExposureTarget(), RenderGraphAccess::RenderTarget );
 
         context.beginRenderPass( RHIRenderPassBeginInfo::color( target, RHIRenderPassLoadOp::DontCare ).setExtent( RHIPhysicalExtent{ 1, 1 } ) );
         context.setPipeline( _psoManager.getEnginePSO( RenderPassKind::AutoExposure ) );
@@ -198,7 +198,7 @@ namespace sw
         cmd.setGraphicsRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
         cmd.draw( 3, 0 );
         cmd.endRenderPass();
-        graphPass.transition( ViewGraphResource::autoExposureTarget(), RenderGraphAccess::ShaderRead );
+        graphPass.transition( ViewGraphResource::getAutoExposureTarget(), RenderGraphAccess::ShaderRead );
         context._resourceRegistry.registerTexture( EngineTextureRole::AutoExposure, target, current._srv );
     }
 } // namespace sw

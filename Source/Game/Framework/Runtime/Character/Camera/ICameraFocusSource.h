@@ -32,11 +32,11 @@ namespace sw
          * @brief 카메라가 따라갈 초점을 답합니다. @p outFocusObject 는 따라갈 오브젝트(비면 자리만), @p outFocusPosition 은 구현이 아는 자리(오브젝트가 없을 때 쓴다)입니다.
          * @return 초점이 없으면 false 입니다.
          */
-        [[nodiscard]] virtual bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const = 0;
+        [[nodiscard]] virtual bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const = 0;
     };
 
     /**
-     * @brief 주인 @p TOwner 의 공개 `readCameraFocus` 로 카메라 초점 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = ICameraFocusSource )` 를 붙인
+     * @brief 주인 @p TOwner 의 공개 `tryGetCameraFocus` 로 카메라 초점 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = ICameraFocusSource )` 를 붙인
      *        `CameraFocusPort<TOwner> _port{ *this };` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
      */
     template <typename TOwner>
@@ -47,9 +47,9 @@ namespace sw
         {
         }
 
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override
+        [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override
         {
-            return _owner->readCameraFocus( outFocusObject, outFocusPosition );
+            return _owner->tryGetCameraFocus( outFocusObject, outFocusPosition );
         }
 
     private:

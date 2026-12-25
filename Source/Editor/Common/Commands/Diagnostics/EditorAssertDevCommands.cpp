@@ -18,7 +18,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorAssertControlInternal
+        struct EditorAssertDevCommandsInternal
         {
             /** @brief 환경설정 값을 Core 의 대화상자 설정에 입힙니다. 창에서 고쳤거나 파일을 읽었거나 섹션을 되돌렸을 때 불린다. */
             static void onDiagnosticsChanged()
@@ -70,18 +70,18 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PREFERENCES( EditorDiagnosticsPreferences, "diagnostics", "Editor/Diagnostics", 380, &EditorAssertControlInternal::onDiagnosticsChanged );
+    SW_EDITOR_PREFERENCES( EditorDiagnosticsPreferences, "diagnostics", "Editor/Diagnostics", 380, &EditorAssertDevCommandsInternal::onDiagnosticsChanged );
 
     SW_DEV_COMMAND( AssertClearIgnored, "assert.clearIgnored", "assert.clearIgnored",
                     "Forget every assert site the assert dialog was told to ignore for the rest of the run (Cancel) - the next failure asks again",
-                    &EditorAssertControlInternal::runClearIgnored );
+                    &EditorAssertDevCommandsInternal::runClearIgnored );
 
     SW_AUTOMATION_WATCH( editorAssertDialogShown, "Editor.AssertDialogShown",
                          "1 when an installed assert dialog asks (preference Editor/Diagnostics), 0 when asserts stop without asking",
-                         &EditorAssertControlInternal::tryGetAssertDialogShown, Simulation );
+                         &EditorAssertDevCommandsInternal::tryGetAssertDialogShown, Simulation );
     SW_AUTOMATION_WATCH( editorAssertIgnoreRemembered, "Editor.AssertIgnoreRemembered",
                          "1 when Cancel in the assert dialog ignores that site for the rest of the run (preference Editor/Diagnostics)",
-                         &EditorAssertControlInternal::tryGetAssertIgnoreRemembered, Simulation );
+                         &EditorAssertDevCommandsInternal::tryGetAssertIgnoreRemembered, Simulation );
     SW_AUTOMATION_WATCH( editorAssertIgnoredSites, "Editor.AssertIgnoredSites", "Assert sites the dialog remembers to ignore for the rest of the run",
-                         &EditorAssertControlInternal::tryGetAssertIgnoredSites, Simulation );
+                         &EditorAssertDevCommandsInternal::tryGetAssertIgnoredSites, Simulation );
 } // namespace sw::editor

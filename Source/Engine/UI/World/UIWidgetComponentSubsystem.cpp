@@ -65,7 +65,7 @@ namespace sw
         for ( WidgetComponent* pComponent : _listComponent )
         {
             _worldPointer.untrackComponent( *pComponent );
-            pComponent->removeUIService();
+            pComponent->onWidgetSubsystemRemoved();
         }
         _listComponent.clear();
         // 화면 스택은 아직 있다(이것이 먼저 내려간다) — 마커 화면을 닫는다.
@@ -188,7 +188,7 @@ namespace sw
         }
         UIInputRouter&    input       = _pUI->getInputRouter();
         const UIViewport& viewport    = _pUI->getViewport();
-        const bool        bLocked     = input.getInputManager()->isMouseLockActive();
+        const bool        bLocked     = input.getInputSubsystem()->isMouseLockActive();
         const bool        bNoViewport = viewport._physicalSize._y <= 0.0f;
         const bool        bCannotAim  = bLocked || bNoViewport;
         if ( pAnchorComponent == nullptr || bCannotAim )

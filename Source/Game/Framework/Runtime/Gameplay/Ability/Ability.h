@@ -186,9 +186,9 @@ namespace sw
         AbilityEffectSpec makeOutgoingSpec( const hashed_string& effectID ) const;
         /** @brief 주인에게 스펙을 겁니다. */
         ActiveEffectHandle applyEffectSpecToOwner( const AbilityEffectSpec& spec );
-        /** @brief 대상에게 스펙을 겁니다. 틱 중이면 틱 직후로 미룹니다(`AbilitySystemComponent::applyGameplayEffectSpecToTarget` 과 같음). */
+        /** @brief 대상에게 스펙을 겁니다. 틱 중이면 틱 직후로 미룹니다(`AbilitySystemComponent::applyEffectSpecToTarget` 과 같음). */
         ActiveEffectHandle applyEffectSpecToTarget( const AbilityEffectSpec& spec, const AbilitySystemComponent* pTarget );
-        /** @brief 오브젝트 @p target 에 스펙을 겁니다 — 대상 컴포넌트를 틱 안에서 찾지 않는다(`AbilitySystemComponent::applyGameplayEffectSpecToTarget( spec, GameObjectHandle )`). */
+        /** @brief 오브젝트 @p target 에 스펙을 겁니다 — 대상 컴포넌트를 틱 안에서 찾지 않는다(`AbilitySystemComponent::applyEffectSpecToTarget( spec, GameObjectHandle )`). */
         void applyEffectSpecToTarget( const AbilityEffectSpec& spec, GameObjectHandle target );
 
         // --------------------------------------------------------------------------

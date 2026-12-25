@@ -11,7 +11,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct PropertyShapeInternal
+        struct PropertyShapeValueInternal
         {
             /** @brief 화살표 방향이 틀 Y 와 나란하다고 보는 문턱(1 - |cos|)입니다. */
             static constexpr float32 kParallelLimit = 1.0e-6f;
@@ -123,7 +123,7 @@ namespace sw::editor
         switch ( _kind )
         {
             case PropertyShapeHandleKind::ConeAngle:
-                return PropertyShapeInternal::clampConeAngle( MathUtil::atan2( MathUtil::max( distance, 0.0f ), _range ) );
+                return PropertyShapeValueInternal::clampConeAngle( MathUtil::atan2( MathUtil::max( distance, 0.0f ), _range ) );
             case PropertyShapeHandleKind::CapsuleHeight:
                 return MathUtil::max( ( distance - _heightSpan * _number ) / _heightSpan, 0.0f ) / _rangeScale; // 꼭대기는 반구 끝 — 반지름을 빼면 원기둥 반 높이
             case PropertyShapeHandleKind::ConeRange:
@@ -163,7 +163,7 @@ namespace sw::editor
             const float3 local = _frame.toLocalVector( target - _frame._origin );
             return float3{ local._x / _vectorScale._x, local._y / _vectorScale._y, local._z / _vectorScale._z };
         }
-        const float3  worldDir  = ( target - _frame._origin ).normalizeOr( _direction, PropertyShapeValue::kMinExtent );
+        const float3  worldDir  = ( target - _frame._origin ).normalizedOr( _direction, PropertyShapeValue::kMinExtent );
         const float32 length    = _vector.getLength();
         const float32 keptScale = length > MathUtil::kEpsilon ? length : 1.0f;
         result                  = _frame.toLocalVector( worldDir ) * keptScale;
@@ -172,7 +172,7 @@ namespace sw::editor
 
     float3 PropertyShapeValue::computeArrowDirection() const
     {
-        return _frame.toWorldVector( _vector ).normalizeOr( _frame._axisZ, MathUtil::kEpsilon );
+        return _frame.toWorldVector( _vector ).normalizedOr( _frame._axisZ, MathUtil::kEpsilon );
     }
 
     float3 PropertyShapeValue::computeCapsuleCenter() const
@@ -182,7 +182,7 @@ namespace sw::editor
 
     void PropertyShapeValue::addLines( const EditorVisualizerLine& prototype, EditorVisualizerDrawList& outDrawList ) const
     {
-        using Internal       = PropertyShapeInternal;
+        using Internal       = PropertyShapeValueInternal;
         const float32 number = getWorldNumber();
         const float32 range  = getWorldRange();
         const float3  extent = getWorldVector();
@@ -291,8 +291,8 @@ namespace sw::editor
                 Internal::addSegment( origin, tip, prototype, outDrawList );
                 // 화살촉 옆 두 축은 방향에 수직 — 방향이 틀 Y 와 나란하면 틀 X 로 짓는다.
                 const float3  reference = MathUtil::abs( direction.dot( axisY ) ) > 1.0f - Internal::kParallelLimit ? axisX : axisY;
-                const float3  headSideA = direction.cross( reference ).normalizeOr( axisX, MathUtil::kEpsilon );
-                const float3  headSideB = direction.cross( headSideA ).normalizeOr( axisY, MathUtil::kEpsilon );
+                const float3  headSideA = direction.cross( reference ).normalizedOr( axisX, MathUtil::kEpsilon );
+                const float3  headSideB = direction.cross( headSideA ).normalizedOr( axisY, MathUtil::kEpsilon );
                 const float32 headSize  = kArrowLength * kArrowHeadRatio;
                 const float3  headBase  = tip - direction * headSize;
                 const float32 headWidth = headSize * Internal::kArrowHeadWidthRatio;
@@ -330,7 +330,7 @@ namespace sw::editor
 
     void PropertyShapeValue::collectHandles( uint64 componentID, const hashed_string& property, const hashed_string& rangeProperty, vector<PropertyShapeHandle>& outListHandle ) const
     {
-        using Internal              = PropertyShapeInternal;
+        using Internal              = PropertyShapeValueInternal;
         const float32 smallestScale = MathUtil::min( MathUtil::min( MathUtil::min( _numberScale, _rangeScale ), MathUtil::min( _vectorScale._x, MathUtil::min( _vectorScale._y, _vectorScale._z ) ) ),
                                                      MathUtil::min( _axisScale._x, MathUtil::min( _axisScale._y, _axisScale._z ) ) );
         if ( smallestScale < kMinScale )

@@ -73,7 +73,7 @@ namespace sw
 
     /** @brief 이동 모드 수치입니다(기반 몸 위에 얹는 활공, 갈고리, 드릴). 거리는 월드 단위, 시간은 초입니다. */
     REFLECT()
-    struct ActionBodyDef
+    struct ActionMotorDef
     {
         REFLECT_BODY();
 
@@ -109,7 +109,7 @@ namespace sw
 
     /** @brief 적 · 탄을 거는 사슬(`<Hook>`)입니다. `range` 0 은 끔입니다. */
     REFLECT()
-    struct ActionHookDef
+    struct ActionGrapplingHookDef
     {
         REFLECT_BODY();
 
@@ -242,7 +242,7 @@ namespace sw
 
     /** @brief 컷신의 색 하나(`<Ink key="r" color="0.9,0.2,0.2,1"/>`)입니다. */
     REFLECT()
-    struct ActionCutsceneInkDef
+    struct ActionCutscenePaletteColorDef
     {
         REFLECT_BODY();
 
@@ -272,14 +272,14 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string                  _id{};
-        vector<ActionCutsceneInkDef>   _listInk{};
-        vector<ActionCutscenePanelDef> _listPanel{};
+        hashed_string                         _id{};
+        vector<ActionCutscenePaletteColorDef> _listInk{};
+        vector<ActionCutscenePanelDef>        _listPanel{};
 
         /** @brief 시작에서 @p elapsed 초 뒤에 보이는 그림 번호입니다. 다 지났으면 비어 있습니다. */
         [[nodiscard]] optional<int32> findPanelIndex( float32 elapsed ) const;
         /** @brief 글자 @p key 의 잉크입니다. 없으면(빈 점) nullptr 입니다. */
-        const ActionCutsceneInkDef* findInk( utf8 key ) const;
+        const ActionCutscenePaletteColorDef* findPaletteColor( utf8 key ) const;
     };
 
     /** @brief 주문의 맞는 범위입니다. */
@@ -343,7 +343,7 @@ namespace sw
         vector<RunForcedFloorDef> _listForcedFloor{};
 
         /** @brief 이 판의 갈림길 설정입니다(음수 층 번호는 끝에서 센다). */
-        RunMapRules buildMapRules() const;
+        RunMapRules makeMapRules() const;
     };
 
     /**
@@ -368,8 +368,8 @@ namespace sw
             { ".actionplatformer.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `ActionPlatformerCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.actionplatformer.xml` 은 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         ActionPlatformerCatalog();
 
@@ -379,10 +379,10 @@ namespace sw
         const ActionSpellDef*    findSpell( const hashed_string& id ) const { return _spellCatalog.find( id ); }
         const ActionRogueDef*    findRogue( const hashed_string& id ) const { return _rogueCatalog.find( id ); }
         /** @brief 종류 @p kind 의 방 중 @p variant 번째(방 수로 돌린다)입니다. 그 종류의 방이 없으면 nullptr 입니다. */
-        const ActionRoomDef*      findRoom( const hashed_string& kind, int32 variant ) const;
-        const ActionGradingRules& getGrading() const { return _grading; }
-        const ActionBodyDef&      getBodySettings() const { return _bodySettings; }
-        const ActionHookDef&      getHookSettings() const { return _hook; }
+        const ActionRoomDef*          findRoom( const hashed_string& kind, int32 variant ) const;
+        const ActionGradingRules&     getGrading() const { return _grading; }
+        const ActionMotorDef&         getActionMotorSettings() const { return _actionMotorSettings; }
+        const ActionGrapplingHookDef& getHookSettings() const { return _hook; }
         /** @brief 몸의 움직임 규칙(`<Motor>`)입니다. 로드에 성공한 카탈로그는 반드시 한 줄을 가진다. */
         const PlatformerSettings& getMotorSettings() const { return _motorSettings; }
         const DefenseRules&       getDefenseRules() const { return _defense; }
@@ -413,8 +413,8 @@ namespace sw
         GameCatalog<ActionCutsceneDef> _cutsceneCatalog;
         GameCatalog<ActionRogueDef>    _rogueCatalog;
         ActionGradingRules             _grading;
-        ActionBodyDef                  _bodySettings;
-        ActionHookDef                  _hook;
+        ActionMotorDef                 _actionMotorSettings;
+        ActionGrapplingHookDef         _hook;
         DefenseRules                   _defense;
         PlatformerSettings             _motorSettings;
         int32                          _motorCount; ///< 읽은 `<Motor>` 줄 수(1 이상이어야 로드가 성공한다)

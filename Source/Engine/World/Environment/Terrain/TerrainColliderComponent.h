@@ -35,7 +35,7 @@ namespace sw
     class SW_API TerrainColliderComponent : public PhysicsComponent
     {
     public:
-        // 지형 높이장을 물리 셰이프로 옮기는 어댑터입니다. 렌더 메시(LOD 0)와 높이 질의(`findHeightAt`)와 같은 삼각형을 냅니다.
+        // 지형 높이장을 물리 셰이프로 옮기는 어댑터입니다. 렌더 메시(LOD 0)와 높이 질의(`tryGetHeightAt`)와 같은 삼각형을 냅니다.
         /**
          * @brief 청크 (x, z) 의 셀을 삼각형 메시 셰이프(`PhysicsShapeType3D::TriangleMesh`)로 만듭니다.
          * @details 점은 그 청크의 샘플만이고 샘플 (0, 0) 기준의 로컬 위치다(바디는 `getOrigin()` 에 둔다). 셀은 대각선 (x, z)–(x+1, z+1) 로 나눈

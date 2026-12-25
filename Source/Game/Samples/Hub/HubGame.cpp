@@ -57,7 +57,7 @@ namespace sw
         ~HubGame() override;
 
     protected:
-        bool onPrepareContent( const ContentPreparationToken& token ) override;
+        bool onPrepareContent( const ContentPreparationKey& token ) override;
         bool onInitialize() override;
         /** @brief 클라이언트 부분(벤치)이 자기 장면을 띄웠으면 첫 씬을 열지 않습니다. */
         void startFirstScene() override;
@@ -98,7 +98,7 @@ namespace sw
 
     HubGame::~HubGame() = default;
 
-    bool HubGame::onPrepareContent( const ContentPreparationToken& token )
+    bool HubGame::onPrepareContent( const ContentPreparationKey& token )
     {
         // 모드는 시작 때 한 번 고정한다 — 넷 세션을 열기 전(구성 해시가 와이어 버전에 섞인다) · 첫 씬과 그 에셋을 읽기 전이라 덮어쓴 에셋을 쥔 캐시가 없다.
         // 확장 팩의 층을 카탈로그가 읽기 전이기도 하다(카탈로그는 미니게임에 들어갈 때 읽는다). 켠 모드가 없으면 아무것도 하지 않는다. 요청한 모드를 적용하지 못하면 게임을 띄우지 않는다(요청과 다른 구성으로 조용히 돌지 않는다).

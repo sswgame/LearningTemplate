@@ -31,9 +31,9 @@ namespace sw
         ServiceTTLConfig _expiredApplicationTTL{};
         /** @brief 한 계정의 관계 수 상한입니다(친구 · 받은 신청 · 보낸 신청 · 막음). */
         PROPERTY( Required )
-        SocialLinkPolicy _links{};
+        SocialLinkSettings _links{};
         /** @brief 길드의 정원 · 신청 수 · 허용 수와 초대 · 신청의 수명입니다. */
         PROPERTY( Required )
-        GuildPolicy _guild{};
+        GuildSettings _guild{};
     };
 } // namespace sw

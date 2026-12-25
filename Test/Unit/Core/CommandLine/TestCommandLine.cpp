@@ -57,8 +57,8 @@ SW_TEST_CASE( CommandLineTest, ParseWidthArgument )
     commandManager.parse( 2, argv, sw::test::makeScratchPath( "base" ) );
 
     int32 width{ 0 };
-    bool  hasWidth = commandManager.getArgument( sw::CommandLineArgument::WIDTH, width );
-    SW_EXPECT_TRUE( hasWidth );
+    bool  bHasWidth = commandManager.getArgument( sw::CommandLineArgument::WIDTH, width );
+    SW_EXPECT_TRUE( bHasWidth );
     SW_EXPECT_EQUAL( 1920, width );
 }
 
@@ -198,8 +198,8 @@ SW_TEST_CASE( CommandLineTest, GetArgumentNotFoundReturnsFalse )
     commandManager.initialize();
 
     sw::string cookedDir;
-    bool       hasCookedDir = commandManager.getArgument( kLayerPath, cookedDir );
-    SW_EXPECT_FALSE( hasCookedDir );
+    bool       bHasCookedDir = commandManager.getArgument( kLayerPath, cookedDir );
+    SW_EXPECT_FALSE( bHasCookedDir );
 }
 
 /**
@@ -262,8 +262,8 @@ SW_TEST_CASE( CommandLineTest, StringKeyAndUTF16Parse )
     commandManager.parse( 2, wargv, sw::test::makeScratchPath( "base" ) );
 
     int32 width{ 0 };
-    bool  hasWidth = commandManager.getArgument( std::string_view( "W" ), width );
-    SW_EXPECT_TRUE( hasWidth );
+    bool  bHasWidth = commandManager.getArgument( std::string_view( "W" ), width );
+    SW_EXPECT_TRUE( bHasWidth );
     SW_EXPECT_EQUAL( 2560, width );
 }
 
@@ -358,9 +358,9 @@ SW_TEST_CASE( CommandLineTest, ComplexPrefixAndCustomArguments )
     SW_EXPECT_TRUE( commandManager.getArgument( std::string_view( "custom_level" ), customLevel ) );
     SW_EXPECT_EQUAL( sw::string( "DesertStage" ), customLevel );
 
-    bool enableProfiler{ false };
-    SW_EXPECT_TRUE( commandManager.getArgument( std::string_view( "enable_profiler" ), enableProfiler ) );
-    SW_EXPECT_TRUE( enableProfiler );
+    bool bEnableProfiler{ false };
+    SW_EXPECT_TRUE( commandManager.getArgument( std::string_view( "enable_profiler" ), bEnableProfiler ) );
+    SW_EXPECT_TRUE( bEnableProfiler );
 }
 
 /**

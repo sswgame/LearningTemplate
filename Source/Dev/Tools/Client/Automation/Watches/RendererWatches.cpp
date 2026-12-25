@@ -113,7 +113,7 @@ namespace sw
             [[nodiscard]] static bool tryGetGPUFrameMilliseconds( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
-                return pProfiler != nullptr && GPUTimingRow::tryFindFrameMilliseconds( *pProfiler, outValue );
+                return pProfiler != nullptr && GPUTimingRow::tryGetFrameMilliseconds( *pProfiler, outValue );
             }
 
             /**
@@ -206,7 +206,7 @@ namespace sw
                          "Frames since start where the GPU drew a batch kind whose passes were left out that frame (cumulative, must stay 0)",
                          &RendererWatchesInternal::tryGetPassVisibility<&PassVisibilityReadback::getHiddenDrawnFrames>, Render );
     SW_AUTOMATION_WATCH( renderAutoRenderScale, "Render.AutoRenderScale", "Auto render scale applied to the main view last frame (1 = off; gv_autoRenderScaleForce pins it)",
-                         &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastAutoRenderScale>, Render );
+                         &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastDynamicResolutionScale>, Render );
     SW_AUTOMATION_WATCH( renderViewRectWidth, "Render.ViewRectWidth", "Width (px) of the rectangle the main view drew inside its pool last frame",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedViewRectWidth>, Render );
     SW_AUTOMATION_WATCH( renderViewRectHeight, "Render.ViewRectHeight", "Height (px) of the rectangle the main view drew inside its pool last frame",

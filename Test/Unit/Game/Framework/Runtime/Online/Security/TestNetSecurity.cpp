@@ -38,15 +38,15 @@ namespace
         explicit NetSecurityTestFiles( string_view caseName )
             : _folder{ test::makeScratchPath( caseName ) }
         {
-            string       certificatePem;
-            SecretBuffer privateKeyPem;
-            const bool   bMade = FileUtil::ensureFolderExists( _folder ).has_value() && _provider.tryMakeSelfSignedCertificate( "localhost", 1, certificatePem, privateKeyPem );
+            string       certificatePEM;
+            SecretBuffer privateKeyPEM;
+            const bool   bMade = FileUtil::ensureFolderExists( _folder ).has_value() && _provider.tryMakeSelfSignedCertificate( "localhost", 1, certificatePEM, privateKeyPEM );
             SW_EXPECT_TRUE( bMade );
-            _certificateFile = writeFile( "server.crt", certificatePem );
-            _privateKeyFile = writeFile( "server.key", privateKeyPem.view() );
+            _certificateFile = writeFile( "server.crt", certificatePEM );
+            _privateKeyFile = writeFile( "server.key", privateKeyPEM.view() );
             SecretBuffer pemFileText;
-            pemFileText.append( privateKeyPem.view() );
-            pemFileText.append( certificatePem );
+            pemFileText.append( privateKeyPEM.view() );
+            pemFileText.append( certificatePEM );
             _keyAndCertificateFile = writeFile( "key_and_certificate.pem", pemFileText.view() );
             _garbageFile = writeFile( "garbage.pem", "this is not a certificate" );
         }
@@ -123,11 +123,11 @@ SW_TEST_CASE( NetSecurityTest, ReadsTheCertificateBlocksOfAKeyAndCertificateFile
 SW_TEST_CASE( NetSecurityTest, ClientRefusesATrustAssetFromAModPack )
 {
     NetSecurityTestFiles files( "net_security_mod_trust" );
-    string               certificatePem;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( files._folder.join( "server.crt" ), certificatePem ).has_value() );
+    string               certificatePEM;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( files._folder.join( "server.crt" ), certificatePEM ).has_value() );
     constexpr string_view kTrustAssetID = "game/data/hub/netsecuritytest_mod_trust.pem";
     const AbsolutePath    modPack       = files._folder.join( "mod.pack" );
-    SW_REQUIRE_TRUE( PackTestUtil::writeTextPack( modPack, {}, { { string( kTrustAssetID ), certificatePem } } ) );
+    SW_REQUIRE_TRUE( PackTestUtil::writeTextPack( modPack, {}, { { string( kTrustAssetID ), certificatePEM } } ) );
 
     PackManager& packs = game::getSubsystem<AssetManager>().getPackManager();
     SW_REQUIRE_TRUE( packs.mountPatchPack( modPack, packs.getTopPriority() + 1000, {} ) );
@@ -150,7 +150,7 @@ SW_TEST_CASE( NetSecurityTest, ClientRefusesATrustAssetFromAModPack )
 SW_TEST_CASE( NetSecurityTest, EncryptedSigningKeyFailsWithoutAPrompt )
 {
     // openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -aes-256-cbc -pass pass:test-passphrase
-    const string_view encryptedKeyPem = "-----BEGIN ENCRYPTED PRIVATE KEY-----\n"
+    const string_view encryptedKeyPEM = "-----BEGIN ENCRYPTED PRIVATE KEY-----\n"
                                         "MIH0MF8GCSqGSIb3DQEFDTBSMDEGCSqGSIb3DQEFDDAkBBCamoqGjmIPN1q5UHvp\n"
                                         "6wb4AgIIADAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQPSjJaPFQz64KRdBC\n"
                                         "TqCpmQSBkMZxFxo9HQHCB+p+2IypuhtiySJQ9jpO3KzVbD6izC9uf/OUQJHIOBSC\n"
@@ -162,7 +162,7 @@ SW_TEST_CASE( NetSecurityTest, EncryptedSigningKeyFailsWithoutAPrompt )
     const uint8                data[] = { 1, 2, 3 };
     vector<uint8>              signature;
     SW_EXPECT_LOG( "OpenSSLNetSecurity.CouldNotSign" );
-    SW_EXPECT_FALSE( provider.signData( NetSignatureAlgorithm::EcdsaP256Sha256, encryptedKeyPem, data, 3, signature ) );
+    SW_EXPECT_FALSE( provider.signData( NetSignatureAlgorithm::EcdsaP256Sha256, encryptedKeyPEM, data, 3, signature ) );
     SW_EXPECT_TRUE( signature.empty() );
 }
 

@@ -2,8 +2,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="2" name="Sun">
+	<gameObjects>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
@@ -25,8 +25,8 @@
 					                   _horizonPitch="14.323945" _noonPitch="77.349304" _morningYaw="-68.75494" _eveningYaw="68.75494" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Player">
+		</node>
+		<node id="3" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -165,8 +165,8 @@
 					</VoxelPlayerComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="BlockHighlight">
+		</node>
+		<node id="4" name="BlockHighlight">
 			<GameObject _schemaVersion="0" _name="BlockHighlight" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -187,8 +187,8 @@
 					                         _outlineColor="0.05,0.05,0.05,1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="VoxelGameMode">
+		</node>
+		<node id="5" name="VoxelGameMode">
 			<GameObject _schemaVersion="0" _name="VoxelGameMode" _bActive="true">
 				<_listComponent>
 					<!-- 공유 땅 128 x 128 칸(칸 1 m = 청크 8 x 8 의 블록 발자국). 월드 전체를 땅 칸 0,0 부터 차지한다(`VoxelGameModeComponent::startGame` 이 땅 원점 칸을 쓴다) -->
@@ -228,6 +228,6 @@
 					                         _chunkBuildsPerFrame="4" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

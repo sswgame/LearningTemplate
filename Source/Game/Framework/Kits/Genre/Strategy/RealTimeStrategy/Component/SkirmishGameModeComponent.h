@@ -127,7 +127,7 @@ namespace sw
          */
         uint64 getMatchID() const { return _matchID; }
         /** @brief 씬이 적은 지도를 고치는 창구입니다(RTS Map 창). 다음 판을 열 때 읽는다. */
-        SkirmishMap& editMap() { return _map; }
+        SkirmishMap& getMutableMap() { return _map; }
         /** @brief 판을 바로 고치는 창구입니다(2 인 대전 파생, 판을 꾸미는 개발 명령). 락스텝으로 보내지 않습니다. */
         SkirmishMatch& getMutableMatch() { return _match; }
 

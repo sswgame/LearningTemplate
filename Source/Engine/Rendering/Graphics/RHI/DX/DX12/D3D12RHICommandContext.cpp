@@ -431,7 +431,7 @@ namespace sw
             ID3D12Resource* const pIb = _pDevice->resolveBuffer( binding._buffer );
             if ( pIb == nullptr )
                 return false;
-            if ( _pState->_geometry.updateIndex( binding, pIb ) == false )
+            if ( _pState->_geometry.updateIndexBuffer( binding, pIb ) == false )
                 return true;
             const UINT64            width = pIb->GetDesc().Width;
             D3D12_INDEX_BUFFER_VIEW ibv{};
@@ -464,7 +464,7 @@ namespace sw
         return pRecord->_state.transitionTo( range, newState, [this, pResource, newState]( uint32 subresource, D3D12_RESOURCE_STATES stateBefore )
         {
             // kWholeResource == D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES
-            _listBarrierScratch.push_back( D3D12RHIResourcePreset::transitionBarrier( pResource, stateBefore, newState, subresource ) );
+            _listBarrierScratch.push_back( D3D12RHIResourcePreset::makeTransitionBarrier( pResource, stateBefore, newState, subresource ) );
         } );
     }
 
@@ -571,8 +571,8 @@ namespace sw
 
         // 밉 0 · 면 0 만 옮긴다(형식 · 크기는 공용 입구가 맞췄다). CopyResource 는 밉 수까지 같아야 하고 나머지 밉도 옮겨 다른 백엔드와 결과가 갈린다.
         // https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-copytextureregion
-        const D3D12_TEXTURE_COPY_LOCATION sourceLocation      = D3D12RHIResourcePreset::subresourceLocation( pSourceResource, 0 );
-        const D3D12_TEXTURE_COPY_LOCATION destinationLocation = D3D12RHIResourcePreset::subresourceLocation( pDestination, 0 );
+        const D3D12_TEXTURE_COPY_LOCATION sourceLocation      = D3D12RHIResourcePreset::makeSubresourceLocation( pSourceResource, 0 );
+        const D3D12_TEXTURE_COPY_LOCATION destinationLocation = D3D12RHIResourcePreset::makeSubresourceLocation( pDestination, 0 );
         commandListForRecord()->CopyTextureRegion( &destinationLocation, 0, 0, 0, &sourceLocation, nullptr );
 
         // 계약: 원본은 셰이더 읽기(백버퍼는 앞 상태), 대상은 렌더 타깃(백버퍼는 PRESENT)으로 남는다(`IRHIPassCommandList::blitTexture`).
@@ -885,7 +885,7 @@ namespace sw
                 stateBefore = D3D12_RESOURCE_STATE_COMMON;
             if ( stateBefore == stateAfter )
                 continue;
-            _listBarrierScratch.push_back( D3D12RHIResourcePreset::transitionBarrier( pResource, stateBefore, stateAfter ) );
+            _listBarrierScratch.push_back( D3D12RHIResourcePreset::makeTransitionBarrier( pResource, stateBefore, stateAfter ) );
         }
         flushBarrierScratch();
     }

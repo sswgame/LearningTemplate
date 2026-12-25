@@ -47,7 +47,7 @@ namespace sw
             }
 
 #if SW_WITH_DYNAMIC_MODULES
-            /** @brief `backend="other"`: 지금과 다른 백엔드(`RHIAvailability::findOtherBackend`. Windows 는 DirectX 12 가 아니면 DirectX 12, DirectX 12 면 DirectX 11, Linux 는 Vulkan ↔ OpenGL)입니다. 플랫폼마다 늘 있는 둘이라 어느 백엔드로 시작해도 건넌다. */
+            /** @brief `backend="other"`: 지금과 다른 백엔드(`RHIAvailability::tryGetOtherBackend`. Windows 는 DirectX 12 가 아니면 DirectX 12, DirectX 12 면 DirectX 11, Linux 는 Vulkan ↔ OpenGL)입니다. 플랫폼마다 늘 있는 둘이라 어느 백엔드로 시작해도 건넌다. */
             static constexpr const utf8* kOtherBackend = "other";
             /** @brief `backend="start"`: 시나리오가 시작할 때의 백엔드입니다. `other` 로 건넌 뒤 돌아와 체인의 다음 시나리오가 같은 백엔드에서 돌게 한다. */
             static constexpr const utf8* kStartBackend = "start";
@@ -99,7 +99,7 @@ namespace sw
                 RHIBackend                        backend{};
                 if ( requested == kOtherBackend )
                 {
-                    if ( RHIAvailability::findOtherBackend( committed, backend ) == false )
+                    if ( RHIAvailability::tryGetOtherBackend( committed, backend ) == false )
                     {
                         runner.recordFailure( step, "backend=\"other\" needs a second backend, and this build has only one" );
                         return true;
@@ -206,7 +206,7 @@ namespace sw
             SW_LOG_ERROR_ID( "RHIBackendSwitchSubsystem.VariableMissing", "The backend switcher found no 'gv_rhiBackend' registration" );
             return SubsystemInitResult::Failed;
         }
-        _backendVariableSubscription = pBackendVariable->registerOnValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &RHIBackendSwitchSubsystem::onBackendVariableChanged, this ) );
+        _backendVariableSubscription = pBackendVariable->registerValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &RHIBackendSwitchSubsystem::onBackendVariableChanged, this ) );
         return SubsystemInitResult::Succeeded;
     }
 
@@ -348,7 +348,7 @@ namespace sw
     }
 
     // 렌더러가 있는 클라이언트만(`kSubsystemHost`) — 창 · RHI 를 두지 않는 기동(전용 서버 · 단위 테스트)은 교체할 장치가 없다.
-    SW_ENGINE_SUBSYSTEM( RHIBackendSwitchSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( RHIBackendSwitchSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         (void)scope.emplaceSubsystem<RHIBackendSwitchSubsystem>( scope.get<RHISubsystem>(), scope.get<RenderThreadSubsystem>() );
     } );

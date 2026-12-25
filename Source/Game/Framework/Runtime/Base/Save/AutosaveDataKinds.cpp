@@ -11,5 +11,5 @@
 
 namespace sw
 {
-    SW_ASSET_TYPE( AutosaveRules, AssetTypeDef::makePackData( "autosave", AssetTypeLoader::of<AutosaveRules>() ) );
+    SW_ASSET_TYPE( AutosaveRules, AssetTypeDesc::makePackData( "autosave", AssetTypeLoader::of<AutosaveRules>() ) );
 } // namespace sw

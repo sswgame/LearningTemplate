@@ -88,7 +88,7 @@ SW_TEST_CASE( CommandStackTest, RefusesUndoWhileInteractionOpen )
     SW_REQUIRE_TRUE( stack.undo() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, stack.getCurrentIndex() );
 
-    sw::CommandStackInteractionScope interaction = stack.openInteraction();
+    sw::ScopedCommandStackInteraction interaction = stack.openInteraction();
     SW_EXPECT_TRUE( stack.isEditOpen() );
     SW_EXPECT_FALSE( stack.canUndo() );
     SW_EXPECT_FALSE( stack.canRedo() );
@@ -347,14 +347,14 @@ SW_TEST_CASE( CommandStackTest, InteractionHandleClosesOnDestruction )
     sw::CommandStack stack{ Internal::kRoomyLimit };
     stack.push( Internal::makeCommand( "A" ) );
     {
-        const sw::CommandStackInteractionScope interaction = stack.openInteraction();
+        const sw::ScopedCommandStackInteraction interaction = stack.openInteraction();
         SW_EXPECT_TRUE( interaction.isOpen() );
         SW_EXPECT_FALSE( stack.canUndo() );
     }
     SW_EXPECT_FALSE( stack.isEditOpen() );
     SW_EXPECT_TRUE( stack.undo() );
 
-    sw::CommandStackInteractionScope orphan;
+    sw::ScopedCommandStackInteraction orphan;
     {
         sw::CommandStack shortLived{ Internal::kRoomyLimit };
         orphan = shortLived.openInteraction();

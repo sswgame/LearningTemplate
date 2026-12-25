@@ -8,7 +8,7 @@
 #include "Dev/Tools/Console/DevConsole.h"
 
 #include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/OutputLog/OutputLogPanel.h"
@@ -35,8 +35,8 @@ namespace sw::editor
             static test::TestStep runConsoleTagFilter( test::TestStepContext& context )
             {
                 constexpr const utf8* kProbeMessage = "console tag filter probe";
-                (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<OutputLogPanel>( true );
-                OutputLogPanel* pConsole = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<OutputLogPanel>();
+                (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<OutputLogPanel>( true );
+                OutputLogPanel* pConsole = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<OutputLogPanel>();
                 if ( context.expect( pConsole != nullptr, "no console panel" ) == false )
                     return test::TestStep::Done;
 
@@ -71,8 +71,8 @@ namespace sw::editor
             {
                 constexpr const utf8* kLastMessage = "console rows follow snapshot probe last";
                 constexpr uint32      kBurstCount  = 64; // 복사본이 한 번은 저장소를 키우도록 여러 줄을 한 프레임에 보낸다
-                (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<OutputLogPanel>( true );
-                OutputLogPanel* pConsole = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<OutputLogPanel>();
+                (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<OutputLogPanel>( true );
+                OutputLogPanel* pConsole = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<OutputLogPanel>();
                 if ( context.expect( pConsole != nullptr, "no console panel" ) == false )
                     return test::TestStep::Done;
 
@@ -100,8 +100,8 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             static test::TestStep runConsoleDevCommands( test::TestStepContext& context )
             {
-                (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<OutputLogPanel>( true );
-                OutputLogPanel* pConsole = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<OutputLogPanel>();
+                (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<OutputLogPanel>( true );
+                OutputLogPanel* pConsole = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<OutputLogPanel>();
                 if ( context.expect( pConsole != nullptr, "no console panel" ) == false )
                     return test::TestStep::Done;
 

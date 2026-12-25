@@ -115,7 +115,7 @@ namespace sw
          * @param pInstance 아직 인스턴스가 없으면 nullptr 입니다 — 읽기만으로 인스턴스를 만들지 않는다.
          * @return 성분 수입니다. 부모에 그런 실수 칸이 없으면 0 입니다.
          */
-        [[nodiscard]] static uint32 readFloatParameter( const Material& parent, const MaterialInstance* pInstance, hashed_string name, float4& outValue, bool& outOverridden );
+        [[nodiscard]] static uint32 readFloatParameter( const Material& parent, const MaterialInstance* pInstance, hashed_string name, float4& outValue, bool& outbOverridden );
         /** @brief `readFloatParameter` 의 짝입니다. 스칼라 칸이면 스칼라, 아니면 벡터(선형 색으로 덮어 둔 칸은 선형 색)로 덮어씁니다. */
         void writeFloatParameter( hashed_string name, const float4& value, uint32 count );
         /** @brief 값 덮어쓰기 하나를 지워 부모 값으로 돌립니다. 없으면 아무것도 하지 않습니다. */
@@ -220,8 +220,8 @@ namespace sw
         void releaseTextureOverrides();
         /** @brief 덮어쓴 텍스처 가운데 아직 로드 중(준비도 실패도 아님)인 것이 있으면 true 입니다. */
         bool hasPendingTextureLoad() const;
-        /** @brief 머티리얼 캐시의 지켜보기(`MaterialCompletionWatch`)가 묻는 함수입니다 — 로드 중인 덮어쓰기가 없으면 끝났다. */
-        static MaterialCompletionWatch::PollResult pollTextureCompletion( void* pOwner );
+        /** @brief 머티리얼 캐시의 지켜보기(`MaterialPendingLoadTracker`)가 묻는 함수입니다 — 로드 중인 덮어쓰기가 없으면 끝났다. */
+        static MaterialPendingLoadTracker::PollResult pollTextureCompletion( void* pOwner );
         /**
          * @brief 덮어쓴 텍스처의 슬롯 번호입니다. 부모가 그 프로퍼티에 텍스처를 빌렸으면 그 슬롯을, 아니면 부모 슬롯 뒤에 덮어쓰기 순서대로 이어 붙입니다.
          * @return 슬롯 수(`shaderslot::kMaterialTextureCount`)를 넘거나 덮어쓰기가 없으면 비어 있습니다.

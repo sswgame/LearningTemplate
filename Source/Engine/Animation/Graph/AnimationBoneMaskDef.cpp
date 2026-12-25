@@ -19,10 +19,10 @@ namespace sw
 {
     namespace
     {
-        struct AnimationBoneMaskInternal
+        struct AnimationBoneMaskDefInternal
         {
             /** @brief 목록 요소 하나의 항목을 읽어 덧붙입니다. 요소가 없으면 항목이 없는 것입니다. 잘못되었으면 @p context 에 오류를 적고 false 입니다. */
-            [[nodiscard]] static bool parseEntries( const XMLNode& listNode, bool bPropagate, ValidationContext& context, vector<AnimationBoneMaskEntry>& inoutListEntry )
+            [[nodiscard]] static bool readEntries( const XMLNode& listNode, bool bPropagate, ValidationContext& context, vector<AnimationBoneMaskEntry>& inoutListEntry )
             {
                 if ( listNode.isValid() == false )
                     return true;
@@ -71,11 +71,11 @@ namespace sw
             return false;
         }
         // 알려진 이름은 목록 둘뿐이다. 그래프 안에 적을 때는 `name` · `file` 속성이 더해진다(`AnimationGraphAsset`) — 그 이름은 부르는 쪽이 이미 걸렀다.
-        if ( XMLFields::hasOnlyFieldChildren<AnimationBoneMaskFileShape>( element, context ) == false )
+        if ( XMLFields::hasOnlyFieldChildren<AnimationBoneMaskRootParams>( element, context ) == false )
             return false;
-        const AnimationBoneMaskFileShape shape{};
-        const bool                       bRootsValid = AnimationBoneMaskInternal::parseEntries( XMLFields::findFieldChild( element, shape, shape._roots ), true, context, _listEntry );
-        const bool                       bBonesValid = AnimationBoneMaskInternal::parseEntries( XMLFields::findFieldChild( element, shape, shape._bones ), false, context, _listEntry );
+        const AnimationBoneMaskRootParams shape{};
+        const bool                        bRootsValid = AnimationBoneMaskDefInternal::readEntries( XMLFields::findFieldChild( element, shape, shape._roots ), true, context, _listEntry );
+        const bool                        bBonesValid = AnimationBoneMaskDefInternal::readEntries( XMLFields::findFieldChild( element, shape, shape._bones ), false, context, _listEntry );
         if ( bRootsValid == false || bBonesValid == false )
             return false;
         if ( _listEntry.empty() )
@@ -101,7 +101,7 @@ namespace sw
                 return context.report();
             }
             const XMLNode root   = doc.getRoot( "AnimationBoneMaskDef" );
-            const bool    bShape = root.isValid() && XMLFields::readProperties<AnimationBoneMaskFileShape>( root, context )._bValid;
+            const bool    bShape = root.isValid() && XMLFields::readProperties<AnimationBoneMaskRootParams>( root, context )._bValid;
             if ( bShape == false )
             {
                 context.addError( "AnimationBoneMask.BoneMaskFileMust", "the bone mask file must be an <AnimationBoneMaskDef> element" );
@@ -117,8 +117,8 @@ namespace sw
 
     void AnimationBoneMaskDef::writeObject( const XMLNode& element ) const
     {
-        const AnimationBoneMaskFileShape shape{};
-        const AnimationGraphRowShape     rows{};
+        const AnimationBoneMaskRootParams shape{};
+        const AnimationGraphRowShape      rows{};
         for ( uint32 listIndex = 0; listIndex < 2; ++listIndex )
         {
             const uint8 bPropagate = listIndex == 0 ? SW_TRUE : SW_FALSE;

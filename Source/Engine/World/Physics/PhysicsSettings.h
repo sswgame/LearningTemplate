@@ -134,7 +134,7 @@ namespace sw
         /** @brief 3D 캐릭터 일괄 이동 청크 수의 상한입니다(`_characterChunkCount`). */
         static constexpr uint32 kMaxCharacterChunkCount = 64;
         /** @brief 물리 설정 데이터 파일 종류입니다(등록은 `PhysicsSettings.cpp` 의 `SW_ASSET_TYPE` 가 로더를 더한다). 충돌 응답 창이 이 정의로 문서를 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "physicssettings", AssetPathRule{ {}, {}, "physicssettings.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "physicssettings", AssetPathRule{ {}, {}, "physicssettings.xml" }, {} );
 
         PROPERTY( Tooltip = "3D gravity", Units = "m/s2" )
         float3 _gravity{ 0.0f, -constant::physics::kDefaultGravity, 0.0f };

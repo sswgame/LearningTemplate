@@ -137,7 +137,7 @@ namespace sw
         /** @brief 빌더가 끝낸 머티리얼 변형을 저장소에 합칩니다(스레드를 쓰지 않으면 이 자리에서 만든다). 셋업 구간에서만 부릅니다. */
         void pollMaterialPSOBuilds();
         /** @brief 이번 프레임의 (배치 변형 조건, 패스 PSO, 보기 모드) → PSO 표를 짓습니다. `ensureMaterialPSOs` 와 마지막 `pollMaterialPSOBuilds` 뒤, 기록 전에 한 번 부릅니다. */
-        void buildBatchPSOTable( uint32 viewModeMask );
+        void populateBatchPSOTable( uint32 viewModeMask );
         /**
          * @brief 그리기 하나의 표 줄을 찾습니다 — 배치 b 의 PSO 는 `outPSO[ outListVariant[ b ] ]` 다. 이번 프레임 표에 없는 그리기(엔진 패스 PSO 가 아니거나 모으지 않은 보기 모드)면 false 입니다.
          * @details 기록 전에 풀어 둔 값이라 잠금이 없다 — 드로우가 배치마다 저장소를 물으면 병렬 기록의 스레드가 뮤텍스 하나를 배치 × 패스만큼 다툰다(언리얼은 메시 드로우 커맨드가 PSO 번호를 들고 있다).

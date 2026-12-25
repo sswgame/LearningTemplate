@@ -54,10 +54,10 @@ namespace sw
         /** @brief @p from 에서 @p to 까지 분당 @p unitsPerMinute 로 걸을 때 걸리는 게임 분입니다. */
         virtual float32 estimateTravelMinutes( const ScheduleLocation& from, const ScheduleLocation& to, float32 unitsPerMinute ) const = 0;
         /** @brief 지나는 점 목록입니다. @p from 과 @p to 를 포함합니다. */
-        virtual void makeRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const = 0;
+        virtual void collectRoutePoints( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const = 0;
         /** @brief 이동의 @p fraction(0..1) 지점이 속한 지역입니다. 기본 구현은 반을 넘으면 도착 지역을 반환합니다. */
         virtual hashed_string computeAreaAt( const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction ) const;
-        /** @brief 이동의 @p fraction 지점의 위치와 지역입니다. 기본 구현은 `makeRoute` 와 `computeAreaAt` 를 따로 부르고, 둘이 같은 탐색을 쓰는 구현은 한 번에 구한다. */
+        /** @brief 이동의 @p fraction 지점의 위치와 지역입니다. 기본 구현은 `collectRoutePoints` 와 `computeAreaAt` 를 따로 부르고, 둘이 같은 탐색을 쓰는 구현은 한 번에 구한다. */
         virtual ScheduleLocation computeLocationAt( const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction ) const;
         /** @brief @p center 에서 이 경로의 평면 위로 (@p offsetU, @p offsetV) 만큼 옮긴 위치입니다. 돌아다니기 점에 씁니다. */
         float3     offsetInPlane( const float3& center, float32 offsetU, float32 offsetV ) const;
@@ -77,7 +77,7 @@ namespace sw
         explicit StraightSchedulePathing( WorldPlane plane = WorldPlane::XZ );
 
         float32 estimateTravelMinutes( const ScheduleLocation& from, const ScheduleLocation& to, float32 unitsPerMinute ) const override;
-        void    makeRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const override;
+        void    collectRoutePoints( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const override;
     };
 
     /**
@@ -92,7 +92,7 @@ namespace sw
         NavGridSchedulePathing( const NavGrid* pGrid, GridPathfinder* pPathfinder, WorldPlane plane );
 
         float32 estimateTravelMinutes( const ScheduleLocation& from, const ScheduleLocation& to, float32 unitsPerMinute ) const override;
-        void    makeRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const override;
+        void    collectRoutePoints( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const override;
 
     private:
         float3 toGrid( const float3& position ) const;
@@ -108,7 +108,7 @@ namespace sw
     /**
      * @class AreaGraphSchedulePathing
      * @brief 방 그래프 경로입니다. 화면 밖이거나 로드되지 않은 NPC 를 지역 단위로 다룹니다.
-     * @details 다른 방이면 `AreaGraph::findPath` 로 지금 열린 문만 지나 방 가운데를 연결한다. `AreaDef` 의 x, y, 너비, 높이를 평면에 놓는다.
+     * @details 다른 방이면 `AreaGraph::tryGetPath` 로 지금 열린 문만 지나 방 가운데를 연결한다. `AreaDef` 의 x, y, 너비, 높이를 평면에 놓는다.
      *          같은 방이면 직선이다.
      *          경로가 없으면(잠긴 문) 직선으로 추정한다. 일정은 멈추지 않는다.
      */
@@ -118,7 +118,7 @@ namespace sw
         AreaGraphSchedulePathing( const AreaGraph* pGraph, const GameFlags* pFlags, WorldPlane plane );
 
         float32          estimateTravelMinutes( const ScheduleLocation& from, const ScheduleLocation& to, float32 unitsPerMinute ) const override;
-        void             makeRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const override;
+        void             collectRoutePoints( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const override;
         hashed_string    computeAreaAt( const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction ) const override;
         ScheduleLocation computeLocationAt( const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction ) const override;
 

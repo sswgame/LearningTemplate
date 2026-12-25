@@ -10,7 +10,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -564,7 +564,7 @@ namespace sw
     void MonsterBattle::applyDamage( int32 position, int32 amount, MonsterBattleEvent::Kind kind, const hashed_string& id, float32 multiplier )
     {
         MonsterInstance& target = getActiveMutable( position );
-        const int32      dealt  = DepletingValue::take( target._hp, amount )._taken;
+        const int32      dealt  = DepletionUtil::take( target._hp, amount )._taken;
         pushEvent( kind, position, dealt, id, multiplier );
 
         const MonsterTraitDef* const pHeld    = _pCatalog->findTrait( target._heldItemID );
@@ -925,7 +925,7 @@ namespace sw
 
     void MonsterBattle::pollEvents( vector<MonsterBattleEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void MonsterBattle::serializeState( StateIO& io )
@@ -938,20 +938,20 @@ namespace sw
         {
             for ( const MonsterInstance& monster : team._listMonster )
             {
-                io.check( monster.isKnownTo( *_pCatalog ) );
+                io.validate( monster.isKnownTo( *_pCatalog ) );
             }
         }
         // 날씨가 없으면 턴도 0 이고, 있으면 남은 턴이거나 끝없음(-1)이다.
-        io.check( _weatherID.empty() ? _weatherTurns == 0 : ( _pCatalog->findWeather( _weatherID ) != nullptr && ( _weatherTurns == kEndlessWeather || _weatherTurns > 0 ) ) );
-        io.check( isCaptured() == false || ( _result == MatchResult::Win && _captured.isKnownTo( *_pCatalog ) ) );
+        io.validate( _weatherID.empty() ? _weatherTurns == 0 : ( _pCatalog->findWeather( _weatherID ) != nullptr && ( _weatherTurns == kEndlessWeather || _weatherTurns > 0 ) ) );
+        io.validate( isCaptured() == false || ( _result == MatchResult::Win && _captured.isKnownTo( *_pCatalog ) ) );
         for ( int32 position = 0; position < kPositionCount; ++position )
         {
-            io.check( isPositionStateValid( position ) );
+            io.validate( isPositionStateValid( position ) );
         }
         // 진행 중인 편에는 서 있거나 채우기를 기다리는 자리가 있다.
         for ( int32 team = 0; team < kTeamCount && isInProgress(); ++team )
         {
-            io.check( countStanding( team ) > 0 || findSwitchPosition( team ).has_value() );
+            io.validate( countStanding( team ) > 0 || findSwitchPosition( team ).has_value() );
         }
         _eventBuffer.clear();
     }

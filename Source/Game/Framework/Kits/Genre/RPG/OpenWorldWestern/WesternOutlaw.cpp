@@ -172,59 +172,59 @@ namespace sw
         return true;
     }
 
-    bool WesternOutlaw::commitDeed( const WesternDeed& deed, const vector<LawWitness>& listCandidate, WesternStore* pStore )
+    bool WesternOutlaw::performInteraction( const WesternInteraction& deed, const vector<LawWitness>& listCandidate, WesternStore* pStore )
     {
-        const bool bJailed        = _custody.findStage( kPlayerPrisoner ) != CustodyStage::Free;
-        const bool bLeaving       = deed._kind == WesternDeedKind::ServeSentence || deed._kind == WesternDeedKind::PayBail;
-        const bool bCellAction    = deed._kind == WesternDeedKind::Escape || deed._kind == WesternDeedKind::Eat;
+        const bool bJailed        = _custody.findStage( kPlayerPrisoner ) != CustodyPhase::Free;
+        const bool bLeaving       = deed._kind == WesternInteractionKind::ServeSentence || deed._kind == WesternInteractionKind::PayBail;
+        const bool bCellAction    = deed._kind == WesternInteractionKind::Escape || deed._kind == WesternInteractionKind::Eat;
         const bool bAllowedInCell = bLeaving || bCellAction;
         if ( bJailed && bAllowedInCell == false )
             return false;
         switch ( deed._kind )
         {
-            case WesternDeedKind::Crime:
+            case WesternInteractionKind::Crime:
             {
                 return commitCrime( deed, listCandidate );
             }
-            case WesternDeedKind::HonorAction:
+            case WesternInteractionKind::HonorAction:
             {
                 if ( _pCatalog->findHonorAction( deed._id ) == nullptr )
                     return false;
                 (void)_honor.applyAction( deed._id );
                 return true;
             }
-            case WesternDeedKind::Hunt:
+            case WesternInteractionKind::Hunt:
             {
                 return hunt( deed );
             }
-            case WesternDeedKind::Skin:
+            case WesternInteractionKind::Skin:
             {
                 return skinCarcasses();
             }
-            case WesternDeedKind::SellPelts:
+            case WesternInteractionKind::SellPelts:
             {
                 return sellPelts();
             }
-            case WesternDeedKind::SellCarcasses:
+            case WesternInteractionKind::SellCarcasses:
             {
                 return sellCarcasses();
             }
-            case WesternDeedKind::PayBounty:
+            case WesternInteractionKind::PayBounty:
             {
                 return _law.payBounty( _regionID, *_pWallet ) == LawPayResult::Ok;
             }
-            case WesternDeedKind::Eat:
+            case WesternInteractionKind::Eat:
             {
                 return _survival.eat( deed._id );
             }
-            case WesternDeedKind::ChangeClothes:
+            case WesternInteractionKind::ChangeClothes:
             {
                 if ( _survival.setClothing( vector<hashed_string>{ deed._id } ) == false )
                     return false;
                 _law.setDisguised( true );
                 return true;
             }
-            case WesternDeedKind::SilenceWitness:
+            case WesternInteractionKind::SilenceWitness:
             {
                 // 입막음은 지울 신고가 있을 때만 값을 치른다(신고 전의 목격자를 위협하는 것이다).
                 if ( _pCatalog->findHonorAction( deed._id ) == nullptr || _law.silenceWitness( deed._targetID ) == false )
@@ -232,43 +232,43 @@ namespace sw
                 (void)_honor.applyAction( deed._id );
                 return true;
             }
-            case WesternDeedKind::Surrender:
+            case WesternInteractionKind::Surrender:
             {
                 if ( surrender() == false )
                     return false;
                 if ( pStore != nullptr )
-                    (void)pStore->commitDeed( WesternDeedKind::ReturnGoods, hashed_string{} ); // 갇힌 채로는 절도가 성립하지 않으므로 장바구니를 비운다
+                    (void)pStore->performInteraction( WesternInteractionKind::ReturnGoods, hashed_string{} ); // 갇힌 채로는 절도가 성립하지 않으므로 장바구니를 비운다
                 return true;
             }
-            case WesternDeedKind::ServeSentence:
+            case WesternInteractionKind::ServeSentence:
             {
                 return serveSentence();
             }
-            case WesternDeedKind::PayBail:
+            case WesternInteractionKind::PayBail:
             {
                 return _custody.payBail( kPlayerPrisoner, *_pWallet ) == CustodyBailResult::Ok;
             }
-            case WesternDeedKind::Escape:
+            case WesternInteractionKind::Escape:
             {
                 if ( _custody.escape( kPlayerPrisoner, _law ) == false )
                     return false;
                 _sighting = deed._position; // 탈옥은 목격 없이 법이 바로 안다(경보와 같다)
                 return true;
             }
-            case WesternDeedKind::CleanWeapon:
+            case WesternInteractionKind::CleanWeapon:
             {
                 return cleanWeapons();
             }
-            case WesternDeedKind::BuyProperty:
+            case WesternInteractionKind::BuyProperty:
             {
                 return buyProperty( deed._id );
             }
-            case WesternDeedKind::PickGoods:
-            case WesternDeedKind::ReturnGoods:
-            case WesternDeedKind::Checkout:
-            case WesternDeedKind::Cargo:
+            case WesternInteractionKind::PickGoods:
+            case WesternInteractionKind::ReturnGoods:
+            case WesternInteractionKind::Checkout:
+            case WesternInteractionKind::Cargo:
             {
-                return pStore != nullptr && pStore->commitDeed( deed._kind, deed._id );
+                return pStore != nullptr && pStore->performInteraction( deed._kind, deed._id );
             }
         }
         return false;
@@ -281,7 +281,7 @@ namespace sw
             _sighting = position;
     }
 
-    bool WesternOutlaw::commitCrime( const WesternDeed& deed, const vector<LawWitness>& listCandidate )
+    bool WesternOutlaw::commitCrime( const WesternInteraction& deed, const vector<LawWitness>& listCandidate )
     {
         const bool   bAlarm     = deed._bAlarm == SW_TRUE;
         const uint32 incidentID = bAlarm ? _law.reportCrime( deed._id, _regionID ) : _law.commitCrime( deed._id, _regionID, deed._position, listCandidate, _sight, _survival.isMasked() );
@@ -298,7 +298,7 @@ namespace sw
         return true;
     }
 
-    bool WesternOutlaw::hunt( const WesternDeed& deed )
+    bool WesternOutlaw::hunt( const WesternInteraction& deed )
     {
         if ( _pCatalog->findAnimal( deed._id ) == nullptr )
             return false;
@@ -373,8 +373,8 @@ namespace sw
     bool WesternOutlaw::switchProtagonist( const hashed_string& id )
     {
         const bool bSamePerson = id.empty() || id == _protagonist;
-        const bool bHeld       = getWantedLevel() > 0 || _custody.findStage( kPlayerPrisoner ) != CustodyStage::Free;
-        const bool bBusy       = bHeld || _survival.isDeadEyeActive();
+        const bool bHeld       = getWantedLevel() > 0 || _custody.findStage( kPlayerPrisoner ) != CustodyPhase::Free;
+        const bool bBusy       = bHeld || _survival.isSlowAimActive();
         if ( bSamePerson || bBusy )
             return false;
         _protagonist = id;
@@ -497,7 +497,7 @@ namespace sw
         if ( io.isReading() )
         {
             optional<WesternSurvival> survival = WesternSurvival::make( *_pCatalog, *_pItemCatalog );
-            if ( io.check( survival.has_value() ) == false )
+            if ( io.validate( survival.has_value() ) == false )
                 return;
             _law      = LawState{ _pCatalog->getLawCatalog() };
             _custody  = CustodyState{ _pCatalog->getLawCatalog() };
@@ -515,15 +515,15 @@ namespace sw
             return;
         for ( const WesternCarcass& carcass : _listCarcass )
         {
-            io.check( _pCatalog->findAnimal( carcass._animalID ) != nullptr ); // 카탈로그 검사만 손으로
+            io.validate( _pCatalog->findAnimal( carcass._animalID ) != nullptr ); // 카탈로그 검사만 손으로
         }
         for ( const WesternPelt& pelt : _listPelt )
         {
-            io.check( _pCatalog->findAnimal( pelt._animalID ) != nullptr );
+            io.validate( _pCatalog->findAnimal( pelt._animalID ) != nullptr );
         }
         for ( const NamedCount& owned : _listProperty )
         {
-            io.check( _pCatalog->findBusiness( owned._id ) != nullptr );
+            io.validate( _pCatalog->findBusiness( owned._id ) != nullptr );
         }
     }
 

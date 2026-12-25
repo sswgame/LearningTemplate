@@ -268,14 +268,14 @@ SW_TEST_CASE( ActionCombatSimulationTest, HitstopFreezesTheWorld )
     sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
     SW_REQUIRE_TRUE( rig.initialize( kSword ) );
 
-    rig.registerMeleeContact( false ); // 기술이 없다
+    rig.onMeleeContact( false ); // 기술이 없다
     SW_EXPECT_FALSE( rig.isFrozen() );
 
     rig.pressAttack();
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 50.0f, 0.0f }, sw::float2{ 60.0f, 0.0f } ) );
     rig.pressGuard();
-    rig.registerMeleeContact( false );
+    rig.onMeleeContact( false );
     SW_EXPECT_TRUE( rig.isFrozen() );
     SW_EXPECT_EQUAL( 3, ActionCombatSimulationTestUtil::getHitstopFrames( rig ) );
 
@@ -332,7 +332,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, ParryReflectsOnlyEnemyShotsInRadius )
     SW_EXPECT_NEAR( 5.0f, listShot[2]._damage, kRigTolerance );
 
     SW_EXPECT_EQUAL( 5, ActionCombatSimulationTestUtil::getHitstopFrames( rig ) );
-    rig.registerMeleeContact( false ); // 기술의 히트스톱 3 < 남은 5
+    rig.onMeleeContact( false ); // 기술의 히트스톱 3 < 남은 5
     SW_EXPECT_EQUAL( 5, ActionCombatSimulationTestUtil::getHitstopFrames( rig ) );
 
     sw::vector<sw::ActionPlatformerCombatEvent> listEvent;
@@ -352,7 +352,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, ParryReflectsOnlyEnemyShotsInRadius )
         rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     }
     SW_EXPECT_FALSE( rig.isFrozen() );
-    SW_EXPECT_FALSE( rig.getTimeline().isInHitstop() );
+    SW_EXPECT_FALSE( rig.getTimeline().isInHitStop() );
     SW_EXPECT_EQUAL( 1, rig.getTimeline().getFrame() );
 }
 

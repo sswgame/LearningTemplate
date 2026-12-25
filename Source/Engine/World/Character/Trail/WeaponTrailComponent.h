@@ -64,7 +64,7 @@ namespace sw
          * @brief 표본 띠를 삼각형 목록(양면, 정점 `(maxSampleCount - 1) * kVerticesPerSegment` 개)으로 만듭니다. 표본이 모자란 칸은 마지막 끝점에 접습니다.
          * @return 표본이 둘 미만이면 false 입니다(그릴 띠가 없다).
          */
-        [[nodiscard]] static bool buildVertices( const vector<WeaponTrailSample>& listSample, uint32 maxSampleCount, float32 lifetime, vector<MeshVertex>& outListVertex );
+        [[nodiscard]] static bool rebuildVertices( const vector<WeaponTrailSample>& listSample, uint32 maxSampleCount, float32 lifetime, vector<MeshVertex>& outListVertex );
 
     private:
         uint32 computeMaxSampleCount() const;

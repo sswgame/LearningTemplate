@@ -46,7 +46,7 @@ namespace sw
         /** @brief 한 틱의 몸을 기억합니다. @p listRecord 안의 `_netObjectID` 는 서로 달라야 한다. */
         void record( uint32 tick, const vector<LagRecord>& listRecord );
         /** @brief @p tick(소수)에서의 그 몸을 찾습니다. 앞뒤 틱 사이를 보간하며, 기억 범위 밖이면 가장 가까운 끝 틱을 씁니다. 그 시각에 없던 몸(아직 생기지 않음 · 이미 쓰러짐)이면 false 를 반환합니다. */
-        [[nodiscard]] bool sampleAt( float64 tick, uint32 netObjectID, LagRecord& outRecord ) const;
+        [[nodiscard]] bool trySampleAt( float64 tick, uint32 netObjectID, LagRecord& outRecord ) const;
         /** @brief 지금도 있고 그 시각에도 있던 몸의 표본을 모두 @p outListRecord 에 모읍니다(@p ignoreNetObjectID 는 뺀다). 쓰러진 몸은 지금 없으므로 들지 않습니다. */
         void collectAt( float64 tick, uint32 ignoreNetObjectID, vector<LagRecord>& outListRecord ) const;
         /** @brief 광선과 캡슐 · 구 몸의 첫 교차 거리입니다. 닿지 않거나 광선의 출발점이 몸 안이면 false 입니다. */
@@ -73,7 +73,7 @@ namespace sw
         static const LagRecord* findRecordFrom( const vector<LagRecord>* pFrame, size_t& inoutCursor, uint32 netObjectID );
         /** @brief @p tick 의 앞뒤 프레임입니다. 기록이 없으면 비어 있습니다. */
         [[nodiscard]] optional<FramePair> findFrames( float64 tick ) const;
-        /** @brief 앞뒤 프레임의 같은 몸 @p pLowRecord · @p pHighRecord 를 보간합니다(`sampleAt` 의 몸통). 그 시각에 없던 몸이면 false 입니다. */
+        /** @brief 앞뒤 프레임의 같은 몸 @p pLowRecord · @p pHighRecord 를 보간합니다(`trySampleAt` 의 몸통). 그 시각에 없던 몸이면 false 입니다. */
         [[nodiscard]] static bool tryInterpolate( const FramePair& frames, const LagRecord* pLowRecord, const LagRecord* pHighRecord, LagRecord& outRecord );
 
     private:

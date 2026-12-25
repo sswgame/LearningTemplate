@@ -55,7 +55,7 @@ namespace sw
             }
 
             /** @brief @p value 가 @p axis 의 값으로 쓸 수 있는지 봅니다. 아니면 그 까닭(대상은 `축.값`)입니다. */
-            static expected<void> isValidValue( const AssetTagAxis& axis, string_view value )
+            static expected<void> validateValue( const AssetTagAxis& axis, string_view value )
             {
                 if ( value.empty() || value.find( AssetTags::kSeparator ) != string_view::npos )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "not a value of the axis (empty, or it has the tag separator)", axis._pName }.appendDetail( "." ).appendDetail( value ) );
@@ -72,7 +72,7 @@ namespace sw
             /** @brief @p value 가 @p axis 의 값이면 true, 아니면 `AssetTags.InvalidValue` 를 남기고 false 입니다. 태그를 바꾸는 입구 모두가 이 판정을 지난다. */
             [[nodiscard]] static bool acceptValue( const AssetTagAxis& axis, string_view value )
             {
-                const expected<void> valid = isValidValue( axis, value );
+                const expected<void> valid = validateValue( axis, value );
                 if ( valid.has_value() )
                     return true;
                 SW_LOG_ERROR_ID( "AssetTags.InvalidValue", "Asset tags not changed: %#", valid.error() );
@@ -222,7 +222,7 @@ namespace sw
         const AssetTagAxis* pAxis = findAxisOfTag( tag );
         if ( pAxis == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "not axis.value of a known axis", tag } );
-        const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, tag.substr( string_view( pAxis->_pName ).size() + 1 ) );
+        const expected<void> valid = AssetTagsInternal::validateValue( *pAxis, tag.substr( string_view( pAxis->_pName ).size() + 1 ) );
         if ( valid.has_value() == false )
             return unexpected( valid.error() );
         return AssetTagName{ tag, *pAxis };

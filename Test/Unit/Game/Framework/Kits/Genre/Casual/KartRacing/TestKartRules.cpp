@@ -1923,7 +1923,7 @@ SW_TEST_CASE_F( KartRaceTest, ReadStateRefusesBrokenTimes )
         return _race.readState( reading );
     };
     const float32 raceTime  = _race.getRaceTime();
-    const uint64  raceTicks = sw::test::ReflectedFieldRead::readReference<sw::KartStep>( _race, kFieldRaceStep ).getTicks();
+    const uint64  raceTicks = sw::test::ReflectedFieldRead::readReference<sw::KartStepCount>( _race, kFieldRaceStep ).getTicks();
     const float32 nan       = std::numeric_limits<float32>::quiet_NaN();
     const float32 goodLap   = 1.0f;
     const float32 negative  = -1.0f;

@@ -169,7 +169,7 @@ namespace sw
             (void)director.requestNextMech();
         // 트리가 없거나 포인트가 모자라면 디렉터가 거절한다 — 누름 하나에 한 번이다.
         if ( _developAction.empty() == false && view.wasActionTriggered( _developAction ) )
-            (void)director.developNextMech();
+            (void)director.unlockNextMech();
         // 격납고가 없거나 도색 표가 비었으면 디렉터가 거절한다.
         if ( _paintAction.empty() == false && view.wasActionTriggered( _paintAction ) )
             (void)director.paintNextLivery();
@@ -181,7 +181,7 @@ namespace sw
         for ( size_t index = 0; index < _listPilotBody.size(); ++index )
         {
             const int32            pilot  = static_cast<int32>( index );
-            const MechPilot* const pPilot = director.getWorld().findPilot( pilot );
+            const MechPilot* const pPilot = director.getSimulation().findPilot( pilot );
             const bool             bShown = pPilot != nullptr && pPilot->getMech() != nullptr && pPilot->_state != MechPilotState::Destroyed && pPilot->_state != MechPilotState::Waiting;
             if ( bShown == false )
             {
@@ -235,7 +235,7 @@ namespace sw
 
     void MechArenaViewComponent::syncProjectiles( GameObjectManager& manager, const MechArenaGameModeComponent& director )
     {
-        const vector<ProjectileState>& listProjectile = director.getWorld().getProjectiles();
+        const vector<ProjectileState>& listProjectile = director.getSimulation().getProjectiles();
         while ( _listProjectileView.size() > listProjectile.size() )
         {
             _projectilePool.release( manager, _listProjectileView.back() );
@@ -268,11 +268,11 @@ namespace sw
     void MechArenaViewComponent::updateHUD( const MechArenaGameModeComponent& director )
     {
         (void)ensureHUDViewModel( _hudViewModel );
-        const MechPilot* const pPilot = director.getWorld().findPilot( MechArenaGameModeComponent::kPlayer );
+        const MechPilot* const pPilot = director.getSimulation().findPilot( MechArenaGameModeComponent::kPlayer );
         if ( pPilot == nullptr )
             return;
         _hudViewModel->setPilot( director.computeHealthRatio( MechArenaGameModeComponent::kPlayer ), 1.0f - pPilot->_boost.getRatio(), director.findPlayerAmmo().value() ); // 부스트는 열이 차는 과열형이다
-        _hudViewModel->setTeamGauge( director.getPlayerGauge(), director.getWorld().getTeamGauge( MechArenaGameModeComponent::kEnemyTeam ) );
+        _hudViewModel->setTeamGauge( director.getPlayerGauge(), director.getSimulation().getTeamGauge( MechArenaGameModeComponent::kEnemyTeam ) );
         _hudViewModel->setHints( pPilot->_boost.isOverheated(), pPilot->_state == MechPilotState::Destroyed );
         _hudViewModel->setResult( director.getMatchResult() );
     }

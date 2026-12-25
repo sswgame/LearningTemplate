@@ -17,7 +17,7 @@ namespace sw
         : _crimeCatalog{}
         , _regionCatalog{}
         , _listPursuit{}
-        , _currency{} // 루트 `currency` 가 필수다(LawCatalogRootDef). 품는 카탈로그는 `setCurrency` 로 준다
+        , _currency{} // 루트 `currency` 가 필수다(LawCatalogRootParams). 품는 카탈로그는 `setCurrency` 로 준다
     {
     }
 
@@ -60,7 +60,7 @@ namespace sw
 
     XMLElementReadResult LawCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        auto [rootDef, bRootDefRead] = root.readProperties<LawCatalogRootDef>( context );
+        auto [rootDef, bRootDefRead] = root.readProperties<LawCatalogRootParams>( context );
         if ( bRootDefRead )
             _currency = rootDef._currency;
         using Element                          = XMLCatalogElement<LawCatalog>;

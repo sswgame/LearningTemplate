@@ -9,7 +9,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
-#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
+#include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
@@ -57,7 +57,7 @@ namespace sw
     void NoiseEmitterComponent::stepOnce()
     {
         ++_steps;
-        if ( _interval > Duration::zero() && _steps % TickTurn::countIntervals( kTickInterval, _interval, 1 ) == 0 )
+        if ( _interval > Duration::zero() && _steps % TickSchedule::computeIntervalCount( kTickInterval, _interval, 1 ) == 0 )
             emit( _radius );
         const GimmickTriggerComponent* pTrigger = getOwner().getComponent<GimmickTriggerComponent>();
         const int32                    count    = pTrigger != nullptr ? pTrigger->getOccupantCount() : 0;
@@ -71,7 +71,7 @@ namespace sw
     void NoiseEmitterComponent::stepStride()
     {
         constexpr Duration kStrideDuration = Duration::fromSeconds( 0.5 ); // 걸음 두 번쯤 — 스텝마다 내면 연출 신호가 초당 60 번 난다
-        if ( _steps % TickTurn::countIntervals( kTickInterval, kStrideDuration, 1 ) != 0 )
+        if ( _steps % TickSchedule::computeIntervalCount( kTickInterval, kStrideDuration, 1 ) != 0 )
             return;
         const SceneComponent*    pRoot    = getOwner().getPrimarySceneComponent();
         const GameObjectManager* pManager = findManager();

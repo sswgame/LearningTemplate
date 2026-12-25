@@ -17,7 +17,7 @@ namespace sw
 {
     /** @brief 우편 알림 · 캠페인 · 정리의 운영 값입니다. 코드 기본값이 없다. */
     REFLECT()
-    struct SW_KIT_SERVER_API MailboxDeliveryPolicy
+    struct SW_KIT_SERVER_API MailboxDeliverySettings
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 1, Units = ms )
@@ -32,7 +32,7 @@ namespace sw
 
     /** @brief 플레이어 소포의 요금 · 배송 · 제한 값입니다. 코드 기본값이 없다. */
     REFLECT()
-    struct SW_KIT_SERVER_API MailboxParcelPolicy
+    struct SW_KIT_SERVER_API MailboxParcelSettings
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 0, Units = ms )
@@ -75,9 +75,9 @@ namespace sw
         int32 _maxClaimAllScanCount{ 0 };
         /** @brief 우편 알림 · 캠페인 · 정리의 운영 값입니다. */
         PROPERTY( Required )
-        MailboxDeliveryPolicy _delivery{};
+        MailboxDeliverySettings _delivery{};
         /** @brief 플레이어 소포의 운영 값입니다. */
         PROPERTY( Required )
-        MailboxParcelPolicy _parcel{};
+        MailboxParcelSettings _parcel{};
     };
 } // namespace sw

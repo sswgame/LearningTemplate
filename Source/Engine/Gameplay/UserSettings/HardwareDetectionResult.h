@@ -27,6 +27,6 @@ namespace sw
         RHICapabilities _rhiCapabilities{};
 
         /** @brief 코어 수와 메모리를 읽습니다. 읽지 못한 필드는 0 입니다. 수 마이크로초가 걸립니다. */
-        static HardwareDetectionResult probe();
+        static HardwareDetectionResult detect();
     };
 } // namespace sw

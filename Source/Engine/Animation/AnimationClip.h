@@ -67,7 +67,7 @@ namespace sw
         static constexpr FormatDesc kFormat{ "SWAC" };
         static constexpr uint32     kVersion = kFormat._version; ///< 임포트 스탬프가 섞는다
         /** @brief 이 에셋 종류입니다(등록은 `AnimationClip.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "AnimationClip", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AnimationClip", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         AnimationClip();
 

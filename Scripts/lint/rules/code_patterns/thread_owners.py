@@ -30,22 +30,22 @@ THREAD_SHAPE = re.compile(r"\bstd::thread\b(?!\s*::)|\bstd::jthread\b|\bstd::asy
 PREFILTER = ("std::thread", "std::jthread", "std::async", "CreateThread", "_beginthreadex", "pthread_create")
 
 
-def find_thread_lines(file: SourceFile) -> list[int]:
+def _find_thread_lines(file: SourceFile) -> list[int]:
     """스레드를 만드는 모양이 있는 줄 번호(1 부터). 주석 · 문자열은 뺀다."""
     if not any(word in file.text for word in PREFILTER):
         return []
     return [index + 1 for index, line in enumerate(file.code.split("\n")) if THREAD_SHAPE.search(line)]
 
 
-def to_owner_key(relative: str) -> str:
+def _to_owner_key(relative: str) -> str:
     """`Source/<폴더>/<이름>.cpp` → `Source/<폴더>/<이름>` — 목록은 헤더와 본문을 한 주인으로 본다."""
     return relative.rsplit(".", 1)[0]
 
 
-def find_problems(found: Mapping[str, list[int]], table: ExceptionTable, whole_repo: bool = True) -> list[str]:
+def _find_problems(found: Mapping[str, list[int]], table: ExceptionTable, whole_repo: bool = True) -> list[str]:
     list_problem = [f"{path}:{list_line[0]}: 표준 · OS 함수로 스레드를 바로 만든다 — 계산 · 짧은 IO 는 `engine::parallelFor` · 태스크 · 스테이지로,"
                     f" OS 를 막고 기다려야 하면 `sw::thread`(주인은 `ThreadCreationKey` 의 친구)로 만든다(그래도 표준 형식이 꼭 있어야 하면 {table.hint('_owners')})"
-                    for path, list_line in found.items() if not table.allows("_owners", to_owner_key(path))]
+                    for path, list_line in found.items() if not table.allows("_owners", _to_owner_key(path))]
     return list_problem + table.list_problems(whole_repo)
 
 
@@ -57,15 +57,15 @@ class ThreadOwnersPart(RulePart):
     skip_tests = True
 
     def inspect(self, file: SourceFile) -> list[int]:
-        return find_thread_lines(file)
+        return _find_thread_lines(file)
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[int]]) -> list[str]:
-        return find_problems(found, self.load_exceptions("_owners"), scope.whole_repo)
+        return _find_problems(found, self.load_exceptions("_owners"), scope.whole_repo)
 
     def self_check(self) -> None:
         def find_case_problems(path: str, text: str, *list_owner: str) -> list[str]:
-            list_line = find_thread_lines(SourceFile(path, text))
-            return find_problems({path: list_line} if list_line else {}, ExceptionTable.make(self.id, _owners={owner: "까닭" for owner in list_owner}))
+            list_line = _find_thread_lines(SourceFile(path, text))
+            return _find_problems({path: list_line} if list_line else {}, ExceptionTable.make(self.id, _owners={owner: "까닭" for owner in list_owner}))
 
         bad = "void A::start()\n{\n    std::thread worker( &A::run, this );\n}\n"
         assert len(find_case_problems("Source/A.cpp", bad)) == 1, "목록 밖 스레드는 잡아야 한다"

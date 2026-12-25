@@ -108,7 +108,7 @@ namespace sw
         void advanceMinutes( float32 gameMinutes );
 
         float32                getHour() const;
-        int32                  getHourInt() const { return static_cast<int32>( getHour() ); }
+        int32                  getWholeHour() const { return static_cast<int32>( getHour() ); }
         int32                  getMinute() const;
         int32                  getDay() const { return _day; }
         int32                  getDayOfSeason() const;

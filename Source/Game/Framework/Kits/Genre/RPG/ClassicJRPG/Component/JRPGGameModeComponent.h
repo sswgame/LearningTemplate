@@ -1,9 +1,9 @@
 /**
  * @file JRPGGameModeComponent.h
  * @brief 클래식 JRPG 키트(`Game_ClassicJRPG`)의 디렉터 — 길 하나를 걸어 걸음 조우 전투를 넘고 길 끝의 보스를 이기는 한 판을 진행합니다.
- *        키트의 파티(`JRPGParty`) · 걸음 조우(`JRPGEncounterWalker`) · 전투(`JRPGBattle`)를 씬 데이터로 열고 명령으로 돌립니다.
+ *        키트의 파티(`JRPGParty`) · 걸음 조우(`JRPGRandomEncounter`) · 전투(`JRPGBattle`)를 씬 데이터로 열고 명령으로 돌립니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈
- *          (`Game_Client_ClassicJRPG` 의 `JRPGAvatarComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
+ *          (`Game_Client_ClassicJRPG` 의 `JRPGViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          전투는 살아 있는 멤버마다 명령을 하나씩 받는다(`submitCommand`). 판정 창(`_listTimingWindow`)을 적은 판은 마지막 명령 뒤에 타이밍 단계가 열려 공격하는 멤버마다 한 번,
  *          적의 공격에 한 번 누를 때를 받고(`submitTiming`) 라운드를 돌린다. 창이 없는 판은 마지막 명령이 바로 라운드를 돌린다.
  *          쉼터에서는 돈을 내고 쉬며 쓰러진 멤버를 일으키고 전직한다(`submitClassChange`). 장비는 걷는 동안 가방에서 낀다(`submitEquip`). 자동 플레이(`isAutoPlayOn`)도 같은 명령을 쓴다.
@@ -110,13 +110,13 @@ namespace sw
      *          열기 전 값은 디렉터의 `find…` 가 빈 값으로 답하고, 상태 참조(`getParty` 등)는 열린 판에서만 부른다(상용 엔진의 "월드가 있어야 게임 상태가 있다" 와 같다).
      *          전투의 파티 연결은 이 묶음이 옮겨진 뒤에 맺는다(`JRPGBattle::linkParty`).
      */
-    struct SW_KIT_API JRPGRun
+    struct SW_KIT_API JRPGGameState
     {
         JRPGParty           _party;
-        JRPGEncounterWalker _walker;
+        JRPGRandomEncounter _walker;
         JRPGBattle          _battle;
 
-        JRPGRun( JRPGParty&& party, JRPGEncounterWalker&& walker, JRPGBattle&& battle )
+        JRPGGameState( JRPGParty&& party, JRPGRandomEncounter&& walker, JRPGBattle&& battle )
             : _party{ std::move( party ) }
             , _walker{ std::move( walker ) }
             , _battle{ std::move( battle ) }
@@ -282,7 +282,7 @@ namespace sw
         /** @brief 쉼터를 쓸 수 있는 거리 안이면 true 입니다. */
         bool isNearRest() const { return isNear( _restPosition ); }
 
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
+        [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
         /** @brief 번 돈(지갑 - 시작 돈)을 냅니다. 패배한 판은 내지 않습니다. */
         void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
 
@@ -297,8 +297,8 @@ namespace sw
         class TimingInput;
 
         /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const JRPGRun& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
-        JRPGRun&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
+        const JRPGGameState& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
+        JRPGGameState&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
 
         /** @brief 씬 데이터(영웅 · 지역 · 보스)를 카탈로그로 봅니다. 모르는 id 가 있거나 비었으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateSetup() const;
@@ -327,7 +327,7 @@ namespace sw
         /** @brief 자동 플레이 — 장비를 끼고, 쉼터를 지나며 쉬고, 길 끝으로 걷고, 첫 산 적을 공격하고, 누를 때에 누릅니다. */
         void updateAutoPlay();
         /** @brief 가방에서 지금 낄 수 있는 첫 장비(가방 칸)와 낄 멤버입니다. 없으면 false 입니다. */
-        [[nodiscard]] bool findNextGear( int32& outMemberIndex, int32& outBagSlot ) const;
+        [[nodiscard]] bool tryGetNextGear( int32& outMemberIndex, int32& outBagSlot ) const;
         /** @brief 멤버의 이번 라운드 명령이 타이밍 공격이면 true 입니다. 멤버 수와 같은 차례(막기)와 연속 공격의 타는 늘 true 입니다. */
         bool isTimingStep( int32 step ) const;
         /** @brief 타이밍 차례 수입니다(멤버마다의 공격 + 막기 + 산 적의 가장 긴 연속 공격). */
@@ -365,7 +365,7 @@ namespace sw
         PROPERTY( Category = "Dungeon", DisplayName = "Dungeon Gate", Tooltip = "Absolute ground-plane position (X, Z) of the dungeon gate" )
         float2 _dungeonPosition{ 0.0f, -2.0f };
         PROPERTY( Category = "Dungeon", DisplayName = "Entry Rules", Tooltip = "Allowance 'jrpg_dungeon' limits how often the dungeon opens in a day or week" )
-        LiveProgressRules _dungeonRules{};
+        PeriodicProgressRules _dungeonRules{};
         PROPERTY( Category = "Story", DisplayName = "Party Chat Lines", Tooltip = "Text of each party chat of Story" )
         vector<JRPGChatLineDef> _listChatLine{};
         PROPERTY( Category = "Trail", DisplayName = "NPCs", Tooltip = "People on the trail that answer a field command" )
@@ -444,7 +444,7 @@ namespace sw
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 이 판의 돈(파티가 빌린다) — 결과 값으로만 바탕 판에 나간다
         PROPERTY( CustomState )
-        optional<JRPGRun> _run; ///< 비어 있으면 열리지 않은 판이다. `_bag` · `_judge` · `_wallet` 을 빌리므로 그 뒤에 선언한다(먼저 소멸한다)
+        optional<JRPGGameState> _run; ///< 비어 있으면 열리지 않은 판이다. `_bag` · `_judge` · `_wallet` 을 빌리므로 그 뒤에 선언한다(먼저 소멸한다)
         PROPERTY( Transient )
         vector<JRPGBattleEvent> _listBattleEvent;
         PROPERTY( Transient )

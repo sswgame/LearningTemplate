@@ -161,7 +161,7 @@ namespace sw::editor
 
         // 카메라 컷 차선
         /** @brief 카메라 컷 항목의 번호를 시작 프레임 순으로 채웁니다(컷 차선이 그 순서로 그린다). */
-        void collectCutLane( vector<int32>& outListItemIndex ) const;
+        void collectCameraCutTrack( vector<int32>& outListItemIndex ) const;
         /**
          * @brief @p frame 에서 고른 바인딩의 카메라로 컷을 시작합니다(언리얼 Camera Cut 트랙에 컷을 더하는 것과 같다). 새 컷은 다음 컷 앞(없으면 끝)까지이고,
          *        @p frame 을 덮던 앞 컷은 @p frame 앞에서 끝나게 줄인다. 새 컷을 고르고 번호를 돌려줍니다. 고른 바인딩이 없거나 @p frame 이 타임라인 밖이거나 그 프레임에서 시작하는 컷이 있으면 그 이유입니다.

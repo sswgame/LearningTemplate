@@ -103,7 +103,7 @@ namespace sw
             return;
         }
         LiveLinkFaceMapping mapping;
-        if ( mapping.loadFromAsset( _mappingPath.id() ) == false )
+        if ( mapping.loadFromAsset( _mappingPath.getAssetID() ) == false )
             return; // 읽기가 까닭을 알렸다(연결 표가 고른 패킷 배치 표까지)
         _layout = mapping.getLayout();
         _source.initialize( _layout, mapping );

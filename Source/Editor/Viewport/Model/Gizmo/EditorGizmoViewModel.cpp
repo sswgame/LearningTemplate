@@ -3,7 +3,7 @@
 #include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
 
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
-#include "Editor/Common/EditorProfileScope.h"
+#include "Editor/Common/ScopedEditorProfile.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -20,7 +20,7 @@ namespace sw::editor
     struct EditorGizmoViewModelUndo
     {
         vector<expected<ObjectSnapshot>> _listBefore{};
-        CommandStackInteractionScope     _interaction{}; ///< `endDrag` 가 닫고, 객체가 끌기 도중 사라져도 이 핸들이 닫는다
+        ScopedCommandStackInteraction    _interaction{}; ///< `endDrag` 가 닫고, 객체가 끌기 도중 사라져도 이 핸들이 닫는다
     };
 
     EditorGizmoViewModel::EditorGizmoViewModel()
@@ -195,7 +195,7 @@ namespace sw::editor
         vector<EditorGizmoTarget> listMoved;
         if ( pMovedWorld != nullptr )
             listMoved.push_back( EditorGizmoTarget{ target._object, *pMovedWorld } );
-        use( bUsing, std::move( listMoved ), bSurfaceSnap, outListCommand );
+        updateDrag( bUsing, std::move( listMoved ), bSurfaceSnap, outListCommand );
     }
 
     void EditorGizmoDragTracker::captureGroup( const vector<EditorGizmoTarget>& listTarget, vector<EditorGizmoCommand>& outListCommand )
@@ -211,10 +211,10 @@ namespace sw::editor
         const bool bDragOpen = _bTracking || _bCaptured;
         if ( bDragOpen && _tracked.isValid() )
             end( outListCommand ); // 대상 하나의 드래그였다
-        use( bUsing, std::move( listMovedWorld ), false, outListCommand );
+        updateDrag( bUsing, std::move( listMovedWorld ), false, outListCommand );
     }
 
-    void EditorGizmoDragTracker::use( bool bUsing, vector<EditorGizmoTarget>&& listMovedWorld, bool bSurfaceSnap, vector<EditorGizmoCommand>& outListCommand )
+    void EditorGizmoDragTracker::updateDrag( bool bUsing, vector<EditorGizmoTarget>&& listMovedWorld, bool bSurfaceSnap, vector<EditorGizmoCommand>& outListCommand )
     {
         if ( bUsing )
         {

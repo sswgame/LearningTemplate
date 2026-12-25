@@ -12,7 +12,7 @@
 
 #include "Editor/Automation/EditorSelfTest.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -88,10 +88,10 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief 저장하지 않은 편집이 있는 문서 패널 수입니다(`EditorPanelRegistrySubsystem::countDirtyDocuments`). 저장 명령이 패널까지 닿았는지는 이 수가 줄어드는 것으로 본다. */
+            /** @brief 저장하지 않은 편집이 있는 문서 패널 수입니다(`EditorPanelCollectionSubsystem::countDirtyDocuments`). 저장 명령이 패널까지 닿았는지는 이 수가 줄어드는 것으로 본다. */
             [[nodiscard]] static bool tryGetDirtyDocumentCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                EditorPanelRegistrySubsystem* const pPanels = findWatchPanelManager();
+                EditorPanelCollectionSubsystem* const pPanels = findWatchPanelManager();
                 if ( pPanels == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanels->countDirtyDocuments() );

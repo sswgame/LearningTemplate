@@ -35,7 +35,7 @@ namespace sw
 
     namespace
     {
-        struct SceneStreamingSaveInternal
+        struct SceneStreamingSubsystemInternal
         {
             /** @brief 세이브의 조각 하나가 적어도 쓰는 바이트입니다(좌표 둘 · 레이어 수 · 표시 둘 · 섹션 머리 넷). 깨진 수가 큰 할당이 되지 않게 `StateIO::list` 가 쓴다. */
             static constexpr uint32      kMinBytesPerCell = sizeof( int32 ) * 2 + sizeof( uint32 ) + sizeof( uint8 ) * 2 + sizeof( int64 ) + sizeof( uint32 ) * 4;
@@ -75,14 +75,14 @@ namespace sw
     {
     }
 
-    bool SceneStreamingSubsystem::addWorld( Scene& scene, WorldDesc desc )
+    bool SceneStreamingSubsystem::addSubLevel( Scene& scene, SubLevelDesc desc )
     {
-        removeWorld( desc._name );
+        removeSubLevel( desc._name );
         // 멤버와 같은 규칙으로 파일 id · 이름을 옮긴다. 파일에 남은 내용은 읽은 뒤 옮긴다(`collectCellContent`)
         const uint64 scope = SceneDocument::computeInstanceIDScope( desc._anchorFileID );
         for ( SceneDocument::StreamingCell& cell : desc._listCell )
         {
-            SceneSubLevelSubsystem::rebaseMembers( cell._listSceneObjectNode, desc._name, desc._anchorFileID );
+            SceneSubLevelSubsystem::rebaseMembers( cell._listGameObjectNode, desc._name, desc._anchorFileID );
             for ( uint64& fileID : cell._listFileID )
             {
                 fileID ^= scope;
@@ -96,20 +96,20 @@ namespace sw
         pWorld->_memberAnchorFileID                = desc._anchorFileID;
         pWorld->_anchorObjectID                    = desc._anchorObjectID;
         pWorld->_timeScale                         = desc._timeScale;
-        if ( pWorld->beginWorld( scene, desc._settings, desc._listCell, desc._contentPath, 0 ) == false )
+        if ( pWorld->beginSubLevel( scene, desc._settings, desc._listCell, desc._contentPath, 0 ) == false )
             return false;
         _listWorld.push_back( std::move( pWorld ) );
         ++_floorSerial;
         return true;
     }
 
-    void SceneStreamingSubsystem::removeWorld( string_view name )
+    void SceneStreamingSubsystem::removeSubLevel( string_view name )
     {
         (void)VectorUtil::removeIf( _listWorld, [this, name]( const unique_ptr<SceneStreamingSubsystem>& pWorld )
         {
             if ( pWorld->_worldName != name )
                 return false;
-            pWorld->endWorld();
+            pWorld->endSubLevel();
             _floorSerial += pWorld->_floorSerial + 1; // 바닥 번호는 줄지 않는다
             return true;
         } );
@@ -153,10 +153,10 @@ namespace sw
         }
     }
 
-    bool SceneStreamingSubsystem::beginWorld( Scene& scene, const SceneSettings& settings, const vector<SceneDocument::StreamingCell>& listCell, string_view contentPath,
-                                              const uint64 maxFileCellFileID )
+    bool SceneStreamingSubsystem::beginSubLevel( Scene& scene, const SceneSettings& settings, const vector<SceneDocument::StreamingCell>& listCell, string_view contentPath,
+                                                 const uint64 maxFileCellFileID )
     {
-        endWorld();
+        endSubLevel();
         if ( settings._bStreaming == false || ValidationContext::validateAndReport( settings, scene.getName() ) == false )
         {
             SW_LOG_ERROR_ID( "SceneStreaming.SceneStreamingCellsBut", "Scene '%#' has streaming cells but no usable streaming settings - its cells are not loaded", scene.getName() );
@@ -212,7 +212,7 @@ namespace sw
             if ( cell.hasFileContent() )
                 scene.recordHeldFileIDs( cell._listFileID, maxFileCellFileID );
             else
-                scene.recordHeldFileIDs( cell._listSceneObjectNode );
+                scene.recordHeldFileIDs( cell._listGameObjectNode );
         }
         resetCells();
         SW_LOG_INFO_ID( "SceneStreaming.SceneStreamsCellsCell", "Scene '%#' streams %# cells (cell %# m, radius %# m)", scene.getName(), static_cast<uint32>( _listCell.size() ),
@@ -220,11 +220,11 @@ namespace sw
         return true;
     }
 
-    void SceneStreamingSubsystem::endWorld()
+    void SceneStreamingSubsystem::endSubLevel()
     {
         for ( unique_ptr<SceneStreamingSubsystem>& pWorld : _listWorld )
         {
-            pWorld->endWorld();
+            pWorld->endSubLevel();
         }
         _listWorld.clear();
         if ( _pScene != nullptr )
@@ -345,7 +345,7 @@ namespace sw
             // 메모리 문서의 셀(쿠커 · 테스트)은 내용이 이미 있다 — 읽지 않고 짓는다.
             if ( cell.hasFileContent() == false )
             {
-                slot._listNode     = cell._listSceneObjectNode;
+                slot._listNode     = cell._listGameObjectNode;
                 slot._bContentHeld = SW_TRUE;
             }
             if ( slot._hlodFileID != 0 )
@@ -632,11 +632,11 @@ namespace sw
         }
 
         // 5. 셀을 지은 뒤 HLOD 대리를 맞춘다 — 이번 프레임에 내린 조각은 대리가 켜지고 다 지은 조각은 꺼진다(같은 프레임, 구멍 · 겹침 없이).
-        buildQueuedCells();
+        instantiateQueuedCells();
         updateHLODVisibility();
     }
 
-    void SceneStreamingSubsystem::buildQueuedCells()
+    void SceneStreamingSubsystem::instantiateQueuedCells()
     {
         // 셀을 가까운 순으로 시간 예산 안에서 씬 오브젝트 단위로 짓는다(언리얼 AddToWorld 시간 예산). 짓는 중인 셀을 먼저 잇고(반쯤 지은 셀이 쌓이지 않게) 그다음 내용이 온 셀을 시작한다.
         // 씬 오브젝트 하나는 예산과 상관없이 짓는다(씬 오브젝트 하나가 예산보다 커도 멈추지 않게). 결정적 실행이면 예산이 무제한이라 끝까지 짓는다.
@@ -653,7 +653,7 @@ namespace sw
                     continue;
                 if ( bProgressed && budget.isExhausted() )
                     return; // 남은 셀은 다음 프레임에 잇는다
-                const bool bFinished = buildCell( slotIndex, budget, bProgressed == false );
+                const bool bFinished = instantiateCell( slotIndex, budget, bProgressed == false );
                 bProgressed          = true;
                 if ( bFinished == false )
                     return; // 예산에 닿았다
@@ -881,7 +881,7 @@ namespace sw
             // 보일지 말지는 복제기의 관심 영역(관찰자 반경)이 정한다(언리얼도 복제 액터의 존재는 서버가, 클라이언트 관련성은 Replication Graph 가 정한다).
             // 하위 레벨 멤버는 앵커에서 떼어 루트가 되어도 하위 레벨 몫이다. 셀에 넣으면 두 묶음에 들어 셀과 함께 지워지고 세이브에 두 번 실린다(`Scene::collectCellGroup` 과 같은 규칙).
             const bool bReplicated = ( netObjects.findID( *pObject ) & NetObjectTableSubsystem::kSpawnedBit ) != 0;
-            const bool bResident   = pObject->isAlwaysLoaded() || _pScene->findSceneObjectDataLayers( objectID ) != nullptr || bReplicated || subLevels.isSubLevelObject( objectID );
+            const bool bResident   = pObject->isAlwaysLoaded() || _pScene->findGameObjectDataLayers( objectID ) != nullptr || bReplicated || subLevels.isSubLevelObject( objectID );
             const bool bMayMove    = bStreamSpawns && bResident == false;
             if ( bMayMove && isWithinSources( _grid.computeCellBounds( cell ), _settings._unloadMargin ) == false )
                 listMove.push_back( MoveCandidate{ objectID, kNoSlot, cell } );
@@ -963,7 +963,7 @@ namespace sw
         // 런타임 스폰은 여기서 파일 id 를 받는다 — 다른 씬 오브젝트가 가리키던 핸들이 떠 둔 상태에서 이어지고, 세이브 몫이 같은 id 로 싣는다(새 id 는 읽지 않은 셀 내용 위에서 고른다).
         if ( fromIndex == kNoSlot )
             (void)_pScene->getOrAssignFileID( rootObjectID );
-        vector<SceneDocument::SceneObjectNode> listNode;
+        vector<SceneDocument::GameObjectNode> listNode;
         _pScene->captureNodesForUnload( listGroup, listNode );
         for ( const uint64 objectID : listGroup )
         {
@@ -980,9 +980,9 @@ namespace sw
             setSlotState( to, CellState::Ready );
         }
         // 떠 둔 상태를 든 조각이 아직 짓기 전이면 그 상태에, 아니면(쿠킹 내용을 읽는 중 · 짓는 중 · 쿠킹 내용만 듦) 들어온 씬 오브젝트로 둔다.
-        const bool                              bIntoContent = to._bContentHeld && ( to._state == CellState::Unloaded || to._state == CellState::Ready );
-        vector<SceneDocument::SceneObjectNode>& listInto     = bIntoContent ? to._listNode : to._listArrivedNode;
-        for ( SceneDocument::SceneObjectNode& node : listNode )
+        const bool                             bIntoContent = to._bContentHeld && ( to._state == CellState::Unloaded || to._state == CellState::Ready );
+        vector<SceneDocument::GameObjectNode>& listInto     = bIntoContent ? to._listNode : to._listArrivedNode;
+        for ( SceneDocument::GameObjectNode& node : listNode )
         {
             listInto.push_back( std::move( node ) );
         }
@@ -1072,7 +1072,7 @@ namespace sw
         slot._readHandle = AsyncReadHandle{};
     }
 
-    bool SceneStreamingSubsystem::buildCell( const uint32 slotIndex, const FrameTimeBudget& budget, const bool bForceProgress )
+    bool SceneStreamingSubsystem::instantiateCell( const uint32 slotIndex, const FrameTimeBudget& budget, const bool bForceProgress )
     {
         CellSlot& slot = getSlot( slotIndex );
         if ( slot._state == CellState::Ready )
@@ -1080,7 +1080,7 @@ namespace sw
             // 들어온 씬 오브젝트를 내용 뒤에 붙여 같은 배치로 짓는다 — 따로 지으면 먼저 선 쪽이 아직 없는 쪽을 찾는다. 붙인 뒤로는 내용을 든다(짓다 내려도 들어온 씬 오브젝트를 잃지 않게).
             if ( slot._listArrivedNode.empty() == false )
             {
-                for ( SceneDocument::SceneObjectNode& node : slot._listArrivedNode )
+                for ( SceneDocument::GameObjectNode& node : slot._listArrivedNode )
                 {
                     slot._listNode.push_back( std::move( node ) );
                 }
@@ -1088,7 +1088,7 @@ namespace sw
                 slot._bContentHeld = SW_TRUE;
             }
             slot._listObjectID.clear();
-            _pScene->eraseLiveNodes( slot._listNode ); // 내렸다 다시 더한 월드는 파일을 새로 읽는다
+            _pScene->removeLiveNodes( slot._listNode ); // 내렸다 다시 더한 월드는 파일을 새로 읽는다
             slot._pBuild = _pScene->beginCellBuild( slot._listNode );
             setSlotState( slot, CellState::Building );
         }
@@ -1187,8 +1187,8 @@ namespace sw
         io.flag( _bContentHeld );
         io.flag( _bLoaded );
         io.value( _awayTime );
-        SceneDocument::serializeSavedNodes( io, _listNode, SceneStreamingSaveInternal::kSaveSource );
-        SceneDocument::serializeSavedNodes( io, _listArrivedNode, SceneStreamingSaveInternal::kSaveSource );
+        SceneDocument::serializeSavedNodes( io, _listNode, SceneStreamingSubsystemInternal::kSaveSource );
+        SceneDocument::serializeSavedNodes( io, _listArrivedNode, SceneStreamingSubsystemInternal::kSaveSource );
     }
 
     void SceneStreamingSubsystem::SaveState::serializeState( StateIO& io )
@@ -1199,7 +1199,7 @@ namespace sw
 
     void SceneStreamingSubsystem::SaveState::serializeCells( StateIO& io )
     {
-        io.list( _listCell, SceneStreamingSaveInternal::kMinBytesPerCell, [&io]( SavedCell& cell )
+        io.list( _listCell, SceneStreamingSubsystemInternal::kMinBytesPerCell, [&io]( SavedCell& cell )
         { io.value( cell ); } );
     }
 
@@ -1284,7 +1284,7 @@ namespace sw
         }
     }
 
-    void SceneStreamingSubsystem::buildRestoredCells()
+    void SceneStreamingSubsystem::instantiateRestoredCells()
     {
         vector<uint32> listSlot;
         listSlot.swap( _listRestoredSlot );
@@ -1298,7 +1298,7 @@ namespace sw
             if ( slot._state != CellState::Unloaded || isEverySlotLayerActive( slot ) == false )
                 continue;
             setSlotState( slot, CellState::Ready );
-            [[maybe_unused]] const bool bFinished = buildCell( slotIndex, unlimited, true ); // 예산이 없어 한 번에 끝난다
+            [[maybe_unused]] const bool bFinished = instantiateCell( slotIndex, unlimited, true ); // 예산이 없어 한 번에 끝난다
             SW_ASSERT( bFinished );
         }
     }

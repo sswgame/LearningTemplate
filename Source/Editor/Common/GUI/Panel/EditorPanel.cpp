@@ -33,11 +33,11 @@ namespace sw::editor
             panelFlags |= EditorPanelFlags::UnsavedDocument;
 
         {
-            bool                    bOpen = isOpen(); // ImGui 가 X 로 내리는 값을 받는 지역 값이다(비트 필드는 주소가 없다)
-            const EditorChromeScope panel = EditorChrome::beginPanel( getPanelTitle(), &bOpen, panelFlags );
-            _bOpen                        = bOpen ? SW_TRUE : SW_FALSE;
-            _windowID                     = EditorChrome::getCurrentWindowID(); // 접힌 창도 창은 있다 — 포커스 창과 맞출 id
-            absorbCloseButton();                                                // 접힌 창과 숨은 탭의 X 도 같은 확인을 거친다
+            bool                     bOpen = isOpen(); // ImGui 가 X 로 내리는 값을 받는 지역 값이다(비트 필드는 주소가 없다)
+            const ScopedEditorChrome panel = EditorChrome::beginPanel( getPanelTitle(), &bOpen, panelFlags );
+            _bOpen                         = bOpen ? SW_TRUE : SW_FALSE;
+            _windowID                      = EditorChrome::getCurrentWindowID(); // 접힌 창도 창은 있다 — 포커스 창과 맞출 id
+            absorbCloseButton();                                                 // 접힌 창과 숨은 탭의 X 도 같은 확인을 거친다
             if ( panel )
             {
                 _bWindowFocused     = ImGui::IsWindowFocused( ImGuiFocusedFlags_RootAndChildWindows );

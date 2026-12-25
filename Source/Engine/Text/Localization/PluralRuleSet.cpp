@@ -15,7 +15,7 @@ namespace sw
 {
     namespace
     {
-        struct PluralRulesInternal
+        struct PluralRuleSetInternal
         {
             /** @brief 보기 범위(`0.0~1.5`) 하나가 펼칠 수 있는 가장 많은 수입니다 — 틀린 글이 메모리를 채우지 않게 한다. CLDR 의 가장 긴 범위는 수십 개다. */
             static constexpr int64 kMaxSampleRange = 1000;
@@ -284,10 +284,10 @@ namespace sw
         float64        scale = 1.0;
         for ( uint32 digit = 0; digit < visibleFractionCount; ++digit )
         {
-            scale *= PluralRulesInternal::kDecimalBase;
+            scale *= PluralRuleSetInternal::kDecimalBase;
         }
         // 화면에 보이는 자릿수로 먼저 반올림한다 — 정수부를 반올림 전 값에서 버림하면 1.999 가 "2" 로 보이는데 범주는 1 의 것(one)이었다(감사 A-18, ICU 는 서식한 결과로 고른다).
-        const float64 scaled           = MathUtil::floor( ( value < 0.0 ? -value : value ) * scale + PluralRulesInternal::kRoundingHalf );
+        const float64 scaled           = MathUtil::floor( ( value < 0.0 ? -value : value ) * scale + PluralRuleSetInternal::kRoundingHalf );
         const float64 absoluteValue    = scaled / scale;
         operands._absoluteValue        = absoluteValue;
         operands._visibleFractionCount = visibleFractionCount;
@@ -300,7 +300,7 @@ namespace sw
         }
         const float64 integerPart = MathUtil::floor( absoluteValue );
         operands._integerDigits   = static_cast<uint64>( integerPart );
-        operands._fractionDigits  = MathUtil::floorToIntClamped<int64>( scaled - integerPart * scale + PluralRulesInternal::kRoundingHalf, 0, std::numeric_limits<int64>::max() );
+        operands._fractionDigits  = MathUtil::floorToIntClamped<int64>( scaled - integerPart * scale + PluralRuleSetInternal::kRoundingHalf, 0, std::numeric_limits<int64>::max() );
         return operands;
     }
 
@@ -310,7 +310,7 @@ namespace sw
         const size_t exponentAt      = text.find_first_of( "ce" );
         int64        exponent        = 0;
         const bool   bExponentParsed = exponentAt == string_view::npos || StringUtil::parseInt64( text.substr( exponentAt + 1 ), exponent );
-        const bool   bExponentValid  = bExponentParsed && 0 <= exponent && exponent <= PluralRulesInternal::kMaxSampleExponent;
+        const bool   bExponentValid  = bExponentParsed && 0 <= exponent && exponent <= PluralRuleSetInternal::kMaxSampleExponent;
         if ( bExponentValid == false )
             return false;
         const string_view mantissa = text.substr( 0, exponentAt );
@@ -321,7 +321,7 @@ namespace sw
         whole += fraction.substr( 0, shift );
         fraction.erase( 0, shift );
         whole.append( static_cast<size_t>( exponent ) - shift, '0' );
-        const bool bDigits        = whole.empty() == false && whole.size() <= PluralRulesInternal::kMaxSampleDigits && fraction.size() <= PluralRulesInternal::kMaxSampleDigits && whole.find_first_not_of( "0123456789" ) == string::npos &&
+        const bool bDigits        = whole.empty() == false && whole.size() <= PluralRuleSetInternal::kMaxSampleDigits && fraction.size() <= PluralRuleSetInternal::kMaxSampleDigits && whole.find_first_not_of( "0123456789" ) == string::npos &&
                                     fraction.find_first_not_of( "0123456789" ) == string::npos;
         int64      integerDigits  = 0;
         int64      fractionDigits = 0;
@@ -332,7 +332,7 @@ namespace sw
         float64 scale = 1.0;
         for ( size_t digit = 0; digit < fraction.size(); ++digit )
         {
-            scale *= PluralRulesInternal::kDecimalBase;
+            scale *= PluralRuleSetInternal::kDecimalBase;
         }
         outOperands                       = PluralOperands{};
         outOperands._integerDigits        = static_cast<uint64>( integerDigits ); // 숫자만 든 글이라 음수가 아니다
@@ -345,7 +345,7 @@ namespace sw
 
     expected<void> PluralRuleSet::compileRule( string_view keyword, string_view ruleText )
     {
-        using Internal          = PluralRulesInternal;
+        using Internal          = PluralRuleSetInternal;
         PluralCategory category = PluralCategory::Other;
         if ( CultureInfo::tryParsePluralKeyword( keyword, category ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "unknown plural category (zero, one, two, few, many, other)", keyword } );
@@ -417,7 +417,7 @@ namespace sw
                 bool bAll = true;
                 for ( const Clause& relation : condition )
                 {
-                    bAll = bAll && PluralRulesInternal::matches( relation, operands );
+                    bAll = bAll && PluralRuleSetInternal::matches( relation, operands );
                 }
                 if ( bAll )
                     return static_cast<PluralCategory>( index );

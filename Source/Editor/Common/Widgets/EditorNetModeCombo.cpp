@@ -21,11 +21,11 @@ namespace sw::editor
         EditorNetPlayParams& playParams = inoutPlayParams;
         bool                 bChanged   = false;
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bLocked );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bLocked );
             ImGui::SetNextItemWidth( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "FieldModeEm" ) ) );
             if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##NetMode" ), playParams._mode ) )
                 bChanged = true;
-            EditorAutomationMarks::record( pMark );
+            EditorAutomationTags::record( pMark );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "NetMode" ) );
             if ( playParams._mode != EditorNetMode::Standalone )
             {

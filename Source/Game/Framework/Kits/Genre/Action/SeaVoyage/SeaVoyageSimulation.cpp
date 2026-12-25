@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSnapshot.h"
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 
 namespace sw
 {
@@ -277,7 +277,7 @@ namespace sw
         return state._pDef != nullptr && computeDepth( state._pose._position ) < state._pDef->_draft;
     }
 
-    void SeaVoyageSimulation::stepFishing( const SeaOrders& orders, float32 deltaTime )
+    void SeaVoyageSimulation::stepFishing( const SeaVoyageCommand& orders, float32 deltaTime )
     {
         const bool bStill   = MathUtil::abs( _arrShip[kPlayerShip]._pose._speed ) <= kDockSpeed;
         const bool bCanFish = bStill && isBoarding() == false && isDiving() == false;
@@ -334,7 +334,7 @@ namespace sw
         _player._health = kPlayerHealth;
     }
 
-    void SeaVoyageSimulation::step( const SeaOrders& orders, float32 deltaTime )
+    void SeaVoyageSimulation::step( const SeaVoyageCommand& orders, float32 deltaTime )
     {
         SeaShip& player = _arrShip[kPlayerShip];
         SeaShip& enemy  = _arrShip[kEnemyShip];
@@ -522,7 +522,7 @@ namespace sw
         SeaVoyageSimulationInternal::moveTo( _player, next, deltaTime );
     }
 
-    void SeaVoyageSimulation::stepBoarding( const SeaOrders& orders, float32 deltaTime )
+    void SeaVoyageSimulation::stepBoarding( const SeaVoyageCommand& orders, float32 deltaTime )
     {
         using Internal  = SeaVoyageSimulationInternal;
         SeaShip& player = _arrShip[kPlayerShip];
@@ -535,7 +535,7 @@ namespace sw
         {
             const int32 foe = Internal::findNearest( listFoe, _player._deck );
             if ( foe >= 0 && float2::getDistance( _player._deck, listFoe[foe]._deck ) <= kMeleeRange + Internal::kStrikeReach )
-                (void)DepletingValue::take( listFoe[foe]._health, kPlayerStrike ); // 쓰러진 사람은 아래에서 뺀다
+                (void)DepletionUtil::take( listFoe[foe]._health, kPlayerStrike ); // 쓰러진 사람은 아래에서 뺀다
         }
         const float32 stepLength = kWalkSpeed * Internal::kBoarderSpeedRatio * deltaTime;
         for ( SeaFighter& ally : listAlly )
@@ -545,7 +545,7 @@ namespace sw
                 break;
             Internal::approach( ally, listFoe[foe]._deck, stepLength, kMeleeRange * Internal::kCloseRatio, deltaTime );
             if ( float2::getDistance( ally._deck, listFoe[foe]._deck ) <= kMeleeRange )
-                (void)DepletingValue::take( listFoe[foe]._health, player._pDef->_crewDamage * deltaTime );
+                (void)DepletionUtil::take( listFoe[foe]._health, player._pDef->_crewDamage * deltaTime );
         }
         for ( SeaFighter& attacker : listFoe )
         {
@@ -555,7 +555,7 @@ namespace sw
             SeaFighter& target  = bPlayer ? _player : listAlly[ally];
             Internal::approach( attacker, target._deck, stepLength, kMeleeRange * Internal::kCloseRatio, deltaTime );
             if ( float2::getDistance( attacker._deck, target._deck ) <= kMeleeRange )
-                (void)DepletingValue::take( target._health, enemy._pDef->_crewDamage * deltaTime );
+                (void)DepletionUtil::take( target._health, enemy._pDef->_crewDamage * deltaTime );
         }
         Internal::removeFallen( listAlly );
         Internal::removeFallen( listFoe );
@@ -601,7 +601,7 @@ namespace sw
         return count;
     }
 
-    void SeaVoyageSimulation::stepSites( const SeaOrders& orders, float32 deltaTime )
+    void SeaVoyageSimulation::stepSites( const SeaVoyageCommand& orders, float32 deltaTime )
     {
         const int32 sighted = findSiteAround( SeaVoyageSimulationInternal::kSightRadiusScale );
         if ( sighted >= 0 )
@@ -625,7 +625,7 @@ namespace sw
             // 숨이 다하면 떠오르고 다친다.
             const bool bOutOfBreath = _breath <= 0.0f;
             if ( bOutOfBreath )
-                (void)DepletingValue::take( _player._health, SeaVoyageSimulationInternal::kDrownDamage );
+                (void)DepletionUtil::take( _player._health, SeaVoyageSimulationInternal::kDrownDamage );
             if ( bOutOfBreath || orders._bDive == SW_TRUE )
             {
                 _bDiving   = SW_FALSE;
@@ -719,21 +719,21 @@ namespace sw
         SeaShipSnapshot* pArrShipOut[] = { &outSnapshot._player, &outSnapshot._enemy };
         for ( int32 ship = 0; ship < 2; ++ship )
         {
-            const SeaShip&   state = _arrShip[ship];
-            SeaShipSnapshot& out   = *pArrShipOut[ship];
-            out._x                 = state._pose._position._x;
-            out._z                 = state._pose._position._y;
-            out._forwardX          = state._pose._forward._x;
-            out._forwardZ          = state._pose._forward._y;
-            out._speed             = state._pose._speed;
+            const SeaShip&   state    = _arrShip[ship];
+            SeaShipSnapshot& outValue = *pArrShipOut[ship];
+            outValue._x               = state._pose._position._x;
+            outValue._z               = state._pose._position._y;
+            outValue._forwardX        = state._pose._forward._x;
+            outValue._forwardZ        = state._pose._forward._y;
+            outValue._speed           = state._pose._speed;
             for ( uint32 section = 0; section < SeaShip::kSectionCount; ++section )
             {
                 SeaSectionSnapshot hull;
                 hull._damage = state._arrDamage[section];
                 hull._water  = state._arrWater[section];
-                out._listSection.push_back( hull );
+                outValue._listSection.push_back( hull );
             }
-            Internal::writeFighters( state._listCrew, out._listCrew );
+            Internal::writeFighters( state._listCrew, outValue._listCrew );
         }
         Internal::writeFighters( _listBoarder, outSnapshot._listBoarder );
         for ( const SeaBall& ball : _listBall )

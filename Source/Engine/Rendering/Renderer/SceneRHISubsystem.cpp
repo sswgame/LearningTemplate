@@ -40,7 +40,7 @@ namespace sw
         _renderBinding.linkDevice( pDevice );
         engine::getSubsystem<SceneSubsystem>().setRenderBinding( &_renderBinding );
         linkAssetCaches( pDevice );
-        engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().ensureStandInTextures(); // 렌더 스레드의 첫 요청이 디스크를 읽지 않게(TextureCache::ensureStandInTextures)
+        engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().ensurePlaceholderTextures(); // 렌더 스레드의 첫 요청이 디스크를 읽지 않게(TextureCache::ensurePlaceholderTextures)
         return SubsystemInitResult::Succeeded;
     }
 
@@ -90,7 +90,7 @@ namespace sw
 
     span<const utf8* const> SceneRHISubsystem::getSubsystemDependencies() const
     {
-        // RHI 는 공장이 받아 의존이 적힌다. 엔진 기본 에셋은 받지 않고 초기화에서 읽는다(자리 텍스처 경로 — `ensureStandInTextures`) — 만드는 순서가 아니라 초기화 순서가 필요하다.
+        // RHI 는 공장이 받아 의존이 적힌다. 엔진 기본 에셋은 받지 않고 초기화에서 읽는다(자리 텍스처 경로 — `ensurePlaceholderTextures`) — 만드는 순서가 아니라 초기화 순서가 필요하다.
         static constexpr const utf8* kArrDependency[] = { EngineDefaultAssetsSubsystem::kSubsystemName, SceneSubsystem::kSubsystemName };
         return kArrDependency;
     }
@@ -100,7 +100,7 @@ namespace sw
         return kSubsystemHost;
     }
 
-    SW_ENGINE_SUBSYSTEM( SceneRHISubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( SceneRHISubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         (void)scope.emplaceSubsystem<SceneRHISubsystem>( scope.get<RHISubsystem>() );
     } );

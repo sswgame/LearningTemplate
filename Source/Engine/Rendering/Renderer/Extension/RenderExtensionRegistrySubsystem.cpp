@@ -82,7 +82,7 @@ namespace sw
         listDroppedUpdate.clear();
     }
 
-    bool RenderExtensionRegistrySubsystem::enqueueProxyUpdate( ExtensionSceneProxyID id, ExtensionProxyUpdateFn update )
+    bool RenderExtensionRegistrySubsystem::enqueueProxyUpdate( ExtensionSceneProxyID id, ExtensionProxyUpdateFunction update )
     {
         if ( update.isBound() == false )
             return false;
@@ -98,7 +98,7 @@ namespace sw
 
     void RenderExtensionRegistrySubsystem::applyPendingProxyUpdates()
     {
-        // 렌더 스레드(RenderScope 안)다. 대기열을 통째로 꺼내 잠금 밖에서 적용한다 — 갱신 함수가 모듈 코드라 잠금을 쥔 채 부르지 않는다.
+        // 렌더 스레드(ScopedExtensionRender 안)다. 대기열을 통째로 꺼내 잠금 밖에서 적용한다 — 갱신 함수가 모듈 코드라 잠금을 쥔 채 부르지 않는다.
         vector<PendingUpdate> listUpdate;
         {
             ScopedLock<mutex> lock{ _mutex };
@@ -158,7 +158,7 @@ namespace sw
             _registry.removeProxy( _id );
     }
 
-    bool ExtensionSceneProxyRegistration::update( ExtensionProxyUpdateFn update )
+    bool ExtensionSceneProxyRegistration::update( ExtensionProxyUpdateFunction update )
     {
         if ( _id.isValid() == false )
             return false;

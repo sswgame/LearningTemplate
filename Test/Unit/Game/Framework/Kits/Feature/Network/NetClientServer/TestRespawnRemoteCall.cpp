@@ -156,7 +156,7 @@ SW_TEST_CASE( RespawnRemoteCallTest, ServerDecidesAndRepliesOverTheWire )
     SW_EXPECT_EQUAL( 1, rig._clientTarget._resultCount );
     SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( rig._server )._invokedCount );
 
-    const optional<RespawnSpawn> spawned = rig._flow.update( GameSeconds{ 0.016f }, rig._serverTarget._context );
+    const optional<RespawnResult> spawned = rig._flow.update( GameSeconds{ 0.016f }, rig._serverTarget._context );
     SW_REQUIRE_TRUE( spawned.has_value() );
     SW_EXPECT_NEAR( 10.0, spawned->_position._x, 1e-4 );
     SW_EXPECT_NEAR( 1.0, spawned->_position._y, 1e-4 );

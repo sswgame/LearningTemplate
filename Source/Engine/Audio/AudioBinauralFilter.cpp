@@ -12,7 +12,7 @@ namespace sw
 {
     namespace
     {
-        struct AudioBinauralInternal
+        struct AudioBinauralFilterInternal
         {
             /** @brief 구 머리 모델의 머리 반지름(m)입니다(Brown · Duda 의 평균 머리). */
             static constexpr float32 kHeadRadiusMeters = 0.0875f;
@@ -57,7 +57,7 @@ namespace sw
 
     float32 AudioBinauralFilter::computeDelayFrames( float32 incidenceRadians )
     {
-        const float32 radiusSeconds = AudioBinauralInternal::kHeadRadiusMeters / AudioSpatializer::kSpeedOfSound;
+        const float32 radiusSeconds = AudioBinauralFilterInternal::kHeadRadiusMeters / AudioSpatializer::kSpeedOfSound;
         const float32 angle         = MathUtil::clamp( incidenceRadians, 0.0f, MathUtil::kPi );
         const float32 delaySeconds  = angle < MathUtil::kHalfPi ? radiusSeconds * ( 1.0f - MathUtil::cos( angle ) ) : radiusSeconds * ( 1.0f + angle - MathUtil::kHalfPi );
         return delaySeconds * static_cast<float32>( AudioBlockView::kSampleRate );
@@ -65,7 +65,7 @@ namespace sw
 
     void AudioBinauralFilter::computeShadow( float32 incidenceRadians, Ear& outEar )
     {
-        using Internal      = AudioBinauralInternal;
+        using Internal      = AudioBinauralFilterInternal;
         const float32 angle = MathUtil::clamp( incidenceRadians, 0.0f, MathUtil::kPi );
         const float32 alpha = ( 1.0f + Internal::kMinAlpha * 0.5f ) + ( 1.0f - Internal::kMinAlpha * 0.5f ) * MathUtil::cos( angle / Internal::kMinAlphaAngleRadians * MathUtil::kPi );
         // H(s) = (β + α·s) / (β + s), β = 2ω₀ = 2c/a 를 쌍선형 변환(s = K(1 − z⁻¹)/(1 + z⁻¹), K = 2·fs)한다.
@@ -81,8 +81,8 @@ namespace sw
     {
         // 방위: 앞 0, 오른쪽 +π/2. 오른쪽 귀 축은 +π/2, 왼쪽 귀 축은 −π/2 다.
         const float32 azimuth     = MathUtil::atan2( direction._right, direction._front );
-        const float32 leftAngle   = AudioBinauralInternal::computeAngleBetween( azimuth, -MathUtil::kHalfPi );
-        const float32 rightAngle  = AudioBinauralInternal::computeAngleBetween( azimuth, MathUtil::kHalfPi );
+        const float32 leftAngle   = AudioBinauralFilterInternal::computeAngleBetween( azimuth, -MathUtil::kHalfPi );
+        const float32 rightAngle  = AudioBinauralFilterInternal::computeAngleBetween( azimuth, MathUtil::kHalfPi );
         _left._targetDelayFrames  = computeDelayFrames( leftAngle );
         _right._targetDelayFrames = computeDelayFrames( rightAngle );
         computeShadow( leftAngle, _left );
@@ -98,7 +98,7 @@ namespace sw
 
     void AudioBinauralFilter::process( const float32* pSource, uint32 frameCount, float32* pOutLeft, float32* pOutRight )
     {
-        using Internal           = AudioBinauralInternal;
+        using Internal           = AudioBinauralFilterInternal;
         const float32 invFrames  = frameCount > 0 ? 1.0f / static_cast<float32>( frameCount ) : 0.0f;
         const float32 leftStep   = ( _left._targetDelayFrames - _left._delayFrames ) * invFrames;
         const float32 rightStep  = ( _right._targetDelayFrames - _right._delayFrames ) * invFrames;

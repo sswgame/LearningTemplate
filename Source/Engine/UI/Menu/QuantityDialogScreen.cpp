@@ -23,7 +23,7 @@ namespace sw
     }
 
     QuantityDialogScreen::QuantityDialogScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
-        : AnswerDialogScreen{ desc, std::move( root ) }
+        : ModalDialogScreen{ desc, std::move( root ) }
         , _viewModel{}
         , _onResult{}
         , _maxCount{ 1 }
@@ -81,7 +81,7 @@ namespace sw
 
     void QuantityDialogScreen::onTick( float32 deltaSeconds )
     {
-        AnswerDialogScreen::onTick( deltaSeconds );
+        ModalDialogScreen::onTick( deltaSeconds );
         _viewModel.setCount( getCount() );
     }
 

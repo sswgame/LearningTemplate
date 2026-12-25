@@ -7,7 +7,7 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
-#include "Engine/Rendering/Renderer/Frame/Resource/TransientTextureLeases.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/SharedTransientTexturePool.h"
 
 namespace sw
 {
@@ -21,15 +21,15 @@ namespace sw
         , _outputWidth{ 0 }
         , _outputHeight{ 0 }
         , _heap{ 0 }
-        , _pLeases{ nullptr }
+        , _pSharedPool{ nullptr }
     {
     }
 
-    void TransientAttachmentPool::setLeases( TransientTextureLeases* pLeases )
+    void TransientAttachmentPool::setSharedPool( SharedTransientTexturePool* pSharedPool )
     {
-        SW_ASSERT( _mapAttachment.empty() || _pLeases == pLeases );
+        SW_ASSERT( _mapAttachment.empty() || _pSharedPool == pSharedPool );
         if ( _mapAttachment.empty() )
-            _pLeases = pLeases;
+            _pSharedPool = pSharedPool;
     }
 
     RHITextureDesc TransientAttachmentPool::makeTextureDesc( RHIFormat format, bool bDepth, const RHIAttachmentOps& ops, uint32 width, uint32 height, bool bUnorderedAccess )
@@ -85,10 +85,10 @@ namespace sw
     }
 
     bool TransientAttachmentPool::allocate( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, bool bDepth, const RHIAttachmentOps& ops, RenderResolutionSpace space,
-                                            uint32 resolutionDivisor, bool bUnorderedAccess, bool bLeased )
+                                            uint32 resolutionDivisor, bool bUnorderedAccess, bool bShareable )
     {
         Attachment* const pAttachment = createSized( pDevice, name, format, bDepth, ops, computeScaledExtent( getExtent( space, true ), resolutionDivisor ),
-                                                     computeScaledExtent( getExtent( space, false ), resolutionDivisor ), bUnorderedAccess, bLeased );
+                                                     computeScaledExtent( getExtent( space, false ), resolutionDivisor ), bUnorderedAccess, bShareable );
         if ( pAttachment == nullptr )
             return false;
         pAttachment->_bViewSized = 1;
@@ -97,13 +97,13 @@ namespace sw
     }
 
     bool TransientAttachmentPool::allocateSized( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, bool bDepth, const RHIAttachmentOps& ops, uint32 width,
-                                                 uint32 height, bool bUnorderedAccess, bool bLeased )
+                                                 uint32 height, bool bUnorderedAccess, bool bShareable )
     {
-        return createSized( pDevice, name, format, bDepth, ops, width, height, bUnorderedAccess, bLeased ) != nullptr;
+        return createSized( pDevice, name, format, bDepth, ops, width, height, bUnorderedAccess, bShareable ) != nullptr;
     }
 
     TransientAttachmentPool::Attachment* TransientAttachmentPool::createSized( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, bool bDepth, const RHIAttachmentOps& ops,
-                                                                               uint32 width, uint32 height, bool bUnorderedAccess, bool bLeased )
+                                                                               uint32 width, uint32 height, bool bUnorderedAccess, bool bShareable )
     {
         if ( pDevice == nullptr )
             return nullptr;
@@ -113,19 +113,19 @@ namespace sw
 
         const RHITextureDesc desc = makeTextureDesc( format, bDepth, ops, width, height, bUnorderedAccess );
         // 지난 프레임 내용을 잇는 첨부는 빌리지 않는다 — 같은 서술의 다른 뷰가 덮고, 다음 프레임에 그 뷰의 그림을 이어 그린다.
-        const bool bCanLease = bLeased && ops.usesPreviousFrameContent() == false;
-        if ( bCanLease && _pLeases != nullptr )
+        const bool bCanShare = bShareable && ops.usesPreviousFrameContent() == false;
+        if ( bCanShare && _pSharedPool != nullptr )
         {
-            const uint32 leaseIndex = _pLeases->lease( *pDevice, desc, this, name.c_str() );
-            if ( leaseIndex == constant::invalid_index::kUint32 )
+            const uint32 sharedIndex = _pSharedPool->allocate( *pDevice, desc, this, name.c_str() );
+            if ( sharedIndex == constant::invalid_index::kUint32 )
             {
                 if ( pDevice->isDeviceLost() == false ) // 잃은 장치에서 못 만든 것은 손실의 결과다(손실은 RHI 가 한 번 알렸다)
                     SW_LOG_WARNING_ID( "TransientAttachmentPool.FailedAllocateTransient", "Failed to allocate transient '%#'", name.c_str() );
                 return nullptr;
             }
-            const RHITextureSlot& leased = _pLeases->get( leaseIndex );
-            Attachment            attachment{ leased._texture, leased._srv, leased._uav, desc._width, desc._height, format, ops };
-            attachment._leaseIndex = leaseIndex;
+            const RHITextureSlot& sharedSlot = _pSharedPool->get( sharedIndex );
+            Attachment            attachment{ sharedSlot._texture, sharedSlot._srv, sharedSlot._uav, desc._width, desc._height, format, ops };
+            attachment._sharedIndex = sharedIndex;
             return &_mapAttachment.emplace( name, attachment ).first->second;
         }
         const RHITextureHandle handle = pDevice->createTexture( RHIResourceCreateKey{}, desc );
@@ -276,7 +276,7 @@ namespace sw
             for ( auto& [name, attachment] : _mapAttachment )
             {
                 releaseAttachment( pDevice, attachment );
-                attachment._leaseIndex = constant::invalid_index::kUint32; // 돌려줬다 — 아래 clear 가 다시 돌려주지 않는다
+                attachment._sharedIndex = constant::invalid_index::kUint32; // 돌려줬다 — 아래 clear 가 다시 돌려주지 않는다
             }
             // 놓인 텍스처가 각자 힙을 붙든다(미룬 파괴가 끝날 때까지) — 핸들은 텍스처 뒤에 바로 놓아도 된다.
             if ( _heap != nullptr )
@@ -290,9 +290,9 @@ namespace sw
         // 별칭은 주인의 텍스처 · SRV 를 빌렸다 — 주인이 한 번만 놓는다.
         if ( attachment._aliasOwner.empty() == false )
             return;
-        if ( attachment._leaseIndex != constant::invalid_index::kUint32 )
+        if ( attachment._sharedIndex != constant::invalid_index::kUint32 )
         {
-            _pLeases->release( pDevice, attachment._leaseIndex, this );
+            _pSharedPool->release( pDevice, attachment._sharedIndex, this );
             return;
         }
         if ( pDevice == nullptr )
@@ -312,8 +312,8 @@ namespace sw
         // 디바이스 없이 잊는 길이다 — 빌린 텍스처도 풀에서 잊어야 다음 디바이스에서 옛 핸들을 빌려 주지 않는다.
         for ( const auto& [name, attachment] : _mapAttachment )
         {
-            if ( attachment._aliasOwner.empty() && attachment._leaseIndex != constant::invalid_index::kUint32 )
-                _pLeases->release( nullptr, attachment._leaseIndex, this );
+            if ( attachment._aliasOwner.empty() && attachment._sharedIndex != constant::invalid_index::kUint32 )
+                _pSharedPool->release( nullptr, attachment._sharedIndex, this );
         }
         _mapAttachment.clear();
         _mapForward.clear();

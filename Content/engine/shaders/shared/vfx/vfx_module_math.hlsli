@@ -121,7 +121,7 @@ struct VFXModuleMath
     static VFXModuleVector computeBounceVelocity( VFXModuleVector velocity, VFXModuleVector normal, float restitution, float friction );
 
     // --- 힘장 · 바람 ---
-    /// 힘장 안 깊이([0, 1])입니다. 밖이면 -1. `ZoneVolumeComponent::sampleInWorld` 와 같은 정의다.
+    /// 힘장 안 깊이([0, 1])입니다. 밖이면 -1. `ZoneVolumeComponent::trySampleInWorld` 와 같은 정의다.
     static float computeFieldDepth( VFXForceField field, VFXModuleVector position );
     /// 그 자리의 방향(길이 1 또는 0)입니다. 중심으로 · 회전은 수평, 방사형 바깥은 3 차원이다.
     static VFXModuleVector computeFieldDirection( VFXForceField field, VFXModuleVector position );

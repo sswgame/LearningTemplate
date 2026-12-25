@@ -75,7 +75,7 @@ namespace sw
 
     bool HoldingCellComponent::jail( CustodyState& custody, GameObject& prisoner )
     {
-        if ( custody.findStage( prisoner.getObjectID() ) != CustodyStage::Arrested )
+        if ( custody.findStage( prisoner.getObjectID() ) != CustodyPhase::Arrested )
             return false;
         Inventory* const pBag    = HoldingCellComponentInternal::findBag( prisoner );
         Inventory* const pLocker = HoldingCellComponentInternal::findBag( getOwner() );

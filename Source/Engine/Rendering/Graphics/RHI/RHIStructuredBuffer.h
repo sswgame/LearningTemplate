@@ -93,7 +93,7 @@ namespace sw
         static constexpr uint32 kMaxUploadRegionCount = 256;
 
         /** @brief 바뀐 바이트 @p dirtyBytes 가 전체 @p byteSize 에서 그 1/`kFullUploadFraction` 을 뺀 것 이상이면 조각을 만들지 않고 전체를 올립니다. */
-        static bool isFullUploadBytes( uint64 dirtyBytes, uint64 byteSize ) { return dirtyBytes >= byteSize - byteSize / kFullUploadFraction; }
+        static bool shouldUploadWhole( uint64 dirtyBytes, uint64 byteSize ) { return dirtyBytes >= byteSize - byteSize / kFullUploadFraction; }
         /** @brief 원본 · 목적 오프셋이 같은 두 조각 사이가 @p gapBytes 이하면 @p inoutLast 를 @p region 끝까지 늘리고 true 입니다. @p region 은 @p inoutLast 보다 앞서 시작하지 않는다. */
         static bool mergeDirtyRegion( RHIBufferCopyRegion& inoutLast, const RHIBufferCopyRegion& region, uint64 gapBytes );
         /** @brief 목적 오름차순으로 조각을 모을 때, 마지막 조각과 `kDirtyMergeGapBytes` 이하로 가까우면 붙입니다. 흩어진 대량 변경이 긴 목록이 되어 정렬되지 않게 만들 때 붙인다. */
@@ -120,11 +120,11 @@ namespace sw
         /**
          * @brief 지난번에 올린 배열과 이번 배열을 버퍼 원소 크기 단위로 견주어 바뀐 구간만 올립니다(`collectChangedRegions` 뒤 `uploadDirtyRegions`). 결과는 `uploadDirtyRegions` 와 같다.
          * @param pAlwaysRegion 두 배열이 같아도 올릴 조각입니다(GPU 가 덮어써 견줄 수 없는 칸). 없거나 0 바이트면 더하지 않는다.
-         * @param scratchListRegion 조각을 모으는 임시 목록입니다(앞 내용은 지운다).
+         * @param listScratchListRegion 조각을 모으는 임시 목록입니다(앞 내용은 지운다).
          * @param outUploadedBytes 올린 조각의 바이트 합입니다(업로드 계측).
          */
         [[nodiscard]] RHISubmitResult uploadChangedRegions( const RHIUploadPhase& phase, const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount,
-                                                            const RHIBufferCopyRegion* pAlwaysRegion, vector<RHIBufferCopyRegion>& scratchListRegion, uint32& outUploadedBytes ) const;
+                                                            const RHIBufferCopyRegion* pAlwaysRegion, vector<RHIBufferCopyRegion>& listScratchListRegion, uint32& outUploadedBytes ) const;
 
         /** @brief 뷰를 등록 해제하고 버퍼를 지웁니다. 여러 번 불러도 안전합니다. */
         void release( IRHIDevice* pDevice );

@@ -40,16 +40,16 @@ namespace sw
         {
             /** @brief `describeType` 의 인자 목록입니다. `타입 이름 = 기본값` 형태입니다. */
             template <typename TBuilder>
-            static void appendParameterList( TBuilder& out, const vector<FunctionParameterInfo>& listParameter )
+            static void appendParameterList( TBuilder& outValue, const vector<FunctionParameterInfo>& listParameter )
             {
                 for ( size_t paramIndex = 0; paramIndex < listParameter.size(); ++paramIndex )
                 {
                     const FunctionParameterInfo& parameter = listParameter[paramIndex];
-                    out.appendFormat( "%#%#", paramIndex == 0 ? "" : ", ", parameter._typeName.c_str() );
+                    outValue.appendFormat( "%#%#", paramIndex == 0 ? "" : ", ", parameter._typeName.c_str() );
                     if ( parameter._name.empty() == false )
-                        out.appendFormat( " %#", parameter._name.c_str() );
+                        outValue.appendFormat( " %#", parameter._name.c_str() );
                     if ( parameter.hasDefaultValue() )
-                        out.appendFormat( " = %#", parameter._defaultValue.c_str() );
+                        outValue.appendFormat( " = %#", parameter._defaultValue.c_str() );
                 }
             }
 
@@ -60,8 +60,8 @@ namespace sw
              *          같은 값을 가리키는 별칭은 괜찮다. 세 테이블(값 → 이름, 이름 → 값, 옛 이름 리다이렉트)을 모두 본다. 대소문자만 다른 두 이름은 intern 에서 한 이름이 되어 이름 → 값 테이블에는
              *          하나만 남고(뒤의 값이 이긴다), 값 → 이름 테이블에서만 두 값이 같은 이름을 가리킨다.
              */
-            [[nodiscard]] static bool tryFindNameHashClash( const EnumInfo& info, hashed_string& outFirstName, int64& outFirstValue, hashed_string& outSecondName,
-                                                            int64& outSecondValue )
+            [[nodiscard]] static bool tryGetNameHashClash( const EnumInfo& info, hashed_string& outFirstName, int64& outFirstValue, hashed_string& outSecondName,
+                                                           int64& outSecondValue )
             {
                 unordered_map<uint32, pair<hashed_string, int64>> mapHashToName;
                 const auto                                        isClash = [&]( const hashed_string& name, int64 value ) -> bool
@@ -205,14 +205,14 @@ namespace sw
         void forceLinkBuiltinTypes();
     } // namespace generated
 
-    struct TypeRegistry::TypeRootSet
+    struct TypeRegistry::TypeInvalidationRoots
     {
         unordered_set<const TypeInfo*> _uniqueType;
     };
 
     TypeRegistry::TypeRegistry()
         : _bAllModuleTypesRegistered{ false }
-        , _pBatchRoot{ make_unique<TypeRootSet>() }
+        , _pBatchRoot{ make_unique<TypeInvalidationRoots>() }
     {
         generated::forceLinkBuiltinTypes();
     }
@@ -371,7 +371,7 @@ namespace sw
         }
         else
         {
-            collectAffectedLocked( TypeRootSet{ { pRegistered } }, listAffected );
+            collectAffectedLocked( TypeInvalidationRoots{ { pRegistered } }, listAffected );
             relinkAffectedLocked( listAffected );
         }
 
@@ -437,7 +437,7 @@ namespace sw
         hashed_string       clashSecond;
         int64               clashFirstValue{ 0 };
         int64               clashSecondValue{ 0 };
-        const bool          bNameClash = ReflectionInternal::tryFindNameHashClash( info, clashFirst, clashFirstValue, clashSecond, clashSecondValue );
+        const bool          bNameClash = ReflectionInternal::tryGetNameHashClash( info, clashFirst, clashFirstValue, clashSecond, clashSecondValue );
         const hashed_string enumName   = info._fullyQualifiedName;
         const hashed_string shortName  = info._name;
 
@@ -582,7 +582,7 @@ namespace sw
         return bIncludeDead || it->second->isAlive() ? it->second.get() : nullptr;
     }
 
-    void TypeRegistry::collectAffectedLocked( const TypeRootSet& roots, vector<TypeInfo*>& outListType ) const
+    void TypeRegistry::collectAffectedLocked( const TypeInvalidationRoots& roots, vector<TypeInfo*>& outListType ) const
     {
         const unordered_set<const TypeInfo*>& uniqueRoot = roots._uniqueType;
         if ( uniqueRoot.empty() )
@@ -835,7 +835,7 @@ namespace sw
         hashed_string            hashModule( moduleName.data(), static_cast<uint32>( moduleName.size() ) );
 
         // 내려가는 타입의 자손(다른 모듈)을 묘비로 바꾸기 전에 찾는다 — 그 자손만 상속 캐시(내려가는 모듈의 접근자를 가리킨다)를 버리고 다시 짓는다.
-        TypeRootSet                     unloading;
+        TypeInvalidationRoots           unloading;
         unordered_set<const TypeInfo*>& uniqueUnloading = unloading._uniqueType;
         for ( [[maybe_unused]] const auto& [fqn, pInfo] : _mapFqnToClassType )
         {
@@ -976,7 +976,7 @@ namespace sw
         }
         else
         {
-            collectAffectedLocked( TypeRootSet{ { &stored } }, listAffected );
+            collectAffectedLocked( TypeInvalidationRoots{ { &stored } }, listAffected );
             relinkAffectedLocked( listAffected );
         }
         lock.unlock();

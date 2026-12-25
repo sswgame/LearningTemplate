@@ -59,7 +59,7 @@ def read_guard_rules(table: dict, rule_file: Path, target_folder_file: Path) -> 
     return map_rule
 
 
-def is_under_prefix(header: str, prefix: str) -> bool:
+def _is_under_prefix(header: str, prefix: str) -> bool:
     """@p header 가 @p prefix 폴더 안이거나 @p prefix 그 파일이면 참이다(`[guard]` 줄은 폴더도, 헤더 한 장도 된다)."""
     return header == prefix or header.startswith(prefix + "/")
 
@@ -68,10 +68,10 @@ def is_blocked_by(header: str, guard_name: str, prefix: str) -> bool:
     """가드 @p guard_name 의 접두어 @p prefix 가 @p header 를 막는가. 서버가 짓지 않는 엔진 폴더의 `Interface/` 는 서버도 짓는다(CMake `ExcludedSources.cmake` 와 같은 판정)."""
     if guard_name == "serverbuild" and prefix.startswith("Engine/") and header.startswith(f"{prefix}/{INTERFACE_FOLDER}/"):
         return False
-    return is_under_prefix(header, prefix)
+    return _is_under_prefix(header, prefix)
 
 
-def is_under_folder_name(header: str, set_folder_name: set[str]) -> bool:
+def _is_under_folder_name(header: str, set_folder_name: set[str]) -> bool:
     """@p header 의 폴더 마디 중 하나가 @p set_folder_name 에 있으면 참이다(파일 이름은 보지 않는다)."""
     return any(segment in set_folder_name for segment in header.split("/")[:-1])
 
@@ -92,12 +92,12 @@ def make_manifest(path: str, name: str, kind: str, list_dependency: Sequence[str
                           tuple(list_dependency), (), ())
 
 
-def get_guard_name(module: ModuleManifest) -> str:
+def _get_guard_name(module: ModuleManifest) -> str:
     """모듈별 가드 이름 — 게임은 이름이 모두 SWGame 이라 `Game/Samples/<폴더>` 의 폴더 이름으로 가른다."""
     return f"SWGame_{module.folder.rsplit('/', 1)[-1]}" if module.kind == "Game" else module.name
 
 
-def compute_closure(module: ModuleManifest, map_by_name: dict[str, ModuleManifest]) -> set[str]:
+def _compute_closure(module: ModuleManifest, map_by_name: dict[str, ModuleManifest]) -> set[str]:
     """@p module 이 볼 수 있는 모듈 폴더 — 자기와 `_listDependency` 의 전이 폐쇄. 없는 모듈은 매니페스트 해석(`sw_resolve_module_manifests`)이 멈추므로 여기서는 건너뛴다."""
     set_name = collect_dependency_closure(module.list_dependency, map_by_name, include_kit_pairs=False)
     return {module.folder} | {map_by_name[name].folder for name in set_name if name in map_by_name}
@@ -109,10 +109,10 @@ def collect_header_owners(list_header: Sequence[str], list_module: list[ModuleMa
     return {header: owner for header in list_header if (owner := find_owner(header, list_folder)) is not None}
 
 
-def collect_module_closures(list_module: list[ModuleManifest]) -> dict[str, set[str]]:
+def _collect_module_closures(list_module: list[ModuleManifest]) -> dict[str, set[str]]:
     """모듈별 가드 이름(`module/<이름>`) → 그 모듈이 보는 모듈 폴더."""
     map_by_name = {module.name: module for module in list_module if module.kind != "Game"}
-    return {f"{MODULE_GUARD_GROUP}/{get_guard_name(module)}": compute_closure(module, map_by_name) for module in list_module if module.kind in MODULE_KINDS}
+    return {f"{MODULE_GUARD_GROUP}/{_get_guard_name(module)}": _compute_closure(module, map_by_name) for module in list_module if module.kind in MODULE_KINDS}
 
 
 def collect_guards(source_dir: Path, map_rule: dict[str, list[str]], map_allow: dict[str, list[str]], map_folder: dict[str, list[str]],
@@ -140,9 +140,9 @@ def collect_guards(source_dir: Path, map_rule: dict[str, list[str]], map_allow: 
         set_allowed = set(map_allow.get(guard_name, []))
         set_folder_name = set(map_folder.get(guard_name, []))
         map_guard[guard_name] = [header for header in list_header
-                                 if (any(is_blocked_by(header, guard_name, prefix) for prefix in list_prefix) or is_under_folder_name(header, set_folder_name)) and header not in set_allowed]
+                                 if (any(is_blocked_by(header, guard_name, prefix) for prefix in list_prefix) or _is_under_folder_name(header, set_folder_name)) and header not in set_allowed]
     map_owner = collect_header_owners(list_header, list_module)
-    for guard_name, set_visible in collect_module_closures(list_module).items():
+    for guard_name, set_visible in _collect_module_closures(list_module).items():
         map_guard[guard_name] = sorted(header for header, owner in map_owner.items() if owner not in set_visible)
     return map_guard
 
@@ -152,7 +152,7 @@ def collect_dev_allow_headers(map_rule: dict[str, list[str]], map_dev_allow: dic
     list_stale = [f"{guard_name}: {prefix}" for guard_name, list_prefix in map_dev_allow.items() for prefix in list_prefix if prefix not in map_rule.get(guard_name, [])]
     if list_stale:
         raise ConfigError(rule_file, f"[devAllow] 에 가드가 막지 않는 접두어: {', '.join(sorted(list_stale))} — 표에서 지우세요")
-    return {guard_name: [header for header in map_guard[guard_name] if any(is_under_prefix(header, prefix) for prefix in list_prefix)]
+    return {guard_name: [header for header in map_guard[guard_name] if any(_is_under_prefix(header, prefix) for prefix in list_prefix)]
             for guard_name, list_prefix in sorted(map_dev_allow.items())}
 
 
@@ -175,7 +175,7 @@ class TargetRules:
             relative = f"{TEST_FRAMEWORK_FOLDER}/{path.removeprefix(TEST_FRAMEWORK_ROOT)}"
         module = next((module for module in self.list_module if relative.startswith(module.folder + "/")), None)
         if module is not None and module.kind in MODULE_KINDS:
-            list_guard = [module.kind.lower(), f"{MODULE_GUARD_GROUP}/{get_guard_name(module)}"]
+            list_guard = [module.kind.lower(), f"{MODULE_GUARD_GROUP}/{_get_guard_name(module)}"]
         else:
             guard_name = next((guard for folder, guard in self.list_target_folder if relative.startswith(folder + "/")), None)
             if guard_name is None:
@@ -188,7 +188,7 @@ class TargetRules:
             if config_guard == "clientbuild" and b_dev_file:
                 continue   # 클라이언트 구성은 배포뿐이라 테스트 · `Dev/` 를 짓지 않는다
             b_excluded = (any(is_blocked_by(relative, config_guard, prefix) for prefix in (*self.map_rule[config_guard], *self.map_not_built[config_guard]))
-                          or is_under_folder_name(relative, set(self.map_folder.get(config_guard, []))))
+                          or _is_under_folder_name(relative, set(self.map_folder.get(config_guard, []))))
             if not b_excluded and (module is None or target in module.list_target):
                 list_guard.append(config_guard)
         key = (tuple(list_guard), b_dev_file)
@@ -234,7 +234,7 @@ def extract_includes(text: str) -> list[str]:
     return [generated if include.endswith(GENERATED_INLINE_SUFFIX) else include for include in list_include]
 
 
-def resolve_include(path: str, include: str, set_denied: set[str], set_file: set[str]) -> str | None:
+def _resolve_include(path: str, include: str, set_denied: set[str], set_file: set[str]) -> str | None:
     """저장소 기준 @p path 의 `#include "include"` 가 가리키는 저장소 파일. 저장소에 없는 ImGui 계열 헤더는 잎 노드, 그 밖(생성 헤더 · 바깥 헤더)은 None."""
     if include.endswith(GENERATED_INLINE_SUFFIX):   # 글을 읽지 않고 include 글만 준 호출자(테스트)는 타입이 있는 쪽으로 본다
         include = GENERATED_INLINE_TYPE_INCLUDE
@@ -246,7 +246,7 @@ def resolve_include(path: str, include: str, set_denied: set[str], set_file: set
     return IMGUI_HEADER_NODE if IMGUI_INCLUDE.search(include) else None
 
 
-def compute_reach_masks(map_edge: Mapping[str, Sequence[str]], map_bit: Mapping[str, int]) -> dict[str, int]:
+def _compute_reach_masks(map_edge: Mapping[str, Sequence[str]], map_bit: Mapping[str, int]) -> dict[str, int]:
     """파일 → include 를 따라 닿는 파일의 비트 마스크. include 가드가 끊는 상호 include 는 강한 연결 요소로 묶는다(Tarjan)."""
     map_mask: dict[str, int] = {}
     map_order: dict[str, int] = {}
@@ -292,7 +292,7 @@ def compute_reach_masks(map_edge: Mapping[str, Sequence[str]], map_bit: Mapping[
     return map_mask
 
 
-def find_route(start: str, map_edge: Mapping[str, Sequence[str]], set_denied_path: set[str]) -> list[str]:
+def _find_route(start: str, map_edge: Mapping[str, Sequence[str]], set_denied_path: set[str]) -> list[str]:
     """@p start 에서 막힌 파일까지의 가장 짧은 include 사슬(막힌 파일에 닿는 것을 아는 자리에서 부른다)."""
     map_parent: dict[str, str] = {start: ""}
     list_queue = [start]
@@ -331,10 +331,10 @@ def find_target_problems(map_include: Mapping[str, Sequence[str]], rules: Target
                 map_layer_name[path] = list_layer_name
     map_edge = {path: [target for include in list_include
                        if not (include == PCH_ENTRY and layers and layers.has_layer_pch(path))
-                       and (target := resolve_include(path, include, map_denied.get(path, ((), set()))[1], set_file)) is not None]
+                       and (target := _resolve_include(path, include, map_denied.get(path, ((), set()))[1], set_file)) is not None]
                 for path, list_include in map_include.items()}
     map_bit = {path: index for index, path in enumerate(sorted(set_file | {target for list_target in map_edge.values() for target in list_target}))}
-    map_mask = compute_reach_masks(map_edge, map_bit)
+    map_mask = _compute_reach_masks(map_edge, map_bit)
     map_denied_mask: dict[tuple[frozenset[str], tuple[str, ...]], tuple[set[str], int]] = {}   # (타깃이 막는 헤더, 층 가드) → (막는 파일, 마스크)
     map_hit: dict[tuple[str, str], list[tuple[list[str], tuple[str, ...], tuple[str, ...]]]] = {}
     for path in sorted(map_denied.keys() | map_layer_name.keys()):
@@ -347,7 +347,7 @@ def find_target_problems(map_include: Mapping[str, Sequence[str]], rules: Target
         set_path, mask = map_denied_mask[key]
         if not map_mask.get(path, 0) & mask:
             continue
-        route = find_route(path, map_edge, set_path)
+        route = _find_route(path, map_edge, set_path)
         map_hit.setdefault((route[-2], route[-1]), []).append((route, list_guard, list_layer_name))
     for (_, header), list_hit in sorted(map_hit.items()):
         route, list_guard, list_layer_name = min(list_hit, key=lambda hit: (len(hit[0]), hit[0][0]))

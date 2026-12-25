@@ -67,7 +67,7 @@ namespace sw
          */
         static void appendLODRules( const ResolvedPart& part, const MeshMergePart& merge, vector<CharacterLODSectionRule>& inoutListRule );
         /**
-         * @brief 조각들(몸이 먼저)을 구간 있는 메시 하나로 합치고 낮은 상세 단계를 만듭니다(`CharacterMeshUtil::mergeMeshes` · `CharacterLODSettings::buildLODs`).
+         * @brief 조각들(몸이 먼저)을 구간 있는 메시 하나로 합치고 낮은 상세 단계를 만듭니다(`CharacterMeshUtil::mergeMeshes` · `CharacterLODSettings::populateLODs`).
          * @details LOD 를 만들지 못하면 오류를 남기고 LOD 0 만 가진 메시를 돌려준다(그려지기는 한다). 씬 · 서브시스템을 보지 않아 워커에서 부른다.
          * @return 합치지 못하면 까닭(`mergeMeshes` 의 글)을 담은 오류입니다.
          */

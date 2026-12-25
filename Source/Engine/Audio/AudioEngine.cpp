@@ -130,7 +130,7 @@ namespace sw
 
     void AudioEngine::shutdown()
     {
-        _audioThread.assumeHeld(); // 믹스를 도는 오디오 스레드에서, 또는 그 스레드를 멈춘 뒤(종료) 불린다
+        _audioThread.assertHeld(); // 믹스를 도는 오디오 스레드에서, 또는 그 스레드를 멈춘 뒤(종료) 불린다
         if ( _bInitialized.exchange( false, std::memory_order_acq_rel ) == false )
             return;
         // 쌓인 명령과 반납 객체를 버린다 — 오디오 스레드가 멈춘 뒤라(위 역할) 두 큐의 소비자 · 생산자 쪽을 이 스레드가 함께 맡아도 된다.
@@ -187,7 +187,7 @@ namespace sw
         if ( layout == _layout )
             return true;
         // 밀린 명령(옛 레이아웃으로 만든 그래프 교체 포함)을 먼저 적용한다. 장치가 닫혀 있어 오디오 스레드가 없으므로 여기서 불러도 된다.
-        _gameThread.assumeHeld();
+        _gameThread.assertHeld();
         submitStagedCommands();
         applyCommands();
         shared_ptr<AudioMixer> pMixer = make_shared<AudioMixer>();
@@ -259,7 +259,7 @@ namespace sw
         {
             for ( const AudioClipEntry& clip : event._listClip )
             {
-                _clipStore.requestClip( clip._path.key() );
+                _clipStore.requestClip( clip._path.getKey() );
             }
         }
         Command command   = Command::make( CommandKind::SetLibrary );
@@ -417,7 +417,7 @@ namespace sw
         pushCommand( std::move( command ) );
     }
 
-    AudioPlayingID AudioEngine::postEvent( const hashed_string& eventName, AudioEmitterID emitterID )
+    SoundPlayingID AudioEngine::postEvent( const hashed_string& eventName, AudioEmitterID emitterID )
     {
         // 라이브러리를 참조한 채 잠금을 푼다. 다른 스레드가 그 사이에 언로드해도 설명자는 살아 있다.
         const AudioEventDef*                pEvent = nullptr;
@@ -434,11 +434,11 @@ namespace sw
         if ( pEvent == nullptr )
         {
             SW_LOG_ERROR_ID( "AudioEngine.UnknownAudioEvent", "Unknown audio event '%#'", eventName.c_str() );
-            return AudioPlayingID{};
+            return SoundPlayingID{};
         }
         for ( const AudioClipEntry& clip : pEvent->_listClip )
         {
-            _clipStore.requestClip( clip._path.key() );
+            _clipStore.requestClip( clip._path.getKey() );
         }
 
         Command command    = Command::make( CommandKind::PostEvent );
@@ -447,10 +447,10 @@ namespace sw
         return pushCommand( std::move( command ) );
     }
 
-    AudioPlayingID AudioEngine::playClip( const hashed_string& path, const hashed_string& bus, const AudioClipPlayParams& params )
+    SoundPlayingID AudioEngine::playClip( const hashed_string& path, const hashed_string& bus, const AudioClipPlayParams& params )
     {
         if ( path.empty() )
-            return AudioPlayingID{};
+            return SoundPlayingID{};
         _clipStore.requestClip( path );
         Command command     = Command::make( CommandKind::PlayClip );
         command._path       = path;
@@ -459,7 +459,7 @@ namespace sw
         return pushCommand( std::move( command ) );
     }
 
-    void AudioEngine::stop( AudioPlayingID playingID, Duration fadeSeconds )
+    void AudioEngine::stop( SoundPlayingID playingID, Duration fadeSeconds )
     {
         Command command    = Command::make( CommandKind::Stop );
         command._playingID = playingID;
@@ -480,7 +480,7 @@ namespace sw
         pushCommand( Command::make( CommandKind::StopAll ) );
     }
 
-    void AudioEngine::setPaused( AudioPlayingID playingID, bool bPaused )
+    void AudioEngine::setPaused( SoundPlayingID playingID, bool bPaused )
     {
         Command command    = Command::make( CommandKind::SetPaused );
         command._playingID = playingID;
@@ -509,21 +509,21 @@ namespace sw
         return instance._busIndex.has_value() && isBusHeldByGamePause( *instance._busIndex );
     }
 
-    AudioPlayingID AudioEngine::startMusic( shared_ptr<const AudioMusicDef> pMusic, Duration fadeSeconds )
+    SoundPlayingID AudioEngine::startMusic( shared_ptr<const AudioMusicDef> pMusic, Duration fadeSeconds )
     {
         // 코드로 만든 설명자도 파일과 같은 검사를 거친다 — 믹서 · 이벤트 라이브러리 입구와 같고, 오디오 스레드는 곡선에 키가 있다고 믿고 읽는다.
         if ( pMusic == nullptr || ValidationContext::validateAndReport( *pMusic, "music" ) == false )
-            return AudioPlayingID{};
+            return SoundPlayingID{};
         for ( const AudioMusicSegmentDef& segment : pMusic->_listSegment )
         {
             for ( const AudioMusicLayerDef& layer : segment._listLayer )
             {
-                _clipStore.requestClip( layer._path.key() );
+                _clipStore.requestClip( layer._path.getKey() );
             }
         }
         for ( const AudioMusicTransitionDef& transition : pMusic->_listTransition )
         {
-            _clipStore.requestClip( transition._stinger.key() );
+            _clipStore.requestClip( transition._stinger.getKey() );
         }
         Command command = Command::make( CommandKind::StartMusic );
         command._pMusic = std::move( pMusic );
@@ -668,7 +668,7 @@ namespace sw
         pushCommand( std::move( command ) );
     }
 
-    bool AudioEngine::isPlaying( AudioPlayingID playingID ) const
+    bool AudioEngine::isPlaying( SoundPlayingID playingID ) const
     {
         if ( playingID.isValid() == false )
             return false;
@@ -692,15 +692,15 @@ namespace sw
         return bClipOrEvent || _type == CommandKind::StartMusic;
     }
 
-    AudioPlayingID AudioEngine::pushCommand( Command&& command )
+    SoundPlayingID AudioEngine::pushCommand( Command&& command )
     {
         // id 는 대기 목록에 넣는 잠금 안에서 매긴다. 대기 목록은 순서 그대로 큐에 들어가므로 큐 순서와 id 순서가 같다 — "아직 처리되지 않은 id" 판정(`isPlaying`)이 맞다.
-        AudioPlayingID playingID;
+        SoundPlayingID playingID;
         {
             ScopedLock<mutex> lock{ _stagingMutex };
             if ( command.startsPlayback() )
             {
-                playingID          = AudioPlayingID{ _playingIDs.allocate() };
+                playingID          = SoundPlayingID{ _playingIDs.allocate() };
                 command._playingID = playingID;
             }
             _listStagedCommand.push_back( std::move( command ) );
@@ -708,7 +708,7 @@ namespace sw
         // 게임 스레드는 바로 큐에 넣는다(지연 없음). 워커(병렬 틱)의 요청은 게임 스레드의 다음 요청이나 프레임(`flushCommands`)에 들어간다. 생산자는 늘 하나다.
         if ( isOnGameThread() )
         {
-            _gameThread.assumeHeld();
+            _gameThread.assertHeld();
             submitStagedCommands();
         }
         return playingID;
@@ -741,7 +741,7 @@ namespace sw
 
     void AudioEngine::flushCommands()
     {
-        _gameThread.assumeHeld();
+        _gameThread.assertHeld();
         submitStagedCommands();
         // 오디오 스레드가 돌려보낸 객체를 여기서 놓는다 — 마지막 참조면 소멸자 · 해제가 게임 스레드에서 돈다.
         RetiredObjects retired;
@@ -799,7 +799,7 @@ namespace sw
 
     void AudioEngine::applyCommands()
     {
-        _audioThread.assumeHeld(); // 믹스를 도는 오디오 스레드에서, 또는 그 스레드를 멈춘 뒤(종료) 불린다
+        _audioThread.assertHeld(); // 믹스를 도는 오디오 스레드에서, 또는 그 스레드를 멈춘 뒤(종료) 불린다
         // 칸 하나로 꺼내 적용한다 — 목록으로 통째로 가져가면 그 목록이 이 스레드에서 자란다(할당).
         while ( _pCommandQueue->dequeue( _applyingCommand ) )
         {
@@ -867,7 +867,7 @@ namespace sw
             }
             case CommandKind::StopEmitter:
             {
-                stopVoices( AudioPlayingID{}, command._emitterID, command._fade );
+                stopVoices( SoundPlayingID{}, command._emitterID, command._fade );
                 break;
             }
             case CommandKind::StopAll:
@@ -1009,7 +1009,7 @@ namespace sw
             }
             case CommandKind::SetMusicSegment:
             {
-                _musicPlayer.setSegment( *this, command._name );
+                _musicPlayer.requestSegment( *this, command._name );
                 break;
             }
             case CommandKind::StopMusic:
@@ -1025,7 +1025,7 @@ namespace sw
         }
     }
 
-    bool AudioEngine::isMusicVoice( const AudioVoiceSlot& slot, AudioPlayingID playingID, int32 segment )
+    bool AudioEngine::isMusicVoice( const AudioVoiceSlot& slot, SoundPlayingID playingID, int32 segment )
     {
         return slot._bInUse && slot._playingID == playingID && ( segment == AudioMusicPlayer::kAnySegment || slot._musicSegment == segment );
     }
@@ -1056,7 +1056,7 @@ namespace sw
         return true;
     }
 
-    void AudioEngine::fadeMusicVoices( AudioPlayingID playingID, int32 segment, uint32 fadeFrames, uint32 delayFrames )
+    void AudioEngine::fadeMusicVoices( SoundPlayingID playingID, int32 segment, uint32 fadeFrames, uint32 delayFrames )
     {
         for ( AudioVoiceSlot& slot : _voicePool )
         {
@@ -1069,7 +1069,7 @@ namespace sw
         }
     }
 
-    void AudioEngine::freeMusicVoices( AudioPlayingID playingID, int32 segment )
+    void AudioEngine::freeMusicVoices( SoundPlayingID playingID, int32 segment )
     {
         for ( AudioVoiceSlot& slot : _voicePool )
         {
@@ -1078,7 +1078,7 @@ namespace sw
         }
     }
 
-    void AudioEngine::stepMusicLayerGains( AudioPlayingID playingID, float32 maxStep, const AudioMusicPlayer& player )
+    void AudioEngine::stepMusicLayerGains( SoundPlayingID playingID, float32 maxStep, const AudioMusicPlayer& player )
     {
         for ( AudioVoiceSlot& slot : _voicePool )
         {
@@ -1091,7 +1091,7 @@ namespace sw
         }
     }
 
-    void AudioEngine::stopVoices( AudioPlayingID playingID, AudioEmitterID emitterID, Duration fadeSeconds )
+    void AudioEngine::stopVoices( SoundPlayingID playingID, AudioEmitterID emitterID, Duration fadeSeconds )
     {
         for ( AudioVoiceSlot& slot : _voicePool )
         {
@@ -1425,7 +1425,7 @@ namespace sw
             stats._instanceCount += instance._bInUse ? 1u : 0u;
         }
 
-        _published.publish( stats, _musicPlayer.makeStatus( _musicFrameCount ), _appliedPlayingID, [this]( vector<AudioPlayingID>& listPlaying ) -> uint32
+        _published.publish( stats, _musicPlayer.makeStatus( _musicFrameCount ), _appliedPlayingID, [this]( vector<SoundPlayingID>& listPlaying ) -> uint32
         {
             uint32 voiceCount = 0;
             for ( const AudioVoiceSlot& slot : _voicePool )
@@ -1803,7 +1803,7 @@ namespace sw
                 break; // 더 낮은 우선순위도 없다 — 버린 수는 게시 상태로 나간다
             pSlot->_playingID        = command._playingID;
             pSlot->_emitterID        = command._emitterID;
-            pSlot->_clipPath         = clip._path.key();
+            pSlot->_clipPath         = clip._path.getKey();
             pSlot->_busName          = event._bus;
             pSlot->_busIndex         = *busIndex;
             pSlot->_attenuationName  = event._attenuation;

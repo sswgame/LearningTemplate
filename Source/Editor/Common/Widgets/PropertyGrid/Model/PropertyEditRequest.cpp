@@ -238,7 +238,7 @@ namespace sw::editor
                     case PropertyEditKind::AddElement:
                     {
                         if ( pSeq != nullptr )
-                            pSeq->addElementDefault( pContainer );
+                            pSeq->addDefaultElement( pContainer );
                         return true;
                     }
                     case PropertyEditKind::ClearElements:
@@ -319,7 +319,7 @@ namespace sw::editor
         return bApplied ? PropertyEditResult::Applied : PropertyEditResult::Rejected;
     }
 
-    bool PropertyEditRequest::tryFindMapKeyText( const PropertyInfo& prop, const void* pContainer, size_t ordinal, string& outKeyText )
+    bool PropertyEditRequest::tryGetMapKeyText( const PropertyInfo& prop, const void* pContainer, size_t ordinal, string& outKeyText )
     {
         const IMapContainerWrapper* pMap = prop._container._wrapper != nullptr ? prop._container._wrapper->asMap() : nullptr;
         if ( pMap == nullptr || pContainer == nullptr )

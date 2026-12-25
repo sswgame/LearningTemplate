@@ -68,7 +68,7 @@ namespace sw
          */
         void update( float32 deltaSeconds, const CameraComponent* pCamera, const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D = nullptr );
         /**
-         * @brief 단계 목록이 부르는 진행입니다(`FlushEnd` — 틱이 옮긴 자리로). 카메라는 매니저의 이번 프레임 게임 카메라(`getFrameCamera`),
+         * @brief 단계 목록이 부르는 진행입니다(`FlushEnd` — 틱이 옮긴 자리로). 카메라는 매니저의 이번 프레임 게임 카메라(`findFrameCamera`),
          *        가림은 같은 씬의 물리 서비스로 잰다. 미리보기 정책이 끈 씬은 넣지 않는다.
          */
         void update( GameSeconds deltaTime ) override;
@@ -177,7 +177,7 @@ namespace sw
         uint32                                             _activeListenerMask;      /**< 지난 프레임에 켠 리스너 칸입니다. */
         uint8                                              _bUpdateEnabled    : 1;   /**< 미리보기 정책이 끄면 false 입니다(`applyPreviewPolicy`). */
         uint8                                              _bEmitterSortDirty : 1;   /**< `_emitter` 가 바뀌어 `_listEmitterSorted` 를 다시 지어야 하면 true 입니다. */
-        /** @brief 에미터 등록의 구독입니다(에미터는 O(1) 목록이라 `RegistrationList::addSubscribed` 가 아니다). 풀리면 `releaseEmitter` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
+        /** @brief 에미터 등록의 구독입니다(에미터는 O(1) 목록이라 `RegistrationList::subscribe` 가 아니다). 풀리면 `releaseEmitter` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
         SubscriptionList<AudioEmitterComponent*> _emitterSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<AudioEmitterComponent*>::ReleaseFunction, &SceneAudioSubsystem::releaseEmitter, this ) };
     };
 } // namespace sw

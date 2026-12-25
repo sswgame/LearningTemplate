@@ -90,7 +90,7 @@ namespace sw
     } // namespace
 
     StaticRegistrarSite::StaticRegistrarSite( const void* pItem, SourceLocation site ) noexcept
-        : StaticRegistrarSite{ pItem, site, ModuleImageLoadScope::isActive() ? ModuleObjectAttachTiming::Deferred : ModuleObjectAttachTiming::Immediate }
+        : StaticRegistrarSite{ pItem, site, ScopedModuleLibraryLoad::isActive() ? ModuleObjectAttachTiming::Deferred : ModuleObjectAttachTiming::Immediate }
     {
     }
 

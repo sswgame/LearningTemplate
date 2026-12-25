@@ -26,6 +26,6 @@ namespace sw
         IStaffDirectory( const IStaffDirectory& )            = delete;
         IStaffDirectory& operator=( const IStaffDirectory& ) = delete;
 
-        [[nodiscard]] virtual ServiceStoreResult readIsStaff( IServiceStoreConnection& connection, AccountID accountID, bool& outStaff ) const = 0;
+        [[nodiscard]] virtual ServiceStoreResult readIsStaff( IServiceStoreConnection& connection, AccountID accountID, bool& outbStaff ) const = 0;
     };
 } // namespace sw

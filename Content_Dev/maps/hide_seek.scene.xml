@@ -126,7 +126,7 @@
 					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="3.5" _sprintSpeed="3.5" _acceleration="30" _deceleration="40" _jumpSpeed="5" _turnRate="12" _facingMode="MoveDirection" />
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>HideSeek.Player</item></_listTag></_tags></TagComponent>
 					<PaintColorComponent _localID="5011000000000000001" _colorParameter="_color" />
-					<HideSeekAvatarComponent _localID="5011000000000000002"><_listPoseScale><item>1.6,0.4,1.6</item></_listPoseScale></HideSeekAvatarComponent>
+					<HideSeekViewComponent _localID="5011000000000000002"><_listPoseScale><item>1.6,0.4,1.6</item></_listPoseScale></HideSeekViewComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -181,7 +181,7 @@
 					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="3.5" _sprintSpeed="3.5" _acceleration="30" _deceleration="40" _jumpSpeed="5" _turnRate="12" _facingMode="MoveDirection" />
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>HideSeek.Player</item></_listTag></_tags></TagComponent>
 					<PaintColorComponent _localID="5011000000000000001" _colorParameter="_color" />
-					<HideSeekAvatarComponent _localID="5011000000000000002" />
+					<HideSeekViewComponent _localID="5011000000000000002" />
 				</_listComponent>
 			</GameObject>
 		</entity>

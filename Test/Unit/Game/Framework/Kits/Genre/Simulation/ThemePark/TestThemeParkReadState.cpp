@@ -27,9 +27,9 @@ namespace
     // ThemeParkSimulation 의 PROPERTY( RuntimeState ) 칸 이름
     constexpr const char* kFieldStepCount = "_stepCount";
 
-    sw::ParkStep getStepCount( const sw::ThemeParkSimulation& park )
+    sw::ParkStepCount getStepCount( const sw::ThemeParkSimulation& park )
     {
-        return sw::test::ReflectedFieldRead::readReference<sw::ParkStep>( park, kFieldStepCount );
+        return sw::test::ReflectedFieldRead::readReference<sw::ParkStepCount>( park, kFieldStepCount );
     }
 
     /** @brief 놀이기구 하나,줄 선 손님 1 번, 타고 있는 손님 2 번인 공원을 꾸밉니다. */
@@ -80,7 +80,7 @@ namespace
             sw::ThemeParkSimulation   reflected;
             sw::test::ReflectedFieldRead::edit<sw::vector<sw::ParkRide>>( reflected, "_listRide" )   = _listRide;
             sw::test::ReflectedFieldRead::edit<sw::vector<sw::ParkGuest>>( reflected, "_listGuest" ) = _listGuest;
-            sw::test::ReflectedFieldRead::edit<sw::ParkStep>( reflected, "_stepCount" )              = sw::ParkStep{ _stepTicks };
+            sw::test::ReflectedFieldRead::edit<sw::ParkStepCount>( reflected, "_stepCount" )              = sw::ParkStepCount{ _stepTicks };
             sw::test::ReflectedFieldRead::edit<int32>( reflected, "_parkRating" )                    = _parkRating;
             sw::test::ReflectedFieldRead::edit<sw::IDAllocator<uint32>>( reflected, "_guestIDAllocator" ).restore( _nextGuestID );
             sw::test::ReflectedFieldRead::edit<uint32>( reflected, "_totalVisitorCount" )                  = _totalVisitorCount;

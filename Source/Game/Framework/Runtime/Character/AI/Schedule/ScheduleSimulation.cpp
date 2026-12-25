@@ -168,7 +168,7 @@ namespace sw
     bool ScheduleSimulation::initialize( const ScheduleCatalog& catalog, const ScheduleSimulationRules& settings, int32 absoluteMinute )
     {
         // 값을 범위 안으로 맞춰 돌지 않는다. 상태를 바꾸기 전에 본다.
-        if ( ConfigRangeUtil::acceptRanges( settings, "ScheduleSimulation" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "ScheduleSimulation" ) == false )
             return false;
         if ( absoluteMinute < 0 )
         {
@@ -236,9 +236,9 @@ namespace sw
             _bConditionsDirty = SW_TRUE;
     }
 
-    void ScheduleSimulation::setActivityLocator( IScheduleActivityLocator* pLocator )
+    void ScheduleSimulation::setActivityLocator( IScheduleSlotProvider* pLocator )
     {
-        IScheduleActivityLocator* const pNext = pLocator != nullptr ? pLocator : &_defaultLocator;
+        IScheduleSlotProvider* const pNext = pLocator != nullptr ? pLocator : &_defaultLocator;
         if ( pNext == _services._pLocator )
             return;
         // 예약 id 는 준 제공자의 것이다 — 바꾸기 전에 옛 제공자에 돌려주고 잊는다(남기면 새 제공자의 같은 번호를 지운다).
@@ -582,7 +582,7 @@ namespace sw
 
     void ScheduleSimulation::pollEvents( vector<ScheduleEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void ScheduleSimulation::planNPC( int32 npcIndex, int32 originMinute, const ScheduleLocation& origin )
@@ -1236,7 +1236,7 @@ namespace sw
             const uint64           key     = ScheduleSimulationInternal::computeSegmentKey( segment );
             if ( key == npc._routeKey || segment._travelMinutes <= 0 )
                 continue;
-            _services._pFine->makeRoute( getStartLocation( npc, *active ), segment._target, npc._listRoutePoint );
+            _services._pFine->collectRoutePoints( getStartLocation( npc, *active ), segment._target, npc._listRoutePoint );
             npc._routeKey = key;
         }
     }

@@ -141,7 +141,7 @@ namespace sw
 
         /**
          * @brief 리플렉션 칸 뒤에 열 때 만드는 상태 @p slot 하나만 싣는 컴포넌트(가방 · 일지 · 평판 · 원소)의 `serializeState` 몸통입니다.
-         * @param makeValue 읽을 때 빈 상태를 만드는 함수입니다(`StateIO::valueMade`).
+         * @param makeValue 읽을 때 빈 상태를 만드는 함수입니다(`StateIO::optionalValue`).
          */
         template <typename TComponent, typename TState, typename TMake>
         void serializeSlot( StateIO& io, TComponent& component, optional<TState>& slot, TMake&& makeValue ) const
@@ -149,7 +149,7 @@ namespace sw
             if ( writeBeforeOpen( io ) )
                 return;
             io.reflected( component );
-            if ( io.valueMade( slot, std::forward<TMake>( makeValue ) ) )
+            if ( io.optionalValue( slot, std::forward<TMake>( makeValue ) ) )
                 io.end();
         }
 

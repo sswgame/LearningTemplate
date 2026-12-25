@@ -39,7 +39,7 @@ namespace sw
         const float3 direction{ viewProj._13, viewProj._23, viewProj._33 };
         if ( direction.getLengthSquared() <= MathUtil::kEpsilon * MathUtil::kEpsilon )
             return float4{ eye, 0.0f };
-        return float4{ direction.normalize(), 2.0f };
+        return float4{ direction.normalized(), 2.0f };
     }
 
     void GPUMeshletCulling::clear()

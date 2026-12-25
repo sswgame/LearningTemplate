@@ -32,12 +32,12 @@ MAIN_PLACEHOLDER = "<SW_MAIN>"
 SET_ENTRY_NAME = "<SW_SET>"
 
 
-def root_pattern(root: Path) -> str:
+def _root_pattern(root: Path) -> str:
     """@p root 를 대소문자 · 구분자(`/` · `\\`)를 가리지 않고 찾는 꼴. 뒤가 구분자 · 따옴표 · 공백 · 끝일 때만 맞아 `…/tree2` 의 앞머리는 `…/tree` 가 아니다."""
     return r"[/\\]".join(map(re.escape, root.as_posix().rstrip("/").split("/"))) + r'(?=[/\\"\s]|$)'
 
 
-def normalize_path(path: str) -> str:
+def to_cache_key(path: str) -> str:
     return os.path.normcase(os.path.normpath(path))
 
 
@@ -59,9 +59,9 @@ class ResultCache:
     def to_placeholder(self, text: str) -> str:
         """경로를 자리표시자로 바꾼다. 더한 폴더, 본 트리의 build · Tools(워크트리도 본 트리 것을 쓴다), 이 트리 경로 차례다."""
         for placeholder, root in self._map_root.items():
-            text = re.sub(root_pattern(root), lambda _, p=placeholder: p, text, flags=re.IGNORECASE)
-        text = re.sub(root_pattern(self._main_root) + r"(?=[/\\](?:build|tools)(?:[/\\]|$))", lambda _: MAIN_PLACEHOLDER, text, flags=re.IGNORECASE)
-        return re.sub(root_pattern(self._tree_root), lambda _: TREE_PLACEHOLDER, text, flags=re.IGNORECASE)
+            text = re.sub(_root_pattern(root), lambda _, p=placeholder: p, text, flags=re.IGNORECASE)
+        text = re.sub(_root_pattern(self._main_root) + r"(?=[/\\](?:build|tools)(?:[/\\]|$))", lambda _: MAIN_PLACEHOLDER, text, flags=re.IGNORECASE)
+        return re.sub(_root_pattern(self._tree_root), lambda _: TREE_PLACEHOLDER, text, flags=re.IGNORECASE)
 
     def from_placeholder(self, text: str) -> str:
         text = text.replace(MAIN_PLACEHOLDER, str(self._main_root)).replace(TREE_PLACEHOLDER, str(self._tree_root))
@@ -133,7 +133,7 @@ class ResultCache:
     def _make_file_list(self, list_dependency: Sequence[str]) -> list[list[str]] | None:
         """(자리표시자 경로, 내용 해시) 목록. 그새 사라진 파일이 있으면 None."""
         list_file: list[list[str]] = []
-        for name in sorted({normalize_path(path) for path in list_dependency}):
+        for name in sorted({to_cache_key(path) for path in list_dependency}):
             file_digest = self.digest(name)
             if file_digest is None:
                 return None

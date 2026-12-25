@@ -70,7 +70,7 @@ namespace sw
                     return false;
                 }
                 float32 value = 0.0f;
-                if ( pRig->getNodeOutputValue( hashed_string( nodeName ), hashed_string( outputName ), value ) == false )
+                if ( pRig->tryGetNodeOutputValue( hashed_string( nodeName ), hashed_string( outputName ), value ) == false )
                 {
                     outValue.setText( pRig->isRigReady() ? query.describeMissing( "that rig node output" ) : query.describeMissing( "a bound rig" ) );
                     return false;

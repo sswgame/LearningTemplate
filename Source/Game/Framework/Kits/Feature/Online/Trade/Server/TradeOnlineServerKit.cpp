@@ -169,7 +169,7 @@ namespace sw
         };
     } // namespace
 
-    SW_REGISTER_ONLINE_SERVER_KIT( TradeOnlineServerKit, OnlineServerKitName::kTrade );
+    SW_GAME_REGISTER_ONLINE_SERVER_KIT( TradeOnlineServerKit, OnlineServerKitName::kTrade );
 } // namespace sw
 
 #include "TradeOnlineServerKit.cpp.gen.inl"

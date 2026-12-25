@@ -20,7 +20,7 @@ GLB_CHUNK_HEADER_SIZE = 8
 URI_FIELD = re.compile(rb'(?P<head>"uri"\s*:\s*")(?P<uri>[^"\\]*)(?P<tail>")')
 
 
-def split_document(data: bytes) -> tuple[bytes, bytes]:
+def _split_document(data: bytes) -> tuple[bytes, bytes]:
     """(JSON 글, 그 뒤의 이진 덩어리). `.gltf` 는 뒤가 비어 있다."""
     if not data.startswith(GLB_MAGIC):
         return data, b""
@@ -29,7 +29,7 @@ def split_document(data: bytes) -> tuple[bytes, bytes]:
     return data[start:start + size], data[start + size:]
 
 
-def resolve_uri(folder: str, raw_uri: bytes) -> str | None:
+def _resolve_uri(folder: str, raw_uri: bytes) -> str | None:
     """원본 폴더 @p folder 의 `uri` 가 가리키는 경로. 파일 안에 담긴 것(`data:`)이면 None."""
     uri = unquote(raw_uri.decode("utf-8"))
     return None if not uri or uri.startswith("data:") else posixpath.normpath(posixpath.join(folder, uri))
@@ -38,7 +38,7 @@ def resolve_uri(folder: str, raw_uri: bytes) -> str | None:
 def find_missing_targets(path: str, data: bytes, exists: Callable[[str], bool]) -> list[str]:
     """원본 @p path(저장소 기준)가 가리키는데 없는 파일의 경로."""
     folder = posixpath.dirname(path)
-    list_target = [resolve_uri(folder, match.group("uri")) for match in URI_FIELD.finditer(split_document(data)[0])]
+    list_target = [_resolve_uri(folder, match.group("uri")) for match in URI_FIELD.finditer(_split_document(data)[0])]
     return [target for target in list_target if target is not None and not exists(target)]
 
 
@@ -47,13 +47,13 @@ def rewrite_links(old_path: str, new_path: str, data: bytes, map_moved: dict[str
     old_folder, new_folder = posixpath.dirname(old_path), posixpath.dirname(new_path)
 
     def replace(match: re.Match[bytes]) -> bytes:
-        target = resolve_uri(old_folder, match.group("uri"))
+        target = _resolve_uri(old_folder, match.group("uri"))
         if target is None or (target not in map_moved and new_folder == old_folder):
             return match.group(0)
         relative = posixpath.relpath(map_moved.get(target, target), new_folder)
         return match.group("head") + quote(relative).encode("utf-8") + match.group("tail")
 
-    document, tail = split_document(data)
+    document, tail = _split_document(data)
     rewritten = URI_FIELD.sub(replace, document)
     if rewritten == document or not data.startswith(GLB_MAGIC):
         return rewritten if rewritten != document else data

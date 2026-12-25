@@ -407,12 +407,12 @@ namespace sw
 
     void CanvasPainter::drawTextLine( CanvasPainter& painter, FontSubsystem& fontService, string_view text, const float2& origin, const CanvasGlyphStyle& style, uint64 frameIndex )
     {
-        const FontFaceChain chain      = fontService.getFaceChain( FontDesc{} );
-        CanvasGlyphStyle    glyphStyle = style;
-        glyphStyle._bFauxBold          = chain._bFauxBold;
-        glyphStyle._bFauxItalic        = chain._bFauxItalic;
-        float32 penX                   = origin._x;
-        size_t  offset                 = 0;
+        const FontFallbackChain chain      = fontService.getFallbackChain( FontDesc{} );
+        CanvasGlyphStyle        glyphStyle = style;
+        glyphStyle._bFauxBold              = chain._bFauxBold;
+        glyphStyle._bFauxItalic            = chain._bFauxItalic;
+        float32 penX                       = origin._x;
+        size_t  offset                     = 0;
         while ( offset < text.size() )
         {
             const uint32     codepoint  = StringUtil::decodeUTF8( text, offset );
@@ -422,7 +422,7 @@ namespace sw
                 continue;
             (void)painter.drawGlyph( float2{ penX, origin._y }, face, glyphIndex, glyphStyle, fontService.getGlyphCache(), frameIndex );
             GlyphMetrics metrics{};
-            if ( fontService.getRasterizer().findGlyphMetrics( face, glyphIndex, metrics ) )
+            if ( fontService.getRasterizer().tryGetGlyphMetrics( face, glyphIndex, metrics ) )
                 penX += metrics._advance * style._fontSize;
         }
     }

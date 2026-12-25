@@ -105,7 +105,7 @@ namespace sw
          */
         void fadeInFromBlack( Duration duration );
         /** @brief 페이드 서비스를 반환합니다(읽기 전용). */
-        const ScreenFade& fade() const { return _fade; }
+        const ScreenFade& getFade() const { return _fade; }
 
     private:
         ScreenFade             _fade;

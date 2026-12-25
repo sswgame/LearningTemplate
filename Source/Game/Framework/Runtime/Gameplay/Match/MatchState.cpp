@@ -34,8 +34,8 @@ namespace sw
         _listTeam.clear();
         _listParticipant.clear();
         _eventBuffer.clear();
-        _elapsedStep    = MatchStep{};
-        _phaseStartStep = MatchStep{};
+        _elapsedStep    = MatchStepCount{};
+        _phaseStartStep = MatchStepCount{};
         _winningTeam    = kNoTeam;
         _phase          = MatchPhase::Waiting;
     }
@@ -265,7 +265,7 @@ namespace sw
         },
             [this]( int32 index )
         { return _listTeam[static_cast<size_t>( index )]._bEliminated == SW_FALSE; } );
-        const int32 winner = best.getUniqueIndex();
+        const int32 winner = best.findUniqueIndex();
         finishMatch( winner < 0 ? optional<int32>{} : optional<int32>{ winner } );
     }
 

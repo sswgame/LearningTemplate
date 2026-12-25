@@ -92,7 +92,7 @@ namespace sw
         VisualLoggerSubsystem();
 
         void        resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8* findGameInstanceState() const override;
+        const utf8* findGameInstanceStateName() const override;
 
         /** @brief 기록을 켜고 끕니다. 끄면 이미 쌓인 기록은 그대로 둔다. */
         void setEnabled( bool bEnabled );

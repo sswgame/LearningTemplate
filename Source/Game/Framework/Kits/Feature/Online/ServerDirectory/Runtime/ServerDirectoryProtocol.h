@@ -12,7 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ChannelPolicy.h"
+#include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ChannelSettings.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryTypes.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
@@ -23,7 +23,7 @@ namespace sw
 {
     /** @brief 서버 목록 메서드 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 메서드는 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class ServerDirectoryMethodName : uint8
+    enum class ServerDirectoryMethodID : uint8
     {
         GetStatus,
         AssignServer,
@@ -37,7 +37,7 @@ namespace sw
 
     /** @brief 서버 목록 알림 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 알림은 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class ServerDirectoryPushName : uint8
+    enum class ServerDirectoryPushID : uint8
     {
         Status,
         ChannelChanged,
@@ -69,17 +69,17 @@ namespace sw
     };
 
     /** @brief ServerDirectory 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
-    struct ServerDirectoryMethod : OnlineMethodTable<ServerDirectoryMethodName, OnlineMethodRange::kServerDirectory, ServerDirectoryPushName>
+    struct ServerDirectoryMethod : OnlineMethodTable<ServerDirectoryMethodID, OnlineMethodRange::kServerDirectory, ServerDirectoryPushID>
     {
-        using GetStatus       = Method<MethodName::GetStatus, OnlineNoBody, ServerDirectoryStatus, OnlineMethodFlag::ReadOnly | OnlineMethodFlag::Anonymous>;  ///< 상태를 돌려준다. 서버 고르기 · 점검 안내 화면이 로그인 전에 쓴다
-        using AssignServer    = Method<MethodName::AssignServer, ServerAssignmentRequest, ServerAssignment, OnlineMethodFlag::RequiresIdempotencyKey>;         ///< 배정을 돌려준다. 점검 허용 목록이 계정을 보므로 로그인한 뒤에 쓴다
-        using ListServers     = Method<MethodName::ListServers, ServerListRequest, ServerListReply, OnlineMethodFlag::ReadOnly | OnlineMethodFlag::Anonymous>; ///< 종류를 받아 목록을 돌려준다. 서버 고르기 화면이 쓴다
-        using ListChannels    = Method<MethodName::ListChannels, OnlineNoBody, ChannelListReply, OnlineMethodFlag::ReadOnly>;                                  ///< 채널 목록과 지금 채널
-        using EnterChannel    = Method<MethodName::EnterChannel, ChannelRequest, ChannelReply, OnlineMethodFlag::IdempotentSet>;                               ///< 채널로 옮긴다. 파티장이면 이 서버의 파티원도 함께
-        using LeaveChannel    = Method<MethodName::LeaveChannel, OnlineNoBody, ChannelReply, OnlineMethodFlag::IdempotentRemove>;                              ///< 채널 · 대기열에서 나간다
-        using ModerateChannel = Method<MethodName::ModerateChannel, ChannelModerateRequest, ChannelReply, OnlineMethodFlag::IdempotentSet>;                    ///< 채널 운영자의 추방 · 채팅 금지
-        using ChannelChanged  = Push<PushName::ChannelChanged, ChannelReply>;                                                                                  ///< 서버가 계정의 채널을 바꿨다
-        using Status          = Push<PushName::Status, ServerDirectoryStatus>;                                                                                 ///< 보이는 상태가 바뀌었다는 알림이다
+        using GetStatus       = Method<MethodID::GetStatus, OnlineNoBody, ServerDirectoryStatus, OnlineMethodFlag::ReadOnly | OnlineMethodFlag::Anonymous>;  ///< 상태를 돌려준다. 서버 고르기 · 점검 안내 화면이 로그인 전에 쓴다
+        using AssignServer    = Method<MethodID::AssignServer, ServerAssignmentRequest, ServerAssignment, OnlineMethodFlag::RequiresIdempotencyKey>;         ///< 배정을 돌려준다. 점검 허용 목록이 계정을 보므로 로그인한 뒤에 쓴다
+        using ListServers     = Method<MethodID::ListServers, ServerListRequest, ServerListReply, OnlineMethodFlag::ReadOnly | OnlineMethodFlag::Anonymous>; ///< 종류를 받아 목록을 돌려준다. 서버 고르기 화면이 쓴다
+        using ListChannels    = Method<MethodID::ListChannels, OnlineNoBody, ChannelListReply, OnlineMethodFlag::ReadOnly>;                                  ///< 채널 목록과 지금 채널
+        using EnterChannel    = Method<MethodID::EnterChannel, ChannelRequest, ChannelReply, OnlineMethodFlag::IdempotentSet>;                               ///< 채널로 옮긴다. 파티장이면 이 서버의 파티원도 함께
+        using LeaveChannel    = Method<MethodID::LeaveChannel, OnlineNoBody, ChannelReply, OnlineMethodFlag::IdempotentRemove>;                              ///< 채널 · 대기열에서 나간다
+        using ModerateChannel = Method<MethodID::ModerateChannel, ChannelModerateRequest, ChannelReply, OnlineMethodFlag::IdempotentSet>;                    ///< 채널 운영자의 추방 · 채팅 금지
+        using ChannelChanged  = Push<PushID::ChannelChanged, ChannelReply>;                                                                                  ///< 서버가 계정의 채널을 바꿨다
+        using Status          = Push<PushID::Status, ServerDirectoryStatus>;                                                                                 ///< 보이는 상태가 바뀌었다는 알림이다
     };
 
     /**

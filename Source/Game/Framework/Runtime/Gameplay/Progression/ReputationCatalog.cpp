@@ -29,7 +29,7 @@ namespace sw
 {
     namespace
     {
-        struct ReputationInternal
+        struct ReputationCatalogInternal
         {
             static constexpr int32 kUnknownMin = 0;
             static constexpr int32 kUnknownMax = 1000;
@@ -128,8 +128,8 @@ namespace sw
     {
         const FactionDef*     pFaction = findFaction( factionID );
         Entry&                entry    = getOrCreateEntry( factionID );
-        const int32           minValue = pFaction != nullptr ? pFaction->_minValue : ReputationInternal::kUnknownMin;
-        const int32           maxValue = pFaction != nullptr ? pFaction->_maxValue : ReputationInternal::kUnknownMax;
+        const int32           minValue = pFaction != nullptr ? pFaction->_minValue : ReputationCatalogInternal::kUnknownMin;
+        const int32           maxValue = pFaction != nullptr ? pFaction->_maxValue : ReputationCatalogInternal::kUnknownMax;
         const optional<int32> oldTier  = computeTierIndex( pFaction, entry._bond._value );
         // 64 비트로 더한다(`BondValue::add`) — 미니게임 보상은 int32 끝값까지 넘기고, 읽은 값은 세력 범위 밖일 수 있다.
         const int64           changed = entry._bond.add( delta, minValue, maxValue );
@@ -240,7 +240,7 @@ namespace sw
 
     void ReputationState::pollEvents( vector<ReputationEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void ReputationState::serializeState( StateIO& io )

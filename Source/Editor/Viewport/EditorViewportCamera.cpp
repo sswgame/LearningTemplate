@@ -100,9 +100,9 @@ namespace sw::editor
         // 수정 키는 정확히 맞아야 발화하므로 Shift · Alt 를 누른 숫자는 어느 쪽도 아니다.
         for ( uint32 slot = 0; slot < kBookmarkKeyCount; ++slot )
         {
-            if ( EditorInputGUI::wasActionTriggered( editorinput::getViewportSetBookmark( slot ) ) )
+            if ( EditorInputGUI::wasActionTriggered( editorinput::getViewportSetBookmarkAction( slot ) ) )
                 saveBookmark( slot );
-            else if ( EditorInputGUI::wasActionTriggered( editorinput::getViewportBookmark( slot ) ) )
+            else if ( EditorInputGUI::wasActionTriggered( editorinput::getViewportBookmarkAction( slot ) ) )
                 goToBookmark( slot );
         }
     }

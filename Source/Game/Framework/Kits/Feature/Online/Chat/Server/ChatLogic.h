@@ -190,16 +190,16 @@ namespace sw
          */
         void removeGroupMember( AccountID accountID, string_view channelID );
         /** @brief GM 이 제재를 바꿨을 때 부릅니다. 다음 말하기 전에 다시 읽습니다. */
-        void refreshSanction( AccountID accountID );
+        void invalidateSanctionCache( AccountID accountID );
         /** @brief 계정이 이 서버를 떠났을 때 부릅니다. 모든 채널에서 뺍니다. */
         void removeAccount( AccountID accountID );
 
         /** @brief 구독한 버스 메시지를 처리합니다. 바인딩이 넘기며, 자기 서버가 낸 채팅은 메시지의 서버 id 로 거릅니다. 제재 알림은 자기 서버가 낸 것도 처리합니다. */
         void handleBusMessage( const ServerBus& bus, const ServerBusMessage& message );
 
-        void takeCompletions( vector<ChatCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
-        void pollDeliveries( vector<ChatDelivery>& outListDelivery ) { _deliveryBuffer.moveAllTo( outListDelivery ); }
-        void pollBusTopicChanges( vector<ServerBusTopicChange>& outListChange ) { _busTopicBuffer.moveAllTo( outListChange ); }
+        void takeCompletions( vector<ChatCompletion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
+        void pollDeliveries( vector<ChatDelivery>& outListDelivery ) { _deliveryBuffer.takeAll( outListDelivery ); }
+        void pollBusTopicChanges( vector<ServerBusTopicChange>& outListChange ) { _busTopicBuffer.takeAll( outListChange ); }
 
         int32 getLocalMemberCount( string_view channelID ) const;
         /** @brief 맡겨 두고 끝나지 않은 작업(저장, 접속 상태 찾기)의 수입니다. */
@@ -245,9 +245,9 @@ namespace sw
         /** @brief 말하기 하나를 받아 서버 전체 말하기 창을 센 뒤 `finishSend` 로 넘깁니다. */
         void processSend( AccountID accountID, const Member& member, const PendingSend& send );
         /** @brief 창을 센 답으로 말하기를 끝냅니다. 거절이면 답만 하고, 허용이면 금칙어를 거른 뒤 보냅니다. 그사이 계정이 떠났거나 채널에서 빠졌으면 보내지 않습니다. */
-        void finishSend( AccountID accountID, const PendingSend& send, const SharedWindowReply& windowReply );
+        void finishSend( AccountID accountID, const PendingSend& send, const SharedWindowDecision& windowReply );
         /** @brief 창 셈의 거절(`OverLimit` 은 `ChatResult::RateLimited`, 세지 못함은 `kUnavailable`)로 요청을 끝냅니다. */
-        void completeRejected( uint16 method, uint64 requestTag, const SharedWindowReply& windowReply );
+        void completeRejected( uint16 method, uint64 requestTag, const SharedWindowDecision& windowReply );
         void publishMessage( const ServerBusTopicFamily<ChatMessage>& family, string_view suffix, const ChatMessage& message ) const;
         void deliverToChannel( const ChatMessage& message );
         void deliverWhisperLocally( const ChatMessage& message );

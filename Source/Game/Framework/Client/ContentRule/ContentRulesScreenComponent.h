@@ -50,7 +50,7 @@ namespace sw
          * @brief 지금 줄 목록을 만듭니다. 규칙 하나가 한 줄이고 선언 순서이며, 뒤에 연령 확인 · 보호자 줄이 붙습니다. 숫자를 받는 동안에는 숫자판입니다.
          * @details 숫자판은 머리 줄 0, 숫자 d 가 줄 1+d, 지우기 11, 확인 12, 취소 13 이다. 연령 확인은 중립이다 — 미리 고른 값 · 기준 나이 안내를 두지 않는다.
          */
-        void buildRows( vector<PanelRow>& outListRow );
+        void populateRows( vector<PanelRow>& outListRow );
 
         FUNCTION( Watch = "ContentRulesScreen.Open", Tooltip = "Whether the content rule screen of the target is open" )
         bool isScreenOpen() const { return _screen.find() != nullptr; }
@@ -66,8 +66,8 @@ namespace sw
             Pin
         };
 
-        /** @brief 보호자 줄이 하는 일입니다(`PanelRow::_verb`, 0 은 머리 줄 · 1 은 규칙 줄). */
-        enum class Verb : int32
+        /** @brief 보호자 줄이 하는 일입니다(`PanelRow::_command`, 0 은 머리 줄 · 1 은 규칙 줄). */
+        enum class Command : int32
         {
             AgeCheck = 2,
             SetPin,
@@ -80,7 +80,7 @@ namespace sw
             Cancel
         };
 
-        void buildKeypadRows( vector<PanelRow>& outListRow ) const;
+        void populateKeypadRows( vector<PanelRow>& outListRow ) const;
         bool pickRatingRow( const PanelRow& row );
         void confirmEntry();
         void handleRow( int32 row );
@@ -109,7 +109,7 @@ namespace sw
         PROPERTY( Transient )
         Entry _entry{ Entry::None };
         PROPERTY( Transient )
-        Verb _pendingVerb{ Verb::Cancel }; ///< PIN 을 받은 뒤 할 일
+        Command _pendingVerb{ Command::Cancel }; ///< PIN 을 받은 뒤 할 일
         PROPERTY( Transient )
         uint8 _bPlayTimeShown : 1; ///< 이용 시간 초과 안내를 이미 열었다
     };

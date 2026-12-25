@@ -7,8 +7,8 @@
 #include "Engine/Base/SceneKey.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Rendering/Graphics/Material/MaterialGlobals.h"
+#include "Engine/Rendering/Graphics/View/FrameSkipSubsystem.h"
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
-#include "Engine/Rendering/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
 #include "Engine/Rendering/Renderer/Lighting/FrameShadowData.h"
@@ -159,9 +159,9 @@ namespace sw
         uint32        _viewportWidth{ 0 };  ///< 주 출력의 픽셀 너비 — 백버퍼 경로도 스왑체인 크기로 풀어 싣는다(0 은 정말 빈 화면, 최소화)
         uint32        _viewportHeight{ 0 }; ///< 주 출력의 픽셀 높이(너비와 같은 규칙)
         uint64        _frameIndex{ 0 };
-        /** @brief 이 패킷을 그리는가입니다. `SimulationOnly` 면 렌더 스레드가 상태(업로드)만 받고 기록 · Present · 사진을 하지 않는다(`SimulationOnlyFrameCounterSubsystem`). */
+        /** @brief 이 패킷을 그리는가입니다. `SimulationOnly` 면 렌더 스레드가 상태(업로드)만 받고 기록 · Present · 사진을 하지 않는다(`FrameSkipSubsystem`). */
         FrameDrawMode _drawMode{ FrameDrawMode::Draw };
-        /** @brief 짓는 때까지 그리지 않은 프레임의 번호(`SimulationOnlyFrameCounterSubsystem::getLastSkippedSerial`)입니다 — 그린 패킷이 끝나면 따라잡기를 이 번호까지 적는다. */
+        /** @brief 짓는 때까지 그리지 않은 프레임의 번호(`FrameSkipSubsystem::getLastSkippedSerial`)입니다 — 그린 패킷이 끝나면 따라잡기를 이 번호까지 적는다. */
         uint64 _simulationOnlySerial{ 0 };
         /** @brief `_viewProj` · `_cameraPosition` 가 카메라에서 온 주 시점이면 1 입니다. 0 인 패킷은 그리지 않습니다(`FrameRenderer::executePacket` — 기본 카메라로 대신 그리지 않는다). `setMainView` 로만 켭니다. */
         uint8 _bHasViewProj : 1;
@@ -172,7 +172,7 @@ namespace sw
         uint8 _bHasSky : 1;
         /** @brief 씬에 안개(`FogComponent` 또는 물속)가 있어 `_fog` 가 유효하면 1 입니다. */
         uint8 _bHasFog : 1;
-        /** @brief 자동 렌더 배율이 켜져 GPU 프레임 시간(`GPUFrameClock`)을 원하면 1 입니다. 렌더 스레드가 시계에 넘긴다(`FrameRenderer::executePacket`). */
+        /** @brief 자동 렌더 배율이 켜져 GPU 프레임 시간(`GPUFrameTimer`)을 원하면 1 입니다. 렌더 스레드가 시계에 넘긴다(`FrameRenderer::executePacket`). */
         uint8                  _bWantsGPUFrameTime : 1;
         [[maybe_unused]] uint8 _reserved           : 2;
 

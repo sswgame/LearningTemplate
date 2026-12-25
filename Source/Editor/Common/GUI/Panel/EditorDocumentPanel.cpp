@@ -48,7 +48,7 @@ namespace sw::editor
 
     void EditorDocumentPanel::drawDocumentOpenBar( const utf8* pMarkPrefix )
     {
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Open" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Open" ) } ) )
         {
             // 열 때 한 번 모은다 — 에디터의 에셋 색인에서 읽는다(디스크를 걷지 않는다).
             collectOpenCandidates();
@@ -56,7 +56,7 @@ namespace sw::editor
             _openShownFilter.reset();
             EditorInputGUI::openPopup( "##DocumentOpen" );
         }
-        EditorAutomationMarks::recordFormat( "%#.open", pMarkPrefix );
+        EditorAutomationTags::recordFormat( "%#.open", pMarkPrefix );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "DocumentOpen" ) );
         drawOpenDocumentPopup( pMarkPrefix );
 
@@ -64,7 +64,7 @@ namespace sw::editor
         const utf8* pPreview = _loadedAssetPath.empty() ? SW_LOCKEY( "EdCommon", "NoDocument" ) : _loadedAssetPath.c_str();
         ImGui::SetNextItemWidth( -1.0f );
         string openPath;
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##RecentDocuments", pPreview ) )
+        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##RecentDocuments", pPreview ) )
         {
             if ( _listRecentPath.empty() )
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoRecentDocuments" ) );
@@ -79,17 +79,17 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "RecentDocuments" ) );
     }
 
-    bool EditorDocumentPanel::drawDocumentFileButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip, EditorButtonShape shape )
+    bool EditorDocumentPanel::drawDocumentFileButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip, EditorButtonKind shape )
     {
         // 패널마다 단추 · 동작 · 표지 · 툴팁을 따로 적으면 저장 단추 하나가 저장 길을 건너뛰기 쉽다(못 읽은 문서 덮어쓰기). 언리얼 FAssetEditorToolkit 의 Save · Reload 도구 줄 자리다.
         const bool bSave    = action == EditorDocumentFileAction::Save;
-        const bool bIcon    = shape == EditorButtonShape::Icon;
+        const bool bIcon    = shape == EditorButtonKind::Icon;
         bool       bPressed = false;
         if ( bIcon )
-            bPressed = EditorWidgets::drawInlineButton( { EditorButtonShape::Icon, bSave ? "##documentSave" : "##documentReload", false, bSave ? SW_EDITOR_ICON( "Save" ) : SW_EDITOR_ICON( "Refresh" ), pTooltip } );
+            bPressed = EditorWidgets::drawInlineButton( { EditorButtonKind::Icon, bSave ? "##documentSave" : "##documentReload", false, bSave ? SW_EDITOR_ICON( "Save" ) : SW_EDITOR_ICON( "Refresh" ), pTooltip } );
         else
-            bPressed = EditorWidgets::drawInlineButton( { EditorButtonShape::Text, bSave ? SW_LOCKEY( "EdVerb", "Save" ) : SW_LOCKEY( "EdVerb", "Reload" ) } );
-        EditorAutomationMarks::recordFormat( bSave ? "%#.save" : "%#.reload", pMarkPrefix );
+            bPressed = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, bSave ? SW_LOCKEY( "EdVerb", "Save" ) : SW_LOCKEY( "EdVerb", "Reload" ) } );
+        EditorAutomationTags::recordFormat( bSave ? "%#.save" : "%#.reload", pMarkPrefix );
         if ( bIcon == false && pTooltip != nullptr )
             EditorWidgets::drawTooltip( pTooltip );
         if ( bPressed && bSave )
@@ -101,7 +101,7 @@ namespace sw::editor
 
     void EditorDocumentPanel::drawOpenDocumentPopup( const utf8* pMarkPrefix )
     {
-        const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##DocumentOpen" );
+        const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##DocumentOpen" );
         if ( popupScope.isOpen() == false )
             return;
         StringBuilder<constant::buffer::kMax128> markPrefix;
@@ -134,7 +134,7 @@ namespace sw::editor
                 const string& path = _listOpenCandidate[_listOpenShown[static_cast<size_t>( shownIndex )]];
                 if ( EditorWidgets::drawSelectable( { path.c_str(), path == _loadedAssetPath } ) )
                     openPath = path;
-                EditorAutomationMarks::recordFormat( "%#%#", markPrefix.view(), PathText::getFileNamePart( path ) );
+                EditorAutomationTags::recordFormat( "%#%#", markPrefix.view(), PathText::getFileNamePart( path ) );
             }
         }
         if ( _listOpenShown.empty() )

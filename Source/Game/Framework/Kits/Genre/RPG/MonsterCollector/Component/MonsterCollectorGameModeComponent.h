@@ -3,7 +3,7 @@
  * @brief 몬스터 수집 키트(`Game_MonsterCollector`)의 디렉터 — 풀밭을 걸어 야생 몬스터를 만나고 정한 수를 잡는 한 판을 진행합니다.
  *        키트의 전투(`MonsterBattle`) · 보관함(`MonsterStorage`) · 조우 표(`MonsterCollectorCatalog`)를 씬 데이터로 열고 명령으로 돌립니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈
- *          (`Game_Client_MonsterCollector` 의 `MonsterCollectorAvatarComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
+ *          (`Game_Client_MonsterCollector` 의 `MonsterCollectorViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          전투는 명령 하나가 라운드 하나다(야생 쪽은 기대 피해가 가장 큰 기술을 쓴다). 쓰러진 개체를 바꾸는 동안은 교체 명령만 받는다. 쉼터에서는 파티를 회복하고 볼을 채운다.
  *          정한 수를 잡으면 승리, 파티가 모두 쓰러지면 패배다. 판이 끝나면 `_resultHold` 뒤 미니게임을 끝내고(디렉터 계약 ③) 잡은 수만큼의 보상을 결과 값으로 낸다.
  *          장르 완결 루프 시나리오: `dev/automation/monster_collector/monster_collector_slice.scenario.xml`.
@@ -50,12 +50,12 @@ namespace sw
      * @details 카탈로그 없는 규칙 상태가 형식으로 없다: 둘은 기본 생성자가 없고 디렉터는 판을 열 때 이 묶음을 `optional` 로 쥔다(없으면 열리지 않은 판).
      *          열기 전 값은 디렉터의 `find…` 가 빈 값으로 답하고, 상태 참조(`getStorage` 등)는 열린 판에서만 부른다(상용 엔진의 "월드가 있어야 게임 상태가 있다" 와 같다).
      */
-    struct SW_KIT_API MonsterCollectorRun
+    struct SW_KIT_API MonsterCollectorGameState
     {
         MonsterStorage _storage;
         MonsterBattle  _battle;
 
-        MonsterCollectorRun( MonsterStorage&& storage, MonsterBattle&& battle )
+        MonsterCollectorGameState( MonsterStorage&& storage, MonsterBattle&& battle )
             : _storage{ std::move( storage ) }
             , _battle{ std::move( battle ) }
         {
@@ -124,7 +124,7 @@ namespace sw
         /** @brief 쉼터에서 파티 맨 앞 개체를 앞 종으로 되돌립니다(`revertible` 분기만). 되돌릴 것이 없으면 false 입니다. */
         [[nodiscard]] bool submitDevolve();
         /** @brief 확인 · 취소를 기다리는 진화입니다. 그동안은 걷기 · 던지기 · 쉼터 · 교환 · 도전을 받지 않습니다. */
-        const EvolutionPending& getPendingEvolution() const { return _pendingEvolution; }
+        const PendingEvolution& getPendingEvolution() const { return _pendingEvolution; }
         FUNCTION( Watch = "MonsterCollector.Evolving", Tooltip = "Branches of the evolution waiting for confirm or cancel (0 when none)" )
         int32 getPendingBranchCount() const { return static_cast<int32>( _pendingEvolution._listTarget.size() ); }
         /** @brief 지금 교환할 수 있으면 true 입니다(거리 · 앞선 개체의 종 · 아직 안 함). */
@@ -203,7 +203,7 @@ namespace sw
         /** @brief 쉼터를 쓸 수 있는 거리 안이면 true 입니다. */
         bool isNearRest() const;
 
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
+        [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
         /** @brief 잡은 수 × `_captureReward` 를 돈으로 냅니다. 패배한 판은 내지 않습니다. */
         void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
 
@@ -215,8 +215,8 @@ namespace sw
 
     private:
         /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const MonsterCollectorRun& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
-        MonsterCollectorRun&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
+        const MonsterCollectorGameState& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
+        MonsterCollectorGameState&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 씬 데이터의 시작 개체로 보관함을 만듭니다. 모르는 종이거나 하나도 없으면 오류를 남기고 빈 값입니다. */
         [[nodiscard]] optional<MonsterStorage> makeStorage();
         void                                   updateExplore( float32 deltaTime );
@@ -341,7 +341,7 @@ namespace sw
         BoundAssetRef<MonsterCollectorCatalog> _pCatalog;
         BoundAssetRef<ElementChart>            _pChart;
         PROPERTY( CustomState )
-        optional<MonsterCollectorRun> _run; ///< 비어 있으면 열리지 않은 판이다
+        optional<MonsterCollectorGameState> _run; ///< 비어 있으면 열리지 않은 판이다
         PROPERTY( RuntimeState )
         StepEncounterCounter _encounterCounter{}; ///< 두 셈의 범위는 안쪽 칸의 Min · Max(`restore` 와 같다)가 본다
         PROPERTY( Transient )
@@ -377,7 +377,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _pendingMonster{ 0 }; ///< `_pendingMove` 를 배울 파티 개체의 순서(파티 순서가 바뀌면 기다림을 버린다)
         PROPERTY( RuntimeState )
-        EvolutionPending _pendingEvolution{};
+        PendingEvolution _pendingEvolution{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _evolutionMember{ 0 }; ///< `_pendingEvolution` 의 파티 순서(기다리는 동안은 파티 순서를 바꾸는 명령을 받지 않는다)
         PROPERTY( RuntimeState )

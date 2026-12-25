@@ -91,7 +91,7 @@ namespace sw
         if ( source._texture == nullptr )
             return false;
 
-        // 원본은 Present 의 입력 선언이, 중간 RT 는 이 패스의 렌더 타깃 선언(`ViewGraphResource::upscaleIntermediate` — 키우는 뷰만 등록)이 레벨 콜백에서 옮겼다.
+        // 원본은 Present 의 입력 선언이, 중간 RT 는 이 패스의 렌더 타깃 선언(`ViewGraphResource::getUpscaleIntermediate` — 키우는 뷰만 등록)이 레벨 콜백에서 옮겼다.
         IRHIPassCommandList& cmd = *context._pCmd;
         context.beginRenderPass( RHIRenderPassBeginInfo::color( view._upscaleIntermediate._texture, RHIRenderPassLoadOp::DontCare )
                                      .setExtent( RHIPhysicalExtent{ view._upscaleIntermediate._desc._width, view._upscaleIntermediate._desc._height } ) );
@@ -109,7 +109,7 @@ namespace sw
         cmd.draw( 3, 0 );
         cmd.endRenderPass();
         // 같은 패스의 RCAS 가 읽는다 — 쓰기로 선언한 중간 RT 를 패스 안에서 셰이더 읽기로 옮긴다.
-        context._pGraphPass->transition( ViewGraphResource::upscaleIntermediate(), RenderGraphAccess::ShaderRead );
+        context._pGraphPass->transition( ViewGraphResource::getUpscaleIntermediate(), RenderGraphAccess::ShaderRead );
         return true;
     }
 

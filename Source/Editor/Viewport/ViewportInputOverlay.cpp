@@ -33,9 +33,9 @@ namespace sw::editor
             void drawBackground() const
             {
                 const ImVec2 boxMax = ImVec2( _boxMin.x + kBoxWidth * _scale, _boxMin.y + kBoxHeight * _scale );
-                _pDrawList->AddRectFilled( _boxMin, boxMax, color( SW_THEME_COLOR( "InputOverlay", "Background" ) ), 8.0f );
-                _pDrawList->AddRect( _boxMin, boxMax, color( SW_THEME_COLOR( "InputOverlay", "Border" ) ), 8.0f, 0, 1.5f );
-                _pDrawList->AddText( ImVec2( _boxMin.x + 10.0f, _boxMin.y + 6.0f ), color( SW_THEME_COLOR( "InputOverlay", "Title" ) ), "INPUT OVERLAY" );
+                _pDrawList->AddRectFilled( _boxMin, boxMax, makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "Background" ) ), 8.0f );
+                _pDrawList->AddRect( _boxMin, boxMax, makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "Border" ) ), 8.0f, 0, 1.5f );
+                _pDrawList->AddText( ImVec2( _boxMin.x + 10.0f, _boxMin.y + 6.0f ), makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "Title" ) ), "INPUT OVERLAY" );
             }
 
             /** @brief 양쪽 스틱과 두 트리거를 그립니다. 패드가 없으면 모두 가운데 · 0 입니다. */
@@ -60,8 +60,8 @@ namespace sw::editor
                 {
                     const bool   bDown    = state.isFaceButtonDown( face._button );
                     const ImVec2 position = ImVec2( faceCenter.x + face._offsetX * btnDist, faceCenter.y + face._offsetY * btnDist );
-                    _pDrawList->AddCircleFilled( position, btnRadius, color( EditorThemeUtil::findColor( bDown ? face._downColorKey : face._upColorKey ) ) );
-                    _pDrawList->AddText( ImVec2( position.x - 3.0f, position.y - 6.0f ), color( SW_THEME_COLOR( "InputOverlay", "ButtonLabel" ) ), face._pLabel );
+                    _pDrawList->AddCircleFilled( position, btnRadius, makeOverlayColor( EditorThemeUtil::findColor( bDown ? face._downColorKey : face._upColorKey ) ) );
+                    _pDrawList->AddText( ImVec2( position.x - 3.0f, position.y - 6.0f ), makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "ButtonLabel" ) ), face._pLabel );
                 }
             }
 
@@ -72,7 +72,7 @@ namespace sw::editor
                 float32       offsetY = 100.0f * _scale;
                 for ( const string& text : state._listActiveAction )
                 {
-                    _pDrawList->AddText( ImVec2( at( 150.0f, 0.0f ).x, _boxMin.y + offsetY ), color( SW_THEME_COLOR( "InputOverlay", "ActiveAction" ) ), text.c_str() );
+                    _pDrawList->AddText( ImVec2( at( 150.0f, 0.0f ).x, _boxMin.y + offsetY ), makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "ActiveAction" ) ), text.c_str() );
                     offsetY += 14.0f;
                     if ( offsetY > boxH - 10.0f )
                         break;
@@ -115,22 +115,22 @@ namespace sw::editor
 
             ImVec2 at( const float32 x, const float32 y ) const { return ImVec2( _boxMin.x + x * _scale, _boxMin.y + y * _scale ); }
             /** @brief 오버레이 불투명도를 알파로 씌운 ImGui 색입니다. */
-            uint32 color( const Color& base ) const { return EditorColorUtil::toImU32( base.withAlpha( _alpha ) ); }
+            uint32 makeOverlayColor( const Color& base ) const { return EditorColorUtil::toImU32( base.withAlpha( _alpha ) ); }
 
             /** @brief 스틱 하나(바탕 원 · 테 · 기울기 점)를 그립니다. */
             void drawStick( const ImVec2& center, const float32 radius, const float2& stick, const float32 dotRadius ) const
             {
-                _pDrawList->AddCircleFilled( center, radius, color( SW_THEME_COLOR( "InputOverlay", "StickBase" ) ) );
-                _pDrawList->AddCircle( center, radius, color( SW_THEME_COLOR( "InputOverlay", "StickRing" ) ), 16, 1.0f );
+                _pDrawList->AddCircleFilled( center, radius, makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "StickBase" ) ) );
+                _pDrawList->AddCircle( center, radius, makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "StickRing" ) ), 16, 1.0f );
                 const ImVec2 dot = ImVec2( center.x + stick._x * radius, center.y - stick._y * radius );
-                _pDrawList->AddCircleFilled( dot, dotRadius, color( SW_THEME_COLOR( "InputOverlay", "StickDot" ) ) );
+                _pDrawList->AddCircleFilled( dot, dotRadius, makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "StickDot" ) ) );
             }
 
             /** @brief 트리거 막대 하나(바탕 · 눌린 만큼 채움)를 그립니다. */
             void drawTrigger( const ImVec2& barMin, const ImVec2& barMax, const float32 value ) const
             {
-                _pDrawList->AddRectFilled( barMin, barMax, color( SW_THEME_COLOR( "InputOverlay", "TriggerTrack" ) ) );
-                _pDrawList->AddRectFilled( barMin, ImVec2( barMin.x + ( barMax.x - barMin.x ) * value, barMax.y ), color( SW_THEME_COLOR( "InputOverlay", "TriggerFill" ) ) );
+                _pDrawList->AddRectFilled( barMin, barMax, makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "TriggerTrack" ) ) );
+                _pDrawList->AddRectFilled( barMin, ImVec2( barMin.x + ( barMax.x - barMin.x ) * value, barMax.y ), makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "TriggerFill" ) ) );
             }
 
         private:

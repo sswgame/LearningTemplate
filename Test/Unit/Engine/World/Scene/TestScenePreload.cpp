@@ -68,16 +68,16 @@ SW_TEST_CASE( SceneManagerTest, WorldPlayChangesAreBroadcastOnce )
     vector<int32>  listPlaying;
     Subscription   subscription = sceneManager.onWorldPlayChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( bool )>, [&listPlaying]( bool bPlaying )
       { listPlaying.push_back( bPlaying ? 1 : 0 ); } ) );
-    sceneManager.setWorldPlaying( true );
-    sceneManager.setWorldPlaying( true );
-    sceneManager.setWorldPlaying( false );
+    sceneManager.setScenePlaying( true );
+    sceneManager.setScenePlaying( true );
+    sceneManager.setScenePlaying( false );
     SW_REQUIRE_TRUE( listPlaying.size() == 2 );
     SW_EXPECT_EQUAL( 1, listPlaying[0] );
     SW_EXPECT_EQUAL( 0, listPlaying[1] );
     subscription.reset();
-    sceneManager.setWorldPlaying( true );
+    sceneManager.setScenePlaying( true );
     SW_EXPECT_TRUE( listPlaying.size() == 2 );
-    sceneManager.setWorldPlaying( false );
+    sceneManager.setScenePlaying( false );
 }
 
 /**
@@ -93,15 +93,15 @@ SW_TEST_CASE( SceneManagerTest, ShutdownWhilePlayingBroadcastsTheEndAndForgetsMa
     Scene* const pScene = sceneManager.createEmptyActiveScene( "Playing" );
     SW_REQUIRE_TRUE( pScene != nullptr );
     GameObject* const pRoot = pScene->getObjectManager()->createGameObject( hashed_string( "Keeper" ) );
-    sceneManager.setWorldPlaying( true );
+    sceneManager.setScenePlaying( true );
     sceneManager.markPersistent( pRoot );
-    SW_REQUIRE_TRUE( sceneManager.findGameInstanceState() != nullptr );
+    SW_REQUIRE_TRUE( sceneManager.findGameInstanceStateName() != nullptr );
 
     sceneManager.shutdownSubsystem();
     SW_REQUIRE_EQUAL( size_t{ 2 }, listPlaying.size() );
     SW_EXPECT_EQUAL( 0, listPlaying[1] );
     SW_EXPECT_FALSE( sceneManager.isWorldPlaying() );
-    SW_EXPECT_TRUE( sceneManager.findGameInstanceState() == nullptr );
+    SW_EXPECT_TRUE( sceneManager.findGameInstanceStateName() == nullptr );
 }
 
 /** @brief [SceneManagerTest] 씬 핸들은 올라 있는 동안만 풀린다 — 내려간 씬의 핸들은 뒤에 연 씬으로 풀리지 않는다 */

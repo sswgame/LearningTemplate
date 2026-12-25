@@ -107,11 +107,11 @@ namespace sw
     {
         if ( _session.isClient() )
         {
-            _session.advanceClient( editMatch(), frameTime.count() );
+            _session.advanceClient( getMutableMatch(), frameTime.count() );
             return;
         }
         if ( _session.isServer() )
-            _session.applyRequests( editMatch() );
+            _session.applyRequests( getMutableMatch() );
         AreaSurvivalGameModeComponent::advanceMatch( frameTime );
         _session.sendProgress( getMatch().getCommandLog(), getMatch().getStepCount() );
     }

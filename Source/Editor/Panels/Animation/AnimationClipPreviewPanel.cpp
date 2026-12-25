@@ -11,7 +11,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
@@ -64,7 +64,7 @@ namespace sw::editor
         void populatePreviewScene( Scene& scene ) override;
 
         /** @brief 맞춤(F)과 창을 처음 열 때의 카메라가 담을 구입니다. */
-        bool findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
+        bool tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
 
         /** @brief 문지르기 막대의 시각 · 길이 — 몸이 재생하는 클립입니다. */
         bool tryGetPreviewTimeline( float32& outTime, float32& outDuration ) const override;
@@ -108,21 +108,21 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", getLoadedAssetPath().c_str() );
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "BodyPrefabSkeletalAnimatorOnItsRoot" ) );
         (void)EditorWidgets::drawTextField( "##clipPreview.body", _model.editBodyPrefabPath(), EditorWidth::fill() );
-        EditorAutomationMarks::record( "clip.bodyField" );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Spawn" ) } ) )
+        EditorAutomationTags::record( "clip.bodyField" );
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Spawn" ) } ) )
             _model.commitBodyPrefabPath();
-        EditorAutomationMarks::record( "clip.spawn" );
+        EditorAutomationTags::record( "clip.spawn" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PlaceTheBodyInThePreviewScene" ) );
 
         if ( _model.hasBody( getPreviewScene() ) )
         {
             // 재생 · 멈춤 · 속도 · 문지르기는 뷰포트 위 공통 재생 막대가 맡는다(EditorPreviewPanel).
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Restart" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Restart" ) } ) )
                 _model.requestReplay(); // 다음 그리기가 처음부터 다시 재생한다
-            EditorAutomationMarks::record( "clip.restart" );
+            EditorAutomationTags::record( "clip.restart" );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Loop" ) ) );
             bool bLoop = _model.getLoopMode() == LoopMode::Loop;
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Loop" ), &bLoop } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Loop" ), &bLoop } ) )
                 _model.setLoopMode( bLoop ? LoopMode::Loop : LoopMode::Once );
         }
 
@@ -132,7 +132,7 @@ namespace sw::editor
 
         const float2 viewSize = computeViewportFillSize();
         drawPreviewViewport( viewSize, false ); // 기즈모가 없다
-        EditorAutomationMarks::record( "clip.previewScene" );
+        EditorAutomationTags::record( "clip.previewScene" );
         EditorWidgets::drawPanelStatus( _model.getStatus().c_str() );
     }
 
@@ -172,7 +172,7 @@ namespace sw::editor
         _model.resetForNewScene();
     }
 
-    bool AnimationClipPreviewPanel::findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
+    bool AnimationClipPreviewPanel::tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
     {
         outCenter = float3{ 0.0f, kFrameCenterHeight, 0.0f };
         outRadius = kFrameRadius;

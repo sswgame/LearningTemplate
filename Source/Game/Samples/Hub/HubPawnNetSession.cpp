@@ -2,7 +2,7 @@
 
 #include "Game/Samples/Hub/HubPawnNetSession.h"
 
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/GimmickSnapshotCodec.h"
 
@@ -29,7 +29,7 @@ namespace sw
     {
     }
 
-    bool HubPawnNetSession::start( const NetLinkValue& link, const HubPawnNetSettings& settings )
+    bool HubPawnNetSession::start( const SceneNetContext& link, const HubPawnNetSettings& settings )
     {
         const bool bServer = link._role == NetPeerRole::Server;
         if ( bServer )

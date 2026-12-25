@@ -109,7 +109,7 @@ namespace sw
             clear(); // 기록은 게임이 끝난 뒤에 읽는다 — 다음 인스턴스가 시작할 때 비운다
     }
 
-    const utf8* VisualLoggerSubsystem::findGameInstanceState() const
+    const utf8* VisualLoggerSubsystem::findGameInstanceStateName() const
     {
         return getEntryCount() == 0 ? nullptr : "visual log entries";
     }
@@ -329,7 +329,7 @@ namespace sw
 
     // 기록은 개발 도구가 들고, 엔진 쓰기 창구 칸(`IVisualLogger` — 정의는 Engine.cpp)에 엔진이 보는 면을 건다. 배포 구성은 이 줄이 없어 칸이 빈다.
     SW_ENGINE_SUBSYSTEM_SLOT( VisualLoggerSubsystem );
-    SW_ENGINE_SUBSYSTEM( VisualLoggerSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( VisualLoggerSubsystem, Shared, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         VisualLoggerSubsystem&      logger   = scope.emplaceSubsystem<VisualLoggerSubsystem>();
         [[maybe_unused]] const bool bExposed = scope.exposeMember<IVisualLogger>( logger, logger.getEngineVisualLogger() );

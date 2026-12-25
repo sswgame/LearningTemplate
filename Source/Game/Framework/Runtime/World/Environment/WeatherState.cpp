@@ -232,7 +232,7 @@ namespace sw
             return;
         _pCurrent  = currentID.empty() || _pCatalog == nullptr ? nullptr : _pCatalog->find( currentID );
         _pPrevious = previousID.empty() || _pCatalog == nullptr ? nullptr : _pCatalog->find( previousID );
-        io.check( ( currentID.empty() || _pCurrent != nullptr ) && ( previousID.empty() || _pPrevious != nullptr ) );
+        io.validate( ( currentID.empty() || _pCurrent != nullptr ) && ( previousID.empty() || _pPrevious != nullptr ) );
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<WeatherCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */

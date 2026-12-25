@@ -129,7 +129,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "DeterministicRunSwitchSubsystem.VariableMissing", "결정적 실행 스위치 '%#' 의 등록이 없다", pName );
                 return false;
             }
-            outSubscription = pVariable->registerOnValueChanged( std::move( delegate ) );
+            outSubscription = pVariable->registerValueChanged( std::move( delegate ) );
             return true;
         }
 

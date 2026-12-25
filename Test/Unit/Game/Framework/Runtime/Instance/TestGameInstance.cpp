@@ -73,7 +73,7 @@ namespace
                 return false;
             return _gamePack._data.loadFromDetachedText( "<GameSettings><startMap>game/maps/hub/editortest.scene.xml</startMap><defaultLanguage>ko_kr</defaultLanguage></GameSettings>", "LifecycleTestGame" );
         }
-        bool onPrepareContent( const sw::ContentPreparationToken& token ) override
+        bool onPrepareContent( const sw::ContentPreparationKey& token ) override
         {
             (void)token; // 구성을 바꾸는 입구(`ModSession::applyForGame`)는 이 증표 없이는 부를 수 없다
             _prepareOrder = ++_hookCounter;
@@ -134,8 +134,8 @@ namespace
     class RecordingDevSubsystem final : public sw::IGameDevSubsystem
     {
     public:
-        explicit RecordingDevSubsystem( sw::vector<sw::string>& order )
-            : _order{ order }
+        explicit RecordingDevSubsystem( sw::vector<sw::string>& listOrder )
+            : _order{ listOrder }
         {
         }
         void update( sw::GameSeconds /*deltaTime*/ ) override { _order.push_back( "devPart" ); }
@@ -147,8 +147,8 @@ namespace
     class RecordingDevSubsystemFactory final : public sw::IGameDevSubsystemFactory
     {
     public:
-        explicit RecordingDevSubsystemFactory( sw::vector<sw::string>& order )
-            : _order{ order }
+        explicit RecordingDevSubsystemFactory( sw::vector<sw::string>& listOrder )
+            : _order{ listOrder }
         {
         }
         [[nodiscard]] sw::unique_ptr<sw::IGameDevSubsystem> createDevSubsystem() override { return sw::make_unique<RecordingDevSubsystem>( _order ); }
@@ -329,22 +329,22 @@ SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
     SW_REQUIRE_TRUE( server.initialize( serverParams ) );
     const NetAddress silentServer = NetAddress::makeLoopback( server.getListenPort() );
     server.shutdown();
-    SW_EXPECT_FALSE( game.getSaveLock().isBlocked() );
+    SW_EXPECT_FALSE( game.getSaveBlockList().isBlocked() );
 
     NetSessionParams clientParams;
     clientParams._role          = NetSessionRole::Client;
     clientParams._serverAddress = silentServer;
     SW_REQUIRE_TRUE( session.initialize( clientParams ) );
     game.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_TRUE( game.getSaveLock().isBlocked() );
+    SW_EXPECT_TRUE( game.getSaveBlockList().isBlocked() );
     SW_EXPECT_FALSE( game.getSubsystem<SaveGameSubsystem>().load( "save/none" ) );
     session.shutdown();
     game.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_FALSE( game.getSaveLock().isBlocked() );
+    SW_EXPECT_FALSE( game.getSaveBlockList().isBlocked() );
 
     SW_REQUIRE_TRUE( session.initialize( serverParams ) );
     game.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_FALSE( game.getSaveLock().isBlocked() );
+    SW_EXPECT_FALSE( game.getSaveBlockList().isBlocked() );
     SW_EXPECT_FALSE( game.getSubsystem<SaveGameSubsystem>().load( "save/none" ) );
     session.shutdown();
     SW_EXPECT_TRUE( game.getSubsystem<SaveGameSubsystem>().load( "save/none" ) );
@@ -354,8 +354,8 @@ SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
 /** @brief [GameInstanceTest] 프레임 순서 계약 — 끝난 세이브 요청의 완료가 파생 프레임 훅보다 먼저, 개발 부분은 파생 훅 뒤다(`GameInstance::update`) */
 SW_TEST_CASE( GameInstanceTest, UpdateOrder )
 {
-    vector<string>               order;
-    RecordingDevSubsystemFactory devFactory{ order };
+    vector<string>               listOrder;
+    RecordingDevSubsystemFactory devFactory{ listOrder };
     GameTimeScaleSubsystem       timeScale; // 프레임의 실제 경과는 엔진이 적는다 — 프레임 없이 부르는 테스트는 제 것을 적는다
     timeScale.setUnscaledDeltaTime( RealSeconds{ 1.0f / 60.0f } );
     SubsystemCollection testScope;
@@ -364,16 +364,16 @@ SW_TEST_CASE( GameInstanceTest, UpdateOrder )
     const game::ScopedGameScope scoped{ testScope };
     MemoryLocalStoreBackend     database;
     LifecycleTestGame           game{ database, LifecycleTestStep::Succeed };
-    game.recordUpdateOrder( &order );
+    game.recordUpdateOrder( &listOrder );
     SW_REQUIRE_TRUE( game.initialize( nullptr ) );
-    const Subscription request = game.getSubsystem<LocalStoreSubsystem>().submitRead( "save/none", LocalStoreSubsystem::kGameSaveSeal, SW_DELEGATE_LAMBDA( LocalStoreSubsystem::CompletionFunction, [&order]( const LocalStoreCompletion& /*completion*/ )
-    { order.push_back( "saveCompletion" ); } ) );
+    const Subscription request = game.getSubsystem<LocalStoreSubsystem>().submitRead( "save/none", LocalStoreSubsystem::kGameSaveSeal, SW_DELEGATE_LAMBDA( LocalStoreSubsystem::CompletionFunction, [&listOrder]( const LocalStoreCompletion& /*completion*/ )
+    { listOrder.push_back( "saveCompletion" ); } ) );
     game.update( GameSeconds{ 1.0f / 60.0f } );
     game.shutdown();
-    SW_REQUIRE_EQUAL( size_t( 3 ), order.size() );
-    SW_EXPECT_EQUAL( string( "saveCompletion" ), order[0] );
-    SW_EXPECT_EQUAL( string( "derived" ), order[1] );
-    SW_EXPECT_EQUAL( string( "devPart" ), order[2] );
+    SW_REQUIRE_EQUAL( size_t( 3 ), listOrder.size() );
+    SW_EXPECT_EQUAL( string( "saveCompletion" ), listOrder[0] );
+    SW_EXPECT_EQUAL( string( "derived" ), listOrder[1] );
+    SW_EXPECT_EQUAL( string( "devPart" ), listOrder[2] );
 }
 
 SW_TEST_FILE_END()

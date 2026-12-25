@@ -180,8 +180,8 @@ namespace sw
         /** @brief 두 입력의 축이 다르면 true 입니다(양자화 걸음 이상). */
         bool hasDifferentStick( const SeaCrewInput& other ) const
         {
-            return MathUtil::nearEqual( _walkX, other._walkX, MathUtil::kCoarseEpsilon ) == false || MathUtil::nearEqual( _walkY, other._walkY, MathUtil::kCoarseEpsilon ) == false ||
-                   MathUtil::nearEqual( _helmX, other._helmX, MathUtil::kCoarseEpsilon ) == false || MathUtil::nearEqual( _helmY, other._helmY, MathUtil::kCoarseEpsilon ) == false;
+            return MathUtil::isNearlyEqual( _walkX, other._walkX, MathUtil::kCoarseEpsilon ) == false || MathUtil::isNearlyEqual( _walkY, other._walkY, MathUtil::kCoarseEpsilon ) == false ||
+                   MathUtil::isNearlyEqual( _helmX, other._helmX, MathUtil::kCoarseEpsilon ) == false || MathUtil::isNearlyEqual( _helmY, other._helmY, MathUtil::kCoarseEpsilon ) == false;
         }
     };
 } // namespace sw

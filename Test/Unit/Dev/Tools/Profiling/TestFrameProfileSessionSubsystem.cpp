@@ -58,7 +58,7 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, PacingCountsFramesMissingVsyncPe
 }
 
 /**
- * @brief [FrameProfileSessionSubsystemTest] p95 는 최근접 순위(`SampleStatistics`)로 고른 칸의 가운데 값이다
+ * @brief [FrameProfileSessionSubsystemTest] p95 는 최근접 순위(`SampleStats`)로 고른 칸의 가운데 값이다
  * @details 부하 예산(`load-budget`)이 이 값을 본다. 105 프레임의 p95 는 100 번째라 제 주기 칸이고, 110 프레임이면 105 번째라 긴 프레임 칸이다.
  */
 SW_TEST_CASE( FrameProfileSessionSubsystemTest, PacingP95UsesNearestRank )

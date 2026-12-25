@@ -5,8 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Concurrency/DiskIOForbiddenScope.h"
 #include "Core/Concurrency/Futex.h"
+#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -133,7 +133,7 @@ namespace sw
         // 디버그 코드젠도 여기(기동 스레드)서 한 번 뜬다 — 컴파일 워커는 공급자가 든 사본만 본다.
         _bLiveDebugCodegen      = RenderDiagnostics::get()._bShaderDebugCodegen == SW_TRUE ? SW_TRUE : SW_FALSE;
         const bool bInitialized = AssetIO::getContentSource() == ContentSource::Cooked ? initializeWithProvider( make_unique<CookedShaderBytecodeProvider>() )
-                                                                                       : initializeWithProvider( make_unique<LiveShaderBytecodeProvider>( isLiveDebugCodegen(), LiveShaderBytecodeProvider::kSessionSpan ) );
+                                                                                       : initializeWithProvider( make_unique<RuntimeShaderBytecodeProvider>( isRuntimeDebugCodegen(), RuntimeShaderBytecodeProvider::kSessionSpan ) );
         if ( bInitialized == false )
             return false;
         // 셰이더에 들어가는 설정 값은 여기(기동 스레드)와 다시 읽기 알림(게임 스레드)에서만 뜬다 — 컴파일 워커는 요청에 실린 사본만 본다.
@@ -219,10 +219,10 @@ namespace sw
 
     ShaderHandle ShaderCacheSubsystem::request( const ShaderCompileDesc& desc )
     {
-        return requestWith( desc, ExecutionPlacement::Worker );
+        return requestWith( desc, TaskExecutionThread::Worker );
     }
 
-    ShaderHandle ShaderCacheSubsystem::requestWith( const ShaderCompileDesc& desc, ExecutionPlacement placement )
+    ShaderHandle ShaderCacheSubsystem::requestWith( const ShaderCompileDesc& desc, TaskExecutionThread placement )
     {
         string                          cacheKey = makeCacheKey( desc );
         shared_ptr<ShaderLoadOperation> pOperation;
@@ -269,7 +269,7 @@ namespace sw
     shared_ptr<const ShaderCompileResult> ShaderCacheSubsystem::getOrCompile( const ShaderCompileDesc& desc )
     {
         // 로드는 셰이더 소스 지문 · DDC · 쿠킹본을 읽는다 — 디스크를 만지지 않는 스레드(렌더 스레드의 패킷)는 로드 스레드에 맡기고 기다린다.
-        if ( DiskIOForbiddenScope::isActive() )
+        if ( ScopedDisallowDiskIO::isActive() )
         {
             shared_ptr<const ShaderCompileResult> pResult;
             runOnLoadThread( SW_DELEGATE_LAMBDA( Delegate<void()>, [this, &desc, &pResult]()
@@ -294,7 +294,7 @@ namespace sw
             if ( pCached != nullptr && takeMemoryHit( *pCached, currentDesc ) ) // 이 길은 `GT.Load.sync` 밖이다
                 return pCached;
         }
-        const ShaderHandle handle = requestWith( desc, ExecutionPlacement::CallingThread );
+        const ShaderHandle handle = requestWith( desc, TaskExecutionThread::CallingThread );
         handle.getOperation()->wait();
         // 실패도 결과를 돌려준다 — 부르는 쪽이 컴파일 오류 문구를 드러낸다.
         const shared_ptr<const ShaderCompileResult>& pResult = handle.getOperation()->getResult();
@@ -344,7 +344,7 @@ namespace sw
     shared_ptr<const ShaderReflectionData> ShaderCacheSubsystem::acquireReflection( const ShaderCompileDesc& desc )
     {
         // 공급자가 매니페스트 · 컴파일 결과를 읽는다(`getOrCompile` 과 같은 이유).
-        if ( DiskIOForbiddenScope::isActive() )
+        if ( ScopedDisallowDiskIO::isActive() )
         {
             shared_ptr<const ShaderReflectionData> pReflection;
             runOnLoadThread( SW_DELEGATE_LAMBDA( Delegate<void()>, [this, &desc, &pReflection]()
@@ -379,7 +379,7 @@ namespace sw
         ShaderCompileResult result;
         {
             SW_PROFILE_SCOPE( "Shader.providerLoad" );
-            BusyScope busy{ _compileBusy };
+            ScopedBusyTime busy{ _compileBusy };
             result = provider.load( desc );
             // 마지막 성공 판이 없는 실패만 묻는다(있으면 아래가 그 판으로 그린다). 창이 떠 있는 시간도 컴파일 시간으로 센다 — 행 감시 · 자동화 시한이 이 몫을 뺀다.
             if constexpr ( build::kShipping == false )
@@ -418,7 +418,7 @@ namespace sw
 
     ShaderCompileResult ShaderCacheSubsystem::retryFailedCompile( const IShaderBytecodeProvider& provider, const ShaderCompileDesc& desc, const string& cacheKey, ShaderCompileResult failed )
     {
-        ShaderCompileRetryDialog* const pfnDialog = _compileRetryDialog.get();
+        ShaderCompileRetryDelegate* const pfnDialog = _compileRetryDialog.get();
         if ( pfnDialog == nullptr )
             return failed;
         ShaderCompileResult result = std::move( failed );
@@ -445,9 +445,9 @@ namespace sw
 
     void ShaderCacheSubsystem::clearCache()
     {
-        unordered_map<string, ShaderCacheEntry> retired; // 바이트코드는 잠금을 놓은 뒤 푼다
+        unordered_map<string, ShaderCacheEntry> mapRetired; // 바이트코드는 잠금을 놓은 뒤 푼다
         ScopedLock<mutex>                       lock{ _mutexCache };
-        std::swap( retired, _mapCache );
+        std::swap( mapRetired, _mapCache );
         _mapFailedLoad.clear();
     }
 

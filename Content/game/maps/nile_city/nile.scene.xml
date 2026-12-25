@@ -2,8 +2,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="GameCamera">
+	<gameObjects>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -31,8 +31,8 @@
 					</CameraDirectorComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
@@ -54,8 +54,8 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="BuildCursor">
+		</node>
+		<node id="3" name="BuildCursor">
 			<GameObject _schemaVersion="0" _name="BuildCursor" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -78,8 +78,8 @@
 					                     _thickness="0.12" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="NileGameMode">
+		</node>
+		<node id="4" name="NileGameMode">
 			<GameObject _schemaVersion="0" _name="NileGameMode" _bActive="true">
 				<_listComponent>
 					<NileGameModeComponent _localID="3793514620491349462" _componentName="NileGameModeComponent"
@@ -135,8 +135,8 @@
 					</CityViewComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="Cc0.building_type_a">
+		</node>
+		<node id="5" name="Cc0.building_type_a">
 			<GameObject _schemaVersion="0" _name="Cc0.building_type_a" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -154,8 +154,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="Cc0.building_type_b">
+		</node>
+		<node id="6" name="Cc0.building_type_b">
 			<GameObject _schemaVersion="0" _name="Cc0.building_type_b" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -173,8 +173,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="Cc0.building_type_c">
+		</node>
+		<node id="7" name="Cc0.building_type_c">
 			<GameObject _schemaVersion="0" _name="Cc0.building_type_c" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -192,8 +192,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="8" name="Cc0.building_type_d">
+		</node>
+		<node id="8" name="Cc0.building_type_d">
 			<GameObject _schemaVersion="0" _name="Cc0.building_type_d" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -211,8 +211,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="9" name="Cc0.building_type_e">
+		</node>
+		<node id="9" name="Cc0.building_type_e">
 			<GameObject _schemaVersion="0" _name="Cc0.building_type_e" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -230,8 +230,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="10" name="Cc0.building_type_f">
+		</node>
+		<node id="10" name="Cc0.building_type_f">
 			<GameObject _schemaVersion="0" _name="Cc0.building_type_f" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -249,8 +249,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="11" name="Cc0.building_type_g">
+		</node>
+		<node id="11" name="Cc0.building_type_g">
 			<GameObject _schemaVersion="0" _name="Cc0.building_type_g" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -268,8 +268,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="12" name="Cc0.crops_dirt_row">
+		</node>
+		<node id="12" name="Cc0.crops_dirt_row">
 			<GameObject _schemaVersion="0" _name="Cc0.crops_dirt_row" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -287,8 +287,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="13" name="Cc0.crops_wheat_stage_a">
+		</node>
+		<node id="13" name="Cc0.crops_wheat_stage_a">
 			<GameObject _schemaVersion="0" _name="Cc0.crops_wheat_stage_a" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -306,8 +306,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="14" name="Cc0.crops_wheat_stage_b">
+		</node>
+		<node id="14" name="Cc0.crops_wheat_stage_b">
 			<GameObject _schemaVersion="0" _name="Cc0.crops_wheat_stage_b" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -325,8 +325,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="15" name="Cc0.fence_low">
+		</node>
+		<node id="15" name="Cc0.fence_low">
 			<GameObject _schemaVersion="0" _name="Cc0.fence_low" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -344,8 +344,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="16" name="Cc0.planter">
+		</node>
+		<node id="16" name="Cc0.planter">
 			<GameObject _schemaVersion="0" _name="Cc0.planter" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -363,8 +363,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="17" name="Cc0.statue_block">
+		</node>
+		<node id="17" name="Cc0.statue_block">
 			<GameObject _schemaVersion="0" _name="Cc0.statue_block" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -382,8 +382,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="18" name="Cc0.statue_column">
+		</node>
+		<node id="18" name="Cc0.statue_column">
 			<GameObject _schemaVersion="0" _name="Cc0.statue_column" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -401,8 +401,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="19" name="Cc0.statue_head">
+		</node>
+		<node id="19" name="Cc0.statue_head">
 			<GameObject _schemaVersion="0" _name="Cc0.statue_head" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -420,8 +420,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="20" name="Cc0.statue_obelisk">
+		</node>
+		<node id="20" name="Cc0.statue_obelisk">
 			<GameObject _schemaVersion="0" _name="Cc0.statue_obelisk" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -439,8 +439,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="21" name="Cc0.tree_large">
+		</node>
+		<node id="21" name="Cc0.tree_large">
 			<GameObject _schemaVersion="0" _name="Cc0.tree_large" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -464,6 +464,6 @@
 					                      _sectionName="leaves_normaltree" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

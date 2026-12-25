@@ -52,7 +52,7 @@ namespace sw
         void               teleportAgent( NavCrowdAgentID agentID, const float3& position ) override;
         void               syncAgentPosition( NavCrowdAgentID agentID, const float3& position ) override;
         void               update( float32 deltaTime ) override;
-        [[nodiscard]] bool findAgentState( NavCrowdAgentID agentID, NavCrowdAgentState& outState ) const override;
+        [[nodiscard]] bool tryGetAgentState( NavCrowdAgentID agentID, NavCrowdAgentState& outState ) const override;
         [[nodiscard]] bool writeAgentState( NavCrowdAgentID agentID, vector<uint8>& outBytes ) const override;
         [[nodiscard]] bool readAgentState( NavCrowdAgentID agentID, const vector<uint8>& bytes ) override;
         void               restartPathSearches() const override;

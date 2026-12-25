@@ -68,7 +68,7 @@ namespace sw
         int32 countFreeSlots() const;
         int32 getSlotCount() const;
         /** @brief 슬롯의 월드 위치와 방향(요, 라디안)입니다. 앉거나 숨을 위치로 걸어가서 맞출 때 씁니다. */
-        bool computeSlotTransform( int32 slot, float3& outPosition, float32& outYaw ) const;
+        bool tryComputeSlotTransform( int32 slot, float3& outPosition, float32& outYaw ) const;
 
     private:
         void resolveDefinition();

@@ -123,7 +123,7 @@ namespace sw::editor
         /**
          * @brief 원본 바이트 @p listByte 가 가리키는 바깥 파일(버퍼 · 이미지)의 내용을 @p hash 에 섞습니다.
          * @details 텍스처 원본 폴더(`Content_Raw/<x>/textures/`)의 이미지는 섞지 않는다 — 결과는 그 텍스처의 경로만 적고 내용은 텍스처 임포트가 따라간다. 채널을 다시 묶는 이미지(`ModelImportMaterial::isPackedImage`)는 섞는다. 없는 파일은 임포트가 오류로 알린다.
-         * @param outListInput 섞은 바깥 파일의 자리를 더합니다(입력 기록 — `IRawAssetImporter::computeSourceHash`).
+         * @param outListInput 섞은 바깥 파일의 자리를 더합니다(입력 기록 — `IAssetSourceImporter::computeSourceHash`).
          */
         [[nodiscard]] static uint64 mixExternalFiles( const AbsolutePath& sourcePath, const vector<uint8>& listByte, uint64 hash, vector<AbsolutePath>& outListInput );
 
@@ -174,10 +174,10 @@ namespace sw::editor
         static AbsolutePath makeSidePath( const AbsolutePath& sideFolder, string_view stem, string_view extension );
 
         /**
-         * @brief 이미 쓴 이름(@p inoutUsedStem)과 겹치지 않는 파일 이름을 고르고 그 집합에 더합니다. 처음이면 @p baseStem, 쓰였으면 `_1` 부터 번호를 붙인다("sword", "sword_1").
+         * @brief 이미 쓴 이름(@p inoutUniqueUsedStem)과 겹치지 않는 파일 이름을 고르고 그 집합에 더합니다. 처음이면 @p baseStem, 쓰였으면 `_1` 부터 번호를 붙인다("sword", "sword_1").
          * @details 번호를 바탕 이름의 쓰인 수로 매기면 원본에 이미 있는 `a_1` 과 두 번째 `a` 가 같은 `a_1` 이 된다(a, a, a_1). 지어 낸 이름까지 집합으로 본다(`EditorNaming::makeNumbered` 와 같은 꼴).
          */
-        static string makeUniqueStem( string_view baseStem, unordered_set<string>& inoutUsedStem );
+        static string makeUniqueStem( string_view baseStem, unordered_set<string>& inoutUniqueUsedStem );
 
         /** @brief 머티리얼 XML 에 쓰는 수입니다(소수 여섯 자리까지). 음의 0 은 0 으로 쓴다(부호를 뒤집은 0 이 "-0" 으로 남지 않게 — -0 + 0 = +0). */
         static string formatMaterialNumber( float32 value );

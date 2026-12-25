@@ -3,9 +3,9 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
+	<gameObjects>
 		<!-- 화면 카메라 — 디렉터가 답하는 초점을 비스듬히 위에서 따라간다(FollowCameraComponent). -->
-		<entity id="1" name="GameCamera">
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -30,8 +30,8 @@
 					                      _minFarPlane="120" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Moon">
+		</node>
+		<node id="2" name="Moon">
 			<GameObject _schemaVersion="0" _name="Moon" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
@@ -50,8 +50,8 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Ground">
+		</node>
+		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -69,9 +69,9 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 디렉터 → 입력 · 그리기(클라이언트) → HUD 순서로 붙인다. -->
-		<entity id="10" name="Match">
+		<node id="10" name="Match">
 			<GameObject _schemaVersion="0" _name="Match" _bActive="true">
 				<_listComponent>
 					<NetAsymmetricHorrorGameModeComponent _localID="4418207361950284713" _componentName="NetAsymmetricHorrorGameModeComponent"
@@ -148,7 +148,7 @@
 						              _memory="5"
 						              _patrolSteps="180" />
 					</NetAsymmetricHorrorGameModeComponent>
-					<AsymmetricHorrorAvatarComponent _localID="7730915246318852047" _componentName="AsymmetricHorrorAvatarComponent"
+					<AsymmetricHorrorViewComponent _localID="7730915246318852047" _componentName="AsymmetricHorrorViewComponent"
 					                                 _bActive="true"
 					                                 _moveAction="Move"
 					                                 _useAction="AsymmetricHorror.Use"
@@ -171,6 +171,6 @@
 					                        _documentPath="guid:b8153e942740444980bc3a2e1d31d107" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

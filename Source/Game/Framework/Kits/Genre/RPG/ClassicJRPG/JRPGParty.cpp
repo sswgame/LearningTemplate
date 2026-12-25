@@ -49,14 +49,14 @@ namespace sw
 
     optional<int32> JRPGMember::findProficiency( const hashed_string& manualID ) const
     {
-        const JRPGManualProgress* pProgress = VectorUtil::findBy<&JRPGManualProgress::_manualID>( _listManual, manualID );
+        const JRPGSkillBookProgress* pProgress = VectorUtil::findBy<&JRPGSkillBookProgress::_manualID>( _listManual, manualID );
         return pProgress != nullptr ? optional<int32>{ pProgress->_proficiency } : nullopt;
     }
 
     bool JRPGMember::isStateValid( const JRPGCatalog& catalog ) const
     {
         const bool bKnown          = _id.empty() == false && catalog.findClass( _classID ) != nullptr && _level.getLevel() <= catalog.getCurve().getMaxLevel();
-        const bool bKnownAndUnique = bKnown && VectorUtil::findDuplicate( _listSpell ) == nullptr && VectorUtil::findDuplicateBy<&JRPGManualProgress::_manualID>( _listManual ) == nullptr;
+        const bool bKnownAndUnique = bKnown && VectorUtil::findDuplicate( _listSpell ) == nullptr && VectorUtil::findDuplicateBy<&JRPGSkillBookProgress::_manualID>( _listManual ) == nullptr;
         if ( bKnownAndUnique == false )
             return false;
         const bool bSubClassValid = _subClassID.empty() || ( _subClassID != _classID && catalog.findClass( _subClassID ) != nullptr );
@@ -72,9 +72,9 @@ namespace sw
             if ( catalog.findSpell( spellID ) == nullptr )
                 return false;
         }
-        for ( const JRPGManualProgress& progress : _listManual )
+        for ( const JRPGSkillBookProgress& progress : _listManual )
         {
-            if ( catalog.findManual( progress._manualID ) == nullptr )
+            if ( catalog.findSkillBook( progress._manualID ) == nullptr )
                 return false;
         }
         if ( VectorUtil::findDuplicateBy<&NamedCount::_id>( _listPastClass ) != nullptr )
@@ -127,7 +127,7 @@ namespace sw
             learnSpellsAtLevel( memberIndex, *pClass, grownLevel );
         }
         if ( pClass->_manualID.empty() == false )
-            learnManual( memberIndex, pClass->_manualID );
+            learnSkillBook( memberIndex, pClass->_manualID );
         JRPGMember& added = _listMember.back();
         added._hp         = added.getStat( JRPGStat::MaxHP );
         added._mp         = added.getStat( JRPGStat::MaxMP );
@@ -172,7 +172,7 @@ namespace sw
         pushEvent( JRPGPartyEvent::Kind::ClassChanged, memberIndex, 1, classID );
         learnSpellsAtLevel( memberIndex, *pClass, 1 );
         if ( pClass->_manualID.empty() == false )
-            learnManual( memberIndex, pClass->_manualID );
+            learnSkillBook( memberIndex, pClass->_manualID );
         return JRPGClassChangeResult::Ok;
     }
 
@@ -316,26 +316,26 @@ namespace sw
         return true;
     }
 
-    void JRPGParty::learnManual( int32 memberIndex, const hashed_string& manualID )
+    void JRPGParty::learnSkillBook( int32 memberIndex, const hashed_string& manualID )
     {
-        const bool bCannotLearnManual = VectorUtil::isValidIndex( _listMember, memberIndex ) == false || _pCatalog->findManual( manualID ) == nullptr;
+        const bool bCannotLearnManual = VectorUtil::isValidIndex( _listMember, memberIndex ) == false || _pCatalog->findSkillBook( manualID ) == nullptr;
         if ( bCannotLearnManual )
             return;
         JRPGMember& member = _listMember[static_cast<size_t>( memberIndex )];
         if ( member.findProficiency( manualID ).has_value() )
             return;
-        member._listManual.push_back( JRPGManualProgress{ manualID, 0 } );
-        pushUnlockedTechniques( memberIndex, *_pCatalog->findManual( manualID ), -1, 0 );
+        member._listManual.push_back( JRPGSkillBookProgress{ manualID, 0 } );
+        pushUnlockedTechniques( memberIndex, *_pCatalog->findSkillBook( manualID ), -1, 0 );
     }
 
     void JRPGParty::addProficiency( int32 memberIndex, const hashed_string& manualID, int32 amount )
     {
         if ( VectorUtil::isValidIndex( _listMember, memberIndex ) == false || amount <= 0 )
             return;
-        const JRPGManualDef* pManual = _pCatalog->findManual( manualID );
+        const JRPGSkillBookDef* pManual = _pCatalog->findSkillBook( manualID );
         if ( pManual == nullptr )
             return;
-        for ( JRPGManualProgress& progress : _listMember[static_cast<size_t>( memberIndex )]._listManual )
+        for ( JRPGSkillBookProgress& progress : _listMember[static_cast<size_t>( memberIndex )]._listManual )
         {
             if ( progress._manualID != manualID )
                 continue;
@@ -346,9 +346,9 @@ namespace sw
         }
     }
 
-    void JRPGParty::pushUnlockedTechniques( int32 memberIndex, const JRPGManualDef& manual, int32 before, int32 after )
+    void JRPGParty::pushUnlockedTechniques( int32 memberIndex, const JRPGSkillBookDef& manual, int32 before, int32 after )
     {
-        for ( const JRPGManualStage& stage : manual._listStage )
+        for ( const JRPGSkillBookLevel& stage : manual._listStage )
         {
             if ( before < stage._proficiency && stage._proficiency <= after )
                 pushEvent( JRPGPartyEvent::Kind::TechniqueUnlocked, memberIndex, stage._proficiency, stage._techniqueID );
@@ -357,7 +357,7 @@ namespace sw
 
     void JRPGParty::pollEvents( vector<JRPGPartyEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void JRPGParty::serializeState( StateIO& io )
@@ -374,7 +374,7 @@ namespace sw
             const size_t slotTotal = equipment.getSlots().size();
             uint32       slotCount = static_cast<uint32>( slotTotal );
             io.count( Inventory::kSlotStateMinBytes, slotCount );
-            if ( io.check( slotCount == slotTotal ) == false )
+            if ( io.validate( slotCount == slotTotal ) == false )
                 return;
             vector<EquipmentSlot> listWorn = equipment.getSlots();
             for ( EquipmentSlot& slot : listWorn )
@@ -387,16 +387,16 @@ namespace sw
                 { return slot._item.isEmpty(); } );
                 Inventory refused{ *_pItemCatalog, 0 }; // 칸이 없는 가방 — 낄 수 없는 것이 하나라도 있으면 깨진 상태다
                 equipment.restoreWorn( listWorn, refused );
-                if ( io.check( refused.getOverflow().empty() ) == false )
+                if ( io.validate( refused.getOverflow().empty() ) == false )
                     return;
             }
             // 카탈로그 · 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min )` 이 지킨다(레벨 칸은 안쪽 구조체라 그 형식의 손 검사를 여기서 한다)
             if ( io.isReading() && io.isOk() )
-                io.check( member.isStateValid( *_pCatalog ) && member._level.getXP() <= member._level.getTotalXP() );
+                io.validate( member.isStateValid( *_pCatalog ) && member._level.getXP() <= member._level.getTotalXP() );
         }
         if ( io.isWriting() || io.isOk() == false )
             return;
-        io.check( _listMember.size() <= static_cast<size_t>( kMaxMembers ) && VectorUtil::findDuplicateBy<&JRPGMember::_id>( _listMember ) == nullptr );
+        io.validate( _listMember.size() <= static_cast<size_t>( kMaxMembers ) && VectorUtil::findDuplicateBy<&JRPGMember::_id>( _listMember ) == nullptr );
         _eventBuffer.clear();
     }
 
@@ -426,11 +426,11 @@ namespace sw
         const JRPGSpellDef* pSpell = _pCatalog->findSpell( techniqueID );
         if ( pSpell == nullptr || pSpell->_manualID.empty() )
             return false;
-        const JRPGManualDef*  pManual     = _pCatalog->findManual( pSpell->_manualID );
-        const optional<int32> proficiency = _listMember[static_cast<size_t>( memberIndex )].findProficiency( pSpell->_manualID );
+        const JRPGSkillBookDef* pManual     = _pCatalog->findSkillBook( pSpell->_manualID );
+        const optional<int32>   proficiency = _listMember[static_cast<size_t>( memberIndex )].findProficiency( pSpell->_manualID );
         if ( pManual == nullptr || proficiency.has_value() == false )
             return false;
-        for ( const JRPGManualStage& stage : pManual->_listStage )
+        for ( const JRPGSkillBookLevel& stage : pManual->_listStage )
         {
             if ( stage._techniqueID == techniqueID )
                 return *proficiency >= stage._proficiency;

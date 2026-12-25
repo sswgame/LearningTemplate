@@ -216,7 +216,7 @@ SW_TEST_CASE( AccountClientTest, LoginStoresTokenAndIdentity )
     const uint64             requestID = rig._account.login( "alice", "password123" );
     const AccountClientReply reply     = rig.take();
     SW_EXPECT_EQUAL( requestID, reply._requestID );
-    SW_EXPECT_TRUE( reply._operation == AccountMethodName::Login );
+    SW_EXPECT_TRUE( reply._operation == AccountMethodID::Login );
     SW_EXPECT_TRUE( reply._result == LoginResult::Ok );
     SW_EXPECT_EQUAL( OnlineError::kOk, reply._errorCode );
     SW_EXPECT_TRUE( rig._account.isLoggedIn() );
@@ -425,14 +425,14 @@ SW_TEST_CASE( AccountClientTest, AutoResumeHoldsSessionRequestsUntilItSucceeds )
 
     const vector<AccountClientReply> listReply = rig.takeAll();
     SW_REQUIRE_EQUAL( size_t( 2 ), listReply.size() );
-    SW_EXPECT_TRUE( listReply[0]._operation == AccountMethodName::Resume );
+    SW_EXPECT_TRUE( listReply[0]._operation == AccountMethodID::Resume );
     SW_EXPECT_TRUE( listReply[0]._bAutomatic == SW_TRUE );
     SW_EXPECT_EQUAL( listRequestID, listReply[1]._requestID );
     SW_EXPECT_TRUE( listReply[1]._result == LoginResult::Ok );
     SW_EXPECT_TRUE( rig._account.isLoggedIn() );
     SW_EXPECT_FALSE( rig.getClient().isHoldingSessionRequests() );
     StreamConnectionHandle connection;
-    SW_EXPECT_TRUE( rig._rig._server._host.findConnection( kAccountID, connection ) ); // 문 뒤의 테스트 로그인이 닿았다
+    SW_EXPECT_TRUE( rig._rig._server._host.tryGetConnection( kAccountID, connection ) ); // 문 뒤의 테스트 로그인이 닿았다
 }
 
 /** @brief [AccountClientTest] 자동 재접속이 저장소 오류로 지면 모은 요청도 같은 범주(kUnavailable)로 끝난다 — 산 세션을 "로그인 안 됨" 으로 알리지 않는다. 보류는 풀린다 */
@@ -473,7 +473,7 @@ SW_TEST_CASE( AccountClientTest, DeadTokenEndsDeferredRequests )
     const vector<AccountClientReply> listReply = rig.takeAll();
     SW_REQUIRE_EQUAL( size_t( 2 ), listReply.size() );
     SW_EXPECT_TRUE( listReply[0]._result == LoginResult::Expired );
-    SW_EXPECT_TRUE( listReply[1]._operation == AccountMethodName::Logout );
+    SW_EXPECT_TRUE( listReply[1]._operation == AccountMethodID::Logout );
     SW_EXPECT_TRUE( listReply[1]._result.hasError( OnlineError::kUnauthenticated ) );
     SW_EXPECT_TRUE( rig._account.getToken().isEmpty() );
     SW_EXPECT_FALSE( rig._account.isLoggedIn() );
@@ -489,7 +489,7 @@ SW_TEST_CASE( AccountClientTest, DisconnectDuringResumeFinishesEverything )
 
     const vector<AccountClientReply> listReply = rig.takeAll();
     SW_REQUIRE_EQUAL( size_t( 2 ), listReply.size() );
-    SW_EXPECT_TRUE( listReply[0]._operation == AccountMethodName::Resume );
+    SW_EXPECT_TRUE( listReply[0]._operation == AccountMethodID::Resume );
     SW_EXPECT_TRUE( listReply[0]._result.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, listReply[0]._errorCode );
     SW_EXPECT_TRUE( listReply[1]._result.hasError( OnlineError::kUnavailable ) );

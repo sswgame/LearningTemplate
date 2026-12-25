@@ -22,7 +22,7 @@ namespace sw::editor
     {
     public:
         /** @brief 파일 세션 폴더 안의 장부 파일 이름입니다. */
-        static constexpr const utf8* kLedgerFileName = "LockedSaveFiles";
+        static constexpr const utf8* kLockRecordFileName = "LockedSaveFiles";
 
         EditorSaveFileLock() = default;
         ~EditorSaveFileLock();

@@ -36,5 +36,5 @@ namespace sw
         _matchBuffer.push( body );
     }
 
-    SW_REGISTER_ONLINE_CLIENT( MatchmakingClient );
+    SW_GAME_REGISTER_ONLINE_CLIENT( MatchmakingClient );
 } // namespace sw

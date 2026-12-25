@@ -691,25 +691,25 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, AdrenalinePointsAccumulateAndClamp )
 {
     for ( int32 hit = 0; hit < 10; ++hit )
     {
-        _combat->registerHitLanded();
+        _combat->recordHitLanded();
     }
     SW_EXPECT_EQUAL( 1, _combat->getAdrenalinePoints() );
     SW_EXPECT_NEAR( 1.1f, _combat->computeDamageScale(), kMonsterHuntTolerance );
 
     for ( int32 hit = 0; hit < 5; ++hit )
     {
-        _combat->registerHitLanded();
+        _combat->recordHitLanded();
     }
     SW_EXPECT_EQUAL( 1, _combat->consumeAdrenalinePoints() );
     SW_EXPECT_NEAR( 0.5f, readAdrenaline( *_combat ), kMonsterHuntTolerance );
     SW_EXPECT_EQUAL( 0, _combat->consumeAdrenalinePoints() );
 
-    _combat->registerHitTaken();
+    _combat->recordHitTaken();
     SW_EXPECT_NEAR( 0.0f, readAdrenaline( *_combat ), kMonsterHuntTolerance );
 
     for ( int32 hit = 0; hit < 50; ++hit )
     {
-        _combat->registerHitLanded();
+        _combat->recordHitLanded();
     }
     SW_EXPECT_NEAR( 3.0f, readAdrenaline( *_combat ), kMonsterHuntTolerance );
     SW_EXPECT_EQUAL( 3, _combat->getAdrenalinePoints() );
@@ -1428,9 +1428,9 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, CombatDeterminism )
         if ( stepIndex % 13 == 7 )
             (void)combat.castSign( "quen", false, nullptr, _stats, &_chart );
         if ( stepIndex % 8 == 5 )
-            combat.registerHitLanded();
+            combat.recordHitLanded();
         if ( stepIndex % 23 == 11 )
-            combat.registerHitTaken();
+            combat.recordHitTaken();
         if ( stepIndex % 40 == 39 )
             (void)combat.consumeAdrenalinePoints();
         combat.update( sw::GameSeconds{ 1.0f / 30.0f } );

@@ -13,7 +13,7 @@ namespace sw
 {
     namespace
     {
-        struct AnimationCodecInternal
+        struct IAnimationCodecInternal
         {
             /** @brief 가상 정점 넷입니다. 본 원점과 세 축 방향(shell 거리를 곱한 위치)입니다. */
             static constexpr uint32 kVirtualVertexCount = 4;
@@ -77,12 +77,12 @@ namespace sw
 
     const IAnimationCodec* AnimationCodecRegistry::findCodec( AnimationCodecID id )
     {
-        return id < AnimationCodecID::Count ? AnimationCodecInternal::getCodecTable()[id] : nullptr;
+        return id < AnimationCodecID::Count ? IAnimationCodecInternal::getCodecTable()[id] : nullptr;
     }
 
     const IAnimationCodec* AnimationCodecRegistry::findCodecByName( string_view name )
     {
-        for ( const IAnimationCodec* pCodec : AnimationCodecInternal::getCodecTable() )
+        for ( const IAnimationCodec* pCodec : IAnimationCodecInternal::getCodecTable() )
         {
             if ( StringUtil::equals( name, string_view( pCodec->getName() ), TextCase::IgnoreCase ) )
                 return pCodec;
@@ -129,10 +129,10 @@ namespace sw
             codecPose.computeModelSpace( rawClip._listTrackParent, listCodecModel );
             for ( size_t trackIndex = 0; trackIndex < listRawModel.size() && trackIndex < listCodecModel.size(); ++trackIndex )
             {
-                for ( uint32 vertexIndex = 0; vertexIndex < AnimationCodecInternal::kVirtualVertexCount; ++vertexIndex )
+                for ( uint32 vertexIndex = 0; vertexIndex < IAnimationCodecInternal::kVirtualVertexCount; ++vertexIndex )
                 {
-                    const float3 rawVertex   = AnimationCodecInternal::transformVirtualVertex( listRawModel[trackIndex], vertexIndex, shellDistance );
-                    const float3 codecVertex = AnimationCodecInternal::transformVirtualVertex( listCodecModel[trackIndex], vertexIndex, shellDistance );
+                    const float3 rawVertex   = IAnimationCodecInternal::transformVirtualVertex( listRawModel[trackIndex], vertexIndex, shellDistance );
+                    const float3 codecVertex = IAnimationCodecInternal::transformVirtualVertex( listCodecModel[trackIndex], vertexIndex, shellDistance );
                     maxError                 = MathUtil::max( maxError, float3::getDistance( rawVertex, codecVertex ) );
                 }
             }

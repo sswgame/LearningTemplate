@@ -111,7 +111,7 @@ SW_TEST_CASE( SceneRenderFeatureTest, CameraReportsMotionBlurAndLensDepthOfField
     SceneCooker::collectRenderFeatures( manager, listFeature );
     SW_EXPECT_TRUE( listFeature.size() == 1 && listFeature.front() == RenderPipelineFeature::MotionBlur ); // 기본 렌즈는 핀홀(조리개 0)
 
-    CameraDepthOfFieldValues lens{};
+    DepthOfFieldSettings lens{};
     lens._aperture = 2.8f;
     pCamera->setDepthOfField( lens );
     listFeature.clear();
@@ -189,7 +189,7 @@ SW_TEST_CASE( SceneRenderFeatureTest, LightsAndVolumesReportScreenEffects )
     SW_REQUIRE_NOT_NULL( pSpot );
     SW_REQUIRE_NOT_NULL( pVolume );
 
-    PostProcessValues values{};
+    PostProcessSettings values{};
     values._screenSpaceReflectionIntensity = 1.0f;
     pVolume->setSettings( values, PostProcessOverrides{} ); // 덮어쓰지 않는 칸의 값은 섞이지 않는다
     vector<RenderPipelineFeature> listFeature;

@@ -16,8 +16,8 @@ using namespace sw;
 SW_TEST_CASE( MeshletSetTest, OnlyLargeStaticMeshesAreEligible )
 {
     // 평면 45 칸 = 4050 삼각형, 46 칸 = 4232 삼각형(문턱 4096).
-    SW_EXPECT_FALSE( MeshletSet::isEligible( *PrimitiveMeshBuilder::createPlane( 45u ) ) );
-    SW_EXPECT_TRUE( MeshletSet::isEligible( *PrimitiveMeshBuilder::createPlane( 46u ) ) );
+    SW_EXPECT_FALSE( MeshletSet::isEligible( *PrimitiveMeshBuilder::createBuiltinPlane( 45u ) ) );
+    SW_EXPECT_TRUE( MeshletSet::isEligible( *PrimitiveMeshBuilder::createBuiltinPlane( 46u ) ) );
 }
 
 /**
@@ -26,7 +26,7 @@ SW_TEST_CASE( MeshletSetTest, OnlyLargeStaticMeshesAreEligible )
  */
 SW_TEST_CASE( MeshletSetTest, CoversTheDrawStreamWithoutCrossingBoundaries )
 {
-    const shared_ptr<Mesh>    mesh       = PrimitiveMeshBuilder::createPlane( 64u );
+    const shared_ptr<Mesh>    mesh       = PrimitiveMeshBuilder::createBuiltinPlane( 64u );
     const vector<MeshVertex>& listVertex = mesh->getCPUView().getVertices();
     const vector<uint32>&     listIndex  = mesh->getIndices();
     SW_REQUIRE_TRUE( listVertex.size() >= 3u );

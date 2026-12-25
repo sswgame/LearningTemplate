@@ -17,7 +17,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/TileMap/TileMapComponent.h"
-#include "Engine/World/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileMapData.h"
 
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
@@ -410,8 +410,8 @@ namespace sw
     {
         const string mapPath = std::move( _pendingWarpMap );
         _pendingWarpMap.clear();
-        TileMapXMLData target{};
-        const bool     bRead = target.load( AssetID{ mapPath } );
+        TileMapData target{};
+        const bool  bRead = target.load( AssetID{ mapPath } );
         if ( bRead == false || target._scenePath.empty() )
         {
             SW_LOG_ERROR_ID( "OverworldGameMode.WarpMapNoScene", "[Overworld] the warp target map '%#' %# - the hero stays", mapPath, bRead ? "names no scene" : "cannot be read" );
@@ -429,7 +429,7 @@ namespace sw
         const int2                                    tile     = _pendingWarpTile;
         const GameSceneSubsystem::SceneLoadedFunction onLoaded = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneLoadedFunction, [pMapPath, tile]( Scene* pScene )
         { OverworldGameModeComponentInternal::arriveInScene( pScene, *pMapPath, tile ); } );
-        if ( pSceneFlow->requestSceneThen( target._scenePath, onLoaded, GameSceneSubsystem::kGameplayTravel ) == false )
+        if ( pSceneFlow->requestSceneLoad( target._scenePath, onLoaded, GameSceneSubsystem::kGameplayTravel ) == false )
             SW_LOG_ERROR_ID( "OverworldGameMode.WarpSceneRefused", "[Overworld] the scene '%#' of warp target map '%#' could not be requested - the hero stays", target._scenePath, mapPath );
     }
 

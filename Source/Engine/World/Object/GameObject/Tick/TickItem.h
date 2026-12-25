@@ -25,7 +25,7 @@ namespace sw
         static constexpr uint64 kNotInBatch = constant::invalid_index::kUint64;
 
         Component* _pComponent{ nullptr };
-        Duration   _interval{}; ///< 주기. 0 이면 매 프레임(`TickTurn.h`)
+        Duration   _interval{}; ///< 주기. 0 이면 매 프레임(`TickSchedule.h`)
         uint32     _subTickID{ 0 };
         uint8      _group{ 0 };                   ///< `TickGroup`
         uint8      _orderKey{ 64 };               ///< `TickPhase` + 우선순위(0..63)

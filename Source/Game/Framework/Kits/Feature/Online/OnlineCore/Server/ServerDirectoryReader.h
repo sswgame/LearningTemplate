@@ -94,7 +94,7 @@ namespace sw
         unordered_map<uint64, int32> _mapServerToReserved; ///< 이번 읽기에서 본 서버마다의 예약 좌석 수
         string                       _kind;
         CacheStoreRouter*            _pRouter;
-        Subscription                 _replyOwner; ///< 라우터 답의 주인 몫(`openReplyOwner`). 놓으면 기다리던 답이 지워진다
+        Subscription                 _replyOwner; ///< 라우터 답의 주인 몫(`createReplySubscription`). 놓으면 기다리던 답이 지워진다
         Duration                     _refreshPeriod;
         Duration                     _seatReservationTTL;
         UnixMilliseconds             _lastRefreshStart;

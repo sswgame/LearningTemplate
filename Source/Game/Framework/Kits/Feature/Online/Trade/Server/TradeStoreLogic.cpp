@@ -8,7 +8,7 @@
 
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
@@ -38,25 +38,25 @@ namespace sw
     namespace
     {
         /** @brief 서버별 열린 거래(`trade_owner`) 키 `<서버 16진>/<거래 16진>` 입니다. 서버가 죽으면 `<서버>/` 로 열거해 넘겨받는다. */
-        struct TradeOwnerKeyShape
+        struct TradeOwnerKeyLayout
         {
             static constexpr const utf8* kLayout = "%x/%x";
         };
-        using TradeOwnerKey = ServiceKey<TradeOwnerKeyShape>;
+        using TradeOwnerKey = ServiceKey<TradeOwnerKeyLayout>;
 
         /** @brief 거래(`trade_session`) 키 `<거래 16진>` 입니다. 닫힌 거래의 TTL 색인 줄 끝 칸이기도 하다. */
-        struct TradeSessionKeyShape
+        struct TradeSessionKeyLayout
         {
             static constexpr const utf8* kLayout = "%x";
         };
-        using TradeSessionKey = ServiceKey<TradeSessionKeyShape>;
+        using TradeSessionKey = ServiceKey<TradeSessionKeyLayout>;
 
         /** @brief 계정의 열린 거래 링크(`trade_active`) 키 `<계정 16진>` 입니다. */
-        struct TradeActiveKeyShape
+        struct TradeActiveKeyLayout
         {
             static constexpr const utf8* kLayout = "%x";
         };
-        using TradeActiveKey = ServiceKey<TradeActiveKeyShape>;
+        using TradeActiveKey = ServiceKey<TradeActiveKeyLayout>;
 
         struct TradeStoreLogicInternal
         {
@@ -107,7 +107,7 @@ namespace sw
             /** @brief 정산 분개 키를 만듭니다. */
             [[nodiscard]] static bool makeJournalKey( uint64 tradeID, string& outKey )
             {
-                return LedgerJournalKey::makeFromToken( "trade", ServiceKeyUtil::makeHex64( tradeID ), outKey );
+                return LedgerJournalKey::tryMakeFromToken( "trade", ServiceKeyUtil::makeHex64( tradeID ), outKey );
             }
 
             static uint64 mixSeed( uint64 value )
@@ -255,7 +255,7 @@ namespace sw
             if ( Internal::stageSession( trade, _serverID, ServiceRecord::kAbsentVersion, transaction ) == false )
                 return TradeServiceResult::fail( OnlineError::kInvalidRequest );
             transaction.put( getOwnerTable(), TradeOwnerKey{ _serverID, tradeID }.view(), ServiceRecord::kAbsentVersion );
-            ServiceCommitResponse    info;
+            ServiceCommitResult      info;
             const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( attempt, transaction, &info );
             if ( committed == ServiceStoreResult::Ok )
             {
@@ -340,7 +340,7 @@ namespace sw
             if ( committed == ServiceStoreResult::Conflict || committed == ServiceStoreResult::Unavailable )
             {
                 // 다른 서버나 앞선 시도가 같은 분개로 이미 정산했는지 원장이 가려 준다. 응답이 유실된 경우도 포함한다. 분개가 있으면 다음 반복의 읽기가 Settled 이다.
-                if ( settlement._bStaged && Ledger::resolveConflict( _connection, settlement._request, outLedger ) == LedgerResult::Ok )
+                if ( settlement._bStaged && LedgerStore::resolveConflict( _connection, settlement._request, outLedger ) == LedgerResult::Ok )
                     return nullopt;
                 if ( committed == ServiceStoreResult::Unavailable )
                     return TradeServiceResult::fail( OnlineError::kUnavailable );
@@ -492,7 +492,7 @@ namespace sw
             TradeStateMachine::close( inoutNext, TradeState::Settled, TradeCloseReason::None, now ); // 빈 거래도 닫는다. 원장은 건드리지 않는다
             return TradeResult::Ok;
         }
-        const LedgerResult staged = Ledger::stageTransfer( attempt, request, inoutTransaction, outLedger );
+        const LedgerResult staged = LedgerStore::stageTransfer( attempt, request, inoutTransaction, outLedger );
         if ( staged == LedgerResult::InsufficientFunds || staged == LedgerResult::CapExceeded )
         {
             inoutTransaction.clear(); // 원장 부분은 붙지 않았으므로 거래만 실패로 닫는다
@@ -513,7 +513,7 @@ namespace sw
             return TradeResult::Ok;
         }
         if ( staged != LedgerResult::Ok )
-            return Ledger::toRequestResult<TradeResult>( staged );
+            return LedgerStore::toRequestResult<TradeResult>( staged );
         outStage._bStaged = outLedger._bReplayed == SW_FALSE;
         TradeStateMachine::close( inoutNext, TradeState::Settled, TradeCloseReason::None, now ); // 분개가 이미 있으면 정산은 끝난 것이다
         return TradeResult::Ok;
@@ -554,7 +554,7 @@ namespace sw
         for ( const LedgerAssetAmount& leg : side._listLeg )
         {
             LedgerBalance balance;
-            if ( Ledger::readBalance( attempt, LedgerHolder::makeAccount( side._accountID ), leg._assetID, balance ) != ServiceStoreResult::Ok )
+            if ( LedgerStore::readBalance( attempt, LedgerHolder::makeAccount( side._accountID ), leg._assetID, balance ) != ServiceStoreResult::Ok )
                 return TradeServiceResult::fail( OnlineError::kUnavailable );
             if ( balance._amount < leg._amount )
                 return TradeServiceResult::fail( OnlineError::kInsufficientFunds );
@@ -571,12 +571,12 @@ namespace sw
                 continue;
             // 남의 장비를 올려 상대에게 보이지 못하게, 개체는 잠금을 기다리지 않고 올릴 때 소유를 본다
             LedgerBalance balance;
-            if ( Ledger::readBalance( attempt, LedgerHolder::makeAccount( inoutSide._accountID ), leg._assetID, balance ) != ServiceStoreResult::Ok )
+            if ( LedgerStore::readBalance( attempt, LedgerHolder::makeAccount( inoutSide._accountID ), leg._assetID, balance ) != ServiceStoreResult::Ok )
                 return TradeServiceResult::fail( OnlineError::kUnavailable );
             if ( balance._amount < leg._amount )
                 return TradeServiceResult::fail( OnlineError::kInsufficientFunds );
             LedgerItem               item{ leg._assetID, {} };
-            const ServiceStoreResult read = Ledger::readItem( attempt, leg._assetID, item._state );
+            const ServiceStoreResult read = LedgerStore::readItem( attempt, leg._assetID, item._state );
             if ( read != ServiceStoreResult::Ok && read != ServiceStoreResult::NotFound )
                 return TradeServiceResult::fail( OnlineError::kUnavailable );
             if ( read == ServiceStoreResult::NotFound || item._state.isTransferable() == false )

@@ -267,10 +267,10 @@ namespace sw
         }
 
         RespawnContext context;
-        context._pSpawnPoints              = &listPoint;
-        context._pHealth                   = &_health;
-        context._team                      = _team;
-        const optional<RespawnSpawn> spawn = _respawn.update( GameSeconds{ kTickInterval.toSecondsFloat32() }, context );
+        context._pSpawnPoints               = &listPoint;
+        context._pHealth                    = &_health;
+        context._team                       = _team;
+        const optional<RespawnResult> spawn = _respawn.update( GameSeconds{ kTickInterval.toSecondsFloat32() }, context );
         if ( spawn.has_value() == false )
             return;
         setPosition( spawn->_position );

@@ -32,7 +32,7 @@
 #include "Dev/Tools/Module/HotReload/ModuleShadowCopy.h"
 #include "Dev/Tools/Module/ModuleLibrary.h"
 
-#include "Engine/Base/EngineSharedPch.h"
+#include "Engine/Base/EngineSharedPCH.h"
 #include "Engine/System/Module/ModuleRegistrarHeads.h"
 
 namespace sw
@@ -65,8 +65,8 @@ namespace sw
         /** @brief 연쇄 교체의 첫 commit 직전에 불립니다. false 면 아무것도 바꾸지 않는다. */
         using OnBeforeCommitBatchDelegate = Delegate<bool( const vector<string>& listModuleName )>;
         using FlushWorkersDelegate        = Delegate<void()>;
-        /** @brief true 를 돌려주는 동안 리로드를 잡아 둡니다(`addReloadHold`). */
-        using ReloadHoldDelegate = Delegate<bool()>;
+        /** @brief true 를 돌려주는 동안 리로드를 잡아 둡니다(`addReloadLock`). */
+        using ReloadLockDelegate = Delegate<bool()>;
 
         /**
          * @brief 교체된 옛 라이브러리의 언로드를 몇 번의 연쇄 리로드(배치)만큼 미룰지 정합니다.
@@ -145,7 +145,7 @@ namespace sw
          * @details 모듈 코드가 다른 스레드에서 아직 돌고 있어 지금 내리면 그 스레드가 내려간 코드로 돌아오는 때에 쓴다(편집기의 네이티브 파일 대화상자 —
          *          닫힐 때까지 돌아오지 않는다). 거절(`addOnBeforeCommitBatch`)과 달리 이번 변경을 잃지 않는다. 구독이 사라지면 그 항목만 빠집니다.
          */
-        [[nodiscard]] Subscription addReloadHold( const ReloadHoldDelegate& delegate );
+        [[nodiscard]] Subscription addReloadLock( const ReloadLockDelegate& delegate );
 
         /**
          * @brief 모듈을 언로드하기 직전에 불려 워커 스레드를 비울 콜백을 겁니다. 구독이 사라지면 풀립니다.
@@ -298,7 +298,7 @@ namespace sw
         vector<ModuleLibrary>                            _listSharedModule;     ///< `loadSharedModule` 로 올린 공용 모듈(올린 순서 — 리로드 대상을 모두 내린 뒤 `shutdown` 이 거꾸로 내린다)
         ModuleBuildWatch                                 _buildWatch;           ///< 빌드 끝 신호(이 프로세스의 빌드 · 바깥 빌드 스탬프). 폴더 감시는 첫 `registerModule` 이 건다
         MulticastDelegate<bool( const vector<string>& )> _onBeforeCommitBatch;  ///< 배치 직전 콜백(더한 순서 — 부를 때는 거꾸로, `broadcastUntilReverse`)
-        MulticastDelegate<bool()>                        _reloadHolds;          ///< 리로드 잡음(`addReloadHold`)
+        MulticastDelegate<bool()>                        _reloadHolds;          ///< 리로드 잡음(`addReloadLock`)
         DelegateSlot<FlushWorkersDelegate>               _flushWorkers;         ///< 언로드 직전 워커 비우기(`registerFlushWorkers` — 다시 걸면 갈아 끼운다)
         DeferredLibraryUnloadQueue                       _deferredUnloadQueue;  ///< 언로드를 미룬 옛 라이브러리(`kMaxDeferredUnloadBatchCount` 배치까지)
         ShadowCopySerials                                _shadowCopySerials;    ///< 섀도 복사본 이름의 일련번호 · 라이브러리 이름 세대(`ModuleShadowCopy::writeShadowCopy`)

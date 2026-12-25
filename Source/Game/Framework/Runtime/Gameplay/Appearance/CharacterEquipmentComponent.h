@@ -34,7 +34,7 @@ namespace sw
     class AbilitySystemComponent;
     class AppearanceDatabase;
     struct InventoryRules;
-    struct ActiveGameplayEffect;
+    struct ActiveEffect;
     struct ExpandedAppearance;
     class PrefabAsset;
 
@@ -203,7 +203,7 @@ namespace sw
         /** @brief 낀 장비의 능력치를 어트리뷰트 모디파이어 하나(`GE_EquipmentStats`)로 맞춥니다. 값이 같으면 그대로 둡니다. */
         void syncStatEffect( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutListKept );
         /** @brief 걸어 둔 효과가 거둬졌습니다(세이브 불러오기 · 태그로 지우기) — 다음 틱에 다시 건다. */
-        void handleEffectRemoved( const ActiveGameplayEffect& effect );
+        void handleEffectRemoved( const ActiveEffect& effect );
         /** @brief 연령 기록이 바뀌었습니다 — 다음 틱에 낀 것을 다시 봅니다. */
         void handleRatingChanged();
         /** @brief 연령 규칙(`ItemDef::_contentRule`)이 꺼진 낀 장비를 벗겨 가방에 넣습니다. */

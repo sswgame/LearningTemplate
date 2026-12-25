@@ -1,6 +1,6 @@
 /**
  * @file CapturePointComponent.h
- * @brief 점령 거점입니다. 반지름 안의 두 편 사람 수(태그)로 게이지를 채워 거점의 주인을 바꿉니다(`ObjectiveRules::advanceCapture`).
+ * @brief 점령 거점입니다. 반지름 안의 두 편 사람 수(태그)로 게이지를 채워 거점의 주인을 바꿉니다(`ObjectiveUtil::advanceCapture`).
  */
 #pragma once
 #include "Core/Base/Duration.h"

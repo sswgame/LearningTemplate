@@ -18,7 +18,7 @@ namespace sw
 {
     namespace
     {
-        struct TextLayoutInternal
+        struct TextLayoutEngineInternal
         {
             /**
              * @brief 측정 캐시가 담는 항목 수의 상한입니다. 넘치면 가장 오래 안 쓴 항목 하나만 버립니다(`TextMeasureCache`).
@@ -154,7 +154,7 @@ namespace sw
                 void accumulate( const IFontRasterizer& rasterizer, FontFaceID face, float32 fontSize )
                 {
                     FontFaceMetrics metrics{};
-                    if ( rasterizer.findFaceMetrics( face, metrics ) == false )
+                    if ( rasterizer.tryGetFaceMetrics( face, metrics ) == false )
                         return;
                     const float32 ascender  = metrics._ascender * fontSize;
                     const float32 descender = metrics._descender * fontSize;
@@ -169,7 +169,7 @@ namespace sw
             static constexpr uint8 kFauxBoldBit   = 1u << 0;
             static constexpr uint8 kFauxItalicBit = 1u << 1;
 
-            static uint8 makeFauxBits( const FontFaceChain& chain )
+            static uint8 makeFauxBits( const FontFallbackChain& chain )
             {
                 const uint8 bold   = chain._bFauxBold == SW_TRUE ? kFauxBoldBit : static_cast<uint8>( 0 );
                 const uint8 italic = chain._bFauxItalic == SW_TRUE ? kFauxItalicBit : static_cast<uint8>( 0 );
@@ -358,17 +358,17 @@ namespace sw
 
                 /**
                  * @brief 3-3) 눈에 보이는 순서를 정합니다. 줄 안 글리프 [첫, end) 뒤에 줄임표(문단 수준)를 논리로 붙이고, 줄 끝 공백은 문단 수준(L1)으로 되돌린 뒤 뒤집는다(L2).
-                 * @param inoutLineLevel 한 줄의 수준 스크래치입니다. @param outVisual 눈에 보이는 순서(줄 안 논리 번호)입니다.
+                 * @param inoutLineLevel 한 줄의 수준 스크래치입니다. @param outListVisual 눈에 보이는 순서(줄 안 논리 번호)입니다.
                  */
                 void orderLineVisually( const LineRange& range, uint32 lineGlyphCount, uint32 itemCount, bool bReorder, uint8 paragraphLevel,
-                                        vector<uint8>& inoutLineLevel, vector<uint32>& outVisual ) const
+                                        vector<uint8>& inoutLineLevel, vector<uint32>& outListVisual ) const
                 {
-                    outVisual.resize( itemCount );
+                    outListVisual.resize( itemCount );
                     if ( bReorder == false )
                     {
                         for ( uint32 index = 0; index < itemCount; ++index )
                         {
-                            outVisual[index] = index;
+                            outListVisual[index] = index;
                         }
                         return;
                     }
@@ -381,11 +381,11 @@ namespace sw
                     {
                         inoutLineLevel[index - 1] = paragraphLevel;
                     }
-                    TextBidi::reorderVisually( inoutLineLevel, outVisual );
+                    TextBidi::reorderVisually( inoutLineLevel, outListVisual );
                 }
 
                 /** @brief 3-4) 줄의 글리프를 눈에 보이는 순서대로 @p outResult 에 냅니다. RTL 문단의 끝 공백은 왼쪽 끝으로 가므로 너비에서 뺀 만큼 왼쪽 밖에서 시작해 보이는 글리프가 [0, 너비] 에 놓이게 한다. */
-                void appendLineGlyphs( const IFontRasterizer& rasterizer, const FontFaceChain& chain, const TextLayoutStyle& style, const EllipsisGlyph& ellipsis,
+                void appendLineGlyphs( const IFontRasterizer& rasterizer, const FontFallbackChain& chain, const TextLayoutStyle& style, const EllipsisGlyph& ellipsis,
                                        const LineEmit& emit, uint32 textByteCount, const vector<uint32>& listVisual, TextLayoutResult& outResult ) const
                 {
                     const LineRange& range      = *emit._pRange;
@@ -447,7 +447,7 @@ namespace sw
             };
 
             /** @brief 줄임표 글리프를 찾습니다. 줄임표 문자(…)가 연쇄에 없으면 마침표 셋을 씁니다. */
-            static EllipsisGlyph findEllipsis( FontSubsystem& fontService, const FontFaceChain& chain, const TextLayoutStyle& style )
+            static EllipsisGlyph findEllipsis( FontSubsystem& fontService, const FontFallbackChain& chain, const TextLayoutStyle& style )
             {
                 EllipsisGlyph ellipsis{};
                 ellipsis._face  = fontService.findFaceForCodepoint( chain, kEllipsisCodepoint, ellipsis._glyphIndex );
@@ -458,13 +458,13 @@ namespace sw
                     ellipsis._count = kEllipsisFallbackCount;
                 }
                 GlyphMetrics metrics{};
-                if ( fontService.getRasterizer().findGlyphMetrics( ellipsis._face, ellipsis._glyphIndex, metrics ) )
+                if ( fontService.getRasterizer().tryGetGlyphMetrics( ellipsis._face, ellipsis._glyphIndex, metrics ) )
                     ellipsis._width = ( metrics._advance + style._letterSpacing ) * style._fontSize;
                 return ellipsis;
             }
 
             /** @brief 3-2) 줄의 가장 큰 면 메트릭을 구합니다. 대체 면이 섞인 줄이 겹치지 않게 한다. */
-            static LineFaceMetrics measureLineFaces( const IFontRasterizer& rasterizer, const ShapedView& view, const FontFaceChain& chain, const TextLayoutStyle& style, const LineRange& range, uint32 end,
+            static LineFaceMetrics measureLineFaces( const IFontRasterizer& rasterizer, const ShapedView& view, const FontFallbackChain& chain, const TextLayoutStyle& style, const LineRange& range, uint32 end,
                                                      const EllipsisGlyph& ellipsis )
             {
                 LineFaceMetrics faceMetrics{};
@@ -516,31 +516,31 @@ namespace sw
         , _listGlyphLevelScratch{}
         , _listLineLevelScratch{}
         , _listVisualScratch{}
-        , _measureCache{ TextLayoutInternal::kMeasureCacheCapacity, TextLayoutInternal::kMeasureCacheStatsName }
+        , _measureCache{ TextLayoutEngineInternal::kMeasureCacheCapacity, TextLayoutEngineInternal::kMeasureCacheStatsName }
         , _measureScratch{}
     {
     }
 
     void TextLayoutEngine::openFaces( const TextLayoutStyle& style, const vector<RichTextSpan>* pListSpan )
     {
-        (void)_fontService.getFaceChain( style._font ); // 연쇄는 서비스가 들고 있다 — 다음 조회는 읽기만 한다
+        (void)_fontService.getFallbackChain( style._font ); // 연쇄는 서비스가 들고 있다 — 다음 조회는 읽기만 한다
         if ( pListSpan == nullptr )
             return;
         for ( const RichTextSpan& span : *pListSpan )
         {
-            (void)_fontService.getFaceChain( TextLayoutInternal::makeSpanFont( style._font, span ) );
+            (void)_fontService.getFallbackChain( TextLayoutEngineInternal::makeSpanFont( style._font, span ) );
         }
     }
 
-    void TextLayoutEngine::shapeSegment( string_view text, size_t segmentStart, size_t segmentEnd, const TextLayoutStyle& style, const FontFaceChain& chain,
+    void TextLayoutEngine::shapeSegment( string_view text, size_t segmentStart, size_t segmentEnd, const TextLayoutStyle& style, const FontFallbackChain& chain,
                                          const RichTextSpan* pSpan )
     {
-        using Internal                   = TextLayoutInternal;
-        const FontFaceChain segmentChain = pSpan != nullptr ? _fontService.getFaceChain( Internal::makeSpanFont( style._font, *pSpan ) ) : chain;
-        const float32       fontSize     = pSpan != nullptr ? style._fontSize * pSpan->_sizeScale : style._fontSize;
-        const uint32        colorRGBA    = pSpan != nullptr ? pSpan->_colorRGBA : 0xFFFFFFFFu;
-        const uint8         fauxBits     = Internal::makeFauxBits( segmentChain );
-        const size_t        firstGlyph   = _listShapedScratch.size();
+        using Internal                       = TextLayoutEngineInternal;
+        const FontFallbackChain segmentChain = pSpan != nullptr ? _fontService.getFallbackChain( Internal::makeSpanFont( style._font, *pSpan ) ) : chain;
+        const float32           fontSize     = pSpan != nullptr ? style._fontSize * pSpan->_sizeScale : style._fontSize;
+        const uint32            colorRGBA    = pSpan != nullptr ? pSpan->_colorRGBA : 0xFFFFFFFFu;
+        const uint8             fauxBits     = Internal::makeFauxBits( segmentChain );
+        const size_t            firstGlyph   = _listShapedScratch.size();
         TextItemizer::itemize( _fontService, segmentChain, text.substr( segmentStart, segmentEnd - segmentStart ), _listRunScratch );
         const IFontRasterizer& rasterizer = _fontService.getRasterizer();
         for ( ShapingRun& run : _listRunScratch )
@@ -557,9 +557,9 @@ namespace sw
         }
     }
 
-    void TextLayoutEngine::shapeText( string_view text, const TextLayoutStyle& style, const FontFaceChain& chain, const vector<RichTextSpan>* pListSpan )
+    void TextLayoutEngine::shapeText( string_view text, const TextLayoutStyle& style, const FontFallbackChain& chain, const vector<RichTextSpan>* pListSpan )
     {
-        using Internal = TextLayoutInternal;
+        using Internal = TextLayoutEngineInternal;
         _listShapedScratch.clear();
         _listSizeScratch.clear();
         _listColorScratch.clear();
@@ -636,7 +636,7 @@ namespace sw
 
     void TextLayoutEngine::layout( string_view text, const TextLayoutStyle& style, float32 maxWidth, TextLayoutResult& outResult, const vector<RichTextSpan>* pListSpan )
     {
-        using Internal = TextLayoutInternal;
+        using Internal = TextLayoutEngineInternal;
         outResult._listGlyph.clear();
         outResult._listLine.clear();
         outResult._size       = float2{};
@@ -644,7 +644,7 @@ namespace sw
         if ( text.empty() || _fontService.isInitialized() == false )
             return;
 
-        const FontFaceChain chain = _fontService.getFaceChain( style._font );
+        const FontFallbackChain chain = _fontService.getFallbackChain( style._font );
         if ( chain._faceCount == 0 )
             return;
         shapeText( text, style, chain, pListSpan );
@@ -715,10 +715,10 @@ namespace sw
 
     float2 TextLayoutEngine::measure( string_view text, const TextLayoutStyle& style, float32 maxWidth, const vector<RichTextSpan>* pListSpan )
     {
-        using Internal = TextLayoutInternal;
+        using Internal = TextLayoutEngineInternal;
         if ( text.empty() || _fontService.isInitialized() == false )
             return float2{};
-        const FontFaceChain chain = _fontService.getFaceChain( style._font );
+        const FontFallbackChain chain = _fontService.getFallbackChain( style._font );
         // 글 밖에서 결과를 정하는 입력이 문맥이다. 글은 키가 따로 훑고 글 사본으로 확인한다(`TextMeasureKey` — 해시만으로는 부딪힘이 다른 글의 크기를 돌려준다).
         uint64 context = Internal::hashStyle( style );
         context        = Internal::hashFloat( context, maxWidth );

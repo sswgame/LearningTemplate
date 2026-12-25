@@ -31,7 +31,7 @@ namespace sw
 {
     namespace
     {
-        struct OpenSSLNetSecurityInternal
+        struct OpenSSLNetSecurityProviderInternal
         {
             /** @brief 자체 서명 인증서에 붙이는 확장 하나입니다. */
             struct ExtensionRow
@@ -87,9 +87,9 @@ namespace sw
                 BIO_free( pBio );
             }
 
-            /** @brief @p write 가 메모리 BIO 에 쓴 PEM 을 @p outPem 에 옮깁니다. */
+            /** @brief @p write 가 메모리 BIO 에 쓴 PEM 을 @p outPEM 에 옮깁니다. */
             template <typename TOutput, typename TWrite>
-            [[nodiscard]] static bool writePem( TWrite write, TOutput& outPem )
+            [[nodiscard]] static bool writePEM( TWrite write, TOutput& outPEM )
             {
                 BIO*       pBio     = BIO_new( BIO_s_mem() );
                 const bool bWritten = pBio != nullptr && write( pBio ) == 1;
@@ -97,24 +97,24 @@ namespace sw
                 {
                     BUF_MEM* pBuffer = nullptr;
                     BIO_get_mem_ptr( pBio, &pBuffer );
-                    outPem.assign( pBuffer->data, pBuffer->length );
+                    outPEM.assign( pBuffer->data, pBuffer->length );
                 }
                 BIO_free( pBio );
                 return bWritten;
             }
 
-            [[nodiscard]] static bool writeCertificatePem( X509* pCertificate, string& outPem )
+            [[nodiscard]] static bool writeCertificatePEM( X509* pCertificate, string& outPEM )
             {
-                return writePem( [pCertificate]( BIO* pBio )
-                { return PEM_write_bio_X509( pBio, pCertificate ); }, outPem );
+                return writePEM( [pCertificate]( BIO* pBio )
+                { return PEM_write_bio_X509( pBio, pCertificate ); }, outPEM );
             }
 
             /** @brief 비밀 키를 암호 없는 PKCS#8 PEM 으로 씁니다(@p TOutput 은 string 이나 지우는 그릇 `SecretBuffer`). */
             template <typename TOutput>
-            [[nodiscard]] static bool writePrivateKeyPem( EVP_PKEY* pKey, TOutput& outPem )
+            [[nodiscard]] static bool writePrivateKeyPEM( EVP_PKEY* pKey, TOutput& outPEM )
             {
-                return writePem( [pKey]( BIO* pBio )
-                { return PEM_write_bio_PrivateKey( pBio, pKey, nullptr, nullptr, 0, nullptr, nullptr ); }, outPem );
+                return writePEM( [pKey]( BIO* pBio )
+                { return PEM_write_bio_PrivateKey( pBio, pKey, nullptr, nullptr, 0, nullptr, nullptr ); }, outPEM );
             }
 
             static bool computeSHA256Hex( X509* pCertificate, string& outHex )
@@ -516,7 +516,7 @@ namespace sw
                     if ( error == SSL_ERROR_ZERO_RETURN )
                         _state = TLSSessionState::Closed; // 저쪽 close_notify
                     else if ( error != SSL_ERROR_WANT_READ && error != SSL_ERROR_WANT_WRITE )
-                        bRead = fail( OpenSSLNetSecurityInternal::takeErrorText() ); // 변조된 레코드는 여기(bad record mac)
+                        bRead = fail( OpenSSLNetSecurityProviderInternal::takeErrorText() ); // 변조된 레코드는 여기(bad record mac)
                     break;
                 }
                 Memory::secureZero( arrBuffer, static_cast<size_t>( touched ) );
@@ -584,7 +584,7 @@ namespace sw
                     ERR_clear_error();                                                       // `SSL_get_error` 를 부르지 않지만 실패 글(`takeErrorText`)에 남의 오류가 섞이지 않게
                     const int32 written = SSL_write( _pSSL, pData + offset, size - offset ); // 메모리 BIO 라 늘 다 받는다
                     if ( written <= 0 )
-                        return fail( OpenSSLNetSecurityInternal::takeErrorText() );
+                        return fail( OpenSSLNetSecurityProviderInternal::takeErrorText() );
                     offset += written;
                 }
                 return true;
@@ -606,7 +606,7 @@ namespace sw
                     {
                         // 실패는 fail 이 상태(Failed)와 오류 글자로 남긴다
                         (void)writeEstablished( _pendingBytes.data(), static_cast<int32>( _pendingBytes.size() ) );
-                        _pendingBytes.secureZero();
+                        _pendingBytes.secureClear();
                     }
                     return;
                 }
@@ -614,7 +614,7 @@ namespace sw
                 if ( error == SSL_ERROR_WANT_READ || error == SSL_ERROR_WANT_WRITE )
                     return;
                 const bool bVerifyFailed = SSL_get_verify_result( _pSSL ) != X509_V_OK;
-                (void)fail( bVerifyFailed ? string( X509_verify_cert_error_string( SSL_get_verify_result( _pSSL ) ) ) : OpenSSLNetSecurityInternal::takeErrorText() );
+                (void)fail( bVerifyFailed ? string( X509_verify_cert_error_string( SSL_get_verify_result( _pSSL ) ) ) : OpenSSLNetSecurityProviderInternal::takeErrorText() );
                 ERR_clear_error();
             }
 
@@ -624,7 +624,7 @@ namespace sw
                 if ( pPeer == nullptr )
                     return false;
                 string     hex;
-                const bool bComputed = OpenSSLNetSecurityInternal::computeSHA256Hex( pPeer, hex );
+                const bool bComputed = OpenSSLNetSecurityProviderInternal::computeSHA256Hex( pPeer, hex );
                 X509_free( pPeer );
                 return bComputed && hex == _pinnedSHA256Hex;
             }
@@ -721,7 +721,7 @@ namespace sw
         return bExtracted;
     }
 
-    bool OpenSSLNetSecurityProvider::computeX25519SharedSecret( const uint8* pPrivateKey, const uint8* pPeerPublicKey, uint8* pOutSecret )
+    bool OpenSSLNetSecurityProvider::tryComputeX25519SharedSecret( const uint8* pPrivateKey, const uint8* pPeerPublicKey, uint8* pOutSecret )
     {
         EVP_PKEY*     pPrivate = EVP_PKEY_new_raw_private_key( EVP_PKEY_X25519, nullptr, pPrivateKey, NetSecurityConstant::kX25519KeySize );
         EVP_PKEY*     pPeer    = EVP_PKEY_new_raw_public_key( EVP_PKEY_X25519, nullptr, pPeerPublicKey, NetSecurityConstant::kX25519KeySize );
@@ -744,8 +744,8 @@ namespace sw
         return bDerived;
     }
 
-    bool OpenSSLNetSecurityProvider::computeHKDFSHA256( const uint8* pSecret, int32 secretSize, const uint8* pSalt, int32 saltSize, const uint8* pInfo, int32 infoSize,
-                                                        uint8* pOut, int32 outSize )
+    bool OpenSSLNetSecurityProvider::tryComputeHKDFSHA256( const uint8* pSecret, int32 secretSize, const uint8* pSalt, int32 saltSize, const uint8* pInfo, int32 infoSize,
+                                                           uint8* pOut, int32 outSize )
     {
         EVP_KDF*     pKdf     = EVP_KDF_fetch( nullptr, OSSL_KDF_NAME_HKDF, nullptr );
         EVP_KDF_CTX* pContext = pKdf != nullptr ? EVP_KDF_CTX_new( pKdf ) : nullptr;
@@ -764,13 +764,13 @@ namespace sw
         arrParam[paramCount] = OSSL_PARAM_construct_end();
         const bool bDerived  = EVP_KDF_derive( pContext, pOut, static_cast<size_t>( outSize ), arrParam ) == 1;
         if ( bDerived == false )
-            SW_LOG_ERROR_ID( "OpenSSLNetSecurity.HKDFSHA256Failed", "HKDF-SHA256 failed: %#", OpenSSLNetSecurityInternal::takeErrorText().c_str() );
+            SW_LOG_ERROR_ID( "OpenSSLNetSecurity.HKDFSHA256Failed", "HKDF-SHA256 failed: %#", OpenSSLNetSecurityProviderInternal::takeErrorText().c_str() );
         EVP_KDF_CTX_free( pContext );
         return bDerived;
     }
 
-    bool OpenSSLNetSecurityProvider::computePasswordHash( const uint8* pPassword, int32 passwordSize, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params,
-                                                          uint8* pOut, int32 outSize )
+    bool OpenSSLNetSecurityProvider::tryComputePasswordHash( const uint8* pPassword, int32 passwordSize, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params,
+                                                             uint8* pOut, int32 outSize )
     {
         // Argon2id 는 OpenSSL 3.2 부터(EVP_KDF "ARGON2ID"). 스레드는 1 — 서버가 요청마다 스레드를 늘리지 않게(병렬도는 레인 수로만, 결과는 스레드 수와 무관).
         EVP_KDF*     pKdf     = EVP_KDF_fetch( nullptr, "ARGON2ID", nullptr );
@@ -778,7 +778,7 @@ namespace sw
         EVP_KDF_free( pKdf );
         if ( pContext == nullptr )
         {
-            SW_LOG_ERROR_ID( "OpenSSLNetSecurity.Argon2idNotAvailableOpenSSL", "Argon2id is not available in this OpenSSL build: %#", OpenSSLNetSecurityInternal::takeErrorText().c_str() );
+            SW_LOG_ERROR_ID( "OpenSSLNetSecurity.Argon2idNotAvailableOpenSSL", "Argon2id is not available in this OpenSSL build: %#", OpenSSLNetSecurityProviderInternal::takeErrorText().c_str() );
             return false;
         }
         uint8      emptyPassword  = 0; // 빈 비밀번호에도 널이 아닌 포인터를 준다
@@ -796,7 +796,7 @@ namespace sw
                                       OSSL_PARAM_construct_end() };
         const bool bDerived       = EVP_KDF_derive( pContext, pOut, static_cast<size_t>( outSize ), arrParam ) == 1;
         if ( bDerived == false )
-            SW_LOG_ERROR_ID( "OpenSSLNetSecurity.Argon2idFailed", "Argon2id failed: %#", OpenSSLNetSecurityInternal::takeErrorText().c_str() );
+            SW_LOG_ERROR_ID( "OpenSSLNetSecurity.Argon2idFailed", "Argon2id failed: %#", OpenSSLNetSecurityProviderInternal::takeErrorText().c_str() );
         EVP_KDF_CTX_free( pContext );
         return bDerived;
     }
@@ -807,7 +807,7 @@ namespace sw
         unique_ptr<OpenSSLSealer> aead    = sw::make_unique<OpenSSLSealer>( pCipher, pKey );
         if ( aead->isValid() == false )
         {
-            SW_LOG_ERROR_ID( "OpenSSLNetSecurity.CouldNotCreateAEAD", "Could not create an AEAD context: %#", OpenSSLNetSecurityInternal::takeErrorText().c_str() );
+            SW_LOG_ERROR_ID( "OpenSSLNetSecurity.CouldNotCreateAEAD", "Could not create an AEAD context: %#", OpenSSLNetSecurityProviderInternal::takeErrorText().c_str() );
             return nullptr;
         }
         return aead;
@@ -815,7 +815,7 @@ namespace sw
 
     expected<unique_ptr<ITLSContext>> OpenSSLNetSecurityProvider::createTLSContext( const TLSContextDesc& settings )
     {
-        using Internal = OpenSSLNetSecurityInternal;
+        using Internal = OpenSSLNetSecurityProviderInternal;
         ERR_clear_error();
         const bool bServer  = settings._role == NetPeerRole::Server;
         SSL_CTX*   pContext = SSL_CTX_new( bServer ? TLS_server_method() : TLS_client_method() );
@@ -827,9 +827,9 @@ namespace sw
         if ( bReady && bServer )
         {
             Internal::CertificateList certificates;
-            Internal::readCertificates( settings._certificatePem, certificates );
+            Internal::readCertificates( settings._certificatePEM, certificates );
             const vector<X509*>& listCertificate = certificates._listCertificate;
-            BIO*                 pKeyBio         = BIO_new_mem_buf( settings._privateKeyPem.data(), static_cast<int32>( settings._privateKeyPem.size() ) );
+            BIO*                 pKeyBio         = BIO_new_mem_buf( settings._privateKeyPEM.data(), static_cast<int32>( settings._privateKeyPEM.size() ) );
             EVP_PKEY*            pKey            = pKeyBio != nullptr ? PEM_read_bio_PrivateKey( pKeyBio, nullptr, &Internal::providePassphrase,
                                                                                                  const_cast<SecretBuffer*>( &settings._privateKeyPassphrase ) )
                                                                       : nullptr;
@@ -845,7 +845,7 @@ namespace sw
         else if ( bReady )
         {
             Internal::CertificateList trust;
-            Internal::readCertificates( settings._trustPem, trust );
+            Internal::readCertificates( settings._trustPEM, trust );
             X509_STORE* pStore = SSL_CTX_get_cert_store( pContext );
             bReady             = trust._listCertificate.empty() == false;
             for ( X509* pCertificate : trust._listCertificate )
@@ -867,9 +867,9 @@ namespace sw
         return unique_ptr<ITLSContext>{ sw::make_unique<OpenSSLContext>( pContext, settings, std::move( alpnWire ) ) };
     }
 
-    bool OpenSSLNetSecurityProvider::tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, SecretBuffer& outPrivateKeyPem )
+    bool OpenSSLNetSecurityProvider::tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePEM, SecretBuffer& outPrivateKeyPEM )
     {
-        using Internal                                      = OpenSSLNetSecurityInternal;
+        using Internal                                      = OpenSSLNetSecurityProviderInternal;
         utf8                                     arrCurve[] = "P-256"; // 가변 인자 keygen 이 const 가 아닌 문자열을 받는다
         EVP_PKEY*                                pKey       = EVP_PKEY_Q_keygen( nullptr, nullptr, "EC", arrCurve );
         const string                             name( commonName );
@@ -883,7 +883,7 @@ namespace sw
             {    NID_ext_key_usage,                "serverAuth"}
         };
         X509*      pCertificate = pKey != nullptr ? Internal::makeCertificate( pKey, name.c_str(), nullptr, nullptr, listExtension, {}, validDays ) : nullptr;
-        const bool bSigned      = pCertificate != nullptr && Internal::writeCertificatePem( pCertificate, outCertificatePem ) && Internal::writePrivateKeyPem( pKey, outPrivateKeyPem );
+        const bool bSigned      = pCertificate != nullptr && Internal::writeCertificatePEM( pCertificate, outCertificatePEM ) && Internal::writePrivateKeyPEM( pKey, outPrivateKeyPEM );
         if ( bSigned == false )
             SW_LOG_ERROR_ID( "OpenSSLNetSecurity.CouldNotCreateSelf", "Could not create a self-signed certificate: %#", Internal::takeErrorText().c_str() );
         X509_free( pCertificate );
@@ -891,15 +891,15 @@ namespace sw
         return bSigned;
     }
 
-    bool OpenSSLNetSecurityProvider::computeCertificateSHA256( const string& certificatePem, string& outHex )
+    bool OpenSSLNetSecurityProvider::tryComputeCertificateSHA256( const string& certificatePEM, string& outHex )
     {
-        using Internal = OpenSSLNetSecurityInternal;
+        using Internal = OpenSSLNetSecurityProviderInternal;
         Internal::CertificateList certificates;
-        Internal::readCertificates( certificatePem, certificates );
+        Internal::readCertificates( certificatePEM, certificates );
         return certificates._listCertificate.empty() == false && Internal::computeSHA256Hex( certificates._listCertificate[0], outHex );
     }
 
-    bool OpenSSLNetSecurityProvider::computeSHA256( const uint8* pData, int32 dataSize, uint8* pOutDigest )
+    bool OpenSSLNetSecurityProvider::tryComputeSHA256( const uint8* pData, int32 dataSize, uint8* pOutDigest )
     {
         const bool bInvalidDigestArguments = pOutDigest == nullptr || dataSize < 0 || ( pData == nullptr && dataSize > 0 );
         if ( bInvalidDigestArguments )
@@ -910,7 +910,7 @@ namespace sw
 
     bool OpenSSLNetSecurityProvider::verifySignature( const NetPublicKey& publicKey, const uint8* pData, int32 dataSize, const uint8* pSignature, int32 signatureSize )
     {
-        using Internal                        = OpenSSLNetSecurityInternal;
+        using Internal                        = OpenSSLNetSecurityProviderInternal;
         const bool bInvalidSignatureArguments = pSignature == nullptr || signatureSize <= 0 || dataSize < 0;
         if ( bInvalidSignatureArguments )
             return false;
@@ -935,9 +935,9 @@ namespace sw
         return bVerified;
     }
 
-    bool OpenSSLNetSecurityProvider::tryMakeSigningKeyPair( NetSignatureAlgorithm algorithm, string& outPrivateKeyPem, NetPublicKey& outPublicKey )
+    bool OpenSSLNetSecurityProvider::tryMakeSigningKeyPair( NetSignatureAlgorithm algorithm, string& outPrivateKeyPEM, NetPublicKey& outPublicKey )
     {
-        using Internal        = OpenSSLNetSecurityInternal;
+        using Internal        = OpenSSLNetSecurityProviderInternal;
         utf8       arrCurve[] = "P-256";
         const bool bRsa       = algorithm == NetSignatureAlgorithm::RsaPkcs1SHA256;
         EVP_PKEY*  pKey       = nullptr;
@@ -945,21 +945,21 @@ namespace sw
             pKey = EVP_PKEY_Q_keygen( nullptr, nullptr, "RSA", static_cast<size_t>( Internal::kMinRsaBits ) );
         else
             pKey = EVP_PKEY_Q_keygen( nullptr, nullptr, "EC", arrCurve );
-        const bool bMade = Internal::readPublicKey( pKey, outPublicKey ) && Internal::writePrivateKeyPem( pKey, outPrivateKeyPem );
+        const bool bMade = Internal::readPublicKey( pKey, outPublicKey ) && Internal::writePrivateKeyPEM( pKey, outPrivateKeyPEM );
         if ( bMade == false )
             SW_LOG_ERROR_ID( "OpenSSLNetSecurity.CouldNotCreateSigning", "Could not create a signing key pair: %#", Internal::takeErrorText().c_str() );
         EVP_PKEY_free( pKey );
         return bMade;
     }
 
-    bool OpenSSLNetSecurityProvider::signData( NetSignatureAlgorithm algorithm, string_view privateKeyPem, const uint8* pData, int32 dataSize, vector<uint8>& outSignatureBytes )
+    bool OpenSSLNetSecurityProvider::signData( NetSignatureAlgorithm algorithm, string_view privateKeyPEM, const uint8* pData, int32 dataSize, vector<uint8>& outSignatureBytes )
     {
-        using Internal = OpenSSLNetSecurityInternal;
+        using Internal = OpenSSLNetSecurityProviderInternal;
         outSignatureBytes.clear();
         const bool bMissingData = pData == nullptr && dataSize > 0;
         if ( dataSize < 0 || bMissingData )
             return false;
-        BIO* pKeyBio = BIO_new_mem_buf( privateKeyPem.data(), static_cast<int32>( privateKeyPem.size() ) );
+        BIO* pKeyBio = BIO_new_mem_buf( privateKeyPEM.data(), static_cast<int32>( privateKeyPEM.size() ) );
         // 콜백이 비면 OpenSSL 기본 콜백이 암호 걸린 키의 암호를 콘솔에서 물어 서버 스레드가 멈춘다. 암호 없는 콜백은 0 을 돌려 읽기를 실패시킨다
         EVP_PKEY*     pKey       = pKeyBio != nullptr ? PEM_read_bio_PrivateKey( pKeyBio, nullptr, &Internal::providePassphrase, nullptr ) : nullptr;
         const bool    bTypeOk    = pKey != nullptr && EVP_PKEY_is_a( pKey, algorithm == NetSignatureAlgorithm::RsaPkcs1SHA256 ? "RSA" : "EC" ) == 1;
@@ -975,16 +975,16 @@ namespace sw
         else if ( bSigned )
             outSignatureBytes = std::move( signature );
         if ( bSigned == false )
-            SW_LOG_ERROR_ID( "OpenSSLNetSecurity.CouldNotSign", "Could not sign: %#", OpenSSLNetSecurityInternal::takeErrorText().c_str() );
+            SW_LOG_ERROR_ID( "OpenSSLNetSecurity.CouldNotSign", "Could not sign: %#", OpenSSLNetSecurityProviderInternal::takeErrorText().c_str() );
         EVP_MD_CTX_free( pDigest );
         EVP_PKEY_free( pKey );
         BIO_free( pKeyBio );
         return bSigned;
     }
-    bool OpenSSLNetSecurityProvider::verifyCertificateChain( const vector<vector<uint8>>& listChainDer, const string& trustedRootsPem, int64 unixSeconds, string_view leafRequiredOid,
+    bool OpenSSLNetSecurityProvider::verifyCertificateChain( const vector<vector<uint8>>& listChainDer, const string& trustedRootsPEM, int64 unixSeconds, string_view leafRequiredOid,
                                                              string_view issuerRequiredOid, NetPublicKey& outLeafPublicKey )
     {
-        using Internal       = OpenSSLNetSecurityInternal;
+        using Internal       = OpenSSLNetSecurityProviderInternal;
         outLeafPublicKey     = NetPublicKey{};
         const bool bLengthOk = listChainDer.empty() == false && listChainDer.size() <= Internal::kMaxChainLength;
         if ( bLengthOk == false )
@@ -1004,7 +1004,7 @@ namespace sw
             listCertificate.push_back( pCertificate );
         }
         Internal::CertificateList roots;
-        Internal::readCertificates( trustedRootsPem, roots );
+        Internal::readCertificates( trustedRootsPEM, roots );
         X509_STORE*     pStore       = X509_STORE_new();
         X509_STORE_CTX* pContext     = X509_STORE_CTX_new();
         STACK_OF( X509 )* pUntrusted = sk_X509_new_null();
@@ -1039,11 +1039,11 @@ namespace sw
         return bVerified;
     }
 
-    bool OpenSSLNetSecurityProvider::tryMakeTestCertificateChain( int32 validDays, string_view leafOid, string_view issuerOid, vector<string>& outListChainPem, string& outLeafPrivateKeyPem )
+    bool OpenSSLNetSecurityProvider::tryMakeTestCertificateChain( int32 validDays, string_view leafOid, string_view issuerOid, vector<string>& outListChainPEM, string& outLeafPrivateKeyPEM )
     {
-        using Internal = OpenSSLNetSecurityInternal;
-        outListChainPem.clear();
-        outLeafPrivateKeyPem.clear();
+        using Internal = OpenSSLNetSecurityProviderInternal;
+        outListChainPEM.clear();
+        outLeafPrivateKeyPEM.clear();
         utf8                                                arrCurve[]             = "P-256";
         EVP_PKEY*                                           pRootKey               = EVP_PKEY_Q_keygen( nullptr, nullptr, "EC", arrCurve );
         EVP_PKEY*                                           pIssuerKey             = EVP_PKEY_Q_keygen( nullptr, nullptr, "EC", arrCurve );
@@ -1060,16 +1060,16 @@ namespace sw
             {        NID_key_usage, "critical,digitalSignature"}
         };
         X509* pLeaf = pIssuer != nullptr && pLeafKey != nullptr ? Internal::makeCertificate( pLeafKey, "Test Leaf", pIssuer, pIssuerKey, listLeafExtension, leafOid, validDays ) : nullptr;
-        bool  bMade = pLeaf != nullptr && Internal::writePrivateKeyPem( pLeafKey, outLeafPrivateKeyPem );
+        bool  bMade = pLeaf != nullptr && Internal::writePrivateKeyPEM( pLeafKey, outLeafPrivateKeyPEM );
         for ( X509* pCertificate : { pLeaf, pIssuer, pRoot } )
         {
-            outListChainPem.emplace_back();
-            bMade = bMade && Internal::writeCertificatePem( pCertificate, outListChainPem.back() );
+            outListChainPEM.emplace_back();
+            bMade = bMade && Internal::writeCertificatePEM( pCertificate, outListChainPEM.back() );
         }
         if ( bMade == false )
         {
-            outListChainPem.clear();
-            outLeafPrivateKeyPem.clear();
+            outListChainPEM.clear();
+            outLeafPrivateKeyPEM.clear();
             SW_LOG_ERROR_ID( "OpenSSLNetSecurity.CouldNotCreateTest", "Could not create a test certificate chain: %#", Internal::takeErrorText().c_str() );
         }
         X509_free( pLeaf );

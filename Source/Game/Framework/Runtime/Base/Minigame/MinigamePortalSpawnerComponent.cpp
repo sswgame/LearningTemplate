@@ -5,9 +5,9 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameTriggerComponent.h"
@@ -51,11 +51,11 @@ namespace sw
     }
 
     template <typename TTrigger>
-    TTrigger* MinigamePortalSpawnerComponent::spawnVolume( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName, uint32 volumeKind, const MinigameDefinition& definition )
+    TTrigger* MinigamePortalSpawnerComponent::spawnVolume( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName, uint32 volumeKind, const MinigameDef& definition )
     {
         // 트리거 바디라 (이 컴포넌트, 열쇠)로 정체를 받는다. 열쇠는 미니게임 정의의 자리 번호와 볼륨 종류다(정의 목록 차례는 등록 이력마다 다를 수 있다).
-        const DerivedKey      orderKey = DerivedKey::make( volumeKind, static_cast<uint32>( definition._portalSlot ) );
-        GameObject* const     pVolume  = spawnDerived( prefab.path(), orderKey, pName );
+        const SpawnedChildKey orderKey = SpawnedChildKey::make( volumeKind, static_cast<uint32>( definition._portalSlot ) );
+        GameObject* const     pVolume  = spawnChild( prefab.path(), orderKey, pName );
         TTrigger* const       pTrigger = pVolume != nullptr ? pVolume->getComponent<TTrigger>() : nullptr;
         SceneComponent* const pRoot    = pVolume != nullptr ? pVolume->getPrimarySceneComponent() : nullptr;
         if ( pTrigger == nullptr || pRoot == nullptr )
@@ -74,15 +74,15 @@ namespace sw
     void MinigamePortalSpawnerComponent::spawnPortals( GameObjectManager& manager, const MinigameSubsystem& flow )
     {
         const bool bCanSpawn = _portalPrefab.empty() == false && manager.getSceneEngineSubsystems()._pAssetManager != nullptr;
-        if ( bCanSpawn == false || _columnCount < 1 ) // 스폰(`Component::spawnDerived`)이 쓰는 씬의 에셋 매니저를 본다
+        if ( bCanSpawn == false || _columnCount < 1 ) // 스폰(`Component::spawnChild`)이 쓰는 씬의 에셋 매니저를 본다
         {
             SW_LOG_ERROR_ID( "MinigamePortal.CannotSpawn", "Minigame portal spawner '%#' cannot spawn - it needs a portal prefab, the asset manager and at least one column (columns %#)",
                              getOwner().getName().c_str(), _columnCount );
             return;
         }
-        vector<MinigameDefinition> listPortal;
+        vector<MinigameDef> listPortal;
         flow.collectPortals( listPortal );
-        for ( const MinigameDefinition& definition : listPortal )
+        for ( const MinigameDef& definition : listPortal )
         {
             StringBuilder<constant::buffer::kMax256> nameBuilder;
             nameBuilder.appendFormat( "%#%#", kPortalNamePrefix, definition._name.c_str() );

@@ -11,7 +11,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/Data/Asset/PrefabAssetKind.h"
+#include "Engine/Data/Asset/PrefabAssetType.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 
@@ -24,13 +24,13 @@ namespace sw
 {
     class GameObject;
     class GameObjectManager;
-    class HideSeekAvatarComponent;
+    class HideSeekViewComponent;
     struct LocalStoreCompletion;
 
     /**
      * @class HideSeekComponent
      * @brief 술래 편은 `_catchRadius` 안의 참가자를 잡고(잡힌 사람도 술래가 된다), 미끼를 건드리면 한 번씩 시간 벌점을 받습니다.
-     * @details `HideSeekAvatarComponent` 를 단 참가자는 폰 버튼으로 색을 따서 몸에 칠하고, 자세를 고정하고, 휘파람을 불고, 복제와 소품을 세웁니다.
+     * @details `HideSeekViewComponent` 를 단 참가자는 폰 버튼으로 색을 따서 몸에 칠하고, 자세를 고정하고, 휘파람을 불고, 복제와 소품을 세웁니다.
      *          자세를 고정한 채 몸 색이 둘레 벽과 맞으면 잡히는 반지름이 `_blendScale` 배로 줄어듭니다.
      *          남의 오브젝트를 읽으므로 셈은 틱 뒤 게임 스레드에서 고정 걸음마다 합니다.
      */
@@ -86,10 +86,10 @@ namespace sw
         void applyLooks( GameObjectManager& manager );
 
         /** @brief 자세 @p pose 를 고정합니다. 0 은 풉니다. */
-        static void lockPose( GameObject& player, HideSeekAvatarComponent& avatar, int32 pose );
+        static void lockPose( GameObject& player, HideSeekViewComponent& avatar, int32 pose );
         /** @brief 잡힌 사람 · 새 라운드의 자세와 복제를 거둡니다. */
-        static void releaseHider( GameObjectManager& manager, GameObject& player, HideSeekAvatarComponent& avatar );
-        void        spawnClone( GameObjectManager& manager, GameObject& hider, HideSeekAvatarComponent& avatar );
+        static void releaseHider( GameObjectManager& manager, GameObject& player, HideSeekViewComponent& avatar );
+        void        spawnClone( GameObjectManager& manager, GameObject& hider, HideSeekViewComponent& avatar );
         /** @brief 술래가 건드린 복제는 주인을 잡힌 것으로 칩니다. */
         void catchCloneHits( GameObjectManager& manager );
         void placeProp( GameObjectManager& manager, const float3& position, const float3& color );

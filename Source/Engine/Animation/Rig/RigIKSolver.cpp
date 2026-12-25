@@ -21,7 +21,7 @@ namespace sw
                 float3 perpendicular = direction.cross( float3::Up );
                 if ( perpendicular.getLengthSquared() < MathUtil::kEpsilon )
                     perpendicular = direction.cross( float3::Right );
-                return perpendicular.normalize();
+                return perpendicular.normalized();
             }
 
             /** @brief 회전을 @p fraction(0..1)만큼만 남깁니다(단위 회전에서 짧은 쪽 slerp). */
@@ -106,7 +106,7 @@ namespace sw
         float3       perpendicular = bendHint - direction * bendHint.dot( direction );
         if ( perpendicular.getLengthSquared() < 1e-8f )
             perpendicular = RigIKSolverInternal::makePerpendicular( direction, space );
-        perpendicular = perpendicular.normalize();
+        perpendicular = perpendicular.normalized();
 
         const float32 cosRoot = MathUtil::clamp( ( upperLength * upperLength + distance * distance - lowerLength * lowerLength ) / ( 2.0f * upperLength * distance ),
                                                  -1.0f, 1.0f );
@@ -156,14 +156,14 @@ namespace sw
             arrPosition[count - 1] = goal;
             for ( uint32 index = count - 1; index > 0; --index )
             {
-                const float3 direction = space.projectVector( arrPosition[index - 1] - arrPosition[index] ).normalize();
+                const float3 direction = space.projectVector( arrPosition[index - 1] - arrPosition[index] ).normalized();
                 arrPosition[index - 1] = arrPosition[index] + direction * arrLength[index - 1];
             }
             // 앞으로: 루트를 제자리에 두고 끝 쪽으로 길이를 맞춘다.
             arrPosition[0] = root;
             for ( uint32 index = 1; index < count; ++index )
             {
-                const float3 direction = space.projectVector( arrPosition[index] - arrPosition[index - 1] ).normalize();
+                const float3 direction = space.projectVector( arrPosition[index] - arrPosition[index - 1] ).normalized();
                 arrPosition[index]     = arrPosition[index - 1] + direction * arrLength[index - 1];
             }
             if ( bLimited )

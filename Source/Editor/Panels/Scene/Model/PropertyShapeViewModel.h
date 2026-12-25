@@ -48,7 +48,7 @@
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
-#include "Foundation/Reflection/TextAddress.h"
+#include "Foundation/Reflection/TypedAddress.h"
 
 namespace sw
 {
@@ -137,8 +137,8 @@ namespace sw::editor
     using PropertyShapeHandleCommand     = EditorHandleDragCommand<PropertyShapeHandle>;
     using PropertyShapeHandleDragTracker = EditorHandleDragTracker<PropertyShapeHandle>;
 
-    /** @brief 끌기를 마칠 때 할 일입니다(`PropertyShapeHandleViewModel::decideEnd`). */
-    enum class PropertyShapeDragEnd : uint8
+    /** @brief 끌기를 마칠 때 할 일입니다(`PropertyShapeHandleViewModel::computeDragResult`). */
+    enum class PropertyShapeDragResult : uint8
     {
         None,   ///< 값이 바뀌지 않았거나 대상이 사라졌다
         Record, ///< 되돌리기를 남긴다
@@ -178,7 +178,7 @@ namespace sw::editor
          *        @p route 는 지금 씬 편집이 갈 길(`EditorPlaySessionSubsystem::routeSceneEdit`), @p bObjectAlive 는 대상이 살아 있는지다.
          * @details 기록은 `Record` 길에서만 한다. 손잡이는 정지 상태에서만 나오므로(`gather`) 끝에서 `PlayCopy` 면 끄는 중에 플레이가 시작돼 편집 씬의 바뀐 값이 스냅샷에 들어갔다.
          */
-        static PropertyShapeDragEnd decideEnd( bool bCommit, bool bChanged, bool bSnapshot, EditorSceneEditRoute route, bool bObjectAlive );
+        static PropertyShapeDragResult computeDragResult( bool bCommit, bool bChanged, bool bSnapshot, EditorSceneEditRoute route, bool bObjectAlive );
         /** @brief 명령들을 차례로 적용합니다. */
         void apply( const vector<PropertyShapeHandleCommand>& listCommand );
         /** @brief 끌기를 마치고 되돌리기를 남긴 횟수입니다(감시 값 `Editor.PropertyShapeCommitCount`). */

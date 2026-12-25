@@ -156,7 +156,7 @@ namespace sw
         /** @brief setVertexAnimationPhase 로 정한 값입니다. */
         float32 getVertexAnimationPhase() const { return _vertexAnimationPhase; }
         /**
-         * @brief 이 컴포넌트가 그리는 GPU 스킨 결과의 칸(`AnimationSkinSlot`)입니다. 빌더가 `GPUInstance::_skinSlot` 으로 옮깁니다. 스킨 결과를 그리지 않으면 무효입니다.
+         * @brief 이 컴포넌트가 그리는 GPU 스킨 결과의 칸(`AnimationSkinAllocation`)입니다. 빌더가 `GPUInstance::_skinSlot` 으로 옮깁니다. 스킨 결과를 그리지 않으면 무효입니다.
          * @details 스킨 결과는 메시가 아니라 칸마다 하나다 — 유닛(`SkeletalMeshComponent`)과 군중 묶음이 칸을 갖고, 구간 컴포넌트는 따르는 주 메시의 칸을 그린다.
          */
         virtual uint32 getSkinSlot() const { return constant::invalid_index::kUint32; }
@@ -237,7 +237,7 @@ namespace sw
         /** @brief 메시 공간의 경계(`Mesh::getLocalBoundsMin/Max`, 메시가 없으면 단위 상자)를 월드로 옮긴 상자를 반환합니다. */
         bool getWorldBox( AABB& outBox ) const override;
         /** @brief 메시가 아직 없으면 그 자리에서 읽어 잽니다. 읽지 못하면 크기가 없다(false). */
-        bool computeStreamingBounds( AABB& outBox ) const override;
+        bool tryComputeStreamingBounds( AABB& outBox ) const override;
 
         /**
          * @brief 그릴 메시 구간(`MeshSection`)의 이름을 정합니다. 비면 메시 전체를 그립니다. 저장됩니다(PROPERTY).
@@ -267,7 +267,7 @@ namespace sw
         FUNCTION( Watch = "Mesh.LODIndex", Tooltip = "Current LOD level of the target's first mesh component" )
         uint32 getLODIndex() const { return _lodIndex; }
         /**
-         * @brief 1인칭 시점인지를 정합니다(저장하지 않는 런타임 값). 구간의 시점 가시성(`MeshPersonVisibility`)이 이 값으로 보이고 숨습니다.
+         * @brief 1인칭 시점인지를 정합니다(저장하지 않는 런타임 값). 구간의 시점 가시성(`MeshViewVisibility`)이 이 값으로 보이고 숨습니다.
          * @details VRM firstPerson 의 자리다(1인칭 카메라에 머리 · 머리카락이 걸리지 않게). 1인칭에서 `ThirdPersonOnly` 구간은 주 화면에서만 빠지고 그림자 · 캡처에는
          *          남는다(`isHiddenFromMainView`).
          */
@@ -294,23 +294,23 @@ namespace sw
          * @details 비동기로 읽은 메시가 도착하면 0 에서 `_appear` 동안 1 로 오른다(한 프레임에 튀지 않게). 플레이 전 씬(에디터 편집 · 로드 중)은 바로 1 이다. 캐릭터는 애니메이션이 준비될 때까지 0 에 머문다
          *          (`pollReadyToAppear`). 바로 보이는 메시(내장 도형, 이미 읽은 에셋)는 1 그대로다.
          */
-        float32 getAppearance() const { return _appearance; }
+        float32 getFadeAlpha() const { return _appearance; }
         /** @brief 0 에서(진행 중이면 지금 값에서) `_appear` 동안 서서히 나타납니다 — 텔레포트처럼 그 자리에 새로 나타나는 경우에 부릅니다. */
-        void beginAppearance();
-        /** @brief 지금 값에서 `_appear` 동안 서서히 사라집니다. 0 이 되면 그리지 않습니다 — 지우기 전에 부르고 `isFullyDisappeared` 뒤에 지웁니다. */
-        void beginDisappearance();
+        void beginFadeIn();
+        /** @brief 지금 값에서 `_appear` 동안 서서히 사라집니다. 0 이 되면 그리지 않습니다 — 지우기 전에 부르고 `isFadedOut` 뒤에 지웁니다. */
+        void beginFadeOut();
         /**
          * @brief 순간이동(`SceneComponent::teleportTo`)했을 때 `_bAppearOnTeleport` 면 새 자리에서 다시 나타납니다. 틱 중(워커)에도 불리므로 표시만 하고, 씬 프레임의
          *        도착 단계가 등장을 시작한다.
          */
         void onTeleported( TeleportType type ) override;
         /** @brief 사라지기가 끝났으면(등장 비율 0, 진행 없음) true 입니다. */
-        bool isFullyDisappeared() const { return _appearance <= 0.0f && _appearanceRate == 0.0f && _bAwaitingAppearance == SW_FALSE; }
+        bool isFadedOut() const { return _appearance <= 0.0f && _appearanceRate == 0.0f && _bAwaitingAppearance == SW_FALSE; }
         /**
          * @brief 등장 램프를 한 걸음 나아갑니다(비율 0 ~ 1, 속도는 초당). 램프 방향의 끝(오르면 1, 내리면 0)에 닿으면 속도를 0 으로 두고 false, 아직이면 true 입니다.
          * @details 시간 0 인 걸음은 아무 것도 끝내지 않는다 — 텔레포트 직후 · 멈춘 프레임에 0 에서 오르기 시작한 램프가 끝난 것으로 굳으면 메시가 영영 보이지 않는다.
          */
-        static bool stepAppearanceRamp( float32& inoutAppearance, float32& inoutRate, float32 deltaSeconds );
+        static bool stepFadeRamp( float32& inoutAppearance, float32& inoutRate, float32 deltaSeconds );
         /**
          * @brief 카메라 가림 값을 정합니다(카메라 디렉터가 가린 물체에 프레임마다 준다). 값이 바뀔 때만 렌더 상태를 더티로 표시합니다.
          * @details 등장 비율과 따로 든다. 등장 디더는 그림자도 함께 버리지만 가림 디더는 카메라 뷰에서만 버려 벽의 그림자가 남는다(binding.hlsli 8-1 절).
@@ -373,7 +373,7 @@ namespace sw
          */
         virtual bool pollReadyToAppear() { return true; }
         /** @brief 등장 비율을 0 으로 두고 `pollReadyToAppear` 가 true 가 될 때까지 기다렸다가 나타납니다(파생 타입이 준비가 늦어질 때 부릅니다). */
-        void holdAppearanceUntilReady();
+        void holdFadeUntilReady();
         /** @brief 프리미티브 레지스트리에 자기를 등록합니다. 여기서 타입이 한 번 확정됩니다. */
         void onRegister( GameObjectManager& manager ) override;
         /** @brief 프리미티브 레지스트리에서 자기를 제거하고, 잡아 둔 머티리얼 참조를 해제합니다. 여러 번 불러도 안전합니다. */
@@ -383,13 +383,13 @@ namespace sw
 
     private:
         /** @brief 메시 로드 · 등장 대기 · 등장 진행 동안 씬 프레임마다 불립니다(`PrimitiveRegistry::addAssetWaiter`). 아직 할 일이 있으면 true 입니다. */
-        static bool updateArrival( Component& component, GameSeconds deltaTime );
+        static bool updateLoadCompletion( Component& component, GameSeconds deltaTime );
         /** @brief 끝난 메시 로드의 결과를 메시로 삼고 핸들을 놓습니다. 실패면 메시 없이 둔다. */
         void applyMeshLoad();
         /** @brief 등장(@p direction 이 양수) 또는 사라지기(음수)를 시작합니다. `_appear` 가 0 이거나 씬이 플레이 전이면 바로 끝 값입니다. */
-        void startAppearanceRamp( float32 direction );
+        void startFadeRamp( float32 direction );
         /** @brief 등장 대기와 진행을 한 프레임 나아갑니다. 아직 할 일이 있으면 true 입니다. */
-        bool advanceAppearance( GameSeconds deltaTime );
+        bool advanceFade( GameSeconds deltaTime );
 
     private:
         PROPERTY( Transient )
@@ -411,8 +411,8 @@ namespace sw
          * @details 예전에는 `hashed_string` 이라 빈 값이 `"None"` 으로 저장됐다 — 그 글은 머티리얼이 아니므로 이제 로드 오류다(데이터는 빈 글로 옮겼다).
          */
         PROPERTY( Category = "Rendering", DisplayName = "Material", Tooltip = "Material asset; empty uses the scene default" )
-        AssetRef<Material>   _materialPath;
-        MaterialCache::Lease _materialLease; ///< 캐시에서 빌린 머티리얼이다. 인스펙터가 `_materialPath` 를 먼저 고쳐 써도 빌린 경로로 반납한다
+        AssetRef<Material>    _materialPath;
+        MaterialCache::Handle _materialHandle; ///< 캐시에서 빌린 머티리얼이다. 인스펙터가 `_materialPath` 를 먼저 고쳐 써도 빌린 경로로 반납한다
         PROPERTY( Transient )
         hashed_string _requestedMaterialPath; ///< 마지막으로 해석한 요청 경로다(저장하지 않는다). 누락 머티리얼로 대체한 뒤에도 같은 요청을 다시 시도하거나 경고하지 않는다
         PROPERTY( Transient )
@@ -442,15 +442,15 @@ namespace sw
         /** @brief 실루엣 강조(`setSilhouette`)입니다. `_highlight` 가 None 일 때 그린다. 저장하지 않습니다. */
         PROPERTY( Transient )
         InstanceHighlight _silhouette;
-        PROPERTY( Category = "Rendering", DisplayName = "Appear Seconds", Tooltip = "Dither fade-in time after the mesh finishes loading (and for beginAppearance/beginDisappearance); 0 shows it at once", Min = 0.0, Max = 5.0, Units = s )
+        PROPERTY( Category = "Rendering", DisplayName = "Appear Seconds", Tooltip = "Dither fade-in time after the mesh finishes loading (and for beginAppearance/beginFadeOut); 0 shows it at once", Min = 0.0, Max = 5.0, Units = s )
         Duration _appear{ Duration::fromMilliseconds( 400 ) };
         PROPERTY( Transient )
-        float32 _appearance; ///< 등장 비율(0 ~ 1, 저장하지 않음). `getAppearance`
+        float32 _appearance; ///< 등장 비율(0 ~ 1, 저장하지 않음). `getFadeAlpha`
         PROPERTY( Transient )
         float32 _appearanceRate; ///< 등장 비율의 초당 변화(양수 등장 · 음수 사라지기 · 0 멈춤, 저장하지 않음)
         PROPERTY( Transient )
         InstanceCameraFade _cameraFade; ///< 카메라 가림 값(저장하지 않음, `setCameraFade`)
-        /** @brief 순간이동이 표시한 등장 요청입니다(`onTeleported`, 워커가 쓴다). 도착 단계가 꺼내 `beginAppearance` 한다. 비트필드에 두면 이웃 비트와 레이스다. */
+        /** @brief 순간이동이 표시한 등장 요청입니다(`onTeleported`, 워커가 쓴다). 도착 단계가 꺼내 `beginFadeIn` 한다. 비트필드에 두면 이웃 비트와 레이스다. */
         PROPERTY( Transient )
         atomic<bool> _bTeleportAppearPending;
         /** @brief 그리는 LOD 단계입니다(0 = 원본, `setLODIndex`). 저장하지 않습니다. 게임 스레드만 쓴다(렌더 수집은 그 프레임의 더티 뒤에 읽는다). */
@@ -470,7 +470,7 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bCastHiddenShadow : 1; ///< 감춘 동안 그림자를 남긴다(`setHiddenFromMainView`, 저장하지 않음)
         PROPERTY( Transient )
-        uint8 _bAwaitingAppearance : 1; ///< 등장을 미루는 중이다(`holdAppearanceUntilReady`, 저장하지 않음)
+        uint8 _bAwaitingAppearance : 1; ///< 등장을 미루는 중이다(`holdFadeUntilReady`, 저장하지 않음)
         PROPERTY( Category = "Rendering", DisplayName = "Appear On Teleport", Tooltip = "Dither in again after teleportTo (respawn); off for network corrections and camera cuts" )
         uint8 _bAppearOnTeleport : 1;
         PROPERTY( Category = "Rendering", DisplayName = "Static", Tooltip = "Never moves at runtime; drawn once into the shadow cache of stationary point and spot lights (gv_shadowCache)" )

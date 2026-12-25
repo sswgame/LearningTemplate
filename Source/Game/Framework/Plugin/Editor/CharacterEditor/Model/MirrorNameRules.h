@@ -53,7 +53,7 @@ namespace sw::editor
          * @brief @p name 의 반대편 이름을 구합니다. 짝 토큰이 없는 이름(가운데 본)이면 false 이며 @p outMirrorName 은 바뀌지 않습니다.
          * @details 토큰은 대소문자를 구분한다(`_L` 은 `_l` 과 다른 쌍이다).
          */
-        [[nodiscard]] bool findMirrorName( string_view name, string& outMirrorName ) const;
+        [[nodiscard]] bool tryGetMirrorName( string_view name, string& outMirrorName ) const;
 
         const vector<MirrorTokenPair>& getPairs() const { return _listPair; }
 

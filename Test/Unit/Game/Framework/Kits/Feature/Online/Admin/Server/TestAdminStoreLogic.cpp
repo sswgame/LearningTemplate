@@ -6,8 +6,8 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
-#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -123,7 +123,7 @@ namespace
         {
             return ServiceStoreTestAccess::listRecords( _database, table, query, outListRecord );
         }
-        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override
+        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override
         {
             if ( _cutCount == 0 )
             {
@@ -410,13 +410,13 @@ SW_TEST_CASE( AdminStoreLogicTest, ChannelOperatorNeedsSuperAndScopedSanctionKee
 
     ServiceChannelOperatorRecord record;
     uint64                       version = 0;
-    SW_EXPECT_TRUE( ServiceSanction::readOperator( fixture.database, assign._request._accountID, record, version ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( ServiceSanctionStore::readOperator( fixture.database, assign._request._accountID, record, version ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( record._listChannel.empty() );
 
     assign._adminID         = kSuper;
     assign._keyLow          = 62;
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, assign, reply ) == AdminResult::Ok );
-    SW_EXPECT_TRUE( ServiceSanction::readOperator( fixture.database, assign._request._accountID, record, version ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( ServiceSanctionStore::readOperator( fixture.database, assign._request._accountID, record, version ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( size_t( 1 ), record._listChannel.size() );
 
     // 범위 제재 — Operator 상한(픽스처) 안은 되고, Super 가 건 더 긴 제재는 Operator 가 못 줄인다
@@ -459,8 +459,8 @@ SW_TEST_CASE( AdminStoreLogicTest, RollbackRevertsOnce )
     SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kSuper, AdminMethod::ApplyRollback::kID, 43, preview._previewDigest ), applied ) == AdminResult::Ok );
     SW_EXPECT_EQUAL( int64( 0 ), getGoldOf( fixture.database ) );
     LedgerJournalEntry original;
-    SW_EXPECT_TRUE( Ledger::findJournal( fixture.database, preview._listRollback[0]._journalKey, original ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( Ledger::findJournal( fixture.database, Ledger::makeRevertKey( original._journalKey ), original ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( LedgerStore::findJournal( fixture.database, preview._listRollback[0]._journalKey, original ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( LedgerStore::findJournal( fixture.database, LedgerStore::makeRevertKey( original._journalKey ), original ) == ServiceStoreResult::Ok );
 
     const uint64 hashAfterFirst = fixture.database.computeContentHash();
     AdminReply   again;
@@ -524,12 +524,12 @@ SW_TEST_CASE( AdminStoreLogicTest, RollbackNeverCreatesDebt )
 SW_TEST_CASE( AdminStoreLogicTest, EscrowAndRollbackJournalsAreNotReversible )
 {
     LedgerJournalEntry entry;
-    SW_EXPECT_TRUE( Ledger::findRevertBlock( entry ) == LedgerRevertBlock::None );
+    SW_EXPECT_TRUE( LedgerStore::findRevertBlock( entry ) == LedgerRevertBlockReason::None );
     LedgerPosting& posting = entry._listPosting.emplace_back();
     posting._to._kind      = LedgerHolderKind::Escrow;
-    SW_EXPECT_TRUE( Ledger::findRevertBlock( entry ) == LedgerRevertBlock::Escrow );
-    entry._reason = Ledger::kRevertReason;
-    SW_EXPECT_TRUE( Ledger::findRevertBlock( entry ) == LedgerRevertBlock::Rollback );
+    SW_EXPECT_TRUE( LedgerStore::findRevertBlock( entry ) == LedgerRevertBlockReason::Escrow );
+    entry._reason = LedgerStore::kRevertReason;
+    SW_EXPECT_TRUE( LedgerStore::findRevertBlock( entry ) == LedgerRevertBlockReason::Rollback );
 }
 
 SW_TEST_FILE_END()

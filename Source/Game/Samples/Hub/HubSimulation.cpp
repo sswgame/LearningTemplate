@@ -9,7 +9,7 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 
 namespace sw
 {
@@ -195,7 +195,7 @@ namespace sw
         if ( float3::getHorizontalDistance( pAvatar->_profile._position, creature._def._position ) > _rules._attackRange )
             return HubActionResult::OutOfRange;
         pAvatar->_attackCooldown.start( _rules._attackCooldown );
-        if ( DepletingValue::take( creature._health, _rules._attackPower )._bDepleted == SW_FALSE )
+        if ( DepletionUtil::take( creature._health, _rules._attackPower )._bDepleted == SW_FALSE )
             return HubActionResult::Ok;
         creature._bPresent = SW_FALSE;
         creature._respawn.start( _rules._creatureRespawn );

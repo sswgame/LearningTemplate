@@ -25,7 +25,7 @@
 #include "Engine/Net/Network/HTTPMessageParser.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/StoreReceiptValidator.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/UnverifiedJWT.h"
 #include "Game/Framework/Runtime/Online/Platform/IPlatformServices.h"
 
 namespace sw
@@ -48,10 +48,10 @@ namespace sw
 
         string           _issuerID{};
         string           _keyID{};
-        SecretText       _privateKeyPem{}; ///< 서명 키(.p8). 사라질 때 지워진다
+        SecretText       _privateKeyPEM{}; ///< 서명 키(.p8). 사라질 때 지워진다
         string           _bundleID{};
         SecureURL        _baseURL{ SecureURL::parse( kProductionBaseURL ).value() }; ///< 서명한 JWT 를 싣는 주소라 https 만(개발 빌드는 루프백 평문도)
-        string           _trustedRootsPem{};                                         ///< 애플 루트 인증서(Apple Root CA - G3) PEM
+        string           _trustedRootsPEM{};                                         ///< 애플 루트 인증서(Apple Root CA - G3) PEM
         ReceiptBuyerRule _buyerRule{};                                               ///< 설정의 `buyerBinding`(`ReceiptProviderConfig`). 애플은 `AccountToken` 이나 명시적 `None` 이다
         Duration         _requestTimeout{ HTTPConstant::kDefaultTimeout };
         Duration         _historyPollInterval{ Duration::fromHours( 1 ) };
@@ -76,7 +76,7 @@ namespace sw
         const utf8* getStoreName() const override { return PlatformStoreName::kApple; }
 
         /** @brief JWS 를 확인합니다 — `x5c` 사슬이 애플 루트까지 이어지고 리프 키로 서명이 맞아야 본문이 담긴 값이고, 아니면 비어 있다. */
-        [[nodiscard]] optional<JWTVerified> verifyJws( string_view compact, int64 unixSeconds ) const;
+        [[nodiscard]] optional<JWTVerified> verifyJWS( string_view compact, int64 unixSeconds ) const;
 
         string makeTransactionURL( string_view transactionID ) const;
         string makeHistoryURL( string_view paginationToken ) const;

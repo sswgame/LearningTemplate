@@ -583,7 +583,7 @@ namespace sw
             // 이 주소가 실패 몫을 다 썼으면 인증기를 부르지 않는다(인증기는 엔드포인트 잠금을 쥔 채 돈다).
             const bool  bRemoteLimited = isAuthFailureLimited( remote, packet._now );
             const int32 tokenSize      = static_cast<int32>( listToken.size() );
-            const bool  bKnown         = bRemoteLimited == false && _settings._security._pAuthenticator->findSessionSecret( listToken.data(), tokenSize, secret, principalID ) &&
+            const bool  bKnown         = bRemoteLimited == false && _settings._security._pAuthenticator->tryGetSessionSecret( listToken.data(), tokenSize, secret, principalID ) &&
                                          NetPacketSealer::isProofTagValid( provider, secret, clientSalt, challenge, arrClientPublic, listToken.data(),
                                                                            tokenSize, arrProof );
             if ( bKnown == false )
@@ -896,7 +896,7 @@ namespace sw
     {
         [[maybe_unused]] const uint32 depth = _updateDepth.fetch_add( 1, std::memory_order_acq_rel );
         SW_ASSERT( depth == 0 && "NetEndpoint::update called from two threads at once" );
-        _updateThread.assumeHeld(); // 한 번에 한 스레드만 update 를 돈다(위 단언) — 그 스레드가 update 스레드 역할이다
+        _updateThread.assertHeld(); // 한 번에 한 스레드만 update 를 돈다(위 단언) — 그 스레드가 update 스레드 역할이다
         INetTransport* pTransport = nullptr;
         {
             ScopedLock<mutex> lock{ _mutex };
@@ -948,7 +948,7 @@ namespace sw
                 {
                     handleOpenedPacket( now, sealed );
                 }
-                _openedBytes.secureZero(); // 연결이 메시지를 제 버퍼로 옮겼다 — 평문을 다음 update 까지 들고 있지 않는다
+                _openedBytes.secureClear(); // 연결이 메시지를 제 버퍼로 옮겼다 — 평문을 다음 update 까지 들고 있지 않는다
             }
             vector<NetAddress> listHandshakeComplete;
             {

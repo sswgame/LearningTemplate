@@ -17,7 +17,7 @@
 namespace sw
 {
     template <>
-    struct ServiceConflictAnswer<ServiceAuditedWriteResult>
+    struct ServiceConflictResult<ServiceAuditedWriteResult>
     {
         [[nodiscard]] static ServiceAuditedWriteResult make() { return ServiceAuditedWriteResult::Busy; }
     };

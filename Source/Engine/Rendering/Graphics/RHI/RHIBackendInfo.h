@@ -2,7 +2,7 @@
  * @file RHIBackendInfo.h
  * @brief RHI 백엔드마다 한 줄인 기술자 테이블(이름, 모듈, 플랫폼, 프로파일러 API, 능력)과 그 테이블을 읽는 가용성 조회입니다.
  * @details 줄은 쿠킹 테이블(`Config/Build/CookContract.json`)의 생성 X-macro(`SW_RHI_BACKEND_TABLE`)가 만든다(이름 · 모듈).
- *          손으로 정하는 것은 백엔드마다의 능력과 프로파일러 API(`RHIStaticCapabilities`)뿐이다. 백엔드를 더하면 거기에 `make<백엔드>Capabilities` 와 `findProfilerAPI` 의 갈래를 더한다.
+ *          손으로 정하는 것은 백엔드마다의 능력과 프로파일러 API(`RHIStaticCapabilities`)뿐이다. 백엔드를 더하면 거기에 `make<백엔드>Capabilities` 와 `toProfilerAPI` 의 갈래를 더한다.
  *          장치 모듈(`RHI_*`)도 이 헤더를 읽으므로 테이블은 `inline constexpr` 다(엔진 DLL 함수를 부르지 않는다).
  */
 #pragma once
@@ -211,7 +211,7 @@ namespace sw
         }
 
         /** @brief 외부 프로파일러에 알리는 GPU API 종류입니다. `default` 를 두지 않아 새 백엔드가 갈래를 빠뜨리면 컴파일러가 경고한다. */
-        static constexpr ProfilerGraphicsAPI findProfilerAPI( RHIBackend backend )
+        static constexpr ProfilerGraphicsAPI toProfilerAPI( RHIBackend backend )
         {
             switch ( backend )
             {
@@ -239,8 +239,8 @@ namespace sw
     struct RHIBackendInfoTable
     {
         static constexpr RHIBackendInfo kArrInfo[] = {
-#define SW_RHI_BACKEND_INFO_ROW( Backend, ShaderFolder, Argument, CommandLineName, Module )                                                \
-    { RHIBackend::Backend, #Backend, Module, CommandLineName, ShaderFolder, RHIStaticCapabilities::findProfilerAPI( RHIBackend::Backend ), \
+#define SW_RHI_BACKEND_INFO_ROW( Backend, ShaderFolder, Argument, CommandLineName, Module )                                              \
+    { RHIBackend::Backend, #Backend, Module, CommandLineName, ShaderFolder, RHIStaticCapabilities::toProfilerAPI( RHIBackend::Backend ), \
       RHIStaticCapabilities::make##Backend##Capabilities() },
             SW_RHI_BACKEND_TABLE( SW_RHI_BACKEND_INFO_ROW )
 #undef SW_RHI_BACKEND_INFO_ROW
@@ -273,7 +273,7 @@ namespace sw
 
         /**
          * @brief 백엔드 @p backend 가 스테이지 @p stages 의 PSO 를 만들 수 있는지입니다(정적 능력 — 장치가 기동 때 더 좁힐 수는 있다).
-         * @details 쿠커가 이것으로 그 백엔드에 굽지 않을 바이너리를 고른다. 런타임이 PSO 를 거절하는 칸(`RHIShaderRequest::buildGraphicsStages` 의 `_bGeometryStage` · `_bTessellationStages`,
+         * @details 쿠커가 이것으로 그 백엔드에 굽지 않을 바이너리를 고른다. 런타임이 PSO 를 거절하는 칸(`RHIShaderRequest::populateGraphicsStages` 의 `_bGeometryStage` · `_bTessellationStages`,
          *          `MaterialPSOVariantManager` 의 `_bMaterialTessellation`)과 같은 칸을 읽어 셰이더 쪽에 따로 적지 않는다. 열거 범위 밖 값이면 false 입니다.
          */
         static constexpr bool canCreatePipeline( RHIBackend backend, ShaderStageFlag stages, bool bMaterialTessellation )
@@ -378,7 +378,7 @@ namespace sw
         }
 
         /** @brief 이 OS/빌드에서 @p current 말고 건너갈 백엔드입니다(플랫폼 순서에서 처음 되는 것). 없으면 false 입니다. */
-        [[nodiscard]] static bool findOtherBackend( RHIBackend current, RHIBackend& outBackend ) noexcept
+        [[nodiscard]] static bool tryGetOtherBackend( RHIBackend current, RHIBackend& outBackend ) noexcept
         {
             for ( const RHIBackend candidate : getPlatformBackendOrder() )
             {

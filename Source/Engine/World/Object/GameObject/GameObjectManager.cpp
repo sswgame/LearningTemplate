@@ -34,15 +34,15 @@
 #include "Engine/World/Object/Component/IDestroyHandler.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/SceneLinkTransform.h"
-#include "Engine/World/Object/Component/SceneMoveDispatch.h"
+#include "Engine/World/Object/Component/SceneMoveQueue.h"
 #include "Engine/World/Object/Component/SceneTransformHierarchy.h"
-#include "Engine/World/Object/GameObject/DerivedObjectRegistry.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectRegistry.h"
 #include "Engine/World/Object/GameObject/ObjectIDAllocatorSubsystem.h"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
+#include "Engine/World/Object/GameObject/SpawnedChildRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
@@ -189,7 +189,7 @@ namespace sw
     {
     }
 
-    TickContext::TickContext( GameObject& self, const TickTurn& turn )
+    TickContext::TickContext( GameObject& self, const TickSchedule& turn )
         : TickContext{ self, turn._deltaTime }
     {
         _intervalCount = turn._intervalCount;
@@ -223,7 +223,7 @@ namespace sw
         SceneTimeClocks         _timeClocks;  ///< 씬의 시계 트리(`getTimeClocks`). 컴포넌트가 정지 구독을 쥐므로 맨 앞에 둔다(가장 늦게 사라진다)
         WorldOrigin             _worldOrigin; ///< 오브젝트 자리가 기준한 월드 원점(`getWorldOrigin`)
         SceneTransformHierarchy _transformHierarchy;
-        SceneMoveDispatch       _moveDispatch; ///< 구독자(씬 서브시스템)보다 먼저 서고 나중에 내려간다
+        SceneMoveQueue          _moveDispatch; ///< 구독자(씬 서브시스템)보다 먼저 서고 나중에 내려간다
         PrimitiveRegistry       _primitiveRegistry;
         CameraRegistry          _cameraRegistry;
         TagIndex                _tagIndex;
@@ -241,7 +241,7 @@ namespace sw
         /** @brief 씬 서브시스템을 범위의 초기화 순서로 든 목록입니다. 코어는 타입을 모르고 단계마다 `update` 만 부른다. */
         vector<SceneSubsystemEntry> _listSceneSubsystem;
         /** @brief 파생 장부(누가 · 어떤 열쇠로 세웠나)와 읽고 아직 입히지 않은 파생 몸 상태입니다. */
-        DerivedObjectRegistry _derivedSpawns;
+        SpawnedChildRegistry _derivedSpawns;
         /** @brief `FrameSystems` 단계가 붙인 순서대로 부르는 시스템입니다. 마지막 칸이라 오브젝트 저장소보다 먼저 내려간다(시스템이 컴포넌트를 가리킬 수 있다). */
         SceneFrameSystemList _frameSystems;
         /** @brief 지연 파괴가 놓은 오브젝트 id 입니다(`processDeferredDestruction` 이 알린 뒤 비운다 — 용량은 남겨 프레임마다 할당하지 않는다). */
@@ -394,7 +394,7 @@ namespace sw
     void GameObjectManager::captureViewPose()
     {
         const CameraRegistry&  registry = getCameraRegistry();
-        const CameraComponent* pCamera  = getFrameCamera(); // 시퀀서 컷 · 덮어쓰기를 포함해 화면이 그리는 카메라가 먼저다 — 다른 곳에서 LOD 를 고르면 컷마다 튄다
+        const CameraComponent* pCamera  = findFrameCamera(); // 시퀀서 컷 · 덮어쓰기를 포함해 화면이 그리는 카메라가 먼저다 — 다른 곳에서 LOD 를 고르면 컷마다 튄다
         if ( pCamera == nullptr )
             pCamera = registry.selectCamera( CameraRole::Game );
         if ( pCamera == nullptr && registry.getAll().empty() == false )
@@ -742,9 +742,9 @@ namespace sw
         State& state = *_pState;
         // 주인이 다시 세운 파생 몸에 읽은 상태를 입힌다. 이 단계 앞의 일(틱 뒤 큐 · 상태 복원)이 몸을 세우고 꾸민 뒤라, 그 꾸미기가 입힌 칸을 덮지 못한다.
         // 언리얼 리플레이가 스폰한 액터에 스트림 상태를 `PostNetInit` 앞, 스폰 코드가 끝난 뒤에 넣는 자리다.
-        vector<DerivedObjectRegistry::MatchedState> listApply;
+        vector<SpawnedChildRegistry::MatchedState> listApply;
         state._derivedSpawns.takeMatchedStates( listApply );
-        for ( const DerivedObjectRegistry::MatchedState& restored : listApply )
+        for ( const SpawnedChildRegistry::MatchedState& restored : listApply )
         {
             GameObject* const pObject = state._registry.resolveGameObject( restored._object );
             if ( pObject != nullptr && pObject->isPendingDestroy() == false )
@@ -754,7 +754,7 @@ namespace sw
         // 시작(onBeginPlay)의 스폰 초기화(시작 자리 · 시작 값 · 빙의)가 입힌 칸을 바꿨으면 그 칸만 다시 입힌다. 읽은 상태가 이긴다.
         // 언리얼 리플레이에서 스폰한 액터도 BeginPlay 뒤에 오는 스트림 값이 스폰 값을 덮는다. 컴포넌트마다 "되살린 것인가" 를 묻게 하지 않는다(28cd5c50e6 에서 지운 깃발).
         vector<uint8> bytesAfter;
-        for ( const DerivedObjectRegistry::MatchedState& restored : listApply )
+        for ( const SpawnedChildRegistry::MatchedState& restored : listApply )
         {
             GameObject* const pObject = state._registry.resolveGameObject( restored._object );
             if ( pObject == nullptr || pObject->isPendingDestroy() )
@@ -781,12 +781,12 @@ namespace sw
         return bStarted || listApply.empty() == false; // 입힌 상태가 또 파생을 세웠을 수 있다 — 상태 복원은 false 가 될 때까지 부른다
     }
 
-    void GameObjectManager::recordDerivedSpawn( GameObject& derived, const Component& spawner, DerivedKey key )
+    void GameObjectManager::recordSpawnedChildKey( GameObject& derived, const Component& spawner, SpawnedChildKey key )
     {
         _pState->_derivedSpawns.record( derived, spawner.getHandle(), key );
     }
 
-    void GameObjectManager::collectDerivedSpawnsOf( const Component& spawner, vector<DerivedSpawnRecord>& outListRecord ) const
+    void GameObjectManager::collectDerivedSpawnsOf( const Component& spawner, vector<SpawnedChildRecord>& outListRecord ) const
     {
         _pState->_derivedSpawns.collectOf( spawner.getHandle(), outListRecord );
     }
@@ -796,22 +796,22 @@ namespace sw
         return _pState->_derivedSpawns.hasStateOf( spawner.getHandle() );
     }
 
-    void GameObjectManager::restoreDerivedStates( const Component& spawner, vector<DerivedBodyState>&& listState )
+    void GameObjectManager::restoreDerivedStates( const Component& spawner, vector<SpawnedChildState>&& listState )
     {
         _pState->_derivedSpawns.restoreStates( spawner.getHandle(), std::move( listState ) );
     }
 
-    bool GameObjectManager::hasRestoredDerivedState( const Component& spawner, DerivedKey key ) const
+    bool GameObjectManager::hasRestoredDerivedState( const Component& spawner, SpawnedChildKey key ) const
     {
         return _pState->_derivedSpawns.hasRestoredState( spawner.getHandle(), key );
     }
 
-    void GameObjectManager::collectRestoredDerivedStates( const Component& spawner, vector<DerivedBodyState>& outListState ) const
+    void GameObjectManager::collectRestoredDerivedStates( const Component& spawner, vector<SpawnedChildState>& outListState ) const
     {
         _pState->_derivedSpawns.collectRestoredStates( spawner.getHandle(), outListState );
     }
 
-    void GameObjectManager::collectDerivedSpawns( vector<DerivedSpawnRecord>& outListRecord ) const
+    void GameObjectManager::collectDerivedSpawns( vector<SpawnedChildRecord>& outListRecord ) const
     {
         _pState->_derivedSpawns.collectAll( outListRecord );
     }
@@ -861,7 +861,7 @@ namespace sw
         return _pState->_transformHierarchy.hasDirty();
     }
 
-    SceneMoveDispatch& GameObjectManager::getMoveDispatch()
+    SceneMoveQueue& GameObjectManager::getMoveDispatch()
     {
         return _pState->_moveDispatch;
     }
@@ -896,7 +896,7 @@ namespace sw
         return _pState->_tickScheduler.getTickRegistry();
     }
 
-    uint32 GameObjectManager::tickFixedStepGroup( FixedStepGroup group, const FixedStepContext& context, const StructuralFreezeScope& freeze )
+    uint32 GameObjectManager::tickFixedStepGroup( FixedStepGroup group, const FixedStepContext& context, const ScopedStructuralFreeze& freeze )
     {
         return _pState->_tickScheduler.tickFixedStepGroup( group, context, freeze );
     }
@@ -953,7 +953,7 @@ namespace sw
         // 남은 디버그 도형은 옛 원점 기준 자리다 — 세계와 함께 옮긴다.
         IDebugDrawQueue* const pDebugDraw = engine::findSubsystem<IDebugDrawQueue>();
         if ( pDebugDraw != nullptr )
-            pDebugDraw->shiftOrigin( delta );
+            pDebugDraw->applyWorldOffset( delta );
         for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
         {
             entry._pService->onWorldOriginShifted( delta );
@@ -977,7 +977,7 @@ namespace sw
         quaternion   rotation{};
         if ( pRoot->decomposeWorldMatrix( matrixPosition, rotation, scale ) )
         {
-            quaternion            localRotation = link.mapRotation( rotation );
+            quaternion            localRotation = link.transformRotation( rotation );
             const SceneComponent* pParent       = pRoot->getParent();
             float3                parentPosition{};
             float3                parentScale{};
@@ -986,7 +986,7 @@ namespace sw
                 localRotation = quaternion::concatenate( localRotation, parentRotation.conjugate() );
             pRoot->setLocalRotation( localRotation.getEulerAngles() );
         }
-        pRoot->teleportTo( link.mapPoint( position ), TeleportType::TeleportPhysics );
+        pRoot->teleportTo( link.transformPoint( position ), TeleportType::TeleportPhysics );
 
         vector<Component*> listComponent;
         collectLiveComponents( listComponent );
@@ -1124,7 +1124,7 @@ namespace sw
 
     bool GameObjectManager::isComponentOfType( const Component& component, const TypeInfo* pToType )
     {
-        return isTypeDerivedFrom( component.findCachedTypeInfo(), pToType );
+        return isTypeDerivedFrom( component.getCachedTypeInfo(), pToType );
     }
 
     TypedHandleResult GameObjectManager::resolveTypedHandleResult( ComponentHandle handle, const TypeInfo* pToType ) const
@@ -1136,13 +1136,13 @@ namespace sw
         if ( pComponent == nullptr )
         {
             SW_LOG_ERROR_ID( "GameObjectManager.TypedHandleCouldNot", "Typed handle to '%#' could not be made: component %#:%# does not exist (destroyed or pending destroy)", pExpected, handle.objectID(),
-                             handle.componentID() );
+                             handle.getComponentID() );
             return TypedHandleResult::TargetMissing;
         }
         if ( isComponentOfType( *pComponent, pToType ) == false )
         {
-            const TypeInfo* pActual = pComponent->findCachedTypeInfo();
-            SW_LOG_ERROR_ID( "GameObjectManager.TypedHandleCouldNot2", "Typed handle to '%#' could not be made: component %#:%# is a '%#'", pExpected, handle.objectID(), handle.componentID(),
+            const TypeInfo* pActual = pComponent->getCachedTypeInfo();
+            SW_LOG_ERROR_ID( "GameObjectManager.TypedHandleCouldNot2", "Typed handle to '%#' could not be made: component %#:%# is a '%#'", pExpected, handle.objectID(), handle.getComponentID(),
                              pActual != nullptr ? pActual->_fullyQualifiedName.c_str() : "(type unloaded)" );
             return TypedHandleResult::TypeMismatch;
         }
@@ -1152,8 +1152,8 @@ namespace sw
     void GameObjectManager::reportTypedResolveMismatch( ComponentHandle handle, const Component& found, const TypeInfo* pToType ) const
     {
         // 핸들이 가리키던 id 를 다른 타입이 받았다. 타입 핸들의 전제(한 핸들의 대상 타입은 바뀌지 않는다)가 깨졌으므로 결함이다.
-        const TypeInfo* pActual = found.findCachedTypeInfo();
-        SW_LOG_ERROR_ID( "GameObjectManager.TypedHandleExpectedBut", "Typed handle %#:%# expected '%#' but resolved to a '%#' - returning nothing", handle.objectID(), handle.componentID(),
+        const TypeInfo* pActual = found.getCachedTypeInfo();
+        SW_LOG_ERROR_ID( "GameObjectManager.TypedHandleExpectedBut", "Typed handle %#:%# expected '%#' but resolved to a '%#' - returning nothing", handle.objectID(), handle.getComponentID(),
                          pToType != nullptr ? pToType->_fullyQualifiedName.c_str() : "(no type)", pActual != nullptr ? pActual->_fullyQualifiedName.c_str() : "(type unloaded)" );
         SW_ASSERT( false && "typed component handle resolved to another type" );
     }
@@ -1253,7 +1253,7 @@ namespace sw
                     break;
                 SW_PROFILE_SCOPE( "GT.Scene.tick.frameSystems" );
                 // 시스템은 컴포넌트 날 포인터를 든 채 게임 코드를 부를 수 있다. 그 안의 컴포넌트 제거는 고정 스텝 · 물리 사건과 같이 파괴 단계까지 미룬다.
-                const StructuralFreezeScope freeze = freezeComponentDestroy();
+                const ScopedStructuralFreeze freeze = freezeComponentDestroy();
                 _pState->_frameSystems.run( *this, _structuralChangeBuffer, deltaTime );
                 break;
             }
@@ -1416,11 +1416,11 @@ namespace sw
         comp.dispatchPostLoad();
     }
 
-    void GameObjectManager::swapDeferredRegistration( vector<ComponentHandle>& inoutRegister, vector<ComponentHandle>& inoutPostLoad )
+    void GameObjectManager::swapDeferredRegistration( vector<ComponentHandle>& inoutListRegister, vector<ComponentHandle>& inoutListPostLoad )
     {
         SW_ASSERT( _deferredRegistrationDepth != 0 );
-        _listDeferredRegister.swap( inoutRegister );
-        _listDeferredPostLoad.swap( inoutPostLoad );
+        _listDeferredRegister.swap( inoutListRegister );
+        _listDeferredPostLoad.swap( inoutListPostLoad );
     }
 
     void GameObjectManager::appendDeferredRegistration( const vector<ComponentHandle>& listRegister, const vector<ComponentHandle>& listPostLoad )

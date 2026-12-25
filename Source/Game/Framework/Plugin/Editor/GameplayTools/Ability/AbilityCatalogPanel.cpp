@@ -16,7 +16,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -72,12 +72,12 @@ namespace sw::editor
 
         static void recordIndexedMark( const utf8* pPrefix, int32 index )
         {
-            EditorAutomationMarks::recordFormat( "%#.%#", pPrefix, index );
+            EditorAutomationTags::recordFormat( "%#.%#", pPrefix, index );
         }
 
         static void drawErrorText( const string& text )
         {
-            const EditorStyleScope textColor{
+            const ScopedEditorStyle textColor{
                 { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) }
             };
             ImGui::TextWrapped( "%s", text.c_str() );
@@ -271,7 +271,7 @@ namespace sw::editor
             shown += isShownByFilter( entry ) ? 1u : 0u;
         }
         EditorWidgets::drawFilterBar( "##AbilityCatalogFilter", _filter, SW_LOCKEY( "EdAbilityCatalog", "FilterHint" ), shown, static_cast<uint32>( list.size() ), nullptr, "abilityCatalog.filter" );
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##AbilityCatalogEntries", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( kListLines ) }, ImGuiChildFlags_Borders ) )
+        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##AbilityCatalogEntries", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( kListLines ) }, ImGuiChildFlags_Borders ) )
         {
             for ( const AbilityEntryKind kind : EnumRange<AbilityEntryKind>{} )
             {
@@ -281,11 +281,11 @@ namespace sw::editor
                     const AbilityCatalogEntry& entry = list[static_cast<size_t>( entryIndex )];
                     if ( entry._kind != kind || isShownByFilter( entry ) == false )
                         continue;
-                    const bool          bIssue = entry._bHasIssue;
-                    const EditorIDScope idScope( entryIndex );
+                    const bool           bIssue = entry._bHasIssue;
+                    const ScopedEditorID idScope( entryIndex );
                     // 문제가 있는 항목은 빨간 글 하나다(까닭은 오른쪽 상세의 문장).
                     {
-                        EditorStyleScope textColor;
+                        ScopedEditorStyle textColor;
                         if ( bIssue )
                             textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) } );
                         if ( EditorWidgets::drawSelectable( { entry._id.empty() ? "(no id)" : entry._id.c_str(), _selectedEntry == entryIndex } ) )
@@ -296,15 +296,15 @@ namespace sw::editor
             }
         }
         // 더하기는 종류마다 — 새 id 는 겹치지 않는다(`new`, `new_2`). 첫 단추만 새 줄에서 시작한다.
-        const AddEntryButton listButton[] = {
+        const AddEntryButton arrListButton[] = {
             {    AbilityEntryKind::Effect, SW_LOCKEY( "EdAbilityCatalog",     "AddEffect" ),     "abilityCatalog.addEffect"},
             {   AbilityEntryKind::Ability, SW_LOCKEY( "EdAbilityCatalog",    "AddAbility" ),    "abilityCatalog.addAbility"},
             {AbilityEntryKind::AbilitySet, SW_LOCKEY( "EdAbilityCatalog", "AddAbilitySet" ), "abilityCatalog.addAbilitySet"},
         };
-        for ( const AddEntryButton& button : listButton )
+        for ( const AddEntryButton& button : arrListButton )
         {
-            const EditorButtonDesc desc{ EditorButtonShape::Text, button._pLabel };
-            const bool             bClicked = &button == listButton ? EditorWidgets::drawButton( desc ) : EditorWidgets::drawInlineButton( desc );
+            const EditorButtonDesc desc{ EditorButtonKind::Text, button._pLabel };
+            const bool             bClicked = &button == arrListButton ? EditorWidgets::drawButton( desc ) : EditorWidgets::drawInlineButton( desc );
             if ( bClicked )
             {
                 const expected<int32> added = _model.addEntry( button._kind );
@@ -312,7 +312,7 @@ namespace sw::editor
                 if ( added.has_value() )
                     _selectedEntry = *added;
             }
-            EditorAutomationMarks::record( button._pMark );
+            EditorAutomationTags::record( button._pMark );
         }
     }
 
@@ -323,7 +323,7 @@ namespace sw::editor
         StringBuilder<constant::buffer::kMax128> comboID;
         comboID.appendFormat( "##%#", pID ); // 이름표는 줄 앞(`drawPropertyRowLabel`)이 이미 그렸다
         EditorChrome::setNextItemWidthColumns( 24.0f );
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( comboID.c_str(), preview.c_str() ) )
+        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( comboID.c_str(), preview.c_str() ) )
         {
             _model.collectIDs( kind, _listScratchID ); // 열린 프레임에만 모은다(닫힌 콤보마다 id 문자열을 복사하지 않는다)
             for ( size_t index = 0; index < _listScratchID.size(); ++index )
@@ -335,7 +335,7 @@ namespace sw::editor
                     bPicked = true;
                 }
                 if ( index == 0 )
-                    EditorAutomationMarks::recordFormat( "%#.first", pID );
+                    EditorAutomationTags::recordFormat( "%#.first", pID );
             }
         }
         return bPicked;
@@ -344,7 +344,7 @@ namespace sw::editor
     void AbilityCatalogPanel::drawReferenceRow( int32 reference )
     {
         const AbilityCatalogReference& ref = _model.getReferences()[static_cast<size_t>( reference )];
-        const EditorIDScope            idScope( reference );
+        const ScopedEditorID           idScope( reference );
         EditorWidgets::drawPropertyRowLabel( ref._label.c_str(), ref._bInherited == SW_TRUE ? SW_LOCKEY( "EdAbilityCatalog", "InheritedTip" ) : nullptr );
         string                                   picked;
         const bool                               bUnresolved = ref._target.has_value() == false && ref._bRequired == SW_TRUE;
@@ -353,19 +353,19 @@ namespace sw::editor
         const string comboID = comboIDBuilder.toString();
         bool         bPicked = false;
         {
-            EditorStyleScope textColor;
+            ScopedEditorStyle textColor;
             if ( bUnresolved )
                 textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) } );
             bPicked = drawIDCombo( comboID.c_str(), ref._targetKind, ref._targetID, picked );
         }
-        EditorAutomationMarks::record( comboID.c_str() );
+        EditorAutomationTags::record( comboID.c_str() );
         if ( bPicked )
             reportEdit( _model.setReference( reference, picked ) );
         // 가리키는 항목으로 간다(Reference Viewer 처럼 따라간다).
         const optional<int32> target = ref._target;
         if ( target.has_value() )
         {
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdAbilityCatalog", "Go" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdAbilityCatalog", "Go" ) } ) )
                 _selectedEntry = *target;
         }
     }
@@ -436,7 +436,7 @@ namespace sw::editor
         {
             const AbilityCatalogReference&           ref  = _model.getReferences()[static_cast<size_t>( reference )];
             const AbilityCatalogEntry&               user = _model.getEntries()[static_cast<size_t>( ref._from )];
-            const EditorIDScope                      idScope( 10000 + reference );
+            const ScopedEditorID                     idScope( 10000 + reference );
             StringBuilder<constant::buffer::kMax256> labelBuilder;
             labelBuilder.appendFormat( "%#  (%#)", user._id, ref._label );
             const string label = labelBuilder.toString();
@@ -446,21 +446,21 @@ namespace sw::editor
         }
 
         ImGui::Separator();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdAbilityCatalog", "Duplicate" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdAbilityCatalog", "Duplicate" ) } ) )
         {
             const optional<int32> copy = _model.duplicateEntry( entry );
             reportEdit( copy.has_value() );
             _selectedEntry = copy.value_or( entry );
         }
-        EditorAutomationMarks::record( "abilityCatalog.duplicate" );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdAbilityCatalog", "Remove" ), "Remove##abilityEntry" ) } ) )
+        EditorAutomationTags::record( "abilityCatalog.duplicate" );
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdAbilityCatalog", "Remove" ), "Remove##abilityEntry" ) } ) )
         {
             const bool bRemoved = _model.removeEntry( entry );
             reportEdit( bRemoved );
             if ( bRemoved )
                 _selectedEntry = constant::invalid_index::kInt32;
         }
-        EditorAutomationMarks::record( "abilityCatalog.remove" );
+        EditorAutomationTags::record( "abilityCatalog.remove" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdAbilityCatalog", "RemoveTip" ) );
     }
 } // namespace sw::editor

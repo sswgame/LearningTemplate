@@ -1,5 +1,5 @@
 <!--
-	표면 종류 표 — SurfaceKindTable 이 읽는다(엔진 기본 에셋 표 _surfaceKinds). 종류 이름은 물리 재질 이름(physicssettings.xml _listMaterial)과 같고,
+	표면 종류 표 — SurfaceKindCatalog 이 읽는다(엔진 기본 에셋 표 _surfaceKinds). 종류 이름은 물리 재질 이름(physicssettings.xml _listMaterial)과 같고,
 	모든 물리 재질이 여기에 종류를 가져야 한다(테스트 SurfaceKindTest.ShippedTableCoversPhysicsMaterials). 물 속에 선 발은 _waterKind 를 낸다(SurfaceSample).
 	_moveScale 은 걷는 속도 배율(물리 마찰이 아니다), _rollingResistance · _gripScale 은 바디 없는 탈것(KinematicVehicle)의 구름 저항 계수 · 옆 그립 배율이다.
 
@@ -21,7 +21,7 @@
 	_zoneProfile 은 그 표면에 디딘 · 닿은 · 잠긴 것에 거는 지역 프로필(*.zone.xml)이다. 엔진 표는 비워 두고 게임이 덮어쓰기 층으로 얹는다(Hub: game/layers/hub/zones) —
 	프로필이 그 게임의 이펙트를 부르기 때문이다. Lava · Sea 는 액체(WaterBodyComponent _surfaceKind)가 내는 종류, Thorns 는 물리 재질이다.
 -->
-<SurfaceKindTable _waterKind="Water" _deformResolution="640" _deformExtent="20" _deformDepthRange="0.15" _deformStoreByteCount="2097152"
+<SurfaceKindCatalog _waterKind="Water" _deformResolution="640" _deformExtent="20" _deformDepthRange="0.15" _deformStoreByteCount="2097152"
                   _wetnessCollection="guid:d4a6dcfaefbfafcfd96263788f8a8e54" _wetnessParameter="Weather" _wetThreshold="0.5"
                   _wetFeetSteps="6" _wetPrintSize="0.12,0.26" _wetPrintDrySpeed="0.05" _stepEffectPoolSize="16">
 	<_listKind>
@@ -150,4 +150,4 @@
 			</_listReaction>
 		</SurfaceKindDef>
 	</_listKind>
-</SurfaceKindTable>
+</SurfaceKindCatalog>

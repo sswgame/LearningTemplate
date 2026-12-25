@@ -38,7 +38,7 @@ namespace sw
             }
 
             /** @brief 조상 테이블에 적는 이름입니다. FQN 의 intern 인덱스이고, 없으면 짧은 이름의 인덱스입니다. 둘 다 없으면 None 입니다. */
-            static uint32 canonicalNameIndex( const TypeInfo& type )
+            static uint32 getCanonicalNameIndex( const TypeInfo& type )
             {
                 constexpr PredefinedNameType kNone = PredefinedNameType::NameType_None;
                 return type._fullyQualifiedName.isPredefinedType( kNone ) ? type._name.getIndex() : type._fullyQualifiedName.getIndex();
@@ -618,7 +618,7 @@ namespace sw
         bool bTableable = chain.isLoop() == false && chain._bCapped == SW_FALSE;
         for ( uint32 level = 0; level < chain.size() && bTableable; ++level )
         {
-            const uint32 nameIndex = TypeInfoInternal::canonicalNameIndex( *chain[level] );
+            const uint32 nameIndex = TypeInfoInternal::getCanonicalNameIndex( *chain[level] );
             bTableable             = chainCount < constant::reflection::kAncestorDisplayDepth && nameIndex != kNone;
             if ( bTableable )
                 arrChain[chainCount++] = nameIndex;

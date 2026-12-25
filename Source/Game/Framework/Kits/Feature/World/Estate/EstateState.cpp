@@ -125,7 +125,7 @@ namespace sw
     {
         if ( VectorUtil::contains( _listNode, node ) == false )
             return EstateResult::NotConnected;
-        if ( VectorUtil::findBy<&EstateHire::_node>( _listHire, node ) != nullptr )
+        if ( VectorUtil::findBy<&EstateHiredWorker::_node>( _listHire, node ) != nullptr )
             return EstateResult::InUse;
         vector<hashed_string> listRest = _listNode;
         VectorUtil::removeIf( listRest, [&node]( const hashed_string& id )
@@ -149,26 +149,26 @@ namespace sw
             return EstateResult::Unknown;
         if ( isConnected( catalog, node ) == false )
             return EstateResult::NotConnected;
-        if ( VectorUtil::findBy<&EstateHire::_worker>( _listHire, worker ) != nullptr )
+        if ( VectorUtil::findBy<&EstateHiredWorker::_worker>( _listHire, worker ) != nullptr )
             return EstateResult::Already;
         if ( pWorker->_person.empty() == false && getAffinity( pWorker->_person ) < pWorker->_affinity )
             return EstateResult::NoAffinity;
         if ( pWorker->_hire > 0 && wallet.trySpend( Wallet::getDefaultCurrency(), pWorker->_hire ) == false )
             return EstateResult::NoMoney;
-        _listHire.push_back( EstateHire{ worker, node, 0.0f, pWorker->_stamina } );
+        _listHire.push_back( EstateHiredWorker{ worker, node, 0.0f, pWorker->_stamina } );
         return EstateResult::Ok;
     }
 
     EstateResult EstateState::dismiss( const hashed_string& worker )
     {
-        const size_t removedCount = VectorUtil::removeIf( _listHire, [&worker]( const EstateHire& hired )
+        const size_t removedCount = VectorUtil::removeIf( _listHire, [&worker]( const EstateHiredWorker& hired )
         { return hired._worker == worker; } );
         return removedCount > 0 ? EstateResult::Ok : EstateResult::Unknown;
     }
 
     EstateResult EstateState::feed( const EstateCatalog& catalog, const hashed_string& worker, const hashed_string& food, Inventory& bag )
     {
-        EstateHire* const            pHire = VectorUtil::findBy<&EstateHire::_worker>( _listHire, worker );
+        EstateHiredWorker* const     pHire = VectorUtil::findBy<&EstateHiredWorker::_worker>( _listHire, worker );
         const EstateWorkerDef* const pDef  = catalog.findWorker( worker );
         if ( pHire == nullptr || pDef == nullptr )
             return EstateResult::Unknown;
@@ -190,7 +190,7 @@ namespace sw
     {
         for ( int32 hour = 0; hour < hours; ++hour )
         {
-            for ( EstateHire& hired : _listHire )
+            for ( EstateHiredWorker& hired : _listHire )
             {
                 const EstateWorkerDef* const pWorker  = catalog.findWorker( hired._worker );
                 const EstateNodeDef* const   pNode    = catalog.findNode( hired._node );

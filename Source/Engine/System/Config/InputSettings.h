@@ -1,8 +1,8 @@
 /**
  * @file InputSettings.h
  * @brief 입력 판정의 시간 · 거리 문턱, 스틱 바인딩의 기본 데드존, 패드 트리거 문턱, 가상 커서 응답입니다. 값은 엔진 설정(`Config/Engine/EngineConfig.json` 의 `_input`)에 있고 이 헤더는 모양만 둡니다(언리얼 `UInputSettings` 자리).
- * @details 입력 맵 파일은 이 값을 적지 못한다. 읽은 값은 `InputSubsystem::initialize` 가 받아 `InputTriggerRules` 를 만들고, 그 서비스에 붙은 맵이 모두 같은 문턱으로 판정한다.
- *          발화 규칙 헤더(`InputTriggerRules.h`)가 엔진 설정 전체를 끌어오지 않게 섹션 형식만 따로 둔다.
+ * @details 입력 맵 파일은 이 값을 적지 못한다. 읽은 값은 `InputSubsystem::initialize` 가 받아 `InputTriggerEvaluator` 를 만들고, 그 서비스에 붙은 맵이 모두 같은 문턱으로 판정한다.
+ *          발화 규칙 헤더(`InputTriggerEvaluator.h`)가 엔진 설정 전체를 끌어오지 않게 섹션 형식만 따로 둔다.
  */
 #pragma once
 #include "Core/Base/Duration.h"

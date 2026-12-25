@@ -82,13 +82,13 @@ namespace sw::editor
             return;
         for ( const MultiplayerSyncClientRow& client : _viewState._listClient )
         {
-            const EditorIDScope idScope( client._processIndex );
+            const ScopedEditorID idScope( client._processIndex );
             if ( client._processIndex > 1 )
                 ImGui::SameLine();
             const bool bWaiting = client._arrWaiting[sourceIndex] != SW_FALSE;
             {
-                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( client._bRunning == SW_FALSE || bWaiting );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, client._label.c_str() } ) )
+                const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( client._bRunning == SW_FALSE || bWaiting );
+                if ( EditorWidgets::drawButton( { EditorButtonKind::Text, client._label.c_str() } ) )
                     _viewModel.requestClientHistory( sourceIndex, client._processIndex );
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncClient" ) );
@@ -98,33 +98,33 @@ namespace sw::editor
     void MultiplayerSyncTab::drawSource( int32 sourceIndex )
     {
         const MultiplayerSyncSourceRow& source = _viewState._arrSource[sourceIndex];
-        const EditorIDScope             idScope( sourceIndex );
+        const ScopedEditorID            idScope( sourceIndex );
         ImGui::SeparatorText( kArrSourceName[sourceIndex] );
         if ( source._sampleCount == 0 )
             ImGui::TextDisabled( "empty" );
         else
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "TickS", TextArgumentList().addText( "label", source._label.c_str() ).addInteger( "sampleCount", static_cast<int64>( source._sampleCount ) ).addText( "tick", to_string( source._firstTick ).c_str() ).addText( "tick2", to_string( source._lastTick ).c_str() ) ).c_str() );
 
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SessionServer" ) } ) )
-            _viewModel.loadSessionServer( sourceIndex );
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "SessionServer" ) } ) )
+            _viewModel.loadSessionServerHistory( sourceIndex );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncSessionServer" ) );
         ImGui::SameLine();
         drawClientSources( sourceIndex );
 
         MultiplayerChannelInput& channel = _arrChannel[sourceIndex];
         channel.draw();
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "ReadServer" ), SW_LOCKEY( "EditorMultiplayer", "SyncReadServer" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "ReadServer" ), SW_LOCKEY( "EditorMultiplayer", "SyncReadServer" ) ) ) )
             _viewModel.loadFromChannel( sourceIndex, channel._address.c_str(), channel._token.c_str() );
 
         EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldPathEm" ) ).applyToNextItem();
         (void)EditorWidgets::drawHintField( "##SyncPath", _arrPath[sourceIndex], "StateHashes/<name>.txt", nullptr );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "LoadFile" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "LoadFile" ) } ) )
             _viewModel.loadFile( sourceIndex, _arrPath[sourceIndex].c_str() ); // 상대 경로는 이 실행의 산출물 폴더 아래다
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( source._sampleCount == 0 );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( source._sampleCount == 0 );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
                 _viewModel.saveFile( sourceIndex, _arrPath[sourceIndex].c_str() );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Clear" ), SW_LOCKEY( "EditorMultiplayer", "SyncFile" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Clear" ), SW_LOCKEY( "EditorMultiplayer", "SyncFile" ) ) ) )
                 _viewModel.clearSource( sourceIndex );
         }
     }
@@ -135,17 +135,17 @@ namespace sw::editor
         EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldPathEm" ) ).applyToNextItem();
         (void)EditorWidgets::drawHintField( "##SyncReplayPath", _arrReplayPath, "<name>.swreplay", nullptr );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bSessionRunning || _arrReplayPath.empty() );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ReplayServer" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bSessionRunning || _arrReplayPath.empty() );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ReplayServer" ) } ) )
                 _viewModel.startReplayServer( _arrReplayPath.c_str() );
         }
         // 한 틱씩 진행은 떠 있는 서버가 있을 때만 — 전용 서버는 멈춘 채 떠서 `step` 만큼만 돈다.
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bSessionRunning == false );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bSessionRunning == false );
             EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldStepEm" ) ).applyToNextItem();
             EditorWidgets::inputInt( SW_WIDGET_ID( "##SyncReplayStep" ), &_replayStepCount, 1, 10 );
             _replayStepCount = _replayStepCount < 1 ? 1 : _replayStepCount;
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Step" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Step" ) } ) )
                 _viewModel.stepServer( _replayStepCount );
         }
     }
@@ -174,7 +174,7 @@ namespace sw::editor
         drawReplay();
         if ( _viewState._error.empty() == false )
             EditorThemeUtil::textError( _viewState._error.c_str() );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Compare" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Compare" ) } ) )
             _viewModel.compare();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncCompare" ) );
         if ( _viewState._comparisonText.empty() == false )
@@ -183,7 +183,7 @@ namespace sw::editor
             ImGui::TextUnformatted( _viewState._comparisonText.c_str() );
         }
         // 어긋난 틱 근처에서 두 서버를 pause 한 채 누른다 — 두 서버의 현재 오브젝트 해시를 다시 받아 다른 오브젝트를 짚는다.
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "WhichObjectsDiffer" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "WhichObjectsDiffer" ) } ) )
             _viewModel.startObjectCompare();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncObjects" ) );
         if ( _viewState._bObjectComparison != SW_FALSE )

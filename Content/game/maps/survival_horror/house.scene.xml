@@ -3,9 +3,9 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
+	<gameObjects>
 		<!-- 화면 카메라 — 디렉터가 답하는 초점을 비스듬히 위에서 따라간다(FollowCameraComponent). -->
-		<entity id="1" name="GameCamera">
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -30,8 +30,8 @@
 					                      _minFarPlane="120" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Moon">
+		</node>
+		<node id="2" name="Moon">
 			<GameObject _schemaVersion="0" _name="Moon" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
@@ -50,8 +50,8 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Ground">
+		</node>
+		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -69,9 +69,9 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 디렉터 → 입력 · 그리기(클라이언트) → HUD 순서로 붙인다. -->
-		<entity id="10" name="House">
+		<node id="10" name="House">
 			<GameObject _schemaVersion="0" _name="House" _bActive="true">
 				<_listComponent>
 					<SurvivalHorrorGameModeComponent _localID="1728830496623915538" _componentName="SurvivalHorrorGameModeComponent"
@@ -106,16 +106,16 @@
 						        _goalArea="exit"
 						        _darkRegion="Dark">
 							<_listSpot>
-							<SurvivalHorrorSpot _kind="Pickup" _area="hall" _position="5,5.2" _item="keyRed" />
-							<SurvivalHorrorSpot _kind="Document" _area="hall" _position="8,5" _id="diary" />
-							<SurvivalHorrorSpot _kind="Pickup" _area="hall" _position="5,2.6" _item="hipPouch" />
-							<SurvivalHorrorSpot _kind="Pickup" _area="hall" _position="2,6.5" _item="herbGreen" _count="2" />
-							<SurvivalHorrorSpot _kind="Pickup" _area="hall" _position="2,1.5" _item="ribbon" />
-							<SurvivalHorrorSpot _kind="SavePoint" _area="hall" _position="1,4" />
-							<SurvivalHorrorSpot _kind="ItemBox" _area="hall" _position="8,1" />
-							<SurvivalHorrorSpot _kind="Pickup" _area="corridor" _position="14,5.5" _item="bullet" _count="2" />
-							<SurvivalHorrorSpot _kind="Monster" _area="study" _position="22,5" _id="zombie" />
-							<SurvivalHorrorSpot _kind="DialLock" _area="study" _position="24.5,4.5" _id="gateDial" _clue="gateCode" />
+							<SurvivalHorrorInteractionPoint _kind="Pickup" _area="hall" _position="5,5.2" _item="keyRed" />
+							<SurvivalHorrorInteractionPoint _kind="Document" _area="hall" _position="8,5" _id="diary" />
+							<SurvivalHorrorInteractionPoint _kind="Pickup" _area="hall" _position="5,2.6" _item="hipPouch" />
+							<SurvivalHorrorInteractionPoint _kind="Pickup" _area="hall" _position="2,6.5" _item="herbGreen" _count="2" />
+							<SurvivalHorrorInteractionPoint _kind="Pickup" _area="hall" _position="2,1.5" _item="ribbon" />
+							<SurvivalHorrorInteractionPoint _kind="SavePoint" _area="hall" _position="1,4" />
+							<SurvivalHorrorInteractionPoint _kind="ItemBox" _area="hall" _position="8,1" />
+							<SurvivalHorrorInteractionPoint _kind="Pickup" _area="corridor" _position="14,5.5" _item="bullet" _count="2" />
+							<SurvivalHorrorInteractionPoint _kind="Monster" _area="study" _position="22,5" _id="zombie" />
+							<SurvivalHorrorInteractionPoint _kind="DialLock" _area="study" _position="24.5,4.5" _id="gateDial" _clue="gateCode" />
 							</_listSpot>
 						</_stage>
 						<_investigator _speed="2"
@@ -125,7 +125,7 @@
 						               _will="3"
 						               _strength="4" />
 					</SurvivalHorrorGameModeComponent>
-					<SurvivalHorrorAvatarComponent _localID="5093827716402215894" _componentName="SurvivalHorrorAvatarComponent"
+					<SurvivalHorrorViewComponent _localID="5093827716402215894" _componentName="SurvivalHorrorViewComponent"
 					                               _bActive="true"
 					                               _moveAction="Move"
 					                               _useAction="SurvivalHorror.Use"
@@ -138,21 +138,21 @@
 					                               _lockedColor="0.8,0.25,0.2,1"
 					                               _playerColor="0.2,0.6,1,1">
 						<_arrSpotLook>
-							<entry key="Pickup"><SurvivalHorrorSpotLook _color="0.9,0.8,0.3,1" _size="0.35,0.35,0.35" /></entry>
-							<entry key="Document"><SurvivalHorrorSpotLook _color="0.9,0.88,0.8,1" _size="0.35,0.35,0.35" /></entry>
-							<entry key="SequenceStep"><SurvivalHorrorSpotLook _color="0.3,0.5,0.75,1" _size="0.9,0.9,0.6" /></entry>
-							<entry key="DialLock"><SurvivalHorrorSpotLook _color="0.3,0.5,0.75,1" _size="0.9,0.9,0.6" /></entry>
-							<entry key="Deduction"><SurvivalHorrorSpotLook _color="0.3,0.5,0.75,1" _size="0.9,0.9,0.6" /></entry>
-							<entry key="SavePoint"><SurvivalHorrorSpotLook _color="0.9,0.88,0.8,1" _size="0.9,0.9,0.6" /></entry>
-							<entry key="ItemBox"><SurvivalHorrorSpotLook _color="0.35,0.55,0.35,1" _size="0.9,0.9,0.6" /></entry>
-							<entry key="Monster"><SurvivalHorrorSpotLook _color="0.45,0.1,0.15,1" _size="0.8,1.8,0.8" /></entry>
+							<entry key="Pickup"><SurvivalHorrorInteractionPointVisual _color="0.9,0.8,0.3,1" _size="0.35,0.35,0.35" /></entry>
+							<entry key="Document"><SurvivalHorrorInteractionPointVisual _color="0.9,0.88,0.8,1" _size="0.35,0.35,0.35" /></entry>
+							<entry key="SequenceStep"><SurvivalHorrorInteractionPointVisual _color="0.3,0.5,0.75,1" _size="0.9,0.9,0.6" /></entry>
+							<entry key="DialLock"><SurvivalHorrorInteractionPointVisual _color="0.3,0.5,0.75,1" _size="0.9,0.9,0.6" /></entry>
+							<entry key="Deduction"><SurvivalHorrorInteractionPointVisual _color="0.3,0.5,0.75,1" _size="0.9,0.9,0.6" /></entry>
+							<entry key="SavePoint"><SurvivalHorrorInteractionPointVisual _color="0.9,0.88,0.8,1" _size="0.9,0.9,0.6" /></entry>
+							<entry key="ItemBox"><SurvivalHorrorInteractionPointVisual _color="0.35,0.55,0.35,1" _size="0.9,0.9,0.6" /></entry>
+							<entry key="Monster"><SurvivalHorrorInteractionPointVisual _color="0.45,0.1,0.15,1" _size="0.8,1.8,0.8" /></entry>
 						</_arrSpotLook>
-					</SurvivalHorrorAvatarComponent>
+					</SurvivalHorrorViewComponent>
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent"
 					                        _bActive="true"
 					                        _documentPath="guid:d8ddc71c7f9f4d42a4b14caf34597979" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

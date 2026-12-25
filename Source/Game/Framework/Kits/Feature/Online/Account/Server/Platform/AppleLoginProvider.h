@@ -1,8 +1,8 @@
 /**
  * @file AppleLoginProvider.h
- * @brief 애플 로그인 제공자입니다(OnlineKits A4). ID 토큰 확인은 공통 OIDC 구현(`OidcLoginProvider`)이 하고, 인가 코드 교환과 탈퇴 때 토큰 철회를 더합니다.
+ * @brief 애플 로그인 제공자입니다(OnlineKits A4). ID 토큰 확인은 공통 OIDC 구현(`OIDCLoginProvider`)이 하고, 인가 코드 교환과 탈퇴 때 토큰 철회를 더합니다.
  * @details 애플은 탈퇴한 계정의 토큰을 철회하라고 요구한다(App Store 심사 지침 5.1.1(v)). 철회에는 ID 토큰이 아니라 인가 코드를 교환해 받은 refresh token 이 필요하다.
- *          - 티켓은 `ID 토큰|nonce|인가 코드`다(nonce 가 없으면 `ID 토큰||인가 코드`, 인가 코드가 없으면 `OidcLoginProvider` 와 같은 `ID 토큰[|nonce]` — 그때는 연동 비밀이 없어 철회할 것이 없다).
+ *          - 티켓은 `ID 토큰|nonce|인가 코드`다(nonce 가 없으면 `ID 토큰||인가 코드`, 인가 코드가 없으면 `OIDCLoginProvider` 와 같은 `ID 토큰[|nonce]` — 그때는 연동 비밀이 없어 철회할 것이 없다).
  *          - client secret 은 서버가 서명 키(.p8 PEM)로 만드는 JWT 다(`JWTUtil::makeSigned`, ES256): `kid` = 서명 키 id, `iss` = 팀 id, `sub` = client id(`clientIDs` 의 첫 값),
  *            `aud` = `https://appleid.apple.com`, 수명 24 시간(애플 상한 6 개월보다 짧다). 만료 1 시간 전에 다시 만든다.
  *          - 인가 코드 교환(`POST /auth/token`, form `grant_type=authorization_code`)의 `refresh_token` 이 `PlatformLoginVerification::_linkSecret` 이다. 교환이 실패해도 로그인은
@@ -25,7 +25,7 @@
 #include "Engine/Net/Network/HTTPMessageParser.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/IPlatformLoginProvider.h"
-#include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/OidcLoginProvider.h"
+#include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/OIDCLoginProvider.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProviderConfig.h"
 #include "Game/Framework/Runtime/Online/Service/PendingRequestTable.h"
 
@@ -52,18 +52,18 @@ namespace sw
 
         /**
          * @brief 서명 키를 환경 변수(`settings._keySecretEnvironment`)에서 읽어 만듭니다. 읽지 못하면 오류를 남기고 nullptr 입니다.
-         * @param pOidcHTTPClient ID 토큰 확인(JWKS)용. @param pAppleHTTPClient 교환 · 철회용. 둘 다 빌려 쓰며 서로 다른 객체여야 합니다.
+         * @param pOIDCClient ID 토큰 확인(JWKS)용. @param pAppleHTTPClient 교환 · 철회용. 둘 다 빌려 쓰며 서로 다른 객체여야 합니다.
          */
-        static unique_ptr<IPlatformLoginProvider> create( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pSecurity, HTTPClient* pOidcHTTPClient,
+        static unique_ptr<IPlatformLoginProvider> create( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pSecurity, HTTPClient* pOIDCClient,
                                                           HTTPClient* pAppleHTTPClient );
         /** @brief 서명 키를 이미 가진 쪽(테스트)이 만듭니다. */
-        AppleLoginProvider( const PlatformLoginProviderConfig& settings, const SecretText& signingKeyPem, INetSecurityProvider* pSecurity, HTTPClient* pOidcHTTPClient,
+        AppleLoginProvider( const PlatformLoginProviderConfig& settings, const SecretText& signingKeyPEM, INetSecurityProvider* pSecurity, HTTPClient* pOIDCClient,
                             HTTPClient* pAppleHTTPClient );
         ~AppleLoginProvider() override;
 
         const utf8* getName() const override { return _settings._name.c_str(); }
-        /** @brief `_bRequireNonce` 면 티켓의 가운데 칸(nonce)을 꺼냅니다. 쪼개기는 안쪽 OIDC 와 같다(`OidcLoginProvider::splitTicket`). */
-        bool   findServerNonce( const SecretBytes& ticketBytes, string& outNonce ) const override;
+        /** @brief `_bRequireNonce` 면 티켓의 가운데 칸(nonce)을 꺼냅니다. 쪼개기는 안쪽 OIDC 와 같다(`OIDCLoginProvider::splitTicket`). */
+        bool   tryGetServerNonce( const SecretBytes& ticketBytes, string& outNonce ) const override;
         uint64 submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now ) override;
         int32  pollVerifications( vector<PlatformLoginVerification>& outListVerification ) override;
         void   update( UnixMilliseconds now ) override;
@@ -86,8 +86,8 @@ namespace sw
 
     private:
         PlatformLoginProviderConfig                            _settings;
-        OidcLoginProvider                                      _oidc;
-        SecretText                                             _signingKeyPem; ///< 사라질 때 지운다
+        OIDCLoginProvider                                      _oidc;
+        SecretText                                             _signingKeyPEM; ///< 사라질 때 지운다
         SecretText                                             _clientSecret;  ///< 서명한 JWT 다(수명 24 시간). 사라질 때 지운다
         SecureURL                                              _tokenURL;
         SecureURL                                              _revokeURL;

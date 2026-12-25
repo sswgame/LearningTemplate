@@ -240,22 +240,22 @@ namespace sw
     }
 
     // ------------------------------------------------------------------------------
-    // 2) TaskStageHandle — 침입형 참조 계수 · 태스크 묶기
+    // 2) TaskGroupHandle — 침입형 참조 계수 · 태스크 묶기
     // ------------------------------------------------------------------------------
-    TaskStageHandle::TaskStageHandle( const TaskStageHandle& other )
+    TaskGroupHandle::TaskGroupHandle( const TaskGroupHandle& other )
         : _pNode{ other._pNode }
     {
         if ( _pNode != nullptr )
             _pNode->retain();
     }
 
-    TaskStageHandle::TaskStageHandle( TaskStageHandle&& other ) noexcept
+    TaskGroupHandle::TaskGroupHandle( TaskGroupHandle&& other ) noexcept
         : _pNode{ other._pNode }
     {
         other._pNode = nullptr;
     }
 
-    TaskStageHandle& TaskStageHandle::operator=( const TaskStageHandle& other )
+    TaskGroupHandle& TaskGroupHandle::operator=( const TaskGroupHandle& other )
     {
         if ( this == &other )
             return *this;
@@ -267,7 +267,7 @@ namespace sw
         return *this;
     }
 
-    TaskStageHandle& TaskStageHandle::operator=( TaskStageHandle&& other ) noexcept
+    TaskGroupHandle& TaskGroupHandle::operator=( TaskGroupHandle&& other ) noexcept
     {
         if ( this == &other )
             return *this;
@@ -278,13 +278,13 @@ namespace sw
         return *this;
     }
 
-    TaskStageHandle::~TaskStageHandle()
+    TaskGroupHandle::~TaskGroupHandle()
     {
         if ( _pNode != nullptr )
             _pNode->release();
     }
 
-    TaskStageHandle& TaskStageHandle::addTask( const TaskHandle& task )
+    TaskGroupHandle& TaskGroupHandle::addTask( const TaskHandle& task )
     {
         TaskNode* pTaskNode = task.getNode();
         if ( _pNode != nullptr && pTaskNode != nullptr )

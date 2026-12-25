@@ -20,7 +20,7 @@ using namespace sw;
 namespace
 {
     /** @brief 셰이더 전처리 줄에서 define 이름을 찾는 도우미입니다. 이름이 C++ 문자열과 HLSL 두 곳에 있고 "정의되지 않음" 도 합법이라 철자가 어긋나도 컴파일된다. */
-    struct ShaderDefineSpellingTestInternal
+    struct RenderPassKindInfoTestInternal
     {
         /** @brief "SW_PASS_X=1" 의 이름 부분입니다. */
         static string_view getDefineName( string_view define ) { return define.substr( 0, define.find( '=' ) ); }
@@ -44,14 +44,14 @@ namespace
          * @details 패스 define 은 include 한 헤더(binding.hlsli · material_shader_main.hlsli)에서 갈리기도 한다. include 글은 컴파일러(`ShaderIncludeResolver`)처럼 `shaders` 루트 기준이고,
          *          `.hlsl` · `.hlsli` 만 따라간다(`Core/...h` 는 C++ 공유 헤더다).
          */
-        static bool collectPreprocessorText( const string& assetPath, vector<string>& inoutVisited, string& inoutPreprocessorText )
+        static bool collectPreprocessorText( const string& assetPath, vector<string>& inoutListVisited, string& inoutPreprocessorText )
         {
-            for ( const string& visited : inoutVisited )
+            for ( const string& visited : inoutListVisited )
             {
                 if ( visited == assetPath )
                     return true;
             }
-            inoutVisited.push_back( assetPath );
+            inoutListVisited.push_back( assetPath );
             string text;
             if ( AssetIO::readTextAsset( AssetID{ assetPath }, text ) == false )
                 return false;
@@ -65,7 +65,7 @@ namespace
                 const size_t end     = newline == string::npos ? text.size() : newline;
                 string_view  line( text.data() + begin, end - begin );
                 begin = end + 1;
-                while ( line.empty() == false && CharUtil::isSpace( line.back() ) ) // 줄은 `\n` 으로 나눠 `\n` 이 없다
+                while ( line.empty() == false && CharUtil::isJSONSpace( line.back() ) ) // 줄은 `\n` 으로 나눠 `\n` 이 없다
                 {
                     line.remove_suffix( 1 );
                 }
@@ -85,7 +85,7 @@ namespace
                         {
                             string includePath( root.data(), root.size() );
                             includePath.append( name.data(), name.size() );
-                            bReadAll = collectPreprocessorText( includePath, inoutVisited, inoutPreprocessorText ) && bReadAll;
+                            bReadAll = collectPreprocessorText( includePath, inoutListVisited, inoutPreprocessorText ) && bReadAll;
                         }
                     }
                 }
@@ -160,17 +160,17 @@ SW_TEST_CASE( RenderPassKindInfoTest, DepthPrepassDrawsShapeChangingMaterialsWit
 {
     const RenderPassKindInfo& prepass = RenderPassKindInfo::find( RenderPassKind::DepthPrepass );
     const RenderPassKindInfo& shadow  = RenderPassKindInfo::find( RenderPassKind::Shadow );
-    const vector<string>      deform{ string( kMaterialVertexDeformDefine ) };
-    const vector<string>      deformNoShadow{ string( kMaterialVertexDeformDefine ), string( kMaterialShadowCastOffDefine ) };
-    const vector<string>      deformDither{ string( kMaterialVertexDeformDefine ), string( kAppearanceDitherDefine ) };
-    const vector<string>      plain{};
-    SW_EXPECT_TRUE( prepass.usesMaterialShaderForDepth( &deform ) );
-    SW_EXPECT_TRUE( shadow.usesMaterialShaderForDepth( &deform ) );
-    SW_EXPECT_TRUE( prepass.usesMaterialShaderForDepth( &deformNoShadow ) );
-    SW_EXPECT_FALSE( shadow.usesMaterialShaderForDepth( &deformNoShadow ) );
-    SW_EXPECT_FALSE( prepass.usesMaterialShaderForDepth( &plain ) );
-    SW_EXPECT_FALSE( prepass.hasMaterialDepthPixelStage( &deform ) );
-    SW_EXPECT_TRUE( prepass.hasMaterialDepthPixelStage( &deformDither ) );
+    const vector<string>      listDeform{ string( kMaterialVertexDeformDefine ) };
+    const vector<string>      listDeformNoShadow{ string( kMaterialVertexDeformDefine ), string( kMaterialShadowCastOffDefine ) };
+    const vector<string>      listDeformDither{ string( kMaterialVertexDeformDefine ), string( kAppearanceDitherDefine ) };
+    const vector<string>      listPlain{};
+    SW_EXPECT_TRUE( prepass.usesMaterialShaderForDepth( &listDeform ) );
+    SW_EXPECT_TRUE( shadow.usesMaterialShaderForDepth( &listDeform ) );
+    SW_EXPECT_TRUE( prepass.usesMaterialShaderForDepth( &listDeformNoShadow ) );
+    SW_EXPECT_FALSE( shadow.usesMaterialShaderForDepth( &listDeformNoShadow ) );
+    SW_EXPECT_FALSE( prepass.usesMaterialShaderForDepth( &listPlain ) );
+    SW_EXPECT_FALSE( prepass.hasMaterialDepthPixelStage( &listDeform ) );
+    SW_EXPECT_TRUE( prepass.hasMaterialDepthPixelStage( &listDeformDither ) );
 }
 
 /**
@@ -180,7 +180,7 @@ SW_TEST_CASE( RenderPassKindInfoTest, DepthPrepassDrawsShapeChangingMaterialsWit
  */
 SW_TEST_CASE( RenderPassKindInfoTest, PassAndViewModeDefinesAreReadByTheirShaders )
 {
-    using Internal                                = ShaderDefineSpellingTestInternal;
+    using Internal                                = RenderPassKindInfoTestInternal;
     const unique_ptr<EngineDefaultAssets> pAssets = EngineDefaultAssets::load();
     SW_REQUIRE_NOT_NULL( pAssets.get() );
     uint32 passDefineCount = 0;

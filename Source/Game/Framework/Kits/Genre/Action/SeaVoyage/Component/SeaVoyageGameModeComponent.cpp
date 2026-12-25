@@ -47,7 +47,7 @@ namespace sw
         _bReady    = SW_FALSE;
         _walk      = float2{};
         _helm      = float2{};
-        _orders    = SeaOrders{};
+        _orders    = SeaVoyageCommand{};
         _crewWalk  = float2{};
         _crewHelm  = float2{};
         _trimDelta = 0.0f;
@@ -125,7 +125,7 @@ namespace sw
         input._bFish     = _orders._bFish;
         input._bUpgrade  = _orders._bUpgrade;
         input._bAnchor   = _bAnchorToggled;
-        _orders          = SeaOrders{};
+        _orders          = SeaVoyageCommand{};
         _bAnchorToggled  = SW_FALSE;
         _trimDelta       = 0.0f;
         return input;
@@ -260,9 +260,9 @@ namespace sw
         const bool         bShips  = hasVoyage() && readShips( manager );
         if ( bShips == false )
             return;
-        SeaOrders orders = _orders;
-        orders._move     = SeaCrewInput::mergeStick( _walk, _crewWalk );
-        _orders          = SeaOrders{};
+        SeaVoyageCommand orders = _orders;
+        orders._move            = SeaCrewInput::mergeStick( _walk, _crewWalk );
+        _orders                 = SeaVoyageCommand{};
         if ( _bAnchorToggled == SW_TRUE )
         {
             _bAnchorToggled = SW_FALSE;

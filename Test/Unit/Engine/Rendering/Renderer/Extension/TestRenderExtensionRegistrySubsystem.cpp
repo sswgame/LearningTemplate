@@ -37,7 +37,7 @@ namespace
             ExtensionPassParams params;
             params._name      = _pName;
             params._listWrite = { builder.createTexture( texture ) };
-            builder.addPass( std::move( params ), ExtensionPassExecuteFn{} );
+            builder.addPass( std::move( params ), ExtensionPassExecuteFunction{} );
         }
 
     private:
@@ -69,9 +69,9 @@ namespace
     struct RenderExtensionRegistryTestUtil
     {
         /** @brief @p value 를 프록시에 적는 갱신 함수입니다(값 캡처 — 게임 스레드가 렌더 스레드로 넘기는 모양). */
-        static ExtensionProxyUpdateFn makeUpdate( int32 value )
+        static ExtensionProxyUpdateFunction makeUpdate( int32 value )
         {
-            return SW_DELEGATE_LAMBDA( ExtensionProxyUpdateFn, [value]( IExtensionSceneProxy& proxy )
+            return SW_DELEGATE_LAMBDA( ExtensionProxyUpdateFunction, [value]( IExtensionSceneProxy& proxy )
             { static_cast<FakeSceneProxy&>( proxy )._listAppliedValue.push_back( value ); } );
         }
 
@@ -267,7 +267,7 @@ SW_TEST_CASE( RenderExtensionRegistryTest, BadUpdatesAreRejected )
     const ExtensionSceneProxyID      id = registry.addProxy( sw::make_unique<FakeSceneProxy>() );
     SW_EXPECT_FALSE( registry.enqueueProxyUpdate( ExtensionSceneProxyID{ id.getValue() + 1u }, Util::makeUpdate( 1 ) ) );
     SW_EXPECT_FALSE( registry.enqueueProxyUpdate( ExtensionSceneProxyID{}, Util::makeUpdate( 1 ) ) );
-    SW_EXPECT_FALSE( registry.enqueueProxyUpdate( id, ExtensionProxyUpdateFn{} ) );
+    SW_EXPECT_FALSE( registry.enqueueProxyUpdate( id, ExtensionProxyUpdateFunction{} ) );
     registry.removeProxy( id );
     SW_EXPECT_FALSE( registry.enqueueProxyUpdate( id, Util::makeUpdate( 1 ) ) );
 }
@@ -304,7 +304,7 @@ SW_TEST_CASE( RenderExtensionRegistryTest, UnregisterFlushesTheRenderScope )
     atomic<bool> bReturned{ false };
     thread       other;
     {
-        const RenderExtensionRegistrySubsystem::RenderScope scope{ registry };
+        const RenderExtensionRegistrySubsystem::ScopedExtensionRender scope{ registry };
         other = thread{ ThreadTestAccess::getKey(), "TestWorker", [&]
         {
             bStarted.store( true );

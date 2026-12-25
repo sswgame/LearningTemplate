@@ -79,7 +79,7 @@ namespace sw
         explicit MechArenaGameModeComponent( GameObject& owner );
         ~MechArenaGameModeComponent() override;
 
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
+        [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
         /**
@@ -90,15 +90,15 @@ namespace sw
         /** @brief 격추되어 리스폰을 기다리는 플레이어의 다음 기체를 덱의 다음 슬롯으로 바꿉니다. 격추되지 않았거나 덱이 하나거나 팀 게이지가 모자라면 false 입니다. */
         [[nodiscard]] bool requestNextMech();
         /** @brief 개발 트리에서 다음 기체를 포인트로 개발해 저장합니다. 출격 목록에는 다음 판부터 든다. 트리가 없거나 개발할 수 있는 기체가 없으면 false 입니다. */
-        [[nodiscard]] bool developNextMech();
+        [[nodiscard]] bool unlockNextMech();
         /** @brief 플레이어가 지금 탄 기체의 도색을 도색 표의 다음 것으로 바꿔 저장합니다. 격납고가 없거나 도색 표가 비었거나 기체가 없으면 false 입니다. */
         [[nodiscard]] bool paintNextLivery();
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 끝나지 않아 입력 명령을 받으면 true 입니다. */
-        bool isAcceptingInput() const override { return isStarted() && requireWorld().isMatchEnded() == false; }
-        /** @brief 열린 판입니다. 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireWorld`). */
-        const MechArenaSimulation& getWorld() const { return requireWorld(); }
+        bool isAcceptingInput() const override { return isStarted() && requireSimulation().isMatchEnded() == false; }
+        /** @brief 열린 판입니다. 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireSimulation`). */
+        const MechArenaSimulation& getSimulation() const { return requireSimulation(); }
         /** @brief 조종사의 절대 자리(발밑)입니다. 없는 번호이거나 판이 열리기 전이면 원점입니다(카메라가 열리기 전에도 묻는다). */
         AbsolutePosition getPilotPosition( int32 pilot ) const;
         /** @brief 조종사의 체력 비율(0..1)입니다. 격추됐으면 0 입니다. 열린 판에서만 부른다. */
@@ -109,22 +109,22 @@ namespace sw
         /** @brief 플레이어 조종사의 상태입니다(`MechPilotState` — 0 출격 전, 1 움직임, 2 다운, 3 격추, 4 판 끝). 판이 열리기 전이면 없음입니다. */
         FUNCTION( Watch = "MechArena.PlayerState", Tooltip = "MechPilotState name of the player pilot" )
         optional<MechPilotState> findPlayerState() const;
-        int32                    getPlayerGauge() const { return requireWorld().getTeamGauge( kPlayerTeam ); }
+        int32                    getPlayerGauge() const { return requireSimulation().getTeamGauge( kPlayerTeam ); }
         FUNCTION( Watch = "MechArena.EnemyGauge", Tooltip = "Cost gauge left for the enemy team" )
         optional<int32> findEnemyGauge() const
         {
-            return _world.transform( []( const MechArenaSimulation& world )
+            return _simulation.transform( []( const MechArenaSimulation& world )
             { return world.getTeamGauge( kEnemyTeam ); } );
         }
         /** @brief 판이 끝났으면 1 입니다. 판이 열리기 전이면 없음입니다. */
         FUNCTION( Watch = "MechArena.Ended", Tooltip = "1 when the mech arena match is over" )
         optional<int32> findEnded() const
         {
-            return _world.transform( []( const MechArenaSimulation& world )
+            return _simulation.transform( []( const MechArenaSimulation& world )
             { return world.isMatchEnded() ? 1 : 0; } );
         }
         FUNCTION( Watch = "MechArena.DevelopPoints", Tooltip = "Unspent development points of the hangar" )
-        int32 getDevelopPoints() const { return _hangar.getPoints(); }
+        int32 getUnlockPoints() const { return _hangar.getPoints(); }
         FUNCTION( Watch = "MechArena.SortieCount", Tooltip = "Mechs of the player deck that sortie in this match (owned ones)" )
         int32 getSortieCount() const { return static_cast<int32>( _listSortie.size() ); }
         /** @brief 플레이어가 지금 탄 기체에 입힌 도색입니다. 판이 없거나 고르지 않았거나 도색 표에 없는 id 면 nullptr 입니다. */
@@ -140,8 +140,8 @@ namespace sw
 
     private:
         /** @brief 열린 판입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const MechArenaSimulation& requireWorld() const { return _world.value( SW_FUNCTION_SIGNATURE ); }
-        MechArenaSimulation&       requireWorld() { return _world.value( SW_FUNCTION_SIGNATURE ); }
+        const MechArenaSimulation& requireSimulation() const { return _simulation.value( SW_FUNCTION_SIGNATURE ); }
+        MechArenaSimulation&       requireSimulation() { return _simulation.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 씬 데이터의 두 팀으로 판을 엽니다(출격은 `startGame`). 목록 길이가 다르거나 기체를 놓을 수 없으면 오류를 남기고 없음입니다. */
         [[nodiscard]] optional<MechArenaSimulation> makeWorld() const;
         /** @brief 조종사 하나를 판에 더합니다. 거절되면 오류를 남기고 false 입니다. */
@@ -206,7 +206,7 @@ namespace sw
         PROPERTY( Transient )
         vector<hashed_string> _listSortie; ///< 판을 열 때 정한 출격 덱. 판 상태는 덱을 기체 id 로 따로 싣는다
         PROPERTY( CustomState )
-        optional<MechArenaSimulation> _world; ///< 열린 판만 있다. 읽을 때는 같은 설정 · 카탈로그로 다시 연 판에 읽는다(`valueMade`)
+        optional<MechArenaSimulation> _simulation; ///< 열린 판만 있다. 읽을 때는 같은 설정 · 카탈로그로 다시 연 판에 읽는다(`valueMade`)
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{}; ///< 걸음 하나가 판의 고정 걸음 하나다 — 누름은 걸음에 한 번만 든다
         PROPERTY( RuntimeState )

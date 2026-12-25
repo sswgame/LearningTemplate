@@ -8,7 +8,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Process/Process.h"
 
-#include "Editor/Common/Asset/AssetImportDigestUtil.h"
+#include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
@@ -29,7 +29,7 @@ namespace sw::editor
                 if ( FileUtil::readOptionalTextFile( metaPath, text ) != ReadResult::Read || meta.parseXML( text, metaPath.str() ).has_value() == false )
                     return nullopt;
                 const optional<AssetSourceAddress> address = AssetSourceAddress::tryParse( meta._source );
-                return address.has_value() && address->isStored() ? address : nullopt;
+                return address.has_value() && address->isStoredExternally() ? address : nullopt;
             }
 
             /** @brief 원본의 바이트가 있는 파일입니다. 저장소 주소를 풀지 못한 까닭은 오류로 남기고, 없는 파일은 부르는 쪽이 알린다. */
@@ -79,7 +79,7 @@ namespace sw::editor
         const optional<DiskPath> contentPath = AssetSourceLocatorInternal::resolveOrReport( sourcePath );
         if ( contentPath.has_value() == false )
             return 0;
-        const expected<uint64> hash = AssetImportDigestUtil::computeFileHash( *contentPath );
+        const expected<uint64> hash = AssetImportPipeline::computeFileHash( *contentPath );
         if ( hash.has_value() )
             return *hash;
         SW_LOG_ERROR_ID( "AssetSourceLocator.SourceUnreadable", "원본 '%#' 의 해시를 구하지 못했습니다: %#", sourcePath.str(), hash.error() );

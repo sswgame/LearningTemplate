@@ -2,7 +2,7 @@
  * @file SurfaceSample.h
  * @brief 공통 표면 질의입니다. 한 점 아래가 어떤 표면인지(종류 · 젖음 · 법선 · 표면 속도)를 형식(콜라이더 · 지형 레이어 · 물)과 상관없이 한 모양으로 냅니다.
  * @details 발소리(`Footstep` 알림), 발자국(`SurfaceFootprintSubsystem`), 디딘 표면의 이동 계수(`GroundSurfaceComponent`), 진단 명령(`surface.probe`)이 모두 이 질의 하나를 쓴다.
- *          형식별 데이터를 한 포맷으로 합치지 않고, 각 형식이 물리 재질 이름 하나를 내는 어댑터다(`SurfaceKindTable.h` 머리말).
+ *          형식별 데이터를 한 포맷으로 합치지 않고, 각 형식이 물리 재질 이름 하나를 내는 어댑터다(`SurfaceKindCatalog.h` 머리말).
  *          - 물: 맞은 점이 물(`WaterBodyComponent`)의 수면 아래면 그 물이 적은 종류(`getSurfaceKind` — 용암 호수), 비면 표의 물 종류다. 깊이도 함께 낸다.
  *          - 지형 레이어: 맞은 바디가 지형의 오브젝트면 그 점의 레이어 가중치(`TerrainComponent::computeLayerWeightsAt`)에서 가장 무거운 레이어가 재질을 적었으면 그 재질이다.
  *          - 콜라이더: 그 밖에는 맞은 셰이프의 물리 재질이다. 이름이 빈 셰이프는 물리 설정의 `_defaultMaterial` 이다(물리 씬이 만드는 규칙과 같다).
@@ -20,9 +20,9 @@
 
 namespace sw
 {
-    struct CharacterRayHit;
+    struct CharacterHitResult;
     struct SurfaceKindDef;
-    struct SurfaceKindTable;
+    struct SurfaceKindCatalog;
 
     class GameObjectManager;
 
@@ -41,7 +41,7 @@ namespace sw
         /** @brief 지형 레이어가 아닐 때의 `_terrainLayer` 입니다. */
         static constexpr uint8 kNoTerrainLayer = 0xFF;
 
-        const SurfaceKindDef* _pKind{};            ///< 표면 종류(질의가 성공하면 늘 있다). 질의에 넘긴 표 안을 가리킨다 — 표는 약한 캐시라 부르는 쪽이 표를 쥔 동안(`SurfaceKindTable::findDefault` 의 참조)만 쓴다
+        const SurfaceKindDef* _pKind{};            ///< 표면 종류(질의가 성공하면 늘 있다). 질의에 넘긴 표 안을 가리킨다 — 표는 약한 캐시라 부르는 쪽이 표를 쥔 동안(`SurfaceKindCatalog::findDefault` 의 참조)만 쓴다
         hashed_string         _material{};         ///< 종류를 고른 이름(물리 재질 · 물 종류)
         float3                _point{};            ///< 맞은 점(물이면 바닥의 점)
         float3                _normal{};           ///< 맞은 면의 법선
@@ -57,10 +57,10 @@ namespace sw
          * @brief @p from → @p to 로 광선을 쏘아(오브젝트 @p ignoreObjectID 의 바디는 건너뜀) 맞은 표면을 고릅니다.
          * @return 맞은 것이 없거나 맞은 재질의 종류가 표에 없으면 false 입니다(후자는 이름마다 한 번 오류를 남긴다 — 다른 종류로 대신하지 않는다).
          */
-        [[nodiscard]] static bool sampleBelow( GameObjectManager& manager, const SurfaceKindTable& table, const float3& from, const float3& to, uint64 ignoreObjectID, bool bIs2D,
+        [[nodiscard]] static bool sampleBelow( GameObjectManager& manager, const SurfaceKindCatalog& table, const float3& from, const float3& to, uint64 ignoreObjectID, bool bIs2D,
                                                SurfaceSample& outSample );
         /** @brief 이미 맞은 것(@p hit)의 표면을 고릅니다. 실패 규칙은 `sampleBelow` 와 같습니다. */
-        [[nodiscard]] static bool resolveHit( GameObjectManager& manager, const SurfaceKindTable& table, const CharacterRayHit& hit, SurfaceSample& outSample );
+        [[nodiscard]] static bool resolveHit( GameObjectManager& manager, const SurfaceKindCatalog& table, const CharacterHitResult& hit, SurfaceSample& outSample );
         /**
          * @brief 셰이프의 물리 재질 이름 @p material 을 표면 종류 이름으로 바꿉니다. 셰이프가 이름을 적지 않았으면(비면) 물리 설정의 `_defaultMaterial` 이다(물리 씬이 셰이프를 만드는 규칙).
          * @details 광선(`resolveHit`)과 접촉 사건(지역 접촉 · 강체 반응)이 이 한 규칙으로 표면을 고른다. 설정이 없으면 빈 이름이다.

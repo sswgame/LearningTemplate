@@ -55,7 +55,7 @@ namespace sw
                     writer.addLine( "result", "none (gv_viewMode Overdraw, overdraw.measure)" );
                     return;
                 }
-                const OverdrawStatistics& result = pMeasure->getResult();
+                const OverdrawStats& result = pMeasure->getResult();
                 writer.addLineFormat( "average layers", "%.2f", result._averageLayers );
                 writer.addLineFormat( "max layers", "%#%#", result._maxLayers, result._bSaturated ? "+" : "" );
                 writer.addLineFormat( "over threshold", "%.1f %% (> %# layers)", result._overThresholdFraction * kPercentScale, result._threshold );
@@ -74,9 +74,9 @@ namespace sw
         };
     } // namespace
 
-    OverdrawStatistics OverdrawStatistics::compute( const AutomationImage& image, uint32 threshold )
+    OverdrawStats OverdrawStats::compute( const AutomationImage& image, uint32 threshold )
     {
-        OverdrawStatistics statistics;
+        OverdrawStats statistics;
         statistics._threshold   = threshold;
         const size_t pixelCount = static_cast<size_t>( image._width ) * image._height;
         if ( pixelCount == 0 || image._listRGB.size() < pixelCount * 3u )
@@ -137,7 +137,7 @@ namespace sw
             SW_LOG_ERROR_ID( "OverdrawMeasure.ImageNotRead", "겹침 측정용 화면을 읽지 못했다" );
             return;
         }
-        _result     = OverdrawStatistics::compute( *image, _pendingThreshold );
+        _result     = OverdrawStats::compute( *image, _pendingThreshold );
         _bHasResult = SW_TRUE;
     }
 

@@ -69,10 +69,10 @@ namespace
     }
 
     /** @brief 대상들의 칠하기 계획을 새 계획 하나에 짜서 돌려줍니다. */
-    sw::SceneVoxelPaintPlan planOnce( const sw::vector<sw::SceneVoxelPaintTarget>& listTarget )
+    sw::SceneVoxelizePlan planOnce( const sw::vector<sw::SceneVoxelizeTarget>& listTarget )
     {
-        sw::SceneVoxelPaintPlan plan;
-        sw::SceneVoxelizer::planPaint( listTarget, plan );
+        sw::SceneVoxelizePlan plan;
+        sw::SceneVoxelizer::planVoxelize( listTarget, plan );
         return plan;
     }
 
@@ -82,7 +82,7 @@ namespace
         sw::vector<uint32> words( scene._grid.getWordCount(), 0xFFFFFFFFu ); // 지우기가 먼저 돈다 — 앞 내용에 기대지 않는다
         words.back() = 0u;                                                   // 마지막 단어의 남는 비트는 칸이 아니다
         sw::test::SceneVoxelReference::executePlan( planOnce( {
-                                                        sw::SceneVoxelPaintTarget{ &scene, nullptr, 0u, sw::SceneVoxelizer::kNoEmission }
+                                                        sw::SceneVoxelizeTarget{ &scene, nullptr, 0u, sw::SceneVoxelizer::kNoEmission }
         } ),
                                                     words );
         return sw::test::SceneVoxelReference( scene._grid, words, 0u );
@@ -114,7 +114,7 @@ namespace
         sw::MeshComponent* pMesh = pObject->addComponent<sw::MeshComponent>();
         if ( pMesh == nullptr )
             return nullptr;
-        pMesh->setMesh( sw::PrimitiveMeshBuilder::createUnitCube() );
+        pMesh->setMesh( sw::PrimitiveMeshBuilder::createBuiltinCube() );
         pMesh->setLocalPosition( position );
         pMesh->setMaterial( pMaterial ); // nullptr 이면 씬 기본(불투명)
         pMesh->setVisible( bVisible );
@@ -273,7 +273,7 @@ SW_TEST_CASE( SceneVoxelizerTest, VoxelizesOpaqueVisibleMeshesOnly )
 /**
  * @brief [SceneVoxelizerTest] 메시가 드나든 구간만 다시 칠한 격자가 처음부터 칠한 격자와 같고, 격자와 상관없는 칸(반투명 · 격자 밖)의 변화로는 장면이 바뀌지 않는다
  * @details 실시간 프로브 복셀 격자는 예전에 프리미티브 집합 세대가 오를 때마다(투사체 하나가 생기고 사라져도) 씬 전체를 다시 칠했다. 이제 칸별 변경 세대(`collectMeshChanges`)의
- *          칸만 다시 모으고(`SceneVoxelizer::updateScene`), 칠하기는 바뀐 원천이 덮던 · 덮는 구간만 지우고 다시 칠한다(`SceneVoxelizer::planPaint`).
+ *          칸만 다시 모으고(`SceneVoxelizer::updateScene`), 칠하기는 바뀐 원천이 덮던 · 덮는 구간만 지우고 다시 칠한다(`SceneVoxelizer::planVoxelize`).
  */
 SW_TEST_CASE( SceneVoxelizerTest, RepaintsOnlyChangedOccluders )
 {
@@ -292,7 +292,7 @@ SW_TEST_CASE( SceneVoxelizerTest, RepaintsOnlyChangedOccluders )
     SW_REQUIRE_NOT_NULL( pWall );
     sw::SceneVoxelizeInput painted    = sw::SceneVoxelizer::makeScene( registry, sceneOpaque.get(), bounds, 0.25f );
     sw::SceneVoxelizeInput current    = painted;
-    sw::vector<uint32>     words      = paintWhole( painted )._listWord;
+    sw::vector<uint32>     listWord      = paintWhole( painted )._listWord;
     uint64                 generation = registry.getMeshChangeGeneration();
     sw::vector<uint32>     listChanged;
 
@@ -308,13 +308,13 @@ SW_TEST_CASE( SceneVoxelizerTest, RepaintsOnlyChangedOccluders )
     SW_REQUIRE_NOT_NULL( addCube( pObjects, "Inside", sw::float3{ 1.0f, 0.5f, 0.0f }, nullptr, true ) );
     SW_REQUIRE_TRUE( registry.collectMeshChanges( generation, listChanged ) );
     SW_EXPECT_TRUE( sw::SceneVoxelizer::updateScene( current, registry, sceneOpaque.get(), listChanged ) );
-    const sw::SceneVoxelPaintPlan addPlan = planOnce( {
-        sw::SceneVoxelPaintTarget{ &current, &painted, 0u, sw::SceneVoxelizer::kNoEmission }
+    const sw::SceneVoxelizePlan addPlan = planOnce( {
+        sw::SceneVoxelizeTarget{ &current, &painted, 0u, sw::SceneVoxelizer::kNoEmission }
     } );
     SW_EXPECT_TRUE( addPlan._clearThreadCount < current._grid.getCellCount() ); // 격자 전체가 아니다
-    SceneVoxelReference::executePlan( addPlan, words );
+    SceneVoxelReference::executePlan( addPlan, listWord );
     const SceneVoxelReference afterAdd = paintWhole( sw::SceneVoxelizer::makeScene( registry, sceneOpaque.get(), bounds, 0.25f ) );
-    SW_EXPECT_TRUE( words == afterAdd._listWord );
+    SW_EXPECT_TRUE( listWord == afterAdd._listWord );
     SW_EXPECT_TRUE( afterAdd.countOccupied() > 0u );
     painted    = current;
     generation = registry.getMeshChangeGeneration();
@@ -325,16 +325,16 @@ SW_TEST_CASE( SceneVoxelizerTest, RepaintsOnlyChangedOccluders )
     SW_REQUIRE_TRUE( registry.collectMeshChanges( generation, listChanged ) );
     SW_EXPECT_TRUE( sw::SceneVoxelizer::updateScene( current, registry, sceneOpaque.get(), listChanged ) );
     SceneVoxelReference::executePlan( planOnce( {
-                                          sw::SceneVoxelPaintTarget{ &current, &painted, 0u, sw::SceneVoxelizer::kNoEmission }
+                                          sw::SceneVoxelizeTarget{ &current, &painted, 0u, sw::SceneVoxelizer::kNoEmission }
     } ),
-                                      words );
+                                      listWord );
     const SceneVoxelReference afterRemove = paintWhole( sw::SceneVoxelizer::makeScene( registry, sceneOpaque.get(), bounds, 0.25f ) );
-    SW_EXPECT_TRUE( words == afterRemove._listWord );
+    SW_EXPECT_TRUE( listWord == afterRemove._listWord );
     SW_EXPECT_TRUE( afterRemove.countOccupied() < afterAdd.countOccupied() );
 
     // 같은 장면이면 할 일이 없다.
     SW_EXPECT_TRUE( planOnce( {
-                                                       sw::SceneVoxelPaintTarget{ &current, &current, 0u, sw::SceneVoxelizer::kNoEmission }
+                                                       sw::SceneVoxelizeTarget{ &current, &current, 0u, sw::SceneVoxelizer::kNoEmission }
     } )
                         .isEmpty() );
 }
@@ -365,8 +365,8 @@ SW_TEST_CASE( SceneVoxelizerTest, MovedOccluderRepaintsOnlyItsLayer )
     sw::SceneVoxelizeInput painted    = sw::SceneVoxelizer::makeScene( registry, sceneOpaque.get(), bounds, 0.25f );
     uint64                 generation = registry.getMeshChangeGeneration();
     const uint32           wordCount  = painted._grid.getWordCount();
-    sw::vector<uint32>     words      = paintWhole( painted )._listWord;
-    words.resize( static_cast<size_t>( wordCount ) * 2u, 0u ); // 뒤 절반은 정적 사본 자리
+    sw::vector<uint32>     listWord      = paintWhole( painted )._listWord;
+    listWord.resize( static_cast<size_t>( wordCount ) * 2u, 0u ); // 뒤 절반은 정적 사본 자리
     const sw::SceneVoxelizeInput* pPainted = nullptr;          // 정적 사본이 처음 생기는 프레임은 자리가 바뀌어 전체를 칠한다
     sw::SceneVoxelizeInput        current  = painted;
 
@@ -382,13 +382,13 @@ SW_TEST_CASE( SceneVoxelizerTest, MovedOccluderRepaintsOnlyItsLayer )
         painted = current;
         SW_REQUIRE_TRUE( sw::SceneVoxelizer::updateScene( current, registry, sceneOpaque.get(), listChanged ) );
         SW_REQUIRE_EQUAL( size_t( 1 ), current._listMovingSource.size() );
-        const sw::SceneVoxelPaintPlan plan = planOnce( {
-            sw::SceneVoxelPaintTarget{ &current, pPainted, 0u, sw::SceneVoxelizer::kNoEmission, wordCount, sw::SceneVoxelizer::kNoEmission }
+        const sw::SceneVoxelizePlan plan = planOnce( {
+            sw::SceneVoxelizeTarget{ &current, pPainted, 0u, sw::SceneVoxelizer::kNoEmission, wordCount, sw::SceneVoxelizer::kNoEmission }
         } );
         SW_EXPECT_EQUAL( pPainted == nullptr, plan._clearThreadCount != 0 );
-        SceneVoxelReference::executePlan( plan, words );
+        SceneVoxelReference::executePlan( plan, listWord );
         const SceneVoxelReference fresh = paintWhole( sw::SceneVoxelizer::makeScene( registry, sceneOpaque.get(), bounds, 0.25f ) );
-        SW_EXPECT_TRUE( sw::vector<uint32>( words.begin(), words.begin() + static_cast<ptrdiff_t>( wordCount ) ) == fresh._listWord );
+        SW_EXPECT_TRUE( sw::vector<uint32>( listWord.begin(), listWord.begin() + static_cast<ptrdiff_t>( wordCount ) ) == fresh._listWord );
         pPainted = &painted;
         painted  = current;
     }
@@ -421,7 +421,7 @@ SW_TEST_CASE( SceneVoxelizerTest, LateMaterialIsReadAgain )
     registry.consumeDirty( listState, listTransform );
     sw::SceneVoxelizeInput voxelScene = sw::SceneVoxelizer::makeScene( registry, sceneOpaque.get(), bounds, 0.25f );
     SW_REQUIRE_FALSE( voxelScene.getStaticSources().empty() ); // 첫 메시는 칸 0 이다
-    SW_REQUIRE_TRUE( voxelScene.getStaticSources()[0].isPainted() );
+    SW_REQUIRE_TRUE( voxelScene.getStaticSources()[0].hasMesh() );
     const uint64 generation = registry.getMeshChangeGeneration();
 
     SW_REQUIRE_TRUE( late->loadFromDetachedText( "<MaterialDef formatVersion=\"0\" name=\"LateGlass\" shaderPath=\"engine/shaders/forward_lit.hlsl\" surfaceModel=\"Lit\" alphaMode=\"Blend\">"
@@ -433,7 +433,7 @@ SW_TEST_CASE( SceneVoxelizerTest, LateMaterialIsReadAgain )
     SW_REQUIRE_TRUE( registry.collectMeshChanges( generation, listChanged ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), listChanged.size() );
     SW_EXPECT_TRUE( sw::SceneVoxelizer::updateScene( voxelScene, registry, sceneOpaque.get(), listChanged ) );
-    SW_EXPECT_FALSE( voxelScene.getStaticSources()[0].isPainted() );
+    SW_EXPECT_FALSE( voxelScene.getStaticSources()[0].hasMesh() );
 }
 
 /**
@@ -526,7 +526,7 @@ SW_TEST_CASE( SceneVoxelizerTest, EmissionKeepsTheBrightestRank )
     const uint32       emissionOffset = scene._grid.getWordCount();
     sw::vector<uint32> words( emissionOffset + scene._grid.getCellCount(), 0xFFFFFFFFu );
     sw::test::SceneVoxelReference::executePlan( planOnce( {
-                                                    sw::SceneVoxelPaintTarget{ &scene, nullptr, 0u, emissionOffset }
+                                                    sw::SceneVoxelizeTarget{ &scene, nullptr, 0u, emissionOffset }
     } ),
                                                 words );
     SW_EXPECT_EQUAL( 2u, words[emissionOffset + sw::test::SceneVoxelReference::computeCellIndex( scene._grid, 0, 2, 0 )] );
@@ -563,7 +563,7 @@ SW_TEST_CASE( SceneVoxelizerTest, PlanSharesMeshesAndRepaintsWholeOnShapeChange 
 {
     sw::SceneVoxelizeInput scene;
     scene._grid                           = makeFourMeterGrid();
-    const sw::shared_ptr<sw::Mesh>   cube = sw::PrimitiveMeshBuilder::createUnitCube();
+    const sw::shared_ptr<sw::Mesh>   cube = sw::PrimitiveMeshBuilder::createBuiltinCube();
     sw::vector<sw::SceneVoxelSource> listSource;
     for ( uint32 index = 0; index < 2u; ++index )
     {
@@ -575,8 +575,8 @@ SW_TEST_CASE( SceneVoxelizerTest, PlanSharesMeshesAndRepaintsWholeOnShapeChange 
         listSource.push_back( source );
     }
     scene.setStaticSources( std::move( listSource ) );
-    const sw::SceneVoxelPaintPlan plan = planOnce( {
-        sw::SceneVoxelPaintTarget{ &scene, nullptr, 0u, sw::SceneVoxelizer::kNoEmission }
+    const sw::SceneVoxelizePlan plan = planOnce( {
+        sw::SceneVoxelizeTarget{ &scene, nullptr, 0u, sw::SceneVoxelizer::kNoEmission }
     } );
     SW_EXPECT_EQUAL( size_t( 1 ), plan._listMesh.size() );
     SW_EXPECT_EQUAL( cube->getVertexCount(), plan._vertexCount );
@@ -816,32 +816,32 @@ SW_TEST_CASE( RealtimeProbeTest, BuildParamRowsFollowShaderLayout )
     sw::RealtimeProbeLayout layout;
     sw::RealtimeProbeUpdater::planLayout( listRequest, history, layout );
     const sw::SH9Color sky = sw::SH9Color::makeConstant( sw::float3{ 1.0f, 2.0f, 3.0f } );
-    const sw::vector<uint32>      warmup{ 3u };
-    sw::vector<sw::float4>        rows;
-    sw::RealtimeProbeUpdater::makeParamRows( listRequest, layout, warmup, sky, 9u, 4u, rows );
+    const sw::vector<uint32>      listWarmup{ 3u };
+    sw::vector<sw::float4>        listRow;
+    sw::RealtimeProbeUpdater::makeParamRows( listRequest, layout, listWarmup, sky, 9u, 4u, listRow );
 
-    SW_REQUIRE_EQUAL( size_t( sw::RealtimeProbeUpdater::kHeaderRowCount + sw::RealtimeProbeUpdater::kVolumeRowCount ), rows.size() );
-    SW_EXPECT_EQUAL( 1u, sw::BitUtil::floatToBits( rows[0]._x ) );                                 // 볼륨 수
-    SW_EXPECT_EQUAL( 9u, sw::BitUtil::floatToBits( rows[0]._y ) );                                 // 프레임 번호
-    SW_EXPECT_EQUAL( 4u, sw::BitUtil::floatToBits( rows[0]._z ) );                                 // 라이트 수
-    SW_EXPECT_EQUAL( sw::SceneVoxelizer::kThreadsPerRow, sw::BitUtil::floatToBits( rows[0]._w ) ); // 디스패치 한 줄의 스레드 수(셰이더가 y 를 접어 번호를 되찾는다)
-    SW_EXPECT_NEAR( sky._arrCoefficient[0], rows[1]._x, 0.0f );                                    // 하늘 SH 의 원시 계수
-    SW_EXPECT_NEAR( sky._arrCoefficient[26], rows[7]._z, 0.0f );
-    SW_EXPECT_NEAR( 0.0f, rows[7]._w, 0.0f ); // 28 번째 칸은 0
+    SW_REQUIRE_EQUAL( size_t( sw::RealtimeProbeUpdater::kHeaderRowCount + sw::RealtimeProbeUpdater::kVolumeRowCount ), listRow.size() );
+    SW_EXPECT_EQUAL( 1u, sw::BitUtil::floatToBits( listRow[0]._x ) );                                 // 볼륨 수
+    SW_EXPECT_EQUAL( 9u, sw::BitUtil::floatToBits( listRow[0]._y ) );                                 // 프레임 번호
+    SW_EXPECT_EQUAL( 4u, sw::BitUtil::floatToBits( listRow[0]._z ) );                                 // 라이트 수
+    SW_EXPECT_EQUAL( sw::SceneVoxelizer::kThreadsPerRow, sw::BitUtil::floatToBits( listRow[0]._w ) ); // 디스패치 한 줄의 스레드 수(셰이더가 y 를 접어 번호를 되찾는다)
+    SW_EXPECT_NEAR( sky._arrCoefficient[0], listRow[1]._x, 0.0f );                                    // 하늘 SH 의 원시 계수
+    SW_EXPECT_NEAR( sky._arrCoefficient[26], listRow[7]._z, 0.0f );
+    SW_EXPECT_NEAR( 0.0f, listRow[7]._w, 0.0f ); // 28 번째 칸은 0
 
     const uint32 first = sw::RealtimeProbeUpdater::kHeaderRowCount;
-    SW_EXPECT_NEAR( 3.0f, rows[first]._z, 0.0f );      // 시작점 z
-    SW_EXPECT_NEAR( 0.5f, rows[first]._w, 0.0f );      // 반사율
-    SW_EXPECT_NEAR( 0.25f, rows[first + 1]._w, 0.0f ); // 섞는 비율
-    SW_EXPECT_EQUAL( 3u, sw::BitUtil::floatToBits( rows[first + 2]._x ) );
-    SW_EXPECT_EQUAL( 5u * sw::SH9Color::kGPUFloat4Count, sw::BitUtil::floatToBits( rows[first + 2]._w ) ); // 프로브 버퍼 안의 첫 float4
-    SW_EXPECT_EQUAL( 4u, sw::BitUtil::floatToBits( rows[first + 4]._x ) );                                 // 복셀 칸 수
-    SW_EXPECT_EQUAL( 0u, sw::BitUtil::floatToBits( rows[first + 4]._w ) );                                 // 복셀 단어 시작
-    SW_EXPECT_EQUAL( 18u, sw::BitUtil::floatToBits( rows[first + 5]._z ) );                                // 프로브 수
-    SW_EXPECT_EQUAL( 64u, sw::BitUtil::floatToBits( rows[first + 5]._w ) );                                // 광선 수
-    SW_EXPECT_EQUAL( 8u, sw::BitUtil::floatToBits( rows[first + 6]._x ) );                                 // 갱신 주기
-    SW_EXPECT_EQUAL( 3u, sw::BitUtil::floatToBits( rows[first + 6]._y ) );                                 // 쌓인 갱신 횟수
-    SW_EXPECT_EQUAL( 161u, sw::BitUtil::floatToBits( rows[first + 7]._x ) );                               // 가시성 모먼트의 첫 float4
+    SW_EXPECT_NEAR( 3.0f, listRow[first]._z, 0.0f );      // 시작점 z
+    SW_EXPECT_NEAR( 0.5f, listRow[first]._w, 0.0f );      // 반사율
+    SW_EXPECT_NEAR( 0.25f, listRow[first + 1]._w, 0.0f ); // 섞는 비율
+    SW_EXPECT_EQUAL( 3u, sw::BitUtil::floatToBits( listRow[first + 2]._x ) );
+    SW_EXPECT_EQUAL( 5u * sw::SH9Color::kGPUFloat4Count, sw::BitUtil::floatToBits( listRow[first + 2]._w ) ); // 프로브 버퍼 안의 첫 float4
+    SW_EXPECT_EQUAL( 4u, sw::BitUtil::floatToBits( listRow[first + 4]._x ) );                                 // 복셀 칸 수
+    SW_EXPECT_EQUAL( 0u, sw::BitUtil::floatToBits( listRow[first + 4]._w ) );                                 // 복셀 단어 시작
+    SW_EXPECT_EQUAL( 18u, sw::BitUtil::floatToBits( listRow[first + 5]._z ) );                                // 프로브 수
+    SW_EXPECT_EQUAL( 64u, sw::BitUtil::floatToBits( listRow[first + 5]._w ) );                                // 광선 수
+    SW_EXPECT_EQUAL( 8u, sw::BitUtil::floatToBits( listRow[first + 6]._x ) );                                 // 갱신 주기
+    SW_EXPECT_EQUAL( 3u, sw::BitUtil::floatToBits( listRow[first + 6]._y ) );                                 // 쌓인 갱신 횟수
+    SW_EXPECT_EQUAL( 161u, sw::BitUtil::floatToBits( listRow[first + 7]._x ) );                               // 가시성 모먼트의 첫 float4
 }
 
 /**
@@ -907,19 +907,19 @@ SW_TEST_CASE( RealtimeProbeTest, EmissionWordsFollowOccupancy )
     SW_EXPECT_EQUAL( sw::SceneVoxelizer::kNoEmission, layout._listEmissionWordOffset[1] );
     SW_EXPECT_EQUAL( 68u, layout._totalVoxelWords );
 
-    sw::vector<sw::float4> rows;
-    sw::RealtimeProbeUpdater::makeParamRows( listRequest, layout, {}, sw::SH9Color{}, 0u, 0u, rows );
+    sw::vector<sw::float4> listRow;
+    sw::RealtimeProbeUpdater::makeParamRows( listRequest, layout, {}, sw::SH9Color{}, 0u, 0u, listRow );
     const uint32 schedule = sw::RealtimeProbeUpdater::kHeaderRowCount + 6u;
-    SW_EXPECT_EQUAL( 2u, sw::BitUtil::floatToBits( rows[schedule]._z ) );
-    SW_EXPECT_NEAR( 2.5f, rows[schedule]._w, 0.0f );
-    SW_EXPECT_EQUAL( sw::SceneVoxelizer::kNoEmission, sw::BitUtil::floatToBits( rows[schedule + sw::RealtimeProbeUpdater::kVolumeRowCount]._z ) );
+    SW_EXPECT_EQUAL( 2u, sw::BitUtil::floatToBits( listRow[schedule]._z ) );
+    SW_EXPECT_NEAR( 2.5f, listRow[schedule]._w, 0.0f );
+    SW_EXPECT_EQUAL( sw::SceneVoxelizer::kNoEmission, sw::BitUtil::floatToBits( listRow[schedule + sw::RealtimeProbeUpdater::kVolumeRowCount]._z ) );
     // 발광 목록은 볼륨 행들 뒤에 행마다 넷씩 이어진다 — 순위 5 는 둘째 행의 첫 칸이다.
     const uint32 paletteRow = sw::RealtimeProbeUpdater::kHeaderRowCount + 2u * sw::RealtimeProbeUpdater::kVolumeRowCount;
-    SW_EXPECT_EQUAL( paletteRow, sw::BitUtil::floatToBits( rows[schedule + 1u]._y ) );
-    SW_EXPECT_EQUAL( paletteRow + 2u, sw::BitUtil::floatToBits( rows[schedule + 1u + sw::RealtimeProbeUpdater::kVolumeRowCount]._y ) );
-    SW_REQUIRE_EQUAL( size_t( paletteRow + 2u ), rows.size() );
-    SW_EXPECT_EQUAL( 11u, sw::BitUtil::floatToBits( rows[paletteRow]._x ) );
-    SW_EXPECT_EQUAL( 55u, sw::BitUtil::floatToBits( rows[paletteRow + 1u]._x ) );
+    SW_EXPECT_EQUAL( paletteRow, sw::BitUtil::floatToBits( listRow[schedule + 1u]._y ) );
+    SW_EXPECT_EQUAL( paletteRow + 2u, sw::BitUtil::floatToBits( listRow[schedule + 1u + sw::RealtimeProbeUpdater::kVolumeRowCount]._y ) );
+    SW_REQUIRE_EQUAL( size_t( paletteRow + 2u ), listRow.size() );
+    SW_EXPECT_EQUAL( 11u, sw::BitUtil::floatToBits( listRow[paletteRow]._x ) );
+    SW_EXPECT_EQUAL( 55u, sw::BitUtil::floatToBits( listRow[paletteRow + 1u]._x ) );
 }
 
 /**
@@ -1057,15 +1057,15 @@ SW_TEST_CASE( RealtimeProbeTest, InputRowsFollowLightsAndSky )
     }
     listLight[1]._directionType._w = static_cast<float32>( sw::shaderslot::kLightTypePoint2D );
     sw::float3 skyColor{ 0.1f, 0.2f, 0.3f };
-    const auto makeRows = [&listRequest, &skyColor]( const sw::vector<sw::GPULight>& lights )
+    const auto makeRows = [&listRequest, &skyColor]( const sw::vector<sw::GPULight>& listLight )
     {
-        sw::vector<sw::float4> result;
-        sw::RealtimeProbeUpdater::makeInputRows( listRequest, sw::SH9Color::makeConstant( skyColor ), sw::vector_reference<const sw::GPULight>( lights.data(), lights.size() ), result );
-        return result;
+        sw::vector<sw::float4> listResult;
+        sw::RealtimeProbeUpdater::makeInputRows( listRequest, sw::SH9Color::makeConstant( skyColor ), sw::vector_reference<const sw::GPULight>( listLight.data(), listLight.size() ), listResult );
+        return listResult;
     };
-    const sw::vector<sw::float4> rows   = makeRows( listLight );
-    const auto                   isSame = [&rows]( const sw::vector<sw::float4>& other )
-    { return rows.size() == other.size() && sw::Memory::compare( rows.data(), other.data(), rows.size() * sizeof( sw::float4 ) ) == 0; };
+    const sw::vector<sw::float4> listRow   = makeRows( listLight );
+    const auto                   isSame = [&listRow]( const sw::vector<sw::float4>& listOther )
+    { return listRow.size() == listOther.size() && sw::Memory::compare( listRow.data(), listOther.data(), listRow.size() * sizeof( sw::float4 ) ) == 0; };
 
     sw::vector<sw::GPULight> listChanged  = listLight;
     listChanged[0]._params._x             = 1.0f; // 그림자 칸
@@ -1196,15 +1196,15 @@ SW_TEST_CASE( RealtimeProbeTest, CollectsRealtimeVolumeWithPlaceholderAndRequest
 
     // 같은 집합이면 같은 격자(캐시), 메시가 하나 늘면 새 격자.
     // 프로브 원소 묶음도 내용(자리 수)이 그대로면 같은 포인터다 - 렌더 스레드가 다시 올리지 않는다.
-    sw::vector<sw::RealtimeProbeRequest> again;
-    collectSceneLights( &scene, listLight, nullptr, &probeElement, nullptr, &again );
-    SW_REQUIRE_EQUAL( size_t( 1 ), again.size() );
-    SW_EXPECT_TRUE( again[0]._pVoxelScene == request._pVoxelScene );
+    sw::vector<sw::RealtimeProbeRequest> listAgain;
+    collectSceneLights( &scene, listLight, nullptr, &probeElement, nullptr, &listAgain );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listAgain.size() );
+    SW_EXPECT_TRUE( listAgain[0]._pVoxelScene == request._pVoxelScene );
     SW_EXPECT_TRUE( probeElement.getElements() == pProbe );
     SW_REQUIRE_NOT_NULL( addCube( pObjects, "Second", sw::float3{ 1.0f, 0.0f, 0.0f }, wall.get(), true ) );
-    collectSceneLights( &scene, listLight, nullptr, &probeElement, nullptr, &again );
-    SW_REQUIRE_EQUAL( size_t( 1 ), again.size() );
-    SW_EXPECT_TRUE( again[0]._pVoxelScene != request._pVoxelScene );
+    collectSceneLights( &scene, listLight, nullptr, &probeElement, nullptr, &listAgain );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listAgain.size() );
+    SW_EXPECT_TRUE( listAgain[0]._pVoxelScene != request._pVoxelScene );
 
     // 요청 목록을 받지 않는 수집은 실시간 볼륨을 넣지 않는다.
     collectSceneLights( &scene, listLight, nullptr, &probeElement );

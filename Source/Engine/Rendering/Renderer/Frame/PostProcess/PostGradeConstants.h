@@ -9,7 +9,7 @@
 
 namespace sw
 {
-    struct PostProcessValues;
+    struct PostProcessSettings;
 
     /**
      * @struct PostGradeConstants
@@ -33,12 +33,12 @@ namespace sw
         /**
          * @brief 후처리 값 @p values 의 그레이딩 상수입니다.
          * @param lutSize 읽힌 LUT 의 한 변 N(텍스처 세로 크기). LUT 가 없거나 아직 읽는 중이면 0 — 세기도 0 이 된다
-         * @param blendLUTSize 함께 섞는 둘째 LUT 의 한 변 N(겹친 볼륨 — `PostProcessValues::_colorGradingLUTBlend`). 없으면 0
+         * @param blendLUTSize 함께 섞는 둘째 LUT 의 한 변 N(겹친 볼륨 — `PostProcessSettings::_colorGradingLUTBlend`). 없으면 0
          * @param lutWeight 첫 LUT 의 무게(0..1) — 둘째가 있으면 둘째가 1 - 무게로 섞이고, 없으면 나머지는 항등 LUT 라 세기에 곱한다
          * @details 언리얼 CombineLUTs 가 무게 붙은 LUT 여럿을 한 장으로 굽는 자리다. 여기서는 두 장까지 톤맵 셰이더가 직접 읽어 섞는다 —
          *          LUT 읽기가 선형이라 섞은 LUT 를 읽는 것과 같은 색이다.
          */
-        static PostGradeConstants make( const PostProcessValues& values, uint32 lutSize, uint32 blendLUTSize, float32 lutWeight );
+        static PostGradeConstants make( const PostProcessSettings& values, uint32 lutSize, uint32 blendLUTSize, float32 lutWeight );
         /**
          * @brief 색 온도 @p temperature(K) · 틴트 @p tint 의 장면 빛을 6500 K 흰색으로 돌리는 화이트 밸런스 행렬(선형 Rec.709, 행 셋)입니다.
          * @details 플랑크 궤적 근사(Kim 외 3차식)로 흰 점의 xy 를 구하고, 틴트는 1960 UCS 의 v 를 옮긴다. 두 흰 점 사이를 Bradford 적응으로 옮긴다(언리얼 WhiteBalance 와 같은 길).

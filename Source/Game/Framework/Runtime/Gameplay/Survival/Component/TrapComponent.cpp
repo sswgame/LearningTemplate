@@ -21,7 +21,7 @@ namespace sw
     void TrapComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _usedSubscription = InteractableComponent::listenCompleted<&TrapComponent::handleUsed>( *this );
+        _usedSubscription = InteractableComponent::registerCompleted<&TrapComponent::handleUsed>( *this );
         showState();
     }
 

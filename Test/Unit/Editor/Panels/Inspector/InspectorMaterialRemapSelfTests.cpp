@@ -118,7 +118,7 @@ namespace sw::editor
                     AssetImportOverride kindOverride;
                     kindOverride._key   = string( TextureImportConfig::kKindKey );
                     kindOverride._value = R"("Color")";
-                    if ( bImageCopied == false || AssetMeta::saveBeside( imagePath, AssetGUID::create(), { kindOverride } ) == false )
+                    if ( bImageCopied == false || AssetMeta::saveSidecar( imagePath, AssetGUID::create(), { kindOverride } ) == false )
                         return false;
                     const float32 arrPosition[18]{ 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1 };
                     if ( FileUtil::writeFile( modelFolder.join( "pair.bin" ), reinterpret_cast<const uint8*>( arrPosition ), sizeof( arrPosition ) ).has_value() == false )
@@ -132,7 +132,7 @@ namespace sw::editor
                         "textures": [ { "source": 0 } ],
                         "materials": [ { "name": "Wood", "pbrMetallicRoughness": { "baseColorTexture": { "index": 0 }, "metallicFactor": 0 } }, { "name": "Stone", "pbrMetallicRoughness": { "baseColorFactor": [ 0.5, 0.5, 0.5, 1 ] } } ],
                         "meshes": [ { "primitives": [ { "attributes": { "POSITION": 0 }, "material": 0 }, { "attributes": { "POSITION": 1 }, "material": 1 } ] } ] })";
-                    return FileUtil::writeFile( _sourcePath, json ).has_value() && AssetMeta::saveBeside( _sourcePath, AssetGUID::create() );
+                    return FileUtil::writeFile( _sourcePath, json ).has_value() && AssetMeta::saveSidecar( _sourcePath, AssetGUID::create() );
                 }
 
                 /** @brief 작업 도메인의 원본 · 산출물 · 꺼낸 머티리얼을 지웁니다. */

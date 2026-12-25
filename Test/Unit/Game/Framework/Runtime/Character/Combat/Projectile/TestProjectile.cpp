@@ -4,7 +4,7 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/ObjectIDRemap.h"
-#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Physics/PhysicsFieldSample.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
@@ -48,7 +48,7 @@ namespace
         float32        _hitRadius{ 0.5f };
         bool           _bWallNormal{ true }; ///< 거짓이면 벽이 법선을 채우지 않는다(법선을 빠뜨린 세계)
 
-        bool findTargetPoint( const ProjectileState& projectile, float3& outPoint ) const override
+        bool tryGetTargetPoint( const ProjectileState& projectile, float3& outPoint ) const override
         {
             if ( projectile._target.isValid() == false || projectile._target._value >= _listTarget.size() )
                 return false;
@@ -229,7 +229,7 @@ SW_TEST_CASE( ProjectileTest, HitActionsUseTheTargetContext )
     TagContainer  armoredTarget;
     ActionContext context;
     armoredTarget.addTag( "Armor.Heavy"_tag );
-    context._world.set<GameFlagsWriteSlot>( &flags );
+    context._world.set<GameFlagsWriteContextKey>( &flags );
     context._world.set<SubjectTagsSlot>( &plainTarget );
     ProjectileDef::runHitActions( shot._listHitAction, context );
     context._world.set<SubjectTagsSlot>( &armoredTarget );
@@ -504,7 +504,7 @@ SW_TEST_CASE( ProjectileTest, StateRemapsStuckObjectID )
 {
     ProjectileSimulation original;
     (void)original.spawn( Util::makeBullet( 5.0f ) );
-    original.accessProjectiles()[0]._stuckObject = 41;
+    original.getMutableProjectiles()[0]._stuckObject = 41;
 
     vector<uint64> listRecorded;
     Archive        written;
@@ -528,7 +528,7 @@ SW_TEST_CASE( ProjectileTest, StateWithDuplicateIDIsRefused )
     const uint32         firstID = original.spawn( Util::makeBullet( 5.0f ) );
     (void)original.spawn( Util::makeBullet( 6.0f ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, original.getProjectiles().size() );
-    original.accessProjectiles()[1]._id = firstID; // 쓰기는 고친 값을 그대로 싣는다
+    original.getMutableProjectiles()[1]._id = firstID; // 쓰기는 고친 값을 그대로 싣는다
 
     Archive written;
     original.writeState( written );
@@ -640,7 +640,7 @@ namespace
             return _kind.findReaction( SurfaceEvent::ProjectileHit, false, _shotTags, contact );
         }
 
-        bool sampleField( const float3& position, PhysicsFieldSample& outSample ) const override
+        bool trySampleField( const float3& position, PhysicsFieldSample& outSample ) const override
         {
             if ( position._y >= 0.0f )
                 return false;
@@ -650,7 +650,7 @@ namespace
             return true;
         }
 
-        bool findAnchorTransform( uint64 /*objectID*/, float4x4& outWorld ) const override
+        bool tryGetAnchorTransform( uint64 /*objectID*/, float4x4& outWorld ) const override
         {
             outWorld = float4x4::makeTranslation( _anchorPosition );
             return _bAnchor;
@@ -686,10 +686,10 @@ SW_TEST_CASE( ProjectileTest, ChanceRowIsDeterministic )
     world.addRow( SurfaceProjectileResult::Stick )._chance = 0.5f;
     world.addRow( SurfaceProjectileResult::Destroy );
 
-    const vector<uint32> first  = collectStuckIDs( world, 64 );
-    const vector<uint32> second = collectStuckIDs( world, 64 );
-    SW_EXPECT_TRUE( first == second );
-    SW_EXPECT_TRUE( first.size() > 8 && first.size() < 56 );
+    const vector<uint32> listFirst  = collectStuckIDs( world, 64 );
+    const vector<uint32> listSecond = collectStuckIDs( world, 64 );
+    SW_EXPECT_TRUE( listFirst == listSecond );
+    SW_EXPECT_TRUE( listFirst.size() > 8 && listFirst.size() < 56 );
 }
 
 /** @brief [ProjectileTest] 박힌 탄은 물체를 따라가고 상태로 오가며, 개수 상한 · 회수 · 물체 사라짐으로 없어진다 */

@@ -28,15 +28,15 @@ SW_TEST_CASE( LeaderboardCatalogTest, ReadsSeasonBoardWithRewardTiers )
     SW_REQUIRE_EQUAL( size_t( 2 ), listBoard.size() );
     const LeaderboardDef& arena = listBoard[0];
     SW_EXPECT_EQUAL( string( "arena_kills" ), arena._boardID );
-    SW_EXPECT_TRUE( arena._reset == LeaderboardReset::Season );
+    SW_EXPECT_TRUE( arena._reset == LeaderboardResetPeriod::Season );
     SW_REQUIRE_EQUAL( size_t( 1 ), arena._listSeason.size() );
     SW_EXPECT_EQUAL( 1u, arena._listSeason[0]._seasonID );
     SW_REQUIRE_EQUAL( size_t( 2 ), arena._listSeason[0]._listRewardTier.size() );
     SW_EXPECT_EQUAL( 10, arena._listSeason[0]._listRewardTier[1]._rankTo );
     SW_EXPECT_EQUAL( string( "cur.gem" ), arena._listSeason[0]._listRewardTier[1]._assetID.getText() );
     const LeaderboardDef& daily = listBoard[1];
-    SW_EXPECT_TRUE( daily._order == LeaderboardOrder::Ascending );
-    SW_EXPECT_TRUE( daily._reset == LeaderboardReset::Daily );
+    SW_EXPECT_TRUE( daily._order == LeaderboardSortOrder::Ascending );
+    SW_EXPECT_TRUE( daily._reset == LeaderboardResetPeriod::Daily );
     SW_EXPECT_EQUAL( 90, daily._resetMinuteOfDay );
 }
 

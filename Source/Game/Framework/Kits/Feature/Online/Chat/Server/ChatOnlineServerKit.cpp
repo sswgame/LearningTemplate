@@ -53,10 +53,10 @@ namespace sw
                     _pService->removeGroupMember( accountID, makeChannelID( kind, groupID ) ); // 그 계정이 다른 서버에 접속해 있어도 빠진다
             }
 
-            void refreshSanction( AccountID accountID ) override
+            void invalidateSanctionCache( AccountID accountID ) override
             {
                 if ( _pService != nullptr )
-                    _pService->refreshSanction( accountID );
+                    _pService->invalidateSanctionCache( accountID );
             }
 
         private:
@@ -165,5 +165,5 @@ namespace sw
         };
     } // namespace
 
-    SW_REGISTER_ONLINE_SERVER_KIT( ChatOnlineServerKit, OnlineServerKitName::kChat );
+    SW_GAME_REGISTER_ONLINE_SERVER_KIT( ChatOnlineServerKit, OnlineServerKitName::kChat );
 } // namespace sw

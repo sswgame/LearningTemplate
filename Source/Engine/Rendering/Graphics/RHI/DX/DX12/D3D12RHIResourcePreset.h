@@ -33,7 +33,7 @@ namespace sw
          * @param sizeBytes 버퍼 크기(바이트).
          * @param flags     UAV 를 쓸 버퍼면 `D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS`.
          */
-        static D3D12_RESOURCE_DESC bufferDesc( uint64 sizeBytes, D3D12_RESOURCE_FLAGS flags = D3D12_RESOURCE_FLAG_NONE )
+        static D3D12_RESOURCE_DESC makeBufferDesc( uint64 sizeBytes, D3D12_RESOURCE_FLAGS flags = D3D12_RESOURCE_FLAG_NONE )
         {
             D3D12_RESOURCE_DESC resourceDesc{};
             resourceDesc.Dimension        = D3D12_RESOURCE_DIMENSION_BUFFER;
@@ -49,8 +49,8 @@ namespace sw
         }
 
         /** @brief 상태 전이 배리어입니다. @p subresource 의 기본값은 자원 전체(`ALL_SUBRESOURCES`)입니다. */
-        static D3D12_RESOURCE_BARRIER transitionBarrier( ID3D12Resource* pResource, D3D12_RESOURCE_STATES stateBefore, D3D12_RESOURCE_STATES stateAfter,
-                                                         UINT subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES )
+        static D3D12_RESOURCE_BARRIER makeTransitionBarrier( ID3D12Resource* pResource, D3D12_RESOURCE_STATES stateBefore, D3D12_RESOURCE_STATES stateAfter,
+                                                             UINT subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES )
         {
             D3D12_RESOURCE_BARRIER barrier{};
             barrier.Type                   = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
@@ -62,7 +62,7 @@ namespace sw
         }
 
         /** @brief 서브리소스 번호로 가리키는 복사 위치입니다. */
-        static D3D12_TEXTURE_COPY_LOCATION subresourceLocation( ID3D12Resource* pResource, UINT subresourceIndex )
+        static D3D12_TEXTURE_COPY_LOCATION makeSubresourceLocation( ID3D12Resource* pResource, UINT subresourceIndex )
         {
             D3D12_TEXTURE_COPY_LOCATION location{};
             location.pResource        = pResource;
@@ -72,7 +72,7 @@ namespace sw
         }
 
         /** @brief 버퍼 안의 배치 풋프린트로 가리키는 복사 위치입니다. */
-        static D3D12_TEXTURE_COPY_LOCATION footprintLocation( ID3D12Resource* pBuffer, const D3D12_PLACED_SUBRESOURCE_FOOTPRINT& footprint )
+        static D3D12_TEXTURE_COPY_LOCATION makeFootprintLocation( ID3D12Resource* pBuffer, const D3D12_PLACED_SUBRESOURCE_FOOTPRINT& footprint )
         {
             D3D12_TEXTURE_COPY_LOCATION location{};
             location.pResource       = pBuffer;

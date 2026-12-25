@@ -192,7 +192,7 @@ namespace sw
         // 2) 쓰기: 문서는 호출자가 소유한다
         // ------------------------------------------------------------------------------
         /** @brief 불리언으로 만듭니다. */
-        void setBool( bool value ) const;
+        void setBool( bool bValue ) const;
         /** @brief 정수로 만듭니다. */
         void setInt( int64 value ) const;
         /** @brief 부호 없는 정수로 만듭니다. */

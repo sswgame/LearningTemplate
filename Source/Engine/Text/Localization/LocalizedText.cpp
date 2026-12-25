@@ -17,7 +17,7 @@ namespace sw
 {
     namespace
     {
-        struct LocTextInternal
+        struct LocalizedTextInternal
         {
             // 화면에 나오지 않는 제어 문자다. 메시지는 겹칠 수 있어(인자가 메시지) 여는 · 닫는 문자를 따로 둔다.
             static constexpr utf8 kBegin           = 0x02;
@@ -185,7 +185,7 @@ namespace sw
 
     string LocalizedText::resolve( const LocalizationSubsystem* pLocalization, string_view text )
     {
-        return LocTextInternal::resolveText( pLocalization, text, 0 );
+        return LocalizedTextInternal::resolveText( pLocalization, text, 0 );
     }
 
     string LocalizedText::resolveNow( string_view text )
@@ -202,14 +202,14 @@ namespace sw
 
     string LocalizedText::makeEnumKey( const EnumInfo* pInfo, int64 value )
     {
-        const utf8* pName = pInfo != nullptr ? pInfo->valueToCString( value ) : nullptr;
+        const utf8* pName = pInfo != nullptr ? pInfo->getCStringByValue( value ) : nullptr;
         // 범위 밖 값은 열거형마다 글을 두지 않고 공통 키 하나로 간다. 원문은 아래 `findEnum` 의 SW_LOCTEXT 가 수집기에 준다(그 줄이 없으면 이 참조가 수집 오류다).
         return pName != nullptr ? makeEnumKey( pInfo->_name.toString(), pName ) : string( SW_LOCKEYREF( "Enum", "Unknown" ) );
     }
 
     const utf8* LocalizedText::findEnum( const EnumInfo* pInfo, int64 value )
     {
-        const utf8* pName = pInfo != nullptr ? pInfo->valueToCString( value ) : nullptr;
+        const utf8* pName = pInfo != nullptr ? pInfo->getCStringByValue( value ) : nullptr;
         if ( pName == nullptr )
             return SW_LOCTEXT( "Enum", "Unknown", "unknown" );
         const string& displayName = findEnumValueEditorMetadata( pInfo, value )._displayName;
@@ -218,7 +218,7 @@ namespace sw
 
     const utf8* LocalizedText::findEnumTooltip( const EnumInfo* pInfo, int64 value )
     {
-        const utf8*   pName   = pInfo != nullptr ? pInfo->valueToCString( value ) : nullptr;
+        const utf8*   pName   = pInfo != nullptr ? pInfo->getCStringByValue( value ) : nullptr;
         const string& tooltip = findEnumValueEditorMetadata( pInfo, value )._tooltip;
         if ( pName == nullptr || tooltip.empty() )
             return "";
@@ -230,47 +230,47 @@ namespace sw
     LocalizedMessage::LocalizedMessage( string_view fullKey )
         : _body{}
     {
-        _body.push_back( LocTextInternal::kBegin );
-        _body.push_back( LocTextInternal::kKindMessage );
-        LocTextInternal::appendPlain( _body, fullKey );
+        _body.push_back( LocalizedTextInternal::kBegin );
+        _body.push_back( LocalizedTextInternal::kKindMessage );
+        LocalizedTextInternal::appendPlain( _body, fullKey );
     }
 
     LocalizedMessage& LocalizedMessage::addText( string_view name, string_view value )
     {
         string plain;
-        LocTextInternal::appendPlain( plain, value );
-        return addValue( name, LocTextInternal::kArgumentText, plain );
+        LocalizedTextInternal::appendPlain( plain, value );
+        return addValue( name, LocalizedTextInternal::kArgumentText, plain );
     }
 
     LocalizedMessage& LocalizedMessage::addKey( string_view name, string_view keyOrText )
     {
-        return addValue( name, LocTextInternal::kArgumentKey, LocTextInternal::makeNested( keyOrText ) );
+        return addValue( name, LocalizedTextInternal::kArgumentKey, LocalizedTextInternal::makeNested( keyOrText ) );
     }
 
     LocalizedMessage& LocalizedMessage::addInteger( string_view name, int64 value )
     {
-        return addValue( name, LocTextInternal::kArgumentInteger, to_string( value ) );
+        return addValue( name, LocalizedTextInternal::kArgumentInteger, to_string( value ) );
     }
 
     LocalizedMessage& LocalizedMessage::addDecimal( string_view name, float64 value, uint32 fractionDigits )
     {
         StringBuilder<constant::buffer::kMax64> number;
         number.appendFormat( "%#:%#", fractionDigits, Fmt( value, Format().precision( 9 ) ) );
-        return addValue( name, LocTextInternal::kArgumentDecimal, number.view() );
+        return addValue( name, LocalizedTextInternal::kArgumentDecimal, number.view() );
     }
 
     LocalizedMessage& LocalizedMessage::addDecimal( string_view name, float64 value )
     {
         StringBuilder<constant::buffer::kMax64> number;
         number.appendFormat( ":%#", Fmt( value, Format().precision( 9 ) ) );
-        return addValue( name, LocTextInternal::kArgumentDecimal, number.view() );
+        return addValue( name, LocalizedTextInternal::kArgumentDecimal, number.view() );
     }
 
     LocalizedMessage& LocalizedMessage::addValue( string_view name, utf8 kind, string_view value )
     {
-        _body.push_back( LocTextInternal::kSeparator );
-        LocTextInternal::appendPlain( _body, name );
-        _body.push_back( LocTextInternal::kSeparator );
+        _body.push_back( LocalizedTextInternal::kSeparator );
+        LocalizedTextInternal::appendPlain( _body, name );
+        _body.push_back( LocalizedTextInternal::kSeparator );
         _body.push_back( kind );
         _body.append( value.data(), value.size() );
         return *this;
@@ -279,16 +279,16 @@ namespace sw
     string LocalizedMessage::str() const
     {
         string text = _body;
-        text.push_back( LocTextInternal::kEnd );
+        text.push_back( LocalizedTextInternal::kEnd );
         return text;
     }
 
     string LocalizedMessage::join( string_view separator, const vector<string>& listText )
     {
         string text;
-        text.push_back( LocTextInternal::kBegin );
-        text.push_back( LocTextInternal::kKindList );
-        LocTextInternal::appendPlain( text, separator );
+        text.push_back( LocalizedTextInternal::kBegin );
+        text.push_back( LocalizedTextInternal::kKindList );
+        LocalizedTextInternal::appendPlain( text, separator );
         size_t        partCount = 0;
         const string* pLast     = nullptr;
         for ( const string& part : listText )
@@ -297,27 +297,27 @@ namespace sw
                 continue;
             ++partCount;
             pLast = &part;
-            text.push_back( LocTextInternal::kSeparator );
-            text.append( LocTextInternal::makeNested( part ) );
+            text.push_back( LocalizedTextInternal::kSeparator );
+            text.append( LocalizedTextInternal::makeNested( part ) );
         }
         if ( partCount <= 1 )
             return pLast != nullptr ? *pLast : string{};
-        text.push_back( LocTextInternal::kEnd );
+        text.push_back( LocalizedTextInternal::kEnd );
         return text;
     }
 
     string LocalizedMessage::literal( string_view text )
     {
         string result;
-        result.push_back( LocTextInternal::kBegin );
-        result.push_back( LocTextInternal::kKindLiteral );
-        LocTextInternal::appendPlain( result, text );
-        result.push_back( LocTextInternal::kEnd );
+        result.push_back( LocalizedTextInternal::kBegin );
+        result.push_back( LocalizedTextInternal::kKindLiteral );
+        LocalizedTextInternal::appendPlain( result, text );
+        result.push_back( LocalizedTextInternal::kEnd );
         return result;
     }
 
     bool LocalizedMessage::isMessage( string_view text )
     {
-        return text.size() >= 3 && text.front() == LocTextInternal::kBegin && text.back() == LocTextInternal::kEnd;
+        return text.size() >= 3 && text.front() == LocalizedTextInternal::kBegin && text.back() == LocalizedTextInternal::kEnd;
     }
 } // namespace sw

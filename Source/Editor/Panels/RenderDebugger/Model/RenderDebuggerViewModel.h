@@ -103,11 +103,11 @@ namespace sw::editor
         /** @brief 패스 @p pass 노드의 id 입니다. */
         static uint32 getNodeID( uint32 pass ) { return kNodeIDBase + static_cast<uint32>( pass ) * kIDsPerNode; }
         /** @brief 패스 @p pass 의 입력 핀 id 입니다. */
-        static uint32 getInputPinID( uint32 pass ) { return getNodeID( pass ) + 1; }
+        static uint32 makeInputPinID( uint32 pass ) { return getNodeID( pass ) + 1; }
         /** @brief 패스 @p pass 의 출력 핀 id 입니다. */
-        static uint32 getOutputPinID( uint32 pass ) { return getNodeID( pass ) + 2; }
+        static uint32 makeOutputPinID( uint32 pass ) { return getNodeID( pass ) + 2; }
         /** @brief 링크 @p link 번호의 id 입니다(1 부터). */
-        static uint32 getLinkID( uint32 link ) { return static_cast<uint32>( link ) + 1; }
+        static uint32 makeLinkID( uint32 link ) { return static_cast<uint32>( link ) + 1; }
     };
 } // namespace sw::editor
 

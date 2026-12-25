@@ -13,5 +13,5 @@ namespace sw
     {
     }
 
-    SW_REGISTER_ONLINE_CLIENT( LeaderboardClient );
+    SW_GAME_REGISTER_ONLINE_CLIENT( LeaderboardClient );
 } // namespace sw

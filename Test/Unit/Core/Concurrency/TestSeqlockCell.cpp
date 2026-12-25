@@ -100,7 +100,7 @@ SW_TEST_CASE( SeqlockCellTest, MultipleWritersNeverMixValues )
                 value._value   = ( static_cast<uint64>( threadIndex ) << 32 ) | writeIndex;
                 value._inverse = ~value._value;
                 value._copy    = value._value;
-                if ( cell.tryWriteWithoutWaiting( value ) )
+                if ( cell.tryWrite( value ) )
                     writtenCount.fetch_add( 1 );
             }
             writerDoneCount.fetch_add( 1 );
@@ -134,7 +134,7 @@ SW_TEST_CASE( SeqlockCellTest, MultipleWritersSerializedWriteKeepsTheGivenSequen
     SW_EXPECT_FALSE( cell.tryRead( value, 2 ) );
     SW_REQUIRE_TRUE( cell.tryRead( value, 3 ) );
     SW_EXPECT_EQUAL( uint64( 5 ), value );
-    SW_EXPECT_TRUE( cell.tryWriteWithoutWaiting( 6 ) ); // 다툼이 없으면 시도 쓰기는 늘 쓴다
+    SW_EXPECT_TRUE( cell.tryWrite( 6 ) ); // 다툼이 없으면 시도 쓰기는 늘 쓴다
     SW_REQUIRE_TRUE( cell.tryRead( value, 4 ) );        // 앞 번호 + 1
     SW_EXPECT_EQUAL( uint64( 6 ), value );
 }

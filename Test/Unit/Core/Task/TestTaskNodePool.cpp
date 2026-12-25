@@ -42,7 +42,7 @@ namespace
         };
 
         /** @brief 제출된(`_bScheduled`) 이름 있는 노드를 꺼냅니다. */
-        static TaskNode* allocateSubmitted( TaskNodePool& pool, string_view name, StageNode* pStage = nullptr )
+        static TaskNode* allocateSubmitted( TaskNodePool& pool, string_view name, TaskGroup* pStage = nullptr )
         {
             TaskNode* pNode = pool.allocate();
             pNode->_name.assign( name );
@@ -231,19 +231,19 @@ SW_TEST_CASE( TaskNodePoolTest, StageIsReusedWithFreshState )
 {
     unique_ptr<TaskNodePool> pPool  = make_unique<TaskNodePool>( nullptr );
     TaskNodePool&            pool   = *pPool;
-    StageNode*               pStage = pool.allocateStage();
+    TaskGroup*               pStage = pool.allocateStage();
     SW_REQUIRE_NOT_NULL( pStage );
     SW_EXPECT_TRUE( pStage->_pPool == &pool );
     SW_EXPECT_EQUAL( 1, pStage->_refCount.load() );
     (void)pStage->_join.addPending( 3 );
 
-    StageNode* pOther = pool.allocateStage();
+    TaskGroup* pOther = pool.allocateStage();
     SW_EXPECT_TRUE( pOther != pStage );
     pOther->release();
 
     pStage->release();
     SW_EXPECT_EQUAL( 0, pStage->_refCount.load() );
-    StageNode* pReused = pool.allocateStage();
+    TaskGroup* pReused = pool.allocateStage();
     SW_EXPECT_TRUE( pReused == pStage ); // 자유 목록은 나중에 돌아온 것부터 내준다
     SW_EXPECT_EQUAL( 0u, pReused->_join.getPending() );
     SW_EXPECT_EQUAL( 1, pReused->_refCount.load() );
@@ -257,8 +257,8 @@ SW_TEST_CASE( TaskNodePoolTest, ResetAllStagesReleasesOnlyPendingSelfReference )
 {
     unique_ptr<TaskNodePool> pPool    = make_unique<TaskNodePool>( nullptr );
     TaskNodePool&            pool     = *pPool;
-    StageNode*               pPending = pool.allocateStage();
-    StageNode*               pIdle    = pool.allocateStage();
+    TaskGroup*               pPending = pool.allocateStage();
+    TaskGroup*               pIdle    = pool.allocateStage();
     pPending->retain(); // 남은 태스크가 있는 동안 스테이지가 스스로 잡는 참조
     (void)pPending->_join.addPending( 2 );
 
@@ -293,7 +293,7 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWithReferencesHandsPoolToLastReference )
     unique_ptr<TaskNodePool> pPool      = make_unique<TaskNodePool>( nullptr );
     TaskNode*                pNode      = pPool->allocate();
     TaskNode*                pSuccessor = pPool->allocate();
-    StageNode*               pStage     = pPool->allocateStage();
+    TaskGroup*               pStage     = pPool->allocateStage();
     pPool->allocate()->release(); // 돌아온 노드는 세지 않는다
 
     pSuccessor->retain();
@@ -409,8 +409,8 @@ SW_TEST_CASE( TaskNodePoolTest, DescribeFirstUnfinishedFindsOnlySubmittedNamedNo
 {
     unique_ptr<TaskNodePool> pPool  = make_unique<TaskNodePool>( nullptr );
     TaskNodePool&            pool   = *pPool;
-    StageNode*               pStage = pool.allocateStage();
-    StageNode*               pOther = pool.allocateStage();
+    TaskGroup*               pStage = pool.allocateStage();
+    TaskGroup*               pOther = pool.allocateStage();
     SW_EXPECT_TRUE( pool.describeFirstUnfinished( nullptr ).empty() ); // 노드가 없다
 
     TaskNode* pNotSubmitted = pool.allocate();

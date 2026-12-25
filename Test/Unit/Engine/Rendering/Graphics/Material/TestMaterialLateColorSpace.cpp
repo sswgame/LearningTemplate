@@ -60,7 +60,7 @@ namespace
         /**
          * @brief 전역 텍스처 캐시에 가짜 장치를 걸고, 끝날 때(단언이 중간에 져도) 앞서 붙어 있던 장치로 되돌립니다.
          * @details 캐시를 통째로 비우지 않는다. 같은 프로세스의 다른 테스트가 넣은 항목이 남아야 한다. 이 테스트의 렌더 타깃은 핸들 · 머티리얼이 놓아 내려가고,
-         *          머티리얼의 워커 요청이 이 장치로 올린 자리 텍스처(`TextureCache::ensureStandInTextures`)만 장치를 떼기 전에 놓는다.
+         *          머티리얼의 워커 요청이 이 장치로 올린 자리 텍스처(`TextureCache::ensurePlaceholderTextures`)만 장치를 떼기 전에 놓는다.
          *          테스트가 한 렌더 타깃 선언도 지운다. 남으면 같은 프로세스의 다음 실행에서 텍스처가 처음부터 색 공간을 알아 "알림 대기" 단언이 진다.
          */
         struct ScopedCacheDevice
@@ -77,7 +77,7 @@ namespace
             ~ScopedCacheDevice()
             {
                 _textures.removeRenderTargetDeclaration( kTargetPath );
-                _textures.releaseStandInTextures();
+                _textures.releasePlaceholderTextures();
                 _textures.linkDevice( _pPreviousDevice );
             }
             ScopedCacheDevice( const ScopedCacheDevice& )            = delete;
@@ -97,7 +97,7 @@ namespace
 
 /**
  * @brief [MaterialLateColorSpaceTest] 부모가 렌더 타깃을 알림 전에 빌리면 완료 감시에 오르고, 표시 신호로 알린 뒤 감시가 부모를 변경 기록에 적어 부모 번호와 인스턴스 사본에 표지가 실린다
- * @details 위젯 · 카메라보다 머티리얼이 먼저 렌더 타깃을 빌린 경우다(`Material::resolveTextureAssets` → `MaterialCompletionWatch` → `syncTextureDisplaySignals`).
+ * @details 위젯 · 카메라보다 머티리얼이 먼저 렌더 타깃을 빌린 경우다(`Material::resolveTextureAssets` → `MaterialPendingLoadTracker` → `syncTextureDisplaySignals`).
  *          변이: 알림을 기다리는 부모를 감시에 올리지 않으면 알린 뒤 기록 단언이, `syncRenderState` 가 표지를 다시 담지 않으면 부모 번호 단언이,
  *          표지를 담고 버퍼 세대를 올리지 않으면 인스턴스 사본 단언이 진다. 알리기 전에 감시가 끝나면 첫 기록 단언이 진다.
  */
@@ -115,7 +115,7 @@ SW_TEST_CASE( MaterialLateColorSpaceTest, LateDeclarationRetagsParentAndInstance
     const Util::ScopedCacheDevice bound{ textures, device }; // 아래 핸들 · 머티리얼보다 먼저 만들어 나중에 정리한다
 
     // 렌더 타깃을 먼저 올려 둔다. 머티리얼의 요청은 캐시 적중이라 워커 로드가 없다.
-    TextureHandle target = textures.request( Util::kTargetPath, ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream );
+    TextureHandle target = textures.request( Util::kTargetPath, TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream );
     (void)textures.completePendingLoads( &device, FrameCountLimit::fromCount( 1 ) ); // 렌더 타깃을 만들어 낸다
     (void)textures.completePendingLoads( &device, FrameCountLimit::fromCount( 1 ) ); // 끝남을 보고 번호를 등록한다
     SW_REQUIRE_TRUE( target.isReady() );

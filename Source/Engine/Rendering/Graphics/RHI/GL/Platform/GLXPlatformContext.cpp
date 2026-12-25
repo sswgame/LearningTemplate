@@ -41,19 +41,19 @@ namespace sw
             }
 
             /** @brief 살아 있는 동안 X 오류 처리기를 교체하고, `failed()` 로 그 사이 오류가 있었는지 묻습니다. */
-            struct GLXXErrorScope
+            struct ScopedGLXXError
             {
                 Display*      _pDpy{ nullptr };
                 XErrorHandler _previous{ nullptr };
 
-                explicit GLXXErrorScope( Display* pDpy )
+                explicit ScopedGLXXError( Display* pDpy )
                     : _pDpy{ pDpy }
                     , _previous{ XSetErrorHandler( &GLXPlatformContextInternal::glxXErrorHandler ) }
                 {
                     GLXPlatformContextInternal::t_glxXError = 0;
                 }
 
-                ~GLXXErrorScope()
+                ~ScopedGLXXError()
                 {
                     if ( _pDpy != nullptr )
                         XSync( _pDpy, 0 );
@@ -152,7 +152,7 @@ namespace sw
 
         GLXContext context{ nullptr };
         {
-            GLXPlatformContextInternal::GLXXErrorScope trap( pDpy );
+            GLXPlatformContextInternal::ScopedGLXXError trap( pDpy );
             if ( glXCreateContextAttribsARB )
             {
                 for ( const int32( &ver )[2] : kArrContextVersion )
@@ -202,7 +202,7 @@ namespace sw
         // glXMakeCurrent 의 실패는 반환값만이 아니라 X 오류(BadMatch · BadAccess)로도 온다 — 가로채지 않으면 Xlib 기본 처리기가 프로세스를 끝낸다.
         bool bMadeCurrent = false;
         {
-            GLXPlatformContextInternal::GLXXErrorScope trap( pDpy );
+            GLXPlatformContextInternal::ScopedGLXXError trap( pDpy );
             bMadeCurrent = glXMakeCurrent( pDpy, win, context ) != 0 && trap.failed() == false;
         }
         if ( bMadeCurrent == false )

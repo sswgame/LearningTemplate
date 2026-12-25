@@ -3,7 +3,7 @@
  * @brief 테마 토큰의 키 형(`EditorThemeColorKey` · `EditorThemeMetricKey`)과 리터럴 매크로입니다. 값은 `Content/editor/theme/<이름>.tokens.json` 에만 있습니다.
  */
 #pragma once
-#include "Editor/Common/Config/EditorListedName.h"
+#include "Editor/Common/Config/EditorCheckedName.h"
 
 namespace sw::editor
 {
@@ -42,8 +42,8 @@ namespace sw::editor
             "Layout.MenuTrailingIconEm", "Layout.InputMapLayerColumnEm", "Layout.InputMapActionColumnEm" };
     };
 
-    using EditorThemeColorKey  = EditorListedName<EditorThemeColorKeyList>;
-    using EditorThemeMetricKey = EditorListedName<EditorThemeMetricKeyList>;
+    using EditorThemeColorKey  = EditorCheckedName<EditorThemeColorKeyList>;
+    using EditorThemeMetricKey = EditorCheckedName<EditorThemeMetricKeyList>;
 } // namespace sw::editor
 
 /**

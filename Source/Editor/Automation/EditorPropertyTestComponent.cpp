@@ -3,7 +3,7 @@
 #include "Engine/Data/Curve/FloatCurve.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/Component/Component.h"
-#include "Engine/World/Scene/SceneObjectReference.h"
+#include "Engine/World/Scene/GameObjectReference.h"
 
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -40,7 +40,7 @@ namespace sw::editor
         PROPERTY( Category = "Test", DisplayName = "Target Mesh", Tooltip = "Mesh component picked in the inspector" )
         TComponentHandle<MeshComponent> _targetMesh{};
         PROPERTY( Category = "Test", Tooltip = "Reference the scenario picks" )
-        SceneObjectReference _sceneReference{};
+        GameObjectReference _sceneReference{};
         PROPERTY( Category = "Test", Tooltip = "Curve the scenario edits" )
         FloatCurve _curve{};
     };

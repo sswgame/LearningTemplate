@@ -94,8 +94,8 @@ SW_TEST_CASE( DebugStats, LightLines )
     SW_REQUIRE_NOT_NULL( pPoint );
     SW_REQUIRE_NOT_NULL( pSpot );
     SW_REQUIRE_NOT_NULL( pObject->addComponent<sw::RectLightComponent>() );
-    pPoint->setCastShadow( true );
-    pSpot->setCastShadow( false );
+    pPoint->setCastShadows( true );
+    pSpot->setCastShadows( false );
     manager.mergePendingAdds();
 
     sw::RenderFrameStats stats;
@@ -288,7 +288,7 @@ SW_TEST_CASE( DebugStats, LevelLinesCountRendererDraws )
     sw::Scene                    scene{ "DebugStats" };
     sw::GameObjectManager* const pManager = scene.getObjectManager();
     SW_REQUIRE_NOT_NULL( pManager );
-    const sw::shared_ptr<sw::Mesh>     pCube  = sw::PrimitiveMeshBuilder::createUnitCube();
+    const sw::shared_ptr<sw::Mesh>     pCube  = sw::PrimitiveMeshBuilder::createBuiltinCube();
     const sw::shared_ptr<sw::Material> pFirst = makeReadyMaterial();
     const sw::shared_ptr<sw::Material> pOther = makeReadyMaterial();
     SW_REQUIRE_TRUE( addCube( *pManager, "A", pCube, pFirst.get(), true ) );

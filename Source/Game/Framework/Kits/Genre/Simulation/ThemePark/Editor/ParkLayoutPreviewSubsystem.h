@@ -45,9 +45,9 @@ namespace sw::editor
         const ParkLayoutViewModel&     getModel() const { return _model; }
         ParkLayoutViewModel&           editModel() { return _model; }
         const vector<ParkRidePreview>& getRides() const { return _model.getRides(); }
-        bool                           isLoaded() const { return _model.getState() == ParkLayoutState::Loaded; }
+        bool                           isLoaded() const { return _model.getState() == ParkLayoutLoadState::Loaded; }
         /** @brief 활성 게임 팩에 공원 배치 파일이 없습니다(이 게임은 공원 배치 데이터가 없다). */
-        bool isMissing() const { return _model.getState() == ParkLayoutState::Missing; }
+        bool isMissing() const { return _model.getState() == ParkLayoutLoadState::Missing; }
         /** @brief 마지막으로 찾은 배치 파일 경로입니다. 경로를 만들 수 없었으면 그 이유입니다. */
         const string& getLayoutPath() const { return _layoutPath; }
 

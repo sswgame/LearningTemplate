@@ -70,23 +70,23 @@ namespace sw
      *            자기 리그(`rig`)를 적은 스킨드 부품은 리더를 두지 않고 자기 스켈레톤을 그 리그가 움직인다(스프링 망토, 리그 유닛 `Body` = 몸).
      *          - 리그 유닛: 같은 오브젝트의 후처리 리그에 소켓 에셋을 가진 소켓 부품을 칸 이름의 강체 유닛으로 잇는다(왼손 IK 가 `MainHand` 의 `SupportHand` 를 따른다).
      *          - 부품 풀: 바꾼 소켓 부품과 `destroyOwnerStowingParts` 로 거둔 소켓 부품은 씬의 `SocketPartPoolSubsystem` 에 쉬게 하고, 다음 스폰이 같은 에셋을 꺼낸다.
-     *            소켓 부품(`SocketPrefab`)은 프리팹을 스폰해서 `SocketBindingComponent` 로 소켓에 붙인다. 다시 조립할 때 같은 부품(주인, 이름, 에셋)은 그대로 둔다.
+     *            소켓 부품(`SocketPrefab`)은 프리팹을 스폰해서 `SocketAttachmentComponent` 로 소켓에 붙인다. 다시 조립할 때 같은 부품(주인, 이름, 에셋)은 그대로 둔다.
      *            휘지 않는 스킨드 부품(`deforms="false"`)은 메시 하나(`MeshComponent`, 구간 머티리얼 포함)로, 스프라이트 부품은 `SpriteComponent`(클립 · 그리기 순서 `layer`)로 만들어
      *            같은 길로 소켓에 붙인다(풀에는 쉬지 않는다).
      *          - 구간 머티리얼: 부품 · 변형 · 규칙이 메시 구간 이름마다 머티리얼과 매개변수를 정한다(`ResolvedPart::_listSection`, `ResolvedMaterialValue::_section`). 합쳐도 구간마다 머티리얼이 남는다.
      *          - 소켓: 몸과 부품의 소켓 에셋이 하나의 이름 공간을 이룬다(`AppearanceSocketRig`, 예: `MainHand.Muzzle`). 몸의 포즈가 끝난 프레임마다(단계 작업) 부품의
-     *            소켓 위치를 고친다. `findSocketWorldTransform` 은 지난 프레임의 포즈와 월드로 답하며, 틱 안에서는 읽기만 한다.
+     *            소켓 위치를 고친다. `tryGetSocketWorldTransform` 은 지난 프레임의 포즈와 월드로 답하며, 틱 안에서는 읽기만 한다.
      *          - 체형 · 피팅: 해석의 모프(체형)와, 몸 부품에 피팅 표(`fitTables`)가 있으면 피팅 데이터(`fit`)를 가진 스킨드 부품의 피팅을 베이크한 메시 사본으로 그린다
      *            (`AppearanceMeshPart` — 덮인 삼각형 · 숨김 영역을 빼고 델타와 모프를 레스트에 베이크한다). 원본 메시 · 데이터는 비동기로 읽고, 다 읽힌 틱 뒤에 유닛의
      *            스킨 원본을 바꾼다(`SkeletalMeshComponent::setSkinSourceMesh`). 그동안 피팅하는 부품은 숨긴다. 원본 메시 · 표 · 피팅 데이터가 다시 읽히면 다시 조립한다.
      *          - 병합(`_bMergeParts`): 켜면 몸을 따르는 스킨드 부품(자기 리그 · 다른 스켈레톤이 아닌 것)은 오브젝트를 따로 두지 않는다. 몸과 그 부품들의 메시(베이크한 사본이거나 원본)를
      *            구간이 있는 메시 하나로 합쳐(`CharacterMeshUtil::mergeMeshes`) 몸 유닛이 한 번에 스키닝하고, 부품마다 몸 오브젝트의 구간 컴포넌트(`MeshSectionComponent`)가 자기 머티리얼로 그린다.
-     *            병합한 메시가 처음 걸리기 전에는 몸을 그리지 않는다(`isMergedMeshAwaited`, 몸 유닛의 등장 대기). 합친 메시는 워커가 낮은 상세 단계(LOD)를 만든다(`CharacterLODSettings::buildLODs` — 단계마다 구간 범위가 있고
+     *            병합한 메시가 처음 걸리기 전에는 몸을 그리지 않는다(`isMergedMeshAwaited`, 몸 유닛의 등장 대기). 합친 메시는 워커가 낮은 상세 단계(LOD)를 만든다(`CharacterLODSettings::populateLODs` — 단계마다 구간 범위가 있고
      *            구간마다 줄인다, 부품 · `<Section>` 의 `lodDetail` · `lodDropLevel` 규칙). 몸 유닛은 그 단계에서 가중치가 없는 본을 풀지 않는다(본 LOD 자동 마스크).
      *          - 염색: 해석 결과의 머티리얼 값(`Parameter`, 꾸미기의 `MaterialColor` 와 `MaterialScalar`)을 주인의 부품마다 머티리얼 인스턴스에 적용한다.
      *          - 장비: `setEquipment` 로 빌린 장비(`Equipment`)의 슬롯이 프리셋의 장비 구성을 덮는다. 해석은 외형 상태(`CharacterAppearanceState`)가 하고,
      *            장비 · 데이터 · 입력의 버전이 그대로이면 다시 해석하지 않는다. 지난 해석에 붙어 있다가 떨어져 나간 소켓 부품은 지우지 않고 물리로 뗀다
-     *            (`SocketBindingComponent::release( Physics )`, 해석의 충격 힌트가 시작 속도). 물리 바디가 없는 부품은 알리고 지운다.
+     *            (`SocketAttachmentComponent::release( Physics )`, 해석의 충격 힌트가 시작 속도). 물리 바디가 없는 부품은 알리고 지운다.
      *          - 틱 안 호출: 구조를 바꾸는 일(스폰, 부착)은 틱 뒤로 미룬다. 그래서 바꾸는 함수는 언제 불러도 된다.
      *          - 스폰한 부품과 조립이 붙인 구간 컴포넌트는 상태의 파생이라 세이브 · 스냅숏에 싣지 않는다(`setTransient`). 불러오면 받은 상태로 다시 조립한다.
      */
@@ -116,7 +116,7 @@ namespace sw
          * @brief 합칠 부품이 있는데(@p bHasMergedParts) 몸 유닛이 아직 합친 메시를 그리지 않고(@p bMeshMerged 거짓) 그 조립이 읽거나 짓거나 걸기를 기다리는 중이면(@p bAssemblyInFlight) true 입니다.
          * @details 그동안 몸 유닛은 나타나지 않는다(소켓 작업의 `pollAnimationAssetsReady` 가 거짓 — 렌더 후보 · 스킨 변형에서 빠진다). 예전에는 합친 메시가 걸리기 전 한 프레임에
          *          원본 몸을 LOD 없이 그려, 같은 메시 캐릭터를 수백 명 한꺼번에 스폰하면 스킨 변형 풀이 넘쳤다(locomotion_2d 494 명에서 `MeshDeformPoolLimit`).
-         *          에디터 숨김 · 사진 모드의 `GameObject::setRenderHidden` 과 섞지 않고 스폰의 "준비된 뒤 나타난다" 길(`MeshComponent::holdAppearanceUntilReady`)을 쓴다.
+         *          에디터 숨김 · 사진 모드의 `GameObject::setRenderHidden` 과 섞지 않고 스폰의 "준비된 뒤 나타난다" 길(`MeshComponent::holdFadeUntilReady`)을 쓴다.
          *          이미 합친 몸을 다시 조립하는 동안은 지난 합친 메시(LOD 있음)를 그대로 그린다. 조립이 합치지 못하고 끝나면(오류) 기다림이 풀려 원본 몸이 나타난다.
          *          언리얼 Mutable 은 생성 전 자리 메시(참조 메시 · 없음)를 고르게 하는데, 여기는 "없음" 하나다 — 원본 몸은 부품 없는 맨몸이라 자리 메시로 쓸 수 없다.
          */
@@ -201,7 +201,7 @@ namespace sw
          * @brief 지금 입힐 외형의 전개(프리셋 · 선택)입니다 — 장비가 조립 전에 캐릭터 조건(몸 종류 · 체형 · 태그)을 알 때 부릅니다. 보관한 세이브 상태가 있으면 먼저 겁니다.
          * @return 외형이 정해지지 않았거나 데이터가 없거나 펼치지 못하면 false 입니다.
          */
-        [[nodiscard]] bool computeSpec( ExpandedAppearance& outSpec );
+        [[nodiscard]] bool tryComputeSpec( ExpandedAppearance& outSpec );
         /** @brief 몸과 부품을 보이거나 숨깁니다. 1인칭에서 몸을 숨길 때 씁니다. */
         void setPartsVisible( bool bVisible );
         bool isPartsVisible() const { return _bPartsVisible; }
@@ -242,9 +242,9 @@ namespace sw
          * @brief 이름(접두어 포함, 예: `MainHand.Muzzle`, `Eyes`)의 소켓 월드 변환입니다. 지난 프레임의 몸 포즈와 부품 월드로 계산합니다.
          * @return 조립 전이거나 이번 외형에 없는 소켓이면 false 입니다.
          */
-        [[nodiscard]] bool findSocketWorldTransform( const hashed_string& fullName, float4x4& outWorldTransform ) const;
+        [[nodiscard]] bool tryGetSocketWorldTransform( const hashed_string& fullName, float4x4& outWorldTransform ) const;
         /** @brief 이름의 몸 소켓을 몸의 바인드(레퍼런스) 포즈로 계산한 유닛 공간 변환입니다. 눈높이처럼 흔들리면 안 되는 값에 씁니다. */
-        [[nodiscard]] bool findBindSocketTransform( const hashed_string& fullName, float4x4& outUnitTransform ) const;
+        [[nodiscard]] bool tryGetBindSocketTransform( const hashed_string& fullName, float4x4& outUnitTransform ) const;
         /** @brief 지난 해석 결과입니다. */
         const ResolvedAppearance& getResolvedAppearance() const { return _state.getResolved(); }
         /** @brief 마지막으로 조립한 프리셋 id 입니다(`getPresetID` 는 입히려는 값이라 조립 전에도 바뀐다). 조립 전이면 빈 글입니다. */
@@ -316,7 +316,7 @@ namespace sw
         /**
          * @brief `ComponentStateCodec` 계약: 게임 중 꾸민 모습을 게임 세이브에 싣습니다: 게임 선택(`applySelection`: 공유 코드, 판이 따로 있어 옛 판을 읽는다)과 슬롯 덮어쓰기.
          * @details 프리셋 id · 시드는 프로퍼티라 씬과 함께 실린다. 미리보기 입히기(편집기 데이터)는 싣지 않는다. 장비 인스턴스(아이템 염색)는 `CharacterEquipmentComponent` 가 싣는다.
-         *          읽기는 외형 데이터가 있어야 해 시작(또는 같은 오브젝트가 사양을 묻는 `computeSpec`) 뒤에만 한다. 그 전 바이트는 `_restore` 가 든다.
+         *          읽기는 외형 데이터가 있어야 해 시작(또는 같은 오브젝트가 사양을 묻는 `tryComputeSpec`) 뒤에만 한다. 그 전 바이트는 `_restore` 가 든다.
          */
         SW_DECLARE_STATE_IO_IN_PLACE();
         SW_DEFERRED_STATE_RESTORE( _restore );
@@ -430,7 +430,7 @@ namespace sw
         /** @brief 아직 살아 있는 놓은 부품을 놓은 차례로 담고 지금 월드 자리를 채웁니다(상태 쓰기). */
         void collectLiveReleasedParts( vector<ReleasedPart>& outListReleased ) const;
         /**
-         * @brief 부품 오브젝트를 이 외형이 세운 파생으로 적습니다(`Component::recordDerived`). 열쇠는 해석의 부품 차례, 그 뒤에 놓은 부품의 놓은 차례입니다. 합친 부품은 오브젝트가 없어 빠진다.
+         * @brief 부품 오브젝트를 이 외형이 세운 파생으로 적습니다(`Component::recordSpawnedChild`). 열쇠는 해석의 부품 차례, 그 뒤에 놓은 부품의 놓은 차례입니다. 합친 부품은 오브젝트가 없어 빠진다.
          * @details 부품 오브젝트와 조립이 붙인 구간 컴포넌트(`Component::setTransient`)는 세이브 · 스냅숏에 실리지 않아 상태를 실을 때 걷지 않는다. 걷고 다시 세우면 찍는 순간
          *          강체 부품(소켓 무기 · 방패)이 새 바디로 바뀌어 리플레이 키의 물리 상태가 옛 바디를 든다. 세운 차례 대신 상태가 정한 열쇠를 주는 까닭은 다시 조립할 때
          *          남긴 부품이 앞에 서서 세운 차례가 조립 이력마다 다르기 때문이다. 복원은 다시 세운 이 컴포넌트를 그 자리에서 시작해 같은 열쇠로 짝짓는다.
@@ -473,7 +473,7 @@ namespace sw
         bool isPhaseTaskRequestingFrame() const { return false; }
         /**
          * @brief 소켓 작업의 캡처 훅입니다(워커). 몸의 모델 공간(묶음을 나누면 묶음의 것)을 `_bodyBonesCapture` 에 떠 두고, 마무리 `refreshSocketTransforms` 가 맞바꿉니다.
-         * @details `_bodyBones` 는 마무리까지 지난 포즈로 남는다 — 먼저 마무리하는 유닛의 알림 콜백이 `findSocketWorldTransform` 으로 읽는다.
+         * @details `_bodyBones` 는 마무리까지 지난 포즈로 남는다 — 먼저 마무리하는 유닛의 알림 콜백이 `tryGetSocketWorldTransform` 으로 읽는다.
          */
         void captureSocketPose( const SkeletalMeshComponent& body );
         /** @brief 합친 메시를 기다리는 동안(`isAwaitingMergedMesh`) 거짓입니다 — 몸 유닛이 그때까지 그리지 않는다. */

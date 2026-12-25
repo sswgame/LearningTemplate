@@ -9,7 +9,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -89,7 +89,7 @@ namespace sw
             if ( pTarget != nullptr )
             {
                 result._targetID   = pTarget->_combatantID;
-                result._healthLoss = DepletingValue::take( pTarget->_health, _monster._damage )._taken;
+                result._healthLoss = DepletionUtil::take( pTarget->_health, _monster._damage )._taken;
                 defeatIfBroken( *pTarget );
             }
             refreshState();
@@ -102,13 +102,13 @@ namespace sw
         result._horrorSuccesses = rollSuccesses( pInvestigator->_will );
         if ( result._horrorSuccesses == 0 )
         {
-            result._sanityLoss = DepletingValue::take( pInvestigator->_sanity, _monster._horror )._taken;
+            result._sanityLoss = DepletionUtil::take( pInvestigator->_sanity, _monster._horror )._taken;
             defeatIfBroken( *pInvestigator );
         }
         if ( pInvestigator->_bDefeated == SW_FALSE )
         {
             result._combatSuccesses = rollSuccesses( pInvestigator->_strength );
-            DepletingValue::take( _monsterToughness, result._combatSuccesses );
+            DepletionUtil::take( _monsterToughness, result._combatSuccesses );
         }
         refreshState();
         return result;
@@ -190,7 +190,7 @@ namespace sw
         io.reflected( *this ); // 조사자 · 괴물 맷집 · 차례 수 · 전투 상태 · 난수 · 차례
         io.expect( _monster._id );
         if ( io.isReading() && io.isOk() )
-            io.check( hasValidCombatantIDs( _listInvestigator ) && isStateConsistent() );
+            io.validate( hasValidCombatantIDs( _listInvestigator ) && isStateConsistent() );
     }
 
 } // namespace sw

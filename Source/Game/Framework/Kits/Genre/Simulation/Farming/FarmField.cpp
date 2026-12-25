@@ -27,7 +27,7 @@ namespace sw
 
     bool FarmField::claimLand( LandRegistry& land, const int2& origin )
     {
-        return _land.tryClaimAll( land, origin, hashed_string( "Farming" ), _topology._width, _topology._height, LandClaim::Walkable );
+        return _land.tryClaimAll( land, origin, hashed_string( "Farming" ), _topology._width, _topology._height, LandTraversal::Walkable );
     }
 
     void FarmField::serializeState( StateIO& io )
@@ -46,7 +46,7 @@ namespace sw
         {
             if ( bodyIO.isWriting() )
             {
-                if ( bodyIO.check( inoutField.has_value() ) )
+                if ( bodyIO.validate( inoutField.has_value() ) )
                     bodyIO.value( *inoutField );
                 return;
             }
@@ -70,7 +70,7 @@ namespace sw
         uint8 flags = static_cast<uint8>( ( tile._bTilled != SW_FALSE ? 1u : 0u ) | ( tile._bWatered != SW_FALSE ? 2u : 0u ) |
                                           ( tile._bReady != SW_FALSE ? 4u : 0u ) | ( tile._bWithered != SW_FALSE ? 8u : 0u ) );
         io.value( flags );
-        if ( io.check( flags <= 15u && 0 <= tile._growth ) == false )
+        if ( io.validate( flags <= 15u && 0 <= tile._growth ) == false )
             return;
         if ( io.isReading() )
         {
@@ -78,7 +78,7 @@ namespace sw
             tile._bWatered  = ( flags & 2u ) != 0 ? SW_TRUE : SW_FALSE;
             tile._bReady    = ( flags & 4u ) != 0 ? SW_TRUE : SW_FALSE;
             tile._bWithered = ( flags & 8u ) != 0 ? SW_TRUE : SW_FALSE;
-            if ( io.check( isTileValid( tile ) ) == false )
+            if ( io.validate( isTileValid( tile ) ) == false )
                 return;
         }
     }

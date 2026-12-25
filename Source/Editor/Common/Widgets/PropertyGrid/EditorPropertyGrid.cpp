@@ -47,31 +47,31 @@ namespace sw::editor
             static void recordMark( const utf8* pHead, const string& tail )
             {
                 if ( tail.empty() == false )
-                    EditorAutomationMarks::recordFormat( "%#.%#", pHead, tail );
+                    EditorAutomationTags::recordFormat( "%#.%#", pHead, tail );
             }
 
             /** @brief 화면 밖 행의 자체 테스트 표식을 그 자리 사각형으로 남깁니다 — 시나리오가 요청하면 그 창이 스크롤해 행이 보이게 되고, 다음 프레임에 값이 채워진다. */
             static void recordSkippedMark( const utf8* pHead, const string& tail, float32 minX, float32 minY, float32 maxX, float32 maxY )
             {
-                EditorAutomationMarks::recordRectFormat( float2{ minX, minY }, float2{ maxX, maxY }, "%#.%#", pHead, tail );
+                EditorAutomationTags::recordRectFormat( float2{ minX, minY }, float2{ maxX, maxY }, "%#.%#", pHead, tail );
             }
 
             /** @brief 비트 플래그 열거형을 콤보로 그립니다. 전체 선택 · 해제 · 항목 체크는 @p inoutEditedValue 만 바꿉니다. 읽기 전용 행은 부른 쪽(`drawEnumRow`)이 그린다. */
             static void drawBitFlagEnum( const PropertyValueRow& row, const PropertyGridViewModel& model, vector<PropertyEnumChoice>& inoutListChoice, int64& inoutEditedValue )
             {
-                const EditorMenuScope combo = EditorWidgets::beginCombo( "##value", row._valueText.c_str() );
+                const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##value", row._valueText.c_str() );
                 if ( combo.isOpen() == false )
                     return;
                 if ( ImGui::IsWindowAppearing() )
                     model.collectEnumChoices( row._typeName, inoutListChoice ); // 선택지는 콤보가 열리는 프레임에만 짓는다
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "SelectAll" ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "SelectAll" ) } ) )
                 {
                     for ( const PropertyEnumChoice& choice : inoutListChoice )
                     {
                         inoutEditedValue |= choice._value;
                     }
                 }
-                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "ClearAll" ) } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "ClearAll" ) } ) )
                     inoutEditedValue = 0;
                 ImGui::Separator();
 
@@ -80,7 +80,7 @@ namespace sw::editor
                     if ( choice._value == 0 )
                         continue;
                     bool bChecked = ( ( inoutEditedValue & choice._value ) == choice._value );
-                    if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, choice._label.c_str(), &bChecked } ) )
+                    if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, choice._label.c_str(), &bChecked } ) )
                     {
                         if ( bChecked )
                             inoutEditedValue |= choice._value;
@@ -94,7 +94,7 @@ namespace sw::editor
             /** @brief 하나만 고르는 열거형을 콤보로 그립니다. 고른 값은 @p outEditedValue 에 둡니다. 읽기 전용 행은 부른 쪽(`drawEnumRow`)이 그린다. */
             static void drawPlainEnum( const PropertyValueRow& row, const PropertyGridViewModel& model, vector<PropertyEnumChoice>& inoutListChoice, int64& outEditedValue )
             {
-                const EditorMenuScope combo = EditorWidgets::beginCombo( "##value", row._valueText.c_str() );
+                const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##value", row._valueText.c_str() );
                 if ( combo.isOpen() == false )
                     return;
                 if ( ImGui::IsWindowAppearing() )
@@ -106,7 +106,7 @@ namespace sw::editor
                         outEditedValue = choice._value;
                     EditorWidgets::drawTooltip( choice._tooltip.c_str() );
                     // 시나리오가 콤보 항목을 누를 수 있게 한다(`inspector.enum.<프로퍼티>.<열거자>`) — 콤보를 연 프레임에만 그려진다.
-                    EditorAutomationMarks::recordFormat( "inspector.enum.%#.%#", row._propName.c_str(), choice._name );
+                    EditorAutomationTags::recordFormat( "inspector.enum.%#.%#", row._propName.c_str(), choice._name );
                     if ( bSelected )
                         ImGui::SetItemDefaultFocus();
                 }
@@ -161,27 +161,27 @@ namespace sw::editor
             EditorWidgets::drawTooltip( pFieldTooltip );
         ImGui::SameLine();
         // 거르는 중이면 단추가 켜진 바탕으로 그려진다 — 꺼진 줄 모르고 프로퍼티가 사라졌다고 여기지 않게 한다(예전 아이콘 토글은 켜도 모양이 같았다).
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##InspectorViewOptions", _bShowModifiedOnly == SW_TRUE, SW_EDITOR_ICON( "Filter" ), SW_LOCKEY( "EditorInspector", "ViewOptions" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, "##InspectorViewOptions", _bShowModifiedOnly == SW_TRUE, SW_EDITOR_ICON( "Filter" ), SW_LOCKEY( "EditorInspector", "ViewOptions" ) } ) )
             EditorInputGUI::openPopup( "##InspectorViewOptions" );
-        EditorAutomationMarks::record( "inspector.viewOptions" );
-        if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##InspectorViewOptions" ) )
+        EditorAutomationTags::record( "inspector.viewOptions" );
+        if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##InspectorViewOptions" ) )
         {
             if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "ShowOnlyModifiedProperties" ), _bShowModifiedOnly == SW_TRUE } ) )
                 _bShowModifiedOnly = _bShowModifiedOnly == SW_TRUE ? SW_FALSE : SW_TRUE;
-            EditorAutomationMarks::record( "inspector.viewOptions.modifiedOnly" );
+            EditorAutomationTags::record( "inspector.viewOptions.modifiedOnly" );
             ImGui::Separator();
             if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "ExpandAll" ) } ) )
                 _openAllRequest = OpenAllRequest::ExpandAll;
-            EditorAutomationMarks::record( "inspector.viewOptions.expandAll" );
+            EditorAutomationTags::record( "inspector.viewOptions.expandAll" );
             if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "CollapseAll" ) } ) )
                 _openAllRequest = OpenAllRequest::CollapseAll;
-            EditorAutomationMarks::record( "inspector.viewOptions.collapseAll" );
+            EditorAutomationTags::record( "inspector.viewOptions.collapseAll" );
             ImGui::Separator();
             // 진단 보기 — CallInEditor 가 없는 FUNCTION 도 호출할 수 있게 한다. 실행 안전성을 선언하지 않은 함수라 기본 목록에서 뺀다.
             if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "ShowAllFunctions" ), _bShowAllMethods == SW_TRUE } ) )
                 _bShowAllMethods = _bShowAllMethods == SW_TRUE ? SW_FALSE : SW_TRUE;
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ShowAllFunctionsTooltip" ) );
-            EditorAutomationMarks::record( "inspector.viewOptions.allFunctions" );
+            EditorAutomationTags::record( "inspector.viewOptions.allFunctions" );
         }
     }
 
@@ -227,17 +227,17 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( desc._pSelectText );
             return EditorItemEdit::None;
         }
-        const bool bDuplicate = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Duplicate" ), desc._pDuplicateID ) } );
-        EditorAutomationMarks::record( desc._pDuplicateMark );
+        const bool bDuplicate = EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Duplicate" ), desc._pDuplicateID ) } );
+        EditorAutomationTags::record( desc._pDuplicateMark );
         if ( desc._pDuplicateTip != nullptr )
             EditorWidgets::drawTooltip( desc._pDuplicateTip );
         ImGui::SameLine();
         bool bRemove = false;
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( desc._bCanRemove == false );
-            bRemove                               = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), desc._pRemoveID ) } );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( desc._bCanRemove == false );
+            bRemove                                = EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), desc._pRemoveID ) } );
         }
-        EditorAutomationMarks::record( desc._pRemoveMark );
+        EditorAutomationTags::record( desc._pRemoveMark );
         drawSearchBar( desc._pSearchMark );
         _listItemHidden.clear();
         if ( desc._hiddenProperty.empty() == false )
@@ -254,7 +254,7 @@ namespace sw::editor
         if ( _model.hasFavorites() == false )
             return;
         // 본문 그리드와 같은 카테고리 · 프로퍼티 id 를 쓰므로 id 공간을 나눈다.
-        const EditorIDScope idScope( "##favorites" );
+        const ScopedEditorID idScope( "##favorites" );
         _bFavoritesOnly = SW_TRUE;
         drawProperties( target, nullptr, {} );
     }
@@ -310,7 +310,7 @@ namespace sw::editor
         window._rowHeight        = ImGui::GetFrameHeight() + style.CellPadding.y * 2.0f;
         window._headerHeight     = ImGui::GetFrameHeight() + style.ItemSpacing.y;
         window._bSkipOffscreen   = SW_TRUE;
-        window._bNameSkippedRows = EditorAutomationMarks::isEnabled() ? SW_TRUE : SW_FALSE;
+        window._bNameSkippedRows = EditorAutomationTags::isEnabled() ? SW_TRUE : SW_FALSE;
         return window;
     }
 
@@ -345,8 +345,8 @@ namespace sw::editor
     {
         _listOpenScope.clear();
         _measureRowID = constant::invalid_index::kUint32;
-        EditorTableScope categoryTable; // 펴진 카테고리의 표(머리를 그릴 때 열고 다음 카테고리 · 끝에서 닫는다)
-        uint32           index = 0;
+        ScopedEditorTable categoryTable; // 펴진 카테고리의 표(머리를 그릴 때 열고 다음 카테고리 · 끝에서 닫는다)
+        uint32            index = 0;
         while ( index < _viewState._rowCount )
         {
             const PropertyValueRow& row = _viewState._listRow[index];
@@ -402,25 +402,25 @@ namespace sw::editor
             endTable( categoryTable );
     }
 
-    EditorTableScope EditorPropertyGrid::drawCategoryRow( const PropertyValueRow& row )
+    ScopedEditorTable EditorPropertyGrid::drawCategoryRow( const PropertyValueRow& row )
     {
         // 펼침 상태는 모델이 든다(창이 `SetNextItemOpen` 으로 넘기고 머리의 결과를 돌려준다 — Unreal Outliner `ExpansionState`).
         const float32 startY    = ImGui::GetCursorScreenPos().y;
         const bool    bExpanded = row._bExpanded != SW_FALSE;
         ImGui::SetNextItemOpen( bExpanded );
-        const EditorTreeNodeScope openHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, row._label.c_str(), EditorTreeNodeFlags::DefaultOpen } );
-        const bool                bOpen      = openHeader.isOpen();
+        const ScopedEditorTreeNode openHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, row._label.c_str(), EditorTreeNodeFlags::DefaultOpen } );
+        const bool                 bOpen      = openHeader.isOpen();
         if ( bOpen != bExpanded )
             _model.setRowExpanded( row._rowID, bOpen );
         // 줄무늬 바탕은 두지 않는다(앱 화면 규칙 — 행은 간격으로 가른다)
-        EditorTableScope table = bOpen ? EditorWidgets::beginTable( row._label.c_str(),
-                                                                    {
-                                                                        EditorTableColumn::fixed( "Name", EditorWidth::px( EditorPx{ 150.0f }
-                                                                           ) ),
-                                                                        { "Value", ImGuiTableColumnFlags_WidthStretch }
+        ScopedEditorTable table = bOpen ? EditorWidgets::beginTable( row._label.c_str(),
+                                                                     {
+                                                                         EditorTableColumn::fixed( "Name", EditorWidth::px( EditorPx{ 150.0f }
+                                                                            ) ),
+                                                                         { "Value", ImGuiTableColumnFlags_WidthStretch }
         },
-                                                                    ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_Resizable )
-                                       : EditorTableScope{};
+                                                                     ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_Resizable )
+                                        : ScopedEditorTable{};
         _model.setRowHeight( row._rowID, ImGui::GetCursorScreenPos().y - startY );
         return table;
     }
@@ -435,9 +435,9 @@ namespace sw::editor
         _measureRowID = constant::invalid_index::kUint32;
     }
 
-    void EditorPropertyGrid::endTable( EditorTableScope& table )
+    void EditorPropertyGrid::endTable( ScopedEditorTable& table )
     {
-        table = EditorTableScope{}; // 표를 닫는다 — 아래 높이는 닫은 표의 사각형으로 잰다
+        table = ScopedEditorTable{}; // 표를 닫는다 — 아래 높이는 닫은 표의 사각형으로 잰다
         if ( _measureRowID != constant::invalid_index::kUint32 )
             _model.setRowHeight( _measureRowID, ImGui::GetItemRectMax().y - _measureStartY + ImGui::GetStyle().CellPadding.y );
         _measureRowID = constant::invalid_index::kUint32;
@@ -455,7 +455,7 @@ namespace sw::editor
         }
         beginTableRow( totalHeight );
         _skippedRowCount += endIndex - firstIndex;
-        if ( EditorAutomationMarks::isEnabled() )
+        if ( EditorAutomationTags::isEnabled() )
         {
             // 시나리오가 화면 밖 행의 표식을 찾으면 그 자리로 스크롤해 온다 — 이름 칸 · 값 칸 자리를 행마다 남긴다.
             const float32 nameMinX = ImGui::GetCursorScreenPos().x;
@@ -504,7 +504,7 @@ namespace sw::editor
         // 기본값과 다르면 이름 영역 끝에 되돌리기 버튼(언리얼의 노란 화살표)을 둔다. 기본값은 모델이 고른다(`PropertyGridViewModel::findDefaultInstance` — 프리팹 원형, CDO, 메타 텍스트 차례).
         if ( row._bModified != SW_FALSE )
         {
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Small, "##reset", false, SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EditorInspector", "ResetToDefaultTooltip" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Small, "##reset", false, SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EditorInspector", "ResetToDefaultTooltip" ) } ) )
             {
                 // 값을 통째로 바꾼다(컨테이너면 원소 자리도) — 이 행의 자식을 다 그린 뒤에 부른다.
                 _pendingEdit      = PendingRowEdit::ResetToDefault;
@@ -523,7 +523,7 @@ namespace sw::editor
 
     void EditorPropertyGrid::drawPropertyRowMenu( const PropertyValueRow& row )
     {
-        const EditorPopupScope popupScope = EditorInputGUI::beginItemContextMenu( "PropCtx" );
+        const ScopedEditorPopup popupScope = EditorInputGUI::beginItemContextMenu( "PropCtx" );
         if ( popupScope.isOpen() == false )
             return;
 
@@ -543,14 +543,14 @@ namespace sw::editor
         const string copyShortcut = findShortcutLabel( kActionCopyValue );
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "CopyValue" ), false, nullptr, EditorButtonShortcut::ofText( copyShortcut.c_str() ) } ) )
             copyRowValue( row );
-        EditorAutomationMarks::record( "inspector.menu.copyValue" );
+        EditorAutomationTags::record( "inspector.menu.copyValue" );
         // 타입 핸들은 선택기만이 입력 길이다. 그 밖은 클립보드 글이 그 칸 타입으로 읽힐 때만 켠다(R13 — 눌러도 아무 일 없는 항목을 켜 두지 않는다).
         const utf8*  pClipboard    = ImGui::GetClipboardText();
         const bool   bPasteAllowed = isPasteAllowed( row, pClipboard );
         const string pasteShortcut = findShortcutLabel( kActionPasteValue );
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "PasteValue" ), false, bPasteAllowed ? nullptr : "", EditorButtonShortcut::ofText( pasteShortcut.c_str() ) } ) )
             requestPaste( row, pClipboard );
-        EditorAutomationMarks::record( "inspector.menu.pasteValue" );
+        EditorAutomationTags::record( "inspector.menu.pasteValue" );
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "CopyPropertyName" ) } ) )
             ImGui::SetClipboardText( row._propName.c_str() );
         drawAssetRowMenuItems( row );
@@ -636,7 +636,7 @@ namespace sw::editor
         {
             drawKeyedElementRow( row );
             _listRowDisabledScope.push_back( EditorChrome::beginDisabled( false ) ); // 닫기가 행마다 하나씩 뺀다
-            _listOpenScope.push_back( OpenRowScope{ row._rowID, row._depth, 0 } );
+            _listOpenScope.push_back( ScopedOpenRow{ row._rowID, row._depth, 0 } );
             return;
         }
         switch ( row._child )
@@ -682,19 +682,19 @@ namespace sw::editor
         }
         else
         {
-            EditorChromeScope resetGroup = EditorWidgets::beginResetToDefaultGroup();
-            bTreeOpen                    = drawRowWidget( row );
-            bool       bHovered          = false;
-            const bool bResetRequested   = resetGroup.finishResetToDefaultGroup( canResetRow( row ), bHovered );
+            ScopedEditorChrome resetGroup = EditorWidgets::beginResetToDefaultGroup();
+            bTreeOpen                     = drawRowWidget( row );
+            bool       bHovered           = false;
+            const bool bResetRequested    = resetGroup.finishResetToDefaultGroup( canResetRow( row ), bHovered );
             handleRowPointer( row, bResetRequested, bHovered );
         }
         PropertyGridUndo::trackRow( _model, row._rowID, bActiveDrawnBefore );
-        _listOpenScope.push_back( OpenRowScope{ row._rowID, row._depth, static_cast<uint8>( bTreeOpen ? 1 : 0 ) } );
+        _listOpenScope.push_back( ScopedOpenRow{ row._rowID, row._depth, static_cast<uint8>( bTreeOpen ? 1 : 0 ) } );
     }
 
     void EditorPropertyGrid::closeRowScope()
     {
-        const OpenRowScope scope = _listOpenScope.back();
+        const ScopedOpenRow scope = _listOpenScope.back();
         _listOpenScope.pop_back();
         const PropertyValueRow& row = _viewState._listRow[scope._rowID];
         if ( scope._bTreeOpen != 0 )
@@ -756,7 +756,7 @@ namespace sw::editor
         if ( row._bOptional != SW_FALSE && row._bCanAddRemove != SW_FALSE )
         {
             bool bSet = row._elementCount != 0;
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##optionalSet", &bSet } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##optionalSet", &bSet } ) )
             {
                 _pendingEdit      = bSet ? PendingRowEdit::AddElement : PendingRowEdit::ClearElements;
                 _pendingEditRowID = row._rowID;
@@ -764,13 +764,13 @@ namespace sw::editor
             ImGui::SameLine();
         }
         {
-            EditorStyleScope headerColor;
+            ScopedEditorStyle headerColor;
             if ( bStruct )
                 headerColor.push( EditorStyleColor{ ImGuiCol_Header, SW_THEME_COLOR( "Base", "HeaderBg" ) } );
-            EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, row._valueText.c_str(), EditorTreeNodeFlags::SpanFullWidth, "##value" };
-            desc._setOpen            = bExpanded;
-            EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
-            bOpen                    = node.isOpen();
+            EditorTreeNodeDesc desc{ EditorTreeNodeKind::Node, row._valueText.c_str(), EditorTreeNodeFlags::SpanFullWidth, "##value" };
+            desc._setOpen             = bExpanded;
+            ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( desc );
+            bOpen                     = node.isOpen();
             if ( bOpen )
                 _listOpenNode.push_back( std::move( node ) ); // 자식 행을 다 그린 뒤 `closeRowScope` 가 뺀다
         }
@@ -782,12 +782,12 @@ namespace sw::editor
         const bool bCanResize    = row._bCanAddRemove != SW_FALSE && row._bOptional == SW_FALSE;
         if ( bOpenSequence && bCanResize )
         {
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Add" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "Add" ) } ) )
             {
                 _pendingEdit      = PendingRowEdit::AddElement;
                 _pendingEditRowID = row._rowID;
             }
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
             {
                 _pendingEdit      = PendingRowEdit::ClearElements;
                 _pendingEditRowID = row._rowID;
@@ -818,7 +818,7 @@ namespace sw::editor
         // 지우기는 행을 다 그린 뒤에 한다(뒤의 원소 행이 옛 자리를 그리지 않게).
         if ( row._bRemovable == SW_FALSE )
             return;
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "Close" ), false, nullptr, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_EDITOR_ICON( "Close" ), false, nullptr, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
         {
             _pendingEdit      = edit;
             _pendingEditRowID = row._parentRowID;
@@ -941,12 +941,12 @@ namespace sw::editor
     {
         if ( _model.hasActionFavorites() == false )
             return;
-        // 행마다 같은 아이콘이라 꺼진 별은 흐린 글자색, 켜진 별만 본문 색이다(`EditorButtonShape::RowStateIcon`, 강조색은 쓰지 않는다).
+        // 행마다 같은 아이콘이라 꺼진 별은 흐린 글자색, 켜진 별만 본문 색이다(`EditorButtonKind::RowStateIcon`, 강조색은 쓰지 않는다).
         const bool bFavorite = _model.isActionFavorite( *pTypeInfo, method );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::RowStateIcon, "##actionFavorite", bFavorite, SW_EDITOR_ICON( "Star" ), SW_LOCKEY( "EditorInspector", "RemoveFromActions" ),
+        if ( EditorWidgets::drawButton( { EditorButtonKind::RowStateIcon, "##actionFavorite", bFavorite, SW_EDITOR_ICON( "Star" ), SW_LOCKEY( "EditorInspector", "RemoveFromActions" ),
                                           SW_EDITOR_ICON( "Star" ), SW_LOCKEY( "EditorInspector", "AddToActions" ), false } ) )
             _model.toggleActionFavorite( *pTypeInfo, method );
-        EditorAutomationMarks::recordFormat( "inspector.method.favorite.%#", method._name.c_str() );
+        EditorAutomationTags::recordFormat( "inspector.method.favorite.%#", method._name.c_str() );
         ImGui::SameLine();
     }
 
@@ -998,7 +998,7 @@ namespace sw::editor
         {
             return SW_LOCKEYFORMAT( "EdFormat", "CallFailed", TextArgumentList().addText( "method", result._methodName ).addInteger( "failureCount", static_cast<int64>( result._failureCount ) ).addInteger( "targetCount", static_cast<int64>( result._targetCount ) ).addText( "reason", pReason ) );
         } ).c_str() );
-        EditorAutomationMarks::record( "inspector.method.callFailed" );
+        EditorAutomationTags::record( "inspector.method.callFailed" );
     }
 
     bool EditorPropertyGrid::isMethodListed( const FunctionInfo& method ) const
@@ -1023,7 +1023,7 @@ namespace sw::editor
         {
             // 강조색을 쓰지 않는다 — 앱 화면 규칙상 강조는 데이터 · 선택에만 둔다(전에는 패널 전용 파란 단추였다).
             {
-                const EditorIDScope idScope( method._hashName.c_str() );
+                const ScopedEditorID idScope( method._hashName.c_str() );
                 drawMethodFavoriteToggle( pTypeInfo, method );
                 const string_view labelView   = pLabelName;
                 const string&     buttonLabel = _mapRunLabel[Hash::compute( labelView, TextCase::Exact )].acquireByText( labelView, [labelView]
@@ -1032,13 +1032,13 @@ namespace sw::editor
                 } );
                 if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( buttonLabel.c_str(), EditorSize{ EditorWidth::fill(), EditorHeight::inherit() } ) ) )
                     _model.invokeMethod( method, {} );
-                EditorAutomationMarks::recordFormat( "inspector.method.run.%#", method._name.c_str() );
+                EditorAutomationTags::recordFormat( "inspector.method.run.%#", method._name.c_str() );
                 EditorWidgets::drawTooltip( bNetRole ? SW_LOCKEY( "EditorInspector", "NetRoleMethodRunsLocally" ) : method._metadata->getEditor()._tooltip.c_str() );
             }
             return;
         }
 
-        const EditorIDScope idScope( method._hashName.c_str() );
+        const ScopedEditorID idScope( method._hashName.c_str() );
         drawMethodFavoriteToggle( pTypeInfo, method );
         ImGui::Text( "%s (%s)", pLabelName,
                      method._returnTypeName.empty() ? "?" : method._returnTypeName.c_str() );
@@ -1074,15 +1074,15 @@ namespace sw::editor
         if ( bArgsOk == false )
         {
             {
-                const EditorChromeScope disabledScope = EditorChrome::beginDisabled();
-                EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Invoke" ) } );
+                const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled();
+                EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Invoke" ) } );
             }
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "UnsupportedFUNCTIONArgsInvokeSkipped" ) );
         }
         else
         {
-            const bool bInvoke = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Invoke" ) } );
-            EditorAutomationMarks::recordFormat( "inspector.method.invoke.%#", method._name.c_str() );
+            const bool bInvoke = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Invoke" ) } );
+            EditorAutomationTags::recordFormat( "inspector.method.invoke.%#", method._name.c_str() );
             if ( bInvoke )
                 _model.invokeMethod( method, PropertyGridBuiltinValue::makeMethodArgs( listSlot ) );
         }
@@ -1092,7 +1092,7 @@ namespace sw::editor
     {
         for ( uint32 paramIndex = 0; paramIndex < static_cast<uint32>( inoutListSlot.size() ); ++paramIndex )
         {
-            const EditorIDScope idScope( static_cast<int32>( paramIndex ) );
+            const ScopedEditorID idScope( static_cast<int32>( paramIndex ) );
             // 선언에 인자 이름이 있으면 그것을 쓰고, 없으면 순번을 쓴다.
             const FunctionParameterInfo&           parameter = method._listParameter[paramIndex];
             fixed_string<constant::buffer::kMax64> label;
@@ -1101,14 +1101,14 @@ namespace sw::editor
             else
                 formatTruncated( label, "%# (%#)", parameter._name.c_str(), parameter._typeName.c_str() );
             PropertyDrawerSubsystem::drawMethodArgumentSlot( label.c_str(), inoutListSlot[paramIndex], parameter, _model, _listMethodArgumentChoice, _methodArgumentTagCombo );
-            if ( EditorAutomationMarks::isEnabled() )
+            if ( EditorAutomationTags::isEnabled() )
             {
                 // 시나리오가 인자 입력란을 누른다(핸들 선택기의 콤보가 마지막 항목이다). 인자 레이블 글("mesh (ComponentHandle)")이 오른쪽에 붙어
                 // 좁은 창에서 위젯 사각형의 가운데가 레이블 글 위에 놓이므로 입력 칸만 표식으로 남긴다.
                 StringBuilder<constant::buffer::kMax256> argumentMarkBuilder;
                 argumentMarkBuilder.appendFormat( "inspector.method.arg.%#.%#", method._name.c_str(), paramIndex );
                 const string argumentMark = argumentMarkBuilder.toString();
-                EditorAutomationMarks::recordInputFrame( argumentMark.c_str() );
+                EditorAutomationTags::recordInputFrame( argumentMark.c_str() );
             }
         }
     }
@@ -1126,15 +1126,15 @@ namespace sw::editor
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Events" ) );
         pTypeInfo->forEachEvent( [this]( const EventInfo& event )
         {
-            const EditorIDScope idScope( event._name.c_str() );
-            const string        signature = PropertyGridLayout::formatParameterList( event._listParameter );
+            const ScopedEditorID idScope( event._name.c_str() );
+            const string         signature = PropertyGridLayout::formatParameterList( event._listParameter );
             ImGui::BulletText( "%s(%s)", event._name.c_str(), signature.c_str() );
             EditorWidgets::drawTooltip( event._metadata->getEditor()._tooltip.c_str() );
             ImGui::SameLine();
             ImGui::TextDisabled( "%s", _model.isEventBound( event ) ? SW_LOCKEY( "EditorInspector", "EventBound" ) : SW_LOCKEY( "EditorInspector", "EventUnbound" ) );
             if ( event.getParameterCount() == 0 )
             {
-                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Broadcast" ) } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "Broadcast" ) } ) )
                     _model.broadcastEvent( event );
             }
         } );

@@ -8,8 +8,8 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
-#include "Engine/Data/Asset/AssetLoadScope.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/ScopedAssetLoad.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
@@ -206,7 +206,7 @@ namespace sw
         // 색 공간 알림을 기다리던 중이면 지켜보기에서 먼저 뺀다. 다른 스레드의 묻기가 아래에서 놓는 텍스처를 읽지 않는다(`MaterialInstance` 소멸자와 같다).
         MaterialCache* const pCache = MaterialCache::findBound();
         if ( pCache != nullptr )
-            pCache->getCompletionWatch().unwatch( this );
+            pCache->getCompletionWatch().untrack( this );
         if ( _pRHIDevice != nullptr )
             releaseRHI( _pRHIDevice );
     }
@@ -231,8 +231,8 @@ namespace sw
         _assetIDHash = assetRelativePath.empty() ? 0u : Hash::compute( assetRelativePath, TextCase::IgnoreCase );
 
         // 못 읽은 머티리얼은 빈 값으로 올리지 않고 실패한다. 대신 그릴 것(마젠타 `missingmaterial`)은 부르는 쪽 한 곳이 정한다(`MeshComponent::resolveMaterialAsset`).
-        AssetLoadScope loadScope( kAssetType.getNameText(), assetRelativePath );
-        const bool     bLoaded = assetText.has_value() && loadAssetText( *assetText, assetID );
+        ScopedAssetLoad loadScope( kAssetType.getNameText(), assetRelativePath );
+        const bool      bLoaded = assetText.has_value() && loadAssetText( *assetText, assetID );
         if ( bLoaded == false )
         {
             SW_LOG_ERROR_ID( "Material.MaterialFileCouldNot", "Material file '%#' could not be loaded", assetRelativePath );
@@ -265,7 +265,7 @@ namespace sw
     {
         if ( pRHI == nullptr || engine::isEveryEngineSubsystemBound() == false )
             return true; // 엔진 서비스 없이 도는 도구 · 테스트는 텍스처를 풀지 않는다(텍스처 캐시가 없다)
-        // 빌린 장치는 빌리는 이 자리에서 적는다. 늦은 색 공간 알림의 표지 다시 담기(`syncTextureDisplaySignals`)와 인스턴스 덮어쓰기(`getRHIDevice`)가 이 값을 본다.
+        // 빌린 장치는 빌리는 이 자리에서 적는다. 늦은 색 공간 알림의 표지 다시 담기(`syncTextureDisplaySignals`)와 인스턴스 덮어쓰기(`findRHIDevice`)가 이 값을 본다.
         _pRHIDevice = pRHI;
 
         // DX12 · Vulkan 은 셰이더가 전역 bindless 인덱스로 힙 · 배열을 직접 읽는다. DX11 · GL 은 그게 안 되므로
@@ -308,7 +308,7 @@ namespace sw
             // 진짜 텍스처는 늘 워커가 읽는다. 캐시가 로드를 시작할 때 번호를 예약해 로드 중 텍스처(회색)를 가리키게 하고, 업로드가 끝나면 같은 번호를 진짜 텍스처로,
             // 실패하면 마젠타 체커로 다시 묶는다(R-6) — 그 번호를 한 번 받아 쥐면 된다(밉 올리기 · 핫 리로드도 같은 번호). 언리얼 · 유니티도 스트리밍이 끝날 때까지
             // 기본 텍스처를 그린다(초기화하는 스레드가 디스크를 기다리지 않는다).
-            TextureHandle      load = textures.request( prop._assetPath, ExecutionPlacement::Worker, TextureStreamingGroup::Streamable );
+            TextureHandle      load = textures.request( prop._assetPath, TaskExecutionThread::Worker, TextureStreamingGroup::Streamable );
             string             borrowedPath;
             RHITextureSRVIndex srv = load.isValid() ? load.getOperation()->getStableSRV() : kInvalidDescriptorIndex;
             if ( srv == kInvalidDescriptorIndex )
@@ -338,8 +338,8 @@ namespace sw
         MaterialCache* const pCache = MaterialCache::findBound();
         if ( _bAwaitingColorSpace != SW_FALSE && pCache != nullptr )
         {
-            pCache->getCompletionWatch().watch( this, []( void* pOwner )
-            { return static_cast<const Material*>( pOwner )->hasTextureAwaitingColorSpace() ? MaterialCompletionWatch::PollResult::Pending : MaterialCompletionWatch::PollResult::Complete; } );
+            pCache->getCompletionWatch().track( this, []( void* pOwner )
+            { return static_cast<const Material*>( pOwner )->hasTextureAwaitingColorSpace() ? MaterialPendingLoadTracker::PollResult::Pending : MaterialPendingLoadTracker::PollResult::Complete; } );
         }
         return true;
     }
@@ -810,10 +810,10 @@ namespace sw
 
     bool Material::resetParameterToDefault( hashed_string name )
     {
-        MaterialProperty* prop = findProperty( name );
-        if ( prop == nullptr )
+        MaterialProperty* pProp = findProperty( name );
+        if ( pProp == nullptr )
             return false;
-        return setParameter( name, prop->_defaultValue );
+        return setParameter( name, pProp->_defaultValue );
     }
 
     bool Material::packTextureIntoBuffer( const MaterialParameterHandle& handle, uint32 shaderTextureIndex, vector<uint8>& inoutBuffer ) const
@@ -832,20 +832,20 @@ namespace sw
 
     bool Material::setParameter( hashed_string name, string_view value )
     {
-        MaterialProperty* prop = findProperty( name );
-        if ( prop == nullptr )
+        MaterialProperty* pProp = findProperty( name );
+        if ( pProp == nullptr )
             return false;
         // 쓰지 못한 글(모르는 enum 이름 등)은 프로퍼티 값으로도 남기지 않는다 — 버퍼와 저장되는 값이 어긋나지 않게.
-        string previousValue = std::move( prop->_value );
-        prop->_value         = value;
-        if ( MaterialPacking::packPropertyIntoBuffer( *prop, _data._bytes ) == false )
+        string previousValue = std::move( pProp->_value );
+        pProp->_value        = value;
+        if ( MaterialPacking::packPropertyIntoBuffer( *pProp, _data._bytes ) == false )
         {
-            prop->_value = std::move( previousValue );
+            pProp->_value = std::move( previousValue );
             return false;
         }
         _bufferGeneration.bump( this );
 
-        if ( prop->_type == MaterialPropertyKind::Keyword || prop->_type == MaterialPropertyKind::Bool )
+        if ( pProp->_type == MaterialPropertyKind::Keyword || pProp->_type == MaterialPropertyKind::Bool )
             _defineCache.markChanged( this ); // 키워드 · 불 프로퍼티는 define 이다 — 이 머티리얼을 쓰는 칸이 해시를 다시 구한다
 
         return true;
@@ -1105,7 +1105,7 @@ namespace sw
         return loadComposed( assetText, assetID.view(), AssetComposeContext::forSchema( &MaterialXML::makeInheritanceSchema ).withAsset( assetID ) );
     }
 
-    bool Material::loadFromDiskFile( const AbsolutePath& diskPath )
+    bool Material::loadFromFile( const AbsolutePath& diskPath )
     {
         XMLDocument doc;
         if ( doc.loadFromFile( diskPath ) == false )

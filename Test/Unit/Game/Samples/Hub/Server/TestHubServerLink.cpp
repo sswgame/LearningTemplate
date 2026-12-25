@@ -183,7 +183,7 @@ SW_TEST_CASE( HubNetSessionTest, ServerAuthorityLoopReachesTheClient )
     HubLinkTestRig rig( 1 );
     SW_REQUIRE_TRUE( rig.startServer( rig._server ) );
     rig.run( rig._server, 0.5f );
-    const HubAvatarAgent& agent = rig._arrClient[0].getAgent();
+    const HubPlayerController& agent = rig._arrClient[0].getPlayerController();
     SW_REQUIRE_TRUE( agent._avatarID != 0u );
     SW_EXPECT_EQUAL( 1, agent._shownLevel );
     SW_EXPECT_EQUAL( 1, rig._server.getOnlineCount() );
@@ -280,7 +280,7 @@ SW_TEST_CASE( HubNetSessionTest, ProfilesReachTheStoreBeforeItStops )
                                              SW_DELEGATE_LAMBDA( HubServiceStoreSource, [&pStore]() -> ServiceStore*
     { return pStore; } ) ) );
     rig.run( rig._server, 0.5f );
-    const uint32 avatarID = rig._arrClient[0].getAgent()._avatarID;
+    const uint32 avatarID = rig._arrClient[0].getPlayerController()._avatarID;
     SW_REQUIRE_TRUE( avatarID != 0u );
     rig.defeat( rig._server, 0, kNearCreatureID ); // 진행이 바뀌었다 — 자동 저장 전이다
     rig._server.flushProfiles();
@@ -420,8 +420,8 @@ SW_TEST_CASE( HubNetSessionTest, PartyIsServerAuthoritative )
     HubLinkTestRig rig( 2 );
     SW_REQUIRE_TRUE( rig.startServer( rig._server ) );
     rig.run( rig._server, 0.5f );
-    const HubAvatarAgent& leader = rig._arrClient[0].getAgent();
-    const HubAvatarAgent& member = rig._arrClient[1].getAgent();
+    const HubPlayerController& leader = rig._arrClient[0].getPlayerController();
+    const HubPlayerController& member = rig._arrClient[1].getPlayerController();
     SW_REQUIRE_TRUE( leader._avatarID != 0u && member._avatarID != 0u );
 
     SW_EXPECT_NOT_EQUAL( 0u, rig._arrClient[0].callServerFunction( "inviteToParty", { ReflectedValue::make( member._avatarID ) } ) );
@@ -450,7 +450,7 @@ SW_TEST_CASE( HubNetSessionTest, CraftedTargetsAreDisconnected )
     HubLinkTestRig rig( 1 );
     SW_REQUIRE_TRUE( rig.startServer( rig._server ) );
     rig.run( rig._server, 0.5f );
-    SW_REQUIRE_TRUE( rig._arrClient[0].getAgent()._avatarID != 0u );
+    SW_REQUIRE_TRUE( rig._arrClient[0].getPlayerController()._avatarID != 0u );
     const int32 connectionID = rig.getConnectionID( 0 ); // 끊긴 뒤에는 클라이언트 번호가 없다 — 끊기 전에 뜬다
     SW_REQUIRE_TRUE( rig._cluster.getServer().getConnectionState( connectionID ) == NetConnectionState::Connected );
     SW_EXPECT_LOG( "RemoteCall.ValidationFailed" );
@@ -472,7 +472,7 @@ SW_TEST_CASE( HubNetSessionTest, ProgressSurvivesReconnectAndServerRestart )
     SW_REQUIRE_TRUE( rig.startServer( rig._server ) );
     rig.run( rig._server, 0.5f );
     rig.defeat( rig._server, 0, kNearCreatureID );
-    const HubAvatarAgent& agent = rig._arrClient[0].getAgent();
+    const HubPlayerController& agent = rig._arrClient[0].getPlayerController();
     SW_REQUIRE_EQUAL( 60, agent._shownExperience );
     const uint32 firstAvatarID = agent._avatarID;
 

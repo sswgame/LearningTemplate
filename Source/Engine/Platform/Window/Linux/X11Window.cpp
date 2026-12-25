@@ -217,7 +217,7 @@ namespace sw
             static constexpr Duration kReplyTimeout = Duration::fromMilliseconds( 500 );
 
             /** @brief 뿌리 창에 `_NET_SUPPORTING_WM_CHECK`(EWMH 창 관리자가 적는 창 ID)가 있으면 true 입니다. 없으면(Xvfb) 창 관리자에게 하는 요청은 성공해도 아무 일도 없다. */
-            static bool hasEwmhWindowManager( Display* pDisplay, Window root )
+            static bool hasEWMHWindowManager( Display* pDisplay, Window root )
             {
                 const X11Property read( pDisplay, root, XInternAtom( pDisplay, "_NET_SUPPORTING_WM_CHECK", 0 ), 1, false, XA_WINDOW );
                 return read._result == 0 && read._type == XA_WINDOW && read._itemCount == 1;
@@ -414,7 +414,7 @@ namespace sw
         if ( _pX11Display == nullptr )
             return false;
         Display* pDisplay = static_cast<Display*>( _pX11Display );
-        return X11FrameExtentsInternal::hasEwmhWindowManager( pDisplay, DefaultRootWindow( pDisplay ) );
+        return X11FrameExtentsInternal::hasEWMHWindowManager( pDisplay, DefaultRootWindow( pDisplay ) );
     }
 
     bool X11Window::setMinimized( bool bMinimized )
@@ -486,7 +486,7 @@ namespace sw
         Display*     pDisplay = static_cast<Display*>( _pX11Display );
         const Window win      = static_cast<Window>( _x11Window );
         const Window root     = DefaultRootWindow( pDisplay );
-        if ( Internal::hasEwmhWindowManager( pDisplay, root ) == false )
+        if ( Internal::hasEWMHWindowManager( pDisplay, root ) == false )
             return true; // 창 관리자가 없으면 틀도 없다(Xvfb 등) - 두께는 0 이다
         const Atom frameExtents = XInternAtom( pDisplay, "_NET_FRAME_EXTENTS", 0 );
         if ( Internal::readFrameExtents( pDisplay, win, frameExtents, outExtents ) )

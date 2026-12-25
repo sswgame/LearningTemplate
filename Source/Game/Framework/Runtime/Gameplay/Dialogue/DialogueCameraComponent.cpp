@@ -97,7 +97,7 @@ namespace sw
         forward._y     = 0.0f;
         if ( forward.dot( forward ) <= MathUtil::kLooseEpsilon )
             return false;
-        forward      = forward.normalize();
+        forward      = forward.normalized();
         float3 right = float3{ 0.0f, 1.0f, 0.0f }.cross( forward );
         if ( right.dot( inoutSide ) < 0.0f )
             right = right * -1.0f;

@@ -191,7 +191,7 @@ namespace sw
         }
 
         /**
-         * @brief 이미 걸린 객체 @p object 를 인터페이스 @p TInterface 로도 찾게 합니다(예: `EditorPanelRegistrySubsystem` 를 `IEditorPanelSubsystem` 로).
+         * @brief 이미 걸린 객체 @p object 를 인터페이스 @p TInterface 로도 찾게 합니다(예: `EditorPanelCollectionSubsystem` 를 `IEditorPanelSubsystem` 로).
          * @return 그 인터페이스가 이미 걸려 있으면 false 입니다.
          */
         template <class TInterface, class TObject>
@@ -328,7 +328,7 @@ namespace sw
 
         /**
          * @brief @p dependent 가 @p dependency 에 기댄다고 적습니다. 다음 정렬이 서브시스템이 선언한 의존(`getSubsystemDependencies`)에 이 간선을 더한다.
-         * @details 엔진 서브시스템 공장이 다른 서브시스템을 받아 만들면(`engine::EngineSubsystemFactoryScope::get`) 그 사실을 여기 적는다. 받은 것이 먼저 서고 늦게 내리며,
+         * @details 엔진 서브시스템 공장이 다른 서브시스템을 받아 만들면(`engine::ScopedEngineSubsystemFactory::get`) 그 사실을 여기 적는다. 받은 것이 먼저 서고 늦게 내리며,
          *          교체(`shutdownDependents`)도 따라 내린다(언리얼 `InitializeDependency`). 둘 중 하나라도 이 컬렉션이 소유한 서브시스템이 아니거나 둘이 같으면 멈춘다.
          */
         void addDependency( const Subsystem& dependent, const Subsystem& dependency );
@@ -418,18 +418,18 @@ namespace sw
         static void recordInitializeLookup( const Subsystem& target );
 
         /**
-         * @class HostedCommandletScope
+         * @class ScopedHostedCommandlet
          * @brief 초기화 안에서 그 서브시스템의 것이 아닌 일(단위 테스트 실행 · 쿠킹 같은 헤드리스 작업)을 도는 동안 초기화 조회 기록을 내려 둡니다. 소멸이 되돌립니다.
          * @details 그 일의 조회는 초기화하는 서브시스템의 의존이 아니다. 언리얼 커맨드릿처럼 엔진을 빌려 쓰는 다른 프로그램이다. 기록을 그대로 두면 테스트 본문이
          *          찾은 서브시스템(UI 등)이 `Headless` 의 빠진 의존으로 잡혀 기동이 졌다. 작업을 엔진 초기화 뒤로 옮기는 것이 상용 구조지만, 작업이 기동 단계 사이(의존 뒤 · 피의존 앞)에 서야 하는 지금은 이 경계로 가른다.
          */
-        class HostedCommandletScope
+        class ScopedHostedCommandlet
         {
         public:
-            HostedCommandletScope();
-            ~HostedCommandletScope();
-            HostedCommandletScope( const HostedCommandletScope& )            = delete;
-            HostedCommandletScope& operator=( const HostedCommandletScope& ) = delete;
+            ScopedHostedCommandlet();
+            ~ScopedHostedCommandlet();
+            ScopedHostedCommandlet( const ScopedHostedCommandlet& )            = delete;
+            ScopedHostedCommandlet& operator=( const ScopedHostedCommandlet& ) = delete;
 
         private:
             void* _pSaved; ///< 내려 둔 프레임(`SubsystemCollection.cpp` 의 내부 형식이라 헤더에 드러내지 않는다)
@@ -461,7 +461,7 @@ namespace sw
         };
 
         /** @brief 매단 자식 컬렉션 하나입니다(이 컬렉션이 소유한다). */
-        struct MountedScope
+        struct ScopedMount
         {
             string                          _name;  ///< 매단 이름(모듈 이름)
             unique_ptr<SubsystemCollection> _scope; ///< 자식 컬렉션
@@ -511,7 +511,7 @@ namespace sw
         /// @brief 조회 칸(소유 · 빌림)입니다. 범위 대부분(호스트 · 모듈 · 키트)은 칸이 열 몇 개라 인라인에 든다(언리얼 `TInlineAllocator` 자리). 기동 뒤에 칸을 빌려 걸고
         ///        풀어도(시나리오 재생기) 힙 저장소가 새로 자라지 않는다. 힙이면 그 저장소가 허물어도 남는 빌린 칸과 함께 종료 누수 보고에 찍혔다.
         small_vector<Entry, 16>  _listEntry;
-        vector<MountedScope>     _listMounted;        ///< 매단 자식 컬렉션(매단 순서)
+        vector<ScopedMount>      _listMounted;        ///< 매단 자식 컬렉션(매단 순서)
         const ISubsystemLocator* _pParent;            ///< 상위 범위(없으면 nullptr)
         uint8                    _bSorted        : 1; ///< 마지막 추가 뒤에 정렬했는가
         uint8                    _bTimingEnabled : 1; ///< 기동 · 종료 시간을 재는가(`setTimingEnabled`)

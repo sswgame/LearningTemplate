@@ -12,7 +12,7 @@ namespace sw
 {
     namespace
     {
-        struct CharacterTraversalInternal
+        struct CharacterTraversalDefInternal
         {
             /** @brief 벽으로 보는 법선의 위 성분 상한 · 디딜 면으로 보는 하한입니다. */
             static constexpr float32 kMaxWallNormalY  = 0.3f;
@@ -477,7 +477,7 @@ namespace sw
             }
 
             /** @brief 딛은 땅이 미끄럼 재질이고 충분히 가파르면 그 마찰 배율을 냅니다. */
-            [[nodiscard]] static bool tryFindSlipFriction( const CharacterTraversalDef& tuning, const float3& normal, const hashed_string& surface, float32& outScale )
+            [[nodiscard]] static bool tryGetSlipFriction( const CharacterTraversalDef& tuning, const float3& normal, const hashed_string& surface, float32& outScale )
             {
                 if ( normal._y > MathUtil::cos( tuning._slipSlopeAngle ) )
                     return false;
@@ -506,7 +506,7 @@ namespace sw
                 hashed_string                surface{};
                 const float3                 normal = readGroundNormal( context, surface );
                 float32                      slipScale{ 1.0f };
-                const bool                   bOnSlip  = tryFindSlipFriction( tuning, normal, surface, slipScale );
+                const bool                   bOnSlip  = tryGetSlipFriction( tuning, normal, surface, slipScale );
                 const float32                drag     = tuning._slideFriction * slipScale * context._body._friction * context._deltaTime;
                 const float3                 slowed   = slowDown( flatten( context._state._velocity ), drag );
                 float3                       velocity = applySlope( context, slowed, normal, 1.0f );
@@ -726,7 +726,7 @@ namespace sw
                     return;
                 }
                 const float2 steer{ context._input._worldMove._x, context._input._worldMove._z };
-                const float3 target   = SkydiveBody::computeVelocity( tuning._skydive, steer, bFreeFall ? SkydiveStage::FreeFall : SkydiveStage::Parachute );
+                const float3 target   = SkydiveBody::computeVelocity( tuning._skydive, steer, bFreeFall ? SkydivePhase::FreeFall : SkydivePhase::Parachute );
                 float3       velocity = float3::lerp( state._velocity, target + context._body._wind, MathUtil::saturate( kSkydiveResponse * context._deltaTime ) );
                 velocity              = clipAgainstWall( context, velocity );
                 drive( context, velocity );
@@ -845,7 +845,7 @@ namespace sw
                     hashed_string surface{};
                     const float3  normal = readGroundNormal( context, surface );
                     float32       slipScale{ 1.0f };
-                    if ( tryFindSlipFriction( tuning, normal, surface, slipScale ) )
+                    if ( tryGetSlipFriction( tuning, normal, surface, slipScale ) )
                     {
                         state.enter( TraversalMode::Slide );
                         drive( context, flat );
@@ -897,7 +897,7 @@ namespace sw
     float32 AeroDef::computeLiftAcceleration( float32 speed, float32 liftScale, float32 gravity ) const
     {
         const float32 stall = _stallSpeed > 0.0f ? MathUtil::saturate( speed / _stallSpeed ) : 1.0f;
-        return MathUtil::min( _liftCoefficient * speed * speed * liftScale * stall, gravity * CharacterTraversalInternal::kMaxLiftGravityRatio );
+        return MathUtil::min( _liftCoefficient * speed * speed * liftScale * stall, gravity * CharacterTraversalDefInternal::kMaxLiftGravityRatio );
     }
 
     const hashed_string& TraversalContacts::getLeftHandTarget()
@@ -947,7 +947,7 @@ namespace sw
     TraversalOutput CharacterTraversalDef::step( const ITraversalWorld& world, const TraversalInput& input, const TraversalBody& body, CharacterTraversalState& inoutState,
                                                  float32 deltaTime ) const
     {
-        using Internal = CharacterTraversalInternal;
+        using Internal = CharacterTraversalDefInternal;
         TraversalOutput output;
         output._facingYaw = body._facingYaw;
         if ( deltaTime <= 0.0f )
@@ -1061,7 +1061,7 @@ namespace sw
 
     TraversalContacts CharacterTraversalDef::computeContacts( const CharacterTraversalState& state, const float3& feet, float32 facingYaw ) const
     {
-        using Internal = CharacterTraversalInternal;
+        using Internal = CharacterTraversalDefInternal;
         TraversalContacts contacts;
         const float3      right    = Internal::makeRight( facingYaw );
         const float3      forward  = Internal::makeForward( facingYaw );
@@ -1107,7 +1107,7 @@ namespace sw
             {
                 // 두 발은 딛은 경사를 따라 놓는다. 높이는 발 디딤이 올린 만큼이라 IK 가 다시 내리지 않는다.
                 const float3       slope     = forward - state._normal * forward.dot( state._normal );
-                const float3       along     = slope.getLengthSquared() > MathUtil::kEpsilon ? slope.normalize() : forward;
+                const float3       along     = slope.getLengthSquared() > MathUtil::kEpsilon ? slope.normalized() : forward;
                 const RideGearDef& gear      = getRideGear( state._gearIndex );
                 const float3       footShift = along * gear._stanceLength + right * gear._stanceWidth;
                 setFeet( feet + Internal::makeUp( gear._footLift ), footShift );

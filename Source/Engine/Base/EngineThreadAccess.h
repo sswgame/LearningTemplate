@@ -2,7 +2,7 @@
  * @file EngineThreadAccess.h
  * @brief 엔진 코드가 스레드 · 작업 풀에 닿는 길입니다. 스레드 주인이 스레드 열쇠(`ThreadCreationKey`)를 받는 곳(`EngineThreadAccess`)과 포크-조인 병렬 도우미(`engine::parallelFor`)를 둔다.
  * @details Core 의 열쇠는 이 형식을 모르고 `KeyIssuer<ThreadCreationKey>` 만 친구로 받는다. 엔진의 어느 클래스가 스레드를 만드는지는 아래 친구 목록이 정한다.
- *          엔진 주인을 더하거나 뺄 때 Core 헤더를 고치지 않는다(`EditorThreadAccess` 와 같은 꼴).
+ *          엔진 주인을 더하거나 뺄 때 Core 헤더를 고치지 않는다(`EditorThreadKeyIssuer` 와 같은 꼴).
  *          그 밖의 병렬 일은 스레드를 만들지 않고 작업 풀에 맡긴다. 서비스가 연결돼 있으면 잡으로, 아니면 현재 스레드에서 돌린다.
  */
 #pragma once

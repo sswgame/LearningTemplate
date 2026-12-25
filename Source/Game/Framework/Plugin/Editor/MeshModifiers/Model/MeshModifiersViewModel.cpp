@@ -10,7 +10,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/DeformableModifier.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/GroupModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/WorldWarpModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
@@ -45,7 +45,7 @@ namespace sw::editor
         _bLeaveRequested = SW_FALSE;
     }
 
-    MeshModifierStack& MeshModifiersViewModel::resolveNestedStack( DeformableModifier& root )
+    MeshModifierStack& MeshModifiersViewModel::resolveNestedStack( GroupModifier& root )
     {
         clearNestedRequest();
         if ( _nestedRootID != root.getInstanceID() )
@@ -57,8 +57,8 @@ namespace sw::editor
         // 보여 줄 스택 = 경로가 가리키는 묶음의 하위 스택(빈 경로면 고른 묶음 자신의 하위 스택). 경로가 무효가 되면 처음으로
         if ( _listNestedPath.empty() )
             return root.getStack();
-        MeshModifier*       pOwner = DeformableModifier::findByPath( root.getStack(), _listNestedPath );
-        DeformableModifier* pGroup = pOwner != nullptr ? pOwner->asDeformable() : nullptr;
+        MeshModifier*  pOwner = GroupModifier::findByPath( root.getStack(), _listNestedPath );
+        GroupModifier* pGroup = pOwner != nullptr ? pOwner->asGroup() : nullptr;
         if ( pGroup != nullptr )
             return pGroup->getStack();
         resetNestedPath();

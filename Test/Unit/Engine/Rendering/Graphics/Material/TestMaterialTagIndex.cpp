@@ -134,10 +134,10 @@ SW_TEST_CASE( MaterialTagIndexTest, SourceIndexWalksTheWholeDomain )
     const AssetGUID           plain  = AssetGUID::create();
     const AbsolutePath nestedPath = domain.makeDiskPath( "materials/sub/nested.material" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( nestedPath, MaterialTagIndexTestUtil::makeMaterialXML( true ) ).has_value() );
-    SW_REQUIRE_TRUE( AssetMeta::saveBeside( nestedPath, nested ) );
+    SW_REQUIRE_TRUE( AssetMeta::saveSidecar( nestedPath, nested ) );
     const AbsolutePath plainPath = domain.makeDiskPath( "materials/plain.material" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( plainPath, MaterialTagIndexTestUtil::makeMaterialXML( false ) ).has_value() );
-    SW_REQUIRE_TRUE( AssetMeta::saveBeside( plainPath, plain ) );
+    SW_REQUIRE_TRUE( AssetMeta::saveSidecar( plainPath, plain ) );
 
     const expected<MaterialTagIndex> index = MaterialTagIndex::loadMounted( { test::ScopedScratchDomain::kDomain } );
     SW_REQUIRE_TRUE( index.has_value() );

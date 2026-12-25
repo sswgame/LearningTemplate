@@ -19,7 +19,7 @@
 
 #include "Game/Framework/Client/Appearance/WardrobeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
-#include "Game/Framework/Runtime/Base/Save/SaveLock.h"
+#include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
@@ -142,7 +142,7 @@ namespace sw
         }
         addMarkRows( *pRows, *pAppearance );
         refreshEnabled();
-        _saveBlock = game::getSubsystem<SaveLock>().block( hashed_string( "customization" ) );
+        _saveBlock = game::getSubsystem<SaveBlockList>().block( hashed_string( "customization" ) );
         return true;
     }
 

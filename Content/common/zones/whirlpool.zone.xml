@@ -4,19 +4,19 @@
 -->
 <ZoneProfile>
 	<_listModule>
-		<ZoneModuleDef _name="swirl" _kind="PhysicsField">
+		<ZoneBehaviorDef _name="swirl" _kind="PhysicsField">
 			<_listParam>
 				<ZoneParamDef _name="direction" _value="Swirl" />
 				<ZoneParamDef _name="strength" _value="6 * zoneDepth01" />
 				<ZoneParamDef _name="drag" _value="0.5" />
 				<ZoneParamDef _name="fluidDensity" _value="1" />
 			</_listParam>
-		</ZoneModuleDef>
-		<ZoneModuleDef _name="suck" _kind="PhysicsField">
+		</ZoneBehaviorDef>
+		<ZoneBehaviorDef _name="suck" _kind="PhysicsField">
 			<_listParam>
 				<ZoneParamDef _name="direction" _value="ToCenter" />
 				<ZoneParamDef _name="strength" _value="10 * zoneDepth01 * zoneDepth01" />
 			</_listParam>
-		</ZoneModuleDef>
+		</ZoneBehaviorDef>
 	</_listModule>
 </ZoneProfile>

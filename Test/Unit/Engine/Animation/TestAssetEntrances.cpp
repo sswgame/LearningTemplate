@@ -22,7 +22,7 @@
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/World/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileMapData.h"
 #include "Engine/Rendering/Visual/MeshLODSettings.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -166,7 +166,7 @@ SW_TEST_CASE( AssetEntranceTest, TileMapLoadRecordsTheComposition )
     tileMapXML.appendFormat( R"(<TileMap width="2" height="1">%#</TileMap>)", Util::kWhen );
     Util::write( domain, "a.tilemap.xml", tileMapXML.view() );
     const AssetID  tileMapID = ScopedScratchDomain::makeID( "a.tilemap.xml" );
-    TileMapXMLData tileMap;
+    TileMapData tileMap;
     SW_REQUIRE_TRUE( tileMap.load( tileMapID ) );
     SW_EXPECT_EQUAL( 2, tileMap._width );
     SW_EXPECT_TRUE( Util::isRecorded( tileMapID ) );
@@ -182,7 +182,7 @@ SW_TEST_CASE( AssetEntranceTest, UnmountingTheDomainForgetsItsRecords )
         StringBuilder<constant::buffer::kMax256> tileMapXML;
         tileMapXML.appendFormat( R"(<TileMap width="2" height="1">%#</TileMap>)", Util::kWhen );
         Util::write( domain, "forget.tilemap.xml", tileMapXML.view() );
-        TileMapXMLData tileMap;
+        TileMapData tileMap;
         SW_REQUIRE_TRUE( tileMap.load( tileMapID ) );
         SW_REQUIRE_TRUE( Util::isRecorded( tileMapID ) );
     }
@@ -228,7 +228,7 @@ SW_TEST_CASE( AssetEntranceTest, SceneKeepsItsBaseIDThroughTheRule )
 {
     const ScopedScratchDomain   domain;
     const test::ScopedAssetTags scope{ Util::makeTags() };
-    Util::write( domain, "base.scene.xml", Util::makeScene( "Base", "<entities />" ) );
+    Util::write( domain, "base.scene.xml", Util::makeScene( "Base", "<gameObjects />" ) );
     const string                             baseID = ScopedScratchDomain::makeID( "base.scene.xml" ).str();
     StringBuilder<constant::buffer::kMax256> sceneXML;
     sceneXML.appendFormat( R"(<Scene _base="%#" name="Child" />)", baseID );

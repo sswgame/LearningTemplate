@@ -111,7 +111,7 @@ namespace sw
          * @brief 즉시 이펙트나 주기 이펙트가 base 를 바꾼 직후에 불립니다(언리얼의 `PostGameplayEffectExecute` 에 해당). 메타 어트리뷰트를 다른 어트리뷰트로 옮길 때 씁니다.
          * @details 여기서 다른 어트리뷰트를 바꿔도 된다(`getOwningAbilitySystem()->setAttributeBaseValue`).
          */
-        virtual void postGameplayEffectExecute( const AttributeModCallbackData& data );
+        virtual void postEffectExecute( const AttributeModCallbackData& data );
         /**
          * @brief 즉사(`AbilitySystemComponent::applyFatalDamage` — 지역의 삼켜짐 · 용암 · 구덩이)가 체력을 0 으로 쓴 직후에 불립니다. 체력을 가진 세트가 쓰러짐 규칙을 낸다.
          * @details 피해 메타 어트리뷰트를 지나지 않는 쓰러짐이라 따로 훅을 둔다 — 세트마다 쓰러짐 처리(태그 · 이벤트)가 한 곳에 있게 한다. 기본 구현은 아무것도 하지 않는다.

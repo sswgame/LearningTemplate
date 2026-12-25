@@ -26,7 +26,7 @@ namespace
         /** @brief 인코딩했다 푼 방향이 원래 방향에서 벗어난 정도(두 단위 벡터 사이의 거리 ≈ 작은 각도)입니다. */
         static float32 measureError( const float3& direction )
         {
-            const float3 unit    = direction.normalize();
+            const float3 unit    = direction.normalized();
             const float3 decoded = OctahedralNormal::fromNormal( unit ).toNormal();
             return ( decoded - unit ).getLength();
         }
@@ -53,7 +53,7 @@ namespace
                 normal._x = foldedX;
                 normal._y = foldedY;
             }
-            return normal.normalize();
+            return normal.normalized();
         }
     };
 } // namespace

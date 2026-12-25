@@ -47,7 +47,7 @@ namespace sw
         return static_cast<uint16>( _listOwnerName.size() );
     }
 
-    bool LandRegistry::claimRect( uint16 owner, int32 minX, int32 minY, int32 maxX, int32 maxY, LandClaim claim )
+    bool LandRegistry::claimRect( uint16 owner, int32 minX, int32 minY, int32 maxX, int32 maxY, LandTraversal claim )
     {
         const bool bValid = owner != kNoOwner && owner <= _listOwnerName.size() && minX <= maxX && minY <= maxY && _topology.isInside( minX, minY ) &&
                             _topology.isInside( maxX, maxY );
@@ -67,7 +67,7 @@ namespace sw
             {
                 Cell& cell      = _listCell[static_cast<size_t>( _topology.toIndex( x, y ) )];
                 cell._owner     = owner;
-                cell._bBlocking = claim == LandClaim::Blocking ? SW_TRUE : SW_FALSE;
+                cell._bBlocking = claim == LandTraversal::Blocking ? SW_TRUE : SW_FALSE;
             }
         }
         ++_revision;
@@ -98,7 +98,7 @@ namespace sw
             ++_revision;
     }
 
-    bool LandRegistry::claimWorldRect( uint16 owner, const AbsolutePosition& center, const float3& size, LandClaim claim )
+    bool LandRegistry::claimWorldRect( uint16 owner, const AbsolutePosition& center, const float3& size, LandTraversal claim )
     {
         int2 minCell;
         int2 maxCell;
@@ -174,10 +174,10 @@ namespace sw
             io.value( ownerName );
             if ( io.isReading() )
             {
-                if ( io.isOk() == false || io.check( ownerName.empty() == false ) == false )
+                if ( io.isOk() == false || io.validate( ownerName.empty() == false ) == false )
                     return;
                 const uint16 owner = registerOwner( ownerName );
-                if ( io.check( owner != kNoOwner ) == false )
+                if ( io.validate( owner != kNoOwner ) == false )
                     return;
                 listOwnerMap.push_back( owner );
             }
@@ -193,7 +193,7 @@ namespace sw
             cellIO.value( bBlocking );
             if ( cellIO.isWriting() )
                 return;
-            if ( cellIO.check( savedOwner <= ownerCount && bBlocking <= SW_TRUE ) == false )
+            if ( cellIO.validate( savedOwner <= ownerCount && bBlocking <= SW_TRUE ) == false )
                 return;
             cell._owner     = savedOwner == kNoOwner ? kNoOwner : listOwnerMap[static_cast<size_t>( savedOwner - 1 )];
             cell._bBlocking = savedOwner == kNoOwner ? SW_FALSE : bBlocking;

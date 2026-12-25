@@ -3,7 +3,7 @@
 #include "Dev/Engine/World/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
 
 #include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
@@ -39,7 +39,7 @@ namespace sw::editor
                     const uint32       stepIndex = context.getStepIndex();
                     if ( context.expect( pManager != nullptr, "no active scene" ) == false )
                         return test::TestStep::Done;
-                    MapCheckPanel* pPanel = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<MapCheckPanel>();
+                    MapCheckPanel* pPanel = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<MapCheckPanel>();
                     if ( context.expect( pPanel != nullptr, "no map check panel" ) == false )
                         return test::TestStep::Done;
 
@@ -56,7 +56,7 @@ namespace sw::editor
                         issue._severity    = LogLevel::Error;
                         pManager->getSubsystem<SceneValidationIssuesSubsystem>().replaceIssues( probe._objectID, { issue } );
                         editor::getMainSceneSelection().clearObjectSelection();
-                        (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( MapCheckPanel::kPanelID, true );
+                        (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( MapCheckPanel::kPanelID, true );
                         editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( MapCheckPanel::kPanelID );
                         return test::TestStep::WaitStable; // 패널이 열리고 줄을 다시 만든다
                     }
@@ -77,7 +77,7 @@ namespace sw::editor
                     GameObject* pObject = pManager->findGameObjectByID( probe._objectID );
                     if ( pObject != nullptr )
                         pManager->destroyGameObject( pObject );
-                    (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( MapCheckPanel::kPanelID, false );
+                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( MapCheckPanel::kPanelID, false );
                     return test::TestStep::Done;
                 }
 
@@ -106,7 +106,7 @@ namespace sw::editor
                         probe._objectID              = pObject->getObjectID();
                         PointLightComponent* pFirst  = pObject->addComponent<PointLightComponent>();
                         PointLightComponent* pSecond = pObject->addComponent<PointLightComponent>();
-                        const bool           bBoth   = pFirst != nullptr && pSecond != nullptr && pFirst->findCachedTypeInfo() != nullptr;
+                        const bool           bBoth   = pFirst != nullptr && pSecond != nullptr && pFirst->getCachedTypeInfo() != nullptr;
                         if ( context.expect( bBoth, "could not add two point lights" ) == false )
                         {
                             pManager->destroyGameObject( pObject );
@@ -117,7 +117,7 @@ namespace sw::editor
                         probe._firstRadius = pFirst->getRadius();
                         ValidationIssue issue{};
                         issue._message           = "self test fix";
-                        issue._typeName          = pFirst->findCachedTypeInfo()->_fullyQualifiedName;
+                        issue._typeName          = pFirst->getCachedTypeInfo()->_fullyQualifiedName;
                         issue._sourceID          = probe._objectID;
                         issue._componentID       = probe._secondID;
                         issue._fix._propertyName = hashed_string( "_radius" );

@@ -90,10 +90,10 @@ namespace sw
         }
 
         /** @brief 앞 컬링 디스패치가 쓴 간접 인자 · 가시 목록을 다음 디스패치가 읽게 기다립니다(같은 UAV 상태라 전이로는 알 수 없는 의존 — 선언한 UAV 핸들의 배리어). */
-        void waitCullBuffers( const RenderGraphPassContext& graphContext )
+        void barrierCullBuffers( const RenderGraphPassContext& graphContext )
         {
-            graphContext.uavBarrier( ViewGraphResource::cullArgs(), 0 );
-            graphContext.uavBarrier( ViewGraphResource::cullVisibleInstances(), 0 );
+            graphContext.uavBarrier( ViewGraphResource::getCullArgs(), 0 );
+            graphContext.uavBarrier( ViewGraphResource::getCullVisibleInstances(), 0 );
         }
 
         /**
@@ -113,9 +113,9 @@ namespace sw
             static const hashed_string& probeHistory() { return names()._probeHistory; }
             static const hashed_string& canvasMarkers() { return names()._canvasMarkers; }
             /** @brief 뷰마다 지난 프레임 장면 깊이(첨부) — 깊이 히스토리 패스가 셰이더 읽기로 읽는다. */
-            static const RenderGraphTextureSRV& previousSceneDepth() { return names()._previousSceneDepth; }
+            static const RenderGraphTextureSRV& getPreviousSceneDepth() { return names()._previousSceneDepth; }
             /** @brief 지난 프레임의 비 가림 맵 깊이 — 깊이 히스토리 패스가 셰이더 읽기로 읽는다. 셰이더 읽기에서 시작해 장면 깊이(깊이 쓰기)와 이름을 나눈다(그래프는 이름마다 상태 하나). */
-            static const RenderGraphTextureSRV& rainOcclusionDepth() { return names()._rainOcclusionDepth; }
+            static const RenderGraphTextureSRV& getRainOcclusionDepth() { return names()._rainOcclusionDepth; }
 
         private:
             /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(초기화 가드는 `names()` 하나). */
@@ -246,8 +246,8 @@ namespace sw
         // 이번 프레임에 쓰는 패스가 있는 버퍼만 등록한다 — 쓰지 않는 프레임은 등록 접근(셰이더 읽기)에서 쉬어 쓰는 패스 앞뒤의 전이가 나지 않는다(읽는 패스는 이미 그 상태를 본다).
         if ( shouldAnimateInstances() || simulation.writesMeshInstances() )
             table.registerBuffer( VFXGPUSimulation::getInstanceBufferUAV()._name, 0, _state._gpuScene.getInstanceBuffer(), RenderGraphAccess::ShaderRead );
-        const GPUMeshMorphPool& morphPool           = _state._deform._meshMorphPool;
-        const bool              bDeformDispatchable = morphPool.isDispatchable() || morphPool.isSkinDispatchable();
+        const GPUDeformPool& morphPool           = _state._deform._meshMorphPool;
+        const bool           bDeformDispatchable = morphPool.isDispatchable() || morphPool.isSkinDispatchable();
         if ( morphPool.getMorphBuffer().isValid() && bDeformDispatchable )
             table.registerBuffer( FrameResource::deformVertices(), 0, morphPool.getMorphBuffer(), RenderGraphAccess::ShaderRead );
         if ( _state._lightBuffer.getGPUGridViewCount() > 0 )
@@ -260,7 +260,7 @@ namespace sw
             table.registerBuffer( FrameResource::probeIrradiance(), 0, *_state._lightBuffer.findProbeBuffer(), RenderGraphAccess::ShaderRead );
             table.registerBuffer( FrameResource::probeHistory(), 0, _state._probeUpdater.getHistoryBuffer(), RenderGraphAccess::UnorderedAccess );
             // 복셀은 칠하는 프레임에만 등록한다 — 바뀐 것이 없으면 셰이더 읽기에서 쉰다.
-            if ( _state._probeUpdater.hasPendingPaint() )
+            if ( _state._probeUpdater.hasPendingVoxelize() )
                 table.registerBuffer( FrameResource::sceneVoxelBuffer(), 0, _state._probeUpdater.getVoxelBuffer(), RenderGraphAccess::ShaderRead );
         }
         if ( _state._canvasRenderer.getMarkerCount() > 0 && _state._canvasRenderer.getQuadBuffer().isValid() )
@@ -350,7 +350,7 @@ namespace sw
                 graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::sceneVoxelBuffer() } ); // 앞 디스패치가 쓴 칸 위에 칠한다
             _state._probeUpdater.dispatchVoxelPass( cmd, voxelizePipeline, dispatchIndex );
         }
-        _state._probeUpdater.finishVoxelPaint();
+        _state._probeUpdater.finishVoxelize();
     }
 
     void FramePassRecorder::dispatchCanvasMarkers( const RenderGraphPassContext& graphContext )
@@ -795,12 +795,12 @@ namespace sw
         if ( _listCullJob.empty() )
             return;
         const GPUScene& scene = _state._gpuScene;
-        table.registerBuffer( ViewGraphResource::cullArgs()._name, 0, scene.getCullArgs(), RenderGraphAccess::IndirectArgs );
-        table.registerBuffer( ViewGraphResource::cullVisibleInstances()._name, 0, scene.getCullVisibleInstances(), RenderGraphAccess::ShaderRead );
+        table.registerBuffer( ViewGraphResource::getCullArgs()._name, 0, scene.getCullArgs(), RenderGraphAccess::IndirectArgs );
+        table.registerBuffer( ViewGraphResource::getCullVisibleInstances()._name, 0, scene.getCullVisibleInstances(), RenderGraphAccess::ShaderRead );
         if ( scene.hasLODState( kMainCullSlot ) )
-            table.registerBuffer( ViewGraphResource::cullLODState()._name, 0, scene.getCullLODState(), RenderGraphAccess::UnorderedAccess );
+            table.registerBuffer( ViewGraphResource::getCullLODState()._name, 0, scene.getCullLODState(), RenderGraphAccess::UnorderedAccess );
         if ( _bOccludedOrdersReady != 0 )
-            table.registerBuffer( ViewGraphResource::occludedOrders()._name, 0, _occludedOrders, RenderGraphAccess::UnorderedAccess );
+            table.registerBuffer( ViewGraphResource::getOccludedOrders()._name, 0, _occludedOrders, RenderGraphAccess::UnorderedAccess );
     }
 
     void FramePassRecorder::dispatchCullAndSort( const RenderGraphPassContext& graphContext, uint32 instanceCount )
@@ -809,8 +809,8 @@ namespace sw
         if ( _listCullJob.empty() )
             return;
         // 선언 · 등록이 없으면 그래프가 전이를 내지 않았다 — 돌리지 않는다(오류는 문맥이 남겼다). 파이프라인 XML 의 `GPUCull` 이 컬링 버퍼 이름을 출력으로 적어야 한다.
-        const bool bDeclared = graphContext.getBuffer( ViewGraphResource::cullArgs(), 0 ) != nullptr &&
-                               graphContext.getBuffer( ViewGraphResource::cullVisibleInstances(), 0 ) != nullptr;
+        const bool bDeclared = graphContext.getBuffer( ViewGraphResource::getCullArgs(), 0 ) != nullptr &&
+                               graphContext.getBuffer( ViewGraphResource::getCullVisibleInstances(), 0 ) != nullptr;
         if ( bDeclared == false )
         {
             _bGPUCullingActive = 0;
@@ -894,10 +894,10 @@ namespace sw
         }
         // 비 가림 맵 — 지난 프레임에 그린 맵을 GPU 강수가 읽는 R32 로 옮긴다(뷰 다음 칸). 상태 규칙은 장면 깊이와 같다.
         const uint32 rainSlot = static_cast<uint32>( _state._listView.size() );
-        if ( canCopyRainOcclusion() && graphContext.isRegistered( ViewGraphResource::depthHistory(), rainSlot ) )
+        if ( canCopyRainOcclusion() && graphContext.isRegistered( ViewGraphResource::getDepthHistory(), rainSlot ) )
         {
             drawDepthCopy( cmd, _state._rainOcclusion.getDepth()._srv, _state._rainOcclusion.getParticleDepth() );
-            graphContext.transition( ViewGraphResource::depthHistory(), RenderGraphAccess::UnorderedAccessRead, rainSlot );
+            graphContext.transition( ViewGraphResource::getDepthHistory(), RenderGraphAccess::UnorderedAccessRead, rainSlot );
         }
     }
 
@@ -915,15 +915,15 @@ namespace sw
             const FrameViewTarget& view = *_state._listView[viewIndex];
             if ( canCopyDepthHistory( view ) == false )
                 continue;
-            table.registerTexture( FrameResource::previousSceneDepth()._name, viewIndex, view.findSceneDepth()._texture, RenderGraphAccess::DepthWrite );
-            table.registerTexture( ViewGraphResource::depthHistory()._name, viewIndex, view._depthHistory._texture, RenderGraphAccess::UnorderedAccessRead );
+            table.registerTexture( FrameResource::getPreviousSceneDepth()._name, viewIndex, view.findSceneDepth()._texture, RenderGraphAccess::DepthWrite );
+            table.registerTexture( ViewGraphResource::getDepthHistory()._name, viewIndex, view._depthHistory._texture, RenderGraphAccess::UnorderedAccessRead );
         }
         // 비 가림 맵 — 깊이는 지난 프레임의 그리기가 셰이더 읽기로 남겼다(뷰 다음 칸).
         if ( canCopyRainOcclusion() )
         {
             const uint32 rainSlot = static_cast<uint32>( _state._listView.size() );
-            table.registerTexture( FrameResource::rainOcclusionDepth()._name, 0, _state._rainOcclusion.getDepth()._texture, RenderGraphAccess::ShaderRead );
-            table.registerTexture( ViewGraphResource::depthHistory()._name, rainSlot, _state._rainOcclusion.getParticleDepth()._texture, RenderGraphAccess::UnorderedAccessRead );
+            table.registerTexture( FrameResource::getRainOcclusionDepth()._name, 0, _state._rainOcclusion.getDepth()._texture, RenderGraphAccess::ShaderRead );
+            table.registerTexture( ViewGraphResource::getDepthHistory()._name, rainSlot, _state._rainOcclusion.getParticleDepth()._texture, RenderGraphAccess::UnorderedAccessRead );
         }
     }
 
@@ -971,11 +971,11 @@ namespace sw
     {
         IRHIPassCommandList& cmd = *graphContext.getCommandList();
         // 등록(`registerDepthHistoryResources`)과 같은 판정이다 — 등록한 칸은 레벨 콜백이 지난 장면 깊이를 셰이더 읽기, 히스토리를 렌더 타깃으로 옮겼다.
-        if ( canCopyDepthHistory( target ) == false || graphContext.isRegistered( ViewGraphResource::depthHistory(), slot ) == false )
+        if ( canCopyDepthHistory( target ) == false || graphContext.isRegistered( ViewGraphResource::getDepthHistory(), slot ) == false )
             return;
         drawSceneDepthCopy( cmd, target );
         // 읽는 쪽(HZB 짓기 · GPU 입자, UAV 읽기로 선언)의 상태로 넘겨 둔다. 함수 머리말 참고. 이 패스가 쓰기로 선언한 자원이라 패스 안에서 옮긴다.
-        graphContext.transition( ViewGraphResource::depthHistory(), RenderGraphAccess::UnorderedAccessRead, slot );
+        graphContext.transition( ViewGraphResource::getDepthHistory(), RenderGraphAccess::UnorderedAccessRead, slot );
     }
 
     void FramePassRecorder::drawSceneDepthCopy( IRHIPassCommandList& cmd, const FrameViewTarget& target ) const
@@ -1107,9 +1107,9 @@ namespace sw
             return false;
         cmd.dispatchThreads( GPUCullLayout::computeResetThreadCount( cullParams._visibleSlotCount, cullParams._batchCount ), jobCount, 1 );
         // 비운 성긴 칸 · 블록 개수 위에서 컬링이 적고 센다.
-        waitCullBuffers( graphContext );
+        barrierCullBuffers( graphContext );
         if ( bEarly )
-            graphContext.uavBarrier( ViewGraphResource::occludedOrders(), 0 );
+            graphContext.uavBarrier( ViewGraphResource::getOccludedOrders(), 0 );
         // PSO 와 매개변수는 묶음마다 다시 건다. 아래 정렬 패스가 둘 다 교체하므로 다음 묶음이 정렬 PSO 로 컬링을 돌면 안 된다.
         // 인스턴스(칸 순) · 배치 구간 · 차례 → 칸 목록은 슬롯이 공유한다(절두체와 HZB 만 다르다).
         ComputeShaderParameters<GPUCullShader> cullParameters = makeCullParameters( scene, cullCb );
@@ -1126,7 +1126,7 @@ namespace sw
             cmd.dispatchThreads( cullParams._instanceCount, jobCount, 1 );
         // 컬링이 채운 성긴 칸을 압축이 바로 읽는다. 상태가 그대로라 전이로는 알 수 없으므로 선언한 UAV 핸들의 UAV 배리어를 따로 건다.
         // 없으면 압축이 아직 채워지지 않은 칸을 읽는다(백엔드마다 결과가 달라 재현이 어렵다).
-        waitCullBuffers( graphContext );
+        barrierCullBuffers( graphContext );
         dispatchVisibleCompact( graphContext, cmd, cullCb, cullParams._batchCount, jobCount );
 
         // 압축이 끝났으면 투명 배치를 뷰의 정렬 순번으로 정렬하고 차례를 칸으로 바꾼다(instance_sort.hlsl). 주 시점은 압축이 이미 차례 순으로 모았다.
@@ -1145,7 +1145,7 @@ namespace sw
                 continue;
             const bool             bMain          = *meshletView == 0;
             const FrameViewTarget* pOcclusionView = bMain ? &_state.getMainView() : nullptr;
-            waitCullBuffers( graphContext );
+            barrierCullBuffers( graphContext );
             if ( dispatchMeshletCull( graphContext, *meshletView, job._cullViewIndex, *job._pRenderView, pOcclusionView, _listMeshletCullCb[*meshletView], bMain && bEarly == false ) )
                 _meshletArgsReadyMask = static_cast<uint8>( _meshletArgsReadyMask | ( 1u << *meshletView ) );
         }
@@ -1221,7 +1221,7 @@ namespace sw
                 const uint32 threadCount = step == SW_MESHLET_STEP_CULL ? job.getMaxDrawCount() : ( step == SW_MESHLET_STEP_OFFSETS ? 1u : job.getMaskWordCount() );
                 cmd.dispatchThreads( threadCount, 1, 1 );
             }
-            graphContext.uavBarrier( ViewGraphResource::cullArgs(), 0 );
+            graphContext.uavBarrier( ViewGraphResource::getCullArgs(), 0 );
         }
         return true;
     }
@@ -1267,10 +1267,10 @@ namespace sw
         const ComputeShaderParameters<GPUCullShader> parameters = makeCullParameters( scene, cullConstants );
         if ( parameters.apply( cmd, _psoManager.getComputePSO( RenderPassKind::VisibleInstanceBlockOffsets ) ) )
             cmd.dispatchCompute( batchCount, viewCount, 1 );
-        waitCullBuffers( graphContext );
+        barrierCullBuffers( graphContext );
         if ( parameters.apply( cmd, _psoManager.getComputePSO( RenderPassKind::VisibleInstanceCompact ) ) )
             cmd.dispatchCompute( GPUCullLayout::computeBlockWords( scene.getVisibleSlotCount(), batchCount ), viewCount, 1 );
-        graphContext.uavBarrier( ViewGraphResource::cullVisibleInstances(), 0 );
+        graphContext.uavBarrier( ViewGraphResource::getCullVisibleInstances(), 0 );
     }
 
     void FramePassRecorder::dispatchArgsCompact( IRHIPassCommandList& cmd, const RHIConstantBuffer& cullConstants, uint32 batchCount, uint32 viewCount ) const
@@ -1290,14 +1290,14 @@ namespace sw
         const bool                                  bNoSort   = listBatch.empty() || pipeline.isValid() == false;
         if ( bNoSort || makeSortParameters( _state._gpuScene, renderView, rankSRV ).apply( cmd, pipeline ) == false )
             return;
-        vector<GPUSortStage>& listStage = _state._listScratchSortStage;
+        vector<GPUSortStep>& listStage = _state._listScratchSortStage;
         for ( const GPUScene::MultiPassSortBatch& batch : listBatch )
         {
             GPUScene::collectSortStages( batch._instanceCount, listStage );
-            for ( const GPUSortStage& stage : listStage )
+            for ( const GPUSortStep& stage : listStage )
             {
                 // 앞 단계가 쓴 목록을 다음 단계가 읽는다(상태는 그대로 UAV).
-                graphContext.uavBarrier( ViewGraphResource::cullVisibleInstances(), 0 );
+                graphContext.uavBarrier( ViewGraphResource::getCullVisibleInstances(), 0 );
                 const shadermath::InstanceSortRootConstants constants{ batch._batchIndex, static_cast<uint32>( stage._kind ), stage._span };
                 cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
                 cmd.dispatchThreads( stage._threadCount, 1, 1 );
@@ -1391,30 +1391,30 @@ namespace sw
         const bool bBuildsHZB = bLateOcclusion || bBuildsSceneDepthHZB;
         if ( bBuildsHZB && bHZBReady )
         {
-            table.registerTexture( ViewGraphResource::depthHistory()._name, 0, view._depthHistory._texture, RenderGraphAccess::UnorderedAccessRead );
-            table.registerBuffer( ViewGraphResource::hzb()._name, 0, view._hzb, RenderGraphAccess::ShaderRead );
-            table.registerBuffer( ViewGraphResource::occlusionTiles()._name, 0, view._occlusionTiles, RenderGraphAccess::ShaderRead );
+            table.registerTexture( ViewGraphResource::getDepthHistory()._name, 0, view._depthHistory._texture, RenderGraphAccess::UnorderedAccessRead );
+            table.registerBuffer( ViewGraphResource::getHZB()._name, 0, view._hzb, RenderGraphAccess::ShaderRead );
+            table.registerBuffer( ViewGraphResource::getOcclusionTiles()._name, 0, view._occlusionTiles, RenderGraphAccess::ShaderRead );
         }
         if ( bLateOcclusion == false )
             return;
         // 주 시점 컬링 슬롯(0)의 산출물과 차례 표시 — 뒤 단계가 UAV 로 더하고 그리는 쪽 상태로 돌린다. 장면 깊이는 그 패스 안에서 셰이더 읽기로 갔다가 깊이 쓰기로 돌아온다.
         const uint32    cullViewIndex = view._cullSlot;
         const GPUScene& scene         = _state._gpuScene;
-        table.registerBuffer( ViewGraphResource::cullArgs()._name, 0, scene.getCullArgs(), RenderGraphAccess::IndirectArgs );
-        table.registerBuffer( ViewGraphResource::cullVisibleInstances()._name, 0, scene.getCullVisibleInstances(), RenderGraphAccess::ShaderRead );
+        table.registerBuffer( ViewGraphResource::getCullArgs()._name, 0, scene.getCullArgs(), RenderGraphAccess::IndirectArgs );
+        table.registerBuffer( ViewGraphResource::getCullVisibleInstances()._name, 0, scene.getCullVisibleInstances(), RenderGraphAccess::ShaderRead );
         if ( scene.hasLODState( cullViewIndex ) )
-            table.registerBuffer( ViewGraphResource::cullLODState()._name, 0, scene.getCullLODState(), RenderGraphAccess::UnorderedAccess );
+            table.registerBuffer( ViewGraphResource::getCullLODState()._name, 0, scene.getCullLODState(), RenderGraphAccess::UnorderedAccess );
         // 칸 1 은 뒤 단계 간접 디스패치 인자다. 그래프는 이름마다 상태가 하나라 등록 접근을 목록과 같게 둔다(패스가 간접 인자로 옮겼다가 UAV 로 되돌린다).
-        table.registerBuffer( ViewGraphResource::occludedOrders()._name, 0, _occludedOrders, RenderGraphAccess::UnorderedAccess );
-        table.registerBuffer( ViewGraphResource::occludedOrders()._name, FrameResource::kLateDispatchArgsSlot, _lateCullDispatchArgs, RenderGraphAccess::UnorderedAccess );
-        table.registerAttachment( attachmentNames()._sceneDepth, view.findSceneDepth()._texture );
+        table.registerBuffer( ViewGraphResource::getOccludedOrders()._name, 0, _occludedOrders, RenderGraphAccess::UnorderedAccess );
+        table.registerBuffer( ViewGraphResource::getOccludedOrders()._name, FrameResource::kLateDispatchArgsSlot, _lateCullDispatchArgs, RenderGraphAccess::UnorderedAccess );
+        table.registerAttachment( getAttachmentNames()._sceneDepth, view.findSceneDepth()._texture );
     }
 
     bool FramePassRecorder::recordSceneDepthHZB( const RenderGraphPassContext& graphContext, FrameViewTarget& view ) const
     {
         // 깊이 사본 · 피라미드는 부르는 패스가 선언했고 짓는 뷰만 등록했다(`registerViewGraphResources`). 등록이 없으면 짓지 않는다(뒤 단계는 판정 없이 돈다, 발자국 0).
-        const bool bRegistered = graphContext.isRegistered( ViewGraphResource::depthHistory() ) && graphContext.isRegistered( ViewGraphResource::hzb() ) &&
-                                 graphContext.isRegistered( ViewGraphResource::occlusionTiles() );
+        const bool bRegistered = graphContext.isRegistered( ViewGraphResource::getDepthHistory() ) && graphContext.isRegistered( ViewGraphResource::getHZB() ) &&
+                                 graphContext.isRegistered( ViewGraphResource::getOcclusionTiles() );
         const bool bNoRecorder = graphContext.getCommandList() == nullptr || _pDevice == nullptr;
         if ( bNoRecorder || bRegistered == false )
         {
@@ -1424,24 +1424,24 @@ namespace sw
         // 깊이 히스토리 텍스처를 사본 자리로 다시 쓴다 — 지난 깊이는 프레임 처음 프레임 패스(입자 충돌 · 지난 HZB)가 다 읽었고, 다음 프레임 처음에 다시 채운다.
         // 장면 깊이는 셰이더 읽기, 사본은 렌더 타깃이다(레벨 콜백 · 부르는 패스가 옮겼다). 그린 뒤 사본을 짓기가 읽는 RW 텍스처로 옮긴다.
         drawSceneDepthCopy( *graphContext.getCommandList(), view );
-        graphContext.transition( ViewGraphResource::depthHistory(), RenderGraphAccess::UnorderedAccessRead );
+        graphContext.transition( ViewGraphResource::getDepthHistory(), RenderGraphAccess::UnorderedAccessRead );
         // 이번 프레임 사각형만 읽는다(자동 렌더 배율 — 사각형 밖은 옛 깊이다).
         const TransientAttachmentPool::Attachment& depth  = view.findSceneDepth();
         const bool                                 bBuilt = _occlusion.record( graphContext, 0, _psoManager.getComputePSO( RenderPassKind::HZBBuild ), view.scaleToRect( depth, true ),
                                                                                view.scaleToRect( depth, false ), view._cullInput._viewProj, false, view );
         // 컬링(t2) · 화면 공간 반사(t11)가 같은 패스 안에서 읽는다. 쓰기가 끝났음을 알린다(빠지면 DX12 · Vulkan 에서 지난 피라미드를 읽는다).
-        graphContext.transition( ViewGraphResource::hzb(), RenderGraphAccess::ShaderRead );
-        graphContext.transition( ViewGraphResource::occlusionTiles(), RenderGraphAccess::ShaderRead );
+        graphContext.transition( ViewGraphResource::getHZB(), RenderGraphAccess::ShaderRead );
+        graphContext.transition( ViewGraphResource::getOcclusionTiles(), RenderGraphAccess::ShaderRead );
         return bBuilt;
     }
 
     void FramePassRecorder::recordLateOcclusion( const RenderGraphPassContext& graphContext, FrameViewTarget& view ) const
     {
         // 뒤 단계를 돌리는 프레임 · 뷰에만 차례 표시를 등록했다(`registerViewGraphResources` — 주 시점, 앞 단계가 적은 프레임). 판정을 여기서 다시 하지 않는다.
-        if ( graphContext.isRegistered( ViewGraphResource::occludedOrders() ) == false || graphContext.getCommandList() == nullptr )
+        if ( graphContext.isRegistered( ViewGraphResource::getOccludedOrders() ) == false || graphContext.getCommandList() == nullptr )
             return;
         IRHIPassCommandList&        cmd = *graphContext.getCommandList();
-        const RenderGraphDepthWrite sceneDepth{ attachmentNames()._sceneDepth };
+        const RenderGraphDepthWrite sceneDepth{ getAttachmentNames()._sceneDepth };
 
         // 1) 이번 프레임 깊이(앞 단계가 그린 것)로 HZB 를 다시 짓는다. 못 지으면 판정 없이(발자국 0) 돌아 적힌 차례를 모두 그린다 — 빠뜨리는 것보다 더 그리는 쪽이다.
         //    장면 깊이는 이 패스가 깊이 쓰기로 선언했다 — 복사 동안만 셰이더 읽기로 옮기고 끝나면 되돌려 그래프가 아는 상태(깊이 쓰기)와 맞춘다. 뒤 단계가 돌지 않는 프레임에는 전이가 없다.
@@ -1454,7 +1454,7 @@ namespace sw
         const uint32      cullViewIndex = view._cullSlot;
         const RenderView& renderView    = view._cullInput;
         const GPUScene&   scene         = _state._gpuScene;
-        const bool        bLOD          = graphContext.isRegistered( ViewGraphResource::cullLODState() );
+        const bool        bLOD          = graphContext.isRegistered( ViewGraphResource::getCullLODState() );
         GPUCullParams     params{};
         fillCullHeader( _lateInstanceCount, 1u, params );
         GPUCullView& row = params._views[0];
@@ -1472,7 +1472,7 @@ namespace sw
         parameters.set( GPUCullShader::GPUMessages, _state._gpuMessages.getComputeUAV() );
         // 앞 단계가 모은 목록 길이만큼만 돈다(언리얼 FInstanceCullingContext 의 뒤 단계 간접 디스패치 자리). 목록은 컬링이 UAV 로 묶으므로 같은 버퍼를 간접 인자로 읽지 못한다
         // (`_lateCullDispatchArgs` 설명). 되돌리기 커널이 뒤 단계 행이면 목록 머리의 그룹 수를 인자 버퍼로 옮긴다 — 패스 기록 면에는 버퍼 복사가 없다. 끝에 인자를 등록 접근(UAV)으로 되돌린다.
-        const RenderGraphBufferUAV orders = ViewGraphResource::occludedOrders();
+        const RenderGraphBufferUAV orders = ViewGraphResource::getOccludedOrders();
         // 가시 목록: 뒤 단계 행은 칸을 비우지 않는다 — 셰이더가 묶음 칸을 선언해 건다.
         ComputeShaderParameters<GPUCullShader> argsParameters = makeCullParameters( scene, _lateCullCb );
         argsParameters.set( GPUCullShader::IndirectArgs, _lateCullDispatchArgs._uav );
@@ -1484,19 +1484,19 @@ namespace sw
             cmd.dispatchIndirect( _lateCullDispatchArgs._buffer, 0 );
         graphContext.transition( orders, RenderGraphAccess::UnorderedAccess, FrameResource::kLateDispatchArgsSlot );
         // 합집합을 차례대로 다시 모은다 — 앞 단계가 모은 목록 · 인자는 깊이 프리패스가 이미 그렸다.
-        waitCullBuffers( graphContext );
+        barrierCullBuffers( graphContext );
         dispatchVisibleCompact( graphContext, cmd, _lateCullCb, params._batchCount, 1u );
         dispatchArgsCompact( cmd, _lateCullCb, params._batchCount, 1u );
         // 더해진 인스턴스까지 meshlet 인자를 다시 쓴다(뒤 패스가 그린다). 실패하면 앞 단계가 쓴 인자가 남는다.
         if ( hasMeshletDrawArgs() )
         {
-            waitCullBuffers( graphContext );
+            barrierCullBuffers( graphContext );
             std::ignore = dispatchMeshletCull( graphContext, 0u, cullViewIndex, renderView, &view, _meshletLateCullCb, true );
         }
 
         // 3) 그리는 쪽이 읽는 상태(등록 접근)로 — 뒤 패스(G버퍼 · 포워드 불투명)가 더한 개수로 그린다. LOD 상태 · 차례 표시는 등록 접근이 UAV 라 그대로 둔다.
-        graphContext.transition( ViewGraphResource::cullArgs(), RenderGraphAccess::IndirectArgs );
-        graphContext.transition( ViewGraphResource::cullVisibleInstances(), RenderGraphAccess::ShaderRead );
+        graphContext.transition( ViewGraphResource::getCullArgs(), RenderGraphAccess::IndirectArgs );
+        graphContext.transition( ViewGraphResource::getCullVisibleInstances(), RenderGraphAccess::ShaderRead );
     }
 
     bool FramePassRecorder::shouldUpdateRealtimeProbes() const

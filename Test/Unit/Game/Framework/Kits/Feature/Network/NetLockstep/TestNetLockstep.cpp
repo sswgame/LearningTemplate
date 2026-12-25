@@ -317,12 +317,12 @@ SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
     for ( int32 index = 0; index < 2; ++index )
     {
         StateHashSample sample;
-        SW_REQUIRE_TRUE( arrSession[index].sampleStateHash( 0, sample ) );
+        SW_REQUIRE_TRUE( arrSession[index].trySampleStateHash( 0, sample ) );
         SW_EXPECT_EQUAL( static_cast<uint64>( arrSession[index].getConfirmedFrame() ), sample._tick );
     }
     RollbackSession idleSession;
     StateHashSample idleSample;
-    SW_EXPECT_FALSE( idleSession.sampleStateHash( 0, idleSample ) );
+    SW_EXPECT_FALSE( idleSession.trySampleStateHash( 0, idleSample ) );
 
     // 상대가 멈추면(끊긴 것처럼) 최대 예측만큼 가고 멈춘다.
     const int32 before = arrSession[0].getFrame();

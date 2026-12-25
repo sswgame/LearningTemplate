@@ -19,11 +19,11 @@ namespace sw
     bool ArenaEnemyAIComponent::writeTargetSense( Blackboard& blackboard, const ArenaGameModeComponent& gameMode, GameObjectHandle self )
     {
         float3 selfPosition{};
-        if ( gameMode.findUnitPosition( self, selfPosition ) == false )
+        if ( gameMode.tryGetUnitPosition( self, selfPosition ) == false )
             return false;
         blackboard.set( kSelfPositionKey, selfPosition );
         float3 targetPosition{};
-        if ( gameMode.findNearestHostilePosition( self, targetPosition ) )
+        if ( gameMode.tryGetNearestHostilePosition( self, targetPosition ) )
         {
             blackboard.set( kTargetPositionKey, targetPosition );
             blackboard.set( kTargetDistanceKey, float3::getDistance( selfPosition, targetPosition ) );

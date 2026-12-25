@@ -40,7 +40,7 @@ namespace sw
     /**
      * @class IUploader
      * @brief 묶음 하나를 보냅니다. 텔레메트리 스풀 파일(`TelemetryUploadBatch`)과 크래시 보고 묶음(`CrashReportPayload`)이 같은 꼴을 씁니다.
-     * @details 업로더는 동의를 모릅니다. 동의는 서비스가 지키고(`ConsentLink`), 업로더는 보내기로 정해진 것에만 불립니다. 텔레메트리는 스풀 워커 스레드
+     * @details 업로더는 동의를 모릅니다. 동의는 서비스가 지키고(`ConsentSettingListener`), 업로더는 보내기로 정해진 것에만 불립니다. 텔레메트리는 스풀 워커 스레드
      *          (`TelemetrySpool`)에서 어느 서비스 잠금도 쥐지 않은 채, 크래시 보고는 보고 프로세스 · 전용 스레드에서 막고 돕니다.
      * @tparam TPayload 올릴 묶음 형식
      */

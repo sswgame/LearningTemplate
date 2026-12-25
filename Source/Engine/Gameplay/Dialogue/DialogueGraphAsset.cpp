@@ -112,7 +112,7 @@ namespace sw
         return ReflectedXMLFile::loadAsset( assetID, *this );
     }
 
-    bool DialogueGraphAsset::loadFromDiskFile( const DiskPath& diskPath )
+    bool DialogueGraphAsset::loadFromFile( const DiskPath& diskPath )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         if ( diskPath.empty() )
@@ -212,8 +212,8 @@ namespace sw
             context.addError( "Dialogue.InfiniteLoop", "node %# is on a loop of Start, Action and Branch nodes only - add a Dialogue or Choice node to the loop", *cycleNodeID );
         for ( size_t evidenceIndex = 0; evidenceIndex < _listEvidence.size(); ++evidenceIndex )
         {
-            const DialogueEvidence& evidence = _listEvidence[evidenceIndex];
-            const bool              bBadID   = evidence._id.empty() || findEvidence( evidence._id ) != &evidence;
+            const DialogueRecordItem& evidence = _listEvidence[evidenceIndex];
+            const bool                bBadID   = evidence._id.empty() || findRecordItem( evidence._id ) != &evidence;
             if ( bBadID || evidence._listDescription.empty() )
                 context.addError( "Dialogue.EvidenceInvalid", "evidence %# needs a unique _id and at least one description", evidenceIndex );
             const bool bHasDetail = evidence._detailTolerance > 0.0f;
@@ -240,12 +240,12 @@ namespace sw
                 if ( bStatement == false || bPair == false )
                     context.addError( "Dialogue.ConflictInvalid", "node %# needs to be a Statement and _conflictNode %# another Statement", node._id, node._conflictNode );
             }
-            if ( node._evidence.empty() == false && findEvidence( node._evidence ) == nullptr )
+            if ( node._evidence.empty() == false && findRecordItem( node._evidence ) == nullptr )
                 context.addError( "Dialogue.EvidenceMissing", "node %# refers to evidence '%#' which is not in _listEvidence", node._id, node._evidence.c_str() );
             if ( node._grant.empty() == false )
             {
-                const DialogueEvidence* pGranted  = findEvidence( node._grant );
-                const bool              bRevision = pGranted != nullptr && 0 <= node._grantRevision && static_cast<size_t>( node._grantRevision ) < pGranted->_listDescription.size();
+                const DialogueRecordItem* pGranted  = findRecordItem( node._grant );
+                const bool                bRevision = pGranted != nullptr && 0 <= node._grantRevision && static_cast<size_t>( node._grantRevision ) < pGranted->_listDescription.size();
                 if ( bRevision == false )
                     context.addError( "Dialogue.GrantInvalid", "node %# grants '%#' revision %# which _listEvidence does not have", node._id, node._grant.c_str(), node._grantRevision );
             }
@@ -272,9 +272,9 @@ namespace sw
         return VectorUtil::findBy<&DialogueSpeaker::_id>( _listSpeaker, speakerID );
     }
 
-    const DialogueEvidence* DialogueGraphAsset::findEvidence( const hashed_string& evidenceID ) const
+    const DialogueRecordItem* DialogueGraphAsset::findRecordItem( const hashed_string& evidenceID ) const
     {
-        return VectorUtil::findBy<&DialogueEvidence::_id>( _listEvidence, evidenceID );
+        return VectorUtil::findBy<&DialogueRecordItem::_id>( _listEvidence, evidenceID );
     }
 
     string DialogueGraphAsset::getSpeakerName( uint32 speakerID ) const

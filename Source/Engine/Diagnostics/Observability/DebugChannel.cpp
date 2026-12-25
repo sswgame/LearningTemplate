@@ -109,7 +109,7 @@ namespace sw
             return;
         ScopedLock<mutex> lock{ _mutex };
         Connection&       connection = _listConnection.emplace_back();
-        connection._packedHandle     = handle.packed();
+        connection._packedHandle     = handle.getPacked();
     }
 
     void DebugChannel::onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )
@@ -119,7 +119,7 @@ namespace sw
         bool bTooLong = false;
         {
             ScopedLock<mutex> lock{ _mutex };
-            Connection* const pConnection = VectorUtil::findBy<&Connection::_packedHandle>( _listConnection, handle.packed() );
+            Connection* const pConnection = VectorUtil::findBy<&Connection::_packedHandle>( _listConnection, handle.getPacked() );
             if ( pConnection == nullptr )
                 return;
             pConnection->_buffer.append( pData, static_cast<size_t>( size ) );
@@ -146,7 +146,7 @@ namespace sw
                 else if ( space != string_view::npos )
                 {
                     Request& request      = _listRequest.emplace_back();
-                    request._packedHandle = handle.packed();
+                    request._packedHandle = handle.getPacked();
                     request._command      = string( StringUtil::trim( line.substr( space + 1 ) ) );
                 }
                 pConnection->_buffer.consumeFront( lineEnd + 1 ); // 토큰을 실은 줄이다 — 덜어 낸 자리를 지운다
@@ -157,20 +157,20 @@ namespace sw
         if ( bReject )
         {
             // 토큰이 틀린 연결에는 아무것도 실행하지 않고 이유를 한 줄 알린 뒤 닫는다.
-            sendReply( handle.packed(), false, bTooLong ? "line too long" : "unauthorized" );
+            sendReply( handle.getPacked(), false, bTooLong ? "line too long" : "unauthorized" );
             _pTransport->close( handle, StreamCloseMode::Graceful );
             SW_LOG_WARNING_ID( "DebugChannel.DebugChannelRejectedConnection", "Debug channel rejected a connection (%#)", bTooLong ? "line too long" : "wrong token" );
         }
         else if ( bTooBusy )
         {
-            sendReply( handle.packed(), false, "busy" );
+            sendReply( handle.getPacked(), false, "busy" );
         }
     }
 
     void DebugChannel::onStreamClosed( StreamConnectionHandle handle, StreamCloseReason /*reason*/ )
     {
         ScopedLock<mutex> lock{ _mutex };
-        const uint64      packedHandle = handle.packed();
+        const uint64      packedHandle = handle.getPacked();
         if ( const optional<size_t> connectionIndex = VectorUtil::findIndexBy<&Connection::_packedHandle>( _listConnection, packedHandle ) )
             VectorUtil::removeAt( _listConnection, static_cast<size_t>( *connectionIndex ) );
         // 닫힌 연결이 남긴 요청은 답할 곳이 없다.

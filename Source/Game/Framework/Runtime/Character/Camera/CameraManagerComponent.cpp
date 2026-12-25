@@ -63,7 +63,7 @@ namespace sw
         if ( pManager != nullptr )
         {
             _shakeSubscription = pManager->getCameraRegistry().getShakeChannel().add(
-                SW_DELEGATE_METHOD( CameraShakeRequestCallback, &CameraManagerComponent::onCameraShakeRequested, this ) );
+                SW_DELEGATE_METHOD( CameraShakeRequestDelegate, &CameraManagerComponent::onCameraShakeRequested, this ) );
         }
     }
 

@@ -53,7 +53,7 @@ namespace sw
         const uint32 id = passName.empty() ? 0 : pLog->registerPass( passName );
         if ( id == 0 )
             return 0;
-        pLog->recordRecorded( id );
+        pLog->recordLastPass( id );
         commands.writeBreadcrumb( id );
         return id;
     }
@@ -163,12 +163,12 @@ namespace sw
             pCrashHandler->setContextValue( CrashContextKey::GPULostBackend, pBackendName );
     }
 
-    GPUPassScope::GPUPassScope( IRHIPassCommandList& commands, string_view passName )
-        : GPUPassScope( commands, passName, kNoTimestamp )
+    ScopedGPUPass::ScopedGPUPass( IRHIPassCommandList& commands, string_view passName )
+        : ScopedGPUPass( commands, passName, kNoTimestamp )
     {
     }
 
-    GPUPassScope::GPUPassScope( IRHIPassCommandList& commands, string_view passName, uint32 timestampBeginSlot )
+    ScopedGPUPass::ScopedGPUPass( IRHIPassCommandList& commands, string_view passName, uint32 timestampBeginSlot )
         : _commands{ commands }
         , _breadcrumbID{ 0 }
         , _timestampBeginSlot{ kNoTimestamp }
@@ -187,7 +187,7 @@ namespace sw
             _commands.writeTimestamp( _timestampBeginSlot );
     }
 
-    GPUPassScope::~GPUPassScope()
+    ScopedGPUPass::~ScopedGPUPass()
     {
         if ( _timestampBeginSlot != kNoTimestamp )
             _commands.writeTimestamp( _timestampBeginSlot + 1u );

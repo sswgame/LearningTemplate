@@ -119,9 +119,9 @@ namespace sw
     {
         REFLECT_BODY();
         /** @brief 소리 그래프 파일의 접미사입니다. 클립 캐시와 에디터 종류 등록(`Editor/AssetTypeActions`)이 이 값을 씁니다. */
-        static constexpr string_view kExtension = AudioGraphAssetKind::kExtension;
-        /** @brief 소리 그래프 에셋 종류입니다(정의는 `AudioGraphAssetKind`, 등록은 `AudioGraphDef.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr const AssetTypeDef& kAssetType = AudioGraphAssetKind::kAssetType;
+        static constexpr string_view kExtension = AudioGraphAssetType::kExtension;
+        /** @brief 소리 그래프 에셋 종류입니다(정의는 `AudioGraphAssetType`, 등록은 `AudioGraphDef.cpp` 의 `SW_ASSET_TYPE`). */
+        static constexpr const AssetTypeDesc& kAssetType = AudioGraphAssetType::kAssetType;
         /** @brief 노드 수의 상한입니다. */
         static constexpr uint32 kMaxNodeCount = 32;
         /** @brief 길이의 상한(초)입니다. 프레임 수가 32 비트에 들어가야 한다. */

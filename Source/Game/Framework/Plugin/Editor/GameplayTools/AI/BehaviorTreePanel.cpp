@@ -5,7 +5,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -21,7 +21,7 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
 
-#include "Game/Framework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeLiveRunner.h"
+#include "Game/Framework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeDebugUtil.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTreeAsset.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -111,7 +111,7 @@ namespace sw::editor
         , _bSelectPending{ SW_FALSE }
         , _bGridEdited{ SW_FALSE }
     {
-        _model.registerDocumentEditRecorder( getDocumentEditRecorder() );    // 문서 편집 알림은 모델이 낸다(감사 E-16)
+        _model.setDocumentEditRecorder( getDocumentEditRecorder() );         // 문서 편집 알림은 모델이 낸다(감사 E-16)
         _nodeGraph.setPinTypeColors( { SW_THEME_COLOR( "Base", "Text" ) } ); // 부모 → 자식 흐름 핀 하나
         _nodeGraph.setAutoLayout( true );                                    // 노드 자리는 트리 배치(layoutTree)가 정한다 — 정렬 메뉴를 감춘다(언리얼 BT 에디터도 자동 배치)
     }
@@ -230,7 +230,7 @@ namespace sw::editor
 
     void BehaviorTreePanel::drawToolbar()
     {
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
+        if ( const ScopedEditorChrome toolbar = EditorChrome::beginToolbar() )
         {
             drawDocumentOpenBar( "behaviorTree" );
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "behaviorTree", nullptr );
@@ -239,7 +239,7 @@ namespace sw::editor
             const bool bEditable = getLoadedAssetPath().empty() == false && isDocumentLoadFailed() == false;
             if ( bEditable )
             {
-                if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##behaviorTree.add", "Add node..." ) )
+                if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##behaviorTree.add", "Add node..." ) )
                 {
                     for ( const EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeKinds() )
                     {
@@ -248,12 +248,12 @@ namespace sw::editor
                             addNodeFromSelection( type ); // 거절하면 상태 줄이 이유를 알린다
                     }
                 }
-                EditorAutomationMarks::record( "behaviorTree.add" );
+                EditorAutomationTags::record( "behaviorTree.add" );
                 ImGui::SameLine();
                 const bool bHasSelection = _model.find( _selectedID ) != nullptr;
-                const bool bMoveUp       = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Up" ) } );
-                const bool bMoveDown     = EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Down" ) } );
-                const bool bDelete       = EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Delete" ) } );
+                const bool bMoveUp       = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Up" ) } );
+                const bool bMoveDown     = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Down" ) } );
+                const bool bDelete       = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Delete" ) } );
                 if ( bHasSelection )
                 {
                     if ( bMoveUp && _model.moveChild( _selectedID, -1 ) )
@@ -281,13 +281,13 @@ namespace sw::editor
     {
         const float32     sideWidth = EditorChrome::measureColumns( BehaviorTreePanelInternal::kSidePanelColumns );
         EditorSectionDesc canvasDesc{};
-        canvasDesc._pID               = "BehaviorTreeCanvasRegion";
-        canvasDesc._childSize         = EditorSize{ EditorWidth::measured( ImGui::GetContentRegionAvail().x - sideWidth - ImGui::GetStyle().ItemSpacing.x ), EditorHeight::inherit() };
-        canvasDesc._flags             = EditorSectionFlags::NoScrollbar | EditorSectionFlags::NoScrollWithMouse;
-        const EditorChildScope canvas = EditorChrome::beginSection( canvasDesc );
+        canvasDesc._pID                = "BehaviorTreeCanvasRegion";
+        canvasDesc._childSize          = EditorSize{ EditorWidth::measured( ImGui::GetContentRegionAvail().x - sideWidth - ImGui::GetStyle().ItemSpacing.x ), EditorHeight::inherit() };
+        canvasDesc._flags              = EditorSectionFlags::NoScrollbar | EditorSectionFlags::NoScrollWithMouse;
+        const ScopedEditorChild canvas = EditorChrome::beginSection( canvasDesc );
 
         string                    liveRunnerName;
-        const BehaviorTreeRunner* pRunner = BehaviorTreeLiveRunner::findForFocusedSelection( getLoadedAssetPath(), liveRunnerName );
+        const BehaviorTreeRunner* pRunner = BehaviorTreeDebugUtil::findForFocusedSelection( getLoadedAssetPath(), liveRunnerName );
         if ( liveRunnerName.empty() == false )
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "Live", TextArgumentList().addText( "liveRunnerName", liveRunnerName.c_str() ) ).c_str() );
 
@@ -369,7 +369,7 @@ namespace sw::editor
         _nodeGraph.endNode();
     }
 
-    bool BehaviorTreePanel::findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const
+    bool BehaviorTreePanel::tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const
     {
         const BehaviorTreeEditNode* pNode = _model.find( BehaviorTreePanelInternal::decodeNode( pinID ) );
         if ( pNode == nullptr )
@@ -397,7 +397,7 @@ namespace sw::editor
         // 새 링크 = 부모 바꾸기. 방향(나가는 핀에서 들어오는 핀)과 타입 판정, 거절 표시는 프레임워크(`EditorNodeGraph::queryNewLink`)가 한다.
         uint32 fromPin{ 0 };
         uint32 toPin{ 0 };
-        if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( uint32, EditorGraphPinInfo& )>, &BehaviorTreePanel::findGraphPin, this ), fromPin, toPin ) )
+        if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( uint32, EditorGraphPinInfo& )>, &BehaviorTreePanel::tryGetGraphPin, this ), fromPin, toPin ) )
         {
             const uint32 parentID = BehaviorTreePanelInternal::decodeNode( fromPin );
             const uint32 childID  = BehaviorTreePanelInternal::decodeNode( toPin );
@@ -502,7 +502,7 @@ namespace sw::editor
             _selectedID = static_cast<uint32>( contextNode.Get() );
             EditorInputGUI::openPopup( "BehaviorNodeContext" );
         }
-        if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "BehaviorNodeContext" ) )
+        if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "BehaviorNodeContext" ) )
         {
             if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdPlugin", "Duplicate" ) } ) )
                 duplicateID = _selectedID;
@@ -591,10 +591,10 @@ namespace sw::editor
     void BehaviorTreePanel::drawSidePanel()
     {
         EditorSectionDesc sideDesc{};
-        sideDesc._pID                = "BehaviorTreeSide";
-        sideDesc._flags              = EditorSectionFlags::Border;
-        const EditorChildScope side  = EditorChrome::beginSection( sideDesc );
-        BehaviorTreeEditNode*  pNode = _model.findForEdit( _selectedID ); // 그리드가 칸을 고치면 drawInspector 가 commitNodeParams 로 알린다
+        sideDesc._pID                 = "BehaviorTreeSide";
+        sideDesc._flags               = EditorSectionFlags::Border;
+        const ScopedEditorChild side  = EditorChrome::beginSection( sideDesc );
+        BehaviorTreeEditNode*   pNode = _model.findForEdit( _selectedID ); // 그리드가 칸을 고치면 drawInspector 가 commitNodeParams 로 알린다
         if ( pNode != nullptr )
             drawInspector( *pNode );
         else
@@ -624,7 +624,7 @@ namespace sw::editor
         if ( pTask != nullptr )
         {
             ImGui::TextUnformatted( SW_LOCKEY( "EdPlugin", "Task" ) );
-            if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##behaviorTree.task", pTask->_task.empty() ? "(pick a task)" : pTask->_task.c_str() ) )
+            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##behaviorTree.task", pTask->_task.empty() ? "(pick a task)" : pTask->_task.c_str() ) )
             {
                 _listTaskName.clear();
                 ActionRegistry::collectNames( _listTaskName );

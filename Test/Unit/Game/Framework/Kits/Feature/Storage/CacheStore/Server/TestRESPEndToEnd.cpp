@@ -90,13 +90,13 @@ namespace
             (void)remote;
             (void)origin;
             ScopedLock<mutex> lock{ _mutex };
-            _mapPeer[handle.packed()] = make_unique<Peer>();
+            _mapPeer[handle.getPacked()] = make_unique<Peer>();
         }
 
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        peerIt = _mapPeer.find( handle.packed() );
+            const auto        peerIt = _mapPeer.find( handle.getPacked() );
             if ( peerIt == _mapPeer.end() )
                 return;
             Peer& peer = *peerIt->second;
@@ -112,7 +112,7 @@ namespace
         {
             (void)reason;
             ScopedLock<mutex> lock{ _mutex };
-            _mapPeer.erase( handle.packed() );
+            _mapPeer.erase( handle.getPacked() );
         }
 
     private:
@@ -246,7 +246,7 @@ SW_TEST_CASE( RESPEndToEndTest, ConfigSelectsRESPAndReachesTheEndpoint )
     string             readBack;
     string             message;
     int32              repliedCount = 0;
-    const Subscription owner        = router.openReplyOwner();
+    const Subscription owner        = router.createReplySubscription();
     const Subscription subscription = router.subscribe( "e2e.topic", SW_DELEGATE_LAMBDA( CacheStoreRouter::MessageDelegate, [&message]( const CacheMessage& received )
     { message = string( sw::CacheStoreTestAccess::getText( received ) ); } ) );
     const auto         onReply      = [&repliedCount, &readBack]( const CacheReply& reply )

@@ -28,7 +28,7 @@ namespace sw
         return pDef != nullptr && isMet( pDef->_listRequire, _listLevel );
     }
 
-    bool JobTree::setMain( const JobTreeRules& rules, const hashed_string& jobID )
+    bool JobTree::setMainJob( const JobTreeRules& rules, const hashed_string& jobID )
     {
         if ( canTake( rules, jobID ) == false || jobID == _sub )
             return false;
@@ -38,7 +38,7 @@ namespace sw
         return true;
     }
 
-    bool JobTree::setSub( const JobTreeRules& rules, const hashed_string& jobID )
+    bool JobTree::setSecondaryJob( const JobTreeRules& rules, const hashed_string& jobID )
     {
         if ( canTake( rules, jobID ) == false || jobID == _main )
             return false;

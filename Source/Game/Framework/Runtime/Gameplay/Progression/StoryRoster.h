@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Game/Framework/Runtime/Gameplay/Progression/LiveProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

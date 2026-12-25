@@ -45,7 +45,7 @@ SW_TEST_CASE( TradeTypesTest, ServerItemSlotTradesByInstanceAsset )
     localItem._instanceID    = 0;
     SW_REQUIRE_TRUE( bag.addStack( serverItem ) );
     SW_REQUIRE_TRUE( bag.addStack( localItem ) );
-    const AssetIDFromItem toAssetID = []( const hashed_string& itemID, string& outAssetID )
+    const ItemAssetIDResolver toAssetID = []( const hashed_string& itemID, string& outAssetID )
     {
         outAssetID = "item.";
         outAssetID += itemID.c_str();

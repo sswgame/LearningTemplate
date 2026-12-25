@@ -10,7 +10,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
@@ -39,7 +39,7 @@ namespace sw
 
     bool HealthStateMachine::initialize( const HealthRules& settings )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "HealthStateMachine" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "HealthStateMachine" ) == false )
             return false;
         applySettings( settings );
         return true;
@@ -47,7 +47,7 @@ namespace sw
 
     bool HealthStateMachine::replaceSettings( const HealthRules& settings )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "HealthStateMachine" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "HealthStateMachine" ) == false )
             return false;
         const bool bOverLimit = _health > settings._maxHealth || _shield > settings._maxShield || _downedHealth > settings._downedHealth;
         if ( bOverLimit )
@@ -121,7 +121,7 @@ namespace sw
         if ( _state == LifeState::Downed )
         {
             // 기절 중 — 실드 · 경직은 없다. 출혈 체력을 깎고, 설정이면 부활을 끊는다.
-            result._healthDamage = DepletingValue::take( _downedHealth, amount )._taken;
+            result._healthDamage = DepletionUtil::take( _downedHealth, amount )._taken;
             if ( result._healthDamage > 0.0f )
                 pushEvent( HealthEventKind::Damaged, result._healthDamage, instigatorID );
             const bool bReviveInterrupted = amount > 0.0f && isReviving() && _settings._bDamageInterruptsRevive == SW_TRUE;
@@ -140,8 +140,8 @@ namespace sw
 
         // 실드가 먼저, 넘친 만큼 체력.
         const bool bHadShield  = _shield > 0.0f;
-        result._shieldAbsorbed = DepletingValue::take( _shield, amount )._taken;
-        result._healthDamage   = DepletingValue::take( _health, amount - result._shieldAbsorbed )._taken;
+        result._shieldAbsorbed = DepletionUtil::take( _shield, amount )._taken;
+        result._healthDamage   = DepletionUtil::take( _health, amount - result._shieldAbsorbed )._taken;
         if ( result._shieldAbsorbed + result._healthDamage > 0.0f )
             pushEvent( HealthEventKind::Damaged, result._shieldAbsorbed + result._healthDamage, instigatorID );
         if ( bHadShield && _shield <= 0.0f )
@@ -221,7 +221,7 @@ namespace sw
                     finishRevive();
                 return;
             }
-            if ( DepletingValue::take( _downedHealth, _settings._bleedoutRate * deltaTime )._bDepleted == SW_TRUE )
+            if ( DepletionUtil::take( _downedHealth, _settings._bleedoutRate * deltaTime )._bDepleted == SW_TRUE )
                 enterDead( _lastInstigatorID );
             return;
         }
@@ -295,12 +295,12 @@ namespace sw
 
     void HealthStateMachine::pollEvents( vector<HealthEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     float32 HealthStateMachine::getHealthRatio() const
     {
-        return DepletingValue::ratio( _health, _settings._maxHealth );
+        return DepletionUtil::ratio( _health, _settings._maxHealth );
     }
 
     float32 HealthStateMachine::getReviveProgress() const

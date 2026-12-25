@@ -165,7 +165,7 @@ namespace sw::editor
 
         // 캐릭터 타깃(애니메이션이 도는 몸에 효과를 붙여 트레일 · 잔상 · 손 효과를 본다 — 언리얼 Niagara 미리보기의 Preview Mesh)
         /** @brief 입력란이 직접 고치는 타깃 프리팹 경로입니다(Spawn 을 눌러야 적용한다). */
-        string& editTargetPrefabPath() { return _target.editInputPath(); }
+        string& getMutableTargetPrefabPath() { return _target.editInputPath(); }
         /** @brief 입력란의 타깃 경로를 확정하고 다음 `syncPlayback` 이 몸을 놓게 합니다. 빈 경로면 타깃을 치웁니다(효과는 원점에 선다). */
         void commitTargetPrefabPath();
         /** @brief 놓은 타깃 몸이 있으면 true 입니다(감시 값 `Editor.VFXPreviewHasTarget`). */

@@ -48,19 +48,19 @@ SW_TEST_CASE( DataRaceDetectorTest, ConcurrentReadsAreNotARace )
  */
 SW_TEST_CASE( DataRaceDetectorTest, SameThreadReentryIsNotARace )
 {
-    set<int32> values;
-    values = { 5, 17, 42 };
-    SW_EXPECT_EQUAL( size_t( 3 ), values.size() );
+    set<int32> uniqueValue;
+    uniqueValue = { 5, 17, 42 };
+    SW_EXPECT_EQUAL( size_t( 3 ), uniqueValue.size() );
 
-    map<string, int32> scores;
-    scores = {
+    map<string, int32> mapScore;
+    mapScore = {
         { string( "hp" ), 100 }
     };
-    SW_EXPECT_EQUAL( size_t( 1 ), scores.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), mapScore.size() );
 
     // 쓰기 가드 안에서 읽기 가드를 부르는 경로도 같은 이유로 안전해야 한다.
-    scores[string( "mp" )] = 50;
-    SW_EXPECT_EQUAL( size_t( 2 ), scores.size() );
+    mapScore[string( "mp" )] = 50;
+    SW_EXPECT_EQUAL( size_t( 2 ), mapScore.size() );
 }
 
 /**
@@ -227,35 +227,35 @@ SW_TEST_CASE( DataRaceDetectorTest, ElementAccessWhileAnotherThreadReadsIsNotARa
     using Util = RaceDetectContextTestUtil;
     {
         Util::CopyLatch            latch;
-        vector<Util::BlockingCopy> source;
-        source.reserve( 2 );
-        source.emplace_back( &latch );
-        source.emplace_back( &latch );
+        vector<Util::BlockingCopy> listSource;
+        listSource.reserve( 2 );
+        listSource.emplace_back( &latch );
+        listSource.emplace_back( &latch );
         const Util::BlockingCopy* pFirst = nullptr;
         const Util::BlockingCopy* pLast  = nullptr;
-        Util::accessWhileOtherThreadCopies( source, latch, [&source, &pFirst, &pLast]()
+        Util::accessWhileOtherThreadCopies( listSource, latch, [&listSource, &pFirst, &pLast]()
         {
-            pFirst = &source[0];
-            SW_EXPECT_TRUE( &source.at( 1 ) == &source.back() );
-            SW_EXPECT_TRUE( &source.front() == source.data() );
-            pLast = &source.back();
+            pFirst = &listSource[0];
+            SW_EXPECT_TRUE( &listSource.at( 1 ) == &listSource.back() );
+            SW_EXPECT_TRUE( &listSource.front() == listSource.data() );
+            pLast = &listSource.back();
         } );
-        SW_EXPECT_TRUE( pFirst == source.data() );
-        SW_EXPECT_TRUE( pLast == source.data() + 1 );
+        SW_EXPECT_TRUE( pFirst == listSource.data() );
+        SW_EXPECT_TRUE( pLast == listSource.data() + 1 );
     }
     {
         Util::CopyLatch           latch;
-        deque<Util::BlockingCopy> source;
-        source.emplace_back( &latch );
-        source.emplace_back( &latch );
+        deque<Util::BlockingCopy> listSource;
+        listSource.emplace_back( &latch );
+        listSource.emplace_back( &latch );
         const Util::BlockingCopy* pFirst = nullptr;
-        Util::accessWhileOtherThreadCopies( source, latch, [&source, &pFirst]()
+        Util::accessWhileOtherThreadCopies( listSource, latch, [&listSource, &pFirst]()
         {
-            pFirst = &source[0];
-            SW_EXPECT_TRUE( &source.at( 1 ) == &source.back() );
-            SW_EXPECT_TRUE( &source.front() == pFirst );
+            pFirst = &listSource[0];
+            SW_EXPECT_TRUE( &listSource.at( 1 ) == &listSource.back() );
+            SW_EXPECT_TRUE( &listSource.front() == pFirst );
         } );
-        SW_EXPECT_TRUE( pFirst == &source.front() );
+        SW_EXPECT_TRUE( pFirst == &listSource.front() );
     }
 }
 

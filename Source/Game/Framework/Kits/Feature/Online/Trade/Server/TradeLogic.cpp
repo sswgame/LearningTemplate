@@ -32,7 +32,7 @@ namespace sw
         };
 
         /** @brief 저장소 스레드에서 도는 거래 일입니다. 서비스 멤버를 만지지 않고 인자로 받은 값만 씁니다. */
-        struct TradeStoreRun
+        struct TradeStoreJobs
         {
             static TradeCallResult runCall( IServiceStoreConnection& connection, const ITradePolicy& policy, const ILedgerPolicy& ledgerPolicy, const IAccountBlockList* pBlockList,
                                             uint64 serverID, const TradeLogicDesc& settings, const TradeCallInput& input )
@@ -221,7 +221,7 @@ namespace sw
         const UnixMilliseconds   now           = input._now;
         SW_ASSERT( pPolicy != nullptr && pLedgerPolicy != nullptr ); // `initialize` 앞의 요청이다
         _store.submit( [pPolicy, pLedgerPolicy, pBlockList, serverID, settings = _settings, input = std::move( input )]( IServiceStoreConnection& connection )
-        { return TradeStoreRun::runCall( connection, *pPolicy, *pLedgerPolicy, pBlockList, serverID, settings, input ); },
+        { return TradeStoreJobs::runCall( connection, *pPolicy, *pLedgerPolicy, pBlockList, serverID, settings, input ); },
                        [this, tradeID, now]( TradeCallResult& done )
         {
             const bool bRetryLater = OnlineError::isRetryable( done._completion._result._errorCode ); // 저장소에 닿지 못했거나(kUnavailable) 충돌에 거듭 졌다(kBusy)

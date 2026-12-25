@@ -4,7 +4,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/World/Character/Socket/SocketBindingComponent.h"
+#include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
@@ -50,10 +50,10 @@ namespace sw
 
     bool SocketPartPoolSubsystem::storePart( GameObject& object, const hashed_string& assetPath )
     {
-        SocketBindingComponent* pBinding = object.getComponent<SocketBindingComponent>();
+        SocketAttachmentComponent* pBinding = object.getComponent<SocketAttachmentComponent>();
         if ( object.isPendingDestroy() || pBinding == nullptr )
             return false;
-        if ( pBinding->getState() == SocketBindingState::Bound )
+        if ( pBinding->getState() == SocketBindingState::Attached )
             (void)pBinding->release( SocketReleaseMode::Animated ); // 씬 컴포넌트가 있어 붙었으므로 떼기는 실패하지 않는다
         if ( pBinding->getState() != SocketBindingState::ReleasedAnimated )
             return false; // 물리로 떨어졌거나 되돌아가는 중이다 — 쉬게 할 수 없다

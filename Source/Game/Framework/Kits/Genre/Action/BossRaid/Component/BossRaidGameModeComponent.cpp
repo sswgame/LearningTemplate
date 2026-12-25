@@ -130,17 +130,17 @@ namespace sw
                 label.append( "관문 " ).append( gate._name.c_str() );
                 switch ( _progress.getEntry( *_pCatalog, _gateIndex ) )
                 {
-                    case BossRaidEntry::Open:
+                    case BossRaidEntryResult::Open:
                     {
                         label.append( _progress.isCleared( _gateIndex ) ? " (이번 주 보상 받음)" : "" );
                         break;
                     }
-                    case BossRaidEntry::ItemLevelTooLow:
+                    case BossRaidEntryResult::ItemLevelTooLow:
                     {
                         label.append( " (아이템 레벨 " ).append( gate._requiredItemLevel ).append( " 필요)" );
                         break;
                     }
-                    case BossRaidEntry::PreviousGateNotCleared:
+                    case BossRaidEntryResult::PreviousGateNotCleared:
                     {
                         label.append( " (앞 관문을 먼저)" );
                         break;
@@ -157,7 +157,7 @@ namespace sw
             {
                 const BossRaidSkillDef&   skill  = classDef._listSkill[static_cast<size_t>( entry._index )];
                 const SkillTreeDef* const pTree  = _pTrees->find( classDef._tripodTree );
-                const hashed_string       picked = _build.findPickedTripod( skill, *pTree, entry._group );
+                const hashed_string       picked = _build.findSelectedSkillModifier( skill, *pTree, entry._group );
                 const SkillDef* const     pNode  = picked.empty() ? nullptr : pTree->findSkill( picked );
                 label.append( skill._name.c_str() ).append( " [" ).append( entry._group.c_str() ).append( "] " );
                 label.append( pNode == nullptr ? "없음" : ( pNode->_name.empty() ? pNode->_id.c_str() : pNode->_name.c_str() ) );
@@ -216,7 +216,7 @@ namespace sw
             case BossRaidRowKind::Tripod:
             {
                 const BossRaidClassDef& classDef = _pCatalog->getClasses()[static_cast<size_t>( _build.getClassIndex() )];
-                if ( _build.cycleTripod( *_pCatalog, *_pTrees->find( classDef._tripodTree ), entry._index, entry._group ) == false )
+                if ( _build.cycleSkillModifier( *_pCatalog, *_pTrees->find( classDef._tripodTree ), entry._index, entry._group ) == false )
                     return;
                 break;
             }
@@ -285,7 +285,7 @@ namespace sw
 
     void BossRaidGameModeComponent::startRaid()
     {
-        if ( _progress.getEntry( *_pCatalog, _gateIndex ) != BossRaidEntry::Open )
+        if ( _progress.getEntry( *_pCatalog, _gateIndex ) != BossRaidEntryResult::Open )
         {
             ++_refusalCount;
             SW_LOG_INFO_ID( "BossRaid.EntryRefused", "[BossRaid] 관문 %# 의 입장 조건이 안 된다", _gateIndex );
@@ -303,13 +303,13 @@ namespace sw
 
     string BossRaidGameModeComponent::findResultLine() const
     {
-        const BossRaidStage stage = _encounter.getStage();
-        const bool          bOver = stage == BossRaidStage::Cleared || stage == BossRaidStage::Wiped;
+        const BossRaidPhase stage = _encounter.getPhase();
+        const bool          bOver = stage == BossRaidPhase::Cleared || stage == BossRaidPhase::Wiped;
         if ( _bPreparing == SW_TRUE || bOver == false )
             return string{};
         const int32   mvp = _encounter.findMvpIndex();
         StringBuilder line;
-        line.append( stage == BossRaidStage::Cleared ? "토벌 성공" : "전멸" );
+        line.append( stage == BossRaidPhase::Cleared ? "토벌 성공" : "전멸" );
         line.append( "  최우수 " ).append( BossRaidGameModeComponentInternal::findMemberName( mvp ) );
         for ( int32 index = 0; index < static_cast<int32>( _encounter.getMembers().size() ); ++index )
         {
@@ -330,7 +330,7 @@ namespace sw
                 startRaid();
             return;
         }
-        const BossRaidStage before       = _encounter.getStage();
+        const BossRaidPhase before       = _encounter.getPhase();
         const int32         counterCount = _encounter.getCounterCount();
         const int32         staggerCount = _encounter.getStaggerCount();
         _encounter.update( frameTime.count(), _command, isAutoPlayOn() );
@@ -341,23 +341,23 @@ namespace sw
         settle( before, counterCount, staggerCount );
     }
 
-    void BossRaidGameModeComponent::settle( BossRaidStage before, int32 counterCount, int32 staggerCount )
+    void BossRaidGameModeComponent::settle( BossRaidPhase before, int32 counterCount, int32 staggerCount )
     {
-        const BossRaidStage stage = _encounter.getStage();
+        const BossRaidPhase stage = _encounter.getPhase();
         if ( _encounter.getCounterCount() > counterCount )
             getSoundQueue().queueEvent( _counterSound );
         if ( _encounter.getStaggerCount() > staggerCount )
             getSoundQueue().queueEvent( _staggerSound );
         if ( stage == before )
             return;
-        if ( stage == BossRaidStage::Gimmick )
+        if ( stage == BossRaidPhase::Gimmick )
             getSoundQueue().queueEvent( _gimmickSound );
-        if ( stage == BossRaidStage::Cleared || stage == BossRaidStage::Wiped )
+        if ( stage == BossRaidPhase::Cleared || stage == BossRaidPhase::Wiped )
         {
             SW_LOG_INFO_ID( "BossRaid.Result", "[BossRaid] %#", findResultLine().c_str() );
-            if ( stage == BossRaidStage::Cleared && _progress.settleClear( *_pCatalog, _gateIndex ) )
+            if ( stage == BossRaidPhase::Cleared && _progress.settleClear( *_pCatalog, _gateIndex ) )
                 saveProgress();
-            finishMatch( stage == BossRaidStage::Cleared ? MatchResult::Win : MatchResult::Lose );
+            finishMatch( stage == BossRaidPhase::Cleared ? MatchResult::Win : MatchResult::Lose );
         }
     }
 
@@ -366,9 +366,9 @@ namespace sw
         return hasRun() ? optional<int32>{ _bPreparing == SW_TRUE ? 1 : 0 } : nullopt;
     }
 
-    optional<BossRaidStage> BossRaidGameModeComponent::findStage() const
+    optional<BossRaidPhase> BossRaidGameModeComponent::findStage() const
     {
-        return hasRun() && _bPreparing == SW_FALSE ? optional<BossRaidStage>{ _encounter.getStage() } : nullopt;
+        return hasRun() && _bPreparing == SW_FALSE ? optional<BossRaidPhase>{ _encounter.getPhase() } : nullopt;
     }
 
     optional<int32> BossRaidGameModeComponent::findRow() const
@@ -413,7 +413,7 @@ namespace sw
 
     optional<int32> BossRaidGameModeComponent::findTripodCount() const
     {
-        return hasRun() ? optional<int32>{ static_cast<int32>( _build.getTripods().size() ) } : nullopt;
+        return hasRun() ? optional<int32>{ static_cast<int32>( _build.getSkillModifiers().size() ) } : nullopt;
     }
 
     optional<int32> BossRaidGameModeComponent::findGold() const
@@ -426,9 +426,9 @@ namespace sw
         return hasRun() ? optional<int32>{ _progress.getItemLevel() } : nullopt;
     }
 
-    optional<BossRaidEntry> BossRaidGameModeComponent::findEntry() const
+    optional<BossRaidEntryResult> BossRaidGameModeComponent::findEntry() const
     {
-        return hasRun() ? optional<BossRaidEntry>{ _progress.getEntry( *_pCatalog, _gateIndex ) } : nullopt;
+        return hasRun() ? optional<BossRaidEntryResult>{ _progress.getEntry( *_pCatalog, _gateIndex ) } : nullopt;
     }
 
     optional<int32> BossRaidGameModeComponent::findRefusalCount() const

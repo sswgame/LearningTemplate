@@ -48,9 +48,9 @@ namespace sw
             {
                 entry.value( prop._offset );
                 entry.value( prop._color );
-                entry.check( isValid( prop ) );
+                entry.validate( isValid( prop ) );
             } );
-            io.check( _listProp.size() <= kMaxProps );
+            io.validate( _listProp.size() <= kMaxProps );
             io.end();
         }
     };

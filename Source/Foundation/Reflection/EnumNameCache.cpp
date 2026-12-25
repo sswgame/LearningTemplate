@@ -15,7 +15,7 @@ namespace sw
         if ( pRegistry == nullptr )
             return nullptr;
         const EnumInfo* pInfo = pRegistry->findEnumByTypeFqn( enumTypeFqn );
-        return pInfo != nullptr ? pInfo->valueToCString( value ) : nullptr;
+        return pInfo != nullptr ? pInfo->getCStringByValue( value ) : nullptr;
     }
 
     const EnumeratorEditorMetadata& findEnumValueEditorMetadata( const EnumInfo* pInfo, int64 value )

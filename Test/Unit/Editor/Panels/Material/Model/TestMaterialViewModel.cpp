@@ -22,7 +22,7 @@ SW_TEST_CASE( MaterialViewModelTest, CommitNameNotifiesOnceWithItsName )
         lastLabel = string{ label };
     } ) };
     MaterialViewModel          model;
-    model.registerDocumentEditRecorder( recorder );
+    model.setDocumentEditRecorder( recorder );
     model.editNameBuffer() = "Probe";
     model.commitName();
     SW_EXPECT_EQUAL( count, 1u );

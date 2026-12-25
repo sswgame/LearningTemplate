@@ -184,7 +184,7 @@ namespace sw
             { ".moves.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `MoveFrameData.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType{ "MoveCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "MoveCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         MoveCatalog();
 
@@ -260,7 +260,7 @@ namespace sw
         bool                 isPlaying() const { return _bPlaying == SW_TRUE; }
         bool                 hasContact() const { return _bContact == SW_TRUE; }
         bool                 wasBlocked() const { return _bBlocked == SW_TRUE; }
-        bool                 isInHitstop() const { return _hitStop.isActive(); }
+        bool                 isInHitStop() const { return _hitStop.isActive(); }
         /** @brief 이 기술의 멈춤 시계입니다. */
         const HitStopClock& getHitStop() const { return _hitStop; }
         /** @brief 지금 프레임에 켜진 히트박스를 @p outListHitbox 에 채우고(먼저 비웁니다) 그 개수를 반환합니다. */

@@ -17,7 +17,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Data/Asset/PrefabAssetKind.h"
+#include "Engine/Data/Asset/PrefabAssetType.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Curve/FloatCurve.h"
 
@@ -354,7 +354,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `SequenceAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "SequenceAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "SequenceAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         PROPERTY( Tooltip = "First frame of the sequence" )
         int32 _frameMin{ 0 };
@@ -389,10 +389,10 @@ namespace sw
         /** @brief 빈 시퀀스를 만듭니다. */
         SequenceAsset() = default;
 
-        /** @brief 에셋 id 의 XML 을 읽습니다. OS 경로는 받지 않습니다(`loadFromDiskFile`). 실패하면 에셋은 부르기 전 값 그대로입니다. */
+        /** @brief 에셋 id 의 XML 을 읽습니다. OS 경로는 받지 않습니다(`loadFromFile`). 실패하면 에셋은 부르기 전 값 그대로입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 디스크 파일의 XML 을 읽습니다. 에셋 id 로 풀지 않습니다(에디터 문서 · 도구 · 테스트용). 실패하면 에셋은 부르기 전 값 그대로입니다. */
-        [[nodiscard]] bool loadFromDiskFile( const DiskPath& diskPath );
+        [[nodiscard]] bool loadFromFile( const DiskPath& diskPath );
         /** @brief XML 파일을 씁니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /**

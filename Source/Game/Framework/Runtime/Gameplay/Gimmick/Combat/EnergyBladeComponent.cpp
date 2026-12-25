@@ -13,7 +13,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/TurretComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
-#include "Game/Framework/Runtime/Gameplay/Match/TagProximity.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TagProximityUtil.h"
 
 namespace sw
 {
@@ -85,7 +85,7 @@ namespace sw
         if ( pScene != nullptr && pAttacker != nullptr )
         {
             const float3 toward  = float3{ pAttacker->getWorldPosition() - pScene->getWorldPosition() }.normalize();
-            const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() ).normalize();
+            const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() ).normalized();
             attack._facingDot    = forward.dot( toward );
         }
 
@@ -105,7 +105,7 @@ namespace sw
         return HealthReading::fromState( _health );
     }
 
-    bool EnergyBladeComponent::guard()
+    bool EnergyBladeComponent::startGuard()
     {
         if ( _health.isAlive() == false )
             return false;
@@ -114,7 +114,7 @@ namespace sw
         return true;
     }
 
-    bool EnergyBladeComponent::lower()
+    bool EnergyBladeComponent::stopGuard()
     {
         _defense.setStance( DefenseStance::None );
         return true;
@@ -126,7 +126,7 @@ namespace sw
         const bool               bBusy    = _health.isAlive() == false || isSwingActive();
         if ( pManager == nullptr || bBusy )
             return false;
-        TagProximity::collectWithin( *pManager, _targetTags, getOwner(), _reach, _listTagged );
+        TagProximityUtil::collectWithin( *pManager, _targetTags, getOwner(), _reach, _listTagged );
         if ( _listTagged.empty() )
             return false;
         _swingWait.start( _swingTime );

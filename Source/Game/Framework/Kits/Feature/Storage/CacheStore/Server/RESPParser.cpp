@@ -13,7 +13,7 @@ namespace sw
 {
     namespace
     {
-        struct RESPCodecInternal
+        struct RESPParserInternal
         {
             static constexpr int64   kMaxExactScore      = 1ll << 53;
             static constexpr float64 kMaxExactScoreFloat = static_cast<float64>( kMaxExactScore ); // 2^53 은 배정밀도로 정확하다
@@ -56,24 +56,24 @@ namespace sw
 
     bool RESPValue::isText( string_view text ) const
     {
-        const bool bTextual = _type == ResponseType::SimpleString || _type == ResponseType::BulkString;
+        const bool bTextual = _type == RESPValueKind::SimpleString || _type == RESPValueKind::BulkString;
         return bTextual && getText() == text;
     }
 
     bool RESPValue::tryReadIntegerText( int64& outValue ) const
     {
-        if ( _type == ResponseType::Integer )
+        if ( _type == RESPValueKind::Integer )
         {
             outValue = _integer;
             return true;
         }
-        if ( _type != ResponseType::BulkString && _type != ResponseType::SimpleString )
+        if ( _type != RESPValueKind::BulkString && _type != RESPValueKind::SimpleString )
             return false;
         const string_view text         = getText();
         int64             integerValue = 0;
         if ( StringUtil::parseInt64( text, integerValue ) )
         {
-            if ( integerValue < -RESPCodecInternal::kMaxExactScore || RESPCodecInternal::kMaxExactScore < integerValue )
+            if ( integerValue < -RESPParserInternal::kMaxExactScore || RESPParserInternal::kMaxExactScore < integerValue )
                 return false;
             outValue = integerValue;
             return true;
@@ -82,7 +82,7 @@ namespace sw
         float64 floatValue = 0.0;
         if ( StringUtil::parseDouble( text, floatValue ) == false || MathUtil::isFinite( floatValue ) == false )
             return false;
-        const bool bInRange = -RESPCodecInternal::kMaxExactScoreFloat <= floatValue && floatValue <= RESPCodecInternal::kMaxExactScoreFloat;
+        const bool bInRange = -RESPParserInternal::kMaxExactScoreFloat <= floatValue && floatValue <= RESPParserInternal::kMaxExactScoreFloat;
         if ( bInRange == false || std::floor( floatValue ) != floatValue )
             return false;
         outValue = static_cast<int64>( floatValue );
@@ -104,10 +104,10 @@ namespace sw
     RESPCommand& RESPCommand::addBytes( const uint8* pData, size_t size )
     {
         _argumentBytes.appendByte( '$' );
-        RESPCodecInternal::appendDecimal( _argumentBytes, static_cast<int64>( size ) );
-        RESPCodecInternal::appendCrlf( _argumentBytes );
+        RESPParserInternal::appendDecimal( _argumentBytes, static_cast<int64>( size ) );
+        RESPParserInternal::appendCrlf( _argumentBytes );
         _argumentBytes.append( pData, size );
-        RESPCodecInternal::appendCrlf( _argumentBytes );
+        RESPParserInternal::appendCrlf( _argumentBytes );
         ++_argumentCount;
         return *this;
     }
@@ -115,14 +115,14 @@ namespace sw
     RESPCommand& RESPCommand::addInteger( int64 value )
     {
         utf8 arrBuffer[constant::buffer::kMax32];
-        return addText( RESPCodecInternal::formatDecimal( value, arrBuffer ) );
+        return addText( RESPParserInternal::formatDecimal( value, arrBuffer ) );
     }
 
     void RESPCommand::appendTo( SecretBuffer& outBytes ) const
     {
         outBytes.appendByte( '*' );
-        RESPCodecInternal::appendDecimal( outBytes, _argumentCount );
-        RESPCodecInternal::appendCrlf( outBytes );
+        RESPParserInternal::appendDecimal( outBytes, _argumentCount );
+        RESPParserInternal::appendCrlf( outBytes );
         outBytes.append( _argumentBytes.data(), _argumentBytes.size() );
     }
 
@@ -148,7 +148,7 @@ namespace sw
             return;
         }
         // 앞쪽에 다 읽은 바이트가 쌓이면 뒤의 바이트를 앞으로 당겨 온다. 버퍼가 끝없이 커지지 않게 하려는 것이다.
-        const bool bShouldCompact = _readOffset > RESPCodecInternal::kCompactMinOffset && _readOffset * 2 > _buffer.size();
+        const bool bShouldCompact = _readOffset > RESPParserInternal::kCompactMinOffset && _readOffset * 2 > _buffer.size();
         if ( bShouldCompact )
         {
             _buffer.consumeFront( _readOffset );
@@ -176,7 +176,7 @@ namespace sw
         }
         if ( _readOffset == _buffer.size() )
         {
-            _buffer.secureZero();
+            _buffer.secureClear();
             _readOffset = 0;
         }
         return result;
@@ -201,7 +201,7 @@ namespace sw
 
     void RESPParser::reset()
     {
-        _buffer.secureZero();
+        _buffer.secureClear();
         _listFrame.clear(); // 읽다 만 원소의 값도 소멸할 때 지워진다
         _pFailureText   = "";
         _readOffset     = 0;
@@ -229,27 +229,27 @@ namespace sw
             case '+':
             case '-':
             {
-                outItem._type = marker == '+' ? ResponseType::SimpleString : ResponseType::Error;
+                outItem._type = marker == '+' ? RESPValueKind::SimpleString : RESPValueKind::Error;
                 outItem._bytes.assign( pLineBody, static_cast<size_t>( pLineEnd - pLineBody ) );
                 _readOffset = afterLine;
                 return StreamParseResult::Complete;
             }
             case ':':
             {
-                if ( RESPCodecInternal::parseLineInteger( pLineBody, pLineEnd, outItem._integer ) == false )
+                if ( RESPParserInternal::parseLineInteger( pLineBody, pLineEnd, outItem._integer ) == false )
                     return fail( "RESP integer is not a number" );
-                outItem._type = ResponseType::Integer;
+                outItem._type = RESPValueKind::Integer;
                 _readOffset   = afterLine;
                 return StreamParseResult::Complete;
             }
             case '$':
             {
                 int64 size = 0;
-                if ( RESPCodecInternal::parseLineInteger( pLineBody, pLineEnd, size ) == false || size < -1 )
+                if ( RESPParserInternal::parseLineInteger( pLineBody, pLineEnd, size ) == false || size < -1 )
                     return fail( "RESP bulk length is malformed" );
                 if ( size == -1 )
                 {
-                    outItem._type = ResponseType::Null;
+                    outItem._type = RESPValueKind::Null;
                     _readOffset   = afterLine;
                     return StreamParseResult::Complete;
                 }
@@ -260,7 +260,7 @@ namespace sw
                     return StreamParseResult::NeedMore; // 벌크 하나는 다 와야 값이 된다. 다시 읽는 것은 머리 줄뿐이다
                 if ( pBuffer[bodyEnd] != '\r' || pBuffer[bodyEnd + 1] != '\n' )
                     return fail( "RESP bulk string is not terminated by CRLF" );
-                outItem._type = ResponseType::BulkString;
+                outItem._type = RESPValueKind::BulkString;
                 outItem._bytes.assign( pBuffer + afterLine, static_cast<size_t>( size ) );
                 _readOffset = bodyEnd + 2;
                 return StreamParseResult::Complete;
@@ -268,11 +268,11 @@ namespace sw
             case '*':
             {
                 int64 count = 0;
-                if ( RESPCodecInternal::parseLineInteger( pLineBody, pLineEnd, count ) == false || count < -1 )
+                if ( RESPParserInternal::parseLineInteger( pLineBody, pLineEnd, count ) == false || count < -1 )
                     return fail( "RESP array length is malformed" );
                 if ( count == -1 )
                 {
-                    outItem._type = ResponseType::Null;
+                    outItem._type = RESPValueKind::Null;
                     _readOffset   = afterLine;
                     return StreamParseResult::Complete;
                 }
@@ -281,7 +281,7 @@ namespace sw
                 _readOffset = afterLine;
                 if ( count == 0 )
                 {
-                    outItem._type = ResponseType::Array;
+                    outItem._type = RESPValueKind::Array;
                     return StreamParseResult::Complete;
                 }
                 // 원소 하나는 적어도 표시 + CRLF 3 바이트다. 미리 잡는 수는 받은 바이트가 담을 수 있는 원소 수까지다 — 머리 한 줄 `*1048576` 이
@@ -289,8 +289,8 @@ namespace sw
                 // 열린 배열은 `_listFrame` 에 남아, 다음 `next` 가 읽던 원소부터 이어 읽는다(처음부터 다시 읽지 않는다).
                 const size_t availableBytes = _buffer.size() - afterLine;
                 Frame        frame;
-                frame._value._type = ResponseType::Array;
-                frame._value._listElement.reserve( MathUtil::min( static_cast<size_t>( count ), availableBytes / RESPCodecInternal::kMinValueBytes ) );
+                frame._value._type = RESPValueKind::Array;
+                frame._value._listElement.reserve( MathUtil::min( static_cast<size_t>( count ), availableBytes / RESPParserInternal::kMinValueBytes ) );
                 frame._remainingCount = count;
                 _listFrame.push_back( std::move( frame ) );
                 outbOpened = true;

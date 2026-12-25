@@ -75,7 +75,7 @@ namespace sw
         const ICameraFocusSource* const pSource   = pGameMode != nullptr ? pGameMode->findInterface<ICameraFocusSource>() : nullptr;
         GameObjectHandle                focusObject{};
         float3                          focusPosition{ 0.0f, 0.0f, 0.0f };
-        if ( pSource == nullptr || pSource->readCameraFocus( focusObject, focusPosition ) == false )
+        if ( pSource == nullptr || pSource->tryGetCameraFocus( focusObject, focusPosition ) == false )
         {
             applyToCamera( float3{ 0.0f, 0.0f, 0.0f } );
             return;

@@ -1,6 +1,6 @@
 /**
  * @file ReplaySubsystem.h
- * @brief 리플레이 기록 · 재생 세션입니다(재생은 `startPlayback`). 활성 장면 하나를 세계(`ControlSceneRewindWorld`)로 세우고 기록기(`ReplayRecorder`)를 쥐어 조종 시스템에 붙이며, 프레임 앞 키 찍기 · 씨앗 · 도착 · 저장을 맡습니다.
+ * @brief 리플레이 기록 · 재생 세션입니다(재생은 `startPlayback`). 활성 장면 하나를 세계(`ControlSceneRewindTarget`)로 세우고 기록기(`ReplayRecorder`)를 쥐어 조종 시스템에 붙이며, 프레임 앞 키 찍기 · 씨앗 · 도착 · 저장을 맡습니다.
  * @details 언리얼 `UReplaySubsystem`(게임 인스턴스 서브시스템, `RecordReplay` · `StopReplay`) 자리다. 패킷을 받는 `UDemoNetDriver` 몫은 조종 시스템이 틱 안에서 넣는 의도 · dt · 해시다.
  *          - 프레임 앞: 게임 인스턴스의 `update` 끝(씬 틱 바로 앞, 같은 게임 dt)에서 `captureKeyIfDue` 를 부르고, 지난 프레임에 오른 스트리밍 조각을 도착으로 적는다.
  *            도착은 다음에 돌 틱에 적힌다. 재생도 같은 자리에서 그 틱의 도착을 내놓으면 같은 틱에 드러난다.

@@ -92,21 +92,21 @@ SW_TEST_CASE( SceneSubsystemAccessTest, NextFrameJobMustDeclareNoSceneAccess )
 
 /**
  * @brief [SceneSubsystemAccessTest] 프레임 일을 띄우는 서비스는 같은 단계(`FlushEnd`)의 다른 서비스보다 먼저 돈다 — 띄운 일이 뒤 서비스의 직렬 일과 겹친다
- * @details 변이: `GameObjectManager` 가 의존을 더하지 않으면 이름순이라 `FractureLeafShapeTableSubsystem` 이 앞에 선다.
+ * @details 변이: `GameObjectManager` 가 의존을 더하지 않으면 이름순이라 `FractureLeafShapeCacheSubsystem` 이 앞에 선다.
  */
 SW_TEST_CASE( SceneSubsystemAccessTest, JobServicesRunBeforePlainServicesOfTheStep )
 {
     const GameObjectManager    manager;
     const SubsystemCollection& scope = manager.getSceneScope();
-    const vector<uint32>&      order = scope.getInitializeOrder();
+    const vector<uint32>&      listOrder = scope.getInitializeOrder();
     size_t                     lastJobAt{ 0 };
-    size_t                     firstPlainAt{ order.size() };
+    size_t                     firstPlainAt{ listOrder.size() };
     uint32                     jobCount{ 0 };
-    for ( size_t position = 0; position < order.size(); ++position )
+    for ( size_t position = 0; position < listOrder.size(); ++position )
     {
-        const string_view name{ scope.getSubsystem( order[position] ).getSubsystemName() };
+        const string_view name{ scope.getSubsystem( listOrder[position] ).getSubsystemName() };
         const bool        bJob   = name == "MeshLODSubsystem" || name == "TextureStreamingSubsystem";
-        const bool        bPlain = name == "FractureLeafShapeTableSubsystem" || name == "NetObjectTableSubsystem" || name == "SurfaceDeformSubsystem";
+        const bool        bPlain = name == "FractureLeafShapeCacheSubsystem" || name == "NetObjectTableSubsystem" || name == "SurfaceDeformSubsystem";
         if ( bJob )
         {
             lastJobAt = position;
@@ -116,7 +116,7 @@ SW_TEST_CASE( SceneSubsystemAccessTest, JobServicesRunBeforePlainServicesOfTheSt
             firstPlainAt = position;
     }
     SW_REQUIRE_EQUAL( 2u, jobCount );
-    SW_REQUIRE_TRUE( firstPlainAt < order.size() );
+    SW_REQUIRE_TRUE( firstPlainAt < listOrder.size() );
     SW_EXPECT_TRUE( lastJobAt < firstPlainAt );
 }
 

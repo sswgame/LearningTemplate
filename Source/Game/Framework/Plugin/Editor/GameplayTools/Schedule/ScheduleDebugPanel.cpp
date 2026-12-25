@@ -40,7 +40,7 @@ namespace sw::editor
     class ScheduleDebugPanel final : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "npc_schedule";
 
         ScheduleDebugPanel();
@@ -48,7 +48,7 @@ namespace sw::editor
         const utf8* getPanelTitle() const override { return "NPC Schedule"; }
 
         /** @brief 자동화 감시 값이 읽는 값입니다(모델이 그리기마다 게시한다). */
-        const ScheduleDebugPublished& getPublished() const { return _model.getPublished(); }
+        const ScheduleDebugWatchValues& getPublished() const { return _model.getPublished(); }
 
     protected:
         void drawContent() override;
@@ -74,7 +74,7 @@ namespace sw::editor
             static constexpr float32 kPlanRowLines       = 1.5f; ///< 계획 트랙 행 높이(글자 줄)
             static constexpr float32 kPastSectionAlpha   = 0.4f; ///< 계획을 세우기 전에 끝난 칸의 불투명도(표의 흐린 글과 같다)
 
-            /** @brief 눈금 글을 "HH:MM" 으로 씁니다(`EditorTimelineScale::FormatFn`). */
+            /** @brief 눈금 글을 "HH:MM" 으로 씁니다(`EditorTimelineScale::FormatFunction`). */
             static void formatClockTick( float64 minute, utf8* pOut, size_t capacity )
             {
                 const ScheduleTimelineRows::ClockText text = ScheduleTimelineRows::formatClock( MathUtil::roundToInt<int32>( minute ) );
@@ -108,7 +108,7 @@ namespace sw::editor
             }
 
             void        onRowPressed( int32 /*row*/, const EditorTimelinePress& /*press*/ ) override {}
-            void        recordRowMark( int32 /*row*/ ) const override { EditorAutomationMarks::record( "schedule.planTrack" ); }
+            void        recordRowMark( int32 /*row*/ ) const override { EditorAutomationTags::record( "schedule.planTrack" ); }
             const utf8* findRowEmptyHint( int32 /*row*/ ) const override { return SW_LOCKEY( "EdSchedule", "EmptyPlan" ); }
         };
     } // namespace
@@ -140,11 +140,11 @@ namespace sw::editor
                 _model.selectSystem( systemIndex ); // 다음 프레임부터 그 시스템을 보인다
         }
 
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##NPCScheduleList", EditorSize{ EditorWidth::columns( 27.0f ), EditorHeight::inherit() }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
+        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##NPCScheduleList", EditorSize{ EditorWidth::columns( 27.0f ), EditorHeight::inherit() }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
             drawNPCList();
         ImGui::SameLine();
 
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##ScheduleDetail" ) )
+        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##ScheduleDetail" ) )
         {
             if ( _state._selectedNPC.has_value() == false )
             {
@@ -167,12 +167,12 @@ namespace sw::editor
         {
             for ( int32 npcIndex = virtualList.getBegin(); npcIndex < virtualList.getEnd(); ++npcIndex )
             {
-                const string&       npcID     = _state._listNPC[static_cast<size_t>( npcIndex )];
-                const bool          bSelected = _state._selectedNPC.has_value() && *_state._selectedNPC == npcIndex;
-                const EditorIDScope idScope( npcIndex );
+                const string&        npcID     = _state._listNPC[static_cast<size_t>( npcIndex )];
+                const bool           bSelected = _state._selectedNPC.has_value() && *_state._selectedNPC == npcIndex;
+                const ScopedEditorID idScope( npcIndex );
                 if ( EditorWidgets::drawSelectable( { npcID.c_str(), bSelected } ) )
                     _model.selectNPC( npcID );
-                EditorAutomationMarks::recordFormat( "schedule.npc.%#", npcID ); // 자동화가 NPC 를 고를 자리(보이는 줄만 남는다)
+                EditorAutomationTags::recordFormat( "schedule.npc.%#", npcID ); // 자동화가 NPC 를 고를 자리(보이는 줄만 남는다)
             }
         }
     }
@@ -180,7 +180,7 @@ namespace sw::editor
     void ScheduleDebugPanel::drawTimeline()
     {
         bool bFollowClock = _state._bFollowClock != SW_FALSE;
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdSchedule", "FollowClock" ), &bFollowClock } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdSchedule", "FollowClock" ), &bFollowClock } ) )
             _model.setFollowClock( bFollowClock );
         ImGui::SameLine();
         ImGui::TextDisabled( "%s %s (day %d)", SW_LOCKEY( "EdSchedule", "GameTime" ), ScheduleTimelineRows::formatClock( _state._nowMinute ).c_str(), _state._day );
@@ -205,20 +205,20 @@ namespace sw::editor
 
         const vector<ScheduleTimelineRow>& listRow = _state._listRow;
         const ImGuiTableFlags              flags   = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable;
-        if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##ScheduleTimeline",
-                                                                             { { SW_LOCKEY( "EdSchedule", "ColumnTime" ) },
-                                                                               { SW_LOCKEY( "EdSchedule", "ColumnTravel" ) },
-                                                                               { SW_LOCKEY( "EdSchedule", "ColumnPlace" ) },
-                                                                               { SW_LOCKEY( "EdSchedule", "ColumnActivity" ) },
-                                                                               { SW_LOCKEY( "EdSchedule", "ColumnSource" ) } },
-                                                                             flags, EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 14.0f ) } ) )
+        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##ScheduleTimeline",
+                                                                              { { SW_LOCKEY( "EdSchedule", "ColumnTime" ) },
+                                                                                { SW_LOCKEY( "EdSchedule", "ColumnTravel" ) },
+                                                                                { SW_LOCKEY( "EdSchedule", "ColumnPlace" ) },
+                                                                                { SW_LOCKEY( "EdSchedule", "ColumnActivity" ) },
+                                                                                { SW_LOCKEY( "EdSchedule", "ColumnSource" ) } },
+                                                                              flags, EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 14.0f ) } ) )
         {
             for ( const ScheduleTimelineRow& row : listRow )
             {
                 ImGui::TableNextRow();
                 if ( row._bActive )
                     ImGui::TableSetBgColor( ImGuiTableBgTarget_RowBg1, ImGui::GetColorU32( ImGuiCol_Header ) );
-                EditorStyleScope textColor;
+                ScopedEditorStyle textColor;
                 if ( row._bPast )
                     textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } );
                 ImGui::TableSetColumnIndex( 0 );
@@ -244,12 +244,12 @@ namespace sw::editor
     void ScheduleDebugPanel::drawExplanation()
     {
         // 글은 지금 시각 기준이다 — 슬라이더 미리 보기와 상관없이 그대로 보인다. 머리의 열림을 모델에 알려 닫힌 글은 짓지 않는다.
-        const EditorTreeNodeScope explanationShownHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSchedule", "WhyNow" ), EditorTreeNodeFlags::DefaultOpen } );
-        const bool                bExplanationShown      = explanationShownHeader.isOpen();
+        const ScopedEditorTreeNode explanationShownHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSchedule", "WhyNow" ), EditorTreeNodeFlags::DefaultOpen } );
+        const bool                 bExplanationShown      = explanationShownHeader.isOpen();
         if ( bExplanationShown )
             ImGui::TextUnformatted( _state._explanation.c_str(), _state._explanation.c_str() + _state._explanation.size() );
-        const EditorTreeNodeScope rawTimelineShownHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSchedule", "RawTimeline" ) } );
-        const bool                bRawTimelineShown      = rawTimelineShownHeader.isOpen();
+        const ScopedEditorTreeNode rawTimelineShownHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSchedule", "RawTimeline" ) } );
+        const bool                 bRawTimelineShown      = rawTimelineShownHeader.isOpen();
         if ( bRawTimelineShown )
             ImGui::TextUnformatted( _state._rawTimeline.c_str(), _state._rawTimeline.c_str() + _state._rawTimeline.size() );
         _model.setTextShown( bExplanationShown, bRawTimelineShown );
@@ -258,7 +258,7 @@ namespace sw::editor
     SW_EDITOR_PANEL( ScheduleDebugPanel, ScheduleDebugPanel::kPanelID, EditorPanelCategory::Custom, Extension );
 
     SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorNPCScheduleCount, "Editor.NPCScheduleCount", "NPCs of the schedule system the NPC Schedule window shows",
-                                         ScheduleDebugPanel, &ScheduleDebugPanel::getPublished, &ScheduleDebugPublished::_npcCount, Simulation );
+                                         ScheduleDebugPanel, &ScheduleDebugPanel::getPublished, &ScheduleDebugWatchValues::_npcCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorScheduleTimelineRowCount, "Editor.ScheduleTimelineRowCount", "Rows of today's timeline for the NPC picked in the NPC Schedule window",
-                                         ScheduleDebugPanel, &ScheduleDebugPanel::getPublished, &ScheduleDebugPublished::_timelineRowCount, Simulation );
+                                         ScheduleDebugPanel, &ScheduleDebugPanel::getPublished, &ScheduleDebugWatchValues::_timelineRowCount, Simulation );
 } // namespace sw::editor

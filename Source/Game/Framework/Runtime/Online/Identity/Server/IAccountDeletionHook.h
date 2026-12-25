@@ -41,7 +41,7 @@ namespace sw
          * @details 멱등이어야 한다. 다 끝낼 때까지 대기열의 다음 회차가 다시 부르고, 판을 올리면 이미 정리한 계정에도 다시 부른다. 트랜잭션 상한 안에서 스스로 나눠 커밋한다.
          * @return 남은 것이 없으면 Ok, 충돌로 다 못 했으면 Conflict, 저장소 문제면 Unavailable 입니다. Ok 가 아니면 대기열에 남고, 다시 돌기는 그 쪽을 다음 회차에 처음부터 부릅니다.
          */
-        [[nodiscard]] virtual ServiceStoreResult accountDeletionHook( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const = 0;
+        [[nodiscard]] virtual ServiceStoreResult onAccountDeleted( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const = 0;
         /** @brief 이 훅의 판입니다(`kFirstVersion` 이상). 지운 계정에 남는 레코드가 달라지는 수정이면 올린다. */
         [[nodiscard]] virtual uint32 getVersion() const = 0;
     };
@@ -62,7 +62,7 @@ namespace sw
     public:
         AccountDeletionHookFunction() = default;
 
-        [[nodiscard]] ServiceStoreResult accountDeletionHook( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const override
+        [[nodiscard]] ServiceStoreResult onAccountDeleted( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const override
         {
             return TErase( connection, accountID, now );
         }
@@ -81,7 +81,7 @@ namespace sw
         {
         }
 
-        [[nodiscard]] ServiceStoreResult accountDeletionHook( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const override
+        [[nodiscard]] ServiceStoreResult onAccountDeleted( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const override
         {
             return ( _pOwner->*TErase )( connection, accountID, now );
         }

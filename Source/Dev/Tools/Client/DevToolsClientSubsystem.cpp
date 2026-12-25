@@ -20,7 +20,7 @@
 #include "Dev/Tools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationUserDataRoot.h"
 #include "Dev/Tools/Client/Capture/OverdrawMeasureSubsystem.h"
-#include "Dev/Tools/Client/Capture/PortraitStudio.h"
+#include "Dev/Tools/Client/Capture/PortraitRenderer.h"
 #include "Dev/Tools/Client/Capture/StartupCaptureSubsystem.h"
 #include "Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.h"
 #include "Dev/Tools/Client/DevOverlay/DevOverlayScreensSubsystem.h"
@@ -223,7 +223,7 @@ namespace sw
     namespace
     {
         /** @brief 감시 값 `App.AssertDialogInstalled` 입니다. 단언 대화상자가 설치돼 있으면 1 입니다. */
-        [[nodiscard]] bool readAssertDialogInstalled( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetAssertDialogInstalled( const GameObjectManager* /*pManager*/, float64& outValue )
         {
 #if defined( SW_DO_CHECKS )
             outValue = internal::hasAssertDialog() ? 1.0 : 0.0;
@@ -240,7 +240,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( appAssertDialogInstalled, "App.AssertDialogInstalled", "1 when the interactive assert dialog is installed (editor runs a person watches; never in automated runs)",
-                         &readAssertDialogInstalled, Simulation );
+                         &tryGetAssertDialogInstalled, Simulation );
 
     namespace
     {
@@ -304,7 +304,7 @@ namespace sw
             }
 
             /**
-             * @brief `-gv_autoRenderScaleForce` · `-gv_thermalStatusForce` 를 주 렌더러의 패킷 빌더에 겁니다(`RenderPacketBuilder::setForcedAutoRenderScale` · `setForcedThermalStatus`).
+             * @brief `-gv_autoRenderScaleForce` · `-gv_thermalStatusForce` 를 주 렌더러의 패킷 빌더에 겁니다(`RenderPacketBuilder::setForcedDynamicResolutionScale` · `setForcedThermalStatus`).
              *        0 · Unknown 으로 돌아오면 고정을 풀고, 렌더러가 없는 실행은 아무것도 하지 않는다.
              */
             static void applyAutoRenderScaleForce()
@@ -313,7 +313,7 @@ namespace sw
                 if ( pSubsystem == nullptr )
                     return;
                 const float32 forced = static_cast<float32>( gv_autoRenderScaleForce );
-                pSubsystem->getPacketBuilder().getViewSetup().setForcedAutoRenderScale( forced > 0.0f ? forced : 0.0f );
+                pSubsystem->getPacketBuilder().getViewSetup().setForcedDynamicResolutionScale( forced > 0.0f ? forced : 0.0f );
                 pSubsystem->getPacketBuilder().getViewSetup().setForcedThermalStatus( gv_thermalStatusForce );
             }
 
@@ -387,7 +387,7 @@ namespace sw
                 if ( bInteractive == false || pShaderCache == nullptr )
                     return {};
 #if defined( SW_PLATFORM_WINDOWS )
-                return pShaderCache->registerCompileRetryDialog( &showShaderCompileRetryDialog );
+                return pShaderCache->subscribeCompileRetryDialog( &showShaderCompileRetryDialog );
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
                 return {}; // 단언 창처럼 OS 창이 없다 — 실패를 그대로 받는다
 #else
@@ -489,15 +489,15 @@ namespace sw
                 // 굽는 동안 스플래시를 남기지 않는다. 렌더러 없는 구성은 스플래시 단계가 없다.
                 if ( SplashSubsystem* const pSplashHost = engine::findSubsystem<SplashSubsystem>() )
                     pSplashHost->getSplash().dismiss();
-                // 스튜디오 씬 · 패킷은 이 스레드가, 그리기 · 읽기는 렌더 스레드가 명령으로 한다(`PortraitStudio`). 하나라도 실패하면 실패다.
+                // 스튜디오 씬 · 패킷은 이 스레드가, 그리기 · 읽기는 렌더 스레드가 명령으로 한다(`PortraitRenderer`). 하나라도 실패하면 실패다.
                 RenderThread* const pRenderThread = engine.getRenderThread();
                 if ( pRenderThread == nullptr || pRenderThread->getDevice() == nullptr )
                 {
                     SW_LOG_ERROR_ID( "DevToolsModule.PortraitBakeNeedsRender", "Portrait bake needs a render thread with a device (--render-portraits)" );
                     return HostTaskResult::Failed;
                 }
-                const bool bBaked = PortraitStudio::renderPrefabList( *pRenderThread, engine::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), portraitList, portraitDir,
-                                                                      static_cast<uint32>( portraitSize ) ); // 범위 밖은 명령줄 범위 표가 거절했다
+                const bool bBaked = PortraitRenderer::renderPrefabList( *pRenderThread, engine::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), portraitList, portraitDir,
+                                                                        static_cast<uint32>( portraitSize ) ); // 범위 밖은 명령줄 범위 표가 거절했다
                 return bBaked ? HostTaskResult::Finished : HostTaskResult::Failed;
             }
 

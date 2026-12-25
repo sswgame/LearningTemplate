@@ -43,7 +43,7 @@ namespace sw
         }
 
         /** @brief `mapForRead` 가 성공한 자원을 Unmap 합니다. */
-        void releaseReadMap( const D3D11ImmediateContext& immediateContext, ID3D11Resource* pResource )
+        void unmapRead( const D3D11ImmediateContext& immediateContext, ID3D11Resource* pResource )
         {
             immediateContext.lock()->Unmap( pResource, 0 );
         }
@@ -337,7 +337,7 @@ namespace sw
         if ( isHrSuccess( mapForRead( _immediateContext, pBuffer, mapped ), "ID3D11DeviceContext::Map (readback buffer)" ) == false )
             return false;
         Memory::copy( pDestination, mapped.pData, sizeBytes );
-        releaseReadMap( _immediateContext, pBuffer );
+        unmapRead( _immediateContext, pBuffer );
         return true;
     }
 
@@ -351,7 +351,7 @@ namespace sw
         const RHITextureHandle         texture = upload.getTexture();
         D3D11RHIDevice::TextureRecord* pRecord = resolveTexture( texture );
         if ( pRecord == nullptr || pRecord->_texture == nullptr ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
 
         // 형식 · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload).
         const RHITextureInfo& info     = upload.getInfo();
@@ -376,7 +376,7 @@ namespace sw
         const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
         Microsoft::WRL::ComPtr<ID3D11Query>     query   = acquireTransferQuery( context );
         if ( query == nullptr )
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         for ( uint32 mip = 0; mip < mipCount; ++mip )
         {
             const RHITextureMipSpan& span        = upload.getMip( mip );
@@ -393,7 +393,7 @@ namespace sw
         const RHITextureHandle         texture = upload.getTexture();
         D3D11RHIDevice::TextureRecord* pRecord = resolveTexture( texture );
         if ( pRecord == nullptr || pRecord->_texture == nullptr ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
 
         const RHITextureRegionUploadDesc& desc        = upload.getRegion();
         const uint32                      rowBytes    = upload.getRowBytes();
@@ -412,7 +412,7 @@ namespace sw
         const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
         Microsoft::WRL::ComPtr<ID3D11Query>     query   = acquireTransferQuery( context );
         if ( query == nullptr )
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         context->UpdateSubresource( pRecord->_texture.Get(), subresource, &box, desc._pData, rowBytes, uploadBytes );
         const uint64 serial = endTransfer( context, std::move( query ) );
         pRecord->_transferSerials.recordWrite( serial );
@@ -455,7 +455,7 @@ namespace sw
                 Memory::copy( outBytes.data() + static_cast<uint64>( row ) * readback._rowBytes,
                               static_cast<const uint8*>( mapped.pData ) + static_cast<uint64>( row ) * mapped.RowPitch, readback._rowBytes );
             }
-            releaseReadMap( _immediateContext, readback._staging.Get() );
+            unmapRead( _immediateContext, readback._staging.Get() );
             if ( readback._bDepth != SW_FALSE )
                 convertRHIDepth24ToFloat( outBytes.data(), readback._width * readback._height );
             return true;
@@ -475,7 +475,7 @@ namespace sw
         const RHITextureMipSpan&       outLayout = checked.getLayout();
         D3D11RHIDevice::TextureRecord* pRecord   = resolveTexture( texture );
         if ( pRecord == nullptr || pRecord->_texture == nullptr ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
 
         // 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback).
         // 깊이는 typeless(R24G8)로 만들어져 있다. 같은 포맷의 스테이징으로 통째로 복사하고 가져갈 때 0..1 float32 로 바꾼다(kRHIDepthReadbackFormat).
@@ -499,7 +499,7 @@ namespace sw
         if ( isHrSuccess( _device->CreateTexture2D( &stagingDesc, nullptr, readback._staging.GetAddressOf() ), "CreateTexture2D" ) == false )
         {
             SW_LOG_ERROR_ID( "D3D11.SubmitTextureReadbackFailedCreateStaging", "submitTextureReadback: failed to create the staging texture (%#x%#)", outLayout._width, outLayout._height );
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         }
         readback._width     = outLayout._width;
         readback._height    = outLayout._height;
@@ -510,7 +510,7 @@ namespace sw
         const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
         Microsoft::WRL::ComPtr<ID3D11Query>     query   = acquireTransferQuery( context );
         if ( query == nullptr )
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         context->CopySubresourceRegion( readback._staging.Get(), 0, 0, 0, 0, pRecord->_texture.Get(), D3D11CalcSubresource( mip, arraySlice, textureDesc.MipLevels ), nullptr );
         const uint64 serial = endTransfer( context, std::move( query ) );
         _readbackTable.add( serial, std::move( readback ) );
@@ -707,7 +707,7 @@ namespace sw
 
     bool D3D11RHIDevice::unregisterBindlessResourceNative( RHIBufferSRVIndex index )
     {
-        return _bindless.releaseBuffer( index );
+        return _bindless.unregisterBuffer( index );
     }
 
     bool D3D11RHIDevice::rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture )
@@ -728,7 +728,7 @@ namespace sw
 
     bool D3D11RHIDevice::unregisterBindlessTextureNative( RHITextureSRVIndex index )
     {
-        return _bindless.releaseTexture( index );
+        return _bindless.unregisterTexture( index );
     }
 
     RHIUnorderedAccessIndex D3D11RHIDevice::registerBindlessBufferUAVNative( RHIBufferHandle buffer )
@@ -789,7 +789,7 @@ namespace sw
 
     bool D3D11RHIDevice::unregisterBindlessUAVNative( RHIUnorderedAccessIndex index )
     {
-        return _bindless.releaseUAV( index );
+        return _bindless.unregisterUAV( index );
     }
 
     RHIPipelineStateHandle D3D11RHIDevice::createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages )

@@ -485,7 +485,7 @@ SW_TEST_CASE( RestaurantReadStateTestShop, ShopStateRefusesNegativePrices )
     const auto readFixture = []( float32 sellFactor, float32 buyModifier, float32 sellModifier, int32 daysSinceRestock, int32 dayCount )
     {
         sw::Archive written;
-        written.writeFormatHead( sw::ShopManager::kStateFormat );
+        written.writeFormatHeader( sw::ShopManager::kStateFormat );
         written << static_cast<uint32>( 1 );
         sw::StateIO::writeName( written, "market" );
         written << static_cast<uint32>( 0 ); // 재고

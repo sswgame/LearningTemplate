@@ -28,10 +28,10 @@ namespace sw::editor
     namespace
     {
         /**
-         * @struct VrmMaterialImporterInternal
+         * @struct ToonMaterialDefInternal
          * @brief 키 테이블, 값 읽기, 머티리얼 XML 채우기를 담당합니다.
          */
-        struct VrmMaterialImporterInternal
+        struct ToonMaterialDefInternal
         {
             /** @brief 화면 외곽선이 아닐 때의 외곽선 최대 거리입니다(`ToonMaterialDef::_outlineMaxDistance` 의 초기값과 같은 "제한 없음"). */
             static constexpr float32 kUnlimitedOutlineDistance = 1000.0f;
@@ -366,7 +366,7 @@ namespace sw::editor
 
     expected<ToonMaterialDef> ToonMaterialDef::readVrm0Material( const JSONValue& materialProperty, const JSONValue& gltfMaterial, vector<string>* pOutListIgnored )
     {
-        using Internal = VrmMaterialImporterInternal;
+        using Internal = ToonMaterialDefInternal;
         if ( materialProperty.isObject() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "materialProperties element is not an object" } );
         Vrm0MaterialPropertyParams propertyParams;
@@ -405,7 +405,7 @@ namespace sw::editor
 
     expected<ToonMaterialDef> ToonMaterialDef::readMtoon1Material( const JSONValue& gltfMaterial, vector<string>* pOutListIgnored )
     {
-        using Internal = VrmMaterialImporterInternal;
+        using Internal = ToonMaterialDefInternal;
         ToonMaterialDef desc;
         desc._name = gltfMaterial.get( "name" ).asString();
         StringBuilder<constant::buffer::kMax256> contextBuilder;
@@ -480,10 +480,10 @@ namespace sw::editor
 
     const ToonTextureSlotInfo& ToonTextureSlotInfo::get( ToonTextureSlot slot )
     {
-        return VrmMaterialImporterInternal::kArrSlotInfo[slot];
+        return ToonMaterialDefInternal::kArrSlotInfo[slot];
     }
 
-    bool MaterialTemplateEditor::parse( XMLDocument& document, string_view templateText )
+    bool MaterialTemplateWriter::parse( XMLDocument& document, string_view templateText )
     {
         const MaterialRootParams rootShape{};
         _root       = document.parse( templateText ) ? document.getRoot( "MaterialDef" ) : XMLNode{};
@@ -491,19 +491,19 @@ namespace sw::editor
         return _properties.isValid();
     }
 
-    void MaterialTemplateEditor::setDefaultValue( string_view name, string_view value )
+    void MaterialTemplateWriter::setDefaultValue( string_view name, string_view value )
     {
         const MaterialPropertyParams shape{};
         setProperty( name, XMLFields::getFieldAttributeName( shape, shape._defaultValue ), value );
     }
 
-    void MaterialTemplateEditor::setAssetPath( string_view name, string_view path )
+    void MaterialTemplateWriter::setAssetPath( string_view name, string_view path )
     {
         const MaterialPropertyParams shape{};
         setProperty( name, XMLFields::getFieldAttributeName( shape, shape._assetPath ), path );
     }
 
-    void MaterialTemplateEditor::setProperty( string_view name, const string& attributeName, string_view value )
+    void MaterialTemplateWriter::setProperty( string_view name, const string& attributeName, string_view value )
     {
         const MaterialPropertyParams shape{};
         const string                 nameAttribute = XMLFields::getFieldAttributeName( shape, shape._name );
@@ -518,7 +518,7 @@ namespace sw::editor
         _bMissingProperty = true;
     }
 
-    void MaterialTemplateEditor::setRenderState( MaterialAlphaMode alphaMode, bool bTwoSided ) const
+    void MaterialTemplateWriter::setRenderState( MaterialAlphaMode alphaMode, bool bTwoSided ) const
     {
         const MaterialRootParams rootShape{};
         const FixedRenderState   stateShape{};
@@ -532,7 +532,7 @@ namespace sw::editor
     string ToonMaterialDef::makeMaterialXML( const ToonMaterialDef& desc, const EnumArray<ToonTextureSlot, string>& arrTexturePath, string_view templateText )
     {
         XMLDocument            document;
-        MaterialTemplateEditor editor;
+        MaterialTemplateWriter editor;
         if ( editor.parse( document, templateText ) == false )
             return {};
         const XMLNode root = editor._root;

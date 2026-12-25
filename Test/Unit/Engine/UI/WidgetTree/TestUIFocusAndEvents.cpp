@@ -179,7 +179,7 @@ namespace
     class UIDestroyFlagButton final : public ButtonWidget
     {
     public:
-        explicit UIDestroyFlagButton( bool& outDestroyed )
+        explicit UIDestroyFlagButton( bool& outbDestroyed )
             : ButtonWidget{}
             , _pDestroyed{ &outDestroyed }
         {
@@ -585,7 +585,7 @@ SW_TEST_CASE( UIPointerStateTest, HoverEntersFromTheRootLeavesFromTheLeaf )
     SW_EXPECT_TRUE( scene._log.take() == "leaf:-,root:T,root:B" );
 
     (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Move, 500.0f, 10.0f ) );
-    SW_EXPECT_TRUE( pointer.getHoverTree() == nullptr );
+    SW_EXPECT_TRUE( pointer.findHoverTree() == nullptr );
     SW_EXPECT_TRUE( scene._log.take() == "root:-" );
 }
 
@@ -759,7 +759,7 @@ SW_TEST_CASE( UIPointerStateTest, ClearHoverAndForgetTree )
     (void)scene._log.take();
     pointer.removeTree( scene._tree );
     SW_EXPECT_TRUE( pointer.getCaptureTree() == nullptr );
-    SW_EXPECT_TRUE( pointer.getHoverTree() == nullptr );
+    SW_EXPECT_TRUE( pointer.findHoverTree() == nullptr );
     SW_EXPECT_TRUE( scene._log.take().empty() ); // 알리지 않고 버린다
 }
 
@@ -771,15 +771,15 @@ SW_TEST_CASE( UIPointerStateTest, TreeDestructionReleasesPointerState )
     pScene->_pLeaf->setCaptureOnDown();
     (void)pointer.process( pScene->_tree, UIEventScene::makeEvent( UIPointerEventKind::Down, 10.0f, 10.0f ) );
     SW_REQUIRE_TRUE( pointer.getCaptureTree() == &pScene->_tree );
-    SW_REQUIRE_TRUE( pointer.getHoverTree() == &pScene->_tree );
+    SW_REQUIRE_TRUE( pointer.findHoverTree() == &pScene->_tree );
     pScene.reset();
     SW_EXPECT_TRUE( pointer.getCaptureTree() == nullptr );
-    SW_EXPECT_TRUE( pointer.getHoverTree() == nullptr );
+    SW_EXPECT_TRUE( pointer.findHoverTree() == nullptr );
 
     UIEventScene               scene;
     unique_ptr<UIPointerState> pPointer = make_unique<UIPointerState>();
     (void)pPointer->process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Move, 10.0f, 10.0f ) );
-    SW_REQUIRE_TRUE( pPointer->getHoverTree() == &scene._tree );
+    SW_REQUIRE_TRUE( pPointer->findHoverTree() == &scene._tree );
     pPointer.reset(); // 이어서 scene 이 지워질 때 지운 상태를 부르지 않는다
 }
 

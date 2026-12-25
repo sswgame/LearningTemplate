@@ -45,7 +45,7 @@ namespace sw
          * @brief `forEachChild` 의 콜백입니다. @p name 은 폴더 안의 이름이고 @p status 는 그 항목의 상태(링크는 가리키는 쪽, `_bLink` 는 항목 자체)입니다. false 를 돌려주면 멈춥니다.
          * @details 크기 · 시각 · 파일의 `_bReadOnly` 는 나열이 함께 준 값이라 파일마다 다시 묻지 않는다(언리얼 `IterateDirectoryStat`). 폴더의 크기 · 시각과 `_bReadOnly` 는 채우지 않는다.
          */
-        using ChildVisitFn = bool ( * )( void* pContext, string_view name, const FileStatus& status );
+        using ChildVisitFunction = bool ( * )( void* pContext, string_view name, const FileStatus& status );
 
         /** @brief `createChildFile` 의 기본 권한입니다(POSIX 0666, umask 가 깎는다). */
         static constexpr uint32 kDefaultFileMode = 0666;
@@ -83,7 +83,7 @@ namespace sw
         /** @brief @p parent 안의 @p name 을 묻습니다. 항목이 있으면(끊어진 링크 포함) true 입니다. 종류 · 크기는 따라간 쪽이고 `_bLink` 는 항목 자체다. */
         [[nodiscard]] static bool queryChildStatus( const HeldFolder& parent, string_view name, FileStatus& outStatus );
         /** @brief 연 폴더 바로 아래 항목마다 @p visit 를 부릅니다(`forEachChild` 와 같은 계약). */
-        [[nodiscard]] static bool forEachHeldChild( const HeldFolder& folder, ChildVisitFn visit, void* pContext );
+        [[nodiscard]] static bool forEachHeldChild( const HeldFolder& folder, ChildVisitFunction visit, void* pContext );
         /** @brief 연 폴더의 항목(만들기 · 이름 바꾸기)을 저장 장치까지 내립니다. Windows 는 할 일이 없어 true 다. */
         [[nodiscard]] static bool flushHeldFolder( const HeldFolder& folder );
         /**
@@ -113,7 +113,7 @@ namespace sw
          * @brief 폴더의 바로 아래 항목(한 단계)마다 @p visit 를 부릅니다. `.` · `..` 는 건너뜁니다. 순서는 정해져 있지 않습니다.
          * @return 폴더를 열 수 있었으면 true(콜백이 멈춘 것도 포함)입니다. 열지 못하면 false 입니다.
          */
-        [[nodiscard]] static bool forEachChild( string_view folder, ChildVisitFn visit, void* pContext );
+        [[nodiscard]] static bool forEachChild( string_view folder, ChildVisitFunction visit, void* pContext );
         /** @brief 직전에 실패한 OS 호출의 이유입니다(`GetLastError` · `errno` 를 문장으로). 실패 경로에서만 부른다 - 문자열을 만든다. */
         [[nodiscard]] static string describeLastError();
         /**

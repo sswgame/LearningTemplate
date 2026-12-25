@@ -41,7 +41,7 @@ namespace sw
 
     bool RespawnFlow::initialize( const RespawnRules& rules )
     {
-        const string errors = rules.describeErrors();
+        const string errors = rules.validate();
         if ( errors.empty() == false )
         {
             SW_LOG_ERROR_ID( "RespawnFlow.RefusedRules", "RespawnFlow: refused rules - %#", errors.c_str() );
@@ -80,7 +80,7 @@ namespace sw
         return true;
     }
 
-    optional<RespawnSpawn> RespawnFlow::update( GameSeconds frameTime, const RespawnContext& context )
+    optional<RespawnResult> RespawnFlow::update( GameSeconds frameTime, const RespawnContext& context )
     {
         if ( _phase == RespawnPhase::Waiting )
         {
@@ -279,7 +279,7 @@ namespace sw
         _pendingYaw      = 0.0f;
     }
 
-    optional<RespawnSpawn> RespawnFlow::spawn( const RespawnContext& context )
+    optional<RespawnResult> RespawnFlow::spawn( const RespawnContext& context )
     {
         // 고른 뒤 자리가 준비되기를 기다리는 사이에 잔액이 줄었을 수 있다 — 외상으로 세우지 않고 다시 고른다.
         if ( evaluateEntryAvailability( _pendingEntry, context ) != RespawnRequestResult::Accepted )
@@ -288,7 +288,7 @@ namespace sw
             return nullopt;
         }
         const RespawnPolicyEntry& entry = _rules._listPolicy[static_cast<size_t>( _pendingEntry )];
-        RespawnSpawn              result;
+        RespawnResult             result;
         result._pointID                = _pendingPointID;
         result._position               = _pendingPosition;
         result._yaw                    = _pendingYaw;

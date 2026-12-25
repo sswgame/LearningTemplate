@@ -53,11 +53,11 @@ namespace sw
         /** @brief 그 헤더를 실패로 표시합니다(산출물을 쓰지 않는다). 순회는 계속합니다. */
         void markHeaderError( ParsedHeader& header );
         /**
-         * @brief @p cursor 의 바깥 형식 사슬에 public 이 아닌 고리가 있는지 @p outHidden 에 적습니다.
+         * @brief @p cursor 의 바깥 형식 사슬에 public 이 아닌 고리가 있는지 @p outbHidden 에 적습니다.
          * @details 생성 등록기(`sw::generated::Registrar<…>`)는 바깥 형식의 `REFLECT_BODY()` 가 주는 friend 로만 숨은 이름에 닿는다. 그래서 public 이 아닌 고리의 바깥 형식은
          *          REFLECT 여야 한다 — 아니면 알리고 false 입니다(생성 코드가 컴파일에서야 접근 오류로 멈추지 않게).
          */
-        [[nodiscard]] bool resolveHiddenNested( CXCursor cursor, const string& fqn, bool& outHidden ) const;
+        [[nodiscard]] bool tryResolveHiddenNested( CXCursor cursor, const string& fqn, bool& outbHidden ) const;
         /**
          * @brief 형식 앞 표식(`REFLECT` · `ENUM` · `REFLECT_CONTAINER` 의 static_assert) 하나입니다. 다음에 방문하는 형제 선언과 짝짓습니다.
          * @details libclang 에 "앞 형제" API 가 없어 순회 순서로 짝짓는다 — 표식 다음 방문 커서가 같은 부모면 바로 다음 형제다.

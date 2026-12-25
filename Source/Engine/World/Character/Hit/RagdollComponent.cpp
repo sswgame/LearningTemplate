@@ -33,7 +33,7 @@ namespace sw
             static constexpr Duration kGetUpExitBlendSeconds = Duration::fromMilliseconds( 200 );
 
             /** @brief XZ 평면 방향의 요(라디안)입니다. 길이가 거의 0 이면 false 입니다. */
-            static bool computePlanarYaw( const float3& direction, float32& outYaw )
+            static bool tryComputePlanarYaw( const float3& direction, float32& outYaw )
             {
                 if ( direction._x * direction._x + direction._z * direction._z <= 1.0e-8f )
                     return false;
@@ -219,7 +219,7 @@ namespace sw
         const size_t bodyCount = _ragdoll._listBody.size();
         const bool   bTooMany  = bodyCount != 0 && ( listReactionTime.size() > bodyCount || listPartialMask.size() > bodyCount || listBlendStart.size() > bodyCount );
         bValid                 = bValid && bTooMany == false;
-        if ( io.check( bValid ) == false )
+        if ( io.validate( bValid ) == false )
             return;
         // 쓰러진 몸은 래그돌 들머리(캐릭터 컨트롤러 멈춤)를 다시 지난 뒤 가라앉음 경과를 되돌린다. 일어선 몸이면 멈춤을 놓는다(`startGetUp` 과 같다).
         if ( state == RagdollState::Ragdoll && _state != RagdollState::Ragdoll )
@@ -377,7 +377,7 @@ namespace sw
         {
             (void)VectorUtil::addUnique( _listDetachedBone, bone );
         }
-        ScenePhysicsSubsystem* pPhysics = getScenePhysics();
+        ScenePhysicsSubsystem* pPhysics = findScenePhysics();
         IPhysicsScene3D*       pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
         if ( pScene != nullptr )
             applyDetachedBones( *pScene );
@@ -711,8 +711,8 @@ namespace sw
         float32      clipYaw    = 0.0f;
         float32      ragdollYaw = 0.0f;
         const bool   bClipDirection =
-            RagdollComponentInternal::computePlanarYaw( listStartModel[*upperBone].getTranslation() - clipPelvis, clipYaw );
-        const bool       bRagdollDirection = RagdollComponentInternal::computePlanarYaw( upperWorld.getTranslation() - pelvisWorld.getTranslation(), ragdollYaw );
+            RagdollComponentInternal::tryComputePlanarYaw( listStartModel[*upperBone].getTranslation() - clipPelvis, clipYaw );
+        const bool       bRagdollDirection = RagdollComponentInternal::tryComputePlanarYaw( upperWorld.getTranslation() - pelvisWorld.getTranslation(), ragdollYaw );
         const float32    yaw               = ( bClipDirection && bRagdollDirection ) ? ragdollYaw - clipYaw : 0.0f;
         const quaternion rotation          = quaternion::makeFromAxisAngle( float3{ 0.0f, 1.0f, 0.0f }, yaw );
         const float3     offset            = float3::transform( float3{ clipPelvis._x, 0.0f, clipPelvis._z }, rotation );

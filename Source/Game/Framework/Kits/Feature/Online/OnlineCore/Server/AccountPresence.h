@@ -44,7 +44,7 @@ namespace sw
     /**
      * @class AccountPresence
      * @brief 접속 상태 인터페이스입니다(서비스 스레드).
-     * @details 찾기는 주인 몫(`openFindOwner` 의 구독)과 함께 맡긴다. 주인이 몫을 놓으면 그 몫으로 맡긴 찾기의 델리게이트는 불리지 않는다 —
+     * @details 찾기는 주인 몫(`createFindSubscription` 의 구독)과 함께 맡긴다. 주인이 몫을 놓으면 그 몫으로 맡긴 찾기의 델리게이트는 불리지 않는다 —
      *          주인이 이 인터페이스보다 먼저 내려가도 사라진 객체를 부르지 않는다. 구현은 `releaseSubscription( 몫 번호 )` 에서 그 찾기를 지운다.
      */
     class AccountPresence
@@ -62,7 +62,7 @@ namespace sw
         AccountPresence& operator=( const AccountPresence& ) = delete;
 
         /** @brief 찾기 주인의 몫을 엽니다. 주인이 멤버로 들고, 놓으면(소멸 · `reset`) 그 몫으로 맡긴 찾기의 델리게이트가 불리지 않습니다. */
-        [[nodiscard]] Subscription openFindOwner() { return _subscriptions.issue( _findOwnerIDAllocator.allocate() ); }
+        [[nodiscard]] Subscription createFindSubscription() { return _subscriptions.issue( _findOwnerIDAllocator.allocate() ); }
         /**
          * @brief 접속한 계정을 표시 이름(대소문자 무시)으로 찾습니다. 0 이 아닌 요청 id 를 돌려주며, 결과는 @p onFound 로 한 번 옵니다.
          * @details @p owner 가 이 인터페이스가 연 살아 있는 몫이 아니면 맡지 않고 0 입니다.
@@ -82,7 +82,7 @@ namespace sw
         bool sendRemotePush( const AccountID accountID, const TPushName pushName, const TBody& body )
         {
             OnlinePushRelay relay;
-            if ( OnlinePushRelay::make( accountID, pushName, body, relay ) == false )
+            if ( OnlinePushRelay::tryMake( accountID, pushName, body, relay ) == false )
                 return false;
             return relayRemotePush( relay );
         }
@@ -94,12 +94,12 @@ namespace sw
         bool sendRemotePushFrom( const AccountID senderID, const AccountID accountID, const TPushName pushName, const TBody& body )
         {
             OnlinePushRelay relay;
-            if ( OnlinePushRelay::make( accountID, pushName, body, relay ) == false )
+            if ( OnlinePushRelay::tryMake( accountID, pushName, body, relay ) == false )
                 return false;
             relay._senderID = senderID;
             return relayRemotePush( relay );
         }
-        /** @brief 만든 중계 봉투(`OnlinePushRelay::make`)를 그 계정의 서버로 넘깁니다. 서버 여럿이 아니면 false. */
+        /** @brief 만든 중계 봉투(`OnlinePushRelay::tryMake`)를 그 계정의 서버로 넘깁니다. 서버 여럿이 아니면 false. */
         virtual bool relayRemotePush( const OnlinePushRelay& relay ) = 0;
 
     protected:

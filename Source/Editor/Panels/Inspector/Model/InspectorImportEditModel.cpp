@@ -7,8 +7,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/AssetImportPathFilter.h"
+#include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
@@ -80,9 +80,9 @@ namespace sw::editor
         if ( AssetMeta::isSidecarPath( assetID ) )
             return SourceKind::None;
         // 원본 id(`raw/<x>/models/…`, 작업 도메인 사본은 `scratch/raw/…`)만 서술에 임포트 설정이 있다. 같은 이름의 결과 폴더(`<x>/models/`)는 원본이 아니다.
-        if ( AssetImportDigestUtil::isUnderSourceFolder( assetID, ModelImporter::kImportFolder ) )
+        if ( AssetImportPipeline::isUnderSourceFolder( assetID, ModelImporter::kImportFolder ) )
             return SourceKind::Model;
-        if ( AssetImportDigestUtil::isUnderSourceFolder( assetID, TextureImporter::kImportFolder ) )
+        if ( AssetImportPipeline::isUnderSourceFolder( assetID, TextureImporter::kImportFolder ) )
             return SourceKind::Texture;
         return SourceKind::None;
     }

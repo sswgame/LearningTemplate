@@ -454,7 +454,7 @@ function(sw_add_reflection_step TARGET_NAME)
 	sw_write_file_if_changed("${reflect_response_file}" "${reflect_response_text}
 ")
 	# 그 타깃의 컴파일 정의와 include 자리 전부(자기 것 + 링크한 타깃의 INTERFACE)를 파서도 컴파일러와 같은 값으로 받는다. .cpp 입력은 그 타깃의 TU 그대로라
-	# 정의(`GlobalVariableManager.h` 가 쓰는 SW_REGISTRAR_MODULE)나 include 자리(서드파티 헤더)가 빠지면 파싱되지 않는다. 하나씩 손으로 적지 않는다.
+	# 정의(`GlobalVariableManager.h` 가 쓰는 SW_GAME_REGISTRAR_MODULE)나 include 자리(서드파티 헤더)가 빠지면 파싱되지 않는다. 하나씩 손으로 적지 않는다.
 	# 둘 다 생성 때 정해지므로 생성기 식으로 둘째 응답 파일에 쓴다(내용이 같으면 file(GENERATE) 가 파일을 건드리지 않는다).
 	set(reflect_target_file "${intermediate_dir}/ReflectionParser.target.rsp")
 	sw_write_reflection_target_args(${TARGET_NAME} "${reflect_target_file}")

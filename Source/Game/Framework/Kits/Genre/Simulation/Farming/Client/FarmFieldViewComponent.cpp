@@ -96,7 +96,7 @@ namespace sw
 
     private:
         /** @brief 작물 하나의 다 자란 색 모습입니다. */
-        struct CropLook
+        struct CropVisual
         {
             hashed_string                _cropID{};
             shared_ptr<MaterialInstance> _instance{};
@@ -123,7 +123,7 @@ namespace sw
         /** @return 맞췄으면 true. 모습이 아직 없으면 false. */
         bool syncCrop( GameObjectManager& manager, const FarmField& field, int32 x, int32 y, const FarmTile& tile, TileView& inoutView ) const;
         /** @brief 작물 모습입니다. 시든 것은 갈색이고, @p bCropColored 면 작물 색(제 모델이 없는 다 자란 작물), 아니면 정점 색 그대로(흰색)입니다. */
-        const shared_ptr<MaterialInstance>& findCropLook( const hashed_string& cropID, bool bWithered, bool bCropColored ) const;
+        const shared_ptr<MaterialInstance>& findCropVisual( const hashed_string& cropID, bool bWithered, bool bCropColored ) const;
         /** @brief 다 자란 작물이 따로 모델을 가졌으면 그 경로, 아니면 nullptr 입니다(자라는 모델에 작물 색을 입힌다). 표는 `_listCropModel` 이다. */
         const string* findReadyModel( const hashed_string& cropID ) const;
         /** @brief 자라는 중인 작물의 단계 @p stage 모델 경로입니다(작물 줄의 자라는 모델, 없으면 기본 자라는 모델). 칸을 세우기 전에 기본 목록이 비지 않았음을 확인했다. */
@@ -182,7 +182,7 @@ namespace sw
         PROPERTY( Transient )
         MaterialTintCache _tintCache; ///< 흙과 작물 색(같은 색은 나눠 쓴다).
         PROPERTY( Transient )
-        vector<CropLook> _listCropLook;
+        vector<CropVisual> _listCropVisual;
         PROPERTY( Transient )
         vector<MeshHandle> _listCropMesh; ///< 작물 모델 로드를 계속 쥔다(준비되면 메시를 참조한다 — 단계가 바뀔 때 뷰가 다시 읽지 않게 한다).
         PROPERTY( Transient )
@@ -206,7 +206,7 @@ namespace sw
         , _listTileObject{}
         , _listTileView{}
         , _tintCache{}
-        , _listCropLook{}
+        , _listCropVisual{}
         , _listCropMesh{}
         , _arrSoilLook{}
         , _plainCropLook{}
@@ -230,13 +230,13 @@ namespace sw
         _bSpawned      = SW_FALSE;
     }
 
-    const shared_ptr<MaterialInstance>& FarmFieldViewComponent::findCropLook( const hashed_string& cropID, bool bWithered, bool bCropColored ) const
+    const shared_ptr<MaterialInstance>& FarmFieldViewComponent::findCropVisual( const hashed_string& cropID, bool bWithered, bool bCropColored ) const
     {
         if ( bWithered )
             return _witheredCropLook;
-        const CropLook* pLook = bCropColored ? VectorUtil::findIf( _listCropLook, [&cropID]( const CropLook& look )
+        const CropVisual* pLook = bCropColored ? VectorUtil::findIf( _listCropVisual, [&cropID]( const CropVisual& look )
         { return look._cropID == cropID; } )
-                                             : nullptr;
+                                               : nullptr;
         return pLook != nullptr ? pLook->_instance : _plainCropLook;
     }
 
@@ -289,7 +289,7 @@ namespace sw
         const GameStateComponent* const pState = GameStateComponent::findOnOwner( director );
         StringBuilder                   status;
         if ( pState != nullptr )
-            status.append( "DAY " ).append( pState->getClock().getDay() + 1 ).append( "  " ).append( pState->getClock().getHourInt() ).append( ":00  " );
+            status.append( "DAY " ).append( pState->getClock().getDay() + 1 ).append( "  " ).append( pState->getClock().getWholeHour() ).append( ":00  " );
         status.append( "STAMINA " ).append( director.getStamina() ).append( "  " ).append( getEnumName( director.getTool() ) );
 
         StringBuilder                          choice;
@@ -357,7 +357,7 @@ namespace sw
             // 모델은 단계마다 바꾸고(작물 모델 표), 색은 정점 색 그대로(흰 모습). 시든 작물은 갈색으로, 제 모델이 없는 작물은 다 자라면 잎에 작물 색을 입힌다.
             const string*                       pReadyModel = bReady ? findReadyModel( tile._cropID ) : nullptr;
             const string&                       model       = pReadyModel != nullptr ? *pReadyModel : findGrowingModel( tile._cropID, stage );
-            const shared_ptr<MaterialInstance>& look        = findCropLook( tile._cropID, bWithered, bReady && pReadyModel == nullptr );
+            const shared_ptr<MaterialInstance>& look        = findCropVisual( tile._cropID, bWithered, bReady && pReadyModel == nullptr );
             if ( look == nullptr )
                 return false; // 모습을 아직 만들지 않았다 — 다음 프레임에 다시 본다
             const float32 size = _modelScale * ( bReady ? 1.0f : kGrowingScaleMin + ( 1.0f - kGrowingScaleMin ) * ratio );
@@ -448,13 +448,13 @@ namespace sw
         }
         _plainCropLook    = _tintCache.acquire( pCropMaterial, SRGBColor{} );
         _witheredCropLook = _tintCache.acquire( pCropMaterial, _witheredCropColor );
-        _listCropLook.clear();
+        _listCropVisual.clear();
         for ( const CropDef& crop : director.getCropCatalog().getCrops() )
         {
-            CropLook look;
+            CropVisual look;
             look._cropID   = crop._id;
             look._instance = _tintCache.acquire( pCropMaterial, crop._color );
-            _listCropLook.push_back( look );
+            _listCropVisual.push_back( look );
         }
         _listCropMesh.clear();
         // 작물 모델 표(씬 데이터)의 모델을 모두 미리 잡는다.

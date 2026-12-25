@@ -34,9 +34,9 @@ namespace sw
         struct MemorySnapshotSourcesInternal
         {
             /** @brief 글 칸 하나입니다. */
-            static MemoryCell text( string_view value ) { return MemoryCell{ string{ value }, 0 }; }
+            static MemoryCell makeTextCell( string_view value ) { return MemoryCell{ string{ value }, 0 }; }
             /** @brief 숫자 칸 하나입니다. */
-            static MemoryCell number( uint64 value ) { return MemoryCell{ string{}, value }; }
+            static MemoryCell makeNumberCell( uint64 value ) { return MemoryCell{ string{}, value }; }
 
             /** @brief 기호를 푼 콜스택 여러 줄을 한 줄로 접습니다(표 칸 · CSV 칸 하나). 빈 줄과 앞뒤 공백은 버린다. */
             static string foldStackText( string_view stackText )
@@ -72,13 +72,13 @@ namespace sw
                 {
                     const TypeCount& count = mapNameToCount.find( name )->second;
                     outSheet._listRow.push_back( MemoryRow{
-                        { text( category ), text( name ), number( count._count ), number( count._bytes ) }
+                        { makeTextCell( category ), makeTextCell( name ), makeNumberCell( count._count ), makeNumberCell( count._bytes ) }
                     } );
                 }
             }
 
             /** @brief @p pType 한 개를 @p inoutMap 에 셉니다. 리플렉션 형식이 없으면 `<unreflected>` 로 센다. */
-            static void countType( const TypeInfo* pType, unordered_map<string, TypeCount>& inoutMap )
+            static void addTypeCount( const TypeInfo* pType, unordered_map<string, TypeCount>& inoutMap )
             {
                 TypeCount& count = inoutMap[pType != nullptr ? string{ pType->_name.view() } : string{ "<unreflected>" }];
                 ++count._count;
@@ -123,9 +123,9 @@ namespace sw
             const MemoryTag          tag   = static_cast<MemoryTag>( tagIndex );
             const MemoryProfileStats stats = _pProfiler->getStats( tag );
             outSheet._listRow.push_back( MemoryRow{
-                { Internal::text( getMemoryTagName( tag ) ), Internal::number( stats._currentAllocatedBytes ),
-                 Internal::number( stats._peakAllocatedBytes ), Internal::number( stats._budgetBytes ),
-                 Internal::number( stats._currentAllocationCount ), Internal::number( stats._totalAllocationCount ) }
+                { Internal::makeTextCell( getMemoryTagName( tag ) ), Internal::makeNumberCell( stats._currentAllocatedBytes ),
+                 Internal::makeNumberCell( stats._peakAllocatedBytes ), Internal::makeNumberCell( stats._budgetBytes ),
+                 Internal::makeNumberCell( stats._currentAllocationCount ), Internal::makeNumberCell( stats._totalAllocationCount ) }
             } );
         }
     }
@@ -145,8 +145,8 @@ namespace sw
             const CallStackAllocationStats& site = listSite[index];
             // 기호는 여기서 푼다 — 원격 스냅숏은 주소가 아니라 글로 와야 한다(받는 프로세스의 모듈 배치가 다르다).
             outSheet._listRow.push_back( MemoryRow{
-                { Internal::text( Internal::foldStackText( CallStackCapture::symbolize( site._stack ) ) ), Internal::number( site._currentBytes ),
-                 Internal::number( site._currentCount ), Internal::number( site._totalBytes ), Internal::number( site._totalCount ) }
+                { Internal::makeTextCell( Internal::foldStackText( CallStackCapture::symbolize( site._stack ) ) ), Internal::makeNumberCell( site._currentBytes ),
+                 Internal::makeNumberCell( site._currentCount ), Internal::makeNumberCell( site._totalBytes ), Internal::makeNumberCell( site._totalCount ) }
             } );
         }
     }
@@ -165,8 +165,8 @@ namespace sw
             for ( const AssetMemoryEntry& entry : listEntry )
             {
                 outSheet._listRow.push_back( MemoryRow{
-                    { Internal::text( kindName ), Internal::text( entry._path ), Internal::number( entry._cpuBytes + entry._gpuBytes ),
-                     Internal::number( entry._cpuBytes ), Internal::number( entry._gpuBytes ), Internal::number( entry._referenceCount ) }
+                    { Internal::makeTextCell( kindName ), Internal::makeTextCell( entry._path ), Internal::makeNumberCell( entry._cpuBytes + entry._gpuBytes ),
+                     Internal::makeNumberCell( entry._cpuBytes ), Internal::makeNumberCell( entry._gpuBytes ), Internal::makeNumberCell( entry._referenceCount ) }
                 } );
             }
         }
@@ -194,9 +194,9 @@ namespace sw
             const bool        bTexture = entry._key._space == RHIMemoryKeySpace::Texture;
             const string_view format   = bTexture ? string_view{ getEnumName( entry._shape._format ) } : string_view{};
             outSheet._listRow.push_back( MemoryRow{
-                { Internal::text( resource.view() ), Internal::text( entry._label ), Internal::text( getEnumName( entry._kind ) ),
-                 Internal::text( format ), Internal::number( entry._shape._width ), Internal::number( entry._shape._height ),
-                 Internal::number( entry._shape._arraySize ), Internal::number( entry._shape._mipLevels ), Internal::number( entry._bytes ) }
+                { Internal::makeTextCell( resource.view() ), Internal::makeTextCell( entry._label ), Internal::makeTextCell( getEnumName( entry._kind ) ),
+                 Internal::makeTextCell( format ), Internal::makeNumberCell( entry._shape._width ), Internal::makeNumberCell( entry._shape._height ),
+                 Internal::makeNumberCell( entry._shape._arraySize ), Internal::makeNumberCell( entry._shape._mipLevels ), Internal::makeNumberCell( entry._bytes ) }
             } );
             totalBytes += entry._bytes;
         }
@@ -212,11 +212,11 @@ namespace sw
         {
             if ( pManager == nullptr )
                 continue;
-            // 공유 잠금 안에서는 이름을 세기만 한다(구조를 바꾸지 않는다 — `IterationScope`).
+            // 공유 잠금 안에서는 이름을 세기만 한다(구조를 바꾸지 않는다 — `ScopedIteration`).
             pManager->forEachGameObject( DevSceneIterationAccess::getKey(), [&mapObjectType]( const GameObject* pObject )
-            { Internal::countType( pObject->getTypeInfo(), mapObjectType ); } );
+            { Internal::addTypeCount( pObject->getTypeInfo(), mapObjectType ); } );
             pManager->forEachComponent( DevSceneIterationAccess::getKey(), [&mapComponentType]( const Component* pComponent )
-            { Internal::countType( pComponent->findCachedTypeInfo(), mapComponentType ); } );
+            { Internal::addTypeCount( pComponent->getCachedTypeInfo(), mapComponentType ); } );
         }
         Internal::appendTypeRows( "GameObject", mapObjectType, outSheet );
         Internal::appendTypeRows( "Component", mapComponentType, outSheet );
@@ -257,8 +257,8 @@ namespace sw
             row._name            = pKindName;
             row._itemCount       = static_cast<int64>( pCache->getCachedCount() );
             row._bItemCountKnown = true;
-            if ( pCache->getUncountedReason() != nullptr )
-                row._uncountedReason = pCache->getUncountedReason();
+            if ( pCache->findUncountedReason() != nullptr )
+                row._uncountedReason = pCache->findUncountedReason();
             listRow.push_back( std::move( row ) );
         }
         VectorUtil::sort( listRow, []( const MemoryCacheRow& lhs, const MemoryCacheRow& rhs )
@@ -274,17 +274,17 @@ namespace sw
             const uint64 itemCount = row._bItemCountKnown && row._itemCount > 0 ? static_cast<uint64>( row._itemCount ) : 0;
             outSheet._listRow.push_back(
                 MemoryRow{
-                    { Internal::text( row._name ), Internal::number( itemCount ), Internal::number( row._hitCount ), Internal::number( row._missCount ), Internal::number( row._clearCount ) }
+                    { Internal::makeTextCell( row._name ), Internal::makeNumberCell( itemCount ), Internal::makeNumberCell( row._hitCount ), Internal::makeNumberCell( row._missCount ), Internal::makeNumberCell( row._clearCount ) }
             } );
         }
     }
 
     MemorySnapshot MemorySnapshotSources::captureLocal( const MemorySnapshotPolicy& policy )
     {
-        return makeEngine( policy._allocationSiteLimit ).collect( MemorySnapshot::makeTimeLabel(), "local" );
+        return collectEngineSources( policy._allocationSiteLimit ).collect( MemorySnapshot::makeTimeLabel(), "local" );
     }
 
-    MemorySnapshotSources MemorySnapshotSources::makeEngine( uint32 allocationSiteLimit )
+    MemorySnapshotSources MemorySnapshotSources::collectEngineSources( uint32 allocationSiteLimit )
     {
         MemorySnapshotSources sources{};
         sources._pProfiler           = MemoryProfiler::getActive();

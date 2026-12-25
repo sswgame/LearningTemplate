@@ -49,7 +49,7 @@ namespace sw
             }
 
             /** @brief 글 목록(`<item>글</item>`)을 읽습니다. 빈 줄은 건너뛴다. */
-            static void parseStringListItems( XMLNode list, vector<string>& outListItem )
+            static void readStringListItems( XMLNode list, vector<string>& outListItem )
             {
                 outListItem.clear();
                 for ( const XMLNode item : list.children( kXMLItemTag ) )
@@ -230,7 +230,7 @@ namespace sw
         outDesc._shaderLOD = params._shaderLOD;
         outDesc._usage     = params._usage;
 
-        MaterialXMLInternal::parseStringListItems( XMLFields::findFieldChild( permutationsNode, params, params._listAlwaysDefine ), outDesc._listAlwaysDefine );
+        MaterialXMLInternal::readStringListItems( XMLFields::findFieldChild( permutationsNode, params, params._listAlwaysDefine ), outDesc._listAlwaysDefine );
         if ( MaterialXMLInternal::parseEntryItems( XMLFields::findFieldChild( permutationsNode, params, params._listStaticSwitch ), sourceName, outDesc._listStaticSwitch ) == false )
             return false;
 
@@ -239,7 +239,7 @@ namespace sw
             auto [multiCompile, bMultiCompileRead] = XMLFields::readPropertiesAndReport<MaterialMultiCompile>( item, sourceName );
             if ( bMultiCompileRead == false )
                 return false;
-            MaterialXMLInternal::parseStringListItems( XMLFields::findFieldChild( item, multiCompile, multiCompile._listOption ), multiCompile._listOption );
+            MaterialXMLInternal::readStringListItems( XMLFields::findFieldChild( item, multiCompile, multiCompile._listOption ), multiCompile._listOption );
             if ( multiCompile._selected.empty() == false || multiCompile._listOption.empty() == false )
                 outDesc._listMultiCompile.push_back( std::move( multiCompile ) );
         }

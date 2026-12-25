@@ -173,26 +173,26 @@ namespace sw
 {
     namespace
     {
-        /// 동작 이름(down · up · tap · click)을 읽습니다. @p outPress · @p outRelease 는 누름 · 뗌이 필요한지입니다.
-        bool parseAction( const string& action, bool& outPress, bool& outRelease )
+        /// 동작 이름(down · up · tap · click)을 읽습니다. @p outbPress · @p outbRelease 는 누름 · 뗌이 필요한지입니다.
+        bool parseAction( const string& action, bool& outbPress, bool& outbRelease )
         {
             const string lower = StringUtil::toLower( action.c_str() );
             if ( lower == "down" )
             {
-                outPress   = true;
-                outRelease = false;
+                outbPress   = true;
+                outbRelease = false;
                 return true;
             }
             if ( lower == "up" )
             {
-                outPress   = false;
-                outRelease = true;
+                outbPress   = false;
+                outbRelease = true;
                 return true;
             }
             if ( lower == "tap" || lower == "click" )
             {
-                outPress   = true;
-                outRelease = true;
+                outbPress   = true;
+                outbRelease = true;
                 return true;
             }
             return false;

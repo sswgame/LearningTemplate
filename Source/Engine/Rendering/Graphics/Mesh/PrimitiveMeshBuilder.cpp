@@ -47,7 +47,7 @@ namespace sw
                 return; // 면적 0. 극에서 접힌 자리다. 넣어 봐야 그려지지 않는다.
 
             const float3 centroid = ( a._position + b._position + c._position ) * ( 1.0f / 3.0f );
-            const bool   bOutward = faceNormal.normalize().dot( centroid ) > 0.0f;
+            const bool   bOutward = faceNormal.normalized().dot( centroid ) > 0.0f;
 
             outList.push_back( makeShadedVertex( a ) );
             outList.push_back( makeShadedVertex( bOutward ? b : c ) );
@@ -80,7 +80,7 @@ namespace sw
             if ( normal.getLengthSquared() <= MathUtil::kEpsilon )
                 return;
 
-            normal                  = normal.normalize();
+            normal                  = normal.normalized();
             const float3 centroid   = ( a + b + c ) * ( 1.0f / 3.0f );
             const float3 faceNormal = ( normal.dot( centroid ) > 0.0f ) ? normal : ( normal * -1.0f );
 
@@ -92,7 +92,7 @@ namespace sw
         /** @brief 원점 중심 도형의 바깥 방향입니다. 길이가 0 이면 +Y 로 둡니다(극에서만 생깁니다). */
         float3 radialNormal( const float3& position )
         {
-            return ( position.getLengthSquared() > MathUtil::kEpsilon ) ? position.normalize() : float3::Up;
+            return ( position.getLengthSquared() > MathUtil::kEpsilon ) ? position.normalized() : float3::Up;
         }
 
         /** @brief 둘레 각도입니다. */
@@ -177,7 +177,7 @@ namespace sw
             const float3  position{ ringR * MathUtil::cos( theta ), offset + ( bTop ? ringY : -ringY ), ringR * MathUtil::sin( theta ) };
             const float3  center{ 0.0f, offset, 0.0f };
             const float3  delta  = position - center;
-            const float3  normal = ( delta.getLengthSquared() > MathUtil::kEpsilon ) ? delta.normalize() : float3{ 0.0f, bTop ? 1.0f : -1.0f, 0.0f };
+            const float3  normal = ( delta.getLengthSquared() > MathUtil::kEpsilon ) ? delta.normalized() : float3{ 0.0f, bTop ? 1.0f : -1.0f, 0.0f };
             const float32 ratio  = static_cast<float32>( stack ) / static_cast<float32>( shape._stackCount );
             const float32 v      = bTop ? ( 0.25f - ratio * 0.25f ) : ( 0.75f + ratio * 0.25f );
             return MeshBuildVertex{ position, normal, revolvedUV( slice, shape._sliceCount, v ) };
@@ -230,7 +230,7 @@ namespace sw
         };
     } // namespace
 
-    shared_ptr<Mesh> PrimitiveMeshBuilder::createUnitCube()
+    shared_ptr<Mesh> PrimitiveMeshBuilder::createBuiltinCube()
     {
         shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
         vector<MeshVertex> listVert;
@@ -466,7 +466,7 @@ namespace sw
         }
     } // namespace
 
-    shared_ptr<Mesh> PrimitiveMeshBuilder::createPlane( uint32 segmentCount )
+    shared_ptr<Mesh> PrimitiveMeshBuilder::createBuiltinPlane( uint32 segmentCount )
     {
         segmentCount = MathUtil::max( segmentCount, 1u );
 

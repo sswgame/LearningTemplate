@@ -18,7 +18,7 @@
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorFontSetup.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
@@ -46,7 +46,7 @@ namespace sw::editor
         struct OutputLogPanelInternal
         {
             // 테마 토큰에서 고른다 — 고정 밝은 회색은 라이트 테마에서 바탕에 묻혔다. 신호색은 오류 · 경고에만.
-            static const Color& colorForLevel( LogLevel level )
+            static const Color& getLevelColor( LogLevel level )
             {
                 switch ( level )
                 {
@@ -79,21 +79,21 @@ namespace sw::editor
              * @brief 레벨 보기 토글 칩 하나("이름 (줄 수)")를 그립니다. @p pMark 가 있으면 시나리오용 레이블을 남깁니다.
              * @param pSignalColor 글자를 칠할 신호색(오류 · 경고가 있을 때만). nullptr 이면 본문 색이다 — 0 건 · 정보 줄은 신호가 아니다.
              */
-            static void drawLevelChip( bool& inoutEnabled, const utf8* pName, size_t count, const Color* pSignalColor, const utf8* pTooltip, const utf8* pMark )
+            static void drawLevelChip( bool& inoutbEnabled, const utf8* pName, size_t count, const Color* pSignalColor, const utf8* pTooltip, const utf8* pMark )
             {
                 fixed_string<constant::buffer::kMax32> label;
                 formatTruncated( label, "%# (%#)", pName, static_cast<uint64>( count ) );
                 bool bClicked = false;
                 {
-                    EditorStyleScope textColor;
+                    ScopedEditorStyle textColor;
                     if ( pSignalColor != nullptr )
                         textColor.push( EditorStyleColor{ ImGuiCol_Text, *pSignalColor } );
-                    bClicked = EditorWidgets::drawInlineButton( { EditorButtonShape::Chip, label.c_str(), inoutEnabled } );
+                    bClicked = EditorWidgets::drawInlineButton( { EditorButtonKind::Chip, label.c_str(), inoutbEnabled } );
                 }
                 if ( bClicked )
-                    inoutEnabled = ( inoutEnabled == false );
+                    inoutbEnabled = ( inoutbEnabled == false );
                 if ( pMark != nullptr )
-                    EditorAutomationMarks::record( pMark );
+                    EditorAutomationTags::record( pMark );
                 EditorWidgets::drawTooltip( pTooltip );
             }
 
@@ -196,7 +196,7 @@ namespace sw::editor
 
     void OutputLogPanel::updateFilteredEntries( const string& filterString )
     {
-        _uiThread.assumeHeld(); // 패널을 그리는 UI 스레드에서 불린다
+        _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
         const EditorListFilter filter{ filterString };
 
         _listVisible.clear();
@@ -227,7 +227,7 @@ namespace sw::editor
 
     void OutputLogPanel::drawContent()
     {
-        _uiThread.assumeHeld(); // 패널을 그리는 UI 스레드에서 불린다
+        _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
         updatePlayReactions();
 
         bool bNewLogs{ false };
@@ -282,7 +282,7 @@ namespace sw::editor
 
     void OutputLogPanel::drawConsoleToolbar( bool& bNewLogs )
     {
-        _uiThread.assumeHeld();                                 // 패널을 그리는 UI 스레드에서 불린다
+        _uiThread.assertHeld();                                 // 패널을 그리는 UI 스레드에서 불린다
         SW_ASSERT( _visibleGeneration == _snapshotGeneration ); // 옵션 메뉴의 보이는 줄 복사가 `_listVisible` 을 읽는다
         if ( _levelCountGeneration != _snapshotGeneration )
         {
@@ -291,7 +291,7 @@ namespace sw::editor
         }
         const LevelCounts& counts = _levelCounts;
 
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
+        if ( const ScopedEditorChrome toolbar = EditorChrome::beginToolbar() )
         {
             drawToolbarToggles( bNewLogs );
             drawLevelChips( counts );
@@ -301,17 +301,17 @@ namespace sw::editor
 
     void OutputLogPanel::drawToolbarToggles( bool& bNewLogs )
     {
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
         {
             clearEntries();
             bNewLogs = false;
         }
-        EditorAutomationMarks::record( "console.clear" );
+        EditorAutomationTags::record( "console.clear" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "Clear" ) );
 
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Collapse" ), "Collapse" ), _bCollapse == SW_TRUE } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Collapse" ), "Collapse" ), _bCollapse == SW_TRUE } ) )
             _bCollapse = _bCollapse == SW_TRUE ? SW_FALSE : SW_TRUE;
-        EditorAutomationMarks::record( "console.collapse" );
+        EditorAutomationTags::record( "console.collapse" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "Collapse" ) );
     }
 
@@ -328,7 +328,7 @@ namespace sw::editor
 
     void OutputLogPanel::drawToolbarCommands()
     {
-        _uiThread.assumeHeld(); // 패널을 그리는 UI 스레드에서 불린다
+        _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
         // 한 줄 툴바: 자주 쓰는 것(지우기 · 접기 · 레벨 · 검색 · 태그)만 밖에 두고 가끔 켜는 설정과 내보내기는 옵션 메뉴로 — 언리얼 Output Log 의 Filters · Settings 와 같은 나눔.
         // 예전에는 단추 열하나가 두 줄로 접혀 검색 칸이 셋째 줄로 밀렸다.
         StringBuilder<constant::buffer::kMax32> tagLabel;
@@ -348,22 +348,22 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "FilterTooltip" ) );
 
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, tagLabel.c_str() } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, tagLabel.c_str() } ) )
             EditorInputGUI::openPopup( "##LogTagFilter" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "TagFilter" ) );
         drawTagFilterPopup();
 
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##consoleOptions", false, SW_EDITOR_ICON( "Settings" ), SW_LOCKEY( "EditorConsole", "Options" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, "##consoleOptions", false, SW_EDITOR_ICON( "Settings" ), SW_LOCKEY( "EditorConsole", "Options" ) } ) )
             EditorInputGUI::openPopup( "##ConsoleOptions" );
-        EditorAutomationMarks::record( "console.options" );
+        EditorAutomationTags::record( "console.options" );
         drawOptionsPopup();
     }
 
     void OutputLogPanel::drawOptionsPopup()
     {
-        _uiThread.assumeHeld(); // 패널을 그리는 UI 스레드에서 불린다
-        const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##ConsoleOptions" );
+        _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
+        const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##ConsoleOptions" );
         if ( popupScope.isOpen() == false )
             return;
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "AutoScroll" ), _bAutoScroll == SW_TRUE } ) )
@@ -394,13 +394,13 @@ namespace sw::editor
 
     void OutputLogPanel::drawLogList( bool bNewLogs )
     {
-        _uiThread.assumeHeld(); // 패널을 그리는 UI 스레드에서 불린다
+        _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
         editor::EditorSectionDesc logDesc{};
         logDesc._pID   = "##log_scroll";
         logDesc._flags = editor::EditorSectionFlags::Border | editor::EditorSectionFlags::FillRemaining |
                          editor::EditorSectionFlags::HorizontalScrollbar;
         {
-            const EditorChildScope log = EditorChrome::beginSection( logDesc );
+            const ScopedEditorChild log = EditorChrome::beginSection( logDesc );
 
             // 0건의 이유를 나눠서 알려 준다. 로그가 아직 없는 것, 검색어가 걸러 낸 것, 레벨을 모두
             // 끈 것은 서로 다른 상황이고 고치는 방법도 다르다.
@@ -416,7 +416,7 @@ namespace sw::editor
             }
 
             // 로그 줄은 고정폭이다 — 시각 · 태그 열이 줄마다 맞아야 읽힌다(본문 UI 는 그로테스크). 줄 높이도 이 글꼴로 잰다.
-            const EditorStyleScope monoFont( EditorFontSetup::getMonoFont() );
+            const ScopedEditorStyle monoFont( EditorFontSetup::getMonoFont() );
             // 맨 아래에 붙어 있을 때만 새 로그를 따라간다 — 값은 지난 프레임 배치 기준이다(스크롤은 다음 Begin 에 적용된다).
             const float32 lineHeight = ImGui::GetTextLineHeightWithSpacing();
             const bool    bAtBottom  = OutputLogRows::isScrolledToBottom( ImGui::GetScrollY(), ImGui::GetScrollMaxY(), lineHeight * 0.5f );
@@ -460,12 +460,12 @@ namespace sw::editor
 
     void OutputLogPanel::drawLogRow( int32 rowIndex, float32 rowWidth, float32 lineHeight, bool bListHovered )
     {
-        _uiThread.assumeHeld(); // 패널을 그리는 UI 스레드에서 불린다
+        _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
         const OutputLogRow&   row   = _listRow[static_cast<size_t>( rowIndex )];
         const OutputLogEntry& entry = *row._pEntry;
         // 테스트가 선언한 줄(`OutputLogEntry::_bExpected`)은 신호색 대신 흐린 색으로 — 진짜 오류와 눈으로 갈린다.
-        const Color&        levelColor = entry._bExpected ? SW_THEME_COLOR( "Base", "TextMuted" ) : OutputLogPanelInternal::colorForLevel( entry._level );
-        const EditorIDScope idScope( rowIndex );
+        const Color&         levelColor = entry._bExpected ? SW_THEME_COLOR( "Base", "TextMuted" ) : OutputLogPanelInternal::getLevelColor( entry._level );
+        const ScopedEditorID idScope( rowIndex );
 
         const ImVec2 rowMin = ImGui::GetCursorScreenPos();
         const ImVec2 rowMax{ rowMin.x + rowWidth, rowMin.y + lineHeight };
@@ -485,7 +485,7 @@ namespace sw::editor
         ImGui::TextDisabled( "%.*s", static_cast<int>( timeOfDay.size() ), timeOfDay.data() );
         ImGui::SameLine( 0.0f, 0.0f );
         {
-            const EditorStyleScope textColor{
+            const ScopedEditorStyle textColor{
                 { ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) }
             };
             ImGui::Text( " %s:", entry._tag.c_str() );
@@ -536,8 +536,8 @@ namespace sw::editor
 
     void OutputLogPanel::drawLogRowContextMenu( const LogEntry& entry )
     {
-        _uiThread.assumeHeld(); // 패널을 그리는 UI 스레드에서 불린다
-        const EditorPopupScope popupScope = EditorInputGUI::beginItemContextMenu( "LogEntryCtx" );
+        _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
+        const ScopedEditorPopup popupScope = EditorInputGUI::beginItemContextMenu( "LogEntryCtx" );
         if ( popupScope.isOpen() == false )
             return;
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "OpenInIDE" ) } ) )
@@ -580,13 +580,13 @@ namespace sw::editor
 
     bool OutputLogPanel::isMessageInSnapshot( string_view message ) const
     {
-        _uiThread.assumeHeld(); // 패널을 그리는 UI 스레드에서 불린다
+        _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
         return VectorUtil::containsBy<&LogEntry::_message>( _listDrawSnapshot, message );
     }
 
     bool OutputLogPanel::isMessageVisible( string_view message ) const
     {
-        _uiThread.assumeHeld(); // 패널을 그리는 UI 스레드에서 불린다
+        _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
         for ( const LogEntry* pEntry : _listVisible )
         {
             if ( pEntry != nullptr && pEntry->_message == message )
@@ -597,7 +597,7 @@ namespace sw::editor
 
     void OutputLogPanel::clearEntries()
     {
-        _uiThread.assumeHeld(); // 패널을 그리는 UI 스레드에서 불린다
+        _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
         ScopedLock<mutex> lock{ _entriesMutex };
         _listEntry.clear();
         _listDrawSnapshot.clear();
@@ -613,7 +613,7 @@ namespace sw::editor
 
     void OutputLogPanel::copySelectedRows() const
     {
-        _uiThread.assumeHeld(); // 패널을 그리는 UI 스레드에서 불린다
+        _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
         if ( _selection.isSet() == false )
             return;
         string      text;
@@ -663,8 +663,8 @@ namespace sw::editor
 
     void OutputLogPanel::drawTagFilterPopup()
     {
-        _uiThread.assumeHeld(); // 패널을 그리는 UI 스레드에서 불린다
-        const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##LogTagFilter" );
+        _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
+        const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##LogTagFilter" );
         if ( popupScope.isOpen() == false )
             return;
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "ShowAll" ) } ) )
@@ -673,7 +673,7 @@ namespace sw::editor
         for ( const string& tag : getSnapshotTags() )
         {
             bool bVisible = _tagFilter.isTagVisible( tag );
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, tag.empty() ? "(none)" : tag.c_str(), &bVisible } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, tag.empty() ? "(none)" : tag.c_str(), &bVisible } ) )
                 _tagFilter.setTagVisible( tag, bVisible );
         }
     }

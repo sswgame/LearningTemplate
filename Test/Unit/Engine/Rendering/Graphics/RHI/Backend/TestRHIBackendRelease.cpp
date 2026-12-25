@@ -187,7 +187,7 @@ SW_TEST_CASE( RHIBindlessRegistryTest, DefersReuseAndRejectsDoubleRelease )
     SW_EXPECT_EQUAL( second, registry.allocate( RHIBufferHandle{ 55 } ) );
 
     uint32 releasedCount{ 0 };
-    registry.releaseBuffer( RHIBindlessReuse::Immediately, RHIBufferHandle{ 55 }, [&releasedCount]( RHIDescriptorIndex )
+    registry.unregisterBuffer( RHIBindlessReuse::Immediately, RHIBufferHandle{ 55 }, [&releasedCount]( RHIDescriptorIndex )
     { ++releasedCount; } );
     SW_EXPECT_EQUAL( 1u, releasedCount );
     SW_EXPECT_FALSE( registry.isLive( second ) );
@@ -223,7 +223,7 @@ SW_TEST_CASE( RHIBindlessRegistryTest, ReleasesOnlyOwnerIndices )
     SW_EXPECT_EQUAL( bufferB, reusedB );
 
     vector<RHIDescriptorIndex> listReleased;
-    registry.releaseBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 7 }, [&listReleased]( RHIDescriptorIndex index )
+    registry.unregisterBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 7 }, [&listReleased]( RHIDescriptorIndex index )
     { listReleased.push_back( index ); } );
     SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), listReleased.size() );
     SW_EXPECT_TRUE( ( listReleased[0] == bufferA && listReleased[1] == bufferC ) || ( listReleased[0] == bufferC && listReleased[1] == bufferA ) );
@@ -236,20 +236,20 @@ SW_TEST_CASE( RHIBindlessRegistryTest, ReleasesOnlyOwnerIndices )
     uint32     extraCount{ 0 };
     const auto countExtra = [&extraCount]( RHIDescriptorIndex )
     { ++extraCount; };
-    registry.releaseBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 7 }, countExtra );
-    registry.releaseBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 99 }, countExtra );
-    registry.releaseTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 0 }, countExtra );
+    registry.unregisterBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 7 }, countExtra );
+    registry.unregisterBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 99 }, countExtra );
+    registry.unregisterTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 0 }, countExtra );
     SW_EXPECT_EQUAL( 0u, extraCount );
 
     // 펜스 뒤 번호를 다시 낸 새 자원은 옛 주인의 목록에 남지 않는다.
     registry.finishRelease( bufferA );
     const RHIDescriptorIndex reused = registry.allocate( TestBindlessRecord{ RHIBufferHandle{ 8 }, RHITextureHandle{ 0 } } );
     SW_EXPECT_EQUAL( bufferA, reused );
-    registry.releaseBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 7 }, countExtra );
+    registry.unregisterBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 7 }, countExtra );
     SW_EXPECT_EQUAL( 0u, extraCount );
     SW_EXPECT_TRUE( registry.isLive( reused ) );
 
-    registry.releaseTexture( RHIBindlessReuse::Immediately, RHITextureHandle{ 7 }, countExtra );
+    registry.unregisterTexture( RHIBindlessReuse::Immediately, RHITextureHandle{ 7 }, countExtra );
     SW_EXPECT_EQUAL( 1u, extraCount );
     SW_EXPECT_FALSE( registry.isLive( textureA ) );
 
@@ -257,7 +257,7 @@ SW_TEST_CASE( RHIBindlessRegistryTest, ReleasesOnlyOwnerIndices )
     registry.clear();
     const RHIDescriptorIndex fresh = registry.allocate( TestBindlessRecord{ RHIBufferHandle{ 11 }, RHITextureHandle{ 0 } } );
     SW_EXPECT_EQUAL( reused, fresh );
-    registry.releaseBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 8 }, countExtra );
+    registry.unregisterBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 8 }, countExtra );
     SW_EXPECT_EQUAL( 1u, extraCount );
     SW_EXPECT_TRUE( registry.isLive( fresh ) );
 }
@@ -318,11 +318,11 @@ SW_TEST_CASE( RHIBindlessRegistryTest, DestroyOfPreviousOwnerKeepsReboundIndex )
     const RHIDescriptorIndex                                         index = registry.allocate( RHITextureHandle{ 5 } );
     SW_REQUIRE_TRUE( registry.rebind( index, RHITextureHandle{ 6 } ) );
     uint32 releasedCount{ 0 };
-    registry.releaseTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 5 }, [&releasedCount]( RHIDescriptorIndex )
+    registry.unregisterTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 5 }, [&releasedCount]( RHIDescriptorIndex )
     { ++releasedCount; } );
     SW_EXPECT_EQUAL( 0u, releasedCount );
     SW_EXPECT_TRUE( registry.isLive( index ) );
-    registry.releaseTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 6 }, [&releasedCount]( RHIDescriptorIndex )
+    registry.unregisterTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 6 }, [&releasedCount]( RHIDescriptorIndex )
     { ++releasedCount; } );
     SW_EXPECT_EQUAL( 1u, releasedCount );
     SW_EXPECT_FALSE( registry.isLive( index ) );
@@ -338,13 +338,13 @@ SW_TEST_CASE( RHIBindlessRegistryTest, BorrowedIndexSurvivesTargetDestroy )
     const RHIDescriptorIndex                                         index = registry.reserveIndex();
     SW_REQUIRE_TRUE( registry.assign( index, RHITextureHandle{ 5 }, RHIBindlessLink::Borrowed ) );
     uint32 releasedCount{ 0 };
-    registry.releaseTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 5 }, [&releasedCount]( RHIDescriptorIndex )
+    registry.unregisterTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 5 }, [&releasedCount]( RHIDescriptorIndex )
     { ++releasedCount; } );
     SW_EXPECT_EQUAL( 0u, releasedCount );
     SW_EXPECT_TRUE( registry.isLive( index ) );
 
     SW_REQUIRE_TRUE( registry.rebind( index, RHITextureHandle{ 6 } ) ); // 진짜 텍스처로 옮겨도 빌린 칸이다
-    registry.releaseTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 6 }, [&releasedCount]( RHIDescriptorIndex )
+    registry.unregisterTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 6 }, [&releasedCount]( RHIDescriptorIndex )
     { ++releasedCount; } );
     SW_EXPECT_EQUAL( 0u, releasedCount );
     SW_EXPECT_TRUE( registry.isLive( index ) );
@@ -367,7 +367,7 @@ SW_TEST_CASE( BindlessReadSlotTest, RetiredIndexIsNotLive )
 
     slot.publish( RHIBindlessReadRegistry::UnorderedAccess, 0x2000u, 0, 0, false );
     SW_EXPECT_FALSE( slot.isLive( RHIBindlessIndexSpace::Buffer ) ); // UAV 표의 번호는 SRV 생존이 아니다
-    SW_EXPECT_TRUE( slot.isIn( RHIBindlessReadRegistry::UnorderedAccess ) );
+    SW_EXPECT_TRUE( slot.isLiveIn( RHIBindlessReadRegistry::UnorderedAccess ) );
 }
 
 /**
@@ -433,7 +433,7 @@ SW_TEST_CASE( RHIBindlessRegistryTest, DestroyDoesNotScanWholeTable )
     const Stopwatch stopwatch;
     for ( uint32 owner = 1; owner <= kOwnerCount; ++owner )
     {
-        registry.releaseTexture( RHIBindlessReuse::Immediately, RHITextureHandle{ owner }, [&releasedCount]( RHIDescriptorIndex )
+        registry.unregisterTexture( RHIBindlessReuse::Immediately, RHITextureHandle{ owner }, [&releasedCount]( RHIDescriptorIndex )
         { ++releasedCount; } );
     }
     const int64 elapsed = stopwatch.getElapsed().toMilliseconds();
@@ -779,12 +779,12 @@ SW_TEST_CASE( RHIConstantBufferMirrorTest, SlotWriteMustFitSlotAndBuffer )
     constexpr uint64 kSlotBytes  = 256;
     constexpr uint64 kTotalBytes = kSlotBytes * kSlotCount;
     uint64           writeOffset{ 0 };
-    SW_REQUIRE_TRUE( RHIConstantBufferMirror::tryFindSlotWriteOffset( kSlotBytes, kSlotCount - 1u, 192, 64, kTotalBytes, writeOffset ) );
+    SW_REQUIRE_TRUE( RHIConstantBufferMirror::tryGetSlotWriteOffset( kSlotBytes, kSlotCount - 1u, 192, 64, kTotalBytes, writeOffset ) );
     SW_EXPECT_EQUAL( kSlotBytes * ( kSlotCount - 1u ) + 192u, writeOffset );
-    SW_EXPECT_FALSE( RHIConstantBufferMirror::tryFindSlotWriteOffset( kSlotBytes, 0, 196, 64, kTotalBytes, writeOffset ) );
-    SW_EXPECT_FALSE( RHIConstantBufferMirror::tryFindSlotWriteOffset( kSlotBytes, kSlotCount, 0, 4, kTotalBytes * 2u, writeOffset ) );
-    SW_EXPECT_FALSE( RHIConstantBufferMirror::tryFindSlotWriteOffset( kSlotBytes, kSlotCount - 1u, 0, 4, kSlotBytes, writeOffset ) );
-    SW_EXPECT_FALSE( RHIConstantBufferMirror::tryFindSlotWriteOffset( kSlotBytes, 0, 0, 0, kTotalBytes, writeOffset ) );
+    SW_EXPECT_FALSE( RHIConstantBufferMirror::tryGetSlotWriteOffset( kSlotBytes, 0, 196, 64, kTotalBytes, writeOffset ) );
+    SW_EXPECT_FALSE( RHIConstantBufferMirror::tryGetSlotWriteOffset( kSlotBytes, kSlotCount, 0, 4, kTotalBytes * 2u, writeOffset ) );
+    SW_EXPECT_FALSE( RHIConstantBufferMirror::tryGetSlotWriteOffset( kSlotBytes, kSlotCount - 1u, 0, 4, kSlotBytes, writeOffset ) );
+    SW_EXPECT_FALSE( RHIConstantBufferMirror::tryGetSlotWriteOffset( kSlotBytes, 0, 0, 0, kTotalBytes, writeOffset ) );
 }
 
 /**

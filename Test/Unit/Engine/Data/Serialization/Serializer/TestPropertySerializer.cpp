@@ -275,8 +275,8 @@ SW_TEST_CASE( PropertySerializerTest, AuthoredPropertiesCopyEverySetting )
 /** @brief [ValueSerializerTest] 바이너리 실수 칸은 NaN · 무한대를 거절하고 값 · 위치를 그대로 둔다 — 텍스트 읽기 · `Archive` 와 같은 규칙이다 */
 SW_TEST_CASE( ValueSerializerTest, BinaryFloatRefusesNonFinite )
 {
-    const SerializeContext::BinaryReadFn* pReadFloat  = getContext().findBinaryReader( hashed_string( "float32" ) );
-    const SerializeContext::BinaryReadFn* pReadDouble = getContext().findBinaryReader( hashed_string( "float64" ) );
+    const SerializeContext::BinaryReadFunction* pReadFloat  = getContext().findBinaryReader( hashed_string( "float32" ) );
+    const SerializeContext::BinaryReadFunction* pReadDouble = getContext().findBinaryReader( hashed_string( "float64" ) );
     SW_REQUIRE_NOT_NULL( pReadFloat );
     SW_REQUIRE_NOT_NULL( pReadDouble );
 
@@ -299,7 +299,7 @@ SW_TEST_CASE( ValueSerializerTest, BinaryFloatRefusesNonFinite )
     SW_EXPECT_EQUAL( 1.0, doubleValue );
 
     // `Radians` 는 실수형이 아니라 Layout `angle` 갈래로 거른다
-    const SerializeContext::BinaryReadFn* pReadAngle = getContext().findBinaryReader( hashed_string( "Radians" ) );
+    const SerializeContext::BinaryReadFunction* pReadAngle = getContext().findBinaryReader( hashed_string( "Radians" ) );
     SW_REQUIRE_NOT_NULL( pReadAngle );
     for ( const uint32 bits : arrFloatBits )
     {
@@ -1078,21 +1078,21 @@ SW_TEST_CASE( ValueSerializerTest, ValueBindingMatchesNameLookup )
     const PropertyInfo& mode     = getSampleProperty( "_mode" );
     SW_REQUIRE_TRUE( count.findValueBinding() != nullptr && mode.findValueBinding() != nullptr );
 
-    const ReflectValueFacts countFacts = count.findValueBinding()->resolve( count._typeName, registry );
+    const ReflectValueTypeInfo countFacts = count.findValueBinding()->resolve( count._typeName, registry );
     SW_EXPECT_TRUE( countFacts._builtinIndex == ReflectBuiltinOf<int32>::kIndex );
     SW_EXPECT_TRUE( countFacts._pEnum == nullptr );
 
-    const ReflectValueFacts modeFacts = mode.findValueBinding()->resolve( mode._typeName, registry );
+    const ReflectValueTypeInfo modeFacts = mode.findValueBinding()->resolve( mode._typeName, registry );
     SW_EXPECT_TRUE( modeFacts._pEnum != nullptr && modeFacts._pEnum == registry.findEnum( mode._typeName ) );
     SW_EXPECT_TRUE( modeFacts._builtinIndex == ReflectBuiltinIndex::kNone );
     // 프로퍼티가 답하는 사실은 묶음의 것과 같고, 레지스트리를 따로 준 자리는 그 레지스트리에서 찾는다(묶음이 다른 레지스트리의 답을 담지 않는다).
-    SW_EXPECT_TRUE( count.resolveValueFacts( registry )._builtinIndex == countFacts._builtinIndex );
-    SW_EXPECT_TRUE( mode.resolveValueFacts( registry )._pEnum == modeFacts._pEnum );
-    SW_EXPECT_TRUE( mode.resolveValueFacts( registry ).findStructType() == nullptr );
+    SW_EXPECT_TRUE( count.resolveValueTypes( registry )._builtinIndex == countFacts._builtinIndex );
+    SW_EXPECT_TRUE( mode.resolveValueTypes( registry )._pEnum == modeFacts._pEnum );
+    SW_EXPECT_TRUE( mode.resolveValueTypes( registry ).findStructType() == nullptr );
     const TypeRegistry emptyRegistry;
-    SW_EXPECT_TRUE( mode.resolveValueFacts( emptyRegistry )._pEnum == nullptr );
-    SW_EXPECT_TRUE( mode.resolveValueFacts( registry )._pEnum == modeFacts._pEnum );
-    const ReflectValueFacts modeAgain = mode.findValueBinding()->resolve( mode._typeName, registry );
+    SW_EXPECT_TRUE( mode.resolveValueTypes( emptyRegistry )._pEnum == nullptr );
+    SW_EXPECT_TRUE( mode.resolveValueTypes( registry )._pEnum == modeFacts._pEnum );
+    const ReflectValueTypeInfo modeAgain = mode.findValueBinding()->resolve( mode._typeName, registry );
     SW_EXPECT_TRUE( modeAgain._pEnum == modeFacts._pEnum );
 
     // 묶음으로 쓴 바이트와 이름으로 쓴 바이트가 같고, 묶음으로 다시 읽힌다.

@@ -24,18 +24,18 @@
 	<!-- ② 보면 멈춤 · 직전 지점 재시도 -->
 	<DevCommand line="object.place Survivor 60 0 0"/>
 	<AdvanceSimulation frames="30"/> <!-- 보는 석상은 움직이지 않음 — 시간이 내용. 등 뒤의 석상은 아직 닿지 않는다 -->
-	<Expect watch="Object.Property" target="WatchedStatue" key="ThreatComponent._bFrozen" equals="1"/>
+	<Expect watch="Object.Property" target="WatchedStatue" key="InfectedComponent._bFrozen" equals="1"/>
 	<Expect watch="Object.Z" target="WatchedStatue" atMost="-7.9"/>
-	<WaitUntil watch="Object.Property" target="Survivor" key="RetryPointComponent._retryCount" equals="1" timeoutFrames="300"/>
+	<WaitUntil watch="Object.Property" target="Survivor" key="CheckpointRetryComponent._retryCount" equals="1" timeoutFrames="300"/>
 	<Expect watch="Object.DistanceTo" target="Survivor" key="BlindHunter" atLeast="100"/>
 
 	<!-- ③ 빛에 굳음 -->
 	<DevCommand line="object.place Survivor 120 0 6"/>
 	<AdvanceSimulation frames="60"/> <!-- 일어나지 않음 — 시간이 내용 -->
-	<Expect watch="Object.Property" target="Shade" key="ThreatComponent._bFrozen" equals="1"/>
-	<Expect watch="Object.Property" target="Shade" key="ThreatComponent._attackCount" equals="0"/>
+	<Expect watch="Object.Property" target="Shade" key="InfectedComponent._bFrozen" equals="1"/>
+	<Expect watch="Object.Property" target="Shade" key="InfectedComponent._attackCount" equals="0"/>
 	<DevCommand line="object.destroy Sun"/>
-	<WaitUntil watch="Object.Property" target="Shade" key="ThreatComponent._attackCount" atLeast="1" timeoutFrames="300"/>
+	<WaitUntil watch="Object.Property" target="Shade" key="InfectedComponent._attackCount" atLeast="1" timeoutFrames="300"/>
 
 	<!-- ④ 소리만 듣는 사냥꾼 -->
 	<DevCommand line="object.place Survivor 0 0 -100"/>
@@ -56,7 +56,7 @@
 	<WaitUntil watch="Needs.LowestRatio" target="Diver" equals="1" timeoutFrames="600"/>
 	<!-- ⑥ 다리 함정: 밟은 감염체는 다리가 부서져 기어 오고, 함정은 다 쓰면 사라진다(①~⑤ 동안 이미 밟았다) -->
 	<WaitUntil watch="Object.Property" target="Snare" key="TrapComponent._usedCount" equals="1" timeoutFrames="300"/>
-	<Expect watch="Object.Property" target="Crawler" key="ThreatComponent._legDamageTaken" equals="40"/>
+	<Expect watch="Object.Property" target="Crawler" key="InfectedComponent._legDamageTaken" equals="40"/>
 
 	<!-- ⑦ 터지는 감염체 -->
 	<Expect watch="Needs.LowestRatio" target="Bystander" equals="1"/>

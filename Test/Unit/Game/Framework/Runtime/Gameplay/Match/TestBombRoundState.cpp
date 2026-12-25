@@ -13,7 +13,7 @@ namespace
     {
         static void run( sw::BombRoundState& state, int32 seconds )
         {
-            sw::BombRoundTimes times;
+            sw::BombRoundRules times;
             times._round = 10.0f;
             times._fuse  = 4.0f;
             for ( int32 second = 0; second < seconds; ++second )
@@ -90,9 +90,9 @@ SW_TEST_CASE( BombRoundTest, SeriesSettingsReappliedWithoutReset )
 SW_TEST_CASE( BombMissionTest, TurnsTheMatchWinnerIntoThePlayerResult )
 {
     using sw::BombMissionGameModeComponent;
-    SW_EXPECT_TRUE( BombMissionGameModeComponent::findResultFor( sw::kNoTeam, 0 ) == sw::MatchResult::Ongoing );
-    SW_EXPECT_TRUE( BombMissionGameModeComponent::findResultFor( 0, 0 ) == sw::MatchResult::Win );
-    SW_EXPECT_TRUE( BombMissionGameModeComponent::findResultFor( 1, 0 ) == sw::MatchResult::Lose );
+    SW_EXPECT_TRUE( BombMissionGameModeComponent::toTeamResult( sw::kNoTeam, 0 ) == sw::MatchResult::Ongoing );
+    SW_EXPECT_TRUE( BombMissionGameModeComponent::toTeamResult( 0, 0 ) == sw::MatchResult::Win );
+    SW_EXPECT_TRUE( BombMissionGameModeComponent::toTeamResult( 1, 0 ) == sw::MatchResult::Lose );
 }
 
 SW_TEST_FILE_END()

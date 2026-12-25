@@ -548,8 +548,8 @@ namespace sw
 
             listFuture[futureIndex].then( [pContext]( const T& result )
             {
-                bool expected = false;
-                if ( pContext->_bTriggered.compare_exchange_strong( expected, true ) )
+                bool bExpected = false;
+                if ( pContext->_bTriggered.compare_exchange_strong( bExpected, true ) )
                     pContext->_promise.setValue( result );
             } );
         }

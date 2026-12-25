@@ -1,4 +1,4 @@
-// OidcLoginProviderTest · ProfileAPILoginProviderTest · AppleLoginProviderTest — 외부 로그인 제공자 본체의 요청 모양과 응답 대응.
+// OIDCLoginProviderTest · ProfileAPILoginProviderTest · AppleLoginProviderTest — 외부 로그인 제공자 본체의 요청 모양과 응답 대응.
 // 실제 HTTP 클라이언트가 루프백 망의 가짜 제공자 서버와 말한다 — 바깥 서비스는 없다. 서명은 실제 OpenSSL 제공자가 픽스처마다 만든 키로 하고, JWKS 는 그 공개 키를 싣는다.
 // 애플 주소 · 폼 이름은 애플 문서(Sign in with Apple REST API — Generate and validate tokens, Revoke tokens, 2026-11-07 대조)와 같게 비교한다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
@@ -10,10 +10,10 @@
 #include "Engine/Net/Network/HTTPServer.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
-#include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/OidcLoginProvider.h"
+#include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/OIDCLoginProvider.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/ProfileAPILoginProvider.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/AppleLoginProvider.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/UnverifiedJWT.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
 
@@ -33,7 +33,7 @@ namespace
     constexpr const utf8*      kIssuer   = "https://issuer.test";
     constexpr const utf8*      kClientID = "game-client";
 
-    constexpr const utf8* kKeyCacheField      = "_keyCache";      ///< `OidcLoginProvider` 의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kKeyCacheField      = "_keyCache";      ///< `OIDCLoginProvider` 의 `PROPERTY( Transient )` 칸
     constexpr const utf8* kJWKSFetchCountField = "_jwksFetchCount"; ///< 같은 형식의 `PROPERTY( Transient )` 칸
 
     /** @brief 가짜 제공자 서버 하나(경로마다 상태 · 몸)와 HTTP 클라이언트 둘(JWKS 용, 애플 교환 · 철회 용)입니다. 선언 순서가 수명이다 — 망이 전송들보다 오래 산다. */
@@ -45,7 +45,7 @@ namespace
         HTTPClient                _client{ _clock };
         HTTPClient                _appleClient{ _clock };
         INetSecurityProvider&     _security{ game::getSubsystem<INetSecurityProvider>() };
-        string                    _issuerKeyPem{}; ///< 가짜 발급자의 RS256 비밀 키. 공개 키는 JWKS 의 `kid-1` 이다
+        string                    _issuerKeyPEM{}; ///< 가짜 발급자의 RS256 비밀 키. 공개 키는 JWKS 의 `kid-1` 이다
         NetPublicKey              _issuerKey{};
         vector<HTTPServerRequest> _listRequest{};
         string                    _baseURL{};
@@ -70,9 +70,9 @@ namespace
             StringBuilder<constant::buffer::kMax64> baseURL;
             baseURL.appendFormat( "http://127.0.0.1:%#", static_cast<int32>( _server.getListenPort() ) );
             _baseURL = string( baseURL.view() );
-            SW_EXPECT_TRUE( _security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, _issuerKeyPem, _issuerKey ) );
+            SW_EXPECT_TRUE( _security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, _issuerKeyPEM, _issuerKey ) );
             StringBuilder<constant::buffer::kMax2048> jwks;
-            jwks.appendFormat( "{\"keys\":[%#]}", JWKSKeyCache::writeJwk( _issuerKey, "kid-1" ) );
+            jwks.appendFormat( "{\"keys\":[%#]}", JWKSKeyCache::writeJWK( _issuerKey, "kid-1" ) );
             _jwksBody = string( jwks.view() );
         }
 
@@ -169,11 +169,11 @@ namespace
         /** @brief 픽스처의 발급자 키(RS256)로 서명한 ID 토큰입니다. */
         static string makeIDToken( const ProviderHTTPFixture& rig, const TokenClaims& claims, string_view keyID = "kid-1" )
         {
-            return makeIDTokenSignedBy( rig._security, rig._issuerKeyPem, claims, keyID );
+            return makeIDTokenSignedBy( rig._security, rig._issuerKeyPEM, claims, keyID );
         }
 
-        /** @brief @p privateKeyPem 으로 서명한 ID 토큰입니다. JWKS 에 없는 키로 서명하면 서명이 틀린 토큰이 된다. */
-        static string makeIDTokenSignedBy( INetSecurityProvider& security, string_view privateKeyPem, const TokenClaims& claims, string_view keyID = "kid-1" )
+        /** @brief @p privateKeyPEM 으로 서명한 ID 토큰입니다. JWKS 에 없는 키로 서명하면 서명이 틀린 토큰이 된다. */
+        static string makeIDTokenSignedBy( INetSecurityProvider& security, string_view privateKeyPEM, const TokenClaims& claims, string_view keyID = "kid-1" )
         {
             JSONWriter writer;
             writer.beginObject();
@@ -200,15 +200,15 @@ namespace
             SW_EXPECT_TRUE( payload.has_value() );
             string compact;
             if ( payload.has_value() )
-                SW_EXPECT_TRUE( JWTUtil::makeSigned( security, NetSignatureAlgorithm::RsaPkcs1SHA256, keyID, *payload, privateKeyPem, compact ) );
+                SW_EXPECT_TRUE( JWTUtil::makeSigned( security, NetSignatureAlgorithm::RsaPkcs1SHA256, keyID, *payload, privateKeyPEM, compact ) );
             return compact;
         }
 
-        static PlatformLoginProviderConfig makeOidcSettings( const ProviderHTTPFixture& rig )
+        static PlatformLoginProviderConfig makeOIDCSettings( const ProviderHTTPFixture& rig )
         {
             PlatformLoginProviderConfig settings;
             settings._name   = "oidc_test";
-            settings._kind   = PlatformLoginProviderKind::Oidc;
+            settings._kind   = PlatformLoginProviderKind::OIDC;
             settings._issuer = kIssuer;
             StringBuilder<constant::buffer::kMax128> jwksURL;
             jwksURL.appendFormat( "%#/jwks", rig._baseURL );
@@ -242,11 +242,11 @@ namespace
     using TestUtil = PlatformLoginProviderTestUtil;
 } // namespace
 
-/** @brief [OidcLoginProviderTest] 처음 확인에서 JWKS 를 한 번 받아 서명 키를 찾고, 주체 · 표시 이름을 돌려준다. 다음 토큰은 캐시로 확인한다 */
-SW_TEST_CASE( OidcLoginProviderTest, VerifiesWithFetchedKeysAndCachesThem )
+/** @brief [OIDCLoginProviderTest] 처음 확인에서 JWKS 를 한 번 받아 서명 키를 찾고, 주체 · 표시 이름을 돌려준다. 다음 토큰은 캐시로 확인한다 */
+SW_TEST_CASE( OIDCLoginProviderTest, VerifiesWithFetchedKeysAndCachesThem )
 {
     ProviderHTTPFixture rig;
-    OidcLoginProvider   provider( TestUtil::makeOidcSettings( rig ), &rig._security, &rig._client );
+    OIDCLoginProvider   provider( TestUtil::makeOIDCSettings( rig ), &rig._security, &rig._client );
 
     TokenClaims claims;
     claims._name                                 = "Kim";
@@ -265,13 +265,13 @@ SW_TEST_CASE( OidcLoginProviderTest, VerifiesWithFetchedKeysAndCachesThem )
     SW_EXPECT_EQUAL( string( "application/json" ), TestUtil::findHeader( *pFetch, "Accept" ) );
 }
 
-/** @brief [OidcLoginProviderTest] 다른 발급자 · 다른 대상 · 지난 토큰 · 깨진 토큰은 거절이고, nonce 를 요구하면 티켓의 nonce 와 토큰의 nonce 가 같아야 한다 */
-SW_TEST_CASE( OidcLoginProviderTest, RejectsClaimsThatDoNotMatch )
+/** @brief [OIDCLoginProviderTest] 다른 발급자 · 다른 대상 · 지난 토큰 · 깨진 토큰은 거절이고, nonce 를 요구하면 티켓의 nonce 와 토큰의 nonce 가 같아야 한다 */
+SW_TEST_CASE( OIDCLoginProviderTest, RejectsClaimsThatDoNotMatch )
 {
     ProviderHTTPFixture         rig;
-    PlatformLoginProviderConfig settings = TestUtil::makeOidcSettings( rig );
+    PlatformLoginProviderConfig settings = TestUtil::makeOIDCSettings( rig );
     settings._bRequireNonce              = SW_TRUE;
-    OidcLoginProvider provider( settings, &rig._security, &rig._client );
+    OIDCLoginProvider provider( settings, &rig._security, &rig._client );
 
     TokenClaims withNonce;
     withNonce._nonce                                = "n-1";
@@ -299,23 +299,23 @@ SW_TEST_CASE( OidcLoginProviderTest, RejectsClaimsThatDoNotMatch )
     StringBuilder<constant::buffer::kMax2048> expiredTicket;
     expiredTicket.appendFormat( "%#|n-1", TestUtil::makeIDToken( rig, expired ) );
     SW_EXPECT_TRUE( rig.verify( provider, expiredTicket.view() )._bRejected == SW_TRUE );
-    string       otherKeyPem; // 같은 kid 를 달았지만 JWKS 의 키가 아닌 키로 서명한 토큰이다
+    string       otherKeyPEM; // 같은 kid 를 달았지만 JWKS 의 키가 아닌 키로 서명한 토큰이다
     NetPublicKey otherKey;
-    SW_REQUIRE_TRUE( rig._security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, otherKeyPem, otherKey ) );
+    SW_REQUIRE_TRUE( rig._security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, otherKeyPEM, otherKey ) );
     StringBuilder<constant::buffer::kMax2048> otherKeyTicket;
-    otherKeyTicket.appendFormat( "%#|n-1", TestUtil::makeIDTokenSignedBy( rig._security, otherKeyPem, withNonce ) );
+    otherKeyTicket.appendFormat( "%#|n-1", TestUtil::makeIDTokenSignedBy( rig._security, otherKeyPEM, withNonce ) );
     SW_EXPECT_TRUE( rig.verify( provider, otherKeyTicket.view() )._bRejected == SW_TRUE );
     const PlatformLoginVerification malformed = rig.verify( provider, "not-a-token|n-1" );
     SW_EXPECT_TRUE( malformed._bRejected == SW_TRUE );
     SW_EXPECT_TRUE( malformed._subject.empty() );
 }
 
-/** @brief [OidcLoginProviderTest] 받은 JWKS 에도 없는 kid 는 거절이고, JWKS 를 받지 못했으면 쓸 수 없음(다시 시도)이다 */
-SW_TEST_CASE( OidcLoginProviderTest, UnknownKeyIsRejectedAndUnreachableJWKSIsUnavailable )
+/** @brief [OIDCLoginProviderTest] 받은 JWKS 에도 없는 kid 는 거절이고, JWKS 를 받지 못했으면 쓸 수 없음(다시 시도)이다 */
+SW_TEST_CASE( OIDCLoginProviderTest, UnknownKeyIsRejectedAndUnreachableJWKSIsUnavailable )
 {
     {
         ProviderHTTPFixture             rig;
-        OidcLoginProvider               provider( TestUtil::makeOidcSettings( rig ), &rig._security, &rig._client );
+        OIDCLoginProvider               provider( TestUtil::makeOIDCSettings( rig ), &rig._security, &rig._client );
         const PlatformLoginVerification unknownKey = rig.verify( provider, TestUtil::makeIDToken( rig, TokenClaims{}, "kid-rotated" ) );
         SW_EXPECT_TRUE( unknownKey._bRejected == SW_TRUE );
         SW_EXPECT_TRUE( unknownKey._bUnavailable == SW_FALSE );
@@ -324,8 +324,8 @@ SW_TEST_CASE( OidcLoginProviderTest, UnknownKeyIsRejectedAndUnreachableJWKSIsUna
     {
         ProviderHTTPFixture rig;
         rig._jwksStatus = HTTPConstant::kStatusServerError;
-        OidcLoginProvider provider( TestUtil::makeOidcSettings( rig ), &rig._security, &rig._client );
-        SW_EXPECT_LOG( "OidcLoginProvider.JWKSFetchFailed" );
+        OIDCLoginProvider provider( TestUtil::makeOIDCSettings( rig ), &rig._security, &rig._client );
+        SW_EXPECT_LOG( "OIDCLoginProvider.JWKSFetchFailed" );
         const PlatformLoginVerification unreachable = rig.verify( provider, TestUtil::makeIDToken( rig, TokenClaims{} ) );
         SW_EXPECT_TRUE( unreachable._bUnavailable == SW_TRUE );
         SW_EXPECT_TRUE( unreachable._bRejected == SW_FALSE );
@@ -511,15 +511,15 @@ namespace
     {
         ProviderHTTPFixture            _http{};
         PlatformLoginProviderConfig    _settings{};
-        string                         _clientKeyPem{}; ///< client secret 을 서명하는 .p8 자리의 ES256 키
+        string                         _clientKeyPEM{}; ///< client secret 을 서명하는 .p8 자리의 ES256 키
         NetPublicKey                   _clientKey{};
         unique_ptr<AppleLoginProvider> _pProvider{};
 
         AppleFixture()
         {
-            SW_EXPECT_TRUE( _http._security.tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, _clientKeyPem, _clientKey ) );
+            SW_EXPECT_TRUE( _http._security.tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, _clientKeyPEM, _clientKey ) );
             PlatformLoginProviderConfig& settings = _settings;
-            settings                              = TestUtil::makeOidcSettings( _http );
+            settings                              = TestUtil::makeOIDCSettings( _http );
             settings._name                        = "apple";
             settings._kind                        = PlatformLoginProviderKind::AppleSignIn;
             settings._listClientID                = { "com.example.game", "com.example.web" };
@@ -531,7 +531,7 @@ namespace
             revokeURL.appendFormat( "%#/auth/revoke", _http._baseURL );
             settings._tokenURL  = SecureURL::parseFromConfig( tokenURL.view() ).value();
             settings._revokeURL = SecureURL::parseFromConfig( revokeURL.view() ).value();
-            _pProvider          = make_unique<AppleLoginProvider>( settings, SecretText( _clientKeyPem ), &_http._security, &_http._client, &_http._appleClient );
+            _pProvider          = make_unique<AppleLoginProvider>( settings, SecretText( _clientKeyPEM ), &_http._security, &_http._client, &_http._appleClient );
         }
 
         string makeIDToken( string_view nonce = {} )
@@ -568,17 +568,17 @@ SW_TEST_CASE( AppleLoginProviderTest, OfficialEndpointsMatchTheDocumentation )
 /** @brief [AppleLoginProviderTest] 티켓 `ID 토큰|nonce|인가 코드` 를 나눈다 — nonce 없이 `||`, 인가 코드 없이 `|nonce`, 구분자 없이 토큰만 */
 SW_TEST_CASE( AppleLoginProviderTest, SplitsTheTicket )
 {
-    OidcLoginProvider::TicketParts parts = OidcLoginProvider::splitTicket( "T|N|C" );
+    OIDCLoginProvider::TicketParts parts = OIDCLoginProvider::splitTicket( "T|N|C" );
     SW_EXPECT_EQUAL( string( "T" ), string( parts._idToken ) );
     SW_EXPECT_EQUAL( string( "N" ), string( parts._nonce ) );
     SW_EXPECT_EQUAL( string( "C" ), string( parts._code ) );
-    parts = OidcLoginProvider::splitTicket( "T||C" );
+    parts = OIDCLoginProvider::splitTicket( "T||C" );
     SW_EXPECT_TRUE( parts._nonce.empty() );
     SW_EXPECT_EQUAL( string( "C" ), string( parts._code ) );
-    parts = OidcLoginProvider::splitTicket( "T|N" );
+    parts = OIDCLoginProvider::splitTicket( "T|N" );
     SW_EXPECT_EQUAL( string( "N" ), string( parts._nonce ) );
     SW_EXPECT_TRUE( parts._code.empty() );
-    parts = OidcLoginProvider::splitTicket( "T" );
+    parts = OIDCLoginProvider::splitTicket( "T" );
     SW_EXPECT_EQUAL( string( "T" ), string( parts._idToken ) );
     SW_EXPECT_TRUE( parts._nonce.empty() && parts._code.empty() );
 }
@@ -589,12 +589,12 @@ SW_TEST_CASE( AppleLoginProviderTest, ReportsTheServerNonceForOneTimeUse )
     AppleFixture      rig;
     const SecretBytes fullTicket( "T|N|C", 5 );
     string            nonce;
-    SW_EXPECT_FALSE( rig._pProvider->findServerNonce( fullTicket, nonce ) ); // 설정이 nonce 를 요구하지 않는다
+    SW_EXPECT_FALSE( rig._pProvider->tryGetServerNonce( fullTicket, nonce ) ); // 설정이 nonce 를 요구하지 않는다
     rig._settings._bRequireNonce = SW_TRUE;
-    const AppleLoginProvider withNonce( rig._settings, SecretText( rig._clientKeyPem ), &rig._http._security, &rig._http._client, &rig._http._appleClient );
-    SW_EXPECT_TRUE( withNonce.findServerNonce( fullTicket, nonce ) );
+    const AppleLoginProvider withNonce( rig._settings, SecretText( rig._clientKeyPEM ), &rig._http._security, &rig._http._client, &rig._http._appleClient );
+    SW_EXPECT_TRUE( withNonce.tryGetServerNonce( fullTicket, nonce ) );
     SW_EXPECT_EQUAL( string( "N" ), nonce ); // `N|C` 면 서버 nonce 와 맞지 않아 지울 키가 틀린다
-    SW_EXPECT_TRUE( withNonce.findServerNonce( SecretBytes( "T||C", 4 ), nonce ) );
+    SW_EXPECT_TRUE( withNonce.tryGetServerNonce( SecretBytes( "T||C", 4 ), nonce ) );
     SW_EXPECT_TRUE( nonce.empty() );
 }
 
@@ -604,16 +604,16 @@ SW_TEST_CASE( AppleLoginProviderTest, ClientSecretCarriesTheDocumentedClaims )
     AppleFixture     rig;
     const SecretText secret = rig._pProvider->makeClientSecret( kNow );
     SW_REQUIRE_FALSE( secret.empty() );
-    JWTUnverified token;
+    UnverifiedJWT token;
     SW_REQUIRE_TRUE( token.parse( secret.reveal() ) );
     SW_EXPECT_TRUE( token.getAlgorithm() == NetSignatureAlgorithm::EcdsaP256Sha256 );
     SW_EXPECT_EQUAL( string( "KEY456" ), token.getKeyID() );
     const sw::optional<JWTVerified> claims = std::move( token ).verify( rig._http._security, rig._clientKey, JWTClaimRule::makeSignatureOnly() );
     SW_REQUIRE_TRUE( claims.has_value() );
-    string       otherKeyPem;
+    string       otherKeyPEM;
     NetPublicKey otherKey;
-    SW_REQUIRE_TRUE( rig._http._security.tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, otherKeyPem, otherKey ) );
-    JWTUnverified sameToken;
+    SW_REQUIRE_TRUE( rig._http._security.tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, otherKeyPEM, otherKey ) );
+    UnverifiedJWT sameToken;
     SW_REQUIRE_TRUE( sameToken.parse( secret.reveal() ) );
     SW_EXPECT_FALSE( std::move( sameToken ).verify( rig._http._security, otherKey, JWTClaimRule::makeSignatureOnly() ).has_value() ); // 서명은 설정한 키의 것이다
     const JSONValue root = claims->getClaims();

@@ -25,7 +25,7 @@ namespace sw::internal
         std::atomic<bool> s_bShowAssertDialog{ true };
         std::atomic<bool> s_bRememberIgnoredAssertSites{ true };
 
-        struct LowLevelReportInternal
+        struct MacrosInternal
         {
             /** @brief 단언 보고 글의 버퍼 크기입니다 — 식 · 메시지(`kLowLevelMessageCapacity`) · 파일 · 줄을 담는다. */
             static constexpr size_t kAssertTextCapacity = 1024;
@@ -50,13 +50,13 @@ namespace sw::internal
                 const size_t markerLength = std::strlen( constant::log::kTruncatedMarker );
                 if ( capacity <= markerLength )
                     return;
-                const size_t kept = CharUtil::backOffToUTF8CharacterStart( pBuffer, capacity - 1 - markerLength );
+                const size_t kept = CharUtil::floorToUTF8Boundary( pBuffer, capacity - 1 - markerLength );
                 std::memcpy( pBuffer + kept, constant::log::kTruncatedMarker, markerLength + 1 );
             }
         };
     } // namespace
 
-    LowLevelReporterSubscription registerLowLevelReporter( LowLevelReporterFunc pfnReporter ) noexcept
+    LowLevelReporterSubscription registerLowLevelReporter( LowLevelReporterFunction pfnReporter ) noexcept
     {
         return s_lowLevelReporterSlot.bind( pfnReporter );
     }
@@ -80,7 +80,7 @@ namespace sw::internal
             return;
         }
         if ( static_cast<size_t>( written ) >= capacity )
-            LowLevelReportInternal::markTruncated( pBuffer, capacity );
+            MacrosInternal::markTruncated( pBuffer, capacity );
     }
 
     void reportLowLevel( LowLevelReportLevel level, const SourceLocation location, const utf8* pMessage, const utf8* pID ) noexcept
@@ -90,18 +90,18 @@ namespace sw::internal
         // Error 는 보고자가 있어도 먼저 동기로 쓴다 — 비동기 로거의 큐는 크래시 직전 메시지를 잃는다(SW_ASSERT 가 멈추기 전에 쓰는 것과 같다).
         const bool bWarning = level == LowLevelReportLevel::Warning;
         if ( bWarning == false )
-            LowLevelReportInternal::writeStderr( LowLevelReportLevel::Error, pFile, line, pMessage, pID ); // Fatal 도 stderr 에는 Error 로 쓴다
+            MacrosInternal::writeStderr( LowLevelReportLevel::Error, pFile, line, pMessage, pID ); // Fatal 도 stderr 에는 Error 로 쓴다
 
-        const LowLevelReporterFunc pfnReporter = s_lowLevelReporterSlot.get();
-        const bool                 bReported   = pfnReporter != nullptr && pfnReporter( level, pFile, line, pMessage, pID );
+        const LowLevelReporterFunction pfnReporter = s_lowLevelReporterSlot.get();
+        const bool                     bReported   = pfnReporter != nullptr && pfnReporter( level, pFile, line, pMessage, pID );
         // 로거가 서기 전이거나 로거가 없는 도구이거나 백엔드가 없다 — 경고를 잃지 않게 stderr 에 남긴다(Error · Fatal 은 위에서 이미 썼다).
         if ( bReported == false && bWarning )
-            LowLevelReportInternal::writeStderr( level, pFile, line, pMessage, pID );
+            MacrosInternal::writeStderr( level, pFile, line, pMessage, pID );
     }
 
     void reportLowLevelAssert( const utf8* pExpression, const utf8* pMessage, const SourceLocation location ) noexcept
     {
-        utf8 arrText[LowLevelReportInternal::kAssertTextCapacity];
+        utf8 arrText[MacrosInternal::kAssertTextCapacity];
         (void)std::snprintf( arrText, sizeof( arrText ), "ASSERT failed\nExpression : %s\nMessage    : %s\nFileName   : %s\nLine       : %d", pExpression, pMessage, location._pFile,
                              location._line );
         reportLowLevel( LowLevelReportLevel::Error, location, arrText, SW_ASSERT_LOG_ID );
@@ -195,7 +195,7 @@ namespace sw::internal
         return s_capturedAssertCount.load( std::memory_order_acquire );
     }
 
-    AssertDialogSubscription registerAssertDialog( AssertDialogFunc pfnDialog ) noexcept
+    AssertDialogSubscription registerAssertDialog( AssertDialogFunction pfnDialog ) noexcept
     {
         // 잠금 밖에서 건다 — 이중 등록 단언이 `shouldBreakOnAssert` 를 지나며 같은 잠금을 잡는다.
         AssertDialogState&       state        = s_dialogState;
@@ -238,7 +238,7 @@ namespace sw::internal
 
         AssertDialogState&                state = s_dialogState;
         const std::lock_guard<std::mutex> lock{ state._mutex };
-        const AssertDialogFunc            pfnDialog = state._dialogSlot.get();
+        const AssertDialogFunction        pfnDialog = state._dialogSlot.get();
         if ( pfnDialog == nullptr )
             return true;
         const uint32 storedCount = state.getStoredSiteCount();

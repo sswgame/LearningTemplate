@@ -22,7 +22,7 @@ SW_TEST_CASE( SecretBufferTest, GrowsAndConsumesLines )
     }
     SW_EXPECT_EQUAL( expected, string( buffer.view() ) );
 
-    buffer.secureZero();
+    buffer.secureClear();
     buffer.append( "first line\nsecond" );
     const size_t lineEnd = buffer.view().find( '\n' );
     buffer.consumeFront( lineEnd + 1 );
@@ -101,7 +101,7 @@ SW_TEST_CASE( SecretBufferTest, WritableDataSurvivesConsumeAndTruncate )
 
     const size_t capacity = buffer.capacity();
     SW_EXPECT_TRUE( capacity >= 12 );
-    buffer.secureZero();
+    buffer.secureClear();
     SW_EXPECT_EQUAL( capacity, buffer.capacity() );
     buffer = SecretBuffer{};
     SW_EXPECT_EQUAL( size_t( 0 ), buffer.capacity() );
@@ -116,19 +116,19 @@ SW_TEST_CASE( SecretBufferTest, ReceiveBufferCompactsAfterHalfIsRead )
     SecretReceiveBuffer buffer;
     const uint8         arrFirst[] = { 'a', 'b', 'c', 'd', 'e', 'f' };
     buffer.append( arrFirst, sizeof( arrFirst ) );
-    buffer.markRead( 2 );
+    buffer.consume( 2 );
     buffer.getUnreadData()[0] = 'C'; // 제자리 쓰기(가리개 벗기기)
     const uint8 arrSecond[]   = { 'g' };
     buffer.append( arrSecond, 1 ); // 읽은 2 < 6 의 절반 — 덜지 않는다
     SW_REQUIRE_EQUAL( size_t( 5 ), buffer.getUnreadSize() );
     SW_EXPECT_TRUE( Memory::compare( buffer.getUnreadData(), "Cdefg", 5 ) == 0 );
 
-    buffer.markRead( 3 );
+    buffer.consume( 3 );
     buffer.append( arrSecond, 1 ); // 읽은 5 ≥ 7 의 절반 — 덜고 남은 "fg" 를 앞으로 민다
     SW_REQUIRE_EQUAL( size_t( 3 ), buffer.getUnreadSize() );
     SW_EXPECT_TRUE( Memory::compare( buffer.getUnreadData(), "fgg", 3 ) == 0 );
 
-    buffer.markRead( 100 ); // 남은 것보다 크면 남은 것 전부
+    buffer.consume( 100 ); // 남은 것보다 크면 남은 것 전부
     SW_EXPECT_EQUAL( size_t( 0 ), buffer.getUnreadSize() );
 }
 
@@ -140,7 +140,7 @@ SW_TEST_CASE( SecretBufferTest, SwapExchangesBlocksWithoutCopies )
     const uint8* const pInboxBlock = inbox.data();
     SecretBuffer       polling;
     polling.append( "old" );
-    polling.secureZero();
+    polling.secureClear();
     polling.swap( inbox );
     SW_EXPECT_EQUAL( string( "frame-a" ), string( polling.view() ) );
     SW_EXPECT_TRUE( polling.data() == pInboxBlock ); // 사본이 아니라 같은 블록이다

@@ -44,17 +44,17 @@ namespace sw
         }
 
         /** @brief 월드 점을 옮깁니다. */
-        [[nodiscard]] float3 mapPoint( const float3& position ) const { return _exitPosition + _rotation.rotateVector( position - _entryPosition ); }
-        /** @brief `mapPoint` 의 반대 — 출구 쪽 점이 입구 너머로 보이는 자리입니다. */
-        [[nodiscard]] float3 mapPointFromExit( const float3& position ) const { return _entryPosition + _rotation.conjugate().rotateVector( position - _exitPosition ); }
+        [[nodiscard]] float3 transformPoint( const float3& position ) const { return _exitPosition + _rotation.rotateVector( position - _entryPosition ); }
+        /** @brief `transformPoint` 의 반대 — 출구 쪽 점이 입구 너머로 보이는 자리입니다. */
+        [[nodiscard]] float3 inverseTransformPoint( const float3& position ) const { return _entryPosition + _rotation.conjugate().rotateVector( position - _exitPosition ); }
         /** @brief 방향 · 속도 · 힘을 옮깁니다(길이는 그대로). */
-        [[nodiscard]] float3 mapDirection( const float3& direction ) const { return _rotation.rotateVector( direction ); }
+        [[nodiscard]] float3 transformDirection( const float3& direction ) const { return _rotation.rotateVector( direction ); }
         /** @brief 월드 회전을 옮깁니다. */
-        [[nodiscard]] quaternion mapRotation( const quaternion& rotation ) const { return quaternion::concatenate( rotation, _rotation ); }
+        [[nodiscard]] quaternion transformRotation( const quaternion& rotation ) const { return quaternion::concatenate( rotation, _rotation ); }
         /** @brief 곧게 선 것(캐릭터 · 조종 시선)의 요를 옮깁니다. */
-        [[nodiscard]] float32 mapYaw( float32 yaw ) const { return computeUprightYaw( mapRotation( quaternion::makeFromYawPitchRoll( yaw, 0.0f, 0.0f ) ) ); }
+        [[nodiscard]] float32 transformYaw( float32 yaw ) const { return computeUprightYaw( transformRotation( quaternion::makeFromYawPitchRoll( yaw, 0.0f, 0.0f ) ) ); }
         /** @brief 위 방향이 기우는 링크(바닥 · 벽 · 천장 사이)면 true 입니다. */
-        [[nodiscard]] bool isTilted() const { return mapDirection( float3::Up )._y < kUprightCosine; }
+        [[nodiscard]] bool isTilted() const { return transformDirection( float3::Up )._y < kUprightCosine; }
 
         /** @brief @p rotation 을 곧게 세웠을 때의 요입니다. 앞이 수직이면 위 방향에서 고릅니다. */
         [[nodiscard]] static float32 computeUprightYaw( const quaternion& rotation )

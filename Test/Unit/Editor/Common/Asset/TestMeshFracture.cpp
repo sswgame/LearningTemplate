@@ -20,7 +20,7 @@ namespace
     struct MeshFractureTestUtil
     {
         /** @brief 쪼개기를 부를 키입니다. 임포터와 같은 길(판 섞기 결과)로 얻는다. 테스트는 원본 해시가 없어 단계 하나짜리 목록에 0 을 섞는다. */
-        static BakeStageKey<MeshFractureUtil> makeBakeKey() { return BakeStageList<MeshFractureUtil>::mixVersions( 0, "test" ).makeKey<MeshFractureUtil>(); }
+        static BakeStepKey<MeshFractureUtil> makeBakeKey() { return BakeStepList<MeshFractureUtil>::mixVersions( 0, "test" ).makeKey<MeshFractureUtil>(); }
 
         static MeshVertex makeVertex( const float3& position )
         {

@@ -29,7 +29,7 @@ namespace sw
                 if ( pList == nullptr )
                     return PropertySerializer::applyPropertyText( prop, MutableObjectAddress{ pInstance }, token, context );
                 void* const pContainer = prop.getRawPointer( pInstance );
-                pList->addElementDefault( pContainer );
+                pList->addDefaultElement( pContainer );
                 void* const pElement = pList->getElement( pContainer, pList->getSize( pContainer ) - 1 );
                 return ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._container._elementTypeName, token, context, prop.findElementBinding() );
             }
@@ -52,7 +52,7 @@ namespace sw
             /** @brief 인자 나눔과 부딪히는 글자(`,` `;` `=` 괄호 · 따옴표 · `\`)나 앞뒤 공백이 있으면 따옴표로 싸서 돌려줍니다(`InstancedStructText::unquote` 의 짝). */
             [[nodiscard]] static string quoteIfNeeded( const string& value )
             {
-                const bool bEdgeSpace = value.empty() == false && ( CharUtil::isSpace( value.front() ) || CharUtil::isSpace( value.back() ) );
+                const bool bEdgeSpace = value.empty() == false && ( CharUtil::isJSONSpace( value.front() ) || CharUtil::isJSONSpace( value.back() ) );
                 if ( bEdgeSpace == false && value.find_first_of( ",;=()\"\\" ) == string::npos )
                     return value;
                 string quoted;

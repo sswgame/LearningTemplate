@@ -11,14 +11,14 @@
 
 #include "Engine/Base/Module/IServerKitLocator.h"
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Character/Hit/RagdollComponent.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
@@ -37,11 +37,11 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/TickedFloorStep.h"
-#include "Game/Samples/Hub/Shooter3D/ShooterAvatarComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/ScopedMovingPlatformPose.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterViewComponent.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/NetMessageRouter.h"
@@ -79,7 +79,7 @@ namespace sw
                 const IMatchBackfillSink* const pBackfill = findOptionalKit<IMatchBackfillSink>( game::findSubsystem<IServerKitLocator>() );
                 if ( pBackfill == nullptr )
                     return bCustomRoom;
-                const optional<vector<LobbySetting>> listSetting = pBackfill->findSeatSettings( static_cast<AccountID>( accountID ) );
+                const optional<vector<LobbySetting>> listSetting = pBackfill->findMatchSettings( static_cast<AccountID>( accountID ) );
                 if ( listSetting.has_value() == false )
                     return bCustomRoom;
                 for ( ContentRulesComponent* const pRules : manager.getComponentRegistry().getAll<ContentRulesComponent>() )
@@ -198,12 +198,12 @@ namespace sw
         Component::onBeginPlay();
         _session.stop();
         // 넷 링크는 이 컴포넌트의 월드(오브젝트 매니저)에 올라 있다 — 전역 세션을 찾지 않는다. 한 프로세스에 월드가 여럿이어도(가상 서버 하니스) 각자 자기 링크를 본다.
-        const NetLinkValue*           pLink      = SceneNetLinkSubsystem::findBoundFor( *this );
+        const SceneNetContext*        pLink      = SceneNetContextSubsystem::findBoundFor( *this );
         ShooterBodyMovementComponent* pMovement  = findMovement();
         const bool                    bNoSession = pLink == nullptr || pMovement == nullptr;
         if ( bNoSession )
             return; // 혼자 하는 게임 — 몸 이동은 프레임마다 예전 길로 돈다
-        const NetLinkValue&    link   = *pLink;
+        const SceneNetContext& link   = *pLink;
         const optional<uint32> stride = NetClock::computeStride( _net._netTickInterval );
         if ( stride.has_value() == false )
         {
@@ -330,7 +330,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     void ShooterNetPawnComponent::runServerFrame( GameObjectManager& manager )
     {
-        const NetLinkValue*             pLink     = SceneNetLinkSubsystem::findBoundFor( *this );
+        const SceneNetContext*          pLink     = SceneNetContextSubsystem::findBoundFor( *this );
         const ShooterGameModeComponent* pGameMode = findGameMode();
         const bool                      bLinked   = pGameMode != nullptr && pLink != nullptr;
         if ( _session.isServer() == false || bLinked == false )
@@ -378,12 +378,12 @@ namespace sw
         IMatchStateStore* const pStore = ShooterNetPawnComponentInternal::findOptionalKit<IMatchStateStore>( game::findSubsystem<IServerKitLocator>() );
         if ( pStore == nullptr || accountID == 0 )
             return;
-        vector<ShooterMatchSeat>& listSeat = _matchSave._pending._listSeat;
+        vector<ShooterMatchPlayerSlot>& listSeat = _matchSave._pending._listSeat;
         for ( size_t index = 0; index < listSeat.size(); ++index )
         {
             if ( listSeat[index]._accountID != accountID )
                 continue;
-            const ShooterMatchSeat seat = listSeat[index];
+            const ShooterMatchPlayerSlot seat = listSeat[index];
             listSeat.erase( listSeat.begin() + static_cast<ptrdiff_t>( index ) );
             if ( seat._matchID != pStore->findMatchID( static_cast<AccountID>( accountID ) ) )
                 return; // 다른 경기에 배정받았다 — 앞 경기의 기록을 잇지 않는다
@@ -429,21 +429,21 @@ namespace sw
             const ShooterPlayerComponent* const pPlayer = pObject != nullptr ? pObject->getComponent<ShooterPlayerComponent>() : nullptr;
             if ( pPlayer == nullptr )
                 continue;
-            ShooterMatchSeat& seat = state._listSeat.emplace_back();
-            seat._accountID        = pawn._accountID;
-            seat._matchID          = pStore->findMatchID( static_cast<AccountID>( pawn._accountID ) );
-            seat._killCount        = pPlayer->getKillCount();
-            seat._downCount        = pPlayer->getDownCount();
-            seat._health           = pPlayer->getHealth();
-            seat._feet             = pPlayer->getFeetPosition()._value;
-            seat._bScoreReported   = pawn._bScoreReported;
-            seat._bOut             = pPlayer->isOut() ? SW_TRUE : SW_FALSE;
+            ShooterMatchPlayerSlot& seat = state._listSeat.emplace_back();
+            seat._accountID              = pawn._accountID;
+            seat._matchID                = pStore->findMatchID( static_cast<AccountID>( pawn._accountID ) );
+            seat._killCount              = pPlayer->getKillCount();
+            seat._downCount              = pPlayer->getDownCount();
+            seat._health                 = pPlayer->getHealth();
+            seat._feet                   = pPlayer->getFeetPosition()._value;
+            seat._bScoreReported         = pawn._bScoreReported;
+            seat._bOut                   = pPlayer->isOut() ? SW_TRUE : SW_FALSE;
         }
         // 돌아오지 않은 사람은 지금 경기의 것만 남긴다 — 앞 경기의 기록이 저장할 때마다 수명을 새로 받지 않게
-        vector<ShooterMatchSeat> listWaiting;
-        for ( const ShooterMatchSeat& waiting : _matchSave._pending._listSeat )
+        vector<ShooterMatchPlayerSlot> listWaiting;
+        for ( const ShooterMatchPlayerSlot& waiting : _matchSave._pending._listSeat )
         {
-            const bool bSeatedMatch = VectorUtil::findBy<&ShooterMatchSeat::_matchID>( state._listSeat, waiting._matchID ) != nullptr;
+            const bool bSeatedMatch = VectorUtil::findBy<&ShooterMatchPlayerSlot::_matchID>( state._listSeat, waiting._matchID ) != nullptr;
             const bool bLeftMatch   = leftMatchID.has_value() && *leftMatchID == waiting._matchID;
             if ( bSeatedMatch || bLeftMatch )
                 listWaiting.push_back( waiting );
@@ -571,7 +571,7 @@ namespace sw
         const bool bCanRestore = pawn._restore.has_value() && pPlayer != nullptr && pPlayer->hasBegunPlay();
         if ( bCanRestore )
         {
-            const ShooterMatchSeat& seat = *pawn._restore;
+            const ShooterMatchPlayerSlot& seat = *pawn._restore;
             pPlayer->restoreMatch( seat._killCount, seat._downCount, seat._health, seat._bOut == SW_TRUE, AbsolutePosition{ seat._feet } );
             SW_LOG_INFO_ID( "Shooter.MatchStateRestored", "계정 %# 의 경기 기록을 되돌렸습니다 (처치 %#, 체력 %#)", pawn._accountID, seat._killCount, seat._health );
             pawn._restore.reset();
@@ -642,7 +642,7 @@ namespace sw
             if ( pGameMode != nullptr )
                 computeFloorSteps( *pGameMode, pawn._floorTick, _listFloorScratch );
             const uint8 floorNumber = pGameMode != nullptr && state._bOnGround == SW_TRUE ? ShooterFloorStep::findNumber( _listFloorScratch, move._position ) : uint8{ 0 };
-            if ( floorNumber != 0 && pGameMode->computeFloorPose( floorNumber, computeFloorTime( pawn._floorTick ), floorPosition, floorYaw ) )
+            if ( floorNumber != 0 && pGameMode->tryComputeFloorPose( floorNumber, computeFloorTime( pawn._floorTick ), floorPosition, floorYaw ) )
             {
                 state._position    = ShooterFloorStep::toLocal( floorPosition, floorYaw, move._position );
                 state._yaw         = MathUtil::wrapAngle( state._yaw - floorYaw );
@@ -916,7 +916,7 @@ namespace sw
         float3  floorPosition;
         float32 floorYaw   = 0.0f;
         _floor._number     = current._bOnGround == SW_TRUE ? ShooterFloorStep::findNumber( _listFloorScratch, current._position ) : uint8{ 0 };
-        const bool bRiding = _floor._number != 0 && floorTick.has_value() && gameMode.computeFloorPose( _floor._number, computeFloorTime( *floorTick ), floorPosition, floorYaw );
+        const bool bRiding = _floor._number != 0 && floorTick.has_value() && gameMode.tryComputeFloorPose( _floor._number, computeFloorTime( *floorTick ), floorPosition, floorYaw );
         if ( bRiding )
             _floor._localPosition = ShooterFloorStep::toLocal( floorPosition, floorYaw, current._position );
         // 서버와 같은 순서다 — 이동한 자리에서 이 명령의 발동을 예측한다.
@@ -999,7 +999,7 @@ namespace sw
             if ( pArena != nullptr )
                 computeFloorSteps( *pArena, pawn._floorTick, _listFloorScratch );
             const uint8 floorNumber = pArena != nullptr && pMovement->isOnGround() ? ShooterFloorStep::findNumber( _listFloorScratch, record._position ) : uint8{ 0 };
-            if ( floorNumber != 0 && pArena->computeFloorPose( floorNumber, computeFloorTime( pawn._floorTick ), floorPosition, floorYaw ) )
+            if ( floorNumber != 0 && pArena->tryComputeFloorPose( floorNumber, computeFloorTime( pawn._floorTick ), floorPosition, floorYaw ) )
             {
                 record._position    = ShooterFloorStep::toLocal( floorPosition, floorYaw, record._position );
                 record._frameNumber = floorNumber;
@@ -1062,7 +1062,7 @@ namespace sw
     void ShooterNetPawnComponent::reportMatchScore( ServerPawn& pawn, const ShooterPlayerComponent& player, uint64 accountID )
     {
         const MinigameSubsystem* const  pFlow      = game::findSubsystem<MinigameSubsystem>();
-        const MinigameDefinition* const pActive    = pFlow != nullptr ? pFlow->findActiveDefinition() : nullptr;
+        const MinigameDef* const        pActive    = pFlow != nullptr ? pFlow->findActiveDefinition() : nullptr;
         GameObjectManager* const        pManager   = getOwner().getMutableManager();
         ShooterGameModeComponent* const pGameMode  = pManager != nullptr ? player.findMutableGameMode<ShooterGameModeComponent>( *pManager ) : nullptr;
         const bool                      bMatchRun  = pGameMode != nullptr && isMatchServer();
@@ -1126,7 +1126,7 @@ namespace sw
     {
         IMatchBackfillSink* const pSender = ShooterNetPawnComponentInternal::findOptionalKit<IMatchBackfillSink>( game::findSubsystem<IServerKitLocator>() );
         if ( pSender != nullptr )
-            pSender->setSeatCapacity( static_cast<int32>( _listServerPawn.size() ) ); // 관전 · 공동 조종이 없다 — 자리 수가 정원이다
+            pSender->setPlayerCapacity( static_cast<int32>( _listServerPawn.size() ) ); // 관전 · 공동 조종이 없다 — 자리 수가 정원이다
     }
 
     void ShooterNetPawnComponent::openSessionKick( INetPeers& peers, NetMessageRouter& router )
@@ -1174,7 +1174,7 @@ namespace sw
             // 쓰러진 표적은 이 휘두름의 서버 스윕이 맞힌 것만 인정한다 — 스윕이 먼저 쓰러뜨린 것이 주장의 맞음이다. 남의 탄에 쓰러진 것은 아니다.
             const bool bClaimable = pEnemy != nullptr && ( pEnemy->isAlive() || VectorUtil::contains( listHit, pEnemy->getOwner().getHandle() ) );
             const bool bCanSample = bClaimable && pViewTick != nullptr;
-            if ( bCanSample == false || _lagHistory.sampleAt( *pViewTick, netObjectID, past ) == false )
+            if ( bCanSample == false || _lagHistory.trySampleAt( *pViewTick, netObjectID, past ) == false )
             {
                 ++_rejectedClaimCount; // 표적이 그 사이 쓰러졌거나 지어낸 번호 · 걸음이다
                 continue;
@@ -1252,7 +1252,7 @@ namespace sw
             float32                         floorYaw = 0.0f;
             if ( floorNumber != 0 )
             {
-                const bool bPosed = pArena != nullptr && floorTick.has_value() && pArena->computeFloorPose( floorNumber, computeFloorTime( *floorTick ), floorPosition, floorYaw );
+                const bool bPosed = pArena != nullptr && floorTick.has_value() && pArena->tryComputeFloorPose( floorNumber, computeFloorTime( *floorTick ), floorPosition, floorYaw );
                 if ( bPosed == false )
                     continue; // 이 씬에 없는 바닥이거나 아직 바닥 틱을 모른다 — 이번 프레임은 자리를 옮기지 않는다(몸은 복제 id 가 있는 동안 남는다)
                 pose._feet = AbsolutePosition{ ShooterFloorStep::toAbsolute( floorPosition, floorYaw, pose._feet._value ) };
@@ -1270,8 +1270,8 @@ namespace sw
             pRemote->_floor._number        = floorNumber;
             pRemote->_floor._localPosition = floorNumber != 0 ? ShooterFloorStep::toLocal( floorPosition, floorYaw, pose._feet._value ) : float3{};
 
-            GameObject*             pObject = manager.resolveGameObject( pRemote->_object );
-            ShooterAvatarComponent* pAvatar = pObject != nullptr ? pObject->getComponent<ShooterAvatarComponent>() : nullptr;
+            GameObject*           pObject = manager.resolveGameObject( pRemote->_object );
+            ShooterViewComponent* pAvatar = pObject != nullptr ? pObject->getComponent<ShooterViewComponent>() : nullptr;
             if ( pAvatar != nullptr )
                 pAvatar->setReplicatedPose( pose );
             CharacterAppearanceComponent* pAppearance    = pObject != nullptr ? pObject->getComponent<CharacterAppearanceComponent>() : nullptr;
@@ -1321,7 +1321,7 @@ namespace sw
     }
 
     bool ShooterNetPawnComponent::raycastRewoundBodies( const GameObjectManager& manager, const GameObject& object, const LagRecord& past, const Ray& ray, float32 maxDistance, uint32 layerMask,
-                                                        vector<PhysicsCastHit3D>& inoutCastScratch, CharacterRayHit& outHit )
+                                                        vector<PhysicsCastHit3D>& inoutListCastScratch, CharacterHitResult& outHit )
     {
         const RagdollComponent* pRagdoll = object.getComponent<RagdollComponent>();
         const IPhysicsScene3D*  pScene   = manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D();
@@ -1343,9 +1343,9 @@ namespace sw
             // 과거 자세의 바디를 쏜 광선을 지금 자세의 바디로 옮겨 실제 셰이프에 묻는다. 다른 바디에 먼저 닿아도 이 바디만 본다.
             const Ray               moved = absoluteRay.moveWithBody( past._listBody[bodyIndex], listNow[bodyIndex] );
             const PhysicsBodyHandle body  = pRagdoll->getRagdoll()._listBody[bodyIndex];
-            inoutCastScratch.clear();
-            (void)pScene->raycastAll( origin.toLocal( moved._origin ), moved._direction, maxDistance, filter, inoutCastScratch );
-            for ( const PhysicsCastHit3D& hit : inoutCastScratch )
+            inoutListCastScratch.clear();
+            (void)pScene->raycastAll( origin.toLocal( moved._origin ), moved._direction, maxDistance, filter, inoutListCastScratch );
+            for ( const PhysicsCastHit3D& hit : inoutListCastScratch )
             {
                 const bool bFarther = bHit && hit._distance >= outHit._distance;
                 if ( hit._body != body || bFarther )
@@ -1364,7 +1364,7 @@ namespace sw
     }
 
     bool ShooterNetPawnComponent::raycastRewound( const GameObjectManager& manager, const GameObject& shooter, const Ray& ray, float32 maxDistance, uint32 layerMask, uint64 ignoreObjectID, ControlViewTick viewTick,
-                                                  CharacterRayHit& outHit )
+                                                  CharacterHitResult& outHit )
     {
         if ( findServerPawn( shooter.getHandle() ) == nullptr || findGameMode() == nullptr )
             return false; // 자리가 없는 몸은 쏘지 않는다
@@ -1382,7 +1382,7 @@ namespace sw
     }
 
     bool ShooterNetPawnComponent::traceRewound( const GameObjectManager& manager, const GameObject& shooter, const Ray& ray, float32 maxDistance, uint32 layerMask, uint64 ignoreObjectID, float64 rewindTicks,
-                                                CharacterRayHit& outHit )
+                                                CharacterHitResult& outHit )
     {
         const ServerPawn* const         pShooter  = findServerPawn( shooter.getHandle() );
         const ShooterGameModeComponent* pGameMode = findGameMode();
@@ -1396,7 +1396,7 @@ namespace sw
         bool bHit = false;
         for ( const LagRecord& past : listPast )
         {
-            CharacterRayHit hit;
+            CharacterHitResult hit;
             if ( past._netObjectID < kEnemyNetObjectIDBase )
             {
                 // 다른 플레이어다 — 되감은 캡슐이 곧 맞음 상자다(몸 프리팹에 히트박스가 없다).
@@ -1436,7 +1436,7 @@ namespace sw
                 return false;
             float3  floorPosition;
             float32 floorYaw = 0.0f;
-            if ( pGameMode == nullptr || pGameMode->computeFloorPose( static_cast<uint8>( record._frameNumber ), seconds, floorPosition, floorYaw ) == false )
+            if ( pGameMode == nullptr || pGameMode->tryComputeFloorPose( static_cast<uint8>( record._frameNumber ), seconds, floorPosition, floorYaw ) == false )
                 return true; // 그 바닥은 사라졌다 — 쏜 사람의 화면에도 없다
             record._position    = ShooterFloorStep::toAbsolute( floorPosition, floorYaw, record._position );
             record._frameNumber = 0;

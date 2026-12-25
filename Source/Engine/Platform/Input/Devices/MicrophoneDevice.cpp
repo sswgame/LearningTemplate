@@ -11,7 +11,7 @@
 #if defined( SW_PLATFORM_WINDOWS )
     #include <mmsystem.h>
 #elif defined( SW_PLATFORM_ANDROID )
-    #include "Engine/Platform/Window/Android/AndroidJNIScope.h"
+    #include "Engine/Platform/Window/Android/ScopedAndroidJNI.h"
 
     #include <aaudio/AAudio.h>
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_WEB )
@@ -98,7 +98,7 @@ namespace sw
              */
             static bool requestRecordPermission( bool& bRequested )
             {
-                const AndroidJNIScope jni;
+                const ScopedAndroidJNI jni;
                 if ( jni.isValid() == false )
                     return false;
                 const jobject        activity      = jni.getActivity();

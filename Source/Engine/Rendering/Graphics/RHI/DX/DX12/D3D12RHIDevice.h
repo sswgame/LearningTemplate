@@ -279,8 +279,8 @@ namespace sw
 
         /** @brief 프레임을 엽니다. 링 슬롯이 풀릴 때까지 기다리고 프레임 스트림 리스트를 엽니다. 백버퍼 클리어는 beginRenderPass(`kRHIBackBufferTexture`)가 합니다. */
         void beginFrameInternal() override;
-        void endFrameInternal( bool vsync, bool bPresent ) override;
-        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const override;
+        void endFrameInternal( bool bVsync, bool bPresent ) override;
+        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const override;
 
         uint32             getTimestampSlotCount() const override;
         [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override;
@@ -397,7 +397,7 @@ namespace sw
             void*  _pConstantMapped{ nullptr };
             uint32 _constantAlignedSize{ 0 };
             /// @brief 칸 크기 @p alignedSize 인 링 상수 버퍼 리소스의 전체 바이트(칸 × 프레임 수)입니다. 만들 때와 쓰기 검사가 같은 식을 쓴다 — 쓸 때마다 `GetDesc` 를 부르지 않는다.
-            [[nodiscard]] static constexpr uint64 findConstantRingBytes( uint32 alignedSize ) { return static_cast<uint64>( alignedSize ) * constant::render::kMaxFrameCountInFlight; }
+            [[nodiscard]] static constexpr uint64 computeConstantRingBytes( uint32 alignedSize ) { return static_cast<uint64>( alignedSize ) * constant::render::kMaxFrameCountInFlight; }
             /// @brief 스테이징 업로드(`updateBufferRegions`)가 끝낸 뒤 둘 읽기 상태입니다 — 구조 버퍼는 셰이더 읽기, 정점 버퍼는 정점 + 셰이더 읽기, 인덱스 버퍼는 인덱스 읽기.
             D3D12_RESOURCE_STATES _uploadReadState{ D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE };
         };
@@ -461,7 +461,7 @@ namespace sw
 
             /** @brief `RHIBindlessRegistry` 가 "이 칸이 비었는가" 를 묻는 데 씁니다(핸들 값은 번호에서 나오므로 보지 않는다). */
             bool operator==( const BindlessResourceRecord& other ) const { return _resource.Get() == other._resource.Get() && _entry == other._entry; }
-            /** @brief 자원을 부술 때 이 칸을 찾는 주인입니다(`RHIBindlessRegistry::releaseBuffer` · `releaseTexture`). */
+            /** @brief 자원을 부술 때 이 칸을 찾는 주인입니다(`RHIBindlessRegistry::unregisterBuffer` · `releaseTexture`). */
             RHIBindlessOwner getBindlessOwner() const { return _entry.getBindlessOwner(); }
         };
 
@@ -600,7 +600,7 @@ namespace sw
          * @details 복사 전이는 추적 상태에서 출발해 같은 상태로 돌아와야 SRV 바인딩 경로(COMMON 암묵 승격)가 그대로 맞는다. 상태가 서브리소스마다 갈라졌으면 서브리소스마다 낸다(R-10).
          *          추적하지 않는 텍스처(오프스크린이 아닌 것)는 COMMON 이다. 복사 큐 리스트에는 아무것도 기록하지 않는다(COMMON 에서 암시적 승격 · 감쇠).
          */
-        void recordTextureStateDetour( ID3D12GraphicsCommandList* pList, RHITextureHandle texture, ID3D12Resource* pResource, D3D12_RESOURCE_STATES detourState, bool bLeave );
+        void recordTemporaryStateTransition( ID3D12GraphicsCommandList* pList, RHITextureHandle texture, ID3D12Resource* pResource, D3D12_RESOURCE_STATES detourState, bool bLeave );
         /** @brief 오프스크린 레코드를 찾아 @p slice 면의 뷰와 함께 복사합니다. 오프스크린 레코드가 없으면 false 입니다(락 없음 — 레코드는 만든 뒤 바뀌지 않는다). */
         [[nodiscard]] bool findOffscreenTargetView( RHITextureHandle texture, uint32 slice, uint32 mip, OffscreenTargetView& outView );
         /** @brief bindless 번호 @p index 의 기록 경로 값을 쓰고 마지막에 등록표를 공개합니다. `_bindless._mutex` 배타 락 아래에서 부릅니다. */
@@ -725,7 +725,7 @@ namespace sw
 
         /**
          * @brief 전송 전용 스테이징 링(`RHIDeviceDesc::_stagingRingBytes`)을 만듭니다. 용량이 0 이면 오류를 남기고 false 입니다(기본값으로 바꾸지 않는다).
-         * @param desc 업로드 링 용량과 링보다 큰 한 장의 상한(`_stagingSoloMaxBytes`)을 읽습니다.
+         * @param desc 업로드 링 용량과 링보다 큰 한 장의 상한(`_stagingDedicatedMaxBytes`)을 읽습니다.
          */
         [[nodiscard]] bool initializeTransfers( const RHIDeviceDesc& desc );
         /** @brief 남은 전송 작업, 전송을 기다리던 해제, 가져가지 않은 읽기, 링을 놓습니다. GPU 가 쉰 뒤(종료 2단계 뒤)에 부릅니다. */
@@ -745,7 +745,7 @@ namespace sw
          *          Rejected 면 이유를 로그로 남기고 잡은 구간은 놓는다. 어느 스레드에서나, 전송 제출 락 밖에서 부른다.
          */
         [[nodiscard]] RHISubmitResult allocateStagingSpan( D3D12StagingRing& ring, uint64 sizeBytes, const utf8* pCaller, RHIStagingSpan& outSpan );
-        /** @brief 할당기가 단독 구간을 돌려받았으면(`hasLiveSolo` 거짓) @p ring 의 단독 버퍼를 지웁니다. `retireCompletedTransfers` 가 부릅니다. */
+        /** @brief 할당기가 단독 구간을 돌려받았으면(`hasLiveDedicated` 거짓) @p ring 의 단독 버퍼를 지웁니다. `retireCompletedTransfers` 가 부릅니다. */
         void destroyIdleSoloBuffer( D3D12StagingRing& ring );
         /**
          * @brief 놀고 있는 전송 작업을 꺼내(없으면 만들어) 얼로케이터와 리스트를 열어 줍니다. 어느 스레드에서나, 락 없이 부른다(작업은 호출자 것이다).

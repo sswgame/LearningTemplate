@@ -74,15 +74,15 @@ SW_TEST_CASE( AppearanceMergeHoldTest, BodyStaysHiddenUntilMerged )
     SW_REQUIRE_NOT_NULL( pBody );
     Subscription registration = pBody->registerAnimationPhaseTask( kAppearanceMergeHoldTask, task );
 
-    pBody->holdUntilAnimationAssetsReady();
+    pBody->markAnimationAssetsPending();
     PrimitiveRegistry& registry = manager.getPrimitiveRegistry();
     registry.updateAssetWaiters( kAppearanceMergeHoldFrameSeconds );
     registry.updateAssetWaiters( kAppearanceMergeHoldFrameSeconds );
-    SW_EXPECT_TRUE( pBody->getAppearance() <= 0.0f ); // 렌더 후보가 아니다(`GPUSceneBuilder::fillCandidateFromPrimitive`) — 스킨 변형도 하지 않는다
+    SW_EXPECT_TRUE( pBody->getFadeAlpha() <= 0.0f ); // 렌더 후보가 아니다(`GPUSceneBuilder::fillCandidateFromPrimitive`) — 스킨 변형도 하지 않는다
 
     task._bMerged = true;
     registry.updateAssetWaiters( kAppearanceMergeHoldFrameSeconds );
-    SW_EXPECT_TRUE( pBody->getAppearance() > 0.0f ); // 플레이 전 씬은 바로 다 보인다
+    SW_EXPECT_TRUE( pBody->getFadeAlpha() > 0.0f ); // 플레이 전 씬은 바로 다 보인다
     registration.reset();
 }
 

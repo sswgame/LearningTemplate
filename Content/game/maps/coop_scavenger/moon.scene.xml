@@ -3,9 +3,9 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
+	<gameObjects>
 		<!-- 화면 카메라 — 눈(entity 4)을 대상으로 도트 지도 시점(surface) ↔ 시설 안 1인칭(facility)을 승무원 뷰가 장면 중간에 바꾼다. -->
-		<entity id="1" name="GameCamera">
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -34,9 +34,9 @@
 					</CameraDirectorComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 눈 — 화면이 보이는 승무원의 자리와 보는 방향. 손전등 빛은 켰을 때만 승무원 뷰가 켠다. -->
-		<entity id="4" name="Eye">
+		<node id="4" name="Eye">
 			<GameObject _schemaVersion="0" _name="Eye" _bActive="true">
 				<_listComponent>
 					<PointLightComponent _localID="7135500194482201" _componentName="PointLightComponent"
@@ -52,8 +52,8 @@
 					                     _radius="9" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Moon">
+		</node>
+		<node id="2" name="Moon">
 			<GameObject _schemaVersion="0" _name="Moon" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
@@ -72,8 +72,8 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Ground">
+		</node>
+		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -91,9 +91,9 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 월드 상태(시계 · 날씨) → 디렉터 → 입력 · 그리기(클라이언트) → HUD 순서로 붙인다. -->
-		<entity id="10" name="Expedition">
+		<node id="10" name="Expedition">
 			<GameObject _schemaVersion="0" _name="Expedition" _bActive="true">
 				<_listComponent>
 					<GameStateComponent _localID="4471093286650125837" _componentName="GameStateComponent" _bActive="true" />
@@ -133,7 +133,7 @@
 						</_arrEventSound>
 					</ScavengerGameModeComponent>
 					<ScavengerNetSessionComponent _localID="8301224410557716001" _componentName="ScavengerNetSessionComponent" _bActive="true" />
-					<ScavengerAvatarComponent _localID="2904416683715529087" _componentName="ScavengerAvatarComponent"
+					<ScavengerViewComponent _localID="2904416683715529087" _componentName="ScavengerViewComponent"
 					                          _bActive="true"
 					                          _moveAction="Move"
 					                          _useAction="CoopScavenger.Use"
@@ -163,6 +163,6 @@
 					                        _documentPath="guid:52e008cdf55b4bb9aeb3c6bc3e56b7e3" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

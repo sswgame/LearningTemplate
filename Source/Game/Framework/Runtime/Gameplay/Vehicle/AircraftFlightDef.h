@@ -45,7 +45,7 @@ namespace sw
     };
 
     /** @brief 이번 걸음에 강체에 줄 값입니다. */
-    struct AircraftStep
+    struct AircraftPhysicsOutput
     {
         float3 _acceleration{};    ///< 중력을 뺀 가속(m/s²) — 중력은 물리가 준다
         float3 _angularVelocity{}; ///< 월드 각속도(rad/s)
@@ -81,6 +81,6 @@ namespace sw
         float32 _bankTurnRate{ 0.8f }; ///< 고정익이 90 도로 기울었을 때의 선회(rad/s)
 
         /** @brief 조종 @p input 으로 한 걸음(@p deltaTime)의 가속 · 각속도를 냅니다. @p inoutThrottle 은 고정익의 스로틀(0..1)입니다. */
-        AircraftStep step( const AircraftInput& input, const AircraftAxes& axes, const float3& velocity, float32 gravity, float32 deltaTime, float32& inoutThrottle ) const;
+        AircraftPhysicsOutput step( const AircraftInput& input, const AircraftAxes& axes, const float3& velocity, float32 gravity, float32 deltaTime, float32& inoutThrottle ) const;
     };
 } // namespace sw

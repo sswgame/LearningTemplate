@@ -11,7 +11,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -34,7 +34,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorPreviewPanelInternal
+        struct EditorPreviewPanelSceneInternal
         {
             static constexpr uint32  kDefaultSpeedIndex = 3;
             static constexpr float32 kPausedTimeScale   = 0.0f; ///< 멈춘 미리보기 씬의 시간 배율
@@ -44,7 +44,7 @@ namespace sw::editor
         template <auto kField>
         [[nodiscard]] bool tryGetPreviewBar( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = static_cast<float64>( getInEditorScope<EditorPanelRegistrySubsystem>().getPreviewBarRecord().*kField );
+            outValue = static_cast<float64>( getInEditorScope<EditorPanelCollectionSubsystem>().getPreviewBarRecord().*kField );
             return true;
         }
 
@@ -95,7 +95,7 @@ namespace sw::editor
         , _bAxesShown{ SW_TRUE }
         , _bFloorChanged{ SW_FALSE }
         , _previewBarSize{}
-        , _speedIndex{ EditorPreviewPanelInternal::kDefaultSpeedIndex }
+        , _speedIndex{ EditorPreviewPanelSceneInternal::kDefaultSpeedIndex }
         , _stepFramesLeft{ 0 }
     {
     }
@@ -218,10 +218,10 @@ namespace sw::editor
     void EditorPreviewPanel::publishPreviewBarState( float32 speed ) const
     {
         EditorPreviewBarRecord record;
-        record._timeScale   = _bPreviewPaused ? EditorPreviewPanelInternal::kPausedTimeScale : speed;
+        record._timeScale   = _bPreviewPaused ? EditorPreviewPanelSceneInternal::kPausedTimeScale : speed;
         record._bFloorShown = _bFloorShown && _viewport.hasFloor();
         record._bAxesShown  = _bAxesShown;
-        getInEditorScope<EditorPanelRegistrySubsystem>().setPreviewBarRecord( record );
+        getInEditorScope<EditorPanelCollectionSubsystem>().setPreviewBarRecord( record );
     }
 
     void EditorPreviewPanel::preparePreviewFrame( bool bFocused )
@@ -244,7 +244,7 @@ namespace sw::editor
         if ( pPolicy == nullptr )
             return; // 붙인 씬(넷 재생)은 가진 쪽이 시간을 정한다
         const bool    bStep  = _bPreviewPaused && _stepFramesLeft > 0;
-        const float32 wanted = _bPreviewPaused && bStep == false ? EditorPreviewPanelInternal::kPausedTimeScale : speed;
+        const float32 wanted = _bPreviewPaused && bStep == false ? EditorPreviewPanelSceneInternal::kPausedTimeScale : speed;
         if ( bStep )
             --_stepFramesLeft;
         GameObjectManager* pObjects = Scene::findObjectManager( pScene );

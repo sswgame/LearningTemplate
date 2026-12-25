@@ -99,7 +99,7 @@ namespace sw::editor
         _sceneGeneration  = editor::getSubsystem<SceneSubsystem>().getSceneGeneration();
         _heldEditCount    = EditorPlaySessionSubsystem::getHeldSceneEditCount();
         _bRunning         = SW_TRUE;
-        _hold             = EditorPlaySessionSubsystem::holdSceneEdits( key );
+        _hold             = EditorPlaySessionSubsystem::lockSceneEdits( key );
         if ( _listObjectID.empty() )
             finish( false );
     }

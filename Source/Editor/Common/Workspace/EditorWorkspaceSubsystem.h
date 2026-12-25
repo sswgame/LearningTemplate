@@ -145,7 +145,7 @@ namespace sw::editor
          */
         void notifyAssetsMoved( const EditorAssetMoveEvent& event );
         /** @brief 에셋 옮김 알림입니다. */
-        MulticastDelegate<void( const EditorAssetMoveEvent& )>& onAssetsMoved() { return _assetsMoved; }
+        MulticastDelegate<void( const EditorAssetMoveEvent& )>& getAssetsMovedDelegate() { return _assetsMoved; }
 
         // ------------------------------------------------------------------------------
         // 3) 기즈모: 조작 모드와 로컬 스페이스
@@ -215,7 +215,7 @@ namespace sw::editor
 
         /**
          * @brief 활성 씬이 바뀌었다고 알립니다. 씬을 바꾼 모든 편집이 지나는 한 곳이다(기록 · 되돌리기 · 개발 명령). 미저장은 씬 문서의 판 번호가 정한다.
-         * @details 편집을 막는 작업(`EditorPlaySessionSubsystem::holdSceneEdits`) 중에 오면 편집 허용 답을 묻지 않은 경로가 씬을 바꾼 것이다. 오류를 남기고 그 작업이
+         * @details 편집을 막는 작업(`EditorPlaySessionSubsystem::lockSceneEdits`) 중에 오면 편집 허용 답을 묻지 않은 경로가 씬을 바꾼 것이다. 오류를 남기고 그 작업이
          *          알게 한다(`EditorPlaySessionSubsystem::recordSceneEditWhileHeld`, 베이크는 결과를 버리고 멈춘다). 막는 작업 자신은 잠금을 푼 뒤에 알린다.
          */
         void notifySceneEdited();
@@ -235,7 +235,7 @@ namespace sw::editor
         void   setScrollToComponentID( uint64 id ) { _scrollToComponentID = id; }
 
         // ------------------------------------------------------------------------------
-        // 7) 프리팹 인스턴스 경로. 인스턴스 기록은 둘이다 — 씬에 놓은 인스턴스(그 오브젝트가 사는 씬의 `Scene::getSceneObjectPrefabPath`)와,
+        // 7) 프리팹 인스턴스 경로. 인스턴스 기록은 둘이다 — 씬에 놓은 인스턴스(그 오브젝트가 사는 씬의 `Scene::getGameObjectPrefabPath`)와,
         //    다른 프리팹 인스턴스가 스폰한 중첩 부품(그 씬의 `PrefabInstanceRegistrySubsystem`). "이 오브젝트는 어느 프리팹의 인스턴스인가" 는
         //    `findPrefabPath` 하나로 묻는다. 놓은 인스턴스 기록만 따로 보는 일(복사 · 중첩으로 옮기기)만 `getPlacedPrefabPath` 를 쓴다.
         // ------------------------------------------------------------------------------

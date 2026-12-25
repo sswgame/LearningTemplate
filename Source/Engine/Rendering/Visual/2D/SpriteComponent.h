@@ -77,7 +77,7 @@ namespace sw
         bool getWorldBounds( float3& outCenter, float32& outRadius ) const override;
 
         /** @brief 스프라이트 텍스처 경로입니다. 비어 있으면 클립의 아틀라스를 쓰고, 그것도 없으면 흰 사각형(머티리얼의 색)입니다. */
-        const string& getTextureName() const { return _textureName.path(); }
+        const string& getTexturePath() const { return _textureName.path(); }
         /** @brief 텍스처를 바꾸고 인스턴스를 다시 맞춥니다. */
         void setTextureName( string_view texture );
 

@@ -555,7 +555,7 @@ namespace sw
 
     string AssetSourceAddress::toText() const
     {
-        if ( isStored() == false )
+        if ( isStoredExternally() == false )
             return _name;
         StringBuilder<constant::buffer::kMax256> builder;
         builder.appendFormat( "%#%#/%#", kStoreScheme, _contentHash, _name );
@@ -675,7 +675,7 @@ namespace sw
         { return StringUtil::equals( output._name, outputName, TextCase::IgnoreCase ); } );
     }
 
-    bool AssetMeta::saveBeside( const AbsolutePath& sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& listOverride, const vector<AssetMaterialRemap>& listMaterialRemap )
+    bool AssetMeta::saveSidecar( const AbsolutePath& sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& listOverride, const vector<AssetMaterialRemap>& listMaterialRemap )
     {
         if ( FileUtil::writeFile( makePath( sourcePath ), makeText( sourcePath.str(), guid, listOverride, {}, listMaterialRemap ) ).has_value() )
             return true;
@@ -701,7 +701,7 @@ namespace sw
                 string             copiedText;
                 if ( FileUtil::isRegularFile( metaPath ) && FileUtil::readTextFile( metaPath, copiedText ).has_value() )
                     (void)copied.parseXML( copiedText, AssetMeta::makePath( assetID ) ); // 지면 `copied` 는 빈 값 그대로다(`parseXML` 은 다 읽었을 때만 옮긴다)
-                if ( AssetMeta::saveBeside( absPath, guid, copied._listImportOverride, copied._listMaterialRemap ) )
+                if ( AssetMeta::saveSidecar( absPath, guid, copied._listImportOverride, copied._listMaterialRemap ) )
                 {
                     AssetIndex::record( guid, assetID );
                     return true;
@@ -736,7 +736,7 @@ namespace sw
         if ( contentRoot.has_value() && isImportOutput( *contentRoot, absPath, assetID ) )
             return true; // 산출물의 정체성은 원본 `.meta` 의 산출물 표 줄이다
         const AssetGUID guid = AssetGUID::create();
-        if ( AssetMeta::saveBeside( absPath, guid ) == false )
+        if ( AssetMeta::saveSidecar( absPath, guid ) == false )
             return false;                    // 까닭은 쓰기가 남겼다
         AssetIndex::record( guid, assetID ); // 실행 중 색인도 안다(`assignNewIdentity` 와 같다)
         return true;
@@ -870,7 +870,7 @@ namespace sw
                     const optional<AssetGUID>          guid    = meta.parseXML( pFile->_text, assetID );
                     const optional<AssetSourceAddress> address = AssetSourceAddress::tryParse( meta._source );
                     const bool                         bBeside = ContainerUtil::contains( uniqueSourceID, AssetIDKey( sourceID ) );
-                    const bool                         bOrphan = guid.has_value() && address->isStored() == false && bBeside == false;
+                    const bool                         bOrphan = guid.has_value() && address->isStoredExternally() == false && bBeside == false;
                     if ( bOrphan )
                     {
                         outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::OrphanMeta, assetID, {} } );
@@ -878,7 +878,7 @@ namespace sw
                     }
                     // 곁에 파일이 있는데 저장소 주소를 적었으면 어느 쪽이 원본인지 둘이 된다 — 고르지 않고 결함이다
                     const bool bNameMismatch = guid.has_value() == false || address->_name != PathText::getFileNamePart( sourceID );
-                    if ( bNameMismatch || address->isStored() == bBeside )
+                    if ( bNameMismatch || address->isStoredExternally() == bBeside )
                     {
                         outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::InvalidMeta, assetID, {} } );
                         break;

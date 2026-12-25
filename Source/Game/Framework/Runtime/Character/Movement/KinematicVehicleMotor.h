@@ -181,7 +181,7 @@ namespace sw
         friend struct AssetTypeLoader;
 
         /** @brief 이 데이터 종류입니다(`*.vehicle.xml`). 등록은 `KinematicVehicleMotor.cpp` 의 공유 캐시 줄이 로더를 더한다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "kinematicvehicle", AssetPathRule{ {}, {}, ".vehicle.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "kinematicvehicle", AssetPathRule{ {}, {}, ".vehicle.xml" }, {} );
 
         PROPERTY( Min = 0.0, Units = "m/s", Tooltip = "Top speed the drive pushes to" )
         float32 _maxSpeed{ 30.0f };

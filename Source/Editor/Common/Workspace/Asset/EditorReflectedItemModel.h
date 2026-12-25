@@ -22,10 +22,10 @@ namespace sw::editor
     {
     public:
         /** @brief 편집 알림 창구를 겁니다(패널이 만들 때 한 번). */
-        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder )
+        void setDocumentEditRecorder( const DocumentEditRecorder& recorder )
         {
-            _items.registerDocumentEditRecorder( recorder );
-            EditorDocumentModel<TDocument>::registerDocumentEditRecorder( recorder );
+            _items.setDocumentEditRecorder( recorder );
+            EditorDocumentModel<TDocument>::setDocumentEditRecorder( recorder );
         }
         /** @brief 문서 원문입니다(되돌리기 단계). 열지 않았으면 빈 글입니다. */
         string captureText() const { return _items.captureText(); }

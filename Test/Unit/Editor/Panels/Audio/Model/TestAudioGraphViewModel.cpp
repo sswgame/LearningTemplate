@@ -24,7 +24,7 @@ SW_TEST_CASE( AudioGraphViewModelTest, AddNodeNotifiesOnceWithItsName )
         lastLabel = string{ label };
     } ) };
     AudioGraphViewModel        model;
-    model.registerDocumentEditRecorder( recorder );
+    model.setDocumentEditRecorder( recorder );
     model.publishEdit();
     SW_EXPECT_EQUAL( count, 0u );
 

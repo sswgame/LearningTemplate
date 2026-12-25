@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/GlobalVariables/GlobalVariablesPanel.h"
 
@@ -28,7 +28,7 @@ namespace sw::editor
                 const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
                 {
-                    (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kPanelID, true );
+                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kPanelID, true );
                     return test::TestStep::Continue;
                 }
 
@@ -53,7 +53,7 @@ namespace sw::editor
                     return test::TestStep::Continue; // 패널이 처음 그려지기를 기다린다
                 (void)context.expect( tableCount >= 2, "the global variables panel did not draw two module groups" );
                 (void)context.expect( scrollingTableCount == 0, "a module group table scrolls on its own and takes the whole panel height" );
-                (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kPanelID, false );
+                (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kPanelID, false );
                 return test::TestStep::Done;
             }
         };

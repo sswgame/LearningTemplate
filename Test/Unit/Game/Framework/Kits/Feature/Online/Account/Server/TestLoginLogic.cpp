@@ -428,7 +428,7 @@ SW_TEST_CASE( LoginLogicTest, DirectoryKnowsOnlineAccountsOnly )
     LoginFixture          rig( database );
     SW_EXPECT_TRUE( rig.registerAccount( "Alice" ) == LoginResult::Ok );
     AccountIdentity identity;
-    SW_EXPECT_FALSE( rig._service.findIdentityByDisplayName( "alice", identity ) ); // 가입만으로는 접속이 아니다
+    SW_EXPECT_FALSE( rig._service.tryGetIdentityByDisplayName( "alice", identity ) ); // 가입만으로는 접속이 아니다
 
     const LoginGrant   grant     = rig.login( "Alice" )._grant;
     vector<LoginEvent> listEvent = rig.takeEvents();
@@ -439,15 +439,15 @@ SW_TEST_CASE( LoginLogicTest, DirectoryKnowsOnlineAccountsOnly )
     SW_EXPECT_TRUE( rig._service.isAccountOnline( accountID ) );
     SW_EXPECT_EQUAL( 1, LoginLogicTestAccess::getOnlineCount( rig._service ) );
     SW_EXPECT_TRUE( rig._service.findOnlineSessionID( accountID ) != 0 );
-    SW_REQUIRE_TRUE( rig._service.findIdentityByDisplayName( "ALICE", identity ) );
+    SW_REQUIRE_TRUE( rig._service.tryGetIdentityByDisplayName( "ALICE", identity ) );
     SW_EXPECT_EQUAL( accountID, identity._accountID );
-    SW_REQUIRE_TRUE( rig._service.findIdentity( accountID, identity ) );
+    SW_REQUIRE_TRUE( rig._service.tryGetIdentity( accountID, identity ) );
 
     rig._service.logout( grant._token, kNow, 50 );
     SW_EXPECT_TRUE( rig.take( 50 )._result == LoginResult::Ok );
     SW_EXPECT_FALSE( rig._service.isAccountOnline( accountID ) );
-    SW_EXPECT_FALSE( rig._service.findIdentity( accountID, identity ) );
-    SW_EXPECT_FALSE( rig._service.findIdentityByDisplayName( "alice", identity ) );
+    SW_EXPECT_FALSE( rig._service.tryGetIdentity( accountID, identity ) );
+    SW_EXPECT_FALSE( rig._service.tryGetIdentityByDisplayName( "alice", identity ) );
     SW_EXPECT_EQUAL( 0, LoginLogicTestAccess::getOnlineCount( rig._service ) );
 }
 
@@ -463,19 +463,19 @@ SW_TEST_CASE( LoginLogicTest, IdentityIsRemovedOnlyWhenTheLastSessionEnds )
 
     const AccountID aliceID = aliceFirst._identity._accountID;
     AccountIdentity identity;
-    SW_EXPECT_TRUE( rig._service.findIdentity( aliceID, identity ) );
-    SW_EXPECT_TRUE( rig._service.findIdentityByDisplayName( "alice", identity ) );
+    SW_EXPECT_TRUE( rig._service.tryGetIdentity( aliceID, identity ) );
+    SW_EXPECT_TRUE( rig._service.tryGetIdentityByDisplayName( "alice", identity ) );
 
     rig._service.logout( bob._token, kNow, 60 );
     SW_EXPECT_TRUE( rig.take( 60 )._result == LoginResult::Ok );
-    SW_EXPECT_FALSE( rig._service.findIdentity( bob._identity._accountID, identity ) );
-    SW_EXPECT_FALSE( rig._service.findIdentityByDisplayName( "bob", identity ) );
-    SW_EXPECT_TRUE( rig._service.findIdentity( aliceID, identity ) ); // 다른 계정이 나가도 남는다
+    SW_EXPECT_FALSE( rig._service.tryGetIdentity( bob._identity._accountID, identity ) );
+    SW_EXPECT_FALSE( rig._service.tryGetIdentityByDisplayName( "bob", identity ) );
+    SW_EXPECT_TRUE( rig._service.tryGetIdentity( aliceID, identity ) ); // 다른 계정이 나가도 남는다
 
     rig._service.logout( aliceLast._token, kNow, 61 );
     SW_EXPECT_TRUE( rig.take( 61 )._result == LoginResult::Ok );
-    SW_EXPECT_FALSE( rig._service.findIdentity( aliceID, identity ) );
-    SW_EXPECT_FALSE( rig._service.findIdentityByDisplayName( "alice", identity ) );
+    SW_EXPECT_FALSE( rig._service.tryGetIdentity( aliceID, identity ) );
+    SW_EXPECT_FALSE( rig._service.tryGetIdentityByDisplayName( "alice", identity ) );
 }
 
 /** @brief [LoginLogicTest] 중복 로그인: 새 로그인이 앞 세션을 민다. 앞 토큰은 Revoked 이고, 밀린 세션을 알리는 이벤트가 난다 */
@@ -555,7 +555,7 @@ SW_TEST_CASE( LoginLogicTest, RevocationOnAnotherServerIsNotified )
     rigA._service.recordRevokedElsewhere( accountID, sessionA, LoginRevokeReason::DuplicateLogin );
     SW_EXPECT_FALSE( rigA._service.isAccountOnline( accountID ) );
     AccountIdentity identity;
-    SW_EXPECT_FALSE( rigA._service.findIdentity( accountID, identity ) );
+    SW_EXPECT_FALSE( rigA._service.tryGetIdentity( accountID, identity ) );
     const vector<LoginEvent> listEvent = rigA.takeEvents();
     SW_REQUIRE_EQUAL( size_t( 1 ), listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._kind == LoginEvent::Kind::Revoked );
@@ -630,9 +630,9 @@ SW_TEST_CASE( LoginLogicTest, LinkingUpdatesTheDirectory )
     const LoginCompletion linked = rig.take( 51 );
     SW_EXPECT_TRUE( linked._result == LoginResult::Ok );
     AccountIdentity identity;
-    SW_REQUIRE_TRUE( rig._service.findIdentityByDisplayName( "newname", identity ) );
+    SW_REQUIRE_TRUE( rig._service.tryGetIdentityByDisplayName( "newname", identity ) );
     SW_EXPECT_TRUE( identity._bGuest == SW_FALSE );
-    SW_EXPECT_FALSE( rig._service.findIdentityByDisplayName( guestName, identity ) );
+    SW_EXPECT_FALSE( rig._service.tryGetIdentityByDisplayName( guestName, identity ) );
 }
 
 /** @brief [LoginLogicTest] 게임 티켓: 살아 있는 세션만 받는다 */

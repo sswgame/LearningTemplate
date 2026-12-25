@@ -441,10 +441,10 @@ namespace sw
         }
     }
 
-    AdventureRelicTick AdventureRelicState::update( const AdventureRelicRules& rules, const AdventureRegionCatalog& regions, const float2& position, const float2& forward,
-                                                    float32 deltaTime, bool bMetalGear )
+    AdventureRelicStepResult AdventureRelicState::update( const AdventureRelicRules& rules, const AdventureRegionCatalog& regions, const float2& position, const float2& forward,
+                                                          float32 deltaTime, bool bMetalGear )
     {
-        AdventureRelicTick tick;
+        AdventureRelicStepResult tick;
         (void)_surfRemaining.update( GameSeconds{ deltaTime } ); // 남았는지는 isActive 로 본다
         (void)_raceRemaining.update( GameSeconds{ deltaTime } );
         if ( _bAscending == SW_TRUE && AdventureRelicStateInternal::isWithin( position, _ascendAnchor, rules._reach ) == false )
@@ -582,7 +582,7 @@ namespace sw
         _listProp.push_back( AdventureRelicStateInternal::makeProp( AdventureRelicStateInternal::makeSerialID( "pillar", _pillarSerial ), AdventurePropKind::Ice, point ) );
     }
 
-    bool AdventureRelicState::isPlateWeighed( const AdventurePlateDef& plate, const float2& playerPosition ) const
+    bool AdventureRelicState::isPlateWeighed( const AdventurePuzzleDef& plate, const float2& playerPosition ) const
     {
         const bool bPlayerOn = AdventureRelicStateInternal::isWithin( playerPosition, plate._position, plate._radius );
         if ( plate._bHigh )
@@ -601,7 +601,7 @@ namespace sw
         return false;
     }
 
-    bool AdventureRelicState::updateRace( const AdventurePlateDef& plate, const float2& position )
+    bool AdventureRelicState::updateRace( const AdventurePuzzleDef& plate, const float2& position )
     {
         if ( AdventureRelicStateInternal::isWithin( position, plate._position, plate._radius ) )
         {

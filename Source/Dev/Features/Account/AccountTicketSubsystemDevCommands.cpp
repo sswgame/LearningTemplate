@@ -41,7 +41,7 @@ namespace sw
                 // 이름도 받는다(개발 명령이라 막는 해석이어도 된다) — 웹의 wss 는 이름으로 인증서를 확인한다.
                 if ( PlatformSocketUtil::resolveAddress( listArgument[4], 0, gameAddress ) == false || gameAddress.isValid() == false )
                     return DevCommandFailure::make( "ticketconnect: the game address needs host:port" );
-                AccountTicketRequest request;
+                AccountTicketParams request;
                 request._loginAddress = listArgument[0];
                 request._loginName    = listArgument[1];
                 request._password     = listArgument[2];
@@ -75,7 +75,7 @@ namespace sw
                 // 기동 때 연 세션처럼(`GameInstance::initialize`) 씬 매니저에 넷 링크를 건다 — 걸지 않으면 씬의 네트워크 컴포넌트가 늦게 연 세션을 찾지 못한다.
                 SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
                 if ( pSceneManager != nullptr )
-                    pSceneManager->setNetLink( pSession->makeNetLink() );
+                    pSceneManager->setNetContext( pSession->makeNetLink() );
                 return DevCommandReply::okFormat( "ticketconnect: connecting to %# with the account ticket", listArgument[4] );
             }
         };

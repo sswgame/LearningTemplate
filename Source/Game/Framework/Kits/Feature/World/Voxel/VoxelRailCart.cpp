@@ -249,7 +249,7 @@ namespace sw
             return;
         const bool bProgressValid = 0.0f <= progress && progress <= 1.0f;
         const bool bHeadingValid  = 0 <= heading && heading < VoxelRailCartInternal::kHeadingCount;
-        if ( io.check( bProgressValid && bHeadingValid ) == false )
+        if ( io.validate( bProgressValid && bHeadingValid ) == false )
             return;
         _from     = from;
         _to       = to;

@@ -367,7 +367,7 @@ SW_TEST_CASE( BehaviorTreeTest, BlackboardComparisonsNeedAValue )
     Blackboard      blackboard;
     GameplayContext world;
     blackboard.declare( kHpKey );
-    world.set<BlackboardSlot>( &blackboard );
+    world.set<BlackboardContextKey>( &blackboard );
 
     const auto check = [&]( CompareOp compare )
     {
@@ -794,7 +794,7 @@ SW_TEST_CASE( BlackboardTest, TreeKeysAreCheckedAgainstTheDeclaration )
     (void)wrongKind.addMoveTo( nullopt, hashed_string( "Hp" ) ); // 이동은 위치 키를 읽는다
     SW_EXPECT_FALSE( wrongKind.validateBlackboard( blackboard, "wrongKind" ) );
 
-    // 동작 칸의 키는 그 동작이 올린 키 칸 목록(`SW_BLACKBOARD_ACTION_KEYS`)으로 본다.
+    // 동작 칸의 키는 그 동작이 올린 키 칸 목록(`SW_GAME_BLACKBOARD_ACTION_KEYS`)으로 본다.
     const auto validateAction = [&]( string_view text )
     {
         GameActionCall call;

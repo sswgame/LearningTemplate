@@ -139,7 +139,7 @@ namespace sw
 
     /** @brief 지점 종류(건물, 창고, 군 기지)마다의 전리품 규칙입니다. */
     REFLECT()
-    struct BattleRoyaleLootSpotDef
+    struct BattleRoyaleLootSpawnPointDef
     {
         REFLECT_BODY();
 
@@ -368,25 +368,25 @@ namespace sw
             { ".battleroyale.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `BattleRoyaleCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.battleroyale.xml` 은 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         BattleRoyaleCatalog();
 
-        const BattleRoyaleLootSpotDef*   findLootSpot( const hashed_string& id ) const { return _lootSpotCatalog.find( id ); }
-        const BattleRoyaleZoneDef&       getZoneSettings() const { return _zone; }
-        const BattleRoyaleFlightDef&     getFlightSettings() const { return _flight; }
-        const SkydiveDef&                getFallSettings() const { return _fall; }
-        const BattleRoyalePlayerDef&     getPlayerSettings() const { return _player; }
-        const BattleRoyaleSupplyDropDef& getSupplyDropSettings() const { return _supplyDrop; }
-        float32                          getMapSize() const { return _mapSize; }
-        const BattleRoyaleStanceDef&     getStanceSettings() const { return _stance; }
-        const BattleRoyaleSenseDef&      getSenseSettings() const { return _sense; }
-        const BattleRoyaleBombingDef&    getBombingSettings() const { return _bombing; }
-        const BattleRoyaleVehicleDef&    getVehicleSettings() const { return _vehicle; }
-        const BattleRoyaleSeasonDef&     getSeasonSettings() const { return _season; }
-        const BattleRoyaleThrowableDef*  findThrowable( const hashed_string& id ) const { return _throwableCatalog.find( id ); }
-        const BattleRoyaleConsumableDef* findConsumable( const hashed_string& id ) const { return _consumableCatalog.find( id ); }
+        const BattleRoyaleLootSpawnPointDef* findLootSpot( const hashed_string& id ) const { return _lootSpotCatalog.find( id ); }
+        const BattleRoyaleZoneDef&           getZoneSettings() const { return _zone; }
+        const BattleRoyaleFlightDef&         getFlightSettings() const { return _flight; }
+        const SkydiveDef&                    getFallSettings() const { return _fall; }
+        const BattleRoyalePlayerDef&         getPlayerSettings() const { return _player; }
+        const BattleRoyaleSupplyDropDef&     getSupplyDropSettings() const { return _supplyDrop; }
+        float32                              getMapSize() const { return _mapSize; }
+        const BattleRoyaleStanceDef&         getStanceSettings() const { return _stance; }
+        const BattleRoyaleSenseDef&          getSenseSettings() const { return _sense; }
+        const BattleRoyaleBombingDef&        getBombingSettings() const { return _bombing; }
+        const BattleRoyaleVehicleDef&        getVehicleSettings() const { return _vehicle; }
+        const BattleRoyaleSeasonDef&         getSeasonSettings() const { return _season; }
+        const BattleRoyaleThrowableDef*      findThrowable( const hashed_string& id ) const { return _throwableCatalog.find( id ); }
+        const BattleRoyaleConsumableDef*     findConsumable( const hashed_string& id ) const { return _consumableCatalog.find( id ); }
         /** @brief 투척물 · 소모품의 적은 차례입니다(가진 것 가운데 앞의 것부터 쓴다). */
         const vector<BattleRoyaleThrowableDef>&  getThrowables() const { return _throwableCatalog.getAll(); }
         const vector<BattleRoyaleConsumableDef>& getConsumables() const { return _consumableCatalog.getAll(); }
@@ -399,20 +399,20 @@ namespace sw
         [[nodiscard]] bool           loadBombing( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<BattleRoyaleThrowableDef>  _throwableCatalog;
-        GameCatalog<BattleRoyaleConsumableDef> _consumableCatalog;
-        BattleRoyaleStanceDef                  _stance;
-        BattleRoyaleSenseDef                   _sense;
-        BattleRoyaleBombingDef                 _bombing;
-        BattleRoyaleVehicleDef                 _vehicle;
-        BattleRoyaleSeasonDef                  _season;
-        GameCatalog<BattleRoyaleLootSpotDef>   _lootSpotCatalog;
-        BattleRoyaleZoneDef                    _zone;
-        BattleRoyaleFlightDef                  _flight;
-        SkydiveDef                             _fall;
-        BattleRoyalePlayerDef                  _player;
-        BattleRoyaleSupplyDropDef              _supplyDrop;
-        float32                                _mapSize;
+        GameCatalog<BattleRoyaleThrowableDef>      _throwableCatalog;
+        GameCatalog<BattleRoyaleConsumableDef>     _consumableCatalog;
+        BattleRoyaleStanceDef                      _stance;
+        BattleRoyaleSenseDef                       _sense;
+        BattleRoyaleBombingDef                     _bombing;
+        BattleRoyaleVehicleDef                     _vehicle;
+        BattleRoyaleSeasonDef                      _season;
+        GameCatalog<BattleRoyaleLootSpawnPointDef> _lootSpotCatalog;
+        BattleRoyaleZoneDef                        _zone;
+        BattleRoyaleFlightDef                      _flight;
+        SkydiveDef                                 _fall;
+        BattleRoyalePlayerDef                      _player;
+        BattleRoyaleSupplyDropDef                  _supplyDrop;
+        float32                                    _mapSize;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<BattleRoyaleCatalog>::acquire` 로 한 벌을 받습니다. */

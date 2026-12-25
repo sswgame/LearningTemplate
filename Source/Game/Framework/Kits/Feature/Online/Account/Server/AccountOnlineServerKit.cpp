@@ -59,13 +59,13 @@ namespace sw
                 if ( settings.has_value() == false )
                     return settings;
                 LoginLogicDesc loginSettings;
-                static_cast<LoginPolicy&>( loginSettings ) = kitConfig._login;
-                loginSettings._serverScope                 = ServiceKey<ServiceServerScopeShape>{ context._serverDescriptor._serverID }.str();
+                static_cast<LoginSettings&>( loginSettings ) = kitConfig._login;
+                loginSettings._serverScope                   = ServiceKey<ServiceServerScopeShape>{ context._serverDescriptor._serverID }.str();
                 // 개발 설정은 DevOnline 단위가 있을 때만 받는다 — 그 단위가 없는 구성(배포)은 기동 오류다.
                 const bool bDevOption = kitConfig._bLightPasswordHash || kitConfig._listSeedTestAccount.empty() == false;
                 if ( bDevOption )
                 {
-                    const expected<const AccountDevExtension*> devExtension = DevOnlineExtension<AccountDevExtension>::require();
+                    const expected<const AccountDevExtension*> devExtension = DevOnlineExtension<AccountDevExtension>::getOrError();
                     if ( devExtension.has_value() == false )
                         return unexpected( devExtension.error() );
                     if ( kitConfig._bLightPasswordHash )
@@ -207,5 +207,5 @@ namespace sw
 
     SW_DEFINE_DEV_ONLINE_EXTENSION( AccountDevExtension, "the Account kit development settings (_bLightPasswordHash, _listSeedTestAccount, empty _ticketKeySecretEnvironment; DevFeature_Server_Account)" )
 
-    SW_REGISTER_ONLINE_SERVER_KIT( AccountOnlineServerKit, OnlineServerKitName::kAccount );
+    SW_GAME_REGISTER_ONLINE_SERVER_KIT( AccountOnlineServerKit, OnlineServerKitName::kAccount );
 } // namespace sw

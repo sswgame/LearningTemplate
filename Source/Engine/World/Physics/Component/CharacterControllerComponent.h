@@ -196,7 +196,7 @@ namespace sw
         static constexpr float32 kGravityTurnRate     = 6.0f;  ///< 중력 방향이 바뀔 때 몸이 도는 빠르기(rad/s)
 
         /** @brief 상태 해시에 트랜스폼과 속도 · 접지를 접습니다. */
-        void foldStateHash( Hasher& inoutBuilder ) const override;
+        void hashCombineState( Hasher& inoutBuilder ) const override;
 
         /**
          * @brief 월드 배율(마지막 물리 프레임에 읽은 값)을 굽은 충돌 캡슐입니다 — 백엔드 캐릭터가 이 크기로 지어진다. 반지름은 XZ 중 큰 축, 높이는 Y 다.
@@ -297,8 +297,8 @@ namespace sw
         void stripGravityFrame( quaternion& inoutRotation ) const;
 
     private:
-        /** @brief `isSpotFree` 의 몸통입니다. 겹침 결과를 받는 그릇 @p scratch 를 부르는 쪽이 쥐어 `findFreeSpot` 의 고리 탐색이 자리마다 할당하지 않는다. */
-        [[nodiscard]] bool isSpotFree( const float3& feet, vector<PhysicsBodyHandle>& scratch ) const;
+        /** @brief `isSpotFree` 의 몸통입니다. 겹침 결과를 받는 그릇 @p listScratch 를 부르는 쪽이 쥐어 `findFreeSpot` 의 고리 탐색이 자리마다 할당하지 않는다. */
+        [[nodiscard]] bool isSpotFree( const float3& feet, vector<PhysicsBodyHandle>& listScratch ) const;
 
     private:
         PROPERTY( Category = "Character", Min = 0.01, Tooltip = "Capsule radius", Units = m, Meta = "Shape=Capsule, ShapeRange=_halfHeight, ShapeOrigin=Base, ShapeScale=Physics" )
@@ -378,19 +378,19 @@ namespace sw
     };
 
     /**
-     * @class ICharacterStepListener
+     * @class ICharacterMoveListener
      * @brief 캐릭터 컨트롤러의 물리 스텝 하나가 끝날 때마다 받는 창구입니다. 이동 디버거의 스텝 기록(`movement.history`)이 건다.
-     * @details 기록(캐릭터마다 고리 · 켜고 끄기)은 개발 도구 `Dev/Engine/World/Physics/CharacterStepHistorySubsystem` 이 들고 이 칸에 건다. 배포 구성은 칸이 비어
+     * @details 기록(캐릭터마다 고리 · 켜고 끄기)은 개발 도구 `Dev/Engine/World/Physics/CharacterMoveHistorySubsystem` 이 들고 이 칸에 건다. 배포 구성은 칸이 비어
      *          스텝마다 칸 읽기 하나로 끝난다(언리얼 CharacterMovement `p.VisualizeMovement` 자리). 물리 워커에서 캐릭터마다 동시에 불릴 수 있다.
      */
-    class SW_API ICharacterStepListener
+    class SW_API ICharacterMoveListener
     {
     public:
-        virtual ~ICharacterStepListener() = default;
+        virtual ~ICharacterMoveListener() = default;
 
         /** @brief @p character 의 스텝이 끝났습니다. @p stepVelocity 는 백엔드에 넘긴 속도(요청 + 루트 모션 + 면 + 공중 관성, 수직 포함), @p result 는 그 결과입니다. */
         virtual void onCharacterStep( const CharacterControllerComponent& character, const float3& stepVelocity, const PhysicsCharacterState3D& result ) = 0;
 
-        SW_SUBSYSTEM_SLOT( ICharacterStepListener, Optional, HostOnly );
+        SW_SUBSYSTEM_SLOT( ICharacterMoveListener, Optional, HostOnly );
     };
 } // namespace sw

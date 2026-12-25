@@ -29,7 +29,7 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, TransitionInsideOpenPassIsReported )
 
     context.beginRenderPass( backBufferPass() );
     SW_REQUIRE_TRUE( context.isRenderPassOpen() );
-    context.prepareTextureForShaderRead( RHITextureHandle{ 1 } );
+    context.transitionTextureToShaderRead( RHITextureHandle{ 1 } );
     SW_EXPECT_FALSE( context.isRenderPassOpen() ); // 닫기는 그대로 한다
     SW_EXPECT_EQUAL( 1u, context._endNativeCount );
     context.draw( 3, 0 );
@@ -42,7 +42,7 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, TransitionAfterEndRenderPassIsSilent )
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
 
-    context.prepareTextureForShaderRead( RHITextureHandle{ 1 } ); // 입력은 패스 전에 건다
+    context.transitionTextureToShaderRead( RHITextureHandle{ 1 } ); // 입력은 패스 전에 건다
     context.beginRenderPass( backBufferPass() );
     context.draw( 3, 0 );
     context.endRenderPass();
@@ -110,7 +110,7 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, SuspendedPassClosesSilentlyBeforeOther
 
     context.beginRenderPass( backBufferPass() );
     context.suspendRenderPass();
-    context.prepareTextureForShaderRead( RHITextureHandle{ 1 } ); // 패스 밖의 일
+    context.transitionTextureToShaderRead( RHITextureHandle{ 1 } ); // 패스 밖의 일
     SW_EXPECT_EQUAL( 1u, context._endNativeCount );
     context.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Load ) );
     SW_EXPECT_EQUAL( 2u, context._beginNativeCount ); // 닫힌 뒤라 새로 연다
@@ -165,7 +165,7 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, SuspendedPassStaysOpenForCommandsTheBa
 
     context.beginRenderPass( backBufferPass() );
     context.suspendRenderPass();
-    context.prepareTextureForShaderRead( RHITextureHandle{ 1 } );
+    context.transitionTextureToShaderRead( RHITextureHandle{ 1 } );
     context.uavBarrier( structured );
     SW_EXPECT_EQUAL( 1u, context._uavBarrierNativeCount );
     SW_EXPECT_EQUAL( 0u, context._endNativeCount );
@@ -179,7 +179,7 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, SuspendedPassStaysOpenForCommandsTheBa
     SW_EXPECT_EQUAL( 2u, context._beginNativeCount ); // 끊긴 뒤라 새로 연다
 
     SW_EXPECT_LOG( "RHI.RenderPassInterrupted" );
-    context.prepareTextureForShaderRead( RHITextureHandle{ 1 } ); // 열린 논리 패스 안의 전이
+    context.transitionTextureToShaderRead( RHITextureHandle{ 1 } ); // 열린 논리 패스 안의 전이
     SW_EXPECT_FALSE( context.isRenderPassOpen() );
     SW_EXPECT_EQUAL( 2u, context._endNativeCount );
 }
@@ -227,7 +227,7 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, NullTextureTransitionAndBlitAreDropped
     SW_EXPECT_EQUAL( RHITextureHandle{ 5 }, context._listTransitionTexture[1] );
     SW_EXPECT_EQUAL( kRHIBackBufferTexture, context._listTransitionTexture[2] );
 
-    context.prepareTextureForShaderRead( nullptr );
+    context.transitionTextureToShaderRead( nullptr );
     context.blitTexture( nullptr, kRHIBackBufferTexture );
     context.blitTexture( RHITextureHandle{ 4 }, kRHIBackBufferTexture );
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( context._listTransitionTexture.size() ) );

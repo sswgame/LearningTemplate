@@ -29,7 +29,7 @@ namespace sw
             ServiceStoreResult validateAllowed( IServiceStoreConnection& /*connection*/ ) const override { return ServiceStoreResult::Ok; }
         };
 
-        struct LiveOpsEventDevInternal
+        struct LiveOpsEventDevCommandsInternal
         {
             static constexpr int32  kMaxMinutes       = 1440;
             static constexpr uint64 kDevInstigatorID  = 0; ///< 감사 기록에서 사람 계정이 아닌 개발 콘솔
@@ -55,5 +55,5 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( LiveOpsOpenEvent, "liveops.openevent", "liveops.openevent <event id> <minutes>", "Open a live event in the dedicated server's store (development)", &LiveOpsEventDevInternal::runOpenEvent );
+    SW_DEV_COMMAND( LiveOpsOpenEvent, "liveops.openevent", "liveops.openevent <event id> <minutes>", "Open a live event in the dedicated server's store (development)", &LiveOpsEventDevCommandsInternal::runOpenEvent );
 } // namespace sw

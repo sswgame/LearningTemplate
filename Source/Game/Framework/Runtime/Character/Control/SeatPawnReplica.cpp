@@ -7,7 +7,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Network/SeatNetSessionComponent.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
@@ -125,7 +125,7 @@ namespace sw
         }
         _renderClock.setSampleInterval( Duration::fromSeconds( static_cast<float64>( SeatNetSessionComponent::kStateStride ) * NetClock::kTickStep ) );
         _renderClock.observeSample( serverTick );
-        SceneNetLinkSubsystem& link = manager.getSubsystem<SceneNetLinkSubsystem>();
+        SceneNetContextSubsystem& link = manager.getSubsystem<SceneNetContextSubsystem>();
         if ( link.isBound() )
             link.getServerClock().observe( serverTick );
     }
@@ -189,7 +189,7 @@ namespace sw
 
     void SeatPawnReplica::advanceClock( GameObjectManager& manager )
     {
-        const SceneNetLinkSubsystem& link = manager.getSubsystem<SceneNetLinkSubsystem>();
+        const SceneNetContextSubsystem& link = manager.getSubsystem<SceneNetContextSubsystem>();
         if ( link.isBound() )
             _renderClock.follow( link.getServerClock() );
         _renderTick = _renderClock.getRenderTick();

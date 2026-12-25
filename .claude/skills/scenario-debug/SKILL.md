@@ -32,7 +32,7 @@ py -3 -m Scripts linux-verify stages 이름 앞단계,이름
 
 Windows: `py -3 -m Scripts scenario-bisect <체인> <단계> [--preset Ninja-Debug] [--backend dx12] [--show]`, Linux: `py -3 -m Scripts linux-verify bisect <단계> [체인]` — 같은 함수로 앞 단계들을 이분 탐색한다(단계 목록 · 인자는 ctest 명령에서 가져오므로 게임 체인도 된다, 그 백엔드의 체인 로그가 있어야 한다). 단독 쌍으로 지지 않으면 뒤 단계와 함께 만드는 상태다. 그때는 묶음을 직접 좁힌 뒤, 범인 시나리오의 구간을 빼 가며 돌린다.
 
-자주 나온 상태: 눌린 채 끝난 입력(단계 초기화 `EditorAutomationStageReset`), 그리지 않는 위젯의 마지막 값(ImGuizmo), 숨긴 창(무인 실행의 `showWindow( false )` — 최소화가 아니다), 포커스.
+자주 나온 상태: 눌린 채 끝난 입력(단계 초기화 `EditorAutomationScenarioReset`), 그리지 않는 위젯의 마지막 값(ImGuizmo), 숨긴 창(무인 실행의 `showWindow( false )` — 최소화가 아니다), 포커스.
 
 ## 3. 값과 사진
 
@@ -45,7 +45,7 @@ Windows: `py -3 -m Scripts scenario-bisect <체인> <단계> [--preset Ninja-Deb
 
 시나리오의 시한을 늘리거나 고정 대기를 넣지 않는다(구조로 푸는 원칙은 CLAUDE.md 1).
 
-- 입력 대상 대기는 단계가 맡는다(`holdUntilTextTarget` 등). 시나리오에 `<Wait>` 를 더하지 않는다.
+- 입력 대상 대기는 단계가 맡는다(`waitUntilTextTarget` 등). 시나리오에 `<Wait>` 를 더하지 않는다.
 - 레이블이 복합 위젯의 엉뚱한 항목에 찍히면 위젯 함수의 `pMark` 인자로 옮긴다.
 - 고친 결함이 다시 나오지 않게 시나리오 단계나 단위 테스트를 남긴다. 음성 대조로 그 테스트가 진짜 잡는지 본다.
 

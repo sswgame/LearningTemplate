@@ -20,7 +20,7 @@ namespace sw
 {
     class GameObjectManager;
 
-    struct NetLinkValue;
+    struct SceneNetContext;
     struct PredictionSmootherDesc;
 
     /** @brief 폰 복제의 저작 설정입니다(고정 틱 · 보정 녹이기 · 재조정 허용 · 관심 영역). */
@@ -59,7 +59,7 @@ namespace sw
         explicit HubPawnNetSession( const NetObjectTypeSet& snapshotTypes );
 
         /** @brief @p link 의 역할로 복제기를 세워 라우터에 겁니다. 실패하면 역할 없음으로 남고 false 입니다(이유는 복제기가 알린다). */
-        [[nodiscard]] bool start( const NetLinkValue& link, const HubPawnNetSettings& settings );
+        [[nodiscard]] bool start( const SceneNetContext& link, const HubPawnNetSettings& settings );
         /** @brief 라우터 등록을 풀고 역할을 내립니다. */
         void stop();
 

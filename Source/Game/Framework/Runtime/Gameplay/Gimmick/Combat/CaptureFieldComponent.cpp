@@ -12,7 +12,7 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
-#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -81,7 +81,7 @@ namespace sw
     void CaptureFieldComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _surfaceTableRef = SurfaceKindTable::findDefault(); // 못 읽으면 `findDefault` 가 오류를 남긴다
+        _surfaceTableRef = SurfaceKindCatalog::findDefault(); // 못 읽으면 `findDefault` 가 오류를 남긴다
         if ( _listPathPoint.empty() )
             SW_LOG_ERROR_ID( "CaptureField.NoPathPoints", "CaptureField '%#' has no _listPathPoint - it grabs nothing", getOwner().getName().c_str() );
 
@@ -171,23 +171,23 @@ namespace sw
         {
             seat._position += delta;
         }
-        _projectileSource.accessHeld().applyWorldOffset( delta );
-        _projectileSource.accessReleased().applyWorldOffset( delta );
+        _projectileSource.getMutableHeld().applyWorldOffset( delta );
+        _projectileSource.getMutableReleased().applyWorldOffset( delta );
     }
 
     void CaptureFieldComponent::serializeState( StateIO& io )
     {
         const GameObjectManager* const pManager        = findManager();
-        const bool                     bNothingHeld    = _listSeat.empty() && _projectileSource.accessReleased().getProjectiles().empty();
+        const bool                     bNothingHeld    = _listSeat.empty() && _projectileSource.getMutableReleased().getProjectiles().empty();
         const bool                     bNothingToCarry = io.isWriting() && bNothingHeld;
         if ( bNothingToCarry || pManager == nullptr )
             return;
         // 뜬 때와 되돌릴 때의 월드 원점이 다를 수 있다 — 자리는 절대로 싣는다.
         const WorldOrigin&        origin   = pManager->getWorldOrigin();
         vector<CaptureSeat>       listSeat = _listSeat;
-        vector<CaptureBodyRecord> listRecord{ _bodySource.accessRecords() };
-        ProjectileSimulation      held     = _projectileSource.accessHeld();
-        ProjectileSimulation      released = _projectileSource.accessReleased();
+        vector<CaptureBodyRecord> listRecord{ _bodySource.getMutableRecords() };
+        ProjectileSimulation      held     = _projectileSource.getMutableHeld();
+        ProjectileSimulation      released = _projectileSource.getMutableReleased();
         for ( CaptureSeat& seat : listSeat )
         {
             seat._position = origin.toAbsolute( seat._position );
@@ -215,7 +215,7 @@ namespace sw
             return;
         for ( CaptureSeat& seat : listSeat )
         {
-            if ( io.check( seat._sourceIndex < kSourceCount ) == false )
+            if ( io.validate( seat._sourceIndex < kSourceCount ) == false )
                 return;
             if ( seat._sourceIndex != kProjectileSource )
                 io.remapObjectID( seat._key ); // 탄의 열쇠는 탄 번호고 그 밖은 오브젝트 id 다
@@ -223,10 +223,10 @@ namespace sw
         }
         held.applyWorldOffset( origin.toLocal( float3{} ) );
         released.applyWorldOffset( origin.toLocal( float3{} ) );
-        _listSeat                          = std::move( listSeat );
-        _bodySource.accessRecords()        = std::move( listRecord );
-        _projectileSource.accessHeld()     = std::move( held );
-        _projectileSource.accessReleased() = std::move( released );
+        _listSeat                              = std::move( listSeat );
+        _bodySource.getMutableRecords()        = std::move( listRecord );
+        _projectileSource.getMutableHeld()     = std::move( held );
+        _projectileSource.getMutableReleased() = std::move( released );
     }
 
     bool CaptureFieldComponent::tryComputeFrame( float3& outCenter, float3& outAim ) const
@@ -235,7 +235,7 @@ namespace sw
         if ( pScene == nullptr )
             return false;
         outCenter = float3::transform( _anchorOffset, pScene->getWorldMatrix() );
-        outAim    = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() ).normalize();
+        outAim    = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() ).normalized();
         return true;
     }
 
@@ -357,7 +357,7 @@ namespace sw
         {
             _listTakenScratch.clear();
             getSource( sourceIndex ).capture( manager, center, _radius, wanted, _listTakenScratch );
-            for ( const CaptureTaken& taken : _listTakenScratch )
+            for ( const CapturedObject& taken : _listTakenScratch )
             {
                 CaptureSeat seat;
                 seat._key              = taken._key;
@@ -412,7 +412,7 @@ namespace sw
 
     void CaptureFieldComponent::stepReleased( GameObjectManager& manager )
     {
-        ProjectileSimulation& released = _projectileSource.accessReleased();
+        ProjectileSimulation& released = _projectileSource.getMutableReleased();
         if ( released.getProjectiles().empty() )
             return;
         manager.getTagIndex().findObjectsWithTags( _targetTags, _listTagged );

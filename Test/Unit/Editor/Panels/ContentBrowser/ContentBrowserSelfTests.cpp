@@ -9,7 +9,7 @@
 #include "Editor/Common/Commands/Asset/EditorAssetSubsystem.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
@@ -173,8 +173,8 @@ namespace sw::editor
             /** @brief 콘텐츠 브라우저를 열고 그 탭이 보이게 합니다. 도킹 탭이 가려져 있으면 그리기가 실행되지 않습니다. */
             static ContentBrowserPanel* findVisibleContentBrowser( test::TestStepContext& context )
             {
-                (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kContentBrowserPanelID, true );
-                ContentBrowserPanel* pPanel = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<ContentBrowserPanel>();
+                (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kContentBrowserPanelID, true );
+                ContentBrowserPanel* pPanel = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<ContentBrowserPanel>();
                 if ( context.expect( pPanel != nullptr, "no content browser panel" ) == false )
                     return nullptr;
                 ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( kContentBrowserPanelTitle ).c_str() );

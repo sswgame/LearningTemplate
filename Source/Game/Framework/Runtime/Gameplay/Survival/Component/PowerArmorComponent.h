@@ -23,7 +23,7 @@ namespace sw
     /**
      * @class PowerArmorComponent
      * @brief `_wearButton` 으로 가방에 `_suitItem` 이 있으면 입고, 다시 누르면 벗습니다. 입을 때 동력이 없으면 `_coreItem` 하나를 씁니다.
-     * @details 입은 동안 동력이 시간만큼 줄고, 동력이 있으면 `ThreatComponent` 의 물기를 대신 받습니다(`absorbBite`).
+     * @details 입은 동안 동력이 시간만큼 줄고, 동력이 있으면 `InfectedComponent` 의 물기를 대신 받습니다(`absorbBite`).
      */
     REFLECT( Category = "Survival", DisplayName = "Power Armor", Tooltip = "Wears the suit in the bag; a power core keeps it running and it takes bites for the wearer" )
     class SW_GAME_API PowerArmorComponent : public Component
@@ -42,7 +42,7 @@ namespace sw
         /** @brief 입었고 동력이 있으면 물기를 받고 동력을 줄입니다. 받지 않았으면 false 입니다. */
         bool absorbBite();
         /** @brief 입은 동안의 이동 배율입니다. 동력이 없으면 `_emptySpeedScale` 입니다. */
-        [[nodiscard]] MovementConstraint readMovementConstraint() const;
+        [[nodiscard]] MovementConstraint getMovementConstraint() const;
 
         FUNCTION( Watch = "Suit.Worn", Tooltip = "1 while the power armor is worn" )
         bool isWorn() const { return _bWorn != SW_FALSE; }

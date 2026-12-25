@@ -24,7 +24,7 @@ namespace sw
         uint16 _depth{ 0 };
 
         /** @brief 구간 길이(나노초)입니다. 끝이 시작보다 앞이면(불러온 트레이스 · 닫히지 않은 구간) 0 이다 — 부호 없는 뺄셈이 큰 수로 돌지 않게 한 곳에서 막는다. */
-        constexpr uint64 getDurationNanos() const { return _endNanos > _beginNanos ? _endNanos - _beginNanos : 0; }
+        constexpr uint64 getDurationNanoseconds() const { return _endNanos > _beginNanos ? _endNanos - _beginNanos : 0; }
     };
 
     /** @brief 한 스레드의 사건 목록입니다(시작 시각 순). 이름은 OS 스레드 이름, 없으면 "Thread <번호>" 입니다. */
@@ -51,7 +51,7 @@ namespace sw
         static constexpr uint32 kMaxThread = 64;
         /** @brief 프레임 시작 시각 링 크기입니다(최근 프레임 수의 상한). */
         static constexpr uint32 kFrameCapacity = 64;
-        /** @brief 타임라인을 쓴 트레이스 파일(Chrome Trace Event JSON)의 확장자입니다. 쓰기(`ProfilerTraceExport`)는 배포에서 빠지지만 파일 이름은 배포 빌드의 에디터 넷플레이도 쓴다. */
+        /** @brief 타임라인을 쓴 트레이스 파일(Chrome Trace Event JSON)의 확장자입니다. 쓰기(`ProfilerTraceFile`)는 배포에서 빠지지만 파일 이름은 배포 빌드의 에디터 넷플레이도 쓴다. */
         static constexpr const utf8* kTraceFileExtension = ".trace.json";
 
         ProfilerTimeline();
@@ -99,11 +99,11 @@ namespace sw
         void endLongCapture();
         /**
          * @brief 멈춘 긴 캡처의 사건을 스레드마다(시작 시각 순) 모읍니다. 진행 중이면 먼저 멈추십시오.
-         * @param outTruncated 예산을 넘어 담지 못한 사건이 있으면 true
+         * @param outbTruncated 예산을 넘어 담지 못한 사건이 있으면 true
          * @return 사건이 하나라도 있으면 true
          */
         [[nodiscard]] bool collectLongCapture( vector<ProfilerTimelineThread>& outListThread, vector<uint64>& outListFrameBegin,
-                                               bool& outTruncated ) const;
+                                               bool& outbTruncated ) const;
 #endif
 
         /** @brief 모든 사건과 프레임 경계를 비웁니다(스레드 버퍼는 남긴다). 기록 중에 부르면 그 순간 쓰던 사건 하나가 남을 수 있습니다. */

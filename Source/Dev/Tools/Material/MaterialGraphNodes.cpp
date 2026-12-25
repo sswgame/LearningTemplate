@@ -107,7 +107,7 @@ namespace sw
 
     // 함수 묶음(material_functions.hlsli: 지형 · 환경 · 장치 셰이더와 같은 식, 언리얼 Material Function 자리). 스칼라 · 벡터를 내는 것만 노드다. 층을 바꾸는 함수(젖음 · 눈 얹기)는 층 파일로 쓴다.
     SW_MATERIAL_GRAPH_NODE( TriplanarWeights, "Surface Function", "Normal:float3=context._normal|Sharpness:float=4", "Out:float3=SurfaceFunction::computeTriplanarWeights( $Normal, $Sharpness )", "" );
-    SW_MATERIAL_GRAPH_NODE( ValueNoise,       "Surface Function", "Position:float3=context._worldPosition|Size:float=1", "Out:float=SurfaceFunction::computeValueNoise( $Position / max( $Size, 0.0001f ) )", "" );
+    SW_MATERIAL_GRAPH_NODE( Noise,       "Surface Function", "Position:float3=context._worldPosition|Size:float=1", "Out:float=SurfaceFunction::computeValueNoise( $Position / max( $Size, 0.0001f ) )", "" );
     SW_MATERIAL_GRAPH_NODE( GradientNoise,    "Surface Function", "Position:float3=context._worldPosition|Size:float=1", "Out:float=SurfaceFunction::computeGradientNoise( $Position / max( $Size, 0.0001f ) )", "" );
     SW_MATERIAL_GRAPH_NODE( FractalNoise,    "Surface Function", "Position:float3=context._worldPosition|Size:float=1", "Out:float=SurfaceFunction::computeFbm( $Position / max( $Size, 0.0001f ), uint( %Octaves ) )", "Octaves:float=4" );
     SW_MATERIAL_GRAPH_NODE( CellDistance,     "Surface Function", "UV:float2=context._uv|Size:float=0.1", "Nearest:float2=SurfaceFunction::computeCellDistance( $UV / max( $Size, 0.0001f ), 0u )|Edge:float=$Nearest.y", "" );

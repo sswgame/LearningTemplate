@@ -426,13 +426,13 @@ namespace sw
         uint32 placementCount = static_cast<uint32>( _listPlacement.size() );
         io.count( sizeof( int32 ), placementCount );
         // 배치 데이터가 바뀌었으면 건설한 것을 맞출 수 없다.
-        if ( io.check( placementCount == _listPlacement.size() ) == false )
+        if ( io.validate( placementCount == _listPlacement.size() ) == false )
             return;
         const int32 rideCount = static_cast<int32>( _simulation.getRides().size() );
         for ( RidePlacement& placement : _listPlacement )
         {
             io.value( placement._rideIndex );
-            if ( io.check( -1 <= placement._rideIndex && placement._rideIndex < rideCount ) == false )
+            if ( io.validate( -1 <= placement._rideIndex && placement._rideIndex < rideCount ) == false )
                 return;
             if ( io.isReading() && placement._rideIndex >= 0 )
                 placement._ride = _simulation.getRides()[static_cast<size_t>( placement._rideIndex )];
@@ -453,12 +453,12 @@ namespace sw
             if ( io.isWriting() )
                 continue;
             unique_ptr<CoasterState> pCoaster = io.isOk() ? createCoaster( placementIndex ) : nullptr;
-            if ( io.check( pCoaster != nullptr ) == false )
+            if ( io.validate( pCoaster != nullptr ) == false )
                 return;
             // NaN · 큰 값은 감기 · 바퀴 수 계산을 망친다. 감아서 받아 주지 않고 거절한다.
             const float32 length   = pCoaster->_train.getTrack()->getLength();
             const bool    bOnTrack = 0.0f <= distance && distance <= length;
-            if ( io.check( bOnTrack && MathUtil::abs( speed ) <= CoasterTrain::kMaxSavedSpeed ) == false )
+            if ( io.validate( bOnTrack && MathUtil::abs( speed ) <= CoasterTrain::kMaxSavedSpeed ) == false )
                 return;
             pCoaster->_train.setDistance( distance );
             pCoaster->_train.setSpeed( speed );

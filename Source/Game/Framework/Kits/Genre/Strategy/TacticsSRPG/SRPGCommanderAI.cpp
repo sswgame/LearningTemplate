@@ -46,7 +46,7 @@ namespace sw
     {
     }
 
-    bool SRPGCommanderAI::makePlan( const SRPGBattlefield& field, int32 unitIndex, SRPGCommanderAIPlan& outPlan ) const
+    bool SRPGCommanderAI::tryMakePlan( const SRPGBattlefield& field, int32 unitIndex, SRPGCommanderAIPlan& outPlan ) const
     {
         outPlan = SRPGCommanderAIPlan{};
         if ( field.canAct( unitIndex ) == false )
@@ -119,7 +119,7 @@ namespace sw
     bool SRPGCommanderAI::runUnit( SRPGBattlefield& field, int32 unitIndex, SRPGCombatResult* pOutResult ) const
     {
         SRPGCommanderAIPlan plan;
-        if ( makePlan( field, unitIndex, plan ) == false )
+        if ( tryMakePlan( field, unitIndex, plan ) == false )
             return false;
         // 이미 움직인 유닛의 계획은 제자리다. `moveUnit` 은 그 유닛을 거절하므로 제자리면 부르지 않는다(거절을 공격 포기로 읽었다).
         const bool bInPlace    = plan._moveCell == field.findUnit( unitIndex )->_cell;

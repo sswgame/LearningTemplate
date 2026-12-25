@@ -12,7 +12,7 @@
 #include "Editor/Common/GUI/Model/EditorMenuBarViewModel.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Common/GUI/Status/EditorStatusBarItemRegistration.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
@@ -39,7 +39,7 @@ namespace sw::editor
 
     void EditorMenuBar::draw( EditorDockLayout& dockLayout, EditorMenuBarUIState& uiState )
     {
-        const EditorMenuScope menuBar = EditorWidgets::beginMainMenuBar();
+        const ScopedEditorMenu menuBar = EditorWidgets::beginMainMenuBar();
         if ( menuBar.isOpen() == false )
             return;
 
@@ -52,7 +52,7 @@ namespace sw::editor
 
     void EditorMenuBar::drawAssetsMenu()
     {
-        if ( const EditorMenuScope menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Assets" ), "Assets" ) ) )
+        if ( const ScopedEditorMenu menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Assets" ), "Assets" ) ) )
         {
             EditorAssetTypeRegistry::forEachToolPanel( []( EditorAssetType kind, const utf8* pTitle )
             {
@@ -64,12 +64,12 @@ namespace sw::editor
 
     void EditorMenuBar::drawPanelMenu( EditorDockLayout& dockLayout, EditorMenuBarUIState& uiState )
     {
-        if ( const EditorMenuScope menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Panel" ), "Panel" ) ) )
+        if ( const ScopedEditorMenu menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Panel" ), "Panel" ) ) )
         {
             // 핵심 패널과 도구 패널은 같은 토글 항목이고 범주로만 나뉜다.
             const auto drawPanelToggles = []( bool bCore )
             {
-                for ( const EditorPanelEntry& entry : getInEditorScope<EditorPanelRegistrySubsystem>().getPanels() )
+                for ( const EditorPanelEntry& entry : getInEditorScope<EditorPanelCollectionSubsystem>().getPanels() )
                 {
                     if ( entry._pInstance == nullptr || ( entry._category == EditorPanelCategory::Core ) != bCore )
                         continue;
@@ -93,7 +93,7 @@ namespace sw::editor
 
     void EditorMenuBar::drawNamedLayoutMenu( EditorDockLayout& dockLayout, EditorMenuBarUIState& uiState )
     {
-        const EditorMenuScope menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Layouts" ), "Layouts" ) );
+        const ScopedEditorMenu menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Layouts" ), "Layouts" ) );
         if ( menu.isOpen() == false )
             return;
 
@@ -101,7 +101,7 @@ namespace sw::editor
         ImGui::SetNextItemWidth( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "FieldWideEm" ) ) );
         const bool bEnter = EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##LayoutName" ), SW_LOCKEY( "EdCommon", "LayoutNameHint" ), layoutName, ImGuiInputTextFlags_EnterReturnsTrue );
         ImGui::SameLine();
-        const bool bSaveRequested = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) || bEnter;
+        const bool bSaveRequested = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) || bEnter;
         if ( bSaveRequested && dockLayout.saveNamedLayout( layoutName.c_str() ) )
         {
             layoutName.clear();
@@ -119,11 +119,11 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoSavedLayouts" ) );
         for ( const string& name : uiState._listLayoutName )
         {
-            const EditorIDScope idScope( name.c_str() );
+            const ScopedEditorID idScope( name.c_str() );
             if ( EditorWidgets::drawMenuItem( { name.c_str() } ) )
                 (void)dockLayout.requestLoadNamedLayout( name ); // 파일이 사라졌으면 경고만 남긴다
             ImGui::SameLine( ImGui::GetContentRegionAvail().x + ImGui::GetCursorPosX() - EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "MenuTrailingIconEm" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "Close" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_EDITOR_ICON( "Close" ) } ) )
             {
                 if ( EditorMenuBarViewModel::removeLayout( name ) == false )
                     SW_LOG_WARNING_ID( "Editor.CouldNotDeleteLayout", "Could not delete layout '%#'", name.c_str() );
@@ -148,7 +148,7 @@ namespace sw::editor
 
         ImGui::SameLine( statusStartX );
         {
-            const EditorChromeScope groupScope = EditorChrome::beginGroup();
+            const ScopedEditorChrome groupScope = EditorChrome::beginGroup();
             drawStatusContent( uiState, pCompiler );
         }
         uiState._statusAreaWidth = ImGui::GetItemRectSize().x;
@@ -164,19 +164,19 @@ namespace sw::editor
             if ( bCompiling )
             {
                 // 컴파일 중은 진짜 상태라 신호색을 쓴다(토큰). 호버는 누르면 취소라 오류색이다.
-                const float32          elapsed = pCompiler->getElapsedTimeSec();
-                const EditorStyleScope colors{
+                const float32           elapsed = pCompiler->getElapsedSeconds();
+                const ScopedEditorStyle colors{
                     {       ImGuiCol_Button, SW_THEME_COLOR( "Signal", "Warning" )},
                     {ImGuiCol_ButtonHovered, SW_THEME_COLOR( "Signal",   "Error" )}
                 };
                 fixed_string<constant::buffer::kMax64> label;
                 formatTruncated( label, "%# Compiling (%#s)", SW_EDITOR_ICON( "Spinner" ), Fmt( static_cast<float64>( elapsed ), Format().precision( 1 ) ) );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, label.c_str() } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, label.c_str() } ) )
                     pCompiler->cancel();
             }
             else
             {
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Hammer" ), SW_LOCKEY( "EdButton", "Compile" ), "Compile" ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Hammer" ), SW_LOCKEY( "EdButton", "Compile" ), "Compile" ) } ) )
                     pCompiler->compileModule( "SWGame" );
 
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "CompileGame" ) );
@@ -191,10 +191,10 @@ namespace sw::editor
             else if ( state == BuildState::Success )
             {
                 {
-                    const EditorStyleScope textColor{
+                    const ScopedEditorStyle textColor{
                         { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Success" ) }
                     };
-                    const int64 durationUnits = MathUtil::roundToInt<int64>( pCompiler->getLastDurationSec() * kBuiltDurationUnitsPerSec );
+                    const int64 durationUnits = MathUtil::roundToInt<int64>( pCompiler->getLastElapsedSeconds() * kBuiltDurationUnitsPerSec );
                     ImGui::TextUnformatted( uiState._builtText.acquire( durationUnits, [durationUnits]
                     { return SW_LOCKEYFORMAT( "EdFormat", "BuiltS", TextArgumentList().addText( "sW_EDITORICON", SW_EDITOR_ICON( "Success" ) ).addDecimal( "lastDurationSec", static_cast<float64>( durationUnits ) / kBuiltDurationUnitsPerSec, 1 ) ); } )
                                                 .c_str() );
@@ -235,7 +235,7 @@ namespace sw::editor
         if ( ImGui::IsItemHovered() )
         {
             const string backend = SW_LOCKEYFORMAT( "EdCommon", "RHIBackend", TextArgumentList().addText( "backend", pBackend ).addInteger( "fps", fps ) );
-            if ( const EditorPopupScope tooltip = EditorInputGUI::beginTooltip() )
+            if ( const ScopedEditorPopup tooltip = EditorInputGUI::beginTooltip() )
             {
                 ImGui::TextUnformatted( backend.c_str() );
                 ImGui::Separator();
@@ -260,7 +260,7 @@ namespace sw::editor
         vector<EditorPanelOpenRequest> listRequest;
         if ( EditorMenuBarViewModel::takeOpenPanelRequests( listRequest ) == false )
             return;
-        const EditorPanelRegistrySubsystem& panelManager = getInEditorScope<EditorPanelRegistrySubsystem>();
+        const EditorPanelCollectionSubsystem& panelManager = getInEditorScope<EditorPanelCollectionSubsystem>();
         for ( const EditorPanelOpenRequest& request : listRequest )
         {
             EditorPanel* pPanel = request._documentKind.isUnknown() == false ? panelManager.findDocumentPanel( request._documentKind ) : panelManager.findPanelByID( request._panelID );

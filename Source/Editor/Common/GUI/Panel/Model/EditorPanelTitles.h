@@ -45,7 +45,7 @@ namespace sw::editor
 
     /**
      * @class EditorPanelTitleCache
-     * @brief 읽은 표와 지금 언어로 푼 이름입니다. 패널 관리자(`EditorPanelRegistrySubsystem::getTitleCache`)가 든다.
+     * @brief 읽은 표와 지금 언어로 푼 이름입니다. 패널 관리자(`EditorPanelCollectionSubsystem::getTitleCache`)가 든다.
      */
     class EditorPanelTitleCache
     {

@@ -72,13 +72,13 @@ namespace sw
     inline constexpr bool HasGetTypeInfo_v = HasGetTypeInfo<T>::value;
 
     template <typename T, typename = void>
-    /// @brief findCachedTypeInfo() 멤버 함수가 있는지 여부입니다. 가상 getTypeInfo() 보다 이름 캐시를 먼저 보는 타입(Component)이 가집니다
+    /// @brief getCachedTypeInfo() 멤버 함수가 있는지 여부입니다. 가상 getTypeInfo() 보다 이름 캐시를 먼저 보는 타입(Component)이 가집니다
     struct HasFindCachedTypeInfo : std::false_type
     {
     };
 
     template <typename T>
-    struct HasFindCachedTypeInfo<T, std::void_t<decltype( std::declval<const T>().findCachedTypeInfo() )>> : std::true_type
+    struct HasFindCachedTypeInfo<T, std::void_t<decltype( std::declval<const T>().getCachedTypeInfo() )>> : std::true_type
     {
     };
 
@@ -131,7 +131,7 @@ namespace sw
             // 동적 타입. 이름 캐시가 있으면 가상 호출 없이(Component), 없으면 가상 getTypeInfo() 로 얻는다.
             const TypeInfo* pSourceType = nullptr;
             if constexpr ( HasFindCachedTypeInfo_v<From> )
-                pSourceType = pSource->findCachedTypeInfo();
+                pSourceType = pSource->getCachedTypeInfo();
             else if constexpr ( HasGetTypeInfo_v<From> )
                 pSourceType = pSource->getTypeInfo();
             if ( pSourceType == nullptr )

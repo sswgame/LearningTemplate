@@ -91,10 +91,10 @@ namespace sw
             vector<string> listTopic;
             for ( const string& region : start._listRegion )
             {
-                listTopic.push_back( LiveOpsPush::makeRegionTopic( region ) );
+                listTopic.push_back( LiveOpsPushConstant::makeRegionTopic( region ) );
             }
             if ( listTopic.empty() )
-                listTopic.push_back( LiveOpsPush::kAllTopic );
+                listTopic.push_back( LiveOpsPushConstant::kAllTopic );
             for ( const string& topic : listTopic )
             {
                 // 토픽 이름은 키 규칙 밖의 글자(대문자)를 가질 수 있어 키에는 해시를 쓴다.

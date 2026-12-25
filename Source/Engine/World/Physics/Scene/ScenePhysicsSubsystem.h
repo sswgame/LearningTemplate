@@ -53,7 +53,7 @@ namespace sw
     class DevCounter;
     class GameObject;
     class GameObjectManager;
-    class StructuralFreezeScope;
+    class ScopedStructuralFreeze;
     class IPhysicsDebugRenderer;
     class PhysicsComponent;
     class PhysicsSubsystem;
@@ -115,25 +115,25 @@ namespace sw
 
     class ScenePhysicsSubsystem;
     template <typename TOwner>
-    class WorkerReadFence; ///< `Core/Base/PassKey.h` — 선언만 쓴다(헤더 포함 상한)
+    class WorkerIdleKey; ///< `Core/Base/PassKey.h` — 선언만 쓴다(헤더 포함 상한)
 
     /**
-     * @class PhysicsReadScope
+     * @class ScopedPhysicsRead
      * @brief 물리 씬을 워커가 함께 읽는 구간의 표입니다(이동 전용) — 스텝 밖에서만 열리고, 열린 동안 씬은 읽기 창(`const IPhysicsScene*`, const 함수만)으로만 보인다.
      * @details 씬 하나는 한 스레드가 다룬다는 계약(`IPhysicsScene.h`)에 읽기 구간을 더한다: 두 백엔드 모두 스텝 밖 읽기 전용 질의를 여러 스레드에서 불러도 된다
      *          (2D 는 스텝 중 읽기를 단언으로 막고, 3D 는 잠금 있는 질의 인터페이스만 쓴다). 가림 · 시야 · 발자국 질의를 워커에 넘길 때
-     *          워커에는 이 표가 내준 질의 창만 건넨다. 닫기(`ScenePhysicsSubsystem::closeReadScope`)는 워커를 기다린 뒤 하고, 그 답인 증표(`WorkerReadFence<ScenePhysicsSubsystem>`)가 있어야
+     *          워커에는 이 표가 내준 질의 창만 건넨다. 닫기(`ScenePhysicsSubsystem::closeReadScope`)는 워커를 기다린 뒤 하고, 그 답인 증표(`WorkerIdleKey<ScenePhysicsSubsystem>`)가 있어야
      *          씬을 고치는 길(스텝)이 돈다 — 경로 줄의 `Fence` 와 같은 형식이다. 닫지 않고 버리면 검사 구성에서 멈춘다.
      *          유니티 `RaycastCommand`(잡 질의) · 언리얼 물리 씬 읽기 잠금 자리이고, 일괄 질의 API 는 쓰는 곳이 늘면 그 위에 얹는다.
      */
-    class SW_API PhysicsReadScope
+    class SW_API ScopedPhysicsRead
     {
     public:
-        PhysicsReadScope( PhysicsReadScope&& other ) noexcept;
-        PhysicsReadScope& operator=( PhysicsReadScope&& )      = delete;
-        PhysicsReadScope( const PhysicsReadScope& )            = delete;
-        PhysicsReadScope& operator=( const PhysicsReadScope& ) = delete;
-        ~PhysicsReadScope();
+        ScopedPhysicsRead( ScopedPhysicsRead&& other ) noexcept;
+        ScopedPhysicsRead& operator=( ScopedPhysicsRead&& )      = delete;
+        ScopedPhysicsRead( const ScopedPhysicsRead& )            = delete;
+        ScopedPhysicsRead& operator=( const ScopedPhysicsRead& ) = delete;
+        ~ScopedPhysicsRead();
 
         /** @brief 3D 질의 창입니다(3D 씬이 없으면 nullptr). 워커가 함께 불러도 된다. */
         const IPhysicsScene3D* findQuery3D() const { return _pQuery3D; }
@@ -142,7 +142,7 @@ namespace sw
 
     private:
         friend class ScenePhysicsSubsystem;
-        PhysicsReadScope( ScenePhysicsSubsystem& owner, const IPhysicsScene3D* pQuery3D, const IPhysicsScene2D* pQuery2D );
+        ScopedPhysicsRead( ScenePhysicsSubsystem& owner, const IPhysicsScene3D* pQuery3D, const IPhysicsScene2D* pQuery2D );
 
     private:
         ScenePhysicsSubsystem* _pOwner; ///< 닫으면 nullptr
@@ -156,7 +156,7 @@ namespace sw
     {
     public:
         REFLECT_BODY( DevOnly );
-        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 0 );
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "ScenePhysicsSubsystem" );
         /** @brief 할당 용도입니다 — 만들 때 · 틱 · 프레임 일 동안 매니저가 건다(`Subsystem::getSubsystemMemoryTag`). */
@@ -176,7 +176,7 @@ namespace sw
 
         /** @brief 물리 씬을 모두 내립니다(바디 · 관절 · 캐릭터가 함께 사라진다). 매니저가 비울 때 부릅니다. */
         void onSceneCleared() override;
-        /** @brief 바디를 모두 옮깁니다(`IPhysicsScene::shiftOrigin`) — 컴포넌트가 주인이 아닌 래그돌 · 파편 · 천 바디까지. */
+        /** @brief 바디를 모두 옮깁니다(`IPhysicsScene::applyWorldOffset`) — 컴포넌트가 주인이 아닌 래그돌 · 파편 · 천 바디까지. */
         void onWorldOriginShifted( const float3& delta ) override;
         /** @brief 물리를 진행합니다(`Physics` 단계, 게임 스레드). */
         void update( GameSeconds deltaTime ) override;
@@ -271,12 +271,12 @@ namespace sw
          */
         [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context );
         /**
-         * @brief (게임 스레드, 스텝 밖) 워커가 함께 읽는 구간을 엽니다(`PhysicsReadScope`). 열린 동안 스텝은 돌지 않는다(검사 구성 단언).
+         * @brief (게임 스레드, 스텝 밖) 워커가 함께 읽는 구간을 엽니다(`ScopedPhysicsRead`). 열린 동안 스텝은 돌지 않는다(검사 구성 단언).
          * @details 씬을 만들지 않는다 — 아직 없는 차원은 질의 창이 nullptr 이다.
          */
-        [[nodiscard]] PhysicsReadScope openReadScope();
+        [[nodiscard]] ScopedPhysicsRead openReadScope();
         /** @brief (게임 스레드) 워커를 기다린 뒤 구간을 닫고 "읽는 워커 없음" 증표를 돌려줍니다 — 씬을 고치는 길이 이 증표를 받는다. */
-        [[nodiscard]] WorkerReadFence<ScenePhysicsSubsystem> closeReadScope( PhysicsReadScope&& scope );
+        [[nodiscard]] WorkerIdleKey<ScenePhysicsSubsystem> closeReadScope( ScopedPhysicsRead&& scope );
         /** @brief 마지막 프레임이 낸 3D 접촉 이벤트입니다(스텝 순서). 다음 `step` 까지 그대로입니다. */
         const vector<PhysicsContactEvent3D>& getFrameEvents3D() const { return _listFrameEvent3D; }
         /** @brief 마지막 프레임이 낸 2D 접촉 이벤트입니다. */
@@ -398,11 +398,11 @@ namespace sw
         /** @brief 오브젝트 @p objectID 의 첫 바디가 처음 시뮬레이션에 든 스텝이 @p step 이면 true 입니다(나눠 주는 동안 — `dispatchEvents`). 같은 프레임의 뒤 스텝에 걸어 든 것은 아니다. */
         bool isSpawnedInStep( uint64 objectID, uint64 step ) const;
         /** @brief 열린 읽기 구간이 없음을 확인하고(검사 구성 단언) 씬을 고쳐도 된다는 증표를 만듭니다 — 스텝이 이것을 받는다. */
-        WorkerReadFence<ScenePhysicsSubsystem> makeWriteFence() const;
+        WorkerIdleKey<ScenePhysicsSubsystem> makeWriteFence() const;
         /** @brief 3D · 2D 월드를 고정 스텝 하나만큼 돌립니다. 읽는 워커가 없다는 증표가 있어야 부를 수 있다. */
-        void stepWorlds( const WorkerReadFence<ScenePhysicsSubsystem>& fence, float32 fixedStep );
+        void stepWorlds( const WorkerIdleKey<ScenePhysicsSubsystem>& fence, float32 fixedStep );
         /** @brief 3D · 2D 이벤트를 두 오브젝트의 켜진 컴포넌트에 나눠 줍니다. 듣는 쪽 사본이 날 포인터라 콜백 동결 @p freeze 안에서만 부른다. */
-        void dispatchEvents( GameObjectManager& manager, const StructuralFreezeScope& freeze );
+        void dispatchEvents( GameObjectManager& manager, const ScopedStructuralFreeze& freeze );
         /** @brief 이벤트 하나를 한 쪽(@p selfUserData)에서 본 것으로 그 오브젝트의 컴포넌트에 줍니다. */
         void deliverEvent( GameObjectManager& manager, uint64 selfUserData, uint64 otherUserData, PhysicsBodyHandle selfBody, PhysicsBodyHandle otherBody,
                            const float3& point, const float3& normal, const hashed_string& otherSurface, float32 impulse, PhysicsContactPhase phase, bool bSelfTrigger,
@@ -435,12 +435,12 @@ namespace sw
         template <typename TDimension>
         void readMovedBodies( const vector<uint32>& listPoseSlot, const IPhysicsScene<TDimension>& scene, PoseReadBuffer<TDimension>& buffer );
         /** @brief `queuePoseWrite` 로 모은 쓰기를 적용합니다(그 머리말의 순서). 줄이 쓰는 컴포넌트 날 포인터를 들므로, 쓰기를 올린 고정 스텝과 같은 콜백 동결 @p freeze 안에서 부른다. */
-        void applyPoseWrites( const StructuralFreezeScope& freeze );
+        void applyPoseWrites( const ScopedStructuralFreeze& freeze );
         /**
          * @brief 바닥(스트리밍 셀)이 없는 자리의 동적 바디 · 캐릭터를 쥐고, 셀이 오른 자리의 것을 풉니다(`PhysicsComponent::_bStreamingHeld`, `SceneStreamingSubsystem::isFloorMissing`).
          *        셀이 내려간 후보만 몸 모양을 아래로 쓸어(`PhysicsSettings::_streamingFloorProbeDistance`, 땅 질의 층) 받쳐 줄 충돌(위를 보는 면)이 있으면 쥐지 않는다.
          * @details 스트리밍은 물리보다 아래 층이라 물리가 묻는다. 셀을 스트리밍하지 않는 씬은 쥔 것이 없으면 아무것도 하지 않는다.
-         *          자리마다의 답은 움직인 것(`SceneMoveConsumer`)만, 셀이 오르내린 프레임(`SceneStreamingSubsystem::getFloorSerial`)에는 모두 다시 묻는다 — 선 바디는 프레임마다 묻지 않는다.
+         *          자리마다의 답은 움직인 것(`SceneMoveListener`)만, 셀이 오르내린 프레임(`SceneStreamingSubsystem::getFloorSerial`)에는 모두 다시 묻는다 — 선 바디는 프레임마다 묻지 않는다.
          *          바닥 없는 자리의 것만 프레임마다 받침을 쓸어 본다(둘레의 충돌이 바뀔 수 있다).
          */
         void updateStreamingHolds();

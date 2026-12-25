@@ -144,9 +144,9 @@ namespace sw
             return false;
         const float4x4& world = pRoot->getWorldMatrix();
         outOrigin             = float3::transform( float3{}, world );
-        outRight              = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world ).normalize();
-        outUp                 = float3::transformVector( float3{ 0.0f, 1.0f, 0.0f }, world ).normalize();
-        outAhead              = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ).normalize();
+        outRight              = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world ).normalized();
+        outUp                 = float3::transformVector( float3{ 0.0f, 1.0f, 0.0f }, world ).normalized();
+        outAhead              = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ).normalized();
         return true;
     }
 
@@ -186,7 +186,7 @@ namespace sw
         showLayer( manager, _baseObject, 0, 0.0f );
     }
 
-    void AreaIndicatorComponent::buildVertices( const vector<float3>& listPoint, uint32 rowCount, vector<MeshVertex>& outListVertex )
+    void AreaIndicatorComponent::rebuildVertices( const vector<float3>& listPoint, uint32 rowCount, vector<MeshVertex>& outListVertex )
     {
         outListVertex.clear();
         if ( listPoint.size() != kPointCount )
@@ -227,14 +227,14 @@ namespace sw
             {
                 const float2 local = shape.computePoint( static_cast<float32>( column ) / kColumnCount, static_cast<float32>( row ) / kRowCount );
                 float3       point = origin + right * local._x + ahead * local._y;
-                (void)tryFindGround( manager, query, point + reach, point - reach, point._y );
+                (void)tryGetGround( manager, query, point + reach, point - reach, point._y );
                 point._y += kGroundLift;
                 _listPoint.push_back( point );
             }
         }
     }
 
-    bool AreaIndicatorComponent::tryFindGround( const GameObjectManager& manager, const IRaycastQuery& query, const float3& from, const float3& to, float32& outHeight ) const
+    bool AreaIndicatorComponent::tryGetGround( const GameObjectManager& manager, const IRaycastQuery& query, const float3& from, const float3& to, float32& outHeight ) const
     {
         // 범위 안에 선 대상의 몸은 바닥이 아니다 — 그 아래를 다시 쏜다(겹쳐 선 수만큼만)
         float3 start  = from;
@@ -310,7 +310,7 @@ namespace sw
             return;
         vector<MeshVertex> listVertex;
         if ( rowCount > 0 )
-            buildVertices( _listPoint, rowCount, listVertex );
+            rebuildVertices( _listPoint, rowCount, listVertex );
         if ( listVertex.empty() )
         {
             pLayer->setActive( false );

@@ -145,11 +145,11 @@ namespace sw::editor
         const SkeletalAnimatorComponent* const pAnimator = findAnimator( pScene );
         if ( pAnimator == nullptr || _clipLength <= Duration::zero() )
             return false;
-        outSeconds = foldPlayTime( pAnimator->getStateTime(), _clipLength.toSecondsFloat32(), _loopMode );
+        outSeconds = wrapPlayTime( pAnimator->getStateTime(), _clipLength.toSecondsFloat32(), _loopMode );
         return true;
     }
 
-    float32 AnimationClipPreviewViewModel::foldPlayTime( float32 stateTime, float32 length, LoopMode loopMode )
+    float32 AnimationClipPreviewViewModel::wrapPlayTime( float32 stateTime, float32 length, LoopMode loopMode )
     {
         // 상태 시간은 끝을 지나도 는다. 반복은 길이로 감고, 한 번 재생은 끝에 머문다(감으면 끝난 클립의 막대가 처음으로 돌아간다).
         // PingPong 은 애니메이터가 거절해 재생되지 않는다.

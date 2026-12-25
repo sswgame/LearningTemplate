@@ -14,7 +14,7 @@
 	<Expect watch="Ward.GuardianHostile" equals="0"/>
 	<Expect watch="Ward.DoorOpen" equals="0"/>
 	<Expect watch="Ward.SpineLit" equals="4"/>
-	<Expect watch="Object.Property" target="Player" key="ProximityStaticComponent._strength" atLeast="0.3"/>
+	<Expect watch="Object.Property" target="Player" key="ThreatProximityComponent._strength" atLeast="0.3"/>
 
 	<!-- 동료 일으키기: 누르고 있는 동안이다. -->
 	<ActionPress name="WardUse"/>
@@ -79,7 +79,7 @@
 	<Action name="WardFinish"/>
 	<WaitUntil watch="Ward.GuardianState" is="Dead" timeoutFrames="10"/>
 	<Expect watch="Ward.Finishers" equals="1"/>
-	<WaitUntil watch="Object.Property" target="Player" key="ProximityStaticComponent._strength" atMost="0.001" timeoutFrames="10"/>
+	<WaitUntil watch="Object.Property" target="Player" key="ThreatProximityComponent._strength" atMost="0.001" timeoutFrames="10"/>
 
 	<!-- 지키던 아이에게 걸어가 구원한다. -->
 	<ActionAxis name="Move" y="1" holdTime="1.15"/>

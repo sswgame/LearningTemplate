@@ -99,10 +99,10 @@ namespace sw
             return false;
 
         if ( _def._pCostEffect != nullptr )
-            (void)_pAbilitySystem->applyGameplayEffectSpecToSelf( _pAbilitySystem->makeOutgoingSpec( _def._pCostEffect, _level ) ); // 막혀도 커밋은 성립한다
+            (void)_pAbilitySystem->applyEffectSpecToSelf( _pAbilitySystem->makeOutgoingSpec( _def._pCostEffect, _level ) ); // 막혀도 커밋은 성립한다
         if ( _def._pCooldownEffect != nullptr )
             // 막혀도 커밋은 성립한다. 쿨다운 이펙트가 면역으로 막히면 쿨다운 없이 진행한다
-            (void)_pAbilitySystem->applyGameplayEffectSpecToSelf( _pAbilitySystem->makeOutgoingSpec( _def._pCooldownEffect, _level ) );
+            (void)_pAbilitySystem->applyEffectSpecToSelf( _pAbilitySystem->makeOutgoingSpec( _def._pCooldownEffect, _level ) );
         return true;
     }
 
@@ -181,7 +181,7 @@ namespace sw
             return ActiveEffectHandle{};
         if ( isRestoringActivation() )
             return _pAbilitySystem->findActiveEffectFromSource( spec._pDef->_id, spec._context._sourceName );
-        return _pAbilitySystem->applyGameplayEffectSpecToSelf( spec );
+        return _pAbilitySystem->applyEffectSpecToSelf( spec );
     }
 
     ActiveEffectHandle Ability::applyEffectSpecToTarget( const AbilityEffectSpec& spec, const AbilitySystemComponent* pTarget )
@@ -190,13 +190,13 @@ namespace sw
             return ActiveEffectHandle{};
         if ( isRestoringActivation() )
             return pTarget != nullptr && spec.isValid() ? pTarget->findActiveEffectFromSource( spec._pDef->_id, spec._context._sourceName ) : ActiveEffectHandle{};
-        return _pAbilitySystem->applyGameplayEffectSpecToTarget( spec, pTarget );
+        return _pAbilitySystem->applyEffectSpecToTarget( spec, pTarget );
     }
 
     void Ability::applyEffectSpecToTarget( const AbilityEffectSpec& spec, GameObjectHandle target )
     {
         if ( _pAbilitySystem != nullptr && isRestoringActivation() == false )
-            _pAbilitySystem->applyGameplayEffectSpecToTarget( spec, target );
+            _pAbilitySystem->applyEffectSpecToTarget( spec, target );
     }
 
     AbilityTask* Ability::addTask( unique_ptr<AbilityTask> pTask )
@@ -338,7 +338,7 @@ namespace sw
     {
         uint32 taskCount = getActiveTaskCount();
         io.value( taskCount );
-        if ( io.check( taskCount == getActiveTaskCount() ) == false )
+        if ( io.validate( taskCount == getActiveTaskCount() ) == false )
             return; // 다시 세운 발동이 다른 단계의 작업을 만들었다 — 단계를 바꾸는 구현은 재정의한다
         for ( const unique_ptr<AbilityTask>& pTask : _listTask )
         {

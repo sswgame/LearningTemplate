@@ -106,7 +106,7 @@ namespace sw
         /** @brief 군중 안의 자리(발)입니다. 등록 전이면 오브젝트 자리입니다. */
         const float3& getAgentPosition() const { return _agentPosition; }
         /** @brief 상태 해시에 군중 자리 · 실제 속도 · 이동 상태를 접습니다. */
-        void foldStateHash( Hasher& inoutBuilder ) const override;
+        void hashCombineState( Hasher& inoutBuilder ) const override;
         /** @brief 걸어 둔 목적지(절대 자리)입니다. 경로 · 군중 자리 · 속도는 목적지와 트랜스폼에서 다시 선다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
         /** @brief 다음 모퉁이입니다. */
@@ -168,7 +168,7 @@ namespace sw
         /** @brief 이 에이전트의 자리(로컬)가 기준한 월드 원점입니다 — 군중 · 내비메시(절대)와 주고받을 때 쓴다(`NavAgentCrowdSync` · `NavStreamRoute`). */
         const WorldOrigin& getWorldOrigin() const;
         /** @brief 월드 원점이 옮겨졌습니다 — 든 자리(모두 로컬)를 같은 만큼 옮깁니다. */
-        void shiftOrigin( const float3& delta );
+        void applyWorldOffset( const float3& delta );
         /** @brief 키 복원 뒤 군중에 다시 넣는 차례입니다. 기록 쪽 슬롯 번호이고, 슬롯이 없으면(키에 없거나 이미 넣었다) 맨 뒤다. */
         uint32 computeCrowdRestoreOrder() const
         {
@@ -242,7 +242,7 @@ namespace sw
         PROPERTY( Transient )
         NavMoveStatus _moveStatus;
         PROPERTY( Transient )
-        NavOutsideMove _pendingOutsideMove; ///< 키 복원이 준, 뜬 때 아직 받지 않은 바깥 이동(`Transform`) — 군중 상태를 입힌 갱신이 받는다
+        NavExternalMove _pendingOutsideMove; ///< 키 복원이 준, 뜬 때 아직 받지 않은 바깥 이동(`Transform`) — 군중 상태를 입힌 갱신이 받는다
         PROPERTY( CustomState )
         uint8 _bHasDestination : 1;
         PROPERTY( Transient )

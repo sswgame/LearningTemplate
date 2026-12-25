@@ -15,22 +15,22 @@ using namespace sw;
  */
 SW_TEST_CASE( WebGPUShaderContainerTest, PackRoundTripsAndRejectsTruncatedBytes )
 {
-    const uint8       arrSpirv[] = { 0x03, 0x02, 0x23, 0x07, 0x11, 0x22, 0x33, 0x44 };
+    const uint8       arrSPIRV[] = { 0x03, 0x02, 0x23, 0x07, 0x11, 0x22, 0x33, 0x44 };
     const string_view wgsl       = "@vertex fn VSMain() -> @builtin(position) vec4f { return vec4f(); }";
     vector<uint8>     container;
-    WebGPUShaderContainer::pack( arrSpirv, wgsl, container );
+    WebGPUShaderContainer::pack( arrSPIRV, wgsl, container );
 
     vector_reference<const uint8> spirv;
     string_view                   foundWgsl;
-    SW_REQUIRE_TRUE( WebGPUShaderContainer::findSpirv( container, spirv ) );
+    SW_REQUIRE_TRUE( WebGPUShaderContainer::findSPIRV( container, spirv ) );
     SW_REQUIRE_TRUE( WebGPUShaderContainer::findWgsl( container, foundWgsl ) );
-    SW_EXPECT_EQUAL( sizeof( arrSpirv ), spirv.size() );
+    SW_EXPECT_EQUAL( sizeof( arrSPIRV ), spirv.size() );
     SW_EXPECT_TRUE( spirv[0] == 0x03 && spirv[7] == 0x44 );
     SW_EXPECT_TRUE( foundWgsl == wgsl );
 
     vector<uint8> truncated( container.begin(), container.end() - 1 );
     SW_EXPECT_FALSE( WebGPUShaderContainer::findWgsl( truncated, foundWgsl ) );
-    SW_EXPECT_FALSE( WebGPUShaderContainer::findSpirv( vector<uint8>( arrSpirv, arrSpirv + sizeof( arrSpirv ) ), spirv ) );
+    SW_EXPECT_FALSE( WebGPUShaderContainer::findSPIRV( vector<uint8>( arrSPIRV, arrSPIRV + sizeof( arrSPIRV ) ), spirv ) );
 }
 
 /**

@@ -240,7 +240,7 @@ namespace sw
      * @details PROPERTY 가 `<link>` 속성의 정본이다(칸 순서가 쓰는 속성 순서다). 조건은 자식 원소(`<condition>` · `<trigger>`, `AnimationGraphLinkShape`)에서 옮겨 담는다.
      */
     REFLECT()
-    struct SW_API AnimationGraphLink
+    struct SW_API AnimationStateTransition
     {
         REFLECT_BODY();
 
@@ -293,25 +293,25 @@ namespace sw
          * @details 그래프 안의 이름(전이 조건 · 트리거 · 블렌드 축 · 레이어 가중치 · 포즈 노드 가중치 · 몽타주 분기)은 로드에서 이 목록과 대조해 없거나 종류가 틀리면 로드 오류다.
          *          애니메이터가 이 목록으로 `AnimationParameterSet::declare` 를 부르므로 코드가 선언에 없는 키를 쓰면 오류다.
          */
-        vector<AnimationParameterEntry> _listParameter;
-        vector<AnimationGraphNode>      _listNode;     /**< 노드 목록입니다. */
-        vector<AnimationGraphLink>      _listLink;     /**< 링크 목록입니다. */
-        vector<AnimationBoneMaskDef>    _listBoneMask; /**< 본 마스크 목록입니다(XML "bone_masks"). 레이어가 이름으로 가리킵니다. */
-        vector<AnimationGraphLayerDef>  _listLayer;    /**< 레이어 목록입니다(XML "layers"). 적은 순서대로 얹습니다. */
-        vector<GraphCommentBox>         _listComment;  /**< 그래프 에디터의 주석 상자입니다(XML "comments", 선택 — 실행에는 쓰지 않는다). */
+        vector<AnimationParameterEntry>  _listParameter;
+        vector<AnimationGraphNode>       _listNode;     /**< 노드 목록입니다. */
+        vector<AnimationStateTransition> _listLink;     /**< 링크 목록입니다. */
+        vector<AnimationBoneMaskDef>     _listBoneMask; /**< 본 마스크 목록입니다(XML "bone_masks"). 레이어가 이름으로 가리킵니다. */
+        vector<AnimationGraphLayerDef>   _listLayer;    /**< 레이어 목록입니다(XML "layers"). 적은 순서대로 얹습니다. */
+        vector<GraphCommentBox>          _listComment;  /**< 그래프 에디터의 주석 상자입니다(XML "comments", 선택 — 실행에는 쓰지 않는다). */
         /** @brief 진입 노드 이름입니다(루트 XML "entry"). 노드가 있으면 필수이고 있는 노드를 가리켜야 한다(언리얼 AnimGraph Entry · Godot AnimationTree start node 자리). */
         string _entryNode;
         string _baseID; /**< 부모 그래프의 에셋 id 입니다(XML "_base"). 목록은 펼친 값이고, 저장이 부모와 다른 칸만 쓴다. */
         /** @brief 이 에셋 종류입니다(등록은 `AnimationGraphAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "AnimationGraphAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AnimationGraphAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief 빈 그래프를 만듭니다. */
         AnimationGraphAsset() = default;
 
-        /** @brief 에셋 id 의 XML 을 읽습니다(낱개 파일 또는 팩). OS 경로는 받지 않습니다 — 디스크 파일은 `loadFromDiskFile` 입니다. */
+        /** @brief 에셋 id 의 XML 을 읽습니다(낱개 파일 또는 팩). OS 경로는 받지 않습니다 — 디스크 파일은 `loadFromFile` 입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 디스크 파일의 XML 을 읽습니다. 에셋 id 로 풀지 않고 팩을 보지 않습니다(에디터 문서 · 도구 · 테스트용). */
-        [[nodiscard]] bool loadFromDiskFile( const DiskPath& diskPath );
+        [[nodiscard]] bool loadFromFile( const DiskPath& diskPath );
         /** @brief XML 파일을 씁니다. `_baseID` 가 있으면 차이만 쓰고, 차이로 같은 그래프가 나오지 않으면(칸을 형식 기본값으로 되돌렸다) 쓰지 않고 오류입니다(부모를 끊지 않는다). */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /** @brief XML 본문을 파싱합니다. 루트가 `_base` 를 적었으면 부모를 합칩니다. */
@@ -327,7 +327,7 @@ namespace sw
         /** @brief 진입 노드(`_entryNode` 이름의 노드)를 반환합니다. 노드가 없는 그래프면 nullptr 입니다. */
         const AnimationGraphNode* findEntryNode() const;
         /** @brief 조건 없는 첫 나가는 링크("끝나면 다음")입니다. 없으면 nullptr 입니다. */
-        const AnimationGraphLink* findFinishLink( uint32 fromNodeID ) const;
+        const AnimationStateTransition* findFinishTransition( uint32 fromNodeID ) const;
         /** @brief 이름으로 본 마스크를 찾습니다. 없으면 nullptr 입니다. */
         const AnimationBoneMaskDef* findBoneMask( const hashed_string& name ) const;
         /** @brief 이름으로 레이어를 찾습니다. 없으면 nullptr 입니다. */
@@ -409,7 +409,7 @@ namespace sw
         /** @brief "comments" 의 주석 상자를 읽어 목록에 더합니다. id 가 1 미만이거나 겹치면 @p context 에 오류를 적고 false 를 돌려줍니다. */
         [[nodiscard]] bool parseComments( const XMLNode& root, ValidationContext& context );
         /** @brief "links" 의 링크를 읽어 목록에 더합니다. 깨진 링크는 @p context 에 오류를 적고 건너뛰며 false 를 돌려줍니다. */
-        [[nodiscard]] bool parseLinks( const XMLNode& root, ValidationContext& context );
+        [[nodiscard]] bool readTransitions( const XMLNode& root, ValidationContext& context );
         /** @brief "bone_masks" 를 읽어 목록에 더합니다. 이름이 비거나 겹치거나 본문이 깨졌으면 @p context 에 오류를 적고 건너뛰며 false 를 돌려줍니다. */
         [[nodiscard]] bool parseBoneMasks( const XMLNode& root, ValidationContext& context );
         /** @brief "layers" 를 읽어 목록에 더합니다(`parseBoneMasks` 뒤에 부른다 — 마스크 이름을 확인한다). 깨진 레이어는 @p context 에 오류를 적고 건너뛰며 false 를 돌려줍니다. */
@@ -425,6 +425,6 @@ namespace sw
         /** @brief 노드 하나(블렌드 스페이스 · 포즈 노드 포함)를 씁니다. */
         static void writeNode( const XMLNode& nodesXML, const AnimationGraphNode& node );
         /** @brief 링크 하나(조건 포함)를 씁니다. */
-        static void writeLink( const XMLNode& linksXML, const AnimationGraphLink& link );
+        static void writeLink( const XMLNode& linksXML, const AnimationStateTransition& link );
     };
 } // namespace sw

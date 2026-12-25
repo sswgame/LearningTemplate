@@ -173,8 +173,8 @@ SW_TEST_CASE( PartyGameModeTest, BotReturnsFromTheEdge )
         ++steps;
     }
     SW_REQUIRE_TRUE( arena.findPlayer( 0 )->_position._x >= 6.5f );
-    SW_EXPECT_TRUE( arena.computeBotInput( 0 )._moveX < 0.0f );
-    SW_EXPECT_NEAR( 0.0f, arena.computeBotInput( 7 )._moveX, 1.0e-6f );
+    SW_EXPECT_TRUE( arena.makeBotInput( 0 )._moveX < 0.0f );
+    SW_EXPECT_NEAR( 0.0f, arena.makeBotInput( 7 )._moveX, 1.0e-6f );
 }
 
 SW_TEST_FILE_END()

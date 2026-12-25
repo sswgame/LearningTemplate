@@ -34,12 +34,12 @@ SW_TEST_CASE( LiveEventRulesTest, OnceEventIsOpenInsideItsHalfOpenRange )
     SW_REQUIRE_TRUE( LiveEventRules::isValid( definition ) );
     UnixMilliseconds windowStart{};
     UnixMilliseconds windowEnd{};
-    SW_EXPECT_FALSE( LiveEventRules::findOpenSpan( definition, UnixMilliseconds{ 999 }, windowStart, windowEnd ) );
-    SW_EXPECT_TRUE( LiveEventRules::findOpenSpan( definition, UnixMilliseconds{ 1000 }, windowStart, windowEnd ) );
+    SW_EXPECT_FALSE( LiveEventRules::tryGetOpenSpan( definition, UnixMilliseconds{ 999 }, windowStart, windowEnd ) );
+    SW_EXPECT_TRUE( LiveEventRules::tryGetOpenSpan( definition, UnixMilliseconds{ 1000 }, windowStart, windowEnd ) );
     SW_EXPECT_TRUE( windowStart == UnixMilliseconds{ 1000 } );
     SW_EXPECT_TRUE( windowEnd == UnixMilliseconds{ 5000 } );
-    SW_EXPECT_TRUE( LiveEventRules::findOpenSpan( definition, UnixMilliseconds{ 4999 }, windowStart, windowEnd ) );
-    SW_EXPECT_FALSE( LiveEventRules::findOpenSpan( definition, UnixMilliseconds{ 5000 }, windowStart, windowEnd ) );
+    SW_EXPECT_TRUE( LiveEventRules::tryGetOpenSpan( definition, UnixMilliseconds{ 4999 }, windowStart, windowEnd ) );
+    SW_EXPECT_FALSE( LiveEventRules::tryGetOpenSpan( definition, UnixMilliseconds{ 5000 }, windowStart, windowEnd ) );
 }
 
 /** @brief [LiveEventRulesTest] 매일 반복은 UTC 회차(시작 분 · 길이) 안에서만 열리고, 창의 시작 · 끝을 돌려주며, 정의 구간 밖의 회차는 열리지 않는다 */
@@ -54,12 +54,12 @@ SW_TEST_CASE( LiveEventRulesTest, DailyEventOpensOnlyInsideEachOccurrence )
     const UnixMilliseconds dayTwo = kEpoch + 2 * kDay;
     UnixMilliseconds       windowStart{};
     UnixMilliseconds       windowEnd{};
-    SW_EXPECT_FALSE( LiveEventRules::findOpenSpan( definition, dayTwo + 59 * kMinute, windowStart, windowEnd ) );
-    SW_REQUIRE_TRUE( LiveEventRules::findOpenSpan( definition, dayTwo + 70 * kMinute, windowStart, windowEnd ) );
+    SW_EXPECT_FALSE( LiveEventRules::tryGetOpenSpan( definition, dayTwo + 59 * kMinute, windowStart, windowEnd ) );
+    SW_REQUIRE_TRUE( LiveEventRules::tryGetOpenSpan( definition, dayTwo + 70 * kMinute, windowStart, windowEnd ) );
     SW_EXPECT_TRUE( windowStart == dayTwo + 60 * kMinute );
     SW_EXPECT_TRUE( windowEnd == dayTwo + 90 * kMinute );
-    SW_EXPECT_FALSE( LiveEventRules::findOpenSpan( definition, dayTwo + 90 * kMinute, windowStart, windowEnd ) );
-    SW_EXPECT_FALSE( LiveEventRules::findOpenSpan( definition, kEpoch + 11 * kDay + 70 * kMinute, windowStart, windowEnd ) ); // 정의가 끝났다
+    SW_EXPECT_FALSE( LiveEventRules::tryGetOpenSpan( definition, dayTwo + 90 * kMinute, windowStart, windowEnd ) );
+    SW_EXPECT_FALSE( LiveEventRules::tryGetOpenSpan( definition, kEpoch + 11 * kDay + 70 * kMinute, windowStart, windowEnd ) ); // 정의가 끝났다
 }
 
 /** @brief [LiveEventRulesTest] 대상: 지역 목록이 있으면 그 지역만, 최소 빌드 미만은 안 보이고, 출시 비율 0 은 아무에게도 · 전부는 모두에게 보인다 */

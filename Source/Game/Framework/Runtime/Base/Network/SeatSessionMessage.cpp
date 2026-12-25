@@ -14,7 +14,7 @@ namespace sw
 {
     namespace
     {
-        struct SeatSessionInternal
+        struct SeatSessionMessageInternal
         {
             static void writeBytes( BitWriter& writer, const vector<uint8>& bytes ) { writer.writeBlob( bytes.data(), static_cast<int32>( bytes.size() ) ); }
         };
@@ -222,7 +222,7 @@ namespace sw
                 continue;
             BitWriter& writer = _writer.beginMessage<SeatSessionMessage::Table, SeatSessionMessage::State>( channel );
             writer.writeVarUint( ++peer._stateSequence );
-            SeatSessionInternal::writeBytes( writer, bytes );
+            SeatSessionMessageInternal::writeBytes( writer, bytes );
             (void)_writer.send( *_pPeers, NetSendTarget::connection( peer._connectionID ) );
         }
         return true;
@@ -238,7 +238,7 @@ namespace sw
         writer.writeVarUint( block._epoch );
         writer.writeVarUint( block._sequence );
         writer.writeVarUint( static_cast<uint32>( MathUtil::clamp( block._gain, 0.0f, 1.0f ) * static_cast<float32>( SeatSessionMessage::kFullGainByte ) ) );
-        SeatSessionInternal::writeBytes( writer, block._bytes );
+        SeatSessionMessageInternal::writeBytes( writer, block._bytes );
         (void)_writer.send( *_pPeers, NetSendTarget::connection( pPeer->_connectionID ) );
     }
 
@@ -246,7 +246,7 @@ namespace sw
     {
         BitWriter& writer = _writer.beginMessage<SeatSessionMessage::Table, SeatSessionMessage::Record>();
         writer.writeVarUint( record._key );
-        SeatSessionInternal::writeBytes( writer, record._bytes );
+        SeatSessionMessageInternal::writeBytes( writer, record._bytes );
         (void)_writer.send( *_pPeers, NetSendTarget::connection( connectionID ) );
     }
 
@@ -400,7 +400,7 @@ namespace sw
             return;
         BitWriter& writer = _writer.beginMessage<SeatSessionMessage::Table, SeatSessionMessage::Voice>();
         writer.writeVarUint( ++_voiceSequence );
-        SeatSessionInternal::writeBytes( writer, bytes );
+        SeatSessionMessageInternal::writeBytes( writer, bytes );
         (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) ); // 늦은 음성은 버리는 편이 낫다
     }
 

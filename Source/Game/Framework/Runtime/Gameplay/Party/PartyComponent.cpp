@@ -101,7 +101,7 @@ namespace sw
                 {
                     const GameStateComponent* pState = GameStateComponent::findOpen( self.findManager() );
                     if ( pState != nullptr )
-                        self.shareDay( pState->getClock().getDay() );
+                        self.recordSharedActivity( pState->getClock().getDay() );
                 } );
             }
         }
@@ -352,7 +352,7 @@ namespace sw
     bool PartyComponent::hasAuthority() const
     {
         const GameObjectManager* const pManager = findManager();
-        return pManager == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager );
+        return pManager == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager );
     }
 
     bool PartyComponent::isMemberActive( const hashed_string& id ) const
@@ -392,7 +392,7 @@ namespace sw
         return leftCount;
     }
 
-    void PartyComponent::shareDay( int32 day )
+    void PartyComponent::recordSharedActivity( int32 day )
     {
         ReputationComponent* pReputation = getOwner().getComponent<ReputationComponent>();
         if ( pReputation == nullptr || pReputation->isOpen() == false )

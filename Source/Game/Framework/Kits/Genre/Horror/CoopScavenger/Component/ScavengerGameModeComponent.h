@@ -236,7 +236,7 @@ namespace sw
         /** @brief @p areaID 에서 @p reach 칸까지 들리는 소리를 냅니다. */
         void emitNoise( const hashed_string& areaID, int32 reach );
         /** @brief 사람이 없는 승무원의 명령입니다. */
-        ScavengerCommand decideBot( int32 player ) const;
+        ScavengerCommand makeBotCommand( int32 player ) const;
         /** @brief @p player 에서 @p targetID 로 가는 길의 다음 칸입니다. 길이 없거나 이미 그곳이면 빈 이름입니다. */
         hashed_string findStepToward( int32 player, const hashed_string& targetID ) const;
         void          updateThreats( float32 deltaTime );

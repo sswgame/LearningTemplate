@@ -65,7 +65,7 @@ namespace sw
         return true;
     }
 
-    MovementConstraint PowerArmorComponent::readMovementConstraint() const
+    MovementConstraint PowerArmorComponent::getMovementConstraint() const
     {
         MovementConstraint constraint{};
         if ( isWorn() )

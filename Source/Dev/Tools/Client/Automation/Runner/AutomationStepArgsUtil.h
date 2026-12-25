@@ -72,7 +72,7 @@ namespace sw
          * @brief `WaitUntil` 의 시한입니다. 셋 중 하나다: `timeoutFrames`(시나리오 프레임), `timeout`(게임 초 — 고정 델타로 프레임이 된다),
          *        `timeoutWall`(벽시계 초 — 게임 시간과 무관한 바깥 일: 자식 프로세스 종료 · 파일 · GPU).
          */
-        struct WaitTimeoutArgs
+        struct WaitTimeoutParams
         {
             uint32   _timeoutFrames{ AutomationTimeLimits::kDefaultWaitTimeoutFrames };
             Duration _gameTimeout{}; ///< `timeout`
@@ -83,7 +83,7 @@ namespace sw
         };
 
         /** @brief `ExpectImage` 의 인자입니다(`file` · `golden` · `region` · 상한 덮기 `tolerance` · `maxMeanDistance` · `maxRegionPixels`). */
-        struct ExpectImageArgs
+        struct ExpectImageParams
         {
             AutomationImageRegion _region{};
             string                _golden{};               ///< 골든 이름(`fixture/golden/<시나리오 폴더>/<시나리오>.<이름>.<백엔드>.ppm`)
@@ -121,14 +121,14 @@ namespace sw
          */
         [[nodiscard]] static expected<bool> matchesIncrease( const AutomationExpectParams& params, float64 value, const string* pStoredText );
         /** @brief `WaitUntil` 의 시한 칸을 모읍니다(몇 개를 적었는지는 검사가 본다). */
-        static WaitTimeoutArgs                         resolveWaitTimeout( const AutomationWaitUntilParams& params );
-        [[nodiscard]] static expected<ExpectImageArgs> parseExpectImage( const AutomationStep& step );
+        static WaitTimeoutParams                         resolveWaitTimeout( const AutomationWaitUntilParams& params );
+        [[nodiscard]] static expected<ExpectImageParams> parseExpectImage( const AutomationStep& step );
 
         /**
-         * @brief 변수의 지금 값이 @p expected 와 같은지 @p outMatched 에 적습니다. 실수는 @p tolerance 안이면 같습니다.
+         * @brief 변수의 지금 값이 @p expected 와 같은지 @p outbMatched 에 적습니다. 실수는 @p tolerance 안이면 같습니다.
          * @return @p expected 를 변수의 타입으로 읽지 못하면 false 입니다(enum 은 명령줄과 같이 열거자 이름으로 읽는다 — `GlobalVariableInfo::tryParseEnumValue`).
          */
-        [[nodiscard]] static bool compareVariable( const GlobalVariableInfo& info, string_view expected, float32 tolerance, bool& outMatched );
+        [[nodiscard]] static bool compareVariable( const GlobalVariableInfo& info, string_view expected, float32 tolerance, bool& outbMatched );
 
         /** @brief 감시 값 값의 글입니다(수는 `to_string` 의 가장 짧은 표기 — 1.000000 은 1). */
         static string makeValueText( const AutomationWatchValue& value );

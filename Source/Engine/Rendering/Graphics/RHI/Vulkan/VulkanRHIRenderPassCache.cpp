@@ -188,7 +188,7 @@ namespace sw
         return renderPass;
     }
 
-    bool VulkanRHIRenderPassCache::tryFindComposite( const CompositeKey& key, CompositeRecord& outRecord ) const
+    bool VulkanRHIRenderPassCache::tryGetComposite( const CompositeKey& key, CompositeRecord& outRecord ) const
     {
         ScopedLock<mutex> lock{ _compositeMutex };
         const auto        existing = _mapComposite.find( key );
@@ -206,7 +206,7 @@ namespace sw
         const auto        existing = _mapComposite.find( key );
         if ( existing != _mapComposite.end() )
         {
-            // `tryFindComposite` 가 놓친 뒤 다른 스레드가 먼저 만든 경우다. 항목은 렌더패스와 프레임버퍼가 모두 있을 때만 들어간다.
+            // `tryGetComposite` 가 놓친 뒤 다른 스레드가 먼저 만든 경우다. 항목은 렌더패스와 프레임버퍼가 모두 있을 때만 들어간다.
             outRecord = existing->second.makeRecord();
             return true;
         }

@@ -100,7 +100,7 @@ namespace
         void                           drawContent() override {}
         [[nodiscard]] bool             saveDocument( AssetWriter& writer ) override { return writer.writeText( _file, _text ) == AssetWriteResult::Written; }
         void                           revertDocument() override {}
-        [[nodiscard]] expected<string> tryMakeFileText( const DiskPath& /*absolutePath*/ ) const override { return _text; }
+        [[nodiscard]] expected<string> makeFileText( const DiskPath& /*absolutePath*/ ) const override { return _text; }
         [[nodiscard]] bool             isEditingFile( const DiskPath& absolutePath ) override { return absolutePath == _file; }
         [[nodiscard]] bool             applyFileText( const DiskPath& /*absolutePath*/, const string& text ) override
         {

@@ -144,7 +144,7 @@ def read_golden_source(root: Path, golden_path: str) -> GoldenSource:
     return GoldenSource(scenario_name, expect)
 
 
-def find_latest_shot(automation_root: Path, scenario_name: str, shot: str) -> Path:
+def _find_latest_shot(automation_root: Path, scenario_name: str, shot: str) -> Path:
     """`Automation/<시나리오>/<pid>/…/<그림>` 가운데 가장 최근 것. 없으면 멈춘다."""
     list_found = [path for path in (automation_root / scenario_name).rglob(Path(shot).name) if path.is_file()]
     if not list_found:
@@ -180,7 +180,7 @@ def make_row(old: np.ndarray, new: np.ndarray) -> np.ndarray:
     return row
 
 
-def stack_rows(rows: list[np.ndarray]) -> np.ndarray:
+def _stack_rows(rows: list[np.ndarray]) -> np.ndarray:
     width = max(row.shape[1] for row in rows)
     sheet = np.full((sum(row.shape[0] for row in rows) + GAP * (len(rows) - 1), width, 3), BACKGROUND, dtype=np.uint8)
     y = 0
@@ -225,7 +225,7 @@ class GoldenReviewCommand(Command):
                     list_row.append((golden_id, make_row(read_ppm(args.old / Path(golden_id).name), golden)))
                     continue
                 source = read_golden_source(root, golden_id)
-                shot = read_ppm(find_latest_shot(automation_root, source.scenario_name, map_shot.get(golden_id) or source.expect.get("file", "")))
+                shot = read_ppm(_find_latest_shot(automation_root, source.scenario_name, map_shot.get(golden_id) or source.expect.get("file", "")))
                 region = Region.parse(source.expect["region"]) if source.expect.get("region") else Region()
                 rect = region.to_pixels(shot.shape[1], shot.shape[0])
                 list_row.append((golden_id, make_row(golden, reduce_box(shot, rect, golden.shape[1], golden.shape[0]))))
@@ -239,7 +239,7 @@ class GoldenReviewCommand(Command):
         for index in range(0, len(list_row), ROWS_PER_SHEET):
             chunk = list_row[index:index + ROWS_PER_SHEET]
             sheet = out / f"golden-review-{index // ROWS_PER_SHEET + 1}.png"
-            write_png(sheet, stack_rows([row for _, row in chunk]))
+            write_png(sheet, _stack_rows([row for _, row in chunk]))
             print(sheet)
             for number, (golden_id, _) in enumerate(chunk, 1):
                 print(f"  {number}: {golden_id}")

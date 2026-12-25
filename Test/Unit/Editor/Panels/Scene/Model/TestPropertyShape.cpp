@@ -901,16 +901,16 @@ SW_TEST_CASE( PropertyShapeTest, NavObstacleShapeFollowsSelectorCenterAndYaw )
  */
 SW_TEST_CASE( PropertyShapeTest, ChangedDragThatCannotBeRecordedIsLost )
 {
-    using sw::editor::PropertyShapeDragEnd;
+    using sw::editor::PropertyShapeDragResult;
     using sw::editor::PropertyShapeHandleViewModel;
     using Route = sw::editor::EditorSceneEditRoute;
-    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::decideEnd( true, true, true, Route::Record, true ) == PropertyShapeDragEnd::Record );
-    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::decideEnd( true, true, false, Route::Record, true ) == PropertyShapeDragEnd::Lost );
-    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::decideEnd( true, true, true, Route::Refused, true ) == PropertyShapeDragEnd::Lost );
-    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::decideEnd( true, true, true, Route::PlayCopy, true ) == PropertyShapeDragEnd::Lost ); // 끄는 중에 플레이가 시작됐다
-    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::decideEnd( false, true, true, Route::Refused, true ) == PropertyShapeDragEnd::Lost );
-    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::decideEnd( true, false, true, Route::Record, true ) == PropertyShapeDragEnd::None );
-    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::decideEnd( false, true, true, Route::Record, false ) == PropertyShapeDragEnd::None );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::computeDragResult( true, true, true, Route::Record, true ) == PropertyShapeDragResult::Record );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::computeDragResult( true, true, false, Route::Record, true ) == PropertyShapeDragResult::Lost );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::computeDragResult( true, true, true, Route::Refused, true ) == PropertyShapeDragResult::Lost );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::computeDragResult( true, true, true, Route::PlayCopy, true ) == PropertyShapeDragResult::Lost ); // 끄는 중에 플레이가 시작됐다
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::computeDragResult( false, true, true, Route::Refused, true ) == PropertyShapeDragResult::Lost );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::computeDragResult( true, false, true, Route::Record, true ) == PropertyShapeDragResult::None );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::computeDragResult( false, true, true, Route::Record, false ) == PropertyShapeDragResult::None );
 }
 
 SW_TEST_FILE_END()

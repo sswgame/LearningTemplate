@@ -67,7 +67,7 @@ namespace
         }
 
         /** @brief 칸 선언(`Replicated`) 순서의 비트를 @p target 에 읽고 결과를 돌려줍니다. 선언이 쓰기를 거절하는 값을 넣으려고 손으로 짓습니다. */
-        static bool readCrafted( sw::BattleRoyaleZone& target, int32 phase, sw::BattleRoyaleZoneStage stage, float32 remaining, float32 centerX, float32 radius, float32 fromRadius, float32 nextRadius )
+        static bool readCrafted( sw::BattleRoyaleZone& target, int32 phase, sw::BattleRoyaleZonePhase stage, float32 remaining, float32 centerX, float32 radius, float32 fromRadius, float32 nextRadius )
         {
             sw::BitWriter writer;
             const bool    bHead = writer.writeInt( phase, 0, 1024 ) && writer.writeInt( static_cast<int32>( stage ), 0, 2 );
@@ -100,11 +100,11 @@ SW_TEST_CASE( BattleRoyaleZoneTest, InitializeHandlesBadMapAndNoPhases )
     SW_EXPECT_FALSE( zone.initialize( sw::BattleRoyaleZoneDef{}, 0.5f, 1, kOpenTerrain ) );
 
     SW_REQUIRE_TRUE( zone.initialize( sw::BattleRoyaleZoneDef{}, kMapSize, 1, kOpenTerrain ) );
-    SW_EXPECT_TRUE( zone.getStage() == sw::BattleRoyaleZoneStage::Final );
+    SW_EXPECT_TRUE( zone.getPhase() == sw::BattleRoyaleZonePhase::Final );
     SW_EXPECT_NEAR( 500.0f * 1.41421356f, zone.getRadius(), kZoneTolerance );
     SW_EXPECT_NEAR( 0.0f, zone.computeDamagePerSecond( sw::float2{ -5000.0f, 0.0f } ), kZoneTolerance );
     zone.update( 100.0f );
-    SW_EXPECT_TRUE( zone.getStage() == sw::BattleRoyaleZoneStage::Final );
+    SW_EXPECT_TRUE( zone.getPhase() == sw::BattleRoyaleZonePhase::Final );
 }
 
 /**
@@ -114,7 +114,7 @@ SW_TEST_CASE( BattleRoyaleZoneTest, StagesFlowAndInterpolate )
 {
     sw::BattleRoyaleZone zone;
     SW_REQUIRE_TRUE( zone.initialize( BattleRoyaleZoneTestUtil::makeSettings( 1 ), kMapSize, 7, kOpenTerrain ) );
-    SW_EXPECT_TRUE( zone.getStage() == sw::BattleRoyaleZoneStage::Waiting );
+    SW_EXPECT_TRUE( zone.getPhase() == sw::BattleRoyaleZonePhase::Waiting );
     SW_EXPECT_NEAR( 500.0f, zone.getCenter()._x, kZoneTolerance );
     SW_EXPECT_NEAR( 400.0f, zone.getRadius(), kZoneTolerance );
     SW_EXPECT_NEAR( 200.0f, zone.getNextRadius(), kZoneTolerance );
@@ -122,13 +122,13 @@ SW_TEST_CASE( BattleRoyaleZoneTest, StagesFlowAndInterpolate )
 
     zone.update( 0.0f );
     zone.update( -5.0f );
-    SW_EXPECT_NEAR( 2.0f, zone.getStageRemaining(), kZoneTolerance );
+    SW_EXPECT_NEAR( 2.0f, zone.getPhaseRemaining(), kZoneTolerance );
 
     zone.update( 1.0f );
-    SW_EXPECT_NEAR( 1.0f, zone.getStageRemaining(), kZoneTolerance );
+    SW_EXPECT_NEAR( 1.0f, zone.getPhaseRemaining(), kZoneTolerance );
     zone.update( 1.0f );
-    SW_EXPECT_TRUE( zone.getStage() == sw::BattleRoyaleZoneStage::Shrinking );
-    SW_EXPECT_NEAR( 2.0f, zone.getStageRemaining(), kZoneTolerance );
+    SW_EXPECT_TRUE( zone.getPhase() == sw::BattleRoyaleZonePhase::Shrinking );
+    SW_EXPECT_NEAR( 2.0f, zone.getPhaseRemaining(), kZoneTolerance );
     SW_EXPECT_NEAR( 400.0f, zone.getRadius(), kZoneTolerance );
 
     zone.update( 1.0f );
@@ -136,7 +136,7 @@ SW_TEST_CASE( BattleRoyaleZoneTest, StagesFlowAndInterpolate )
     SW_EXPECT_NEAR( ( 500.0f + nextCenter._x ) * 0.5f, zone.getCenter()._x, kZoneTolerance );
 
     zone.update( 1.0f );
-    SW_EXPECT_TRUE( zone.getStage() == sw::BattleRoyaleZoneStage::Final );
+    SW_EXPECT_TRUE( zone.getPhase() == sw::BattleRoyaleZonePhase::Final );
     SW_EXPECT_NEAR( 200.0f, zone.getRadius(), kZoneTolerance );
     SW_EXPECT_NEAR( nextCenter._x, zone.getCenter()._x, kZoneTolerance );
     SW_EXPECT_EQUAL( 1, getPhaseIndex( zone ) );
@@ -166,8 +166,8 @@ SW_TEST_CASE( BattleRoyaleZoneTest, LongStepsMatchShortSteps )
     {
         stepped.update( 1.0f );
     }
-    SW_EXPECT_TRUE( whole.getStage() == sw::BattleRoyaleZoneStage::Final );
-    SW_EXPECT_TRUE( stepped.getStage() == sw::BattleRoyaleZoneStage::Final );
+    SW_EXPECT_TRUE( whole.getPhase() == sw::BattleRoyaleZonePhase::Final );
+    SW_EXPECT_TRUE( stepped.getPhase() == sw::BattleRoyaleZonePhase::Final );
     SW_EXPECT_NEAR( 50.0f, whole.getRadius(), kZoneTolerance );
     SW_EXPECT_NEAR( whole.getRadius(), stepped.getRadius(), kZoneTolerance );
     SW_EXPECT_NEAR( whole.getCenter()._x, stepped.getCenter()._x, kZoneTolerance );
@@ -176,7 +176,7 @@ SW_TEST_CASE( BattleRoyaleZoneTest, LongStepsMatchShortSteps )
     sw::BattleRoyaleZone instant;
     SW_REQUIRE_TRUE( instant.initialize( BattleRoyaleZoneTestUtil::makeSettings( 2, 0.0f, 0.0f ), kMapSize, 3, kOpenTerrain ) );
     instant.update( 0.0625f );
-    SW_EXPECT_TRUE( instant.getStage() == sw::BattleRoyaleZoneStage::Final );
+    SW_EXPECT_TRUE( instant.getPhase() == sw::BattleRoyaleZonePhase::Final );
     SW_EXPECT_NEAR( 100.0f, instant.getRadius(), kZoneTolerance );
 }
 
@@ -254,7 +254,7 @@ SW_TEST_CASE( BattleRoyaleZoneTest, DamageAppliesOutsideOnly )
     const sw::float2 farAway{ -5000.0f, -5000.0f };
     SW_EXPECT_NEAR( 4.0f, zone.computeDamagePerSecond( farAway ), kZoneTolerance );
     zone.update( 100.0f );
-    SW_EXPECT_TRUE( zone.getStage() == sw::BattleRoyaleZoneStage::Final );
+    SW_EXPECT_TRUE( zone.getPhase() == sw::BattleRoyaleZonePhase::Final );
     SW_EXPECT_NEAR( 4.0f, zone.computeDamagePerSecond( farAway ), kZoneTolerance );
 }
 
@@ -277,7 +277,7 @@ SW_TEST_CASE( BattleRoyaleZoneTest, ArchiveRoundTripResumes )
     sw::vector<sw::BattleRoyaleZoneEvent> listEvent;
     restored.pollEvents( listEvent );
     SW_EXPECT_TRUE( listEvent.empty() );
-    SW_EXPECT_TRUE( restored.getStage() == sw::BattleRoyaleZoneStage::Shrinking );
+    SW_EXPECT_TRUE( restored.getPhase() == sw::BattleRoyaleZonePhase::Shrinking );
     SW_EXPECT_NEAR( original.getRadius(), restored.getRadius(), kZoneTolerance );
 
     for ( int32 step = 0; step < 12; ++step )
@@ -302,7 +302,7 @@ SW_TEST_CASE( BattleRoyaleZoneTest, CodecRejectsOutOfRangeValues )
 {
     sw::BattleRoyaleZone zone;
     SW_REQUIRE_TRUE( zone.initialize( BattleRoyaleZoneTestUtil::makeSettings( 1 ), kMapSize, 2, kOpenTerrain ) );
-    using Stage        = sw::BattleRoyaleZoneStage;
+    using Stage        = sw::BattleRoyaleZonePhase;
     const float32 nan  = std::numeric_limits<float32>::quiet_NaN();
     const float32 huge = std::numeric_limits<float32>::infinity();
     const auto    read = [&zone]( int32 phase, Stage stage, float32 remaining, float32 centerX, float32 radius, float32 fromRadius, float32 nextRadius )
@@ -333,7 +333,7 @@ SW_TEST_CASE( BattleRoyaleZoneTest, CodecRejectsOutOfRangeValues )
     sw::BitReader            reader( bytes.data(), static_cast<int32>( bytes.size() ) );
     SW_REQUIRE_TRUE( remote.readState( reader ) );
     SW_EXPECT_EQUAL( getPhaseIndex( zone ), getPhaseIndex( remote ) );
-    SW_EXPECT_TRUE( remote.getStage() == Stage::Final );
+    SW_EXPECT_TRUE( remote.getPhase() == Stage::Final );
     SW_EXPECT_NEAR( zone.getRadius(), remote.getRadius(), kZoneTolerance );
     SW_EXPECT_NEAR( zone.getNextRadius(), remote.getNextRadius(), kZoneTolerance );
 }
@@ -420,12 +420,12 @@ SW_TEST_CASE( BattleRoyaleDropTest, SkydiverStartsInTheRightStage )
     SW_EXPECT_TRUE( diver.isLanded() ); // 초기화 전
 
     diver.initialize( settings, sw::float3{ 0.0f, 149.0f, 0.0f }, 50.0f ); // 땅 위 99
-    SW_EXPECT_TRUE( diver.getStage() == sw::SkydiveStage::Parachute );
+    SW_EXPECT_TRUE( diver.getStage() == sw::SkydivePhase::Parachute );
     SW_EXPECT_FALSE( diver.tryOpenParachute() );
     diver.initialize( settings, sw::float3{ 0.0f, 150.0f, 0.0f }, 50.0f ); // 정확히 100
-    SW_EXPECT_TRUE( diver.getStage() == sw::SkydiveStage::Parachute );
+    SW_EXPECT_TRUE( diver.getStage() == sw::SkydivePhase::Parachute );
     diver.initialize( settings, sw::float3{ 0.0f, 151.0f, 0.0f }, 50.0f );
-    SW_EXPECT_TRUE( diver.getStage() == sw::SkydiveStage::FreeFall );
+    SW_EXPECT_TRUE( diver.getStage() == sw::SkydivePhase::FreeFall );
     SW_EXPECT_TRUE( diver.tryOpenParachute() );
     SW_EXPECT_FALSE( diver.tryOpenParachute() );
     diver.initialize( settings, sw::float3{ 0.0f, 50.0f, 0.0f }, 50.0f );
@@ -457,7 +457,7 @@ SW_TEST_CASE( BattleRoyaleDropTest, FallMatchesPrediction )
     SW_EXPECT_NEAR( 0.0f, diver.predictLanding( right )._y, kZoneTolerance );
 
     diver.update( 5.0f, right ); // 정확히 자동 펼침 높이
-    SW_EXPECT_TRUE( diver.getStage() == sw::SkydiveStage::Parachute );
+    SW_EXPECT_TRUE( diver.getStage() == sw::SkydivePhase::Parachute );
     diver.update( 1000.0f, right );
     SW_EXPECT_TRUE( diver.isLanded() );
     SW_EXPECT_NEAR( 360.0f, diver.getPosition()._x, kZoneTolerance );

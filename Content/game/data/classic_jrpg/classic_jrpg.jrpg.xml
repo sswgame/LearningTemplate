@@ -32,7 +32,7 @@
 	<!-- 패시브: 장신구(item)나 직업(class)이 주고, 단 채로(직업 것은 그 직업으로) battles 번 이기면 영구히 익혀 cost 만큼 예산(디렉터 _passiveBudget) 안에서 단다. -->
 	<Passive id="gale_chase" name="Gale Chase" effect="FollowUp" value="0.5" cost="3" battles="1" item="charm_gale"/>
 	<Passive id="kindled_start" name="Kindled Start" effect="BoostStart" value="1" cost="2" battles="2" class="wick_mage"/>
-	<!-- 잉걸현자가 되면 익히는 비급(JRPGParty::learnManual) — 초식은 쓸 때마다 숙련이 3 씩 오르고, 숙련 6 이면 둘째 초식이 열린다. 위력 · MP 는 슬라이스 시나리오의 수치(보스 두 라운드째에 쓰러짐)에 들지 않는다 -->
+	<!-- 잉걸현자가 되면 익히는 비급(JRPGParty::learnSkillBook) — 초식은 쓸 때마다 숙련이 3 씩 오르고, 숙련 6 이면 둘째 초식이 열린다. 위력 · MP 는 슬라이스 시나리오의 수치(보스 두 라운드째에 쓰러짐)에 들지 않는다 -->
 	<Manual id="ember_lore" name="Ember Lore">
 		<Stage proficiency="0" technique="ember_lash"/>
 		<Stage proficiency="6" technique="ember_burst"/>

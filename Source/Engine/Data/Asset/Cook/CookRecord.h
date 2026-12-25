@@ -130,14 +130,14 @@ namespace sw
     };
 
     /**
-     * @class DerivedDataCacheKey
-     * @brief 층 목록을 직접 받는 DDC 생성자의 열쇠입니다. 제품 코드는 `DerivedDataCache::open` 만 만들고, 테스트는 `KeyIssuer<DerivedDataCacheKey>` 를 물려받아 임시 폴더 층으로 만든다.
+     * @class DerivedDataCacheConstructKey
+     * @brief 층 목록을 직접 받는 DDC 생성자의 열쇠입니다. 제품 코드는 `DerivedDataCache::open` 만 만들고, 테스트는 `KeyIssuer<DerivedDataCacheConstructKey>` 를 물려받아 임시 폴더 층으로 만든다.
      */
-    class DerivedDataCacheKey : public PassKey
+    class DerivedDataCacheConstructKey : public PassKey
     {
         friend class DerivedDataCache;
-        friend class KeyIssuer<DerivedDataCacheKey>; // 테스트의 접근 형식
-        explicit DerivedDataCacheKey() = default;
+        friend class KeyIssuer<DerivedDataCacheConstructKey>; // 테스트의 접근 형식
+        explicit DerivedDataCacheConstructKey() = default;
     };
 
     /**
@@ -158,7 +158,7 @@ namespace sw
     public:
         /** @brief 항목 머리의 형식 글입니다. 형식을 바꾸면 올린다 — 옛 항목은 미스가 된다. */
         static constexpr string_view kEntryHeader{ "SWDDC 0" };
-        DerivedDataCache( vector<DerivedDataLayer> listLayer, const DerivedDataCacheKey& );
+        DerivedDataCache( vector<DerivedDataLayer> listLayer, const DerivedDataCacheConstructKey& );
         /**
          * @brief @p bucket 칸을 `Config/Dev/DevConfig.json:_derivedData` 의 층 목록으로 엽니다. 파일이 없거나 칸이 틀리면 오류입니다(폴백 없음).
          * @details 층은 `_root`(파생 데이터 루트 `ProcessRoots::_cache` 기준 폴더)나 `_rootEnvironment`(머신마다 다른 절대 경로를 담은 환경 변수) 중 하나를 쓴다.
@@ -185,7 +185,7 @@ namespace sw
         [[nodiscard]] bool readRecord( uint64 actionKey, CookRecord& outRecord ) const;
         /** @brief 동작 키의 기록을 쓰기 가능 층 모두에 씁니다. 하나라도 못 쓰면 false 입니다. */
         [[nodiscard]] bool writeRecord( uint64 actionKey, const CookRecord& record ) const;
-        /** @brief 항목 파일 @p path 를 검증합니다. Valid 면 @p outBytes 에 본문을, @p outPayloadHash 에 본문 해시(`ContentHash::computeBytes( outBytes )` 와 같은 값)를 담습니다. 로그를 남기지 않습니다. */
+        /** @brief 항목 파일 @p path 를 검증합니다. Valid 면 @p outBytes 에 본문을, @p outPayloadHash 에 본문 해시(`ContentHash::computeBytesHash( outBytes )` 와 같은 값)를 담습니다. 로그를 남기지 않습니다. */
         [[nodiscard]] static DerivedDataEntryState validateEntry( const AbsolutePath& path, string_view keyDescription, vector<uint8>& outBytes, uint64& outPayloadHash );
         /** @brief 층 @p layerIndex 의 키 파일 경로입니다. */
         [[nodiscard]] AbsolutePath      makePath( size_t layerIndex, uint64 key ) const;

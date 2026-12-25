@@ -106,7 +106,7 @@ namespace sw
     };
 
     /** @brief 방 사각형 걷기 한 번의 결과입니다(`AreaGraph::walk`). 포인터는 다음 읽기까지 유효합니다. */
-    struct AreaWalk
+    struct AreaWalkResult
     {
         float2          _position{ 0.0f, 0.0f };
         const AreaDef*  _pEntered{ nullptr }; ///< 이번에 넘어간 방(없으면 같은 방에 있다)
@@ -134,7 +134,7 @@ namespace sw
             { ".areas.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `AreaGraph.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType{ "AreaGraph", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AreaGraph", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         AreaGraph();
 
@@ -169,12 +169,12 @@ namespace sw
          * @brief 방 @p areaID 의 @p from 에서 @p delta 만큼 걷습니다. 사각형 밖의 자리가 지날 수 있는 이웃 방이면 넘어가고, 아니면 이 방 안에 멈춥니다(막은 연결이 있으면 답에 담는다).
          * @details 방은 변을 맞댄 사각형으로 놓는다. 넘어간 뒤의 탐색 상태(`enterArea`)는 부르는 쪽이 정한다.
          */
-        AreaWalk walk( const hashed_string& areaID, const float2& from, const float2& delta, const GameFlags& flags ) const;
+        AreaWalkResult walk( const hashed_string& areaID, const float2& from, const float2& delta, const GameFlags& flags ) const;
         /**
          * @brief 지금 지날 수 있는 연결만으로 가는 가장 짧은 길(지나는 연결 수)을 찾습니다.
          * @param outListArea 출발과 도착을 포함한 방 순서이다. 길이 없으면 비운다.
          */
-        [[nodiscard]] bool findPath( const hashed_string& fromID, const hashed_string& toID, const GameFlags& flags, vector<hashed_string>& outListArea ) const;
+        [[nodiscard]] bool tryGetPath( const hashed_string& fromID, const hashed_string& toID, const GameFlags& flags, vector<hashed_string>& outListArea ) const;
         /** @brief 방문한 방을 모든 방으로 나눈 비율(0..1)입니다. */
         float32 computeExplorationRatio() const;
 

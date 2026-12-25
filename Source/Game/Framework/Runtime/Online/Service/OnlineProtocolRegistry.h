@@ -189,7 +189,7 @@ namespace sw
          */
         template <typename TMethodTable, typename TMethodList, typename TPushList, typename TErrorBodyList>
         OnlineProtocolEntry( const utf8* pName, OnlineProtocolTable<TMethodTable, TMethodList, TPushList, TErrorBodyList>, SourceLocation site = SourceLocation::current() )
-            : OnlineProtocolEntry( pName, TMethodTable::kRangeBase, &computeMethodHash<typename TMethodTable::MethodName, typename TMethodTable::PushName>,
+            : OnlineProtocolEntry( pName, TMethodTable::kRangeBase, &computeMethodHash<typename TMethodTable::MethodID, typename TMethodTable::PushID>,
                                    &OnlineProtocolTable<TMethodTable, TMethodList, TPushList, TErrorBodyList>::computeMessageHash, site )
         {
         }

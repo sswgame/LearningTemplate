@@ -8,11 +8,11 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Data/Asset/AssetLoadScope.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/AssetLoadTable.h"
 #include "Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Asset/ScopedAssetLoad.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 #include "Engine/Rendering/Graphics/Mesh/IMeshDerivedCache.h"
@@ -81,7 +81,7 @@ namespace sw
     {
     }
 
-    shared_ptr<Mesh> MeshLoadOperation::createFromData( MeshAssetData&& data, AssetLoadScope& loadScope ) const
+    shared_ptr<Mesh> MeshLoadOperation::createFromData( MeshAssetData&& data, ScopedAssetLoad& loadScope ) const
     {
         loadScope.setBytes( data._listVertex.size() * sizeof( MeshVertex ) + data._listIndex.size() * sizeof( uint32 ) + data._listSkinVertex.size() * sizeof( MeshSkinVertex ) );
         shared_ptr<Mesh> loaded = Mesh::createFromAssetData( AssetID{ getPath() }, std::move( data ), _cpuAccess.load( std::memory_order_acquire ) );
@@ -102,8 +102,8 @@ namespace sw
         if ( loaded == nullptr )
         {
             // 읽기는 잠금 밖에서 한다(파일 IO).
-            MeshAssetData  data{};
-            AssetLoadScope loadScope( MeshCache::kAssetKindName, path );
+            MeshAssetData   data{};
+            ScopedAssetLoad loadScope( MeshCache::kAssetKindName, path );
             if ( MeshAssetFormat::loadFromAsset( AssetID{ path }, data ) )
                 loaded = createFromData( std::move( data ), loadScope );
         }
@@ -134,10 +134,10 @@ namespace sw
 
     MeshHandle MeshCache::request( string_view path, MeshCPUAccess cpuAccess )
     {
-        return requestWith( path, cpuAccess, ExecutionPlacement::Worker );
+        return requestWith( path, cpuAccess, TaskExecutionThread::Worker );
     }
 
-    MeshHandle MeshCache::requestWith( string_view path, MeshCPUAccess cpuAccess, ExecutionPlacement placement )
+    MeshHandle MeshCache::requestWith( string_view path, MeshCPUAccess cpuAccess, TaskExecutionThread placement )
     {
         MeshCache& cache = MeshCacheInternal::getCache();
         return MeshHandle{ cache._pState->_table.request( path, placement, cache.getCacheStats(), cpuAccess ) };
@@ -145,8 +145,8 @@ namespace sw
 
     shared_ptr<Mesh> MeshCache::acquire( string_view path, MeshCPUAccess cpuAccess )
     {
-        // 기다림이 계약이다 — 호출자(쿠킹 · 도구의 내비 수집 `NavMeshArrival::Wait` · 사본의 원본 · 에디터 도구)는 메시를 그 자리에서 쓴다. 기다리지 않을 곳은 `request` 핸들을 든다.
-        return requestWith( path, cpuAccess, ExecutionPlacement::CallingThread ).wait();
+        // 기다림이 계약이다 — 호출자(쿠킹 · 도구의 내비 수집 `NavPendingMeshPolicy::Wait` · 사본의 원본 · 에디터 도구)는 메시를 그 자리에서 쓴다. 기다리지 않을 곳은 `request` 핸들을 든다.
+        return requestWith( path, cpuAccess, TaskExecutionThread::CallingThread ).wait();
     }
 
     MeshHandle MeshCache::requestAssetPath( string_view meshID, MeshCPUAccess cpuAccess )

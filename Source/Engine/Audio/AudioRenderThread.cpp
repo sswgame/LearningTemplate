@@ -58,9 +58,9 @@ namespace sw
 
     void AudioRenderThread::read( float32* pOutput, uint32 frameCount )
     {
-        const RealtimeSection realtimeSection{ _realtimeViolations };
-        const uint32          sampleCount = frameCount * _channelCount;
-        const uint32          popped      = _pRing->pop( vector_reference<float32>( pOutput, sampleCount ) );
+        const ScopedRealtimeSection realtimeSection{ _realtimeViolations };
+        const uint32                sampleCount = frameCount * _channelCount;
+        const uint32                popped      = _pRing->pop( vector_reference<float32>( pOutput, sampleCount ) );
         if ( popped < sampleCount )
         {
             Memory::set( pOutput + popped, 0, static_cast<size_t>( sampleCount - popped ) * sizeof( float32 ) );

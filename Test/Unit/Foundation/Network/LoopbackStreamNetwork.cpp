@@ -61,7 +61,7 @@ namespace sw
             uint8 _side{ 0 };
         };
 
-        struct LoopbackStreamTransportInternal
+        struct LoopbackStreamNetworkTestInternal
         {
             static constexpr uint16 kFirstEphemeralPort = 40000;
         };
@@ -462,7 +462,7 @@ namespace sw
         : _state{ make_unique<State>() }
     {
         _state->_random.setSeed( seed );
-        _state->_nextEphemeralPort = LoopbackStreamTransportInternal::kFirstEphemeralPort;
+        _state->_nextEphemeralPort = LoopbackStreamNetworkTestInternal::kFirstEphemeralPort;
     }
 
     LoopbackStreamNetwork::~LoopbackStreamNetwork() = default;

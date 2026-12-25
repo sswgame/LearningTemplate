@@ -105,7 +105,7 @@ namespace sw
         bool isRenderPassOpen() const { return _bRenderPassOpen; }
         /**
          * @brief 열린 패스의 회전과 논리 크기입니다. 첫 컬러 대상이 주 스왑체인 백버퍼면 장치의 서피스 회전, 그 밖(텍스처 · 보조 창 스왑체인)은 Identity 입니다.
-         * @details 남이 연 패스에 그리는 쪽(에디터 ImGui — 렌더 스레드가 화면 대상으로 연다)이 대상을 몰라도 같은 판정(`IRHIDevice::findTargetTransform`)으로 돌린다.
+         * @details 남이 연 패스에 그리는 쪽(에디터 ImGui — 렌더 스레드가 화면 대상으로 연다)이 대상을 몰라도 같은 판정(`IRHIDevice::getTargetTransform`)으로 돌린다.
          *          논리 크기는 열린 패스의 크기에서 구한다. 그리는 쪽이 따로 들고 있는 크기(UI 스레드가 뜬 화면 크기)는 창 크기가 바뀐 프레임에 대상과 어긋난다.
          *          열린 패스가 없으면 Identity · 크기 0 입니다.
          */
@@ -138,9 +138,9 @@ namespace sw
         void dispatchCompute( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ ) final;
         void dispatchThreads( uint32 threadCountX, uint32 threadCountY, uint32 threadCountZ ) final;
         void dispatchIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset ) final;
-        void prepareTextureForShaderRead( RHITextureHandle texture ) final;
-        void prepareTextureForRenderTarget( RHITextureHandle texture ) final;
-        void prepareTextureForUnorderedAccess( RHITextureHandle texture ) final;
+        void transitionTextureToShaderRead( RHITextureHandle texture ) final;
+        void transitionTextureToRenderTarget( RHITextureHandle texture ) final;
+        void transitionTextureToUnorderedAccess( RHITextureHandle texture ) final;
         void transitionTextures( const RHITextureTransition* pTransition, uint32 count ) final;
         void blitTexture( RHITextureHandle sourceTexture, RHITextureHandle destinationTexture ) final;
         void transitionBuffer( RHIBufferHandle buffer, RHIBufferState newState ) final;
@@ -265,7 +265,7 @@ namespace sw
     private:
         // 컴퓨트 레지스터 번호 걸기 — 기반(`IRHIPassCommandList`)에서도 private 이다(`ComputeShaderBindings` 만 부른다)
         void bindComputeConstantBuffer( RHIBufferSRVIndex constantBufferIndex, uint32 slot ) final;
-        void bindComputeShaderResource( RHIBufferSRVIndex index, uint32 slot ) final;
+        void bindComputeStructuredBuffer( RHIBufferSRVIndex index, uint32 slot ) final;
         void bindComputeUAV( RHIUnorderedAccessIndex index, uint32 slot ) final;
 
         /** @brief 종류의 칸([@p firstSlot, @p endSlot) 안)에 겁니다. 칸이 범위 밖이면 @p pOperation 이름으로 알리고 버립니다. */

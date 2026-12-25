@@ -247,7 +247,7 @@ namespace sw
             _mapFace.erase( iter );
         }
 
-        bool findFaceMetrics( FontFaceID face, FontFaceMetrics& outMetrics ) const override
+        bool tryGetFaceMetrics( FontFaceID face, FontFaceMetrics& outMetrics ) const override
         {
             const FaceEntry* pEntry = findEntry( face );
             if ( pEntry == nullptr )
@@ -273,7 +273,7 @@ namespace sw
             return iter->second;
         }
 
-        bool findGlyphMetrics( FontFaceID face, uint32 glyphIndex, GlyphMetrics& outMetrics ) const override
+        bool tryGetGlyphMetrics( FontFaceID face, uint32 glyphIndex, GlyphMetrics& outMetrics ) const override
         {
             const FaceEntry* pEntry = findEntry( face );
             if ( pEntry == nullptr || glyphIndex >= pEntry->_glyphCount )

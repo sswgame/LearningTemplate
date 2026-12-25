@@ -248,10 +248,10 @@ SW_TEST_CASE( ItemWorkshopTest, SameSeedRollsSameResults )
 {
     ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemXML, "ItemWorkshopTest" ) );
-    const vector<EnhanceResult> first  = ItemWorkshopTestUtil::rollHalfChances( items, 77u );
-    const vector<EnhanceResult> second = ItemWorkshopTestUtil::rollHalfChances( items, 77u );
-    SW_REQUIRE_EQUAL( size_t( 4 ), first.size() );
-    SW_EXPECT_TRUE( first == second );
+    const vector<EnhanceResult> listFirst  = ItemWorkshopTestUtil::rollHalfChances( items, 77u );
+    const vector<EnhanceResult> listSecond = ItemWorkshopTestUtil::rollHalfChances( items, 77u );
+    SW_REQUIRE_EQUAL( size_t( 4 ), listFirst.size() );
+    SW_EXPECT_TRUE( listFirst == listSecond );
 }
 
 /** @brief [ItemWorkshopTest] 어빌리티 칸은 같은 종류만 받고, 찬 칸에 끼우면 있던 것이 가방으로 돌아오며, 빼면 돌려받는다 */

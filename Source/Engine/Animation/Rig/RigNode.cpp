@@ -165,7 +165,7 @@ namespace sw
         return true;
     }
 
-    bool RigBindContext::findTarget( const hashed_string& name, uint32& outTarget ) const
+    bool RigBindContext::tryGetTarget( const hashed_string& name, uint32& outTarget ) const
     {
         const optional<uint32> targetIndex = ( _pInstance != nullptr ) ? _pInstance->findTargetIndex( name ) : optional<uint32>{};
         if ( targetIndex.has_value() == false )

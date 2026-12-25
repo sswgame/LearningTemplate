@@ -79,14 +79,14 @@ namespace sw
 
     void BattleRoyaleZone::update( float32 deltaTime )
     {
-        while ( deltaTime > 0.0f && _stage != BattleRoyaleZoneStage::Final )
+        while ( deltaTime > 0.0f && _stage != BattleRoyaleZonePhase::Final )
         {
             // 이 단계에 남은 만큼만 흘려 늦음을 남기지 않는다. 남은 걸음은 다음 단계가 받는다.
             const float32 used = MathUtil::min( deltaTime, _stageRemaining.getRemaining() );
             (void)_stageRemaining.update( GameSeconds{ used } );
             deltaTime -= used;
             const BattleRoyaleZonePhaseDef* pPhase = findPhase();
-            if ( _stage == BattleRoyaleZoneStage::Shrinking && pPhase != nullptr )
+            if ( _stage == BattleRoyaleZonePhase::Shrinking && pPhase != nullptr )
             {
                 const float32 ratio = pPhase->_shrinkTime > Duration::zero() ? _stageRemaining.getProgress( pPhase->_shrinkTime ) : 1.0f;
                 _center             = float2::lerp( _fromCenter, _nextCenter, ratio );
@@ -94,9 +94,9 @@ namespace sw
             }
             if ( _stageRemaining.isActive() )
                 break;
-            if ( _stage == BattleRoyaleZoneStage::Waiting )
+            if ( _stage == BattleRoyaleZonePhase::Waiting )
             {
-                _stage = BattleRoyaleZoneStage::Shrinking;
+                _stage = BattleRoyaleZonePhase::Shrinking;
                 _stageRemaining.start( pPhase != nullptr ? pPhase->_shrinkTime : Duration::zero() );
                 _fromCenter = _center;
                 _fromRadius = _radius;
@@ -156,7 +156,7 @@ namespace sw
 
     void BattleRoyaleZone::pollEvents( vector<BattleRoyaleZoneEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     bool BattleRoyaleZone::writeState( BitWriter& writer ) const
@@ -188,7 +188,7 @@ namespace sw
         _phaseIndex = phaseIndex;
         if ( phaseIndex >= static_cast<int32>( _settings._listPhase.size() ) )
         {
-            _stage = BattleRoyaleZoneStage::Final;
+            _stage = BattleRoyaleZonePhase::Final;
             _stageRemaining.clear();
             _nextCenter = _center;
             _nextRadius = _radius;
@@ -198,7 +198,7 @@ namespace sw
         const BattleRoyaleZonePhaseDef& phase = _settings._listPhase[static_cast<size_t>( phaseIndex )];
         _nextRadius                           = _radius * phase._radiusRatio;
         (void)pickAllowedCenter( _random, _radius - _nextRadius, _nextRadius, _nextCenter ); // 못 찾으면 지금 중심에 머문다
-        _stage = BattleRoyaleZoneStage::Waiting;
+        _stage = BattleRoyaleZonePhase::Waiting;
         _stageRemaining.start( phase._waitTime );
         pushEvent( BattleRoyaleZoneEvent::Kind::NextZoneRevealed );
     }
@@ -209,7 +209,7 @@ namespace sw
         // 음수 남은 시간은 `update` 의 시간을 늘린다. NaN 은 두 비교에 모두 거짓이라 걸리고, 무한대는 위 경계에 걸린다.
         const float32 remaining       = _stageRemaining._remaining;
         const bool    bRemainingValid = 0.0f <= remaining && remaining <= BattleRoyaleZoneInternal::kMaxStageRemainingSeconds;
-        return bRemainingValid && _phaseIndex <= phaseCount && ( _stage == BattleRoyaleZoneStage::Final || _phaseIndex < phaseCount );
+        return bRemainingValid && _phaseIndex <= phaseCount && ( _stage == BattleRoyaleZonePhase::Final || _phaseIndex < phaseCount );
     }
 
     const BattleRoyaleZonePhaseDef* BattleRoyaleZone::findPhase() const
@@ -222,8 +222,8 @@ namespace sw
         BattleRoyaleZoneEvent event;
         event._kind   = kind;
         event._phase  = _phaseIndex;
-        event._center = _stage == BattleRoyaleZoneStage::Waiting ? _nextCenter : _center;
-        event._radius = _stage == BattleRoyaleZoneStage::Waiting ? _nextRadius : _radius;
+        event._center = _stage == BattleRoyaleZonePhase::Waiting ? _nextCenter : _center;
+        event._radius = _stage == BattleRoyaleZonePhase::Waiting ? _nextRadius : _radius;
         _eventBuffer.push( event );
     }
 } // namespace sw

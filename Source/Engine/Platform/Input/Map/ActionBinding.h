@@ -1,7 +1,7 @@
 /**
  * @file ActionBinding.h
  * @brief 입력 맵의 스키마 형식입니다. 액션 값 타입 · 바인딩 종류 · 트리거 · 페이즈 · 스틱 · 레이어 정의 · 액션 핸들 · 바인딩 하나(`ActionBinding`) · 가상 조이스틱 축 계산.
- * @details `InputMap.h` 에서 뗐다 — 발화 규칙(`InputTriggerRules`) · 리매핑 · 글리프처럼 맵 본체 없이 바인딩만 보는 쪽이 맵 전체를 include 하지 않게 한다.
+ * @details `InputMap.h` 에서 뗐다 — 발화 규칙(`InputTriggerEvaluator`) · 리매핑 · 글리프처럼 맵 본체 없이 바인딩만 보는 쪽이 맵 전체를 include 하지 않게 한다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -109,7 +109,7 @@ namespace sw
          * @details 조합 키 · 단축키 · 2D 합성은 키보드 키만, 가상 조이스틱은 마우스 버튼만 받는다. 파일 형식이 그 슬롯을 키 · 마우스 버튼 이름으로 적으므로
          *          리바인드가 패드 버튼을 넣으면 저장이 엉뚱한 키로 바뀐다. 리바인드와 저장(`InputMapXML`)이 이 판정 하나를 쓴다.
          */
-        [[nodiscard]] static bool canHoldSlot( BindingKind kind, const InputSlot& slot );
+        [[nodiscard]] static bool canHoldSlot( BindingKind kind, const InputKey& slot );
         /**
          * @brief 이번 프레임의 이동량을 내는 종류(마우스 이동, 휠)인지 묻습니다.
          * @details 이동량은 [-1, 1] 로 묶지 않고, 액션 값 단계의 전역 축 반전(`InputAccessibilitySettings::_bInvertX/Y`)도 걸지 않는다.
@@ -258,7 +258,7 @@ namespace sw
         uint8            _deviceIndex{ 0 };
         uint8            _modifierMask{ 0 }; /**< ModifierKey::Ctrl | Shift | Alt | Super */
         hashed_string    _holdAction{};      /**< GamepadGyro2D: 조준 중을 판정할 액션 */
-        InputSlot        _arrSlot[4]{};      /**< SingleSlot[0], Axis1D[0=Neg,1=Pos], Vector2D[0=Up,1=Down,2=Left,3=Right], Chord[0=Mod,1=Trig] */
+        InputKey         _arrSlot[4]{};      /**< SingleSlot[0], Axis1D[0=Neg,1=Pos], Vector2D[0=Up,1=Down,2=Left,3=Right], Chord[0=Mod,1=Trig] */
         GamepadStick     _stick{ GamepadStick::Left };
         GamepadStickAxis _stickAxis{ GamepadStickAxis::Both }; /**< GamepadStick2D: 내는 성분. X · Y 면 그 성분이 1D 값(x)이다. */
         float32          _deadzone{ 0.0f };                    /**< Vector2DComposite · VirtualJoystick2D 의 안쪽 데드존. 스틱은 `_stickDeadzone` 이다. */
@@ -273,7 +273,7 @@ namespace sw
         uint8         _bNegate           : 1;
         mutable uint8 _bJoystickAnchored : 1; /**< VirtualJoystick2D 전용입니다. 드래그 중이라 앵커가 잡혀 있는지 나타냅니다. */
         /**
-         * @brief 이 바인딩의 발화 시간(초)입니다. 0 이면 엔진 입력 설정의 값을 씁니다(`InputTriggerRules::getEffectiveTriggerTime`).
+         * @brief 이 바인딩의 발화 시간(초)입니다. 0 이면 엔진 입력 설정의 값을 씁니다(`InputTriggerEvaluator::getEffectiveTriggerTime`).
          * @details Hold · HoldAndRelease 는 누를 시간, Tap 은 떼야 할 최대 시간, Pulse 는 반복 간격, DoubleTap 은 두 누름 사이 최대 간격이다.
          *          언리얼 Enhanced Input 의 트리거마다 시간(Hold Time Threshold · Tap Release Time Threshold · Pulse Interval),
          *          유니티 Input System 의 Interaction 마다 duration 에 해당한다. 같은 맵에서 짧은 차지와 긴 차지를 함께 쓸 수 있다.
@@ -360,7 +360,7 @@ namespace sw
         }
 
         /** @brief 원형 데드존입니다. 방향은 두고 크기만 `shapeMagnitude` 로 바꿉니다. */
-        static float2 applyRadial( float2 value, float32 inner, float32 outer, float32 exponent ) noexcept
+        static float2 applyRadialDeadzone( float2 value, float32 inner, float32 outer, float32 exponent ) noexcept
         {
             const float32 magnitude = MathUtil::sqrt( value._x * value._x + value._y * value._y );
             if ( magnitude <= inner || magnitude < MathUtil::kLooseEpsilon )
@@ -386,7 +386,7 @@ namespace sw
             const float32 effectiveRadius = radius > MathUtil::kLooseEpsilon ? radius : kFallbackRadius;
             const float2  offset{ ( currentPosition._x - anchor._x ) / effectiveRadius, ( currentPosition._y - anchor._y ) / effectiveRadius };
             const float32 maxRadius = ( outerDeadzone > deadzone ) ? outerDeadzone : 1.0f;
-            return StickDeadzone::applyRadial( offset, deadzone, maxRadius, 1.0f );
+            return StickDeadzone::applyRadialDeadzone( offset, deadzone, maxRadius, 1.0f );
         }
     };
 } // namespace sw

@@ -23,14 +23,14 @@
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthBodyComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthCorpseComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthObserverComponent.h"
 
 namespace sw
 {
     namespace
     {
-        struct CinematicActionDemoInternal
+        struct CinematicActionDemoComponentInternal
         {
             static constexpr FormatDesc  kStateFormat{ "FDCA", 1 };
             static constexpr float32     kHandHeight       = 1.0f;
@@ -81,8 +81,8 @@ namespace sw
         , _listHaptic{}
         , _pCrafter{}
         , _weapon{}
-        , _barkBoard{}
-        , _listenSense{}
+        , _barkState{}
+        , _listenMode{}
         , _gadget{}
         , _microphone{}
         , _breathDetector{}
@@ -115,11 +115,11 @@ namespace sw
                 return false;
             _listHaptic.push_back( pEffect );
         }
-        _pCrafter    = make_unique<Crafter>( *_pRecipes );
-        _weapon      = ReturningWeapon{};
-        _barkBoard   = BarkBoard{};
-        _listenSense = ListenSense{};
-        _gadget      = GadgetSlot{};
+        _pCrafter   = make_unique<Crafter>( *_pRecipes );
+        _weapon     = ReturningWeapon{};
+        _barkState  = BarkState{};
+        _listenMode = ListenMode{};
+        _gadget     = GadgetSlot{};
         _listHealth.assign( _listEnemyName.size(), _enemyHealth );
         _listAlerted.assign( _listEnemyName.size(), SW_FALSE );
         _listBodySeen.assign( _listEnemyName.size(), SW_FALSE );
@@ -146,11 +146,11 @@ namespace sw
             return;
         stockBag();
         updateJet( frameTime, *pPlayer );
-        const float3 position = CinematicActionDemoInternal::readPosition( pPlayer );
+        const float3 position = CinematicActionDemoComponentInternal::readPosition( pPlayer );
         _rage.update( frameTime );
         _bEnraged = _rage.isActive();
-        _barkBoard.advance( frameTime );
-        updateWeapon( frameTime, position + float3{ 0.0f, CinematicActionDemoInternal::kHandHeight, 0.0f } );
+        _barkState.advance( frameTime );
+        updateWeapon( frameTime, position + float3{ 0.0f, CinematicActionDemoComponentInternal::kHandHeight, 0.0f } );
         updateEnemies();
         updateListen( frameTime, position );
         updateCompanion( frameTime, position );
@@ -181,10 +181,10 @@ namespace sw
         const GameObject* pTarget = findByName( targetName );
         if ( pPlayer == nullptr || pTarget == nullptr )
             return false;
-        const float3 hand  = CinematicActionDemoInternal::readPosition( pPlayer );
-        const float3 goal  = CinematicActionDemoInternal::readPosition( pTarget );
+        const float3 hand  = CinematicActionDemoComponentInternal::readPosition( pPlayer );
+        const float3 goal  = CinematicActionDemoComponentInternal::readPosition( pTarget );
         const float3 aim   = goal - hand;
-        const bool   bDone = _weapon.throwFrom( hand + float3{ 0.0f, CinematicActionDemoInternal::kHandHeight, 0.0f }, aim );
+        const bool   bDone = _weapon.throwFrom( hand + float3{ 0.0f, CinematicActionDemoComponentInternal::kHandHeight, 0.0f }, aim );
         if ( bDone )
             touch( "wood" );
         return bDone;
@@ -193,7 +193,7 @@ namespace sw
     bool CinematicActionDemoComponent::recallWeapon()
     {
         const GameObject* pPlayer = findByName( _playerName );
-        const float3      hand    = CinematicActionDemoInternal::readPosition( pPlayer ) + float3{ 0.0f, CinematicActionDemoInternal::kHandHeight, 0.0f };
+        const float3      hand    = CinematicActionDemoComponentInternal::readPosition( pPlayer ) + float3{ 0.0f, CinematicActionDemoComponentInternal::kHandHeight, 0.0f };
         return pPlayer != nullptr && _weapon.recall( _weaponRules, hand );
     }
 
@@ -205,8 +205,8 @@ namespace sw
             if ( _listHealth[index] <= 0.0f )
                 continue;
             ReturningWeaponTarget target;
-            target._position = CinematicActionDemoInternal::readPosition( findByName( _listEnemyName[index] ) ) + float3{ 0.0f, CinematicActionDemoInternal::kHandHeight, 0.0f };
-            target._radius   = CinematicActionDemoInternal::kEnemyRadius;
+            target._position = CinematicActionDemoComponentInternal::readPosition( findByName( _listEnemyName[index] ) ) + float3{ 0.0f, CinematicActionDemoComponentInternal::kHandHeight, 0.0f };
+            target._radius   = CinematicActionDemoComponentInternal::kEnemyRadius;
             target._id       = static_cast<uint32>( index );
             listTarget.push_back( target );
         }
@@ -214,8 +214,8 @@ namespace sw
         if ( pBarrel != nullptr )
         {
             ReturningWeaponTarget target;
-            target._position = CinematicActionDemoInternal::readPosition( pBarrel ) + float3{ 0.0f, CinematicActionDemoInternal::kHandHeight, 0.0f };
-            target._radius   = CinematicActionDemoInternal::kEnemyRadius;
+            target._position = CinematicActionDemoComponentInternal::readPosition( pBarrel ) + float3{ 0.0f, CinematicActionDemoComponentInternal::kHandHeight, 0.0f };
+            target._radius   = CinematicActionDemoComponentInternal::kEnemyRadius;
             target._id       = static_cast<uint32>( _listEnemyName.size() );
             listTarget.push_back( target );
         }
@@ -231,7 +231,7 @@ namespace sw
                 if ( pBarrel != nullptr )
                 {
                     static const hashed_string kDamageSource{ "Weapon" };
-                    GimmickUtil::applyDamage( *pBarrel, &getOwner(), kDamageSource, CinematicActionDemoInternal::kBarrelDamage );
+                    GimmickUtil::applyDamage( *pBarrel, &getOwner(), kDamageSource, CinematicActionDemoComponentInternal::kBarrelDamage );
                 }
                 touch( "metal" );
                 continue;
@@ -295,8 +295,8 @@ namespace sw
         const GameObject* pPlayer = findByName( _playerName );
         if ( index >= _listHealth.size() || pPlayer == nullptr )
             return false;
-        const float3  enemy    = CinematicActionDemoInternal::readPosition( findByName( enemyName ) );
-        const float32 distance = float3::getDistance( CinematicActionDemoInternal::readPosition( pPlayer ), enemy );
+        const float3  enemy    = CinematicActionDemoComponentInternal::readPosition( findByName( enemyName ) );
+        const float32 distance = float3::getDistance( CinematicActionDemoComponentInternal::readPosition( pPlayer ), enemy );
         const float32 ratio    = _listHealth[index] / _enemyHealth;
         if ( _finisherRule.canFinish( ratio, _listStaggered[index] == SW_TRUE, distance ) == false )
             return false;
@@ -307,7 +307,7 @@ namespace sw
         speak( "finisher" );
         touch( "flesh" );
         showFinisherCamera( true );
-        _finisherShot.start( CinematicActionDemoInternal::kFinisherShotTime );
+        _finisherShot.start( CinematicActionDemoComponentInternal::kFinisherShotTime );
         return true;
     }
 
@@ -337,12 +337,12 @@ namespace sw
             if ( pEnemy == nullptr )
                 continue;
             const StealthObserverComponent* pObserver = pEnemy->getComponent<StealthObserverComponent>();
-            const bool                      bAlerted  = pObserver != nullptr && pObserver->getAwareness()._stage == AwarenessStage::Alerted;
+            const bool                      bAlerted  = pObserver != nullptr && pObserver->getAwareness()._stage == AwarenessLevel::Alerted;
             if ( bAlerted && _listAlerted[index] == SW_FALSE )
                 speak( "enemy_alert" );
-            _listAlerted[index]               = bAlerted ? SW_TRUE : SW_FALSE;
-            const StealthBodyComponent* pBody = pEnemy->getComponent<StealthBodyComponent>();
-            const bool                  bSeen = pBody != nullptr && pBody->isFound();
+            _listAlerted[index]                 = bAlerted ? SW_TRUE : SW_FALSE;
+            const StealthCorpseComponent* pBody = pEnemy->getComponent<StealthCorpseComponent>();
+            const bool                    bSeen = pBody != nullptr && pBody->isFound();
             if ( bSeen && _listBodySeen[index] == SW_FALSE )
                 speak( "enemy_body" );
             _listBodySeen[index] = bSeen ? SW_TRUE : SW_FALSE;
@@ -351,25 +351,25 @@ namespace sw
 
     void CinematicActionDemoComponent::updateListen( GameSeconds frameTime, const float3& listener )
     {
-        vector<ListenSource> listSource;
+        vector<ListenModeSource> listSource;
         for ( size_t index = 0; index < _listEnemyName.size(); ++index )
         {
             const GameObject*                pEnemy  = findByName( _listEnemyName[index] );
             const AIStimulusSourceComponent* pSource = pEnemy != nullptr ? pEnemy->getComponent<AIStimulusSourceComponent>() : nullptr;
             if ( pSource == nullptr || _listHealth[index] <= 0.0f )
                 continue;
-            ListenSource source;
-            source._position    = CinematicActionDemoInternal::readPosition( pEnemy );
+            ListenModeSource source;
+            source._position    = CinematicActionDemoComponentInternal::readPosition( pEnemy );
             source._noiseRadius = pSource->getNoiseRadius();
             source._id          = static_cast<uint32>( index );
             listSource.push_back( source );
         }
-        const bool     bWasFocused = _listenSense.isFocused();
+        const bool     bWasFocused = _listenMode.isFocused();
         vector<uint32> listHeard;
-        _listenSense.update( _listenRules, frameTime, _bListenHeld == SW_TRUE, listener, listSource, listHeard );
+        _listenMode.update( _listenModeRules, frameTime, _bListenHeld == SW_TRUE, listener, listSource, listHeard );
         _heardCount = static_cast<int32>( listHeard.size() );
         // 관찰자의 단계 외곽선과 겹치지 않게 듣는 동안과 끝나는 걸음에만 쓴다
-        if ( _listenSense.isFocused() == false && bWasFocused == false )
+        if ( _listenMode.isFocused() == false && bWasFocused == false )
             return;
         for ( size_t index = 0; index < _listEnemyName.size(); ++index )
         {
@@ -377,7 +377,7 @@ namespace sw
             if ( pEnemy == nullptr )
                 continue;
             const bool bHeard = VectorUtil::contains( listHeard, static_cast<uint32>( index ) );
-            CinematicActionDemoInternal::highlight( *pEnemy, bHeard ? InstanceHighlightStyle::Outline : InstanceHighlightStyle::None );
+            CinematicActionDemoComponentInternal::highlight( *pEnemy, bHeard ? InstanceHighlightStyle::Outline : InstanceHighlightStyle::None );
         }
     }
 
@@ -386,22 +386,22 @@ namespace sw
         GameObject* pCompanion = findByName( _companionName );
         if ( pCompanion == nullptr )
             return;
-        const float32     step           = CinematicActionDemoInternal::kWalkSpeed * frameTime.count();
+        const float32     step           = CinematicActionDemoComponentInternal::kWalkSpeed * frameTime.count();
         const GameObject* pLever         = findByName( _leverName );
-        const float3      from           = CinematicActionDemoInternal::readPosition( pCompanion );
+        const float3      from           = CinematicActionDemoComponentInternal::readPosition( pCompanion );
         const bool        bPuzzlePending = _bPuzzleOrdered == SW_TRUE && _bPuzzleSolved == false;
         if ( bPuzzlePending && pLever != nullptr )
         {
-            const float3 lever = CinematicActionDemoInternal::readPosition( pLever );
-            CinematicActionDemoInternal::walk( *pCompanion, lever, step );
-            if ( float3::getDistance( from, lever ) > CinematicActionDemoInternal::kArriveDistance )
+            const float3 lever = CinematicActionDemoComponentInternal::readPosition( pLever );
+            CinematicActionDemoComponentInternal::walk( *pCompanion, lever, step );
+            if ( float3::getDistance( from, lever ) > CinematicActionDemoComponentInternal::kArriveDistance )
                 return;
             _bPuzzleSolved = true;
             speak( "puzzle_solved" );
             return;
         }
-        if ( float3::getDistance( from, playerPosition ) > CinematicActionDemoInternal::kFollowDistance )
-            CinematicActionDemoInternal::walk( *pCompanion, playerPosition, step );
+        if ( float3::getDistance( from, playerPosition ) > CinematicActionDemoComponentInternal::kFollowDistance )
+            CinematicActionDemoComponentInternal::walk( *pCompanion, playerPosition, step );
     }
 
     bool CinematicActionDemoComponent::equip( const hashed_string& gadgetName )
@@ -431,7 +431,7 @@ namespace sw
         const float32 lift      = _gadget.updateJet( _gadgetRules, frameTime, _bJetHeld == SW_TRUE, bGrounded );
         if ( lift <= 0.0f && bGrounded )
             return;
-        const float32 rise = lift > 0.0f ? lift : -CinematicActionDemoInternal::kFallSpeed;
+        const float32 rise = lift > 0.0f ? lift : -CinematicActionDemoComponentInternal::kFallSpeed;
         position._y        = MathUtil::max( _groundHeight, position._y + rise * frameTime.count() );
         pScene->setWorldPosition( position );
     }
@@ -442,7 +442,7 @@ namespace sw
         const GameObject* pPlayer = findByName( _playerName );
         if ( index >= _listHealth.size() || pPlayer == nullptr )
             return false;
-        const float32 distance = float3::getDistance( CinematicActionDemoInternal::readPosition( pPlayer ), CinematicActionDemoInternal::readPosition( findByName( enemyName ) ) );
+        const float32 distance = float3::getDistance( CinematicActionDemoComponentInternal::readPosition( pPlayer ), CinematicActionDemoComponentInternal::readPosition( findByName( enemyName ) ) );
         if ( _gadget.punch( _gadgetRules, distance ) == false )
             return false;
         damageEnemy( index, _gadgetRules._armDamage );
@@ -457,7 +457,7 @@ namespace sw
         for ( const hashed_string& name : _listCollectibleName )
         {
             GameObject* pItem = findByName( name );
-            const bool  bNear = pItem != nullptr && float3::getDistance( CinematicActionDemoInternal::readPosition( pItem ), playerPosition ) <= CinematicActionDemoInternal::kPickupDistance;
+            const bool  bNear = pItem != nullptr && float3::getDistance( CinematicActionDemoComponentInternal::readPosition( pItem ), playerPosition ) <= CinematicActionDemoComponentInternal::kPickupDistance;
             if ( bNear == false || _collected.add( name ) == false )
                 continue;
             pItem->setActive( false );
@@ -487,9 +487,9 @@ namespace sw
         const bool          bBusy   = _upgrading.isActive() || _weapon.getPhase() != ReturningWeaponPhase::Held;
         if ( bReady == false || bBusy )
             return false;
-        const float32 distance = float3::getDistance( CinematicActionDemoInternal::readPosition( pPlayer ), CinematicActionDemoInternal::readPosition( pBench ) );
-        const bool    bAtBench = distance <= CinematicActionDemoInternal::kBenchDistance;
-        if ( bAtBench == false || _pCrafter->evaluate( recipeID, pBag->requireInventory(), hashed_string{ CinematicActionDemoInternal::kStation }, 1 ) != CraftResult::Ok )
+        const float32 distance = float3::getDistance( CinematicActionDemoComponentInternal::readPosition( pPlayer ), CinematicActionDemoComponentInternal::readPosition( pBench ) );
+        const bool    bAtBench = distance <= CinematicActionDemoComponentInternal::kBenchDistance;
+        if ( bAtBench == false || _pCrafter->evaluate( recipeID, pBag->requireInventory(), hashed_string{ CinematicActionDemoComponentInternal::kStation }, 1 ) != CraftResult::Ok )
             return false;
         _upgradeRecipeID = recipeID;
         _upgrading.start( _upgradeTime );
@@ -506,15 +506,15 @@ namespace sw
         const GameObject* pBench  = findByName( _workbenchName );
         if ( pScene != nullptr && pBench != nullptr )
         {
-            pScene->setWorldPosition( CinematicActionDemoInternal::readPosition( pBench ) + float3{ 0.0f, CinematicActionDemoInternal::kHandHeight, 0.0f } );
+            pScene->setWorldPosition( CinematicActionDemoComponentInternal::readPosition( pBench ) + float3{ 0.0f, CinematicActionDemoComponentInternal::kHandHeight, 0.0f } );
             float3 rotation = pScene->getLocalRotation();
-            rotation._y += CinematicActionDemoInternal::kUpgradeSpinSpeed * frameTime.count();
+            rotation._y += CinematicActionDemoComponentInternal::kUpgradeSpinSpeed * frameTime.count();
             pScene->setLocalRotation( rotation );
         }
         if ( _upgrading.update( frameTime ) == false )
             return;
         InventoryComponent* pBag = findPlayerBag();
-        if ( pBag == nullptr || _pCrafter->craft( _upgradeRecipeID, pBag->requireInventory(), hashed_string{ CinematicActionDemoInternal::kStation }, 1 ) != CraftResult::Ok )
+        if ( pBag == nullptr || _pCrafter->craft( _upgradeRecipeID, pBag->requireInventory(), hashed_string{ CinematicActionDemoComponentInternal::kStation }, 1 ) != CraftResult::Ok )
             return;
         ++_modCount;
         touch( "metal" );
@@ -553,12 +553,12 @@ namespace sw
 
     void CinematicActionDemoComponent::applyBreathWind( GameObjectManager& manager ) const
     {
-        GimmickUtil::publishBlast( manager, _breathPosition, CinematicActionDemoInternal::kBreathRadius, _breathWindSpeed );
+        GimmickUtil::publishBlast( manager, _breathPosition, CinematicActionDemoComponentInternal::kBreathRadius, _breathWindSpeed );
     }
 
     void CinematicActionDemoComponent::speak( const utf8* pEventName )
     {
-        const BarkLineDef* pLine = _barkBoard.request( _listBarkLine, hashed_string{ pEventName } );
+        const BarkLineDef* pLine = _barkState.request( _listBarkLine, hashed_string{ pEventName } );
         if ( pLine == nullptr )
             return;
         _lineID = pLine->_lineID;
@@ -597,7 +597,7 @@ namespace sw
 
     void CinematicActionDemoComponent::serializeGameState( StateIO& io )
     {
-        io.header( CinematicActionDemoInternal::kStateFormat );
+        io.header( CinematicActionDemoComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
         // shortcut: 적 체력만 싣고 날던 무기 · 대사 대기 · 손질 중은 다시 연 판의 처음 값이다, 이 시연을 저장 대상으로 올릴 때 규칙 객체마다 상태 코덱을 단다

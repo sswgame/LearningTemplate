@@ -14,7 +14,7 @@ namespace sw
 {
     namespace
     {
-        struct PhysicsDebugDrawInternal
+        struct IPhysicsDebugRendererInternal
         {
             static constexpr uint32 kCircleSegmentCount = 16;
 
@@ -30,11 +30,11 @@ namespace sw
             static void drawCircle( IPhysicsDebugRenderer& renderer, const RigidTransform& frame, const float3& center, const float3& axisA, const float3& axisB,
                                     float32 radius, const float4& color )
             {
-                float3 previous = frame.apply( center + axisA * radius );
+                float3 previous = frame.transformPosition( center + axisA * radius );
                 for ( uint32 segment = 1; segment <= kCircleSegmentCount; ++segment )
                 {
                     const float32 angle   = 2.0f * MathUtil::kPi * static_cast<float32>( segment ) / static_cast<float32>( kCircleSegmentCount );
-                    const float3  current = frame.apply( center + axisA * ( MathUtil::cos( angle ) * radius ) + axisB * ( MathUtil::sin( angle ) * radius ) );
+                    const float3  current = frame.transformPosition( center + axisA * ( MathUtil::cos( angle ) * radius ) + axisB * ( MathUtil::sin( angle ) * radius ) );
                     renderer.drawLine( previous, current, color );
                     previous = current;
                 }
@@ -47,7 +47,7 @@ namespace sw
                 {
                     const float3 local{ ( cornerIndex & 1u ) != 0 ? half._x : -half._x, ( cornerIndex & 2u ) != 0 ? half._y : -half._y,
                                         ( cornerIndex & 4u ) != 0 ? half._z : -half._z };
-                    arrCorner[cornerIndex] = frame.apply( local );
+                    arrCorner[cornerIndex] = frame.transformPosition( local );
                 }
                 for ( uint32 cornerIndex = 0; cornerIndex < 8; ++cornerIndex )
                 {
@@ -84,12 +84,12 @@ namespace sw
 
     void IPhysicsDebugRenderer::drawBody( IPhysicsDebugRenderer& renderer, const IPhysicsScene3D& scene, PhysicsBodyHandle body )
     {
-        PhysicsDebugDrawInternal::drawSceneBody<PhysicsDimension3D>( renderer, scene, body );
+        IPhysicsDebugRendererInternal::drawSceneBody<PhysicsDimension3D>( renderer, scene, body );
     }
 
     void IPhysicsDebugRenderer::drawBody( IPhysicsDebugRenderer& renderer, const IPhysicsScene2D& scene, PhysicsBodyHandle body )
     {
-        PhysicsDebugDrawInternal::drawSceneBody<PhysicsDimension2D>( renderer, scene, body );
+        IPhysicsDebugRendererInternal::drawSceneBody<PhysicsDimension2D>( renderer, scene, body );
     }
 
     float4 IPhysicsDebugRenderer::getBodyColor( uint8 bodyType, bool bSleeping, bool bTrigger )
@@ -109,7 +109,7 @@ namespace sw
     void IPhysicsDebugRenderer::drawShape3D( IPhysicsDebugRenderer& renderer, const PhysicsShapeDesc3D& shape, const float3& bodyPosition,
                                              const quaternion& bodyRotation, const float4& color )
     {
-        const RigidTransform frame = PhysicsDebugDrawInternal::makeShapeFrame( shape, bodyPosition, bodyRotation );
+        const RigidTransform frame = IPhysicsDebugRendererInternal::makeShapeFrame( shape, bodyPosition, bodyRotation );
         const float3         axisX{ 1.0f, 0.0f, 0.0f };
         const float3         axisY{ 0.0f, 1.0f, 0.0f };
         const float3         axisZ{ 0.0f, 0.0f, 1.0f };
@@ -117,30 +117,30 @@ namespace sw
         {
             case PhysicsShapeType3D::Box:
             {
-                PhysicsDebugDrawInternal::drawBox( renderer, frame, shape._halfExtents, color );
+                IPhysicsDebugRendererInternal::drawBox( renderer, frame, shape._halfExtents, color );
                 break;
             }
             case PhysicsShapeType3D::Sphere:
             {
-                PhysicsDebugDrawInternal::drawCircle( renderer, frame, float3{}, axisX, axisY, shape._radius, color );
-                PhysicsDebugDrawInternal::drawCircle( renderer, frame, float3{}, axisY, axisZ, shape._radius, color );
-                PhysicsDebugDrawInternal::drawCircle( renderer, frame, float3{}, axisX, axisZ, shape._radius, color );
+                IPhysicsDebugRendererInternal::drawCircle( renderer, frame, float3{}, axisX, axisY, shape._radius, color );
+                IPhysicsDebugRendererInternal::drawCircle( renderer, frame, float3{}, axisY, axisZ, shape._radius, color );
+                IPhysicsDebugRendererInternal::drawCircle( renderer, frame, float3{}, axisX, axisZ, shape._radius, color );
                 break;
             }
             case PhysicsShapeType3D::Capsule:
             {
                 const float3 top{ 0.0f, shape._halfHeight, 0.0f };
                 const float3 bottom{ 0.0f, -shape._halfHeight, 0.0f };
-                PhysicsDebugDrawInternal::drawCircle( renderer, frame, top, axisX, axisZ, shape._radius, color );
-                PhysicsDebugDrawInternal::drawCircle( renderer, frame, bottom, axisX, axisZ, shape._radius, color );
-                PhysicsDebugDrawInternal::drawCircle( renderer, frame, top, axisX, axisY, shape._radius, color );
-                PhysicsDebugDrawInternal::drawCircle( renderer, frame, bottom, axisX, axisY, shape._radius, color );
-                PhysicsDebugDrawInternal::drawCircle( renderer, frame, top, axisZ, axisY, shape._radius, color );
-                PhysicsDebugDrawInternal::drawCircle( renderer, frame, bottom, axisZ, axisY, shape._radius, color );
+                IPhysicsDebugRendererInternal::drawCircle( renderer, frame, top, axisX, axisZ, shape._radius, color );
+                IPhysicsDebugRendererInternal::drawCircle( renderer, frame, bottom, axisX, axisZ, shape._radius, color );
+                IPhysicsDebugRendererInternal::drawCircle( renderer, frame, top, axisX, axisY, shape._radius, color );
+                IPhysicsDebugRendererInternal::drawCircle( renderer, frame, bottom, axisX, axisY, shape._radius, color );
+                IPhysicsDebugRendererInternal::drawCircle( renderer, frame, top, axisZ, axisY, shape._radius, color );
+                IPhysicsDebugRendererInternal::drawCircle( renderer, frame, bottom, axisZ, axisY, shape._radius, color );
                 const float3 arrSide[4] = { axisX, -axisX, axisZ, -axisZ };
                 for ( const float3& side : arrSide )
                 {
-                    renderer.drawLine( frame.apply( top + side * shape._radius ), frame.apply( bottom + side * shape._radius ), color );
+                    renderer.drawLine( frame.transformPosition( top + side * shape._radius ), frame.transformPosition( bottom + side * shape._radius ), color );
                 }
                 break;
             }
@@ -157,7 +157,7 @@ namespace sw
                     center = center * ( 1.0f / static_cast<float32>( geometry._listPoint.size() ) );
                 for ( const float3& point : geometry._listPoint )
                 {
-                    renderer.drawLine( frame.apply( center ), frame.apply( point ), color );
+                    renderer.drawLine( frame.transformPosition( center ), frame.transformPosition( point ), color );
                 }
                 break;
             }
@@ -173,9 +173,9 @@ namespace sw
                     const bool   bIndexOutOfRange = indexA >= pointCount || indexB >= pointCount || indexC >= pointCount;
                     if ( bIndexOutOfRange )
                         continue;
-                    const float3 pointA = frame.apply( geometry._listPoint[indexA] );
-                    const float3 pointB = frame.apply( geometry._listPoint[indexB] );
-                    const float3 pointC = frame.apply( geometry._listPoint[indexC] );
+                    const float3 pointA = frame.transformPosition( geometry._listPoint[indexA] );
+                    const float3 pointB = frame.transformPosition( geometry._listPoint[indexB] );
+                    const float3 pointC = frame.transformPosition( geometry._listPoint[indexC] );
                     renderer.drawLine( pointA, pointB, color );
                     renderer.drawLine( pointB, pointC, color );
                     renderer.drawLine( pointC, pointA, color );
@@ -199,22 +199,22 @@ namespace sw
         {
             case PhysicsShapeType2D::Box:
             {
-                PhysicsDebugDrawInternal::drawBox( renderer, frame, float3::fromPlanar( shape._halfExtents ), color );
+                IPhysicsDebugRendererInternal::drawBox( renderer, frame, float3::fromPlanar( shape._halfExtents ), color );
                 break;
             }
             case PhysicsShapeType2D::Circle:
             {
-                PhysicsDebugDrawInternal::drawCircle( renderer, frame, float3{}, axisX, axisY, shape._radius, color );
+                IPhysicsDebugRendererInternal::drawCircle( renderer, frame, float3{}, axisX, axisY, shape._radius, color );
                 break;
             }
             case PhysicsShapeType2D::Capsule:
             {
                 const float3 top{ 0.0f, shape._halfHeight, 0.0f };
                 const float3 bottom{ 0.0f, -shape._halfHeight, 0.0f };
-                PhysicsDebugDrawInternal::drawCircle( renderer, frame, top, axisX, axisY, shape._radius, color );
-                PhysicsDebugDrawInternal::drawCircle( renderer, frame, bottom, axisX, axisY, shape._radius, color );
-                renderer.drawLine( frame.apply( top + axisX * shape._radius ), frame.apply( bottom + axisX * shape._radius ), color );
-                renderer.drawLine( frame.apply( top - axisX * shape._radius ), frame.apply( bottom - axisX * shape._radius ), color );
+                IPhysicsDebugRendererInternal::drawCircle( renderer, frame, top, axisX, axisY, shape._radius, color );
+                IPhysicsDebugRendererInternal::drawCircle( renderer, frame, bottom, axisX, axisY, shape._radius, color );
+                renderer.drawLine( frame.transformPosition( top + axisX * shape._radius ), frame.transformPosition( bottom + axisX * shape._radius ), color );
+                renderer.drawLine( frame.transformPosition( top - axisX * shape._radius ), frame.transformPosition( bottom - axisX * shape._radius ), color );
                 break;
             }
             case PhysicsShapeType2D::Polygon:
@@ -226,7 +226,7 @@ namespace sw
                 {
                     const float2& pointA = shape._listPoint[index];
                     const float2& pointB = shape._listPoint[( index + 1 ) % pointCount];
-                    renderer.drawLine( frame.apply( float3::fromPlanar( pointA ) ), frame.apply( float3::fromPlanar( pointB ) ), color );
+                    renderer.drawLine( frame.transformPosition( float3::fromPlanar( pointA ) ), frame.transformPosition( float3::fromPlanar( pointB ) ), color );
                 }
                 break;
             }

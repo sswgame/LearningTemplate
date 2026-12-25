@@ -6,7 +6,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 
 namespace sw
 {
@@ -15,7 +15,7 @@ namespace sw
         if ( damage <= 0 )
             return;
         const bool bCovered = _bFiring == false && _coverHP > 0;
-        DepletingValue::take( bCovered ? _coverHP : _memberHP, damage );
+        DepletionUtil::take( bCovered ? _coverHP : _memberHP, damage );
     }
 
     bool SquadBurst::tryBurst( int32 stage, Duration fullBurstDuration )

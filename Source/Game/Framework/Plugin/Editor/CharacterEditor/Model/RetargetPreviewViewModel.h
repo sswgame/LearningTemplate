@@ -55,7 +55,7 @@ namespace sw::editor
         /** @brief 스켈레톤을 새로 읽은 뒤 처음 부르면 true 이고 표시를 지웁니다. */
         [[nodiscard]] bool consumeFramePending();
         /** @brief 세 자세가 모두 담기는 구입니다. 그을 본이 없으면 false 입니다. */
-        [[nodiscard]] bool findFrameSphere( float3& outCenter, float32& outRadius ) const;
+        [[nodiscard]] bool tryGetFrameSphere( float3& outCenter, float32& outRadius ) const;
 
     private:
         Skeleton       _source;

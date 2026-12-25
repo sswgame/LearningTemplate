@@ -22,7 +22,7 @@ namespace sw
 {
     class Archive;
     class CitySimulation;
-    struct TileMapXMLData;
+    struct TileMapData;
     class Wallet;
 
     /**
@@ -91,7 +91,7 @@ namespace sw
          * @brief 타일맵 @p tileMap 의 데이터 레이어 `kTerrainLayer` 대로 땅을 칠합니다. 칸 값은 @p listTerrain(도시 카탈로그의 `<Terrain>` id)의 번호입니다.
          * @return 레이어가 없거나 크기가 도시와 다르거나 목록의 땅이 카탈로그에 없거나 칸 값이 목록 밖이면 오류를 남기고 false 이며 칠하지 않습니다.
          */
-        [[nodiscard]] static bool paintTerrain( CitySimulation& city, const TileMapXMLData& tileMap, const vector<hashed_string>& listTerrain );
+        [[nodiscard]] static bool paintTerrain( CitySimulation& city, const TileMapData& tileMap, const vector<hashed_string>& listTerrain );
 
         /**
          * @brief 순서표를 데이터 @p assetID(자동 계획 XML)와 @p layout 으로 처음부터 다시 짓습니다. 만든 직후에는 순서표가 비어 있습니다.

@@ -76,8 +76,8 @@ namespace
   <Breeding bondLevel="2" maxBreed="1" upChance="1" bonusPerGeneration="0.1"/>
   <BondExperience ride="0.1" brush="15" feed="10" calm="5" brushCooldown="6"/>
   <Survival comfortMin="5" comfortMax="30" coreDrain="1.5" temperatureDrain="0.5" minRegenScale="0.2" staminaRegen="15" deadEyeDrain="20" deadEyeMinimum="10" healthRegenDelay="4" staminaRegenDelay="1" deadEyeRegenDelay="2" exhaustRatio="0.2"/>
-  <DeadEye level="2" timeScale="0.4" marks="3" hunts="2"/>
-  <DeadEye level="1" timeScale="0.5" marks="0"/>
+  <SlowAim level="2" timeScale="0.4" marks="3" hunts="2"/>
+  <SlowAim level="1" timeScale="0.5" marks="0"/>
   <Animal id="deer" size="Medium" quality="3" pelt="1.5" carcass="3" decayHours="48" loot="deer_parts"/>
   <Animal id="rabbit" size="Small" quality="1" pelt="1" carcass="1"/>
   <HitZone id="head" penalty="0"/>
@@ -269,16 +269,16 @@ namespace
     {
         sw::WesternSurvival _survival{ requireSurvival( _catalog, _items ) };
 
-        bool readFixture( float32 healthCore, uint8 bDeadEyeActive, const sw::vector<uint64>& listMark = {}, int32 deadEyeLevel = 2 )
+        bool readFixture( float32 healthCore, uint8 bSlowAimActive, const sw::vector<uint64>& listMark = {}, int32 deadEyeLevel = 2 )
         {
             // 판 수 칸(옷, 표시, 코어, 단계, 켜짐)은 생존 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::WesternSurvival       reflected                                                    = requireSurvival( _catalog, _items );
             sw::test::ReflectedFieldRead::edit<sw::vector<uint64>>( reflected, "_listMark" ) = listMark;
             sw::test::ReflectedFieldRead::edit<sw::NeedSet>( reflected, "_needs" )._listValue.front()._value = healthCore; // 첫 수치가 체력 코어다
             sw::test::ReflectedFieldRead::edit<int32>( reflected, "_deadEyeLevel" )          = deadEyeLevel;
-            sw::test::ReflectedFieldRead::edit<uint8>( reflected, "_bDeadEyeActive" )        = bDeadEyeActive;
+            sw::test::ReflectedFieldRead::edit<uint8>( reflected, "_bSlowAimActive" )        = bSlowAimActive;
             sw::RegenGauge* const pGauge                                                           = &sw::test::ReflectedFieldRead::edit<sw::RegenGauge>( reflected, "_arrGauge" ); // 고정 배열의 첫 칸
-            for ( const sw::WesternCore core : { sw::WesternCore::Health, sw::WesternCore::Stamina, sw::WesternCore::DeadEye } )
+            for ( const sw::WesternCore core : { sw::WesternCore::Health, sw::WesternCore::Stamina, sw::WesternCore::SlowAim } )
             {
                 pGauge[static_cast<size_t>( core )] = _survival.getGauge( core );
             }
@@ -897,7 +897,7 @@ SW_TEST_CASE_F( WesternSurvivalTest, TemperatureDrainsTheRightCore )
     SW_EXPECT_NEAR( 97.0f, _survival.getCore( sw::WesternCore::Stamina ), kWesternTolerance );
     _survival.update( sw::GameSeconds{ 0.0f }, 2.0f, 30.0f ); // 위 경계
     SW_EXPECT_NEAR( 94.0f, _survival.getCore( sw::WesternCore::Stamina ), kWesternTolerance );
-    SW_EXPECT_NEAR( 94.0f, _survival.getCore( sw::WesternCore::DeadEye ), kWesternTolerance );
+    SW_EXPECT_NEAR( 94.0f, _survival.getCore( sw::WesternCore::SlowAim ), kWesternTolerance );
 
     _survival.update( sw::GameSeconds{ 0.0f }, 2.0f, 0.0f ); // 5 도 춥다 — 체력만 5 더
     SW_EXPECT_NEAR( 86.0f, _survival.getCore( sw::WesternCore::Health ), kWesternTolerance );
@@ -928,12 +928,12 @@ SW_TEST_CASE_F( WesternSurvivalTest, EatingAndRegenScale )
     SW_EXPECT_FALSE( _survival.eat( "nothing" ) );
     _survival.setCore( sw::WesternCore::Health, 50.0f );
     _survival.setCore( sw::WesternCore::Stamina, 80.0f );
-    _survival.setCore( sw::WesternCore::DeadEye, 0.0f );
+    _survival.setCore( sw::WesternCore::SlowAim, 0.0f );
     (void)_survival.getGauge( sw::WesternCore::Health ).reduce( 30.0f );
     SW_EXPECT_TRUE( _survival.eat( "stew" ) );
     SW_EXPECT_NEAR( 80.0f, _survival.getCore( sw::WesternCore::Health ), kWesternTolerance );
     SW_EXPECT_NEAR( 100.0f, _survival.getCore( sw::WesternCore::Stamina ), kWesternTolerance ); // 120 을 자른다
-    SW_EXPECT_NEAR( 50.0f, _survival.getCore( sw::WesternCore::DeadEye ), kWesternTolerance );
+    SW_EXPECT_NEAR( 50.0f, _survival.getCore( sw::WesternCore::SlowAim ), kWesternTolerance );
     SW_EXPECT_NEAR( 80.0f, _survival.getGauge( sw::WesternCore::Health ).getValue(), kWesternTolerance );
 
     _survival.setCore( sw::WesternCore::Health, -5.0f );
@@ -951,17 +951,17 @@ SW_TEST_CASE_F( WesternSurvivalTest, EatingAndRegenScale )
 /**
  * @brief [WesternSurvivalTest] 데드아이: 최소량(같아도 된다) · 겹쳐 켜기 · 단계의 표시 개수와 시간 배율. 켠 동안은 차지 않고, 바닥나면 저절로 꺼져 표시를 지운다
  */
-SW_TEST_CASE_F( WesternSurvivalTest, DeadEyeLifecycle )
+SW_TEST_CASE_F( WesternSurvivalTest, SlowAimLifecycle )
 {
     SW_EXPECT_NEAR( 1.0f, _survival.getTimeScale(), kWesternTolerance );
     SW_EXPECT_FALSE( _survival.markTarget( 1 ) ); // 꺼져 있다
 
-    SW_REQUIRE_TRUE( _survival.activateDeadEye() );
-    SW_EXPECT_FALSE( _survival.activateDeadEye() );
+    SW_REQUIRE_TRUE( _survival.activateSlowAim() );
+    SW_EXPECT_FALSE( _survival.activateSlowAim() );
     SW_EXPECT_NEAR( 0.5f, _survival.getTimeScale(), kWesternTolerance );
     SW_EXPECT_FALSE( _survival.markTarget( 1 ) ); // 1 단계는 표시가 없다
 
-    _survival.setDeadEyeLevel( 99 ); // 그 단계 이하에서 가장 높은 것
+    _survival.setSlowAimLevel( 99 ); // 그 단계 이하에서 가장 높은 것
     SW_EXPECT_NEAR( 0.4f, _survival.getTimeScale(), kWesternTolerance );
     SW_EXPECT_EQUAL( 3, _survival.getMarkLimit() );
     SW_EXPECT_TRUE( _survival.markTarget( 1 ) );
@@ -970,28 +970,28 @@ SW_TEST_CASE_F( WesternSurvivalTest, DeadEyeLifecycle )
     SW_EXPECT_FALSE( _survival.markTarget( 3 ) );
 
     _survival.update( sw::GameSeconds{ 1.0f }, 0.0f, 20.0f );
-    SW_EXPECT_NEAR( 80.0f, _survival.getGauge( sw::WesternCore::DeadEye ).getValue(), kWesternTolerance );
-    SW_EXPECT_TRUE( _survival.isDeadEyeActive() );
+    SW_EXPECT_NEAR( 80.0f, _survival.getGauge( sw::WesternCore::SlowAim ).getValue(), kWesternTolerance );
+    SW_EXPECT_TRUE( _survival.isSlowAimActive() );
 
     _survival.update( sw::GameSeconds{ 10.0f }, 0.0f, 20.0f );
-    SW_EXPECT_FALSE( _survival.isDeadEyeActive() );
+    SW_EXPECT_FALSE( _survival.isSlowAimActive() );
     SW_EXPECT_TRUE( _survival.getMarks().empty() );
     SW_EXPECT_NEAR( 1.0f, _survival.getTimeScale(), kWesternTolerance );
 
-    _survival.setDeadEyeLevel( 0 );
+    _survival.setSlowAimLevel( 0 );
     SW_EXPECT_EQUAL( 0, _survival.getMarkLimit() );
 }
 
 /**
  * @brief [WesternSurvivalTest] 게이지가 최소량보다 적으면 켜지 못하고, 최소량과 같으면 켠다
  */
-SW_TEST_CASE_F( WesternSurvivalTest, DeadEyeNeedsMinimum )
+SW_TEST_CASE_F( WesternSurvivalTest, SlowAimNeedsMinimum )
 {
-    sw::RegenGauge& gauge = _survival.getGauge( sw::WesternCore::DeadEye );
+    sw::RegenGauge& gauge = _survival.getGauge( sw::WesternCore::SlowAim );
     (void)gauge.reduce( 95.0f );
-    SW_EXPECT_FALSE( _survival.activateDeadEye() );
+    SW_EXPECT_FALSE( _survival.activateSlowAim() );
     gauge.restore( 5.0f );
-    SW_EXPECT_TRUE( _survival.activateDeadEye() );
+    SW_EXPECT_TRUE( _survival.activateSlowAim() );
 }
 
 /**
@@ -1001,7 +1001,7 @@ SW_TEST_CASE_F( WesternSurvivalTest, InitializeAndStateChecks )
 {
     SW_REQUIRE_TRUE( readFixture( 40.0f, SW_TRUE ) ); // 형식은 맞다
     SW_EXPECT_NEAR( 40.0f, _survival.getCore( sw::WesternCore::Health ), kWesternTolerance );
-    SW_EXPECT_TRUE( _survival.isDeadEyeActive() );
+    SW_EXPECT_TRUE( _survival.isSlowAimActive() );
 
     SW_EXPECT_FALSE( readFixture( std::numeric_limits<float32>::quiet_NaN(), SW_FALSE ) );
     SW_EXPECT_FALSE( readFixture( -1.0f, SW_FALSE ) );
@@ -1012,7 +1012,7 @@ SW_TEST_CASE_F( WesternSurvivalTest, InitializeAndStateChecks )
     SW_EXPECT_FALSE( readFixture( 50.0f, SW_TRUE, { 1, 2, 3, 4 } ) ); // 2 단계는 셋까지다
     SW_EXPECT_FALSE( readFixture( 50.0f, SW_TRUE, { 1 }, 1 ) );       // 1 단계는 표시가 없다
     SW_EXPECT_NEAR( 40.0f, _survival.getCore( sw::WesternCore::Health ), kWesternTolerance );
-    SW_EXPECT_TRUE( _survival.isDeadEyeActive() );
+    SW_EXPECT_TRUE( _survival.isSlowAimActive() );
     SW_EXPECT_TRUE( _survival.getMarks().empty() );
 
     SW_REQUIRE_TRUE( readFixture( 50.0f, SW_TRUE, { 1, 1, 2 } ) ); // 같은 대상에 또 표시해도 된다
@@ -1131,9 +1131,9 @@ SW_TEST_CASE_F( WesternCatalogBase, LevelTablesAreSorted )
     SW_REQUIRE_TRUE( _catalog.getLawCatalog().findPursuit( 2 ) != nullptr );
     SW_EXPECT_EQUAL( sw::hashed_string( "Search" ), _catalog.getLawCatalog().findPursuit( 2 )->_name );
     SW_EXPECT_EQUAL( sw::hashed_string( "Manhunt" ), _catalog.getLawCatalog().findPursuit( 9 )->_name );
-    SW_EXPECT_TRUE( _catalog.findDeadEyeLevel( 0 ) == nullptr );
-    SW_EXPECT_EQUAL( 1, _catalog.findDeadEyeLevel( 1 )->_level );
-    SW_EXPECT_EQUAL( 2, _catalog.findDeadEyeLevel( 2 )->_level );
+    SW_EXPECT_TRUE( _catalog.findSlowAimLevel( 0 ) == nullptr );
+    SW_EXPECT_EQUAL( 1, _catalog.findSlowAimLevel( 1 )->_level );
+    SW_EXPECT_EQUAL( 2, _catalog.findSlowAimLevel( 2 )->_level );
     SW_EXPECT_NEAR( 0.0f, _catalog.getGradeScale( -1 ), kWesternTolerance );
     SW_EXPECT_NEAR( 1.0f, _catalog.getGradeScale( 9 ), kWesternTolerance );
     SW_EXPECT_EQUAL( 3, _catalog.getBondCurve().getMaxLevel() );
@@ -1205,18 +1205,18 @@ SW_TEST_CASE( WesternCatalogTest, BondExperienceNotRisingFailsTheLoad )
 /**
  * @brief [WesternCatalogTest] 데드아이 단계는 사냥 수가 찰 때 열린다(`hunts`) — 그 수 이하에서 가장 높은 단계 번호이고, 앞 단계보다 적은 사냥 수는 파일째 거절한다
  */
-SW_TEST_CASE( WesternCatalogTest, DeadEyeLevelsOpenByHunts )
+SW_TEST_CASE( WesternCatalogTest, SlowAimLevelsOpenByHunts )
 {
     sw::WesternCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kWesternXML, "WesternTest" ) );
-    SW_EXPECT_EQUAL( 1, catalog.findDeadEyeLevelForHuntCount( 0 ) );
-    SW_EXPECT_EQUAL( 1, catalog.findDeadEyeLevelForHuntCount( 1 ) );
-    SW_EXPECT_EQUAL( 2, catalog.findDeadEyeLevelForHuntCount( 2 ) );
-    SW_EXPECT_EQUAL( 2, catalog.findDeadEyeLevelForHuntCount( 99 ) );
+    SW_EXPECT_EQUAL( 1, catalog.findSlowAimLevelForHuntCount( 0 ) );
+    SW_EXPECT_EQUAL( 1, catalog.findSlowAimLevelForHuntCount( 1 ) );
+    SW_EXPECT_EQUAL( 2, catalog.findSlowAimLevelForHuntCount( 2 ) );
+    SW_EXPECT_EQUAL( 2, catalog.findSlowAimLevelForHuntCount( 99 ) );
 
-    SW_EXPECT_LOG( "WesternCatalog.DeadEyeHuntsFalling" );
+    SW_EXPECT_LOG( "WesternCatalog.SlowAimHuntsFalling" );
     sw::WesternCatalog falling;
-    SW_EXPECT_FALSE( falling.loadFromDetachedText( R"(<WesternCatalog currency="Dollar"><DeadEye level="1" timeScale="0.5" hunts="3"/><DeadEye level="2" timeScale="0.4" hunts="1"/><Crime id="theft"/></WesternCatalog>)", "WesternTest" ) );
+    SW_EXPECT_FALSE( falling.loadFromDetachedText( R"(<WesternCatalog currency="Dollar"><SlowAim level="1" timeScale="0.5" hunts="3"/><SlowAim level="2" timeScale="0.4" hunts="1"/><Crime id="theft"/></WesternCatalog>)", "WesternTest" ) );
 }
 
 /**

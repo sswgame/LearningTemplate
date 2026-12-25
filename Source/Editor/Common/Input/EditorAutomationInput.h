@@ -2,7 +2,7 @@
  * @file EditorAutomationInput.h
  * @brief 에디터 자체 테스트가 마우스, 키, 글자 입력을 흉내 내는 함수와, 테스트가 누를 위젯의 레이블을 제공합니다.
  * @details 테스트 단계가 이벤트를 큐에 넣으면 다음 프레임의 플랫폼 newFrame 뒤, ImGui::NewFrame 앞에 ImGuiIO 로 넣는다(`flushIntoImGui`).
- *          플랫폼 백엔드가 넣은 실제 커서 위치보다 뒤에 넣으므로 이 입력이 우선한다. 위젯 위치는 패널이 그린 직후 `EditorAutomationMarks::record` 로 남긴 레이블에서 읽는다.
+ *          플랫폼 백엔드가 넣은 실제 커서 위치보다 뒤에 넣으므로 이 입력이 우선한다. 위젯 위치는 패널이 그린 직후 `EditorAutomationTags::record` 로 남긴 레이블에서 읽는다.
  *          테스트가 꺼져 있으면 레이블을 기록하지 않는다.
  *          플랫폼 백엔드는 프레임마다 실제 커서를 다시 넣을 수 있으므로, 누르기, 떼기, 호버는 그 단계마다 레이블 위로 다시 옮긴 뒤 넣는다.
  */
@@ -24,7 +24,7 @@ namespace sw::editor
 
     /**
      * @class EditorAutomationInputSubsystem
-     * @brief 자동화 입력 큐와 위젯 레이블의 주인입니다. 쓰는 쪽은 `EditorAutomationMarks` · `EditorAutomationInput` 이다(UI 스레드).
+     * @brief 자동화 입력 큐와 위젯 레이블의 주인입니다. 쓰는 쪽은 `EditorAutomationTags` · `EditorAutomationInput` 이다(UI 스레드).
      * @details 위젯마다 레이블을 적으므로 실제 단축키를 맡는 `EditorInputActionSubsystem` 과 나눈다 — 그 헤더(명령 · 입력 맵)가 위젯 파일마다 들지 않는다.
      */
     class EditorAutomationInputSubsystem final : public EditorSubsystem
@@ -45,7 +45,7 @@ namespace sw::editor
     };
 
     /** @brief 레이블 하나입니다. 위젯이 그려진 프레임의 ID 와 화면 사각형(ImGui 좌표)을 담습니다. */
-    struct EditorAutomationMark
+    struct EditorAutomationTag
     {
         float2 _min{};
         float2 _max{};
@@ -64,10 +64,10 @@ namespace sw::editor
     };
 
     /**
-     * @struct EditorAutomationMarks
+     * @struct EditorAutomationTags
      * @brief 패널이 위젯을 그린 직후 남기는 레이블입니다. 테스트가 켜졌을 때만 기록합니다.
      */
-    struct SW_EDITOR_API EditorAutomationMarks
+    struct SW_EDITOR_API EditorAutomationTags
     {
         /** @brief 바로 앞에 그린 위젯(ImGui "last item")을 @p pKey 로 기록합니다. 테스트가 꺼져 있으면 아무것도 하지 않습니다. */
         static void record( const utf8* pKey );
@@ -102,7 +102,7 @@ namespace sw::editor
             recordRect( key.c_str(), min, max );
         }
         /** @brief 기록된 레이블을 찾습니다. 이번 프레임이나 지난 프레임에 기록된 것만 반환합니다. 없으면 false 입니다. */
-        [[nodiscard]] static bool find( string_view key, EditorAutomationMark& outMark );
+        [[nodiscard]] static bool find( string_view key, EditorAutomationTag& outMark );
         /**
          * @brief 레이블 @p key 가 다음에 기록될 때 그린 창의 보이는 영역 밖이면 그 창을 스크롤해 보이게 합니다(한 번).
          * @details 입력 단계가 누르기 전에 부른다 — 언리얼 Automation Driver · Playwright 처럼 대상을 보이게 한 뒤 누른다. 배치가 바뀌어 버튼이 스크롤 아래로 밀려도 시나리오는 그대로다.
@@ -118,7 +118,7 @@ namespace sw::editor
     };
 
     /** @brief 레이블의 누를 점에 포인터를 두었을 때 그 점의 입력을 받는 쪽입니다(`EditorAutomationInput::hoverMark` · `pressMark`). */
-    enum class EditorMarkHit : uint8
+    enum class EditorTagHit : uint8
     {
         Missing,   ///< 레이블이 지난 프레임에 그려지지 않았다
         Pending,   ///< 아직 판정할 표본이 없다(포인터가 그 점에 닿은 프레임이 아직 끝나지 않았다) — 다음 프레임에 다시 묻는다
@@ -165,12 +165,12 @@ namespace sw::editor
          *          붙잡기는 플랫폼이 다음 프레임에 넣는 실제 커서가 호버를 풀지 않게 한다(누른 채 두는 `EditorClick state="Down"` · 뷰포트 비행).
          * @return `Pending` 이면 다음 프레임에 다시 부른다. `Reachable` 일 때만 누른다(`pressMark` 도 같은 판정을 다시 본다).
          */
-        [[nodiscard]] static EditorMarkHit hoverMark( string_view key, const float2& anchor, string& outCoverName );
+        [[nodiscard]] static EditorTagHit hoverMark( string_view key, const float2& anchor, string& outCoverName );
         /**
          * @brief 레이블을 누르는 입구입니다 — `hoverMark` 와 같은 판정이 `Reachable` 일 때만 그 점으로 옮기고 @p button 을 누르는 이벤트를 넣습니다. 아니면 아무것도 넣지 않고 판정을 돌려줍니다.
          * @details 붙잡기는 건드리지 않는다 — 누른 채 둘 단계는 붙잡은 채로, 한 번 누르고 놓을 단계는 먼저 `releaseMouseHold` 하고 부른다. 수정자 키는 이 앞에 넣는다.
          */
-        [[nodiscard]] static EditorMarkHit pressMark( string_view key, const float2& anchor, int32 button, string& outCoverName, bool bFreshClick = false );
+        [[nodiscard]] static EditorTagHit pressMark( string_view key, const float2& anchor, int32 button, string& outCoverName, bool bFreshClick = false );
         /**
          * @brief 마지막으로 닿는다고 판정한 점(`hoverMark` · `pressMark` 가 `Reachable` 을 돌려준 점)에서 @p offset 픽셀만큼 떨어진 곳으로 포인터를 옮기는 이벤트를 넣습니다.
          *        끌기의 시작 · 중간 · 끝 점이 이 입구로만 움직인다 — 언리얼 Automation Driver 의 `MoveByOffset` 과 같은 자리다.
@@ -180,7 +180,7 @@ namespace sw::editor
          */
         [[nodiscard]] static bool moveByOffset( const float2& offset );
         /** @brief 레이블의 @p anchor 위치로 옮겨 @p button 을 놓는 이벤트를 넣습니다. 레이블이 사라졌으면(누름이 팝업을 닫았다) 그 자리에서 놓고 false 입니다 — 그래도 놓아야 버튼이 눌린 채 남지 않는다. */
-        static bool releaseMark( string_view key, const float2& anchor, int32 button );
+        static bool releaseTag( string_view key, const float2& anchor, int32 button );
         /** @brief 붙잡기를 풀고 포인터를 화면 밖으로 치웁니다 — 테스트가 끝날 때 다음 테스트의 호버를 흐리지 않게 한다. */
         static void moveMouseAway();
         static void releaseMouseHold();
@@ -203,7 +203,7 @@ namespace sw::editor
          * @brief `beginStabilityWait` 가 준 @p waitSerial 이상이 찍힌 프레임 둘이 연속으로 같은 배치면 true 입니다 — 보이는 창 모두의 자리(위치 · 크기 · 도크 노드 · 뷰포트 · 접힘),
          *        메인 뷰포트 크기, 열린 팝업 수.
          * @details 창 크기 바꾸기 · 레이아웃 재설정 · 패널 열기 뒤 도킹이 자리를 잡는 데 몇 프레임이 걸린다 — 시나리오가 그것을 고정 대기로 때우지 않게 한다(`EditorWaitStable`).
-         *          위젯 하나의 자리(`EditorAutomationMark::isStable`)를 창 전체로 넓힌 것이다. 기록이 꺼져 있으면(표본이 없다) false 다.
+         *          위젯 하나의 자리(`EditorAutomationTag::isStable`)를 창 전체로 넓힌 것이다. 기록이 꺼져 있으면(표본이 없다) false 다.
          */
         [[nodiscard]] static bool isLayoutStableAfter( uint32 waitSerial );
         /** @brief 창 배치 서명이 마지막으로 바뀐 까닭입니다(움직인 창 이름 등) — 자리 잡기 시한 초과를 알릴 때 붙인다. 표본이 없으면 빈 글입니다. */
@@ -212,7 +212,7 @@ namespace sw::editor
         static void flushIntoImGui();
 
     private:
-        /** @brief 마우스를 옮깁니다. @p viewportID 가 0 이 아니면 그 뷰포트를 커서 아래 뷰포트로 알립니다. 입구(`pressMark` · `releaseMark` · `moveMouseAway` · `moveByOffset`)만 부른다. */
+        /** @brief 마우스를 옮깁니다. @p viewportID 가 0 이 아니면 그 뷰포트를 커서 아래 뷰포트로 알립니다. 입구(`pressMark` · `releaseTag` · `moveMouseAway` · `moveByOffset`)만 부른다. */
         static void moveMouse( const float2& position, uint32 viewportID = 0 );
     };
 } // namespace sw::editor

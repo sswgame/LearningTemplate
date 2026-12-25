@@ -76,7 +76,7 @@ namespace sw::editor
         GameObjectHandle getTrackedObject() const { return _tracked; }
 
     private:
-        void use( bool bUsing, vector<EditorGizmoTarget>&& listMovedWorld, bool bSurfaceSnap, vector<EditorGizmoCommand>& outListCommand );
+        void updateDrag( bool bUsing, vector<EditorGizmoTarget>&& listMovedWorld, bool bSurfaceSnap, vector<EditorGizmoCommand>& outListCommand );
 
     private:
         GameObjectHandle _tracked{}; ///< 잡은 대상 하나(그룹이면 무효)

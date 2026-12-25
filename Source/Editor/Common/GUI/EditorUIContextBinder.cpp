@@ -12,7 +12,7 @@
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
@@ -42,12 +42,12 @@ namespace sw::editor
 
     namespace
     {
-        struct EditorUIDevCommandsInternal
+        struct EditorUIContextBinderInternal
         {
             /** @brief id 의 패널입니다. 셸이 없거나 그 id 가 없으면 nullptr 입니다. */
             static EditorPanel* findPanel( const string& panelID )
             {
-                EditorPanelRegistrySubsystem* const pPanels = editor::findSubsystem<EditorPanelRegistrySubsystem>();
+                EditorPanelCollectionSubsystem* const pPanels = editor::findSubsystem<EditorPanelCollectionSubsystem>();
                 return pPanels != nullptr ? pPanels->findPanelByID( panelID ) : nullptr;
             }
 
@@ -193,8 +193,8 @@ namespace sw::editor
 
             static DevCommandResult runPanelClose( const vector<string>& listArgument )
             {
-                EditorPanelRegistrySubsystem* const pPanels           = editor::findSubsystem<EditorPanelRegistrySubsystem>();
-                const bool                          bClosePanelFailed = pPanels == nullptr || pPanels->setPanelOpen( listArgument[0], false ) == false;
+                EditorPanelCollectionSubsystem* const pPanels           = editor::findSubsystem<EditorPanelCollectionSubsystem>();
+                const bool                            bClosePanelFailed = pPanels == nullptr || pPanels->setPanelOpen( listArgument[0], false ) == false;
                 if ( bClosePanelFailed )
                     return DevCommandFailure::invalidArguments();
                 const EditorPanel* pPanel = pPanels->findPanelByID( listArgument[0] );
@@ -204,7 +204,7 @@ namespace sw::editor
             /** @brief 핵심(Core)이 아닌 패널(도구 · 커스텀 · 에디터 확장)을 닫고 새 인스턴스로 바꿉니다 — 새 에디터 세션의 패널 상태로 돌립니다(시나리오 체인의 초기화가 쓴다). */
             static DevCommandResult runPanelResetOptional( const vector<string>& /*listArgument*/ )
             {
-                EditorPanelRegistrySubsystem* const pPanels = editor::findSubsystem<EditorPanelRegistrySubsystem>();
+                EditorPanelCollectionSubsystem* const pPanels = editor::findSubsystem<EditorPanelCollectionSubsystem>();
                 if ( pPanels == nullptr )
                     return DevCommandFailure::invalidArguments();
                 const uint32 resetCount = pPanels->resetOptionalPanels();
@@ -223,35 +223,35 @@ namespace sw::editor
     } // namespace
 
     SW_DEV_COMMAND( Theme, "editor.theme", "editor.theme <name>", "Apply an editor theme token set (Content/editor/theme/<name>.tokens.json) for this session",
-                    &EditorUIDevCommandsInternal::runTheme );
+                    &EditorUIContextBinderInternal::runTheme );
     SW_DEV_COMMAND( LayoutSave, "layout.save", "layout.save <name>", "Save the dock layout and panel visibility under a name",
-                    &EditorUIDevCommandsInternal::runLayoutSave );
-    SW_DEV_COMMAND( LayoutLoad, "layout.load", "layout.load <name>", "Load a named layout on the next frame", &EditorUIDevCommandsInternal::runLayoutLoad );
+                    &EditorUIContextBinderInternal::runLayoutSave );
+    SW_DEV_COMMAND( LayoutLoad, "layout.load", "layout.load <name>", "Load a named layout on the next frame", &EditorUIContextBinderInternal::runLayoutLoad );
     SW_DEV_COMMAND( PanelFocus, "panel.focus", "panel.focus <panelID>", "Open a panel and bring its window (its tab) to the front on the next frame",
-                    &EditorUIDevCommandsInternal::runPanelFocus );
+                    &EditorUIContextBinderInternal::runPanelFocus );
     SW_DEV_COMMAND( PanelFloat, "panel.float", "panel.float <panelID>",
                     "Undock an open panel and move it outside the main window on the next frame - it becomes its own OS window (an ImGui platform viewport)",
-                    &EditorUIDevCommandsInternal::runPanelFloat );
-    SW_DEV_COMMAND( PanelClose, "panel.close", "panel.close <panelID>", "Close a panel", &EditorUIDevCommandsInternal::runPanelClose );
+                    &EditorUIContextBinderInternal::runPanelFloat );
+    SW_DEV_COMMAND( PanelClose, "panel.close", "panel.close <panelID>", "Close a panel", &EditorUIContextBinderInternal::runPanelClose );
     SW_DEV_COMMAND( PanelSaveDocument, "panel.saveDocument", "panel.saveDocument <panelID>", "Save the document of a document panel whether or not it has unsaved edits (save round trips)",
-                    &EditorUIDevCommandsInternal::runPanelSaveDocument );
+                    &EditorUIContextBinderInternal::runPanelSaveDocument );
     SW_DEV_COMMAND( PanelLockSaveFiles, "panel.lockSaveFiles", "panel.lockSaveFiles <panelID>",
                     "Remember the text of every file a document panel would save and make them read-only, like files not checked out (undo with panel.unlockSaveFiles)",
-                    &EditorUIDevCommandsInternal::runPanelLockSaveFiles );
+                    &EditorUIContextBinderInternal::runPanelLockSaveFiles );
     SW_DEV_COMMAND( PanelExpectSaveRefused, "panel.expectSaveRefused", "panel.expectSaveRefused <panelID>",
-                    "Fail unless saving the document of a document panel is refused (its files are locked)", &EditorUIDevCommandsInternal::runPanelExpectSaveRefused );
+                    "Fail unless saving the document of a document panel is refused (its files are locked)", &EditorUIContextBinderInternal::runPanelExpectSaveRefused );
     SW_DEV_COMMAND( PanelUnlockSaveFiles, "panel.unlockSaveFiles", "panel.unlockSaveFiles",
-                    "Make the files panel.lockSaveFiles locked writable again and fail if any of them changed while locked", &EditorUIDevCommandsInternal::runPanelUnlockSaveFiles );
+                    "Make the files panel.lockSaveFiles locked writable again and fail if any of them changed while locked", &EditorUIContextBinderInternal::runPanelUnlockSaveFiles );
     SW_DEV_COMMAND( PanelExpectUndoRoundTrip, "panel.expectUndoRoundTrip", "panel.expectUndoRoundTrip <panelID>",
                     "Fail unless applying the document text of a document panel the way undo does and capturing it again gives the same text (undo coverage)",
-                    &EditorUIDevCommandsInternal::runPanelExpectUndoRoundTrip );
+                    &EditorUIContextBinderInternal::runPanelExpectUndoRoundTrip );
     SW_DEV_COMMAND( PanelReloadDocument, "panel.reloadDocument", "panel.reloadDocument <panelID>", "Read the document of a document panel again from disk, dropping unsaved edits (save round trips)",
-                    &EditorUIDevCommandsInternal::runPanelReloadDocument );
+                    &EditorUIContextBinderInternal::runPanelReloadDocument );
     SW_DEV_COMMAND( PanelResetOptional, "panel.resetOptional", "panel.resetOptional",
                     "Close every panel that is not a core panel (tools, custom and extension panels) and replace it with a new instance, as in a new editor session",
-                    &EditorUIDevCommandsInternal::runPanelResetOptional );
+                    &EditorUIContextBinderInternal::runPanelResetOptional );
     SW_DEV_COMMAND( LayoutReset, "layout.reset", "layout.reset", "Reset the dock layout to the default editor layout on the next frame (scenarios that click by position)",
-                    &EditorUIDevCommandsInternal::runLayoutReset );
+                    &EditorUIContextBinderInternal::runLayoutReset );
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
     SW_DEFINE_EDITOR_EXTENSION_KIND( EditorUIBinderRegistration )

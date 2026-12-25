@@ -7,9 +7,9 @@
 #include "Core/String/formatString.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Environment/Surface/GroundSurfaceComponent.h"
-#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -137,7 +137,7 @@ namespace sw
         return pController != nullptr ? pController->getScaledCapsuleHeight() : _bodyHeight;
     }
 
-    void ZoneContactComponent::addContact( vector<ContactRecord>& inoutList, const SurfaceKindTable& table, const ContactRecord& contact )
+    void ZoneContactComponent::addContact( vector<ContactRecord>& inoutList, const SurfaceKindCatalog& table, const ContactRecord& contact )
     {
         const SurfaceKindDef* pKind = table.findKind( contact._kind );
         if ( pKind == nullptr || pKind->hasZoneProfile() == false )
@@ -145,7 +145,7 @@ namespace sw
         mergeContact( inoutList, contact );
     }
 
-    ZoneContactComponent::SurfaceZone& ZoneContactComponent::getOrCreateSurfaceZone( const SurfaceKindTable& table, const hashed_string& kind )
+    ZoneContactComponent::SurfaceZone& ZoneContactComponent::getOrCreateSurfaceZone( const SurfaceKindCatalog& table, const hashed_string& kind )
     {
         if ( SurfaceZone* const pExisting = VectorUtil::findBy<&SurfaceZone::_kind>( _listSurfaceZone, kind ) )
             return *pExisting;
@@ -179,10 +179,10 @@ namespace sw
         if ( pScene == nullptr )
             return;
         if ( _surfaceKinds == nullptr )
-            _surfaceKinds = SurfaceKindTable::findDefault(); // 처음 한 번만 받는다 — 읽지 못한 까닭은 findDefault 가 남겼고 다음 프레임에 다시 받는다
+            _surfaceKinds = SurfaceKindCatalog::findDefault(); // 처음 한 번만 받는다 — 읽지 못한 까닭은 findDefault 가 남겼고 다음 프레임에 다시 받는다
         if ( _surfaceKinds == nullptr )
             return;
-        const SurfaceKindTable* const       pTable      = _surfaceKinds.get(); // 이 프레임의 판 — 아래 표본 · 지역이 이 표 안을 가리킨다
+        const SurfaceKindCatalog* const     pTable      = _surfaceKinds.get(); // 이 프레임의 판 — 아래 표본 · 지역이 이 표 안을 가리킨다
         const float3                        feet        = pScene->getWorldPosition();
         const float32                       height      = computeBodyHeight();
         CharacterControllerComponent* const pController = owner.getComponent<CharacterControllerComponent>();
@@ -245,9 +245,9 @@ namespace sw
             };
             for ( const float3& direction : arrDirection )
             {
-                CharacterRayHit hit;
-                SurfaceSample   touched;
-                if ( CharacterRayHit::raycast3D( manager, waist, direction, pController->getScaledCapsule()._radius + _touchDistance, CharacterRayHit::kAllLayers, owner.getObjectID(), hit ) == false ||
+                CharacterHitResult hit;
+                SurfaceSample      touched;
+                if ( CharacterHitResult::raycast3D( manager, waist, direction, pController->getScaledCapsule()._radius + _touchDistance, CharacterHitResult::kAllLayers, owner.getObjectID(), hit ) == false ||
                      SurfaceSample::resolveHit( manager, *pTable, hit, touched ) == false )
                     continue;
                 ContactRecord contact;

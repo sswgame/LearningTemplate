@@ -207,7 +207,7 @@ namespace sw
         UIInputRouter&        input         = _ui.getInputRouter();
         UIFocusManager&       focus         = input.getFocusManager();
         WidgetTree&           tree          = screen.getTree();
-        const bool            bHadFocus     = focus.getFocusedTree() == &tree;
+        const bool            bHadFocus     = focus.findFocusedTree() == &tree;
         const Widget*         pFocused      = bHadFocus ? tree.findWidgetByID( focus.getFocusedWidget() ) : nullptr;
         const Widget*         pLastFocused  = tree.findWidgetByID( screen._lastFocused );
         const hashed_string   focusedName   = pFocused != nullptr ? pFocused->getName() : hashed_string{};

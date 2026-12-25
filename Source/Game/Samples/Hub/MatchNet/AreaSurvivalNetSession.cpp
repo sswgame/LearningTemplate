@@ -28,7 +28,7 @@ namespace sw
         uint32 code = 0;
         if ( AreaSurvivalNetSessionInternal::hasGearID( command._kind ) )
         {
-            const vector<SurvivalGearDef>& listGear = catalog.getGears().getAll();
+            const vector<SurvivalGearDef>& listGear = catalog.getGear().getAll();
             for ( size_t index = 0; index < listGear.size(); ++index )
             {
                 if ( listGear[index]._id == command._id )
@@ -58,7 +58,7 @@ namespace sw
         if ( reader.hasFailed() || bUnknown )
             return false;
         command._kind                           = static_cast<SurvivalCommandKind>( kind );
-        const vector<SurvivalGearDef>& listGear = catalog.getGears().getAll();
+        const vector<SurvivalGearDef>& listGear = catalog.getGear().getAll();
         const bool                     bNoCode  = code == 0;
         if ( AreaSurvivalNetSessionInternal::hasGearID( command._kind ) )
         {

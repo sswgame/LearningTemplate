@@ -109,7 +109,7 @@ namespace sw
         PROPERTY( Category = "Prefabs", DisplayName = "Villager Presets", Tooltip = "Appearance preset per NPC (cycled by NPC index, seeded by it); empty keeps the prefab's preset" )
         vector<CatalogKey<CharacterAppearanceDef>> _listVillagerPreset{};
         PROPERTY( Category = "Significance", DisplayName = "Villager Significance", Tooltip = "Update rate tiers of the villagers by effective distance; the last tier simplifies their schedule" )
-        SignificanceTable _villagerSignificance{};
+        SignificanceTierCatalog _villagerSignificance{};
         PROPERTY( Category = "Navigation", DisplayName = "Nav Origin", Tooltip = "World corner of cell (0, 0) of the village nav grid", Units = m )
         float3 _navOrigin{};
         PROPERTY( Category = "Navigation", DisplayName = "Nav Width", Tooltip = "Cells along X (required)", Min = 0 )

@@ -4,7 +4,7 @@
  * @details `<CaptureEditorUI file="ui/hierarchy.png" maxMagentaFraction="0" maxClippedWindows="0"/>`. 경로는 시나리오 출력 폴더 기준이다(`<Screenshot>` 과 같다).
  *          단계는 차례가 오면 에디터가 멈출 때까지(`EditorStabilityWait` — `<EditorWaitStable/>` 와 같은 판정: 창 배치 · 씬 · 에셋 · 에디터 백그라운드 잡 · 뒤에 끝날 일),
  *          이어서 창 내용이 자리 잡을 때까지(보이는 창의 위치 · 크기 · 내용 크기 · 스크롤이 연속 `kLayoutStableFrames` 프레임 같을 때까지) 기다린 뒤
- *          캡처를 요청하고, 파일이 써질 때까지 시나리오 시계를 붙잡는다(`holdUntilReady`). 패널 배치에 맞춘 임의의 프레임 대기 없이 실제 준비 상태를 기다린다
+ *          캡처를 요청하고, 파일이 써질 때까지 시나리오 시계를 붙잡는다(`waitUntilReady`). 패널 배치에 맞춘 임의의 프레임 대기 없이 실제 준비 상태를 기다린다
  *          (언리얼 Automation Driver · Playwright 의 자동 대기와 같은 방식).
  *          지표는 둘이다.
  *          - `maxMagentaFraction`: 마젠타 픽셀 비율 상한(적지 않으면 0). 빠진 텍스처 · 디버그 색이 UI 에 섞이면 오른다.
@@ -37,7 +37,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorCaptureStepsInternal
+        struct EditorCaptureAutomationStepsInternal
         {
             /** @brief 레이아웃이 자리 잡을 때까지와 캡처가 써질 때까지 붙잡는 최대 프레임입니다. 렌더 큐 깊이와 GPU 읽기보다 넉넉하다. 넘기면 시나리오가 `WaitTimeout` 으로 끝난다(`giveUpCapture`). */
             static constexpr uint32 kCaptureWaitFrames = 120;
@@ -83,10 +83,10 @@ namespace sw::editor
              * @brief 캡처 대기가 `kCaptureWaitFrames` 에 닿았다. `WaitTimeout` 으로 시나리오를 끝냅니다(Skip, 단계는 돌지 않는다).
              * @param phase 반복 실패 차단 열쇠의 꼬리(`<단계 종류> <phase>`)
              */
-            static AutomationStepHold giveUpCapture( IAutomationStepContext& runner, const AutomationStep& step, string_view reason, string_view phase )
+            static AutomationStepReadiness giveUpCapture( IAutomationStepContext& runner, const AutomationStep& step, string_view reason, string_view phase )
             {
                 runner.giveUpAfterFrames( step, AutomationFailureKind::WaitTimeout, phase, kCaptureWaitFrames, reason );
-                return AutomationStepHold::Skip;
+                return AutomationStepReadiness::Skip;
             }
 
             /** @brief 읽어 온 캡처 @p result 의 지표를 단계의 상한과 견줍니다. */
@@ -106,11 +106,11 @@ namespace sw::editor
             }
 
             /** @brief 처음 차례가 오면 캡처를 요청하고, 결과가 나올 때까지 붙잡습니다. 결과는 놓기 전에 판정한다(놓으면 실행기가 상태를 거둔다). */
-            static AutomationStepHold holdCapture( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
+            static AutomationStepReadiness waitForCapture( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
                 EditorUICaptureSubsystem* const pCapture = findSubsystem<EditorUICaptureSubsystem>();
                 if ( pCapture == nullptr )
-                    return AutomationStepHold::Run; // 단계가 돌며 실패를 적는다
+                    return AutomationStepReadiness::Run; // 단계가 돌며 실패를 적는다
                 PendingCapture* pPending = static_cast<PendingCapture*>( runner.findHeldStepState( step ) );
                 if ( pPending == nullptr )
                     pPending = static_cast<PendingCapture*>( &runner.setHeldStepState( step, make_unique<PendingCapture>() ) );
@@ -126,7 +126,7 @@ namespace sw::editor
                         fixed_string<constant::buffer::kMax512> waitingFor;
                         if ( runner.isWaitingForDue() )
                             formatTruncated( waitingFor, "%# before the UI capture", pPending->_stability.describeWait() );
-                        return runner.holdUntilReady( step, input, false, std::numeric_limits<uint32>::max(), waitingFor );
+                        return runner.waitUntilReady( step, input, false, std::numeric_limits<uint32>::max(), waitingFor );
                     }
                     pPending->_bStable = true;
                 }
@@ -140,7 +140,7 @@ namespace sw::editor
                     {
                         if ( ++pPending->_phaseFrameCount >= kCaptureWaitFrames )
                             return giveUpCapture( runner, step, "the editor window contents to hold still before the UI capture", "LayoutStill" );
-                        return runner.holdUntilReady( step, input, false, std::numeric_limits<uint32>::max(), "the editor window contents to hold still before the UI capture" );
+                        return runner.waitUntilReady( step, input, false, std::numeric_limits<uint32>::max(), "the editor window contents to hold still before the UI capture" );
                     }
                     pPending->_ticket          = pCapture->request( runner.resolveOutputPath( step.readValidatedProperties<EditorCaptureParams>()._file ) );
                     pPending->_bRequested      = SW_TRUE;
@@ -152,7 +152,7 @@ namespace sw::editor
                     return giveUpCapture( runner, step, "the editor UI capture to be read back", "ReadBack" );
                 if ( bHasResult )
                     recordCapture( runner, step, result );
-                return runner.holdUntilReady( step, input, bHasResult, std::numeric_limits<uint32>::max(), "the editor UI capture to be read back" );
+                return runner.waitUntilReady( step, input, bHasResult, std::numeric_limits<uint32>::max(), "the editor UI capture to be read back" );
             }
 
             /** @brief 실패 줄의 앞머리(`CaptureEditorUI <속성> <상한>`)입니다. */
@@ -182,7 +182,7 @@ namespace sw::editor
                 runner.recordFailure( step, message );
             }
 
-            /** @brief 판정은 붙잡기(`holdCapture`)가 결과를 받은 프레임에 끝낸다. 여기서는 붙잡을 캡처 서비스가 없던 실행만 실패로 적는다. */
+            /** @brief 판정은 붙잡기(`waitForCapture`)가 결과를 받은 프레임에 끝낸다. 여기서는 붙잡을 캡처 서비스가 없던 실행만 실패로 적는다. */
             static bool runCapture( IAutomationStepContext& runner, const AutomationStep& step )
             {
                 if ( findSubsystem<EditorUICaptureSubsystem>() == nullptr )
@@ -209,5 +209,5 @@ namespace sw
 
 namespace sw::editor
 {
-    SW_AUTOMATION_STEP( editorCaptureUI, "CaptureEditorUI", &EditorCaptureStepsInternal::runCapture, AutomationStepSchema::of<EditorCaptureParams>( &EditorScenarioStepValidation::validateCapture ), AutomationStepDesc{}.withHold( &EditorCaptureStepsInternal::holdCapture ).withWallBudget( EditorScenarioStepValidation::kCaptureWallSeconds ), Render );
+    SW_AUTOMATION_STEP( editorCaptureUI, "CaptureEditorUI", &EditorCaptureAutomationStepsInternal::runCapture, AutomationStepSchema::of<EditorCaptureParams>( &EditorScenarioStepValidation::validateCapture ), AutomationStepDesc{}.withStepReadiness( &EditorCaptureAutomationStepsInternal::waitForCapture ).withWallBudget( EditorScenarioStepValidation::kCaptureWallSeconds ), Render );
 } // namespace sw::editor

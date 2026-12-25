@@ -41,8 +41,8 @@ namespace sw
      */
     struct SW_API AudioClipData
     {
-        /** @brief 소리 에셋 종류입니다(정의는 `AudioClipAssetKind` — 오디오 헤더 없이 접미사 · 코덱을 읽는 곳이 있다. 등록은 `AudioClipData.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr const AssetTypeDef& kAssetType = AudioClipAssetKind::kAssetType;
+        /** @brief 소리 에셋 종류입니다(정의는 `AudioClipAssetType` — 오디오 헤더 없이 접미사 · 코덱을 읽는 곳이 있다. 등록은 `AudioClipData.cpp` 의 `SW_ASSET_TYPE`). */
+        static constexpr const AssetTypeDesc& kAssetType = AudioClipAssetType::kAssetType;
 
         vector<float32>                     _listSample;        ///< 채널 교차 샘플([-1, 1]). 스트리밍 클립은 비어 있다.
         shared_ptr<const AudioStreamSource> _pStream{};         ///< 스트리밍 클립의 압축 바이트다(통째로 푼 클립은 nullptr).

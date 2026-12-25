@@ -9,7 +9,7 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
@@ -72,7 +72,7 @@ namespace sw::editor
 
     bool SceneViewModel::requestFocus( const float3& target, float32 radius )
     {
-        if ( getInEditorScope<EditorPanelRegistrySubsystem>().findPanelByID( editorpanel::kSceneView.c_str() ) == nullptr )
+        if ( getInEditorScope<EditorPanelCollectionSubsystem>().findPanelByID( editorpanel::kSceneView.c_str() ) == nullptr )
             return false;
         SceneViewRequest request{ SceneViewRequestKind::CameraFocus };
         request._arrPose[0] = target._x;

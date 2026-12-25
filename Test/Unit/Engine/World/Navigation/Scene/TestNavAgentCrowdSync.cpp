@@ -63,7 +63,7 @@ namespace
             _receivedPosition = position;
         }
         void update( float32 ) override {}
-        bool findAgentState( NavCrowdAgentID, NavCrowdAgentState& outState ) const override
+        bool tryGetAgentState( NavCrowdAgentID, NavCrowdAgentState& outState ) const override
         {
             outState = _state;
             return true;

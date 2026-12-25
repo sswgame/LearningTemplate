@@ -32,11 +32,11 @@ namespace sw::editor
 {
     class AssetWriter;
 
-    /** @brief 미리보기 시각에서 역할 하나의 상태입니다. 단계는 세션과 같은 `PairedAnimationRoleStage` 이고, 미리보기는 `Unbound` 를 내지 않는다. */
+    /** @brief 미리보기 시각에서 역할 하나의 상태입니다. 단계는 세션과 같은 `PairedAnimationRolePhase` 이고, 미리보기는 `Unbound` 를 내지 않는다. */
     struct PairedAnimationRolePreview
     {
         float32                  _clipTime{ 0.0f }; ///< `Playing` 일 때 역할 클립 시각
-        PairedAnimationRoleStage _stage{ PairedAnimationRoleStage::Waiting };
+        PairedAnimationRolePhase _phase{ PairedAnimationRolePhase::Waiting };
     };
 
     /**

@@ -194,7 +194,7 @@
 		<entry key="EdSchedule.SelectNPCHint" text="左で NPC を選択してください" sourceHash="2d4aa57458132d18" />
 		<entry key="EdSchedule.SystemIndex" text="スケジュールシステム" sourceHash="22b2a2f792a7281d" />
 		<entry key="EdSchedule.WhyNow" text="今この行動をする理由" sourceHash="998a39497efff850" />
-		<entry key="EdSection.ZoneModules" text="ゾーンモジュール" sourceHash="643c9a42b27e108a" />
+		<entry key="EdSection.ZoneBehaviors" text="ゾーンモジュール" sourceHash="643c9a42b27e108a" />
 		<entry key="EdUndo.ZoneOverrideParam" text="ゾーンパラメーターを上書き" sourceHash="27a7315229ee3fbe" />
 		<entry key="EdUndo.ZoneRevertModule" text="ゾーンモジュールを元に戻す" sourceHash="bdcc597ed31c7231" />
 		<entry key="EdUndo.ZoneRevertParam" text="ゾーンパラメーターを元に戻す" sourceHash="ee424136ab42d00c" />
@@ -214,10 +214,10 @@
 		<entry key="Enum.AbilityEntryKind.AbilitySet" text="アビリティセット" sourceHash="ff3820b1acda8056" />
 		<entry key="Enum.AbilityEntryKind.Effect" text="エフェクト" sourceHash="d004bbafa47097e5" />
 		<entry key="Enum.AbilityEntryKind.Presentation" text="キュー演出" sourceHash="e160bc2d29075769" />
-		<entry key="Enum.ZoneModuleOrigin.Added" text="ここで追加" sourceHash="1d0422d2923a2619" />
-		<entry key="Enum.ZoneModuleOrigin.Changed" text="ここで変更" sourceHash="b670513a18b222f7" />
-		<entry key="Enum.ZoneModuleOrigin.Inherited" text="継承" sourceHash="45228ea14dc64581" />
-		<entry key="Enum.ZoneModuleOrigin.Removed" text="ここで削除" sourceHash="d595b30d28c16df7" />
-		<entry key="Enum.ZoneModuleOrigin.Replaced" text="ここで置換" sourceHash="821d05431d192019" />
+		<entry key="Enum.ZoneBehaviorOrigin.Added" text="ここで追加" sourceHash="1d0422d2923a2619" />
+		<entry key="Enum.ZoneBehaviorOrigin.Changed" text="ここで変更" sourceHash="b670513a18b222f7" />
+		<entry key="Enum.ZoneBehaviorOrigin.Inherited" text="継承" sourceHash="45228ea14dc64581" />
+		<entry key="Enum.ZoneBehaviorOrigin.Removed" text="ここで削除" sourceHash="d595b30d28c16df7" />
+		<entry key="Enum.ZoneBehaviorOrigin.Replaced" text="ここで置換" sourceHash="821d05431d192019" />
 	</entries>
 </TranslationTable>

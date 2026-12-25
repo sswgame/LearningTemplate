@@ -8,7 +8,7 @@
 #include "Engine/Net/Network/NetSessionSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/GameFrameworkSceneIterationAccess.h"
@@ -22,8 +22,8 @@ namespace sw
     {
         Component::onBeginPlay();
         // 넷 링크는 이 컴포넌트의 월드(오브젝트 매니저)에 올라 있다. 전역 세션을 찾지 않는다(가상 서버 하니스는 한 프로세스에 월드가 여럿이다).
-        GameObjectManager*  pManager = findMutableManager();
-        const NetLinkValue* pLink    = SceneNetLinkSubsystem::findBoundFor( *this );
+        GameObjectManager*     pManager = findMutableManager();
+        const SceneNetContext* pLink    = SceneNetContextSubsystem::findBoundFor( *this );
         if ( pManager == nullptr || pLink == nullptr )
             return; // 혼자 하는 게임 - 복제할 상대가 없다
         _bServer = pLink->_role == NetPeerRole::Server ? SW_TRUE : SW_FALSE;
@@ -49,7 +49,7 @@ namespace sw
         } );
     }
 
-    void NetSessionComponent::startSession( const NetLinkValue& link, INetMessageHandler& handler, const utf8* pSessionName )
+    void NetSessionComponent::startSession( const SceneNetContext& link, INetMessageHandler& handler, const utf8* pSessionName )
     {
         _routerSubscription = link._pRouter->registerHandler( &handler );
         if ( _routerSubscription.isActive() == false )

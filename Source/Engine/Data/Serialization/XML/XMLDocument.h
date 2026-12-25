@@ -251,7 +251,7 @@ namespace sw
         /** @brief 기존 속성 값을 바꾸거나, 없으면 추가합니다. */
         void setAttribute( const utf8* pName, string_view value ) const;
         /** @brief bool 속성(1/0)을 설정합니다. */
-        void setAttribute( const utf8* pName, bool value ) const;
+        void setAttribute( const utf8* pName, bool bValue ) const;
         /** @brief 숫자 속성을 설정합니다(int32, uint32, float32). */
         template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
         void setAttribute( const utf8* pName, T value ) const
@@ -266,7 +266,7 @@ namespace sw
         /** @brief 노드 값을 설정합니다. */
         void setValue( string_view value ) const;
         /** @brief 노드 값을 bool(1/0)로 설정합니다. */
-        void setValue( bool value ) const;
+        void setValue( bool bValue ) const;
         /** @brief 노드 값을 숫자로 설정합니다(int32, uint32, float32). */
         template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
         void setValue( T value ) const
@@ -555,7 +555,7 @@ namespace sw
         string_view _text; ///< 문서를 파싱한 원문. 펼친 글이면 비운다
 
         /** @brief 문서 @p document 를 연 문맥에 적는 원문입니다(경로는 문맥의 출처 이름). 문서를 여는 자리가 만들어 표 읽기에 넘긴다. */
-        [[nodiscard]] static XMLSourceText of( const XMLDocument& document ) { return XMLSourceText{ {}, document.getSourceText() }; }
+        [[nodiscard]] static XMLSourceText make( const XMLDocument& document ) { return XMLSourceText{ {}, document.getSourceText() }; }
         /** @brief @p node 의 줄(1 부터)입니다. 모르면 0 입니다. */
         [[nodiscard]] uint32 findLine( const XMLNode& node ) const { return _text.empty() ? 0 : XMLDocument::computeLineNumber( _text, node.getSourceOffset() ); }
         /** @brief @p node 에서 난 읽기 오류를 id @p pLogID 로 @p context 에 적습니다. */

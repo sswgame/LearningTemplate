@@ -19,10 +19,10 @@
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/World/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileMapData.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
-#include "Game/Framework/Kits/Genre/Strategy/CityBuilder/ICityAutoPlan.h"
+#include "Game/Framework/Kits/Genre/Strategy/CityBuilder/ICityAutoPlanner.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 #include "Game/Samples/Hub/NileCity/NileCityPlanner.h"
@@ -50,7 +50,7 @@ namespace sw
         const Wallet* findCityWallet() const override { return &_wallet; }
         /** @brief 해 · 달 · 자동 계획 진행을 더한 도시 현황입니다. */
         void logStatus() const override;
-        /** @brief `ICityAutoPlan` 포트의 몸통입니다 — 자동 계획을 켜고 끕니다. 설정 PROPERTY 와 전역 변수와는 별개인 실행 상태를 뒤집는다. 판이 열리기 전이면 false 입니다. */
+        /** @brief `ICityAutoPlanner` 포트의 몸통입니다 — 자동 계획을 켜고 끕니다. 설정 PROPERTY 와 전역 변수와는 별개인 실행 상태를 뒤집는다. 판이 열리기 전이면 false 입니다. */
         [[nodiscard]] bool submitAutoPlanToggle();
 
     protected:
@@ -77,7 +77,7 @@ namespace sw
         Duration _monthLength{ Duration::fromSeconds( 20 ) };
 
         PROPERTY( Category = "Map", DisplayName = "Tile Map", Tooltip = "Tile map of the land: the city size and the data layer 'terrain' whose values are numbers of Terrains; required" )
-        AssetRef<TileMapXMLData> _tileMapPath;
+        AssetRef<TileMapData> _tileMapPath;
         PROPERTY( Category = "Map", DisplayName = "Terrains", Tooltip = "Terrains (city catalog) the map's data layer 'terrain' numbers from 0; every value of the layer needs one" )
         vector<CatalogKey<CityTerrainDef>> _listTerrain{};
         PROPERTY( Category = "Auto Plan", DisplayName = "Layout", Tooltip = "Road, farm and block thresholds the auto plan builds by" )
@@ -95,8 +95,8 @@ namespace sw
         int32 _monthCount{ 0 };
         PROPERTY( RuntimeState )
         int32 _evolvedCount{ 0 }; ///< 이번 달 올라간 집 수(월말 로그).
-        PROPERTY( Interface = ICityAutoPlan )
-        CityAutoPlanPort<NileGameModeComponent> _autoPlanPort{ *this };
+        PROPERTY( Interface = ICityAutoPlanner )
+        CityAutoPlannerPort<NileGameModeComponent> _autoPlanPort{ *this };
 
         PROPERTY( RuntimeState )
         uint8                  _bAutoPlanToggle : 1; ///< T 로 켠 자동 계획(설정 PROPERTY 와 전역 변수와는 별개인 실행 상태다).
@@ -170,7 +170,7 @@ namespace sw
             return false; // 범위 밖(달 길이 `_monthLength` 등)은 시계가 오류를 남겼다
         _wallet.clear();
         _wallet.add( findCatalog()->getRules()._currency, getStartingMoney() );
-        TileMapXMLData tileMap;
+        TileMapData tileMap;
         if ( _tileMapPath.empty() || tileMap.load( AssetID{ _tileMapPath } ) == false )
         {
             SW_LOG_ERROR_ID( "NileGameMode.MapMissing", "[Nile] the game mode needs a readable _tileMapPath (got '%#') - the city cannot start", _tileMapPath.c_str() );
@@ -218,7 +218,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 열린 판(`hasCity`)만 쓰고 읽는다. 읽을 도시는 열린 도시와 같은 크기 · 카탈로그 · 지갑으로 만든다.
-        if ( io.check( hasCity() ) == false )
+        if ( io.validate( hasCity() ) == false )
             return;
         if ( io.isWriting() )
         {
@@ -227,7 +227,7 @@ namespace sw
         else
         {
             optional<CitySimulation> restored = CitySimulation::make( *findCatalog(), getCity().getWidth(), getCity().getHeight(), _wallet );
-            if ( io.check( restored.has_value() ) == false )
+            if ( io.validate( restored.has_value() ) == false )
                 return;
             io.value( *restored );
             if ( io.isOk() == false )

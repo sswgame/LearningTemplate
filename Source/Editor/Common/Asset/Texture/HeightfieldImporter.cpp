@@ -11,7 +11,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Editor/Common/Asset/AssetImportDigestUtil.h"
+#include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 #include "Editor/Common/Asset/Texture/RawImageData.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -156,10 +156,10 @@ namespace sw::editor
         };
 
         /**
-         * @class HeightfieldRawImporter
+         * @class HeightfieldSourceImporter
          * @brief 높이장 원본이 일괄 임포트에 답하는 것들입니다.
          */
-        class HeightfieldRawImporter final : public IRawAssetImporter
+        class HeightfieldSourceImporter final : public IAssetSourceImporter
         {
         public:
             string_view getSourceFolderName() const override { return HeightfieldImporter::kImportFolder; }
@@ -216,8 +216,8 @@ namespace sw::editor
         if ( isSourceLayerWeights( rawPath.str() ) == false )
             return {};
         // `x_splat.png` 의 결과는 높이장과 같은 이름 `x.layerweights` 다. 접미사를 제거하고 같은 경로로 바꾼다.
-        return AssetImportDigestUtil::makeImportedPath( contentRoot, rawPath.getParent().join( Internal::getSplatBaseName( rawPath ) ).appendSuffix( kImageSourceExtension ), kImportFolder,
-                                                        LayerWeightsAsset::kExtension );
+        return AssetImportPipeline::makeImportedPath( contentRoot, rawPath.getParent().join( Internal::getSplatBaseName( rawPath ) ).appendSuffix( kImageSourceExtension ), kImportFolder,
+                                                      LayerWeightsAsset::kExtension );
     }
 
     bool HeightfieldImporter::readLayerWeights( const AbsolutePath& sourcePath, LayerWeightsAsset& outData )
@@ -258,7 +258,7 @@ namespace sw::editor
 
     bool HeightfieldImporter::isRawHeightfieldPath( string_view path )
     {
-        return AssetIdentityRules::getProjectRules().isImportSource( kImportFolder, path ) && AssetImportDigestUtil::isUnderSourceFolder( path, kImportFolder );
+        return AssetIdentityRules::getProjectRules().isImportSource( kImportFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, kImportFolder );
     }
 
     void HeightfieldImporter::importChangedSources( AssetSourceBatch& batch )
@@ -266,13 +266,13 @@ namespace sw::editor
         // 바뀐 원본만 임포트한다(루트 전체를 훑지 않는다). 스탬프를 적는 길은 명령줄 임포트와 같은 한 곳이다. 구멍 마스크 · 곁 스플랫은 원본의 입력 기록이라
         // 그것만 바뀌면 임포트 잡이 입력 역참조(`AssetImportInputIndex`)로 그 원본을 올린다.
         const vector<AssetSourceBatchEntry> listEntry = batch.collectSourceEntries( &isRawHeightfieldPath );
-        const HeightfieldRawImporter        importer;
-        AssetImportDigestUtil::importChangedSources( batch, listEntry, importer );
+        const HeightfieldSourceImporter     importer;
+        AssetImportPipeline::importChangedSources( batch, listEntry, importer );
     }
 
     AbsolutePath HeightfieldImporter::makeImportedHeightfieldPath( const AbsolutePath& contentRoot, const AbsolutePath& rawPath )
     {
-        return AssetImportDigestUtil::makeImportedPath( contentRoot, rawPath, kImportFolder, HeightfieldAsset::kExtension );
+        return AssetImportPipeline::makeImportedPath( contentRoot, rawPath, kImportFolder, HeightfieldAsset::kExtension );
     }
 
     uint64 HeightfieldImporter::computeSourceHash( const AbsolutePath& sourcePath, vector<AbsolutePath>& outListInput )
@@ -350,7 +350,7 @@ namespace sw::editor
 
     AssetImportSummary HeightfieldImporter::importAllHeightfields( const AbsolutePath& contentRoot, WriteMode mode )
     {
-        const HeightfieldRawImporter importer;
-        return AssetImportDigestUtil::importAll( contentRoot, importer, mode, editor::findSubsystem<TaskSubsystem>() ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
+        const HeightfieldSourceImporter importer;
+        return AssetImportPipeline::importAll( contentRoot, importer, mode, editor::findSubsystem<TaskSubsystem>() ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
     }
 } // namespace sw::editor

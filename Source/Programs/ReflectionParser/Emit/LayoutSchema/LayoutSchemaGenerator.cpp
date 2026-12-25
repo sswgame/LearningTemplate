@@ -341,33 +341,33 @@ namespace sw
                 return {};
             }
 
-            static void appendEnumCanonical( LayoutCanonicalBuilder& out, const ParsedLayoutEnum& enumInfo )
+            static void appendEnumCanonical( LayoutCanonicalBuilder& outValue, const ParsedLayoutEnum& enumInfo )
             {
-                out.appendFormat( "enum{%#;%#;", enumInfo._fullyQualifiedName, enumInfo._underlyingTypeName );
-                out.append( enumInfo._bIsBitFlag == SW_TRUE ? "flags" : "plain" );
+                outValue.appendFormat( "enum{%#;%#;", enumInfo._fullyQualifiedName, enumInfo._underlyingTypeName );
+                outValue.append( enumInfo._bIsBitFlag == SW_TRUE ? "flags" : "plain" );
                 if ( enumInfo._countEnumerator.empty() == false )
-                    out.appendFormat( ";count=%#", enumInfo._countEnumerator );
+                    outValue.appendFormat( ";count=%#", enumInfo._countEnumerator );
                 for ( const ParsedEnumeratorInfo& enumerator : enumInfo._listEnumerator )
                 {
-                    out.appendFormat( ";%#=%#", enumerator._name, static_cast<int64>( enumerator._value ) );
+                    outValue.appendFormat( ";%#=%#", enumerator._name, static_cast<int64>( enumerator._value ) );
                 }
-                out.append( '}' );
+                outValue.append( '}' );
             }
 
-            static void appendFieldHead( LayoutCanonicalBuilder& out, const ParsedPropertyInfo& prop )
+            static void appendFieldHead( LayoutCanonicalBuilder& outValue, const ParsedPropertyInfo& prop )
             {
-                out.appendFormat( "F=%#:%#", prop._memberName, prop._typeName );
+                outValue.appendFormat( "F=%#:%#", prop._memberName, prop._typeName );
                 if ( prop._bIsBitField == SW_TRUE )
-                    out.append( ":bit" );
+                    outValue.append( ":bit" );
                 if ( prop._minRangeExpr._text.empty() == false )
-                    out.appendFormat( ":min=%#", prop._minRangeExpr._text );
+                    outValue.appendFormat( ":min=%#", prop._minRangeExpr._text );
                 if ( prop._maxRangeExpr._text.empty() == false )
-                    out.appendFormat( ":max=%#", prop._maxRangeExpr._text );
+                    outValue.appendFormat( ":max=%#", prop._maxRangeExpr._text );
                 if ( prop._bHasStep == SW_TRUE )
-                    out.appendFormat( ":step=%#", CodeEmit::floatText( static_cast<float64>( prop._step ) ) );
+                    outValue.appendFormat( ":step=%#", CodeEmit::floatText( static_cast<float64>( prop._step ) ) );
                 if ( prop._bHasMaxCount == SW_TRUE )
-                    out.appendFormat( ":maxcount=%#", static_cast<int64>( prop._maxCount ) );
-                out.append( ':' );
+                    outValue.appendFormat( ":maxcount=%#", static_cast<int64>( prop._maxCount ) );
+                outValue.append( ':' );
             }
 
             static LayoutSchemaNode makeInteger( const LayoutSchemaSite& site, const LayoutSchemaBound& minBound, const LayoutSchemaBound& maxBound )

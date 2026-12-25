@@ -85,7 +85,7 @@ namespace sw
             }
 
             /** @brief 이 프로세스의 버릴 더미입니다. 처음 옮기기 전에 더미 경로를 파일 세션 기록에 적는다 — 지우다 끝나면 다음 기동이 그 기록으로 거둔다. */
-            struct TrashPile
+            struct TrashFolder
             {
                 AbsolutePath _folder;           ///< `<버릴 자리>/<파일 세션 id>`
                 AbsolutePath _record;           ///< 파일 세션 폴더의 `kTrashRecordFileName`
@@ -104,7 +104,7 @@ namespace sw
             };
 
             /** @brief @p folder 에서 최신 @p keepCount 개 뒤의 오래된 항목을 @p pile 로 옮깁니다(이름만 바꿔 곧바로 끝난다). 옮긴 수를 @p inoutMoved 에 더합니다. */
-            static void moveOld( const AbsolutePath& folder, uint32 keepCount, int64 minAgeTicks, int64 nowTicks, TrashPile& pile, uint32& inoutMoved, const StopToken& stopToken )
+            static void moveOldEntries( const AbsolutePath& folder, uint32 keepCount, int64 minAgeTicks, int64 nowTicks, TrashFolder& pile, uint32& inoutMoved, const StopToken& stopToken )
             {
                 const vector<Entry> listEntry = listNewestFirst( folder );
                 for ( size_t index = keepCount; index < listEntry.size() && stopToken.isStopRequested() == false; ++index )
@@ -123,7 +123,7 @@ namespace sw
              * @brief 더미 기록 @p record 에 적힌 더미를 지우고, 다 지웠으면 기록도 지웁니다. 기록이 없으면 할 일이 없다.
              * @details 기록은 우리가 쓴 파일이지만 믿지 않는다 — 버릴 자리 @p trashRoot 아래가 아닌 줄은 지우지 않고 기록에 남긴다(그 세션 폴더도 남는다).
              */
-            static void removeRecordedPiles( const AbsolutePath& record, const AbsolutePath& trashRoot )
+            static void removeRecordedTrashFolders( const AbsolutePath& record, const AbsolutePath& trashRoot )
             {
                 string text;
                 if ( FileUtil::readOptionalTextFile( record, text ) != ReadResult::Read )
@@ -193,10 +193,10 @@ namespace sw
             SW_LOG_WARNING_ID( "OutputCleanup.NoFileSession", "Output retention skipped - this process has no file session folder to record its trash pile" );
             return;
         }
-        OutputCleanupSubsystemInternal::TrashPile pile{ trash.join( session.getID() ), session.getFolder().join( kTrashRecordFileName ) };
-        const int64                               nowTicks    = FileUtil::getCurrentFileWriteTime();
-        const int64                               minAgeTicks = settings._minAgeSeconds * FileUtil::kFileTimeTicksPerSecond;
-        uint32                                    moved       = 0;
+        OutputCleanupSubsystemInternal::TrashFolder pile{ trash.join( session.getID() ), session.getFolder().join( kTrashRecordFileName ) };
+        const int64                                 nowTicks    = FileUtil::getCurrentFileWriteTime();
+        const int64                                 minAgeTicks = settings._minAgeSeconds * FileUtil::kFileTimeTicksPerSecond;
+        uint32                                      moved       = 0;
         for ( const RetentionRule& rule : settings._listRule )
         {
             const AbsolutePath folder = output.join( rule._folder );
@@ -204,30 +204,30 @@ namespace sw
                 continue;
             if ( rule._bPerChild == false )
             {
-                OutputCleanupSubsystemInternal::moveOld( folder, rule._keepCount, minAgeTicks, nowTicks, pile, moved, stopToken );
+                OutputCleanupSubsystemInternal::moveOldEntries( folder, rule._keepCount, minAgeTicks, nowTicks, pile, moved, stopToken );
                 continue;
             }
             for ( const OutputCleanupSubsystemInternal::Entry& child : OutputCleanupSubsystemInternal::listNewestFirst( folder ) )
             {
                 if ( child._bFolder )
-                    OutputCleanupSubsystemInternal::moveOld( child._path, rule._keepCount, minAgeTicks, nowTicks, pile, moved, stopToken );
+                    OutputCleanupSubsystemInternal::moveOldEntries( child._path, rule._keepCount, minAgeTicks, nowTicks, pile, moved, stopToken );
             }
         }
         if ( moved > 0 )
             SW_LOG_INFO_ID( "OutputCleanup.Pruned", "Output cleanup: moved %# old run output(s) aside to delete (%#)", moved, RetentionSettings::kConfigFile.getPath() );
         // 자기 더미를 지운다. 멈추라 하면 기록과 함께 남겨 다음 기동이 잇는다.
         if ( pile._bOpened && stopToken.isStopRequested() == false )
-            OutputCleanupSubsystemInternal::removeRecordedPiles( pile._record, trash );
-        removeEndedTrashPiles( FileSession::getDefaultRoot(), trash, stopToken );
+            OutputCleanupSubsystemInternal::removeRecordedTrashFolders( pile._record, trash );
+        removeAbandonedTrashFolders( FileSession::getDefaultRoot(), trash, stopToken );
     }
 
-    void OutputCleanupSubsystem::removeEndedTrashPiles( const AbsolutePath& sessionsRoot, const AbsolutePath& trashRoot, const StopToken& stopToken )
+    void OutputCleanupSubsystem::removeAbandonedTrashFolders( const AbsolutePath& sessionsRoot, const AbsolutePath& trashRoot, const StopToken& stopToken )
     {
         // 나란히 뜬 다른 프로세스(넷 플레이의 서버 · 클라이언트, ctest 의 백엔드 넷)도 같은 더미를 거두려 한다 — 그 세션의 잠금을 잡은 한 프로세스만 지운다.
         FileSession::recoverAbandoned( sessionsRoot, [&trashRoot, &stopToken]( const AbsolutePath& sessionFolder )
         {
             if ( stopToken.isStopRequested() == false )
-                OutputCleanupSubsystemInternal::removeRecordedPiles( sessionFolder.join( kTrashRecordFileName ), trashRoot );
+                OutputCleanupSubsystemInternal::removeRecordedTrashFolders( sessionFolder.join( kTrashRecordFileName ), trashRoot );
         } );
     }
 

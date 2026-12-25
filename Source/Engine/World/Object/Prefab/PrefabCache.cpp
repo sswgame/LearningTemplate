@@ -213,11 +213,11 @@ namespace sw
         // 다른 철자 · GUID 참조 글도 한 칸이다(`AssetIndex::toCacheKey` — 두 벌 올리지 않고, 순환 검사도 같은 키로 본다).
         string key = AssetIndex::toCacheKey( assetRelativePath );
 
-        // 원본 · 쿠킹본(`.prefab.xml` · `.prefab.bin`)은 확장자 없는 이름(`.prefab`) 한 칸이다. 접미사는 종류의 표(`PrefabAssetKind::kArrAssetSuffix`)가 정한다.
+        // 원본 · 쿠킹본(`.prefab.xml` · `.prefab.bin`)은 확장자 없는 이름(`.prefab`) 한 칸이다. 접미사는 종류의 표(`PrefabAssetType::kArrAssetSuffix`)가 정한다.
         const AssetSuffix* pSuffix = PrefabAsset::kAssetType.findSuffix( key );
         if ( pSuffix == nullptr || pSuffix->_role == AssetSuffixRole::CookedAlias )
             return key;
-        for ( const AssetSuffix& alias : PrefabAssetKind::kArrAssetSuffix )
+        for ( const AssetSuffix& alias : PrefabAssetType::kArrAssetSuffix )
         {
             if ( alias._role == AssetSuffixRole::CookedAlias )
             {
@@ -293,7 +293,7 @@ namespace sw
 
     PrefabHandle PrefabCache::request( string_view assetRelativePath )
     {
-        return requestWith( assetRelativePath, ExecutionPlacement::Worker );
+        return requestWith( assetRelativePath, TaskExecutionThread::Worker );
     }
 
     AssetPin PrefabCache::pinAsset( string_view relativePath )
@@ -304,7 +304,7 @@ namespace sw
         return AssetPin{ pOperation, pOperation };
     }
 
-    PrefabHandle PrefabCache::requestWith( string_view assetRelativePath, ExecutionPlacement placement )
+    PrefabHandle PrefabCache::requestWith( string_view assetRelativePath, TaskExecutionThread placement )
     {
         return PrefabHandle{ _pTable->request( assetRelativePath, placement, getCacheStats(), this ) };
     }
@@ -312,7 +312,7 @@ namespace sw
     shared_ptr<const PrefabAsset> PrefabCache::loadPrefab( string_view assetRelativePath )
     {
         // 기다림이 계약이다 — 씬 · 중첩 프리팹 · 에디터 명령은 받은 자산으로 그 자리에서 객체를 짓는다. 기다리지 않을 곳은 `request` 핸들을 든다.
-        return requestWith( assetRelativePath, ExecutionPlacement::CallingThread ).wait();
+        return requestWith( assetRelativePath, TaskExecutionThread::CallingThread ).wait();
     }
 
     shared_ptr<const PrefabAsset> PrefabCache::acquireOnCallingThread( string_view assetRelativePath )
@@ -379,7 +379,7 @@ namespace sw
         size_t&                cycleFloor = t_prefabChain._cycleFloor;
         const size_t           depth      = stack.size();
         {
-            const PrefabPathStack::Scope scope{ stack, PrefabPathStack::makeKey( cacheKey ) };
+            const PrefabPathStack::ScopedPush scope{ stack, PrefabPathStack::makeKey( cacheKey ) };
             for ( const PrefabInstanceNode& node : asset.getNestedInstances() )
             {
                 if ( node.isResolved() )
@@ -428,7 +428,7 @@ namespace sw
                              assetRelativePath );
             return nullptr;
         }
-        const PrefabPathStack::Scope scope{ spawnStack, pathKey };
+        const PrefabPathStack::ScopedPush scope{ spawnStack, pathKey };
 
         const shared_ptr<const PrefabAsset> pAsset = loadPrefab( assetRelativePath );
         if ( pAsset == nullptr || pAsset->isValid() == false )
@@ -459,7 +459,7 @@ namespace sw
             pGameObjectManager->deferStructuralChange( pGameObject->getObjectID(), [this, pGameObjectManager, pPending]( GameObject& spawned )
             {
                 // 미룬 자리에서도 이 프리팹을 펼치는 중이라고 적는다 — 중첩 스폰의 순환 검사가 이 경로를 본다.
-                const PrefabPathStack::Scope        laterScope{ t_prefabChain._spawnStack, pPending->_pathKey };
+                const PrefabPathStack::ScopedPush   laterScope{ t_prefabChain._spawnStack, pPending->_pathKey };
                 const shared_ptr<const PrefabAsset> pLaterAsset   = loadPrefab( pPending->_resolvedPath );
                 const bool                          bStateWritten = pLaterAsset != nullptr && PrefabCacheInternal::isSpawnComplete( applySpawnState( spawned, *pLaterAsset, pPending->_instanceName ), pPending->_instanceName );
                 if ( bStateWritten == false )
@@ -668,7 +668,7 @@ namespace sw
             {
                 vector<PrefabPartOverride> listInnerPart;
                 (void)PrefabCacheInternal::composeInnerParts( node, *pSource, partPath, listPartOverride, listInnerPart ); // 오류는 알렸다 — 노드의 `<Part>` 없이 스폰한다
-                const PrefabPathStack::Scope scope{ spawnStack, sourceKey };
+                const PrefabPathStack::ScopedPush scope{ spawnStack, sourceKey };
                 result += spawnNestedInstancesUnder( pPart, *pSource, partPath, listInnerPart, pOwnerBatch, savedIDScope, inoutListSpawnedPath );
             }
         }
@@ -811,7 +811,7 @@ namespace sw
             const int32 flatIndex = static_cast<int32>( inoutListNode.size() );
             listFlatIndex[index]  = flatIndex;
             inoutListNode.push_back( std::move( flat ) );
-            const PrefabPathStack::Scope scope{ spawnStack, sourceKey };
+            const PrefabPathStack::ScopedPush scope{ spawnStack, sourceKey };
             if ( appendFlattenedNodes( *pSource, flatIndex, partPath, listInnerPart, inoutListNode ) == false )
                 return false;
         }

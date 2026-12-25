@@ -1,6 +1,6 @@
 /**
  * @file EvolutionDef.h
- * @brief 진화의 공용 규칙입니다: 분기 하나(`EvolutionDef`)의 조건 판정과 모으기, 확인 · 취소를 기다리는 상태(`EvolutionPending`), 되돌리기 기록(`EvolutionRecord`).
+ * @brief 진화의 공용 규칙입니다: 분기 하나(`EvolutionDef`)의 조건 판정과 모으기, 확인 · 취소를 기다리는 상태(`PendingEvolution`), 되돌리기 기록(`EvolutionRecord`).
  * @details 몬스터 · 펫 · 장비 · 스킬이 같은 조건 칸(아이템 · 레벨 · 친밀도 · 시간대 · 장소 · 교환 · 재료)을 씁니다. 형태를 바꾸는 일(종 · 아이템 · 어빌리티 id)만 각자 합니다.
  *          뱀파이어 서바이버식 무기 진화(`RunUpgradeKind::Evolution`)는 판 안의 뽑기 규칙(선행 · 교체)이라 따로 둔다.
  *          육성 형태(`RaisingFormDef`)는 날이 바뀌면 조건 글(`_when`)로 저절로 갈리고 확인 · 값 · 되돌리기가 없어 따로 둔다.
@@ -130,7 +130,7 @@ namespace sw
      * @details 분기가 하나면 연출 시간이 지난 뒤 `advance` 가 그 대상을 돌려주고, 여럿이면 고를 때까지 기다립니다.
      */
     REFLECT()
-    struct SW_GAME_API EvolutionPending
+    struct SW_GAME_API PendingEvolution
     {
         REFLECT_BODY();
 
@@ -148,6 +148,6 @@ namespace sw
         [[nodiscard]] bool start( const vector<EvolutionDef>& listEvolution, const EvolutionContext& context, const Inventory* pBag );
         /** @brief 시간을 @p deltaTime(초) 흘립니다. 분기가 하나이고 @p showTime 이 지나면 그 대상입니다. */
         optional<hashed_string> advance( float32 deltaTime, Duration showTime );
-        void                    cancel() { *this = EvolutionPending{}; }
+        void                    cancel() { *this = PendingEvolution{}; }
     };
 } // namespace sw

@@ -22,7 +22,7 @@ namespace sw
         };
     } // namespace
 
-    PlayerStall::PlayerStall( const ItemCatalog& catalog, const StallDesc& desc )
+    PlayerStall::PlayerStall( const ItemCatalog& catalog, const StallRules& desc )
         : _listListing{}
         , _listExpired{}
         , _desc{ desc }
@@ -133,7 +133,7 @@ namespace sw
         const bool bCountsValid = 0 <= _soldCount && 0 <= _day;
         const bool bMoneyValid  = 0 <= _earnings && 0 < _nextID;
         const bool bHeaderValid = bCountsValid && bMoneyValid;
-        if ( io.check( bHeaderValid ) == false || io.isOk() == false )
+        if ( io.validate( bHeaderValid ) == false || io.isOk() == false )
             return;
         if ( io.isReading() )
             _listListing.assign( listingCount, StallListing{} );
@@ -146,7 +146,7 @@ namespace sw
             const bool bListingValid = 0 < listing._askPrice && listing._askPrice <= kMaxAskPrice && 0 < listing._id && listing._id < _nextID;
             const bool bPieceValid   = listing._piece.isEmpty() == false;
             const bool bValid        = bListingValid && bPieceValid;
-            if ( io.check( bValid ) == false || io.isOk() == false )
+            if ( io.validate( bValid ) == false || io.isOk() == false )
                 return;
         }
         uint32 expiredCount = static_cast<uint32>( _listExpired.size() );

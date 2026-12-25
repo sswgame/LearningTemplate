@@ -37,7 +37,7 @@ namespace sw::editor
     };
 
     /** @brief 지도의 점 하나입니다(그릴 값만). 자리는 지도 칸 [0, 1]² 입니다. */
-    struct DebugStatsMapDot
+    struct DebugStatsMapPoint
     {
         float2 _position{};
         uint32 _levelIndex{ 0 }; ///< 0 은 영속 레벨
@@ -49,7 +49,7 @@ namespace sw::editor
         vector<string>             _listSection{}; ///< 섹션 이름
         uint32                     _sectionIndex{ 0 };
         vector<DebugStatsTableRow> _listRow{};
-        vector<DebugStatsMapDot>   _listMapDot{};   ///< `map` 섹션을 볼 때만 찹니다
+        vector<DebugStatsMapPoint> _listMapDot{};   ///< `map` 섹션을 볼 때만 찹니다
         vector<float32>            _listGraph{};    ///< 고른 줄의 지난 값(오래된 것부터). 고른 줄이 없으면 섹션이 건 그래프(프레임 시간)
         string                     _graphTitle{};   ///< 고른 줄 이름(섹션 그래프면 빈 글)
         string                     _exportStatus{}; ///< 마지막 CSV 내보내기의 결과(경로나 실패 이유)

@@ -182,7 +182,7 @@ namespace sw
         Component::onRegister( manager );
         _indexSource = getOwner().getHandle();
         (void)OccupantIndex::acquire( manager );
-        _overlapBeginSubscription = GameObjectEvents::listen<&GimmickTriggerComponent::handleOverlapBegin>( *this, GameFrameworkOverlapAccess::overlapBegin() );
+        _overlapBeginSubscription = GameObjectEvents::listen<&GimmickTriggerComponent::handleOverlapBegin>( *this, GameFrameworkOverlapAccess::getOverlapBeginEvent() );
         _overlapEndSubscription   = GameObjectEvents::listen<&GimmickTriggerComponent::handleOverlapEnd>( *this, GameFrameworkOverlapAccess::overlapEnd() );
     }
 
@@ -216,7 +216,7 @@ namespace sw
         io.value( unreadUses );
         if ( io.isWriting() )
             return;
-        io.check( damage >= 0.0f ); // `applyDamage` 는 양수만 쌓는다
+        io.validate( damage >= 0.0f ); // `applyDamage` 는 양수만 쌓는다
         io.end();
         if ( io.isOk() == false )
             return;

@@ -20,7 +20,7 @@
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/SquadBattle.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/LiveProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunUpgradeCatalog.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -73,7 +73,7 @@ namespace sw
         FUNCTION( Watch = "Squad.Reactions", Tooltip = "Element reactions triggered in this round" )
         int32 getReactions() const { return _battle.getReactionCount(); }
         FUNCTION( Watch = "Squad.BurstStage", Tooltip = "Current burst stage" )
-        int32 getBurstStage() const { return _battle.getBurstStage(); }
+        int32 getBurstPhase() const { return _battle.getBurstPhase(); }
         FUNCTION( Watch = "Squad.FullBurst", Tooltip = "1 while full burst is on" )
         int32 getFullBurst() const { return _battle.isFullBurst() ? 1 : 0; }
         FUNCTION( Watch = "Squad.Ammo", Tooltip = "Magazine of the controlled member" )
@@ -106,7 +106,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Squad", DisplayName = "Setup" )
-        SquadSetup _setup{};
+        SquadBattleDef _setup{};
         PROPERTY( Category = "Squad", DisplayName = "Weapons" )
         AssetRef<WeaponCatalog> _weaponPath{};
         PROPERTY( Category = "Squad", DisplayName = "Projectiles" )
@@ -118,7 +118,7 @@ namespace sw
         PROPERTY( Category = "Squad", DisplayName = "Tower Boss HP Scales", Tooltip = "Boss HP scale of each floor; the last one repeats" )
         vector<float32> _listTowerScale{};
         PROPERTY( Category = "Squad", DisplayName = "Guild Rules", Tooltip = "Its GuildBoss allowance limits the entries" )
-        LiveProgressRules _guildRules{};
+        PeriodicProgressRules _guildRules{};
         PROPERTY( Category = "Squad", DisplayName = "Guild Time Limit", Units = s, Min = 0.01 )
         Duration _guildTimeLimit{ Duration::fromSeconds( 30 ) };
         PROPERTY( Category = "Squad", DisplayName = "Guild Boss HP Scale", Min = 0.01 )
@@ -178,7 +178,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<hashed_string> _listChoice{};
         PROPERTY( RuntimeState )
-        LiveProgress _guild{};
+        PeriodicProgress _guild{};
         PROPERTY( RuntimeState )
         DeterministicRandom32 _boonRandom{};
     };

@@ -12,7 +12,7 @@
 #include "Core/CoreFwd.h"
 
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Base/EngineSharedPch.h"
+#include "Engine/Base/EngineSharedPCH.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
@@ -132,7 +132,7 @@ namespace sw
          * @details 캐시에 있으므로 에디터 핫 리로드(데이터 XML 의 "쥔 캐시가 다시 읽기" 길)가 고친 파일과 `_base` 자식을 다시 읽고, 렌더러는 다시 읽기 횟수를 보고 다시 고른다
          *          (`FrameRendererSubsystem::refreshReloadedPipeline`). 유니티 Render Pipeline Asset 이 에디터에서 바로 반영되는 자리다.
          */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "RenderPipeline", AssetPathRule{ {}, "/pipeline/", ".xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "RenderPipeline", AssetPathRule{ {}, "/pipeline/", ".xml" }, {} );
 
         /** @brief 빈 파이프라인 서술로 만듭니다. */
         RenderPipelineAsset() = default;
@@ -148,7 +148,7 @@ namespace sw
          * @brief 디스크 파일에서 파이프라인 XML 을 로드합니다. 팩을 보지 않습니다(`ReflectedXMLFile::loadDescFromDiskFile`).
          * @details 소스 트리를 디스크로 훑은 쿠커 · 테스트용입니다 — 콘텐츠 루트 안 절대 경로를 `load` 에 넣으면 팩 전용 구성이 거절합니다.
          */
-        [[nodiscard]] bool loadFromDiskFile( const AbsolutePath& diskPath );
+        [[nodiscard]] bool loadFromFile( const AbsolutePath& diskPath );
         /** @brief 파이프라인 디스크립터를 반환합니다. */
         const RenderPipelineDesc& getDesc() const { return _desc; }
         /**
@@ -163,7 +163,7 @@ namespace sw
          *          가리키는지, 첨부 포맷 표기가 RHIFormat 으로 읽히는지, 뎁스 첨부가 실재하는 뎁스 포맷인지,
          *          컬러 출력 개수가 한계 안인지, 지오메트리 패스에 컬러 출력이 있는지, 풀스크린 패스의 입력이 타입의 계약(`RenderPassInputSignature`)과
          *          맞는지를 봅니다. 여기서 못 잡은 불일치는 런타임에 조용히 어긋나거나 GPU 를 죽입니다.
-         * @return 발견한 문제 수 (0 이면 정상). 파일에서 읽을 때(`load` · `loadFromDiskFile`)는 하나라도 있으면 로드가 실패한다 —
+         * @return 발견한 문제 수 (0 이면 정상). 파일에서 읽을 때(`load` · `loadFromFile`)는 하나라도 있으면 로드가 실패한다 —
          *         그래서 렌더러는 선언하지 않은 첨부를 만나지 않는다(코드가 이름 · 포맷을 짐작하지 않는다).
          */
         [[nodiscard]] uint32 validate( string_view sourcePath );
@@ -255,7 +255,7 @@ namespace sw
          *          `loadAsset` 의 비우기(`TAsset{}` 대입)를 받지 못한다. 저장 · 자식 저장(`saveDescAsChild`)이 desc 를 글 그대로 읽어야 하므로 desc 에도 `postLoad` 를 두지 않는다.
          */
         [[nodiscard]] bool finishLoad( string_view sourcePath );
-        /** @brief 임시 에셋 @p staged 의 서술과 조회 표를 옮겨 받습니다(`load` · `loadFromDiskFile`의 끝). */
+        /** @brief 임시 에셋 @p staged 의 서술과 조회 표를 옮겨 받습니다(`load` · `loadFromFile`의 끝). */
         void applyStaged( RenderPipelineAsset& staged );
 
         /** @brief 패스 목록에서 같은 조건을 만족하는 패스의 수와 첫 번호입니다. 조회가 목록을 훑지 않고 이 칸 하나를 읽는다. */

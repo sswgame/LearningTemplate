@@ -32,7 +32,7 @@ namespace sw
      * @struct ReflectionProbeCapture
      * @brief 프로브 하나를 GPU 로 찍은 결과(면 여섯 + 접기 인자)와 반사 프로브 베이크입니다. 프로브 위치에 90° 정사각 카메라를 두고 면마다 디퍼드 파이프라인으로 그려
      *        조명 결과(`LitColor`, 후처리 앞의 HDR)를 읽고(`captureProbes`), CPU 로 접고 거릅니다(`makeProbeData`, `ReflectionProbeAsset`).
-     * @details 렌더러는 자기 것(`SceneCapture`)이라 주 렌더러의 상태를 건드리지 않는다(`PortraitStudio` 와 같은 격리). 씬은 찍을 씬 그대로다 — 찍는 동안만
+     * @details 렌더러는 자기 것(`SceneCapture`)이라 주 렌더러의 상태를 건드리지 않는다(`PortraitRenderer` 와 같은 격리). 씬은 찍을 씬 그대로다 — 찍는 동안만
      *          카메라 오브젝트 하나를 씬에 두고 컷 자리(`CameraRegistry::setCutCamera`)를 쥔 뒤 지운다(놓으면 앞의 컷 · 직접 고른 카메라가 그대로 이어진다).
      *          포워드가 아니라 디퍼드인 까닭: 포워드 파이프라인의 SceneColor 는 RGBA8 이라 1 을 넘는 빛이 잘린다. 디퍼드의 LitColor 는 RGBA16F 이고 하늘 · 반투명까지 들어간 뒤다.
      *

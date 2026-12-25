@@ -16,7 +16,7 @@
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
-#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
@@ -199,10 +199,10 @@ namespace
         static void suspend( MemoryServiceDatabase& database, AccountID accountID, UnixMilliseconds until )
         {
             ServiceSanctionState state;
-            SW_EXPECT_TRUE( ServiceSanction::readState( database, accountID, state ) == ServiceStoreResult::Ok );
+            SW_EXPECT_TRUE( ServiceSanctionStore::readState( database, accountID, state ) == ServiceStoreResult::Ok );
             state._arrUntil[ServiceSanctionKind::Suspend] = until;
             ServiceTransaction transaction;
-            ServiceSanction::stageWrite( transaction, accountID, state );
+            ServiceSanctionStore::stageWrite( transaction, accountID, state );
             SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
         }
 
@@ -241,20 +241,20 @@ SW_TEST_CASE( AccountServiceTest, RegisterLoginLogout )
     SW_EXPECT_NOT_EQUAL( kInvalidAccountID, accountID );
     SW_EXPECT_FALSE( rig.getAccount( client ).isLoggedIn() ); // 가입은 연결을 묶지 않는다
     StreamConnectionHandle connection;
-    SW_EXPECT_FALSE( rig.getHost().findConnection( accountID, connection ) );
+    SW_EXPECT_FALSE( rig.getHost().tryGetConnection( accountID, connection ) );
 
     (void)rig.getAccount( client ).login( "alice_01", kPassword );
     const AccountClientReply loggedIn = rig.take( client );
     SW_REQUIRE_TRUE( loggedIn._result == LoginResult::Ok );
     SW_EXPECT_EQUAL( accountID, loggedIn._grant._identity._accountID );
     SW_EXPECT_EQUAL( loggedIn._grant._token._sessionID, rig._accountService.findSessionID( accountID ) );
-    SW_EXPECT_TRUE( rig.getHost().findConnection( accountID, connection ) );
+    SW_EXPECT_TRUE( rig.getHost().tryGetConnection( accountID, connection ) );
     SW_EXPECT_TRUE( rig._loginLogic.isAccountOnline( accountID ) );
 
     (void)rig.getAccount( client ).logout();
     SW_EXPECT_TRUE( rig.take( client )._result == LoginResult::Ok );
     SW_EXPECT_EQUAL( uint64( 0 ), rig._accountService.findSessionID( accountID ) );
-    SW_EXPECT_FALSE( rig.getHost().findConnection( accountID, connection ) );
+    SW_EXPECT_FALSE( rig.getHost().tryGetConnection( accountID, connection ) );
     SW_EXPECT_TRUE( rig.getAccount( client ).getToken().isEmpty() );
 }
 
@@ -422,7 +422,7 @@ SW_TEST_CASE( AccountServiceTest, DuplicateLoginKicksTheOldConnection )
     SW_EXPECT_FALSE( rig.getAccount( first ).isLoggedIn() );
     SW_EXPECT_TRUE( rig.getAccount( second ).isLoggedIn() );
     StreamConnectionHandle connection;
-    SW_EXPECT_TRUE( rig.getHost().findConnection( accountID, connection ) );
+    SW_EXPECT_TRUE( rig.getHost().tryGetConnection( accountID, connection ) );
 }
 
 /** @brief [AccountServiceTest] 로그인이 끝나기 전에 끊긴 연결은 같은 계정의 멀쩡한 앞 연결을 밀어내지 않는다(묶기 실패 까닭이 ConnectionGone) */
@@ -453,7 +453,7 @@ SW_TEST_CASE( AccountServiceTest, LoginFromAClosedConnectionKeepsTheLiveSession 
     SW_EXPECT_TRUE( rig.takeEvents( first ).empty() ); // DuplicateLogin 알림이 없다
     SW_EXPECT_TRUE( rig.getAccount( first ).isLoggedIn() );
     StreamConnectionHandle connection;
-    SW_EXPECT_TRUE( rig.getHost().findConnection( accountID, connection ) );
+    SW_EXPECT_TRUE( rig.getHost().tryGetConnection( accountID, connection ) );
 }
 
 /** @brief [AccountServiceTest] 끊김: 묶음과 세션 표에서 빠지지만 저장소의 세션은 유예로 남아, 새 연결이 토큰으로 같은 세션에 돌아오고 비밀은 새로 받는다 */
@@ -469,17 +469,17 @@ SW_TEST_CASE( AccountServiceTest, DisconnectThenResumeOnANewConnection )
     SW_EXPECT_EQUAL( uint64( 0 ), rig._accountService.findSessionID( accountID ) );
     SW_EXPECT_FALSE( rig._loginLogic.isAccountOnline( accountID ) );
     StreamConnectionHandle connection;
-    SW_EXPECT_FALSE( rig.getHost().findConnection( accountID, connection ) );
+    SW_EXPECT_FALSE( rig.getHost().tryGetConnection( accountID, connection ) );
 
     const int32              second = rig.addClient( &token );
     const AccountClientReply reply  = rig.take( second );
     SW_REQUIRE_TRUE( reply._result == LoginResult::Ok );
-    SW_EXPECT_TRUE( reply._operation == AccountMethodName::Resume );
+    SW_EXPECT_TRUE( reply._operation == AccountMethodID::Resume );
     SW_EXPECT_TRUE( reply._bAutomatic == SW_TRUE );
     SW_EXPECT_EQUAL( token._sessionID, rig.getAccount( second ).getToken()._sessionID );
     SW_EXPECT_FALSE( token._secret.isEqual( rig.getAccount( second ).getToken()._secret ) );
     SW_EXPECT_EQUAL( token._sessionID, rig._accountService.findSessionID( accountID ) );
-    SW_EXPECT_TRUE( rig.getHost().findConnection( accountID, connection ) );
+    SW_EXPECT_TRUE( rig.getHost().tryGetConnection( accountID, connection ) );
 }
 
 /** @brief [AccountServiceTest] 위조 토큰: 비밀이 다르거나 없는 세션이면 InvalidToken 이고 연결을 묶지 않으며, 진짜 세션을 건드리지 않는다 */

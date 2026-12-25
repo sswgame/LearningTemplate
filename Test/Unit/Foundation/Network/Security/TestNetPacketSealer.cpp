@@ -51,7 +51,7 @@ namespace
     public:
         int32 _callCount{ 0 };
 
-        bool findSessionSecret( const uint8*, int32, NetSessionSecret&, uint64& ) override
+        bool tryGetSessionSecret( const uint8*, int32, NetSessionSecret&, uint64& ) override
         {
             ++_callCount;
             return false;

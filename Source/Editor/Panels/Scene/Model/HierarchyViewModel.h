@@ -2,7 +2,7 @@
  * @file HierarchyViewModel.h
  * @brief 계층 창의 ViewModel — 행 트리(`HierarchyRowTree`)에서 화면에 보이는 범위의 행만 세부 값으로 모으고(`gather`), 선택 · 펼침 · 이름 바꾸기 · 끌어 놓기 · 눈 · 자물쇠를 id 명령으로 받습니다.
  *        ImGui 를 모릅니다(`docs/agents/EditorUI.md` MVVM 계약).
- * @details `HierarchyPanel` 이 소유한다. 명령(이름 바꾸기 · 선택한 것만 보기)이 남기는 값은 창이 아니라 `HierarchyRequestSubsystem` 이 들고, 하위 메뉴 검색어만 창을 찾아 닿는다(`EditorPanelRegistrySubsystem::findPanelInEditorScope`).
+ * @details `HierarchyPanel` 이 소유한다. 명령(이름 바꾸기 · 선택한 것만 보기)이 남기는 값은 창이 아니라 `HierarchyRequestSubsystem` 이 들고, 하위 메뉴 검색어만 창을 찾아 닿는다(`EditorPanelCollectionSubsystem::findPanelInEditorScope`).
  *          화면 밖의 행은 세부(라벨 · 배지 · 선택 · 프리팹 판정)를 만들지 않고 높이만 묶어 넘긴다(`HierarchyRowEntry::_skippedObjectRows`). 큐브 8000 개 루트 씬에서 프레임의 일은
  *          보이는 행 수에 비례하고 전체 행 수에 비례하지 않는다(언리얼 `STreeView` 의 가상화와 같은 몫).
  */
@@ -153,7 +153,7 @@ namespace sw::editor
 
         /**
          * @brief @p root 가 자식 없이 활성 게임 카메라 @p pGameCamera 하나만 든 오브젝트면 true 입니다 — 루트가 이것뿐인 씬은 사람이 놓은 것이 없는 씬이다.
-         * @details 씬은 게임 카메라가 없으면 늘 하나를 세운다(`Scene::pickActiveGameCamera` — 유니티 새 씬의 Main Camera 와 같다). 루트 수 0 만 보면 새 씬도 빈 씬이 아니었다.
+         * @details 씬은 게임 카메라가 없으면 늘 하나를 세운다(`Scene::resolveActiveGameCamera` — 유니티 새 씬의 Main Camera 와 같다). 루트 수 0 만 보면 새 씬도 빈 씬이 아니었다.
          */
         static bool isBareGameCamera( const GameObject& root, const CameraComponent* pGameCamera );
         /** @brief 편집 중인 씬이 있으면 true 입니다(창이 툴바를 그리기 전에 묻는다). */
@@ -178,7 +178,7 @@ namespace sw::editor
         /** @brief 이름 바꾸기를 끝냅니다(확정 · 취소 뒤, 편집이 막힐 때). 아직 열지 않은 요청도 버린다. */
         void endRename();
         /** @brief "Add Component" 메뉴의 검색 칸 글입니다(메뉴를 닫았다 열어도 남는다). */
-        fixed_string<constant::buffer::kMax64>& editAddComponentSearch() { return _addComponentSearch; }
+        fixed_string<constant::buffer::kMax64>& getMutableAddComponentSearch() { return _addComponentSearch; }
         /** @brief 메인 월드를 보여 주는 이 창이 포커스다 — 인스펙터 · 전역 명령이 다시 메인 선택을 겨눈다(미리보기 창이 등록해 둔 것을 해제한다). */
         void focusMainSelection();
         /** @brief 눈 토글 — 에디터에서만 숨긴다. 저장 · 되돌리기 · 게임 동작에 남지 않는다(언리얼 · 유니티와 같다). 활성 비트는 인스펙터의 Active 체크박스다. */
@@ -269,7 +269,7 @@ namespace sw::editor
         static void createFolder();
         /** @brief 맥락 메뉴의 대상과 같은 선택을 만듭니다(R2 — 선택 밖 행에서 열면 그 행만 고른다). */
         static void selectOnlyObject( uint64 objectID );
-        /** @brief 메뉴 대상 오브젝트(누른 행, 빈 곳이면 주 선택)의 id 입니다. 없으면 0 입니다(`EditorSceneObjectCommands::findTargetObject`). */
+        /** @brief 메뉴 대상 오브젝트(누른 행, 빈 곳이면 주 선택)의 id 입니다. 없으면 0 입니다(`EditorGameObjectCommands::findTargetObject`). */
         static uint64 findTargetObjectID( const EditorCommandTarget& target );
         /** @brief 메뉴 대상이 오브젝트 하나면 true 입니다(이름 바꾸기 · 하위 메뉴의 켜짐). */
         static bool hasSingleTargetObject( const EditorCommandTarget& target ) { return findTargetObjectID( target ) != 0; }

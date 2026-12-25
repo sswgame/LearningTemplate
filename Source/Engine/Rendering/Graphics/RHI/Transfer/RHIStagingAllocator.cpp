@@ -64,7 +64,7 @@ namespace sw
         , _slots{}
         , _capacityBytes{ 0 }
         , _alignmentBytes{ 1 }
-        , _soloMaxBytes{ 0 }
+        , _dedicatedMaxBytes{ 0 }
         , _soloSizeBytes{ 0 }
         , _soloSerial{ 0 }
         , _reservation{}
@@ -80,11 +80,11 @@ namespace sw
         SW_ASSERT( slotCount < SpanAllocator::kInvalidOffset );
         ScopedLock<mutex> lock{ _mutex };
         _slots.reset( static_cast<uint32>( slotCount ) );
-        _capacityBytes  = slotCount * alignmentBytes;
-        _alignmentBytes = alignmentBytes;
-        _soloMaxBytes   = soloMaxBytes;
-        _soloSizeBytes  = 0;
-        _soloSerial     = 0;
+        _capacityBytes     = slotCount * alignmentBytes;
+        _alignmentBytes    = alignmentBytes;
+        _dedicatedMaxBytes = soloMaxBytes;
+        _soloSizeBytes     = 0;
+        _soloSerial        = 0;
         _reservation.initialize( soloReservation );
         _liveCount = 0;
         ++_generation;
@@ -94,10 +94,10 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         _slots.reset( 0 );
-        _capacityBytes = 0;
-        _soloMaxBytes  = 0;
-        _soloSizeBytes = 0;
-        _soloSerial    = 0;
+        _capacityBytes     = 0;
+        _dedicatedMaxBytes = 0;
+        _soloSizeBytes     = 0;
+        _soloSerial        = 0;
         _reservation.clear();
         _liveCount = 0;
         ++_generation;
@@ -108,7 +108,7 @@ namespace sw
         outSpan = RHIStagingSpan{};
         ScopedLock<mutex> lock{ _mutex };
         const bool        bSolo     = sizeBytes > _capacityBytes;
-        const bool        bTooLarge = sizeBytes == 0 || ( bSolo && sizeBytes > _soloMaxBytes );
+        const bool        bTooLarge = sizeBytes == 0 || ( bSolo && sizeBytes > _dedicatedMaxBytes );
         if ( bTooLarge )
             return RHIStagingAllocateResult::TooLarge;
 
@@ -182,7 +182,7 @@ namespace sw
         {
             SW_ASSERT( _soloSizeBytes == span._sizeBytes && _soloSerial == 0 );
             if ( _soloSizeBytes != 0 )
-                releaseSoloLocked();
+                releaseDedicatedLocked();
             span.release();
             return;
         }
@@ -206,13 +206,13 @@ namespace sw
         return _capacityBytes;
     }
 
-    uint64 RHIStagingAllocator::getSoloMaxBytes() const
+    uint64 RHIStagingAllocator::getDedicatedMaxBytes() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _soloMaxBytes;
+        return _dedicatedMaxBytes;
     }
 
-    bool RHIStagingAllocator::hasLiveSolo() const
+    bool RHIStagingAllocator::hasLiveDedicated() const
     {
         ScopedLock<mutex> lock{ _mutex };
         return _soloSizeBytes != 0;
@@ -230,7 +230,7 @@ namespace sw
         _liveCount -= deferredBefore - _slots.getDeferredSpanCount();
         const bool bSoloCompleted = _soloSerial != 0 && _soloSerial <= completedSerial;
         if ( bSoloCompleted )
-            releaseSoloLocked();
+            releaseDedicatedLocked();
     }
 
     bool RHIStagingAllocator::isCurrentLocked( const RHIStagingSpan& span ) const
@@ -238,7 +238,7 @@ namespace sw
         return span._generation == _generation;
     }
 
-    void RHIStagingAllocator::releaseSoloLocked()
+    void RHIStagingAllocator::releaseDedicatedLocked()
     {
         _soloSizeBytes = 0;
         _soloSerial    = 0;
@@ -257,7 +257,7 @@ namespace sw
         if ( result == RHIStagingAllocateResult::TooLarge )
         {
             SW_LOG_ERROR_ID( "RHIStagingAllocator.BytesExceedByteStaging", "%#: %# bytes exceed the %#-byte %# staging ring and the %#-byte single transfer limit; raise _rhi._stagingSingleMaxMegabytes to transfer it", pCaller,
-                             sizeBytes, tracker.getCapacityBytes(), pBackend, tracker.getSoloMaxBytes() );
+                             sizeBytes, tracker.getCapacityBytes(), pBackend, tracker.getDedicatedMaxBytes() );
         }
         else
         {
@@ -266,7 +266,7 @@ namespace sw
         return RHISubmitResult::Rejected;
     }
 
-    RHISubmitResult RHIStagingAllocator::rejectSoloBufferFailure( RHIStagingAllocator& tracker, RHIStagingSpan& span, const utf8* pBackend, const utf8* pCaller )
+    RHISubmitResult RHIStagingAllocator::rejectDedicatedBufferFailure( RHIStagingAllocator& tracker, RHIStagingSpan& span, const utf8* pBackend, const utf8* pCaller )
     {
         const uint64 sizeBytes = span.getSizeBytes();
         tracker.free( std::move( span ) );

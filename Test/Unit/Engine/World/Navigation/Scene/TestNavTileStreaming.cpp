@@ -92,7 +92,7 @@ namespace
     struct NavTileStreamingTestUtil
     {
         /** @brief 씬 컴포넌트 하나짜리 씬 오브젝트입니다. @p bSurface 면 기본 종류를 맡는 내비 표면(메시 · 강체 모두)도 단다. */
-        static SceneDocument::SceneObjectNode makeNode( uint64 fileID, const utf8* pName, const utf8* pPosition, bool bSurface = false )
+        static SceneDocument::GameObjectNode makeNode( uint64 fileID, const utf8* pName, const utf8* pPosition, bool bSurface = false )
         {
             return test::SceneTestNode::make( fileID, pName, pPosition, {}, bSurface ? "<NavMeshSurfaceComponent _geometrySource=\"Both\" />" : "" );
         }
@@ -109,10 +109,10 @@ namespace
             doc._sceneSettings._maxCellLoadsPerFrame         = 1;
             doc._sceneSettings._addToWorldBudgetMicroseconds = 1000;
             doc._bValid                                      = true;
-            doc._listSceneObjectNode.push_back( makeNode( 1, "Ground", "0,0,0", true ) );
+            doc._listGameObjectNode.push_back( makeNode( 1, "Ground", "0,0,0", true ) );
             SceneDocument::StreamingCell cell{};
             cell._cell = StreamingCellCoord{ 3, 0 };
-            cell._listSceneObjectNode.push_back( makeNode( 2, "FarGround", "35,0,5" ) );
+            cell._listGameObjectNode.push_back( makeNode( 2, "FarGround", "35,0,5" ) );
             doc._listStreamingCell.push_back( std::move( cell ) );
             return doc;
         }
@@ -630,7 +630,7 @@ SW_TEST_CASE( NavTileStreamingTest, AsyncPathReachesPastStreamedOutTiles )
 
     const float3     start{ 0.0f, 0.5f, 0.0f };
     const float3     end{ 90.0f, 0.5f, 0.0f };
-    NavPathTicket    ticket = navigation.requestPath( agentName, start, end );
+    NavPathHandle    ticket = navigation.requestPath( agentName, start, end );
     NavPath          path;
     PathRequestState state = PathRequestState::Pending;
     for ( uint32 frame = 0; frame < 4 && state == PathRequestState::Pending; ++frame )
@@ -669,7 +669,7 @@ SW_TEST_CASE( NavTileStreamingTest, OriginShiftKeepsQueriesLocal )
     const float3 shift{ 1000.0f, 0.0f, 500.0f };
     NavPath      before;
     SW_REQUIRE_TRUE( navigation.findPath( agentName, start, end, before ) == NavPathStatus::Complete );
-    NavPathTicket ticket = navigation.requestPath( agentName, start, end );
+    NavPathHandle ticket = navigation.requestPath( agentName, start, end );
     SW_REQUIRE_TRUE( world._scene.shiftWorldOrigin( double3{ 1000.0, 0.0, 500.0 } ) );
 
     NavPath after;
@@ -678,7 +678,7 @@ SW_TEST_CASE( NavTileStreamingTest, OriginShiftKeepsQueriesLocal )
     SW_EXPECT_NEAR( before._listPoint.back()._x - shift._x, after._listPoint.back()._x, 1.0e-3f );
     SW_EXPECT_NEAR( before._listPoint.back()._z - shift._z, after._listPoint.back()._z, 1.0e-3f );
     NavLocation location;
-    SW_REQUIRE_TRUE( navigation.findNearestPoint( agentName, start - shift, location ) );
+    SW_REQUIRE_TRUE( navigation.tryGetNearestPoint( agentName, start - shift, location ) );
     SW_EXPECT_NEAR( start._x - shift._x, location._position._x, 1.0e-3f );
     NavRaycastHit hit;
     SW_REQUIRE_TRUE( navigation.raycast( agentName, start - shift, end - shift, hit ) );

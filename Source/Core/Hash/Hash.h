@@ -162,7 +162,7 @@ namespace sw
         [[nodiscard]] static constexpr ValueType<Algorithm> compute( const CharT* pStr, const size_t length, const TextCase textCase ) noexcept
         {
             static_assert( Algorithm != HashAlgorithm::CRC32, "CRC32 는 바이트열 깨짐 검사만 한다" );
-            return foldText<ValueType<Algorithm>>( pStr, length, textCase, kSeed<Algorithm> );
+            return hashCombineText<ValueType<Algorithm>>( pStr, length, textCase, kSeed<Algorithm> );
         }
 
         /** @brief 글(string · string_view · fixed_string 등 `data()` · `size()` 를 가진 형식)의 해시입니다. */
@@ -181,7 +181,7 @@ namespace sw
         [[nodiscard]] static constexpr ValueType<Algorithm> compute( const T number ) noexcept
         {
             static_assert( Algorithm != HashAlgorithm::CRC32, "CRC32 는 바이트열 깨짐 검사만 한다" );
-            return foldNumber<ValueType<Algorithm>>( number, kSeed<Algorithm> );
+            return hashCombineNumber<ValueType<Algorithm>>( number, kSeed<Algorithm> );
         }
 
         /**
@@ -279,7 +279,7 @@ namespace sw
 
         /** @brief 글자를 @p hash 에 이어 접습니다(글 `compute` · `Hasher::add` 의 몸통). 길이는 넣지 않으니 여러 칸은 `Hasher::add` 가 길이를 앞에 둔다. */
         template <typename HashT, typename CharT>
-        [[nodiscard]] static constexpr HashT foldText( const CharT* pStr, const size_t length, const TextCase textCase, HashT hash ) noexcept
+        [[nodiscard]] static constexpr HashT hashCombineText( const CharT* pStr, const size_t length, const TextCase textCase, HashT hash ) noexcept
         {
             const bool bIgnoreCase = textCase == TextCase::IgnoreCase;
             for ( size_t charIndex = 0; charIndex < length; ++charIndex )
@@ -292,7 +292,7 @@ namespace sw
 
         /** @brief 정수 · 열거 값의 바이트를 낮은 쪽부터 @p hash 에 이어 접습니다. 리틀 엔디언의 바이트열 걸음과 같은 값이고 상수식이다. */
         template <typename HashT, typename T>
-        [[nodiscard]] static constexpr HashT foldNumber( const T number, HashT hash ) noexcept
+        [[nodiscard]] static constexpr HashT hashCombineNumber( const T number, HashT hash ) noexcept
         {
             uint64 bits = 0;
             if constexpr ( std::is_enum_v<T> )
@@ -339,7 +339,7 @@ namespace sw
     /**
      * @class Hasher
      * @brief 여러 칸을 차례로 접어 `Hash::compute` 와 같은 FNV-1a 64 값을 쌓는 빌더입니다(add · finish). 값을 넣는 순서가 해시의 일부다.
-     * @details 결정성 상태 해시(`Component::foldStateHash` · 시뮬레이션 `computeStateHash`)와 다이제스트가 함께 쓴다.
+     * @details 결정성 상태 해시(`Component::hashCombineState` · 시뮬레이션 `computeStateHash`)와 다이제스트가 함께 쓴다.
      *          실수는 -0.0 을 +0.0 으로, NaN 을 한 비트 패턴으로 바꿔 접는다. 같은 값이 프로세스마다 다른 비트(부호 있는 0 · NaN 페이로드)로 나와 해시만 갈리는 일을 막는다.
      *          32 비트 와이어(잠금 걸음 체크섬 · 와이어 버전 · 패킷 체크섬)에는 이 값의 아래 32 비트를 보낸다. 언리얼 `FBlake3`(Update · Finalize) · Godot `HashingContext` 자리다.
      *          정수 · 열거 · 글 `add` 와 `finish` 는 상수식이라 컴파일 때 버전(`NetWireVersion::combine`)도 이것으로 센다. `add` 는 자신을 돌려줘 한 식으로 이을 수 있다.
@@ -369,7 +369,7 @@ namespace sw
         constexpr Hasher& add( const StringType& text, const TextCase textCase )
         {
             add( static_cast<uint32>( text.size() ) );
-            _hash = Hash::foldText<uint64>( text.data(), text.size(), textCase, _hash );
+            _hash = Hash::hashCombineText<uint64>( text.data(), text.size(), textCase, _hash );
             return *this;
         }
 
@@ -406,9 +406,9 @@ namespace sw
         constexpr Hasher& add( const T value )
         {
             if constexpr ( std::is_same_v<T, bool> )
-                _hash = Hash::foldNumber<uint64>( static_cast<uint8>( value ), _hash );
+                _hash = Hash::hashCombineNumber<uint64>( static_cast<uint8>( value ), _hash );
             else
-                _hash = Hash::foldNumber<uint64>( value, _hash );
+                _hash = Hash::hashCombineNumber<uint64>( value, _hash );
             return *this;
         }
 

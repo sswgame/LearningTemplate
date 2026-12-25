@@ -87,9 +87,9 @@ namespace sw
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )
                     return DevCommandFailure::make( plot.error() );
-                HousingPlotComponent* const pPlot = *plot;
-                candidate._partID                 = hashed_string( listArgument[1] );
-                const HousingPlaceCheck check     = pPlot->previewPlacement( candidate );
+                HousingPlotComponent* const pPlot      = *plot;
+                candidate._partID                      = hashed_string( listArgument[1] );
+                const HousingPlacementValidation check = pPlot->previewPlacement( candidate );
                 return DevCommandReply::okFormat( "%# at %#,%# level %# cost %#", getEnumName( check._result ), check._transform._position._x, check._transform._position._y, check._transform._level, check._cost );
             }
 
@@ -223,12 +223,12 @@ namespace sw
             static DevCommandResult runIdle( const vector<string>& listArgument )
             {
                 int32 hours = 0;
-                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32 / LiveProgress::kSecondsPerHour, hours ) == false )
+                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32 / PeriodicProgress::kSecondsPerHour, hours ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )
                     return DevCommandFailure::make( plot.error() );
-                const int64 later  = WallClock::nowUnixMilliseconds().toSeconds() + static_cast<int64>( hours ) * LiveProgress::kSecondsPerHour;
+                const int64 later  = WallClock::nowUnixMilliseconds().toSeconds() + static_cast<int64>( hours ) * PeriodicProgress::kSecondsPerHour;
                 const int32 amount = ( *plot )->claimIdleReward( later );
                 return DevCommandReply::okFormat( "idle %# funds %#", amount, ( *plot )->getFunds() );
             }
@@ -303,7 +303,7 @@ namespace sw
              * @brief 감시 값 `Housing.Placement` 입니다. 배치 id `key` 의 "x(cm) z(cm) 층 요(도)" 입니다(스냅 결과). 없는 id 면 값이 없습니다.
              * @details 키를 받고 글을 조립해 Dev 파일에 남는다. 값 하나를 읽는 감시 값(`Housing.Funds` 등)은 컴포넌트의 `FUNCTION( Watch )` 다.
              */
-            [[nodiscard]] static bool readPlacement( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetPlacement( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const HousingPlotComponent* pPlot = query.findTargetComponent<HousingPlotComponent>( outValue );
                 if ( pPlot == nullptr )
@@ -467,7 +467,7 @@ namespace sw
     SW_DEV_COMMAND( HousingGuest, "housing.guest", "housing.guest <plot> <guestNumber>", "Count a visit of a guest on a plot that is open to visitors", &HousingPlotComponentDevCommandsInternal::runGuest );
     SW_DEV_COMMAND( HousingSave, "housing.save", "housing.save <plot> <file>", "Write a housing plot's layout and funds to a file", &HousingPlotComponentDevCommandsInternal::runSave );
     SW_DEV_COMMAND( HousingLoad, "housing.load", "housing.load <plot> <file>", "Replace a housing plot's layout and funds from a file and rebuild its parts", &HousingPlotComponentDevCommandsInternal::runLoad );
-    SW_AUTOMATION_QUERY_WATCH( housingPlacement, "Housing.Placement", "\"xCm zCm level yawDegrees\" of placement id key on the target housing plot", &HousingPlotComponentDevCommandsInternal::readPlacement, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( housingPlacement, "Housing.Placement", "\"xCm zCm level yawDegrees\" of placement id key on the target housing plot", &HousingPlotComponentDevCommandsInternal::tryGetPlacement, true, true, Simulation );
     SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, HousingPlot, "HousingPlotComponent", &findStaticType<HousingPlotComponent>, nullptr,
                             &HousingPlotComponentDevCommandsInternal::validatePlot );
 

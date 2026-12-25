@@ -354,7 +354,7 @@ SW_TEST_CASE( CharacterCommandStoreTest, VerticalMoveSpeedOnlySwims )
 
 /**
  * @brief [CharacterCommandStoreTest] 지역이 위 방향을 정하면(행성) 옆면 · 아랫면에서도 표면에 서고, 뛰면 같은 면으로 돌아온다
- * @details 원점의 반지름 4 m 정적 구. 지역 볼륨 대신 걸음마다 중심에서 바깥을 향한 `_gravityUp` 을 싣는다(`ZoneModules` 의 FromCenter 와 같은 값).
+ * @details 원점의 반지름 4 m 정적 구. 지역 볼륨 대신 걸음마다 중심에서 바깥을 향한 `_gravityUp` 을 싣는다(`ZoneBehaviors` 의 FromCenter 와 같은 값).
  */
 SW_TEST_CASE( CharacterCommandStoreTest, RadialGravityWalksAroundAPlanet )
 {
@@ -385,7 +385,7 @@ SW_TEST_CASE( CharacterCommandStoreTest, RadialGravityWalksAroundAPlanet )
             for ( CharacterControllerComponent* pCharacter : { pSide, pUnder } )
             {
                 PhysicsFieldSample planet;
-                planet._gravityUp = pCharacter->getSimulatedPosition().normalize();
+                planet._gravityUp = pCharacter->getSimulatedPosition().normalized();
                 pCharacter->applyPhysicsField( planet );
             }
             manager.update( GameSeconds{ Internal::kFrame } );

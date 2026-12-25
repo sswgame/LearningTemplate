@@ -162,7 +162,7 @@ namespace sw
         /** @brief 받아 둔 입력 명령으로 한 걸음의 입력을 만듭니다. 모은 누름은 여기서 비운다. */
         InputFrame consumePlayerInput();
         /** @brief 컴퓨터가 쥔 @p player 의 한 걸음 입력입니다 — 멀면 다가가고, 닿으면 때리거나 물러선다. */
-        InputFrame makeCPUInput( int32 player );
+        InputFrame makeBotInput( int32 player );
 
     private:
         /** @brief 밴픽 한 프레임입니다. 컴퓨터 차례는 잠시 뒤 고를 수 있는 첫 후보를 고르고, 끝나면 고른 무대 · 캐릭터로 대전을 새로 엽니다. */

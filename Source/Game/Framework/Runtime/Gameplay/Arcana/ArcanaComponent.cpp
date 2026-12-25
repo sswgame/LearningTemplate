@@ -71,7 +71,7 @@ namespace sw
             template <typename Run>
             static ActionResult runOnBag( ActionContext& context, const Run& run )
             {
-                GameObject* const         pTarget = context._world.find<ActionTargetSlot>();
+                GameObject* const         pTarget = context._world.find<ActionTargetContextKey>();
                 ArcanaComponent* const    pArcana = pTarget != nullptr ? pTarget->getComponent<ArcanaComponent>() : nullptr;
                 InventoryComponent* const pBag    = pTarget != nullptr ? InventoryComponent::findForUser( *pTarget ) : nullptr;
                 const bool                bReady  = pArcana != nullptr && pBag != nullptr && pBag->isOpen();
@@ -197,7 +197,7 @@ namespace sw
         const AbilityEffectSpec effect = pCaster->makeOutgoingSpecByID( pPotion->_drinkEffect );
         if ( effect.isValid() == false || bag.consumeItem( item, 1 ) == false )
             return false;
-        (void)pCaster->applyGameplayEffectSpecToTarget( effect, pCaster ); // 틱 중이면 미뤄 걸려 핸들이 없다
+        (void)pCaster->applyEffectSpecToTarget( effect, pCaster ); // 틱 중이면 미뤄 걸려 핸들이 없다
         return true;
     }
 

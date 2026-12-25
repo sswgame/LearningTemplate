@@ -389,7 +389,7 @@ namespace sw
         atomic<bool>                 _bExitThreads{ false };                  ///< I/O 스레드가 끝난다. 종료 키는 깨우기만 한다(한 배치에서 종료 키 여럿을 한 스레드가 가져갈 수 있다).
         atomic<bool>                 _bPortFailed{ false };                   ///< 완료 포트가 실패했다. I/O 스레드는 모두 나가고, 마지막 스레드가 `failPort` 로 맡은 것을 끝낸다
         atomic<int32>                _runningThreadCount{ 0 };                ///< 아직 도는 I/O 스레드 수(`initialize` 가 띄우기 전에 정한다)
-        FutexBroadcast               _progressBroadcast;                      ///< I/O 스레드가 완료 묶음을 처리할 때마다 깨운다 — `shutdown` 이 열린 연결 · 걸린 수락이 0 이 되기를 여기서 기다린다
+        EventCount                   _progressBroadcast;                      ///< I/O 스레드가 완료 묶음을 처리할 때마다 깨운다 — `shutdown` 이 열린 연결 · 걸린 수락이 0 이 되기를 여기서 기다린다
         NetAddressFamily             _listenFamily{ NetAddressFamily::Ipv4 }; ///< 리슨 소켓의 주소군 — 받기 칸의 소켓을 같은 군으로 연다
 
         // ---- 슬롯 ----

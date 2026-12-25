@@ -15,7 +15,7 @@ Vulkan 하한은 1.2 다. 1.3 코어 · 확장(sync2 · dynamic rendering)은 �
 - 네트워크는 IPv6 를 지원한다. 서버 `_listenAddress="::"` 는 이중 스택, 클라이언트는 서버 주소의 군으로 열고, 이름은 A 먼저 없으면 AAAA(`PlatformSocketUtil::resolveAddress`).
 - Android 팩은 APK `assets/Packs/<하위 폴더>` 에 **압축하지 않고** 담는다(fd + 구간으로 읽는다, 압축된 파일은 오류). `AAssetDir` 은 하위 폴더를 알려 주지 않아 폴더 이름은 `PackFolderLayout` 의 고정 목록이다. GameActivity 로 바꾸지 않는다(액티비티 수명 · 글루 전체가 바뀐다).
 - 크기 · 회전 · 수명 이벤트는 `CallbackInputWindow::applyPlatformResize` 한 곳으로 모은다. 안전 여백은 `GenericWindow::getSafeAreaInsets`, 화면 태그(`screen.compact` · `orientation.portrait`) 규칙은 `UIScaleSettings::makeScreenTags` 한 곳이다(UI 문서도 리소스 글 한 길로 읽어야 `_when` 이 풀린다).
-- pre-rotation 은 스왑체인에 쓰는 그리기(Present · Canvas · 개발 겹치기)만 돌린다. 대상 회전은 `IRHIDevice::findTargetTransform` 하나가 정한다. 렌더 영역은 `RHISurfaceRotation::getPhysicalExtent`, 뷰포트는 `mapLogicalViewport`, 가위는 `mapLogicalRect`(명령 목록은 실제 방향 `RHIViewport` · `RHIScissorRect` 만 받는다), 클립 위치는 `CommonMath::rotateClipToSurface` 를 거친다. 다른 패스는 논리 크기로 그린다. 스왑체인은 회전 · 크기가 정말 바뀌었을 때만 다시 만든다. 터치 대상은 `_minTouchTargetSize`(48)까지 넓혀 고른다(`UIWidgetPath::hitTestTouch`).
+- pre-rotation 은 스왑체인에 쓰는 그리기(Present · Canvas · 개발 겹치기)만 돌린다. 대상 회전은 `IRHIDevice::getTargetTransform` 하나가 정한다. 렌더 영역은 `RHISurfaceRotation::getPhysicalExtent`, 뷰포트는 `mapLogicalViewport`, 가위는 `mapLogicalRect`(명령 목록은 실제 방향 `RHIViewport` · `RHIScissorRect` 만 받는다), 클립 위치는 `CommonMath::rotateClipToSurface` 를 거친다. 다른 패스는 논리 크기로 그린다. 스왑체인은 회전 · 크기가 정말 바뀌었을 때만 다시 만든다. 터치 대상은 `_minTouchTargetSize`(48)까지 넓혀 고른다(`UIWidgetPath::hitTestTouch`).
 - 교차 빌드 쿠킹은 호스트 개발 빌드(`SW_HOST_BUILD_DIR`, 기본 `build/Ninja-Release`)의 App 이 `<교차 빌드>/Bin/Packs` 에 굽는다.
 - 셰이더 쿠커는 Tint 를 라이브러리로 링크하지 않고 `dawn[tint-tools]` 실행 파일만 쓴다(`sw_copy_tint_tool`). SDK 판은 `SearchPaths.defaults.json` · `vcpkg.json` 이 정본이다(`platform_sdk.py web` · `android`).
 - APK: `py -3 -m Scripts build-package --platform Android`(값은 `Config/Environment/AndroidPackage.json`). Android 명령줄: `adb shell am start -n <패키지>/android.app.NativeActivity --es args "-scenario=dev/automation/testbed/no_idle_wait.scenario.xml"`.
@@ -47,7 +47,7 @@ Vulkan 하한은 1.2 다. 1.3 코어 · 확장(sync2 · dynamic rendering)은 �
 | `R32G32B32_FLOAT` 텍스처 | 없으면 RGBA32F 로 펴서 올린다(`Texture2D::expandToFourChannels`) | 같음 |
 | 블록 압축 | 쿠킹이 모든 대상 묶음(ASTC · ETC2)을 굽고 실행이 장치가 되는 첫 묶음을 고른다(`selectFamily`) | BC · ASTC · ETC2, 셋 다 없으면 오류 |
 | `R32_FLOAT` 선형 샘플 | 선택 | `float32-filterable` 필수 |
-| 깊이 형식 · 되읽기 · 샘플 | `selectDepthFormat` | `depth32float-stencil8` 없으면 깊이 되읽기 `Rejected`, 깊이 샘플은 `prepareTextureForShaderRead` 가 채운 R32 사본만 |
+| 깊이 형식 · 되읽기 · 샘플 | `selectDepthFormat` | `depth32float-stencil8` 없으면 깊이 되읽기 `Rejected`, 깊이 샘플은 `transitionTextureToShaderRead` 가 채운 R32 사본만 |
 | 멀티 드로우 · 와이어프레임 · 지오메트리 · 테셀레이션 | 장치 값 | 능력 깃발 거짓, 그런 PSO 는 오류 |
 | 간접 첫 인스턴스 · 타임스탬프 | 코어 | `indirect-first-instance` 필수, `timestamp-query` 는 패스 경계에서만 |
 
@@ -58,11 +58,11 @@ Vulkan 하한은 1.2 다. 1.3 코어 · 확장(sync2 · dynamic rendering)은 �
 | 항목 | 하한 | 확인하는 곳 |
 |---|---|---|
 | API | Vulkan 1.2 | `VulkanRHIRequiredVersion` |
-| 디스크립터 인덱싱 | 1.2 기능 다섯과 update-after-bind 한도(텍스처 · RW 텍스처 배열 크기) | 기능은 `isBindlessCapable`, 한도는 `VulkanPhysicalDeviceProbe` |
-| 컴퓨트 그룹 | `maxComputeWorkGroupInvocations` · `maxComputeWorkGroupSize[0]` 256 이상 | `VulkanPhysicalDeviceProbe` |
-| 단계당 저장 버퍼 | `kSRVSlotCount + kComputeUAVSlotCount`(21) 이상 | `VulkanPhysicalDeviceProbe` |
-| 동적 UBO(상수 칸) | `maxDescriptorSetUniformBuffersDynamic` · `maxDescriptorSetUpdateAfterBindUniformBuffersDynamic` 이 `kConstantBufferSlotCount`(5, 명세 최솟값 8 안) 이상, `minUniformBufferOffsetAlignment` 가 256 을 나눈다 | `VulkanPhysicalDeviceProbe` |
-| 푸시 상수 · 색 첨부 수 | `kRootConstantDwords × 4` 바이트, `maxColorAttachments` 8 | `VulkanPhysicalDeviceProbe` |
+| 디스크립터 인덱싱 | 1.2 기능 다섯과 update-after-bind 한도(텍스처 · RW 텍스처 배열 크기) | 기능은 `isBindlessCapable`, 한도는 `VulkanPhysicalDeviceCapabilities` |
+| 컴퓨트 그룹 | `maxComputeWorkGroupInvocations` · `maxComputeWorkGroupSize[0]` 256 이상 | `VulkanPhysicalDeviceCapabilities` |
+| 단계당 저장 버퍼 | `kSRVSlotCount + kComputeUAVSlotCount`(21) 이상 | `VulkanPhysicalDeviceCapabilities` |
+| 동적 UBO(상수 칸) | `maxDescriptorSetUniformBuffersDynamic` · `maxDescriptorSetUpdateAfterBindUniformBuffersDynamic` 이 `kConstantBufferSlotCount`(5, 명세 최솟값 8 안) 이상, `minUniformBufferOffsetAlignment` 가 256 을 나눈다 | `VulkanPhysicalDeviceCapabilities` |
+| 푸시 상수 · 색 첨부 수 | `kRootConstantDwords × 4` 바이트, `maxColorAttachments` 8 | `VulkanPhysicalDeviceCapabilities` |
 | 버퍼 · 텍스처 · groupshared 크기 | `RHIDeviceLimits::kMin*`(명세 최솟값 = Android Baseline 2022) | `RHIDeviceLimits::findBelowFloor`. 장치 실제 값을 넘는 생성은 `IRHIDevice` 가 거절한다 |
 | 간접 첫 인스턴스 · 압축 형식 · 색 첨부 형식 | `drawIndirectFirstInstance`, ASTC 또는 ETC2, `R16G16_SNORM` · `R16G16_SFLOAT` 첨부 | 기능 표 · `selectFamily` · `hasRequiredColorAttachments` |
 

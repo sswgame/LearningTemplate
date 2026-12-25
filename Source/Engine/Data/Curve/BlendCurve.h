@@ -1,7 +1,7 @@
 /**
  * @file BlendCurve.h
  * @brief 전환 하나의 곡선과 길이(`BlendCurveDef`), 그리고 시간에서 가중치를 구하는 순수 함수(`BlendCurveDef::evaluateWeight`)입니다.
- * @details 컴포넌트를 모르는 함수라서 카메라 디렉터, 시퀀서, 소켓 부착(`SocketBindingComponent` 의 되돌아가기)이 같은 곡선을 쓴다.
+ * @details 컴포넌트를 모르는 함수라서 카메라 디렉터, 시퀀서, 소켓 부착(`SocketAttachmentComponent` 의 되돌아가기)이 같은 곡선을 쓴다.
  *          참고: Cinemachine 의 Blend List 와 Custom Blends, 언리얼의 `EViewTargetBlendFunction` 과 `EAlphaBlendOption`.
  */
 #pragma once

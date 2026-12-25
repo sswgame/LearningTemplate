@@ -61,7 +61,7 @@ namespace sw
         /** @brief 켜진 단계들의 @p name 배율입니다(이동 속도 · 조준 흔들림). 없으면 1 입니다. */
         float32 computeModifier( const hashed_string& name ) const;
         /** @brief 켜진 단계의 `moveSpeed` 배율을 이동 제약으로 냅니다(이동기가 `IMovementConstraintSource` 포트로 읽는다). */
-        [[nodiscard]] MovementConstraint readMovementConstraint() const;
+        [[nodiscard]] MovementConstraint getMovementConstraint() const;
 
         FUNCTION( Watch = "Needs.LowestRatio", Tooltip = "Lowest need value as a ratio of its maximum (0..1)" )
         float32 getLowestRatio() const;

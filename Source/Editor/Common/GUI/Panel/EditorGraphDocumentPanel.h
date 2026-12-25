@@ -128,10 +128,10 @@ namespace sw::editor
          * @brief 노드를 더하거나 뺀 그래프 @p inoutGraph(편집 중인 그래프 또는 복사 조각)를 패널의 노드 규칙에 맞춥니다. 기본은 아무것도 하지 않습니다.
          * @details 되돌리기 글 · 복사 글이 다시 읽히도록 알림(`recordGraphEdit`)과 글 쓰기보다 먼저 부른다(애니메이션 그래프의 진입 노드).
          */
-        virtual void fitNodeRules( AssetType& /*inoutGraph*/ ) const {}
+        virtual void applyNodeRules( AssetType& /*inoutGraph*/ ) const {}
 
         /** @brief 다음에 쓸 노드 ID 입니다. */
-        uint32 nextNodeID() const { return nextItemID( _graph._listNode ); }
+        uint32 computeNextNodeID() const { return nextItemID( _graph._listNode ); }
         /**
          * @brief 주석 상자를 그리고, 보기 막대의 주석 단추가 낸 요청이면 새 상자를 더합니다. 캔버스 안에서 노드보다 먼저 부릅니다.
          * @details 상자의 자리 · 크기는 `cacheNodeLayout` 이 노드와 같은 규칙으로 싣는다(끌어 옮기거나 늘이면 편집).
@@ -159,7 +159,7 @@ namespace sw::editor
         }
 
         /** @brief 다음에 쓸 링크 ID 입니다. */
-        uint32 nextLinkID() const { return nextItemID( _graph._listLink ); }
+        uint32 computeNextLinkID() const { return nextItemID( _graph._listLink ); }
 
         /** @brief 편집 중인 애셋의 사본입니다. */
         AssetType captureGraphData() const { return _graph; }
@@ -282,7 +282,7 @@ namespace sw::editor
                 pLabel = pDeleteNodeLabel;
             }
             if ( removal._listNodeID.empty() == false )
-                fitNodeRules( _graph );
+                applyNodeRules( _graph );
             if ( pLabel != nullptr )
                 recordGraphEdit( pLabel );
         }
@@ -390,7 +390,7 @@ namespace sw::editor
                 if ( ContainerUtil::contains( uniqueNodeID, fromNode ) && ContainerUtil::contains( uniqueNodeID, toNode ) )
                     copied._listLink.push_back( link );
             }
-            fitNodeRules( copied );
+            applyNodeRules( copied );
             return copied;
         }
 
@@ -403,7 +403,7 @@ namespace sw::editor
             if ( pieces._listNode.empty() )
                 return;
             unordered_map<uint32, uint32> mapNewID; // 링크마다 옛 id 를 선형으로 찾으면 붙여 넣기가 N^2 이다(`copyGraphNodes` 와 같다)
-            uint32                        newNodeID = nextNodeID();
+            uint32                        newNodeID = computeNextNodeID();
             for ( NodeType& node : pieces._listNode )
             {
                 mapNewID.emplace( node._id, newNodeID );
@@ -417,7 +417,7 @@ namespace sw::editor
                 const auto iter = mapNewID.find( oldID );
                 return iter != mapNewID.end() ? iter->second : 0;
             };
-            uint32 newLinkID = nextLinkID();
+            uint32 newLinkID = computeNextLinkID();
             for ( LinkType& link : pieces._listLink )
             {
                 uint32 fromNode = 0;
@@ -427,7 +427,7 @@ namespace sw::editor
                 remapLink( link, mapID( fromNode ), mapID( toNode ) );
                 _graph._listLink.push_back( link );
             }
-            fitNodeRules( _graph );
+            applyNodeRules( _graph );
             _nodeGraph.clearSelectionOnNextDraw();
             recordGraphEdit( pLabel );
         }

@@ -33,7 +33,7 @@ namespace sw
 {
     namespace
     {
-        struct InputManagerInternal
+        struct InputSubsystemInternal
         {
             static constexpr uint32 kLeftTriggerBit  = EnumUtil::bit<uint32>( GamepadButton::Count );
             static constexpr uint32 kRightTriggerBit = kLeftTriggerBit << 1;
@@ -155,7 +155,7 @@ namespace sw
         return SubsystemInitResult::Succeeded;
     }
 
-    const InputTriggerRules& InputSubsystem::getTriggerRules() const
+    const InputTriggerEvaluator& InputSubsystem::getTriggerRules() const
     {
         SW_ASSERT( _pTriggerRules != nullptr );
         return *_pTriggerRules;
@@ -171,7 +171,7 @@ namespace sw
         if ( _bInitialized == SW_TRUE )
             return true;
 
-        _pTriggerRules               = make_unique<InputTriggerRules>( settings );
+        _pTriggerRules               = make_unique<InputTriggerEvaluator>( settings );
         VirtualCursorSettings cursor = _virtualCursor.getSettings();
         cursor._speed                = settings._virtualCursorSpeed;
         cursor._deadzone             = settings._virtualCursorDeadzone;
@@ -199,7 +199,7 @@ namespace sw
 
         // 4) 통합 InputMap 인스턴스를 만들어 연결한다
         _pInputMap = make_unique<InputMap>();
-        _pInputMap->setInputManager( this );
+        _pInputMap->setInputSubsystem( this );
 
         _bInitialized = SW_TRUE;
         SW_LOG_INFO_ID( "InputSubsystem.InputManagerInitializedDevices", "InputSubsystem initialized with %# devices.", static_cast<int32>( _listDevice.size() ) );
@@ -279,7 +279,7 @@ namespace sw
     bool InputSubsystem::enqueueRawEvent( const RawInputEvent& rawEvent, uint32 inputFrame, RawEventOrigin origin )
     {
         QueuedRawEvent queued{ rawEvent, inputFrame, origin };
-        queued._event._timeMicroseconds = InputManagerInternal::toEventMicroseconds( _pfnNow() );
+        queued._event._timeMicroseconds = InputSubsystemInternal::toEventMicroseconds( _pfnNow() );
         const bool bPushed              = _queueRawEvent.enqueue( queued );
         if ( bPushed == false )
             _droppedRawEventCount.fetch_add( 1, std::memory_order_relaxed );
@@ -308,16 +308,16 @@ namespace sw
 
     void InputSubsystem::recordFramePress( const RawInputEvent& rawEvent )
     {
-        InputSlot  slot{};
+        InputKey   slot{};
         const bool bKeyPress     = rawEvent._type == RawInputEventKind::KeyDown && rawEvent._bRepeat == SW_FALSE;
         const bool bMousePress   = rawEvent._type == RawInputEventKind::MouseButtonDown || rawEvent._type == RawInputEventKind::MouseDoubleClick;
         const bool bGamepadPress = rawEvent._type == RawInputEventKind::GamepadButtonDown;
         if ( bKeyPress )
-            slot = InputSlot::fromKey( rawEvent._payload._keyData._key );
+            slot = InputKey::fromKey( rawEvent._payload._keyData._key );
         else if ( bMousePress )
-            slot = InputSlot::fromMouseButton( rawEvent._payload._mouseData._button );
+            slot = InputKey::fromMouseButton( rawEvent._payload._mouseData._button );
         else if ( bGamepadPress )
-            slot = InputSlot{ InputDeviceKind::Gamepad, rawEvent._deviceIndex, static_cast<uint16>( rawEvent._payload._gamepadData._button ) };
+            slot = InputKey{ InputDeviceKind::Gamepad, rawEvent._deviceIndex, static_cast<uint16>( rawEvent._payload._gamepadData._button ) };
         else
             return;
         for ( const FramePress& press : _listFramePress )
@@ -330,7 +330,7 @@ namespace sw
         } );
     }
 
-    bool InputSubsystem::tryGetPressInstant( const InputSlot& slot, InputPressInstant& outInstant ) const
+    bool InputSubsystem::tryGetPressInstant( const InputKey& slot, InputPressInstant& outInstant ) const
     {
         for ( const FramePress& press : _listFramePress )
         {
@@ -373,10 +373,10 @@ namespace sw
 
     void InputSubsystem::cacheFirstDevices()
     {
-        _pKeyboard = InputManagerInternal::findFirstDevice<KeyboardDevice>( _listDevice, InputDeviceKind::Keyboard );
-        _pMouse    = InputManagerInternal::findFirstDevice<MouseDevice>( _listDevice, InputDeviceKind::Mouse );
-        _pTouch    = InputManagerInternal::findFirstDevice<TouchDevice>( _listDevice, InputDeviceKind::Touch );
-        _pGamepad  = InputManagerInternal::findFirstDevice<GamepadDevice>( _listDevice, InputDeviceKind::Gamepad );
+        _pKeyboard = InputSubsystemInternal::findFirstDevice<KeyboardDevice>( _listDevice, InputDeviceKind::Keyboard );
+        _pMouse    = InputSubsystemInternal::findFirstDevice<MouseDevice>( _listDevice, InputDeviceKind::Mouse );
+        _pTouch    = InputSubsystemInternal::findFirstDevice<TouchDevice>( _listDevice, InputDeviceKind::Touch );
+        _pGamepad  = InputSubsystemInternal::findFirstDevice<GamepadDevice>( _listDevice, InputDeviceKind::Gamepad );
     }
 
     IInputDevice* InputSubsystem::getDevice( InputDeviceKind kind, uint32 deviceIndex ) const
@@ -438,7 +438,7 @@ namespace sw
         // 2) 락프리 큐에 비동기로 들어온 이번 입력 프레임의 원시 이벤트를 넣은 순서대로 꺼낸다. 뒤 프레임 번호가 붙은 칸(`postRawEventAt`)은 그 프레임까지 남긴다.
         //    번호를 먼저 올린다 — 올리기 전에 번호를 읽고 꺼낸 뒤에 넣은 이벤트는 지난 번호라 다음 프레임에 적용된다(잃지 않는다).
         const uint32 inputFrame = _collectingInputFrame.fetch_add( 1, std::memory_order_acq_rel );
-        _queueRawEvent.popAll( _listQueuedEvent );
+        _queueRawEvent.takeAll( _listQueuedEvent );
         _listPolledEvent.clear();
         size_t keptCount = 0;
         for ( const QueuedRawEvent& queued : _listQueuedEvent )
@@ -457,7 +457,7 @@ namespace sw
         }
         _listQueuedEvent.resize( keptCount );
         // OS 이벤트에 프레임 안 자리를 채운다(서브틱 입력). 가상 이벤트는 녹화된 자리를 그대로 쓴다 — 재생이 녹화와 같은 순간을 본다.
-        _frameEndMicroseconds = InputManagerInternal::toEventMicroseconds( _pfnNow() );
+        _frameEndMicroseconds = InputSubsystemInternal::toEventMicroseconds( _pfnNow() );
         assignFrameFractions( _listPolledEvent.size(), unscaledDeltaSeconds );
         // 2-1) 맨 위 가상 입력 원천의 이번 프레임 이벤트를 OS 이벤트 뒤에 붙인다. 같은 재생 경로(3)를 탄다. 멈춘 아래 원천도 프레임은 센다.
         if ( isVirtualInputAttached() )
@@ -594,7 +594,7 @@ namespace sw
         for ( uint32 userIndex = 1; userIndex < userCount; ++userIndex )
         {
             unique_ptr<InputMap> pUserMap = make_unique<InputMap>();
-            pUserMap->setInputManager( this );
+            pUserMap->setInputSubsystem( this );
             if ( pUserMap->loadSourceTexts( listSource ) == false )
                 return false;                                    // 까닭은 맵이 남겼다
             pUserMap->shareAccessibilitySettings( *_pInputMap ); // 베끼면 열린 동안 바꾼 설정이 주 사용자에게만 듣는다
@@ -979,7 +979,7 @@ namespace sw
         clearMouseClipSubRect();
     }
 
-    const utf8* InputSubsystem::findGameInstanceState() const
+    const utf8* InputSubsystem::findGameInstanceStateName() const
     {
         return _listUserDevices.empty() ? nullptr : "local users";
     }
@@ -1035,7 +1035,7 @@ namespace sw
             return false;
         if ( deviceIndex >= kMaxGamepadSlot )
             return true;
-        return ( _arrCapturedGamepadMask[deviceIndex] & InputManagerInternal::makeGamepadControlBit( controlIndex ) ) == 0;
+        return ( _arrCapturedGamepadMask[deviceIndex] & InputSubsystemInternal::makeGamepadControlBit( controlIndex ) ) == 0;
     }
 
     void InputSubsystem::captureHeldGamepadControls()
@@ -1044,7 +1044,7 @@ namespace sw
         {
             const GamepadDevice* pPad = getGamepad( padIndex );
             if ( pPad != nullptr )
-                _arrCapturedGamepadMask[padIndex] |= InputManagerInternal::collectDownMask( *pPad );
+                _arrCapturedGamepadMask[padIndex] |= InputSubsystemInternal::collectDownMask( *pPad );
         }
     }
 
@@ -1056,7 +1056,7 @@ namespace sw
                 continue;
             const GamepadDevice* pPad = getGamepad( padIndex );
             // 패드가 없어졌으면 가릴 컨트롤도 없다. 있으면 아직 누르고 있는 것만 남긴다.
-            _arrCapturedGamepadMask[padIndex] &= pPad != nullptr ? InputManagerInternal::collectDownMask( *pPad ) : 0u;
+            _arrCapturedGamepadMask[padIndex] &= pPad != nullptr ? InputSubsystemInternal::collectDownMask( *pPad ) : 0u;
         }
     }
 
@@ -1118,7 +1118,7 @@ namespace sw
         return false;
     }
 
-    bool InputSubsystem::findFirstPressedSlot( InputSlot& outSlot ) const
+    bool InputSubsystem::findFirstPressedSlot( InputKey& outSlot ) const
     {
         if ( _pKeyboard != nullptr && _keyboardFocus != InputKeyboardFocus::DevConsole )
         {
@@ -1126,7 +1126,7 @@ namespace sw
             {
                 if ( _pKeyboard->wasKeyPressed( static_cast<Key>( index ) ) )
                 {
-                    outSlot = InputSlot::fromKey( static_cast<Key>( index ) );
+                    outSlot = InputKey::fromKey( static_cast<Key>( index ) );
                     return true;
                 }
             }
@@ -1137,7 +1137,7 @@ namespace sw
             {
                 if ( _pMouse->wasButtonPressed( mouseButton ) )
                 {
-                    outSlot = InputSlot::fromMouseButton( mouseButton );
+                    outSlot = InputKey::fromMouseButton( mouseButton );
                     return true;
                 }
             }
@@ -1151,7 +1151,7 @@ namespace sw
             {
                 if ( pPad->wasButtonPressed( gamepadButton ) )
                 {
-                    outSlot = InputSlot::fromGamepadButton( gamepadButton, static_cast<uint8>( padIndex ) );
+                    outSlot = InputKey::fromGamepadButton( gamepadButton, static_cast<uint8>( padIndex ) );
                     return true;
                 }
             }
@@ -1479,12 +1479,12 @@ namespace sw
         return id != 0 ? _virtualInputSubscriptions.issue( id ) : Subscription{};
     }
 
-    void InputSubsystem::runVirtualFrames( IVirtualInputSource& source, const vector<float32>& listDeltaSeconds )
+    void InputSubsystem::runVirtualFrames( IVirtualInputSource& source, const vector<float32>& listDeltaSecond )
     {
         const size_t index = _listVirtualInput.size();
         if ( pushVirtualInput( source, VirtualInputMode::Exclusive, true ) == 0 )
             return;
-        for ( const float32 deltaSeconds : listDeltaSeconds )
+        for ( const float32 deltaSeconds : listDeltaSecond )
         {
             beginFrame( RealSeconds{ deltaSeconds } ); // 가상 입력의 프레임도 실제 시간이다
             endFrame();
@@ -1492,7 +1492,7 @@ namespace sw
         popVirtualInputs( index, false );
         for ( VirtualInputAttachment& attachment : _listVirtualInput )
         {
-            attachment._frameIndex -= static_cast<uint32>( listDeltaSeconds.size() );
+            attachment._frameIndex -= static_cast<uint32>( listDeltaSecond.size() );
         }
     }
 

@@ -1,7 +1,7 @@
 /**
  * @file ServiceMailState.h
  * @brief 우편의 값 형식입니다. 상태와 상한이며 우편함 · 관리자 프로토콜(키트)에 실려 클라이언트도 읽습니다. 첨부는 원장의 `LedgerAssetAmount` 다.
- * @details 우편 넣기 · 레코드 형식(`ServiceMail`)과 보낼 우편 · 저장 레코드 · 알림 형식은 서버만 돌아 `Mail/Server/ServiceMail.h` 에 있다.
+ * @details 우편 넣기 · 레코드 형식(`ServiceMailStore`)과 보낼 우편 · 저장 레코드 · 알림 형식은 서버만 돌아 `Mail/Server/ServiceMailStore.h` 에 있다.
  */
 #pragma once
 #include "Core/Base/Constants.h"

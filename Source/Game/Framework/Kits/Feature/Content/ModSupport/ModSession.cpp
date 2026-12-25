@@ -15,13 +15,13 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/PathRemoval.h"
+#include "Engine/Base/PathRemovalKind.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/AssetPackIndex.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Content/IAssetKindSource.h"
+#include "Engine/Data/Content/IAssetTypeSource.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Content/Pack/PackReader.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
@@ -168,14 +168,14 @@ namespace sw
                     const uint64 size = MathUtil::min( kDigestChunkBytes, fileSize - offset );
                     PackDigest   chunkDigest;
                     const bool   bHashed = FileUtil::readFile( packPath, chunk, ByteRange{ offset, size } ).has_value() && chunk.size() == size &&
-                                           pProvider->computeSHA256( chunk.data(), static_cast<int32>( chunk.size() ), chunkDigest._arrByte );
+                                           pProvider->tryComputeSHA256( chunk.data(), static_cast<int32>( chunk.size() ), chunkDigest._arrByte );
                     if ( bHashed == false )
                         return false;
                     listChunkDigest.insert( listChunkDigest.end(), chunkDigest._arrByte, chunkDigest._arrByte + kPackDigestSize );
                 }
                 // 조각 요약 목록은 1 MiB 마다 32 바이트라 int32 를 넘으려면 팩이 64 TiB 를 넘어야 한다(크기 상한 `_maxPackBytes` 가 먼저 막는다).
                 return listChunkDigest.size() <= static_cast<size_t>( MathUtil::kMaxInt32 ) &&
-                       pProvider->computeSHA256( listChunkDigest.data(), static_cast<int32>( listChunkDigest.size() ), outDigest._arrByte );
+                       pProvider->tryComputeSHA256( listChunkDigest.data(), static_cast<int32>( listChunkDigest.size() ), outDigest._arrByte );
             }
 
             /** @brief 게임 팩 @p packRoot 의 모드 지원 설정을 읽습니다. 설정 경로가 없거나 읽지 못하면 이유를 남기고 false 다. */
@@ -284,7 +284,7 @@ namespace sw
         return true;
     }
 
-    bool ModSession::applyForGame( const ContentPreparationToken& token, string_view packRoot )
+    bool ModSession::applyForGame( const ContentPreparationKey& token, string_view packRoot )
     {
         ModSessionRequest request;
         request._listEnabledID = StringUtil::splitToStrings( gv_modList.get(), ",", StringUtil::kSplitTrimDropEmpty ); // 쉼표 목록을 id 로 가른다(형식 검사는 `loadManifests` 가 한다)
@@ -307,7 +307,7 @@ namespace sw
         return apply( token, request, settings );
     }
 
-    bool ModSession::apply( const ContentPreparationToken& /*token*/, const ModSessionRequest& request, const ModSupportSettings& settings )
+    bool ModSession::apply( const ContentPreparationKey& /*token*/, const ModSessionRequest& request, const ModSupportSettings& settings )
     {
         // 증표는 부를 수 있는 자리만 정한다
         if ( _bApplied != 0 )
@@ -380,7 +380,7 @@ namespace sw
             _listMountedPackPath.push_back( listPackPath[orderIndex] );
         }
         // 모드 팩의 매니페스트도 종류 표에 든다 — 색인을 다시 지을 때 표가 그 팩까지 다시 짓는다.
-        IAssetKindSource& kinds = game::getSubsystem<IAssetKindSource>();
+        IAssetTypeSource& kinds = game::getSubsystem<IAssetTypeSource>();
         for ( const size_t manifestIndex : listOrder )
         {
             _listKindPackRoot.push_back( ModManifest::makePackRoot( listManifest[manifestIndex]._id ) );
@@ -396,7 +396,7 @@ namespace sw
         // 모드 팩의 선언 표를 게임 팩과 같은 이름(`*.tags.xml` · `*.flags.xml`)으로 올린다 — 층으로 얹는 표가 모드의 태그 · 플래그를 읽기 전에.
         for ( const size_t manifestIndex : listOrder )
         {
-            if ( DeclarationTableSubsystem::declarePack( ModManifest::makePackRoot( listManifest[manifestIndex]._id ), _declaredNames ) == false )
+            if ( DeclarationCatalogSubsystem::declarePack( ModManifest::makePackRoot( listManifest[manifestIndex]._id ), _declaredNames ) == false )
             {
                 release();
                 return false;
@@ -456,7 +456,7 @@ namespace sw
 
     void ModSession::release()
     {
-        DeclarationTableSubsystem::removeNames( _declaredNames );
+        DeclarationCatalogSubsystem::removeNames( _declaredNames );
         // 층을 먼저 되돌린다 — 팩을 내린 뒤의 다시 읽기가 사라진 층 뿌리를 보지 않게.
         if ( _bLayersSet != 0 && game::getSubsystem<AssetComposition>().setLayers( _listPreviousLayerRoot ) == false )
             SW_LOG_ERROR_ID( "ModSession.LayersNotRestored", "The asset layers before the mods could not be restored - the next session may still see mod layers" );
@@ -471,7 +471,7 @@ namespace sw
         const bool bHadMounts = _listMountedPackPath.empty() == false;
         _listMountedPackPath.clear();
         // 모드 팩 매니페스트를 종류 표에서 뺀다 — 아래 색인 다시 짓기가 표를 다시 짓게 한다.
-        if ( IAssetKindSource* const pKinds = game::findSubsystem<IAssetKindSource>() )
+        if ( IAssetTypeSource* const pKinds = game::findSubsystem<IAssetTypeSource>() )
         {
             for ( const string& packRoot : _listKindPackRoot )
             {
@@ -497,7 +497,7 @@ namespace sw
         _listOverridePath.clear();
         _listLayerPath.clear();
         vector<uint8> listBuiltRemoved;
-        (void)engine::removePaths( _listBuiltPackPath, engine::PathRemoval::File, listBuiltRemoved );
+        (void)engine::removePaths( _listBuiltPackPath, engine::PathRemovalKind::File, listBuiltRemoved );
         for ( size_t index = 0; index < _listBuiltPackPath.size(); ++index )
         {
             if ( listBuiltRemoved[index] == SW_FALSE )

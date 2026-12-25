@@ -9,7 +9,7 @@ namespace sw
 {
     namespace
     {
-        struct PolygonTriangulationInternal
+        struct PolygonTriangulationUtilInternal
         {
             static constexpr float32 kAreaEpsilon = 1.0e-12f;
 
@@ -69,19 +69,19 @@ namespace sw
              * @brief 구멍을 바깥 다각형에 다리로 이어 붙입니다. 구멍의 가장 오른쪽 점에서 보이는 가장 가까운 바깥 점을 고릅니다.
              * @return 다리를 놓았으면 true 입니다.
              */
-            static bool bridgeHole( vector_reference<const float2> listPoint, vector<uint32>& inoutListPolygon, const vector<uint32>& hole,
+            static bool bridgeHole( vector_reference<const float2> listPoint, vector<uint32>& inoutListPolygon, const vector<uint32>& listHole,
                                     const vector<vector<uint32>>& listOtherHole, float32 sign )
             {
                 size_t holeStart = 0;
-                for ( size_t index = 1; index < hole.size(); ++index )
+                for ( size_t index = 1; index < listHole.size(); ++index )
                 {
-                    const float2& candidate     = listPoint[hole[index]];
-                    const float2& best          = listPoint[hole[holeStart]];
+                    const float2& candidate     = listPoint[listHole[index]];
+                    const float2& best          = listPoint[listHole[holeStart]];
                     const bool    bLowerAtSameX = candidate._x == best._x && candidate._y < best._y;
                     if ( candidate._x > best._x || bLowerAtSameX )
                         holeStart = index;
                 }
-                const float2& holePoint = listPoint[hole[holeStart]];
+                const float2& holePoint = listPoint[listHole[holeStart]];
 
                 size_t  bestPolygonIndex = inoutListPolygon.size();
                 float32 bestDistance     = MathUtil::kMaxFloat;
@@ -93,12 +93,12 @@ namespace sw
                         continue;
                     if ( isLocallyInside( listPoint, inoutListPolygon, index, holePoint, sign ) == false )
                         continue;
-                    if ( intersectsLoop( listPoint, inoutListPolygon, holePoint, candidate ) || intersectsLoop( listPoint, hole, holePoint, candidate ) )
+                    if ( intersectsLoop( listPoint, inoutListPolygon, holePoint, candidate ) || intersectsLoop( listPoint, listHole, holePoint, candidate ) )
                         continue;
                     bool bBlocked = false;
-                    for ( const vector<uint32>& other : listOtherHole )
+                    for ( const vector<uint32>& listOther : listOtherHole )
                     {
-                        if ( &other != &hole && intersectsLoop( listPoint, other, holePoint, candidate ) )
+                        if ( &listOther != &listHole && intersectsLoop( listPoint, listOther, holePoint, candidate ) )
                         {
                             bBlocked = true;
                             break;
@@ -113,21 +113,21 @@ namespace sw
                     return false;
 
                 // [.. V] + [H .. 구멍 한 바퀴 .. H] + [V ..]
-                vector<uint32> merged;
-                merged.reserve( inoutListPolygon.size() + hole.size() + 2 );
+                vector<uint32> listMerged;
+                listMerged.reserve( inoutListPolygon.size() + listHole.size() + 2 );
                 for ( size_t index = 0; index <= bestPolygonIndex; ++index )
                 {
-                    merged.push_back( inoutListPolygon[index] );
+                    listMerged.push_back( inoutListPolygon[index] );
                 }
-                for ( size_t step = 0; step <= hole.size(); ++step )
+                for ( size_t step = 0; step <= listHole.size(); ++step )
                 {
-                    merged.push_back( hole[( holeStart + step ) % hole.size()] );
+                    listMerged.push_back( listHole[( holeStart + step ) % listHole.size()] );
                 }
                 for ( size_t index = bestPolygonIndex; index < inoutListPolygon.size(); ++index )
                 {
-                    merged.push_back( inoutListPolygon[index] );
+                    listMerged.push_back( inoutListPolygon[index] );
                 }
-                inoutListPolygon = std::move( merged );
+                inoutListPolygon = std::move( listMerged );
                 return true;
             }
 
@@ -261,7 +261,7 @@ namespace sw
                 sign        = area >= 0.0f ? 1.0f : -1.0f;
             }
         }
-        if ( largestArea <= PolygonTriangulationInternal::kAreaEpsilon )
+        if ( largestArea <= PolygonTriangulationUtilInternal::kAreaEpsilon )
             return true;
 
         vector<uint32> listShellLoop;
@@ -269,9 +269,9 @@ namespace sw
         for ( uint32 loopIndex = 0; loopIndex < static_cast<uint32>( listLoop.size() ); ++loopIndex )
         {
             const float32 area = listArea[loopIndex] * sign;
-            if ( area > PolygonTriangulationInternal::kAreaEpsilon )
+            if ( area > PolygonTriangulationUtilInternal::kAreaEpsilon )
                 listShellLoop.push_back( loopIndex );
-            else if ( area < -PolygonTriangulationInternal::kAreaEpsilon )
+            else if ( area < -PolygonTriangulationUtilInternal::kAreaEpsilon )
                 listHole.push_back( loopIndex );
         }
 
@@ -281,8 +281,8 @@ namespace sw
         vector<vector<vector<uint32>>> listHoleOfOuter( listShellLoop.size() );
         for ( const uint32 holeIndex : listHole )
         {
-            const vector<uint32>& hole      = listLoop[holeIndex];
-            const float2&         probe     = listPoint[hole[0]];
+            const vector<uint32>& listHole  = listLoop[holeIndex];
+            const float2&         probe     = listPoint[listHole[0]];
             size_t                bestOuter = listShellLoop.size();
             float32               bestArea  = MathUtil::kMaxFloat;
             for ( size_t outer = 0; outer < listShellLoop.size(); ++outer )
@@ -295,7 +295,7 @@ namespace sw
                 }
             }
             if ( bestOuter < listShellLoop.size() )
-                listHoleOfOuter[bestOuter].push_back( hole );
+                listHoleOfOuter[bestOuter].push_back( listHole );
             else
                 bComplete = false;
         }
@@ -319,10 +319,10 @@ namespace sw
             { return listMaxX[lhs] > listMaxX[rhs] || ( listMaxX[lhs] == listMaxX[rhs] && lhs < rhs ); } );
             for ( const size_t holeOrder : listOrder )
             {
-                if ( PolygonTriangulationInternal::bridgeHole( listPoint, listPolygon, listOwnHole[holeOrder], listOwnHole, sign ) == false )
+                if ( PolygonTriangulationUtilInternal::bridgeHole( listPoint, listPolygon, listOwnHole[holeOrder], listOwnHole, sign ) == false )
                     bComplete = false;
             }
-            if ( PolygonTriangulationInternal::clipEars( listPoint, std::move( listPolygon ), sign, outListIndex ) == false )
+            if ( PolygonTriangulationUtilInternal::clipEars( listPoint, std::move( listPolygon ), sign, outListIndex ) == false )
                 bComplete = false;
         }
         return bComplete;

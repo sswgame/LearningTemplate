@@ -430,7 +430,7 @@ namespace sw
     bool TameableComponent::hasAuthority() const
     {
         const GameObjectManager* const pManager = findManager();
-        return pManager != nullptr && GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager );
+        return pManager != nullptr && GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager );
     }
 
     float32 TameableComponent::computeDistance( const GameObject& tamer ) const

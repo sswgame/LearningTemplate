@@ -53,7 +53,7 @@ namespace sw
      * @param name 거절된 항목의 이름입니다.
      * @param pExistingItem 겹친 이름이면 먼저 오른 항목입니다. 그 정적 등록 자리와 지금 등록하는 정적 등록자의 자리를 함께 찍습니다.
      * @param policy 겹친 이름일 때 할 일입니다(`Fatal` 이면 오류 줄 뒤에 멈춘다). 손으로 짠 표(번호 키 · 소유 값)도 겹침은 이것으로 알린다.
-     * @details 로그 id 는 `Registration.DuplicateName` · `Registration.EmptyName` · `Registration.NullItem` 입니다. 레지스트리가 손으로 문구를 쓰지 않도록 `addLogged` 가 부릅니다.
+     * @details 로그 id 는 `Registration.DuplicateName` · `Registration.EmptyName` · `Registration.NullItem` 입니다. 레지스트리가 손으로 문구를 쓰지 않도록 `addOrLogError` 가 부릅니다.
      *          정적 등록자(`StaticRegistrar`)가 올리는 중에 거절되면 정적 등록 거절로 센다(`collectRejectedStaticRegistrations`) — 시작 단계(`App --test` · `-scenario`)가 0 이 아니면
      *          로드 오류로 멈춘다. 오류 줄 하나만 남기면 뒤의 등록이 조용히 빠져, 두 갈래가 같은 감시 값 · 단계를 더한 것이 전체 검증 중간에야 드러난다.
      */
@@ -137,7 +137,7 @@ namespace sw
      * @brief 정적 등록자(`StaticRegistrar`)의 자리(파일 · 줄)와 살아 있는 등록자 사슬입니다 — 겹친 이름을 알릴 때 먼저 오른 등록과 지금 등록의 자리를 함께 찾는다.
      * @details 노드는 등록자 자신이라 할당이 없고, 사슬 머리 · 잠금은 상수 초기화다(다른 TU · DLL 의 정적 초기화 · 모듈 언로드 중에도 안전하다 — `RegistrationListBase` 와 같은 모양).
      *          "올리는 중" 자리는 스레드마다다 — 정적 초기화와 모듈 등록은 이미지를 올리는 스레드에서 돈다.
-     *          모듈 이미지를 올리는 동안(`ModuleImageLoadScope`) 만든 등록자는 모듈 객체 사슬에 달려 모듈 등록이 붙이고 뗀다(`ModuleObjectAttachStage::BeforeTypes`).
+     *          모듈 이미지를 올리는 동안(`ScopedModuleLibraryLoad`) 만든 등록자는 모듈 객체 사슬에 달려 모듈 등록이 붙이고 뗀다(`ModuleObjectAttachStage::BeforeTypes`).
      */
     class SW_API StaticRegistrarSite : public ModuleObjectRegistrar
     {
@@ -164,17 +164,17 @@ namespace sw
          * @brief 범위 동안 이 스레드의 "올리는 중" 자리를 이 등록자로 두고, 끝나면 앞 자리로 되돌립니다. 파생이 등록 함수를 부르는 동안 둔다.
          * @details 등록 함수 안에서 다른 정적 등록자가 오르면(중첩) 안쪽이 끝난 뒤에도 바깥 자리가 남아야 겹친 이름 보고가 바깥 등록의 자리를 적는다.
          */
-        class ActiveRegistrationScope
+        class ScopedRegistrationSite
         {
         public:
-            explicit ActiveRegistrationScope( const StaticRegistrarSite& site )
+            explicit ScopedRegistrationSite( const StaticRegistrarSite& site )
                 : _pPrevious{ site.beginRegistration() }
             {
             }
-            ~ActiveRegistrationScope() { endRegistration( _pPrevious ); }
+            ~ScopedRegistrationSite() { endRegistration( _pPrevious ); }
 
-            ActiveRegistrationScope( const ActiveRegistrationScope& )            = delete;
-            ActiveRegistrationScope& operator=( const ActiveRegistrationScope& ) = delete;
+            ScopedRegistrationSite( const ScopedRegistrationSite& )            = delete;
+            ScopedRegistrationSite& operator=( const ScopedRegistrationSite& ) = delete;
 
         private:
             const StaticRegistrarSite* _pPrevious; ///< 이 범위 앞의 "올리는 중" 자리(없으면 nullptr)
@@ -185,7 +185,7 @@ namespace sw
 
     private:
         StaticRegistrarSite( const void* pItem, SourceLocation site, ModuleObjectAttachTiming attachTiming ) noexcept;
-        /** @brief 이 스레드의 "올리는 중" 자리가 됩니다. 앞 자리를 돌려준다(`ActiveRegistrationScope` 만 부른다). */
+        /** @brief 이 스레드의 "올리는 중" 자리가 됩니다. 앞 자리를 돌려준다(`ScopedRegistrationSite` 만 부른다). */
         const StaticRegistrarSite* beginRegistration() const;
         /** @brief "올리는 중" 자리를 @p pPrevious 로 되돌립니다. */
         static void endRegistration( const StaticRegistrarSite* pPrevious );
@@ -204,7 +204,7 @@ namespace sw
      *          올리기 · 내리기 함수 쌍은 받지 않는다. 그 꼴은 이미 오른 줄을 true 로 돌려, 둘째 등록자가 사라질 때 첫째의 줄을 뺐다. 기능은 `SW_DEFINE_STATIC_REGISTRAR`
      *          한 줄로 등록자 형식을 만들고, 등록 매크로는 `SW_STATIC_REGISTRATION` 을 쓴다.
      *          올리는 때: 모듈 이미지의 등록자는 모듈 등록이 타입보다 먼저 붙이고 타입을 걷은 뒤 뗀다(핫 리로드는 옛 이미지를 뗀 뒤 새 이미지를 붙인다). 그 밖(실행 파일 ·
-     *          링크로 함께 오른 이미지 · 실행 중 지역 등록자)은 만들 때 붙는다(`ModuleImageLoadScope`).
+     *          링크로 함께 오른 이미지 · 실행 중 지역 등록자)은 만들 때 붙는다(`ScopedModuleLibraryLoad`).
      *          함수는 템플릿 인자가 아니라 생성자 인자로 받는다. 다른 DLL 이 내보낸 함수의 주소는 MSVC 에서 컴파일 때 상수가 아니다.
      *          언리얼의 콘솔 변수 자동 등록 객체(생성자 등록 · 소멸자 해제)와 compiled-in 지연 등록(`FCompiledInDefer`)을 한 형식에 둔 자리다.
      * @tparam TItem 구독 함수가 받는 항목입니다(대개 `const XRegistration*`, 함수 포인터도 된다).
@@ -247,7 +247,7 @@ namespace sw
 
         void attachNow()
         {
-            const ActiveRegistrationScope registrationScope{ *this };
+            const ScopedRegistrationSite registrationScope{ *this };
             _subscription.reset(); // 다시 붙일 때 앞 등록을 먼저 놓는다. 쥔 채 올리면 같은 항목이라 빈 구독을 받고, 대입이 앞 등록을 내린다
             _subscription = _pSubscribe( _item );
         }

@@ -9,7 +9,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/AdventureTome.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/CollectionCodex.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
 namespace sw
@@ -25,17 +25,17 @@ namespace sw
         const PlayerStatsSubsystem* const pSubsystem = game::findSubsystem<PlayerStatsSubsystem>();
         if ( pSubsystem == nullptr || pSubsystem->isActive() == false )
             return;
-        if ( AdventureTome::isFound( pSubsystem->requireStats(), _statID ) )
+        if ( CollectionCodex::isFound( pSubsystem->requireStats(), _statID ) )
             hideVisuals();
     }
 
-    void CollectibleComponent::gatherRegion( GameObjectManager& manager, const hashed_string& regionStatID, AdventureTome& outTome )
+    void CollectibleComponent::collectRegion( GameObjectManager& manager, const hashed_string& regionStatID, CollectionCodex& outTome )
     {
         outTome._listEntry.clear();
         for ( const CollectibleComponent* pCollectible : manager.getComponentRegistry().getAll<CollectibleComponent>() )
         {
             if ( pCollectible->_regionStatID == regionStatID )
-                outTome._listEntry.push_back( AdventureTomeEntry{ pCollectible->_statID, pCollectible->_displayName } );
+                outTome._listEntry.push_back( CodexEntry{ pCollectible->_statID, pCollectible->_displayName } );
         }
     }
 
@@ -46,8 +46,8 @@ namespace sw
         const bool                  bNoStats   = pSubsystem == nullptr || pSubsystem->isActive() == false;
         if ( bNoStats || pManager == nullptr )
             return false;
-        AdventureTome tome;
-        gatherRegion( *pManager, _regionStatID, tome );
+        CollectionCodex tome;
+        collectRegion( *pManager, _regionStatID, tome );
         if ( tome.record( pSubsystem->requireStats(), _statID, _regionStatID ) == false )
             return false;
         (void)pSubsystem->save(); // 수집은 드물고 잃으면 안 된다

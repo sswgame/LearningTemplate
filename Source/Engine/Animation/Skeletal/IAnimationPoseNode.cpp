@@ -321,7 +321,7 @@ namespace sw
 
     namespace
     {
-        struct AnimationPoseNodeInternal
+        struct IAnimationPoseNodeInternal
         {
             /** @brief `BlendPoses` — 입력 둘을 "weight" 파라미터로 섞는다. */
             static unique_ptr<IAnimationPoseNode> createBlendPoses( const vector<const IAnimationPlayable*>& listInput, const AnimationGraphPoseNodeDef& def, string_view /*nodeName*/ )
@@ -437,7 +437,7 @@ namespace sw
         : _registry{ kSubsystemName, RegistrationOrder::Insertion, TextCase::IgnoreCase }
         , _bEngineTypesRegistered{ SW_FALSE }
     {
-        using Internal = AnimationPoseNodeInternal;
+        using Internal = IAnimationPoseNodeInternal;
         struct EngineType
         {
             const utf8*           _pName;

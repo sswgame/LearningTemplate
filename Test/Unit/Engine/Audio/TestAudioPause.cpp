@@ -42,7 +42,7 @@ SW_TEST_CASE( AudioPauseTest, SegmentClockStandsWhilePaused )
 {
     sw::test::OfflineAudioEngine offline;
     sw::AudioEngine&             engine    = offline.getEngine();
-    const sw::AudioPlayingID     playingID = engine.startMusic( AudioPauseTestUtil::makeTwoSegmentMusic(), sw::Duration::zero() );
+    const sw::SoundPlayingID     playingID = engine.startMusic( AudioPauseTestUtil::makeTwoSegmentMusic(), sw::Duration::zero() );
     SW_REQUIRE_TRUE( playingID.isValid() );
     offline.renderBlocks( 4 );
 
@@ -65,7 +65,7 @@ SW_TEST_CASE( AudioPauseTest, TransitionWaitsForResume )
     const uint32                 blocksPerBeat = sw::AudioBlockView::kSampleRate / 2 / sw::AudioBlockView::kBlockFrameCount + 1; // 120 BPM 의 한 박
     sw::test::OfflineAudioEngine offline;
     sw::AudioEngine&             engine    = offline.getEngine();
-    const sw::AudioPlayingID     playingID = engine.startMusic( AudioPauseTestUtil::makeTwoSegmentMusic(), sw::Duration::zero() );
+    const sw::SoundPlayingID     playingID = engine.startMusic( AudioPauseTestUtil::makeTwoSegmentMusic(), sw::Duration::zero() );
     offline.renderBlocks( 4 );
     engine.setPaused( playingID, true );
     engine.setMusicSegment( sw::hashed_string( "B" ) );
@@ -85,7 +85,7 @@ SW_TEST_CASE( AudioPauseTest, StoppingPausedMusicFreesItsVoices )
 {
     sw::test::OfflineAudioEngine offline;
     sw::AudioEngine&             engine    = offline.getEngine();
-    const sw::AudioPlayingID     playingID = engine.startMusic( AudioPauseTestUtil::makeTwoSegmentMusic(), sw::Duration::zero() );
+    const sw::SoundPlayingID     playingID = engine.startMusic( AudioPauseTestUtil::makeTwoSegmentMusic(), sw::Duration::zero() );
     offline.renderBlocks( 1 );
     engine.setPaused( playingID, true );
     engine.stopMusic( sw::Duration::fromSeconds( 1 ) );
@@ -106,7 +106,7 @@ SW_TEST_CASE( AudioPauseTest, EventElapsedStandsWhilePaused )
 {
     sw::test::OfflineAudioEngine        offline;
     sw::AudioEngine&                    engine    = offline.getEngine();
-    const sw::AudioPlayingID            playingID = engine.postEvent( sw::hashed_string( sw::test::OfflineAudioEngine::kLoopEvent ) );
+    const sw::SoundPlayingID            playingID = engine.postEvent( sw::hashed_string( sw::test::OfflineAudioEngine::kLoopEvent ) );
     sw::vector<sw::AudioInstanceStatus> listStatus;
     offline.renderBlocks( 4 );
     engine.setPaused( playingID, true );

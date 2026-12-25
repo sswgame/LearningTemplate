@@ -7,7 +7,7 @@
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/GUI/EditorMenuBar.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Popup/EditorPopupSubsystem.h"
 #include "Editor/Common/GUI/Status/EditorNotificationView.h"
 #include "Editor/Common/GUI/Status/Model/EditorStatusViewModel.h"
@@ -63,11 +63,11 @@ namespace sw::editor
             {
                 // 선택(②): 창 호스트 · 창은 헤드리스 실행에 없다. 없으면 제목을 쓸 곳이 없다.
                 MainWindowSubsystem* pWindowHost = editor::findSubsystem<MainWindowSubsystem>();
-                GenericWindow*       pWindow     = pWindowHost != nullptr ? pWindowHost->getWindow() : nullptr;
+                GenericWindow*       pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
                 if ( pWindow == nullptr )
                     return;
                 const PackEngineSettings& packEngineSettings = editor::getSubsystem<const PackEngineSettings>(); // 필수 - 창이 있으면 팩 설정도 있다
-                const bool                bDirty             = editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() || editor::getSubsystem<EditorPanelRegistrySubsystem>().countDirtyDocuments() > 0;
+                const bool                bDirty             = editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() || editor::getSubsystem<EditorPanelCollectionSubsystem>().countDirtyDocuments() > 0;
                 if ( rebuildIfChanged( packEngineSettings._windowTitle, findScenePath(), bDirty, findPlayState(), pWindowHost->getBaseTitle() ) )
                     pWindowHost->setBaseTitle( _title );
             }
@@ -152,7 +152,7 @@ namespace sw::editor
             /** @brief 3) 열린 패널, 팝업, 알림을 그립니다. */
             static void runPanels()
             {
-                editor::getSubsystem<EditorPanelRegistrySubsystem>().drawOpenPanels();
+                editor::getSubsystem<EditorPanelCollectionSubsystem>().drawOpenPanels();
                 // 패널이 처음 나타나며 가져간 포커스보다 나중에 실행해야 한다
                 editor::getSubsystem<EditorDockLayout>().updateDefaultTabSelection(); // 필수 - 아래 패널 관리자와 같은 컨텍스트 서브시스템이다
                 editor::getSubsystem<EditorPopupSubsystem>().drawOpenPopups();

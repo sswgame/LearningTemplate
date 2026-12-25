@@ -10,7 +10,7 @@
  *         Element::of<&StyleReader::_theme>( "Theme" ).once(), // 설정 하나: 리플렉션 칸으로 읽는다
  *         Element::of<&StyleReader::readRule>( "Rule" ),       // 손 읽기 멤버 함수
  *     };
- *     return XMLElementReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText::of( document ) ).isClean();
+ *     return XMLElementReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText::make( document ) ).isClean();
  * @endcode
  */
 #pragma once

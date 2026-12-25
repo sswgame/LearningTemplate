@@ -8,7 +8,7 @@
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/System/Config/Server/ServerSecret.h"
 
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/UnverifiedJWT.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
 
 namespace sw
@@ -22,23 +22,23 @@ namespace sw
         };
     } // namespace
 
-    unique_ptr<IPlatformLoginProvider> AppleLoginProvider::create( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pSecurity, HTTPClient* pOidcHTTPClient,
+    unique_ptr<IPlatformLoginProvider> AppleLoginProvider::create( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pSecurity, HTTPClient* pOIDCClient,
                                                                    HTTPClient* pAppleHTTPClient )
     {
-        SecretText signingKeyPem;
-        if ( ServerSecret::read( settings._keySecretEnvironment, Requirement::Required, signingKeyPem ) == false )
+        SecretText signingKeyPEM;
+        if ( ServerSecret::read( settings._keySecretEnvironment, Requirement::Required, signingKeyPEM ) == false )
         {
             SW_LOG_ERROR_ID( "AppleLoginProvider.LoginProviderSigningKey", "Login provider '%#': the signing key environment variable '%#' is not set", settings._name, settings._keySecretEnvironment );
             return nullptr;
         }
-        return make_unique<AppleLoginProvider>( settings, signingKeyPem, pSecurity, pOidcHTTPClient, pAppleHTTPClient );
+        return make_unique<AppleLoginProvider>( settings, signingKeyPEM, pSecurity, pOIDCClient, pAppleHTTPClient );
     }
 
-    AppleLoginProvider::AppleLoginProvider( const PlatformLoginProviderConfig& settings, const SecretText& signingKeyPem, INetSecurityProvider* pSecurity,
-                                            HTTPClient* pOidcHTTPClient, HTTPClient* pAppleHTTPClient )
+    AppleLoginProvider::AppleLoginProvider( const PlatformLoginProviderConfig& settings, const SecretText& signingKeyPEM, INetSecurityProvider* pSecurity,
+                                            HTTPClient* pOIDCClient, HTTPClient* pAppleHTTPClient )
         : _settings{ settings }
-        , _oidc{ settings, pSecurity, pOidcHTTPClient }
-        , _signingKeyPem{ signingKeyPem }
+        , _oidc{ settings, pSecurity, pOIDCClient }
+        , _signingKeyPEM{ signingKeyPEM }
         , _clientSecret{}
         , _tokenURL{ resolveTokenURL( settings ) }
         , _revokeURL{ resolveRevokeURL( settings ) }
@@ -82,7 +82,7 @@ namespace sw
         const UnixMilliseconds expiresAt = now + Internal::kSecretLifetime;
         const JWTClaims        claims{ _settings._teamID, now, expiresAt, kAudience, "sub", getClientID() };
         string                 secret;
-        if ( claims.trySign( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._signingKeyID, _signingKeyPem.reveal(), secret ) == false )
+        if ( claims.trySign( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._signingKeyID, _signingKeyPEM.reveal(), secret ) == false )
         {
             SW_LOG_ERROR_ID( "AppleLoginProvider.CouldNotSignClient", "Could not sign the client secret of login provider '%#' with its key", _settings._name.c_str() );
             return {};
@@ -105,14 +105,14 @@ namespace sw
         return _pAppleHTTPClient->submitRequest( request );
     }
 
-    bool AppleLoginProvider::findServerNonce( const SecretBytes& ticketBytes, string& outNonce ) const
+    bool AppleLoginProvider::tryGetServerNonce( const SecretBytes& ticketBytes, string& outNonce ) const
     {
-        return _oidc.findServerNonce( ticketBytes, outNonce );
+        return _oidc.tryGetServerNonce( ticketBytes, outNonce );
     }
 
     uint64 AppleLoginProvider::submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds /*now*/ )
     {
-        const OidcLoginProvider::TicketParts parts   = OidcLoginProvider::splitTicket( ticketBytes.revealText() );
+        const OIDCLoginProvider::TicketParts parts   = OIDCLoginProvider::splitTicket( ticketBytes.revealText() );
         const uint64                         outerID = _verificationIDAllocator.allocate();
         const uint64                         innerID = _oidc.submitVerificationByParts( parts._idToken, parts._nonce ); // 인가 코드는 이 제공자가 든다
         (void)_innerVerifications.track( innerID, 0, [this, outerID, code = SecretText( parts._code )]( const PlatformLoginVerification& inner )
@@ -169,7 +169,7 @@ namespace sw
 
     int32 AppleLoginProvider::pollVerifications( vector<PlatformLoginVerification>& outListVerification )
     {
-        return static_cast<int32>( _verificationBuffer.moveAllTo( outListVerification ) );
+        return static_cast<int32>( _verificationBuffer.takeAll( outListVerification ) );
     }
 
     void AppleLoginProvider::update( UnixMilliseconds now )
@@ -230,6 +230,6 @@ namespace sw
 
     int32 AppleLoginProvider::pollRevocations( vector<PlatformLoginRevocation>& outListRevocation )
     {
-        return static_cast<int32>( _revocationBuffer.moveAllTo( outListRevocation ) );
+        return static_cast<int32>( _revocationBuffer.takeAll( outListRevocation ) );
     }
 } // namespace sw

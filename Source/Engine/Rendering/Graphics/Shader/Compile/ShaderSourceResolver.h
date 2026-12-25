@@ -172,7 +172,7 @@ namespace sw
          * @details include 검색은 자기 폴더가 먼저라 같은 이름의 헤더가 엔진 헤더를 조용히 가린다. 가림은 고르지 않고 오류로 멈춘다. 컴파일과 쿠킹본 판정이 부른다.
          * @return 문제가 없으면 true 입니다. 헤더 목록을 다 얻지 못했을 때도 false 입니다.
          */
-        [[nodiscard]] bool findShadowedHeaders( const DiskPath& shadersFolder, vector<string>& outListProblem ) const;
+        [[nodiscard]] bool validateNoShadowedHeaders( const DiskPath& shadersFolder, vector<string>& outListProblem ) const;
 
     private:
         vector<ShaderIncludeRootDomain> _listRootDomain;

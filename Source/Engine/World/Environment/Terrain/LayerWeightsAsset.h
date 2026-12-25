@@ -40,9 +40,9 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `LayerWeightsAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "LayerWeightsAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
-        static constexpr uint32       kVersion       = kFormat._version; ///< 임포트 스탬프가 섞는다
-        static constexpr uint32       kMaxResolution = 8193u;
+        static constexpr AssetTypeDesc kAssetType{ "LayerWeightsAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr uint32        kVersion       = kFormat._version; ///< 임포트 스탬프가 섞는다
+        static constexpr uint32        kMaxResolution = 8193u;
 
         vector<uint8> _bytes; ///< W × H × `SurfaceLayerWeights::kLayerCount` 바이트다. 텍셀 (x, z) 는 (z × W + x) × `SurfaceLayerWeights::kLayerCount` 에서 시작한다.
         uint32        _width{ 0 };

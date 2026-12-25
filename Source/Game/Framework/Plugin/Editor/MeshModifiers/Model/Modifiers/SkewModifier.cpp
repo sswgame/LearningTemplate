@@ -43,7 +43,7 @@ namespace sw::editor
         uint32 _upperParam;
     };
 
-    SW_MESH_MODIFIER( SkewModifier, "skew", "Skew", "Deform", SW_MODIFIER_SKEW );
+    SW_GAME_MESH_MODIFIER( SkewModifier, "skew", "Skew", "Deform", SW_MODIFIER_SKEW );
 
     /**
      * @brief 주축에서 바깥쪽으로 높이에 비례해 기울이는 모디파이어입니다. 축까지 거리 += tan(각) · (높이 - 상자 아래)입니다.
@@ -76,5 +76,5 @@ namespace sw::editor
         uint32 _angleParam;
     };
 
-    SW_MESH_MODIFIER( RadialSkewModifier, "radialskew", "Radial Skew", "Deform", SW_MODIFIER_RADIALSKEW );
+    SW_GAME_MESH_MODIFIER( RadialSkewModifier, "radialskew", "Radial Skew", "Deform", SW_MODIFIER_RADIALSKEW );
 } // namespace sw::editor

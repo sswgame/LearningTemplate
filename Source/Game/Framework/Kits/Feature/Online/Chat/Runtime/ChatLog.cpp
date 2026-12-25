@@ -32,9 +32,9 @@ namespace sw
 
     bool ChatLog::initialize( ChatClient* pClient )
     {
-        _consumerLease.release();
+        _consumerToken.release();
         _pClient = nullptr;
-        if ( pClient != nullptr && pClient->acquireMessagePoller().claim( _consumerLease ) == false )
+        if ( pClient != nullptr && pClient->makeMessagePoller().claim( _consumerToken ) == false )
             return false;
         _pClient         = pClient;
         _accountRevision = pClient != nullptr ? pClient->getAccountRevision() : 0;
@@ -54,7 +54,7 @@ namespace sw
             ++_revision;
         }
         _listPolled.clear();
-        _pClient->acquireMessagePoller().moveAllTo( _consumerLease, _listPolled );
+        _pClient->makeMessagePoller().takeAll( _consumerToken, _listPolled );
         if ( ChatLogInternal::isChatAllowed() == false )
             return; // 꺼내고 버린다 — 채팅이 막힌 기기는 받은 글도 보지 않는다
         ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();

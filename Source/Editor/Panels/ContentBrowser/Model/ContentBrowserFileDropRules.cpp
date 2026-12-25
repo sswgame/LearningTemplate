@@ -11,7 +11,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct ContentBrowserFileDropInternal
+        struct ContentBrowserFileDropRulesInternal
         {
             /** @brief 경로에 `..` 성분이 있으면 true 입니다(`/` 로 맞춘 경로). */
             static bool hasParentReference( string_view path )
@@ -29,7 +29,7 @@ namespace sw::editor
 
     void ContentBrowserFileDropPlan::make( const vector<ContentBrowserDroppedFile>& listFile, const ContentBrowserFileDropRules& rules, ContentBrowserFileDropPlan& outPlan )
     {
-        using Internal = ContentBrowserFileDropInternal;
+        using Internal = ContentBrowserFileDropRulesInternal;
         outPlan._listImport.clear();
         outPlan._listRejected.clear();
         unordered_set<string> uniqueImportKey; // 받은 파일을 이 OS 의 경로 비교 규칙으로 접은 글 — 놓은 파일 수의 제곱으로 훑지 않는다

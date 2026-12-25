@@ -196,7 +196,7 @@ namespace sw
 
             const utf8* getHookName() const override { return kHookName; }
 
-            bool replaceEvaluation( AnimationSubsystem& system ) override
+            bool tryReplaceEvaluation( AnimationSubsystem& system ) override
             {
                 // 요청(콘솔 · 패널 · -gv_animationRewind)을 따르고, 되감는 동안에는 평가 대신 기록된 포즈를 건다.
                 _recorder.syncWithRequest();

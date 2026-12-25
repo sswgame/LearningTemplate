@@ -213,7 +213,7 @@ SW_TEST_CASE( AbilityLevelTest, ActiveEffectLevelRecomputesInPlace )
 {
     Rig                           rig;
     AbilitySystemComponent* const pHero  = rig.makeHero( "Hero" );
-    const ActiveEffectHandle      handle = pHero->applyGameplayEffectToSelf( hashed_string( "GE_Grow" ), 2 );
+    const ActiveEffectHandle      handle = pHero->applyEffectToSelf( hashed_string( "GE_Grow" ), 2 );
     SW_REQUIRE_TRUE( handle.isValid() );
     SW_EXPECT_NEAR( 120.0f, Rig::maxHealth( *pHero ), 1.0e-4f );
     SW_REQUIRE_TRUE( pHero->setAttributeBaseValue( CombatAttributes::health(), 120.0f ) );
@@ -230,10 +230,10 @@ SW_TEST_CASE( AbilityLevelTest, StackingKeepsTheHigherLevel )
 {
     Rig                           rig;
     AbilitySystemComponent* const pHero = rig.makeHero( "Hero" );
-    (void)pHero->applyGameplayEffectToSelf( hashed_string( "GE_Stack" ), 2 );
-    (void)pHero->applyGameplayEffectToSelf( hashed_string( "GE_Stack" ), 1 );
+    (void)pHero->applyEffectToSelf( hashed_string( "GE_Stack" ), 2 );
+    (void)pHero->applyEffectToSelf( hashed_string( "GE_Stack" ), 1 );
     SW_EXPECT_NEAR( 12.0f, Rig::attack( *pHero ), 1.0e-4f );
-    (void)pHero->applyGameplayEffectToSelf( hashed_string( "GE_Stack" ), 4 );
+    (void)pHero->applyEffectToSelf( hashed_string( "GE_Stack" ), 4 );
     SW_EXPECT_NEAR( 14.0f, Rig::attack( *pHero ), 1.0e-4f );
     SW_EXPECT_EQUAL( 1u, pHero->getActiveEffectCount() );
 }
@@ -394,7 +394,7 @@ SW_TEST_CASE( CharacterGrowthTest, ExtraTreeResetCostAndPresets )
     (void)pGrowth->addExperience( 300 );
     SW_REQUIRE_TRUE( pGrowth->rankUpSkill( hashed_string( "sprint" ) ) == SkillResult::Ok );
     SW_REQUIRE_TRUE( pGrowth->rankUpSkill( hashed_string( "dash" ) ) == SkillResult::Ok );
-    SW_EXPECT_EQUAL( 1, pGrowth->acquireSkillTree( 1 )->computeDepth( hashed_string( "dash" ) ) );
+    SW_EXPECT_EQUAL( 1, pGrowth->acquireSkillTreeDef( 1 )->computeDepth( hashed_string( "dash" ) ) );
     SW_REQUIRE_TRUE( pGrowth->saveSkillPreset( 0 ) );
 
     SW_EXPECT_FALSE( pGrowth->resetSkills( 1 ) ); // 지갑이 비었다

@@ -29,7 +29,7 @@
 	<Intent pawn="PaintHider" buttons="HS.Pick,HS.Paint" frames="2"/>
 	<WaitUntil watch="Paint.Red" target="PaintHider" near="0.8" tolerance="0.01" timeoutFrames="30"/>
 	<Expect watch="HideSeek.BrushRed" target="PaintHider" near="0.8" tolerance="0.01"/>
-	<WaitUntil watch="Object.Property" target="PaintHider" key="HideSeekAvatarComponent._colorMatch" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Object.Property" target="PaintHider" key="HideSeekViewComponent._colorMatch" equals="1" timeoutFrames="30"/>
 	<!-- 붓칠: 누르는 동안 보는 쪽 면에 자국이 남고, 보는 쪽을 돌리면 다른 면이 칠해진다 -->
 	<Expect watch="Paint.Strokes" target="PaintHider" equals="0"/>
 	<Intent pawn="PaintHider" buttons="HS.Brush" frames="4"/>
@@ -38,13 +38,13 @@
 	<WaitUntil watch="Paint.Strokes" target="PaintHider" equals="2" timeoutFrames="30"/>
 	<Expect watch="Paint.Red" target="PaintHider" near="0.8" tolerance="0.01"/>
 	<Intent pawn="PaintHider" buttons="HS.Pose" frames="2"/>
-	<WaitUntil watch="Object.Property" target="PaintHider" key="HideSeekAvatarComponent._pose" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Object.Property" target="PaintHider" key="HideSeekViewComponent._pose" equals="1" timeoutFrames="30"/>
 	<Intent pawn="PaintHider" move="1,0" frames="30"/>
 	<AdvanceSimulation frames="40"/>
 	<Expect watch="Object.X" target="PaintHider" near="1.8" tolerance="0.1"/>
 	<Intent pawn="PaintHider" buttons="HS.Whistle" frames="2"/>
-	<WaitUntil watch="Object.Property" target="PaintHider" key="HideSeekAvatarComponent._revealed" equals="1" timeoutFrames="30"/>
-	<WaitUntil watch="Object.Property" target="PaintHider" key="HideSeekAvatarComponent._revealed" equals="0" timeoutFrames="120"/>
+	<WaitUntil watch="Object.Property" target="PaintHider" key="HideSeekViewComponent._revealed" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Object.Property" target="PaintHider" key="HideSeekViewComponent._revealed" equals="0" timeoutFrames="120"/>
 
 	<!-- 술래가 복제를 건드려 주인이 잡힌다. 본체는 반지름 밖이다 -->
 	<WaitUntil watch="Object.Property" target="GameClone" key="HideSeekComponent._seekerCount" equals="2" timeoutFrames="480"/>
@@ -56,7 +56,7 @@
 	<Expect watch="Object.Property" target="GamePaint" key="HideSeekComponent._seekerCount" equals="1"/>
 	<Intent pawn="PaintHider" buttons="HS.Pose" frames="2"/>
 	<WaitUntil watch="Object.Property" target="GamePaint" key="HideSeekComponent._winner" equals="0" timeoutFrames="30"/>
-	<WaitUntil watch="Object.Property" target="PaintHider" key="HideSeekAvatarComponent._revealed" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Object.Property" target="PaintHider" key="HideSeekViewComponent._revealed" equals="1" timeoutFrames="30"/>
 
 	<!-- 사용자 맵: 놓기 → 저장 → 하나 더 → 불러오기 -->
 	<Intent pawn="PaintHider" buttons="HS.Place" frames="2"/>

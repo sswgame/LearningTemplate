@@ -18,16 +18,16 @@ namespace sw
     namespace
     {
         /** @brief TTL 색인 키 `<시각 16진>/<대상 키>` 입니다. 시각이 앞이라 기간이 지난 줄을 범위로 읽는다. */
-        struct ServiceTTLIndexKeyShape
+        struct ServiceTTLIndexKeyLayout
         {
             static constexpr const utf8* kLayout = "%t/%s";
         };
         /** @brief TTL 색인 백필 진행(`service_ttl_backfill`) 키 `<표 이름>/<규칙 접두>` 입니다. 규칙 하나(표 · 접두)에 진행 줄 하나다. */
-        struct ServiceTTLBackfillProgressKeyShape
+        struct ServiceTTLBackfillProgressKeyLayout
         {
             static constexpr const utf8* kLayout = "%s/%s";
         };
-        using ServiceTTLBackfillProgressKey = ServiceKey<ServiceTTLBackfillProgressKeyShape>;
+        using ServiceTTLBackfillProgressKey = ServiceKey<ServiceTTLBackfillProgressKeyLayout>;
 
         /** @brief TTL 색인 백필의 쪽 하나입니다. 규칙의 표(`_keyPrefix` 아래)를 읽어 레코드마다 색인 줄을 넣는다. */
         class ServiceTTLIndexBackfillStep final : public IServiceBackfillStep
@@ -51,7 +51,7 @@ namespace sw
                 for ( const ServiceRecord& record : listRecord )
                 {
                     string indexKey;
-                    if ( _pRule->_pBackfillSource->makeIndexKey( connection, record, indexKey ) == false )
+                    if ( _pRule->_pBackfillSource->tryMakeIndexKey( connection, record, indexKey ) == false )
                         continue; // 기준 시각이 아직 없는 레코드(열린 거래 · 열린 신고)다. 시각이 생기는 쓰기가 줄을 넣는다
                     if ( ServiceTransaction::isValidKey( indexKey ) == false )
                     {
@@ -221,14 +221,14 @@ namespace sw
 
     string ServiceTTLRule::makeTTLIndexKey( UnixMilliseconds time, string_view target )
     {
-        return ServiceKey<ServiceTTLIndexKeyShape>{ time, target }.str();
+        return ServiceKey<ServiceTTLIndexKeyLayout>{ time, target }.str();
     }
 
     bool ServiceTTLRule::parseTTLIndexKey( string_view indexKey, UnixMilliseconds& outTime, string_view& outTarget )
     {
         UnixMilliseconds time{};
         string_view      target;
-        if ( ServiceKey<ServiceTTLIndexKeyShape>::tryParse( indexKey, time, target ) == false || target.empty() )
+        if ( ServiceKey<ServiceTTLIndexKeyLayout>::tryParse( indexKey, time, target ) == false || target.empty() )
             return false;
         outTime   = time;
         outTarget = target;

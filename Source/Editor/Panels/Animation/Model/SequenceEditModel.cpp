@@ -331,7 +331,7 @@ namespace sw::editor
         return static_cast<int32>( _asset._listItem.size() ) - 1;
     }
 
-    void SequenceEditModel::collectCutLane( vector<int32>& outListItemIndex ) const
+    void SequenceEditModel::collectCameraCutTrack( vector<int32>& outListItemIndex ) const
     {
         outListItemIndex.clear();
         for ( int32 itemIndex = 0; itemIndex < static_cast<int32>( _asset._listItem.size() ); ++itemIndex )
@@ -352,7 +352,7 @@ namespace sw::editor
             if ( bInvalid )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "no binding is selected or the frame is outside the timeline" } );
             vector<int32> listCut;
-            collectCutLane( listCut );
+            collectCameraCutTrack( listCut );
             // 거절은 문서를 고치기 전에 한다 — 겹친 컷(파일에서 온 항목)이 있으면 앞 컷을 줄인 뒤에 거절해 되돌리기 없는 편집이 남았다.
             for ( const int32 cutIndex : listCut )
             {
@@ -669,7 +669,7 @@ namespace sw::editor
                 return false;
             // 바로 앞에 붙어 있던 컷이 빈 자리를 덮는다 — 앞 컷이 없으면(첫 컷) 다음 컷이 앞으로 늘지 않는다(그 구간은 게임 카메라다).
             vector<int32> listCut;
-            collectCutLane( listCut );
+            collectCameraCutTrack( listCut );
             for ( const int32 cutIndex : listCut )
             {
                 SequenceTrackItem& cut = _asset._listItem[static_cast<size_t>( cutIndex )];

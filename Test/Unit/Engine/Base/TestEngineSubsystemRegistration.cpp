@@ -152,8 +152,8 @@ namespace
 
     struct EngineRegistrationTestUtil
     {
-        static constexpr engine::EngineSubsystemStage kStartup = engine::EngineSubsystemStage::Startup;
-        static constexpr engine::EngineSubsystemStage kShared  = engine::EngineSubsystemStage::Shared;
+        static constexpr engine::EngineSubsystemPhase kStartup = engine::EngineSubsystemPhase::Startup;
+        static constexpr engine::EngineSubsystemPhase kShared  = engine::EngineSubsystemPhase::Shared;
 
         /** @brief 순서대로 놓인 공장의 이름을 공백으로 잇습니다. */
         static string joinNames( const vector<const engine::EngineSubsystemRegistration*>& listRecord )
@@ -192,12 +192,12 @@ namespace
     template <class T, class... TGet>
     struct TestSubsystemRegistration : engine::EngineSubsystemRegistration
     {
-        TestSubsystemRegistration( engine::EngineRegistrationList& list, engine::EngineSubsystemStage stage )
+        TestSubsystemRegistration( engine::EngineRegistrationList& list, engine::EngineSubsystemPhase stage )
             : engine::EngineSubsystemRegistration{ list, T::kSubsystemName, Hash::computeTypeKey<T>(), stage, &runFactory, engine::EngineSubsystemMemoryTag<T>::kValue, engine::EngineSubsystemHostOf<T>::kValue }
         {
         }
 
-        static void runFactory( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+        static void runFactory( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& build )
         {
             (void)build;
             ( (void)scope.get<TGet>(), ... );
@@ -209,12 +209,12 @@ namespace
     template <class T, class TProbe>
     struct ResolveProbeRegistration : engine::EngineSubsystemRegistration
     {
-        ResolveProbeRegistration( engine::EngineRegistrationList& list, engine::EngineSubsystemStage stage )
+        ResolveProbeRegistration( engine::EngineRegistrationList& list, engine::EngineSubsystemPhase stage )
             : engine::EngineSubsystemRegistration{ list, T::kSubsystemName, Hash::computeTypeKey<T>(), stage, &runFactory, engine::EngineSubsystemMemoryTag<T>::kValue, engine::EngineSubsystemHostOf<T>::kValue }
         {
         }
 
-        static void runFactory( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+        static void runFactory( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& build )
         {
             (void)build;
             const expected<void> resolved = scope.resolveDependency<TProbe>();
@@ -363,7 +363,7 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetBuildsTheGottenFirstAndRecordsTh
 
     SubsystemCollection          sharedScope;
     SubsystemCollection          startupScope{ &sharedScope };
-    engine::EngineSubsystemBuild build{ SubsystemHostMask::All };
+    engine::EngineSubsystemFactoryContext build{ SubsystemHostMask::All };
     list.createSubsystems( Util::kShared, sharedScope, build );
     list.createSubsystems( Util::kStartup, startupScope, build );
     SW_EXPECT_EQUAL( string( "Bravo" ), Util::joinAddedNames( sharedScope ) );
@@ -380,7 +380,7 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetBuildsTheGottenFirstAndRecordsTh
 /** @brief [EngineRegistrationTest] 서로를 받는 공장 · 더 늦은 단계의 타입 · 등록 없이 같은 단계에 걸린 타입 · 어디에도 없는 타입은 받기가 이유와 함께 진다 */
 SW_TEST_CASE( EngineRegistrationTest, FactoryGetRejectsCycleLaterStageAndUnregistered )
 {
-    engine::EngineSubsystemBuild build{ SubsystemHostMask::All };
+    engine::EngineSubsystemFactoryContext build{ SubsystemHostMask::All };
     {
         engine::EngineRegistrationList                list;
         const TestSubsystemRegistration<Alpha, Bravo> alphaRecord{ list, Util::kStartup };
@@ -477,7 +477,7 @@ SW_TEST_CASE( EngineRegistrationTest, ListOnlyHelperOfAFactoryDependsOnItsGets )
 {
     struct HelperFactory
     {
-        static void runFactory( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+        static void runFactory( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& build )
         {
             (void)build;
             (void)scope.get<Foxtrot>();
@@ -489,7 +489,7 @@ SW_TEST_CASE( EngineRegistrationTest, ListOnlyHelperOfAFactoryDependsOnItsGets )
     const engine::EngineSubsystemRegistration echoRecord{ list, Echo::kSubsystemName, Hash::computeTypeKey<Echo>(), Util::kStartup, &HelperFactory::runFactory, MemoryTag::EngineMisc, SubsystemHostMask::All };
     const TestSubsystemRegistration<Foxtrot>  foxtrotRecord{ list, Util::kStartup };
     SubsystemCollection                       scope;
-    engine::EngineSubsystemBuild              build{ SubsystemHostMask::All };
+    engine::EngineSubsystemFactoryContext              build{ SubsystemHostMask::All };
     list.createSubsystems( Util::kStartup, scope, build );
     SW_REQUIRE_TRUE_MSG( scope.sort(), scope.getError() );
     SW_EXPECT_EQUAL( string( "Foxtrot Charlie Echo" ), Util::joinInitializeOrder( scope ) );
@@ -505,12 +505,12 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryOfAnotherHostIsSkippedAndGettingItI
     const TestSubsystemRegistration<ClientOnlySubsystem> clientRecord{ list, Util::kStartup };
     const TestSubsystemRegistration<Alpha>               alphaRecord{ list, Util::kStartup };
     SubsystemCollection                                  serverScope;
-    engine::EngineSubsystemBuild                         serverBuild{ EngineSubsystemHost::kServer };
+    engine::EngineSubsystemFactoryContext                         serverBuild{ EngineSubsystemHost::kServer };
     list.createSubsystems( Util::kStartup, serverScope, serverBuild );
     SW_EXPECT_EQUAL( string( "Alpha" ), Util::joinAddedNames( serverScope ) );
 
     SubsystemCollection          clientScope;
-    engine::EngineSubsystemBuild clientBuild{ EngineSubsystemHost::kClient };
+    engine::EngineSubsystemFactoryContext clientBuild{ EngineSubsystemHost::kClient };
     list.createSubsystems( Util::kStartup, clientScope, clientBuild );
     SW_EXPECT_EQUAL( string( "Alpha ClientOnly" ), Util::joinAddedNames( clientScope ) );
 

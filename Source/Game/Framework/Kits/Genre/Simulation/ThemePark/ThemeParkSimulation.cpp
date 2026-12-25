@@ -27,7 +27,7 @@ namespace sw
 {
     namespace
     {
-        struct ThemeParkInternal
+        struct ThemeParkSimulationInternal
         {
             static constexpr float32 kMinDivisor         = 1.0e-3f; ///< 걷는 시간 · 줄 방향 길이를 나눌 때 0 나누기를 막는 하한
             static constexpr int32   kWanderSearchRadius = 8;       ///< 둘러볼 자리가 막혔으면 이 칸 수 안의 걸을 칸을 찾는다
@@ -92,7 +92,7 @@ namespace sw
             }
 
             /** @brief 손님 수치 표입니다. 기분은 저절로 바뀌지 않고, 멀미는 0 에서 시작해 가라앉으며, 기력은 가득 차서 시작해 줄어듭니다. */
-            [[nodiscard]] static bool buildNeedCatalog( const ThemeParkRules& rules, NeedCatalog& outCatalog )
+            [[nodiscard]] static bool tryMakeNeedCatalog( const ThemeParkRules& rules, NeedCatalog& outCatalog )
             {
                 NeedDef happiness{};
                 happiness._id         = ParkGuest::getHappinessName();
@@ -126,7 +126,7 @@ namespace sw
 
     bool ThemeParkSimulation::initialize( const ThemeParkRules& settings, Wallet& wallet, const NavGrid& walkGrid )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "ThemeParkSimulation" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "ThemeParkSimulation" ) == false )
             return false;
         const bool bPairsOk = settings._guestCashMin <= settings._guestCashMax && settings._guestMaxIntensityMin <= settings._guestMaxIntensityMax &&
                               settings._guestNauseaToleranceMin <= settings._guestNauseaToleranceMax;
@@ -136,7 +136,7 @@ namespace sw
             return false;
         }
         NeedCatalog needCatalog;
-        if ( ThemeParkInternal::buildNeedCatalog( settings, needCatalog ) == false )
+        if ( ThemeParkSimulationInternal::tryMakeNeedCatalog( settings, needCatalog ) == false )
             return false;
         _needCatalog = std::move( needCatalog );
         _settings    = settings;
@@ -154,7 +154,7 @@ namespace sw
         _birthCount      = 0;
         _arrival.reset();
         _runningCost.reset();
-        _stepCount = ParkStep{};
+        _stepCount = ParkStepCount{};
         _stepTimer = FixedStepTimer( settings._fixedStep, settings._maxFrameTime );
         _guestIDAllocator.restore( 1 );
         _totalVisitorCount = 0;
@@ -180,7 +180,7 @@ namespace sw
     int32 ThemeParkSimulation::buildRide( const ParkRide& ride, int32 buildCost )
     {
         const bool bClaimLand = _pLand != nullptr && _landOwner != LandRegistry::kNoOwner && ride._footprintSize._x > 0.0f && ride._footprintSize._z > 0.0f;
-        if ( bClaimLand && _pLand->claimWorldRect( _landOwner, AbsolutePosition{ ride._footprintCenter }, ride._footprintSize, LandClaim::Blocking ) == false )
+        if ( bClaimLand && _pLand->claimWorldRect( _landOwner, AbsolutePosition{ ride._footprintCenter }, ride._footprintSize, LandTraversal::Blocking ) == false )
             return constant::invalid_index::kInt32;
         if ( _pWallet->trySpend( _settings._currency, MathUtil::max( 0, buildCost ) ) == false )
         {
@@ -382,14 +382,14 @@ namespace sw
                         fun *= _settings._tameRideFunScale;
                         pGuest->_thought = ParkGuestThought::TooTame;
                     }
-                    (void)pGuest->_needs.change( _needCatalog, ParkGuest::getNauseaName(), ride._nausea * _settings._nauseaPerRating );
+                    (void)pGuest->_needs.addValue( _needCatalog, ParkGuest::getNauseaName(), ride._nausea * _settings._nauseaPerRating );
                     if ( pGuest->getNausea() > pGuest->_nauseaTolerance )
                     {
                         fun -= _settings._sickFunPenalty;
                         pGuest->_thought = ParkGuestThought::Sick;
                     }
-                    (void)pGuest->_needs.change( _needCatalog, ParkGuest::getHappinessName(), fun );
-                    (void)pGuest->_needs.change( _needCatalog, ParkGuest::getEnergyName(), -_settings._rideEnergyCost );
+                    (void)pGuest->_needs.addValue( _needCatalog, ParkGuest::getHappinessName(), fun );
+                    (void)pGuest->_needs.addValue( _needCatalog, ParkGuest::getEnergyName(), -_settings._rideEnergyCost );
                     ++pGuest->_rideCount;
                     pGuest->_position = ride._entrance;
                     pGuest->_state    = ParkGuestState::Walking;
@@ -464,7 +464,7 @@ namespace sw
                 case ParkGuestState::Leaving:
                 {
                     (void)guest._walkTimer.update( GameSeconds{ deltaTime } ); // 도착은 아래 isActive 로 본다
-                    const float32 progress = 1.0f - guest._walkTimer.getRemaining() / MathUtil::max( ThemeParkInternal::kMinDivisor, guest._walkDuration.toSecondsFloat32() );
+                    const float32 progress = 1.0f - guest._walkTimer.getRemaining() / MathUtil::max( ThemeParkSimulationInternal::kMinDivisor, guest._walkDuration.toSecondsFloat32() );
                     guest._position        = float3::lerpDelta( guest._walkFrom, guest._walkTo, MathUtil::saturate( progress ) );
                     if ( guest._walkTimer.isActive() )
                         break;
@@ -473,7 +473,7 @@ namespace sw
                     {
                         const float3 next = guest._listWalkPoint.front();
                         guest._listWalkPoint.erase( guest._listWalkPoint.begin() );
-                        startWalkLeg( guest, next, Duration::fromSeconds( ThemeParkInternal::kMinDivisor ) );
+                        startWalkLeg( guest, next, Duration::fromSeconds( ThemeParkSimulationInternal::kMinDivisor ) );
                         break;
                     }
                     if ( guest._state == ParkGuestState::Leaving )
@@ -497,12 +497,12 @@ namespace sw
                 }
                 case ParkGuestState::Queuing:
                 {
-                    (void)guest._needs.change( _needCatalog, ParkGuest::getHappinessName(), -_settings._queueUnhappinessPerSecond * deltaTime );
+                    (void)guest._needs.addValue( _needCatalog, ParkGuest::getHappinessName(), -_settings._queueUnhappinessPerSecond * deltaTime );
                     if ( guest._queueWait.advance( deltaTime, _settings._queuePatience ) )
                     {
                         leaveQueue( guest );
                         guest._thought = ParkGuestThought::QueueTooLong;
-                        (void)guest._needs.change( _needCatalog, ParkGuest::getHappinessName(), -_settings._queueGiveUpUnhappiness );
+                        (void)guest._needs.addValue( _needCatalog, ParkGuest::getHappinessName(), -_settings._queueGiveUpUnhappiness );
                         chooseNextRide( guest );
                         break;
                     }
@@ -555,7 +555,7 @@ namespace sw
         {
             if ( float3::getDistanceSquared( guest._position, litter ) > litterRadiusSquared )
                 continue;
-            (void)guest._needs.change( _needCatalog, ParkGuest::getHappinessName(), -_settings._litterUnhappiness );
+            (void)guest._needs.addValue( _needCatalog, ParkGuest::getHappinessName(), -_settings._litterUnhappiness );
             guest._thought = ParkGuestThought::DirtyPaths;
             break;
         }
@@ -611,7 +611,7 @@ namespace sw
         if ( bestRide < 0 )
         {
             // 탈 것이 없으면 기분이 조금 상하고 둘러본다.
-            (void)guest._needs.change( _needCatalog, ParkGuest::getHappinessName(), -_settings._nothingToRideUnhappiness );
+            (void)guest._needs.addValue( _needCatalog, ParkGuest::getHappinessName(), -_settings._nothingToRideUnhappiness );
             guest._thought         = lastReject == ParkGuestThought::None ? ParkGuestThought::NothingToRide : lastReject;
             guest._targetRideIndex = constant::invalid_index::kInt32;
             if ( lastReject == ParkGuestThought::OutOfCash )
@@ -627,7 +627,7 @@ namespace sw
             const int2    cell   = _pWalkGrid->computeCell( spot );
             int2          open{};
             const bool    bBlocked = _pWalkGrid->isInside( cell ) && _pWalkGrid->isWalkable( cell ) == false;
-            if ( bBlocked && _pWalkGrid->findNearestWalkable( cell, ThemeParkInternal::kWanderSearchRadius, open ) )
+            if ( bBlocked && _pWalkGrid->tryGetNearestWalkable( cell, ThemeParkSimulationInternal::kWanderSearchRadius, open ) )
                 spot = _pWalkGrid->computeCellCenter( open ); // 가판 안을 둘러볼 자리로 고르지 않는다
             startWalking( guest, spot );
             return;
@@ -646,7 +646,7 @@ namespace sw
         if ( bInside && grid.hasLineOfSight( fromCell, toCell ) == false )
         {
             // 일정의 격자 길과 같은 길이다 — 점 목록의 첫 점은 시작이라 뺀다.
-            NavGridSchedulePathing( &grid, &inoutPathfinder, WorldPlane::XZ ).makeRoute( ScheduleLocation{ from }, ScheduleLocation{ to }, outListPoint );
+            NavGridSchedulePathing( &grid, &inoutPathfinder, WorldPlane::XZ ).collectRoutePoints( ScheduleLocation{ from }, ScheduleLocation{ to }, outListPoint );
             outListPoint.erase( outListPoint.begin() );
         }
         if ( outListPoint.empty() )
@@ -683,7 +683,7 @@ namespace sw
     float3 ThemeParkSimulation::computeQueuePosition( const ParkRide& ride, size_t lineIndex ) const
     {
         const float32 distance = _settings._queueSpacing * static_cast<float32>( lineIndex + 1 );
-        return ISchedulePathing::computePointAlong( ride._listQueuePoint, MathUtil::min( 1.0f, distance / MathUtil::max( ThemeParkInternal::kMinDivisor, ride._queueLength ) ) );
+        return ISchedulePathing::computePointAlong( ride._listQueuePoint, MathUtil::min( 1.0f, distance / MathUtil::max( ThemeParkSimulationInternal::kMinDivisor, ride._queueLength ) ) );
     }
 
     void ThemeParkSimulation::sendHome( ParkGuest& guest, ParkGuestThought thought )
@@ -740,7 +740,7 @@ namespace sw
 
     ParkGuest* ThemeParkSimulation::findGuest( uint32 guestID )
     {
-        const auto guestIter = ThemeParkInternal::lowerBoundGuest( _listGuest, guestID );
+        const auto guestIter = ThemeParkSimulationInternal::lowerBoundGuest( _listGuest, guestID );
         return ( guestIter != _listGuest.end() && guestIter->_id == guestID ) ? &*guestIter : nullptr;
     }
 
@@ -752,7 +752,7 @@ namespace sw
         // 놀이기구(남은 운행 시간 포함) · 손님 · 경과 · 평가 · 다음 손님 번호 · 누적 방문 · 운영비 누적 · 걸음 타이머 · 난수는 리플렉션 상태 칸이다(칸마다의 범위는 `PROPERTY( Min · Max )`).
         io.reflected( *this );
         io.value( _settings._entryFee ); // 리플렉션 밖 값 — 입장료(설정 칸)와 1 위로 쌓일 수 있는 도착 누적
-        io.check( 0 <= _settings._entryFee );
+        io.validate( 0 <= _settings._entryFee );
         io.value( _arrival._fraction );
         if ( io.isWriting() || io.isOk() == false )
             return;
@@ -760,21 +760,21 @@ namespace sw
         const int32 rideCount = static_cast<int32>( _listRide.size() );
         for ( const ParkRide& ride : _listRide )
         {
-            io.check( ride._id.empty() == false && static_cast<int32>( ride._listRider.size() ) <= ride._capacity );
+            io.validate( ride._id.empty() == false && static_cast<int32>( ride._listRider.size() ) <= ride._capacity );
         }
         for ( const ParkGuest& guest : _listGuest )
         {
-            io.check( guest._targetRideIndex < rideCount && guest._needs.isMatching( _needCatalog ) );
+            io.validate( guest._targetRideIndex < rideCount && guest._needs.isMatching( _needCatalog ) );
         }
         const uint32 guestCount = static_cast<uint32>( _listGuest.size() );
         // 운영비는 정수 부분을 걸음마다 빼 가 1 아래이다. 도착 누적은 공원이 차면 1 위로 쌓일 수 있다(`admitGuest` 가 정원에서 멈춘다).
-        io.check( 0.0f <= _arrival._fraction && _arrival._fraction <= RateAccumulator::kMaxFraction ); // 상한 밖은 `takeOne` 이 1 을 못 빼 도착 고리가 끝나지 않는다
-        io.check( 0.0f <= _runningCost._fraction && _runningCost._fraction < 1.0f );
-        io.check( guestCount <= _totalVisitorCount && static_cast<int64>( guestCount ) <= _settings._maxGuests );
-        io.check( static_cast<int64>( _listStaff.size() ) <= _settings._maxStaff && static_cast<int64>( _listLitter.size() ) <= kMaxLitter );
+        io.validate( 0.0f <= _arrival._fraction && _arrival._fraction <= RateAccumulator::kMaxFraction ); // 상한 밖은 `takeOne` 이 1 을 못 빼 도착 고리가 끝나지 않는다
+        io.validate( 0.0f <= _runningCost._fraction && _runningCost._fraction < 1.0f );
+        io.validate( guestCount <= _totalVisitorCount && static_cast<int64>( guestCount ) <= _settings._maxGuests );
+        io.validate( static_cast<int64>( _listStaff.size() ) <= _settings._maxStaff && static_cast<int64>( _listLitter.size() ) <= kMaxLitter );
         for ( const ParkStaff& staff : _listStaff )
         {
-            io.check( staff._role < ParkStaffRole::Count );
+            io.validate( staff._role < ParkStaffRole::Count );
         }
         // 우리 상태는 놀이기구 번호로 찌른다(`updateExhibits`) — 관람 줄과 하나씩 맞아야 한다.
         vector<uint8> listExhibitSeen( _listRide.size(), SW_FALSE );
@@ -782,15 +782,15 @@ namespace sw
         {
             const bool bLinked = VectorUtil::isValidIndex( _listRide, exhibit._rideIndex ) && _listRide[static_cast<size_t>( exhibit._rideIndex )]._bExhibit != SW_FALSE &&
                                  listExhibitSeen[static_cast<size_t>( exhibit._rideIndex )] == SW_FALSE && exhibit._animalCount <= exhibit._maxAnimals;
-            io.check( bLinked );
+            io.validate( bLinked );
             if ( bLinked )
                 listExhibitSeen[static_cast<size_t>( exhibit._rideIndex )] = SW_TRUE;
         }
         for ( size_t rideIndex = 0; rideIndex < _listRide.size(); ++rideIndex )
         {
-            io.check( ( _listRide[rideIndex]._bExhibit != SW_FALSE ) == ( listExhibitSeen[rideIndex] != SW_FALSE ) );
+            io.validate( ( _listRide[rideIndex]._bExhibit != SW_FALSE ) == ( listExhibitSeen[rideIndex] != SW_FALSE ) );
         }
-        io.check( ThemeParkInternal::isEveryLinkValid( _listRide, _listGuest, _guestIDAllocator.getNextValue() ) );
+        io.validate( ThemeParkSimulationInternal::isEveryLinkValid( _listRide, _listGuest, _guestIDAllocator.getNextValue() ) );
     }
 
 } // namespace sw

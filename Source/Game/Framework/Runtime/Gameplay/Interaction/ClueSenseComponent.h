@@ -23,7 +23,7 @@ namespace sw
      * @class ClueSenseComponent
      * @brief 폰의 버튼(`_senseButton`)을 누른 순간 반경 `_radius` 안에 있던 `InteractableComponent` 를 놓을 때까지 강조합니다.
      * @details 강조 방식 · 색은 상호작용 정의가 정한다. 강조 원천(`InteractionHighlightSource::Sense`)이 따로라 고른 대상(`Focus`)의 요청과 서로 지우지 않는다.
-     *          듣기 모드(`ListenSense`)는 소리를 내는 대상만 드러내고, 이것은 가만히 있는 단서를 드러낸다(RDR2 Eagle Eye).
+     *          듣기 모드(`ListenMode`)는 소리를 내는 대상만 드러내고, 이것은 가만히 있는 단서를 드러낸다(RDR2 Eagle Eye).
      */
     REFLECT( Category = "Interaction", DisplayName = "Clue Sense", Tooltip = "Highlights nearby interactables while the sense button is held" )
     class SW_GAME_API ClueSenseComponent : public Component

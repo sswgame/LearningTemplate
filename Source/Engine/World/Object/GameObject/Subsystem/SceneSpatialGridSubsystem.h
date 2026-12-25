@@ -4,7 +4,7 @@
  * @details 항목을 가진 쪽(대상 · 물리 컴포넌트)이 등록 · 해제할 때만 항목을 올리고 내리며, 읽는 쪽은 질의만 한다(언리얼 Chaos 의 외부 가속 구조 — 물리가 맞춘 구조를 게임 스레드 질의가
  *          읽기만 하는 것, 유니티 `Physics` 의 질의 트리와 같은 자리).
  *
- *          - 증분: 움직인 소스만 받는다(`SceneMoveConsumer` — 유니티 `TransformChangeDispatch`, 언리얼 이동이 물리 구조에 올리는 더티, Godot 의 이동 알림과 같은 자리).
+ *          - 증분: 움직인 소스만 받는다(`SceneMoveListener` — 유니티 `TransformChangeDispatch`, 언리얼 이동이 물리 구조에 올리는 더티, Godot 의 이동 알림과 같은 자리).
  *            서 있는 항목은 프레임마다 묻지 않는다. 움직인 항목은 두 버퍼의 줄에 서고, 버퍼마다 자기 차례에 마지막에 본 월드 변경 번호와 달라진 것만 격자에 고쳐 넣는다.
  *          - 이중 버퍼: 격자는 층마다 둘이다. 읽기는 앞 버퍼만 보고, `SpatialIndex` 단계 끝(`update`, 게임 스레드)이 뒤 버퍼의 바뀐 항목을 모아 워커에 넘긴다.
  *            일은 `TickPostPhysics` 틱과 겹쳐 돌고 `ApplyPostPhysics` 본문 앞(`completeFrameJob`)에서 앞뒤를 바꾼다 — 그 사이 틱의 질의는 지난 프레임의 앞 버퍼를 본다.
@@ -30,7 +30,7 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/FrameJob.h"
-#include "Engine/World/Object/Component/SceneMoveDispatch.h"
+#include "Engine/World/Object/Component/SceneMoveQueue.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
 namespace sw
@@ -245,7 +245,7 @@ namespace sw
         void rebuildBackBuffer();
         void waitBackBufferRebuild();
         /** @brief 항목 @p entry 의 소스가 아직 살아 있으면 true 입니다. */
-        static bool isSourceAlive( const Entry& entry ) { return SceneMoveConsumer::isAlive( entry._sourceSlot, entry._pSource ); }
+        static bool isSourceAlive( const Entry& entry ) { return SceneMoveListener::isAlive( entry._sourceSlot, entry._pSource ); }
         /** @brief 움직인 소스의 항목을 두 버퍼의 줄에 세웁니다(`update` 의 첫 일). */
         void collectMovedEntries();
         /** @brief 항목 @p entryIndex 를 소스의 줄에 잇습니다 — 소스의 움직임을 듣는다. */
@@ -255,7 +255,7 @@ namespace sw
 
     private:
         GameObjectManager&                           _manager;
-        SceneMoveConsumer                            _moves;
+        SceneMoveListener                            _moves;
         unordered_map<const SceneComponent*, uint32> _mapSourceEntry;     ///< 소스 → 첫 항목 번호(나머지는 `Entry::_nextOfSource`). 열쇠는 견주기만 한다
         vector<SceneComponent*>                      _listMovedSource;    ///< 이번에 꺼낸 움직인 소스(재사용)
         vector<uint32>                               _arrPendingEntry[2]; ///< 버퍼마다 고쳐 넣을지 볼 항목 번호(겹쳐 설 수 있다 — 본 번호가 거른다)

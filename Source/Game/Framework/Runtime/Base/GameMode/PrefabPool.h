@@ -94,7 +94,7 @@ namespace sw
         void release( GameObjectManager& manager, GameObjectHandle handle );
         /** @brief 꺼낸 인스턴스 가운데 @p predicate( 오브젝트 ) 가 참인 것을 모두 돌려받습니다. 지워진 핸들은 걷습니다. */
         template <typename TPredicate>
-        void releaseBusyIf( GameObjectManager& manager, TPredicate&& predicate )
+        void releaseIf( GameObjectManager& manager, TPredicate&& predicate )
         {
             // 꺼낸 목록을 제자리에서 걸으며 지운다(사본 · 핸들당 해시 조회 없음). 오래 꺼낸 것부터 쌓이므로 쌓인 구간을 뒤집어 늦게 꺼낸 것이 먼저 쉬는 목록에 들게 맞춘다.
             // 상한은 뒤집은 뒤에 자른다 — 상한을 넘으면 먼저 돌려준 쪽(늦게 꺼낸 것)이 남고 오래 꺼낸 것이 지워진다(늦게 꺼낸 것부터 돌려받던 때와 같다).
@@ -128,9 +128,9 @@ namespace sw
 
         const string& getPrefabPath() const { return _prefabPath; }
         /** @brief 지금 쉬는(꺼 둔) 인스턴스 수입니다. 지워진 핸들도 셉니다 — 다음 `acquire` 가 걷는다. */
-        uint32 getIdleCount() const { return static_cast<uint32>( _listIdle.size() ); }
-        /** @brief 지금 꺼낸 인스턴스 수입니다. 지워진 핸들도 셉니다 — 다음 `releaseBusyIf` 가 걷는다. */
-        uint32 getBusyCount() const { return static_cast<uint32>( _busyOrder.size() ); }
+        uint32 getInactiveCount() const { return static_cast<uint32>( _listIdle.size() ); }
+        /** @brief 지금 꺼낸 인스턴스 수입니다. 지워진 핸들도 셉니다 — 다음 `releaseIf` 가 걷는다. */
+        uint32 getActiveCount() const { return static_cast<uint32>( _busyOrder.size() ); }
         /** @brief 이 풀이 새로 만든 인스턴스 수입니다(재사용은 세지 않는다 — 감시 값 · 테스트만 읽는 개발 전용 칸, 배포는 0). */
         const DevCounter& getCreatedCount() const { return _createdCount; }
 
@@ -143,7 +143,7 @@ namespace sw
         [[nodiscard]] static const Component* resetHierarchy( GameObject& object );
         /** @brief 다시 내주기 전에 계층을 스폰 상태로 되돌립니다(돌려받기 · 다시 내주기가 함께 쓴다). 되돌리지 못하면 오류를 남기고 지운 뒤 false 입니다. */
         [[nodiscard]] bool resetForReuse( GameObjectManager& manager, GameObject& object ) const;
-        /** @brief 꺼낸 목록에서 이미 뗀 살아 있는 인스턴스를 되돌려 끄고 쉬는 목록 끝에 넣습니다(상한은 `trimIdle` 이 자른다). `release` · `releaseBusyIf` 가 쓴다. */
+        /** @brief 꺼낸 목록에서 이미 뗀 살아 있는 인스턴스를 되돌려 끄고 쉬는 목록 끝에 넣습니다(상한은 `trimIdle` 이 자른다). `release` · `releaseIf` 가 쓴다. */
         void returnToIdle( GameObjectManager& manager, GameObject& object );
         /** @brief 쉬는 수가 상한을 넘은 만큼 목록 끝에서 지웁니다(나중에 넣은 것부터). */
         void trimIdle( GameObjectManager& manager );

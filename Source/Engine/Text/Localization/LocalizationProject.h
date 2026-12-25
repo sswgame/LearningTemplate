@@ -84,7 +84,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `LocalizationProject.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "SourceStringTable", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "SourceStringTable", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief 글을 읽습니다. 틀리면 모든 오류를 한 줄에 하나씩(`원본:줄: 까닭`) 담은 오류이고 내용은 그대로입니다. */
         [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );
@@ -178,7 +178,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `LocalizationProject.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "TranslationTable", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "TranslationTable", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief 글을 읽습니다. 틀리면 모든 오류를 한 줄에 하나씩(`원본:줄: 까닭`) 담은 오류이고 내용은 그대로입니다. */
         [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );
@@ -265,7 +265,7 @@ namespace sw
         PROPERTY( Name = "dependencies" )
         vector<DataPath> _listDependency;
         /** @brief 이 에셋 종류입니다(등록은 `LocalizationProject.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "LocalizationProject", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "LocalizationProject", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief 글을 읽습니다. 틀리면 모든 오류를 한 줄에 하나씩(`원본:줄: 까닭`) 담은 오류이고 내용은 그대로입니다. */
         [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );

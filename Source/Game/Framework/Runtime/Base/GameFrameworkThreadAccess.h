@@ -2,7 +2,7 @@
  * @file GameFrameworkThreadAccess.h
  * @brief GameFramework 런타임의 스레드 주인이 스레드 열쇠(`ThreadCreationKey`)를 받는 곳입니다.
  * @details Core 의 열쇠는 이 형식을 모르고 `KeyIssuer<ThreadCreationKey>` 만 친구로 받는다. 어느 클래스가 스레드를 만드는지는 아래 친구 목록이 정한다
- *          (`EditorThreadAccess` 와 같은 꼴). 키트 클래스는 이 목록에 두지 않는다. 런타임 헤더가 키트 이름을 알게 되기 때문이다.
+ *          (`EditorThreadKeyIssuer` 와 같은 꼴). 키트 클래스는 이 목록에 두지 않는다. 런타임 헤더가 키트 이름을 알게 되기 때문이다.
  *          막히는 호출이 필요한 키트는 런타임 주인을 멤버로 둔다(이름 해석은 `HostNameResolver`, DB 드라이버 호출은 `SQLConnectionPool`).
  */
 #pragma once

@@ -86,7 +86,7 @@ namespace sw
             return;
         if ( io.isReading() )
         {
-            if ( io.check( _match.isOpen() ) == false )
+            if ( io.validate( _match.isOpen() ) == false )
                 return;                                        // 열린 판에만 읽는다
             _match.getWorld().relinkCatalog( *findCatalog() ); // 다시 읽힌 카탈로그면 새 판으로 읽는다. 열린 판은 카탈로그를 쥐고 있다
         }
@@ -94,7 +94,7 @@ namespace sw
         io.end();
         if ( io.isReading() && io.isOk() )
         {
-            if ( io.check( _matchID != 0 ) == false )
+            if ( io.validate( _matchID != 0 ) == false )
                 return; // 정체 없는 판(깨진 세이브)은 거절한다. 배속 범위는 반사 칸 `_speed` 의 읽기 검사가 본다
             _listStepEvent.clear();
         }
@@ -265,7 +265,7 @@ namespace sw
             SW_LOG_ERROR_ID( "SkirmishGameMode.DirectorNeedsRushAIMacroAI", "[Skirmish] the game mode needs _matchSettings._rushAI, _macroAI and _opponentAI (every target, interval and radius) - the match cannot start" );
             return false;
         }
-        TileMapXMLData tileMap;
+        TileMapData tileMap;
         if ( tileMap.load( AssetID{ _map._tileMapPath } ) == false )
         {
             SW_LOG_ERROR_ID( "SkirmishGameMode.MapMissing", "[Skirmish] the game mode needs a readable _map._tileMapPath (got '%#') - the match cannot start", _map._tileMapPath.c_str() );

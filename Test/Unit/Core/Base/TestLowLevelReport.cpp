@@ -126,7 +126,7 @@ namespace
     class ScopedLowLevelCapture
     {
     public:
-        explicit ScopedLowLevelCapture( internal::LowLevelReporterFunc pfnReporter, bool bHandled = true )
+        explicit ScopedLowLevelCapture( internal::LowLevelReporterFunction pfnReporter, bool bHandled = true )
             : _savedStderr{ -1 }
             , _suspension{ internal::suspendLowLevelReporter() } // 로그가 건 보고자를 범위 동안 떼어 둔다 — 보고자는 하나라 그대로 걸면 이중 등록 단언이다
             , _registration{}

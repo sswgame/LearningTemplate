@@ -28,7 +28,7 @@ using sw::test::ScopedScratchDomain;
 
 namespace
 {
-    struct LocalizationManagerTestInternal
+    struct LocalizationSubsystemTestInternal
     {
         /** @brief 조회가 준 글입니다(nullptr 이면 `<null>` — 단언 글에 그대로 보인다). */
         static sw::string text( const utf8* pText ) { return pText != nullptr ? sw::string( pText ) : sw::string( "<null>" ); }
@@ -81,7 +81,7 @@ namespace
     };
 } // namespace
 
-using Internal = LocalizationManagerTestInternal;
+using Internal = LocalizationSubsystemTestInternal;
 
 /**
  * @brief [LocalizationManagerTest] 키트 모듈이 등록한 프로젝트는 맞추기(`syncModuleProjects`)가 올리고, 등록이 사라지면(모듈이 내려감) 뗀다

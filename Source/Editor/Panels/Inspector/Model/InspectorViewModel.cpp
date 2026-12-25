@@ -12,13 +12,13 @@
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/Diagnostics/EditorGlobalVariableCommands.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
+#include "Editor/Common/Commands/Scene/EditorGameObjectCommands.h"
 #include "Editor/Common/Commands/Scene/EditorInspectorCommands.h"
 #include "Editor/Common/Commands/Scene/EditorMultiEditGroup.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSceneFileCommands.h"
-#include "Editor/Common/Commands/Scene/EditorSceneObjectCommands.h"
 #include "Editor/Common/Commands/Scene/EditorTransformCommands.h"
-#include "Editor/Common/EditorProfileScope.h"
+#include "Editor/Common/ScopedEditorProfile.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridObjectEdit.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
@@ -26,8 +26,8 @@
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
-#include "Editor/Panels/Inspector/Model/InspectorComponentEdit.h"
-#include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
+#include "Editor/Panels/Inspector/Model/ComponentInspectorSubsystem.h"
+#include "Editor/Panels/Inspector/Model/InspectorComponentEditModel.h"
 #include "Editor/Panels/Inspector/Model/InspectorMultiSelection.h"
 
 #include "Engine/Data/Content/AssetID.h"
@@ -45,7 +45,7 @@
 namespace sw::editor
 {
     /** @brief 다중 선택의 공통 컴포넌트입니다. 명령 헤더의 형식이라 ViewModel 헤더에 두지 않는다. */
-    struct InspectorViewModel::MultiEdit
+    struct InspectorViewModel::MultiSelectionComponents
     {
         vector<unordered_map<const PropertyInfo*, InspectorMixedScan>> _listMixedScan; ///< 공통 컴포넌트마다(`_listCommon` 과 같은 차례) 프로퍼티의 혼합 판정
 
@@ -60,7 +60,7 @@ namespace sw::editor
         uint32                               _mixedValuesPerStep;  ///< 이번 프레임의 `updateMixed` 하나가 견줄 값 수
         uint8                                _bShown : 1;          ///< 이번 gather 가 여럿을 보인다 — 아니면 명령은 하나의 대상에 간다
 
-        MultiEdit()
+        MultiSelectionComponents()
             : _listMixedScan{}
             , _listObject{}
             , _listCommon{}
@@ -124,12 +124,12 @@ namespace sw::editor
             static Component* findTargetComponent( const EditorCommandTarget& target )
             {
                 GameObject* pOwner = nullptr;
-                return EditorSceneObjectCommands::findTargetComponent( target, pOwner );
+                return EditorGameObjectCommands::findTargetComponent( target, pOwner );
             }
 
             static GameObject* findMainObject( uint64 objectID )
             {
-                return objectID != 0 ? PropertyGridViewModel::findSceneObject( EditorPropertyGridScope::MainScene, objectID ) : nullptr;
+                return objectID != 0 ? PropertyGridViewModel::findGameObject( EditorPropertyGridScope::MainScene, objectID ) : nullptr;
             }
 
             /** @brief 본 씬의 오브젝트 @p objectID 를 게임 단계에서 다시 찾아 @p edit 를 부릅니다. 그 사이 사라졌으면 아무것도 하지 않습니다. */
@@ -183,15 +183,15 @@ namespace sw::editor
     {
     }
 
-    InspectorCardRules::InspectorCardRules()
+    InspectorCardPolicy::InspectorCardPolicy()
         : _scope{ EditorPropertyGridScope::None }
         , _bMultiEdit{ SW_FALSE }
     {
     }
 
-    InspectorCardRules InspectorCardRules::forContent( InspectorContent content )
+    InspectorCardPolicy InspectorCardPolicy::forContent( InspectorContent content )
     {
-        InspectorCardRules rules;
+        InspectorCardPolicy rules;
         switch ( content )
         {
             case InspectorContent::Single:
@@ -259,7 +259,7 @@ namespace sw::editor
         : _favorites{ PropertyGridFavorites::kPropertyFileName }
         , _actionFavorites{ PropertyGridFavorites::kActionFileName }
         , _importParams{}
-        , _pMultiEdit{ make_unique<MultiEdit>() }
+        , _pMultiEdit{ make_unique<MultiSelectionComponents>() }
         , _presetFiles{}
         , _lockedObjectID{ 0 }
         , _shownObjectID{ 0 }
@@ -372,7 +372,7 @@ namespace sw::editor
             const GameObject* pParent = pObject->getParent();
             outState._bHasParent      = pParent != nullptr ? SW_TRUE : SW_FALSE;
             outState._parentName      = pParent != nullptr ? pParent->getName().c_str() : "";
-            InspectorComponentEdit::collectTags( pObject->getTags(), outState._listTag );
+            InspectorComponentEditModel::collectTags( pObject->getTags(), outState._listTag );
             _shownObjectID = shownObjectID;
             _shownScope    = EditorPropertyGridScope::MainScene;
 
@@ -391,12 +391,12 @@ namespace sw::editor
             outState._instanceLabel          = pAnchor != nullptr ? string( pAnchor->getName().c_str() ) : string( instancePath );
             if ( anchorObjectID == 0 )
             {
-                const vector<string>* pSceneObjectLayer = pScene->findSceneObjectDataLayers( shownObjectID );
+                const vector<string>* pGameObjectLayer = pScene->findGameObjectDataLayers( shownObjectID );
                 // 레이어마다 오브젝트의 레이어 목록을 훑으면 레이어 수의 제곱이다 — 한 번 집합으로 만든다.
                 unordered_set<string_view> uniqueObjectLayer;
-                if ( pSceneObjectLayer != nullptr )
+                if ( pGameObjectLayer != nullptr )
                 {
-                    for ( const string& objectLayer : *pSceneObjectLayer )
+                    for ( const string& objectLayer : *pGameObjectLayer )
                     {
                         uniqueObjectLayer.insert( string_view{ objectLayer } );
                     }
@@ -476,7 +476,7 @@ namespace sw::editor
         const EditorPropertyGridScope scope = _shownScope;
         getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [scope, objectID, componentID, bActive]( EditorTransaction& transaction )
         {
-            GameObject* pObject = PropertyGridViewModel::findSceneObject( scope, objectID );
+            GameObject* pObject = PropertyGridViewModel::findGameObject( scope, objectID );
             Component*  pComp   = pObject != nullptr ? pObject->findComponentByID( componentID ) : nullptr;
             if ( pComp != nullptr )
             {
@@ -491,10 +491,10 @@ namespace sw::editor
         const EditorPropertyGridScope scope = _shownScope;
         getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [scope, objectID, componentID]( EditorTransaction& /*transaction*/ )
         {
-            GameObject* pObject = PropertyGridViewModel::findSceneObject( scope, objectID );
+            GameObject* pObject = PropertyGridViewModel::findGameObject( scope, objectID );
             Component*  pComp   = pObject != nullptr ? pObject->findComponentByID( componentID ) : nullptr;
             if ( pComp != nullptr )
-                EditorSceneObjectCommands::removeComponent( pObject, pComp ); // 메뉴의 Remove Component 와 같은 한 곳
+                EditorGameObjectCommands::removeComponent( pObject, pComp ); // 메뉴의 Remove Component 와 같은 한 곳
         } );
     }
 
@@ -588,18 +588,18 @@ namespace sw::editor
             if ( pScene == nullptr )
                 return;
             vector<string>        listLayer;
-            const vector<string>* pSceneObjectLayer = pScene->findSceneObjectDataLayers( objectID );
-            if ( pSceneObjectLayer != nullptr )
+            const vector<string>* pGameObjectLayer = pScene->findGameObjectDataLayers( objectID );
+            if ( pGameObjectLayer != nullptr )
             {
-                for ( const string& sceneObjectLayer : *pSceneObjectLayer )
+                for ( const string& gameObjectLayer : *pGameObjectLayer )
                 {
-                    if ( sceneObjectLayer != name )
-                        listLayer.push_back( sceneObjectLayer );
+                    if ( gameObjectLayer != name )
+                        listLayer.push_back( gameObjectLayer );
                 }
             }
             if ( bOn )
                 listLayer.push_back( name );
-            (void)pScene->setSceneObjectDataLayers( objectID, listLayer ); // 앵커 멤버는 gather 가 줄을 비워 여기 오지 않는다
+            (void)pScene->setGameObjectDataLayers( objectID, listLayer ); // 앵커 멤버는 gather 가 줄을 비워 여기 오지 않는다
         } );
     }
 
@@ -671,19 +671,19 @@ namespace sw::editor
         const TypeInfo*                    pType = editor::getSubsystem<TypeRegistry>().findType( typeName );
         if ( pType == nullptr )
             return kEmpty;
-        return editor::getSubsystem<InspectorComponentSubsystem>().getInspectorsForType( *pType );
+        return editor::getSubsystem<ComponentInspectorSubsystem>().getInspectorsForType( *pType );
     }
 
     bool InspectorViewModel::addComponent( const hashed_string& typeName )
     {
-        if ( PropertyGridViewModel::findSceneObject( _shownScope, _shownObjectID ) == nullptr )
+        if ( PropertyGridViewModel::findGameObject( _shownScope, _shownObjectID ) == nullptr )
             return false;
         // 더하기는 게임 스레드가 한다 — 여기서는 요청만 남긴다. 더하지 못한 이유는 그때 명령이 알린다.
         const EditorPropertyGridScope scope    = _shownScope;
         const uint64                  objectID = _shownObjectID;
         getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [scope, objectID, typeName]( EditorTransaction& transaction )
         {
-            GameObject* pObject = PropertyGridViewModel::findSceneObject( scope, objectID );
+            GameObject* pObject = PropertyGridViewModel::findGameObject( scope, objectID );
             if ( pObject != nullptr )
                 (void)EditorSceneCommands::addComponent( transaction, pObject, typeName );
         } );

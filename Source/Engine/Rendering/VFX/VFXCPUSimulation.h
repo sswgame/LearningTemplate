@@ -33,7 +33,7 @@ namespace sw
     public:
         virtual ~IVFXCollisionScene() = default;
         /** @brief 선분 @p from → @p to 가 @p layerMask 의 바디에 처음 닿는 곳을 찾습니다. 닿으면 true 입니다. */
-        [[nodiscard]] virtual bool castSegment( const float3& from, const float3& to, uint32 layerMask, VFXCollisionHit& outHit ) const = 0;
+        [[nodiscard]] virtual bool raycastSegment( const float3& from, const float3& to, uint32 layerMask, VFXCollisionHit& outHit ) const = 0;
     };
 
     /**

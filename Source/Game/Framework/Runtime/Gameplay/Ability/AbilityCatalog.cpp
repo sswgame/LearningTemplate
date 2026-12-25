@@ -130,9 +130,9 @@ namespace sw
             }
 
             /** @brief 노드의 매개변수로 "Damage" 실행 계산을 만듭니다. 세 매개변수는 필수이고, 빠지거나 깨졌으면 오류를 남기고 nullptr 입니다. */
-            static shared_ptr<const IGameplayEffectExecution> createDamageExecution( const XMLNode& node )
+            static shared_ptr<const IAbilityEffectExecution> createDamageExecution( const XMLNode& node )
             {
-                // 실행 계산 팩토리는 표에 든 함수(`ExecutionFactoryFunc`)라 문서의 문맥을 받지 못한다 — 이 읽기의 판정을 여기서 낸다.
+                // 실행 계산 팩토리는 표에 든 함수(`ExecutionFactoryFunction`)라 문서의 문맥을 받지 못한다 — 이 읽기의 판정을 여기서 낸다.
                 ValidationContext context( "AbilityCatalog" );
                 auto [params, bRead] = XMLFields::readProperties<DamageExecutionParams>( node, context ); // 세 인자 모두 필수
                 (void)context.report();
@@ -150,23 +150,23 @@ namespace sw
         , _attributeSetFactories{ "AbilityClassRegistry.AttributeSet", RegistrationOrder::Insertion, TextCase::IgnoreCase }
     {
         // 빈 표의 첫 이름들이라 겹치지 않는다 — 겹치면 레지스트리가 오류로 알린다.
-        (void)_attributeSetFactories.addOwnedLogged( make_unique<AttributeSetFactoryFunc>( &AbilityClassRegistry::createDefault<AttributeSet, AttributeSet> ), "Attribute set class", "Generic" );
-        (void)_attributeSetFactories.addOwnedLogged( make_unique<AttributeSetFactoryFunc>( &AbilityClassRegistry::createDefault<AttributeSet, CombatAttributeSet> ), "Attribute set class", CombatAttributes::attributeSetClassName().view() );
-        (void)_abilityFactories.addOwnedLogged( make_unique<AbilityFactoryFunc>( &AbilityClassRegistry::createDefault<Ability, ApplyEffectsAbility> ), "Ability class", "ApplyEffects" );
+        (void)_attributeSetFactories.addOwnedLogged( make_unique<AttributeSetFactoryFunction>( &AbilityClassRegistry::createDefault<AttributeSet, AttributeSet> ), "Attribute set class", "Generic" );
+        (void)_attributeSetFactories.addOwnedLogged( make_unique<AttributeSetFactoryFunction>( &AbilityClassRegistry::createDefault<AttributeSet, CombatAttributeSet> ), "Attribute set class", CombatAttributes::getAttributeSetClassName().view() );
+        (void)_abilityFactories.addOwnedLogged( make_unique<AbilityFactoryFunction>( &AbilityClassRegistry::createDefault<Ability, ApplyEffectsAbility> ), "Ability class", "ApplyEffects" );
     }
 
     AbilityClassRegistry::~AbilityClassRegistry() = default;
 
-    Subscription AbilityClassRegistry::registerAbilityClass( const hashed_string& className, AbilityFactoryFunc factory )
+    Subscription AbilityClassRegistry::registerAbilityClass( const hashed_string& className, AbilityFactoryFunction factory )
     {
         SW_ASSERT( factory != nullptr );
-        return _abilityFactories.addOwnedSubscribed( make_unique<AbilityFactoryFunc>( factory ), "Ability class", className.view() );
+        return _abilityFactories.subscribeOwned( make_unique<AbilityFactoryFunction>( factory ), "Ability class", className.view() );
     }
 
-    Subscription AbilityClassRegistry::registerAttributeSetClass( const hashed_string& className, AttributeSetFactoryFunc factory )
+    Subscription AbilityClassRegistry::registerAttributeSetClass( const hashed_string& className, AttributeSetFactoryFunction factory )
     {
         SW_ASSERT( factory != nullptr );
-        return _attributeSetFactories.addOwnedSubscribed( make_unique<AttributeSetFactoryFunc>( factory ), "Attribute set class", className.view() );
+        return _attributeSetFactories.subscribeOwned( make_unique<AttributeSetFactoryFunction>( factory ), "Attribute set class", className.view() );
     }
 
     unique_ptr<Ability> AbilityClassRegistry::createAbility( const AbilityCatalog& catalog, const hashed_string& abilityID ) const
@@ -177,7 +177,7 @@ namespace sw
             SW_LOG_WARNING_ID( "AbilityCatalog.CreateAbilityNoAbilityCatalog", "createAbility: no ability '%#' in the catalog", abilityID.c_str() );
             return nullptr;
         }
-        const AbilityFactoryFunc* const pFactory = _abilityFactories.findByName( pDef->_className.view() );
+        const AbilityFactoryFunction* const pFactory = _abilityFactories.findByName( pDef->_className.view() );
         if ( pFactory == nullptr )
         {
             SW_LOG_WARNING_ID( "AbilityCatalog.CreateAbilityAbilityUsesClass", "createAbility: ability '%#' uses class '%#' which is not registered (registerAbilityClass)", abilityID.c_str(),
@@ -192,7 +192,7 @@ namespace sw
 
     unique_ptr<AttributeSet> AbilityClassRegistry::createAttributeSet( const hashed_string& className ) const
     {
-        const AttributeSetFactoryFunc* const pFactory = _attributeSetFactories.findByName( className.view() );
+        const AttributeSetFactoryFunction* const pFactory = _attributeSetFactories.findByName( className.view() );
         if ( pFactory == nullptr )
         {
             SW_LOG_WARNING_ID( "AbilityCatalog.CreateAttributeSetAttributeSetClass", "createAttributeSet: attribute set class '%#' is not registered (registerAttributeSetClass)", className.c_str() );
@@ -218,7 +218,7 @@ namespace sw
 
     AbilityCatalog::~AbilityCatalog() = default;
 
-    void AbilityCatalog::registerExecutionClass( const hashed_string& className, ExecutionFactoryFunc factory )
+    void AbilityCatalog::registerExecutionClass( const hashed_string& className, ExecutionFactoryFunction factory )
     {
         if ( className.empty() || factory == nullptr )
             return;
@@ -242,14 +242,14 @@ namespace sw
         _cues.clear();
     }
 
-    const AbilityPresentationDef* AbilityCatalog::findCue( TagID cueTag ) const
+    const AbilityCueDef* AbilityCatalog::findCue( TagID cueTag ) const
     {
         if ( cueTag.isValid() == false || _cues.isEmpty() )
             return nullptr;
-        // 같은 태그부터 조상 쪽으로 찾는다("AbilityPresentation.Hit.Fire", "AbilityPresentation.Hit", "AbilityPresentation").
+        // 같은 태그부터 조상 쪽으로 찾는다("AbilityCue.Hit.Fire", "AbilityCue.Hit", "AbilityCue").
         for ( TagID tag = cueTag; tag.isValid(); tag = TagRegistry::getParent( tag ) )
         {
-            const AbilityPresentationDef* pDef = _cues.find( tag );
+            const AbilityCueDef* pDef = _cues.find( tag );
             if ( pDef != nullptr )
                 return pDef;
         }
@@ -299,7 +299,7 @@ namespace sw
             Element::of<&AbilityCatalog::loadEffect>( "AbilityEffect" ),
             Element::of<&AbilityCatalog::loadAbility>( "Ability" ),
             Element::of<&AbilityCatalog::loadAbilitySet>( "AbilitySet" ),
-            Element::of<&AbilityCatalog::loadCue>( "AbilityPresentation" ),
+            Element::of<&AbilityCatalog::loadCue>( "AbilityCue" ),
         };
         return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
     }
@@ -321,7 +321,7 @@ namespace sw
         AbilityDef def;
         if ( readAbility( node, context, def ) == false )
             return false;
-        return GameDataXML::isAdded( addAbility( def ), context );
+        return GameDataXML::validateAdded( addAbility( def ), context );
     }
 
     bool AbilityCatalog::loadAbilitySet( const XMLNode& node, ValidationContext& context )
@@ -329,15 +329,15 @@ namespace sw
         AbilitySetDef def;
         if ( readAbilitySet( node, context, def ) == false )
             return false;
-        return GameDataXML::isAdded( addAbilitySet( def ), context );
+        return GameDataXML::validateAdded( addAbilitySet( def ), context );
     }
 
     bool AbilityCatalog::loadCue( const XMLNode& node, ValidationContext& context )
     {
-        AbilityPresentationDef def;
+        AbilityCueDef def;
         if ( readCue( node, context, def ) == false )
             return false;
-        return GameDataXML::isAdded( addCue( def ), context );
+        return GameDataXML::validateAdded( addCue( def ), context );
     }
 
     bool AbilityCatalog::readEffect( const XMLNode& node, ValidationContext& context, AbilityEffectDef& outDef ) const
@@ -399,7 +399,7 @@ namespace sw
                 context.addError( "AbilityCatalog.EffectUsesExecutionClass", "이펙트 '%#' 의 실행 클래스 '%#' 가 등록되지 않았다 - 이펙트를 건너뛴다", pID, className.c_str() );
                 return false;
             }
-            shared_ptr<const IGameplayEffectExecution> pExecution = factoryIter->second( executionNode );
+            shared_ptr<const IAbilityEffectExecution> pExecution = factoryIter->second( executionNode );
             if ( pExecution == nullptr )
             {
                 context.addError( "AbilityCatalog.EffectExecutionClassInvalid", "effect '%#' has an <Execution class=\"%#\"> with invalid parameters - skipped", pID, className.c_str() );
@@ -411,19 +411,19 @@ namespace sw
         return AbilityCatalogInternal::readEffectTagsAndGrants( node, pID, context, outDef );
     }
 
-    bool AbilityCatalog::readCue( const XMLNode& node, ValidationContext& context, AbilityPresentationDef& outDef )
+    bool AbilityCatalog::readCue( const XMLNode& node, ValidationContext& context, AbilityCueDef& outDef )
     {
-        auto [params, bParamsRead] = XMLFields::readProperties<AbilityPresentationParams>( node, context );
+        auto [params, bParamsRead] = XMLFields::readProperties<AbilityCueParams>( node, context );
         if ( bParamsRead == false )
         {
-            context.addError( "AbilityCatalog.GameplayCueInvalidParams", "<AbilityPresentation tag=\"%#\"> has invalid fields - skipped", params._tag );
+            context.addError( "AbilityCatalog.GameplayCueInvalidParams", "<AbilityCue tag=\"%#\"> has invalid fields - skipped", params._tag );
             return false;
         }
         const utf8* const     pTag   = params._tag.c_str();
         const optional<TagID> cueTag = TagRegistry::find( params._tag );
         if ( cueTag.has_value() == false )
         {
-            context.addError( "AbilityCatalog.TagUndeclared", "<AbilityPresentation tag=\"%#\"> is not declared in the tag tables (*.tags.xml) - skipped", pTag );
+            context.addError( "AbilityCatalog.TagUndeclared", "<AbilityCue tag=\"%#\"> is not declared in the tag tables (*.tags.xml) - skipped", pTag );
             return false;
         }
         outDef._cueTag        = *cueTag;

@@ -6,7 +6,7 @@
  *            (번호 = `shaderslot::wgpu` 의 띠 + 레지스터 — 셰이더가 쓰는 번호만 든다). 같은 (레이아웃, 항목) 의 그룹은 한 번만 짓는다(`WebGPUBindGroupCache`).
  *            상수 버퍼는 동적 오프셋이라 상수 링의 칸이 바뀌어도 그룹은 그대로이고 `setBindGroup` 의 오프셋만 바뀐다(D3D12 루트 CBV · Vulkan UNIFORM_BUFFER_DYNAMIC 와 같은 자리).
  *          - 깊이 텍스처는 WGSL 에서 `texture_depth_*` 로만 읽힌다 — 엔진 셰이더는 깊이를 실수 텍스처로 읽으므로, 셰이더가 읽는 깊이 텍스처는 R32 실수 사본을 함께 두고
- *            `prepareTextureForShaderRead` 가 사본을 채운다(언리얼 모바일의 SceneDepthAux 와 같은 자리, 기억). 샘플 뷰는 그 사본이다.
+ *            `transitionTextureToShaderRead` 가 사본을 채운다(언리얼 모바일의 SceneDepthAux 와 같은 자리, 기억). 샘플 뷰는 그 사본이다.
  *          - 타임스탬프는 `timestamp-query` 기능이 있을 때만이다. WebGPU 는 패스 경계에서만 시각을 적는다 — 패스 밖 지점은 빈 계산 패스의 시작 시각이다.
  *          - 상수 버퍼는 두 길이다. 팩터리 갱신(프레임 밖)은 그 버퍼에 `wgpuQueueWriteBuffer` 하고, 기록 중 갱신 · 루트 상수는 프레임마다의 상수 링에 새 칸을 받아
  *            바인드 그룹이 그 칸을 가리킨다(DX11 `WRITE_DISCARD` 의 이름 바꾸기와 같은 뜻). 링은 그 프레임을 제출하기 전에 한 번 올린다.
@@ -190,7 +190,7 @@ namespace sw
         /** @brief 그룹을 놓을 수 있는 일(`beginFrame` · `clear`)마다 오르는 세대입니다. 같은 세대 안에서는 받은 그룹이 살아 있어 컨텍스트가 캐시를 다시 묻지 않고 건다. */
         uint32 getGeneration() const { return _generation; }
         /** @brief 컨텍스트가 캐시를 묻지 않고 같은 그룹을 다시 걸었습니다(진단 수만 센다). */
-        void countReuse() { ++_hitCount; }
+        void recordReuse() { ++_hitCount; }
 
         /** @brief 항목 목록의 해시입니다(레이아웃 포함). 장치 없이 돌아 단위 테스트가 본다. */
         [[nodiscard]] static uint64 makeKeyHash( WGPUBindGroupLayout layout, const vector<WGPUBindGroupEntry>& listEntry );
@@ -386,8 +386,8 @@ namespace sw
         void*                        getNativeTexturePointer( RHITextureHandle texture ) const override;
         [[nodiscard]] bool           queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget ) override;
         void                         beginFrameInternal() override;
-        void                         collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const override;
-        void                         endFrameInternal( bool vsync, bool bPresent ) override;
+        void                         collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const override;
+        void                         endFrameInternal( bool bVsync, bool bPresent ) override;
         [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
         void                         resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
         void                         destroySwapChainInternal( IRHISwapChain& swapChain ) override;
@@ -414,7 +414,7 @@ namespace sw
          * @details 언리얼 모바일의 SceneDepthAux 처럼 사본이 셰이더 쪽 깊이다(기억). 원본은 깊이 첨부 · 되읽기로만 쓴다.
          */
         [[nodiscard]] bool createDepthSampleCopy( WebGPUTextureRecord& record );
-        /** @brief @p record 의 깊이를 사본으로 옮기는 렌더 패스를 면마다 @p encoder 에 적습니다(`prepareTextureForShaderRead`). 열린 패스가 없어야 한다. */
+        /** @brief @p record 의 깊이를 사본으로 옮기는 렌더 패스를 면마다 @p encoder 에 적습니다(`transitionTextureToShaderRead`). 열린 패스가 없어야 한다. */
         void encodeDepthSampleCopy( WGPUCommandEncoder encoder, WebGPUTextureRecord& record );
         /** @brief 켰는데 쿼리 세트가 없으면 만듭니다(프레임 시작). 기능이 없으면 아무것도 하지 않는다. */
         void ensureTimestampQuerySet();

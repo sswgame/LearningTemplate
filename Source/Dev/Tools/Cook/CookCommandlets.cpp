@@ -60,8 +60,8 @@ namespace sw
              *          @p bCrowdSettingsLoaded 가 거짓이면 코드 기본 프레임율로 베이크하지 않고 VAT 베이크를 실패로 센다(군중 표는 쿠킹 세션 전에 읽는다 — 작업 키의 설정이다).
              *          @p featureCheck 는 세션 밖에서 한 번 구한 렌더 기능 대조다(팩을 구우면 팩이 담는 원본으로 좁힌다). 씬 · 프리팹 쿠킹이 같은 값을 쓴다.
              */
-            [[nodiscard]] static bool cookSceneStage( const AbsolutePath& cookedDir, const CookCache& cookStore, const uint64 reflectionDigest, const AnimationCrowdSettings& crowdSettings,
-                                                      bool bCrowdSettingsLoaded, const ShippedRenderFeatureCheck& featureCheck )
+            [[nodiscard]] static bool cookScenes( const AbsolutePath& cookedDir, const CookCache& cookStore, const uint64 reflectionDigest, const AnimationCrowdSettings& crowdSettings,
+                                                  bool bCrowdSettingsLoaded, const ShippedRenderFeatureCheck& featureCheck )
             {
                 const AbsolutePath contentRoot      = engine::getSubsystem<AssetPaths>().getRootFolderPath();
                 uint32             sceneFailedCount = 0;
@@ -210,13 +210,13 @@ namespace sw
             /**
              * @brief 팩을 베이크합니다. 셰이더 굽기 · 판정은 세션 앞의 `cookShadersForPack` 이 끝냈고, @p params 는 그때와 같은 값에 요청 바이너리 · 저장 방식을 채운 것이다.
              */
-            [[nodiscard]] static bool cookPackStage( const CommandLine& commandLine, const PackConfig& packConfig, const PackCookParams& params, const CookCache& cookStore )
+            [[nodiscard]] static bool cookPacks( const CommandLine& commandLine, const PackConfig& packConfig, const PackCookParams& params, const CookCache& cookStore )
             {
                 uint32 packCount = 0;
                 if ( PackCooker::cookAllPacks( packConfig, params, cookStore, packCount ) == false )
                     return false;
                 // 설치된 빌드의 출처 — 시작 마운트가 패치를 적용할 때 이 빌드부터 이어지는 사슬을 찾는다. 빌드 번호를 안 주면 패치를 쓰지 않는 빌드이며, 기록을 남기지 않는 대신
-                // `PackPatching::None` 을 명시한 기록을 남긴다(기록이 없는 폴더와 구별되고, 그 폴더에 패치 목록이 있으면 시작 마운트가 오류로 멈춘다).
+                // `PackPatchKind::None` 을 명시한 기록을 남긴다(기록이 없는 폴더와 구별되고, 그 폴더에 패치 목록이 있으면 시작 마운트가 오류로 멈춘다).
                 string build;
                 commandLine.overrideIfGiven( DevToolsArguments::kPackBuild, build );
                 if ( build.empty() )
@@ -241,7 +241,7 @@ namespace sw
              * @brief 팩 목록 서명자를 `-patch-sign-key` 에서 만듭니다. 키를 주지 않으면 @p outSigner 를 비운 채(서명하지 않는다) true 입니다.
              * @details 개인 키는 저장소 밖 파일에서만 읽는다. 키를 줬는데 읽지 못하거나 제공자가 없으면 서명 없는 산출물로 대신 만들지 않고 false 로 멈춘다.
              *          제공자는 GameFramework 가 프로세스 범위에 공개한 모듈 서브시스템의 멤버다(`OpenSSLNetSecuritySubsystem` 이 든 `OpenSSLNetSecurityProvider`).
-             *          패치 목록(`makePatchStage`)과 청크 목록(팩 쿠킹)이 같은 키로 서명한다 — 런타임은 둘 다 `PackPatchTrust` 하나로 확인한다.
+             *          패치 목록(`runMakePatch`)과 청크 목록(팩 쿠킹)이 같은 키로 서명한다 — 런타임은 둘 다 `PackPatchTrust` 하나로 확인한다.
              */
             [[nodiscard]] static bool tryReadSigner( const CommandLine& commandLine, optional<PackPatchSigner>& outSigner )
             {
@@ -256,11 +256,11 @@ namespace sw
                     SW_LOG_ERROR_ID( "Headless.PatchSignKeyGiven", "-patch-sign-key was given but no INetSecurityProvider is published (GameFramework is not loaded) - nothing is signed or written" );
                     return false;
                 }
-                string     keyPem;
-                const bool bKeyRead = FileUtil::readTextFile( signKeyPath, keyPem ).has_value() && keyPem.empty() == false;
+                string     keyPEM;
+                const bool bKeyRead = FileUtil::readTextFile( signKeyPath, keyPEM ).has_value() && keyPEM.empty() == false;
                 if ( bKeyRead )
-                    outSigner.emplace( *pProvider, keyPem );
-                StringUtil::wipeSecret( keyPem ); // 읽은 그릇은 비밀 형식으로 옮긴 뒤 지운다
+                    outSigner.emplace( *pProvider, keyPEM );
+                StringUtil::wipeSecret( keyPEM ); // 읽은 그릇은 비밀 형식으로 옮긴 뒤 지운다
                 if ( bKeyRead == false )
                 {
                     SW_LOG_ERROR_ID( "Headless.PatchSignKeyFile", "-patch-sign-key file '%#' could not be read or is empty - nothing is signed or written", signKeyPath.str() );
@@ -272,7 +272,7 @@ namespace sw
             /**
              * @brief 새 빌드의 팩(`-pack-dir`)과 이전 빌드의 내용 목록(`-patch-base`)으로 패치를 `-patch-dir` 에 만듭니다. 패치 팩의 압축은 팩 쿠킹 설정과 같습니다.
              */
-            [[nodiscard]] static bool makePatchStage( const CommandLine& commandLine )
+            [[nodiscard]] static bool runMakePatch( const CommandLine& commandLine )
             {
                 PackPatchBuildParams params;
                 commandLine.overrideIfGiven( DevToolsArguments::kPackDir, params._packsFolder ); // 비면 makePatch 가 오류로 멈춘다
@@ -350,7 +350,7 @@ namespace sw
             static bool runMakePatchTask( CommandletContext& context )
             {
                 SW_LOG_INFO_ID( "Headless.StartingHeadlessMakePatch", "Starting Headless (MakePatch)..." );
-                return makePatchStage( context._commandLine );
+                return runMakePatch( context._commandLine );
             }
 
             /** @brief 씬 · 팩 쿠킹도 같은 자리다. 씬 오브젝트 상태를 바이너리로 구우려면 리플렉션이 필요하고 그것은 엔진 안에만 있다. 팩은 그 산출물을 함께 담는다. */
@@ -382,9 +382,9 @@ namespace sw
                 }
                 const CookCache& cookStore = *localCookCache;
                 // 앞 쿠킹이 남긴 내용 해시를 싣는다 — 도장이 같은 입력은 읽지 않는다. 캐시라 못 읽어도 빈 채로 계속한다(다음 저장이 새로 쓴다).
-                const LocalContentHashCacheScope hashCacheScope{ LocalContentHashCacheUse::LoadAndSave };
-                const ContentHashCacheSubsystem& hashCache         = engine::getSubsystem<ContentHashCacheSubsystem>();
-                const uint64                     hashedBytesBefore = hashCache.getHashedByteCount();
+                const ScopedLocalContentHashCache hashCacheScope{ LocalContentHashCacheUse::LoadAndSave };
+                const ContentHashCacheSubsystem&  hashCache         = engine::getSubsystem<ContentHashCacheSubsystem>();
+                const uint64                      hashedBytesBefore = hashCache.getHashedByteCount();
                 // 입력 맵 묶음은 게임 시작의 검사와 같은 길로 먼저 본다 — 겹친 묶음은 배포본이 뜨지 않으므로 구울 까닭이 없다. 쿠킹 세션 밖이다(출력의 입력이 아니다).
                 if ( InputMapSourceList::validatePack( engine::getSubsystem<GameConfig>()._packRoot.get() ) == false )
                 {
@@ -436,10 +436,10 @@ namespace sw
                     return false; // 까닭은 세션이 남겼다
                 bool bSucceeded = true;
                 if ( bCooksScenes )
-                    bSucceeded = cookSceneStage( cookedDir, cookStore, reflectionDigest, crowdSettings, bCrowdSettingsLoaded, featureCheck );
+                    bSucceeded = cookScenes( cookedDir, cookStore, reflectionDigest, crowdSettings, bCrowdSettingsLoaded, featureCheck );
                 // 씬 단계가 실패하면 팩을 베이크하지 않는다 — 빠진 산출물로 베이크한 팩은 배포본에서야 실패가 드러난다.
                 if ( bSucceeded && bCooksPacks )
-                    bSucceeded = cookPackStage( commandLine, packConfig, packParams, cookStore );
+                    bSucceeded = cookPacks( commandLine, packConfig, packParams, cookStore );
                 // 변경 없는 두 번째 쿠킹은 0 이어야 한다(도장만 본다 — `Pack.Scale` 측정의 입력 읽기 값).
                 SW_LOG_INFO_ID( "Headless.CookHashedBytes", "Cook hashed %# input bytes", hashCache.getHashedByteCount() - hashedBytesBefore );
                 return bSucceeded;

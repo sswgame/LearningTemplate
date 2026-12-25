@@ -70,7 +70,7 @@ namespace sw
         friend struct AssetTypeLoader;
 
         /** @brief 이 데이터 종류입니다(등록은 `VisemeTrack.cpp` 의 공유 캐시 줄이 로더를 더한다). 공유 캐시의 종류 이름이 이 정의의 이름이다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "lipsync", AssetPathRule{ {}, {}, "/animation/lip_sync.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "lipsync", AssetPathRule{ {}, {}, "/animation/lip_sync.xml" }, {} );
 
         PROPERTY( Tooltip = "Visemes the analysis picks from (at least two; the first one is silence)" )
         vector<LipSyncViseme> _listViseme;
@@ -121,7 +121,7 @@ namespace sw
 
     /** @brief 비즘 트랙 파일 루트의 모양입니다. 목록은 자식 원소라 `VisemeTrack::loadFromRoot` 가 푼다(프레임 줄은 가중치 목록 글이다). */
     REFLECT()
-    struct SW_API VisemeTrackFileShape
+    struct SW_API VisemeTrackRootParams
     {
         REFLECT_BODY();
 
@@ -157,7 +157,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `VisemeTrack.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "VisemeTrack", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "VisemeTrack", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         vector<hashed_string> _listViseme;
         vector<float32>       _listWeight; ///< 프레임 우선(`[frame * visemeCount + viseme]`)

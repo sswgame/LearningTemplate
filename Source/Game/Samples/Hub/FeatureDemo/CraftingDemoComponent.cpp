@@ -130,7 +130,7 @@ namespace sw
     void CraftingDemoComponent::serializeGameState( StateIO& io )
     {
         io.header( CraftingDemoComponentInternal::kStateFormat );
-        (void)io.valueMade( _crafter, [this]() -> optional<Crafter>
+        (void)io.optionalValue( _crafter, [this]() -> optional<Crafter>
         {
             if ( _pRecipes == nullptr )
                 return nullopt; // 조합표 없이 연 상태는 읽지 않는다

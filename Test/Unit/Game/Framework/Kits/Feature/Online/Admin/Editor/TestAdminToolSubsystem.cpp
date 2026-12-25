@@ -213,7 +213,7 @@ SW_TEST_CASE( AdminToolSubsystemTest, ServerOnlyCommandsReportUnavailable )
 SW_TEST_CASE( AdminToolSubsystemTest, LiveProviderWithoutClientAnswersUnavailable )
 {
     AdminToolSubsystem session;
-    session.useLiveClient( nullptr );
+    session.useServerClient( nullptr );
     SW_EXPECT_TRUE( session.getProvider().isLive() );
     session.requestLookup( AdminToolSubsystemTestUtil::kPlayer );
     SW_EXPECT_TRUE( session.getLastResult().hasError( OnlineError::kUnavailable ) );
@@ -242,9 +242,9 @@ SW_TEST_CASE( AdminToolSubsystemTest, FailedConnectionCanBeRetried )
     SW_EXPECT_TRUE( session.getConnection().canOpen() );
     SW_EXPECT_FALSE( session.getProvider().isLive() );
     SW_EXPECT_EQUAL( SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", error1 ) ), session.getStatusLine() );
-    SW_EXPECT_NULL( session.getConnection().getAdminClient() );
+    SW_EXPECT_NULL( session.getConnection().findAdminClient() );
 
-    session.disconnectLive();
+    session.disconnectServer();
     SW_EXPECT_TRUE( session.getConnection().getState() == AdminToolConnectionState::Disconnected );
     SW_EXPECT_TRUE( session.getConnection().canOpen() );
 }

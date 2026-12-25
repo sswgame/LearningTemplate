@@ -8,7 +8,7 @@
 
 namespace sw
 {
-    SW_ITEM_FRAGMENT( Readable, ReadableFragment );
+    SW_GAME_ITEM_FRAGMENT( Readable, ReadableFragment );
 
     string ReadableFragment::makeVisibleText( int32 level ) const
     {

@@ -5,7 +5,7 @@
  *          일입니다(`FramePSOManager`). 여기는 "만든 것을 어디에 두고, 누가 소유하고, 어떤 순서로 해제하는가"만 압니다.
  *          해제 순서(변형 → 패스 PSO)도 이 타입이 지킵니다.
  *
- *          삽입과 조회는 기록 시작 전에만 일어납니다 — 드로우는 기록 전에 푼 표(`FramePSOManager::buildBatchPSOTable`)를 잠금 없이 읽습니다.
+ *          삽입과 조회는 기록 시작 전에만 일어납니다 — 드로우는 기록 전에 푼 표(`FramePSOManager::populateBatchPSOTable`)를 잠금 없이 읽습니다.
  */
 #pragma once
 #include "Core/Container/unordered_map.h"
@@ -54,7 +54,7 @@ namespace sw
 
         /**
          * @struct MaterialPSOEntry
-         * @brief (패스, 머티리얼 퍼뮤테이션, 뷰 모드) 하나에 대응하는 PSO 와 그 준비 상태입니다. 값은 `building` · `ready` · `failed` 로만 만듭니다.
+         * @brief (패스, 머티리얼 퍼뮤테이션, 뷰 모드) 하나에 대응하는 PSO 와 그 준비 상태입니다. 값은 `makeBuilding` · `ready` · `makeFailed` 로만 만듭니다.
          * @details `_owned` 가 비고 `_pso` 만 있으면 패스 PSO 그대로입니다. 퍼뮤테이션이 아무것도 안 바꾸는 흔한 경우라
          *          새로 만들지 않습니다 — 소유자가 패스라 이 항목은 놓을 것이 없습니다.
          */
@@ -65,20 +65,20 @@ namespace sw
             MaterialPSOState       _state{ MaterialPSOState::Absent };
 
             /** @brief 만드는 중인 항목입니다. */
-            [[nodiscard]] static MaterialPSOEntry building() { return MaterialPSOEntry{ 0, {}, MaterialPSOState::Building }; }
-            /** @brief 만든 항목입니다. @p pso 가 비면 만들지 못한 것이라 `failed()` 입니다. */
+            [[nodiscard]] static MaterialPSOEntry makeBuilding() { return MaterialPSOEntry{ 0, {}, MaterialPSOState::Building }; }
+            /** @brief 만든 항목입니다. @p pso 가 비면 만들지 못한 것이라 `makeFailed()` 입니다. */
             [[nodiscard]] static MaterialPSOEntry ready( RHIPipelineState&& pso )
             {
                 const RHIPipelineStateHandle handle = pso._handle;
-                return handle != nullptr ? MaterialPSOEntry{ handle, std::move( pso ), MaterialPSOState::Ready } : failed();
+                return handle != nullptr ? MaterialPSOEntry{ handle, std::move( pso ), MaterialPSOState::Ready } : makeFailed();
             }
-            /** @brief 패스 PSO 를 그대로 가리키는 항목입니다(소유하지 않는다). 0 이면 `failed()` 입니다. */
+            /** @brief 패스 PSO 를 그대로 가리키는 항목입니다(소유하지 않는다). 0 이면 `makeFailed()` 입니다. */
             [[nodiscard]] static MaterialPSOEntry makeFromPass( RHIPipelineStateHandle passPSO )
             {
-                return passPSO != nullptr ? MaterialPSOEntry{ passPSO, {}, MaterialPSOState::Ready } : failed();
+                return passPSO != nullptr ? MaterialPSOEntry{ passPSO, {}, MaterialPSOState::Ready } : makeFailed();
             }
             /** @brief 만들지 못한 항목입니다. */
-            [[nodiscard]] static MaterialPSOEntry failed() { return MaterialPSOEntry{ 0, {}, MaterialPSOState::Failed }; }
+            [[nodiscard]] static MaterialPSOEntry makeFailed() { return MaterialPSOEntry{ 0, {}, MaterialPSOState::Failed }; }
         };
 
         /**
@@ -174,7 +174,7 @@ namespace sw
          *          true 를 받은 쪽은 `setMaterialPSO( key, ready/failed )` 로 끝낸다.
          */
         [[nodiscard]] bool beginMaterialPSO( const MaterialPSOKey& key );
-        /** @brief 변형을 둡니다(있으면 덮어씁니다). `Absent` 항목은 둘 수 없습니다(assert) — 만드는 중이면 `building()`, 끝났으면 `ready` · `failed` 를 넘깁니다. */
+        /** @brief 변형을 둡니다(있으면 덮어씁니다). `Absent` 항목은 둘 수 없습니다(assert) — 만드는 중이면 `makeBuilding()`, 끝났으면 `ready` · `makeFailed` 를 넘깁니다. */
         void setMaterialPSO( const MaterialPSOKey& key, MaterialPSOEntry&& entry );
         /**
          * @brief 그 키의 준비 상태와 변형 PSO 입니다. 항목이 없으면 `_state` 가 `Absent` 입니다.
@@ -198,14 +198,14 @@ namespace sw
          * @param priority 이번 프레임 배치가 필요한 키면 `High`, 미리 만들기면 `Low` 입니다.
          * @param placement `Worker` 면 빌더 스레드가, `CallingThread` 면 `pollMaterialPSOBuilds` 를 부른 스레드가 만듭니다.
          */
-        void requestMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, RHIPipelineStateDesc&& desc, Priority priority, ExecutionPlacement placement );
+        void requestMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, RHIPipelineStateDesc&& desc, Priority priority, TaskExecutionThread placement );
         /**
          * @brief 빌더가 끝낸 결과를 캐시에 합칩니다(`Building` → `Ready` · `Failed`, 레이아웃 등록 포함). 렌더 스레드가 셋업 구간(기록 전)에만 부릅니다.
          * @details 저장소는 렌더러(주 화면 · 미리보기)가 함께 쓰고 렌더러마다 두 번 부른다 — 예산은 장치 프레임에 하나라 부른 횟수만큼 늘지 않는다(`IRHIDevice::getFrameNumber`).
          * @param placement `CallingThread` 면 먼저 줄의 작업을 이 프레임에 남은 예산(@p budgetMicroseconds — 0 이거나 결정적 실행이면 전부, `FrameTimeBudget`) 안에서 이 스레드가 만듭니다.
          * @return 이번에 `Ready` 로 합친 항목 수입니다. 저장소를 함께 쓰는 다른 렌더러의 호출이 먼저 합쳤으면 0 일 수 있다.
          */
-        uint32 pollMaterialPSOBuilds( IRHIDevice* pDevice, ExecutionPlacement placement, uint32 budgetMicroseconds );
+        uint32 pollMaterialPSOBuilds( IRHIDevice* pDevice, TaskExecutionThread placement, uint32 budgetMicroseconds );
         /** @brief 빌더 줄에 있거나 만드는 중인 작업 수입니다(계측). */
         [[nodiscard]] uint32 getPendingMaterialPSOBuilds() const;
 

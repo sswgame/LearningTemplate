@@ -50,7 +50,7 @@ namespace sw::editor
         BugReportInputs inputs = BugReport::makeInputs( note );
         inputs._root           = _rootFolder;
         const bool bCaptured   = BugReport::capture( inputs, directory );
-        refresh();
+        requestRefresh();
         if ( bCaptured )
             editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyBugReportSaved" ), directory.str(), NotificationKind::Success } );
         else

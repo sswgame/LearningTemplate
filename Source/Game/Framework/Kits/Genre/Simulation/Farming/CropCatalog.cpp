@@ -105,7 +105,7 @@ namespace sw
         }
         if ( crop._regrowDays > crop._growthDays )
             context.addWarning( "CropCatalog.CropRegrowsSlowerFirst", "crop '%#' regrows slower (%#) than it first grows (%#)", crop._id.c_str(), crop._regrowDays, crop._growthDays );
-        return bValid && GameDataXML::isAdded( addCrop( crop ), context );
+        return bValid && GameDataXML::validateAdded( addCrop( crop ), context );
     }
 
     void CropCatalog::fillItemCatalog( ItemCatalog& inoutItems, int32 maxStack ) const

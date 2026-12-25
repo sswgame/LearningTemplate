@@ -60,7 +60,7 @@ namespace sw
 
     bool tryParseAttachmentRole( string_view roleName, EngineTextureRole& outRole )
     {
-        return tryFindEnumIf( [roleName]( EngineTextureRole role )
+        return tryGetEnumIf( [roleName]( EngineTextureRole role )
         { return s_arrAttachmentRole[role] && roleName == getEnumName( role ); }, outRole );
     }
 

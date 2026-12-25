@@ -10,7 +10,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 
@@ -31,8 +31,8 @@ namespace sw
             static constexpr uint8 kLast    = 9;
 
             /** @brief 화면 쪽 @p side(+1 이면 오른쪽을 본다)에서 상대 쪽(앞)과 반대쪽(뒤)입니다. */
-            static uint8 findForward( int32 side ) { return side > 0 ? kRight : kLeft; }
-            static uint8 findBackward( int32 side ) { return side > 0 ? kLeft : kRight; }
+            static uint8 getForwardDirection( int32 side ) { return side > 0 ? kRight : kLeft; }
+            static uint8 getBackwardDirection( int32 side ) { return side > 0 ? kLeft : kRight; }
 
             /** @brief 알림 @p kind 에 기술 @p move 가 내는 소리입니다(기술 표). 없으면 빈 이름입니다. */
             static hashed_string findMoveSound( FightingEvent::Kind kind, const MoveFrameData& move )
@@ -175,7 +175,7 @@ namespace sw
     float32 FightingGameModeComponent::computeHealthRatio( int32 player ) const
     {
         const FighterInstance& fighter = requireMatch().getFighter( player );
-        return fighter._pDef != nullptr ? DepletingValue::ratio( fighter._health, fighter._pDef->_health ) : 0.0f;
+        return fighter._pDef != nullptr ? DepletionUtil::ratio( fighter._health, fighter._pDef->_health ) : 0.0f;
     }
 
     float32 FightingGameModeComponent::computeSecondsRemaining() const
@@ -192,7 +192,7 @@ namespace sw
         return frame;
     }
 
-    InputFrame FightingGameModeComponent::makeCPUInput( int32 player )
+    InputFrame FightingGameModeComponent::makeBotInput( int32 player )
     {
         using Internal                 = FightingGameModeComponentInternal;
         FightingAIState&       hand    = _arrAIState[player];
@@ -207,7 +207,7 @@ namespace sw
         hand._thinkFramesLeft = _cpuThinkFrames - 1;
         if ( requireMatch().computeDistance() > _cpuAttackRange )
         {
-            hand._direction = Internal::findForward( fighter._side );
+            hand._direction = Internal::getForwardDirection( fighter._side );
         }
         else if ( _random.nextChance( _cpuAttackChance ) && fighter._pDef->_listMove.empty() == false )
         {
@@ -219,7 +219,7 @@ namespace sw
         }
         else
         {
-            hand._direction = Internal::findBackward( fighter._side );
+            hand._direction = Internal::getBackwardDirection( fighter._side );
         }
         frame._direction = hand._direction;
         return frame;
@@ -241,8 +241,8 @@ namespace sw
 
     void FightingGameModeComponent::advanceStep( bool bAutoPlay )
     {
-        const InputFrame playerInput = bAutoPlay ? makeCPUInput( kPlayer ) : consumePlayerInput();
-        requireMatch().advanceFrame( playerInput, makeCPUInput( kOpponent ) );
+        const InputFrame playerInput = bAutoPlay ? makeBotInput( kPlayer ) : consumePlayerInput();
+        requireMatch().advanceFrame( playerInput, makeBotInput( kOpponent ) );
     }
 
     void FightingGameModeComponent::pollMatchEvents( vector<FightingEvent>& outListEvent )
@@ -298,13 +298,13 @@ namespace sw
             return;
         if ( io.isReading() )
             _setup.cancel();
-        else if ( io.check( _setup.isActive() == false ) == false )
+        else if ( io.validate( _setup.isActive() == false ) == false )
             return;
         io.value( _setup._pickedStage );
         io.value( _setup._arrPickedID[kPlayer] );
         io.value( _setup._arrPickedID[kOpponent] );
         // 대전은 같은 캐릭터로 연 뒤에 읽는다(키트 계약). 타이머 · 난수 · 컴퓨터의 손놀림은 상태 칸이다(범위는 `FightingAIState` 의 `PROPERTY( Min · Max )`). 입력 명령은 싣지 않는다.
-        if ( io.valueMade( _match, [this]() -> optional<FightingMatch>
+        if ( io.optionalValue( _match, [this]() -> optional<FightingMatch>
         {
             FightingMatch match;
             if ( _setup.initializeMatch( match ) == false )

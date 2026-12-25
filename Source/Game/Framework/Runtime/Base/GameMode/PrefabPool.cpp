@@ -32,7 +32,7 @@ namespace sw
     void PrefabPool::recordUsage( [[maybe_unused]] GameObjectManager& manager )
     {
 #if defined( SW_DO_CHECKS )
-        _usageKey = manager.recordExternalPool( _usageKey, _prefabPath, getBusyCount(), getIdleCount() );
+        _usageKey = manager.recordExternalPool( _usageKey, _prefabPath, getActiveCount(), getInactiveCount() );
 #endif
     }
 

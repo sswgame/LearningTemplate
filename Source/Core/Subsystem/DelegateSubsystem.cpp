@@ -43,7 +43,7 @@ namespace sw
             _onReset( boundary );
     }
 
-    const utf8* DelegateGameInstanceSubsystem::findGameInstanceState() const
+    const utf8* DelegateGameInstanceSubsystem::findGameInstanceStateName() const
     {
         return _onFind.isBound() ? _onFind() : nullptr;
     }

@@ -23,7 +23,7 @@ namespace
 
         sw::NativeSurfaceKind getSurfaceKind() const override { return sw::NativeSurfaceKind::Win32; }
         void*                 getSurfaceHandle() const override { return nullptr; }
-        void*                 getSurfaceDisplay() const override { return nullptr; }
+        void*                 findSurfaceDisplay() const override { return nullptr; }
         sw::RHILogicalExtent  getSurfaceExtent() const override { return sw::RHILogicalExtent{}; }
 
         [[nodiscard]] bool recreateSurface() override

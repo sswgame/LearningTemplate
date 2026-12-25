@@ -79,7 +79,7 @@ namespace sw
         ~GhostHuntGameModeComponent() override;
 
         void               collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
+        [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
         /**

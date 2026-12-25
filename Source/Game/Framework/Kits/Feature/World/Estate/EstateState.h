@@ -39,7 +39,7 @@ namespace sw
 
     /** @brief 고용한 일꾼 하나입니다. */
     REFLECT()
-    struct EstateHire
+    struct EstateHiredWorker
     {
         REFLECT_BODY();
 
@@ -118,7 +118,7 @@ namespace sw
         PROPERTY()
         vector<hashed_string> _listNode{}; ///< 기여도를 들여 이은 거점(마을은 적지 않는다)
         PROPERTY()
-        vector<EstateHire> _listHire{};
+        vector<EstateHiredWorker> _listHire{};
         PROPERTY()
         vector<EstateStock> _listStock{};
         PROPERTY()

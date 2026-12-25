@@ -13,5 +13,5 @@ namespace sw
     {
     }
 
-    SW_REGISTER_ONLINE_CLIENT( ChatClient );
+    SW_GAME_REGISTER_ONLINE_CLIENT( ChatClient );
 } // namespace sw

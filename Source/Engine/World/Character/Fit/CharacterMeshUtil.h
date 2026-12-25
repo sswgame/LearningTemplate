@@ -50,7 +50,7 @@ namespace sw
     };
 
     /** @brief 구간이 있는 부품에서 병합에 넣을 구간 하나입니다 — 합친 메시에서 이 구간의 삼각형이 드는 조각입니다. */
-    struct MeshMergeSectionPick
+    struct MeshMergeSectionSelection
     {
         hashed_string _source{};   ///< 부품 메시의 구간 이름
         hashed_string _name{};     ///< 조각 이름(훅이 없을 때의 합친 구간 이름이자 훅에 넘기는 이름)
@@ -60,12 +60,12 @@ namespace sw
     /** @brief 메시 병합(`CharacterMeshUtil::mergeMeshes`)에 들어가는 부품 하나입니다. */
     struct MeshMergePart
     {
-        hashed_string                _name{};     ///< 부품 이름(구간 없는 부품의 조각 이름 — 훅이 없을 때의 구간 이름이자 훅에 넘기는 이름)
-        hashed_string                _material{}; ///< 구간 없는 부품의 머티리얼 경로(훅이 그룹을 고르는 재료)
-        const Mesh*                  _pMesh{ nullptr };
-        vector<MeshMergeSectionPick> _listSection{};   ///< 넣을 구간(조각마다 하나, 고르지 않은 구간의 삼각형은 빠진다). 비우면 메시 전체(LOD 0 — 구간을 가리지 않는다)가 조각 하나다
-        optional<uint32>             _socketBone{};    ///< 있으면 스킨 없는 강체 부품(칼집에 꽂힌 검)이다. 정점을 `_restTransform` 으로 옮기고 모두 이 본(첫 부품의 뼈대 번호)에 가중치 1 로 묶는다
-        float4x4                     _restTransform{}; ///< 강체 부품의 쉬는 자리(부품 공간 → 합친 메시의 바인드 공간, 회전 · 이동 · 균등 배율). `_socketBone` 이 없으면 읽지 않는다
+        hashed_string                     _name{};     ///< 부품 이름(구간 없는 부품의 조각 이름 — 훅이 없을 때의 구간 이름이자 훅에 넘기는 이름)
+        hashed_string                     _material{}; ///< 구간 없는 부품의 머티리얼 경로(훅이 그룹을 고르는 재료)
+        const Mesh*                       _pMesh{ nullptr };
+        vector<MeshMergeSectionSelection> _listSection{};   ///< 넣을 구간(조각마다 하나, 고르지 않은 구간의 삼각형은 빠진다). 비우면 메시 전체(LOD 0 — 구간을 가리지 않는다)가 조각 하나다
+        optional<uint32>                  _socketBone{};    ///< 있으면 스킨 없는 강체 부품(칼집에 꽂힌 검)이다. 정점을 `_restTransform` 으로 옮기고 모두 이 본(첫 부품의 뼈대 번호)에 가중치 1 로 묶는다
+        float4x4                          _restTransform{}; ///< 강체 부품의 쉬는 자리(부품 공간 → 합친 메시의 바인드 공간, 회전 · 이동 · 균등 배율). `_socketBone` 이 없으면 읽지 않는다
     };
 
     /** @brief 합친 메시에서 조각 하나가 차지한 범위입니다. 조각은 정점도 인덱스도 이어진 범위 하나로 실리고, 인덱스는 그 정점 범위 안만 가리킵니다. */
@@ -149,7 +149,7 @@ namespace sw
     };
 
     template <typename TStage>
-    class BakeStageKey; // Engine/Data/Asset/BakeStageList.h
+    class BakeStepKey; // Engine/Data/Asset/BakeStepList.h
 
     /**
      * @struct BodySurfaceTransfer
@@ -157,16 +157,16 @@ namespace sw
      */
     struct SW_API BodySurfaceTransfer
     {
-        /** @brief 옮기기 결과를 바꾸는 수정마다 올리는 굽기 판입니다. 몸 메시 규칙(`body_surface`)이 있는 모델의 원본 해시에만 섞인다(`BakeStageList::mixVersions`). */
+        /** @brief 옮기기 결과를 바꾸는 수정마다 올리는 굽기 판입니다. 몸 메시 규칙(`body_surface`)이 있는 모델의 원본 해시에만 섞인다(`BakeStepList::mixVersions`). */
         static constexpr uint32 kBakeVersion = 0;
 
         /**
          * @brief 몸의 체형 모프와 스킨 가중치를 장비 메시로 옮깁니다. 장비 정점마다 몸의 가장 가까운 삼각형에 묶는다.
          * @details 옮긴 모프는 장비의 같은 이름 타깃을 바꾸고, 장비에만 있는 타깃은 남긴다. 스킨은 몸 스켈레톤(본 수)을 따른다. 묶이지 않은 정점(@p maxDistance 밖)은
          *          장비의 원래 스킨(없으면 첫 본)과 모프 0 이다. 그 수를 돌려주며, 0 이 아니면 부르는 쪽이 데이터 오류로 알린다(장비가 몸에서 너무 떨어졌다).
-         * @param key 임포터의 굽기 단계 목록이 만든 키입니다(`BakeStageList::makeKey`). 판을 원본 해시에 섞는 목록 밖에서는 부를 수 없다.
+         * @param key 임포터의 굽기 단계 목록이 만든 키입니다(`BakeStepList::makeKey`). 판을 원본 해시에 섞는 목록 밖에서는 부를 수 없다.
          * @return 몸에 스킨이 없으면 오류를 남기고 장비를 바꾸지 않은 채 장비 정점 수를 돌려줍니다(아무것도 묶지 못했다).
          */
-        static uint32 transfer( const BakeStageKey<BodySurfaceTransfer>& key, const Mesh& body, Mesh& inoutGarment, float32 maxDistance );
+        static uint32 transfer( const BakeStepKey<BodySurfaceTransfer>& key, const Mesh& body, Mesh& inoutGarment, float32 maxDistance );
     };
 } // namespace sw

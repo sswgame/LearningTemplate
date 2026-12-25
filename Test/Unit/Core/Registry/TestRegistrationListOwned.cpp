@@ -89,7 +89,7 @@ SW_TEST_CASE( RegistrationListOwnedTest, OwnedItemsRejectDuplicatesAndRemoveKeep
     SW_EXPECT_EQUAL( 3, *registry.getAt( 1 ) );
 
     {
-        const Subscription subscription = registry.addOwnedSubscribed( make_unique<int32>( 4 ), "Test value", "b" ); // 빼면 같은 이름을 다시 올릴 수 있다
+        const Subscription subscription = registry.subscribeOwned( make_unique<int32>( 4 ), "Test value", "b" ); // 빼면 같은 이름을 다시 올릴 수 있다
         SW_EXPECT_TRUE( subscription.isActive() );
         SW_EXPECT_EQUAL( 3u, registry.getCount() );
     }

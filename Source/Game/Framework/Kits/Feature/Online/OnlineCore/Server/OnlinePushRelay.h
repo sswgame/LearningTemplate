@@ -76,7 +76,7 @@ namespace sw
 
         /** @brief 알림 @p pushName 과 본문 @p body 로 봉투를 만듭니다. 열거자에 리플렉션 이름이 없거나 본문을 쓰지 못하면 오류 로그를 남기고 false 입니다. */
         template <typename TPushName, typename TBody>
-        [[nodiscard]] static bool make( const AccountID accountID, const TPushName pushName, const TBody& body, OnlinePushRelay& outRelay )
+        [[nodiscard]] static bool tryMake( const AccountID accountID, const TPushName pushName, const TBody& body, OnlinePushRelay& outRelay )
         {
             static_assert( HasServerBusVersion<TBody>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );
             const hashed_string pushEnum = typeFqn<TPushName>();

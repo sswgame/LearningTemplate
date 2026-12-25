@@ -99,7 +99,7 @@ namespace sw::test
 
         void unloadFace( FontFaceID face ) override { _mapFace.erase( face ); }
 
-        [[nodiscard]] bool findFaceMetrics( FontFaceID face, FontFaceMetrics& outMetrics ) const override
+        [[nodiscard]] bool tryGetFaceMetrics( FontFaceID face, FontFaceMetrics& outMetrics ) const override
         {
             const auto iter = _mapFace.find( face );
             if ( iter == _mapFace.end() )
@@ -119,7 +119,7 @@ namespace sw::test
             return codepoint;
         }
 
-        [[nodiscard]] bool findGlyphMetrics( FontFaceID face, uint32 glyphIndex, GlyphMetrics& outMetrics ) const override
+        [[nodiscard]] bool tryGetGlyphMetrics( FontFaceID face, uint32 glyphIndex, GlyphMetrics& outMetrics ) const override
         {
             if ( _mapFace.find( face ) == _mapFace.end() )
                 return false;

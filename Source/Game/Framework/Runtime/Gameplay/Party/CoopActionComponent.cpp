@@ -158,7 +158,7 @@ namespace sw
             GameObject*             pObject  = pManager->resolveGameObject( occupant );
             AbilitySystemComponent* pAbility = pObject != nullptr ? pObject->getComponent<AbilitySystemComponent>() : nullptr;
             if ( pAbility != nullptr )
-                (void)pAbility->applyGameplayEffectToSelf( _rewardEffect.key() );
+                (void)pAbility->applyEffectToSelf( _rewardEffect.key() );
         }
     }
 

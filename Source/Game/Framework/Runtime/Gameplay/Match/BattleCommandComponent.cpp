@@ -12,7 +12,7 @@
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/EnergyBladeComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ForcePowerComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/TelekinesisComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/BattleSoldierComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/CommanderComponent.h"
 
@@ -155,13 +155,13 @@ namespace sw
             if ( bHeld != _bGuardHeld )
             {
                 _bGuardHeld = bHeld;
-                (void)( bHeld ? pBlade->guard() : pBlade->lower() );
+                (void)( bHeld ? pBlade->startGuard() : pBlade->stopGuard() );
             }
             if ( wasPressed( Button::BladeSwing ) )
                 (void)pBlade->swing();
             _guardRatio = pBlade->getGuardRatio();
         }
-        ForcePowerComponent* const pForce = pDuelist->getComponent<ForcePowerComponent>();
+        TelekinesisComponent* const pForce = pDuelist->getComponent<TelekinesisComponent>();
         if ( pForce == nullptr )
             return;
         if ( wasPressed( Button::ForcePush ) )

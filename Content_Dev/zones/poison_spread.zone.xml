@@ -4,10 +4,10 @@
 -->
 <ZoneProfile _base="guid:b2d4604d7e9afca863b73f6fce982c47">
 	<_listModule>
-		<ZoneModuleDef _name="cough">
+		<ZoneBehaviorDef _name="cough">
 			<_listParam>
 				<ZoneParamDef _name="key" _value="CoughingGas" />
 			</_listParam>
-		</ZoneModuleDef>
+		</ZoneBehaviorDef>
 	</_listModule>
 </ZoneProfile>

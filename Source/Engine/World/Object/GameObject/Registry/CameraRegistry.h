@@ -58,12 +58,12 @@ namespace sw
          */
         uint32 getRegistrySerial() const { return _registrySerial.load( std::memory_order_relaxed ); }
         /** @brief 선택 규칙과 맞춤의 입력(역할 · 우선순위 · 출력 대상 · 시야각)이 바뀌었음을 알려 번호를 올립니다. 카메라 컴포넌트의 세터가 값이 실제로 바뀔 때만 부릅니다. */
-        void recordChanged() const { _registrySerial.fetch_add( 1, std::memory_order_relaxed ); }
+        void markSelectionDirty() const { _registrySerial.fetch_add( 1, std::memory_order_relaxed ); }
 
         /**
          * @brief 역할 @p role 의 켜진 카메라 중 우선순위가 가장 높은 것입니다. 같으면 컴포넌트 id 가 큰(나중에 만든) 것이 이깁니다 — 되돌리기 ·
          *        플레이 종료 복원이 id 를 복원하므로 편집 이력과 무관합니다. 없으면 nullptr 입니다.
-         * @details 게임 카메라(`Scene::pickActiveGameCamera`)와 도구의 뷰포트 카메라(`CameraRole::Viewport`)가 함께 쓰는 하나의 규칙입니다.
+         * @details 게임 카메라(`Scene::resolveActiveGameCamera`)와 도구의 뷰포트 카메라(`CameraRole::Viewport`)가 함께 쓰는 하나의 규칙입니다.
          *          켜짐은 `isUsableCamera` 입니다. 출력이 주 시점이 아닌 카메라(화면 사각형 · 렌더 텍스처)는 고르지 않습니다 — 그것들은 자기 출력의 추가 뷰다.
          */
         CameraComponent* selectCamera( CameraRole role ) const;

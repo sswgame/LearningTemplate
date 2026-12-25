@@ -40,7 +40,7 @@ namespace sw
         _bAnswered  = SW_FALSE;
         _parser.reset();
         _listAwaitTag.clear();
-        _pendingSendBytes.secureZero();
+        _pendingSendBytes.secureClear();
         _peer.reset();
         _state                              = RESPConnectionState::Closed;
         const StreamConnectionHandle handle = transport.connect( address );
@@ -72,10 +72,10 @@ namespace sw
             command.appendTo( _pendingSendBytes );
             return true;
         }
-        _plainBytes.secureZero();
+        _plainBytes.secureClear();
         command.appendTo( _plainBytes );
         const bool bWritten = _peer->writePlain( transport, _plainBytes.data(), _plainBytes.size() );
-        _plainBytes.secureZero(); // TLS 세션 · 전송이 바이트를 옮겼다
+        _plainBytes.secureClear(); // TLS 세션 · 전송이 바이트를 옮겼다
         if ( bWritten == false )
         {
             abort( transport, "send failed" );
@@ -120,14 +120,14 @@ namespace sw
     {
         if ( handle != getHandle() || _state != RESPConnectionState::Open )
             return handle == getHandle();
-        _receivedPlainBytes.secureZero();
+        _receivedPlainBytes.secureClear();
         if ( _peer->readReceived( transport, pData, size, _receivedPlainBytes ) == false )
         {
             abort( transport, _peer->getFailureText() );
             return true;
         }
         _parser.append( _receivedPlainBytes.data(), _receivedPlainBytes.size() );
-        _receivedPlainBytes.secureZero();
+        _receivedPlainBytes.secureClear();
         if ( pollParsedValues() == false )
             abort( transport, _parser.hasFailed() ? _parser.getFailureText() : "unexpected reply" );
         else if ( _bAuthRejected == SW_TRUE )
@@ -149,12 +149,12 @@ namespace sw
 
     void RESPConnection::takeReplyRecords( vector<RESPReplyRecord>& outListRecord )
     {
-        _replyRecordBuffer.moveAllTo( outListRecord );
+        _replyRecordBuffer.takeAll( outListRecord );
     }
 
     void RESPConnection::takePushValues( vector<RESPValue>& outListValue )
     {
-        _pushValueBuffer.moveAllTo( outListValue );
+        _pushValueBuffer.takeAll( outListValue );
     }
 
     bool RESPConnection::pollParsedValues()
@@ -182,7 +182,7 @@ namespace sw
                 _bAnswered = SW_TRUE;
                 continue;
             }
-            const bool bMessage = _bPushMode == SW_TRUE && value._type == ResponseType::Array && value._listElement.empty() == false && value._listElement[0].isText( "message" );
+            const bool bMessage = _bPushMode == SW_TRUE && value._type == RESPValueKind::Array && value._listElement.empty() == false && value._listElement[0].isText( "message" );
             if ( bMessage )
             {
                 _bAnswered = SW_TRUE;
@@ -227,7 +227,7 @@ namespace sw
             record._bFailed         = SW_TRUE;
         }
         _listAwaitTag.clear();
-        _pendingSendBytes.secureZero();
+        _pendingSendBytes.secureClear();
         _peer.reset();
     }
 } // namespace sw

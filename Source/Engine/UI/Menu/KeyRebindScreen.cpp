@@ -36,7 +36,7 @@ namespace sw
         {
             screen._pSettings = &settings;
             screen._settingID = settingID;
-            screen._openFrame = ui.getInputManager() != nullptr ? ui.getInputManager()->getBeginFrameCount() : 0;
+            screen._openFrame = ui.getInputSubsystem() != nullptr ? ui.getInputSubsystem()->getBeginFrameCount() : 0;
             return true;
         } );
     }
@@ -66,8 +66,8 @@ namespace sw
 
     void KeyRebindScreen::onTick( float32 deltaSeconds )
     {
-        UISubsystem*    pUI           = getUISystem();
-        InputSubsystem* pInput        = pUI != nullptr ? pUI->getInputManager() : nullptr;
+        UISubsystem*    pUI           = getUISubsystem();
+        InputSubsystem* pInput        = pUI != nullptr ? pUI->getInputSubsystem() : nullptr;
         const bool      bNotListening = _bListening == false || pInput == nullptr || _pSettings == nullptr;
         if ( bNotListening )
             return;
@@ -80,20 +80,20 @@ namespace sw
             if ( pKeyboard != nullptr && pKeyboard->isKeyDown( Key::Escape ) )
             {
                 if ( _escapeHold.update( RealSeconds{ deltaSeconds } ) )
-                    capture( InputSlot::fromKey( Key::Escape ) );
+                    capture( InputKey::fromKey( Key::Escape ) );
                 return;
             }
             close(); // 1 초 전에 뗐으므로 취소한다
             return;
         }
-        InputSlot slot{};
+        InputKey slot{};
         if ( pInput->findFirstPressedSlot( slot ) == false )
         {
             if ( _listenTimeout.update( RealSeconds{ deltaSeconds } ) )
                 close(); // 받은 것이 없으니 보류 값은 그대로다
             return;
         }
-        if ( slot == InputSlot::fromKey( Key::Escape ) )
+        if ( slot == InputKey::fromKey( Key::Escape ) )
         {
             _bEscapeHeld = SW_TRUE;
             _escapeHold.start( kEscapeHoldSeconds );
@@ -103,12 +103,12 @@ namespace sw
         capture( slot );
     }
 
-    void KeyRebindScreen::capture( const InputSlot& slot )
+    void KeyRebindScreen::capture( const InputKey& slot )
     {
-        UISubsystem* pUI = getUISystem();
+        UISubsystem* pUI = getUISubsystem();
         if ( pUI != nullptr )
             pUI->getInputRouter().getConsumption().consumeSlot( slot );
-        _capturedSlotText = InputSlot::toText( slot );
+        _capturedSlotText = InputKey::toText( slot );
         _bListening       = SW_FALSE;
         UserSettingBindingConflict conflict{};
         if ( _pSettings->findBindingConflict( _settingID, _capturedSlotText, conflict ) )
@@ -143,7 +143,7 @@ namespace sw
         Widget* pSwap = tree.findWidgetByName( "Swap" );
         if ( pSwap != nullptr && pOther == nullptr )
             pSwap->setVisibility( WidgetVisibility::Collapsed );
-        UISubsystem* pUI = getUISystem();
+        UISubsystem* pUI = getUISubsystem();
         if ( pUI == nullptr )
             return;
         Widget* pFocus = pOther != nullptr ? pSwap : tree.findWidgetByName( hashed_string( ConfirmDialogScreen::kCancelCommand ) );

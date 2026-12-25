@@ -9,7 +9,7 @@
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingValidatorIssue.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingValidator.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderBackendRunResult.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
@@ -108,7 +108,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, LightKindMasksComeFromTheKindTable )
 {
     vector<ShaderMacroDefine> listDefine;
     ShaderCompiler::appendEngineDefines( listDefine, ShaderEnginePolicy::capture() );
-    for ( const LightAbility ability : EnumRange<LightAbility>{} )
+    for ( const LightFeatureFlags ability : EnumRange<LightFeatureFlags>{} )
     {
         string value;
         SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( listDefine, LightKindTable::kArrMaskMacroName[ability], value ) );
@@ -181,8 +181,8 @@ SW_TEST_CASE( ShaderEngineDefinesTest, TargetDefinesCarryTheStageLimits )
 {
     vector<ShaderMacroDefine> listWeb;
     ShaderCompiler::appendTargetDefines( listWeb, RHIBackend::WebGPU );
-    const optional<uint32> textureLimit = ShaderBindingValidatorIssue::findStageTextureUnitLimit( RHIBackend::WebGPU );
-    const optional<uint32> storageLimit = ShaderBindingValidatorIssue::findStageStorageBufferLimit( RHIBackend::WebGPU );
+    const optional<uint32> textureLimit = ShaderBindingValidator::findStageTextureUnitLimit( RHIBackend::WebGPU );
+    const optional<uint32> storageLimit = ShaderBindingValidator::findStageStorageBufferLimit( RHIBackend::WebGPU );
     SW_REQUIRE_TRUE( textureLimit.has_value() && storageLimit.has_value() );
     string value;
     SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( listWeb, "SW_STAGE_TEXTURE_UNIT_LIMIT", value ) );
@@ -301,7 +301,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, TargetFixedNoWaveDefineIsNotPassedTwice )
     for ( const RHIBackend backend : { RHIBackend::DirectX11, RHIBackend::WebGPU, RHIBackend::DirectX12, RHIBackend::Vulkan } )
     {
         desc._targetFormat                          = backend;
-        const vector<ShaderMacroDefine> listRequest = ShaderBackendCall::makeRequestDefines( desc );
+        const vector<ShaderMacroDefine> listRequest = ShaderBackendParams::makeRequestDefines( desc );
         const bool                      bNoWave     = ShaderTargetFormatTable::find( backend )->_bNoWaveOperations != 0;
         SW_REQUIRE_EQUAL( bNoWave ? size_t( 1 ) : size_t( 2 ), listRequest.size() );
         SW_EXPECT_EQUAL( string( "MATERIAL_WET" ), listRequest.back()._name );

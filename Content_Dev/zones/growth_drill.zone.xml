@@ -2,11 +2,11 @@
 <!-- 훈련대 — 들어오면 toughness 를 한 랭크 올리고 focus 숙련 경험치를 더한다(숙련 아이템 자리). -->
 <ZoneProfile>
 	<_listModule>
-		<ZoneModuleDef _name="drill" _kind="Action">
+		<ZoneBehaviorDef _name="drill" _kind="Action">
 			<_listParam>
 				<ZoneParamDef _name="on" _value="Enter" />
 				<ZoneParamDef _name="do" _value="growth.rankUpSkill(skill=toughness); growth.addAbilityExperience(ability=GA_HeroFocus, amount=10)" />
 			</_listParam>
-		</ZoneModuleDef>
+		</ZoneBehaviorDef>
 	</_listModule>
 </ZoneProfile>

@@ -35,7 +35,7 @@ namespace sw
         return VectorUtil::findIndexBy<&RespawnPolicyEntry::_kind, int32>( _listPolicy, kind );
     }
 
-    string RespawnRules::describeErrors() const
+    string RespawnRules::validate() const
     {
         string errors = ConfigRangeUtil::describeRangeErrors( *this );
         if ( _listPolicy.empty() )
@@ -82,7 +82,7 @@ namespace sw
         read._bValid                          = GameDataXML::readChildrenInto( node, "Policy", context, read._value._listPolicy ) && read._bValid;
         if ( read._bValid == false )
             return read;
-        const string errors = read._value.describeErrors();
+        const string errors = read._value.validate();
         if ( errors.empty() == false )
         {
             context.addError( "RespawnRules.Invalid", "<Respawn> is invalid - %#", errors.c_str() );

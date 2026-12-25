@@ -8,7 +8,7 @@
 	강체 반응(Impact · Slide · Roll): 엔진 표의 돌 · 나무 · 금속 기본 줄에 소리만 얹는다(game/audio/hub/hub.audioevents.xml 의 Impact.* · Slide.Scrape · Roll.Rumble).
 	  끌림 · 구름은 강체의 _bNotifyContactStay 를 켠 몸만 낸다. 충돌 데칼은 움직이는 몸에 미끄러지므로 두지 않는다.
 -->
-<SurfaceKindTable _base="guid:7725d7f950b9d06cee55300dbd69fc98">
+<SurfaceKindCatalog _base="guid:7725d7f950b9d06cee55300dbd69fc98">
 	<_listKind>
 		<SurfaceKindDef _name="Default">
 			<_listReaction>
@@ -58,4 +58,4 @@
 		<SurfaceKindDef _name="Mud"><_listReaction><SurfaceReactionDef _name="wetStep" _sound="Footstep.Mud" /><SurfaceReactionDef _name="step" _sound="Footstep.Mud" /></_listReaction></SurfaceKindDef>
 		<SurfaceKindDef _name="Water"><_listReaction><SurfaceReactionDef _name="step" _sound="Footstep.Water" /></_listReaction></SurfaceKindDef>
 	</_listKind>
-</SurfaceKindTable>
+</SurfaceKindCatalog>

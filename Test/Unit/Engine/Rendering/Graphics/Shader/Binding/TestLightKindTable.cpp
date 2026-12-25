@@ -24,19 +24,19 @@ namespace
     };
     using Util = LightKindTableTestUtil;
 
-    static_assert( LightKindTable::kArrAbilityBits.size() == shaderslot::kLightTypeCount, "처리 표의 줄 수가 셰이더의 빛 종류 수와 같아야 한다" );
-    static_assert( LightKindTable::kArrMaskMacroName.size() == kEnumCount<LightAbility>, "처리마다 마스크 매크로 이름이 하나다" );
-    static_assert( LightKindTable::computeTypeMask( LightAbility::Lit ) == ( LightKindTableTestUtil::kDirectional | LightKindTableTestUtil::kPoint | LightKindTableTestUtil::kSpot | LightKindTableTestUtil::kRect ),
+    static_assert( LightKindTable::kArrFeatureBits.size() == shaderslot::kLightTypeCount, "처리 표의 줄 수가 셰이더의 빛 종류 수와 같아야 한다" );
+    static_assert( LightKindTable::kArrMaskMacroName.size() == kEnumCount<LightFeatureFlags>, "처리마다 마스크 매크로 이름이 하나다" );
+    static_assert( LightKindTable::computeTypeMask( LightFeatureFlags::Lit ) == ( LightKindTableTestUtil::kDirectional | LightKindTableTestUtil::kPoint | LightKindTableTestUtil::kSpot | LightKindTableTestUtil::kRect ),
                    "표는 상수식으로 읽힌다 — 셰이더 마스크와 같은 값을 컴파일 때 맞춘다" );
 } // namespace
 
 /** @brief [LightKindTableTest] 표의 줄은 종류마다 하나이고, 2D 빛은 3D 처리를 하나도 받지 않는다 */
 SW_TEST_CASE( LightKindTableTest, RowsMatchTheKindsAnd2DLightsHaveNoAbility )
 {
-    SW_EXPECT_EQUAL( kEnumCount<LightKind>, LightKindTable::kArrAbilityBits.size() );
-    SW_EXPECT_EQUAL( 0u, LightKindTable::kArrAbilityBits[LightKind::Point2D] );
-    SW_EXPECT_EQUAL( 0u, LightKindTable::kArrAbilityBits[LightKind::Global2D] );
-    SW_EXPECT_EQUAL( 0u, LightKindTable::kArrAbilityBits[LightKind::Freeform2D] );
+    SW_EXPECT_EQUAL( kEnumCount<LightKind>, LightKindTable::kArrFeatureBits.size() );
+    SW_EXPECT_EQUAL( 0u, LightKindTable::kArrFeatureBits[LightKind::Point2D] );
+    SW_EXPECT_EQUAL( 0u, LightKindTable::kArrFeatureBits[LightKind::Global2D] );
+    SW_EXPECT_EQUAL( 0u, LightKindTable::kArrFeatureBits[LightKind::Freeform2D] );
 }
 
 /**
@@ -46,15 +46,15 @@ SW_TEST_CASE( LightKindTableTest, RowsMatchTheKindsAnd2DLightsHaveNoAbility )
 SW_TEST_CASE( LightKindTableTest, ExistingKindsKeepTheirFormerFilters )
 {
     const uint32 threeD = Util::kDirectional | Util::kPoint | Util::kSpot;
-    SW_EXPECT_EQUAL( threeD | Util::kRect, LightKindTable::computeTypeMask( LightAbility::Lit ) );
-    SW_EXPECT_EQUAL( threeD, LightKindTable::computeTypeMask( LightAbility::Punctual ) );
-    SW_EXPECT_EQUAL( threeD, LightKindTable::computeTypeMask( LightAbility::ProbeBake ) );
-    SW_EXPECT_EQUAL( threeD, LightKindTable::computeTypeMask( LightAbility::RealtimeProbe ) );
-    SW_EXPECT_EQUAL( Util::kPoint | Util::kSpot, LightKindTable::computeTypeMask( LightAbility::VolumetricFog ) );
-    SW_EXPECT_EQUAL( Util::kPoint | Util::kSpot, LightKindTable::computeTypeMask( LightAbility::LocalShadow ) );
-    SW_EXPECT_EQUAL( threeD, LightKindTable::computeTypeMask( LightAbility::ContactShadow ) );
-    SW_EXPECT_EQUAL( threeD, LightKindTable::computeTypeMask( LightAbility::LensFlare ) );
-    SW_EXPECT_EQUAL( Util::kRect, LightKindTable::computeTypeMask( LightAbility::AreaLTC ) ); // 손 거르기는 `== RECT` 였다(collectSceneLights 의 LTC 표 자리)
+    SW_EXPECT_EQUAL( threeD | Util::kRect, LightKindTable::computeTypeMask( LightFeatureFlags::Lit ) );
+    SW_EXPECT_EQUAL( threeD, LightKindTable::computeTypeMask( LightFeatureFlags::Punctual ) );
+    SW_EXPECT_EQUAL( threeD, LightKindTable::computeTypeMask( LightFeatureFlags::ProbeBake ) );
+    SW_EXPECT_EQUAL( threeD, LightKindTable::computeTypeMask( LightFeatureFlags::RealtimeProbe ) );
+    SW_EXPECT_EQUAL( Util::kPoint | Util::kSpot, LightKindTable::computeTypeMask( LightFeatureFlags::VolumetricFog ) );
+    SW_EXPECT_EQUAL( Util::kPoint | Util::kSpot, LightKindTable::computeTypeMask( LightFeatureFlags::LocalShadow ) );
+    SW_EXPECT_EQUAL( threeD, LightKindTable::computeTypeMask( LightFeatureFlags::ContactShadow ) );
+    SW_EXPECT_EQUAL( threeD, LightKindTable::computeTypeMask( LightFeatureFlags::LensFlare ) );
+    SW_EXPECT_EQUAL( Util::kRect, LightKindTable::computeTypeMask( LightFeatureFlags::AreaLTC ) ); // 손 거르기는 `== RECT` 였다(collectSceneLights 의 LTC 표 자리)
 }
 
 /**
@@ -63,7 +63,7 @@ SW_TEST_CASE( LightKindTableTest, ExistingKindsKeepTheirFormerFilters )
  */
 SW_TEST_CASE( LightKindTableTest, ExtensionElementLayoutAndKinds )
 {
-    SW_EXPECT_EQUAL( LightKindTable::computeTypeMask( LightAbility::Lit ), LightKindTable::computeTypeMask( LightAbility::Extension ) );
+    SW_EXPECT_EQUAL( LightKindTable::computeTypeMask( LightFeatureFlags::Lit ), LightKindTable::computeTypeMask( LightFeatureFlags::Extension ) );
     SW_EXPECT_TRUE( GPULightExtension{}.isDefault() );
 
     GPULightExtension extension{};
@@ -99,17 +99,17 @@ SW_TEST_CASE( LightKindTableTest, ExtensionElementLayoutAndKinds )
  */
 SW_TEST_CASE( LightKindTableTest, RectLightIsLitWithItsLTCTableOnly )
 {
-    SW_EXPECT_EQUAL( LightKindTable::bit( LightAbility::Lit ) | LightKindTable::bit( LightAbility::AreaLTC ) | LightKindTable::bit( LightAbility::Extension ), LightKindTable::kArrAbilityBits[LightKind::Rect] );
-    SW_EXPECT_FALSE( LightKindTable::hasAbility( shaderslot::kLightTypePoint, LightAbility::AreaLTC ) );
-    SW_EXPECT_FALSE( LightKindTable::hasAbility( shaderslot::kLightTypeSpot, LightAbility::AreaLTC ) );
-    SW_EXPECT_FALSE( LightKindTable::hasAbility( LightKind::Rect, LightAbility::Punctual ) );
-    SW_EXPECT_FALSE( LightKindTable::hasAbility( shaderslot::kLightTypeRect, LightAbility::LocalShadow ) );
+    SW_EXPECT_EQUAL( LightKindTable::makeFeatureBit( LightFeatureFlags::Lit ) | LightKindTable::makeFeatureBit( LightFeatureFlags::AreaLTC ) | LightKindTable::makeFeatureBit( LightFeatureFlags::Extension ), LightKindTable::kArrFeatureBits[LightKind::Rect] );
+    SW_EXPECT_FALSE( LightKindTable::hasFeature( shaderslot::kLightTypePoint, LightFeatureFlags::AreaLTC ) );
+    SW_EXPECT_FALSE( LightKindTable::hasFeature( shaderslot::kLightTypeSpot, LightFeatureFlags::AreaLTC ) );
+    SW_EXPECT_FALSE( LightKindTable::hasFeature( LightKind::Rect, LightFeatureFlags::Punctual ) );
+    SW_EXPECT_FALSE( LightKindTable::hasFeature( shaderslot::kLightTypeRect, LightFeatureFlags::LocalShadow ) );
 }
 
 /** @brief [LightKindTableTest] IES 프로필과 3D 쿠키는 점광 · 스폿만 받는다(방향광 · 면광원은 곱할 자리가 없다) */
 SW_TEST_CASE( LightKindTableTest, LightProfileIsPointAndSpotOnly )
 {
-    SW_EXPECT_EQUAL( EnumUtil::bit<uint32>( LightKind::Point ) | EnumUtil::bit<uint32>( LightKind::Spot ), LightKindTable::computeTypeMask( LightAbility::LightProfile ) );
+    SW_EXPECT_EQUAL( EnumUtil::bit<uint32>( LightKind::Point ) | EnumUtil::bit<uint32>( LightKind::Spot ), LightKindTable::computeTypeMask( LightFeatureFlags::LightProfile ) );
 }
 
 /** @brief [LightKindTableTest] 빛 종류가 아닌 원소(프로브 · 2D 그림자 토막 · 자유 모양의 변)는 GPU 종류 값으로 물어도 어느 처리도 받지 않는다 */
@@ -118,9 +118,9 @@ SW_TEST_CASE( LightKindTableTest, NonLightElementsHaveNoAbility )
     for ( const uint32 elementType :
           { shaderslot::kLightTypeShadow2D, shaderslot::kLightTypeProbeVolume, shaderslot::kLightTypeReflectionProbe, shaderslot::kLightTypeFreeform2DEdge, shaderslot::kLightTypeExtension } )
     {
-        for ( const LightAbility ability : EnumRange<LightAbility>{} )
+        for ( const LightFeatureFlags ability : EnumRange<LightFeatureFlags>{} )
         {
-            SW_EXPECT_FALSE( LightKindTable::hasAbility( elementType, ability ) );
+            SW_EXPECT_FALSE( LightKindTable::hasFeature( elementType, ability ) );
         }
     }
 }

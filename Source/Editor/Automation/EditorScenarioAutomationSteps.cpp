@@ -63,7 +63,7 @@ namespace sw::editor
             void                  resetToFreshEditor() override { _pRequestedStep = nullptr; } // 앞 시나리오의 단계는 이미 사라졌다
         };
 
-        struct EditorScenarioStepsInternal
+        struct EditorScenarioAutomationStepsInternal
         {
             /** @brief `EditorExpectDockLayout` 의 도크 노드 최소 변(px) 기본값입니다. 이보다 좁은 노드는 탭 글자도 담지 못합니다. */
             static constexpr float32 kDefaultMinDockNodeSide = 24.0f;
@@ -79,7 +79,7 @@ namespace sw::editor
              */
             [[nodiscard]] static expected<void> prepareMarks( IAutomationStepContext& /*runner*/, const AutomationStep& /*step*/ )
             {
-                if ( EditorAutomationMarks::setEnabled( true ) )
+                if ( EditorAutomationTags::setEnabled( true ) )
                     return {};
                 return unexpected( Error{ ErrorKind::Unsupported, "needs the editor (no editor context to record widget marks - run with -EnableEditor)" } );
             }
@@ -101,17 +101,17 @@ namespace sw::editor
             }
 
             /** @brief "그런 레이블의 위젯이 없다" 실패를 남깁니다. @p pDetail 은 뒤에 붙일 글(없으면 nullptr)입니다. 레이블을 찾는 단계가 모두 같은 문장을 쓴다. */
-            static void recordMissingMark( IAutomationStepContext& runner, const AutomationStep& step, string_view mark, const utf8* pDetail = nullptr )
+            static void recordMissingTag( IAutomationStepContext& runner, const AutomationStep& step, string_view mark, const utf8* pDetail = nullptr )
             {
                 runner.recordFailureFormat( step, "no editor widget is marked '%#' (was it drawn in the last frame?)%#", mark, pDetail != nullptr ? pDetail : "" );
             }
 
             /** @brief 레이블 @p mark 를 찾아 @p outFound 에 담습니다. 없으면 실패를 남기고 false 입니다. */
-            [[nodiscard]] static bool tryFindMark( IAutomationStepContext& runner, const AutomationStep& step, const string& mark, EditorAutomationMark& outFound )
+            [[nodiscard]] static bool tryGetTag( IAutomationStepContext& runner, const AutomationStep& step, const string& mark, EditorAutomationTag& outFound )
             {
-                if ( EditorAutomationMarks::find( mark, outFound ) )
+                if ( EditorAutomationTags::find( mark, outFound ) )
                     return true;
-                recordMissingMark( runner, step, mark );
+                recordMissingTag( runner, step, mark );
                 return false;
             }
 
@@ -121,8 +121,8 @@ namespace sw::editor
              */
             static bool reportClippedMark( IAutomationStepContext& runner, const AutomationStep& step, const string& mark )
             {
-                EditorAutomationMark found{};
-                if ( EditorAutomationMarks::find( mark, found ) == false || found._bClipped == false )
+                EditorAutomationTag found{};
+                if ( EditorAutomationTags::find( mark, found ) == false || found._bClipped == false )
                     return false;
                 runner.recordFailureFormat( step, "editor widget '%#' is still outside the visible area of its window after scrolling it into view (a collapsed header or a non-scrolling window hides it)", mark );
                 return true;
@@ -135,21 +135,21 @@ namespace sw::editor
              */
             static bool reportUnreachableMark( IAutomationStepContext& runner, const AutomationStep& step, const string& mark, const float2& anchor )
             {
-                string              coverName;
-                const EditorMarkHit hit = EditorAutomationInput::hoverMark( mark, anchor, coverName );
-                if ( hit == EditorMarkHit::Reachable )
+                string             coverName;
+                const EditorTagHit hit = EditorAutomationInput::hoverMark( mark, anchor, coverName );
+                if ( hit == EditorTagHit::Reachable )
                     return false;
                 EditorAutomationInput::releaseMouseHold();
-                if ( hit == EditorMarkHit::Missing )
-                    recordMissingMark( runner, step, mark );
-                else if ( hit == EditorMarkHit::Covered )
+                if ( hit == EditorTagHit::Missing )
+                    recordMissingTag( runner, step, mark );
+                else if ( hit == EditorTagHit::Covered )
                     runner.recordFailureFormat( step, "editor widget '%#' is covered by window '%#' at the press point - the press would go there (move the camera/target or the overlay)", mark, coverName );
                 else
                     runner.recordFailureFormat( step, "the pointer has not reached editor widget '%#' yet (it kept moving) - not pressing at a stale point", mark );
                 return true;
             }
 
-            /** @brief 입력 단계가 대상이 자리 잡기를 기다리는 최대 프레임 수입니다. 넘기면 시나리오가 `WaitTimeout` 으로 끝난다(`holdInputTarget`). */
+            /** @brief 입력 단계가 대상이 자리 잡기를 기다리는 최대 프레임 수입니다. 넘기면 시나리오가 `WaitTimeout` 으로 끝난다(`waitForInputTarget`). */
             static constexpr uint32 kStabilityWaitFrames = 60;
 
             /**
@@ -159,37 +159,37 @@ namespace sw::editor
              * @param target 반복 실패 차단의 열쇠 꼬리(레이블 이름 · 받을 곳) — 열쇠는 `<단계 종류> <target>` 이다
              */
             template <typename TDescribe>
-            static AutomationStepHold holdInputTargetDescribed( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input, bool bReady, TDescribe&& describe,
-                                                                string_view target )
+            static AutomationStepReadiness waitForInputTargetDescribed( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input, bool bReady, TDescribe&& describe,
+                                                                        string_view target )
             {
                 // 까닭 글은 실행기가 글을 쓸 차례(`isWaitingForDue`)와 시한 실패 문구가 쓸 때만 짓는다 - 나머지 프레임은 앞 글이 남는다.
                 fixed_string<constant::buffer::kMax256> buffer;
-                const AutomationStepHold                hold = runner.holdUntilReady( step, input, bReady, kStabilityWaitFrames, runner.isWaitingForDue() ? describe( buffer ) : string_view{} );
-                if ( hold != AutomationStepHold::Run || bReady )
+                const AutomationStepReadiness           hold = runner.waitUntilReady( step, input, bReady, kStabilityWaitFrames, runner.isWaitingForDue() ? describe( buffer ) : string_view{} );
+                if ( hold != AutomationStepReadiness::Run || bReady )
                     return hold;
                 runner.giveUpAfterFrames( step, AutomationFailureKind::WaitTimeout, target, kStabilityWaitFrames, describe( buffer ) );
-                return AutomationStepHold::Skip;
+                return AutomationStepReadiness::Skip;
             }
 
-            /** @brief 고정 글을 까닭으로 쓰는 `holdInputTargetDescribed` 입니다. */
-            static AutomationStepHold holdInputTarget( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input, bool bReady, string_view waitingFor,
-                                                       string_view target )
+            /** @brief 고정 글을 까닭으로 쓰는 `waitForInputTargetDescribed` 입니다. */
+            static AutomationStepReadiness waitForInputTarget( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input, bool bReady, string_view waitingFor,
+                                                               string_view target )
             {
-                return holdInputTargetDescribed( runner, step, input, bReady, [waitingFor]( fixed_string<constant::buffer::kMax256>& )
+                return waitForInputTargetDescribed( runner, step, input, bReady, [waitingFor]( fixed_string<constant::buffer::kMax256>& )
                 { return waitingFor; }, target );
             }
 
             /** @brief 레이블 @p mark 가 그려졌는지 · 자리 잡았는지 봅니다. 잘려 있으면 그 창을 스크롤해 보이게 하고 자리 잡지 않은 것으로 센다. 빈 글(적지 않은 칸)은 둘 다 참입니다. */
-            static void updateMarkState( const string& mark, bool& inoutDrawn, bool& inoutStable )
+            static void updateMarkState( const string& mark, bool& inoutbDrawn, bool& inoutbStable )
             {
                 if ( mark.empty() )
                     return;
-                EditorAutomationMark found{};
-                const bool           bDrawn = EditorAutomationMarks::find( mark, found );
+                EditorAutomationTag found{};
+                const bool          bDrawn = EditorAutomationTags::find( mark, found );
                 if ( bDrawn && found._bClipped )
-                    EditorAutomationMarks::requestScrollIntoView( mark );
-                inoutDrawn  = inoutDrawn && bDrawn;
-                inoutStable = inoutStable && bDrawn && found.isStable() && found._bClipped == false;
+                    EditorAutomationTags::requestScrollIntoView( mark );
+                inoutbDrawn  = inoutbDrawn && bDrawn;
+                inoutbStable = inoutbStable && bDrawn && found.isStable() && found._bClipped == false;
             }
 
             /** @brief 누른 채 둔 버튼 · 키를 놓는 단계(`state="Up"`)나 호버를 푸는 단계(`release`)면 true 입니다 — 기다리면 누른 시간이 길어진다(뷰포트 비행이 더 간다). */
@@ -206,15 +206,15 @@ namespace sw::editor
              *          끌기는 `toMark` 도 자리 잡기를 기다린다(클릭에는 그 속성이 없어 빈칸이다).
              */
             template <typename TParams>
-            static AutomationStepHold holdUntilHoverReady( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
+            static AutomationStepReadiness waitUntilHoverReady( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
                 // 기록을 쓰는 단계가 직접 다시 켠다. 백엔드 교체 · 모듈 리로드가 에디터 범위를 새로 만들면 새 저장소는 꺼져 있고, 시나리오 준비는 한 번뿐이라 다시 오지 않는다.
                 // 켤 범위가 없으면 단계가 돌며 실패를 적는다. 호버 풀기 · 누른 것 놓기는 누를 곳이 없어 기다리지 않는다.
-                if ( EditorAutomationMarks::setEnabled( true ) == false )
-                    return AutomationStepHold::Run;
+                if ( EditorAutomationTags::setEnabled( true ) == false )
+                    return AutomationStepReadiness::Run;
                 const TParams& params = readHeldProperties<TParams>( runner, step ); // 프레임마다 다시 풀지 않는다 — 참조는 이 함수가 돌아올 때까지 산다
                 if ( isRelease( params ) )
-                    return runner.holdUntilReady( step, input, true, 0, {} ); // 바로 놓는다 — 맡긴 속성 상태도 함께 걷힌다
+                    return runner.waitUntilReady( step, input, true, 0, {} ); // 바로 놓는다 — 맡긴 속성 상태도 함께 걷힌다
                 bool bDrawn  = true;
                 bool bStable = true;
                 updateMarkState( params._mark, bDrawn, bStable );
@@ -222,15 +222,15 @@ namespace sw::editor
                     updateMarkState( params._toMark, bDrawn, bStable );
                 const bool bInputFlushed = EditorAutomationInput::hasPendingEvents() == false;
                 // 플랫폼이 다음 프레임에 실제 커서를 다시 넣으므로 옮기기 한 번으로는 머물지 않는다 - 입구가 프레임마다 붙잡는다. 단계가 놓는다.
-                string              coverName;
-                const EditorMarkHit hit      = EditorAutomationInput::hoverMark( params._mark, params._anchor, coverName );
-                const bool          bReady   = bStable && bInputFlushed && hit != EditorMarkHit::Pending && hit != EditorMarkHit::Missing;
-                const auto          describe = [&]( fixed_string<constant::buffer::kMax256>& waitingFor )
+                string             coverName;
+                const EditorTagHit hit      = EditorAutomationInput::hoverMark( params._mark, params._anchor, coverName );
+                const bool         bReady   = bStable && bInputFlushed && hit != EditorTagHit::Pending && hit != EditorTagHit::Missing;
+                const auto         describe = [&]( fixed_string<constant::buffer::kMax256>& waitingFor )
                 {
                     formatTruncated( waitingFor, "the pointer to reach editor widget '%#%#", params._mark, bDrawn ? "' and it to settle" : "' (not drawn yet)" );
                     return waitingFor.view();
                 };
-                return holdInputTargetDescribed( runner, step, input, bReady, describe, params._mark );
+                return waitForInputTargetDescribed( runner, step, input, bReady, describe, params._mark );
             }
 
             /** @brief `EditorWaitStable` 가 붙잡은 동안의 상태입니다(`EditorStabilityWait` — 자체 테스트의 정지 대기와 같은 재료 · 판정). */
@@ -244,10 +244,10 @@ namespace sw::editor
              * @details 고정 프레임 수 대신 정지 상태에서 판정한다. 배경 일(시계 잡기 조건)은 실행기가 단계 전에 이미 붙잡는다. 할 일 없이 화면이 계속 움직이면
              *          `WaitStalled` 로 시나리오를 끝내 뒤 단계가 같은 상태를 다시 기다리지 않게 한다.
              */
-            static AutomationStepHold holdUntilScreenStable( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
+            static AutomationStepReadiness waitUntilScreenStable( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
-                if ( EditorAutomationMarks::setEnabled( true ) == false )
-                    return AutomationStepHold::Run; // 에디터 범위가 없다 — 준비가 이미 막았다
+                if ( EditorAutomationTags::setEnabled( true ) == false )
+                    return AutomationStepReadiness::Run; // 에디터 범위가 없다 — 준비가 이미 막았다
                 StabilityWaitState* pState = static_cast<StabilityWaitState*>( runner.findHeldStepState( step ) );
                 if ( pState == nullptr )
                     pState = static_cast<StabilityWaitState*>( &runner.setHeldStepState( step, make_unique<StabilityWaitState>() ) );
@@ -257,27 +257,27 @@ namespace sw::editor
                     // 포기는 상태를 지운다 — 까닭을 먼저 복사해 넘긴다.
                     const string reason = pState->_wait.describeOscillation();
                     runner.giveUpWait( step, AutomationFailureKind::WaitStalled, ScreenStabilityState::kConditionName, reason );
-                    return AutomationStepHold::Skip;
+                    return AutomationStepReadiness::Skip;
                 }
                 // 진행 중인 일에는 시한이 없다(`ScreenStabilityState`) — 끝나지 않으면 시나리오 벽시계 상한이 까닭과 함께 잡는다.
                 // Run 이면 실행기가 상태를 지운다 — 까닭을 먼저 복사해 넘긴다.
                 // 까닭 글은 실행기가 글을 쓸 차례(`isWaitingForDue`)에만 짓는다 - 나머지 프레임은 앞 글이 남는다.
                 const string waitingFor = runner.isWaitingForDue() ? pState->_wait.describeWait() : string{};
-                return runner.holdUntilReady( step, input, readiness.isWaiting() == false, std::numeric_limits<uint32>::max(), waitingFor );
+                return runner.waitUntilReady( step, input, readiness.isWaiting() == false, std::numeric_limits<uint32>::max(), waitingFor );
             }
 
             /**
              * @brief 키 · 글 단계는 받을 곳(키보드 초점)이 두 프레임 연속 같고 앞 단계의 입력이 다 들어갈 때까지 시나리오 시계를 붙잡습니다(최대 `kStabilityWaitFrames`).
              * @details 클릭한 입력 칸이나 팝업이 초점을 잡을 때까지 기다린다. 놓기(`state="Up"`)는 기다리지 않는다.
              */
-            static AutomationStepHold holdUntilKeyboardStable( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
+            static AutomationStepReadiness waitUntilKeyboardStable( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
-                if ( EditorAutomationMarks::setEnabled( true ) == false )
-                    return AutomationStepHold::Run;
+                if ( EditorAutomationTags::setEnabled( true ) == false )
+                    return AutomationStepReadiness::Run;
                 if ( isRelease( readHeldProperties<EditorKeyParams>( runner, step ) ) )
-                    return runner.holdUntilReady( step, input, true, 0, {} );
+                    return runner.waitUntilReady( step, input, true, 0, {} );
                 const bool bReady = EditorAutomationInput::hasPendingEvents() == false && EditorAutomationInput::isKeyboardTargetStable();
-                return holdInputTarget( runner, step, input, bReady, "the keyboard focus to settle (no pending input)", "KeyboardFocus" );
+                return waitForInputTarget( runner, step, input, bReady, "the keyboard focus to settle (no pending input)", "KeyboardFocus" );
             }
 
             /**
@@ -285,12 +285,12 @@ namespace sw::editor
              * @details ImGui 는 활성 입력 칸이 없는 프레임의 글자를 버린다. 앞 단계(핀 놓기 · 우클릭)가 연 팝업은 입력이 끝난 뒤 몇 프레임 지나서야 열려,
              *          기다리지 않으면 글자가 조용히 사라지고 다음 Enter 가 거르지 않은 맨 위 줄을 고른다. Playwright 의 "입력 가능할 때까지" 와 같은 자리다.
              */
-            static AutomationStepHold holdUntilTextTarget( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
+            static AutomationStepReadiness waitUntilTextTarget( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
-                if ( EditorAutomationMarks::setEnabled( true ) == false )
-                    return AutomationStepHold::Run;
+                if ( EditorAutomationTags::setEnabled( true ) == false )
+                    return AutomationStepReadiness::Run;
                 const bool bReady = EditorAutomationInput::hasPendingEvents() == false && EditorAutomationInput::isKeyboardTargetStable() && ImGui::GetIO().WantTextInput;
-                return holdInputTarget( runner, step, input, bReady, "a text field to take the keyboard focus (no pending input - the text would be lost)", "TextField" );
+                return waitForInputTarget( runner, step, input, bReady, "a text field to take the keyboard focus (no pending input - the text would be lost)", "TextField" );
             }
 
             /** @brief 레이블 가운데(또는 `anchor` 위치)로 마우스를 옮기고 누른 뒤 뗍니다. ImGui 입력 큐가 누름과 뗌을 프레임에 나눠 넣습니다. 레이블이 없으면 실패를 기록합니다. */
@@ -311,8 +311,8 @@ namespace sw::editor
                 // state="Down" 은 누른 채로 두고(드래그, 뷰포트 비행), state="Up" 은 그 버튼을 놓는다. 그 사이 프레임에 다른 단계(키를 누른 채)를 넣을 수 있다.
                 if ( state == PressState::Up )
                 {
-                    if ( EditorAutomationInput::releaseMark( mark, anchor, button ) == false )
-                        recordMissingMark( runner, step, mark, " - released where the pointer was" );
+                    if ( EditorAutomationInput::releaseTag( mark, anchor, button ) == false )
+                        recordMissingTag( runner, step, mark, " - released where the pointer was" );
                     EditorAutomationInput::releaseMouseHold();
                     return true;
                 }
@@ -331,7 +331,7 @@ namespace sw::editor
                     return true;
                 EditorAutomationInput::waitNextFrame();
                 // 누른 뒤 위젯이 사라졌으면(닫힌 팝업) 그 자리에서 놓는다 — 그래도 놓아야 버튼이 눌린 채로 남지 않는다.
-                if ( EditorAutomationInput::releaseMark( mark, anchor, button ) == false )
+                if ( EditorAutomationInput::releaseTag( mark, anchor, button ) == false )
                     SW_LOG_INFO_ID( "EditorScenarioSteps.EditorWidgetGoneWhen", "[Scenario] editor widget '%#' was gone when the click released", mark.c_str() );
                 if ( params._count == 2 )
                 {
@@ -339,7 +339,7 @@ namespace sw::editor
                     EditorAutomationInput::waitNextFrame();
                     (void)EditorAutomationInput::pressMark( mark, anchor, button, coverName );
                     EditorAutomationInput::waitNextFrame();
-                    (void)EditorAutomationInput::releaseMark( mark, anchor, button );
+                    (void)EditorAutomationInput::releaseTag( mark, anchor, button );
                 }
                 for ( const int32 modifier : listModifier )
                 {
@@ -355,8 +355,8 @@ namespace sw::editor
             static bool runDropFiles( IAutomationStepContext& runner, const AutomationStep& step )
             {
                 const EditorDropFilesParams params = step.readValidatedProperties<EditorDropFilesParams>();
-                EditorAutomationMark        found{};
-                if ( tryFindMark( runner, step, params._mark, found ) == false )
+                EditorAutomationTag         found{};
+                if ( tryGetTag( runner, step, params._mark, found ) == false )
                     return true;
                 vector<string> listPath;
                 for ( const string_view token : StringUtil::split( params._files, ";", StringUtil::kSplitDropEmpty ) )
@@ -377,8 +377,8 @@ namespace sw::editor
             {
                 const EditorDragParams params = step.readValidatedProperties<EditorDragParams>();
                 const string&          mark   = params._mark;
-                EditorAutomationMark   found{};
-                if ( tryFindMark( runner, step, mark, found ) == false )
+                EditorAutomationTag    found{};
+                if ( tryGetTag( runner, step, mark, found ) == false )
                     return true;
                 if ( reportClippedMark( runner, step, mark ) || reportUnreachableMark( runner, step, mark, params._anchor ) )
                     return true;
@@ -394,8 +394,8 @@ namespace sw::editor
                 // `toMark` 는 끝을 다른 위젯의 가운데로 잡는다 — 끌어 놓기(Hierarchy 행을 다른 행에, 에셋을 슬롯에)의 받는 쪽을 픽셀 거리로 세지 않는다.
                 if ( params._toMark.empty() == false )
                 {
-                    EditorAutomationMark target{};
-                    if ( tryFindMark( runner, step, params._toMark, target ) == false )
+                    EditorAutomationTag target{};
+                    if ( tryGetTag( runner, step, params._toMark, target ) == false )
                         return true;
                     deltaX = static_cast<float64>( ( target._min._x + target._max._x ) * 0.5f - start._x );
                     deltaY = static_cast<float64>( ( target._min._y + target._max._y ) * 0.5f - start._y );
@@ -649,15 +649,15 @@ namespace sw::editor
              * @brief 첫 차례에 실행을 청하고, 실행이 끝날 때까지 시나리오 시계를 붙잡습니다. 청할 수 없으면 돌려 실패를 적게 합니다.
              * @details 실행의 길이는 테스트 수 · Debug 에 달려 시한이 없다(`UINT32_MAX`) — 끝나지 않으면 벽시계 상한이 지금 테스트 · 단계와 함께 잡는다.
              */
-            static AutomationStepHold holdUntilSelfTestsEnd( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
+            static AutomationStepReadiness waitUntilSelfTestsEnd( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
                 EditorSelfTestStepSubsystem* const pState = findSubsystem<EditorSelfTestStepSubsystem>();
                 if ( pState == nullptr )
-                    return AutomationStepHold::Run; // 에디터 범위가 없다 - 단계가 결과 없음으로 진다
+                    return AutomationStepReadiness::Run; // 에디터 범위가 없다 - 단계가 결과 없음으로 진다
                 if ( pState->_pRequestedStep != &step )
                 {
                     if ( EditorSelfTestRunner::requestRun( getSelfTestFilter( step ) ) == false )
-                        return AutomationStepHold::Run; // 에디터가 없거나 다른 실행(Test Runner 창)이 돈다 - 단계가 결과 없음으로 진다
+                        return AutomationStepReadiness::Run; // 에디터가 없거나 다른 실행(Test Runner 창)이 돈다 - 단계가 결과 없음으로 진다
                     pState->_pRequestedStep = &step;
                 }
                 const bool bReady = EditorSelfTestRunner::isRunning() == false;
@@ -670,7 +670,7 @@ namespace sw::editor
                     waitingFor += EditorSelfTestRunner::describeProgress();
                     waitingFor += ")";
                 }
-                return runner.holdUntilReady( step, input, bReady, std::numeric_limits<uint32>::max(), waitingFor );
+                return runner.waitUntilReady( step, input, bReady, std::numeric_limits<uint32>::max(), waitingFor );
             }
 
             static bool runSelfTest( IAutomationStepContext& runner, const AutomationStep& step )
@@ -697,15 +697,15 @@ namespace sw::editor
 
     SW_EDITOR_SUBSYSTEM( EditorSelfTestStepSubsystem, EditorSelfTestStepSubsystem::kSubsystemOrder );
 
-    SW_AUTOMATION_STEP( editorClick, "EditorClick", &EditorScenarioStepsInternal::runClick, AutomationStepSchema::of<EditorClickParams>( &EditorScenarioStepValidation::validateClick ), AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilHoverReady<EditorClickParams> ), Render );
-    SW_AUTOMATION_STEP( editorDrag, "EditorDrag", &EditorScenarioStepsInternal::runDrag, AutomationStepSchema::of<EditorDragParams>( &EditorScenarioStepValidation::validateDrag ), AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilHoverReady<EditorDragParams> ), Render );
-    SW_AUTOMATION_STEP( editorDropFiles, "EditorDropFiles", &EditorScenarioStepsInternal::runDropFiles, AutomationStepSchema::of<EditorDropFilesParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ), Render );
-    SW_AUTOMATION_STEP( editorHover, "EditorHover", &EditorScenarioStepsInternal::runHover, AutomationStepSchema::of<EditorHoverParams>( &EditorScenarioStepValidation::validateHover ), AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilHoverReady<EditorHoverParams> ), Render );
-    SW_AUTOMATION_STEP( editorText, "EditorText", &EditorScenarioStepsInternal::runText, AutomationStepSchema::of<EditorTextParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilTextTarget ), Simulation );
-    SW_AUTOMATION_STEP( editorKey, "EditorKey", &EditorScenarioStepsInternal::runKey, AutomationStepSchema::of<EditorKeyParams>( &EditorScenarioStepValidation::validateKey ), AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareKey ).withHold( &EditorScenarioStepsInternal::holdUntilKeyboardStable ), Simulation );
-    SW_AUTOMATION_STEP( editorExpectObject, "EditorExpectObject", &EditorScenarioStepsInternal::runExpectObject, AutomationStepSchema::of<EditorExpectObjectParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareExpectObject ), Simulation );
-    SW_AUTOMATION_STEP( editorExpectDockLayout, "EditorExpectDockLayout", &EditorScenarioStepsInternal::runDockLayout, AutomationStepSchema::of<EditorDockLayoutParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ), Simulation );
-    SW_AUTOMATION_STEP( editorWaitStable, "EditorWaitStable", nullptr, AutomationStepSchema::of<EditorNoParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilScreenStable ), Render );
-    SW_AUTOMATION_STEP( editorSelfTest, "EditorSelfTest", &EditorScenarioStepsInternal::runSelfTest, AutomationStepSchema::of<EditorSelfTestParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilSelfTestsEnd ), Simulation );
+    SW_AUTOMATION_STEP( editorClick, "EditorClick", &EditorScenarioAutomationStepsInternal::runClick, AutomationStepSchema::of<EditorClickParams>( &EditorScenarioStepValidation::validateClick ), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ).withStepReadiness( &EditorScenarioAutomationStepsInternal::waitUntilHoverReady<EditorClickParams> ), Render );
+    SW_AUTOMATION_STEP( editorDrag, "EditorDrag", &EditorScenarioAutomationStepsInternal::runDrag, AutomationStepSchema::of<EditorDragParams>( &EditorScenarioStepValidation::validateDrag ), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ).withStepReadiness( &EditorScenarioAutomationStepsInternal::waitUntilHoverReady<EditorDragParams> ), Render );
+    SW_AUTOMATION_STEP( editorDropFiles, "EditorDropFiles", &EditorScenarioAutomationStepsInternal::runDropFiles, AutomationStepSchema::of<EditorDropFilesParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ), Render );
+    SW_AUTOMATION_STEP( editorHover, "EditorHover", &EditorScenarioAutomationStepsInternal::runHover, AutomationStepSchema::of<EditorHoverParams>( &EditorScenarioStepValidation::validateHover ), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ).withStepReadiness( &EditorScenarioAutomationStepsInternal::waitUntilHoverReady<EditorHoverParams> ), Render );
+    SW_AUTOMATION_STEP( editorText, "EditorText", &EditorScenarioAutomationStepsInternal::runText, AutomationStepSchema::of<EditorTextParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ).withStepReadiness( &EditorScenarioAutomationStepsInternal::waitUntilTextTarget ), Simulation );
+    SW_AUTOMATION_STEP( editorKey, "EditorKey", &EditorScenarioAutomationStepsInternal::runKey, AutomationStepSchema::of<EditorKeyParams>( &EditorScenarioStepValidation::validateKey ), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareKey ).withStepReadiness( &EditorScenarioAutomationStepsInternal::waitUntilKeyboardStable ), Simulation );
+    SW_AUTOMATION_STEP( editorExpectObject, "EditorExpectObject", &EditorScenarioAutomationStepsInternal::runExpectObject, AutomationStepSchema::of<EditorExpectObjectParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareExpectObject ), Simulation );
+    SW_AUTOMATION_STEP( editorExpectDockLayout, "EditorExpectDockLayout", &EditorScenarioAutomationStepsInternal::runDockLayout, AutomationStepSchema::of<EditorDockLayoutParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ), Simulation );
+    SW_AUTOMATION_STEP( editorWaitStable, "EditorWaitStable", nullptr, AutomationStepSchema::of<EditorNoParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ).withStepReadiness( &EditorScenarioAutomationStepsInternal::waitUntilScreenStable ), Render );
+    SW_AUTOMATION_STEP( editorSelfTest, "EditorSelfTest", &EditorScenarioAutomationStepsInternal::runSelfTest, AutomationStepSchema::of<EditorSelfTestParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ).withStepReadiness( &EditorScenarioAutomationStepsInternal::waitUntilSelfTestsEnd ), Simulation );
 
 } // namespace sw::editor

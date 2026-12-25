@@ -47,7 +47,7 @@ SW_TEST_CASE( Physics2DLinkTest, TraversalTurnsTheVelocity )
     manager.traverseLink( *pCrate, link );
     manager.update( kFrame );
 
-    const float3 expected = link.mapDirection( float3{ before._x, before._y, 0.0f } );
+    const float3 expected = link.transformDirection( float3{ before._x, before._y, 0.0f } );
     SW_EXPECT_NEAR( expected._x, pBody->getLinearVelocity()._x, 0.2f );
     SW_EXPECT_NEAR( expected._y, pBody->getLinearVelocity()._y, 0.2f );
 }
@@ -96,7 +96,7 @@ SW_TEST_CASE( Physics2DLinkTest, CharacterFallTurnsSideways )
     manager.update( kFrame );
     manager.update( kFrame );
 
-    const float3 expected = link.mapDirection( float3{ before._x, before._y, 0.0f } );
+    const float3 expected = link.transformDirection( float3{ before._x, before._y, 0.0f } );
     SW_EXPECT_NEAR( expected._x, pCharacter->getVelocity()._x, 0.5f );
 }
 

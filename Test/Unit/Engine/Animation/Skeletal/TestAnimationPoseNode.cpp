@@ -613,12 +613,12 @@ SW_TEST_CASE( AnimationPoseNodeTest, SkeletalMeshGivesTheMirrorBoneMap )
     SkeletalMeshComponent* pMesh = pObject->addComponent<SkeletalMeshComponent>();
     SW_REQUIRE_NOT_NULL( pMesh );
     pMesh->setSkeleton( make_shared<Skeleton>( Util::makeArmSkeleton() ) );
-    SW_EXPECT_NULL( pMesh->findMirroredBones() ); // 표 없음
+    SW_EXPECT_NULL( pMesh->getOrCreateMirroredBones() ); // 표 없음
 
     shared_ptr<SkeletonMirrorTable> table = make_shared<SkeletonMirrorTable>();
     SW_REQUIRE_TRUE( table->loadFromDetachedText( Util::kArmMirrorTable, "arms" ) );
     SkeletalMeshMirrorTestAccess::setMirrorTable( *pMesh, table );
-    const vector<uint32>* pMirrored = pMesh->findMirroredBones();
+    const vector<uint32>* pMirrored = pMesh->getOrCreateMirroredBones();
     SW_REQUIRE_NOT_NULL( pMirrored );
     SW_EXPECT_EQUAL( 2u, ( *pMirrored )[1] );
     SW_EXPECT_EQUAL( 1u, ( *pMirrored )[2] );
@@ -626,8 +626,8 @@ SW_TEST_CASE( AnimationPoseNodeTest, SkeletalMeshGivesTheMirrorBoneMap )
     // 다른 스켈레톤(짝 본이 없다)으로 바꾸면 다시 만들다 오류 — 한 번만 알리고 없음이다.
     pMesh->setSkeleton( make_shared<Skeleton>( test::makeChainSkeleton( 2u ) ) );
     SW_EXPECT_LOG( "SkeletonMirrorTable.UnknownBone" );
-    SW_EXPECT_NULL( pMesh->findMirroredBones() );
-    SW_EXPECT_NULL( pMesh->findMirroredBones() );
+    SW_EXPECT_NULL( pMesh->getOrCreateMirroredBones() );
+    SW_EXPECT_NULL( pMesh->getOrCreateMirroredBones() );
 }
 
 /**

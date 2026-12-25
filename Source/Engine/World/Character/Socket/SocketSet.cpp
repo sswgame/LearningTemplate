@@ -57,12 +57,12 @@ namespace sw
     bool SocketKindTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         // 새 표에 읽어 옮긴다. 같은 파일을 다시 읽어도 앞 종류와 겹쳐 `Character.SocketKindRepeated` 로 지지 않고, 지면 앞 표 그대로다.
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "SocketKinds", *this, &SocketKindTable::readRoot );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "SocketKinds", *this, &SocketKindTable::readRoot );
     }
 
     bool SocketKindTable::loadFromAsset( const AssetID& assetID )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "SocketKinds", *this, &SocketKindTable::readRoot );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAsset( assetID ), "SocketKinds", *this, &SocketKindTable::readRoot );
     }
 
     bool SocketKindTable::loadDefault()
@@ -121,7 +121,7 @@ namespace sw
 
     bool SocketSet::loadFromDetachedText( string_view xmlText, string_view sourceName, const SocketKindTable& kinds, const CharacterBoneArray* pBones )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "SocketSet", *this, &SocketSet::readLoaded, xmlText, kinds, pBones );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "SocketSet", *this, &SocketSet::readLoaded, xmlText, kinds, pBones );
     }
 
     void SocketSet::readLoaded( const XMLNode& root, string_view text, const SocketKindTable& kinds, const CharacterBoneArray* pBones, CharacterDataReader& reader )
@@ -142,7 +142,7 @@ namespace sw
             reader.addError( "Character.FileUnreadable", "cannot read" );
             return reader.finish();
         }
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromAssetText( text, assetID ), "SocketSet", *this, &SocketSet::readLoaded, string_view{ text }, kinds, pBones );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAssetText( text, assetID ), "SocketSet", *this, &SocketSet::readLoaded, string_view{ text }, kinds, pBones );
     }
 
     bool SocketSet::saveToFile( const AbsolutePath& absPath, const SocketKindTable& kinds ) const
@@ -405,5 +405,5 @@ namespace sw
     }
 
     /** @brief 소켓 종류 표 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
-    SW_ASSET_TYPE( SocketKinds, AssetTypeDef::makeDataFile( "socketkinds", AssetPathRule{ {}, {}, ".socketkinds.xml" }, AssetTypeLoader::of<SocketKindTable>() ) );
+    SW_ASSET_TYPE( SocketKinds, AssetTypeDesc::makeDataFile( "socketkinds", AssetPathRule{ {}, {}, ".socketkinds.xml" }, AssetTypeLoader::of<SocketKindTable>() ) );
 } // namespace sw

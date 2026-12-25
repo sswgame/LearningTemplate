@@ -111,7 +111,7 @@ namespace sw
             static bool isLaterNode( const NodeStrain& lhs, const NodeStrain& rhs ) { return lhs._node > rhs._node; }
 
             /** @brief 노드가 포함한 잎들의 이번 변형 중 가장 큰 값입니다. */
-            static float32 findMaxStrain( const FractureNode& node, const vector<float32>& listLeafStrain )
+            static float32 computeMaxStrain( const FractureNode& node, const vector<float32>& listLeafStrain )
             {
                 float32 maxStrain = 0.0f;
                 for ( uint32 leaf = node._firstLeaf; leaf < node.getLeafEnd(); ++leaf )
@@ -506,14 +506,14 @@ namespace sw
             for ( uint32 pass = 0; pass < kMaxSupportPass; ++pass )
             {
                 bool bBroke = false;
-                for ( const vector<uint32>& component : listComponent )
+                for ( const vector<uint32>& listComponentNode : listComponent )
                 {
                     bool bAnchored = false;
-                    for ( const uint32 node : component )
+                    for ( const uint32 node : listComponentNode )
                     {
                         bAnchored = bAnchored || hasAnchoredLeaf( node );
                     }
-                    if ( bAnchored && breakOverloadedLinks( component, outChange ) )
+                    if ( bAnchored && breakOverloadedLinks( listComponentNode, outChange ) )
                         bBroke = true;
                 }
                 if ( bBroke == false )
@@ -522,10 +522,10 @@ namespace sw
             }
 
             vector<DestructionGroup> listPart;
-            for ( vector<uint32>& component : listComponent )
+            for ( vector<uint32>& listComponentNode : listComponent )
             {
                 DestructionGroup part;
-                part._listNode = std::move( component );
+                part._listNode = std::move( listComponentNode );
                 part._parentID = old._id;
                 for ( const uint32 node : part._listNode )
                 {
@@ -811,7 +811,7 @@ namespace sw
                 continue;
             for ( const uint32 child : graph.getChildren( current._node ) )
             {
-                const float32 childStrain = Internal::findMaxStrain( graph._listNode[child], _listScratchStrain ) * excess;
+                const float32 childStrain = Internal::computeMaxStrain( graph._listNode[child], _listScratchStrain ) * excess;
                 if ( childStrain > 0.0f )
                 {
                     listQueue.push_back( Internal::NodeStrain{ child, childStrain } );

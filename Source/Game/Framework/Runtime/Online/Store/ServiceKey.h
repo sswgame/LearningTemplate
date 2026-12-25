@@ -334,8 +334,8 @@ namespace sw
      *          그 칸에 `ServiceKeySegment`(구분 글자 없음을 검사한 글)를 넘기면 생성자 · `makePrefix` 가 열린다.
      *          "%p" 는 구분 글자를 담는 계층 이름(감사 주체 `liveops/<id>`)이다. 뒤 칸이 모두 폭이 정해져 끝에서 세어 읽고, 그 접두는 아래 이름까지 고른다(운영자 접두 조회가 바라는 동작).
      * @code
-     *   struct SocialLinkKeyShape { static constexpr const utf8* kLayout = "%x/%x"; }; // <주인>/<상대>
-     *   using SocialLinkKey = ServiceKey<SocialLinkKeyShape>;
+     *   struct SocialLinkKeyLayout { static constexpr const utf8* kLayout = "%x/%x"; }; // <주인>/<상대>
+     *   using SocialLinkKey = ServiceKey<SocialLinkKeyLayout>;
      *   transaction.erase( table, SocialLinkKey{ ownerID, otherID }.view() );
      *   uint64 owner = 0;
      *   uint64 other = 0;

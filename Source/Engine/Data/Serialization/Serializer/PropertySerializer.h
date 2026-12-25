@@ -207,12 +207,12 @@ namespace sw
         /** @brief 값 형식 하나를 견주는 데 필요한, 미리 고른 것들입니다. */
         struct ValuePlan
         {
-            ValueSerializer::ValueCodecs           _codecs{};
-            const ReflectValueBinding*             _pBinding{ nullptr };
-            const SerializeContext::BinaryWriteFn* _pBinaryWriter{ nullptr };
-            const EnumInfo*                        _pEnum{ nullptr };      ///< 바이너리 처리기가 없을 때만
-            const TypeInfo*                        _pStruct{ nullptr };    ///< 바이너리 처리기 · 열거형이 없을 때만
-            const SerializeContext::TextEqualFn*   _pTextEqual{ nullptr }; ///< 바이트가 글 처리기의 글일 때만
+            ValueSerializer::ValueCodecs                 _codecs{};
+            const ReflectValueBinding*                   _pBinding{ nullptr };
+            const SerializeContext::BinaryWriteFunction* _pBinaryWriter{ nullptr };
+            const EnumInfo*                              _pEnum{ nullptr };      ///< 바이너리 처리기가 없을 때만
+            const TypeInfo*                              _pStruct{ nullptr };    ///< 바이너리 처리기 · 열거형이 없을 때만
+            const SerializeContext::TextEqualFunction*   _pTextEqual{ nullptr }; ///< 바이트가 글 처리기의 글일 때만
         };
 
         ValuePlan makePlan( const hashed_string& typeName, const ReflectValueBinding* pBinding ) const;

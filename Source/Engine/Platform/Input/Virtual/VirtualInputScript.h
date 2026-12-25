@@ -12,7 +12,7 @@
 
 namespace sw
 {
-    struct InputSlot;
+    struct InputKey;
 
     /** @struct VirtualInputScriptEntry @brief 프레임 하나에 낼 이벤트 하나입니다. */
     struct VirtualInputScriptEntry
@@ -48,13 +48,13 @@ namespace sw
          * @brief @p frameIndex 에 누르고 @p holdFrameCount 프레임 뒤에 뗍니다(0 이면 같은 프레임에 떼며, 그래도 한 번 눌린 것으로 인정합니다).
          * @return 슬롯의 장치 종류나 번호를 이벤트로 만들 수 없으면 false 이며, 아무것도 더하지 않습니다.
          */
-        [[nodiscard]] bool addTap( uint32 frameIndex, const InputSlot& slot, uint32 holdFrameCount = 1 );
+        [[nodiscard]] bool addTap( uint32 frameIndex, const InputKey& slot, uint32 holdFrameCount = 1 );
         /**
          * @brief 슬롯 하나를 누르거나 뗍니다(키, 마우스 버튼, 패드 버튼). 이벤트로 만들 수 없는 슬롯이면 false 입니다.
          * @details 마우스 버튼은 그 프레임까지(같은 프레임이면 먼저 더한 것까지) 마지막 `addMousePosition` 위치에서 누른다. 없으면 (0, 0) 이다.
          *          OS 의 버튼 이벤트가 커서 위치를 싣는 것과 같다(버튼 이벤트가 커서를 옮긴다).
          */
-        [[nodiscard]] bool addSlot( uint32 frameIndex, const InputSlot& slot, bool bDown );
+        [[nodiscard]] bool addSlot( uint32 frameIndex, const InputKey& slot, bool bDown );
         /** @brief 마우스 이동량(픽셀)을 냅니다. `MouseRawDelta` 이벤트이며 위치는 건드리지 않습니다. */
         void addMouseDelta( uint32 frameIndex, float32 deltaX, float32 deltaY );
         /** @brief 커서를 창 클라이언트 픽셀 (@p x, @p y) 로 옮깁니다. `MouseMove` 이벤트이며 OS 커서 이동과 같고, 이동량도 생깁니다. */
@@ -83,7 +83,7 @@ namespace sw
 
     private:
         /** @brief 슬롯 하나의 누르기 · 떼기 이벤트를 만듭니다. 이벤트로 만들 수 없는 슬롯이면 false 입니다. */
-        [[nodiscard]] bool makeSlotEvent( uint32 frameIndex, const InputSlot& slot, bool bDown, RawInputEvent& outEvent ) const;
+        [[nodiscard]] bool makeSlotEvent( uint32 frameIndex, const InputKey& slot, bool bDown, RawInputEvent& outEvent ) const;
         /** @brief 이벤트를 프레임 순서 자리에 넣고 그 위치를 돌려줍니다. */
         size_t insertEvent( uint32 frameIndex, const RawInputEvent& rawEvent );
         /** @brief 구간의 끝 @p endIndex 를 낼 때, 같은 키 · 버튼 · 축을 쥔 다른 구간이 아직 끝나지 않았는지입니다. 그러면 이 끝을 내지 않습니다. */

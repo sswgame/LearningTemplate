@@ -21,7 +21,7 @@ namespace sw
              * @brief 감시 값 `Log.Count` 입니다. 실행기가 모은 줄 가운데 종류 id 가 key 인 줄 수 — 로그로만 드러나는 비동기 사건(GPU 메시지 되읽기)을 고정 대기 없이 `<WaitUntil>` 로 기다린다.
              * @details 수집기는 실행기의 값 멤버라 감시 값 문맥으로 받는다(`AutomationWatchQuery::_pLogCounter`) — 전역 수집기를 찾지 않는다. 문맥이 없으면(녹화기) 값이 없다.
              */
-            [[nodiscard]] static bool readLogCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetLogCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 if ( query._pLogCounter == nullptr )
                 {
@@ -35,7 +35,7 @@ namespace sw
     } // namespace
 
     // Render 다: 기다리는 줄을 렌더 스레드가 그린 프레임에서 남길 수 있다(GPU 메시지 되읽기 · `RHIContractCheck.Done`). 그리지 않는 프레임으로 기다리면 그 줄이 오지 않는다.
-    SW_AUTOMATION_QUERY_WATCH( logCount, "Log.Count", "Log lines whose log id is key, collected since the scenario started (the same lines <ExpectLog> counts)", &AutomationLogCaptureInternal::readLogCount,
+    SW_AUTOMATION_QUERY_WATCH( logCount, "Log.Count", "Log lines whose log id is key, collected since the scenario started (the same lines <ExpectLog> counts)", &AutomationLogCaptureInternal::tryGetLogCount,
                                false, true, Render );
 
     AutomationLogCapture::AutomationLogCapture( size_t maxLogLine )

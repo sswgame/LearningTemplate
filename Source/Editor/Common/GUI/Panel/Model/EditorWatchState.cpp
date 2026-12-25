@@ -9,7 +9,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
@@ -31,14 +31,14 @@ namespace sw::editor
     /** @brief 감시 값 `Editor.SelectedProperty` 가 볼 `<컴포넌트 타입>.<프로퍼티>` 입니다. */
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchProperty, "", "감시 값 Editor.SelectedProperty 가 볼 <컴포넌트 타입>.<프로퍼티> (시나리오용)" );
 
-    EditorPanelRegistrySubsystem* findWatchPanelManager()
+    EditorPanelCollectionSubsystem* findWatchPanelManager()
     {
-        return editor::findSubsystem<EditorPanelRegistrySubsystem>();
+        return editor::findSubsystem<EditorPanelCollectionSubsystem>();
     }
 
     const EditorPanel* findWatchedPanel()
     {
-        const EditorPanelRegistrySubsystem* pPanels = findWatchPanelManager();
+        const EditorPanelCollectionSubsystem* pPanels = findWatchPanelManager();
         return pPanels != nullptr ? pPanels->findPanelByID( gv_editorWatchPanel.get() ) : nullptr;
     }
 

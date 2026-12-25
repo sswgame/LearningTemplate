@@ -25,12 +25,12 @@ namespace sw
     class BossRaidCatalog;
     class SkillTreeCatalog;
     struct BossRaidGateDef;
-    struct BossRaidGimmickDef;
+    struct BossRaidMechanicDef;
     struct BossRaidPatternDef;
 
     /** @brief 판의 단계입니다. */
     ENUM()
-    enum class BossRaidStage : uint8
+    enum class BossRaidPhase : uint8
     {
         Fight = 0,
         Gimmick,
@@ -52,7 +52,7 @@ namespace sw
 
     /** @brief 갈래 · 보석 · 각인을 반영한 스킬 하나의 수치입니다. */
     REFLECT()
-    struct BossRaidSkillValue
+    struct BossRaidSkillStats
     {
         REFLECT_BODY();
 
@@ -81,7 +81,7 @@ namespace sw
         PROPERTY( RuntimeState )
         AwakeningGauge _identity{};
         PROPERTY( RuntimeState )
-        vector<BossRaidSkillValue> _listSkill{};
+        vector<BossRaidSkillStats> _listSkill{};
         PROPERTY( RuntimeState )
         vector<Countdown> _listCooldown{};
         PROPERTY( RuntimeState )
@@ -138,7 +138,7 @@ namespace sw
         void update( float32 deltaTime, const BossRaidCommand& command, bool bAutoPlay );
 
         // ---- 읽기 ----
-        BossRaidStage                 getStage() const { return _stage; }
+        BossRaidPhase                 getPhase() const { return _stage; }
         const vector<BossRaidMember>& getMembers() const { return _listMember; }
         const HealthStateMachine&     getBossHealth() const { return _bossHealth; }
         const StrikeState&            getBossStrike() const { return _bossStrike; }
@@ -166,12 +166,12 @@ namespace sw
         bool isInPattern( const float2& point ) const;
 
         /** @brief 열린 기믹입니다. 없으면 nullptr 입니다. */
-        const BossRaidGimmickDef* findGimmick() const;
-        float32                   getGimmickRemaining() const { return _gimmickTimer.getRemaining(); }
-        const float2&             getSafeSpot() const { return _safeSpot; }
-        const vector<int32>&      getOrder() const { return _listOrder; }
-        int32                     getOrderStep() const { return _orderStep; }
-        static float2             computePillarPosition( int32 index );
+        const BossRaidMechanicDef* findGimmick() const;
+        float32                    getGimmickRemaining() const { return _gimmickTimer.getRemaining(); }
+        const float2&              getSafeSpot() const { return _safeSpot; }
+        const vector<int32>&       getOrder() const { return _listOrder; }
+        int32                      getOrderStep() const { return _orderStep; }
+        static float2              computePillarPosition( int32 index );
 
         /** @brief 피해 순위(1 부터)입니다. */
         int32 computeDamageRank( int32 memberIndex ) const;
@@ -180,7 +180,7 @@ namespace sw
 
     private:
         void            updateMembers( float32 deltaTime, const BossRaidCommand& command, bool bAutoPlay );
-        BossRaidCommand makeAutoCommand( int32 index ) const;
+        BossRaidCommand makeBotCommand( int32 index ) const;
         void            applyCommand( int32 index, const BossRaidCommand& command, float32 deltaTime );
         void            useSkill( int32 index, int32 slot );
         void            useItem( int32 index, int32 slot );
@@ -262,6 +262,6 @@ namespace sw
         PROPERTY( RuntimeState )
         bool _bEnraged{ false };
         PROPERTY( RuntimeState )
-        BossRaidStage _stage{ BossRaidStage::Fight };
+        BossRaidPhase _stage{ BossRaidPhase::Fight };
     };
 } // namespace sw

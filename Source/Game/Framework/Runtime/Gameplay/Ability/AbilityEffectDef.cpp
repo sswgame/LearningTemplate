@@ -51,7 +51,7 @@ namespace sw
         return mapIter->second;
     }
 
-    bool AbilityEffectSpec::findSourceAttribute( const hashed_string& name, float32& outValue ) const
+    bool AbilityEffectSpec::tryGetSourceAttribute( const hashed_string& name, float32& outValue ) const
     {
         const auto mapIter = _mapSourceAttribute.find( name );
         if ( mapIter == _mapSourceAttribute.end() )
@@ -60,7 +60,7 @@ namespace sw
         return true;
     }
 
-    const TypeInfo* IGameplayEffectExecution::getTypeInfo() const
+    const TypeInfo* IAbilityEffectExecution::getTypeInfo() const
     {
         return StaticType();
     }
@@ -86,7 +86,7 @@ namespace sw
 
         const AbilityEffectSpec& spec        = *params._pSpec;
         float32                  attackPower = 0.0f;
-        (void)spec.findSourceAttribute( CombatAttributes::attackPower(), attackPower ); // 쏜 쪽에 공격력이 없으면 0 이다
+        (void)spec.tryGetSourceAttribute( CombatAttributes::attackPower(), attackPower ); // 쏜 쪽에 공격력이 없으면 0 이다
 
         float32 rawDamage = _baseDamage + attackPower * _attackPowerCoefficient;
         // SetByCaller 항은 부르는 쪽이 값을 넣었을 때만 더한다(공격력 · 기본 피해만으로 때리는 이펙트도 있다).
@@ -109,7 +109,7 @@ namespace sw
         outListModifier.push_back( modifier );
     }
 
-    void ActiveGameplayEffect::assignGrantedTags()
+    void ActiveEffect::assignGrantedTags()
     {
         _grantedTags = _spec._pDef->_grantedTags;
         for ( const TagID& tag : _spec._dynamicGrantedTags.getTags() )

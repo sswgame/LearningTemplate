@@ -79,7 +79,7 @@ namespace sw
 
     namespace
     {
-        struct UIPaintPassInternal
+        struct UIPaintContextInternal
         {
             /** @brief 이 위젯만 다시 칠하게 하는 무효화입니다. `kStyle` 은 스타일 순회가 먼저 비우고 필요하면 `kPaint` 를 겁니다. 순회 없이 칠하는 쪽(테스트)에서는 이 비트가 남아 있으므로 그리기가 처리합니다. */
             static constexpr uint32 kSelfPaintBits = WidgetDirty::kPaint | WidgetDirty::kTransform | WidgetDirty::kStyle | WidgetDirty::kVisibility;
@@ -99,7 +99,7 @@ namespace sw
              *          아래 변도 자르기 위에 있다. 끝은 위 변이 자르기 아래를 넘는 첫 자식이다. 탐색이 Collapsed 자식(지난 슬롯이 낡았다)을 만나면
              *          범위를 줄이지 않는다(0 부터 자식 수까지). 패널 기하가 축 정렬이 아니거나 자르기가 없으면 false 를 반환한다.
              */
-            [[nodiscard]] static bool findVisibleChildRange( const PanelWidget& panel, const CanvasPainter& painter, uint32& outBegin, uint32& outEnd )
+            [[nodiscard]] static bool tryGetVisibleChildRange( const PanelWidget& panel, const CanvasPainter& painter, uint32& outBegin, uint32& outEnd )
             {
                 outBegin           = 0;
                 outEnd             = panel.getChildCount();
@@ -311,7 +311,7 @@ namespace sw
     void UIPaintContext::collectWidget( Widget& widget, const UIPaintContext& context, CanvasPainter& painter, UIPaintPass& pass, float32 parentOpacity, bool bForce,
                                         bool bAtlasChanged )
     {
-        using Internal = UIPaintPassInternal;
+        using Internal = UIPaintContextInternal;
         if ( widget.isVisible() == false )
             return;
 
@@ -369,7 +369,7 @@ namespace sw
                 uint32     begin    = 0;
                 uint32     end      = pPanel->getChildCount();
                 const bool bRepaint = bChildForce || bAtlasChanged;
-                if ( Internal::findVisibleChildRange( *pPanel, painter, begin, end ) && bRepaint )
+                if ( Internal::tryGetVisibleChildRange( *pPanel, painter, begin, end ) && bRepaint )
                 {
                     for ( uint32 index = 0; index < begin; ++index )
                     {
@@ -404,7 +404,7 @@ namespace sw
         if ( bOutside )
         {
             if ( bForce || bAtlasChanged )
-                widget._dirtyFlags |= UIPaintPassInternal::kCulledRepaintBits;
+                widget._dirtyFlags |= UIPaintContextInternal::kCulledRepaintBits;
             return;
         }
         collectWidget( widget, context, painter, pass, parentOpacity, bForce, bAtlasChanged );

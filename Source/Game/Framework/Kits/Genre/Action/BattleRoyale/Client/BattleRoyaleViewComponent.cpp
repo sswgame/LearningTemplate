@@ -198,7 +198,7 @@ namespace sw
         MarkComponent* const pMark = getOwner().getComponent<MarkComponent>();
         if ( pMark == nullptr )
             return;
-        MarkKind kind = MarkKind::Move;
+        PingKind kind = PingKind::Move;
         float3   position{};
         director.describePing( kind, position );
         (void)pMark->markAt( kind, position ); // 너무 잦은 핑은 표시판이 거절한다
@@ -294,7 +294,7 @@ namespace sw
     {
         if ( _shownItemRevision == director.getGroundItemRevision() )
             return;
-        _itemPool.releaseBusyIf( manager, []( const GameObject& /*object*/ )
+        _itemPool.releaseIf( manager, []( const GameObject& /*object*/ )
         {
             return true;
         } );
@@ -316,8 +316,8 @@ namespace sw
         _hudViewModel->setRemaining( director.getMatch().countRemainingPlayers() );
         const ItemDef* const pWeaponItem = director.findPlayerWeaponItem();
         _hudViewModel->setWeapon( pWeaponItem != nullptr ? string_view( pWeaponItem->_name ) : string_view{}, director.getPlayerMagazine(), director.getPlayerSpareAmmo() );
-        _hudViewModel->setZoneSeconds( director.getMatch().getZone().getStageRemaining() );
-        _hudViewModel->setHints( director.getPhase() == BattleRoyalePhase::Drop && director.getPlayerDropStage() == BattleRoyaleDropStage::OnPlane, director.isPlayerDowned() && bEnded == false );
+        _hudViewModel->setZoneSeconds( director.getMatch().getZone().getPhaseRemaining() );
+        _hudViewModel->setHints( director.getPhase() == BattleRoyalePhase::Drop && director.getPlayerDropPhase() == BattleRoyaleDropPhase::OnPlane, director.isPlayerDowned() && bEnded == false );
         _hudViewModel->setResult( director.getMatchResult() );
         fixed_string<constant::buffer::kMax64> heard;
         director.formatHeard( heard );

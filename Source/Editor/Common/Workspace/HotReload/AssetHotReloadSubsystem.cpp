@@ -21,7 +21,7 @@
 #include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 
-#include "Editor/Common/Asset/AssetImportDigestUtil.h"
+#include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 #include "Editor/Common/Asset/EditorFileTransaction.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
@@ -200,7 +200,7 @@ namespace sw::editor
         }
 
         /** @brief 워커 본문(`EditorBackgroundJob::start`)입니다. 종료 신호를 보지 않고 늘 싣는다. */
-        static optional<vector<AssetIndexEntry>> readJob( const AssetIdentityReadInput& input, const StopToken& /*stopToken*/ )
+        static optional<vector<AssetIndexEntry>> runReadJob( const AssetIdentityReadInput& input, const StopToken& /*stopToken*/ )
         {
             vector<AssetIndexEntry> listRecord;
             readAll( input, listRecord );
@@ -308,7 +308,7 @@ namespace sw::editor
         if ( listPath.empty() )
             return;
         Archive archive;
-        archive.writeFormatHead( AssetHotReloadSubsystemInternal::kPendingFormat );
+        archive.writeFormatHeader( AssetHotReloadSubsystemInternal::kPendingFormat );
         writeUndoArgument( archive, listPath );
         store.store( AssetHotReloadSubsystemInternal::kPendingStoreKey, vector<uint8>( archive.getData(), archive.getData() + archive.getSize() ) );
     }
@@ -320,7 +320,7 @@ namespace sw::editor
         if ( store.take( AssetHotReloadSubsystemInternal::kPendingStoreKey, bytes ) == false )
             return;
         Archive archive( bytes.data(), bytes.size() );
-        if ( archive.validateFormatHead( AssetHotReloadSubsystemInternal::kPendingFormat ).has_value() == false || readUndoArgument( archive, outListPath ) == false )
+        if ( archive.validateFormatHeader( AssetHotReloadSubsystemInternal::kPendingFormat ).has_value() == false || readUndoArgument( archive, outListPath ) == false )
         {
             outListPath.clear();
             SW_LOG_WARNING_ID( "AssetHotReloadSubsystem.PendingPathsUnreadable", "The changed files the previous editor instance left could not be read - they are handled when they change again" );
@@ -470,7 +470,7 @@ namespace sw::editor
             if ( bFlush )
                 AssetIdentityReadInput::readAll( input, listRecord ); // 종료 길이라 프레임이 없다 — 다음 인스턴스가 이어받지 않으므로 여기서 읽는다
             else
-                _pIdentityJob->start<&AssetIdentityReadInput::readJob>( "AssetIdentityRead", std::move( input ) );
+                _pIdentityJob->start<&AssetIdentityReadInput::runReadJob>( "AssetIdentityRead", std::move( input ) );
         }
         for ( const AssetIndexEntry& record : listRecord )
         {
@@ -700,7 +700,7 @@ namespace sw::editor
         return false;
     }
 
-    void AssetHotReloadSubsystem::requestSourceImport( string_view relativePath, AssetSourceBatchImporterFunc pfnImport )
+    void AssetHotReloadSubsystem::requestSourceImport( string_view relativePath, AssetSourceBatchImporterFunction pfnImport )
     {
         const string path = PathText::normalizeSeparators( relativePath );
         // 같은 원본인지는 구분자를 맞추고 대소문자를 무시한 키로 해시 집합에서 본다. 체크아웃 한 번에 원본이 수천 개 올라오므로 목록을 훑으면 O(N^2) 이다.
@@ -811,7 +811,7 @@ namespace sw::editor
                 continue;
             }
             // 지우지 못한 파일이 남으면 다시 거절된다 — 까닭은 지우기가 오류로 남겼다.
-            if ( AssetImportDigestUtil::removeOverwriteTargets( question._listTarget ) )
+            if ( AssetImportPipeline::removeOverwriteTargets( question._listTarget ) )
                 requestSourceImport( question._item._relativePath, question._item._pfnImport );
         }
     }

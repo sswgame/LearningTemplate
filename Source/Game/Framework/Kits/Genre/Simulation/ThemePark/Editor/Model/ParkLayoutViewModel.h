@@ -51,7 +51,7 @@ namespace sw::editor
     };
 
     /** @brief 배치 파일을 읽은 결과입니다. */
-    enum class ParkLayoutState : uint8
+    enum class ParkLayoutLoadState : uint8
     {
         Unread = 0, ///< 아직 읽지 않았다
         Loaded,     ///< 놀이기구가 읽혔다
@@ -125,7 +125,7 @@ namespace sw::editor
         /** @brief 미리보기를 비우고 읽지 못한 상태로 둡니다. */
         void setFailed();
 
-        ParkLayoutState                getState() const { return _state; }
+        ParkLayoutLoadState            getState() const { return _state; }
         const vector<ParkRidePreview>& getRides() const { return _listRide; }
         const float3&                  getGatePosition() const { return _gatePosition; }
         int32                          getStartingCash() const { return _startingCash; }
@@ -153,7 +153,7 @@ namespace sw::editor
         void rebuild( const ParkLayout& layout, const CoasterLayoutCatalog& catalog );
         /** @brief 놀이기구마다 배치 문제를 다시 찾습니다. */
         void rebuildIssues();
-        void clearPreview( ParkLayoutState state );
+        void clearPreview( ParkLayoutLoadState state );
 
     private:
         vector<ParkRidePreview> _listRide;
@@ -162,6 +162,6 @@ namespace sw::editor
         ListSelection           _selectedRide; ///< 고른 놀이기구 번호
         int32                   _startingCash;
         int32                   _entryFee;
-        ParkLayoutState         _state;
+        ParkLayoutLoadState     _state;
     };
 } // namespace sw::editor

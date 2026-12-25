@@ -86,7 +86,7 @@ namespace sw::editor
     {
         if ( _source._capture.isBound() == false )
             return;
-        const optional<DocumentEdit> edit = _span.notifyEdited( label, _readInteraction(), [this]()
+        const optional<DocumentEdit> edit = _span.updateEdit( label, _readInteraction(), [this]()
         { return _source._capture(); } );
         _recorder.setHolding( _span.isHolding() );
         if ( edit.has_value() )

@@ -105,9 +105,9 @@ namespace sw
      *          칸 사이의 검사)만 `reflected` 뒤에 더한다.
      *
      *          규칙은 다음과 같다.
-     *          - 실패는 아카이브의 끈적한 오류 하나다(`check` 가 거기에 남긴다). `serializeState` 는 값을 돌려주지 않으므로 실패한 읽기를 성공으로 돌려줄 길이 없다.
+     *          - 실패는 아카이브의 끈적한 오류 하나다(`validate` 가 거기에 남긴다). `serializeState` 는 값을 돌려주지 않으므로 실패한 읽기를 성공으로 돌려줄 길이 없다.
      *            뒤따르는 코드가 깨진 값으로 범위를 넘을 수 있으면 `if ( io.check( … ) == false ) return;` 으로 바로 나간다.
-     *          - `check` 는 읽을 때만 거절한다. 쓸 때도 식은 평가되므로, 쓸 때 없는 포인터(읽을 때만 필수인 카탈로그)를 보는 식은 `if ( io.isReading() )` 안에 둔다.
+     *          - `validate` 는 읽을 때만 거절한다. 쓸 때도 식은 평가되므로, 쓸 때 없는 포인터(읽을 때만 필수인 카탈로그)를 보는 식은 `if ( io.isReading() )` 안에 둔다.
      *          - 값으로 구한 칸은 지역 변수에 지금 값을 넣고 `io.value( local )` 뒤 `if ( io.isReading() )` 에서 되돌린다. 쓰기 쪽은 그 값을 그대로 쓴다.
      *          - 반쯤 읽은 상태를 남기지 않는 일은 입구가 맡는다. `SW_DECLARE_STATE_IO` 의 `readState` 가 사본에 읽고 끝까지 맞으면 옮긴다(`readAtomic`).
      *            사본을 만들 수 없는 형식과 프레임마다 도는 경로만 `SW_DECLARE_STATE_IO_IN_PLACE` 를 쓴다 — 그때는 형식이 지역 변수에 읽어 원자성을 스스로 지킨다.
@@ -226,14 +226,14 @@ namespace sw
             string text = inoutValue.toText();
             value( text );
             if ( isReading() )
-                check( inoutValue.assign( text ) );
+                validate( inoutValue.assign( text ) );
         }
         /** @brief 글자입니다. 길이가 붙은 글자로 놓입니다. */
         void value( string& inoutText );
         void value( int2& inoutValue );
         /** @brief 각입니다. 라디안 float32 로 놓습니다(실수 칸과 같은 유한 검사). */
         void value( Radians& inoutValue );
-        /** @brief 시간 길이입니다. int64 나노초 한 칸으로 놓고 음수도 싣습니다. 음수를 거절할 칸은 부르는 쪽이 `check` 로 봅니다. */
+        /** @brief 시간 길이입니다. int64 나노초 한 칸으로 놓고 음수도 싣습니다. 음수를 거절할 칸은 부르는 쪽이 `validate` 로 봅니다. */
         void value( Duration& inoutValue );
         /** @brief 시각입니다. 그 형식의 틱 수를 int64 한 칸으로 놓습니다. 틱 단위는 형식이 정합니다. */
         template <typename TClockTag, int64 kTickNanoseconds>
@@ -342,7 +342,7 @@ namespace sw
          * @brief @p type 의 상태 칸 중 `reflected` 가 실을 수 없는 칸(안쪽 구조체 칸 포함)마다 오류(`StateIO.UnsupportedStateField`, 글 `형식::칸 (칸 형식)`)를 @p context 에 적습니다. 멈추지 않습니다.
          * @details 저장하는 순간 멈출 칸을 미리 찾는 검증기다. 결과는 검증 공용 형식(`ValidationContext`)에 적어 테스트 · 개발 도구가 같은 문맥으로 받는다(언리얼 `IsDataValid` 자리).
          *          판정은 배치 해시와 같은 걷기라 두 벌로 갈라지지 않는다. 걷기가 런타임 코드라 배포 구성에서 이 입구만 빼지 않는다. 판정은 상태 바이트로 오는 형식에만 맞다.
-         *          컴포넌트의 PROPERTY 는 오브젝트 상태(`ObjectStateSerializer`, 핸들은 저장 id 로 적고 읽은 뒤 되찾는다)가 싣고 상태 해시(`Component::foldStateHash`)가 접는다.
+         *          컴포넌트의 PROPERTY 는 오브젝트 상태(`ObjectStateSerializer`, 핸들은 저장 id 로 적고 읽은 뒤 되찾는다)가 싣고 상태 해시(`Component::hashCombineState`)가 접는다.
          *          그래서 컴포넌트의 핸들 상태 칸이 여기 걸려도 결함이 아니다(언리얼 SaveGame 칸의 오브젝트 참조가 아카이브 재매핑을 타는 자리). 상태 바이트로 오는 컴포넌트는
          *          `Component::kStateBytesRoot` 를 켠 형식뿐이고(컴파일이 막는다) 형식 정보의 `TypeDescFlag::kStateBytesRoot` 로 보인다. 테스트는 컴포넌트가 아닌 형식과
          *          그 표시가 있는 컴포넌트를 본다(`StateIOReflectedTest.EveryRuntimeStateFieldIsCarried` · `GameModeTest.EveryRuntimeStateFieldIsCarried`).
@@ -384,7 +384,7 @@ namespace sw
                 return true;
             }
             T initialized;
-            if ( check( initialize( initialized ) ) == false )
+            if ( validate( initialize( initialized ) ) == false )
                 return false;
             value( initialized );
             if ( isOk() == false )
@@ -400,7 +400,7 @@ namespace sw
          * @return 쓰기이거나 읽어 옮겼으면 true 입니다. false 면 바로 나갑니다.
          */
         template <typename T, typename TMake>
-        [[nodiscard]] bool valueMade( optional<T>& inoutSlot, TMake&& makeValue )
+        [[nodiscard]] bool optionalValue( optional<T>& inoutSlot, TMake&& makeValue )
         {
             if ( isWriting() )
             {
@@ -410,7 +410,7 @@ namespace sw
                 return true;
             }
             optional<T> made = makeValue();
-            if ( check( made.has_value() ) == false )
+            if ( validate( made.has_value() ) == false )
                 return false;
             value( *made );
             if ( isOk() == false )
@@ -435,7 +435,7 @@ namespace sw
         {
             TStored stored = static_cast<TStored>( inoutValue );
             value( stored );
-            if ( isReading() && check( stored <= static_cast<TStored>( last ) ) )
+            if ( isReading() && validate( stored <= static_cast<TStored>( last ) ) )
                 inoutValue = static_cast<TEnum>( stored );
         }
 
@@ -444,7 +444,7 @@ namespace sw
         void flag( T& inoutFlag )
         {
             value( inoutFlag );
-            check( static_cast<uint8>( inoutFlag ) <= SW_TRUE );
+            validate( static_cast<uint8>( inoutFlag ) <= SW_TRUE );
         }
 
         /** @brief 고정된 값(형식 판, 설정이 정한 개수)입니다. 읽을 때 같지 않으면 거절합니다. */
@@ -453,7 +453,7 @@ namespace sw
         {
             T stored = expected;
             value( stored );
-            check( stored == expected );
+            validate( stored == expected );
         }
 
         /**
@@ -469,7 +469,7 @@ namespace sw
          * @brief 읽는 중이고 @p bCondition 이 거짓이면 거절합니다. 지금까지 맞으면 true 입니다. 쓰는 중에는 늘 true 입니다.
          * @details 헤더에 둔다. 정적 분석기가 "읽는 중 거짓이면 false" 를 보아야 `io.check( p != nullptr )` 뒤의 역참조를 널로 보지 않는다.
          */
-        bool check( bool bCondition )
+        bool validate( bool bCondition )
         {
             if ( isReading() && bCondition == false )
                 _pArchive->setError();
@@ -477,7 +477,7 @@ namespace sw
         }
         /**
          * @brief 칸 @p slot 이 차 있으면 true 입니다. 비었으면 읽기와 쓰기 모두 거절하고(`fail`) false 입니다.
-         * @details `check` 는 쓰는 중에 늘 통과하므로(쓰는 값은 믿는다) 빈 `optional` 칸을 쓰려는 길을 못 막는다. 열리기 전 상태를 쓰면 호출 순서의 결함이라 거절로 끝낸다.
+         * @details `validate` 는 쓰는 중에 늘 통과하므로(쓰는 값은 믿는다) 빈 `optional` 칸을 쓰려는 길을 못 막는다. 열리기 전 상태를 쓰면 호출 순서의 결함이라 거절로 끝낸다.
          */
         template <typename T>
         [[nodiscard]] bool validateFilled( const optional<T>& slot )
@@ -490,7 +490,7 @@ namespace sw
          * @brief 읽을 때 남은 바이트가 없어야 합니다. 상태 하나가 아카이브 하나를 차지하는 형식이 끝에 부릅니다.
          * @details 다른 상태의 칸(`value`)으로 읽히는 중이면 보지 않습니다. 남은 바이트는 바깥 형식의 뒤 칸이고 검사는 바깥의 `end()` 몫입니다.
          */
-        void end() { check( _nestedDepth != 0 || _pArchive->getRemainingBytes() == 0 ); }
+        void end() { validate( _nestedDepth != 0 || _pArchive->getRemainingBytes() == 0 ); }
         /** @brief 지금 읽기 · 쓰기를 실패로 남깁니다. */
         void fail() { _pArchive->setError(); }
         /** @brief 읽은 이름 @p name 이 선언 표에 없다고 알리고(`StateIO.UndeclaredName`) 읽기를 거절합니다(`declaredName`). */
@@ -574,7 +574,7 @@ namespace sw
                 value( id );
                 if ( isReading() )
                 {
-                    if ( isOk() == false || check( isValid( id ) ) == false )
+                    if ( isOk() == false || validate( isValid( id ) ) == false )
                         return;
                     inoutList.push_back( id );
                 }
@@ -590,7 +590,7 @@ namespace sw
             if ( isReading() )
             {
                 inoutDef = id.empty() ? nullptr : find( id );
-                check( id.empty() || inoutDef != nullptr );
+                validate( id.empty() || inoutDef != nullptr );
             }
         }
 
@@ -616,7 +616,7 @@ namespace sw
                     body( bodyIO );
                     bBodyRead = bodyIO.isOk();
                 } // 판을 올려 읽었으면 남은 바이트가 이때 본문에 돌아온다
-                check( bBodyRead && sectionBody.isOk() && sectionBody.getRemainingBytes() == 0 );
+                validate( bBodyRead && sectionBody.isOk() && sectionBody.getRemainingBytes() == 0 );
                 return;
             }
             Archive sectionBody;

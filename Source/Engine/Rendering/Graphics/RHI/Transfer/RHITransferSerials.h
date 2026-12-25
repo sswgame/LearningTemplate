@@ -84,7 +84,7 @@ namespace sw
         [[nodiscard]] uint64 issue();
 
         /** @brief 발급한 시리얼과 세대로 `Accepted` 결과를 만듭니다. */
-        [[nodiscard]] RHITransferSubmit makeAccepted( uint64 serial ) const { return RHITransferSubmit::accepted( serial, _generation ); }
+        [[nodiscard]] RHITransferSubmit makeAccepted( uint64 serial ) const { return RHITransferSubmit::makeAccepted( serial, _generation ); }
 
         /** @brief 1 ~ @p serial 이 모두 끝났음을 알립니다. 워터마크는 올라가기만 합니다. */
         void advanceWatermark( uint64 serial );
@@ -218,7 +218,7 @@ namespace sw
     /**
      * @class RHITransferJobPool
      * @brief 펜스를 지나 놀고 있는 전송 작업(커맨드 리스트 · 버퍼 묶음)을 큐 종류(복사 큐 · 그 밖)별로 모아 다시 씁니다. DX12 · Vulkan 이 같이 씁니다.
-     * @details 자기 뮤텍스는 잎(leaf)이다 — `give` 는 `RHITransferFenceQueue::retireDone` 의 회수 콜백 안에서도 부른다.
+     * @details 자기 뮤텍스는 잎(leaf)이다 — `release` 는 `RHITransferFenceQueue::retireDone` 의 회수 콜백 안에서도 부른다.
      */
     template <typename Job>
     class RHITransferJobPool
@@ -229,7 +229,7 @@ namespace sw
         RHITransferJobPool& operator=( const RHITransferJobPool& ) = delete;
 
         /** @brief @p bCopyQueue 쪽에서 놀던 작업 하나를 @p outJob 으로 꺼냅니다. 없으면 false 이고 @p outJob 은 그대로입니다. */
-        [[nodiscard]] bool tryTake( bool bCopyQueue, Job& outJob )
+        [[nodiscard]] bool tryAcquire( bool bCopyQueue, Job& outJob )
         {
             ScopedLock<mutex> lock{ _mutex };
             vector<Job>&      listFree = bCopyQueue ? _listFreeCopy : _listFree;
@@ -241,7 +241,7 @@ namespace sw
         }
 
         /** @brief 끝난 작업을 @p bCopyQueue 쪽에 돌려놓습니다. */
-        void give( bool bCopyQueue, Job&& job )
+        void release( bool bCopyQueue, Job&& job )
         {
             ScopedLock<mutex> lock{ _mutex };
             ( bCopyQueue ? _listFreeCopy : _listFree ).push_back( std::move( job ) );
@@ -303,10 +303,10 @@ namespace sw
         void clear()
         {
             // 잠금 밖에서 부순다: 페이로드의 소멸이 GPU 객체를 놓으며 완료 콜백을 부르면(WebGPU 매핑 콜백이 `take` · `add` 로 다시 잠근다) 같은 스레드가 자기 잠금에 걸린다.
-            unordered_map<uint64, Payload> dropped;
+            unordered_map<uint64, Payload> mapDropped;
             {
                 ScopedLock<mutex> lock{ _mutex };
-                dropped = std::move( _mapPayload );
+                mapDropped = std::move( _mapPayload );
                 _mapPayload.clear();
             }
         }

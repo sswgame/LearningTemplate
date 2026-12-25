@@ -14,7 +14,7 @@ namespace sw
 {
     namespace
     {
-        struct Win32ClipboardInternal
+        struct Win32PlatformClipboardInternal
         {
             static constexpr int32    kOpenAttemptCount = 5;                               ///< 다른 프로세스가 클립보드를 쥔 동안 다시 여는 횟수
             static constexpr Duration kOpenRetryDelay   = Duration::fromMilliseconds( 2 ); ///< 다시 열기 사이의 기다림(최대 약 10 ms 로 주 스레드를 잡는다)
@@ -25,10 +25,10 @@ namespace sw
              *          Chromium `ScopedClipboard::Acquire` 처럼 짧게 몇 번 다시 연다.
              *          출처: https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-openclipboard ("OpenClipboard fails if another window has the clipboard open.")
              */
-            class OpenScope
+            class ScopedOpen
             {
             public:
-                explicit OpenScope( HWND owner )
+                explicit ScopedOpen( HWND owner )
                     : _bOpen{ SW_FALSE }
                 {
                     for ( int32 attempt = 0; attempt < kOpenAttemptCount && _bOpen == SW_FALSE; ++attempt )
@@ -38,13 +38,13 @@ namespace sw
                         _bOpen = OpenClipboard( owner ) != FALSE ? SW_TRUE : SW_FALSE;
                     }
                 }
-                ~OpenScope()
+                ~ScopedOpen()
                 {
                     if ( _bOpen == SW_TRUE )
                         CloseClipboard();
                 }
-                OpenScope( const OpenScope& )            = delete;
-                OpenScope& operator=( const OpenScope& ) = delete;
+                ScopedOpen( const ScopedOpen& )            = delete;
+                ScopedOpen& operator=( const ScopedOpen& ) = delete;
 
                 bool isOpen() const { return _bOpen == SW_TRUE; }
 
@@ -70,7 +70,7 @@ namespace sw
     {
         if ( IsClipboardFormatAvailable( CF_UNICODETEXT ) == FALSE )
             return false;
-        const Win32ClipboardInternal::OpenScope scope( Win32ClipboardInternal::findOwnerWindow() );
+        const Win32PlatformClipboardInternal::ScopedOpen scope( Win32PlatformClipboardInternal::findOwnerWindow() );
         if ( scope.isOpen() == false )
             return false;
         HANDLE hData = GetClipboardData( CF_UNICODETEXT );
@@ -104,14 +104,14 @@ namespace sw
 
     bool PlatformClipboard::writeText( string_view text )
     {
-        const HWND owner = Win32ClipboardInternal::findOwnerWindow();
+        const HWND owner = Win32PlatformClipboardInternal::findOwnerWindow();
         if ( owner == nullptr )
         {
             SW_LOG_WARNING_ID( "PlatformClipboard.ClipboardWriteNeedsActive2", "Clipboard write needs an active window to own the clipboard - not written" );
             return false;
         }
-        const wstring                           wide = StringUtil::utf8ToUTF16( string( text ).c_str() );
-        const Win32ClipboardInternal::OpenScope scope( owner );
+        const wstring                                    wide = StringUtil::utf8ToUTF16( string( text ).c_str() );
+        const Win32PlatformClipboardInternal::ScopedOpen scope( owner );
         if ( scope.isOpen() == false || EmptyClipboard() == FALSE )
         {
             SW_LOG_WARNING_ID( "PlatformClipboard.ClipboardCouldNotOpened", "Clipboard could not be opened - not written" );

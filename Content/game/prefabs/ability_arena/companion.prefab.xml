@@ -21,7 +21,7 @@
 				<_levelCurve _linear="10" _maxLevel="10" />
 			</CharacterGrowthComponent>
 			<CharacterEquipmentComponent _localID="5201000000000000008" _componentName="CharacterEquipmentComponent" _bActive="true" _bagSlotCount="8" />
-			<ArenaDeathSquashComponent _localID="5201000000000000005" _componentName="ArenaDeathSquashComponent" _bActive="true" _minSquashRatio="0.05" />
+			<ArenaSquashOnDeathComponent _localID="5201000000000000005" _componentName="ArenaSquashOnDeathComponent" _bActive="true" _minSquashRatio="0.05" />
 			<NavMeshModifierComponent _localID="5201000000000000006" _componentName="NavMeshModifierComponent" _bActive="true" _areaName="" _bIgnoreFromBuild="true" />
 		</_listComponent>
 	</GameObject>

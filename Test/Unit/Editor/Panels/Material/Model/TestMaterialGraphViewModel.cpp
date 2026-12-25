@@ -186,7 +186,7 @@ SW_TEST_CASE( MaterialGraphViewModelTest, AddNodeNotifiesOnceWithModelName )
         lastLabel = string{ label };
     } ) };
     MaterialGraphViewModel     model;
-    model.registerDocumentEditRecorder( recorder );
+    model.setDocumentEditRecorder( recorder );
     SW_REQUIRE_TRUE( model.addNode( "Multiply", float2{ 0.0f, 0.0f } ) );
     model.publishEdit();
     model.publishEdit();

@@ -68,7 +68,7 @@ namespace sw::editor
             static Component* findComponent( const GameObject& object, const ValidationIssue& issue )
             {
                 Component* const      pComponent = issue._componentID != 0 ? object.findComponentByID( issue._componentID ) : nullptr;
-                const TypeInfo* const pType      = pComponent != nullptr ? pComponent->findCachedTypeInfo() : nullptr;
+                const TypeInfo* const pType      = pComponent != nullptr ? pComponent->getCachedTypeInfo() : nullptr;
                 return pType != nullptr && pType->_fullyQualifiedName == issue._typeName ? pComponent : nullptr;
             }
 
@@ -81,7 +81,7 @@ namespace sw::editor
                     SW_LOG_WARNING_ID( "MapCheckFixCommands.ComponentGone", "Fix skipped - '%#' has no %# any more", object.getName().c_str(), issue._typeName.c_str() );
                     return false;
                 }
-                const TypeInfo*     pType = pComponent->findCachedTypeInfo();
+                const TypeInfo*     pType = pComponent->getCachedTypeInfo();
                 const PropertyInfo* pProp = pType != nullptr ? pType->findProperty( issue._fix._propertyName ) : nullptr;
                 if ( pProp == nullptr )
                 {

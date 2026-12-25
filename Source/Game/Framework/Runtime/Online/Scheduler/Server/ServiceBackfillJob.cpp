@@ -12,19 +12,19 @@ namespace sw
     {
     }
 
-    bool ServiceBackfillJob::initialize( ServiceScheduler& scheduler, const utf8* jobID, Duration interval )
+    bool ServiceBackfillJob::initialize( ServiceScheduler& scheduler, const utf8* pJobID, Duration interval )
     {
         ScheduleDef schedule;
-        schedule._jobID    = jobID;
+        schedule._jobID    = pJobID;
         schedule._kind     = ScheduleKind::Interval;
         schedule._interval = interval;
         if ( scheduler.registerJob( schedule, SW_DELEGATE_METHOD( ScheduledJobFunction, &ServiceBackfillJob::onScheduledRun, this ) ) == false )
         {
-            SW_LOG_ERROR_ID( "ServiceBackfillJob.NotScheduled", "the backfill job '%#' could not be scheduled", jobID );
+            SW_LOG_ERROR_ID( "ServiceBackfillJob.NotScheduled", "the backfill job '%#' could not be scheduled", pJobID );
             return false;
         }
         _pScheduler = &scheduler;
-        _jobID      = jobID;
+        _jobID      = pJobID;
         return true;
     }
 

@@ -23,7 +23,7 @@ namespace sw
 {
     /** @brief 소셜 메서드 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 메서드는 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class SocialMethodName : uint8
+    enum class SocialMethodID : uint8
     {
         RequestFriend,
         RequestFriendByName,
@@ -64,7 +64,7 @@ namespace sw
 
     /** @brief 소셜 알림 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 알림은 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class SocialPushName : uint8
+    enum class SocialPushID : uint8
     {
         Notification,
         Count,
@@ -304,43 +304,43 @@ namespace sw
     };
 
     /** @brief Social 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
-    struct SocialMethod : OnlineMethodTable<SocialMethodName, OnlineMethodRange::kSocial, SocialPushName>
+    struct SocialMethod : OnlineMethodTable<SocialMethodID, OnlineMethodRange::kSocial, SocialPushID>
     {
-        using RequestFriend         = Method<MethodName::RequestFriend, SocialAccountRequest, SocialLinkReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using RequestFriendByName   = Method<MethodName::RequestFriendByName, SocialTextRequest, SocialLinkReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 상대의 표시 이름(정식 계정)을 받으며 응답의 `_otherID` 에 찾은 계정이 들어간다
-        using RespondFriend         = Method<MethodName::RespondFriend, SocialRespondRequest, SocialLinkReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using RemoveFriend          = Method<MethodName::RemoveFriend, SocialAccountRequest, SocialLinkReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 친구, 보낸 신청, 받은 신청을 지운다
-        using Block                 = Method<MethodName::Block, SocialAccountRequest, SocialLinkReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using Unblock               = Method<MethodName::Unblock, SocialAccountRequest, SocialLinkReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using ListLinks             = Method<MethodName::ListLinks, OnlineNoBody, SocialLinksReply, OnlineMethodFlag::ReadOnly>; ///< 관계 목록을 돌려주며 이 서버의 메모리에도 로드한다
-        using SetPresence           = Method<MethodName::SetPresence, SocialPresenceRequest, SocialResultReply, OnlineMethodFlag::IdempotentSet>;
-        using FriendPresence        = Method<MethodName::FriendPresence, OnlineNoBody, SocialPresenceReply, OnlineMethodFlag::ReadOnly>;                  ///< 친구들의 접속 상태를 돌려준다
-        using GuildCreate           = Method<MethodName::GuildCreate, SocialTextRequest, GuildInfoReply, OnlineMethodFlag::RequiresIdempotencyKey>;       ///< 이름을 받아 길드(id 와 이름)를 돌려준다
-        using GuildInvite           = Method<MethodName::GuildInvite, SocialAccountRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 모집 역할 이상(설정)
-        using GuildAccept           = Method<MethodName::GuildAccept, GuildIDRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using GuildLeave            = Method<MethodName::GuildLeave, OnlineNoBody, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using GuildKick             = Method<MethodName::GuildKick, SocialAccountRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;                    ///< 더 높은 역할만 부를 수 있다
-        using GuildSetRole          = Method<MethodName::GuildSetRole, GuildRoleRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;                     ///< 길드장만 부를 수 있다. 역할이 Master 이면 길드장을 넘기는 것이다
-        using GuildSetAnnouncement  = Method<MethodName::GuildSetAnnouncement, SocialTextRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;            ///< 공지 역할 이상(설정)
-        using GuildGet              = Method<MethodName::GuildGet, OnlineNoBody, GuildInfoReply, OnlineMethodFlag::ReadOnly>;                                              ///< 내 길드를 멤버 목록까지 돌려준다
-        using GuildDeposit          = Method<MethodName::GuildDeposit, GuildAssetRequest, GuildStorageReply, OnlineMethodFlag::RequiresIdempotencyKey>;                    ///< 내 계정에서 길드 창고로 옮긴다
-        using GuildWithdraw         = Method<MethodName::GuildWithdraw, GuildAssetRequest, GuildStorageReply, OnlineMethodFlag::RequiresIdempotencyKey>;                   ///< 길드 창고에서 내 계정으로 옮긴다. 공용 창고는 설정의 최소 역할 이상, 맡긴 사람별 몫은 본인이나 허용을 받은 멤버
-        using GuildStorage          = Method<MethodName::GuildStorage, GuildStoragePageRequest, GuildStorageReply, OnlineMethodFlag::ReadOnly>;                            ///< 길드 창고의 잔액 목록 한 쪽을 돌려준다
-        using GuildSetJoinPolicy    = Method<MethodName::GuildSetJoinPolicy, GuildJoinPolicyRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;         ///< 모집 역할 이상
-        using GuildApply            = Method<MethodName::GuildApply, GuildIDRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;                         ///< 공개 길드에 가입 신청을 낸다. 다시 내면 기한이 늘어난다
-        using GuildApplications     = Method<MethodName::GuildApplications, OnlineNoBody, GuildApplicationsReply, OnlineMethodFlag::ReadOnly>;                             ///< 내 길드의 살아 있는 신청 목록이다. 모집 역할 이상
-        using GuildApprove          = Method<MethodName::GuildApprove, SocialAccountRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;                 ///< 신청한 계정을 받아들인다. 모집 역할 이상
-        using GuildReject           = Method<MethodName::GuildReject, SocialAccountRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;                  ///< 신청한 계정의 신청을 지운다. 모집 역할 이상
-        using GuildGrantWithdrawal  = Method<MethodName::GuildGrantWithdrawal, GuildWithdrawalGrantRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;  ///< 내 몫을 다른 멤버가 한도까지 꺼내도록 허용한다
-        using GuildRevokeWithdrawal = Method<MethodName::GuildRevokeWithdrawal, GuildWithdrawalGrantRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 내가 준 꺼내기 허용을 거둔다
-        using GuildBrowse           = Method<MethodName::GuildBrowse, OnlineNoBody, GuildBrowseReply, OnlineMethodFlag::ReadOnly>;                                         ///< 공개 길드와 받은 초대
-        using GuildActivity         = Method<MethodName::GuildActivity, OnlineNoBody, GuildActivityReply, OnlineMethodFlag::ReadOnly>;                                     ///< 내 길드의 자금 · 퀘스트 · 버프 · 거점
-        using GuildCheckIn          = Method<MethodName::GuildCheckIn, OnlineNoBody, GuildActivityReply, OnlineMethodFlag::RequiresIdempotencyKey>;                        ///< 하루 한 번
-        using GuildDonate           = Method<MethodName::GuildDonate, GuildDonateRequest, GuildActivityReply, OnlineMethodFlag::RequiresIdempotencyKey>;                   ///< 재화를 태우고 길드 경험치 · 자금 · 전쟁 점수를 올린다
-        using GuildActivateBuff     = Method<MethodName::GuildActivateBuff, GuildNamedRequest, GuildActivityReply, OnlineMethodFlag::RequiresIdempotencyKey>;              ///< 설정의 최소 역할 이상
-        using GuildClaimBase        = Method<MethodName::GuildClaimBase, GuildNamedRequest, GuildActivityReply, OnlineMethodFlag::RequiresIdempotencyKey>;                 ///< 빈 거점은 점령, 남의 거점은 선전포고. 설정의 최소 역할 이상
-        using GuildInviteByName     = Method<MethodName::GuildInviteByName, SocialTextRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;               ///< 표시 이름(정식 계정)으로 초대한다. `GuildInvite` 와 같은 판정이다
-        using Notification          = Push<PushName::Notification, SocialNotification>;                                                                                    ///< 알림 하나이다
+        using RequestFriend         = Method<MethodID::RequestFriend, SocialAccountRequest, SocialLinkReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using RequestFriendByName   = Method<MethodID::RequestFriendByName, SocialTextRequest, SocialLinkReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 상대의 표시 이름(정식 계정)을 받으며 응답의 `_otherID` 에 찾은 계정이 들어간다
+        using RespondFriend         = Method<MethodID::RespondFriend, SocialRespondRequest, SocialLinkReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using RemoveFriend          = Method<MethodID::RemoveFriend, SocialAccountRequest, SocialLinkReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 친구, 보낸 신청, 받은 신청을 지운다
+        using Block                 = Method<MethodID::Block, SocialAccountRequest, SocialLinkReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using Unblock               = Method<MethodID::Unblock, SocialAccountRequest, SocialLinkReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using ListLinks             = Method<MethodID::ListLinks, OnlineNoBody, SocialLinksReply, OnlineMethodFlag::ReadOnly>; ///< 관계 목록을 돌려주며 이 서버의 메모리에도 로드한다
+        using SetPresence           = Method<MethodID::SetPresence, SocialPresenceRequest, SocialResultReply, OnlineMethodFlag::IdempotentSet>;
+        using FriendPresence        = Method<MethodID::FriendPresence, OnlineNoBody, SocialPresenceReply, OnlineMethodFlag::ReadOnly>;                  ///< 친구들의 접속 상태를 돌려준다
+        using GuildCreate           = Method<MethodID::GuildCreate, SocialTextRequest, GuildInfoReply, OnlineMethodFlag::RequiresIdempotencyKey>;       ///< 이름을 받아 길드(id 와 이름)를 돌려준다
+        using GuildInvite           = Method<MethodID::GuildInvite, SocialAccountRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 모집 역할 이상(설정)
+        using GuildAccept           = Method<MethodID::GuildAccept, GuildIDRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using GuildLeave            = Method<MethodID::GuildLeave, OnlineNoBody, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using GuildKick             = Method<MethodID::GuildKick, SocialAccountRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;                    ///< 더 높은 역할만 부를 수 있다
+        using GuildSetRole          = Method<MethodID::GuildSetRole, GuildRoleRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;                     ///< 길드장만 부를 수 있다. 역할이 Master 이면 길드장을 넘기는 것이다
+        using GuildSetAnnouncement  = Method<MethodID::GuildSetAnnouncement, SocialTextRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;            ///< 공지 역할 이상(설정)
+        using GuildGet              = Method<MethodID::GuildGet, OnlineNoBody, GuildInfoReply, OnlineMethodFlag::ReadOnly>;                                              ///< 내 길드를 멤버 목록까지 돌려준다
+        using GuildDeposit          = Method<MethodID::GuildDeposit, GuildAssetRequest, GuildStorageReply, OnlineMethodFlag::RequiresIdempotencyKey>;                    ///< 내 계정에서 길드 창고로 옮긴다
+        using GuildWithdraw         = Method<MethodID::GuildWithdraw, GuildAssetRequest, GuildStorageReply, OnlineMethodFlag::RequiresIdempotencyKey>;                   ///< 길드 창고에서 내 계정으로 옮긴다. 공용 창고는 설정의 최소 역할 이상, 맡긴 사람별 몫은 본인이나 허용을 받은 멤버
+        using GuildStorage          = Method<MethodID::GuildStorage, GuildStoragePageRequest, GuildStorageReply, OnlineMethodFlag::ReadOnly>;                            ///< 길드 창고의 잔액 목록 한 쪽을 돌려준다
+        using GuildSetJoinPolicy    = Method<MethodID::GuildSetJoinPolicy, GuildJoinPolicyRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;         ///< 모집 역할 이상
+        using GuildApply            = Method<MethodID::GuildApply, GuildIDRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;                         ///< 공개 길드에 가입 신청을 낸다. 다시 내면 기한이 늘어난다
+        using GuildApplications     = Method<MethodID::GuildApplications, OnlineNoBody, GuildApplicationsReply, OnlineMethodFlag::ReadOnly>;                             ///< 내 길드의 살아 있는 신청 목록이다. 모집 역할 이상
+        using GuildApprove          = Method<MethodID::GuildApprove, SocialAccountRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;                 ///< 신청한 계정을 받아들인다. 모집 역할 이상
+        using GuildReject           = Method<MethodID::GuildReject, SocialAccountRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;                  ///< 신청한 계정의 신청을 지운다. 모집 역할 이상
+        using GuildGrantWithdrawal  = Method<MethodID::GuildGrantWithdrawal, GuildWithdrawalGrantRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;  ///< 내 몫을 다른 멤버가 한도까지 꺼내도록 허용한다
+        using GuildRevokeWithdrawal = Method<MethodID::GuildRevokeWithdrawal, GuildWithdrawalGrantRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 내가 준 꺼내기 허용을 거둔다
+        using GuildBrowse           = Method<MethodID::GuildBrowse, OnlineNoBody, GuildBrowseReply, OnlineMethodFlag::ReadOnly>;                                         ///< 공개 길드와 받은 초대
+        using GuildActivity         = Method<MethodID::GuildActivity, OnlineNoBody, GuildActivityReply, OnlineMethodFlag::ReadOnly>;                                     ///< 내 길드의 자금 · 퀘스트 · 버프 · 거점
+        using GuildCheckIn          = Method<MethodID::GuildCheckIn, OnlineNoBody, GuildActivityReply, OnlineMethodFlag::RequiresIdempotencyKey>;                        ///< 하루 한 번
+        using GuildDonate           = Method<MethodID::GuildDonate, GuildDonateRequest, GuildActivityReply, OnlineMethodFlag::RequiresIdempotencyKey>;                   ///< 재화를 태우고 길드 경험치 · 자금 · 전쟁 점수를 올린다
+        using GuildActivateBuff     = Method<MethodID::GuildActivateBuff, GuildNamedRequest, GuildActivityReply, OnlineMethodFlag::RequiresIdempotencyKey>;              ///< 설정의 최소 역할 이상
+        using GuildClaimBase        = Method<MethodID::GuildClaimBase, GuildNamedRequest, GuildActivityReply, OnlineMethodFlag::RequiresIdempotencyKey>;                 ///< 빈 거점은 점령, 남의 거점은 선전포고. 설정의 최소 역할 이상
+        using GuildInviteByName     = Method<MethodID::GuildInviteByName, SocialTextRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>;               ///< 표시 이름(정식 계정)으로 초대한다. `GuildInvite` 와 같은 판정이다
+        using Notification          = Push<PushID::Notification, SocialNotification>;                                                                                    ///< 알림 하나이다
     };
 
     /**

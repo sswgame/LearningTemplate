@@ -28,11 +28,11 @@ namespace sw
         struct NetSecurityInternal
         {
             /** @brief PEM 파일을 지우는 그릇에 읽습니다. 읽은 글 사본은 옮긴 뒤 지운다. */
-            [[nodiscard]] static expected<void> readSecretPem( const AbsolutePath& fileName, SecretBuffer& outPem )
+            [[nodiscard]] static expected<void> readSecretPEM( const AbsolutePath& fileName, SecretBuffer& outPEM )
             {
                 string     text;
                 const bool bRead = FileUtil::readTextFile( fileName, text ).has_value();
-                outPem.assign( text.data(), text.size() );
+                outPEM.assign( text.data(), text.size() );
                 StringUtil::wipeSecret( text );
                 if ( bRead )
                     return {};
@@ -40,37 +40,37 @@ namespace sw
             }
 
             /**
-             * @brief PEM 글 @p text 의 인증서 블록만 @p outCertificatePem 에 옮깁니다. @p sourceLabel 은 오류 대상(파일 경로 · 에셋 id)이다.
+             * @brief PEM 글 @p text 의 인증서 블록만 @p outCertificatePEM 에 옮깁니다. @p sourceLabel 은 오류 대상(파일 경로 · 에셋 id)이다.
              * @return 인증서 블록이 하나도 없으면 InvalidArgument 입니다.
              */
-            [[nodiscard]] static expected<void> extractCertificatePem( string_view text, string_view sourceLabel, string& outCertificatePem )
+            [[nodiscard]] static expected<void> extractCertificatePEM( string_view text, string_view sourceLabel, string& outCertificatePEM )
             {
                 constexpr string_view kBeginMarker = "-----BEGIN CERTIFICATE-----";
                 constexpr string_view kEndMarker   = "-----END CERTIFICATE-----";
-                outCertificatePem.clear();
+                outCertificatePEM.clear();
                 size_t begin = text.find( kBeginMarker );
                 while ( begin != string_view::npos )
                 {
                     const size_t end = text.find( kEndMarker, begin );
                     if ( end == string_view::npos )
                         break; // 닫히지 않은 블록은 옮기지 않는다
-                    outCertificatePem += text.substr( begin, end + kEndMarker.size() - begin );
-                    outCertificatePem += '\n';
+                    outCertificatePEM += text.substr( begin, end + kEndMarker.size() - begin );
+                    outCertificatePEM += '\n';
                     begin = text.find( kBeginMarker, end );
                 }
-                if ( outCertificatePem.empty() )
+                if ( outCertificatePEM.empty() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the PEM file has no certificate", sourceLabel } );
                 return {};
             }
 
-            /** @brief PEM 파일의 인증서 블록만 @p outCertificatePem 에 옮깁니다. 같은 파일의 개인 키(개발 인증서 묶음 · 인증서와 키를 합친 파일)는 지우는 그릇에만 머문다. */
-            [[nodiscard]] static expected<void> readCertificatePem( const AbsolutePath& fileName, string& outCertificatePem )
+            /** @brief PEM 파일의 인증서 블록만 @p outCertificatePEM 에 옮깁니다. 같은 파일의 개인 키(개발 인증서 묶음 · 인증서와 키를 합친 파일)는 지우는 그릇에만 머문다. */
+            [[nodiscard]] static expected<void> readCertificatePEM( const AbsolutePath& fileName, string& outCertificatePEM )
             {
                 SecretBuffer   pem;
-                expected<void> read = readSecretPem( fileName, pem );
+                expected<void> read = readSecretPEM( fileName, pem );
                 if ( read.has_value() == false )
                     return read;
-                return extractCertificatePem( pem.view(), fileName.str(), outCertificatePem );
+                return extractCertificatePEM( pem.view(), fileName.str(), outCertificatePEM );
             }
 
             /**
@@ -84,16 +84,16 @@ namespace sw
                 settings._role             = NetPeerRole::Client;
                 settings._serverName       = string( serverName );
                 settings._listALPNProtocol = listALPNProtocol;
-                expected<void> pem         = extractCertificatePem( trustText, sourceLabel, settings._trustPem );
+                expected<void> pem         = extractCertificatePEM( trustText, sourceLabel, settings._trustPEM );
                 if ( pem.has_value() == false )
                     return unexpected( pem.error() );
-                if ( bDevCertificate && provider.computeCertificateSHA256( settings._trustPem, settings._pinnedCertificateSHA256Hex ) == false )
+                if ( bDevCertificate && provider.tryComputeCertificateSHA256( settings._trustPEM, settings._pinnedCertificateSHA256Hex ) == false )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "cannot compute the SHA-256 of the development certificate", sourceLabel } );
                 // 서버 이름도 지문도 없는 클라이언트는 없다(감사 O-2): 이름 없이 믿을 파일을 주면 그 파일이 곧 서버 인증서다 — 지문을 고정한다. 예전에는 이름 검증을 건너뛰어
                 // 믿을 파일에 공인 CA 번들을 넣으면 그 CA 가 낸 아무 도메인의 인증서로 로그인 · 세션 토큰 · GM 연결을 가로챌 수 있었다. CA 번들을 쓰려면 이름을 준다
                 // (언리얼 SSL 모듈의 호스트 이름 검증 · 공개 키 고정 자리).
                 const bool bNeedsPin = settings._serverName.empty() && settings._pinnedCertificateSHA256Hex.empty();
-                if ( bNeedsPin && provider.computeCertificateSHA256( settings._trustPem, settings._pinnedCertificateSHA256Hex ) == false )
+                if ( bNeedsPin && provider.tryComputeCertificateSHA256( settings._trustPEM, settings._pinnedCertificateSHA256Hex ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a client TLS context needs a server name or a pinned certificate - the trust file is not one certificate", sourceLabel } );
                 return provider.createTLSContext( settings );
             }
@@ -110,13 +110,13 @@ namespace sw
                 outPrivateKeyFile         = outCertificateFile;
                 if ( FileUtil::isRegularFile( outCertificateFile ) )
                     return {};
-                string       certificatePem;
-                SecretBuffer privateKeyPem;
-                const bool   bMade = provider.tryMakeSelfSignedCertificate( "localhost", kDevCertificateValidDays, certificatePem, privateKeyPem );
+                string       certificatePEM;
+                SecretBuffer privateKeyPEM;
+                const bool   bMade = provider.tryMakeSelfSignedCertificate( "localhost", kDevCertificateValidDays, certificatePEM, privateKeyPEM );
                 SecretBuffer pemFileText; // 한 번의 원자적 쓰기라 늘 한 쌍이다. 키가 든 글은 지우는 그릇에만 둔다
-                pemFileText.reserve( certificatePem.size() + privateKeyPem.size() );
-                pemFileText.append( certificatePem );
-                pemFileText.append( privateKeyPem.view() );
+                pemFileText.reserve( certificatePEM.size() + privateKeyPEM.size() );
+                pemFileText.append( certificatePEM );
+                pemFileText.append( privateKeyPEM.view() );
                 const bool bCreated = bMade && FileUtil::writeFile( outCertificateFile, pemFileText.view() ).has_value();
                 if ( bCreated == false )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "cannot create the development certificate", folder.str() } );
@@ -143,7 +143,7 @@ namespace sw
 
     expected<void> NetSecurity::ensureDevCertificate( INetSecurityProvider& provider, AbsolutePath& outCertificateFile, AbsolutePath& outPrivateKeyFile )
     {
-        expected<const NetSecurityDevExtension*> devExtension = DevOnlineExtension<NetSecurityDevExtension>::require();
+        expected<const NetSecurityDevExtension*> devExtension = DevOnlineExtension<NetSecurityDevExtension>::getOrError();
         if ( devExtension.has_value() == false )
             return unexpected( std::move( devExtension.error().appendDetail( " - configure the TLS certificate and private key files" ) ) );
         return ( *devExtension )->_pEnsureDevCertificate( provider, outCertificateFile, outPrivateKeyFile );
@@ -170,9 +170,9 @@ namespace sw
         TLSContextDesc settings;
         settings._role = NetPeerRole::Server;
         settings._privateKeyPassphrase.assign( privateKeyPassphrase.data(), privateKeyPassphrase.size() );
-        expected<void> pem = Internal::readCertificatePem( *certificatePath, settings._certificatePem );
+        expected<void> pem = Internal::readCertificatePEM( *certificatePath, settings._certificatePEM );
         if ( pem.has_value() )
-            pem = Internal::readSecretPem( *privateKeyPath, settings._privateKeyPem );
+            pem = Internal::readSecretPEM( *privateKeyPath, settings._privateKeyPEM );
         if ( pem.has_value() == false )
             return unexpected( pem.error() );
         return provider.createTLSContext( settings ); // 키 · 암호는 `settings` 가 사라질 때 지워진다
@@ -192,7 +192,7 @@ namespace sw
                 return unexpected( dev.error() );
         }
         SecretBuffer   pem; // 개발 인증서 묶음은 개인 키도 담는다 — 지우는 그릇에만 둔다
-        expected<void> read = NetSecurityInternal::readSecretPem( *trustPath, pem );
+        expected<void> read = NetSecurityInternal::readSecretPEM( *trustPath, pem );
         if ( read.has_value() == false )
             return unexpected( read.error() );
         return NetSecurityInternal::makeClientContext( provider, pem.view(), trustPath->str(), bDevCertificate, serverName, listALPNProtocol );

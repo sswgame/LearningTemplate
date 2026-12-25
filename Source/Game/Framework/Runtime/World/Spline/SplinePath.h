@@ -38,7 +38,7 @@ namespace sw
         /** @brief 진행 방향 오른쪽 수평 단위 벡터 (tz, 0, -tx) 를 수평 길이로 나눈 값입니다(`SplineProjection::getFlatRight` 와 같은 축). 접선이 수직이면 +X 입니다. */
         float3 getFlatRight() const
         {
-            return float3{ _tangent._z, 0.0f, -_tangent._x }.normalizeOr( float3{ 1.0f, 0.0f, 0.0f }, kMinFlatLength );
+            return float3{ _tangent._z, 0.0f, -_tangent._x }.normalizedOr( float3{ 1.0f, 0.0f, 0.0f }, kMinFlatLength );
         }
     };
 

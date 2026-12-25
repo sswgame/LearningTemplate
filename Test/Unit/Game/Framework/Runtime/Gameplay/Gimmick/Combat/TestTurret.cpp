@@ -4,7 +4,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/World/Environment/Fog/SmokeCloudComponent.h"
-#include "Engine/World/Environment/Fog/SmokeSubsystem.h"
+#include "Engine/World/Environment/Fog/SmokeCloudSubsystem.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -226,11 +226,11 @@ SW_TEST_CASE( TurretTest, FlyingShotAndItsBlastClearSmoke )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
 
     TurretShotWorld::publishSmokeHoles( manager, simulation, listEvent );
-    manager.getSubsystem<SmokeSubsystem>().update( GameSeconds{ 0.01f } );
+    manager.getSubsystem<SmokeCloudSubsystem>().update( GameSeconds{ 0.01f } );
     SW_EXPECT_EQUAL( 1u, pCloud->getHoleCount() );
 
     (void)world.applyEvent( manager, *pTurretObject, listEvent.front(), hashed_string( "Turret" ) );
-    manager.getSubsystem<SmokeSubsystem>().update( GameSeconds{ 0.01f } );
+    manager.getSubsystem<SmokeCloudSubsystem>().update( GameSeconds{ 0.01f } );
     SW_EXPECT_EQUAL( 2u, pCloud->getHoleCount() );
 }
 

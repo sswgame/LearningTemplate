@@ -37,7 +37,7 @@ namespace sw
 {
     namespace
     {
-        struct D3D12TextureInternal
+        struct D3D12RHIDeviceResourcesInternal
         {
             /** @brief @p desc 텍스처의 D3D12 리소스 서술입니다(커밋 · placed · 크기 묻기가 같은 서술을 쓴다). */
             static D3D12_RESOURCE_DESC makeResourceDesc( const RHITextureDesc& desc )
@@ -123,7 +123,7 @@ namespace sw
         const UINT                             alignedSize = MathUtil::align( size, constant::render::kConstantBufferAlignment );
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
         void*                                  pMapped{ nullptr };
-        if ( createMappedUploadBuffer( D3D12RHIDevice::BufferRecord::findConstantRingBytes( alignedSize ), L"ConstantBuffer", buffer, pMapped ) == false )
+        if ( createMappedUploadBuffer( D3D12RHIDevice::BufferRecord::computeConstantRingBytes( alignedSize ), L"ConstantBuffer", buffer, pMapped ) == false )
             return nullptr;
 
         const RHIBufferHandle handle = storeBuffer( buffer );
@@ -160,7 +160,7 @@ namespace sw
 
     RHIBufferHandle D3D12RHIDevice::createStructuredBufferResource( uint32 sizeBytes, uint32 elementSize )
     {
-        const D3D12_RESOURCE_DESC resourceDesc = D3D12RHIResourcePreset::bufferDesc( sizeBytes, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS );
+        const D3D12_RESOURCE_DESC resourceDesc = D3D12RHIResourcePreset::makeBufferDesc( sizeBytes, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS );
 
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
         if ( createResource( D3D12_HEAP_TYPE_DEFAULT, resourceDesc, D3D12_RESOURCE_STATE_COMMON, nullptr, L"StructuredBuffer", buffer ) == false )
@@ -434,7 +434,7 @@ namespace sw
         const D3D12_RESOURCE_STATES     readState        = bTracked ? pBufferRecord->_uploadReadState : kShaderReadState;
         if ( stateBefore != D3D12_RESOURCE_STATE_COPY_DEST )
         {
-            const D3D12_RESOURCE_BARRIER toCopyDestination = D3D12RHIResourcePreset::transitionBarrier( pDestination, stateBefore, D3D12_RESOURCE_STATE_COPY_DEST );
+            const D3D12_RESOURCE_BARRIER toCopyDestination = D3D12RHIResourcePreset::makeTransitionBarrier( pDestination, stateBefore, D3D12_RESOURCE_STATE_COPY_DEST );
             pList->ResourceBarrier( 1, &toCopyDestination );
         }
 
@@ -451,7 +451,7 @@ namespace sw
         // 올린 뒤에는 셰이더 읽기 상태로 둔다. 주의: UAV 로 끝내면 그래픽스가 SRV 로만 읽는 버퍼(배치 정보 · 머티리얼 데이터 · 라이트, 회전
         // 인스턴스가 없을 때의 인스턴스 버퍼)가 UAV 상태로 읽힌다(GPU 검증이 짚고, 드라이버 관용에 기대 동작한다). 컴퓨트로 쓰는 버퍼는 쓰기 전에
         // `transitionBuffer( UnorderedAccess )` 가 기록된 상태에서 옮긴다.
-        const D3D12_RESOURCE_BARRIER toShaderRead = D3D12RHIResourcePreset::transitionBarrier( pDestination, D3D12_RESOURCE_STATE_COPY_DEST, readState );
+        const D3D12_RESOURCE_BARRIER toShaderRead = D3D12RHIResourcePreset::makeTransitionBarrier( pDestination, D3D12_RESOURCE_STATE_COPY_DEST, readState );
         pList->ResourceBarrier( 1, &toShaderRead );
         // 업로드 리스트의 제출은 프레임 끝(또는 큐 대기 직전)에 한 번이다. D3D12RHIDevice::flushPendingUploads.
 
@@ -471,7 +471,7 @@ namespace sw
         const RHITextureHandle texture  = upload.getTexture();
         ID3D12Resource*        pTexture = resolveTexture( texture );
         if ( pTexture == nullptr ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
 
         // 프레임 제출 락(`_uploadSlotMutex`)은 잡지 않는다 — 풋프린트 계산, 소스 복사, 리스트 기록은 호출 스레드의 일이고 큐에 내는 순간만 전송 제출 락이 직렬화한다.
         // 형식 · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload). 서브리소스 번호 = 밉 + 면 × 밉 수(D3D12CalcSubresource 와 같은 순서).
@@ -520,17 +520,17 @@ namespace sw
         {
             ID3D12GraphicsCommandList* pList = job._list.Get();
 
-            // 추적 상태에서 출발해 같은 상태로 돌아간다(서브리소스마다 — recordTextureStateDetour). 복사 큐 작업은 배리어 없이 COMMON 에서 암시적 승격 · 감쇠한다.
-            recordTextureStateDetour( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_DEST, true );
+            // 추적 상태에서 출발해 같은 상태로 돌아간다(서브리소스마다 — recordTemporaryStateTransition). 복사 큐 작업은 배리어 없이 COMMON 에서 암시적 승격 · 감쇠한다.
+            recordTemporaryStateTransition( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_DEST, true );
 
             for ( uint32 mip = 0; mip < mipCount; ++mip )
             {
-                const D3D12_TEXTURE_COPY_LOCATION destination    = D3D12RHIResourcePreset::subresourceLocation( pTexture, firstSubresource + upload.getMip( mip )._mip );
-                const D3D12_TEXTURE_COPY_LOCATION sourceLocation = D3D12RHIResourcePreset::footprintLocation( ring.getSpanBuffer( span )._resource.Get(), arrFootprint[mip] );
+                const D3D12_TEXTURE_COPY_LOCATION destination    = D3D12RHIResourcePreset::makeSubresourceLocation( pTexture, firstSubresource + upload.getMip( mip )._mip );
+                const D3D12_TEXTURE_COPY_LOCATION sourceLocation = D3D12RHIResourcePreset::makeFootprintLocation( ring.getSpanBuffer( span )._resource.Get(), arrFootprint[mip] );
                 pList->CopyTextureRegion( &destination, 0, 0, 0, &sourceLocation, nullptr );
             }
 
-            recordTextureStateDetour( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_DEST, false );
+            recordTemporaryStateTransition( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_DEST, false );
             // 기록이 끝났다. 즉시 큐에 내고 전송 펜스를 올린다(기다리지 않는다). 시리얼은 큐 제출과 같은 락 안에서 매겨진다.
         },
             [this]( D3D12RHIDevice::D3D12TransferJob& job )
@@ -547,7 +547,7 @@ namespace sw
         const RHITextureRegionUploadDesc& desc     = upload.getRegion();
         ID3D12Resource*                   pTexture = resolveTexture( texture );
         if ( pTexture == nullptr ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
 
         const D3D12_RESOURCE_DESC resourceDesc = pTexture->GetDesc();
         const uint32              rowBytes     = upload.getRowBytes(); // 형식 · 범위 · 바이트는 공용 입구가 봤다(RHICheckedTextureRegionUpload)
@@ -575,7 +575,7 @@ namespace sw
             ID3D12GraphicsCommandList* pList = job._list.Get();
 
             // 추적 상태에서 출발해 같은 상태로 돌아간다(전체 업로드와 같다).
-            recordTextureStateDetour( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_DEST, true );
+            recordTemporaryStateTransition( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_DEST, true );
 
             D3D12_PLACED_SUBRESOURCE_FOOTPRINT footprint{};
             footprint.Offset                                 = span.getOffsetBytes();
@@ -584,11 +584,11 @@ namespace sw
             footprint.Footprint.Height                       = desc._height;
             footprint.Footprint.Depth                        = 1;
             footprint.Footprint.RowPitch                     = rowPitch;
-            const D3D12_TEXTURE_COPY_LOCATION destination    = D3D12RHIResourcePreset::subresourceLocation( pTexture, desc._mip + desc._arraySlice * resourceDesc.MipLevels ); // D3D12CalcSubresource 와 같은 순서
-            const D3D12_TEXTURE_COPY_LOCATION sourceLocation = D3D12RHIResourcePreset::footprintLocation( ring.getSpanBuffer( span )._resource.Get(), footprint );
+            const D3D12_TEXTURE_COPY_LOCATION destination    = D3D12RHIResourcePreset::makeSubresourceLocation( pTexture, desc._mip + desc._arraySlice * resourceDesc.MipLevels ); // D3D12CalcSubresource 와 같은 순서
+            const D3D12_TEXTURE_COPY_LOCATION sourceLocation = D3D12RHIResourcePreset::makeFootprintLocation( ring.getSpanBuffer( span )._resource.Get(), footprint );
             pList->CopyTextureRegion( &destination, desc._x, desc._y, 0, &sourceLocation, nullptr );
 
-            recordTextureStateDetour( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_DEST, false );
+            recordTemporaryStateTransition( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_DEST, false );
         },
             [this]( D3D12RHIDevice::D3D12TransferJob& job )
         { return submitTransferJob( std::move( job ), "submitTextureRegionUpload" ); },
@@ -657,7 +657,7 @@ namespace sw
         const RHITextureMipSpan& outLayout = checked.getLayout();
         ID3D12Resource*          pTexture  = resolveTexture( texture );
         if ( pTexture == nullptr ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
 
         // 읽기 힙 버퍼 생성, 풋프린트 계산, 리스트 기록은 호출 스레드의 일이다 — 프레임 제출 락(`_uploadSlotMutex`)을 잡지 않는다.
         // 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback).
@@ -693,13 +693,13 @@ namespace sw
         {
             ID3D12GraphicsCommandList* pList = job._list.Get();
 
-            recordTextureStateDetour( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_SOURCE, true );
+            recordTemporaryStateTransition( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_SOURCE, true );
 
-            const D3D12_TEXTURE_COPY_LOCATION sourceLocation = D3D12RHIResourcePreset::subresourceLocation( pTexture, subresource );
-            const D3D12_TEXTURE_COPY_LOCATION destination    = D3D12RHIResourcePreset::footprintLocation( ring.getSpanBuffer( span )._resource.Get(), footprint );
+            const D3D12_TEXTURE_COPY_LOCATION sourceLocation = D3D12RHIResourcePreset::makeSubresourceLocation( pTexture, subresource );
+            const D3D12_TEXTURE_COPY_LOCATION destination    = D3D12RHIResourcePreset::makeFootprintLocation( ring.getSpanBuffer( span )._resource.Get(), footprint );
             pList->CopyTextureRegion( &destination, 0, 0, 0, &sourceLocation, nullptr );
 
-            recordTextureStateDetour( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_SOURCE, false );
+            recordTemporaryStateTransition( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_SOURCE, false );
         }, [this]( D3D12RHIDevice::D3D12TransferJob& job )
         { return submitTransferJob( std::move( job ), "submitTextureReadback" ); }, [&]( uint64 serial )
         {
@@ -737,7 +737,7 @@ namespace sw
     {
         // default 힙 — 복사의 도착이 된다(`createBuffer(Vertex)` · `createBuffer(Index)` 도 이 버퍼에 첫 내용을 복사한다). 구조 버퍼처럼 상태를 추적한다(COMMON 으로 시작, 그리기 전 VertexOrConstant 로 옮긴다).
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
-        if ( createResource( D3D12_HEAP_TYPE_DEFAULT, D3D12RHIResourcePreset::bufferDesc( sizeBytes ), D3D12_RESOURCE_STATE_COMMON, nullptr, L"GeometryBuffer", buffer ) == false )
+        if ( createResource( D3D12_HEAP_TYPE_DEFAULT, D3D12RHIResourcePreset::makeBufferDesc( sizeBytes ), D3D12_RESOURCE_STATE_COMMON, nullptr, L"GeometryBuffer", buffer ) == false )
             return nullptr;
         const RHIBufferHandle handle = storeBuffer( buffer );
         if ( D3D12RHIDevice::BufferRecord* const pRecord = findBufferRecord( handle ) )
@@ -781,7 +781,7 @@ namespace sw
     RHIBufferHandle D3D12RHIDevice::createReadbackBufferResource( uint32 sizeBytes )
     {
         Microsoft::WRL::ComPtr<ID3D12Resource> readback;
-        if ( createResource( D3D12_HEAP_TYPE_READBACK, D3D12RHIResourcePreset::bufferDesc( sizeBytes ), D3D12_RESOURCE_STATE_COPY_DEST, nullptr, L"ReadbackBuffer", readback ) == false )
+        if ( createResource( D3D12_HEAP_TYPE_READBACK, D3D12RHIResourcePreset::makeBufferDesc( sizeBytes ), D3D12_RESOURCE_STATE_COPY_DEST, nullptr, L"ReadbackBuffer", readback ) == false )
             return nullptr;
         // 읽기 힙 리소스는 COPY_DEST 로 고정이다 — 상태 추적(`BufferRecord::_bTrackedState`)에 올리지 않는다.
         return storeBuffer( readback );
@@ -829,7 +829,7 @@ namespace sw
 
     RHITextureAllocationInfo D3D12RHIDevice::getTextureAllocationInfoNative( const RHITextureDesc& desc )
     {
-        const D3D12_RESOURCE_DESC            resourceDesc = D3D12TextureInternal::makeResourceDesc( desc );
+        const D3D12_RESOURCE_DESC            resourceDesc = D3D12RHIDeviceResourcesInternal::makeResourceDesc( desc );
         const D3D12_RESOURCE_ALLOCATION_INFO info         = _device->GetResourceAllocationInfo( 0, 1, &resourceDesc );
         if ( info.SizeInBytes == UINT64_MAX )
             return {}; // 서술이 잘못됐다 — 부르는 쪽은 그 첨부를 커밋 리소스로 만든다(createTexture 가 이유를 남긴다)
@@ -865,7 +865,7 @@ namespace sw
         const bool                bDepth       = desc._bIsDepthStencil != SW_FALSE;
         const DXGI_FORMAT         dsvFormat    = DXGIFormatRow::toNative( constant::render::kDepthStencilFormat );
         const DXGI_FORMAT         colorFormat  = DXGIFormatRow::toNative( desc._format );
-        const D3D12_RESOURCE_DESC resourceDesc = D3D12TextureInternal::makeResourceDesc( desc );
+        const D3D12_RESOURCE_DESC resourceDesc = D3D12RHIDeviceResourcesInternal::makeResourceDesc( desc );
 
         D3D12_CLEAR_VALUE  clearValue{};
         D3D12_CLEAR_VALUE* pClearValue{ nullptr };
@@ -1188,7 +1188,7 @@ namespace sw
 
     bool D3D12RHIDevice::unregisterBindlessResourceNative( RHIBufferSRVIndex index )
     {
-        return _bindless.releaseBuffer( index, [this]( RHIDescriptorIndex freed )
+        return _bindless.unregisterBuffer( index, [this]( RHIDescriptorIndex freed )
         { deferFreeBindlessIndex( freed ); } );
     }
 
@@ -1244,7 +1244,7 @@ namespace sw
     bool D3D12RHIDevice::unregisterBindlessTextureNative( RHITextureSRVIndex index )
     {
         // DX12 는 텍스처와 버퍼가 같은 셰이더 가시 힙을 나눠 쓰므로 인덱스 공간이 하나다.
-        return _bindless.releaseTexture( index, [this]( RHIDescriptorIndex freed )
+        return _bindless.unregisterTexture( index, [this]( RHIDescriptorIndex freed )
         { deferFreeBindlessIndex( freed ); } );
     }
 
@@ -1348,7 +1348,7 @@ namespace sw
 
     bool D3D12RHIDevice::unregisterBindlessUAVNative( RHIUnorderedAccessIndex index )
     {
-        return _bindless.releaseUAV( index, [this]( RHIDescriptorIndex freed )
+        return _bindless.unregisterUAV( index, [this]( RHIDescriptorIndex freed )
         { deferFreeBindlessIndex( freed ); } );
     }
 

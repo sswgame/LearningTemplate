@@ -122,12 +122,12 @@ namespace sw
  * @details 예: `SW_MODULE_SUBSYSTEM( Process, OpenSSLNetSecuritySubsystem, INetSecurityProvider );` — 프로세스 범위에 서고 `INetSecurityProvider` 로 찾힌다.
  *          .cpp 의 `namespace sw` 안(함수 밖)에 둔다 — 타입 이름을 그 이름공간에서 찾는다. 유니티 빌드가 여러 .cpp 를 합쳐도 겹치지 않게 변수 이름에 타입 이름을 붙인다.
  */
-#define SW_MODULE_SUBSYSTEM( targetScope, TSubsystem, ... )                                                                                                                       \
-    static_assert( ::sw::kSubsystemLifetimeConsistent<TSubsystem>,                                                                                                                \
-                   #TSubsystem ": a subsystem with kSimulationState overrides resetGameInstanceState and findGameInstanceState, a subsystem without it overrides none of them" ); \
-    static const ::sw::ModuleSubsystemRegistration<TSubsystem, __VA_ARGS__> sw_moduleSubsystem_##TSubsystem                                                                       \
-    {                                                                                                                                                                             \
-        ::sw::ModuleSubsystemScope::targetScope                                                                                                                                   \
+#define SW_MODULE_SUBSYSTEM( targetScope, TSubsystem, ... )                                                                                                                           \
+    static_assert( ::sw::kSubsystemLifetimeConsistent<TSubsystem>,                                                                                                                    \
+                   #TSubsystem ": a subsystem with kSimulationState overrides resetGameInstanceState and findGameInstanceStateName, a subsystem without it overrides none of them" ); \
+    static const ::sw::ModuleSubsystemRegistration<TSubsystem, __VA_ARGS__> sw_moduleSubsystem_##TSubsystem                                                                           \
+    {                                                                                                                                                                                 \
+        ::sw::ModuleSubsystemScope::targetScope                                                                                                                                       \
     }
 
 /**

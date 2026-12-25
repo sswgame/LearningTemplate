@@ -104,7 +104,7 @@ def make_changed_scope(project_root: Path) -> LintScope:
     return LintScope(tuple(sorted(path for path in set_changed if (project_root / path).is_file())), (), False)
 
 
-def list_merge_parents(project_root: Path) -> list[str]:
+def _list_merge_parents(project_root: Path) -> list[str]:
     """병합 중이면 들여오는 커밋들(`MERGE_HEAD` 의 줄 — 문어발 병합은 여럿), 아니면 빈 목록."""
     result = run_git_in_hook_repository(["rev-parse", "--path-format=absolute", "--git-path", "MERGE_HEAD"], cwd=project_root)
     if result.return_code != 0:
@@ -115,7 +115,7 @@ def list_merge_parents(project_root: Path) -> list[str]:
 
 def read_parent_texts(project_root: Path, relative: str) -> list[str | None]:
     """HEAD 와 (병합 중이면) 들여오는 커밋마다 @p relative 의 글 — 그 판에 없으면 None. 표의 어느 줄이 바뀌었는지 볼 때 쓴다."""
-    list_spec = [f"{revision}:{relative}" for revision in ["HEAD", *list_merge_parents(project_root)]]
+    list_spec = [f"{revision}:{relative}" for revision in ["HEAD", *_list_merge_parents(project_root)]]
     map_blob = read_blobs(project_root, list_spec)
     return [None if map_blob[spec] is None else map_blob[spec].decode("utf-8") for spec in list_spec]
 
@@ -164,7 +164,7 @@ def make_staged_scope(project_root: Path) -> LintScope:
         list_state = [pool.submit(read_checkout_changes, project_root), pool.submit(read_index_keys, project_root)]
         future_changed = pool.submit(list_hook_repository_paths, ["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACM"], cwd=project_root)
         future_removed = pool.submit(list_hook_repository_paths, ["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=D"], cwd=project_root)
-        list_parent = list_merge_parents(project_root)
+        list_parent = _list_merge_parents(project_root)
         list_changed, list_removed = future_changed.result(), future_removed.result()
         for future in list_state:
             future.result()   # 실패는 여기서 올린다

@@ -3,7 +3,7 @@
  * @brief 액션 플랫포머의 싸움입니다. 근접 콤보(기반 `MoveTimeline` 을 쓰며, 다음 기술은 캔슬 창에서 나가고 공격을 미리 누를 수 있음), 총(기반 `WeaponState` 를 쓰며 연사, 탄창, 재장전을 처리하고 탄은 공통 발사체),
  *        패리 반사(창 안의 적 탄을 되받아침), 히트스톱(맞힌 순간 세상이 멈춤)을 다룹니다.
  * @details 한 번 호출할 때 한 프레임(`advanceFrame`)씩 진행한다. 시간 단위가 프레임이므로 결정적이다. 히트스톱 동안은 탄, 패리 창, 공격 기억이 모두 멈추고, 기술은 자기 히트스톱만 줄인다.
- *          맞았는지(히트박스 겹침)는 게임이 확인해서 `registerMeleeContact` 로 알려 준다.
+ *          맞았는지(히트박스 겹침)는 게임이 확인해서 `onMeleeContact` 로 알려 준다.
  *          탄은 단일 발사체 시뮬레이션(`ProjectileSimulation`)을 화면 평면(XY, z = 0)에 묶어 돌린다. 2D 를 따로 두지 않는 까닭은 그 헤더에 있다. 편은 `ProjectileState::_team`(`kPlayerTeam` · `kEnemyTeam`)이다.
  */
 #pragma once
@@ -104,7 +104,7 @@ namespace sw
         /** @brief 적의 탄 같은 투사체를 놓고 id 를 반환합니다(`makeProjectile`). */
         uint32 spawnProjectile( const ProjectileState& projectile );
         /** @brief 지금 기술이 맞았음을 알립니다(게임이 히트박스 겹침을 확인해서 호출합니다). 기술의 히트스톱을 겁니다. */
-        void registerMeleeContact( bool bBlocked );
+        void onMeleeContact( bool bBlocked );
         /**
          * @brief 한 프레임 진행합니다.
          * @param map 투사체가 이 지형의 벽 칸에 닿으면 없앤다

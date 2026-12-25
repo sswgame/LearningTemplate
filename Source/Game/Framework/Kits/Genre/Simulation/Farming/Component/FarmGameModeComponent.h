@@ -2,9 +2,9 @@
  * @file FarmGameModeComponent.h
  * @brief 농장 생활 키트(`Game_Farming`)의 디렉터 — 농부 이동, 도구, 체력, 시간, 가게, 출하, 수면, 날씨, 자동 농부, 로그를 맡습니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트 — 밭 · 출하함 · 작물 카탈로그)을 들고 씬과 잇는다. 밭 타일의 모습 · 농부 몸 · 카메라 초점은 클라이언트 모듈(`Game_Client_Farming` 의
- *          `FarmFieldViewComponent` · `FarmerComponent`)이 이 디렉터의 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
+ *          `FarmFieldViewComponent` · `FarmerViewComponent`)이 이 디렉터의 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          농부가 무엇을 누르는가는 농부 폰의 의도(`PawnComponent`. 플레이어 조종자 또는 `FarmAutoFarmerAIComponent` 가 낸다)이고 디렉터는 입력 맵을 읽지 않는다.
- *          해는 Runtime `DaylightComponent` 가 `IHourOfDaySource` 포트로 읽는다. 씬에 하나만 둔다.
+ *          해는 Runtime `DaylightComponent` 가 `ITimeOfDaySource` 포트로 읽는다. 씬에 하나만 둔다.
  *
  *          틱 규칙: 디렉터는 `TickGroup::PrePhysics` 에서 상태를 쓰고 뷰는 `PostUpdate` 에서 읽는다.
  *          틱이 끝난 뒤의 스폰, 상태 바이트 보류, 정리, 효과음은 베이스 `GameModeComponent` 가 맡는다.
@@ -35,7 +35,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
-#include "Game/Framework/Runtime/World/Environment/IHourOfDaySource.h"
+#include "Game/Framework/Runtime/World/Environment/ITimeOfDaySource.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -125,7 +125,7 @@ namespace sw
             return _field.transform( []( const FarmField& field )
             { return static_cast<int32>( field.getCropCount() ); } );
         }
-        [[nodiscard]] bool readHourOfDay( float32& outHourOfDay ) const
+        [[nodiscard]] bool tryGetHourOfDay( float32& outHourOfDay ) const
         {
             outHourOfDay = _hourOfDay;
             return true;
@@ -136,7 +136,7 @@ namespace sw
         const float3& getFacing() const { return _facing; }
         FUNCTION( Watch = "Farm.FarmerTool", Tooltip = "FarmTool name of the tool in the farmer's hand" )
         FarmTool getTool() const { return _tool; }
-        /** @brief 끝낸(밭이 바뀐) 도구 사용 수입니다. 오를 때마다 농부 몸이 그 도구의 동작을 한 번 한다(`FarmerComponent`). 저장하지 않는 화면용 값이다. */
+        /** @brief 끝낸(밭이 바뀐) 도구 사용 수입니다. 오를 때마다 농부 몸이 그 도구의 동작을 한 번 한다(`FarmerViewComponent`). 저장하지 않는 화면용 값이다. */
         uint32 getToolUseCount() const { return _toolUseCount; }
         /** @brief 밭이 바뀔 때(판 열기 · 도구 사용 · 하루 넘김 · 복원)마다 오릅니다. 밭 뷰가 이 값이 같으면 칸을 다시 맞추지 않는다(`FarmPlotGameModeComponent::getFieldRevision` 과 같은 몫). */
         uint32 getFieldRevision() const { return _fieldRevision; }
@@ -159,7 +159,7 @@ namespace sw
         optional<PawnControllerKind> findFarmerControllerKind() const;
 
         /** @brief 농부가 바라보는 타일을 반환합니다. 밭 밖이거나 판이 열리기 전(밭 없음)이면 false 입니다. */
-        [[nodiscard]] bool findTargetTile( int32& outX, int32& outY ) const;
+        [[nodiscard]] bool tryGetTargetTile( int32& outX, int32& outY ) const;
         /** @brief 타일 중심(땅 높이)을 반환합니다. 밭은 원점에서 +X, +Z 방향으로 1m 타일입니다. */
         static AbsolutePosition computeTileCenter( int32 x, int32 y );
         void                    collectMinigameResult( vector<MinigameResultValue>& outListValue ) const;
@@ -323,7 +323,7 @@ namespace sw
         PROPERTY( Transient )
         uint32 _fieldRevision; ///< `getFieldRevision`. 뷰가 맞출 때를 알리는 판이라 싣지 않고 읽을 때마다 오른다(열린 판은 1 부터)
         PROPERTY( Transient )
-        uint32 _toolUseCount; ///< 뷰가 바뀜만 보는 신호(`FarmerComponent`)라 값에 뜻이 없다. 규칙은 읽지 않고, 실으면 되감을 때마다 뷰가 헛동작을 한다
+        uint32 _toolUseCount; ///< 뷰가 바뀜만 보는 신호(`FarmerViewComponent`)라 값에 뜻이 없다. 규칙은 읽지 않고, 실으면 되감을 때마다 뷰가 헛동작을 한다
         PROPERTY( Transient )
         uint8 _bRaining : 1; ///< 판 상태 날씨의 비를 디렉터가 틱마다 옮겨 적은 것(뷰가 읽는다 — 저장하지 않는다, 날씨는 판 상태가 싣는다)
         PROPERTY( Transient, ReadOnly, Watch = "Farm.FarmerWalking", Tooltip = "1 while the farmer walked last tick (0 once the move input ends)" )
@@ -331,8 +331,8 @@ namespace sw
         [[maybe_unused]] uint8 _reserved       : 6;
 
     private:
-        PROPERTY( Interface = IHourOfDaySource )
-        HourOfDayPort<FarmGameModeComponent> _hourOfDayPort{ *this };
+        PROPERTY( Interface = ITimeOfDaySource )
+        TimeOfDayPort<FarmGameModeComponent> _timeOfDayPort{ *this };
 
         PROPERTY( Interface = IMinigameResultSource )
         MinigameResultPort<FarmGameModeComponent> _minigameResultPort{ *this };

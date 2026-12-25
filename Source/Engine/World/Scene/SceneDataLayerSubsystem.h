@@ -34,9 +34,9 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
+#include "Engine/World/Scene/GameObjectGroupTable.h"
 #include "Engine/World/Scene/SceneDataLayerState.h"
 #include "Engine/World/Scene/SceneDocument.h"
-#include "Engine/World/Scene/SceneObjectGroupTable.h"
 #include "Engine/World/Scene/SceneSettings.h"
 
 namespace sw
@@ -73,7 +73,7 @@ namespace sw
          * @param listLayeredNode 값으로 받아 묶음으로 옮겨 담는다(부르는 쪽이 더 안 쓰면 `std::move` — 씬 오브젝트 사본이 하나 줄어든다).
          * @param bActivateAll 선언한 레이어를 모두 켭니다(쿠커 — 모든 씬 오브젝트를 지어 봐야 한다).
          */
-        void beginScene( Scene& scene, const SceneSettings& settings, vector<SceneDocument::SceneObjectNode> listLayeredNode, bool bActivateAll );
+        void beginScene( Scene& scene, const SceneSettings& settings, vector<SceneDocument::GameObjectNode> listLayeredNode, bool bActivateAll );
 
         /** @brief 씬을 내립니다(`Scene::shutdown`) — 묶음을 버리고 켜진 레이어 태그를 비웁니다. 받은 씬이 없으면 아무것도 하지 않습니다(다른 씬의 태그를 지우지 않게). */
         void endScene();
@@ -104,11 +104,11 @@ namespace sw
         {
             for ( Group& group : _listGroup )
             {
-                for ( SceneDocument::SceneObjectNode& node : group._listNode )
+                for ( SceneDocument::GameObjectNode& node : group._listNode )
                 {
                     fnVisit( node );
                 }
-                for ( SceneDocument::SceneObjectNode& node : group._listHeldNode )
+                for ( SceneDocument::GameObjectNode& node : group._listHeldNode )
                 {
                     fnVisit( node );
                 }
@@ -118,9 +118,9 @@ namespace sw
         /** @brief 세이브에 싣는 묶음 하나의 상태입니다. */
         struct SW_API SavedGroup
         {
-            vector<string>                         _listLayer;
-            vector<SceneDocument::SceneObjectNode> _listHeldNode;
-            bool                                   _bStateHeld{ false };
+            vector<string>                        _listLayer;
+            vector<SceneDocument::GameObjectNode> _listHeldNode;
+            bool                                  _bStateHeld{ false };
 
             void serializeState( StateIO& io );
         };
@@ -163,13 +163,13 @@ namespace sw
         void publishActiveLayers();
 
     private:
-        Scene*                        _pScene; ///< 받은 씬(빌림)
-        SceneSettings                 _settings;
-        vector<Group>                 _listGroup;
-        unordered_set<string>         _uniqueActiveLayer;
-        SceneObjectGroupTable<uint32> _objectGroups; ///< 지은 묶음 오브젝트 id → 묶음 번호(`isGroupObject`)
-        Subscription                  _layerTags;    ///< 켜진 레이어를 에셋 태그 `layer` 축에 더한 몫(`publishActiveLayers`)
-        uint64                        _activeSerial; ///< `getActiveSerial`
-        uint8                         _bDirty : 1;   ///< 켜고 끄기가 있었다 — 다음 갱신이 처리한다
+        Scene*                       _pScene; ///< 받은 씬(빌림)
+        SceneSettings                _settings;
+        vector<Group>                _listGroup;
+        unordered_set<string>        _uniqueActiveLayer;
+        GameObjectGroupTable<uint32> _objectGroups; ///< 지은 묶음 오브젝트 id → 묶음 번호(`isGroupObject`)
+        Subscription                 _layerTags;    ///< 켜진 레이어를 에셋 태그 `layer` 축에 더한 몫(`publishActiveLayers`)
+        uint64                       _activeSerial; ///< `getActiveSerial`
+        uint8                        _bDirty : 1;   ///< 켜고 끄기가 있었다 — 다음 갱신이 처리한다
     };
 } // namespace sw

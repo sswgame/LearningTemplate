@@ -43,16 +43,16 @@ namespace sw
          */
         void consumeMouseButton( const UIPointerEvent& event );
         /** @brief 슬롯 @p slot 을 소비합니다(액션이 아닌 원시 입력을 받은 쪽, 곧 키 바인딩 창이 씁니다). 뗄 때까지 게임이 보지 못합니다. */
-        void consumeSlot( const InputSlot& slot );
+        void consumeSlot( const InputKey& slot );
         /** @brief @p inputMap 의 액션 @p action 을 지금 누르는 물리 입력이 모두 UI 에 소비된 것이면 true 입니다. */
         bool isActionConsumed( const InputMap& inputMap, const InputSubsystem& input, const hashed_string& action ) const;
         /** @brief 슬롯 @p slot 이 소비된 입력이면 true 입니다. */
-        bool isSlotConsumed( const InputSlot& slot ) const;
+        bool isSlotConsumed( const InputKey& slot ) const;
         /**
          * @brief 슬롯 @p slot 이 소비된 입력이거나, 가상 커서가 패드 버튼에서 바꾼 마우스 왼쪽 · 오른쪽 버튼인데 그 패드 버튼이 소비된 것이면 true 입니다.
          * @details 가상 커서가 켜져 있으면 패드 B 한 번이 UI 의 뒤로(패드 슬롯)와 마우스 오른쪽(게임의 허물기)으로 함께 나온다. 패드 슬롯만 소비로 치면 메뉴를 닫는 B 가 게임으로 샌다.
          */
-        bool isSlotConsumed( const InputSlot& slot, const InputSubsystem& input ) const;
+        bool isSlotConsumed( const InputKey& slot, const InputSubsystem& input ) const;
         /** @brief 소비된 입력이 하나라도 있으면 true 입니다. */
         bool hasConsumedInput() const { return _listConsumedSlot.empty() == false || _consumedStickMask != 0; }
         /** @brief 모두 해제합니다. */
@@ -62,8 +62,8 @@ namespace sw
         /** @struct ConsumedSlot @brief 소비된 슬롯 하나입니다. 뗀 프레임까지 남습니다. */
         struct ConsumedSlot
         {
-            InputSlot _slot{};
-            uint8     _bReleased{ SW_FALSE }; ///< 뗀 것을 한 번 봤는지 나타냅니다(다음 update 에서 빠집니다).
+            InputKey _slot{};
+            uint8    _bReleased{ SW_FALSE }; ///< 뗀 것을 한 번 봤는지 나타냅니다(다음 update 에서 빠집니다).
         };
 
     private:

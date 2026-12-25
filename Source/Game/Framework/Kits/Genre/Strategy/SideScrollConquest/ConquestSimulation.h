@@ -42,7 +42,7 @@ namespace sw
 
     /** @brief 건설, 배정, 훈련의 결과입니다. */
     ENUM()
-    enum class ConquestResult : uint8
+    enum class ConquestActionResult : uint8
     {
         Ok = 0,
         UnknownDef,
@@ -176,11 +176,11 @@ namespace sw
         /** @brief 부대 전체에 명령합니다. 대기 명령은 그때의 지휘관 위치를 기준으로 진형 슬롯을 정합니다. */
         void issueOrder( ConquestOrder order );
 
-        ConquestResult placeBuilding( const hashed_string& buildingID, const hashed_string& siteID );
+        ConquestActionResult placeBuilding( const hashed_string& buildingID, const hashed_string& siteID );
         /** @brief 건물의 일꾼 수를 정합니다(0부터 슬롯 수까지). 늘리는 만큼 남는 일꾼이 있어야 합니다. */
-        ConquestResult assignWorkers( int32 buildingIndex, int32 workerCount );
+        ConquestActionResult assignWorkers( int32 buildingIndex, int32 workerCount );
         /** @brief 건물에서 병종을 훈련합니다. 비용은 지금 내고, 인구 한도는 대기열까지 센 값으로 확인합니다. */
-        ConquestResult trainUnit( int32 buildingIndex, const hashed_string& unitID );
+        ConquestActionResult trainUnit( int32 buildingIndex, const hashed_string& unitID );
         /**
          * @brief 병사를 바로 생성합니다(스크립트와 테스트용). 플레이어 병사는 지휘관 부대에 들어갑니다.
          * @return 병사 번호이다. 모르는 병종이면 비어 있다.
@@ -190,7 +190,7 @@ namespace sw
         void addResource( const hashed_string& resource, float32 amount );
 
         /** @brief 이벤트를 꺼내는 창구입니다. `claim` 으로 표를 받은 쪽만 꺼낼 수 있다 — 같은 월드를 붙인 화면 · 시스템이 서로의 이벤트를 가져가지 못한다. */
-        NotificationPoller<ConquestEvent> acquireEventPoller() { return NotificationPoller<ConquestEvent>{ _eventBuffer }; }
+        NotificationPoller<ConquestEvent> makeEventPoller() { return NotificationPoller<ConquestEvent>{ _eventBuffer }; }
 
         /**
          * @brief 거점(정의 id, 성문, 성벽, 점령), 건물(정의 id, 대기열, 진행, 슬롯, 일꾼), 병사, 자원, 지휘관, 고정 걸음, 지난 시간, 수입, 웨이브 타이머,

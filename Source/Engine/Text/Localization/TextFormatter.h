@@ -82,7 +82,7 @@ namespace sw
     };
 
     /** @brief 패턴의 텍스트 조각(구문이 아닌 부분)을 바꾸는 함수입니다. 조각은 따옴표가 포함된 원문 그대로이고, 반환값이 그 위치에 들어갑니다. */
-    using TextLiteralMapFunc = string ( * )( string_view literalText );
+    using TextLiteralMapFunction = string ( * )( string_view literalText );
 
     /**
      * @struct TextFormatter
@@ -101,6 +101,6 @@ namespace sw
         /** @brief 패턴이 쓰는 인자 이름입니다(사전 순이며 중복 없음). 구문 오류면 읽은 데까지입니다. 원문과 번역의 플레이스홀더가 같은지 확인할 때 씁니다. */
         static void collectArgumentNames( string_view pattern, vector<string>& outListName );
         /** @brief 구문은 그대로 두고 텍스트 조각만 @p pfnMap 으로 바꾼 패턴입니다(plural 과 select 의 모든 분기 포함). 구문 오류면 원문 그대로입니다. */
-        static string mapLiteralText( string_view pattern, TextLiteralMapFunc pfnMap );
+        static string mapLiteralText( string_view pattern, TextLiteralMapFunction pfnMap );
     };
 } // namespace sw

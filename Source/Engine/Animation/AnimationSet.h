@@ -94,7 +94,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `AnimationSet.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "AnimationSet", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AnimationSet", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
         /**
          * @brief `set` 사슬의 상한입니다. 넘으면 오류입니다.
          * @details 깊이는 사슬의 최대 길이다(`_base` 사슬은 `DataInheritance` 가 본다). 개수는 한 번 읽을 때 `set` 으로 여는 서로 다른 셋 파일 수이고,

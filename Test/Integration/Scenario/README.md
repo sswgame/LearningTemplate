@@ -54,7 +54,7 @@
 
 - `<EditorWaitStable/>` 은 화면(창 크기 반영 · 도크 배치 끝 · 밀린 흉내 입력 없음 · 앞 단계 뒤 그린 화면이 두 번 연속 같은 배치) · 씬(전환 없음) · 에셋(씬이 기다리는 로드 · 업로드 · PSO 없음) · 끝 차단(`SW_AUTOMATION_BLOCKER( …, Finish )` — 비동기 일을 새로 만들면 그 모듈이 등록한다)이 모두 멈출 때까지 기다린다.
 - 일어나지 않음을 보는 단언(`sameAs` · 실패 수 0)은 `<EditorWaitStable/>` 뒤에 둔다. 다른 프로세스의 답(넷플레이)은 받은 수 감시 값을 `Remember` 하고 바뀔 때까지 벽시계로 기다린다.
-- 붙잡는 단계는 무엇을 기다리는지 한 줄을 넘긴다(`holdUntilReady` 의 필수 인자). 진행 중인 일에는 단계 시한이 없다. 할 일이 다 끝났는데 화면이 120 프레임 넘게 움직이면 진동하는 UI 결함으로 진다.
+- 붙잡는 단계는 무엇을 기다리는지 한 줄을 넘긴다(`waitUntilReady` 의 필수 인자). 진행 중인 일에는 단계 시한이 없다. 할 일이 다 끝났는데 화면이 120 프레임 넘게 움직이면 진동하는 UI 결함으로 진다.
 - 그림을 찍기 전에 `<Variable name="gv_editorUiScale" value="1.5"/>` 로 UI 배율을 고정한다.
 - 에디터 실행(`-EnableEditor -scenario=…`)은 사용자 `State/Editor` 를 읽지도 쓰지도 않는다. 프로세스마다 `Automation/EditorState/editor_p<pid>` 를 쓴다(`-gv_editorStateDir` 로 바꾼다).
 - `SW_EDITOR_SELF_TEST` 케이스(단계형 `SW_TEST_CASE_STEPPED`, 태그 `editorApp`)는 `<EditorSelfTest filter="[editorApp]"/>`(`dev/automation/engine/editor/self_tests.scenario.xml`)로 `Scenario.editor` 체인에서 백엔드 넷과 로그 게이트를 받는다. 앞 일의 효과를 기다리는 케이스는 `test::TestStep::WaitStable` 를 돌려준다. `Continue` 는 프레임 자체가 내용일 때와 조건을 직접 볼 때만 쓴다.

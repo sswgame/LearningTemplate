@@ -77,7 +77,7 @@ namespace sw::editor
         void applyLivePreview( string_view path ) const;
 
         /** @brief @p pValue 의 @p count 개(1..4) 실수를 머티리얼 값 글("a,b,c")로 씁니다. */
-        static void writeFloats( string& out, const float32* pValue, uint32 count );
+        static void writeFloats( string& outValue, const float32* pValue, uint32 count );
 
         // ------------------------------------------------------------------------------
         // 3) 미리보기
@@ -91,7 +91,7 @@ namespace sw::editor
         /** @brief CPU 구 미리보기를 그렸다 — 그 평균 (R - B) 를 감시 값으로 남깁니다. */
         void recordPreviewDrawn( float32 redMinusBlue );
         /** @brief 지난 그리기의 미리보기 평균 (R - B)(0..255)입니다. 지난 프레임에 그리지 않았으면 false 입니다. */
-        [[nodiscard]] bool findPreviewRedMinusBlue( float32& outValue ) const;
+        [[nodiscard]] bool tryGetPreviewRedMinusBlue( float32& outValue ) const;
 
     private:
         ToolAssetLoadResult readDocument( string_view path, shared_ptr<Material>& outStaged, string& outStatus ) const override;

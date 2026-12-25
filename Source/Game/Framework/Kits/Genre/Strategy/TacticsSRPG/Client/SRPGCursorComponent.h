@@ -17,7 +17,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/PrefabViewPool.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -29,7 +29,7 @@ namespace sw
 
     /**
      * @class SRPGCursorComponent
-     * @brief `Move` 축을 한 번 기울일 때 커서를 한 칸 옮기고, 확정 액션은 커서 칸 확정(`confirmCell`), 차례 끝 액션은 아군 페이즈 끝(`endPlayerPhase`), 개발 액션은 고른 유닛 개발(`developSelected`)로 디렉터에 넘깁니다.
+     * @brief `Move` 축을 한 번 기울일 때 커서를 한 칸 옮기고, 확정 액션은 커서 칸 확정(`confirmCell`), 차례 끝 액션은 아군 페이즈 끝(`endPlayerPhase`), 개발 액션은 고른 유닛 개발(`upgradeSelected`)로 디렉터에 넘깁니다.
      *        커서 밑 유닛의 위협 범위(`SRPGBattlefield::collectThreatCells`)를 위협 색으로 칠합니다.
      */
     REFLECT( Category = "TacticsSRPG", DisplayName = "SRPG Cursor", Tooltip = "Client side of a TacticsSRPG battle: moves the cell cursor from input, sends commands to the SRPG Game Mode on the same object and draws the field" )
@@ -109,9 +109,9 @@ namespace sw
         float32 _heightStep{ 0.4f };
 
         PROPERTY( Transient )
-        PrefabViewBatch _cubeViews;
+        PrefabViewPool _cubeViews;
         PROPERTY( Transient )
-        PrefabViewBatch _unitViews;
+        PrefabViewPool _unitViews;
         PROPERTY( Transient )
         int2 _cursor;
         PROPERTY( Transient )

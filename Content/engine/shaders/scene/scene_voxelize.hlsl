@@ -11,7 +11,7 @@
  *   (4) 움직이는 것 칠하기: (2) 와 같은 식으로 움직이는 메시만 읽을 자리 위에 칠한다.
  *
  * 바인딩 계약: 읽기 t0 입력 행(g_VoxelJobs) · t1 위치(float 셋씩 — 렌더 프록시 정점 버퍼의 위치 흐름을 GPU 복사한 것) · t2 인덱스(LOD 0), 쓰기 u0 복셀 단어.
- * 입력 행 배치는 아래 kRow* · kJob*(C++ SceneVoxelizer::planPaint 가 같은 순서로 짠다), 디스패치는 C++ RealtimeProbeUpdater::dispatchVoxelJobs — 스레드가 한 줄 상한을 넘으면 y 축으로 접는다.
+ * 입력 행 배치는 아래 kRow* · kJob*(C++ SceneVoxelizer::planVoxelize 가 같은 순서로 짠다), 디스패치는 C++ RealtimeProbeUpdater::dispatchVoxelJobs — 스레드가 한 줄 상한을 넘으면 y 축으로 접는다.
  * 식을 고치면 CPU 기준 구현(테스트 SceneVoxelReference.h)도 함께 고친다.
  */
 

@@ -175,7 +175,7 @@ SW_TEST_CASE( PackWriterTest, WriteResultHashEqualsHashOfTheFile )
 
     vector<uint8> fileBytes;
     SW_REQUIRE_TRUE( FileUtil::readFile( packPath, fileBytes ).has_value() );
-    SW_EXPECT_EQUAL( ContentHash::computeBytes( fileBytes ), result->_contentHash );
+    SW_EXPECT_EQUAL( ContentHash::computeBytesHash( fileBytes ), result->_contentHash );
     SW_EXPECT_EQUAL( static_cast<uint64>( fileBytes.size() ), result->_fileSize );
     SW_EXPECT_TRUE( result->_indexOffset < result->_fileSize );
     SW_EXPECT_EQUAL( static_cast<uint32>( listEntry.size() ), result->_stats._entryCount );
@@ -232,7 +232,7 @@ SW_TEST_CASE( PackWriterTest, SlotLayoutRepacksWhenThisBuildLeavesTooManyHoles )
     SW_EXPECT_EQUAL( firstOffset, keptOffset );
     vector<uint8> fileBytes;
     SW_REQUIRE_TRUE( FileUtil::readFile( packPath, fileBytes ).has_value() );
-    SW_EXPECT_EQUAL( ContentHash::computeBytes( fileBytes ), kept->_contentHash );
+    SW_EXPECT_EQUAL( ContentHash::computeBytesHash( fileBytes ), kept->_contentHash );
 
     // 셋을 지우면 이번 빌드의 빈 자리가 한도를 넘는다 — 그 자리에서 촘촘히 다시 놓아 남은 항목이 맨 앞(0)에 온다.
     const optional<PackWriteResult> dense = writeSlots( { keptPath }, 3 );
@@ -241,7 +241,7 @@ SW_TEST_CASE( PackWriterTest, SlotLayoutRepacksWhenThisBuildLeavesTooManyHoles )
     SW_REQUIRE_TRUE( readOffset( keptPath, denseOffset ) );
     SW_EXPECT_EQUAL( uint64{ 0 }, denseOffset );
     SW_REQUIRE_TRUE( FileUtil::readFile( packPath, fileBytes ).has_value() );
-    SW_EXPECT_EQUAL( ContentHash::computeBytes( fileBytes ), dense->_contentHash );
+    SW_EXPECT_EQUAL( ContentHash::computeBytesHash( fileBytes ), dense->_contentHash );
     PackReader reader;
     SW_REQUIRE_TRUE( reader.open( packPath ) );
     vector<uint8> bytes;

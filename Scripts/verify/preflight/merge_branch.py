@@ -49,7 +49,7 @@ def select_suite_list(list_changed: Sequence[str], tree_root: Path, index: Inclu
     return select_nearest(list_changed_suite, map_rank, limit), editor
 
 
-def read_result_line(stdout: str) -> str:
+def _read_result_line(stdout: str) -> str:
     return next((line for line in reversed(stdout.splitlines()) if "TEST_RESULT=" in line), "TEST_RESULT=?")
 
 
@@ -57,15 +57,15 @@ def evaluate_run(run: ProcessResult, list_accepted: Sequence[str], seconds: floa
     """진 까닭 한 줄, 통과면 None. 시한을 넘긴 실행은 진다. 시한이 없을 때 기동에서 교착한 App 을 2 시간 반 동안 말없이 기다렸다(2026-12-11)."""
     if run.timed_out:
         return f"FAIL: timed out after {seconds:.0f} s - 멈춘 자리는 덤프로 본다(scenario-debug)"
-    line = read_result_line(run.stdout)
+    line = _read_result_line(run.stdout)
     return None if any(word in line for word in list_accepted) else line
 
 
-def report_failures(stdout: str) -> None:
+def _report_failures(stdout: str) -> None:
     print("\n".join(line for line in stdout.splitlines() if "FAILED" in line or "error:" in line)[:2000])
 
 
-def remove_merged_worktree(root, branch: str) -> None:
+def _remove_merged_worktree(root, branch: str) -> None:
     """합친 갈래의 워크트리와 브랜치를 지운다. 브랜치는 `-d`(main 에 들어간 것만 지워지는 안전한 삭제)라 합치지 않은 커밋은 잃지 않는다.
     지우지 않으면 갈래마다 저장소 사본(수 GB)이 남아 디스크가 찬다(2026-12-05 워크트리 78 개)."""
     path = None
@@ -130,18 +130,18 @@ class MergeBranchCommand(Command):
                 if problem is not None:
                     failed += 1
                     print(f"  {suite}: {problem}", flush=True)
-                    report_failures(run.stdout)
+                    _report_failures(run.stdout)
             if editor:
                 print("  editor ...", flush=True)
                 run = run_process([app, flag("test-editor", "--"), flag("unattended")], cwd=app.parent, timeout_seconds=seconds)
                 problem = evaluate_run(run, ("PASSED",), seconds)
-                print(f"  editor: {problem or read_result_line(run.stdout)}", flush=True)
+                print(f"  editor: {problem or _read_result_line(run.stdout)}", flush=True)
                 if problem is not None:
                     failed += 1
-                    report_failures(run.stdout)
+                    _report_failures(run.stdout)
             print(f"[{ref}] 진 테스트 묶음 {failed}", flush=True)
             if failed:
                 return ExitCode.FAILURE
             if not ref.startswith("@"):
-                remove_merged_worktree(root, ref)
+                _remove_merged_worktree(root, ref)
         return ExitCode.PASSED

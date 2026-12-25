@@ -35,7 +35,7 @@ namespace sw
         ~AAudioAudioBackend() override;
 
         /** @brief 출력 스트림을 열 수 있는지 봅니다. 스피커 배치는 알려 주지 않으므로 스테레오를 알린다. */
-        [[nodiscard]] bool openDevice( AudioOutputDevice& outDevice ) override;
+        [[nodiscard]] bool openDevice( AudioOutputDeviceInfo& outDevice ) override;
         /** @brief @p layout 의 채널 수 · 48 kHz · float 로 스트림을 열고 콜백을 시작합니다. */
         [[nodiscard]] bool startOutput( AudioChannelLayout layout ) override;
         /** @brief 스트림을 멈추고 닫습니다. */
@@ -100,10 +100,10 @@ namespace sw
         // 서비스가 소멸자에서 출력 · 장치를 먼저 내린다(`AudioSubsystem::~AudioSubsystem`) — 여기서는 남은 것을 놓기만 한다.
     }
 
-    bool AAudioAudioBackend::openDevice( AudioOutputDevice& outDevice )
+    bool AAudioAudioBackend::openDevice( AudioOutputDeviceInfo& outDevice )
     {
         // AAudio 는 스트림을 열기 전에 장치를 따로 잡지 않는다. 스피커 배치를 알려 주지 않으므로 스테레오로 알린다(휴대 기기의 기본 출력).
-        outDevice = AudioOutputDevice::makeStereo();
+        outDevice = AudioOutputDeviceInfo::makeStereo();
         return true;
     }
 

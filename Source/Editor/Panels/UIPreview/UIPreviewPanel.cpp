@@ -106,7 +106,7 @@ namespace sw::editor
         }
 
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "ui_preview";
 
         UIPreviewPanel();
@@ -185,7 +185,7 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax64> _treeFilter;          ///< 위젯 목록 검색어
         string                                 _slotDragBaseline;    ///< 슬롯 손잡이를 끌기 시작할 때의 `_slot` 텍스트
         string                                 _slotFieldBaseline;   ///< Slot 필드 컨트롤을 끌기 시작할 때의 `_slot` 텍스트
-        EditorViewImageSlot                    _image;               ///< 미리보기 화면의 ImGui 등록(이 패널 소유)
+        EditorViewImageRegistration            _image;               ///< 미리보기 화면의 ImGui 등록(이 패널 소유)
         optional<uint32>                       _slotDragOrdinal;     ///< 슬롯 손잡이를 끄는 위젯의 문서 순서 번호(고른 위젯이 없으면 비어 있다)
         EditorTimelineState                    _animationTimeline;   ///< 애니메이션 시간 막대(`EditorTimeline` 눈금자)의 입력 칸 상태
         uint8                                  _bShowLayout;         ///< 레이아웃 사각형을 겹쳐 그린다
@@ -314,8 +314,8 @@ namespace sw::editor
         const string& language = _model.getLanguage();
         const string  preview  = language.empty() ? string( SW_LOCKEY( "EditorUIPreview", "GameLanguage" ) ) : language;
         EditorChrome::setNextItemWidthColumns( kLanguageComboColumns );
-        const EditorMenuScope combo = EditorWidgets::beginCombo( "##uipreviewlang", preview.c_str() );
-        EditorAutomationMarks::record( "uipreview.language" );
+        const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##uipreviewlang", preview.c_str() );
+        EditorAutomationTags::record( "uipreview.language" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PreviewLanguage" ) );
         if ( combo.isOpen() == false )
             return;
@@ -328,7 +328,7 @@ namespace sw::editor
                 label = SW_LOCKEYFORMAT( "EditorUIPreview", "PseudoLanguage", TextArgumentList().addText( "code", code ) );
             if ( EditorWidgets::drawSelectable( { label.c_str(), code == language } ) )
                 _model.selectLanguage( index );
-            EditorAutomationMarks::recordFormat( "uipreview.language.%#", code.empty() ? "game" : code.c_str() );
+            EditorAutomationTags::recordFormat( "uipreview.language.%#", code.empty() ? "game" : code.c_str() );
         }
     }
 
@@ -339,7 +339,7 @@ namespace sw::editor
         (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "uipreview", SW_LOCKEY( "EditorUIPreview", "ReloadTip" ) );
         const bool bCanSave = canSaveDocument() && isDocumentDirty();
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCanSave == false );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bCanSave == false );
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "uipreview", SW_LOCKEY( "EdTip", "PreviewWriteBack" ) );
         }
         // 도구 줄이 패널보다 길면 오른쪽 콤보(언어)가 패널 밖에 놓여 누를 수 없다 — 들어가지 않으면 줄을 바꾼다.
@@ -347,7 +347,7 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( 25.0f );
         const UIResolutionPreset* pSelectedResolution = _model.findSelectedResolution();
         {
-            const EditorMenuScope combo = EditorWidgets::beginCombo( "##uipreviewres", pSelectedResolution != nullptr ? pSelectedResolution->_name.c_str() : "-" );
+            const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##uipreviewres", pSelectedResolution != nullptr ? pSelectedResolution->_name.c_str() : "-" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "ResolutionTip" ) );
             if ( combo.isOpen() )
             {
@@ -363,7 +363,7 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( 20.0f );
         const hashed_string& chosenTheme = _model.getTheme();
         {
-            const EditorMenuScope combo = EditorWidgets::beginCombo( "##uipreviewtheme", chosenTheme.empty() ? SW_LOCKEY( "EditorUIPreview", "GameTheme" ) : chosenTheme.c_str() );
+            const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##uipreviewtheme", chosenTheme.empty() ? SW_LOCKEY( "EditorUIPreview", "GameTheme" ) : chosenTheme.c_str() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "ThemeTip" ) );
             if ( combo.isOpen() )
             {
@@ -395,19 +395,19 @@ namespace sw::editor
         EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Safezone" ), &_model.editSafeZone(), 0.0f, 0.1f, "%.3f" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "SafeZoneTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Rotate" ) ) );
-        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Rotate" ) }, _model.editRotated() );
+        EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Rotate" ) }, _model.getMutableRotated() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "RotateTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "LayoutRects" ) ) );
-        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "LayoutRects" ) }, _bShowLayout );
+        EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "LayoutRects" ) }, _bShowLayout );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "LayoutRectsTip" ) );
     }
 
     void UIPreviewPanel::drawInteractionBar( UIScreen& screen )
     {
         bool bInteract = _model.isInteracting();
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Interact" ), &bInteract } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Interact" ), &bInteract } ) )
             _model.setInteracting( bInteract );
-        EditorAutomationMarks::record( "uipreview.interact" );
+        EditorAutomationTags::record( "uipreview.interact" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PreviewSimulatePointer" ) );
         ImGui::SameLine();
         // 탐색 방향(키보드, 패드의 방향 입력) 흉내 — 포커스를 옮기고 포커스 테두리(`:focus-visible`)를 보인다.
@@ -429,13 +429,13 @@ namespace sw::editor
             id.appendFormat( "##uipreviewnav%#", button._pMark );
             if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( id.c_str(), button._dir ) ) )
                 (void)_model.navigateFocus( screen, static_cast<uint32>( button._direction ) );
-            EditorAutomationMarks::recordFormat( "uipreview.nav.%#", button._pMark );
+            EditorAutomationTags::recordFormat( "uipreview.nav.%#", button._pMark );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "MoveThePreviewFocusInThisDirection" ) );
             ImGui::SameLine();
         }
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Accept" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Accept" ) } ) )
             _model.acceptFocus( screen );
-        EditorAutomationMarks::record( "uipreview.nav.accept" );
+        EditorAutomationTags::record( "uipreview.nav.accept" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PressTheFocusedWidgetUIAcceptIts" ) );
     }
 
@@ -453,8 +453,8 @@ namespace sw::editor
         ImGui::SameLine();
         EditorChrome::setNextItemWidthColumns( 16.0f );
         {
-            const EditorMenuScope combo = EditorWidgets::beginCombo( "##uipreviewanimation", chosen.c_str() );
-            EditorAutomationMarks::record( "uipreview.animation" );
+            const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##uipreviewanimation", chosen.c_str() );
+            EditorAutomationTags::record( "uipreview.animation" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "DocumentAnimationToPreviewThePreviewNever" ) );
             if ( combo.isOpen() )
             {
@@ -462,25 +462,25 @@ namespace sw::editor
                 {
                     if ( EditorWidgets::drawSelectable( { animation._name.c_str(), animation._name == chosen } ) )
                         _model.chooseAnimation( player, animation._name );
-                    EditorAutomationMarks::recordFormat( "uipreview.animation.%#", animation._name.c_str() );
+                    EditorAutomationTags::recordFormat( "uipreview.animation.%#", animation._name.c_str() );
                 }
             }
         }
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Play" ), SW_LOCKEY( "EdTip", "PlayTheChosenAnimationFromTheStart" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Play" ), SW_LOCKEY( "EdTip", "PlayTheChosenAnimationFromTheStart" ) ) ) )
             _model.playAnimation( player );
-        EditorAutomationMarks::record( "uipreview.animation.play" );
+        EditorAutomationTags::record( "uipreview.animation.play" );
         const utf8* pPauseLabel = _model.isAnimationPaused() ? SW_LOCKEY( "EdText", "Resume" ) : SW_LOCKEY( "EdButton", "Pause" );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _model.isAnimationActive( player ) == false );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( pPauseLabel, "uipreviewpause" ) } ) ) // 글이 Pause · Resume 으로 바뀌어도 같은 단추다
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _model.isAnimationActive( player ) == false );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeStableLabel( pPauseLabel, "uipreviewpause" ) } ) ) // 글이 Pause · Resume 으로 바뀌어도 같은 단추다
                 _model.togglePauseAnimation( player );
         }
-        EditorAutomationMarks::record( "uipreview.animation.pause" );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Stop" ) } ) )
+        EditorAutomationTags::record( "uipreview.animation.pause" );
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Stop" ) } ) )
             _model.stopAnimation( player );
-        EditorAutomationMarks::record( "uipreview.animation.stop" );
+        EditorAutomationTags::record( "uipreview.animation.stop" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Loop" ) ) );
-        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Loop" ) }, _model.editAnimationLoop() );
+        EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Loop" ) }, _model.editAnimationLoop() );
         ImGui::SameLine();
 
         // 시간 막대 — 끌면 그 시각에서 멈춘 채 값을 보인다(이벤트는 보내지 않는다). 재생 중에는 지금 시각을 따라간다.
@@ -526,20 +526,20 @@ namespace sw::editor
         Widget*    pSelected = screen.getTree().findWidgetByID( _model.getSelected() );
         const bool bCanAdd   = _model.getPaletteType().empty() == false;
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCanAdd == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Add" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bCanAdd == false );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Add" ) } ) )
                 (void)_model.addWidget( screen, _model.getPaletteType(), pSelected );
         }
-        EditorAutomationMarks::record( "uipreview.palette.add" );
+        EditorAutomationTags::record( "uipreview.palette.add" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "AddTheChosenWidgetTypeIntoThe" ) );
         ImGui::SameLine();
         const bool bCanDelete = _model.canDeleteSelected( screen.getTree() );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCanDelete == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Delete" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bCanDelete == false );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Delete" ) } ) )
                 (void)_model.deleteSelected( screen ); // 루트나 없는 선택은 못 지우고, 그때는 단추가 꺼져 있다
         }
-        EditorAutomationMarks::record( "uipreview.delete" );
+        EditorAutomationTags::record( "uipreview.delete" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "RemoveTheSelectedWidgetAndItsChildren" ) );
         // 형제 사이 옮기기(UMG 계층 창의 위 · 아래 옮기기) — 끌기 손잡이가 없는 부모(겹침 · 캔버스)에서도 순서를 바꾼다.
         struct MoveButton
@@ -557,22 +557,22 @@ namespace sw::editor
         {
             ImGui::SameLine();
             {
-                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _model.canMoveSelected( screen.getTree(), button._delta ) == false );
+                const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _model.canMoveSelected( screen.getTree(), button._delta ) == false );
                 {
-                    const EditorIDScope idScope( button._pMark );
+                    const ScopedEditorID idScope( button._pMark );
                     if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##uipreviewmove", button._dir ) ) )
                         _model.moveSelected( screen.getTree(), button._delta );
                 }
             }
-            EditorAutomationMarks::recordFormat( "uipreview.%#", button._pMark );
+            EditorAutomationTags::recordFormat( "uipreview.%#", button._pMark );
             EditorWidgets::drawTooltip( button._pTip );
         }
         ImGui::SameLine();
         (void)EditorWidgets::drawSearchField( "##uipreviewpalettefilter", _paletteFilter, nullptr, EditorWidth::fill(), true, "uipreview.palette.filter" );
 
-        const EditorListFilter paletteFilter{ _paletteFilter.c_str() };
-        const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewpalettelist", EditorSize::inherit(), ImGuiChildFlags_None );
-        uint32                 shownCount{ 0 };
+        const EditorListFilter  paletteFilter{ _paletteFilter.c_str() };
+        const ScopedEditorChild childScope = EditorWidgets::beginChild( "##uipreviewpalettelist", EditorSize::inherit(), ImGuiChildFlags_None );
+        uint32                  shownCount{ 0 };
         for ( const TypeInfo* pType : _model.getPaletteTypes() )
         {
             const utf8* pName = pType->_name.c_str();
@@ -586,7 +586,7 @@ namespace sw::editor
                 if ( EditorInputGUI::wasItemDoubleClicked() )
                     (void)_model.addWidget( screen, _model.getPaletteType(), screen.getTree().findWidgetByID( _model.getSelected() ) );
             }
-            EditorAutomationMarks::recordFormat( "uipreview.palette.%#", pName );
+            EditorAutomationTags::recordFormat( "uipreview.palette.%#", pName );
             // 끌어서 트리 줄이나 이미지에 놓는다 — 놓는 쪽이 받는 패널을 고른다(`UIPreviewLogic::findDropContainer`). 페이로드는 {WidgetType, 타입 이름 id} 다.
             const EditorDragPayload payload{ EditorPayloadKind::WidgetType, EditorDragPayload::registerName( EditorPayloadKind::WidgetType, pName ) };
             EditorInputGUI::beginDragSource( { payload, pName } );
@@ -624,9 +624,9 @@ namespace sw::editor
             const float2 center = UIPreviewLogic::getSlotHandleCenter( row._handle, box );
             const ImVec2 corner{ origin._x + center._x - half, origin._y + center._y - half };
             ImGui::SetCursorScreenPos( corner );
-            const EditorIDScope idScope( row._pMark );
+            const ScopedEditorID idScope( row._pMark );
             EditorWidgets::invisibleButton( "##handle", EditorSize::measured( half * 2.0f, half * 2.0f ) );
-            EditorAutomationMarks::recordFormat( "uipreview.handle.%#", row._pMark );
+            EditorAutomationTags::recordFormat( "uipreview.handle.%#", row._pMark );
             ImGui::GetWindowDrawList()->AddRectFilled( corner, ImVec2{ corner.x + half * 2.0f, corner.y + half * 2.0f }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Highlight" ) ) );
             if ( ImGui::IsItemActivated() )
             {
@@ -664,9 +664,9 @@ namespace sw::editor
         ImGui::SetCursorScreenPos( ImVec2{ center.x - half, center.y - half } );
         bool bDropped{};
         {
-            const EditorIDScope idScope( "layouthandle" );
+            const ScopedEditorID idScope( "layouthandle" );
             EditorWidgets::invisibleButton( "##reorder", EditorSize::measured( half * 2.0f, half * 2.0f ) );
-            EditorAutomationMarks::record( "uipreview.handle.reorder" );
+            EditorAutomationTags::record( "uipreview.handle.reorder" );
             ImGui::GetWindowDrawList()->AddCircleFilled( center, half, color );
             if ( ImGui::IsItemActivated() )
                 _bLayoutDragging = SW_TRUE;
@@ -718,7 +718,7 @@ namespace sw::editor
             EditorWidgets::drawPropertyRowLabel( pLabel );
             bool bChanged{};
             {
-                const EditorIDScope idScope( pMark );
+                const ScopedEditorID idScope( pMark );
                 bChanged = draw( _slot, SW_WIDGET_ID( "##value" ) );
             }
             // 고치기 전 슬롯 글은 끌기를 시작한 프레임과 한 번에 끝나는 편집에만 쓴다 — 컨트롤마다 프레임마다 직렬화하지 않는다. 위젯은 아래 `setLayoutSlot` 전이라 아직 옛 값이다.
@@ -726,7 +726,7 @@ namespace sw::editor
             const string beforeText  = bNeedBefore ? UIPreviewLogic::formatWidgetProperty( _widget, _slotProp ) : string{};
             if ( bChanged )
                 _widget.setLayoutSlot( _slot );
-            EditorAutomationMarks::recordFormat( "uipreview.slot.%#", pMark );
+            EditorAutomationTags::recordFormat( "uipreview.slot.%#", pMark );
             _panel.finishSlotField( _widget, _slotProp, beforeText, bChanged, bImmediate );
         }
 
@@ -753,7 +753,7 @@ namespace sw::editor
             { return EditorWidgets::comboEnum( id, s._sizeRule ); } );
             tooltip( SW_LOCKEY( "EditorUIPreview", "SlotSizeRuleTip" ) );
             {
-                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _slot._sizeRule != UISizeRule::Fill );
+                const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _slot._sizeRule != UISizeRule::Fill );
                 field( "fillweight", SW_LOCKEY( "EditorUIPreview", "SlotFillWeight" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
                 { return EditorWidgets::dragFloat( id, &s._fillWeight, 0.01f, 0.0f, 1000.0f ); } );
             }
@@ -796,7 +796,7 @@ namespace sw::editor
             field( "offsetmax", SW_LOCKEY( "EditorUIPreview", "SlotOffsetMax" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
             { return EditorWidgets::dragFloat2( id, &s._offsetMax._x, kDragSpeed ); } );
             field( "autosize", SW_LOCKEY( "EditorUIPreview", "SlotAutoSize" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, id.c_str(), &s._bAutoSize } ); } );
+            { return EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, id.c_str(), &s._bAutoSize } ); } );
             field( "growh", SW_LOCKEY( "EditorUIPreview", "SlotGrowHorizontal" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
             { return EditorWidgets::comboEnum( id, s._growHorizontal ); } );
             field( "growv", SW_LOCKEY( "EditorUIPreview", "SlotGrowVertical" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
@@ -832,7 +832,7 @@ namespace sw::editor
         const TypeInfo*                          pParentType = widget.getParent()->getTypeInfo();
         StringBuilder<constant::buffer::kMax256> header;
         header.appendFormat( "%# (%#)###uipreviewslot", SW_LOCKEY( "EditorUIPreview", "SlotHeader" ), pParentType != nullptr ? pParentType->_name.c_str() : "Panel" );
-        const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, header.c_str(), EditorTreeNodeFlags::DefaultOpen } );
+        const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, header.c_str(), EditorTreeNodeFlags::DefaultOpen } );
         if ( section.isOpen() == false )
             return;
 
@@ -867,16 +867,16 @@ namespace sw::editor
             {
                 const uint32              ordinal = _listTreeRow[static_cast<size_t>( position )];
                 const UIPreviewWidgetRow& row     = listRow[ordinal];
-                const EditorIDScope       idScope( reinterpret_cast<const void*>( static_cast<uintptr_t>( row._widget.getKey() ) ) ); // 위젯 토큰 키 — 줄이 토큰을 들고 있어 유일하다
-                const EditorChromeScope   indentScope = EditorChrome::beginIndent( EditorPx{ kIndentPerLevel * static_cast<float32>( row._depth ) + 0.001f } );
+                const ScopedEditorID      idScope( reinterpret_cast<const void*>( static_cast<uintptr_t>( row._widget.getKey() ) ) ); // 위젯 토큰 키 — 줄이 토큰을 들고 있어 유일하다
+                const ScopedEditorChrome  indentScope = EditorChrome::beginIndent( EditorPx{ kIndentPerLevel * static_cast<float32>( row._depth ) + 0.001f } );
                 if ( EditorWidgets::drawSelectable( { row._label.c_str(), row._widget == _model.getSelected() } ) )
                     _model.select( row._widget, ordinal );
-                if ( EditorAutomationMarks::isEnabled() )
+                if ( EditorAutomationTags::isEnabled() )
                 {
-                    EditorAutomationMarks::recordFormat( "uipreview.row.%#", ordinal );
+                    EditorAutomationTags::recordFormat( "uipreview.row.%#", ordinal );
                     const Widget* pWidget = screen.getTree().findWidgetByID( row._widget );
                     if ( pWidget != nullptr && pWidget->getName().empty() == false )
-                        EditorAutomationMarks::recordFormat( "uipreview.widget.%#", pWidget->getName().c_str() );
+                        EditorAutomationTags::recordFormat( "uipreview.widget.%#", pWidget->getName().c_str() );
                 }
                 if ( bPaletteDragging )
                     acceptPaletteDrop( screen, draggedType, screen.getTree().findWidgetByID( row._widget ) ); // 팔레트 항목을 이 줄에 놓는다
@@ -922,10 +922,10 @@ namespace sw::editor
 
     void UIPreviewPanel::drawImage( UIScreen& screen )
     {
-        const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewimage", EditorSize::inherit(), ImGuiChildFlags_Borders );
-        const UIViewport&      viewport   = _model.getViewport();
-        const bool             bInteract  = _model.isInteracting();
-        const Widget*          pSelected  = screen.getTree().findWidgetByID( _model.getSelected() );
+        const ScopedEditorChild childScope = EditorWidgets::beginChild( "##uipreviewimage", EditorSize::inherit(), ImGuiChildFlags_Borders );
+        const UIViewport&       viewport   = _model.getViewport();
+        const bool              bInteract  = _model.isInteracting();
+        const Widget*           pSelected  = screen.getTree().findWidgetByID( _model.getSelected() );
         if ( pSelected != nullptr )
         {
             const UIRect bounds = pSelected->getGeometry().computeScreenBounds();
@@ -956,7 +956,7 @@ namespace sw::editor
         const float2 origin{ cursor.x, cursor.y };
         EditorWidgets::image( _image.getTextureID(), EditorSize::measured( drawSize._x, drawSize._y ) );
         const bool bImageHovered = ImGui::IsItemHovered();
-        EditorAutomationMarks::record( "uipreview.image" );
+        EditorAutomationTags::record( "uipreview.image" );
         string draggedType;
         if ( bInteract == false && peekPaletteType( draggedType ) )
         {
@@ -1042,26 +1042,26 @@ namespace sw::editor
 
         // 왼쪽 영역: 위젯 트리, 팔레트, 고른 위젯의 프로퍼티(인스펙터)를 위에서 아래로. 오른쪽: 미리보기 이미지.
         {
-            const EditorChildScope leftScope     = EditorWidgets::beginChild( "##uipreviewleft", EditorSize{ EditorWidth::columns( kLeftColumns ), EditorHeight::inherit() }, ImGuiChildFlags_None );
-            const float32          treeHeight    = ImGui::GetContentRegionAvail().y * kTreeRatio;
-            const float32          paletteHeight = ImGui::GetContentRegionAvail().y * kPaletteRatio;
+            const ScopedEditorChild leftScope     = EditorWidgets::beginChild( "##uipreviewleft", EditorSize{ EditorWidth::columns( kLeftColumns ), EditorHeight::inherit() }, ImGuiChildFlags_None );
+            const float32           treeHeight    = ImGui::GetContentRegionAvail().y * kTreeRatio;
+            const float32           paletteHeight = ImGui::GetContentRegionAvail().y * kPaletteRatio;
             {
-                const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewtree", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( treeHeight ) }, ImGuiChildFlags_Borders );
+                const ScopedEditorChild childScope = EditorWidgets::beginChild( "##uipreviewtree", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( treeHeight ) }, ImGuiChildFlags_Borders );
                 drawWidgetList( *pScreen );
             }
             {
-                const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewpalette", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( paletteHeight ) }, ImGuiChildFlags_Borders );
+                const ScopedEditorChild childScope = EditorWidgets::beginChild( "##uipreviewpalette", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( paletteHeight ) }, ImGuiChildFlags_Borders );
                 drawPalette( *pScreen );
             }
             {
-                const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewinspector", EditorSize::inherit(), ImGuiChildFlags_Borders );
+                const ScopedEditorChild childScope = EditorWidgets::beginChild( "##uipreviewinspector", EditorSize::inherit(), ImGuiChildFlags_Borders );
                 drawInspector( *pScreen );
             }
         }
         ImGui::SameLine();
         drawImage( *pScreen );
         // 관찰 값은 자동화만 읽는데 위젯 트리를 다 훑는다.
-        if ( EditorAutomationMarks::isEnabled() )
+        if ( EditorAutomationTags::isEnabled() )
             _model.updateWatchValues( pScreen, isDocumentDirty(), _image.getTextureID() != nullptr );
     }
 } // namespace sw::editor

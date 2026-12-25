@@ -27,7 +27,7 @@ namespace sw
     {
         struct PrefabOverridesInternal
         {
-            using ComponentListWriteFn = Delegate<void( XMLNode, const XMLNode& )>;
+            using ComponentListWriteFunction = Delegate<void( XMLNode, const XMLNode& )>;
 
             static constexpr const utf8* kComponentList = "_listComponent";
             static constexpr const utf8* kComponentName = "_componentName";
@@ -127,7 +127,7 @@ namespace sw
              * @brief 형식 기본값의 저장 글입니다 — @p scratch 에 새로 만든 오브젝트(@p componentType 이 있으면 그 컴포넌트를 붙인 것)를 저장과 같은 직렬화기로 쓴 글입니다(언리얼 CDO 자리).
              * @details 빈 필수 칸 경고는 남기지 않는다(`_bSkipValidation` — 견본은 형식의 초기값이다). 만들지 못하는 타입이면 오류입니다.
              */
-            static expected<string> saveDefaultText( GameObjectManager& scratch, hashed_string componentType )
+            static expected<string> makeDefaultText( GameObjectManager& scratch, hashed_string componentType )
             {
                 GameObject* pObject = scratch.createGameObject( hashed_string( kBaseName ) );
                 if ( pObject == nullptr )
@@ -210,7 +210,7 @@ namespace sw
             }
 
             /** @brief 기준 원소의 자식 원소마다 덮어쓴 것이 있으면 그것을, 없으면 기준의 것을 씁니다. 컴포넌트 목록은 @p listWriter 가 씁니다. */
-            static void appendMergedChildren( XMLNode out, const XMLNode& base, const XMLNode& partial, const ComponentListWriteFn* pListWriter )
+            static void appendMergedChildren( XMLNode out, const XMLNode& base, const XMLNode& partial, const ComponentListWriteFunction* pListWriter )
             {
                 bool bListWritten = false;
                 for ( const XMLNode child : base.children() )
@@ -506,10 +506,10 @@ namespace sw
             }
         }
 
-        const XMLNode                                       objectOverride = PrefabOverridesInternal::findChildElement( overrideRoot, PrefabOverridesInternal::kObject );
-        const PrefabOverridesInternal::ComponentListWriter  listWriter{ overrideRoot, instanceName };
-        const PrefabOverridesInternal::ComponentListWriteFn writeList =
-            SW_DELEGATE_METHOD( PrefabOverridesInternal::ComponentListWriteFn, &PrefabOverridesInternal::ComponentListWriter::write, &listWriter );
+        const XMLNode                                             objectOverride = PrefabOverridesInternal::findChildElement( overrideRoot, PrefabOverridesInternal::kObject );
+        const PrefabOverridesInternal::ComponentListWriter        listWriter{ overrideRoot, instanceName };
+        const PrefabOverridesInternal::ComponentListWriteFunction writeList =
+            SW_DELEGATE_METHOD( PrefabOverridesInternal::ComponentListWriteFunction, &PrefabOverridesInternal::ComponentListWriter::write, &listWriter );
         const string name( instanceName );
 
         XMLDocument outDoc;
@@ -600,7 +600,7 @@ namespace sw
 
         GameObjectManager      scratch;
         XMLDocument            defaultDoc;
-        const expected<string> defaultState   = PrefabOverridesInternal::saveDefaultText( scratch, hashed_string{} );
+        const expected<string> defaultState   = PrefabOverridesInternal::makeDefaultText( scratch, hashed_string{} );
         const bool             bDefaultParsed = defaultState.has_value() && defaultDoc.parse( *defaultState );
         if ( bDefaultParsed == false )
             return false;
@@ -638,7 +638,7 @@ namespace sw
             auto holderIt = ContainerUtil::find( mapDefaultText, string_view{ component.getName() } );
             if ( holderIt == mapDefaultText.end() )
             {
-                expected<string> holderText = PrefabOverridesInternal::saveDefaultText( scratch, typeName );
+                expected<string> holderText = PrefabOverridesInternal::makeDefaultText( scratch, typeName );
                 holderIt                    = mapDefaultText.emplace( string{ component.getName() }, holderText.has_value() ? std::move( *holderText ) : string{} ).first;
             }
             XMLDocument   holderDoc;

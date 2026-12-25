@@ -109,29 +109,29 @@ namespace sw
     {
         if ( _bTreePrepared == SW_TRUE )
             return _pBehaviorTree != nullptr;
-        _bTreePrepared   = SW_TRUE;
-        const utf8* name = getOwnerName().c_str();
+        _bTreePrepared    = SW_TRUE;
+        const utf8* pName = getOwnerName().c_str();
         if ( _behaviorTree.empty() )
         {
             if ( _bTreeRequired == SW_TRUE )
-                SW_LOG_ERROR_ID( "AIControllerComponent.BehaviorTreeMissing", "AI controller '%#' decides only through a behavior tree but _behaviorTree is empty - it stands still", name );
+                SW_LOG_ERROR_ID( "AIControllerComponent.BehaviorTreeMissing", "AI controller '%#' decides only through a behavior tree but _behaviorTree is empty - it stands still", pName );
             return false;
         }
         if ( _thinkInterval == 0 )
         {
-            SW_LOG_ERROR_ID( "AIControllerComponent.ThinkIntervalZero", "AI controller '%#' has _thinkInterval 0 - set 1 or more (1 thinks every control frame); it stands still", name );
+            SW_LOG_ERROR_ID( "AIControllerComponent.ThinkIntervalZero", "AI controller '%#' has _thinkInterval 0 - set 1 or more (1 thinks every control frame); it stands still", pName );
             return false;
         }
         _pBehaviorTree = _behaviorTree.acquire();
         if ( _pBehaviorTree == nullptr || _pBehaviorTree->getTree().isValid() == false )
         {
-            SW_LOG_ERROR_ID( "AIControllerComponent.BehaviorTreeUnreadable", "AI controller '%#' could not read behavior tree '%#' - it stands still", name, _behaviorTree.path() );
+            SW_LOG_ERROR_ID( "AIControllerComponent.BehaviorTreeUnreadable", "AI controller '%#' could not read behavior tree '%#' - it stands still", pName, _behaviorTree.path() );
             _pBehaviorTree = nullptr;
             return false;
         }
         if ( _pBehaviorTree->getTree().validateBlackboard( _blackboard, _behaviorTree.path() ) == false )
         {
-            SW_LOG_ERROR_ID( "AIControllerComponent.BehaviorTreeBlackboard", "AI controller '%#' cannot run behavior tree '%#': its blackboard keys do not match - it stands still", name, _behaviorTree.path() );
+            SW_LOG_ERROR_ID( "AIControllerComponent.BehaviorTreeBlackboard", "AI controller '%#' cannot run behavior tree '%#': its blackboard keys do not match - it stands still", pName, _behaviorTree.path() );
             _pBehaviorTree = nullptr;
             return false;
         }
@@ -333,7 +333,7 @@ namespace sw
             bAnalogInRange = bAnalogInRange && -1.0f <= analog && analog <= 1.0f; // NaN 도 거절한다
         }
         const bool bElapsedValid = 0.0f <= thinkElapsed && MathUtil::isFinite( thinkElapsed );
-        if ( io.check( bAnalogInRange && bElapsedValid ) == false )
+        if ( io.validate( bAnalogInRange && bElapsedValid ) == false )
             return;
         for ( float3& target : runnerState._listMoveTarget )
         {
@@ -343,7 +343,7 @@ namespace sw
         // 첫 판단 전에 뜬 상태는 실행기 목록이 비었다(트리는 첫 판단이 읽는다). 그때는 읽지 않아야 다시 뜬 바이트가 같고, 첫 판단이 기록처럼 트리를 읽는다.
         if ( runnerState.isStarted() )
             (void)prepareBehaviorTree(); // 읽지 못하면 오류를 남겼다 — 노드 수가 맞지 않아 아래에서 거절된다
-        if ( io.check( _runner.restoreState( runnerState ) ) == false )
+        if ( io.validate( _runner.restoreState( runnerState ) ) == false )
             return;
         if ( runnerState.isStarted() == false )
         {

@@ -133,7 +133,7 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryRejectsBeforeBackend )
 
 /**
  * @brief [RHICheckedBufferWriteTest] 팩토리 입구는 받은(`Accepted`) 버퍼 갱신의 바이트만 장치의 프레임 업로드 예산에 세고, 거절 · `Busy` 인 갱신은 세지 않는다
- * @details 변이: 입구가 `chargeUploadBytes` 를 빼먹거나 검사 앞에서 세거나 백엔드 결과를 보지 않고 세면 합이 64 가 아니다.
+ * @details 변이: 입구가 `addUploadBytes` 를 빼먹거나 검사 앞에서 세거나 백엔드 결과를 보지 않고 세면 합이 64 가 아니다.
  */
 SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryChargesUploadBudget )
 {

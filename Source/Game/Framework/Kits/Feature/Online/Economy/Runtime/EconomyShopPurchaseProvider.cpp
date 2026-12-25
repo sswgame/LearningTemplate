@@ -109,7 +109,7 @@ namespace sw
             }
 
             /** @brief 서버에 보내지 않고 @p status 로 바로 답합니다(중복 누름 · 검사 실패). */
-            static void refuse( ShopPurchaseReceipt& inoutRefused, ShopPurchaseStatus status, const ShopPurchaseDelegate& onFinished )
+            static void reject( ShopPurchaseReceipt& inoutRefused, ShopPurchaseStatus status, const ShopPurchaseDelegate& onFinished )
             {
                 inoutRefused._status = status;
                 if ( onFinished.isBound() )
@@ -164,7 +164,7 @@ namespace sw
 
     EconomyShopPurchaseProvider::~EconomyShopPurchaseProvider() = default;
 
-    bool EconomyShopPurchaseProvider::makeOffer( const OfferDef& def, ShopOffer& outOffer )
+    bool EconomyShopPurchaseProvider::tryMakeOffer( const OfferDef& def, ShopOffer& outOffer )
     {
         const bool bHasReward       = def._listGrant.empty() == false || def.isRandom();
         const bool bOneVirtualPrice = def.isRealMoney() == false && def._listPrice.size() == 1 && bHasReward;
@@ -189,7 +189,7 @@ namespace sw
         {
             // 분류가 있는 상품은 캐시 상점 화면이 진열한다(입어 보기 · 선물 · 환불)
             ShopOffer offer{};
-            if ( def._category.empty() && makeOffer( def, offer ) )
+            if ( def._category.empty() && tryMakeOffer( def, offer ) )
                 outListOffer.push_back( std::move( offer ) );
         }
     }
@@ -217,7 +217,7 @@ namespace sw
         refused._count   = count;
         if ( _state->_bPending == SW_TRUE )
         {
-            Internal::refuse( refused, ShopPurchaseStatus::Busy, onFinished );
+            Internal::reject( refused, ShopPurchaseStatus::Busy, onFinished );
             return;
         }
         // 화면이 넘긴 줄이 아니라 카탈로그의 정의로 다시 셈한다 — 줄의 값 · 최대 수를 믿지 않는다.
@@ -225,17 +225,17 @@ namespace sw
         ShopOffer             checked{};
         int64                 total = 0;
         vector<LedgerBalance> listChange;
-        const bool            bValid = pDef != nullptr && makeOffer( *pDef, checked ) && checked.computeTotal( count, total ) && Internal::collectExpectedChanges( *pDef, count, nullptr, listChange );
+        const bool            bValid = pDef != nullptr && tryMakeOffer( *pDef, checked ) && checked.tryComputeTotal( count, total ) && Internal::collectExpectedChanges( *pDef, count, nullptr, listChange );
         if ( bValid == false )
         {
-            Internal::refuse( refused, ShopPurchaseStatus::Rejected, onFinished );
+            Internal::reject( refused, ShopPurchaseStatus::Rejected, onFinished );
             return;
         }
         // 확률 상품은 연령 규칙(`commerce.lootbox`)이 꺼진 기기에서 팔지 않는다(확인하지 않은 나이는 막는다). 연령 기록은 기기에만 있어 서버는 모른다
         static const hashed_string s_lootboxRule( "commerce.lootbox" );
         if ( pDef->isRandom() && ContentRatingSubsystem::isAllowed( s_lootboxRule ) == false )
         {
-            Internal::refuse( refused, ShopPurchaseStatus::AgeRestricted, onFinished );
+            Internal::reject( refused, ShopPurchaseStatus::AgeRestricted, onFinished );
             return;
         }
         // 뽑힌 항목은 답을 받아야 알므로, 대조할 이전 잔액은 모든 항목의 자산을 담는다

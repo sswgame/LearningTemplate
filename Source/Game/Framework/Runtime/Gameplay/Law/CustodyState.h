@@ -23,7 +23,7 @@ namespace sw
 
     /** @brief 구금 단계입니다. */
     ENUM()
-    enum class CustodyStage : uint8
+    enum class CustodyPhase : uint8
     {
         Free = 0,
         Arrested, ///< 붙잡혀 압송 중이다
@@ -55,7 +55,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _servedDays{ 0 };
         PROPERTY()
-        CustodyStage _stage{ CustodyStage::Arrested };
+        CustodyPhase _stage{ CustodyPhase::Arrested };
     };
 
     /**
@@ -91,7 +91,7 @@ namespace sw
         /** @brief 풀어 줍니다. 기록이 없으면 false 입니다. */
         bool release( uint64 prisonerID );
 
-        CustodyStage findStage( uint64 prisonerID ) const;
+        CustodyPhase findStage( uint64 prisonerID ) const;
         /** @brief 남은 형기(일)입니다. 기한이 없거나 갇히지 않았으면 0 입니다. */
         int32 getRemainingDays( uint64 prisonerID ) const;
         /** @brief 남은 형기의 보석금입니다. 보석이 없으면 0 입니다. */

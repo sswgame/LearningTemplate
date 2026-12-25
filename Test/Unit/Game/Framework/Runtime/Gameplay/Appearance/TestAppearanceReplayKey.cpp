@@ -9,8 +9,8 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
-#include "Engine/World/Character/Socket/SocketBindingComponent.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
+#include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
@@ -21,7 +21,7 @@
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
-#include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
+#include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindTarget.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
@@ -151,7 +151,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, ArmedCharacterKeyReplaysExactly )
 
     MemoryLocalStoreBackend store;
     AppearanceKeyTestGame   instance{ store };
-    ControlSceneRewindWorld world{ instance.getStateHost(), manager, kStep };
+    ControlSceneRewindTarget world{ instance.getStateHost(), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -233,7 +233,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
         manager.beginPlay();
     manager.update( GameSeconds{ kStep } );
     GameObject* const       pSword        = manager.resolveGameObject( pAppearance->findPartObject( hashed_string( "Blade" ) ) );
-    SocketBindingComponent* pSwordBinding = pSword != nullptr ? pSword->getComponent<SocketBindingComponent>() : nullptr;
+    SocketAttachmentComponent* pSwordBinding = pSword != nullptr ? pSword->getComponent<SocketAttachmentComponent>() : nullptr;
     SW_REQUIRE_NOT_NULL( pSwordBinding );
     SW_REQUIRE_TRUE( pSwordBinding->attachToSocket( pKnight, hashed_string( "Grip" ), float4x4::makeTranslation( 0.6f, 1.0f, 0.0f ) ) );
     const GameObjectHandle capturedSword = pSword->getHandle();
@@ -258,7 +258,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
 
     MemoryLocalStoreBackend store;
     AppearanceKeyTestGame   instance{ store };
-    ControlSceneRewindWorld world{ instance.getStateHost(), manager, kStep };
+    ControlSceneRewindTarget world{ instance.getStateHost(), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -279,11 +279,11 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     const GameObject* const                   pRestored           = manager.findGameObjectByName( hashed_string( "Knight" ) );
     const CharacterAppearanceComponent* const pRestoredAppearance = pRestored != nullptr ? pRestored->getComponent<CharacterAppearanceComponent>() : nullptr;
     SW_REQUIRE_NOT_NULL( pRestoredAppearance );
-    vector<DerivedSpawnRecord> listDerived;
+    vector<SpawnedChildRecord> listDerived;
     manager.collectDerivedSpawns( listDerived );
-    VectorUtil::removeIf( listDerived, [pRestoredAppearance]( const DerivedSpawnRecord& record )
+    VectorUtil::removeIf( listDerived, [pRestoredAppearance]( const SpawnedChildRecord& record )
     { return record._spawner != pRestoredAppearance->getHandle(); } );
-    VectorUtil::sort( listDerived, []( const DerivedSpawnRecord& lhs, const DerivedSpawnRecord& rhs )
+    VectorUtil::sort( listDerived, []( const SpawnedChildRecord& lhs, const SpawnedChildRecord& rhs )
     { return lhs._key < rhs._key; } );
     SW_REQUIRE_EQUAL( listDerived.size(), size_t{ 2 } ); // 해석 부품(방패) 다음에 놓은 부품(칼)
     const GameObjectHandle restoredShield = listDerived[0]._object;
@@ -291,7 +291,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     const GameObject*      pRestoredSword = manager.resolveGameObject( restoredSword );
     SW_REQUIRE_NOT_NULL( pRestoredSword ); // 다음 프레임이 아니라 복원 안에서 섰다
     SW_EXPECT_TRUE( restoredSword.objectID() != capturedSword.objectID() );
-    const SocketBindingComponent* pRestoredBinding = pRestoredSword->getComponent<SocketBindingComponent>();
+    const SocketAttachmentComponent* pRestoredBinding = pRestoredSword->getComponent<SocketAttachmentComponent>();
     SW_REQUIRE_NOT_NULL( pRestoredBinding );
     SW_EXPECT_TRUE( pRestoredBinding->getState() == SocketBindingState::ReleasedPhysics );
     for ( uint32 step = 0; step < kStepCount; ++step )

@@ -270,7 +270,7 @@ namespace sw
 
     void RestaurantSimulation::pollEvents( vector<RestaurantEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void RestaurantSimulation::serializeState( StateIO& io )
@@ -287,7 +287,7 @@ namespace sw
             io.value( entry._price );
             io.flag( entry._bOnMenu );
             // `setMenuPrice` 처럼 가격은 1 이상이다. 음수 가격은 손님이 낼 때 지갑에서 돈을 뺀다.
-            io.check( 1 <= entry._price );
+            io.validate( 1 <= entry._price );
         } );
         if ( io.isOk() == false )
             return;
@@ -296,7 +296,7 @@ namespace sw
             vector<hashed_string> listSeenDish;
             for ( const MenuEntry& saved : listSavedMenu )
             {
-                if ( io.check( VectorUtil::addUnique( listSeenDish, saved._dishID ) ) == false )
+                if ( io.validate( VectorUtil::addUnique( listSeenDish, saved._dishID ) ) == false )
                     return;
                 for ( MenuEntry& entry : _listMenu )
                 {
@@ -311,24 +311,24 @@ namespace sw
         const int32 staffCount = static_cast<int32>( _listStaff.size() );
         for ( const StaffMember& staff : _listStaff )
         {
-            io.check( staff._level.getXP() <= staff._level.getTotalXP() ); // 레벨은 안쪽 구조체 칸이라 그 형식의 칸 사이 검사를 여기서 한다
+            io.validate( staff._level.getXP() <= staff._level.getTotalXP() ); // 레벨은 안쪽 구조체 칸이라 그 형식의 칸 사이 검사를 여기서 한다
         }
         for ( const RestaurantCustomer& customer : _listCustomer )
         {
             // 앉은 손님만 자리를 가진다(`leaveCustomer`, `settlePayment` 가 비운다).
-            io.check( customer._seat < _settings._seatCount && RestaurantSimulationInternal::isSeated( customer ) == ( customer._seat >= 0 ) );
+            io.validate( customer._seat < _settings._seatCount && RestaurantSimulationInternal::isSeated( customer ) == ( customer._seat >= 0 ) );
         }
         for ( const KitchenOrder& order : _listOrder )
         {
             // 기다리는 주문과 조리 중인 주문의 남은 시간은 음수가 아니다. 다 된 주문만 걸음만큼 넘긴 값이 남는다. 다 되면 요리사를 풀어 준다.
             const bool bProgressValid = order._bReady == SW_FALSE ? 0.0f <= order._remaining : order._cook < 0;
-            io.check( order._cook < staffCount && bProgressValid );
+            io.validate( order._cook < staffCount && bProgressValid );
         }
         for ( const StationSlot& slot : _listStation )
         {
-            io.check( slot._station.empty() == false );
+            io.validate( slot._station.empty() == false );
         }
-        io.check( RestaurantSimulationInternal::isDaySummaryValid( _today ) && isEveryLinkValid() );
+        io.validate( RestaurantSimulationInternal::isDaySummaryValid( _today ) && isEveryLinkValid() );
         _eventBuffer.clear();
         _listSpoilageScratch.clear();
     }

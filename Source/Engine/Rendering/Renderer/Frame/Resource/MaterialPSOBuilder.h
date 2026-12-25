@@ -10,7 +10,7 @@
  *          `buildOnCaller` 와 나눠 쓰므로 여기 둔다 — 전용 스레드에는 "하나 꺼내 만들어라" 신호만 넣는다. TaskSubsystem 워커에 두지 않는 이유: 드라이버가
  *          직렬이라 생성 하나가 워커를 수 ms 막는다.
  *          바인딩 레이아웃(셰이더 리플렉션)은 PSO 를 만든 쪽이 함께 구해 결과에 싣는다 — 가져가는 렌더 스레드는 표에 잇기만 한다. 렌더 스레드에서 구하면
- *          리플렉션마다 디스크 금지 범위(`DiskIOForbiddenScope`)라 셰이더 로드 스레드를 동기로 기다렸다. `buildOnCaller` 는 이미 프레임이 기다리는 자리라
+ *          리플렉션마다 디스크 금지 범위(`ScopedDisallowDiskIO`)라 셰이더 로드 스레드를 동기로 기다렸다. `buildOnCaller` 는 이미 프레임이 기다리는 자리라
  *          앞단(스테이지 컴파일 · 정점 리플렉션 `IRHIDevice::compilePipelineStages` 와 레이아웃)을 작업 풀(`engine::parallelFor`)로 나누고, 드라이버 생성만 꺼낸 차례로 한다 —
  *          핸들 칸 번호가 만드는 차례를 따르고, 직렬로 남는 몫은 드라이버 호출뿐이며 GL 은 컨텍스트가 이 스레드에 묶여 워커가 만들 수 없다.
  */
@@ -33,7 +33,7 @@ namespace sw
     class IRHIDevice;
     class ShaderBindingLayout;
     class ShaderBindingLayoutCache;
-    enum class ExecutionPlacement : uint8;
+    enum class TaskExecutionThread : uint8;
     enum class RenderViewMode : uint8;
     enum class Priority : uint8;
 
@@ -102,7 +102,7 @@ namespace sw
          * @param priority 이번 프레임 배치가 필요한 키는 `High`, 미리 만들기(`warmPinnedMaterialPSOs`)는 `Low` 입니다. `Low` 가 아니면 급한 줄에 넣고, 급한 줄이 먼저 나갑니다.
          * @param placement `Worker` 면 빌더 스레드가 만듭니다(처음 넣을 때 시작합니다). `CallingThread` 면 `buildOnCaller` 가 만듭니다.
          */
-        void submit( IRHIDevice* pDevice, Job&& job, Priority priority, ExecutionPlacement placement );
+        void submit( IRHIDevice* pDevice, Job&& job, Priority priority, TaskExecutionThread placement );
         /**
          * @brief 지금까지 넣은 작업을 모두 무효로 합니다 — 줄(앞단만 지어 둔 작업 포함)은 비우고, 만드는 중이거나 끝난 것은 결과에 버림 표시(`Result::_bDiscarded`)가 붙습니다.
          * @details 셰이더 핫 리로드가 부른다: 만드는 중인 작업이 옛 바이트코드를 이미 집었을 수 있어 그 PSO 를 받으면 안 된다.

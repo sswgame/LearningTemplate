@@ -263,7 +263,7 @@ namespace sw
                 if ( pContainer == nullptr )
                     return false;
                 pOptional->clear( pContainer );
-                pOptional->addElementDefault( pContainer );
+                pOptional->addDefaultElement( pContainer );
                 void* const pElement = pOptional->getElement( pContainer, 0 );
                 const bool  bRead    = prop.getDurationKeyUnit() != 0
                                          ? readKeyUnitDuration( prop, MutableValueAddress{ pElement }, text )

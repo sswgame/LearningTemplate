@@ -49,8 +49,8 @@ SW_TEST_CASE( RenderGraphLayoutTest, NodesMatchPassesAndColumnsMatchLevels )
     SW_EXPECT_EQUAL( 1u, layout._listLink[0]._toPass );
     SW_EXPECT_EQUAL( 2u, layout._listLink[1]._toPass );
     // id 는 노드 · 핀 · 링크가 겹치지 않는다
-    SW_EXPECT_TRUE( RenderGraphLayout::getOutputPinID( 0 ) != RenderGraphLayout::getInputPinID( 1 ) );
-    SW_EXPECT_TRUE( RenderGraphLayout::getLinkID( 1 ) < RenderGraphLayout::getNodeID( 0 ) );
+    SW_EXPECT_TRUE( RenderGraphLayout::makeOutputPinID( 0 ) != RenderGraphLayout::makeInputPinID( 1 ) );
+    SW_EXPECT_TRUE( RenderGraphLayout::makeLinkID( 1 ) < RenderGraphLayout::getNodeID( 0 ) );
 }
 
 SW_TEST_CASE( BufferViewLayoutTest, RowsFollowStrideAndScalar )

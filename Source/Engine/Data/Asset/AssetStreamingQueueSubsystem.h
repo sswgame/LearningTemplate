@@ -167,7 +167,7 @@ namespace sw
          */
         vector<AsyncReadHandle> _listDetachedIO SW_GUARDED_BY( _mutex );
         /** @brief 이 큐가 낸 태스크(찾기)만 든다. `shutdown` 은 엔진 전체(`TaskSubsystem::waitAll`)가 아니라 이것만 기다린다 — 영구 태스크가 종료를 막지 않게. */
-        TaskStageHandle _taskStage SW_GUARDED_BY( _mutex ); ///< 이 큐가 낸 태스크의 스테이지(처음 낼 때 만든다 — 종료가 이것만 기다린다)
+        TaskGroupHandle _taskStage SW_GUARDED_BY( _mutex ); ///< 이 큐가 낸 태스크의 스테이지(처음 낼 때 만든다 — 종료가 이것만 기다린다)
         /**
          * @brief `update` 가 부를 완료 목록입니다. 크기 상한이 없다. 고정 용량 큐는 같은 경로에 콜백이 몰리면(편승 1024 개 초과) 넘친 완료를
          *        말없이 버린다.

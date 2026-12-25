@@ -14,7 +14,7 @@
 
 /**
  * @file IInputDevice.cpp
- * @brief 입력 슬롯의 글 표기(`InputSlot`), 로컬 사용자의 패드 짝짓기(`InputUserDevices`), UI 프롬프트 글리프 조회(`InputGlyphResolver`)를 구현합니다.
+ * @brief 입력 슬롯의 글 표기(`InputKey`), 로컬 사용자의 패드 짝짓기(`InputUserDevices`), UI 프롬프트 글리프 조회(`InputGlyphResolver`)를 구현합니다.
  *
  * findActionGlyph() 는 현재 활성 장치(키보드, Xbox, PlayStation, Switch)에 맞는 표기를 고릅니다.
  * style 을 직접 넘기는 오버로드는 실제 장치와 상관없이 특정 플랫폼 표기를 미리 볼 때 씁니다
@@ -32,7 +32,7 @@ namespace sw
             static constexpr string_view kGamepadPrefix = "Gamepad";
             static constexpr string_view kTouchPrefix   = "Touch";
 
-            static string slotToGlyph( const InputSlot& slot, InputGlyphStyle device )
+            static string slotToGlyph( const InputKey& slot, InputGlyphStyle device )
             {
                 if ( slot._deviceKind == InputDeviceKind::Keyboard )
                 {
@@ -76,7 +76,7 @@ namespace sw
             }
 
             /** @brief 슬롯이 키보드나 마우스 장치인지 반환합니다. */
-            static bool isKeyboardOrMouseSlot( const InputSlot& slot )
+            static bool isKeyboardOrMouseSlot( const InputKey& slot )
             {
                 return slot._deviceKind == InputDeviceKind::Keyboard || slot._deviceKind == InputDeviceKind::Mouse;
             }
@@ -203,7 +203,7 @@ namespace sw
         };
     } // namespace
 
-    bool InputSlot::tryParse( string_view text, InputSlot& outSlot )
+    bool InputKey::tryParse( string_view text, InputKey& outSlot )
     {
         const size_t dotPosition        = text.find( '.' );
         const bool   bMalformedSlotText = dotPosition == string_view::npos || dotPosition == 0 || dotPosition + 1 >= text.size();
@@ -217,7 +217,7 @@ namespace sw
             const Key key = findKeyByName( name );
             if ( key == Key::Unknown )
                 return false;
-            outSlot = InputSlot::fromKey( key );
+            outSlot = InputKey::fromKey( key );
             return true;
         }
         if ( StringUtil::equals( device, IInputDeviceInternal::kMousePrefix ) )
@@ -225,7 +225,7 @@ namespace sw
             const MouseButton button = findMouseButtonByName( name );
             if ( button == MouseButton::Count )
                 return false;
-            outSlot = InputSlot::fromMouseButton( button );
+            outSlot = InputKey::fromMouseButton( button );
             return true;
         }
         if ( StringUtil::equals( device, IInputDeviceInternal::kTouchPrefix ) )
@@ -235,7 +235,7 @@ namespace sw
             const bool bInRange     = 0 <= pointerIndex && pointerIndex < static_cast<int32>( TouchDevice::kMaxPointerCount );
             if ( bParsed == false || bInRange == false )
                 return false;
-            outSlot = InputSlot::fromTouch( static_cast<uint16>( pointerIndex ) );
+            outSlot = InputKey::fromTouch( static_cast<uint16>( pointerIndex ) );
             return true;
         }
         if ( StringUtil::startsWith( device, IInputDeviceInternal::kGamepadPrefix, TextCase::IgnoreCase ) )
@@ -251,13 +251,13 @@ namespace sw
             const GamepadButton button = findGamepadButtonByName( name );
             if ( button == GamepadButton::Count )
                 return false;
-            outSlot = InputSlot::fromGamepadButton( button, static_cast<uint8>( padIndex ) );
+            outSlot = InputKey::fromGamepadButton( button, static_cast<uint8>( padIndex ) );
             return true;
         }
         return false;
     }
 
-    string InputSlot::toText( const InputSlot& slot )
+    string InputKey::toText( const InputKey& slot )
     {
         switch ( slot._deviceKind )
         {
@@ -318,7 +318,7 @@ namespace sw
 
     string InputGlyphResolver::findActionGlyph( const InputMap& map, const hashed_string& action )
     {
-        const InputSubsystem* pInput = map.getInputManager();
+        const InputSubsystem* pInput = map.getInputSubsystem();
         const InputGlyphStyle style  = pInput != nullptr ? pInput->getActiveGlyphStyle() : InputGlyphStyle::KeyboardMouse;
         return findActionGlyph( map, action, style );
     }
@@ -337,7 +337,7 @@ namespace sw
         return "[ ? ]";
     }
 
-    string InputGlyphResolver::makeSlotGlyph( const InputSlot& slot, InputGlyphStyle style )
+    string InputGlyphResolver::makeSlotGlyph( const InputKey& slot, InputGlyphStyle style )
     {
         StringBuilder<constant::buffer::kMax128> builder;
         builder.appendFormat( "[ %# ]", IInputDeviceInternal::slotToGlyph( slot, style ) );

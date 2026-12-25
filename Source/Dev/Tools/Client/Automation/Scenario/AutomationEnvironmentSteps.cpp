@@ -110,7 +110,7 @@ namespace sw
             {
                 const AutomationResizeWindowParams params      = step.readValidatedProperties<AutomationResizeWindowParams>();
                 MainWindowSubsystem*               pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-                GenericWindow*                     pWindow     = pWindowHost != nullptr ? pWindowHost->getWindow() : nullptr;
+                GenericWindow*                     pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
                 if ( pWindow == nullptr || pWindow->setDisplayMode( WindowDisplayMode::Windowed, params._width, params._height ) == false )
                 {
                     runner.recordFailure( step, "this platform could not resize the window" );

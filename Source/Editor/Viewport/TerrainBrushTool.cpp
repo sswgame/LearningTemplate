@@ -54,10 +54,10 @@ namespace sw::editor
             {
                 const uint32 current = state._currentResolution;
                 {
-                    const EditorChromeScope disabledScope = EditorChrome::beginDisabled( current == 0 || state._bStroking );
-                    const string            preview       = state._resizeResolution > 0 ? to_string( state._resizeResolution ) : string{ "-" };
+                    const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( current == 0 || state._bStroking );
+                    const string             preview       = state._resizeResolution > 0 ? to_string( state._resizeResolution ) : string{ "-" };
                     EditorChrome::setNextItemWidthColumns( 16.0f );
-                    if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Resolution" ), "Resolution" ), preview.c_str() ) )
+                    if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Resolution" ), "Resolution" ), preview.c_str() ) )
                     {
                         vector<uint32> listResolution;
                         viewModel.collectUsableResolutions( listResolution );
@@ -71,8 +71,8 @@ namespace sw::editor
                     }
                     ImGui::SameLine();
                     {
-                        const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( state._resizeResolution == current );
-                        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Resize" ) } ) && current != 0 )
+                        const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( state._resizeResolution == current );
+                        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Resize" ) } ) && current != 0 )
                             outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandKind::Resize, float3{}, state._resizeResolution } );
                     }
                 }
@@ -96,14 +96,14 @@ namespace sw::editor
                         pPreview = foliage._label.c_str();
                 }
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Foliage" ) );
-                const EditorMenuScope combo = EditorWidgets::beginCombo( "##Foliage", pPreview );
+                const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##Foliage", pPreview );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TerrainFoliage" ) );
                 if ( combo.isOpen() == false )
                     return;
                 for ( const TerrainBrushFoliageLayer& foliage : listFoliage )
                 {
                     {
-                        const EditorChromeScope disabledScope = EditorChrome::beginDisabled( foliage._densityLayerIndex.has_value() == false );
+                        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( foliage._densityLayerIndex.has_value() == false );
                         if ( EditorWidgets::drawSelectable( { foliage._label.c_str(), foliage._densityLayerIndex == params._layerIndex } ) && foliage._densityLayerIndex.has_value() )
                             params._layerIndex = *foliage._densityLayerIndex;
                     }
@@ -138,8 +138,8 @@ namespace sw::editor
                     }
                     drawResizeControls( viewModel, state, outListCommand );
                     {
-                        const EditorChromeScope disabledScope = EditorChrome::beginDisabled( state._bCanSave == false );
-                        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, state._bUnsaved ? "Save Terrain *" : "Save Terrain" } ) )
+                        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( state._bCanSave == false );
+                        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, state._bUnsaved ? "Save Terrain *" : "Save Terrain" } ) )
                             outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandKind::Save, float3{}, 0 } );
                     }
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TerrainWriteAssets" ) );

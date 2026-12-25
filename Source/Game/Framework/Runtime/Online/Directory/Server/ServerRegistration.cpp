@@ -10,7 +10,7 @@
 namespace sw
 {
     // 휘발 저장소는 서버 전용(Cache/Server/)이라 기록 값을 짓고 읽는 정의는 공용 ServerRecord.cpp 가 아닌 서버 TU 에 둔다(클라이언트 빌드 게이트).
-    bool ServerRecord::makeValue( const ServerStatus& status, CacheValue& outValue )
+    bool ServerRecord::tryMakeValue( const ServerStatus& status, CacheValue& outValue )
     {
         return CacheRecordTable<ServerStatus>{}.makeValue( status, outValue );
     }
@@ -109,7 +109,7 @@ namespace sw
         _status._heartbeat                 = now;
         const ServerDescriptor& descriptor = _status._descriptor;
         CacheValue              value;
-        if ( ServerRecord::makeValue( _status, value ) )
+        if ( ServerRecord::tryMakeValue( _status, value ) )
             _pRouter->submit( CacheRequest::makeSet( ServerRecord::RecordKey{ descriptor._serverID }.view(), std::move( value ), kRecordTTL ) );
         _pRouter->submit( CacheRequest::makeScoreSet( ServerRecord::IndexKey{ descriptor._kind }.view(), ServerRecord::makeMember( descriptor._serverID ),
                                                       now.toSeconds() ) );

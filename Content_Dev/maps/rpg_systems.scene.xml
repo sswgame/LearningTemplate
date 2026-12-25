@@ -24,10 +24,10 @@
 								<MissionDef _id="DailyKill" _statID="kill" _goal="3" _period="Daily" />
 								<MissionDef _id="Slayer" _statID="kill" _title="Slayer" _goal="5" _period="Once" />
 							</_listMission>
-							<_listAttendanceReward>
+							<_listCheckInReward>
 								<item>potion</item>
 								<item>gem</item>
-							</_listAttendanceReward>
+							</_listCheckInReward>
 						</_liveRules>
 						<_storyRules>
 							<_listCharacter>
@@ -77,10 +77,10 @@
 							<item>Guard</item>
 							<item>Haste</item>
 						</_listWornPassive>
-						<_banner _pityCount="3" _maxBreakthrough="6">
+						<_banner _pityCount="3" _maxLimitBreak="6">
 							<_listEntry>
 								<DrawEntryDef _id="Common" _weight="1000000" />
-								<DrawEntryDef _id="Star" _weight="1" _bTop="true" />
+								<DrawEntryDef _id="Star" _weight="1" _bTopRarity="true" />
 							</_listEntry>
 						</_banner>
 						<_listOptionDef>

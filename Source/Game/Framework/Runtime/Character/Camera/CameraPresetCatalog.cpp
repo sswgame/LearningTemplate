@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/ValueNoise.h"
+#include "Core/Math/Noise.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -252,7 +252,7 @@ namespace sw
         {
             const uint32  seed    = noise._seed + ( channel + 1u ) * CameraShakeInternal::kChannelSeedStride;
             const float32 shifted = position + static_cast<float32>( channel ) * CameraShakeInternal::kChannelTimeOffset;
-            arrValue[channel]     = ValueNoise::samplePerlin1D( shifted, seed );
+            arrValue[channel]     = Noise::samplePerlin1D( shifted, seed );
         }
         offset._position = float3{ arrValue[0] * noise._positionAmplitude._x, arrValue[1] * noise._positionAmplitude._y, arrValue[2] * noise._positionAmplitude._z };
         offset._rotation = float3{ arrValue[3] * noise._rotationAmplitude.getPitch().radians(), arrValue[4] * noise._rotationAmplitude.getYaw().radians(),

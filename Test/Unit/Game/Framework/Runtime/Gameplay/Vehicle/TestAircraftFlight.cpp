@@ -21,13 +21,13 @@ SW_TEST_CASE( AircraftFlightTest, RotorcraftHoversWithoutInputAndClimbsWithColle
     sw::AircraftFlightDef flight;
     flight._kind = sw::AircraftKind::Rotorcraft;
     float32                  throttle = 0.0f;
-    const sw::AircraftStep   hover   = flight.step( sw::AircraftInput{}, sw::AircraftAxes{}, sw::float3{}, kGravity, kStep, throttle );
+    const sw::AircraftPhysicsOutput   hover   = flight.step( sw::AircraftInput{}, sw::AircraftAxes{}, sw::float3{}, kGravity, kStep, throttle );
     SW_EXPECT_NEAR( kGravity, hover._acceleration._y, 0.001f );
     SW_EXPECT_NEAR( 0.0f, hover._angularVelocity.getLength(), 0.001f );
 
     sw::AircraftInput up;
     up._lift = 1.0f;
-    const sw::AircraftStep climb = flight.step( up, sw::AircraftAxes{}, sw::float3{}, kGravity, kStep, throttle );
+    const sw::AircraftPhysicsOutput climb = flight.step( up, sw::AircraftAxes{}, sw::float3{}, kGravity, kStep, throttle );
     SW_EXPECT_NEAR( kGravity + flight._climbAcceleration, climb._acceleration._y, 0.001f );
 }
 
@@ -39,13 +39,13 @@ SW_TEST_CASE( AircraftFlightTest, FixedWingNeedsAirspeedForLiftAndControl )
     sw::AircraftInput pull;
     pull._lift                    = 1.0f;
     pull._pitch                   = 1.0f;
-    const sw::AircraftStep idle = flight.step( pull, sw::AircraftAxes{}, sw::float3{}, kGravity, kStep, throttle );
+    const sw::AircraftPhysicsOutput idle = flight.step( pull, sw::AircraftAxes{}, sw::float3{}, kGravity, kStep, throttle );
     SW_EXPECT_NEAR( flight._throttleRate * kStep, throttle, 0.0001f );
     SW_EXPECT_NEAR( 0.0f, idle._angularVelocity.getLength(), 0.001f ); // 멈춰 있으면 조종면이 듣지 않는다
     SW_EXPECT_NEAR( 0.0f, idle._acceleration._y, 0.001f );
 
     const sw::float3       fast{ 0.0f, 0.0f, 25.0f };
-    const sw::AircraftStep flying = flight.step( pull, sw::AircraftAxes{}, fast, kGravity, kStep, throttle );
+    const sw::AircraftPhysicsOutput flying = flight.step( pull, sw::AircraftAxes{}, fast, kGravity, kStep, throttle );
     SW_EXPECT_TRUE( flying._acceleration._y > kGravity );
     SW_EXPECT_TRUE( flying._angularVelocity._x < 0.0f ); // 오른쪽 축 + 가 기수 내림이라 올림은 음수다
 }
@@ -63,7 +63,7 @@ SW_TEST_CASE( AircraftFlightTest, RollSignsAutoLevelAndBankTurn )
     sw::AircraftAxes tilted; // 오른쪽 날개가 30 도 내려갔다
     tilted._right = sw::float3{ 0.866f, -0.5f, 0.0f };
     tilted._up    = sw::float3{ 0.5f, 0.866f, 0.0f };
-    const sw::AircraftStep level = flight.step( sw::AircraftInput{}, tilted, fast, kGravity, kStep, throttle );
+    const sw::AircraftPhysicsOutput level = flight.step( sw::AircraftInput{}, tilted, fast, kGravity, kStep, throttle );
     SW_EXPECT_TRUE( level._angularVelocity._z > 0.0f ); // 왼쪽으로 되돌린다
     SW_EXPECT_TRUE( level._angularVelocity._y > 0.0f ); // 기운 쪽(오른쪽)으로 돈다
 }
@@ -93,7 +93,7 @@ SW_TEST_CASE( AircraftFlightTest, SpacecraftTranslatesOnThreeAxesAndHoldsHeight 
     float32 throttle = 0.0f;
 
     // 앞 추력 + 중력 상쇄, 입력 없는 옆 축의 속도는 죽인다
-    const sw::AircraftStep step = flight.step( input, sw::AircraftAxes{}, sw::float3{ 1.0f, 0.0f, 0.0f }, 9.8f, 0.016f, throttle );
+    const sw::AircraftPhysicsOutput step = flight.step( input, sw::AircraftAxes{}, sw::float3{ 1.0f, 0.0f, 0.0f }, 9.8f, 0.016f, throttle );
     SW_EXPECT_TRUE( step._acceleration._z > 9.9f );
     SW_EXPECT_TRUE( step._acceleration._y > 9.7f );
     SW_EXPECT_TRUE( step._acceleration._x < -1.9f );

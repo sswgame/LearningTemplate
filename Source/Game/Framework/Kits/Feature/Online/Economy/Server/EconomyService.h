@@ -71,7 +71,7 @@ namespace sw
     class ServiceScheduler;
 
     /** @brief 서비스 설정입니다. 포인터는 모두 빌려 쓰며 서비스보다 오래 살아야 합니다. */
-    struct EconomyServiceDesc : EconomyPolicy
+    struct EconomyServiceDesc : EconomySettings
     {
         const CurrencyCatalog*       _pCurrencyCatalog{ nullptr };
         SharedAssetRef<OfferCatalog> _pOfferCatalog;               ///< 키트가 받은 참조(다시 읽힌 판을 따라간다). 저장소 일감은 그때의 판을 스냅숏으로 잡는다
@@ -83,8 +83,8 @@ namespace sw
         const IAccountExternalLinks* _pExternalLinks{ nullptr };   ///< 영수증 구매자를 외부 로그인으로 묶는 제공자(`ReceiptBuyerBinding::LinkedLogin`)가 있으면 필수다. 없으면 기동 실패다
         uint8                        _bAcceptSandboxReceipts{ SW_FALSE };
         EconomyRefundRecoveryMode    _refundRecovery{ EconomyRefundRecoveryMode::Count }; ///< 지급 뒤 온 환불의 회수 정책(키트 설정 `_refundRecovery`). 정하지 않으면 기동 실패다
-        EconomyStashPolicy           _stash{};                                            ///< 계정 공유 창고(키트 설정 `_stash`). 비어 있으면 칸이 0 이라 넣을 수 없다
-        EconomyMarketPolicy          _market{};                                           ///< 거래소(키트 설정 `_market`). 비어 있으면 `MarketClosed`
+        EconomyStashSettings         _stash{};                                            ///< 계정 공유 창고(키트 설정 `_stash`). 비어 있으면 칸이 0 이라 넣을 수 없다
+        EconomyMarketSettings        _market{};                                           ///< 거래소(키트 설정 `_market`). 비어 있으면 `MarketClosed`
         const IAccountNameIndex*     _pNameIndex{ nullptr };                              ///< 선물 받는 사람을 이름으로 찾는다(접속하지 않아도). 없으면 선물은 `NotGiftable`
     };
 
@@ -249,10 +249,10 @@ namespace sw
         // IOnlineServerService
         void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
         void onHostShutdown( OnlineServiceHost& host ) override;
-        /** @brief 잔액 변경을 계정에 알립니다. 이 서버에 붙은 계정이면 바로, 다른 서버에 붙었으면 접속 상태를 찾아 중계한다. `getBalanceNotification` 가 이 함수로 넘깁니다. */
+        /** @brief 잔액 변경을 계정에 알립니다. 이 서버에 붙은 계정이면 바로, 다른 서버에 붙었으면 접속 상태를 찾아 중계한다. `getBalanceListener` 가 이 함수로 넘깁니다. */
         void notifyBalancesChanged( AccountID accountID, const vector<LedgerBalance>& listBalance );
         /** @brief 다른 키트(GM · 우편함)에 거는 잔액 변경 알림 창구입니다. 이 서비스와 수명이 같습니다. */
-        IBalanceChangedListener& getBalanceNotification() { return _balanceNotification; }
+        IBalanceChangedListener& getBalanceListener() { return _balanceNotification; }
         // 예약 작업 — 보존 검사 회차를 차지했다
         void onScheduledRun( const ScheduledRun& run );
 
@@ -353,7 +353,7 @@ namespace sw
         unordered_set<string>                     _uniqueSetDeliveryInFlight; ///< 제공자에 맡겨 결과를 기다리는 지급 알림의 레코드 키
         unordered_set<string>                     _uniqueSetDeliveryAlarmed;  ///< 기한 오류 로그를 이미 남긴 레코드 키
         string                                    _deliveryScanCursor;        ///< 다음 지급 알림 훑기가 이 키 뒤에서 잇는다. 비면 처음부터 읽는다
-        BalanceChangedListener                    _balanceNotification;       ///< 잔액 변경 알림 창구(`getBalanceNotification`)
+        BalanceChangedListener                    _balanceNotification;       ///< 잔액 변경 알림 창구(`getBalanceListener`)
         MetricRegistry&                           _metricRegistry;            ///< 호출 표 · 원장 검사 · 환불 결과 지표를 센다(만들 때 받는다)
         ServicePeriodicJob                        _auditJob;                  ///< 원장 보존 검사이다. 주기 없이 예약 회차와 `requestLedgerAudit` 로 돈다
         ServicePeriodicJob                        _refundCursorJob;           ///< 환불 조회 기준 시각 읽기이다. 못 읽으면 `_refundCursorRetry` 뒤에 다시 읽는다

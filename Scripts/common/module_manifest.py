@@ -202,7 +202,7 @@ def read_module_manifests(source_dir: Path) -> list[ModuleManifest]:
         map_path[manifest.name] = manifest.path
     return list_manifest
 
-def find_kit_target_pairs(name: str, map_by_name: dict[str, ModuleManifest]) -> list[str]:
+def _find_kit_target_pairs(name: str, map_by_name: dict[str, ModuleManifest]) -> list[str]:
     match = KIT_SHARED_MODULE.fullmatch(name)
     if match is None:
         return []
@@ -226,5 +226,5 @@ def collect_dependency_closure(list_start: Iterable[str], map_by_name: dict[str,
             continue
         list_pending.extend(manifest.list_dependency)
         if include_kit_pairs:
-            list_pending.extend(find_kit_target_pairs(name, map_by_name))
+            list_pending.extend(_find_kit_target_pairs(name, map_by_name))
     return set_reached

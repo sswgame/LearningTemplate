@@ -22,7 +22,7 @@
 #include "Game/Framework/Runtime/Base/Save/GameStateSnapshot.h"
 #include "Game/Framework/Runtime/Base/Save/IGameStateHost.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
-#include "Game/Framework/Runtime/Base/Save/SaveLock.h"
+#include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -56,11 +56,11 @@ namespace sw
         };
     } // namespace
 
-    SaveGameSubsystem::SaveGameSubsystem( IGameStateHost& owner, SubsystemCollection& gameScope, const GameSettings& settings, SaveLock& saveLock )
+    SaveGameSubsystem::SaveGameSubsystem( IGameStateHost& owner, SubsystemCollection& gameScope, const GameSettings& settings, SaveBlockList& saveBlockList )
         : _owner{ owner }
         , _gameScope{ gameScope }
         , _settings{ settings }
-        , _saveLock{ saveLock }
+        , _saveBlockList{ saveBlockList }
         , _listSlotRequest{}
         , _pendingSlotRestore{}
         , _brokenRestoreBlock{}
@@ -85,7 +85,7 @@ namespace sw
     void SaveGameSubsystem::notifySceneBroken( SerializePurpose purpose )
     {
         SW_LOG_ERROR_ID( "SaveGameSubsystem.RestoreBrokeScene", "The restore failed after the scene was cleared - saving is blocked until a restore succeeds or the scene is reopened" );
-        _brokenRestoreBlock = _saveLock.block( "restore.broken" );
+        _brokenRestoreBlock = _saveBlockList.block( "restore.broken" );
         // 세이브 불러오기(슬롯 · 자동 저장)는 씬을 디스크에서 다시 연다 — 핫 리로드 스냅샷은 저장하지 않은 편집이 든 씬이라 다시 열지 않고 막기만 둔다.
         if ( purpose == SerializePurpose::SaveGame )
             reopenBrokenScene();
@@ -98,7 +98,7 @@ namespace sw
 
     bool SaveGameSubsystem::isSaveBlocked() const
     {
-        return _saveLock.isBlocked();
+        return _saveBlockList.isBlocked();
     }
 
     void SaveGameSubsystem::reopenBrokenScene()
@@ -265,7 +265,7 @@ namespace sw
         // 미니게임 밖의 세이브는 장치 밖 이동이다 — 켜진 미니게임이 있으면 흐름이 비운다.
         const GameSceneSubsystem::SceneLoadedFunction onLoaded   = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneLoadedFunction, [this, sessionTravel]( Scene* pScene )
         { onSaveSceneLoaded( pScene, sessionTravel ); } );
-        const bool                                    bRequested = listFrame.empty() ? sceneFlow.requestSceneThen( savedSceneID, onLoaded, sessionTravel )
+        const bool                                    bRequested = listFrame.empty() ? sceneFlow.requestSceneLoad( savedSceneID, onLoaded, sessionTravel )
                                                                                      : minigameFlow.travelToSavedMinigame( std::move( listFrame ), savedSceneID, onLoaded, sessionTravel );
         if ( bRequested == false )
         {

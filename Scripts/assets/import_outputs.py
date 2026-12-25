@@ -29,7 +29,7 @@ class Mismatches:
     list_unlisted: list[str] = field(default_factory=list)                  # .meta 가 있는 가장 가까운 원본의 표에 이름이 없는 산출물 id
 
 
-def has_own_identity(asset_id: str, set_present: set[str], rules: Rules) -> bool:
+def _has_own_identity(asset_id: str, set_present: set[str], rules: Rules) -> bool:
     """곁 .meta 를 든 파일과 건너뛰는 파일이다. 산출물 후보가 아니다."""
     return classify(asset_id, rules) != SOURCE or (asset_id + META_EXTENSION).lower() in set_present
 
@@ -44,7 +44,7 @@ def find_mismatches(map_text: dict[str, str | None], rules: Rules) -> Mismatches
             map_meta[source_id.lower()] = (source_id, meta)
     found = Mismatches()
     for asset_id in sorted(map_text):
-        list_source = [] if has_own_identity(asset_id, set_present, rules) else list(iterate_imported_sources(asset_id, rules.list_imported))
+        list_source = [] if _has_own_identity(asset_id, set_present, rules) else list(iterate_imported_sources(asset_id, rules.list_imported))
         if not list_source:
             continue
         nearest = next(((map_meta[source_id][1], name) for source_id, name in list_source if source_id in map_meta), None)

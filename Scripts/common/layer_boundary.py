@@ -51,7 +51,7 @@ def is_view_header(header: str, set_view_layer: set[str], list_extension: Sequen
     return any(header.startswith(extension + "/") for extension in list_extension)
 
 
-def is_panel_guarded(header: str, list_pattern: Sequence[str], list_default: Sequence[str], list_allowed_folder: Sequence[str]) -> bool:
+def _is_panel_guarded(header: str, list_pattern: Sequence[str], list_default: Sequence[str], list_allowed_folder: Sequence[str]) -> bool:
     """@p header(`Source/` 기준)가 View 가 보면 안 되는 모델 · 씬 헤더인가 — `patterns` 에 맞거나, 기본 금지 폴더 안이면서 허용 폴더 밖."""
     if any(re.search(pattern, header) for pattern in list_pattern):
         return True
@@ -152,7 +152,7 @@ def read_layer_boundary_rules(project_root: Path, list_path: Sequence[str], list
             continue
         if is_view_header(relative, set_view_layer, ()) and relative not in set_model_allowed:
             map_guard[EDITOR_MODEL_VIEW].add(path)
-        if relative not in set_panel_allowed and is_panel_guarded(relative, list_pattern, list_default, list_allowed_folder):
+        if relative not in set_panel_allowed and _is_panel_guarded(relative, list_pattern, list_default, list_allowed_folder):
             map_guard[EDITOR_PANEL_VIEW].add(path)
         extension = find_owner(relative, list_extension)
         if extension is not None and f"/{MODEL_FOLDER}/" not in relative and relative not in editor["modelViewAllowed"]:

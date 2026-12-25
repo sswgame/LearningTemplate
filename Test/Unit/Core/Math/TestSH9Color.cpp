@@ -13,7 +13,7 @@ using namespace sw;
 namespace
 {
     /** @brief 구면 조화 함수 테스트의 도우미입니다. */
-    struct SphericalHarmonicsTestInternal
+    struct SH9ColorTestInternal
     {
         static constexpr uint32 kSampleCount = 20000;
         static constexpr uint32 kSeed        = 0x9E3779B9u;
@@ -80,7 +80,7 @@ SW_TEST_CASE( SphericalHarmonicsTest, DirectionalLightPeaksTowardTheLight )
     const sw::SH9Color color   = sw::SH9Color::makeDirectional( toLight, sw::float3{ 1.0f, 1.0f, 1.0f } );
     const float32      facing  = color.evaluateIrradiance( toLight )._x;
     const float32      away    = color.evaluateIrradiance( toLight * -1.0f )._x;
-    const float32      side    = color.evaluateIrradiance( toLight.cross( sw::float3{ 0.0f, 0.0f, 1.0f } ).normalize() )._x;
+    const float32      side    = color.evaluateIrradiance( toLight.cross( sw::float3{ 0.0f, 0.0f, 1.0f } ).normalized() )._x;
     SW_EXPECT_TRUE( facing > side );
     SW_EXPECT_TRUE( side > away );
     // 2차 SH 의 클램프 코사인 근사는 정점에서 해석해(1)의 몇 퍼센트 안이고 반대쪽은 거의 0 이다(Ramamoorthi-Hanrahan 2001).
@@ -94,7 +94,7 @@ SW_TEST_CASE( SphericalHarmonicsTest, DirectionalLightPeaksTowardTheLight )
  */
 SW_TEST_CASE( SphericalHarmonicsTest, ProjectedHemisphereMatchesTheAnalyticIrradiance )
 {
-    using Internal = SphericalHarmonicsTestInternal;
+    using Internal = SH9ColorTestInternal;
     const sw::float3   up{ 0.0f, 1.0f, 0.0f };
     const sw::SH9Color color = Internal::projectHemisphere( up, sw::float3{ 1.0f, 1.0f, 1.0f } );
     const float32      pi    = sw::MathUtil::kPi;
@@ -108,7 +108,7 @@ SW_TEST_CASE( SphericalHarmonicsTest, ProjectedHemisphereMatchesTheAnalyticIrrad
  */
 SW_TEST_CASE( SphericalHarmonicsTest, ProjectionIsDeterministicAndAdditive )
 {
-    using Internal = SphericalHarmonicsTestInternal;
+    using Internal = SH9ColorTestInternal;
     const sw::float3   up{ 0.0f, 1.0f, 0.0f };
     const sw::SH9Color first  = Internal::projectHemisphere( up, sw::float3{ 1.0f, 0.5f, 0.25f } );
     const sw::SH9Color second = Internal::projectHemisphere( up, sw::float3{ 1.0f, 0.5f, 0.25f } );
@@ -129,7 +129,7 @@ SW_TEST_CASE( SphericalHarmonicsTest, ProjectionIsDeterministicAndAdditive )
  */
 SW_TEST_CASE( SphericalHarmonicsTest, GPUElementEvaluatesToIrradianceOverPi )
 {
-    using Internal     = SphericalHarmonicsTestInternal;
+    using Internal     = SH9ColorTestInternal;
     sw::SH9Color color = Internal::projectHemisphere( sw::float3{ 0.3f, 0.9f, 0.2f }.normalize(), sw::float3{ 0.9f, 0.6f, 0.3f } );
     color.add( sw::SH9Color::makeDirectional( sw::float3{ -0.5f, 0.2f, 0.8f }, sw::float3{ 0.4f, 0.8f, 1.2f } ) );
     sw::float4 arrElement[sw::SH9Color::kGPUFloat4Count];

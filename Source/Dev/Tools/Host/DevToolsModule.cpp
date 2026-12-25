@@ -131,7 +131,7 @@ namespace sw
                 }
                 return pClientSubsystem->createEditorHostModule( loop, *_pEngine, getReloadManager() );
             }
-            Subscription addOnBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch ) override { return _moduleReload.addOnBeforeReloadBatch( onBeforeBatch ); }
+            Subscription subscribeBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch ) override { return _moduleReload.subscribeBeforeReloadBatch( onBeforeBatch ); }
             void         requestReload( const utf8* pModuleName ) override { _moduleReload.requestReload( pModuleName ); }
             void         updateModuleReload() override { _moduleReload.update(); }
 #else
@@ -153,7 +153,7 @@ namespace sw
                                  "-EnableEditor needs the editor module, which a build with statically linked modules (Web, Android) does not have - run it from a desktop Dev build." );
                 return nullptr;
             }
-            Subscription addOnBeforeReloadBatch( BeforeReloadBatchDelegate ) override { return Subscription{}; }
+            Subscription subscribeBeforeReloadBatch( BeforeReloadBatchDelegate ) override { return Subscription{}; }
             void         requestReload( const utf8* pModuleName ) override
             {
                 SW_LOG_WARNING_ID( "DevToolsModule.ReloadStaticModules", "Module reload of %# is not available - this build links its modules statically", pModuleName != nullptr ? pModuleName : "" );

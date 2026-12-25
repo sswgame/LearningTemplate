@@ -8,7 +8,7 @@
 
 #include "Engine/World/Object/Component/Component.h"
 
-#include "Game/Framework/Runtime/Gameplay/Inventory/DeliveryBoard.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ParcelTracker.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

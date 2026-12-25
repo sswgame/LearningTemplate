@@ -138,7 +138,7 @@ namespace sw
          */
         void sense( const float3& eyePosition, const float3& forward, const vector<AIStimulus>& listCandidate, const NavGrid* pGrid, float32 deltaTime );
         /**
-         * @brief 씬 판: @p ownTeam 이 아닌 팀의 자극 원천을 공간 색인에서 직접 골라(`AIStimulusSourceComponent::gatherStimuli`, 시야 상자) 한 번 감지합니다.
+         * @brief 씬 판: @p ownTeam 이 아닌 팀의 자극 원천을 공간 색인에서 직접 골라(`AIStimulusSourceComponent::collectStimuli`, 시야 상자) 한 번 감지합니다.
          *        연막(`SmokeCloudComponent`)에 가린 몸은 보이지 않습니다(`_minSightTransmittance`). 열린 링크(`SceneLinkComponent`) 너머의 원천은 문 너머의 겉보기 자리로 잡습니다.
          * @details 질의 버퍼는 이 감각이 들고 있어 프레임마다 새로 잡지 않는다. 같은 감각을 두 스레드에서 함께 부르지 않는다.
          *          월드 원점이 옮겨졌으면 기억한 자리를 같은 만큼 옮긴 뒤 감지한다(`GameObjectManager::getWorldOrigin`).

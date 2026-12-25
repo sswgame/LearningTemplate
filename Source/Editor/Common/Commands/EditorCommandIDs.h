@@ -17,5 +17,5 @@ namespace sw::editor::editorcommand
     inline constexpr const utf8* kAssetFindReferences = "asset.findReferences";
     inline constexpr const utf8* kSceneNew            = "scene.new";
     inline constexpr const utf8* kSceneOpen           = "scene.open";
-    inline constexpr const utf8* kSceneObjectCreate   = "scene.object.create";
+    inline constexpr const utf8* kGameObjectCreate    = "scene.object.create";
 } // namespace sw::editor::editorcommand

@@ -133,11 +133,11 @@ namespace sw
         { return _pCatalog->findPattern( id ); } );
         hashed_string stateID = io.isWriting() ? getStateID() : hashed_string{};
         io.value( stateID );
-        io.check( _facing != 0 ); // 방향은 −1 · 1 뿐이다(Min · Max 사이의 0 만 손으로)
+        io.validate( _facing != 0 ); // 방향은 −1 · 1 뿐이다(Min · Max 사이의 0 만 손으로)
         if ( io.isReading() )
         {
             _stateIndex = _pPattern != nullptr && stateID.empty() == false ? _pPattern->findStateIndex( stateID ) : optional<int32>{}; // 이름이 없으면 상태가 없다(getState 가 nullptr)
-            io.check( stateID.empty() || _stateIndex.has_value() );                                                                    // 이름이 있는데 찾지 못하면 다른 데이터의 바이트다
+            io.validate( stateID.empty() || _stateIndex.has_value() );                                                                 // 이름이 있는데 찾지 못하면 다른 데이터의 바이트다
         }
     }
 

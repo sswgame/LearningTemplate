@@ -63,7 +63,7 @@ namespace sw::editor
         };
 
         /** @brief 맵 검사 "카탈로그 파일" — 창은 연 파일 하나를, 맵 검사는 팩 전체를 같은 판정으로 본다. 씬이 쓰는 카탈로그가 깨진 것을 플레이 전에 안다. */
-        struct CatalogMapCheckInternal
+        struct CatalogValidationInternal
         {
             static constexpr int32 kOrder = 100;
 
@@ -72,7 +72,7 @@ namespace sw::editor
                 vector<string> listWarning;
                 for ( const string& assetID : outReport.getPackAssets() )
                 {
-                    const AssetTypeDef* pKind = AssetTypeRegistry::findSingleMatch( assetID );
+                    const AssetTypeDesc* pKind = AssetTypeRegistry::findSingleMatch( assetID );
                     if ( pKind == nullptr )
                         continue; // 카탈로그가 아니거나(0) 종류가 겹치는(스키마 테스트가 잡는다) 파일 — 카탈로그 창의 목록과 같은 규칙
                     const bool bLoaded = CatalogValidation::validate( *pKind, assetID, listWarning );
@@ -87,9 +87,9 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_MAP_CHECK( CatalogFiles, "catalog.files", CatalogMapCheckInternal::kOrder, &CatalogMapCheckInternal::validateCatalogs );
+    SW_EDITOR_MAP_CHECK( CatalogFiles, "catalog.files", CatalogValidationInternal::kOrder, &CatalogValidationInternal::validateCatalogs );
 
-    bool CatalogValidation::validate( const AssetTypeDef& kind, string_view assetID, vector<string>& outListWarning )
+    bool CatalogValidation::validate( const AssetTypeDesc& kind, string_view assetID, vector<string>& outListWarning )
     {
         CatalogWarningCollector collector;
         const ScopedLogContext  context{ collector.makeContext() };

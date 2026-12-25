@@ -90,7 +90,7 @@ namespace sw
              * @brief @p widget 의 씬이 받은 엔진 범위(`SceneEngineSubsystems::_pEngineSubsystems`)에서 찾은 위젯 컴포넌트 서비스입니다. 서버처럼 없거나 시작 전이면 nullptr 입니다.
              * @details 전역 표(`engine::findSubsystem`)를 다시 찾지 않는다 — 씬 쪽은 만들 때 받은 묶음만 본다(`SceneEngineSubsystems.h` 머리말).
              */
-            static UIWidgetComponentSubsystem* findUIService( const WidgetComponent& widget )
+            static UIWidgetComponentSubsystem* findWidgetSubsystem( const WidgetComponent& widget )
             {
                 const GameObjectManager* pManager = widget.findManager();
                 if ( pManager == nullptr )
@@ -121,7 +121,7 @@ namespace sw
         , _markerWidget{ kInvalidWidgetID }
         , _markerCache{}
         , _worldPointer{}
-        , _pUIService{ nullptr }
+        , _pWidgetSubsystem{ nullptr }
         , _worldTree{}
         , _pWorldOutput{}
         , _worldTargetName{}
@@ -139,17 +139,17 @@ namespace sw
 
     WidgetComponent::~WidgetComponent()
     {
-        linkUIService( nullptr );
+        linkWidgetSubsystem( nullptr );
     }
 
     void WidgetComponent::onBeginPlay()
     {
         SceneComponent::onBeginPlay();
         // 마커와 월드 사각형은 주 씬 컴포넌트의 월드 점을 따른다 — 위젯 자신이 씬 컴포넌트라(언리얼 `UWidgetComponent`) 오브젝트에 늘 주 씬 컴포넌트가 있다.
-        UIWidgetComponentSubsystem* pService = WidgetComponentInternal::findUIService( *this );
+        UIWidgetComponentSubsystem* pService = WidgetComponentInternal::findWidgetSubsystem( *this );
         if ( pService != nullptr && getContent() == nullptr )
             createDocumentContent( *pService );
-        linkUIService( pService );
+        linkWidgetSubsystem( pService );
         if ( pService != nullptr && _space == WidgetSpace::World )
             createWorldQuad();
     }
@@ -180,33 +180,33 @@ namespace sw
     void WidgetComponent::onEndPlay()
     {
         destroyWorldQuad();
-        linkUIService( nullptr );
+        linkWidgetSubsystem( nullptr );
         SceneComponent::onEndPlay();
     }
 
-    void WidgetComponent::linkUIService( UIWidgetComponentSubsystem* pService )
+    void WidgetComponent::linkWidgetSubsystem( UIWidgetComponentSubsystem* pService )
     {
-        if ( _pUIService == pService )
+        if ( _pWidgetSubsystem == pService )
             return;
-        if ( _pUIService != nullptr )
+        if ( _pWidgetSubsystem != nullptr )
         {
             detachMarker();
-            _pUIService->unregisterComponent( *this );
+            _pWidgetSubsystem->unregisterComponent( *this );
         }
-        _pUIService = pService;
-        if ( _pUIService == nullptr )
+        _pWidgetSubsystem = pService;
+        if ( _pWidgetSubsystem == nullptr )
             return;
-        _pUIService->registerComponent( *this );
+        _pWidgetSubsystem->registerComponent( *this );
         attachMarker();
     }
 
-    void WidgetComponent::removeUIService()
+    void WidgetComponent::onWidgetSubsystemRemoved()
     {
-        _pUIService    = nullptr;
-        _markerWidget  = kInvalidWidgetID;
-        _markerCache   = WidgetMarkerCache{}; // 새 UI 시스템은 화면 핸들 · 위젯 번호를 처음부터 낸다
-        _gpuState      = 0;                   // 앵커 표는 서비스와 함께 사라졌다
-        _bGPUSlotDirty = SW_TRUE;
+        _pWidgetSubsystem = nullptr;
+        _markerWidget     = kInvalidWidgetID;
+        _markerCache      = WidgetMarkerCache{}; // 새 UI 시스템은 화면 핸들 · 위젯 번호를 처음부터 낸다
+        _gpuState         = 0;                   // 앵커 표는 서비스와 함께 사라졌다
+        _bGPUSlotDirty    = SW_TRUE;
     }
 
     void WidgetComponent::setContent( unique_ptr<Widget> content )
@@ -222,7 +222,7 @@ namespace sw
             return _pendingContent.get();
         if ( _worldTree != nullptr )
             return _worldTree->getRoot();
-        return _pUIService != nullptr ? _pUIService->findScreenMarker( _markerWidget ) : nullptr;
+        return _pWidgetSubsystem != nullptr ? _pWidgetSubsystem->findScreenMarker( _markerWidget ) : nullptr;
     }
 
     bool WidgetComponent::readAnimatedValue( const string_view path, AnimatedValue& outValue ) const
@@ -274,7 +274,7 @@ namespace sw
 
     void WidgetComponent::attachMarker()
     {
-        UIWidgetComponentSubsystem* const pService = _pUIService;
+        UIWidgetComponentSubsystem* const pService = _pWidgetSubsystem;
         if ( pService == nullptr || _pendingContent == nullptr )
             return;
         if ( _space == WidgetSpace::World )
@@ -304,8 +304,8 @@ namespace sw
         if ( _markerWidget == kInvalidWidgetID )
             return;
         releaseGPUMarker(); // 앵커를 돌려주기 전에 GPU 기록을 내린다
-        if ( _pUIService != nullptr )
-            _pUIService->removeScreenMarker( _markerWidget );
+        if ( _pWidgetSubsystem != nullptr )
+            _pWidgetSubsystem->removeScreenMarker( _markerWidget );
         _markerWidget  = kInvalidWidgetID;
         _bGPUSlotDirty = SW_TRUE;
     }
@@ -325,14 +325,14 @@ namespace sw
     {
         if ( _gpuState == 0 )
             return;
-        if ( _pUIService != nullptr )
-            _pUIService->getMarkers().clearGPUMarker( _gpuAnchor );
+        if ( _pWidgetSubsystem != nullptr )
+            _pWidgetSubsystem->getMarkers().clearGPUMarker( _gpuAnchor );
         _gpuState = 0;
     }
 
     void WidgetComponent::updateGPUMarker( const SceneComponent* pScene, bool bMarkerHidden )
     {
-        UIWidgetComponentSubsystem* const pService = _pUIService;
+        UIWidgetComponentSubsystem* const pService = _pWidgetSubsystem;
         if ( pService == nullptr )
             return;
         // 위젯은 상태가 바뀔 때만 만진다(접힘 ↔ 보임, 슬롯 변경). 매 프레임 하는 일은 월드 점을 기록에 적는 것뿐이다.
@@ -476,12 +476,12 @@ namespace sw
 
     void WidgetComponent::applyPlacement( const WidgetMarkerPlacement& placement )
     {
-        applyPlacementOn( _pUIService != nullptr ? _pUIService->getMarkers().findScreen() : nullptr, placement );
+        applyPlacementOn( _pWidgetSubsystem != nullptr ? _pWidgetSubsystem->getMarkers().findScreen() : nullptr, placement );
     }
 
     void WidgetComponent::applyPlacementOn( const UIScreen* pScreen, const WidgetMarkerPlacement& placement )
     {
-        Widget* pMarker = _pUIService != nullptr && pScreen != nullptr ? _markerCache.find( *pScreen, _markerWidget ) : nullptr;
+        Widget* pMarker = _pWidgetSubsystem != nullptr && pScreen != nullptr ? _markerCache.find( *pScreen, _markerWidget ) : nullptr;
         if ( pMarker == nullptr )
             return;
         if ( placement._bVisible == SW_FALSE )
@@ -492,7 +492,7 @@ namespace sw
         pMarker->setVisibility( WidgetVisibility::HitTestInvisible ); // 마커는 클릭을 막지 않는다
 
         // 위치와 배율은 화면 앵커가 정한다(셰이더가 옮긴다). 위젯은 피벗이 앵커 점(원점)에 오도록 배치하므로, 움직여도 다시 배치하거나 칠하지 않는다.
-        _pUIService->getMarkers().setAnchor( pMarker->getPaintAnchor(), placement._position, placement._scale );
+        _pWidgetSubsystem->getMarkers().setAnchor( pMarker->getPaintAnchor(), placement._position, placement._scale );
         applyMarkerSlot( *pMarker );
         onMarkerPlaced( *pMarker, placement );
     }

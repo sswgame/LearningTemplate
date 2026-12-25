@@ -86,7 +86,7 @@ namespace sw
 
     void D3D12RHISwapChain::shutdown()
     {
-        _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
+        _renderThread.assertHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
         releaseBackBuffers();
         releaseNative();
         _ownedRTVHeap.Reset();
@@ -96,7 +96,7 @@ namespace sw
 
     void D3D12RHISwapChain::createBackBuffers( ID3D12Device* pDevice, ID3D12DescriptorHeap* pRTVHeap, uint32 rtvDescriptorSize )
     {
-        _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
+        _renderThread.assertHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
         const bool bCannotCreateBackBuffers = isValid() == false || pDevice == nullptr || pRTVHeap == nullptr;
         if ( bCannotCreateBackBuffers )
             return;
@@ -122,7 +122,7 @@ namespace sw
 
     void D3D12RHISwapChain::releaseBackBuffers()
     {
-        _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
+        _renderThread.assertHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
         for ( Microsoft::WRL::ComPtr<ID3D12Resource>& backBuffer : _listBackBuffer )
         {
             backBuffer.Reset();
@@ -153,7 +153,7 @@ namespace sw
 
     void D3D12RHISwapChain::acquireNextImage()
     {
-        _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
+        _renderThread.assertHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
         if ( isValid() == false )
             return;
         _backBufferIndex = getNative()->GetCurrentBackBufferIndex();
@@ -173,7 +173,7 @@ namespace sw
         if ( _pBarrierWatcher != nullptr )
             _pBarrierWatcher->reportBarrierDuringRecording( "swapChain.transitionTo" );
 
-        const D3D12_RESOURCE_BARRIER barrier = D3D12RHIResourcePreset::transitionBarrier( _listBackBuffer[_backBufferIndex].Get(), stateBefore, stateAfter );
+        const D3D12_RESOURCE_BARRIER barrier = D3D12RHIResourcePreset::makeTransitionBarrier( _listBackBuffer[_backBufferIndex].Get(), stateBefore, stateAfter );
         pCmdList->ResourceBarrier( 1, &barrier );
     }
 

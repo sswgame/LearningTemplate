@@ -2,8 +2,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="2" name="Floor">
+	<gameObjects>
+		<node id="2" name="Floor">
 			<GameObject _schemaVersion="0" _name="Floor" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -21,8 +21,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Sun">
+		</node>
+		<node id="3" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
@@ -41,8 +41,8 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="ViewCamera">
+		</node>
+		<node id="4" name="ViewCamera">
 			<GameObject _schemaVersion="0" _name="ViewCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -62,8 +62,8 @@
 					                 _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="Plain">
+		</node>
+		<node id="5" name="Plain">
 			<GameObject _schemaVersion="0" _name="Plain" _bActive="true">
 				<_listComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
@@ -89,8 +89,8 @@
 					                              _seed="0" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="Gilded">
+		</node>
+		<node id="6" name="Gilded">
 			<GameObject _schemaVersion="0" _name="Gilded" _bActive="true">
 				<_listComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
@@ -116,8 +116,8 @@
 					                              _seed="0" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="Dyed">
+		</node>
+		<node id="7" name="Dyed">
 			<GameObject _schemaVersion="0" _name="Dyed" _bActive="true">
 				<_listComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
@@ -143,6 +143,6 @@
 					                              _seed="0" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

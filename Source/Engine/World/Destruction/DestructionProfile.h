@@ -115,7 +115,7 @@ namespace sw
     {
         friend struct AssetTypeLoader;
         /** @brief 이 데이터 종류입니다(등록은 `DestructionProfile.cpp` 의 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<DestructionProfile>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "destruction", AssetPathRule{ {}, {}, ".destruction.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "destruction", AssetPathRule{ {}, {}, ".destruction.xml" }, {} );
 
         vector<float32>          _listStrainThreshold{ 60.0f, 90.0f, 40.0f }; ///< 깊이별 변형 임계값이다. 이만큼 쌓이면 묶음은 자식으로 갈라지고 잎은 떨어져 나간다. 더 깊으면 마지막 값을 쓴다.
         DestructionRootParams    _root;                                       ///< 루트 원소의 속성이다.

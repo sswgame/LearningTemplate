@@ -42,7 +42,7 @@ namespace
     /** @brief @p text 의 @p position 에서 공백을 건너뛰고 문자열 리터럴 하나를 읽습니다. 리터럴이 아니면 false 입니다. */
     bool readLiteral( string_view text, size_t& inoutPosition, string& outValue )
     {
-        while ( inoutPosition < text.size() && CharUtil::isSpace( text[inoutPosition] ) )
+        while ( inoutPosition < text.size() && CharUtil::isJSONSpace( text[inoutPosition] ) )
         {
             ++inoutPosition;
         }
@@ -57,7 +57,7 @@ namespace
     }
 
     /** @brief @p text 에서 매크로 호출(리터럴 둘)의 키를 모읍니다. 매크로 정의 · 주석처럼 리터럴 둘이 오지 않는 자리는 건너뛴다. */
-    void collectMacroKeys( string_view text, string_view macro, unordered_set<string>& outSetKey )
+    void collectMacroKeys( string_view text, string_view macro, unordered_set<string>& outUniqueKey )
     {
         for ( size_t position = text.find( macro ); position != string_view::npos; position = text.find( macro, position + 1 ) )
         {
@@ -84,7 +84,7 @@ namespace
             {
                 StringBuilder<constant::buffer::kMax128> keyBuilder;
                 keyBuilder.appendFormat( "%#.%#", ns, key );
-                outSetKey.insert( string( keyBuilder.view() ) );
+                outUniqueKey.insert( string( keyBuilder.view() ) );
             }
         }
     }

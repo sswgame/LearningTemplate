@@ -98,7 +98,7 @@ namespace sw
         /** @brief 군중을 @p deltaTime 만큼 진행합니다. */
         virtual void update( float32 deltaTime ) = 0;
         /** @brief 에이전트의 상태입니다. 없는 번호면 false 입니다. */
-        [[nodiscard]] virtual bool findAgentState( NavCrowdAgentID agentID, NavCrowdAgentState& outState ) const = 0;
+        [[nodiscard]] virtual bool tryGetAgentState( NavCrowdAgentID agentID, NavCrowdAgentState& outState ) const = 0;
         /**
          * @brief 다음 `update` 를 바꾸는 에이전트 상태(통로 · 속도 · 목표 요청 · 지역 경계 · 링크 건너기)를 백엔드 바이트로 @p outBytes 에 씁니다. 없는 번호면 false 입니다.
          * @details 리플레이 키가 싣는다(`SceneNavigationSubsystem::writeSimulationState`). 같은 내비메시에서 `readAgentState` 로 입히면 다음 `update` 가 기록과 비트까지 같다.
@@ -177,7 +177,7 @@ namespace sw
 
         // 질의: 모두 const 이고 여러 스레드가 같이 호출해도 된다(교체와 겹치면 안 된다, 파일 머리말). 유니티 `NavMesh.CalculatePath` · `NavMesh.Raycast` 자리다.
         /** @brief @p position 에서 반 크기 @p searchExtent 상자 안(가로 XZ 기준)의 가장 가까운 내비메시 위 점입니다. 없으면 false 입니다 — 폴리곤의 경계 상자만 걸치고 점은 상자 밖이면 false 다. */
-        [[nodiscard]] virtual bool findNearestPoint( const float3& position, const float3& searchExtent, const NavQueryFilter& filter, NavLocation& outLocation ) const = 0;
+        [[nodiscard]] virtual bool tryGetNearestPoint( const float3& position, const float3& searchExtent, const NavQueryFilter& filter, NavLocation& outLocation ) const = 0;
         /**
          * @brief @p start 에서 @p end 까지의 경로를 구해 다듬습니다(줄 당기기, 모퉁이만 남깁니다).
          * @details 두 점은 반 크기 @p searchExtent 안의 가장 가까운 폴리곤으로 붙는다. 끝에 닿지 못하면 가장 가까운 곳까지 가는 `Partial` 경로를 반환한다.

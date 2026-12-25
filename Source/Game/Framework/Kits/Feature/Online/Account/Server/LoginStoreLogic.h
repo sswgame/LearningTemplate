@@ -202,7 +202,7 @@ namespace sw
         LoginServiceResult cancelDeletion( const LoginSessionToken& token, UnixMilliseconds now );
         /**
          * @brief 예약 시각이 지난 계정을 @p maxCount 개까지 지웁니다. 이름, 프로필, 게스트, 외부 연결, 세션을 지웁니다.
-         * @details 원장에는 묘비를 세우고(`Ledger::stageAccountDeletion`, 계정 지우기와 한 트랜잭션) 남은 잔액은 소각 분개로 0 으로 만든다(`Ledger::burnDeletedAccounts`).
+         * @details 원장에는 묘비를 세우고(`LedgerStore::stageAccountDeletion`, 계정 지우기와 한 트랜잭션) 남은 잔액은 소각 분개로 0 으로 만든다(`LedgerStore::burnDeletedAccounts`).
          *          분개 · 감사 기록은 회계 · 분쟁 근거라 보존 기간까지 남긴다. 거기에는 계정 id 만 있고 개인정보는 없다(GDPR 17 조 3 항 (b) · (e) 의 보존 예외).
          *          그 뒤 지운 계정마다 키트 훅 @p listAccountDeletionHook 를 모두 부르고(대기열 `account_after_delete`, 모두 Ok 일 때 뺀다), 원장 잔액을 소각한다.
          * @return 지운 계정 수입니다. 저장소에 문제가 생기면 그 지점에서 멈춥니다.
@@ -210,7 +210,7 @@ namespace sw
         int32 deleteDueAccounts( UnixMilliseconds now, int32 maxCount, const vector<AccountDeletionHookEntry>& listAccountDeletionHook );
         /**
          * @brief 판이 오른 탈퇴 훅(@p listAccountDeletionHook 중 판 2 이상)을 탈퇴를 마친 계정 모두에 한 번 다시 부릅니다. 한 호출은 묘비 한 쪽(@p maxCount 개)까지 부른다.
-         * @details 대상은 원장 묘비(`Ledger::readDeletedAccounts`)뿐이다. 살아 있는 계정과 유예 중인 탈퇴 예약은 묘비가 없어 부르지 않는다.
+         * @details 대상은 원장 묘비(`LedgerStore::readDeletedAccounts`)뿐이다. 살아 있는 계정과 유예 중인 탈퇴 예약은 묘비가 없어 부르지 않는다.
          *          훅마다 판 있는 백필(`ServiceBackfillRecord`, 진행은 `account_after_delete_replay` 의 키트 이름 줄)이다. 훅이 한 계정이라도 Ok 가 아니면 그 쪽의 진행을 적지 않고
          *          그 결과로 멈춘다(다음 회차가 그 쪽을 처음부터 다시 부른다, 훅은 멱등). 다른 서버가 그사이 진행을 옮겼으면 Conflict 다. 저장소 스레드에서 부른다.
          * @param rollout 순차 배포 창. 판을 처음 본 뒤 이 안에 끝난 바퀴는 다시 돌아, 옛 빌드가 대기열로 옛 판 훅만 부른 탈퇴까지 덮는다

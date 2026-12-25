@@ -23,7 +23,7 @@ SW_TEST_FILE_BEGIN( TestPlanarReflection )
 SW_TEST_CASE( PlanarReflectionTest, CaptureCameraFramesExactlyTheMirror )
 {
     sw::Scene scene( "MirrorScene" );
-    SW_REQUIRE_TRUE( scene.pickActiveGameCamera() );
+    SW_REQUIRE_TRUE( scene.resolveActiveGameCamera() );
     sw::CameraComponent* pViewer = scene.getActiveGameCamera();
     SW_REQUIRE_NOT_NULL( pViewer );
     pViewer->setLocalPosition( sw::float3{ 3.0f, 2.5f, -4.0f } );

@@ -23,14 +23,14 @@
 #include "Core/String/formatString.h"
 #include "Core/Time/WallClock.h"
 
-#include "Dev/Tools/Profiling/ProfilerTraceExport.h"
+#include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
-#include "Editor/Common/EditorThreadAccess.h"
+#include "Editor/Common/EditorThreadKeyIssuer.h"
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetProfilerHistory.h"
 #include "Editor/Common/Workspace/NetPlay/EditorRemoteInspector.h"
-#include "Editor/Common/Workspace/NetPlay/EditorStateHashCompare.h"
+#include "Editor/Common/Workspace/NetPlay/EditorStateHashComparer.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Net/Network/NetSessionSubsystem.h"
@@ -48,11 +48,11 @@ namespace sw::editor
     /** @brief 자식 프로세스 하나입니다. 읽기 스레드가 로그 줄을 쌓고, 게임 스레드가 `update` 에서 꺼냅니다. */
     struct EditorNetPlaySessionSubsystem::ChildProcess
     {
-        Process         _process{};
-        sw::thread      _reader{};
-        FutexBroadcast* _pActivity{ nullptr }; ///< 세션의 `_childActivity` — 읽기 스레드가 줄을 쌓거나 끝남을 적은 뒤 알린다(세션이 읽기 스레드보다 오래 산다)
-        mutex           _mutex{};
-        vector<string>  _listPendingLine{}; ///< 읽기 스레드가 넣는다(_mutex)
+        Process        _process{};
+        sw::thread     _reader{};
+        EventCount*    _pActivity{ nullptr }; ///< 세션의 `_childActivity` — 읽기 스레드가 줄을 쌓거나 끝남을 적은 뒤 알린다(세션이 읽기 스레드보다 오래 산다)
+        mutex          _mutex{};
+        vector<string> _listPendingLine{}; ///< 읽기 스레드가 넣는다(_mutex)
         /// 패널이 읽는 상태(게임 스레드가 쓴다). `getProcessStatus` 는 이 칸을 빌려준다 — 프로세스마다 이력 수천 칸을 프레임마다 복사하지 않는다.
         EditorNetPlayProcessStatus _status{};
         uint64                     _objectHashMinTick{ 0 };    ///< `requestObjectHashes` 가 바란 가장 이른 틱 — 이보다 이른 답은 받지 않고 다시 묻는다
@@ -172,7 +172,7 @@ namespace sw::editor
             }
             if ( listInput.size() < 2 )
                 return mergedPath;
-            const expected<ProfilerTraceMerged> merged = ProfilerTraceExport::mergeTraceJSON( listInput );
+            const expected<ProfilerTraceMerged> merged = ProfilerTraceFile::mergeTraceJSON( listInput );
             if ( merged.has_value() == false )
             {
                 SW_LOG_WARNING_ID( "NetPlay.TracesCouldNotMerged", "Traces could not be merged: %#", merged.error() );
@@ -198,7 +198,7 @@ namespace sw::editor
         , _pStopJob{ make_unique<EditorBackgroundJob<EditorNetPlayStopInput, EditorNetPlayStopResult>>() }
         , _pRemoteInspector{ make_unique<EditorRemoteInspector>() }
         , _pProfilerHistory{ make_unique<EditorNetProfilerHistory>() }
-        , _pStateHashCompare{ make_unique<EditorStateHashCompare>() }
+        , _pStateHashCompare{ make_unique<EditorStateHashComparer>() }
         , _listLogLine{}
         , _logSerial{ 0 }
         , _traceFolder{}
@@ -239,7 +239,7 @@ namespace sw::editor
         _mergedTracePath      = {};
         _pRemoteInspector     = make_unique<EditorRemoteInspector>();
         _pProfilerHistory     = make_unique<EditorNetProfilerHistory>();
-        _pStateHashCompare    = make_unique<EditorStateHashCompare>();
+        _pStateHashCompare    = make_unique<EditorStateHashComparer>();
     }
 
     AbsolutePath EditorNetPlaySessionSubsystem::takeUnopenedMergedTrace()
@@ -407,7 +407,7 @@ namespace sw::editor
         pChild->_status._processID = pChild->_process.getProcessID();
         pChild->_status._bRunning  = true; // 끝남은 다음 `pollChildLines` 가 옮긴다
         SW_LOG_INFO_ID( "NetPlay.LaunchedPid", "Launched %# (pid %#): %#", label, pChild->_status._processID, commandText );
-        pChild->_reader = sw::thread( EditorThreadAccess::getKey(), "NetPlayChildOutput", &EditorNetPlaySessionSubsystem::readChildOutput, pChild.get() );
+        pChild->_reader = sw::thread( EditorThreadKeyIssuer::getKey(), "NetPlayChildOutput", &EditorNetPlaySessionSubsystem::readChildOutput, pChild.get() );
         _listProcess.push_back( std::move( pChild ) );
         return true;
     }
@@ -600,7 +600,7 @@ namespace sw::editor
         {
             pollChildLines( *_listStoppingProcess[processIndex], static_cast<int32>( processIndex ) );
         }
-        advanceStop( ExecutionPlacement::Worker );
+        advanceStop( TaskExecutionThread::Worker );
         if ( _listLogLine.size() > kMaxLogLine )
             _listLogLine.erase( _listLogLine.begin(), _listLogLine.begin() + static_cast<ptrdiff_t>( _listLogLine.size() - kMaxLogLine ) );
     }
@@ -635,7 +635,7 @@ namespace sw::editor
                 continue;
             }
             // Sync 탭이 물은 오브젝트별 해시(한 줄)도 보관만 한다 — 오브젝트 수만큼 길다.
-            if ( SceneObjectHash::tryParseObjectReportLine( line, child._status._objectHashTick, child._status._listObjectHash ) )
+            if ( GameObjectHash::tryParseObjectReportLine( line, child._status._objectHashTick, child._status._listObjectHash ) )
             {
                 // 바란 틱보다 이른 답(서버는 멈췄고 클라이언트가 아직 따라오는 중)은 답으로 세지 않고 다시 묻는다 — 비교는 두 쪽이 같은 틱이어야 한다.
                 // 상한에 닿으면 이른 답을 그대로 넘긴다: 비교가 "틱이 다르다" 로 실패해 드러난다(숨기지 않는다).
@@ -741,7 +741,7 @@ namespace sw::editor
         SW_LOG_INFO_ID( "NetPlay.MultiplayerSessionStoppingProcess", "Multiplayer session stopping - %# process(es)", _listStoppingProcess.size() );
     }
 
-    void EditorNetPlaySessionSubsystem::advanceStop( const ExecutionPlacement placement )
+    void EditorNetPlaySessionSubsystem::advanceStop( const TaskExecutionThread placement )
     {
         switch ( _stopPhase )
         {
@@ -770,7 +770,7 @@ namespace sw::editor
                     input._listTraceSource.push_back( EditorNetPlayTraceSource{ pChild->_status._label, pChild->_status._tracePath } );
                 }
                 input._traceFolder = _traceFolder;
-                if ( placement == ExecutionPlacement::CallingThread )
+                if ( placement == TaskExecutionThread::CallingThread )
                 {
                     finishStop( EditorNetPlayStopInput::runSession( input )._mergedTracePath );
                     return;
@@ -801,7 +801,7 @@ namespace sw::editor
             {
                 pollChildLines( *_listStoppingProcess[processIndex], static_cast<int32>( processIndex ) );
             }
-            advanceStop( ExecutionPlacement::CallingThread );
+            advanceStop( TaskExecutionThread::CallingThread );
             if ( _stopPhase == StopPhase::WaitingForExit )
                 // 자식 줄 · 끝남이 깨우고, 없으면 강제 종료 시한에 깬다. 위 판정 뒤 시한이 지났어도 1 ms 로 깬다 — 음수를 uint32 로 바꾸면 사실상 끝없는 대기였다
                 _childActivity.commitWait( epoch, static_cast<uint32>( MathUtil::max( _stopDeadline.getRemaining().toWaitMilliseconds(), 1 ) ) );

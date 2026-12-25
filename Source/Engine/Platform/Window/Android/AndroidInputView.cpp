@@ -4,8 +4,8 @@
 
 #include "Core/Log/Logger.h"
 
-#include "Engine/Platform/Window/Android/AndroidJNIScope.h"
 #include "Engine/Platform/Window/Android/AndroidJNIString.h"
+#include "Engine/Platform/Window/Android/ScopedAndroidJNI.h"
 
 #include <cerrno>
 #include <fcntl.h>
@@ -78,7 +78,7 @@ namespace sw
             return false;
         }
 
-        const AndroidJNIScope jni;
+        const ScopedAndroidJNI jni;
         if ( jni.isValid() == false )
         {
             SW_LOG_ERROR_ID( "AndroidInputView.AttachFailed", "Android IME: could not attach the game thread to the JVM" );
@@ -121,7 +121,7 @@ namespace sw
             return;
         if ( _view != nullptr )
         {
-            const AndroidJNIScope jni;
+            const ScopedAndroidJNI jni;
             if ( jni.isValid() )
             {
                 // Java 가 잠금 안에서 핸들을 0 으로 만든다 — 돌아오면 UI 스레드가 이 객체를 더 부르지 않는다.
@@ -146,7 +146,7 @@ namespace sw
     {
         if ( _pApp == nullptr || _view == nullptr )
             return;
-        const AndroidJNIScope jni;
+        const ScopedAndroidJNI jni;
         (void)jni.callVoid( _view, jni.getMethod( jni.getObjectClass( _view ), "showSoftInput", "(Z)V" ), bVisible ? JNI_TRUE : JNI_FALSE );
     }
 

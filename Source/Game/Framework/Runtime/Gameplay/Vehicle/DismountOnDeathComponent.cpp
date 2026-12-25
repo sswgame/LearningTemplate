@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Vehicle/DismountOnDeathComponent.h"
 
-#include "Engine/World/Character/Socket/SocketBindingComponent.h"
+#include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
@@ -63,7 +63,7 @@ namespace sw
         if ( _bFallen == SW_FALSE )
             return;
         _bFallen = SW_FALSE;
-        if ( SocketBindingComponent* const pBinding = getOwner().getComponent<SocketBindingComponent>() )
+        if ( SocketAttachmentComponent* const pBinding = getOwner().getComponent<SocketAttachmentComponent>() )
             pBinding->endPhysics();
         _movementSuspension.reset();
     }

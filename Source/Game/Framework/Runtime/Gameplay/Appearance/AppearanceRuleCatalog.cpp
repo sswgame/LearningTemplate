@@ -19,7 +19,7 @@ namespace sw
 {
     namespace
     {
-        struct AppearanceRuleInternal
+        struct AppearanceRuleCatalogInternal
         {
             [[nodiscard]] static bool readCondition( const XMLNode& node, AppearanceRuleCondition& outCondition, ValidationContext& context, const XMLSourceText& source, const hashed_string& ruleID )
             {
@@ -161,7 +161,7 @@ namespace sw
                 outAction._kind                           = AppearanceRuleActionKind::SwapMesh;
                 outAction._target                         = params._target;
                 outAction._part                           = params._part;
-                outAction._value                          = params._mesh.key();
+                outAction._value                          = params._mesh.getKey();
                 return outAction._value.empty() == false && outAction._target.empty() == false;
             }
             [[nodiscard]] static bool readSwapMaterial( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
@@ -171,7 +171,7 @@ namespace sw
                 outAction._target                             = params._target;
                 outAction._part                               = params._part;
                 outAction._section                            = params._section;
-                outAction._value                              = params._material.key();
+                outAction._value                              = params._material.getKey();
                 return outAction._value.empty() == false && outAction._target.empty() == false;
             }
             [[nodiscard]] static bool readMorph( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
@@ -301,7 +301,7 @@ namespace sw
         clear();
         const size_t errorCountBefore = context.getIssues().size();
         GameDataXML::reportRootAttributes( root, source, context );
-        (void)XMLCatalogEntryReader<AppearanceRuleDef>::readRoot<&AppearanceRuleInternal::readEntry>( _ruleCatalog, root, "Rule", context, source );
+        (void)XMLCatalogEntryReader<AppearanceRuleDef>::readRoot<&AppearanceRuleCatalogInternal::readEntry>( _ruleCatalog, root, "Rule", context, source );
         reportConflicts( context, source );
         return context.getIssues().size() == errorCountBefore;
     }

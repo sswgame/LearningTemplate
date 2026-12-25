@@ -33,7 +33,7 @@ namespace sw
          */
         void             unregisterModuleTypes( string_view moduleName ) override;
         void             markReloadGraphBroken( const utf8* pReason ) override;
-        IModuleCompiler* getModuleCompiler() const override { return nullptr; }
+        IModuleCompiler* findModuleCompiler() const override { return nullptr; }
         void             onBeforeShutdown() override {}
         void             onAfterShutdown() override {}
 

@@ -147,7 +147,7 @@ namespace sw
         const bool bHostControlsWorld = _hostModule != nullptr && _hostModule->canControlWorldPlay();
         const bool bStartWorldPlay    = _pSceneManager != nullptr && bHostControlsWorld == false && _pSceneManager->isWorldPlaying() == false;
         if ( bStartWorldPlay )
-            _pSceneManager->setWorldPlaying( true );
+            _pSceneManager->setScenePlaying( true );
         // 게임 update 가 돌지 않는 동안(에디터 일시정지, Simulate)은 게임이 연 화면(로딩, HUD, 메뉴)을 그리지 않는다. 그 화면을 닫을 게임 코드가
         // 돌지 않으므로, 그리면 첫 Play 전까지 로딩 화면이 게임 뷰를 덮는다. 오프스크린 미리보기(UI Preview)는 그대로 그린다.
         if ( _pEngineUI != nullptr )
@@ -275,7 +275,7 @@ namespace sw
 
         // 모듈을 언로드하기 전에 비동기 태스크가 모두 끝나기를 기다린다. 기한(`EngineConfig::_moduleUnloadTaskWait`)을 넘기면 남은 태스크를 적고 멈춘다 —
         // 그대로 언로드하면 해제된 코드를 실행하고, 끝없이 기다리면 종료 · 리로드가 말없이 매달린다.
-        // 엔진 전체 대기가 맞다(모듈이 낸 태스크만 기다리지 않는다). 입구를 한 곳으로 모아 태스크 단계(`TaskStageHandle`)에 넣는 구조는 만들 수 없다:
+        // 엔진 전체 대기가 맞다(모듈이 낸 태스크만 기다리지 않는다). 입구를 한 곳으로 모아 태스크 단계(`TaskGroupHandle`)에 넣는 구조는 만들 수 없다:
         // 모듈 코드는 태스크 본문(`emplaceTask` 에 넘기는 델리게이트)으로만 들어오지 않는다. 엔진이 낸 태스크(씬 틱 병렬 일 · `parallelFor`)가 가상 함수로
         // 컴포넌트·델리게이트를 불러 모듈 라이브러리에 들어가고, 델리게이트는 어디서나 만들어져 어디로나 넘어간다. 낸 쪽 · 델리게이트 주소로 가르면 옛 라이브러리에
         // 들어가는 태스크를 놓쳐 언로드 뒤 해제된 코드를 실행한다. 그래서 영구 태스크는 두지 않는 것이 계약이다(엔진 소스에는 없다). 있으면 대기의
@@ -345,7 +345,7 @@ namespace sw
             // 잇는 내리기(PIE 중 리로드)는 월드를 그대로 둔다 — 끄면 endPlay 가 돌아 게임 상태가 바뀐다(언리얼 Live Coding 이 PIE 를 잇는 것과 같다).
             SceneSubsystem* const pScenes = bKeepWorldPlaying ? nullptr : GameHostLoopInternal::findSceneSubsystem();
             if ( pScenes != nullptr && pScenes->isWorldPlaying() )
-                pScenes->setWorldPlaying( false );
+                pScenes->setScenePlaying( false );
         }
         if ( bSuspendGame )
             destroyGameInstance( bReleaseAPITable );
@@ -373,7 +373,7 @@ namespace sw
         // 기동처럼 월드를 플레이 전으로 두고 새 게임을 세운다 — 다음 `beginFrame` 이 켠다. 켜 둔 채면 게임이 세우는 오브젝트가 하나씩 플레이를 시작해
         // 기동(다 세운 뒤 한꺼번에 `beginPlay`)과 컴포넌트 틱 순서가 달라지고, 그림이 한 프레임 어긋난다(벤치 kaykit 의 애니메이션 알림).
         if ( _hostModule == nullptr || _hostModule->canControlWorldPlay() == false )
-            sceneManager.setWorldPlaying( false );
+            sceneManager.setScenePlaying( false );
         // 게임과 함께 사라져야 하는 엔진 · 모듈 상태를 비운다 — 씬이 내려간 뒤라 컴포넌트가 놓으며 남긴 것까지 비운다.
         engine::notifyGameInstanceBoundary( GameInstanceBoundary::Ended );
         engine::notifyGameInstanceBoundary( GameInstanceBoundary::Starting );
@@ -428,7 +428,7 @@ namespace sw
                 pStateStore->store( GameHostLoopInternal::kGameStateKey, std::move( listSavedState ) ); // 꺼내며 비운 칸을 되돌린다 — 저장 막기도 그대로 둔다
                 return;
             }
-            SW_LOG_INFO_ID( "GameHostLoop.SceneObjectStateRestored", "Scene object state restored from %# bytes.", listSavedState.size() );
+            SW_LOG_INFO_ID( "GameHostLoop.GameObjectStateRestored", "Scene object state restored from %# bytes.", listSavedState.size() );
         }
         if ( SceneSubsystem* const pScenes = GameHostLoopInternal::findSceneSubsystem() )
             pScenes->setSaveBlockReason( {} );
@@ -493,7 +493,7 @@ namespace sw
             (void)outScope.registerBorrowed( pKitLocator );
         // 호스트 전용 서비스 — 에디터 모듈만 찾는다(게임 모듈의 범위에는 걸지 않는다).
         if ( bGameModule == false )
-            (void)outScope.registerBorrowed( _moduleLoader->getModuleCompiler() ); // 엔진 행과 타입이 달라 겹치지 않는다(없으면 걸지 않는다) — 서브시스템이 아니라 적재기의 멤버라 직접 건다
+            (void)outScope.registerBorrowed( _moduleLoader->findModuleCompiler() ); // 엔진 행과 타입이 달라 겹치지 않는다(없으면 걸지 않는다) — 서브시스템이 아니라 적재기의 멤버라 직접 건다
     }
 
     void GameHostLoop::relinkModuleSubsystems( void ( *registerService )( const ISubsystemLocator* pService ), unique_ptr<SubsystemCollection>& inoutServices, bool bGameModule ) const

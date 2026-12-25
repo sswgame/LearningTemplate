@@ -105,7 +105,7 @@ namespace sw
 
             /**
              * @brief 구조체가 아닌 값 하나를 JSON 스칼라로 씁니다. 내장 불리언 · 수 형식만 JSON 불리언 · 수가 되고 나머지는 문자열입니다.
-             * @details 갈래는 형식(`ReflectBuiltinClass`)으로 정한다. 글 처리기 값 `1E5` · `007` · `true` 를 글 생김새로 수 · 불리언으로 바꿔 쓰면
+             * @details 갈래는 형식(`ReflectBuiltinKind`)으로 정한다. 글 처리기 값 `1E5` · `007` · `true` 를 글 생김새로 수 · 불리언으로 바꿔 쓰면
              *          읽을 때 `dump()` 가 다른 글(`100000.0` · `7`)을 돌려줘 왕복이 깨진다.
              *          8 KiB 글 버퍼는 인라인하지 않는 이 함수에만 둔다. 구조체 재귀(`writeJSONValue` → `writeObject`)의 프레임마다 쌓이지 않게.
              */
@@ -117,9 +117,9 @@ namespace sw
 
                 // 묶음 없이 이름으로 찾은 길은 내장형 자리를 모른다(`findValueCodecs`). 그때만 정규 이름으로 찾는다.
                 const ReflectBuiltinIndex builtinIndex = codecs._builtinIndex != ReflectBuiltinIndex::kNone ? codecs._builtinIndex : ReflectBuiltinInfo::findBuiltinIndex( codecs.getHandlerName() );
-                const ReflectBuiltinClass builtinClass = ReflectBuiltinInfo::getBuiltinClass( builtinIndex );
+                const ReflectBuiltinKind  builtinClass = ReflectBuiltinInfo::getBuiltinKind( builtinIndex );
                 // atomic 은 갈래가 Other 라 atomic_bool 만 따로 불리언으로 쓴다(읽기는 글 처리기라 어느 쪽이든 받는다).
-                if ( builtinClass == ReflectBuiltinClass::Bool || builtinIndex == ReflectBuiltinIndex::katomic_bool )
+                if ( builtinClass == ReflectBuiltinKind::Bool || builtinIndex == ReflectBuiltinIndex::katomic_bool )
                 {
                     bool bValue{ false };
                     if ( StringUtil::tryParseBool( text.view(), bValue ) )
@@ -129,7 +129,7 @@ namespace sw
                     return;
                 }
                 // 시각(Ticks)은 숫자 갈래가 아니지만 글이 int64 칸과 같은 정수라 JSON 수로 쓴다(int64 에서 옮긴 칸의 파일이 그대로 읽힌다).
-                const bool bJSONNumber = builtinClass == ReflectBuiltinClass::Number || ReflectBuiltinTraitTable::get( builtinIndex )._layout == ReflectBuiltinLayout::Ticks;
+                const bool bJSONNumber = builtinClass == ReflectBuiltinKind::Number || ReflectBuiltinTraitTable::get( builtinIndex )._layout == ReflectBuiltinLayout::Ticks;
                 if ( bJSONNumber )
                 {
                     // JSON 수 문법이 아닌 글(NaN · inf)은 아래에서 문자열로 남는다.
@@ -222,7 +222,7 @@ namespace sw
                             return;
                         }
                     }
-                    const TypeInfo* pRuntimeType = _context.getRuntimeTypeInfo( pObject );
+                    const TypeInfo* pRuntimeType = _context.findRuntimeTypeInfo( pObject );
                     if ( pRuntimeType == nullptr )
                         return; // 쓰지 않는 원소는 XML 처럼 자리도 남기지 않는다
                     const JSONValue destination = _listSlot.back().pushBack();
@@ -405,8 +405,8 @@ namespace sw
                 if ( secretRead.has_value() )
                     return ContainerVisitor::makeFieldResult( *secretRead );
 
-                const ValueSerializer::ValueCodecs  codecs      = ValueSerializer::findValueCodecs( typeName, pBinding, context );
-                const SerializeContext::TextReadFn* pTextReader = codecs.findTextReader( context );
+                const ValueSerializer::ValueCodecs        codecs      = ValueSerializer::findValueCodecs( typeName, pBinding, context );
+                const SerializeContext::TextReadFunction* pTextReader = codecs.findTextReader( context );
                 if ( pTextReader != nullptr )
                 {
                     if ( source.isString() )
@@ -552,7 +552,7 @@ namespace sw
                         pOptional->clear( propValue.get() );
                         if ( field.isNull() )
                             return FieldReadResult::Read; // null 도 빈 값이다
-                        pOptional->addElementDefault( propValue.get() );
+                        pOptional->addDefaultElement( propValue.get() );
                         const MutableValueAddress element{ pOptional->getElement( propValue.get(), 0 ) };
                         if ( prop.getDurationKeyUnit() == 0 )
                             return readJSONValue( element, prop._container._elementTypeName, prop.findElementBinding(), field, context );
@@ -593,7 +593,7 @@ namespace sw
         {
             // 절차는 세 형식이 공통이다(`runPayloadVersionedRead`). 판은 본문 안의 `_schemaVersion` 이다.
             return runPayloadVersionedRead( MutableObjectAddress{ pInstance }, typeInfo, params,
-                                            SW_DELEGATE_LAMBDA( PayloadSoftReadFn,
+                                            SW_DELEGATE_LAMBDA( PayloadSoftReadFunction,
                                                                 [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outVersion )
             {
                 return JSONSerializerInternal::readSoft( target.get(), targetType, jsonString, &listOrphan, &outVersion, context );
@@ -612,7 +612,7 @@ namespace sw
         /** @brief 필수 칸 걷기(`PropertyConstraints::collectMissingRequiredIn`)가 읽는 JSON 원문입니다. 칸은 멤버 하나이고 글 값만 빈 이름 판정을 받는다. */
         struct JSONRequiredSource
         {
-            static bool tryFindField( const JSONValue& object, const PropertyInfo& prop, JSONValue& outValue, string& outText, bool& outbText )
+            static bool tryGetField( const JSONValue& object, const PropertyInfo& prop, JSONValue& outValue, string& outText, bool& outbText )
             {
                 outValue = object.get( prop._name.c_str() );
                 outbText = outValue.isValid() && outValue.isString();

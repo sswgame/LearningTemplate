@@ -19,7 +19,7 @@ using namespace sw;
 
 namespace
 {
-    struct SignificanceTestInternal
+    struct SignificanceSubsystemTestInternal
     {
         static constexpr float32 kFrameSeconds = 0.1f;
 
@@ -87,7 +87,7 @@ namespace
                 for ( const SignificanceComponent* pTarget : arrTarget )
                 {
                     listValue.push_back( static_cast<float32>( pTarget->getTier() ) );
-                    listValue.push_back( pTarget->getTurnDuration().toSecondsFloat32() );
+                    listValue.push_back( pTarget->getScheduledDuration().toSecondsFloat32() );
                 }
             }
             return listValue;
@@ -98,40 +98,40 @@ namespace
 /** @brief [SignificanceTest] 경계를 이력 구간 넘게 벗어날 때만 단계가 바뀐다 */
 SW_TEST_CASE( SignificanceTest, TierChangesOnlyPastTheHysteresis )
 {
-    const SignificanceTable table = SignificanceTestInternal::makePolicy( 0 )._table;
+    const SignificanceTierCatalog table = SignificanceSubsystemTestInternal::makePolicy( 0 )._table;
     SW_EXPECT_EQUAL( 0u, table.classify( 11.0f, 0u ) );
     SW_EXPECT_EQUAL( 1u, table.classify( 13.0f, 0u ) );
     SW_EXPECT_EQUAL( 1u, table.classify( 9.0f, 1u ) );
     SW_EXPECT_EQUAL( 0u, table.classify( 7.0f, 1u ) );
-    SW_EXPECT_EQUAL( 0u, SignificanceTable{}.classify( 1000.0f, 3u ) );
+    SW_EXPECT_EQUAL( 0u, SignificanceTierCatalog{}.classify( 1000.0f, 3u ) );
 }
 
 /** @brief [SignificanceTest] 먼 오브젝트는 4 프레임에 한 번 차례가 오고, 순간 이동해 가까워진 프레임에 모인 시간을 받는다. 차례에 건넨 시간의 합은 흐른 시간이다 */
 SW_TEST_CASE( SignificanceTest, TurnsCarryTheSkippedTime )
 {
     GameObjectManager  manager;
-    const Subscription subscription = manager.getSubsystem<SignificanceSubsystem>().registerPolicy( SignificanceTestInternal::makePolicy( 0 ) );
-    SignificanceTestInternal::createSource( manager );
-    SignificanceComponent* const pTarget = SignificanceTestInternal::createTarget( manager, "Far", 50.0f );
+    const Subscription subscription = manager.getSubsystem<SignificanceSubsystem>().registerPolicy( SignificanceSubsystemTestInternal::makePolicy( 0 ) );
+    SignificanceSubsystemTestInternal::createSource( manager );
+    SignificanceComponent* const pTarget = SignificanceSubsystemTestInternal::createTarget( manager, "Far", 50.0f );
 
     float32 given     = 0.0f;
     uint32  turnCount = 0;
     for ( uint32 frame = 0; frame < 16; ++frame )
     {
-        SignificanceTestInternal::step( manager );
-        given += pTarget->getTurnDuration().toSecondsFloat32();
-        turnCount += pTarget->getTurnDuration() > Duration::zero() ? 1u : 0u;
+        SignificanceSubsystemTestInternal::step( manager );
+        given += pTarget->getScheduledDuration().toSecondsFloat32();
+        turnCount += pTarget->getScheduledDuration() > Duration::zero() ? 1u : 0u;
     }
     SW_EXPECT_EQUAL( 1u, pTarget->getTier() );
     SW_EXPECT_TRUE( pTarget->isSimplified() );
     SW_EXPECT_EQUAL( 4u, turnCount );
 
     pTarget->getOwner().getPrimarySceneComponent()->setLocalPosition( float3{ 1.0f, 0.0f, 0.0f } );
-    SignificanceTestInternal::step( manager );
-    given += pTarget->getTurnDuration().toSecondsFloat32();
+    SignificanceSubsystemTestInternal::step( manager );
+    given += pTarget->getScheduledDuration().toSecondsFloat32();
     SW_EXPECT_EQUAL( 0u, pTarget->getTier() );
-    SW_EXPECT_TRUE( pTarget->getTurnDuration() > Duration::zero() );
-    SW_EXPECT_NEAR( 17.0f * SignificanceTestInternal::kFrameSeconds, given, 1.0e-4f );
+    SW_EXPECT_TRUE( pTarget->getScheduledDuration() > Duration::zero() );
+    SW_EXPECT_NEAR( 17.0f * SignificanceSubsystemTestInternal::kFrameSeconds, given, 1.0e-4f );
 }
 
 /**
@@ -145,12 +145,12 @@ SW_TEST_CASE( SignificanceTest, FasterClockGetsTheSameTurns )
     {
         GameObjectManager  manager;
         vector<float32>&   listTurn = arrTurnSeconds[run];
-        SignificancePolicy policy   = SignificanceTestInternal::makePolicy( 0 );
+        SignificancePolicy policy   = SignificanceSubsystemTestInternal::makePolicy( 0 );
         policy._onAssigned          = SW_DELEGATE_LAMBDA( Delegate<void( SignificanceComponent& )>, [&listTurn]( SignificanceComponent& component )
-        { listTurn.push_back( component.getTurnDuration().toSecondsFloat32() ); } );
+        { listTurn.push_back( component.getScheduledDuration().toSecondsFloat32() ); } );
         const Subscription subscription = manager.getSubsystem<SignificanceSubsystem>().registerPolicy( policy );
-        SignificanceTestInternal::createSource( manager );
-        SignificanceComponent* const pTarget = SignificanceTestInternal::createTarget( manager, "Far", 50.0f );
+        SignificanceSubsystemTestInternal::createSource( manager );
+        SignificanceComponent* const pTarget = SignificanceSubsystemTestInternal::createTarget( manager, "Far", 50.0f );
         if ( run == 1 )
         {
             const uint16 fast = manager.getTimeClocks().addClock( SceneTimeClocks::kDefaultGroupClock );
@@ -159,7 +159,7 @@ SW_TEST_CASE( SignificanceTest, FasterClockGetsTheSameTurns )
         }
         for ( uint32 frame = 0; frame < ( run == 0 ? 16u : 4u ); ++frame )
         {
-            SignificanceTestInternal::step( manager );
+            SignificanceSubsystemTestInternal::step( manager );
         }
     }
 
@@ -174,12 +174,12 @@ SW_TEST_CASE( SignificanceTest, FasterClockGetsTheSameTurns )
 /** @brief [SignificanceTest] 같은 입력이면 컴포넌트 id · 생성 차례가 달라도 단계(수 제한의 동점 포함)와 차례가 같다 */
 SW_TEST_CASE( SignificanceTest, SameInputsGiveTheSameTiersAndTurns )
 {
-    const vector<float32> first  = SignificanceTestInternal::record( false );
-    const vector<float32> second = SignificanceTestInternal::record( true );
-    SW_REQUIRE_EQUAL( first.size(), second.size() );
-    for ( size_t index = 0; index < first.size(); ++index )
+    const vector<float32> listFirst  = SignificanceSubsystemTestInternal::record( false );
+    const vector<float32> listSecond = SignificanceSubsystemTestInternal::record( true );
+    SW_REQUIRE_EQUAL( listFirst.size(), listSecond.size() );
+    for ( size_t index = 0; index < listFirst.size(); ++index )
     {
-        SW_EXPECT_EQUAL( first[index], second[index] );
+        SW_EXPECT_EQUAL( listFirst[index], listSecond[index] );
     }
 }
 
@@ -187,22 +187,22 @@ SW_TEST_CASE( SignificanceTest, SameInputsGiveTheSameTiersAndTurns )
 SW_TEST_CASE( SignificanceTest, TierLimitKeepsTheHolderWithinTheHysteresis )
 {
     GameObjectManager  manager;
-    const Subscription subscription = manager.getSubsystem<SignificanceSubsystem>().registerPolicy( SignificanceTestInternal::makePolicy( 1 ) );
-    SignificanceTestInternal::createSource( manager );
-    SignificanceComponent* const pHolder     = SignificanceTestInternal::createTarget( manager, "Holder", 3.0f );
-    SignificanceComponent* const pOther = SignificanceTestInternal::createTarget( manager, "Other", 6.0f );
+    const Subscription subscription = manager.getSubsystem<SignificanceSubsystem>().registerPolicy( SignificanceSubsystemTestInternal::makePolicy( 1 ) );
+    SignificanceSubsystemTestInternal::createSource( manager );
+    SignificanceComponent* const pHolder     = SignificanceSubsystemTestInternal::createTarget( manager, "Holder", 3.0f );
+    SignificanceComponent* const pOther = SignificanceSubsystemTestInternal::createTarget( manager, "Other", 6.0f );
 
-    SignificanceTestInternal::step( manager );
+    SignificanceSubsystemTestInternal::step( manager );
     SW_EXPECT_EQUAL( 0u, pHolder->getTier() );
     SW_EXPECT_EQUAL( 1u, pOther->getTier() );
 
     pOther->getOwner().getPrimarySceneComponent()->setLocalPosition( float3{ 2.0f, 0.0f, 0.0f } );
-    SignificanceTestInternal::step( manager );
+    SignificanceSubsystemTestInternal::step( manager );
     SW_EXPECT_EQUAL( 0u, pHolder->getTier() );
     SW_EXPECT_EQUAL( 1u, pOther->getTier() );
 
     pOther->getOwner().getPrimarySceneComponent()->setLocalPosition( float3{ 0.5f, 0.0f, 0.0f } );
-    SignificanceTestInternal::step( manager );
+    SignificanceSubsystemTestInternal::step( manager );
     SW_EXPECT_EQUAL( 1u, pHolder->getTier() );
     SW_EXPECT_EQUAL( 0u, pOther->getTier() );
 }
@@ -211,27 +211,27 @@ SW_TEST_CASE( SignificanceTest, TierLimitKeepsTheHolderWithinTheHysteresis )
 SW_TEST_CASE( SignificanceTest, PolicyScoresAndUnscoredObjectsRunEveryFrame )
 {
     GameObjectManager            manager;
-    SignificanceComponent* const pTarget       = SignificanceTestInternal::createTarget( manager, "Near", 3.0f );
+    SignificanceComponent* const pTarget       = SignificanceSubsystemTestInternal::createTarget( manager, "Near", 3.0f );
     uint32                       assignedCount = 0;
-    SignificancePolicy           policy        = SignificanceTestInternal::makePolicy( 0 );
+    SignificancePolicy           policy        = SignificanceSubsystemTestInternal::makePolicy( 0 );
     policy._score                              = SW_DELEGATE_LAMBDA( Delegate<float32( const SignificanceScoreInput& )>, []( const SignificanceScoreInput& input )
     { return input._distance + 500.0f; } );
     policy._onAssigned = SW_DELEGATE_LAMBDA( Delegate<void( SignificanceComponent& )>, [&assignedCount]( SignificanceComponent& )
     { ++assignedCount; } );
     Subscription subscription = manager.getSubsystem<SignificanceSubsystem>().registerPolicy( policy );
 
-    SignificanceTestInternal::step( manager );
+    SignificanceSubsystemTestInternal::step( manager );
     SW_EXPECT_EQUAL( 0u, pTarget->getTier() );
     SW_EXPECT_EQUAL( 1u, pTarget->getFramePeriod() );
 
-    SignificanceTestInternal::createSource( manager );
-    SignificanceTestInternal::step( manager );
+    SignificanceSubsystemTestInternal::createSource( manager );
+    SignificanceSubsystemTestInternal::step( manager );
     SW_EXPECT_EQUAL( 1u, pTarget->getTier() );
     SW_EXPECT_EQUAL( 4u, SignificanceComponent::findFramePeriod( pTarget->getOwner() ) );
     SW_EXPECT_EQUAL( 2u, assignedCount );
 
     subscription.reset();
-    SignificanceTestInternal::step( manager );
+    SignificanceSubsystemTestInternal::step( manager );
     SW_EXPECT_EQUAL( 0u, pTarget->getTier() );
     SW_EXPECT_EQUAL( 1u, pTarget->getFramePeriod() );
     SW_EXPECT_EQUAL( 2u, assignedCount );

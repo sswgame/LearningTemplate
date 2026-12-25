@@ -263,7 +263,7 @@ namespace sw
         string _golden{};
         PROPERTY()
         string _region{};
-        // 아래 세 상한은 적었을 때만 정책 데이터(`Config/Dev/DevConfig.json:_goldenImage`)의 기본을 덮는다(`AutomationStepArgsUtil::ExpectImageArgs::resolveLimits`).
+        // 아래 세 상한은 적었을 때만 정책 데이터(`Config/Dev/DevConfig.json:_goldenImage`)의 기본을 덮는다(`AutomationStepArgsUtil::ExpectImageParams::resolveLimits`).
         PROPERTY( Min = 0, Max = 1 )
         optional<float32> _tolerance{}; ///< 다른 화소의 비율 상한
         PROPERTY( Min = 0, Max = 1 )

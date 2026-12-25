@@ -20,7 +20,7 @@ namespace sw
     {
     }
 
-    bool ReflectionProbeComponent::computeStreamingBounds( AABB& outBox ) const
+    bool ReflectionProbeComponent::tryComputeStreamingBounds( AABB& outBox ) const
     {
         outBox = _volume.computeBounds( getWorldPosition(), 0.0f );
         return true;

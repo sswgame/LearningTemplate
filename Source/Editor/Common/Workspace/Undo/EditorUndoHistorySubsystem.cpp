@@ -77,7 +77,7 @@ namespace sw::editor
         SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
             return SubsystemInitResult::Succeeded;
-        _sceneInvalidatedSubscription = pSceneManager->onSceneObjectsInvalidated().add( SW_DELEGATE_METHOD( Delegate<void()>, &CommandStack::clear, &_stack ) );
+        _sceneInvalidatedSubscription = pSceneManager->onGameObjectsInvalidated().add( SW_DELEGATE_METHOD( Delegate<void()>, &CommandStack::clear, &_stack ) );
 
         IModuleStateTable* const pStore = editor::findSubsystem<IModuleStateTable>();
         vector<uint8>            bytes;

@@ -35,7 +35,7 @@
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/Rendering/Graphics/Texture/TextureLayerBakeRequest.h"
-#include "Engine/Rendering/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
+#include "Engine/Rendering/Graphics/View/FrameSkipSubsystem.h"
 #include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
@@ -452,7 +452,7 @@ namespace sw
         RenderExtensionRegistrySubsystem* const pExtensionRegistry = _host._pExtensions;
         if ( pExtensionRegistry == nullptr )
             return drawPacket( pDevice, packet );
-        RenderExtensionRegistrySubsystem::RenderScope moduleScope( *pExtensionRegistry );
+        RenderExtensionRegistrySubsystem::ScopedExtensionRender moduleScope( *pExtensionRegistry );
         // 선언이 그래프에 묶인 것과 다르면 `drawPacket` 이 모듈 노드를 새로 넣어 다시 묶는다.
         if ( _extensionHost.collectFrame( *pExtensionRegistry, _state._outputWidth, _state._outputHeight ) )
             _bCallbacksBound = SW_FALSE;
@@ -542,7 +542,7 @@ namespace sw
 
     void FrameRenderer::executePacketWithoutDrawing( IRHIDevice* pDevice, RenderFramePacket& packet )
     {
-        // 그리지 않고 진행하는 프레임(`SimulationOnlyFrameCounterSubsystem`) — 다음 패킷이 이어 쓸 상태만 받는다. 기록 · 제출하지 않는다.
+        // 그리지 않고 진행하는 프레임(`FrameSkipSubsystem`) — 다음 패킷이 이어 쓸 상태만 받는다. 기록 · 제출하지 않는다.
         // 받는 것: GPU 장면의 CPU 사본과 고친 구간 업로드(빠뜨리면 다음에 그릴 때 인스턴스가 옛 값이다).
         // 받지 않는 것: 라이트 · 그림자 · 안개 · 캔버스 · 데칼 · 추가 뷰 · 입자 — 다음 패킷이 통째로 다시 싣는 값이다. GPU 입자는 누적 단계 요청이라 다음에 그릴 때 따라잡는다.
         const bool bNoDevice = isReady() == false || pDevice == nullptr;
@@ -599,7 +599,7 @@ namespace sw
         {
             SW_PROFILE_SCOPE( "RT.Texture.completeLoads" );
             if ( engine::getRunPolicy().shouldFinishAssetJobsEachFrame() )
-                (void)textures.finishPendingLoads( pDevice );
+                (void)textures.flushPendingLoads( pDevice );
             else
                 (void)textures.completePendingLoads( pDevice, FrameCountLimit::fromCount( streamingConfig._uploadsPerFrame ) );
         }
@@ -824,7 +824,7 @@ namespace sw
         // 빌더 스레드를 쓰지 않는 경로(GL · `-gv_psoAsync=0`)는 방금 넣은 줄을 이 자리에서 만들어 같은 프레임에 그린다.
         _psoManager.pollMaterialPSOBuilds();
         // 이번 프레임의 PSO 가 정해졌다 — 드로우가 잠금 없이 읽을 표로 푼다.
-        _psoManager.buildBatchPSOTable( viewModeMask );
+        _psoManager.populateBatchPSOTable( viewModeMask );
 
         // 캔버스 · 입자처럼 이번 프레임의 PSO 위에 서는 기능의 자원을 기록 전에 갖춘다(패스는 그리기만 한다).
         {
@@ -902,7 +902,7 @@ namespace sw
         {
             _state._skyHdriPath = hdriPath;
             _state._skyHdriLoad = hdriPath.empty() || engine::isEveryEngineSubsystemBound() == false ? TextureHandle{}
-                                                                                                     : engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().request( hdriPath.view(), ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream );
+                                                                                                     : engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().request( hdriPath.view(), TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
         }
         if ( bHasSky == false )
         {
@@ -1038,41 +1038,41 @@ namespace sw
             reportRenderTargetMemory();
         _passExecutor.applyViewProjection( context, _state.getMainView(), mainViewProj );
 
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::KeyLightDirIntensity ), _state._frameLight._dirIntensity );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::KeyLightColor ), _state._frameLight._colorAmbient );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyZenith ), _state._frameSky._zenithExponent );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyHorizon ), _state._frameSky._horizon );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyGround ), _state._frameSky._groundIntensity );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyAtmosphereRayleigh ), _state._frameSky._atmosphereRayleigh );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyAtmosphereMie ), _state._frameSky._atmosphereMie );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyAtmosphereGeometry ), _state._frameSky._atmosphereGeometry );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyCloudShape ), _state._frameSky._cloudShape );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyCloudWind ), _state._frameSky._cloudWind );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyCloudColor ), _state._frameSky._cloudColor );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyCloudVolume ), _state._frameSky._cloudVolume );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyCloudSun ), _state._frameSky._cloudSun );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyCloudAmbient ), _state._frameSky._cloudAmbient );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyCloudGround ), _state._frameSky._cloudGround );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyLight ), _state._frameSky._skyLight._location );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::KeyLightDirIntensity ), _state._frameLight._dirIntensity );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::KeyLightColor ), _state._frameLight._colorAmbient );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyZenith ), _state._frameSky._zenithExponent );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyHorizon ), _state._frameSky._horizon );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyGround ), _state._frameSky._groundIntensity );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyAtmosphereRayleigh ), _state._frameSky._atmosphereRayleigh );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyAtmosphereMie ), _state._frameSky._atmosphereMie );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyAtmosphereGeometry ), _state._frameSky._atmosphereGeometry );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyCloudShape ), _state._frameSky._cloudShape );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyCloudWind ), _state._frameSky._cloudWind );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyCloudColor ), _state._frameSky._cloudColor );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyCloudVolume ), _state._frameSky._cloudVolume );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyCloudSun ), _state._frameSky._cloudSun );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyCloudAmbient ), _state._frameSky._cloudAmbient );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyCloudGround ), _state._frameSky._cloudGround );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyLight ), _state._frameSky._skyLight._location );
         for ( uint32 element = 0; element < shaderslot::kLightProbeFloat4Count; ++element )
         {
-            context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyLightAmbient0, element ), _state._frameSky._skyLight._arrAmbient[element] );
+            context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyLightAmbient0, element ), _state._frameSky._skyLight._arrAmbient[element] );
         }
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::FogColorDensity ), _fog.getFrameFog()._colorDensity );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::FogHeightParams ), _fog.getFrameFog()._heightParams );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::FogInscatter ), _fog.getFrameFog()._inscatter );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::FogVolumeParams ), _fog.getFrameFog()._volumeParams );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::FogColorDensity ), _fog.getFrameFog()._colorDensity );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::FogHeightParams ), _fog.getFrameFog()._heightParams );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::FogInscatter ), _fog.getFrameFog()._inscatter );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::FogVolumeParams ), _fog.getFrameFog()._volumeParams );
         // 표면 변형 층의 창 — 텍스처가 아직 올라가지 않았으면 0 이라 셰이더가 정점을 옮기지 않는다(칸과 창이 같이 켜지고 같이 꺼진다).
         const bool bSurfaceDeformReady = _state._surfaceDeform._texture.isReady();
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SurfaceDeformParams ), bSurfaceDeformReady ? _state._surfaceDeform._params : float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::MaterialGlobalWeather ), _state._materialGlobals._weather );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::MaterialGlobalRain ), _state._materialGlobals._rain );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::MaterialGlobalEnvironment ), _state._materialGlobals._environment );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::MaterialGlobalWind ), _state._materialGlobals._wind );
-        context._passValues.setFloat( engineConstantNames().get( EngineConstant::PreviousEnvironmentTime ), _state._previousEnvironmentTime );
-        context._passValues.setMatrix( engineConstantNames().get( EngineConstant::RainOcclusionViewProj ), _state._rainOcclusion.getViewProjection() );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::RainOcclusionParams ), _state._rainOcclusion.getShaderParams() );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::OutlineColor ), kDefaultOutlineColor );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SurfaceDeformParams ), bSurfaceDeformReady ? _state._surfaceDeform._params : float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::MaterialGlobalWeather ), _state._materialGlobals._weather );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::MaterialGlobalRain ), _state._materialGlobals._rain );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::MaterialGlobalEnvironment ), _state._materialGlobals._environment );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::MaterialGlobalWind ), _state._materialGlobals._wind );
+        context._passValues.setFloat( getEngineConstantNames().get( EngineConstant::PreviousEnvironmentTime ), _state._previousEnvironmentTime );
+        context._passValues.setMatrix( getEngineConstantNames().get( EngineConstant::RainOcclusionViewProj ), _state._rainOcclusion.getViewProjection() );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::RainOcclusionParams ), _state._rainOcclusion.getShaderParams() );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::OutlineColor ), kDefaultOutlineColor );
         // 지난 프레임 어느 뷰도 묻지 않은 후처리 머티리얼의 원소 버퍼를 놓는다.
         _postProcessMaterials.pruneUnused();
         _passExecutor.applyViewEngineConstants( context, _state.getMainView() );
@@ -1277,7 +1277,7 @@ namespace sw
         {
             // 캡처의 블릿 상대: 출력 RT(에디터 게임 뷰)면 그 RT, 화면이면 화면 대상(백버퍼 · HDR 의 UI RT 모두 UI 대상 형식으로 만든다).
             const RHIFormat captureExchangeFormat = _state._outputRenderTarget != nullptr ? _pDevice->getTextureFormat( _state._outputRenderTarget ) : _pDevice->getUITargetFormat();
-            _pCapture->ensurePresent( _state._outputWidth, _state._outputHeight, captureExchangeFormat );
+            _pCapture->ensurePresentCapture( _state._outputWidth, _state._outputHeight, captureExchangeFormat );
         }
         prepareDisplayEncode();
     }
@@ -1319,7 +1319,7 @@ namespace sw
         }
         // 캡처도 트랜지언트와 크기가 같아야 한다. 같이 버리고 다음 ensureTransientResources 가 새 크기로 만든다.
         if ( _pCapture != nullptr )
-            _pCapture->releasePresent();
+            _pCapture->releasePresentCapture();
         _displayEncode.release();
     }
 
@@ -1347,7 +1347,7 @@ namespace sw
     void FrameRenderer::publishRenderTargets() const
     {
         RenderTargetRegistrySubsystem* const pRegistry = _host._pRenderTargets; // 목록은 주 렌더러의 것이다(화면 밖 렌더러는 호스트가 없다)
-        IRenderDebugChecks* const            pChecks   = _passExecutor.findDebugChecks();
+        IRenderDebugHook* const              pChecks   = _passExecutor.findDebugChecks();
         if ( pRegistry == nullptr || pChecks == nullptr )
             return;
 
@@ -1645,9 +1645,9 @@ namespace sw
         {
             TextureCache& textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
             textures.getRenderTargetDeclarationSink().declareRenderTarget( request._renderTexture.view(), request._outputWidth, request._outputHeight, RenderTargetColorSpace::Linear ); // 선형 장면 값(FrameRecorder `g_DisplayOutput.z`)
-            // 기다리지 않고 요청한다 — 0 채우기 전송은 진행 중인 프레임 뒤에 실행되므로(전송 계약 3) 이 스레드의 펌프가 끝낸다(`CanvasTextureLeases::prepareTargets` 와 같다).
+            // 기다리지 않고 요청한다 — 0 채우기 전송은 진행 중인 프레임 뒤에 실행되므로(전송 계약 3) 이 스레드의 펌프가 끝낸다(`CanvasTextureReferences::prepareTargets` 와 같다).
             // 옛 경로의 핸들은 덮어쓰며 놓인다(캐시에 돌려준다).
-            view._outputLoad     = textures.request( request._renderTexture.view(), ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream );
+            view._outputLoad     = textures.request( request._renderTexture.view(), TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
             view._pOutputTexture = nullptr;
             view._outputPath     = request._renderTexture;
         }
@@ -1744,7 +1744,7 @@ namespace sw
         return sample;
     }
 
-    void FrameRenderer::discardViewTargets()
+    void FrameRenderer::resetViewTargets()
     {
         releaseExtraViews();
         releaseTransientResources(); // 주 시점의 풀 · 기록, 렌더 타깃 목록, 캡처 — 다음 `ensureTransientResources` 가 다시 만든다
@@ -1963,20 +1963,20 @@ namespace sw
      */
     struct FrameRenderer::FeatureHooks
     {
-        using DeviceFn  = void ( * )( FrameRenderer& renderer, IRHIDevice& device );
-        using WarmFn    = void ( * )( FrameRenderer& renderer, vector<RHIPipelineStateDesc>& inoutListDesc );
-        using UploadFn  = void ( * )( FrameRenderer& renderer, const RHIUploadPhase& phase ); ///< 프레임 단계(그래프 앞) — 업로드 토큰을 받는다
-        using ReleaseFn = void ( * )( FrameRenderer& renderer, IRHIDevice* pDevice );
+        using DeviceFunction  = void ( * )( FrameRenderer& renderer, IRHIDevice& device );
+        using WarmFunction    = void ( * )( FrameRenderer& renderer, vector<RHIPipelineStateDesc>& inoutListDesc );
+        using UploadFunction  = void ( * )( FrameRenderer& renderer, const RHIUploadPhase& phase ); ///< 프레임 단계(그래프 앞) — 업로드 토큰을 받는다
+        using ReleaseFunction = void ( * )( FrameRenderer& renderer, IRHIDevice* pDevice );
 
         /** @brief 기능 하나의 단계 훅입니다. 걸지 않은 단계는 nullptr 이다. */
         struct Row
         {
-            DeviceFn  _pCreateDeviceResources;
-            WarmFn    _pCollectWarmPSODescs;
-            UploadFn  _pBeginRenderFrame;
-            UploadFn  _pPreRenderFrame;
-            ReleaseFn _pReleaseDeviceResources;
-            ReleaseFn _pDiscardHistory; ///< 프레임을 넘어 쌓는 시간 누적을 버린다. 누적이 없는 기능은 nullptr
+            DeviceFunction  _pCreateDeviceResources;
+            WarmFunction    _pCollectWarmPSODescs;
+            UploadFunction  _pBeginRenderFrame;
+            UploadFunction  _pPreRenderFrame;
+            ReleaseFunction _pReleaseDeviceResources;
+            ReleaseFunction _pDiscardHistory; ///< 프레임을 넘어 쌓는 시간 누적을 버린다. 누적이 없는 기능은 nullptr
         };
 
         // --- 라이트 버퍼 · 볼륨 안개 · 실시간 프로브: 프로브는 라이트 버퍼(프로브 버퍼의 UAV)가 올라간 뒤에 갖춘다 ---
@@ -2115,7 +2115,7 @@ namespace sw
         {
             for ( const FeatureHooks::Row& row : FeatureHooks::kArrRow )
             {
-                const FeatureHooks::ReleaseFn pHook = phase == FrameFeaturePhase::DiscardHistory ? row._pDiscardHistory : row._pReleaseDeviceResources;
+                const FeatureHooks::ReleaseFunction pHook = phase == FrameFeaturePhase::DiscardHistory ? row._pDiscardHistory : row._pReleaseDeviceResources;
                 if ( pHook != nullptr )
                     pHook( *this, pDevice );
             }
@@ -2149,7 +2149,7 @@ namespace sw
         SW_ASSERT( phase == FrameFeaturePhase::BeginRenderFrame || phase == FrameFeaturePhase::PreRenderFrame );
         for ( const FeatureHooks::Row& row : FeatureHooks::kArrRow )
         {
-            const FeatureHooks::UploadFn pHook = phase == FrameFeaturePhase::BeginRenderFrame ? row._pBeginRenderFrame : row._pPreRenderFrame;
+            const FeatureHooks::UploadFunction pHook = phase == FrameFeaturePhase::BeginRenderFrame ? row._pBeginRenderFrame : row._pPreRenderFrame;
             if ( pHook != nullptr )
                 pHook( *this, uploadPhase );
         }

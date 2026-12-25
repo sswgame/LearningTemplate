@@ -65,7 +65,7 @@ namespace sw
     {
         if ( _restore.isOpen() )
             return GameStateInitResult::AlreadyInitialized; // 앞 디렉터가 연 가방을 다시 비우지 않는다
-        if ( ConfigRangeUtil::acceptRanges( settings, "InventoryComponent" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "InventoryComponent" ) == false )
             return GameStateInitResult::Refused;
         _catalog.bindLive( itemCatalog );
         _slotCount = settings._slotCount;

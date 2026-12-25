@@ -26,12 +26,12 @@
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FrameTimeBudget.h"
-#include "Engine/Data/Asset/AssetLoadScope.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/AssetRefCountTable.h"
 #include "Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Data/Asset/Image/DDSLoader.h"
 #include "Engine/Data/Asset/Image/TextureMipLayout.h"
+#include "Engine/Data/Asset/ScopedAssetLoad.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
@@ -57,7 +57,7 @@
 namespace sw
 {
     /**
-     * @brief 스트리밍이 위쪽 밉을 업로드하며 바꿔 끼운 옛 GPU 자원의 목록입니다(`Texture2D::finishUpgradeResidency`). 디바이스 수명 통보를 받아 종료 때 남은 것을 해제합니다.
+     * @brief 스트리밍이 위쪽 밉을 업로드하며 바꿔 끼운 옛 GPU 자원의 목록입니다(`Texture2D::finishStreamIn`). 디바이스 수명 통보를 받아 종료 때 남은 것을 해제합니다.
      * @details 렌더 스레드가 넣고 게임 스레드가 해제한다(`TextureCache::releaseRetiredTextures`) — 게임 스레드의 `releaseHandle` 은 이미 만든 패킷이 끝날 때까지 미루지만
      *          렌더 스레드 자신의 해제는 곧바로라, 옛 SRV 번호를 값으로 가진 패킷이 끝나기 전에 그 번호가 다른 텍스처에 다시 쓰일 수 있다.
      */
@@ -139,7 +139,7 @@ namespace sw
             /// `request` 가 잠금 밖에서 bindless 번호를 예약하는 중이다(장치 호출은 잠금 밖). 같은 키의 다른 요청은 `_cvLoaded` 로 기다려 번호가 붙은 텍스처를 받고,
             /// 로드 작업의 완료(`markCompleting`)도 기다려 예약한 번호를 놓치지 않는다
             bool _bReservingSRV{ false };
-            /// 로드 작업이 완료 단계(`concludeCompletion` → `finishLoad`)에 들어섰다. 지키는 번호를 이미 읽었을 수 있어 `request` 는 새로 예약하지 않고 끝나기를 기다린다
+            /// 로드 작업이 완료 단계(`finalizeLoad` → `finishLoad`)에 들어섰다. 지키는 번호를 이미 읽었을 수 있어 `request` 는 새로 예약하지 않고 끝나기를 기다린다
             bool _bCompleting{ false };
         };
         /** @brief 참조 수 표의 정책입니다. 올리는 중(로드 · 다시 읽기 · 크기 바꾸기 · 밉 올리기)이면 그 스레드가 끝날 때 지우고, CPU 텍스처는 소유자가 놓을 때까지 남긴다. */
@@ -193,11 +193,11 @@ namespace sw
         shared_mutex                 _mutex;
         /// @brief 항목의 `_bLoading` 이 내려갈 때 깨운다. 태스크 대기가 아니다 — 맵 잠금 아래의 항목 상태를 기다리고, 올리는 쪽(`reload` · `resizeRenderTarget`)은 태스크 없이 디바이스 스레드에서 돈다.
         std::condition_variable_any                             _cvLoaded;
-        mutex                                                   _standInMutex;               ///< 자리 텍스처를 올리는 쪽 하나만(`ensureStandInTextures`)
-        atomic<Texture2D*>                                      _pLoadingStandIn{ nullptr }; ///< 예약한 번호가 처음 가리킬 로드 중 텍스처(이 캐시가 참조 하나를 쥔다)
-        atomic<Texture2D*>                                      _pMissingStandIn{ nullptr }; ///< 실패한 로드의 번호를 다시 묶을 누락 체커(이 캐시가 참조 하나를 쥔다)
-        atomic<IRHIDevice*>                                     _pBoundDevice{ nullptr };    ///< 엔진이 붙인 디바이스(`linkDevice`) — 게임 스레드 요청 · 해제가 쓴다
-        string _formatVariantSuffix                             SW_GUARDED_BY( _mutex );     ///< 붙은 장치가 고른 형식 변형 접미사(`getFormatVariantSuffix` — 비면 임포트한 DDS 그대로)
+        mutex                                                   _placeholderMutex;               ///< 자리 텍스처를 올리는 쪽 하나만(`ensurePlaceholderTextures`)
+        atomic<Texture2D*>                                      _pLoadingPlaceholder{ nullptr }; ///< 예약한 번호가 처음 가리킬 로드 중 텍스처(이 캐시가 참조 하나를 쥔다)
+        atomic<Texture2D*>                                      _pMissingPlaceholder{ nullptr }; ///< 실패한 로드의 번호를 다시 묶을 누락 체커(이 캐시가 참조 하나를 쥔다)
+        atomic<IRHIDevice*>                                     _pBoundDevice{ nullptr };        ///< 엔진이 붙인 디바이스(`linkDevice`) — 게임 스레드 요청 · 해제가 쓴다
+        string _formatVariantSuffix                             SW_GUARDED_BY( _mutex );         ///< 붙은 장치가 고른 형식 변형 접미사(`getFormatVariantSuffix` — 비면 임포트한 DDS 그대로)
         mutex                                                   _awaitingMutex;
         vector<shared_ptr<TextureLoadOperation>>                _listAwaitingUpload; ///< 워커가 읽기를 마치고 업로드를 기다리는 로드(`completePendingLoads` 가 비운다, `_awaitingMutex`)
         vector<shared_ptr<TextureLoadOperation>>                _listUploading;      ///< 업로드를 제출했고 끝남 확인을 기다리는 로드(`completePendingLoads` 가 폴링한다, `_awaitingMutex`)
@@ -208,7 +208,7 @@ namespace sw
         vector<StreamingRead> _listReading                      SW_GUARDED_BY( _streamingMutex );         ///< 범위를 읽는 중이거나 읽어 제출을 기다리는 요청
         uint64 _bytesInFlight                                   SW_GUARDED_BY( _streamingMutex ) = 0;     ///< `_listReading` 이 쥔(쥘) 바이트 합 — `TextureStreamingBudget::_maxBytesInFlight` 아래로 묶는다
         bool _bStreamingParked                                  SW_GUARDED_BY( _streamingMutex ) = false; ///< 지난 `updateStreaming` 이 풀 예산에 막혔다 — 줄은 예산이 날 때까지 쉰다(`countLoadsInFlight` 가 세지 않는다)
-        atomic<uint64>                                          _arrivalCount{ 0 };                       ///< 도착한 텍스처 수(`getArrivalCount`)
+        atomic<uint64>                                          _arrivalCount{ 0 };                       ///< 도착한 텍스처 수(`getLoadedCount`)
         atomic<uint64>                                          _generation{ 0 };                         ///< 키가 가리키는 텍스처나 그 GPU 자원이 바뀔 때 오른다(`getGeneration`)
         TextureStreamingRetireList                              _retired;                                 ///< 바꿔 끼운 옛 GPU 자원(`releaseRetiredTextures` 가 해제한다)
         atomic<int32>                                           _qualityMipDrop{ 0 };                     ///< 텍스처 품질이 버리는 위쪽 밉 수 — 게임 스레드가 뜬 사본(`refreshQualitySettings`)이라 워커 · 렌더 스레드는 이것만 읽는다
@@ -299,7 +299,7 @@ namespace sw
          */
         void queueMipRequest( const string& key, TextureMipLayout layout, string readPath )
         {
-            const uint32 firstMip = Texture2D::computeUpgradeFirstMip( layout, _qualityMipDrop.load( std::memory_order_relaxed ) );
+            const uint32 firstMip = Texture2D::computeStreamInFirstMip( layout, _qualityMipDrop.load( std::memory_order_relaxed ) );
             const uint32 mipCount = static_cast<uint32>( layout._listMip.size() ) - firstMip;
             {
                 UniqueLock<shared_mutex> lock{ _mutex };
@@ -352,7 +352,7 @@ namespace sw
         bool pointAtMissingChecker( IRHIDevice& device, RHITextureSRVIndex index, const string& key ) const
         {
             device.activateReservedBindlessTextures(); // 예약만 하고 아직 살리지 않은 번호일 수 있다
-            const Texture2D* const pMissing = _pMissingStandIn.load( std::memory_order_acquire );
+            const Texture2D* const pMissing = _pMissingPlaceholder.load( std::memory_order_acquire );
             const bool             bChecker = pMissing != nullptr && pMissing->isRHIValid();
             if ( bChecker && device.rebindBindlessTexture( index, pMissing->getHandle() ) )
                 return true;
@@ -489,18 +489,18 @@ namespace sw
         return _impl->_pBoundDevice.load( std::memory_order_acquire );
     }
 
-    void TextureCache::releaseStandInTextures()
+    void TextureCache::releasePlaceholderTextures()
     {
         if ( engine::isEveryEngineSubsystemBound() == false )
             return;
         const EngineDefaultAssets& defaults = engine::getSubsystem<EngineDefaultAssets>();
-        // 자리를 먼저 비운다(참조가 0 이 되어 내린 텍스처를 가리키는 자리가 남지 않게). `release` 는 캐시 잠금을 잡으므로 잎 잠금(`_standInMutex`)을 놓은 뒤 부른다.
+        // 자리를 먼저 비운다(참조가 0 이 되어 내린 텍스처를 가리키는 자리가 남지 않게). `release` 는 캐시 잠금을 잡으므로 잎 잠금(`_placeholderMutex`)을 놓은 뒤 부른다.
         bool bLoadingHeld{ false };
         bool bMissingHeld{ false };
         {
-            const ScopedLock<mutex> lock{ _impl->_standInMutex };
-            bLoadingHeld = _impl->_pLoadingStandIn.exchange( nullptr, std::memory_order_acq_rel ) != nullptr;
-            bMissingHeld = _impl->_pMissingStandIn.exchange( nullptr, std::memory_order_acq_rel ) != nullptr;
+            const ScopedLock<mutex> lock{ _impl->_placeholderMutex };
+            bLoadingHeld = _impl->_pLoadingPlaceholder.exchange( nullptr, std::memory_order_acq_rel ) != nullptr;
+            bMissingHeld = _impl->_pMissingPlaceholder.exchange( nullptr, std::memory_order_acq_rel ) != nullptr;
         }
         if ( bLoadingHeld )
             release( defaults._loadingTexture.get() );
@@ -508,16 +508,16 @@ namespace sw
             release( defaults._missingTexture.get() );
     }
 
-    void TextureCache::ensureStandInTextures()
+    void TextureCache::ensurePlaceholderTextures()
     {
         if ( engine::isEveryEngineSubsystemBound() == false )
             return; // 도구 · 테스트 — 자리 텍스처가 없으면 번호를 예약하지 않는다(업로드가 끝날 때 등록한다)
         const auto isResident = []( const Texture2D* pTexture )
         { return pTexture != nullptr && pTexture->isRHIValid(); };
-        if ( isResident( _impl->_pLoadingStandIn.load( std::memory_order_acquire ) ) && isResident( _impl->_pMissingStandIn.load( std::memory_order_acquire ) ) )
+        if ( isResident( _impl->_pLoadingPlaceholder.load( std::memory_order_acquire ) ) && isResident( _impl->_pMissingPlaceholder.load( std::memory_order_acquire ) ) )
             return;
         // 처음이거나 디바이스 교체로 GPU 자원을 잃었다 — 동기로 (다시) 올린다. 캐시는 자리 텍스처마다 참조 하나만 쥔다(남는 참조는 곧바로 놓는다).
-        // `acquire` 는 로드를 기다리고 `acquire` · `release` 는 캐시 잠금을 잡는다. 둘 다 잎 잠금(`_standInMutex`) 밖에서 부르고, 잠금 안에서는 자리만 바꾼다.
+        // `acquire` 는 로드를 기다리고 `acquire` · `release` 는 캐시 잠금을 잡는다. 둘 다 잎 잠금(`_placeholderMutex`) 밖에서 부르고, 잠금 안에서는 자리만 바꾼다.
         // 두 스레드가 함께 올리면 늦은 쪽이 받은 참조를 놓는다.
         const ScopedDeferredLog    deferredLog;
         const EngineDefaultAssets& defaults      = engine::getSubsystem<EngineDefaultAssets>();
@@ -534,7 +534,7 @@ namespace sw
             }
             bool bExtraReference{ false };
             {
-                const ScopedLock<mutex> lock{ _impl->_standInMutex };
+                const ScopedLock<mutex> lock{ _impl->_placeholderMutex };
                 Texture2D* const        pHeld = slot.load( std::memory_order_acquire );
                 if ( isResident( pHeld ) )
                 {
@@ -549,8 +549,8 @@ namespace sw
             if ( bExtraReference )
                 release( path );
         };
-        ensureStandIn( _impl->_pLoadingStandIn, defaults._loadingTexture.get() );
-        ensureStandIn( _impl->_pMissingStandIn, defaults._missingTexture.get() );
+        ensureStandIn( _impl->_pLoadingPlaceholder, defaults._loadingTexture.get() );
+        ensureStandIn( _impl->_pMissingPlaceholder, defaults._missingTexture.get() );
     }
 
     string TextureCache::getFormatVariantSuffix() const
@@ -559,7 +559,7 @@ namespace sw
         return _impl->_formatVariantSuffix;
     }
 
-    TextureHandle TextureCache::request( string_view relativePath, ExecutionPlacement placement, TextureStreamingGroup group )
+    TextureHandle TextureCache::request( string_view relativePath, TaskExecutionThread placement, TextureStreamingGroup group )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         IRHIDevice* const     pDevice = _impl->_pBoundDevice.load( std::memory_order_acquire );
@@ -572,9 +572,9 @@ namespace sw
         }
 
         // 비동기 요청은 자리 텍스처를 먼저 올려 둔다(잠금 밖 — 동기 `acquire` 로 올린다). 새 항목의 번호가 처음 가리킬 텍스처다(R-6).
-        if ( placement == ExecutionPlacement::Worker )
-            ensureStandInTextures();
-        Texture2D* const pLoadingStandIn = _impl->_pLoadingStandIn.load( std::memory_order_acquire );
+        if ( placement == TaskExecutionThread::Worker )
+            ensurePlaceholderTextures();
+        Texture2D* const pLoadingStandIn = _impl->_pLoadingPlaceholder.load( std::memory_order_acquire );
         // 번호를 예약해 로드 중 텍스처를 가리키게 한다 — 업로드가 끝나면 같은 번호를 진짜 텍스처로 다시 묶는다(R-6). 동기 요청도 자리 텍스처가 이미 있으면 예약한다 — 그 로드를
         // 기다리던 비동기 요청이 번호 없는 로드를 받지 않게. 장치가 바뀌면 진행 중이던 로드의 번호는 옛 장치와 함께 갔다 — 새 장치의 요청이 그 로드를 이어받을 때 다시 예약한다.
         // 예약은 장치 호출이라 잠금 밖에서 한다(잠금은 잎, `releaseReference` 와 같다). 잠금 안에서 항목에 `_bReservingSRV` 를 세워 같은 키의 다른 요청은 기다렸다가
@@ -672,7 +672,7 @@ namespace sw
             source = TextureLoadOperation::Source::CPUBytes;
         shared_ptr<TextureLoadOperation> pOperation = TextureLoadOperation::create( key, pDevice, source, pTexture, _impl );
         // 비동기 로드(씬의 머티리얼)는 아래쪽 밉부터 — 위쪽 밉은 렌더 스레드가 뒤에 업로드한다. 동기 로드(도구 · 미리보기)는 받는 자리에서 밉 전부를 쓴다.
-        const bool bStreamed   = placement == ExecutionPlacement::Worker && _impl->_entryTable.getOrCreate( key )._streamingGroup == TextureStreamingGroup::Streamable;
+        const bool bStreamed   = placement == TaskExecutionThread::Worker && _impl->_entryTable.getOrCreate( key )._streamingGroup == TextureStreamingGroup::Streamable;
         pOperation->_residency = bStreamed ? TextureResidency::StreamingBase : TextureResidency::Full;
         if ( source == TextureLoadOperation::Source::RenderTarget )
         {
@@ -696,7 +696,7 @@ namespace sw
 
     Texture2D* TextureCache::acquire( string_view relativePath )
     {
-        const TextureHandle handle = request( relativePath, ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream );
+        const TextureHandle handle = request( relativePath, TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream );
         // 기다림이 계약이다 — `acquire` 는 포인터를 바로 돌려주는 동기 API 이고, 기다리지 않을 호출자는 `request` 핸들을 들고 뒤 프레임에 본다.
         const shared_ptr<Texture2D> pTexture = handle.wait();
         if ( pTexture == nullptr )
@@ -717,7 +717,7 @@ namespace sw
         return processPendingLoads( pDevice, maxCount.getMaxCount(), AsyncWait::Poll );
     }
 
-    uint32 TextureCache::finishPendingLoads( IRHIDevice* pDevice )
+    uint32 TextureCache::flushPendingLoads( IRHIDevice* pDevice )
     {
         if ( pDevice == nullptr )
             return 0;
@@ -735,7 +735,7 @@ namespace sw
     {
         if ( pDevice == nullptr )
             return 0;
-        // 0) 예약한 번호를 살린다 — 이번에 끝나는 로드가 그 번호를 다시 묶는다(R-6). 프레임 시작도 살리지만 차단 판(`finishPendingLoads`)은 프레임 밖에서도 돈다.
+        // 0) 예약한 번호를 살린다 — 이번에 끝나는 로드가 그 번호를 다시 묶는다(R-6). 프레임 시작도 살리지만 차단 판(`flushPendingLoads`)은 프레임 밖에서도 돈다.
         pDevice->activateReservedBindlessTextures();
         // 1) 이미 제출한 로드의 끝남 확인 — 값싼 폴링이라 상한 없이 모두 한다. 끝나지 않은 로드 작업은 `onUploadSubmitted` 가 목록에 다시 넣는다.
         vector<shared_ptr<TextureLoadOperation>> listUploading;
@@ -835,7 +835,7 @@ namespace sw
             _impl->_cvLoaded.notify_all();
         };
 
-        // 1) 이미 제출한 위쪽 밉 업로드의 끝남 확인 — 값싼 폴링이라 상한 없이 모두 한다(`finishUpgradeResidency`). 끝나지 않은 것은 줄에 남는다.
+        // 1) 이미 제출한 위쪽 밉 업로드의 끝남 확인 — 값싼 폴링이라 상한 없이 모두 한다(`finishStreamIn`). 끝나지 않은 것은 줄에 남는다.
         vector<string> listInFlight;
         {
             ScopedLock<mutex> lock{ _impl->_streamingMutex };
@@ -853,7 +853,7 @@ namespace sw
                 pTexture = it->second._texture.get(); // 올리는 중 표시가 항목을 지킨다
             }
             RHIBindlessTexture   retired{};
-            const AsyncLoadState status = pTexture->finishUpgradeResidency( pDevice, bFinishThisFrame ? AsyncWait::Block : AsyncWait::Poll, retired );
+            const AsyncLoadState status = pTexture->finishStreamIn( pDevice, bFinishThisFrame ? AsyncWait::Block : AsyncWait::Poll, retired );
             if ( status == AsyncLoadState::Pending )
             {
                 listStillPending.push_back( key );
@@ -1124,7 +1124,7 @@ namespace sw
                     const bool bCanRestore = bUsed && entry._bUpgrading == false;
                     if ( entry._bDemoted && bCanRestore )
                     {
-                        const uint32 qualityFirstMip = Texture2D::computeUpgradeFirstMip( entry._mipLayout, qualityMipDrop );
+                        const uint32 qualityFirstMip = Texture2D::computeStreamInFirstMip( entry._mipLayout, qualityMipDrop );
                         listRestore.push_back( TextureMipRequest{ key, qualityFirstMip, static_cast<uint32>( entry._mipLayout._listMip.size() ) - qualityFirstMip, Priority::Lowest } );
                     }
                     continue;
@@ -1144,7 +1144,7 @@ namespace sw
                 if ( entry._framesSinceChange < UINT32_MAX )
                     ++entry._framesSinceChange;
                 // 품질이 버리는 밉 위로는 올리지 않는다 — 정책도 그 아래만 본다.
-                const uint32              qualityFirstMip = Texture2D::computeUpgradeFirstMip( entry._mipLayout, qualityMipDrop );
+                const uint32              qualityFirstMip = Texture2D::computeStreamInFirstMip( entry._mipLayout, qualityMipDrop );
                 TextureStreamingCandidate candidate;
                 candidate._mipCount          = mipCount;
                 candidate._residentFirstMip  = entry._texture->getFirstResidentMip( entry._mipLayout );
@@ -1319,7 +1319,7 @@ namespace sw
             _impl->_retired.releaseForDevice( pDevice );
     }
 
-    uint64 TextureCache::getArrivalCount() const
+    uint64 TextureCache::getLoadedCount() const
     {
         return _impl->_arrivalCount.load( std::memory_order_acquire );
     }
@@ -1756,9 +1756,9 @@ namespace sw
             _impl->_bytesInFlight = 0;
         }
         {
-            ScopedLock<mutex> standInLock{ _impl->_standInMutex };
-            _impl->_pLoadingStandIn.store( nullptr, std::memory_order_release ); // 항목과 함께 사라진다
-            _impl->_pMissingStandIn.store( nullptr, std::memory_order_release );
+            ScopedLock<mutex> standInLock{ _impl->_placeholderMutex };
+            _impl->_pLoadingPlaceholder.store( nullptr, std::memory_order_release ); // 항목과 함께 사라진다
+            _impl->_pMissingPlaceholder.store( nullptr, std::memory_order_release );
         }
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
         _impl->_entryTable.clear();
@@ -1839,7 +1839,7 @@ namespace sw
         if ( _source != Source::File )
             return {};
         // 읽기와 머리 풀기는 한 함수라 `IO` 하나에 적는다(`AssetLoadPhase` 규칙). 올리기는 완료 단계의 따로 된 기록(`TextureUpload`)이다.
-        AssetLoadScope loadScope( TextureCache::kAssetKindName, getPath() );
+        ScopedAssetLoad loadScope( TextureCache::kAssetKindName, getPath() );
         _readPath = Texture2D::findReadPath( AssetID{ getPath() } ); // 위쪽 밉을 범위로 다시 읽을 파일(MR-2)
         // 스트리밍 로드는 머리와 꼬리 밉 구간만 읽는다(MR-3) — 위쪽 밉은 올리기 줄이 뒤에 범위로 읽는다. 동기 로드(도구 · 미리보기)와 밉 전부는 통째로 읽는다.
         if ( _residency == TextureResidency::StreamingBase )
@@ -1931,7 +1931,7 @@ namespace sw
         }
     }
 
-    expected<AssetCompletionStep> TextureLoadOperation::concludeCompletion( TextureCache::Impl& cache, bool bReady )
+    expected<AssetCompletionStep> TextureLoadOperation::finalizeLoad( TextureCache::Impl& cache, bool bReady )
     {
         removeFromPollLists( cache );
         if ( bReady == false && _loadError.empty() )
@@ -1973,7 +1973,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::NotFound, "the texture cache was shut down before the upload" } );
         removeFromPollLists( *pCache );
         if ( _loadError.empty() == false )
-            return concludeCompletion( *pCache, false );
+            return finalizeLoad( *pCache, false );
 
         IRHIDevice* const pDevice = _pDevice.load( std::memory_order_acquire );
         // 업로드 제출 결과를 단계 결과로 바꾼다 — 제출했고 블로킹이면 곧바로 끝까지 기다린다(`beginUpload → 대기 → finishUpload`), 아니면 이후 프레임의 펌프가 끝낸다.
@@ -1982,9 +1982,9 @@ namespace sw
             if ( step == Texture2DUploadStep::Busy )
                 return AssetCompletionStep::Busy; // 다음 프레임에 다시 제출한다(텍스처는 지웠다)
             if ( step == Texture2DUploadStep::Failed )
-                return concludeCompletion( *pCache, false );
+                return finalizeLoad( *pCache, false );
             if ( step == Texture2DUploadStep::AlreadyResident )
-                return concludeCompletion( *pCache, true ); // 장치 교체의 `initRHI` 가 먼저 만들었다 — 그 번호를 그대로 쓴다
+                return finalizeLoad( *pCache, true ); // 장치 교체의 `initRHI` 가 먼저 만들었다 — 그 번호를 그대로 쓴다
             if ( asyncWait == AsyncWait::Block )
                 return pollCompletion( AsyncWait::Block );
             return AssetCompletionStep::Submitted;
@@ -2003,9 +2003,9 @@ namespace sw
                 // 읽는 사이 장치 교체의 `Texture2D::initRHI` 가 먼저 올렸을 수 있다. 머티리얼은 그 산 번호를 쥐었으니 다시 올리지 않고 끝낸다(올리기 1단계도 거절한다).
                 const bool bAlreadyResident = _pTexture->isRHIValid();
                 if ( bAlreadyResident )
-                    return concludeCompletion( *pCache, true );
+                    return finalizeLoad( *pCache, true );
                 // 제출 CPU 시간(장치 자원 만들기 · 스테이징 복사 · 전송 제출). GPU 전송 완료까지는 아니다(이후 프레임의 폴링). `Busy`(스테이징이 참)는 실패 수로 보인다.
-                AssetLoadScope uploadScope( "TextureUpload", getPath() );
+                ScopedAssetLoad uploadScope( "TextureUpload", getPath() );
                 uploadScope.beginPhase( AssetLoadPhase::Upload );
                 const bool                bTail = _source == Source::File && _pImage == nullptr; // 머리 + 꼬리로 읽은 스트리밍 로드(MR-3)
                 const size_t              bytes = bTail ? _tailBytes.size() : ( _pImage != nullptr ? _pImage->_bytes.size() : 0u );
@@ -2030,11 +2030,11 @@ namespace sw
         IRHIDevice* const pDevice = _pDevice.load( std::memory_order_acquire );
         // 올리는 사이 장치가 바뀌었으면 낸 업로드는 옛 장치와 함께 갔다. 장치 통보(`Texture2D::initRHI`)가 이미 되살렸으면 끝난 것이고, 아니면 이 장치에 다시 낸다.
         if ( _pTexture->hasUploadInFlight() == false )
-            return _pTexture->isRHIValid() ? concludeCompletion( *pCache, true ) : beginCompletion( asyncWait );
+            return _pTexture->isRHIValid() ? finalizeLoad( *pCache, true ) : beginCompletion( asyncWait );
         const AsyncLoadState status = _pTexture->finishUpload( pDevice, asyncWait );
         if ( status == AsyncLoadState::Pending )
             return AssetCompletionStep::Submitted;
-        return concludeCompletion( *pCache, status == AsyncLoadState::Ready );
+        return finalizeLoad( *pCache, status == AsyncLoadState::Ready );
     }
 
     SW_BUILT_IN_ASSET_CACHE( TextureCache, TextureCache );
@@ -2070,7 +2070,7 @@ namespace sw
             // 자리 텍스처(로드 중 · 누락 체커)는 다시 읽지 않는다 — 예약한 번호들이 빌린 칸으로 그 GPU 텍스처를 가리키므로(`RHIBindlessLink::Borrowed`) 옛 텍스처를 부수면
             // 그 디스크립터가 해제된 자원을 가리킨다. 다음 실행에 반영된다(엔진 필수 데이터라 바꿀 일이 드물다).
             const Texture2D* const pFound     = it->second._texture.get();
-            const bool             bIsStandIn = pFound == _impl->_pLoadingStandIn.load( std::memory_order_acquire ) || pFound == _impl->_pMissingStandIn.load( std::memory_order_acquire );
+            const bool             bIsStandIn = pFound == _impl->_pLoadingPlaceholder.load( std::memory_order_acquire ) || pFound == _impl->_pMissingPlaceholder.load( std::memory_order_acquire );
             if ( bIsStandIn )
             {
                 SW_LOG_WARNING_ID( "TextureCache.StandInHotReloadSkipped", "Hot-Reload skipped for stand-in texture %# - restart to see the change", key.c_str() );
@@ -2109,7 +2109,7 @@ namespace sw
     }
 
     // 렌더 타깃 크기를 받는 쪽: 카메라(컴포넌트 모델 코어, Graphics 아래 층)가 인터페이스로 찾는다. 캐시는 에셋 매니저와 수명이 같다. 공장이 그 매니저를 받으므로 매니저 공장이 먼저 돈다.
-    SW_ENGINE_SUBSYSTEM( IRenderTargetDeclarationSink, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( IRenderTargetDeclarationSink, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         AssetManager& assetManager = scope.get<AssetManager>();
         (void)scope.exposeMember( assetManager, assetManager.getAssetCache<TextureCache>().getRenderTargetDeclarationSink() ); // 주인은 캐시를 가진 에셋 매니저다
@@ -2122,7 +2122,7 @@ namespace sw
 
     TextureHandle AssetRefCache<Texture2D>::request( string_view path )
     {
-        return engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().request( path, ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream );
+        return engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().request( path, TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
     }
 } // namespace sw
 

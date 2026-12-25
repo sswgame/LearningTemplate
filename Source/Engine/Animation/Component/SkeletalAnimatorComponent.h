@@ -709,7 +709,7 @@ namespace sw
         vector<unique_ptr<SkeletalBlendSpaceState>> _listBlendSpace; ///< 그래프의 블렌드 스페이스 상태다(상태 기계가 포인터를 빌린다)
         PROPERTY( Transient )
         AnimationPoseNodeSet  _poseNodes;     ///< 그래프의 포즈 노드 상태다 — 상태마다 인스턴스 하나(몽타주는 섹션 위치를 든다). 블렌드 스페이스 상태를 입력으로 빌린다
-        const vector<uint32>* _pMirroredBone; ///< 이번 기본 포즈 단계의 짝 본 번호 표(`SkeletalMeshComponent::findMirroredBones`, 없으면 nullptr)
+        const vector<uint32>* _pMirroredBone; ///< 이번 기본 포즈 단계의 짝 본 번호 표(`SkeletalMeshComponent::getOrCreateMirroredBones`, 없으면 nullptr)
         PROPERTY( Transient )
         vector<unique_ptr<LinkedLayerGraph>> _listLinkedGraph; ///< `_listLinkedLayer` 의 그래프를 읽은 것이다
         PROPERTY( Transient )

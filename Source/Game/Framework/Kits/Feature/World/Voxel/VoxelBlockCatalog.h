@@ -162,7 +162,7 @@ namespace sw
         /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
         static constexpr const utf8* kDataKind = "voxelblocks";
         /** @brief 이 데이터 종류입니다(등록은 `VoxelBlockCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 공유 캐시의 종류 이름이 이 정의의 이름이다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
 
         VoxelBlockCatalog();
 
@@ -201,11 +201,11 @@ namespace sw
     };
 
     /**
-     * @struct VoxelAtlasGridGate
+     * @struct VoxelAtlasGridValidation
      * @brief 월드 하나의 블록 머티리얼 아틀라스 칸 검사입니다. 머티리얼이 모두 준비되면 한 번만 견주고 결과를 쥡니다.
      * @details 견주기 전(`Pending`)과 다를 때(`Differs`)는 블록 메시를 그리지 않는다 — 검사 없이 그리는 때가 없고, 오류는 월드당 한 줄이다.
      */
-    struct SW_KIT_API VoxelAtlasGridGate
+    struct SW_KIT_API VoxelAtlasGridValidation
     {
         ENUM()
         enum class State : uint8

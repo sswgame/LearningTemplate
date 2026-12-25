@@ -113,7 +113,7 @@ namespace sw::editor
         [[nodiscard]] bool loadFromFile( const AbsolutePath& filePath );
 
         /** @brief 창 크기(프레임)입니다. */
-        uint32 getWindowFrame() const { return _windowFrame; }
+        uint32 getFrameCapacity() const { return _windowFrame; }
         /** @brief 지금까지 담은 프레임 수입니다. 창 크기를 넘으면 오래된 것부터 덮어씁니다. */
         uint64 getCapturedFrameCount() const { return _capturedFrameCount; }
 

@@ -52,7 +52,7 @@ namespace sw
         /** @brief 칸을 가리키는 핸들입니다(`uncounted` 면 비어 있다). */
         const CacheStatsHandle& getHandle() const { return _handle; }
         /** @brief 세지 않는 사유입니다(`counted` 면 nullptr). */
-        const utf8* getUncountedReason() const { return _pUncountedReason; }
+        const utf8* findUncountedReason() const { return _pUncountedReason; }
 
     private:
         CacheTracking( const CacheStatsHandle& handle, const utf8* pReason )
@@ -123,7 +123,7 @@ namespace sw
         /** @brief 계측 선언(`CacheTracking`)을 받아 만듭니다. 선언 없이는 지을 수 없다. 나머지 상태는 구현이 갖습니다. */
         explicit AssetCacheBase( const CacheTracking& tracking )
             : _stats{ tracking.getHandle() }
-            , _pUncountedReason{ tracking.getUncountedReason() }
+            , _pUncountedReason{ tracking.findUncountedReason() }
         {
         }
         /** @brief 파생 캐시를 포인터로 들고 지울 수 있어야 합니다. */
@@ -219,7 +219,7 @@ namespace sw
         /** @brief 계측 칸을 올린 캐시인지 반환합니다. false 면 `[CacheStats]` 가 `n/a` 로 찍습니다. */
         bool isCounted() const { return _pUncountedReason == nullptr; }
         /** @brief 세지 않는 사유입니다(`isCounted` 면 nullptr). */
-        const utf8* getUncountedReason() const { return _pUncountedReason; }
+        const utf8* findUncountedReason() const { return _pUncountedReason; }
 
     protected:
         /** @brief 이 캐시의 계측 칸입니다. 조회가 적중이면 `recordHit`, 새로 읽거나 지으면 `recordMiss`, `clear` 에서 `recordClear` 를 부릅니다. 세지 않는 캐시는 빈 핸들이라 기록이 아무 일도 하지 않습니다. */

@@ -31,7 +31,7 @@ namespace sw
         {
         }
         /** @brief 머티리얼 텍스처 칸 @p ordinal(0..`shaderslot::kMaterialTextureCount`-1)입니다. 에뮬은 t(16 + @p ordinal) 에 건다. */
-        [[nodiscard]] static constexpr RHITextureParameter materialSlot( uint32 ordinal ) noexcept { return RHITextureParameter{ Kind::MaterialSlot, ordinal }; }
+        [[nodiscard]] static constexpr RHITextureParameter makeMaterialSlot( uint32 ordinal ) noexcept { return RHITextureParameter{ Kind::MaterialSlot, ordinal }; }
 
         /** @brief 에뮬 백엔드가 이 입력을 거는 레지스터(t#)입니다. */
         [[nodiscard]] constexpr uint32 getEmulatedRegister() const noexcept

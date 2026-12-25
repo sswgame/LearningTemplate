@@ -10,7 +10,7 @@ SW_TEST_FILE_BEGIN( TestGameMacro )
 
 namespace
 {
-    class FakeMacroSink : public sw::IGameMacroActionSink
+    class FakeMacroSink : public sw::IGameMacroContext
     {
     public:
         sw::vector<sw::hashed_string> _listAction{};

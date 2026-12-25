@@ -45,7 +45,7 @@ namespace sw::editor
                     if ( bDrawn == false && stepIndex < EditorSelfTestProbe::kMaxWaitFrame )
                         return test::TestStep::Continue;
                     (void)context.expect( bDrawn, "the editor toolbar never offered the autoplay button for a registered game" );
-                    (void)context.expect( GameAutoplay::setOn( true ) && static_cast<int32>( probe._value ) == 1, "the autoplay switch did not turn the game's variable on" );
+                    (void)context.expect( GameAutoplay::setEnabled( true ) && static_cast<int32>( probe._value ) == 1, "the autoplay switch did not turn the game's variable on" );
                     probe._pRegistrar.reset();
                     probe._value = 0;
                     return test::TestStep::Done;

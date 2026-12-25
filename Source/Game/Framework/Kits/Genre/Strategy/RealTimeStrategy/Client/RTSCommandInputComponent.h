@@ -125,7 +125,7 @@ namespace sw
         // ---- 뷰 · 감시 값이 읽는 것 ----
         bool isSelected( RTSUnitID unitID ) const { return _selection.isSelected( unitID ); }
         /** @brief 끌어서 선택하는 중이면 true 를 반환하고, 땅 위 상자의 중심과 크기를 채웁니다. */
-        [[nodiscard]] bool findDragBox( float3& outCenter, float3& outScale ) const;
+        [[nodiscard]] bool tryGetDragBox( float3& outCenter, float3& outScale ) const;
         FUNCTION( Watch = "Skirmish.SelectedCount", Tooltip = "Units in the human selection" )
         uint32 getSelectedCount() const { return static_cast<uint32>( _selection.getSelected().size() ); }
         /** @brief 같은 오브젝트의 디렉터입니다(감시 값). 없으면 nullptr 입니다. 틱 밖에서만 부릅니다. */
@@ -155,8 +155,8 @@ namespace sw
         void trainFromPrimary( SkirmishGameModeComponent& director, int32 productIndex );
         /** @brief 고른 건물(첫 유닛)의 생산 대기열 마지막 한 줄을 취소합니다(비용은 돌려받는다). 명령 값(`RTSCommandKind::CancelTrain`)으로 낸다 — 락스텝도 같은 길이다. */
         void cancelTrainFromPrimary( SkirmishGameModeComponent& director );
-        /** @brief 포인터가 가리키는 땅(y = 0) 위치를 반환합니다(`GameModeInput::tryFindCursorPoint`, 기록 · 재생되는 답). 맵 밖이면 false 입니다. */
-        [[nodiscard]] bool       findGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const GameModeInput& inputMap, float3& outPoint ) const;
+        /** @brief 포인터가 가리키는 땅(y = 0) 위치를 반환합니다(`GameModeInput::tryGetCursorPoint`, 기록 · 재생되는 답). 맵 밖이면 false 입니다. */
+        [[nodiscard]] bool       tryGetGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const GameModeInput& inputMap, float3& outPoint ) const;
         CameraDirectorComponent* findCameraRig( GameObjectManager& manager ) const;
 
     private:

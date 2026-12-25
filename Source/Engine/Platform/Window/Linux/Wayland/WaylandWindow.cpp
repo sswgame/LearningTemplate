@@ -168,7 +168,7 @@ namespace sw
                 return;
             const string_view text( arrText, static_cast<size_t>( byteCount ) );
             size_t            offset = 0;
-            if ( WindowTextInputEvent::isControlCodepoint( StringUtil::decodeUTF8( text, offset ) ) == false )
+            if ( WindowTextInputEvent::isControlCodePoint( StringUtil::decodeUTF8( text, offset ) ) == false )
                 pushText( WindowTextInputKind::Commit, text );
         }
 
@@ -1430,7 +1430,7 @@ namespace sw
         return _pState->_pSurface;
     }
 
-    void* WaylandWindow::getNativeDisplay() const
+    void* WaylandWindow::findNativeDisplay() const
     {
         return _pState->_pDisplay;
     }

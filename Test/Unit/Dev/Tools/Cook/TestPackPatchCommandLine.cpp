@@ -82,10 +82,10 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, WriteInputs )
     } ) );
     SW_REQUIRE_TRUE( PackPatchBuilder::writeBuildRecord( oldFolder, "1", oldFolder.join( PackBuildRecord::kFileName ) ) );
 
-    string       privateKeyPem;
+    string       privateKeyPEM;
     NetPublicKey publicKey;
-    SW_REQUIRE_TRUE( pProvider->tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, privateKeyPem, publicKey ) );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( Util::kKeyFileName ), privateKeyPem ).has_value() );
+    SW_REQUIRE_TRUE( pProvider->tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, privateKeyPEM, publicKey ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( Util::kKeyFileName ), privateKeyPEM ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( Util::kPublicKeyXFileName ), HexUtil::encodeBytes( publicKey._x.data(), publicKey._x.size() ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( Util::kPublicKeyYFileName ), HexUtil::encodeBytes( publicKey._y.data(), publicKey._y.size() ) ).has_value() );
 }
@@ -140,9 +140,9 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( record._listEntry.size() ) );
 
     // 청크 목록도 같은 키로 서명해 도메인 기본 팩에 담는다. 서명 채널의 마운트는 서명한 목록만 받고, 바이트가 바뀌었거나 서명이 없는 목록은 거절한다.
-    string keyPem;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( root.join( Util::kKeyFileName ), keyPem ).has_value() );
-    const PackPatchSigner signer{ *pProvider, keyPem };
+    string keyPEM;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( root.join( Util::kKeyFileName ), keyPEM ).has_value() );
+    const PackPatchSigner signer{ *pProvider, keyPEM };
     const AbsolutePath    signedFolder = root.join( Util::kSignedFolder );
     const AbsolutePath    basePack     = signedFolder.join( "game" ).join( "game.pack" );
     PackChunkManifest     chunkManifest;

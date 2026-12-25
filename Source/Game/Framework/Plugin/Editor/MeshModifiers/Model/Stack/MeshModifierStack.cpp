@@ -19,7 +19,7 @@
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamEdit.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamUtil.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -442,17 +442,17 @@ namespace sw::editor
 
     bool MeshModifierStack::removeModifier( int32 index )
     {
-        return index >= 0 && MeshModifierParamEdit::removeItem( _listModifier, static_cast<size_t>( index ) );
+        return index >= 0 && MeshModifierParamUtil::removeItem( _listModifier, static_cast<size_t>( index ) );
     }
 
     bool MeshModifierStack::moveUp( int32 index )
     {
-        return index >= 0 && MeshModifierParamEdit::moveItemUp( _listModifier, static_cast<size_t>( index ) );
+        return index >= 0 && MeshModifierParamUtil::moveItemUp( _listModifier, static_cast<size_t>( index ) );
     }
 
     bool MeshModifierStack::moveDown( int32 index )
     {
-        return index >= 0 && MeshModifierParamEdit::moveItemDown( _listModifier, static_cast<size_t>( index ) );
+        return index >= 0 && MeshModifierParamUtil::moveItemDown( _listModifier, static_cast<size_t>( index ) );
     }
 
     void MeshModifierStack::clear()

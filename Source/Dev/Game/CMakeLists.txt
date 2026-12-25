@@ -23,5 +23,5 @@ sw_add_module_library(GameFrameworkDev
 	FOLDER "Source/Dev/Game"
 	SOURCES ${list_game_framework_dev_source}
 	LINK_PUBLIC GameFramework
-	LINK_PRIVATE EngineDev # 쿠킹 변환 · 렌더 기능 출처 등록(`Dev/Engine/World/Scene/SceneCookTransform.h`)
+	LINK_PRIVATE EngineDev # 쿠킹 변환 · 렌더 기능 출처 등록(`Dev/Engine/World/Scene/SceneCookProcessor.h`)
 )

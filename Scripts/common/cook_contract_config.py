@@ -59,7 +59,7 @@ class CookContractConfig:
 
     def __init__(self, contract_data: dict) -> None:
         self.list_backend: list[RHIBackendInfo] = [_make_backend(row) for row in contract_data["rhi_backends"]]
-        #: 빌드 타깃 → 그 타깃이 빼는 제외 묶음 이름(표 순서, 엔진 `AssetTypeDef::_excludeGroup`).
+        #: 빌드 타깃 → 그 타깃이 빼는 제외 묶음 이름(표 순서, 엔진 `AssetTypeDesc::_excludeGroup`).
         self.map_excluded_kind_by_target: dict[str, tuple[str, ...]] = {
             str(row["target"]): tuple(str(kind) for kind in row["kinds"]) for row in contract_data["target_excluded_asset_kinds"]
         }

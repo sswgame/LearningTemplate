@@ -2,7 +2,7 @@
  * @file GameMacro.h
  * @brief 스킬 · 아이템 사용 순서를 엮은 매크로와 그 실행기입니다. 자동 사냥의 스킬 우선순위 규칙도 같은 실행기의 `Priority` 방식으로 돕니다.
  * @details 메이플스토리 매크로(이름 붙은 스킬 묶음), 검은사막 · 디아블로의 스킬 프리셋(글로 옮겨 나누기)을 빌렸다. 실행기는 게임 · 씬을 모르고
- *          `IGameMacroActionSink` 로만 조건을 묻고 행동을 낸다.
+ *          `IGameMacroContext` 로만 조건을 묻고 행동을 낸다.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -22,10 +22,10 @@
 namespace sw
 {
     /** @brief 조건을 묻고 행동을 내는 쪽입니다(캐릭터 · 테스트 대역). */
-    class IGameMacroActionSink
+    class IGameMacroContext
     {
     public:
-        virtual ~IGameMacroActionSink() = default;
+        virtual ~IGameMacroContext() = default;
 
         /** @brief 체력 비율(0..1)입니다. 체력이 없는 주인은 빈 값입니다. */
         virtual optional<float32> getHealthRatio() const = 0;
@@ -73,7 +73,7 @@ namespace sw
         float32 _maxTargetDistance{ 0.0f }; ///< 대상이 이 거리 이하일 때만(근접 기술). 0 이면 끔
 
         /** @brief 체력 · 자원 · 대상 · 거리 조건이 모두 맞으면 true 입니다(쿨다운 · 비용은 `canPerform` 이 본다). 거리 조건은 대상을 요구합니다. */
-        bool isMet( const IGameMacroActionSink& sink ) const;
+        bool isMet( const IGameMacroContext& sink ) const;
     };
 
     /** @struct GameMacroPolicy @brief 게임이 매크로를 막거나 조이는 규칙입니다. */
@@ -156,11 +156,11 @@ namespace sw
         void start( const hashed_string& name );
         void stop();
         /** @brief @p macro(`_running` 의 내용)를 @p deltaTime 만큼 돌립니다. */
-        void advance( GameSeconds deltaTime, const GameMacro& macro, const GameMacroPolicy& policy, IGameMacroActionSink& sink );
+        void advance( GameSeconds deltaTime, const GameMacro& macro, const GameMacroPolicy& policy, IGameMacroContext& sink );
 
     private:
         /** @brief 단계 하나를 내 봅니다. 냈으면 지연을 걸고 true 입니다. */
-        bool tryStep( const GameMacroStep& step, const GameMacroPolicy& policy, IGameMacroActionSink& sink );
+        bool tryStep( const GameMacroStep& step, const GameMacroPolicy& policy, IGameMacroContext& sink );
         /** @brief 행동을 낸 뒤 끝 · 일시 정지를 정합니다. */
         void completeStep( const GameMacro& macro, const GameMacroPolicy& policy );
     };

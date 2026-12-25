@@ -19,7 +19,7 @@ namespace sw
 {
     namespace
     {
-        struct AudioMixerDescInternal
+        struct AudioMixerDefInternal
         {
             /** @brief 버스의 이펙트를 검사합니다. 알 수 없는 종류 · 겹치는 이름 · 모르는 파라미터를 알립니다. */
             static void validateEffects( const AudioBusDef& bus, ValidationContext& context )
@@ -100,7 +100,7 @@ namespace sw
         uint32 rootCount = 0;
         for ( size_t busIndex = 0; busIndex < _listBus.size(); ++busIndex )
         {
-            AudioMixerDescInternal::validateBus( *this, busIndex, context, rootCount );
+            AudioMixerDefInternal::validateBus( *this, busIndex, context, rootCount );
         }
         const optional<uint32> masterIndex = findBusIndex( hashed_string( AudioMixerDef::kBusMaster ) );
         if ( rootCount != 1 || masterIndex.has_value() == false )

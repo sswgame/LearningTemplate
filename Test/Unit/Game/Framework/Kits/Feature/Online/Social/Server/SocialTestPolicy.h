@@ -12,9 +12,9 @@ namespace sw::test
     {
         static constexpr Duration kWeek = Duration::fromMilliseconds( 604800000 ); ///< 7 일
 
-        static SocialLinkPolicy makeLinks()
+        static SocialLinkSettings makeLinks()
         {
-            SocialLinkPolicy policy;
+            SocialLinkSettings policy;
             policy._maxFriend   = 200;
             policy._maxIncoming = 100;
             policy._maxOutgoing = 100;
@@ -22,9 +22,9 @@ namespace sw::test
             return policy;
         }
 
-        static GuildPolicy makeGuild()
+        static GuildSettings makeGuild()
         {
-            GuildPolicy policy;
+            GuildSettings policy;
             policy._maxMember           = 100;
             policy._maxApplication      = 50;
             policy._maxStorageGrant     = 32;
@@ -37,10 +37,10 @@ namespace sw::test
             return policy;
         }
 
-        static GuildActivityPolicy makeActivity()
+        static GuildActivitySettings makeActivity()
         {
             constexpr Duration  kDay = Duration::fromDays( 1 );
-            GuildActivityPolicy policy;
+            GuildActivitySettings policy;
             policy._currency               = "cur.gold";
             policy._dailyDonationLimit     = 1000;
             policy._experiencePerCurrency  = 1;

@@ -168,8 +168,8 @@ namespace sw
         };
 
         LinkState& getOrCreateLink( const NetAddress& to );
-        /** @brief 지연 + 흔들림, 순서 뒤바꿈이면 그 지연을 더한 값입니다(음수일 수 있다 — 부르는 쪽이 0 으로 자른다). 뒤바꿨으면 @p outReordered 가 참이다. */
-        Duration drawDelayLocked( const NetEmulationConditions& conditions, bool& outReordered ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 지연 + 흔들림, 순서 뒤바꿈이면 그 지연을 더한 값입니다(음수일 수 있다 — 부르는 쪽이 0 으로 자른다). 뒤바꿨으면 @p outbReordered 가 참이다. */
+        Duration drawDelayLocked( const NetEmulationConditions& conditions, bool& outbReordered ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 잠금 안에서 부릅니다. 안쪽 전송에서 받은 것을 받는 쪽 조건으로 큐에 넣습니다. */
         void pullIncomingLocked() SW_REQUIRES_LOCK( _mutex );
 

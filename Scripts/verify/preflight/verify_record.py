@@ -12,7 +12,7 @@ Scripts/verify/preflight/verify_record.py
   바뀐 파일만 보는 갈래(tidy · changed)의 범위 기준도 이 기록에서 고른다(`find_scope_base`).
 - `build/Verify/ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`environment_setup/git_hooks.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지(또는
   이것의 후손이고 그 뒤 바뀐 파일이 모두 `_nonInputPaths` 인지) 본다 — 스킬을 읽었다는 표지(도구 정책 훅)가 아니라 진짜 통과 기록을 본다. `--dry-run` 은 아무것도 적지 않는다(preflight.sh).
-- 기록 JSON(stages · failed_tests)은 `update_record` 하나로 고친다(잠금 + 임시 파일 원자 교체). 깨진 파일은 `read_record` 가 까닭을 찍고 멈춘다.
+- 기록 JSON(stages · failed_tests)은 `_update_record` 하나로 고친다(잠금 + 임시 파일 원자 교체). 깨진 파일은 `_read_record` 가 까닭을 찍고 멈춘다.
 - `build/Verify/failed_tests.json`: 기록 칸(`changed` · `cpu.server` · `gpu-release` · `linux`) → {진 커밋 sha, 진 이름(`changed` 는 못 끝낸 몫을 고른 파일 경로)}.
   다음 실행이 같은 단계에서 이어 돈다(`find_resume_point`): 진 커밋이 그 단계의 범위 기준(마지막 통과 커밋)의 자손이고 이 커밋의 조상이면 진 이름과 진 커밋 뒤 바뀐 것만 돈다.
   소스가 바뀌어도 통과한 항목은 다시 돌지 않는다(사용자 결정 2026-11-30: 묶음마다 전체를 돌지 않는다, 바뀐 소스가 깨뜨린 통과 항목은 다음 묶음의 증분 빌드 · 단위가 드러낸다).
@@ -97,7 +97,7 @@ class VerifyFailure:
 
     def format_row(self) -> str:
         cells = (self.time, self.stage, self.item, self.backend or "-", self.kind, make_one_line(self.reason), self.log or "-", self.dump or "-", self.rerun or "-")
-        return "| " + " | ".join(make_table_cell(cell) for cell in cells) + " |"
+        return "| " + " | ".join(_make_table_cell(cell) for cell in cells) + " |"
 
 
 def make_one_line(text: str, limit: int = MAX_REASON_LENGTH) -> str:
@@ -105,13 +105,13 @@ def make_one_line(text: str, limit: int = MAX_REASON_LENGTH) -> str:
     return line if len(line) <= limit else line[: limit - 1] + "…"
 
 
-def make_table_cell(text: str) -> str:
+def _make_table_cell(text: str) -> str:
     """표 칸 하나. 줄바꿈은 빈칸으로 잇고 `|` 는 이스케이프한다. 줄바꿈이 남으면 표의 줄이 갈라진다. 로그 경로 · 재실행 명령은 통째로 써야 해 자르지 않는다."""
     return " ".join(text.splitlines()).replace("|", "\\|")
 
 
-def read_seen_count(path: Path) -> int:
-    """`failures --new` 가 지난번에 본 줄 수. 깨졌으면 그 파일과 까닭을 찍고 멈춘다(`read_record` 와 같다). 0 으로 읽으면 본 줄을 다시 새것으로 찍는다."""
+def _read_seen_count(path: Path) -> int:
+    """`failures --new` 가 지난번에 본 줄 수. 깨졌으면 그 파일과 까닭을 찍고 멈춘다(`_read_record` 와 같다). 0 으로 읽으면 본 줄을 다시 새것으로 찍는다."""
     if not path.is_file():
         return 0
     text = path.read_text(encoding="utf-8").strip()
@@ -153,7 +153,7 @@ def run_failures(project_root: Path, new_only: bool) -> int:
     main_tree = get_main_working_tree(project_root)
     list_failure = read_failures(main_tree)
     seen_path = main_tree / FAILURES_SEEN
-    seen = read_seen_count(seen_path) if new_only else 0
+    seen = _read_seen_count(seen_path) if new_only else 0
     list_shown = list_failure[seen:]
     for line in (*FAILURES_HEAD, *(failure.format_row() for failure in list_shown)) if list_shown else ():
         print(line)
@@ -192,7 +192,7 @@ def find_input_changes(list_changed: Iterable[str], list_prefix: Sequence[str]) 
     return [path for path in list_changed if not is_non_input(path, list_prefix)]
 
 
-def read_record(path: Path) -> dict:
+def _read_record(path: Path) -> dict:
     """기록 JSON 하나(없으면 빈 것). 깨졌으면 그 파일과 까닭을 찍고 멈춘다. 빈 기록으로 읽으면 건너뛰기 · 재실행 판정이 말없이 바뀐다."""
     if not path.is_file():
         return {}
@@ -202,17 +202,17 @@ def read_record(path: Path) -> dict:
         raise SystemExit(f"[VerifyRecord] {path} 가 깨졌다({error}) - 지우면 그 기록 없이 다시 돈다") from error
 
 
-def update_record(path: Path, change: Callable[[dict], None]) -> None:
+def _update_record(path: Path, change: Callable[[dict], None]) -> None:
     """기록 JSON 을 읽어 @p change 로 고치고 원자 교체로 쓴다. 뒤에서 도는 tidy 와 앞 단계가 같은 파일을 고치므로 읽기부터 쓰기까지 잠금 하나로 묶는다."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with lock_shared_file(path):
-        value = read_record(path)
+        value = _read_record(path)
         change(value)
         replace_text_atomically(path, json.dumps(value, indent=2, sort_keys=True) + "\n")
 
 
 def read_stages(main_tree: Path) -> dict[str, str]:
-    return read_record(main_tree / STAGES_FILE)
+    return _read_record(main_tree / STAGES_FILE)
 
 
 @functools.lru_cache(maxsize=None)
@@ -262,7 +262,7 @@ def find_scope_base(project_root: Path, sha: str, list_record: Sequence[str], fa
 
 
 def read_failed_tests(main_tree: Path) -> dict[str, dict]:
-    return read_record(main_tree / FAILED_TESTS_FILE)
+    return _read_record(main_tree / FAILED_TESTS_FILE)
 
 
 def list_resume_records(project_root: Path, sha: str, stage: str, floor: str) -> dict[str, tuple[str, tuple[str, ...]]]:
@@ -294,7 +294,7 @@ def write_failed_tests(project_root: Path, stage: str, sha: str, list_test: Sequ
         else:
             map_failure.pop(stage, None)
 
-    update_record(get_main_working_tree(project_root) / FAILED_TESTS_FILE, change)
+    _update_record(get_main_working_tree(project_root) / FAILED_TESTS_FILE, change)
     return ExitCode.PASSED
 
 
@@ -362,13 +362,13 @@ def run_skip(project_root: Path, stage: str, sha: str) -> int:
 
 
 def write_stage(project_root: Path, stage: str, sha: str) -> int:
-    update_record(get_main_working_tree(project_root) / STAGES_FILE, lambda map_stage: map_stage.__setitem__(stage, sha))
+    _update_record(get_main_working_tree(project_root) / STAGES_FILE, lambda map_stage: map_stage.__setitem__(stage, sha))
     return ExitCode.PASSED
 
 
 def clear_stage(project_root: Path, stage: str) -> int:
     """단계 통과 기록을 지운다 — 다시 돌기 시작한 하위 일(preflight_run `_is_step_covered`)이 지거나 끊겨도 옛 기록으로 건너뛰지 않게."""
-    update_record(get_main_working_tree(project_root) / STAGES_FILE, lambda map_stage: map_stage.pop(stage, None))
+    _update_record(get_main_working_tree(project_root) / STAGES_FILE, lambda map_stage: map_stage.pop(stage, None))
     return ExitCode.PASSED
 
 

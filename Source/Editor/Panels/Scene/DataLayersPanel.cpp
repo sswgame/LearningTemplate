@@ -7,7 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
@@ -64,7 +64,7 @@ namespace sw::editor
         }
 
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
-        const EditorTableScope    table       = EditorWidgets::beginHeaderTable( "##data_layers",
+        const ScopedEditorTable   table       = EditorWidgets::beginHeaderTable( "##data_layers",
                                                                                  { EditorTableColumn::stretch( "Layer", 1.0f ),
                                                                                    EditorTableColumn::stretch( "Shown", 0.4f ),
                                                                                    EditorTableColumn::stretch( "On at load", 0.4f ),
@@ -77,20 +77,20 @@ namespace sw::editor
         {
             for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
             {
-                const DataLayerRow& row = _viewState._listRow[static_cast<size_t>( rowIndex )];
-                const EditorIDScope idScope( row._name.c_str() );
+                const DataLayerRow&  row = _viewState._listRow[static_cast<size_t>( rowIndex )];
+                const ScopedEditorID idScope( row._name.c_str() );
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
                 ImGui::TextUnformatted( row._name.c_str() );
                 ImGui::TableSetColumnIndex( 1 );
                 bool bShown = row._bShown != SW_FALSE;
-                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##shown", &bShown } ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##shown", &bShown } ) )
                     _viewModel.setLayerShown( row._name, bShown );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataLayers", "ShownTip" ) );
-                EditorAutomationMarks::recordFormat( "dataLayers.shown.%#", row._name );
+                EditorAutomationTags::recordFormat( "dataLayers.shown.%#", row._name );
                 ImGui::TableSetColumnIndex( 2 );
                 bool bInitiallyActive = row._bInitiallyActive != SW_FALSE;
-                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##initial", &bInitiallyActive } ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##initial", &bInitiallyActive } ) )
                     _viewModel.setLayerInitiallyActive( row._name, bInitiallyActive );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataLayers", "InitialTip" ) );
                 ImGui::TableSetColumnIndex( 3 );

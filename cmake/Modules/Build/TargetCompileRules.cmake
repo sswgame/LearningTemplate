@@ -250,7 +250,7 @@ endfunction()
 # ------------------------------------------------------------------------------
 # sw_set_target_defs_header — 타깃 고유 정의(`SW_LOG_TAG` · 자기 키트의 내보내기 매크로)를 `-D` 대신 PCH 뒤에 강제 포함하는 헤더로 준다.
 #   PCH 를 나눠 쓰려면 명령줄 정의가 같아야 하므로 타깃마다 다른 값은 여기로 옮긴다. `Logger.h` 가 PCH 안에서 기본 `SW_LOG_TAG` 를 정의해
-#   두므로 `#undef` 로 덮는다. 인자: LOG_TAG, REGISTRAR_MODULE(등록자의 런타임 모듈 이름 `SW_REGISTRAR_MODULE` — 필수),
+#   두므로 `#undef` 로 덮는다. 인자: LOG_TAG, REGISTRAR_MODULE(등록자의 런타임 모듈 이름 `SW_GAME_REGISTRAR_MODULE` — 필수),
 #   EXPORT_API(이 타깃이 내보내는 매크로 — 명령줄의 가져오기 값을 `#undef` 하고 내보내기 값으로 다시 정의한다).
 #   PCH 안의 헤더가 읽는 정의는 여기서 바꿀 수 없다(PCH 를 만들 때 이미 정해졌다). 그래서 `SW_KIT_API` 를 쓰는 키트 헤더도 PCH 밖이다.
 # ------------------------------------------------------------------------------
@@ -259,7 +259,7 @@ function(sw_set_target_defs_header TARGET_NAME)
 	if(NOT ARG_REGISTRAR_MODULE)
 		sw_log(Build FATAL_ERROR "sw_set_target_defs_header(${TARGET_NAME}): REGISTRAR_MODULE <런타임 모듈 이름> 이 없다")
 	endif()
-	set(content "// ${TARGET_NAME}: per-target definitions (generated)\n#pragma once\n#undef SW_LOG_TAG\n#define SW_LOG_TAG \"${ARG_LOG_TAG}\"\n#define SW_REGISTRAR_MODULE \"${ARG_REGISTRAR_MODULE}\"\n")
+	set(content "// ${TARGET_NAME}: per-target definitions (generated)\n#pragma once\n#undef SW_LOG_TAG\n#define SW_LOG_TAG \"${ARG_LOG_TAG}\"\n#define SW_GAME_REGISTRAR_MODULE \"${ARG_REGISTRAR_MODULE}\"\n")
 
 	sw_get_dll_api_definitions(list_export_definition EXPORT ${ARG_EXPORT_API})
 	foreach(export_definition IN LISTS list_export_definition)
@@ -277,7 +277,7 @@ function(sw_set_target_defs_header TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# sw_set_target_identity — PCH 를 혼자 짓는 타깃의 로그 태그(`SW_LOG_TAG`)와 등록자 모듈 이름(`SW_REGISTRAR_MODULE`)을 명령줄 정의로 준다.
+# sw_set_target_identity — PCH 를 혼자 짓는 타깃의 로그 태그(`SW_LOG_TAG`)와 등록자 모듈 이름(`SW_GAME_REGISTRAR_MODULE`)을 명령줄 정의로 준다.
 #   MODULE 은 그 오브젝트가 들어가는 런타임 이미지 이름이고 없으면 타깃 이름이다. LOG_TAG 가 없으면 MODULE 과 같다.
 #   PCH 를 나눠 쓰는 타깃(키트 · 게임)은 `sw_set_target_defs_header` 나 공유 PCH 소유자 정의가 같은 두 값을 준다.
 # ------------------------------------------------------------------------------
@@ -289,7 +289,7 @@ function(sw_set_target_identity TARGET_NAME)
 	if(NOT ARG_LOG_TAG)
 		set(ARG_LOG_TAG "${ARG_MODULE}")
 	endif()
-	target_compile_definitions(${TARGET_NAME} PRIVATE "SW_LOG_TAG=\"${ARG_LOG_TAG}\"" "SW_REGISTRAR_MODULE=\"${ARG_MODULE}\"")
+	target_compile_definitions(${TARGET_NAME} PRIVATE "SW_LOG_TAG=\"${ARG_LOG_TAG}\"" "SW_GAME_REGISTRAR_MODULE=\"${ARG_MODULE}\"")
 endfunction()
 
 # ------------------------------------------------------------------------------

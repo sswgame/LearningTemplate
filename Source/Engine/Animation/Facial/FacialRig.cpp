@@ -18,7 +18,7 @@ namespace sw
     namespace
     {
         /** @brief 포즈 이름이 모두 비지 않았고 겹치지 않는지 봅니다. 어긋난 줄마다 오류를 남깁니다. */
-        bool hasUniquePoseNames( const vector<FacialPose>& listPose, const utf8* pListName, string_view sourceLabel )
+        bool validatePoseNames( const vector<FacialPose>& listPose, const utf8* pListName, string_view sourceLabel )
         {
             bool                         bValid = true;
             unordered_set<hashed_string> uniqueSeen;
@@ -40,14 +40,14 @@ namespace sw
         // 영 벡터를 정규화하지 않도록 검사가 먼저다.
         if ( validateFile( sourceLabel ) == false )
             return false;
-        _gaze._forwardAxis = _gaze._forwardAxis.normalize();
+        _gaze._forwardAxis = _gaze._forwardAxis.normalized();
         return true;
     }
 
     bool FacialRig::validateFile( string_view sourceLabel ) const
     {
-        bool bValid = hasUniquePoseNames( _listExpression, "_listExpression", sourceLabel );
-        if ( hasUniquePoseNames( _listViseme, "_listViseme", sourceLabel ) == false )
+        bool bValid = validatePoseNames( _listExpression, "_listExpression", sourceLabel );
+        if ( validatePoseNames( _listViseme, "_listViseme", sourceLabel ) == false )
             bValid = false;
         const bool bInvalidBlinkSettings = _blink._minInterval <= Duration::zero() || _blink._maxInterval < _blink._minInterval || _blink._duration <= Duration::zero();
         if ( bInvalidBlinkSettings )

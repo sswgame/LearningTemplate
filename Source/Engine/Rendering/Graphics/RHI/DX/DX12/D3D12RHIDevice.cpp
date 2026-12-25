@@ -159,8 +159,8 @@ namespace sw
 
     static_assert( RHITrackedSubresourceState<D3D12_RESOURCE_STATES>::kWholeResource == D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES, "the whole-resource index must be the D3D12 all-subresources value" );
 
-    void D3D12RHIDevice::recordTextureStateDetour( ID3D12GraphicsCommandList* pList, RHITextureHandle texture, ID3D12Resource* pResource, D3D12_RESOURCE_STATES detourState,
-                                                   bool bLeave )
+    void D3D12RHIDevice::recordTemporaryStateTransition( ID3D12GraphicsCommandList* pList, RHITextureHandle texture, ID3D12Resource* pResource, D3D12_RESOURCE_STATES detourState,
+                                                         bool bLeave )
     {
         // 전송 리스트의 복사는 추적 상태에서 잠시 @p detourState 로 갔다가 같은 상태로 돌아온다 — 추적 값은 바꾸지 않는다. 서브리소스마다 상태가 갈라졌으면
         // 서브리소스마다 배리어를 낸다(R-10). 추적하지 않는 텍스처는 COMMON 에서 출발한다.
@@ -174,7 +174,7 @@ namespace sw
             if ( tracked == detourState )
                 return;
             // kWholeResource 는 D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES 와 같은 값이다
-            const D3D12_RESOURCE_BARRIER barrier = D3D12RHIResourcePreset::transitionBarrier( pResource, bLeave ? tracked : detourState, bLeave ? detourState : tracked, subresource );
+            const D3D12_RESOURCE_BARRIER barrier = D3D12RHIResourcePreset::makeTransitionBarrier( pResource, bLeave ? tracked : detourState, bLeave ? detourState : tracked, subresource );
             pList->ResourceBarrier( 1, &barrier );
         };
         const TextureRecord* const pRecord = _gpuTextures.find( texture );
@@ -519,7 +519,7 @@ namespace sw
     bool D3D12RHIDevice::createMappedUploadBuffer( uint64 sizeBytes, const utf16* pName, Microsoft::WRL::ComPtr<ID3D12Resource>& outBuffer, void*& pOutMapped )
     {
         pOutMapped = nullptr;
-        if ( createResource( D3D12_HEAP_TYPE_UPLOAD, D3D12RHIResourcePreset::bufferDesc( sizeBytes ), D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, pName, outBuffer ) == false )
+        if ( createResource( D3D12_HEAP_TYPE_UPLOAD, D3D12RHIResourcePreset::makeBufferDesc( sizeBytes ), D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, pName, outBuffer ) == false )
             return false;
 
         if ( isHrSuccess( outBuffer->Map( 0, nullptr, &pOutMapped ), "ID3D12Resource::Map (mapped upload buffer)" ) == false || pOutMapped == nullptr )
@@ -534,7 +534,7 @@ namespace sw
     bool D3D12RHIDevice::createMappedReadbackBuffer( uint64 sizeBytes, const utf16* pName, Microsoft::WRL::ComPtr<ID3D12Resource>& outBuffer, void*& pOutMapped )
     {
         pOutMapped = nullptr;
-        if ( createResource( D3D12_HEAP_TYPE_READBACK, D3D12RHIResourcePreset::bufferDesc( sizeBytes ), D3D12_RESOURCE_STATE_COPY_DEST, nullptr, pName, outBuffer ) == false )
+        if ( createResource( D3D12_HEAP_TYPE_READBACK, D3D12RHIResourcePreset::makeBufferDesc( sizeBytes ), D3D12_RESOURCE_STATE_COPY_DEST, nullptr, pName, outBuffer ) == false )
             return false;
 
         // CPU 접근 힙은 영속 매핑할 수 있다(ID3D12Resource::Map 비고 — https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12resource-map). 가져가기가 읽기 범위로 다시 Map 해 CPU 캐시를 무효화한다.
@@ -931,7 +931,7 @@ namespace sw
         _copyFenceValue.store( 0, std::memory_order_relaxed );
         _copyWaitedValue.store( 0, std::memory_order_relaxed );
 
-        _swapChain.setBarrierWatcher( this );
+        _swapChain.setBarrierValidator( this );
         if ( _swapChain.initialize( factory.Get(), _commandQueue.Get(), desc ) == false )
             return false;
         markInitPhase( "swapchain" );
@@ -1065,7 +1065,7 @@ namespace sw
         if ( isGPUBreadcrumbsEnabled() == false || _device == nullptr )
             return;
         // 큐마다 읽기 힙(CPU 가 읽는 시스템 메모리) uint32 둘 — [0] 시작 표지 · [1] 끝 표지. GPU 가 소실 중에 쓴 값이 소실 뒤에도 CPU 에서 읽힌다. 읽기 힙 버퍼의 상태는 COPY_DEST 로 고정이다.
-        const D3D12_RESOURCE_DESC bufferDesc = D3D12RHIResourcePreset::bufferDesc( sizeof( uint32 ) * kBreadcrumbSlotCount );
+        const D3D12_RESOURCE_DESC bufferDesc = D3D12RHIResourcePreset::makeBufferDesc( sizeof( uint32 ) * kBreadcrumbSlotCount );
         for ( BreadcrumbTrack& track : _arrBreadcrumb )
         {
             if ( createResource( D3D12_HEAP_TYPE_READBACK, bufferDesc, D3D12_RESOURCE_STATE_COPY_DEST, nullptr, L"Breadcrumbs", track._buffer ) == false )
@@ -1109,7 +1109,7 @@ namespace sw
 
     namespace
     {
-        struct D3D12PipelineLibraryInternal
+        struct D3D12RHIDeviceInternal
         {
             static constexpr uint32 kNameLength = 17; ///< 16 진 16 자리와 끝 0
 
@@ -1185,8 +1185,8 @@ namespace sw
              * @brief 라이브러리에서 @p pName 으로 꺼내고(@p load), 없으면 새로 만들어(@p create) 라이브러리에 넣습니다. 그래픽스 · 컴퓨트가 같이 쓴다.
              * @details 꺼내기만 락 안이다. 같은 이름을 다른 스레드가 먼저 넣었으면 StorePipeline 이 E_INVALIDARG 인데 같은 파이프라인이라 버린다.
              */
-            template <class LoadFn, class CreateFn>
-            static HRESULT loadOrCreate( ID3D12PipelineLibrary& library, mutex& libraryMutex, const utf16* pName, Microsoft::WRL::ComPtr<ID3D12PipelineState>& outPSO, LoadFn&& load, CreateFn&& create )
+            template <class LoadFunction, class CreateFunction>
+            static HRESULT loadOrCreate( ID3D12PipelineLibrary& library, mutex& libraryMutex, const utf16* pName, Microsoft::WRL::ComPtr<ID3D12PipelineState>& outPSO, LoadFunction&& load, CreateFunction&& create )
             {
                 {
                     ScopedLock<mutex> lock{ libraryMutex };
@@ -1259,9 +1259,9 @@ namespace sw
     {
         if ( _pipelineLibrary == nullptr )
             return _device->CreateGraphicsPipelineState( &desc, IID_PPV_ARGS( outPSO.GetAddressOf() ) );
-        utf16 arrName[D3D12PipelineLibraryInternal::kNameLength]{};
-        D3D12PipelineLibraryInternal::makeName( D3D12PipelineLibraryInternal::computeHash( desc, _rootSignatureHash ), arrName );
-        return D3D12PipelineLibraryInternal::loadOrCreate(
+        utf16 arrName[D3D12RHIDeviceInternal::kNameLength]{};
+        D3D12RHIDeviceInternal::makeName( D3D12RHIDeviceInternal::computeHash( desc, _rootSignatureHash ), arrName );
+        return D3D12RHIDeviceInternal::loadOrCreate(
             *_pipelineLibrary.Get(), _pipelineLibraryMutex, arrName, outPSO,
             [this, &desc]( const utf16* pName, ID3D12PipelineState** ppPSO )
         { return _pipelineLibrary->LoadGraphicsPipeline( pName, &desc, IID_PPV_ARGS( ppPSO ) ); },
@@ -1273,12 +1273,12 @@ namespace sw
     {
         if ( _pipelineLibrary == nullptr )
             return _device->CreateComputePipelineState( &desc, IID_PPV_ARGS( outPSO.GetAddressOf() ) );
-        utf16  arrName[D3D12PipelineLibraryInternal::kNameLength]{};
+        utf16  arrName[D3D12RHIDeviceInternal::kNameLength]{};
         Hasher computeHasher;
         computeHasher.add( _rootSignatureHash );
-        D3D12PipelineLibraryInternal::appendShader( computeHasher, desc.CS );
-        D3D12PipelineLibraryInternal::makeName( computeHasher.finish(), arrName );
-        return D3D12PipelineLibraryInternal::loadOrCreate(
+        D3D12RHIDeviceInternal::appendShader( computeHasher, desc.CS );
+        D3D12RHIDeviceInternal::makeName( computeHasher.finish(), arrName );
+        return D3D12RHIDeviceInternal::loadOrCreate(
             *_pipelineLibrary.Get(), _pipelineLibraryMutex, arrName, outPSO,
             [this, &desc]( const utf16* pName, ID3D12PipelineState** ppPSO )
         { return _pipelineLibrary->LoadComputePipeline( pName, &desc, IID_PPV_ARGS( ppPSO ) ); },
@@ -1409,7 +1409,7 @@ namespace sw
         unique_ptr<D3D12RHISwapChain> pSwapChain = make_unique<D3D12RHISwapChain>();
         pSwapChain->attachRenderThread( _renderThreadID.load( std::memory_order_acquire ) );
         ScopedThreadRoleBorrow borrow{ pSwapChain->getRenderThreadRole() };
-        pSwapChain->setBarrierWatcher( this );
+        pSwapChain->setBarrierValidator( this );
         const bool bCreated = pSwapChain->initialize( factory.Get(), _commandQueue.Get(), windowDesc ) && pSwapChain->isValid() && pSwapChain->createOwnedRTVHeap( _device.Get() );
         if ( bCreated == false )
             return nullptr;
@@ -2059,7 +2059,7 @@ namespace sw
             return;
 
         // 읽기 전용 버퍼 하나에 링 전체 분량을 담는다. 슬롯마다 구간이 겹치지 않는다.
-        const D3D12_RESOURCE_DESC bufferDesc = D3D12RHIResourcePreset::bufferDesc( sizeof( uint64 ) * heapDesc.Count );
+        const D3D12_RESOURCE_DESC bufferDesc = D3D12RHIResourcePreset::makeBufferDesc( sizeof( uint64 ) * heapDesc.Count );
         if ( createResource( D3D12_HEAP_TYPE_READBACK, bufferDesc, D3D12_RESOURCE_STATE_COPY_DEST, nullptr, L"TimestampReadback", _timestampReadback ) == false )
         {
             _timestampHeap.Reset();
@@ -2152,9 +2152,9 @@ namespace sw
         _timestampReadback->Unmap( 0, &emptyRange );
     }
 
-    void D3D12RHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
+    void D3D12RHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const
     {
-        _bindless.collectOccupancy( out );
+        _bindless.collectOccupancy( outValue );
     }
 
     void D3D12RHIDevice::beginFrameInternal()
@@ -2209,7 +2209,7 @@ namespace sw
 
     // 길이를 나누지 않는다: 닫기 · 타임스탬프 해석 · 제출 · 펜스 · Present 의 프레임 끝 순서가 곧 뜻이고,
     // 업로드 리스트를 프레임 리스트 앞에 끼우는 규칙이 한곳에 있어야 한다.
-    void D3D12RHIDevice::endFrameInternal( bool vsync, bool bPresent )
+    void D3D12RHIDevice::endFrameInternal( bool bVsync, bool bPresent )
     {
         // 열린 렌더 패스는 공용 `IRHIDevice::endFrame` 이 이미 닫았다(아래 Present 전이 · 타임스탬프 Resolve 는 패스 밖의 일이다).
         if ( bPresent )
@@ -2303,11 +2303,11 @@ namespace sw
             HRESULT presentHr = S_OK;
             {
                 SW_PROFILE_SCOPE( "RT.Present.present" );
-                presentHr = _swapChain.present( vsync );
+                presentHr = _swapChain.present( bVsync );
                 // 이 프레임에 그린 다른 창도 같은 제출 뒤에 표시한다(Godot 의 execute_and_present 가 여러 스왑체인을 함께 내는 자리).
                 for ( D3D12RHISwapChain* pWindow : _windowSwapChains.getFrameList() )
                 {
-                    const HRESULT windowHr = pWindow->present( vsync );
+                    const HRESULT windowHr = pWindow->present( bVsync );
                     if ( FAILED( windowHr ) )
                         SW_LOG_ERROR_ONCE_ID( "D3D12.WindowPresentFailedHr", "Present of a window swap chain failed hr=%#", static_cast<uint32>( windowHr ) );
                     pWindow->markPresented();
@@ -2384,7 +2384,7 @@ namespace sw
             return;
         // 칸 밖 쓰기는 자르지 않고 거절한다(Vulkan 과 같은 검사). 잘라 쓰면 상수 일부만 갱신된 채 그려진다.
         uint64 writeOffset{ 0 };
-        if ( RHIConstantBufferMirror::tryFindSlotWriteOffset( pRecord->_constantAlignedSize, slot, offset, size, BufferRecord::findConstantRingBytes( pRecord->_constantAlignedSize ), writeOffset ) == false )
+        if ( RHIConstantBufferMirror::tryGetSlotWriteOffset( pRecord->_constantAlignedSize, slot, offset, size, BufferRecord::computeConstantRingBytes( pRecord->_constantAlignedSize ), writeOffset ) == false )
         {
             SW_LOG_ERROR_ID( "D3D12RHIDevice.ConstantSlotWriteOutside", "Constant buffer write outside its ring slot (slot %#, offset %#, %# bytes, slot %# bytes)", slot, offset, size,
                              pRecord->_constantAlignedSize );
@@ -2572,7 +2572,7 @@ namespace sw
             return nullptr;
         // 락이 없다 — 표는 크기가 고정이고 `_registry` 를 acquire 로 본 뒤에만 값을 읽는다(`RHIBindlessReadSlot`).
         const RHIBindlessReadSlot& slot = _arrBindlessReadSlot.get()[index];
-        return slot.isIn( bUAV ? RHIBindlessReadRegistry::UnorderedAccess : RHIBindlessReadRegistry::ShaderResource ) ? &slot : nullptr;
+        return slot.isLiveIn( bUAV ? RHIBindlessReadRegistry::UnorderedAccess : RHIBindlessReadRegistry::ShaderResource ) ? &slot : nullptr;
     }
 
     void D3D12RHIDevice::retireBindlessReadSlot( RHIDescriptorIndex index )
@@ -2595,8 +2595,8 @@ namespace sw
             SW_LOG_ERROR_ID( "D3D12.D3D12BackendNeedsStaging", "The D3D12 backend needs staging and readback ring capacities (_rhi._stagingRingMegabytes · _rhi._readbackRingMegabytes must be positive)" );
             return false;
         }
-        return createStagingRing( _uploadRing, D3D12_HEAP_TYPE_UPLOAD, desc._stagingRingBytes, desc._stagingSoloMaxBytes ) &&
-               createStagingRing( _readbackRing, D3D12_HEAP_TYPE_READBACK, desc._readbackRingBytes, desc._stagingSoloMaxBytes );
+        return createStagingRing( _uploadRing, D3D12_HEAP_TYPE_UPLOAD, desc._stagingRingBytes, desc._stagingDedicatedMaxBytes ) &&
+               createStagingRing( _readbackRing, D3D12_HEAP_TYPE_READBACK, desc._readbackRingBytes, desc._stagingDedicatedMaxBytes );
     }
 
     void D3D12RHIDevice::shutdownTransfers()
@@ -2671,14 +2671,14 @@ namespace sw
 
     void D3D12RHIDevice::destroyIdleSoloBuffer( D3D12StagingRing& ring )
     {
-        ring.destroyIdleSolo( _transferSerials, [this]( D3D12StagingBuffer& rBuffer )
+        ring.destroyIdleDedicated( _transferSerials, [this]( D3D12StagingBuffer& rBuffer )
         { destroyMappedStagingBuffer( rBuffer ); } );
     }
 
     bool D3D12RHIDevice::beginTransferJob( D3D12TransferJob& outJob, D3D12_COMMAND_LIST_TYPE type )
     {
         outJob = D3D12TransferJob{};
-        if ( _transferJobPool.tryTake( type == D3D12_COMMAND_LIST_TYPE_COPY, outJob ) == false )
+        if ( _transferJobPool.tryAcquire( type == D3D12_COMMAND_LIST_TYPE_COPY, outJob ) == false )
         {
             // 새 리스트는 열린 채로 만들어진다 — 바로 기록한다.
             outJob._type              = type;
@@ -2762,7 +2762,7 @@ namespace sw
     {
         job._fenceValue       = 0;
         const bool bCopyQueue = job._type == D3D12_COMMAND_LIST_TYPE_COPY;
-        _transferJobPool.give( bCopyQueue, std::move( job ) );
+        _transferJobPool.release( bCopyQueue, std::move( job ) );
     }
 
     bool D3D12RHIDevice::shouldUploadOnCopyQueue( RHITextureHandle texture )

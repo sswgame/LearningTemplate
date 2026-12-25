@@ -431,10 +431,10 @@ SW_TEST_CASE( PackListBytesTest, BuildRecordRoundTripsAndRefusesBadValues )
     SW_EXPECT_TRUE( rewritten == bytes );
 
     PackBuildRecord none;
-    none._patching = PackPatching::None;
+    none._patching = PackPatchKind::None;
     none.makeBytes( bytes );
     SW_REQUIRE_TRUE( read.readFromBytes( bytes.data(), bytes.size(), "none" ) );
-    SW_EXPECT_TRUE( read._patching == PackPatching::None && read._build.empty() && read._listEntry.empty() );
+    SW_EXPECT_TRUE( read._patching == PackPatchKind::None && read._build.empty() && read._listEntry.empty() );
 
     bytes.back() = 7; // `None` 기록의 마지막 바이트가 패치 방식이다
     SW_EXPECT_LOG( "PackPatch.PackBuildRecordPatching" );
@@ -451,7 +451,7 @@ SW_TEST_CASE( PackListBytesTest, BuildRecordRoundTripsAndRefusesBadValues )
     twice.makeBytes( bytes );
     SW_EXPECT_LOG( "PackPatch.PackBuildRecordLists" );
     SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "twice" ) );
-    SW_EXPECT_TRUE( read._patching == PackPatching::None );
+    SW_EXPECT_TRUE( read._patching == PackPatchKind::None );
 }
 
 SW_TEST_FILE_END()

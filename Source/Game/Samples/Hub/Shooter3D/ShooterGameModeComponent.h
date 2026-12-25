@@ -214,7 +214,7 @@ namespace sw
         /** @brief 바닥 시각 @p fromSeconds 에서 @p toSeconds 까지의 걸음을 냅니다. 차례가 곧 바닥 번호다(서버 · 클라이언트가 같다). */
         void computeFloorSteps( float64 fromSeconds, float64 toSeconds, vector<ShooterFloorStep>& outListFloor ) const;
         /** @brief 바닥 @p floorNumber(1 부터)의 그 시각 자세(절대)입니다. 없거나 사라졌으면 false 입니다. */
-        [[nodiscard]] bool              computeFloorPose( uint8 floorNumber, float64 seconds, float3& outPosition, float32& outYaw ) const;
+        [[nodiscard]] bool              tryComputeFloorPose( uint8 floorNumber, float64 seconds, float3& outPosition, float32& outYaw ) const;
         const vector<ShooterEnemyView>& getEnemyViews() const { return _listEnemyView; }
         /**
          * @brief 산 적을 조준 후보로 냅니다(자동 플레이 AI · 조준 보조). 자리는 키의 @p heightFraction 높이(절대), id 는 적 오브젝트 핸들 값입니다.
@@ -266,7 +266,7 @@ namespace sw
         void serializeGameState( StateIO& io ) override;
 
     private:
-        // 디렉터가 세우는 종류마다 짝 열쇠의 위 32 비트를 나눈다(`DerivedKey::make`).
+        // 디렉터가 세우는 종류마다 짝 열쇠의 위 32 비트를 나눈다(`SpawnedChildKey::make`).
         static constexpr uint32 kAutoPlaySpawnKind = 0; ///< 자동 플레이 조종자(한 번에 하나)
         static constexpr uint32 kEnemySpawnKind    = 1; ///< 적(아래는 복제 엔티티 번호, 늘기만 한다)
 

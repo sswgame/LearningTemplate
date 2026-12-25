@@ -51,7 +51,7 @@ class Reach:
     list_scenario: tuple[str, ...]
 
 
-def strip_comments(text: str) -> str:
+def _strip_comments(text: str) -> str:
     return COMMENT.sub(" ", text)
 
 
@@ -83,7 +83,7 @@ def resolve_token(token: str, set_content: frozenset[str] | set[str], list_impor
 
 def collect_references(path: str, text: str, set_content: frozenset[str] | set[str], map_guid: Mapping[str, str], list_imported: Sequence[ImportedFolder]) -> set[str]:
     """글 파일 하나가 가리키는 Content 파일들."""
-    plain = strip_comments(text)
+    plain = _strip_comments(text)
     set_reference = {resolved for token in PATH_TOKEN.findall(plain) if (resolved := resolve_token(token, set_content, list_imported)) is not None}
     set_reference |= {map_guid[guid] for guid in GUID_TOKEN.findall(plain) if guid in map_guid}
     if path.endswith((".hlsl", ".hlsli")):
@@ -154,7 +154,7 @@ def find_source_reach(map_source: Mapping[str, str], map_scenario_text: Mapping[
     """바뀐 소스(경로 → 글)마다 그 파일이 정의한 감시 값 · 단계 · 로그 id 를 쓰는 시나리오."""
     map_use: dict[tuple[str, str], set[str]] = {}
     for scenario, text in map_scenario_text.items():
-        plain = strip_comments(text)
+        plain = _strip_comments(text)
         for kind, pattern in (("watch", SCENARIO_WATCH_USE), ("step", STEP_USE), ("log", LOG_USE)):
             for name in pattern.findall(plain):
                 map_use.setdefault((kind, name), set()).add(scenario)
@@ -169,7 +169,7 @@ def find_source_reach(map_source: Mapping[str, str], map_scenario_text: Mapping[
     return list_reach
 
 
-def sample(list_item: Sequence[str], limit: int) -> list[str]:
+def _sample(list_item: Sequence[str], limit: int) -> list[str]:
     """고르게 뽑은 @p limit 개(모자라면 전부) — 같은 입력이면 늘 같다."""
     if len(list_item) <= limit:
         return list(list_item)
@@ -182,7 +182,7 @@ def select_reached(list_reach: Sequence[Reach], set_selected: set[str], per_file
     list_line: list[str] = []
     for reach in sorted(list_reach, key=lambda reach: (len(reach.list_scenario), reach.path)):   # 좁게 닿는 파일부터 — 상한에 걸려도 그 파일의 시나리오가 남는다
         list_rest = [scenario for scenario in reach.list_scenario if scenario not in set_selected]
-        list_picked = sample(list_rest, per_file)
+        list_picked = _sample(list_rest, per_file)
         if len(list_picked) < len(list_rest):
             list_line.append(f"{reach.path} → 시나리오 {len(list_rest)} 개 가운데 {len(list_picked)} 개(나머지는 gpu-release)")
         for scenario in list_picked:

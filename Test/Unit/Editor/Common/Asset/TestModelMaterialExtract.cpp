@@ -94,7 +94,7 @@ SW_TEST_CASE( ModelMaterialExtractTest, ExtractWritesHandMaterialsAndRemap )
     using Util = ModelMaterialExtractTestUtil;
     const Util::ScratchModel model{ "extractmat" };
     SW_REQUIRE_TRUE( FileUtil::writeFile( model._sourcePath, "glb" ).has_value() );
-    SW_REQUIRE_TRUE( AssetMeta::saveBeside( model._sourcePath, AssetGUID::create() ) );
+    SW_REQUIRE_TRUE( AssetMeta::saveSidecar( model._sourcePath, AssetGUID::create() ) );
     SW_REQUIRE_TRUE( model.writeSlot( "body", "0.5" ) );
 
     const expected<vector<ModelMaterialSlot>> before = ModelMaterialExtract::collectSlots( model._sourcePath );
@@ -149,7 +149,7 @@ SW_TEST_CASE( ModelMaterialExtractTest, RemappedSlotsAreSkippedAndTakenTargetsRe
     AssetMaterialRemap remap;
     remap._slot     = "body";
     remap._material = AssetIndex::makeReferenceText( AssetGUID::create() );
-    SW_REQUIRE_TRUE( AssetMeta::saveBeside( model._sourcePath, AssetGUID::create(), {}, { remap } ) );
+    SW_REQUIRE_TRUE( AssetMeta::saveSidecar( model._sourcePath, AssetGUID::create(), {}, { remap } ) );
     SW_REQUIRE_TRUE( model.writeSlot( "body", "0.5" ) );
     SW_REQUIRE_TRUE( model.writeSlot( "trim", "0.25" ) );
     SW_REQUIRE_TRUE( model.writeSlot( "metal", "0.75" ) );

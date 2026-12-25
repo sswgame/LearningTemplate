@@ -27,36 +27,36 @@ namespace sw
         struct BehaviorTreeInternal
         {
             /** @brief 값이 없으면 NaN 이라 어떤 비교도 참이 아니다 — 없는 키를 0 으로 보지 않는다(있는지는 `hasBlackboard` 로 묻는다). */
-            static float64 readBlackboard( const GameplayContext& context, const ConditionNameArgument& args )
+            static float64 readBlackboard( const GameplayContext& context, const ConditionNameParams& args )
             {
-                const Blackboard*      pBlackboard = context.find<BlackboardSlot>();
+                const Blackboard*      pBlackboard = context.find<BlackboardContextKey>();
                 const BlackboardValue* pValue      = pBlackboard != nullptr ? pBlackboard->findValue( args._name ) : nullptr;
                 const bool             bSet        = pValue != nullptr && pValue->isSet();
                 return bSet ? static_cast<float64>( pValue->computeNumeric() ) : std::numeric_limits<float64>::quiet_NaN();
             }
 
-            static bool hasBlackboard( const GameplayContext& context, const ConditionNameArgument& args )
+            static bool hasBlackboard( const GameplayContext& context, const ConditionNameParams& args )
             {
-                const Blackboard*      pBlackboard = context.find<BlackboardSlot>();
+                const Blackboard*      pBlackboard = context.find<BlackboardContextKey>();
                 const BlackboardValue* pValue      = pBlackboard != nullptr ? pBlackboard->findValue( args._name ) : nullptr;
                 return pValue != nullptr && pValue->isSet();
             }
 
             static ActionResult runSetBlackboard( ActionContext& context, const BlackboardSetParams& params )
             {
-                Blackboard* pBlackboard = context._world.find<BlackboardWriteSlot>();
+                Blackboard* pBlackboard = context._world.find<BlackboardWriteContextKey>();
                 return pBlackboard != nullptr && pBlackboard->setNumberByName( params._key, params._value ) ? ActionResult::Succeeded : ActionResult::Failed;
             }
 
             static ActionResult runClearBlackboard( ActionContext& context, const BlackboardClearParams& params )
             {
-                Blackboard* pBlackboard = context._world.find<BlackboardWriteSlot>();
+                Blackboard* pBlackboard = context._world.find<BlackboardWriteContextKey>();
                 return pBlackboard != nullptr && pBlackboard->clearByName( params._key ) ? ActionResult::Succeeded : ActionResult::Failed;
             }
 
             static ActionResult runAddBlackboard( ActionContext& context, const BlackboardAddParams& params )
             {
-                Blackboard*            pBlackboard = context._world.find<BlackboardWriteSlot>();
+                Blackboard*            pBlackboard = context._world.find<BlackboardWriteContextKey>();
                 const BlackboardValue* pCurrent    = pBlackboard != nullptr ? pBlackboard->findValue( params._key ) : nullptr;
                 if ( pCurrent == nullptr || pCurrent->_type == BlackboardValueKind::None )
                     return ActionResult::Failed;
@@ -65,7 +65,7 @@ namespace sw
 
             static ActionResult runCopyBlackboard( ActionContext& context, const BlackboardCopyParams& params )
             {
-                Blackboard* pBlackboard = context._world.find<BlackboardWriteSlot>();
+                Blackboard* pBlackboard = context._world.find<BlackboardWriteContextKey>();
                 return pBlackboard != nullptr && pBlackboard->copyByName( params._from, params._to ) ? ActionResult::Succeeded : ActionResult::Failed;
             }
 
@@ -113,16 +113,16 @@ namespace sw
                     const hashed_string&      name  = field._pRead( pParams );
                     switch ( field._need )
                     {
-                        case BlackboardKeyNeed::Any:
+                        case BlackboardKeyRequirement::Any:
                             bValid = validateKey( blackboard, name, BlackboardValueKind::None, treeName ) && bValid;
                             break;
-                        case BlackboardKeyNeed::Number:
+                        case BlackboardKeyRequirement::Number:
                             bValid = validateNumberKey( blackboard, name, treeName ) && bValid;
                             break;
-                        case BlackboardKeyNeed::Vector:
+                        case BlackboardKeyRequirement::Vector:
                             bValid = validateKey( blackboard, name, BlackboardValueKind::Vector, treeName ) && bValid;
                             break;
-                        case BlackboardKeyNeed::SameKindAsFirst:
+                        case BlackboardKeyRequirement::SameKindAsFirst:
                             // 첫 칸이 틀렸으면 이미 오류다 — 종류를 모르는 채 같은 오류를 또 내지 않는다.
                             bValid = firstKind != BlackboardValueKind::None && validateKey( blackboard, name, firstKind, treeName ) && bValid;
                             break;
@@ -138,17 +138,17 @@ namespace sw
         };
     } // namespace
 
-    SW_CONDITION( blackboard, ConditionNameArgument, &BehaviorTreeInternal::readBlackboard );
-    SW_CONDITION( hasBlackboard, ConditionNameArgument, &BehaviorTreeInternal::hasBlackboard );
+    SW_CONDITION( blackboard, ConditionNameParams, &BehaviorTreeInternal::readBlackboard );
+    SW_CONDITION( hasBlackboard, ConditionNameParams, &BehaviorTreeInternal::hasBlackboard );
     SW_GAME_ACTION( BlackboardSet, "blackboard.set", BlackboardSetParams, &BehaviorTreeInternal::runSetBlackboard );
     SW_GAME_ACTION( BlackboardClear, "blackboard.clear", BlackboardClearParams, &BehaviorTreeInternal::runClearBlackboard );
     SW_GAME_ACTION( BlackboardAdd, "blackboard.add", BlackboardAddParams, &BehaviorTreeInternal::runAddBlackboard );
     SW_GAME_ACTION( BlackboardCopy, "blackboard.copy", BlackboardCopyParams, &BehaviorTreeInternal::runCopyBlackboard );
-    SW_BLACKBOARD_ACTION_KEYS( BlackboardSet, "blackboard.set", BlackboardSetParams, BlackboardKeyParam::make<BlackboardSetParams, &BlackboardSetParams::_key>( BlackboardKeyNeed::Number ) );
-    SW_BLACKBOARD_ACTION_KEYS( BlackboardClear, "blackboard.clear", BlackboardClearParams, BlackboardKeyParam::make<BlackboardClearParams, &BlackboardClearParams::_key>( BlackboardKeyNeed::Any ) );
-    SW_BLACKBOARD_ACTION_KEYS( BlackboardAdd, "blackboard.add", BlackboardAddParams, BlackboardKeyParam::make<BlackboardAddParams, &BlackboardAddParams::_key>( BlackboardKeyNeed::Number ) );
-    SW_BLACKBOARD_ACTION_KEYS( BlackboardCopy, "blackboard.copy", BlackboardCopyParams, BlackboardKeyParam::make<BlackboardCopyParams, &BlackboardCopyParams::_from>( BlackboardKeyNeed::Any ),
-                               BlackboardKeyParam::make<BlackboardCopyParams, &BlackboardCopyParams::_to>( BlackboardKeyNeed::SameKindAsFirst ) );
+    SW_GAME_BLACKBOARD_ACTION_KEYS( BlackboardSet, "blackboard.set", BlackboardSetParams, BlackboardKeyParam::make<BlackboardSetParams, &BlackboardSetParams::_key>( BlackboardKeyRequirement::Number ) );
+    SW_GAME_BLACKBOARD_ACTION_KEYS( BlackboardClear, "blackboard.clear", BlackboardClearParams, BlackboardKeyParam::make<BlackboardClearParams, &BlackboardClearParams::_key>( BlackboardKeyRequirement::Any ) );
+    SW_GAME_BLACKBOARD_ACTION_KEYS( BlackboardAdd, "blackboard.add", BlackboardAddParams, BlackboardKeyParam::make<BlackboardAddParams, &BlackboardAddParams::_key>( BlackboardKeyRequirement::Number ) );
+    SW_GAME_BLACKBOARD_ACTION_KEYS( BlackboardCopy, "blackboard.copy", BlackboardCopyParams, BlackboardKeyParam::make<BlackboardCopyParams, &BlackboardCopyParams::_from>( BlackboardKeyRequirement::Any ),
+                                    BlackboardKeyParam::make<BlackboardCopyParams, &BlackboardCopyParams::_to>( BlackboardKeyRequirement::SameKindAsFirst ) );
     SW_DEFINE_LOCKED_REGISTRATION_LIST( BlackboardActionKeys::getEntries, const BlackboardActionKeys, "BlackboardActionKeys", RegistrationOrder::Insertion, TextCase::IgnoreCase )
 
     // ------------------------------------------------------------------------------
@@ -358,15 +358,15 @@ namespace sw
     bool BehaviorTree::validateBlackboard( const Blackboard& blackboard, string_view treeName ) const
     {
         using Internal                                = BehaviorTreeInternal;
-        constexpr ConditionFunction kReadFunction     = &ConditionThunk<ConditionNameArgument, &Internal::readBlackboard>::call;
-        constexpr ConditionFunction kPresenceFunction = &ConditionThunk<ConditionNameArgument, &Internal::hasBlackboard>::call;
+        constexpr ConditionFunction kReadFunction     = &ConditionThunk<ConditionNameParams, &Internal::readBlackboard>::call;
+        constexpr ConditionFunction kPresenceFunction = &ConditionThunk<ConditionNameParams, &Internal::hasBlackboard>::call;
         bool                        bValid            = true;
         for ( const BehaviorNode& node : _listNode )
         {
             node._condition.forEachCall( [&]( ConditionFunction function, const void* pArgs )
             {
                 if ( function == kReadFunction || function == kPresenceFunction )
-                    bValid = Internal::validateKey( blackboard, static_cast<const ConditionNameArgument*>( pArgs )->_name, BlackboardValueKind::None, treeName ) && bValid;
+                    bValid = Internal::validateKey( blackboard, static_cast<const ConditionNameParams*>( pArgs )->_name, BlackboardValueKind::None, treeName ) && bValid;
             } );
             if ( node._type == BehaviorNodeKind::MoveTo )
                 bValid = Internal::validateKey( blackboard, node._key, BlackboardValueKind::Vector, treeName ) && bValid;
@@ -532,7 +532,7 @@ namespace sw
         {
             bInRange = bInRange && _listActive[index] <= SW_TRUE && _listLastCondition[index] <= SW_TRUE && _listCursor[index] >= 0 && _listCounter[index] >= 0;
         }
-        (void)io.check( bSameLength && bInRange );
+        (void)io.validate( bSameLength && bInRange );
     }
 
     const utf8* BehaviorTreeRunner::getActiveLeafName() const
@@ -557,8 +557,8 @@ namespace sw
         _context._pOwner      = pOwner;
         _context._deltaTime   = deltaTime;
         _actionContext._world = _world;
-        _actionContext._world.set<BlackboardSlot>( &blackboard );
-        _actionContext._world.set<BlackboardWriteSlot>( &blackboard );
+        _actionContext._world.set<BlackboardContextKey>( &blackboard );
+        _actionContext._world.set<BlackboardWriteContextKey>( &blackboard );
         _actionContext._world.setSeed( GameConditions::makeSeed( _tickCount, 0 ) );
         // 시간이 멈춘 틱을 세면 로딩 · 일시 정지 길이에 따라 확률 조건이 달라진다. 씨앗 재료라 끝에서 0 으로 감는다(int32 넘침 없이).
         if ( deltaTime > 0.0f )

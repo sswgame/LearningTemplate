@@ -2,10 +2,10 @@
 <!-- 모닥불 · 은신처: 안에 있는 동안 몸 상태 입력 heatSource 가 1 이다(체온이 오른다). -->
 <ZoneProfile>
 	<_listModule>
-		<ZoneModuleDef _name="campfire" _kind="NeedsEnvironment">
+		<ZoneBehaviorDef _name="campfire" _kind="NeedsEnvironment">
 			<_listParam>
 				<ZoneParamDef _name="key" _value="heatSource" />
 			</_listParam>
-		</ZoneModuleDef>
+		</ZoneBehaviorDef>
 	</_listModule>
 </ZoneProfile>

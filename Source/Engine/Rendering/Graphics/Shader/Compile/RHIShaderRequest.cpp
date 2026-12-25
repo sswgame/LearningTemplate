@@ -69,7 +69,7 @@ namespace sw
         };
     } // namespace
 
-    vector<ShaderCompileDesc*> RHIGraphicsShaderRequest::listStages()
+    vector<ShaderCompileDesc*> RHIGraphicsShaderRequest::collectStages()
     {
         vector<ShaderCompileDesc*> listStage{ &_vertex };
         if ( _bHasPixelShader != SW_FALSE )
@@ -128,7 +128,7 @@ namespace sw
         }
 
         // define 은 모든 스테이지에 같이 붙는다. 퍼뮤테이션은 파이프라인 단위다.
-        for ( ShaderCompileDesc* pStage : request.listStages() )
+        for ( ShaderCompileDesc* pStage : request.collectStages() )
         {
             ShaderMacroDefine::appendParsed( desc._listShaderDefine, pStage->_listDefine );
         }
@@ -149,13 +149,13 @@ namespace sw
     void RHIShaderRequest::appendGraphicsStages( RHIBackend targetFormat, const RHIPipelineStateDesc& desc, vector<ShaderCompileDesc>& inoutListShader )
     {
         RHIGraphicsShaderRequest request = resolveGraphics( desc, targetFormat );
-        for ( ShaderCompileDesc* pStage : request.listStages() )
+        for ( ShaderCompileDesc* pStage : request.collectStages() )
         {
             inoutListShader.push_back( std::move( *pStage ) );
         }
     }
 
-    bool RHIShaderRequest::buildGraphicsStages( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities, RHICompiledGraphicsStages& outStages )
+    bool RHIShaderRequest::populateGraphicsStages( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities, RHICompiledGraphicsStages& outStages )
     {
         RHIGraphicsShaderRequest request = resolveGraphics( desc, targetFormat );
         outStages                        = RHICompiledGraphicsStages{};
@@ -170,8 +170,8 @@ namespace sw
                 SW_LOG_ERROR_ID( "RHI.PipelineOptionalStageUnsupported", "createPipelineState: the device has no geometry or tessellation stage - PSO '%#' is not created", desc._vertexShaderPath );
                 return false;
             }
-            // 붙는 스테이지는 listStages 하나가 정하고, 컴파일 결과는 같은 스테이지의 칸에 싣는다.
-            for ( ShaderCompileDesc* pStage : request.listStages() )
+            // 붙는 스테이지는 collectStages 하나가 정하고, 컴파일 결과는 같은 스테이지의 칸에 싣는다.
+            for ( ShaderCompileDesc* pStage : request.collectStages() )
             {
                 const shared_ptr<const ShaderCompileResult> pResult = engine::getSubsystem<ShaderCacheSubsystem>().getOrCompile( *pStage );
                 if ( pResult->_bSuccess == false || pResult->_bytecode.empty() ) // 빈 바이트코드는 실패다 — 스테이지가 있는지는 `isPresent` 하나가 답한다
@@ -208,13 +208,13 @@ namespace sw
         }
         if ( desc._computeShaderPath.empty() == false )
         {
-            if ( buildComputeStage( desc._computeShaderPath, desc._computeEntryPoint, desc._listShaderDefine, targetFormat, outStages._compute ) == false )
+            if ( populateComputeStage( desc._computeShaderPath, desc._computeEntryPoint, desc._listShaderDefine, targetFormat, outStages._compute ) == false )
                 return false;
         }
         return true;
     }
 
-    bool RHIShaderRequest::buildComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHIBackend targetFormat, RHICompiledShaderStage& outStage )
+    bool RHIShaderRequest::populateComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHIBackend targetFormat, RHICompiledShaderStage& outStage )
     {
         const ShaderCompileDesc                     csDesc    = resolveCompute( shaderPath, entryPoint, listDefine, targetFormat );
         const shared_ptr<const ShaderCompileResult> pCSResult = engine::getSubsystem<ShaderCacheSubsystem>().getOrCompile( csDesc );

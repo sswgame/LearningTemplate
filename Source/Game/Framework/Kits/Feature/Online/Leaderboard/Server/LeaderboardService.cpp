@@ -64,7 +64,7 @@ namespace sw
             return;
         }
         AccountIdentity identity;
-        if ( _pDirectory == nullptr || _pDirectory->findIdentity( context._accountID, identity ) == false )
+        if ( _pDirectory == nullptr || _pDirectory->tryGetIdentity( context._accountID, identity ) == false )
             identity._displayName.clear();
         _pService->submitScore( request._boardID, context._accountID, identity._displayName, request._score, context._idempotencyKey, context._now, call._callID );
     }
@@ -170,7 +170,7 @@ namespace sw
         _pService->pollAchievementUnlocks( _listUnlockScratch );
         for ( const AchievementUnlock& unlock : _listUnlockScratch )
         {
-            sendPushOrRelay( host, _pPresence, unlock._accountID, LeaderboardPushName::Achievement, unlock._state );
+            sendPushOrRelay( host, _pPresence, unlock._accountID, LeaderboardPushID::Achievement, unlock._state );
         }
     }
 

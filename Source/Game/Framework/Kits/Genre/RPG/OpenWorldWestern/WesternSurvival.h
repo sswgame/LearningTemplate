@@ -31,7 +31,7 @@ namespace sw
     {
         Health = 0,
         Stamina,
-        DeadEye,
+        SlowAim,
         Count
     };
 
@@ -75,21 +75,21 @@ namespace sw
         bool isMasked() const;
 
         /** @brief 데드아이를 켭니다. 이미 켰거나 게이지가 최소량보다 적으면 false 를 반환합니다. */
-        [[nodiscard]] bool activateDeadEye();
-        void               deactivateDeadEye()
+        [[nodiscard]] bool activateSlowAim();
+        void               deactivateSlowAim()
         {
-            _bDeadEyeActive = SW_FALSE;
+            _bSlowAimActive = SW_FALSE;
             _listMark.clear();
         }
         /** @brief 데드아이로 대상을 표시합니다. 꺼졌거나 단계의 표시 개수를 채웠으면 false 를 반환합니다. */
         [[nodiscard]] bool markTarget( uint64 targetID );
-        /** @brief 데드아이 단계를 정합니다. 올리는 쪽(디렉터가 사냥 수로 `WesternCatalog::findDeadEyeLevelForHuntCount` 를 물어 올린다)만 부르며, 켜 둔 동안 표시가 새 단계의 개수를 넘지 않도록 내리지 않는다. */
-        void  setDeadEyeLevel( int32 level ) { _deadEyeLevel = level; }
-        int32 getDeadEyeLevel() const { return _deadEyeLevel; }
+        /** @brief 데드아이 단계를 정합니다. 올리는 쪽(디렉터가 사냥 수로 `WesternCatalog::findSlowAimLevelForHuntCount` 를 물어 올린다)만 부르며, 켜 둔 동안 표시가 새 단계의 개수를 넘지 않도록 내리지 않는다. */
+        void  setSlowAimLevel( int32 level ) { _deadEyeLevel = level; }
+        int32 getSlowAimLevel() const { return _deadEyeLevel; }
         /** @brief 지금 시간 배율을 반환합니다(데드아이를 켰으면 단계의 배율이고, 아니면 1입니다). */
         float32 getTimeScale() const;
         int32   getMarkLimit() const;
-        bool    isDeadEyeActive() const { return _bDeadEyeActive != SW_FALSE; }
+        bool    isSlowAimActive() const { return _bSlowAimActive != SW_FALSE; }
 
         float32               getCore( WesternCore core ) const;
         void                  setCore( WesternCore core, float32 value );
@@ -105,7 +105,7 @@ namespace sw
         SW_DECLARE_REFLECTED_STATE_IO()
 
     private:
-        WesternSurvival( const WesternCatalog& catalog, const ItemCatalog& items, NeedCatalog coreNeeds, const RegenGauge& health, const RegenGauge& stamina, const RegenGauge& deadEye );
+        WesternSurvival( const WesternCatalog& catalog, const ItemCatalog& items, NeedCatalog coreNeeds, const RegenGauge& health, const RegenGauge& stamina, const RegenGauge& slowAim );
 
     private:
         static constexpr size_t kCoreCount = kEnumCount<WesternCore>;
@@ -123,7 +123,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _deadEyeLevel{ 1 };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bDeadEyeActive{ SW_FALSE };
+        uint8 _bSlowAimActive{ SW_FALSE };
         PROPERTY( RuntimeState )
         RegenGauge _arrGauge[kCoreCount]{};
     };

@@ -50,7 +50,7 @@ namespace sw
      *          토픽은 지역마다 `liveops.<지역>`, 지역 제한이 없는 이벤트는 `liveops.all` 이다 — 앱이 자기 지역의 토픽을 구독한다. 문구는 현지화 키라 기기가 자기 언어로 풀어서
      *          언어 토픽은 따로 두지 않는다. 계정마다 보내지 않으므로 계정 도배 제한은 적용하지 않는다.
      */
-    struct LiveOpsPush
+    struct LiveOpsPushConstant
     {
         static constexpr const utf8* kTitleParameter = "push.title";
         static constexpr const utf8* kBodyParameter  = "push.body";
@@ -116,7 +116,7 @@ namespace sw
         [[nodiscard]] bool takeStateChange();
         /**
          * @brief 지난번 이후 새로 열린 이벤트 창 중 시작 푸시를 달아 둔 것(`push.title` 또는 `push.body`)을 @p outListStart 뒤에 붙이고 비웁니다.
-         * @details 열린 지 `LiveOpsPush::kStartGrace` 가 지난 창은 알리지 않는다 — 서버가 다시 떠서 이미 열려 있던 이벤트를 새로 알리지 않는다.
+         * @details 열린 지 `LiveOpsPushConstant::kStartGrace` 가 지난 창은 알리지 않는다 — 서버가 다시 떠서 이미 열려 있던 이벤트를 새로 알리지 않는다.
          *          같은 창을 서버 여럿이 보지 않게 하는 일은 부르는 쪽이다(발송기의 `notifyTopicOnce`).
          */
         void takeStartedEvents( vector<LiveEventStart>& outListStart );
@@ -125,16 +125,16 @@ namespace sw
         void computeActiveEvents( AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds now, bool bClientOnly, vector<LiveEventState>& outListEvent ) const;
         bool isEventActive( string_view eventID, AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds now ) const;
         /** @brief 매개변수 값을 반환합니다. 원격 설정까지 해석한 값이며 이벤트나 키가 없으면 false 를 반환합니다. */
-        [[nodiscard]] bool findParameter( string_view eventID, string_view key, string& outValue ) const;
+        [[nodiscard]] bool tryGetParameter( string_view eventID, string_view key, string& outValue ) const;
 
-        // 운영 함수들이다. Game_Admin 은 서버 조립 문맥의 `ILiveEventControl` 로 부르고 완료를 `takeControlCompletions` 로 받는다.
+        // 운영 함수들이다. Game_Admin 은 서버 조립 문맥의 `ILiveEventControl` 로 부르고 완료를 `pollControlCompletions` 로 받는다.
         // 같은 프로세스의 코드와 테스트는 직접 부르고 `takeCompletions` 로 받는다. 한 서비스의 완료를 두 쪽이 함께 거두지 않는다. @p instigatorID 는 감사 기록의 GM 계정이며 0이면 system 이다.
         void setEvent( const LiveEventDef& definition, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag );
         void removeEvent( string_view eventID, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
         // ILiveEventControl
         void  setEventJSON( string_view definitionJSON, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
         void  collectEventJSON( vector<string>& outListJSON ) const override;
-        void  takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override { _writeQueue.takeControlCompletions( outListCompletion ); }
+        void  pollControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override { _writeQueue.pollControlCompletions( outListCompletion ); }
         void  takeCompletions( vector<LiveOpsCompletion>& outListCompletion ) { _writeQueue.takeCompletions( outListCompletion ); }
         int32 getPendingCount() const { return _store.getOpenCount(); }
 

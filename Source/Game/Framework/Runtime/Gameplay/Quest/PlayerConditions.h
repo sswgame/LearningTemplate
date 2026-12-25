@@ -20,28 +20,28 @@ namespace sw
     class ReputationState;
 
     /** @brief 조건(`reputation` · `reputationTier`)이 읽는 그 플레이어의 평판입니다. */
-    struct ReputationSlot
+    struct ReputationContextKey
     {
         using Type                      = const ReputationState;
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "REPR" );
     };
 
     /** @brief 동작(`reputation.add` · `reputation.act`)이 쓰는 그 플레이어의 평판입니다. */
-    struct ReputationWriteSlot
+    struct ReputationWriteContextKey
     {
         using Type                      = ReputationState;
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "REPW" );
     };
 
     /** @brief 조건 `questDone` 이 읽는 그 플레이어의 일지입니다. */
-    struct PlayerQuestSlot
+    struct PlayerQuestContextKey
     {
         using Type                      = const QuestLog;
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "PQST" );
     };
 
     /** @brief 동작이 날짜(하루 · 주 횟수)를 읽는 월드 상태입니다. */
-    struct PlayerWorldSlot
+    struct PlayerWorldContextKey
     {
         using Type                      = const GameStateComponent;
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "PWLD" );

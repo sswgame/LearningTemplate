@@ -134,7 +134,7 @@ namespace sw
     public:
         static constexpr const utf8* kDataKind = "SeaVoyageCatalog"; ///< 데이터 종류 이름(팩 데이터 경로 · 게임 기능 `registerCatalog`)
         /** @brief 이 데이터 종류입니다(등록은 .cpp 의 공유 캐시 줄이 로더를 더한다). 파일은 게임 팩 매니페스트의 `<Data kind="SeaVoyageCatalog" asset="<guid>"/>` 줄이 선언한다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
 
         SeaVoyageCatalog();
 

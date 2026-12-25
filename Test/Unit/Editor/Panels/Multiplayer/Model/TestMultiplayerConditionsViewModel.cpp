@@ -20,9 +20,9 @@ namespace
         using ProcessLink = MultiplayerConditionsViewModel::ProcessLink;
 
         static void resizeLinks( MultiplayerConditionsViewModel& model, size_t processCount ) { test::ReflectedFieldRead::edit<vector<ProcessLink>>( model, "_listLink" ).resize( processCount ); }
-        static void spreadLink( MultiplayerConditionsViewModel& model, NetEmulationDirection direction, const EditorNetEmulationParams& params )
+        static void setAllLinks( MultiplayerConditionsViewModel& model, NetEmulationDirection direction, const EditorNetEmulationParams& params )
         {
-            test::ReflectedMethod<void( NetEmulationDirection, const EditorNetEmulationParams& )>::call( model, "spreadLink", direction, params );
+            test::ReflectedMethod<void( NetEmulationDirection, const EditorNetEmulationParams& )>::call( model, "setAllLinks", direction, params );
         }
         static const EditorNetEmulationParams& getSendLink( MultiplayerConditionsViewModel& model, int32 processIndex ) { return findLink( model, processIndex )->_up; }
         static const EditorNetEmulationParams& getReceiveLink( MultiplayerConditionsViewModel& model, int32 processIndex ) { return findLink( model, processIndex )->_down; }
@@ -44,7 +44,7 @@ SW_TEST_CASE( MultiplayerConditionsViewModelTest, ApplyToAllStoresTheValueForEve
     down._lossPercent = 5.0f;
     model.setLink( 0, up, down );
 
-    Access::spreadLink( model, NetEmulationDirection::Up, up );
+    Access::setAllLinks( model, NetEmulationDirection::Up, up );
     for ( int32 processIndex = 0; processIndex < 3; ++processIndex )
     {
         SW_EXPECT_NEAR( 120.0f, Access::getSendLink( model, processIndex )._latencyMilliseconds, 1e-4f );

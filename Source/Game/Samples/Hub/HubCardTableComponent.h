@@ -4,7 +4,7 @@
  * @details 서버는 행동의 순서와 규칙만 본다: 방마다 받은 행동을 처음부터 다시 돌려(`HubCardTurnPolicy::replay` — 판은 비밀 키와 방의 세대가 정해 결정적이다) 다음 행동이 규칙에 맞는지 정하고, 맞는 것에만
  *          번호를 붙여 두 자리에 보낸다. 방이 찼으면 다음 방으로 간다. 판이 끝나고 두 자리가 떠나면 중계가 방을 되돌려 다음 판이 쓴다 — 섞기는 방의 세대로 갈라 같은 방의 다음 판도 다른 판이다.
  *          게임 종류는 방 번호 구간이 정한다(`HubCardTurnPolicy::getKindOfRoom` — 종류마다 `kRoomsPerKind` 개). 중계 서버는 세션에 하나뿐이라(라우터가 같은 메시지 구간의 두 번째 등록을 거절한다) 종류마다 중계를 세우지 않고 정책이 방으로 갈라 받는다.
- *          서버는 접속 티켓(계정)을 요구하는 세션에서만 선다(`NetLinkValue::_bTicketRequired`) — 허브 서버와 같은 문턱이다.
+ *          서버는 접속 티켓(계정)을 요구하는 세션에서만 선다(`SceneNetContext::_bTicketRequired`) — 허브 서버와 같은 문턱이다.
  *          패는 서버만 안다. 서버가 운영체제 난수에서 만든 비밀 키로 섞고, 자리마다 자기 손패(포커는 홀 카드) · 낼 수 있는 행동 · 상대 장수만 담은 모습(`HubCardSeatView`)을 보낸다. 클라이언트에는 키도
  *          씨앗도 남의 패도 없어 판을 다시 돌릴 수 없다. 낼 수 있는 행동도 서버가 골라 보낸다(하스스톤의 선택지 — 규칙을 클라이언트에 두 벌 두지 않는다).
  *          개발 명령 `hub.cards` 와 감시 값 `Hub.Cards*`, HUD(`hub_cards.ui.xml` — 같은 오브젝트의 HUD 컨트롤러)가 시나리오의 손과 눈이다(`automation/net_pair/hub_walk_*`).
@@ -29,7 +29,7 @@
 
 namespace sw
 {
-    struct NetLinkValue;
+    struct SceneNetContext;
 
     class GameObjectManager;
     class HubCardHUDViewModel;
@@ -86,7 +86,7 @@ namespace sw
     };
 
     /** @class HubCardTurnPolicy @brief 카드 탁자의 차례 규칙입니다(서버) — 방의 행동을 다시 돌려 판정하므로 비밀 키 말고는 상태가 없습니다. */
-    class HubCardTurnPolicy final : public ITurnPolicy
+    class HubCardTurnPolicy final : public ITurnGame
     {
     public:
         static constexpr int32  kSeatCount    = 2;
@@ -183,7 +183,7 @@ namespace sw
         const HubCardSeatView& getView() const { return _view; }
 
     private:
-        void startRole( const NetLinkValue& link );
+        void startRole( const SceneNetContext& link );
         void stopRole();
         void pollClientEvents();
         /** @brief 탁자에서 일어났습니다 — 마지막 모습을 버리고 다음에는 첫 방부터 빈 자리를 찾습니다. */

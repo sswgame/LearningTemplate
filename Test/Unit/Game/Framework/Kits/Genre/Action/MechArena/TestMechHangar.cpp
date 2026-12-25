@@ -37,21 +37,21 @@ SW_TEST_CASE_F( MechHangarTest, DevelopNeedsPointsAndParent )
 {
     SW_EXPECT_TRUE( _hangar.isOwned( hashed_string( "trooper" ) ) ); // 트리 밖 기체는 처음부터
     SW_EXPECT_FALSE( _hangar.isOwned( hashed_string( "vanguard" ) ) );
-    SW_EXPECT_TRUE( _hangar.develop( hashed_string( "vanguard" ) ) == SkillResult::NotEnoughPoints );
+    SW_EXPECT_TRUE( _hangar.unlockMech( hashed_string( "vanguard" ) ) == SkillResult::NotEnoughPoints );
     _hangar.earn( 200 );
-    SW_EXPECT_TRUE( _hangar.develop( hashed_string( "bulwark" ) ) == SkillResult::RequirementMissing );
-    SW_EXPECT_TRUE( _hangar.develop( hashed_string( "vanguard" ) ) == SkillResult::Ok );
+    SW_EXPECT_TRUE( _hangar.unlockMech( hashed_string( "bulwark" ) ) == SkillResult::RequirementMissing );
+    SW_EXPECT_TRUE( _hangar.unlockMech( hashed_string( "vanguard" ) ) == SkillResult::Ok );
     SW_EXPECT_TRUE( _hangar.isOwned( hashed_string( "vanguard" ) ) );
     SW_EXPECT_EQUAL( 150, _hangar.getPoints() );
-    SW_EXPECT_TRUE( _hangar.developNext() == hashed_string( "bulwark" ) );
+    SW_EXPECT_TRUE( _hangar.unlockNextMech() == hashed_string( "bulwark" ) );
     SW_EXPECT_EQUAL( 0, _hangar.getPoints() );
-    SW_EXPECT_FALSE( _hangar.developNext().has_value() );
+    SW_EXPECT_FALSE( _hangar.unlockNextMech().has_value() );
 }
 
 SW_TEST_CASE_F( MechHangarTest, SavedBytesRestoreOwnership )
 {
     _hangar.earn( 80 );
-    SW_EXPECT_TRUE( _hangar.develop( hashed_string( "vanguard" ) ) == SkillResult::Ok );
+    SW_EXPECT_TRUE( _hangar.unlockMech( hashed_string( "vanguard" ) ) == SkillResult::Ok );
     Archive written;
     _hangar.writeState( written );
     MechHangar restored;

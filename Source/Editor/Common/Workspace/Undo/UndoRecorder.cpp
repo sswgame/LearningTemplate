@@ -15,7 +15,7 @@ namespace sw::editor
     { finishEdit( label ); } ),
                                                              SW_DELEGATE_LAMBDA( DocumentEditRecorder::BeginDelegate, [this]()
     { beginEdit(); } ) ) }
-        , _pInteraction{ make_unique<CommandStackInteractionScope>() }
+        , _pInteraction{ make_unique<ScopedCommandStackInteraction>() }
         , _captureBefore{}
         , _pushBefore{}
         , _readInteraction{}

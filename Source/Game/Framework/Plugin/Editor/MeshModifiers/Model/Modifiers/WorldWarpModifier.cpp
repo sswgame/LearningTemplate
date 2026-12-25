@@ -58,7 +58,7 @@ namespace sw::editor
         const MeshModifierStack* pWarp = findWarp( path );
         if ( pWarp == nullptr || pWarp->getModifierCount() == 0 )
             return;
-        // 하위 스택에게는 워프 공간(이 모디파이어의 공간 = 워프 오브젝트)이 메시 로컬이다 — `DeformableModifier` 와 같다.
+        // 하위 스택에게는 워프 공간(이 모디파이어의 공간 = 워프 오브젝트)이 메시 로컬이다 — `GroupModifier` 와 같다.
         const optional<MeshModifierEvaluation> subEvaluation = context.makeChildEvaluation();
         if ( subEvaluation.has_value() )
             pWarp->apply( inoutMesh, *subEvaluation );
@@ -92,5 +92,5 @@ namespace sw::editor
         return _bLoaded ? &_warpStack : nullptr;
     }
 
-    SW_MESH_MODIFIER( WorldWarpModifier, "worldwarp", "World Warp", "Group", nullopt );
+    SW_GAME_MESH_MODIFIER( WorldWarpModifier, "worldwarp", "World Warp", "Group", nullopt );
 } // namespace sw::editor

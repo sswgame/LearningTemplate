@@ -46,9 +46,9 @@ namespace sw
         struct ObjectGameActionsInternal
         {
             /** @brief 대상과 그 매니저입니다. 대상 칸이 없거나 지우는 중이면 false 입니다. */
-            static bool findTarget( const ActionContext& context, GameObject*& outTarget, GameObjectManager*& outManager )
+            static bool tryGetTarget( const ActionContext& context, GameObject*& outTarget, GameObjectManager*& outManager )
             {
-                outTarget  = context._world.find<ActionTargetSlot>();
+                outTarget  = context._world.find<ActionTargetContextKey>();
                 outManager = outTarget != nullptr ? outTarget->getMutableManager() : nullptr;
                 return outManager != nullptr && outTarget->isDestroyed() == false; // 되감기가 꺼 둔 것을 다시 바꾸지 않는다
             }
@@ -82,7 +82,7 @@ namespace sw
             {
                 GameObject*        pTarget  = nullptr;
                 GameObjectManager* pManager = nullptr;
-                if ( findTarget( context, pTarget, pManager ) == false )
+                if ( tryGetTarget( context, pTarget, pManager ) == false )
                     return ActionResult::Failed;
                 pTarget->destroy();
                 return ActionResult::Succeeded;
@@ -92,7 +92,7 @@ namespace sw
             {
                 GameObject*        pTarget  = nullptr;
                 GameObjectManager* pManager = nullptr;
-                if ( findTarget( context, pTarget, pManager ) == false )
+                if ( tryGetTarget( context, pTarget, pManager ) == false )
                     return ActionResult::Failed;
                 // 바꿀 것이 서지 못하면 원래 것을 지우지 않는다(물체가 조용히 사라지지 않게).
                 const optional<float3> position = findPosition( *pTarget, "object.replace" );
@@ -109,7 +109,7 @@ namespace sw
             {
                 GameObject*        pTarget  = nullptr;
                 GameObjectManager* pManager = nullptr;
-                if ( findTarget( context, pTarget, pManager ) == false )
+                if ( tryGetTarget( context, pTarget, pManager ) == false )
                     return ActionResult::Failed;
                 const optional<float3> position = findPosition( *pTarget, "object.spawn" );
                 if ( position.has_value() == false )
@@ -121,7 +121,7 @@ namespace sw
             {
                 GameObject*        pTarget  = nullptr;
                 GameObjectManager* pManager = nullptr;
-                if ( findTarget( context, pTarget, pManager ) == false )
+                if ( tryGetTarget( context, pTarget, pManager ) == false )
                     return ActionResult::Failed;
                 const GameObject* const pDestination = pManager->findGameObjectByName( params._to );
                 SceneComponent* const   pScene       = pTarget->getPrimarySceneComponent();

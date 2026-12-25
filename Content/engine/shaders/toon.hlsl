@@ -57,7 +57,7 @@ SW_MATERIAL_BEGIN
     uint   _matcapMap;                // 맷캡 텍스처(matcapTexture · 0.x _SphereAdd)
     uint   _normalMap;                // 탄젠트 공간 노멀 맵(normalTexture · 0.x _BumpMap) — glTF 규약(초록이 위). 없으면 정점 노멀 그대로
     // 마스크 한 장(선형) — r 셰이딩 시프트(shadingShiftTexture) · g 외곽선 두께 곱(outlineWidthMultiplyTexture) · b UV 애니메이션(uvAnimationMaskTexture).
-    // 웹은 단계 텍스처가 엔진 몫까지 16 장이라(쿠킹이 센다 — ShaderBindingValidatorIssue::validateStageTextureUnitLimit) 세 장을 따로 두면 넘친다. MToon 1.0 이 채널을 갈라
+    // 웹은 단계 텍스처가 엔진 몫까지 16 장이라(쿠킹이 센다 — ShaderBindingValidator::validateStageTextureUnitLimit) 세 장을 따로 두면 넘친다. MToon 1.0 이 채널을 갈라
     // 한 텍스처에 담게 정했고, 언리얼 · 유니티도 단계 한도를 채널 묶기(ORM · Mask Map)로 푼다. 배열은 크기 · 형식이 같아야 하고, 아틀라스는 UV 반복이 깨지고, 패스 분리는 그리기가 는다.
     // 출처: https://github.com/vrm-c/vrm-specification/blob/master/specification/VRMC_materials_mtoon-1.0/README.md
     uint  _maskMap;

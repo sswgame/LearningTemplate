@@ -53,7 +53,7 @@ namespace sw
         entry._bReleased = bReleased ? SW_TRUE : SW_FALSE;
         NetPeerBarrier barrier{ deadline };
         if ( bReleased == false )
-            barrier.addInWorld( *_pPeers );
+            barrier.addAllInWorld( *_pPeers );
         _listEntry.push_back( std::move( entry ) );
         _listBarrier.push_back( std::move( barrier ) );
         _bChanged = SW_TRUE;

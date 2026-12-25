@@ -22,7 +22,7 @@ namespace sw
 {
     namespace
     {
-        struct ShopPurchaseInternal
+        struct IShopPurchaseProviderInternal
         {
             /** @brief 가게 결과를 구매 상태로 옮깁니다. */
             static ShopPurchaseStatus toStatus( ShopResult result )
@@ -60,7 +60,7 @@ namespace sw
         };
     } // namespace
 
-    bool ShopOffer::computeTotal( int32 count, int64& outTotal ) const
+    bool ShopOffer::tryComputeTotal( int32 count, int64& outTotal ) const
     {
         const bool bCountInRange = 1 <= count && count <= _maxCount;
         if ( bCountInRange == false || _unitPrice < 0 )
@@ -155,7 +155,7 @@ namespace sw
         // 기록은 명령 입구가 한다(언리얼 데모 녹화는 서버가 적용한 결과를 싣는다). 가방은 입구가 준 증표로만 빌린다.
         receipt._status                  = ShopPurchaseStatus::Rejected;
         const bool           bOwnerReady = pOwner != nullptr && pOwner->isStarted();
-        const bool           bPriced     = offer.computeTotal( count, total ) && bOwnerReady;
+        const bool           bPriced     = offer.tryComputeTotal( count, total ) && bOwnerReady;
         const ItemDef* const pDef        = bOwnerReady ? pOwner->requireBag().getCatalog().find( command._itemID ) : nullptr;
         const bool           bBlocked    = pDef != nullptr && ContentRatingSubsystem::isAllowed( pDef->_contentRule ) == false;
         if ( bBlocked )
@@ -171,7 +171,7 @@ namespace sw
                     return;
                 int64            paid   = 0;
                 const ShopResult result = _shop.buy( _shopID, command._itemID, command._count, _wallet, *pBag, &paid );
-                receipt._status         = ShopPurchaseInternal::toStatus( result );
+                receipt._status         = IShopPurchaseProviderInternal::toStatus( result );
                 receipt._paid           = result == ShopResult::Ok ? paid : 0;
                 ++_purchaseCount;
             } );

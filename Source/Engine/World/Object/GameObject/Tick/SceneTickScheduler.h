@@ -19,7 +19,7 @@
 
 #include "Engine/World/Object/GameObject/Tick/FixedStepTickList.h"
 #include "Engine/World/Object/GameObject/Tick/TickRegistry.h"
-#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
+#include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 
 namespace sw
 {
@@ -27,10 +27,10 @@ namespace sw
     class PrimitiveRegistry;
     class SceneTransformHierarchy;
     class StructuralChangeBuffer;
-    class StructuralFreezeScope;
+    class ScopedStructuralFreeze;
 
-    /** @struct TickDispatch @brief 디스패치 하나의 틱 문맥입니다. 잡 · 태스크가 함께 들고, 도는 스레드의 틱 상태에 넣는다(`SceneTickScheduler.cpp` 의 `TickThreadScope`). */
-    struct TickDispatch
+    /** @struct TickDispatchContext @brief 디스패치 하나의 틱 문맥입니다. 잡 · 태스크가 함께 들고, 도는 스레드의 틱 상태에 넣는다(`SceneTickScheduler.cpp` 의 `ScopedTickThread`). */
+    struct TickDispatchContext
     {
         SceneTransformHierarchy*  _pHierarchy{ nullptr };
         uint32                    _dispatchOrdinal{ 0 }; ///< `TickThreadState::_dispatchOrdinal`
@@ -75,7 +75,7 @@ namespace sw
          *          콜백 동결(@p freeze) 안에서만 부른다 — 훅 안의 컴포넌트 제거는 지연 파괴로 간다.
          * @return 부른 구성원 수입니다.
          */
-        uint32 tickFixedStepGroup( FixedStepGroup group, const FixedStepContext& context, const StructuralFreezeScope& freeze );
+        uint32 tickFixedStepGroup( FixedStepGroup group, const FixedStepContext& context, const ScopedStructuralFreeze& freeze );
 
         /** @brief 틱에 참여하는 오브젝트의 레지스트리입니다. */
         TickRegistry& getTickRegistry() { return _tickRegistry; }
@@ -95,7 +95,7 @@ namespace sw
         struct EntryTask
         {
             const TickObjectEntry* _pEntry{ nullptr };
-            TickDispatch           _dispatch{};
+            TickDispatchContext    _dispatch{};
 
             void run() const;
             void tickRange( uint32 start, uint32 end ) const;
@@ -105,15 +105,15 @@ namespace sw
         struct StageItemTask
         {
             const TickBatchList* _pBatchList{ nullptr };
-            TickDispatch         _dispatch{};
+            TickDispatchContext  _dispatch{};
 
             void run();
         };
 
         /** @brief 이번 프레임 · 이 씬의 디스패치 문맥입니다. */
-        TickDispatch makeDispatch( uint32 dispatchOrdinal, uint8 group ) const
+        TickDispatchContext makeDispatch( uint32 dispatchOrdinal, uint8 group ) const
         {
-            return TickDispatch{ _pHierarchy, dispatchOrdinal, _frameTime, group, _clockTimes };
+            return TickDispatchContext{ _pHierarchy, dispatchOrdinal, _frameTime, group, _clockTimes };
         }
 
         /** @brief 레지스트리의 오브젝트를 그룹 순으로 틱합니다(그룹마다 모드 → 그 그룹의 선행 조건 스테이지). */

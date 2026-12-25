@@ -77,7 +77,7 @@ struct DeferredTileRootConstants
 struct InstanceSortRootConstants
 {
     uint _batch SW_SHADER_SHARED_VALUE_INIT; // 정렬할 배치
-    uint _stage SW_SHADER_SHARED_VALUE_INIT; // SW_SORT_STAGE_*(C++ GPUSortStageKind)
+    uint _stage SW_SHADER_SHARED_VALUE_INIT; // SW_SORT_STAGE_*(C++ GPUSortStepKind)
     uint _span  SW_SHADER_SHARED_VALUE_INIT; // 뒤집기 합치기의 블록 칸 수 · 펼치기의 거리
 };
 

@@ -167,13 +167,13 @@ namespace sw
         return pCatalog != nullptr ? pCatalog->getPolicy() : ContentRatingPolicy{};
     }
 
-    bool ContentRatingSubsystem::answerBirth( int32 birthYear, int32 birthMonth )
+    bool ContentRatingSubsystem::submitBirthDate( int32 birthYear, int32 birthMonth )
     {
         const ContentRuleCatalog* const pCatalog = findCatalog();
         if ( pCatalog == nullptr )
             return false;
         const CalendarDate today = CalendarDate::fromUnixDays( ContentRatingSubsystemInternal::getUnixSeconds() / constant::time::kSecondsPerDay );
-        if ( _profile.answerBirth( birthYear, birthMonth, today, pCatalog->getBands() ) == false )
+        if ( _profile.submitBirthDate( birthYear, birthMonth, today, pCatalog->getBands() ) == false )
             return false;
         save();
         _profileChangedMulticast.broadcast();

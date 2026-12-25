@@ -136,8 +136,8 @@ namespace sw
             UIScreen&   screen = *pScreen;
             WidgetTree& tree   = screen.getTree();
             (void)UIStyleTransitionState::update( tree, deltaSeconds );
-            if ( screen.getStyleResolver() != nullptr )
-                (void)UIStylePass::update( tree, *screen.getStyleResolver(), false ); // 입력을 받지 않아 탐색 방식(`:focus-visible`)이 아니다
+            if ( screen.findStyleResolver() != nullptr )
+                (void)UIStylePass::update( tree, *screen.findStyleResolver(), false ); // 입력을 받지 않아 탐색 방식(`:focus-visible`)이 아니다
             (void)UILayoutPass::update( tree, layout );
         }
     }

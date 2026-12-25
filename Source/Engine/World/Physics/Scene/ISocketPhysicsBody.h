@@ -1,6 +1,6 @@
 /**
  * @file ISocketPhysicsBody.h
- * @brief 소켓 부착(`SocketBindingComponent`)이 떼어 낸 단위를 물리에 맡기는 창구입니다. 강체 컴포넌트가 구현합니다(`RigidBodyComponent::getSocketPhysicsBody`).
+ * @brief 소켓 부착(`SocketAttachmentComponent`)이 떼어 낸 단위를 물리에 맡기는 창구입니다. 강체 컴포넌트가 구현합니다(`RigidBodyComponent::getSocketPhysicsBody`).
  * @details 부착은 캐릭터 층(층 7), 강체는 오브젝트 층(층 6)이라 창구를 아래층에 둡니다 — 부착 쪽은 이 인터페이스만 압니다.
  */
 #pragma once
@@ -28,6 +28,6 @@ namespace sw
         /** @brief 바디를 멈추고 시뮬레이션에서 뺍니다(트랜스폼을 따르게 돌린다). */
         virtual void endPhysics() = 0;
         /** @brief 지금 바디의 월드 변환입니다. 바디가 없으면 false 입니다. */
-        [[nodiscard]] virtual bool findBodyWorldTransform( float4x4& outWorldTransform ) const = 0;
+        [[nodiscard]] virtual bool tryGetBodyWorldTransform( float4x4& outWorldTransform ) const = 0;
     };
 } // namespace sw

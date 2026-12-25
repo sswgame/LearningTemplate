@@ -11,7 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -34,7 +34,7 @@ namespace sw
         _pManager = pManager;
         _listPlay.clear();
         if ( pManager != nullptr )
-            pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( key );
+            pManager->getSubsystem<NetObjectTableSubsystem>().captureGameObjects( key );
     }
 
     void SequenceReplicationClient::update()
@@ -96,7 +96,7 @@ namespace sw
         if ( pPlayer->playRemote( static_cast<int32>( body._frame ) ) == false )
             return NetHandleResult::Handled; // 데이터 결함 — 플레이어가 오류를 남겼다
         _listPlay.push_back( Play{ body._playID, pDirector->getHandle(), audience, SW_FALSE } );
-        pPlayer->advance( _pManager->getSubsystem<SceneNetLinkSubsystem>().computeSecondsSince( body._serverTick ) ); // 오는 동안 흐른 만큼 따라잡는다
+        pPlayer->advance( _pManager->getSubsystem<SceneNetContextSubsystem>().computeSecondsSince( body._serverTick ) ); // 오는 동안 흐른 만큼 따라잡는다
         return NetHandleResult::Handled;
     }
 

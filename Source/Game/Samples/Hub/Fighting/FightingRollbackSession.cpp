@@ -5,7 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -72,7 +72,7 @@ namespace sw
 
     bool FightingRollbackSession::releaseLostSession()
     {
-        return _link.releaseLost( _session.getMatchID(), _bFault != SW_FALSE, [this]()
+        return _link.closeIfPeerLost( _session.getMatchID(), _bFault != SW_FALSE, [this]()
         { close(); } );
     }
 

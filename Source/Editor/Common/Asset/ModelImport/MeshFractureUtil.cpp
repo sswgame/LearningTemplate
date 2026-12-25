@@ -22,7 +22,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct MeshFractureInternal
+        struct MeshFractureUtilInternal
         {
             static constexpr int32   kOuterTag     = -1;
             static constexpr int32   kSurfaceTag   = -2;      ///< 대리 부피를 쪼갤 때의 원래 겉면 태그다(막지 않고 자른다).
@@ -623,7 +623,7 @@ namespace sw::editor
              * @brief 그룹의 경계 고리(점 키)를 만듭니다. 그룹 안에서 반대 방향이 없는 모서리를 잇습니다.
              * @details 경계가 갈라지거나(한 점에서 나가는 경계가 둘 이상) 닫히지 않으면 이 그룹의 고리는 비워 둔다(건드리지 않는다).
              */
-            static void buildGroupLoops( const vector<Triangle>& listTriangle, size_t group, CapState& inoutState )
+            static void makeGroupLoops( const vector<Triangle>& listTriangle, size_t group, CapState& inoutState )
             {
                 unordered_map<uint64, uint32> mapEdge;
                 for ( const uint32 index : inoutState._listGroupTriangle[group] )
@@ -695,19 +695,19 @@ namespace sw::editor
                         inoutState.keepGroupPoints( listTriangle, group );
                         continue;
                     }
-                    for ( const vector<uint64>& loop : inoutState._listGroupLoop[group] )
+                    for ( const vector<uint64>& listLoop : inoutState._listGroupLoop[group] )
                     {
-                        const size_t count = loop.size();
+                        const size_t count = listLoop.size();
                         for ( size_t index = 0; index < count; ++index )
                         {
-                            const float3& previous     = inoutState._mapPoint[loop[( index + count - 1 ) % count]];
-                            const float3& currentPoint = inoutState._mapPoint[loop[index]];
-                            const float3& next         = inoutState._mapPoint[loop[( index + 1 ) % count]];
+                            const float3& previous     = inoutState._mapPoint[listLoop[( index + count - 1 ) % count]];
+                            const float3& currentPoint = inoutState._mapPoint[listLoop[index]];
+                            const float3& next         = inoutState._mapPoint[listLoop[( index + 1 ) % count]];
                             const float32 span         = ( next - previous ).getLength();
                             const float32 offset       = span > 0.0f ? ( currentPoint - previous ).cross( next - previous ).getLength() / span : 1.0f;
                             const bool    bLine        = offset <= 1.0e-5f && ( currentPoint - previous ).dot( next - currentPoint ) > 0.0f;
                             if ( bLine == false )
-                                inoutState._mapKeep[loop[index]] = SW_TRUE;
+                                inoutState._mapKeep[listLoop[index]] = SW_TRUE;
                         }
                     }
                 }
@@ -722,9 +722,9 @@ namespace sw::editor
                     if ( inoutState._listGroupLoop[group].empty() )
                         continue;
                     unordered_map<uint64, uint8> mapOnLoop;
-                    for ( const vector<uint64>& loop : inoutState._listGroupLoop[group] )
+                    for ( const vector<uint64>& listLoop : inoutState._listGroupLoop[group] )
                     {
-                        for ( const uint64 key : loop )
+                        for ( const uint64 key : listLoop )
                         {
                             mapOnLoop[key] = SW_TRUE;
                         }
@@ -753,9 +753,9 @@ namespace sw::editor
                 bool bAnyRemoved = false;
                 for ( size_t group = 0; group < inoutState._listTag.size(); ++group )
                 {
-                    for ( const vector<uint64>& loop : inoutState._listGroupLoop[group] )
+                    for ( const vector<uint64>& listLoop : inoutState._listGroupLoop[group] )
                     {
-                        for ( const uint64 key : loop )
+                        for ( const uint64 key : listLoop )
                         {
                             bAnyRemoved = bAnyRemoved || inoutState.isRemovable( key );
                         }
@@ -779,10 +779,10 @@ namespace sw::editor
                 vector<float3>         listPoint3;
                 vector<float2>         listPoint2;
                 vector<vector<uint32>> listLoopIndex;
-                for ( const vector<uint64>& loop : inoutState._listGroupLoop[group] )
+                for ( const vector<uint64>& listLoop : inoutState._listGroupLoop[group] )
                 {
                     vector<uint32> listLoopCorner;
-                    for ( const uint64 key : loop )
+                    for ( const uint64 key : listLoop )
                     {
                         if ( inoutState.isRemovable( key ) )
                             continue;
@@ -796,9 +796,9 @@ namespace sw::editor
                 vector<uint32> listIndex;
                 if ( PolygonTriangulationUtil::triangulate( listPoint2, listLoopIndex, listIndex ) == false )
                 {
-                    for ( const vector<uint64>& loop : inoutState._listGroupLoop[group] )
+                    for ( const vector<uint64>& listLoop : inoutState._listGroupLoop[group] )
                     {
-                        for ( const uint64 key : loop )
+                        for ( const uint64 key : listLoop )
                         {
                             inoutState._mapKeep[key] = SW_TRUE;
                         }
@@ -845,7 +845,7 @@ namespace sw::editor
                 state._listGroupLoop.resize( state._listTag.size() );
                 for ( size_t group = 0; group < state._listTag.size(); ++group )
                 {
-                    buildGroupLoops( inoutListTriangle, group, state );
+                    makeGroupLoops( inoutListTriangle, group, state );
                 }
                 // 뺄 점은 겉면이 쓰지 않고, 그 점이 있는 모든 고리에서 일직선이고, 모든 그룹이 고리를 만든 점이다.
                 markKeptPoints( inoutListTriangle, state );
@@ -1044,7 +1044,7 @@ namespace sw::editor
                         if ( _listSitePiece[site].empty() )
                             continue;
                         float3        centroid{};
-                        const float32 volume = MeshFractureUtil::computeVolume( MeshFractureInternal::asVertices( _listSitePiece[site], listScratchVertex ), centroid );
+                        const float32 volume = MeshFractureUtil::computeVolume( MeshFractureUtilInternal::asVertices( _listSitePiece[site], listScratchVertex ), centroid );
                         if ( volume <= 0.0f )
                             continue;
                         outPieces._listPieceOfSite[site] = static_cast<uint32>( outPieces._listSiteOfPiece.size() );
@@ -1070,9 +1070,9 @@ namespace sw::editor
                                 continue;
                             const uint32 other = inoutPieces._listPieceOfSite[static_cast<uint32>( triangle._tag )];
                             const uint64 key   = ( static_cast<uint64>( piece ) << 32 ) | other;
-                            mapArea[key] += MeshFractureInternal::computeTriangleArea( triangle._arrVertex[0].getPosition(),
-                                                                                       triangle._arrVertex[1].getPosition(),
-                                                                                       triangle._arrVertex[2].getPosition() );
+                            mapArea[key] += MeshFractureUtilInternal::computeTriangleArea( triangle._arrVertex[0].getPosition(),
+                                                                                           triangle._arrVertex[1].getPosition(),
+                                                                                           triangle._arrVertex[2].getPosition() );
                         }
                     }
                     for ( uint32 pieceA = 0; pieceA < pieceCount; ++pieceA )
@@ -1101,10 +1101,10 @@ namespace sw::editor
                         piece._firstVertex = static_cast<uint32>( inoutAsset._listVertex.size() );
                         appendPieceMesh( listTriangle, _listSiteSurface[site], bProxy, inoutAsset );
                         piece._vertexCount = static_cast<uint32>( inoutAsset._listVertex.size() ) - piece._firstVertex;
-                        MeshFractureInternal::collectBounds( vector_reference<const MeshVertex>{ inoutAsset._listVertex.data() + piece._firstVertex, piece._vertexCount }, piece._boundsMin,
-                                                             piece._boundsMax );
+                        MeshFractureUtilInternal::collectBounds( vector_reference<const MeshVertex>{ inoutAsset._listVertex.data() + piece._firstVertex, piece._vertexCount }, piece._boundsMin,
+                                                                 piece._boundsMax );
                         vector<float3> listHull;
-                        MeshFractureInternal::makeHull( listTriangle, inoutAsset._graph._listNode[leaf]._centroid, MathUtil::max( fractureSettings._maxHullPoint, 8u ), listHull );
+                        MeshFractureUtilInternal::makeHull( listTriangle, inoutAsset._graph._listNode[leaf]._centroid, MathUtil::max( fractureSettings._maxHullPoint, 8u ), listHull );
                         piece._firstHullPoint = static_cast<uint32>( inoutAsset._listHullPoint.size() );
                         piece._hullPointCount = static_cast<uint32>( listHull.size() );
                         inoutAsset._listHullPoint.insert( inoutAsset._listHullPoint.end(), listHull.begin(), listHull.end() );
@@ -1151,7 +1151,7 @@ namespace sw::editor
                     MeshFractureUtil::makeConvexHull( listWelded, outListVolume );
                 const bool bHullEmpty = fractureSettings._volume == FractureVolume::Hull && outListVolume.empty();
                 if ( fractureSettings._volume == FractureVolume::Bounds || bHullEmpty )
-                    MeshFractureInternal::makeBoundsVolume( listWelded, outListVolume );
+                    MeshFractureUtilInternal::makeBoundsVolume( listWelded, outListVolume );
                 if ( bProxy == false )
                     outListVolume = listWelded;
             }
@@ -1192,14 +1192,14 @@ namespace sw::editor
                         if ( maxDistance <= 0.0f )
                             continue;
                         bool bNearDuplicate = false;
-                        inoutCut._openLoopCount += MeshFractureInternal::clipPiece( listPieceTriangle, normal, offset, static_cast<int32>( entry.second ), fractureSettings, inoutListScratch, bNearDuplicate );
+                        inoutCut._openLoopCount += MeshFractureUtilInternal::clipPiece( listPieceTriangle, normal, offset, static_cast<int32>( entry.second ), fractureSettings, inoutListScratch, bNearDuplicate );
                         if ( bNearDuplicate )
-                            MeshFractureInternal::cleanPiece( inoutListScratch );
+                            MeshFractureUtilInternal::cleanPiece( inoutListScratch );
                         listPieceTriangle.swap( inoutListScratch );
                         if ( listSurfaceTriangle.empty() == false )
                         {
-                            (void)MeshFractureInternal::clipPiece( listSurfaceTriangle, normal, offset, MeshFractureInternal::kSurfaceTag, fractureSettings, inoutListScratch, bNearDuplicate,
-                                                                   false ); // 겉면은 막지 않고 자르므로 열린 고리 수는 셀 필요가 없다
+                            (void)MeshFractureUtilInternal::clipPiece( listSurfaceTriangle, normal, offset, MeshFractureUtilInternal::kSurfaceTag, fractureSettings, inoutListScratch, bNearDuplicate,
+                                                                       false ); // 겉면은 막지 않고 자르므로 열린 고리 수는 셀 필요가 없다
                             listSurfaceTriangle.swap( inoutListScratch );
                         }
                         if ( listPieceTriangle.empty() )
@@ -1207,7 +1207,7 @@ namespace sw::editor
                         radiusSquared = computeRadiusSquared( listPieceTriangle, listSite[site] );
                     }
                 }
-                MeshFractureInternal::simplifyCaps( listPieceTriangle, fractureSettings );
+                MeshFractureUtilInternal::simplifyCaps( listPieceTriangle, fractureSettings );
                 inoutCut._listSitePiece[site]   = std::move( listPieceTriangle );
                 inoutCut._listSiteSurface[site] = std::move( listSurfaceTriangle );
             }
@@ -1247,29 +1247,29 @@ namespace sw::editor
         for ( const MeshVertex& vertex : listVertex )
         {
             const float3 point = vertex.getPosition();
-            if ( mapSeen.emplace( MeshFractureInternal::makePointKey( point ), 0u ).second )
+            if ( mapSeen.emplace( MeshFractureUtilInternal::makePointKey( point ), 0u ).second )
                 listPoint.push_back( point );
         }
         if ( listPoint.size() < 4 )
             return;
         float3 lo{};
         float3 hi{};
-        MeshFractureInternal::collectBounds( listVertex, lo, hi );
+        MeshFractureUtilInternal::collectBounds( listVertex, lo, hi );
         const float32 epsilon = MathUtil::max( ( hi - lo ).getLength(), 1.0e-3f ) * MathUtil::kEpsilon;
         uint32        arrStart[4];
-        if ( MeshFractureInternal::pickSeedTetrahedron( listPoint, epsilon, arrStart ) == false )
+        if ( MeshFractureUtilInternal::pickSeedTetrahedron( listPoint, epsilon, arrStart ) == false )
             return;
 
-        vector<MeshFractureInternal::Face> listFace;
-        const float3                       inside = ( listPoint[arrStart[0]] + listPoint[arrStart[1]] + listPoint[arrStart[2]] + listPoint[arrStart[3]] ) * 0.25f;
-        MeshFractureInternal::addFaceOutward( listFace, listPoint, inside, arrStart[0], arrStart[1], arrStart[2] );
-        MeshFractureInternal::addFaceOutward( listFace, listPoint, inside, arrStart[0], arrStart[1], arrStart[3] );
-        MeshFractureInternal::addFaceOutward( listFace, listPoint, inside, arrStart[0], arrStart[2], arrStart[3] );
-        MeshFractureInternal::addFaceOutward( listFace, listPoint, inside, arrStart[1], arrStart[2], arrStart[3] );
-        MeshFractureInternal::growHull( listPoint, epsilon, listFace );
-        for ( const MeshFractureInternal::Face& face : listFace )
+        vector<MeshFractureUtilInternal::Face> listFace;
+        const float3                           inside = ( listPoint[arrStart[0]] + listPoint[arrStart[1]] + listPoint[arrStart[2]] + listPoint[arrStart[3]] ) * 0.25f;
+        MeshFractureUtilInternal::addFaceOutward( listFace, listPoint, inside, arrStart[0], arrStart[1], arrStart[2] );
+        MeshFractureUtilInternal::addFaceOutward( listFace, listPoint, inside, arrStart[0], arrStart[1], arrStart[3] );
+        MeshFractureUtilInternal::addFaceOutward( listFace, listPoint, inside, arrStart[0], arrStart[2], arrStart[3] );
+        MeshFractureUtilInternal::addFaceOutward( listFace, listPoint, inside, arrStart[1], arrStart[2], arrStart[3] );
+        MeshFractureUtilInternal::growHull( listPoint, epsilon, listFace );
+        for ( const MeshFractureUtilInternal::Face& face : listFace )
         {
-            MeshFractureInternal::addFace( outListVertex, listPoint[face._arrIndex[0]], listPoint[face._arrIndex[1]], listPoint[face._arrIndex[2]] );
+            MeshFractureUtilInternal::addFace( outListVertex, listPoint[face._arrIndex[0]], listPoint[face._arrIndex[1]], listPoint[face._arrIndex[2]] );
         }
     }
 
@@ -1282,7 +1282,7 @@ namespace sw::editor
         vector<uint64>                listKey( listVertex.size() );
         for ( size_t index = 0; index < listVertex.size(); ++index )
         {
-            listKey[index] = MeshFractureInternal::makePointKey( listVertex[index].getPosition() );
+            listKey[index] = MeshFractureUtilInternal::makePointKey( listVertex[index].getPosition() );
         }
         for ( size_t index = 0; index + 2 < listVertex.size(); index += 3 )
         {
@@ -1292,7 +1292,7 @@ namespace sw::editor
                 const uint64 to   = listKey[index + ( corner + 1 ) % 3];
                 if ( from == to )
                     return false;
-                ++mapEdgeCount[MeshFractureInternal::makeEdgeKey( from, to )];
+                ++mapEdgeCount[MeshFractureUtilInternal::makeEdgeKey( from, to )];
             }
         }
         for ( size_t index = 0; index + 2 < listVertex.size(); index += 3 )
@@ -1301,8 +1301,8 @@ namespace sw::editor
             {
                 const uint64 from          = listKey[index + corner];
                 const uint64 to            = listKey[index + ( corner + 1 ) % 3];
-                const auto   forward       = mapEdgeCount.find( MeshFractureInternal::makeEdgeKey( from, to ) );
-                const auto   backward      = mapEdgeCount.find( MeshFractureInternal::makeEdgeKey( to, from ) );
+                const auto   forward       = mapEdgeCount.find( MeshFractureUtilInternal::makeEdgeKey( from, to ) );
+                const auto   backward      = mapEdgeCount.find( MeshFractureUtilInternal::makeEdgeKey( to, from ) );
                 const bool   bOpenMeshEdge = forward->second != 1 || backward == mapEdgeCount.end() || backward->second != 1;
                 if ( bOpenMeshEdge )
                     return false;
@@ -1381,10 +1381,10 @@ namespace sw::editor
         return MathUtil::abs( winding ) > 0.5;
     }
 
-    expected<FractureAsset> MeshFractureUtil::fracture( const BakeStageKey<MeshFractureUtil>& /*key*/, vector_reference<const MeshVertex> listMeshVertex, vector_reference<const uint32> listMeshIndex, const FractureSettings& fractureSettings )
+    expected<FractureAsset> MeshFractureUtil::fracture( const BakeStepKey<MeshFractureUtil>& /*key*/, vector_reference<const MeshVertex> listMeshVertex, vector_reference<const uint32> listMeshIndex, const FractureSettings& fractureSettings )
     {
-        using Triangle = MeshFractureInternal::Triangle;
-        using Build    = MeshFractureInternal;
+        using Triangle = MeshFractureUtilInternal::Triangle;
+        using Build    = MeshFractureUtilInternal;
         FractureAsset asset;
         if ( fractureSettings.isWithinLimits() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "too many pieces, slices or cluster levels (FractureSettings::kMaxPieceCount, kMaxLevelCount)" } );
@@ -1405,7 +1405,7 @@ namespace sw::editor
 
         // 용접: 허용 오차 안의 위치를 한 점으로 맞춘다. 자르기는 위치가 비트까지 같아야 이웃 삼각형의 교점이 같다.
         vector<MeshVertex> listWelded( listVertex.begin(), listVertex.end() );
-        MeshFractureInternal::weldPositions( listWelded );
+        MeshFractureUtilInternal::weldPositions( listWelded );
         vector<MeshVertex> listVolume;
         Build::pickVolume( listWelded, fractureSettings, bProxy, listVolume );
         float3 volumeCentroid{};
@@ -1413,12 +1413,12 @@ namespace sw::editor
             return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh has no volume to cut (it is flat)" } ); // 두께 0 인 대리 상자를 자르면 조각마다 열린 고리만 남는다
         vector<Triangle> listSource;
         vector<Triangle> listSurfaceSource;
-        Build::makeTriangles( listVolume, MeshFractureInternal::kOuterTag, listSource );
+        Build::makeTriangles( listVolume, MeshFractureUtilInternal::kOuterTag, listSource );
         if ( bProxy )
-            Build::makeTriangles( listWelded, MeshFractureInternal::kSurfaceTag, listSurfaceSource );
+            Build::makeTriangles( listWelded, MeshFractureUtilInternal::kSurfaceTag, listSurfaceSource );
 
         vector<float3> listSite;
-        MeshFractureInternal::placeSites( listVolume, fractureSettings, listSite );
+        MeshFractureUtilInternal::placeSites( listVolume, fractureSettings, listSite );
         if ( listSite.empty() )
             listSite.push_back( float3{} );
         const uint32 siteCount = static_cast<uint32>( listSite.size() );
@@ -1447,7 +1447,7 @@ namespace sw::editor
 
         asset._graph = std::move( pieces._graph );
         asset._seed  = fractureSettings._seed;
-        MeshFractureInternal::collectBounds( listWelded, asset._boundsMin, asset._boundsMax );
+        MeshFractureUtilInternal::collectBounds( listWelded, asset._boundsMin, asset._boundsMax );
         cut.fillPieces( pieces, listLeafOrder, fractureSettings, bProxy, asset );
         const expected<void> valid = ValidationContext::validateToExpected( asset, {} );
         if ( valid.has_value() == false )

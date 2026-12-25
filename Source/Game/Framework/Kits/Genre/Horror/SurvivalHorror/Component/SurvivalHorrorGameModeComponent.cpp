@@ -10,7 +10,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
@@ -99,7 +99,7 @@ namespace sw
 
     float32 SurvivalHorrorGameModeComponent::getHealthRatio() const
     {
-        return DepletingValue::ratio( requireSession().getHealth(), _pCatalog->getRules()._maxHealth ); // 세션이 있으면 카탈로그가 묶여 있다
+        return DepletionUtil::ratio( requireSession().getHealth(), _pCatalog->getRules()._maxHealth ); // 세션이 있으면 카탈로그가 묶여 있다
     }
 
     int32 SurvivalHorrorGameModeComponent::countMonsters() const
@@ -107,7 +107,7 @@ namespace sw
         int32 count = 0;
         for ( size_t spot = 0; spot < _stage._listSpot.size(); ++spot )
         {
-            count += _stage._listSpot[spot]._kind == SurvivalHorrorSpotKind::Monster && isSpotUsed( spot ) == false ? 1 : 0;
+            count += _stage._listSpot[spot]._kind == SurvivalHorrorInteractionPointKind::Monster && isSpotUsed( spot ) == false ? 1 : 0;
         }
         return count;
     }
@@ -116,8 +116,8 @@ namespace sw
     {
         for ( size_t spot = 0; spot < _stage._listSpot.size(); ++spot )
         {
-            const SurvivalHorrorSpot& place        = _stage._listSpot[spot];
-            const bool                bMonsterHere = place._kind == SurvivalHorrorSpotKind::Monster && place._area == requireSession().getCurrentArea();
+            const SurvivalHorrorInteractionPoint& place        = _stage._listSpot[spot];
+            const bool                            bMonsterHere = place._kind == SurvivalHorrorInteractionPointKind::Monster && place._area == requireSession().getCurrentArea();
             if ( bMonsterHere && isSpotUsed( spot ) == false )
                 (void)requireSession().witnessMonster( place._id ); // 깎인 양은 이벤트로 온다
         }
@@ -125,7 +125,7 @@ namespace sw
 
     void SurvivalHorrorGameModeComponent::movePlayer( const float2& delta )
     {
-        const AreaWalk walk         = _graph.walk( requireSession().getCurrentArea(), _playerPosition, delta, _flags );
+        const AreaWalkResult walk   = _graph.walk( requireSession().getCurrentArea(), _playerPosition, delta, _flags );
         _playerPosition             = walk._position;
         const LockDef* pBlockedLock = walk._pBlocked != nullptr ? _pCatalog->findLock( walk._pBlocked->_kind ) : nullptr;
         if ( pBlockedLock != nullptr && pBlockedLock->needsKey() )
@@ -140,9 +140,9 @@ namespace sw
         float32 best    = _useRadius;
         for ( size_t spot = 0; spot < _stage._listSpot.size(); ++spot )
         {
-            const SurvivalHorrorSpot& place       = _stage._listSpot[spot];
-            const float32             distance    = ( place._position - _playerPosition ).getLength();
-            const bool                bUsableHere = place._area == requireSession().getCurrentArea() && isSpotUsed( spot ) == false;
+            const SurvivalHorrorInteractionPoint& place       = _stage._listSpot[spot];
+            const float32                         distance    = ( place._position - _playerPosition ).getLength();
+            const bool                            bUsableHere = place._area == requireSession().getCurrentArea() && isSpotUsed( spot ) == false;
             if ( bUsableHere == false || distance > best )
                 continue;
             best    = distance;
@@ -154,10 +154,10 @@ namespace sw
 
     void SurvivalHorrorGameModeComponent::useSpot( size_t spotIndex )
     {
-        const SurvivalHorrorSpot& spot = _stage._listSpot[spotIndex];
+        const SurvivalHorrorInteractionPoint& spot = _stage._listSpot[spotIndex];
         switch ( spot._kind )
         {
-            case SurvivalHorrorSpotKind::Pickup:
+            case SurvivalHorrorInteractionPointKind::Pickup:
             {
                 if ( requireSession().pickUp( spot._item.key(), spot._count ) == false )
                     break;
@@ -165,17 +165,17 @@ namespace sw
                 getSoundQueue().queueEvent( _pickupSound );
                 break;
             }
-            case SurvivalHorrorSpotKind::Document:
+            case SurvivalHorrorInteractionPointKind::Document:
             {
                 (void)requireSession().readDocument( spot._id ); // 이미 읽은 문서는 아무 일도 없다
                 break;
             }
-            case SurvivalHorrorSpotKind::SequenceStep:
+            case SurvivalHorrorInteractionPointKind::SequenceStep:
             {
                 (void)requireSession().pressSequenceStep( spot._id, spot._answer );
                 break;
             }
-            case SurvivalHorrorSpotKind::DialLock:
+            case SurvivalHorrorInteractionPointKind::DialLock:
             {
                 const LockDef* const pLock      = _pCatalog->findLock( spot._id );
                 const bool           bDialLock  = pLock != nullptr && pLock->isDial();
@@ -184,12 +184,12 @@ namespace sw
                     (void)requireSession().enterDialCode( spot._id, pLock->_listDigit ); // 단서가 번호를 알려 준다
                 break;
             }
-            case SurvivalHorrorSpotKind::Deduction:
+            case SurvivalHorrorInteractionPointKind::Deduction:
             {
                 submitDeduction( spot );
                 break;
             }
-            case SurvivalHorrorSpotKind::SavePoint:
+            case SurvivalHorrorInteractionPointKind::SavePoint:
             {
                 // 저장이 막힌 때에는 저장 아이템을 쓰지 않는다
                 SaveGameSubsystem* const pSave = game::findSubsystem<SaveGameSubsystem>();
@@ -199,17 +199,17 @@ namespace sw
                     SW_LOG_ERROR_ID( "SurvivalHorror.SaveFailed", "[SurvivalHorror] the save item was used but the save slot was not written" );
                 break;
             }
-            case SurvivalHorrorSpotKind::ItemBox:
+            case SurvivalHorrorInteractionPointKind::ItemBox:
             {
                 useItemBox();
                 break;
             }
-            case SurvivalHorrorSpotKind::Monster:
+            case SurvivalHorrorInteractionPointKind::Monster:
             {
                 startEncounter( spotIndex );
                 break;
             }
-            case SurvivalHorrorSpotKind::Count:
+            case SurvivalHorrorInteractionPointKind::Count:
             {
                 break;
             }
@@ -240,7 +240,7 @@ namespace sw
         }
     }
 
-    void SurvivalHorrorGameModeComponent::submitDeduction( const SurvivalHorrorSpot& spot )
+    void SurvivalHorrorGameModeComponent::submitDeduction( const SurvivalHorrorInteractionPoint& spot )
     {
         const SurvivalHorrorDeductionDef* const pDeduction = _pCatalog->findDeduction( spot._id );
         if ( pDeduction == nullptr )
@@ -379,9 +379,9 @@ namespace sw
         SW_LOG_INFO_ID( "SurvivalHorror.Ended", "[SurvivalHorror] %# - health %#, sanity %#", bLost ? "died" : "got out", getHealth(), getSanity() );
     }
 
-    bool SurvivalHorrorGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    bool SurvivalHorrorGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return answerCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
+        return tryGetCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
     }
 
     void SurvivalHorrorGameModeComponent::serializeGameState( StateIO& io )
@@ -391,7 +391,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 세션은 그래프 · 깃발 · 가방 · 상자를 빌린다 — 지역 사본에 읽으면 빌린 주소가 사본을 가리킨다. 새로 연 세션에 바로 읽는다(거절되면 베이스가 앞 상태로 되돌린다).
-        if ( io.check( isStarted() ) == false ) // 카탈로그 · 방 그래프는 `startGame` 이 묶는다
+        if ( io.validate( isStarted() ) == false ) // 카탈로그 · 방 그래프는 `startGame` 이 묶는다
             return;
         if ( io.isReading() && initializeSession() == false )
         {
@@ -408,13 +408,13 @@ namespace sw
         progress.serializeLists( io );
         io.value( *_session ); // 자리 · 전투 자리 · 쓴 자리 · 차례 시계 · 결과는 상태 칸이다(`GameModeComponent::serializeState`)
         // 칸 사이 검사 — 쓴 자리는 씬 데이터의 자리마다 하나이고(연 판은 `startGame` 이 맞춘다) 0 · 1 이다.
-        if ( io.check( isStarted() == false || _listUsedSpot.size() == _stage._listSpot.size() ) == false )
+        if ( io.validate( isStarted() == false || _listUsedSpot.size() == _stage._listSpot.size() ) == false )
             return;
         for ( const uint8 bUsed : _listUsedSpot )
         {
-            io.check( bUsed <= SW_TRUE );
+            io.validate( bUsed <= SW_TRUE );
         }
-        if ( io.check( _bArmed == SW_TRUE || _aimStrength == 0 ) == false ) // 탄약을 쓰지 않은 전투에는 탄약의 힘이 없다(씬 데이터가 바뀌어도 읽히도록 상한은 보지 않는다)
+        if ( io.validate( _bArmed == SW_TRUE || _aimStrength == 0 ) == false ) // 탄약을 쓰지 않은 전투에는 탄약의 힘이 없다(씬 데이터가 바뀌어도 읽히도록 상한은 보지 않는다)
             return;
         if ( isFighting() )
         {
@@ -422,11 +422,11 @@ namespace sw
             const bool                            bKnownSpot = static_cast<size_t>( _encounterSpot ) < _stage._listSpot.size();
             const SurvivalHorrorMonsterDef* const pMonster   = bKnownSpot ? _pCatalog->findMonster( _stage._listSpot[static_cast<size_t>( _encounterSpot )]._id ) : nullptr;
             const bool                            bOpened    = pMonster != nullptr && ( io.isWriting() || _encounter.initialize( *pMonster, makeInvestigators(), DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( _encounterSpot ) ) ) );
-            if ( io.check( bOpened ) == false )
+            if ( io.validate( bOpened ) == false )
                 return;
             io.value( _encounter );
         }
-        io.check( _graph.findArea( requireSession().getCurrentArea() ) != nullptr );
+        io.validate( _graph.findArea( requireSession().getCurrentArea() ) != nullptr );
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;

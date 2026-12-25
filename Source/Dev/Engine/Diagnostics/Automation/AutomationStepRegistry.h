@@ -34,14 +34,14 @@ namespace sw
     using AutomationStepPrepareFunction = expected<void> ( * )( IAutomationStepContext& context, const AutomationStep& step );
 
     /** @brief 씬 틱 뒤 단계 차례에서 그 단계를 어떻게 할지입니다. */
-    enum class AutomationStepHold : uint8
+    enum class AutomationStepReadiness : uint8
     {
         Run,  ///< 지금 돌립니다.
         Hold, ///< 이 프레임은 붙잡습니다. 그 단계와 뒤 단계는 다음 프레임에 다시 봅니다.
         Skip, ///< 돌리지 않고 넘깁니다(실패는 묻는 함수가 적습니다).
     };
     /** @brief 씬 틱 뒤 단계 차례에 지금 돌릴지 묻습니다(조건 기다리기 · 스크린샷 기다리기). */
-    using AutomationStepHoldFunction = AutomationStepHold ( * )( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input );
+    using AutomationStepReadinessFunction = AutomationStepReadiness ( * )( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input );
     /** @brief 이 단계가 렌더 정착(TAA 기록 · 노출 적응)을 기다리면 true 입니다. 속성을 읽지 못하면 false 다(시작 검사가 따로 거절한다). */
     using AutomationStepRenderStableFunction = bool ( * )( const AutomationStep& step );
     /** @brief 이 단계가 나올 것이라 선언한 로그 id 입니다(로그 게이트가 그 줄을 오류로 세지 않는다). 선언하지 않으면 비어 있습니다. */
@@ -79,8 +79,8 @@ namespace sw
      */
     struct AutomationStepDesc
     {
-        AutomationStepPrepareFunction _pPrepare{ nullptr }; ///< nullptr 이면 준비하지 않습니다.
-        AutomationStepHoldFunction    _pHold{ nullptr };    ///< nullptr 이면 차례가 오면 늘 돌립니다.
+        AutomationStepPrepareFunction   _pPrepare{ nullptr };       ///< nullptr 이면 준비하지 않습니다.
+        AutomationStepReadinessFunction _pStepReadiness{ nullptr }; ///< nullptr 이면 차례가 오면 늘 돌립니다.
         /// 렌더 정착을 기다리는지(nullptr 이면 기다리지 않는다). 정착 몫의 벽시계 상한을 더하고(`AutomationRunner::computeWallLimit`), 앞의 대기가 그리지 않고 흘릴 수 있는 경계다
         AutomationStepRenderStableFunction _pNeedsRenderStable{ nullptr };
         /// 나올 것이라 선언한 로그 id(nullptr 이면 선언하지 않는다, `AutomationLogPolicy::prepare`)
@@ -120,8 +120,8 @@ namespace sw
 
         /** @brief 검사를 지난 단계를 시작할 때 준비합니다(`AutomationStepRegistration::_pPrepare`). */
         [[nodiscard]] constexpr AutomationStepDesc withPrepare( AutomationStepPrepareFunction pPrepare ) const { return withField( &AutomationStepDesc::_pPrepare, pPrepare ); }
-        /** @brief 씬 틱 뒤 차례에 지금 돌릴지 묻습니다(`AutomationStepRegistration::_pHold`). */
-        [[nodiscard]] constexpr AutomationStepDesc withHold( AutomationStepHoldFunction pHold ) const { return withField( &AutomationStepDesc::_pHold, pHold ); }
+        /** @brief 씬 틱 뒤 차례에 지금 돌릴지 묻습니다(`AutomationStepRegistration::_pStepReadiness`). */
+        [[nodiscard]] constexpr AutomationStepDesc withStepReadiness( AutomationStepReadinessFunction pHold ) const { return withField( &AutomationStepDesc::_pStepReadiness, pHold ); }
         /** @brief 그 프레임의 입력 재생 전에 돕니다(`AutomationStepRegistration::_bBeforeInput`). */
         [[nodiscard]] constexpr AutomationStepDesc withBeforeInput() const { return withField( &AutomationStepDesc::_bBeforeInput, true ); }
         /** @brief 데스크톱 전역 상태를 읽거나 씁니다(`AutomationStepRegistration::_bUsesDesktop`). */
@@ -226,7 +226,7 @@ namespace sw
          * @details 이런 단계는 제 프레임을 혼자 갖는다 — 붙잡힌 프레임에 같이 적힌 다른 단계(입력 · 입력 전 단계)가 다시 돌지 않게(`AutomationScenario` 의 프레임 배정),
          *          그리고 같은 프레임의 단계 순서 검사(`validateStepPhaseOrder`)에서 빠진다. 이름이 아니라 등록 모양으로 가린다 — 기다리는 단계를 더해도 규칙이 따라온다.
          */
-        [[nodiscard]] bool isWaitOnly() const { return _pRun == nullptr && _pHold != nullptr; }
+        [[nodiscard]] bool isWaitOnly() const { return _pRun == nullptr && _pStepReadiness != nullptr; }
         /** @brief 그 프레임의 처음(입력 재생 · 게임 틱 전)에 도는 단계(입력 · `_bBeforeInput`)면 true 입니다. 기다리기만 하는 단계는 아니다. */
         [[nodiscard]] bool isFrameStartStep() const { return isWaitOnly() == false && ( _pRun == nullptr || _bBeforeInput ); }
 
@@ -313,41 +313,41 @@ namespace sw
     };
 
     /** @brief 단계 되돌리기 함수입니다. 게임 스레드에서 다음 단계의 실행기를 세우기 전에 부릅니다. */
-    using AutomationStageResetFunction = void ( * )();
+    using AutomationScenarioResetFunction = void ( * )();
 
     /**
-     * @struct AutomationStageResetRegistration
-     * @brief 체인의 다음 단계 앞에서 에디터가 자기 세션을 새 프로세스처럼 되돌리는 등록 항목입니다(`SW_AUTOMATION_STAGE_RESET`). 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다.
+     * @struct AutomationScenarioResetRegistration
+     * @brief 체인의 다음 단계 앞에서 에디터가 자기 세션을 새 프로세스처럼 되돌리는 등록 항목입니다(`SW_AUTOMATION_SCENARIO_RESET`). 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다.
      * @details 세션은 단계마다 전역 변수 · 사용자 설정을 되돌리고 게임을 다시 시작한다(`AutomationSessionSubsystem::startStage`) — 게임과 함께 사라질 엔진 · 모듈 상태는 등록 줄의 수명
      *          (`SubsystemLifetime::GameInstance`)이 비우므로 여기에 등록하지 않는다. 여기는 게임 인스턴스와 무관한 에디터 세션(패널 · 팝업 · 배치)만이다 — 되돌리지 않으면 앞 단계가 연 팝업 · 닫은 패널이 다음 단계의 클릭을 막았다
      *          (혼자 돌면 통과하는 시나리오가 체인에서 졌다). 언리얼 PIE 가 플레이마다 새 GameInstance 를 만드는 것과 같은 자리를 모듈 상태까지 넓힌다.
      */
-    struct AutomationStageResetRegistration
+    struct AutomationScenarioResetRegistration
     {
         static constexpr const utf8* kEntryKind = "Automation stage reset";
 
-        const utf8*                  _pName;     ///< 무엇을 되돌리는지(로그 · 중복 검사)
-        AutomationStageResetFunction _pFunction; ///< 되돌리는 함수
+        const utf8*                     _pName;     ///< 무엇을 되돌리는지(로그 · 중복 검사)
+        AutomationScenarioResetFunction _pFunction; ///< 되돌리는 함수
 
         const utf8* getEntryName() const { return _pName; }
         bool        isEntryValid() const { return _pFunction != nullptr; }
         /** @brief 등록 목록입니다(등록 순서, EngineDev 이미지의 함수 정적이라 모듈이 바뀌어도 남는다). 게임 스레드와 정적 초기화에서만 만진다. */
-        SW_DEV_ENGINE_API static RegistrationList<const AutomationStageResetRegistration>& getEntries();
+        SW_DEV_ENGINE_API static RegistrationList<const AutomationScenarioResetRegistration>& getEntries();
     };
 
     /**
-     * @class AutomationStageResetRegistry
+     * @class AutomationScenarioResetRegistry
      * @brief 단계 되돌리기 레지스트리입니다. 모듈을 내리면 그 모듈의 항목도 빠집니다. 게임 스레드와 정적 초기화에서만 씁니다.
      */
-    class AutomationStageResetRegistry : public NamedEntryRegistry<AutomationStageResetRegistration>
+    class AutomationScenarioResetRegistry : public NamedEntryRegistry<AutomationScenarioResetRegistration>
     {
     public:
         /** @brief 등록된 되돌리기를 등록 순서로 모두 부르고 부른 수를 돌려줍니다. */
         SW_DEV_ENGINE_API static uint32 resetAll();
     };
 
-    /** @brief `SW_AUTOMATION_STAGE_RESET` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( AutomationStageResetRegistrar, AutomationStageResetRegistration );
+    /** @brief `SW_AUTOMATION_SCENARIO_RESET` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( AutomationScenarioResetRegistrar, AutomationScenarioResetRegistration );
 
     /**
      * @typedef AutomationStepRegistry
@@ -395,6 +395,6 @@ namespace sw
 
 // 배포 분기는 두지 않는다. EngineDev 를 링크하지 않는 타깃(배포 · 키트 · 게임)은 `SW_DEV_ENGINE_API` 가 없어 컴파일에서 멈춘다(키트는 TargetLayers 가드가 `Dev/` include 부터 막는다).
 /** @brief 단계 되돌리기를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */
-#define SW_AUTOMATION_STAGE_RESET( id, pName, pFunction )          \
-    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STAGE_RESET" ); \
-    SW_STATIC_REGISTRATION( automationStageReset, ::sw::AutomationStageResetRegistration, ::sw::AutomationStageResetRegistrar, id, pName, pFunction )
+#define SW_AUTOMATION_SCENARIO_RESET( id, pName, pFunction )          \
+    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_SCENARIO_RESET" ); \
+    SW_STATIC_REGISTRATION( automationStageReset, ::sw::AutomationScenarioResetRegistration, ::sw::AutomationScenarioResetRegistrar, id, pName, pFunction )

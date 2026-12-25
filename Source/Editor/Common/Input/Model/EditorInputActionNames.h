@@ -99,12 +99,12 @@ namespace sw::editor::editorinput
         return kArrActionName[static_cast<uint32>( action )];
     }
     /** @brief 북마크 칸 @p slot(0 부터)으로 가는 액션입니다. */
-    constexpr EditorInputAction getViewportBookmark( uint32 slot )
+    constexpr EditorInputAction getViewportBookmarkAction( uint32 slot )
     {
         return static_cast<EditorInputAction>( static_cast<uint32>( EditorInputAction::ViewportBookmark1 ) + slot );
     }
     /** @brief 북마크 칸 @p slot(0 부터)에 저장하는 액션입니다. */
-    constexpr EditorInputAction getViewportSetBookmark( uint32 slot )
+    constexpr EditorInputAction getViewportSetBookmarkAction( uint32 slot )
     {
         return static_cast<EditorInputAction>( static_cast<uint32>( EditorInputAction::ViewportSetBookmark1 ) + slot );
     }

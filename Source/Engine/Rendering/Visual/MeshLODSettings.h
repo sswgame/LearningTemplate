@@ -36,7 +36,7 @@ namespace sw
         void validate( ValidationContext& context ) const;
         /**
          * @brief 허용 화면 오차를 NDC 높이(화면 높이 = 2)로 바꾼 값입니다. `LODView::computeAllowedError` 와 GPU 컬링(`gpu_cull.hlsl`)이 이 값 하나를 쓴다.
-         * @details 기준 높이의 픽셀로 재는 까닭은 동적 해상도(`RenderScaleAdjuster`)가 렌더 높이를 바꿀 때 단계가 따라 흔들리지 않게 하려는 것이다.
+         * @details 기준 높이의 픽셀로 재는 까닭은 동적 해상도(`DynamicResolutionController`)가 렌더 높이를 바꿀 때 단계가 따라 흔들리지 않게 하려는 것이다.
          */
         float32 computeErrorNDC() const { return 2.0f * _maxErrorPixels / _referenceViewHeight; }
         /** @brief 기동이 읽어 둔 엔진 기본 표(`EngineDefaultAssets::_meshLODSettings`)입니다. 어느 스레드에서도 부른다. 못 읽으면 기동이 멈춘다(값이 없으면 단계 · 컬링이 정해지지 않는다). */

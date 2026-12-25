@@ -43,7 +43,7 @@ namespace sw
             tangentX += float3{ -slope._crestXX, slope._riseX, -slope._crestXZ };
             tangentZ += float3{ -slope._crestXZ, slope._riseZ, -slope._crestZZ };
         }
-        return tangentZ.cross( tangentX ).normalize();
+        return tangentZ.cross( tangentX ).normalized();
     }
 
     float32 WaterWaveMath::computeSurfaceHeight( const float2& position, float32 time, float32 gravity, const float4 ( &arrWave )[kMaxWaveCount], uint32 iterationCount, float2* pOutOrigin )

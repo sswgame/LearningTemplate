@@ -1,7 +1,7 @@
 /**
  * @file AssetXMLFormat.h
  * @brief XML 에셋 스키마 판(`formatVersion`)의 정확 일치 검사와 판 올림입니다.
- * @details 판은 루트 속성 `formatVersion` 에 적습니다(XML 선언이 아닙니다). 스키마가 깨지면 그 종류의 정의(`AssetTypeDef::_formatVersion`)를 올리고,
+ * @details 판은 루트 속성 `formatVersion` 에 적습니다(XML 선언이 아닙니다). 스키마가 깨지면 그 종류의 정의(`AssetTypeDesc::_formatVersion`)를 올리고,
  *          옛 판을 한 판 올리는 순수 함수를 `SW_ASSET_FORMAT_UPGRADE` 로 등록한다(`FormatUpgradeStep.h`). 읽기가 옛 판을 현재 판까지 올리고, 빠진 단계 · 새 판은 오류로 멈춘다.
  *          XML 노드와 판 올림 사슬을 읽어 직렬화 층에 둔다. 언리얼도 패키지 판(`FCustomVersion`)을 Core/Serialization 에 두고, 콘텐츠 경로 층은 판을 모른다.
  */
@@ -27,9 +27,9 @@ namespace sw
         static void writeXMLVersion( XMLNode root, AssetFormatVersion version );
 
         /**
-         * @brief 루트를 @p type 의 현재 판(`AssetTypeDef::_formatVersion`)으로 맞춥니다. 같은 판이면 그대로 true, 옛 판이면 판 올림 사슬로 제자리에서 고치고 판을 적은 뒤 true 입니다.
+         * @brief 루트를 @p type 의 현재 판(`AssetTypeDesc::_formatVersion`)으로 맞춥니다. 같은 판이면 그대로 true, 옛 판이면 판 올림 사슬로 제자리에서 고치고 판을 적은 뒤 true 입니다.
          * @details 판 칸이 없는 글 · 새 판 · 읽을 수 없는 값 · 빠진 단계 · 실패한 단계는 파일 종류와 두 판을 적어 오류를 알리고 false 입니다(고치다 만 글은 쓰지 않는다).
          */
-        [[nodiscard]] static bool upgradeToCurrentXMLVersion( const AssetTypeDef& type, XMLNode root );
+        [[nodiscard]] static bool upgradeToCurrentXMLVersion( const AssetTypeDesc& type, XMLNode root );
     };
 } // namespace sw

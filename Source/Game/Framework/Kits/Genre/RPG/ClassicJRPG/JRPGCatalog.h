@@ -124,7 +124,7 @@ namespace sw
         PROPERTY( Name = "requires" )
         CatalogKey<ItemDef> _requiredItem{}; ///< 이 직업으로 바꾸려면 가지고 있어야 하는 아이템(DQ3 현자의 깨달음의 책)
         PROPERTY( Name = "manual" )
-        hashed_string _manualID{}; ///< 비어 있지 않으면 이 직업이 되는 멤버(처음 만들 때와 전직할 때)가 이 비급을 익힌다(`JRPGParty::learnManual`)
+        hashed_string _manualID{}; ///< 비어 있지 않으면 이 직업이 되는 멤버(처음 만들 때와 전직할 때)가 이 비급을 익힌다(`JRPGParty::learnSkillBook`)
         PROPERTY( Name = "resourceMax", Min = 0 )
         int32 _resourceMax{ 0 }; ///< 직업 고유 전투 자원의 최대치(33 원정대의 캐릭터별 기믹). 0 은 자원 없음
         PROPERTY( Name = "resourceOnAttack", Min = 0 )
@@ -232,7 +232,7 @@ namespace sw
 
     /** @brief 비급 숙련 단계 하나입니다. 숙련이 이 값 이상이면 이 초식이 열립니다. */
     REFLECT()
-    struct JRPGManualStage
+    struct JRPGSkillBookLevel
     {
         REFLECT_BODY();
 
@@ -244,15 +244,15 @@ namespace sw
 
     /** @brief 무공 비급 하나(완다링 소드)입니다. 단계는 숙련 오름차순입니다. */
     REFLECT()
-    struct JRPGManualDef
+    struct JRPGSkillBookDef
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        string                  _name{};
-        vector<JRPGManualStage> _listStage{};
+        string                     _name{};
+        vector<JRPGSkillBookLevel> _listStage{};
     };
 
     /** @brief 적 연속 공격의 한 타가 어떤 공격인지입니다. 받는 방법이 다르다(33 원정대). */
@@ -362,21 +362,21 @@ namespace sw
             { ".jrpg.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `JRPGCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.jrpg.xml` 은 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         JRPGCatalog();
 
         void clear();
 
-        const JRPGClassDef*    findClass( const hashed_string& id ) const { return _classCatalog.find( id ); }
-        const JRPGSpellDef*    findSpell( const hashed_string& id ) const { return _spellCatalog.find( id ); }
-        const JRPGComboDef*    findCombo( const hashed_string& id ) const { return _comboCatalog.find( id ); }
-        const JRPGManualDef*   findManual( const hashed_string& id ) const { return _manualCatalog.find( id ); }
-        const JRPGEnemyDef*    findEnemy( const hashed_string& id ) const { return _enemyCatalog.find( id ); }
-        const JRPGAreaDef*     findArea( const hashed_string& id ) const { return _areaCatalog.find( id ); }
-        const ExperienceCurve& getCurve() const { return _curve; }
-        const JRPGPassiveDef*  findPassive( const hashed_string& id ) const { return _passiveCatalog.find( id ); }
+        const JRPGClassDef*     findClass( const hashed_string& id ) const { return _classCatalog.find( id ); }
+        const JRPGSpellDef*     findSpell( const hashed_string& id ) const { return _spellCatalog.find( id ); }
+        const JRPGComboDef*     findCombo( const hashed_string& id ) const { return _comboCatalog.find( id ); }
+        const JRPGSkillBookDef* findSkillBook( const hashed_string& id ) const { return _manualCatalog.find( id ); }
+        const JRPGEnemyDef*     findEnemy( const hashed_string& id ) const { return _enemyCatalog.find( id ); }
+        const JRPGAreaDef*      findArea( const hashed_string& id ) const { return _areaCatalog.find( id ); }
+        const ExperienceCurve&  getCurve() const { return _curve; }
+        const JRPGPassiveDef*   findPassive( const hashed_string& id ) const { return _passiveCatalog.find( id ); }
         /** @brief 패시브의 비용 · 숙련 표입니다(적힌 차례). 비용 상한 `_budget` 은 판이 정한다. */
         const PassiveRules& getPassiveRules() const { return _passiveRules; }
 
@@ -385,21 +385,21 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadClass( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadCombo( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool           loadManual( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadSkillBook( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadEnemy( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadArea( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadPassive( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<JRPGClassDef>   _classCatalog;
-        GameCatalog<JRPGSpellDef>   _spellCatalog;
-        GameCatalog<JRPGComboDef>   _comboCatalog;
-        GameCatalog<JRPGManualDef>  _manualCatalog;
-        GameCatalog<JRPGEnemyDef>   _enemyCatalog;
-        GameCatalog<JRPGAreaDef>    _areaCatalog;
-        ExperienceCurve             _curve;
-        GameCatalog<JRPGPassiveDef> _passiveCatalog;
-        PassiveRules                _passiveRules;
+        GameCatalog<JRPGClassDef>     _classCatalog;
+        GameCatalog<JRPGSpellDef>     _spellCatalog;
+        GameCatalog<JRPGComboDef>     _comboCatalog;
+        GameCatalog<JRPGSkillBookDef> _manualCatalog;
+        GameCatalog<JRPGEnemyDef>     _enemyCatalog;
+        GameCatalog<JRPGAreaDef>      _areaCatalog;
+        ExperienceCurve               _curve;
+        GameCatalog<JRPGPassiveDef>   _passiveCatalog;
+        PassiveRules                  _passiveRules;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<JRPGCatalog>::acquire` 로 한 벌을 받습니다. */

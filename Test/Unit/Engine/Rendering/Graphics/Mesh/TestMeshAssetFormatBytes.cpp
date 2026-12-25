@@ -53,7 +53,7 @@ namespace
             return data;
         }
 
-        static void addSection( MeshAssetData& inoutData ) { inoutData._listSection.push_back( MeshSection{ hashed_string( "Left" ), 0, 3, MeshPersonVisibility::Both } ); }
+        static void addSection( MeshAssetData& inoutData ) { inoutData._listSection.push_back( MeshSection{ hashed_string( "Left" ), 0, 3, MeshViewVisibility::Both } ); }
 
         static void addMorph( MeshAssetData& inoutData )
         {
@@ -104,8 +104,8 @@ namespace
 SW_TEST_CASE( MeshAssetFormatBytesTest, SectionSourceNamesRoundTrip )
 {
     MeshAssetData data = XTestUtil::makeQuad();
-    data._listSection.push_back( MeshSection{ hashed_string( "wood" ), 0, 3, MeshPersonVisibility::Both, hashed_string( "Wood" ), hashed_string( "Table" ) } );
-    data._listSection.push_back( MeshSection{ hashed_string( "stone" ), 3, 3, MeshPersonVisibility::Both } );
+    data._listSection.push_back( MeshSection{ hashed_string( "wood" ), 0, 3, MeshViewVisibility::Both, hashed_string( "Wood" ), hashed_string( "Table" ) } );
+    data._listSection.push_back( MeshSection{ hashed_string( "stone" ), 3, 3, MeshViewVisibility::Both } );
     const vector<uint8> bytes = XTestUtil::makeBytes( data );
     MeshAssetData       read{};
     SW_REQUIRE_TRUE( MeshAssetFormat::readFromBytes( bytes.data(), bytes.size(), read ) );
@@ -288,7 +288,7 @@ SW_TEST_CASE( MeshAssetFormatBytesTest, RepeatedChunkIsRefused )
 {
     SW_EXPECT_LOG( "MeshAssetFormat.MeshAssetRepeatedChunk" );
     MeshAssetData data = XTestUtil::makeQuad();
-    data._listSection.push_back( MeshSection{ hashed_string( "wood" ), 0, 3, MeshPersonVisibility::Both, hashed_string( "Wood" ), hashed_string( "Table" ) } );
+    data._listSection.push_back( MeshSection{ hashed_string( "wood" ), 0, 3, MeshViewVisibility::Both, hashed_string( "Wood" ), hashed_string( "Table" ) } );
     XTestUtil::addMorph( data );
     XTestUtil::addLOD( data );
     data._skinBinding._listInverseBind.resize( 1 );

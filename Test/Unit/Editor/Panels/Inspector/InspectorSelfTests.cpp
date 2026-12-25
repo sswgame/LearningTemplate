@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -54,7 +54,7 @@ namespace sw::editor
                             return test::TestStep::Done;
                         probe._objectID  = pObject->getObjectID();
                         probe._xmlBefore = *before;
-                        (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<InspectorPanel>( true );
+                        (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<InspectorPanel>( true );
                         editor::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pObject );
                         return test::TestStep::WaitStable; // 정지는 같은 배치를 두 번 연속 본 뒤라 인스펙터가 적어도 두 번 그렸다
                     }

@@ -45,7 +45,7 @@ class RegenGoldensCommand(Command):
             shutil.rmtree(folder, ignore_errors=True)
             command = make_regen_command(chain_command, args.backend, folder, record)
             result = run_process(command, cwd=build_dir / 'Bin', log=folder / 'console.out')
-            return result.return_code, read_folder_text(folder)
+            return result.return_code, _read_folder_text(folder)
 
         return record_mismatched_goldens(run_chain, context.root, args.rounds)
 
@@ -62,7 +62,7 @@ def make_regen_command(chain_command: list[str], backend: str | None, folder: Pa
     return [*command, app_arguments.flag('scenario-record-missing-golden')] if record else command
 
 
-def read_folder_text(folder: Path) -> str:
+def _read_folder_text(folder: Path) -> str:
     """실행 폴더의 콘솔 출력과 로그(부모 · 백엔드별 `chain.<백엔드>.log`)를 합친다."""
     return ''.join(path.read_text(encoding='utf-8', errors='replace') for path in sorted(folder.glob('*')) if path.is_file() and path.suffix in ('.log', '.out'))
 

@@ -34,8 +34,8 @@ SW_TEST_CASE( ArenaUnitStateTest, RestoredBodyFacesTheSavedWay )
     SW_REQUIRE_TRUE( pSavedUnit != nullptr && pRebuiltUnit != nullptr );
 
     const float3 savedFacing{ 0.6f, 0.0f, -0.8f };
-    pSavedUnit->assignGameMode( GameObjectHandle{}, savedFacing );
-    pRebuiltUnit->assignGameMode( GameObjectHandle{}, float3{ 0.0f, 0.0f, 1.0f } ); // 디렉터가 스폰할 때 주는 중앙 쪽
+    pSavedUnit->linkGameMode( GameObjectHandle{}, savedFacing );
+    pRebuiltUnit->linkGameMode( GameObjectHandle{}, float3{ 0.0f, 0.0f, 1.0f } ); // 디렉터가 스폰할 때 주는 중앙 쪽
 
     vector<uint8> bodyBytes;
     SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pSaved, bodyBytes ) );

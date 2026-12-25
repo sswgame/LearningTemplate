@@ -29,8 +29,8 @@ namespace
         <Table id="gather" rolls="1"><Entry item="herb" weight="1"/></Table>
     </LootCatalog>)";
 
-    /** @brief 괴물 하나짜리 수렵 데이터입니다. @p rival 은 `<Rival>` 원소, @p extra 는 괴물에 더하는 원소, @p catalogExtra 는 카탈로그에 더하는 원소입니다(없으면 빈 글). */
-    string makeHuntXML( const utf8* rival, int32 faints, float32 attackDamage, const utf8* extra, const utf8* catalogExtra )
+    /** @brief 괴물 하나짜리 수렵 데이터입니다. @p pRival 은 `<Rival>` 원소, @p pExtra 는 괴물에 더하는 원소, @p pCatalogExtra 는 카탈로그에 더하는 원소입니다(없으면 빈 글). */
+    string makeHuntXML( const utf8* pRival, int32 faints, float32 attackDamage, const utf8* pExtra, const utf8* pCatalogExtra )
     {
         StringBuilder<constant::buffer::kMax4096> xml;
         xml.appendFormat( "<BeastHuntCatalog faints=\"%#\" maxAllies=\"3\">", faints );
@@ -74,10 +74,10 @@ namespace
                     <Part name="back" zone="High" damageScale="0.5"/>
                 </Strike>)" );
         xml.appendFormat( "<Attack id=\"sweep\" damage=\"%#\" reach=\"3\" halfAngle=\"180\" windup=\"0.5\" interval=\"1\"/>", attackDamage );
-        xml.append( rival );
-        xml.append( extra );
+        xml.append( pRival );
+        xml.append( pExtra );
         xml.append( "</Monster>" );
-        xml.append( catalogExtra );
+        xml.append( pCatalogExtra );
         xml.append( "</BeastHuntCatalog>" );
         return xml.toString();
     }
@@ -88,9 +88,9 @@ namespace
         LootCatalog        _loot;
         BeastHuntEncounter _encounter;
 
-        [[nodiscard]] bool open( const BeastHuntBuild& build, const utf8* rival = "", int32 faints = 2, float32 attackDamage = 15.0f, const utf8* extra = "", const utf8* catalogExtra = "" )
+        [[nodiscard]] bool open( const BeastHuntBuild& build, const utf8* pRival = "", int32 faints = 2, float32 attackDamage = 15.0f, const utf8* pExtra = "", const utf8* pCatalogExtra = "" )
         {
-            const string xml = makeHuntXML( rival, faints, attackDamage, extra, catalogExtra );
+            const string xml = makeHuntXML( pRival, faints, attackDamage, pExtra, pCatalogExtra );
             if ( _catalog.loadFromDetachedText( xml.c_str(), "BeastHuntTest" ) == false || _loot.loadFromDetachedText( kLootXML, "BeastHuntTest" ) == false )
                 return false;
             return _encounter.start( _catalog, _loot, hashed_string( "beast" ), build, 7 );
@@ -121,7 +121,7 @@ namespace
             BeastHuntCommand jump;
             jump._bJump = true;
             run( 5.0f, jump, [this]()
-            { return _encounter.getMood() == BeastHuntMood::Mounted; } );
+            { return _encounter.getMonsterState() == BeastHuntMonsterState::Mounted; } );
         }
     };
 } // namespace
@@ -146,11 +146,11 @@ SW_TEST_CASE( BeastHuntEncounterTest, RearCutsSeverTheTailAndBothTailAndBodyAreC
 
     encounter.weaken( 0.0f );
     hunt.run( 5.0f, attack, [&encounter]()
-    { return encounter.getStage() == BeastHuntStage::Carve; } );
-    SW_REQUIRE_TRUE( encounter.getStage() == BeastHuntStage::Carve );
+    { return encounter.getPhase() == BeastHuntPhase::Carve; } );
+    SW_REQUIRE_TRUE( encounter.getPhase() == BeastHuntPhase::Carve );
     hunt.run( 1.0f, carve, [&encounter]()
-    { return encounter.getStage() == BeastHuntStage::Slain; } );
-    SW_EXPECT_TRUE( encounter.getStage() == BeastHuntStage::Slain );
+    { return encounter.getPhase() == BeastHuntPhase::Slain; } );
+    SW_EXPECT_TRUE( encounter.getPhase() == BeastHuntPhase::Slain );
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( encounter.getHaul().size() ) );
 }
 
@@ -189,7 +189,7 @@ SW_TEST_CASE( BeastHuntEncounterTest, RangedWeaponReloadsFromReserve )
     const int32 steps = static_cast<int32>( 5.0f / kStep );
     for ( int32 index = 0; index < steps && encounter.getReloadCount() == 0; ++index )
     {
-        hunt.step( encounter.makeAutoCommand() );
+        hunt.step( encounter.makeBotCommand() );
     }
     SW_EXPECT_EQUAL( 1, encounter.getReloadCount() );
     SW_EXPECT_EQUAL( 2, encounter.getAmmo() );
@@ -204,12 +204,12 @@ SW_TEST_CASE( BeastHuntEncounterTest, JumpAttacksMountAndMountedAttacksTopple )
     encounter.setPacified( true );
     encounter.placeHunter( HitZone::Front );
     hunt.mount();
-    SW_REQUIRE_TRUE( encounter.getMood() == BeastHuntMood::Mounted );
+    SW_REQUIRE_TRUE( encounter.getMonsterState() == BeastHuntMonsterState::Mounted );
     BeastHuntCommand attack;
     attack._bAttack = true;
     hunt.run( 1.5f, attack, [&encounter]()
-    { return encounter.getMood() != BeastHuntMood::Mounted; } );
-    SW_EXPECT_TRUE( encounter.getMood() == BeastHuntMood::Fight );
+    { return encounter.getMonsterState() != BeastHuntMonsterState::Mounted; } );
+    SW_EXPECT_TRUE( encounter.getMonsterState() == BeastHuntMonsterState::Fight );
     SW_EXPECT_EQUAL( 1, encounter.getTopples() );
 }
 
@@ -221,9 +221,9 @@ SW_TEST_CASE( BeastHuntEncounterTest, ShakeThrowsOffAHunterWhoDoesNotHoldOn )
     encounter.setPacified( true );
     encounter.placeHunter( HitZone::Front );
     hunt.mount();
-    SW_REQUIRE_TRUE( encounter.getMood() == BeastHuntMood::Mounted );
+    SW_REQUIRE_TRUE( encounter.getMonsterState() == BeastHuntMonsterState::Mounted );
     hunt.wait( 3.0f );
-    SW_EXPECT_TRUE( encounter.getMood() == BeastHuntMood::Fight );
+    SW_EXPECT_TRUE( encounter.getMonsterState() == BeastHuntMonsterState::Fight );
     SW_EXPECT_EQUAL( 80.0f, encounter.getHunterHealth().getHealth() );
 }
 
@@ -238,12 +238,12 @@ SW_TEST_CASE( BeastHuntEncounterTest, TrappedAndTranquilizedBeastIsCaptured )
     BeastHuntCommand trap;
     trap._bTrap = true;
     hunt.step( trap );
-    SW_REQUIRE_TRUE( encounter.getMood() == BeastHuntMood::Trapped );
+    SW_REQUIRE_TRUE( encounter.getMonsterState() == BeastHuntMonsterState::Trapped );
     BeastHuntCommand tranq;
     tranq._bTranq = true;
     hunt.step( tranq );
     hunt.step( tranq );
-    SW_EXPECT_TRUE( encounter.getStage() == BeastHuntStage::Captured );
+    SW_EXPECT_TRUE( encounter.getPhase() == BeastHuntPhase::Captured );
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( encounter.getHaul().size() ) );
 }
 
@@ -258,9 +258,9 @@ SW_TEST_CASE( BeastHuntEncounterTest, WoundedBeastFleesToItsNestAndSleepsItOff )
     SW_REQUIRE_TRUE( encounter.getSleeps() == 1 );
     SW_EXPECT_EQUAL( 1, encounter.getFlees() );
     hunt.run( 10.0f, BeastHuntCommand{}, [&encounter]()
-    { return encounter.getMood() == BeastHuntMood::Fight; } );
-    SW_EXPECT_TRUE( encounter.getMood() == BeastHuntMood::Fight );
-    SW_EXPECT_TRUE( encounter.getQuarryHealth().getHealthRatio() >= 0.6f );
+    { return encounter.getMonsterState() == BeastHuntMonsterState::Fight; } );
+    SW_EXPECT_TRUE( encounter.getMonsterState() == BeastHuntMonsterState::Fight );
+    SW_EXPECT_TRUE( encounter.getMonsterHealth().getHealthRatio() >= 0.6f );
 }
 
 SW_TEST_CASE( BeastHuntEncounterTest, RivalStartsATurfWarThatHurtsTheBeast )
@@ -272,7 +272,7 @@ SW_TEST_CASE( BeastHuntEncounterTest, RivalStartsATurfWarThatHurtsTheBeast )
     hunt.run( 5.0f, BeastHuntCommand{}, [&encounter]()
     { return encounter.getTurfWars() == 1; } );
     SW_EXPECT_EQUAL( 1, encounter.getTurfWars() );
-    SW_EXPECT_EQUAL( 1900.0f, encounter.getQuarryHealth().getHealth() );
+    SW_EXPECT_EQUAL( 1900.0f, encounter.getMonsterHealth().getHealth() );
     SW_EXPECT_FALSE( encounter.isRivalPresent() );
 }
 
@@ -286,7 +286,7 @@ SW_TEST_CASE( BeastHuntEncounterTest, ArmorSetMealAndPartySizeChangeTheNumbers )
     SW_REQUIRE_TRUE( hunt.open( build ) );
     const BeastHuntEncounter& encounter = hunt._encounter;
     SW_EXPECT_EQUAL( 4, encounter.getMembers() );
-    SW_EXPECT_EQUAL( 5000.0f, encounter.getQuarryHealth().getHealth() );
+    SW_EXPECT_EQUAL( 5000.0f, encounter.getMonsterHealth().getHealth() );
     SW_EXPECT_EQUAL( 125.0f, encounter.getHunterHealth().getHealth() );
     SW_EXPECT_TRUE( encounter.getEffects()._attack > 0.19f && encounter.getEffects()._attack < 0.21f );
 }
@@ -297,8 +297,8 @@ SW_TEST_CASE( BeastHuntEncounterTest, FaintingPastTheLimitFailsTheHunt )
     SW_REQUIRE_TRUE( hunt.open( BeastHuntBuild{}, "", 0, 500.0f ) );
     BeastHuntEncounter& encounter = hunt._encounter;
     hunt.run( 10.0f, BeastHuntCommand{}, [&encounter]()
-    { return encounter.getStage() == BeastHuntStage::Failed; } );
-    SW_EXPECT_TRUE( encounter.getStage() == BeastHuntStage::Failed );
+    { return encounter.getPhase() == BeastHuntPhase::Failed; } );
+    SW_EXPECT_TRUE( encounter.getPhase() == BeastHuntPhase::Failed );
     SW_EXPECT_EQUAL( 1, encounter.getFaints() );
 }
 
@@ -348,9 +348,9 @@ SW_TEST_CASE( BeastHuntEncounterTest, ElementRoundsBuildUpAndTripwiresCatchTheBe
     SW_REQUIRE_TRUE( encounter.getElementProcs() == 1 );
     SW_EXPECT_EQUAL( 0, encounter.getElementAmmo() );
     SW_EXPECT_NEAR( 70.0f, encounter.getElementThreshold(), 0.001f ); // 한 번 난 뒤에는 내성이 붙는다
-    const float32 burning = encounter.getQuarryHealth().getHealth();
+    const float32 burning = encounter.getMonsterHealth().getHealth();
     hunt.wait( 0.5f );
-    SW_EXPECT_TRUE( encounter.getQuarryHealth().getHealth() < burning );
+    SW_EXPECT_TRUE( encounter.getMonsterHealth().getHealth() < burning );
 
     BeastHuntCommand wire;
     wire._bWire = true;
@@ -404,7 +404,7 @@ SW_TEST_CASE( BeastHuntEncounterTest, PatrollingBeastIgnoresTheHunterUntilSeen )
     SW_EXPECT_TRUE( encounter.isScanning() );
     hunt.wait( 1.0f );
     SW_EXPECT_TRUE( encounter.isAlerted() == false );
-    SW_EXPECT_TRUE( encounter.getQuarryPosition()._y > 0.5f );
+    SW_EXPECT_TRUE( encounter.getMonsterPosition()._y > 0.5f );
 
     encounter.placeHunter( HitZone::Front );
     hunt.wait( 0.1f );
@@ -592,8 +592,8 @@ SW_TEST_CASE( BeastHuntEncounterTest, CampCooksFromThePantryAndMovesToTheNextSea
     SW_EXPECT_FALSE( restored.readState( truncated ) );
     SW_EXPECT_TRUE( restored.isMealReady( timedMeal ) );
 
-    const vector<hashed_string> haul{ hashed_string( "hide" ) };
-    restored.settleHunt( hunt._catalog, hunt._loot, timedMeal, Duration{}, haul, true, 7 );
+    const vector<hashed_string> listHaul{ hashed_string( "hide" ) };
+    restored.settleHunt( hunt._catalog, hunt._loot, timedMeal, Duration{}, listHaul, true, 7 );
     SW_EXPECT_EQUAL( 1, restored.getHuntCount() );
     SW_EXPECT_EQUAL( 1, restored.findSeasonIndex( hunt._catalog ) );
     SW_EXPECT_EQUAL( 1, restored.getPantry().getItemCount( hashed_string( "hide" ) ) );

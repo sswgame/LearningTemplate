@@ -45,14 +45,14 @@ namespace sw
         /** @brief 활성 레지스트리 등록 토큰입니다. 토큰이 사라지면 슬롯이 아직 그 레지스트리일 때만 빕니다. */
         using ActiveSubscription = ObserverSlot<CompressionCodecRegistrySubsystem>::Subscription;
         /** @brief 걸린 활성 레지스트리를 범위 동안 떼어 두는 값입니다. */
-        using ActiveSuspension = ObserverSlot<CompressionCodecRegistrySubsystem>::Suspension;
+        using ScopedActiveSuspension = ObserverSlot<CompressionCodecRegistrySubsystem>::Suspension;
         /**
          * @brief 이 프로세스에서 쓸 레지스트리를 슬롯에 겁니다. 소유는 거는 쪽에 있고 토큰을 레지스트리보다 먼저 놓는다.
          * @details 슬롯은 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 토큰입니다(예전 setter 는 앞 값을 말없이 덮고 nullptr 로 되돌리는 짝을 부르는 쪽이 맞췄다).
          */
         [[nodiscard]] static ActiveSubscription bindActive( CompressionCodecRegistrySubsystem* pRegistry );
         /** @brief 걸린 활성 레지스트리를 범위 동안 떼어 둡니다(테스트가 자기 레지스트리를 걸 때). 범위가 끝날 때 슬롯이 비어 있어야 한다. */
-        [[nodiscard]] static ActiveSuspension suspendActive();
+        [[nodiscard]] static ScopedActiveSuspension suspendActive();
 
         /**
          * @brief 연결된 레지스트리를 반환합니다. 아직 없으면 `nullptr` 입니다.

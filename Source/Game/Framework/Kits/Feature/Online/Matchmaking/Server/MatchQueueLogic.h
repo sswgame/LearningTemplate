@@ -10,7 +10,7 @@
  *            다른 서버가 낸 파티 티켓의 빠지기는 낸 서버에도 `mm.origincancel.<서버>` 로 보낸다 — 파티 기록에 잡혔지만 아직 대기열에 넣지 않은 티켓은 낸 서버만 안다.
  *          - 배정: 경기가 만들어지면 기반 계층의 `ServerDirectoryReader` 로 모드의 서버 종류, 경기 지역, 인원 슬롯에 맞는 서버를 고른다.
  *            게임 서버에는 명단을 캐시 기록 `mm/match/<서버>/<경기>`(수명은 모드의 경기 시한, 목록은 정렬 집합 `mm/matches/<서버>`, 점수는 끝나는 시각)으로 남기고
- *            `mm.assign.<서버>` 로도 알린다. 버스 배정과 Found 는 기록 · 목록 쓰기가 Ok 를 받은 뒤에 나가고, 쓰기가 지면 NoServer 로 끝난다. 버스는 "최대 한 번" 이라 잃을 수 있으므로 게임 서버(`MatchServerAgent`)는 기록을 주기적으로 읽어 수락을 판정한다(Agones Allocation · PlayFab MPS 의 영속 배정).
+ *            `mm.assign.<서버>` 로도 알린다. 버스 배정과 Found 는 기록 · 목록 쓰기가 Ok 를 받은 뒤에 나가고, 쓰기가 지면 NoServer 로 끝난다. 버스는 "최대 한 번" 이라 잃을 수 있으므로 게임 서버(`MatchServerRoster`)는 기록을 주기적으로 읽어 수락을 판정한다(Agones Allocation · PlayFab MPS 의 영속 배정).
  *            티켓을 낸 서버에는 `mm.result.<서버>` 로 결과를 보낸다. 결과를 받은 서버가 멤버에게 알린다.
  *            배정할 서버가 없으면 경기를 쥐고 기다렸다가 다시 시도하고, 30초를 넘기면 NoServer 로 끝낸다.
  *          - 권한이 넘어가면 대기 중인 티켓을 잃는다. 티켓을 낸 서버가 티켓마다 시한(모드 시한 + 30초 + 10초)을 보관하다가 결과가 없으면 Timeout 을 알리고, 클라이언트가 다시 줄을 선다.
@@ -31,7 +31,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingProtocol.h"
-#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchMaker.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/Matchmaker.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServerDirectoryReader.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Service/PendingRequestTable.h"
@@ -42,7 +42,7 @@ namespace sw
 {
     /** @brief 대기열의 시한입니다(서버 설정 `MatchmakingKitConfig::_queue` — 값이 없으면 기동 오류). 권한 임대를 나누는 서버들이 같은 값을 써야 합니다. */
     REFLECT()
-    struct MatchQueuePolicy
+    struct MatchQueueSettings
     {
         REFLECT_BODY();
         /** @brief 모드 권한 임대의 수명(밀리초)입니다. 권한 서버가 이만큼 연장하지 못하면 다른 서버가 잡습니다. */
@@ -86,7 +86,7 @@ namespace sw
         uint64                 _serverID{ 1 };             ///< 32비트 안의 값이다. 티켓과 경기 id 의 위쪽 32비트가 된다
         Duration               _registryRefreshPeriod{ Duration::fromMilliseconds( 2000 ) };
         Duration               _cancelConfirmWait{};  ///< 필수 — 빠지기가 권한 서버의 확인 답을 기다리는 시간(키트 설정 `_cancelConfirmWait`). 넘으면 권한이 없는 것으로 보고 끝낸다
-        MatchQueuePolicy       _policy{};             ///< 필수 — 임대 · 포기 · 통계 대기 시한(키트 설정 `_queue`)
+        MatchQueueSettings     _policy{};             ///< 필수 — 임대 · 포기 · 통계 대기 시한(키트 설정 `_queue`)
         Duration               _seatReservationTTL{}; ///< 필수 — 서버 사이의 좌석 예약 창(서버 설정 `_seatReservation`). 0 이면 `initialize` 가 거절한다
     };
 
@@ -139,13 +139,13 @@ namespace sw
         void handleBusMessage( const ServerBus& bus, const ServerBusMessage& message, UnixMilliseconds now );
         /**
          * @brief 경기 중 빈 슬롯을 맡깁니다. 이 서버가 그 모드의 권한이면 매처에 바로 넣고, 아니면 버스로 권한 서버에 보냅니다.
-         * @details 모르는 모드는 UnknownMode, 모드의 모양(`MatchMaker::isBackfillShapeValid`)에 맞지 않으면 kInvalidRequest 이다 — 버스로 보내기 전에 확인해 권한 서버에서 조용히 버려지지 않는다.
+         * @details 모르는 모드는 UnknownMode, 모드의 모양(`Matchmaker::isBackfillShapeValid`)에 맞지 않으면 kInvalidRequest 이다 — 버스로 보내기 전에 확인해 권한 서버에서 조용히 버려지지 않는다.
          *          게임 서버는 `MatchBackfillSink`(서버 정보를 자기 설명에서 채운다)로 부르고, 버스로 온 요청과 테스트가 직접 부릅니다.
          */
         [[nodiscard]] MatchmakingServiceResult submitBackfill( const MatchBackfillRequest& request );
-        void                                   takeCompletions( vector<MatchQueueCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
-        void                                   pollNotifications( vector<MatchQueueNotification>& outListNotification ) { _notificationBuffer.moveAllTo( outListNotification ); }
-        void                                   pollTopicChanges( vector<ServerBusTopicChange>& outListChange ) { _topicBuffer.moveAllTo( outListChange ); }
+        void                                   takeCompletions( vector<MatchQueueCompletion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
+        void                                   pollNotifications( vector<MatchQueueNotification>& outListNotification ) { _notificationBuffer.takeAll( outListNotification ); }
+        void                                   pollTopicChanges( vector<ServerBusTopicChange>& outListChange ) { _topicBuffer.takeAll( outListChange ); }
 
         bool  isAuthority( string_view modeID ) const;
         int32 getQueuedTicketCount( string_view modeID ) const; ///< 권한 서버의 매처 안에 있는 티켓 수이다
@@ -162,23 +162,23 @@ namespace sw
         void applyModeRules( LobbySnapshot& inoutLobby ) const;
 
         /** @brief 모드 하나의 권한 임대 캐시 키 `mm/lease/<모드>` 입니다. */
-        struct LeaseKeyShape
+        struct LeaseKeyLayout
         {
             static constexpr const utf8* kLayout = "mm/lease/%s";
         };
         /** @brief 게임 서버 하나에 배정된 명단 기록의 키입니다. 기록 이름은 경기 id 16진이고, 백필은 뒤에 `.<티켓 id 16진>` 이 붙습니다. */
-        struct MatchRecordKeyShape
+        struct MatchRecordKeyLayout
         {
             static constexpr const utf8* kLayout = "mm/match/%x/%s";
         };
         /** @brief 게임 서버 하나의 명단 기록 목록(정렬 집합, 멤버는 기록 이름, 점수는 끝나는 시각)의 키입니다. */
-        struct MatchListKeyShape
+        struct MatchListKeyLayout
         {
             static constexpr const utf8* kLayout = "mm/matches/%x";
         };
-        using LeaseKey       = ServiceKey<LeaseKeyShape>;
-        using MatchRecordKey = ServiceKey<MatchRecordKeyShape>;
-        using MatchListKey   = ServiceKey<MatchListKeyShape>;
+        using LeaseKey       = ServiceKey<LeaseKeyLayout>;
+        using MatchRecordKey = ServiceKey<MatchRecordKeyLayout>;
+        using MatchListKey   = ServiceKey<MatchListKeyLayout>;
 
         static string makeResultTopic( uint64 serverID );
         static string makeOriginCancelTopic( uint64 serverID );
@@ -193,7 +193,7 @@ namespace sw
 
         struct ModeState
         {
-            MatchMaker                        _maker{};
+            Matchmaker                        _maker{};
             unique_ptr<ServerDirectoryReader> _reader{};
             vector<UnplacedMatch>             _listUnplaced{}; ///< 배정할 서버가 없어 기다리는 경기이다
             UnixMilliseconds                  _leaseAttempt{};
@@ -339,7 +339,7 @@ namespace sw
         /** @brief 등록한 모드의 정의입니다. 정본은 그 모드 매처가 든 것 하나다. 모르는 모드는 null 입니다. */
         const MatchModeDef* findMode( string_view modeID ) const;
         /** @brief 모드의 실력입니다. 실력 모드인데 이 서버가 그 계정의 통계를 아직 읽지 않았으면 false 입니다. */
-        [[nodiscard]] bool findRating( AccountID accountID, const MatchModeDef& mode, int32& outRating ) const;
+        [[nodiscard]] bool tryGetRating( AccountID accountID, const MatchModeDef& mode, int32& outRating ) const;
         static void        fillTeam( const MatchFormed& match, AccountID accountID, MatchAssignment& inoutAssignment );
         /** @brief 고른 게임 서버 @p server 를 배정에 옮깁니다. 포트는 @p shardAccountID(티켓의 대표 계정)가 정하는 샤드의 것이라 파티는 한 샤드에 함께 간다. */
         static void assignServer( const ServerDescriptor& server, AccountID shardAccountID, MatchAssignment& inoutAssignment );

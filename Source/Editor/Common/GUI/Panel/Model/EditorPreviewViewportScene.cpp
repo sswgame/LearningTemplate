@@ -30,7 +30,7 @@ namespace sw::editor
 
     namespace
     {
-        struct EditorPreviewViewportInternal
+        struct EditorPreviewViewportSceneInternal
         {
             static constexpr float32 kDefaultDistance     = 3.0f;
             static constexpr float32 kDefaultYaw          = 0.6f;
@@ -47,10 +47,10 @@ namespace sw::editor
         , _imageSize{}
         , _orbitTarget{ 0.0f, 0.0f, 0.0f }
         , _freeEye{ 0.0f, 0.0f, 0.0f }
-        , _orbitDistance{ EditorPreviewViewportInternal::kDefaultDistance }
-        , _orbitYaw{ EditorPreviewViewportInternal::kDefaultYaw }
-        , _orbitPitch{ EditorPreviewViewportInternal::kDefaultPitch }
-        , _fieldOfViewY{ EditorPreviewViewportInternal::kDefaultFieldOfViewY }
+        , _orbitDistance{ EditorPreviewViewportSceneInternal::kDefaultDistance }
+        , _orbitYaw{ EditorPreviewViewportSceneInternal::kDefaultYaw }
+        , _orbitPitch{ EditorPreviewViewportSceneInternal::kDefaultPitch }
+        , _fieldOfViewY{ EditorPreviewViewportSceneInternal::kDefaultFieldOfViewY }
         , _sceneKey{}
         , _floor{}
         , _targetID{ 0 }
@@ -164,7 +164,7 @@ namespace sw::editor
         outEye                  = _bFreeCamera ? _freeEye : _orbitTarget - forward * _orbitDistance;
         const float3 lookTarget = _bFreeCamera ? _freeEye + forward : _orbitTarget;
         outView                 = float4x4::makeLookAt( outEye, lookTarget, float3{ 0.0f, 1.0f, 0.0f } );
-        outProjection           = float4x4::makePerspectiveFieldOfView( _fieldOfViewY, aspectRatio, EditorPreviewViewportInternal::kNearPlane, EditorPreviewViewportInternal::kFarPlane );
+        outProjection           = float4x4::makePerspectiveFieldOfView( _fieldOfViewY, aspectRatio, EditorPreviewViewportSceneInternal::kNearPlane, EditorPreviewViewportSceneInternal::kFarPlane );
     }
 
     void EditorPreviewViewport::computeViewBasis( float3& outForward, float3& outRight, float3& outUp ) const

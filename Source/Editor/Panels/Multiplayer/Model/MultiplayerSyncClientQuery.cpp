@@ -23,14 +23,14 @@ namespace sw::editor
         , _bObjectRequest{ SW_FALSE }
     {
         // 칸 수가 바뀌어도 모든 칸이 "기다리지 않음(-1)" 으로 시작한다.
-        for ( int32 sourceIndex = 0; sourceIndex < EditorStateHashCompare::kSourceCount; ++sourceIndex )
+        for ( int32 sourceIndex = 0; sourceIndex < EditorStateHashComparer::kSourceCount; ++sourceIndex )
         {
             _arrPendingProcess[sourceIndex]       = -1;
             _arrObjectPendingProcess[sourceIndex] = -1;
         }
     }
 
-    bool MultiplayerSyncClientQuery::requestClientHistory( IEditorNetPlayProcesses& processes, const EditorStateHashCompare& compare, int32 sourceIndex, int32 processIndex )
+    bool MultiplayerSyncClientQuery::requestClientHistory( IEditorNetPlayProcesses& processes, const EditorStateHashComparer& compare, int32 sourceIndex, int32 processIndex )
     {
         const EditorNetPlayProcessStatus&        status  = processes.getProcessStatus( processIndex );
         const string&                            channel = compare.getHashChannel();
@@ -51,9 +51,9 @@ namespace sw::editor
         return true;
     }
 
-    void MultiplayerSyncClientQuery::pollHistory( const IEditorNetPlayProcesses& processes, EditorStateHashCompare& compare, Duration timeout )
+    void MultiplayerSyncClientQuery::pollHistory( const IEditorNetPlayProcesses& processes, EditorStateHashComparer& compare, Duration timeout )
     {
-        for ( int32 sourceIndex = 0; sourceIndex < EditorStateHashCompare::kSourceCount; ++sourceIndex )
+        for ( int32 sourceIndex = 0; sourceIndex < EditorStateHashComparer::kSourceCount; ++sourceIndex )
         {
             const int32 processIndex = _arrPendingProcess[sourceIndex];
             if ( processIndex < 0 )
@@ -87,12 +87,12 @@ namespace sw::editor
         }
     }
 
-    void MultiplayerSyncClientQuery::startObjectCompare( IEditorNetPlayProcesses& processes, EditorStateHashCompare& compare, Duration timeout )
+    void MultiplayerSyncClientQuery::startObjectCompare( IEditorNetPlayProcesses& processes, EditorStateHashComparer& compare, Duration timeout )
     {
         _bObjectRequest    = SW_FALSE;
         uint64 channelTick = 0;
         // 채널(서버) 칸을 먼저 읽어 그 틱을 안다 — 클라이언트에는 그 틱 이상의 답만 받는다(멈춘 서버를 클라이언트가 아직 따라오는 중일 수 있다).
-        for ( int32 sourceIndex = 0; sourceIndex < EditorStateHashCompare::kSourceCount; ++sourceIndex )
+        for ( int32 sourceIndex = 0; sourceIndex < EditorStateHashComparer::kSourceCount; ++sourceIndex )
         {
             _arrObjectPendingProcess[sourceIndex] = constant::invalid_index::kInt32;
             if ( compare.getClientOrigin( sourceIndex ) >= 0 )
@@ -104,7 +104,7 @@ namespace sw::editor
             }
             channelTick = _arrObjectTick[sourceIndex] > channelTick ? _arrObjectTick[sourceIndex] : channelTick;
         }
-        for ( int32 sourceIndex = 0; sourceIndex < EditorStateHashCompare::kSourceCount; ++sourceIndex )
+        for ( int32 sourceIndex = 0; sourceIndex < EditorStateHashComparer::kSourceCount; ++sourceIndex )
         {
             const int32 processIndex = compare.getClientOrigin( sourceIndex );
             if ( processIndex < 0 )
@@ -125,12 +125,12 @@ namespace sw::editor
         pollObjects( processes, compare, timeout ); // 채널 칸뿐이면 바로 견준다
     }
 
-    void MultiplayerSyncClientQuery::pollObjects( const IEditorNetPlayProcesses& processes, EditorStateHashCompare& compare, Duration timeout )
+    void MultiplayerSyncClientQuery::pollObjects( const IEditorNetPlayProcesses& processes, EditorStateHashComparer& compare, Duration timeout )
     {
         if ( _bObjectRequest == SW_FALSE )
             return;
         bool bAllIn = true;
-        for ( int32 sourceIndex = 0; sourceIndex < EditorStateHashCompare::kSourceCount; ++sourceIndex )
+        for ( int32 sourceIndex = 0; sourceIndex < EditorStateHashComparer::kSourceCount; ++sourceIndex )
         {
             const int32 processIndex = _arrObjectPendingProcess[sourceIndex];
             if ( processIndex < 0 )
@@ -167,7 +167,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "MultiplayerSync.SyncCouldNotCompare", "Sync could not compare objects: %#", compare.getLastError() );
     }
 
-    void MultiplayerSyncClientQuery::poll( IEditorNetPlayProcesses& processes, EditorStateHashCompare& compare, Duration timeout )
+    void MultiplayerSyncClientQuery::poll( IEditorNetPlayProcesses& processes, EditorStateHashComparer& compare, Duration timeout )
     {
         pollHistory( processes, compare, timeout );
         pollObjects( processes, compare, timeout );

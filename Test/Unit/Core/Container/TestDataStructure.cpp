@@ -313,18 +313,18 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueSingleProducerBasicAndConcurrent
     SW_EXPECT_TRUE( queue.empty() );
     SW_EXPECT_EQUAL( 0u, queue.size() );
 
-    bool push1 = queue.enqueue( 100 );
-    bool push2 = queue.enqueue( 200 );
-    SW_EXPECT_TRUE( push1 );
-    SW_EXPECT_TRUE( push2 );
+    bool bPush1 = queue.enqueue( 100 );
+    bool bPush2 = queue.enqueue( 200 );
+    SW_EXPECT_TRUE( bPush1 );
+    SW_EXPECT_TRUE( bPush2 );
     SW_EXPECT_EQUAL( 2u, queue.size() );
 
     int32 value1{ 0 };
     int32 value2{ 0 };
-    bool  pop1 = queue.dequeue( value1 );
-    bool  pop2 = queue.dequeue( value2 );
-    SW_EXPECT_TRUE( pop1 );
-    SW_EXPECT_TRUE( pop2 );
+    bool  bPop1 = queue.dequeue( value1 );
+    bool  bPop2 = queue.dequeue( value2 );
+    SW_EXPECT_TRUE( bPop1 );
+    SW_EXPECT_TRUE( bPop2 );
     SW_EXPECT_EQUAL( 100, value1 );
     SW_EXPECT_EQUAL( 200, value2 );
     SW_EXPECT_TRUE( queue.empty() );
@@ -388,7 +388,7 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueBothEnqueueOverloadsStopWhenFull
     SW_EXPECT_TRUE( queue.tryEnqueue( fifth ) );
 
     sw::vector<sw::string> listItem;
-    SW_EXPECT_EQUAL( 4u, queue.popAll( listItem ) );
+    SW_EXPECT_EQUAL( 4u, queue.takeAll( listItem ) );
     SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( listItem.size() ) );
     SW_EXPECT_EQUAL( sw::string( "second" ), listItem[0] );
     SW_EXPECT_EQUAL( sw::string( "first" ), listItem[1] );
@@ -411,10 +411,10 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueMultiThread )
     constexpr int32   kNumConsumers   = 4;
     sw::atomic<int32> totalSumReceived{ 0 };
 
-    sw::vector<sw::thread> producers;
+    sw::vector<sw::thread> listProducer;
     for ( int32 producerIndex = 0; producerIndex < kNumProducers; ++producerIndex )
     {
-        producers.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&queue, producerIndex]()
+        listProducer.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&queue, producerIndex]()
         {
             for ( int32 itemIndex = 0; itemIndex < kItemsPerThread; ++itemIndex )
             {
@@ -426,10 +426,10 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueMultiThread )
         } );
     }
 
-    sw::vector<sw::thread> consumers;
+    sw::vector<sw::thread> listConsumer;
     for ( int32 consumerIndex = 0; consumerIndex < kNumConsumers; ++consumerIndex )
     {
-        consumers.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&queue, &totalSumReceived]()
+        listConsumer.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&queue, &totalSumReceived]()
         {
             int32 count{ 0 };
             int32 target = ( kNumProducers * kItemsPerThread ) / kNumConsumers;
@@ -449,11 +449,11 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueMultiThread )
         } );
     }
 
-    for ( sw::thread& t : producers )
+    for ( sw::thread& t : listProducer )
     {
         t.join();
     }
-    for ( sw::thread& t : consumers )
+    for ( sw::thread& t : listConsumer )
     {
         t.join();
     }
@@ -492,11 +492,11 @@ SW_TEST_CASE( DataStructureTest, ArrayOperations )
     SW_EXPECT_EQUAL( 99, arr[3] );
 
     // 4) 복사 및 비교 연산
-    sw::array<int32, 4> copyArr = arr;
-    SW_EXPECT_TRUE( copyArr == arr );
-    copyArr[0] = 100;
-    SW_EXPECT_TRUE( copyArr != arr );
-    SW_EXPECT_TRUE( arr < copyArr );
+    sw::array<int32, 4> arrCopyArr = arr;
+    SW_EXPECT_TRUE( arrCopyArr == arr );
+    arrCopyArr[0] = 100;
+    SW_EXPECT_TRUE( arrCopyArr != arr );
+    SW_EXPECT_TRUE( arr < arrCopyArr );
 }
 
 /**
@@ -604,41 +604,41 @@ SW_TEST_CASE( DataStructureTest, MapInitializerListWithDuplicateKeyAsserts )
 SW_TEST_CASE( DataStructureTest, UnorderedMapAndSetOperations )
 {
     // 1) sw::unordered_map
-    sw::unordered_map<int32, sw::string> uMap;
-    uMap[100] = "OneHundred";
-    uMap[200] = "TwoHundred";
-    uMap[300] = "ThreeHundred";
+    sw::unordered_map<int32, sw::string> mapUMap;
+    mapUMap[100] = "OneHundred";
+    mapUMap[200] = "TwoHundred";
+    mapUMap[300] = "ThreeHundred";
 
-    SW_EXPECT_EQUAL( 3u, uMap.size() );
-    SW_EXPECT_TRUE( uMap.find( 100 ) != uMap.end() );
-    SW_EXPECT_TRUE( uMap.find( 200 ) != uMap.end() );
-    SW_EXPECT_TRUE( uMap.find( 400 ) == uMap.end() );
+    SW_EXPECT_EQUAL( 3u, mapUMap.size() );
+    SW_EXPECT_TRUE( mapUMap.find( 100 ) != mapUMap.end() );
+    SW_EXPECT_TRUE( mapUMap.find( 200 ) != mapUMap.end() );
+    SW_EXPECT_TRUE( mapUMap.find( 400 ) == mapUMap.end() );
 
-    auto it = uMap.find( 100 );
-    SW_EXPECT_TRUE( it != uMap.end() );
-    if ( it != uMap.end() )
+    auto it = mapUMap.find( 100 );
+    SW_EXPECT_TRUE( it != mapUMap.end() );
+    if ( it != mapUMap.end() )
         SW_EXPECT_EQUAL( sw::string( "OneHundred" ), it->second );
 
-    uMap.erase( 100 );
-    SW_EXPECT_EQUAL( 2u, uMap.size() );
-    SW_EXPECT_TRUE( uMap.find( 100 ) == uMap.end() );
+    mapUMap.erase( 100 );
+    SW_EXPECT_EQUAL( 2u, mapUMap.size() );
+    SW_EXPECT_TRUE( mapUMap.find( 100 ) == mapUMap.end() );
 
     // 2) sw::unordered_set
-    sw::unordered_set<int32> uSet;
-    uSet.insert( 42 );
-    uSet.insert( 84 );
-    uSet.insert( 42 ); // 중복 무시
+    sw::unordered_set<int32> uniqueUSet;
+    uniqueUSet.insert( 42 );
+    uniqueUSet.insert( 84 );
+    uniqueUSet.insert( 42 ); // 중복 무시
 
-    SW_EXPECT_EQUAL( 2u, uSet.size() );
-    SW_EXPECT_TRUE( uSet.find( 42 ) != uSet.end() );
-    SW_EXPECT_TRUE( uSet.find( 84 ) != uSet.end() );
-    SW_EXPECT_TRUE( uSet.find( 99 ) == uSet.end() );
-    SW_EXPECT_EQUAL( 1u, uSet.count( 42 ) );
-    SW_EXPECT_EQUAL( 0u, uSet.count( 99 ) );
+    SW_EXPECT_EQUAL( 2u, uniqueUSet.size() );
+    SW_EXPECT_TRUE( uniqueUSet.find( 42 ) != uniqueUSet.end() );
+    SW_EXPECT_TRUE( uniqueUSet.find( 84 ) != uniqueUSet.end() );
+    SW_EXPECT_TRUE( uniqueUSet.find( 99 ) == uniqueUSet.end() );
+    SW_EXPECT_EQUAL( 1u, uniqueUSet.count( 42 ) );
+    SW_EXPECT_EQUAL( 0u, uniqueUSet.count( 99 ) );
 
-    uSet.erase( 42 );
-    SW_EXPECT_EQUAL( 1u, uSet.size() );
-    SW_EXPECT_TRUE( uSet.find( 42 ) == uSet.end() );
+    uniqueUSet.erase( 42 );
+    SW_EXPECT_EQUAL( 1u, uniqueUSet.size() );
+    SW_EXPECT_TRUE( uniqueUSet.find( 42 ) == uniqueUSet.end() );
 }
 
 /**
@@ -646,23 +646,23 @@ SW_TEST_CASE( DataStructureTest, UnorderedMapAndSetOperations )
  */
 SW_TEST_CASE( DataStructureTest, DequeOperations )
 {
-    sw::deque<int32> dq;
-    dq.push_back( 20 );
-    dq.push_front( 10 );
-    dq.push_back( 30 );
+    sw::deque<int32> listDq;
+    listDq.push_back( 20 );
+    listDq.push_front( 10 );
+    listDq.push_back( 30 );
 
-    SW_EXPECT_EQUAL( 3u, dq.size() );
-    SW_EXPECT_EQUAL( 10, dq.front() );
-    SW_EXPECT_EQUAL( 30, dq.back() );
-    SW_EXPECT_EQUAL( 20, dq[1] );
+    SW_EXPECT_EQUAL( 3u, listDq.size() );
+    SW_EXPECT_EQUAL( 10, listDq.front() );
+    SW_EXPECT_EQUAL( 30, listDq.back() );
+    SW_EXPECT_EQUAL( 20, listDq[1] );
 
-    dq.pop_front();
-    SW_EXPECT_EQUAL( 2u, dq.size() );
-    SW_EXPECT_EQUAL( 20, dq.front() );
+    listDq.pop_front();
+    SW_EXPECT_EQUAL( 2u, listDq.size() );
+    SW_EXPECT_EQUAL( 20, listDq.front() );
 
-    dq.pop_back();
-    SW_EXPECT_EQUAL( 1u, dq.size() );
-    SW_EXPECT_EQUAL( 20, dq.front() );
+    listDq.pop_back();
+    SW_EXPECT_EQUAL( 1u, listDq.size() );
+    SW_EXPECT_EQUAL( 20, listDq.front() );
 }
 
 /**
@@ -688,12 +688,12 @@ SW_TEST_CASE( DataStructureTest, SpinLockMutualExclusion )
     constexpr int32 kIterations   = 1000;
     int32           sharedCounter = 0;
 
-    sw::vector<sw::thread> listWorkers;
-    listWorkers.reserve( kThreadCount );
+    sw::vector<sw::thread> listWorker;
+    listWorker.reserve( kThreadCount );
 
     for ( int32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
-        listWorkers.emplace_back( ThreadTestAccess::getKey(), "TestWorker",
+        listWorker.emplace_back( ThreadTestAccess::getKey(), "TestWorker",
                                   [&]()
         {
             for ( int32 iterIndex = 0; iterIndex < kIterations; ++iterIndex )
@@ -704,7 +704,7 @@ SW_TEST_CASE( DataStructureTest, SpinLockMutualExclusion )
         } );
     }
 
-    for ( sw::thread& worker : listWorkers )
+    for ( sw::thread& worker : listWorker )
     {
         worker.join();
     }
@@ -762,11 +762,11 @@ SW_TEST_CASE( DataStructureTest, WorkStealingDequeMultiThreadStress )
     std::atomic<int32> totalCountStolen{ 0 };
 
     // 1) 3개 Stealer 스레드
-    sw::vector<sw::thread> listStealers;
-    listStealers.reserve( kStealCount );
+    sw::vector<sw::thread> listStealer;
+    listStealer.reserve( kStealCount );
     for ( int32 stealerIndex = 0; stealerIndex < kStealCount; ++stealerIndex )
     {
-        listStealers.emplace_back( ThreadTestAccess::getKey(), "TestWorker",
+        listStealer.emplace_back( ThreadTestAccess::getKey(), "TestWorker",
                                    [&]()
         {
             int32 item = 0;
@@ -812,7 +812,7 @@ SW_TEST_CASE( DataStructureTest, WorkStealingDequeMultiThreadStress )
 
     bProducerDone.store( true, std::memory_order_release );
 
-    for ( sw::thread& stealer : listStealers )
+    for ( sw::thread& stealer : listStealer )
     {
         stealer.join();
     }
@@ -1273,27 +1273,27 @@ SW_TEST_CASE( DataStructureTest, AssociativeContainersFindWithoutBuildingAKey )
     const sw::string_view probe{ stored.data(), stored.size() };
     const sw::string_view missing{ "engine/shaders/none.hlsl" };
 
-    sw::map<sw::string, int32> orderedMap;
-    orderedMap[stored] = 7;
-    SW_EXPECT_TRUE( orderedMap.find( probe ) != orderedMap.end() );
-    SW_EXPECT_TRUE( orderedMap.find( missing ) == orderedMap.end() );
+    sw::map<sw::string, int32> mapOrderedMap;
+    mapOrderedMap[stored] = 7;
+    SW_EXPECT_TRUE( mapOrderedMap.find( probe ) != mapOrderedMap.end() );
+    SW_EXPECT_TRUE( mapOrderedMap.find( missing ) == mapOrderedMap.end() );
 
-    sw::set<sw::string> orderedSet;
-    orderedSet.insert( stored );
-    SW_EXPECT_TRUE( orderedSet.find( probe ) != orderedSet.end() );
-    SW_EXPECT_TRUE( orderedSet.find( missing ) == orderedSet.end() );
+    sw::set<sw::string> uniqueOrderedSet;
+    uniqueOrderedSet.insert( stored );
+    SW_EXPECT_TRUE( uniqueOrderedSet.find( probe ) != uniqueOrderedSet.end() );
+    SW_EXPECT_TRUE( uniqueOrderedSet.find( missing ) == uniqueOrderedSet.end() );
 
-    sw::unordered_map<sw::string, int32> hashMap;
-    hashMap[stored] = 7;
-    SW_EXPECT_TRUE( ContainerUtil::find( hashMap, probe ) != hashMap.end() );
-    SW_EXPECT_TRUE( ContainerUtil::find( hashMap, missing ) == hashMap.end() );
+    sw::unordered_map<sw::string, int32> mapHashMap;
+    mapHashMap[stored] = 7;
+    SW_EXPECT_TRUE( ContainerUtil::find( mapHashMap, probe ) != mapHashMap.end() );
+    SW_EXPECT_TRUE( ContainerUtil::find( mapHashMap, missing ) == mapHashMap.end() );
 
-    sw::unordered_set<sw::string> hashSet;
-    hashSet.insert( stored );
-    SW_EXPECT_TRUE( ContainerUtil::find( hashSet, probe ) != hashSet.end() );
-    SW_EXPECT_TRUE( ContainerUtil::find( hashSet, missing ) == hashSet.end() );
-    SW_EXPECT_TRUE( ContainerUtil::contains( hashSet, probe ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( hashSet, missing ) == false );
+    sw::unordered_set<sw::string> uniqueHashSet;
+    uniqueHashSet.insert( stored );
+    SW_EXPECT_TRUE( ContainerUtil::find( uniqueHashSet, probe ) != uniqueHashSet.end() );
+    SW_EXPECT_TRUE( ContainerUtil::find( uniqueHashSet, missing ) == uniqueHashSet.end() );
+    SW_EXPECT_TRUE( ContainerUtil::contains( uniqueHashSet, probe ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( uniqueHashSet, missing ) == false );
 }
 
 /**
@@ -1410,22 +1410,22 @@ SW_TEST_CASE( DataStructureTest, HashMapOddReserveGrowAndEraseStaysConsistent )
     constexpr uint64 kCount = 5000;
 
     sw::unordered_map<uint64, uint64> map;
-    sw::unordered_set<uint64>         set;
+    sw::unordered_set<uint64>         uniqueSet;
     map.reserve( 1000 );
-    set.reserve( 1000 );
+    uniqueSet.reserve( 1000 );
     for ( uint64 index = 0; index < kCount; ++index )
     {
         map.emplace( mixKey( index ), index );
-        set.insert( mixKey( index ) );
+        uniqueSet.insert( mixKey( index ) );
     }
     SW_REQUIRE_EQUAL( size_t( kCount ), map.size() );
-    SW_REQUIRE_EQUAL( size_t( kCount ), set.size() );
+    SW_REQUIRE_EQUAL( size_t( kCount ), uniqueSet.size() );
 
     // 셋에 하나씩 지운다 — 지울 때마다 배열 끝의 원소가 옮겨 온다.
     for ( uint64 index = 0; index < kCount; index += 3 )
     {
         SW_EXPECT_EQUAL( size_t( 1 ), map.erase( mixKey( index ) ) );
-        SW_EXPECT_EQUAL( size_t( 1 ), set.erase( mixKey( index ) ) );
+        SW_EXPECT_EQUAL( size_t( 1 ), uniqueSet.erase( mixKey( index ) ) );
     }
 
     uint32 wrongCount = 0;
@@ -1434,7 +1434,7 @@ SW_TEST_CASE( DataStructureTest, HashMapOddReserveGrowAndEraseStaysConsistent )
         const bool bErased   = ( index % 3 ) == 0;
         const auto iter      = map.find( mixKey( index ) );
         const bool bInMap    = iter != map.end() && iter->second == index;
-        const bool bInSet    = ContainerUtil::contains( set, mixKey( index ) );
+        const bool bInSet    = ContainerUtil::contains( uniqueSet, mixKey( index ) );
         const bool bExpected = bErased == false;
         if ( bInMap != bExpected || bInSet != bExpected )
             ++wrongCount;
@@ -1603,9 +1603,9 @@ SW_TEST_CASE( DataStructureTest, TryEmplaceKeepsArgumentsAndMapUpperBound )
     SW_EXPECT_TRUE_MSG( pSecond != nullptr, "키가 있는데 옮겨 받은 인자가 사라졌습니다" );
     SW_EXPECT_EQUAL( 10, *mapOwned.find( 1 )->second );
 
-    sw::unordered_map<int32, sw::vector<int32>> mapList;
-    mapList.try_emplace( 7, size_t{ 5 } );
-    SW_EXPECT_EQUAL( 5u, static_cast<uint32>( mapList.find( 7 )->second.size() ) );
+    sw::unordered_map<int32, sw::vector<int32>> mapKeyToList;
+    mapKeyToList.try_emplace( 7, size_t{ 5 } );
+    SW_EXPECT_EQUAL( 5u, static_cast<uint32>( mapKeyToList.find( 7 )->second.size() ) );
 
     sw::map<int32, int32> mapSorted;
     mapSorted.insert( { 10, 1 } );
@@ -1947,12 +1947,12 @@ SW_TEST_CASE( DataStructureTest, HashIteratorGenerationCatchesUseAfterErase )
     if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 2u, capture.getCount() );
 
-    sw::unordered_set<int32> set{ 1, 2, 3 };
-    auto                     setStale = set.find( 2 );
-    set.clear();
-    set.insert( 1 ); // 같은 번호 자리를 다시 채워 범위 안을 읽게 한다 — 세대 단언만 본다
-    set.insert( 2 );
-    set.insert( 3 );
+    sw::unordered_set<int32> uniqueSet{ 1, 2, 3 };
+    auto                     setStale = uniqueSet.find( 2 );
+    uniqueSet.clear();
+    uniqueSet.insert( 1 ); // 같은 번호 자리를 다시 채워 범위 안을 읽게 한다 — 세대 단언만 본다
+    uniqueSet.insert( 2 );
+    uniqueSet.insert( 3 );
     [[maybe_unused]] const int32 uniqueValue = *setStale;
     if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 3u, capture.getCount() );

@@ -155,15 +155,15 @@ namespace sw
 
         // 감시 값은 이 컴포넌트가 있는 씬의 열린 판 상태(`findOpen`)를 읽는다. 반사가 고른 인스턴스가 거절된 둘째여도 열린 것을 읽고, 열린 것이 없으면 값이 없다.
         FUNCTION( Watch = "Clock.Hour", Tooltip = "Hour of day (0..24, fractional) of the active scene's game clock (GameStateComponent)" )
-        optional<float32> findOpenHour() const;
+        optional<float32> findGameHour() const;
         FUNCTION( Watch = "Clock.Day", Tooltip = "Day counted from 0 of the active scene's game clock (GameStateComponent)" )
-        optional<int32> findOpenDay() const;
+        optional<int32> findGameDay() const;
         FUNCTION( Watch = "Session.Flag", Tooltip = "Value of the flag named by key in the active scene's shared flags (0 when never set); no value for an undeclared flag" )
-        optional<int32> findOpenFlag( string_view flag ) const;
+        optional<int32> findGameFlag( string_view flag ) const;
         FUNCTION( Watch = "Weather.SoundPlaying", Tooltip = "1 while the weather sound event named key plays" )
-        optional<bool> findOpenSoundPlaying( string_view event ) const;
+        optional<bool> findSoundPlaying( string_view event ) const;
         FUNCTION( Watch = "Weather.SkyOpenness", Tooltip = "Share of the sky open above the listener while a weather sound plays (0 indoors, 1 open)" )
-        optional<float32> findOpenSkyOpenness() const;
+        optional<float32> findSkyOpenness() const;
 
     protected:
         /**

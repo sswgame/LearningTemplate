@@ -15,7 +15,7 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
-#include "Engine/World/Object/Component/SceneMoveDispatch.h"
+#include "Engine/World/Object/Component/SceneMoveQueue.h"
 #include "Engine/World/Object/Component/SceneTransformStorageSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -44,7 +44,7 @@ namespace sw
              */
             static uint32 computeBatchBucket( const SceneTransformWrite& write, uint32 bucketCount )
             {
-                return static_cast<uint32>( ( write._handle.componentID() >> kBatchBucketRunShift ) % bucketCount );
+                return static_cast<uint32>( ( write._handle.getComponentID() >> kBatchBucketRunShift ) % bucketCount );
             }
 
             /** @brief 배치의 대상(componentID)이 엄격히 늘어나면 true 입니다 — 같은 핸들이 둘일 수 없어 연속 구간으로 나눠도 안전합니다. */
@@ -52,7 +52,7 @@ namespace sw
             {
                 for ( uint32 index = 1; index < count; ++index )
                 {
-                    if ( pWrite[index]._handle.componentID() <= pWrite[index - 1]._handle.componentID() )
+                    if ( pWrite[index]._handle.getComponentID() <= pWrite[index - 1]._handle.getComponentID() )
                         return false;
                 }
                 return true;
@@ -259,10 +259,10 @@ namespace sw
         SceneComponent* pOwner = page._arrOwner[pageIndex];
         if ( ( page._arrFlag[pageIndex] & SceneTransformPage::kNotifyOwner ) != 0 && pOwner != nullptr )
             pOwner->onWorldTransformUpdated();
-        // 움직임을 듣는 구독자의 줄(`SceneMoveDispatch`) — 아직 서지 않은 비트가 있을 때만 세운다.
+        // 움직임을 듣는 구독자의 줄(`SceneMoveQueue`) — 아직 서지 않은 비트가 있을 때만 세운다.
         const uint8 moveMask = static_cast<uint8>( page._arrMoveInterest[pageIndex] & ~page._arrMoveQueued[pageIndex] );
         if ( moveMask != 0 && pOwner != nullptr )
-            SceneMoveDispatch::queueMoved( *pOwner, moveMask );
+            SceneMoveQueue::queueMoved( *pOwner, moveMask );
     }
 
     bool SceneTransformHierarchy::applyLocalChange( SceneTransformPage& page, uint32 pageIndex, PrimitiveRegistry* pRegistry )
@@ -430,7 +430,7 @@ namespace sw
             const vector<TickWriteKey>&        listKey   = std::as_const( _pThreadScratch[slot]._listWriteKey );
             for ( size_t index = 0; index < listWrite.size(); ++index )
             {
-                _listOrderedWrite.push_back( OrderedTickWrite{ &listWrite[index], listWrite[index]._handle.componentID(), listKey[index] } );
+                _listOrderedWrite.push_back( OrderedTickWrite{ &listWrite[index], listWrite[index]._handle.getComponentID(), listKey[index] } );
             }
         }
         const uint32 totalCount = static_cast<uint32>( _listOrderedWrite.size() );
@@ -700,8 +700,8 @@ namespace sw
 
             if ( bNeedsUpdate || node->hasDirtyDescendant() )
             {
-                const vector<SceneComponent*>& children = node->getChildren();
-                for ( auto it = children.rbegin(); it != children.rend(); ++it )
+                const vector<SceneComponent*>& listChild = node->getChildren();
+                for ( auto it = listChild.rbegin(); it != listChild.rend(); ++it )
                 {
                     stack.emplace_back( *it, bNeedsUpdate );
                 }

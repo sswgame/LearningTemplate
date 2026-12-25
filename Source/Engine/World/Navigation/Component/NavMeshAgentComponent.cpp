@@ -78,7 +78,7 @@ namespace sw
         , _routeRevision{ 0 }
         , _routeReplanCount{ 0 }
         , _moveStatus{ NavMoveStatus::Idle }
-        , _pendingOutsideMove{ NavOutsideMove::None }
+        , _pendingOutsideMove{ NavExternalMove::None }
         , _bHasDestination{ SW_FALSE }
         , _bDestinationDirty{ SW_FALSE }
         , _bWarpPending{ SW_FALSE }
@@ -113,7 +113,7 @@ namespace sw
         return getOwner().getManager()->getWorldOrigin();
     }
 
-    void NavMeshAgentComponent::shiftOrigin( const float3& delta )
+    void NavMeshAgentComponent::applyWorldOffset( const float3& delta )
     {
         for ( float3* pPosition : { &_destination, &_pendingWarp, &_agentPosition, &_nextCorner, &_writtenPosition, &_routeTarget, &_linkTraversal._start, &_linkTraversal._end } )
         {
@@ -125,9 +125,9 @@ namespace sw
         }
     }
 
-    void NavMeshAgentComponent::foldStateHash( Hasher& inoutBuilder ) const
+    void NavMeshAgentComponent::hashCombineState( Hasher& inoutBuilder ) const
     {
-        Component::foldStateHash( inoutBuilder );
+        Component::hashCombineState( inoutBuilder );
         inoutBuilder.add( _agentPosition );
         inoutBuilder.add( _velocity );
         inoutBuilder.add( static_cast<uint8>( _moveStatus ) );

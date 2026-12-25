@@ -407,7 +407,7 @@ namespace sw
 
     int32 MemoryCacheStore::pollReplies( vector<CacheReply>& outListReply )
     {
-        return static_cast<int32>( _replyBuffer.moveAllTo( outListReply ) );
+        return static_cast<int32>( _replyBuffer.takeAll( outListReply ) );
     }
 
     void MemoryCacheStore::subscribe( string_view channel )

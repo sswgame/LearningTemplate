@@ -6,7 +6,7 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 
 namespace sw
 {
@@ -38,9 +38,9 @@ namespace sw
         return true;
     }
 
-    InteractionDesc InteractionSession::makeHoldDesc( const InteractionStepDef& step )
+    InteractionRules InteractionSession::makeHoldDesc( const InteractionStepDef& step )
     {
-        InteractionDesc config;
+        InteractionRules config;
         config._duration          = step._duration;
         config._maxParticipants   = step._maxParticipants;
         config._bResetOnInterrupt = SW_TRUE;
@@ -131,7 +131,7 @@ namespace sw
                 if ( bPressed )
                     _mashProgress += 1.0f / static_cast<float32>( MathUtil::max( 1, step._presses ) );
                 else
-                    (void)DepletingValue::take( _mashProgress, step._decay * deltaTime ); // 쉬면 줄고 0 에서 멈춘다(음수 감쇠는 깎지 않는다) — 깎은 양은 쓰지 않는다
+                    (void)DepletionUtil::take( _mashProgress, step._decay * deltaTime ); // 쉬면 줄고 0 에서 멈춘다(음수 감쇠는 깎지 않는다) — 깎은 양은 쓰지 않는다
                 if ( _mashProgress >= 1.0f - 1.0e-5f )
                     completeStep();
                 break;
@@ -190,7 +190,7 @@ namespace sw
 
     void InteractionSession::pollEvents( vector<InteractionSessionEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void InteractionSession::serializeState( StateIO& io, shared_ptr<const InteractionDef> def )
@@ -217,9 +217,9 @@ namespace sw
                 _eventBuffer.push( event );
             }
             const bool bStepFits = _pDef != nullptr && 0 <= _stepIndex && _stepIndex < getStepCount();
-            io.check( _state != InteractionSessionState::Active || bStepFits );
+            io.validate( _state != InteractionSessionState::Active || bStepFits );
             // 꺼내지 않은 완료 · 취소 이벤트는 다음 틱이 정의의 효과를 건다. 끝나고 이벤트도 비운 세션만 정의 없이 받는다.
-            io.check( listEvent.empty() || _pDef != nullptr );
+            io.validate( listEvent.empty() || _pDef != nullptr );
         }
         // 누르고 있기 진행은 그 단계에서만 쓴다. 규칙은 단계가 정하므로 읽기 전에 단계 시작과 같은 규칙으로 초기화한다.
         const InteractionStepDef* pStep = io.isOk() ? getStep() : nullptr;

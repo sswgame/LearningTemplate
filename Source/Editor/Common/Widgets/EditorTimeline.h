@@ -99,9 +99,9 @@ namespace sw::editor
      */
     struct EditorTimelineScale
     {
-        using FormatFn = void ( * )( float64 time, utf8* pOut, size_t capacity );
+        using FormatFunction = void ( * )( float64 time, utf8* pOut, size_t capacity );
 
-        FormatFn       _pFormat{};      ///< 눈금 글을 쓴다. 없으면 `_pValueFormat`
+        FormatFunction _pFormat{};      ///< 눈금 글을 쓴다. 없으면 `_pValueFormat`
         const float64* _pArrTickStep{}; ///< 눈금 걸음 후보(오름차순). 가장 큰 것보다 넓어야 하면 그 걸음의 정수배
         uint32         _tickStepCount{ 0 };
     };

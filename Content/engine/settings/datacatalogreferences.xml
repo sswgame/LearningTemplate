@@ -61,7 +61,7 @@
 		<Reference owner="Rush" attribute="enemy" target="Enemy"/>
 	</Catalog>
 	<!-- 무기(WeaponCatalog)의 projectile · item 은 다른 파일(탄 · 아이템 카탈로그)을 가리켜 이 표에 적지 않는다 — 둘을 함께 쥐는 쪽(게임 · 키트 월드)이
-	     시작할 때 WeaponCatalog::validateProjectiles · findUnknownItems 로 보고, 깨지면 서지 않는다(게임 기능 Shooter3D · MechArenaSimulation). -->
+	     시작할 때 WeaponCatalog::validateProjectiles · tryGetUnknownItems 로 보고, 깨지면 서지 않는다(게임 기능 Shooter3D · MechArenaSimulation). -->
 	<Catalog root="RTSCatalog">
 		<Reference owner="Unit" attribute="producedBy" target="Unit"/>
 		<Reference owner="Unit" attribute="requires" target="Unit"/>
@@ -245,7 +245,7 @@
 	<Derived type="NetAsymmetricHorrorGameModeComponent" base="AsymmetricHorrorGameModeComponent"/>
 	<Derived type="NetBattleRoyaleGameModeComponent" base="BattleRoyaleGameModeComponent"/>
 	<CatalogKey tag="CityBuildingDef" catalog="CityCatalog" entry="Building"/>
-	<Field owner="CityGameModeComponent" field="_landmarkBuilding" tag="CityBuildingDef"/>
+	<Field owner="SharedCityGameModeComponent" field="_landmarkBuilding" tag="CityBuildingDef"/>
 	<CatalogKey tag="CityTerrainDef" catalog="CityCatalog" entry="Terrain"/>
 	<Field owner="NileGameModeComponent" field="_listTerrain" tag="CityTerrainDef"/>
 	<CatalogKey tag="CameraPresetDef" catalog="CameraPresetCatalog" entry="Preset"/>
@@ -263,8 +263,8 @@
 	<Field owner="WesternGameModeComponent" field="_horseFood" tag="ItemDef"/>
 	<Field owner="WesternGameModeComponent" field="_unpaidCrime" tag="LawCrimeDef"/>
 	<Field owner="WesternHorseComponent" field="_breed" tag="WesternHorseDef"/>
-	<Field owner="WesternDeedComponent" field="_weapon" tag="ItemDef"/>
-	<Field owner="WesternDeedComponent" field="_zone" tag="WesternHitZoneDef"/>
+	<Field owner="WesternInteractionComponent" field="_weapon" tag="ItemDef"/>
+	<Field owner="WesternInteractionComponent" field="_zone" tag="WesternHitZoneDef"/>
 	<Field owner="VelmoraEncounterGameModeComponent" field="_weaponItem" tag="ItemDef"/>
 	<CatalogKey tag="AdventureRegionDef" catalog="AdventureRegionCatalog" entry="Region"/>
 	<Field owner="AdventureGameModeComponent" field="_startRegion" tag="AdventureRegionDef"/>
@@ -286,7 +286,7 @@
 	<Field owner="PartyMemberDef" field="_coopEffect" tag="AbilityEffectDef"/>
 	<Field owner="CoopActionComponent" field="_rewardEffect" tag="AbilityEffectDef"/>
 	<CatalogKey tag="WeatherDef" catalog="WeatherCatalog" entry="Weather"/>
-	<Field owner="WeatherDirectorComponent" field="_startWeather" tag="WeatherDef"/>
+	<Field owner="WeatherComponent" field="_startWeather" tag="WeatherDef"/>
 	<CatalogKey tag="VoxelBlockDef" catalog="VoxelBlockCatalog" entry="Block"/>
 	<Field owner="VoxelTerrainRules" field="_grassBlock" tag="VoxelBlockDef"/>
 	<Field owner="VoxelTerrainRules" field="_dirtBlock" tag="VoxelBlockDef"/>
@@ -318,15 +318,15 @@
 	<CatalogKey tag="WesternHonorActionDef" catalog="WesternCatalog" entry="Honor/Action"/>
 	<CatalogKey tag="WesternAnimalDef" catalog="WesternCatalog" entry="Animal"/>
 	<CatalogKey tag="WesternBusinessDef" catalog="WesternCatalog" entry="Business"/>
-	<Field owner="WesternDeedComponent" field="_business" tag="WesternBusinessDef"/>
-	<Field owner="WesternDeedComponent" field="_crime" tag="LawCrimeDef"/>
-	<Field owner="WesternDeedComponent" field="_honorAction" tag="WesternHonorActionDef"/>
-	<Field owner="WesternDeedComponent" field="_animal" tag="WesternAnimalDef"/>
+	<Field owner="WesternInteractionComponent" field="_business" tag="WesternBusinessDef"/>
+	<Field owner="WesternInteractionComponent" field="_crime" tag="LawCrimeDef"/>
+	<Field owner="WesternInteractionComponent" field="_honorAction" tag="WesternHonorActionDef"/>
+	<Field owner="WesternInteractionComponent" field="_animal" tag="WesternAnimalDef"/>
 	<Field owner="WesternWildlifeComponent" field="_animal" tag="WesternAnimalDef"/>
 	<Field owner="WesternWildlifeComponent" field="_predator" tag="WesternAnimalDef"/>
-	<Field owner="WesternDeedComponent" field="_food" tag="ItemDef"/>
-	<Field owner="WesternDeedComponent" field="_clothing" tag="ItemDef"/>
-	<Field owner="WesternDeedComponent" field="_goods" tag="ItemDef"/>
+	<Field owner="WesternInteractionComponent" field="_food" tag="ItemDef"/>
+	<Field owner="WesternInteractionComponent" field="_clothing" tag="ItemDef"/>
+	<Field owner="WesternInteractionComponent" field="_goods" tag="ItemDef"/>
 	<Field owner="PickupComponent" field="_itemID" tag="ItemDef"/>
 	<Element type="TamingSpeciesDef" catalog="Taming" path="Species"/>
 	<Field owner="TamingSpeciesDef" field="food" tag="ItemDef"/>
@@ -334,11 +334,11 @@
 	<Element type="EvolutionDef" catalog="Taming" path="Species/Evolve"/>
 	<Field owner="ItemBoxChoice" field="_item" tag="ItemDef"/>
 	<Field owner="RestaurantGameModeComponent" field="_listIngredient" tag="ItemDef"/>
-	<Field owner="SurvivalHorrorSpot" field="_item" tag="ItemDef"/>
-	<Element type="SurvivalHorrorCombineDef" catalog="SurvivalHorrorCatalog" path="Combine"/>
-	<Field owner="SurvivalHorrorCombineDef" field="a" tag="ItemDef"/>
-	<Field owner="SurvivalHorrorCombineDef" field="b" tag="ItemDef"/>
-	<Field owner="SurvivalHorrorCombineDef" field="out" tag="ItemDef"/>
+	<Field owner="SurvivalHorrorInteractionPoint" field="_item" tag="ItemDef"/>
+	<Element type="SurvivalHorrorRecipeDef" catalog="SurvivalHorrorCatalog" path="Combine"/>
+	<Field owner="SurvivalHorrorRecipeDef" field="a" tag="ItemDef"/>
+	<Field owner="SurvivalHorrorRecipeDef" field="b" tag="ItemDef"/>
+	<Field owner="SurvivalHorrorRecipeDef" field="out" tag="ItemDef"/>
 	<!-- 서식지 키의 오브젝트는 항목 id 가 아니라 <Habitat><Key object> 값이다. -->
 	<CatalogKey tag="HabitatDef" catalog="CreatureLifeCatalog" entry="Habitat"/>
 	<CatalogKey tag="HabitatCell" catalog="CreatureLifeCatalog" entry="Habitat/Key" targetKey="object"/>
@@ -385,15 +385,15 @@
 	<Field owner="MonsterShotDef" field="projectile" tag="ProjectileDef"/>
 	<Element type="KartItemFragment" catalog="ItemCatalog" path="Item/KartItem"/>
 	<Field owner="KartItemFragment" field="projectile" tag="ProjectileDef"/>
-	<Element type="WeightedItemRowDef" catalog="KartItemCatalog" path="RankTable/Entry"/>
-	<Element type="WeightedItemRowDef" catalog="PartyItems" path="Spawn"/>
-	<Field owner="WeightedItemRowDef" field="item" tag="ItemDef"/>
+	<Element type="WeightedItemParams" catalog="KartItemCatalog" path="RankTable/Entry"/>
+	<Element type="WeightedItemParams" catalog="PartyItems" path="Spawn"/>
+	<Field owner="WeightedItemParams" field="item" tag="ItemDef"/>
 	<Element type="MetroidvaniaPickupDef" catalog="Metroidvania" path="Pickup"/>
 	<Field owner="MetroidvaniaPickupDef" field="_charm" tag="ItemDef"/>
 	<Element type="MetroidvaniaQuestDef" catalog="Metroidvania" path="Quest"/>
 	<Field owner="MetroidvaniaQuestDef" field="_charm" tag="ItemDef"/>
-	<Element type="BattleRoyaleLootSpotDef" catalog="BattleRoyaleCatalog" path="LootSpot"/>
-	<Field owner="BattleRoyaleLootSpotDef" field="table" tag="LootTableDef"/>
+	<Element type="BattleRoyaleLootSpawnPointDef" catalog="BattleRoyaleCatalog" path="LootSpot"/>
+	<Field owner="BattleRoyaleLootSpawnPointDef" field="table" tag="LootTableDef"/>
 	<Element type="BattleRoyaleSupplyDropDef" catalog="BattleRoyaleCatalog" path="SupplyDrop"/>
 	<Field owner="BattleRoyaleSupplyDropDef" field="table" tag="LootTableDef"/>
 	<CatalogKey tag="CoasterLayoutDef" catalog="CoasterLayoutCatalog" entry="Layout"/>
@@ -426,9 +426,9 @@
 	<Field owner="EvolutionDef" field="item" tag="ItemDef"/>
 	<Field owner="EvolutionDef" field="material" tag="ItemDef"/>
 	<!-- 전리품 줄의 통화(currency)는 아이템이 아니라 지갑 통화 이름이라 줄이 없다. -->
-	<Element type="LootEntryRowDef" catalog="LootCatalog" path="Table/Entry"/>
-	<Element type="LootEntryRowDef" catalog="LootCatalog" path="Table/Always"/>
-	<Field owner="LootEntryRowDef" field="_item" tag="ItemDef"/>
+	<Element type="LootEntryParams" catalog="LootCatalog" path="Table/Entry"/>
+	<Element type="LootEntryParams" catalog="LootCatalog" path="Table/Always"/>
+	<Field owner="LootEntryParams" field="_item" tag="ItemDef"/>
 	<Element type="ItemStackParams" catalog="RecipeCatalog" path="Recipe/In"/>
 	<Element type="ItemStackParams" catalog="RecipeCatalog" path="Recipe/Tool"/>
 	<Element type="ItemStackParams" catalog="RecipeCatalog" path="Recipe/Out"/>

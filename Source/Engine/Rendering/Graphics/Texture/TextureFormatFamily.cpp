@@ -21,7 +21,7 @@ namespace sw
 {
     namespace
     {
-        struct TextureFormatSelectionInternal
+        struct TextureFormatFamilyInternal
         {
             static constexpr string_view kDDSExtension = ".dds";
 
@@ -106,7 +106,7 @@ namespace sw
         return RHIFormat::Unknown;
     }
 
-    bool TextureFormatFamily::resolveTarget( const TextureFormatSettings& settings, string_view targetName, vector<TextureFormatFamily>& outListFamily )
+    bool TextureFormatFamily::tryResolveTarget( const TextureFormatSettings& settings, string_view targetName, vector<TextureFormatFamily>& outListFamily )
     {
         outListFamily.clear();
         const auto targetIter = settings._mapTarget.find( targetName );
@@ -122,7 +122,7 @@ namespace sw
             TextureFormatFamily resolved;
             if ( bKnown == false )
                 SW_LOG_ERROR_ID( "TextureFormats.UnknownFamily", "Texture format target '%#' lists family '%#' which the table does not have", targetName, familyName );
-            if ( bKnown == false || TextureFormatSelectionInternal::resolveFamily( familyName, familyIter->second, resolved ) == false )
+            if ( bKnown == false || TextureFormatFamilyInternal::resolveFamily( familyName, familyIter->second, resolved ) == false )
             {
                 outListFamily.clear();
                 return false;
@@ -160,7 +160,7 @@ namespace sw
         for ( const auto& target : settings._mapTarget )
         {
             vector<TextureFormatFamily> listTargetFamily;
-            if ( resolveTarget( settings, target.first, listTargetFamily ) == false )
+            if ( tryResolveTarget( settings, target.first, listTargetFamily ) == false )
             {
                 outListFamily.clear();
                 return false; // 까닭은 resolveTarget 이 남겼다
@@ -208,7 +208,7 @@ namespace sw
         const TextureFormatSettings& settings   = pConfig->_textureFormats;
         const string                 targetName = findPlatformTarget( settings, build::kPlatformName );
         vector<TextureFormatFamily>  listFamily;
-        if ( targetName.empty() || resolveTarget( settings, targetName, listFamily ) == false )
+        if ( targetName.empty() || tryResolveTarget( settings, targetName, listFamily ) == false )
             return {}; // 까닭은 위에서 남겼다
         const TextureFormatFamily* const pFamily = selectFamily( listFamily, device );
         if ( pFamily == nullptr )
@@ -222,14 +222,14 @@ namespace sw
 
     string TextureFormatFamily::makeVariantPath( string_view ddsPath, string_view suffix )
     {
-        if ( StringUtil::endsWith( ddsPath, TextureFormatSelectionInternal::kDDSExtension ) == false )
+        if ( StringUtil::endsWith( ddsPath, TextureFormatFamilyInternal::kDDSExtension ) == false )
             return {};
         StringBuilder<constant::buffer::kMax256> path;
-        path.appendFormat( "%#%#%#", ddsPath.substr( 0, ddsPath.size() - TextureFormatSelectionInternal::kDDSExtension.size() ), suffix, TextureFormatSelectionInternal::kDDSExtension );
+        path.appendFormat( "%#%#%#", ddsPath.substr( 0, ddsPath.size() - TextureFormatFamilyInternal::kDDSExtension.size() ), suffix, TextureFormatFamilyInternal::kDDSExtension );
         return path.toString();
     }
 } // namespace sw
 
 // 쿠킹 변형은 칸이 아니라 이름 규칙으로 찾는다. 원본 DDS 가 쓰이면 곁에 있는 변형을 함께 담는다(접미사가 있는 묶음마다 하나).
-SW_ASSET_COMPANION( TextureFormatASTC, &::sw::TextureFormatSelectionInternal::makeVariantCompanion<1> );
-SW_ASSET_COMPANION( TextureFormatETC2, &::sw::TextureFormatSelectionInternal::makeVariantCompanion<2> );
+SW_ASSET_COMPANION( TextureFormatASTC, &::sw::TextureFormatFamilyInternal::makeVariantCompanion<1> );
+SW_ASSET_COMPANION( TextureFormatETC2, &::sw::TextureFormatFamilyInternal::makeVariantCompanion<2> );

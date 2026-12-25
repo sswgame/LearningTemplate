@@ -161,7 +161,7 @@ namespace sw
     void LevelProgress::serializeState( StateIO& io )
     {
         io.reflected( *this );
-        io.check( _xp <= _totalXP ); // 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min )` 이 지킨다
+        io.validate( _xp <= _totalXP ); // 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min )` 이 지킨다
     }
 
 } // namespace sw

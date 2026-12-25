@@ -38,10 +38,10 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `HeightfieldAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "HeightfieldAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
-        static constexpr uint32       kVersion       = kFormat._version; ///< 임포트 스탬프가 섞는다
-        static constexpr uint32       kFlagHoleMask  = 1u;
-        static constexpr uint32       kMaxResolution = 8193u;
+        static constexpr AssetTypeDesc kAssetType{ "HeightfieldAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr uint32        kVersion       = kFormat._version; ///< 임포트 스탬프가 섞는다
+        static constexpr uint32        kFlagHoleMask  = 1u;
+        static constexpr uint32        kMaxResolution = 8193u;
 
         vector<uint16> _listHeight;   ///< N × N 배열이다. 인덱스는 z × N + x 다.
         vector<uint8>  _listHoleCell; ///< (N−1) × (N−1), 비었으면 구멍이 없다

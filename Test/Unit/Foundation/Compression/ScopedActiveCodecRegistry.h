@@ -10,7 +10,7 @@ namespace sw::test
 {
     struct ScopedActiveCodecRegistry
     {
-        CompressionCodecRegistrySubsystem::ActiveSuspension   _suspension;   ///< 호스트가 건 레지스트리를 떼어 둔다(소멸할 때 되돌린다)
+        CompressionCodecRegistrySubsystem::ScopedActiveSuspension   _suspension;   ///< 호스트가 건 레지스트리를 떼어 둔다(소멸할 때 되돌린다)
         CompressionCodecRegistrySubsystem::ActiveSubscription _subscription; ///< 떼어 둔 동안 건 케이스의 레지스트리(먼저 풀린다)
 
         explicit ScopedActiveCodecRegistry( CompressionCodecRegistrySubsystem* pRegistry )

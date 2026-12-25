@@ -99,7 +99,7 @@ namespace sw
 
     private:
         void startRun( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades );
-        void openPrepare( const RunUpgradeCatalog& upgrades );
+        void openPreparePhase( const RunUpgradeCatalog& upgrades );
         void openPath();
 
     private:

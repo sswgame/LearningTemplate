@@ -27,7 +27,7 @@ namespace sw
 {
     /** @brief 채팅 메서드 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 메서드는 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class ChatMethodName : uint8
+    enum class ChatMethodID : uint8
     {
         Join,
         Leave,
@@ -40,7 +40,7 @@ namespace sw
 
     /** @brief 채팅 알림 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 알림은 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class ChatPushName : uint8
+    enum class ChatPushID : uint8
     {
         Message,
         Count,
@@ -171,15 +171,15 @@ namespace sw
     };
 
     /** @brief Chat 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
-    struct ChatMethod : OnlineMethodTable<ChatMethodName, OnlineMethodRange::kChat, ChatPushName>
+    struct ChatMethod : OnlineMethodTable<ChatMethodID, OnlineMethodRange::kChat, ChatPushID>
     {
-        using Join    = Method<MethodName::Join, ChatChannelRequest, ChatResultReply, OnlineMethodFlag::IdempotentSet>;
-        using Leave   = Method<MethodName::Leave, ChatChannelRequest, ChatResultReply, OnlineMethodFlag::IdempotentRemove>;
-        using Send    = Method<MethodName::Send, ChatSendRequest, ChatSendReply, OnlineMethodFlag::RequiresIdempotencyKey>;       ///< 거른 메시지(되울림)를 돌려준다
-        using Whisper = Method<MethodName::Whisper, ChatWhisperRequest, ChatSendReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 거른 메시지를 돌려준다
-        using History = Method<MethodName::History, ChatHistoryRequest, ChatHistoryReply, OnlineMethodFlag::ReadOnly>;            ///< 채널 id(귓속말은 기록 키), 커서, 개수를 받아 최근 메시지부터 목록과 다음 커서를 돌려준다
-        using Report  = Method<MethodName::Report, ChatReportRequest, ChatResultReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 메시지와 그 앞 기록을 스냅숏으로 신고 테이블에 남긴다
-        using Message = Push<PushName::Message, ChatMessage>;                                                                     ///< 메시지 하나이다. 채널 메시지나 귓속말이다
+        using Join    = Method<MethodID::Join, ChatChannelRequest, ChatResultReply, OnlineMethodFlag::IdempotentSet>;
+        using Leave   = Method<MethodID::Leave, ChatChannelRequest, ChatResultReply, OnlineMethodFlag::IdempotentRemove>;
+        using Send    = Method<MethodID::Send, ChatSendRequest, ChatSendReply, OnlineMethodFlag::RequiresIdempotencyKey>;       ///< 거른 메시지(되울림)를 돌려준다
+        using Whisper = Method<MethodID::Whisper, ChatWhisperRequest, ChatSendReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 거른 메시지를 돌려준다
+        using History = Method<MethodID::History, ChatHistoryRequest, ChatHistoryReply, OnlineMethodFlag::ReadOnly>;            ///< 채널 id(귓속말은 기록 키), 커서, 개수를 받아 최근 메시지부터 목록과 다음 커서를 돌려준다
+        using Report  = Method<MethodID::Report, ChatReportRequest, ChatResultReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 메시지와 그 앞 기록을 스냅숏으로 신고 테이블에 남긴다
+        using Message = Push<PushID::Message, ChatMessage>;                                                                     ///< 메시지 하나이다. 채널 메시지나 귓속말이다
     };
 
     /**

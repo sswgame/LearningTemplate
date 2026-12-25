@@ -60,7 +60,7 @@ namespace sw
          *          @p hearingScale 이 1 보다 크면(밝은 귀) 소리는 반경 × 배율까지 고른다.
          *          @p inoutListKey 는 질의 버퍼다(감각이 들고 있어 프레임마다 새로 잡지 않는다).
          */
-        static void gatherStimuli( const GameObjectManager& manager, uint8 ownTeam, const float3& eye, float32 range, float32 hearingScale, vector<AIStimulus>& outListStimulus, vector<Component*>& inoutListKey );
+        static void collectStimuli( const GameObjectManager& manager, uint8 ownTeam, const float3& eye, float32 range, float32 hearingScale, vector<AIStimulus>& outListStimulus, vector<Component*>& inoutListKey );
 
     protected:
         void onRegister( GameObjectManager& manager ) override;

@@ -15,7 +15,7 @@ namespace sw
 {
     namespace
     {
-        struct ShadowSetupInternal
+        struct FrameShadowDataInternal
         {
             /// @brief 점광 · 스폿 칸 가장자리의 여유 텍셀 — PCF 3x3(쌍선형 2x2 탭)이 칸 밖을 읽지 않게 시야각을 넓힌다.
             static constexpr float32 kLocalGuardTexels = 3.0f;
@@ -320,11 +320,11 @@ namespace sw
     void FrameShadowData::populateLocalShadows( uint32 atlasResolution, const float4x4* pPriorityViewProj, const RenderSettings& renderConfig, const vector<LocalShadowLight>& listShadowLight,
                                                 LocalShadowAtlas& inoutLocalAtlas, vector<GPULight>& inoutListLight, FrameShadowData& outFrame )
     {
-        using Internal       = ShadowSetupInternal;
+        using Internal       = FrameShadowDataInternal;
         uint32 usedTileCount = 0;
 
         // 칸이 모자랄 때 화면에 크게 보이는 빛이 먼저 받는다. 같은 값은 목록 순서를 지킨다(stable). 점광 · 스폿이 아닌 원소는 칸을 원하지 않는다.
-        LocalShadowAtlas::PlanScratch&           scratch   = inoutLocalAtlas.editPlanScratch();
+        LocalShadowAtlas::PlanScratch&           scratch   = inoutLocalAtlas.getMutablePlanScratch();
         vector<LocalShadowAtlas::PriorityEntry>& listOrder = scratch._listOrder;
         listOrder.clear();
         for ( const LocalShadowLight& shadowLight : listShadowLight )
@@ -332,7 +332,7 @@ namespace sw
             if ( shadowLight._lightIndex >= inoutListLight.size() )
                 continue;
             const uint32 lightType = inoutListLight[shadowLight._lightIndex].getLightType();
-            if ( LightKindTable::hasAbility( lightType, LightAbility::LocalShadow ) == false )
+            if ( LightKindTable::hasFeature( lightType, LightFeatureFlags::LocalShadow ) == false )
                 continue;
             const float32 priority = pPriorityViewProj != nullptr ? computeLocalShadowPriority( inoutListLight[shadowLight._lightIndex], *pPriorityViewProj ) : 0.0f;
             listOrder.push_back( LocalShadowAtlas::PriorityEntry{ priority, shadowLight._lightIndex, shadowLight._lightID, shadowLight._lightingChannels } );
@@ -419,7 +419,7 @@ namespace sw
         data._lightViewProj            = projection._viewProj;
         data._cullViewProj             = listLocalBound.empty()
                                            ? projection._viewProj
-                                           : ShadowSetupInternal::makeUnionCullViewProj( projection._lightView, projection._lightSpaceMin, projection._lightSpaceMax, listLocalBound );
+                                           : FrameShadowDataInternal::makeUnionCullViewProj( projection._lightView, projection._lightSpaceMin, projection._lightSpaceMax, listLocalBound );
         data._shadowParams             = projection.computeShaderParams();
         data._directionalPenumbraScale = ShadowFilter::computeDirectionalPenumbraScale( projection._depthRange, projection._sourceAngle, projection._texelWorldSize );
         data._cascadeCount             = MathUtil::clamp( MathUtil::min( projection._cascadeCount, layout.getCascadeCount() ), 1u, shaderslot::kShadowCascadeMax );
@@ -463,7 +463,7 @@ namespace sw
                 GPULight&    light        = inoutListLight[lightIndex];
                 const uint32 lightType    = light.getLightType();
                 const bool   bDirectional = lightType == shaderslot::kLightTypeDirectional;
-                const bool   bReceives    = LightKindTable::hasAbility( lightType, LightAbility::ContactShadow ); // lighting.hlsli computeShadow 가 같은 마스크를 본다
+                const bool   bReceives    = LightKindTable::hasFeature( lightType, LightFeatureFlags::ContactShadow ); // lighting.hlsli computeShadow 가 같은 마스크를 본다
                 if ( bReceives == false || bDirectional != ( pass == 0 ) )
                     continue;
                 light._extra._z = 0.0f;

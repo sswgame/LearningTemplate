@@ -49,7 +49,7 @@ SW_TEST_CASE( TileSetEditModelTest, NeighborCyclesAndTheRuntimeFollows )
 {
     const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileSetEditModel           model;
-    model.registerDocumentEditRecorder( modelRecorder );
+    model.setDocumentEditRecorder( modelRecorder );
     SW_REQUIRE_TRUE( Util::load( model ) );
     SW_REQUIRE_TRUE( model.addRule() );
     SW_EXPECT_TRUE( model.getSelectedRule() == 1 );
@@ -63,8 +63,8 @@ SW_TEST_CASE( TileSetEditModelTest, NeighborCyclesAndTheRuntimeFollows )
     SW_REQUIRE_TRUE( Util::canReread( model, asset ) );
     // 1 × 2 맵의 위 칸(땅): 위는 맵 밖(같음으로 본다)이라 첫 규칙(위가 다름)은 안 맞고, 아래가 빈 칸이라 둘째 규칙(아래가 다름)이 맞는다.
     const uint16         ground  = 1;
-    const vector<uint16> cells   = { ground, 0 };
-    const TileVisual*    pVisual = asset.resolveVisual( cells, 1, 2, 0, 0 );
+    const vector<uint16> listCell   = { ground, 0 };
+    const TileVisual*    pVisual = asset.resolveVisual( listCell, 1, 2, 0, 0 );
     SW_REQUIRE_NOT_NULL( pVisual );
     SW_EXPECT_TRUE( pVisual->computeCellAt( sw::Duration::zero() ) == 9 );
 }
@@ -74,7 +74,7 @@ SW_TEST_CASE( TileSetEditModelTest, AppendedFramesStayLoadable )
 {
     const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileSetEditModel           model;
-    model.registerDocumentEditRecorder( modelRecorder );
+    model.setDocumentEditRecorder( modelRecorder );
     SW_REQUIRE_TRUE( Util::load( model ) );
     SW_REQUIRE_TRUE( model.pickCell( 2, true ) );
     SW_REQUIRE_TRUE( model.pickCell( 3, true ) );
@@ -96,7 +96,7 @@ SW_TEST_CASE( TileSetEditModelTest, BrushNamesStayUnique )
 {
     const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileSetEditModel           model;
-    model.registerDocumentEditRecorder( modelRecorder );
+    model.setDocumentEditRecorder( modelRecorder );
     SW_REQUIRE_TRUE( Util::load( model ) );
     model.addBrush( false );
     model.addBrush( false );
@@ -115,7 +115,7 @@ SW_TEST_CASE( TileSetEditModelTest, RemovingABrushClearsTheRuleSelection )
 {
     const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileSetEditModel           model;
-    model.registerDocumentEditRecorder( modelRecorder );
+    model.setDocumentEditRecorder( modelRecorder );
     SW_REQUIRE_TRUE( Util::load( model ) );
     for ( int32 brushCount = 0; brushCount < 2; ++brushCount )
     {
@@ -135,7 +135,7 @@ SW_TEST_CASE( TileSetEditModelTest, ViolationsAreShownNotSaved )
 {
     const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileSetEditModel           model;
-    model.registerDocumentEditRecorder( modelRecorder );
+    model.setDocumentEditRecorder( modelRecorder );
     SW_REQUIRE_TRUE( Util::load( model ) );
     model.selectRule( 0 );
     SW_EXPECT_FALSE( model.removeSelectedRule() );
@@ -147,7 +147,7 @@ SW_TEST_CASE( TileSetEditModelTest, ViolationsAreShownNotSaved )
     // 되돌리기 글은 위반이 든 채로 돌아온다(편집 중의 상태).
     const DocumentEditRecorder restoredRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileSetEditModel           restored;
-    restored.registerDocumentEditRecorder( restoredRecorder );
+    restored.setDocumentEditRecorder( restoredRecorder );
     SW_REQUIRE_TRUE( restored.applyText( model.captureText() ) );
     SW_EXPECT_EQUAL( 2, restored.getContent()._columnCount );
     AssetWriter writer;
@@ -166,7 +166,7 @@ SW_TEST_CASE( TileSetEditModelTest, EditOperationNotifiesOnceWithModelName )
         lastLabel = string{ label };
     } ) };
     TileSetEditModel           editModel;
-    editModel.registerDocumentEditRecorder( recorder );
+    editModel.setDocumentEditRecorder( recorder );
     editModel.addBrush( true );
     SW_EXPECT_EQUAL( count, 1u );
     SW_EXPECT_TRUE( lastLabel == "Add Rule Tile Brush" );

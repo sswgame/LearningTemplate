@@ -75,7 +75,7 @@ namespace sw
             static constexpr float32 kShapeDragPerArea = 255.0f;
 
             /** @brief 부력 컴포넌트가 없는 강체 하나에 셰이프 모양의 부력 · 저항을 줍니다. */
-            static void floatBody( const GameObjectManager& manager, const RigidBodyComponent& rigid, const FixedStepContext& context, IPhysicsScene3D& scene )
+            static void applyBodyBuoyancy( const GameObjectManager& manager, const RigidBodyComponent& rigid, const FixedStepContext& context, IPhysicsScene3D& scene )
             {
                 PhysicsBodyHandle body{};
                 float3            bodyPosition{};
@@ -109,7 +109,7 @@ namespace sw
                 }
                 WaterForceStep step{ &scene, &manager, body, bodyPosition, bodyRotation };
                 step._fixedDeltaTime = context.getFixedDeltaTime().count();
-                if ( step.setup( context.getPhysics(), rigid.getGravityFactor(), listPontoon.size() ) == false )
+                if ( step.initialize( context.getPhysics(), rigid.getGravityFactor(), listPontoon.size() ) == false )
                     return;
                 float32 radiusSquare = 0.0f;
                 for ( const BuoyancyPontoon& pontoon : listPontoon )
@@ -262,7 +262,7 @@ namespace sw
         for ( const RigidBodyComponent* pRigid : pManager->getComponentRegistry().getAll<RigidBodyComponent>() )
         {
             if ( pRigid != nullptr && context.getClockGroup().contains( pRigid->getOwner().getTimeClock() ) )
-                WaterBodyComponentInternal::floatBody( *pManager, *pRigid, context, *pScene );
+                WaterBodyComponentInternal::applyBodyBuoyancy( *pManager, *pRigid, context, *pScene );
         }
     }
 
@@ -428,7 +428,7 @@ namespace sw
         }
     }
 
-    bool WaterBodyComponent::computeStreamingBounds( AABB& outBox ) const
+    bool WaterBodyComponent::tryComputeStreamingBounds( AABB& outBox ) const
     {
         const float3 origin = getWorldPosition();
         if ( _shape == WaterBodyShape::Ocean )

@@ -27,7 +27,7 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Kits/Genre/Casual/PartyArena/PartyItemSpawnProgress.h"
+#include "Game/Framework/Kits/Genre/Casual/PartyArena/PartyItemSpawnState.h"
 #include "Game/Framework/Runtime/Character/Input/TimingJudge.h"
 #include "Game/Framework/Runtime/Gameplay/Match/MatchState.h"
 
@@ -37,7 +37,7 @@ namespace sw
 {
     struct TrampolineStepTag;
     /** @brief 트램펄린 아레나의 고정 걸음 수입니다. 닿은 · 누른 · 맞은 걸음을 같은 시계로 견준다. */
-    using TrampolineStep = StepCount<TrampolineStepTag>;
+    using TrampolineStepCount = StepCount<TrampolineStepTag>;
 
     class Archive;
     class BitReader;
@@ -117,7 +117,7 @@ namespace sw
         int32 _ringOutScore{ 1 };
         PROPERTY( Min = 0 )
         int32 _selfOutPenalty{ 0 }; ///< 아무도 밀지 않았는데 떨어지면 깎는 점수
-        // ---- 컴퓨터 상대의 조향(`TrampolineArena::computeBotInput`) — 난이도라 코드 상수가 아니라 이 칸이다 ----
+        // ---- 컴퓨터 상대의 조향(`TrampolineArena::makeBotInput`) — 난이도라 코드 상수가 아니라 이 칸이다 ----
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _botSafeRadiusRatio{ 0.7f }; ///< 무대 반지름의 이 비율 밖이면 가운데로 돌아온다
         PROPERTY( Min = 0.0, Max = 1.0 )
@@ -148,28 +148,28 @@ namespace sw
     /** @brief 사람 한 명입니다. */
     struct TrampolinePlayer
     {
-        float3                   _position{};
-        float3                   _velocity{};
-        float3                   _facing{ 0.0f, 0.0f, 1.0f };
-        TrampolineInput          _input{};
-        TrampolineStep           _landStep{};      ///< 마지막으로 면에 닿은 걸음
-        optional<TrampolineStep> _jumpPressStep{}; ///< 이번 튕김에 쓸 점프를 누른 걸음(쓰거나 내려찍으면 비운다)
-        Countdown                _contactTimer{};
-        Countdown                _attackTimer{};
-        Countdown                _attackCooldown{};
-        Countdown                _stunTimer{};
-        Countdown                _invulnerableTimer{};
-        optional<TrampolineStep> _lastHitStep{}; ///< 마지막으로 밀린 걸음. 링 아웃 점수를 민 사람에게 줄지 본다
-        Countdown                _heavyTimer{};
-        float32                  _knockbackTaken{ 1.0f }; ///< Heavy 동안 받는 밀림 배율
-        float32                  _knockbackDealt{ 1.0f };
-        int32                    _combo{ 0 };
-        int32                    _lastHitter{ constant::invalid_index::kInt32 }; ///< 상태 바이트 칸이라 없으면 -1 이다
-        uint8                    _bPounding{ SW_FALSE };
-        uint8                    _bSuperBounce{ SW_FALSE };
-        uint8                    _bShield{ SW_FALSE };
-        uint8                    _bHitThisDash{ SW_FALSE };
-        TrampolinePlayerState    _state{ TrampolinePlayerState::Air };
+        float3                        _position{};
+        float3                        _velocity{};
+        float3                        _facing{ 0.0f, 0.0f, 1.0f };
+        TrampolineInput               _input{};
+        TrampolineStepCount           _landStep{};      ///< 마지막으로 면에 닿은 걸음
+        optional<TrampolineStepCount> _jumpPressStep{}; ///< 이번 튕김에 쓸 점프를 누른 걸음(쓰거나 내려찍으면 비운다)
+        Countdown                     _contactTimer{};
+        Countdown                     _attackTimer{};
+        Countdown                     _attackCooldown{};
+        Countdown                     _stunTimer{};
+        Countdown                     _invulnerableTimer{};
+        optional<TrampolineStepCount> _lastHitStep{}; ///< 마지막으로 밀린 걸음. 링 아웃 점수를 민 사람에게 줄지 본다
+        Countdown                     _heavyTimer{};
+        float32                       _knockbackTaken{ 1.0f }; ///< Heavy 동안 받는 밀림 배율
+        float32                       _knockbackDealt{ 1.0f };
+        int32                         _combo{ 0 };
+        int32                         _lastHitter{ constant::invalid_index::kInt32 }; ///< 상태 바이트 칸이라 없으면 -1 이다
+        uint8                         _bPounding{ SW_FALSE };
+        uint8                         _bSuperBounce{ SW_FALSE };
+        uint8                         _bShield{ SW_FALSE };
+        uint8                         _bHitThisDash{ SW_FALSE };
+        TrampolinePlayerState         _state{ TrampolinePlayerState::Air };
 
         /** @brief 판 위(공중이거나 닿은 중)에 있으면 true 입니다. 떨어지는 중 · 탈락은 맞지도 겨눠지지도 않는다. */
         bool isOnBoard() const { return _state == TrampolinePlayerState::Air || _state == TrampolinePlayerState::Contact; }
@@ -225,9 +225,9 @@ namespace sw
         [[nodiscard]] bool initialize( const TrampolineRules& settings, int32 playerCount, Duration roundTime, int32 scoreLimit, uint32 seed, const ItemCatalog* pItemCatalog,
                                        const PartyItemSpawner* pItems );
         /** @brief 놓인 아이템의 진행입니다. 아이템 없는 판(`initialize` 에 아이템 표나 카탈로그가 없다)이면 nullptr 입니다. */
-        PartyItemSpawnProgress*       findItemSpawner() { return _itemSpawner.findValue(); }
-        const PartyItemSpawnProgress* findItemSpawner() const { return _itemSpawner.findValue(); }
-        void                          start();
+        PartyItemSpawnState*       findItemSpawner() { return _itemSpawner.findValue(); }
+        const PartyItemSpawnState* findItemSpawner() const { return _itemSpawner.findValue(); }
+        void                       start();
 
         void setInput( int32 player, const TrampolineInput& input );
         /** @brief 프레임 시간을 고정 걸음으로 나눠 진행하고, 진행한 걸음 수를 반환합니다. 판이 도는 동안(`start` 뒤 끝나기 전)만 시간이 흐릅니다. */
@@ -254,7 +254,7 @@ namespace sw
         const TrampolinePlayer* findPlayer( int32 player ) const;
         int32                   getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
         /** @brief 봇이 맡은 @p player 의 이번 걸음 입력입니다. 무대에 없거나(떨어지는 중 · 부활 대기) 없는 번호면 빈 입력입니다. */
-        TrampolineInput        computeBotInput( int32 player ) const;
+        TrampolineInput        makeBotInput( int32 player ) const;
         const MatchState&      getMatch() const { return _match; }
         bool                   isRoundOver() const { return _match.getPhase() == MatchPhase::Ended; }
         const TrampolineRules& getSettings() const { return _settings; }
@@ -276,7 +276,7 @@ namespace sw
         [[nodiscard]] bool knockBack( int32 victim, int32 attacker, const float3& direction, float32 strength );
         void               ringOut( int32 player );
         void               respawn( int32 player );
-        void               pickUpItems( PartyItemSpawnProgress& spawner );
+        void               pickUpItems( PartyItemSpawnState& spawner );
         void               applyItem( int32 player, const ItemDef& item, const PartyItemFragment& party );
         void               pushEvent( TrampolineEvent::Kind kind, int32 player, optional<int32> other, int32 value );
 
@@ -291,10 +291,10 @@ namespace sw
         TimingJudge _judge;
         /// 놓인 아이템을 카탈로그 · 감독이 아는 살아 있는 번호와 견주는 손 검사가 있어 손 본문이 싣는다.
         PROPERTY( CustomState )
-        optional<PartyItemSpawnProgress> _itemSpawner;  ///< 아이템 표와 카탈로그가 함께 있을 때만 있다(`initialize`)
-        const ItemCatalog*               _pItemCatalog; ///< 빌린 공통 아이템 카탈로그. `_itemSpawner` 가 있으면 늘 있다
+        optional<PartyItemSpawnState> _itemSpawner;  ///< 아이템 표와 카탈로그가 함께 있을 때만 있다(`initialize`)
+        const ItemCatalog*            _pItemCatalog; ///< 빌린 공통 아이템 카탈로그. `_itemSpawner` 가 있으면 늘 있다
         PROPERTY( RuntimeState )
-        TrampolineStep _stepCount{}; ///< 판이 돈 고정 걸음 수
+        TrampolineStepCount _stepCount{}; ///< 판이 돈 고정 걸음 수
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{};
         PROPERTY( RuntimeState )

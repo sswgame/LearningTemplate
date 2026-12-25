@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/View/PostProcessValues.h"
+#include "Engine/Rendering/Graphics/View/PostProcessSettings.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -33,7 +33,7 @@ SW_TEST_CASE( ScreenSpaceReflectionTest, PassTypeRowDeclaresBlendedDrawOverScene
 /** @brief [ScreenSpaceReflectionTest] 기본 후처리 값은 반사를 끈다(세기 0) — 패스가 그리지 않아 지금 그림이 그대로다 */
 SW_TEST_CASE( ScreenSpaceReflectionTest, DefaultValuesTurnReflectionsOff )
 {
-    const PostProcessValues values;
+    const PostProcessSettings values;
     SW_EXPECT_NEAR( 0.0f, values._screenSpaceReflectionIntensity, 0.0f );
     SW_EXPECT_TRUE( values._screenSpaceReflectionMaxRoughness > 0.0f );
 }

@@ -11,8 +11,8 @@
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountSessionControl.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
-#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -70,8 +70,8 @@ namespace
     class FakeDirectory final : public IAccountDirectory
     {
     public:
-        bool findIdentity( AccountID /*accountID*/, AccountIdentity& /*outIdentity*/ ) const override { return false; }
-        bool findIdentityByDisplayName( string_view /*displayName*/, AccountIdentity& /*outIdentity*/ ) const override { return false; }
+        bool tryGetIdentity( AccountID /*accountID*/, AccountIdentity& /*outIdentity*/ ) const override { return false; }
+        bool tryGetIdentityByDisplayName( string_view /*displayName*/, AccountIdentity& /*outIdentity*/ ) const override { return false; }
         bool isAccountOnline( AccountID accountID ) const override { return accountID == kPlayer; }
     };
 
@@ -132,7 +132,7 @@ namespace
             _listTag.push_back( requestTag );
         }
 
-        void takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override
+        void pollControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override
         {
             for ( const ServiceControlCompletion& completion : _listCompletion )
             {
@@ -168,7 +168,7 @@ namespace
 
         void collectEventJSON( vector<string>& outListJSON ) const override { outListJSON = _listEventJSON; }
 
-        void takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override
+        void pollControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override
         {
             for ( const ServiceControlCompletion& completion : _listCompletion )
             {
@@ -311,7 +311,7 @@ namespace
 SW_TEST_CASE( AdminServiceTest, AccountWithoutRoleGetsNoCommand )
 {
     AdminFixture rig;
-    for ( int32 index = 0; index < static_cast<int32>( AdminMethodName::Count ); ++index )
+    for ( int32 index = 0; index < static_cast<int32>( AdminMethodID::Count ); ++index )
     {
         const uint16 method = static_cast<uint16>( AdminMethod::LookupAccount::kID + index );
         SW_EXPECT_TRUE( rig.call( kPlayer, method, makeRequest() )._serviceResult.hasError( OnlineError::kForbidden ) );
@@ -652,7 +652,7 @@ SW_TEST_CASE( AdminServiceTest, SanctionNeedsAHigherRoleThanTheTarget )
         request._accountID   = target;
         SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, request )._serviceResult.hasError( OnlineError::kForbidden ) );
         ServiceSanctionState state;
-        SW_REQUIRE_TRUE( ServiceSanction::readState( rig._database, target, state ) == ServiceStoreResult::Ok );
+        SW_REQUIRE_TRUE( ServiceSanctionStore::readState( rig._database, target, state ) == ServiceStoreResult::Ok );
         SW_EXPECT_TRUE( state._arrUntil[ServiceSanctionKind::Suspend] == UnixMilliseconds{} );
     }
     SW_EXPECT_EQUAL( 2, test::AdminTestAudit::countDenied( rig._database, kOperator ) );
@@ -851,10 +851,10 @@ SW_TEST_CASE( AdminServiceTest, AppealCountResetsOnlyForANewSanction )
     SW_REQUIRE_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + kDay ) )._serviceResult == AdminResult::Ok );
 
     ServiceSanctionState state;
-    SW_REQUIRE_TRUE( ServiceSanction::readState( rig._database, kPlayer, state ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceSanctionStore::readState( rig._database, kPlayer, state ) == ServiceStoreResult::Ok );
     state._arrAppealCount[ServiceSanctionKind::Suspend] = 2;
     ServiceTransaction transaction;
-    ServiceSanction::stageWrite( transaction, kPlayer, state );
+    ServiceSanctionStore::stageWrite( transaction, kPlayer, state );
     SW_REQUIRE_TRUE( rig._database.commit( transaction ) == ServiceStoreResult::Ok );
 
     const AdminTestReply extended = rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + 2 * kDay ) );

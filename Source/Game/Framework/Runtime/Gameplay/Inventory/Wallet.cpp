@@ -86,7 +86,7 @@ namespace sw
 
     void Wallet::pollEvents( vector<WalletEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void Wallet::serializeState( StateIO& io )

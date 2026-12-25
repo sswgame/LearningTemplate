@@ -16,11 +16,11 @@ using namespace sw::editor;
  */
 SW_TEST_CASE( AnimationClipPreviewViewModelTest, FoldPlayTimeFollowsTheLoopMode )
 {
-    SW_EXPECT_NEAR( 2.0f, AnimationClipPreviewViewModel::foldPlayTime( 2.5f, 2.0f, LoopMode::Once ), 1e-5f );
-    SW_EXPECT_NEAR( 2.0f, AnimationClipPreviewViewModel::foldPlayTime( 2.0f, 2.0f, LoopMode::Once ), 1e-5f );
-    SW_EXPECT_NEAR( 0.5f, AnimationClipPreviewViewModel::foldPlayTime( 0.5f, 2.0f, LoopMode::Once ), 1e-5f );
-    SW_EXPECT_NEAR( 0.5f, AnimationClipPreviewViewModel::foldPlayTime( 2.5f, 2.0f, LoopMode::Loop ), 1e-5f );
-    SW_EXPECT_NEAR( 0.0f, AnimationClipPreviewViewModel::foldPlayTime( 4.0f, 2.0f, LoopMode::Loop ), 1e-5f );
+    SW_EXPECT_NEAR( 2.0f, AnimationClipPreviewViewModel::wrapPlayTime( 2.5f, 2.0f, LoopMode::Once ), 1e-5f );
+    SW_EXPECT_NEAR( 2.0f, AnimationClipPreviewViewModel::wrapPlayTime( 2.0f, 2.0f, LoopMode::Once ), 1e-5f );
+    SW_EXPECT_NEAR( 0.5f, AnimationClipPreviewViewModel::wrapPlayTime( 0.5f, 2.0f, LoopMode::Once ), 1e-5f );
+    SW_EXPECT_NEAR( 0.5f, AnimationClipPreviewViewModel::wrapPlayTime( 2.5f, 2.0f, LoopMode::Loop ), 1e-5f );
+    SW_EXPECT_NEAR( 0.0f, AnimationClipPreviewViewModel::wrapPlayTime( 4.0f, 2.0f, LoopMode::Loop ), 1e-5f );
 }
 
 SW_TEST_FILE_END()

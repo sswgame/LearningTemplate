@@ -56,7 +56,7 @@ namespace
         const Priority arrPriority[] = { Priority::Low, Priority::High, Priority::Low, Priority::High };
         for ( uint64 index = 0; index < SW_COUNT_OF( arrPriority ); ++index )
         {
-            builder.submit( &device, MaterialPSOBuilder::Job{ makeVariantKey( index + 1 ), makeGraphicsDesc( "shaders/forward.hlsl" ) }, arrPriority[index], ExecutionPlacement::CallingThread );
+            builder.submit( &device, MaterialPSOBuilder::Job{ makeVariantKey( index + 1 ), makeGraphicsDesc( "shaders/forward.hlsl" ) }, arrPriority[index], TaskExecutionThread::CallingThread );
         }
     }
 
@@ -100,8 +100,8 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, ReleasesOnlyPSOsOfTheChangedShade
     // 머티리얼 변형: 만든 것(4 — 그림자 셰이더) · 실패한 것 · 만드는 중인 것.
     cache.registerDesc( kVariantPSO, makeGraphicsDesc( "shaders/shadow.hlsl" ) );
     cache.setMaterialPSO( makeVariantKey( 100 ), RenderPSOCache::MaterialPSOEntry::ready( makePSO( kVariantPSO ) ) );
-    cache.setMaterialPSO( makeVariantKey( 101 ), RenderPSOCache::MaterialPSOEntry::failed() );
-    cache.setMaterialPSO( makeVariantKey( 102 ), RenderPSOCache::MaterialPSOEntry::building() );
+    cache.setMaterialPSO( makeVariantKey( 101 ), RenderPSOCache::MaterialPSOEntry::makeFailed() );
+    cache.setMaterialPSO( makeVariantKey( 102 ), RenderPSOCache::MaterialPSOEntry::makeBuilding() );
 
     // 컴퓨트 셰이더 하나 — 그 PSO 만 놓고, 실패한 변형 · 만드는 중인 변형은 다시 만들게 지운다. 패스 PSO · 만든 변형은 그대로다.
     SW_EXPECT_EQUAL( 1u, cache.releasePSOsUsingShader( &device, "engine:shaders/blur_cs.hlsl" ) );
@@ -229,7 +229,7 @@ SW_TEST_CASE( RenderPSOCacheTest, FindMaterialPSOReturnsHandleAndStateInOneLooku
     RenderPSOCache               cache;
     cache.setMaterialPSO( makeVariantKey( 3 ), RenderPSOCache::MaterialPSOEntry::ready( makePSO( kReadyPSO ) ) );
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( makeVariantKey( 2 ) ) );
-    cache.setMaterialPSO( makeVariantKey( 4 ), RenderPSOCache::MaterialPSOEntry::failed() );
+    cache.setMaterialPSO( makeVariantKey( 4 ), RenderPSOCache::MaterialPSOEntry::makeFailed() );
 
     const RenderPSOCache::MaterialPSOLookup absent = cache.findMaterialPSO( makeVariantKey( 1 ) );
     SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, absent._pso );
@@ -255,12 +255,12 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, DiscardsVariantsQueuedBeforeReloa
 
     RenderPSOCache cache;
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( makeVariantKey( 7 ) ) );
-    cache.requestMaterialPSO( &device, makeVariantKey( 7 ), makeGraphicsDesc( "shaders/forward.hlsl" ), Priority::High, ExecutionPlacement::CallingThread ); // 줄에만 있다(부른 스레드가 만드는 길)
+    cache.requestMaterialPSO( &device, makeVariantKey( 7 ), makeGraphicsDesc( "shaders/forward.hlsl" ), Priority::High, TaskExecutionThread::CallingThread ); // 줄에만 있다(부른 스레드가 만드는 길)
     SW_EXPECT_EQUAL( 1u, cache.getPendingMaterialPSOBuilds() );
     SW_EXPECT_EQUAL( 0u, cache.releasePSOsUsingShader( &device, "shaders/forward.hlsl" ) );
     SW_EXPECT_EQUAL( 0u, cache.getPendingMaterialPSOBuilds() );
     SW_EXPECT_TRUE( cache.findMaterialPSO( makeVariantKey( 7 ) )._state == RenderPSOCache::MaterialPSOState::Absent );
-    SW_EXPECT_EQUAL( 0u, cache.pollMaterialPSOBuilds( &device, ExecutionPlacement::CallingThread, 0u ) );
+    SW_EXPECT_EQUAL( 0u, cache.pollMaterialPSOBuilds( &device, TaskExecutionThread::CallingThread, 0u ) );
     SW_EXPECT_TRUE( cache.findMaterialPSO( makeVariantKey( 7 ) )._state == RenderPSOCache::MaterialPSOState::Absent );
     SW_EXPECT_TRUE( cache.beginMaterialPSO( makeVariantKey( 7 ) ) );
 }

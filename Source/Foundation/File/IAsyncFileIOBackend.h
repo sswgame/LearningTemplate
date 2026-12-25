@@ -91,7 +91,7 @@ namespace sw
          * @brief `_state` 가 `Done` 이 되면 알리는 이 요청만의 신호입니다(`AsyncReadHandle::waitFor` 가 여기서 잠든다).
          * @details 큐의 잠금 · 조건 변수를 쓰지 않는다 — 완료마다 모든 대기자(큐를 기다리는 IO 스레드 · 다른 요청의 대기자)를 깨우지 않게. 기다리는 쪽이 없으면 알림은 원자 읽기 하나다.
          */
-        FutexBroadcast _doneSignal;
+        EventCount _doneSignal;
         /** @brief 빈 요청입니다. 매니저가 채웁니다. */
         AsyncReadRequest();
 
@@ -202,7 +202,7 @@ namespace sw
         void waitIdle() const;
         /**
          * @brief 태스크로 실은 완료 전달이 모두 끝날 때까지 기다린 뒤 모든 요청이 끝나기를 기다립니다(종료 경로 — 백엔드를 멈춘 뒤 부른다).
-         * @details 전달 태스크는 큐(`this`)를 쥔다. 기한을 두고 포기하지 않는다 — `waitStage( stage, owner )` 가 오래 걸리면 남은 태스크를 주기적으로 남긴다.
+         * @details 전달 태스크는 큐(`this`)를 쥔다. 기한을 두고 포기하지 않는다 — `waitTaskGroup( stage, owner )` 가 오래 걸리면 남은 태스크를 주기적으로 남긴다.
          */
         void waitDeliveriesForShutdown() const;
         /**
@@ -237,7 +237,7 @@ namespace sw
         bool _bStopping                                                            SW_GUARDED_BY( _mutex );
         AsyncIOStatus _stopStatus                                                  SW_GUARDED_BY( _mutex ); ///< 멈춘 뒤 새 요청의 결과(`ShutDown` · `ReadFailed`)
         /** @brief 태스크로 실은 완료 전달 전부입니다. 생성자에서 만든다 — 전달은 여러 I/O 스레드가 내므로 그 뒤에는 원자 `addTask` 만 한다. */
-        TaskStageHandle _deliveryStage;
+        TaskGroupHandle _deliveryStage;
     };
 
     /**

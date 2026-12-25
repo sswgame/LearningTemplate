@@ -39,7 +39,7 @@ namespace sw
         return ReflectedXMLFile::loadAsset( assetID, *this );
     }
 
-    bool SpriteClipAsset::loadFromDiskFile( const DiskPath& diskPath )
+    bool SpriteClipAsset::loadFromFile( const DiskPath& diskPath )
     {
         if ( diskPath.empty() )
         {
@@ -276,11 +276,11 @@ namespace sw
 
     namespace
     {
-        struct SpriteClipCacheInternal
+        struct SpriteClipAssetInternal
         {
             [[nodiscard]] static bool load( const AssetID& assetID, SpriteClipAsset& outClip ) { return outClip.loadFromAsset( assetID ); }
         };
     } // namespace
 
-    SW_SHARED_ASSET_CACHE( SpriteClipAsset, SpriteClipAsset, SpriteClipAsset::kAssetType.withLoader( AssetTypeLoader::with<SpriteClipAsset, &SpriteClipCacheInternal::load>( MemoryTag::Animation ) ) );
+    SW_SHARED_ASSET_CACHE( SpriteClipAsset, SpriteClipAsset, SpriteClipAsset::kAssetType.withLoader( AssetTypeLoader::with<SpriteClipAsset, &SpriteClipAssetInternal::load>( MemoryTag::Animation ) ) );
 } // namespace sw

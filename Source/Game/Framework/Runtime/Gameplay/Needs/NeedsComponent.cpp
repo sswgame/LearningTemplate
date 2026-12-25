@@ -153,7 +153,7 @@ namespace sw
             _pCheckedEffects = pEffects; // 걸지 못하는 이펙트는 표를 처음 만났을 때 한 번 알린다
             for ( const NeedDef& need : catalog.getNeeds() )
             {
-                for ( const NeedStageDef& stage : need._listStage )
+                for ( const NeedLevelDef& stage : need._listStage )
                 {
                     const shared_ptr<const AbilityEffectDef> pDef      = stage._effect.empty() ? nullptr : pEffects->findEffect( stage._effect );
                     const bool                               bUnusable = stage._effect.empty() == false && ( pDef == nullptr || pDef->_durationPolicy != EffectDurationPolicy::Infinite );
@@ -165,13 +165,13 @@ namespace sw
         vector<hashed_string> listWanted;
         for ( const NeedDef& need : catalog.getNeeds() )
         {
-            const NeedStageDef* pStage = _needs.findStage( catalog, need._id );
+            const NeedLevelDef* pStage = _needs.findStage( catalog, need._id );
             if ( pStage != nullptr && pStage->_effect.empty() == false )
                 listWanted.push_back( pStage->_effect );
         }
         for ( const NeedDef& need : catalog.getNeeds() )
         {
-            for ( const NeedStageDef& stage : need._listStage )
+            for ( const NeedLevelDef& stage : need._listStage )
             {
                 if ( stage._effect.empty() )
                     continue;
@@ -181,7 +181,7 @@ namespace sw
                 {
                     const shared_ptr<const AbilityEffectDef> pDef = pEffects->findEffect( stage._effect );
                     if ( pDef != nullptr && pDef->_durationPolicy == EffectDurationPolicy::Infinite )
-                        (void)pAbility->applyGameplayEffectSpecToSelf( pAbility->makeOutgoingSpec( pDef ) ); // 대상 태그에 막히면 걸지 않는다
+                        (void)pAbility->applyEffectSpecToSelf( pAbility->makeOutgoingSpec( pDef ) ); // 대상 태그에 막히면 걸지 않는다
                 }
                 else if ( bWanted == false && handle.isValid() )
                 {
@@ -197,7 +197,7 @@ namespace sw
         return pCatalog != nullptr ? _needs.computeModifier( *pCatalog, name ) : 1.0f;
     }
 
-    MovementConstraint NeedsComponent::readMovementConstraint() const
+    MovementConstraint NeedsComponent::getMovementConstraint() const
     {
         static const hashed_string s_moveSpeed( "moveSpeed" );
         MovementConstraint         constraint{};

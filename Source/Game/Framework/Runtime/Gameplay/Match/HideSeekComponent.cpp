@@ -22,10 +22,10 @@
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Match/HideSeekAvatarComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekNetSessionComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Match/HideSeekViewComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/PaintColorComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Match/TagProximity.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TagProximityUtil.h"
 
 namespace sw
 {
@@ -40,7 +40,7 @@ namespace sw
     {
         struct HideSeekComponentInternal
         {
-            // 폰 버튼 차례이자 `HideSeekAvatarComponent` 가 적어 두는 비트다. 처리도 이 차례라 한 번에 누른 따기 · 칠하기가 이어진다.
+            // 폰 버튼 차례이자 `HideSeekViewComponent` 가 적어 두는 비트다. 처리도 이 차례라 한 번에 누른 따기 · 칠하기가 이어진다.
             static constexpr uint32 kPick        = 0;
             static constexpr uint32 kPaint       = 1;
             static constexpr uint32 kPose        = 2;
@@ -149,7 +149,7 @@ namespace sw
     {
         for ( const GameObject* pPlayer : _listPlayer )
         {
-            if ( isSeeker( pPlayer->getObjectID() ) && TagProximity::isWithin( *pPlayer, target, radius ) )
+            if ( isSeeker( pPlayer->getObjectID() ) && TagProximityUtil::isWithin( *pPlayer, target, radius ) )
                 return true;
         }
         return false;
@@ -185,7 +185,7 @@ namespace sw
         return pPaint != nullptr && surface.has_value() && HideSeekState::isColorMatch( pPaint->getColor(), *surface, _matchTolerance );
     }
 
-    void HideSeekComponent::lockPose( GameObject& player, HideSeekAvatarComponent& avatar, int32 pose )
+    void HideSeekComponent::lockPose( GameObject& player, HideSeekViewComponent& avatar, int32 pose )
     {
         if ( avatar._pose == pose )
             return;
@@ -220,14 +220,14 @@ namespace sw
         }
     }
 
-    void HideSeekComponent::releaseHider( GameObjectManager& manager, GameObject& player, HideSeekAvatarComponent& avatar )
+    void HideSeekComponent::releaseHider( GameObjectManager& manager, GameObject& player, HideSeekViewComponent& avatar )
     {
         lockPose( player, avatar, 0 );
         HideSeekComponentInternal::destroyObjects( manager, avatar._listClone );
         avatar._revealLeft = 0.0f;
     }
 
-    void HideSeekComponent::spawnClone( GameObjectManager& manager, GameObject& hider, HideSeekAvatarComponent& avatar )
+    void HideSeekComponent::spawnClone( GameObjectManager& manager, GameObject& hider, HideSeekViewComponent& avatar )
     {
         const bool bNotReady = _clonePrefab.path().empty() || avatar._cloneCooldownLeft > 0.0f || avatar.getCloneCount() >= _maxCloneCount;
         if ( bNotReady )
@@ -253,7 +253,7 @@ namespace sw
     {
         for ( const GameObject* pPlayer : _listPlayer )
         {
-            HideSeekAvatarComponent* pAvatar = pPlayer->getComponent<HideSeekAvatarComponent>();
+            HideSeekViewComponent* pAvatar = pPlayer->getComponent<HideSeekViewComponent>();
             if ( pAvatar == nullptr )
                 continue;
             VectorUtil::removeIf( pAvatar->_listClone, [this, &manager, pPlayer]( uint64 cloneID )
@@ -364,8 +364,8 @@ namespace sw
         _inputTick = pControl->getTick();
         for ( const GameObject* pPlayer : _listPlayer )
         {
-            HideSeekAvatarComponent* pAvatar = pPlayer->getComponent<HideSeekAvatarComponent>();
-            const PawnComponent*     pPawn   = pPlayer->getComponent<PawnComponent>();
+            HideSeekViewComponent* pAvatar = pPlayer->getComponent<HideSeekViewComponent>();
+            const PawnComponent*   pPawn   = pPlayer->getComponent<PawnComponent>();
             if ( pAvatar == nullptr || pPawn == nullptr )
                 continue;
             for ( uint32 action = 0; action < HideSeekComponentInternal::kActionCount; ++action )
@@ -384,7 +384,7 @@ namespace sw
     {
         for ( GameObject* pPlayer : _listPlayer )
         {
-            HideSeekAvatarComponent* pAvatar = pPlayer->getComponent<HideSeekAvatarComponent>();
+            HideSeekViewComponent* pAvatar = pPlayer->getComponent<HideSeekViewComponent>();
             if ( pAvatar == nullptr || pAvatar->_pendingActions == 0 )
                 continue;
             const uint32 bits        = pAvatar->_pendingActions;
@@ -422,7 +422,7 @@ namespace sw
     {
         for ( GameObject* pPlayer : _listPlayer )
         {
-            if ( HideSeekAvatarComponent* pAvatar = pPlayer->getComponent<HideSeekAvatarComponent>() )
+            if ( HideSeekViewComponent* pAvatar = pPlayer->getComponent<HideSeekViewComponent>() )
             {
                 releaseHider( manager, *pPlayer, *pAvatar );
                 pAvatar->_quietElapsed      = 0.0f;
@@ -462,9 +462,9 @@ namespace sw
 
         for ( const GameObject* pPlayer : _listPlayer )
         {
-            HideSeekAvatarComponent* pAvatar = pPlayer->getComponent<HideSeekAvatarComponent>();
-            const uint64             id      = pPlayer->getObjectID();
-            const bool               bMatch  = isColorMatched( *pPlayer );
+            HideSeekViewComponent* pAvatar = pPlayer->getComponent<HideSeekViewComponent>();
+            const uint64           id      = pPlayer->getObjectID();
+            const bool             bMatch  = isColorMatched( *pPlayer );
             if ( pAvatar != nullptr )
             {
                 pAvatar->_colorMatch        = bMatch ? 1 : 0;
@@ -505,7 +505,7 @@ namespace sw
         // 술래가 된 사람은 자세와 복제를 거둔다.
         for ( GameObject* pPlayer : _listPlayer )
         {
-            HideSeekAvatarComponent* pAvatar = pPlayer->getComponent<HideSeekAvatarComponent>();
+            HideSeekViewComponent* pAvatar = pPlayer->getComponent<HideSeekViewComponent>();
             if ( pAvatar != nullptr && isSeeker( pPlayer->getObjectID() ) )
                 releaseHider( manager, *pPlayer, *pAvatar );
         }
@@ -534,7 +534,7 @@ namespace sw
         for ( GameObject* pPlayer : _listPlayer )
         {
             HideSeekComponentInternal::paint( *pPlayer );
-            HideSeekAvatarComponent* pAvatar = pPlayer->getComponent<HideSeekAvatarComponent>();
+            HideSeekViewComponent* pAvatar = pPlayer->getComponent<HideSeekViewComponent>();
             if ( pAvatar == nullptr )
                 continue;
             for ( const uint64 id : pAvatar->_listClone )
@@ -557,9 +557,9 @@ namespace sw
     {
         // 소품을 갈아 끼우는 일이 먼저다 — 뒤에 모으는 미끼 목록에 지운 소품이 남지 않는다.
         applyUserMap( manager );
-        TagProximity::collectWithin( manager, _playerTags, getOwner(), _arenaRadius, _listPlayer );
-        TagProximity::collectWithin( manager, _decoyTags, getOwner(), _arenaRadius, _listDecoy );
-        TagProximity::collectWithin( manager, _surfaceTags, getOwner(), _arenaRadius, _listSurface );
+        TagProximityUtil::collectWithin( manager, _playerTags, getOwner(), _arenaRadius, _listPlayer );
+        TagProximityUtil::collectWithin( manager, _decoyTags, getOwner(), _arenaRadius, _listDecoy );
+        TagProximityUtil::collectWithin( manager, _surfaceTags, getOwner(), _arenaRadius, _listSurface );
         // 술래 차례는 오브젝트 번호 차례다.
         VectorUtil::sort( _listPlayer, []( const GameObject* pLeft, const GameObject* pRight )
         { return pLeft->getObjectID() < pRight->getObjectID(); } );

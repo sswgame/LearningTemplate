@@ -119,7 +119,7 @@ namespace sw
 
     /** @brief `CommandletRegistration::selectAndRun` 의 결과입니다. */
     ENUM()
-    enum class CommandletResult : uint8
+    enum class CommandletSelection : uint8
     {
         NotRequested, ///< 청한 작업이 없다 — 보통 기동을 이어 간다
         Ran,          ///< 작업 하나를 돌렸다(성패는 상태의 `_bFailed`)
@@ -154,9 +154,9 @@ namespace sw
          * @brief @p listRegistration 가운데 청해진 작업을 고릅니다 — 이 호스트에서 돌지 않는 것이 청해졌으면 거절, 아니면 우선순위가 가장 앞선 하나를 돌립니다.
          * @details 등록 목록과 떼어 둔 것은 테스트가 자기 줄로 고르는 규칙을 보게 하려는 것이다. 목록은 우선순위 순이어야 한다(`runRequested` 가 그 순서로 넘긴다).
          */
-        static CommandletResult selectAndRun( span<const CommandletRegistration* const> listRegistration, CommandletContext& context, CommandletLeakBaseline leakBaseline );
+        static CommandletSelection selectAndRun( span<const CommandletRegistration* const> listRegistration, CommandletContext& context, CommandletLeakBaseline leakBaseline );
         /** @brief 등록된 작업으로 `selectAndRun` 합니다. */
-        static CommandletResult runRequested( CommandletContext& context );
+        static CommandletSelection runRequested( CommandletContext& context );
         /**
          * @brief 이 명령줄이 등록된 작업을 하나라도 청했으면 true 입니다 — `Headless` 단계보다 먼저 서는 것(오디오 장치 · 파일 감시 · 모듈 로드)이 헤드리스 실행인지 미리 본다.
          * @details 작업은 엔진 · 개발 도구 이미지에 있어 기동 단계를 채울 때 모두 올라와 있다(모듈이 올리는 헤드리스 작업은 없다 — 모듈 로드 뒤라 여기서 보이지 않는다).

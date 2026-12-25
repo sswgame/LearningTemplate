@@ -58,12 +58,12 @@ namespace sw
                 const bool bY   = -kMaxPosition <= body._position._y && body._position._y <= kMaxPosition;
                 const bool bZ   = -kMaxPosition <= body._position._z && body._position._z <= kMaxPosition;
                 const bool bYaw = -kMaxPosition <= body._yaw && body._yaw <= kMaxPosition;
-                entry.check( bX && bY && bZ && bYaw );
+                entry.validate( bX && bY && bZ && bYaw );
             } );
             io.value( _serverTick );
             io.value( _inputAck );
             io.value( _ownSeat );
-            io.check( _listBody.size() <= CoopGroupComponent::kMaxSeat && _ownSeat <= kNoSeat );
+            io.validate( _listBody.size() <= CoopGroupComponent::kMaxSeat && _ownSeat <= kNoSeat );
             io.end();
         }
     };
@@ -85,7 +85,7 @@ namespace sw
         {
             io.header( kFormat );
             io.list( _listAliveID );
-            io.check( _listAliveID.size() <= kMaxPickups );
+            io.validate( _listAliveID.size() <= kMaxPickups );
             io.end();
         }
     };

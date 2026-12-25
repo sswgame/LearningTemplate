@@ -65,9 +65,9 @@ namespace sw
         void               setParameter( const hashed_string& name, float32 value ) override;
         void               setSnapshotIntensity( const hashed_string& name, float32 intensity ) override;
         void               stop( SoundPlayingID playingID, Duration fadeSeconds ) override;
-        SoundEmitterID     postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID ) override;
-        void               updateHeldEmitter( SoundEmitterID emitterID, const float3& position, const hashed_string& parameter, float32 value ) override;
-        void               releaseHeldEmitter( SoundEmitterID emitterID, SoundPlayingID playingID, Duration fadeSeconds ) override;
+        HeldEmitterID      postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID ) override;
+        void               updateHeldEmitter( HeldEmitterID emitterID, const float3& position, const hashed_string& parameter, float32 value ) override;
+        void               releaseHeldEmitter( HeldEmitterID emitterID, SoundPlayingID playingID, Duration fadeSeconds ) override;
 
     private:
         /** @brief 오디오 엔진입니다. 서비스가 서지 않았으면 nullptr 입니다. */
@@ -142,7 +142,7 @@ namespace sw
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override { shutdown(); }
         void                    resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8*             findGameInstanceState() const override;
+        const utf8*             findGameInstanceStateName() const override;
         span<const utf8* const> getSubsystemDependencies() const override;
         /** @brief 씬 매니저 · 사용자 설정은 오디오 뒤에 선다 — 오디오를 모르는 쪽이 기능 이름을 적지 않게 기능 쪽이 적는다(서버는 오디오를 짓지 않는다). */
         span<const utf8* const>    getSubsystemDependents() const override;
@@ -177,13 +177,13 @@ namespace sw
         /** @brief 지금 스피커 모드입니다. */
         AudioSpeakerMode getSpeakerMode() const { return _speakerMode; }
         /** @brief 열린 장치의 형식입니다. 장치가 없으면 채널 수 0 입니다. */
-        const AudioOutputDevice& getOutputDevice() const { return _device; }
+        const AudioOutputDeviceInfo& getOutputDevice() const { return _device; }
         /**
          * @brief 스피커 모드와 장치로 출력 레이아웃을 정합니다.
          * @details `Auto` 는 장치 마스크가 7.1 을 다 가지면 7.1, 5.1(뒤 또는 옆 서라운드)을 가지면 5.1, 아니면 스테레오다(장치 없음도 스테레오).
          *          명시값은 장치가 없으면 그 레이아웃(오프라인 렌더), 장치가 있으면 채널 수가 모자랄 때 false 다(몰래 낮추지 않는다).
          */
-        [[nodiscard]] static bool resolveLayout( AudioSpeakerMode mode, const AudioOutputDevice& device, AudioChannelLayout& outLayout );
+        [[nodiscard]] static bool resolveLayout( AudioSpeakerMode mode, const AudioOutputDeviceInfo& device, AudioChannelLayout& outLayout );
 
         /** @brief 게임이 일시정지했는지 받습니다(바뀐 때만 엔진에 넘긴다 — `AudioEngine::setGamePaused`). */
         void setGamePaused( bool bPaused );
@@ -227,7 +227,7 @@ namespace sw
 
         /**
          * @brief 그 경로가 지금 쓰는 오디오 데이터(믹서 그래프 · 이벤트 라이브러리 · 읽어 둔 소리 그래프)의 파일인지 반환합니다. 모르는 경로로 이름을 intern 하지 않습니다.
-         * @details 핫 리로드가 바뀐 파일마다 묻는 길이다(`AudioReloadCache`).
+         * @details 핫 리로드가 바뀐 파일마다 묻는 길이다(`AudioReloadAdapter`).
          */
         bool isDataFile( string_view assetPath ) const;
         /**
@@ -268,7 +268,7 @@ namespace sw
 
         /**
          * @brief 믹서 창(도구)이 버스 사용자 볼륨 · 음소거 · 솔로를 바꿉니다. 사용자 설정 칸(`setBusVolume` · `setMute`)은 건드리지 않는다.
-         * @details 도구 상태라 자동화 단계 사이에 지워지고, 다음 `update` 가 사용자 설정 값으로 믹서를 다시 건다. 설정 칸에 쓰면 `UserSettingsSubsystem::restoreStageBaseline` 이
+         * @details 도구 상태라 자동화 단계 사이에 지워지고, 다음 `update` 가 사용자 설정 값으로 믹서를 다시 건다. 설정 칸에 쓰면 `UserSettingsSubsystem::restoreScenarioBaseline` 이
          *          설정 값이 그대로라 다시 걸지 않아 다음 단계로 샜다.
          */
         void setToolBusVolume( const hashed_string& bus, float32 volume );
@@ -277,7 +277,7 @@ namespace sw
 
     private:
         // 장치 창구 — 장치가 없으면(전용 서버 · 테스트) 열리지 않고 아무것도 하지 않는다.
-        [[nodiscard]] bool openDevice( AudioOutputDevice& outDevice ) { return _pOutputDevice != nullptr && _pOutputDevice->openDevice( outDevice ); }
+        [[nodiscard]] bool openDevice( AudioOutputDeviceInfo& outDevice ) { return _pOutputDevice != nullptr && _pOutputDevice->openDevice( outDevice ); }
         [[nodiscard]] bool startOutput( AudioChannelLayout layout ) { return _pOutputDevice != nullptr && _pOutputDevice->startOutput( layout ); }
         void               stopOutput()
         {
@@ -335,14 +335,14 @@ namespace sw
         vector<float32>                _listOfflineBlock;     /**< 장치가 없을 때 렌더하는 버퍼입니다. */
         string                         _musicPath;            /**< 마지막으로 요청된 배경음악 경로입니다. */
         string                         _mixerPath;            /**< 마지막으로 읽은 믹서 그래프 경로입니다. */
-        AudioPlayingID                 _musicPlayingID;       /**< 배경음악 재생 id 입니다. */
+        SoundPlayingID                 _musicPlayingID;       /**< 배경음악 재생 id 입니다. */
         float64                        _offlineFrameDebt;     /**< 장치가 없을 때 아직 렌더하지 않은 프레임(소수)입니다. */
         float64                        _reopenSecondsLeft;    /**< 장치를 다시 열어 볼 때까지 남은 시간(초)입니다(`retryOpenOutput`). */
         ExponentialBackoff             _reopenBackoff;        /**< 장치 다시 열기의 간격입니다 — 성공하면 처음부터. `initialize` 가 설정의 첫 간격으로 만든다. */
         Duration                       _reopenMaxDelay;       /**< 장치 다시 열기 간격의 상한입니다(`EngineConfig::_audio._reopenMaxDelay`). */
         Duration                       _musicCrossfade;       /**< 곡을 바꿀 때의 크로스페이드 길이입니다(`EngineConfig::_audio._musicCrossfade`). */
         atomic<bool>                   _bOutputLost;          /**< 장치 출력이 죽었다는 알림입니다(`notifyOutputLost` — 아무 스레드). */
-        AudioOutputDevice              _device;               /**< 열린 장치의 형식입니다(장치가 없으면 채널 수 0). */
+        AudioOutputDeviceInfo          _device;               /**< 열린 장치의 형식입니다(장치가 없으면 채널 수 0). */
         ToolState<bool>                _bMixerToolEdited;     /**< 믹서 창이 버스 상태를 바꿨는지입니다. 되돌려지면 판이 바뀌어 `update` 가 설정 값으로 다시 건다. */
         uint32                         _appliedMixerRevision; /**< 엔진 믹서에 반영한 `_bMixerToolEdited` 의 판입니다. */
         AudioSpeakerMode               _speakerMode;          /**< 사용자가 고른 스피커 모드입니다. */

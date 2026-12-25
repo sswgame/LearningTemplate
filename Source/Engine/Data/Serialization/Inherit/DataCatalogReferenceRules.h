@@ -272,7 +272,7 @@ namespace sw
         /**
          * @brief 문서 루트 @p root 아래에서 칸 줄(`<Field>`)이 가리키는 키 값을 모두 @p inoutListUse 뒤에 더합니다.
          * @details 씬 · 프리팹의 칸 주인 원소, `<Element>` 줄이 이은 카탈로그 정의 원소를 보고 `<Derived>` · `<Struct>` 줄을 따라간다. 빈 키는 적지 않은 것이라 뺀다.
-         *          쿠커의 키 검사(`DataCatalogKeyCheck`)와 쓰는 것만 담는 고르기(`PackReachGraph`)가 같은 함수로 칸을 찾는다.
+         *          쿠커의 키 검사(`DataCatalogKeyCheck`)와 쓰는 것만 담는 고르기(`PackDependencyGraph`)가 같은 함수로 칸을 찾는다.
          */
         void collectKeyUses( const XMLNode& root, vector<DataCatalogKeyUse>& inoutListUse ) const;
 

@@ -306,14 +306,14 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".ruintrial.xml", AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         RuinTrialCatalog();
 
         const RuinTrialRules&             getRules() const { return _rules; }
         const vector<RuinTrialLoadDef>&   getLoads() const { return _listLoad; }
-        const vector<RuinTrialGearDef>&   getGears() const { return _catalogGear.getAll(); }
+        const vector<RuinTrialGearDef>&   getGear() const { return _catalogGear.getAll(); }
         const vector<RuinTrialStanceDef>& getStances() const { return _catalogStance.getAll(); }
         const vector<RuinTrialFoeDef>&    getFoes() const { return _catalogFoe.getAll(); }
         const vector<RuinTrialPhraseDef>& getPhrases() const { return _catalogPhrase.getAll(); }

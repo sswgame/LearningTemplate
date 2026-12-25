@@ -6,7 +6,7 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Game/Samples/Hub/HubCardHUDViewModel.h"
 #include "Game/Samples/Hub/HubCardTableComponent.h"
@@ -347,12 +347,12 @@ namespace
             , _manager{}
             , _pTable{ nullptr }
         {
-            NetLinkValue link;
+            SceneNetContext link;
             link._pPeers          = &_peers;
             link._pRouter         = &_router;
             link._role            = role;
             link._bTicketRequired = SW_TRUE;
-            SW_REQUIRE_TRUE( _manager.getSubsystem<SceneNetLinkSubsystem>().link( link, 0 ) );
+            SW_REQUIRE_TRUE( _manager.getSubsystem<SceneNetContextSubsystem>().link( link, 0 ) );
             _pTable = _manager.createGameObject( hashed_string( "CardTable" ) )->addComponent<HubCardTableComponent>();
             _manager.beginPlay();
             _manager.update( GameSeconds{ 1.0f / 60.0f } );
@@ -371,7 +371,7 @@ namespace
         ~HubCardTestWorld()
         {
             _manager.endPlay();
-            _manager.getSubsystem<SceneNetLinkSubsystem>().unlink();
+            _manager.getSubsystem<SceneNetContextSubsystem>().unlink();
         }
     };
 
@@ -389,7 +389,7 @@ namespace
         {
             for ( int32 index = 0; index < 2; ++index )
             {
-                _server._peers.connect( index, 1000u + static_cast<uint64>( index ) ); // 티켓을 받는 링크라 연결마다 계정이 있다 — 계정 없는 주체는 방을 만들지 못한다(`ITurnPolicy::canCreateRoom`)
+                _server._peers.connect( index, 1000u + static_cast<uint64>( index ) ); // 티켓을 받는 링크라 연결마다 계정이 있다 — 계정 없는 주체는 방을 만들지 못한다(`ITurnGame::canCreateRoom`)
                 _arrClient[index]._peers.connect( 0 );
             }
             for ( int32 index = 0; index < 2; ++index )

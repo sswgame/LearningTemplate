@@ -13,7 +13,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
 
-#include "Game/Framework/Kits/Genre/Action/AbilityArena/ArenaUnitView.h"
+#include "Game/Framework/Kits/Genre/Action/AbilityArena/ArenaUnitSnapshot.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 
@@ -69,7 +69,7 @@ namespace sw
         /** @brief 폰 버튼 이름의 인덱스를 다시 찾게 합니다(폰 스키마는 시작 전에 정해진다). */
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
-        /** @brief 풀 반환: 쓰러짐 시계 · 지난 버튼을 비웁니다. 디렉터 · 바라보는 쪽은 `assignGameMode` 가 정합니다. */
+        /** @brief 풀 반환: 쓰러짐 시계 · 지난 버튼을 비웁니다. 디렉터 · 바라보는 쪽은 `linkGameMode` 가 정합니다. */
         [[nodiscard]] SpawnStateReset resetToSpawnState() override;
 
         /** @brief 대시 중(`State.Dashing` 태그)인지입니다. 유닛의 이동과 자동 전투 AI 의 감각이 같은 판정을 쓴다. */
@@ -81,10 +81,10 @@ namespace sw
         [[nodiscard]] static bool tryMakeAimShape( const Ability& ability, const ProjectileCatalog* pProjectiles, AreaShape& outShape );
 
         /** @brief 따를 디렉터와 처음 바라볼 쪽을 정합니다(디렉터가 스폰한 뒤 부른다). */
-        void assignGameMode( GameObjectHandle gameMode, const float3& facing );
+        void linkGameMode( GameObjectHandle gameMode, const float3& facing );
         /** @brief 바라보는 방향(XZ 평면의 단위 벡터)입니다. 어빌리티가 투사체 방향으로 쓴다(같은 오브젝트의 워커에서). */
         const float3& getFacing() const { return _facing; }
-        /** @brief 쓰러진 뒤 걷기까지 남은 비율입니다. 서 있으면 1, 걷을 때 0 입니다. 쓰러짐 연출(`ArenaDeathSquashComponent`)이 같은 오브젝트의 틱에서 읽습니다. */
+        /** @brief 쓰러진 뒤 걷기까지 남은 비율입니다. 서 있으면 1, 걷을 때 0 입니다. 쓰러짐 연출(`ArenaSquashOnDeathComponent`)이 같은 오브젝트의 틱에서 읽습니다. */
         float32 getDeathRemainRatio() const { return _deathRemainRatio; }
 
         /**

@@ -29,7 +29,7 @@ namespace sw
         Watch,          ///< `watch` 속성의 감시 값이 등록돼 있지 않습니다.
         GlobalVariable, ///< `Variable` 의 `name` 이 등록된 전역 변수가 아닙니다(엔진 서비스가 묶이지 않은 경우 포함).
         DevCommand,     ///< `DevCommand` 의 첫 낱말이 등록된 개발 명령이 아닙니다(Shipping 처럼 개발 명령이 없는 구성 포함).
-        InputSlot,      ///< 입력 단계의 `slot` 이름(키 · 마우스 버튼)을 풀 리플렉션 enum 표가 없습니다(엔진 서비스가 묶이지 않았다).
+        InputKey,       ///< 입력 단계의 `slot` 이름(키 · 마우스 버튼)을 풀 리플렉션 enum 표가 없습니다(엔진 서비스가 묶이지 않았다).
         Count,          ///< 종류 수(이름 표 크기)
     };
 

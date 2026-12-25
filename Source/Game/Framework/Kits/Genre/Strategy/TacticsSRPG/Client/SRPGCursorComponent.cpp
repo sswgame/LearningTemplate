@@ -93,7 +93,7 @@ namespace sw
         if ( input.wasActionTriggered( _endTurnAction ) )
             (void)director.endPlayerPhase();
         if ( input.wasActionTriggered( _developAction ) )
-            (void)director.developSelected();
+            (void)director.upgradeSelected();
         if ( input.wasActionTriggered( _shoveAction ) )
             (void)director.shoveCell( _cursor );
     }

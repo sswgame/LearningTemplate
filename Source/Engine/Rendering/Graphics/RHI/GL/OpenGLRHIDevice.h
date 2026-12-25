@@ -186,10 +186,10 @@ namespace sw
 
         /** @brief 프레임을 엽니다(컨텍스트 되찾기, 뷰포트, 타임스탬프 수거). 백버퍼 클리어는 beginRenderPass(`kRHIBackBufferTexture`)가 합니다. */
         void beginFrameInternal() override;
-        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const override;
+        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const override;
 
         /** @brief 프레임을 닫고, bPresent 면 플랫폼 컨텍스트로 백버퍼를 내보냅니다(SwapBuffers 등). */
-        void endFrameInternal( bool vsync, bool bPresent ) override;
+        void endFrameInternal( bool bVsync, bool bPresent ) override;
 
         uint32             getTimestampSlotCount() const override;
         [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override;
@@ -268,8 +268,8 @@ namespace sw
         /// @brief 업로드 · 되읽기 링 구간 시작의 정렬입니다. PBO 오프셋은 픽셀 성분(최대 float 4 바이트)과 BC 블록(16 바이트)의 배수면 되지만, CPU 복사가 캐시 줄 경계에서 시작하도록 넉넉히 둔다.
         static constexpr uint64 kTransferRingAlignmentBytes = 256;
 
-        /// @brief 링보다 큰 전송 한 장(단독 구간, `RHIStagingSpan::isSolo`)이 쓰는 일회성 영속 매핑 버퍼입니다. 링마다 하나다 — 할당기가 단독 구간을 한 번에 하나만 내준다.
-        struct OpenGLSoloTransferBuffer
+        /// @brief 링보다 큰 전송 한 장(단독 구간, `RHIStagingSpan::isDedicated`)이 쓰는 일회성 영속 매핑 버퍼입니다. 링마다 하나다 — 할당기가 단독 구간을 한 번에 하나만 내준다.
+        struct OpenGLDedicatedTransferBuffer
         {
             uint8* _pMapped{ nullptr }; ///< 영속 매핑 주소. 버퍼가 없으면 nullptr
             uint32 _buffer{ 0 };        ///< GL 버퍼 이름. 0 이면 없다
@@ -279,20 +279,20 @@ namespace sw
          * @details 업로드 구간은 전송 시리얼이 워터마크를 지나면, 되읽기 구간은 `takeTextureReadback`(`free`) · `discardTextureReadback`(`markSubmitted`)으로 돌아온다.
          *          구간 할당 · 결과 옮기기는 `RHIStagingAllocator::allocateAndComplete` 한 곳을 DX12 · Vulkan 의 `RHIStagingRing` 과 같이 쓴다. `RHIStagingRing` 을 쓰지 않는 까닭은 단독 버퍼의 잠금뿐이다:
          *          그쪽은 단독 버퍼를 `_soloMutex` 로 지키는데 GL 은 만들 때 컨텍스트를 빌리고 회수는 컨텍스트를 쥔 채 지우므로, 같은 잠금 순서로 묶으면 서로 기다린다.
-         *          GL 은 컨텍스트가 그 잠금을 대신한다(`deleteIdleSoloBuffer` · `attachSoloBuffer` 는 컨텍스트를 쥔 스레드만 부른다). 그래서 컨텍스트를 못 빌리면 `Busy`(링은 단독 버퍼를 못 만들면 `Rejected`)다.
+         *          GL 은 컨텍스트가 그 잠금을 대신한다(`deleteIdleSoloBuffer` · `attachDedicatedBuffer` 는 컨텍스트를 쥔 스레드만 부른다). 그래서 컨텍스트를 못 빌리면 `Busy`(링은 단독 버퍼를 못 만들면 `Rejected`)다.
          */
         struct OpenGLTransferRing
         {
-            RHIStagingAllocator      _allocator;
-            OpenGLSoloTransferBuffer _solo;               ///< 링보다 큰 한 장의 일회성 버퍼. 컨텍스트를 쥔 스레드만 만들고 지운다
-            uint8*                   _pMapped{ nullptr }; ///< 링의 영속 매핑 주소(COHERENT). 링이 없으면 nullptr
-            uint32                   _buffer{ 0 };        ///< 링 PBO 이름. 0 이면 링이 없다(GL 4.4 미만) — 전송은 Rejected 다
-            uint32                   _mapFlags{ 0 };      ///< 링 · 단독 버퍼의 저장소 · 매핑 플래그
+            RHIStagingAllocator           _allocator;
+            OpenGLDedicatedTransferBuffer _solo;               ///< 링보다 큰 한 장의 일회성 버퍼. 컨텍스트를 쥔 스레드만 만들고 지운다
+            uint8*                        _pMapped{ nullptr }; ///< 링의 영속 매핑 주소(COHERENT). 링이 없으면 nullptr
+            uint32                        _buffer{ 0 };        ///< 링 PBO 이름. 0 이면 링이 없다(GL 4.4 미만) — 전송은 Rejected 다
+            uint32                        _mapFlags{ 0 };      ///< 링 · 단독 버퍼의 저장소 · 매핑 플래그
 
             /** @brief 구간 @p span 의 바이트 주소입니다(단독 구간이면 단독 버퍼의 시작). */
-            [[nodiscard]] uint8* getBytes( const RHIStagingSpan& span ) const { return span.isSolo() ? _solo._pMapped : _pMapped + span.getOffsetBytes(); }
+            [[nodiscard]] uint8* getBytes( const RHIStagingSpan& span ) const { return span.isDedicated() ? _solo._pMapped : _pMapped + span.getOffsetBytes(); }
             /** @brief 구간 @p span 을 담은 GL 버퍼 이름입니다(`GL_PIXEL_UNPACK_BUFFER` · `GL_PIXEL_PACK_BUFFER` 로 건다). */
-            [[nodiscard]] uint32 getBuffer( const RHIStagingSpan& span ) const { return span.isSolo() ? _solo._buffer : _buffer; }
+            [[nodiscard]] uint32 getBuffer( const RHIStagingSpan& span ) const { return span.isDedicated() ? _solo._buffer : _buffer; }
         };
 
         /// @brief GLuint 텍스처와 타깃, 포맷입니다.
@@ -440,7 +440,7 @@ namespace sw
          * @brief 바이트 @p sizeBytes 를 담을 링 구간을 잡습니다. 컨텍스트가 없어도 부를 수 있습니다(복사는 컨텍스트 밖에서 한다).
          * @details 링이 차 있으면 끝난 펜스를 한 번 모아(컨텍스트를 잠깐 빌린다) 다시 시도한다 — 프레임을 돌리지 않는 동기 대기(`submitWhileBusy`)도 링을 비우게 한다(계약 7).
          *          되읽기 구간은 GPU 완료가 아니라 CPU 가 다 읽었을 때 돌아오고, 버린 읽기의 구간만 펜스가 지나면 돌아온다.
-         *          링보다 큰 한 장은 할당기가 단독 구간을 내주면 그 크기의 일회성 영속 매핑 버퍼를 만든다(`attachSoloBuffer`, 컨텍스트를 잠깐 빌린다).
+         *          링보다 큰 한 장은 할당기가 단독 구간을 내주면 그 크기의 일회성 영속 매핑 버퍼를 만든다(`attachDedicatedBuffer`, 컨텍스트를 잠깐 빌린다).
          * @return 잡았으면 `Accepted`, 지금 차 있으면 `Busy`, 링이 없거나 링과 단독 상한을 모두 넘거나 장치를 잃었으면 이유를 로그로 남기고 `Rejected` 입니다
          *         (옮기고 놓고 남기는 일은 `RHIStagingAllocator::completeAllocation` 한 곳).
          */
@@ -455,9 +455,9 @@ namespace sw
          * @details 앞선 단독 구간의 버퍼가 아직 남아 있으면(할당기는 이미 돌려받았다) 먼저 지운다. 만든 버퍼는 메모리 추적기의 Staging 에 올린다.
          * @return 붙였으면 `Accepted`. 컨텍스트를 얻지 못하면 `Busy`, 버퍼를 만들지 못하면 `Rejected` 이고 두 경우 모두 구간을 할당기에 돌려준다.
          */
-        [[nodiscard]] RHISubmitResult attachSoloBuffer( OpenGLTransferRing& ring, RHIStagingSpan& span, const utf8* pCaller );
+        [[nodiscard]] RHISubmitResult attachDedicatedBuffer( OpenGLTransferRing& ring, RHIStagingSpan& span, const utf8* pCaller );
         /** @brief 단독 버퍼를 지우고 메모리 추적기에서 내립니다. 컨텍스트를 쥔 채 부릅니다. 버퍼가 없으면 아무것도 하지 않습니다. */
-        void deleteSoloBuffer( OpenGLSoloTransferBuffer& rSolo );
+        void deleteDedicatedBuffer( OpenGLDedicatedTransferBuffer& rSolo );
         /** @brief 할당기가 단독 구간을 돌려받았으면 그 버퍼를 지웁니다. 컨텍스트를 쥔 채 `retireFinishedTransfers` 가 부릅니다. */
         void deleteIdleSoloBuffer( OpenGLTransferRing& ring, uint64 completedSerial );
 
@@ -570,7 +570,7 @@ namespace sw
         /// @brief 지금 컨텍스트를 가진 스레드(없으면 기본값)와 가진 시각입니다. 주인 칸을 비교 교환으로 잡은 스레드만 컨텍스트를 건다(`tryMakeCurrentAndRecordOwner`). 잡기에 실패한 로그가 주인 · 시각을 적는다.
         atomic<std::thread::id> _contextOwnerThread;
         atomic<uint64>          _contextOwnedStartNanos;
-        FutexBroadcast          _contextReleased; ///< 주인 칸이 비면 깨운다 — `acquireGraphicsContextBlocking` 이 잠드는 곳
+        EventCount              _contextReleased; ///< 주인 칸이 비면 깨운다 — `acquireGraphicsContextBlocking` 이 잠드는 곳
 
         /// @brief GL 버퍼 하나입니다 — 이름과 `glBufferData` 에 준 크기(구간 등록이 버퍼 밖 구간을 거절하는 데 쓴다).
         struct OpenGLBufferRecord

@@ -55,7 +55,7 @@ namespace
     {
         internal::AssertDialogSubscription _registration; ///< 범위가 끝나면 대화상자를 뗀다
 
-        explicit ScopedAssertDialogForTest( internal::AssertDialogFunc pfnDialog )
+        explicit ScopedAssertDialogForTest( internal::AssertDialogFunction pfnDialog )
             : _registration{ internal::registerAssertDialog( pfnDialog ) }
         {
             AssertDialogTestInternal::_s_callCount = 0;

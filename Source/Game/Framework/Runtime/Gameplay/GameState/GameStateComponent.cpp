@@ -55,7 +55,7 @@ namespace sw
         if ( _restore.isOpen() )
             return GameStateInitResult::AlreadyInitialized;
         // 값을 범위 안으로 맞춰 열지 않는다. 시계 설정 안까지 보며, 상태를 바꾸기 전에 본다.
-        if ( ConfigRangeUtil::acceptRanges( settings, "GameState" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "GameState" ) == false )
             return GameStateInitResult::Refused;
         // 등록에서 거절된 둘째 월드 상태는 열지 않는다(`onRegister`).
         if ( _bRefusedInScene == SW_TRUE )
@@ -229,7 +229,7 @@ namespace sw
         return findOpen( findManager() );
     }
 
-    optional<float32> GameStateComponent::findOpenHour() const
+    optional<float32> GameStateComponent::findGameHour() const
     {
         const GameStateComponent* const pState = findOpenInOwnScene();
         if ( pState == nullptr )
@@ -237,7 +237,7 @@ namespace sw
         return pState->getClock().getHour();
     }
 
-    optional<int32> GameStateComponent::findOpenDay() const
+    optional<int32> GameStateComponent::findGameDay() const
     {
         const GameStateComponent* const pState = findOpenInOwnScene();
         if ( pState == nullptr )
@@ -245,7 +245,7 @@ namespace sw
         return pState->getClock().getDay();
     }
 
-    optional<int32> GameStateComponent::findOpenFlag( string_view flag ) const
+    optional<int32> GameStateComponent::findGameFlag( string_view flag ) const
     {
         const GameStateComponent* const pState = findOpenInOwnScene();
         const optional<FlagName>        name   = FlagRegistry::find( flag ); // 선언되지 않은 플래그(*.flags.xml 에 없음)는 읽지 못한다
@@ -254,7 +254,7 @@ namespace sw
         return pState->getFlags().getFlag( *name );
     }
 
-    optional<bool> GameStateComponent::findOpenSoundPlaying( string_view event ) const
+    optional<bool> GameStateComponent::findSoundPlaying( string_view event ) const
     {
         const GameStateComponent* const pState = findOpenInOwnScene();
         if ( pState == nullptr )
@@ -262,7 +262,7 @@ namespace sw
         return pState->getWeatherScene().isSoundPlaying( hashed_string( event ) );
     }
 
-    optional<float32> GameStateComponent::findOpenSkyOpenness() const
+    optional<float32> GameStateComponent::findSkyOpenness() const
     {
         const GameStateComponent* const pState = findOpenInOwnScene();
         if ( pState == nullptr )

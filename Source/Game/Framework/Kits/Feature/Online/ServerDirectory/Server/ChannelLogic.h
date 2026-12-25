@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ChannelPolicy.h"
+#include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ChannelSettings.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 namespace sw
@@ -35,7 +35,7 @@ namespace sw
         ChannelLogic();
 
         /** @brief 설정을 검사해 받습니다. 번호 중복 · 빠진 값은 오류입니다(채널이 없으면 꺼진 채 성공). */
-        [[nodiscard]] expected<void> initialize( const ChannelPolicy& policy );
+        [[nodiscard]] expected<void> initialize( const ChannelSettings& policy );
 
         /** @brief @p listMember(파티는 함께)를 채널 @p number 로 옮깁니다. 모두 앉지 못하면 함께 대기열에 섭니다. */
         ChannelResult enter( const vector<AccountID>& listMember, uint32 number, UnixMilliseconds now, int32& outQueuePosition );
@@ -52,10 +52,10 @@ namespace sw
         void update( UnixMilliseconds now );
         void takeMoves( vector<ChannelMove>& outListMove );
 
-        const ChannelPolicy& getPolicy() const { return _policy; }
-        const ChannelDef*    findDef( uint32 number ) const;
-        uint32               getChannelOf( AccountID accountID ) const;
-        int32                getMemberCount( uint32 number ) const;
+        const ChannelSettings& getPolicy() const { return _policy; }
+        const ChannelDef*      findDef( uint32 number ) const;
+        uint32                 getChannelOf( AccountID accountID ) const;
+        int32                  getMemberCount( uint32 number ) const;
         /** @brief 대기 중이면 그 채널 번호, 아니면 0 입니다. */
         uint32 getQueuedChannel( AccountID accountID ) const;
         bool   isKicked( AccountID accountID, uint32 number, UnixMilliseconds now ) const;
@@ -98,7 +98,7 @@ namespace sw
         bool  hasRoom( int32 index, const vector<AccountID>& listMember, uint32 number ) const;
 
     private:
-        ChannelPolicy                          _policy;
+        ChannelSettings                        _policy;
         vector<Channel>                        _listChannel; ///< `_policy._listChannel` 과 같은 순서
         vector<Waiting>                        _listWaiting; ///< 앞이 먼저 선 것
         vector<ChannelMove>                    _listMove;

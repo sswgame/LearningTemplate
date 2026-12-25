@@ -185,7 +185,7 @@ namespace sw
                 if ( bTrade )
                 {
                     command._kind = RTSCommandKind::Trade;
-                    if ( ( *director )->getWorld().tryFindTradeOffer( player, command._defID, command._boughtResource ) == false )
+                    if ( ( *director )->getWorld().tryGetTradeOffer( player, command._defID, command._boughtResource ) == false )
                         return DevCommandFailure::make( "skirmish: nothing to trade" );
                 }
                 command._target   = point;

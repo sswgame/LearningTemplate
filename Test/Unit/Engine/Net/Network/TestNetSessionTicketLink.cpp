@@ -7,7 +7,7 @@
 #include "Engine/System/Config/ServerConfig.h"
 #include "Engine/Net/Network/NetSessionSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 
 #include "Foundation/Network/Message/NetMessageRouter.h"
@@ -105,7 +105,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ClosedSessionLinkStaysEmpty )
     NetSessionParams params;
     SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
     SW_REQUIRE_TRUE( session.initialize( params ) );
-    const NetLinkValue link = session.makeNetLink();
+    const SceneNetContext link = session.makeNetLink();
     SW_EXPECT_TRUE( link.isComplete() );
 
     session.shutdown();
@@ -149,13 +149,13 @@ SW_TEST_CASE( NetSessionTicketLinkTest, LostServerLeavesItsReason, ._timeout = D
     { return server.getConnectedCount() == 1 && client.getConnectedCount() == 1; } ) );
     SW_EXPECT_FALSE( client.getLostReason().has_value() );
 
-    GameShutdownNotification notification;
-    notification._reason = GameShutdownReason::Maintenance;
+    NetShutdownNotification notification;
+    notification._reason = NetShutdownReason::Maintenance;
     server.sendShutdownNotification( notification );
-    GameShutdownNotification received;
+    NetShutdownNotification received;
     SW_REQUIRE_TRUE( waitFor( [&client, &received]()
     { return client.tryGetShutdownNotification( received ); } ) );
-    SW_EXPECT_TRUE( received._reason == GameShutdownReason::Maintenance );
+    SW_EXPECT_TRUE( received._reason == NetShutdownReason::Maintenance );
     server.disconnectPeers();
     SW_REQUIRE_TRUE( waitFor( [&client]()
     { return client.getLostReason().has_value(); } ) );
@@ -193,15 +193,15 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ServerWorldOutlivesTheSession )
 
     GameObjectManager serverWorld;
     GameObjectManager clientWorld;
-    SW_REQUIRE_TRUE( serverWorld.getSubsystem<SceneNetLinkSubsystem>().link( server.makeNetLink(), 0 ) );
-    SW_REQUIRE_TRUE( clientWorld.getSubsystem<SceneNetLinkSubsystem>().link( client.makeNetLink(), 0 ) );
-    SW_EXPECT_FALSE( serverWorld.getSubsystem<SceneNetLinkSubsystem>().isServerWorld() ); // 서버 자신의 월드다
-    SW_EXPECT_TRUE( clientWorld.getSubsystem<SceneNetLinkSubsystem>().isServerWorld() );
-    clientWorld.getSubsystem<SceneNetLinkSubsystem>().unlink();
+    SW_REQUIRE_TRUE( serverWorld.getSubsystem<SceneNetContextSubsystem>().link( server.makeNetLink(), 0 ) );
+    SW_REQUIRE_TRUE( clientWorld.getSubsystem<SceneNetContextSubsystem>().link( client.makeNetLink(), 0 ) );
+    SW_EXPECT_FALSE( serverWorld.getSubsystem<SceneNetContextSubsystem>().isServerWorld() ); // 서버 자신의 월드다
+    SW_EXPECT_TRUE( clientWorld.getSubsystem<SceneNetContextSubsystem>().isServerWorld() );
+    clientWorld.getSubsystem<SceneNetContextSubsystem>().unlink();
     client.shutdown();
-    SW_EXPECT_FALSE( clientWorld.getSubsystem<SceneNetLinkSubsystem>().isBound() );
-    SW_EXPECT_TRUE( clientWorld.getSubsystem<SceneNetLinkSubsystem>().isServerWorld() );
-    serverWorld.getSubsystem<SceneNetLinkSubsystem>().unlink();
+    SW_EXPECT_FALSE( clientWorld.getSubsystem<SceneNetContextSubsystem>().isBound() );
+    SW_EXPECT_TRUE( clientWorld.getSubsystem<SceneNetContextSubsystem>().isServerWorld() );
+    serverWorld.getSubsystem<SceneNetContextSubsystem>().unlink();
     server.shutdown();
 }
 
@@ -211,10 +211,10 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ClosedClientWorldHasNoAuthority )
     GameObjectManager      world;
     test::FakeNetPeers     peers{ NetPeerRole::Client };
     NetMessageRouter       router;
-    SceneNetLinkSubsystem& netLink = world.getSubsystem<SceneNetLinkSubsystem>();
+    SceneNetContextSubsystem& netLink = world.getSubsystem<SceneNetContextSubsystem>();
     SW_EXPECT_TRUE( netLink.hasAuthority() ); // 혼자 하는 월드
     peers._clientIndex = 0;
-    NetLinkValue link;
+    SceneNetContext link;
     link._pPeers  = &peers;
     link._pRouter = &router;
     link._role    = NetPeerRole::Client;
@@ -233,7 +233,7 @@ namespace
     class UnknownTokenAuthenticator final : public INetConnectAuthenticator
     {
     public:
-        bool findSessionSecret( const uint8*, int32, NetSessionSecret&, uint64& ) override { return false; }
+        bool tryGetSessionSecret( const uint8*, int32, NetSessionSecret&, uint64& ) override { return false; }
     };
 } // namespace
 

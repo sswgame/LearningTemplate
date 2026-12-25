@@ -45,7 +45,7 @@ namespace sw
         /** @brief 볼륨 상자(반 크기)입니다. 격자는 축 정렬 상자에만 놓이므로 값 형식이 상자 하나다(`VolumeBox`). */
         const VolumeBox& getVolume() const { return _volume; }
         /** @brief 셀 나누기가 묻는 이 컴포넌트가 덮는 월드 상자입니다 — 피벗 셀이 아니라 덮는 자리가 로딩 반경에 들면 올라 있다. */
-        bool computeStreamingBounds( AABB& outBox ) const override;
+        bool tryComputeStreamingBounds( AABB& outBox ) const override;
         /** @brief 볼륨 상자를 설정합니다(인스펙터 편집과 같은 효과 — 간격을 프로브 상한에 맞춘다). */
         void setVolume( const VolumeBox& volume );
         /** @brief 프로브 사이 목표 간격(m)입니다. 축마다 실제 간격은 상자를 고르게 나눈 값입니다(`computeLayout`). */

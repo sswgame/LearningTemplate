@@ -254,9 +254,9 @@ namespace sw
         if ( connection.execute( SQLMigrationRunnerInternal::kReadHistorySQL, nullptr, 0, &rowSet ) != SQLResult::Ok )
             return unexpected( Error{ ErrorKind::ExternalFailure, "cannot read the migration history table", connection.getLastErrorText() } );
         map<int32, string> mapAppliedChecksum;
-        for ( const vector<SQLValue>& row : rowSet._listRow )
+        for ( const vector<SQLValue>& listRow : rowSet._listRow )
         {
-            mapAppliedChecksum[static_cast<int32>( row[0]._integer )] = string( row[1].getText() );
+            mapAppliedChecksum[static_cast<int32>( listRow[0]._integer )] = string( listRow[1].getText() );
         }
         // 이 빌드가 모르는 번호가 적용돼 있으면 더 새 빌드가 올린 스키마다. 그중 하나라도 Breaking 으로 적용됐으면 거절하고, 모두 Backward 면 경고만 남기고 돈다 —
         // 예전에는 모르는 번호면 늘 거절해 순차 배포(새 빌드가 스키마를 올린 뒤 옛 빌드가 다시 뜨는 때)가 막혔다. Flyway 의 future 마이그레이션 무시 + expand/contract 와 같다.
@@ -271,9 +271,9 @@ namespace sw
             SQLRowSet breakingRowSet;
             if ( connection.execute( SQLMigrationRunnerInternal::kReadBreakingSQL, nullptr, 0, &breakingRowSet ) != SQLResult::Ok )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "cannot read the breaking migration table", connection.getLastErrorText() } );
-            for ( const vector<SQLValue>& row : breakingRowSet._listRow )
+            for ( const vector<SQLValue>& listRow : breakingRowSet._listRow )
             {
-                const int32 breakingVersion = static_cast<int32>( row[0]._integer );
+                const int32 breakingVersion = static_cast<int32>( listRow[0]._integer );
                 if ( VectorUtil::contains( listUnknownVersion, breakingVersion ) )
                     return unexpected( SQLMigrationRunnerInternal::makeError( ErrorKind::Unsupported, "a breaking migration unknown to this build is applied - the database is newer", breakingVersion, "" ) );
             }

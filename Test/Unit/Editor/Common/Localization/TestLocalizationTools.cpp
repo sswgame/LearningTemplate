@@ -45,8 +45,8 @@ SW_TEST_CASE( LocalizationToolsTest, AnUnwrittenSourceTableIsAGatherError )
 /** @brief [LocalizationToolsTest] 대화 그래프의 증거 이름 · 설명(Localizable)도 모은다 — 빠지면 법정 기록이 번역되지 않는다 */
 SW_TEST_CASE( LocalizationToolsTest, DialogueEvidenceTextIsGathered )
 {
-    const string dialogueText = "<DialogueGraphAsset><_listEvidence><DialogueEvidence _id=\"receipt\" _name=\"Oil receipt\">"
-                                "<_listDescription><item>Sold at eleven.</item></_listDescription></DialogueEvidence></_listEvidence></DialogueGraphAsset>";
+    const string dialogueText = "<DialogueGraphAsset><_listEvidence><DialogueRecordItem _id=\"receipt\" _name=\"Oil receipt\">"
+                                "<_listDescription><item>Sold at eleven.</item></_listDescription></DialogueRecordItem></_listEvidence></DialogueGraphAsset>";
     TextGatherer gatherer;
     LocalizationTools::gatherAssetFile( LocalizationProject{}, gatherer, dialogueText, "game/test/court.dialogue.xml" );
 

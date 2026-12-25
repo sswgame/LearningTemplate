@@ -5,9 +5,9 @@
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "Game/Framework/Runtime/Character/Combat/SquadBurst.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemOptionDef.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/DrawHistory.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/GachaState.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/JobTree.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/LiveProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PassiveLoadout.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/StoryRoster.h"
 
@@ -15,12 +15,12 @@ SW_TEST_FILE_BEGIN( TestRPGProgressionRules )
 
 SW_TEST_CASE( LiveProgressTest, ResetsByDayAndWeekAndRejectsClockRollback )
 {
-    sw::LiveProgressRules rules;
-    rules._listAllowance.push_back( sw::AllowanceDef{ "Fatigue", 1, sw::LivePeriod::Daily, 0 } );
-    rules._listAllowance.push_back( sw::AllowanceDef{ "Dungeon", 1, sw::LivePeriod::Weekly, 0 } );
-    rules._listMission.push_back( sw::MissionDef{ "Kill", "kill", "Slayer", 2, sw::LivePeriod::Once } );
+    sw::PeriodicProgressRules rules;
+    rules._listAllowance.push_back( sw::AllowanceDef{ "Fatigue", 1, sw::ResetPeriod::Daily, 0 } );
+    rules._listAllowance.push_back( sw::AllowanceDef{ "Dungeon", 1, sw::ResetPeriod::Weekly, 0 } );
+    rules._listMission.push_back( sw::MissionDef{ "Kill", "kill", "Slayer", 2, sw::ResetPeriod::Once } );
 
-    sw::LiveProgress progress;
+    sw::PeriodicProgress progress;
     progress.advanceDay( rules, 7 );
     SW_EXPECT_TRUE( progress.trySpend( rules, "Fatigue", 1 ) );
     SW_EXPECT_TRUE( progress.trySpend( rules, "Dungeon", 1 ) );
@@ -42,9 +42,9 @@ SW_TEST_CASE( LiveProgressTest, ResetsByDayAndWeekAndRejectsClockRollback )
 
 SW_TEST_CASE( LiveProgressTest, UnusedAllowanceRestsUpToTheCap )
 {
-    sw::LiveProgressRules rules;
-    rules._listAllowance.push_back( sw::AllowanceDef{ "Fatigue", 100, sw::LivePeriod::Daily, 150 } );
-    sw::LiveProgress progress;
+    sw::PeriodicProgressRules rules;
+    rules._listAllowance.push_back( sw::AllowanceDef{ "Fatigue", 100, sw::ResetPeriod::Daily, 150 } );
+    sw::PeriodicProgress progress;
     progress.advanceDay( rules, 10 );
     SW_EXPECT_EQUAL( 100, progress.getRemaining( rules, "Fatigue" ) ); // 처음 연 날은 이월이 없다
     SW_REQUIRE_TRUE( progress.trySpend( rules, "Fatigue", 70 ) );
@@ -61,13 +61,13 @@ SW_TEST_CASE( LiveProgressTest, UnusedAllowanceRestsUpToTheCap )
 
 SW_TEST_CASE( LiveProgressTest, IdleRewardStampsFirstThenPaysUpToTheCap )
 {
-    sw::LiveProgressRules rules;
+    sw::PeriodicProgressRules rules;
     rules._idlePerHour  = 20;
     rules._idleCapHours = 8;
-    sw::LiveProgress progress;
+    sw::PeriodicProgress progress;
     SW_EXPECT_EQUAL( 0, progress.claimIdle( rules, 1000 ) );
-    SW_EXPECT_EQUAL( 60, progress.claimIdle( rules, 1000 + 3 * sw::LiveProgress::kSecondsPerHour ) );
-    SW_EXPECT_EQUAL( 160, progress.claimIdle( rules, 1000 + 100 * sw::LiveProgress::kSecondsPerHour ) );
+    SW_EXPECT_EQUAL( 60, progress.claimIdle( rules, 1000 + 3 * sw::PeriodicProgress::kSecondsPerHour ) );
+    SW_EXPECT_EQUAL( 160, progress.claimIdle( rules, 1000 + 100 * sw::PeriodicProgress::kSecondsPerHour ) );
     SW_EXPECT_EQUAL( 0, progress.claimIdle( rules, 1000 ) ); // 시계를 되돌려도 받지 않는다
 }
 
@@ -77,12 +77,12 @@ SW_TEST_CASE( JobTreeTest, OpensOnRequiredLevelAndKeepsMainAndSubApart )
     rules._listJob.push_back( sw::JobDef{ "Squire", {} } );
     rules._listJob.push_back( sw::JobDef{ "Knight", { sw::JobRequirement{ "Squire", 3 } } } );
     sw::JobTree job;
-    SW_EXPECT_TRUE( job.setMain( rules, "Squire" ) );
-    SW_EXPECT_FALSE( job.setMain( rules, "Knight" ) );
-    SW_EXPECT_FALSE( job.setSub( rules, "Squire" ) );
+    SW_EXPECT_TRUE( job.setMainJob( rules, "Squire" ) );
+    SW_EXPECT_FALSE( job.setMainJob( rules, "Knight" ) );
+    SW_EXPECT_FALSE( job.setSecondaryJob( rules, "Squire" ) );
     job.addLevel( 2 );
-    SW_EXPECT_TRUE( job.setMain( rules, "Knight" ) );
-    SW_EXPECT_TRUE( job.setSub( rules, "Squire" ) );
+    SW_EXPECT_TRUE( job.setMainJob( rules, "Knight" ) );
+    SW_EXPECT_TRUE( job.setSecondaryJob( rules, "Squire" ) );
 }
 
 SW_TEST_CASE( PassiveLoadoutTest, LearnsAfterBattlesAndRespectsBudget )
@@ -107,14 +107,14 @@ SW_TEST_CASE( DrawHistoryTest, PityGuaranteesTopAndRerollKeepsLockedLines )
     banner._pityCount = 3;
     banner._listEntry.push_back( sw::DrawEntryDef{ "Common", 1000000, false } );
     banner._listEntry.push_back( sw::DrawEntryDef{ "Star", 1, true } );
-    sw::DrawHistory history;
+    sw::GachaState history;
     history.setSeed( 7 );
     for ( int32 index = 0; index < 3; ++index )
     {
         SW_EXPECT_TRUE( history.draw( banner ).has_value() );
     }
     SW_EXPECT_EQUAL( 1, history.getOwnedCount( "Star" ) );
-    SW_EXPECT_EQUAL( 1, history.getBreakthrough( banner, "Common" ) );
+    SW_EXPECT_EQUAL( 1, history.getLimitBreakLevel( banner, "Common" ) );
 
     const sw::vector<sw::ItemOptionDef> listDef{ sw::ItemOptionDef{ "Attack", 3, 1, 9 }, sw::ItemOptionDef{ "Speed", 1, 1, 9 } };
     SW_EXPECT_NEAR( 0.75f, sw::ItemOptionDef::computeChance( listDef, "Attack" ), 1.0e-6f );

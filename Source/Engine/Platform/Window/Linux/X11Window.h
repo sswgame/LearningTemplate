@@ -158,7 +158,7 @@ namespace sw
         /** @brief X11 창 핸들을 반환합니다. */
         void* getNativeHandle() const override { return reinterpret_cast<void*>( _x11Window ); }
         /** @brief X11 디스플레이 연결 핸들을 반환합니다. */
-        void* getNativeDisplay() const override { return _pX11Display; }
+        void* findNativeDisplay() const override { return _pX11Display; }
 #else
         void* getNativeHandle() const override { return nullptr; }
 #endif

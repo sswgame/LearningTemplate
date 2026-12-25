@@ -208,7 +208,7 @@ namespace sw
             }
             case ReceiptCall::Kind::RefundPage:
             {
-                url = makeVoidedURL( getRefundPollSpan().getFrom(), call._pageToken );
+                url = makeVoidedURL( getRefundPollSpan().getQueryStartTime(), call._pageToken );
                 break;
             }
         }

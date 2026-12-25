@@ -148,9 +148,9 @@ namespace sw
         bool isHoleCell( uint32 cellX, uint32 cellZ ) const;
 
         /** @brief 월드 (x, z) 의 높이입니다. 지형 밖이거나 구멍이면 false 입니다. */
-        [[nodiscard]] bool findHeightAt( float32 worldX, float32 worldZ, float32& outHeight ) const;
+        [[nodiscard]] bool tryGetHeightAt( float32 worldX, float32 worldZ, float32& outHeight ) const;
         /** @brief 월드 (x, z) 의 노멀을 구합니다. 지형 밖이면 false 를 반환합니다(구멍이어도 값은 줍니다). */
-        [[nodiscard]] bool findNormalAt( float32 worldX, float32 worldZ, float3& outNormal ) const;
+        [[nodiscard]] bool tryGetNormalAt( float32 worldX, float32 worldZ, float3& outNormal ) const;
         /** @brief 월드 (x, z) 가 구멍 셀이면 true 를 반환합니다(지형 밖은 false 입니다). */
         bool isHoleAt( float32 worldX, float32 worldZ ) const;
         /**

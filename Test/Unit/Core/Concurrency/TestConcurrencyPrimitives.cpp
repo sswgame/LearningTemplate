@@ -357,14 +357,14 @@ SW_TEST_CASE( MutexTest, ReentryGuardIsSharedAcrossImages )
     ScopedLock<mutex> guard{ plain };
     SW_REQUIRE_TRUE( mutex::getHeldLockDepth() > 0u );
     {
-        const MutexReentryGuard outer;
+        const ScopedMutexHookReentry outer;
         SW_EXPECT_TRUE( static_cast<bool>( outer ) );
-        SW_EXPECT_TRUE( MutexReentryGuard::isInHook() );
+        SW_EXPECT_TRUE( ScopedMutexHookReentry::isInHook() );
         SW_EXPECT_EQUAL( 0u, mutex::getHeldLockDepth() );
-        const MutexReentryGuard inner;
+        const ScopedMutexHookReentry inner;
         SW_EXPECT_FALSE( static_cast<bool>( inner ) ); // 바깥 가드가 섰다. 관찰자를 다시 부르지 않는다
     }
-    SW_EXPECT_FALSE( MutexReentryGuard::isInHook() );
+    SW_EXPECT_FALSE( ScopedMutexHookReentry::isInHook() );
     SW_EXPECT_TRUE( mutex::getHeldLockDepth() > 0u );
 }
 

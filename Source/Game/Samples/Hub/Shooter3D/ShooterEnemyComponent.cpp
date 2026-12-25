@@ -10,9 +10,9 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Character/Hit/RagdollComponent.h"
-#include "Engine/World/Character/Socket/SocketBindingComponent.h"
+#include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -83,7 +83,7 @@ namespace sw
 
     bool ShooterEnemyComponent::launch( GameObjectHandle gameMode, const AbsolutePosition& position, float32 yaw, float32 health, float32 speed )
     {
-        if ( _healthMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( health ) ) == false )
+        if ( _healthStateMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( health ) ) == false )
             return false;
         _position = position._value;
         _yaw      = yaw;
@@ -123,9 +123,9 @@ namespace sw
             return; // 붙지 않은 적(풀) · 서버의 적을 비춘 복제 모습은 실을 상태가 없다
         io.header( ShooterEnemyComponentInternal::kStateFormat );
         // 체력 설정은 상태 칸이 아니라 스폰 때 받은 값이다. 상한을 앞에 두고, 읽을 때는 그 설정으로 연 뒤 칸을 읽는다.
-        float32 maxHealth = _healthMachine.getSettings()._maxHealth;
+        float32 maxHealth = _healthStateMachine.getSettings()._maxHealth;
         io.value( maxHealth );
-        if ( io.isReading() && io.check( _healthMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( maxHealth ) ) ) == false )
+        if ( io.isReading() && io.validate( _healthStateMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( maxHealth ) ) ) == false )
             return;
         io.reflected( *this );
         ShooterBodyMovementComponent* pMovement = getOwner().getComponent<ShooterBodyMovementComponent>();
@@ -166,7 +166,7 @@ namespace sw
 
     void ShooterEnemyComponent::launchReplica( GameObjectHandle gameMode, const AbsolutePosition& position, float32 yaw )
     {
-        (void)_healthMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( 1.0f ) ); // 1 은 범위 안이다 — 체력은 서버 몫이고 살아 있음만 뜻한다
+        (void)_healthStateMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( 1.0f ) ); // 1 은 범위 안이다 — 체력은 서버 몫이고 살아 있음만 뜻한다
         linkGameMode( gameMode );
         _position        = position._value;
         _replicaVelocity = float3{ 0.0f, 0.0f, 0.0f };
@@ -195,8 +195,8 @@ namespace sw
                 pPawn->setAutoPossess( _autoPossessBeforeReplica );
             owner.setTransient( false );
         }
-        (void)_healthMachine.initialize( HealthRules{} ); // 기본 설정은 범위 안이다 — 생성자의 가득 찬 상태와 같다
-        _healthMachine.discardEvents();
+        (void)_healthStateMachine.initialize( HealthRules{} ); // 기본 설정은 범위 안이다 — 생성자의 가득 찬 상태와 같다
+        _healthStateMachine.discardEvents();
         _phaseTime      = 0.0f;
         _attackCooldown = Countdown{};
         _netObjectID    = 0;
@@ -280,11 +280,11 @@ namespace sw
     {
         if ( isAlive() == false )
             return false;
-        (void)_healthMachine.applyDamage( amount ); // 결과는 아래 isAlive 로 읽는다
-        _healthMachine.discardEvents();             // 피해 알림은 notifyHealthChanged 가 맡는다
+        (void)_healthStateMachine.applyDamage( amount ); // 결과는 아래 isAlive 로 읽는다
+        _healthStateMachine.discardEvents();             // 피해 알림은 notifyHealthChanged 가 맡는다
         // 체력 신호 — HP 바가 보이기 · 숨기기를 스스로 정한다(프리팹의 `_bShowWhenHurt` · `_bHideWhenDead`). 쓰러짐은 읽기(`isDead`)가 정한다.
         IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), false );
-        if ( _healthMachine.isAlive() == false )
+        if ( _healthStateMachine.isAlive() == false )
         {
             enterPhase( ShooterEnemyPhase::Dying );
             requestDropSocketParts();
@@ -316,12 +316,12 @@ namespace sw
         // 절단이 있는 적(해골)은 맞은 영역을 잘라 낸다. 래그돌이 없는 프리팹은 데이터 오류다(쓰러짐 클립만 돈다).
         const GameObject&       owner    = getOwner();
         const RagdollComponent* pRagdoll = owner.getComponent<RagdollComponent>();
-        if ( pRagdoll == nullptr || pRagdoll->isRagdollOnFatalHit() == false )
+        if ( pRagdoll == nullptr || pRagdoll->isRagdollOnFatalHitEnabled() == false )
         {
             SW_LOG_ERROR_ID( "ShooterEnemyComponent.EnemyNoRagdollComponentCannot", "Enemy '%#' has no RagdollComponent with _bRagdollOnFatalHit - it cannot collapse into a ragdoll",
                              owner.getName().c_str() );
         }
-        CharacterRayHit::deliverFatalHit( owner, hit );
+        CharacterHitResult::deliverFatalHit( owner, hit );
     }
 
     void ShooterEnemyComponent::suppress()
@@ -335,8 +335,8 @@ namespace sw
     HealthReading ShooterEnemyComponent::getHealthReading() const
     {
         HealthReading reading;
-        reading._health    = _healthMachine.getHealth();
-        reading._maxHealth = _healthMachine.getSettings()._maxHealth;
+        reading._health    = _healthStateMachine.getHealth();
+        reading._maxHealth = _healthStateMachine.getSettings()._maxHealth;
         reading._bDead     = isDead() ? SW_TRUE : SW_FALSE;
         return reading;
     }
@@ -522,9 +522,9 @@ namespace sw
         {
             for ( const GameObjectHandle part : *pListPart )
             {
-                GameObject*             pPart      = sceneManager.resolveGameObject( part );
-                SocketBindingComponent* pBinding   = pPart != nullptr ? pPart->getComponent<SocketBindingComponent>() : nullptr;
-                const bool              bDroppable = pBinding != nullptr && pPart->getComponent<RigidBodyComponent>() != nullptr;
+                GameObject*                pPart      = sceneManager.resolveGameObject( part );
+                SocketAttachmentComponent* pBinding   = pPart != nullptr ? pPart->getComponent<SocketAttachmentComponent>() : nullptr;
+                const bool                 bDroppable = pBinding != nullptr && pPart->getComponent<RigidBodyComponent>() != nullptr;
                 if ( bDroppable && pBinding->release( SocketReleaseMode::Physics ) == false )
                     SW_LOG_ERROR_ID( "ShooterEnemyComponent.EnemyPartRigidBody", "Enemy part '%#' has a rigid body but could not be released to physics", pPart->getName().c_str() );
             }

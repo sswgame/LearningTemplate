@@ -63,7 +63,7 @@ namespace sw
         return peers.getConnectedCount() > 0 && peers.isInWorld( 0 ) && peers.getWorldGeneration() == matchID;
     }
 
-    bool NetLockstepDuelLink::observeLost( uint32 matchID, bool bFault )
+    bool NetLockstepDuelLink::updatePeerLost( uint32 matchID, bool bFault )
     {
         const bool bInWorld  = isAttached() && isPeerInWorld( matchID );
         const bool bPeerLeft = _bPeerJoined && bInWorld == false;
@@ -103,7 +103,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Lockstep.RefusedToStart", "LockstepSession: refused to start - players %#, local player %#", playerCount, localPlayer );
             return false;
         }
-        if ( ConfigRangeUtil::acceptRanges( settings, "LockstepSession" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "LockstepSession" ) == false )
             return false;
         _pHost              = pHost;
         _playerCount        = playerCount;

@@ -76,17 +76,17 @@ namespace sw
         /** @brief @p handle 의 상태입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] shared_ptr<T> find( StreamConnectionHandle handle ) const
         {
-            const auto found = _mapState.find( handle.packed() );
+            const auto found = _mapState.find( handle.getPacked() );
             return found != _mapState.end() ? found->second : shared_ptr<T>{};
         }
 
         /** @brief @p handle 의 상태를 @p pState 로 둡니다(같은 핸들이 있으면 바꾼다). */
-        void insert( StreamConnectionHandle handle, shared_ptr<T> pState ) { _mapState[handle.packed()] = std::move( pState ); }
+        void insert( StreamConnectionHandle handle, shared_ptr<T> pState ) { _mapState[handle.getPacked()] = std::move( pState ); }
 
         /** @brief @p handle 의 상태를 표에서 빼 돌려줍니다. 없으면 nullptr 입니다. */
         shared_ptr<T> take( StreamConnectionHandle handle )
         {
-            const auto found = _mapState.find( handle.packed() );
+            const auto found = _mapState.find( handle.getPacked() );
             if ( found == _mapState.end() )
                 return shared_ptr<T>{};
             shared_ptr<T> pState = std::move( found->second );

@@ -79,8 +79,8 @@ namespace sw::editor
                     return DevCommandFailure::invalidArguments();
                 DebugDrawQueueSubsystem* pQueue   = &editor::getSubsystem<DebugDrawQueueSubsystem>();
                 const float4x4           world    = pCamera->getWorldMatrix();
-                const float3             forward  = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ).normalize();
-                const float3             right    = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world ).normalize();
+                const float3             forward  = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ).normalized();
+                const float3             right    = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world ).normalized();
                 const float3             center   = pCamera->getWorldPosition() + forward * 6.0f;
                 const Duration           duration = Duration::fromSeconds( seconds );
                 pQueue->drawBox( center - right * 1.5f, float3{ 0.5f, 0.5f, 0.5f }, float4{ 1.0f, 0.4f, 0.1f, 1.0f }, duration, "Demo" );

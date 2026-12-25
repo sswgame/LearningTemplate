@@ -27,7 +27,7 @@ namespace sw
     {
     }
 
-    const RunDialogueLine* RunUpgradeCatalog::findDeathLine( int32 deathCount ) const
+    const RunDialogueLine* RunUpgradeCatalog::findDeathDialogue( int32 deathCount ) const
     {
         if ( deathCount <= 0 || _listDeathLine.empty() )
             return nullptr;

@@ -462,7 +462,7 @@ namespace sw
             Row::of<&TileSetAssetInternal::readBrush<false>>( "Tile" ),
             Row::of<&TileSetAssetInternal::readBrush<true>>( "RuleTile" ),
         };
-        Reader reader{ loaded, XMLSourceText::of( doc ) };
+        Reader reader{ loaded, XMLSourceText::make( doc ) };
         if ( XMLElementReadResult::readChildren( reader, root, context, kArrRow, reader._source ).isClean() == false )
         {
             (void)context.report();

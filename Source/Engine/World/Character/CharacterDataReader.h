@@ -42,11 +42,11 @@ namespace sw
 
     public:
         /** @brief 에셋 id 로 읽습니다(덮어쓰기 층 · 다시 읽기 기록을 받는다). */
-        static CharacterDataSource fromAsset( const AssetID& assetID ) { return { assetID.view(), &assetID, {}, false }; }
+        static CharacterDataSource loadFromAsset( const AssetID& assetID ) { return { assetID.view(), &assetID, {}, false }; }
         /** @brief 부르는 쪽이 이미 읽은 에셋 @p assetID 의 글을 읽습니다(펼치기 전 글의 `_base` 를 따로 보는 종류). */
-        static CharacterDataSource fromAssetText( string_view text, const AssetID& assetID ) { return { assetID.view(), &assetID, text, true }; }
+        static CharacterDataSource loadFromAssetText( string_view text, const AssetID& assetID ) { return { assetID.view(), &assetID, text, true }; }
         /** @brief 떼어 낸 글을 읽습니다(테스트 · 에디터 미리 보기). @p sourceName 은 로그에 찍는 이름입니다. */
-        static CharacterDataSource fromDetachedText( string_view text, string_view sourceName ) { return { sourceName, nullptr, text, true }; }
+        static CharacterDataSource loadFromDetachedText( string_view text, string_view sourceName ) { return { sourceName, nullptr, text, true }; }
 
     private:
         /** @brief 네 칸의 짝이 맞아야 해서 팩터리만 만든다 */

@@ -15,8 +15,8 @@ namespace sw
     /**
      * @brief 결과를 어느 월드가 정하는지입니다. 넷 링크가 없는 월드(혼자 하는 게임)는 어느 쪽이든 정한다.
      * @details 언리얼은 트리거 오버랩이 서버 · 클라이언트 양쪽에서 나고 게임 로직이 `HasAuthority()` 뒤에서 서버만 돈다. 그 갈림을 일의 형식마다 값 하나로 둔다
-     *          (GameplayAbility `NetExecutionPolicy` 자리). 볼륨 파생은 생성자 인자로, 지역 모듈은 `IZoneModuleProcessor::getAuthority` 로, 상호작용은 데이터
-     *          (`InteractionDef::_authority`)로 고른다. 진입 동작(`_onEnter`)은 동작마다 다르므로 서버 일 동작이 함수 안에서 `GameplayAuthorityRule` 로 스스로 거른다.
+     *          (GameplayAbility `NetExecutionPolicy` 자리). 볼륨 파생은 생성자 인자로, 지역 모듈은 `IZoneBehavior::getAuthority` 로, 상호작용은 데이터
+     *          (`InteractionDef::_authority`)로 고른다. 진입 동작(`_onEnter`)은 동작마다 다르므로 서버 일 동작이 함수 안에서 `GameplayAuthorityInfo` 로 스스로 거른다.
      *          `Server` 일 때 클라이언트 월드가 하는 일은 쓰는 쪽이 정한다. 볼륨 · 지역 · 동작은 일하지 않고(서버가 낸 결과를 복제로 받는다), 상호작용은 권한 훅
      *          (`IInteractionAuthority`)에 시작을 묻고 진행 표시만 예측한다. 근접 판정의 `MeleeHitAuthority` 는 따로다. 그쪽은 정책이 아니라 지금 프로세스의
      *          역할(권위 · 예측)을 Engine 층에서 넘기는 값이다.
@@ -30,10 +30,10 @@ namespace sw
     };
 
     /**
-     * @struct GameplayAuthorityRule
+     * @struct GameplayAuthorityInfo
      * @brief 판정 자리 규칙 한 벌입니다 — 활성자 볼륨(`TriggerComponent`) · 지역 모듈 · 진입 동작이 같이 쓴다(언리얼 `HasAuthority()` 자리).
      */
-    struct SW_GAME_API GameplayAuthorityRule
+    struct SW_GAME_API GameplayAuthorityInfo
     {
         /** @brief 월드 @p manager 가 @p authority 의 일을 정하면 true 입니다. Server 는 넷 링크가 클라이언트인 월드에서 거짓이고, Local 과 넷 링크가 없는 월드(혼자 하는 게임)는 늘 참이다. */
         [[nodiscard]] static bool hasAuthority( GameplayAuthority authority, const GameObjectManager& manager );

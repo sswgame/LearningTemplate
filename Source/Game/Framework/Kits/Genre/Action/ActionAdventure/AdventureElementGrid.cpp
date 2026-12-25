@@ -140,7 +140,7 @@ namespace sw
 
     optional<AdventureElementGrid> AdventureElementGrid::make( int32 width, int32 height, const AdventureElementRules& settings )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "AdventureElementGrid" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "AdventureElementGrid" ) == false )
             return nullopt;
         if ( width < 1 || height < 1 )
         {
@@ -223,7 +223,7 @@ namespace sw
             event._type = *kind;
             _eventBuffer.push( event );
         }
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     bool AdventureElementGrid::isBurning( const int2& cell ) const

@@ -32,7 +32,7 @@ namespace sw
 {
     namespace
     {
-        struct CharacterPawnMovementComponentInternal
+        struct CharacterMovementComponentInternal
         {
             /** @brief 이보다 느리면 "서 있다" 로 봅니다(움직이는 쪽을 볼 때 방향을 바꾸지 않는다). */
             static constexpr float32 kMinFacingSpeed = 0.05f;
@@ -184,7 +184,7 @@ namespace sw
     CharacterMotionInput CharacterMovementComponent::advance( CharacterMoveState& inoutState, const ControlIntent& intent, const MovementConstraint& constraint,
                                                               const CharacterControllerComponent& controller, float32 deltaTime ) const
     {
-        using Internal = CharacterPawnMovementComponentInternal;
+        using Internal = CharacterMovementComponentInternal;
         CharacterMotionInput input;
         if ( advanceClimb( inoutState, intent, constraint, deltaTime, input ) )
             return input;
@@ -255,7 +255,7 @@ namespace sw
         {
             const float3 flatMove{ worldMove._x, 0.0f, worldMove._z };
             const bool   bAlongMove  = pZone->isSwing() && flatMove.getLengthSquared() > 0.0f;
-            const float3 away        = bAlongMove ? flatMove.normalize() : facing * -1.0f;
+            const float3 away        = bAlongMove ? flatMove.normalized() : facing * -1.0f;
             outInput._launchVelocity = away * _climbPushOffSpeed + float3{ 0.0f, _jumpSpeed, 0.0f };
             inoutState._climbReleaseLeft.start( _climbRelease );
             return true;
@@ -308,9 +308,9 @@ namespace sw
         body._walkSpeed = _walkSpeed;
         body._bGrounded = motion._bGrounded == SW_TRUE;
 
-        const ScenePhysicsSubsystem&                                      physics = pManager->getSubsystem<ScenePhysicsSubsystem>();
-        const CharacterPawnMovementComponentInternal::SceneTraversalWorld world{ physics.findScene3D(), getOwner().getObjectID() };
-        const TraversalOutput                                             output = _traversalDef.step( world, input, body, inoutState._traversal, deltaTime );
+        const ScenePhysicsSubsystem&                                  physics = pManager->getSubsystem<ScenePhysicsSubsystem>();
+        const CharacterMovementComponentInternal::SceneTraversalWorld world{ physics.findScene3D(), getOwner().getObjectID() };
+        const TraversalOutput                                         output = _traversalDef.step( world, input, body, inoutState._traversal, deltaTime );
         if ( output._bDrive == false )
             return false;
         outInput._bDrive        = SW_TRUE;
@@ -387,17 +387,17 @@ namespace sw
     {
         if ( &traveler != &getOwner() )
             return;
-        const float3 velocity = link.mapDirection( _velocity );
+        const float3 velocity = link.transformDirection( _velocity );
         _velocity             = float3{ velocity._x, 0.0f, velocity._z };
-        _traversal._velocity  = link.mapDirection( _traversal._velocity );
-        if ( CharacterPawnMovementComponentInternal::isHolding( _traversal._mode ) )
+        _traversal._velocity  = link.transformDirection( _traversal._velocity );
+        if ( CharacterMovementComponentInternal::isHolding( _traversal._mode ) )
             _traversal.release( Duration::zero() );
-        setFacingYaw( link.mapYaw( _facingYaw ) );
+        setFacingYaw( link.transformYaw( _facingYaw ) );
     }
 
     float32 CharacterMovementComponent::turnToward( float32 facingYaw, float32 targetYaw, float32 deltaTime ) const
     {
-        using Internal       = CharacterPawnMovementComponentInternal;
+        using Internal       = CharacterMovementComponentInternal;
         const float32 newYaw = OrientationUtil::turnTowardAngle( facingYaw, targetYaw, _turnRate * deltaTime );
         return MathUtil::abs( MathUtil::wrapAngle( newYaw - facingYaw ) ) <= Internal::kMinYawChange ? facingYaw : MathUtil::wrapAngle( newYaw );
     }

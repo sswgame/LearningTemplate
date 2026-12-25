@@ -41,10 +41,10 @@ namespace sw
          *          그래서 핸들은 비공개로 두고 종류 확인과 값 확인을 이 함수 한 곳에 모은다 — `GenericWindow::tryGetWin32Handle` 의 이벤트판이다.
          *          반환값을 버리면 안 되고, nullptr 이면 호출처가 건너뛴다(다른 핸들로 대신하지 않는다).
          */
-        [[nodiscard]] void* tryGetWin32Window() const { return _windowKind == NativeSurfaceKind::Win32 ? _pNativeWindow : nullptr; }
+        [[nodiscard]] void* findWin32Window() const { return _windowKind == NativeSurfaceKind::Win32 ? _pNativeWindow : nullptr; }
 
         /** @brief 창이 `kMessagePlatformInput` 으로 실은 입력이면 그것을, 아니면 nullptr 입니다. */
-        [[nodiscard]] const PlatformInputEvent* tryGetPlatformInput() const
+        [[nodiscard]] const PlatformInputEvent* findPlatformInput() const
         {
             return _message == kMessagePlatformInput && _lParam != 0 ? reinterpret_cast<const PlatformInputEvent*>( _lParam ) : nullptr;
         }
@@ -57,7 +57,7 @@ namespace sw
         SW_API bool isInputRelease() const;
 
     private:
-        /** @brief 이벤트를 낸 창의 핸들입니다. 뜻은 `_windowKind` 가 정한다. 읽기는 `tryGetWin32Window` 로만 한다. */
+        /** @brief 이벤트를 낸 창의 핸들입니다. 뜻은 `_windowKind` 가 정한다. 읽기는 `findWin32Window` 로만 한다. */
         void* _pNativeWindow{ nullptr };
         /** @brief `_pNativeWindow` 의 창 시스템입니다. */
         NativeSurfaceKind _windowKind{ NativeSurfaceKind::Win32 };

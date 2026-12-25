@@ -18,7 +18,7 @@ namespace sw
 {
     namespace
     {
-        struct HubServerBagInternal
+        struct HubServerBagComponentInternal
         {
             /** @brief 로그인해 지갑까지 받은 경제 클라이언트입니다. 아니면 nullptr 입니다 — 빈 캐시를 비추면 저장해 둔 서버 장비가 사라진다. */
             static const EconomyClient* findLoadedEconomy()
@@ -72,7 +72,7 @@ namespace sw
 
     void HubServerBagComponent::mirror()
     {
-        const EconomyClient* const pEconomy = HubServerBagInternal::findLoadedEconomy();
+        const EconomyClient* const pEconomy = HubServerBagComponentInternal::findLoadedEconomy();
         const Inventory* const     pBag     = findBag();
         if ( pEconomy == nullptr || pBag == nullptr )
             return;

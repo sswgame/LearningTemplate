@@ -10,7 +10,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
@@ -99,7 +99,7 @@ namespace sw
         const ShooterPlayerComponent* const   pPlayer = getOwner().getComponent<ShooterPlayerComponent>();
         const ShooterGameModeComponent* const pGame   = findGameMode<ShooterGameModeComponent>();
         const bool                            bCannot = pPlayer == nullptr || pGame == nullptr || pPlayer->isAlive() == false || used >= capacity;
-        if ( bCannot || SceneNetLinkSubsystem::findBoundFor( *this ) != nullptr )
+        if ( bCannot || SceneNetContextSubsystem::findBoundFor( *this ) != nullptr )
             return;
         GameObject*     pObject = PrefabCache::spawnInScene( manager, prefab, SpawnLifetime::Persistent, pName );
         SceneComponent* pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
@@ -174,7 +174,7 @@ namespace sw
         ShooterGameModeComponent* const pGame     = findMutableGameMode<ShooterGameModeComponent>( manager );
         ShooterInvasionComponent* const pInvasion = getOwner().getComponent<ShooterInvasionComponent>();
         const bool                      bIdle     = _corpseFindRadius <= 0.0f || pGame == nullptr || pInvasion == nullptr;
-        if ( bIdle || SceneNetLinkSubsystem::findBoundFor( *this ) != nullptr )
+        if ( bIdle || SceneNetContextSubsystem::findBoundFor( *this ) != nullptr )
             return;
         for ( uint32 corpseIndex = 0; corpseIndex < pGame->getEnemyCount(); ++corpseIndex )
         {
@@ -191,7 +191,7 @@ namespace sw
                 const bool   bInSight = float3::getDistance( eye, body ) <= _corpseFindRadius && pGame->hasClearLine( eye, body );
                 if ( bInSight == false )
                     continue;
-                pCorpse->markCorpseFound();
+                pCorpse->markCorpseDiscovered();
                 ++_foundCorpseCount;
                 if ( _foundCorpseCount >= _callCorpseCount )
                     pInvasion->callInvasion();
@@ -234,7 +234,7 @@ namespace sw
     {
         const ShooterPlayerComponent* const pPlayer = getOwner().getComponent<ShooterPlayerComponent>();
         const bool                          bCannot = pPlayer == nullptr || pPlayer->isAlive() == false;
-        if ( bCannot || SceneNetLinkSubsystem::findBoundFor( *this ) != nullptr )
+        if ( bCannot || SceneNetContextSubsystem::findBoundFor( *this ) != nullptr )
             return;
         if ( _carriedNetID != 0 )
         {

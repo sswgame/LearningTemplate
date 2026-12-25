@@ -14,7 +14,7 @@ namespace sw
     {
     }
 
-    bool IntentRewindSession::initialize( const IntentRewindDesc& config, IIntentRewindWorld* pWorld )
+    bool IntentRewindSession::initialize( const IntentRewindDesc& config, IIntentRewindTarget* pWorld )
     {
         if ( pWorld == nullptr )
         {
@@ -109,7 +109,7 @@ namespace sw
         return tick < _targetTick ? _targetTick - tick : 0;
     }
 
-    bool IntentRewindSession::findEarliestSeekableTick( uint32& outTick ) const
+    bool IntentRewindSession::tryGetEarliestSeekableTick( uint32& outTick ) const
     {
         const IntentRewindBuffer::KeySnapshot* pOldest = _buffer.findOldest();
         if ( pOldest == nullptr )

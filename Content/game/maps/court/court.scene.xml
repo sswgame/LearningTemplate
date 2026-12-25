@@ -2,8 +2,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="CourtCamera">
+	<gameObjects>
+		<node id="1" name="CourtCamera">
 			<GameObject _schemaVersion="0" _name="CourtCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,0,-10"
@@ -12,8 +12,8 @@
 					                 _bOrthographic="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="CourtTrial">
+		</node>
+		<node id="2" name="CourtTrial">
 			<GameObject _schemaVersion="0" _name="CourtTrial" _bActive="true">
 				<_listComponent>
 					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" _bOpenAtBeginPlay="true" />
@@ -24,8 +24,8 @@
 					                     _catalogPath="guid:4b1e7c20a95d4f0c8e63b2d917f5a061" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="CourtPorter">
+		</node>
+		<node id="3" name="CourtPorter">
 			<GameObject _schemaVersion="0" _name="CourtPorter" _bActive="true">
 				<_listComponent>
 					<DialogueRunnerComponent _localID="5290000000000000001" _componentName="DialogueRunnerComponent" _bActive="true"
@@ -33,6 +33,6 @@
 					                         _bPostSubtitles="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

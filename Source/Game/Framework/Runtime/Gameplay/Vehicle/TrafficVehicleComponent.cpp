@@ -21,7 +21,7 @@ namespace sw
 {
     namespace
     {
-        struct TrafficVehicleInternal
+        struct TrafficVehicleComponentInternal
         {
             static constexpr float32 kLookAheadBase     = 3.0f; ///< 조향이 겨누는 앞 거리(m)
             static constexpr float32 kLookAheadPerSpeed = 0.4f; ///< 속도 1 m/s 마다 더하는 앞 거리(m)
@@ -118,7 +118,7 @@ namespace sw
 
     void TrafficVehicleComponent::drive( GameObjectManager& manager, float32 deltaSeconds )
     {
-        using Internal                     = TrafficVehicleInternal;
+        using Internal                     = TrafficVehicleComponentInternal;
         const GameObject*           pLane  = manager.resolveGameObject( _lane );
         const TrafficLaneComponent* pRule  = pLane != nullptr ? pLane->getComponent<TrafficLaneComponent>() : nullptr;
         const SplinePath*           pPath  = Internal::findPath( pLane );

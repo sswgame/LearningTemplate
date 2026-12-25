@@ -43,7 +43,7 @@ namespace sw
         explicit ConquestGameModeComponent( GameObject& owner );
         ~ConquestGameModeComponent() override;
 
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
+        [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
         /** @brief 지휘관의 이동 축(-1..1)입니다. 다음 명령까지 유지된다. 명령을 받지 않는 때(`isAwaitingCommand`)면 false 입니다. */
@@ -51,43 +51,43 @@ namespace sw
         /** @brief 부대에 명령합니다(따르기 · 대기 · 돌격). 명령을 받지 않는 때면 false 입니다. */
         [[nodiscard]] bool submitOrder( ConquestOrder order );
         /** @brief 지휘관에게 가장 가까운 플레이어 거점에 짓는 건물(`_buildBuilding`)을 세웁니다. 비용은 지금 낸다. 명령을 받지 않는 때면 규칙에 묻지 않고 `InvalidBuilding` 입니다. */
-        [[nodiscard]] ConquestResult submitBuild();
+        [[nodiscard]] ConquestActionResult submitBuild();
         /** @brief 병사 하나를 훈련합니다. 그 병종을 훈련하는 건물 중 대기열이 가장 짧은 곳이 맡는다(없으면 `CannotTrainHere`). 명령을 받지 않는 때면 규칙에 묻지 않고 `InvalidBuilding` 입니다. */
-        [[nodiscard]] ConquestResult submitTrain();
+        [[nodiscard]] ConquestActionResult submitTrain();
         /** @brief 시작 건물에 일꾼 @p delta 명을 더하거나 뺍니다(음수). 건물의 칸 수 안으로 자르고, 남는 일꾼이 모자라면 거절합니다. 명령을 받지 않는 때면 규칙에 묻지 않고 `InvalidBuilding` 입니다. */
-        [[nodiscard]] ConquestResult submitAssignWorkers( int32 delta );
+        [[nodiscard]] ConquestActionResult submitAssignWorkers( int32 delta );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 승패가 나지 않았으며 사람이 지휘하면 true 입니다(자동 플레이면 false). */
         bool isAwaitingCommand() const;
         bool isAcceptingInput() const override { return isAwaitingCommand(); }
-        /** @brief 열린 판입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(`requireWorld`, 클라이언트 뷰는 열린 판에서만 돈다). */
-        const ConquestSimulation& getWorld() const { return requireWorld(); }
+        /** @brief 열린 판입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(`requireSimulation`, 클라이언트 뷰는 열린 판에서만 돈다). */
+        const ConquestSimulation& getSimulation() const { return requireSimulation(); }
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
         const ConquestCatalog* findCatalog() const { return _pCatalog.get(); }
         /** @brief 판의 x 를 절대 자리로 옮깁니다. */
         static AbsolutePosition makePosition( float32 x );
         /** @brief 열린 판에서만 부른다(열리지 않았으면 멈춘다). 열기 전에도 읽는 곳은 `find…` 다. */
-        int32   getTerritory() const { return requireWorld().computeTerritory(); }
-        int32   getSquadSize() const { return requireWorld().getSquadSize(); }
-        float32 getCommanderX() const { return requireWorld().getCommander()._x; }
+        int32   getTerritory() const { return requireSimulation().computeTerritory(); }
+        int32   getSquadSize() const { return requireSimulation().getSquadSize(); }
+        float32 getCommanderX() const { return requireSimulation().getCommander()._x; }
         /** @brief 아래 감시 값은 판이 열리기 전이면 빈 값입니다(판이 아직 없다). */
         FUNCTION( Watch = "Conquest.Territory", Tooltip = "Sites the player owns" )
-        optional<int32> findTerritory() const { return _world.transform( &ConquestSimulation::computeTerritory ); }
+        optional<int32> findTerritory() const { return _simulation.transform( &ConquestSimulation::computeTerritory ); }
         FUNCTION( Watch = "Conquest.Squad", Tooltip = "Soldiers in the commander's squad" )
-        optional<int32> findSquadSize() const { return _world.transform( &ConquestSimulation::getSquadSize ); }
+        optional<int32> findSquadSize() const { return _simulation.transform( &ConquestSimulation::getSquadSize ); }
         FUNCTION( Watch = "Conquest.CommanderX", Tooltip = "Commander X (m)" )
-        optional<float32> findCommanderX() const { return _world.transformWith( *this, &ConquestGameModeComponent::getCommanderX ); }
+        optional<float32> findCommanderX() const { return _simulation.transformWith( *this, &ConquestGameModeComponent::getCommanderX ); }
         FUNCTION( Watch = "Conquest.Buildings", Tooltip = "Buildings the player has built (the start building counts)" )
         optional<int32> findBuildingCount() const
         {
-            return _world.transform( []( const ConquestSimulation& world )
+            return _simulation.transform( []( const ConquestSimulation& world )
             { return static_cast<int32>( world.getBuildings().size() ); } );
         }
         FUNCTION( Watch = "Conquest.StartWorkers", Tooltip = "Workers assigned to the start building" )
         optional<int32> findStartWorkers() const;
         FUNCTION( Watch = "Conquest.FreeWorkers", Tooltip = "Workers of the owned sites not assigned to any building" )
-        optional<int32> findFreeWorkers() const { return _world.transform( &ConquestSimulation::computeFreeWorkers ); }
+        optional<int32> findFreeWorkers() const { return _simulation.transform( &ConquestSimulation::computeFreeWorkers ); }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -97,12 +97,12 @@ namespace sw
 
     private:
         /** @brief 열린 판입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const ConquestSimulation& requireWorld() const { return _world.value( SW_FUNCTION_SIGNATURE ); }
-        ConquestSimulation&       requireWorld() { return _world.value( SW_FUNCTION_SIGNATURE ); }
+        const ConquestSimulation& requireSimulation() const { return _simulation.value( SW_FUNCTION_SIGNATURE ); }
+        ConquestSimulation&       requireSimulation() { return _simulation.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 씬 데이터의 시작 건물을 지을 수 있는지 봅니다(건물이 병사를 훈련하고 거점 · 병종 · 건설 건물이 카탈로그에 있다). 틀렸으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateLayout() const;
         /** @brief 훈련 병종을 훈련하는 건물 중 대기열이 가장 짧은 곳에 병사 하나를 맡깁니다(수동 · 자동 플레이가 같다). 훈련할 건물이 없으면 `CannotTrainHere`. */
-        ConquestResult trainAtBestBuilding();
+        ConquestActionResult trainAtBestBuilding();
         /** @brief 자동 플레이의 한 걸음 — 훈련하고, 돌격을 명령하고, 지휘관을 오른쪽으로 보냅니다. */
         void stepAutoPlay();
         /** @brief 이벤트를 로그로 냅니다. */
@@ -130,8 +130,8 @@ namespace sw
 
         BoundAssetRef<ConquestCatalog> _pCatalog;
         PROPERTY( CustomState )
-        optional<ConquestSimulation> _world; ///< 열린 판(열리지 않았으면 비어 있다). 카탈로그 없는 판이 형식으로 없다
-        ConsumerLease                _eventLease;
+        optional<ConquestSimulation> _simulation; ///< 열린 판(열리지 않았으면 비어 있다). 카탈로그 없는 판이 형식으로 없다
+        ConsumerToken                _eventToken;
         PROPERTY( Transient )
         vector<ConquestEvent> _listEvent;
 

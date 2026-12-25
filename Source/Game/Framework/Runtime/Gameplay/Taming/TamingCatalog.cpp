@@ -80,6 +80,6 @@ namespace sw
                               evolution._targetID.c_str(), pUnsupported );
             bValid = false;
         }
-        return GameDataXML::isAdded( _speciesCatalog.tryAdd( read._value ), context ) && bValid;
+        return GameDataXML::validateAdded( _speciesCatalog.tryAdd( read._value ), context ) && bValid;
     }
 } // namespace sw

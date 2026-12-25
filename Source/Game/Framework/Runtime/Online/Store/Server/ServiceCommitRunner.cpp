@@ -6,7 +6,7 @@
 
 namespace sw
 {
-    ServiceStoreResult ServiceCommitAttempt::commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo )
+    ServiceStoreResult ServiceCommitAttempt::commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo )
     {
         return ServiceCommitRunner::commitOnce( _readSet, transaction, pOutInfo );
     }
@@ -16,7 +16,7 @@ namespace sw
         return ServiceRecordReader::readPage( _readSet, table, query._keyPrefix, query._cursorKey, query._maxCount, query._order, outListRecord )._result;
     }
 
-    ServiceStoreResult ServiceCommitRunner::commitOnce( IServiceStoreConnection& connection, const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo )
+    ServiceStoreResult ServiceCommitRunner::commitOnce( IServiceStoreConnection& connection, const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo )
     {
         return connection.commit( transaction, pOutInfo );
     }

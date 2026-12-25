@@ -29,7 +29,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `StrandGroomAsset.cpp`). */
-        static constexpr AssetTypeDef kAssetType{ "StrandGroomAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "StrandGroomAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         vector<float3> _listPoint;       ///< 가닥 × 점, 가닥 순서
         uint32         _pointCount{ 0 }; ///< 가닥 하나의 점 수(뿌리 포함)

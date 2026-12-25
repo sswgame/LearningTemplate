@@ -12,9 +12,9 @@
 
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
-#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceBackfillRecord.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -31,47 +31,47 @@ namespace sw
     namespace
     {
         /** @brief 외부 주체 → 계정(`login_external`) 키 `<제공자>/<주체 다이제스트 16진>` 입니다. */
-        struct LoginExternalKeyShape
+        struct LoginExternalKeyLayout
         {
             static constexpr const utf8* kLayout = "%s/%s";
         };
         /** @brief 계정 → 외부 주체(`login_account_external`) 키 `<계정 16진>/<제공자>` 입니다. 계정의 연동을 `<계정 16진>/` 로 열거한다. */
-        struct LoginAccountExternalKeyShape
+        struct LoginAccountExternalKeyLayout
         {
             static constexpr const utf8* kLayout = "%x/%s";
         };
         /** @brief 연동 비밀(`login_account_secret`) 키 `<계정 16진>/<제공자>` 입니다. 연동 줄과 같은 모양이다. */
-        struct LoginAccountSecretKeyShape
+        struct LoginAccountSecretKeyLayout
         {
             static constexpr const utf8* kLayout = "%x/%s";
         };
         /** @brief 철회 대기열(`login_revoke_queue`) 키 `<제공자>/<계정 16진>` 입니다. */
-        struct LoginRevokeKeyShape
+        struct LoginRevokeKeyLayout
         {
             static constexpr const utf8* kLayout = "%s/%x";
         };
         /** @brief 탈퇴 예약(`account_deletion`) 키 `<예정 시각 16진>/<계정 16진>` 입니다. 키 순서가 예정 순서다. */
-        struct LoginDeletionKeyShape
+        struct LoginDeletionKeyLayout
         {
             static constexpr const utf8* kLayout = "%t/%x";
         };
         /** @brief 계정 단위 표(`login_account_id` · `login_account_session` · 탈퇴 뒤 대기열) 키 `<계정 16진>` 입니다. */
-        struct LoginAccountKeyShape
+        struct LoginAccountKeyLayout
         {
             static constexpr const utf8* kLayout = "%x";
         };
         /** @brief 세션(`login_session`) 키 `<세션 16진>` 입니다. 세션 TTL 색인 줄의 끝 칸이기도 하다. */
-        struct LoginSessionKeyShape
+        struct LoginSessionKeyLayout
         {
             static constexpr const utf8* kLayout = "%x";
         };
-        using LoginAccountKey         = ServiceKey<LoginAccountKeyShape>;
-        using LoginSessionKey         = ServiceKey<LoginSessionKeyShape>;
-        using LoginExternalKey        = ServiceKey<LoginExternalKeyShape>;
-        using LoginAccountExternalKey = ServiceKey<LoginAccountExternalKeyShape>;
-        using LoginAccountSecretKey   = ServiceKey<LoginAccountSecretKeyShape>;
-        using LoginRevokeKey          = ServiceKey<LoginRevokeKeyShape>;
-        using LoginDeletionKey        = ServiceKey<LoginDeletionKeyShape>;
+        using LoginAccountKey         = ServiceKey<LoginAccountKeyLayout>;
+        using LoginSessionKey         = ServiceKey<LoginSessionKeyLayout>;
+        using LoginExternalKey        = ServiceKey<LoginExternalKeyLayout>;
+        using LoginAccountExternalKey = ServiceKey<LoginAccountExternalKeyLayout>;
+        using LoginAccountSecretKey   = ServiceKey<LoginAccountSecretKeyLayout>;
+        using LoginRevokeKey          = ServiceKey<LoginRevokeKeyLayout>;
+        using LoginDeletionKey        = ServiceKey<LoginDeletionKeyLayout>;
 
         struct LoginStoreLogicInternal
         {
@@ -260,28 +260,28 @@ namespace sw
             [[nodiscard]] static bool computeTokenDigest( ILoginCrypto& crypto, const uint8 ( &arrSecret )[LoginConstant::kTokenSecretSize],
                                                           uint8 ( &outDigest )[LoginConstant::kDigestSize] )
             {
-                return crypto.computeKeyedHash( arrSecret, LoginConstant::kTokenSecretSize, reinterpret_cast<const uint8*>( kDigestLabel ),
-                                                static_cast<int32>( sizeof( kDigestLabel ) - 1 ), outDigest, LoginConstant::kDigestSize );
+                return crypto.tryComputeKeyedHash( arrSecret, LoginConstant::kTokenSecretSize, reinterpret_cast<const uint8*>( kDigestLabel ),
+                                                   static_cast<int32>( sizeof( kDigestLabel ) - 1 ), outDigest, LoginConstant::kDigestSize );
             }
 
             [[nodiscard]] static bool computeGuestDigestHex( ILoginCrypto& crypto, const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], string& outHex )
             {
                 uint8 arrDigest[LoginConstant::kDigestSize];
-                if ( crypto.computeKeyedHash( arrDeviceSecret, LoginConstant::kDeviceSecretSize, reinterpret_cast<const uint8*>( kGuestLabel ),
-                                              static_cast<int32>( sizeof( kGuestLabel ) - 1 ), arrDigest, LoginConstant::kDigestSize ) == false )
+                if ( crypto.tryComputeKeyedHash( arrDeviceSecret, LoginConstant::kDeviceSecretSize, reinterpret_cast<const uint8*>( kGuestLabel ),
+                                                 static_cast<int32>( sizeof( kGuestLabel ) - 1 ), arrDigest, LoginConstant::kDigestSize ) == false )
                     return false;
                 outHex = HexUtil::encodeBytes( arrDigest, static_cast<size_t>( LoginConstant::kDigestSize ) );
                 return true;
             }
 
             /** @brief 외부 주체의 다이제스트를 계산합니다. 키는 주체 문자열이고 정보는 라벨 뒤에 제공자 이름을 붙인 것이므로, 제공자가 다르면 같은 주체 문자열도 다른 다이제스트가 나옵니다. */
-            [[nodiscard]] static bool computeSubjectDigestHex( ILoginCrypto& crypto, string_view provider, string_view subject, string& outHex )
+            [[nodiscard]] static bool tryComputeSubjectDigestHex( ILoginCrypto& crypto, string_view provider, string_view subject, string& outHex )
             {
                 StringBuilder<constant::buffer::kMax128> info;
                 info.appendFormat( "%#%#", kSubjectLabel, provider );
                 uint8 arrDigest[LoginConstant::kDigestSize];
-                if ( crypto.computeKeyedHash( reinterpret_cast<const uint8*>( subject.data() ), static_cast<int32>( subject.size() ), reinterpret_cast<const uint8*>( info.c_str() ),
-                                              static_cast<int32>( info.size() ), arrDigest, LoginConstant::kDigestSize ) == false )
+                if ( crypto.tryComputeKeyedHash( reinterpret_cast<const uint8*>( subject.data() ), static_cast<int32>( subject.size() ), reinterpret_cast<const uint8*>( info.c_str() ),
+                                                 static_cast<int32>( info.size() ), arrDigest, LoginConstant::kDigestSize ) == false )
                     return false;
                 outHex = HexUtil::encodeBytes( arrDigest, static_cast<size_t>( LoginConstant::kDigestSize ) );
                 return true;
@@ -304,7 +304,7 @@ namespace sw
             [[nodiscard]] static expected<ExternalIdentityKey, uint16> makeExternalKey( ILoginCrypto& crypto, string_view provider, string_view subject )
             {
                 string digestHex;
-                if ( computeSubjectDigestHex( crypto, provider, subject, digestHex ) == false )
+                if ( tryComputeSubjectDigestHex( crypto, provider, subject, digestHex ) == false )
                     return unexpected( OnlineError::kUnavailable );
                 optional<LoginExternalKey> key = LoginExternalKey::tryMake( provider, digestHex );
                 if ( key.has_value() == false )
@@ -376,7 +376,7 @@ namespace sw
             }
 
             /** @brief 0이 아닌 64비트 난수를 반환합니다. 0은 "없음" 을 뜻하기 때문입니다. */
-            [[nodiscard]] static bool makeNonZeroID( ILoginCrypto& crypto, uint64& outID )
+            [[nodiscard]] static bool tryMakeNonZeroID( ILoginCrypto& crypto, uint64& outID )
             {
                 for ( int32 attempt = 0; attempt < 4; ++attempt )
                 {
@@ -513,12 +513,12 @@ namespace sw
                                                       ServiceBackfillPage& outPage ) override
             {
                 vector<uint64>          listAccountID;
-                const ServiceRecordPage page = Ledger::readDeletedAccounts( connection, cursor, maxCount, listAccountID );
+                const ServiceRecordPage page = LedgerStore::readDeletedAccounts( connection, cursor, maxCount, listAccountID );
                 if ( page.isOk() == false )
                     return page._result;
                 for ( const uint64 accountID : listAccountID )
                 {
-                    const ServiceStoreResult called = _pHook->accountDeletionHook( connection, accountID, _now );
+                    const ServiceStoreResult called = _pHook->onAccountDeleted( connection, accountID, _now );
                     if ( called != ServiceStoreResult::Ok )
                         return called;
                 }
@@ -587,13 +587,13 @@ namespace sw
         profile._displayName = credential._loginName;
         return ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.Register", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
         {
-            if ( Internal::makeNonZeroID( _crypto, account._accountID ) == false )
+            if ( Internal::tryMakeNonZeroID( _crypto, account._accountID ) == false )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             ServiceTransaction transaction;
             transaction.put( Internal::getAccountTable(), nameKey, account, ServiceRecord::kAbsentVersion );
             transaction.put( Internal::getAccountIDTable(), LoginAccountKey{ account._accountID }.view(), profile, ServiceRecord::kAbsentVersion );
-            Ledger::requireNoTombstone( account._accountID, transaction ); // 지운 계정의 id 는 다시 쓰지 않는다 — 겹치면 아래 Conflict 로 새 id 를 뽑는다
-            ServiceCommitResponse    info;
+            LedgerStore::requireNoTombstone( account._accountID, transaction ); // 지운 계정의 id 는 다시 쓰지 않는다 — 겹치면 아래 Conflict 로 새 id 를 뽑는다
+            ServiceCommitResult      info;
             const ServiceStoreResult result = ServiceCommitRunner::commitOnce( attempt, transaction, &info );
             if ( result == ServiceStoreResult::Conflict && info._conflictIndex == 0 )
                 return LoginResult::NameTaken;
@@ -756,7 +756,7 @@ namespace sw
             const bool              bCreate   = linkRead == ServiceStoreResult::NotFound;
             if ( bCreate )
             {
-                if ( Internal::makeNonZeroID( _crypto, accountID ) == false )
+                if ( Internal::tryMakeNonZeroID( _crypto, accountID ) == false )
                     return LoginServiceResult::fail( OnlineError::kUnavailable );
                 transaction.put( table, identity._key, accountID, ServiceRecord::kAbsentVersion );
                 if ( identity._bGuest )
@@ -772,7 +772,7 @@ namespace sw
                                      LoginExternalSubjectRecord{ string( identity._digestHex ), {} }, ServiceRecord::kAbsentVersion );
                 }
                 transaction.put( Internal::getAccountIDTable(), LoginAccountKey{ accountID }.view(), profile, ServiceRecord::kAbsentVersion );
-                Ledger::requireNoTombstone( accountID, transaction ); // 지운 계정의 id 는 다시 쓰지 않는다
+                LedgerStore::requireNoTombstone( accountID, transaction ); // 지운 계정의 id 는 다시 쓰지 않는다
             }
             else
             {
@@ -990,7 +990,7 @@ namespace sw
             transaction.put( Internal::getAccountIDTable(), LoginAccountKey{ identity._accountID }.view(), profile, profileVersion );
             ServiceAuditLog::stageEntry( transaction, Internal::makeAuditEntry( identity._accountID, "account.link.credential", now ), identity._accountID,
                                          profileVersion );
-            ServiceCommitResponse    info;
+            ServiceCommitResult      info;
             const ServiceStoreResult commitResult = ServiceCommitRunner::commitOnce( attempt, transaction, &info );
             if ( commitResult == ServiceStoreResult::Conflict && info._conflictIndex == 0 )
                 return LoginResult::AlreadyLinked; // 이름이 다른 계정의 것이므로 합치지 않는다
@@ -1010,7 +1010,7 @@ namespace sw
         if ( Internal::isValidExternalInput( provider, subject ) == false )
             return ServiceStoreResult::Ok; // 이런 제공자 · 주체로는 연동할 수 없다
         string digestHex;
-        if ( Internal::computeSubjectDigestHex( crypto, provider, subject, digestHex ) == false )
+        if ( Internal::tryComputeSubjectDigestHex( crypto, provider, subject, digestHex ) == false )
             return ServiceStoreResult::Unavailable;
         ServiceRecord            raw;
         const ServiceStoreResult read = connection.readRecord( Internal::getAccountExternalTable(), LoginAccountExternalKey{ accountID, provider }.view(), raw );
@@ -1055,7 +1055,7 @@ namespace sw
             audit._after            = string( provider );
             ServiceAuditLog::stageEntry( transaction, audit, identity._accountID, profileVersion );
             Internal::stageLinkSecret( transaction, identity._accountID, provider, pSealedLinkSecret ); // 쓰기 번호가 뒤라서 위의 충돌 번호 판정(0 · 1)을 흔들지 않는다
-            ServiceCommitResponse    info;
+            ServiceCommitResult      info;
             const ServiceStoreResult commitResult = ServiceCommitRunner::commitOnce( attempt, transaction, &info );
             const bool               bTaken       = commitResult == ServiceStoreResult::Conflict && ( info._conflictIndex == 0 || info._conflictIndex == 1 );
             if ( bTaken )
@@ -1245,7 +1245,7 @@ namespace sw
         runAccountDeletionHook( now, maxCount, listAccountDeletionHook );
         // 지운 계정의 잔액을 소각한다. 이번 회차에 지운 계정과 지난 회차에 다 태우지 못한 계정을 함께 본다
         int32 burnedCount = 0;
-        (void)Ledger::burnDeletedAccounts( _connection, now.count(), maxCount, burnedCount ); // 저장소 문제면 소각 대기에 남아 다음 회차에 다시 본다
+        (void)LedgerStore::burnDeletedAccounts( _connection, now.count(), maxCount, burnedCount ); // 저장소 문제면 소각 대기에 남아 다음 회차에 다시 본다
         return deletedCount;
     }
 
@@ -1300,7 +1300,7 @@ namespace sw
             bool bDone = true;
             for ( const AccountDeletionHookEntry& entry : listAccountDeletionHook )
             {
-                const ServiceStoreResult result = entry._pHook->accountDeletionHook( _connection, accountID, now );
+                const ServiceStoreResult result = entry._pHook->onAccountDeleted( _connection, accountID, now );
                 if ( result == ServiceStoreResult::Unavailable )
                     return false; // 저장소가 아프다 — 다음 회차에 처음부터 다시 본다(훅은 멱등)
                 bDone = bDone && result == ServiceStoreResult::Ok;
@@ -1368,7 +1368,7 @@ namespace sw
             transaction.erase( Internal::getSessionTable(), LoginSessionKey{ sessionID }.view() );
         }
         // 원장 묘비와 소각 대기를 계정 지우기와 한 트랜잭션에 넣는다 — 탈퇴가 그사이 취소돼 이 커밋이 지면 잔액도 그대로다(Nakama DeleteAccount 의 지갑 · user_tombstone)
-        Ledger::stageAccountDeletion( accountID, now.count(), transaction );
+        LedgerStore::stageAccountDeletion( accountID, now.count(), transaction );
         transaction.put( Internal::getDeletionHookTable(), accountKey ); // 키트 훅은 커밋 뒤 대기열로 돈다(`runAccountDeletionHook`)
         ServiceAuditEntry audit = Internal::makeAuditEntry( accountID, "account.delete", now );
         audit._instigator       = ServiceAuditLog::kSystemInstigator;
@@ -1473,9 +1473,9 @@ namespace sw
     LoginServiceResult LoginStoreLogic::evaluateSanction( uint64 accountID, UnixMilliseconds now, LoginGrant& outGrant )
     {
         ServiceSanctionState state;
-        if ( ServiceSanction::readState( _connection, accountID, state ) != ServiceStoreResult::Ok )
+        if ( ServiceSanctionStore::readState( _connection, accountID, state ) != ServiceStoreResult::Ok )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
-        const UnixMilliseconds blockedUntil = ServiceSanction::getLoginBlockedUntil( state, now, _settings._serverScope );
+        const UnixMilliseconds blockedUntil = ServiceSanctionStore::getLoginBlockedUntil( state, now, _settings._serverScope );
         if ( blockedUntil == UnixMilliseconds{} )
             return LoginResult::Ok;
         _result._suspendedAccountID  = accountID;
@@ -1489,12 +1489,12 @@ namespace sw
     {
         outListSanction.clear();
         ServiceSanctionState state;
-        if ( ServiceSanction::readState( _connection, accountID, state ) != ServiceStoreResult::Ok )
+        if ( ServiceSanctionStore::readState( _connection, accountID, state ) != ServiceStoreResult::Ok )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
         for ( int32 index = 0; index < static_cast<int32>( ServiceSanctionKind::Count ); ++index )
         {
             const ServiceSanctionKind kind = static_cast<ServiceSanctionKind>( index );
-            if ( ServiceSanction::isActive( state, kind, now ) )
+            if ( ServiceSanctionStore::isActive( state, kind, now ) )
                 outListSanction.push_back( AccountSanctionView{ state._reasonCode, state._arrUntil[kind], state._arrAppealCount[kind], kind } );
         }
         return LoginResult::Ok;
@@ -1507,9 +1507,9 @@ namespace sw
         return ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.SubmitAppeal", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
         {
             ServiceSanctionState state;
-            if ( ServiceSanction::readState( attempt, accountID, state ) != ServiceStoreResult::Ok )
+            if ( ServiceSanctionStore::readState( attempt, accountID, state ) != ServiceStoreResult::Ok )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
-            if ( ServiceSanction::isActive( state, kind, now ) == false )
+            if ( ServiceSanctionStore::isActive( state, kind, now ) == false )
                 return LoginServiceResult{ LoginResult::NotSanctioned };
             if ( state._arrAppealCount[kind] >= _settings._maxAppealCount )
                 return LoginServiceResult{ LoginResult::AppealLimitReached };
@@ -1523,7 +1523,7 @@ namespace sw
             report._created    = now;
             report._listLine.push_back( ServiceReportLine{ string{}, string( text ), accountID, now } );
             ServiceTransaction transaction;
-            ServiceSanction::stageWrite( transaction, accountID, state ); // 읽은 판이 조건이라 겹쳐 낸 신청이 횟수를 넘지 못한다
+            ServiceSanctionStore::stageWrite( transaction, accountID, state ); // 읽은 판이 조건이라 겹쳐 낸 신청이 횟수를 넘지 못한다
             // 키는 {낸 시각, 계정, 고유 값} 이다. 센 횟수를 실어야 같은 밀리초의 다음 신청이 앞 신청의 키와 겹치지 않는다
             const uint64 uniqueID = ( static_cast<uint64>( kind ) << 32 ) | static_cast<uint64>( state._arrAppealCount[kind] );
             if ( ServiceReportStore::stageOpen( transaction, report, uniqueID ) == false )
@@ -1566,7 +1566,7 @@ namespace sw
             }
         }
 
-        const bool bIDMade = Internal::makeNonZeroID( _crypto, outToken._sessionID );
+        const bool bIDMade = Internal::tryMakeNonZeroID( _crypto, outToken._sessionID );
         if ( bIDMade == false || _crypto.fillRandom( outToken._secret.reveal(), LoginConstant::kTokenSecretSize ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
         Internal::SessionRecord session;

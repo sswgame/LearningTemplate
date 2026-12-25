@@ -7,7 +7,7 @@
 
 namespace sw
 {
-    SW_ITEM_FRAGMENT( HandCraft, HandCraftFragment );
+    SW_GAME_ITEM_FRAGMENT( HandCraft, HandCraftFragment );
 
     const hashed_string& HandCraftFragment::findRecipe( HandCraftQuality quality ) const
     {

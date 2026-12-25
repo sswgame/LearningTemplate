@@ -27,9 +27,9 @@ namespace sw::editor
 
             /** @brief @p pScopeRoot 아래에서 @p pRoot 의 줄기(자손 · 조상)가 아닌 오브젝트를 숨깁니다. */
             static void hideObjectsOutsideIsolation( GameObjectManager& manager, const GameObject* pScopeRoot, const GameObject* pRoot,
-                                                     vector<PrefabIsolationHiddenObject>& outHidden )
+                                                     vector<PrefabIsolationHiddenObject>& outListHidden )
             {
-                outHidden.clear();
+                outListHidden.clear();
                 if ( pScopeRoot == nullptr )
                     return;
 
@@ -47,7 +47,7 @@ namespace sw::editor
                     PrefabIsolationHiddenObject entry{};
                     entry._objectID   = pObject->getObjectID();
                     entry._bWasActive = pObject->isActiveSelf() ? SW_TRUE : SW_FALSE;
-                    outHidden.push_back( entry );
+                    outListHidden.push_back( entry );
                     pObject->setActive( false );
                 }
             }

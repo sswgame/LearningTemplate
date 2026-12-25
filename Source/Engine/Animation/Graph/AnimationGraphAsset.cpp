@@ -51,7 +51,7 @@ namespace sw
             }
 
             /** @brief 목록 원소 @p list 의 줄 @p element 가 @p tag 인지 봅니다. 아니면 @p context 에 오류를 적고 false 입니다. */
-            [[nodiscard]] static bool isTag( const XMLNode& element, string_view tag, const XMLNode& list, ValidationContext& context )
+            [[nodiscard]] static bool validateChildTags( const XMLNode& element, string_view tag, const XMLNode& list, ValidationContext& context )
             {
                 if ( hashed_string::matchesWrittenName( element.getName(), tag ) )
                     return true;
@@ -94,7 +94,7 @@ namespace sw
         SW_DATA_INHERITANCE_SCHEMA( AnimationGraphAsset, &AnimationGraphAssetInternal::makeInheritanceSchema ); // 팩 쿠커가 루트 이름으로 찾는다
     } // namespace
 
-    bool AnimationGraphLink::isConditionMet( float32 parameterValue ) const
+    bool AnimationStateTransition::isConditionMet( float32 parameterValue ) const
     {
         switch ( _condition )
         {
@@ -121,7 +121,7 @@ namespace sw
         return parseText( text, path, AssetComposeContext::forSchema( &AnimationGraphAssetInternal::makeInheritanceSchema ).withAsset( assetID ) );
     }
 
-    bool AnimationGraphAsset::loadFromDiskFile( const DiskPath& diskPath )
+    bool AnimationGraphAsset::loadFromFile( const DiskPath& diskPath )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         if ( diskPath.empty() )
@@ -212,8 +212,8 @@ namespace sw
         const XMLNode                samplesXML = XMLFields::findFieldChild( blendSpaceXML, params, params._listSample );
         for ( const XMLNode sampleXML : samplesXML.children() )
         {
-            auto [sample, bSampleRead] = Internal::isTag( sampleXML, rowTag, samplesXML, context ) ? Internal::readElement<AnimationGraphSampleParams>( sampleXML, context )
-                                                                                                   : PropertyReadResult<AnimationGraphSampleParams>{};
+            auto [sample, bSampleRead] = Internal::validateChildTags( sampleXML, rowTag, samplesXML, context ) ? Internal::readElement<AnimationGraphSampleParams>( sampleXML, context )
+                                                                                                               : PropertyReadResult<AnimationGraphSampleParams>{};
             if ( bSampleRead == false )
             {
                 bValid = false;
@@ -280,7 +280,7 @@ namespace sw
         const XMLNode inputsXML = XMLFields::findFieldChild( poseNodeXML, def, def._listInput );
         for ( const XMLNode input : inputsXML.children() )
         {
-            if ( Internal::isTag( input, kXMLItemTag, inputsXML, context ) == false )
+            if ( Internal::validateChildTags( input, kXMLItemTag, inputsXML, context ) == false )
                 return false;
             def._listInput.push_back( hashed_string( string_view{ input.getText() } ) );
         }
@@ -289,7 +289,7 @@ namespace sw
         const XMLNode                sectionsXML = XMLFields::findFieldChild( poseNodeXML, def, def._listSection );
         for ( const XMLNode sectionXML : sectionsXML.children() )
         {
-            auto [section, bSectionRead] = Internal::isTag( sectionXML, rowTag, sectionsXML, context )
+            auto [section, bSectionRead] = Internal::validateChildTags( sectionXML, rowTag, sectionsXML, context )
                                              ? Internal::readElement<AnimationMontageSection>( sectionXML, context )
                                              : PropertyReadResult<AnimationMontageSection>{};
             if ( bSectionRead == false )
@@ -316,7 +316,7 @@ namespace sw
         // 진입 대조는 노드가 다 읽힌 뒤에만 한다(깨진 노드를 가리키면 같은 원인이 두 번 나온다).
         const bool bNodesValid = loadNodes( root, context );
         bValid                 = bNodesValid && ( validateEntryNode( context ) && bValid );
-        bValid                 = parseLinks( root, context ) && bValid;
+        bValid                 = readTransitions( root, context ) && bValid;
         bValid                 = parseComments( root, context ) && bValid;
         if ( parseLayers( root, context ) == false )
             bValid = false;
@@ -337,8 +337,8 @@ namespace sw
         const XMLNode                  parametersXML = XMLFields::findFieldChild( root, shape, shape._parameters );
         for ( const XMLNode parameterXML : parametersXML.children() )
         {
-            auto [params, bParamsRead] = Internal::isTag( parameterXML, rowTag, parametersXML, context ) ? Internal::readElement<AnimationGraphParameterParams>( parameterXML, context )
-                                                                                                         : PropertyReadResult<AnimationGraphParameterParams>{};
+            auto [params, bParamsRead] = Internal::validateChildTags( parameterXML, rowTag, parametersXML, context ) ? Internal::readElement<AnimationGraphParameterParams>( parameterXML, context )
+                                                                                                                     : PropertyReadResult<AnimationGraphParameterParams>{};
             if ( bParamsRead == false )
             {
                 bValid = false;
@@ -398,9 +398,9 @@ namespace sw
             context.addError( "AnimationGraphAsset.NodeIDRepeats", "node '%#' repeats id %#", _listNode[nodeIndex]._name.c_str(), _listNode[nodeIndex]._id );
             bValid = false;
         }
-        for ( const AnimationGraphLink& link : _listLink )
+        for ( const AnimationStateTransition& link : _listLink )
         {
-            if ( VectorUtil::findBy<&AnimationGraphLink::_id>( _listLink, link._id ) != &link )
+            if ( VectorUtil::findBy<&AnimationStateTransition::_id>( _listLink, link._id ) != &link )
             {
                 context.addError( "AnimationGraphAsset.LinkIDRepeats", "link id %# repeats", link._id );
                 bValid = false;
@@ -439,8 +439,8 @@ namespace sw
         const XMLNode                  nodesXML = XMLFields::findFieldChild( root, shape, shape._nodes );
         for ( const XMLNode nodeXML : nodesXML.children() )
         {
-            auto [params, bRead]         = Internal::isTag( nodeXML, rowTag, nodesXML, context ) ? Internal::readElement<AnimationGraphNodeParams>( nodeXML, context )
-                                                                                                 : PropertyReadResult<AnimationGraphNodeParams>{};
+            auto [params, bRead]         = Internal::validateChildTags( nodeXML, rowTag, nodesXML, context ) ? Internal::readElement<AnimationGraphNodeParams>( nodeXML, context )
+                                                                                                             : PropertyReadResult<AnimationGraphNodeParams>{};
             const bool bLoopModeAccepted = bRead && ( params._loopMode.has_value() == false || Internal::acceptLoopMode( *params._loopMode, params._name.c_str(), context ) );
             if ( bLoopModeAccepted == false )
             {
@@ -489,7 +489,7 @@ namespace sw
         return bValid;
     }
 
-    bool AnimationGraphAsset::parseLinks( const XMLNode& root, ValidationContext& context )
+    bool AnimationGraphAsset::readTransitions( const XMLNode& root, ValidationContext& context )
     {
         using Internal                        = AnimationGraphAssetInternal;
         bool                           bValid = true;
@@ -499,8 +499,8 @@ namespace sw
         const XMLNode                  linksXML = XMLFields::findFieldChild( root, shape, shape._links );
         for ( const XMLNode linkXML : linksXML.children() )
         {
-            auto [link, bParamsRead] = Internal::isTag( linkXML, rowTag, linksXML, context ) ? Internal::readElement<AnimationGraphLink, AnimationGraphLinkShape>( linkXML, context )
-                                                                                             : PropertyReadResult<AnimationGraphLink>{};
+            auto [link, bParamsRead] = Internal::validateChildTags( linkXML, rowTag, linksXML, context ) ? Internal::readElement<AnimationStateTransition, AnimationGraphLinkShape>( linkXML, context )
+                                                                                                         : PropertyReadResult<AnimationStateTransition>{};
             if ( bParamsRead == false )
             {
                 bValid = false;
@@ -552,8 +552,8 @@ namespace sw
         const XMLNode                  commentsXML = XMLFields::findFieldChild( root, shape, shape._comments );
         for ( const XMLNode commentXML : commentsXML.children() )
         {
-            auto [comment, bCommentRead] = Internal::isTag( commentXML, rowTag, commentsXML, context ) ? Internal::readElement<GraphCommentBox>( commentXML, context )
-                                                                                                       : PropertyReadResult<GraphCommentBox>{};
+            auto [comment, bCommentRead] = Internal::validateChildTags( commentXML, rowTag, commentsXML, context ) ? Internal::readElement<GraphCommentBox>( commentXML, context )
+                                                                                                                   : PropertyReadResult<GraphCommentBox>{};
             if ( bCommentRead == false )
             {
                 bValid = false;
@@ -586,7 +586,7 @@ namespace sw
         const XMLNode                  masksXML = XMLFields::findFieldChild( root, shape, shape._boneMasks );
         for ( const XMLNode maskXML : masksXML.children() )
         {
-            auto [params, bParamsRead] = Internal::isTag( maskXML, rowTag, masksXML, context )
+            auto [params, bParamsRead] = Internal::validateChildTags( maskXML, rowTag, masksXML, context )
                                            ? Internal::readElement<AnimationGraphBoneMaskParams>( maskXML, context )
                                            : PropertyReadResult<AnimationGraphBoneMaskParams>{};
             if ( bParamsRead == false )
@@ -615,7 +615,7 @@ namespace sw
             fixed_string<constant::buffer::kMax256> label;
             formatTruncated( label, "%# bone mask '%#'", context.getSourceLabel(), mask._name.c_str() );
             ValidationContext maskContext( label );
-            const bool        bLoaded = bFromFile ? mask.loadFromAsset( params._file.id() ) : mask.parseObject( maskXML, maskContext );
+            const bool        bLoaded = bFromFile ? mask.loadFromAsset( params._file.getAssetID() ) : mask.parseObject( maskXML, maskContext );
             if ( maskContext.report() == false || bLoaded == false )
             {
                 bValid = false;
@@ -636,8 +636,8 @@ namespace sw
         const XMLNode                  layersXML = XMLFields::findFieldChild( root, shape, shape._layers );
         for ( const XMLNode layerXML : layersXML.children() )
         {
-            auto [layer, bParamsRead] = Internal::isTag( layerXML, rowTag, layersXML, context ) ? Internal::readElement<AnimationGraphLayerDef>( layerXML, context )
-                                                                                                : PropertyReadResult<AnimationGraphLayerDef>{};
+            auto [layer, bParamsRead] = Internal::validateChildTags( layerXML, rowTag, layersXML, context ) ? Internal::readElement<AnimationGraphLayerDef>( layerXML, context )
+                                                                                                            : PropertyReadResult<AnimationGraphLayerDef>{};
             if ( bParamsRead == false )
             {
                 bValid = false;
@@ -776,7 +776,7 @@ namespace sw
         }
     }
 
-    void AnimationGraphAsset::writeLink( const XMLNode& linksXML, const AnimationGraphLink& link )
+    void AnimationGraphAsset::writeLink( const XMLNode& linksXML, const AnimationStateTransition& link )
     {
         const AnimationGraphRowShape  rows{};
         const AnimationGraphLinkShape linkShape{};
@@ -825,7 +825,7 @@ namespace sw
             writeNode( nodesXML, node );
         }
         const XMLNode linksXML = XMLFields::appendFieldChild( root, shape, shape._links );
-        for ( const AnimationGraphLink& link : _listLink )
+        for ( const AnimationStateTransition& link : _listLink )
         {
             writeLink( linksXML, link );
         }
@@ -871,9 +871,9 @@ namespace sw
         return findNodeByName( _entryNode );
     }
 
-    const AnimationGraphLink* AnimationGraphAsset::findFinishLink( uint32 fromNodeID ) const
+    const AnimationStateTransition* AnimationGraphAsset::findFinishTransition( uint32 fromNodeID ) const
     {
-        return VectorUtil::findIf( _listLink, [&]( const AnimationGraphLink& link )
+        return VectorUtil::findIf( _listLink, [&]( const AnimationStateTransition& link )
         { return link._fromNode == fromNodeID && link._condition == AnimationConditionKind::None; } );
     }
 

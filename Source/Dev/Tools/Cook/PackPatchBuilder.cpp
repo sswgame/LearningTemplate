@@ -180,7 +180,7 @@ namespace sw
                 }
                 if ( outPrevious.readFromBytes( previousBytes.data(), previousBytes.size(), params._previousRecordPath.str() ) == false )
                     return false;
-                if ( outPrevious._patching == PackPatching::None )
+                if ( outPrevious._patching == PackPatchKind::None )
                 {
                     SW_LOG_ERROR_ID( "PackPatchBuilder.PreviousBuildRecordSays", "Previous build record '%#' says patching none - a build that takes no patches has no content list to patch from", params._previousRecordPath.str() );
                     return false;
@@ -258,7 +258,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "PackPatchBuilder.PatchPackNoIndexDigest", "Patch pack '%#' has no index digest to sign", packPath.str() );
                         return false;
                     }
-                    if ( PackPatchManifest::sign( params._signer->getProvider(), params._signer->getPrivateKeyPem().reveal(), *writeResult._indexDigest, inoutManifest ) == false )
+                    if ( PackPatchManifest::sign( params._signer->getProvider(), params._signer->getPrivateKeyPEM().reveal(), *writeResult._indexDigest, inoutManifest ) == false )
                         return false;
                 }
                 bool bWritten = writeListFile( inoutManifest, manifestPath );
@@ -334,7 +334,7 @@ namespace sw
     bool PackPatchBuilder::writeNoPatchingRecord( const AbsolutePath& recordPath )
     {
         PackBuildRecord record;
-        record._patching = PackPatching::None;
+        record._patching = PackPatchKind::None;
         if ( PackPatchBuilderInternal::writeRecord( record, recordPath ) == false )
             return false;
         SW_LOG_INFO_ID( "PackPatchBuilder.PackBuildRecordBuild2", "Pack build record: this build takes no patches (patching none) -> %#", recordPath.str() );

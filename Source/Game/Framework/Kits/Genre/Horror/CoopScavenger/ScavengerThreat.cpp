@@ -23,7 +23,7 @@ namespace sw
         size_t                nearestStep = 0;
         const auto            consider    = [&]( const hashed_string& targetID )
         {
-            if ( facility.getGraph().findPath( _areaID, targetID, facility.getFlags(), listPath ) == false )
+            if ( facility.getGraph().tryGetPath( _areaID, targetID, facility.getFlags(), listPath ) == false )
                 return;
             if ( nearestStep != 0 && listPath.size() >= nearestStep )
                 return;

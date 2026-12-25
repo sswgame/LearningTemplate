@@ -47,7 +47,7 @@ namespace sw
     }
 
     // 타입 표
-    SW_ENGINE_SUBSYSTEM( ReflectionSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( ReflectionSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         const ReflectionSubsystem& reflection = scope.emplaceSubsystem<ReflectionSubsystem>( sw::make_unique<TypeRegistry>() );
         (void)scope.exposeMember( reflection, reflection.getTypeRegistry() ); // 새 범위 — 겹치지 않는다

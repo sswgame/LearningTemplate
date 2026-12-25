@@ -56,7 +56,7 @@ SW_TEST_CASE( LawPursuitTest, SendsReservesAndRecalls )
     SW_EXPECT_TRUE( pFirst->isActiveSelf() );
     SW_EXPECT_FALSE( pSecond->isActiveSelf() );
     SW_EXPECT_NEAR( 5.0f, pFirst->getPrimarySceneComponent()->getWorldPosition()._x, MathUtil::kLooseEpsilon );
-    SW_EXPECT_TRUE( pFirst->getComponent<StealthObserverComponent>()->getAwareness()._stage == AwarenessStage::Searching );
+    SW_EXPECT_TRUE( pFirst->getComponent<StealthObserverComponent>()->getAwareness()._stage == AwarenessLevel::Searching );
 
     pFirst->addTag( TargetFilter::getDeadTag() ); // 쓰러진 추적자 대신 예비가 나간다
     pPursuit->update( manager, 1, target, true );
@@ -86,7 +86,7 @@ SW_TEST_CASE( LawPursuitTest, DisabledObserverIsNoWitnessAndDoesNotChase )
     pObserver->chase( float3{ 3.0f, 0.0f, 0.0f } );
     LawWitnessComponent::collect( manager, listWitness );
     SW_EXPECT_TRUE( listWitness.empty() );
-    SW_EXPECT_TRUE( pObserver->getAwareness()._stage == AwarenessStage::Unaware );
+    SW_EXPECT_TRUE( pObserver->getAwareness()._stage == AwarenessLevel::Unaware );
 }
 
 SW_TEST_FILE_END()

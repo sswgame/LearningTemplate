@@ -44,13 +44,13 @@ namespace sw
          * @brief 경로의 intern 열쇠입니다(빈 참조면 빈 열쇠). 넣을 때(`assign`) 한 번 만들어 둔다 — 프레임마다 경로를 쓰는 곳(빛 쿠키 · 이미지 위젯)이
          *        글에서 다시 intern 하지 않게 한다(FNV · 샤드 잠금). 표시 철자는 경로 그대로다.
          */
-        [[nodiscard]] const hashed_string& key() const { return _key; }
+        [[nodiscard]] const hashed_string& getKey() const { return _key; }
         /** @brief 에셋 입구(`AssetIO`)에 넘길 id 입니다. */
-        [[nodiscard]] AssetID id() const { return AssetID{ _path }; }
+        [[nodiscard]] AssetID getAssetID() const { return AssetID{ _path }; }
         /** @brief 경로를 받는 함수(`string_view`)에 그대로 넘깁니다. 이 값은 이미 경로라 짐작하는 변환이 아니다. */
         operator string_view() const noexcept { return _path; } // NOLINT(misc-explicit-constructor)
         /** @brief 대상 종류입니다. */
-        [[nodiscard]] const AssetTypeDef& getTargetType() const { return *_pTargetType; }
+        [[nodiscard]] const AssetTypeDesc& getTargetType() const { return *_pTargetType; }
         /** @brief 대상의 정체성입니다. 빈 참조 · 내장 이름 · 색인에 없는 경로면 없음입니다. */
         [[nodiscard]] const optional<AssetGUID>& getGUID() const { return _guid; }
         /** @brief 저장 글입니다 — GUID 가 있으면 `guid:<32자>`, 없으면(내장 이름 · 색인에 없는 경로 · 빈 참조) 경로 글 그대로. */
@@ -85,9 +85,9 @@ namespace sw
 
         /**
          * @brief @p path 가 종류 @p type 의 에셋이면 true 입니다 — 내장 이름(철자 그대로), 실행 중 자원의 경로 규칙(렌더 텍스처), 합 종류의 구성 종류, 접미사(대소문자 무시), 접미사가 없는 카탈로그는 경로 규칙(`AssetPathRule`) 순으로 본다.
-         * @details 모두 없는 종류는 경로로 가를 수 없어 어떤 경로도 받지 않는다(`AssetRef<T>` 는 그런 대상을 컴파일에서 막는다 — `AssetTypeDef::canTellPath`).
+         * @details 모두 없는 종류는 경로로 가를 수 없어 어떤 경로도 받지 않는다(`AssetRef<T>` 는 그런 대상을 컴파일에서 막는다 — `AssetTypeDesc::canIdentifyPath`).
          */
-        [[nodiscard]] static bool isPathOfTarget( string_view path, const AssetTypeDef& type );
+        [[nodiscard]] static bool isPathOfTarget( string_view path, const AssetTypeDesc& type );
         /** @brief 값이 대상 종류의 내장 에셋 이름(`Cube`)이나 실행 중 자원의 경로(`rendertarget/…`)면 true 입니다. 파일이 아니므로 캐시 · 쿠킹 · 참조 검사가 파일로 찾지 않는다. */
         [[nodiscard]] bool isBuiltin() const;
 
@@ -99,7 +99,7 @@ namespace sw
         }
 
     protected:
-        explicit AssetRefBase( const AssetTypeDef& targetType )
+        explicit AssetRefBase( const AssetTypeDesc& targetType )
             : _path{}
             , _key{}
             , _guid{}
@@ -108,9 +108,9 @@ namespace sw
         }
 
     private:
-        string              _path;
-        hashed_string       _key;         ///< `_path` 의 intern 열쇠(`key`). `_path` 를 바꾸는 곳(`assign` · `clear`)이 함께 바꾼다
-        optional<AssetGUID> _guid;        ///< 대상의 정체성(저장 꼴). `_path` 를 바꾸는 곳이 함께 바꾼다
-        const AssetTypeDef* _pTargetType; ///< `T::kAssetType` 의 주소다. 이 값을 가진 코드의 이미지에 있으므로 값보다 오래 산다
+        string               _path;
+        hashed_string        _key;         ///< `_path` 의 intern 열쇠(`getKey`). `_path` 를 바꾸는 곳(`assign` · `clear`)이 함께 바꾼다
+        optional<AssetGUID>  _guid;        ///< 대상의 정체성(저장 꼴). `_path` 를 바꾸는 곳이 함께 바꾼다
+        const AssetTypeDesc* _pTargetType; ///< `T::kAssetType` 의 주소다. 이 값을 가진 코드의 이미지에 있으므로 값보다 오래 산다
     };
 } // namespace sw

@@ -13,7 +13,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Asset/AssetImportDigestUtil.h"
+#include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
@@ -23,7 +23,7 @@
 #include "Engine/Animation/AnimationSet.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Base/PathRemoval.h"
+#include "Engine/Base/PathRemovalKind.h"
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
@@ -89,7 +89,7 @@ namespace sw::editor
     AbsolutePath ImportedAssetStore::findDomainFolder( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath )
     {
         // 원본(`Content_Raw/<x>/models/<y>`)과 같은 콘텐츠 경로의 도메인 폴더(`Content/<x>`)다. 저장소는 결과 쪽에 있다.
-        const optional<AssetImportDigestUtil::SourceSite> site = AssetImportDigestUtil::findSourceSite( contentRoot, sourcePath, ModelImporter::kImportFolder );
+        const optional<AssetImportPipeline::AssetSourcePath> site = AssetImportPipeline::findSourcePath( contentRoot, sourcePath, ModelImporter::kImportFolder );
         return site.has_value() ? site->makeOutputDomainFolder() : AbsolutePath{};
     }
 
@@ -138,7 +138,7 @@ namespace sw::editor
         const AbsolutePath metaPath = AssetMeta::makePath( sourcePath );
         if ( assetID.empty() || FileUtil::isRegularFile( metaPath ) )
             return true;
-        return AssetMeta::saveBeside( sourcePath, AssetGUID::fromName( assetID ), listOverride );
+        return AssetMeta::saveSidecar( sourcePath, AssetGUID::fromName( assetID ), listOverride );
     }
 
     void ImportedAssetStore::collectReferences( string_view text, vector<string>& outListPath )
@@ -276,7 +276,7 @@ namespace sw::editor
                 listUnreferenced.push_back( stored );
             }
             vector<uint8> listRemoved;
-            removedCount += engine::removePaths( listUnreferenced, engine::PathRemoval::File, listRemoved );
+            removedCount += engine::removePaths( listUnreferenced, engine::PathRemovalKind::File, listRemoved );
             for ( size_t index = 0; index < listUnreferenced.size(); ++index )
             {
                 if ( listRemoved[index] == SW_TRUE )

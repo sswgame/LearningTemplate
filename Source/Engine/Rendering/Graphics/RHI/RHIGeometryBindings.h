@@ -59,7 +59,7 @@ namespace sw
         /** @brief 정점 슬롯 @p slot 의 그림자를 @p binding · @p pNative 로 맞추고, 네이티브에 새로 걸어야 하면 true 를 돌려줍니다. */
         [[nodiscard]] bool updateVertexSlot( uint32 slot, const RHIBufferBinding& binding, const void* pNative ) { return update( _arrVertexSlot[slot], binding, pNative ); }
         /** @brief 인덱스 버퍼의 그림자를 맞추고, 네이티브에 새로 걸어야 하면 true 를 돌려줍니다. */
-        [[nodiscard]] bool updateIndex( const RHIBufferBinding& binding, const void* pNative ) { return update( _index, binding, pNative ); }
+        [[nodiscard]] bool updateIndexBuffer( const RHIBufferBinding& binding, const void* pNative ) { return update( _index, binding, pNative ); }
 
     private:
         static bool update( Entry& entry, const RHIBufferBinding& binding, const void* pNative )
@@ -83,10 +83,10 @@ namespace sw
     struct SW_API RHIGeometryBindings
     {
         RHIBufferBinding _arrVertexSlot[constant::render::kVertexBufferSlotCount];
-        RHIBufferBinding _index{ makeEmptyIndex() };
+        RHIBufferBinding _index{ makeEmptyIndexBinding() };
 
         /** @brief 비운 인덱스 바인딩입니다. 초기값 · 잘못된 폭 · 버퍼 제거가 같은 값을 쓴다(셋이 따로 적혀 있었다). */
-        static RHIBufferBinding makeEmptyIndex() { return RHIBufferBinding{ nullptr, sizeof( uint32 ), 0, 0 }; }
+        static RHIBufferBinding makeEmptyIndexBinding() { return RHIBufferBinding{ nullptr, sizeof( uint32 ), 0, 0 }; }
 
         /** @brief 정점 슬롯에 겁니다. 범위 밖 슬롯은 오류를 남기고 무시합니다. */
         void setVertexBuffer( uint32 slot, RHIBufferHandle buffer, uint32 stride, uint32 offset );

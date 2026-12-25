@@ -59,7 +59,7 @@ namespace sw
         WidgetID            getHoveredWidget() const { return _hoverPath.getLeaf(); }
         const UIWidgetPath& getHoverPath() const { return _hoverPath; }
         /** @brief 호버 경로가 속한 트리입니다(없으면 nullptr). */
-        const WidgetTree* getHoverTree() const { return _pHoverTree; }
+        const WidgetTree* findHoverTree() const { return _pHoverTree; }
 
     private:
         /** @brief 호버 경로를 @p newPath(@p pTree 안)로 바꾸며 Leave 와 Enter 를 알립니다. */

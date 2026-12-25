@@ -46,10 +46,10 @@ namespace sw
         /** @brief 재료를 써서 @p meal 을 요리해 둡니다(앞 요리는 버린다). 재료가 없거나 모자라면 false 이고 그대로입니다. */
         [[nodiscard]] bool cook( const BeastHuntMealDef& meal );
         /**
-         * @brief 마친 사냥 하나를 반영합니다. 이겼으면 전리품 @p haul 과 계절 채집을 창고에 넣고, 쓴 식사의 남은 시간 @p mealTimeLeft 를 적습니다.
+         * @brief 마친 사냥 하나를 반영합니다. 이겼으면 전리품 @p listHaul 과 계절 채집을 창고에 넣고, 쓴 식사의 남은 시간 @p mealTimeLeft 를 적습니다.
          * @param seed 계절 채집을 굴리는 씨앗입니다.
          */
-        void settleHunt( const BeastHuntCatalog& catalog, const LootCatalog& loot, const BeastHuntMealDef& meal, Duration mealTimeLeft, const vector<hashed_string>& haul,
+        void settleHunt( const BeastHuntCatalog& catalog, const LootCatalog& loot, const BeastHuntMealDef& meal, Duration mealTimeLeft, const vector<hashed_string>& listHaul,
                          bool bWon, uint32 seed );
 
         const ItemStackList& getPantry() const { return _pantry; }

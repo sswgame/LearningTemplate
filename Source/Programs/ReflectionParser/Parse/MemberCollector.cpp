@@ -123,7 +123,7 @@ namespace sw
             vector<string> listUnknownToken; // 그 열거형의 헤더를 수집할 때 알립니다. 여기서 다시 알리지 않습니다
             sw::AnnotationLookup::apply( spelling, annotated, listUnknownToken );
             result->_bIsBitFlag      = annotated._bIsBitFlag;
-            result->_countEnumerator = CursorReader::resolveCountEnumerator( TypeSpelling::scopeLeaf( annotated._countEnumerator ), result->_listEnumerator, annotated._bIsBitFlag != SW_FALSE );
+            result->_countEnumerator = CursorReader::resolveCountEnumerator( TypeSpelling::getScopeLeaf( annotated._countEnumerator ), result->_listEnumerator, annotated._bIsBitFlag != SW_FALSE );
             return result;
         }
 
@@ -362,7 +362,7 @@ namespace sw
                 const size_t      openAngle  = written.find( '<' );
                 const size_t      closeAngle = written.rfind( '>' );
                 const bool        bHasAngles = openAngle != string_view::npos && closeAngle != string_view::npos;
-                if ( bHasAngles && TypeSpelling::scopeLeaf( StringUtil::trim( written.substr( 0, openAngle ) ) ) == "optional" )
+                if ( bHasAngles && TypeSpelling::getScopeLeaf( StringUtil::trim( written.substr( 0, openAngle ) ) ) == "optional" )
                     method._optionalValueTypeName = session._typeNameMap.normalize( string( written.substr( openAngle + 1, closeAngle - openAngle - 1 ) ) );
                 else
                     method._optionalValueTypeName = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( valueType ) ) );
@@ -1067,13 +1067,13 @@ namespace sw
         if ( VectorUtil::contains( listBaseType, fqn ) )
             return true;
 
-        unordered_map<string, bool>& mapFqnToDerives = s_mapListToDerives[&listBaseType];
-        const auto                   cacheIt         = mapFqnToDerives.find( fqn );
-        if ( cacheIt != mapFqnToDerives.end() )
+        unordered_map<string, bool>& mapFqnToDerive = s_mapListToDerives[&listBaseType];
+        const auto                   cacheIt        = mapFqnToDerive.find( fqn );
+        if ( cacheIt != mapFqnToDerive.end() )
             return cacheIt->second;
 
         // 캐시 미스. 순환 참조를 막으려고 먼저 false 로 넣는다
-        mapFqnToDerives[fqn] = false;
+        mapFqnToDerive[fqn] = false;
 
         bool bDerives = false;
         for ( const CXCursor baseDecl : CursorReader::collectBaseDeclarations( cursor ) )

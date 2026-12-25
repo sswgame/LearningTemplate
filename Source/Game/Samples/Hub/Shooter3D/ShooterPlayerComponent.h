@@ -68,9 +68,9 @@ namespace sw
      *          SwitchWeapon). 사람(플레이어 조종자가 입력 맵 `data/shooter.input.xml` 에서 만든다)이든 자동 플레이 AI(`ShooterAutoAimControllerComponent`)든 같다.
      *          걷기와 점프는 몸 이동(`ShooterBodyMovementComponent`, 적과 같은 코드)이 한다. 막는 상자와 적 위치는 디렉터가 `PrePhysics` 에서 기록한 것을 읽기만 한다.
      *
-     *          몸: 플레이가 시작되면 몸 프리팹(`_bodyPrefab`, 스킨드 메시, 애니메이터, 외형, `ShooterAvatarComponent`)을 스폰한다. 몸이 이 컴포넌트의
+     *          몸: 플레이가 시작되면 몸 프리팹(`_bodyPrefab`, 스킨드 메시, 애니메이터, 외형, `ShooterViewComponent`)을 스폰한다. 몸이 이 컴포넌트의
      *          상태(발, 요, 속도, 사격, 맞음, 쓰러짐, 무기)를 읽어 스스로 움직이고, 무기는 외형의 MainHand 슬롯 아이템(무기 표의 `item`)이 된다.
-     *          시점 카메라의 프리셋이 1인칭(`CameraPresetMode::FirstPerson`)이면 몸의 머리 · 머리 장비 · 몸 무기만 숨기고(`ShooterAvatarComponent::setFirstPerson`)
+     *          시점 카메라의 프리셋이 1인칭(`CameraPresetMode::FirstPerson`)이면 몸의 머리 · 머리 장비 · 몸 무기만 숨기고(`ShooterViewComponent::setFirstPerson`)
      *          손에 든 총과 조준선을 보이며, 아니면 반대로 한다. 눈높이는 몸 소켓
      *          `Eyes` 의 바인드 포즈 높이에 체형의 다리 길이가 몸을 올린 높이(몸 리그 `rest_leg_lift`)를 더한 값이다(없으면 `_eyeHeight`) — 1인칭 카메라가
      *          머리를 따른다(언리얼 트루 1인칭 · 스카이림 종족 키). 애니메이션 머리 흔들림은 섞지 않아 조준 원점이 흔들리지 않는다.
@@ -171,7 +171,7 @@ namespace sw
         void stepNetCommand( GameObjectManager& manager, const ControlIntent& intent, StepSeconds commandStep, uint32 commandTick );
         /** @brief 난입 예고 소리를 냅니다(틱 뒤에 재생). */
         void announceInvasion();
-        /** @brief 이 플레이어의 몸 프리팹을 하나 세웁니다(게임 스레드, 틱 밖) — 자기 몸과 남의 모습이 같은 몸이다. 프리팹에 `ShooterAvatarComponent` 가 없으면 오류를 남기고 빈 핸들입니다. */
+        /** @brief 이 플레이어의 몸 프리팹을 하나 세웁니다(게임 스레드, 틱 밖) — 자기 몸과 남의 모습이 같은 몸이다. 프리팹에 `ShooterViewComponent` 가 없으면 오류를 남기고 빈 핸들입니다. */
         GameObjectHandle spawnBodyObject( GameObjectManager& manager, const utf8* pName ) const;
         /** @brief `spawnBodyObject` 로 세운 몸을 외형 부품까지 지웁니다. 이미 없으면 아무 일도 없습니다. */
         static void destroyBodyObject( GameObjectManager& manager, GameObjectHandle body );
@@ -186,8 +186,8 @@ namespace sw
         /** @brief 수리 보상입니다. 체력을 채웁니다(틱이 끝난 뒤 게임 스레드에서 부릅니다). */
         void restoreHealth( float32 amount );
         /** @brief 치트 `cheat.shooter.god` 입니다. 켜면 피해를 받지 않습니다(`HealthStateMachine::setDamageImmune`, 판을 다시 시작해도 남는다). */
-        void setDamageImmune( bool bImmune ) { _healthMachine.setDamageImmune( bImmune ); }
-        bool isDamageImmune() const { return _healthMachine.isDamageImmune(); }
+        void setDamageImmune( bool bImmune ) { _healthStateMachine.setDamageImmune( bImmune ); }
+        bool isDamageImmune() const { return _healthStateMachine.isDamageImmune(); }
         /**
          * @brief 지금 무기에 탄 @p projectileID 를 장전합니다(치트 `cheat.shooter.projectile`, 시나리오). 빈 id 는 그 무기의 기본 탄입니다.
          * @return 탄 카탈로그에 없거나 무기가 받지 않는 탄이면 오류를 남기고 false 이며 장전은 그대로입니다.
@@ -229,10 +229,10 @@ namespace sw
         AbsolutePosition getFeetPosition() const;
         /** @brief 그릴 발 자리입니다 — 시뮬레이션 자리에 예측 보정을 녹이는 오프셋을 더한 것(몸 · 카메라). 판정(사격 · 감독)은 `getFeetPosition` 입니다. */
         AbsolutePosition getDisplayFeetPosition() const;
-        float32          getHealth() const { return _healthMachine.getHealth(); }
+        float32          getHealth() const { return _healthStateMachine.getHealth(); }
         float32          getMaxHealth() const { return _maxHealth; }
         FUNCTION( Watch = "Shooter.PlayerAlive", Tooltip = "1 while the first shooter player is alive" )
-        bool               isAlive() const { return _healthMachine.isAlive(); }
+        bool               isAlive() const { return _healthStateMachine.isAlive(); }
         const WeaponState& getCurrentWeapon() const { return _arrWeapon[_weaponIndex]; }
         /** @brief 지금 무기에 장전한 탄의 한 알 피해입니다(무기 · 탄 · 수정자 조합의 결과). */
         FUNCTION( Watch = "Shooter.ShotDamage", Tooltip = "Damage of one pellet of the projectile loaded in the first shooter player's weapon" )
@@ -294,7 +294,7 @@ namespace sw
 
         /**
          * @brief 이번 틱에 쏜 광선 하나입니다. 틱 안에서는 막는 상자 · 바닥까지의 거리만 재고, 적 판정(물리 질의)은 틱이 끝난 뒤 게임 스레드에서 합니다.
-         * @details 물리 씬은 한 스레드에서만 다룬다(`CharacterRayHit`). 같은 방아쇠의 광선(산탄)은 같은 `_volley` 라 소리 · 맞음 수를 한 번만 낸다.
+         * @details 물리 씬은 한 스레드에서만 다룬다(`CharacterHitResult`). 같은 방아쇠의 광선(산탄)은 같은 `_volley` 라 소리 · 맞음 수를 한 번만 낸다.
          */
         struct PendingShot
         {
@@ -398,7 +398,7 @@ namespace sw
         void raiseMarker( int32 kind );
         /**
          * @brief 쌓인 광선을 적의 히트박스(래그돌 바디, 레이어 `_hitboxLayer`)에 물리 질의로 쏘고, 맞은 적에 맞음을 보내며 탄도선 · 탄착 · 소리를 쌓습니다(게임 스레드).
-         * @details 질의 거리는 막는 상자까지라 엄폐물 뒤의 적은 맞지 않는다. 피해 배율은 맞은 바디의 히트 존(머리 ×2 등)이 정한다(`CharacterRayHit::makeHitInfo`).
+         * @details 질의 거리는 막는 상자까지라 엄폐물 뒤의 적은 맞지 않는다. 피해 배율은 맞은 바디의 히트 존(머리 ×2 등)이 정한다(`CharacterHitResult::makeHitInfo`).
          */
         void resolveShots( GameObjectManager& manager );
         /** @brief 판정이 끝난 발 @p record 를 킬캠에 남기고, 볼 만한 처치면 바로 재생합니다(`isKillcamWorthy`, 게임 스레드). */
@@ -413,7 +413,7 @@ namespace sw
          * @brief 총구의 월드 위치를 찾습니다. 1인칭이면 손에 든 총(무기 외형 소켓 에셋의 `Muzzle`), 아니면 몸 외형의 `MainHand.Muzzle` 입니다.
          * @return 소켓 · 외형 데이터가 없으면 무엇이 빠졌는지 오류를 남기고 false 입니다 — 다른 자리로 대신하지 않는다(탄도선 · 섬광을 내지 않는다).
          */
-        [[nodiscard]] bool findMuzzlePosition( float3& outMuzzle );
+        [[nodiscard]] bool tryGetMuzzlePosition( float3& outMuzzle );
         /**
          * @brief 몸(남의 오브젝트)에서 읽는 값(눈높이 · 다리 올림 · 3인칭 총구)을 사본으로 받습니다. 틱 뒤(게임 스레드)에 매 프레임 부른다.
          * @details 몸의 리그 · 포즈 · 외형은 같은 틱 그룹에서 몸의 틱이 쓰므로 플레이어 틱(워커)에서 읽지 않는다 — 틱은 지난 프레임의 사본을 쓴다.
@@ -445,7 +445,7 @@ namespace sw
     private:
         PROPERTY( Category = "Player", DisplayName = "Spawn Position", Tooltip = "Feet position at the start and after being overrun", Units = m )
         float3 _spawnPosition{ 0.0f, 0.0f, -16.0f };
-        PROPERTY( Category = "Player", DisplayName = "Body Prefab", Tooltip = "Visible body (skeletal mesh, animator, appearance, ShooterAvatarComponent)" )
+        PROPERTY( Category = "Player", DisplayName = "Body Prefab", Tooltip = "Visible body (skeletal mesh, animator, appearance, ShooterViewComponent)" )
         AssetRef<PrefabAsset> _bodyPrefab;
         PROPERTY( Category = "Player", DisplayName = "Weapon IDs", Tooltip = "Weapon catalog id of each slot (keys Weapon1..Weapon3) - every id must be in *.weapons.xml" )
         vector<CatalogKey<WeaponDef>> _listWeaponID{};
@@ -534,7 +534,7 @@ namespace sw
         PROPERTY( RuntimeState )
         WeaponState _arrWeapon[kWeaponCount]{};
         PROPERTY( RuntimeState )
-        HealthStateMachine _healthMachine{};
+        HealthStateMachine _healthStateMachine{};
         PROPERTY( RuntimeState )
         WeaponHandling _handling{};
         PROPERTY( CustomState )

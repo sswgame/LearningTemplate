@@ -26,7 +26,7 @@ namespace sw
         }
     }
 
-    void LatticeDeform::buildIdentity( int32 countX, int32 countY, int32 countZ, vector<float3>& outListPoint )
+    void LatticeDeform::populateIdentity( int32 countX, int32 countY, int32 countZ, vector<float3>& outListPoint )
     {
         outListPoint.clear();
         outListPoint.reserve( static_cast<size_t>( countX ) * countY * countZ );

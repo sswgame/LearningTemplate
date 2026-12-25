@@ -110,7 +110,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, ReloadRoutesNameTheCacheAndImporter )
 /** @brief [BuiltinAssetTypesTest] 머티리얼 그래프의 입력(그래프 · 붙여 넣는 `.hlsli` · 팩 노드 선언)은 바뀌면 같은 재생성으로 다시 읽고, 손으로 쓴 `.hlsl` 은 감시 재생성이 없다(Ctrl+F8) */
 SW_TEST_CASE( BuiltinAssetTypesTest, MaterialGraphInputsRegenerateOnChange )
 {
-    const AssetSourceImporterFunc pfnRefresh = EditorAssetTypeRegistry::findReloadRoute( "game/x/materials/rock.matgraph.xml" )._pfnImportSource;
+    const AssetSourceImporterFunction pfnRefresh = EditorAssetTypeRegistry::findReloadRoute( "game/x/materials/rock.matgraph.xml" )._pfnImportSource;
     SW_REQUIRE_TRUE( pfnRefresh != nullptr );
     SW_EXPECT_TRUE( EditorAssetTypeRegistry::findReloadRoute( "game/x/shaders/custom/wave.hlsli" )._pfnImportSource == pfnRefresh );
     SW_EXPECT_TRUE( EditorAssetTypeRegistry::findReloadRoute( "game/x/materials/testbed.matnodes.xml" )._pfnImportSource == pfnRefresh );

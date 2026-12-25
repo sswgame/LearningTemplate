@@ -2,8 +2,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="Camera">
+	<gameObjects>
+		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,9,-7"
@@ -20,8 +20,8 @@
 					                 _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Director">
+		</node>
+		<node id="2" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
 					<ActionCombatGameModeComponent _localID="4983187070023613512" _componentName="ActionCombatGameModeComponent"
@@ -56,7 +56,7 @@
 							<ActionCombatRoomSpawnDef _monsterID="demo_boss" _position="1.6,0" />
 						</_listBossSpawn>
 					</ActionCombatGameModeComponent>
-					<ActionCombatAvatarComponent _localID="7311592208746153035" _componentName="ActionCombatAvatarComponent"
+					<ActionCombatViewComponent _localID="7311592208746153035" _componentName="ActionCombatViewComponent"
 					                             _bActive="true"
 					                             _moveAction="Move"
 					                             _attackAction="KitDemo.Attack"
@@ -68,8 +68,8 @@
 					                             _invulnerableColor="0.6,0.9,1,1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="PlayerView">
+		</node>
+		<node id="3" name="PlayerView">
 			<GameObject _schemaVersion="0" _name="PlayerView" _bActive="true">
 				<_listComponent>
 					<RuleHealthViewComponent _localID="10533126513480917205" />
@@ -79,16 +79,16 @@
 					                    _trailColor="0.95,0.8,0.25,1" _backgroundColor="0.08,0.08,0.1,0.8" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="TrainingDummy">
+		</node>
+		<node id="4" name="TrainingDummy">
 			<GameObject _schemaVersion="0" _name="TrainingDummy" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="6604851127330942217" _localPosition="4,0,2" />
 					<GameFeatureReceiverComponent _localID="2918430577164220931" _receiver="Combatant" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="Sun">
+		</node>
+		<node id="5" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
@@ -107,15 +107,15 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 룸 이벤트(문 잠김 · 방 비움 · 쓰러짐)를 HUD 와 카메라에 잇는다. -->
-		<entity id="6" name="RoomHUD">
+		<node id="6" name="RoomHUD">
 			<GameObject _schemaVersion="0" _name="RoomHUD" _bActive="true">
 				<_listComponent>
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent" _bActive="true" _documentPath="guid:40d0aa0b4253d754d4447f50f6980bba" />
 					<ActionCombatRoomHUDComponent _localID="5120394671823349907" _componentName="ActionCombatRoomHUDComponent" _bActive="true" _zoneID="kitdemo_actioncombat" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

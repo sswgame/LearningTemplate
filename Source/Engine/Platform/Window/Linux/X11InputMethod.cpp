@@ -28,22 +28,22 @@ namespace sw
             static X11InputMethod& getSelf( XPointer pClient ) { return *reinterpret_cast<X11InputMethod*>( pClient ); }
 
             /** @brief xkbcommon 의 `xkb_keysym_to_utf32`(키심 → 코드 포인트, 0 은 글자 없음)입니다. */
-            using KeySymToUTF32Fn = uint32_t ( * )( uint32_t );
+            using KeySymToUTF32Function = uint32_t ( * )( uint32_t );
 
             /**
              * @brief 옛 키심 번호(키릴 0x6xx · 그리스 0x7xx 등)를 코드 포인트로 바꾸는 xkbcommon 함수입니다. 처음 부를 때 시스템 라이브러리에서 찾는다.
              * @details X 데스크톱은 늘 libxkbcommon 을 싣는다(GTK · Qt · X 서버). 빌드 의존으로 두지 않는 까닭: 기본 Linux 빌드는 Wayland 를 끄고 -dev 패키지를 요구하지 않는다.
              *          라이브러리는 프로세스 끝까지 둔다(함수 포인터를 들고 있다). 없으면 오류를 한 번 남기고 nullptr 이다 - 그 레이아웃의 글자는 나오지 않는다.
              */
-            static KeySymToUTF32Fn findKeySymToUTF32()
+            static KeySymToUTF32Function findKeySymToUTF32()
             {
-                static const KeySymToUTF32Fn s_pFunction = []() -> KeySymToUTF32Fn
+                static const KeySymToUTF32Function s_pFunction = []() -> KeySymToUTF32Function
                 {
                     const DynamicLibraryView library = DynamicLibrary::loadSystem( "libxkbcommon.so.0" ).leakForProcessLifetime();
                     void* const              pSymbol = library.findSymbol( "xkb_keysym_to_utf32" ); // 빈 뷰면 nullptr
                     if ( pSymbol == nullptr )
                         SW_LOG_ERROR_ID( "X11InputMethod.NoXkbCommon", "libxkbcommon.so.0 (xkb_keysym_to_utf32) is missing - keys of legacy keysym layouts produce no text without an input method" );
-                    return reinterpret_cast<KeySymToUTF32Fn>( pSymbol );
+                    return reinterpret_cast<KeySymToUTF32Function>( pSymbol );
                 }();
                 return s_pFunction;
             }
@@ -320,10 +320,10 @@ namespace sw
             codePoint = static_cast<uint32>( sym );
         else if ( bUnicode )
             codePoint = static_cast<uint32>( sym & 0x00FFFFFFu );
-        else if ( const X11InputMethodInternal::KeySymToUTF32Fn pKeySymToUTF32 = X11InputMethodInternal::findKeySymToUTF32() )
+        else if ( const X11InputMethodInternal::KeySymToUTF32Function pKeySymToUTF32 = X11InputMethodInternal::findKeySymToUTF32() )
             codePoint = pKeySymToUTF32( static_cast<uint32_t>( sym ) ); // 옛 키심(키릴 · 그리스 · 히브리 등) - 표는 xkbcommon 이 든다
         // 제어 문자(Backspace 등의 키심)는 위 ASCII 길이 이미 다뤘다 - 여기 남은 0 · 제어 코드는 글자가 아니다.
-        if ( WindowTextInputEvent::isControlCodepoint( codePoint ) )
+        if ( WindowTextInputEvent::isControlCodePoint( codePoint ) )
             return;
         string text;
         StringUtil::appendUTF8( text, codePoint );

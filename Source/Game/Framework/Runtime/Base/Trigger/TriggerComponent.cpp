@@ -138,7 +138,7 @@ namespace sw
     void TriggerComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        _overlapSubscription    = GameObjectEvents::listen<&TriggerComponent::handleOverlapBegin>( *this, GameFrameworkOverlapAccess::overlapBegin() );
+        _overlapSubscription    = GameObjectEvents::listen<&TriggerComponent::handleOverlapBegin>( *this, GameFrameworkOverlapAccess::getOverlapBeginEvent() );
         _overlapEndSubscription = GameObjectEvents::listen<&TriggerComponent::handleOverlapEnd>( *this, GameFrameworkOverlapAccess::overlapEnd() );
         compileEnterActions();
     }
@@ -183,8 +183,8 @@ namespace sw
             return false;
         const ActionSource source{ hashed_string( owner.getName().c_str() ), owner.getHandle() };
         ActionContext      actionContext;
-        actionContext._world.set<ActionTargetSlot>( pTarget );
-        actionContext._world.set<ActionSourceSlot>( &source );
+        actionContext._world.set<ActionTargetContextKey>( pTarget );
+        actionContext._world.set<ActionSourceContextKey>( &source );
         actionContext._pOwner = pTarget;
         bool bDone            = false;
         for ( const GameActionCall& call : _listEnterCall )
@@ -295,7 +295,7 @@ namespace sw
     bool TriggerComponent::hasActivationAuthority() const
     {
         const GameObjectManager* pManager = findManager();
-        return pManager == nullptr || GameplayAuthorityRule::hasAuthority( _authority, *pManager ); // 월드 밖(등록 전)은 넷 링크가 없는 것과 같다
+        return pManager == nullptr || GameplayAuthorityInfo::hasAuthority( _authority, *pManager ); // 월드 밖(등록 전)은 넷 링크가 없는 것과 같다
     }
 
     GameFlags* TriggerComponent::findProgressFlags( const GameObject* /*pActivator*/ ) const

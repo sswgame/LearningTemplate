@@ -10,7 +10,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryRules.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
@@ -439,7 +439,7 @@ namespace sw
         const bool     bUsable = stack.isEmpty() == false && stack.isServerItem() == false && stack._durability > 0.0f; // 서버 개체의 내구도는 원장이 원본이다
         if ( bUsable == false )
             return false;
-        const bool bDepleted = DepletingValue::take( stack._durability, amount )._bDepleted == SW_TRUE;
+        const bool bDepleted = DepletionUtil::take( stack._durability, amount )._bDepleted == SW_TRUE;
         ++_revision;
         if ( bDepleted == false )
             return false;
@@ -570,7 +570,7 @@ namespace sw
     void Inventory::serializeState( StateIO& io )
     {
         io.value( _maxWeight );
-        io.check( 0.0f <= _maxWeight );
+        io.validate( 0.0f <= _maxWeight );
         io.list( _listOverflow, kSlotStateMinBytes, [&io]( InventorySlot& stack )
         { serializeSlot( io, stack ); } );
         if ( io.isOk() == false )
@@ -650,10 +650,10 @@ namespace sw
         {
             if ( values.isEmpty() == false )
                 values.setSchemaVersion( schemaVersion );
-            (void)io.check( slot.setCustomization( values ) );
+            (void)io.validate( slot.setCustomization( values ) );
         }
-        (void)io.check( 0 <= slot._enhanceLevel && 0 <= slot._enhanceFailCount && slot._listSocketed.size() <= InventorySlot::kMaxSockets );
-        (void)io.check( 0 <= slot._count && ( slot._count == 0 || slot._itemID.empty() == false ) );
+        (void)io.validate( 0 <= slot._enhanceLevel && 0 <= slot._enhanceFailCount && slot._listSocketed.size() <= InventorySlot::kMaxSockets );
+        (void)io.validate( 0 <= slot._count && ( slot._count == 0 || slot._itemID.empty() == false ) );
     }
 
 } // namespace sw

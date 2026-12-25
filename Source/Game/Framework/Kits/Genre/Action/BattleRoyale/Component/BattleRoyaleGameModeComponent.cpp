@@ -52,7 +52,7 @@ namespace sw
             static constexpr float32 kItemPingRange    = 6.0f;
 
             /** @brief @p from 에서 @p to 쪽 방향(길이 1, 같은 자리면 0)입니다. */
-            static float2 makeDirection( const float2& from, const float2& to ) { return ( to - from ).normalizeOr( float2{ 0.0f, 0.0f }, kMinDirection ); }
+            static float2 makeDirection( const float2& from, const float2& to ) { return ( to - from ).normalizedOr( float2{ 0.0f, 0.0f }, kMinDirection ); }
         };
     } // namespace
 
@@ -127,10 +127,10 @@ namespace sw
         _listGroundItem.clear();
         if ( _pLootCatalog != nullptr )
         {
-            vector<BattleRoyaleLootSpot> listSpot;
+            vector<BattleRoyaleLootSpawnPoint> listSpot;
             for ( const float2& position : _listLootPosition )
             {
-                listSpot.push_back( BattleRoyaleLootSpot{ position, _lootSpotKind } );
+                listSpot.push_back( BattleRoyaleLootSpawnPoint{ position, _lootSpotKind } );
             }
             (void)BattleRoyaleGroundItem::placeMapLoot( *_pCatalog, *_pLootCatalog, listSpot, DeterministicRandom32::deriveSeed( _matchSeed, Internal::kLootSalt ), _listGroundItem );
         }
@@ -227,7 +227,7 @@ namespace sw
         const BattleRoyalePlayer* const pPlayer = requireMatch().findPlayer( kPlayer );
         if ( pPlayer == nullptr || pPlayer->isAlive() == false )
             return 0.0f;
-        return pPlayer->_healthMachine.getHealthRatio();
+        return pPlayer->_healthStateMachine.getHealthRatio();
     }
 
     bool BattleRoyaleGameModeComponent::isPlayerDowned() const
@@ -236,16 +236,16 @@ namespace sw
         return pPlayer != nullptr && pPlayer->isDowned();
     }
 
-    BattleRoyaleDropStage BattleRoyaleGameModeComponent::getPlayerDropStage() const
+    BattleRoyaleDropPhase BattleRoyaleGameModeComponent::getPlayerDropPhase() const
     {
         if ( _listPerson.empty() || _listPerson[kPlayer]._bJumped == SW_FALSE )
-            return BattleRoyaleDropStage::OnPlane;
-        return _listPerson[kPlayer]._skydiver.isLanded() ? BattleRoyaleDropStage::Landed : BattleRoyaleDropStage::Falling;
+            return BattleRoyaleDropPhase::OnPlane;
+        return _listPerson[kPlayer]._skydiver.isLanded() ? BattleRoyaleDropPhase::Landed : BattleRoyaleDropPhase::Falling;
     }
 
-    bool BattleRoyaleGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    bool BattleRoyaleGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return answerCameraFocus( getPersonPosition( getCameraPerson() )._value, outFocusObject, outFocusPosition );
+        return tryGetCameraFocus( getPersonPosition( getCameraPerson() )._value, outFocusObject, outFocusPosition );
     }
 
     int32 BattleRoyaleGameModeComponent::getCameraPerson() const
@@ -315,11 +315,11 @@ namespace sw
                 if ( float2::getDistance( float2{ landing._x, landing._z }, zone.getNextCenter() ) <= zone.getNextRadius() )
                     steer = float2{ 0.0f, 0.0f };
             }
-            const SkydiveStage stageBefore = entry._skydiver.getStage();
+            const SkydivePhase stageBefore = entry._skydiver.getStage();
             if ( bHuman && _command._bUsePressed )
                 (void)entry._skydiver.tryOpenParachute(); // 이미 폈으면 할 일이 없다
             entry._skydiver.update( deltaTime, steer );
-            const bool bOpened = stageBefore != SkydiveStage::Parachute && entry._skydiver.getStage() == SkydiveStage::Parachute;
+            const bool bOpened = stageBefore != SkydivePhase::Parachute && entry._skydiver.getStage() == SkydivePhase::Parachute;
             if ( person == kPlayer && bOpened )
                 getSoundQueue().queueEvent( _parachuteSound );
             if ( entry._skydiver.isLanded() )
@@ -656,7 +656,7 @@ namespace sw
         const BattleRoyalePlayer& self         = *requireMatch().findPlayer( person );
         const BattleRoyaleZone&   zone         = requireMatch().getZone();
         const bool                bOutside     = zone.isInside( self._position ) == false;
-        const bool                bMustMoveOn  = zone.getStage() == BattleRoyaleZoneStage::Shrinking && float2::getDistance( self._position, zone.getNextCenter() ) > zone.getNextRadius();
+        const bool                bMustMoveOn  = zone.getPhase() == BattleRoyaleZonePhase::Shrinking && float2::getDistance( self._position, zone.getNextCenter() ) > zone.getNextRadius();
         const optional<int32>     enemyInRange = canShoot( person ) ? findVisibleEnemy( person, _listPerson[static_cast<size_t>( person )]._weapon.getShot()._range * Internal::kAttackRangeRatio ) : nullopt;
         const bool                bReviving    = self._revivingTarget >= 0;
         const optional<int32>     downedMate   = findDownedMate( person, _botRescueRange );
@@ -854,9 +854,9 @@ namespace sw
         // 열린 판만 쓰고 읽는다. 열리지 않은 판은 카탈로그도 판도 없어 어느 쪽이든 거절이다.
         if ( io.validateFilled( _match ) == false )
             return;
-        if ( io.isReading() && io.check( makeFlightPath() ) == false )
+        if ( io.isReading() && io.validate( makeFlightPath() ) == false )
             return;
-        if ( io.valueMade( _match, [this]()
+        if ( io.optionalValue( _match, [this]()
         { return makeMatch(); } ) == false )
             return;
         io.list( _listPerson, BattleRoyaleGameModeComponentInternal::kMinPersonBytes, [&]( Person& person )
@@ -876,14 +876,14 @@ namespace sw
             io.flag( person._bProne );
             // 총의 정의 · 탄은 표의 것이다 — 같은 총을 먼저 든 뒤 상태를 읽는다(무기 상태의 계약).
 
-            if ( io.isReading() && io.check( equipWeapon( person, person._weaponIndex ) ) == false )
+            if ( io.isReading() && io.validate( equipWeapon( person, person._weaponIndex ) ) == false )
                 return;
             io.value( person._weapon );
             // 컴퓨터의 길과 다시 구할 때까지 남은 시간은 다음 걸음이 읽는다. 비우면 복원 직후 길을 다시 구해 기록과 갈린다.
             io.list( person._listRoute );
             io.value( person._routeHold );
         } );
-        io.check( io.isWriting() || static_cast<int32>( _listPerson.size() ) == requireMatch().getPlayerCount() );
+        io.validate( io.isWriting() || static_cast<int32>( _listPerson.size() ) == requireMatch().getPlayerCount() );
         io.end();
         if ( io.isReading() && io.isOk() )
             ++_groundItemRevision;
@@ -1162,7 +1162,7 @@ namespace sw
             }
             Person&       entry     = _listPerson[static_cast<size_t>( person )];
             const float2  forward   = BattleRoyaleField::computeForward( entry._yaw );
-            const float2  toBlast   = ( blast._position - player._position ).normalizeOr( forward, Internal::kMinDirection );
+            const float2  toBlast   = ( blast._position - player._position ).normalizedOr( forward, Internal::kMinDirection );
             const float32 cosine    = forward._x * toBlast._x + forward._y * toBlast._y;
             const bool    bHidden   = _terrain.hasLineOfSight( blast._position, player._position ) == false;
             const float32 intensity = FlashbangComponent::computeScreenIntensity( distance, cosine, bHidden, 1.0f, blast._radius * 0.5f, blast._radius );
@@ -1303,17 +1303,17 @@ namespace sw
         return count;
     }
 
-    void BattleRoyaleGameModeComponent::describePing( MarkKind& outKind, float3& outPosition ) const
+    void BattleRoyaleGameModeComponent::describePing( PingKind& outKind, float3& outPosition ) const
     {
         using Internal      = BattleRoyaleGameModeComponentInternal;
         const float2 origin = requireMatch().findPlayer( kPlayer )->_position;
         float2       target = origin + BattleRoyaleField::computeForward( _listPerson[kPlayer]._yaw ) * Internal::kPingRange;
-        outKind             = MarkKind::Move;
+        outKind             = PingKind::Move;
 
         const optional<int32> enemy = findVisibleEnemy( kPlayer, Internal::kPingRange );
         if ( enemy.has_value() )
         {
-            outKind = MarkKind::Enemy;
+            outKind = PingKind::Enemy;
             target  = requireMatch().findPlayer( *enemy )->_position;
         }
         else
@@ -1322,7 +1322,7 @@ namespace sw
             {
                 if ( float2::getDistance( origin, item._position ) > Internal::kItemPingRange )
                     continue;
-                outKind = MarkKind::Item;
+                outKind = PingKind::Item;
                 target  = item._position;
                 break;
             }
@@ -1330,7 +1330,7 @@ namespace sw
             {
                 if ( hazard._kind != BattleRoyaleHazardKind::Bombing )
                     continue;
-                outKind = MarkKind::Danger;
+                outKind = PingKind::Danger;
                 target  = hazard._position;
             }
         }

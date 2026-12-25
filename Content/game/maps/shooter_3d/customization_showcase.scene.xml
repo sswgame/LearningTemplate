@@ -7,22 +7,22 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="Floor">
+	<gameObjects>
+		<node id="1" name="Floor">
 			<GameObject _schemaVersion="0" _name="Floor" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="12,1,12" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Plane" _materialPath="guid:4d4bf5a109be9458f9b57d913e137a49" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0.310517,-2.045455,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _color="1,0.95,0.9,1" _intensity="1.8" _ambient="0.45" _shadowExtent="8" _shadowDistance="16" _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="ViewCamera">
+		</node>
+		<node id="3" name="ViewCamera">
 			<GameObject _schemaVersion="0" _name="ViewCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent" _bActive="true" _localPosition="0,1.1,-5.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _fovY="51.5662" _nearZ="0.05" _farZ="60" _orthoHeight="10" _priority="10" _role="Game" _bOrthographic="false" />
@@ -32,8 +32,8 @@
 					</CameraDirectorComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="Hero">
+		</node>
+		<node id="4" name="Hero">
 			<GameObject _schemaVersion="0" _name="Hero" _bActive="true">
 				<_listComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="-2,0,0" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="" _materialPath="" _boundsRadius="2" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="" _updateRateDivisor="1" _bFollowParentPose="false" _visibilityBasedTickOption="AlwaysTickPose" />
@@ -45,25 +45,25 @@
 					</CharacterAppearanceComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="Twin">
+		</node>
+		<node id="5" name="Twin">
 			<GameObject _schemaVersion="0" _name="Twin" _bActive="true">
 				<_listComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="" _materialPath="" _boundsRadius="2" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="" _updateRateDivisor="1" _bFollowParentPose="false" _visibilityBasedTickOption="AlwaysTickPose" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _componentName="CharacterAppearanceComponent" _bActive="true" _presetID="CustomizeTownsfolk" _seed="0" _bMergeParts="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="Brute">
+		</node>
+		<node id="6" name="Brute">
 			<GameObject _schemaVersion="0" _name="Brute" _bActive="true">
 				<_listComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="2,0,0" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="" _materialPath="" _boundsRadius="2" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="" _updateRateDivisor="1" _bFollowParentPose="false" _visibilityBasedTickOption="AlwaysTickPose" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _componentName="CharacterAppearanceComponent" _bActive="true" _presetID="CustomizeBrute" _seed="0" _bMergeParts="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 긴 머리(hair_2)를 흔드는 바람. 풍속 0 이라 천 · 돛은 밀지 않는다. -->
-		<entity id="7" name="Wind">
+		<node id="7" name="Wind">
 			<GameObject _schemaVersion="0" _name="Wind" _bActive="true">
 				<_listComponent>
 					<WindComponent _localID="486898894148715097" _direction="0">
@@ -71,9 +71,9 @@
 					</WindComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 꾸미기 거울(평면 반사) — 캐릭터 옆에 서 뒷모습을 비춘다. -->
-		<entity id="8" name="DressingMirror">
+		<node id="8" name="DressingMirror">
 			<GameObject _schemaVersion="0" _name="DressingMirror" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="4.5,1.2,2" _localRotation="0,0.72,0" _localScale="1.6,2.4,1" _attachOwner="None" _attachComponent="None" _meshID="Sprite" _materialPath="guid:0fe69db543badbcb17039bcc426ca248" _boundsRadius="0.866">
@@ -81,9 +81,9 @@
 					</MeshComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 거울이 화면 높이의 0.35 아래면(camera.preset middle · far) 반사를 그리지 않는다. 반사 창은 화각이 좁아, 그리면 먼 Hero 를 LOD 0 으로 붙든다 -->
-		<entity id="9" name="MirrorCamera">
+		<node id="9" name="MirrorCamera">
 			<GameObject _schemaVersion="0" _name="MirrorCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="4.5,1.2,12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="40" _nearZ="0.1" _farZ="60" _orthoHeight="10" _priority="0" _role="Capture" _bOrthographic="false">
@@ -92,20 +92,20 @@
 					<PlanarReflectionComponent _localID="5173920648811260419" _mirrorObject="8" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- Hero 와 Twin 의 대화 — dialogue.start Talk 로 열면 대화 카메라가 화자를 잡고, 끝나면 ViewCamera 프리셋으로 돌아온다 -->
-		<entity id="10" name="Talk">
+		<node id="10" name="Talk">
 			<GameObject _schemaVersion="0" _name="Talk" _bActive="true">
 				<_listComponent>
 					<DialogueRunnerComponent _localID="9113502774608215302" _graphPath="guid:3f8a1c6d7b2e4a95bd10c4e7f9a26318">
 						<_listSpeakerSlot>
-							<DialogueSpeakerSlot _speaker="1" _object="4" />
-							<DialogueSpeakerSlot _speaker="2" _object="5" />
+							<DialogueSpeakerContextKey _speaker="1" _object="4" />
+							<DialogueSpeakerContextKey _speaker="2" _object="5" />
 						</_listSpeakerSlot>
 					</DialogueRunnerComponent>
 					<DialogueCameraComponent _localID="6284193057716482901" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

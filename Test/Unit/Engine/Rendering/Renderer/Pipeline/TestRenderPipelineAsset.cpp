@@ -777,7 +777,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelineChoiceTakesTheFirstFamilyFileWith
     SW_EXPECT_FALSE( engine::getSubsystem<EngineConfig>()._render._listRenderPipeline.empty() );
     SW_EXPECT_TRUE( engine::getSubsystem<EngineConfig>()._render._defaultRenderPipeline.isSet() );
 
-    vector<const AssetTypeDef*> listType;
+    vector<const AssetTypeDesc*> listType;
     AssetTypeRegistry::collectPathMatches( "engine/pipeline/forward/forward_pipeline.xml", listType );
     SW_REQUIRE_EQUAL( size_t( 1 ), listType.size() );
     SW_EXPECT_EQUAL( RenderPipelineAsset::kAssetType._name, listType[0]->_name );
@@ -1399,7 +1399,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, CookedFlatTextReadsLikeTheSource )
         RenderPipelineAsset merged;
         const AbsolutePath  flatPath = test::makeScratchPath( "flat.xml" );
         SW_REQUIRE_TRUE( FileUtil::writeFile( flatPath, flatText ).has_value() );
-        SW_REQUIRE_TRUE( cooked.loadFromDiskFile( flatPath ) );
+        SW_REQUIRE_TRUE( cooked.loadFromFile( flatPath ) );
         SW_REQUIRE_TRUE( merged.load( AssetID{ pID }, SerializeFormat::XML ) );
         SW_EXPECT_EQUAL( XMLSerializer::serialize( &merged.getDesc(), typeInfo ), XMLSerializer::serialize( &cooked.getDesc(), typeInfo ) );
     }
@@ -1781,10 +1781,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, InputRoleOverridesAttachmentRolePerPass )
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, Util::makeXML( "<RenderPassInputRoleOverride _input=\"Bright\" _role=\"Plasma\"/>" ) ) );
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, Util::makeXML( "<RenderPassInputRoleOverride _input=\"Scene\" _role=\"SourceColor\"/>" ) ) );
 
-    for ( const utf8* path : { "engine/pipeline/forward/forward_pipeline.xml", "engine/pipeline/forward/forward_mobile_pipeline.xml", "engine/pipeline/deferred_pipeline.xml" } )
+    for ( const utf8* pPath : { "engine/pipeline/forward/forward_pipeline.xml", "engine/pipeline/forward/forward_mobile_pipeline.xml", "engine/pipeline/deferred_pipeline.xml" } )
     {
         RenderPipelineAsset engine;
-        SW_REQUIRE_TRUE( engine.load( AssetID{ path }, SerializeFormat::XML ) );
+        SW_REQUIRE_TRUE( engine.load( AssetID{ pPath }, SerializeFormat::XML ) );
         SW_EXPECT_TRUE( Util::findInputRole( engine, "BloomDown2", "BloomBright" ) == EngineTextureRole::SourceColor );
     }
 }

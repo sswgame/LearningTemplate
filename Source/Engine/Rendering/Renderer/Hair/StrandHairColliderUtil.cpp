@@ -29,9 +29,9 @@ namespace sw
                 {
                     pRagdoll = pObject->getComponent<RagdollComponent>();
                 }
-                if ( pRagdoll == nullptr || pRagdoll->getPhysicsAsset() == nullptr )
+                if ( pRagdoll == nullptr || pRagdoll->findPhysicsAsset() == nullptr )
                     return;
-                const vector<PhysicsAssetBodyDef>& listBody = pRagdoll->getPhysicsAsset()->_listBody;
+                const vector<PhysicsAssetBodyDef>& listBody = pRagdoll->findPhysicsAsset()->_listBody;
                 const vector<PhysicsBodyHandle>&   listID   = pRagdoll->getRagdoll()._listBody;
                 for ( size_t bodyIndex = 0; bodyIndex < listID.size() && bodyIndex < listBody.size(); ++bodyIndex )
                 {

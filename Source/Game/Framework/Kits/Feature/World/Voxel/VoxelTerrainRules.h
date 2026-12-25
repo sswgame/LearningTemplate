@@ -1,6 +1,6 @@
 /**
  * @file VoxelTerrainRules.h
- * @brief 시드로 결정되는 지형을 생성합니다. 값 노이즈(`Core/Math/ValueNoise.h`)로 높이를 정하고, 흙, 돌, 모래 해변, 물, 나무를 배치합니다.
+ * @brief 시드로 결정되는 지형을 생성합니다. 값 노이즈(`Core/Math/Noise.h`)로 높이를 정하고, 흙, 돌, 모래 해변, 물, 나무를 배치합니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -119,8 +119,8 @@ namespace sw
         /** @brief (@p x, @p y, @p z) 가 동굴 굴 안이면 true 입니다. 지면 `kCaveDepth` 칸 아래와 y = 1 위에서만 팝니다. */
         static bool            isCaveCell( int32 x, int32 y, int32 z, int32 surfaceHeight, const VoxelTerrainRules& settings );
         static constexpr int32 kCaveDepth = 10; ///< 동굴 천장과 지면 사이의 최소 두께. 시작 자리 아래를 파는 시나리오가 굴에 빠지지 않는다
-        /** @brief 청크 (@p chunkX, @p chunkZ) 의 블록을 @p outBlocks(`kVoxelChunkVolume` 칸, 공기로 받는다)에 채웁니다. 월드는 크기와 카탈로그만 읽습니다. 블록을 풀지 못하면(`resolvePalette`) 공기 그대로다. */
-        static VoxelTerrainReport fillChunk( const VoxelWorld& world, const VoxelTerrainRules& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks );
+        /** @brief 청크 (@p chunkX, @p chunkZ) 의 블록을 @p outListBlock(`kVoxelChunkVolume` 칸, 공기로 받는다)에 채웁니다. 월드는 크기와 카탈로그만 읽습니다. 블록을 풀지 못하면(`resolvePalette`) 공기 그대로다. */
+        static VoxelTerrainReport fillChunk( const VoxelWorld& world, const VoxelTerrainRules& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock );
         /** @brief @p settings 사본으로 `fillChunk` 를 부르는 생성 훅입니다. */
         static VoxelChunkGenerator makeChunkGenerator( const VoxelTerrainRules& settings );
     };

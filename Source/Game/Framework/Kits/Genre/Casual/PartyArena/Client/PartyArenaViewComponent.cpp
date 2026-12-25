@@ -15,7 +15,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/PrefabViewPool.h"
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/Client/PartyHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/Component/PartyGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -85,11 +85,11 @@ namespace sw
         SRGBColor _itemColor{};
 
         PROPERTY( Transient )
-        PrefabViewBatch _floorViews;
+        PrefabViewPool _floorViews;
         PROPERTY( Transient )
-        PrefabViewBatch _playerViews;
+        PrefabViewPool _playerViews;
         PROPERTY( Transient )
-        PrefabViewBatch _itemViews;
+        PrefabViewPool _itemViews;
         PROPERTY( Transient )
         unique_ptr<PartyHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
     };
@@ -152,7 +152,7 @@ namespace sw
         }
 
         // 아이템 자리는 무대 좌표다 — 무대 가운데가 절대 원점이라 그대로 절대 자리다(`PartyGameModeComponent`).
-        const PartyItemSpawnProgress* const pItemSpawner = arena.findItemSpawner(); // 아이템 없는 판이면 놓인 것이 없다
+        const PartyItemSpawnState* const pItemSpawner = arena.findItemSpawner(); // 아이템 없는 판이면 놓인 것이 없다
         if ( pItemSpawner != nullptr )
         {
             for ( const PartyItemInstance& item : pItemSpawner->getInstances() )

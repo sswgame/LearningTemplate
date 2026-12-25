@@ -85,7 +85,7 @@ namespace sw
     /**
      * @class VehicleSeatComponent
      * @brief 탈것 오브젝트의 좌석 하나입니다. 운전석 하나와 승객석 여럿을 둘 수 있습니다. 운전석이 있으면 탈것 오브젝트에 `PawnComponent` 가 있어야 합니다.
-     * @details 타기와 내리기는 `VehicleSeatComponent` 이 처리한다. 탑승자는 소켓에 붙고(`SocketBindingComponent`, 붙어 있는 동안 비용이 0), 이동이 멈추며, 운전석이면
+     * @details 타기와 내리기는 `VehicleSeatComponent` 이 처리한다. 탑승자는 소켓에 붙고(`SocketAttachmentComponent`, 붙어 있는 동안 비용이 0), 이동이 멈추며, 운전석이면
      *          탑승자의 조종자가 빙의를 탈것으로 옮긴다. 말이든 차든 같은 구조이고, 의도를 탈것의 이동으로 바꾸는 규칙만 다르다.
      *          빈 좌석을 찾을 때 씬을 순회하지 않도록 레지스트리(`ComponentRegistry`)에 등록한다.
      */

@@ -2,7 +2,7 @@
  * @file MemorySnapshotSources.h
  * @brief 메모리 스냅숏(`MemorySnapshot`)을 원천에서 모읍니다 — 태그 · 할당 사이트(`MemoryProfiler`), 에셋(`AssetCacheBase::collectMemoryEntries`),
  *        GPU 자원(`RHIMemoryTracker::collectResources`), 오브젝트 · 컴포넌트 형식(씬의 오브젝트 저장소), 캐시 계수(`CacheStats`).
- * @details 원천은 값 묶음(`MemorySnapshotSources`)으로 받는다 — 테스트는 가짜 캐시 · 추적기를 넣고, 엔진은 `makeEngine` 이 서비스에서 채운다.
+ * @details 원천은 값 묶음(`MemorySnapshotSources`)으로 받는다 — 테스트는 가짜 캐시 · 추적기를 넣고, 엔진은 `collectEngineSources` 이 서비스에서 채운다.
  *          수집은 게임 스레드에서 부르고, 원천마다 자기 잠금을 복사하는 동안만 잡는다(추적기 · 캐시 표). 해제는 백엔드가 펜스 뒤 콜백에서 추적기에서 내리므로
  *          GPU 자원 목록은 렌더 스레드를 따로 세우지 않아도 "GPU 가 놓은 뒤" 의 목록이다. 기호 풀기(할당 사이트)는 상위 N 줄만 한다(설정).
  */
@@ -62,7 +62,7 @@ namespace sw
          * @brief 이 프로세스의 엔진 서비스에서 원천을 채웁니다(게임 스레드). 편집 씬 · PIE 씬 · 미리보기 씬이 모두 든다(`SceneSubsystem::collectAllScenes`).
          * @details 엔진 서비스가 없으면(헤드리스 도구) 프로파일러 · 캐시 계수만 있는 원천이다. 반환한 포인터는 다음 프레임까지만 유효하다 — 같은 프레임에 `collect` 한다.
          */
-        static MemorySnapshotSources makeEngine( uint32 allocationSiteLimit );
+        static MemorySnapshotSources collectEngineSources( uint32 allocationSiteLimit );
         /** @brief 이 프로세스의 스냅숏을 지금 시각 머리 글(`MemorySnapshot::makeTimeLabel`) · 출처 "local" 로 찍습니다(게임 스레드). 개발 명령 · 실행 인자 · 에디터 창이 같은 길이다. */
         static MemorySnapshot captureLocal( const MemorySnapshotPolicy& policy );
 
@@ -77,7 +77,7 @@ namespace sw
         [[nodiscard]] vector<MemoryCacheRow> collectCacheRows() const;
     };
 
-    /** @brief 원천 하나를 채우는 함수입니다(게임 스레드, `MemorySnapshotSources::makeEngine` 끝에서 등록 순서로). */
+    /** @brief 원천 하나를 채우는 함수입니다(게임 스레드, `MemorySnapshotSources::collectEngineSources` 끝에서 등록 순서로). */
     using MemorySnapshotSourceFillFunction = void ( * )( MemorySnapshotSources& inoutSources );
 
     /**

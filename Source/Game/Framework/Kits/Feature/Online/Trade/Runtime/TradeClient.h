@@ -23,7 +23,7 @@ namespace sw
     class Inventory;
 
     /** @brief 아이템 id 를 원장 자산 id 로 바꿉니다. 거래할 수 없는 아이템이면 false 를 반환합니다. 게임이 경제 키트의 카탈로그로 연결합니다(키트끼리는 서로 모른다). */
-    using AssetIDFromItem = bool ( * )( const hashed_string& itemID, string& outAssetID );
+    using ItemAssetIDResolver = bool ( * )( const hashed_string& itemID, string& outAssetID );
     /** @brief 거래 클라이언트 응답 하나입니다. */
     struct TradeClientReply
     {
@@ -57,7 +57,7 @@ namespace sw
          *          서버 개체 슬롯(`InventorySlot::_instanceID`)은 `item.<정의>-<개체 id>` 양 1 이 됩니다. 서버 id 없이 인스턴스 상태(꾸미기, 떨어진 부품, 외형 피해, 내구도, 강화, 끼운 것)만 있는 슬롯은
          *          원장이 상태를 모르므로 NotTradable 입니다.
          */
-        static TradeServiceResult makeLegs( const Inventory& inventory, const vector<int32>& listSlot, AssetIDFromItem pAssetIDFromItem, vector<LedgerAssetAmount>& outListLeg );
+        static TradeServiceResult makeLegs( const Inventory& inventory, const vector<int32>& listSlot, ItemAssetIDResolver pAssetIDFromItem, vector<LedgerAssetAmount>& outListLeg );
 
         TradeClient();
 

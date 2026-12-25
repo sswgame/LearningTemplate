@@ -40,7 +40,7 @@ namespace sw::editor
         const utf8* getPopupTitle() const override { return "Hierarchy / Skeleton View"; }
 
     protected:
-        void drawContent( bool& inoutKeepOpen ) override;
+        void drawContent( bool& inoutbKeepOpen ) override;
 
     private:
         /** @brief 펴 둔 줄 가운데 화면에 보이는 것만 그립니다. 접은 것은 ViewModel 에 알립니다. */
@@ -62,9 +62,9 @@ namespace sw::editor
     {
     }
 
-    void BoneHierarchyPopup::drawContent( bool& inoutKeepOpen )
+    void BoneHierarchyPopup::drawContent( bool& inoutbKeepOpen )
     {
-        const EditorChromeScope panel = EditorChrome::beginPanel( getPopupTitle(), &inoutKeepOpen );
+        const ScopedEditorChrome panel = EditorChrome::beginPanel( getPopupTitle(), &inoutbKeepOpen );
         if ( panel.isVisible() == false )
             return;
 
@@ -101,20 +101,20 @@ namespace sw::editor
         {
             for ( int32 rowIndex = list.getBegin(); rowIndex < list.getEnd(); ++rowIndex )
             {
-                const BoneHierarchyRow& row         = _viewState._listRow[static_cast<size_t>( rowIndex )];
-                const EditorChromeScope indentScope = EditorChrome::beginIndent( EditorPx{ indentWidth * static_cast<float32>( row._depth ) + kRootIndent } );
+                const BoneHierarchyRow&  row         = _viewState._listRow[static_cast<size_t>( rowIndex )];
+                const ScopedEditorChrome indentScope = EditorChrome::beginIndent( EditorPx{ indentWidth * static_cast<float32>( row._depth ) + kRootIndent } );
 
                 // 컴포넌트 id 와 오브젝트 id 는 겹칠 수 있어 노드 id 글을 나눈다
-                const EditorIDScope idScope( reinterpret_cast<void*>( static_cast<uintptr_t>( row._id ) ) );
-                const bool          bComponent = row._bComponent != SW_FALSE;
-                EditorTreeNodeDesc  desc{ EditorTreeNodeShape::Node, row._name.c_str(), EditorTreeNodeFlags::SpanAvailWidth | EditorTreeNodeFlags::NoPushOnOpen, bComponent ? "##component" : "##object" };
+                const ScopedEditorID idScope( reinterpret_cast<void*>( static_cast<uintptr_t>( row._id ) ) );
+                const bool           bComponent = row._bComponent != SW_FALSE;
+                EditorTreeNodeDesc   desc{ EditorTreeNodeKind::Node, row._name.c_str(), EditorTreeNodeFlags::SpanAvailWidth | EditorTreeNodeFlags::NoPushOnOpen, bComponent ? "##component" : "##object" };
                 desc._bLeaf = bComponent || row._bHasChildren == SW_FALSE;
                 if ( desc._bLeaf == false )
                 {
                     desc._flags   = desc._flags | EditorTreeNodeFlags::OpenOnArrow;
                     desc._setOpen = row._bExpanded != SW_FALSE;
                 }
-                const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
+                const ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( desc );
                 if ( desc._bLeaf == false && node.isOpen() != ( row._bExpanded != SW_FALSE ) )
                     _viewModel.setExpanded( row._id, node.isOpen() ); // 줄은 다음 `gather` 가 다시 편다
             }

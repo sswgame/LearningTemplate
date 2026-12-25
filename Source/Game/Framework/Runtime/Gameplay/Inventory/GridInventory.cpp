@@ -46,8 +46,8 @@ namespace sw
         if ( bSizeValid == false )
             return false;
         const GridTopology     previousTopology = _topology;
-        const vector<GridItem> previousItems    = _listItem;
-        const vector<uint32>   previousCells    = _listCell;
+        const vector<GridItem> listPreviousItem = _listItem;
+        const vector<uint32>   listPreviousCell = _listCell;
         _topology                               = GridTopology( width, height );
         _listCell.assign( static_cast<size_t>( _topology.getCellCount() ), kNoInstance );
         // 새 격자에 그대로 들어가는 것을 먼저 두고, 밖에 걸친 것만 빈 자리를 찾는다 — 안의 아이템은 자리가 바뀌지 않는다.
@@ -66,11 +66,11 @@ namespace sw
             int32     x        = 0;
             int32     y        = 0;
             bool      bRotated = false;
-            if ( findFreeSpot( item._itemID, x, y, bRotated ) == false )
+            if ( tryGetFreeSpot( item._itemID, x, y, bRotated ) == false )
             {
                 _topology = previousTopology;
-                _listItem = previousItems;
-                _listCell = previousCells;
+                _listItem = listPreviousItem;
+                _listCell = listPreviousCell;
                 return false;
             }
             item._x        = x;
@@ -84,7 +84,7 @@ namespace sw
     bool GridInventory::canPlace( const hashed_string& itemID, int32 x, int32 y, bool bRotated, uint32 ignoreInstanceID ) const
     {
         GridItemShape shape;
-        if ( findShape( itemID, shape ) == false )
+        if ( tryGetShape( itemID, shape ) == false )
             return false;
         int32 footWidth  = 0;
         int32 footHeight = 0;
@@ -108,10 +108,10 @@ namespace sw
         return true;
     }
 
-    bool GridInventory::findFreeSpot( const hashed_string& itemID, int32& outX, int32& outY, bool& outRotated ) const
+    bool GridInventory::tryGetFreeSpot( const hashed_string& itemID, int32& outX, int32& outY, bool& outbRotated ) const
     {
         GridItemShape shape; // 모양은 칸마다 묻지 않고 한 번만 묻는다
-        if ( findShape( itemID, shape ) == false )
+        if ( tryGetShape( itemID, shape ) == false )
             return false;
         for ( int32 rotation = 0; rotation < 2; ++rotation )
         {
@@ -125,9 +125,9 @@ namespace sw
                 {
                     if ( isAreaFree( x, y, footWidth, footHeight, kNoInstance ) )
                     {
-                        outX       = x;
-                        outY       = y;
-                        outRotated = bRotated;
+                        outX        = x;
+                        outY        = y;
+                        outbRotated = bRotated;
                         return true;
                     }
                 }
@@ -139,7 +139,7 @@ namespace sw
     optional<uint32> GridInventory::placeItem( const hashed_string& itemID, int32 count, int32 x, int32 y, bool bRotated )
     {
         GridItemShape shape;
-        const bool    bCannotAddItem = findShape( itemID, shape ) == false || count <= 0 || count > shape._maxStack || canPlace( itemID, x, y, bRotated ) == false;
+        const bool    bCannotAddItem = tryGetShape( itemID, shape ) == false || count <= 0 || count > shape._maxStack || canPlace( itemID, x, y, bRotated ) == false;
         if ( bCannotAddItem || _nextInstanceID == kNoInstance )
             return nullopt; // 번호가 다 돌면 옛 번호와 겹치므로 놓지 않는다
         GridItem item;
@@ -157,7 +157,7 @@ namespace sw
     int32 GridInventory::addItem( const hashed_string& itemID, int32 count )
     {
         GridItemShape shape;
-        if ( findShape( itemID, shape ) == false || count <= 0 )
+        if ( tryGetShape( itemID, shape ) == false || count <= 0 )
             return 0;
         int32 remaining = count;
         for ( GridItem& item : _listItem )
@@ -175,7 +175,7 @@ namespace sw
             int32 x        = 0;
             int32 y        = 0;
             bool  bRotated = false;
-            if ( findFreeSpot( itemID, x, y, bRotated ) == false )
+            if ( tryGetFreeSpot( itemID, x, y, bRotated ) == false )
                 break;
             const int32 stackCount = MathUtil::min( remaining, shape._maxStack );
             if ( placeItem( itemID, stackCount, x, y, bRotated ).has_value() == false )
@@ -266,7 +266,7 @@ namespace sw
         { return occupant == kNoInstance; } );
     }
 
-    bool GridInventory::findShape( const hashed_string& itemID, GridItemShape& outShape ) const
+    bool GridInventory::tryGetShape( const hashed_string& itemID, GridItemShape& outShape ) const
     {
         if ( _shapeLookup.isBound() == false || _shapeLookup( itemID, outShape ) == false )
             return false;
@@ -290,7 +290,7 @@ namespace sw
     void GridInventory::fillItemCells( const GridItem& item, uint32 value )
     {
         GridItemShape shape;
-        if ( findShape( item._itemID, shape ) == false )
+        if ( tryGetShape( item._itemID, shape ) == false )
             return;
         int32 footWidth  = 0;
         int32 footHeight = 0;
@@ -317,12 +317,12 @@ namespace sw
             return;
         // 칸 사이 검사 — 아이템 번호는 겹치지 않고 다음 번호보다 작으며, 아이템은 모두 격자 안에 겹치지 않게 놓인다(다시 놓아 본다)
         const bool bSizeValid = _topology._width <= kMaxSide && _topology._height <= kMaxSide;
-        if ( io.check( bSizeValid && VectorUtil::findDuplicateBy<&GridItem::_instanceID>( _listItem ) == nullptr ) == false )
+        if ( io.validate( bSizeValid && VectorUtil::findDuplicateBy<&GridItem::_instanceID>( _listItem ) == nullptr ) == false )
             return;
         _listCell.assign( static_cast<size_t>( _topology.getCellCount() ), kNoInstance );
         for ( const GridItem& item : _listItem )
         {
-            if ( io.check( item._instanceID < _nextInstanceID && canPlace( item._itemID, item._x, item._y, item._bRotated == SW_TRUE ) ) == false )
+            if ( io.validate( item._instanceID < _nextInstanceID && canPlace( item._itemID, item._x, item._y, item._bRotated == SW_TRUE ) ) == false )
                 return;
             fillItemCells( item, item._instanceID );
         }

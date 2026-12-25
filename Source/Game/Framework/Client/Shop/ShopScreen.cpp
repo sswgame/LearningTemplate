@@ -80,7 +80,7 @@ namespace sw
         }
         if ( command != hashed_string( kPickCommand ) )
             return UIScreen::onCommand( command, source );
-        UISubsystem* pUI = getUISystem();
+        UISubsystem* pUI = getUISubsystem();
         if ( pUI == nullptr || _pProvider == nullptr )
             return false;
         if ( _bBusy == SW_TRUE || _pProvider->isPurchasePending() )
@@ -91,7 +91,7 @@ namespace sw
             return false;
         const ShopOffer& offer = _listOffer[*index];
         int64            total = 0;
-        if ( offer.computeTotal( 1, total ) == false )
+        if ( offer.tryComputeTotal( 1, total ) == false )
         {
             setStatus( LocalizedText::makeEnumKey( ShopPurchaseStatus::Rejected ) );
             return true;

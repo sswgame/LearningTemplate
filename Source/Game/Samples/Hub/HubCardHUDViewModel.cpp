@@ -14,7 +14,7 @@ namespace sw
 {
     namespace
     {
-        struct HubCardHUDInternal
+        struct HubCardHUDViewModelInternal
         {
             /** @brief 색의 표 키입니다(`SheddingCardColor` 차례 — 와일드는 색이 없다). */
             static constexpr const utf8* kArrColorKey[] = { SW_LOCKEYREF( "HubCard", "Red" ), SW_LOCKEYREF( "HubCard", "Yellow" ), SW_LOCKEYREF( "HubCard", "Green" ), SW_LOCKEYREF( "HubCard", "Blue" ) };
@@ -97,7 +97,7 @@ namespace sw
 
     void HubCardHUDViewModel::setTable( bool bSeated, const HubCardSeatView& view, bool bMyTurn )
     {
-        using Internal = HubCardHUDInternal;
+        using Internal = HubCardHUDViewModelInternal;
         (void)SW_SET_VIEW_MODEL_SHOWN( _tableVisibility, bSeated );
         (void)SW_SET_VIEW_MODEL_SHOWN( _turnVisibility, bMyTurn );
         if ( bSeated == false )

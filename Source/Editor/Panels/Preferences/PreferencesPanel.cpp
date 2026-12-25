@@ -8,7 +8,7 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -33,15 +33,15 @@ namespace sw::editor
     void PreferencesPanel::drawContent()
     {
         // 체크를 먼저 둔다 — 검색 칸이 남은 폭을 다 쓰므로 뒤에 두면 창 밖으로 밀린다.
-        (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "ModifiedOnly" ) }, _model.editModifiedOnly() ); // 다음 그리드가 읽는다
-        EditorAutomationMarks::record( "preferences.modifiedOnly" );
+        (void)EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "ModifiedOnly" ) }, _model.editModifiedOnly() ); // 다음 그리드가 읽는다
+        EditorAutomationTags::record( "preferences.modifiedOnly" );
         ImGui::SameLine();
         _grid.drawSearchBar( "preferences.search" );
 
         // 왼쪽: 검색어에 맞는 섹션 목록. 고른 섹션이 걸러지면 모델이 첫 섹션으로 옮긴다.
         const float32 listWidth = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 24.0f, 0.0f ) ).x;
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##PreferenceSections", EditorSize{ EditorWidth::measured( listWidth ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
+            const ScopedEditorChild childScope = EditorWidgets::beginChild( "##PreferenceSections", EditorSize{ EditorWidth::measured( listWidth ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
             // 섹션 경로(`<묶음>/<이름>`)의 앞 묶음은 머리글로 한 번만 쓰고 줄에는 끝 이름만 둔다 — 줄마다 "Editor/" 가 되풀이됐다(언리얼 Editor Preferences 의 묶음 목록).
             string_view previousGroup;
             for ( const EditorPreferencesRegistration* pRegistration : _model.refreshVisibleSections( _grid.getFilterText() ) )
@@ -51,19 +51,19 @@ namespace sw::editor
                 const string_view group = slash == string_view::npos ? string_view{} : path.substr( 0, slash );
                 if ( group.empty() == false && group != previousGroup )
                     ImGui::SeparatorText( string( group ).c_str() );
-                previousGroup            = group;
-                const string        leaf = string( slash == string_view::npos ? path : path.substr( slash + 1 ) );
-                const EditorIDScope idScope( pRegistration->_pLabel );
-                if ( EditorWidgets::drawSelectable( { leaf.c_str(), _model.getSelected() == pRegistration } ) )
+                previousGroup             = group;
+                const string         leaf = string( slash == string_view::npos ? path : path.substr( slash + 1 ) );
+                const ScopedEditorID idScope( pRegistration->_pLabel );
+                if ( EditorWidgets::drawSelectable( { leaf.c_str(), _model.findSelected() == pRegistration } ) )
                     _model.selectSection( *pRegistration );
             }
         }
-        const EditorPreferencesRegistration* pSelected = _model.getSelected();
+        const EditorPreferencesRegistration* pSelected = _model.findSelected();
 
         // 오른쪽: 고른 섹션의 그리드. "Modified only" 면 기본값과 같은 프로퍼티를 이미 그린 것으로 넘겨 숨긴다.
         ImGui::SameLine();
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##PreferenceProperties", EditorSize::inherit() );
+            const ScopedEditorChild childScope = EditorWidgets::beginChild( "##PreferenceProperties", EditorSize::inherit() );
             if ( pSelected != nullptr && pSelected->_pfnDrawPage != nullptr )
             {
                 pSelected->_pfnDrawPage();
@@ -82,9 +82,9 @@ namespace sw::editor
             target._pType     = pSelected->_pfnGetType();
             target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &PreferencesPanel::onPropertyEdited, this );
             _grid.drawProperties( target, nullptr, _listHidden ); // 고른 섹션은 왼쪽 목록이 보인다 — 같은 이름을 머리글로 다시 쓰지 않는다
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "ResetSection" ), "Reset Section" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "ResetSection" ), "Reset Section" ) } ) )
                 _model.resetSelectedSection();
-            EditorAutomationMarks::record( "preferences.resetSection" );
+            EditorAutomationTags::record( "preferences.resetSection" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ResetSection" ) );
         }
         _model.flushEdit(); // 놓은 편집을 한 단계로 올린다

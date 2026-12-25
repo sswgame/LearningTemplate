@@ -117,7 +117,7 @@ namespace sw
                 pSnapshot->_inFlight.fetch_add( 1, std::memory_order_acq_rel );
             }
             {
-                const BroadcastScope scope{ *this };
+                const ScopedBroadcast scope{ *this };
                 pSnapshot->_delegate.broadcastSnapshot( args... );
             }
             if ( pSnapshot->_inFlight.fetch_sub( 1, std::memory_order_acq_rel ) == 1 )

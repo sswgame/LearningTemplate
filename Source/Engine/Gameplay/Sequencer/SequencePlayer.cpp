@@ -295,7 +295,7 @@ namespace sw
         const bool bPositionInside = static_cast<int64>( rangeStart ) * kSequenceTicksPerFrame <= position && position <= static_cast<int64>( rangeEnd ) * kSequenceTicksPerFrame;
         const bool bCarryInside    = 0.0f <= tickCarry && tickCarry < 1.0f; // NaN 도 거른다
         const bool bStateValid     = bRangeInside && bPositionInside && bCarryInside;
-        if ( io.check( bStateValid ) == false )
+        if ( io.validate( bStateValid ) == false )
             return;
         _positionTicks = position;
         _tickCarry.reset();

@@ -54,7 +54,7 @@ namespace sw
             return "max must be above 0, startRatio 0..1, recoveryDelayUnits and bufferMax not negative";
         if ( ( 0.0f <= def._exhaustRecover && def._exhaustRecover <= def._max ) == false )
             return "exhaustRecover must be 0..max";
-        for ( const NeedStageDef& stage : def._listStage )
+        for ( const NeedLevelDef& stage : def._listStage )
         {
             if ( stage._from > stage._to )
                 return "a stage has 'from' above 'to'";
@@ -111,7 +111,7 @@ namespace sw
         // 뒤에 적은 것을 가리킬 수 있는 참조(Drift · spoiled)는 다 읽은 뒤에 본다.
         for ( const NeedDef& need : _listNeed )
         {
-            for ( const NeedStageDef& stage : need._listStage )
+            for ( const NeedLevelDef& stage : need._listStage )
             {
                 for ( const NeedDriftDef& drift : stage._listDrift )
                 {
@@ -148,7 +148,7 @@ namespace sw
                 context.addError( "NeedCatalog.UnknownElement", "<Need id=\"%#\"> has the unknown element <%#>", def._id.c_str(), child.getName() );
                 return false;
             }
-            auto [stage, bStageRead] = XMLFields::readProperties<NeedStageDef>( child, context );
+            auto [stage, bStageRead] = XMLFields::readProperties<NeedLevelDef>( child, context );
             if ( bStageRead == false )
                 return false;
             for ( const XMLNode entry : child.children() )

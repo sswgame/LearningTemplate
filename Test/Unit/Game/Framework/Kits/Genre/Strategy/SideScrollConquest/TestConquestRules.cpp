@@ -215,7 +215,7 @@ namespace
         sw::ConquestCatalog           _catalog{};
         sw::ConquestCatalog           _otherCatalog{};
         sw::optional<sw::ConquestSimulation> _world{};
-        sw::ConsumerLease             _lease{};
+        sw::ConsumerToken             _lease{};
         sw::vector<sw::ConquestEvent> _listEvent{};
 
         ConquestRulesTest()
@@ -223,7 +223,7 @@ namespace
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kConquestXML, "ConquestTest" ) );
             _world = sw::ConquestSimulation::make( _catalog );
             SW_REQUIRE_TRUE( _world.has_value() );
-            SW_REQUIRE_TRUE( _world->acquireEventPoller().claim( _lease ) );
+            SW_REQUIRE_TRUE( _world->makeEventPoller().claim( _lease ) );
         }
 
         /** @brief 다른 데이터로 새 판을 엽니다(케이스마다 한 번). */
@@ -232,7 +232,7 @@ namespace
             SW_REQUIRE_TRUE( _otherCatalog.loadFromDetachedText( pXML, "ConquestTest" ) );
             _world = sw::ConquestSimulation::make( _otherCatalog );
             SW_REQUIRE_TRUE( _world.has_value() );
-            SW_REQUIRE_TRUE( _world->acquireEventPoller().claim( _lease ) );
+            SW_REQUIRE_TRUE( _world->makeEventPoller().claim( _lease ) );
         }
 
         void run( int32 stepCount )
@@ -245,14 +245,14 @@ namespace
 
         int32 countEvents( sw::ConquestEvent::Kind kind )
         {
-            _world->acquireEventPoller().moveAllTo( _lease, _listEvent );
+            _world->makeEventPoller().takeAll( _lease, _listEvent );
             return sw::VectorUtil::countBy<&sw::ConquestEvent::_kind>( _listEvent, kind );
         }
 
         /** @brief 지금까지의 이벤트에서 @p kind 가 처음 나온 값입니다. 없으면 비어 있습니다. */
         sw::optional<int32> findFirstValue( sw::ConquestEvent::Kind kind )
         {
-            _world->acquireEventPoller().moveAllTo( _lease, _listEvent );
+            _world->makeEventPoller().takeAll( _lease, _listEvent );
             const sw::ConquestEvent* pEvent = sw::VectorUtil::findBy<&sw::ConquestEvent::_kind>( _listEvent, kind );
             return pEvent != nullptr ? sw::optional<int32>{ pEvent->_value } : sw::nullopt;
         }
@@ -260,7 +260,7 @@ namespace
         /** @brief 지금까지의 이벤트에서 @p kind 가 처음 나온 병사 번호입니다. 없으면 비어 있습니다. */
         sw::optional<uint32> findFirstUnitID( sw::ConquestEvent::Kind kind )
         {
-            _world->acquireEventPoller().moveAllTo( _lease, _listEvent );
+            _world->makeEventPoller().takeAll( _lease, _listEvent );
             const sw::ConquestEvent* pEvent = sw::VectorUtil::findBy<&sw::ConquestEvent::_kind>( _listEvent, kind );
             return pEvent != nullptr ? pEvent->_unitID : sw::nullopt;
         }
@@ -313,19 +313,19 @@ SW_TEST_CASE_F( ConquestRulesTest, InitialState )
  */
 SW_TEST_CASE_F( ConquestRulesTest, PlaceBuilding )
 {
-    SW_EXPECT_EQUAL( sw::ConquestResult::UnknownDef, _world->placeBuilding( "nope", "home" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::UnknownDef, _world->placeBuilding( "mill", "nope" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::SiteNotOwned, _world->placeBuilding( "mill", "keep" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::SiteNotOwned, _world->placeBuilding( "mill", "outpost" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::NotEnoughResources, _world->placeBuilding( "palace", "home" ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::UnknownDef, _world->placeBuilding( "nope", "home" ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::UnknownDef, _world->placeBuilding( "mill", "nope" ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::SiteNotOwned, _world->placeBuilding( "mill", "keep" ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::SiteNotOwned, _world->placeBuilding( "mill", "outpost" ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::NotEnoughResources, _world->placeBuilding( "palace", "home" ) );
     SW_EXPECT_EQUAL( 100, _world->getResource( "gold" ) );
 
-    SW_EXPECT_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "mill", "home" ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::Ok, _world->placeBuilding( "mill", "home" ) );
     SW_EXPECT_EQUAL( 90, _world->getResource( "gold" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "barracks", "home" ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::Ok, _world->placeBuilding( "barracks", "home" ) );
     SW_EXPECT_EQUAL( 70, _world->getResource( "gold" ) );
     SW_EXPECT_EQUAL( 8, _world->computePopulationCap() );
-    SW_EXPECT_EQUAL( sw::ConquestResult::NoBuildSlot, _world->placeBuilding( "mill", "home" ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::NoBuildSlot, _world->placeBuilding( "mill", "home" ) );
     SW_EXPECT_EQUAL( 2u, _world->getBuildings().size() );
     SW_EXPECT_EQUAL( 70, _world->getResource( "gold" ) );
 }
@@ -335,17 +335,17 @@ SW_TEST_CASE_F( ConquestRulesTest, PlaceBuilding )
  */
 SW_TEST_CASE_F( ConquestRulesTest, WorkersProductionAndIncome )
 {
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "mill", "home" ) );
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "mill", "home" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::InvalidBuilding, _world->assignWorkers( 2, 1 ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::InvalidBuilding, _world->assignWorkers( -1, 1 ) );
+    SW_REQUIRE_EQUAL( sw::ConquestActionResult::Ok, _world->placeBuilding( "mill", "home" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestActionResult::Ok, _world->placeBuilding( "mill", "home" ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::InvalidBuilding, _world->assignWorkers( 2, 1 ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::InvalidBuilding, _world->assignWorkers( -1, 1 ) );
 
-    SW_EXPECT_EQUAL( sw::ConquestResult::Ok, _world->assignWorkers( 0, 99 ) ); // 슬롯 3 까지
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::Ok, _world->assignWorkers( 0, 99 ) ); // 슬롯 3 까지
     SW_EXPECT_EQUAL( 3, _world->getBuildings()[0]._workers );
     SW_EXPECT_EQUAL( 1, _world->computeFreeWorkers() );
-    SW_EXPECT_EQUAL( sw::ConquestResult::NoFreeWorkers, _world->assignWorkers( 1, 2 ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::NoFreeWorkers, _world->assignWorkers( 1, 2 ) );
     SW_EXPECT_EQUAL( 0, _world->getBuildings()[1]._workers );
-    SW_EXPECT_EQUAL( sw::ConquestResult::Ok, _world->assignWorkers( 0, 2 ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::Ok, _world->assignWorkers( 0, 2 ) );
     SW_EXPECT_EQUAL( 2, _world->computeFreeWorkers() );
 
     run( 4 ); // 2 초: 주기 1 초가 둘(일꾼 2 × 양 2), 수입 주기 하나
@@ -361,15 +361,15 @@ SW_TEST_CASE_F( ConquestRulesTest, WorkersProductionAndIncome )
  */
 SW_TEST_CASE_F( ConquestRulesTest, TrainUnit )
 {
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "barracks", "home" ) ); // 금 80, 인구 한도 8
-    SW_EXPECT_EQUAL( sw::ConquestResult::InvalidBuilding, _world->trainUnit( 9, "spear" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::UnknownDef, _world->trainUnit( 0, "nope" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::CannotTrainHere, _world->trainUnit( 0, "ram" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::PopulationCap, _world->trainUnit( 0, "giant" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::NotEnoughResources, _world->trainUnit( 0, "rich" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestActionResult::Ok, _world->placeBuilding( "barracks", "home" ) ); // 금 80, 인구 한도 8
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::InvalidBuilding, _world->trainUnit( 9, "spear" ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::UnknownDef, _world->trainUnit( 0, "nope" ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::CannotTrainHere, _world->trainUnit( 0, "ram" ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::PopulationCap, _world->trainUnit( 0, "giant" ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::NotEnoughResources, _world->trainUnit( 0, "rich" ) );
     SW_EXPECT_EQUAL( 80, _world->getResource( "gold" ) );
 
-    SW_EXPECT_EQUAL( sw::ConquestResult::Ok, _world->trainUnit( 0, "spear" ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::Ok, _world->trainUnit( 0, "spear" ) );
     SW_EXPECT_EQUAL( 70, _world->getResource( "gold" ) );
     SW_EXPECT_EQUAL( 1, _world->computePopulation() );
     SW_EXPECT_EQUAL( 1u, _world->getBuildings()[0]._listQueue.size() );
@@ -387,10 +387,10 @@ SW_TEST_CASE_F( ConquestRulesTest, TrainUnit )
 
     for ( int32 index = 0; index < 7; ++index )
     {
-        SW_EXPECT_EQUAL( sw::ConquestResult::Ok, _world->trainUnit( 0, "spear" ) );
+        SW_EXPECT_EQUAL( sw::ConquestActionResult::Ok, _world->trainUnit( 0, "spear" ) );
     }
     SW_EXPECT_EQUAL( 8, _world->computePopulation() );
-    SW_EXPECT_EQUAL( sw::ConquestResult::PopulationCap, _world->trainUnit( 0, "spear" ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::PopulationCap, _world->trainUnit( 0, "spear" ) );
 }
 
 /**
@@ -655,21 +655,21 @@ SW_TEST_CASE_F( ConquestRulesTest, NearestOwnedSiteAndShortestQueueTrainer )
     SW_EXPECT_TRUE( _world->findNearestOwnedSite( 20.0f )->_pDef->_id == sw::hashed_string( "farm" ) ); // 적 요새(x 100)는 가깝더라도 뽑지 않는다
     SW_EXPECT_TRUE( _world->findNearestOwnedSite( 99.0f )->_pDef->_id == sw::hashed_string( "farm" ) );
 
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "mill", "home" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestActionResult::Ok, _world->placeBuilding( "mill", "home" ) );
     SW_EXPECT_FALSE( _world->findTrainerIndex( "spear" ).has_value() ); // 방앗간은 병사를 훈련하지 않는다
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "barracks", "farm" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestActionResult::Ok, _world->placeBuilding( "barracks", "farm" ) );
     SW_EXPECT_EQUAL( 1, _world->findTrainerIndex( "spear" ).value_or( -1 ) );
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->trainUnit( 1, "spear" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestActionResult::Ok, _world->trainUnit( 1, "spear" ) );
     SW_EXPECT_EQUAL( 1, _world->findTrainerIndex( "spear" ).value_or( -1 ) ); // 훈련 건물이 하나뿐이면 대기열이 길어도 그곳이다
 }
 
 /** @brief [ConquestRulesTest] 병영이 둘이면 훈련은 대기열이 더 짧은 병영으로 간다(같으면 먼저 지은 병영) */
 SW_TEST_CASE_F( ConquestRulesTest, TrainingGoesToTheShorterQueue )
 {
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "barracks", "home" ) );
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "barracks", "home" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestActionResult::Ok, _world->placeBuilding( "barracks", "home" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestActionResult::Ok, _world->placeBuilding( "barracks", "home" ) );
     SW_EXPECT_EQUAL( 0, _world->findTrainerIndex( "spear" ).value_or( -1 ) ); // 대기열이 같으면 먼저 지은 곳
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->trainUnit( 0, "spear" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestActionResult::Ok, _world->trainUnit( 0, "spear" ) );
     SW_EXPECT_EQUAL( 1, _world->findTrainerIndex( "spear" ).value_or( -1 ) ); // 첫 병영의 대기열이 길어 둘째 병영이 맡는다
 }
 
@@ -680,10 +680,10 @@ SW_TEST_CASE_F( ConquestRulesTest, TrainingGoesToTheShorterQueue )
 SW_TEST_CASE_F( ConquestRulesTest, LosingASiteReleasesWorkers )
 {
     openOther( kTwoFrontXML );
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "mill", "home" ) );
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "barracks", "farm" ) );
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->assignWorkers( 0, 3 ) ); // 일꾼 넷 중 셋, farm 의 몫을 빌렸다
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->trainUnit( 1, "spear" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestActionResult::Ok, _world->placeBuilding( "mill", "home" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestActionResult::Ok, _world->placeBuilding( "barracks", "farm" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestActionResult::Ok, _world->assignWorkers( 0, 3 ) ); // 일꾼 넷 중 셋, farm 의 몫을 빌렸다
+    SW_REQUIRE_EQUAL( sw::ConquestActionResult::Ok, _world->trainUnit( 1, "spear" ) );
     SW_EXPECT_TRUE( spawn( "spear", sw::kConquestEnemyTeam, 30.0f ) >= 1 );
     run( 2 );
 
@@ -693,8 +693,8 @@ SW_TEST_CASE_F( ConquestRulesTest, LosingASiteReleasesWorkers )
     SW_EXPECT_EQUAL( 2, _world->getBuildings()[0]._workers );
     SW_EXPECT_EQUAL( 0, _world->computeFreeWorkers() );
     SW_EXPECT_EQUAL( 1u, _world->getUnits().size() ); // 대기열의 병사는 나오지 않았다
-    SW_EXPECT_EQUAL( sw::ConquestResult::SiteNotOwned, _world->assignWorkers( 1, 0 ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::SiteNotOwned, _world->trainUnit( 1, "spear" ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::SiteNotOwned, _world->assignWorkers( 1, 0 ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::SiteNotOwned, _world->trainUnit( 1, "spear" ) );
 
     // 이 상태도 읽힌다(남는 일꾼이 음수면 읽기가 거절한다).
     sw::Archive written;
@@ -733,9 +733,9 @@ SW_TEST_CASE_F( ConquestRulesTest, BrokenInput )
     _world->addResource( "gold", 5.0f );
     SW_EXPECT_EQUAL( 105, _world->getResource( "gold" ) );
 
-    SW_EXPECT_EQUAL( sw::ConquestResult::UnknownDef, _world->placeBuilding( "nope", "home" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::InvalidBuilding, _world->assignWorkers( 0, 1 ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::InvalidBuilding, _world->trainUnit( 0, "spear" ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::UnknownDef, _world->placeBuilding( "nope", "home" ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::InvalidBuilding, _world->assignWorkers( 0, 1 ) );
+    SW_EXPECT_EQUAL( sw::ConquestActionResult::InvalidBuilding, _world->trainUnit( 0, "spear" ) );
 }
 
 /**
@@ -743,11 +743,11 @@ SW_TEST_CASE_F( ConquestRulesTest, BrokenInput )
  */
 SW_TEST_CASE_F( ConquestRulesTest, StateRoundTrip )
 {
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "mill", "home" ) );
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "barracks", "home" ) );
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->assignWorkers( 0, 2 ) );
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->trainUnit( 1, "spear" ) );
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->trainUnit( 1, "spear" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestActionResult::Ok, _world->placeBuilding( "mill", "home" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestActionResult::Ok, _world->placeBuilding( "barracks", "home" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestActionResult::Ok, _world->assignWorkers( 0, 2 ) );
+    SW_REQUIRE_EQUAL( sw::ConquestActionResult::Ok, _world->trainUnit( 1, "spear" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestActionResult::Ok, _world->trainUnit( 1, "spear" ) );
     SW_EXPECT_TRUE( spawn( "spear", sw::kConquestPlayerTeam, 40.0f, sw::ConquestOrder::Hold ) >= 1 );
     SW_EXPECT_TRUE( spawn( "spear", sw::kConquestEnemyTeam, 40.5f ) >= 1 );
     SW_EXPECT_TRUE( spawn( "ladder", sw::kConquestPlayerTeam, 94.0f, sw::ConquestOrder::Charge ) >= 1 );
@@ -764,10 +764,10 @@ SW_TEST_CASE_F( ConquestRulesTest, StateRoundTrip )
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( *_world, *restored ) );
     SW_EXPECT_EQUAL( _world->getUnits().size(), restored->getUnits().size() );
 
-    sw::ConsumerLease lease;
-    SW_REQUIRE_TRUE( restored->acquireEventPoller().claim( lease ) );
+    sw::ConsumerToken token;
+    SW_REQUIRE_TRUE( restored->makeEventPoller().claim( token ) );
     sw::vector<sw::ConquestEvent> listRestoredEvent;
-    restored->acquireEventPoller().moveAllTo( lease, listRestoredEvent );
+    restored->makeEventPoller().takeAll( token, listRestoredEvent );
     SW_EXPECT_TRUE( listRestoredEvent.empty() );
 
     for ( int32 step = 0; step < 20; ++step )

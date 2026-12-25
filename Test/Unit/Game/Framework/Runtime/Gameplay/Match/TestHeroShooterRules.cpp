@@ -4,7 +4,7 @@
 #include "Game/Framework/Runtime/Gameplay/Match/PublicEvent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PauseOrders.h"
 #include "Game/Framework/Runtime/Gameplay/Party/StrangerBond.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/LiveProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -155,12 +155,12 @@ SW_TEST_CASE( HeroShooterRulesTest, PairsConnectedStrangersAndDropsThePairWhenOn
  */
 SW_TEST_CASE( HeroShooterRulesTest, ResetsSeasonRankWithTheSeason )
 {
-    sw::LiveProgressRules rules;
+    sw::PeriodicProgressRules rules;
     rules._seasonDays          = 10;
     rules._seasonPointsPerRank = 100;
     rules._listSeasonReward    = { sw::hashed_string( "banner" ), sw::hashed_string( "emote" ) };
 
-    sw::LiveProgress progress;
+    sw::PeriodicProgress progress;
     progress.advanceDay( rules, 3 );
     progress.addSeasonPoints( rules, 250 );
     SW_EXPECT_EQUAL( 2, progress.getSeasonRank( rules ) );

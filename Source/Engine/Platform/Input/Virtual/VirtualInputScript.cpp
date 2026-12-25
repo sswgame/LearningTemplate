@@ -35,7 +35,7 @@ namespace sw
         return insertIndex;
     }
 
-    bool VirtualInputScript::addSlot( uint32 frameIndex, const InputSlot& slot, bool bDown )
+    bool VirtualInputScript::addSlot( uint32 frameIndex, const InputKey& slot, bool bDown )
     {
         RawInputEvent rawEvent{};
         if ( makeSlotEvent( frameIndex, slot, bDown, rawEvent ) == false )
@@ -44,7 +44,7 @@ namespace sw
         return true;
     }
 
-    bool VirtualInputScript::makeSlotEvent( uint32 frameIndex, const InputSlot& slot, bool bDown, RawInputEvent& outEvent ) const
+    bool VirtualInputScript::makeSlotEvent( uint32 frameIndex, const InputKey& slot, bool bDown, RawInputEvent& outEvent ) const
     {
         switch ( slot._deviceKind )
         {
@@ -90,7 +90,7 @@ namespace sw
         }
     }
 
-    bool VirtualInputScript::addTap( uint32 frameIndex, const InputSlot& slot, uint32 holdFrameCount )
+    bool VirtualInputScript::addTap( uint32 frameIndex, const InputKey& slot, uint32 holdFrameCount )
     {
         RawInputEvent pressEvent{};
         RawInputEvent releaseEvent{};

@@ -94,7 +94,7 @@ def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tupl
         kits[online_field._mapKit]["account"][account_field._listSeedTestAccount].extend({seed_field._loginName: name, seed_field._password: f"{name}_pw_1"} for name in extra_accounts)
         if request_burst:
             kits[online_field._requestBurstPerRemote] = request_burst
-            kits[online_field._mapKit]["account"][account_field._login][ScriptMember.LoginPolicy._attemptBurst] = request_burst
+            kits[online_field._mapKit]["account"][account_field._login][ScriptMember.LoginSettings._attemptBurst] = request_burst
         (out_dir / online.name).write_text(json.dumps(kits, indent=4), encoding="utf-8")
     else:
         (out_dir / online.name).write_bytes(online.read_bytes())

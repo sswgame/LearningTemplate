@@ -20,7 +20,7 @@ namespace sw::editor
     class AnimationGraphPanel : public EditorGraphDocumentPanel<AnimationGraphAsset>
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "animation_graph";
 
         /** @brief 애니메이션 그래프 도구를 생성합니다. */
@@ -68,7 +68,7 @@ namespace sw::editor
         void ensureDefaults() override;
 
         /** @brief 노드를 더하거나 뺀 그래프의 진입 노드를 맞춥니다(`AnimationGraphEditModel::fitEntryNode`). */
-        void fitNodeRules( AnimationGraphAsset& inoutGraph ) const override;
+        void applyNodeRules( AnimationGraphAsset& inoutGraph ) const override;
 
         /** @brief 되돌리기 글은 펼친 그래프라 부모를 적지 않는다. 문서의 부모(`_baseID`)를 지켜 저장이 계속 차이만 쓰게 합니다. */
         [[nodiscard]] bool applyDocumentText( string_view text ) override;
@@ -93,7 +93,7 @@ namespace sw::editor
         /** @brief 메뉴 항목 @p kindID 의 노드를 더하고 그 id 를 반환합니다(`collectAddKinds` 의 번호). */
         uint32 addNodeOfKind( uint32 kindID );
         /** @brief 핀 번호의 연결 정보를 구합니다. 포즈 타입 하나입니다. 이 그래프의 핀이 아니면 false 입니다. */
-        [[nodiscard]] bool findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
+        [[nodiscard]] bool tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
         /** @brief 오른쪽 편집 영역을 그립니다. 그래프 탭(상태와 전이)과 레이어 탭(레이어와 본 마스크, `AnimationGraphLayerEditor`)입니다. */
         void drawInspector();
         /** @brief 상태와 전이 편집입니다. 이름이 곧 클립이며, 반복, 전이 조건, 블렌드를 편집합니다. */

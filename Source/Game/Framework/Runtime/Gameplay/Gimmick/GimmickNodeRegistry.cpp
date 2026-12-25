@@ -42,8 +42,8 @@ namespace sw
 
             static GimmickNodeKind makeKind( const utf8* pName, GimmickNodeCategory category, std::initializer_list<const utf8*> listInput,
                                              std::initializer_list<const utf8*> listOutput, std::initializer_list<GimmickParamInfo> listParam, uint16 floatCount,
-                                             uint16 intCount, GimmickNodeKind::InitializeFunc pInitialize, GimmickNodeKind::StepFunc pStep,
-                                             GimmickNodeKind::StepFunc pCommit = nullptr, GimmickNodeKind::StateRangeFunc pIsStateInRange = nullptr )
+                                             uint16 intCount, GimmickNodeKind::InitializeFunction pInitialize, GimmickNodeKind::StepFunction pStep,
+                                             GimmickNodeKind::StepFunction pCommit = nullptr, GimmickNodeKind::StateRangeFunction pIsStateInRange = nullptr )
             {
                 GimmickNodeKind kind;
                 kind._name     = hashed_string( pName );

@@ -63,7 +63,7 @@ SW_TEST_CASE( RTSUnitIDStateTest, GeneratedCodeBindsAndRoundTripsTheIDCodec )
 
     // 머리 뒤 본문은 손 본문(`RTSSimulation` 의 유닛 칸)이 쓰던 바이트와 같다
     sw::Archive expected;
-    expected << state._unit.packed() << uint32{ 2 } << state._listUnit[0].packed() << state._listUnit[1].packed();
+    expected << state._unit.getPacked() << uint32{ 2 } << state._listUnit[0].getPacked() << state._listUnit[1].getPacked();
     SW_REQUIRE_EQUAL( size_t{ sw::StateIO::kReflectedHeaderBytes + expected.getSize() }, size_t{ written.getSize() } );
     const uint8* pBody = static_cast<const uint8*>( written.getData() ) + sw::StateIO::kReflectedHeaderBytes;
     SW_EXPECT_TRUE( std::memcmp( expected.getData(), pBody, expected.getSize() ) == 0 );

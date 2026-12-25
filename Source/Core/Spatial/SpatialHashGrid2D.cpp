@@ -246,7 +246,7 @@ namespace sw
         if ( dir.getLengthSquared() <= MathUtil::kEpsilon || maxDist <= 0.0f )
             return;
 
-        dir                      = dir.normalize();
+        dir                      = dir.normalized();
         const float32 directionX = dir._x;
         const float32 directionY = dir._y;
 

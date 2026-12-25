@@ -32,9 +32,9 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierHandle.h"
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/DeformableModifier.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/GroupModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierGPUProgram.h"
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamEdit.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamUtil.h"
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
 #include "Game/Framework/Runtime/World/Spline/SplinePath.h"
 
@@ -188,8 +188,8 @@ namespace sw::editor
 
             [[nodiscard]] static bool readNestedCount( const GameObjectManager*, float64& outValue )
             {
-                editor::MeshModifier*             pModifier   = findSelected();
-                const editor::DeformableModifier* pDeformable = pModifier != nullptr ? pModifier->asDeformable() : nullptr;
+                editor::MeshModifier*        pModifier   = findSelected();
+                const editor::GroupModifier* pDeformable = pModifier != nullptr ? pModifier->asGroup() : nullptr;
                 if ( pDeformable == nullptr )
                     return false;
                 outValue = static_cast<float64>( pDeformable->getStack().getModifierCount() );
@@ -241,19 +241,19 @@ namespace sw::editor
         return setTarget( editor::getMainSceneSelection().getPrimaryObject() );
     }
 
-    void MeshModifierEditorSubsystem::collectReferenceCandidates( const utf8* pRequiredComponentHint, vector<string>& outListName, bool& outAnyMatch ) const
+    void MeshModifierEditorSubsystem::collectReferenceCandidates( const utf8* pRequiredComponentHint, vector<string>& outListName, bool& outbAnyMatch ) const
     {
         outListName.clear();
-        outAnyMatch                  = false;
+        outbAnyMatch                 = false;
         GameObjectManager*  pManager = getActiveObjectManager();
         vector<GameObject*> listObject;
         if ( pManager != nullptr )
             pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
         for ( const GameObject* pObject : listObject )
         {
-            if ( pObject != nullptr && MeshModifierParamEdit::matchesComponentHint( *pObject, pRequiredComponentHint ) )
+            if ( pObject != nullptr && MeshModifierParamUtil::matchesComponentHint( *pObject, pRequiredComponentHint ) )
             {
-                outAnyMatch = true;
+                outbAnyMatch = true;
                 break;
             }
         }
@@ -261,7 +261,7 @@ namespace sw::editor
         {
             if ( pObject == nullptr )
                 continue;
-            if ( outAnyMatch && MeshModifierParamEdit::matchesComponentHint( *pObject, pRequiredComponentHint ) == false )
+            if ( outbAnyMatch && MeshModifierParamUtil::matchesComponentHint( *pObject, pRequiredComponentHint ) == false )
                 continue;
             const utf8* pName = pObject->getName().c_str();
             if ( pName == nullptr || pName[0] == '\0' )
@@ -278,7 +278,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "MeshModifiersPanel.SelectObjectSceneFirst", "Select an object in the scene first" );
             return false;
         }
-        if ( MeshModifierParamEdit::matchesComponentHint( *pObject, pRequiredComponentHint ) == false )
+        if ( MeshModifierParamUtil::matchesComponentHint( *pObject, pRequiredComponentHint ) == false )
         {
             SW_LOG_WARNING_ID( "MeshModifiersPanel.ObjectNoComponent", "Object %# has no %# component", pObject->getName().c_str(), pRequiredComponentHint );
             return false;
@@ -619,7 +619,7 @@ namespace sw::editor
         }
         // 텍스처를 읽는 모디파이어가 있으면 프로그램이 정점 UV 표를 싣는다(원본 UV 와 같다 - UV 를 바꾸는 모디파이어는 GPU 로 못 옮기는 쪽이다)
         const vector<float2>* pListUV = _previewMesh.hasUV() ? &_previewMesh._listUV : nullptr;
-        if ( MeshModifierGPUProgram::make( _stack, evaluation, listInputBounds, &listInputWeight, static_cast<uint32>( _previewMesh._listPosition.size() ), pListUV, _listGPUProgram ) )
+        if ( MeshModifierGPUProgram::tryMake( _stack, evaluation, listInputBounds, &listInputWeight, static_cast<uint32>( _previewMesh._listPosition.size() ), pListUV, _listGPUProgram ) )
         {
             // 정점 색을 칠하는 모디파이어(Paint 색 대상)가 있으면 GPU 메시의 정점 스트림 색을 CPU 결과로 덮는다 - 모프 풀은 위치 · 법선 · 탄젠트만 바꾸고 색은 정점 스트림에서 읽는다.
             // 메시 하나를 동적 메시로 만들어 두고 색만 갱신한다(모프의 레스트는 처음 정점 그대로다). 색을 안 칠하는 스택이 되면 원본 색으로 한 번 되돌린다.

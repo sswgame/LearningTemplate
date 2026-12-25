@@ -141,7 +141,7 @@ namespace sw
                 if ( pVolume == nullptr )
                     return false;
                 string joined;
-                StringUtil::appendJoined( joined, pVolume->getCompiledProfile().getModules(), ",", []( const ZoneCompiledModule& module )
+                StringUtil::appendJoined( joined, pVolume->getCompiledProfile().getModules(), ",", []( const ZoneCompiledBehavior& module )
                 { return module._name.c_str(); } );
                 outValue.setText( joined );
                 return true;
@@ -162,7 +162,7 @@ namespace sw
                 }
                 const hashed_string moduleName{ moduleText };
                 const hashed_string paramName{ paramText };
-                for ( const ZoneCompiledModule& module : pVolume->getCompiledProfile().getModules() )
+                for ( const ZoneCompiledBehavior& module : pVolume->getCompiledProfile().getModules() )
                 {
                     const ZoneCompiledParam* pParam = module._name == moduleName ? module.findParam( paramName ) : nullptr;
                     if ( pParam != nullptr )

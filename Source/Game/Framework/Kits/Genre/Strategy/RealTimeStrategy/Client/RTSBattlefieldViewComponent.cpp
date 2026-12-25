@@ -93,7 +93,7 @@ namespace sw
         _bCliffsSpawned = SW_FALSE;
     }
 
-    const shared_ptr<MaterialInstance>& RTSBattlefieldViewComponent::findUnitLook( const RTSUnit& unit, bool bSelected ) const
+    const shared_ptr<MaterialInstance>& RTSBattlefieldViewComponent::findUnitVisual( const RTSUnit& unit, bool bSelected ) const
     {
         static const shared_ptr<MaterialInstance> kNoLook{};
         const int32                               lookIndex = RTSBattlefieldViewComponentInternal::computeLookCategory( unit ) * 2 + ( bSelected ? 1 : 0 );

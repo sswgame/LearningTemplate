@@ -20,7 +20,7 @@
 #include "Engine/Diagnostics/Telemetry/TelemetryEvent.h"
 #include "Engine/Diagnostics/Telemetry/TelemetrySubsystem.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Character/Hit/MeleeHit.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
@@ -49,7 +49,6 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterAutoAimControllerComponent.h"
-#include "Game/Samples/Hub/Shooter3D/ShooterAvatarComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEffectComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
@@ -57,6 +56,7 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterInvasionComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterNetPawnComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterViewComponent.h"
 
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -353,7 +353,7 @@ namespace sw
              * @brief 첫 몸의 리그에서 지금 켜진(가중치 > 0) 2 본 IK 노드의 `reach_error` 중 가장 큰 값입니다(미터). 손이 총의 Grip · SupportHand 에 닿지 않으면 0 보다 크다.
              * @details 1인칭 · 3인칭 · 두 손 견착이 켜는 손 IK 를 노드 이름 없이 한 번에 본다 — 슬롯이 바뀌면 켜진 노드가 바뀐다. 리그가 묶이지 않았으면 프로브가 없는 것으로 보고한다.
              */
-            [[nodiscard]] static bool readHandReachError( const ShooterAvatarComponent& avatar, float64& outValue )
+            [[nodiscard]] static bool readHandReachError( const ShooterViewComponent& avatar, float64& outValue )
             {
                 const PoseModifierComponent* pRig = avatar.getOwner().getComponent<PoseModifierComponent>();
                 if ( pRig == nullptr || pRig->isRigReady() == false )
@@ -374,5 +374,5 @@ namespace sw
 
     SW_AUTOMATION_COMPONENT_WATCH( shooterHandReachError, "Shooter.HandReachError",
                                    "Largest reach error of the first shooter body's active two-bone IK hand nodes (m; 0 = every hand reaches its gun grip or support), absent until the rig is bound",
-                                   ShooterAvatarComponent, &ShooterAvatarWatchInternal::readHandReachError, Simulation );
+                                   ShooterViewComponent, &ShooterAvatarWatchInternal::readHandReachError, Simulation );
 } // namespace sw

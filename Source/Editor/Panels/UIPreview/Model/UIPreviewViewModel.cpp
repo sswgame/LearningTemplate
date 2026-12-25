@@ -514,7 +514,7 @@ namespace sw::editor
         // 위젯이 붙거나 떨어졌다 — 호버 경로가 옛 위젯 번호를 보관하고 있을 수 있어 비우고, 고름과 기준 값을 새 구조에 맞춘다.
         WidgetTree& tree = screen.getTree();
         _pointer.clearHover();
-        _pointerTracker.removeInside();
+        _pointerTracker.clearPointerInside();
         _baselineWidget  = kInvalidWidgetID;
         _selectedOrdinal = selectedOrdinal;
         _selected        = selectedOrdinal.has_value() ? UIPreviewLogic::findWidgetByOrdinal( tree, *selectedOrdinal ) : kInvalidWidgetID;
@@ -766,7 +766,7 @@ namespace sw::editor
     {
         setNavigationMode( true );
         WidgetTree& tree = screen.getTree();
-        if ( _focus.getFocusedTree() == &tree && tree.getFocusedWidget() != kInvalidWidgetID )
+        if ( _focus.findFocusedTree() == &tree && tree.getFocusedWidget() != kInvalidWidgetID )
             return _focus.navigate( tree, static_cast<UINavigationDirection>( direction ) );
         // 포커스가 아직 없으면 탐색 방식은 기본 포커스부터 시작한다(게임 화면이 열릴 때와 같다) — 첫 포커스 위젯을 잡는다.
         vector<Widget*> listWidget;
@@ -909,7 +909,7 @@ namespace sw::editor
                 break;
             }
         }
-        if ( _pointer.getHoverTree() == &tree )
+        if ( _pointer.findHoverTree() == &tree )
         {
             const Widget* pHovered = tree.findWidgetByID( _pointer.getHoveredWidget() );
             if ( pHovered != nullptr )

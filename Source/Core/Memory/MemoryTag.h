@@ -69,7 +69,7 @@ namespace sw
     }
 
     /** @brief 이름(철자 그대로)으로 태그를 찾습니다. 데이터(예산 표)가 태그를 이름으로 적습니다. 모르는 이름이면 false 이고 @p outTag 는 그대로입니다. */
-    [[nodiscard]] constexpr bool tryFindMemoryTagByName( string_view name, MemoryTag& outTag )
+    [[nodiscard]] constexpr bool tryGetMemoryTagByName( string_view name, MemoryTag& outTag )
     {
         for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )
         {

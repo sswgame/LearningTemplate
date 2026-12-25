@@ -66,11 +66,11 @@ namespace sw
     {
         InventoryRules                 rules    = _rules;
         const GameObjectManager* const pManager = getOwner().getManager();
-        const auto                     apply    = [pManager]( const utf8* pOptionID, bool& inoutRule )
+        const auto                     apply    = [pManager]( const utf8* pOptionID, bool& inoutbRule )
         {
             const optional<int32> value = ContentRulesComponent::readRule( pManager, hashed_string( pOptionID ) );
             if ( value.has_value() )
-                inoutRule = *value != 0;
+                inoutbRule = *value != 0;
         };
         apply( kSlotLimitOption, rules._bSlotLimit );
         apply( kWeightLimitOption, rules._bWeightLimit );
@@ -145,7 +145,7 @@ namespace sw
             return;
         }
         outgoing._context._sourceName = source;
-        (void)pAbility->applyGameplayEffectSpecToSelf( outgoing );
+        (void)pAbility->applyEffectSpecToSelf( outgoing );
     }
 
     bool InventoryRulesComponent::addBagSlots( int32 delta )

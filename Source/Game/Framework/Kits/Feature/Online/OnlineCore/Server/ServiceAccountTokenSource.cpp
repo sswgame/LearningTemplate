@@ -7,7 +7,7 @@
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/UnverifiedJWT.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
@@ -26,7 +26,7 @@ namespace sw
         PROPERTY( Required, Name = "client_email" )
         string _clientEmail{};
         PROPERTY( Required, Name = "private_key" )
-        SecretText _privateKeyPem{};
+        SecretText _privateKeyPEM{};
         PROPERTY( Name = "private_key_id" )
         string _keyID{}; ///< 없어도 서명은 된다
         PROPERTY( Name = "token_uri" )
@@ -62,7 +62,7 @@ namespace sw
         outCredentials._projectID     = keyFile._value._projectID;
         outCredentials._clientEmail   = keyFile._value._clientEmail;
         outCredentials._keyID         = keyFile._value._keyID;
-        outCredentials._privateKeyPem = keyFile._value._privateKeyPem;
+        outCredentials._privateKeyPEM = keyFile._value._privateKeyPEM;
         return outCredentials._tokenURL.overrideFromConfig( keyFile._value._tokenURL );
     }
 
@@ -85,7 +85,7 @@ namespace sw
             return true;
         const JWTClaims claims{ _credentials._clientEmail, now, now + kJWTLifetime, _credentials._tokenURL.str(), "scope", _scope };
         string          assertion;
-        if ( claims.trySign( *_pSecurity, NetSignatureAlgorithm::RsaPkcs1SHA256, _credentials._keyID, _credentials._privateKeyPem.reveal(), assertion ) == false )
+        if ( claims.trySign( *_pSecurity, NetSignatureAlgorithm::RsaPkcs1SHA256, _credentials._keyID, _credentials._privateKeyPEM.reveal(), assertion ) == false )
         {
             SW_LOG_ERROR_ID( "ServiceAccountTokenSource.CouldNotSignToken", "Could not sign the token request of service account '%#' with its key", _credentials._clientEmail.c_str() );
             return false;

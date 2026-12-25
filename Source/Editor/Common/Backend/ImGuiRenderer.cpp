@@ -17,7 +17,7 @@
 #include "Editor/Common/Backend/EditorDrawDataSnapshot.h"
 #include "Editor/Common/Backend/IImGuiPlatformBackend.h"
 #include "Editor/Common/Backend/Model/EditorDrawReleaseQueue.h"
-#include "Editor/Common/EditorProfileScope.h"
+#include "Editor/Common/ScopedEditorProfile.h"
 
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Rendering/Graphics/RHI/IRHICommandContext.h"
@@ -539,7 +539,7 @@ namespace sw::editor
                 root._indexBase  = it->second._indexHalf + cmd.IdxOffset;
                 // 네이티브는 전역 번호, 에뮬은 머티리얼 칸 0 의 서수(MaterialTexture::sampleIndexTexture 가 고른다). 같은 텍스처를 이어 그리면 다시 걸지 않는다.
                 if ( srv != boundSRV )
-                    textureIndex = pCmd->bindTextureParameter( RHITextureParameter::materialSlot( 0 ), srv );
+                    textureIndex = pCmd->bindTextureParameter( RHITextureParameter::makeMaterialSlot( 0 ), srv );
                 boundSRV          = srv;
                 root._texture     = textureIndex;
                 root._linearTexel = texture._bLinearTexel ? 1u : 0u;

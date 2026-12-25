@@ -101,7 +101,7 @@ SW_TEST_CASE( ActionStageRunTest, ScoreAveragesThreePartsAndGradeHasNoFallback )
     run.update( 20.0f ); // 기준 시간의 두 배 → 시간 점수 0.5
     SW_REQUIRE_TRUE( run.collectSecret( kSecret1 ) );
     SW_REQUIRE_TRUE( run.reachCheckpoint( kCheckpoint1 ) ); // 비밀 하나 확정 → 수집 점수 0.5
-    run.registerHit();
+    run.recordHit();
     SW_EXPECT_EQUAL( kCheckpoint1, run.die() ); // 피격 1 + 죽음 1 = 2, 허용 4 → 피격 점수 0.5
 
     sw::ActionStageResult result = run.computeResult();
@@ -113,7 +113,7 @@ SW_TEST_CASE( ActionStageRunTest, ScoreAveragesThreePartsAndGradeHasNoFallback )
     SW_EXPECT_EQUAL( 1, result._hitCount );
     SW_EXPECT_EQUAL( 1, result._deathCount );
 
-    run.registerHit(); // 피격 점수 0.25 → 41.67 점은 어떤 등급의 최소 점수에도 못 미친다
+    run.recordHit(); // 피격 점수 0.25 → 41.67 점은 어떤 등급의 최소 점수에도 못 미친다
     result = run.computeResult();
     SW_EXPECT_NEAR( 125.0f / 3.0f, result._score, kStageTolerance );
     SW_EXPECT_TRUE( result._grade.empty() );
@@ -143,7 +143,7 @@ SW_TEST_CASE( ActionStageRunTest, ClearCommitsPendingSecretsAndFreezesTheRun )
     SW_EXPECT_EQUAL( kGradeS, result._grade );
 
     run.update( 5.0f );
-    run.registerHit();
+    run.recordHit();
     SW_EXPECT_NEAR( 10.0f, getElapsed( run ), kStageTolerance );
     SW_EXPECT_EQUAL( 0, run.computeResult()._hitCount );
     SW_EXPECT_FALSE( run.clearStage() );
@@ -162,9 +162,9 @@ SW_TEST_CASE( ActionStageRunTest, ScoresStayInsideTheirRange )
     run.update( -5.0f );
     run.update( 0.0f );
     SW_EXPECT_NEAR( 0.0f, getElapsed( run ), kStageTolerance );
-    run.registerHit();
-    run.registerHit();
-    run.registerHit();
+    run.recordHit();
+    run.recordHit();
+    run.recordHit();
     const sw::ActionStageResult result = run.computeResult();
     SW_EXPECT_NEAR( 0.0f, result._hitScore, kStageTolerance );
     SW_EXPECT_NEAR( 1.0f, result._collectScore, kStageTolerance );
@@ -266,7 +266,7 @@ SW_TEST_CASE( ActionStageRunTest, StartRejectsUnknownStage )
     SW_EXPECT_TRUE( run.getState() == sw::ActionStageState::NotStarted );
     SW_EXPECT_TRUE( run.die().empty() );
     SW_EXPECT_FALSE( run.collectSecret( kSecret1 ) );
-    run.registerHit();
+    run.recordHit();
     SW_EXPECT_NEAR( 0.0f, run.computeResult()._score, kStageTolerance );
 
     SW_EXPECT_FALSE( run.start( sw::hashed_string( "nowhere" ) ) );
@@ -289,7 +289,7 @@ SW_TEST_CASE( ActionStageRunTest, StateRoundTripKeepsTheRun )
     sw::ActionStageRun original{ catalog };
     SW_REQUIRE_TRUE( original.start( kStage1 ) );
     original.update( 12.0f );
-    original.registerHit();
+    original.recordHit();
     SW_REQUIRE_TRUE( original.collectSecret( kSecret1 ) );
     SW_REQUIRE_TRUE( original.reachCheckpoint( kCheckpoint2 ) );
     SW_REQUIRE_TRUE( original.collectSecret( kSecret2 ) );

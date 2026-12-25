@@ -43,12 +43,12 @@ namespace sw
         return name;
     }
 
-    expected<PackSceneChunkPlan> PackSceneChunkPlan::plan( const unordered_set<string>& uniqueStartup, const vector<PackSceneReach>& listScene )
+    expected<PackSceneChunkPlan> PackSceneChunkPlan::plan( const unordered_set<string>& uniqueStartup, const vector<PackSceneDependency>& listScene )
     {
         // 씬 이름이 겹치면 두 씬의 에셋이 한 청크에 섞여 한쪽을 열 때 다른 쪽까지 받는다 — 이름을 바꾸게 멈춘다.
         unordered_map<string, string> mapNameScene;
         unordered_map<string, string> mapSceneName; // 씬 id → 청크 이름 — 에셋마다 이름을 다시 짓지 않는다
-        for ( const PackSceneReach& scene : listScene )
+        for ( const PackSceneDependency& scene : listScene )
         {
             string name                    = makeSceneChunkName( scene._sceneID );
             const auto [itName, bInserted] = mapNameScene.try_emplace( name, scene._sceneID );
@@ -64,7 +64,7 @@ namespace sw
         // 에셋마다 쓰는 씬을 센다(기동 필수는 셈하지 않는다).
         unordered_map<string, string> mapFirstScene;
         unordered_set<string>         uniqueShared;
-        for ( const PackSceneReach& scene : listScene )
+        for ( const PackSceneDependency& scene : listScene )
         {
             for ( const string& assetID : scene._uniqueReached )
             {
@@ -83,10 +83,10 @@ namespace sw
         return result;
     }
 
-    vector<PackSceneEntry> PackSceneChunkPlan::makeSceneChunks( const vector<PackSceneReach>& listScene, const unordered_map<string, string>& mapAssetChunk )
+    vector<PackSceneEntry> PackSceneChunkPlan::makeSceneChunks( const vector<PackSceneDependency>& listScene, const unordered_map<string, string>& mapAssetChunk )
     {
         vector<PackSceneEntry> listResult;
-        for ( const PackSceneReach& scene : listScene )
+        for ( const PackSceneDependency& scene : listScene )
         {
             unordered_set<string> uniqueChunk;
             for ( const string& assetID : scene._uniqueReached )
@@ -105,16 +105,16 @@ namespace sw
         return listResult;
     }
 
-    vector<PackChunkIssue> PackSceneChunkPlan::findUncovered( const vector<PackSceneReach>& listScene, const unordered_map<string, string>& mapAssetChunk,
-                                                              const vector<PackSceneEntry>& listSceneChunks )
+    vector<PackChunkIssue> PackSceneChunkPlan::findUncovered( const vector<PackSceneDependency>& listScene, const unordered_map<string, string>& mapAssetChunk,
+                                                              const vector<PackSceneEntry>& listSceneChunk )
     {
         unordered_map<string, const PackSceneEntry*> mapSceneEntry; // 씬마다 목록 전체를 훑지 않는다
-        for ( const PackSceneEntry& entry : listSceneChunks )
+        for ( const PackSceneEntry& entry : listSceneChunk )
         {
             mapSceneEntry[entry._sceneID] = &entry;
         }
         vector<PackChunkIssue> listIssue;
-        for ( const PackSceneReach& scene : listScene )
+        for ( const PackSceneDependency& scene : listScene )
         {
             const auto                  entryIter = mapSceneEntry.find( scene._sceneID );
             const PackSceneEntry* const pEntry    = entryIter != mapSceneEntry.end() ? entryIter->second : nullptr;

@@ -57,7 +57,7 @@
 			</CharacterAppearanceComponent>
 			<CharacterWetnessComponent _localID="11376761862312545975" _wetChannel="Wet" _precipitationValue="wetness" _rainWetPerSecond="0.2" _shelterDistance="20" _immersionWetPerSecond="0.5" _bodyHeight="1.8" />
 			<CharacterBodyDynamicsComponent _flushTag="State.Combat.Attack" _localID="101379428086715354" _eyeSocket="Eyes" _hitImpulseScale="0.02" _sunTraceDistance="50" _wipeEvent="WipeFace" _fluidSmearStrength="0.6" />
-			<ShooterAvatarComponent _localID="4707964792541610014" _componentName="ShooterAvatarComponent"
+			<ShooterViewComponent _localID="4707964792541610014" _componentName="ShooterViewComponent"
 			                        _bActive="true"
 			                        _player="0"
 			                        _walkThreshold="0.4"

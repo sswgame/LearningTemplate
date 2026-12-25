@@ -421,7 +421,7 @@ namespace sw
         float3 unitDirection = direction;
         if ( unitDirection.getLengthSquared() <= MathUtil::kEpsilon )
             return;
-        unitDirection = unitDirection.normalize();
+        unitDirection = unitDirection.normalized();
 
         auto rayIntersects = [&]( const AABB& box ) -> bool
         {

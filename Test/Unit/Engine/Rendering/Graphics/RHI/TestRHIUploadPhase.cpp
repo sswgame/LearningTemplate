@@ -89,7 +89,7 @@ SW_TEST_CASE( RHIUploadPhaseTest, PreparePhaseUploadReachesTheFactory )
 
 /**
  * @brief [RHIUploadPhaseTest] 토큰이 살아 있는 채로 그래프 기록 구간을 열면 개발 구성에서 멈춘다 — 패스 람다가 토큰을 참조로 잡아 그래프 실행까지 끌고 가는 길이다
- * @details 토큰을 닫은 뒤에 연 기록 구간은 멈추지 않는다. 변이: `PassRecordingScope` 가 열린 구간 수를 보지 않으면 첫 단언이 진다.
+ * @details 토큰을 닫은 뒤에 연 기록 구간은 멈추지 않는다. 변이: `ScopedPassRecording` 가 열린 구간 수를 보지 않으면 첫 단언이 진다.
  */
 SW_TEST_CASE( RHIUploadPhaseTest, PhaseAliveAtPassRecordingStops )
 {
@@ -97,12 +97,12 @@ SW_TEST_CASE( RHIUploadPhaseTest, PhaseAliveAtPassRecordingStops )
     test::ScopedAssertCapture capture;
     {
         const RHIUploadPhase                 phase = RHIUploadPhaseTestAccess::open( device );
-        const IRHIDevice::PassRecordingScope recordingScope{ device };
+        const IRHIDevice::ScopedPassRecording recordingScope{ device };
     }
     if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 1u, capture.getCount() );
     {
-        const IRHIDevice::PassRecordingScope recordingScope{ device };
+        const IRHIDevice::ScopedPassRecording recordingScope{ device };
     }
     if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 1u, capture.getCount() );

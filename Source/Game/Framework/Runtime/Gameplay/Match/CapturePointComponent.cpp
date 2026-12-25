@@ -7,8 +7,8 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Gameplay/Match/ObjectiveRules.h"
-#include "Game/Framework/Runtime/Gameplay/Match/TagProximity.h"
+#include "Game/Framework/Runtime/Gameplay/Match/ObjectiveUtil.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TagProximityUtil.h"
 
 namespace sw
 {
@@ -27,9 +27,9 @@ namespace sw
 
     void CapturePointComponent::advance( GameObjectManager& manager )
     {
-        TagProximity::collectWithin( manager, _firstTeamTags, getOwner(), _radius, _listTagged );
+        TagProximityUtil::collectWithin( manager, _firstTeamTags, getOwner(), _radius, _listTagged );
         _firstCount = static_cast<int32>( _listTagged.size() );
-        TagProximity::collectWithin( manager, _secondTeamTags, getOwner(), _radius, _listTagged );
+        TagProximityUtil::collectWithin( manager, _secondTeamTags, getOwner(), _radius, _listTagged );
         _secondCount = static_cast<int32>( _listTagged.size() );
 
         CaptureProgress state{};
@@ -38,7 +38,7 @@ namespace sw
         state._progress  = _progress;
         for ( ; _pendingStepCount > 0; --_pendingStepCount )
         {
-            (void)ObjectiveRules::advanceCapture( state, _firstCount, _secondCount, kTickInterval.toSecondsFloat32(), _captureTime );
+            (void)ObjectiveUtil::advanceCapture( state, _firstCount, _secondCount, kTickInterval.toSecondsFloat32(), _captureTime );
         }
         _ownerTeam     = state._owner;
         _capturingTeam = state._capturing;

@@ -21,7 +21,7 @@ namespace sw
     {
     }
 
-    void AudioMusicPlayer::start( AudioEngine& voices, shared_ptr<const AudioMusicDef> pMusic, AudioPlayingID playingID, Duration fadeSeconds )
+    void AudioMusicPlayer::start( AudioEngine& voices, shared_ptr<const AudioMusicDef> pMusic, SoundPlayingID playingID, Duration fadeSeconds )
     {
         if ( _playback._pDesc != nullptr )
             stop( voices, fadeSeconds );
@@ -65,7 +65,7 @@ namespace sw
         _bPaused                  = SW_FALSE;
     }
 
-    void AudioMusicPlayer::setPaused( AudioPlayingID playingID, bool bPaused )
+    void AudioMusicPlayer::setPaused( SoundPlayingID playingID, bool bPaused )
     {
         if ( _playback._pDesc != nullptr && _playback._playingID == playingID )
             _bPaused = bPaused ? SW_TRUE : SW_FALSE;
@@ -135,7 +135,7 @@ namespace sw
         if ( pRule != nullptr && pRule->_stinger.empty() == false )
         {
             AudioMusicVoiceRequest stinger;
-            stinger._clipPath   = pRule->_stinger.key();
+            stinger._clipPath   = pRule->_stinger.getKey();
             stinger._bus        = getBus();
             stinger._playingID  = _playback._playingID;
             stinger._startFrame = boundary;

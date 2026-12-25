@@ -153,8 +153,8 @@ SW_TEST_CASE( ActionRogueRunTest, CutscenePanelsAdvanceWithTime )
     SW_EXPECT_EQUAL( 0, pCutscene->findPanelIndex( 0.5f ).value() );
     SW_EXPECT_EQUAL( 1, pCutscene->findPanelIndex( 2.5f ).value() );
     SW_EXPECT_FALSE( pCutscene->findPanelIndex( 3.0f ).has_value() );
-    SW_EXPECT_TRUE( pCutscene->findInk( 'r' ) != nullptr );
-    SW_EXPECT_TRUE( pCutscene->findInk( '.' ) == nullptr );
+    SW_EXPECT_TRUE( pCutscene->findPaletteColor( 'r' ) != nullptr );
+    SW_EXPECT_TRUE( pCutscene->findPaletteColor( '.' ) == nullptr );
 }
 
 SW_TEST_FILE_END()

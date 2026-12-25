@@ -12,7 +12,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/PathRemoval.h"
+#include "Engine/Base/PathRemovalKind.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
@@ -258,7 +258,7 @@ namespace sw
             listOutputPath.push_back( outputPath );
         }
         vector<uint8> listRemoved;
-        const uint32  removedCount = engine::removePaths( listOutputPath, engine::PathRemoval::File, listRemoved );
+        const uint32  removedCount = engine::removePaths( listOutputPath, engine::PathRemovalKind::File, listRemoved );
         for ( size_t index = 0; index < listOutputPath.size(); ++index )
         {
             if ( listRemoved[index] == SW_TRUE )

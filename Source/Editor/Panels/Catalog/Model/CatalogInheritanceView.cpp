@@ -19,9 +19,9 @@ namespace sw::editor
         struct CatalogInheritanceViewInternal
         {
             /** @brief 이름 목록의 겹침을 처음 나온 자리만 남기고 지웁니다. 더하는 곳마다 목록을 훑지 않고(행 x 열 제곱) 다 모은 뒤 한 번 부른다. */
-            static void keepFirstOfEach( vector<string>& inoutListName ) { (void)VectorUtil::removeRepeated<unordered_set<string>>( inoutListName ); }
+            static void removeDuplicates( vector<string>& inoutListName ) { (void)VectorUtil::removeRepeated<unordered_set<string>>( inoutListName ); }
 
-            /** @brief 원소의 글 값 칸들을 @p inoutListColumn 끝에 더합니다(겹침은 `keepFirstOfEach` 가 거른다). */
+            /** @brief 원소의 글 값 칸들을 @p inoutListColumn 끝에 더합니다(겹침은 `removeDuplicates` 가 거른다). */
             static void addNodeColumns( const XMLNode& node, vector<string>& inoutListColumn )
             {
                 if ( node.isValid() == false )
@@ -101,7 +101,7 @@ namespace sw::editor
                         outListName.push_back( parsed.getElement( childIndex )._name );
                     }
                 }
-                keepFirstOfEach( outListName );
+                removeDuplicates( outListName );
             }
 
             static void appendList( const DataInheritanceSchema& field, const CatalogXMLText& parsed, optional<int32> ownerIndex, const XMLNode& flat, const XMLNode& parent, CatalogChildSection&& section, vector<CatalogChildSection>& outListSection )
@@ -131,7 +131,7 @@ namespace sw::editor
                     addWrittenColumns( row._pWritten, section._listColumn );
                     listRow.push_back( std::move( row ) );
                 }
-                keepFirstOfEach( section._listColumn );
+                removeDuplicates( section._listColumn );
                 // 합친 결과에 없는 원소는 뺀 원소다 — 되돌릴 수 있게 끝에 보인다.
                 vector<Row> listRemoved;
                 if ( ownerIndex.has_value() )
@@ -199,7 +199,7 @@ namespace sw::editor
                 const CatalogXMLElement* pWritten    = findWritten( parsed, ownerIndex, step );
                 addNodeColumns( flatChild, section._listColumn );
                 addWrittenColumns( pWritten, section._listColumn );
-                keepFirstOfEach( section._listColumn );
+                removeDuplicates( section._listColumn );
 
                 CatalogChildNode node;
                 node._path = section._ownerPath;
@@ -234,7 +234,7 @@ namespace sw::editor
                 {
                     addNodeColumns( child, section._listColumn );
                 }
-                keepFirstOfEach( section._listColumn );
+                removeDuplicates( section._listColumn );
                 int32 index = 0;
                 for ( const XMLNode child : flat.children( pName ) )
                 {

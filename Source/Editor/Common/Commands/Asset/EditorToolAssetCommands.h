@@ -15,7 +15,7 @@
 
 namespace sw
 {
-    struct TileMapXMLData;
+    struct TileMapData;
     struct TileSetContent;
 
     class AnimationGraphAsset;
@@ -41,7 +41,7 @@ namespace sw::editor
     public:
         /**
          * @brief 도구 문서 하나를 읽습니다. 파일이 없으면 `Missing`(새 문서), 읽으면 `Loaded`, 있는데 읽지 못하면 `Malformed` 입니다.
-         * @details @p TDocument 는 `AnimationGraphAsset` · `DialogueGraphAsset` · `TileMapXMLData` · `TileSetContent` · `SpriteClipAsset` · `SequenceAsset` 중 하나다
+         * @details @p TDocument 는 `AnimationGraphAsset` · `DialogueGraphAsset` · `TileMapData` · `TileSetContent` · `SpriteClipAsset` · `SequenceAsset` 중 하나다
          *          (실체화는 .cpp 에 있다). @p path 가 비면 애니메이션 그래프 · 대화 그래프 · 스프라이트 클립은 `State/Editor` 의 기본 문서를 연다.
          *          @p pOutStatus 가 있으면 패널 상태 문구를 쓴다. 스프라이트 클립은 클립 문서가 아닌 이미지 경로면 읽지 않고 그 이미지를 아틀라스로 삼아 `Loaded` 다.
          *          형식은 런타임 타입 하나가 읽고 쓴다(타일셋은 `TileSetAsset::loadFromDetachedText`). 에디터가 따로 파서를 두지 않는다.
@@ -61,8 +61,8 @@ namespace sw::editor
          *          포커스된 프리팹과 다른 오브젝트를 비교하면 "모두 적용" 이 그 오브젝트로 프리팹 파일을 덮는다.
          */
         static void collectPrefabOverrides( sw::GameObject* pObject, string_view focusedPrefabPath, string& outPrefabPath,
-                                            string& outInstanceName, vector<PrefabOverrideItem>& outOverride,
-                                            vector<string>& outNestedPrefab );
+                                            string& outInstanceName, vector<PrefabOverrideItem>& outListOverride,
+                                            vector<string>& outListNestedPrefab );
 
         /**
          * @brief 인스턴스와 프리팹 기본값(CDO)의 컴포넌트 프로퍼티 차이를 모읍니다.
@@ -82,7 +82,7 @@ namespace sw::editor
          */
         [[nodiscard]] static bool revertComponentOverride( GameObject* pInstance, const GameObject* pCdo, PrefabOverrideItem& item );
         /** @brief 인스턴스 상태를 그 인스턴스의 프리팹 템플릿에 저장합니다. 쓸 프리팹을 부르는 쪽이 고르지 못한다. 프리팹 인스턴스가 아니면 false 입니다. */
-        [[nodiscard]] static bool applyPrefabOverridesToTemplate( sw::GameObject* pInstance );
+        [[nodiscard]] static bool applyPrefabOverridesToAsset( sw::GameObject* pInstance );
         /** @brief 인스턴스를 그 프리팹의 CDO 로 되돌립니다. 프리팹 인스턴스가 아니면 false 입니다. */
         [[nodiscard]] static bool revertAllPrefabOverrides( sw::GameObject* pInstance );
         /** @brief @p pObject 가 인스턴스인 프리팹의 경로입니다(`EditorWorkspaceSubsystem::findPrefabPath`). 프리팹 인스턴스가 아니거나 작업 공간이 없으면 빈 글입니다. */

@@ -19,7 +19,7 @@
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/ScreenTransitionSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Base/Save/SaveLock.h"
+#include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
@@ -53,7 +53,7 @@ SW_TEST_CASE( GameFlowTest, TipsFileRejectsEmptyText )
 SW_TEST_CASE( GameFlowTest, LoadingScreenWithoutUISystem )
 {
     LoadingScreenSubsystem controller;
-    SW_EXPECT_NULL( controller.getUISystem() );
+    SW_EXPECT_NULL( controller.getUISubsystem() );
     SW_EXPECT_FALSE( controller.beginLoading() );
     SW_EXPECT_FALSE( controller.isShowing() );
     SW_EXPECT_NULL( controller.findLoadingScreen() );
@@ -61,12 +61,12 @@ SW_TEST_CASE( GameFlowTest, LoadingScreenWithoutUISystem )
     ScreenTransitionSubsystem transition;
     controller.update( 0.5f, false, sw::optional<float32>{ 0.5f }, transition );
     SW_EXPECT_NEAR( 0.0f, controller.getShownSeconds(), 1.0e-6f );
-    SW_EXPECT_NEAR( 0.0f, transition.fade().getOverlayAlpha(), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, transition.getFade().getOverlayAlpha(), 1.0e-6f );
     SW_EXPECT_NULL( controller.findFadeScreen() );
 
     SW_REQUIRE_TRUE( transition.beginTransition( Delegate<void()>{}, Duration::fromSeconds( 0.1 ), Duration::fromSeconds( 0.1 ) ).has_value() );
     transition.update( 0.05f ); // 어두워지는 중이어도 패널을 열 UI 가 없다
-    SW_EXPECT_TRUE( transition.fade().getOverlayAlpha() > 0.0f );
+    SW_EXPECT_TRUE( transition.getFade().getOverlayAlpha() > 0.0f );
     controller.update( 0.5f, false, sw::nullopt, transition );
     SW_EXPECT_NULL( controller.findFadeScreen() );
     SW_EXPECT_TRUE( controller.getCurrentTip().empty() );
@@ -135,8 +135,8 @@ SW_TEST_CASE( GameFlowTest, SavingIsBlockedOnTheTitleScene )
     settingsText.appendFormat( "<GameSettings><startMap>%#</startMap><titleScene>%#</titleScene><defaultLanguage>ko_kr</defaultLanguage></GameSettings>", mapPath, titlePath );
     SW_REQUIRE_TRUE( settings.loadFromDetachedText( settingsText.view(), "GameFlowTest" ) );
     ScreenTransitionSubsystem transition;
-    SaveLock                  saveLock;
-    GameSceneSubsystem        flow( settings, transition, nullptr, saveLock );
+    SaveBlockList                  saveBlockList;
+    GameSceneSubsystem        flow( settings, transition, nullptr, saveBlockList );
     SW_REQUIRE_TRUE( flow.initializeSubsystem() == SubsystemInitResult::Succeeded );
 
     const auto travel = [&]()
@@ -151,21 +151,21 @@ SW_TEST_CASE( GameFlowTest, SavingIsBlockedOnTheTitleScene )
     SW_REQUIRE_TRUE( flow.requestTitleScene() );
     SW_EXPECT_TRUE( flow.hasPendingSceneLoad() );
     SW_REQUIRE_TRUE( travel() );
-    SW_EXPECT_TRUE( saveLock.isBlocked() ); // 로드는 끝났다 — 타이틀이라 막혀 있다
+    SW_EXPECT_TRUE( saveBlockList.isBlocked() ); // 로드는 끝났다 — 타이틀이라 막혀 있다
     SW_REQUIRE_TRUE( flow.requestEntranceScene() );
     // 플레이어가 고른 이동이 도는 동안 게임 이동(포털)은 받지 않는다.
-    SW_EXPECT_FALSE( flow.requestSceneThen( titlePath, {}, GameSceneSubsystem::kGameplayTravel ) );
+    SW_EXPECT_FALSE( flow.requestSceneLoad( titlePath, {}, GameSceneSubsystem::kGameplayTravel ) );
     SW_REQUIRE_TRUE( travel() );
-    SW_EXPECT_FALSE( saveLock.isBlocked() );
+    SW_EXPECT_FALSE( saveBlockList.isBlocked() );
     // 마지막에 고른 이동이 이긴다 — 불러오기를 기다리다 타이틀로 나가면 불러오기는 물린다.
     const uint32 load = flow.beginSessionTravel();
     SW_EXPECT_TRUE( flow.isSessionTravelCurrent( load ) );
     SW_REQUIRE_TRUE( flow.requestTitleScene() );
     SW_EXPECT_FALSE( flow.isSessionTravelCurrent( load ) );
     flow.endSessionTravel( load ); // 물린 이동을 닫아도 지금 이동은 그대로다
-    SW_EXPECT_FALSE( flow.requestSceneThen( mapPath, {}, GameSceneSubsystem::kGameplayTravel ) );
+    SW_EXPECT_FALSE( flow.requestSceneLoad( mapPath, {}, GameSceneSubsystem::kGameplayTravel ) );
     SW_REQUIRE_TRUE( travel() );
-    SW_EXPECT_TRUE( flow.requestSceneThen( mapPath, {}, GameSceneSubsystem::kGameplayTravel ) ); // 끝난 이동은 닫혔다
+    SW_EXPECT_TRUE( flow.requestSceneLoad( mapPath, {}, GameSceneSubsystem::kGameplayTravel ) ); // 끝난 이동은 닫혔다
     SW_REQUIRE_TRUE( travel() );
     flow.shutdownSubsystem();
     sceneManager.shutdownSubsystem();
@@ -177,8 +177,8 @@ SW_TEST_CASE( GameFlowTest, GameWithoutTitleScene )
     GameSettings              settings;
     ScreenTransitionSubsystem transition;
     LoadingScreenSubsystem    loading;
-    SaveLock                  saveLock;
-    GameSceneSubsystem        flow( settings, transition, &loading.getLoadingScreen(), saveLock );
+    SaveBlockList                  saveBlockList;
+    GameSceneSubsystem        flow( settings, transition, &loading.getLoadingScreen(), saveBlockList );
     SW_EXPECT_FALSE( flow.requestTitleScene() );
 
     UIGlobalCommandRegistrySubsystem commands;
@@ -211,8 +211,8 @@ SW_TEST_CASE( GameFlowTest, TitleEndsTheGameBeforeItRequestsTheScene )
     SW_REQUIRE_TRUE( settings.loadFromDetachedText( settingsText.view(), "GameFlowTest" ) );
     ScreenTransitionSubsystem transition;
     LoadingScreenSubsystem    loading;
-    SaveLock                  saveLock;
-    GameSceneSubsystem        flow( settings, transition, &loading.getLoadingScreen(), saveLock );
+    SaveBlockList                  saveBlockList;
+    GameSceneSubsystem        flow( settings, transition, &loading.getLoadingScreen(), saveBlockList );
 
     EventDispatcherSubsystem& dispatcher = engine::getSubsystem<EventDispatcherSubsystem>();
     dispatcher.push( SceneLoadCompletedEvent{} ); // 하던 게임이 남긴 것
@@ -222,12 +222,12 @@ SW_TEST_CASE( GameFlowTest, TitleEndsTheGameBeforeItRequestsTheScene )
         (void)scenePath;
         (void)kind;
         (void)future;
-        bEndedBeforeRequest = dispatcher.findGameInstanceState() == nullptr;
+        bEndedBeforeRequest = dispatcher.findGameInstanceStateName() == nullptr;
         dispatcher.push( SceneLoadCompletedEvent{} ); // 타이틀이 시작한 것
     } ) );
     SW_EXPECT_TRUE( flow.requestTitleScene() );
     SW_EXPECT_TRUE( bEndedBeforeRequest );
-    SW_EXPECT_TRUE( dispatcher.findGameInstanceState() != nullptr );
+    SW_EXPECT_TRUE( dispatcher.findGameInstanceStateName() != nullptr );
     dispatcher.resetGameInstanceState( GameInstanceBoundary::Ended );
 }
 

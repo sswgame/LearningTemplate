@@ -76,25 +76,25 @@ namespace sw
 
     namespace
     {
-        struct CharacterMeshLODInternal
+        struct CharacterLODSettingsInternal
         {
             /**
-             * @brief `buildRangeView` 가 따라 하는 meshoptimizer 단순화 내부(위치 묶음 · 축 끝 · 조각 오차 · 번호 차례)를 검증한 판입니다(1.3).
+             * @brief `selectRangeVertices` 가 따라 하는 meshoptimizer 단순화 내부(위치 묶음 · 축 끝 · 조각 오차 · 번호 차례)를 검증한 판입니다(1.3).
              * @details 올리면 아래가 컴파일되지 않는다. `TestCharacterLODSettings` 의 RangeVerticesMatchWholeMeshSimplification 으로 가정을 다시 검증한 뒤 이 값을 새 판으로 바꾼다.
              */
             static constexpr int kVerifiedLibraryVersion = 1030;
-            static_assert( MESHOPTIMIZER_VERSION == kVerifiedLibraryVersion, "meshoptimizer 판이 바뀌었다: buildRangeView 가정을 다시 검증한다" );
+            static_assert( MESHOPTIMIZER_VERSION == kVerifiedLibraryVersion, "meshoptimizer 판이 바뀌었다: selectRangeVertices 가정을 다시 검증한다" );
 
             /** @brief 지역 정점 하나에 싣는 float 수입니다(위치 3 + 법선 3). */
             static constexpr size_t kPackedFloatCount = 6u;
             /** @brief 지역 정점 안 법선의 자리입니다. */
             static constexpr size_t kPackedNormalOffset = 3u;
-            /** @brief 위치가 같은 정점 묶음이 이 수 이상이면 조각 반지름이 0 이 아닐 수 있다(아래 `buildRangeView`). */
+            /** @brief 위치가 같은 정점 묶음이 이 수 이상이면 조각 반지름이 0 이 아닐 수 있다(아래 `selectRangeVertices`). */
             static constexpr uint32 kRoundedClassSize = 3u;
 
             /**
              * @brief 범위 하나의 단순화 입력 정점입니다 — LOD 0 정점 중 단순화 결과를 바꾸지 않고 남길 수 있는 부분 집합을 LOD 0 번호 차례로 모은다.
-             * @details 비었으면(`_listGlobalVertex` 가 빈) 메시 정점을 그대로 쓴다. 부분 집합이 왜 같은 결과를 내는지는 `buildRangeView` 에 있다.
+             * @details 비었으면(`_listGlobalVertex` 가 빈) 메시 정점을 그대로 쓴다. 부분 집합이 왜 같은 결과를 내는지는 `selectRangeVertices` 에 있다.
              */
             struct RangeVertexView
             {
@@ -124,7 +124,7 @@ namespace sw
                 vector<uint32> _listExtreme{};   ///< 축마다 가장 작은 · 가장 큰 값을 처음 가진 정점(단순화 안의 `rescalePositions` 가 그 값을 고른다)
             };
 
-            static void buildPositionClasses( const vector<MeshVertex>& listVertex, PositionClasses& outClasses )
+            static void populatePositionClasses( const vector<MeshVertex>& listVertex, PositionClasses& outClasses )
             {
                 const size_t vertexCount = listVertex.size();
                 outClasses._listCanonical.resize( vertexCount );
@@ -176,32 +176,32 @@ namespace sw
              *          (4) 번호 차례(`pickEdgeCollapses` 의 `remap[i1] > remap[i0]`, 정점 순회 차례, `meshopt_optimizeVertexCache` 의 막다른 길 순회) — 지역 번호를 LOD 0 차례로 매겨 그대로다.
              *          그 밖의 정점은 변이 없어 인접 · 붕괴 · 쿼드릭에 들지 않는다. 결과 동일성은 `TestCharacterLODSettings` 가 메시 전체 입력의 기준 구현과 견준다.
              */
-            static void buildRangeView( const Mesh& mesh, const PositionClasses& classes, bool bPruneUsed, RangeResult& inoutRange )
+            static void selectRangeVertices( const Mesh& mesh, const PositionClasses& classes, bool bPruneUsed, RangeResult& inoutRange )
             {
                 RangeVertexView& view = inoutRange._view;
                 view                  = RangeVertexView{};
                 if ( inoutRange._indexCount == 0 )
                     return;
-                const vector<MeshVertex>& listVertex  = mesh.getCPUView().getVertices();
-                const size_t              vertexCount = listVertex.size();
-                const uint32*             pSource     = mesh.getIndices().data() + inoutRange._firstIndex;
-                const vector<uint32>&     canonical   = classes._listCanonical;
+                const vector<MeshVertex>& listVertex    = mesh.getCPUView().getVertices();
+                const size_t              vertexCount   = listVertex.size();
+                const uint32*             pSource       = mesh.getIndices().data() + inoutRange._firstIndex;
+                const vector<uint32>&     listCanonical = classes._listCanonical;
                 // 첫 정점 번호마다 남길지(묶음 단위로 남긴다).
                 vector<uint8> listKeepClass( vertexCount, SW_FALSE );
                 for ( uint32 index = 0; index < inoutRange._indexCount; ++index )
                 {
-                    listKeepClass[canonical[pSource[index]]] = SW_TRUE;
+                    listKeepClass[listCanonical[pSource[index]]] = SW_TRUE;
                 }
                 for ( const uint32 vertex : classes._listExtreme )
                 {
-                    listKeepClass[canonical[vertex]] = SW_TRUE;
+                    listKeepClass[listCanonical[vertex]] = SW_TRUE;
                 }
                 if ( bPruneUsed )
                 {
                     bool bZeroClassKept = false;
                     for ( size_t vertex = 0; vertex < vertexCount; ++vertex )
                     {
-                        const bool bSkippedClass = canonical[vertex] == vertex && listKeepClass[vertex] == SW_FALSE;
+                        const bool bSkippedClass = listCanonical[vertex] == vertex && listKeepClass[vertex] == SW_FALSE;
                         if ( bSkippedClass == false )
                             continue;
                         if ( classes._listClassSize[vertex] >= kRoundedClassSize )
@@ -218,7 +218,7 @@ namespace sw
                 size_t keptCount = 0;
                 for ( size_t vertex = 0; vertex < vertexCount; ++vertex )
                 {
-                    keptCount += listKeepClass[canonical[vertex]] == SW_TRUE ? 1u : 0u;
+                    keptCount += listKeepClass[listCanonical[vertex]] == SW_TRUE ? 1u : 0u;
                 }
                 if ( keptCount == vertexCount )
                     return;
@@ -227,7 +227,7 @@ namespace sw
                 view._listPacked.reserve( keptCount * kPackedFloatCount );
                 for ( size_t vertex = 0; vertex < vertexCount; ++vertex )
                 {
-                    if ( listKeepClass[canonical[vertex]] == SW_FALSE )
+                    if ( listKeepClass[listCanonical[vertex]] == SW_FALSE )
                         continue;
                     listLocal[vertex] = static_cast<uint32>( view._listGlobalVertex.size() );
                     view._listGlobalVertex.push_back( static_cast<uint32>( vertex ) );
@@ -311,9 +311,9 @@ namespace sw
         };
     } // namespace
 
-    bool CharacterLODSettings::buildLODs( Mesh& inoutMesh, const CharacterLODSettings& settings, const vector<CharacterLODSectionRule>& listRule )
+    bool CharacterLODSettings::populateLODs( Mesh& inoutMesh, const CharacterLODSettings& settings, const vector<CharacterLODSectionRule>& listRule )
     {
-        using Internal = CharacterMeshLODInternal;
+        using Internal = CharacterLODSettingsInternal;
         if ( settings._listLevel.empty() || inoutMesh.getIndexCount() == 0 )
             return true;
         const vector<MeshSection>&    listSection = inoutMesh.getSections();
@@ -333,16 +333,16 @@ namespace sw
             range._firstIndex            = listSection.empty() ? 0u : listSection[rangeIndex]._firstIndex;
             range._indexCount            = listSection.empty() ? inoutMesh.getIndexCount() : listSection[rangeIndex]._indexCount;
         }
-        // 구간마다 그 구간이 쓰는 정점만 단순화에 넘긴다(결과가 같은 부분 집합, `buildRangeView`). 메시 전체를 넘기면 구간마다 · 단계마다 전체 정점의 표를 만들고 훑는다.
+        // 구간마다 그 구간이 쓰는 정점만 단순화에 넘긴다(결과가 같은 부분 집합, `selectRangeVertices`). 메시 전체를 넘기면 구간마다 · 단계마다 전체 정점의 표를 만들고 훑는다.
         bool bPruneUsed = false;
         for ( const CharacterLODLevelRule& rule : settings._listLevel )
         {
             bPruneUsed = bPruneUsed || rule._bPrune;
         }
         Internal::PositionClasses classes;
-        Internal::buildPositionClasses( listVertex, classes );
+        Internal::populatePositionClasses( listVertex, classes );
         engine::parallelFor( span<Internal::RangeResult>( listRange ), ParallelSchedule::serialBelow( 2 ), [&inoutMesh, &classes, bPruneUsed]( uint32 /*rangeIndex*/, Internal::RangeResult& range )
-        { Internal::buildRangeView( inoutMesh, classes, bPruneUsed, range ); } );
+        { Internal::selectRangeVertices( inoutMesh, classes, bPruneUsed, range ); } );
         for ( size_t levelIndex = 0; levelIndex < settings._listLevel.size(); ++levelIndex )
         {
             const CharacterLODLevelRule& rule = settings._listLevel[levelIndex];
@@ -417,5 +417,5 @@ namespace sw
     }
 
     /** @brief 캐릭터 LOD 표 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
-    SW_ASSET_TYPE( CharacterLOD, AssetTypeDef::makeDataFile( "characterlod", AssetPathRule{ {}, {}, "/characters/character_lod.xml" }, AssetTypeLoader::of<CharacterLODSettings>() ) );
+    SW_ASSET_TYPE( CharacterLOD, AssetTypeDesc::makeDataFile( "characterlod", AssetPathRule{ {}, {}, "/characters/character_lod.xml" }, AssetTypeLoader::of<CharacterLODSettings>() ) );
 } // namespace sw

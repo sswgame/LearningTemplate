@@ -1,6 +1,6 @@
 /**
  * @file IInputDevice.h
- * @brief 입력 장치의 다형 추상 인터페이스와 범용 InputSlot 스키마, 로컬 멀티 사용자의 장치 묶음, 활성 장치 글리프 종류와 그 표기 조회입니다.
+ * @brief 입력 장치의 다형 추상 인터페이스와 범용 InputKey 스키마, 로컬 멀티 사용자의 장치 묶음, 활성 장치 글리프 종류와 그 표기 조회입니다.
  * @details 에디터 View 도 include 한다(`InputSubsystem.h` 는 View 가 못 본다). 언리얼 `InputCoreTypes.h` 가 키와 표시 이름을 함께 두는 자리다.
  */
 #pragma once
@@ -41,52 +41,52 @@ namespace sw
     };
 
     /**
-     * @struct InputSlot
+     * @struct InputKey
      * @brief 장치 종류, 장치 인덱스(4인 로컬 게임패드 등), 장치 안 컨트롤 인덱스를 하나로 묶어 식별하는 분기 없는 입력 경로입니다.
      */
-    struct SW_API InputSlot
+    struct SW_API InputKey
     {
         InputDeviceKind _deviceKind{ InputDeviceKind::Keyboard };
         uint8           _deviceIndex{ 0 };
         uint16          _controlIndex{ 0 };
 
-        static constexpr InputSlot fromKey( Key key ) noexcept
+        static constexpr InputKey fromKey( Key key ) noexcept
         {
-            return InputSlot{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( key ) };
+            return InputKey{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( key ) };
         }
 
-        static constexpr InputSlot fromMouseButton( MouseButton button ) noexcept
+        static constexpr InputKey fromMouseButton( MouseButton button ) noexcept
         {
-            return InputSlot{ InputDeviceKind::Mouse, 0, static_cast<uint16>( button ) };
+            return InputKey{ InputDeviceKind::Mouse, 0, static_cast<uint16>( button ) };
         }
 
-        static constexpr InputSlot fromGamepadButton( GamepadButton button, uint8 padIndex = 0 ) noexcept
+        static constexpr InputKey fromGamepadButton( GamepadButton button, uint8 padIndex = 0 ) noexcept
         {
-            return InputSlot{ InputDeviceKind::Gamepad, padIndex, static_cast<uint16>( button ) };
+            return InputKey{ InputDeviceKind::Gamepad, padIndex, static_cast<uint16>( button ) };
         }
 
         /** @brief 손가락 하나입니다(`TouchDevice`). @p pointerIndex 는 닿은 순서로 플랫폼 창이 매긴 번호입니다. */
-        static constexpr InputSlot fromTouch( uint16 pointerIndex ) noexcept
+        static constexpr InputKey fromTouch( uint16 pointerIndex ) noexcept
         {
-            return InputSlot{ InputDeviceKind::Touch, 0, pointerIndex };
+            return InputKey{ InputDeviceKind::Touch, 0, pointerIndex };
         }
 
-        static constexpr InputSlot fromCustom( InputDeviceKind kind, uint16 index, uint8 deviceIndex = 0 ) noexcept
+        static constexpr InputKey fromCustom( InputDeviceKind kind, uint16 index, uint8 deviceIndex = 0 ) noexcept
         {
-            return InputSlot{ kind, deviceIndex, index };
+            return InputKey{ kind, deviceIndex, index };
         }
 
-        bool operator==( const InputSlot& other ) const noexcept
+        bool operator==( const InputKey& other ) const noexcept
         {
             return _deviceKind == other._deviceKind && _deviceIndex == other._deviceIndex && _controlIndex == other._controlIndex;
         }
 
-        bool operator!=( const InputSlot& other ) const noexcept
+        bool operator!=( const InputKey& other ) const noexcept
         {
             return ( *this == other ) == false;
         }
 
-        bool operator<( const InputSlot& other ) const noexcept
+        bool operator<( const InputKey& other ) const noexcept
         {
             if ( _deviceKind != other._deviceKind )
                 return _deviceKind < other._deviceKind;
@@ -96,9 +96,9 @@ namespace sw
         }
 
         /** @brief @p text 를 슬롯으로 읽습니다. 형식이 틀리거나 모르는 이름이면 false 를 반환하고 @p outSlot 은 그대로 둡니다. */
-        [[nodiscard]] static bool tryParse( string_view text, InputSlot& outSlot );
+        [[nodiscard]] static bool tryParse( string_view text, InputKey& outSlot );
         /** @brief 슬롯의 문자열 표기를 반환합니다. 키보드, 마우스, 게임패드가 아닌 슬롯이면 빈 문자열입니다. */
-        static string toText( const InputSlot& slot );
+        static string toText( const InputKey& slot );
     };
 
     /**
@@ -194,6 +194,6 @@ namespace sw
         /** @brief 실제 장치와 상관없이 @p style 의 표기를 반환합니다(에디터 Glyph Previewer 가 플랫폼별 표기를 나란히 비교한다). */
         static string findActionGlyph( const InputMap& map, const hashed_string& action, InputGlyphStyle style );
         /** @brief 슬롯 하나의 표기(`[ Space ]`)를 반환합니다. 리바인딩 화면이 아직 적용하지 않은 키를 보일 때 씁니다. */
-        static string makeSlotGlyph( const InputSlot& slot, InputGlyphStyle style );
+        static string makeSlotGlyph( const InputKey& slot, InputGlyphStyle style );
     };
 } // namespace sw

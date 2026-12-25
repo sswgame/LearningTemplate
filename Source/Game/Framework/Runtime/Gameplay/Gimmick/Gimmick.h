@@ -215,7 +215,7 @@ namespace sw
             uint8  _bInvert{ SW_FALSE };
         };
 
-        uint32             gatherInputs( const NodeInstance& node ) const;
+        uint32             collectInputs( const NodeInstance& node ) const;
         GimmickNodeContext makeContext( NodeInstance& node );
         /** @brief `populate` 1 단계입니다. 노드의 id, 종류, 매개변수를 읽고 상태 슬롯을 나눠 줍니다. */
         void populateNodes( const GimmickDef& def, const GimmickNodeRegistry& registry, ValidationContext& context );

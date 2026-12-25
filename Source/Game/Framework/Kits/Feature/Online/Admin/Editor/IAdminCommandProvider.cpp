@@ -13,7 +13,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct AdminCommandProviderInternal
+        struct IAdminCommandProviderInternal
         {
             static constexpr int64 kSeedPlayerGold = 100;
             /** @brief 메모리 제공자의 제재 등급 표입니다. 서버는 키트 설정에서 읽는다. */
@@ -67,7 +67,7 @@ namespace sw::editor
     {
         if ( _pClient == nullptr )
         {
-            AdminCommandProviderInternal::deliver( onReply, method, key, OnlineError::kUnavailable, AdminReply{} );
+            IAdminCommandProviderInternal::deliver( onReply, method, key, OnlineError::kUnavailable, AdminReply{} );
             return;
         }
         (void)_pClient->sendCommand( method, request, key, onReply ); // 요청 번호는 응답 콜백이 받는다
@@ -79,14 +79,14 @@ namespace sw::editor
         , _listRecorded{}
         , _now{ now }
         , _actingRole{ AdminRole::Operator }
-        , _sanctionRole{ AdminCommandProviderInternal::kSanctionRole }
+        , _sanctionRole{ IAdminCommandProviderInternal::kSanctionRole }
     {
         FakeAdminAccount playerOne;
         playerOne._accountID   = kSeedPlayerID;
         playerOne._displayName = "Player One";
         LedgerBalance gold;
         gold._assetID = *LedgerAssetID::tryParse( "cur.gold" );
-        gold._amount  = AdminCommandProviderInternal::kSeedPlayerGold;
+        gold._amount  = IAdminCommandProviderInternal::kSeedPlayerGold;
         gold._version = 1;
         playerOne._listBalance.push_back( gold );
         _listAccount.push_back( std::move( playerOne ) );
@@ -117,7 +117,7 @@ namespace sw::editor
         {
             reply            = pRecorded->_reply;
             reply._bReplayed = SW_TRUE;
-            AdminCommandProviderInternal::deliver( onReply, method, usedKey, OnlineError::kOk, reply );
+            IAdminCommandProviderInternal::deliver( onReply, method, usedKey, OnlineError::kOk, reply );
             return;
         }
 
@@ -131,7 +131,7 @@ namespace sw::editor
             recorded._reply = reply;
             _listRecorded.push_back( std::move( recorded ) );
         }
-        AdminCommandProviderInternal::deliver( onReply, method, usedKey, result._errorCode, result.isFailed() ? AdminReply{} : reply ); // 서버와 같이 공통 범주는 오류 코드로만 간다
+        IAdminCommandProviderInternal::deliver( onReply, method, usedKey, result._errorCode, result.isFailed() ? AdminReply{} : reply ); // 서버와 같이 공통 범주는 오류 코드로만 간다
     }
 
     AdminServiceResult FakeAdminProvider::execute( uint16 method, const AdminRequest& request, AdminReply& outReply )
@@ -181,7 +181,7 @@ namespace sw::editor
         if ( request._amount > kMaxAdjustAmount || request._amount < -kMaxAdjustAmount )
             return AdminServiceResult::fail( OnlineError::kCapExceeded );
 
-        LedgerBalance* pBalance = AdminCommandProviderInternal::findBalance( pAccount->_listBalance, request._assetID.getText() );
+        LedgerBalance* pBalance = IAdminCommandProviderInternal::findBalance( pAccount->_listBalance, request._assetID.getText() );
         const int64    before   = pBalance != nullptr ? pBalance->_amount : 0;
         const int64    after    = before + request._amount;
         const bool     bRefund  = request._bRefund == SW_TRUE;
@@ -251,7 +251,7 @@ namespace sw::editor
         ServiceAuditEntry entry;
         entry._instigator = "gm.fake";
         entry._action     = pAction;
-        entry._subject    = AdminCommandProviderInternal::makeAccountSubject( request._accountID );
+        entry._subject    = IAdminCommandProviderInternal::makeAccountSubject( request._accountID );
         entry._before     = string( before );
         entry._after      = string( after );
         entry._memo       = request._memo;

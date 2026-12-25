@@ -41,8 +41,8 @@ namespace sw
          * @details 예전에는 CR 을 건너뛰어 바이너리에서 그 자리만 다른 두 파일이 같은 해시였다(결함). 줄 끝은 `.gitattributes`(`* text=auto eol=lf`)가 맞추므로
          *          무엇이 텍스트인지를 해시가 따로 알지 않는다.
          */
-        static uint64 computeBytes( const uint8* pData, size_t size );
-        /** @brief 조각으로 세는 내용 해시의 첫 상태입니다. `appendBytes( kInitialState, …)` 를 이어 부른 값이 이어 붙인 바이트의 `computeBytes` 와 같다(팩 스트림 쓰기). */
+        static uint64 computeBytesHash( const uint8* pData, size_t size );
+        /** @brief 조각으로 세는 내용 해시의 첫 상태입니다. `appendBytes( kInitialState, …)` 를 이어 부른 값이 이어 붙인 바이트의 `computeBytesHash` 와 같다(팩 스트림 쓰기). */
         static constexpr uint64 kInitialState = Hash::kSeed64;
         /** @brief 상태 @p state 에 @p size 바이트를 더한 내용 해시 상태입니다. */
         static uint64 appendBytes( uint64 state, const uint8* pData, size_t size );
@@ -54,7 +54,7 @@ namespace sw
         /** @brief `computeFileStream` 이 한 번에 읽는 바이트입니다. */
         static constexpr uint64 kStreamChunkBytes = 4 * constant::memory::kBytesPerMegabyte;
         /** @brief 바이트의 내용 해시입니다. */
-        static uint64 computeBytes( const vector<uint8>& bytes ) { return computeBytes( bytes.data(), bytes.size() ); }
+        static uint64 computeBytesHash( const vector<uint8>& bytes ) { return computeBytesHash( bytes.data(), bytes.size() ); }
         /**
          * @brief 파일의 내용 해시입니다. 크기와 쓰기 시각이 지난번과 같으면 파일을 열지 않습니다(`ContentHashCacheSubsystem`). 없거나 읽지 못하면 오류입니다. 엔진 서비스가 없으면 멈춘다.
          * @details "파일이 바뀌었나" 를 묻는 쪽(핫 리로드의 자기 저장 거르기 · 미리보기 자동 갱신)은 도장이 아니라 이 값을 비교한다 — 같은 틱 · 같은 크기의 다시 쓰기도 놓치지 않는다.
@@ -80,7 +80,7 @@ namespace sw
      * @class ContentHashCacheSubsystem
      * @brief 경로 → (파일 크기 · 쓰기 시각, 내용 해시) 캐시입니다(서비스 범위의 서브시스템). `ContentHash` 창구만 부릅니다.
      * @details 셰이더 컴파일 · 쿠킹이 워커에서도 부르므로 안에서 잠근다. 항목은 기동 뒤 첫 셰이더 반사 · 쿠킹이 채우고 서비스 범위가 내려갈 때 돌아간다.
-     *          낡음 판정. 이 프로세스의 쓰기는 파일 계층의 쓰기 관찰자(`FileWriteObserver`)로 그 자리에서 받는다 — 쓴 뒤의 도장을 "자기 쓰기" 표로 남겨, 같은 틱 ·
+     *          낡음 판정. 이 프로세스의 쓰기는 파일 계층의 쓰기 관찰자(`FileWriteListener`)로 그 자리에서 받는다 — 쓴 뒤의 도장을 "자기 쓰기" 표로 남겨, 같은 틱 ·
      *          같은 크기의 다시 쓰기로 도장이 그대로여도 옛 해시를 돌려주지 않는다. 캐시는 자기 쓰기든 바깥 도구(git · 외부 편집기 · 자식 프로세스)의 쓰기든 쓴 지
      *          시간 창(`kRacyWindowMs`, git 의 racy-git 과 같은 자리)이 지난 도장만 남긴다 — 이 프로세스가 쓴 그 틱에 바깥 도구가 같은 크기로 다시 써도 창 안에서는 매번 읽는다.
      *          영속. 쿠킹 프로세스가 `load` 로 파일(`makeLocalCachePath`)을 싣고 끝에 `save` 한다 — 변경 없는 두 번째 쿠킹이 입력을 도장만 보고 넘긴다
@@ -138,7 +138,7 @@ namespace sw
         uint64 _writeSerial                         SW_GUARDED_BY( _mutex );    ///< 자기 쓰기 알림마다 오른다
         AbsolutePath _cachePath                     SW_GUARDED_BY( _mutex );    ///< `load` 가 정한 영속 파일 경로(빈 글이면 `save` 할 곳이 없다)
         atomic<uint64>                              _hashedByteCount;           ///< 해시하려고 읽은 바이트 누적(워커가 함께 더한다)
-        const FileWriteObserver                     _writeObserver;             ///< 파일 계층에 건 쓰기 관찰자(`_pUser` 가 이 서브시스템)
+        const FileWriteListener                     _writeObserver;             ///< 파일 계층에 건 쓰기 관찰자(`_pUser` 가 이 서브시스템)
         PlatformFileUtil::WriteObserverSubscription _writeObserverRegistration; ///< 쓰기 관찰자 등록 — 내릴 때 뗀다(관찰자는 하나라 둘째는 단언)
 
         SW_SUBSYSTEM_SLOT( ContentHashCacheSubsystem, Required, HostOnly );
@@ -153,17 +153,17 @@ namespace sw
     };
 
     /**
-     * @class LocalContentHashCacheScope
+     * @class ScopedLocalContentHashCache
      * @brief 쿠킹 · 임포트 한 번 동안 내용 해시 캐시를 로컬 파일(`ContentHashCacheSubsystem::makeLocalCachePath`)과 잇는 범위입니다 — 변경 없는 다음 실행이 입력 · 산출물을 도장만 보고 넘긴다.
      * @details 캐시라 못 읽거나 못 써도 경고만 남기고 빈 채로 계속한다. 저장 앞에 파일을 다시 실어, 그 사이 다른 프로세스가 저장한 항목을 지우지 않는다(이 프로세스가 구한 항목이 이긴다).
      */
-    class SW_API LocalContentHashCacheScope
+    class SW_API ScopedLocalContentHashCache
     {
     public:
-        explicit LocalContentHashCacheScope( LocalContentHashCacheUse use );
-        ~LocalContentHashCacheScope();
-        LocalContentHashCacheScope( const LocalContentHashCacheScope& )            = delete;
-        LocalContentHashCacheScope& operator=( const LocalContentHashCacheScope& ) = delete;
+        explicit ScopedLocalContentHashCache( LocalContentHashCacheUse use );
+        ~ScopedLocalContentHashCache();
+        ScopedLocalContentHashCache( const ScopedLocalContentHashCache& )            = delete;
+        ScopedLocalContentHashCache& operator=( const ScopedLocalContentHashCache& ) = delete;
 
     private:
         const LocalContentHashCacheUse _use;

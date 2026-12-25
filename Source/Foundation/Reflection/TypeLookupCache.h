@@ -54,7 +54,7 @@ namespace sw
         }
 
         /** @brief @p generation 에 찾은 @p pValue(없으면 nullptr)를 기록합니다. 다른 스레드가 쓰는 중이면 기록하지 않습니다(다음 호출이 다시 찾습니다). */
-        void set( uint32 generation, const T* pValue ) const { (void)_cell.tryWriteWithoutWaiting( Entry{ pValue, generation } ); }
+        void set( uint32 generation, const T* pValue ) const { (void)_cell.tryWrite( Entry{ pValue, generation } ); }
 
     private:
         /** @brief 찾은 객체(없으면 nullptr)와 그것을 찾은 타입 테이블 세대의 쌍입니다. */

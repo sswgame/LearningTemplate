@@ -21,7 +21,7 @@ namespace sw
         return VectorUtil::findIndexBy<&ActionPatternStateDef::_id, int32>( _listState, stateID );
     }
 
-    RunMapRules ActionRogueDef::buildMapRules() const
+    RunMapRules ActionRogueDef::makeMapRules() const
     {
         return RunMapRules::make( _floorCount, _columnCount, _pathCount, _listNodeRule, _listForcedFloor );
     }
@@ -38,9 +38,9 @@ namespace sw
         return nullopt;
     }
 
-    const ActionCutsceneInkDef* ActionCutsceneDef::findInk( utf8 key ) const
+    const ActionCutscenePaletteColorDef* ActionCutsceneDef::findPaletteColor( utf8 key ) const
     {
-        for ( const ActionCutsceneInkDef& ink : _listInk )
+        for ( const ActionCutscenePaletteColorDef& ink : _listInk )
         {
             if ( ink._key.empty() == false && ink._key[0] == key )
                 return &ink;
@@ -67,7 +67,7 @@ namespace sw
         , _cutsceneCatalog{}
         , _rogueCatalog{}
         , _grading{}
-        , _bodySettings{}
+        , _actionMotorSettings{}
         , _hook{}
         , _defense{}
         , _motorSettings{}
@@ -83,7 +83,7 @@ namespace sw
             Element::of<&ActionPlatformerCatalog::loadStage>( "Stage" ),
             Element::of<&ActionPlatformerCatalog::loadPattern>( "Pattern" ),
             Element::of<&ActionPlatformerCatalog::loadGrading>( "Grading" ),
-            Element::of<&ActionPlatformerCatalog::_bodySettings>( "Body" ),
+            Element::of<&ActionPlatformerCatalog::_actionMotorSettings>( "Body" ),
             Element::of<&ActionPlatformerCatalog::loadDefense>( "Defense" ),
             Element::of<&ActionPlatformerCatalog::loadMotor>( "Motor" ),
             Element::of<&ActionPlatformerCatalog::loadHook>( "Hook" ),
@@ -121,7 +121,7 @@ namespace sw
 
     bool ActionPlatformerCatalog::loadHook( const XMLNode& node, ValidationContext& context )
     {
-        auto [hook, bHookRead] = XMLFields::readProperties<ActionHookDef>( node, context );
+        auto [hook, bHookRead] = XMLFields::readProperties<ActionGrapplingHookDef>( node, context );
         if ( bHookRead == false )
             return false;
         _hook = hook;

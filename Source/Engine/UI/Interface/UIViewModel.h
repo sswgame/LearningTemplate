@@ -100,7 +100,7 @@ namespace sw
         uint64 findFieldChangeSerial( const hashed_string& field ) const;
 
         /** @brief 이 뷰모델을 보는 쪽(바인딩 집합 · HUD)을 등록하고 그 구독을 돌려줍니다(지울 때 알립니다). 받는 쪽 하나에 구독 하나입니다. 구독이 사라지면 빠진다. */
-        [[nodiscard]] Subscription registerObserver( IUIViewModelListener& listener )
+        [[nodiscard]] Subscription subscribeListener( IUIViewModelListener& listener )
         {
             return _onDestroyed.add( SW_DELEGATE_METHOD( DestroyedFunction, &IUIViewModelListener::onViewModelDestroyed, &listener ) );
         }

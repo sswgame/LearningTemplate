@@ -43,7 +43,7 @@ namespace sw
 
     private:
         /** @brief 지금 단계에 맞는 메시 · 램프로 맞춥니다. */
-        void applyLook();
+        void applyStageVisuals();
         /** @brief 떼어지는 부위를 차에서 떼고 강체를 켭니다. */
         void detach();
 

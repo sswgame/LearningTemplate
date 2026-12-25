@@ -9,7 +9,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Game/Samples/Hub/Shooter3D/ShooterNetPawnComponent.h"
 
@@ -146,7 +146,7 @@ namespace sw
         return isStarted() && isServer() == false && _client.sendPing();
     }
 
-    void NetStrangerRoadSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& /*manager*/, const SceneIterationKey& /*key*/ )
+    void NetStrangerRoadSessionComponent::onNetSessionBegin( const SceneNetContext& link, GameObjectManager& /*manager*/, const SceneIterationKey& /*key*/ )
     {
         _pClock                      = &link._pRouter->getWorldClock();
         _lastServerTick              = _pClock->getServerTick();

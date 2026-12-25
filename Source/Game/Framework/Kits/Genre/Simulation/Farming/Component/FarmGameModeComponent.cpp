@@ -12,9 +12,9 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmAutoFarmerAIComponent.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmLifeGameModeComponent.h"
@@ -198,9 +198,9 @@ namespace sw
         _lastLoggedHour = -1; // 상태 로그를 거르는 값이라 규칙은 읽지 않는다. 복원한 시각을 다시 찍게 비운다
     }
 
-    bool FarmGameModeComponent::findTargetTile( int32& outX, int32& outY ) const
+    bool FarmGameModeComponent::tryGetTargetTile( int32& outX, int32& outY ) const
     {
-        // 판이 열리기 전에도 불린다(`FarmerComponent` 가 매 틱 묻는다 — 에디터 허브 시나리오에서 열기 전 틱이 계약 위반으로 멈췄다). 밭이 없으면 칸도 없다.
+        // 판이 열리기 전에도 불린다(`FarmerViewComponent` 가 매 틱 묻는다 — 에디터 허브 시나리오에서 열기 전 틱이 계약 위반으로 멈췄다). 밭이 없으면 칸도 없다.
         if ( _field.has_value() == false )
             return false;
         const float3 target = _playerPosition + _facing * _reach;
@@ -315,10 +315,10 @@ namespace sw
         // 자동 농부는 빙의 전에 따를 디렉터를 받는다(세운 자리에서).
         (void)_autoPlay.sync( manager, *pPawn, isAutoPlayOn(), [this, &manager]()
         {
-            GameObject* const                pObject = spawnPrefab( manager, _autoFarmerPrefab, DerivedKey::make( 0, 0 ), "FarmAutoFarmer" ); // 한 번에 하나라 열쇠 하나
+            GameObject* const                pObject = spawnPrefab( manager, _autoFarmerPrefab, SpawnedChildKey::make( 0, 0 ), "FarmAutoFarmer" ); // 한 번에 하나라 열쇠 하나
             FarmAutoFarmerAIComponent* const pFarmer = pObject != nullptr ? pObject->getComponent<FarmAutoFarmerAIComponent>() : nullptr;
             if ( pFarmer != nullptr )
-                pFarmer->assignGameMode( getOwner().getHandle() );
+                pFarmer->linkGameMode( getOwner().getHandle() );
             return pObject;
         } );
     }
@@ -418,13 +418,13 @@ namespace sw
             SW_LOG_INFO_ID( "FarmGameMode.TooTiredPressZ", "[Farm] too tired - press Z to sleep" );
             return false;
         }
-        (void)_needs.change( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( -cost ) );
+        (void)_needs.addValue( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( -cost ) );
         return true;
     }
 
     void FarmGameModeComponent::restoreStamina( int32 amount )
     {
-        (void)_needs.change( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( amount ) );
+        (void)_needs.addValue( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( amount ) );
     }
 
     void FarmGameModeComponent::waterTiles( int32 count )
@@ -467,7 +467,7 @@ namespace sw
     {
         int32 x = 0;
         int32 y = 0;
-        if ( findTargetTile( x, y ) == false )
+        if ( tryGetTargetTile( x, y ) == false )
             return;
         const int32 cost = getToolStaminaCost( _tool );
         if ( getStamina() < cost )
@@ -534,7 +534,7 @@ namespace sw
         }
         if ( result == FarmActionResult::Done )
         {
-            (void)_needs.change( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( -cost ) );
+            (void)_needs.addValue( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( -cost ) );
             _lastUsedTool = _tool;
             ++_toolUseCount;
             ++_fieldRevision;
@@ -667,7 +667,7 @@ namespace sw
         if ( pState == nullptr )
             return;
         const WorldClock& clock       = pState->getClock();
-        const int32       hour        = clock.getHourInt();
+        const int32       hour        = clock.getWholeHour();
         const bool        bReportHour = hour != _lastLoggedHour && hour % 6 == 0;
         if ( bForce == false && bReportHour == false )
             return; // 매 프레임 오는 곳이다 — 플레이어 상태 찾기는 로그를 남길 때만 한다

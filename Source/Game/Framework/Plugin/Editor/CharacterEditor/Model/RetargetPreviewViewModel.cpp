@@ -123,7 +123,7 @@ namespace sw::editor
         return bPending;
     }
 
-    bool RetargetPreviewViewModel::findFrameSphere( float3& outCenter, float32& outRadius ) const
+    bool RetargetPreviewViewModel::tryGetFrameSphere( float3& outCenter, float32& outRadius ) const
     {
         AABB bounds = AABB::empty();
         for ( const vector<float3>* pList : { &_listSourcePosition, &_listTargetReferencePosition, &_listTargetPosePosition } )

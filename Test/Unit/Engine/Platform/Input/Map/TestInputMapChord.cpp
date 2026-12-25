@@ -27,7 +27,7 @@ namespace
         ChordScene()
         {
             SW_EXPECT_TRUE( _input.initialize( sw::test::InputTestUtil::makeSettings() ) );
-            _map.setInputManager( &_input );
+            _map.setInputSubsystem( &_input );
             _map.bind( _forward, Key::Z, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
             _map.bindShortcut( _back, Key::Z, ModifierKey::Shift, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
         }
@@ -159,7 +159,7 @@ SW_TEST_CASE( InputMapChordTest, ShellShortcutReadsThroughToolFocus )
     const hashed_string shiftChord{ "ShiftChord" };
     for ( InputMap* pMap : { &shell, &plain } )
     {
-        pMap->setInputManager( &input );
+        pMap->setInputSubsystem( &input );
         pMap->setKeyboardFocusIgnored( true );
         pMap->bindShortcut( reload, Key::F8, ModifierKey::Ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
         pMap->bind( console, Key::Grave, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );

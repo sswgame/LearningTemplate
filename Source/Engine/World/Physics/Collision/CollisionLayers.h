@@ -42,7 +42,7 @@ namespace sw
         CollisionLayers();
 
         /** @brief 레이어 a 와 b 의 충돌을 막음(true) · 무시(false)로 둡니다(대칭). */
-        void setLayerCollision( uint8 layerA, uint8 layerB, bool shouldCollide );
+        void setLayerCollision( uint8 layerA, uint8 layerB, bool bShouldCollide );
         /** @brief 레이어 a 와 b 의 응답을 둡니다(대칭). 범위 밖 레이어는 무시합니다. */
         void setResponse( uint8 layerA, uint8 layerB, CollisionResponse response );
         /** @brief 두 레이어의 응답입니다. 범위 밖 레이어는 무시입니다. */

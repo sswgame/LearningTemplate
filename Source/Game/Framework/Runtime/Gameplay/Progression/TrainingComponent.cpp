@@ -35,7 +35,7 @@ namespace sw
         {
             static ActionResult runStart( ActionContext& context, const TrainingStartParams& params )
             {
-                GameObject* const        pTarget   = context._world.find<ActionTargetSlot>();
+                GameObject* const        pTarget   = context._world.find<ActionTargetContextKey>();
                 TrainingComponent* const pTraining = pTarget != nullptr ? pTarget->getComponent<TrainingComponent>() : nullptr;
                 return pTraining != nullptr && pTraining->start( params._drill ) == TrainingResult::Started ? ActionResult::Succeeded : ActionResult::Failed;
             }
@@ -136,7 +136,7 @@ namespace sw
         Component::onBeginPlay();
         EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher != nullptr )
-            _saveLoadedSubscription = pDispatcher->subscribe<SaveGameLoadedEvent, &TrainingComponent::onSaveGameLoaded>( gameEventChannel(), this );
+            _saveLoadedSubscription = pDispatcher->subscribe<SaveGameLoadedEvent, &TrainingComponent::onSaveGameLoaded>( getGameEventChannel(), this );
     }
 
     void TrainingComponent::onEndPlay()

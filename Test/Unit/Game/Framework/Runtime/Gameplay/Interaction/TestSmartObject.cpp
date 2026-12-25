@@ -11,7 +11,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/SmartObjectComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Interaction/SmartObjectScheduleLocator.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/SmartObjectScheduleSlotProvider.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
@@ -129,9 +129,9 @@ SW_TEST_CASE( SmartObjectTest, DestroyedClaimantFreesItsSlot )
 
     float3  position{};
     float32 yaw = 0.0f;
-    SW_REQUIRE_TRUE( pSmart->computeSlotTransform( 1, position, yaw ) );
+    SW_REQUIRE_TRUE( pSmart->tryComputeSlotTransform( 1, position, yaw ) );
     SW_EXPECT_NEAR( 10.5f, position._x, 1.0e-4f );
-    SW_EXPECT_FALSE( pSmart->computeSlotTransform( 3, position, yaw ) );
+    SW_EXPECT_FALSE( pSmart->tryComputeSlotTransform( 3, position, yaw ) );
 
     pFirst->destroy();
     GameObject* pThird = manager.createGameObject( hashed_string( "Carl" ) );
@@ -145,7 +145,7 @@ SW_TEST_CASE( SmartObjectTest, LocatorReservesTimeWindows )
 {
     Scene scene( "SmartObjectWindows" );
     (void)Util::makeObject( *scene.getObjectManager(), "Bench", float3{} );
-    SmartObjectScheduleLocator locator{ scene };
+    SmartObjectScheduleSlotProvider locator{ scene };
 
     ScheduleLocation firstSpot;
     ScheduleLocation secondSpot;
@@ -184,7 +184,7 @@ SW_TEST_CASE( SmartObjectTest, LocatorClaimsAndRestores )
     SmartObjectComponent*      pSmart  = Util::makeObject( manager, "Bench", float3{} );
     GameObject*                pPlayer = manager.createGameObject( hashed_string( "Player" ) );
     GameObject*                pFirst  = manager.createGameObject( hashed_string( "anna" ) );
-    SmartObjectScheduleLocator locator{ scene };
+    SmartObjectScheduleSlotProvider locator{ scene };
     ScheduleLocation           spot;
     uint32           reservationID = 0;
     SW_REQUIRE_TRUE( locator.reserve( Util::makeRequest( "anna", 600, 720, float3{ -4.0f, 0.0f, 0.0f } ), spot, reservationID ) );
@@ -202,7 +202,7 @@ SW_TEST_CASE( SmartObjectTest, LocatorClaimsAndRestores )
     locator.fillState( listSaved );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listSaved.size() );
     SW_EXPECT_EQUAL( scene.findFileID( pSmart->getOwner().getObjectID() ), listSaved[0]._object._fileID ); // 런타임 id 가 아니라 파일 id 다
-    SmartObjectScheduleLocator restored{ scene };
+    SmartObjectScheduleSlotProvider restored{ scene };
     restored.restoreState( listSaved );
     SW_EXPECT_EQUAL( size_t{ 1 }, restored.getReservationCount() );
     ScheduleLocation restoredSpot;
@@ -211,7 +211,7 @@ SW_TEST_CASE( SmartObjectTest, LocatorClaimsAndRestores )
     SW_EXPECT_EQUAL( reservationID, restoredID );
 
     pSmart->getOwner().destroy();
-    SmartObjectScheduleLocator orphaned{ scene };
+    SmartObjectScheduleSlotProvider orphaned{ scene };
     orphaned.restoreState( listSaved );
     SW_EXPECT_EQUAL( size_t{ 0 }, orphaned.getReservationCount() );
 }
@@ -222,7 +222,7 @@ SW_TEST_CASE( SmartObjectTest, LocatorReservationSurvivesNewRuntimeIDs )
     Scene first( "SmartObjectFirstRun" );
     first.setSourcePath( "game/maps/test/reservation.scene.xml" );
     SmartObjectComponent*      pFirstBench = Util::makeObject( *first.getObjectManager(), "Bench", float3{} );
-    SmartObjectScheduleLocator locator{ first };
+    SmartObjectScheduleSlotProvider locator{ first };
     ScheduleLocation           spot;
     uint32           reservationID = 0;
     SW_REQUIRE_TRUE( locator.reserve( Util::makeRequest( "anna", 600, 720, float3{} ), spot, reservationID ) );
@@ -242,7 +242,7 @@ SW_TEST_CASE( SmartObjectTest, LocatorReservationSurvivesNewRuntimeIDs )
         Scene::SavedFileID{ pSecondBench->getOwner().getObjectID(), listSaved[0]._object._fileID }
     } );
 
-    SmartObjectScheduleLocator restored{ second };
+    SmartObjectScheduleSlotProvider restored{ second };
     restored.restoreState( listSaved );
     SW_REQUIRE_EQUAL( size_t{ 1 }, restored.getReservationCount() );
     ScheduleLocation restoredSpot;

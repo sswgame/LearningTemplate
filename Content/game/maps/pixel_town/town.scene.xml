@@ -2,8 +2,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="Camera2D">
+	<gameObjects>
+		<node id="1" name="Camera2D">
 			<GameObject _schemaVersion="0" _name="Camera2D" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="10,-6,-10"
@@ -37,8 +37,8 @@
 					                             _bPixelSnapping="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Ground">
+		</node>
+		<node id="2" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0"
@@ -54,8 +54,8 @@
 					                          _bGenerateColliders="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Props">
+		</node>
+		<node id="3" name="Props">
 			<GameObject _schemaVersion="0" _name="Props" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0"
@@ -71,8 +71,8 @@
 					                          _bGenerateColliders="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="Hero">
+		</node>
+		<node id="4" name="Hero">
 			<GameObject _schemaVersion="0" _name="Hero" _bActive="true">
 				<_listComponent>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="7.5,-6.9,-0.075"
@@ -103,8 +103,8 @@
 					                     _catalogPath="guid:c07a5d3e1f2b4968a4d1e8357b90cf2a" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="Elder">
+		</node>
+		<node id="5" name="Elder">
 			<GameObject _schemaVersion="0" _name="Elder" _bActive="true">
 				<_listComponent>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="12.5,-6.3,-0.065"
@@ -121,23 +121,23 @@
 					                         _loopMode="Loop" />
 					<DialogueRunnerComponent _localID="1294512687050719775" _graphPath="guid:ef7f110232363806a3a073c9d3e3e86f" _bPostSubtitles="true">
 						<_listSpeakerSlot>
-							<DialogueSpeakerSlot _speaker="1" _object="5" />
+							<DialogueSpeakerContextKey _speaker="1" _object="5" />
 						</_listSpeakerSlot>
 					</DialogueRunnerComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 연습 허수아비 — 상호작용(Interact)으로 치면 하얗게 번쩍인다(SpriteFlashComponent). -->
-		<entity id="7" name="Scarecrow">
+		<node id="7" name="Scarecrow">
 			<GameObject _schemaVersion="0" _name="Scarecrow" _bActive="true">
 				<_listComponent>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="7.5,-8.3,-0.085" _localScale="1,1.6,1" _clipPath="guid:7f7cd6b4d4ad6a9df44f8dd87631a8d1" _materialPath="guid:fc92c1367e380a5e52809d5824e9bdbf" _sortingLayer="Default" _orderInLayer="0" _tint="0.75,0.55,0.25,1" />
 					<SpriteFlashComponent _localID="7137138597366102499" _color="1,1,1" _duration="0.5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 마을 깃발 — 그림 한 장을 본 사슬로 휘는 2D 골격 메시(PlanarSkinComponent). 컴포넌트 차례를 바꾸지 않는다. -->
-		<entity id="8" name="Banner">
+		<node id="8" name="Banner">
 			<GameObject _schemaVersion="0" _name="Banner" _bActive="true">
 				<_listComponent>
 					<SkeletalMeshComponent _localID="4470911365220184931" _localPosition="15,-6,-0.08" _materialPath="guid:36ecd2126b372061c9df0fa34067153e" />
@@ -152,8 +152,8 @@
 					</PlanarSkinComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="TownGameMode">
+		</node>
+		<node id="6" name="TownGameMode">
 			<GameObject _schemaVersion="0" _name="TownGameMode" _bActive="true">
 				<_listComponent>
 					<OverworldGameModeComponent _localID="5813994512679157748" _ground="2" _props="3" _hero="4" _interactButton="Interact">
@@ -161,9 +161,9 @@
 					</OverworldGameModeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 도트 마을은 브라운관 화면으로 보인다. -->
-		<entity id="201" name="CrtScreen">
+		<node id="201" name="CrtScreen">
 			<GameObject _schemaVersion="0" _name="CrtScreen" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _blendRadius="0" _blendWeight="1" _priority="0">
@@ -177,6 +177,6 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

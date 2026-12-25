@@ -11,7 +11,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -58,7 +58,7 @@ namespace sw
 
     MonsterHuntGameModeComponent::~MonsterHuntGameModeComponent() = default;
 
-    optional<MonsterHuntRun> MonsterHuntGameModeComponent::makeRun()
+    optional<MonsterHuntGameState> MonsterHuntGameModeComponent::makeRun()
     {
         optional<MonsterHuntHaggle>        haggle        = MonsterHuntHaggle::make( *_pCatalog, _contract.key() );
         optional<MonsterHuntInvestigation> investigation = MonsterHuntInvestigation::make( *_pCatalog, _contract.key(), *_questLog );
@@ -66,7 +66,7 @@ namespace sw
         const bool                         bRulesBuilt   = haggle.has_value() && investigation.has_value();
         if ( bRulesBuilt == false || combat.has_value() == false )
             return nullopt;
-        return MonsterHuntRun{
+        return MonsterHuntGameState{
             std::move( *haggle ),
             std::move( *investigation ),
             MonsterHuntBestiary{ *_pCatalog, *_pChart },
@@ -215,7 +215,7 @@ namespace sw
                 outStats.merge( pSkill->_statsPerRank, static_cast<float32>( _skills.getRank( skillID ) ) );
         }
         getMutagens().addStats( outStats );
-        const MonsterHuntJobDef* const pJob = _pCatalog->findJob( _progress._job.getMain() );
+        const MonsterHuntJobDef* const pJob = _pCatalog->findJob( _progress._job.getMainJob() );
         if ( pJob != nullptr && pJob->_statID.empty() == false )
             outStats.addValue( pJob->_statID, pJob->_valuePerLevel * static_cast<float32>( getJobLevel() ) );
     }
@@ -324,8 +324,8 @@ namespace sw
         const bool bQuestStarted  = bCatalogsBound && acquireRequired( _elementChart.path(), _pChart ) && validateSetup() && startQuest();
         if ( bQuestStarted == false )
             return false;
-        optional<MonsterHuntRun> run       = makeRun();
-        const bool               bEquipped = run.has_value() && initializeBag();
+        optional<MonsterHuntGameState> run       = makeRun();
+        const bool                     bEquipped = run.has_value() && initializeBag();
         if ( bEquipped == false || initializeSkills() == false )
             return false;
         _run.emplace( std::move( *run ) );
@@ -369,9 +369,9 @@ namespace sw
         _bWeaknessKnown = listWeakness.empty() == false ? SW_TRUE : SW_FALSE;
     }
 
-    bool MonsterHuntGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    bool MonsterHuntGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return answerCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
+        return tryGetCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
     }
 
     void MonsterHuntGameModeComponent::openProgress()
@@ -394,7 +394,7 @@ namespace sw
     void MonsterHuntGameModeComponent::advanceFatigueDay()
     {
         const int64 unixSeconds = WallClock::nowUnixMilliseconds().count() / MonsterHuntGameModeComponentInternal::kMillisecondsPerSecond;
-        _progress._fatigue.advanceDay( _fatigueRules, LiveProgress::computeDay( unixSeconds, _fatigueRules._resetHour ) );
+        _progress._fatigue.advanceDay( _fatigueRules, PeriodicProgress::computeDay( unixSeconds, _fatigueRules._resetHour ) );
     }
 
     int32 MonsterHuntGameModeComponent::getFatigueLeft() const
@@ -415,7 +415,7 @@ namespace sw
     bool MonsterHuntGameModeComponent::submitJob( const hashed_string& jobID )
     {
         const bool bTown = isMatchInProgress() && _phase != MonsterHuntPhase::Hunt;
-        if ( bTown == false || _progress._job.setMain( _pCatalog->getJobTree(), jobID ) == false )
+        if ( bTown == false || _progress._job.setMainJob( _pCatalog->getJobTree(), jobID ) == false )
             return false;
         refreshSignIntensity();
         saveProgress();
@@ -432,13 +432,13 @@ namespace sw
         int32                 start   = 0; // 지금 직업의 다음 칸(직업이 없으면 처음)
         for ( int32 index = 0; index < count; ++index )
         {
-            if ( listJob[static_cast<size_t>( index )]._id == _progress._job.getMain() )
+            if ( listJob[static_cast<size_t>( index )]._id == _progress._job.getMainJob() )
                 start = index + 1;
         }
         for ( int32 offset = 0; offset < count; ++offset )
         {
             const hashed_string& jobID = listJob[static_cast<size_t>( MathUtil::wrapIndex( start + offset, count ) )]._id;
-            if ( jobID != _progress._job.getMain() && submitJob( jobID ) )
+            if ( jobID != _progress._job.getMainJob() && submitJob( jobID ) )
                 return true;
         }
         return false;
@@ -478,7 +478,7 @@ namespace sw
 
     void MonsterHuntGameModeComponent::beginInvestigation()
     {
-        MonsterHuntRun& run = requireRun();
+        MonsterHuntGameState& run = requireRun();
         if ( run._haggle.isClosed() == false )
             return;
         _phase           = MonsterHuntPhase::Investigate;
@@ -541,7 +541,7 @@ namespace sw
         const bool bHunting = isMatchInProgress() && _phase == MonsterHuntPhase::Hunt;
         if ( bHunting == false || _attackCooldown.isActive() )
             return false;
-        MonsterHuntRun& run = requireRun();
+        MonsterHuntGameState& run = requireRun();
         if ( run._combat.spendActionCost( bStrong ? MonsterHuntAction::StrongAttack : MonsterHuntAction::FastAttack ) != MonsterHuntCombatResult::Ok )
             return false;
         _attackCooldown.start( _attackCooldownDuration );
@@ -554,7 +554,7 @@ namespace sw
         const float32       attackScale = 1.0f + stats.getValue( _attackStat ) / MonsterHuntGameModeComponentInternal::kPercent;
         const float32       baseDamage  = ( bStrong ? _strongDamage : _fastDamage ) * attackScale * run._combat.computeDamageScale();
         const hashed_string element     = run._alchemy.consumeOilHit();
-        run._combat.registerHitLanded();
+        run._combat.recordHitLanded();
         damageMonster( baseDamage, element );
         return true;
     }
@@ -706,9 +706,9 @@ namespace sw
 
     void MonsterHuntGameModeComponent::hurtMonster( int32 damage )
     {
-        if ( DepletingValue::take( _monsterHP, damage )._bDepleted == SW_FALSE )
+        if ( DepletionUtil::take( _monsterHP, damage )._bDepleted == SW_FALSE )
         {
-            buildRage( damage );
+            addRage( damage );
             return;
         }
         (void)requireRun()._bestiary.recordKill( _monster.key() ); // 지식이 오르지 않아도 처치다
@@ -716,7 +716,7 @@ namespace sw
         finishGame( MatchResult::Win );
     }
 
-    void MonsterHuntGameModeComponent::buildRage( int32 damage )
+    void MonsterHuntGameModeComponent::addRage( int32 damage )
     {
         _enrage.addDamageTaken( _enrageRules, damage );
         if ( _enrage.tryActivate( _enrageRules ) == false )
@@ -756,7 +756,7 @@ namespace sw
 
     void MonsterHuntGameModeComponent::reportEvents()
     {
-        MonsterHuntRun& run = requireRun();
+        MonsterHuntGameState& run = requireRun();
         _listInvestigationEvent.clear();
         run._investigation.pollEvents( _listInvestigationEvent );
         for ( const MonsterHuntInvestigationEvent& event : _listInvestigationEvent )
@@ -810,8 +810,8 @@ namespace sw
 
     void MonsterHuntGameModeComponent::updateHunt( GameSeconds frameTime )
     {
-        const float32   deltaTime = frameTime.count();
-        MonsterHuntRun& run       = requireRun();
+        const float32         deltaTime = frameTime.count();
+        MonsterHuntGameState& run       = requireRun();
         run._combat.update( frameTime );
         run._alchemy.update( frameTime );
         (void)_attackCooldown.update( frameTime ); // 끝났는지는 `isActive` 로 본다
@@ -836,10 +836,10 @@ namespace sw
         const bool bInReach = computeMonsterDistance() <= _monsterReach + MathUtil::kLooseEpsilon;
         if ( _monsterAttack.updateRepeat( frameTime, _monsterAttackInterval, bInReach ) == false || _dodge.isActive() )
             return;
-        run._combat.registerHitTaken();
+        run._combat.recordHitTaken();
         getSoundQueue().queueEvent( _hurtSound );
         const int32 strikeDamage = MathUtil::roundToIntClamped<int32>( static_cast<float32>( _monsterDamage ) * _enrage.getDamageScale( _enrageRules ) );
-        if ( DepletingValue::take( _playerHP, strikeDamage )._bDepleted == SW_TRUE )
+        if ( DepletionUtil::take( _playerHP, strikeDamage )._bDepleted == SW_TRUE )
             finishGame( MatchResult::Lose );
     }
 
@@ -893,16 +893,16 @@ namespace sw
             return;
         }
         // 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(`StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다). 칸 순서는 흥정 · 조사 · 일지 · 도감 · 전투 · 연금술 · 가방 · 변이원이다.
-        const auto ioRun = [&]( MonsterHuntRun& run )
+        const auto ioRun = [&]( MonsterHuntGameState& run )
         {
             io.value( run._haggle );
             io.value( run._investigation );
-            const bool bQuestLogRead = io.valueMade( _questLog, [this]()
+            const bool bQuestLogRead = io.optionalValue( _questLog, [this]()
             { return optional<QuestLog>{ QuestLog{ _pQuests != nullptr ? *_pQuests : QuestCatalog::getEmpty() } }; } );
             io.value( run._bestiary );
             io.value( run._combat );
             io.value( run._alchemy );
-            const bool bBagRead = io.valueMade( _bag, [this]()
+            const bool bBagRead = io.optionalValue( _bag, [this]()
             { return optional<Inventory>{
                   Inventory{ *_pItemCatalog, _bagSlotCount }
  }; } );
@@ -916,8 +916,8 @@ namespace sw
         }
         else
         {
-            optional<MonsterHuntRun> made  = makeRun();
-            const bool               bRead = io.check( made.has_value() ) && ioRun( *made );
+            optional<MonsterHuntGameState> made  = makeRun();
+            const bool                     bRead = io.validate( made.has_value() ) && ioRun( *made );
             if ( bRead == false || io.isOk() == false )
                 return;
             _run.emplace( std::move( *made ) );
@@ -931,7 +931,7 @@ namespace sw
         const bool bStatusValid = _monsterStatus.empty() || _pCatalog->findStatus( _monsterStatus ) != nullptr;
         const bool bStateValid  = bHealthValid && bPhaseValid;
         const bool bExtraValid  = bLevelValid && bStatusValid;
-        if ( io.check( bStateValid && bExtraValid ) == false )
+        if ( io.validate( bStateValid && bExtraValid ) == false )
             return;
         _run->_mutagens.setCharacterLevel( getHunterLevel() ); // 변이원 슬롯은 레벨을 싣지 않는다 — 훈련으로 오른 레벨까지 다시 건다
         SkillTreeState skills;                                 // 배운 것은 상태 칸(`_listLearnedSkill`)이다 — 트리에 다시 건다
@@ -939,7 +939,7 @@ namespace sw
         skills.addPoints( _skillPoints );
         for ( const hashed_string& skillID : _listLearnedSkill )
         {
-            if ( io.check( skills.rankUp( skillID, getHunterLevel() ) == SkillResult::Ok ) == false ) // 트리가 바뀌어 배울 수 없는 저장은 거절한다
+            if ( io.validate( skills.rankUp( skillID, getHunterLevel() ) == SkillResult::Ok ) == false ) // 트리가 바뀌어 배울 수 없는 저장은 거절한다
                 return;
         }
         _skills = std::move( skills );

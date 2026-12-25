@@ -109,7 +109,7 @@ namespace sw
         vector<AdventureSpawnDef>   _listHallSpawn{};
         vector<AdventureSpawnDef>   _listBossSpawn{};
         vector<AdventurePropDef>    _listProp{};    ///< `<Prop>` — 유물 능력이 다루는 물체(`AdventureRelicState`)
-        vector<AdventurePlateDef>   _listPlate{};   ///< `<Plate>` — 작은 퍼즐(무게 · 불 · 전기 · 달리기)
+        vector<AdventurePuzzleDef>  _listPlate{};   ///< `<Plate>` — 작은 퍼즐(무게 · 불 · 전기 · 달리기)
         vector<AdventureCellDef>    _listCell{};    ///< `<Cell>` — 풀밭 격자의 금속 · 물 칸
         vector<AdventureBarrierDef> _listBarrier{}; ///< `<Barrier>` — 도구로 여는 막힌 길
 
@@ -132,8 +132,8 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다(게임 기능 `ActionAdventure` 가 미니게임 범위에 팩의 `*.regions.xml` 을 건다). */
-        static constexpr const utf8*  kDataKind  = "adventureregions";
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
+        static constexpr const utf8*   kDataKind  = "adventureregions";
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
 
         /** @brief @p position 을 품은 지역입니다. 없으면 nullptr 입니다(지역은 겹치지 않는다). */
         const AdventureRegionDef* findAt( const float2& position ) const;

@@ -1,6 +1,6 @@
 /**
  * @file RHIFormat.h
- * @brief RHI 열거형입니다: 픽셀 포맷, 버퍼 용도와 상태, 파이프라인 상태, 텍스처 형태, 전송 결과와 그 재시도 칸(`RHIRetryTracker`).
+ * @brief RHI 열거형입니다: 픽셀 포맷, 버퍼 용도와 상태, 파이프라인 상태, 텍스처 형태, 전송 결과와 그 재시도 칸(`RHIRejectedRequestCache`).
  */
 #pragma once
 #include "Core/Base/AsyncLoadState.h"
@@ -145,9 +145,9 @@ namespace sw
     ENUM()
     enum class RHITextureState : uint8
     {
-        ShaderResource  = 0, ///< 샘플링(`prepareTextureForShaderRead`) — 깊이면 깊이 읽기 전용
-        RenderTarget    = 1, ///< 컬러 또는 깊이 첨부(`prepareTextureForRenderTarget`) — `kRHIBackBufferTexture` 는 스왑체인, 핸들 0 은 오류
-        UnorderedAccess = 2, ///< 컴퓨트 RW 텍스처(`prepareTextureForUnorderedAccess`)
+        ShaderResource  = 0, ///< 샘플링(`transitionTextureToShaderRead`) — 깊이면 깊이 읽기 전용
+        RenderTarget    = 1, ///< 컬러 또는 깊이 첨부(`transitionTextureToRenderTarget`) — `kRHIBackBufferTexture` 는 스왑체인, 핸들 0 은 오류
+        UnorderedAccess = 2, ///< 컴퓨트 RW 텍스처(`transitionTextureToUnorderedAccess`)
         Count,               ///< 상태 수. 백엔드의 상태 표(`makeKeyedEnumTable`) 크기를 맞춘다
     };
 
@@ -234,21 +234,21 @@ namespace sw
         return RHISubmitResult::Accepted;
     }
 
-    /** @brief 열쇠가 없는 `RHIRetryTracker` 의 열쇠입니다. 거절은 `reset`(장치를 놓을 때)까지 남습니다. */
-    struct RHIRetryNoKey
+    /** @brief 열쇠가 없는 `RHIRejectedRequestCache` 의 열쇠입니다. 거절은 `reset`(장치를 놓을 때)까지 남습니다. */
+    struct RHIRejectedRequestNoKey
     {
-        constexpr bool operator==( const RHIRetryNoKey& ) const { return true; }
+        constexpr bool operator==( const RHIRejectedRequestNoKey& ) const { return true; }
     };
 
     /**
-     * @class RHIRetryTracker
+     * @class RHIRejectedRequestCache
      * @brief 자원 만들기 결과(`RHISubmitResult`)의 거절을 열쇠와 함께 기억해, 같은 열쇠로 다시 만들지 않게 합니다. @p TKey 는 `==` 로 견주는 열쇠(크기 등)입니다.
      * @details 같은 요청은 다시 내도 거절된다. 만들기 실패(`ensureCapacity` 가 false)도 `Rejected` 로 적는다. 프레임마다 스스로 다시 부르는 쪽(HZB · 쿠키 아틀라스)이
      *          `canAttempt` 로 같은 열쇠의 거절을 건너뛴다. `Busy` 를 다시 내는 일은 `RHIBusyRetry` 몫이다(한 형식에 두 일을 두면 한쪽 기록을 아무도 읽지 않는다).
      *          상용 엔진은 자원 만들기 실패를 대개 치명 오류로 멈춰 같은 형식을 따로 두지 않는다. 헤더 포함 상한 때문에 결과 열거 곁(이 헤더)에 둔다.
      */
-    template <typename TKey = RHIRetryNoKey>
-    class RHIRetryTracker
+    template <typename TKey = RHIRejectedRequestNoKey>
+    class RHIRejectedRequestCache
     {
     public:
         /** @brief 결과 하나를 적습니다. `Rejected` 만 기억하고, `Accepted` 는 앞서 적은 거절을 지우지 않습니다. */
@@ -262,7 +262,7 @@ namespace sw
         /** @brief @p key 로 시도해도 되면 true 입니다. 같은 열쇠로 거절됐으면 false 입니다. */
         [[nodiscard]] bool canAttempt( const TKey& key = TKey{} ) const { return _bRejected == SW_FALSE || ( _rejectedKey == key ) == false; }
         /** @brief 모두 지웁니다(장치를 놓을 때). */
-        void reset() { *this = RHIRetryTracker{}; }
+        void reset() { *this = RHIRejectedRequestCache{}; }
 
     private:
         TKey  _rejectedKey{};

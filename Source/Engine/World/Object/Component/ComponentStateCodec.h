@@ -5,7 +5,7 @@
  *          데이터 레이어 묶음 · 하위 레벨), 씬을 넘는 오브젝트(`SceneSubsystem::markPersistent`), 세이브 · 핫 리로드 봉투(`GameStateSnapshot`)가 모두 이 코덱 하나로 싣는다 —
  *          길마다 다른 목록을 두면 한 길만 빠진 상태가 생긴다. 언리얼 `UObject::Serialize` 재정의가 레벨 스트리밍 · 세이브에 함께 실리는 자리다.
  *          등록: 게임 형식은 `StatefulComponentRegistrar` · `GameStateSnapshot::registerStatefulComponent`, 엔진 형식은 `SW_COMPONENT_STATE_CODEC`.
- *          상태에서 다시 세우는 오브젝트는 스냅샷 앞에 걷지 않는다. 세울 때 파생으로 적혀(`Component::recordDerived`) 씬 섹션에 실리지 않고, 복원이 (주인, 차례)로 짝짓는다.
+ *          상태에서 다시 세우는 오브젝트는 스냅샷 앞에 걷지 않는다. 세울 때 파생으로 적혀(`Component::recordSpawnedChild`) 씬 섹션에 실리지 않고, 복원이 (주인, 차례)로 짝짓는다.
  *
  *          컴포넌트 쪽 약속(`make` 가 static_assert 로 본다):
  *          - `void serializeState( StateIO& io )`: 지금 상태를 쓴다. 첫 값은 그 컴포넌트의 형식 버전으로 둔다.
@@ -139,7 +139,7 @@ namespace sw
          * @return 코덱 하나라도 쓰지 못했거나(길이 한도) 몸 상태를 못 떴으면 오류를 남기고 false 이며 @p outBytes 는 비어 있다 — 일부만 뜬 상태를 내지 않는다.
          *         부르는 쪽이 실패에서 무엇을 멈출지 정한다(세이브 · 리플레이 키는 통째로 거절한다).
          * @details 짝짓기는 (코덱 형식 이름, 지역 id 키 — `ComponentStableKey`)다.
-         *          파생을 세운 컴포넌트(`Component::recordDerived` 의 주인)마다 그 몸들의 상태도 (차례 열쇠, 몸을 이 함수로 뜬 바이트)로 함께 싣는다.
+         *          파생을 세운 컴포넌트(`Component::recordSpawnedChild` 의 주인)마다 그 몸들의 상태도 (차례 열쇠, 몸을 이 함수로 뜬 바이트)로 함께 싣는다.
          *          주인이 몸의 상태를 손으로 싣지 않아도 디렉터의 적 · 외형 부품 · 절단 조각 · 플레이어 몸이 모두 같은 길로 실린다(언리얼 리플레이가 스폰 액터를 Owner 아래 싣는 자리).
          *          @p pObjectIDRecord 가 있으면 바이트에 값 그대로 실은 오브젝트 id 를 더합니다(겹칠 수 있다). `DeferredStateRestore` 가 들고 있는 바이트의 id 는 모르고 지나갑니다.
          */

@@ -10,7 +10,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyDeliveryRecord.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
@@ -21,11 +21,11 @@ namespace sw
     namespace
     {
         /** @brief 거래소 등록 `<판매처 키>/<등록 id>` 입니다. */
-        struct EconomyListingKeyShape
+        struct EconomyListingKeyLayout
         {
             static constexpr const utf8* kLayout = "%s/%s";
         };
-        using EconomyListingKey = ServiceKey<EconomyListingKeyShape>;
+        using EconomyListingKey = ServiceKey<EconomyListingKeyLayout>;
 
         struct EconomyMarketLogicInternal
         {
@@ -63,7 +63,7 @@ namespace sw
         };
     } // namespace
 
-    optional<ServiceKeySegment> EconomyMarketPolicy::makeScopeKey() const
+    optional<ServiceKeySegment> EconomyMarketSettings::makeScopeKey() const
     {
         const bool bPrices = _minPrice >= 1 && _maxPrice >= _minPrice;
         const bool bLimits = _maxListingCount >= 1 && _listingDuration > Duration::zero();
@@ -110,7 +110,7 @@ namespace sw
         return LedgerHolder::makeEscrow( EconomyMarketLogicInternal::kEscrowDomain, listingID );
     }
 
-    EconomyServiceResult EconomyMarketLogic::sell( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketPolicy& policy,
+    EconomyServiceResult EconomyMarketLogic::sell( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy,
                                                    const EconomyMarketInput& input, EconomyPurchaseReply& outReply )
     {
         using Internal                             = EconomyMarketLogicInternal;
@@ -168,7 +168,7 @@ namespace sw
         return Internal::finish( outReply, result );
     }
 
-    EconomyServiceResult EconomyMarketLogic::buy( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketPolicy& policy,
+    EconomyServiceResult EconomyMarketLogic::buy( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy,
                                                   const EconomyMarketInput& input, EconomyPurchaseReply& outReply, uint64& outSellerID, vector<LedgerBalance>& outListSellerChange )
     {
         using Internal = EconomyMarketLogicInternal;
@@ -231,7 +231,7 @@ namespace sw
         return Internal::finish( outReply, result );
     }
 
-    EconomyServiceResult EconomyMarketLogic::cancel( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketPolicy& policy,
+    EconomyServiceResult EconomyMarketLogic::cancel( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy,
                                                      const EconomyMarketInput& input, EconomyPurchaseReply& outReply )
     {
         using Internal                             = EconomyMarketLogicInternal;
@@ -276,7 +276,7 @@ namespace sw
         return Internal::finish( outReply, result );
     }
 
-    EconomyServiceResult EconomyMarketLogic::browse( IServiceStoreConnection& connection, const EconomyMarketPolicy& policy, uint64 accountID, const EconomyMarketRequest& request,
+    EconomyServiceResult EconomyMarketLogic::browse( IServiceStoreConnection& connection, const EconomyMarketSettings& policy, uint64 accountID, const EconomyMarketRequest& request,
                                                      UnixMilliseconds now, EconomyMarketReply& outReply )
     {
         using Internal                             = EconomyMarketLogicInternal;
@@ -354,7 +354,7 @@ namespace sw
             }
             StringBuilder<constant::buffer::kMax128> journalPrefix;
             journalPrefix.appendFormat( "%#/market.%#.", LedgerJournalKey::makeAccountScope( accountID ), listingID );
-            const ServiceStoreResult burned = Ledger::burnEscrow( connection, makeEscrowHolder( listingID ), journalPrefix.toString(), now );
+            const ServiceStoreResult burned = LedgerStore::burnEscrow( connection, makeEscrowHolder( listingID ), journalPrefix.toString(), now );
             if ( burned != ServiceStoreResult::Ok )
                 return burned;
             ServiceTransaction erase;

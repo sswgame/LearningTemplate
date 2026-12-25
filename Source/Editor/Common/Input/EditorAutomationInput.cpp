@@ -68,7 +68,7 @@ namespace sw::editor
             }
         };
 
-        /** @brief 한 프레임의 포인터 자리와 그 점의 최상위 창입니다(`evaluateMarkHit` 의 재료). 그 프레임이 끝난 뒤, 다음 입력을 넣기 전에 뜬다. */
+        /** @brief 한 프레임의 포인터 자리와 그 점의 최상위 창입니다(`evaluateTagHit` 의 재료). 그 프레임이 끝난 뒤, 다음 입력을 넣기 전에 뜬다. */
         struct HitSample
         {
             float2 _mousePosition{};
@@ -78,28 +78,28 @@ namespace sw::editor
             uint8  _bValid{ SW_FALSE };
         };
 
-        vector<PendingEvent>                        _listEvent;
-        unordered_map<string, EditorAutomationMark> _mapMark; ///< 레이블 키 → 마지막 기록(테스트를 끌 때 비운다)
-        KeyboardTarget                              _keyboardTarget{};
-        HitSample                                   _hitSample{};
-        uint32                                      _keyboardTargetFrame{ 0 };       ///< `_keyboardTarget` 을 뜬 ImGui 프레임
-        uint32                                      _keyboardTargetStableStart{ 0 }; ///< 지금 표본과 같은 값이 이어진 첫 프레임
-        uint64                                      _layoutSignature{ 0 };           ///< 바로 앞 프레임이 끝난 뒤의 창 배치 서명(`sampleLayoutSignature`)
-        uint32                                      _layoutFrame{ 0 };               ///< `_layoutSignature` 를 뜬 ImGui 프레임(그 서명은 이 바로 앞 프레임의 것이다)
-        uint32                                      _layoutTag{ 0 };                 ///< `_layoutSignature` 가 그린 프레임이 열릴 때 찍힌 기다림 번호
-        uint32                                      _stablePairTag{ 0 };             ///< 지금 서명이 바로 앞 표본과 같으면 그 앞 표본의 번호, 다르면 0(`isLayoutStableAfter`)
-        uint32                                      _stabilityWaitSerial{ 0 };       ///< 마지막 `beginStabilityWait` 의 번호
-        uint32                                      _openFrameTag{ 0 };              ///< 지금 열린 프레임에 찍은 기다림 번호
-        vector<WindowPlace>                         _listWindowPlace;                ///< 바로 앞 표본의 창마다 자리 해시(`_layoutSignature` 의 재료) — 바뀐 창을 이름으로 알린다
-        string                                      _lastLayoutChange;               ///< 서명이 마지막으로 바뀐 까닭(창 이름 · 메인 뷰포트 · 팝업, `describeLastLayoutChange`)
-        string                                      _scrollIntoViewKey;              ///< 다음에 기록할 때 잘려 있으면 그린 창을 스크롤해 보이게 할 레이블(`requestScrollIntoView`)
-        float2                                      _heldMousePosition{};
-        uint32                                      _heldMouseViewportID{ 0 };
-        float2                                      _hoverPoint{}; ///< 마지막으로 `Reachable` 로 판정한 점(`moveByOffset` 의 기준)
-        uint32                                      _hoverViewportID{ 0 };
-        bool                                        _bHovered{ false };   ///< `_hoverPoint` 가 있다
-        bool                                        _bHoldMouse{ false }; ///< 누른 채 두는 동안 프레임마다 커서를 이 위치로 다시 넣는다(플랫폼이 실제 커서를 넣어 호버가 풀리지 않게)
-        bool                                        _bEnabled{ SW_FALSE };
+        vector<PendingEvent>                       _listEvent;
+        unordered_map<string, EditorAutomationTag> _mapMark; ///< 레이블 키 → 마지막 기록(테스트를 끌 때 비운다)
+        KeyboardTarget                             _keyboardTarget{};
+        HitSample                                  _hitSample{};
+        uint32                                     _keyboardTargetFrame{ 0 };       ///< `_keyboardTarget` 을 뜬 ImGui 프레임
+        uint32                                     _keyboardTargetStableStart{ 0 }; ///< 지금 표본과 같은 값이 이어진 첫 프레임
+        uint64                                     _layoutSignature{ 0 };           ///< 바로 앞 프레임이 끝난 뒤의 창 배치 서명(`sampleLayoutSignature`)
+        uint32                                     _layoutFrame{ 0 };               ///< `_layoutSignature` 를 뜬 ImGui 프레임(그 서명은 이 바로 앞 프레임의 것이다)
+        uint32                                     _layoutTag{ 0 };                 ///< `_layoutSignature` 가 그린 프레임이 열릴 때 찍힌 기다림 번호
+        uint32                                     _stablePairTag{ 0 };             ///< 지금 서명이 바로 앞 표본과 같으면 그 앞 표본의 번호, 다르면 0(`isLayoutStableAfter`)
+        uint32                                     _stabilityWaitSerial{ 0 };       ///< 마지막 `beginStabilityWait` 의 번호
+        uint32                                     _openFrameTag{ 0 };              ///< 지금 열린 프레임에 찍은 기다림 번호
+        vector<WindowPlace>                        _listWindowPlace;                ///< 바로 앞 표본의 창마다 자리 해시(`_layoutSignature` 의 재료) — 바뀐 창을 이름으로 알린다
+        string                                     _lastLayoutChange;               ///< 서명이 마지막으로 바뀐 까닭(창 이름 · 메인 뷰포트 · 팝업, `describeLastLayoutChange`)
+        string                                     _scrollIntoViewKey;              ///< 다음에 기록할 때 잘려 있으면 그린 창을 스크롤해 보이게 할 레이블(`requestScrollIntoView`)
+        float2                                     _heldMousePosition{};
+        uint32                                     _heldMouseViewportID{ 0 };
+        float2                                     _hoverPoint{}; ///< 마지막으로 `Reachable` 로 판정한 점(`moveByOffset` 의 기준)
+        uint32                                     _hoverViewportID{ 0 };
+        bool                                       _bHovered{ false };   ///< `_hoverPoint` 가 있다
+        bool                                       _bHoldMouse{ false }; ///< 누른 채 두는 동안 프레임마다 커서를 이 위치로 다시 넣는다(플랫폼이 실제 커서를 넣어 호버가 풀리지 않게)
+        bool                                       _bEnabled{ SW_FALSE };
 
         /** @brief 닿는다고 판정한 점을 끌기 기준(`EditorAutomationInput::moveByOffset`)으로 남깁니다. */
         void rememberHover( const float2& point, uint32 viewportID )
@@ -163,7 +163,7 @@ namespace sw::editor
              * @brief 클릭이 닿는 점(사각형 가운데)이 그린 창의 보이는 영역 밖이면 true 입니다.
              * @details `IsItemVisible` 은 한 픽셀만 보여도 참이라, 아래 가장자리에 걸친 단추의 가운데가 잘린 곳에 놓여 클릭이 아무 데도 닿지 않았다.
              */
-            static bool isClickPointClipped( const EditorAutomationMark& mark )
+            static bool isClickPointClipped( const EditorAutomationTag& mark )
             {
                 const ImGuiWindow* const pWindow = ImGui::GetCurrentWindow();
                 const ImVec2             center{ ( mark._min._x + mark._max._x ) * 0.5f, ( mark._min._y + mark._max._y ) * 0.5f };
@@ -180,9 +180,9 @@ namespace sw::editor
             }
 
             /** @brief 바로 앞에 그린 위젯(ImGui "last item")의 레이블입니다. */
-            static EditorAutomationMark makeLastItemMark()
+            static EditorAutomationTag makeLastItemMark()
             {
-                EditorAutomationMark mark;
+                EditorAutomationTag mark;
                 mark._itemID     = ImGui::GetItemID();
                 mark._windowID   = ImGui::GetCurrentWindow()->ID;
                 mark._viewportID = ImGui::GetWindowViewport() != nullptr ? ImGui::GetWindowViewport()->ID : 0u;
@@ -193,7 +193,7 @@ namespace sw::editor
                 return mark;
             }
 
-            static bool isSamePlace( const EditorAutomationMark& lhs, const EditorAutomationMark& rhs )
+            static bool isSamePlace( const EditorAutomationTag& lhs, const EditorAutomationTag& rhs )
             {
                 return lhs._min == rhs._min && lhs._max == rhs._max && lhs._viewportID == rhs._viewportID && lhs._bClipped == rhs._bClipped;
             }
@@ -202,7 +202,7 @@ namespace sw::editor
              * @brief @p mark 를 @p pKey 로 남깁니다. 앞 기록이 바로 앞(또는 같은) 프레임의 같은 자리면 자리 잡은 첫 프레임을 이어받고, 아니면 이 프레임부터 다시 센다.
              * @details 같은 프레임에 같은 키를 다시 남기면(목록이 같은 레이블을 둘 그린다) 마지막 것이 이긴다 — 자리가 다르면 자리 잡지 않은 것으로 센다.
              */
-            static void record( State& state, const utf8* pKey, EditorAutomationMark mark )
+            static void record( State& state, const utf8* pKey, EditorAutomationTag mark )
             {
                 // 레이블은 패널마다 행마다 남겨 수천이 된다 — 키로 한 번 찾는다(목록을 훑으면 기록마다 두 번 다 훑었다).
                 string     key{ pKey };
@@ -297,7 +297,7 @@ namespace sw::editor
              * @brief @p pHit(그 점의 최상위 창)가 @p mark 의 주인이면 true 입니다 — 레이블을 그린 창, 그 조상(제목 표시줄 · 도크 탭 · 열린 메뉴 머리), 레이블 사각형 안에 든 자식 창.
              * @details 자식 창 · 팝업 · 도킹된 창은 `ParentWindow` 로 부모를 잇는다. 레이블을 그린 창의 자손인데 레이블 안에 들지 않은 창(같은 창 위의 오버레이 툴바, 그 창이 연 팝업)은 덮은 것이다.
              */
-            static bool isMarkOwner( const ImGuiWindow& hit, const ImGuiWindow& markWindow, const EditorAutomationMark& mark )
+            static bool isMarkOwner( const ImGuiWindow& hit, const ImGuiWindow& markWindow, const EditorAutomationTag& mark )
             {
                 for ( const ImGuiWindow* pAncestor = &markWindow; pAncestor != nullptr; pAncestor = pAncestor->ParentWindow )
                 {
@@ -320,7 +320,7 @@ namespace sw::editor
             static constexpr float32 kMouseAwayPosition = -10000.0f;
 
             /** @brief 레이블의 @p anchor 위치(0..1)입니다. */
-            static float2 computeHoverPoint( const EditorAutomationMark& mark, const float2& anchor )
+            static float2 computeHoverPoint( const EditorAutomationTag& mark, const float2& anchor )
             {
                 return float2{ mark._min._x + ( mark._max._x - mark._min._x ) * anchor._x, mark._min._y + ( mark._max._y - mark._min._y ) * anchor._y };
             }
@@ -336,7 +336,7 @@ namespace sw::editor
              * @brief 포인터가 @p mark 의 @p anchor 자리에 있던 프레임에 그 점의 최상위 창이 레이블 주인인지 판정합니다(`EditorAutomationInput::hoverMark` 의 판정).
              * @details 지금 포인터(이번 프레임)와 표본(바로 앞 프레임이 끝난 뒤) 둘 다 그 점이어야 판정한다 — 표본의 창은 그 포인터로 정한 것이다.
              */
-            static EditorMarkHit evaluateMarkHit( const State& state, const EditorAutomationMark& mark, const float2& anchor, string& outCoverName )
+            static EditorTagHit evaluateTagHit( const State& state, const EditorAutomationTag& mark, const float2& anchor, string& outCoverName )
             {
                 const HitSample& sample    = state._hitSample;
                 const float2     target    = computeHoverPoint( mark, anchor );
@@ -344,52 +344,52 @@ namespace sw::editor
                 const bool       bFresh    = sample._bValid != SW_FALSE && EditorWidgets::isCurrentOrPreviousFrame( static_cast<int32>( sample._frame ) );
                 const bool       bOnTarget = isSamePixel( float2{ mouse.x, mouse.y }, target ) && isSamePixel( sample._mousePosition, target );
                 if ( bFresh == false || bOnTarget == false )
-                    return EditorMarkHit::Pending;
+                    return EditorTagHit::Pending;
                 if ( sample._bMouseDown != SW_FALSE )
-                    return EditorMarkHit::Reachable; // 누른 동안은 ImGui 가 호버 창을 누른 곳에 묶는다 — 이 점의 창을 말하지 않는다(누른 채 다른 버튼을 누르는 단계)
+                    return EditorTagHit::Reachable; // 누른 동안은 ImGui 가 호버 창을 누른 곳에 묶는다 — 이 점의 창을 말하지 않는다(누른 채 다른 버튼을 누르는 단계)
                 const ImGuiWindow* pMarkWindow = ImGui::FindWindowByID( mark._windowID );
                 const ImGuiWindow* pHit        = sample._hoveredWindowID != 0 ? ImGui::FindWindowByID( sample._hoveredWindowID ) : nullptr;
                 if ( pMarkWindow == nullptr )
-                    return EditorMarkHit::Pending; // 레이블을 그린 창이 없어졌다 — 다음 기록을 기다린다
+                    return EditorTagHit::Pending; // 레이블을 그린 창이 없어졌다 — 다음 기록을 기다린다
                 if ( pHit == nullptr )
                 {
                     outCoverName = "(no window takes input there - a modal popup blocks it)";
-                    return EditorMarkHit::Covered;
+                    return EditorTagHit::Covered;
                 }
                 if ( isMarkOwner( *pHit, *pMarkWindow, mark ) )
-                    return EditorMarkHit::Reachable;
+                    return EditorTagHit::Reachable;
                 outCoverName = pHit->Name != nullptr ? pHit->Name : "?";
-                return EditorMarkHit::Covered;
+                return EditorTagHit::Covered;
             }
         };
     } // namespace
 
-    void EditorAutomationMarks::record( const utf8* pKey )
+    void EditorAutomationTags::record( const utf8* pKey )
     {
         EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findRecordingState( pKey );
         if ( pState != nullptr )
             EditorAutomationInputInternal::record( *pState, pKey, EditorAutomationInputInternal::makeLastItemMark() );
     }
 
-    void EditorAutomationMarks::recordInputFrame( const utf8* pKey )
+    void EditorAutomationTags::recordInputFrame( const utf8* pKey )
     {
         EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findRecordingState( pKey );
         if ( pState == nullptr )
             return;
         // 레이블 글까지 한 위젯으로 잡힌 사각형에서 입력 칸만 남긴다. 레이블이 창 밖으로 길게 나가도 가운데가 칸 위에 있게 한다.
-        EditorAutomationMark mark       = EditorAutomationInputInternal::makeLastItemMark();
-        const float32        frameRight = mark._min._x + ImGui::CalcItemWidth();
+        EditorAutomationTag mark       = EditorAutomationInputInternal::makeLastItemMark();
+        const float32       frameRight = mark._min._x + ImGui::CalcItemWidth();
         if ( frameRight < mark._max._x )
             mark._max._x = frameRight;
         EditorAutomationInputInternal::record( *pState, pKey, mark );
     }
 
-    void EditorAutomationMarks::recordRect( const utf8* pKey, const float2& min, const float2& max )
+    void EditorAutomationTags::recordRect( const utf8* pKey, const float2& min, const float2& max )
     {
         EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findRecordingState( pKey );
         if ( pState == nullptr )
             return;
-        EditorAutomationMark mark;
+        EditorAutomationTag mark;
         mark._windowID   = ImGui::GetCurrentWindow()->ID;
         mark._viewportID = ImGui::GetWindowViewport() != nullptr ? ImGui::GetWindowViewport()->ID : 0u;
         mark._min        = min;
@@ -398,14 +398,14 @@ namespace sw::editor
         EditorAutomationInputInternal::record( *pState, pKey, mark );
     }
 
-    void EditorAutomationMarks::requestScrollIntoView( string_view key )
+    void EditorAutomationTags::requestScrollIntoView( string_view key )
     {
         EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
         if ( pState != nullptr )
             pState->_scrollIntoViewKey = string( key );
     }
 
-    bool EditorAutomationMarks::find( string_view key, EditorAutomationMark& outMark )
+    bool EditorAutomationTags::find( string_view key, EditorAutomationTag& outMark )
     {
         const EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
         if ( pState == nullptr )
@@ -418,7 +418,7 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorAutomationMarks::setEnabled( bool bEnabled )
+    bool EditorAutomationTags::setEnabled( bool bEnabled )
     {
         EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
         if ( pState == nullptr )
@@ -434,7 +434,7 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorAutomationMarks::isEnabled()
+    bool EditorAutomationTags::isEnabled()
     {
         const EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
         return pState != nullptr && pState->_bEnabled;
@@ -544,32 +544,32 @@ namespace sw::editor
         return false;
     }
 
-    EditorMarkHit EditorAutomationInput::hoverMark( string_view key, const float2& anchor, string& outCoverName )
+    EditorTagHit EditorAutomationInput::hoverMark( string_view key, const float2& anchor, string& outCoverName )
     {
         using Internal = EditorAutomationInputInternal;
-        EditorAutomationMark mark;
-        Internal::State*     pState = Internal::findState();
-        if ( pState == nullptr || EditorAutomationMarks::find( key, mark ) == false )
-            return EditorMarkHit::Missing;
+        EditorAutomationTag mark;
+        Internal::State*    pState = Internal::findState();
+        if ( pState == nullptr || EditorAutomationTags::find( key, mark ) == false )
+            return EditorTagHit::Missing;
         pState->_heldMousePosition   = Internal::computeHoverPoint( mark, anchor );
         pState->_heldMouseViewportID = mark._viewportID;
         pState->_bHoldMouse          = true;
 
-        const EditorMarkHit hit = Internal::evaluateMarkHit( *pState, mark, anchor, outCoverName );
-        if ( hit == EditorMarkHit::Reachable )
+        const EditorTagHit hit = Internal::evaluateTagHit( *pState, mark, anchor, outCoverName );
+        if ( hit == EditorTagHit::Reachable )
             pState->rememberHover( Internal::computeHoverPoint( mark, anchor ), mark._viewportID );
         return hit;
     }
 
-    EditorMarkHit EditorAutomationInput::pressMark( string_view key, const float2& anchor, int32 button, string& outCoverName, bool bFreshClick )
+    EditorTagHit EditorAutomationInput::pressMark( string_view key, const float2& anchor, int32 button, string& outCoverName, bool bFreshClick )
     {
         using Internal = EditorAutomationInputInternal;
-        EditorAutomationMark mark;
-        Internal::State*     pState = Internal::findState();
-        if ( pState == nullptr || EditorAutomationMarks::find( key, mark ) == false )
-            return EditorMarkHit::Missing;
-        const EditorMarkHit hit = Internal::evaluateMarkHit( *pState, mark, anchor, outCoverName );
-        if ( hit != EditorMarkHit::Reachable )
+        EditorAutomationTag mark;
+        Internal::State*    pState = Internal::findState();
+        if ( pState == nullptr || EditorAutomationTags::find( key, mark ) == false )
+            return EditorTagHit::Missing;
+        const EditorTagHit hit = Internal::evaluateTagHit( *pState, mark, anchor, outCoverName );
+        if ( hit != EditorTagHit::Reachable )
             return hit;
         pState->rememberHover( Internal::computeHoverPoint( mark, anchor ), mark._viewportID );
         moveMouse( pState->_hoverPoint, pState->_hoverViewportID );
@@ -577,10 +577,10 @@ namespace sw::editor
         return hit;
     }
 
-    bool EditorAutomationInput::releaseMark( string_view key, const float2& anchor, int32 button )
+    bool EditorAutomationInput::releaseTag( string_view key, const float2& anchor, int32 button )
     {
-        EditorAutomationMark mark;
-        const bool           bDrawn = EditorAutomationMarks::find( key, mark );
+        EditorAutomationTag mark;
+        const bool          bDrawn = EditorAutomationTags::find( key, mark );
         if ( bDrawn )
             moveMouse( EditorAutomationInputInternal::computeHoverPoint( mark, anchor ), mark._viewportID );
         setMouseButton( button, false );

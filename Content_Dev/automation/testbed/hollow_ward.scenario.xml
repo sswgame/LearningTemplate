@@ -26,32 +26,32 @@
 	<AdvanceSimulation frames="3"/>
 	<ActionRelease name="Interact"/>
 	<AdvanceSimulation frames="360"/> <!-- 잡히지 않음 — 시간이 내용 -->
-	<Expect watch="Object.Property" target="Warden" key="ThreatComponent._attackCount" equals="0"/>
+	<Expect watch="Object.Property" target="Warden" key="InfectedComponent._attackCount" equals="0"/>
 	<ActionPress name="Interact"/>
 	<AdvanceSimulation frames="3"/>
 	<ActionRelease name="Interact"/>
-	<WaitUntil watch="Object.Property" target="Player" key="RetryPointComponent._retryCount" equals="1" timeoutFrames="600"/>
+	<WaitUntil watch="Object.Property" target="Player" key="CheckpointRetryComponent._retryCount" equals="1" timeoutFrames="600"/>
 
 	<!-- ③ 저장 지점 · 추격 · 단계 연출 즉사 -->
 	<DevCommand line="teleport Player 34 0.05 0"/>
 	<WaitUntil watch="Object.Property" target="Checkpoint" key="TriggerComponent._fireCount" equals="1" timeoutFrames="60"/>
 	<DevCommand line="teleport Player 46 0.05 0"/>
 	<WaitUntil watch="Zone.ScreenWeight" target="Player" atLeast="0.9" timeoutFrames="300"/>
-	<WaitUntil watch="Object.Property" target="Player" key="RetryPointComponent._retryCount" equals="2" timeoutFrames="60"/>
+	<WaitUntil watch="Object.Property" target="Player" key="CheckpointRetryComponent._retryCount" equals="2" timeoutFrames="60"/>
 	<Expect watch="Object.X" target="Player" near="34" tolerance="0.3"/>
 	<Expect watch="Object.X" target="Chaser" near="54" tolerance="0.3"/>
 
 	<!-- ④ 빛에 굳는 그림자 -->
 	<DevCommand line="teleport Player 70 0.05 0"/>
 	<AdvanceSimulation frames="90"/> <!-- 움직이지 않음 — 시간이 내용 -->
-	<Expect watch="Object.Property" target="Shade" key="ThreatComponent._bFrozen" equals="1"/>
+	<Expect watch="Object.Property" target="Shade" key="InfectedComponent._bFrozen" equals="1"/>
 	<Expect watch="Object.X" target="Shade" near="76" tolerance="0.05"/>
 	<DevCommand line="object.destroy Lamp"/>
-	<WaitUntil watch="Object.Property" target="Player" key="RetryPointComponent._retryCount" equals="3" timeoutFrames="600"/>
+	<WaitUntil watch="Object.Property" target="Player" key="CheckpointRetryComponent._retryCount" equals="3" timeoutFrames="600"/>
 
 	<!-- ⑤ 낭떠러지 -->
 	<DevCommand line="teleport Player 94 0.05 0"/>
-	<WaitUntil watch="Object.Property" target="Player" key="RetryPointComponent._retryCount" equals="4" timeoutFrames="120"/>
+	<WaitUntil watch="Object.Property" target="Player" key="CheckpointRetryComponent._retryCount" equals="4" timeoutFrames="120"/>
 	<Expect watch="Object.X" target="Player" near="34" tolerance="0.3"/>
 
 	<!-- ⑥ 정신 조종: 한 입력에 몸 셋이 걷는다 -->
@@ -85,7 +85,7 @@
 	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="30"/>
 	<WaitUntil watch="Object.Y" target="Player" atMost="0.3" timeoutFrames="240"/>
 	<Expect watch="Object.X" target="Player" atLeast="165.2"/>
-	<Expect watch="Object.Property" target="Player" key="RetryPointComponent._retryCount" equals="4"/>
+	<Expect watch="Object.Property" target="Player" key="CheckpointRetryComponent._retryCount" equals="4"/>
 
 	<AdvanceSimulation frames="180"/> <!-- 남은 이동 입력이 ⑨ 로 넘어가지 않는다 -->
 

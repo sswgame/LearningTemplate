@@ -43,7 +43,7 @@ namespace sw
             if ( _shaderRecompiler == nullptr )
                 _shaderRecompiler = make_unique<ShaderRecompiler>();
             _shaderRecompiler->initialize();
-            _recompiledSubscription = _shaderRecompiler->registerOnAnyShaderRecompiled( SW_DELEGATE_METHOD( ShaderRecompiledDelegate, &ShaderHotReloadSubsystem::onShaderRecompiled, this ) );
+            _recompiledSubscription = _shaderRecompiler->registerAnyShaderRecompiled( SW_DELEGATE_METHOD( ShaderRecompiledDelegate, &ShaderHotReloadSubsystem::onShaderRecompiled, this ) );
             _bReady                 = SW_TRUE;
         }
         return SubsystemInitResult::Succeeded;

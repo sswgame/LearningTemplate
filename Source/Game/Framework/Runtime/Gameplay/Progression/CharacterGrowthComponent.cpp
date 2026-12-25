@@ -30,11 +30,11 @@ namespace sw
     {
         const StatefulComponentRegistrar<CharacterGrowthComponent> s_characterGrowthStateRegistration{ "CharacterGrowthComponent" };
 
-        struct CharacterGrowthInternal
+        struct CharacterGrowthComponentInternal
         {
             static CharacterGrowthComponent* findTarget( const ActionContext& context )
             {
-                GameObject* const pTarget = context._world.find<ActionTargetSlot>();
+                GameObject* const pTarget = context._world.find<ActionTargetContextKey>();
                 return pTarget != nullptr ? pTarget->getComponent<CharacterGrowthComponent>() : nullptr;
             }
 
@@ -73,11 +73,11 @@ namespace sw
         };
     } // namespace
 
-    SW_GAME_ACTION( GrowthAddExperience, "growth.addExperience", GrowthExperienceParams, &CharacterGrowthInternal::runAddExperience );
-    SW_GAME_ACTION( GrowthAllocateStat, "growth.allocateStat", GrowthStatParams, &CharacterGrowthInternal::runAllocateStat );
-    SW_GAME_ACTION( GrowthRankUpSkill, "growth.rankUpSkill", GrowthSkillParams, &CharacterGrowthInternal::runRankUpSkill );
-    SW_GAME_ACTION( GrowthRankDownSkill, "growth.rankDownSkill", GrowthSkillParams, &CharacterGrowthInternal::runRankDownSkill );
-    SW_GAME_ACTION( GrowthAddAbilityExperience, "growth.addAbilityExperience", GrowthProficiencyParams, &CharacterGrowthInternal::runAddAbilityExperience );
+    SW_GAME_ACTION( GrowthAddExperience, "growth.addExperience", GrowthExperienceParams, &CharacterGrowthComponentInternal::runAddExperience );
+    SW_GAME_ACTION( GrowthAllocateStat, "growth.allocateStat", GrowthStatParams, &CharacterGrowthComponentInternal::runAllocateStat );
+    SW_GAME_ACTION( GrowthRankUpSkill, "growth.rankUpSkill", GrowthSkillParams, &CharacterGrowthComponentInternal::runRankUpSkill );
+    SW_GAME_ACTION( GrowthRankDownSkill, "growth.rankDownSkill", GrowthSkillParams, &CharacterGrowthComponentInternal::runRankDownSkill );
+    SW_GAME_ACTION( GrowthAddAbilityExperience, "growth.addAbilityExperience", GrowthProficiencyParams, &CharacterGrowthComponentInternal::runAddAbilityExperience );
 
     void CharacterGrowthState::serializeState( StateIO& io )
     {
@@ -345,30 +345,30 @@ namespace sw
             syncAbility( *pAbility, abilityID );
             for ( const SkillForm& form : _state._listSkillForm )
             {
-                if ( acquireBaseAbility( form._ability ) == abilityID )
+                if ( acquireBaseAbilityID( form._ability ) == abilityID )
                     syncAbility( *pAbility, form._ability );
             }
         }
         return true;
     }
 
-    const SkillDef* CharacterGrowthComponent::acquireSkill( const hashed_string& skillID )
+    const SkillDef* CharacterGrowthComponent::acquireSkillDef( const hashed_string& skillID )
     {
         const optional<int32> treeIndex = acquireSkillTreeIndex( skillID );
-        return treeIndex.has_value() ? acquireSkillTree( *treeIndex )->findSkill( skillID ) : nullptr;
+        return treeIndex.has_value() ? acquireSkillTreeDef( *treeIndex )->findSkill( skillID ) : nullptr;
     }
 
     void CharacterGrowthComponent::collectSkillEvolveTargets( const hashed_string& skillID, vector<hashed_string>& outListTarget )
     {
         outListTarget.clear();
-        const SkillDef* const pSkill    = acquireSkill( skillID );
+        const SkillDef* const pSkill    = acquireSkillDef( skillID );
         const bool            bBaseForm = VectorUtil::containsBy<&SkillForm::_skillID>( _state._listSkillForm, skillID ) == false;
         const bool            bReady    = pSkill != nullptr && bBaseForm;
         if ( bReady == false || findSkillRank( skillID ) == 0 )
             return;
         EvolutionContext context;
         context._level = findProficiencyLevel( pSkill->_ability );
-        EvolutionDef::collectMet( pSkill->_listEvolution, context, acquireBag(), outListTarget );
+        EvolutionDef::collectMet( pSkill->_listEvolution, context, findBag(), outListTarget );
     }
 
     bool CharacterGrowthComponent::evolveSkill( const hashed_string& skillID, const hashed_string& targetID )
@@ -377,7 +377,7 @@ namespace sw
         collectSkillEvolveTargets( skillID, listTarget );
         if ( VectorUtil::contains( listTarget, targetID ) == false )
             return false;
-        const SkillDef* const pSkill = acquireSkill( skillID );
+        const SkillDef* const pSkill = acquireSkillDef( skillID );
         // 대상 어빌리티가 없으면 재료만 사라지고 앞 어빌리티를 잊는다 — 치르기 전에 본다.
         const AbilitySystemComponent* const pAbility = findAbilitySystem();
         const AbilityCatalog* const         pCatalog = pAbility != nullptr ? pAbility->findCatalog() : nullptr;
@@ -386,7 +386,7 @@ namespace sw
             SW_LOG_ERROR_ID( "CharacterGrowthComponent.UnknownEvolutionTarget", "Character growth of '%#': skill '%#' evolves into unknown ability '%#'", getOwnerName().c_str(), skillID.c_str(), targetID.c_str() );
             return false;
         }
-        Inventory* const pBag = acquireBag();
+        Inventory* const pBag = findBag();
         EvolutionContext context;
         context._level                    = findProficiencyLevel( pSkill->_ability );
         const EvolutionDef* const pChoice = EvolutionDef::findChoice( pSkill->_listEvolution, context, targetID, pBag );
@@ -411,7 +411,7 @@ namespace sw
         if ( canDevolveSkill( skillID ) == false )
             return false;
         const hashed_string evolved = VectorUtil::findBy<&SkillForm::_skillID>( _state._listSkillForm, skillID )->_ability;
-        const SkillDef*     pSkill  = acquireSkill( skillID );
+        const SkillDef*     pSkill  = acquireSkillDef( skillID );
         if ( pSkill == nullptr )
             return false;
         // 분기가 한 단계라 되돌린 형태는 정의의 어빌리티다 — 진화 기록을 통째로 지운다.
@@ -435,14 +435,14 @@ namespace sw
             pMacros->replaceAbility( fromID, toID );
     }
 
-    hashed_string CharacterGrowthComponent::acquireBaseAbility( const hashed_string& abilityID )
+    hashed_string CharacterGrowthComponent::acquireBaseAbilityID( const hashed_string& abilityID )
     {
         const SkillForm* const pForm  = VectorUtil::findBy<&SkillForm::_ability>( _state._listSkillForm, abilityID );
-        const SkillDef* const  pSkill = pForm != nullptr ? acquireSkill( pForm->_skillID ) : nullptr;
+        const SkillDef* const  pSkill = pForm != nullptr ? acquireSkillDef( pForm->_skillID ) : nullptr;
         return pSkill != nullptr ? pSkill->_ability : abilityID;
     }
 
-    Inventory* CharacterGrowthComponent::acquireBag()
+    Inventory* CharacterGrowthComponent::findBag()
     {
         InventoryComponent* const pBag = InventoryComponent::findForUser( getOwner() );
         return pBag != nullptr && pBag->isOpen() ? &pBag->requireInventory() : nullptr;
@@ -452,7 +452,7 @@ namespace sw
     {
         for ( const SkillForm& form : listForm )
         {
-            const SkillDef* const pSkill = acquireSkill( form._skillID );
+            const SkillDef* const pSkill = acquireSkillDef( form._skillID );
             if ( pSkill == nullptr || VectorUtil::containsBy<&EvolutionDef::_targetID>( pSkill->_listEvolution, form._ability ) == false )
                 return false;
             const vector<hashed_string>& listPast  = form._evolution._listPastForm;
@@ -482,7 +482,7 @@ namespace sw
         return getOwner().getComponent<AbilitySystemComponent>();
     }
 
-    const SkillTreeDef* CharacterGrowthComponent::acquireSkillTree( int32 treeIndex )
+    const SkillTreeDef* CharacterGrowthComponent::acquireSkillTreeDef( int32 treeIndex )
     {
         if ( treeIndex < 0 || treeIndex >= getSkillTreeCount() )
             return nullptr;
@@ -499,7 +499,7 @@ namespace sw
 
     optional<SkillTreeState> CharacterGrowthComponent::makeSkillState( const CharacterGrowthState& state, int32 treeIndex )
     {
-        const SkillTreeDef* const pTree = acquireSkillTree( treeIndex );
+        const SkillTreeDef* const pTree = acquireSkillTreeDef( treeIndex );
         if ( pTree == nullptr )
             return nullopt;
         vector<SkillRank> listRank;
@@ -533,7 +533,7 @@ namespace sw
     {
         for ( int32 treeIndex = 0; treeIndex < getSkillTreeCount(); ++treeIndex )
         {
-            const SkillTreeDef* const pTree = acquireSkillTree( treeIndex );
+            const SkillTreeDef* const pTree = acquireSkillTreeDef( treeIndex );
             if ( pTree != nullptr && pTree->findSkill( skillID ) != nullptr )
                 return treeIndex;
         }
@@ -577,7 +577,7 @@ namespace sw
         int32 points = 0;
         for ( int32 treeIndex = 0; treeIndex < getSkillTreeCount(); ++treeIndex )
         {
-            const SkillTreeDef* const pTree = acquireSkillTree( treeIndex );
+            const SkillTreeDef* const pTree = acquireSkillTreeDef( treeIndex );
             if ( pTree == nullptr )
                 continue;
             for ( const SkillDef& skill : pTree->_listSkill )
@@ -646,7 +646,7 @@ namespace sw
             return false;
         for ( int32 treeIndex = 0; treeIndex < getSkillTreeCount(); ++treeIndex )
         {
-            const SkillTreeDef* const pTree  = acquireSkillTree( treeIndex );
+            const SkillTreeDef* const pTree  = acquireSkillTreeDef( treeIndex );
             const SkillDef* const     pSkill = pTree != nullptr ? pTree->findSkill( skillID ) : nullptr;
             if ( pSkill == nullptr )
                 continue;
@@ -679,12 +679,12 @@ namespace sw
         if ( outgoing.isValid() == false )
             return; // 까닭은 안에서 알린다
         outgoing._context._sourceName = hashed_string( kEffectSource );
-        (void)ability.applyGameplayEffectSpecToSelf( outgoing );
+        (void)ability.applyEffectSpecToSelf( outgoing );
     }
 
     void CharacterGrowthComponent::syncAbility( AbilitySystemComponent& ability, const hashed_string& abilityID )
     {
-        const int32       proficiencyLevel = findProficiencyLevel( acquireBaseAbility( abilityID ) );
+        const int32       proficiencyLevel = findProficiencyLevel( acquireBaseAbilityID( abilityID ) );
         vector<SkillRank> listAbility;
         collectTreeAbilities( listAbility );
         const SkillRank* const pRank = VectorUtil::findBy<&SkillRank::_id>( listAbility, abilityID );
@@ -721,6 +721,6 @@ namespace sw
         // 부여하면 발동하는 패시브는 배우기 · 진화만으로 끝난다 — 사용이 아니다.
         if ( ability.getDef()._bActivateOnGranted == SW_TRUE )
             return;
-        (void)addAbilityExperience( acquireBaseAbility( ability.getDef()._id ), _proficiencyExperiencePerUse ); // 숙련 대상이 아니면 아무 일도 없다
+        (void)addAbilityExperience( acquireBaseAbilityID( ability.getDef()._id ), _proficiencyExperiencePerUse ); // 숙련 대상이 아니면 아무 일도 없다
     }
 } // namespace sw

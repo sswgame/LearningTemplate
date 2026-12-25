@@ -11,7 +11,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
-#include "Engine/Base/PathRemoval.h"
+#include "Engine/Base/PathRemovalKind.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 namespace sw
@@ -241,7 +241,7 @@ namespace sw
         {
             if ( chunk.empty() )
                 return;
-            if ( FileUtil::writeFile( _currentFile, chunk, FileWriteParams{ FileWritePlacement::Append } ).has_value() )
+            if ( FileUtil::writeFile( _currentFile, chunk, FileWriteParams{ FileWriteMode::Append } ).has_value() )
             {
                 _currentFileBytes += chunk.size();
             }
@@ -320,7 +320,7 @@ namespace sw
         if ( dropCount == 0 )
             return;
         vector<uint8> listRemoved; // 실패는 removeFile 이 경고로 남긴다
-        (void)engine::removePaths( span<const AbsolutePath>( _listClosedFile.data(), dropCount ), engine::PathRemoval::File, listRemoved );
+        (void)engine::removePaths( span<const AbsolutePath>( _listClosedFile.data(), dropCount ), engine::PathRemovalKind::File, listRemoved );
         _listClosedFile.erase( _listClosedFile.begin(), _listClosedFile.begin() + static_cast<ptrdiff_t>( dropCount ) );
     }
 
@@ -396,7 +396,7 @@ namespace sw
         VectorUtil::removeIf( listFile, []( const AbsolutePath& path )
         { return FileUtil::exists( path ) == false; } );
         vector<uint8> listRemoved;
-        _stats._removedFiles += engine::removePaths( listFile, engine::PathRemoval::File, listRemoved );
+        _stats._removedFiles += engine::removePaths( listFile, engine::PathRemovalKind::File, listRemoved );
         _listClosedFile.clear();
         if ( _currentFile.empty() == false )
             ++_fileIndex;

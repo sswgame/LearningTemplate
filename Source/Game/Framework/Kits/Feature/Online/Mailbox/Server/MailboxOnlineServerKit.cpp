@@ -46,13 +46,13 @@ namespace sw
                 expected<void>   result = entry.readSettings( kitConfig );
                 if ( result.has_value() == false )
                     return result;
-                static_cast<MailboxDeliveryPolicy&>( _settings ) = kitConfig._delivery;
-                _settings._sweepInterval                         = kitConfig._sweepInterval;
-                _settings._maxClaimAllCount                      = kitConfig._maxClaimAllCount;
-                _settings._maxClaimAllScanCount                  = kitConfig._maxClaimAllScanCount;
-                _settings._claimedRetention                      = Duration::fromDays( kitConfig._claimedRetentionDays );
-                _settings._parcel                                = kitConfig._parcel;
-                expected<void> registerServerServiceResult       = registerServerService( context, entry, &_service );
+                static_cast<MailboxDeliverySettings&>( _settings ) = kitConfig._delivery;
+                _settings._sweepInterval                           = kitConfig._sweepInterval;
+                _settings._maxClaimAllCount                        = kitConfig._maxClaimAllCount;
+                _settings._maxClaimAllScanCount                    = kitConfig._maxClaimAllScanCount;
+                _settings._claimedRetention                        = Duration::fromDays( kitConfig._claimedRetentionDays );
+                _settings._parcel                                  = kitConfig._parcel;
+                expected<void> registerServerServiceResult         = registerServerService( context, entry, &_service );
                 if ( registerServerServiceResult.has_value() == false )
                     return registerServerServiceResult;
                 const ServiceTTLConfig& campaignTTL = kitConfig._endedCampaignTTL;
@@ -93,5 +93,5 @@ namespace sw
         };
     } // namespace
 
-    SW_REGISTER_ONLINE_SERVER_KIT( MailboxOnlineServerKit, OnlineServerKitName::kMailbox );
+    SW_GAME_REGISTER_ONLINE_SERVER_KIT( MailboxOnlineServerKit, OnlineServerKitName::kMailbox );
 } // namespace sw

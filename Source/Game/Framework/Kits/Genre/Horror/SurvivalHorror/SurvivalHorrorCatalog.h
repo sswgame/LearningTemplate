@@ -187,7 +187,7 @@ namespace sw
 
     /** @brief `<Combine id="mixGR" a="herbGreen" b="herbRed" out="herbMix" count="1"/>` 의 스키마입니다(읽은 뒤 기반 `RecipeDef` 로 옮긴다). */
     REFLECT()
-    struct SurvivalHorrorCombineDef
+    struct SurvivalHorrorRecipeDef
     {
         REFLECT_BODY();
 
@@ -225,15 +225,15 @@ namespace sw
             { ".horror.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `SurvivalHorrorCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.horror.xml` 은 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         SurvivalHorrorCatalog();
 
         /** @brief 조합 작업대 이름(`Combine`)을 반환합니다. */
-        static hashed_string getCombineStation() { return hashed_string( "Combine" ); }
+        static hashed_string getRecipeStation() { return hashed_string( "Combine" ); }
         /** @brief 두 아이템(순서 무관)을 섞는 레시피를 반환합니다. 없으면 nullptr 입니다. */
-        const RecipeDef* findCombine( const hashed_string& firstItem, const hashed_string& secondItem ) const;
+        const RecipeDef* findRecipe( const hashed_string& firstItem, const hashed_string& secondItem ) const;
 
         /** @brief 열쇠(`Lock key`)와 조합의 재료 · 결과가 @p items 에 있는지 봅니다. 없는 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
         [[nodiscard]] bool              validateItems( const ItemCatalog& items ) const;

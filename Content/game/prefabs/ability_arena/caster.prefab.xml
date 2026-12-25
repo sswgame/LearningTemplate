@@ -89,7 +89,7 @@
 					<ArenaAbilityButton _button="Arena.Dash" _inputID="4" />
 				</_listAbilityButton>
 			</ArenaUnitComponent>
-			<ArenaDeathSquashComponent _localID="13332575997216625941" _componentName="ArenaDeathSquashComponent"
+			<ArenaSquashOnDeathComponent _localID="13332575997216625941" _componentName="ArenaSquashOnDeathComponent"
 			                           _bActive="true"
 			                           _minSquashRatio="0.05" />
 			<PoolableComponent _localID="5210987134600000002" _componentName="PoolableComponent" _bActive="true" />

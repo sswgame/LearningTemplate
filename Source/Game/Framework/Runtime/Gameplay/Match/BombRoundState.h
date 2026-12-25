@@ -25,7 +25,7 @@ namespace sw
     };
 
     /** @brief 라운드의 시간들입니다. 설치 · 해체에 드는 시간은 상호작용 정의(누르고 있기)가 갖습니다. */
-    struct BombRoundTimes
+    struct BombRoundRules
     {
         float32 _round{ 0.0f }; ///< 설치하지 못하면 끝나는 시간
         float32 _fuse{ 0.0f };  ///< 설치한 뒤 터질 때까지
@@ -82,7 +82,7 @@ namespace sw
         }
 
         /** @brief @p step 만큼 흘립니다. 설치 전에는 라운드 시간이, 설치 뒤에는 도화선이 갑니다. */
-        void advance( const BombRoundTimes& times, StepSeconds step )
+        void advance( const BombRoundRules& times, StepSeconds step )
         {
             if ( _phase == BombRoundPhase::Waiting )
             {

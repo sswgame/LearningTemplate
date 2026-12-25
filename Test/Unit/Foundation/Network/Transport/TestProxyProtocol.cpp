@@ -23,7 +23,7 @@ namespace
     vector<uint8> makeHeader()
     {
         vector<uint8> bytes;
-        ProxyHeader::appendIpv4( bytes, kClient, kServer );
+        ProxyProtocolHeader::appendIpv4( bytes, kClient, kServer );
         return bytes;
     }
 
@@ -56,58 +56,58 @@ SW_TEST_CASE( ProxyProtocolTest, TruncatedHeaderWaitsThenParses )
 {
     vector<uint8> bytes = makeHeader();
     bytes.push_back( 0x16 ); // 머리 뒤 TLS 레코드의 첫 바이트
-    ProxyHeader header;
-    for ( int32 size = 0; size < ProxyHeader::kFixedSize + ProxyHeader::kIpv4AddressSize; ++size )
+    ProxyProtocolHeader header;
+    for ( int32 size = 0; size < ProxyProtocolHeader::kFixedSize + ProxyProtocolHeader::kIpv4AddressSize; ++size )
     {
-        SW_EXPECT_TRUE( ProxyHeader::parse( bytes.data(), size, header ) == ProxyHeaderResult::NeedMore );
+        SW_EXPECT_TRUE( ProxyProtocolHeader::parse( bytes.data(), size, header ) == ProxyProtocolHeaderResult::NeedMore );
     }
-    SW_REQUIRE_TRUE( ProxyHeader::parse( bytes.data(), static_cast<int32>( bytes.size() ), header ) == ProxyHeaderResult::Parsed );
+    SW_REQUIRE_TRUE( ProxyProtocolHeader::parse( bytes.data(), static_cast<int32>( bytes.size() ), header ) == ProxyProtocolHeaderResult::Parsed );
     SW_EXPECT_TRUE( header._source == kClient );
-    SW_EXPECT_EQUAL( ProxyHeader::kFixedSize + ProxyHeader::kIpv4AddressSize, header._headerSize );
+    SW_EXPECT_EQUAL( ProxyProtocolHeader::kFixedSize + ProxyProtocolHeader::kIpv4AddressSize, header._headerSize );
     SW_EXPECT_FALSE( header._bLocal );
 }
 
 /** @brief [ProxyProtocolTest] 거짓 길이(상한 위 · 주소보다 짧음) · 틀린 서명 · 판 · 명령 · 주소족(IPv6 · UDP)은 Invalid 다 */
 SW_TEST_CASE( ProxyProtocolTest, MalformedHeadersAreInvalid )
 {
-    ProxyHeader header;
+    ProxyProtocolHeader header;
     {
         vector<uint8> bytes = makeHeader();
         bytes[14]           = 0xFF; // 길이 65 KB — 상한 위
         bytes[15]           = 0xFF;
-        SW_EXPECT_TRUE( ProxyHeader::parse( bytes.data(), static_cast<int32>( bytes.size() ), header ) == ProxyHeaderResult::Invalid );
+        SW_EXPECT_TRUE( ProxyProtocolHeader::parse( bytes.data(), static_cast<int32>( bytes.size() ), header ) == ProxyProtocolHeaderResult::Invalid );
     }
     {
         vector<uint8> bytes = makeHeader();
         bytes[15]           = 4; // 주소 블록 12 B 보다 짧다
-        SW_EXPECT_TRUE( ProxyHeader::parse( bytes.data(), static_cast<int32>( bytes.size() ), header ) == ProxyHeaderResult::Invalid );
+        SW_EXPECT_TRUE( ProxyProtocolHeader::parse( bytes.data(), static_cast<int32>( bytes.size() ), header ) == ProxyProtocolHeaderResult::Invalid );
     }
     {
         vector<uint8> bytes = makeHeader();
         bytes[0]            = 'G'; // `GET ` — 머리가 아닌 스트림은 첫 바이트에서 거절한다
-        SW_EXPECT_TRUE( ProxyHeader::parse( bytes.data(), 1, header ) == ProxyHeaderResult::Invalid );
+        SW_EXPECT_TRUE( ProxyProtocolHeader::parse( bytes.data(), 1, header ) == ProxyProtocolHeaderResult::Invalid );
     }
     {
         vector<uint8> bytes = makeHeader();
         bytes[12]           = 0x11; // 판 1
-        SW_EXPECT_TRUE( ProxyHeader::parse( bytes.data(), static_cast<int32>( bytes.size() ), header ) == ProxyHeaderResult::Invalid );
+        SW_EXPECT_TRUE( ProxyProtocolHeader::parse( bytes.data(), static_cast<int32>( bytes.size() ), header ) == ProxyProtocolHeaderResult::Invalid );
     }
     {
         vector<uint8> bytes = makeHeader();
         bytes[12]           = 0x2F; // 모르는 명령
-        SW_EXPECT_TRUE( ProxyHeader::parse( bytes.data(), static_cast<int32>( bytes.size() ), header ) == ProxyHeaderResult::Invalid );
+        SW_EXPECT_TRUE( ProxyProtocolHeader::parse( bytes.data(), static_cast<int32>( bytes.size() ), header ) == ProxyProtocolHeaderResult::Invalid );
     }
     {
         vector<uint8> bytes = makeHeader();
         bytes[13]           = 0x21; // IPv6
-        SW_EXPECT_TRUE( ProxyHeader::parse( bytes.data(), static_cast<int32>( bytes.size() ), header ) == ProxyHeaderResult::Invalid );
+        SW_EXPECT_TRUE( ProxyProtocolHeader::parse( bytes.data(), static_cast<int32>( bytes.size() ), header ) == ProxyProtocolHeaderResult::Invalid );
         bytes[13] = 0x12; // UDP
-        SW_EXPECT_TRUE( ProxyHeader::parse( bytes.data(), static_cast<int32>( bytes.size() ), header ) == ProxyHeaderResult::Invalid );
+        SW_EXPECT_TRUE( ProxyProtocolHeader::parse( bytes.data(), static_cast<int32>( bytes.size() ), header ) == ProxyProtocolHeaderResult::Invalid );
     }
     {
         vector<uint8> bytes = makeHeader();
         bytes[12]           = 0x20; // LOCAL — 주소를 보지 않는다(프록시의 건강 검사)
-        SW_REQUIRE_TRUE( ProxyHeader::parse( bytes.data(), static_cast<int32>( bytes.size() ), header ) == ProxyHeaderResult::Parsed );
+        SW_REQUIRE_TRUE( ProxyProtocolHeader::parse( bytes.data(), static_cast<int32>( bytes.size() ), header ) == ProxyProtocolHeaderResult::Parsed );
         SW_EXPECT_TRUE( header._bLocal );
     }
     // 아무 바이트로 흔들어도 머리 길이는 상한 안이거나 거절이다(주소 밖을 읽지 않는다)
@@ -115,8 +115,8 @@ SW_TEST_CASE( ProxyProtocolTest, MalformedHeadersAreInvalid )
     for ( int32 index = 0; index < 4096; ++index )
     {
         fuzz[static_cast<size_t>( 12 + index % 8 )] = static_cast<uint8>( index * 37 );
-        const ProxyHeaderResult parsed              = ProxyHeader::parse( fuzz.data(), static_cast<int32>( fuzz.size() ), header );
-        SW_EXPECT_TRUE( parsed != ProxyHeaderResult::Parsed || header._headerSize <= static_cast<int32>( fuzz.size() ) );
+        const ProxyProtocolHeaderResult parsed              = ProxyProtocolHeader::parse( fuzz.data(), static_cast<int32>( fuzz.size() ), header );
+        SW_EXPECT_TRUE( parsed != ProxyProtocolHeaderResult::Parsed || header._headerSize <= static_cast<int32>( fuzz.size() ) );
     }
 }
 

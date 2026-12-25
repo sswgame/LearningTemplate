@@ -26,8 +26,8 @@
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/World/Object/Prefab/PrefabOverrides.h"
+#include "Engine/World/Scene/GameObjectReference.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/SceneObjectReference.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -351,7 +351,7 @@ namespace sw::editor
         for ( const GameObject* pChild : listAttach )
         {
             string holder;
-            if ( SceneObjectReference::findReferenceTo( sceneManager, editor::getSubsystem<TypeRegistry>(), *pScene, pChild->getObjectID(), holder ) == false )
+            if ( GameObjectReference::findReferenceTo( sceneManager, editor::getSubsystem<TypeRegistry>(), *pScene, pChild->getObjectID(), holder ) == false )
                 continue;
             StringBuilder<constant::buffer::kMax512> reasonBuilder;
             reasonBuilder.appendFormat( "'%#' is referenced by %# - a scene object reference cannot follow an object the prefab respawns; clear the reference first", pChild->getName().c_str(), holder );

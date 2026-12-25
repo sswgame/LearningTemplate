@@ -10,7 +10,7 @@
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 
 #include "Game/Framework/Runtime/Base/Save/Local/LocalDeviceKeyProvider.h"
-#include "Game/Framework/Runtime/Base/Save/Local/LocalStoreFactory.h"
+#include "Game/Framework/Runtime/Base/Save/Local/LocalStoreBackendDesc.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -99,8 +99,8 @@ namespace sw
             _keyProvider = make_unique<LocalDeviceKeyProvider>( UserDataPath::getDataFolder( gameName ).join( LocalDeviceKeyProvider::kKeyFileName ), pSecurityProvider );
             _sealContext = LocalSealContext{ pSecurityProvider, _keyProvider.get(), nullptr };
         }
-        const LocalStoreDesc              config{ LocalStoreFactory::kFileBackendName, location };
-        expected<unique_ptr<ILocalStore>> store = LocalStoreFactory::createLocalStore( gameName, config, _sealContext );
+        const LocalStoreDesc              config{ LocalStoreBackendDesc::kFileBackendName, location };
+        expected<unique_ptr<ILocalStore>> store = LocalStoreBackendDesc::createLocalStore( gameName, config, _sealContext );
         if ( store.has_value() )
         {
             _store = std::move( *store );

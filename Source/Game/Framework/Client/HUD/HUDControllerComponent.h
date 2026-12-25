@@ -54,7 +54,7 @@ namespace sw
 
         /** @brief 쓸 UI 시스템을 바꿉니다. 이전 UI 시스템의 화면을 닫고 새 쪽에 열며, nullptr 이면 닫기만 합니다. 테스트는 자기 것을 넘깁니다. */
         void         linkUISystem( UISubsystem* pUISystem );
-        UISubsystem* getUISystem() const { return _pUISystem; }
+        UISubsystem* getUISubsystem() const { return _pUISubsystem; }
 
         const string& getDocumentPath() const { return _documentPath.path(); }
         /** @brief 문서를 바꿉니다. 화면이 떠 있으면 새 문서로 다시 엽니다. */
@@ -97,7 +97,7 @@ namespace sw
         };
 
     private:
-        UISubsystem* _pUISystem; ///< 화면을 연 UI 시스템(없으면 nullptr)
+        UISubsystem* _pUISubsystem; ///< 화면을 연 UI 시스템(없으면 nullptr)
         PROPERTY( Transient )
         UIOwnedScreen _screen;
         UIViewModel*  _pViewModel; ///< HUD 문서의 바인딩 소스. 게임이 소유하고 이 컴포넌트와 화면은 빌려 쓴다

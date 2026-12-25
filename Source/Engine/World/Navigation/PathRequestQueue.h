@@ -1,7 +1,7 @@
 /**
  * @file PathRequestQueue.h
  * @brief 비동기 경로 요청 줄입니다 — 요청(아무 스레드) → 줄 → 워커(`TaskSubsystem` 스테이지) → 정해진 자리의 수확(`complete`) → 요청자가 받기.
- *        요청자는 이동 전용 표(`Ticket`)를 쥔다 — 표를 놓으면(소멸 · `cancel`) 요청이 버려진다. 넘기기는 한 번에 상한(`launch` 의 `maxJobCount`)까지다.
+ *        요청자는 이동 전용 표(`Handle`)를 쥔다 — 표를 놓으면(소멸 · `cancel`) 요청이 버려진다. 넘기기는 한 번에 상한(`launch` 의 `maxJobCount`)까지다.
  * @details 내비메시 경로(`SceneNavigationSubsystem::requestPath`)와 격자 A*(GameFramework `GridPathSolver` — RTS 유닛 경로)가 함께 쓰는 한 벌입니다. 바뀌는 것(무엇을 어떻게 구하는가)은
  *          풀이 타입 `TSolver` 하나가 갖습니다:
  *          - `using Job = …;` — 질의와 결과를 함께 담는 값(기본 생성 · 이동 가능). 요청자가 질의 칸을 채워 넘기고, 받을 때 결과 칸을 읽는다.
@@ -12,7 +12,7 @@
  *          - `request` · `cancel` · `takeResult` 는 아무 스레드에서 부릅니다(병렬 틱). 칸 표 · 대기 줄만 잠금 아래 만집니다.
  *          - `launch` 는 대기 줄을 비행 줄로 옮겨 워커에 넘기고, `complete` 는 그 일을 기다려 결과를 칸에 옮깁니다 — 둘 다 주인 스레드 하나(게임 스레드)에서 부릅니다.
  *            워커는 비행 줄만 쓰고, 비행 줄은 `launch` 와 `complete` 사이에 아무도 크기를 바꾸지 않습니다(요청은 대기 줄로 간다).
- *          - `complete` 가 돌려주는 `Fence` 는 "지금 이 줄의 워커가 아무것도 읽지 않는다" 는 증표입니다. 질의가 읽는 데이터(내비메시 타일 · 격자)를 바꾸는 함수는
+ *          - `complete` 가 돌려주는 `IdleToken` 는 "지금 이 줄의 워커가 아무것도 읽지 않는다" 는 증표입니다. 질의가 읽는 데이터(내비메시 타일 · 격자)를 바꾸는 함수는
  *            이 증표(또는 그것으로 만든 증표)를 인자로 받아, 진행 중 질의와 겹쳐 바꾸는 길을 형식으로 막습니다.
  *
  *          결과는 넘긴 다음 수확에서 Ready 가 됩니다 — 워커가 얼마나 빨랐는지와 상관없다(같은 입력 → 같은 프레임의 같은 결과, 결정적). 상한에 걸려 남은 요청은
@@ -38,7 +38,7 @@
 
 namespace sw
 {
-    /** @brief 경로 요청 하나의 칸 번호와 세대입니다(`SlotHandle` 한 벌). 줄 안에서만 쓴다 — 요청자는 `PathRequestQueue::Ticket` 을 쥔다. */
+    /** @brief 경로 요청 하나의 칸 번호와 세대입니다(`SlotHandle` 한 벌). 줄 안에서만 쓴다 — 요청자는 `PathRequestQueue::Handle` 을 쥔다. */
     using PathRequestHandle = SlotHandle;
 
     /** @brief 요청의 지금 상태입니다. */
@@ -59,37 +59,37 @@ namespace sw
 
         /**
          * @brief "이 줄의 워커가 지금 아무것도 읽지 않는다" 는 증표입니다. 이 줄의 `complete` · `clear` 만 만듭니다(줄의 종류마다 다른 타입 — 격자 줄의 증표로 내비메시를 바꾸지 못한다).
-         * @details 질의가 읽는 데이터를 바꾸는 함수가 이 증표를 받으면, 수확(기다림)을 건너뛰고 바꾸는 코드는 컴파일되지 않습니다 — 물리 읽기 구간과 같은 형식(`WorkerReadFence`)입니다.
+         * @details 질의가 읽는 데이터를 바꾸는 함수가 이 증표를 받으면, 수확(기다림)을 건너뛰고 바꾸는 코드는 컴파일되지 않습니다 — 물리 읽기 구간과 같은 형식(`WorkerIdleKey`)입니다.
          */
-        using Fence = WorkerReadFence<PathRequestQueue>;
+        using IdleToken = WorkerIdleKey<PathRequestQueue>;
 
         /** @brief `launch` 의 상한 없음입니다. 한 걸음의 요청을 모두 그 걸음에 풀어야 하는 결정적 시뮬레이션(RTS 걸음)만 쓴다. */
         static constexpr uint32 kNoLaunchLimit = ~uint32{ 0 };
 
         /**
-         * @class Ticket
+         * @class Handle
          * @brief 요청 하나를 쥔 이동 전용 표입니다. 표가 사라지거나 `cancel` 하면 요청이 버려집니다(언리얼 `AbortAsyncFindPathRequest` 를 소멸자가 부르는 모양).
          * @details 복사되지 않는다 — 핸들 값을 들고 다니면 취소를 빠뜨린 요청이 칸을 끝까지 쥐었다(감사 S-9). 줄보다 오래 살면 안 된다(줄의 소멸자가 단언한다).
          */
-        class Ticket
+        class Handle
         {
             friend class PathRequestQueue;
 
         public:
-            Ticket()
+            Handle()
                 : _pQueue{ nullptr }
                 , _handle{}
             {
             }
-            ~Ticket() { cancel(); }
-            Ticket( Ticket&& other ) noexcept
+            ~Handle() { cancel(); }
+            Handle( Handle&& other ) noexcept
                 : _pQueue{ other._pQueue }
                 , _handle{ other._handle }
             {
                 other._pQueue = nullptr;
                 other._handle = PathRequestHandle{};
             }
-            Ticket& operator=( Ticket&& other ) noexcept
+            Handle& operator=( Handle&& other ) noexcept
             {
                 if ( this == &other )
                     return *this;
@@ -100,8 +100,8 @@ namespace sw
                 other._handle = PathRequestHandle{};
                 return *this;
             }
-            Ticket( const Ticket& )            = delete;
-            Ticket& operator=( const Ticket& ) = delete;
+            Handle( const Handle& )            = delete;
+            Handle& operator=( const Handle& ) = delete;
 
             /** @brief 요청을 쥐고 있는지입니다. 받았거나(`takeResult` 가 `Ready`) 버렸으면 false 입니다. */
             [[nodiscard]] bool isValid() const { return _pQueue != nullptr; }
@@ -115,7 +115,7 @@ namespace sw
             }
 
         private:
-            Ticket( PathRequestQueue* pQueue, const PathRequestHandle& handle )
+            Handle( PathRequestQueue* pQueue, const PathRequestHandle& handle )
                 : _pQueue{ pQueue }
                 , _handle{ handle }
             {
@@ -153,17 +153,17 @@ namespace sw
         PathRequestQueue& operator=( const PathRequestQueue& ) = delete;
 
         /** @brief 질의 칸을 채운 @p job 을 줄에 세우고 표를 돌려줍니다(아무 스레드). 넘기기(`launch`)가 워커에 넘기고 그다음 `complete` 가 결과를 칸에 둡니다. */
-        [[nodiscard]] Ticket request( Job job )
+        [[nodiscard]] Handle request( Job job )
         {
             ScopedLock<SpinLock>    lock{ _lock };
             const PathRequestHandle handle = _slotTable.insert( Slot{ std::move( job ), PathRequestState::Pending } );
             _listPending.push_back( handle );
             ++_ticketCount;
-            return Ticket{ this, handle };
+            return Handle{ this, handle };
         }
 
         /** @brief 요청의 상태입니다(아무 스레드). 빈 표 · 비운 줄(`clear`)의 표는 `Unknown` 입니다. */
-        PathRequestState getState( const Ticket& ticket ) const
+        PathRequestState getState( const Handle& ticket ) const
         {
             SW_ASSERT( ticket._pQueue == nullptr || ticket._pQueue == this );
             if ( ticket._pQueue != this )
@@ -176,7 +176,7 @@ namespace sw
         /**
          * @brief 결과가 있으면 @p outJob 으로 옮기고 표를 비웁니다(`Ready`). 아직이면 `Pending` 이고 표는 그대로, 빈 표 · 비운 줄의 표면 `Unknown` 이고 표를 비웁니다(아무 스레드).
          */
-        [[nodiscard]] PathRequestState takeResult( Ticket& inoutTicket, Job& outJob )
+        [[nodiscard]] PathRequestState takeResult( Handle& inoutTicket, Job& outJob )
         {
             SW_ASSERT( inoutTicket._pQueue == nullptr || inoutTicket._pQueue == this );
             if ( inoutTicket._pQueue != this )
@@ -253,14 +253,14 @@ namespace sw
             for ( ChunkTask& chunk : _listChunk )
             {
                 TaskHandle task = taskManager.emplaceTask( taskName, SW_DELEGATE_METHOD( TaskDelegate, &ChunkTask::run, &chunk ) );
-                taskManager.addToStage( _stage, task, taskName );
+                taskManager.addToTaskGroup( _stage, task, taskName );
                 batch.submit( task );
             }
             _pLaunchedTaskManager = pTaskManager;
         }
 
         /** @brief 넘긴 일을 기다리고(주인 스레드) 결과를 칸에 옮깁니다. 취소한 요청의 결과는 버립니다. 돌려준 증표가 "워커가 읽지 않는다" 의 증거입니다. */
-        [[nodiscard]] Fence complete()
+        [[nodiscard]] IdleToken complete()
         {
             waitLaunchedTasks();
             if ( _listInFlightJob.empty() == false )
@@ -278,17 +278,17 @@ namespace sw
             }
             _listInFlightJob.clear();
             _listInFlightHandle.clear();
-            return Fence{};
+            return IdleToken{};
         }
 
         /** @brief 넘긴 일을 기다리고 모든 요청을 버립니다(주인 스레드 — 씬을 비울 때). 남은 표는 모두 `Unknown` 이 되고, 놓을 때 할 일이 없습니다. */
-        [[nodiscard]] Fence clear()
+        [[nodiscard]] IdleToken clear()
         {
             (void)complete(); // 아래에서 결과를 모두 버린다 — 증표는 이 함수가 새로 낸다
             ScopedLock<SpinLock> lock{ _lock };
             _slotTable.clear(); // 세대는 이어 간다 — 옛 핸들이 새 요청을 가리키지 않는다
             _listPending.clear();
-            return Fence{};
+            return IdleToken{};
         }
 
         /** @brief 줄에 선 · 구하는 중인 요청 수입니다(진단 · 감시 값). 비행 줄을 읽으므로 주인 스레드에서 부릅니다. */
@@ -343,7 +343,7 @@ namespace sw
         {
             if ( _pLaunchedTaskManager == nullptr )
                 return;
-            _pLaunchedTaskManager->joinStage( _stage, "PathRequestQueue" );
+            _pLaunchedTaskManager->joinTaskGroup( _stage, "PathRequestQueue" );
             _pLaunchedTaskManager = nullptr;
         }
 
@@ -353,7 +353,7 @@ namespace sw
         vector<Job>                                               _listInFlightJob;       ///< 주인 스레드가 `launch` 에서 채우고 `complete` 에서 비운다. 그 사이 워커만 원소를 쓴다
         vector<PathRequestHandle>                                 _listInFlightHandle;    ///< `_listInFlightJob` 과 같은 순서의 핸들
         vector<ChunkTask>                                         _listChunk;
-        TaskStageHandle                                           _stage; ///< 이 줄이 낸 태스크 전부(주인 하나가 묶는다 — `NavMeshState::_bakeStage` 와 같은 모양)
+        TaskGroupHandle                                           _stage; ///< 이 줄이 낸 태스크 전부(주인 하나가 묶는다 — `NavMeshState::_bakeStage` 와 같은 모양)
         TSolver*                                                  _pSolver;
         uint64 _completedCount                                    SW_GUARDED_BY( _lock );
         uint64 _ticketCount                                       SW_GUARDED_BY( _lock ); ///< 쥐고 있는 표 수 — 줄이 사라질 때 0 이어야 한다

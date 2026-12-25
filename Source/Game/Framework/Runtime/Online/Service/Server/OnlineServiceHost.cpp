@@ -24,17 +24,17 @@ namespace sw
     namespace
     {
         /** @brief 로그인한 계정의 서버 전체 요청 창 `host/acct/<계정 16진>` 입니다(휘발 저장소). 값은 창 안에서 센 수다. */
-        struct HostAccountWindowKeyShape
+        struct HostAccountWindowKeyLayout
         {
             static constexpr const utf8* kLayout = "host/acct/%x";
         };
         /** @brief 로그인 전 주소의 서버 전체 요청 창 `host/addr/<주소 키 16진>` 입니다(`NetAddress::makeLimitKey`). */
-        struct HostRemoteWindowKeyShape
+        struct HostRemoteWindowKeyLayout
         {
             static constexpr const utf8* kLayout = "host/addr/%x";
         };
-        using HostAccountWindowKey = ServiceKey<HostAccountWindowKeyShape>;
-        using HostRemoteWindowKey  = ServiceKey<HostRemoteWindowKeyShape>;
+        using HostAccountWindowKey = ServiceKey<HostAccountWindowKeyLayout>;
+        using HostRemoteWindowKey  = ServiceKey<HostRemoteWindowKeyLayout>;
 
         struct OnlineServiceHostInternal
         {
@@ -424,7 +424,7 @@ namespace sw
     {
         if ( accountID == kInvalidAccountID )
             return AccountLinkResult::InvalidAccount;
-        const auto connectionIt = _mapConnection.find( connection.packed() );
+        const auto connectionIt = _mapConnection.find( connection.getPacked() );
         if ( connectionIt == _mapConnection.end() )
             return AccountLinkResult::ConnectionGone;
         if ( connectionIt->second._accountID != kInvalidAccountID && connectionIt->second._accountID != accountID )
@@ -454,14 +454,14 @@ namespace sw
             return;
         const StreamConnectionHandle connection = boundIt->second;
         _mapAccountToConnection.erase( boundIt );
-        const auto connectionIt = _mapConnection.find( connection.packed() );
+        const auto connectionIt = _mapConnection.find( connection.getPacked() );
         if ( connectionIt != _mapConnection.end() )
             connectionIt->second._accountID = kInvalidAccountID;
         _endpoint.close( connection, StreamCloseMode::Graceful );
         notifyAccountLeft( accountID );
     }
 
-    bool OnlineServiceHost::findConnection( AccountID accountID, StreamConnectionHandle& outConnection ) const
+    bool OnlineServiceHost::tryGetConnection( AccountID accountID, StreamConnectionHandle& outConnection ) const
     {
         const auto boundIt = _mapAccountToConnection.find( accountID );
         if ( boundIt == _mapAccountToConnection.end() )
@@ -473,7 +473,7 @@ namespace sw
     bool OnlineServiceHost::sendPush( AccountID accountID, uint16 kind, const BitWriter& body )
     {
         StreamConnectionHandle connection;
-        if ( findConnection( accountID, connection ) == false )
+        if ( tryGetConnection( accountID, connection ) == false )
             return false;
         return sendPushToConnection( connection, kind, body );
     }
@@ -481,7 +481,7 @@ namespace sw
     bool OnlineServiceHost::sendPushFrom( AccountID senderID, AccountID accountID, uint16 kind, const BitWriter& body )
     {
         StreamConnectionHandle connection;
-        if ( findConnection( accountID, connection ) == false )
+        if ( tryGetConnection( accountID, connection ) == false )
             return false;
         // 관계를 아직 읽지 않았으면(Unknown) 막힌 것처럼 버린다. 로그인 직후에 막은 사람의 초대가 새지 않게 한다(채팅의 실시간 전달과 같은 규칙).
         const bool bBlocked = _pBlockList != nullptr && senderID != kInvalidAccountID && _pBlockList->getBlockState( accountID, senderID ) != AccountBlockState::NotBlocked;
@@ -571,7 +571,7 @@ namespace sw
 
     void OnlineServiceHost::onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin /*origin*/ )
     {
-        ConnectionState& connection = _mapConnection[handle.packed()];
+        ConnectionState& connection = _mapConnection[handle.getPacked()];
         connection                  = ConnectionState{};
         connection._remoteKey       = remote.makeLimitKey();
         connection._bAdminListener  = _listenerTransport->isAdminConnection( handle ) ? SW_TRUE : SW_FALSE;
@@ -591,7 +591,7 @@ namespace sw
         {
             pService->onConnectionClosed( *this, handle );
         }
-        const auto connectionIt = _mapConnection.find( handle.packed() );
+        const auto connectionIt = _mapConnection.find( handle.getPacked() );
         if ( connectionIt == _mapConnection.end() )
             return;
         const AccountID accountID = connectionIt->second._accountID;
@@ -608,7 +608,7 @@ namespace sw
 
     void OnlineServiceHost::onNetRequest( NetRequestServer& /*server*/, const NetRequestContext& context )
     {
-        const auto connectionIt = _mapConnection.find( context._token._handle.packed() );
+        const auto connectionIt = _mapConnection.find( context._token._handle.getPacked() );
         if ( connectionIt == _mapConnection.end() )
             return; // 닫히는 연결
         ConnectionState& connection = connectionIt->second;
@@ -643,14 +643,14 @@ namespace sw
 
     void OnlineServiceHost::recordRequest( string_view key, const SharedWindowLimit& limit, WaitingRequest&& waiting )
     {
-        _requestWindow.record( key, limit, [this, waiting = std::move( waiting )]( const SharedWindowReply& windowReply )
+        _requestWindow.record( key, limit, [this, waiting = std::move( waiting )]( const SharedWindowDecision& windowReply )
         { dispatchRequest( waiting, windowReply ); } );
     }
 
-    void OnlineServiceHost::dispatchRequest( const WaitingRequest& waiting, const SharedWindowReply& windowReply )
+    void OnlineServiceHost::dispatchRequest( const WaitingRequest& waiting, const SharedWindowDecision& windowReply )
     {
         const NetRequestContext& context      = waiting._context;
-        const auto               connectionIt = _mapConnection.find( context._token._handle.packed() );
+        const auto               connectionIt = _mapConnection.find( context._token._handle.getPacked() );
         if ( connectionIt == _mapConnection.end() )
             return; // 셈을 기다리는 사이 닫힌 연결
         ConnectionState& connection = connectionIt->second;

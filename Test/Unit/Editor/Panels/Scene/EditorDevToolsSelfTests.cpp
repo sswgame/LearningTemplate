@@ -17,7 +17,7 @@
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -56,7 +56,7 @@ namespace sw::editor
 
     namespace
     {
-        struct EditorSelfTestDevToolsInternal
+        struct EditorDevToolsSelfTestsTestInternal
         {
             static constexpr const utf8* kSceneViewPanelID = SceneViewPanel::kPanelID;
             static constexpr const utf8* kGameViewPanelID  = GameViewPanel::kPanelID;
@@ -88,8 +88,8 @@ namespace sw::editor
              */
             static EditorPanel* openAndFocus( test::TestStepContext& context, const utf8* pPanelID )
             {
-                (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( pPanelID, true );
-                EditorPanel* pPanel = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( pPanelID );
+                (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( pPanelID, true );
+                EditorPanel* pPanel = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanelByID( pPanelID );
                 if ( context.expect( pPanel != nullptr, "the panel is not registered" ) == false )
                     return nullptr;
                 if ( context.getStepIndex() == 0 )
@@ -125,7 +125,7 @@ namespace sw::editor
                     if ( context.expect( pCamera != nullptr, "no editor camera" ) == false )
                         return test::TestStep::Done;
                     const float4x4 world   = pCamera->getWorldMatrix();
-                    const float3   forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ).normalize();
+                    const float3   forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ).normalized();
                     const float3   center  = pCamera->getWorldPosition() + forward * 5.0f;
                     const float4   color{ 1.0f, 0.3f, 0.1f, 1.0f };
                     queue.drawBox( center, float3{ 0.5f, 0.5f, 0.5f }, color, Duration::fromSeconds( 2.0f ), "SelfTest" );
@@ -189,7 +189,7 @@ namespace sw::editor
                 const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
                 {
-                    (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kPanelID, true );
+                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kPanelID, true );
                     return test::TestStep::Continue;
                 }
                 if ( stepIndex == 1 )
@@ -200,16 +200,16 @@ namespace sw::editor
                     (void)FileUtil::readTextFile( EditorLayoutStore::makeImguiINIPath( folder, kLayoutName ), iniText ); // 없으면 아래 단언이 알린다
                     (void)context.expect( iniText.find( "[Docking]" ) != string::npos && iniText.find( "[Window][Hierarchy]" ) != string::npos,
                                           "the saved layout has no docking section or no hierarchy window" );
-                    (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kPanelID, false );
+                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kPanelID, false );
                     (void)context.expect( pDock->requestLoadNamedLayout( kLayoutName, folder ), "could not load the named layout" );
                     return test::TestStep::WaitStable; // 다음 프레임 시작에 적용되고 그 프레임에 창이 다시 만들어진다 — 정지(도크 적용 끝)까지
                 }
 
-                const EditorPanel* pPanel = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( kPanelID );
+                const EditorPanel* pPanel = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanelByID( kPanelID );
                 (void)context.expect( pPanel != nullptr && pPanel->isOpen(), "loading the layout did not reopen the panel it saved open" );
                 const ImGuiWindow* pHierarchy = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( HierarchyPanel::kPanelTitle ).c_str() );
                 (void)context.expect( pHierarchy != nullptr && pHierarchy->DockId != 0, "the hierarchy is no longer docked after loading the layout" );
-                (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kPanelID, false );
+                (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kPanelID, false );
                 (void)EditorLayoutStore::remove( folder, kLayoutName ); // 임시 폴더이므로 남아도 다음 실행이 덮어쓴다
                 return test::TestStep::Done;
             }
@@ -278,15 +278,15 @@ namespace sw::editor
                     {
                         // 기즈모 가운데 사각형(화면 평면 이동)에 포인터를 둔다 — 시나리오 · 다른 자체 테스트와 같은 입구(`hoverMark`)라 툴바 오버레이가 덮으면 누르지 않고 실패한다.
                         string              coverName;
-                        const EditorMarkHit hit = EditorAutomationInput::hoverMark( kGizmoCenterMark, float2{ 0.5f, 0.5f }, coverName );
-                        if ( hit == EditorMarkHit::Pending && probe._hoverSteps < kMaxHoverSteps )
+                        const EditorTagHit hit = EditorAutomationInput::hoverMark( kGizmoCenterMark, float2{ 0.5f, 0.5f }, coverName );
+                        if ( hit == EditorTagHit::Pending && probe._hoverSteps < kMaxHoverSteps )
                         {
                             ++probe._hoverSteps; // 같은 단계에 머문다(단계 번호에서 뺀다)
                             return test::TestStep::Continue;
                         }
-                        const bool                              bOnTarget = hit == EditorMarkHit::Reachable;
+                        const bool                              bOnTarget = hit == EditorTagHit::Reachable;
                         fixed_string<constant::buffer::kMax256> what;
-                        if ( hit == EditorMarkHit::Covered )
+                        if ( hit == EditorTagHit::Covered )
                             formatTruncated( what, "the gizmo center is covered by window '%#'", coverName );
                         else
                             what = "the gizmo center was not drawn or never settled under the pointer";
@@ -302,7 +302,7 @@ namespace sw::editor
                         probe._bWasOver = ImGuizmo::IsOver() ? SW_TRUE : SW_FALSE;
                         EditorAutomationInput::releaseMouseHold(); // 아래 누름 · 끌기 이동이 포인터를 이어받는다
                         string coverName;
-                        if ( context.expect( EditorAutomationInput::pressMark( kGizmoCenterMark, float2{ 0.5f, 0.5f }, ImGuiMouseButton_Left, coverName ) == EditorMarkHit::Reachable,
+                        if ( context.expect( EditorAutomationInput::pressMark( kGizmoCenterMark, float2{ 0.5f, 0.5f }, ImGuiMouseButton_Left, coverName ) == EditorTagHit::Reachable,
                                              "the gizmo center stopped being pressable between hovering and pressing" ) == false )
                         {
                             probe.finishGizmo( pManager );
@@ -417,7 +417,7 @@ namespace sw::editor
                     (void)context.expect( bImage, "the game view image was not drawn while its tab was in front" );
                     (void)context.expect( editor::getSubsystem<EditorRenderViewSubsystem>().wasViewDrawn( EditorViewKind::Game ), "the game view did not mark itself drawn" );
                     (void)context.expect( editor::getSubsystem<EditorRenderViewSubsystem>().wasViewDrawn( EditorViewKind::Scene ) == false, "the scene view was drawn behind the game view tab" );
-                    const SceneViewPanel* pSceneView    = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<SceneViewPanel>();
+                    const SceneViewPanel* pSceneView    = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<SceneViewPanel>();
                     const bool            bGridDrawnNow = pSceneView != nullptr && pSceneView->getViewportClient().getGridStats()._frame == ImGui::GetFrameCount();
                     (void)context.expect( bGridDrawnNow == false, "the grid was drawn while only the game view was visible" );
                     // 카메라 없음 안내가 없으면 이미지 뒤에 그린 것이 하나도 없어야 한다. 격자, 기즈모, 시각화, 통계, 방향 큐브는 씬 뷰가 그린다.
@@ -505,13 +505,13 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_SELF_TEST( sceneView, debugDraw, &EditorSelfTestDevToolsInternal::runDebugDrawReachesTheSceneView )
-    SW_EDITOR_SELF_TEST( hierarchy, selectAllWith, &EditorSelfTestDevToolsInternal::runSelectAllWithTag )
-    SW_EDITOR_SELF_TEST( layout, namedRoundTrip, &EditorSelfTestDevToolsInternal::runNamedLayoutRoundTrip )
-    SW_EDITOR_SELF_TEST( sceneView, gizmoMovesTheSelection, &EditorSelfTestDevToolsInternal::GizmoTestState::runGizmoMovesTheSelection )
-    SW_EDITOR_SELF_TEST( sceneView, gridAndGizmoDraw, &EditorSelfTestDevToolsInternal::OverlayTestState::runGridAndGizmoDraw )
-    SW_EDITOR_SELF_TEST( gameView, hidesEditorOverlays, &EditorSelfTestDevToolsInternal::OverlayTestState::runGameViewHidesEditorOverlays )
-    SW_EDITOR_SELF_TEST( gameView, pointerOriginReachesTheGame, &EditorSelfTestDevToolsInternal::runGameViewPointerOriginReachesTheGame )
+    SW_EDITOR_SELF_TEST( sceneView, debugDraw, &EditorDevToolsSelfTestsTestInternal::runDebugDrawReachesTheSceneView )
+    SW_EDITOR_SELF_TEST( hierarchy, selectAllWith, &EditorDevToolsSelfTestsTestInternal::runSelectAllWithTag )
+    SW_EDITOR_SELF_TEST( layout, namedRoundTrip, &EditorDevToolsSelfTestsTestInternal::runNamedLayoutRoundTrip )
+    SW_EDITOR_SELF_TEST( sceneView, gizmoMovesTheSelection, &EditorDevToolsSelfTestsTestInternal::GizmoTestState::runGizmoMovesTheSelection )
+    SW_EDITOR_SELF_TEST( sceneView, gridAndGizmoDraw, &EditorDevToolsSelfTestsTestInternal::OverlayTestState::runGridAndGizmoDraw )
+    SW_EDITOR_SELF_TEST( gameView, hidesEditorOverlays, &EditorDevToolsSelfTestsTestInternal::OverlayTestState::runGameViewHidesEditorOverlays )
+    SW_EDITOR_SELF_TEST( gameView, pointerOriginReachesTheGame, &EditorDevToolsSelfTestsTestInternal::runGameViewPointerOriginReachesTheGame )
 
     SW_TEST_FILE_END()
 } // namespace sw::editor

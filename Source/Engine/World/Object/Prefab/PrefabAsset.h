@@ -15,7 +15,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/AssetHandle.h"
 #include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/Data/Asset/PrefabAssetKind.h"
+#include "Engine/Data/Asset/PrefabAssetType.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/World/Object/Prefab/PrefabOverrides.h"
@@ -36,7 +36,7 @@ namespace sw
 
     struct ObjectIdentity;
 
-    class AssetLoadScope;
+    class ScopedAssetLoad;
     class AssetReadOrigin;
     class GameObject;
     class GameObjectManager;
@@ -75,8 +75,8 @@ namespace sw
     class SW_API PrefabAsset
     {
     public:
-        /** @brief 프리팹 에셋 종류입니다 — 정의는 한 곳(`PrefabAssetKind.h`). */
-        static constexpr const AssetTypeDef& kAssetType = PrefabAssetKind::kAssetType;
+        /** @brief 프리팹 에셋 종류입니다 — 정의는 한 곳(`PrefabAssetType.h`). */
+        static constexpr const AssetTypeDesc& kAssetType = PrefabAssetType::kAssetType;
         /**
          * @brief 쿠킹본의 머리 형식입니다. 상태 뒤에 중첩 인스턴스 노드(부품 경로 `_partPath` · 고정 지역 id `_localID` — 감사 A-2)가 붙는다.
          * @details 다른 판은 읽지 않는다(쿠킹본은 다시 쿠킹한다). 쿠킹 키(`CookReflectionDigest`)가 판을 읽으므로 배치를 바꾸고 판을 올리면 옛 쿠킹본을 다시 쓰지 않는다.
@@ -102,7 +102,7 @@ namespace sw
          * @details 소스 트리를 디스크로 훑은 쿠커 · 테스트용입니다 — 콘텐츠 루트 안 절대 경로를 `load` 에 넣으면 팩 전용 구성이 거절합니다.
          *          게임 런타임 코드는 쓰지 않습니다.
          */
-        [[nodiscard]] bool loadFromDiskFile( const AbsolutePath& diskPath );
+        [[nodiscard]] bool loadFromFile( const AbsolutePath& diskPath );
         /**
          * @brief 형식 @p format 으로 저장합니다. XML 은 쿠킹본 형식(펼친 중첩 인스턴스)을 저작 파일로 쓸 수 없어 false 이고, JSON 은 프리팹 파일 형식이 아니라 false 입니다.
          * @details XML 은 `<Prefab formatVersion="0" name="...">` 다. 형식 기본값과 같은 칸은 쓰지 않고
@@ -200,11 +200,11 @@ namespace sw
         void discardSpawnTemplate();
 
         /**
-         * @brief XML 원본 읽기 입구 둘(`load` · `loadFromDiskFile`)이 읽은 문서를 풉니다.
+         * @brief XML 원본 읽기 입구 둘(`load` · `loadFromFile`)이 읽은 문서를 풉니다.
          * @details 에셋 id 와 디스크 경로는 입구가 형식으로 갈라 읽는다 — 안쪽이 열거형으로 고르면 같은 `string_view` 가 어느 쪽으로도 흘러간다.
          * @param bRead 입구의 읽기 결과입니다. @param origin 읽은 자리입니다(로그 이름 · 프리팹 이름).
          */
-        [[nodiscard]] bool readXMLSource( XMLDocument& doc, bool bRead, const AssetReadOrigin& origin, AssetLoadScope& loadScope );
+        [[nodiscard]] bool readXMLSource( XMLDocument& doc, bool bRead, const AssetReadOrigin& origin, ScopedAssetLoad& loadScope );
         /** @brief 쿠킹본(PFB2)을 읽습니다(`load` 의 `Binary`). */
         [[nodiscard]] bool readCookedBinary( const AssetID& assetID );
         /** @brief XML 원본을 씁니다(`save` 의 `XML`). */

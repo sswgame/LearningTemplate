@@ -62,7 +62,7 @@ namespace sw
         PROPERTY()
         uint32 _frame{ 0 }; ///< 서버의 지금 프레임 — 늦은 참가는 여기부터 튼다
         PROPERTY()
-        uint32 _serverTick{ 0 }; ///< `_frame` 이던 서버 틱(`SceneNetLinkSubsystem::getServerTick`) — 받는 쪽이 그 뒤 흐른 만큼 따라잡는다
+        uint32 _serverTick{ 0 }; ///< `_frame` 이던 서버 틱(`SceneNetContextSubsystem::getServerTick`) — 받는 쪽이 그 뒤 흐른 만큼 따라잡는다
         PROPERTY( Min = 0, Max = 1 )
         uint8 _audience{ 0 }; ///< `SequenceTriggerAudience`
     };
@@ -169,7 +169,7 @@ namespace sw
         void sendEnd( const Play& play );
         void sendNewPlays();
         /** @brief 트리거의 새 재생 @p triggerPlay 를 보낼 재생으로 만듭니다. 디렉터 · 활성자에 번호가 없으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool makePlay( const SequenceTriggerComponent& trigger, const SequenceTriggerPlay& triggerPlay, Play& outPlay );
+        [[nodiscard]] bool tryMakePlay( const SequenceTriggerComponent& trigger, const SequenceTriggerPlay& triggerPlay, Play& outPlay );
         /** @brief 새 재생 하나의 시작을 대상에게 보내고 살아 있는 재생에 더합니다. */
         void startPlay( const SequenceTriggerComponent& trigger, const SequenceTriggerPlay& triggerPlay );
         /** @brief 재생의 시작 메시지를 씁니다(프레임은 서버 디렉터의 지금 프레임). 디렉터가 재생 중이 아니면 false 입니다. */

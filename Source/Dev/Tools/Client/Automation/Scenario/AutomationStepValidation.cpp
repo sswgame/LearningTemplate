@@ -171,7 +171,7 @@ namespace sw
         if ( slot.has_value() && engine::isEveryEngineSubsystemBound() == false )
         {
             outName = slot->_slot;
-            return AutomationStepDependency::InputSlot;
+            return AutomationStepDependency::InputKey;
         }
 
         if ( pRegistration->_reference == AutomationStepReference::DevCommandLine )
@@ -307,7 +307,7 @@ namespace sw
             {         AutomationStepDependency::Watch,                     "watch not registered in this process"},
             {AutomationStepDependency::GlobalVariable,           "global variable not registered in this process"},
             {    AutomationStepDependency::DevCommand,               "dev command not registered in this process"},
-            {     AutomationStepDependency::InputSlot, "input slot names need the engine services (TypeRegistry)"},
+            {      AutomationStepDependency::InputKey, "input slot names need the engine services (TypeRegistry)"},
         } );
         return dependency < AutomationStepDependency::Count ? kArrLabel[dependency] : "unknown";
     }

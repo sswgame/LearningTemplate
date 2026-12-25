@@ -16,7 +16,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
@@ -30,7 +30,7 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/InterpToMovementComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/TickedFloorStep.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/ScopedMovingPlatformPose.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 #include "Game/Samples/Hub/HubSimulationComponent.h"
 
@@ -126,7 +126,7 @@ namespace sw
     {
         const float32 seconds               = _pendingFrameSeconds;
         _pendingFrameSeconds                = 0.0f;
-        const NetLinkValue*           pLink = SceneNetLinkSubsystem::findBoundFor( *this );
+        const SceneNetContext*        pLink = SceneNetContextSubsystem::findBoundFor( *this );
         const HubSimulationComponent* pHub  = getOwner().getComponent<HubSimulationComponent>();
         if ( pLink == nullptr || pHub == nullptr )
         {
@@ -138,7 +138,7 @@ namespace sw
         if ( _session.getRole() == NetSessionRole::None )
             startRole( *pLink, *pHub );
         // 명령마다 바닥을 그 명령의 틱 자세에 둔다 — 프레임이 끝나면 물리 바디를 되돌린다.
-        TickedFloorStep floorStep{ manager, _stride };
+        ScopedMovingPlatformPose floorStep{ manager, _stride };
         _pFloorStep = &floorStep;
         if ( _session.isServer() )
             runServerFrame( manager, *pHub, *pLink, seconds );
@@ -147,7 +147,7 @@ namespace sw
         _pFloorStep = nullptr;
     }
 
-    void HubPawnReplicationComponent::startRole( const NetLinkValue& link, const HubSimulationComponent& hub )
+    void HubPawnReplicationComponent::startRole( const SceneNetContext& link, const HubSimulationComponent& hub )
     {
         const bool bServer   = link._role == NetPeerRole::Server;
         const bool bHubReady = bServer ? hub.findServer() != nullptr : hub.getClient().isActive();
@@ -219,7 +219,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 서버
     // ------------------------------------------------------------------------------
-    void HubPawnReplicationComponent::runServerFrame( GameObjectManager& manager, const HubSimulationComponent& hub, const NetLinkValue& link, float32 seconds )
+    void HubPawnReplicationComponent::runServerFrame( GameObjectManager& manager, const HubSimulationComponent& hub, const SceneNetContext& link, float32 seconds )
     {
         if ( hub.findServer() == nullptr )
             return;
@@ -399,7 +399,7 @@ namespace sw
             float3      floorPosition;
             quaternion  floorRotation;
             const uint8 floorNumber = pose._mountNumber == 0 ? findFloorNumber( manager, *pObject ) : uint8{ 0 };
-            if ( computeFloorPose( manager, floorNumber, static_cast<float64>( pawn._floorTick ), floorPosition, floorRotation ) )
+            if ( tryComputeFloorPose( manager, floorNumber, static_cast<float64>( pawn._floorTick ), floorPosition, floorRotation ) )
             {
                 const quaternion toFloor = std::as_const( floorRotation ).inverse();
                 pose._position           = float3::transform( origin.toLocal( pose._position ) - floorPosition, toFloor );
@@ -432,7 +432,7 @@ namespace sw
     void HubPawnReplicationComponent::runClientFrame( GameObjectManager& manager, const HubSimulationComponent& hub, float32 seconds )
     {
         _session.applyGimmicks( manager, kGimmickNetObjectIDBase, kGimmickTypeID );
-        const uint32 avatarID = hub.getClient().getAgent()._avatarID;
+        const uint32 avatarID = hub.getClient().getPlayerController()._avatarID;
         if ( avatarID == 0 )
             return; // 서버가 아직 계정 진행을 읽는 중이다
         if ( _localAvatarID != avatarID && startPrediction( manager, avatarID ) == false )
@@ -591,7 +591,7 @@ namespace sw
             GameObject*                pFloorObject = _floorTickOffset.isKnown() ? manager.resolveGameObject( floor ) : nullptr;
             InterpToMovementComponent* pFloor       = pFloorObject != nullptr ? pFloorObject->getComponent<InterpToMovementComponent>() : nullptr;
             if ( pFloor != nullptr )
-                pFloor->applySeconds( TickedFloorOffset::toSeconds( computeDisplayFloorTick(), _stride ) ); // 위에 선 자기 폰과 같은 시각에 그린다
+                pFloor->applySeconds( MovingPlatformTickOffset::toSeconds( computeDisplayFloorTick(), _stride ) ); // 위에 선 자기 폰과 같은 시각에 그린다
         }
         const float32 alpha       = _predictedPawn.computeTickAlpha();
         const float3  previous    = manager.getWorldOrigin().toLocal( _previousPosition ); // 틱 사이에 원점이 옮겨져도 지금 씬의 자리다
@@ -636,7 +636,7 @@ namespace sw
             float3      floorPosition;
             quaternion  floorRotation;
             // 바닥 위의 남은 이 화면의 바닥에 얹는다 — 바닥은 예측 시각에 그려진다.
-            if ( computeFloorPose( manager, floorNumber, computeDisplayFloorTick(), floorPosition, floorRotation ) )
+            if ( tryComputeFloorPose( manager, floorNumber, computeDisplayFloorTick(), floorPosition, floorRotation ) )
             {
                 position = floorPosition + float3::transform( position, floorRotation );
                 yaw      = MathUtil::wrapAngle( yaw + floorRotation.getEulerAngles()._y );
@@ -752,13 +752,13 @@ namespace sw
         return 0;
     }
 
-    bool HubPawnReplicationComponent::computeFloorPose( const GameObjectManager& manager, uint8 floorNumber, float64 tick, float3& outPosition, quaternion& outRotation ) const
+    bool HubPawnReplicationComponent::tryComputeFloorPose( const GameObjectManager& manager, uint8 floorNumber, float64 tick, float3& outPosition, quaternion& outRotation ) const
     {
         if ( floorNumber == 0 || floorNumber > _listFloor.size() )
             return false;
         const GameObject*                pObject = manager.resolveGameObject( _listFloor[floorNumber - 1u] );
         const InterpToMovementComponent* pFloor  = pObject != nullptr ? pObject->getComponent<InterpToMovementComponent>() : nullptr;
-        return pFloor != nullptr && pFloor->computePose( TickedFloorOffset::toSeconds( tick, _stride ), outPosition, outRotation );
+        return pFloor != nullptr && pFloor->tryComputePose( MovingPlatformTickOffset::toSeconds( tick, _stride ), outPosition, outRotation );
     }
 
     void HubPawnReplicationComponent::updateFloorSlip( GameObjectManager& manager, const GameObject& pawnObject, bool bWalking )
@@ -767,7 +767,7 @@ namespace sw
         const uint8                       floorNumber = pMovement != nullptr ? findFloorNumber( manager, pawnObject ) : uint8{ 0 };
         float3                            floorPosition;
         quaternion                        floorRotation;
-        const bool                        bOnFloor             = computeFloorPose( manager, floorNumber, static_cast<float64>( _floorTickOffset.findTick( _tick ).value_or( _tick ) ), floorPosition, floorRotation );
+        const bool                        bOnFloor             = tryComputeFloorPose( manager, floorNumber, static_cast<float64>( _floorTickOffset.findTick( _tick ).value_or( _tick ) ), floorPosition, floorRotation );
         const bool                        bStandingOnSameFloor = bOnFloor && bWalking == false && floorNumber == _floor._number;
         if ( bStandingOnSameFloor == false )
             _floorSlip = 0.0f;

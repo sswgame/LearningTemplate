@@ -46,18 +46,18 @@ SW_TEST_CASE( MemoryProfilerTest, BasicTracking )
     const MemoryProfileStats& beforeStats  = profiler.getStats( MemoryTag::Game );
     uint64      initialBytes = beforeStats._currentAllocatedBytes;
 
-    void*                  dummyPtr = reinterpret_cast<void*>( 0x12345678 );
-    const AllocationRecord born     = profiler.recordAllocation( dummyPtr, 1024, MemoryTag::Game );
+    void*                  pDummyPtr = reinterpret_cast<void*>( 0x12345678 );
+    const AllocationRecord born     = profiler.recordAllocation( pDummyPtr, 1024, MemoryTag::Game );
 
     const MemoryProfileStats& afterStats = profiler.getStats( MemoryTag::Game );
     uint64      afterBytes = afterStats._currentAllocatedBytes;
 
     SW_EXPECT_TRUE( afterBytes > initialBytes );
 
-    vector<CallStackAllocationStats> topStacks = profiler.getTopCallStacks();
-    SW_EXPECT_FALSE( topStacks.empty() );
+    vector<CallStackAllocationStats> listTopStack = profiler.getTopCallStacks();
+    SW_EXPECT_FALSE( listTopStack.empty() );
 
-    profiler.recordFree( dummyPtr, 1024, MemoryTag::Game, born );
+    profiler.recordFree( pDummyPtr, 1024, MemoryTag::Game, born );
 
     const MemoryProfileStats& finalStats = profiler.getStats( MemoryTag::Game );
     SW_EXPECT_EQUAL( initialBytes, finalStats._currentAllocatedBytes );
@@ -676,15 +676,15 @@ SW_TEST_CASE( MemoryProfilerTest, EvaluateLeakCurveSeparatesFlatFromGrowing )
 SW_TEST_CASE( MemoryProfilerTest, FindsTagsByName )
 {
     MemoryTag tag{ MemoryTag::Unknown };
-    SW_EXPECT_FALSE( tryFindMemoryTagByName( "texture", tag ) );
-    SW_EXPECT_TRUE( tryFindMemoryTagByName( "Texture", tag ) );
+    SW_EXPECT_FALSE( tryGetMemoryTagByName( "texture", tag ) );
+    SW_EXPECT_TRUE( tryGetMemoryTagByName( "Texture", tag ) );
     SW_EXPECT_TRUE( tag == MemoryTag::Texture );
-    SW_EXPECT_TRUE( tryFindMemoryTagByName( "UI", tag ) );
+    SW_EXPECT_TRUE( tryGetMemoryTagByName( "UI", tag ) );
     SW_EXPECT_TRUE( tag == MemoryTag::UI );
-    SW_EXPECT_TRUE( tryFindMemoryTagByName( "Script", tag ) );
+    SW_EXPECT_TRUE( tryGetMemoryTagByName( "Script", tag ) );
     SW_EXPECT_TRUE( tag == MemoryTag::Script );
-    SW_EXPECT_FALSE( tryFindMemoryTagByName( "Textures", tag ) );
-    SW_EXPECT_FALSE( tryFindMemoryTagByName( "", tag ) );
+    SW_EXPECT_FALSE( tryGetMemoryTagByName( "Textures", tag ) );
+    SW_EXPECT_FALSE( tryGetMemoryTagByName( "", tag ) );
 }
 
 /**

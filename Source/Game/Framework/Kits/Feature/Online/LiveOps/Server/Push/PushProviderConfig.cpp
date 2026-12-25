@@ -52,11 +52,11 @@ namespace sw
             /** @brief 환경 변수의 인증 키로 APNs 제공자를 만들고 HTTP/2 만 받는 클라이언트의 TLS(ALPN h2)를 준비합니다. 키가 ES256 서명에 못 쓰이면 기동을 멈춘다. */
             [[nodiscard]] static expected<unique_ptr<IPushNotificationProvider>> createAPNS( const APNSPushEntry& entry, string_view trustFile, OwnedHTTPClient& httpClient )
             {
-                SecretText privateKeyPem;
-                if ( ServerSecret::read( entry._keyEnvironment, Requirement::Required, privateKeyPem ) == false )
+                SecretText privateKeyPEM;
+                if ( ServerSecret::read( entry._keyEnvironment, Requirement::Required, privateKeyPEM ) == false )
                     return unexpected( Error{ ErrorKind::NotFound, "the APNs authentication key environment variable is not set", entry._keyEnvironment } );
                 APNSPushSettings settings;
-                settings._privateKeyPem   = privateKeyPem;
+                settings._privateKeyPEM   = privateKeyPEM;
                 settings._keyID           = entry._keyID;
                 settings._teamID          = entry._teamID;
                 settings._topic           = entry._topic;
@@ -70,7 +70,7 @@ namespace sw
                 }
                 vector<uint8>        probeSignature;
                 const uint8          probe      = 0;
-                const bool           bKeyUsable = game::getSubsystem<INetSecurityProvider>().signData( NetSignatureAlgorithm::EcdsaP256Sha256, settings._privateKeyPem.reveal(), &probe, 1, probeSignature );
+                const bool           bKeyUsable = game::getSubsystem<INetSecurityProvider>().signData( NetSignatureAlgorithm::EcdsaP256Sha256, settings._privateKeyPEM.reveal(), &probe, 1, probeSignature );
                 const expected<void> ready      = bKeyUsable ? httpClient.registerHostTLS( settings._baseURL, trustFile, PushProviderConfig::kTrustOption ) // 실패 이유는 등록이 채운다
                                                              : expected<void>{ unexpected( Error{ ErrorKind::InvalidArgument, "the APNs authentication key is not a usable ES256 private key (.p8 PEM)",
                                                                                                   entry._keyEnvironment } ) };

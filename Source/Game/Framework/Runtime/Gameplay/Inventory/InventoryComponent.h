@@ -109,7 +109,7 @@ namespace sw
     private:
         /** @brief 가방을 지금 판의 카탈로그에 다시 묶습니다. */
         void relinkCatalog();
-        /** @brief 묶은 카탈로그와 연 슬롯 수로 빈 가방을 만듭니다(`StateIO::valueMade` 의 읽기). 카탈로그를 묶기 전이면 비어 있습니다. */
+        /** @brief 묶은 카탈로그와 연 슬롯 수로 빈 가방을 만듭니다(`StateIO::optionalValue` 의 읽기). 카탈로그를 묶기 전이면 비어 있습니다. */
         [[nodiscard]] optional<Inventory> makeInventory() const;
 
     private:

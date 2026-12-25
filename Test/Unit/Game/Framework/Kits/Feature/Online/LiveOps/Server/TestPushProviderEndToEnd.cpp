@@ -84,8 +84,8 @@ namespace
             TLSContextDesc        settings;
             if ( _bOfferHTTP2 == SW_TRUE )
                 settings._listALPNProtocol.push_back( HTTPClient::kHTTP2ProtocolID );
-            SW_REQUIRE_TRUE( security.tryMakeSelfSignedCertificate( "localhost", 1, settings._certificatePem, settings._privateKeyPem ) );
-            _trustFile                                = test::writeScratchText( "apns-trust.pem", settings._certificatePem );
+            SW_REQUIRE_TRUE( security.tryMakeSelfSignedCertificate( "localhost", 1, settings._certificatePEM, settings._privateKeyPEM ) );
+            _trustFile                                = test::writeScratchText( "apns-trust.pem", settings._certificatePEM );
             expected<unique_ptr<ITLSContext>> context = security.createTLSContext( settings );
             SW_REQUIRE_TRUE_MSG( context.has_value(), context.has_value() ? "" : string( context.error().detail() ).c_str() );
             _tlsContext = std::move( context ).value();
@@ -108,12 +108,12 @@ namespace
             unique_ptr<Peer> peer = make_unique<Peer>();
             peer->_link           = StreamPeer::open( handle, _tlsContext.get() );
             SW_REQUIRE_TRUE( peer->_link != nullptr );
-            _mapPeer[handle.packed()] = std::move( peer );
+            _mapPeer[handle.getPacked()] = std::move( peer );
         }
 
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
         {
-            const auto peerIt = _mapPeer.find( handle.packed() );
+            const auto peerIt = _mapPeer.find( handle.getPacked() );
             if ( peerIt == _mapPeer.end() )
                 return;
             Peer&      peer  = *peerIt->second;
@@ -130,7 +130,7 @@ namespace
         void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
         {
             (void)reason;
-            _mapPeer.erase( handle.packed() );
+            _mapPeer.erase( handle.getPacked() );
         }
 
     private:

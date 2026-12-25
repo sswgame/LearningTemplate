@@ -47,7 +47,7 @@ namespace sw
             }
 
             /** @brief 남은 시한을 기다림 함수가 받는 ms 로 자릅니다(지났으면 0). */
-            static int32 remainingMilliseconds( const Deadline& deadline ) { return deadline.getRemaining().toWaitMilliseconds(); }
+            static int32 toRemainingWaitMilliseconds( const Deadline& deadline ) { return deadline.getRemaining().toWaitMilliseconds(); }
         };
     } // namespace
 
@@ -109,7 +109,7 @@ namespace sw
         NetAddress     address{};
         if ( PlatformSocketUtil::resolveAddress( hostAndPort, Internal::kDefaultPort, address ) == false )
             return Internal::fail( "could not resolve the host" );
-        const uint64 socketHandle = PlatformSocketUtil::connectTCPSocket( address, Internal::remainingMilliseconds( deadline ) );
+        const uint64 socketHandle = PlatformSocketUtil::connectTCPSocket( address, Internal::toRemainingWaitMilliseconds( deadline ) );
         if ( socketHandle == PlatformSocketUtil::kInvalidSocket )
             return Internal::fail( "could not connect" );
 
@@ -127,7 +127,7 @@ namespace sw
                 return Internal::fail( "send failed" );
             }
             sentBytes += static_cast<size_t>( sent );
-            if ( sent == 0 && PlatformSocketUtil::waitWritable( socketHandle, Internal::remainingMilliseconds( deadline ) ) == false )
+            if ( sent == 0 && PlatformSocketUtil::waitWritable( socketHandle, Internal::toRemainingWaitMilliseconds( deadline ) ) == false )
             {
                 PlatformSocketUtil::closeSocket( socketHandle );
                 return Internal::fail( "request timed out while sending" );
@@ -148,7 +148,7 @@ namespace sw
             }
             if ( result == SocketReceiveResult::WouldBlock )
             {
-                const int32 remaining = Internal::remainingMilliseconds( deadline );
+                const int32 remaining = Internal::toRemainingWaitMilliseconds( deadline );
                 if ( remaining == 0 || PlatformSocketUtil::waitReadable( socketHandle, remaining ) == false )
                 {
                     response = Internal::fail( "request timed out" );
@@ -160,7 +160,7 @@ namespace sw
             (void)parser.append( buffer.data(), static_cast<size_t>( receivedSize ) );
             if ( Internal::takeResponse( parser, bStreamEnded, response ) != HTTPResponseParseStatus::Incomplete )
                 break;
-            if ( Internal::remainingMilliseconds( deadline ) == 0 )
+            if ( Internal::toRemainingWaitMilliseconds( deadline ) == 0 )
             {
                 response = Internal::fail( "request timed out" );
                 break;

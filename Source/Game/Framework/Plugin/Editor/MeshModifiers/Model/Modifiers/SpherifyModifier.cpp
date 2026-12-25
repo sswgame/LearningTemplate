@@ -43,7 +43,7 @@ namespace sw::editor
         uint32 _percentParam;
     };
 
-    SW_MESH_MODIFIER( SpherifyModifier, "spherify", "Spherify", "Deform", SW_MODIFIER_SPHERIFY );
+    SW_GAME_MESH_MODIFIER( SpherifyModifier, "spherify", "Spherify", "Deform", SW_MODIFIER_SPHERIFY );
 
     /**
      * @brief 정점을 주축 중심의 원통면(반경 고정) 쪽으로 비율만큼 끌어당기는 모디파이어입니다. 주축 좌표는 그대로입니다.
@@ -75,7 +75,7 @@ namespace sw::editor
         uint32 _radiusParam;
     };
 
-    SW_MESH_MODIFIER( CylindrifyModifier, "cylindrify", "Cylindrify", "Deform", SW_MODIFIER_CYLINDRIFY );
+    SW_GAME_MESH_MODIFIER( CylindrifyModifier, "cylindrify", "Cylindrify", "Deform", SW_MODIFIER_CYLINDRIFY );
 
     /**
      * @brief 정점을 기즈모 중심의 고정 반경 구면 쪽으로 비율만큼 끌어당기는 모디파이어입니다.
@@ -107,5 +107,5 @@ namespace sw::editor
         uint32 _radiusParam;
     };
 
-    SW_MESH_MODIFIER( GlobeModifier, "globe", "Globe", "Deform", SW_MODIFIER_GLOBE );
+    SW_GAME_MESH_MODIFIER( GlobeModifier, "globe", "Globe", "Deform", SW_MODIFIER_GLOBE );
 } // namespace sw::editor

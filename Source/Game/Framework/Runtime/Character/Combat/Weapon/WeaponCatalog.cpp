@@ -30,7 +30,7 @@ namespace sw
 {
     namespace
     {
-        struct WeaponInternal
+        struct WeaponCatalogInternal
         {
             static constexpr float32 kNearlyVerticalY    = 0.99f; ///< 방향의 y 가 이보다 크면 위(+Y) 대신 +X 로 직교 축을 만든다(평행한 두 벡터의 외적은 0)
             static constexpr float32 kDefaultYawRatio    = 0.25f; ///< 패턴이 없는 총의 좌우 반동(위 반동 대비)
@@ -328,7 +328,7 @@ namespace sw
         _recoilWindow.update( frameTime );
         _currentSpread = MathUtil::max( _def._minSpread, getCurrentSpread() - _def._spreadRecovery * deltaTime ).radians();
         _heat          = MathUtil::max( 0.0f, _heat - _def._coolRate * deltaTime );
-        if ( _bOverheated == SW_TRUE && _heat <= WeaponInternal::kOverheatResumeHeat )
+        if ( _bOverheated == SW_TRUE && _heat <= WeaponCatalogInternal::kOverheatResumeHeat )
             _bOverheated = SW_FALSE;
 
         if ( _reload.update( frameTime ) )
@@ -384,7 +384,7 @@ namespace sw
         {
             const float32 side   = ( _recoilIndex % 2 ) == 0 ? 1.0f : -1.0f;
             outShot._recoilPitch = _def._recoilPitch;
-            outShot._recoilYaw   = _def._recoilPitch * ( WeaponInternal::kDefaultYawRatio * side );
+            outShot._recoilYaw   = _def._recoilPitch * ( WeaponCatalogInternal::kDefaultYawRatio * side );
         }
         else
         {
@@ -404,7 +404,7 @@ namespace sw
         {
             Ray ray;
             ray._origin    = aim._origin;
-            ray._direction = WeaponInternal::applySpread( aim._direction, coneHalfAngle, _random );
+            ray._direction = WeaponCatalogInternal::applySpread( aim._direction, coneHalfAngle, _random );
             outShot._listRay.push_back( ray );
         }
         _currentSpread = MathUtil::min( _def._maxSpread, getCurrentSpread() + _def._spreadPerShot ).radians();

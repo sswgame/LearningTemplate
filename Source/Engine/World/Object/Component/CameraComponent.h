@@ -8,9 +8,9 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/Radians.h"
 
-#include "Engine/Rendering/Graphics/View/CameraDepthOfFieldValues.h"
 #include "Engine/Rendering/Graphics/View/CameraFieldOfView.h"
-#include "Engine/Rendering/Graphics/View/PostProcessValues.h"
+#include "Engine/Rendering/Graphics/View/DepthOfFieldSettings.h"
+#include "Engine/Rendering/Graphics/View/PostProcessSettings.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -126,7 +126,7 @@ namespace sw
 
         /**
          * @brief 그 이름의 오브젝트에 카메라가 있게 하고(없으면 오브젝트와 컴포넌트를 만듭니다) 역할, 위치, 시선, 기본 렌즈를 맞춥니다.
-         * @details 엔진의 기본 게임 카메라(`Scene::pickActiveGameCamera`)와 도구의 뷰포트 카메라가 함께 쓴다(기본 렌즈 값
+         * @details 엔진의 기본 게임 카메라(`Scene::resolveActiveGameCamera`)와 도구의 뷰포트 카메라가 함께 쓴다(기본 렌즈 값
          *          `kDefaultFOVY`, `kDefaultNearZ`, `kDefaultFarZ` 를 리터럴로 다시 적지 않게 하려는 것이다).
          * @return 매니저가 없거나 만들 수 없으면(틱 중에는 `addComponent` 가 지연된다) nullptr 입니다.
          */
@@ -140,7 +140,7 @@ namespace sw
          * @details 카메라 자리는 시뮬레이션 상태(폰 · 이동 컴포넌트)에서 매 프레임 다시 내는 연출이다. 리플레이의 자유 시점 · 사진 모드처럼 시뮬레이션을 건드리지 않고
          *          카메라만 바꾸는 일이 기록과의 갈라짐으로 잡히지 않게 한다(언리얼 데모 재생의 관전 카메라도 재생 상태 밖이다).
          */
-        void foldStateHash( Hasher& inoutBuilder ) const override;
+        void hashCombineState( Hasher& inoutBuilder ) const override;
 
         /** @brief 카메라 역할을 설정합니다. */
         void setRole( CameraRole role );
@@ -222,14 +222,14 @@ namespace sw
         void setRenderOutput( const CameraRenderOutput& output );
 
         /** @brief 이 카메라의 후처리 값(노출 · 블룸 배율 · 비네트 · 채도 · 대비 · 레터박스)입니다. 렌더 뷰가 이 값을 렌더러로 나릅니다. */
-        const PostProcessValues& getPostProcess() const { return _postProcess; }
+        const PostProcessSettings& getPostProcess() const { return _postProcess; }
         /** @brief 후처리 값을 바꿉니다. 카메라 프리셋 · 블렌드를 쓰는 게임은 포즈가 매 프레임 씁니다(`CameraPose::applyToCamera`). */
-        void setPostProcess( const PostProcessValues& values ) { _postProcess = values; }
+        void setPostProcess( const PostProcessSettings& values ) { _postProcess = values; }
 
         /** @brief 이 카메라의 피사계 심도 렌즈 값(초점 거리 · 조리개)입니다. 렌더 뷰가 이 값을 렌더러로 나릅니다. */
-        const CameraDepthOfFieldValues& getDepthOfField() const { return _depthOfField; }
+        const DepthOfFieldSettings& getDepthOfField() const { return _depthOfField; }
         /** @brief 피사계 심도 렌즈 값을 바꿉니다. 카메라 프리셋 · 블렌드를 쓰는 게임은 포즈가 매 프레임 씁니다(`CameraPose::applyLensToCamera`). */
-        void setDepthOfField( const CameraDepthOfFieldValues& values ) { _depthOfField = values; }
+        void setDepthOfField( const DepthOfFieldSettings& values ) { _depthOfField = values; }
         /**
          * @brief 카메라 가림 구멍입니다(xy 원 중심 — 뷰 UV, 왼쪽 위 원점, z 반지름 · w 가장자리 폭 — 화면 높이 비율). 반지름 0 이면 없습니다. 저장하지 않습니다.
          * @details 카메라 디렉터의 `<Occlusion mode="Hole">` 이 대상의 화면 자리를 포즈(`CameraPose::_occlusionHole`)에 실어 프레임마다 쓰고, 렌더 뷰가 엔진 상수 `g_CameraOcclusionHole` 로 나른다.
@@ -293,9 +293,9 @@ namespace sw
         PROPERTY( Category = "Output", DisplayName = "Render Output", Tooltip = "Render texture / screen rectangle, update rate and feature switches" )
         CameraRenderOutput _renderOutput{};
         PROPERTY( Category = "Post Process", DisplayName = "Post Process", Tooltip = "Per-camera exposure, bloom, vignette, saturation, contrast and letterbox" )
-        PostProcessValues _postProcess{};
+        PostProcessSettings _postProcess{};
         PROPERTY( Category = "Lens", DisplayName = "Depth Of Field", Tooltip = "Focus distance and aperture read by depth of field" )
-        CameraDepthOfFieldValues _depthOfField{};
+        DepthOfFieldSettings _depthOfField{};
         PROPERTY( Category = "Lens", DisplayName = "Lens Shift", Tooltip = "Projection centre shift as a fraction of the screen; +x moves the view right, +y up" )
         float2 _lensShift{ 0.0f, 0.0f };
         PROPERTY( Transient )

@@ -36,17 +36,17 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/Client/Cook/ShaderCookRequestCollector.h"
-#include "Dev/Tools/Material/MaterialGraphGeneratedPaths.h"
+#include "Dev/Tools/Material/MaterialGraphCooker.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
-#include "Engine/Base/PathRemoval.h"
+#include "Engine/Base/PathRemovalKind.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
-#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingValidatorIssue.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingValidator.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderBackendRunResult.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
@@ -197,7 +197,7 @@ namespace sw
                     if ( reflected.has_value() )
                     {
                         // 쿠킹된 바이너리를 계약과 대조한다. 셰이더 헤더와 백엔드 상수가 한쪽만 바뀌면 여기서 이름과 숫자로 드러난다.
-                        entry._violationCount = ShaderBindingValidatorIssue::validate( *reflected, format, source.str(), binaryPath ) + countGroupSizeOverFloor( *reflected, binaryPath );
+                        entry._violationCount = ShaderBindingValidator::validate( *reflected, format, source.str(), binaryPath ) + countGroupSizeOverFloor( *reflected, binaryPath );
                         // 모든 목표 장치가 주는 groupshared 만 쓴다. 넘는 셰이더는 모바일 · 웹에서 PSO 가 서지 않으므로 굽기에서 막는다(장치 고르기도 같은 값을 요구한다).
                         if ( reflected->_groupSharedBytes > RHIDeviceLimits::kMinComputeSharedMemoryBytes )
                         {
@@ -223,7 +223,7 @@ namespace sw
             /**
              * @brief 쿠킹 한 번의 묶음 컴파일 결과를 사슬마다 작업 결과로 바꿉니다(`ShaderCompiler::compileBatch` 의 변환 — 워커에서 동시에 불린다). 컴파일 요청 하나가 사슬(같은 바이너리 파일을 만드는 작업의 묶음) 하나라 두 스레드가 한 파일을 쓰지 않습니다.
              *        반환값은 compileBatch 가 사슬 칸에 둔다 — 이 형식은 결과 칸을 쥐지 않는다.
-             * @details `ContentHash` · `ShaderCooker::writeBinary` · `ShaderReflectionData::reflect` · `ShaderBindingValidatorIssue::validate` 가 스레드 안전해야 하고,
+             * @details `ContentHash` · `ShaderCooker::writeBinary` · `ShaderReflectionData::reflect` · `ShaderBindingValidator::validate` 가 스레드 안전해야 하고,
              *          그 확인은 각 함수의 주석에 있다.
              */
             struct BatchReceiver
@@ -281,7 +281,7 @@ namespace sw
                 }
                 // 옛 바이너리는 수천 개일 수 있어 한꺼번에 병렬로 지운다
                 vector<uint8> listRemoved;
-                ioRemovedCount += engine::removePaths( listStale, engine::PathRemoval::File, listRemoved );
+                ioRemovedCount += engine::removePaths( listStale, engine::PathRemovalKind::File, listRemoved );
                 bool bAllRemoved = true;
                 for ( size_t index = 0; index < listStale.size(); ++index )
                 {
@@ -609,7 +609,7 @@ namespace sw
                 // 생성된 셰이더 소스(머티리얼 그래프)를 먼저 맞춘다 — 그 뒤로는 손으로 쓴 셰이더 · 머티리얼과 같은 입력이다(컴파일 기록이 내용 해시로 추적한다).
                 // 쿠커와 컴파일러가 모두 DevTools 라 직접 부른다(생성기가 하나뿐이다 — 언리얼 쿠커도 머티리얼 번역기를 직접 부른다).
                 uint32 generatedCount = 0;
-                if ( MaterialGraphGeneratedPaths::refreshAll( engine::getSubsystem<AssetPaths>(), rootDir, WriteMode::Apply, &generatedCount ) == false )
+                if ( MaterialGraphCooker::cookAll( engine::getSubsystem<AssetPaths>(), rootDir, WriteMode::Apply, &generatedCount ) == false )
                     return false; // 낡은 생성물을 쿠킹하지 않는다
 
                 // 렌더 파이프라인 에셋과 엔진 데이터로 요청을 한꺼번에 모은다
@@ -645,7 +645,7 @@ namespace sw
                 {
                     const optional<DiskPath> shadersFolder = resolver->findDomainShadersFolder( domain );
                     if ( shadersFolder.has_value() )
-                        (void)resolver->getIncludeResolver().findShadowedHeaders( *shadersFolder, outListProblem );
+                        (void)resolver->getIncludeResolver().validateNoShadowedHeaders( *shadersFolder, outListProblem );
                 }
                 const ShaderEnginePolicy enginePolicy = ShaderEnginePolicy::capture();
                 for ( const RHIBackend targetFormat : listTargetFormat )
@@ -902,7 +902,7 @@ namespace sw
         vector<RHIBackend> listFormat;
         for ( const RHIBackend format : EnumRange<RHIBackend>{} )
         {
-            if ( ShaderBackendCall::makeCommandLineArguments( ShaderStage::Vertex, format ).empty() == false )
+            if ( ShaderBackendParams::makeCommandLineArguments( ShaderStage::Vertex, format ).empty() == false )
                 listFormat.push_back( format );
         }
         writer.key( ShaderPlanKey::kFormats );
@@ -915,7 +915,7 @@ namespace sw
             {
                 writer.key( ShaderStageInfo::find( stage )._pTag );
                 writer.beginArray();
-                for ( const string& argument : ShaderBackendCall::makeCommandLineArguments( stage, format ) )
+                for ( const string& argument : ShaderBackendParams::makeCommandLineArguments( stage, format ) )
                 {
                     writer.valueString( argument );
                 }
@@ -941,7 +941,7 @@ namespace sw
         writer.valueString( ShaderStageInfo::find( ShaderStage::Pixel )._pTag );
         writer.key( ShaderPlanKey::kTint );
         writer.beginArray();
-        for ( const string& argument : ShaderBackendCall::makeTintArguments() )
+        for ( const string& argument : ShaderBackendParams::makeTintArguments() )
         {
             writer.valueString( argument );
         }

@@ -36,12 +36,12 @@ namespace sw
         _clearedMask = 0;
     }
 
-    BossRaidEntry BossRaidProgress::getEntry( const BossRaidCatalog& catalog, int32 gateIndex ) const
+    BossRaidEntryResult BossRaidProgress::getEntry( const BossRaidCatalog& catalog, int32 gateIndex ) const
     {
         if ( _itemLevel < catalog.getGates()[static_cast<size_t>( gateIndex )]._requiredItemLevel )
-            return BossRaidEntry::ItemLevelTooLow;
+            return BossRaidEntryResult::ItemLevelTooLow;
         const bool bPreviousMissing = gateIndex > 0 && isCleared( gateIndex - 1 ) == false;
-        return bPreviousMissing ? BossRaidEntry::PreviousGateNotCleared : BossRaidEntry::Open;
+        return bPreviousMissing ? BossRaidEntryResult::PreviousGateNotCleared : BossRaidEntryResult::Open;
     }
 
     bool BossRaidProgress::settleClear( const BossRaidCatalog& catalog, int32 gateIndex )
@@ -66,7 +66,7 @@ namespace sw
         io.reflected( *this );
         // 파일은 바깥 입력이다.
         const bool bNonNegative = 0 <= _week && 0 <= _itemLevel && 0 <= _gold;
-        (void)io.check( bNonNegative );
+        (void)io.validate( bNonNegative );
         io.end();
     }
 } // namespace sw

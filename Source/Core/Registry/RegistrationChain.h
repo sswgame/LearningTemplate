@@ -17,7 +17,7 @@
 
 namespace sw
 {
-    /** @brief 한 빌드에 하나만 올라야 하는 등록자(@p pKinds 는 복수형 이름, 예: "audio device backends")가 둘 올랐다고 두 이름과 함께 적고 멈춥니다(`RegistrationChain::getSingle`). */
+    /** @brief 한 빌드에 하나만 올라야 하는 등록자(@p pKinds 는 복수형 이름, 예: "audio device backends")가 둘 올랐다고 두 이름과 함께 적고 멈춥니다(`RegistrationChain::findSingle`). */
     [[noreturn]] SW_API void reportDuplicateRegistrar( const utf8* pKinds, const utf8* pFirstName, const utf8* pSecondName );
 
     /**
@@ -52,7 +52,7 @@ namespace sw
          * @brief 한 빌드에 하나만 올라야 하는 사슬(플랫폼 백엔드 · 브리지)의 유일한 등록자입니다. 없으면 nullptr 이고(없음을 어떻게 다룰지는 부른 쪽), 둘 이상이면 멈춥니다.
          * @details @p T 는 `_pName` · `_pNext` 를 든 등록자다. @p pKinds 는 멈춤 글에 들어가는 복수형 이름이다.
          */
-        T* getSingle( const utf8* pKinds ) const
+        T* findSingle( const utf8* pKinds ) const
         {
             if ( _pHead != nullptr && _pHead->_pNext != nullptr )
                 reportDuplicateRegistrar( pKinds, _pHead->_pName, _pHead->_pNext->_pName );

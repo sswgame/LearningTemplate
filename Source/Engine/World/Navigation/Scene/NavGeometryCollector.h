@@ -24,7 +24,7 @@ namespace sw
 
     /** @brief 기하 모으기가 아직 읽는 중인 메시를 어떻게 하는가입니다(`NavGeometryCollector::collectGeometry`). */
     ENUM()
-    enum class NavMeshArrival : uint8
+    enum class NavPendingMeshPolicy : uint8
     {
         Wait = 0, ///< 그 자리에서 읽는다 — 결과를 곧바로 쓰는 쿠킹 · 도구(`SceneNavigationSubsystem::ensureNavMesh` · `flushTileBakes`)
         Defer,    ///< 기다리지 않고 센다 — 부르는 쪽이 다음 갱신에 다시 모은다(런타임 갱신, 게임 스레드가 디스크를 기다리지 않는다)
@@ -42,7 +42,7 @@ namespace sw
          * @return `Defer` 에서 아직 읽는 중이라 넣지 못한 메시 수입니다. 0 이 아니면 기하가 덜 모였으므로 부르는 쪽이 쓰지 않고 다음 갱신에 다시 모은다. `Wait` 는 늘 0 입니다.
          */
         [[nodiscard]] static uint32 collectGeometry( const SceneIterationKey& key, GameObjectManager& manager, const NavMeshSurfaceComponent* pSurface, const NavMeshSettings& settings,
-                                                     const vector<INavGeometrySource*>& listSource, NavMeshArrival arrival, NavMeshGeometry& outGeometry );
+                                                     const vector<INavGeometrySource*>& listSource, NavPendingMeshPolicy arrival, NavMeshGeometry& outGeometry );
         /** @brief 베이크 경계 — 표면의 상자(있으면)와 기하 경계의 겹침입니다. */
         static AABB computeBakeBounds( const NavMeshSurfaceComponent* pSurface, const NavMeshGeometry& geometry );
         /** @brief 기하 경계를 표면 상자로 자릅니다. 둘이 겹치지 않으면 표면 상자입니다. */

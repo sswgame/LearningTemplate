@@ -52,7 +52,7 @@ namespace sw
 
     RigSpringSettings RigJiggleNode::makeSettings( const RigJiggleGroupParams& group, float32 motionScale )
     {
-        const float32     looseness = ( 1.0f - MathUtil::saturate( group._stiffness ) ) * MathUtil::clamp( motionScale, 0.0f, RigBodyInput::kMaxMotionScale );
+        const float32     looseness = ( 1.0f - MathUtil::saturate( group._stiffness ) ) * MathUtil::clamp( motionScale, 0.0f, RigCharacterInput::kMaxMotionScale );
         RigSpringSettings settings;
         settings._stiffness      = MathUtil::saturate( 1.0f - looseness );
         settings._damping        = group._damping;
@@ -64,7 +64,7 @@ namespace sw
 
     void RigJiggleNode::evaluate( RigEvaluateContext& context )
     {
-        const RigBodyInput&         input  = context._pInstance->getBodyInput();
+        const RigCharacterInput&    input  = context._pInstance->getBodyInput();
         const RigJiggleGroupParams* pGroup = input.findJiggleGroup( _group );
         if ( pGroup == nullptr )
             return; // 묶음이 없는 것은 `validateGroups` 가 오류로 알렸다 — 프레임마다 다시 남기지 않는다

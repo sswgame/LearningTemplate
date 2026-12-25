@@ -75,9 +75,9 @@ namespace
     {
         bool _bDone{ false };
 
-        static MaterialCompletionWatch::PollResult poll( void* pOwner )
+        static MaterialPendingLoadTracker::PollResult poll( void* pOwner )
         {
-            return static_cast<const CompletionTestOwner*>( pOwner )->_bDone ? MaterialCompletionWatch::PollResult::Complete : MaterialCompletionWatch::PollResult::Pending;
+            return static_cast<const CompletionTestOwner*>( pOwner )->_bDone ? MaterialPendingLoadTracker::PollResult::Complete : MaterialPendingLoadTracker::PollResult::Pending;
         }
     };
 } // namespace
@@ -90,13 +90,13 @@ namespace
 SW_TEST_CASE( MaterialChangeLogTest, CompletedLoadRecordsItsOwnerOnce )
 {
     MaterialChangeLog       log;
-    MaterialCompletionWatch watch;
+    MaterialPendingLoadTracker watch;
     CompletionTestOwner     owner;
     CompletionTestOwner     other;
-    watch.watch( &owner, &CompletionTestOwner::poll );
-    watch.watch( &owner, &CompletionTestOwner::poll ); // 같은 주인은 한 번만 지켜본다
-    watch.watch( &other, &CompletionTestOwner::poll );
-    SW_EXPECT_EQUAL( 2u, watch.getWatchCount() );
+    watch.track( &owner, &CompletionTestOwner::poll );
+    watch.track( &owner, &CompletionTestOwner::poll ); // 같은 주인은 한 번만 지켜본다
+    watch.track( &other, &CompletionTestOwner::poll );
+    SW_EXPECT_EQUAL( 2u, watch.getTrackedCount() );
 
     const uint64 start = log.getGeneration();
     SW_EXPECT_EQUAL( 0u, watch.pollAll( log ) );
@@ -108,15 +108,15 @@ SW_TEST_CASE( MaterialChangeLogTest, CompletedLoadRecordsItsOwnerOnce )
     SW_REQUIRE_TRUE( log.collectChangedOwners( start, log.getGeneration(), listOwner ) );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listOwner.size() );
     SW_EXPECT_TRUE( listOwner[0] == static_cast<const void*>( &owner ) );
-    SW_EXPECT_EQUAL( 1u, watch.getWatchCount() );
+    SW_EXPECT_EQUAL( 1u, watch.getTrackedCount() );
 
     // 끝난 주인은 다시 적지 않고, 사라지는 주인(소멸자)은 끝나기 전에 빠진다.
     const uint64 afterComplete = log.getGeneration();
-    watch.unwatch( &other );
+    watch.untrack( &other );
     other._bDone = true;
     SW_EXPECT_EQUAL( 0u, watch.pollAll( log ) );
     SW_EXPECT_EQUAL( afterComplete, log.getGeneration() );
-    SW_EXPECT_EQUAL( 0u, watch.getWatchCount() );
+    SW_EXPECT_EQUAL( 0u, watch.getTrackedCount() );
 }
 
 namespace
@@ -124,16 +124,16 @@ namespace
     /** @brief 묻는 중에 지켜보기 자신을 부르는 주인입니다. 콜백이 잠금 안에서 돌면 같은 스레드가 그 잠금을 다시 잡아 멈춘다. */
     struct NestedWatchOwner
     {
-        MaterialCompletionWatch* _pWatch{ nullptr };
+        MaterialPendingLoadTracker* _pWatch{ nullptr };
         CompletionTestOwner*     _pLateOwner{ nullptr };
         uint32                   _seenWatchCount{ 0 };
 
-        static MaterialCompletionWatch::PollResult poll( void* pOwner )
+        static MaterialPendingLoadTracker::PollResult poll( void* pOwner )
         {
             NestedWatchOwner* const pSelf = static_cast<NestedWatchOwner*>( pOwner );
-            pSelf->_seenWatchCount                = pSelf->_pWatch->getWatchCount();
-            pSelf->_pWatch->watch( pSelf->_pLateOwner, &CompletionTestOwner::poll );
-            return MaterialCompletionWatch::PollResult::Complete;
+            pSelf->_seenWatchCount                = pSelf->_pWatch->getTrackedCount();
+            pSelf->_pWatch->track( pSelf->_pLateOwner, &CompletionTestOwner::poll );
+            return MaterialPendingLoadTracker::PollResult::Complete;
         }
     };
 } // namespace
@@ -144,18 +144,18 @@ namespace
 SW_TEST_CASE( MaterialChangeLogTest, PollCallbackRunsOutsideTheWatchLock )
 {
     MaterialChangeLog        log;
-    MaterialCompletionWatch  watch;
+    MaterialPendingLoadTracker  watch;
     CompletionTestOwner      lateOwner;
     NestedWatchOwner owner{ &watch, &lateOwner, 0u };
-    watch.watch( &owner, &NestedWatchOwner::poll );
+    watch.track( &owner, &NestedWatchOwner::poll );
 
     SW_EXPECT_EQUAL( 1u, watch.pollAll( log ) );
     SW_EXPECT_EQUAL( 1u, owner._seenWatchCount );
-    SW_EXPECT_EQUAL( 1u, watch.getWatchCount() ); // 콜백이 더한 주인만 남는다
+    SW_EXPECT_EQUAL( 1u, watch.getTrackedCount() ); // 콜백이 더한 주인만 남는다
 
     lateOwner._bDone = true;
     SW_EXPECT_EQUAL( 1u, watch.pollAll( log ) );
-    SW_EXPECT_EQUAL( 0u, watch.getWatchCount() );
+    SW_EXPECT_EQUAL( 0u, watch.getTrackedCount() );
 }
 
 SW_TEST_FILE_END()

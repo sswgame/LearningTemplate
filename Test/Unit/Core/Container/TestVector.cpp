@@ -113,17 +113,17 @@ SW_TEST_CASE( VectorTest, ValueLifetimeAndMutation )
 {
     const int32 liveCountBefore = TrackedValue::s_liveCount; // 정적 칸 — 앞 케이스가 남긴 값에 기대지 않고 이 케이스의 몫만 본다
     {
-        sw::vector<TrackedValue> listValues{};
-        listValues.emplace_back( 10 );
-        listValues.emplace_back( 30 );
-        listValues.insert( listValues.begin() + 1, TrackedValue{ 20 } );
-        listValues.erase( listValues.begin() );
+        sw::vector<TrackedValue> listValue{};
+        listValue.emplace_back( 10 );
+        listValue.emplace_back( 30 );
+        listValue.insert( listValue.begin() + 1, TrackedValue{ 20 } );
+        listValue.erase( listValue.begin() );
 
-        sw::vector<TrackedValue> copiedValues{ listValues };
-        sw::vector<TrackedValue> movedValues{ std::move( copiedValues ) };
-        SW_EXPECT_EQUAL( 2u, movedValues.size() );
-        SW_EXPECT_EQUAL( 20, movedValues[0]._value );
-        SW_EXPECT_EQUAL( 30, movedValues[1]._value );
+        sw::vector<TrackedValue> listCopiedValue{ listValue };
+        sw::vector<TrackedValue> listMovedValue{ std::move( listCopiedValue ) };
+        SW_EXPECT_EQUAL( 2u, listMovedValue.size() );
+        SW_EXPECT_EQUAL( 20, listMovedValue[0]._value );
+        SW_EXPECT_EQUAL( 30, listMovedValue[1]._value );
     }
 
     SW_EXPECT_EQUAL( liveCountBefore, TrackedValue::s_liveCount );
@@ -529,32 +529,32 @@ SW_TEST_CASE( VectorTest, InlineStorageMoveKeepsElements )
  */
 SW_TEST_CASE( VectorTest, CopyAssignReusesElementStorage )
 {
-    sw::vector<sw::string> source;
-    source.emplace_back( "first-value-long-enough-to-leave-sso-behind" );
-    source.emplace_back( "second-value-long-enough-to-leave-sso-behind" );
+    sw::vector<sw::string> listSource;
+    listSource.emplace_back( "first-value-long-enough-to-leave-sso-behind" );
+    listSource.emplace_back( "second-value-long-enough-to-leave-sso-behind" );
 
-    sw::vector<sw::string> target;
-    target.emplace_back( "0123456789012345678901234567890123456789-old" ); // 소스보다 긴 버퍼
-    target.emplace_back( "0123456789012345678901234567890123456789-old" );
-    target.emplace_back( "third-that-goes-away" );
-    const utf8* pFirstBufferBefore = target[0].data();
+    sw::vector<sw::string> listTarget;
+    listTarget.emplace_back( "0123456789012345678901234567890123456789-old" ); // 소스보다 긴 버퍼
+    listTarget.emplace_back( "0123456789012345678901234567890123456789-old" );
+    listTarget.emplace_back( "third-that-goes-away" );
+    const utf8* pFirstBufferBefore = listTarget[0].data();
 
-    target = source;
-    SW_EXPECT_EQUAL( size_t( 2 ), target.size() );
-    SW_EXPECT_TRUE( target[0] == source[0] );
-    SW_EXPECT_TRUE( target[1] == source[1] );
+    listTarget = listSource;
+    SW_EXPECT_EQUAL( size_t( 2 ), listTarget.size() );
+    SW_EXPECT_TRUE( listTarget[0] == listSource[0] );
+    SW_EXPECT_TRUE( listTarget[1] == listSource[1] );
     // 대입이면 첫 원소의 버퍼가 그대로다 — 새로 만들었다면 주소가 바뀐다.
-    SW_EXPECT_TRUE_MSG( target[0].data() == pFirstBufferBefore, "복사 대입이 원소를 새로 만들었다 — 안의 힙 용량이 버려진다" );
+    SW_EXPECT_TRUE_MSG( listTarget[0].data() == pFirstBufferBefore, "복사 대입이 원소를 새로 만들었다 — 안의 힙 용량이 버려진다" );
 
     // 용량이 모자라면 늘린다.
-    sw::vector<sw::string> bigger;
+    sw::vector<sw::string> listBigger;
     for ( uint32 index = 0; index < 8; ++index )
     {
-        bigger.emplace_back( "value-long-enough-to-leave-sso-behind" );
+        listBigger.emplace_back( "value-long-enough-to-leave-sso-behind" );
     }
-    target = bigger;
-    SW_EXPECT_EQUAL( size_t( 8 ), target.size() );
-    SW_EXPECT_TRUE( target[7] == bigger[7] );
+    listTarget = listBigger;
+    SW_EXPECT_EQUAL( size_t( 8 ), listTarget.size() );
+    SW_EXPECT_TRUE( listTarget[7] == listBigger[7] );
 }
 
 /**

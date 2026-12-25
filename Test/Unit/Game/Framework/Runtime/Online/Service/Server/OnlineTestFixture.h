@@ -38,14 +38,14 @@
 namespace sw::test
 {
     /** @brief 메서드가 없는 테스트 키트의 메서드 이름입니다. 열거자가 없으므로 등록 항목이 리플렉션에서 이름을 찾지 않습니다(`OnlineProtocolEntry::computeMethodHash`). */
-    enum class TestNoMethodName : uint8
+    enum class TestNoMethodID : uint8
     {
         Count,
     };
 
     /** @brief @p RangeBase 영역의 빈 메서드 표입니다. */
     template <uint16 RangeBase>
-    struct TestEmptyMethodTable : OnlineMethodTable<TestNoMethodName, RangeBase, OnlineNoPushName>
+    struct TestEmptyMethodTable : OnlineMethodTable<TestNoMethodID, RangeBase, OnlineNoPushID>
     {
     };
 

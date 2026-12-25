@@ -16,7 +16,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/PrefabViewPool.h"
 #include "Game/Framework/Client/View/RunHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Action/Survivors/Component/SurvivorsGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -62,8 +62,8 @@ namespace sw
         void showRun( GameObjectManager& manager, const SurvivorsGameModeComponent& director );
         void showSwarm( const SurvivorsGameModeComponent& director );
         void updateHUD( const SurvivorsGameModeComponent& director );
-        /** @brief 같은 오브젝트의 인스턴스 메시 @p name 에 @p listInstance 를 @p capacity 개로 채워 냅니다. */
-        void writeInstances( const utf8* name, vector<InstancedMeshTransform>& listInstance, int32 capacity );
+        /** @brief 같은 오브젝트의 인스턴스 메시 @p pName 에 @p listInstance 를 @p capacity 개로 채워 냅니다. */
+        void writeInstances( const utf8* pName, vector<InstancedMeshTransform>& listInstance, int32 capacity );
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action: moves the player, or steps the picked slot while choosing" )
@@ -86,9 +86,9 @@ namespace sw
         SRGBColor _pickedColor{};
 
         PROPERTY( Transient )
-        PrefabViewBatch _playerViews;
+        PrefabViewPool _playerViews;
         PROPERTY( Transient )
-        PrefabViewBatch _choiceViews;
+        PrefabViewPool _choiceViews;
         PROPERTY( Transient )
         unique_ptr<RunHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
         PROPERTY( Transient, ReadOnly, Watch = "Survivors.SelectedSlot", Tooltip = "Picked slot (0 = leftmost)" )
@@ -210,9 +210,9 @@ namespace sw
         writeInstances( "Gems", listGem, director.getMaxEnemyCount() );
     }
 
-    void SurvivorsViewComponent::writeInstances( const utf8* name, vector<InstancedMeshTransform>& listInstance, int32 capacity )
+    void SurvivorsViewComponent::writeInstances( const utf8* pName, vector<InstancedMeshTransform>& listInstance, int32 capacity )
     {
-        InstancedMeshComponent* pMesh = getOwner().findComponentByName<InstancedMeshComponent>( hashed_string( name ) );
+        InstancedMeshComponent* pMesh = getOwner().findComponentByName<InstancedMeshComponent>( hashed_string( pName ) );
         if ( pMesh == nullptr )
             return;
         // 수가 바뀌면 `moveInstances` 가 배치를 다시 짓는다 — 늘 같은 수를 내고 남는 칸은 크기 0 으로 숨긴다.

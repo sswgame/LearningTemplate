@@ -158,7 +158,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRoundTripKeepsHealthAboveDefaultMax )
     rig.addEffect( "GE_ManaBuff", EffectDurationPolicy::Infinite, Duration::zero(), Duration::zero(), CombatAttributes::maxMana(), 100.0f, TagID{} );
     SW_REQUIRE_TRUE( rig._pSource->setAttributeBaseValue( CombatAttributes::maxHealth(), 200.0f ) ); // 레벨 업으로 오른 base
     SW_REQUIRE_TRUE( rig._pSource->setAttributeBaseValue( CombatAttributes::health(), 180.0f ) );
-    SW_REQUIRE_TRUE( rig._pSource->applyGameplayEffectToSelf( hashed_string( "GE_ManaBuff" ) ).isValid() ); // 버프로 오른 최대치
+    SW_REQUIRE_TRUE( rig._pSource->applyEffectToSelf( hashed_string( "GE_ManaBuff" ) ).isValid() ); // 버프로 오른 최대치
     SW_REQUIRE_TRUE( rig._pSource->setAttributeBaseValue( CombatAttributes::mana(), 170.0f ) );
 
     SW_REQUIRE_TRUE( rig.roundTrip() );
@@ -179,8 +179,8 @@ SW_TEST_CASE( AbilitySystemTest, SaveRoundTripKeepsCooldownAndDot )
     const TagID looseTag    = "Test.Loose"_tag;
     rig.addEffect( "GE_Cooldown", EffectDurationPolicy::HasDuration, Duration::fromSeconds( 10.0f ), Duration::zero(), hashed_string{}, 0.0f, cooldownTag );
     rig.addEffect( "GE_Burn", EffectDurationPolicy::HasDuration, Duration::fromSeconds( 6.0f ), Duration::fromSeconds( 1.0f ), CombatAttributes::health(), -5.0f, TagID{} );
-    SW_REQUIRE_TRUE( rig._pSource->applyGameplayEffectToSelf( hashed_string( "GE_Cooldown" ) ).isValid() );
-    SW_REQUIRE_TRUE( rig._pSource->applyGameplayEffectToSelf( hashed_string( "GE_Burn" ) ).isValid() );
+    SW_REQUIRE_TRUE( rig._pSource->applyEffectToSelf( hashed_string( "GE_Cooldown" ) ).isValid() );
+    SW_REQUIRE_TRUE( rig._pSource->applyEffectToSelf( hashed_string( "GE_Burn" ) ).isValid() );
     rig._pSource->getOwnedTagCounts().updateCount( looseTag, 1 );
     rig._pSource->advanceTime( GameSeconds{ 3.0f } ); // 화상이 1 · 2 · 3 초에 5 씩
     SW_REQUIRE_TRUE( Rig::base( *rig._pSource, CombatAttributes::health() ) == 85.0f );
@@ -323,7 +323,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveDropsEffectsOfTransientOwners )
     AbilityEffectSpec spec = rig._pSource->makeOutgoingSpecByID( hashed_string( "GE_ChannelLock" ) );
     SW_REQUIRE_TRUE( spec.isValid() );
     spec._context._bTransientOwner = SW_TRUE;
-    SW_REQUIRE_TRUE( rig._pSource->applyGameplayEffectSpecToSelf( spec ).isValid() );
+    SW_REQUIRE_TRUE( rig._pSource->applyEffectSpecToSelf( spec ).isValid() );
     SW_EXPECT_EQUAL( 1, rig._pSource->getOwnedTagCounts().getCount( lockTag ) );
 
     SW_REQUIRE_TRUE( rig.roundTrip() );
@@ -342,8 +342,8 @@ SW_TEST_CASE( AbilitySystemTest, ApplyEffectActionHoldsOneInfiniteEffectPerSourc
     {
         const ActionSource source{ hashed_string( pSourceName ), GameObjectHandle{} };
         ActionContext      context;
-        context._world.set<ActionTargetSlot>( &rig._pTarget->getOwner() );
-        context._world.set<ActionSourceSlot>( &source );
+        context._world.set<ActionTargetContextKey>( &rig._pTarget->getOwner() );
+        context._world.set<ActionSourceContextKey>( &source );
         (void)call.invoke( context );
     };
     applyFrom( "volume:Swamp" );
@@ -358,7 +358,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRejectsTruncatedOrUnknownStateWithoutChange
     Rig rig;
     rig.addEffect( "GE_Cooldown", EffectDurationPolicy::HasDuration, Duration::fromSeconds( 10.0f ), Duration::zero(), hashed_string{}, 0.0f, "Cooldown.Fire"_tag );
     SW_REQUIRE_TRUE( rig._pSource->setAttributeBaseValue( CombatAttributes::health(), 40.0f ) );
-    SW_REQUIRE_TRUE( rig._pSource->applyGameplayEffectToSelf( hashed_string( "GE_Cooldown" ) ).isValid() );
+    SW_REQUIRE_TRUE( rig._pSource->applyEffectToSelf( hashed_string( "GE_Cooldown" ) ).isValid() );
     Archive written;
     StateIO::writeObject( *rig._pSource, written );
 
@@ -383,7 +383,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRejectsEffectTimersOutsideTheDefinition )
 {
     Rig rig;
     rig.addEffect( "GE_Burn", EffectDurationPolicy::HasDuration, Duration::fromSeconds( 6.0f ), Duration::fromSeconds( 1.0f ), CombatAttributes::health(), -5.0f, TagID{} );
-    SW_REQUIRE_TRUE( rig._pSource->applyGameplayEffectToSelf( hashed_string( "GE_Burn" ) ).isValid() );
+    SW_REQUIRE_TRUE( rig._pSource->applyEffectToSelf( hashed_string( "GE_Burn" ) ).isValid() );
     rig._pSource->advanceTime( GameSeconds{ 0.25f } ); // 주기 타이머 0.75
     Archive written;
     StateIO::writeObject( *rig._pSource, written );
@@ -415,7 +415,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRejectsStackCountOverTheDefinition )
     ActiveEffectHandle handle;
     for ( int32 apply = 0; apply < 3; ++apply )
     {
-        handle = rig._pSource->applyGameplayEffectToSelf( hashed_string( "GE_Poison" ) );
+        handle = rig._pSource->applyEffectToSelf( hashed_string( "GE_Poison" ) );
     }
     SW_REQUIRE_EQUAL( 3, rig._pSource->getActiveEffectStackCount( handle ) );
     Archive written;

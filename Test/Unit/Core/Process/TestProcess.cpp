@@ -74,18 +74,18 @@ SW_TEST_CASE( ProcessTest, ExecuteHelper )
     #error "Unsupported platform"
 #endif
 
-    sw::vector<sw::string>    listLines;
+    sw::vector<sw::string>    listLine;
     const sw::expected<int32> exitCode = sw::Process::execute(
         cmd,
         {},
-        SW_DELEGATE_LAMBDA( sw::ProcessOutputDelegate, [&listLines]( sw::string_view line )
+        SW_DELEGATE_LAMBDA( sw::ProcessOutputDelegate, [&listLine]( sw::string_view line )
     {
-        listLines.push_back( sw::string( line ) );
+        listLine.push_back( sw::string( line ) );
     } ) );
 
     SW_REQUIRE_TRUE( exitCode.has_value() );
     SW_EXPECT_EQUAL( 0, *exitCode );
-    SW_EXPECT_TRUE( listLines.size() >= 2 );
+    SW_EXPECT_TRUE( listLine.size() >= 2 );
 }
 
 /**

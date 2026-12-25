@@ -26,7 +26,7 @@ namespace sw
         struct SurfaceReactionSubsystemInternal
         {
             /** @brief 셰이프가 재질 이름을 적지 않았으면(빈 표면) @p unnamedSurface 입니다(`SurfaceSample::resolveMaterialName` 과 같은 규칙). */
-            static const hashed_string& nameSurface( const hashed_string& surface, const hashed_string& unnamedSurface ) { return surface.empty() ? unnamedSurface : surface; }
+            static const hashed_string& resolveSurfaceName( const hashed_string& surface, const hashed_string& unnamedSurface ) { return surface.empty() ? unnamedSurface : surface; }
 
             /** @brief @p vector 에서 법선 @p normal(단위) 성분을 뺀 접선 성분의 크기입니다. */
             static float32 computeTangentSpeed( const float3& vector, const float3& normal )
@@ -51,7 +51,7 @@ namespace sw
     }
 
     template <typename TEvent>
-    void RigidBodyReactionResolver::resolveEvents( span<const TEvent> listEvent, const SurfaceKindTable& table, const hashed_string& unnamedSurface, float64 now,
+    void RigidBodyReactionResolver::resolveEvents( span<const TEvent> listEvent, const SurfaceKindCatalog& table, const hashed_string& unnamedSurface, float64 now,
                                                    vector<SurfaceReactionRequest>& outListRequest )
     {
         using Internal = SurfaceReactionSubsystemInternal;
@@ -60,20 +60,20 @@ namespace sw
         {
             if ( event.isOverlap() == false )
             {
-                resolveOne( Internal::makePair( event ), event._phase, Internal::nameSurface( event._surfaceA, unnamedSurface ), Internal::nameSurface( event._surfaceB, unnamedSurface ),
+                resolveOne( Internal::makePair( event ), event._phase, Internal::resolveSurfaceName( event._surfaceA, unnamedSurface ), Internal::resolveSurfaceName( event._surfaceB, unnamedSurface ),
                             float3::fromPlanar( event._point ), float3::fromPlanar( event._normal ), float3::fromPlanar( event._relativeVelocity ),
                             float3::fromPlanar( event._relativeLinearVelocity ), event._impulse, table, now, outListRequest );
             }
         }
     }
 
-    void RigidBodyReactionResolver::resolve( span<const PhysicsContactEvent3D> listEvent, const SurfaceKindTable& table, const hashed_string& unnamedSurface, float64 now,
+    void RigidBodyReactionResolver::resolve( span<const PhysicsContactEvent3D> listEvent, const SurfaceKindCatalog& table, const hashed_string& unnamedSurface, float64 now,
                                              vector<SurfaceReactionRequest>& outListRequest )
     {
         resolveEvents( listEvent, table, unnamedSurface, now, outListRequest );
     }
 
-    void RigidBodyReactionResolver::resolve( span<const PhysicsContactEvent2D> listEvent, const SurfaceKindTable& table, const hashed_string& unnamedSurface, float64 now,
+    void RigidBodyReactionResolver::resolve( span<const PhysicsContactEvent2D> listEvent, const SurfaceKindCatalog& table, const hashed_string& unnamedSurface, float64 now,
                                              vector<SurfaceReactionRequest>& outListRequest )
     {
         resolveEvents( listEvent, table, unnamedSurface, now, outListRequest );
@@ -101,7 +101,7 @@ namespace sw
         _mapLastImpact.clear();
     }
 
-    const SurfaceReactionDef* RigidBodyReactionResolver::findReaction( const SurfaceKindTable& table, const hashed_string& surfaceA, const hashed_string& surfaceB, SurfaceEvent event,
+    const SurfaceReactionDef* RigidBodyReactionResolver::findReaction( const SurfaceKindCatalog& table, const hashed_string& surfaceA, const hashed_string& surfaceB, SurfaceEvent event,
                                                                        bool& outbSideB )
     {
         static const TagContainer kNoTags{}; // 강체에는 부른 쪽 태그가 없다 — 태그 조건 줄은 맞지 않는다
@@ -118,7 +118,7 @@ namespace sw
 
     void RigidBodyReactionResolver::resolveOne( const PhysicsBodyPairKey& pair, PhysicsContactPhase phase, const hashed_string& surfaceA, const hashed_string& surfaceB,
                                                 const float3& point, const float3& normal, const float3& relativeVelocity, const float3& relativeLinearVelocity, float32 impulse,
-                                                const SurfaceKindTable& table, float64 now, vector<SurfaceReactionRequest>& outListRequest )
+                                                const SurfaceKindCatalog& table, float64 now, vector<SurfaceReactionRequest>& outListRequest )
     {
         using Internal = SurfaceReactionSubsystemInternal;
         // 법선은 A → B 다 — A 표면의 밖은 +법선, B 표면의 밖은 −법선이다.
@@ -260,7 +260,7 @@ namespace sw
         if ( _pResolver == nullptr || bNothingToDo )
             return;
         if ( _tableRef == nullptr )
-            _tableRef = SurfaceKindTable::findDefault(); // 처음 한 번만 받는다 — 읽지 못한 까닭은 findDefault 가 남겼고 다음 프레임에 다시 받는다
+            _tableRef = SurfaceKindCatalog::findDefault(); // 처음 한 번만 받는다 — 읽지 못한 까닭은 findDefault 가 남겼고 다음 프레임에 다시 받는다
         if ( _tableRef == nullptr )
             return;
         _listRequest.clear();
@@ -269,8 +269,8 @@ namespace sw
             _pResolver->releaseAll( _listRequest );
         if ( _pTable.get() != _tableRef.get() )
             _pTable = _tableRef.snapshot();
-        const SurfaceKindTable& table          = *_pTable;
-        const hashed_string     unnamedSurface = SurfaceSample::resolveMaterialName( _manager, hashed_string{} );
+        const SurfaceKindCatalog& table          = *_pTable;
+        const hashed_string       unnamedSurface = SurfaceSample::resolveMaterialName( _manager, hashed_string{} );
         _pResolver->resolve( span<const PhysicsContactEvent3D>{ listEvent3.data(), listEvent3.size() }, table, unnamedSurface, _now, _listRequest );
         _pResolver->resolve( span<const PhysicsContactEvent2D>{ listEvent2.data(), listEvent2.size() }, table, unnamedSurface, _now, _listRequest );
         for ( const SurfaceReactionRequest& request : _listRequest )
@@ -358,12 +358,12 @@ namespace sw
         GameObject* const pDecal = DecalComponent::spawnOnSurface( _manager, prefabPath, world );
         if ( pDecal == nullptr )
             return nullptr; // 까닭은 spawnOnSurface 가 남겼다
-        keepDecal( _manager, _listDecal, pDecal->getHandle(), _pResolver->getConfig()._maxDecals );
+        addDecalWithLimit( _manager, _listDecal, pDecal->getHandle(), _pResolver->getConfig()._maxDecals );
         ++_decalSpawnedCount;
         return pDecal;
     }
 
-    void SurfaceReactionSubsystem::keepDecal( GameObjectManager& manager, vector<GameObjectHandle>& inoutListDecal, GameObjectHandle decal, uint32 maxCount )
+    void SurfaceReactionSubsystem::addDecalWithLimit( GameObjectManager& manager, vector<GameObjectHandle>& inoutListDecal, GameObjectHandle decal, uint32 maxCount )
     {
         VectorUtil::removeIf( inoutListDecal, [&manager]( const GameObjectHandle& handle )
         { return manager.resolveGameObject( handle ) == nullptr; } );

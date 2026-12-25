@@ -58,7 +58,7 @@ namespace sw
             }
 
             /** @brief @p pathHash 를 줄 수 있는 팩의 끝(그 앞 팩만 줄 수 있다)입니다. 지운 패치가 없으면 모든 팩이 줄 수 있다. */
-            static size_t findProvidingPackLimit( const vector<MountedPack>& listMountedPack, uint64 pathHash )
+            static size_t computeProvidingPackLimit( const vector<MountedPack>& listMountedPack, uint64 pathHash )
             {
                 const optional<size_t> removingIndex = findRemovingPackIndex( listMountedPack, pathHash );
                 return removingIndex.has_value() ? *removingIndex : listMountedPack.size();
@@ -67,7 +67,7 @@ namespace sw
             /** @brief @p packIndex 번째 팩의 @p pathHash 를 더 높은 패치가 지우지 않았으면 true 입니다. */
             static bool isPathVisibleInPack( const vector<MountedPack>& listMountedPack, uint64 pathHash, size_t packIndex )
             {
-                return packIndex < findProvidingPackLimit( listMountedPack, pathHash );
+                return packIndex < computeProvidingPackLimit( listMountedPack, pathHash );
             }
 
             /**
@@ -78,7 +78,7 @@ namespace sw
             static bool visitFullKeyEntries( const vector<MountedPack>& listMountedPack, string_view relativePath, const FAcceptPack& acceptPack, VisitFn&& visit )
             {
                 const uint64 pathHash  = PackReader::makePathHash( relativePath );
-                const size_t packLimit = findProvidingPackLimit( listMountedPack, pathHash );
+                const size_t packLimit = computeProvidingPackLimit( listMountedPack, pathHash );
                 for ( size_t packIndex = 0; packIndex < packLimit; ++packIndex )
                 {
                     const MountedPack& mounted  = listMountedPack[packIndex];
@@ -102,7 +102,7 @@ namespace sw
                 { return true; }, visit ) )
                     return true;
 
-                const size_t packLimit = findProvidingPackLimit( listMountedPack, PackReader::makePathHash( relativePath ) );
+                const size_t packLimit = computeProvidingPackLimit( listMountedPack, PackReader::makePathHash( relativePath ) );
                 for ( size_t packIndex = 0; packIndex < packLimit; ++packIndex )
                 {
                     const MountedPack& mounted = listMountedPack[packIndex];
@@ -139,7 +139,7 @@ namespace sw
             }
 
             /** @brief 항목 끝까지가 아닌 범위 읽기가 4 GB 를 넘지 않으면 true 입니다. 넘으면 오류를 남깁니다(항목 원본 크기는 32 비트라 끝까지 읽기는 넘을 수 없다). */
-            static bool isRangeSizeReadable( string_view relativePath, const ByteRange& range )
+            static bool validateRangeSize( string_view relativePath, const ByteRange& range )
             {
                 if ( range._size == ByteRange::kToEnd || range._size <= UINT32_MAX )
                     return true;
@@ -562,7 +562,7 @@ namespace sw
         uint64                       pathHash{ 0 };
         string                       pathInPack;
         const shared_ptr<PackReader> pReader = findReaderWithFile( relativePath, pathHash, pathInPack );
-        if ( pReader == nullptr || PackManagerInternal::isRangeSizeReadable( relativePath, range ) == false )
+        if ( pReader == nullptr || PackManagerInternal::validateRangeSize( relativePath, range ) == false )
             return false;
         return pReader->readFile( pathHash, range, outBytes );
     }
@@ -600,7 +600,7 @@ namespace sw
         uint64                       pathHash{ 0 };
         string                       pathInPack;
         const shared_ptr<PackReader> pReader = findReaderWithFile( relativePath, pathHash, pathInPack );
-        if ( pReader == nullptr || PackManagerInternal::isRangeSizeReadable( relativePath, range ) == false )
+        if ( pReader == nullptr || PackManagerInternal::validateRangeSize( relativePath, range ) == false )
             return AsyncReadHandle{};
         return pReader->readAsync( io, pathHash, range, priority, onComplete ); // 걸친 블록만 읽어 푼다(Blocks) · 저장 구간 그대로(Stored)
     }
@@ -776,11 +776,11 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackManager.ChunkManifestUnsigned", "Pack chunk manifest in '%#' has no signature '%#' but this build accepts only signed pack lists", packPath, PackChunkManifest::kSignatureEntryName );
                     return false;
                 }
-                const string_view        payload{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() };
-                const PackSignatureCheck check = PackSignature::verify( state._trust->getProvider(), state._trust->getPublicKey(), payload, signatureHex );
-                if ( check != PackSignatureCheck::Verified )
+                const string_view         payload{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() };
+                const PackSignatureResult check = PackSignature::verify( state._trust->getProvider(), state._trust->getPublicKey(), payload, signatureHex );
+                if ( check != PackSignatureResult::Verified )
                 {
-                    const utf8* pReason = check == PackSignatureCheck::Malformed ? "is not 128 lowercase hex digits" : ( check == PackSignatureCheck::WrongKey ? "cannot be checked - the trusted key is not ES256" : "does not verify with the trusted key" );
+                    const utf8* pReason = check == PackSignatureResult::Malformed ? "is not 128 lowercase hex digits" : ( check == PackSignatureResult::WrongKey ? "cannot be checked - the trusted key is not ES256" : "does not verify with the trusted key" );
                     SW_LOG_ERROR_ID( "PackManager.ChunkManifestSignature", "Pack chunk manifest in '%#' signature %#", packPath, pReason );
                     return false;
                 }
@@ -881,7 +881,7 @@ namespace sw
         }
         const vector<PackPatchManifest>& listManifest = scan._listPatchManifest;
         const PackBuildRecord&           record       = *scan._installedBuild;
-        if ( record._patching == PackPatching::None )
+        if ( record._patching == PackPatchKind::None )
         {
             SW_LOG_ERROR_ID( "PackManager.PackPatchesExistBut2", "Pack patches exist in %# but %# says patching none - a build that takes no patches must not ship patch lists", scan._packsFolder.str(),
                              PackBuildRecord::kFileName );

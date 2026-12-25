@@ -128,17 +128,17 @@ namespace sw
             }
             // 갈래는 내장 타입 표 한 곳(`reflect` 이름공간)이 정한다 — 숫자 · bool 은 수, 글 갈래는 글로 읽는다.
             // Other 가 아닌 갈래는 내장 타입에서만 나오므로 아래 갈래 안에서는 자리가 있다.
-            const ReflectValueFacts   facts        = pProperty->resolveValueFacts( engine::getSubsystem<TypeRegistry>() );
-            const ReflectBuiltinIndex builtinIndex = facts._builtinIndex;
-            const ReflectBuiltinClass builtinClass = ReflectBuiltinInfo::getBuiltinClass( builtinIndex );
-            const void* const         pValue       = pProperty->getRawPointer( static_cast<const void*>( pComponent ) );
-            float64                   number{ 0.0 };
+            const ReflectValueTypeInfo facts        = pProperty->resolveValueTypes( engine::getSubsystem<TypeRegistry>() );
+            const ReflectBuiltinIndex  builtinIndex = facts._builtinIndex;
+            const ReflectBuiltinKind   builtinClass = ReflectBuiltinInfo::getBuiltinKind( builtinIndex );
+            const void* const          pValue       = pProperty->getRawPointer( static_cast<const void*>( pComponent ) );
+            float64                    number{ 0.0 };
             // 수 · bool · 비트필드 깃발은 칸 주인 형식이 읽는다. 비트필드는 pValue 가 nullptr 라 아래 글 갈래로 새지 않는다.
             if ( pProperty->readObjectNumber( builtinIndex, static_cast<const void*>( pComponent ), number ) )
             {
                 outValue.setNumber( number );
             }
-            else if ( builtinClass == ReflectBuiltinClass::Text && pValue != nullptr )
+            else if ( builtinClass == ReflectBuiltinKind::Text && pValue != nullptr )
             {
                 outValue.setText( ReflectBuiltinInfo::formatBuiltin( builtinIndex, pValue ) );
             }
@@ -152,7 +152,7 @@ namespace sw
             }
             else if ( facts._pEnum != nullptr && pValue != nullptr )
             {
-                outValue.setText( facts._pEnum->toStringFlags( facts._pEnum->readValueFromMemory( pValue ) ) ); // 열거는 열거자 이름 글이다(XML 과 같은 글)
+                outValue.setText( facts._pEnum->getFlagsStringByValue( facts._pEnum->readValueFromMemory( pValue ) ) ); // 열거는 열거자 이름 글이다(XML 과 같은 글)
             }
             else
             {
@@ -181,7 +181,7 @@ namespace sw
         /** @brief 감시 값 `Camera.FrameObject` 입니다. 이번 프레임에 화면을 그리는 게임 카메라의 오브젝트 이름입니다(시퀀서 컷이 덮으면 컷 카메라). 카메라가 없으면 값이 없습니다. */
         [[nodiscard]] bool tryGetFrameCameraObject( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const CameraComponent* pCamera = query._pManager != nullptr ? query._pManager->getFrameCamera() : nullptr;
+            const CameraComponent* pCamera = query._pManager != nullptr ? query._pManager->findFrameCamera() : nullptr;
             const GameObject*      pOwner  = pCamera != nullptr ? &pCamera->getOwner() : nullptr;
             if ( pOwner == nullptr )
             {

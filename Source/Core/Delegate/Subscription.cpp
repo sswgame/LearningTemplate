@@ -78,8 +78,8 @@ namespace sw
         /** @brief 이 스레드가 지금 안에 든 가장 안쪽 해제입니다. 자기 해제 안에서 출처를 닫는 스레드가 자기를 기다리지 않게 센다(`LockedMulticastDelegate` 의 방송 깊이와 같은 규칙). */
         thread_local const ReleaseFrame* t_pCurrentRelease{ nullptr };
 
-        /** @brief 이 스레드가 지금 안에 든 가장 안쪽 방송입니다(`SubscriptionSource::BroadcastScope`). */
-        thread_local const SubscriptionSource::BroadcastScope* t_pCurrentBroadcast{ nullptr };
+        /** @brief 이 스레드가 지금 안에 든 가장 안쪽 방송입니다(`SubscriptionSource::ScopedBroadcast`). */
+        thread_local const SubscriptionSource::ScopedBroadcast* t_pCurrentBroadcast{ nullptr };
 
         /** @brief 이 스레드가 안에 든 @p pControl 의 해제 수입니다. */
         uint32 countOwnReleases( const SubscriptionControl* pControl ) noexcept
@@ -202,21 +202,21 @@ namespace sw
     // ------------------------------------------------------------------------------
     // SubscriptionSource
     // ------------------------------------------------------------------------------
-    SubscriptionSource::BroadcastScope::BroadcastScope( const SubscriptionSource& source ) noexcept
+    SubscriptionSource::ScopedBroadcast::ScopedBroadcast( const SubscriptionSource& source ) noexcept
         : _pSource{ &source }
         , _pOuter{ t_pCurrentBroadcast }
     {
         t_pCurrentBroadcast = this;
     }
 
-    SubscriptionSource::BroadcastScope::~BroadcastScope()
+    SubscriptionSource::ScopedBroadcast::~ScopedBroadcast()
     {
         t_pCurrentBroadcast = _pOuter;
     }
 
     bool SubscriptionSource::isInBroadcastOnThisThread() const noexcept
     {
-        for ( const BroadcastScope* pScope = t_pCurrentBroadcast; pScope != nullptr; pScope = pScope->_pOuter )
+        for ( const ScopedBroadcast* pScope = t_pCurrentBroadcast; pScope != nullptr; pScope = pScope->_pOuter )
         {
             if ( pScope->_pSource == this )
                 return true;

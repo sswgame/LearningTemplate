@@ -69,19 +69,19 @@ namespace sw
             FrameCapture( const FrameCapture& )            = delete;
             FrameCapture& operator=( const FrameCapture& ) = delete;
 
-            void setPresentEnabled( bool bEnabled ) override
+            void setPresentCaptureEnabled( bool bEnabled ) override
             {
-                // 켤 때는 만들지 않는다. 그린 프레임마다 `ensurePresent` 가 그 프레임의 출력 크기 · 형식으로 맞추고, 읽는 쪽은 그린 프레임만 읽는다.
+                // 켤 때는 만들지 않는다. 그린 프레임마다 `ensurePresentCapture` 가 그 프레임의 출력 크기 · 형식으로 맞추고, 읽는 쪽은 그린 프레임만 읽는다.
                 _bEnabled = bEnabled ? SW_TRUE : SW_FALSE;
                 if ( bEnabled == false )
-                    releasePresent();
+                    releasePresentCapture();
             }
 
-            bool isPresentActive() const override { return _bEnabled != SW_FALSE && _texture.isValid(); }
+            bool isPresentCaptureActive() const override { return _bEnabled != SW_FALSE && _texture.isValid(); }
 
-            RHITextureHandle getPresentTexture() const override { return _texture._texture; }
+            RHITextureHandle getPresentCaptureTexture() const override { return _texture._texture; }
 
-            void ensurePresent( uint32 outputWidth, uint32 outputHeight, RHIFormat exchangeFormat ) override
+            void ensurePresentCapture( uint32 outputWidth, uint32 outputHeight, RHIFormat exchangeFormat ) override
             {
                 if ( _pDevice == nullptr || _bEnabled == SW_FALSE )
                     return;
@@ -90,7 +90,7 @@ namespace sw
                 const uint32 height = outputHeight != 0 ? outputHeight : FrameRendererUtil::kDefaultTransientSize;
 
                 // 형식은 계약값(kBackBufferFormat)을 바란다. 읽는 쪽(PPM · 골든)이 한 배치만 알면 된다. 캡처는 화면 대상으로 나가거나 출력 RT 에서 들어오므로, 장치가 계약 형식을
-                // 그 상대와 옮기지 못하면(D3D · WebGPU 의 BGRA8 표면, 복사 API 가 채널 순서를 바꾸지 않는다) 상대 형식으로 만들고 읽을 때 계약 배치로 되돌린다(`readbackPresent`).
+                // 그 상대와 옮기지 못하면(D3D · WebGPU 의 BGRA8 표면, 복사 API 가 채널 순서를 바꾸지 않는다) 상대 형식으로 만들고 읽을 때 계약 배치로 되돌린다(`readbackPresentCapture`).
                 // 화면 형식의 Present PSO 변종은 캡처 없이 화면에 그리는 길에도 있다.
                 const bool      bChannelSwizzle = _pDevice->getCapabilities()._bBlitChannelSwizzle != SW_FALSE;
                 const RHIFormat partnerFormat   = exchangeFormat != RHIFormat::Unknown ? exchangeFormat : constant::render::kBackBufferFormat;
@@ -100,13 +100,13 @@ namespace sw
                     SW_LOG_ERROR_ID( "FrameRenderer.PresentCaptureTexture", "Present capture texture (%#x%#) could not be created - the present is not captured", width, height );
             }
 
-            void releasePresent() override
+            void releasePresentCapture() override
             {
                 _texture.release( _pDevice );
                 _backBufferCopy.release( _pDevice );
             }
 
-            void copyPresentFromOutput( IRHIPassCommandList& cmd, RHITextureHandle output, uint32 width, uint32 height, RHIFormat format ) override
+            void copyPresentCaptureFromOutput( IRHIPassCommandList& cmd, RHITextureHandle output, uint32 width, uint32 height, RHIFormat format ) override
             {
                 if ( matchesOutput( width, height, format ) )
                     cmd.blitTexture( output, _texture._texture );
@@ -132,7 +132,7 @@ namespace sw
             {
                 if ( _pDevice == nullptr || _backBufferCopy.isValid() == false )
                     return false;
-                if ( readbackOrLog( _backBufferCopy._texture, "백버퍼 사본", outBytes, outLayout ) == false )
+                if ( readbackMip0( _backBufferCopy._texture, "백버퍼 사본", outBytes, outLayout ) == false )
                     return false;
                 // HDR 백버퍼(R10G10B10A2 · R16G16B16A16F)는 계약 배치로 되돌릴 수 없다 — 그 형식을 그대로 넘겨 사진 쓰기가 8 비트로 푼다(`RenderTargetImageFile::unpackRGBA8`).
                 const RHIFormat format = _pDevice->getTextureFormat( _backBufferCopy._texture );
@@ -141,11 +141,11 @@ namespace sw
                 return true;
             }
 
-            bool readbackPresent( vector<uint8>& outBytes, RHITextureMipSpan& outLayout ) const override
+            bool readbackPresentCapture( vector<uint8>& outBytes, RHITextureMipSpan& outLayout ) const override
             {
-                if ( _pDevice == nullptr || isPresentActive() == false )
+                if ( _pDevice == nullptr || isPresentCaptureActive() == false )
                     return false;
-                if ( readbackOrLog( _texture._texture, "Present 캡처", outBytes, outLayout ) == false )
+                if ( readbackMip0( _texture._texture, "Present 캡처", outBytes, outLayout ) == false )
                     return false;
                 restoreContractChannelOrder( _format, outBytes );
                 return true;
@@ -172,7 +172,7 @@ namespace sw
                 }
                 const RenderPassAttachment* pAttachment = _pipeline.getDesc().findAttachment( name );
                 outFormat                               = pAttachment != nullptr ? pAttachment->_format : RHIFormat::R8G8B8A8_UNORM;
-                if ( readbackOrLog( texture, attachmentName, outBytes, outLayout ) == false )
+                if ( readbackMip0( texture, attachmentName, outBytes, outLayout ) == false )
                     return false;
                 // 깊이 첨부는 네 백엔드 모두 텍셀마다 0..1 float32 하나로 읽힌다(스텐실 없음). 선언 포맷(D24S8)을 그대로 넘기면 바이트를 색으로 잘못 푼다.
                 if ( RHIFormatInfo::isDepth( outFormat ) )
@@ -184,7 +184,7 @@ namespace sw
             {
                 if ( _pDevice == nullptr || texture == nullptr )
                     return false;
-                return readbackOrLog( texture, "텍스처", outBytes, outLayout );
+                return readbackMip0( texture, "텍스처", outBytes, outLayout );
             }
 
         private:
@@ -192,7 +192,7 @@ namespace sw
              * @brief @p texture 의 밉 0 을 읽습니다. 크기가 0 이 아닌 그림을 읽었으면 true 입니다.
              * @details 전송 실패만 @p what(무엇을 읽었나)과 함께 오류로 남긴다. 빈 그림(크기 0)은 로그 없이 false 다.
              */
-            bool readbackOrLog( RHITextureHandle texture, string_view what, vector<uint8>& outBytes, RHITextureMipSpan& outLayout ) const
+            bool readbackMip0( RHITextureHandle texture, string_view what, vector<uint8>& outBytes, RHITextureMipSpan& outLayout ) const
             {
                 if ( RHITransferUtil::readbackTexture2DAndWait( *_pDevice, texture, 0, 0, outBytes, outLayout ) == false )
                 {
@@ -208,7 +208,7 @@ namespace sw
              */
             bool matchesOutput( uint32 width, uint32 height, RHIFormat format )
             {
-                // 캡처는 출력 크기와 `ensurePresent` 가 출력 RT 형식에 맞춰 고른 형식이다. 같은 형식이거나, 장치가 채널 순서를 바꿔 옮긴다.
+                // 캡처는 출력 크기와 `ensurePresentCapture` 가 출력 RT 형식에 맞춰 고른 형식이다. 같은 형식이거나, 장치가 채널 순서를 바꿔 옮긴다.
                 const bool bSameSize   = _texture._desc._width == width && _texture._desc._height == height;
                 const bool bSameFormat = RHICheckedTextureBlit::isFormatPairAllowed( format, _format, _bChannelSwizzle != SW_FALSE );
                 if ( bSameSize && bSameFormat )
@@ -231,7 +231,7 @@ namespace sw
             const RenderPipelineAsset&     _pipeline;
             RHITextureSlot                 _texture;
             RHITextureSlot                 _backBufferCopy;  ///< 스왑체인 이미지 사본(이미지 크기 · 백버퍼 형식, `recordBackBufferCopy`)
-            RHIFormat                      _format;          ///< 캡처 텍스처의 형식(`ensurePresent` 가 고른다)
+            RHIFormat                      _format;          ///< 캡처 텍스처의 형식(`ensurePresentCapture` 가 고른다)
             uint8                          _bEnabled;        ///< 사진을 찍는 프레임만 켠다(전체 화면 복사가 한 번 더 들어간다)
             uint8                          _bChannelSwizzle; ///< 장치가 RGBA8 ↔ BGRA8 를 블릿한다(`RHICapabilities::_bBlitChannelSwizzle`) — 게임 뷰 RT 복사가 받는다
             /// @brief 출력 RT 와 캡처의 크기나 포맷이 달라 복사를 건너뛴다는 것을 한 번만 알리기 위한 래치입니다.

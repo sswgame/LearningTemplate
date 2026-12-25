@@ -11,8 +11,8 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
-#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
-#include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
+#include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
+#include "Engine/World/Physics/Smoke/SmokeHoleQueueSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/FlashReactionComponent.h"
@@ -82,7 +82,7 @@ namespace sw
         if ( _bExploded == SW_TRUE )
             return;
         if ( _fuseStepsLeft < 0 )
-            _fuseStepsLeft = TickTurn::countIntervals( kTickInterval, _fuseTime, 1 );
+            _fuseStepsLeft = TickSchedule::computeIntervalCount( kTickInterval, _fuseTime, 1 );
         if ( --_fuseStepsLeft > 0 )
             return;
         _bExploded                        = SW_TRUE;
@@ -118,7 +118,7 @@ namespace sw
         }
 
         // 연막 구멍은 세기를 잰 뒤에 낸다 — 이 폭발이 낸 구멍은 다음 프레임부터 보인다.
-        SmokeHoleSubsystem::addHole( manager, SmokeHole::makeBlast( center, _smokeRadius ) );
+        SmokeHoleQueueSubsystem::addHole( manager, SmokeHole::makeBlast( center, _smokeRadius ) );
         if ( AIStimulusSourceComponent* pStimulus = owner.getComponent<AIStimulusSourceComponent>() )
             pStimulus->reportNoise( _noiseRadius );
         GimmickUtil::sendCue( owner, Internal::getCueName(), center, 1.0f );

@@ -57,7 +57,7 @@ namespace sw
         ScheduleLocation getLocation() const;
     };
 
-    /** @brief 활동 슬롯 하나입니다. 벤치나 작업대 같은 위치이며, 스마트 오브젝트가 없을 때 `ScheduleSpotLocator` 가 나눠 줍니다. */
+    /** @brief 활동 슬롯 하나입니다. 벤치나 작업대 같은 위치이며, 스마트 오브젝트가 없을 때 `ScheduleSpotSlotProvider` 가 나눠 줍니다. */
     REFLECT()
     struct SW_GAME_API ScheduleSpotDef
     {
@@ -275,7 +275,7 @@ namespace sw
 
     public:
         /** @brief 이 데이터 종류입니다(등록은 `ScheduleCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<ScheduleCatalog>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "schedules", AssetPathRule{ {}, {}, ".schedules.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "schedules", AssetPathRule{ {}, {}, ".schedules.xml" }, {} );
         ScheduleCatalog();
 
         void clear();

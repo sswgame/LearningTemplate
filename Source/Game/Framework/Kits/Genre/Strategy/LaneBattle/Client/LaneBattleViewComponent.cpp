@@ -487,7 +487,7 @@ namespace sw
         GameObject* const            pCameraObject = _cameraObject.isValid() ? input.getManager().resolveGameObject( _cameraObject ) : nullptr;
         const CameraComponent* const pCamera       = pCameraObject != nullptr ? pCameraObject->getComponent<CameraComponent>() : nullptr;
         float3                       cursor{};
-        _bCursorAim  = pCamera != nullptr && input.tryFindCursorPoint( *pCamera, cursor ) ? 1 : 0;
+        _bCursorAim  = pCamera != nullptr && input.tryGetCursorPoint( *pCamera, cursor ) ? 1 : 0;
         int32 target = kNoLaneIndex;
         if ( _bCursorAim != 0 )
         {

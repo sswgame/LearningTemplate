@@ -74,8 +74,8 @@ namespace sw
     void HidingSpotComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        setCanEverTick( _listOccupant.empty() == false );                                                      // 숨은 채 되살아났다
-        _usedSubscription = InteractableComponent::listenCompleted<&HidingSpotComponent::handleUsed>( *this ); // 상호작용이 없는 곳은 코드(`enter` · `exit`)가 부른다
+        setCanEverTick( _listOccupant.empty() == false );                                                        // 숨은 채 되살아났다
+        _usedSubscription = InteractableComponent::registerCompleted<&HidingSpotComponent::handleUsed>( *this ); // 상호작용이 없는 곳은 코드(`enter` · `exit`)가 부른다
     }
 
     void HidingSpotComponent::onEndPlay()

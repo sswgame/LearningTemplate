@@ -41,7 +41,7 @@ namespace sw
         ~AlsaAudioBackend() override;
 
         /** @brief `libasound` 를 열고 기본 재생 장치를 엽니다. 최대 채널 수를 알립니다. 라이브러리나 장치가 없으면 false 입니다. */
-        [[nodiscard]] bool openDevice( AudioOutputDevice& outDevice ) override;
+        [[nodiscard]] bool openDevice( AudioOutputDeviceInfo& outDevice ) override;
         /** @brief @p layout 의 채널 수 · 48 kHz · float 로 장치를 맞추고 스트림 스레드를 시작합니다. */
         [[nodiscard]] bool startOutput( AudioChannelLayout layout ) override;
         /** @brief 스트림 스레드를 멈추고 기다립니다. */
@@ -179,7 +179,7 @@ namespace sw
         // 서비스가 소멸자에서 출력 · 장치를 먼저 내린다(`AudioSubsystem::~AudioSubsystem`) — 여기서는 남은 것을 놓기만 한다.
     }
 
-    bool AlsaAudioBackend::openDevice( AudioOutputDevice& outDevice )
+    bool AlsaAudioBackend::openDevice( AudioOutputDeviceInfo& outDevice )
     {
         using Internal  = AlsaAudioBackendInternal;
         _impl->_library = DynamicLibrary::loadSystem( "libasound.so.2" );
@@ -211,7 +211,7 @@ namespace sw
                 (void)_impl->_pfnHwParamsGetChannelsMax( pHwParams, &maxChannels ); // 실패하면 스테레오로 둔 값을 쓴다 — ALSA 가 재생 장치에 2 채널은 늘 받는다
             _impl->_pfnHwParamsFree( pHwParams );
         }
-        outDevice               = AudioOutputDevice::makeStereo();
+        outDevice               = AudioOutputDeviceInfo::makeStereo();
         outDevice._channelCount = maxChannels;
         SW_LOG_INFO_ID( "AlsaAudioBackend.ALSADeviceDefaultUp", "ALSA device 'default': up to %# channels.", maxChannels );
         return true;

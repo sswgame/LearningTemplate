@@ -85,6 +85,6 @@ namespace sw
                 break;
             }
         }
-        return direction.normalizeOr( aim, MathUtil::kEpsilon ) * speed;
+        return direction.normalizedOr( aim, MathUtil::kEpsilon ) * speed;
     }
 } // namespace sw

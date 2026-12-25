@@ -35,7 +35,7 @@ namespace sw
 
     namespace
     {
-        struct Light2DComponentInternal
+        struct PointLight2DComponentInternal
         {
             static constexpr SRGBColor kPointDefaultColor{ 1.0f, 0.85f, 0.6f };
             static constexpr float32   kPointDefaultIntensity{ 1.0f };
@@ -122,7 +122,7 @@ namespace sw
          * @details 빛 색에 텍스처 rgb 를 곱한다. 한 프레임에 쓰는 쿠키는 `shaderslot::kLightCookieCellCount` 개까지다 — 넘는 쿠키는 오류를 남기고 쿠키 없이 그린다.
          */
         void          setCookieTexturePath( string_view path ) { _cookieTexturePath = path; }
-        hashed_string getCookieTexturePath() const override { return _cookieTexturePath.key(); } // 열쇠는 넣을 때 만든다 — 빛마다 프레임마다 intern 하지 않는다
+        hashed_string getCookieTexturePath() const override { return _cookieTexturePath.getKey(); } // 열쇠는 넣을 때 만든다 — 빛마다 프레임마다 intern 하지 않는다
 
     protected:
         void writeGPULightKindProperties( GPULight& outLight ) const override;
@@ -177,7 +177,7 @@ namespace sw
         PROPERTY( Category = "Light", DisplayName = "Points", Tooltip = "Polygon corners in local XY (3 to 64)", Units = m )
         vector<float2> _listPoint;
         PROPERTY( Category = "Light", DisplayName = "Falloff Distance", Min = 0.0, Tooltip = "Distance outside the polygon at which the light reaches zero", Units = m )
-        float32 _falloffDistance{ Light2DComponentInternal::kFreeformDefaultFalloff };
+        float32 _falloffDistance{ PointLight2DComponentInternal::kFreeformDefaultFalloff };
         PROPERTY( Category = "Light", DisplayName = "Falloff Exponent", Min = 0.01, Tooltip = "1 fades linearly, larger values fade faster near the edge" )
         float32 _falloffExponent{ 1.0f };
     };
@@ -205,7 +205,7 @@ namespace sw
                    "Light2DBlendStyle 값은 셰이더 SW_LIGHT2D_BLEND_* 와 같아야 한다" );
 
     Light2DComponent::Light2DComponent( GameObject& owner, uint32 lightType, bool bCastShadows )
-        : LightComponent( owner, lightType, Light2DComponentInternal::kPointDefaultColor, Light2DComponentInternal::kPointDefaultIntensity )
+        : LightComponent( owner, lightType, PointLight2DComponentInternal::kPointDefaultColor, PointLight2DComponentInternal::kPointDefaultIntensity )
         , _bCastShadows{ bCastShadows ? SW_TRUE : SW_FALSE }
     {
     }
@@ -226,7 +226,7 @@ namespace sw
 
     void PointLight2DComponent::setRadius( float32 innerRadius, float32 outerRadius )
     {
-        _outerRadius = MathUtil::max( outerRadius, Light2DComponentInternal::kMinimumRadius );
+        _outerRadius = MathUtil::max( outerRadius, PointLight2DComponentInternal::kMinimumRadius );
         _innerRadius = MathUtil::clamp( innerRadius, 0.0f, _outerRadius );
     }
 
@@ -238,13 +238,13 @@ namespace sw
 
     void PointLight2DComponent::writeGPULightKindProperties( GPULight& outLight ) const
     {
-        using Internal           = Light2DComponentInternal;
+        using Internal           = PointLight2DComponentInternal;
         const float3 position    = getLightPosition();
         const float3 direction   = computeLightDirection( float3{ 1.0f, 0.0f, 0.0f } );
         float2       direction2D = float2{ direction._x, direction._y };
         if ( direction2D.getLengthSquared() <= MathUtil::kEpsilon )
             direction2D = float2{ 1.0f, 0.0f };
-        direction2D = direction2D.normalize();
+        direction2D = direction2D.normalized();
         // 칸의 뜻은 lighting_2d.hlsli 머리 주석의 표 — z 는 2D 거리에 쓰이지 않아 노멀 맵 높이를 싣는다.
         outLight._positionRadius = float4{ position._x, position._y, getGPUNormalMapHeight(), _outerRadius };
         outLight._directionType  = float4{ direction2D._x, direction2D._y, _innerRadius, outLight._directionType._w };
@@ -255,17 +255,17 @@ namespace sw
 
     FreeformLight2DComponent::FreeformLight2DComponent( GameObject& owner )
         : Light2DComponent( owner, shaderslot::kLightTypeFreeform2D, false ), _listPoint{
-                                                                                  float2{-Light2DComponentInternal::kFreeformDefaultHalfSize, -Light2DComponentInternal::kFreeformDefaultHalfSize},
-                                                                                  float2{ Light2DComponentInternal::kFreeformDefaultHalfSize, -Light2DComponentInternal::kFreeformDefaultHalfSize},
-                                                                                  float2{ Light2DComponentInternal::kFreeformDefaultHalfSize,  Light2DComponentInternal::kFreeformDefaultHalfSize},
-                                                                                  float2{-Light2DComponentInternal::kFreeformDefaultHalfSize,  Light2DComponentInternal::kFreeformDefaultHalfSize}
+                                                                                  float2{-PointLight2DComponentInternal::kFreeformDefaultHalfSize, -PointLight2DComponentInternal::kFreeformDefaultHalfSize},
+                                                                                  float2{ PointLight2DComponentInternal::kFreeformDefaultHalfSize, -PointLight2DComponentInternal::kFreeformDefaultHalfSize},
+                                                                                  float2{ PointLight2DComponentInternal::kFreeformDefaultHalfSize,  PointLight2DComponentInternal::kFreeformDefaultHalfSize},
+                                                                                  float2{-PointLight2DComponentInternal::kFreeformDefaultHalfSize,  PointLight2DComponentInternal::kFreeformDefaultHalfSize}
     }
     {
     }
 
     bool FreeformLight2DComponent::setPoints( const vector<float2>& listPoint )
     {
-        if ( Light2DComponentInternal::isValidPolygon( listPoint.size() ) == false )
+        if ( PointLight2DComponentInternal::isValidPolygon( listPoint.size() ) == false )
         {
             SW_LOG_ERROR_ID( "Light2D.FreeformLight2DComponentSetPointsCornersNeeds", "FreeformLight2DComponent::setPoints: %# corners (needs 3 to %#) - the polygon is unchanged", static_cast<uint64>( listPoint.size() ), shaderslot::kLight2DMaxFreeformEdges );
             return false;
@@ -296,7 +296,7 @@ namespace sw
         vector<float2> listWorld;
         computeWorldPolygon( listWorld );
         // 데이터(씬 파일)가 상한을 넘는 다각형을 들고 왔으면 변을 싣지 않는다 — 셰이더 루프가 끝까지 돌지 못한다. 오류로 알린다.
-        const bool bValidPolygon = Light2DComponentInternal::isValidPolygon( listWorld.size() );
+        const bool bValidPolygon = PointLight2DComponentInternal::isValidPolygon( listWorld.size() );
         if ( bValidPolygon == false )
             SW_LOG_ERROR_ONCE_FOR_ID( "Light2D.FreeformLight2DComponentCornersNeedsLight", getOwnerName().view(), "'%#' FreeformLight2DComponent: %# corners (needs 3 to %#) - the light is not drawn", getOwnerName().view(), static_cast<uint64>( listWorld.size() ), shaderslot::kLight2DMaxFreeformEdges );
         const float3 origin = getLightPosition();
@@ -316,7 +316,7 @@ namespace sw
     {
         vector<float2> listWorld;
         computeWorldPolygon( listWorld );
-        if ( Light2DComponentInternal::isValidPolygon( listWorld.size() ) == false )
+        if ( PointLight2DComponentInternal::isValidPolygon( listWorld.size() ) == false )
             return; // writeGPULightKindProperties 가 변 수 0 으로 적고 오류를 남겼다
         for ( size_t index = 0; index < listWorld.size(); ++index )
         {
@@ -330,7 +330,7 @@ namespace sw
     }
 
     GlobalLight2DComponent::GlobalLight2DComponent( GameObject& owner )
-        : LightComponent( owner, shaderslot::kLightTypeGlobal2D, Light2DComponentInternal::kGlobalDefaultColor, Light2DComponentInternal::kGlobalDefaultIntensity )
+        : LightComponent( owner, shaderslot::kLightTypeGlobal2D, PointLight2DComponentInternal::kGlobalDefaultColor, PointLight2DComponentInternal::kGlobalDefaultIntensity )
     {
     }
 

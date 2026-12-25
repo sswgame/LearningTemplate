@@ -202,7 +202,7 @@ namespace sw::editor
 
     void ProfilerTimelineViewModel::saveTrace() const
     {
-        const DevCommandResult saved = ProfilerTraceExport::saveRecentFrames( getFrameProfiler(), _frameCount, {}, "Editor" );
+        const DevCommandResult saved = ProfilerTraceFile::saveRecentFrames( getFrameProfiler(), _frameCount, {}, "Editor" );
         if ( saved.has_value() )
             SW_LOG_INFO_ID( "Profiler.TimelineTrace", "Timeline trace: %#", *saved );
         else
@@ -211,7 +211,7 @@ namespace sw::editor
 
     bool ProfilerTimelineViewModel::loadTraceFile( const AbsolutePath& path )
     {
-        expected<ProfilerLoadedTrace> loaded = ProfilerTraceExport::loadTraceFile( path );
+        expected<ProfilerLoadedTrace> loaded = ProfilerTraceFile::loadTraceFile( path );
         if ( loaded.has_value() == false )
         {
             _traceStatus = SW_LOCKEYFORMAT( "EdStatus", "TraceLoadFailed", TextArgumentList().addText( "reason", toString( loaded.error() ) ) );
@@ -229,7 +229,7 @@ namespace sw::editor
 
     bool ProfilerTimelineViewModel::loadLatestTrace()
     {
-        const AbsolutePath path = ProfilerTraceExport::findLatestTraceFile();
+        const AbsolutePath path = ProfilerTraceFile::findLatestTraceFile();
         if ( path.empty() )
         {
             _traceStatus = SW_LOCKEY( "EdStatus", "TraceNotFound" );

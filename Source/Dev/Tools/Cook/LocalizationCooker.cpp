@@ -19,7 +19,7 @@ namespace sw
          * @brief 프로젝트 하나를 올린 관리자입니다. 문화권마다 올리지 않고 처음 굽는 표에서 한 번 올려 나눠 쓴다(올리기는 모든 문화권의 표 파일을 읽는다).
          * @details 올리며 읽은 입력은 따로 받아 두었다가 표를 굽는 작업마다 다시 기록한다 — 첫 작업만 입력을 가지면 나머지 문화권은 표가 바뀌어도 다시 굽지 않는다.
          */
-        struct LocalizationCookMount
+        struct LocalizationSourceCache
         {
             LocalizationSubsystem _manager{}; // 프로젝트 하나만 — 엔진 관리자의 언어 · 낱개 표가 섞이지 않는다
             vector<CookInput>     _listInput{};
@@ -70,7 +70,7 @@ namespace sw
                 inoutPass.addFailure();
                 return;
             }
-            LocalizationCookMount mount;
+            LocalizationSourceCache mount;
             for ( const string& culture : project.collectCookedCultures() )
             {
                 const string       outputID   = project.makeCookedTablePath( projectID, culture );

@@ -16,11 +16,11 @@
 #include "Engine/World/Character/Fit/CharacterMeshUtil.h"
 #include "Engine/World/Character/Hit/RagdollComponent.h"
 #include "Engine/World/Character/PoseModifier/CharacterPoseUtil.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Asset/PhysicsAsset.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
@@ -196,7 +196,7 @@ namespace sw
                     MeshSkinBinding::skinVertex( listPalette, listPieceSkin[vertexIndex], inoutListPieceVertex[vertexIndex] );
                     MeshVertex&  vertex = inoutListPieceVertex[vertexIndex];
                     const float3 world  = float3::transform( vertex.getPosition(), unitWorld );
-                    const float3 normal = float3::transformVector( vertex.getNormal(), unitWorld ).normalize();
+                    const float3 normal = float3::transformVector( vertex.getNormal(), unitWorld ).normalized();
                     vertex.setPosition( world );
                     vertex.setNormal( normal );
                     center += world;
@@ -273,7 +273,7 @@ namespace sw
         // 몸 메시와 래그돌 바디가 모두 선 뒤에 자른다 — 바디가 서기 전에 떼면 뒤에 선 바디가 다시 켜진 채로 남는다.
         const RagdollComponent* pRagdoll   = getOwner().getComponent<RagdollComponent>();
         const bool              bMeshReady = _bTableLoaded && pUnit != nullptr && pUnit->getMesh() != nullptr && pUnit->getMesh()->hasSkin();
-        const bool              bBodyReady = pRagdoll == nullptr || pRagdoll->getPhysicsAsset() == nullptr || pRagdoll->getRagdoll()._listBody.empty() == false;
+        const bool              bBodyReady = pRagdoll == nullptr || pRagdoll->findPhysicsAsset() == nullptr || pRagdoll->getRagdoll()._listBody.empty() == false;
         if ( bMeshReady && bBodyReady )
         {
             context.deferPostTickOnComponent( *this, []( SkeletalDismembermentComponent& severing )
@@ -344,12 +344,12 @@ namespace sw
         destroyPieces();
         for ( size_t pieceIndex = 0; pieceIndex < listRead.size(); ++pieceIndex )
         {
-            spawnPiece( listRead[pieceIndex], DerivedKey::make( 0, static_cast<uint32>( pieceIndex ) ), nullptr, float3{} );
+            spawnPiece( listRead[pieceIndex], SpawnedChildKey::make( 0, static_cast<uint32>( pieceIndex ) ), nullptr, float3{} );
         }
         _listPiece = std::move( listRead );
     }
 
-    void SkeletalDismembermentComponent::spawnPiece( SeveredPiece& inoutPiece, DerivedKey key, shared_ptr<Mesh> mesh, const float3& impulse )
+    void SkeletalDismembermentComponent::spawnPiece( SeveredPiece& inoutPiece, SpawnedChildKey key, shared_ptr<Mesh> mesh, const float3& impulse )
     {
         GameObject&                        owner    = getOwner();
         GameObjectManager* const           pManager = findMutableManager();
@@ -363,7 +363,7 @@ namespace sw
         MeshComponent*      pDraw  = pPiece != nullptr ? pPiece->addComponent<MeshComponent>() : nullptr;
         // 자른 순간의 포즈로 만든 파생이다(그 메시는 파일이 아니다). 상태에는 셰이프 · 포즈가 실리고 복원이 다시 세워 (이 컴포넌트, 조각 칸 번호)로 짝짓는다.
         if ( pPiece != nullptr )
-            recordDerived( *pPiece, key );
+            recordSpawnedChild( *pPiece, key );
         if ( pBody == nullptr || pDraw == nullptr )
             return;
         PhysicsShapeDesc3D hull;
@@ -526,7 +526,7 @@ namespace sw
             return;
         // 맞은 래그돌 바디 → 그 뼈 → 영역.
         const RagdollComponent* pRagdoll  = getOwner().getComponent<RagdollComponent>();
-        const PhysicsAsset*     pAsset    = pRagdoll != nullptr ? pRagdoll->getPhysicsAsset() : nullptr;
+        const PhysicsAsset*     pAsset    = pRagdoll != nullptr ? pRagdoll->findPhysicsAsset() : nullptr;
         const optional<uint32>  bodyIndex = pRagdoll != nullptr ? pRagdoll->findHitBodyIndex( hit ) : optional<uint32>{};
         // 래그돌 바디가 아닌 곳(다른 충돌체)에 맞은 치명타는 자를 영역이 없다 — 묻는 자리라 없음이 답이다.
         const bool bInvalidBodyRegion = pAsset == nullptr || bodyIndex.has_value() == false || *bodyIndex >= pAsset->_listBody.size();
@@ -583,7 +583,7 @@ namespace sw
         piece._listHullPoint       = std::move( hull._listPoint );
         shared_ptr<Mesh> pieceMesh = Mesh::create( MeshCPUAccess::Keep );
         pieceMesh->setVertices( std::move( listPieceVertex ) );
-        spawnPiece( piece, DerivedKey::make( 0, static_cast<uint32>( _listPiece.size() ) ), std::move( pieceMesh ), impulse ); // 조각 목록은 뒤에 붙고 통째로만 비워, 칸 번호가 안정 정체다
+        spawnPiece( piece, SpawnedChildKey::make( 0, static_cast<uint32>( _listPiece.size() ) ), std::move( pieceMesh ), impulse ); // 조각 목록은 뒤에 붙고 통째로만 비워, 칸 번호가 안정 정체다
         _listPiece.push_back( std::move( piece ) );
 
         applySeveredRegion( *foundRegion );

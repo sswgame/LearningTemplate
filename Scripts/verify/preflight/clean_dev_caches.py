@@ -62,14 +62,14 @@ class EvictionResult:
         self.kept_bytes += other.kept_bytes
         self.skipped_files += other.skipped_files
         if other.removed_files:
-            self.list_removed.append(f"{name} {other.removed_files} · {format_size(other.removed_bytes)}")
+            self.list_removed.append(f"{name} {other.removed_files} · {_format_size(other.removed_bytes)}")
 
 
-def format_size(size: int) -> str:
+def _format_size(size: int) -> str:
     return f"{size / BYTES_PER_GIGABYTE:.2f} GB"
 
 
-def scan_folder(folder: Path) -> tuple[list[tuple[float, str, int]], list[str]]:
+def _scan_folder(folder: Path) -> tuple[list[tuple[float, str, int]], list[str]]:
     """(파일 (쓰기 시각, 경로, 크기) 목록, 빈 하위 폴더 목록). 훑는 사이 사라진 것은 뺀다."""
     list_file: list[tuple[float, str, int]] = []
     list_empty: list[str] = []
@@ -93,7 +93,7 @@ def scan_folder(folder: Path) -> tuple[list[tuple[float, str, int]], list[str]]:
     return list_file, list_empty
 
 
-def remove_empty_folders(root: Path, set_candidate: set[str], remove_root: bool) -> None:
+def _remove_empty_folders(root: Path, set_candidate: set[str], remove_root: bool) -> None:
     """후보(@p root 아래 경로 글)와 그 부모를 깊은 것부터 지운다. 비지 않았으면(OSError) 둔다. @p root 는 @p remove_root 일 때만 지운다."""
     shortest = len(str(root)) + (0 if remove_root else 1)   # 후보는 모두 str(root) 로 시작한다 — 길이로 root 위를 가른다
     pending = set(set_candidate)
@@ -114,7 +114,7 @@ def evict_folder(folder: Path, policy: EvictionPolicy | None, now: float, dry_ru
     result = EvictionResult()
     if not folder.is_dir():
         return result
-    list_file, list_empty = scan_folder(folder)
+    list_file, list_empty = _scan_folder(folder)
     list_file.sort()   # 같은 시각은 경로 순이라 실행마다 같은 항목을 지운다
     total = sum(size for _, _, size in list_file)
     cutoff = now if policy is None else now - policy.unused_file_age_days * SECONDS_PER_DAY
@@ -138,11 +138,11 @@ def evict_folder(folder: Path, policy: EvictionPolicy | None, now: float, dry_ru
         result.removed_bytes += size
     result.kept_bytes = total
     if not dry_run:
-        remove_empty_folders(folder, set_touched | ({str(folder)} if policy is None else set()), remove_root=policy is None)
+        _remove_empty_folders(folder, set_touched | ({str(folder)} if policy is None else set()), remove_root=policy is None)
     return result
 
 
-def read_policy(entry: Mapping[str, Any]) -> EvictionPolicy:
+def _read_policy(entry: Mapping[str, Any]) -> EvictionPolicy:
     age = require_value(entry, "_unusedFileAgeDays", int, DEV_CONFIG_PATH)
     size = require_value(entry, "_maxSizeGB", int, DEV_CONFIG_PATH)
     if age < 1 or size < 1:
@@ -150,17 +150,17 @@ def read_policy(entry: Mapping[str, Any]) -> EvictionPolicy:
     return EvictionPolicy(age, size * BYTES_PER_GIGABYTE)
 
 
-def read_policy_table(section: Mapping[str, Any], key: str) -> dict[str, EvictionPolicy]:
+def _read_policy_table(section: Mapping[str, Any], key: str) -> dict[str, EvictionPolicy]:
     map_policy: dict[str, EvictionPolicy] = {}
     for entry in require_value(section, key, list, DEV_CONFIG_PATH):
         name = require_value(entry, "_name", str, DEV_CONFIG_PATH)
         if not name or name in map_policy:
             raise ConfigError(DEV_CONFIG_PATH, f"_cacheEviction.{key}: `_name` 이 비었거나 겹친다({name!r})")
-        map_policy[name] = read_policy(entry)
+        map_policy[name] = _read_policy(entry)
     return map_policy
 
 
-def list_writable_layer_roots(config: Mapping[str, Any], derived_root: Path, environment: Mapping[str, str]) -> list[tuple[Path, bool]]:
+def _list_writable_layer_roots(config: Mapping[str, Any], derived_root: Path, environment: Mapping[str, str]) -> list[tuple[Path, bool]]:
     """`_derivedData._listLayer` 의 쓰기 가능 층 (루트, `Cache` 아래 층인가). 환경 변수 층은 변수가 비었으면 없는 층이다(엔진 `DerivedDataCache::open` 과 같다)."""
     layer_field = ScriptMember.DerivedDataLayerSettings
     list_root: list[tuple[Path, bool]] = []
@@ -174,21 +174,21 @@ def list_writable_layer_roots(config: Mapping[str, Any], derived_root: Path, env
     return list_root
 
 
-def is_legacy_entry_folder(path: Path) -> bool:
+def _is_legacy_entry_folder(path: Path) -> bool:
     """버킷이 없던 때 층 루트에 바로 둔 항목 폴더인가 — 엔진 `DerivedDataCache::makePath` 의 키 앞 두 글자(소문자 16진) 모양이다."""
     return LEGACY_ENTRY_FOLDER.fullmatch(path.name) is not None
 
 
 def evict_caches(config: Mapping[str, Any], derived_root: Path, now: float, dry_run: bool, environment: Mapping[str, str]) -> EvictionResult:
     section = require_value(config, "_cacheEviction", dict, DEV_CONFIG_PATH)
-    map_bucket = read_policy_table(section, "_listDerivedDataBucket")
-    map_folder = read_policy_table(section, "_listCacheFolder")
+    map_bucket = _read_policy_table(section, "_listDerivedDataBucket")
+    map_folder = _read_policy_table(section, "_listCacheFolder")
     total = EvictionResult()
-    for layer_root, is_local_layer in list_writable_layer_roots(config, derived_root, environment):
+    for layer_root, is_local_layer in _list_writable_layer_roots(config, derived_root, environment):
         # 통째로 지우는 것은 이 도구가 아는 옛 배치(`Cache` 아래 층의 키 앞 두 글자 폴더)뿐이다. 환경 변수 층은 사람이 고른 폴더라 다른 것이 들 수 있다 — 버킷만 정리한다.
         list_foreign = sorted(path for path in layer_root.iterdir() if path.is_dir() and path.name not in map_bucket) if layer_root.is_dir() else []
         for foreign in list_foreign:
-            if is_local_layer and is_legacy_entry_folder(foreign):
+            if is_local_layer and _is_legacy_entry_folder(foreign):
                 total.add(f"{layer_root.name}/{foreign.name}(버킷 아님)", evict_folder(foreign, REMOVE_ALL, now, dry_run))
             else:
                 total.kept_foreign.append(str(foreign))
@@ -212,7 +212,7 @@ class CacheEvictCommand(Command):
         verb = "지울 것" if args.dry_run else "지웠다"
         detail = f" ({' · '.join(result.list_removed)})" if result.list_removed else ""
         skipped = f" · 연 파일 건너뜀 {result.skipped_files}" if result.skipped_files else ""
-        print(f"[clean-dev-caches] {verb} {result.removed_files} 파일 · {format_size(result.removed_bytes)}{skipped} · 남은 {format_size(result.kept_bytes)}{detail}", flush=True)
+        print(f"[clean-dev-caches] {verb} {result.removed_files} 파일 · {_format_size(result.removed_bytes)}{skipped} · 남은 {_format_size(result.kept_bytes)}{detail}", flush=True)
         for folder in result.kept_foreign:
             print(f"[clean-dev-caches] 남김: DDC 층 루트의 모르는 폴더 {folder} — 버킷도 옛 항목 폴더도 아니라 지우지 않는다", flush=True)
         return ExitCode.PASSED

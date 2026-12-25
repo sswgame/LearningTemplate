@@ -359,7 +359,7 @@ namespace sw
         IAnimationLODClient& operator=( const IAnimationLODClient& ) = delete;
 
         /** @brief 월드 경계 구를 반환합니다. 없으면 false 이며, 이 경우 항상 보이고 가장 중요한 것으로 취급합니다. */
-        [[nodiscard]] virtual bool findAnimationLODBounds( float3& outCenter, float32& outRadius ) const = 0;
+        [[nodiscard]] virtual bool tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const = 0;
         /**
          * @brief 그려지는지 반환합니다. false 면 뷰에 들어도 화면 밖과 같게 판정합니다(시간만 돌고 포즈를 만들지 않는다 — 언리얼 `AlwaysTickPose`).
          * @details 1인칭에서 숨긴 몸처럼 그리지 않는 유닛이 포즈 비용을 내지 않게 한다. 숨긴 채 본이 필요한 유닛은 `VisibilityBasedAnimationTickOption::AlwaysTickPoseAndRefreshBones` 를 고른다(화면 밖과 같은 규칙).
@@ -629,7 +629,7 @@ namespace sw
     class SW_API AnimationSubsystem final : public ISceneSubsystem
     {
     public:
-        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 0 );
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
         /** @brief 서브시스템 이름입니다. */
@@ -723,7 +723,7 @@ namespace sw
         const AnimationComponentPartition& getActiveComponents() const { return _componentActive; }
         /** @brief 평가한 프레임 수입니다. */
         uint64 getFrameIndex() const { return _frameIndex; }
-        /** @brief 시간이 흐른 프레임만 센 수입니다 — 갱신 주기(`TickTurn::isOnFrame`)의 기준이다. 일시 정지한 프레임을 세면 로딩 길이에 따라 먼 캐릭터의 갱신 시점이 갈린다. */
+        /** @brief 시간이 흐른 프레임만 센 수입니다 — 갱신 주기(`TickSchedule::isOnFrame`)의 기준이다. 일시 정지한 프레임을 세면 로딩 길이에 따라 먼 캐릭터의 갱신 시점이 갈린다. */
         uint64 getUpdateFrame() const { return _updateFrame; }
         /** @brief 갱신 주기의 위상을 등록한 순서로 하나 냅니다 — 같은 주기의 유닛이 프레임마다 고르게 나뉘고, 같은 씬이면 늘 같은 값이다(핸들 번호는 앞서 돈 씬에 달렸다). */
         uint32 takeUpdatePhase() { return _nextUpdatePhase++; }
@@ -858,7 +858,7 @@ namespace sw
         uint8                                       _bCrowdInUse;         ///< 이번 프레임의 일하는 유닛 중 군중을 켰거나 쓰는 것이 있다(`collectActiveMeshes`)
 
     private:
-        /** @brief LOD 클라이언트 등록의 구독입니다(목록이 O(1) 순서 보존 목록이라 `RegistrationList::addSubscribed` 가 아니다). 풀리면 `releaseLODClient` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
+        /** @brief LOD 클라이언트 등록의 구독입니다(목록이 O(1) 순서 보존 목록이라 `RegistrationList::subscribe` 가 아니다). 풀리면 `releaseLODClient` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
         SubscriptionList<IAnimationLODClient*> _lodClientSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<IAnimationLODClient*>::ReleaseFunction, &AnimationSubsystem::releaseLODClient, this ) };
     };
 } // namespace sw

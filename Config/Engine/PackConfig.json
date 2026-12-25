@@ -104,7 +104,7 @@
       { "_field": "_weaponItem", "_kind": "item" },
       { "_field": "_saveItem", "_kind": "item" },
       { "_field": "_listOutfit", "_kind": "item" },
-      { "_field": "_listAttendanceReward", "_kind": "item" }
+      { "_field": "_listCheckInReward", "_kind": "item" }
     ]
   }
 }

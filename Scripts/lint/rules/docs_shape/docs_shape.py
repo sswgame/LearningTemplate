@@ -36,7 +36,7 @@ RULE_FOLDER = "docs/agents/"
 _NEXT_NAMED = re.compile(r"NEXT(?:\.md)?(?:\]\([^)\s]*\))?`?\s*의\s+([^\s\"“「`(]+(?:\s[^\s\"“「`(]+){0,3}?)\s+절")
 
 
-def find_document_shape_problems(path: str, text: str, shapes: Mapping[str, str]) -> list[str]:
+def _find_document_shape_problems(path: str, text: str, shapes: Mapping[str, str]) -> list[str]:
     """문서 @p path 의 줄 가운데 `shapes`(줄 정규식 → 옮길 곳)에 맞는 줄마다 안내 하나."""
     list_problem: list[str] = []
     for pattern, hint in shapes.items():
@@ -46,7 +46,7 @@ def find_document_shape_problems(path: str, text: str, shapes: Mapping[str, str]
     return list_problem
 
 
-def make_anchor(heading: str) -> str:
+def _make_anchor(heading: str) -> str:
     """GitHub 식 절 앵커 — 소문자, 낱말 글자 · `-` · 공백만 남기고 공백은 `-`."""
     return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
 
@@ -130,7 +130,7 @@ def find_reference_problems(path: str, references: Iterable[tuple[int, str, str,
         if not section or not target.endswith(".md"):
             continue
         list_heading = get_heading_list(target)
-        if kind == "link" and section not in {make_anchor(heading) for heading in list_heading}:
+        if kind == "link" and section not in {_make_anchor(heading) for heading in list_heading}:
             list_problem.append(f"{where}: `{target}#{section}` 의 절이 없다(DocsShape.json _links)")
         elif kind == "next" and not any(section in heading for heading in list_heading):
             list_problem.append(f"{where}: NEXT 에 \"{section}\" 절이 없다 — 지금 절 이름으로 고치거나 가리킴을 지운다(DocsShape.json _links)")
@@ -164,7 +164,7 @@ class DocsShapeRule(LintRule):
         table = self.table
         list_reference, list_heading = scan_document(file.path, file.text, table["_links"]["roots"])
         return {"references": list_reference, "heading": list_heading,
-                "shapes": find_document_shape_problems(file.path, file.text, table["_shapes"].get(file.path, {}))}
+                "shapes": _find_document_shape_problems(file.path, file.text, table["_shapes"].get(file.path, {}))}
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         if not found and not scope.list_removed:
@@ -222,11 +222,11 @@ class DocsShapeRule(LintRule):
 
     def self_check(self) -> None:
         shapes ={"^#{2,}\\s.*지킬 결정": "agents 로", "남김\\s*[(:]": "커밋으로"}
-        assert find_document_shape_problems("docs/NEXT.md", "# 할 일\n\n## 지킬 결정\n- a. 남김(까닭)\n", shapes) == [   # 양성: 머리말 · 목록 꼴, 줄 번호
+        assert _find_document_shape_problems("docs/NEXT.md", "# 할 일\n\n## 지킬 결정\n- a. 남김(까닭)\n", shapes) == [   # 양성: 머리말 · 목록 꼴, 줄 번호
             "docs/NEXT.md:3: agents 로(DocsShape.json _shapes)",
             "docs/NEXT.md:4: 커밋으로(DocsShape.json _shapes)"]
-        assert find_document_shape_problems("docs/NEXT.md", "## 0.1 통합\n- 결정을 지킬 곳을 본다. 남긴 몫\n", shapes) == []   # 음성: 머리말이 아닌 줄 · 다른 활용
-        assert make_anchor("2. 결함 수정") == "2-결함-수정" and make_anchor("A · B") == "a--b"
+        assert _find_document_shape_problems("docs/NEXT.md", "## 0.1 통합\n- 결정을 지킬 곳을 본다. 남긴 몫\n", shapes) == []   # 음성: 머리말이 아닌 줄 · 다른 활용
+        assert _make_anchor("2. 결함 수정") == "2-결함-수정" and _make_anchor("A · B") == "a--b"
         text = "[a](../NEXT.md#2-결함-수정) `Scripts/x.py:3` [NEXT](../NEXT.md) \"결함\"\n```\n`Source/gone.h`\n```\n"
         assert find_index_problems("AGENTS.md", [(1, "link", "docs/agents/A.md", "")], ["docs/agents/A.md", "docs/agents/B.md", "docs/agents/x/C.md"], "docs/agents/") == [
             "AGENTS.md: `docs/agents/B.md` 를 목차 표가 가리키지 않는다 — 언제 읽는지 한 줄을 표에 더한다(DocsShape.json _links.index)"]

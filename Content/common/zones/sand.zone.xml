@@ -7,34 +7,34 @@
 -->
 <ZoneProfile>
 	<_listModule>
-		<ZoneModuleDef _name="sink" _kind="Action">
+		<ZoneBehaviorDef _name="sink" _kind="Action">
 			<_listParam>
 				<ZoneParamDef _name="on" _value="Stay" />
 				<ZoneParamDef _name="interval" _value="0.5" />
 				<ZoneParamDef _name="do" _value="ability.applyEffect(effect=GE_Sink)" />
 			</_listParam>
-		</ZoneModuleDef>
-		<ZoneModuleDef _name="engulf" _kind="Action" _condition="zoneAttribute(Target, SinkDepth) &gt;= 0.85">
+		</ZoneBehaviorDef>
+		<ZoneBehaviorDef _name="engulf" _kind="Action" _condition="zoneAttribute(Target, SinkDepth) &gt;= 0.85">
 			<_listParam>
 				<ZoneParamDef _name="on" _value="Became" />
 				<ZoneParamDef _name="delay" _value="2" />
 				<ZoneParamDef _name="do" _value="ability.applyEffect(effect=GE_Engulfed)" />
 			</_listParam>
-		</ZoneModuleDef>
-		<ZoneModuleDef _name="release" _kind="Action">
+		</ZoneBehaviorDef>
+		<ZoneBehaviorDef _name="release" _kind="Action">
 			<_listParam>
 				<ZoneParamDef _name="on" _value="Exit" />
 				<ZoneParamDef _name="do" _value="ability.removeEffect()" />
 			</_listParam>
-		</ZoneModuleDef>
-		<ZoneModuleDef _name="downflow" _kind="PhysicsField">
+		</ZoneBehaviorDef>
+		<ZoneBehaviorDef _name="downflow" _kind="PhysicsField">
 			<_listParam>
 				<ZoneParamDef _name="direction" _value="Uniform" />
 				<ZoneParamDef _name="axis" _value="0,-1,0" />
 				<ZoneParamDef _name="flowSpeed" _value="0.2" />
 				<ZoneParamDef _name="drag" _value="0.5" />
 			</_listParam>
-		</ZoneModuleDef>
-		<ZoneModuleDef _name="npcAvoid" _modulePath="guid:8783944de90f47de0998e2cafb506306" />
+		</ZoneBehaviorDef>
+		<ZoneBehaviorDef _name="npcAvoid" _modulePath="guid:8783944de90f47de0998e2cafb506306" />
 	</_listModule>
 </ZoneProfile>

@@ -19,7 +19,7 @@ namespace sw
 
     /**
      * @class SurvivorMeleeComponent
-     * @brief `_strikeButton` 은 몸통을, `_kickButton` 은 다리를 때립니다. 다리가 부서진 감염체는 기어 옵니다(`ThreatComponent`).
+     * @brief `_strikeButton` 은 몸통을, `_kickButton` 은 다리를 때립니다. 다리가 부서진 감염체는 기어 옵니다(`InfectedComponent`).
      *        같은 오브젝트에 `CharacterGrowthComponent` 가 있으면 쓰러뜨릴 때 경험치를 주고, 특전 수치(`meleeDamage` · `kickDamage`)를 더합니다.
      * @details 대상은 감염체 컴포넌트 목록에서 거리로 고릅니다(감염체에 충돌체를 달면 뒤쪽의 시선을 앞쪽이 막는다). 벽 · 문 너머는 때리지 않습니다.
      */

@@ -72,7 +72,7 @@ namespace sw
     string SurvivorsGameModeComponent::findDialogueLine() const
     {
         const bool             bFallen = hasRun() && _run.getPhase() == SurvivorsPhase::Fallen;
-        const RunDialogueLine* pLine   = bFallen ? _pCatalog->findDeathLine( _run.getDeathCount() ) : nullptr;
+        const RunDialogueLine* pLine   = bFallen ? _pCatalog->findDeathDialogue( _run.getDeathCount() ) : nullptr;
         return pLine != nullptr ? pLine->_text : string{};
     }
 
@@ -179,7 +179,7 @@ namespace sw
             getSoundQueue().queueEvent( _levelUpSound );
         if ( phase == SurvivorsPhase::Fallen )
         {
-            const RunDialogueLine* pLine = _pCatalog->findDeathLine( _run.getDeathCount() );
+            const RunDialogueLine* pLine = _pCatalog->findDeathDialogue( _run.getDeathCount() );
             SW_LOG_INFO_ID( "Survivors.Fallen", "[Survivors] death %# at level %# with %# kills and %# gold: %#", _run.getDeathCount(), _run.getLevel(), _run.getKillCount(), _run.getGold(),
                             pLine != nullptr ? pLine->_text.c_str() : "" );
         }

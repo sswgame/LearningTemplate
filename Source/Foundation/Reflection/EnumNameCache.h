@@ -65,7 +65,7 @@ namespace sw
     const utf8* getEnumName( E value )
     {
         const EnumInfo* pInfo = findEnumInfo<E>();
-        const utf8*     pName = pInfo != nullptr ? pInfo->valueToCString( static_cast<int64>( value ) ) : nullptr;
+        const utf8*     pName = pInfo != nullptr ? pInfo->getCStringByValue( static_cast<int64>( value ) ) : nullptr;
         return pName != nullptr ? pName : EnumNameCache::kUnknownName;
     }
 

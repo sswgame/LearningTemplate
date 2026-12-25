@@ -38,7 +38,7 @@ namespace sw::editor
     class GimmickGraphPanel final : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 열기(`EditorPanelRegistrySubsystem::setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 열기(`EditorPanelCollectionSubsystem::setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "gimmick_graph";
         /** @brief 창 제목입니다(ImGui 창 이름 — 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
         static constexpr const utf8* kPanelTitle = "Gimmick Graph";
@@ -72,7 +72,7 @@ namespace sw::editor
          * @brief 회로를 다시 읽은 뒤 창 상태(캔버스 자리 · 고른 노드 · 폼 · 문제)를 맞춥니다.
          * @param selectedID 읽기 전에 고른 노드의 이름입니다. 그래프 번호는 읽을 때마다 1 부터 다시 매기므로 같은 회로면 이름으로 다시 찾고, 다른 오브젝트의 회로면 고름을 푼다.
          */
-        void onReloaded( GimmickSync sync, const hashed_string& selectedID );
+        void onReloaded( GimmickSyncResult sync, const hashed_string& selectedID );
         void refreshIssues();
         /** @brief 캔버스의 노드 자리를 모델에 싣고, 커밋하지 않은 배치(노드 자리 · 주석)가 있으면 마우스를 놓았을 때 한 편집으로 남깁니다. */
         void commitLayoutWhenReleased();
@@ -92,7 +92,7 @@ namespace sw::editor
         void handleCanvasInteractions();
         /** @brief 노드 추가 팝업이 열릴 때 묻는 노드 종류 목록입니다. 번호는 등록부 종류 목록의 자리다. */
         static void        collectAddKinds( vector<EditorGraphNodeKind>& outListKind );
-        [[nodiscard]] bool findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
+        [[nodiscard]] bool tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
         /** @brief 핀 @p pinID 가 가리키는 포트 이름입니다. 노드나 포트가 없으면 nullptr 입니다. */
         [[nodiscard]] const hashed_string* findPinPort( uint32 pinID ) const;
         /** @brief 배선마다 양 끝 핀을 한 번 풀어 `_listDrawnWire` 와 `_uniqueLinkedPin` 을 다시 채웁니다(노드를 그리기 전). */

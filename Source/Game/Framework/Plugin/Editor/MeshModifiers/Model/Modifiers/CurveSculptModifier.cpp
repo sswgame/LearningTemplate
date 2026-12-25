@@ -46,7 +46,7 @@ namespace sw::editor
         uint32 _strengthParam;
     };
 
-    SW_MESH_MODIFIER( CurveSculptModifier, "curvesculpt", "Curve Sculpt", "Curve", SW_MODIFIER_CURVESCULPT );
+    SW_GAME_MESH_MODIFIER( CurveSculptModifier, "curvesculpt", "Curve Sculpt", "Curve", SW_MODIFIER_CURVESCULPT );
 
     /**
      * @brief 곡선 조각 층 여러 개(목록)를 겹쳐 법선 방향으로 미는 모디파이어입니다.
@@ -138,7 +138,7 @@ namespace sw::editor
         uint32 _layerCurveParam;
     };
 
-    SW_MESH_MODIFIER( CurveSculptLayeredModifier, "curvesculptlayered", "Curve Sculpt Layered", "Curve", SW_MODIFIER_CURVESCULPTLAYERED );
+    SW_GAME_MESH_MODIFIER( CurveSculptLayeredModifier, "curvesculptlayered", "Curve Sculpt Layered", "Curve", SW_MODIFIER_CURVESCULPTLAYERED );
 
     /**
      * @brief 주축 위 위치를 곡선 두 개(변위 · 단면 배율)로 읽어 정점을 옮기는 모디파이어입니다.
@@ -176,7 +176,7 @@ namespace sw::editor
         uint32 _scaleCurveParam;
     };
 
-    SW_MESH_MODIFIER( CurveDeformModifier, "curvedeform", "Curve Deform", "Curve", SW_MODIFIER_CURVEDEFORM );
+    SW_GAME_MESH_MODIFIER( CurveDeformModifier, "curvedeform", "Curve Deform", "Curve", SW_MODIFIER_CURVEDEFORM );
 
     /**
      * @brief 3차 베지어 곡선(제어점 넷, 모디파이어 공간)으로 반경 안의 정점을 끌어당기는 모디파이어입니다.
@@ -228,5 +228,5 @@ namespace sw::editor
         uint32 _falloffParam;
     };
 
-    SW_MESH_MODIFIER( BezierAttractorModifier, "bezierattractor", "Bezier Attractor", "Curve", SW_MODIFIER_BEZIERATTRACTOR );
+    SW_GAME_MESH_MODIFIER( BezierAttractorModifier, "bezierattractor", "Bezier Attractor", "Curve", SW_MODIFIER_BEZIERATTRACTOR );
 } // namespace sw::editor

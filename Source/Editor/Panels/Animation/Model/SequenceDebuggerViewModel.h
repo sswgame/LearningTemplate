@@ -85,7 +85,7 @@ namespace sw::editor
         /** @brief 활성 씬(플레이 중이면 플레이 월드)에서 창이 그릴 값을 모읍니다(@p outState 를 비우고 채운다). 고른 플레이어가 없으면 첫 플레이어를 봅니다. */
         void gather( SequenceDebuggerViewState& outState );
         /** @brief 볼 플레이어를 고릅니다(보기 상태 — 되돌리기에 남지 않는다). */
-        void watchPlayer( GameObjectHandle handle ) { _watched = handle; }
+        void selectPlayer( GameObjectHandle handle ) { _watched = handle; }
 
     private:
         vector<const SequenceDiagnosticRegistration*> _listProvider;   ///< 이번 프레임의 제공자(멤버라 프레임마다 할당하지 않는다)

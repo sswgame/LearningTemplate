@@ -29,7 +29,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/LiveProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -66,7 +66,7 @@ namespace sw
         ~HousingPlotComponent() override;
 
         /** @brief 날 후보를 검증하고 고스트를 그 결과(스냅한 자리 · 초록 / 빨강)로 세웁니다. */
-        HousingPlaceCheck previewPlacement( const HousingCandidate& candidate );
+        HousingPlacementValidation previewPlacement( const HousingCandidate& candidate );
         /** @brief 고스트를 걷습니다. */
         void               clearPreview();
         HousingPlaceResult place( const HousingCandidate& candidate, uint32& outPlacementID );
@@ -185,14 +185,14 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        /** @brief 배치 하나가 지금 보이는 것(부품 · 변환 · 켬)입니다. 하나라도 바뀌면 다시 세운다. 놓인 배치는 부품 id 가 비지 않아 빈 값(`PartLook{}`)이 "없음" 이다. */
-        struct PartLook
+        /** @brief 배치 하나가 지금 보이는 것(부품 · 변환 · 켬)입니다. 하나라도 바뀌면 다시 세운다. 놓인 배치는 부품 id 가 비지 않아 빈 값(`PartVisualSettings{}`)이 "없음" 이다. */
+        struct PartVisualSettings
         {
             hashed_string    _partID{};
             HousingTransform _transform{};
             bool             _bSwitchedOn{ false };
 
-            bool operator==( const PartLook& other ) const { return _partID == other._partID && _transform == other._transform && _bSwitchedOn == other._bSwitchedOn; }
+            bool operator==( const PartVisualSettings& other ) const { return _partID == other._partID && _transform == other._transform && _bSwitchedOn == other._bSwitchedOn; }
         };
 
         /** @brief 판의 날짜입니다. 판 상태가 없으면 값이 없습니다. */
@@ -223,7 +223,7 @@ namespace sw
         /** @brief 오브젝트 루트를 부지 변환(자리 · 요)에 둡니다. */
         void placeObject( GameObject& object, const HousingTransform& transform ) const;
         /** @brief 배치 하나의 부품 프리팹을 세웁니다. 세우지 못하면 오류를 남기고 빈 핸들이다(다음에 다시 맞출 때 `respawnMissing` 이 다시 세운다). */
-        GameObjectHandle spawnPart( GameObjectManager& manager, uint32 placementID, const PartLook& look );
+        GameObjectHandle spawnPart( GameObjectManager& manager, uint32 placementID, const PartVisualSettings& look );
         void             syncGhost( GameObjectManager& manager );
 
     private:
@@ -256,13 +256,13 @@ namespace sw
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 레이아웃이 주소를 빌린다 — 읽기는 제자리에 대입해 주소가 그대로다
         PROPERTY( RuntimeState )
-        LiveProgress _idleProgress{}; ///< 방치 보상을 마지막으로 받은 시각(서버 · 혼자 하는 게임의 시계)
+        PeriodicProgress _idleProgress{}; ///< 방치 보상을 마지막으로 받은 시각(서버 · 혼자 하는 게임의 시계)
         PROPERTY( Transient )
-        SimulationViewSync<PartLook> _partViews; ///< 배치 id(다시 쓰지 않는다) → 부품 뷰
+        SimulationViewSync<PartVisualSettings> _partViews; ///< 배치 id(다시 쓰지 않는다) → 부품 뷰
         PROPERTY( Transient )
         HousingCandidate _ghostCandidate;
         PROPERTY( Transient )
-        HousingPlaceCheck _ghostCheck;
+        HousingPlacementValidation _ghostCheck;
         PROPERTY( Transient )
         GameObjectHandle _ghost;
         PROPERTY( Transient )

@@ -88,7 +88,7 @@ namespace sw
         _listRefusedID.clear();
         _stats = PairedAnimationReplicationStats{};
         if ( pManager != nullptr )
-            pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( key );
+            pManager->getSubsystem<NetObjectTableSubsystem>().captureGameObjects( key );
     }
 
     void PairedAnimationReplicationServer::onMessageDeliveryFailed( int32 connectionID, uint8 /*kind*/, uint64 key, NetDeliveryFailure reason )
@@ -138,7 +138,7 @@ namespace sw
         _liveSession.onPeerLeftWorld( connectionID );
     }
 
-    bool PairedAnimationReplicationServer::makeSessionState( const PairedAnimationSession& session, PairedAnimationNetState& outState ) const
+    bool PairedAnimationReplicationServer::tryMakeSessionState( const PairedAnimationSession& session, PairedAnimationNetState& outState ) const
     {
         const PairedAnimationDef& def = session.getDef();
         if ( _pManager == nullptr )
@@ -211,7 +211,7 @@ namespace sw
             if ( session.isPlaying() == false || bIsKnown )
                 continue;
             PairedAnimationNetState state{};
-            const bool              bWritten = makeSessionState( session, state ) && writeStateMessage( state );
+            const bool              bWritten = tryMakeSessionState( session, state ) && writeStateMessage( state );
             if ( bWritten == false )
             {
                 _listRefusedID.push_back( session.getID() );
@@ -231,7 +231,7 @@ namespace sw
         if ( pSession == nullptr || pSession->isPlaying() == false )
             return false;
         PairedAnimationNetState state{};
-        if ( makeSessionState( *pSession, state ) == false || writeStateMessage( state ) == false )
+        if ( tryMakeSessionState( *pSession, state ) == false || writeStateMessage( state ) == false )
             return false; // 처음에 복제한 세션이라 여기서 실패하지 않는다. 실패하면 오류는 남겼다
         SW_LOG_INFO_ID( "PairedAnimationReplication.ServerJoin", "%#", NetPairedAnimationMessage::formatEventLine( "server", "join", sessionID, state._snapshot._anchorTime ).c_str() );
         return true;

@@ -197,7 +197,7 @@ namespace sw
 
         /**
          * @brief 다른 컴포넌트가 실행 중에 상태에서 세운 파생 오브젝트로 표시합니다(유니티 `HideFlags.DontSave` · 언리얼 `RF_Transient`). 저장되지 않는 실행 상태입니다.
-         * @details 상태 스냅샷(세이브 · 핫 리로드)과 씬 상태 해시(`SceneObjectHash`)가 건너뛴다 — 세운 쪽이 상태에서 다시 세우므로 상태가 아니다. 외형 조립의 부품이 쓴다:
+         * @details 상태 스냅샷(세이브 · 핫 리로드)과 씬 상태 해시(`GameObjectHash`)가 건너뛴다 — 세운 쪽이 상태에서 다시 세우므로 상태가 아니다. 외형 조립의 부품이 쓴다:
          *          조립은 워커에서 끝나 부품이 붙는 프레임이 실행마다 달라, 해시에 넣으면 같은 세이브를 두 번 불러온 직후의 해시가 달랐다(game.testbed.shooter_3d_slice).
          */
         void setTransient( bool bTransient ) { _bTransient = bTransient; }
@@ -626,7 +626,7 @@ namespace sw
         void markTimeClockDirty();
 
         /**
-         * @class ComponentIDRestoreScope
+         * @class ScopedComponentIDRestore
          * @brief 이 구간 동안 대상 오브젝트에 새로 붙는 컴포넌트가 `ObjectIdentity` 에 적힌 원래 ID 를 받게 합니다.
          * @details `ObjectStateSerializer` 가 상태를 되돌리는 로드를 이 클래스로 감싼다. 로드는 컴포넌트를 모두 지우고 팩토리로
          *          다시 만들기 때문에, 감싸지 않으면 속성 하나를 되돌려도 컴포넌트마다 새 ID 가 나가 `ComponentHandle` 이 끊긴다.
@@ -634,16 +634,16 @@ namespace sw
          *          스레드의 생성과 섞이지 않고, 대상이 아닌 오브젝트에 붙는 컴포넌트는 건드리지 않는다.
          *          ID 목록과 타입이 맞는 것만 차례로 가져간다. 목록에 없는 컴포넌트는 새 ID 를 받는다.
          */
-        class ComponentIDRestoreScope
+        class ScopedComponentIDRestore
         {
         public:
             /** @brief @p pIdentity 가 nullptr 이면 아무것도 하지 않습니다(새 ID 를 발급합니다). */
-            ComponentIDRestoreScope( const GameObject* pTarget, const ObjectIdentity* pIdentity );
+            ScopedComponentIDRestore( const GameObject* pTarget, const ObjectIdentity* pIdentity );
             /** @brief 구간에 들어오기 전 상태로 되돌립니다. */
-            ~ComponentIDRestoreScope();
+            ~ScopedComponentIDRestore();
 
-            ComponentIDRestoreScope( const ComponentIDRestoreScope& )            = delete;
-            ComponentIDRestoreScope& operator=( const ComponentIDRestoreScope& ) = delete;
+            ScopedComponentIDRestore( const ScopedComponentIDRestore& )            = delete;
+            ScopedComponentIDRestore& operator=( const ScopedComponentIDRestore& ) = delete;
 
         private:
             const GameObject*     _pPreviousTarget;   ///< 바깥 구간의 대상(보통 nullptr)

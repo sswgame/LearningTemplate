@@ -29,7 +29,7 @@
 - 셰이더 머티리얼 구조체의 칸은 `.material` 에 모두 적는다(채움 칸 `SW_MATERIAL_PADDING( n )` 만 뺀다). 텍스처 칸은 스칼라 uint 이고, 어느 칸이 텍스처인지는 `type="Texture2D"` 같은 선언이 정한다(이름 · 형식으로 짐작하지 않는다, `Material::matchPropertiesToSchema`). 프로퍼티를 적지 않은 머티리얼을 리플렉션으로 채우지 않는다. 머티리얼 버퍼가 없는 배치는 그리지 않는다.
 - `surfaceModel` 은 필수(`_base` 로 물려받는다). `MATERIAL_ALPHA_CUTOFF` · `MATERIAL_FORWARD_ONLY` · `MATERIAL_TWO_SIDED` 는 직접 적지 않는다(`alphaMode` · `surfaceModel` · `twoSidedLighting` 칸이 낸다).
 - 기능 define(왜곡 · 외곽선 · 변위 · 굴절 · 후처리 영역)의 조건은 `MaterialPermutation.cpp` 표 하나에 적는다. 어기면 읽기 오류이고 쿠킹이 멈춘다.
-- 순서에 기대는 머티리얼에 `renderQueue` 를 적지 않는다(불투명 띠는 `OpaqueDrawBand` 가 정한다).
+- 순서에 기대는 머티리얼에 `renderQueue` 를 적지 않는다(불투명 띠는 `OpaqueDrawOrder` 가 정한다).
 - 인스턴스 모델은 둘이다. 에셋 변형은 자식 머티리얼(`_base` — 렌더 상태 · `alphaMode` · `renderQueue` · 정적 스위치 · 멀티 컴파일 · 값), 실행 중 값은 `MaterialInstance::create`(값 · 텍스처 · 런타임 스위치만, 드로우마다 PSO 를 가르지 않는다). 자식의 `_permutations` 는 부모와 이름으로 합치니 더할 define · 바꿀 스위치만 적는다.
 - 머티리얼을 묻는 게임 · 도구 코드는 배포에서도 되는 멤버를 쓴다(`isKeywordEnabled` · `isDrawnByPass` · `getShaderPath` · `getCachedShaderDefines`; `Material` · `MaterialInstance` 같은 이름). define 목록을 훑어 판정하지 않는다.
 - 읽지 않은 머티리얼은 `MaterialTagIndex::loadMounted` 의 `findByKeyword` · `findByShaderPath` · `findDrawnByPass` 로 찾는다(언리얼 에셋 레지스트리 태그 자리). 배포는 팩 쿠킹이 도메인 첫 팩에 쓴 `materialindex.xml` 을, 소스 실행은 머티리얼을 읽어 같은 줄(`makeEntry`)을 만든다. 실행 중 켠 런타임 스위치는 색인에 없다.
@@ -48,8 +48,8 @@
 
 ### 후처리
 
-- 뷰마다 값은 `PostProcessValues` 한 벌. 볼륨은 **덮어쓴 칸만** 우선순위 차례로 섞고 카메라 값이 볼륨 아래다.
-- 값 칸을 더할 때: `PostProcessValues` 에 칸, `PostProcessOverrides` 에 같은 차례로 `_b<칸>`(테스트 `OverrideFlagsPairEveryValue`). 섞을 수 없는 형식은 `blendOverrides` 에 줄. 기본값은 그림을 바꾸지 않는 중립. 텍스처 칸은 `DataPath`, 로드는 `PathTextureSet::requestReady`, 셰이더 쪽은 엔진 텍스처 표 이름.
+- 뷰마다 값은 `PostProcessSettings` 한 벌. 볼륨은 **덮어쓴 칸만** 우선순위 차례로 섞고 카메라 값이 볼륨 아래다.
+- 값 칸을 더할 때: `PostProcessSettings` 에 칸, `PostProcessOverrides` 에 같은 차례로 `_b<칸>`(테스트 `OverrideFlagsPairEveryValue`). 섞을 수 없는 형식은 `blendOverrides` 에 줄. 기본값은 그림을 바꾸지 않는 중립. 텍스처 칸은 `DataPath`, 로드는 `PathTextureSet::requestReady`, 셰이더 쪽은 엔진 텍스처 표 이름.
 - 그레이딩 · 렌즈 · 색수차 · 선명화 · 그레인은 톤맵 셰이더 안 함수, 블룸 먼지 · 고스트는 `post_bloom.hlsli` 안에 둔다. **이런 효과에 패스를 따로 두지 않는다**(왕복 하나). 값이 중립이면 C++ 가 켬 상수를 0 으로 둔다.
 - 디퍼드 기본 파이프라인을 후처리 체인(`post_chain.hlsl`)으로 합치지 않는다(순서 · AO · 품질 단계가 달라 골든이 바뀐다). 합치려면 TAA · DOF · 모션 블러를 블룸 앞에 둔 새 파이프라인과 새 골든.
 - 후처리 머티리얼(`_type="PostProcessMaterial"`)은 `_shaderPath` 를 적지 않고(머티리얼의 것), `_blendableLocation` 은 그 패스만 적고 자리마다 하나다. 머티리얼은 `MATERIAL_DOMAIN_POST_PROCESS`(본보기 `engine/materials/post_process/color_tint.material`).
@@ -73,7 +73,7 @@
 
 - 렌더 상태 칸은 `Engine/Rendering/Graphics/Core/RenderState.h` 하나와 각 백엔드 읽기에 더한다. 조합 규칙은 `findInvalidReason`, 머티리얼에 내주지 않을 칸은 `applyTo`. RHI ABI 는 손으로 올리지 않는다(빌드가 스탬프를 다시 만든다).
 - 그 밖의 패스 칸은 PSO(`makePassPSODesc`) · 쿠커(`ShaderCookRequestCollector`) · 검증(`validate`)을 함께 고친다(실행이 읽지 않는 칸은 XML 이 거짓말을 한다). 그림이 바뀌는지는 `<ExpectImagesDiffer>` 시나리오로 확인한다.
-- 쿠커 코드를 고쳐도 번호를 올리지 않는다(쿠킹 키 = 소스 지문). 새 쿠커는 `Config/Build/CookCodeInputs.json` 에 쿠커 파일과 쿠킹본을 계산하는 알고리즘 파일 · 폴더만 적는다. 리플렉션 · 직렬화 폴더는 적지 않는다(커밋마다 지문이 바뀌어 재사용이 0 이 된다). 그쪽은 설정 해시인 직렬화 형식 스냅숏(`CookReflectionDigest`)이 맡으므로, 쿠킹본 바이트나 XML 읽기 의미를 바꾸면 그 형식의 판(`kBinFormat` · `kFormat` · `AssetTypeDef::_formatVersion` · `kCurrentBinaryWireVersion`)을 올린다(배포 전에도 올리는 무효화 키, [CppStyle](CppStyle.md) "Constants").
+- 쿠커 코드를 고쳐도 번호를 올리지 않는다(쿠킹 키 = 소스 지문). 새 쿠커는 `Config/Build/CookCodeInputs.json` 에 쿠커 파일과 쿠킹본을 계산하는 알고리즘 파일 · 폴더만 적는다. 리플렉션 · 직렬화 폴더는 적지 않는다(커밋마다 지문이 바뀌어 재사용이 0 이 된다). 그쪽은 설정 해시인 직렬화 형식 스냅숏(`CookReflectionDigest`)이 맡으므로, 쿠킹본 바이트나 XML 읽기 의미를 바꾸면 그 형식의 판(`kBinFormat` · `kFormat` · `AssetTypeDesc::_formatVersion` · `kCurrentBinaryWireVersion`)을 올린다(배포 전에도 올리는 무효화 키, [CppStyle](CppStyle.md) "Constants").
 - 셰이더 변형은 모두 굽고(DDC), 팩은 요청 출처(파이프라인 · 머티리얼)가 닿은 변형만 싣는다(`PackCooker::isStrippedShaderVariant`, 유니티 variant stripping 자리). 런타임이 쓰는 조합은 요청 출처에 적혀야 하고, 코드가 경로 글로 고르는 파이프라인 · 머티리얼은 `AssetReferenceFields` 표에 들어야 팩에 남는다.
 - 실행에서 기록하는 PSO 번들(언리얼 FShaderPipelineCache · 유니티 GraphicsStateCollection)은 두지 않는다. 머티리얼을 읽을 때 변형 PSO 를 짓고(`warmPinnedMaterialPSOs`, 언리얼 5 PSO 프리캐싱) 드라이버 블롭(`RHIPipelineCacheFile`)이 다음 실행을 덮는다.
 
@@ -84,7 +84,7 @@
 ### 생성물
 
 - 생성물(`shaders/matgraph/<줄기>_<해시>.hlsl` · `materials/…/<이름>.gen.material`)은 **커밋하고 손으로 고치지 않는다.** 그래프를 고쳤으면 `App --refresh-material-graphs -unattended` 나 편집기 저장으로 다시 쓴다(셰이더 쿠킹도 시작할 때 다시 쓴다). 낡음은 `App --check-material-graphs`(ctest `ToolCheck.materialGraphs`, 쓰지 않는다)가 잡는다.
-- 엔진은 컴파일러를 모른다. 셰이더 쿠커(DevTools)가 쿠킹 전에 `MaterialGraphGeneratedPaths::refreshAll` 을 직접 부르고, 엔진 · 런타임에서 그래프 코드를 include 하지 않는다.
+- 엔진은 컴파일러를 모른다. 셰이더 쿠커(DevTools)가 쿠킹 전에 `MaterialGraphCooker::refreshAll` 을 직접 부르고, 엔진 · 런타임에서 그래프 코드를 include 하지 않는다.
 
 ### 파일에 적는 법
 
@@ -141,13 +141,13 @@ SW_MATERIAL_GRAPH_PARAMETER_NODE( ScalarParameter, "Parameter", "", "Out:float=%
 
 - **C++ · 셰이더 공유 헤더:** 양쪽이 컴파일하는 구조체 · 상수 · 순수 식은 `Content/engine/shaders/shared/` 에 두고 `"shared/…"` 로 include 한다(언리얼 `Engine/Shaders/Shared`). C++ 는 그 밖의 `.hlsli` 를 include 하지 않고, shared 는 shared 만 include 하며, `.h`(`ShaderInterop.h`)를 include 하는 셰이더는 `shared/shader_shared.hlsli` 하나다. GPU 전용 코드(리소스 · `common.hlsli` 의존)는 shared 밖에 둔다. 강제: 린트 `shaders`.
 - **G버퍼:** 속성을 추가하면 남는 채널 · 정밀도를 검사한 뒤 `SW_GBUFFER_LAYOUT_VERSION` 을 올린다. 겹친 엽(박막 · 털 · 스타킹 · 비단)은 포워드 전용(`MATERIAL_FORWARD_ONLY`)이다. 칸을 늘리면 모든 디퍼드 픽셀이 대역폭을 치른다. 모바일 · 웹은 측정 전까지 포워드. 포워드 · 디퍼드 비교는 같은 장면 · 해상도 · 플랫폼에서 GPU 시간 · G버퍼 대역폭 · PSO 수 · 라이트 수로.
-- **메시:** 모든 메시는 인덱스를 가진다(색인 없는 이중 모드 금지). 스킨 결과는 칸(`AnimationSkinSlot`)마다 두고 메시 사본을 만들지 않으며, 프레임마다 바뀌는 번호(팔레트 순서)를 인스턴스에 싣지 않는다. 변형이 필요한데 칸이 무효인 인스턴스는 그리지 않는다(레스트 포즈로 대신하지 않는다). GPU 인스턴스 LOD 와 CPU 선택은 한 규칙(`MeshLODSubsystem::isGPUSelectable`).
+- **메시:** 모든 메시는 인덱스를 가진다(색인 없는 이중 모드 금지). 스킨 결과는 칸(`AnimationSkinAllocation`)마다 두고 메시 사본을 만들지 않으며, 프레임마다 바뀌는 번호(팔레트 순서)를 인스턴스에 싣지 않는다. 변형이 필요한데 칸이 무효인 인스턴스는 그리지 않는다(레스트 포즈로 대신하지 않는다). GPU 인스턴스 LOD 와 CPU 선택은 한 규칙(`MeshLODSubsystem::isGPUSelectable`).
 - **구조 버퍼 범위:** 원소 수 상수(`g_Sw<Name>Count`)와 함께 넘기고 읽기 함수 한 곳에서 범위 밖이면 0 을 돌려준다(`if` 로, 삼항은 양쪽을 평가한다). 셰이더 `GetDimensions` 로 원소 수를 읽지 않는다(GLSL 변환 · DX12 루트 SRV 에서 뜻이 갈린다).
 - **선택 스테이지:** 스트림 아웃은 RHI 에 더하지 않는다. 지오메트리 · 테셀레이션은 `RHICapabilities` 가 참인 곳만, WebGPU 대체와 함께. 지형 · 풀 전용 경로는 테셀레이션보다 compute 배치 + 간접.
 - **RHI 형식 지원:** 형식 · 용도 조합은 실제 자원 · 렌더 상태로 질의하고, 미지원 경로는 백엔드별 시나리오로 본다.
 - **bindless:** 힙 · 세트 하나 제자리 덮어쓰기, 갱신마다 힙 전체 복사, 셰이더 간접 표, 스파스 텍스처, 텍스처별 세대는 하지 않는다(`rebindBindlessTexture` · `RHIDescriptorRingMirror` 를 쓴다).
 - **텍스처 스트리밍:** 밉 범위 읽기(`TextureMipLayout` · `readAsync` 의 `ByteRange` · `_maxBytesInFlight`)를 쓴다. 파일 꼬리 · 벌크 분리, KTX2, 메모리 맵은 하지 않는다.
-- **자동 렌더 배율:** GPU 타임스탬프(`GPUFrameClock`)로만 잰다(벽시계 · CPU `RT.Frame` 금지). 타임스탬프 없는 장치는 오류 한 번 뒤 끈다.
+- **자동 렌더 배율:** GPU 타임스탬프(`GPUFrameTimer`)로만 잰다(벽시계 · CPU `RT.Frame` 금지). 타임스탬프 없는 장치는 오류 한 번 뒤 끈다.
 - **입자 정렬:** 뜻 없는 조합(더하기 블렌드 · 띠 · 불투명 메시 + 정렬)과 GPU `ViewDepth` 에서 `_maxParticles` > 512 는 로드 오류다(조용히 건너뛰지 않는다). CPU 입자 방출기는 기능 차이로 남긴다.
 - **업로드 · 스레드:** 전용 업로드 스레드는 넣지 않는다(대기를 없애려면 "보이는 메시는 그 프레임에 있다" 계약부터 바꾼다). 기록 경로의 잎 락(`_onlineBlockMutex` · `_commandListPoolMutex`)은 두고 줄무늬 락은 쓰지 않는다. 병렬 구간 임시 멈춤은 넣지 않는다.
 - **업로드 방식은 엔진이 고른다:** 부르는 쪽은 바뀐 칸을 표시하거나 채우는 함수만 넘긴다(사용자 결정 2026-12-23). 부분 · 가까운 구간 합침 · 전체, 매핑한 업로드 메모리에 바로 쓰기 · 임시 배열 경유는 업로드 형식 안에서 정하고 호출처에 분기를 두지 않는다(언리얼 `RHILockBuffer` · `FScatterUploadBuffer`). 사이 칸을 함께 올리는 합침은 원본이 버퍼 전체의 최신 사본이고, GPU 가 그 칸을 고쳐 쓰지 않거나 업로드 뒤 매 프레임 독립한 기준값에서 다시 쓸 때만 한다.

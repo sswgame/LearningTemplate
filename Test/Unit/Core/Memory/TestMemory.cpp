@@ -24,29 +24,29 @@ SW_TEST_FILE_BEGIN( TestMemory )
 SW_TEST_CASE( MemoryTest, LowLevelMemoryAllocAndAlignment )
 {
     // 1) 기본 할당 / 해제
-    void* rawPtr = sw::Memory::allocate( 512 );
-    SW_REQUIRE_NOT_NULL( rawPtr );
+    void* pRawPtr = sw::Memory::allocate( 512 );
+    SW_REQUIRE_NOT_NULL( pRawPtr );
 
-    sw::Memory::set( rawPtr, 0, 512 );
-    const uint8* bytePointer = static_cast<const uint8*>( rawPtr );
+    sw::Memory::set( pRawPtr, 0, 512 );
+    const uint8* pBytePointer = static_cast<const uint8*>( pRawPtr );
     for ( size_t slotIndex = 0; slotIndex < 512; ++slotIndex )
     {
-        SW_EXPECT_EQUAL( 0u, static_cast<uint32>( bytePointer[slotIndex] ) );
+        SW_EXPECT_EQUAL( 0u, static_cast<uint32>( pBytePointer[slotIndex] ) );
     }
 
-    sw::Memory::free( rawPtr );
+    sw::Memory::free( pRawPtr );
 
     // 2) SIMD 정렬 할당 (64바이트 캐시라인 정렬)
-    void* aligned64 = sw::Memory::allocateAligned( 256, 64 );
-    SW_REQUIRE_NOT_NULL( aligned64 );
-    SW_EXPECT_EQUAL( 0u, reinterpret_cast<uintptr_t>( aligned64 ) % 64 );
+    void* pAligned64 = sw::Memory::allocateAligned( 256, 64 );
+    SW_REQUIRE_NOT_NULL( pAligned64 );
+    SW_EXPECT_EQUAL( 0u, reinterpret_cast<uintptr_t>( pAligned64 ) % 64 );
 
     // 메모리 복사 및 비교 검증
     const utf8* kSamplePattern = "CoreMemoryAlignmentVerification";
-    sw::Memory::copy( aligned64, kSamplePattern, 32 );
-    SW_EXPECT_EQUAL( 0, sw::Memory::compare( aligned64, kSamplePattern, 32 ) );
+    sw::Memory::copy( pAligned64, kSamplePattern, 32 );
+    SW_EXPECT_EQUAL( 0, sw::Memory::compare( pAligned64, kSamplePattern, 32 ) );
 
-    sw::Memory::free( aligned64 ); // 정렬 블록도 해제 길은 하나다
+    sw::Memory::free( pAligned64 ); // 정렬 블록도 해제 길은 하나다
 }
 
 /**
@@ -136,8 +136,8 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorMultiChunkStress )
     constexpr size_t kAllocCount     = 64; // 8개 청크 생성
 
     sw::PoolAllocator pool( kBlockSize, kBlocksPerChunk );
-    sw::vector<void*> listBlocks;
-    listBlocks.reserve( kAllocCount );
+    sw::vector<void*> listBlock;
+    listBlock.reserve( kAllocCount );
 
     // 1) 64개 블록 할당
     for ( size_t index = 0; index < kAllocCount; ++index )
@@ -145,13 +145,13 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorMultiChunkStress )
         void* pBlock = pool.allocate();
         SW_REQUIRE_NOT_NULL( pBlock );
         sw::Memory::set( pBlock, static_cast<uint8>( index ), kBlockSize );
-        listBlocks.push_back( pBlock );
+        listBlock.push_back( pBlock );
     }
 
     // 2) 짝수 인덱스 32개 블록 해제
     for ( size_t index = 0; index < kAllocCount; index += 2 )
     {
-        pool.free( listBlocks[index] );
+        pool.free( listBlock[index] );
     }
 
     // 3) 32개 재할당
@@ -167,7 +167,7 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorMultiChunkStress )
     // 4) 전체 해제 및 클리어
     for ( size_t index = 1; index < kAllocCount; index += 2 )
     {
-        pool.free( listBlocks[index] );
+        pool.free( listBlock[index] );
     }
     for ( void* pBlock : listReused )
     {
@@ -678,7 +678,7 @@ SW_TEST_CASE( MemoryTest, NewArrayValueInitializesAndKeepsAlignment )
 SW_TEST_CASE( MemoryTest, AllocationObserverSeesOnlyBlocksAllocatedWhileAttached )
 {
     using Record = AllocationObserverRecordInternal;
-    static constexpr sw::MemoryAllocationObserver kObserver{ &Record::onAllocate, &Record::onFree };
+    static constexpr sw::MemoryAllocationHook kObserver{ &Record::onAllocate, &Record::onFree };
     // 센 값은 정적이다 — 회차(`--test-repeat`)마다 0 에서 시작한다
     Record::s_allocateCount.store( 0 );
     Record::s_freeCount.store( 0 );

@@ -58,7 +58,7 @@ SW_TEST_CASE( FontSubsystemTest, CatalogDefaultFamilyOpens )
     sw::FontSubsystem fontService;
     SW_REQUIRE_TRUE( fontService.initialize( sw::AssetID{ sw::engine::getSubsystem<sw::EngineDefaultAssets>()._fontCatalog.get() } ) );
     SW_EXPECT_TRUE( fontService.isInitialized() );
-    const sw::FontFaceChain chain = fontService.getFaceChain( sw::FontDesc{} );
+    const sw::FontFallbackChain chain = fontService.getFallbackChain( sw::FontDesc{} );
     SW_REQUIRE_TRUE( chain._faceCount >= 1 );
     uint32               glyphIndex = 0;
     const sw::FontFaceID face       = fontService.findFaceForCodepoint( chain, 'A', glyphIndex );
@@ -71,7 +71,7 @@ SW_TEST_CASE( FontSubsystemTest, RepeatedGlyphLookupsReturnTheSameValues )
 {
     sw::FontSubsystem fontService;
     SW_REQUIRE_TRUE( fontService.initialize( sw::AssetID{ sw::engine::getSubsystem<sw::EngineDefaultAssets>()._fontCatalog.get() } ) );
-    const sw::FontFaceChain chain      = fontService.getFaceChain( sw::FontDesc{} );
+    const sw::FontFallbackChain chain      = fontService.getFallbackChain( sw::FontDesc{} );
     uint32                  glyphIndex = 0;
     const sw::FontFaceID    face       = fontService.findFaceForCodepoint( chain, 'A', glyphIndex );
     SW_REQUIRE_TRUE( face != sw::kInvalidFontFaceID );
@@ -79,14 +79,14 @@ SW_TEST_CASE( FontSubsystemTest, RepeatedGlyphLookupsReturnTheSameValues )
     const sw::IFontRasterizer& rasterizer = fontService.getRasterizer();
     sw::GlyphMetrics           first{};
     sw::GlyphMetrics           second{};
-    SW_REQUIRE_TRUE( rasterizer.findGlyphMetrics( face, glyphIndex, first ) );
-    SW_REQUIRE_TRUE( rasterizer.findGlyphMetrics( face, glyphIndex, second ) );
+    SW_REQUIRE_TRUE( rasterizer.tryGetGlyphMetrics( face, glyphIndex, first ) );
+    SW_REQUIRE_TRUE( rasterizer.tryGetGlyphMetrics( face, glyphIndex, second ) );
     SW_EXPECT_TRUE( first._advance > 0.0f );
     SW_EXPECT_NEAR( first._advance, second._advance, 0.0f );
     SW_EXPECT_NEAR( first._size._x, second._size._x, 0.0f );
     SW_EXPECT_NEAR( first._bearing._y, second._bearing._y, 0.0f );
     SW_EXPECT_FALSE( rasterizer.findGlyphIndex( face, 0x10FFFFu ).has_value() );
-    SW_EXPECT_FALSE( rasterizer.findGlyphMetrics( face, 0xFFFFFFu, second ) );
+    SW_EXPECT_FALSE( rasterizer.tryGetGlyphMetrics( face, 0xFFFFFFu, second ) );
 }
 
 /** @brief [FontSubsystemTest] 고른 가족에 없는 글자는 사슬의 다음 면에서 찾는다 — 한글 가족 → 라틴 기본 가족 */
@@ -98,7 +98,7 @@ SW_TEST_CASE( FontSubsystemTest, ChainFallsBackForMissingCodepoints )
 
     sw::FontDesc desc{};
     desc._family                  = "Hangul";
-    const sw::FontFaceChain chain = fixture._fontService->getFaceChain( desc );
+    const sw::FontFallbackChain chain = fixture._fontService->getFallbackChain( desc );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( chain._faceCount ) );
 
     uint32               glyphIndex = 0;
@@ -119,7 +119,7 @@ SW_TEST_CASE( FontSubsystemTest, DefaultFamilyKeepsLastSlotWhenFallbacksOverflow
 {
     sw::test::FakeFontSubsystemFixture fixture;
     sw::FontCatalogDef                 catalog = FontSubsystemTestUtil::makeLatinHangulCatalog();
-    for ( uint32 index = 0; index < sw::FontFaceChain::kMaxFaceCount + 1; ++index )
+    for ( uint32 index = 0; index < sw::FontFallbackChain::kMaxFaceCount + 1; ++index )
     {
         sw::string name( "Fallback" );
         name += static_cast<utf8>( 'A' + index );
@@ -133,12 +133,12 @@ SW_TEST_CASE( FontSubsystemTest, DefaultFamilyKeepsLastSlotWhenFallbacksOverflow
 
     sw::FontDesc latin{};
     latin._family                        = "Latin";
-    const sw::FontFaceID    defaultFace = fixture._fontService->getFaceChain( latin )._arrFace[0];
+    const sw::FontFaceID    defaultFace = fixture._fontService->getFallbackChain( latin )._arrFace[0];
     sw::FontDesc            hangul{};
     hangul._family                       = "Hangul";
-    const sw::FontFaceChain chain       = fixture._fontService->getFaceChain( hangul );
-    SW_REQUIRE_EQUAL( sw::FontFaceChain::kMaxFaceCount, static_cast<uint32>( chain._faceCount ) );
-    SW_EXPECT_EQUAL( defaultFace, chain._arrFace[sw::FontFaceChain::kMaxFaceCount - 1] );
+    const sw::FontFallbackChain chain       = fixture._fontService->getFallbackChain( hangul );
+    SW_REQUIRE_EQUAL( sw::FontFallbackChain::kMaxFaceCount, static_cast<uint32>( chain._faceCount ) );
+    SW_EXPECT_EQUAL( defaultFace, chain._arrFace[sw::FontFallbackChain::kMaxFaceCount - 1] );
 }
 
 /** @brief [FontSubsystemTest] 없는 가족 이름은 사슬에서 빠지고 경고는 한 번뿐이다 — 어디에도 없는 글자도 두부 + 경고 한 번 */
@@ -152,14 +152,14 @@ SW_TEST_CASE( FontSubsystemTest, MissingFamilyWarnsOnceAndIsSkipped )
 
     sw::FontDesc desc{};
     desc._family                  = "No Such Family";
-    const sw::FontFaceChain chain = fixture._fontService->getFaceChain( desc );
+    const sw::FontFallbackChain chain = fixture._fontService->getFallbackChain( desc );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( chain._faceCount ) ); // 기본 가족만
     SW_EXPECT_EQUAL( 1u, FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
 
     desc._weight = sw::FontWeight::Bold;
-    (void)fixture._fontService->getFaceChain( desc );
-    fixture._fontService->invalidateFaceChains();
-    (void)fixture._fontService->getFaceChain( desc );
+    (void)fixture._fontService->getFallbackChain( desc );
+    fixture._fontService->invalidateFallbackChains();
+    (void)fixture._fontService->getFallbackChain( desc );
     SW_EXPECT_EQUAL( 1u, FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
 
     uint32               glyphIndex = 7;
@@ -188,7 +188,7 @@ SW_TEST_CASE( FontSubsystemTest, MissingSystemFallbackIsNotAWarning )
     // 경고가 나오면 케이스의 로그 게이트가 실패로 센다(이 케이스는 아무 id 도 적지 않는다). 카탈로그에 없는 가족의 경고는 MissingFamilyWarnsOnceAndIsSkipped 가 본다.
     sw::FontDesc desc{};
     desc._family                  = "Sw Not Installed Sans";
-    const sw::FontFaceChain chain = fixture._fontService->getFaceChain( desc );
+    const sw::FontFallbackChain chain = fixture._fontService->getFallbackChain( desc );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( chain._faceCount ) ); // 기본 가족만
 }
 
@@ -207,8 +207,8 @@ SW_TEST_CASE( FontSubsystemTest, WeightPicksNearestFaceAndMarksFauxBold )
     hangulRegular._family                = "Hangul";
     sw::FontDesc hangulBold              = hangulRegular;
     hangulBold._weight                   = sw::FontWeight::Bold;
-    const sw::FontFaceChain regularChain = fixture._fontService->getFaceChain( hangulRegular );
-    const sw::FontFaceChain boldChain    = fixture._fontService->getFaceChain( hangulBold );
+    const sw::FontFallbackChain regularChain = fixture._fontService->getFallbackChain( hangulRegular );
+    const sw::FontFallbackChain boldChain    = fixture._fontService->getFallbackChain( hangulBold );
     SW_EXPECT_EQUAL( regularChain._arrFace[0], boldChain._arrFace[0] ); // 한글 가족엔 Regular 하나
     SW_EXPECT_EQUAL( SW_FALSE, regularChain._bFauxBold );
     SW_EXPECT_EQUAL( SW_TRUE, boldChain._bFauxBold );
@@ -219,9 +219,9 @@ SW_TEST_CASE( FontSubsystemTest, WeightPicksNearestFaceAndMarksFauxBold )
     latinSemi._weight                         = sw::FontWeight::SemiBold;
     sw::FontDesc latinItalic                  = latinRegular;
     latinItalic._slant                        = sw::FontSlant::Italic;
-    const sw::FontFaceChain latinRegularChain = fixture._fontService->getFaceChain( latinRegular );
-    const sw::FontFaceChain latinSemiChain    = fixture._fontService->getFaceChain( latinSemi );
-    const sw::FontFaceChain latinItalicChain  = fixture._fontService->getFaceChain( latinItalic );
+    const sw::FontFallbackChain latinRegularChain = fixture._fontService->getFallbackChain( latinRegular );
+    const sw::FontFallbackChain latinSemiChain    = fixture._fontService->getFallbackChain( latinSemi );
+    const sw::FontFallbackChain latinItalicChain  = fixture._fontService->getFallbackChain( latinItalic );
     SW_EXPECT_NOT_EQUAL( latinRegularChain._arrFace[0], latinSemiChain._arrFace[0] ); // SemiBold(600) 은 Bold(700) 이 더 가깝다
     SW_EXPECT_EQUAL( SW_FALSE, latinSemiChain._bFauxBold );
     SW_EXPECT_EQUAL( latinRegularChain._arrFace[0], latinItalicChain._arrFace[0] );
@@ -245,13 +245,13 @@ SW_TEST_CASE( FontSubsystemTest, LanguageChangeRebuildsChain )
     SW_EXPECT_LOG( "Text.FontFamilyMissing" ); // 테스트 카탈로그에 없는 문화권 대체 가족(Malgun Gothic · Noto Sans …)이 한 번씩 경고한다
     SW_REQUIRE_TRUE( fixture.initialize( catalog ) );
 
-    const sw::FontFaceChain koreanChain = fixture._fontService->getFaceChain( sw::FontDesc{} );
+    const sw::FontFallbackChain koreanChain = fixture._fontService->getFallbackChain( sw::FontDesc{} );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( koreanChain._faceCount ) ); // 기본(라틴)이 고른 가족이자 끝 — Noto Sans KR 이 사이에
     const sw::FontFaceID koreanFace = koreanChain._arrFace[1];
 
     SW_REQUIRE_TRUE( localization.setCurrentLanguage( "ar" ) );
-    fixture._fontService->invalidateFaceChains();
-    const sw::FontFaceChain arabicChain = fixture._fontService->getFaceChain( sw::FontDesc{} );
+    fixture._fontService->invalidateFallbackChains();
+    const sw::FontFallbackChain arabicChain = fixture._fontService->getFallbackChain( sw::FontDesc{} );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( arabicChain._faceCount ) );
     SW_EXPECT_NOT_EQUAL( koreanFace, arabicChain._arrFace[1] );
     for ( uint32 index = 0; index < arabicChain._faceCount; ++index )
@@ -276,7 +276,7 @@ SW_TEST_CASE( FontSubsystemTest, FormatControlsAreNotMissingGlyphs )
     SW_REQUIRE_TRUE( fixture.initialize( FontSubsystemTestUtil::makeLatinHangulCatalog() ) );
     sw::FontDesc desc{};
     desc._family                  = FontSubsystemTestUtil::makeLatinHangulCatalog()._defaultFamily;
-    const sw::FontFaceChain chain = fixture._fontService->getFaceChain( desc );
+    const sw::FontFallbackChain chain = fixture._fontService->getFallbackChain( desc );
     uint32                  glyphIndex{ 0 };
     (void)fixture._fontService->findFaceForCodepoint( chain, 0x202Eu, glyphIndex );
     SW_EXPECT_EQUAL( 0u, FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );

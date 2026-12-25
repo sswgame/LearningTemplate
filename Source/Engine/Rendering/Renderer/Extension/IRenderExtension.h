@@ -9,11 +9,11 @@
  *            `createTexture` 로 요청하면 엔진이 뷰의 트랜지언트 풀에 만듭니다.
  *          - 기하: 게임 스레드의 컴포넌트와 렌더 스레드의 `IExtensionSceneProxy` 가 갈립니다. 게임 스레드는 값을 담은 갱신 함수를 올리고(`ExtensionSceneProxyRegistration::update`),
  *            렌더 스레드가 프레임 시작에 그것을 프록시에 적용합니다. 프록시는 `collectDrawElements` 로 메시 배치(`ExtensionDrawElement`)를 내고, 그리는 것은 렌더러입니다.
- *          - 핫 리로드: 등록을 푸는 함수는 먼저 렌더 스레드의 모듈 구간(`RenderExtensionRegistrySubsystem::RenderScope`)이 끝나기를 기다린다(flush). 그 뒤에는 렌더 스레드가 모듈 코드를
+ *          - 핫 리로드: 등록을 푸는 함수는 먼저 렌더 스레드의 모듈 구간(`RenderExtensionRegistrySubsystem::ScopedExtensionRender`)이 끝나기를 기다린다(flush). 그 뒤에는 렌더 스레드가 모듈 코드를
  *            다시 부르지 않는다. 프레임이 끝나면 엔진이 모듈이 넣은 콜백을 모두 버린다(람다의 소멸 코드도 모듈에 있다).
  *
  *          다른 상용 엔진과의 차이 — 유니티 SRP `ScriptableRendererFeature` · 고도 `CompositorEffect` 도 같은 방향(렌더 스레드 훅 + 선언 + 실행 콜백)이다. 이 엔진의 패스 목록은 XML 이
- *          정하므로 훅 위치(`ExtensionHookStage`)는 XML 패스에 붙인 고정 지점 셋이다(언리얼은 후처리 패스 열거자마다 구독 지점이 있다).
+ *          정하므로 훅 위치(`ExtensionInjectionPoint`)는 XML 패스에 붙인 고정 지점 셋이다(언리얼은 후처리 패스 열거자마다 구독 지점이 있다).
  *
  *          모듈 코드는 렌더 스레드(병렬 기록 워커)에서 돈다. `ExtensionPassContext` 는 커맨드 리스트 · 풀 · 상태를 내주지 않고 검사한 연산(풀스크린 · 요소 그리기)만 연다.
  */
@@ -42,7 +42,7 @@ namespace sw
 
     /** @brief 패스가 끼는 자리입니다. 파이프라인 XML 패스 목록에서 정해진 첫 자리 앞에 들어갑니다. */
     ENUM()
-    enum class ExtensionHookStage : uint8
+    enum class ExtensionInjectionPoint : uint8
     {
         PreRenderView,  ///< 첫 패스(그림자) 앞 — 장면을 그리기 전에 텍스처를 준비하는 패스
         PrePostProcess, ///< 후처리 효과(피사계 심도 · 모션 블러 등)나 출력 패스 앞 — 장면 색이 다 그려진 뒤, 후처리 전
@@ -144,7 +144,7 @@ namespace sw
     struct ExtensionPassParams
     {
         string                    _name{}; ///< 모듈 안에서 겹치지 않는 이름입니다(그래프 노드 이름은 "Extension.<이름>").
-        ExtensionHookStage        _stage{ ExtensionHookStage::PrePostProcess };
+        ExtensionInjectionPoint   _injectionPoint{ ExtensionInjectionPoint::PrePostProcess };
         vector<ExtensionPassRead> _listRead{};
         vector<hashed_string>     _listWrite{};
         hashed_string             _depthAttachment{};
@@ -162,7 +162,7 @@ namespace sw
 
     /** @brief 패스 실행 콜백입니다. 렌더 스레드(병렬 기록 워커)에서 불립니다. */
     class ExtensionPassContext;
-    using ExtensionPassExecuteFn = Delegate<void( ExtensionPassContext& )>;
+    using ExtensionPassExecuteFunction = Delegate<void( ExtensionPassContext& )>;
 
     /**
      * @class ExtensionPassBuilder
@@ -174,8 +174,8 @@ namespace sw
     public:
         struct Entry
         {
-            ExtensionPassParams    _params{};
-            ExtensionPassExecuteFn _execute{};
+            ExtensionPassParams          _params{};
+            ExtensionPassExecuteFunction _execute{};
         };
 
         /** @brief 모듈이 넣은 것의 그래프 이름(패스 노드 · 임시 텍스처) 앞말입니다 — 파이프라인 XML 의 이름과 겹치지 않게 한다. */
@@ -188,7 +188,7 @@ namespace sw
             attachmentName += desc._name.view();
             ExtensionTextureDesc stored = desc;
             stored._name                = hashed_string( attachmentName.c_str() );
-            storeTexture( stored );
+            upsertTexture( stored );
             return stored._name;
         }
 
@@ -198,19 +198,19 @@ namespace sw
             _listEntry.insert( _listEntry.end(), other._listEntry.begin(), other._listEntry.end() );
             for ( const ExtensionTextureDesc& texture : other._listTexture )
             {
-                storeTexture( texture );
+                upsertTexture( texture );
             }
         }
 
-        /** @brief 패스를 더합니다. 더한 순서가 같은 자리(`_stage`)의 패스끼리의 선언 순서입니다(쓰기 사슬 순서). */
-        void addPass( ExtensionPassParams params, ExtensionPassExecuteFn execute ) { _listEntry.push_back( Entry{ std::move( params ), std::move( execute ) } ); }
+        /** @brief 패스를 더합니다. 더한 순서가 같은 자리(`_injectionPoint`)의 패스끼리의 선언 순서입니다(쓰기 사슬 순서). */
+        void addPass( ExtensionPassParams params, ExtensionPassExecuteFunction execute ) { _listEntry.push_back( Entry{ std::move( params ), std::move( execute ) } ); }
 
         const vector<Entry>&                getEntries() const { return _listEntry; }
         const vector<ExtensionTextureDesc>& getTextures() const { return _listTexture; }
 
     private:
         /** @brief 같은 이름의 앞 요청을 대체하거나 새로 더합니다(@p texture 의 이름은 이미 첨부 이름이다). */
-        void storeTexture( const ExtensionTextureDesc& texture ) { VectorUtil::upsertBy<&ExtensionTextureDesc::_name>( _listTexture, texture ); }
+        void upsertTexture( const ExtensionTextureDesc& texture ) { VectorUtil::upsertBy<&ExtensionTextureDesc::_name>( _listTexture, texture ); }
 
     private:
         vector<Entry>                _listEntry;
@@ -260,7 +260,7 @@ namespace sw
     public:
         virtual ~IExtensionSceneProxy() = default;
         /** @brief 이번 프레임에 그릴 요소를 냅니다(언리얼 `GetDynamicMeshElements`). 렌더 스레드에서 불립니다. */
-        virtual void collectDrawElements( ExtensionDrawCollector& out, const ExtensionFrameContext& frame ) const = 0;
+        virtual void collectDrawElements( ExtensionDrawCollector& outValue, const ExtensionFrameContext& frame ) const = 0;
     };
 
     /**

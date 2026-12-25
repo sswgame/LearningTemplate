@@ -92,7 +92,7 @@ namespace sw
             }
 
             /** @brief 태그 끝에서 거슬러 건너뛸 바이트(`>` · 빈칸)입니다. */
-            static bool isTagTailByte( utf8 character ) { return character == '>' || CharUtil::isSpace( character ); }
+            static bool isTagTailByte( utf8 character ) { return character == '>' || CharUtil::isJSONSpace( character ); }
 
             /** @brief JSON 키 이름에 올 수 있는 바이트입니다(`:` 는 XML 이름 바이트지만 키를 끝낸다). */
             static bool isJSONKeyByte( utf8 character ) { return CharUtil::isXMLNameByte( character ) && character != ':'; }
@@ -535,7 +535,7 @@ namespace sw
             const string_view value = text.substr( start, end - start );
             // 경로 · 패턴에는 빈칸이 오지 않는다(에셋 이름 규칙) — 설명 글(`$schema_note`)의 `*` 는 패턴이 아니다.
             if ( std::any_of( value.begin(), value.end(), []( utf8 character )
-            { return CharUtil::isSpace( character ); } ) )
+            { return CharUtil::isJSONSpace( character ); } ) )
                 return;
             // 원본 뿌리의 id(`raw/…`)도 경로다. 참조 도메인 목록(`_listDomain`)에는 원본 도메인이 없어 원본 경로 칸이 선언을 비켜 갔다(L7 의 모델 임포트 규칙).
             // 도메인 이름만 든 값(`"raw"`)은 형식 이름일 수 있어 `/` 가 있을 때만 본다(파이썬 `find_undeclared_path_values` 와 같다).
@@ -670,7 +670,7 @@ namespace sw
             const size_t tagEnd   = closeAt == string_view::npos ? text.size() : closeAt + 1; // `>` 다음 자리(Scripts/assets/asset_reference_scan.py `_find_tag_end` 와 같다)
             const bool   bClosing = tagStart + 1 < text.size() && text[tagStart + 1] == '/';
             size_t       position = tagStart + ( bClosing ? 2 : 1 );
-            while ( position < tagEnd && CharUtil::isSpace( text[position] ) )
+            while ( position < tagEnd && CharUtil::isJSONSpace( text[position] ) )
             {
                 ++position;
             }
@@ -708,14 +708,14 @@ namespace sw
                 }
                 const string_view attribute = text.substr( attributeStart, position - attributeStart );
                 size_t            equals    = position;
-                while ( equals < tagEnd && CharUtil::isSpace( text[equals] ) )
+                while ( equals < tagEnd && CharUtil::isJSONSpace( text[equals] ) )
                 {
                     ++equals;
                 }
                 if ( equals >= tagEnd || text[equals] != '=' )
                     continue;
                 size_t quote = equals + 1;
-                while ( quote < tagEnd && CharUtil::isSpace( text[quote] ) )
+                while ( quote < tagEnd && CharUtil::isJSONSpace( text[quote] ) )
                 {
                     ++quote;
                 }
@@ -768,7 +768,7 @@ namespace sw
                 ++keyEnd;
             }
             size_t colon = keyEnd + 1;
-            while ( colon < text.size() && CharUtil::isSpace( text[colon] ) )
+            while ( colon < text.size() && CharUtil::isJSONSpace( text[colon] ) )
             {
                 ++colon;
             }
@@ -780,7 +780,7 @@ namespace sw
                 continue;
             }
             size_t valueStart = colon + 1;
-            while ( valueStart < text.size() && CharUtil::isSpace( text[valueStart] ) )
+            while ( valueStart < text.size() && CharUtil::isJSONSpace( text[valueStart] ) )
             {
                 ++valueStart;
             }

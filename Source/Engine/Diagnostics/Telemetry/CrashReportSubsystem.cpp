@@ -14,7 +14,7 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/PathRemoval.h"
+#include "Engine/Base/PathRemovalKind.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Diagnostics/Telemetry/ICrashReportUploader.h"
 #include "Engine/Gameplay/UserSettings/HardwareDetectionResult.h"
@@ -65,7 +65,7 @@ namespace sw
             template <typename E>
             [[nodiscard]] static bool parseName( const EnumArray<E, const utf8*>& arrName, string_view text, E& outValue )
             {
-                return tryFindEnumIf( [&]( E value )
+                return tryGetEnumIf( [&]( E value )
                 { return StringUtil::equals( text, arrName[value] ); }, outValue );
             }
 
@@ -94,7 +94,7 @@ namespace sw
             }
 
             /** @brief 컨텍스트 파일 이름이면 세션 id 를 꺼냅니다(`crash_<세션>.txt` — `.stack.txt` · `.breadcrumbs.txt` 는 아니다). */
-            [[nodiscard]] static bool findSessionOfContextFile( string_view fileName, string& outSessionID )
+            [[nodiscard]] static bool tryGetSessionOfContextFile( string_view fileName, string& outSessionID )
             {
                 const bool bPrefix  = StringUtil::startsWith( fileName, CrashReportSubsystem::kReportFolderPrefix );
                 const bool bContext = StringUtil::endsWith( fileName, ".txt" ) && StringUtil::endsWith( fileName, ".stack.txt" ) == false &&
@@ -267,7 +267,7 @@ namespace sw
         , _reportsFolder{}
         , _currentSessionID{}
         , _reporterExecutable{}
-        , _consentLink{ kConsentSettingID, &parseCrashReportConsent, CrashReportConsent::Local, SW_DELEGATE_METHOD( ConsentLink<CrashReportConsent>::Listener, &CrashReportSubsystem::setConsent, this ) }
+        , _consentSettingListener{ kConsentSettingID, &parseCrashReportConsent, CrashReportConsent::Local, SW_DELEGATE_METHOD( ConsentSettingListener<CrashReportConsent>::Listener, &CrashReportSubsystem::setConsent, this ) }
         , _consent{ CrashReportConsent::Local }
         , _bInitialized{ SW_FALSE }
     {
@@ -288,7 +288,7 @@ namespace sw
 
     void CrashReportSubsystem::shutdown()
     {
-        _consentLink.unlink();
+        _consentSettingListener.unlink();
         _bInitialized = SW_FALSE;
     }
 
@@ -312,7 +312,7 @@ namespace sw
         for ( const AbsolutePath& path : listFile )
         {
             string sessionID;
-            if ( Internal::findSessionOfContextFile( PathText::getFileNamePart( path.str() ), sessionID ) == false || sessionID == _currentSessionID )
+            if ( Internal::tryGetSessionOfContextFile( PathText::getFileNamePart( path.str() ), sessionID ) == false || sessionID == _currentSessionID )
                 continue;
             if ( createReportFolder( sessionID, path ) )
                 ++createdCount;
@@ -384,7 +384,7 @@ namespace sw
         root.set( "rhi" ).setString( rhi );
         root.set( "gpu" ).setString( gpu );
         // 시스템 정보는 묶는 지금 읽는다 — 같은 기계의 다음 실행이다.
-        const HardwareDetectionResult hardware = HardwareDetectionResult::probe();
+        const HardwareDetectionResult hardware = HardwareDetectionResult::detect();
         const JSONValue               system   = root.set( "system" );
         system.setObject();
         system.set( "logicalCores" ).setUint( hardware._logicalCoreCount );
@@ -504,7 +504,7 @@ namespace sw
                 listClaimed.push_back( claimed );
         }
         vector<uint8> listRemoved; // 실패는 removeFolder 가 경고로 남긴다
-        (void)engine::removePaths( listClaimed, engine::PathRemoval::Folder, listRemoved );
+        (void)engine::removePaths( listClaimed, engine::PathRemovalKind::Folder, listRemoved );
     }
 
     void CrashReportSubsystem::collectReports( vector<CrashReportSummary>& outListReport ) const

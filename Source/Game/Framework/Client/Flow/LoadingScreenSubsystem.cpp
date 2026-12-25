@@ -110,7 +110,7 @@ namespace sw
         : _loadingScreenPort{ *this }
         , _settings{}
         , _currentTip{}
-        , _pUISystem{ nullptr }
+        , _pUISubsystem{ nullptr }
         , _viewModel{}
         , _loadingScreen{}
         , _fadeScreen{}
@@ -144,9 +144,9 @@ namespace sw
         EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher == nullptr )
             return SubsystemInitResult::Succeeded;
-        _sceneLoadSubscription  = pDispatcher->subscribe<SceneLoadCompletedEvent, &LoadingScreenSubsystem::onSceneLoadCompleted>( gameEventChannel(), this );
-        _saveSavedSubscription  = pDispatcher->subscribe<SaveGameSavedEvent, &LoadingScreenSubsystem::onSaveGameSaved>( gameEventChannel(), this );
-        _saveLoadedSubscription = pDispatcher->subscribe<SaveGameLoadedEvent, &LoadingScreenSubsystem::onSaveGameLoaded>( gameEventChannel(), this );
+        _sceneLoadSubscription  = pDispatcher->subscribe<SceneLoadCompletedEvent, &LoadingScreenSubsystem::onSceneLoadCompleted>( getGameEventChannel(), this );
+        _saveSavedSubscription  = pDispatcher->subscribe<SaveGameSavedEvent, &LoadingScreenSubsystem::onSaveGameSaved>( getGameEventChannel(), this );
+        _saveLoadedSubscription = pDispatcher->subscribe<SaveGameLoadedEvent, &LoadingScreenSubsystem::onSaveGameLoaded>( getGameEventChannel(), this );
         return SubsystemInitResult::Succeeded;
     }
 
@@ -164,17 +164,17 @@ namespace sw
         const SceneSubsystem* const pSceneManager    = game::findSubsystem<SceneSubsystem>();
         const bool                  bSuperseded      = pSceneManager != nullptr && pSceneManager->isTransitioning(); // 뒤 요청에 밀렸다 — 그 로드의 끝이 온다
         const bool                  bNothingToReport = event._bSuccess || bSuperseded;
-        const bool                  bUIReady         = _pUISystem != nullptr && _pUISystem->isInitialized();
+        const bool                  bUIReady         = _pUISubsystem != nullptr && _pUISubsystem->isInitialized();
         if ( bNothingToReport || bUIReady == false )
             return;
         // 글을 값으로 캡처하면 인라인 버퍼(40 B)를 넘는다 — 공유 사본으로 넘긴다(아래 둘도 같다).
         const shared_ptr<const string> pLevelName = sw::make_shared<const string>( event._levelName );
-        _loadFailureDialog                        = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISystem, SW_LOCKEYREF( "SceneLoad", "FailedTitle" ), SW_LOCKEYREF( "SceneLoad", "FailedMessage" ),
+        _loadFailureDialog                        = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISubsystem, SW_LOCKEYREF( "SceneLoad", "FailedTitle" ), SW_LOCKEYREF( "SceneLoad", "FailedMessage" ),
                                                                                                      SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pLevelName]( ConfirmDialogResult result )
         {
             SceneSubsystem* const pScenes = game::findSubsystem<SceneSubsystem>();
             const bool            bRetry  = result == ConfirmDialogResult::Accepted && pScenes != nullptr;
-            if ( bRetry && pScenes->requestLoadFuture( *pLevelName, SceneLoadKind::Travel ).isValid() == false )
+            if ( bRetry && pScenes->loadSceneAsync( *pLevelName, SceneLoadKind::Travel ).isValid() == false )
                 SW_LOG_ERROR_ID( "LoadingScreen.RetryNotRequested", "The scene '%#' could not be requested again", pLevelName->c_str() );
         } ) );
     }
@@ -187,11 +187,11 @@ namespace sw
     void LoadingScreenSubsystem::onSaveGameSaved( const SaveGameSavedEvent& event )
     {
         _saveFailureDialog.reset();
-        const bool bUIReady = _pUISystem != nullptr && _pUISystem->isInitialized();
+        const bool bUIReady = _pUISubsystem != nullptr && _pUISubsystem->isInitialized();
         if ( event._bSuccess || bUIReady == false )
             return;
         const shared_ptr<const string> pSlot = sw::make_shared<const string>( event._slot );
-        _saveFailureDialog                   = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISystem, SW_LOCKEYREF( "SaveGame", "SaveFailedTitle" ), SW_LOCKEYREF( "SaveGame", "SaveFailedMessage" ),
+        _saveFailureDialog                   = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISubsystem, SW_LOCKEYREF( "SaveGame", "SaveFailedTitle" ), SW_LOCKEYREF( "SaveGame", "SaveFailedMessage" ),
                                                                                                 SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pSlot]( ConfirmDialogResult result )
         {
             SaveGameSubsystem* const pSlots = game::findSubsystem<SaveGameSubsystem>();
@@ -205,11 +205,11 @@ namespace sw
         _saveFailureDialog.reset();
         // 세이브의 씬이 열리지 않아 진 것은 씬 로드 실패 알림이 이미 말한다.
         const bool bNothingToReport = event._bSuccess || event._bSuperseded || isShowingLoadFailure();
-        const bool bUIReady         = _pUISystem != nullptr && _pUISystem->isInitialized();
+        const bool bUIReady         = _pUISubsystem != nullptr && _pUISubsystem->isInitialized();
         if ( bNothingToReport || bUIReady == false )
             return;
         const shared_ptr<const string> pSlot = sw::make_shared<const string>( event._slot );
-        _saveFailureDialog                   = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISystem, SW_LOCKEYREF( "SaveGame", "LoadFailedTitle" ), SW_LOCKEYREF( "SaveGame", "LoadFailedMessage" ),
+        _saveFailureDialog                   = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISubsystem, SW_LOCKEYREF( "SaveGame", "LoadFailedTitle" ), SW_LOCKEYREF( "SaveGame", "LoadFailedMessage" ),
                                                                                                 SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pSlot]( ConfirmDialogResult result )
         {
             SaveGameSubsystem* const pSlots = game::findSubsystem<SaveGameSubsystem>();
@@ -227,10 +227,10 @@ namespace sw
 
     void LoadingScreenSubsystem::linkUISystem( UISubsystem* pUISystem )
     {
-        if ( _pUISystem == pUISystem )
+        if ( _pUISubsystem == pUISystem )
             return;
         closeScreens();
-        _pUISystem = pUISystem;
+        _pUISubsystem = pUISystem;
     }
 
     void LoadingScreenSubsystem::setSettings( const LoadingScreenSettings& settings )
@@ -242,12 +242,12 @@ namespace sw
     bool LoadingScreenSubsystem::beginLoading()
     {
         _shownSeconds       = 0.0f;
-        const bool bUIReady = _pUISystem != nullptr && _pUISystem->isInitialized();
+        const bool bUIReady = _pUISubsystem != nullptr && _pUISubsystem->isInitialized();
         if ( bUIReady == false || _settings._documentPath.isSet() == false )
             return false; // 문서를 적지 않은 게임은 로딩 화면이 없다(gamesettings 의 `loadingScreen`)
         if ( findLoadingScreen() != nullptr )
             return true;
-        _loadingScreen    = UIOwnedScreen( *_pUISystem, _pUISystem->openScreen<LoadingScreen>( _settings._documentPath.get() ) );
+        _loadingScreen    = UIOwnedScreen( *_pUISubsystem, _pUISubsystem->openScreen<LoadingScreen>( _settings._documentPath.get() ) );
         UIScreen* pScreen = findLoadingScreen();
         if ( pScreen == nullptr )
         {
@@ -291,7 +291,7 @@ namespace sw
                 transition.fadeInFromBlack( _settings._fadeIn );
             }
         }
-        syncFadeOverlay( transition.fade().getOverlayAlpha() );
+        syncFadeOverlay( transition.getFade().getOverlayAlpha() );
     }
 
     bool LoadingScreenSubsystem::loadTipsFromAsset( const AssetID& assetID, vector<string>& outListTip )
@@ -341,9 +341,9 @@ namespace sw
         }
         if ( pScreen == nullptr )
         {
-            if ( _pUISystem == nullptr || _pUISystem->isInitialized() == false )
+            if ( _pUISubsystem == nullptr || _pUISubsystem->isInitialized() == false )
                 return;
-            _fadeScreen = UIOwnedScreen( *_pUISystem, _pUISystem->openScreen( _pUISystem->getEngineDefaultAssets()._uiScreenFade.get() ) );
+            _fadeScreen = UIOwnedScreen( *_pUISubsystem, _pUISubsystem->openScreen( _pUISubsystem->getEngineDefaultAssets()._uiScreenFade.get() ) );
             pScreen     = findFadeScreen();
             if ( pScreen == nullptr )
                 return;

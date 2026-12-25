@@ -78,7 +78,7 @@ namespace sw
                 outLength = 0;
                 if ( prop._metadata->_maxCount == 0 )
                     return true;
-                const ReflectBuiltinIndex builtinIndex = prop._bIsContainer == SW_TRUE ? ReflectBuiltinIndex::kNone : prop.resolveValueFacts( registry )._builtinIndex;
+                const ReflectBuiltinIndex builtinIndex = prop._bIsContainer == SW_TRUE ? ReflectBuiltinIndex::kNone : prop.resolveValueTypes( registry )._builtinIndex;
                 if ( prop.readMaxCountLength( builtinIndex, pValue, outLength ) == false )
                     return true;
                 return outLength <= prop._metadata->_maxCount;
@@ -134,7 +134,7 @@ namespace sw
                     if ( pElement == nullptr && bNumberRange == false )
                         return true;
                     const PropertyAllowedRange range          = bNumberRange ? prop.computeAllowedRange( pInstance ) : PropertyAllowedRange{};
-                    const ReflectBuiltinIndex  elementBuiltin = prop.resolveElementFacts( context.getTypeRegistry() )._builtinIndex; // 칸마다 한 번
+                    const ReflectBuiltinIndex  elementBuiltin = prop.resolveElementTypes( context.getTypeRegistry() )._builtinIndex; // 칸마다 한 번
                     const size_t               elementCount   = pSequence->getSize( pValue );
                     for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
                     {
@@ -155,7 +155,7 @@ namespace sw
                     return true;
                 }
                 // 범위로 읽는 칸은 범위를 선언했을 때만 본다. 그 밖의 칸만 중첩 구조체인지 찾는다(숫자 칸마다 타입 조회를 하지 않는다).
-                const ReflectBuiltinIndex builtinIndex = prop.resolveValueFacts( context.getTypeRegistry() )._builtinIndex;
+                const ReflectBuiltinIndex builtinIndex = prop.resolveValueTypes( context.getTypeRegistry() )._builtinIndex;
                 if ( prop.getRangeComponentCount( builtinIndex ) != 0 )
                 {
                     if ( prop._metadata->hasAllowedRange() == false )

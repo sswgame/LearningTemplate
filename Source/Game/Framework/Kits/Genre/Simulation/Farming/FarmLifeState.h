@@ -54,7 +54,7 @@ namespace sw
 
     /** @brief 채집 지점에서 마지막으로 딴 날입니다. */
     REFLECT()
-    struct FarmSpotDay
+    struct FarmInteractionPointDay
     {
         REFLECT_BODY();
 
@@ -127,7 +127,7 @@ namespace sw
         static constexpr Duration kBiteWindow    = Duration::fromSeconds( 1.5 ); ///< 입질을 챌 수 있는 시간
 
         PROPERTY()
-        vector<FarmSpotDay> _listForaged{};
+        vector<FarmInteractionPointDay> _listForaged{};
         PROPERTY()
         vector<FarmMachineSlot> _listMachine{};
         PROPERTY()
@@ -151,7 +151,7 @@ namespace sw
         PROPERTY()
         int32 _childCount{ 0 };
         PROPERTY()
-        int32 _lastDay{ FarmSpotDay::kNoDay };
+        int32 _lastDay{ FarmInteractionPointDay::kNoDay };
         PROPERTY()
         int32 _mineFloor{ 0 }; ///< 0 이면 광산 밖
         PROPERTY()

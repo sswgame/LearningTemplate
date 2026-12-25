@@ -46,16 +46,16 @@ namespace sw
         {
             /**
              * @brief @p bWantsUAV 면 UAV 가 있는 버퍼로 잡아 보고, 백엔드가 거절하면 UAV 없이 다시 잡습니다. 거절은 @p inoutUAVDenied 에 남아 다음부터 UAV 를 요청하지 않는다(다시 잡아도 같다).
-             * @param outDeniedNow 이번에 처음 거절됐으면 true 다. 부르는 쪽이 자기 오류 글을 남긴다.
+             * @param outbDeniedNow 이번에 처음 거절됐으면 true 다. 부르는 쪽이 자기 오류 글을 남긴다.
              * @return 버퍼를 잡았으면 true 입니다.
              */
             [[nodiscard]] static bool tryEnsureCapacityPreferUAV( IRHIDevice* pDevice, RHIStructuredBuffer& buffer, uint32 stride, uint32 count, bool bWantsUAV, uint8& inoutUAVDenied,
-                                                                  bool& outDeniedNow )
+                                                                  bool& outbDeniedNow )
             {
                 const bool bUAV   = bWantsUAV && inoutUAVDenied == SW_FALSE;
                 const bool bReady = buffer.ensureCapacity( pDevice, stride, count, bUAV ? kRHIStructuredReadWriteUsage : kRHIStructuredReadUsage, true, bUAV, nullptr );
-                outDeniedNow      = bReady == false && bUAV;
-                if ( outDeniedNow == false )
+                outbDeniedNow     = bReady == false && bUAV;
+                if ( outbDeniedNow == false )
                     return bReady;
                 inoutUAVDenied = SW_TRUE;
                 return buffer.ensureCapacity( pDevice, stride, count, kRHIStructuredReadUsage, true, false, nullptr );
@@ -102,7 +102,7 @@ namespace sw
              * @details 소비 셰이더는 베이크 볼륨과 같은 원소를 읽는다 — 다른 길이 없다. 자리 번호(`_params.w`)가 갱신 컴퓨트의 쓰기 위치이기도 하다.
              *          모먼트 자리(`_extra.x`, 있음 `_extra.y` = 1)는 실시간 볼륨만 있다 — 소비 셰이더가 체비쇼프 가시성으로 벽 너머 프로브를 줄인다(binding_slots.hlsli 8 절).
              */
-            static GPULight makeRealtimeProbeVolumeElement( const LightProbeGridLayout& layout, LightProbeElementBuilder& inoutProbeElement )
+            static GPULight appendRealtimeProbeVolumeElement( const LightProbeGridLayout& layout, LightProbeElementBuilder& inoutProbeElement )
             {
                 const RealtimeProbeSlot slot    = inoutProbeElement.appendRealtimeVolume( layout.getProbeCount() );
                 GPULight                element = makeVolumeElementFor( layout, slot._probeBase );
@@ -151,14 +151,14 @@ namespace sw
                 }
                 else if ( cacheGeneration != primitives.getSetGeneration() || cacheChangeGeneration != primitives.getMeshChangeGeneration() )
                 {
-                    pVoxelScene = refreshVoxelScene( std::move( pVoxelScene ), primitives, scene.getMaterial(), volume, cacheChangeGeneration, inoutProbeElement.editMeshChangeScratch() );
+                    pVoxelScene = refreshVoxelScene( std::move( pVoxelScene ), primitives, scene.getMaterial(), volume, cacheChangeGeneration, inoutProbeElement.getMutableMeshChangeScratch() );
                 }
                 if ( pVoxelScene->_grid.isEmpty() )
                     return; // 상자가 유효하지 않다 — 갱신할 장면이 없다
 
                 const LightProbeGridLayout layout = volume.computeLayout();
                 RealtimeProbeRequest       request{};
-                request._volumeElement = makeRealtimeProbeVolumeElement( layout, inoutProbeElement );
+                request._volumeElement = appendRealtimeProbeVolumeElement( layout, inoutProbeElement );
                 // 하늘 가림 세기 — 소비 셰이더가 프로브의 하늘 보임(probe_update.hlsl 이 원소 6 의 w 에 쓴다)으로 반사 앰비언트를 가린다(binding_slots.hlsli 8 절 원소 배치).
                 request._volumeElement._colorIntensity._w = volume.getRealtimeSkyOcclusion();
                 request._volumeID                         = volume.getComponentID();
@@ -427,21 +427,21 @@ namespace sw
                 if ( pLight == pShadowLight )
                     light._params._x = 1.0f;
                 // LTC 표를 읽는 종류(면광원)는 표 자리를 `_params.w` 에 받는다. 표는 그런 빛이 있는 수집에만 붙고, 프로브 원소를 모으지 않는 경로(베이크)는 자리가 없어 그 빛이 0 이다.
-                if ( LightKindTable::hasAbility( lightType, LightAbility::AreaLTC ) && pOutProbeElement != nullptr )
+                if ( LightKindTable::hasFeature( lightType, LightFeatureFlags::AreaLTC ) && pOutProbeElement != nullptr )
                     light._params._w = static_cast<float32>( pOutProbeElement->appendLTCTable() );
                 // 아틀라스 그림자를 받는 종류(방향광은 씬이 하나 고른다)이고 그림자를 켠 빛은 번호 · 정체 · 조명 채널(캐스터를 거른다)만 적는다. 아틀라스 슬롯(`_params.x`, `_params.w`)은 슬롯 수를 아는 쪽이 나눠 준다(FrameShadowData).
-                const bool bShadowKind = pOutListShadowLight != nullptr && LightKindTable::hasAbility( lightType, LightAbility::LocalShadow );
+                const bool bShadowKind = pOutListShadowLight != nullptr && LightKindTable::hasFeature( lightType, LightFeatureFlags::LocalShadow );
                 if ( bShadowKind && pLight->castsShadow() )
                     pOutListShadowLight->push_back( LocalShadowLight{ static_cast<uint32>( outList.size() ), pLight->getComponentID(), pLight->getLightingChannels() } );
                 // 빛별 옵션(조명 채널 · 쿠키 · IES)은 빛 원소 바로 뒤의 확장 원소에 싣는다. 옵션이 기본값인 빛은 원소를 붙이지 않는다.
                 // IES 표는 프로브 버퍼에 붙으므로 프로브 원소를 모으지 않는 경로(베이크)에서는 그 빛이 프로필 없이 들어간다.
                 GPULightExtension extension{};
-                if ( LightKindTable::hasAbility( lightType, LightAbility::Extension ) )
+                if ( LightKindTable::hasFeature( lightType, LightFeatureFlags::Extension ) )
                     pLight->writeGPULightExtension( extension );
-                const bool bProfileKind = LightKindTable::hasAbility( lightType, LightAbility::LightProfile ) && pOutProbeElement != nullptr;
+                const bool bProfileKind = LightKindTable::hasFeature( lightType, LightFeatureFlags::LightProfile ) && pOutProbeElement != nullptr;
                 if ( bProfileKind && pLight->getIESProfilePath().empty() == false )
                     extension._profileBase = pOutProbeElement->appendLightProfile( pLight->getIESProfilePath() );
-                const bool   bExtension = LightKindTable::hasAbility( lightType, LightAbility::Extension ) && extension.isDefault() == false;
+                const bool   bExtension = LightKindTable::hasFeature( lightType, LightFeatureFlags::Extension ) && extension.isDefault() == false;
                 const uint32 headIndex  = static_cast<uint32>( outList.size() );
                 if ( bExtension )
                     GPULightExtension::linkHead( light, headIndex + 1u );

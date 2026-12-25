@@ -56,7 +56,7 @@ namespace sw
         /** @brief 리로드 그래프를 깨진 상태로 표시해 이후 리로드를 막습니다. 리로드가 없는 정적 링크는 할 일이 없다. */
         virtual void markReloadGraphBroken( const utf8* pReason ) = 0;
         /** @brief 모듈 컴파일러입니다(동적 구성만 만든다). 에디터 모듈의 서비스 범위에 `IModuleCompiler` 로 건다. 없으면 nullptr 입니다. */
-        virtual IModuleCompiler* getModuleCompiler() const = 0;
+        virtual IModuleCompiler* findModuleCompiler() const = 0;
 
         /** @brief 루프가 모듈 인스턴스를 내리기 앞에서 부릅니다. 동적 구성은 모듈 컴파일러를 먼저 내린다(도는 빌드를 기다린다). */
         virtual void onBeforeShutdown() = 0;

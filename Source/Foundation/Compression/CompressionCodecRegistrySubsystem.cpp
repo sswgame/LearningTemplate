@@ -27,9 +27,9 @@ namespace sw
         return s_activeRegistrySlot.bind( pRegistry );
     }
 
-    CompressionCodecRegistrySubsystem::ActiveSuspension CompressionCodecRegistrySubsystem::suspendActive()
+    CompressionCodecRegistrySubsystem::ScopedActiveSuspension CompressionCodecRegistrySubsystem::suspendActive()
     {
-        return ActiveSuspension{ s_activeRegistrySlot };
+        return ScopedActiveSuspension{ s_activeRegistrySlot };
     }
 
     CompressionCodecRegistrySubsystem* CompressionCodecRegistrySubsystem::getActive()

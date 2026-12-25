@@ -101,7 +101,7 @@ namespace sw
 
         /** @brief 배열 버퍼를 intern 하고 그 인덱스를 가집니다. */
         template <size_t U>
-        explicit hashed_string( const array<value_type, U>& scopedString ) noexcept
+        explicit hashed_string( const array<value_type, U>& arrScopedString ) noexcept
             : hashed_string{ intern( scopedString.data() ) } {}
 
         /**

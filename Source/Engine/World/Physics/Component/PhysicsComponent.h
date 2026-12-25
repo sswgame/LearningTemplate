@@ -74,7 +74,7 @@ namespace sw
         uint8 _bPlaneAngle{ SW_FALSE };    ///< 회전 Z
 
         /** @brief 순간이동처럼 모두 바깥의 것입니다. */
-        static PhysicsTransformChange makeWhole() { return PhysicsTransformChange{ SW_TRUE, SW_TRUE, SW_TRUE, SW_TRUE, SW_TRUE }; }
+        static PhysicsTransformChange makeAll() { return PhysicsTransformChange{ SW_TRUE, SW_TRUE, SW_TRUE, SW_TRUE, SW_TRUE }; }
 
         bool hasChanged() const { return _bAny == SW_TRUE; }
         bool hasPosition() const { return _bPlanePosition == SW_TRUE || _bDepth == SW_TRUE; }
@@ -137,7 +137,7 @@ namespace sw
         void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 등록된 씬의 물리입니다(등록 전이면 nullptr). */
-        ScenePhysicsSubsystem* getScenePhysics() const { return _pScenePhysics; }
+        ScenePhysicsSubsystem* findScenePhysics() const { return _pScenePhysics; }
         /** @brief 고정 스텝 그룹 안의 단계입니다(바디 Early → 관절 Normal → 캐릭터 Late — `FixedStepTickList` 의 차례). */
         TickPhase getFixedStepPhase() const;
         /**

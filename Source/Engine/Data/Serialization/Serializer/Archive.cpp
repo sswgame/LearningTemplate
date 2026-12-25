@@ -24,7 +24,7 @@
 
 namespace sw
 {
-    void Archive::writeFormatHead( const FormatDesc& format )
+    void Archive::writeFormatHeader( const FormatDesc& format )
     {
         *this << format._tag << format._version;
     }
@@ -41,7 +41,7 @@ namespace sw
         return version;
     }
 
-    expected<void> Archive::validateFormatHead( const FormatDesc& format )
+    expected<void> Archive::validateFormatHeader( const FormatDesc& format )
     {
         const expected<uint32> version = readFormatVersion( format );
         if ( version.has_value() == false )
@@ -49,9 +49,9 @@ namespace sw
         return format.check( format._tag, *version );
     }
 
-    bool Archive::readFormatHead( const FormatDesc& format, string_view sourceName )
+    bool Archive::readFormatHeader( const FormatDesc& format, string_view sourceName )
     {
-        return FormatDesc::report( validateFormatHead( format ), sourceName );
+        return FormatDesc::report( validateFormatHeader( format ), sourceName );
     }
 
     Archive::Archive()
@@ -373,13 +373,13 @@ namespace sw
     }
 
     // 아래 읽기 연산자들은 `readLatched` 로 읽는다 — 실패는 끈적한 오류 상태(`isError`)에 남는다.
-    Archive& Archive::operator>>( bool& outData )
+    Archive& Archive::operator>>( bool& outbData )
     {
         uint8 byte = 0;
         readLatched( &byte, sizeof( uint8 ) );
         if ( byte > 1 )
             _bError = SW_TRUE;
-        outData = byte == 1;
+        outbData = byte == 1;
         return *this;
     }
 

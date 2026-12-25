@@ -78,19 +78,19 @@ SW_TEST_CASE( PlacementRuleTest, SameSeedGivesTheSameInstances )
     SW_REQUIRE_EQUAL( listFirst.size(), listSecond.size() );
     bool   bSame    = true;
     bool   bInRange = true;
-    uint32 entryCount[2]{};
+    uint32 arrEntryCount[2]{};
     for ( size_t index = 0; index < listFirst.size(); ++index )
     {
         const PlacementInstance& instance = listFirst[index];
         bSame                             = bSame && PlacementRuleTestUtil::isSameInstance( instance, listSecond[index] );
         bInRange                          = bInRange && 0.8f <= instance._scale && instance._scale <= 1.2f && 0.0f <= instance._yaw && instance._yaw <= 6.2831853f;
         bInRange                          = bInRange && 0.0f <= instance._planePosition._x && instance._planePosition._x <= 40.0f && 0.0f <= instance._planePosition._y && instance._planePosition._y <= 40.0f;
-        ++entryCount[instance._entryIndex];
+        ++arrEntryCount[instance._entryIndex];
     }
     SW_EXPECT_TRUE( bSame );
     SW_EXPECT_TRUE( bInRange );
     // 비중 1 : 2 — 넉넉한 표본이라 두 번째가 첫째보다 많다.
-    SW_EXPECT_TRUE( entryCount[1] > entryCount[0] );
+    SW_EXPECT_TRUE( arrEntryCount[1] > arrEntryCount[0] );
 
     PlacementRule otherRule = rule;
     otherRule._seed         = 4321u;

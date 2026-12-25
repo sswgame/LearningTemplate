@@ -365,7 +365,7 @@ namespace sw
         if ( _bClipsPending == SW_TRUE )
         {
             _bStartPending = bStartWhenReady;
-            _phaseTaskLink.findSkeletalMesh()->holdUntilAnimationAssetsReady();
+            _phaseTaskLink.findSkeletalMesh()->markAnimationAssetsPending();
             return;
         }
         startBeginPlayback();
@@ -635,7 +635,7 @@ namespace sw
             linked->_slot                       = hashed_string( binding._slot );
             linked->_graphPath                  = binding._graphPath.path();
             // 못 읽으면 빈 그래프로 남고 `rebuildLinkedGraphs` 가 그래프를 쓰지 않게 한다.
-            if ( linked->_graph.loadFromAsset( binding._graphPath.id() ) == false )
+            if ( linked->_graph.loadFromAsset( binding._graphPath.getAssetID() ) == false )
                 SW_LOG_ERROR_ID( "SkeletalAnimator.LinkedLayerGraphCouldNot", "Linked layer graph '%#' for slot '%#' could not be loaded", binding._graphPath.c_str(), binding._slot.c_str() );
             _listLinkedGraph.push_back( std::move( linked ) );
         }
@@ -1813,7 +1813,7 @@ namespace sw
         Pose&                  pose     = skeletalMesh.getLocalPose();
         const AnimationPlayer& player   = _graphPlayer.getPlayer();
         const uint8*           pMask    = skeletalMesh.findBoneLODMask();
-        _pMirroredBone                  = skeletalMesh.findMirroredBones(); // 포즈 노드 `Mirror` 가 받는다 — 표가 없으면 nullptr 이고 노드가 오류를 남긴다
+        _pMirroredBone                  = skeletalMesh.getOrCreateMirroredBones(); // 포즈 노드 `Mirror` 가 받는다 — 표가 없으면 nullptr 이고 노드가 오류를 남긴다
 
         // pose 는 유닛이 레퍼런스(또는 리더 포즈)로 채워 둔 상태다.
         samplePlayerIntoPose( player, skeleton, pose, _scratchPose, pMask );

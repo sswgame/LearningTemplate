@@ -82,7 +82,7 @@ namespace sw::editor
             }
 
             /** @brief 모든 프로세스에 보고를 한 번 묻고 모두 답하거나 @p timeout 이 지날 때까지 기다립니다. 답한 수를 돌려줍니다. */
-            static int32 askStats( EditorNetPlaySessionSubsystem& session, Duration timeout, int32& outAskedCount )
+            static int32 requestStats( EditorNetPlaySessionSubsystem& session, Duration timeout, int32& outAskedCount )
             {
                 const int32    processCount = session.getProcessCount();
                 vector<uint32> listReportCount;
@@ -129,7 +129,7 @@ namespace sw::editor
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "no multiplayer session is running" );
                 int32       askedCount    = 0;
-                const int32 answeredCount = askStats( *pSession, Duration::fromSeconds( seconds ), askedCount );
+                const int32 answeredCount = requestStats( *pSession, Duration::fromSeconds( seconds ), askedCount );
                 // 시한 안에 모두 답하지 않았으면 실패다
                 return DevCommandReply::okOrFailure( askedCount != 0 && answeredCount >= askedCount, makeStatsReply( *pSession, answeredCount, askedCount ).toString() );
             }
@@ -156,7 +156,7 @@ namespace sw::editor
                 bool           bReached      = false;
                 while ( true )
                 {
-                    answeredCount = askStats( *pSession, deadline.getRemaining(), askedCount );
+                    answeredCount = requestStats( *pSession, deadline.getRemaining(), askedCount );
                     bReached      = static_cast<int32>( sumReports( *pSession )._resentMessageCount ) >= wantedCount;
                     if ( bReached || deadline.isExpired() )
                         break;
@@ -351,11 +351,11 @@ namespace sw::editor
             return;
         const EditorNetEmulationParams params = direction == NetEmulationDirection::Down ? pLink->_down : pLink->_up;
         if ( bApplyToAll )
-            spreadLink( direction, params );
+            setAllLinks( direction, params );
         sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationParams::makeLinkCommand( direction, params ) );
     }
 
-    void MultiplayerConditionsViewModel::spreadLink( NetEmulationDirection direction, const EditorNetEmulationParams& params )
+    void MultiplayerConditionsViewModel::setAllLinks( NetEmulationDirection direction, const EditorNetEmulationParams& params )
     {
         // 모두에 보낸 값은 모든 프로세스의 패널 값이다. 대상 칸만 두면 다른 프로세스를 고를 때 보낸 적 없는 옛 값이 보였다(프리셋 모두 적용과 같은 규칙).
         for ( ProcessLink& link : _listLink )

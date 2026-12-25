@@ -5,7 +5,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorTimeline.h"
@@ -63,9 +63,9 @@ namespace sw::editor
     void AnimationRewindPanel::drawRecordingControls()
     {
         bool bRecord = _viewState._bRecordingRequested != SW_FALSE;
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Record" ), &bRecord } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Record" ), &bRecord } ) )
             _viewModel.setRecordingRequested( bRecord );
-        EditorAutomationMarks::record( "animationRewind.record" );
+        EditorAutomationTags::record( "animationRewind.record" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationRewind", "RecordTip" ) );
         ImGui::SameLine();
         float32 seconds = _viewState._requestedSpan.toSecondsFloat32();
@@ -76,12 +76,12 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationRewind", "WindowTip" ) );
         bool bDraw = _bDrawSkeleton == SW_TRUE;
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Skeleton" ) ) );
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Skeleton" ), &bDraw } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Skeleton" ), &bDraw } ) )
             _bDrawSkeleton = bDraw ? SW_TRUE : SW_FALSE;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationRewind", "SkeletonTip" ) );
         bool bAll = _bAllTracks == SW_TRUE;
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "All" ) ) );
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "All" ), &bAll } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "All" ), &bAll } ) )
             _bAllTracks = bAll ? SW_TRUE : SW_FALSE;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationRewind", "AllTracksTip" ) );
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "TracksSOfHistory", TextArgumentList().addInteger( "tracksCount", static_cast<int64>( _viewState._trackCount ) ).addDecimal( "byteCount", static_cast<float64>( static_cast<float64>( _viewState._byteCount ) / static_cast<float64>( constant::memory::kBytesPerKilobyte ) ), 1 ).addDecimal( "latestTime", _viewState._historySeconds, 1 ) ).c_str() );
@@ -115,12 +115,12 @@ namespace sw::editor
         ImGui::SameLine();
         if ( _viewState._bScrubbing != SW_FALSE )
         {
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Resume" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Resume" ) } ) )
             {
                 _viewModel.resume();
                 _scrubSecondsAgo = 0.0f;
             }
-            EditorAutomationMarks::record( "animationRewind.resume" );
+            EditorAutomationTags::record( "animationRewind.resume" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationRewind", "ResumeTip" ) );
         }
         else
@@ -149,8 +149,8 @@ namespace sw::editor
         }
         if ( state._listCurveName.empty() == false )
         {
-            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##RewindCurves", { { "Curve" }, { "Value" } }, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY,
-                                                                                 EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 8.0f ) } ) )
+            if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##RewindCurves", { { "Curve" }, { "Value" } }, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY,
+                                                                                  EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 8.0f ) } ) )
             {
                 for ( size_t curveIndex = 0; curveIndex < state._listCurveName.size() && curveIndex < state._listCurveValue.size(); ++curveIndex )
                 {

@@ -27,7 +27,7 @@ namespace sw
         hashed_string    _clipPath{};
         hashed_string    _busName{};
         hashed_string    _attenuationName{};
-        AudioPlayingID   _playingID{ 0 };
+        SoundPlayingID   _playingID{ 0 };
         AudioEmitterID   _emitterID{ 0 };
         float32          _volume{ 1.0f }; ///< 기본 볼륨(선형)
         float32          _pan{ 0.0f };

@@ -19,12 +19,12 @@ namespace sw
 {
     class UISubsystem;
 
-    /** @struct PanelRow @brief 화면의 한 줄입니다. `_verb` · `_argument` · `_id` 는 줄을 만든 쪽이 눌림을 풀 때 씁니다. */
+    /** @struct PanelRow @brief 화면의 한 줄입니다. `_command` · `_argument` · `_id` 는 줄을 만든 쪽이 눌림을 풀 때 씁니다. */
     struct PanelRow
     {
         string        _label{};
         hashed_string _id{};
-        int32         _verb{ 0 }; ///< 0 은 누를 수 없는 머리 줄입니다
+        int32         _command{ 0 }; ///< 0 은 누를 수 없는 머리 줄입니다
         int32         _argument{ 0 };
         bool          _bEnabled{ true };
         string        _iconPath{}; ///< 줄 앞의 그림(텍스처 참조). 비면 그림 칸을 접는다
@@ -41,19 +41,19 @@ namespace sw
         static constexpr const utf8* kInputName = "Input";
 
         /** @brief 지금 줄 목록을 채웁니다. */
-        using RowSource = Delegate<void( vector<PanelRow>& )>;
+        using FillRowsDelegate = Delegate<void( vector<PanelRow>& )>;
         /** @brief 누른 줄의 번호(줄 목록의 자리)를 받습니다. */
-        using RowAction = Delegate<void( int32 )>;
+        using RowClickedDelegate = Delegate<void( int32 )>;
         /** @brief 줄의 원천이 바뀔 때마다 달라지는 수입니다. */
-        using RowRevision = Delegate<uint64()>;
+        using RowRevisionDelegate = Delegate<uint64()>;
 
         RowPanelScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~RowPanelScreen() override;
 
         /** @brief 문서 @p documentPath 로 화면을 엽니다. 열지 못하면 무효 핸들입니다. 두 함수의 주인은 화면보다 오래 살아야 합니다. */
-        static UIScreenHandle open( UISubsystem& ui, string_view documentPath, const RowSource& source, const RowAction& action );
+        static UIScreenHandle open( UISubsystem& ui, string_view documentPath, const FillRowsDelegate& source, const RowClickedDelegate& action );
         /** @brief 줄이 누름 밖에서도 바뀌는 화면(비동기 답)입니다. @p revision 이 달라지면 다시 그립니다. */
-        static UIScreenHandle open( UISubsystem& ui, string_view documentPath, const RowSource& source, const RowAction& action, const RowRevision& revision );
+        static UIScreenHandle open( UISubsystem& ui, string_view documentPath, const FillRowsDelegate& source, const RowClickedDelegate& action, const RowRevisionDelegate& revision );
 
         bool onCommand( const hashed_string& command, Widget& source ) override;
         void onTick( float32 deltaSeconds ) override;
@@ -67,14 +67,14 @@ namespace sw
         [[nodiscard]] bool setInputText( string_view text );
 
     private:
-        [[nodiscard]] bool buildList();
+        [[nodiscard]] bool populateList();
         void               refresh();
 
     private:
-        RowSource        _source;
-        RowAction        _action;
-        RowRevision      _revision;
-        vector<PanelRow> _listRow;
-        uint64           _shownRevision; ///< 마지막으로 그린 때의 `_revision`
+        FillRowsDelegate    _source;
+        RowClickedDelegate  _action;
+        RowRevisionDelegate _revision;
+        vector<PanelRow>    _listRow;
+        uint64              _shownRevision; ///< 마지막으로 그린 때의 `_revision`
     };
 } // namespace sw

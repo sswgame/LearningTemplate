@@ -64,7 +64,7 @@ namespace
         {
             for ( float32 elapsed = 0.0f; elapsed < seconds; elapsed += kStep )
             {
-                const AdventureRelicTick tick = _relicState.update( _rules, _regions, _position, _forward, kStep, _bMetalGear );
+                const AdventureRelicStepResult tick = _relicState.update( _rules, _regions, _position, _forward, kStep, _bMetalGear );
                 _struckPlayerCount += tick._bStruckPlayer ? 1 : 0;
                 _struckGroundCount += tick._bStruckGround ? 1 : 0;
             }
@@ -83,7 +83,7 @@ SW_TEST_CASE( AdventureRelicStateTest, MagnetCarriesMetalOntoThePlate )
 {
     RelicBench bench;
     SW_REQUIRE_TRUE( bench.open() );
-    const AdventurePlateDef& plate = bench._regions.getAll().front()._listPlate.front();
+    const AdventurePuzzleDef& plate = bench._regions.getAll().front()._listPlate.front();
     SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::Grabbed );
     bench._position = float2{ -1.5f, 0.0f };
     bench._forward  = float2{ -1.0f, 0.0f };
@@ -223,7 +223,7 @@ SW_TEST_CASE( AdventureRelicStateTest, RaceNeedsTheEndInTime )
 {
     RelicBench bench;
     SW_REQUIRE_TRUE( bench.open() );
-    AdventurePlateDef race;
+    AdventurePuzzleDef race;
     race._id        = hashed_string( "race" );
     race._end       = float2{ 6.0f, 0.0f };
     race._timeLimit = Duration::fromSeconds( 2 );

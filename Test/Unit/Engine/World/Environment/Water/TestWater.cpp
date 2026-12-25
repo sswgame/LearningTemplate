@@ -113,7 +113,7 @@ SW_TEST_CASE( WaterTest, NormalIsPerpendicularToTheDisplacedSurface )
         const float3 tangentX = surface( origin + float2{ kStep, 0.0f } ) - surface( origin - float2{ kStep, 0.0f } );
         const float3 tangentZ = surface( origin + float2{ 0.0f, kStep } ) - surface( origin - float2{ 0.0f, kStep } );
         const float3 normal   = WaterWaveMath::computeNormal( origin, time, WaterTestUtil::kGravity, arrWave );
-        worstDot              = MathUtil::max( worstDot, MathUtil::max( MathUtil::abs( normal.dot( tangentX.normalize() ) ), MathUtil::abs( normal.dot( tangentZ.normalize() ) ) ) );
+        worstDot              = MathUtil::max( worstDot, MathUtil::max( MathUtil::abs( normal.dot( tangentX.normalized() ) ), MathUtil::abs( normal.dot( tangentZ.normalized() ) ) ) );
     }
     SW_EXPECT_TRUE( worstDot < 2.0e-3f );
 }

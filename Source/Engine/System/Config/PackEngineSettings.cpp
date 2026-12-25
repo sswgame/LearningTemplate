@@ -17,7 +17,7 @@ namespace sw
 {
     bool PackEngineSettings::loadFromPack( const DataPath& packRoot )
     {
-        const expected<string> found = ContentPackManifest::resolveKind( packRoot.get(), constant::path::kGameSettingsKind, {} );
+        const expected<string> found = ContentPackManifest::resolveType( packRoot.get(), constant::path::kGameSettingsKind, {} );
         if ( found.has_value() == false )
         {
             SW_LOG_ERROR_ID( "PackEngineSettings.SettingsNotDeclared", "Pack '%#' has no settings file in its manifest: %#", packRoot.c_str(), found.error() );

@@ -2,10 +2,10 @@
 <!-- 물속 — 안에 있는 동안 몸 상태 입력 underwater 가 1 이다(숨 욕구가 준다, game/data/survival_horde/survival.needs.xml). -->
 <ZoneProfile>
 	<_listModule>
-		<ZoneModuleDef _name="breath" _kind="NeedsEnvironment">
+		<ZoneBehaviorDef _name="breath" _kind="NeedsEnvironment">
 			<_listParam>
 				<ZoneParamDef _name="key" _value="underwater" />
 			</_listParam>
-		</ZoneModuleDef>
+		</ZoneBehaviorDef>
 	</_listModule>
 </ZoneProfile>

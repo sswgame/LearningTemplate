@@ -15,7 +15,7 @@ namespace sw
 {
     namespace
     {
-        struct ShaderReflectionDxInternal
+        struct ShaderReflectionUtilDxInternal
         {
             static ShaderBindingKind toBindingKind( uint32 sit )
             {
@@ -420,11 +420,11 @@ namespace sw
     expected<ShaderReflectionData> ShaderReflectionUtil::reflectDx( const vector<uint8>& bytecode, RHIBackend targetFormat )
     {
         if ( targetFormat == RHIBackend::DirectX11 )
-            return ShaderReflectionDxInternal::reflectDxbc( bytecode );
+            return ShaderReflectionUtilDxInternal::reflectDxbc( bytecode );
 
     #if defined( SW_HAS_DXC_API )
         if ( targetFormat == RHIBackend::DirectX12 )
-            return ShaderReflectionDxInternal::reflectDXIL( bytecode );
+            return ShaderReflectionUtilDxInternal::reflectDXIL( bytecode );
     #endif
 
         return unexpected( Error{ ErrorKind::Unsupported, "unsupported DX target format for reflection" } );

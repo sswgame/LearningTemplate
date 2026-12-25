@@ -18,9 +18,9 @@ namespace sw::editor
         [[nodiscard]] bool tryGetRenderTargetPixelRed( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const RenderTargetPanel* pPanel = EditorPanelWatch::findPanel<RenderTargetPanel>();
-            if ( pPanel == nullptr || pPanel->hasProbedPixel() == false )
+            if ( pPanel == nullptr || pPanel->hasInspectedPixel() == false )
                 return false;
-            outValue = static_cast<float64>( pPanel->getProbedPixel()._x );
+            outValue = static_cast<float64>( pPanel->getInspectedPixel()._x );
             return true;
         }
 

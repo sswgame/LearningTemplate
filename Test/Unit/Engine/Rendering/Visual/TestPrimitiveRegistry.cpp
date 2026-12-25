@@ -329,7 +329,7 @@ namespace
         return true;
     }
 
-    /** @brief 메시 등장 램프 하나를 받은 경과만큼 나아가는 대기자입니다(`MeshComponent::advanceAppearance` 의 램프 걸음). */
+    /** @brief 메시 등장 램프 하나를 받은 경과만큼 나아가는 대기자입니다(`MeshComponent::advanceFade` 의 램프 걸음). */
     struct RampProbe
     {
         float32 _appearance{ 0.0f };
@@ -339,7 +339,7 @@ namespace
     bool stepRamp( Component& component, GameSeconds deltaTime )
     {
         RampProbe& probe = reinterpret_cast<RampProbe&>( component );
-        return MeshComponent::stepAppearanceRamp( probe._appearance, probe._rate, deltaTime.count() );
+        return MeshComponent::stepFadeRamp( probe._appearance, probe._rate, deltaTime.count() );
     }
 } // namespace
 

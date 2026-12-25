@@ -61,14 +61,14 @@ namespace sw::editor
      *          칸 · 타입별 확장(`IComponentInspector`) · 확장 영역의 되돌리기 구간 · 메서드와 이벤트 · 활성 칸 · 제거 · 맥락 메뉴 · Add Component 가 같다.
      *          다중 선택 카드는 주 선택의 컴포넌트라 편집을 선택 전부에 입히고(혼합 값 표시), 주 선택에만 닿는 것(확장 · 이벤트 · 활성 칸 · 제거 · 맥락 메뉴 · 더하기)은 뺀다.
      */
-    struct InspectorCardRules
+    struct InspectorCardPolicy
     {
         EditorPropertyGridScope _scope;          ///< 카드 오브젝트가 사는 씬. None 이면 카드를 그리지 않는 내용이다
         uint8                   _bMultiEdit : 1; ///< 편집을 다중 선택 전부에 입히고 오브젝트마다 다른 값을 혼합으로 보인다
 
-        InspectorCardRules();
+        InspectorCardPolicy();
         /** @brief 내용 @p content 의 카드 정책입니다. */
-        [[nodiscard]] static InspectorCardRules forContent( InspectorContent content );
+        [[nodiscard]] static InspectorCardPolicy forContent( InspectorContent content );
         /** @brief 카드가 오브젝트 하나의 컴포넌트다(단일 · 미리보기). */
         [[nodiscard]] bool isSingleObject() const { return _scope != EditorPropertyGridScope::None && _bMultiEdit == SW_FALSE; }
     };
@@ -222,17 +222,17 @@ namespace sw::editor
         [[nodiscard]] bool addComponent( const hashed_string& typeName );
 
     private:
-        struct MultiEdit;
+        struct MultiSelectionComponents;
 
-        PropertyGridFavorites    _favorites;
-        PropertyGridFavorites    _actionFavorites; ///< 메서드 액션 즐겨찾기(프로퍼티 즐겨찾기와 다른 파일)
-        InspectorImportEditModel _importParams;    ///< 오브젝트를 고르지 않았을 때 고른 임포트 원본의 설정
-        unique_ptr<MultiEdit>    _pMultiEdit;      ///< 다중 선택의 공통 컴포넌트(선택 · 씬 구조가 바뀌면 다시 모은다)
-        EditorFileCollectList    _presetFiles;
-        uint64                   _lockedObjectID;        ///< 자물쇠로 잠근 오브젝트. 0 이면 선택을 따라간다
-        uint64                   _shownObjectID;         ///< 이번 gather 가 보인 오브젝트
-        uint32                   _currentMultiComponent; ///< 그리드가 지금 그리는 공통 컴포넌트 번호
-        EditorPropertyGridScope  _shownScope;            ///< 보인 오브젝트의 씬
-        uint8                    _bFavoritesLoaded : 1;  ///< `_favorites` 를 저장 파일에서 읽었다
+        PropertyGridFavorites                _favorites;
+        PropertyGridFavorites                _actionFavorites; ///< 메서드 액션 즐겨찾기(프로퍼티 즐겨찾기와 다른 파일)
+        InspectorImportEditModel             _importParams;    ///< 오브젝트를 고르지 않았을 때 고른 임포트 원본의 설정
+        unique_ptr<MultiSelectionComponents> _pMultiEdit;      ///< 다중 선택의 공통 컴포넌트(선택 · 씬 구조가 바뀌면 다시 모은다)
+        EditorFileCollectList                _presetFiles;
+        uint64                               _lockedObjectID;        ///< 자물쇠로 잠근 오브젝트. 0 이면 선택을 따라간다
+        uint64                               _shownObjectID;         ///< 이번 gather 가 보인 오브젝트
+        uint32                               _currentMultiComponent; ///< 그리드가 지금 그리는 공통 컴포넌트 번호
+        EditorPropertyGridScope              _shownScope;            ///< 보인 오브젝트의 씬
+        uint8                                _bFavoritesLoaded : 1;  ///< `_favorites` 를 저장 파일에서 읽었다
     };
 } // namespace sw::editor

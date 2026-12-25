@@ -11,7 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Rendering/Graphics/View/PostProcessValues.h"
+#include "Engine/Rendering/Graphics/View/PostProcessSettings.h"
 #include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -79,7 +79,7 @@ namespace sw
         PROPERTY( Category = "Flash", DisplayName = "Deaf Duration", Min = 0.0, Units = s, Tooltip = "How long a full-strength bang deafens; the second half fades out" )
         Duration _deafDuration{ Duration::fromSeconds( 6 ) };
         PROPERTY( Category = "Flash", DisplayName = "Whiteout", Tooltip = "Look of the screen at full blindness (white-out and washed afterimage)" )
-        PostProcessValues _whiteout{};
+        PostProcessSettings _whiteout{};
         PROPERTY( Category = "Flash", DisplayName = "Shake Amplitude", Min = 0.0, Units = m, Tooltip = "Camera shake of the view following this object at full strength; fades with the flash" )
         float32 _shakeAmplitude{ 0.15f };
 

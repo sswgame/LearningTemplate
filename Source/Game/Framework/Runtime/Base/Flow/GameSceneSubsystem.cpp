@@ -16,8 +16,8 @@
 #include "Game/Framework/Runtime/Base/Flow/ScreenTransitionSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
+#include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
 #include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
-#include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -30,11 +30,11 @@ namespace sw
      */
     SW_GLOBAL_VARIABLE( sw::GlobalString, gv_firstScene, "", "팩 설정의 시작 씬 대신 처음 열 씬의 에셋 경로 (비우면 사용 안 함)" );
 
-    GameSceneSubsystem::GameSceneSubsystem( const GameSettings& settings, ScreenTransitionSubsystem& screenTransition, ILoadingScreen* pLoadingScreen, SaveLock& saveLock )
+    GameSceneSubsystem::GameSceneSubsystem( const GameSettings& settings, ScreenTransitionSubsystem& screenTransition, ILoadingScreen* pLoadingScreen, SaveBlockList& saveBlockList )
         : _settings{ settings }
         , _screenTransition{ screenTransition }
         , _pLoadingScreen{ pLoadingScreen }
-        , _saveLock{ saveLock }
+        , _saveBlockList{ saveBlockList }
         , _listPendingSceneLoad{}
         , _titleSaveBlock{}
         , _sceneLoadRequestedSubscription{}
@@ -164,7 +164,7 @@ namespace sw
         if ( isTitleScene( scenePath ) == false )
             _titleSaveBlock.reset();
         else if ( _titleSaveBlock.isActive() == false )
-            _titleSaveBlock = _saveLock.block( "scene.title" );
+            _titleSaveBlock = _saveBlockList.block( "scene.title" );
     }
 
     bool GameSceneSubsystem::hasTitleScene() const
@@ -221,7 +221,7 @@ namespace sw
             return false;
         }
         // 로딩 화면 · 로드 이벤트는 받아들임 알림(`onSceneLoadRequested`)이 붙인다 — 시나리오 · 게임 코드가 연 씬도 같은 길이다.
-        if ( pSceneManager->requestLoadFuture( scenePath, SceneLoadKind::Travel ).isValid() == false )
+        if ( pSceneManager->loadSceneAsync( scenePath, SceneLoadKind::Travel ).isValid() == false )
         {
             SW_LOG_ERROR_ID( "GameSceneSubsystem.SceneCouldNotRequested", "The %# scene '%#' could not be requested", pWhich, scenePath.c_str() );
             endSessionTravel( sessionTravel );
@@ -240,7 +240,7 @@ namespace sw
         if ( kind != SceneLoadKind::Travel )
             return; // 도구가 연 씬(편집기 · 진단)은 게임 흐름이 아니다
         // 로드가 끝날 때까지 세이브를 막는다 — 언리얼 게임도 로딩 화면 동안 세이브를 받지 않는다(맵이 반쯤 섰다).
-        _listPendingSceneLoad.push_back( PendingSceneLoad{ scenePath, future, _saveLock.block( "scene.loading" ), kGameplayTravel, SceneLoadedFunction{} } );
+        _listPendingSceneLoad.push_back( PendingSceneLoad{ scenePath, future, _saveBlockList.block( "scene.loading" ), kGameplayTravel, SceneLoadedFunction{} } );
         if ( _pLoadingScreen != nullptr && _pLoadingScreen->hasLoadingScreenDocument() )
             (void)_pLoadingScreen->beginLoading();
     }
@@ -280,7 +280,7 @@ namespace sw
         }
     }
 
-    bool GameSceneSubsystem::requestSceneThen( const string& scenePath, const SceneLoadedFunction& onLoaded, uint32 sessionTravel )
+    bool GameSceneSubsystem::requestSceneLoad( const string& scenePath, const SceneLoadedFunction& onLoaded, uint32 sessionTravel )
     {
         if ( requestLoadScene( scenePath, "requested", sessionTravel ) == false )
             return false;

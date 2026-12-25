@@ -2,8 +2,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="GameCamera">
+	<gameObjects>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -31,8 +31,8 @@
 					</CameraDirectorComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
@@ -54,8 +54,8 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Ground">
+		</node>
+		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -73,8 +73,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="DragBox">
+		</node>
+		<node id="4" name="DragBox">
 			<GameObject _schemaVersion="0" _name="DragBox" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -93,8 +93,8 @@
 					<RTSDragBoxComponent _localID="18101054600040769725" _componentName="RTSDragBoxComponent" _bActive="true" _gameMode="5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="SkirmishGameMode">
+		</node>
+		<node id="5" name="SkirmishGameMode">
 			<GameObject _schemaVersion="0" _name="SkirmishGameMode" _bActive="true">
 				<_listComponent>
 					<LockstepSkirmishGameModeComponent _localID="8311947226649749812" _componentName="LockstepSkirmishGameModeComponent"
@@ -274,8 +274,8 @@
 					</RTSBattlefieldViewComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="Cc0.rock_a">
+		</node>
+		<node id="6" name="Cc0.rock_a">
 			<GameObject _schemaVersion="0" _name="Cc0.rock_a" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -293,8 +293,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="Cc0.rock_b">
+		</node>
+		<node id="7" name="Cc0.rock_b">
 			<GameObject _schemaVersion="0" _name="Cc0.rock_b" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -312,8 +312,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="8" name="Cc0.rocks_a">
+		</node>
+		<node id="8" name="Cc0.rocks_a">
 			<GameObject _schemaVersion="0" _name="Cc0.rocks_a" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -331,8 +331,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="9" name="Cc0.rocks_b">
+		</node>
+		<node id="9" name="Cc0.rocks_b">
 			<GameObject _schemaVersion="0" _name="Cc0.rocks_b" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -350,8 +350,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="10" name="Cc0.terrain_low">
+		</node>
+		<node id="10" name="Cc0.terrain_low">
 			<GameObject _schemaVersion="0" _name="Cc0.terrain_low" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -369,8 +369,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="11" name="Cc0.terrain_slope">
+		</node>
+		<node id="11" name="Cc0.terrain_slope">
 			<GameObject _schemaVersion="0" _name="Cc0.terrain_slope" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -388,8 +388,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="12" name="Cc0.terrain_slope_inner_corner">
+		</node>
+		<node id="12" name="Cc0.terrain_slope_inner_corner">
 			<GameObject _schemaVersion="0" _name="Cc0.terrain_slope_inner_corner" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -407,8 +407,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="13" name="Cc0.terrain_slope_outer_corner">
+		</node>
+		<node id="13" name="Cc0.terrain_slope_outer_corner">
 			<GameObject _schemaVersion="0" _name="Cc0.terrain_slope_outer_corner" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -426,8 +426,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="14" name="Cc0.terrain_tall">
+		</node>
+		<node id="14" name="Cc0.terrain_tall">
 			<GameObject _schemaVersion="0" _name="Cc0.terrain_tall" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -445,8 +445,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="15" name="Cc0.craft_cargo_a">
+		</node>
+		<node id="15" name="Cc0.craft_cargo_a">
 			<GameObject _schemaVersion="0" _name="Cc0.craft_cargo_a" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -464,8 +464,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="16" name="Cc0.craft_racer">
+		</node>
+		<node id="16" name="Cc0.craft_racer">
 			<GameObject _schemaVersion="0" _name="Cc0.craft_racer" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -483,8 +483,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="17" name="Cc0.craft_speeder_a">
+		</node>
+		<node id="17" name="Cc0.craft_speeder_a">
 			<GameObject _schemaVersion="0" _name="Cc0.craft_speeder_a" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -502,8 +502,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="18" name="Cc0.craft_speeder_b">
+		</node>
+		<node id="18" name="Cc0.craft_speeder_b">
 			<GameObject _schemaVersion="0" _name="Cc0.craft_speeder_b" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -521,8 +521,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="19" name="Cc0.crater">
+		</node>
+		<node id="19" name="Cc0.crater">
 			<GameObject _schemaVersion="0" _name="Cc0.crater" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -540,8 +540,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="20" name="Cc0.hangar_large_a">
+		</node>
+		<node id="20" name="Cc0.hangar_large_a">
 			<GameObject _schemaVersion="0" _name="Cc0.hangar_large_a" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -559,8 +559,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="21" name="Cc0.hangar_round_a">
+		</node>
+		<node id="21" name="Cc0.hangar_round_a">
 			<GameObject _schemaVersion="0" _name="Cc0.hangar_round_a" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -578,8 +578,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="22" name="Cc0.hangar_small_a">
+		</node>
+		<node id="22" name="Cc0.hangar_small_a">
 			<GameObject _schemaVersion="0" _name="Cc0.hangar_small_a" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -597,8 +597,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="23" name="Cc0.machine_generator">
+		</node>
+		<node id="23" name="Cc0.machine_generator">
 			<GameObject _schemaVersion="0" _name="Cc0.machine_generator" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -616,8 +616,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="24" name="Cc0.machine_wireless">
+		</node>
+		<node id="24" name="Cc0.machine_wireless">
 			<GameObject _schemaVersion="0" _name="Cc0.machine_wireless" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -635,8 +635,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="25" name="Cc0.platform_large">
+		</node>
+		<node id="25" name="Cc0.platform_large">
 			<GameObject _schemaVersion="0" _name="Cc0.platform_large" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -654,8 +654,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="26" name="Cc0.rock_crystals">
+		</node>
+		<node id="26" name="Cc0.rock_crystals">
 			<GameObject _schemaVersion="0" _name="Cc0.rock_crystals" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -673,8 +673,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="27" name="Cc0.structure">
+		</node>
+		<node id="27" name="Cc0.structure">
 			<GameObject _schemaVersion="0" _name="Cc0.structure" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -692,8 +692,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="28" name="Cc0.turret_double">
+		</node>
+		<node id="28" name="Cc0.turret_double">
 			<GameObject _schemaVersion="0" _name="Cc0.turret_double" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -711,8 +711,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="29" name="Cc0.turret_single">
+		</node>
+		<node id="29" name="Cc0.turret_single">
 			<GameObject _schemaVersion="0" _name="Cc0.turret_single" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -730,6 +730,6 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

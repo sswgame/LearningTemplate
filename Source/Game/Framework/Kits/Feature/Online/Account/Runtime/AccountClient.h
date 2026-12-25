@@ -38,7 +38,7 @@ namespace sw
         LoginServiceResult          _result{ LoginResult::Ok };
         vector<AccountSanctionView> _listSanction{}; ///< SubmitAppeal, ReadSanctions
         int32                       _maxAppealCount{ 0 };
-        AccountMethodName           _operation{ AccountMethodName::Login };
+        AccountMethodID             _operation{ AccountMethodID::Login };
         uint8                       _bAutomatic{ SW_FALSE }; ///< 다시 연결된 뒤 이 객체가 스스로 보낸 재접속이다
 
         bool isOk() const { return _errorCode == 0 && _result == LoginResult::Ok; }

@@ -232,7 +232,7 @@ SW_TEST_CASE( RetargetPreviewViewModelTest, OnlyASkeletonPathChangeIsStaleAndFra
     SW_EXPECT_FALSE( preview.isAnyReady() );
     float3  center{};
     float32 radius = 0.0f;
-    SW_EXPECT_FALSE( preview.findFrameSphere( center, radius ) );
+    SW_EXPECT_FALSE( preview.tryGetFrameSphere( center, radius ) );
 
     preview.applySkeletons( profile, &skeleton, &skeleton );
     SW_EXPECT_FALSE( preview.isStale( profile ) );
@@ -292,7 +292,7 @@ SW_TEST_CASE( RetargetPreviewViewModelTest, FrameSphereHoldsEveryBoneAndAMissing
 
     float3  center{};
     float32 radius = 0.0f;
-    SW_REQUIRE_TRUE( preview.findFrameSphere( center, radius ) );
+    SW_REQUIRE_TRUE( preview.tryGetFrameSphere( center, radius ) );
     SW_EXPECT_NEAR( 2.5f, center._y, 1e-4f ); // 본은 1 ~ 4 m 높이에 있다
     SW_EXPECT_NEAR( 1.5f * RetargetPreviewViewModel::kFramePadding, radius, 1e-4f );
 }

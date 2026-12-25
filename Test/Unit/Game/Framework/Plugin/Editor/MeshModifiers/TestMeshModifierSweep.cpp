@@ -18,10 +18,10 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/DeformableModifier.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/GroupModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierGPUProgram.h"
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamEdit.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamUtil.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierStack.h"
 
@@ -127,7 +127,7 @@ namespace
 
         static bool isNear( const float3& lhs, const float3& rhs ) { return ( lhs - rhs ).getLength() < 1e-4f; }
 
-        static bool isSameList( const vector<float32>& lhs, const vector<float32>& rhs ) { return lhs.size() == rhs.size() && std::equal( lhs.begin(), lhs.end(), rhs.begin() ); }
+        static bool isSameList( const vector<float32>& listLhs, const vector<float32>& listRhs ) { return listLhs.size() == listRhs.size() && std::equal( listLhs.begin(), listLhs.end(), listRhs.begin() ); }
 
         /** @brief 묶음 @p groupCount 개를 겹친 맨 안쪽에 2 배 Scale 을 두고 @p inoutMesh 에 겁니다. */
         static void applyNestedScale( uint32 groupCount, MeshModifierMesh& inoutMesh )
@@ -137,7 +137,7 @@ namespace
             for ( uint32 depth = 0; depth < groupCount; ++depth )
             {
                 makeStack( *pStack, "deformable" );
-                DeformableModifier* pGroup = pStack->findModifier( 0 )->asDeformable();
+                GroupModifier* pGroup = pStack->findModifier( 0 )->asGroup();
                 SW_REQUIRE_TRUE( pGroup != nullptr );
                 pStack = &pGroup->getStack();
             }
@@ -473,7 +473,7 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, PaintedGPUPreviewKeepsOneMesh )
 // 항목 연산은 원소 1 개 목록과 숫자 표(행 = 원소 stride 개)가 한 벌이다 — 행 단위로도 범위 · 상한 · 순서가 같다.
 SW_TEST_CASE( MeshModifierParamEditTest, ListActionWorksOnWholeRows )
 {
-    using Edit = MeshModifierParamEdit;
+    using Edit = MeshModifierParamUtil;
     using Util = MeshModifierSweepTestUtil;
     vector<float32> list{ 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f }; // 행 3 개(stride 2)
     SW_EXPECT_TRUE( Edit::applyListAction( { MeshModifierListActionKind::MoveUp, 1 }, list, Edit::kUnlimitedCount, 2 ) );

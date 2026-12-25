@@ -225,12 +225,12 @@ namespace sw
 
     void RhythmPlaySession::pollEvents( vector<RhythmEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void RhythmPlaySession::serializeState( StateIO& io )
     {
-        if ( io.check( _pChart != nullptr ) == false )
+        if ( io.validate( _pChart != nullptr ) == false )
             return;
         io.reflected( *this ); // 등급 수 · 입력 기록 · 점수 · 정확도 합 · 라이프 · 시각 · 콤보 · 놓침 · 판정 수 · 상태 — 바닥은 칸의 `PROPERTY( Min )`
         // 같은 채보(노트 수와 레인 수)로 `initialize` 한 판이어야 한다. 레인 대기열은 채보에서 다시 만든 것을 쓴다.
@@ -246,42 +246,42 @@ namespace sw
             io.value( lane._holdingNote );
             if ( io.isWriting() )
                 continue;
-            if ( io.check( cursor <= lane._listNoteIndex.size() && -1 <= lane._holdingNote ) == false )
+            if ( io.validate( cursor <= lane._listNoteIndex.size() && -1 <= lane._holdingNote ) == false )
                 return;
             // 누르고 있는 노트는 이 레인에서 방금 머리를 판정한 롱노트이다(`pressInternal`). 보통 노트나 아직 안 온 노트를 들면 끝 판정만 공짜로 받는다.
             const bool bHoldsJudgedNote = lane._holdingNote >= 0 && cursor > 0 && lane._listNoteIndex[cursor - 1] == lane._holdingNote;
             const bool bHoldsLongNote   = bHoldsJudgedNote && _pChart->getNotes()[static_cast<size_t>( lane._holdingNote )]._bLong == SW_TRUE;
-            if ( lane._holdingNote >= 0 && io.check( bHoldsLongNote ) == false )
+            if ( lane._holdingNote >= 0 && io.validate( bHoldsLongNote ) == false )
                 return;
             lane._cursor = cursor;
             cursorSum += cursor;
         }
-        if ( io.check( _listGradeCount.size() == _judge.getWindows().size() ) == false )
+        if ( io.validate( _listGradeCount.size() == _judge.getWindows().size() ) == false )
             return; // 등급 수는 판정기의 창마다 하나다
         int64 gradeSum = 0;
         for ( const int32 gradeCount : _listGradeCount )
         {
             gradeSum += gradeCount;
         }
-        if ( io.isWriting() || io.check( _combo <= _maxCombo ) == false )
+        if ( io.isWriting() || io.validate( _combo <= _maxCombo ) == false )
             return;
         for ( const RhythmInputRecord& record : _listInputRecord )
         {
-            io.check( static_cast<size_t>( record._lane ) < _listLane.size() ); // 레인 수는 채보가 정한다
+            io.validate( static_cast<size_t>( record._lane ) < _listLane.size() ); // 레인 수는 채보가 정한다
         }
         // 판정 하나는 창 하나나 놓침 하나에 들어가고, 머리를 지난 노트마다 판정이 있었다. 합이 맞지 않으면 판정 없이 지나간 노트나 공짜 점수이다.
-        io.check( _judgedCount <= _pChart->getJudgmentCount() && gradeSum + _missCount == _judgedCount && cursorSum <= _judgedCount && _maxCombo <= _judgedCount );
+        io.validate( _judgedCount <= _pChart->getJudgmentCount() && gradeSum + _missCount == _judgedCount && cursorSum <= _judgedCount && _maxCombo <= _judgedCount );
         // 정확도 합은 판정마다 0..1 을 더한 값이고 라이프는 `applyJudgment` 가 0..최대로 자른다.
-        io.check( _accuracyWeightSum <= static_cast<float64>( _judgedCount ) && _life <= _settings._maxLife );
+        io.validate( _accuracyWeightSum <= static_cast<float64>( _judgedCount ) && _life <= _settings._maxLife );
         // 끝난 판은 끝난 이유가 값에 남는다.
-        io.check( ( _state != MatchResult::Win || _judgedCount == _pChart->getJudgmentCount() ) && ( _state != MatchResult::Lose || _life == 0.0f ) );
+        io.validate( ( _state != MatchResult::Win || _judgedCount == _pChart->getJudgmentCount() ) && ( _state != MatchResult::Lose || _life == 0.0f ) );
         // 깎는 창이 없으면 점수는 음수가 되지 못한다.
         bool bHasPenaltyWindow = false;
         for ( const TimingWindow& window : _judge.getWindows() )
         {
             bHasPenaltyWindow = bHasPenaltyWindow || window._score < 0;
         }
-        io.check( 0 <= _score || bHasPenaltyWindow );
+        io.validate( 0 <= _score || bHasPenaltyWindow );
         _eventBuffer.clear();
     }
 

@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
@@ -55,15 +55,15 @@ namespace
     protected:
         ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
         {
-            if ( _bInterleaved == false && table == Ledger::getBalanceTable().getName() )
+            if ( _bInterleaved == false && table == LedgerStore::getBalanceTable().getName() )
             {
                 _bInterleaved = true;
                 LedgerTransferResult moved;
-                SW_EXPECT_TRUE( Ledger::executeTransfer( _database, makeGrant( 50, _journalKey ), moved ) == LedgerResult::Ok );
+                SW_EXPECT_TRUE( LedgerStore::executeTransfer( _database, makeGrant( 50, _journalKey ), moved ) == LedgerResult::Ok );
             }
             return ServiceRecordReader::readPage( _inner, table, query._keyPrefix, query._cursorKey, query._maxCount, query._order, outListRecord )._result;
         }
-        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override { return ServiceCommitRunner::commitOnce( _inner, transaction, pOutInfo ); }
+        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override { return ServiceCommitRunner::commitOnce( _inner, transaction, pOutInfo ); }
 
     private:
         IServiceStoreConnection& _inner;
@@ -105,7 +105,7 @@ SW_TEST_CASE( LoadBotLedgerAuditTest, SnapshotAuditReadsOnePointInTime )
     MemoryServiceDatabase database;
     MemoryServiceStore    store( &database );
     LedgerTransferResult  result;
-    SW_REQUIRE_TRUE( Ledger::executeTransfer( database, makeGrant( 100, "test/grant.before" ), result ) == LedgerResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::executeTransfer( database, makeGrant( 100, "test/grant.before" ), result ) == LedgerResult::Ok );
 
     const ServiceStoreRead<LedgerAuditReport> snapshot = runInterleavedAudit( store, database, ServiceStoreJobKind::SnapshotRead, "test/grant.during.a" );
     SW_REQUIRE_TRUE( snapshot.isOk() );
@@ -137,7 +137,7 @@ SW_TEST_CASE( LoadBotLedgerAuditTest, AuditCatchesAnImbalance )
     MemoryServiceDatabase database;
     MemoryServiceStore    store( &database );
     LedgerTransferResult  result;
-    SW_REQUIRE_TRUE( Ledger::executeTransfer( database, makeGrant( 100, "test/grant.a" ), result ) == LedgerResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::executeTransfer( database, makeGrant( 100, "test/grant.a" ), result ) == LedgerResult::Ok );
 
     const expected<LedgerAuditReport> balanced = LoadBotLocalServer::runLedgerAudit( store );
     SW_REQUIRE_TRUE( balanced.has_value() );
@@ -149,10 +149,10 @@ SW_TEST_CASE( LoadBotLedgerAuditTest, AuditCatchesAnImbalance )
 
     // 원장 밖에서 분개를 지운다 — 발행 합에서 100 이 빠지고 계정 잔액 100 은 남는다(재화가 생긴 것과 같다)
     vector<ServiceRecord> listJournal;
-    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( database, Ledger::getJournalTable(),{ "", "", 10 }, listJournal ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( database, LedgerStore::getJournalTable(),{ "", "", 10 }, listJournal ) == ServiceStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), listJournal.size() );
     ServiceTransaction lostJournal;
-    lostJournal.erase( Ledger::getJournalTable(), listJournal[0]._key, listJournal[0]._version );
+    lostJournal.erase( LedgerStore::getJournalTable(), listJournal[0]._key, listJournal[0]._version );
     SW_REQUIRE_TRUE( database.commit( lostJournal ) == ServiceStoreResult::Ok );
 
     const expected<LedgerAuditReport> broken = LoadBotLocalServer::runLedgerAudit( store );

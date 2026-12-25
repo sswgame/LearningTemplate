@@ -116,7 +116,7 @@ SW_TEST_CASE( TerrainHeightLayerTest, HeightLayersKeepTheOriginalGround )
     SW_EXPECT_NEAR( ground, pReopened->getHeightfield().getSampleHeight( 20, 3 ), kSavedTolerance );
     SW_EXPECT_FALSE( Stack::removeLayer( *pReopened, &source ) );
     // 마지막 레이어가 빠지면 덮개도 빠져 원본 사본을 들지 않는다. 원본은 높이장 그 자체다(배포 지형이 높이를 두 벌 들지 않는다).
-    SW_EXPECT_TRUE( pReopened->getHeightOverlay() == nullptr );
+    SW_EXPECT_TRUE( pReopened->findHeightOverlay() == nullptr );
     SW_EXPECT_TRUE( pReopened->getBaseHeights().data() == pReopened->getHeightfield().getHeightSamples().data() );
     SW_EXPECT_NEAR( ground + 1.0f, pReopened->getBaseHeights()[static_cast<size_t>( 10 ) * Util::kResolution + 6], kSavedTolerance );
 }

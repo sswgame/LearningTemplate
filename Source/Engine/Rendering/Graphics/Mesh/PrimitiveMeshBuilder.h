@@ -36,7 +36,7 @@ namespace sw
      * @brief 원점 중심 단위 도형을 만듭니다. 같은 정점은 합쳐 인덱스 삼각형으로 냅니다(`Mesh::setTriangleListWelded`).
      * @note 감김은 바깥을 향합니다(이 엔진의 앞면 규약). 뒤집히면 후면 컬링에 화면에서 사라지므로
      *       `MeshPrimitiveTest.PrimitivesAreClosedAndOutwardFacing` 이 그것을 고정합니다.
-     * @note `createUnitCube` · `createPlane` 은 검증용 색(`PrimitiveVertexColor::Diagnostic`)으로 만듭니다. 게임과 씬이 쓰는 이름 기반 함수
+     * @note `createBuiltinCube` · `createBuiltinPlane` 은 검증용 색(`PrimitiveVertexColor::Diagnostic`)으로 만듭니다. 게임과 씬이 쓰는 이름 기반 함수
      *       (`createPrimitive`, `acquirePrimitive`)는 기본이 흰색입니다. 검증 색이 게임에 섞이면 회색으로 칠한 벽이 면마다 초록과 주황이 됩니다.
      * @note 나머지 도형(쿼드 · 스프라이트 · 구 · 실린더 · 캡슐 · 원뿔 · 풀 포기)은 이름으로만 짓는다. 분할 수는 고정이고, 이름과 생성 식은 `SW_BUILTIN_MESH_LIST` 가 함께 든다.
      */
@@ -46,14 +46,14 @@ namespace sw
         static constexpr MemoryTag kMemoryTag = MemoryTag::Mesh;
 
         /** @brief 원점 중심 단위 큐브입니다(범위 [-0.5,0.5], 면별 색). */
-        static shared_ptr<Mesh> createUnitCube();
+        static shared_ptr<Mesh> createBuiltinCube();
         /**
          * @brief 위를 향한 바닥 평면입니다(XZ, 한 변 1). 그림자를 받아서 보여 주는 면입니다.
          * @param segmentCount 한 변의 분할 수(최소 1). 나누는 이유는 정점 색과 조명이 정점 단위로
          *        보간되기 때문입니다. 한 장짜리 쿼드는 네 꼭짓점 사이가 선형으로 늘어나 빛이 뭉개집니다.
          * @note 면은 로컬 `y = 0` 이고 노멀은 +Y 입니다. 노멀은 정점이 가지고 있습니다.
          */
-        static shared_ptr<Mesh> createPlane( uint32 segmentCount = 8 );
+        static shared_ptr<Mesh> createBuiltinPlane( uint32 segmentCount = 8 );
         /** @brief 내장 도형 "PlaneDense" 의 분할 수입니다 — 표면 변형 층(발자국 · 바퀴 자국)을 정점으로 내리는 지면이라 한 변 4 m 에서 칸이 3 cm 쯤이다. */
         static constexpr uint32 kDensePlaneSegmentCount = 128;
 

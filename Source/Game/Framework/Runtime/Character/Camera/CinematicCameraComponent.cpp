@@ -15,7 +15,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 
-#include "Game/Framework/Runtime/Base/Save/SaveLock.h"
+#include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraManagerComponent.h"
@@ -197,8 +197,8 @@ namespace sw
             return;
         _currentCutCamera = pTarget->getHandle();
         // 연출 동안 세이브를 막는다(언리얼 · 유니티 게임도 컷신 중 세이브를 받지 않는다). 게임 인스턴스가 없는 씬(에디터 미리보기)에는 막을 세이브가 없다.
-        if ( SaveLock* const pSaveLock = game::findSubsystem<SaveLock>() )
-            _saveBlock = pSaveLock->block( "cinematic" );
+        if ( SaveBlockList* const pSaveBlockList = game::findSubsystem<SaveBlockList>() )
+            _saveBlock = pSaveBlockList->block( "cinematic" );
         if ( signal._blend <= Duration::zero() )
             return;
         // 게임 카메라 화면에서 첫 컷으로 섞어 들어간다(언리얼 시퀀스 Blend In). 디렉터가 없는 컷 카메라는 섞을 수 없어 끊어 바꾼다.

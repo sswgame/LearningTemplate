@@ -227,8 +227,8 @@ namespace sw
             _transport->close( handle, StreamCloseMode::Abort ); // TLS 세션을 만들지 못했다
             return false;
         }
-        session._state                       = SessionState::Connecting;
-        _mapHandleToSession[handle.packed()] = session._sessionID;
+        session._state                          = SessionState::Connecting;
+        _mapHandleToSession[handle.getPacked()] = session._sessionID;
         return true;
     }
 
@@ -357,11 +357,11 @@ namespace sw
     {
         if ( session._http1RequestID == 0 )
         {
-            session._plainBytes.secureZero(); // 끝난 요청 뒤에 온 바이트다
+            session._plainBytes.secureClear(); // 끝난 요청 뒤에 온 바이트다
             return;
         }
         const StreamParseResult state = session._parser.append( session._plainBytes.data(), session._plainBytes.size() );
-        session._plainBytes.secureZero();
+        session._plainBytes.secureClear();
         if ( state == StreamParseResult::NeedMore )
             return;
         finishHTTP1Locked( session, state == StreamParseResult::Failed ? session._parser.getFailureText().c_str() : nullptr );
@@ -403,7 +403,7 @@ namespace sw
         bool bWritten = true;
         if ( session._outBytes.empty() == false )
             bWritten = session._link->writePlain( *_transport.get(), session._outBytes.data(), session._outBytes.size() );
-        session._outBytes.secureZero();
+        session._outBytes.secureClear();
         collectLocked( session );
         return bWritten;
     }
@@ -446,7 +446,7 @@ namespace sw
         if ( keyIt != _mapKeyToSession.end() && keyIt->second == sessionID )
             _mapKeyToSession.erase( keyIt );
         if ( session.getHandle().isValid() )
-            _mapHandleToSession.erase( session.getHandle().packed() );
+            _mapHandleToSession.erase( session.getHandle().getPacked() );
         _mapSession.erase( sessionIt );
     }
 
@@ -463,7 +463,7 @@ namespace sw
 
     HTTPClient::Session* HTTPClient::findByHandleLocked( StreamConnectionHandle handle )
     {
-        const auto handleIt = _mapHandleToSession.find( handle.packed() );
+        const auto handleIt = _mapHandleToSession.find( handle.getPacked() );
         if ( handleIt == _mapHandleToSession.end() )
             return nullptr;
         const auto sessionIt = _mapSession.find( handleIt->second );
@@ -599,7 +599,7 @@ namespace sw
     int32 HTTPClient::pollResponses( vector<HTTPClientResponse>& outListResponse )
     {
         ScopedLock<mutex> lock{ _mutex };
-        return static_cast<int32>( _doneBuffer.moveAllTo( outListResponse ) );
+        return static_cast<int32>( _doneBuffer.takeAll( outListResponse ) );
     }
 
     int32 HTTPClient::countPendingLocked() const
@@ -637,7 +637,7 @@ namespace sw
         if ( pSession == nullptr )
             return;
         Session& session = *pSession;
-        session._plainBytes.secureZero();
+        session._plainBytes.secureClear();
         if ( session._link->readReceived( *_transport.get(), pData, size, session._plainBytes ) == false )
         {
             failSessionLocked( session, session._link->getFailureText() );
@@ -658,7 +658,7 @@ namespace sw
         if ( session._state != SessionState::HTTP2 || session._plainBytes.empty() )
             return;
         const expected<void> fed = session._connection->feed( session._plainBytes.data(), session._plainBytes.size(), _clock.nowMilliseconds(), session._outBytes );
-        session._plainBytes.secureZero();
+        session._plainBytes.secureClear();
         const bool bWritten = pollLocked( session ); // 연결 오류로 끝난 요청의 실패 응답도 여기서 회수한다
         if ( fed.has_value() == false || bWritten == false )
         {

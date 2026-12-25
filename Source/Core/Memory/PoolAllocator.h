@@ -77,7 +77,7 @@ namespace sw
         /** @brief 정렬을 `kMinAlignment` 이상으로 올립니다. */
         static size_t normalizeAlignment( size_t alignment ) { return alignment < kMinAlignment ? kMinAlignment : alignment; }
         /** @brief @p size 를 @p alignment(2 의 거듭제곱)의 배수로 올립니다. */
-        static size_t roundUp( size_t size, size_t alignment ) { return ( size + alignment - 1 ) & ~( alignment - 1 ); }
+        static size_t alignUp( size_t size, size_t alignment ) { return ( size + alignment - 1 ) & ~( alignment - 1 ); }
         /** @brief 청크를 하나 더 잡아 두 표에 넣습니다. 메모리가 부족하면 false 입니다. 잠금을 잡은 채로 부릅니다. */
         bool allocateChunk() SW_REQUIRES_LOCK( _spinLock );
         /** @brief 두 청크 표를 두 배로 키웁니다. */

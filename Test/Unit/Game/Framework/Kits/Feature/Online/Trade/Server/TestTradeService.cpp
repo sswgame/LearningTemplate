@@ -12,7 +12,7 @@
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStateMachine.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
@@ -49,7 +49,7 @@ namespace
             identity._accountID       = accountID;
         }
 
-        [[nodiscard]] bool findIdentity( AccountID accountID, AccountIdentity& outIdentity ) const override
+        [[nodiscard]] bool tryGetIdentity( AccountID accountID, AccountIdentity& outIdentity ) const override
         {
             for ( const AccountIdentity& identity : _listIdentity )
             {
@@ -60,7 +60,7 @@ namespace
             }
             return false;
         }
-        [[nodiscard]] bool findIdentityByDisplayName( string_view displayName, AccountIdentity& outIdentity ) const override
+        [[nodiscard]] bool tryGetIdentityByDisplayName( string_view displayName, AccountIdentity& outIdentity ) const override
         {
             for ( const AccountIdentity& identity : _listIdentity )
             {
@@ -74,7 +74,7 @@ namespace
         bool isAccountOnline( AccountID accountID ) const override
         {
             AccountIdentity identity;
-            return findIdentity( accountID, identity );
+            return tryGetIdentity( accountID, identity );
         }
 
     private:

@@ -94,7 +94,7 @@ def read_engine_tags(root: Path) -> list[str]:
     return sorted(tags)
 
 
-def read_sample(path: Path) -> LoadSample:
+def _read_sample(path: Path) -> LoadSample:
     """보고 하나. 칸이 없거나 할당을 세지 않은 실행(메모리 프로파일러 없음)이면 ValueError · KeyError."""
     report = json.loads(path.read_text(encoding="utf-8"))
     if report.get(ReportField._allocationTracked) != 1:
@@ -114,13 +114,13 @@ def collect_samples(automation_dir: Path, list_scenario: Sequence[LoadScenario],
         list_path = [path for path in (automation_dir / scenario.name).glob(f"*/{REPORT_NAME}") if path.stat().st_mtime >= since]
         for path in sorted(list_path, key=lambda item: item.stat().st_mtime):
             try:
-                measured.setdefault(scenario.name, []).append(read_sample(path))
+                measured.setdefault(scenario.name, []).append(_read_sample(path))
             except (OSError, ValueError, KeyError, TypeError) as error:
                 list_problem.append(Problem(scenario.name, f"보고를 읽지 못했다({error})", False))
     return measured, list_problem
 
 
-def median_sample(list_sample: Sequence[LoadSample]) -> LoadSample:
+def _median_sample(list_sample: Sequence[LoadSample]) -> LoadSample:
     """칸마다 중앙값. 조건 · 엔진 예산은 첫 보고의 것이다(조건이 섞이면 부르는 쪽이 먼저 거른다). 어느 보고에 없는 태그는 빠진다."""
     first = list_sample[0]
     tags = set.intersection(*(set(item.peak_megabytes) for item in list_sample))
@@ -130,7 +130,7 @@ def median_sample(list_sample: Sequence[LoadSample]) -> LoadSample:
                       budget_megabytes=dict(first.budget_megabytes))
 
 
-def compute_allowed(budget: float, ratio: float, minimum: float) -> float:
+def _compute_allowed(budget: float, ratio: float, minimum: float) -> float:
     """넘으면 퇴행인 값 — 비율 여유와 절대 여유 가운데 큰 쪽."""
     return max(budget * (1.0 + ratio), budget + minimum)
 
@@ -166,17 +166,17 @@ def find_budget_problems(table: Mapping[str, Any], list_scenario: Sequence[LoadS
         if not isinstance(measured_on, list) or conditions != {tuple(measured_on)}:
             list_problem.append(Problem(name, f"잰 조건 {sorted(conditions)} 이 예산의 조건 {measured_on} 과 다르다 - 같은 조건에서 `load-budget fill` 로 다시 채운다", False))
             continue
-        current = median_sample(list_sample)
+        current = _median_sample(list_sample)
         missing = [tag for tag in tags if tag not in current.peak_megabytes]
         if missing:
             list_problem.append(Problem(name, f"보고에 메모리 태그 {', '.join(missing)} 가 없다(엔진 예산이 걸리지 않았다)", False))
             continue
-        allowed = compute_allowed(float(p95_budget), ratio, min_frame)
+        allowed = _compute_allowed(float(p95_budget), ratio, min_frame)
         if current.p95_frame_ms > allowed:
             list_problem.append(Problem(name, f"p95 프레임 {current.p95_frame_ms:.2f} ms > 예산 {float(p95_budget):.2f} ms 의 허용 {allowed:.2f} ms", True))
         for tag in tags:
             peak = current.peak_megabytes[tag]
-            allowed = compute_allowed(float(peak_budget[tag]), ratio, min_megabytes)
+            allowed = _compute_allowed(float(peak_budget[tag]), ratio, min_megabytes)
             if peak > allowed:
                 list_problem.append(Problem(name, f"{tag} 최고치 {peak:.1f} MB > 예산 {float(peak_budget[tag]):.1f} MB 의 허용 {allowed:.1f} MB", True))
             engine_budget = current.budget_megabytes.get(tag, 0.0)
@@ -194,7 +194,7 @@ def make_filled_table(table: Mapping[str, Any], list_scenario: Sequence[LoadScen
         if len(list_sample) < runs:
             raise CommandError(f"{scenario.name}: 보고가 {len(list_sample)} 개다({runs} 개 필요) - 진 ctest 항목을 고친 뒤 다시 채운다")
         conditions.update(item.condition for item in list_sample)
-        current = median_sample(list_sample)
+        current = _median_sample(list_sample)
         missing = [tag for tag in tags if tag not in current.peak_megabytes]
         if missing:
             raise CommandError(f"{scenario.name}: 보고에 메모리 태그 {', '.join(missing)} 가 없다")

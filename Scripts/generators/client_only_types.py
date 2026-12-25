@@ -33,7 +33,7 @@ REFLECTED_TYPE = re.compile(r"^\s*REFLECT\s*\((?:[^()]|\([^()]*\))*\)\s*\n\s*(?:
 REFLECT_LINE = re.compile(r"^[ 	]*REFLECT\s*\(", re.M)
 
 
-def collect_type_names(list_header: Sequence[Path]) -> list[str]:
+def _collect_type_names(list_header: Sequence[Path]) -> list[str]:
     """헤더 · .cpp 의 리플렉션 형식 이름(글자 순, 겹침 없음)입니다. 읽지 못하는 헤더 · 이름을 읽지 못한 `REFLECT(` 는 멈춘다(빠진 표로 대신하지 않는다)."""
     set_name: set[str] = set()
     for header in list_header:
@@ -47,7 +47,7 @@ def collect_type_names(list_header: Sequence[Path]) -> list[str]:
     return sorted(set_name)
 
 
-def make_table_text(list_name: list[str]) -> str:
+def _make_table_text(list_name: list[str]) -> str:
     """C++ 헤더 글 — 이름마다 한 줄, 끝은 nullptr(빈 표도 배열이 서도록)."""
     list_row = [f'        "{name}",' for name in list_name]
     return "\n".join([
@@ -67,8 +67,8 @@ def make_table_text(list_name: list[str]) -> str:
 
 def write_table(list_header: Sequence[Path], output: Path) -> int:
     """표를 쓴다 — 글이 같으면 건드리지 않는다(시각이 바뀌지 않아 이를 include 한 .cpp 가 다시 컴파일되지 않는다). 돌려주는 것은 형식 수."""
-    list_name = collect_type_names(list_header)
-    text = make_table_text(list_name)
+    list_name = _collect_type_names(list_header)
+    text = _make_table_text(list_name)
     if not output.is_file() or output.read_text(encoding="utf-8") != text:
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(text, encoding="utf-8", newline="\n")

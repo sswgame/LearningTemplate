@@ -22,7 +22,7 @@ namespace
     {
         static sw::string repeat( int32 count, utf8 ch ) { return sw::string( static_cast<size_t>( count ), ch ); }
 
-        /** @brief 원장이 내용 해시에 넣는 @p posting 의 바이트입니다(`Ledger` 의 `computeContentHash`). */
+        /** @brief 원장이 내용 해시에 넣는 @p posting 의 바이트입니다(`LedgerStore` 의 `computeContentHash`). */
         static vector<uint8> makeBytes( const LedgerPosting& posting )
         {
             BitWriter writer;
@@ -164,7 +164,7 @@ SW_TEST_CASE( LedgerTransferRequestTest, AssetKindFollowsThePrefixTable )
         LedgerAssetKind _kind;
         const utf8*     _pName;
     };
-    const Sample listSample[] = {
+    const Sample arrListSample[] = {
         { "cur.gold", LedgerAssetKind::Currency, "gold" },
         { "item.sword", LedgerAssetKind::Item, "sword" },
         { "item.sword-0000000000001234", LedgerAssetKind::ItemInstance, "sword-0000000000001234" },
@@ -173,7 +173,7 @@ SW_TEST_CASE( LedgerTransferRequestTest, AssetKindFollowsThePrefixTable )
         { "cur.", LedgerAssetKind::Custom, "cur." },
         { "xp.level", LedgerAssetKind::Custom, "xp.level" },
     };
-    for ( const Sample& sample : listSample )
+    for ( const Sample& sample : arrListSample )
     {
         const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( sample._pText );
         SW_REQUIRE_TRUE_MSG( assetID.has_value(), sample._pText );
@@ -200,7 +200,7 @@ SW_TEST_CASE( LedgerTransferRequestTest, AssetKindFollowsThePrefixTable )
 }
 
 /** @brief [LedgerTransferRequestTest] 이동 수량 규칙 — 빈 id 는 거절, 인스턴스 아이템은 1 만, 그 밖은 1..상한이다 */
-SW_TEST_CASE( LedgerTransferRequestTest, AssetAmountFollowsTheAssetKind )
+SW_TEST_CASE( LedgerTransferRequestTest, AssetAmountFollowsTheAssetType )
 {
     SW_EXPECT_FALSE( LedgerAssetID{}.isValidAmount( 1 ) );
 
@@ -283,14 +283,14 @@ SW_TEST_CASE( LedgerTransferRequestTest, JournalKeysFromIdempotencyAndTokens )
     SW_EXPECT_EQUAL( sw::string( "gm.00000000000000ff" ), LedgerJournalKey::makeAdminScope( 0xFF ) );
 
     sw::string key;
-    SW_REQUIRE_TRUE( LedgerJournalKey::makeFromToken( "mail.claim", "ab", key ) );
+    SW_REQUIRE_TRUE( LedgerJournalKey::tryMakeFromToken( "mail.claim", "ab", key ) );
     SW_EXPECT_EQUAL( sw::string( "mail.claim/6162" ), key );
     SW_EXPECT_TRUE( LedgerJournalKey::isValid( key ) );
 
-    SW_EXPECT_FALSE( LedgerJournalKey::makeFromToken( "Mail", "ab", key ) );
+    SW_EXPECT_FALSE( LedgerJournalKey::tryMakeFromToken( "Mail", "ab", key ) );
     SW_EXPECT_TRUE( key.empty() );
-    SW_EXPECT_FALSE( LedgerJournalKey::makeFromToken( "mail", "", key ) );
-    SW_EXPECT_FALSE( LedgerJournalKey::makeFromToken( "mail", Util::repeat( LedgerConstant::kMaxTokenBytes + 1, 'x' ), key ) );
+    SW_EXPECT_FALSE( LedgerJournalKey::tryMakeFromToken( "mail", "", key ) );
+    SW_EXPECT_FALSE( LedgerJournalKey::tryMakeFromToken( "mail", Util::repeat( LedgerConstant::kMaxTokenBytes + 1, 'x' ), key ) );
 }
 
 /**
@@ -304,9 +304,9 @@ SW_TEST_CASE( LedgerTransferRequestTest, TokenJournalKeyIsAlwaysAValidJournalKey
     const sw::string longestScope = Util::repeat( LedgerConstant::kMaxJournalScopeSize, 's' );
     const sw::string longestToken = Util::repeat( LedgerConstant::kMaxTokenBytes, 'x' );
     sw::string       key;
-    SW_REQUIRE_TRUE( LedgerJournalKey::makeFromToken( longestScope, longestToken, key ) );
+    SW_REQUIRE_TRUE( LedgerJournalKey::tryMakeFromToken( longestScope, longestToken, key ) );
     SW_EXPECT_TRUE( LedgerJournalKey::isValid( key ) );
-    SW_EXPECT_FALSE( LedgerJournalKey::makeFromToken( Util::repeat( LedgerConstant::kMaxJournalScopeSize + 1, 's' ), "ab", key ) );
+    SW_EXPECT_FALSE( LedgerJournalKey::tryMakeFromToken( Util::repeat( LedgerConstant::kMaxJournalScopeSize + 1, 's' ), "ab", key ) );
     SW_EXPECT_TRUE( key.empty() );
 }
 

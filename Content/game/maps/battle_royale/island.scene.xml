@@ -3,23 +3,23 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="Camera">
+	<gameObjects>
+		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="50,18,36" _localRotation="0.9380474,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="40.107045" _nearZ="0.1" _farZ="400" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
 					<FollowCameraComponent _localID="15357652970512560881" _gameMode="10" _offset="0,18,-14" _minFarPlane="400" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.9,-2.1,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.95,0.85,1" _intensity="1.4" _ambient="0.35" _shadowExtent="24" _shadowDistance="60" _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Ground">
+		</node>
+		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="50,-0.5,50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0">
@@ -39,127 +39,127 @@
 					</NavMeshSurfaceComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="ZoneDisc">
+		</node>
+		<node id="4" name="ZoneDisc">
 			<GameObject _schemaVersion="0" _name="ZoneDisc" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="50,0,50" _localRotation="0,0,0" _localScale="100,0.02,100" _attachOwner="None" _attachComponent="None" _meshID="Cylinder" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="NextZoneDisc">
+		</node>
+		<node id="5" name="NextZoneDisc">
 			<GameObject _schemaVersion="0" _name="NextZoneDisc" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="50,0.02,50" _localRotation="0,0,0" _localScale="50,0.02,50" _attachOwner="None" _attachComponent="None" _meshID="Cylinder" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="EyeCamera">
+		</node>
+		<node id="6" name="EyeCamera">
 			<GameObject _schemaVersion="0" _name="EyeCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="50,1.2,50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="70" _nearZ="0.1" _farZ="400" _orthoHeight="10" _priority="-1" _role="Game" _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="50" name="Vehicle0">
+		</node>
+		<node id="50" name="Vehicle0">
 			<GameObject _schemaVersion="0" _name="Vehicle0" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="34,0.6,44" _localRotation="0,0,0" _localScale="2,1.2,3.5" _attachOwner="None" _attachComponent="None" _meshID="guid:8689ba2005a1af0b8d9f72417ed4984f" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="51" name="Vehicle1">
+		</node>
+		<node id="51" name="Vehicle1">
 			<GameObject _schemaVersion="0" _name="Vehicle1" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="62,0.6,62" _localRotation="0,0,0" _localScale="2,1.2,3.5" _attachOwner="None" _attachComponent="None" _meshID="guid:8689ba2005a1af0b8d9f72417ed4984f" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="60" name="Hazard0">
+		</node>
+		<node id="60" name="Hazard0">
 			<GameObject _schemaVersion="0" _name="Hazard0" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="50,0,50" _localRotation="0,0,0" _localScale="1,0.1,1" _attachOwner="None" _attachComponent="None" _meshID="Cylinder" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="61" name="Hazard1">
+		</node>
+		<node id="61" name="Hazard1">
 			<GameObject _schemaVersion="0" _name="Hazard1" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="50,0,50" _localRotation="0,0,0" _localScale="1,0.1,1" _attachOwner="None" _attachComponent="None" _meshID="Cylinder" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="62" name="Hazard2">
+		</node>
+		<node id="62" name="Hazard2">
 			<GameObject _schemaVersion="0" _name="Hazard2" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="50,0,50" _localRotation="0,0,0" _localScale="1,0.1,1" _attachOwner="None" _attachComponent="None" _meshID="Cylinder" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="63" name="Hazard3">
+		</node>
+		<node id="63" name="Hazard3">
 			<GameObject _schemaVersion="0" _name="Hazard3" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="50,0,50" _localRotation="0,0,0" _localScale="1,0.1,1" _attachOwner="None" _attachComponent="None" _meshID="Cylinder" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="64" name="Hazard4">
+		</node>
+		<node id="64" name="Hazard4">
 			<GameObject _schemaVersion="0" _name="Hazard4" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="50,0,50" _localRotation="0,0,0" _localScale="1,0.1,1" _attachOwner="None" _attachComponent="None" _meshID="Cylinder" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="65" name="Hazard5">
+		</node>
+		<node id="65" name="Hazard5">
 			<GameObject _schemaVersion="0" _name="Hazard5" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="50,0,50" _localRotation="0,0,0" _localScale="1,0.1,1" _attachOwner="None" _attachComponent="None" _meshID="Cylinder" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="20" name="Person0">
+		</node>
+		<node id="20" name="Person0">
 			<GameObject _schemaVersion="0" _name="Person0" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="40,0.9,20" _localRotation="0,0,0" _localScale="0.8,1.8,0.8" _attachOwner="None" _attachComponent="None" _meshID="guid:72168e686dbb6a3d54029a9d19d54f27" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="21" name="Person1">
+		</node>
+		<node id="21" name="Person1">
 			<GameObject _schemaVersion="0" _name="Person1" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="44,0.9,20" _localRotation="0,0,0" _localScale="0.8,1.8,0.8" _attachOwner="None" _attachComponent="None" _meshID="guid:72168e686dbb6a3d54029a9d19d54f27" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="22" name="Person2">
+		</node>
+		<node id="22" name="Person2">
 			<GameObject _schemaVersion="0" _name="Person2" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="48,0.9,20" _localRotation="0,0,0" _localScale="0.8,1.8,0.8" _attachOwner="None" _attachComponent="None" _meshID="guid:72168e686dbb6a3d54029a9d19d54f27" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="23" name="Person3">
+		</node>
+		<node id="23" name="Person3">
 			<GameObject _schemaVersion="0" _name="Person3" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="52,0.9,20" _localRotation="0,0,0" _localScale="0.8,1.8,0.8" _attachOwner="None" _attachComponent="None" _meshID="guid:0187ecefc43d54ab92bc03d49a0d18d0" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="24" name="Person4">
+		</node>
+		<node id="24" name="Person4">
 			<GameObject _schemaVersion="0" _name="Person4" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="56,0.9,20" _localRotation="0,0,0" _localScale="0.8,1.8,0.8" _attachOwner="None" _attachComponent="None" _meshID="guid:0187ecefc43d54ab92bc03d49a0d18d0" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="25" name="Person5">
+		</node>
+		<node id="25" name="Person5">
 			<GameObject _schemaVersion="0" _name="Person5" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="60,0.9,20" _localRotation="0,0,0" _localScale="0.8,1.8,0.8" _attachOwner="None" _attachComponent="None" _meshID="guid:0187ecefc43d54ab92bc03d49a0d18d0" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="30" name="Building0">
+		</node>
+		<node id="30" name="Building0">
 			<GameObject _schemaVersion="0" _name="Building0" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="22,1.5,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0">
@@ -173,8 +173,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.693,-0.207" _localRotation="0,0,0" _localScale="4.972,1.935,2.759" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:ecfee57df61e013bf69e9dad61bc5c8a" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="1.93" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="31" name="Building1">
+		</node>
+		<node id="31" name="Building1">
 			<GameObject _schemaVersion="0" _name="Building1" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="70,1.25,24" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0">
@@ -188,8 +188,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.411,0" _localRotation="0,1.5708,0" _localScale="4.979,1.613,3.846" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:bc9ca3c514a91e54acbf99d4d52459da" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="1.947" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="32" name="Building2">
+		</node>
+		<node id="32" name="Building2">
 			<GameObject _schemaVersion="0" _name="Building2" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="34,1.5,72" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0">
@@ -203,8 +203,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.633,0" _localRotation="0,0,0" _localScale="6.629,1.333,3.846" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:1b999290bacba3438a6cd61d19687a40" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="2.512" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="33" name="Building3">
+		</node>
+		<node id="33" name="Building3">
 			<GameObject _schemaVersion="0" _name="Building3" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="76,2.0,70" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0">
@@ -218,8 +218,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-2.178,0" _localRotation="0,0,0" _localScale="3.734,1.778,4.615" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:171581d1e74f922744c0c59dd61bfffe" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="2.567" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="34" name="Building4">
+		</node>
+		<node id="34" name="Building4">
 			<GameObject _schemaVersion="0" _name="Building4" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="50,0.75,50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0">
@@ -233,8 +233,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.817,-0.207" _localRotation="0,0,0" _localScale="1.993,0.667,2.759" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:9caf9339235fb235465069885633d9f9" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="2.678" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="35" name="Building5">
+		</node>
+		<node id="35" name="Building5">
 			<GameObject _schemaVersion="0" _name="Building5" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="12,1.0,60" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0">
@@ -248,8 +248,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.089,0" _localRotation="0,1.5708,0" _localScale="2.99,0.889,2.308" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:ea77d4c445624495fa234199735114ea" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="2.637" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="36" name="Building6">
+		</node>
+		<node id="36" name="Building6">
 			<GameObject _schemaVersion="0" _name="Building6" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="60,1.0,88" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0">
@@ -263,22 +263,22 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.089,-0.155" _localRotation="0,0,0" _localScale="4.983,0.889,2.069" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:a39ffd23510dcd960d1a94336506e5a2" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="2.678" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="40" name="RouteSouth">
+		</node>
+		<node id="40" name="RouteSouth">
 			<GameObject _schemaVersion="0" _name="RouteSouth" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="22,0,27" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="41" name="RouteNorth">
+		</node>
+		<node id="41" name="RouteNorth">
 			<GameObject _schemaVersion="0" _name="RouteNorth" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="22,0,33" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="10" name="BattleRoyaleGameMode">
+		</node>
+		<node id="10" name="BattleRoyaleGameMode">
 			<GameObject _schemaVersion="0" _name="BattleRoyaleGameMode" _bActive="true">
 				<_listComponent>
 					<NetBattleRoyaleGameModeComponent _localID="3374221220806048208" _squadCount="3" _squadSize="2" _seed="7" _playerSpeed="5" _botSpeed="4" _bodyRadius="0.35" _eyeHeight="1.2" _botRouteInterval="0.5" _startReserveAmmo="24" _playerHitChance="0.75" _botHitChance="0.3" _headChance="0.2" _limbChance="0.25" _pickupRadius="1.5" _reviveRange="1.5" _botRescueRange="20" _botLootRange="40" _lootDataPath="guid:cff2a95cb23b4e2d97cd246c4db605a1" _lootSpotKind="crate" _resultHold="3" _winReward="60" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost" _blastSound="GimmickExplosion" _farShotSound="WeaponRifleFire" _viewPolicy="Any" _deathcamTime="4">
@@ -343,6 +343,6 @@
 					<MarkComponent _localID="6011223344556677002" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

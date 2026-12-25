@@ -1,6 +1,6 @@
 /**
  * @file VoxelPlayerComponent.h
- * @brief 복셀 월드의 1인칭 몸과 손(폰 쪽)입니다. 걷기, 점프, 헤엄(몸 충돌), 바라보는 블록 부수기(단단할수록 오래 걸립니다), 블록 놓기, 가방 · 제작 · 허기(`VoxelSurvival`)를 맡습니다. 같은 오브젝트에 있는 폰의 의도만 읽습니다.
+ * @brief 복셀 월드의 1인칭 몸과 손(폰 쪽)입니다. 걷기, 점프, 헤엄(몸 충돌), 바라보는 블록 부수기(단단할수록 오래 걸립니다), 블록 놓기, 가방 · 제작 · 허기(`VoxelSurvivalState`)를 맡습니다. 같은 오브젝트에 있는 폰의 의도만 읽습니다.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -25,7 +25,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlueprint.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBody.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelRayHit.h"
-#include "Game/Framework/Kits/Feature/World/Voxel/VoxelSurvival.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelSurvivalState.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
@@ -74,10 +74,10 @@ namespace sw
         /** @brief 월드가 통째로 바뀐 뒤 블록에 묻힌 몸을 위로 올립니다. 디렉터가 틱이 끝난 뒤에 부릅니다. */
         void liftOutOfBlocks( const VoxelWorld& world ) { _body.liftOutOfBlocks( world ); }
         /** @brief 월드가 생성된 뒤 첫 땅에 몸을 놓았으면 true 입니다. 그 전의 몸 위치는 뜻이 없습니다(상주 범위의 가운데로 쓰지 않는다). */
-        bool                 isBodyPlaced() const { return _bBodyPlaced != SW_FALSE; }
-        const VoxelSurvival& getSurvival() const { return _survival; }
+        bool                      isBodyPlaced() const { return _bBodyPlaced != SW_FALSE; }
+        const VoxelSurvivalState& getSurvival() const { return _survival; }
         /** @brief 바라보는 블록입니다. 없으면 false 입니다. */
-        [[nodiscard]] bool findTarget( VoxelCoord& outBlock ) const;
+        [[nodiscard]] bool tryGetTarget( VoxelCoord& outBlock ) const;
         /** @brief 몸의 위치와 가방을 기록합니다. `ComponentStateCodec::captureObject` 가 부릅니다. 부순 · 놓은 블록 수는 상태 칸이라 씬 스냅숏이 옮긴다(`onBeginPlay` 가 덮지 않는다). */
         SW_DECLARE_STATE_IO_IN_PLACE();
         /** @brief 플레이 시작 전에 받은 상태는 `_restore` 가 들고 있다가 `onBeginPlay` 끝에 연다. 읽지 못하면 처음 위치에서 시작한다. */
@@ -158,7 +158,7 @@ namespace sw
             optional<int32> _craft{};
             optional<int32> _bag{};
             optional<int32> _mode{};
-            optional<int32> _arrSlot[VoxelSurvival::kHotbarSlotCount]{};
+            optional<int32> _arrSlot[VoxelSurvivalState::kHotbarSlotCount]{};
             optional<int32> _hotbarScroll{};
         };
 
@@ -173,7 +173,7 @@ namespace sw
         /** @brief 겨눈 작업대에 맞춰 레시피를 고르고 만들거나 강화합니다. 가방 교체와 창작 모드 전환도 여기서 받습니다. */
         void updateCrafting( const PawnComponent& pawn, const VoxelBlockCatalog& catalog );
         /** @brief 의도에서 이번 틱의 이동과 손동작을 읽고 핫바 슬롯을 고릅니다. */
-        void readIntent( const PawnComponent& pawn, float3& outWish, bool& outJump, bool& outSprint, bool& outBreak, bool& outPlace );
+        void readIntent( const PawnComponent& pawn, float3& outWish, bool& outbJump, bool& outbSprint, bool& outbBreak, bool& outbPlace );
         void updateTarget( const VoxelGameModeComponent& gameMode, const FirstPersonCameraComponent& camera );
         void updateBreaking( float32 deltaTime, const VoxelBlockCatalog& catalog, bool bBreakHeld );
         void placeBlock( const VoxelGameModeComponent& gameMode, const VoxelBlockCatalog& catalog );
@@ -258,7 +258,7 @@ namespace sw
         PROPERTY( CustomState )
         VoxelBody _body;
         PROPERTY( CustomState )
-        VoxelSurvival _survival;
+        VoxelSurvivalState _survival;
         PROPERTY( Transient )
         shared_ptr<const ItemCatalog> _pItems;
         PROPERTY( Transient )

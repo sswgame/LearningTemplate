@@ -62,8 +62,8 @@ class LinuxVerifyTest(unittest.TestCase):
 
     def run_action(self, action: str, arguments: list[str], **fakes: object) -> tuple[int | str, str]:
         """(종료 코드 — 예외면 그 이름, 마지막 줄). 자식 · 클론은 가짜다."""
-        defaults = {"build_clone": 0, "run_job": 0, "run_chain_action": 0, "run_chains": [[]], "configure_and_build": 0, "run_in_shell": subprocess.CompletedProcess("", 0), "sync_clone": None, "make_configure_command": "",
-                    "read_head_commit": "abc", "record_failures": None, "read_linux_chains": CHAINS}
+        defaults = {"build_clone": 0, "run_job": 0, "_run_chain_action": 0, "run_chains": [[]], "_configure_and_build": 0, "run_in_shell": subprocess.CompletedProcess("", 0), "_sync_clone": None, "_make_configure_command": "",
+                    "read_head_commit": "abc", "_record_failures": None, "read_linux_chains": CHAINS}
         output = io.StringIO()
         with contextlib.ExitStack() as stack, contextlib.redirect_stdout(output):
             for name, value in {**defaults, **fakes}.items():
@@ -85,14 +85,14 @@ class LinuxVerifyTest(unittest.TestCase):
             ("all", [], {"build_clone": RuntimeError("git")}, ("RuntimeError", "LINUX_FAILED")),
             ("all", [], {"run_chains": SystemExit("no build")}, ("SystemExit", "LINUX_FAILED")),
             ("sanitize", ["thread"], {}, (0, "SANITIZE_OK=thread")),
-            ("sanitize", [], {"run_fuzz": (0, "FUZZ_OK")}, (0, "SANITIZE_OK=address")),
-            ("sanitize", [], {"run_fuzz": (1, "FUZZ_FAILED=A")}, (1, "SANITIZE_FAILED=fuzz")),
-            ("sanitize", [], {"configure_and_build": 1}, (1, "SANITIZE_FAILED=address")),
+            ("sanitize", [], {"_run_fuzz": (0, "FUZZ_OK")}, (0, "SANITIZE_OK=address")),
+            ("sanitize", [], {"_run_fuzz": (1, "FUZZ_FAILED=A")}, (1, "SANITIZE_FAILED=fuzz")),
+            ("sanitize", [], {"_configure_and_build": 1}, (1, "SANITIZE_FAILED=address")),
             ("sanitize", ["thread"], {"run_in_shell": failed}, (5, f"SANITIZE_FAILED=thread - {linux_verify.VERIFY_LOGS}/lt.sanitize.log")),
             ("sanitize", ["memory"], {}, (2, "sanitize 는 address 또는 thread 다: memory")),
-            ("sanitize", [], {"sync_clone": RuntimeError("git")}, ("RuntimeError", "SANITIZE_FAILED")),
-            ("fuzz", ["A"], {"configure_and_build": 1}, (1, "FUZZ_FAILED")),
-            ("fuzz", ["A"], {"sync_clone": RuntimeError("git")}, ("RuntimeError", "FUZZ_FAILED")),
+            ("sanitize", [], {"_sync_clone": RuntimeError("git")}, ("RuntimeError", "SANITIZE_FAILED")),
+            ("fuzz", ["A"], {"_configure_and_build": 1}, (1, "FUZZ_FAILED")),
+            ("fuzz", ["A"], {"_sync_clone": RuntimeError("git")}, ("RuntimeError", "FUZZ_FAILED")),
             ("server", [], {"run_process": ProcessResult(return_code=0), "run_cmake": ProcessResult(return_code=0)}, (0, "SERVER_OK=abc")),
             ("server", [], {"run_process": ProcessResult(return_code=0), "run_cmake": ProcessResult(return_code=3)}, (3, "SERVER_FAILED")),
         ):
@@ -130,7 +130,7 @@ class LinuxVerifyTest(unittest.TestCase):
 
     def lines(self, action: str, arguments: list[str], **fakes: object) -> list[str]:
         """run_action 과 같되 모든 출력 줄."""
-        defaults = {"build_clone": 0, "run_job": 0, "run_chains": [[]], "sync_clone": None, "make_configure_command": "", "read_head_commit": "abc", "record_failures": None,
+        defaults = {"build_clone": 0, "run_job": 0, "run_chains": [[]], "_sync_clone": None, "_make_configure_command": "", "read_head_commit": "abc", "_record_failures": None,
                     "read_linux_chains": CHAINS}
         output = io.StringIO()
         with contextlib.ExitStack() as stack, contextlib.redirect_stdout(output):

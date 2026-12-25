@@ -333,18 +333,18 @@ SW_TEST_CASE( CoopGroupComponentTest, TeamMarksReachOnlySeatedConnections )
     SW_REQUIRE_TRUE( rig._serverSeats._pGroup->executeFrom( 1, recruit ) );
     (void)rig.updateServer();
 
-    rig._clientSeats._pGroup->submitMark( MarkKind::Move, float3{ 2.0f, 0.0f, 0.0f } );
+    rig._clientSeats._pGroup->submitMark( PingKind::Move, float3{ 2.0f, 0.0f, 0.0f } );
     rig._client.update( *rig._clientSeats._pGroup );
     rig.deliverCommands( 1 );
     (void)rig.updateServer();
-    SW_EXPECT_TRUE( rig._serverSeats._pGroup->gatherMarks().size() == 1 );
+    SW_EXPECT_TRUE( rig._serverSeats._pGroup->collectMarks().size() == 1 );
     SW_EXPECT_TRUE( rig._clientSeats._pGroup->getReplicatedMarks().size() == 1 );
     SW_EXPECT_TRUE( rig._serverSeats._pGroup->findParty( 0 )->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
 
-    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placeMark( 3, MarkKind::Danger, float3{} ) );
-    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placeMark( 2, MarkKind::Danger, float3{ 1000.0f, 0.0f, 0.0f } ) );
-    SW_EXPECT_TRUE( rig._serverSeats._pGroup->placeMark( 2, MarkKind::Danger, float3{} ) );
-    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placeMark( 2, MarkKind::Help, float3{} ) ); // 도배 제한
+    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placePing( 3, PingKind::Danger, float3{} ) );
+    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placePing( 2, PingKind::Danger, float3{ 1000.0f, 0.0f, 0.0f } ) );
+    SW_EXPECT_TRUE( rig._serverSeats._pGroup->placePing( 2, PingKind::Danger, float3{} ) );
+    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placePing( 2, PingKind::Help, float3{} ) ); // 도배 제한
 
     // 편성은 그대로라 이번에 나가는 것은 표식뿐이고, 자리 없는 셋째 연결은 받지 않는다
     const vector<int32> listTarget = rig.updateServer();
@@ -363,13 +363,13 @@ SW_TEST_CASE( CoopGroupComponentTest, HostMarksReachSeatedConnections )
     pFoe->addComponent<SceneComponent>();
     rig._serverManager.mergePendingAdds();
 
-    rig._serverSeats._pGroup->setHostMarks( { CoopMark{ float3{ 3.0f, 0.0f, 0.0f }, MarkKind::Enemy, pFoe->getHandle() } } );
+    rig._serverSeats._pGroup->setHostMarks( { CoopPing{ float3{ 3.0f, 0.0f, 0.0f }, PingKind::Enemy, pFoe->getHandle() } } );
     const vector<int32> listTarget = rig.updateServer();
     SW_EXPECT_TRUE( VectorUtil::contains( listTarget, 1 ) );
     SW_REQUIRE_TRUE( rig._clientSeats._pGroup->getReplicatedMarks().size() == 1 );
     SW_EXPECT_NEAR( 3.0f, rig._clientSeats._pGroup->getReplicatedMarks()[0]._position._x, 0.01f );
 
-    rig._serverSeats._pGroup->setHostMarks( { CoopMark{ float3{ 4.0f, 0.0f, 0.0f }, MarkKind::Enemy, pFoe->getHandle() } } );
+    rig._serverSeats._pGroup->setHostMarks( { CoopPing{ float3{ 4.0f, 0.0f, 0.0f }, PingKind::Enemy, pFoe->getHandle() } } );
     SW_EXPECT_TRUE( rig.updateServer().empty() );
 }
 
@@ -400,16 +400,16 @@ SW_TEST_CASE( CoopGroupComponentTest, TaggedMarkCarriesTargetAndCommandsAllies )
     GameObject* const pClientGhost = spawnFighter( rig._clientManager, "Ghost" ); // 서버에 없다
     rig._serverManager.mergePendingAdds();
     rig._clientManager.mergePendingAdds();
-    rig._serverManager.getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( SceneIterationTestAccess::getKey() );
-    rig._clientManager.getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( SceneIterationTestAccess::getKey() );
+    rig._serverManager.getSubsystem<NetObjectTableSubsystem>().captureGameObjects( SceneIterationTestAccess::getKey() );
+    rig._clientManager.getSubsystem<NetObjectTableSubsystem>().captureGameObjects( SceneIterationTestAccess::getKey() );
 
-    rig._clientSeats._pGroup->submitMark( MarkKind::Enemy, float3{}, pClientGhost->getHandle() );
+    rig._clientSeats._pGroup->submitMark( PingKind::Enemy, float3{}, pClientGhost->getHandle() );
     rig._client.update( *rig._clientSeats._pGroup );
     rig.deliverCommands( 1 );
     (void)rig.updateServer();
-    SW_EXPECT_TRUE( rig._serverSeats._pGroup->gatherMarks().empty() );
+    SW_EXPECT_TRUE( rig._serverSeats._pGroup->collectMarks().empty() );
 
-    rig._clientSeats._pGroup->submitMark( MarkKind::Enemy, float3{}, pClientFoe->getHandle() );
+    rig._clientSeats._pGroup->submitMark( PingKind::Enemy, float3{}, pClientFoe->getHandle() );
     rig._client.update( *rig._clientSeats._pGroup );
     rig.deliverCommands( 1 );
     (void)rig.updateServer();
@@ -423,11 +423,11 @@ SW_TEST_CASE( CoopGroupComponentTest, TaggedMarkCarriesTargetAndCommandsAllies )
     GameObject* const pRock = rig._serverManager.createGameObject( hashed_string( "Rock" ) );
     pRock->addComponent<SceneComponent>();
     rig._serverManager.mergePendingAdds();
-    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placeMark( 2, MarkKind::Enemy, float3{}, pRock->getHandle() ) );
+    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placePing( 2, PingKind::Enemy, float3{}, pRock->getHandle() ) );
 
     PartyComponent* const pOther = rig._serverSeats._pGroup->findParty( 1 );
     pOther->orderAttack( pServerFoe->getHandle() );
-    SW_EXPECT_TRUE( rig._serverSeats._pGroup->placeMark( 2, MarkKind::Help, float3{} ) );
+    SW_EXPECT_TRUE( rig._serverSeats._pGroup->placePing( 2, PingKind::Help, float3{} ) );
     SW_EXPECT_TRUE( pOther->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Follow ) );
     SW_REQUIRE_NOT_NULL( pOther->findMember( hashed_string( "a" ) ) );
     SW_EXPECT_FALSE( pOther->findMember( hashed_string( "a" ) )->_attackTarget.isValid() );

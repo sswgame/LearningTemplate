@@ -96,7 +96,7 @@ namespace sw
             const auto        inboxIt = _mapInbox.find( inboxID );
             if ( inboxIt == _mapInbox.end() )
                 return 0;
-            return static_cast<int32>( inboxIt->second._messageBuffer.moveAllTo( outListMessage ) );
+            return static_cast<int32>( inboxIt->second._messageBuffer.takeAll( outListMessage ) );
         }
 
     private:

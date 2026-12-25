@@ -130,11 +130,11 @@ class EvaluateResultTest(unittest.TestCase):
 class BuildFolderCheckTest(unittest.TestCase):
     def test_skip_build_still_checks_every_shipping_build_folder(self) -> None:
         passed = SmokeResult("run", Path("log"), True, "ok")
-        with mock.patch.object(shipping_check, "validate_build_folders", return_value=False) as validate, \
-                mock.patch.object(shipping_check, "validate_absent_names", return_value=[]), \
-                mock.patch.object(shipping_check, "validate_redirect_tables", return_value=passed), \
+        with mock.patch.object(shipping_check, "_validate_build_folders", return_value=False) as validate, \
+                mock.patch.object(shipping_check, "_validate_absent_names", return_value=[]), \
+                mock.patch.object(shipping_check, "_validate_redirect_tables", return_value=passed), \
                 mock.patch.object(shipping_check, "evaluate_result", return_value=passed), \
-                mock.patch.object(shipping_check, "report_log_lines"), \
+                mock.patch.object(shipping_check, "_report_log_lines"), \
                 mock.patch.multiple(shipping_check, run_app=mock.DEFAULT, run_server=mock.DEFAULT, run_dev_arguments_rejected=mock.DEFAULT,
                                     run_replay_record=mock.DEFAULT, run_replay_play=mock.DEFAULT, run_replay_truncated=mock.DEFAULT,
                                     run_replay_newer_version=mock.DEFAULT):

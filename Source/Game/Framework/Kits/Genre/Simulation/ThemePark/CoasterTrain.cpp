@@ -89,14 +89,14 @@ namespace sw
     bool CoasterTrain::initialize( const CoasterTrack* pTrack, const CoasterPhysicsParams& params, float32 startDistance )
     {
         // 범위는 `CoasterPhysicsParams` 의 PROPERTY( Min · Max ) 한 곳에 적는다. 밖이면 자르지 않고 거절한다.
-        if ( ConfigRangeUtil::acceptRanges( params, "CoasterPhysicsParams" ) == false )
+        if ( ConfigRangeUtil::validateRanges( params, "CoasterPhysicsParams" ) == false )
             return false;
         _pTrack               = pTrack;
         _params               = params;
         _gForce               = CoasterGForce{};
         _previousVelocity     = float3{};
         _speed                = 0.0f;
-        _stepCount            = CoasterStep{};
+        _stepCount            = CoasterStepCount{};
         _stepTimer            = FixedStepTimer( _params._fixedStep, constant::time::kDefaultMaxFrameSeconds );
         _lapCount             = 0;
         _bHasPreviousVelocity = SW_FALSE;

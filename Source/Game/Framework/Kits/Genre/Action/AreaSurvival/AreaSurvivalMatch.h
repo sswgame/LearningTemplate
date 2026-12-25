@@ -80,14 +80,14 @@ namespace sw
     };
 
     /** @brief 야생 동물 하나입니다. */
-    struct SurvivalWild
+    struct SurvivalWildlife
     {
-        const SurvivalWildDef* _pDef{ nullptr };
-        float2                 _position{};
-        float32                _health{ 0.0f };
-        Duration               _attackCooldown{};
-        Duration               _respawnLeft{};
-        int32                  _target{ kNoSurvivalIndex };
+        const SurvivalWildlifeDef* _pDef{ nullptr };
+        float2                     _position{};
+        float32                    _health{ 0.0f };
+        Duration                   _attackCooldown{};
+        Duration                   _respawnLeft{};
+        int32                      _target{ kNoSurvivalIndex };
 
         bool isAlive() const { return _health > 0.0f; }
     };
@@ -112,14 +112,14 @@ namespace sw
         /** @brief 명령을 검사해 적용하고, 받았으면 기록합니다. */
         [[nodiscard]] bool submit( const SurvivalCommand& command );
 
-        const AreaSurvivalCatalog*     getCatalog() const { return _pCatalog; }
-        const vector<Survivor>&        getSurvivors() const { return _listSurvivor; }
-        const vector<SurvivalChest>&   getChests() const { return _listChest; }
-        const vector<SurvivalWild>&    getWilds() const { return _listWild; }
-        const vector<SurvivalCommand>& getCommandLog() const { return _listLog; }
-        uint32                         getStepCount() const { return _stepCount; }
-        uint32                         getSeed() const { return _seed; }
-        bool                           isEnded() const { return _bEnded; }
+        const AreaSurvivalCatalog*      getCatalog() const { return _pCatalog; }
+        const vector<Survivor>&         getSurvivors() const { return _listSurvivor; }
+        const vector<SurvivalChest>&    getChests() const { return _listChest; }
+        const vector<SurvivalWildlife>& getWildlife() const { return _listWild; }
+        const vector<SurvivalCommand>&  getCommandLog() const { return _listLog; }
+        uint32                          getStepCount() const { return _stepCount; }
+        uint32                          getSeed() const { return _seed; }
+        bool                            isEnded() const { return _bEnded; }
         /** @brief 팀의 최종 순위(1 이 우승)입니다. 아직 남아 있으면 0 입니다. */
         int32 getTeamRank( int32 team ) const;
         int32 countLiving() const;
@@ -143,7 +143,7 @@ namespace sw
         void               stepWild( int32 index );
         void               stepBot( int32 index );
         void               hitSurvivor( int32 target, float32 amount );
-        void               hitWild( int32 attacker, int32 target );
+        void               hitWildlife( int32 attacker, int32 target );
         void               eliminate( int32 survivor );
         void               moveToward( float2& inoutPosition, const float2& goal ) const;
         float32            computeRange( const Survivor& survivor ) const;
@@ -153,7 +153,7 @@ namespace sw
     private:
         vector<Survivor>           _listSurvivor{};
         vector<SurvivalChest>      _listChest{};
-        vector<SurvivalWild>       _listWild{};
+        vector<SurvivalWildlife>   _listWild{};
         vector<SurvivalCommand>    _listLog{};
         vector<int32>              _listTeamRank{};
         DeterministicRandom32      _random{};

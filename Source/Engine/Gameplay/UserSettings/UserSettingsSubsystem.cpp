@@ -44,7 +44,7 @@ namespace sw
         , _confirm{}
         , _bStartupApplied{ SW_FALSE }
         , _listStartupSchemaField{}
-        , _listStageBaseline{}
+        , _listScenarioBaseline{}
     {
     }
 
@@ -744,24 +744,24 @@ namespace sw
         broadcast( {}, UserSettingEventKind::ConfirmTimedOut );
     }
 
-    void UserSettingsSubsystem::captureStageBaseline()
+    void UserSettingsSubsystem::captureScenarioBaseline()
     {
         const vector<UserSettingDef>& listSetting = _schema.getSettings();
-        _listStageBaseline.clear();
-        _listStageBaseline.reserve( _listState.size() );
+        _listScenarioBaseline.clear();
+        _listScenarioBaseline.reserve( _listState.size() );
         for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _listState.size() ); ++settingIndex )
         {
-            _listStageBaseline.push_back( ScalabilityPresetValue{ listSetting[settingIndex]._id, _listState[settingIndex]._committedValue } );
+            _listScenarioBaseline.push_back( ScalabilityPresetValue{ listSetting[settingIndex]._id, _listState[settingIndex]._committedValue } );
         }
     }
 
-    uint32 UserSettingsSubsystem::restoreStageBaseline()
+    uint32 UserSettingsSubsystem::restoreScenarioBaseline()
     {
         const vector<UserSettingDef>& listSetting = _schema.getSettings();
         _confirm.clear();
         uint32 restoredCount = 0;
         // 기준은 설정 id 로 찾는다. 기준 뒤에 더해진 설정(게임 모듈이 더 읽었다)은 기준이 없어 그대로 둔다.
-        for ( const ScalabilityPresetValue& baseline : _listStageBaseline )
+        for ( const ScalabilityPresetValue& baseline : _listScenarioBaseline )
         {
             const optional<uint32> settingFound = findIndex( baseline._settingID );
             if ( settingFound.has_value() == false )
@@ -811,10 +811,10 @@ namespace sw
         if ( def._type != UserSettingKind::KeyBinding )
             return false;
 
-        InputSlot  slot;
+        InputKey   slot;
         InputMap*  pInputMap = _engineHandlers.findBindingInputMap( def._action );
         const bool bHasSlot  = slotText.empty() ? ( pInputMap != nullptr && pInputMap->findDefaultRebindSlot( def._action, def._bindIndex, slot ) )
-                                                : InputSlot::tryParse( slotText, slot );
+                                                : InputKey::tryParse( slotText, slot );
         if ( bHasSlot == false )
             return false;
 
@@ -824,7 +824,7 @@ namespace sw
             const UserSettingDef& other = listSetting[otherIndex];
             if ( otherIndex == settingIndex || other._type != UserSettingKind::KeyBinding )
                 continue;
-            InputSlot otherSlot;
+            InputKey otherSlot;
             if ( isSameBindingContext( settingIndex, otherIndex ) == false || findEffectiveSlot( otherIndex, otherSlot ) == false )
                 continue;
             if ( otherSlot == slot )
@@ -868,10 +868,10 @@ namespace sw
             return UserSettingSetResult::Conflict;
 
         // 맞바꾸기: 겹친 설정이 이 설정의 지금 키를 받는다. 기본 키(빈 값)면 입력 맵에서 실제 키를 읽어 적는다.
-        InputSlot currentSlot;
-        string    currentText;
+        InputKey currentSlot;
+        string   currentText;
         if ( findEffectiveSlot( settingIndex, currentSlot ) )
-            currentText = InputSlot::toText( currentSlot );
+            currentText = InputKey::toText( currentSlot );
         string normalized;
         if ( UserSettingsSchema::normalizeValue( _schema.getSettings()[settingIndex], slotText, normalized ) == UserSettingSetResult::Rejected )
             return UserSettingSetResult::Rejected;
@@ -882,7 +882,7 @@ namespace sw
     string UserSettingsSubsystem::getBindingGlyph( const hashed_string& settingID, InputGlyphStyle style ) const
     {
         const optional<uint32> settingIndex = findIndex( settingID );
-        InputSlot              slot;
+        InputKey               slot;
         if ( settingIndex.has_value() == false || findEffectiveSlot( *settingIndex, slot ) == false )
             return "[ ? ]";
         return InputGlyphResolver::makeSlotGlyph( slot, style );
@@ -1087,12 +1087,12 @@ namespace sw
         } );
     }
 
-    bool UserSettingsSubsystem::findEffectiveSlot( uint32 settingIndex, InputSlot& outSlot ) const
+    bool UserSettingsSubsystem::findEffectiveSlot( uint32 settingIndex, InputKey& outSlot ) const
     {
         const UserSettingDef& def   = _schema.getSettings()[settingIndex];
         const string&         value = getEffectiveValue( settingIndex );
         if ( value.empty() == false )
-            return InputSlot::tryParse( value, outSlot );
+            return InputKey::tryParse( value, outSlot );
         const InputMap* pInputMap = _engineHandlers.findBindingInputMap( def._action );
         return pInputMap != nullptr && pInputMap->findDefaultRebindSlot( def._action, def._bindIndex, outSlot );
     }
@@ -1188,11 +1188,11 @@ namespace sw
             }
         }
         if ( loadUserFile( getUserFilePath() ) == false && bAutomatedRun == false )
-            (void)applyAutoDetectedPreset( HardwareDetectionResult::probe() ); // 맞는 프리셋이 없으면 기본값 그대로다
+            (void)applyAutoDetectedPreset( HardwareDetectionResult::detect() ); // 맞는 프리셋이 없으면 기본값 그대로다
         reapplyAll();
         // 무인 실행(시나리오 체인)은 이 값이 단계마다의 시작 값이다 — 앞 단계가 바꾼 설정은 단계 되돌리기가 여기로 되돌린다.
         if ( bAutomatedRun )
-            captureStageBaseline();
+            captureScenarioBaseline();
         return SubsystemInitResult::Succeeded;
     }
 

@@ -38,12 +38,12 @@ namespace sw
 
     bool DestructionProfile::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "DestructionProfile", *this, &DestructionProfile::readRoot );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "DestructionProfile", *this, &DestructionProfile::readRoot );
     }
 
     bool DestructionProfile::loadFromAsset( const AssetID& assetID )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "DestructionProfile", *this, &DestructionProfile::readRoot );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAsset( assetID ), "DestructionProfile", *this, &DestructionProfile::readRoot );
     }
 
     void DestructionProfile::readRoot( const XMLNode& root, CharacterDataReader& reader )

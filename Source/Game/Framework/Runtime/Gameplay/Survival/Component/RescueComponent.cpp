@@ -14,7 +14,7 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/ThreatComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/InfectedComponent.h"
 
 namespace sw
 {
@@ -39,7 +39,7 @@ namespace sw
     void RescueComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _usedSubscription = InteractableComponent::listenCompleted<&RescueComponent::handleUsed>( *this );
+        _usedSubscription = InteractableComponent::registerCompleted<&RescueComponent::handleUsed>( *this );
     }
 
     void RescueComponent::onTick( TickContext& context )
@@ -67,7 +67,7 @@ namespace sw
         if ( pManager == nullptr || pScene == nullptr )
             return false;
         const float3 position = pScene->getWorldPosition();
-        for ( const ThreatComponent* pThreat : pManager->getComponentRegistry().getAll<ThreatComponent>() )
+        for ( const InfectedComponent* pThreat : pManager->getComponentRegistry().getAll<InfectedComponent>() )
         {
             const SceneComponent* pOther = pThreat->getOwner().getPrimarySceneComponent();
             if ( pOther == nullptr || pThreat->isHarmless() )

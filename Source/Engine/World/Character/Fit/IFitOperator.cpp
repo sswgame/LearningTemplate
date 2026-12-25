@@ -16,7 +16,7 @@ namespace sw
 {
     namespace
     {
-        struct FitOperatorInternal
+        struct IFitOperatorInternal
         {
             static constexpr float32 kDefaultMargin         = 0.002f;
             static constexpr float32 kDefaultSearchDistance = 0.05f;
@@ -151,7 +151,7 @@ namespace sw
             bool     canAcceptArgument( const hashed_string& name ) const override
             {
                 static constexpr const utf8* kArrArgument[] = { "strength", "margin", "searchDistance", "falloffWidth" };
-                return FitOperatorInternal::containsName( name, kArrArgument );
+                return IFitOperatorInternal::containsName( name, kArrArgument );
             }
 
             void execute( FitSolveState& state, const FitPairContext& pair ) const override
@@ -161,10 +161,10 @@ namespace sw
                 const float32       softness = 1.0f - inner._pProfile->_rigidity;
                 if ( softness <= 0.0f )
                     return;
-                const float32             strength     = FitOperatorInternal::findArgumentOr( pair, "strength", inner._pProfile->_shrinkStrength ) * softness;
-                const float32             margin       = FitOperatorInternal::findArgumentOr( pair, "margin", FitOperatorInternal::kDefaultMargin );
-                const float32             search       = FitOperatorInternal::findArgumentOr( pair, "searchDistance", FitOperatorInternal::kDefaultSearchDistance );
-                const float32             falloffWidth = FitOperatorInternal::findArgumentOr( pair, "falloffWidth", inner._pProfile->_falloffWidth );
+                const float32             strength     = IFitOperatorInternal::findArgumentOr( pair, "strength", inner._pProfile->_shrinkStrength ) * softness;
+                const float32             margin       = IFitOperatorInternal::findArgumentOr( pair, "margin", IFitOperatorInternal::kDefaultMargin );
+                const float32             search       = IFitOperatorInternal::findArgumentOr( pair, "searchDistance", IFitOperatorInternal::kDefaultSearchDistance );
+                const float32             falloffWidth = IFitOperatorInternal::findArgumentOr( pair, "falloffWidth", inner._pProfile->_falloffWidth );
                 const vector<FitRingDef>& listRing     = outer._pInput->_pFitData->getRings();
                 if ( listRing.empty() == false )
                 {
@@ -237,7 +237,7 @@ namespace sw
                     }
                 },
                     span<float32>( listAmount ) );
-                FitOperatorInternal::spreadWithFalloff( inner, falloffWidth, listAmount );
+                IFitOperatorInternal::spreadWithFalloff( inner, falloffWidth, listAmount );
                 for ( uint32 vertex = 0; vertex < listAmount.size(); ++vertex )
                 {
                     if ( listAmount[vertex] > 0.0f )
@@ -259,7 +259,7 @@ namespace sw
             bool     canAcceptArgument( const hashed_string& name ) const override
             {
                 static constexpr const utf8* kArrArgument[] = { "strength", "distance", "searchDistance", "falloffWidth" };
-                return FitOperatorInternal::containsName( name, kArrArgument );
+                return IFitOperatorInternal::containsName( name, kArrArgument );
             }
 
             void execute( FitSolveState& state, const FitPairContext& pair ) const override
@@ -268,10 +268,10 @@ namespace sw
                 const float32       softness = 1.0f - outer._pProfile->_rigidity;
                 if ( softness <= 0.0f )
                     return;
-                const float32     strength     = FitOperatorInternal::findArgumentOr( pair, "strength", FitOperatorInternal::kDefaultPushStrength ) * softness;
-                const float32     distance     = FitOperatorInternal::findArgumentOr( pair, "distance", outer._pProfile->_pushDistance );
-                const float32     search       = FitOperatorInternal::findArgumentOr( pair, "searchDistance", FitOperatorInternal::kDefaultSearchDistance );
-                const float32     falloffWidth = FitOperatorInternal::findArgumentOr( pair, "falloffWidth", outer._pProfile->_falloffWidth );
+                const float32     strength     = IFitOperatorInternal::findArgumentOr( pair, "strength", IFitOperatorInternal::kDefaultPushStrength ) * softness;
+                const float32     distance     = IFitOperatorInternal::findArgumentOr( pair, "distance", outer._pProfile->_pushDistance );
+                const float32     search       = IFitOperatorInternal::findArgumentOr( pair, "searchDistance", IFitOperatorInternal::kDefaultSearchDistance );
+                const float32     falloffWidth = IFitOperatorInternal::findArgumentOr( pair, "falloffWidth", outer._pProfile->_falloffWidth );
                 const SurfaceBVH& surface      = state.getLayerSurface( pair._innerPart );
                 const uint16      innerFilter  = static_cast<uint16>( pair._innerPart );
                 vector<float32>   listAmount( outer._listPosition.size(), 0.0f );
@@ -299,7 +299,7 @@ namespace sw
                     }
                 },
                     span<float32>( listAmount ) );
-                FitOperatorInternal::spreadWithFalloff( outer, falloffWidth, listAmount );
+                IFitOperatorInternal::spreadWithFalloff( outer, falloffWidth, listAmount );
                 for ( uint32 vertex = 0; vertex < listAmount.size(); ++vertex )
                 {
                     if ( listAmount[vertex] > 0.0f )
@@ -321,13 +321,13 @@ namespace sw
             bool     canAcceptArgument( const hashed_string& name ) const override
             {
                 static constexpr const utf8* kArrArgument[] = { "distance" };
-                return FitOperatorInternal::containsName( name, kArrArgument );
+                return IFitOperatorInternal::containsName( name, kArrArgument );
             }
 
             void execute( FitSolveState& state, const FitPairContext& pair ) const override
             {
                 FitPartState&             inner       = state._listPart[pair._innerPart];
-                const float32             distance    = FitOperatorInternal::findArgumentOr( pair, "distance", inner._pProfile->_coverageDistance );
+                const float32             distance    = IFitOperatorInternal::findArgumentOr( pair, "distance", inner._pProfile->_coverageDistance );
                 const SurfaceBVH&         surface     = state.getLayerSurface( pair._outerPart );
                 const AppearanceGeometry& geometry    = *inner._pInput->_pGeometry;
                 const uint16              outerFilter = static_cast<uint16>( pair._outerPart );
@@ -342,7 +342,7 @@ namespace sw
                     for ( uint32 vertex = start; vertex < end; ++vertex )
                     {
                         const float3& normal = innerRead._listNormal[vertex];
-                        const float3  origin = innerRead._listPosition[vertex] + normal * FitOperatorInternal::kRayStartOffset;
+                        const float3  origin = innerRead._listPosition[vertex] + normal * IFitOperatorInternal::kRayStartOffset;
                         if ( surface.findNearestHit( origin, normal, distance, listScratch, outerFilter ).has_value() )
                             outCovered[vertex - start] = SW_TRUE;
                     }
@@ -371,13 +371,13 @@ namespace sw
             bool     canAcceptArgument( const hashed_string& name ) const override
             {
                 static constexpr const utf8* kArrArgument[] = { "tolerance", "searchDistance" };
-                return FitOperatorInternal::containsName( name, kArrArgument );
+                return IFitOperatorInternal::containsName( name, kArrArgument );
             }
 
             void execute( FitSolveState& state, const FitPairContext& pair ) const override
             {
-                const float32  tolerance = FitOperatorInternal::findArgumentOr( pair, "tolerance", MathUtil::kCoarseEpsilon );
-                const float32  search    = FitOperatorInternal::findArgumentOr( pair, "searchDistance", FitOperatorInternal::kDefaultSearchDistance );
+                const float32  tolerance = IFitOperatorInternal::findArgumentOr( pair, "tolerance", MathUtil::kCoarseEpsilon );
+                const float32  search    = IFitOperatorInternal::findArgumentOr( pair, "searchDistance", IFitOperatorInternal::kDefaultSearchDistance );
                 FitPenetration penetration;
                 penetration._partA = pair._innerPart;
                 penetration._partB = pair._outerPart;

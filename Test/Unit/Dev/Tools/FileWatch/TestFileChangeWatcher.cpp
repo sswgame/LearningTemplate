@@ -138,13 +138,13 @@ namespace
     }
 
     /** @brief 두 집합의 원소가 같으면 true 입니다. */
-    bool isSameSet( const unordered_set<string>& lhs, const unordered_set<string>& rhs )
+    bool isSameSet( const unordered_set<string>& uniqueLhs, const unordered_set<string>& uniqueRhs )
     {
-        if ( lhs.size() != rhs.size() )
+        if ( uniqueLhs.size() != uniqueRhs.size() )
             return false;
-        for ( const string& item : lhs )
+        for ( const string& item : uniqueLhs )
         {
-            if ( rhs.find( item ) == rhs.end() )
+            if ( uniqueRhs.find( item ) == uniqueRhs.end() )
                 return false;
         }
         return true;

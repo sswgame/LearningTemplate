@@ -69,12 +69,12 @@ namespace sw
             static constexpr uint32 kOcclusionAllOpen = 3u * kOcclusionRepeat; // 네 꼭짓점이 모두 트인 3
             static constexpr int32  kBorder           = 1;                     // 지역 배열이 청크 밖으로 읽는 테두리 폭
 
-            static int32& axis( VoxelCoord& coord, int32 axisIndex ) { return axisIndex == 0 ? coord._x : ( axisIndex == 1 ? coord._y : coord._z ); }
+            static int32& getMutableAxis( VoxelCoord& coord, int32 axisIndex ) { return axisIndex == 0 ? coord._x : ( axisIndex == 1 ? coord._y : coord._z ); }
 
             static VoxelCoord unit( int32 axisIndex, int32 length )
             {
                 VoxelCoord coord{};
-                axis( coord, axisIndex ) = length;
+                getMutableAxis( coord, axisIndex ) = length;
                 return coord;
             }
 

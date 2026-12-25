@@ -97,7 +97,7 @@ namespace sw
         uint32 tabCount = static_cast<uint32>( _listTab.size() );
         io.count( Inventory::kSlotStateMinBytes, tabCount );
         // 설정이 줄어든 뒤의 저장도 탭을 버리지 않는다 — 산 탭은 플레이어의 것이다
-        if ( io.check( 0 < tabCount ) == false || io.isOk() == false )
+        if ( io.validate( 0 < tabCount ) == false || io.isOk() == false )
             return;
         if ( io.isReading() )
         {

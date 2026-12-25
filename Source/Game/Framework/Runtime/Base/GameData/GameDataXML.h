@@ -149,7 +149,7 @@ namespace sw
         template <typename TDef, typename TBase, auto TKeyMember>
         [[nodiscard]] static bool addUnique( const TDef& def, ValidationContext& context, GameCatalog<TDef, TBase, TKeyMember>& outCatalog )
         {
-            return isAdded( outCatalog.tryAdd( def ), context );
+            return validateAdded( outCatalog.tryAdd( def ), context );
         }
         /** @brief `addUnique` 의 다른 파일 판입니다. 오류는 `relayIssues` 처럼 @p source 의 경로를 단 @p node 의 오류다. */
         template <typename TDef, typename TBase, auto TKeyMember>
@@ -199,7 +199,7 @@ namespace sw
             return true;
         }
         /** @brief 카탈로그의 더하기 API(`addFighter` 처럼 더하기 전후에 일을 하는 것)의 결과를 판정합니다. 더하지 못했으면 @p context 에 까닭을 오류로 적고 false 입니다. */
-        [[nodiscard]] static bool isAdded( const expected<int32>& added, ValidationContext& context )
+        [[nodiscard]] static bool validateAdded( const expected<int32>& added, ValidationContext& context )
         {
             if ( added.has_value() )
                 return true;

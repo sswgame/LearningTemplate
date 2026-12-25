@@ -154,7 +154,7 @@ namespace sw
 
     /** @brief 배치 한 줄의 종류입니다. */
     ENUM()
-    enum class LanePlaceKind : uint8
+    enum class LanePlacementKind : uint8
     {
         LanePoint = 0, ///< 공격로의 점(`lane` 이름마다 적은 차례, 0 팀 본진에서 1 팀 본진 쪽)
         Turret,
@@ -166,14 +166,14 @@ namespace sw
 
     /** @brief 맵에 놓는 것 하나입니다. */
     REFLECT()
-    struct LanePlaceDef
+    struct LanePlacementDef
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        LanePlaceKind _kind{ LanePlaceKind::LanePoint };
+        LanePlacementKind _kind{ LanePlacementKind::LanePoint };
         PROPERTY()
         float32 _x{ 0.0f };
         PROPERTY()
@@ -266,8 +266,8 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".lanebattle.xml", AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         LaneBattleCatalog();
 
@@ -276,7 +276,7 @@ namespace sw
         const GameCatalog<LaneAbilityDef>&  getAbilities() const { return _abilityCatalog; }
         const GameCatalog<LaneItemDef>&     getItems() const { return _itemCatalog; }
         const GameCatalog<LaneUnitDef>&     getUnits() const { return _unitCatalog; }
-        const vector<LanePlaceDef>&         getPlaces() const { return _placeCatalog.getAll(); }
+        const vector<LanePlacementDef>&     getPlacements() const { return _placeCatalog.getAll(); }
         /** @brief 가드 · 패리 규칙(`<Defense>`)입니다. */
         const DefenseRules& getDefenseRules() const { return _defense; }
 
@@ -286,13 +286,13 @@ namespace sw
         [[nodiscard]] bool           loadDefense( const XMLNode& node, ValidationContext& context );
 
     private:
-        LaneRulesDef                 _rules;
-        GameCatalog<LaneChampionDef> _championCatalog;
-        GameCatalog<LaneAbilityDef>  _abilityCatalog;
-        GameCatalog<LaneItemDef>     _itemCatalog;
-        GameCatalog<LaneUnitDef>     _unitCatalog;
-        GameCatalog<LanePlaceDef>    _placeCatalog;
-        DefenseRules                 _defense;
+        LaneRulesDef                  _rules;
+        GameCatalog<LaneChampionDef>  _championCatalog;
+        GameCatalog<LaneAbilityDef>   _abilityCatalog;
+        GameCatalog<LaneItemDef>      _itemCatalog;
+        GameCatalog<LaneUnitDef>      _unitCatalog;
+        GameCatalog<LanePlacementDef> _placeCatalog;
+        DefenseRules                  _defense;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. */

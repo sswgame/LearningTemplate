@@ -62,7 +62,7 @@ namespace sw::editor
          * @brief 환경설정(@p saved)이 고른 벌에 저장된 덮어쓰기를 얹어 @p outTheme 에 씁니다. 그 이름의 벌이 없으면 false 이고 @p outTheme 는 그대로입니다 — 다른 벌로 대신하지 않습니다.
          * @details 강조색은 세 채널이 모두 있어야 덮어쓴다. 둥글기는 슬라이더마다 따로 본다 — 음수인 칸은 토큰 값을 쓴다.
          */
-        [[nodiscard]] static bool buildFromSaved( const vector<EditorThemeConfig>& listTheme, const EditorAppearanceConfig& saved, EditorThemeConfig& outTheme );
+        [[nodiscard]] static bool tryMakeFromSaved( const vector<EditorThemeConfig>& listTheme, const EditorAppearanceConfig& saved, EditorThemeConfig& outTheme );
 
         /** @brief 강조색을 덮어씁니다. */
         static void overrideAccent( const Color& accent, EditorThemeConfig& inoutTheme );
@@ -106,7 +106,7 @@ namespace sw::editor
          * @brief 핫 리로드가 바뀐 토큰 파일을 알릴 때 부릅니다(에셋 종류 등록의 처리기). 활성 에디터의 테마에 표시를 남기고, 다음 UI 프레임이 모두 다시 읽고 적용합니다.
          * @return 늘 true 입니다(처리했으니 엔진 캐시 리로드는 하지 않는다).
          */
-        [[nodiscard]] static bool importChangedTokenFile( const AssetPaths& assetPaths, string_view relativePath ); ///< 임포터 함수 형식(`AssetSourceImporterFunc`)에 맞춘다 — 경로 상태는 쓰지 않는다
+        [[nodiscard]] static bool importChangedTokenFile( const AssetPaths& assetPaths, string_view relativePath ); ///< 임포터 함수 형식(`AssetSourceImporterFunction`)에 맞춘다 — 경로 상태는 쓰지 않는다
         /** @brief 바뀐 토큰이 있었으면 true 를 돌려주고 표시를 지웁니다. */
         bool takeTokensChanged()
         {

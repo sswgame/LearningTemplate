@@ -32,7 +32,7 @@ namespace sw
 
     /** @brief 비급 하나의 숙련입니다. */
     REFLECT()
-    struct JRPGManualProgress
+    struct JRPGSkillBookProgress
     {
         REFLECT_BODY();
 
@@ -61,8 +61,8 @@ namespace sw
         PROPERTY()
         vector<hashed_string> _listSpell{}; ///< 배운 주문(전직해도 남는다)
         PROPERTY()
-        vector<JRPGManualProgress> _listManual{};
-        optional<Equipment>        _equipment{}; ///< 리플렉션이 멤버를 기본 생성하므로 비어 시작한다. 파티가 멤버를 들일 때(`addMember` · 읽기) 카탈로그와 함께 만든다
+        vector<JRPGSkillBookProgress> _listManual{};
+        optional<Equipment>           _equipment{}; ///< 리플렉션이 멤버를 기본 생성하므로 비어 시작한다. 파티가 멤버를 들일 때(`addMember` · 읽기) 카탈로그와 함께 만든다
         PROPERTY()
         LevelProgress _level{};
         PROPERTY( Min = 0 )
@@ -166,7 +166,7 @@ namespace sw
         /** @brief 교회를 씁니다. 레벨 × @p pricePerLevel 을 내고 쓰러진 멤버를 HP 가득 살립니다. */
         [[nodiscard]] bool reviveAtChurch( int32 memberIndex, int64 pricePerLevel );
         /** @brief 비급을 익힙니다(숙련 0). 첫 단계가 0이면 그 초식이 열립니다. */
-        void learnManual( int32 memberIndex, const hashed_string& manualID );
+        void learnSkillBook( int32 memberIndex, const hashed_string& manualID );
         /** @brief 비급 숙련을 더하고 새로 열린 초식을 알립니다. 익히지 않은 비급이거나 0 이하이면 아무것도 하지 않습니다. */
         void addProficiency( int32 memberIndex, const hashed_string& manualID, int32 amount );
         void pollEvents( vector<JRPGPartyEvent>& outListEvent );
@@ -194,7 +194,7 @@ namespace sw
         void growOneLevel( int32 memberIndex, const JRPGClassDef& classDef );
         void learnSpellsAtLevel( int32 memberIndex, const JRPGClassDef& classDef, int32 level );
         /** @brief 숙련이 ( @p before , @p after ] 로 지나간 단계의 초식이 열렸음을 알립니다. */
-        void pushUnlockedTechniques( int32 memberIndex, const JRPGManualDef& manual, int32 before, int32 after );
+        void pushUnlockedTechniques( int32 memberIndex, const JRPGSkillBookDef& manual, int32 before, int32 after );
         void pushEvent( JRPGPartyEvent::Kind kind, optional<int32> memberIndex, int32 value, const hashed_string& id = hashed_string{} );
 
     private:

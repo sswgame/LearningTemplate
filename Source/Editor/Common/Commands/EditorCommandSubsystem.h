@@ -43,7 +43,7 @@ namespace sw::editor
      * @details `Scene` · `SceneUnrecorded` 면 레지스트리가 커맨드 자신의 켜짐 조건과 함께 편집 허용 답(`EditorPlaySessionSubsystem::allowsSceneEdits` — 플레이 중 · 베이크처럼 편집을
      *          막는 작업 중이면 false)을 묻는다(`EditorCommandSubsystem::isEnabled`). 커맨드마다 그 답을 기억해 묻지 않게 하는 한 창구다.
      *          `Scene` 은 레지스트리가 거래 구간(`EditorTransaction`)을 열어 동작에 넘긴다 — 한 번 실행이 되돌리기 한 단계이고(언리얼 `FScopedTransaction`),
-     *          동작 형식이 거래를 요구하므로(`EditorSceneCommandActionFn`) 기록 없이 씬을 바꾸는 명령을 등록할 수 없다. 시나리오 `editor/undo_coverage` 가 전수를 되돌려 본다.
+     *          동작 형식이 거래를 요구하므로(`EditorSceneCommandActionFunction`) 기록 없이 씬을 바꾸는 명령을 등록할 수 없다. 시나리오 `editor/undo_coverage` 가 전수를 되돌려 본다.
      */
     enum class EditorCommandEdit : uint8
     {
@@ -57,14 +57,14 @@ namespace sw::editor
     class EditorTransaction;
 
     /** @brief 대상을 받는 명령 동작입니다. 전역 명령은 대상을 무시한다(`EditorCommandTarget::none()` 을 받는다). */
-    using EditorCommandActionFn = void ( * )( const EditorCommandTarget& target );
+    using EditorCommandActionFunction = void ( * )( const EditorCommandTarget& target );
     /**
      * @brief 씬을 바꾸는 명령(`EditorCommandEdit::Scene`)의 동작입니다. 레지스트리가 연 거래 구간을 받는다 — 기록은 그 구간 안에서 한 되돌리기 단계가 된다.
      * @details 언리얼 에디터가 명령 실행을 `FScopedTransaction` 으로 감싸는 것을 형식으로 둔다. 거래 없이 씬을 바꾸는 동작은 이 형식에 맞지 않아 등록되지 않는다.
      */
-    using EditorSceneCommandActionFn = void ( * )( const EditorCommandTarget& target, EditorTransaction& transaction );
+    using EditorSceneCommandActionFunction = void ( * )( const EditorCommandTarget& target, EditorTransaction& transaction );
     /** @brief 대상을 받는 명령 켜짐 조건입니다. */
-    using EditorCommandEnabledFn = bool ( * )( const EditorCommandTarget& target );
+    using EditorCommandEnabledFunction = bool ( * )( const EditorCommandTarget& target );
 
     /**
      * @brief 에디터 커맨드 하나의 정의입니다. 표시 · 배치 칸은 데이터 줄(`EditorCommandInfo`)을 물려받고, 보이는 글(이름 · 툴팁 · 설명)은 지금 언어로 바꾼 값이다.
@@ -258,21 +258,21 @@ namespace sw::editor
             return TFunction();
         }
         template <auto TFunction>
-        static constexpr EditorCommandActionFn toAction()
+        static constexpr EditorCommandActionFunction toAction()
         {
             if constexpr ( std::is_null_pointer_v<decltype( TFunction )> )
                 return nullptr;
-            else if constexpr ( std::is_convertible_v<decltype( TFunction ), EditorCommandActionFn> )
+            else if constexpr ( std::is_convertible_v<decltype( TFunction ), EditorCommandActionFunction> )
                 return TFunction;
             else
                 return &ignoreTargetAction<TFunction>;
         }
         template <auto TFunction>
-        static constexpr EditorCommandEnabledFn toEnabled()
+        static constexpr EditorCommandEnabledFunction toEnabled()
         {
             if constexpr ( std::is_null_pointer_v<decltype( TFunction )> )
                 return nullptr;
-            else if constexpr ( std::is_convertible_v<decltype( TFunction ), EditorCommandEnabledFn> )
+            else if constexpr ( std::is_convertible_v<decltype( TFunction ), EditorCommandEnabledFunction> )
                 return TFunction;
             else
                 return &ignoreTargetEnabled<TFunction>;
@@ -285,15 +285,15 @@ namespace sw::editor
         }
         /** @brief 씬 명령의 동작입니다 — 대상과 거래를 받는 함수는 그대로, 거래만 받는 함수는 대상을 버리는 감싸개로. 거래를 받지 않는 함수는 컴파일되지 않는다. */
         template <auto TFunction>
-        static constexpr EditorSceneCommandActionFn toSceneAction()
+        static constexpr EditorSceneCommandActionFunction toSceneAction()
         {
-            if constexpr ( std::is_convertible_v<decltype( TFunction ), EditorSceneCommandActionFn> )
+            if constexpr ( std::is_convertible_v<decltype( TFunction ), EditorSceneCommandActionFunction> )
                 return TFunction;
             else
                 return &ignoreTargetSceneAction<TFunction>;
         }
 
-        /** @brief @p edit 명령을 레지스트리가 거래 구간 안에서 부르면(동작이 `EditorSceneCommandActionFn`) true 입니다. */
+        /** @brief @p edit 명령을 레지스트리가 거래 구간 안에서 부르면(동작이 `EditorSceneCommandActionFunction`) true 입니다. */
         static constexpr bool isTransacted( EditorCommandEdit edit ) { return edit == EditorCommandEdit::Scene || edit == EditorCommandEdit::SceneDuringPlay; }
         /** @brief @p edit 명령이 편집 허용 답(플레이 중 · 베이크 중이면 꺼짐)을 물으면 true 입니다. */
         static constexpr bool isBlockedByEditLock( EditorCommandEdit edit )
@@ -301,11 +301,11 @@ namespace sw::editor
             return edit == EditorCommandEdit::Scene || edit == EditorCommandEdit::SceneUnrecorded || edit == EditorCommandEdit::History;
         }
         /** @brief @p edit 명령을 UI 입구(`EditorCommandSubsystem::request`)가 게임 단계로 넘기면 true 입니다 — 씬을 바꾸는 거래 명령과 되돌리기 스택 움직임. */
-        static constexpr bool isRequested( EditorCommandEdit edit ) { return isTransacted( edit ) || edit == EditorCommandEdit::History; }
+        static constexpr bool isDeferredToGameStep( EditorCommandEdit edit ) { return isTransacted( edit ) || edit == EditorCommandEdit::History; }
 
         /** @brief 등록 줄의 동작 칸입니다. 거래를 받는 명령(`isTransacted`)은 씬 동작 칸(`getSceneActionFor`)에 들고 이 칸은 비운다. */
         template <auto TFunction, EditorCommandEdit TEdit>
-        static constexpr EditorCommandActionFn getActionFor()
+        static constexpr EditorCommandActionFunction getActionFor()
         {
             if constexpr ( isTransacted( TEdit ) )
                 return nullptr;
@@ -314,7 +314,7 @@ namespace sw::editor
         }
         /** @brief 등록 줄의 씬 동작 칸입니다. 거래를 받지 않는 명령이면 비운다. 거래를 받는데 동작이 없으면(하위 메뉴만 그리는 명령) 컴파일되지 않는다 — `SceneUnrecorded` 로 적는다. */
         template <auto TFunction, EditorCommandEdit TEdit>
-        static constexpr EditorSceneCommandActionFn getSceneActionFor()
+        static constexpr EditorSceneCommandActionFunction getSceneActionFor()
         {
             if constexpr ( isTransacted( TEdit ) == false )
             {
@@ -376,11 +376,11 @@ namespace sw::editor
     {
         SW_EDITOR_EXTENSION_KIND( "command" );
 
-        EditorCommandActionFn      _pfnAction;      ///< 대상을 받는 동작(`Scene` 이 아닌 명령 — 등록 줄이 인자 없는 함수를 `EditorCommandSubsystem::toAction` 으로 맞춘다)
-        EditorSceneCommandActionFn _pfnSceneAction; ///< `Scene` 명령의 동작(거래를 받는다 — `EditorCommandSubsystem::getSceneActionFor`)
-        EditorCommandEnabledFn     _pfnEnabled;     ///< nullptr 이면 늘 켜져 있다
-        EditorCommandEdit          _edit;           ///< 씬을 바꾸는지(필수 — `EditorCommandEdit`)
-        EditorCommandActionFn      _pfnSubmenu;     ///< nullptr 이 아니면 맥락 메뉴의 하위 메뉴를 그린다(`EditorCommandDesc::_submenu`)
+        EditorCommandActionFunction      _pfnAction;      ///< 대상을 받는 동작(`Scene` 이 아닌 명령 — 등록 줄이 인자 없는 함수를 `EditorCommandSubsystem::toAction` 으로 맞춘다)
+        EditorSceneCommandActionFunction _pfnSceneAction; ///< `Scene` 명령의 동작(거래를 받는다 — `EditorCommandSubsystem::getSceneActionFor`)
+        EditorCommandEnabledFunction     _pfnEnabled;     ///< nullptr 이면 늘 켜져 있다
+        EditorCommandEdit                _edit;           ///< 씬을 바꾸는지(필수 — `EditorCommandEdit`)
+        EditorCommandActionFunction      _pfnSubmenu;     ///< nullptr 이 아니면 맥락 메뉴의 하위 메뉴를 그린다(`EditorCommandDesc::_submenu`)
     };
 } // namespace sw::editor
 

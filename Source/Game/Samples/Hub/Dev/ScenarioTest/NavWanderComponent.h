@@ -25,7 +25,7 @@ namespace sw
     /**
      * @class NavAsyncPathTestState
      * @brief 시나리오 확인 컴포넌트가 드는 비동기 경로 질의 테스트 상태입니다. 등록한 씬의 내비게이션, 결과를 기다리는 질의, 하나 걸러 내어 곧 버리는 질의를 든다.
-     * @details 버릴 질의는 다음 프레임(워커에 넘어간 뒤) 버린다. 버린 표는 결과를 받을 수 없으므로(`PathRequestQueue::Ticket`) 결과는 세지 않는다.
+     * @details 버릴 질의는 다음 프레임(워커에 넘어간 뒤) 버린다. 버린 표는 결과를 받을 수 없으므로(`PathRequestQueue::Handle`) 결과는 세지 않는다.
      */
     class NavAsyncPathTestState
     {
@@ -66,8 +66,8 @@ namespace sw
 
     private:
         SceneNavigationSubsystem* _pNavigation{ nullptr };
-        NavPathTicket             _pending{};
-        NavPathTicket             _cancelled{};
+        NavPathHandle             _pending{};
+        NavPathHandle             _cancelled{};
         uint32                    _requestCount{ 0 };
     };
 

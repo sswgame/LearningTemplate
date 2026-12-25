@@ -37,19 +37,19 @@ SW_TEST_FILE_BEGIN( TestReflectionLayout )
  */
 SW_TEST_CASE( ReflectionContainersTest, VectorWrapper )
 {
-    sw::vector<int32>                    vec = { 10, 20, 30 };
+    sw::vector<int32>                    listVec = { 10, 20, 30 };
     sw::VectorWrapper<sw::vector<int32>> wrapper;
 
-    SW_EXPECT_EQUAL( 3u, wrapper.getSize( &vec ) );
-    SW_EXPECT_EQUAL( 10, *static_cast<int32*>( wrapper.getElement( &vec, 0 ) ) );
-    SW_EXPECT_EQUAL( 30, *static_cast<int32*>( wrapper.getElement( &vec, 2 ) ) );
+    SW_EXPECT_EQUAL( 3u, wrapper.getSize( &listVec ) );
+    SW_EXPECT_EQUAL( 10, *static_cast<int32*>( wrapper.getElement( &listVec, 0 ) ) );
+    SW_EXPECT_EQUAL( 30, *static_cast<int32*>( wrapper.getElement( &listVec, 2 ) ) );
 
-    wrapper.addElementDefault( &vec );
-    SW_EXPECT_EQUAL( 4u, wrapper.getSize( &vec ) );
-    SW_EXPECT_EQUAL( 0, *static_cast<int32*>( wrapper.getElement( &vec, 3 ) ) );
+    wrapper.addDefaultElement( &listVec );
+    SW_EXPECT_EQUAL( 4u, wrapper.getSize( &listVec ) );
+    SW_EXPECT_EQUAL( 0, *static_cast<int32*>( wrapper.getElement( &listVec, 3 ) ) );
 
-    wrapper.clear( &vec );
-    SW_EXPECT_EQUAL( 0u, wrapper.getSize( &vec ) );
+    wrapper.clear( &listVec );
+    SW_EXPECT_EQUAL( 0u, wrapper.getSize( &listVec ) );
 }
 
 /**
@@ -57,11 +57,11 @@ SW_TEST_CASE( ReflectionContainersTest, VectorWrapper )
  */
 SW_TEST_CASE( ReflectionContainersTest, DequeWrapper )
 {
-    sw::deque<float32>                   dq = { 1.5f, 2.5f, 3.5f };
+    sw::deque<float32>                   listDq = { 1.5f, 2.5f, 3.5f };
     sw::DequeWrapper<sw::deque<float32>> wrapper;
 
-    SW_EXPECT_EQUAL( 3u, wrapper.getSize( &dq ) );
-    SW_EXPECT_NEAR( 2.5f, *static_cast<float32*>( wrapper.getElement( &dq, 1 ) ), 0.001f );
+    SW_EXPECT_EQUAL( 3u, wrapper.getSize( &listDq ) );
+    SW_EXPECT_NEAR( 2.5f, *static_cast<float32*>( wrapper.getElement( &listDq, 1 ) ), 0.001f );
 }
 
 /**
@@ -102,11 +102,11 @@ SW_TEST_CASE( ReflectionContainersTest, RingBufferWrapper )
  */
 SW_TEST_CASE( ReflectionContainersTest, SetWrapper )
 {
-    sw::set<int32>                 st = { 100, 200, 300 };
+    sw::set<int32>                 uniqueSt = { 100, 200, 300 };
     sw::SetWrapper<sw::set<int32>> wrapper;
 
-    SW_EXPECT_EQUAL( 3u, wrapper.getSize( &st ) );
-    SW_EXPECT_EQUAL( 100, *static_cast<const int32*>( wrapper.getElementConst( &st, 0 ) ) );
+    SW_EXPECT_EQUAL( 3u, wrapper.getSize( &uniqueSt ) );
+    SW_EXPECT_EQUAL( 100, *static_cast<const int32*>( wrapper.getElementConst( &uniqueSt, 0 ) ) );
 }
 
 /**
@@ -114,23 +114,23 @@ SW_TEST_CASE( ReflectionContainersTest, SetWrapper )
  */
 SW_TEST_CASE( ReflectionContainersTest, MapWrapper )
 {
-    sw::map<sw::string, int32> mp = {
+    sw::map<sw::string, int32> mapMp = {
         {"Atk", 50},
         {"Def", 20}
     };
     sw::MapWrapper<sw::map<sw::string, int32>> wrapper;
 
-    SW_EXPECT_EQUAL( 2u, wrapper.getSize( &mp ) );
+    SW_EXPECT_EQUAL( 2u, wrapper.getSize( &mapMp ) );
 
     int32 elementCount{ 0 };
-    wrapper.forEach( &mp, [&]( const void* pKPtr, const void* pVPtr )
+    wrapper.forEach( &mapMp, [&]( const void* pKPtr, const void* pVPtr )
     {
         elementCount++;
-        const sw::string* key         = static_cast<const sw::string*>( pKPtr );
+        const sw::string* pKey         = static_cast<const sw::string*>( pKPtr );
         const int32*      pFieldValue = static_cast<const int32*>( pVPtr );
-        if ( *key == "Atk" )
+        if ( *pKey == "Atk" )
             SW_EXPECT_EQUAL( 50, *pFieldValue );
-        if ( *key == "Def" )
+        if ( *pKey == "Def" )
             SW_EXPECT_EQUAL( 20, *pFieldValue );
     } );
 
@@ -138,9 +138,9 @@ SW_TEST_CASE( ReflectionContainersTest, MapWrapper )
 
     sw::string newKey   = "Speed";
     int32      newValue = 10;
-    wrapper.insertKeyValue( &mp, &newKey, &newValue );
-    SW_EXPECT_EQUAL( 3u, wrapper.getSize( &mp ) );
-    SW_EXPECT_EQUAL( 10, mp["Speed"] );
+    wrapper.insertKeyValue( &mapMp, &newKey, &newValue );
+    SW_EXPECT_EQUAL( 3u, wrapper.getSize( &mapMp ) );
+    SW_EXPECT_EQUAL( 10, mapMp["Speed"] );
 }
 
 /**
@@ -149,33 +149,33 @@ SW_TEST_CASE( ReflectionContainersTest, MapWrapper )
  */
 SW_TEST_CASE( ReflectionContainersTest, MapValuesAreEditableAndEntriesErasable )
 {
-    sw::map<sw::string, int32> sortedMap = {
+    sw::map<sw::string, int32> mapSortedMap = {
         {"a", 1},
         {"b", 2},
         {"c", 3}
     };
     sw::MapWrapper<sw::map<sw::string, int32>> sortedWrapper;
-    sortedWrapper.forEachMutable( &sortedMap, [&]( const void*, void* pValue )
+    sortedWrapper.forEachMutable( &mapSortedMap, [&]( const void*, void* pValue )
     { *static_cast<int32*>( pValue ) += 10; } );
-    SW_EXPECT_TRUE( sortedMap["a"] == 11 && sortedMap["b"] == 12 && sortedMap["c"] == 13 );
-    SW_EXPECT_TRUE( sortedWrapper.eraseAt( &sortedMap, 1 ) ); // 순회 순서 두 번째 = "b"
-    SW_EXPECT_EQUAL( size_t( 2 ), sortedMap.size() );
-    SW_EXPECT_TRUE( sortedMap.find( sw::string( "b" ) ) == sortedMap.end() );
-    SW_EXPECT_FALSE( sortedWrapper.eraseAt( &sortedMap, 2 ) );
+    SW_EXPECT_TRUE( mapSortedMap["a"] == 11 && mapSortedMap["b"] == 12 && mapSortedMap["c"] == 13 );
+    SW_EXPECT_TRUE( sortedWrapper.eraseAt( &mapSortedMap, 1 ) ); // 순회 순서 두 번째 = "b"
+    SW_EXPECT_EQUAL( size_t( 2 ), mapSortedMap.size() );
+    SW_EXPECT_TRUE( mapSortedMap.find( sw::string( "b" ) ) == mapSortedMap.end() );
+    SW_EXPECT_FALSE( sortedWrapper.eraseAt( &mapSortedMap, 2 ) );
 
-    sw::unordered_map<int32, sw::string> hashMap = {
+    sw::unordered_map<int32, sw::string> mapHashMap = {
         {7, "seven"},
         {8, "eight"}
     };
     sw::UnorderedMapWrapper<sw::unordered_map<int32, sw::string>> hashWrapper;
-    hashWrapper.forEachMutable( &hashMap, [&]( const void* pKey, void* pValue )
+    hashWrapper.forEachMutable( &mapHashMap, [&]( const void* pKey, void* pValue )
     {
         if ( *static_cast<const int32*>( pKey ) == 8 )
             *static_cast<sw::string*>( pValue ) = "EIGHT";
     } );
-    SW_EXPECT_TRUE( hashMap[8] == "EIGHT" && hashMap[7] == "seven" );
-    SW_EXPECT_TRUE( hashWrapper.eraseAt( &hashMap, 0 ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), hashMap.size() );
+    SW_EXPECT_TRUE( mapHashMap[8] == "EIGHT" && mapHashMap[7] == "seven" );
+    SW_EXPECT_TRUE( hashWrapper.eraseAt( &mapHashMap, 0 ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), mapHashMap.size() );
 }
 
 /**
@@ -184,30 +184,30 @@ SW_TEST_CASE( ReflectionContainersTest, MapValuesAreEditableAndEntriesErasable )
  */
 SW_TEST_CASE( ReflectionContainersTest, SetElementIsReplacedByEraseAndReinsert )
 {
-    sw::set<int32>                 sortedSet = { 1, 5, 9 };
+    sw::set<int32>                 uniqueSortedSet = { 1, 5, 9 };
     sw::SetWrapper<sw::set<int32>> wrapper;
-    SW_EXPECT_TRUE( wrapper.replaceElement( &sortedSet, 0, [&]( void* pElement ) -> bool
+    SW_EXPECT_TRUE( wrapper.replaceElement( &uniqueSortedSet, 0, [&]( void* pElement ) -> bool
     {
         *static_cast<int32*>( pElement ) = 7;
         return true;
     } ) );
-    SW_REQUIRE_EQUAL( size_t( 3 ), sortedSet.size() );
-    SW_EXPECT_TRUE( *static_cast<const int32*>( wrapper.getElementConst( &sortedSet, 0 ) ) == 5 &&
-                    *static_cast<const int32*>( wrapper.getElementConst( &sortedSet, 1 ) ) == 7 &&
-                    *static_cast<const int32*>( wrapper.getElementConst( &sortedSet, 2 ) ) == 9 );
+    SW_REQUIRE_EQUAL( size_t( 3 ), uniqueSortedSet.size() );
+    SW_EXPECT_TRUE( *static_cast<const int32*>( wrapper.getElementConst( &uniqueSortedSet, 0 ) ) == 5 &&
+                    *static_cast<const int32*>( wrapper.getElementConst( &uniqueSortedSet, 1 ) ) == 7 &&
+                    *static_cast<const int32*>( wrapper.getElementConst( &uniqueSortedSet, 2 ) ) == 9 );
     // 이미 있는 값으로 고치면 하나로 합쳐진다(set 의 계약).
-    SW_EXPECT_TRUE( wrapper.replaceElement( &sortedSet, 0, [&]( void* pElement ) -> bool
+    SW_EXPECT_TRUE( wrapper.replaceElement( &uniqueSortedSet, 0, [&]( void* pElement ) -> bool
     {
         *static_cast<int32*>( pElement ) = 9;
         return true;
     } ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), sortedSet.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), uniqueSortedSet.size() );
     // 채우기가 실패하면 그대로다.
-    SW_EXPECT_FALSE( wrapper.replaceElement( &sortedSet, 0, [&]( void* ) -> bool
+    SW_EXPECT_FALSE( wrapper.replaceElement( &uniqueSortedSet, 0, [&]( void* ) -> bool
     { return false; } ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), sortedSet.size() );
-    SW_EXPECT_TRUE( wrapper.eraseAt( &sortedSet, 0 ) );
-    SW_EXPECT_TRUE( sortedSet.size() == 1 && *sortedSet.begin() == 9 );
+    SW_EXPECT_EQUAL( size_t( 2 ), uniqueSortedSet.size() );
+    SW_EXPECT_TRUE( wrapper.eraseAt( &uniqueSortedSet, 0 ) );
+    SW_EXPECT_TRUE( uniqueSortedSet.size() == 1 && *uniqueSortedSet.begin() == 9 );
 
     // 순서 컨테이너는 제자리 쓰기 · 순번 지우기, 고정 배열은 지우지 못한다.
     sw::vector<int32>                    listValue = { 3, 4, 5 };
@@ -235,15 +235,15 @@ SW_TEST_CASE( ReflectionContainersTest, AdditionalContainerWrappers )
     SW_EXPECT_EQUAL( 4u, arrWrapper.getSize( &arr ) );
     SW_EXPECT_EQUAL( 3, *static_cast<int32*>( arrWrapper.getElement( &arr, 2 ) ) );
 
-    sw::unordered_set<sw::string>                          uSet = { "alpha", "beta" };
+    sw::unordered_set<sw::string>                          uniqueUSet = { "alpha", "beta" };
     sw::UnorderedSetWrapper<sw::unordered_set<sw::string>> uSetWrapper;
-    SW_EXPECT_EQUAL( 2u, uSetWrapper.getSize( &uSet ) );
+    SW_EXPECT_EQUAL( 2u, uSetWrapper.getSize( &uniqueUSet ) );
 
-    sw::unordered_map<sw::string, int32> uMap = {
+    sw::unordered_map<sw::string, int32> mapUMap = {
         { "Hp", 100 }
     };
     sw::UnorderedMapWrapper<sw::unordered_map<sw::string, int32>> uMapWrapper;
-    SW_EXPECT_EQUAL( 1u, uMapWrapper.getSize( &uMap ) );
+    SW_EXPECT_EQUAL( 1u, uMapWrapper.getSize( &mapUMap ) );
     SW_EXPECT_EQUAL( sizeof( sw::string ), uMapWrapper.getKeySize() );
     SW_EXPECT_EQUAL( sizeof( int32 ), uMapWrapper.getValueSize() );
 }
@@ -253,24 +253,24 @@ SW_TEST_CASE( ReflectionContainersTest, AdditionalContainerWrappers )
  */
 SW_TEST_CASE( ReflectionInnerTypesTest, FindOuterStruct )
 {
-    const sw::TypeInfo* typeInfoFqn =
+    const sw::TypeInfo* pTypeInfoFqn =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct" ) );
-    SW_EXPECT_TRUE( typeInfoFqn != nullptr );
+    SW_EXPECT_TRUE( pTypeInfoFqn != nullptr );
 
-    const sw::TypeInfo* typeInfoShort =
+    const sw::TypeInfo* pTypeInfoShort =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "OuterStruct" ) );
-    SW_EXPECT_TRUE( typeInfoShort != nullptr );
+    SW_EXPECT_TRUE( pTypeInfoShort != nullptr );
 
-    if ( typeInfoFqn == nullptr )
+    if ( pTypeInfoFqn == nullptr )
         return;
 
     sw::InnerNamespaceForTest::OuterStruct instance;
     instance._outerValue = 123;
 
-    const sw::PropertyInfo* prop = typeInfoFqn->findProperty( sw::hashed_string( "_outerValue" ) );
-    SW_EXPECT_TRUE( prop != nullptr );
-    if ( prop != nullptr )
-        SW_EXPECT_EQUAL( 123, *prop->getValuePointer<int32>( &instance ) );
+    const sw::PropertyInfo* pProp = pTypeInfoFqn->findProperty( sw::hashed_string( "_outerValue" ) );
+    SW_EXPECT_TRUE( pProp != nullptr );
+    if ( pProp != nullptr )
+        SW_EXPECT_EQUAL( 123, *pProp->getValuePointer<int32>( &instance ) );
 }
 
 /**
@@ -278,30 +278,30 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindOuterStruct )
  */
 SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerStruct )
 {
-    const sw::TypeInfo* typeInfoFqn =
+    const sw::TypeInfo* pTypeInfoFqn =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct::InnerStruct" ) );
-    SW_EXPECT_TRUE( typeInfoFqn != nullptr );
+    SW_EXPECT_TRUE( pTypeInfoFqn != nullptr );
 
-    const sw::TypeInfo* typeInfoShort =
+    const sw::TypeInfo* pTypeInfoShort =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "InnerStruct" ) );
-    SW_EXPECT_TRUE( typeInfoShort != nullptr );
+    SW_EXPECT_TRUE( pTypeInfoShort != nullptr );
 
-    if ( typeInfoFqn == nullptr )
+    if ( pTypeInfoFqn == nullptr )
         return;
 
     sw::InnerNamespaceForTest::OuterStruct::InnerStruct instance;
     instance._innerData = "TestNested";
     instance._score     = 9.5f;
 
-    const sw::PropertyInfo* propData  = typeInfoFqn->findProperty( sw::hashed_string( "_innerData" ) );
-    const sw::PropertyInfo* propScore = typeInfoFqn->findProperty( sw::hashed_string( "_score" ) );
-    SW_EXPECT_TRUE( propData != nullptr );
-    SW_EXPECT_TRUE( propScore != nullptr );
+    const sw::PropertyInfo* pPropData  = pTypeInfoFqn->findProperty( sw::hashed_string( "_innerData" ) );
+    const sw::PropertyInfo* pPropScore = pTypeInfoFqn->findProperty( sw::hashed_string( "_score" ) );
+    SW_EXPECT_TRUE( pPropData != nullptr );
+    SW_EXPECT_TRUE( pPropScore != nullptr );
 
-    if ( propData && propScore )
+    if ( pPropData && pPropScore )
     {
-        SW_EXPECT_EQUAL( sw::string( "TestNested" ), *propData->getValuePointer<sw::string>( &instance ) );
-        SW_EXPECT_NEAR( 9.5f, *propScore->getValuePointer<float32>( &instance ), 0.001f );
+        SW_EXPECT_EQUAL( sw::string( "TestNested" ), *pPropData->getValuePointer<sw::string>( &instance ) );
+        SW_EXPECT_NEAR( 9.5f, *pPropScore->getValuePointer<float32>( &instance ), 0.001f );
     }
 }
 
@@ -310,25 +310,25 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerStruct )
  */
 SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerClass )
 {
-    const sw::TypeInfo* typeInfoFqn =
+    const sw::TypeInfo* pTypeInfoFqn =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct::InnerClass" ) );
-    SW_EXPECT_TRUE( typeInfoFqn != nullptr );
+    SW_EXPECT_TRUE( pTypeInfoFqn != nullptr );
 
-    const sw::TypeInfo* typeInfoShort =
+    const sw::TypeInfo* pTypeInfoShort =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "InnerClass" ) );
-    SW_EXPECT_TRUE( typeInfoShort != nullptr );
+    SW_EXPECT_TRUE( pTypeInfoShort != nullptr );
 
-    if ( typeInfoFqn == nullptr )
+    if ( pTypeInfoFqn == nullptr )
         return;
 
     sw::InnerNamespaceForTest::OuterStruct::InnerClass instance;
-    const sw::PropertyInfo*                            propID = typeInfoFqn->findProperty( sw::hashed_string( "_id" ) );
-    SW_EXPECT_TRUE( propID != nullptr );
-    if ( propID != nullptr )
+    const sw::PropertyInfo*                            pPropID = pTypeInfoFqn->findProperty( sw::hashed_string( "_id" ) );
+    SW_EXPECT_TRUE( pPropID != nullptr );
+    if ( pPropID != nullptr )
     {
         int64 newID = 8888;
-        propID->setValue( &instance, newID );
-        SW_EXPECT_EQUAL( 8888, *propID->getValuePointer<int64>( &instance ) );
+        pPropID->setValue( &instance, newID );
+        SW_EXPECT_EQUAL( 8888, *pPropID->getValuePointer<int64>( &instance ) );
     }
 }
 
@@ -343,7 +343,7 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindHiddenNestedTypes )
     SW_EXPECT_TRUE( pRecord->findProperty( sw::hashed_string( "_count" ) ) != nullptr );
     const sw::EnumInfo* pMode = registry.findEnum( sw::hashed_string( "sw::InnerNamespaceForTest::HiddenNestedOwner::HiddenNestedMode" ) );
     SW_REQUIRE_TRUE( pMode != nullptr );
-    SW_EXPECT_EQUAL( sw::string( "Busy" ), sw::string( pMode->valueToCString( 1 ) ) );
+    SW_EXPECT_EQUAL( sw::string( "Busy" ), sw::string( pMode->getCStringByValue( 1 ) ) );
 
     const sw::TypeInfo* pOwner = registry.findType( sw::hashed_string( "sw::InnerNamespaceForTest::HiddenNestedOwner" ) );
     SW_REQUIRE_TRUE( pOwner != nullptr );
@@ -361,22 +361,22 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindHiddenNestedTypes )
  */
 SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerEnum )
 {
-    const sw::EnumInfo* enumInfoFqn =
+    const sw::EnumInfo* pEnumInfoFqn =
         sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct::InnerEnum" ) );
-    SW_EXPECT_TRUE( enumInfoFqn != nullptr );
+    SW_EXPECT_TRUE( pEnumInfoFqn != nullptr );
 
     // 중첩 열거의 등록 이름은 바깥 형식을 포함한다(잎 이름만으로는 다른 형식의 같은 이름과 겹친다).
-    const sw::EnumInfo* enumInfoScoped =
+    const sw::EnumInfo* pEnumInfoScoped =
         sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "OuterStruct::InnerEnum" ) );
-    SW_EXPECT_TRUE( enumInfoScoped == enumInfoFqn );
+    SW_EXPECT_TRUE( pEnumInfoScoped == pEnumInfoFqn );
     SW_EXPECT_TRUE( sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "InnerEnum" ) ) == nullptr );
 
-    if ( enumInfoFqn == nullptr )
+    if ( pEnumInfoFqn == nullptr )
         return;
 
-    SW_EXPECT_TRUE( enumInfoFqn->_bIsBitFlag );
+    SW_EXPECT_TRUE( pEnumInfoFqn->_bIsBitFlag );
     uint32     combined = 1 | 4;
-    sw::string flagString{ enumInfoFqn->toStringFlags( combined ) };
+    sw::string flagString{ pEnumInfoFqn->getFlagsStringByValue( combined ) };
     SW_EXPECT_TRUE( flagString.find( "OptionA" ) != sw::string::npos );
     SW_EXPECT_TRUE( flagString.find( "OptionC" ) != sw::string::npos );
 }
@@ -386,31 +386,31 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerEnum )
  */
 SW_TEST_CASE( ReflectionInnerTypesTest, InnerStructSerializationRoundtrip )
 {
-    const sw::TypeInfo* typeInfo =
+    const sw::TypeInfo* pTypeInfo =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct::InnerStruct" ) );
-    SW_EXPECT_TRUE( typeInfo != nullptr );
-    if ( typeInfo == nullptr )
+    SW_EXPECT_TRUE( pTypeInfo != nullptr );
+    if ( pTypeInfo == nullptr )
         return;
 
     sw::InnerNamespaceForTest::OuterStruct::InnerStruct sourceInner;
     sourceInner._innerData = "SerializationTest";
     sourceInner._score     = 12.34f;
 
-    sw::string json = sw::JSONSerializer::serialize( &sourceInner, *typeInfo ).value();
+    sw::string json = sw::JSONSerializer::serialize( &sourceInner, *pTypeInfo ).value();
     SW_EXPECT_TRUE( json.empty() == false );
 
     sw::InnerNamespaceForTest::OuterStruct::InnerStruct destinationJSON;
-    bool                                                jsonOk = sw::JSONSerializer::deserialize( &destinationJSON, *typeInfo, json ).isRead();
-    SW_EXPECT_TRUE( jsonOk );
+    bool                                                bJSONOk = sw::JSONSerializer::deserialize( &destinationJSON, *pTypeInfo, json ).isRead();
+    SW_EXPECT_TRUE( bJSONOk );
     SW_EXPECT_EQUAL( sw::string( "SerializationTest" ), destinationJSON._innerData );
     SW_EXPECT_NEAR( 12.34f, destinationJSON._score, 0.01f );
 
-    sw::string xml = sw::XMLSerializer::serialize( &sourceInner, *typeInfo );
+    sw::string xml = sw::XMLSerializer::serialize( &sourceInner, *pTypeInfo );
     SW_EXPECT_TRUE( xml.empty() == false );
 
     sw::InnerNamespaceForTest::OuterStruct::InnerStruct destinationXML;
-    bool                                                xmlOk = sw::XMLSerializer::deserialize( &destinationXML, *typeInfo, xml ).isRead();
-    SW_EXPECT_TRUE( xmlOk );
+    bool                                                bXMLOk = sw::XMLSerializer::deserialize( &destinationXML, *pTypeInfo, xml ).isRead();
+    SW_EXPECT_TRUE( bXMLOk );
     SW_EXPECT_EQUAL( sw::string( "SerializationTest" ), destinationXML._innerData );
     SW_EXPECT_NEAR( 12.34f, destinationXML._score, 0.01f );
 }
@@ -709,7 +709,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, WideBitfieldSerializationRoundtrip )
 
 /**
  * @brief 고정 배열 래퍼는 순번의 칸을 채우고, 칸이 없으면 거절한다 — 마지막 칸에 덮어쓰지 않는다.
- * @details `ISequenceContainerWrapper::appendElement` 의 기본 구현은 `addElementDefault` 로 자리를 만들고 마지막 칸에 쓴다. 고정 배열은
+ * @details `ISequenceContainerWrapper::appendElement` 의 기본 구현은 `addDefaultElement` 로 자리를 만들고 마지막 칸에 쓴다. 고정 배열은
  *          자라지 않으므로 그것을 물려받으면 들어오는 원소가 전부 한 칸에 덮어써진다. 칸보다 많은 원소는 거절하고 읽기 콜백도 부르지 않는다.
  */
 SW_TEST_CASE( ReflectionContainersTest, FixedArrayFillsTheSlotOfEachElement )
@@ -902,16 +902,16 @@ SW_TEST_CASE( ReflectionContainersTest, OptionalFieldRoundTripsEmptyZeroAndValue
     const sw::TypeInfo* pType = sw::OptionalFieldSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
 
-    sw::OptionalFieldSubject listCase[3];
-    listCase[1]._delay = sw::Duration::zero();
-    listCase[2]._delay = sw::Duration::fromMilliseconds( 250 );
-    listCase[2]._pick  = sw::TestTrailingCountEnum::Gamma;
-    for ( sw::OptionalFieldSubject& subject : listCase )
+    sw::OptionalFieldSubject arrListCase[3];
+    arrListCase[1]._delay = sw::Duration::zero();
+    arrListCase[2]._delay = sw::Duration::fromMilliseconds( 250 );
+    arrListCase[2]._pick  = sw::TestTrailingCountEnum::Gamma;
+    for ( sw::OptionalFieldSubject& subject : arrListCase )
     {
         subject._after = 42;
     }
 
-    for ( const sw::OptionalFieldSubject& source : listCase )
+    for ( const sw::OptionalFieldSubject& source : arrListCase )
     {
         const auto isSame = [&source]( const sw::OptionalFieldSubject& subject )
         { return subject._delay == source._delay && subject._pick == source._pick && subject._after == 42; };

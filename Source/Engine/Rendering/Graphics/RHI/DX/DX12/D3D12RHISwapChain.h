@@ -87,7 +87,7 @@ namespace sw
          * @details 스왑체인은 디바이스를 모르는 편이 낫지만, "기록 중에 상태가 바뀌면 알린다" 는
          *          감시는 디바이스가 맡고 있습니다. 그 한 가지만 포인터로 받습니다.
          */
-        void setBarrierWatcher( const IRHIDevice* pWatcher ) { _pBarrierWatcher = pWatcher; }
+        void setBarrierValidator( const IRHIDevice* pWatcher ) { _pBarrierWatcher = pWatcher; }
 
         /** @brief 렌더 스레드 역할의 소유자를 맞춥니다(디바이스의 `onRenderThreadRoleChanged`). 빈 id 면 놓습니다. */
         void attachRenderThread( std::thread::id owner )
@@ -122,7 +122,7 @@ namespace sw
         vector<D3D12_CPU_DESCRIPTOR_HANDLE>                            _listBackBufferRTV;
         Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>                   _ownedRTVHeap; ///< 다른 창의 백버퍼 RTV 힙입니다(`createOwnedRTVHeap`). 메인 창은 비어 있다
 
-        /// @brief 소유하지 않는 감시자입니다(setBarrierWatcher 참고).
+        /// @brief 소유하지 않는 감시자입니다(setBarrierValidator 참고).
         const IRHIDevice* _pBarrierWatcher;
 
         uint32                  _bufferCount;

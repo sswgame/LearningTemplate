@@ -47,7 +47,7 @@ namespace sw
             io.flag( _bAbsent );
             const bool bPlaced = isValid( _position, kMaxPosition ) && isValid( _scale, kMaxScale );
             const bool bLook   = isValid( _color, 1.0f ) && HideSeekUserMap::isInRange( _yaw, -kMaxPosition, kMaxPosition );
-            io.check( bPlaced && bLook );
+            io.validate( bPlaced && bLook );
         }
     };
 
@@ -80,7 +80,7 @@ namespace sw
             io.value( _wrongPickCount );
             io.value( _serverTick );
             io.value( _inputAck );
-            io.check( _listPlayer.size() <= kMaxPlayers && _listClone.size() <= kMaxCloneTotal );
+            io.validate( _listPlayer.size() <= kMaxPlayers && _listClone.size() <= kMaxCloneTotal );
             io.end();
         }
     };
@@ -103,9 +103,9 @@ namespace sw
                 entry.value( stroke._radius );
                 entry.value( stroke._color );
                 const bool bColor = HideSeekNetBody::isValid( stroke._color, 1.0f );
-                entry.check( PaintStroke::tryNormalize( stroke ) && bColor );
+                entry.validate( PaintStroke::tryNormalize( stroke ) && bColor );
             } );
-            io.check( _listStroke.size() <= PaintStroke::kMaxCount && HideSeekNetBody::isValid( _base, 1.0f ) );
+            io.validate( _listStroke.size() <= PaintStroke::kMaxCount && HideSeekNetBody::isValid( _base, 1.0f ) );
             io.end();
         }
     };

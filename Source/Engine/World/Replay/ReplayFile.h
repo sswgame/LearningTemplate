@@ -43,7 +43,7 @@ namespace sw
         KeySnapshot,  ///< 탐색용 키 상태 스냅샷
         StateHash,    ///< 틱의 상태 해시(재생이 갈라지면 멈춘다)
         RawInput,     ///< 원시 입력(QA 선택 트랙)
-        ObjectHashes, ///< 틱의 오브젝트별 해시 요약(`SceneObjectHash::appendDigest`, 개발 구성만). 재생이 갈리면 어느 오브젝트인지 짚는다
+        ObjectHashes, ///< 틱의 오브젝트별 해시 요약(`GameObjectHash::appendDigest`, 개발 구성만). 재생이 갈리면 어느 오브젝트인지 짚는다
         Count,
     };
 

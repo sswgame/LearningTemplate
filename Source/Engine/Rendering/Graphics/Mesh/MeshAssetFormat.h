@@ -53,16 +53,16 @@ namespace sw
      * @brief 내장 도형의 목록입니다(이름, 생성 식). 이름 표(`MeshAssetFormat::kArrBuiltinName`)와 생성 함수 표(`PrimitiveMeshBuilder.cpp`)가 이 한 벌을 펼친다.
      * @details 생성 식은 `PrimitiveMeshBuilder.cpp` 에서만 펼치므로 그 파일의 이름을 쓴다.
      */
-#define SW_BUILTIN_MESH_LIST( X )                                                                         \
-    X( "Cube", PrimitiveMeshBuilder::createUnitCube() )                                                   \
-    X( "Quad", createBuiltinQuad() )                                                                      \
-    X( "Sprite", createBuiltinSprite() )                                                                  \
-    X( "Plane", PrimitiveMeshBuilder::createPlane() )                                                     \
-    X( "PlaneDense", PrimitiveMeshBuilder::createPlane( PrimitiveMeshBuilder::kDensePlaneSegmentCount ) ) \
-    X( "Sphere", createBuiltinSphere( kSphereStackCount, kRoundSliceCount ) )                             \
-    X( "Cylinder", createBuiltinCylinder( kRoundSliceCount ) )                                            \
-    X( "Capsule", createBuiltinCapsule( kCapsuleStackCount, kRoundSliceCount ) )                          \
-    X( "Cone", createBuiltinCone( kRoundSliceCount ) )                                                    \
+#define SW_BUILTIN_MESH_LIST( X )                                                                                \
+    X( "Cube", PrimitiveMeshBuilder::createBuiltinCube() )                                                       \
+    X( "Quad", createBuiltinQuad() )                                                                             \
+    X( "Sprite", createBuiltinSprite() )                                                                         \
+    X( "Plane", PrimitiveMeshBuilder::createBuiltinPlane() )                                                     \
+    X( "PlaneDense", PrimitiveMeshBuilder::createBuiltinPlane( PrimitiveMeshBuilder::kDensePlaneSegmentCount ) ) \
+    X( "Sphere", createBuiltinSphere( kSphereStackCount, kRoundSliceCount ) )                                    \
+    X( "Cylinder", createBuiltinCylinder( kRoundSliceCount ) )                                                   \
+    X( "Capsule", createBuiltinCapsule( kCapsuleStackCount, kRoundSliceCount ) )                                 \
+    X( "Cone", createBuiltinCone( kRoundSliceCount ) )                                                           \
     X( "GrassClump", createBuiltinGrassClump( kGrassBladeCount ) )
 
     /**
@@ -120,8 +120,8 @@ namespace sw
         static constexpr string_view kArrBuiltinName[] = { SW_BUILTIN_MESH_LIST( SW_BUILTIN_MESH_NAME ) };
 #undef SW_BUILTIN_MESH_NAME
         /** @brief 이 에셋 종류입니다(등록은 `MeshAssetFormat.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ "MeshAssetFormat", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withBuiltinNames( kArrBuiltinName );
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ "MeshAssetFormat", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withBuiltinNames( kArrBuiltinName );
 
         /** @brief 경로가 메시 에셋(`.mesh`)을 가리키는지 확인합니다. 내장 도형 이름("Cube" 등)은 해당하지 않습니다. */
         static bool isMeshAssetPath( string_view path );

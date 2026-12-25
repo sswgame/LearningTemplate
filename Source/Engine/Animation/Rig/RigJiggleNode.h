@@ -1,6 +1,6 @@
 /**
  * @file RigJiggleNode.h
- * @brief 지글 노드(`Jiggle`)입니다. 부드러운 살의 2 차 움직임(가슴 · 배 · 허벅지)을 스프링 사슬(`RigSpringChain`)로 풀고, 물성은 몸 입력(`RigBodyInput`)의 묶음에서 받습니다.
+ * @brief 지글 노드(`Jiggle`)입니다. 부드러운 살의 2 차 움직임(가슴 · 배 · 허벅지)을 스프링 사슬(`RigSpringChain`)로 풀고, 물성은 몸 입력(`RigCharacterInput`)의 묶음에서 받습니다.
  * @details 리그 키는 `bones`(뿌리 → 끝, 두 본 이상), `group`(몸 입력의 지글 묶음 이름), `use_shared_colliders`(물리 에셋의 구 · 캡슐과 부딪힘)다. 물성 키는 리그에 없다 —
  *          캐릭터 프리셋이 정한다. 묶음이 없으면 노드는 포즈를 건드리지 않는다(로드 검사 `validateGroups` 가 오류로 알린다).
  *          동작 배율은 느슨함(1 − 강성)과 충격에 곱하고, 애니메이션 커브 배율은 공통 키 `weight_curve` 가 맡는다(달리기 클립의 커브가 흔들림을 키운다).

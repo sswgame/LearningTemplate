@@ -14,7 +14,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/PrefabViewPool.h"
 #include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/Client/RestaurantHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/Component/RestaurantGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -113,9 +113,9 @@ namespace sw
         SRGBColor _orderColor{};
 
         PROPERTY( Transient )
-        PrefabViewBatch _bodies;
+        PrefabViewPool _bodies;
         PROPERTY( Transient )
-        PrefabViewBatch _markers;
+        PrefabViewPool _markers;
         PROPERTY( Transient )
         unique_ptr<RestaurantHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
         PROPERTY( Transient )

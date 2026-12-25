@@ -24,7 +24,7 @@
 
 #include "Dev/Engine/Data/Asset/Reference/AssetReferenceFields.h"
 
-#include "Editor/Common/Asset/AssetImportDigestUtil.h"
+#include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Asset/LipSyncImporter.h"
@@ -57,24 +57,24 @@ namespace sw::editor
             static constexpr int32 kFailed = -1;
 
             /** @brief 인스턴스가 없는 헤드리스 호출이라 에디터 서비스 범위(작업 시스템 · 로거 같은 엔진 서비스)를 이 객체가 사는 동안만 묶습니다. @p pService 가 없으면 묶지 않는다. */
-            struct ServiceScope
+            struct ScopedHeadlessService
             {
                 const ISubsystemLocator* _pService;
 
-                explicit ServiceScope( const ISubsystemLocator* pService )
+                explicit ScopedHeadlessService( const ISubsystemLocator* pService )
                     : _pService{ pService }
                 {
                     if ( _pService != nullptr )
                         linkEditorSubsystems( *_pService );
                 }
-                ~ServiceScope()
+                ~ScopedHeadlessService()
                 {
                     if ( _pService != nullptr )
                         unlinkEditorSubsystems();
                 }
 
-                ServiceScope( const ServiceScope& )            = delete;
-                ServiceScope& operator=( const ServiceScope& ) = delete;
+                ScopedHeadlessService( const ScopedHeadlessService& )            = delete;
+                ScopedHeadlessService& operator=( const ScopedHeadlessService& ) = delete;
             };
 
             /** @brief 종류 하나를 대조하거나 임포트해 @p outSummary 에 담습니다. 반환은 로그에 쓸 종류 이름이고, 설정을 읽지 못하거나 모르는 종류면 nullptr 입니다(까닭은 로그로 남겼다). */
@@ -342,22 +342,22 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "AssetImportEntry.UnknownWriteMode", "Unknown asset import write mode %#", writeMode );
             return EditorHeadlessEntryInternal::kFailed;
         }
-        const EditorHeadlessEntryInternal::ServiceScope serviceScope{ pService };
+        const EditorHeadlessEntryInternal::ScopedHeadlessService serviceScope{ pService };
         return EditorHeadlessEntryInternal::importAssets( static_cast<EditorImportKind>( kind ), static_cast<WriteMode>( writeMode ) );
     }
 
     int32 EditorHeadlessEntry::runLocalizationTask( uint32 task, const utf8* pPoPath, const utf8* pProjectArgument, const ISubsystemLocator* pService )
     {
-        const EditorHeadlessEntryInternal::ServiceScope serviceScope{ pService };
-        const bool                                      bSucceeded = EditorHeadlessEntryInternal::runTask( static_cast<EditorLocalizationTask>( task ), pPoPath != nullptr ? FileUtil::toDiskPath( pPoPath ) : AbsolutePath{},
-                                                                                                           pProjectArgument != nullptr ? pProjectArgument : "" );
+        const EditorHeadlessEntryInternal::ScopedHeadlessService serviceScope{ pService };
+        const bool                                               bSucceeded = EditorHeadlessEntryInternal::runTask( static_cast<EditorLocalizationTask>( task ), pPoPath != nullptr ? FileUtil::toDiskPath( pPoPath ) : AbsolutePath{},
+                                                                                                                    pProjectArgument != nullptr ? pProjectArgument : "" );
         return bSucceeded ? 0 : 1;
     }
 
     int32 EditorHeadlessEntry::validateAssetReferences( const ISubsystemLocator* pService )
     {
-        const EditorHeadlessEntryInternal::ServiceScope serviceScope{ pService };
-        const optional<uint32>                          problemCount = EditorHeadlessEntryInternal::validateAssetReferences();
+        const EditorHeadlessEntryInternal::ScopedHeadlessService serviceScope{ pService };
+        const optional<uint32>                                   problemCount = EditorHeadlessEntryInternal::validateAssetReferences();
         return problemCount.has_value() ? static_cast<int32>( *problemCount ) : EditorHeadlessEntryInternal::kFailed;
     }
 } // namespace sw::editor

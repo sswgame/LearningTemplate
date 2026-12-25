@@ -315,7 +315,7 @@ namespace sw
         bool getBodyTransform( PhysicsBodyHandle body, float3& outPosition, quaternion& outRotation ) const override;
         void readBodyStates( span<const PhysicsBodyHandle> listBody, span<PhysicsBodyState3D> outListState ) const override;
         void setBodyTransform( PhysicsBodyHandle body, const float3& position, const quaternion& rotation ) override;
-        void shiftOrigin( const float3& delta ) override;
+        void applyWorldOffset( const float3& delta ) override;
         void moveKinematic( PhysicsBodyHandle body, const float3& targetPosition, const quaternion& targetRotation, float32 deltaTime ) override;
 
         float3 getLinearVelocity( PhysicsBodyHandle body ) const override;
@@ -334,7 +334,7 @@ namespace sw
         float32 getBodyMass( PhysicsBodyHandle body ) const override;
         bool    isBodySleeping( PhysicsBodyHandle body ) const override;
         void    wakeBody( PhysicsBodyHandle body ) override;
-        void    setPairCollision( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide ) override;
+        void    setPairCollisionEnabled( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide ) override;
 
         void    destroyJoint( PhysicsJointHandle joint ) override;
         bool    isJointValid( PhysicsJointHandle joint ) const override;
@@ -360,7 +360,7 @@ namespace sw
 
         void destroySoftBody( PhysicsSoftBodyHandle softBody ) override;
         bool isSoftBodyValid( PhysicsSoftBodyHandle softBody ) const override;
-        bool getSoftBodyVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const override;
+        bool tryGetSoftBodyVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const override;
         void setSoftBodyPinnedTransform( PhysicsSoftBodyHandle softBody, const float3& position, const quaternion& rotation ) override;
         void setSoftBodySkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& listJointWorld, bool bHardSkinAll ) override;
         void setSoftBodyIterationCount( PhysicsSoftBodyHandle softBody, uint32 iterationCount ) override;
@@ -384,17 +384,17 @@ namespace sw
 
     private:
         // 공통 입구(`createBody` 등)가 서술자 검증을 마친 뒤에만 부른다.
-        PhysicsShapeHandle     createValidShape( span<const PhysicsShapeDesc3D> listShape, const hashed_string& material ) override;
-        PhysicsShapeHandle     createValidCompoundShape( span<const PhysicsShapeHandle> listChild ) override;
-        PhysicsBodyHandle      createValidBody( const PhysicsBodyDesc3D& desc ) override;
-        void                   createValidBodies( span<const PhysicsBodyDesc3D> listDesc, vector<PhysicsBodyHandle>& outListBody ) override;
-        bool                   setValidBodyShape( PhysicsBodyHandle body, span<const PhysicsShapeDesc3D> listShape, const hashed_string& material, float32 mass ) override;
-        PhysicsJointHandle     createValidJoint( const PhysicsJointDesc3D& desc ) override;
-        PhysicsCharacterHandle createValidCharacter( const PhysicsCharacterDesc3D& desc ) override;
-        bool                   setValidCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight ) override;
-        PhysicsVehicleHandle   createValidWheeledVehicle( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc ) override;
+        PhysicsShapeHandle     createShapeImpl( span<const PhysicsShapeDesc3D> listShape, const hashed_string& material ) override;
+        PhysicsShapeHandle     createCompoundShapeImpl( span<const PhysicsShapeHandle> listChild ) override;
+        PhysicsBodyHandle      createBodyImpl( const PhysicsBodyDesc3D& desc ) override;
+        void                   createBodiesImpl( span<const PhysicsBodyDesc3D> listDesc, vector<PhysicsBodyHandle>& outListBody ) override;
+        bool                   setBodyShapeImpl( PhysicsBodyHandle body, span<const PhysicsShapeDesc3D> listShape, const hashed_string& material, float32 mass ) override;
+        PhysicsJointHandle     createJointImpl( const PhysicsJointDesc3D& desc ) override;
+        PhysicsCharacterHandle createCharacterImpl( const PhysicsCharacterDesc3D& desc ) override;
+        bool                   setCharacterSizeImpl( PhysicsCharacterHandle character, float32 radius, float32 halfHeight ) override;
+        PhysicsVehicleHandle   createWheeledVehicleImpl( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc ) override;
 
-        PhysicsSoftBodyHandle createValidSoftBody( const PhysicsSoftBodyDesc& desc ) override;
+        PhysicsSoftBodyHandle createSoftBodyImpl( const PhysicsSoftBodyDesc& desc ) override;
         using ShapeDescList = vector<PhysicsShapeDesc3D>;
 
         struct BodyRecord : PhysicsBodyRecord<PhysicsDimension3D>
@@ -599,8 +599,8 @@ namespace sw
          */
         static bool readSimulationCharacters( const unordered_map<uint64, uint64>& mapUserData, const vector<SimulationCharacter>& listCharacter, vector<SavedSimulationCharacter>& inoutListSaved,
                                               vector<uint32>& outListLiveIndex );
-        /** @brief 관절이나 바퀴 차가 걸린 바디(`packed`)를 @p outSetBody 에 담습니다(다시 지으면 구속이 옛 바디를 가리킨다). 바디마다 표를 훑지 않고 한 번 훑는다. */
-        void collectJointedBodies( unordered_set<uint64>& outSetBody ) const;
+        /** @brief 관절이나 바퀴 차가 걸린 바디(`packed`)를 @p outUniqueBody 에 담습니다(다시 지으면 구속이 옛 바디를 가리킨다). 바디마다 표를 훑지 않고 한 번 훑는다. */
+        void collectJointedBodies( unordered_set<uint64>& outUniqueBody ) const;
         /**
          * @brief 바디 @p body 를 같은 설정으로 Jolt 번호 @p bodyID 에 다시 짓습니다(지운 뒤 `CreateBodyWithID`). 핸들 · 사용자 값은 그대로입니다.
          * @details 상태 되돌리기만 부른다. 옛 바디는 먼저 모두 지운 뒤 하나씩 다시 지어야 번호가 서로 겹치지 않는다. 그 번호가 쓰이고 있으면 오류를 남기고 false 입니다.

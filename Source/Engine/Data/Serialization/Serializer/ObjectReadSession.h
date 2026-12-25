@@ -11,8 +11,8 @@
 #include "Engine/Data/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 
-#include "Foundation/Reflection/TextAddress.h"
 #include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypedAddress.h"
 
 namespace sw
 {

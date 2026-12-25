@@ -52,7 +52,7 @@ namespace sw
     bool CrashBreadcrumbRing::addWithoutWaiting( string_view text )
     {
         fixed_string<kMaxLength> line;
-        return _ring.tryPushWithoutWaiting( line.assignTruncated( text ) );
+        return _ring.tryPush( line.assignTruncated( text ) );
     }
 
     uint32 CrashBreadcrumbRing::writeText( utf8* pOutText, uint32 capacity ) const
@@ -199,7 +199,7 @@ namespace sw
         }
         ScopedLock<SpinLock> lock{ _reportFolderWriterLock };
         // 쓰기는 잠금 안에서 하나뿐이라 겹칠 일이 없다.
-        const bool bWritten = _reportFolder.tryWriteWithoutWaiting( folder );
+        const bool bWritten = _reportFolder.tryWrite( folder );
         SW_ASSERT( bWritten );
     }
 

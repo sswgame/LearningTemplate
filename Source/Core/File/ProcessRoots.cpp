@@ -30,7 +30,7 @@ namespace sw
 
 #if defined( SW_PLATFORM_ANDROID )
             /** @brief Android 의 바이너리 폴더입니다 - 기동이 넘긴 앱 전용 폴더(`kAndroidAppFolderVariable`). 실행 파일(`/proc/self/exe`)은 시스템의 app_process 라 쓸 수 없다. */
-            static AbsolutePath findBinaryFolder()
+            static AbsolutePath getBinaryFolder()
             {
                 string appFolder;
                 if ( Process::tryReadEnvironmentNonEmpty( kAndroidAppFolderVariable, appFolder ) == false )
@@ -42,13 +42,13 @@ namespace sw
              * @brief 바이너리 폴더(`Bin`)입니다 - 실행 파일의 폴더. 모든 실행 파일이 `Bin` 에 있다 — GameFramework · 키트를 쓰는 실행 파일도 그 DLL 을 직접 링크하지 않고
              *        엔진 기동 뒤에 모듈로 올린다(키트 DLL 사본을 옆에 둔 `ToolBin` · `TestBin` 은 없앴다, `Programs/OnlineLoadBot/LoadBotModuleEntry.h`).
              */
-            static AbsolutePath findBinaryFolder() { return FileUtil::getExecutablePath().getParent(); }
+            static AbsolutePath getBinaryFolder() { return FileUtil::getExecutablePath().getParent(); }
 #else
     #error "Unsupported platform"
 #endif
 
             /** @brief 실행 뿌리입니다. 부모가 준 폴더(`kRunRootVariable`)이고, 없으면 이 실행만의 이름(`<pid>-<시작 ns>`, Windows 가 pid 를 다시 써도 겹치지 않는다)이다. */
-            static AbsolutePath findRunRoot( const AbsolutePath& runParent, bool& bOutFromParent )
+            static AbsolutePath resolveRunRoot( const AbsolutePath& runParent, bool& bOutFromParent )
             {
                 string run;
                 bOutFromParent = Process::tryReadEnvironmentNonEmpty( kRunRootVariable, run );
@@ -76,7 +76,7 @@ namespace sw
 
             static ProcessRoots make()
             {
-                const AbsolutePath binary      = findBinaryFolder();
+                const AbsolutePath binary      = getBinaryFolder();
                 AbsolutePath       project     = s_pToolSourceRoot != nullptr ? requireSourceTree( s_pToolSourceRoot )
                                                                               : ProcessRoots::findSourceTreeRoot( binary, config::kBuildBinaryFolder, config::kBuildSourceRoot );
                 const bool         bSourceTree = project.empty() == false;
@@ -101,7 +101,7 @@ namespace sw
                 const AbsolutePath sharedBase     = bSourceTree ? project.join( config::kDirBuild ) : installedData;
                 bool               bRunFromParent = false;
                 // 배포본의 무인 실행도 실행 뿌리를 쓴다. 사용자 데이터 폴더에는 개발 산출물 폴더(`Automation`)를 만들지 않고 지워도 되는 `Cache` 아래에 둔다.
-                const AbsolutePath run = findRunRoot( bSourceTree ? output.join( config::kDirAutomation ) : sharedBase.join( config::kDirCacheName ), bRunFromParent );
+                const AbsolutePath run = resolveRunRoot( bSourceTree ? output.join( config::kDirAutomation ) : sharedBase.join( config::kDirCacheName ), bRunFromParent );
                 ProcessRoots       roots{
                     binary,
                     project,

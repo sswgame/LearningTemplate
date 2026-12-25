@@ -77,12 +77,12 @@ namespace sw
 
     int32 TradeClient::pollReplies( vector<TradeClientReply>& outListReply )
     {
-        return static_cast<int32>( _replyBuffer.moveAllTo( outListReply ) );
+        return static_cast<int32>( _replyBuffer.takeAll( outListReply ) );
     }
 
     int32 TradeClient::pollUpdates( vector<TradeClientUpdate>& outListUpdate )
     {
-        return static_cast<int32>( _updateBuffer.moveAllTo( outListUpdate ) );
+        return static_cast<int32>( _updateBuffer.takeAll( outListUpdate ) );
     }
 
     void TradeClient::onPush( TradeMethod::Invited, const TradeNotification& body )
@@ -158,7 +158,7 @@ namespace sw
             _snapshot = snapshot;
     }
 
-    TradeServiceResult TradeClient::makeLegs( const Inventory& inventory, const vector<int32>& listSlot, AssetIDFromItem pAssetIDFromItem, vector<LedgerAssetAmount>& outListLeg )
+    TradeServiceResult TradeClient::makeLegs( const Inventory& inventory, const vector<int32>& listSlot, ItemAssetIDResolver pAssetIDFromItem, vector<LedgerAssetAmount>& outListLeg )
     {
         outListLeg.clear();
         const bool bDuplicateSlot = VectorUtil::findDuplicate( listSlot ) != nullptr;
@@ -194,5 +194,5 @@ namespace sw
         return static_cast<int32>( outListLeg.size() ) > TradeConstant::kMaxLegsPerSide ? TradeServiceResult{ TradeResult::TooManyLegs } : TradeServiceResult{ TradeResult::Ok };
     }
 
-    SW_REGISTER_ONLINE_CLIENT( TradeClient );
+    SW_GAME_REGISTER_ONLINE_CLIENT( TradeClient );
 } // namespace sw

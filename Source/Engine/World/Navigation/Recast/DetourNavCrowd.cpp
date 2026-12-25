@@ -201,7 +201,7 @@ namespace sw
             entryIO.value( corner._flags );
             entryIO.value( corner._poly );
         } );
-        if ( io.check( _listCorner.size() <= static_cast<size_t>( DT_CROWDAGENT_MAX_CORNERS ) ) == false )
+        if ( io.validate( _listCorner.size() <= static_cast<size_t>( DT_CROWDAGENT_MAX_CORNERS ) ) == false )
             return;
         // 경로 줄을 기다리는 상태(`WAITING_FOR_PATH`)는 그대로 싣는다. 줄의 탐색 진행은 실을 수 없어, 뜨는 쪽과 읽는 쪽 모두 다음 갱신이 빈 줄에서 다시 세운다(`restartPathSearches`).
         io.value( _targetState );
@@ -212,7 +212,7 @@ namespace sw
         io.value( _pathPosition );
         io.value( _pathTarget );
         io.list( _listPath );
-        if ( io.check( _listPath.empty() == false && _listPath.size() < DetourNavCrowdInternal::kPathCapacity ) == false )
+        if ( io.validate( _listPath.empty() == false && _listPath.size() < DetourNavCrowdInternal::kPathCapacity ) == false )
             return;
         io.value( _boundaryCenter );
         io.value( _boundaryPoly );
@@ -227,7 +227,7 @@ namespace sw
         io.flag( _bFailed );
         io.value( _target );
         _link.serializeState( io );
-        io.check( _state <= DT_CROWDAGENT_STATE_OFFMESH && _targetState <= DT_CROWDAGENT_TARGET_VELOCITY );
+        io.validate( _state <= DT_CROWDAGENT_STATE_OFFMESH && _targetState <= DT_CROWDAGENT_TARGET_VELOCITY );
         io.end();
     }
 
@@ -597,7 +597,7 @@ namespace sw
         inoutTraversal._end      = bForward ? second : first;
     }
 
-    bool DetourNavCrowd::findAgentState( NavCrowdAgentID agentID, NavCrowdAgentState& outState ) const
+    bool DetourNavCrowd::tryGetAgentState( NavCrowdAgentID agentID, NavCrowdAgentState& outState ) const
     {
         outState = NavCrowdAgentState{};
         if ( isActiveAgent( agentID ) == false )
@@ -718,7 +718,7 @@ namespace sw
         state._target         = _listTarget[slot];
         state._link           = _listLink[slot];
         Archive arch;
-        arch.writeFormatHead( Internal::kAgentStateFormat );
+        arch.writeFormatHeader( Internal::kAgentStateFormat );
         state.writeState( arch );
         if ( arch.isOk() == false )
         {
@@ -736,7 +736,7 @@ namespace sw
             return false;
         // 끝까지 읽고 참조를 모두 확인한 뒤에만 에이전트에 쓴다.
         Archive arch( bytes.data(), bytes.size() );
-        if ( arch.validateFormatHead( Internal::kAgentStateFormat ).has_value() == false )
+        if ( arch.validateFormatHeader( Internal::kAgentStateFormat ).has_value() == false )
             return false;
         AgentState state;
         if ( state.readState( arch ) == false )

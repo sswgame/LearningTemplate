@@ -72,7 +72,7 @@ SW_TEST_CASE( AssetGUIDTest, RejectsOtherSpellingsAndTheZeroValue )
 }
 
 /**
- * @brief [AssetGUIDTest] 와이어의 두 반쪽에서 같은 정체성으로 돌아오고, 모두 0 인 값은 받지 않는다(합성 대조 메시지 `GameAssetDigestBody`)
+ * @brief [AssetGUIDTest] 와이어의 두 반쪽에서 같은 정체성으로 돌아오고, 모두 0 인 값은 받지 않는다(합성 대조 메시지 `NetAssetDigestBody`)
  */
 SW_TEST_CASE( AssetGUIDTest, WireHalvesRoundTripAndRejectTheZeroValue )
 {

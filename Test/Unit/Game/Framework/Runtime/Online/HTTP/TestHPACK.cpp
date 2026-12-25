@@ -99,12 +99,12 @@ SW_TEST_CASE( HPACKTest, EncoderRoundTrips )
     SW_REQUIRE_TRUE( sw::HPACKEncoder::encode( listHeader, block ) );
 
     sw::HPACKDecoder           decoder;
-    sw::vector<sw::HTTPHeader> decoded;
-    SW_REQUIRE_TRUE( decoder.decode( block.data(), block.size(), decoded ) );
-    SW_REQUIRE_EQUAL( listHeader.size(), decoded.size() );
+    sw::vector<sw::HTTPHeader> listDecoded;
+    SW_REQUIRE_TRUE( decoder.decode( block.data(), block.size(), listDecoded ) );
+    SW_REQUIRE_EQUAL( listHeader.size(), listDecoded.size() );
     for ( size_t index = 0; index < listHeader.size(); ++index )
     {
-        expectHeader( decoded, index, listHeader[index]._name, listHeader[index]._value );
+        expectHeader( listDecoded, index, listHeader[index]._name, listHeader[index]._value );
     }
 
     sw::SecretBuffer refused;
@@ -131,10 +131,10 @@ SW_TEST_CASE( HPACKTest, CredentialHeadersAreNeverIndexed )
         const uint8 expectedFlags = name == "x-trace" ? 0x00 : 0x10;
         SW_EXPECT_EQUAL( expectedFlags, static_cast<uint8>( block.data()[0] & 0xF0u ) );
         sw::HPACKDecoder           decoder;
-        sw::vector<sw::HTTPHeader> decoded;
-        SW_REQUIRE_TRUE( decoder.decode( block.data(), block.size(), decoded ).has_value() );
-        SW_REQUIRE_EQUAL( size_t( 1 ), decoded.size() );
-        expectHeader( decoded, 0, name, "test-value" );
+        sw::vector<sw::HTTPHeader> listDecoded;
+        SW_REQUIRE_TRUE( decoder.decode( block.data(), block.size(), listDecoded ).has_value() );
+        SW_REQUIRE_EQUAL( size_t( 1 ), listDecoded.size() );
+        expectHeader( listDecoded, 0, name, "test-value" );
         SW_EXPECT_EQUAL( size_t( 0 ), HPACKDecoderTestAccess::getDynamicTableCount( decoder ) );
     }
 }

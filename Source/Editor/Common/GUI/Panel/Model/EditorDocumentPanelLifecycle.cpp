@@ -72,7 +72,7 @@ namespace sw::editor
         EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>(); // 작업 공간 없는 패널 테스트는 옮김도 없다
         if ( pWorkspace != nullptr )
         {
-            _assetsMovedSubscription = pWorkspace->onAssetsMoved().add(
+            _assetsMovedSubscription = pWorkspace->getAssetsMovedDelegate().add(
                 SW_DELEGATE_LAMBDA( EditorAssetsMovedDelegate, [this]( const EditorAssetMoveEvent& event )
             {
                 for ( const EditorAssetIDMove& move : event._listMove )
@@ -298,7 +298,7 @@ namespace sw::editor
         if ( _pTextHistory->isHolding() || EditorWidgets::getEditInteraction() == EditInteraction::Continuous )
             return DocumentAutosaveResult::Deferred; // 끄는 중간 상태를 사본으로 두지 않는다 — 다음 프레임에 다시 묻는다
         string       text     = captureDocumentText();
-        const uint64 textHash = text.empty() ? 0u : ContentHash::computeBytes( reinterpret_cast<const uint8*>( text.data() ), text.size() );
+        const uint64 textHash = text.empty() ? 0u : ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( text.data() ), text.size() );
         if ( textHash == 0 || textHash == _lastCopyTextHash )
             return DocumentAutosaveResult::Nothing; // 문서 글이 없는 패널이거나 디스크의 사본과 같다
         EditorDocumentAutosaveEntry entry{};

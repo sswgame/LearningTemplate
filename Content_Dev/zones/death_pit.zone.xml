@@ -4,7 +4,7 @@
 -->
 <ZoneProfile>
 	<_listModule>
-		<ZoneModuleDef _name="fall" _kind="Action">
+		<ZoneBehaviorDef _name="fall" _kind="Action">
 			<_listParam>
 				<ZoneParamDef _name="on" _value="Enter" />
 			</_listParam>
@@ -12,6 +12,6 @@
 				<ZoneCaseDef _name="key" _condition="tag(Item.Key)" _do="object.teleport(to=KeyHome)" />
 				<ZoneCaseDef _name="fall" _condition="" _do="health.kill(ignoreInvulnerable=true)" />
 			</_listCase>
-		</ZoneModuleDef>
+		</ZoneBehaviorDef>
 	</_listModule>
 </ZoneProfile>

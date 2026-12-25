@@ -98,7 +98,7 @@ namespace sw
          * @details 카운터는 스레드 입력 큐마다 하나라 다른 코드(미들웨어 · 셸 확장)도 움직인다. 한 번 불러서는 문턱을 못 넘을 수 있어
          *          넘을 때까지 부른다(언리얼 `FWindowsCursor::Show` 와 같다). 부를 때마다 카운터가 하나씩 움직이므로 반복은 끝난다.
          */
-        static int32 setDisplayed( bool bVisible )
+        static int32 setCursorVisible( bool bVisible )
         {
             int32 count = 0;
             if ( bVisible )

@@ -151,7 +151,7 @@ namespace sw
 
     /** @brief 마지막 내비게이션 쓰기 뒤 바깥이 에이전트를 옮긴 것을 다음 갱신이 어떻게 받는가입니다. */
     ENUM()
-    enum class NavOutsideMove : uint8
+    enum class NavExternalMove : uint8
     {
         None = 0, ///< 옮기지 않았다
         Push,     ///< 밀림(넉백 · 컨베이어 · 움직이는 부모, 컨트롤러 · 폰 이동) — 통로를 두고 자리만 받는다

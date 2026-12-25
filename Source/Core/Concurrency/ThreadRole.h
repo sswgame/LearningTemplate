@@ -59,9 +59,9 @@ namespace sw
      * @class ThreadRole
      * @brief 스레드 역할("이 목록은 스텝 스레드만 만진다")을 분석이 보는 능력으로 적는 가짜 잠금입니다. 잠그지 않는다.
      * @details 역할 아래 멤버는 `SW_GUARDED_BY( _role )`, 그 역할에서만 부르는 함수는 `SW_REQUIRES_LOCK( _role )` 이고, 역할이 시작되는 진입점이
-     *          `assumeHeld()` 를 부른다 — 역할 밖 스레드에서 만지는 코드가 컴파일 경고가 된다. 크로미움 `SequenceChecker`(`GUARDED_BY_CONTEXT` + DCHECK)와 같은 자리다.
+     *          `assertHeld()` 를 부른다 — 역할 밖 스레드에서 만지는 코드가 컴파일 경고가 된다. 크로미움 `SequenceChecker`(`GUARDED_BY_CONTEXT` + DCHECK)와 같은 자리다.
      *          Debug 는 실제 스레드를 확인한다. 소유 스레드는 시작 지점이 `attachToCurrentThread` 로 정하고(스레드를 다시 세우면 다시 정한다),
-     *          정하지 않은 역할은 확인하지 않는다(처음 부른 스레드를 소유자로 삼으면 합법적인 넘김이 거짓 단언이 된다). 정한 뒤 다른 스레드의 `assumeHeld` 는 단언이다.
+     *          정하지 않은 역할은 확인하지 않는다(처음 부른 스레드를 소유자로 삼으면 합법적인 넘김이 거짓 단언이 된다). 정한 뒤 다른 스레드의 `assertHeld` 는 단언이다.
      *          소유 스레드가 끝나면 `detach` 로 놓는다. 배포(Shipping)에서는 멤버도 비용도 없다.
      *          소유 스레드가 합류를 기다리는 동안 대신 도는 작업(병렬 기록 태스크)은 `assumeHeldByJoinedTask` 로 적는다 — 스레드 id 가 달라 확인하지 않는다.
      */
@@ -79,7 +79,7 @@ namespace sw
 #endif
         }
 
-        /** @brief 소유자를 놓습니다(소유 스레드가 끝날 때). 다음 `assumeHeld` 를 부른 스레드가 소유자가 됩니다. */
+        /** @brief 소유자를 놓습니다(소유 스레드가 끝날 때). 다음 `assertHeld` 를 부른 스레드가 소유자가 됩니다. */
         void detach()
         {
 #if defined( SW_DO_CHECKS )
@@ -92,7 +92,7 @@ namespace sw
          * @details 소유자를 정하지 않은 역할(`attachToThread` 를 거치지 않은)은 확인하지 않는다 — 처음 부른 스레드를 소유자로 삼으면 비동기 로드 · 장치 스레드 시작처럼
          *          합법적으로 일을 넘기는 경로가 거짓 단언을 낸다. 소유 스레드를 아는 자리가 정할 때만 확인한다.
          */
-        void assumeHeld() const SW_ASSERT_CAPABILITY_LOCK( this )
+        void assertHeld() const SW_ASSERT_CAPABILITY_LOCK( this )
         {
 #if defined( SW_DO_CHECKS )
             const std::thread::id owner = _owner.load( std::memory_order_acquire );

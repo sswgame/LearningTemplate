@@ -90,7 +90,7 @@ namespace sw
         PROPERTY( Transient )
         vector<const VoxelChunk*> _listResidentChunk; ///< 이번 프레임 그릴 범위의 올라온 청크(없으면 nullptr, 칸은 z 행 × 한 변 + x). 다시 메싱 차례가 월드를 다시 찾지 않는다(용량 재사용)
         PROPERTY( Transient )
-        VoxelAtlasGridGate _atlasGate; ///< 블록 머티리얼 아틀라스 칸 검사(월드당 한 번). 카탈로그가 정본이다
+        VoxelAtlasGridValidation _atlasGate; ///< 블록 머티리얼 아틀라스 칸 검사(월드당 한 번). 카탈로그가 정본이다
         PROPERTY( Transient )
         uint8                  _bPrefabInvalid : 1; ///< 청크 프리팹이 틀렸다고 이미 알렸다
         [[maybe_unused]] uint8 _reserved       : 7;
@@ -201,7 +201,7 @@ namespace sw
 
     void VoxelWorldViewComponent::updateMobViews( GameObjectManager& manager, const VoxelGameModeComponent& director )
     {
-        const VoxelMobGroup&    mobs    = director.getMobs();
+        const VoxelMobManager&  mobs    = director.getMobs();
         const vector<VoxelMob>& listMob = mobs.getMobs();
         _mobViews.beginCollect();
         for ( size_t index = 0; index < listMob.size(); ++index )

@@ -4,14 +4,14 @@
 
 namespace sw
 {
-    ShaderCompileClaims::Scope::Scope( ShaderCompileClaims& claims, uint64 textKey )
+    ShaderCompileClaims::ScopedShaderCompileClaim::ScopedShaderCompileClaim( ShaderCompileClaims& claims, uint64 textKey )
         : _claims{ claims }
         , _textKey{ textKey }
     {
         _claims.acquire( _textKey );
     }
 
-    ShaderCompileClaims::Scope::~Scope()
+    ShaderCompileClaims::ScopedShaderCompileClaim::~ScopedShaderCompileClaim()
     {
         _claims.release( _textKey );
     }

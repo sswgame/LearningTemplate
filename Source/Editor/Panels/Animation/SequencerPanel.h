@@ -41,7 +41,7 @@ namespace sw::editor
     class SequencerPanel : public EditorDocumentPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "sequencer";
 
         /** @brief 기본 클립 시퀀스로 시작합니다. */
@@ -109,7 +109,7 @@ namespace sw::editor
 
         // 카메라 컷 차선
         /** @brief 카메라 컷만 모은 차선(컷 구간 · 카메라 이름 · 지금 프레임)과 컷 더하기 단추를 그립니다. 컷을 누르면 그 항목을 고른다. */
-        void drawCutLane();
+        void drawCameraCutTrack();
         /** @brief 쇼트 도구(지금 프레임에서 나누기 · 고른 컷 지우기 · 고른 컷의 카메라를 고른 바인딩으로)와 쇼트 목록(번호 · 카메라 · 구간 · 길이)을 그립니다. */
         void drawShotTools();
 
@@ -150,7 +150,7 @@ namespace sw::editor
         void addKeyTrack( SequenceTrackKind kind );
 
         /** @brief 컷 차선 한 행의 트랙 자료입니다(컷 구간 · 카메라 이름). 누르면 그 프레임을 덮는 컷을 고른다. */
-        struct CutLaneTracks;
+        struct CameraCutTracks;
         /** @brief 키 트랙 행의 트랙 자료입니다. 키를 누르면 고르고(Ctrl 은 더하기 · 빼기) 끌면 옮기며, 빈 곳을 누르면 그 트랙을 고르고 그 프레임으로 갑니다. */
         struct KeyTracks;
         /** @brief 구간 항목 행의 트랙 자료입니다(항목마다 한 행 · 구간 하나). 누르면 그 항목을 고르고, 구간을 끌면 옮기거나 길이를 바꾼다(언리얼 Sequencer 섹션). */

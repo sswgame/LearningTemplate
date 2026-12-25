@@ -2,7 +2,7 @@
  * @file ShaderBindingSlots.h
  * @brief 셰이더 바인딩 계약의 C++ 쪽입니다. `Content/engine/shaders/shared/binding/binding_slots.hlsli` 를 그대로 include 합니다.
  * @details 번호는 이 파일에 없다. HLSL 과 C++ 가 같은 파일을 읽으므로 "수동 동기" 가 없다.
- *          백엔드 4개는 여기 constexpr 로만 바인딩 위치를 정하고, ShaderBindingValidatorIssue 가 쿠킹된 바이너리의
+ *          백엔드 4개는 여기 constexpr 로만 바인딩 위치를 정하고, ShaderBindingValidator 가 쿠킹된 바이너리의
  *          리플렉션을 이 값과 대조한다(런타임 로드 시와 테스트).
  *
  *          모델은 언리얼 GPUScene 방식이다. 셰이더 선언은 네 백엔드에서 같고(register b#/t#/u#), 드로우별 데이터는
@@ -55,13 +55,13 @@ namespace sw
         AutoExposure,         ///< 자동 노출의 이번 EV(1x1 R32) — 톤맵하는 패스에만(post_grade.hlsli). 없으면 EV 0
         Velocity,             ///< 화면 속도(SceneVelocity, R16G16 실수) — TAA · 모션 블러가 선언했을 때만
         Distortion,           ///< 화면 왜곡 오프셋(SceneDistortion, R16G16 실수) — 왜곡 적용 패스가 선언했을 때만
-        ColorGradingLUT,      ///< 컬러 그레이딩 LUT(가로 N² × 세로 N 띠, PostProcessValues::_colorGradingLUT) — 톤맵하는 패스에, 읽힌 LUT 가 있는 뷰만
-        BloomDirtMask,        ///< 블룸 먼지 마스크(PostProcessValues::_bloomDirtMask) — 블룸을 더하는 패스에, 읽힌 마스크가 있는 뷰만
+        ColorGradingLUT,      ///< 컬러 그레이딩 LUT(가로 N² × 세로 N 띠, PostProcessSettings::_colorGradingLUT) — 톤맵하는 패스에, 읽힌 LUT 가 있는 뷰만
+        BloomDirtMask,        ///< 블룸 먼지 마스크(PostProcessSettings::_bloomDirtMask) — 블룸을 더하는 패스에, 읽힌 마스크가 있는 뷰만
         ContactShadow,        ///< 접촉 그림자 마스크(ContactShadow 패스 출력, 채널 넷 = 빛 넷) — 조명 · 포워드 불투명이 선언했을 때만. 없으면 1(가림 없음)
         GBufferCustomData,    ///< G버퍼 사용자 칸(셰이딩 모델 번호마다의 값) — 디퍼드 조명(PassTexture::sampleGbufferCustomData)
         SurfaceDeform,        ///< 표면 변형 층의 높이 텍스처(SurfaceDeformSubsystem, 창은 g_SurfaceDeformParams) — 씬 지오메트리 패스에, 찍은 적이 있는 씬만. 정점 단계가 읽는다
         LocalShadowMap,       ///< 점광 · 스폿 그림자 아틀라스(방향광 ShadowMap 과 다른 텍스처 — 감사 RN-4). 그림자 캐시 복원 드로우 동안은 캐시 층
-        ColorGradingLUTBlend, ///< 겹친 볼륨이 섞는 둘째 컬러 그레이딩 LUT(PostProcessValues::_colorGradingLUTBlend) — 톤맵하는 패스에, 두 LUT 가 다 읽힌 뷰만
+        ColorGradingLUTBlend, ///< 겹친 볼륨이 섞는 둘째 컬러 그레이딩 LUT(PostProcessSettings::_colorGradingLUTBlend) — 톤맵하는 패스에, 두 LUT 가 다 읽힌 뷰만
         VelocityNeighborMax,  ///< 모션 블러 이웃 최대 속도(MotionBlurNeighborMax 출력, 16² 픽셀 타일) — 모션 블러가 선언했을 때만
         DBufferA,             ///< DBuffer 데칼 색(rgb 덮인 색, a 남은 비율, Decal 패스 출력). 베이스 패스(G버퍼 · 포워드 불투명)가 선언했고 이번 뷰에 데칼이 있을 때만
         DBufferB,             ///< DBuffer 데칼 노멀(rgb 덮인 월드 노멀 × 0.5 + 0.5, a 남은 비율)
@@ -176,7 +176,7 @@ namespace sw
      * @brief 엔진이 채우는 상수 버퍼 필드입니다(binding.hlsli 1 절의 FrameCB · ViewCB · PassCB). 이름(`g_<열거자>`)과 드는 버퍼는
      *        `shaderslot::kEngineConstants` 의 한 줄이 든다(`EngineConstantInfo::getBuffer` 가 읽는다).
      * @details 이름 문자열을 곳곳에 적으면 셰이더 필드와 어긋나도 값이 조용히 빠진다(바인더가 모르는 이름은 건너뛴다). 그래서 열거자로만 고르고,
-     *          쿠킹의 계약 검사가 PassCB 를 읽는 셰이더마다 표의 이름이 모두 필드로 있는지와 필드마다 표에 있는지를 본다(ShaderBindingValidatorIssue). 번호가 붙은 필드(캐스케이드 ·
+     *          쿠킹의 계약 검사가 PassCB 를 읽는 셰이더마다 표의 이름이 모두 필드로 있는지와 필드마다 표에 있는지를 본다(ShaderBindingValidator). 번호가 붙은 필드(캐스케이드 ·
      *          그레이딩)는 열거자가 이어져 있어 첫 열거자와 서수로 고르고, 묶음 크기는 `EngineConstantInfo::getRunLength` 로 맞춘다. `g_<역할>Index` 는 엔진 텍스처 표에서 나와 여기 없다.
      */
     ENUM()
@@ -238,8 +238,8 @@ namespace sw
         ShadowCascade3,
         ShadowFilter,        ///< 그림자 필터: x 품질(0 PCF 3x3, 1 PCSS), y 방향광 반그림자 배율, z · w 커널 반지름 상한 · 하한(텍셀). `ShadowFilter::makeShaderParams`
         ContactShadowLights, ///< 접촉 그림자 채널 넷의 빛 원소 번호(-1 = 빈 채널). `FrameShadowData::_contactShadowLights`, contact_shadow.hlsl
-        BloomParams,         ///< 블룸 문턱(x) · 세기(y) · 무릎(z) · 피라미드 업 단계의 산란(w). `PostProcessValues`, post_bloom.hlsli
-        CameraGrade,         ///< 카메라별 색 보정: x 노출 배율(2^EV), y 채도, z 대비, w 비네트 세기. `PostProcessValues`, post_grade.hlsli
+        BloomParams,         ///< 블룸 문턱(x) · 세기(y) · 무릎(z) · 피라미드 업 단계의 산란(w). `PostProcessSettings`, post_bloom.hlsli
+        CameraGrade,         ///< 카메라별 색 보정: x 노출 배율(2^EV), y 채도, z 대비, w 비네트 세기. `PostProcessSettings`, post_grade.hlsli
         CameraFrame,         ///< 카메라별 화면 틀: x 레터박스로 남길 가로/세로 비율(0 = 없음), y 지금 뷰의 가로/세로 비율, z 색각 보정 방식(화면 출력 뷰만). post_grade.hlsli
         DisplayOutput,       ///< 화면 출력: x 톤 곡선 어깨(SDR 1, HDR 출력은 `FrameDisplayEncode::getToneShoulder`), y 톤 곡선 번호(`ToneCurve`), z 렌더 텍스처 뷰면 1, w 보기 모드가 고른 화면 버퍼(`RenderViewScreenBuffer`). display_encode.hlsli
         CameraLens,          ///< 카메라별 피사계 심도: x 초점 거리(m), y 착란원 반지름 배율(px), z 반지름 상한(px), w 켬(1) · 끔(0). depth_of_field.hlsl
@@ -284,7 +284,7 @@ namespace sw
         SwShadowTileCount,            ///< 그림자 타일 표(g_SwShadowTiles)의 원소 수. 머티리얼 데이터 원소 수는 드로우 그룹마다 달라 루트 상수(binding.hlsli g_SwMaterialCount)에 있다
         SwMorphVertexCount,           ///< 변형 정점 풀(g_SwMorphVertices)의 원소 수
         SwSkinResultOffsetCount,      ///< 스킨 칸 → 결과 시작 표(g_SwSkinResultOffsets)의 칸 수
-        SwSkinResultShift,            ///< 스킨 결과의 이번 벌 이동(정점, `GPUMeshMorphPool::getSkinCurrentShift`)
+        SwSkinResultShift,            ///< 스킨 결과의 이번 벌 이동(정점, `GPUDeformPool::getSkinCurrentShift`)
         SwSkinPreviousShift,          ///< 지난 프레임 스킨 결과가 든 벌의 이동(정점, 없으면 무효)
         SwPreviousInstanceWorldCount, ///< 지난 월드 행렬 버퍼(g_SwPrevInstanceWorlds)의 원소 수
         SwBatchCount,                 ///< 씬 배치 표(g_SwBatches)의 원소 수
@@ -308,7 +308,7 @@ namespace sw
         /** @brief 이어진 열거자 [@p first, @p last] 의 수입니다. 번호가 붙은 필드 묶음의 크기를 static_assert 로 맞출 때 쓴다. */
         [[nodiscard]] static constexpr uint32 getRunLength( EngineConstant first, EngineConstant last ) { return static_cast<uint32>( last ) - static_cast<uint32>( first ) + 1u; }
         /**
-         * @brief 칸이 드는 엔진 상수 버퍼입니다. binding.hlsli 의 선언 자리와 같아야 한다(굽기 검사 ShaderBindingValidatorIssue 가 대조한다).
+         * @brief 칸이 드는 엔진 상수 버퍼입니다. binding.hlsli 의 선언 자리와 같아야 한다(굽기 검사 ShaderBindingValidator 가 대조한다).
          * @details 값을 쓰는 때로 고른다. 프레임 시드(`FrameRenderer::updateEngineConstants`)만 쓰면 Frame, 뷰 시드(`FrameRecorder::applyView*`)만 쓰면 View 이고,
          *          패스 기록 중에 고쳐 쓰는 칸(플래그 · 원본 텍셀 · 볼륨 안개 · 볼륨 구름 · 기록 표본 · 확장 패스가 빌리는 외곽선 색)은 Pass 다.
          *          View · Frame 버퍼는 뷰 · 프레임마다 한 번만 올라가므로 패스가 쓴 값은 반영되지 않는다(개발 구성의 바인더가 바이트를 견줘 알린다).
@@ -378,7 +378,7 @@ namespace sw
         inline constexpr uint32 kRootConstantBytes = kRootConstantDwords * static_cast<uint32>( sizeof( uint32 ) );
         /// @brief Vulkan `maxPushConstantsSize` 명세 최솟값(= Android Baseline 2022)입니다.
         inline constexpr uint32 kMinPushConstantBytes = 128;
-        // 이 안이면 모든 장치가 받는다. 넘기면 장치 고르기(`VulkanPhysicalDeviceProbe::findMissingRequirement`)가 장치를 건너뛰기 시작한다.
+        // 이 안이면 모든 장치가 받는다. 넘기면 장치 고르기(`VulkanPhysicalDeviceCapabilities::findMissingRequirement`)가 장치를 건너뛰기 시작한다.
         static_assert( kRootConstantBytes <= kMinPushConstantBytes, "루트 상수 블록이 Vulkan maxPushConstantsSize 명세 최솟값(128 B)을 넘는다" );
         /// @brief DX11 과 GL 이 루트 상수를 담는 상수 버퍼 슬롯입니다(b#, space0). setComputeRootConstants 가 여기에 바인딩합니다.
         inline constexpr uint32 kRootConstantEmulationSlot = SW_SLOT_ROOT_CB_EMUL;
@@ -719,7 +719,7 @@ namespace sw
              * @details 데스크톱 드라이버(NVIDIA · AMD)와 Mesa(d3d12 · llvmpipe) 모두 단계당 32 다. 계약 전체(kFragmentTextureUnitCount)는 이보다 커서
              *          셰이더 하나가 모든 칸을 함께 선언하면 Mesa 의 SPIR-V 링크가 "Too many fragment shader texture samplers" 로 진다 — 장치 검사를 계약 전체로
              *          올리면 32 인 모든 드라이버에서 GL 이 꺼지므로, 장치는 이 예산으로 검사하고 셰이더가 예산 안에 머문다.
-             *          값은 Config/Build/CookContract.json 의 OpenGL stage_texture_unit_limit 하나다 — 쿠킹의 계약 검사(ShaderBindingValidatorIssue)가 같은 값으로
+             *          값은 Config/Build/CookContract.json 의 OpenGL stage_texture_unit_limit 하나다 — 쿠킹의 계약 검사(ShaderBindingValidator)가 같은 값으로
              *          예산을 넘는 바이너리를 오류로 멈춰, Windows(NVIDIA 는 넘겨도 링크한다)에서 쿠킹할 때 드러난다.
              */
 #if !defined( SW_STAGE_TEXTURE_UNIT_LIMIT_OpenGL )
@@ -772,7 +772,7 @@ namespace sw
              * @brief 셰이더 단계 하나가 선언해도 되는 샘플 텍스처 수 — 장치가 어댑터에 요구하는 maxSampledTexturesPerShaderStage 의 하한입니다.
              * @details 값은 Config/Build/CookContract.json 의 WebGPU stage_texture_unit_limit 하나다(WebGPU 명세의 기본 한도 16 — 모든 어댑터가 준다).
              *          칸 에뮬 전체(머티리얼 16 + 엔진 32)는 이보다 커서 셰이더가 쓰는 칸만 남는 것이 전제다 — 쿠킹의 계약 검사가 넘는 바이너리를
-             *          오류로 멈추고(ShaderBindingValidatorIssue), 장치 생성이 한도가 이보다 작은 어댑터를 거절한다(WebGPURHIDevice). GL 의 kFragmentTextureUnitBudget 과 같은 모양이다.
+             *          오류로 멈추고(ShaderBindingValidator), 장치 생성이 한도가 이보다 작은 어댑터를 거절한다(WebGPURHIDevice). GL 의 kFragmentTextureUnitBudget 과 같은 모양이다.
              */
 #if !defined( SW_STAGE_TEXTURE_UNIT_LIMIT_WebGPU )
     #error "Config/Build/CookContract.json: the WebGPU row needs stage_texture_unit_limit (maxSampledTexturesPerShaderStage the cooked shaders fit in)"
@@ -812,9 +812,9 @@ namespace sw
             {EngineConstantBuffer::Frame, { cbname::kFrame, kFrameConstantBuffer }},
         } );
         /** @brief cbuffer 이름 @p name 이 엔진 상수 버퍼면 그 열거자를 @p outBuffer 에 담고 true 입니다(바인딩 계획 · 굽기 검사가 같은 대조를 쓴다). */
-        [[nodiscard]] inline bool findEngineConstantBuffer( string_view name, EngineConstantBuffer& outBuffer )
+        [[nodiscard]] inline bool tryGetEngineConstantBuffer( string_view name, EngineConstantBuffer& outBuffer )
         {
-            return tryFindEnumIf( [name]( EngineConstantBuffer buffer )
+            return tryGetEnumIf( [name]( EngineConstantBuffer buffer )
             { return name == string_view( kEngineConstantBuffers[buffer]._pName ); }, outBuffer );
         }
 
@@ -986,7 +986,7 @@ namespace sw
 
         /**
          * @brief 셰이더가 선언한 구조체 하나(구조 버퍼 원소는 버퍼 이름, 컴퓨트 상수 버퍼는 cbuffer 이름이 열쇠)와 C++ 형식의 바이트 수입니다. 줄은 `kGPUStructSizes` 에 둔다.
-         * @details 굽기의 계약 검사(ShaderBindingValidatorIssue)가 줄마다 리플렉션 크기를 대조하고, 표에 없는 원소 구조체 · 상수 버퍼가 DX 리플렉션에 나오면 그것도 위반이다.
+         * @details 굽기의 계약 검사(ShaderBindingValidator)가 줄마다 리플렉션 크기를 대조하고, 표에 없는 원소 구조체 · 상수 버퍼가 DX 리플렉션에 나오면 그것도 위반이다.
          *          새 구조체는 셰이더와 C++ 가 함께 컴파일하는 헤더(shader_shared.hlsli 뼈대, `sw::shadermath`)에 한 번 선언하고 줄의 바이트 수를 그 sizeof 로 채운다.
          *          그러면 구조체를 고칠 때 이 표를 손댈 일이 없고, 셰이더 쪽 실제 배치(16 바이트 칸 · std430)만 굽기 검사가 리플렉션으로 본다.
          *          언리얼 SHADER_PARAMETER_STRUCT 도 구조체를 한 곳(C++)에 적는다. 여기는 셰이더 글이 원본이라 C++ 가 같은 파일을 읽는다.
@@ -1192,13 +1192,13 @@ namespace sw
             [[nodiscard]] inline bool isRWTextureName( string_view name )
             {
                 ComputeRWTextureSlot found{};
-                return tryFindEnumIf( [name]( ComputeRWTextureSlot slot )
+                return tryGetEnumIf( [name]( ComputeRWTextureSlot slot )
                 { return name == string_view( kRWTextureNames[slot] ); }, found );
             }
 
             /**
              * @brief 엔진 텍스처 칸의 셰이더 선언 이름입니다(common.hlsli `SW_DECLARE_ENGINE_TEXTURE` 가 칸 번호로 짓는 `g_SwEngineTex<n>`). 역할 하나가 칸 하나라 역할로 고른다.
-             * @details 쿠킹의 계약 검사(ShaderBindingValidatorIssue)가 이 표로 예약 자리를 만들고, 그 자리를 표에 없는 이름이 차지하면 오류로 멈춘다(셰이더 쪽 이름이 바뀌면 거기서 걸린다).
+             * @details 쿠킹의 계약 검사(ShaderBindingValidator)가 이 표로 예약 자리를 만들고, 그 자리를 표에 없는 이름이 차지하면 오류로 멈춘다(셰이더 쪽 이름이 바뀌면 거기서 걸린다).
              */
             inline constexpr NumberedNameTable<EngineTextureRole> kEngineTextureSlotNames = NumberedNameTable<EngineTextureRole>::make( "g_SwEngineTex" );
 
@@ -1258,9 +1258,9 @@ namespace sw
         }
 
         /** @brief 리소스 선언 이름 @p declaredName 이 엔진 구조 버퍼면 그 열거자를 @p outBuffer 에 담고 true 입니다(바인딩 계획과 슬롯 찾기가 같은 대조를 쓴다). */
-        [[nodiscard]] inline bool tryFindEngineStructuredBuffer( string_view declaredName, EngineStructuredBuffer& outBuffer )
+        [[nodiscard]] inline bool tryGetEngineStructuredBuffer( string_view declaredName, EngineStructuredBuffer& outBuffer )
         {
-            return tryFindEnumIf( [declaredName]( EngineStructuredBuffer buffer )
+            return tryGetEnumIf( [declaredName]( EngineStructuredBuffer buffer )
             { return declaredName == string_view( kEngineStructuredBufferNames[buffer] ); }, outBuffer );
         }
 
@@ -1297,7 +1297,7 @@ namespace sw
         // 컴퓨트 쓰기 슬롯 지도: 셰이더 소유 u0..u3 | 메시지 링 u4 | RW 텍스처 u5..u7. 셋이 겹치지 않고 빈틈이 없어야 한다 — 메시지를 새 컴퓨트에 쓰려는 사람이 슬롯을 따로 잡을 필요가 없다는 근거다.
         static_assert( kGPUMessageUAV == kComputeShaderUAVSlotCount && kComputeUAVSlotCount == kComputeShaderUAVSlotCount + 1 && kGPUMessageUAV < kComputeUAVSlotCount,
                        "메시지 링 슬롯은 셰이더 소유 쓰기 슬롯 바로 뒤이고 쓰기 버퍼 슬롯 수의 마지막이어야 한다" );
-        // 셰이더마다 u4 를 침범하는지는 쿠킹 때 ShaderBindingValidatorIssue(validateMessageSlot)가 바이너리 리플렉션으로 본다.
+        // 셰이더마다 u4 를 침범하는지는 쿠킹 때 ShaderBindingValidator(validateMessageSlot)가 바이너리 리플렉션으로 본다.
         static_assert( kStaticSamplerArrayCount + 1 == kStaticSamplerCount && kSamplerShadowCmp == kStaticSamplerArrayCount,
                        "비교 샘플러는 샘플러 배열 바로 다음 번호(마지막)여야 한다" );
         static_assert( gl::kUAVBinding0 >= kSRVSlotCount && gl::kUAVBinding0 >= kComputeSRVSlotCount, "GL UAV SSBO 번호가 SRV 번호와 겹친다" );

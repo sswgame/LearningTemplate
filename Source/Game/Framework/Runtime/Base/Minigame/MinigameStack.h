@@ -18,13 +18,13 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/Minigame/MinigameDefinition.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameDef.h"
 
 #include <variant>
 
 namespace sw
 {
-    class SaveLock;
+    class SaveBlockList;
 
     /**
      * @brief 씬 전환으로 들어간 칸의 돌아올 자리입니다 — 들어갈 때의 활성 씬과 찍은 봉투.
@@ -36,7 +36,7 @@ namespace sw
         string        _scenePath;                ///< 다시 열 씬(에셋 id)
         vector<uint8> _snapshot;                 ///< 찍은 씬(`SerializePurpose::Snapshot`). 세이브에서 되살린 칸이면 비었다
         vector<uint8> _saveSnapshot;             ///< 찍은 씬(`SerializePurpose::SaveGame`). 저장을 막는 미니게임이면 비었다
-        uint8         _bServerWorld{ SW_FALSE }; ///< 서버의 월드에서 찍었다(`SceneNetLinkSubsystem::isServerWorld`) — 돌아온 씬도 서버의 것이다. 서버의 월드에서는 저장이 막혀 세이브에 실리지 않는다
+        uint8         _bServerWorld{ SW_FALSE }; ///< 서버의 월드에서 찍었다(`SceneNetContextSubsystem::isServerWorld`) — 돌아온 씬도 서버의 것이다. 서버의 월드에서는 저장이 막혀 세이브에 실리지 않는다
     };
 
     /** @brief 하위 레벨로 들어간 칸의 돌아올 자리입니다 — 얹은 씬과 하위 레벨 이름(나올 때 뺀다). */
@@ -62,15 +62,15 @@ namespace sw
         /** @brief 칸이 쥐는 저장 막기의 까닭입니다. */
         static constexpr const utf8* kSaveBlockReason = "minigame";
 
-        MinigameDefinition  _definition;   ///< 이 칸의 미니게임
+        MinigameDef         _definition;   ///< 이 칸의 미니게임
         MinigameReturnPoint _returnPoint;  ///< 이 미니게임을 덮기 전으로 돌아가는 길
         uint64              _matchID{ 0 }; ///< 매치형이면 배정받은 매치(`MinigameSubsystem::enterMatch`). 매치형이 아니면 0
         Subscription        _saveBlock{};  ///< 이 칸이 저장을 막는 동안 쥔다(`updateSaveBlock`) — 칸이 사라지면 풀린다
 
-        /** @brief 이 칸 안에서 저장할 수 있으면 true 입니다 — 정의가 허락하고(`MinigameDefinition::_bSaveAllowed`), 덮은 씬이 있으면 그 세이브 봉투를 찍어 두었다. */
+        /** @brief 이 칸 안에서 저장할 수 있으면 true 입니다 — 정의가 허락하고(`MinigameDef::_bSaveAllowed`), 덮은 씬이 있으면 그 세이브 봉투를 찍어 두었다. */
         bool canSave() const;
-        /** @brief 저장할 수 없는 칸이면 @p saveLock 에 막기를 걸고, 할 수 있으면 풉니다. 쌓기(`MinigameStack::push`)는 스스로 부르고, 쌓인 칸의 정의 · 돌아올 자리를 바꾼 쪽이 부른다. */
-        void updateSaveBlock( SaveLock& saveLock );
+        /** @brief 저장할 수 없는 칸이면 @p saveBlockList 에 막기를 걸고, 할 수 있으면 풉니다. 쌓기(`MinigameStack::push`)는 스스로 부르고, 쌓인 칸의 정의 · 돌아올 자리를 바꾼 쪽이 부른다. */
+        void updateSaveBlock( SaveBlockList& saveBlockList );
         /** @brief 매치 칸이면 정의의 점수 값(`_matchScore`)을 결과 값 목록에서 뺍니다 — 점수는 매치 서버가 순위표에 낸다(`MinigameSubsystem::findMatchScore`). 허브 보상 표로 가지 않게 한다. */
         void removeMatchScore( vector<MinigameResultValue>& inoutListValue ) const;
     };
@@ -151,8 +151,8 @@ namespace sw
         /** @brief 칸을 하나 더 쌓아도 깊이 @p depthLimit 를 넘지 않으면 true 입니다. 한도가 0 이면(설정이 없다) false 입니다. */
         bool canPush( uint32 depthLimit ) const { return depthLimit > 0 && getDepth() < depthLimit; }
 
-        /** @brief 칸을 맨 위에 쌓고 그 칸의 저장 막기를 @p saveLock 에 겁니다(`MinigameFrame::updateSaveBlock`). 한도는 부르는 쪽이 `canPush` 로 먼저 본다. */
-        void push( MinigameFrame frame, SaveLock& saveLock );
+        /** @brief 칸을 맨 위에 쌓고 그 칸의 저장 막기를 @p saveBlockList 에 겁니다(`MinigameFrame::updateSaveBlock`). 한도는 부르는 쪽이 `canPush` 로 먼저 본다. */
+        void push( MinigameFrame frame, SaveBlockList& saveBlockList );
         /** @brief 맨 위 칸을 꺼냅니다. 비었으면 false 이고 @p outFrame 은 그대로입니다. */
         [[nodiscard]] bool pop( MinigameFrame& outFrame );
         /** @brief 칸마다 미니게임 이름 · 돌아올 자리와, 넘기지 못한 결과를 씁니다. 둘 다 없으면 빈 바이트이고 true 입니다. 쓰기가 한도를 넘으면 빈 바이트와 false 입니다(칸이 있는 스택을 빈 스택으로 싣지 않는다). */
@@ -162,7 +162,7 @@ namespace sw
         /** @brief 칸의 미니게임 이름 · 돌아올 자리 갈래가 @p listFrame 과 순서까지 같으면 true 입니다(세이브를 이 자리에서 되살릴 수 있다). */
         bool matches( const vector<MinigameSavedFrame>& listFrame ) const;
         /** @brief 칸의 돌아올 자리를 @p listFrame 의 것으로 바꿉니다(같은 미니게임 안에서 세이브를 되살린 뒤 — `matches` 인 목록만 받는다). */
-        void applyReturnPoints( vector<MinigameSavedFrame> listFrame, SaveLock& saveLock );
+        void applyReturnPoints( vector<MinigameSavedFrame> listFrame, SaveBlockList& saveBlockList );
         /** @brief 칸을 모두 버립니다(저장 막기도 풀린다). 넘기지 못한 결과는 남습니다. */
         void clear() { _listFrame.clear(); }
         /** @brief 바탕 씬 @p scenePath 에서 받을 결과를 남깁니다. */

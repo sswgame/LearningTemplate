@@ -472,22 +472,22 @@ namespace sw
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 개체의 칸 사이 검사는 읽기 검사(`MonsterInstance::validateRead`)가 원소마다 했다. 카탈로그 검사만 여기서 한다. 박스 정원은 설정이다.
-        io.check( _listParty.size() <= static_cast<size_t>( kPartySize ) && _listBox.size() <= static_cast<size_t>( _boxCapacity ) );
+        io.validate( _listParty.size() <= static_cast<size_t>( kPartySize ) && _listBox.size() <= static_cast<size_t>( _boxCapacity ) );
         for ( const MonsterInstance& monster : _listParty )
         {
-            io.check( monster.isKnownTo( *_pCatalog ) );
+            io.validate( monster.isKnownTo( *_pCatalog ) );
         }
         for ( const MonsterInstance& monster : _listBox )
         {
-            io.check( monster.isKnownTo( *_pCatalog ) );
+            io.validate( monster.isKnownTo( *_pCatalog ) );
         }
         for ( const hashed_string& speciesID : _listSeen )
         {
-            io.check( _pCatalog->findSpecies( speciesID ) != nullptr );
+            io.validate( _pCatalog->findSpecies( speciesID ) != nullptr );
         }
         for ( const hashed_string& speciesID : _listCaught )
         {
-            io.check( VectorUtil::contains( _listSeen, speciesID ) );
+            io.validate( VectorUtil::contains( _listSeen, speciesID ) );
         }
     }
 

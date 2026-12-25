@@ -100,11 +100,11 @@ namespace sw
     };
 
     /**
-     * @enum MeshPersonVisibility
+     * @enum MeshViewVisibility
      * @brief 구간이 1인칭 · 3인칭 시점에서 보이는지입니다(VRM firstPerson 의 meshAnnotations). 값은 `.mesh` 의 `SECT` 덩어리에 그대로 들어갑니다.
      */
     ENUM()
-    enum class MeshPersonVisibility : uint8
+    enum class MeshViewVisibility : uint8
     {
         Both            = 0, ///< 두 시점 모두 보인다
         ThirdPersonOnly = 1, ///< 3인칭에서만 보인다(1인칭 카메라에 머리 · 머리카락이 걸리지 않게)
@@ -120,12 +120,12 @@ namespace sw
      */
     struct MeshSection
     {
-        hashed_string        _name;
-        uint32               _firstIndex{ 0 };
-        uint32               _indexCount{ 0 };
-        MeshPersonVisibility _personVisibility{ MeshPersonVisibility::Both };
-        hashed_string        _sourceMaterial{}; ///< 원본 파일의 날 머티리얼 이름(임포트가 적는다 — 구간 이름이 어느 머티리얼에서 왔는지)
-        hashed_string        _sourceNode{};     ///< 원본 파일에서 이 구간의 첫 삼각형이 온 메시(노드) 이름
+        hashed_string      _name;
+        uint32             _firstIndex{ 0 };
+        uint32             _indexCount{ 0 };
+        MeshViewVisibility _personVisibility{ MeshViewVisibility::Both };
+        hashed_string      _sourceMaterial{}; ///< 원본 파일의 날 머티리얼 이름(임포트가 적는다 — 구간 이름이 어느 머티리얼에서 왔는지)
+        hashed_string      _sourceNode{};     ///< 원본 파일에서 이 구간의 첫 삼각형이 온 메시(노드) 이름
 
         /** @brief 날 이름(머티리얼 · 노드)이 있으면 true 입니다(옛 임포트는 없다). */
         bool hasSourceNames() const { return _sourceMaterial.empty() == false; }
@@ -149,7 +149,7 @@ namespace sw
         vector<MeshVertex> _listVertex;
         vector<uint32>     _listIndex;
         float32            _error{ 0.0f };
-        /** @brief 단순화 굽기(`ModelImportGeometry::makeLODLevels`)의 판입니다. LOD 규칙이 있는 모델의 원본 해시에만 섞인다(`BakeStageList::mixVersions`). */
+        /** @brief 단순화 굽기(`ModelImportGeometry::makeLODLevels`)의 판입니다. LOD 규칙이 있는 모델의 원본 해시에만 섞인다(`BakeStepList::mixVersions`). */
         static constexpr uint32 kBakeVersion = 0;
         /// @brief 스킨드 메시의 단계면 정점마다의 본 영향(`_listVertex` 와 길이가 같다). 스킨 없는 메시의 단계는 비어 있다. `.mesh` 의 `LSKN` 덩어리에 싣는다.
         vector<MeshSkinVertex> _listSkinVertex{};
@@ -159,7 +159,7 @@ namespace sw
 
     struct MeshAssetData;
     template <typename TStage>
-    class BakeStageKey; // Engine/Data/Asset/BakeStageList.h
+    class BakeStepKey; // Engine/Data/Asset/BakeStepList.h
 
     /**
      * @struct MeshImpostorSurface
@@ -216,7 +216,7 @@ namespace sw
         static constexpr uint32 kMaxAtlasSize = 4096;
         /** @brief 밉 사슬을 멈추는 프레임 한 변입니다(더 작으면 이웃 프레임이 섞인다). */
         static constexpr uint32 kMinMipFrameResolution = 4;
-        /** @brief 굽기 식의 판입니다. 임포스터 규칙이 있는 모델의 원본 해시에만 섞인다(`BakeStageList::mixVersions`). */
+        /** @brief 굽기 식의 판입니다. 임포스터 규칙이 있는 모델의 원본 해시에만 섞인다(`BakeStepList::mixVersions`). */
         static constexpr uint32 kBakeVersion = 0;
 
         /** @brief 칸이 위 범위(짝수 프레임 수 · 2 의 거듭제곱 해상도 · 아틀라스 상한 · 양의 반지름) 안이면 true 입니다. */
@@ -252,11 +252,11 @@ namespace sw
 
         /**
          * @brief @p data 의 LOD 0 을 프레임 N × N 으로 굽습니다(CPU 래스터, 깊이 시험, 표면 알파 컷오프). 경계 구는 정점 상자 중심과 그 중심에서 가장 먼 정점이다.
-         * @param key 임포터의 굽기 단계 목록이 만든 키입니다(`BakeStageList::makeKey`). 판을 원본 해시에 섞는 목록 밖에서는 부를 수 없다.
+         * @param key 임포터의 굽기 단계 목록이 만든 키입니다(`BakeStepList::makeKey`). 판을 원본 해시에 섞는 목록 밖에서는 부를 수 없다.
          * @param listSurface 구간마다 표면 하나(구간이 없으면 하나). 수가 맞지 않으면 오류다.
          * @return 칸 범위가 틀렸거나 정점 · 인덱스가 없거나 표면 수가 맞지 않으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool bake( const BakeStageKey<MeshImpostor>& key, const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
+        [[nodiscard]] static bool bake( const BakeStepKey<MeshImpostor>& key, const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
                                         MeshImpostorAtlas& outAtlas );
         /**
          * @brief 아틀라스를 밉 사슬이 든 DDS 두 장으로 씁니다(알베도 `R8G8B8A8_UNORM_SRGB`, 노멀 · 깊이 `R8G8B8A8_UNORM`). 밉은 프레임 안에서만 줄인다(이웃 프레임이 섞이지 않게).
@@ -672,7 +672,7 @@ namespace sw
          *          생기거나(할당기는 같은 크기의 공간을 곧바로 다시 준다) 같은 메시의 정점을 바꿀 때 "같은 집합" 으로 보여 옛 정점을 그린다.
          *          기억하는 쪽은 토큰을 값으로 들어 주소 재사용이 없다 — 프로세스 번호 발급기를 두지 않는다(언리얼 `FRenderResource` 가 GPU 자원을 객체 수명에 묶는 자리).
          *          스킨 데이터(레스트 정점과 가중치)의 식별자도 이 토큰이다. 모프 풀이 같은 토큰의 스킨 칸들을 한 원본 구간으로 묶는다(언리얼 스킨 캐시가
-         *          같은 스켈레탈 메시의 정점 팩토리를 공유하는 방식). 캐릭터마다 사본을 두지 않고 결과만 스킨 칸(`AnimationSkinSlot`)마다다.
+         *          같은 스켈레탈 메시의 정점 팩토리를 공유하는 방식). 캐릭터마다 사본을 두지 않고 결과만 스킨 칸(`AnimationSkinAllocation`)마다다.
          */
         const IdentityToken& getContentID() const { return _contentID; }
         /** @brief @p listMesh 의 내용 토큰이 차례대로 @p listContentID 와 같으면 true 입니다. null 메시는 다르다고 본다. 풀이 메시 목록이 지난번과 같은지 이것으로 본다. */

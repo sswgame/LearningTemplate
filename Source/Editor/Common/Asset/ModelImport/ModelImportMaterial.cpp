@@ -19,8 +19,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/AssetImportPathFilter.h"
+#include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 #include "Editor/Common/Asset/ImportedAssetStore.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportGeometry.h"
@@ -383,7 +383,7 @@ namespace sw::editor
         // 삼각형마다 묶음 열쇠 — (머티리얼 번호, 가시성). 머티리얼이 없는 삼각형은 어느 구간에도 들지 않고 뒤에 남는다(그리는 컴포넌트가 없다).
         const size_t     triangleCount    = inoutBody._listTriangleMaterial.size();
         constexpr uint32 kNoSection       = 0xFFFFFFFFu;
-        constexpr uint32 kVisibilityCount = static_cast<uint32>( MeshPersonVisibility::Count );
+        constexpr uint32 kVisibilityCount = static_cast<uint32>( MeshViewVisibility::Count );
         vector<uint32>   listKey( triangleCount, kNoSection );
         uint32           noMaterialCount{ 0 };
         // 1인칭 가시성은 glTF 메시마다 하나다 — 메시마다 한 번 찾아 둔다(삼각형마다 메시 이름을 짓고 표를 훑으면 삼각형 수 × 표 길이다).
@@ -402,13 +402,13 @@ namespace sw::editor
             }
             const cgltf_mesh* const  pSourceMesh = triangle < inoutBody._listTriangleSourceMesh.size() ? inoutBody._listTriangleSourceMesh[triangle] : nullptr;
             const VrmFirstPersonMode mode        = pSourceMesh != nullptr ? listMeshMode[static_cast<size_t>( pSourceMesh - data.meshes )] : VrmFirstPersonMode::Auto;
-            MeshPersonVisibility     visibility  = MeshPersonVisibility::Both;
+            MeshViewVisibility       visibility  = MeshViewVisibility::Both;
             if ( mode == VrmFirstPersonMode::ThirdPersonOnly )
-                visibility = MeshPersonVisibility::ThirdPersonOnly;
+                visibility = MeshViewVisibility::ThirdPersonOnly;
             else if ( mode == VrmFirstPersonMode::FirstPersonOnly )
-                visibility = MeshPersonVisibility::FirstPersonOnly;
+                visibility = MeshViewVisibility::FirstPersonOnly;
             else if ( mode == VrmFirstPersonMode::Auto && triangleTouchesHead( inoutBody, listHeadBone, triangle ) )
-                visibility = MeshPersonVisibility::ThirdPersonOnly;
+                visibility = MeshViewVisibility::ThirdPersonOnly;
             listKey[triangle] = static_cast<uint32>( pMaterial - data.materials ) * kVisibilityCount + static_cast<uint32>( visibility );
         }
         if ( noMaterialCount > 0 )
@@ -451,9 +451,9 @@ namespace sw::editor
                 ++end;
             }
             ModelImportGeometry::optimizeTriangleRange( inoutBody, begin, end );
-            const uint32               materialIndex = key / kVisibilityCount;
-            const MeshPersonVisibility visibility    = static_cast<MeshPersonVisibility>( key % kVisibilityCount );
-            ModelImportSection         section{};
+            const uint32             materialIndex = key / kVisibilityCount;
+            const MeshViewVisibility visibility    = static_cast<MeshViewVisibility>( key % kVisibilityCount );
+            ModelImportSection       section{};
             section._materialIndex = materialIndex;
             auto stemIt            = mapMaterialStem.find( materialIndex );
             if ( stemIt == mapMaterialStem.end() )
@@ -463,7 +463,7 @@ namespace sw::editor
             }
             section._fileStem    = stemIt->second;
             section._sectionName = section._fileStem;
-            section._sectionName.append( visibility == MeshPersonVisibility::ThirdPersonOnly ? "_tp" : ( visibility == MeshPersonVisibility::FirstPersonOnly ? "_fp" : "" ) );
+            section._sectionName.append( visibility == MeshViewVisibility::ThirdPersonOnly ? "_tp" : ( visibility == MeshViewVisibility::FirstPersonOnly ? "_fp" : "" ) );
             section._firstIndex                  = static_cast<uint32>( begin * 3 );
             section._indexCount                  = static_cast<uint32>( ( end - begin ) * 3 );
             section._personVisibility            = visibility;
@@ -789,7 +789,7 @@ namespace sw::editor
         }
 
         XMLDocument            document;
-        MaterialTemplateEditor editor;
+        MaterialTemplateWriter editor;
         if ( editor.parse( document, templateText ) == false )
         {
             SW_LOG_ERROR_ID( "ModelImporter.GlTFPBRMaterialTemplate2", "glTF '%#': the PBR material template is not a material", sourcePath.str() );
@@ -841,9 +841,9 @@ namespace sw::editor
     bool ModelImportMaterial::writeEmbeddedImage( const AssetPaths& assetPaths, const ModelImportTexture& texture, TextureKind kind, string_view group, const AbsolutePath& rawTextureFolder,
                                                   string& outAssetPath )
     {
-        const AbsolutePath                                logicalPath = rawTextureFolder.join( texture._fileStem ).appendSuffix( texture._extension );
-        const AbsolutePath                                contentRoot = AssetPaths::findContentRootOf( logicalPath ).value_or( AbsolutePath{} );
-        const optional<AssetImportDigestUtil::SourceSite> site        = AssetImportDigestUtil::findSourceSite( contentRoot, logicalPath, TextureImporter::kImportFolder );
+        const AbsolutePath                                   logicalPath = rawTextureFolder.join( texture._fileStem ).appendSuffix( texture._extension );
+        const AbsolutePath                                   contentRoot = AssetPaths::findContentRootOf( logicalPath ).value_or( AbsolutePath{} );
+        const optional<AssetImportPipeline::AssetSourcePath> site        = AssetImportPipeline::findSourcePath( contentRoot, logicalPath, TextureImporter::kImportFolder );
         if ( site.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ModelImporter.EmbeddedImageNotUnderTextures", "'%#' is not under %#/ - there is no shared source folder for its embedded image", logicalPath.str(), TextureImporter::kImportFolder.data() );
@@ -943,8 +943,8 @@ namespace sw::editor
     AbsolutePath ModelImportMaterial::makeRawTextureFolder( const AbsolutePath& sourcePath )
     {
         // 모델 원본과 같은 도메인의 텍스처 원본 자리다(`Content_Raw/<x>/models/<y>.glb` → `Content_Raw/<x>/textures/<y>`).
-        const optional<AbsolutePath>                      contentRoot = AssetPaths::findContentRootOf( sourcePath );
-        const optional<AssetImportDigestUtil::SourceSite> site        = contentRoot.has_value() ? AssetImportDigestUtil::findSourceSite( *contentRoot, sourcePath, ModelImporter::kImportFolder ) : nullopt;
+        const optional<AbsolutePath>                         contentRoot = AssetPaths::findContentRootOf( sourcePath );
+        const optional<AssetImportPipeline::AssetSourcePath> site        = contentRoot.has_value() ? AssetImportPipeline::findSourcePath( *contentRoot, sourcePath, ModelImporter::kImportFolder ) : nullopt;
         if ( site.has_value() == false )
             return {};
         return site->makeSourceDomainFolder().join( TextureImporter::kImportFolder ).join( PathText::removeExtension( site->_relativePath ) );

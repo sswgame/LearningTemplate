@@ -30,10 +30,10 @@ namespace sw
     };
 
     /**
-     * @struct ShaderBackendCall
+     * @struct ShaderBackendParams
      * @brief 컴파일러 호출의 입력입니다 — 풀린 요청과 include 규칙.
      */
-    struct SW_API ShaderBackendCall
+    struct SW_API ShaderBackendParams
     {
         ShaderCompileDesc            _desc; ///< 엔진 define · 단계 매크로까지 든 요청
         ShaderCompileInput           _input;

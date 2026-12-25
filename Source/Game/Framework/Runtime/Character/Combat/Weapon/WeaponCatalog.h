@@ -211,7 +211,7 @@ namespace sw
         bool canAccept( const ProjectileDef& projectile ) const;
     };
 
-    /** @brief 무기가 가리키는 아이템 id 하나입니다(`findUnknownItems` 의 결과). */
+    /** @brief 무기가 가리키는 아이템 id 하나입니다(`tryGetUnknownItems` 의 결과). */
     struct WeaponItemReference
     {
         hashed_string _weaponID{};
@@ -231,7 +231,7 @@ namespace sw
         /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
         static constexpr const utf8* kDataKind = "weapons";
         /** @brief 이 데이터 종류입니다(등록은 `WeaponCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 공유 캐시의 종류 이름이 이 정의의 이름이다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
 
         WeaponCatalog();
 
@@ -241,7 +241,7 @@ namespace sw
          *          비어 있지 않은 목록이면 오류로 남기고 멈춘다. 아이템 표는 위층(Gameplay)이라 형식을 템플릿으로 받는다.
          */
         template <typename TItemCatalog>
-        [[nodiscard]] bool findUnknownItems( const TItemCatalog& items, vector<WeaponItemReference>& outListUnknown ) const
+        [[nodiscard]] bool tryGetUnknownItems( const TItemCatalog& items, vector<WeaponItemReference>& outListUnknown ) const
         {
             outListUnknown.clear();
             for ( const WeaponDef& weapon : getAll() )

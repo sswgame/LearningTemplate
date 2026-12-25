@@ -162,9 +162,9 @@ SW_TEST_CASE( RHIStructuredBufferRegionsTest, CollectionMergesNearRunsAndThresho
     SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
     SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 999u * 4u );
 
-    SW_EXPECT_TRUE( RHIStructuredBuffer::isFullUploadBytes( 75000u, 100000u ) );
-    SW_EXPECT_FALSE( RHIStructuredBuffer::isFullUploadBytes( 74999u, 100000u ) );
-    SW_EXPECT_FALSE( RHIStructuredBuffer::isFullUploadBytes( 0u, 100000u ) );
+    SW_EXPECT_TRUE( RHIStructuredBuffer::shouldUploadWhole( 75000u, 100000u ) );
+    SW_EXPECT_FALSE( RHIStructuredBuffer::shouldUploadWhole( 74999u, 100000u ) );
+    SW_EXPECT_FALSE( RHIStructuredBuffer::shouldUploadWhole( 0u, 100000u ) );
 }
 
 SW_TEST_FILE_END()

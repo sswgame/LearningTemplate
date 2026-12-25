@@ -10,41 +10,41 @@
 		<DialogueSpeaker _id="3" _name="Magistrate" />
 	</_listSpeaker>
 	<_listEvidence>
-		<DialogueEvidence _id="print" _name="Print on the rope">
+		<DialogueRecordItem _id="print" _name="Print on the rope">
 			<_listDescription>
 				<item>A smudged print on the bell rope, not yet read.</item>
 				<item>The print on the rope is the clockmaker's right thumb.</item>
 			</_listDescription>
-		</DialogueEvidence>
-		<DialogueEvidence _id="cloth" _name="Stained cloth">
+		</DialogueRecordItem>
+		<DialogueRecordItem _id="cloth" _name="Stained cloth">
 			<_listDescription>
 				<item>A cloth with a dried red mark, found under the stairs.</item>
 				<item>The reagent stays dark: the mark is red clock oil, not blood.</item>
 			</_listDescription>
-		</DialogueEvidence>
-		<DialogueEvidence _id="cylinder" _name="Wax cylinder">
+		</DialogueRecordItem>
+		<DialogueRecordItem _id="cylinder" _name="Wax cylinder">
 			<_listDescription>
 				<item>A wax cylinder that recorded the tower during the fair.</item>
 				<item>Under the chimes a man counts aloud: ten, eleven.</item>
 			</_listDescription>
-		</DialogueEvidence>
-		<DialogueEvidence _id="film" _name="Fair-day film">
+		</DialogueRecordItem>
+		<DialogueRecordItem _id="film" _name="Fair-day film">
 			<_listDescription>
 				<item>A reel of the fair, shot from the square.</item>
 				<item>One frame shows a long coat on the tower stairs at eleven.</item>
 			</_listDescription>
-		</DialogueEvidence>
-		<DialogueEvidence _id="key" _name="Small brass key" _detailYaw="180" _detailPitch="0" _detailTolerance="30" _detailRevision="1">
+		</DialogueRecordItem>
+		<DialogueRecordItem _id="key" _name="Small brass key" _detailYaw="180" _detailPitch="0" _detailTolerance="30" _detailRevision="1">
 			<_listDescription>
 				<item>A small brass key left in the workshop drawer.</item>
 				<item>Engraved on the back: the clockmaker's own mark. It opens the belfry.</item>
 			</_listDescription>
-		</DialogueEvidence>
-		<DialogueEvidence _id="oiled" _name="Oiled hands">
+		</DialogueRecordItem>
+		<DialogueRecordItem _id="oiled" _name="Oiled hands">
 			<_listDescription>
 				<item>The man who pulled the rope had clock oil on his hands.</item>
 			</_listDescription>
-		</DialogueEvidence>
+		</DialogueRecordItem>
 	</_listEvidence>
 	<_listNode>
 		<DialogueAssetNode _id="1" _type="Start" _position="40,40" />

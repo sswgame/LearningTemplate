@@ -11,7 +11,7 @@
 #include "Engine/World/Link/SceneLinkSubsystem.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/SceneLinkTransform.h"
-#include "Engine/World/Object/Component/SceneWorldMemberComponent.h"
+#include "Engine/World/Object/Component/SubLevelMemberComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -237,7 +237,7 @@ namespace sw
             float3 offset = position - castPosition;
             offset._y     = MathUtil::max( offset._y, 0.0f );
             moveTo( manager, *pObject, domain._center + offset );
-            SceneWorldMemberComponent::assign( *pObject, makeSubLevelName( domain._serial ).c_str() );
+            SubLevelMemberComponent::assign( *pObject, makeSubLevelName( domain._serial ).c_str() );
         }
         domain._phase = DomainPhase::Open;
     }
@@ -269,7 +269,7 @@ namespace sw
                 _tree.removeMember( serial, member._object );
                 continue;
             }
-            const float3 outward = ( position - domain._center ).getHorizontal().normalizeOr( float3{ 0.0f, 0.0f, 0.0f }, MathUtil::kLooseEpsilon );
+            const float3 outward = ( position - domain._center ).getHorizontal().normalizedOr( float3{ 0.0f, 0.0f, 0.0f }, MathUtil::kLooseEpsilon );
             float3       inside  = domain._center + outward * ( domain._radius * kClampInside );
             inside._y            = position._y;
             moveTo( manager, *pObject, inside );
@@ -313,7 +313,7 @@ namespace sw
     void DomainDirectorComponent::sendBack( GameObjectManager& manager, GameObject& object, const DomainMember& member )
     {
         moveTo( manager, object, member._returnPosition );
-        SceneWorldMemberComponent::assign( object, member._returnWorld );
+        SubLevelMemberComponent::assign( object, member._returnWorld );
     }
 
     void DomainDirectorComponent::moveTo( GameObjectManager& manager, GameObject& object, const float3& position )

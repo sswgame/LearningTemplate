@@ -269,7 +269,7 @@ namespace sw
         Reset,           ///< 스폰 상태로 되돌렸다
     };
 
-    class DerivedKey;
+    class SpawnedChildKey;
 
     /**
      * @class Component
@@ -317,14 +317,14 @@ namespace sw
         /**
          * @brief 주 틱(`onTick`)의 주기입니다. 파생 형식이 같은 이름으로 가립니다(`static constexpr Duration kTickInterval = Duration::fromMilliseconds( 200 );`). 0 이면 매 프레임입니다.
          * @details 붙일 때 형식에서 한 번 읽고 바뀌지 않는다(`kTickGroup` 과 같은 길). 틱 시간은 찬 주기 수 × 주기이고 `TickContext::getIntervalCount` 가 그 수다.
-         *          차례 · 위상의 셈은 `TickTurn.h` 한 곳이다 — 컴포넌트가 남은 시간을 손으로 세지 않는다. 언리얼 `PrimaryComponentTick.TickInterval` 자리다
+         *          차례 · 위상의 셈은 `TickSchedule.h` 한 곳이다 — 컴포넌트가 남은 시간을 손으로 세지 않는다. 언리얼 `PrimaryComponentTick.TickInterval` 자리다
          *          (유니티 `Update` · Godot `_process` 는 주기가 없어 손 타이머를 든다). 주기가 인스턴스마다 다르면 서브틱(`registerSubTick`)의 주기를 쓴다.
          *          파생 형식의 가리는 선언은 별칭이 아니고 설정이다. 지우면 이 0 을 물려받는다. 걸음 수를 세는 형식은 `getIntervalCount( *this )` 가 선언을 요구해 컴파일이 멈춘다.
          */
         static constexpr Duration kTickInterval = Duration::zero();
         /**
          * @brief 고정 걸음(60 Hz)마다 한 번 도는 주기입니다. 지연 · 간격을 걸음 수로 세는 기믹이 `kTickInterval` 에 적는다(프레임 시간과 무관하게 같은 걸음).
-         * @details `kTickInterval = kFixedStepTickInterval` 은 같은 값의 별칭처럼 보여도 그 형식의 주기 설정이다. 걸음 수 셈(`TickTurn::countIntervals`)도 형식의 `kTickInterval` 로 한다.
+         * @details `kTickInterval = kFixedStepTickInterval` 은 같은 값의 별칭처럼 보여도 그 형식의 주기 설정이다. 걸음 수 셈(`TickSchedule::computeIntervalCount`)도 형식의 `kTickInterval` 로 한다.
          */
         static constexpr Duration kFixedStepTickInterval = Duration::fromSeconds( constant::time::kDefaultFixedStepSeconds );
         /** @brief 주 틱(`onTick`)의 틱 id 입니다. 서브틱 id 는 1 부터다(`registerSubTick` 이 0 을 거절한다). 선행 조건 · 핸들이 주 틱과 서브틱을 이 id 하나로 가른다. */
@@ -377,7 +377,7 @@ namespace sw
         /** @brief 프로퍼티가 바뀌었을 때 불리는 콜백입니다. */
         virtual void onPropertyChanged( PropertyName propertyName );
         /**
-         * @brief 시퀀서 · 트윈이 @p path 의 값을 읽습니다. 기본은 리플렉션 경로(`ReflectedAnimation`)라 형식 등록만으로 붙고, 파라미터 · 위젯처럼 칸이 아닌 값을 가진 컴포넌트가 재정의합니다.
+         * @brief 시퀀서 · 트윈이 @p path 의 값을 읽습니다. 기본은 리플렉션 경로(`AnimatedPropertyUtil`)라 형식 등록만으로 붙고, 파라미터 · 위젯처럼 칸이 아닌 값을 가진 컴포넌트가 재정의합니다.
          */
         [[nodiscard]] virtual bool readAnimatedValue( string_view path, AnimatedValue& outValue ) const;
         /** @brief `readAnimatedValue` 의 짝입니다. 값이 바뀌었으면 `onPropertyChanged` 까지 알리고 true 입니다. 게임 스레드, 병렬 틱 밖에서 부릅니다. */
@@ -393,13 +393,13 @@ namespace sw
         // 남의 모듈 타입 객체(어빌리티 · 세트)를 든 컴포넌트는 모듈 내림을 가상 함수로 받지 않는다. 그 컴포넌트만 `onRegister` 에서
         // `ModuleRegistrationHostSubsystem::subscribeModulePhase( ModulePhase::Unloading, … )` 를 구독한다(`AbilitySystemComponent`). 모든 컴포넌트에 빈 가상 호출을 훑지 않는다.
         /**
-         * @brief 씬 상태 해시(`SceneObjectHash`)에 이 컴포넌트의 시뮬레이션 상태를 접습니다. 기본은 상태 역할 칸(`PROPERTY( RuntimeState )`, 기반부터)을 리플렉션으로 접습니다.
+         * @brief 씬 상태 해시(`GameObjectHash`)에 이 컴포넌트의 시뮬레이션 상태를 접습니다. 기본은 상태 역할 칸(`PROPERTY( RuntimeState )`, 기반부터)을 리플렉션으로 접습니다.
          * @details 두 프로세스가 같은 입력으로 같은 상태가 되었는지 견주는 값이라 게임플레이를 바꾸는 상태(트랜스폼 · 속도 · 난수 상태 · 남은 시간)만 넣는다.
          *          게임 스레드에서, 해시 이력이 켜진 틱에만 불린다(`-gv_stateHashHistory`). 칸을 손으로 나열하지 않으므로 새 상태 칸이 빠질 수 없다
          *          (`StateHashTest.EveryStateFieldChangesTheHash`). 재정의는 리플렉션 밖 상태(물리 바디의 속도처럼 칸이 아닌 값)를 더할 때만 두고, 부모 것을 먼저 부른다.
          *          접을 수 없는 형식의 상태 칸(맵 · 컴포넌트 핸들)은 선언 결함이라 이유와 함께 멈춘다 — 빼고 접으면 그 칸이 어긋나도 해시가 같다.
          */
-        virtual void foldStateHash( Hasher& inoutBuilder ) const;
+        virtual void hashCombineState( Hasher& inoutBuilder ) const;
         /**
          * @brief 풀에 돌려줄 때 실행 중에 바뀐 상태(죽음 · 맞음 · 래그돌 · 절단 · 빙의처럼 사건이 바꾼 것)를 갓 스폰한 상태로 되돌립니다. 게임 스레드 · 틱 밖에서 부릅니다.
          * @details 기본은 `SpawnStateReset::Unsupported` 다 — 풀(`PrefabPool`)이 처음 만든 인스턴스의 계층 전부에 이 함수를 불러 하나라도 모르면 오류로 그 풀을 막는다.
@@ -484,7 +484,7 @@ namespace sw
          *          `getTypeInfo()` 를 오버라이드하는 타입도 `addComponent<T>` 가 같은 `T::StaticType()` 을 넘기므로 결과가 같다.
          *          인라인이다 — 살아 있음은 `TypeInfo` 의 머리(`TypeCastHeader`)라 `TypeInfo.h` 없이 읽는다.
          */
-        const TypeInfo* findCachedTypeInfo() const { return _pTypeInfo != nullptr && TypeCastHeader::of( _pTypeInfo ).isAlive() ? _pTypeInfo : getTypeInfo(); }
+        const TypeInfo* getCachedTypeInfo() const { return _pTypeInfo != nullptr && TypeCastHeader::of( _pTypeInfo ).isAlive() ? _pTypeInfo : getTypeInfo(); }
         /** @brief 소유자 GameObject 입니다. 컴포넌트보다 오래 삽니다. */
         GameObject& getOwner() const { return _owner; }
         /**
@@ -498,14 +498,14 @@ namespace sw
         SceneComponent* findOwnerScene() const;
         /**
          * @brief @p derived 를 이 컴포넌트가 @p key 로 세운 파생으로 적고 파생 표시(`GameObject::setTransient`)를 겁니다. 파생을 적는 길은 이것 하나다(주인은 늘 이 컴포넌트).
-         * @details 스냅숏은 파생을 싣지 않고 (주인, 열쇠)를 실행과 무관한 정체로 적어, 복원이 주인이 상태로 다시 세운 몸과 짝짓는다(`DerivedObjectRegistry`).
+         * @details 스냅숏은 파생을 싣지 않고 (주인, 열쇠)를 실행과 무관한 정체로 적어, 복원이 주인이 상태로 다시 세운 몸과 짝짓는다(`SpawnedChildRegistry`).
          *          풀에서 다시 꺼낸 것도 꺼낼 때마다 적는다. 틱 중(구조 변경 큐)에도 부른다. 소유자가 씬 밖이면 아무것도 하지 않는다.
          */
-        void recordDerived( GameObject& derived, DerivedKey key ) const;
-        /** @brief 프리팹 @p prefabPath 를 파생으로 스폰하고 이 컴포넌트가 @p key 로 세운 것으로 적습니다(`recordDerived`). 씬 · 에셋 매니저가 없거나 스폰이 지면 nullptr 입니다. */
-        GameObject* spawnDerived( string_view prefabPath, DerivedKey key, const utf8* pInstanceName = nullptr ) const;
+        void recordSpawnedChild( GameObject& derived, SpawnedChildKey key ) const;
+        /** @brief 프리팹 @p prefabPath 를 파생으로 스폰하고 이 컴포넌트가 @p key 로 세운 것으로 적습니다(`recordSpawnedChild`). 씬 · 에셋 매니저가 없거나 스폰이 지면 nullptr 입니다. */
+        GameObject* spawnChild( string_view prefabPath, SpawnedChildKey key, const utf8* pInstanceName = nullptr ) const;
         /** @brief 상태 복원이 읽고 아직 입히지 않은 이 컴포넌트의 열쇠 @p key 몸 상태가 있으면 true 입니다. 다시 세우는 쪽이 저장 때 그 몸이 있었는지 묻는다. */
-        [[nodiscard]] bool hasRestoredDerivedState( DerivedKey key ) const;
+        [[nodiscard]] bool hasRestoredDerivedState( SpawnedChildKey key ) const;
         /** @brief 소유자 GameObject 의 이름입니다. 로그 · 진단이 "어느 오브젝트" 를 적을 때 씁니다. */
         hashed_string getOwnerName() const;
         /** @brief 소유자 GameObject 의 id 입니다. 물리 바디의 userData 로 "어느 오브젝트의 몸" 인지 적습니다. */
@@ -548,7 +548,7 @@ namespace sw
         // 형식을 모르는 디스패치(틱 스케줄러 · 가상 일괄 함수)는 `ReflectAccess<ComponentTickAccessTag>` 를 지난다.
         /**
          * @brief 게임플레이가 시작될 때 불리는 초기화 콜백입니다. 인스턴스마다 정확히 한 번 불리며 `onEndPlay` 와 짝을 이룹니다.
-         * @details 월드가 플레이 중이면(에디터 Play, 에디터 없는 App, Shipping 모두 `SceneSubsystem::setWorldPlaying` 으로 판정한다) 활성 씬의 컴포넌트는
+         * @details 월드가 플레이 중이면(에디터 Play, 에디터 없는 App, Shipping 모두 `SceneSubsystem::setScenePlaying` 으로 판정한다) 활성 씬의 컴포넌트는
          *          플레이가 시작될 때 불리고, 플레이 중에 붙은 컴포넌트는 다음 틱 단계에서 불린다. 붙인 직후에 설정한 필드와 상태 로드가 채운
          *          PROPERTY 를 볼 수 있다. 활성 여부와 무관하게 불린다(언리얼과 같다). 되돌리기나 핫 리로드로 다시 만든 인스턴스는 새 인스턴스이므로
          *          다시 불린다. 런타임에만 있는 상태는 여기서 만든다. 부르는 길은 `dispatchBeginPlay` 하나다.

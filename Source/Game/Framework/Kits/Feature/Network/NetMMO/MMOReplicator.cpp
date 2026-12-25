@@ -127,11 +127,11 @@ namespace sw
     {
     }
 
-    bool MMOReplicator::initialize( INetPeers* pHost, const MMOReplicatorDesc& settings, const StreamingCellGrid& cellGrid, const IInterestPolicy* pPolicy )
+    bool MMOReplicator::initialize( INetPeers* pHost, const MMOReplicatorDesc& settings, const StreamingCellGrid& cellGrid, const IMMOInterestPolicy* pPolicy )
     {
         // 실패하면 호스트 없는 복제기로 남기고 지난 설정을 그대로 둔다. 값을 범위 안으로 맞춰 돌지 않는다.
         _pHost = nullptr;
-        if ( ConfigRangeUtil::acceptRanges( settings, "MMOReplicator" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "MMOReplicator" ) == false )
             return false;
         // 기본값 격자(셀 크기 0)는 `StreamingCellGrid::tryCreate` 를 지나지 않은 것이다 — 칸 크기를 대신 정하지 않는다.
         if ( ( cellGrid.getCellSize() > 0.0f ) == false )
@@ -600,7 +600,7 @@ namespace sw
 
     bool MMOClientView::setWorld( const INetClientWorld& world, const MMOClientViewDesc& settings )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "MMOClientView" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "MMOClientView" ) == false )
             return false;
         _settings = settings;
         _pWorld   = &world;
@@ -832,7 +832,7 @@ namespace sw
 
     void MMOClientView::pollEvents( vector<MMOClientEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     const MMONetObject* MMOClientView::findNetObject( uint32 netObjectID ) const

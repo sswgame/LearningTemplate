@@ -295,7 +295,7 @@ namespace sw::internal
     };
 
     /** @brief 대화상자 함수입니다. @p pMessage 는 `SW_LOG_ASSERT` 의 메시지이며, 없으면 nullptr 입니다. */
-    using AssertDialogFunc = AssertAction ( * )( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line );
+    using AssertDialogFunction = AssertAction ( * )( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line );
 
     // 대화상자를 거는 함수(`registerAssertDialog`, 등록 토큰)는 `Core/Base/ObserverSlot.h` 에 있다.
     /** @brief 대화상자가 설치돼 있으면 true 를 반환합니다. */
@@ -361,7 +361,7 @@ namespace sw::internal
      * @brief 보고자 함수입니다. @p pFile · @p line 은 보고한 위치(`__FILE__` · `__LINE__`)이고 @p pMessage 는 끝난 글, @p pID 는 로그 id(없으면 nullptr)입니다.
      * @return 로그가 받았으면 true(수준 필터로 버려진 것도 받은 것). 받지 못했으면(백엔드 없음) false 이고, 그러면 `Warning` 은 stderr 로 갑니다.
      */
-    using LowLevelReporterFunc = bool ( * )( LowLevelReportLevel level, const utf8* pFile, int32 line, const utf8* pMessage, const utf8* pID ) noexcept;
+    using LowLevelReporterFunction = bool ( * )( LowLevelReportLevel level, const utf8* pFile, int32 line, const utf8* pMessage, const utf8* pID ) noexcept;
 
     // 보고자를 거는 함수(`registerLowLevelReporter`, 등록 토큰)는 `Core/Base/ObserverSlot.h` 에 있다.
     /** @brief @p pFormat(`printf` 문법)을 @p pBuffer 에 씁니다. @p capacity 를 넘기면 고정 버퍼 서식(`FormatString::writeEllipsis`)과 같이 끝을 `constant::log::kTruncatedMarker` 로 바꿔 잘렸음을 드러냅니다. */

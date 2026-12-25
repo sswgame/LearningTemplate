@@ -466,9 +466,9 @@ SW_TEST_CASE( GamepadGyroTest, ActionFollowsAimButtonAndSetting )
 
     InputMap            map;
     const hashed_string look( "Look" );
-    map.setInputManager( &input );
+    map.setInputSubsystem( &input );
     const hashed_string aim( "Hold" );
-    map.bind( aim, InputSlot::fromGamepadButton( GamepadButton::LeftShoulder ), ActionTrigger::Down, hashed_string( "Gameplay" ) );
+    map.bind( aim, InputKey::fromGamepadButton( GamepadButton::LeftShoulder ), ActionTrigger::Down, hashed_string( "Gameplay" ) );
     map.bindGamepadGyro( look, 2.0f, 1.0f, aim, hashed_string( "Gameplay" ) );
     constexpr float32 kFrameSeconds = 1.0f / 60.0f;
 
@@ -514,9 +514,9 @@ SW_TEST_CASE( GamepadGyroTest, DeviceGyroDrivesActionWithoutPad )
 
     InputMap            map;
     const hashed_string look( "Look" );
-    map.setInputManager( &input );
+    map.setInputSubsystem( &input );
     const hashed_string aim( "Hold" );
-    map.bind( aim, InputSlot::fromTouch( 0 ), ActionTrigger::Down, hashed_string( "Gameplay" ) );
+    map.bind( aim, InputKey::fromTouch( 0 ), ActionTrigger::Down, hashed_string( "Gameplay" ) );
     map.bindGamepadGyro( look, 2.0f, 1.0f, aim, hashed_string( "Gameplay" ) );
     constexpr float32 kFrameSeconds = 1.0f / 60.0f;
 

@@ -66,25 +66,25 @@ namespace sw::editor
     {
         // 패널마다 단추를 따로 적으면 글 키 · 표지 · 켜짐 조건이 패널마다 갈린다(글 키 넷 · 표지 꼴 다섯이었다).
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( canUndoDocument() == false );
-            const EditorButtonDesc  undoDesc{ EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Undo" ) };
-            const bool              bUndo = bSameLineIfFits ? EditorWidgets::drawInlineButton( undoDesc ) : EditorWidgets::drawButton( undoDesc );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( canUndoDocument() == false );
+            const EditorButtonDesc   undoDesc{ EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Undo" ) };
+            const bool               bUndo = bSameLineIfFits ? EditorWidgets::drawInlineButton( undoDesc ) : EditorWidgets::drawButton( undoDesc );
             if ( bUndo )
             {
                 SW_LOG_INFO_ID( "EditorDocumentPanel.UndoButton", "%# undo", pMarkPrefix );
                 (void)undoDocument(); // 기록이 있을 때만 켜져 있다
             }
         }
-        EditorAutomationMarks::recordFormat( "%#.undo", pMarkPrefix );
+        EditorAutomationTags::recordFormat( "%#.undo", pMarkPrefix );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( canRedoDocument() == false );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Redo" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( canRedoDocument() == false );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Redo" ) } ) )
             {
                 SW_LOG_INFO_ID( "EditorDocumentPanel.RedoButton", "%# redo", pMarkPrefix );
                 (void)redoDocument();
             }
         }
-        EditorAutomationMarks::recordFormat( "%#.redo", pMarkPrefix );
+        EditorAutomationTags::recordFormat( "%#.redo", pMarkPrefix );
     }
 
     AssetWriter& EditorDocumentPanelBase::getAssetWriter()
@@ -153,7 +153,7 @@ namespace sw::editor
 
     void EditorDocumentPanelBase::drawCloseConfirm()
     {
-        const EditorIDScope idScope( this ); // 확인이 여러 패널에 동시에 걸릴 수 있다(최대화 · 레이아웃 불러오기)
+        const ScopedEditorID idScope( this ); // 확인이 여러 패널에 동시에 걸릴 수 있다(최대화 · 레이아웃 불러오기)
         applyCloseChoice( EditorWidgets::drawUnsavedChangesModal( "##UnsavedPanelClose", SW_LOCKEY( "EdText", "DocumentHasUnsavedChangesCloseAnyway" ) ) );
     }
 } // namespace sw::editor

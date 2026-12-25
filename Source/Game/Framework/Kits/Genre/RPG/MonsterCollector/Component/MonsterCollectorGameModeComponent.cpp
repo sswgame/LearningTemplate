@@ -135,7 +135,7 @@ namespace sw
     {
         if ( isStarted() == false )
             return nullptr;
-        const MonsterCollectorRun& run = requireRun();
+        const MonsterCollectorGameState& run = requireRun();
         return _phase == MonsterCollectorPhase::Battle ? &run._battle.getActive( getCommandPosition() ) : &run._storage.getParty().front(); // 열린 판의 파티는 비지 않는다
     }
 
@@ -164,9 +164,9 @@ namespace sw
         return isNear( _restPosition );
     }
 
-    bool MonsterCollectorGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    bool MonsterCollectorGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return answerCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
+        return tryGetCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
     }
 
     bool MonsterCollectorGameModeComponent::submitMove( float2 move )
@@ -561,8 +561,8 @@ namespace sw
         _commandMove = float2{ 0.0f, 0.0f };
         _stride.reset();
         ++_battleCount;
-        MonsterCollectorRun& run = requireRun();
-        run._battle              = MonsterBattle{ *_pCatalog, *_pChart, DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) };
+        MonsterCollectorGameState& run = requireRun();
+        run._battle                    = MonsterBattle{ *_pCatalog, *_pChart, DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) };
         run._battle.start( run._storage.getParty(), listFoe, bWild, slotCount );
         for ( const MonsterInstance& foe : listFoe )
         {
@@ -653,7 +653,7 @@ namespace sw
 
     void MonsterCollectorGameModeComponent::settleBattle()
     {
-        MonsterCollectorRun& run = requireRun();
+        MonsterCollectorGameState& run = requireRun();
         _listBattleEvent.clear();
         run._battle.pollEvents( _listBattleEvent );
         for ( const MonsterBattleEvent& event : _listBattleEvent )
@@ -781,9 +781,9 @@ namespace sw
         {
             // 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(`StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다).
             optional<MonsterStorage> storage = MonsterStorage::make( *_pCatalog, _boxCapacity );
-            if ( io.check( storage.has_value() ) == false )
+            if ( io.validate( storage.has_value() ) == false )
                 return;
-            optional<MonsterCollectorRun> made;
+            optional<MonsterCollectorGameState> made;
             made.emplace( std::move( *storage ), MonsterBattle{ *_pCatalog, *_pChart, _seed } );
             io.value( made->_storage );
             if ( bInBattle )
@@ -795,15 +795,15 @@ namespace sw
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
-        const MonsterCollectorRun& run         = *_run;
-        const bool                 bBattleOpen = run._battle.getResult() == MatchResult::Ongoing && run._battle.getParty( MonsterBattle::kPlayerTeam ).empty() == false &&
-                                                 run._battle.getParty( MonsterBattle::kFoeTeam ).empty() == false;
+        const MonsterCollectorGameState& run         = *_run;
+        const bool                       bBattleOpen = run._battle.getResult() == MatchResult::Ongoing && run._battle.getParty( MonsterBattle::kPlayerTeam ).empty() == false &&
+                                                       run._battle.getParty( MonsterBattle::kFoeTeam ).empty() == false;
         // 자리는 상태 칸이라 앞에서 읽혔다. 들판 밖 · NaN 은 들판 자르기를 망치니 고쳐 받지 않고 거절한다(걸음 몫은 그 칸의 코덱이 거절한다).
         const bool bInField        = AABB2D{ _walkSettings._min, _walkSettings._max }.contains( _playerPosition );
         const bool bPendingKnown   = _pendingMove.empty() || _pendingMonster < static_cast<int32>( run._storage.getParty().size() );
         const bool bEvolutionKnown = _pendingEvolution.isActive() == false || _evolutionMember < static_cast<int32>( run._storage.getParty().size() );
         const bool bFieldKnown     = _fieldMonster._speciesID.empty() || _fieldMonster.isKnownTo( *_pCatalog );
-        io.check( run._storage.getParty().empty() == false && ( bInBattle == false || bBattleOpen ) );
-        io.check( bInField && bPendingKnown && bEvolutionKnown && bFieldKnown );
+        io.validate( run._storage.getParty().empty() == false && ( bInBattle == false || bBattleOpen ) );
+        io.validate( bInField && bPendingKnown && bEvolutionKnown && bFieldKnown );
     }
 } // namespace sw

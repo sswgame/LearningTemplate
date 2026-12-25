@@ -187,7 +187,7 @@ namespace sw
 
     void NavTileRebaker::processDirtyAreas( const vector<unique_ptr<NavMeshState>>& listRuntime, const vector<NavMeshObstacleComponent*>& listObstacle,
                                             GameObjectManager& manager, const NavMeshSettings& settings, const vector<INavGeometrySource*>& listSource,
-                                            NavMeshArrival arrival )
+                                            NavPendingMeshPolicy arrival )
     {
         vector<AABB> listArea;
         _dirtyLock.lock();
@@ -319,7 +319,7 @@ namespace sw
                 {
                     TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
                     pRaw->_task                = taskManager.emplaceTask( "NavTileBake", SW_DELEGATE_METHOD( TaskDelegate, &NavTileBakeJob::run, pRaw ) );
-                    taskManager.addToStage( pRuntime->_bakeStage, pRaw->_task, "NavTileBake" );
+                    taskManager.addToTaskGroup( pRuntime->_bakeStage, pRaw->_task, "NavTileBake" );
                     pRaw->_task.submit();
                 }
                 else

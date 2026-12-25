@@ -87,7 +87,7 @@ namespace sw
             SW_LOG_ERROR_ID( "OptionsMenuScreen.OptionsMenuNeedsUser", "[UI] Options menu needs the user settings service" );
             return kInvalidUIScreenHandle;
         }
-        // 행 짓기가 UI 시스템(행 문서 · 입력 방식)을 읽으므로 올린 뒤에 짓는다 — 올리기 전 준비 람다(`openScreen` 의 prepare)에서는 `getUISystem` 이 nullptr 이다.
+        // 행 짓기가 UI 시스템(행 문서 · 입력 방식)을 읽으므로 올린 뒤에 짓는다 — 올리기 전 준비 람다(`openScreen` 의 prepare)에서는 `getUISubsystem` 이 nullptr 이다.
         const UIScreenHandle     handle  = ui.openScreen<OptionsMenuScreen>( ui.getOptionsMenuDocument() );
         OptionsMenuScreen* const pScreen = ui.findOpenScreen<OptionsMenuScreen>( handle );
         if ( pScreen == nullptr )
@@ -139,7 +139,7 @@ namespace sw
         }
         if ( command == hashed_string( "Rebind" ) )
         {
-            UISubsystem* pUI = getUISystem();
+            UISubsystem* pUI = getUISubsystem();
             for ( const RowEntry& row : _listRow )
             {
                 const bool bOpenRebindPrompt = row._value == source.getID() && pUI != nullptr && _pSettings != nullptr && isPromptOpen() == false;
@@ -204,7 +204,7 @@ namespace sw
         }
         populateRows();
         // 탐색 방식이면 첫 행으로 간다. 탭을 바꾼 패드 사용자가 바로 행을 고를 수 있다.
-        UISubsystem* pUI                = getUISystem();
+        UISubsystem* pUI                = getUISubsystem();
         const bool   bNoNavigationFocus = pUI == nullptr || pUI->getInputRouter().getInputMode() != UIInputMode::Navigation || _listRow.empty() || pUI->getActiveScreen() != this;
         if ( bNoNavigationFocus )
             return;
@@ -216,7 +216,7 @@ namespace sw
         if ( _pSettings == nullptr )
             return;
         const UserSettingsApplyResult result             = _pSettings->applyPending();
-        UISubsystem*                  pUI                = getUISystem();
+        UISubsystem*                  pUI                = getUISubsystem();
         const bool                    bOpenConfirmPrompt = result._bAwaitingConfirm && pUI != nullptr && isPromptOpen() == false;
         if ( bOpenConfirmPrompt )
             _promptScreen = SettingsConfirmScreen::open( *pUI, *_pSettings, pUI->getEngineDefaultAssets()._uiSettingsConfirm.get() );
@@ -302,7 +302,7 @@ namespace sw
     bool OptionsMenuScreen::createRow( PanelWidget& rows, const UserSettingDef& setting )
     {
         using Internal   = OptionsMenuScreenInternal;
-        UISubsystem* pUI = getUISystem();
+        UISubsystem* pUI = getUISubsystem();
         if ( pUI == nullptr )
             return false;
         const string&                documentPath = findRowDocument( pUI->getEngineDefaultAssets(), setting, pUI->getInputRouter().getInputMode() );
@@ -357,7 +357,7 @@ namespace sw
 
     void OptionsMenuScreen::refreshGlyphs()
     {
-        UISubsystem* pUI = getUISystem();
+        UISubsystem* pUI = getUISubsystem();
         if ( _pSettings == nullptr || pUI == nullptr )
             return;
         // 글리프는 입력 장치 종류 · 키 재배치(UI 글리프 번호)와 설정 값에, 사용 가능 여부는 설정 값에만 기댄다 — 둘 다 안 바뀐 틱은 행마다 해석하지 않는다.
@@ -366,7 +366,7 @@ namespace sw
             return;
         _bRowsDirty                 = SW_FALSE;
         _seenGlyphRevision          = glyphRevision;
-        const InputGlyphStyle style = pUI->getInputManager() != nullptr ? pUI->getInputManager()->getActiveGlyphStyle() : InputGlyphStyle::KeyboardMouse;
+        const InputGlyphStyle style = pUI->getInputSubsystem() != nullptr ? pUI->getInputSubsystem()->getActiveGlyphStyle() : InputGlyphStyle::KeyboardMouse;
         for ( const RowEntry& row : _listRow )
         {
             TextWidget* pGlyph = castTo<TextWidget>( getTree().findWidgetByID( row._glyph ) );
@@ -395,7 +395,7 @@ namespace sw
 
     void OptionsMenuScreen::openUnsavedPrompt()
     {
-        UISubsystem* pUI = getUISystem();
+        UISubsystem* pUI = getUISubsystem();
         if ( pUI == nullptr || isPromptOpen() )
             return;
         _promptScreen     = pUI->openScreen( pUI->getEngineDefaultAssets()._uiSettingsUnsaved.get() );
@@ -434,7 +434,7 @@ namespace sw
 
     bool OptionsMenuScreen::isPromptOpen() const
     {
-        const UISubsystem* pUI = getUISystem();
+        const UISubsystem* pUI = getUISubsystem();
         return pUI != nullptr && pUI->findOpenScreen( _promptScreen ) != nullptr;
     }
 } // namespace sw

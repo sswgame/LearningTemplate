@@ -64,7 +64,7 @@ namespace sw
 
     optional<AsymmetricHorrorMatch> AsymmetricHorrorMatch::make( const AsymmetricHorrorMatchRules& settings, const AsymmetricHorrorRulesCatalog& catalog )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "AsymmetricHorrorMatch" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "AsymmetricHorrorMatch" ) == false )
             return nullopt;
         const AsymmetricHorrorKillerDef* const pKiller = catalog.findKiller( settings._killerID );
         if ( pKiller == nullptr )
@@ -91,7 +91,7 @@ namespace sw
         healthMachine._invulnerableAfterRevive = Duration::zero();
         healthMachine._bDamageInterruptsRevive = SW_FALSE;
 
-        InteractionDesc heal;
+        InteractionRules heal;
         heal._duration             = rules._heal._time;
         heal._listParticipantScale = rules._heal._listScale;
         heal._gradeBonus           = rules._skillCheck._bonus;
@@ -101,7 +101,7 @@ namespace sw
         heal._maxParticipants      = rules._heal._maxHealers;
 
         AsymmetricHorrorSurvivor survivor;
-        if ( survivor._healthMachine.initialize( healthMachine ) == false )
+        if ( survivor._healthStateMachine.initialize( healthMachine ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the survivor health settings are out of range" } );
         if ( survivor._healing.initialize( heal, &_pCatalog->getJudge(), DeterministicRandom32::deriveSeed( _settings._seed, static_cast<uint32>( index + 1 ) * AsymmetricHorrorMatchInternal::kHealSeedMix ) ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the heal settings are out of range" } );
@@ -162,7 +162,7 @@ namespace sw
     expected<int32> AsymmetricHorrorMatch::addGate( const float3& position )
     {
         const AsymmetricHorrorRules& rules = _pCatalog->getRules();
-        InteractionDesc              config;
+        InteractionRules             config;
         config._duration        = rules._endgame._gateTime;
         config._maxParticipants = 1;
         AsymmetricHorrorGate gate;
@@ -314,7 +314,7 @@ namespace sw
 
     void AsymmetricHorrorMatch::pollEvents( vector<AsymmetricHorrorEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     // --- 걸음 -------------------------------------------------------------------------------------
@@ -400,7 +400,7 @@ namespace sw
         if ( target._healing.join( static_cast<uint32>( healer ) ) == false )
             return false;
         if ( target._state == SurvivorState::Dying )
-            (void)target._healthMachine.startRevive( healer, 0.0f ); // 치료받는 동안 출혈이 멈춘다
+            (void)target._healthStateMachine.startRevive( healer, 0.0f ); // 치료받는 동안 출혈이 멈춘다
         doctor._activity       = SurvivorActivity::Healing;
         doctor._activityTarget = patient;
         return true;
@@ -658,10 +658,10 @@ namespace sw
         leaveActivity( victim );
         _killer._attackCooldown.start( def._hitCooldown );
         _match.reportDamage( _killer._participant, target._participant, 1.0f );
-        (void)target._healthMachine.applyDamage( 1.0f, 0.0f, nullopt ); // 결과는 아래 pollEvents 가 이벤트로 읽는다
-        target._healthMachine.discardEvents();
+        (void)target._healthStateMachine.applyDamage( 1.0f, 0.0f, nullopt ); // 결과는 아래 pollEvents 가 이벤트로 읽는다
+        target._healthStateMachine.discardEvents();
         awardScore( _killer._score, AsymmetricHorrorScoreAction::Hit, 1.0f );
-        if ( target._healthMachine.isDowned() )
+        if ( target._healthStateMachine.isDowned() )
         {
             target._state = SurvivorState::Dying;
             releaseHealers( victim, true );
@@ -683,7 +683,7 @@ namespace sw
         if ( target._state != SurvivorState::Dying || isNear( _killer._position, target._position, _pCatalog->getRules()._interactRange ) == false )
             return false;
         releaseHealers( survivor, true );
-        target._healthMachine.stopRevive();
+        target._healthStateMachine.stopRevive();
         carrySurvivor( survivor );
         pushEvent( AsymmetricHorrorEvent::Kind::PickedUp, survivor, nullopt, 0.0f, target._position );
         return true;
@@ -786,11 +786,11 @@ namespace sw
         AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( occupant )];
         leaveActivity( occupant );
         releaseHealers( occupant, true );
-        while ( target._healthMachine.isAlive() )
+        while ( target._healthStateMachine.isAlive() )
         {
-            (void)target._healthMachine.applyDamage( 1.0f, 0.0f, nullopt ); // 결과는 아래 pollEvents 가 이벤트로 읽는다
+            (void)target._healthStateMachine.applyDamage( 1.0f, 0.0f, nullopt ); // 결과는 아래 pollEvents 가 이벤트로 읽는다
         }
-        target._healthMachine.discardEvents();
+        target._healthStateMachine.discardEvents();
         carrySurvivor( occupant );
         awardScore( _killer._score, AsymmetricHorrorScoreAction::LockerGrab, 1.0f );
         pushEvent( AsymmetricHorrorEvent::Kind::LockerGrab, occupant, locker, 0.0f, position );
@@ -908,18 +908,18 @@ namespace sw
         }
         else if ( target._state == SurvivorState::Injured )
         {
-            (void)target._healthMachine.heal( 1.0f );
+            (void)target._healthStateMachine.heal( 1.0f );
             target._state = SurvivorState::Healthy;
         }
-        target._healthMachine.discardEvents();
+        target._healthStateMachine.discardEvents();
         pushEvent( AsymmetricHorrorEvent::Kind::Healed, nullopt, patient, static_cast<float32>( target._state ), target._position );
     }
 
     void AsymmetricHorrorMatch::restoreInjured( AsymmetricHorrorSurvivor& survivor )
     {
-        survivor._healthMachine.respawn();
-        (void)survivor._healthMachine.applyDamage( 1.0f, 0.0f, nullopt ); // 결과는 아래 pollEvents 가 이벤트로 읽는다
-        survivor._healthMachine.discardEvents();
+        survivor._healthStateMachine.respawn();
+        (void)survivor._healthStateMachine.applyDamage( 1.0f, 0.0f, nullopt ); // 결과는 아래 pollEvents 가 이벤트로 읽는다
+        survivor._healthStateMachine.discardEvents();
         survivor._state          = SurvivorState::Injured;
         survivor._wiggleProgress = 0.0f;
         survivor._bWiggling      = SW_FALSE;
@@ -934,8 +934,8 @@ namespace sw
         releaseHealers( survivorIndex, true );
         if ( _killer._carrying == survivorIndex )
             _killer._carrying = constant::invalid_index::kInt32;
-        survivor._healthMachine.kill( nullopt );
-        survivor._healthMachine.discardEvents();
+        survivor._healthStateMachine.kill( nullopt );
+        survivor._healthStateMachine.discardEvents();
         survivor._state    = SurvivorState::Sacrificed;
         survivor._bBledOut = bBledOut ? SW_TRUE : SW_FALSE;
         _match.reportKill( survivor._participant, _killer._participant );
@@ -979,7 +979,7 @@ namespace sw
                     AsymmetricHorrorSurvivor& patient = _listSurvivor[static_cast<size_t>( target )];
                     (void)patient._healing.leave( static_cast<uint32>( survivorIndex ) );
                     if ( patient._healing.getParticipantCount() == 0 )
-                        patient._healthMachine.stopRevive(); // 아무도 치료하지 않으면 다시 피를 흘린다
+                        patient._healthStateMachine.stopRevive(); // 아무도 치료하지 않으면 다시 피를 흘린다
                 }
                 break;
             }
@@ -1062,9 +1062,9 @@ namespace sw
         const bool bNotSurvivorHealthState = survivor._state != SurvivorState::Healthy && survivor._state != SurvivorState::Injured && survivor._state != SurvivorState::Dying;
         if ( bNotSurvivorHealthState )
             return;
-        if ( survivor._healthMachine.isDowned() )
+        if ( survivor._healthStateMachine.isDowned() )
             survivor._state = SurvivorState::Dying;
-        else if ( survivor._healthMachine.getHealth() >= 2.0f )
+        else if ( survivor._healthStateMachine.getHealth() >= 2.0f )
             survivor._state = SurvivorState::Healthy;
         else
             survivor._state = SurvivorState::Injured;
@@ -1085,7 +1085,7 @@ namespace sw
     bool AsymmetricHorrorMatch::configureGenerator( int32 generator, bool bRegressing )
     {
         const AsymmetricHorrorRules& rules = _pCatalog->getRules();
-        InteractionDesc              config;
+        InteractionRules             config;
         config._duration             = rules._generator._time;
         config._listParticipantScale = rules._generator._listScale;
         config._gradeBonus           = rules._skillCheck._bonus;
@@ -1138,7 +1138,7 @@ namespace sw
             entry._position       = survivor._position;
             entry._hookRemaining  = survivor._hookStageRemaining.getRemaining();
             entry._healProgress   = survivor._healing.getProgress();
-            entry._bleedout       = survivor._healthMachine.isDowned() ? survivor._healthMachine.getDownedHealth() : 0.0f;
+            entry._bleedout       = survivor._healthStateMachine.isDowned() ? survivor._healthStateMachine.getDownedHealth() : 0.0f;
             entry._wiggleProgress = survivor._wiggleProgress;
             entry._hookStage      = survivor._hookStage;
             entry._state          = survivor._state;
@@ -1179,7 +1179,7 @@ namespace sw
         if ( io.isReading() )
         {
             optional<AsymmetricHorrorMatch> restored = make( _settings, *_pCatalog );
-            if ( io.check( restored.has_value() ) == false )
+            if ( io.validate( restored.has_value() ) == false )
                 return;
             *this = std::move( *restored );
         }
@@ -1214,19 +1214,19 @@ namespace sw
             if ( io.isReading() )
             {
                 const expected<int32> added = addSurvivor( position );
-                if ( io.check( added.has_value() ) == false )
+                if ( io.validate( added.has_value() ) == false )
                     return;
                 survivor = *added;
             }
             serializeSurvivor( io, _listSurvivor[static_cast<size_t>( survivor )] );
         }
         // 살인마는 리플렉션 칸으로 실렸다. 든 생존자 · 부수는 판자 번호는 무대 · 생존자를 다시 세운 지금에야 범위를 안다.
-        io.check( constant::invalid_index::kInt32 <= _killer._carrying && _killer._carrying < static_cast<int32>( survivorCount ) &&
-                  constant::invalid_index::kInt32 <= _killer._breakingPallet && _killer._breakingPallet < static_cast<int32>( palletCount ) );
+        io.validate( constant::invalid_index::kInt32 <= _killer._carrying && _killer._carrying < static_cast<int32>( survivorCount ) &&
+                     constant::invalid_index::kInt32 <= _killer._breakingPallet && _killer._breakingPallet < static_cast<int32>( palletCount ) );
         if ( io.isWriting() || io.isOk() == false )
             return;
         _bStarted = bStarted;
-        io.check( isStateConsistent() );
+        io.validate( isStateConsistent() );
         _eventBuffer.clear();
     }
 
@@ -1275,7 +1275,7 @@ namespace sw
         for ( int32 index = 0; index < getSurvivorCount(); ++index )
         {
             const AsymmetricHorrorSurvivor& survivor      = _listSurvivor[static_cast<size_t>( index )];
-            const HealthStateMachine&       healthMachine = survivor._healthMachine;
+            const HealthStateMachine&       healthMachine = survivor._healthStateMachine;
             bool                            bBodyValid    = false;
             switch ( survivor._state )
             {
@@ -1405,7 +1405,7 @@ namespace sw
 
     void AsymmetricHorrorMatch::serializeSurvivor( StateIO& io, AsymmetricHorrorSurvivor& survivor ) const
     {
-        io.value( survivor._healthMachine );
+        io.value( survivor._healthStateMachine );
         io.value( survivor._healing );
         io.value( survivor._score );
         io.value( survivor._lastMoveSpeed );
@@ -1425,7 +1425,7 @@ namespace sw
         io.flag( survivor._bStruggling );
         io.flag( survivor._bWiggling );
         io.flag( survivor._bBledOut );
-        io.check( 0.0f <= survivor._lastMoveSpeed && 0.0f <= survivor._struggleIdle && 0.0f <= survivor._wiggleProgress && survivor._wiggleProgress < 1.0f && 0.0f <= survivor._noiseRadius && 0 <= survivor._hookStage );
+        io.validate( 0.0f <= survivor._lastMoveSpeed && 0.0f <= survivor._struggleIdle && 0.0f <= survivor._wiggleProgress && survivor._wiggleProgress < 1.0f && 0.0f <= survivor._noiseRadius && 0 <= survivor._hookStage );
     }
 
     void AsymmetricHorrorMatch::serializeStage( StateIO& io, uint32& inoutPalletCount )
@@ -1489,7 +1489,7 @@ namespace sw
             if ( io.isReading() )
             {
                 const expected<int32> added = addGenerator( position );
-                if ( io.check( added.has_value() && configureGenerator( *added, bKicked == SW_TRUE ) ) == false ) // 걷어차인 발전기는 퇴행 규칙을 쓴다
+                if ( io.validate( added.has_value() && configureGenerator( *added, bKicked == SW_TRUE ) ) == false ) // 걷어차인 발전기는 퇴행 규칙을 쓴다
                     return;
                 generator                                                  = *added;
                 _listGenerator[static_cast<size_t>( generator )]._bBlocked = bBlocked;
@@ -1508,7 +1508,7 @@ namespace sw
             if ( io.isReading() )
             {
                 const expected<int32> added = addGate( position );
-                if ( io.check( added.has_value() ) == false )
+                if ( io.validate( added.has_value() ) == false )
                     return;
                 gate = *added;
             }
@@ -1590,9 +1590,9 @@ namespace sw
             case SurvivorState::Injured:
             case SurvivorState::Dying:
             {
-                survivor._healthMachine.update( step );
-                survivor._healthMachine.discardEvents();
-                if ( survivor._healthMachine.isDead() )
+                survivor._healthStateMachine.update( step );
+                survivor._healthStateMachine.discardEvents();
+                if ( survivor._healthStateMachine.isDead() )
                 {
                     sacrifice( survivorIndex, true ); // 출혈사
                     return;

@@ -42,7 +42,7 @@ namespace sw
          * @brief 위치 한 축을 1 mm 칸 수로 바꿉니다. 물리가 터져 NaN · 무한대 · 터무니없이 먼 값이 오면 int64 변환이 미정의라 끝값으로 묶는다(NaN 은 음의 끝).
          * @details 범위 안 값은 예전과 같은 float32 계산이라 기록해 둔 해시(`<Record>`)가 그대로다.
          */
-        [[nodiscard]] int64 toHashUnits( float32 meters )
+        [[nodiscard]] int64 quantizeCoordinate( float32 meters )
         {
             const float32 units = meters * kHashUnitsPerMeter;
             if ( -kMaxHashUnits < units && units < kMaxHashUnits )
@@ -51,7 +51,7 @@ namespace sw
         }
 
         /** @brief 감시 값 `Scene.ObjectCount` 입니다. 활성 씬의 오브젝트 수입니다(핫 리로드 · 백엔드 교체 앞뒤로 씬이 그대로인지 볼 때 씁니다). */
-        [[nodiscard]] bool tryGetSceneObjectCount( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetGameObjectCount( const GameObjectManager* pManager, float64& outValue )
         {
             if ( pManager == nullptr )
                 return false;
@@ -138,9 +138,9 @@ namespace sw
                 const float3          position = pScene != nullptr ? pScene->getWorldPosition() : float3{};
                 // 이름 해시를 첫 상태로 둔다. 시나리오가 기록한 값(`<Record>`)이 그대로다.
                 Hasher hasher{ static_cast<uint64>( pObject->getName().getHash() ) };
-                hasher.add( toHashUnits( position._x ) );
-                hasher.add( toHashUnits( position._y ) );
-                hasher.add( toHashUnits( position._z ) );
+                hasher.add( quantizeCoordinate( position._x ) );
+                hasher.add( quantizeCoordinate( position._y ) );
+                hasher.add( quantizeCoordinate( position._z ) );
                 sum += static_cast<uint32>( RandomMix::mix64( hasher.finish() ) );
                 if ( gv_automationHashDump != 0 )
                     SW_LOG_INFO_ID( "Automation.HashItem", "[Scenario] hash item %# %# %# %#", pObject->getName().c_str(), position._x, position._y, position._z );
@@ -150,7 +150,7 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_WATCH( sceneObjectCount, "Scene.ObjectCount", "Objects in the active scene", &tryGetSceneObjectCount, Simulation );
+    SW_AUTOMATION_WATCH( gameObjectCount, "Scene.ObjectCount", "Objects in the active scene", &tryGetGameObjectCount, Simulation );
     // 셀 경계 시나리오가 원점을 옮긴 뒤 셀이 오르고 내렸는지를 기다린다. 셀을 스트리밍하지 않으면 0 이다.
     SW_AUTOMATION_WATCH( sceneLoadedCellCount, "Scene.LoadedCellCount", "Streaming cell fragments of the active scene that are loaded (built and shown) - 0 when it does not stream cells",
                          (&tryGetSceneSubsystemCount<SceneStreamingSubsystem, &SceneStreamingSubsystem::getLoadedCellCount>), Simulation );

@@ -408,7 +408,7 @@ namespace sw
     UISubsystem* Widget::findUISubsystem() const
     {
         const UIScreen* const pScreen = _pTree != nullptr ? _pTree->getScreen() : nullptr;
-        return pScreen != nullptr ? pScreen->getUISystem() : nullptr;
+        return pScreen != nullptr ? pScreen->getUISubsystem() : nullptr;
     }
 
     uint32 Widget::computeTreeDepth() const

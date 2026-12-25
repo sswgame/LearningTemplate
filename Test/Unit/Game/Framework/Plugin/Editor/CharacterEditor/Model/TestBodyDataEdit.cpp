@@ -254,8 +254,8 @@ SW_TEST_CASE( BodyDataEditTest, SurfacePickFindsNearestSectionAndUV )
     }
     const vector<uint32>      listIndex{ 0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7 };
     const vector<MeshSection> listSection{
-        MeshSection{hashed_string( "front" ), 0, 6, MeshPersonVisibility::Both},
-        MeshSection{ hashed_string( "back" ), 6, 6, MeshPersonVisibility::Both}
+        MeshSection{hashed_string( "front" ), 0, 6, MeshViewVisibility::Both},
+        MeshSection{ hashed_string( "back" ), 6, 6, MeshViewVisibility::Both}
     };
 
     vector<BodySurfacePick> listSurface( 1 );

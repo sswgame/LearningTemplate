@@ -11,7 +11,7 @@
 #include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorCatalog.h"
 #include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorEncounter.h"
 #include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorSession.h"
-#include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorStage.h"
+#include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorMapLayout.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/GridInventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -361,12 +361,12 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogReadsEveryElement )
     SW_REQUIRE_EQUAL( size_t{ 1 }, catalog.findDeduction( "culprit" )->_listRequiredLink.size() );
     SW_EXPECT_TRUE( catalog.findDeduction( "culprit" )->_listRequiredLink[0].isSame( "gloves", "knife" ) );
 
-    const RecipeDef* pRecipe = catalog.findCombine( "calm", "ammo" );
+    const RecipeDef* pRecipe = catalog.findRecipe( "calm", "ammo" );
     SW_REQUIRE_TRUE( pRecipe != nullptr );
     SW_EXPECT_TRUE( pRecipe->_id == hashed_string( "makeBig" ) );
-    SW_EXPECT_TRUE( catalog.findCombine( "herb", "herb" ) != nullptr );
-    SW_EXPECT_TRUE( catalog.findCombine( "calm", "calm" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findCombine( "herb", "calm" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findRecipe( "herb", "herb" ) != nullptr );
+    SW_EXPECT_TRUE( catalog.findRecipe( "calm", "calm" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findRecipe( "herb", "calm" ) == nullptr );
 
     GridInventory grid;
     SW_REQUIRE_TRUE( grid.initialize( items.makeShapeLookup(), 3, 2 ) );
@@ -444,8 +444,8 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateCombine )
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SurvivalHorrorCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Combine id="a" a="x" b="y" out="first"/><Combine id="a" a="p" b="q" out="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
-    SW_EXPECT_TRUE( catalog.findCombine( "x", "y" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findCombine( "p", "q" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findRecipe( "x", "y" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findRecipe( "p", "q" ) == nullptr );
 }
 
 /**
@@ -1602,7 +1602,7 @@ SW_TEST_CASE( SurvivalHorrorTest, NoDarkRegionMeansNoDarkRoom )
     AreaDef plain;
     AreaDef dark;
     dark._region = "Cellar";
-    SurvivalHorrorStage stage;
+    SurvivalHorrorMapLayout stage;
     SW_EXPECT_FALSE( stage.isDarkArea( plain ) );
     SW_EXPECT_FALSE( stage.isDarkArea( dark ) );
     stage._darkRegion = "Cellar";

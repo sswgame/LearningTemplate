@@ -163,21 +163,21 @@ namespace sw
             SW_ASSERT( bucketIt != _mapKeyToObject.end() );
             if ( bucketIt == _mapKeyToObject.end() )
                 continue;
-            unordered_map<GameObject*, uint32>& bucket  = bucketIt->second;
-            const auto                          ownerIt = bucket.find( record._pOwner );
-            SW_ASSERT( ownerIt != bucket.end() );
-            if ( ownerIt == bucket.end() )
+            unordered_map<GameObject*, uint32>& mapBucket = bucketIt->second;
+            const auto                          ownerIt   = mapBucket.find( record._pOwner );
+            SW_ASSERT( ownerIt != mapBucket.end() );
+            if ( ownerIt == mapBucket.end() )
                 continue;
             if ( --ownerIt->second == 0 )
-                bucket.erase( record._pOwner );
+                mapBucket.erase( record._pOwner );
         }
     }
 
-    shared_ptr<const vector<GameObject*>> TagIndex::createBucketSnapshot( const unordered_map<GameObject*, uint32>& bucket )
+    shared_ptr<const vector<GameObject*>> TagIndex::createBucketSnapshot( const unordered_map<GameObject*, uint32>& mapBucket )
     {
         shared_ptr<vector<GameObject*>> pList = make_shared<vector<GameObject*>>();
-        pList->reserve( bucket.size() );
-        for ( const auto& entry : bucket )
+        pList->reserve( mapBucket.size() );
+        for ( const auto& entry : mapBucket )
         {
             pList->push_back( entry.first );
         }

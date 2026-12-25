@@ -267,7 +267,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsWalletAcrossUnloadAnd
     doc._bValid                                      = true;
     SceneDocument::StreamingCell cell{};
     cell._cell = StreamingCellCoord{ 0, 0 };
-    cell._listSceneObjectNode.push_back( test::SceneTestNode::make( 1, "Chest", "2,0,2", "_localID=\"1\" ", "<WalletComponent _localID=\"2\" />" ) );
+    cell._listGameObjectNode.push_back( test::SceneTestNode::make( 1, "Chest", "2,0,2", "_localID=\"1\" ", "<WalletComponent _localID=\"2\" />" ) );
     doc._listStreamingCell.push_back( std::move( cell ) );
 
     Scene scene{ "Cells" };
@@ -336,7 +336,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
     doc._bValid                                      = true;
     SceneDocument::StreamingCell cell{};
     cell._cell = StreamingCellCoord{ 0, 0 };
-    cell._listSceneObjectNode.push_back( test::SceneTestNode::make( 1, "Cart", "2,0,2", "_localID=\"1\" " ) );
+    cell._listGameObjectNode.push_back( test::SceneTestNode::make( 1, "Cart", "2,0,2", "_localID=\"1\" " ) );
     doc._listStreamingCell.push_back( std::move( cell ) );
 
     Scene scene{ "Parts" };

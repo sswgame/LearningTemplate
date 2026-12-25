@@ -50,7 +50,7 @@
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
 #include "Engine/Diagnostics/Observability/ProcessMetrics.h"
 #include "Engine/Diagnostics/Telemetry/CrashReportSubsystem.h"
-#include "Engine/Net/Network/GameConnectSecurity.h"
+#include "Engine/Net/Network/NetConnectSecurity.h"
 #include "Engine/Net/Network/NetSessionSubsystem.h"
 #include "Engine/Net/Server/IServerService.h"
 #include "Engine/Net/Server/OpsHTTPEndpoint.h"
@@ -408,7 +408,7 @@ namespace sw
 
     bool ServerApp::loadServerConfig()
     {
-        ConfigSubsystem*   pConfigManager = _launch.getEngine().getConfigManager();
+        ConfigSubsystem*   pConfigManager = _launch.getEngine().getConfigSubsystem();
         const CommandLine* pCommandLine   = _launch.getEngine().getCommandLine();
         string             path           = GameSelection::getServerConfigPath();
         if ( pCommandLine != nullptr )
@@ -425,7 +425,7 @@ namespace sw
         // 모든 구성이 디스크에서 읽는다. 운영자가 고치는 파일이므로 베이크하지 않는다. 파일이 없으면 서버를 시작하지 않는다.
         // 기본 포트로 조용히 뜬 서버는 틀린 DB 와 캐시에 붙는 서버이기 때문이다(Dev 도 같다).
         _serverConfigPath = path;
-        _pServerConfig    = pConfigManager->loadHostConfig<ServerConfig>( ConfigSource::disk( path ) );
+        _pServerConfig    = pConfigManager->loadHostConfig<ServerConfig>( ConfigSource::makeFromDisk( path ) );
         if ( _pServerConfig == nullptr )
         {
             SW_LOG_ERROR_ID( "Server.ServerConfigCouldNot", "Server config '%#' could not be read - pass -server-config=<path>", path.c_str() );
@@ -537,7 +537,7 @@ namespace sw
         if ( _pServerService != nullptr )
             _pServerService->beginShutdown( notification );
         if ( NetSessionSubsystem* const pNetSession = NetSessionSubsystem::findListening() )
-            pNetSession->sendShutdownNotification( GameShutdownNotification{ bWait ? GameShutdownReason::ServerRestart : GameShutdownReason::ServerStopped, notification._graceSeconds } );
+            pNetSession->sendShutdownNotification( NetShutdownNotification{ bWait ? NetShutdownReason::ServerRestart : NetShutdownReason::ServerStopped, notification._graceSeconds } );
         if ( wait > Duration::zero() )
         {
             SW_LOG_INFO_ID( "Server.DrainingWaitingUpConnections", "Draining: waiting up to %# s for %# connections / open jobs to finish (%#)", notification._graceSeconds, countDrainBlockers(),

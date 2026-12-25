@@ -226,7 +226,7 @@ SW_TEST_CASE( InputMapViewModelTest, CaptureTakesTheWholeCombination )
     const ActionBinding* pBinding = document.getInputMap().getBinding( action, 0 );
     SW_REQUIRE_NOT_NULL( pBinding );
     SW_EXPECT_TRUE( pBinding->_kind == BindingKind::Shortcut );
-    SW_EXPECT_TRUE( pBinding->_arrSlot[0] == InputSlot::fromKey( Key::D ) );
+    SW_EXPECT_TRUE( pBinding->_arrSlot[0] == InputKey::fromKey( Key::D ) );
     SW_EXPECT_EQUAL( ctrl, pBinding->_modifierMask );
 
     // 수식 키 없이 잡으면 단일 키가 된다 — 수식 키가 남으면 Ctrl+D 로 읽힌다.
@@ -258,7 +258,7 @@ SW_TEST_CASE( InputMapViewModelTest, CaptureTakesAModifierAloneWhenReleased )
     InputMapCaptureFrame released{};
     document.advanceKeyCapture( released );
     SW_EXPECT_FALSE( document.isCapturingKey() );
-    SW_EXPECT_TRUE( document.getInputMap().getBinding( hashed_string( "Run" ), 0 )->_arrSlot[0] == InputSlot::fromKey( Key::LeftShift ) );
+    SW_EXPECT_TRUE( document.getInputMap().getBinding( hashed_string( "Run" ), 0 )->_arrSlot[0] == InputKey::fromKey( Key::LeftShift ) );
 }
 
 SW_TEST_CASE( InputMapViewModelTest, EscapeCancelsTheCapture )
@@ -283,7 +283,7 @@ SW_TEST_CASE( InputMapViewModelTest, SlotCaptureOnlyFitsSingleBindings )
     InputMapViewModelTestRecorder documentRecorder;
     InputMapViewModel             document{ documentRecorder._recorder };
     const hashed_string           action( "Run" );
-    const InputSlot               button = InputSlot::fromGamepadButton( GamepadButton::RightShoulder, 0 );
+    const InputKey               button = InputKey::fromGamepadButton( GamepadButton::RightShoulder, 0 );
     Util::addKeyBinding( document, "Run", Key::A, static_cast<uint8>( ModifierKey::Ctrl ) );
 
     document.beginKeyCapture( 0 );
@@ -297,7 +297,7 @@ SW_TEST_CASE( InputMapViewModelTest, SlotCaptureOnlyFitsSingleBindings )
     SW_EXPECT_TRUE( document.getInputMap().getBinding( action, 1 )->_arrSlot[0] == button );
 
     document.beginKeyCapture( 1 ); // 단일 바인딩은 버튼을 바꿀 수 있다
-    SW_EXPECT_TRUE( document.finishSlotCapture( InputSlot::fromGamepadButton( GamepadButton::LeftShoulder, 0 ) ) );
+    SW_EXPECT_TRUE( document.finishSlotCapture( InputKey::fromGamepadButton( GamepadButton::LeftShoulder, 0 ) ) );
 }
 
 // 결함: 2D 합성 · 마우스 축의 발화 규칙 · Negate 를 고칠 수 있었지만 파일 형식에 그 칸이 없어 저장 뒤 말없이 사라졌다.
@@ -386,7 +386,7 @@ SW_TEST_CASE( InputMapConflictsTest, CompositeOverlapsAnySharedKey )
     map.bind( hashed_string( "Dash" ), Key::D, ActionTrigger::Tap, hashed_string( "Gameplay" ) );
     InputMapConflict::collect( map, listConflict );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listConflict.size() );
-    SW_EXPECT_TRUE( listConflict[0]._slot == InputSlot::fromKey( Key::D ) );
+    SW_EXPECT_TRUE( listConflict[0]._slot == InputKey::fromKey( Key::D ) );
 }
 
 // 조합은 조합 전체가 같아야 겹치고, 레이어가 다르면 겹치지 않는다.
@@ -416,12 +416,12 @@ SW_TEST_CASE( InputMapConflictsTest, ViewIsSeenFromTheAction )
     map.bind( hashed_string( "B" ), Key::Space, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bind( hashed_string( "C" ), Key::X, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     InputMapConflict::collect( map, listConflict );
-    SW_EXPECT_TRUE( InputMapConflict::isInvolved( listConflict, hashed_string( "A" ), 1 ) );
-    SW_EXPECT_FALSE( InputMapConflict::isInvolved( listConflict, hashed_string( "A" ), 0 ) );
-    SW_EXPECT_FALSE( InputMapConflict::isInvolved( listConflict, hashed_string( "C" ) ) );
+    SW_EXPECT_TRUE( InputMapConflict::hasConflict( listConflict, hashed_string( "A" ), 1 ) );
+    SW_EXPECT_FALSE( InputMapConflict::hasConflict( listConflict, hashed_string( "A" ), 0 ) );
+    SW_EXPECT_FALSE( InputMapConflict::hasConflict( listConflict, hashed_string( "C" ) ) );
 
     vector<InputMapConflictView> listView;
-    InputMapConflict::collectFor( listConflict, hashed_string( "B" ), listView );
+    InputMapConflict::collectForAction( listConflict, hashed_string( "B" ), listView );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listView.size() );
     SW_EXPECT_TRUE( listView[0]._otherAction == hashed_string( "A" ) );
     SW_EXPECT_EQUAL( uint32{ 0 }, listView[0]._bindIndex );

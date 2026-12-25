@@ -3,7 +3,7 @@
  * @brief GM 도구 패널의 상태입니다. 제공자에게 명령을 보내고 응답(조회 결과, 감사 줄, 마지막 결과)을 보관합니다. ImGui 를 모르므로 화면 없이 테스트합니다.
  * @details 상태를 바꾸는 명령은 멱등 키를 세션이 만들어 보내고(같은 키로 다시 보내면 서버가 처음 응답을 돌려준다), 지급 · 회수 · 제재가 성공하면 그 계정을 다시 조회해 화면의 잔액과 제재를 새로 고친다.
  *          새로 고침은 결과 칸과 상태 줄을 덮지 않는다 — `getLastResult` · `getStatusLine` 은 GM 이 낸 명령의 답이다.
- *          기본 제공자는 서버 없이 도는 메모리 제공자(`FakeAdminProvider`)이고, `useLiveClient` 로 실제 `AdminClient` 를 건다.
+ *          기본 제공자는 서버 없이 도는 메모리 제공자(`FakeAdminProvider`)이고, `useServerClient` 로 실제 `AdminClient` 를 건다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -55,12 +55,12 @@ namespace sw::editor
         /** @brief 메모리 제공자로 되돌립니다. */
         void useFake();
         /** @brief 실제 클라이언트로 보냅니다. @p pClient 는 빌려 쓰며 nullptr 이면 연결 없음(`Unavailable`)입니다. */
-        void                   useLiveClient( AdminClient* pClient );
+        void                   useServerClient( AdminClient* pClient );
         IAdminCommandProvider& getProvider() { return *_pActive; }
         FakeAdminProvider&     getFakeProvider() { return _fake; }
 
         /** @brief 연결을 닫고 메모리 제공자로 돌아갑니다. */
-        void disconnectLive();
+        void disconnectServer();
         /**
          * @brief 계정 이름 · 비밀번호를 연결의 로그인(`AccountGMLogin::setCredentials`)에 정하고 서버의 GM 포트(`host:port`)에 연결해 실제 클라이언트로 보냅니다.
          *        이름이나 비밀번호가 비면 연결하지 않고(로그인 없이 연결한 척하지 않는다), 연결에 실패하면 메모리 제공자로 돌아가며 그 이유입니다.
@@ -162,7 +162,7 @@ namespace sw::editor
         };
 
         /** @brief 계정을 정한 연결을 엽니다(`connectWithLogin` 만 부른다 — 로그인 없는 연결 길을 두지 않는다). */
-        [[nodiscard]] expected<void> connectLive( string_view address, string_view gameBuild );
+        [[nodiscard]] expected<void> connectServer( string_view address, string_view gameBuild );
         void                         send( const AdminSendDesc& desc );
         void                         onReply( const AdminClient::Reply& reply );
         void                         onRefreshReply( const AdminClient::Reply& reply );

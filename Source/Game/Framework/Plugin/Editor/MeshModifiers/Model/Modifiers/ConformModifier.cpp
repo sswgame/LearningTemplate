@@ -303,7 +303,7 @@ namespace sw::editor
                     const float3 point     = _pPosition[index];
                     float3       direction = _axisDirection;
                     if ( _mode == ConformMode::Normal && _pNormal != nullptr )
-                        direction = ( _pNormal[index] * -1.0f ).normalizeOr( _axisDirection, MathUtil::kEpsilon );
+                        direction = ( _pNormal[index] * -1.0f ).normalizedOr( _axisDirection, MathUtil::kEpsilon );
                     float3 target{ 0.0f, 0.0f, 0.0f };
                     if ( tryConformPoint( *_pSurface, point, direction, _mode, _offset, _maxDistance, listScratch, target ) == false )
                         continue;
@@ -339,7 +339,7 @@ namespace sw::editor
                 bestPoint  = point + rayDirection * hit->_distance;
                 bestNormal = hit->_normal;
             }
-            float3 normal = bestNormal.normalizeOr( float3::UnitY, MathUtil::kEpsilon );
+            float3 normal = bestNormal.normalizedOr( float3::UnitY, MathUtil::kEpsilon );
             if ( normal.dot( point - bestPoint ) < 0.0f )
                 normal = normal * -1.0f;
             outPosition = bestPoint + normal * offset;
@@ -422,8 +422,8 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_MESH_MODIFIER( ConformModifier, "conform", "Conform", "Surface", SW_MODIFIER_CONFORM );
-    SW_MESH_MODIFIER_PRESET( ConformMulti, "conformmulti", "Conform Multi", "Surface", &createConformMulti, SW_MODIFIER_CONFORMMULTI );
+    SW_GAME_MESH_MODIFIER( ConformModifier, "conform", "Conform", "Surface", SW_MODIFIER_CONFORM );
+    SW_GAME_MESH_MODIFIER_PRESET( ConformMulti, "conformmulti", "Conform Multi", "Surface", &createConformMulti, SW_MODIFIER_CONFORMMULTI );
 } // namespace sw::editor
 
 #include "ConformModifier.cpp.gen.inl"

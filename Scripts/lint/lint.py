@@ -41,7 +41,7 @@ from common.project_constants import DIR_CACHE, DIR_STATE
 #: 입력 세기에서 뺄 폴더 머리 — 규칙의 표, 프로젝트 루트의 쓰는 폴더 둘(캐시 · 상태), git 자신.
 NOT_COUNTED_PREFIXES = ("Config/Build/", "Config/Lint/", f"{DIR_CACHE}/", f"{DIR_STATE}/", ".git/")
 
-def select_rule_scope(rule: LintRule, scope: LintScope) -> LintScope:
+def _select_rule_scope(rule: LintRule, scope: LintScope) -> LintScope:
     """
     규칙 자신의 표 · 예외 · 모듈(그 규칙만 쓰는 도우미 포함)이 바뀌었으면 그 규칙만 범위를 넓힌다 — 바뀌지 않은 파일의 판정도 달라진다.
     바뀐 표 줄이 닿는 파일을 가를 수 있으면(기준선 줄 · 이름 이력의 옛 이름, `LintRule.list_table_reach`) 스테이지에 그 파일만 더하고, 아니면 저장소 전체다.
@@ -62,7 +62,7 @@ PROBE_KINDS = (("Source/Engine/", ".cpp"), ("Source/Engine/", ".h"), ("Source/Ed
                ("Source/", "CMakeLists.txt"), ("Content/", ".xml"), ("Content_Dev/", ".xml"), ("Content/", ".hlsl"), ("Scripts/", ".py"))
 
 
-def list_probe_files(project_root: Path) -> list[str]:
+def _list_probe_files(project_root: Path) -> list[str]:
     list_repo = make_whole_scope(project_root).list_file
     return [next(path for path in list_repo if path.startswith(root) and path.endswith(suffix)) for root, suffix in PROBE_KINDS]
 
@@ -96,7 +96,7 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
     set_code |= {table for rule in map_rule.values() for table in rule.list_tables() if table.startswith(RULE_FOLDER)}   # 규칙 폴더의 표도 코드처럼 세지 않는다
     resolved_root = project_root.resolve()
     cache_root = get_cache_root(project_root).resolve()   # 워크트리에서는 저장소 밖(메인 작업 폴더)이다
-    list_probe = list_probe_files(project_root)
+    list_probe = _list_probe_files(project_root)
     for rule in map_rule.values():
         rule.list_problems(LintScope(tuple(list_probe), (), False))   # 사실 캐시 데우기
     list_problem: list[str] = []
@@ -163,7 +163,7 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
     return list_problem
 
 
-def run_self_check(rule: LintRule) -> str | None:
+def _run_self_check(rule: LintRule) -> str | None:
     """규칙의 자체 검사 — 실패면 까닭, 통과면 None."""
     try:
         rule.self_check()
@@ -191,19 +191,19 @@ def format_rule_times(list_time: Sequence[tuple[float, str]], whole_repo: bool, 
     return f"[lint-time] 경고: 규칙 하나가 {budget_seconds * 1000:.0f} ms 를 넘었다 — {' · '.join(f'{rule_id} {seconds * 1000:.0f} ms' for seconds, rule_id in list_slow)}"
 
 
-def run_lint(project_root: Path, scope: LintScope) -> int:
+def _run_lint(project_root: Path, scope: LintScope) -> int:
     if not scope.list_file and not scope.list_removed:
         return ExitCode.PASSED
     has_errors = False
     map_rule = find_rules(project_root)
-    map_scope = {rule: select_rule_scope(rule, scope) for rule in map_rule.values()}
+    map_scope = {rule: _select_rule_scope(rule, scope) for rule in map_rule.values()}
     list_whole = [rule.id for rule, rule_scope in map_scope.items() if rule_scope.whole_repo and not scope.whole_repo]
     map_found, seconds = inspect_files(project_root, map_scope)
     for rule, rule_scope in map_scope.items():
         started = time.perf_counter()
         list_problem = rule.evaluate(rule_scope, map_found[rule.id])
         if scope.whole_repo or rule.touches_inputs(scope):
-            failure = run_self_check(rule)
+            failure = _run_self_check(rule)
             list_problem = list_problem + ([f"자체 검사 실패 — {failure}"] if failure else [])
         seconds[rule.id] += time.perf_counter() - started
         if list_problem:
@@ -269,14 +269,14 @@ class LintCommand(Command):
             print(format_rules(context.root))
             return ExitCode.PASSED
         if args.all:
-            return run_lint(context.root, make_whole_scope(context.root))
+            return _run_lint(context.root, make_whole_scope(context.root))
         scope = make_staged_scope(context.root)
         list_partial = list_staged_with_unstaged_changes(context.root, scope)
         if list_partial:
             print(f"[lint] FAIL — 스테이지한 파일에 스테이지 안 된 변경이 더 있다(린트는 작업 폴더 글을 본다): {', '.join(list_partial)}\n"
                   "  남은 변경도 git add 하거나 되돌린 뒤 커밋한다(git stash 는 쓰지 않는다).")
             return ExitCode.FAILURE
-        return run_lint(context.root, scope)
+        return _run_lint(context.root, scope)
 
     def run_rule(self, context: ScriptContext, args: argparse.Namespace) -> int:
         rule = find_rules(context.root).get(args.rule)
@@ -286,7 +286,7 @@ class LintCommand(Command):
             rule.update_baseline(args.accept)
             return ExitCode.PASSED
         if args.self_check:
-            failure = run_self_check(rule)
+            failure = _run_self_check(rule)
             list_problem = [f"자체 검사 실패 — {failure}"] if failure else []
         else:
             list_problem = rule.list_problems(make_file_scope(context.root, args.files) if args.files else make_whole_scope(context.root))

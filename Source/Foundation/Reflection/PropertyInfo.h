@@ -89,7 +89,7 @@ namespace sw
     struct PropertyAllowedRange;
     struct PropertyDesc;
     struct PropertyValueBindings;
-    struct ReflectValueFacts;
+    struct ReflectValueTypeInfo;
     enum class ReflectBuiltinIndex : uint8;
 
     class TypeRegistry;
@@ -209,8 +209,8 @@ namespace sw
          * @details 엔진 레지스트리면 세대 묶음에서 원자 읽기로 답한다(이름 해시 조회 · 공유 잠금이 없다). 묶음이 없거나(기본 생성) 레지스트리를 따로 준 자리는 이름으로 찾는다 —
          *          묶음은 엔진 레지스트리의 사실이다. 언리얼 `FStructProperty::Struct` · `FEnumProperty::Enum` 처럼 프로퍼티가 풀린 형식을 들고 있는 자리다.
          */
-        ReflectValueFacts resolveValueFacts( const TypeRegistry& registry ) const;
-        ReflectValueFacts resolveElementFacts( const TypeRegistry& registry ) const;
+        ReflectValueTypeInfo resolveValueTypes( const TypeRegistry& registry ) const;
+        ReflectValueTypeInfo resolveElementTypes( const TypeRegistry& registry ) const;
 
         /** @brief 원소가 컨테이너가 아닌(평평한) 시퀀스 래퍼입니다. 컨테이너가 아니거나 맵 · 집합 · 중첩 시퀀스면 nullptr 입니다. */
         const ISequenceContainerWrapper* findFlatSequence() const;
@@ -218,7 +218,7 @@ namespace sw
          * @brief 상태 직렬화 · 상태 해시가 원소 차례대로 싣는 시퀀스 래퍼입니다 — 중첩이 아니고, 원소를 제자리에서 쓰는(차례가 정해진) 시퀀스.
          *        컨테이너가 아니거나 그 밖(맵 · 집합 · 중첩)이면 nullptr 입니다.
          * @details 표(`ReflectBuiltins.xxx` CONTAINER 줄)의 State 역할과 같은 판정이다 — 생성 코드가 래퍼 형식과 역할을 컴파일 때 대조한다(`ContainerWrapperOf::matchesTable`).
-         *          `StateIO::reflected` 와 `Component::foldStateHash` 가 이 하나로 가른다.
+         *          `StateIO::reflected` 와 `Component::hashCombineState` 가 이 하나로 가른다.
          */
         const ISequenceContainerWrapper* findStateSequence() const;
 
@@ -265,9 +265,9 @@ namespace sw
                 if constexpr ( std::is_same_v<T, bool> )
                     bBitSet = newValue;
                 else if constexpr ( std::is_same_v<T, float32> )
-                    bBitSet = ( MathUtil::nearEqual( newValue, 0.0f ) == false );
+                    bBitSet = ( MathUtil::isNearlyEqual( newValue, 0.0f ) == false );
                 else if constexpr ( std::is_same_v<T, float64> )
-                    bBitSet = ( MathUtil::nearEqual( newValue, 0.0 ) == false );
+                    bBitSet = ( MathUtil::isNearlyEqual( newValue, 0.0 ) == false );
                 else if constexpr ( std::is_arithmetic_v<T> || std::is_enum_v<T> )
                     bBitSet = ( newValue != static_cast<T>( 0 ) );
                 else
@@ -283,7 +283,7 @@ namespace sw
             T* pPointer = static_cast<T*>( getRawPointer( static_cast<void*>( pInstance ) ) );
             if constexpr ( std::is_same_v<T, float32> || std::is_same_v<T, float64> )
             {
-                if ( MathUtil::nearEqual( *pPointer, newValue ) )
+                if ( MathUtil::isNearlyEqual( *pPointer, newValue ) )
                     return;
             }
             else if ( *pPointer == newValue )
@@ -405,7 +405,7 @@ namespace sw
         /**
          * @brief `MaxCount` 가 세는 길이를 값 주소 @p pValue 에서 읽습니다. 컨테이너는 원소 수, string 은 바이트 수, DynamicBitset 은 비트 수입니다.
          * @details 레이아웃 스키마가 쓰고 읽는 길이(`LayoutFieldCodec::writeCount`)와 같은 수다. 비트필드 · 접근자 칸이나 그 밖의 형식이면 false 입니다.
-         *          @p builtinIndex 는 이 칸의 내장 형식 자리다(`resolveValueFacts` 의 `_builtinIndex`). 값마다 형식 이름으로 표를 다시 찾지 않는다(`readNumber` 와 같은 꼴).
+         *          @p builtinIndex 는 이 칸의 내장 형식 자리다(`resolveValueTypes` 의 `_builtinIndex`). 값마다 형식 이름으로 표를 다시 찾지 않는다(`readNumber` 와 같은 꼴).
          */
         [[nodiscard]] bool readMaxCountLength( ReflectBuiltinIndex builtinIndex, const void* pValue, size_t& outLength ) const;
         /** @brief `MaxCount` 를 적은 칸이면 그 길이를 셀 수 있는지입니다. 적지 않은 칸은 true 입니다. 등록(`TypeRegistry::registerClass`)이 false 인 칸에서 멈춘다. */

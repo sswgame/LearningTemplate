@@ -19,7 +19,7 @@
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Destruction/DestructionRandom.h"
 #include "Engine/World/Destruction/Fracture/FractureAsset.h"
-#include "Engine/World/Destruction/Fracture/FractureLeafShapeTableSubsystem.h"
+#include "Engine/World/Destruction/Fracture/FractureLeafShapeCacheSubsystem.h"
 #include "Engine/World/Destruction/Fracture/FractureRenderUnits.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -54,11 +54,11 @@ namespace sw
         IFracturePhysics& operator=( const IFracturePhysics& ) = delete;
 
         /** @brief 이 물리 씬의 잎 셰이프 묶음을 나눠 받습니다. 전에 쥔 묶음은 놓습니다. 셰이프는 미리 짓기나 처음 쓰는 자리(바디 생성)에서 만듭니다. */
-        virtual void acquireLeafShapes( FractureLeafShapeTableSubsystem& table, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink, const hashed_string& material ) = 0;
+        virtual void acquireLeafShapes( FractureLeafShapeCacheSubsystem& table, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink, const hashed_string& material ) = 0;
         /** @brief 잎 셰이프 묶음을 놓습니다. */
         void releaseLeafShapes() { _leafShapes.reset(); }
         /** @brief 쥔 잎 셰이프 묶음입니다. 받기 전이면 nullptr 입니다. */
-        FractureLeafShapeManager* getLeafShapes() const { return _leafShapes.get(); }
+        FractureLeafShapeManager* findLeafShapes() const { return _leafShapes.get(); }
 
         virtual void               createStaticLeafBodies( vector_reference<const uint32> listLeaf, const float3& position, const quaternion& rotation, uint8 layer,
                                                            uint64 userData, vector<PhysicsBodyHandle>& outListBody )       = 0;
@@ -95,7 +95,7 @@ namespace sw
 
         thread_local FractureLeafWarmBudget s_leafWarmBudget;
 
-        struct FractureComponentBaseInternal
+        struct FractureBaseComponentInternal
         {
             /** @brief 잎이 가장 낮은 면에서 @p tolerance(월드 미터) 안에 닿는지 반환합니다(`Bottom` 모드). @p scale 은 오브젝트의 고른 배율입니다. */
             static bool isBottomLeaf( const FractureAsset& asset, uint32 leaf, float32 tolerance, float32 scale )
@@ -206,10 +206,10 @@ namespace sw
         struct FracturePhysicsAxes2D
         {
             static float2     toVector( const float3& value ) { return float2{ value._x, value._y }; }
-            static float32    toRotation( const quaternion& rotation ) { return FractureComponentBaseInternal::getAngleZ( rotation ); }
+            static float32    toRotation( const quaternion& rotation ) { return FractureBaseComponentInternal::getAngleZ( rotation ); }
             static float32    toAngular( const float3& value ) { return value._z; }
             static float3     fromVector( const float2& value, float32 depth ) { return float3{ value._x, value._y, depth }; }
-            static quaternion fromRotation( float32 angle ) { return FractureComponentBaseInternal::makeRotationZ( angle ); }
+            static quaternion fromRotation( float32 angle ) { return FractureBaseComponentInternal::makeRotationZ( angle ); }
             static float3     fromAngular( float32 value ) { return float3{ 0.0f, 0.0f, value }; }
 
             static PhysicsShapeDesc2D makeQueryShape( const FractureAsset& asset, uint32 leaf, float32 scale )
@@ -242,7 +242,7 @@ namespace sw
             {
             }
 
-            void acquireLeafShapes( FractureLeafShapeTableSubsystem& table, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink, const hashed_string& material ) override
+            void acquireLeafShapes( FractureLeafShapeCacheSubsystem& table, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink, const hashed_string& material ) override
             {
                 _leafShapes = table.acquire( _scene, asset, scale, shrink, material );
             }
@@ -471,7 +471,7 @@ namespace sw
         if ( pScene == nullptr )
             return false;
         PhysicsCastHit3D hit;
-        if ( pScene->raycast( origin, direction.normalize(), maxDistance, PhysicsQueryFilter{}, hit ) == false )
+        if ( pScene->raycast( origin, direction.normalized(), maxDistance, PhysicsQueryFilter{}, hit ) == false )
             return false;
         GameObject*            pObject   = manager.findGameObjectByID( hit._userData );
         FractureBaseComponent* pFracture = pObject != nullptr ? pObject->getComponent<FractureBaseComponent>() : nullptr;
@@ -479,7 +479,7 @@ namespace sw
             return false;
         if ( pOutPoint != nullptr )
             *pOutPoint = hit._point;
-        pFracture->applyPointDamageAtWorld( hit._point, direction.normalize(), strain, impulse, hit._body );
+        pFracture->applyPointDamageAtWorld( hit._point, direction.normalized(), strain, impulse, hit._body );
         return true;
     }
 
@@ -495,7 +495,7 @@ namespace sw
             const optional<uint32>    otherGroup   = findGroupOfBody( collision._otherBody );
             const FractureGroupState* pSelf        = selfGroup.has_value() ? findRuntime( *selfGroup ) : nullptr;
             const FractureGroupState* pOther       = otherGroup.has_value() ? findRuntime( *otherGroup ) : nullptr;
-            const float32             graceSeconds = FractureComponentBaseInternal::kSpawnGraceTime.toSecondsFloat32(); // 조각 나이 _age 가 float 누적기라 견주는 자리에서 한 번 되돌린다
+            const float32             graceSeconds = FractureBaseComponentInternal::kSpawnGraceTime.toSecondsFloat32(); // 조각 나이 _age 가 float 누적기라 견주는 자리에서 한 번 되돌린다
             const bool                bYoungSelf   = pSelf != nullptr && pSelf->_bAnchored == SW_FALSE && pSelf->_age < graceSeconds;
             const bool                bYoungOther  = pOther != nullptr && pOther->_bAnchored == SW_FALSE && pOther->_age < graceSeconds;
             if ( bYoungSelf || bYoungOther )
@@ -551,9 +551,9 @@ namespace sw
             return;
         processPendingEvents( physics );
         applyDriveTargets();
-        FractureLeafShapeManager* pLeafShapes = _physics->getLeafShapes();
+        FractureLeafShapeManager* pLeafShapes = _physics->findLeafShapes();
         if ( _bFractured == SW_FALSE && pLeafShapes != nullptr )
-            FractureComponentBaseInternal::warmLeafShapes( *pLeafShapes );
+            FractureBaseComponentInternal::warmLeafShapes( *pLeafShapes );
     }
 
     void FractureBaseComponent::onPrePhysicsStep( const FixedStepContext& context )
@@ -596,7 +596,7 @@ namespace sw
         }
         else
         {
-            const bool bStillLongEnough = bFading == false && _renderUnits.isBaked() == false && ++_stillFrameCount >= FractureComponentBaseInternal::kBakeAfterStillFrames;
+            const bool bStillLongEnough = bFading == false && _renderUnits.isBaked() == false && ++_stillFrameCount >= FractureBaseComponentInternal::kBakeAfterStillFrames;
             if ( bStillLongEnough )
                 setBaked( true );
         }
@@ -625,7 +625,7 @@ namespace sw
         if ( listDestroy.empty() == false )
             _physics->destroyBodies( listDestroy );
         // 장부의 이 주인 몫을 한 번에 내린다(씬이 이미 없으면 장부도 없다).
-        ScenePhysicsSubsystem* pScene = getScenePhysics();
+        ScenePhysicsSubsystem* pScene = findScenePhysics();
         if ( pScene != nullptr && _debrisOwner != DebrisOwnerID::None )
             pScene->getDebrisBudget().removeOwner( _debrisOwner );
         _debrisOwner = DebrisOwnerID::None;
@@ -686,7 +686,7 @@ namespace sw
     void FractureBaseComponent::computeAnchors( const float3& position, const quaternion& rotation, float32 scale, vector<uint8>& outListAnchor ) const
     {
         const FractureAsset& asset = *_asset;
-        // World 모드의 "정적 월드에 닿았나" 는 물리 질의라 여기서 잎마다 묻는다. 판정은 FractureComponentBaseInternal::computeAnchors 가 모은다.
+        // World 모드의 "정적 월드에 닿았나" 는 물리 질의라 여기서 잎마다 묻는다. 판정은 FractureBaseComponentInternal::computeAnchors 가 모은다.
         vector<uint8> listWorldContact;
         if ( _anchorMode == FractureAnchorMode::World && _physics != nullptr )
         {
@@ -697,7 +697,7 @@ namespace sw
                 listWorldContact[leaf] = _physics->overlapsStaticWorld( asset, leaf, scale, position, rotation, selfID ) ? 1 : 0;
             }
         }
-        FractureComponentBaseInternal::computeAnchors( asset, _anchorMode, _anchorTolerance, scale, _listAnchorVolume, listWorldContact, outListAnchor );
+        FractureBaseComponentInternal::computeAnchors( asset, _anchorMode, _anchorTolerance, scale, _listAnchorVolume, listWorldContact, outListAnchor );
     }
 
     void FractureBaseComponent::processPendingEvents( ScenePhysicsSubsystem& physics )
@@ -730,7 +730,7 @@ namespace sw
 
     float3 FractureBaseComponent::toMeshSpace( const FractureGroupState& runtime, const float3& worldPoint ) const
     {
-        return float3::transform( worldPoint - runtime._position, FractureComponentBaseInternal::inverse( runtime._rotation ) ) / _objectScale;
+        return float3::transform( worldPoint - runtime._position, FractureBaseComponentInternal::inverse( runtime._rotation ) ) / _objectScale;
     }
 
     void FractureBaseComponent::convertWorldDamage( const FracturePendingDamage& pending, vector<DestructionDamageEvent>& outListEvent ) const
@@ -744,8 +744,8 @@ namespace sw
             if ( readObjectPose( position, rotation, scale ) == false )
                 return; // 배율 0 — 메시 공간으로 옮길 수 없다(`readWorldPose` 가 알렸다)
             DestructionDamageEvent event = pending._event;
-            event._position              = float3::transform( pending._worldPoint - position, FractureComponentBaseInternal::inverse( rotation ) ) / scale;
-            event._direction             = float3::transform( pending._worldDirection, FractureComponentBaseInternal::inverse( rotation ) );
+            event._position              = float3::transform( pending._worldPoint - position, FractureBaseComponentInternal::inverse( rotation ) ) / scale;
+            event._direction             = float3::transform( pending._worldDirection, FractureBaseComponentInternal::inverse( rotation ) );
             event._radius                = pending._event._radius / scale;
             if ( pending._kind == FracturePendingDamage::Kind::WorldPoint && pending._event._kind == DestructionDamageKind::Impact )
                 event._radius = getProfile()._impact._radius / scale;
@@ -766,7 +766,7 @@ namespace sw
                 return;
             DestructionDamageEvent event = pending._event;
             event._position              = toMeshSpace( *pRuntime, pending._worldPoint );
-            event._direction             = float3::transform( pending._worldDirection, FractureComponentBaseInternal::inverse( pRuntime->_rotation ) );
+            event._direction             = float3::transform( pending._worldDirection, FractureBaseComponentInternal::inverse( pRuntime->_rotation ) );
             event._groupID               = pRuntime->_groupID;
             event._radius                = pending._event._kind == DestructionDamageKind::Impact ? getProfile()._impact._radius / _objectScale : pending._event._radius / _objectScale;
             outListEvent.push_back( event );
@@ -961,7 +961,7 @@ namespace sw
         float3        push      = event._kind == DestructionDamageKind::Radial ? ( center - event._position ) : event._direction;
         if ( push.getLengthSquared() < 1.0e-8f )
             push = float3{ 0.0f, 1.0f, 0.0f };
-        push = push.normalize();
+        push = push.normalized();
         // 같은 시드와 같은 사건이면 같은 흩기가 나온다. 보기 좋게 조금 비틀지만 상태에는 영향이 없다.
         push            = ( push + random.nextPointInUnitSphere() * 0.25f ).normalize();
         float32 falloff = 1.0f;
@@ -1097,7 +1097,7 @@ namespace sw
         inoutRuntime._volume                = volume * volumeScale;
         inoutRuntime._spawnOrder            = _nextSpawnOrder++;
         const bool                   bChunk = inoutRuntime._volume >= getProfile()._debris._keepCollisionVolume;
-        const ScenePhysicsSubsystem* pScene = getScenePhysics();
+        const ScenePhysicsSubsystem* pScene = findScenePhysics();
         const optional<uint8>        layer  = pScene != nullptr ? pScene->resolveLayer( bChunk ? _chunkLayer : _debrisLayer ) : optional<uint8>{};
         if ( layer.has_value() == false )
             return; // 씬 물리가 없거나 프로필을 못 풀었다 — 조각 바디 없이 남는다(바디 생성 실패와 같은 길, `resolveLayer` 가 알렸다)
@@ -1128,7 +1128,7 @@ namespace sw
         }
         if ( listCreate.empty() )
             return;
-        const ScenePhysicsSubsystem* pScene = getScenePhysics();
+        const ScenePhysicsSubsystem* pScene = findScenePhysics();
         const optional<uint8>        layer  = pScene != nullptr ? pScene->resolveLayer( _staticLayer ) : optional<uint8>{};
         if ( layer.has_value() == false )
             return; // 앵커 잎이 정적 바디 없이 남는다 — 다음 동기화가 다시 본다(`resolveLayer` 가 알렸다)
@@ -1232,7 +1232,7 @@ namespace sw
     {
         bool bMoved = false;
         // 씬 예산: 장부가 씬 전체에서 고른(프레임 끝 훅 앞 — `ScenePhysicsSubsystem`) 이 오브젝트 몫을 지운다. 먼저 틱한 오브젝트가 남의 몫까지 치르지 않는다(감사 S-11).
-        ScenePhysicsSubsystem* pScene = getScenePhysics();
+        ScenePhysicsSubsystem* pScene = findScenePhysics();
         if ( pScene != nullptr && _debrisOwner != DebrisOwnerID::None )
         {
             vector<uint32> listEvictGroup;
@@ -1293,7 +1293,7 @@ namespace sw
 
     void FractureBaseComponent::writePiecePoses()
     {
-        const quaternion inverseObject = FractureComponentBaseInternal::inverse( _objectRotation );
+        const quaternion inverseObject = FractureBaseComponentInternal::inverse( _objectRotation );
         float32          maxOffset     = 0.0f;
         for ( uint32 leaf = 0; leaf < static_cast<uint32>( _listPiecePose.size() ); ++leaf )
         {
@@ -1404,7 +1404,7 @@ namespace sw
 
     void FractureBaseComponent::addDebrisBody( uint32 groupID, bool bLarge )
     {
-        ScenePhysicsSubsystem* pScene = getScenePhysics();
+        ScenePhysicsSubsystem* pScene = findScenePhysics();
         if ( pScene == nullptr )
             return;
         if ( _debrisOwner == DebrisOwnerID::None )
@@ -1414,7 +1414,7 @@ namespace sw
 
     void FractureBaseComponent::removeDebrisBody( uint32 groupID )
     {
-        ScenePhysicsSubsystem* pScene = getScenePhysics();
+        ScenePhysicsSubsystem* pScene = findScenePhysics();
         if ( pScene != nullptr && _debrisOwner != DebrisOwnerID::None )
             pScene->getDebrisBudget().removeBody( _debrisOwner, groupID );
     }
@@ -1508,7 +1508,7 @@ namespace sw
 
     void FractureBaseComponent::serializeState( StateIO& io )
     {
-        io.header( FractureComponentBaseInternal::kStateFormat );
+        io.header( FractureBaseComponentInternal::kStateFormat );
         vector<uint8> bytes;
         if ( io.isWriting() )
         {
@@ -1673,7 +1673,7 @@ namespace sw
         registerFixedStep<&FractureBaseComponent::onPrePhysicsStep>( manager, FixedStepGroup::PreStep );
         registerFixedStep<&FractureBaseComponent::onPostPhysicsStep>( manager, FixedStepGroup::PostStep );
         registerFixedStep<&FractureBaseComponent::onPhysicsFrameEnd>( manager, FixedStepGroup::FrameEnd );
-        _pLeafShapeTable       = &manager.getSubsystem<FractureLeafShapeTableSubsystem>();
+        _pLeafShapeTable       = &manager.getSubsystem<FractureLeafShapeCacheSubsystem>();
         _collisionSubscription = GameObjectEvents::listen<&FractureBaseComponent::handleCollisionBegin>( *this, &GameObjectEvents::_collisionBegin );
     }
 

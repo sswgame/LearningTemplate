@@ -48,9 +48,9 @@ namespace sw
             return hashed_string( name.view() );
         }
 
-        void addDirector( GameObjectManager& manager, const utf8* name, int32 frameCount )
+        void addDirector( GameObjectManager& manager, const utf8* pName, int32 frameCount )
         {
-            GameObject*              pDirector = manager.createGameObject( hashed_string( name ) );
+            GameObject*              pDirector = manager.createGameObject( hashed_string( pName ) );
             SequencePlayerComponent* pPlayer   = pDirector != nullptr ? pDirector->addComponent<SequencePlayerComponent>() : nullptr;
             if ( pPlayer == nullptr )
                 return;
@@ -61,12 +61,12 @@ namespace sw
             pPlayer->setAutoPlay( false ); // 트리거가 튼다 — 켜 두면 모든 월드가 시작 때 스스로 틀어 서버 판정 · 대상이 의미를 잃는다
         }
 
-        void addTrigger( GameObjectManager& manager, const utf8* name, const utf8* directorName, const utf8* flag, SequenceTriggerAudience audience )
+        void addTrigger( GameObjectManager& manager, const utf8* pName, const utf8* pDirectorName, const utf8* pFlag, SequenceTriggerAudience audience )
         {
-            GameObject*               pTriggerObject = manager.createGameObject( hashed_string( name ) );
+            GameObject*               pTriggerObject = manager.createGameObject( hashed_string( pName ) );
             SequenceTriggerComponent* pTrigger       = pTriggerObject != nullptr ? pTriggerObject->addComponent<SequenceTriggerComponent>() : nullptr;
-            const GameObject*         pDirector      = manager.findGameObjectByName( hashed_string( directorName ) );
-            const expected<FlagName>  progressFlag   = FlagRegistry::resolve( flag, name ); // 선언은 common 팩 표(*.flags.xml)
+            const GameObject*         pDirector      = manager.findGameObjectByName( hashed_string( pDirectorName ) );
+            const expected<FlagName>  progressFlag   = FlagRegistry::resolve( pFlag, pName ); // 선언은 common 팩 표(*.flags.xml)
             const bool                bObjectsFound  = pTrigger != nullptr && pDirector != nullptr;
             if ( bObjectsFound == false || progressFlag.has_value() == false )
                 return;
@@ -195,10 +195,10 @@ namespace sw
         return make_unique<SequenceNetSimulationGame>( SequenceNetSimulationSchedule::Scheduled );
     }
 
-    bool SequenceNetSimulationGame::isTriggerPlaying( NetSimulationWorld& world, const utf8* triggerName )
+    bool SequenceNetSimulationGame::isTriggerPlaying( NetSimulationWorld& world, const utf8* pTriggerName )
     {
         const GameObjectManager&        manager  = world.getObjectManager();
-        const GameObject*               pObject  = manager.findGameObjectByName( hashed_string( triggerName ) );
+        const GameObject*               pObject  = manager.findGameObjectByName( hashed_string( pTriggerName ) );
         const SequenceTriggerComponent* pTrigger = pObject != nullptr ? pObject->getComponent<SequenceTriggerComponent>() : nullptr;
         if ( pTrigger == nullptr )
             return false;
@@ -261,18 +261,18 @@ namespace sw
         return make_unique<SequenceNetSimulationSession>( world, _schedule );
     }
 
-    bool SequenceNetSimulationGame::activateTrigger( NetSimulationWorld& world, const utf8* triggerName, int32 playerNumber )
+    bool SequenceNetSimulationGame::activateTrigger( NetSimulationWorld& world, const utf8* pTriggerName, int32 playerNumber )
     {
         GameObjectManager&        manager        = world.getObjectManager();
-        GameObject*               pTriggerObject = manager.findGameObjectByName( hashed_string( triggerName ) );
+        GameObject*               pTriggerObject = manager.findGameObjectByName( hashed_string( pTriggerName ) );
         SequenceTriggerComponent* pTrigger       = pTriggerObject != nullptr ? pTriggerObject->getComponent<SequenceTriggerComponent>() : nullptr;
         const GameObject*         pPawn          = manager.findGameObjectByName( makePawnName( playerNumber ) );
         return pTrigger != nullptr && pTrigger->activate( pPawn );
     }
 
-    SequencePlayerComponent* SequenceNetSimulationGame::findDirector( NetSimulationWorld& world, const utf8* directorName )
+    SequencePlayerComponent* SequenceNetSimulationGame::findDirector( NetSimulationWorld& world, const utf8* pDirectorName )
     {
-        GameObject* pDirector = world.getObjectManager().findGameObjectByName( hashed_string( directorName ) );
+        GameObject* pDirector = world.getObjectManager().findGameObjectByName( hashed_string( pDirectorName ) );
         return pDirector != nullptr ? pDirector->getComponent<SequencePlayerComponent>() : nullptr;
     }
 

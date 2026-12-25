@@ -53,7 +53,7 @@ from common.verify_config import VERIFY_CONFIG_PATH, get_machine_slots
 from common.host_platform import executable_name, is_windows_host
 from common.project_paths import BIN_THIRD_PARTY_FOLDER, get_bin_dir, get_build_dir
 from common.include_closure import IncludeClosure
-from common.result_cache import ResultCache, normalize_path
+from common.result_cache import ResultCache, to_cache_key
 from common.run_process import run_process
 
 DEFAULT_PRESET = RELEASE_PRESET
@@ -65,7 +65,7 @@ DXC_TOOL_PATH = Path("tools/directx-dxc") / executable_name("dxc")
 FXC_SDK_GLOB = "Windows Kits/10/bin/*/x64/fxc.exe"
 PLAN_TIMEOUT_SECONDS = 600
 #: 통과한 변형의 결과 캐시(`common.result_cache`, 본 트리 기준). 키는 도구 판(실행 파일과 옆 DLL 의 해시) · 명령 · Tint 인자, 항목은 읽은 셰이더 파일의 내용 해시다.
-#: dxc 는 `-M`(의존 파일만 찍고 컴파일하지 않는다)을 한 번 더 돌려 읽은 파일을 얻는다. fxc 는 의존 파일을 내는 옵션이 없어 `include_search_folders` 차례로 푼 `IncludeClosure`(조건부 include 까지 넘치게 잡는다)로 대신한다.
+#: dxc 는 `-M`(의존 파일만 찍고 컴파일하지 않는다)을 한 번 더 돌려 읽은 파일을 얻는다. fxc 는 의존 파일을 내는 옵션이 없어 `_include_search_folders` 차례로 푼 `IncludeClosure`(조건부 include 까지 넘치게 잡는다)로 대신한다.
 CACHE_DIR = Path(DIR_CACHE) / "ShaderSyntaxCache"
 TEMPORARY_FOLDER_PLACEHOLDER = "<SW_TEMPORARY>"
 #: 엔진이 받아 주는 경고 목록(`ShaderWarningPolicy`). 목록 밖 경고는 엔진에서 컴파일 실패라 여기서도 실패다.
@@ -106,13 +106,13 @@ def read_variants(plan: dict) -> list[ShaderVariant]:
     return list_variant
 
 
-def find_source_path(project_root: Path, variant: ShaderVariant) -> Path:
+def _find_source_path(project_root: Path, variant: ShaderVariant) -> Path:
     """변형의 소스 파일 — 계획의 에셋 id(`engine/…` · `dev/…`)는 그 뿌리 폴더, 헤더 검사가 쓴 소스는 절대 경로 그대로다."""
     source = Path(variant.source)
     return source if source.is_absolute() else project_root / make_source_disk_path(variant.source)
 
 
-def include_search_folders(source: Path, list_root: list[Path]) -> list[Path]:
+def _include_search_folders(source: Path, list_root: list[Path]) -> list[Path]:
     """셰이더 include 를 찾는 폴더 차례: 주 소스 폴더, include 루트(엔진 해석기와 같은 차례에 DXC 의 상대 찾기를 더한 것). 따옴표 include 는 그 앞에 포함한 파일의 폴더를 본다."""
     return [source.parent, *list_root]
 
@@ -120,15 +120,15 @@ def include_search_folders(source: Path, list_root: list[Path]) -> list[Path]:
 def select_variants(list_variant: list[ShaderVariant], list_changed: list[Path], project_root: Path, list_root: list[Path]) -> tuple[list[ShaderVariant], list[Path]]:
     """바뀐 파일을 (거쳐서라도) include 하는 진입점 셰이더의 변형. 둘째는 어느 요청에도 닿지 않은 바뀐 파일이다. 디스크에 없는 소스(생성 셰이더)는 뺀다.
     닫힘을 풀 수 없는 소스(매크로 include)는 무엇이 바뀌어도 고른다."""
-    map_changed = {normalize_path(str(path.resolve())): path.resolve() for path in list_changed}
+    map_changed = {to_cache_key(str(path.resolve())): path.resolve() for path in list_changed}
     closure = IncludeClosure()
     map_closure: dict[str, set[str] | None] = {}
     selected: list[ShaderVariant] = []
     reached: set[str] = set()
     for variant in list_variant:
         if variant.source not in map_closure:
-            source = find_source_path(project_root, variant)
-            map_closure[variant.source] = closure.collect_paths(source, include_search_folders(source, list_root)) if source.is_file() else set()
+            source = _find_source_path(project_root, variant)
+            map_closure[variant.source] = closure.collect_paths(source, _include_search_folders(source, list_root)) if source.is_file() else set()
         set_path = map_closure[variant.source]
         touched = set(map_changed) if set_path is None else set_path & map_changed.keys()
         if touched:
@@ -174,7 +174,7 @@ def make_compile_command(plan: dict, format_name: str, variant: ShaderVariant, p
     """변형 하나를 형식 @p format_name 으로 컴파일하는 명령. 계획의 인자 첫 칸이 도구(dxc · fxc)다 — 플래그 꼴(`-` · `/`)이 도구마다 다르다."""
     tool, *list_argument = plan[ShaderPlanKey.formats][format_name][variant.stage]
     flag = "/" if tool == "fxc" else "-"
-    source = find_source_path(project_root, variant)
+    source = _find_source_path(project_root, variant)
     command = [str(compiler), *(["/nologo"] if tool == "fxc" else []), *list_argument, f"{flag}E", variant.entry]
     for folder in [source.parent, *list_root]:
         command += [f"{flag}I", str(folder)]
@@ -184,13 +184,13 @@ def make_compile_command(plan: dict, format_name: str, variant: ShaderVariant, p
     return [*command, f"{flag}Fo", str(output), str(source)]
 
 
-def find_fxc() -> Path | None:
+def _find_fxc() -> Path | None:
     """가장 새 Windows SDK 의 fxc.exe. 엔진의 FXC 는 System32 d3dcompiler_47 을 부르고 SDK 의 fxc 도 같은 라이브러리를 싣는다."""
     list_found = sorted(Path("C:/Program Files (x86)").glob(FXC_SDK_GLOB))
     return list_found[-1] if list_found else None
 
 
-def make_tool_digest(cache: ResultCache, tool: Path) -> str:
+def _make_tool_digest(cache: ResultCache, tool: Path) -> str:
     """도구 판: 실행 파일과 옆에 있는 `TOOL_LIBRARY_NAMES` 의 내용 해시."""
     return " ".join(cache.digest(str(path)) or "-" for path in [tool, *(tool.parent / name for name in TOOL_LIBRARY_NAMES)])
 
@@ -297,7 +297,7 @@ class ShaderSyntaxCommand(Command):
     def _compile(self, plan: dict, selected: list[ShaderVariant], list_format: list[str], tree_root: Path, list_root: list[Path], main_root: Path,
                  args: argparse.Namespace, work_folder: Path) -> int:
         triplet = "x64-windows" if is_windows_host() else "x64-linux"
-        map_compiler = {"dxc": get_build_dir("vcpkg_installed", main_root) / triplet / DXC_TOOL_PATH, "fxc": find_fxc()}
+        map_compiler = {"dxc": get_build_dir("vcpkg_installed", main_root) / triplet / DXC_TOOL_PATH, "fxc": _find_fxc()}
         tint = get_bin_dir(args.preset, main_root) / BIN_THIRD_PARTY_FOLDER / executable_name("tint")
         # 계획에 칸이 없는 스테이지는 그 형식이 굽지 않는다(ShaderTargetFormatInfo::hasStage — WebGPU 의 헐 · 도메인 · 지오메트리). 쿠커와 같이 뺀다.
         list_job = [(format_name, variant) for format_name in list_format for variant in selected if format_name in variant.formats]
@@ -308,8 +308,8 @@ class ShaderSyntaxCommand(Command):
 
         cache = ResultCache(main_root / CACHE_DIR, tree_root, main_root)
         cache.set_root(TEMPORARY_FOLDER_PLACEHOLDER, work_folder)
-        map_tool_digest = {tool: make_tool_digest(cache, path) for tool, path in map_compiler.items() if path is not None}
-        tint_digest = make_tool_digest(cache, tint)
+        map_tool_digest = {tool: _make_tool_digest(cache, path) for tool, path in map_compiler.items() if path is not None}
+        tint_digest = _make_tool_digest(cache, tint)
         # fxc 변형의 의존 목록은 파이썬 IncludeClosure 가 푼다. 푸는 규칙이 바뀌면 옛 목록(파일을 덜 담았을 수 있다)을 믿지 않게 그 소스 해시를 키에 넣는다.
         closure_digest = cache.digest(inspect.getfile(IncludeClosure)) or "-"
         closure = IncludeClosure()
@@ -320,7 +320,7 @@ class ShaderSyntaxCommand(Command):
             """통과한 변형이 읽은 셰이더 파일. 의존 목록을 얻지 못하면 None(적지 않는다)."""
             source = command[-1]
             if tool == "fxc":
-                set_path = closure.collect_paths(Path(source), include_search_folders(Path(source), list_root))
+                set_path = closure.collect_paths(Path(source), _include_search_folders(Path(source), list_root))
                 return None if set_path is None else sorted(set_path)
             dumped = run_process([*command[:-3], "-M", source])   # 끝의 `-Fo <산출> <원본>` 대신
             return read_dependency_dump(dumped.stdout) if dumped.return_code == 0 else None

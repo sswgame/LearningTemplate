@@ -2,7 +2,7 @@
  * @file MemoryViewModel.h
  * @brief Memory 창의 ViewModel — 스냅숏(`MemorySnapshot`)을 찍어 들고, 고른 시트를 정렬 · 이름 거르기 · 형식 거르기한 표나 두 스냅숏의 비교 표로 짓고(`gather`),
  *        표 · 스냅숏 CSV 내보내기를 워커에 냅니다. ImGui 를 모릅니다.
- * @details 원천은 이 프로세스(편집 씬 · PIE 씬이 같은 프로세스 — `MemorySnapshotSources::makeEngine`)와, Multiplayer 창 Inspector 탭이 붙은 원격 서버(디버그 채널의
+ * @details 원천은 이 프로세스(편집 씬 · PIE 씬이 같은 프로세스 — `MemorySnapshotSources::collectEngineSources`)와, Multiplayer 창 Inspector 탭이 붙은 원격 서버(디버그 채널의
  *          개발 명령 `memory.snapshot`)다. 패널(`MemoryPanel`)은 표를 그리고 에셋 줄을 콘텐츠 브라우저로 보낼 뿐이다(MVVM 계약). 상용 엔진 비교: 유니티 Memory Profiler
  *          (스냅숏 목록 · 표 · Compare), 언리얼 Memory Insights 의 두 시점 비교. 스냅숏은 디스크 문서가 아니라 되돌리기에 남지 않는다.
  */
@@ -160,15 +160,15 @@ namespace sw::editor
          * @brief 스냅숏 @p snapshot 의 시트 @p sheet 를 정렬 · 거르기한 표로 짓습니다(비교가 아닌 표 — 단위 테스트가 부른다).
          * @param filterText 형식 거르기 값(비면 모두)
          */
-        static void buildSheetTable( const MemorySnapshot& snapshot, MemorySheetKind sheet, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
-                                     vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow );
+        static void populateSheetTable( const MemorySnapshot& snapshot, MemorySheetKind sheet, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
+                                        vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow );
         /** @brief 비교 @p diff 를 정렬 · 거르기한 표로 짓습니다(키 칸 · Before · After · Delta · Status). */
-        static void buildDiffTable( const MemorySheetDiff& diff, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
-                                    vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow );
+        static void populateDiffTable( const MemorySheetDiff& diff, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
+                                       vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow );
         /** @brief 부호 있는 바이트(비교의 차이)를 `+` · `-` 를 붙인 글로 씁니다. */
         static string formatSignedBytes( int64 bytes );
         /** @brief 힙 통계를 그릴 줄로 옮깁니다(단위 테스트가 부른다). 예산을 모르는 힙은 "-" 다. */
-        static void buildHeapRows( const vector<RHIMemoryHeapStats>& listHeap, vector<MemoryHeapRow>& outListRow );
+        static void populateHeapRows( const vector<RHIMemoryHeapStats>& listHeap, vector<MemoryHeapRow>& outListRow );
 
     private:
         /** @brief 시트의 형식 거르기 값을 모읍니다(보는 스냅숏의 거르기 칸 글, 이름 순). */

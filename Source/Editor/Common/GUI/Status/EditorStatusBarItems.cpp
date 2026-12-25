@@ -44,9 +44,9 @@ namespace sw::editor
                 ImGui::TextUnformatted( label.c_str() );
                 ImGui::SameLine();
                 const utf8* pStableID = bLight ? "Cancel##lightProbeBake" : "Cancel##reflectionProbeBake";
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Cancel" ), pStableID ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Cancel" ), pStableID ) } ) )
                     EditorStatusViewModel::cancelProbeBake( kind );
-                EditorAutomationMarks::record( bLight ? "statusBar.lightProbeBakeCancel" : "statusBar.reflectionProbeBakeCancel" );
+                EditorAutomationTags::record( bLight ? "statusBar.lightProbeBakeCancel" : "statusBar.reflectionProbeBakeCancel" );
             }
 
             static void drawLightProbeBake() { drawProbeBake( EditorProbeBakeKind::Light ); }
@@ -74,7 +74,7 @@ namespace sw::editor
                 // ImGui 는 같은 단에 다른 팝업을 열면 있던 팝업(저장 안 함 · 지우기 확인)을 닫는다. 그래서 아무 팝업도 없을 때만 연다. 열린 뒤에는 beginCenteredModal 이 이어 그린다.
                 if ( ImGui::IsPopupOpen( "", ImGuiPopupFlags_AnyPopup ) == false )
                     EditorInputGUI::openPopup( kPopupID );
-                const EditorPopupScope modal = EditorWidgets::beginCenteredModal( kPopupID );
+                const ScopedEditorPopup modal = EditorWidgets::beginCenteredModal( kPopupID );
                 if ( modal.isOpen() == false )
                     return;
                 for ( const EditorAssetOverwriteRow& row : listRow )
@@ -82,11 +82,11 @@ namespace sw::editor
                     ImGui::Text( "%s -> %s", row._sourcePath.c_str(), row._targetPath.c_str() );
                 }
                 ImGui::Separator();
-                const bool bReplace = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Replace" ) } );
-                EditorAutomationMarks::record( "assetOverwrite.replace" );
+                const bool bReplace = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Replace" ) } );
+                EditorAutomationTags::record( "assetOverwrite.replace" );
                 ImGui::SameLine();
-                const bool bKeep = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Keep" ) } ) || EditorInputGUI::wasCancelPressed();
-                EditorAutomationMarks::record( "assetOverwrite.keep" );
+                const bool bKeep = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Keep" ) } ) || EditorInputGUI::wasCancelPressed();
+                EditorAutomationTags::record( "assetOverwrite.keep" );
                 if ( bReplace == false && bKeep == false )
                     return;
                 EditorStatusViewModel::answerAssetOverwrite( bReplace );

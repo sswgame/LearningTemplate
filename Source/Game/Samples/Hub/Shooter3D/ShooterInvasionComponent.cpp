@@ -8,7 +8,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
@@ -52,7 +52,7 @@ namespace sw
     void ShooterInvasionComponent::flushInvasion()
     {
         GameObjectManager* const pManager = findMutableManager();
-        if ( pManager != nullptr && SceneNetLinkSubsystem::findBoundFor( *this ) == nullptr )
+        if ( pManager != nullptr && SceneNetContextSubsystem::findBoundFor( *this ) == nullptr )
             stepInvasion( *pManager );
     }
 

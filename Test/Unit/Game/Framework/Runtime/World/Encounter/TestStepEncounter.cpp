@@ -75,7 +75,7 @@ SW_TEST_CASE( StepEncounterTest, ChanceIsDeterministicAndGraceSpendsNoRandom )
     rule._rate       = 0.25f;
     rule._graceSteps = 3;
 
-    const auto runSteps = []( const StepEncounterRule& stepRule, uint32 seed, vector<int32>& outEncounterSteps )
+    const auto runSteps = []( const StepEncounterRule& stepRule, uint32 seed, vector<int32>& outListEncounterStep )
     {
         DeterministicRandom32 random( seed );
         StepEncounterCounter  counter;
@@ -85,7 +85,7 @@ SW_TEST_CASE( StepEncounterTest, ChanceIsDeterministicAndGraceSpendsNoRandom )
             if ( counter.roll( stepRule, &random ) )
             {
                 counter.markEncounter();
-                outEncounterSteps.push_back( step );
+                outListEncounterStep.push_back( step );
             }
         }
     };

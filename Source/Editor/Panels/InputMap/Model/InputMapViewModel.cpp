@@ -85,9 +85,9 @@ namespace sw::editor
 
     void InputMapViewModel::update( float32 deltaTime )
     {
-        InputSubsystem& input = getInputManager();
-        if ( _pInputMap->getInputManager() != &input )
-            _pInputMap->setInputManager( &input );
+        InputSubsystem& input = getInputSubsystem();
+        if ( _pInputMap->getInputSubsystem() != &input )
+            _pInputMap->setInputSubsystem( &input );
         _pInputMap->update( deltaTime );
 
         if ( _bPlotPaused == SW_FALSE )
@@ -101,7 +101,7 @@ namespace sw::editor
             _pReplay->recordFrame( RealSeconds{ deltaTime }, input.getLastFrameEvents() ); // ImGui 프레임 시간은 실제 경과다
         }
         // 재생(가상 입력으로 붙인 리플레이)이 끝나면 해제한다.
-        const bool bReplayFinished = input.getVirtualInput() == _pReplay.get() && _pReplay->isFinished( input.getVirtualFrameIndex( *_pReplay ) );
+        const bool bReplayFinished = input.findTopVirtualInput() == _pReplay.get() && _pReplay->isFinished( input.getVirtualFrameIndex( *_pReplay ) );
         if ( bReplayFinished )
             _replayPlayback.reset();
     }
@@ -542,7 +542,7 @@ namespace sw::editor
     {
         // 겹침 규칙은 충돌 칸과 한 벌이다. 그대로 두는 것은 덮어쓰기를 원할 수 있어서이고, 충돌 칸이 다시 잡기 · 지우기를 준다.
         refreshConflicts();
-        if ( InputMapConflict::isInvolved( _listConflict, action, bindIndex ) )
+        if ( InputMapConflict::hasConflict( _listConflict, action, bindIndex ) )
             SW_LOG_WARNING_ID( "InputMapViewModel.BindingConflictsSameLayer", "Binding %# of '%#' now fires together with another action on the same layer - see Conflicts", bindIndex, action.c_str() );
         return recordEdit( true );
     }
@@ -571,7 +571,7 @@ namespace sw::editor
         return pBinding != nullptr && pBinding->_kind == BindingKind::SingleSlot;
     }
 
-    bool InputMapViewModel::finishSlotCapture( const InputSlot& slot )
+    bool InputMapViewModel::finishSlotCapture( const InputKey& slot )
     {
         if ( canCaptureSlot() == false )
             return false;
@@ -599,7 +599,7 @@ namespace sw::editor
 
     void InputMapViewModel::pollGamepadCapture()
     {
-        GamepadDevice* pGamepad   = getInputManager().getGamepad( 0 );
+        GamepadDevice* pGamepad   = getInputSubsystem().getGamepad( 0 );
         const bool     bConnected = pGamepad != nullptr && pGamepad->isConnected();
         if ( canCaptureSlot() == false || bConnected == false )
             return;
@@ -607,7 +607,7 @@ namespace sw::editor
         {
             if ( pGamepad->wasButtonPressed( button ) )
             {
-                (void)finishSlotCapture( InputSlot::fromGamepadButton( button, 0 ) );
+                (void)finishSlotCapture( InputKey::fromGamepadButton( button, 0 ) );
                 return;
             }
         }
@@ -615,7 +615,7 @@ namespace sw::editor
 
     InputGlyphStyle InputMapViewModel::getActiveGlyphStyle() const
     {
-        const InputSubsystem* pInput = _pInputMap->getInputManager();
+        const InputSubsystem* pInput = _pInputMap->getInputSubsystem();
         return pInput != nullptr ? pInput->getActiveGlyphStyle() : InputGlyphStyle::KeyboardMouse;
     }
 
@@ -667,13 +667,13 @@ namespace sw::editor
 
     uint32 InputMapViewModel::getReplayCurrentFrame() const
     {
-        return _pReplay->getStartFrameIndex() + getInputManager().getVirtualFrameIndex( *_pReplay );
+        return _pReplay->getStartFrameIndex() + getInputSubsystem().getVirtualFrameIndex( *_pReplay );
     }
 
     void InputMapViewModel::startRecording()
     {
         _pReplay->startRecording( ReplayRawInputTrack::kMaxFrameCount );
-        _recordedBeginFrameCount = getInputManager().getBeginFrameCount();
+        _recordedBeginFrameCount = getInputSubsystem().getBeginFrameCount();
     }
 
     void InputMapViewModel::playReplay()
@@ -682,13 +682,13 @@ namespace sw::editor
             return;
         if ( getReplayCurrentFrame() >= _pReplay->getFrameCount() )
             seekReplay( 0 );
-        _replayPlayback = getInputManager().attachVirtualInput( *_pReplay, VirtualInputMode::Exclusive, false );
+        _replayPlayback = getInputSubsystem().attachVirtualInput( *_pReplay, VirtualInputMode::Exclusive, false );
     }
 
     void InputMapViewModel::seekReplay( uint32 frame )
     {
         _replayPlayback.reset();
-        _pReplay->seekTo( getInputManager(), frame );
+        _pReplay->seekTo( getInputSubsystem(), frame );
     }
 
     void InputMapViewModel::saveReplay() const
@@ -711,19 +711,19 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "InputMapViewModel.CouldNotLoadInput2", "Could not load input replay '%#' from '%#'", _replayFilePath.c_str(), diskPath->c_str() );
     }
 
-    InputSubsystem& InputMapViewModel::getInputManager()
+    InputSubsystem& InputMapViewModel::getInputSubsystem()
     {
         return editor::getSubsystem<InputSubsystem>();
     }
 
     float32 InputMapViewModel::getEffectiveTriggerTime( const ActionBinding& binding )
     {
-        return getInputManager().getTriggerRules().getEffectiveTriggerTime( binding );
+        return getInputSubsystem().getTriggerRules().getEffectiveTriggerTime( binding );
     }
 
     void InputMapViewModel::gatherDeviceState( InputMapDeviceState& outState )
     {
-        gatherDeviceState( getInputManager(), outState );
+        gatherDeviceState( getInputSubsystem(), outState );
     }
 
     void InputMapViewModel::gatherDeviceState( const InputSubsystem& input, InputMapDeviceState& outState )
@@ -757,13 +757,13 @@ namespace sw::editor
     void InputMapViewModel::postKey( Key key, bool bDown )
     {
         const RawInputEvent event = bDown ? RawInputEvent::makeKeyDown( key ) : RawInputEvent::makeKeyUp( key );
-        if ( getInputManager().postRawEvent( event ) == false )
+        if ( getInputSubsystem().postRawEvent( event ) == false )
             SW_LOG_WARNING_ID( "InputMapViewModel.InjectQueueFull", "Input Map: the input queue is full - the injected key %# was dropped", getEnumName( key ) );
     }
 
     void InputMapViewModel::setVirtualStick( float2 stick )
     {
-        GamepadDevice* pGamepad = getInputManager().getGamepad( 0 );
+        GamepadDevice* pGamepad = getInputSubsystem().getGamepad( 0 );
         if ( pGamepad == nullptr )
             return;
         pGamepad->setAxis( GamepadDevice::Axis::LeftX, stick._x );
@@ -772,14 +772,14 @@ namespace sw::editor
 
     void InputMapViewModel::playGamepadVibration( float32 leftMotor, float32 rightMotor, Duration length )
     {
-        GamepadDevice* pGamepad = getInputManager().getGamepad( 0 );
+        GamepadDevice* pGamepad = getInputSubsystem().getGamepad( 0 );
         if ( pGamepad != nullptr )
             pGamepad->playVibration( leftMotor, rightMotor, length );
     }
 
     void InputMapViewModel::stopGamepadVibration()
     {
-        GamepadDevice* pGamepad = getInputManager().getGamepad( 0 );
+        GamepadDevice* pGamepad = getInputSubsystem().getGamepad( 0 );
         if ( pGamepad != nullptr )
             pGamepad->stopVibration();
     }
@@ -791,12 +791,12 @@ namespace sw::editor
 
     namespace
     {
-        struct InputMapConflictsInternal
+        struct InputMapViewModelInternal
         {
             /** @brief 키가 비어 있는 슬롯이면 true 입니다. 빈 슬롯 둘은 같은 값이지만 같은 입력이 아니다. */
-            static bool isEmptySlot( const InputSlot& slot )
+            static bool isEmptySlot( const InputKey& slot )
             {
-                return slot == InputSlot::fromKey( Key::Unknown );
+                return slot == InputKey::fromKey( Key::Unknown );
             }
 
             /**
@@ -804,7 +804,7 @@ namespace sw::editor
              *        Ctrl+F7 과 Ctrl+F8 은 수식 키 슬롯이 같아도 겹치지 않는다. 단일 키끼리는 슬롯과 발화 규칙이 같아야 하고, 합성 축은 누르는 동안 값을 읽으므로 슬롯 하나만 같아도 겹친다.
              * @param pOutSlot 겹친 슬롯(조합이면 방아쇠)
              */
-            static bool overlaps( const ActionBinding& left, const ActionBinding& right, InputSlot* pOutSlot )
+            static bool overlaps( const ActionBinding& left, const ActionBinding& right, InputKey* pOutSlot )
             {
                 const bool bLeftCombo  = left._kind == BindingKind::Chord || left._kind == BindingKind::Shortcut;
                 const bool bRightCombo = right._kind == BindingKind::Chord || right._kind == BindingKind::Shortcut;
@@ -858,9 +858,9 @@ namespace sw::editor
                     for ( uint32 bindB = 0; bindB < inputMap.getBindingCount( actionB ); ++bindB )
                     {
                         const ActionBinding* pBindingB = inputMap.getBinding( actionB, bindB );
-                        InputSlot            slot{};
+                        InputKey             slot{};
                         const bool           bNoBindingOverlap = pBindingB == nullptr || inputMap.findBindingLayer( actionB, bindB ) != layerA ||
-                                                                 InputMapConflictsInternal::overlaps( *pBindingA, *pBindingB, &slot ) == false;
+                                                                 InputMapViewModelInternal::overlaps( *pBindingA, *pBindingB, &slot ) == false;
                         if ( bNoBindingOverlap )
                             continue;
                         InputMapConflict conflict;
@@ -877,19 +877,19 @@ namespace sw::editor
         }
     }
 
-    bool InputMapConflict::isInvolved( const vector<InputMapConflict>& listConflict, const hashed_string& action )
+    bool InputMapConflict::hasConflict( const vector<InputMapConflict>& listConflict, const hashed_string& action )
     {
         return ContainerUtil::containsIf( listConflict, [&]( const InputMapConflict& conflict )
         { return conflict._actionA == action || conflict._actionB == action; } );
     }
 
-    bool InputMapConflict::isInvolved( const vector<InputMapConflict>& listConflict, const hashed_string& action, uint32 bindIndex )
+    bool InputMapConflict::hasConflict( const vector<InputMapConflict>& listConflict, const hashed_string& action, uint32 bindIndex )
     {
         return ContainerUtil::containsIf( listConflict, [&]( const InputMapConflict& conflict )
         { return ( conflict._actionA == action && conflict._bindIndexA == bindIndex ) || ( conflict._actionB == action && conflict._bindIndexB == bindIndex ); } );
     }
 
-    void InputMapConflict::collectFor( const vector<InputMapConflict>& listConflict, const hashed_string& action, vector<InputMapConflictView>& outListView )
+    void InputMapConflict::collectForAction( const vector<InputMapConflict>& listConflict, const hashed_string& action, vector<InputMapConflictView>& outListView )
     {
         outListView.clear();
         for ( const InputMapConflict& conflict : listConflict )

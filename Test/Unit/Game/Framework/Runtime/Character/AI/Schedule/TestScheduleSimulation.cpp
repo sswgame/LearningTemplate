@@ -59,7 +59,7 @@ namespace
     }
 
     /** @brief 예약 번호를 정해진 수부터 내고 돌려받은 번호를 적는 제공자입니다. */
-    class RecordingLocator final : public sw::IScheduleActivityLocator
+    class RecordingLocator final : public sw::IScheduleSlotProvider
     {
     public:
         sw::vector<sw::ScheduleReservationSaveState> _listRestored;
@@ -319,7 +319,7 @@ SW_TEST_CASE( ScheduleSimulationTest, WidenedReservationHoldsTheWholeWindow )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<Schedules><Place id="home" position="0 0 0"/><Spot id="bench" kind="Bench" position="1 0 0"/><Spot id="stool" kind="Bench" position="9 0 0"/>
   <NPC id="a" home="home" speed="10"/><NPC id="b" home="home" speed="10"/></Schedules>)",
                                                    "WidenedReservation" ) );
-    sw::ScheduleSpotLocator locator;
+    sw::ScheduleSpotSlotProvider locator;
     locator.initialize( catalog );
 
     sw::ScheduleReserveRequest request;
@@ -365,7 +365,7 @@ SW_TEST_CASE( ScheduleSimulationTest, RestoreDropsReservationsWithABrokenID )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<Schedules><Place id="home" position="0 0 0"/><Spot id="bench" kind="Bench" position="1 0 0"/>
   <NPC id="a" home="home" speed="10"/></Schedules>)",
                                                    "BrokenReservationID" ) );
-    sw::ScheduleSpotLocator locator;
+    sw::ScheduleSpotSlotProvider locator;
     locator.initialize( catalog );
 
     sw::ScheduleReservationSaveState saved;

@@ -31,7 +31,7 @@ namespace sw
         string     _projectID{};
         string     _clientEmail{};
         string     _keyID{};
-        SecretText _privateKeyPem{};                                          ///< 사본마다 사라질 때 `SecretText` 가 지운다. JSON 에서 읽을 때도 중간 사본을 남기지 않는다(`JSONValue::readSecret`)
+        SecretText _privateKeyPEM{};                                          ///< 사본마다 사라질 때 `SecretText` 가 지운다. JSON 에서 읽을 때도 중간 사본을 남기지 않는다(`JSONValue::readSecret`)
         SecureURL  _tokenURL{ SecureURL::parse( kDefaultTokenURL ).value() }; ///< 서명 어서션을 싣는 주소라 https 만(개발 빌드는 루프백 평문도)
 
         /** @brief 서비스 계정 JSON 을 읽습니다. `project_id` · `client_email` · `private_key` 가 빠졌거나 JSON 이 아니면 그 까닭입니다. 읽은 문서는 지운 뒤 놓습니다. */

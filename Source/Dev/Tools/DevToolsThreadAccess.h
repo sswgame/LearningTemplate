@@ -2,7 +2,7 @@
  * @file DevToolsThreadAccess.h
  * @brief 개발 도구 층의 스레드 주인이 스레드 열쇠(`ThreadCreationKey`)를 받는 곳입니다.
  * @details Core 의 열쇠는 이 형식을 모르고 `KeyIssuer<ThreadCreationKey>` 만 친구로 받는다. 개발 도구의 어느 클래스가 스레드를 만드는지는 아래 친구 목록이 정한다
- *          (`EditorThreadAccess` 와 같은 꼴).
+ *          (`EditorThreadKeyIssuer` 와 같은 꼴).
  */
 #pragma once
 #include "Core/Concurrency/thread.h"

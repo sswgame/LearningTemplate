@@ -21,11 +21,11 @@ namespace sw
     } // namespace
 
     /** @brief `GameSettings` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
-    SW_ASSET_TYPE( GameSettings, AssetTypeDef::makePackData( constant::path::kGameSettingsKind, AssetTypeLoader::with<GameSettings, &loadGameSettings>() ) );
+    SW_ASSET_TYPE( GameSettings, AssetTypeDesc::makePackData( constant::path::kGameSettingsKind, AssetTypeLoader::with<GameSettings, &loadGameSettings>() ) );
 
     /**
      * @brief 회선 흉내 프리셋 표(`NetEmulationPresetTable`)의 데이터 파일 종류입니다(스키마 테스트가 이 줄로 표를 읽어 본다).
      * @details 표의 형식은 Engine(Config 층)이 갖고, 등록은 표를 쓰는 게임 세션 쪽에 둔다 — Config 층은 Resource 층을 include 하지 않는다.
      */
-    SW_ASSET_TYPE( NetEmulationPresets, AssetTypeDef::makeDataFile( "netemulationpresets", AssetPathRule{ "engine/", {}, ".presets.xml" }, AssetTypeLoader::of<NetEmulationPresetTable>() ) );
+    SW_ASSET_TYPE( NetEmulationPresets, AssetTypeDesc::makeDataFile( "netemulationpresets", AssetPathRule{ "engine/", {}, ".presets.xml" }, AssetTypeLoader::of<NetEmulationPresetTable>() ) );
 } // namespace sw

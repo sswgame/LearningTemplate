@@ -83,7 +83,7 @@ namespace sw
             }
 
             /** @brief Recast 와 Detour 의 할당을 엔진 할당기(태그 Navigation)로 돌립니다. 처음 만들 때 한 번 호출합니다. */
-            static void routeAllocatorsOnce()
+            static void installAllocators()
             {
                 [[maybe_unused]] static const bool s_bRouted = []()
                 {
@@ -369,7 +369,7 @@ namespace sw
         , _maxY{ 0.0f }
         , _revision{ 0 }
     {
-        RecastNavMeshInternal::routeAllocatorsOnce();
+        RecastNavMeshInternal::installAllocators();
     }
 
     RecastNavMesh::~RecastNavMesh()
@@ -930,7 +930,7 @@ namespace sw
         outFilter.setExcludeFlags( filter._excludeAreaMask );
     }
 
-    bool RecastNavMesh::findNearestPoint( const float3& position, const float3& searchExtent, const NavQueryFilter& filter, NavLocation& outLocation ) const
+    bool RecastNavMesh::tryGetNearestPoint( const float3& position, const float3& searchExtent, const NavQueryFilter& filter, NavLocation& outLocation ) const
     {
         outLocation = NavLocation{};
         const ScopedQuery query{ *this };

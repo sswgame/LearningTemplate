@@ -213,42 +213,42 @@ if(NOT DEFINED VCPKG_TARGET_TRIPLET OR VCPKG_TARGET_TRIPLET STREQUAL "" OR (SW_S
     # 그 상태로 매치를 돌리면 언제나 마지막 else() 로 떨어져 **호스트가 무엇이든 x64** 가 됐다 —
     # 아키텍처는 project() 없이도 물을 수 있으니(OS_PLATFORM: AMD64 · x86_64 · arm64 · aarch64)
     # 프로세서가 비어 있으면 그것을 대신 본다. 대소문자는 OS 마다 달라서 낮춰서 본다.
-    set(SW_VCPKG_PROCESSOR "${CMAKE_SYSTEM_PROCESSOR}")
+    set(sw_vcpkg_processor "${CMAKE_SYSTEM_PROCESSOR}")
 
-    if(SW_VCPKG_PROCESSOR STREQUAL "")
-        cmake_host_system_information(RESULT SW_VCPKG_PROCESSOR QUERY OS_PLATFORM)
+    if(sw_vcpkg_processor STREQUAL "")
+        cmake_host_system_information(RESULT sw_vcpkg_processor QUERY OS_PLATFORM)
     endif()
 
-    string(TOLOWER "${SW_VCPKG_PROCESSOR}" SW_VCPKG_PROCESSOR)
+    string(TOLOWER "${sw_vcpkg_processor}" sw_vcpkg_processor)
 
-    if(SW_VCPKG_PROCESSOR MATCHES "^(aarch64|arm64)$" OR CMAKE_GENERATOR_PLATFORM MATCHES "[Aa][Rr][Mm]64")
-        set(SW_VCPKG_ARCH "arm64")
-    elseif(SW_VCPKG_PROCESSOR MATCHES "^(x86_64|amd64|x64)$" OR CMAKE_GENERATOR_PLATFORM MATCHES "[Xx]64")
-        set(SW_VCPKG_ARCH "x64")
-    elseif(SW_VCPKG_PROCESSOR MATCHES "^(x86|i[3-6]86)$")
-        set(SW_VCPKG_ARCH "x86")
+    if(sw_vcpkg_processor MATCHES "^(aarch64|arm64)$" OR CMAKE_GENERATOR_PLATFORM MATCHES "[Aa][Rr][Mm]64")
+        set(sw_vcpkg_arch "arm64")
+    elseif(sw_vcpkg_processor MATCHES "^(x86_64|amd64|x64)$" OR CMAKE_GENERATOR_PLATFORM MATCHES "[Xx]64")
+        set(sw_vcpkg_arch "x64")
+    elseif(sw_vcpkg_processor MATCHES "^(x86|i[3-6]86)$")
+        set(sw_vcpkg_arch "x86")
     else()
-        sw_log(ThirdParty FATAL_ERROR "vcpkg: unknown processor '${SW_VCPKG_PROCESSOR}' - set VCPKG_TARGET_TRIPLET in the preset")
+        sw_log(ThirdParty FATAL_ERROR "vcpkg: unknown processor '${sw_vcpkg_processor}' - set VCPKG_TARGET_TRIPLET in the preset")
     endif()
 
     # 대상 OS 는 이름으로 고른다 — `else()` 에 Linux 를 두면 Android · Emscripten 툴체인도 조용히 linux 패키지를 받는다.
     # `project()` 앞이라 교차 툴체인이 없으면 CMAKE_SYSTEM_NAME 이 비어 있다 — 그때는 호스트와 같은 대상이다.
     # 정의되지 않은 변수를 따옴표 없이 비교하면 이름 글자 그대로 비교된다(`if(CMAKE_SYSTEM_NAME STREQUAL "")` 는 늘 거짓) — 값을 지역에 받아 비교한다.
     # 그 틀린 비교가 새 빌드 폴더의 첫 구성(Linux-Debug-ASan)만 멈췄다. 있는 폴더는 캐시의 VCPKG_TARGET_TRIPLET 로 이 길을 지나지 않는다.
-    set(SW_VCPKG_TARGET_SYSTEM "${CMAKE_SYSTEM_NAME}")
-    if(WIN32 OR (SW_VCPKG_TARGET_SYSTEM STREQUAL "" AND CMAKE_HOST_WIN32))
-        set(SW_VCPKG_TRIPLET "${SW_VCPKG_ARCH}-windows")
-    elseif(SW_VCPKG_TARGET_SYSTEM STREQUAL "Linux" OR (SW_VCPKG_TARGET_SYSTEM STREQUAL "" AND CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux"))
-        set(SW_VCPKG_TRIPLET "${SW_VCPKG_ARCH}-linux")
+    set(sw_vcpkg_target_system "${CMAKE_SYSTEM_NAME}")
+    if(WIN32 OR (sw_vcpkg_target_system STREQUAL "" AND CMAKE_HOST_WIN32))
+        set(sw_vcpkg_triplet "${sw_vcpkg_arch}-windows")
+    elseif(sw_vcpkg_target_system STREQUAL "Linux" OR (sw_vcpkg_target_system STREQUAL "" AND CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux"))
+        set(sw_vcpkg_triplet "${sw_vcpkg_arch}-linux")
     else()
-        sw_log(ThirdParty FATAL_ERROR "vcpkg: no default triplet for target '${SW_VCPKG_TARGET_SYSTEM}' (host '${CMAKE_HOST_SYSTEM_NAME}') - set VCPKG_TARGET_TRIPLET in the preset (arm64-android, wasm32-emscripten-pthread)")
+        sw_log(ThirdParty FATAL_ERROR "vcpkg: no default triplet for target '${sw_vcpkg_target_system}' (host '${CMAKE_HOST_SYSTEM_NAME}') - set VCPKG_TARGET_TRIPLET in the preset (arm64-android, wasm32-emscripten-pthread)")
     endif()
 
-    set(VCPKG_HOST_TRIPLET "${SW_VCPKG_TRIPLET}" CACHE STRING "" FORCE)
-    if(SW_SHIPPING_BUILD AND SW_VCPKG_TRIPLET MATCHES "-windows$")
-        string(APPEND SW_VCPKG_TRIPLET "-static-md")
+    set(VCPKG_HOST_TRIPLET "${sw_vcpkg_triplet}" CACHE STRING "" FORCE)
+    if(SW_SHIPPING_BUILD AND sw_vcpkg_triplet MATCHES "-windows$")
+        string(APPEND sw_vcpkg_triplet "-static-md")
     endif()
-    set(VCPKG_TARGET_TRIPLET "${SW_VCPKG_TRIPLET}" CACHE STRING "" FORCE)
+    set(VCPKG_TARGET_TRIPLET "${sw_vcpkg_triplet}" CACHE STRING "" FORCE)
 endif()
 
 set(src_dir "${CMAKE_CURRENT_SOURCE_DIR}")

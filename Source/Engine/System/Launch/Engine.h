@@ -150,7 +150,7 @@ namespace sw
         // ----------------------------------------------------------------------
         // Getter (App 이 GameHostLoop 등과 연동하는 데 필요)
         // ----------------------------------------------------------------------
-        ConfigSubsystem* getConfigManager() const { return _pConfigManager; }
+        ConfigSubsystem* getConfigSubsystem() const { return _pConfigSubsystem; }
         /** @brief 코어 범위의 명령줄입니다. 기동 전 · 종료 뒤에는 nullptr 입니다. */
         CommandLine* getCommandLine() const;
         RHI*         getRHI() const { return _pRHI; }
@@ -204,8 +204,8 @@ namespace sw
         CommandLineSubsystem* _pCommandLineSubsystem;
         /** @brief 공용 범위의 이벤트 디스패처입니다(`_sharedScope` 소유 — 빌려 쓴다). 프레임마다 큐를 비운다. */
         EventDispatcherSubsystem* _pEventDispatcher;
-        /** @brief 서브시스템 `Config` 의 설정 표입니다(`_startup` 소유 — 빌려 쓴다). App · 서버가 `getConfigManager` 로 읽는다. */
-        ConfigSubsystem* _pConfigManager;
+        /** @brief 서브시스템 `Config` 의 설정 표입니다(`_startup` 소유 — 빌려 쓴다). App · 서버가 `getConfigSubsystem` 로 읽는다. */
+        ConfigSubsystem* _pConfigSubsystem;
         /** @brief 설정 다시 읽기 알림(`ConfigSubsystem::onConfigReloaded`)의 구독입니다. 설정 표가 먼저 사라지면 무효가 된다. */
         Subscription _configReloadedSubscription;
         /** @brief 공용 범위의 디버그 키 맵입니다(`_sharedScope` 소유 — 빌려 쓴다). `shutdown` 이 단계 종료 뒤 · 해제 전에(입력 매니저가 소멸하기 전에) 맵을 놓는다. */
@@ -252,7 +252,7 @@ namespace sw
         /** @brief 서브시스템 `UI` 입니다(`_startup` 소유 — 빌려 쓴다). 프레임마다 입력 · 갱신 · 캔버스가 돈다. */
         IEngineUI* _pEngineUI; ///< 런타임 UI 의 프레임 단계(없으면 nullptr — 전용 서버)
         /** @brief 서브시스템 `Input` 입니다(`_startup` 소유 — 빌려 쓴다). 프레임마다 입력 프레임 · 디버그 키 맵 · 관찰자 문맥이 쓴다. */
-        InputSubsystem* _pInputManager;
+        InputSubsystem* _pInputSubsystem;
         /** @brief 오디오의 프레임 창구입니다(`_startup` 소유 — 빌려 쓴다). 오디오를 짓지 않는 구성(전용 서버)은 nullptr 입니다. */
         IEngineAudio* _pEngineAudio;
         /** @brief 서브시스템 `Scene` 의 씬 매니저입니다(`_startup` 소유 — 빌려 쓴다). 프레임마다 전환 · 틱 · 디버그 그리기 · 패킷이 쓴다. */

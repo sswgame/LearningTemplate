@@ -44,7 +44,7 @@ def rasterize(np: ModuleType, mask, uv, triangles) -> None:
         mask[ys[inside], xs[inside]] = True
 
 
-def read_triangles(np: ModuleType, gltf: Path, material_word: str):
+def _read_triangles(np: ModuleType, gltf: Path, material_word: str):
     """glTF 에서 머티리얼 이름에 @p material_word 가 든 프리미티브의 (UV Nx2, 삼각형 번호 Mx3)를 차례로 낸다."""
     document = json.loads(gltf.read_text(encoding="utf-8"))
     data = (gltf.parent / document["buffers"][0]["uri"]).read_bytes()
@@ -65,12 +65,12 @@ def read_triangles(np: ModuleType, gltf: Path, material_word: str):
                 yield read(primitive["attributes"]["TEXCOORD_0"]), read(primitive["indices"]).reshape(-1, 3)
 
 
-def cover_parts(np: ModuleType, models: Path, outfit: str, parts: tuple[str, ...], size: int):
+def _cover_parts(np: ModuleType, models: Path, outfit: str, parts: tuple[str, ...], size: int):
     """@p parts 가 쓰는 UV 와 그 여백(밉 · 필터가 번지는 자리)을 참으로 둔다. 다른 부품의 UV 는 넘지 않는다."""
     own, other = np.zeros((size, size), bool), np.zeros((size, size), bool)
     for sex in ("male", "female"):
         for part in ("body", "arms", "legs", "feet"):
-            for uv, triangles in read_triangles(np, models / sex / f"{sex}_{outfit}_{part}.gltf", outfit):
+            for uv, triangles in _read_triangles(np, models / sex / f"{sex}_{outfit}_{part}.gltf", outfit):
                 rasterize(np, own if part in parts else other, uv, triangles)
     grown = own.copy()
     for _ in range(_PADDING_TEXELS):
@@ -99,7 +99,7 @@ def bake_mask(np: ModuleType, base, orm, forced_cloth, size: int = _SIZE):
     return np.rint(averaged * 255.0).astype(np.uint8)
 
 
-def make_mips(np: ModuleType, mask) -> list[bytes]:
+def _make_mips(np: ModuleType, mask) -> list[bytes]:
     levels = [mask]
     while levels[-1].shape[0] > 1:
         top = levels[-1].astype(np.uint32)
@@ -108,7 +108,7 @@ def make_mips(np: ModuleType, mask) -> list[bytes]:
     return [level.tobytes() for level in levels]
 
 
-def preview_dyed(np: ModuleType, base, mask):
+def _preview_dyed(np: ModuleType, base, mask):
     """셰이더의 식으로 천 파랑 · 가죽 빨강 · 금속 금색을 칠한 sRGB 그림(눈 확인용)."""
     value = base / 255.0
     linear = np.where(value <= 0.04045, value / 12.92, ((value + 0.055) / 1.055) ** 2.4)
@@ -137,15 +137,15 @@ class BakeDyeMasksCommand(Command):
                 width, height, channels, texels = read_png(context.root / _TEXTURE_FOLDER / f"t_{outfit}_{suffix}.png")
                 images.append(np.frombuffer(bytes(texels), dtype=np.uint8).reshape(height, width, channels)[..., :3])
             size = images[0].shape[0]
-            forced = cover_parts(np, context.root / _MODEL_FOLDER, outfit, cloth_parts, size) if cloth_parts else np.zeros((size, size), bool)
+            forced = _cover_parts(np, context.root / _MODEL_FOLDER, outfit, cloth_parts, size) if cloth_parts else np.zeros((size, size), bool)
             mask = bake_mask(np, images[0], images[1], forced)
-            (output / f"t_{outfit}_dye_mask.dds").write_bytes(make_dds(_SIZE, make_mips(np, mask), DXGI_R8G8B8A8_UNORM))
+            (output / f"t_{outfit}_dye_mask.dds").write_bytes(make_dds(_SIZE, _make_mips(np, mask), DXGI_R8G8B8A8_UNORM))
             share = " · ".join(f"{name} {mask[..., index].mean() / 255:.0%}" for index, name in enumerate(("천", "가죽", "금속")))
             print(f"t_{outfit}_dye_mask.dds ({_SIZE}x{_SIZE}): {share}")
             if args.preview is not None:
                 args.preview.mkdir(parents=True, exist_ok=True)
                 base = images[0][::size // _SIZE, ::size // _SIZE].astype(np.float32)
                 tint = mask[..., :3].astype(np.float32)  # 천 빨강 · 가죽 초록 · 금속 파랑
-                picture = np.concatenate((base, tint, preview_dyed(np, base, mask)), axis=1).astype(np.uint8)
+                picture = np.concatenate((base, tint, _preview_dyed(np, base, mask)), axis=1).astype(np.uint8)
                 write_rgb_png(args.preview / f"{outfit}_dye_preview.png", picture.shape[1], (row.tobytes() for row in picture))
         return ExitCode.PASSED

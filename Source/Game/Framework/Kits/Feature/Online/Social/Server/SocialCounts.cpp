@@ -6,7 +6,7 @@ namespace sw
 {
     namespace
     {
-        struct SocialLinkRulesInternal
+        struct SocialCountsInternal
         {
             static SocialLinkDecision makeResult( SocialServiceResult result )
             {
@@ -16,7 +16,7 @@ namespace sw
             }
 
             /** @brief 받은 신청을 받아 친구가 되는 결정입니다. 수락과 서로 신청이 해당하며 친구 상한을 확인합니다. */
-            static SocialLinkDecision makeFriends( const SocialLinkPolicy& policy, const SocialCounts& selfCounts, const SocialCounts& otherCounts )
+            static SocialLinkDecision makeFriends( const SocialLinkSettings& policy, const SocialCounts& selfCounts, const SocialCounts& otherCounts )
             {
                 if ( selfCounts._friendCount >= policy._maxFriend || otherCounts._friendCount >= policy._maxFriend )
                     return makeResult( SocialResult::FriendLimit );
@@ -52,7 +52,7 @@ namespace sw
                 }
             }
 
-            static SocialLinkDecision decideRequest( const SocialLinkPolicy& policy, SocialLinkState selfState, SocialLinkState otherState, const SocialCounts& selfCounts,
+            static SocialLinkDecision decideRequest( const SocialLinkSettings& policy, SocialLinkState selfState, SocialLinkState otherState, const SocialCounts& selfCounts,
                                                      const SocialCounts& otherCounts )
             {
                 if ( selfState == SocialLinkState::Blocked )
@@ -91,7 +91,7 @@ namespace sw
                 return decision;
             }
 
-            static SocialLinkDecision decideBlock( const SocialLinkPolicy& policy, SocialLinkState selfState, SocialLinkState otherState, const SocialCounts& selfCounts )
+            static SocialLinkDecision decideBlock( const SocialLinkSettings& policy, SocialLinkState selfState, SocialLinkState otherState, const SocialCounts& selfCounts )
             {
                 if ( selfState == SocialLinkState::Blocked )
                     return makeResult( SocialResult::Ok );
@@ -121,10 +121,10 @@ namespace sw
         };
     } // namespace
 
-    SocialLinkDecision SocialCounts::decide( const SocialLinkPolicy& policy, SocialLinkOperation operation, SocialLinkState selfState, SocialLinkState otherState,
+    SocialLinkDecision SocialCounts::decide( const SocialLinkSettings& policy, SocialLinkOperation operation, SocialLinkState selfState, SocialLinkState otherState,
                                              const SocialCounts& selfCounts, const SocialCounts& otherCounts )
     {
-        using Internal = SocialLinkRulesInternal;
+        using Internal = SocialCountsInternal;
         switch ( operation )
         {
             case SocialLinkOperation::Request:

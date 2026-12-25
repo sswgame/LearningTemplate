@@ -18,7 +18,7 @@ namespace sw
 
     /** @brief 관문에 들어갈 수 있는지의 답입니다. */
     ENUM()
-    enum class BossRaidEntry : uint8
+    enum class BossRaidEntryResult : uint8
     {
         Open = 0,
         ItemLevelTooLow,
@@ -42,7 +42,7 @@ namespace sw
         /** @brief 시각 @p unixSeconds 가 다른 주면 깬 관문을 잊습니다. */
         void advanceTo( const BossRaidCatalog& catalog, int64 unixSeconds );
 
-        BossRaidEntry getEntry( const BossRaidCatalog& catalog, int32 gateIndex ) const;
+        BossRaidEntryResult getEntry( const BossRaidCatalog& catalog, int32 gateIndex ) const;
         /** @brief 관문 @p gateIndex 를 깼습니다. 이번 주 첫 클리어라 보상을 주면 true 입니다. */
         bool settleClear( const BossRaidCatalog& catalog, int32 gateIndex );
 

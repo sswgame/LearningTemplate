@@ -238,9 +238,9 @@ namespace sw
          * @details 엄격한 `<` 라 차이가 꼭 @p epsilon 이면 false 이고, @p epsilon 이 0 이면 언제나 false 입니다. NaN 이 끼면 false, 같은 부호의 무한대끼리도
          *          차이가 NaN 이라 false 입니다. 차이가 허용치와 같을 때도 같다고 봐야 하면(`<=`) 이것을 쓰지 말고 비교를 그대로 적는다.
          */
-        [[nodiscard]] static SW_INLINE bool nearEqual( const float32 a, const float32 b, const float32 epsilon = kEpsilon ) noexcept { return abs( a - b ) < epsilon; }
+        [[nodiscard]] static SW_INLINE bool isNearlyEqual( const float32 a, const float32 b, const float32 epsilon = kEpsilon ) noexcept { return abs( a - b ) < epsilon; }
         /** @brief float64 판입니다. 경계는 float32 판과 같습니다. */
-        [[nodiscard]] static SW_INLINE bool nearEqual( const float64 a, const float64 b, const float64 epsilon = kEpsilon64 ) noexcept { return abs( a - b ) < epsilon; }
+        [[nodiscard]] static SW_INLINE bool isNearlyEqual( const float64 a, const float64 b, const float64 epsilon = kEpsilon64 ) noexcept { return abs( a - b ) < epsilon; }
 
         /** @brief 무한대(Infinity)인지 확인합니다. */
         [[nodiscard]] static SW_INLINE bool isInfinite( const float32 value ) noexcept { return std::isinf( value ); }
@@ -257,7 +257,7 @@ namespace sw
         [[nodiscard]] static SW_INLINE constexpr bool isFinite( const float64 value ) noexcept { return ( value - value ) == 0.0; }
 
         /** @brief |@p value| 가 @p epsilon 보다 작으면 true 입니다(언리얼 `FMath::IsNearlyZero`). 엄격한 `<` 라 꼭 @p epsilon 이면 false, NaN 도 false 입니다. */
-        [[nodiscard]] static SW_INLINE bool nearZero( const float32 value, const float32 epsilon = kEpsilon ) noexcept { return abs( value ) < epsilon; }
+        [[nodiscard]] static SW_INLINE bool isNearlyZero( const float32 value, const float32 epsilon = kEpsilon ) noexcept { return abs( value ) < epsilon; }
 
         /** @brief 부호입니다 — 음수 -1, 0 은 0, 양수 1(언리얼 `FMath::Sign`). */
         template <typename T>

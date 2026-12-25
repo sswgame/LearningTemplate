@@ -702,7 +702,7 @@ namespace sw
                     const bool bLineHasCharacter = inoutLine.empty() == false && inoutLine.back() != '\n';
                     if ( bLineHasCharacter )
                     {
-                        inoutLine.resize( CharUtil::backOffToUTF8CharacterStart( inoutLine.data(), inoutLine.size() - 1 ) );
+                        inoutLine.resize( CharUtil::floorToUTF8Boundary( inoutLine.data(), inoutLine.size() - 1 ) );
                         echo( hOutput, L"\b \b", 3 );
                     }
                     return;

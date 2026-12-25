@@ -20,10 +20,10 @@ namespace sw
     namespace
     {
         /** @brief 화면의 탄이 묻는 세계입니다. 맞는 것은 벽 칸뿐이고(선분 끝이 벽 칸이면 끝난다), 사람 · 적의 맞음은 게임이 `takeProjectileHits` 로 꺼낸다. */
-        class ActionRigProjectileQuery : public IProjectileWorld
+        class ActionTileProjectileWorld : public IProjectileWorld
         {
         public:
-            explicit ActionRigProjectileQuery( const PlatformTileMap& map )
+            explicit ActionTileProjectileWorld( const PlatformTileMap& map )
                 : _map{ map }
             {
             }
@@ -179,7 +179,7 @@ namespace sw
         return _projectiles.spawn( projectile );
     }
 
-    void ActionPlatformerCombatSimulation::registerMeleeContact( bool bBlocked )
+    void ActionPlatformerCombatSimulation::onMeleeContact( bool bBlocked )
     {
         if ( _timeline.isPlaying() == false )
             return;
@@ -192,7 +192,7 @@ namespace sw
         // 히트스톱은 세상을 멈춘다. 기술은 자기 히트스톱만 같이 줄인다(남은 수가 같으면 함께 풀린다).
         if ( _hitStop.consumeFrame() )
         {
-            if ( _timeline.isInHitstop() )
+            if ( _timeline.isInHitStop() )
                 (void)_timeline.advanceFrame();
             return;
         }
@@ -233,7 +233,7 @@ namespace sw
         const DefenseRules& rules      = _pCatalog->getDefenseRules();
         const float3        player     = float3::fromPlanar( playerPosition );
         bool                bReflected = false;
-        for ( ProjectileState& projectile : _projectiles.accessProjectiles() )
+        for ( ProjectileState& projectile : _projectiles.getMutableProjectiles() )
         {
             if ( projectile._team != kEnemyTeam || _defense.tryReflect( rules, projectile, player, kPlayerTeam ) == false )
                 continue;
@@ -246,7 +246,7 @@ namespace sw
             startHitstop( toFrames( pParryCue->_hitstop ) );
 
         // 투사체는 움직이다가, 시간 · 사거리가 다 되거나 벽에 닿으면 없앤다(공통 발사체 시뮬레이션).
-        const ActionRigProjectileQuery query( map );
+        const ActionTileProjectileWorld query( map );
         (void)_projectiles.step( kFrameTime, query ); // 사건은 쓰지 않는다
     }
 
@@ -256,7 +256,7 @@ namespace sw
         if ( radius < 0.0f )
             return 0; // 제곱하면 음수 반경이 양수 반경처럼 맞는다
         const float3 point = float3::fromPlanar( center );
-        for ( ProjectileState& projectile : _projectiles.accessProjectiles() )
+        for ( ProjectileState& projectile : _projectiles.getMutableProjectiles() )
         {
             if ( projectile._team == team && float3::getDistanceSquared( projectile._position, point ) <= radius * radius )
             {
@@ -270,7 +270,7 @@ namespace sw
 
     void ActionPlatformerCombatSimulation::pollEvents( vector<ActionPlatformerCombatEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     bool ActionPlatformerCombatSimulation::startMove( int32 comboIndex )
@@ -313,7 +313,7 @@ namespace sw
         _timeline.serializeState( io, _pMoves );
         io.expect( _bGunEquipped );
         const int32 comboMoveCount = _pCombo != nullptr ? static_cast<int32>( _pCombo->_listMove.size() ) : 0;
-        if ( io.check( _comboIndex < comboMoveCount ) == false ) // 칸 사이 검사 — 상한은 읽은 콤보가 정한다
+        if ( io.validate( _comboIndex < comboMoveCount ) == false ) // 칸 사이 검사 — 상한은 읽은 콤보가 정한다
             return;
         // 탄의 편과 화면 평면은 여기서 본다.
         if ( io.isWriting() || io.isOk() == false )
@@ -321,7 +321,7 @@ namespace sw
         for ( const ProjectileState& projectile : _projectiles.getProjectiles() )
         {
             const bool bTeamValid = projectile._team == kPlayerTeam || projectile._team == kEnemyTeam;
-            io.check( bTeamValid && projectile._position._z == 0.0f && projectile._velocity._z == 0.0f );
+            io.validate( bTeamValid && projectile._position._z == 0.0f && projectile._velocity._z == 0.0f );
         }
         _eventBuffer.clear();
     }

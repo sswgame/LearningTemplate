@@ -13,7 +13,7 @@ namespace sw
         : GameModeComponent{ owner }
         , _pCatalog{}
         , _city{}
-        , _cityEventLease{}
+        , _cityEventToken{}
         , _listStepEvent{}
         , _layoutRevision{ 0 }
         , _buildCount{}
@@ -123,7 +123,7 @@ namespace sw
     bool CityBuilderGameModeComponent::beginCity( CitySimulation&& city )
     {
         _city.emplace( std::move( city ) );
-        if ( _city->acquireEventPoller().claim( _cityEventLease ) == false )
+        if ( _city->makeEventPoller().claim( _cityEventToken ) == false )
             return false; // 이 디렉터의 표뿐이라 일어날 수 없다 — 둘째 소비자가 생기면 게이트가 어서션을 남긴다
         _listStepEvent.clear();
         _buildCount.reset();
@@ -135,7 +135,7 @@ namespace sw
     void CityBuilderGameModeComponent::collectStepEvents()
     {
         _listStepEvent.clear(); // pollEvents 는 뒤에 붙인다
-        requireCity().acquireEventPoller().moveAllTo( _cityEventLease, _listStepEvent );
+        requireCity().makeEventPoller().takeAll( _cityEventToken, _listStepEvent );
         for ( const CityEvent& event : _listStepEvent )
         {
             // 달 결산의 구역 개발 · 재난은 명령 없이 배치를 바꾼다 — 뷰가 다시 세운다.

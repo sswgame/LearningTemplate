@@ -13,7 +13,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Rendering/Renderer/Frame/Resource/TransientTextureLeases.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/SharedTransientTexturePool.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 
 namespace sw
@@ -76,7 +76,7 @@ namespace sw
 
         /**
          * @brief 뷰 하나의 트랜지언트를 이 크기(출력 공간 — 렌더 공간은 시간 업스케일 배율로 줄인다)로 맞춥니다. 크기 · 그림자 품질이 같으면 그대로 두고, 다시 만들었으면 true 입니다.
-         * @param bMainView 주 시점이면 true 입니다 — 첨부를 다른 뷰와 나누지 않는다(스크린샷 · 렌더 타깃 목록이 그 텍스처를 본다). 추가 뷰는 서로 나눈다(`TransientTextureLeases`).
+         * @param bMainView 주 시점이면 true 입니다 — 첨부를 다른 뷰와 나누지 않는다(스크린샷 · 렌더 타깃 목록이 그 텍스처를 본다). 추가 뷰는 서로 나눈다(`SharedTransientTexturePool`).
          * @details 크기만 정한다 — 첨부와 그 크기를 따르는 자원(TAA · 깊이 히스토리, 가림 타일)은 도는 패스가 처음 쓰는 프레임에 `applyViewPassSelection` 이 만든다.
          *          새것이라 시간 누적 기록은 첫 프레임에 버린다(`_bHasHistory` 를 내린다).
          */
@@ -141,7 +141,7 @@ namespace sw
         const RenderFrameSettings& _frameSettings; ///< 렌더러의 프레임 설정 사본(`FrameRenderState::_settings`) — 후처리 품질 · 모션 블러 · 그림자 맵 크기
         FrameAutoExposure&         _autoExposure;
         FrameUpscale&              _upscale;
-        TransientTextureLeases     _transientLeases;                ///< 추가 뷰들이 나눠 쓰는 첨부 텍스처
+        SharedTransientTexturePool _sharedTransientPool;            ///< 추가 뷰들이 나눠 쓰는 첨부 텍스처
         vector<uint8>              _listScratchNeededAttachment;    ///< 패스를 고를 때 선언한 첨부 자리마다 "이번 프레임에 읽힌다"(뷰마다 다시 쓴다)
         vector<uint8>              _listScratchNeededIfVisible;     ///< 같은 표를 숨은 배치 종류가 없다고 치고 센 것(빠진 패스의 까닭을 가른다)
         vector<uint8>              _listScratchWrittenAttachment;   ///< 선언한 첨부 자리마다 "이번 프레임에 도는 패스가 쓴다"(뷰마다 다시 쓴다)

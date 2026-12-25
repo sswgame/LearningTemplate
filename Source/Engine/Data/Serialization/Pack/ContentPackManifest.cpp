@@ -22,7 +22,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeRegistrar.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
-#include "Engine/Data/Content/IAssetKindSource.h"
+#include "Engine/Data/Content/IAssetTypeSource.h"
 #include "Engine/Data/Content/IDirectoryWatcher.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -48,7 +48,7 @@ namespace sw
     } // namespace
 
     /** @brief 매니페스트도 에셋 종류다. 쿠킹하지 않고 팩에 그대로 담는다. */
-    SW_ASSET_TYPE( ContentPackManifest, AssetTypeDef{ "contentpack", ContentPackManifestInternal::kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( ContentPackManifestInternal::kArrAssetSuffix ) ), {}, 0, {} } );
+    SW_ASSET_TYPE( ContentPackManifest, AssetTypeDesc{ "contentpack", ContentPackManifestInternal::kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( ContentPackManifestInternal::kArrAssetSuffix ) ), {}, 0, {} } );
 
     string ContentPackManifest::makeAssetID( string_view packRoot )
     {
@@ -131,12 +131,12 @@ namespace sw
         return parseText( text, assetID );
     }
 
-    expected<string> ContentPackManifest::resolveKind( string_view packRoot, string_view kind, string_view owner )
+    expected<string> ContentPackManifest::resolveType( string_view packRoot, string_view kind, string_view owner )
     {
         const expected<shared_ptr<const ContentPackList>> list = ContentPackList::loadCached( packRoot );
         if ( list.has_value() == false )
             return unexpected( list.error() );
-        return ( *list )->resolveKind( kind, owner );
+        return ( *list )->resolveType( kind, owner );
     }
 
     expected<string> ContentPackManifest::makeEntryID( string_view packRoot, const ContentPackEntry& entry, optional<string> guidAssetID )
@@ -302,7 +302,7 @@ namespace sw
         return makeError( ErrorKind::NotFound, "no pack manifest of the game lists the kind (game pack, kind, owner)" );
     }
 
-    expected<string> ContentPackList::resolveKind( string_view kind, string_view owner ) const
+    expected<string> ContentPackList::resolveType( string_view kind, string_view owner ) const
     {
         const expected<ContentPackKindMatch> match = findKind( kind, owner );
         if ( match.has_value() == false )
@@ -347,11 +347,11 @@ namespace sw
     {
         /**
          * @class ContentPackKindSource
-         * @brief 콘텐츠 팩들의 매니페스트로 지은 표 하나(GUID → 종류 · 팩 · 소유, 폴더 줄)로 `IAssetKindSource` 를 답합니다.
+         * @brief 콘텐츠 팩들의 매니페스트로 지은 표 하나(GUID → 종류 · 팩 · 소유, 폴더 줄)로 `IAssetTypeSource` 를 답합니다.
          * @details 표는 팩을 붙이고 뗄 때(`invalidate`) 더러워지고, 다음 판정이 한 번 다시 짓는다. 붙인 디스크 도메인(테스트 픽스처 · 도구)이 바뀌어도 다시 짓는다.
          *          판정은 에셋 참조를 풀 때마다 불리고 작업 스레드에서도 불리므로 표는 잠금 아래 둔다. 매니페스트 감시는 게임 스레드의 `invalidate` 만 건다.
          */
-        class ContentPackKindSource final : public IAssetKindSource
+        class ContentPackKindSource final : public IAssetTypeSource
         {
         public:
             ContentPackKindSource()
@@ -397,7 +397,7 @@ namespace sw
                 return pList;
             }
 
-            bool tryFindDeclaration( string_view assetID, AssetKindDeclaration& outDeclaration ) const override
+            bool tryGetDeclaration( string_view assetID, AssetTypeDeclaration& outDeclaration ) const override
             {
                 // 붙인 디스크 도메인(테스트 픽스처 · 도구)도 팩이다. 판정마다 목록을 복사하지 않고 세대만 견준다 — 바뀌었을 때만 목록을 읽어 다시 짓는다.
                 const AssetPaths&         assetPaths = engine::getSubsystem<AssetPaths>();
@@ -419,7 +419,7 @@ namespace sw
                         return true;
                     }
                 }
-                for ( const std::pair<string, AssetKindDeclaration>& folder : _listFolder )
+                for ( const std::pair<string, AssetTypeDeclaration>& folder : _listFolder )
                 {
                     if ( PathText::isPathUnderRoot( folder.first, assetID, RootInclusion::ExcludeRoot ) )
                     {
@@ -430,7 +430,7 @@ namespace sw
                 return false;
             }
 
-            expected<string> resolveKind( string_view packRoot, string_view kind, string_view owner ) const override { return ContentPackManifest::resolveKind( packRoot, kind, owner ); }
+            expected<string> resolveType( string_view packRoot, string_view kind, string_view owner ) const override { return ContentPackManifest::resolveType( packRoot, kind, owner ); }
 
             void invalidate() override
             {
@@ -510,7 +510,7 @@ namespace sw
                     }
                     for ( const ContentPackEntry& entry : manifest->getEntries() )
                     {
-                        AssetKindDeclaration declaration{ packRoot, entry._owner, entry._kind };
+                        AssetTypeDeclaration declaration{ packRoot, entry._owner, entry._kind };
                         if ( entry._guid.has_value() == false )
                         {
                             _listFolder.emplace_back( PathText::joinPath( PathText::trimTrailingSlashes( packRoot ), entry._folder ), std::move( declaration ) );
@@ -533,8 +533,8 @@ namespace sw
 
         private:
             mutable mutex                                                                 _mutex;
-            mutable unordered_map<AssetGUID, AssetKindDeclaration> _mapGUID               SW_GUARDED_BY( _mutex );
-            mutable vector<std::pair<string, AssetKindDeclaration>> _listFolder           SW_GUARDED_BY( _mutex ); ///< 폴더 줄(폴더 id → 선언). 그 아래 파일이 그 종류다
+            mutable unordered_map<AssetGUID, AssetTypeDeclaration> _mapGUID               SW_GUARDED_BY( _mutex );
+            mutable vector<std::pair<string, AssetTypeDeclaration>> _listFolder           SW_GUARDED_BY( _mutex ); ///< 폴더 줄(폴더 id → 선언). 그 아래 파일이 그 종류다
             mutable uint64 _builtDiskDomainGeneration                                     SW_GUARDED_BY( _mutex ); ///< 표를 지을 때의 `AssetPaths::getDiskDomainGeneration`
             vector<string> _listAddedPackRoot                                             SW_GUARDED_BY( _mutex ); ///< 콘텐츠 팩 목록 밖에서 붙인 팩(모드)
             mutable unordered_map<string, shared_ptr<const ContentPackList>> _mapPackList SW_GUARDED_BY( _mutex ); ///< 게임 팩(소문자) → 읽어 둔 팩 목록(`findPackList`)
@@ -547,7 +547,7 @@ namespace sw
 
     /**
      * @class ContentPackKindSourceSubsystem
-     * @brief 매니페스트 종류 칸(`IAssetKindSource`)을 든 엔진 서비스입니다. 공장이 칸에 건다 — 콘텐츠 층의 종류 판정이 이 층을 include 하지 않고 찾는다.
+     * @brief 매니페스트 종류 칸(`IAssetTypeSource`)을 든 엔진 서비스입니다. 공장이 칸에 건다 — 콘텐츠 층의 종류 판정이 이 층을 include 하지 않고 찾는다.
      * @details 칸을 가진 형식은 외부 연결이어야 해서 이름 없는 이름공간 밖에 둔다(칸이 형식의 정적 멤버다, 다른 .cpp 의 칸 서브시스템도 같다). 안에 두면 decltype 에서만 쓰는 숨은 friend `getSubsystemSlotTraits` 를 clang 이 -Wunneeded-internal-declaration 으로 알린다.
      */
     class ContentPackKindSourceSubsystem final : public Subsystem
@@ -561,7 +561,7 @@ namespace sw
             return SubsystemInitResult::Succeeded;
         }
 
-        IAssetKindSource&            getKindSource() { return _kindSource; }
+        IAssetTypeSource&            getKindSource() { return _kindSource; }
         const ContentPackKindSource& getPackKindSource() const { return _kindSource; }
 
     private:
@@ -584,12 +584,12 @@ namespace sw
 
     // 팩 매니페스트 종류 칸 — 종류 판정(`AssetTypeRegistry::collectPathMatches` · `AssetRefBase`)이 묻는다.
     SW_ENGINE_SUBSYSTEM_SLOT( ContentPackKindSourceSubsystem );
-    SW_ENGINE_SUBSYSTEM( ContentPackKindSourceSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( ContentPackKindSourceSubsystem, Shared, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         ContentPackKindSourceSubsystem& owner = scope.emplaceSubsystem<ContentPackKindSourceSubsystem>();
         (void)scope.exposeMember( owner, owner.getKindSource() ); // 새 범위라 겹치지 않는다
     } );
 
-    // 위 공장이 건 종류 칸이다(`IAssetKindSource.h`).
-    SW_ENGINE_SUBSYSTEM_SLOT( IAssetKindSource ); // 게임 쪽 같은 팩 종류 찾기(`GamePackDataUtil::tryMakeSiblingKindPath`)도 묻는다
+    // 위 공장이 건 종류 칸이다(`IAssetTypeSource.h`).
+    SW_ENGINE_SUBSYSTEM_SLOT( IAssetTypeSource ); // 게임 쪽 같은 팩 종류 찾기(`GamePackDataUtil::tryMakeSiblingKindPath`)도 묻는다
 } // namespace sw

@@ -4,7 +4,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 
-#include "Game/Framework/Kits/Genre/Action/AbilityArena/Client/ArenaDeathSquashComponent.h"
+#include "Game/Framework/Kits/Genre/Action/AbilityArena/Client/ArenaSquashOnDeathComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -19,7 +19,7 @@ SW_TEST_CASE( ArenaDeathSquashTest, SquashShrinksFromTheSpawnScaleAndResets )
     GameObject*       pBody = manager.createGameObject( hashed_string( "ArenaGrunt" ) );
     SW_REQUIRE_NOT_NULL( pBody );
     MeshComponent*             pMesh   = pBody->addComponent<MeshComponent>();
-    ArenaDeathSquashComponent* pSquash = pBody->addComponent<ArenaDeathSquashComponent>();
+    ArenaSquashOnDeathComponent* pSquash = pBody->addComponent<ArenaSquashOnDeathComponent>();
     SW_REQUIRE_TRUE( pMesh != nullptr && pSquash != nullptr );
     pMesh->setLocalScale( float3{ 2.0f, 2.0f, 2.0f } );
 

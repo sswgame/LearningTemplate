@@ -11,13 +11,13 @@
  *          | `Restore` | 되돌아간 키 틱 u32 |
  *          | `KeySnapshot` | 키 상태 바이트 그대로 |
  *          | `StateHash` | 상태 해시 u64 |
- *          | `ObjectHashes` | 오브젝트마다 이름 해시 u32 + 오브젝트 해시 아래 u32(`SceneObjectHash::appendDigest`, 개발 구성만) |
+ *          | `ObjectHashes` | 오브젝트마다 이름 해시 u32 + 오브젝트 해시 아래 u32(`GameObjectHash::appendDigest`, 개발 구성만) |
  *          폰 번호는 그 파일에서 폰이 처음 보인 차례(`ControlIntentHistory` 의 트랙 번호)이고, 이름은 처음 보인 틱의 덩이에만 싣는다.
  *          읽기는 `ControlIntentHistory::readChunks` 다. 언리얼 `UDemoNetDriver` 가 틱마다 패킷 덩이를 스트리머에 넘기는 자리이고, 패킷 대신 의도를 싣는다.
  *
  *          기록은 `start` 로만 시작하고, `start` 가 세계의 지금 틱에서 첫 키를 찍는다. 첫 키를 찍지 못하면 기록기가 생기지 않는다. 재생은 그 키로 되돌린 자리에서
  *          시작하므로(`ReplayPlayer::open`) 세계가 어느 틱에 서 있는지 가정하지 않는다. 언리얼 데모도 녹화를 시작할 때 첫 체크포인트를 남긴다.
- *          키는 세계(`IIntentRewindWorld::captureKey`)에서만 받는다. 덩이의 틱도 모두 세계의 지금 틱(`IIntentRewindWorld::getTick`)이고 부르는 쪽은 틱을 넘기지 않는다.
+ *          키는 세계(`IIntentRewindTarget::captureKey`)에서만 받는다. 덩이의 틱도 모두 세계의 지금 틱(`IIntentRewindTarget::getTick`)이고 부르는 쪽은 틱을 넘기지 않는다.
  *          틱을 받으면 씨앗 · 도착처럼 틱 밖에서 오는 값을 아무 틱에나 적을 수 있다. 기록과 재생이 같은 자리에서 같은 틱을 읽어야 같은 틱에 돌려준다.
  */
 #pragma once
@@ -34,8 +34,8 @@ namespace sw
 {
     class ControlIntentHistory;
     class ControlSystem;
-    class IIntentRewindWorld;
-    struct SceneObjectHash;
+    class IIntentRewindTarget;
+    struct GameObjectHash;
 
     enum class ControlIntentTrackKind : uint8;
 
@@ -51,7 +51,7 @@ namespace sw
          * @param keyIntervalTicks 탐색용 키를 찍을 틱 간격(`captureKeyIfDue`). 0 이면 거절한다
          * @return 간격이 0 이거나 첫 키를 찍지 못하면 실패입니다. 첫 키 없는 기록은 시작하지 않습니다.
          */
-        [[nodiscard]] static expected<ReplayRecorder> start( uint64 buildID, IIntentRewindWorld& world, uint32 keyIntervalTicks );
+        [[nodiscard]] static expected<ReplayRecorder> start( uint64 buildID, IIntentRewindTarget& world, uint32 keyIntervalTicks );
         /**
          * @brief @p history 고리에 남은 모든 틱의 의도를 이른 것부터 @p inoutFile 에 `Intent` 덩이로 더합니다. 시간 · 키가 없는 파일이라 `ReplayPlayer` 는 열지 않고 `intent.play` 가 튼다.
          * @details 고리가 돌아 앞을 잊은 트랙은 남은 틱부터 실리고 경고한다. 그 파일은 씬 처음부터 재생하면 맞지 않는다.
@@ -109,10 +109,10 @@ namespace sw
         /** @brief 지금 틱 첫머리의 상태 해시입니다(`ControlSystem` 이 그 틱의 조종 단계 첫머리에서 잰다). */
         void recordStateHash( uint64 stateHash );
         /**
-         * @brief 지금 틱 첫머리의 오브젝트별 해시를 요약(`SceneObjectHash::appendDigest`)으로 더합니다. 조종 시스템이 개발 구성에서만 부른다.
+         * @brief 지금 틱 첫머리의 오브젝트별 해시를 요약(`GameObjectHash::appendDigest`)으로 더합니다. 조종 시스템이 개발 구성에서만 부른다.
          * @details 재생이 갈리면 재생기가 이 요약과 재생 쪽 목록을 견주어 `Replay.Diverged` 에 오브젝트 이름을 싣는다. 배포 기록에는 이 덩이가 없고 갈림 글에 이름이 빠진다.
          */
-        void recordObjectHashes( const vector<SceneObjectHash>& listObject );
+        void recordObjectHashes( const vector<GameObjectHash>& listObject );
 
         /** @brief 첫 키를 찍은 틱(기록을 시작한 틱)입니다. */
         uint32 getStartTick() const { return _startTick; }
@@ -138,7 +138,7 @@ namespace sw
             uint8                  _bWritten : 1; ///< 의도를 한 번이라도 썼다
         };
 
-        ReplayRecorder( uint64 buildID, IIntentRewindWorld& world, uint32 keyIntervalTicks );
+        ReplayRecorder( uint64 buildID, IIntentRewindTarget& world, uint32 keyIntervalTicks );
 
         /** @brief 세계의 지금 틱에서 키를 찍어 덩이로 더합니다. 찍지 못하면 false 입니다. */
         [[nodiscard]] bool captureKey();
@@ -153,14 +153,14 @@ namespace sw
         void addChunkNow( ReplayTrack track, vector<uint8>&& bytes );
 
     private:
-        ReplayFile          _file;
-        IIntentRewindWorld* _pWorld;           ///< 키를 찍을 세계(빌린 것)
-        uint32              _keyIntervalTicks; ///< 0 이 아니다(`start` 가 거절한다)
-        uint32              _startTick;
-        uint32              _attachTick;        ///< 조종 시스템이 받을 틱(`getAttachTick`). 떼는 조종 시스템이 쓴다
-        uint32              _lastKeyTick;       ///< 마지막으로 키를 찍은 틱
-        vector<NamedTrack>  _listNamedTrack;    ///< 파일에 이미 이름을 실은 트랙(자리 번호가 파일의 트랙 번호)
-        ControlSystem*      _pControlSystem;    ///< 틱마다 넣는 조종 시스템(붙지 않았으면 nullptr). 먼저 사라지는 쪽이 끊는다
-        uint8               _bLastKeyStale : 1; ///< 마지막 키를 찍은 뒤 그 틱에서 dt 0 프레임이 돌았다(상태가 바뀌었을 수 있다)
+        ReplayFile           _file;
+        IIntentRewindTarget* _pWorld;           ///< 키를 찍을 세계(빌린 것)
+        uint32               _keyIntervalTicks; ///< 0 이 아니다(`start` 가 거절한다)
+        uint32               _startTick;
+        uint32               _attachTick;        ///< 조종 시스템이 받을 틱(`getAttachTick`). 떼는 조종 시스템이 쓴다
+        uint32               _lastKeyTick;       ///< 마지막으로 키를 찍은 틱
+        vector<NamedTrack>   _listNamedTrack;    ///< 파일에 이미 이름을 실은 트랙(자리 번호가 파일의 트랙 번호)
+        ControlSystem*       _pControlSystem;    ///< 틱마다 넣는 조종 시스템(붙지 않았으면 nullptr). 먼저 사라지는 쪽이 끊는다
+        uint8                _bLastKeyStale : 1; ///< 마지막 키를 찍은 뒤 그 틱에서 dt 0 프레임이 돌았다(상태가 바뀌었을 수 있다)
     };
 } // namespace sw

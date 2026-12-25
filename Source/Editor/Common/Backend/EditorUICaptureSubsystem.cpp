@@ -49,7 +49,7 @@ namespace sw::editor
             static constexpr size_t kMaxResultCount = 64;
 
             /** @brief 개발 도구의 시작 인자 사진 장부입니다. 없으면(렌더러 없음) @p what 을 적은 오류를 남기고 nullptr 입니다 — `-gv_screenshotQuit` 이 끝낼 근거를 잃는다. */
-            static StartupCaptureSubsystem* findStartupLedger( string_view what )
+            static StartupCaptureSubsystem* findStartupCaptureSubsystem( string_view what )
             {
                 StartupCaptureSubsystem* const pStartupCapture = editor::findSubsystem<StartupCaptureSubsystem>();
                 if ( pStartupCapture == nullptr )
@@ -60,7 +60,7 @@ namespace sw::editor
             /** @brief `-gv_screenshotEditor` 를 찍겠다고 장부에 알립니다. */
             static void expectStartupCapture()
             {
-                StartupCaptureSubsystem* const pStartupCapture = findStartupLedger( "was announced" );
+                StartupCaptureSubsystem* const pStartupCapture = findStartupCaptureSubsystem( "was announced" );
                 if ( pStartupCapture != nullptr )
                     pStartupCapture->expectCapture( StartupCaptureKind::EditorUI );
             }
@@ -68,7 +68,7 @@ namespace sw::editor
             /** @brief 읽지 못한 `-gv_screenshotEditor` 건의 끝(쓰지 못함)을 장부에 알립니다. 렌더 스레드에서 부른다. */
             static void reportStartupCaptureFailed()
             {
-                StartupCaptureSubsystem* const pStartupCapture = findStartupLedger( "finished" );
+                StartupCaptureSubsystem* const pStartupCapture = findStartupCaptureSubsystem( "finished" );
                 if ( pStartupCapture != nullptr )
                     pStartupCapture->reportCaptureFinished( StartupCaptureKind::EditorUI, false );
             }
@@ -96,7 +96,7 @@ namespace sw::editor
             }
 
             /** @brief 이번 프레임에 그린 창을 훑어 잘린 창을 셉니다. `ImGui::Render` 뒤, 다음 `NewFrame` 전에 부릅니다. */
-            static void measureWindows( EditorUICaptureJob& outJob )
+            static void countClippedWindows( EditorUICaptureJob& outJob )
             {
                 const ImGuiContext* pContext = ImGui::GetCurrentContext();
                 if ( pContext == nullptr )
@@ -207,7 +207,7 @@ namespace sw::editor
         {
             // 시작 인자 건의 끝 알림은 워커가 다 쓴 뒤 한다 - 장부는 서브시스템이라 여기(UI 스레드)서 찾아 넘긴다. 에디터 범위 종료가 에디터 잡 단계를 기다리므로 장부(엔진 기동 범위)보다 먼저 끝난다.
             if ( write._job._bFromStartupArgument )
-                write._pStartupCapture = EditorUICaptureSubsystemInternal::findStartupLedger( "cannot report its end" );
+                write._pStartupCapture = EditorUICaptureSubsystemInternal::findStartupCaptureSubsystem( "cannot report its end" );
             // 같은 파일의 쓰기는 낸 차례대로 잇는다. 워커가 여럿이라 나란히 돌면 먼저 찍은 장이 나중에 끝나 새 장을 덮거나, 두 쓰기가 한 파일에 섞인다.
             TaskHandle& lastWrite = _mapLastWriteByPath[string( write._job._path.c_str() )];
             lastWrite             = submitEditorBackgroundJobAfter( "EditorUICaptureWrite", SW_DELEGATE_FUNCTION( TaskArgsDelegate, EditorUICaptureSubsystemInternal::runWriteJob ),
@@ -235,7 +235,7 @@ namespace sw::editor
         outJob = std::move( _listQueued.front() );
         _listQueued.erase( _listQueued.begin() );
         outJob._listExcludedTexture = _listExcludedTexture; // 렌더 스레드는 잡의 사본만 읽는다
-        EditorUICaptureSubsystemInternal::measureWindows( outJob );
+        EditorUICaptureSubsystemInternal::countClippedWindows( outJob );
         return true;
     }
 
@@ -286,7 +286,7 @@ namespace sw::editor
         // 연 패스는 이 함수 안에서 닫는다. OpenGL 은 패스를 닫아야 기본 프레임버퍼가 다시 묶이는데, 닫지 않으면 이 뒤에 패스 없이 직접 그리는 코드(렌더 스레드가 그리는 플로팅 뷰포트 창)가
         // 캡처 텍스처에 그려 플로팅 창이 캡처에 두 번 나오고 제 창에는 그려지지 않는다. 읽기 전이는 패스 밖의 일이라 닫은 뒤에 낸다(열린 채로 내면 RHI.RenderPassInterrupted).
         pStream->endRenderPass();
-        pStream->prepareTextureForShaderRead( _texture._texture );
+        pStream->transitionTextureToShaderRead( _texture._texture );
 
         _renderedJob = job;
         _bRendered   = SW_TRUE;

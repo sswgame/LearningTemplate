@@ -2,7 +2,7 @@
  * @file Editor/Common/Backend/Model/FileDialog.h
  * @brief 네이티브 파일 열기 · 저장 대화상자입니다(언리얼 DesktopPlatform 자리 — 편집기 도구 전용).
  * @details 대화상자는 별도 스레드가 띄우고 사용자가 닫을 때까지 돌아오지 않는다. 그 스레드가 이 DLL 의 코드로 돌아오므로, 열려 있는 동안(`isOpen` —
- *          스레드를 합류시킬 때까지)은 편집기 모듈 리로드를 잡아 둔다(`ModuleHotReloadManager::addReloadHold`, 편집기 API `isReloadHeld`).
+ *          스레드를 합류시킬 때까지)은 편집기 모듈 리로드를 잡아 둔다(`ModuleHotReloadManager::addReloadLock`, 편집기 API `isReloadHeld`).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -37,7 +37,7 @@ namespace sw
         bool           _bEnableMultiselect{ true }; ///< 다중 선택 허용(열기에서만)
     };
 
-    SW_DECLARE_DELEGATE( void, FileDialogDelegate, const vector<string>& fileName );
+    SW_DECLARE_DELEGATE( void, FileDialogDelegate, const vector<string>& listFileName );
 
     /** @brief 네이티브 파일 대화상자입니다. 결과 델리게이트는 메인 스레드에서 불립니다(`pollResults`). 한 번에 하나만 열린다. */
     class SW_EDITOR_API FileDialog

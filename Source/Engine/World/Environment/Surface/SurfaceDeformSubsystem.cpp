@@ -13,7 +13,7 @@
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/World/Environment/EnvironmentUtil.h"
 #include "Engine/World/Environment/SceneEnvironmentSubsystem.h"
-#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
@@ -79,7 +79,7 @@ namespace sw
 
     void SurfaceDeformSubsystem::onWorldOriginShifted( const float3& delta )
     {
-        _grid.shiftOrigin( delta._x, delta._z );
+        _grid.applyWorldOffset( delta._x, delta._z );
         _persistentStampTable.forEach( [&delta]( PersistentStamp& held )
         { held._point += delta; } );
     }
@@ -179,7 +179,7 @@ namespace sw
             return false;
         if ( _grid.isReady() )
             return true;
-        const SharedAssetRef<SurfaceKindTable> pTable = SurfaceKindTable::findDefault();
+        const SharedAssetRef<SurfaceKindCatalog> pTable = SurfaceKindCatalog::findDefault();
         if ( pTable == nullptr )
             return false; // 표를 읽지 못한 까닭은 findDefault 가 남겼다
         // 창은 카메라 앞이다. 카메라가 없는 씬(헤드리스 테스트)은 처음 찍은 자리를 창 가운데에 둔다 — 그 뒤로 카메라가 생기면 따라간다.
@@ -223,7 +223,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "Surface.DeformTextureFailed", "Surface deform texture '%#' (%#x%#) could not be created", path.c_str(), resolution, resolution );
                 return;
             }
-            _texture     = cache.request( path, ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream ); // CPU 텍스처는 읽을 파일이 없어 업로드 단계만 있다 — 렌더 스레드가 올린다
+            _texture     = cache.request( path, TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream ); // CPU 텍스처는 읽을 파일이 없어 업로드 단계만 있다 — 렌더 스레드가 올린다
             _texturePath = std::move( path );
             _grid.clearDirtyRect();
             return;

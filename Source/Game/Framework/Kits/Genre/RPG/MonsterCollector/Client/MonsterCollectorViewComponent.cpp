@@ -1,0 +1,337 @@
+#include "pch.h"
+
+#include "Core/Base/TypeAliases.h"
+#include "Core/Math/Math.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
+#include "Core/String/Name/hashed_string.h"
+
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
+
+#include "Game/Framework/Client/View/GameModeViewComponent.h"
+#include "Game/Framework/Client/View/PrefabViewPool.h"
+#include "Game/Framework/Kits/Genre/RPG/MonsterCollector/Client/MonsterCollectorHUDViewModel.h"
+#include "Game/Framework/Kits/Genre/RPG/MonsterCollector/Component/MonsterCollectorGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    class GameModeInput;
+    class GameObjectManager;
+    class MonsterCollectorGameModeComponent;
+    class MonsterCollectorHUDViewModel;
+
+    /**
+     * @class MonsterCollectorViewComponent
+     * @brief 걷는 동안은 `Move` · 쉬기, 전투 중에는 기술 고르기 · 기술 · 볼 · 교체 · 도망을 디렉터 명령으로 넘기고 판을 그립니다.
+     */
+    REFLECT( Category = "MonsterCollector", DisplayName = "Monster Collector Avatar",
+             Tooltip = "Client side of a MonsterCollector outing: sends commands to the Monster Collector Game Mode on the same object, draws the glade and the foe and fills the HUD" )
+    class MonsterCollectorViewComponent : public GameModeViewComponent
+    {
+    private:
+        // 모습의 크기(m)와 입력 문턱입니다.
+        static constexpr float3  kRestSize      = float3( 1.2f, 0.3f, 1.2f );
+        static constexpr float3  kLeadOffset    = float3( 1.0f, 0.0f, 0.6f );
+        static constexpr float3  kFoeOffset     = float3( 3.0f, 0.0f, 0.0f );
+        static constexpr float3  kSlotOffset    = float3( 0.0f, 0.0f, -1.6f ); ///< 2:2 둘째 자리
+        static constexpr float3  kPlayerScale   = float3( 1.2f, 1.2f, 1.2f );
+        static constexpr float3  kMonsterScale  = float3( 1.4f, 0.8f, 1.4f );
+        static constexpr float32 kMoveThreshold = 0.5f; ///< 축이 이보다 기울어야 고른 기술을 옮긴다(스틱 떨림을 고르기로 읽지 않게)
+
+        /** @brief 종의 이름(현지화 키)입니다. 카탈로그에 없으면 비어 있습니다. */
+        static string_view findSpeciesName( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster )
+        {
+            const MonsterSpeciesDef* const pSpecies = catalog.findSpecies( monster._speciesID );
+            return pSpecies != nullptr ? string_view{ pSpecies->_name } : string_view{};
+        }
+
+    public:
+        REFLECT_BODY();
+
+        static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
+
+        explicit MonsterCollectorViewComponent( GameObject& owner );
+        ~MonsterCollectorViewComponent() override;
+
+        void onBeginPlay() override;
+
+    protected:
+        /** @brief 세운 모습을 지웁니다. */
+        void destroyViews( GameObjectManager& manager ) override;
+
+    private:
+        /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 HUD · 그리기를 합니다. */
+        void updateAvatar( GameObjectManager& manager, MonsterCollectorGameModeComponent& director );
+        void submitInput( const GameModeInput& input, MonsterCollectorGameModeComponent& director );
+        void submitExploreInput( MonsterCollectorGameModeComponent& director, const GameModeInput& input );
+        void submitBattleInput( MonsterCollectorGameModeComponent& director, const GameModeInput& input );
+        /** @brief 고른 기술을 나선 개체의 빈 슬롯이 아닌 것으로 맞추고, `Move` 축을 한 번 기울였으면 다음 기술로 옮깁니다. */
+        void updateMoveSlot( const MonsterCollectorGameModeComponent& director, float32 axis );
+        /** @brief 기다리는 진화의 분기를 `Move` 축으로 고릅니다. */
+        void updateBranch( int32 branchCount, float32 axis );
+        void updateHUD( const MonsterCollectorGameModeComponent& director );
+        /** @brief 고른 상대 자리입니다. 그 자리가 비었으면 남은 상대 자리입니다. */
+        int32 findTargetPosition( const MonsterBattle& battle ) const;
+        /** @brief 쉼터 · 플레이어 · 상대를 그립니다. */
+        void draw( const MonsterCollectorGameModeComponent& director, GameObjectManager& manager );
+
+    private:
+        PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action that walks the player and cycles the battle move (required)" )
+        hashed_string _moveAction{ CommonInputActions::kMove };
+        PROPERTY( Required, Category = "Input", DisplayName = "Attack Action", Tooltip = "InputMap action that uses the chosen move (required)" )
+        hashed_string _attackAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Target Action", Tooltip = "InputMap action that aims the next move at the other opposing monster in a double battle (required)" )
+        hashed_string _targetAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Ball Action", Tooltip = "InputMap action that throws a ball (required)" )
+        hashed_string _ballAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Switch Action", Tooltip = "InputMap action that brings in the next usable monster (required)" )
+        hashed_string _switchAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Run Action", Tooltip = "InputMap action that runs from the battle (required)" )
+        hashed_string _runAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Rest Action", Tooltip = "InputMap action that rests at the camp (required)" )
+        hashed_string _restAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Deposit Action", Tooltip = "InputMap action that deposits the last party monster in the box at the camp (required)" )
+        hashed_string _depositAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Withdraw Action", Tooltip = "InputMap action that brings the first boxed monster to the party at the camp (required)" )
+        hashed_string _withdrawAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Swap Lead Action", Tooltip = "InputMap action that swaps the first two party monsters at the camp (required)" )
+        hashed_string _swapLeadAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Challenge Action", Tooltip = "InputMap action that challenges the trainer (required)" )
+        hashed_string _challengeAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Stone Action", Tooltip = "InputMap action that uses an evolution stone on the lead (required)" )
+        hashed_string _stoneAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Replace Move Action", Tooltip = "InputMap action that makes the monster forget the move slot picked in the last battle and learn the move it could not (required)" )
+        hashed_string _replaceMoveAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Devolve Action", Tooltip = "InputMap action that sends the lead back to its earlier species at the camp (required)" )
+        hashed_string _devolveAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Give Item Action", Tooltip = "InputMap action that hands the next held item to the lead at the camp (required)" )
+        hashed_string _giveItemAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Trade Action", Tooltip = "InputMap action that trades the lead with the trading partner (required)" )
+        hashed_string _tradeAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Breed Action", Tooltip = "InputMap action that asks the first two party monsters for an egg at the camp (required)" )
+        hashed_string _breedAction{};
+
+        PROPERTY( Required, Category = "View", DisplayName = "Body Prefab", Tooltip = "Prefab with one mesh, feet at its origin and one metre tall, spawned for the player" )
+        AssetRef<PrefabAsset> _bodyPrefab{};
+        PROPERTY( Required, Category = "View", DisplayName = "Monster Prefab", Tooltip = "Prefab with one mesh, feet at its origin and one metre tall, spawned for every monster the view shows" )
+        AssetRef<PrefabAsset> _monsterPrefab{};
+        PROPERTY( Required, Category = "View", DisplayName = "Marker Prefab", Tooltip = "One-metre cube prefab, spawned for every marker the view shows" )
+        AssetRef<PrefabAsset> _markerPrefab{};
+        PROPERTY( Required, Category = "Look", DisplayName = "Player Color" )
+        SRGBColor _playerColor{};
+        PROPERTY( Required, Category = "Look", DisplayName = "Lead Color" )
+        SRGBColor _leadColor{};
+        PROPERTY( Required, Category = "Look", DisplayName = "Foe Color" )
+        SRGBColor _foeColor{};
+        PROPERTY( Required, Category = "Look", DisplayName = "Rest Color" )
+        SRGBColor _restColor{};
+
+        PROPERTY( Transient )
+        PrefabViewPool _bodies;
+        PROPERTY( Transient )
+        PrefabViewPool _monsters;
+        PROPERTY( Transient )
+        PrefabViewPool _markers;
+        PROPERTY( Transient )
+        unique_ptr<MonsterCollectorHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
+        PROPERTY( Transient )
+        int32 _moveSlot; ///< 고른 기술 슬롯
+        PROPERTY( Transient )
+        AxisStepEdge _moveSlotEdge; ///< 놓아야 다음 기술을 고른다
+        PROPERTY( Transient )
+        int32 _targetSlot; ///< 2:2 에서 노리는 상대 자리
+    };
+
+    MonsterCollectorViewComponent::MonsterCollectorViewComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&MonsterCollectorViewComponent::updateAvatar, &MonsterCollectorViewComponent::submitInput>() )
+        , _bodies{}
+        , _monsters{}
+        , _markers{}
+        , _hudViewModel{}
+        , _moveSlot{ 0 }
+        , _moveSlotEdge{}
+        , _targetSlot{ 0 }
+    {
+    }
+
+    MonsterCollectorViewComponent::~MonsterCollectorViewComponent() = default;
+
+    void MonsterCollectorViewComponent::onBeginPlay()
+    {
+        GameModeViewComponent::onBeginPlay();
+        _moveSlot   = 0;
+        _targetSlot = 0;
+        _moveSlotEdge.reset();
+    }
+
+    void MonsterCollectorViewComponent::destroyViews( GameObjectManager& manager )
+    {
+        _bodies.destroyAll( manager );
+        _monsters.destroyAll( manager );
+        _markers.destroyAll( manager );
+    }
+
+    void MonsterCollectorViewComponent::updateAvatar( GameObjectManager& manager, MonsterCollectorGameModeComponent& director )
+    {
+        dispatchInput( manager, director );
+        updateHUD( director );
+        drawFrame( std::tie( _bodies, _monsters, _markers ), manager, &MonsterCollectorViewComponent::draw, director, manager );
+    }
+
+    void MonsterCollectorViewComponent::submitInput( const GameModeInput& input, MonsterCollectorGameModeComponent& director )
+    {
+        if ( director.getPhase() == MonsterCollectorPhase::Explore )
+            submitExploreInput( director, input );
+        else if ( director.getPhase() == MonsterCollectorPhase::Battle )
+            submitBattleInput( director, input );
+    }
+
+    void MonsterCollectorViewComponent::submitExploreInput( MonsterCollectorGameModeComponent& director, const GameModeInput& input )
+    {
+        // 진화를 기다리면 좌우로 분기를 고르고 공격이 확인, 도망이 취소다.
+        if ( director.getPendingBranchCount() > 0 )
+        {
+            updateBranch( director.getPendingBranchCount(), input.getVector2D( _moveAction )._x );
+            if ( input.wasActionTriggered( _attackAction ) )
+                (void)director.submitEvolve( _moveSlot );
+            else if ( input.wasActionTriggered( _runAction ) )
+                (void)director.submitCancelEvolution();
+            return;
+        }
+        if ( input.wasActionTriggered( _devolveAction ) )
+            (void)director.submitDevolve();
+        // 쉼터 밖은 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
+        const float2 move = input.getVector2D( _moveAction );
+        _moveSlotEdge.hold( move._x, kMoveThreshold );
+        (void)director.submitMove( move );
+        if ( input.wasActionTriggered( _ballAction ) )
+            (void)director.submitThrowBall();
+        if ( input.wasActionTriggered( _restAction ) )
+            (void)director.submitRest();
+        if ( input.wasActionTriggered( _depositAction ) )
+            (void)director.submitDeposit();
+        if ( input.wasActionTriggered( _withdrawAction ) )
+            (void)director.submitWithdraw();
+        if ( input.wasActionTriggered( _swapLeadAction ) )
+            (void)director.submitSwapLead();
+        if ( input.wasActionTriggered( _challengeAction ) )
+            (void)director.submitChallenge();
+        if ( input.wasActionTriggered( _stoneAction ) )
+            (void)director.submitUseStone();
+        if ( input.wasActionTriggered( _tradeAction ) )
+            (void)director.submitTrade();
+        if ( input.wasActionTriggered( _giveItemAction ) )
+            (void)director.submitGiveItem();
+        if ( input.wasActionTriggered( _breedAction ) )
+            (void)director.submitBreed();
+        if ( input.wasActionTriggered( _replaceMoveAction ) )
+            (void)director.submitReplaceMove( _moveSlot );
+    }
+
+    void MonsterCollectorViewComponent::updateBranch( int32 branchCount, float32 axis )
+    {
+        // 분기는 기술 슬롯 고르기와 같은 칸(`_moveSlot`)을 쓴다 — 진화를 기다리는 동안은 전투가 없다.
+        _moveSlotEdge.hold( axis, kMoveThreshold );
+        _moveSlot = MathUtil::wrapIndex( _moveSlot + _moveSlotEdge.consume( axis, kMoveThreshold ), branchCount );
+    }
+
+    void MonsterCollectorViewComponent::updateMoveSlot( const MonsterCollectorGameModeComponent& director, float32 axis )
+    {
+        const MonsterInstance* const pLead     = director.findLead();
+        const int32                  fresh     = _moveSlotEdge.consume( axis, kMoveThreshold );
+        const int32                  moveCount = pLead != nullptr ? pLead->countMoves() : 0; // 슬롯은 앞에서부터 찬다
+        if ( moveCount <= 0 )
+            return;
+        _moveSlot = MathUtil::wrapIndex( _moveSlot + fresh, moveCount );
+    }
+
+    void MonsterCollectorViewComponent::submitBattleInput( MonsterCollectorGameModeComponent& director, const GameModeInput& input )
+    {
+        updateMoveSlot( director, input.getVector2D( _moveAction )._x );
+        // 쓸 수 없는 명령(빈 볼 · 교체 대기 중의 기술)은 디렉터가 거절하고 판은 그대로다.
+        if ( input.wasActionTriggered( _targetAction ) )
+            _targetSlot = MathUtil::wrapIndex( _targetSlot + 1, director.getBattle().getSlotCount() );
+        if ( input.wasActionTriggered( _attackAction ) )
+        {
+            (void)director.submitAttack( _moveSlot, _targetSlot < director.getBattle().getSlotCount() ? _targetSlot : 0 );
+        }
+        else if ( input.wasActionTriggered( _ballAction ) )
+        {
+            (void)director.submitBall();
+        }
+        else if ( input.wasActionTriggered( _runAction ) )
+        {
+            (void)director.submitRun();
+        }
+        else if ( input.wasActionTriggered( _switchAction ) )
+        {
+            const int32 active    = director.getBattle().getActiveIndex( director.getCommandPosition() );
+            const int32 partySize = static_cast<int32>( director.getBattle().getParty( MonsterBattle::kPlayerTeam ).size() );
+            for ( int32 offset = 1; offset < partySize; ++offset )
+            {
+                if ( director.submitSwitch( ( active + offset ) % partySize ) )
+                    break;
+            }
+        }
+    }
+
+    void MonsterCollectorViewComponent::updateHUD( const MonsterCollectorGameModeComponent& director )
+    {
+        const MonsterCollectorCatalog* const pCatalog   = director.findCatalog();
+        const MonsterInstance* const         pLead      = director.findLead();
+        const bool                           bLeadKnown = pCatalog != nullptr && pLead != nullptr;
+        if ( bLeadKnown == false )
+            return;
+        (void)ensureHUDViewModel( _hudViewModel );
+        const bool bBattle = director.getPhase() == MonsterCollectorPhase::Battle;
+        _hudViewModel->setPhase( director.getPhase(), director.getMatchResult(), director.isAwaitingSwitch() );
+        _hudViewModel->setLead( findSpeciesName( *pCatalog, *pLead ), pLead->_level, pLead->_hp, pLead->getMaxHP() );
+        _hudViewModel->setCapture( director.getRemainingBallCount(), director.getCaptureCount(), director.getCaptureGoal() );
+        _hudViewModel->setRestShown( director.getPhase() == MonsterCollectorPhase::Explore && director.isNearRest() );
+        _hudViewModel->setDex( director.getStorage().getSeenCount(), director.getStorage().getCaughtCount() );
+        _hudViewModel->setTradeShown( director.isTradeReady() );
+        if ( bBattle == false )
+            return;
+        const MonsterInstance& foe = director.getBattle().getActive( findTargetPosition( director.getBattle() ) );
+        _hudViewModel->setFoe( findSpeciesName( *pCatalog, foe ), foe._level, foe._hp );
+        const MonsterMoveDef* const pMove = pCatalog->findMove( pLead->_arrMove[_moveSlot]._moveID );
+        _hudViewModel->setMoveName( pMove != nullptr ? string_view{ pMove->_name } : string_view{} );
+    }
+
+    int32 MonsterCollectorViewComponent::findTargetPosition( const MonsterBattle& battle ) const
+    {
+        const int32 slot     = _targetSlot < battle.getSlotCount() ? _targetSlot : 0;
+        const int32 position = MonsterBattle::computePosition( MonsterBattle::kFoeTeam, slot );
+        return battle.isStanding( position ) ? position : MonsterBattle::computePosition( MonsterBattle::kFoeTeam, battle.getSlotCount() - 1 - slot );
+    }
+
+    void MonsterCollectorViewComponent::draw( const MonsterCollectorGameModeComponent& director, GameObjectManager& manager )
+    {
+        _markers.showStanding( manager, _markerPrefab, director.getRestPosition(), kRestSize, _restColor );
+        const AbsolutePosition player = director.getPlayerPosition();
+        (void)_bodies.show( manager, _bodyPrefab, player, kPlayerScale, 0.0f, _playerColor ); // 실패는 배치가 한 번 알린다
+        if ( director.getPhase() == MonsterCollectorPhase::Explore && director.getFieldMonsterCount() > 0 )
+            (void)_monsters.show( manager, _monsterPrefab, director.getFieldMonsterPosition(), kMonsterScale, 0.0f, _foeColor );
+        if ( director.getPhase() != MonsterCollectorPhase::Battle )
+            return;
+        const MonsterBattle& battle = director.getBattle();
+        for ( int32 slot = 0; slot < battle.getSlotCount(); ++slot )
+        {
+            const float3 slotOffset = kSlotOffset * static_cast<float32>( slot );
+            if ( battle.isStanding( MonsterBattle::computePosition( MonsterBattle::kPlayerTeam, slot ) ) )
+                (void)_monsters.show( manager, _monsterPrefab, player + ( kLeadOffset + slotOffset ), kMonsterScale, 0.0f, _leadColor );
+            if ( battle.isStanding( MonsterBattle::computePosition( MonsterBattle::kFoeTeam, slot ) ) )
+                (void)_monsters.show( manager, _monsterPrefab, player + ( kFoeOffset + slotOffset ), kMonsterScale, 0.0f, _foeColor );
+        }
+    }
+} // namespace sw
+
+#include "MonsterCollectorViewComponent.cpp.gen.inl"

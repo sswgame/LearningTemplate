@@ -5,7 +5,7 @@
 #include "Core/Delegate/Subscription.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Character/Hit/RagdollComponent.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -73,7 +73,7 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, DeadEnemyComesBackAsFreshSpawn )
     },
                                      AbsolutePosition{ float3{ 1.0f, 0.0f, 2.0f } }, 0.5f, 30.0f, 3.0f ) );
     pEnemy->setNetObjectID( 7 );
-    CharacterRayHit::deliverHit( *pObject, Util::makeFatalDamage() ); // 무기 판정이 보내는 자리(틱 밖)
+    CharacterHitResult::deliverHit( *pObject, Util::makeFatalDamage() ); // 무기 판정이 보내는 자리(틱 밖)
     // 시작하지 않은 풀 인스턴스라 그래프(quadshell)를 읽지 않았다 — 그 그래프의 선언을 바로 준다.
     vector<AnimationParameterEntry> listDeclared( 4 );
     listDeclared[0]._name = hashed_string( "Move" );
@@ -118,7 +118,7 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, CarriedCorpseIsDroppedAtTheNewPlace )
     },
                                      AbsolutePosition{ float3{ 1.0f, 0.0f, 2.0f } }, 0.5f, 30.0f, 3.0f ) );
     SW_EXPECT_FALSE( pEnemy->isLooseCorpse() );
-    CharacterRayHit::deliverHit( *pObject, Util::makeFatalDamage() );
+    CharacterHitResult::deliverHit( *pObject, Util::makeFatalDamage() );
     SW_REQUIRE_TRUE( pEnemy->isLooseCorpse() );
 
     pEnemy->pickUpCorpse();
@@ -130,7 +130,7 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, CarriedCorpseIsDroppedAtTheNewPlace )
     SW_EXPECT_TRUE( pEnemy->getPosition()._value == float3( 4.0f, 0.0f, -3.0f ) );
     SW_EXPECT_FALSE( pEnemy->canFindCorpse( Duration::fromSeconds( 1 ) ) ); // 방금 내려놓은 시체는 숨길 시간이 남았다
     SW_EXPECT_TRUE( pEnemy->canFindCorpse( Duration::fromSeconds( 0 ) ) );
-    pEnemy->markCorpseFound();
+    pEnemy->markCorpseDiscovered();
     SW_EXPECT_FALSE( pEnemy->canFindCorpse( Duration::fromSeconds( 0 ) ) ); // 한 번 본 시체는 다시 부르지 않는다
     SW_EXPECT_TRUE( pRagdoll->getState() == RagdollState::Ragdoll );
 }
@@ -201,7 +201,7 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, RestoredEnemyContinuesFromTheWrittenSta
                                       AbsolutePosition{ float3{ 1.0f, 0.0f, 2.0f } }, 0.5f, 30.0f, 3.0f ) );
     HitInfo hit = Util::makeFatalDamage();
     hit._damage = 5.0f;
-    CharacterRayHit::deliverHit( *pWritten, hit );
+    CharacterHitResult::deliverHit( *pWritten, hit );
     SW_REQUIRE_TRUE( pSource->isAlive() );
     Archive archive;
     StateIO::writeObject( *pSource, archive ); // 코덱이 뜨는 길(`ComponentStateCodec::captureObject`)과 같은 본문
@@ -241,7 +241,7 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, RestoredCorpseKeepsItsGrip )
     SW_REQUIRE_TRUE( pSource->launch( GameObjectHandle{
     },
                                       AbsolutePosition{ float3{ 1.0f, 0.0f, 2.0f } }, 0.5f, 30.0f, 3.0f ) );
-    CharacterRayHit::deliverHit( *pWritten, Util::makeFatalDamage() );
+    CharacterHitResult::deliverHit( *pWritten, Util::makeFatalDamage() );
     pSource->pickUpCorpse();
 
     Archive archive;

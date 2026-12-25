@@ -28,7 +28,7 @@ namespace sw::editor
      * @class EditorAssetIndexJob
      * @brief 콘텐츠 트리 분류 인덱스를 워커에서 만듭니다.
      * @details 파생 클래스로 두는 까닭: 요청이 게임 스레드에서 에디터 범위를 읽고(경로 상태 · 찬 색인) 색인이 찼으면 그 자리에서 결과를 싣는다(`publish`).
-     *          드는 쪽이 View(`CatalogPanel` · `QuickLauncherPopup`)라 범위 · 분류 헤더를 볼 수 없어 그 일을 요청 함수 하나가 맡는다.
+     *          드는 쪽이 View(`CatalogPanel` · `QuickSearchPopup`)라 범위 · 분류 헤더를 볼 수 없어 그 일을 요청 함수 하나가 맡는다.
      */
     class EditorAssetIndexJob final : public EditorBackgroundJob<const AssetPaths*, vector<EditorAssetIndexEntry>>
     {

@@ -128,7 +128,7 @@ namespace sw
     template <typename TDimension>
     typename RigidBodyMotion<TDimension>::Scene* RigidBodyMotion<TDimension>::findScene() const
     {
-        const ScenePhysicsSubsystem* pPhysics = _owner.getScenePhysics();
+        const ScenePhysicsSubsystem* pPhysics = _owner.findScenePhysics();
         return pPhysics != nullptr ? pPhysics->findScene<TDimension>() : nullptr;
     }
 
@@ -259,7 +259,7 @@ namespace sw
     }
 
     template <typename TDimension>
-    void RigidBodyMotion<TDimension>::foldStateHash( Hasher& inoutBuilder ) const
+    void RigidBodyMotion<TDimension>::hashCombineState( Hasher& inoutBuilder ) const
     {
         // 속도는 동적 바디만 상태다. 키네마틱 속도는 트랜스폼의 자세 열에서 백엔드가 낸 결과라 백엔드 부동소수 잡음(회전판 각속도의 아랫자리)만 실어
         // 키 복원 뒤 재생이 갈렸다. 키네마틱이 정말 다르게 움직이면 그 위의 동적 바디 해시가 잡는다(직렬화 `serializeState` 도 동적 바디 속도만 싣는다).
@@ -336,7 +336,7 @@ namespace sw
 
         const bool bTeleported = _owner.consumeTeleport();
         if ( bTeleported )
-            change = PhysicsTransformChange::makeWhole();
+            change = PhysicsTransformChange::makeAll();
         const bool bMoved = change.hasChanged();
         if ( bMoved && readWorldPose( position, rotation ) == false )
         {
@@ -541,7 +541,7 @@ namespace sw
     }
 
     template <typename TDimension>
-    void RigidBodyMotion<TDimension>::shiftOrigin( const float3& delta )
+    void RigidBodyMotion<TDimension>::applyWorldOffset( const float3& delta )
     {
         const uint32                 index = getPoseIndex();
         PhysicsBodyPage<TDimension>& page  = *_pPosePage;
@@ -693,7 +693,7 @@ namespace sw
     void RigidBodyBaseComponent::applyContactStayListener()
     {
         _contactStaySubscription.reset();
-        ScenePhysicsSubsystem* pPhysics = getScenePhysics();
+        ScenePhysicsSubsystem* pPhysics = findScenePhysics();
         if ( pPhysics == nullptr || _bNotifyContactStay == SW_FALSE )
             return;
         // 유지 사건을 켜는 몫만 한다. 끌림 · 구름은 표면 반응 시스템이 같은 프레임 사건 목록에서 모든 몸을 한 차례로 판정한다(몸마다 부르지 않는다).

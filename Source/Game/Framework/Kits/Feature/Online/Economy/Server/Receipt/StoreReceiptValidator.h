@@ -109,15 +109,15 @@ namespace sw
         /** @brief 저장소에 남은 기준 시각을 넣습니다. 유닉스 시각 0 이면 기준이 없는 것입니다. */
         void restore( UnixMilliseconds lastRead ) { _last = lastRead; }
         /** @brief 지금 기준 시각입니다. 끝까지 읽은 조회가 옮깁니다. */
-        UnixMilliseconds getLastRead() const { return _last; }
+        UnixMilliseconds getLastReadTime() const { return _last; }
         /** @brief 이번 조회의 시작점이 스토어 한계에 잘려 묻지 못하는 구간의 길이입니다. 잘리지 않았거나 잘린 조회를 잇는 중이면 0 입니다. */
         Duration getLost() const;
         /** @brief 주기가 됐고 진행 중인 조회가 없으면 새 조회를 시작하고 true 입니다. */
         [[nodiscard]] bool tryBegin( UnixMilliseconds now );
         /** @brief 이번 조회의 시작 시각입니다. */
-        UnixMilliseconds getFrom() const;
+        UnixMilliseconds getQueryStartTime() const;
         /** @brief 이번 조회의 끝 시각입니다. */
-        UnixMilliseconds getTo() const { return _start; }
+        UnixMilliseconds getQueryEndTime() const { return _start; }
         /** @brief 이번 조회의 한 쪽에 읽지 못한 항목이 있었습니다. 끝까지 가면 `finishIncomplete` 로 맺습니다. 새 조회(잇는 조회가 아닌)가 시작될 때 지워집니다. */
         void markIncomplete() { _bIncomplete = SW_TRUE; }
         bool isIncomplete() const { return _bIncomplete == SW_TRUE; }

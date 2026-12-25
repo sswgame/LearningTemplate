@@ -35,7 +35,7 @@ namespace sw
         string_view         _text{};
 
         /** @brief 글자가 아닌 제어 코드(C0 · DEL · C1)이면 true 입니다. 엔터 · 탭 · 백스페이스는 글이 아니라 키로 간다. */
-        static constexpr bool isControlCodepoint( uint32 codepoint ) { return codepoint < kFirstPrintable || ( kDeleteCode <= codepoint && codepoint <= kLastC1Control ); }
+        static constexpr bool isControlCodePoint( uint32 codepoint ) { return codepoint < kFirstPrintable || ( kDeleteCode <= codepoint && codepoint <= kLastC1Control ); }
     };
 
     /** @brief 입력기를 원하는 쪽입니다(`GenericWindow::requestTextInput`). 둘이 따로 켜고 끄므로 한쪽이 끄는 일이 다른 쪽을 끄지 않는다. */

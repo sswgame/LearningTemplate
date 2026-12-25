@@ -44,7 +44,7 @@ SW_REGISTER_ARGUMENT( PackDir, CommandLineDiskPath::makeOutput( "CookedPacks" ),
 // `-cook-packs` · `-cook-all` 이 배포 빌드의 팩을 굽는다 — 자동화 시나리오를 담지 않는다. 쿠킹하는 App 이 개발 구성이어도(교차 빌드는 호스트 개발 App 이 굽는다) 팩은 대상 구성을 따른다
 SW_REGISTER_ARGUMENT( PackForShipping, false, "pack-for-shipping" )
 
-// `-cook-packs` · `-cook-all` 이 팩과 함께 `-pack-dir` 에 남기는 빌드 내용 목록(`base.packbuild` — 설치된 빌드의 출처)의 빌드 번호. 비우면 번호도 내용 목록도 없는 `PackPatching::None` 기록을 남긴다(패치를 쓰지 않는 빌드).
+// `-cook-packs` · `-cook-all` 이 팩과 함께 `-pack-dir` 에 남기는 빌드 내용 목록(`base.packbuild` — 설치된 빌드의 출처)의 빌드 번호. 비우면 번호도 내용 목록도 없는 `PackPatchKind::None` 기록을 남긴다(패치를 쓰지 않는 빌드).
 // `-make-patch` 에서는 새 빌드 번호다
 SW_REGISTER_ARGUMENT( PackBuild, "", "pack-build" )
 
@@ -87,7 +87,7 @@ SW_REGISTER_ARGUMENT( BakeRetarget, "", "bake-retarget" )
 
 // 프리팹 초상화(썸네일)를 격리된 스튜디오에서 그려 DDS · PNG 로 쓰고 끝낸다 — 값은 쉼표로 나눈 프리팹 경로, 크기는 정사각 한 변(px), 폴더는 쓸 곳(기본 Portraits).
 SW_REGISTER_ARGUMENT( RenderPortraits, "", "render-portraits" )
-// 범위: `PortraitStudio::kMinSize` · `kMaxSize` 이고 PortraitStudio.cpp 가 static_assert 로 맞춘다
+// 범위: `PortraitRenderer::kMinSize` · `kMaxSize` 이고 PortraitRenderer.cpp 가 static_assert 로 맞춘다
 SW_REGISTER_ARGUMENT( PortraitSize, 256, "portrait-size", 16, 4096 )
 SW_REGISTER_ARGUMENT( PortraitDir, CommandLineDiskPath::makeOutput( "Portraits" ), "portrait-dir" )
 

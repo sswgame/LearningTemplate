@@ -103,7 +103,7 @@ namespace sw
         /** @brief 비밀 수집품을 줍습니다(아직 확정되지 않습니다). 이 스테이지의 것이고 처음 줍는 것이면 true 를 반환합니다. */
         [[nodiscard]] bool collectSecret( const hashed_string& secretID );
         /** @brief 죽지 않고 맞았음을 알립니다. */
-        void registerHit();
+        void recordHit();
         /**
          * @brief 죽었음을 알립니다. 목숨 하나를 잃고, 확정되지 않은 수집품은 다시 놓입니다.
          * @return 되살아날 체크포인트입니다(비어 있으면 스테이지 시작점). 목숨이 다 떨어졌으면 판이 끝나고(Finished) 결과는 Lose 입니다.

@@ -108,10 +108,10 @@ namespace sw
         healthMachine._invulnerableAfterRevive = Duration::zero();
         healthMachine._bDownedEnabled          = SW_TRUE;
         healthMachine._bDamageInterruptsRevive = SW_FALSE; // 부활이 끊기는 조건은 이 키트가 정한다(자기장 피해는 부활을 끊지 않는다)
-        if ( player._healthMachine.initialize( healthMachine ) == false )
+        if ( player._healthStateMachine.initialize( healthMachine ) == false )
             return false;
 
-        InteractionDesc revive;
+        InteractionRules revive;
         revive._duration          = playerSettings._reviveTime;
         revive._maxParticipants   = playerSettings._maxRevivers;
         revive._bResetOnInterrupt = SW_TRUE;
@@ -164,11 +164,11 @@ namespace sw
         {
             interruptRevive( victim, true ); // 기절한 사람이 적에게 맞으면 부활이 처음부터 다시 시작된다
         }
-        const HealthDamageResult result = target._healthMachine.applyDamage( bodyDamage, 0.0f, instigator );
+        const HealthDamageResult result = target._healthStateMachine.applyDamage( bodyDamage, 0.0f, instigator );
         const float32            dealt  = result._shieldAbsorbed + result._healthDamage;
         if ( VectorUtil::isValidIndex( _listPlayer, attacker ) && dealt > 0.0f )
             _matchState.reportDamage( attacker, victim, dealt );
-        processHealthMachine( victim );
+        processHealthStateMachine( victim );
         return dealt;
     }
 
@@ -186,7 +186,7 @@ namespace sw
         if ( downed._revive.getParticipantCount() == 1 )
         {
             // 살리는 동안 출혈을 멈춘다. 진행은 InteractionProgress 가 가지고 있고, HealthStateMachine 의 부활 시계는 배율 0으로 멈춰 둔다.
-            (void)downed._healthMachine.startRevive( reviver, 0.0f );
+            (void)downed._healthStateMachine.startRevive( reviver, 0.0f );
             pushEvent( BattleRoyaleEvent::Kind::ReviveStarted, target, reviver, downed._team, 0 );
         }
         return true;
@@ -204,12 +204,12 @@ namespace sw
         BattleRoyalePlayer& downed = _listPlayer[static_cast<size_t>( target )];
         (void)downed._revive.leave( static_cast<uint32>( reviver ) );
         if ( downed._revive.getParticipantCount() == 0 )
-            downed._healthMachine.stopRevive();
+            downed._healthStateMachine.stopRevive();
     }
 
     void BattleRoyaleMatch::pollEvents( vector<BattleRoyaleEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     const BattleRoyalePlayer* BattleRoyaleMatch::findPlayer( int32 player ) const
@@ -278,7 +278,7 @@ namespace sw
             const BattleRoyalePlayer& rightPlayer = _listPlayer[static_cast<size_t>( right )];
             if ( leftPlayer.isDowned() != rightPlayer.isDowned() )
                 return leftPlayer.isDowned();
-            return leftPlayer.isDowned() ? leftPlayer._healthMachine.getDownedHealth() < rightPlayer._healthMachine.getDownedHealth() : leftPlayer._healthMachine.getHealth() < rightPlayer._healthMachine.getHealth();
+            return leftPlayer.isDowned() ? leftPlayer._healthStateMachine.getDownedHealth() < rightPlayer._healthStateMachine.getDownedHealth() : leftPlayer._healthStateMachine.getHealth() < rightPlayer._healthStateMachine.getHealth();
         } );
         for ( size_t order = 0; order < listZoneOrder.size() && _matchState.getPhase() == MatchPhase::InProgress; ++order )
         {
@@ -288,8 +288,8 @@ namespace sw
             const float32 zoneDamage = _zone.computeDamagePerSecond( player._position ) * deltaTime;
             if ( zoneDamage > 0.0f )
             {
-                (void)player._healthMachine.applyDamage( zoneDamage, 0.0f, nullopt ); // 결과는 processHealthMachine 가 사건으로 읽는다
-                processHealthMachine( listZoneOrder[order] );
+                (void)player._healthStateMachine.applyDamage( zoneDamage, 0.0f, nullopt ); // 결과는 processHealthStateMachine 가 사건으로 읽는다
+                processHealthStateMachine( listZoneOrder[order] );
             }
         }
         for ( size_t index = 0; index < _listPlayer.size() && _matchState.getPhase() == MatchPhase::InProgress; ++index )
@@ -297,8 +297,8 @@ namespace sw
             BattleRoyalePlayer& player = _listPlayer[index];
             if ( player.isDead() )
                 continue;
-            player._healthMachine.update( step );
-            processHealthMachine( static_cast<int32>( index ) );
+            player._healthStateMachine.update( step );
+            processHealthStateMachine( static_cast<int32>( index ) );
             if ( player.isDowned() && player._revive.getParticipantCount() > 0 )
             {
                 player._revive.update( step );
@@ -316,12 +316,12 @@ namespace sw
         collectMatchEvents();
     }
 
-    void BattleRoyaleMatch::processHealthMachine( int32 player )
+    void BattleRoyaleMatch::processHealthStateMachine( int32 player )
     {
         BattleRoyalePlayer& target = _listPlayer[static_cast<size_t>( player )];
         // 지역 목록에 복사해 둔다. 처리 중에 다른 사람의 알림을 다시 꺼내기 때문이다(팀 전멸).
         vector<HealthEvent> listEvent;
-        target._healthMachine.pollEvents( listEvent );
+        target._healthStateMachine.pollEvents( listEvent );
         for ( const HealthEvent& event : listEvent )
         {
             if ( event._type == HealthEventKind::Downed )
@@ -363,7 +363,7 @@ namespace sw
         BattleRoyalePlayer& downed = _listPlayer[static_cast<size_t>( target )];
         (void)releaseRevivers( target );
         downed._revive.reset();
-        downed._healthMachine.stopRevive();
+        downed._healthStateMachine.stopRevive();
         if ( bNotify )
             pushEvent( BattleRoyaleEvent::Kind::ReviveInterrupted, target, nullopt, downed._team, 0 );
     }
@@ -373,9 +373,9 @@ namespace sw
         BattleRoyalePlayer&   downed  = _listPlayer[static_cast<size_t>( target )];
         const optional<int32> reviver = releaseRevivers( target );
         // 진행이 다 찼다. 멈춰 둔 HealthStateMachine 의 부활 시계를 한 번에 끝까지 돌린다.
-        (void)downed._healthMachine.startRevive( reviver.value_or( constant::invalid_index::kInt32 ), 1.0f ); // 살린 쪽은 체력 상태 바이트 칸이라 없으면 -1
-        downed._healthMachine.update( GameSeconds{ downed._healthMachine.getSettings()._reviveTime.toSecondsFloat32() } );
-        downed._healthMachine.discardEvents();
+        (void)downed._healthStateMachine.startRevive( reviver.value_or( constant::invalid_index::kInt32 ), 1.0f ); // 살린 쪽은 체력 상태 바이트 칸이라 없으면 -1
+        downed._healthStateMachine.update( GameSeconds{ downed._healthStateMachine.getSettings()._reviveTime.toSecondsFloat32() } );
+        downed._healthStateMachine.discardEvents();
         downed._revive.reset();
         downed._downedBy = constant::invalid_index::kInt32;
         pushEvent( BattleRoyaleEvent::Kind::PlayerRevived, target, reviver, downed._team, 0 );
@@ -408,8 +408,8 @@ namespace sw
             BattleRoyalePlayer& player = _listPlayer[index];
             if ( player._team != team || player.isDowned() == false )
                 continue;
-            player._healthMachine.kill( player.findDownedBy() );
-            processHealthMachine( static_cast<int32>( index ) );
+            player._healthStateMachine.kill( player.findDownedBy() );
+            processHealthStateMachine( static_cast<int32>( index ) );
         }
     }
 
@@ -423,7 +423,7 @@ namespace sw
     float32 BattleRoyaleMatch::healPlayer( int32 player, float32 amount )
     {
         BattleRoyalePlayer* pPlayer = findPlayerMutable( player );
-        return pPlayer != nullptr ? pPlayer->_healthMachine.heal( amount ) : 0.0f;
+        return pPlayer != nullptr ? pPlayer->_healthStateMachine.heal( amount ) : 0.0f;
     }
 
     bool BattleRoyaleMatch::callSupplyDrop( const float2& position )
@@ -475,7 +475,7 @@ namespace sw
         uint32 playerCount = static_cast<uint32>( _listPlayer.size() );
         // 사람마다 팀(4) + 부활 수(4) + 진행(4) + 위치(8) + 정수 4개(16) 바이트 이상
         io.count( 36, playerCount );
-        if ( io.check( playerCount == static_cast<uint32>( _matchState.getParticipantCount() ) ) == false )
+        if ( io.validate( playerCount == static_cast<uint32>( _matchState.getParticipantCount() ) ) == false )
             return;
         if ( io.isReading() )
         {
@@ -496,10 +496,10 @@ namespace sw
             if ( io.isReading() )
             {
                 const bool bPlayerRestored = _matchState.findTeam( team ) != nullptr && initializePlayer( player, team, static_cast<int32>( index ) );
-                if ( io.check( bPlayerRestored ) == false )
+                if ( io.validate( bPlayerRestored ) == false )
                     return;
             }
-            io.value( player._healthMachine );
+            io.value( player._healthStateMachine );
             io.value( player._revive ); // 부활 진행(붙은 팀원과 붙은 순서, 진행량, 시계)
             if ( io.isOk() == false )
                 return;
@@ -511,7 +511,7 @@ namespace sw
                 {
                     knownReviverCount += player._revive.hasParticipant( reviver ) ? 1 : 0;
                 }
-                if ( io.check( knownReviverCount == player._revive.getParticipantCount() ) == false )
+                if ( io.validate( knownReviverCount == player._revive.getParticipantCount() ) == false )
                     return;
             }
             io.value( player._inventory );
@@ -525,7 +525,7 @@ namespace sw
             const bool bDownedByValid = -1 <= player._downedBy && player._downedBy < playerLimit;
             const bool bRevivingValid = -1 <= player._revivingTarget && player._revivingTarget < playerLimit;
             const bool bPlayerValid   = bCountsValid && bDownedByValid && bRevivingValid;
-            if ( io.check( bPlayerValid ) == false )
+            if ( io.validate( bPlayerValid ) == false )
                 return;
         }
     }

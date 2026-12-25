@@ -34,7 +34,7 @@ namespace sw
             static float32 computeDepth( const TerrainHeightfield* pTerrain, float32 worldX, float32 worldZ, float32 surfaceY )
             {
                 float32 groundY{ 0.0f };
-                if ( pTerrain == nullptr || pTerrain->findHeightAt( worldX, worldZ, groundY ) == false )
+                if ( pTerrain == nullptr || pTerrain->tryGetHeightAt( worldX, worldZ, groundY ) == false )
                     return kOpenWaterDepth;
                 return MathUtil::max( surfaceY - groundY, 0.0f );
             }
@@ -56,7 +56,7 @@ namespace sw
                 return vertex;
             }
 
-            /** @brief 격자 사각형 하나를 위에서 앞면으로 넣습니다(PrimitiveMeshBuilder::createPlane 과 같은 감김). */
+            /** @brief 격자 사각형 하나를 위에서 앞면으로 넣습니다(PrimitiveMeshBuilder::createBuiltinPlane 과 같은 감김). */
             static void appendQuad( vector<MeshVertex>& outListVertex, const MeshVertex& v00, const MeshVertex& v10, const MeshVertex& v01, const MeshVertex& v11 )
             {
                 outListVertex.push_back( v00 );
@@ -211,9 +211,9 @@ namespace sw
                         {
                             if ( isHole( x, z ) )
                                 continue;
-                            const bool bMidPoints[4] = { isHole( x - 1, z ), isHole( x, z + 1 ), isHole( x + 1, z ), isHole( x, z - 1 ) };
+                            const bool arrBMidPoints[4] = { isHole( x - 1, z ), isHole( x, z + 1 ), isHole( x + 1, z ), isHole( x, z - 1 ) };
                             appendStitchedCell( outListVertex, static_cast<float32>( x ) * cell, static_cast<float32>( z ) * cell, static_cast<float32>( x + 1 ) * cell,
-                                                static_cast<float32>( z + 1 ) * cell, bMidPoints );
+                                                static_cast<float32>( z + 1 ) * cell, arrBMidPoints );
                         }
                     }
                 }
@@ -298,7 +298,7 @@ namespace sw
 
         WaterSurfacePreview                   s_waterSurfacePreview;
         const IWaterSurfacePreview::Registrar s_waterSurfacePreviewRegistrar{ &s_waterSurfacePreview };
-        const SceneCookTransformRegistrar     s_waterSurfaceCookRegistrar{ WaterSurfaceBuilder::kCookTransform, WaterSurfaceBuilder::kBakedMeshSuffix, "WaterBodyComponent",
+        const SceneCookProcessorRegistrar     s_waterSurfaceCookRegistrar{ WaterSurfaceBuilder::kCookTransform, WaterSurfaceBuilder::kBakedMeshSuffix, "WaterBodyComponent",
                                                                            &WaterSurfaceBuilder::bakeObject, &WaterSurfaceBuilder::writeBakedSurface };
     } // namespace
 
@@ -331,22 +331,22 @@ namespace sw
         return hashed_string( builder.view() );
     }
 
-    SceneCookTransformResult WaterSurfaceBuilder::bakeObject( GameObject& object, uint64 key, string_view outputID )
+    SceneCookProcessorResult WaterSurfaceBuilder::bakeObject( GameObject& object, uint64 key, string_view outputID )
     {
         using Internal                  = WaterSurfaceBuilderInternal;
-        SceneCookTransformResult result = SceneCookTransformResult::Unchanged;
+        SceneCookProcessorResult result = SceneCookProcessorResult::Unchanged;
         Internal::forEachWater( object, [&]( WaterBodyComponent& water, uint32 index )
         {
-            if ( result == SceneCookTransformResult::Failed )
+            if ( result == SceneCookProcessorResult::Failed )
                 return;
             const hashed_string section = makeBakedSectionName( key, index );
             if ( PropertySerializer::applyPropertyText( water, hashed_string( "_bakedSurface" ), outputID ) == false || PropertySerializer::applyPropertyText( water, hashed_string( "_bakedSection" ), section.view() ) == false )
             {
                 SW_LOG_ERROR_ID( "WaterSurfaceBuilder.WaterNotTransformed", "Water surface cook: the baked fields of the water on '%#' could not be written", object.getName().c_str() );
-                result = SceneCookTransformResult::Failed;
+                result = SceneCookProcessorResult::Failed;
                 return;
             }
-            result = SceneCookTransformResult::Changed;
+            result = SceneCookProcessorResult::Changed;
         } );
         return result;
     }

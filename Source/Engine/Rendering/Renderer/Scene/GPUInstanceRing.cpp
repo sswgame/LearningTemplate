@@ -105,15 +105,15 @@ namespace sw
     {
         if ( _pPublished == nullptr )
             return;
-        const vector<GPUInstance>& previous = *_pPublished;
-        vector<GPUInstance>&       job      = acquireWrite();
+        const vector<GPUInstance>& listPrevious = *_pPublished;
+        vector<GPUInstance>&       listJob      = acquireWrite();
 
         // 슬롯이 발행된 뒤 무엇이 바뀌었나. 이력에서 (슬롯의 발행 번호, 마지막 발행 번호] 를 모은다.
         // 길이가 바뀌었어도 이력은 쓸 수 있다 — 사이 발행 내내 있던 앞부분(가장 짧은 길이까지)은 구간만, 그 뒤는 통째로 맞춘다.
         const uint64 slotBuild = _listSlot[_writeSlotIndex]._build;
         bool         bWhole    = slotBuild == 0;
         uint64       expected  = slotBuild + 1;
-        size_t       keptSize  = MathUtil::min( job.size(), previous.size() );
+        size_t       keptSize  = MathUtil::min( listJob.size(), listPrevious.size() );
         if ( bWhole == false )
         {
             for ( const PublishRecord& record : _listHistory )
@@ -133,10 +133,10 @@ namespace sw
                 bWhole = true;
         }
 
-        job.resize( previous.size() );
+        listJob.resize( listPrevious.size() );
         if ( bWhole )
         {
-            GPUInstanceRingInternal::copyInstances( job.data(), previous.data(), previous.size() );
+            GPUInstanceRingInternal::copyInstances( listJob.data(), listPrevious.data(), listPrevious.size() );
             return;
         }
         for ( const PublishRecord& record : _listHistory )
@@ -145,14 +145,14 @@ namespace sw
                 continue;
             for ( const GPUInstanceDirtyRange& run : record._listRun )
             {
-                const size_t start = MathUtil::min<size_t>( run._start, previous.size() );
-                const size_t end   = MathUtil::min<size_t>( static_cast<size_t>( run._start ) + run._count, previous.size() );
+                const size_t start = MathUtil::min<size_t>( run._start, listPrevious.size() );
+                const size_t end   = MathUtil::min<size_t>( static_cast<size_t>( run._start ) + run._count, listPrevious.size() );
                 if ( end > start )
-                    GPUInstanceRingInternal::copyInstances( job.data() + start, previous.data() + start, end - start );
+                    GPUInstanceRingInternal::copyInstances( listJob.data() + start, listPrevious.data() + start, end - start );
             }
         }
-        if ( previous.size() > keptSize )
-            GPUInstanceRingInternal::copyInstances( job.data() + keptSize, previous.data() + keptSize, previous.size() - keptSize );
+        if ( listPrevious.size() > keptSize )
+            GPUInstanceRingInternal::copyInstances( listJob.data() + keptSize, listPrevious.data() + keptSize, listPrevious.size() - keptSize );
     }
 
     void GPUInstanceRing::clear()

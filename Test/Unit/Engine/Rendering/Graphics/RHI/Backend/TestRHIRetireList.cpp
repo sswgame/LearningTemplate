@@ -22,18 +22,18 @@ SW_TEST_CASE( RHIRetireListTest, ExtractReadyKeepsInsertionOrder )
     SW_EXPECT_EQUAL( size_t( 2 ), list.countReady( 3 ) );
 
     vector<int32> listReady;
-    list.extractReady( 3, listReady );
+    list.takeReady( 3, listReady );
     SW_REQUIRE_EQUAL( size_t( 2 ), listReady.size() );
     SW_EXPECT_EQUAL( 2, listReady[0] );
     SW_EXPECT_EQUAL( 4, listReady[1] );
     SW_EXPECT_EQUAL( size_t( 2 ), list.size() );
 
     // 기준값이 닿지 않으면 아무것도 꺼내지 않는다.
-    list.extractReady( 4, listReady );
+    list.takeReady( 4, listReady );
     SW_EXPECT_EQUAL( size_t( 2 ), listReady.size() );
 
     // 경계(키 == 기준값)는 꺼낸다. 꺼낸 것은 기존 그릇 뒤에 붙는다.
-    list.extractReady( 7, listReady );
+    list.takeReady( 7, listReady );
     SW_REQUIRE_EQUAL( size_t( 4 ), listReady.size() );
     SW_EXPECT_EQUAL( 1, listReady[2] );
     SW_EXPECT_EQUAL( 3, listReady[3] );
@@ -87,7 +87,7 @@ SW_TEST_CASE( RHIRetireListTest, ExtractTogetherNeverUnlocksBetweenLists )
 }
 
 /**
- * @brief [RHIRetireListTest] swap 으로 통째로 넘겨받은 뒤 extractAll 은 키와 상관없이 넣은 순서대로 모두 꺼낸다
+ * @brief [RHIRetireListTest] swap 으로 통째로 넘겨받은 뒤 takeAll 은 키와 상관없이 넣은 순서대로 모두 꺼낸다
  */
 SW_TEST_CASE( RHIRetireListTest, SwapThenExtractAllTakesEverything )
 {
@@ -101,7 +101,7 @@ SW_TEST_CASE( RHIRetireListTest, SwapThenExtractAllTakesEverything )
     SW_EXPECT_EQUAL( size_t( 2 ), taken.size() );
 
     vector<int32> listAll;
-    taken.extractAll( listAll );
+    taken.takeAll( listAll );
     SW_REQUIRE_EQUAL( size_t( 2 ), listAll.size() );
     SW_EXPECT_EQUAL( 10, listAll[0] );
     SW_EXPECT_EQUAL( 20, listAll[1] );

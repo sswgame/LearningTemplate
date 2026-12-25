@@ -54,7 +54,7 @@ namespace sw
             static const Widget* findFocusedWidget( const UISubsystem& ui )
             {
                 const UIFocusManager& focus = ui.getInputRouter().getFocusManager();
-                const WidgetTree*     pTree = focus.getFocusedTree();
+                const WidgetTree*     pTree = focus.findFocusedTree();
                 return pTree != nullptr ? pTree->findWidgetByID( focus.getFocusedWidget() ) : nullptr;
             }
 

@@ -7,7 +7,7 @@
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
@@ -23,7 +23,7 @@ namespace sw
     void BarricadeComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _usedSubscription = InteractableComponent::listenCompleted<&BarricadeComponent::handleUsed>( *this );
+        _usedSubscription = InteractableComponent::registerCompleted<&BarricadeComponent::handleUsed>( *this );
         showState();
     }
 
@@ -63,7 +63,7 @@ namespace sw
 
     void BarricadeComponent::repair( float32 amount )
     {
-        DepletingValue::take( _damageTaken, amount );
+        DepletionUtil::take( _damageTaken, amount );
         _pileHeight = 0.0f;
         showState();
     }

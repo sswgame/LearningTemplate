@@ -65,8 +65,8 @@ namespace sw
                 {
                     if ( GameDataXML::readInto( node, context, _region._listPlate ) == false || validateInside( _region, _region._listPlate.back()._position, "plate", context ) == false )
                         return false;
-                    const AdventurePlateDef& plate = _region._listPlate.back();
-                    if ( plate._kind != AdventurePlateKind::Race )
+                    const AdventurePuzzleDef& plate = _region._listPlate.back();
+                    if ( plate._kind != AdventurePuzzleKind::Race )
                         return true;
                     if ( plate._timeLimit <= Duration::zero() )
                     {

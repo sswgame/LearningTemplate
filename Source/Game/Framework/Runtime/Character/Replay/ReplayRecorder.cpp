@@ -8,7 +8,7 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 
-#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
@@ -18,7 +18,7 @@
 
 namespace sw
 {
-    ReplayRecorder::ReplayRecorder( uint64 buildID, IIntentRewindWorld& world, uint32 keyIntervalTicks )
+    ReplayRecorder::ReplayRecorder( uint64 buildID, IIntentRewindTarget& world, uint32 keyIntervalTicks )
         : _file{ buildID }
         , _pWorld{ &world }
         , _keyIntervalTicks{ keyIntervalTicks }
@@ -51,7 +51,7 @@ namespace sw
             _pControlSystem->detachReplayRecorder();
     }
 
-    expected<ReplayRecorder> ReplayRecorder::start( uint64 buildID, IIntentRewindWorld& world, uint32 keyIntervalTicks )
+    expected<ReplayRecorder> ReplayRecorder::start( uint64 buildID, IIntentRewindTarget& world, uint32 keyIntervalTicks )
     {
         if ( keyIntervalTicks == 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the replay key interval is 0 ticks" } );
@@ -237,10 +237,10 @@ namespace sw
         addChunkNow( ReplayTrack::StateHash, std::move( bytes ) );
     }
 
-    void ReplayRecorder::recordObjectHashes( const vector<SceneObjectHash>& listObject )
+    void ReplayRecorder::recordObjectHashes( const vector<GameObjectHash>& listObject )
     {
         vector<uint8> bytes;
-        SceneObjectHash::appendDigest( listObject, bytes );
+        GameObjectHash::appendDigest( listObject, bytes );
         addChunkNow( ReplayTrack::ObjectHashes, std::move( bytes ) );
     }
 } // namespace sw

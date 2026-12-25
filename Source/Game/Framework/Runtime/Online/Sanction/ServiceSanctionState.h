@@ -1,7 +1,7 @@
 /**
  * @file ServiceSanctionState.h
  * @brief 계정 제재의 값 형식입니다. 종류와 계정 하나의 제재 상태 — 관리자 조회 응답(키트 프로토콜)에 실려 클라이언트 · 도구도 읽습니다.
- * @details 레코드 읽기 · 쓰기(`ServiceSanction`)와 제재 버스 주제는 서버만 돌아 `Sanction/Server/ServiceSanction.h` 에 있다.
+ * @details 레코드 읽기 · 쓰기(`ServiceSanctionStore`)와 제재 버스 주제는 서버만 돌아 `Sanction/Server/ServiceSanctionStore.h` 에 있다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

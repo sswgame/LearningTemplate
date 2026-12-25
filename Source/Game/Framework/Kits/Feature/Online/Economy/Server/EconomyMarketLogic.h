@@ -44,15 +44,15 @@ namespace sw
         static const ServiceRecordTable<EconomySellerRecord>&  getSellerTable();  ///< "econ_seller"
         static LedgerHolder                                    makeEscrowHolder( string_view listingID );
 
-        static EconomyServiceResult sell( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketPolicy& policy, const EconomyMarketInput& input,
+        static EconomyServiceResult sell( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy, const EconomyMarketInput& input,
                                           EconomyPurchaseReply& outReply );
         /** @brief 삽니다. 판 사람이 있으면 @p outSellerID 와 바뀐 잔액 @p outListSellerChange 를 돌려줘 서비스가 알림을 보냅니다. */
-        static EconomyServiceResult buy( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketPolicy& policy, const EconomyMarketInput& input,
+        static EconomyServiceResult buy( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy, const EconomyMarketInput& input,
                                          EconomyPurchaseReply& outReply, uint64& outSellerID, vector<LedgerBalance>& outListSellerChange );
-        static EconomyServiceResult cancel( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketPolicy& policy, const EconomyMarketInput& input,
+        static EconomyServiceResult cancel( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy, const EconomyMarketInput& input,
                                             EconomyPurchaseReply& outReply );
         /** @brief 판매처 안의 목록을 읽습니다. 기간이 끝난 남의 등록은 빠지고, `_bMineOnly` 면 내 등록 전부입니다. */
-        static EconomyServiceResult browse( IServiceStoreConnection& connection, const EconomyMarketPolicy& policy, uint64 accountID, const EconomyMarketRequest& request,
+        static EconomyServiceResult browse( IServiceStoreConnection& connection, const EconomyMarketSettings& policy, uint64 accountID, const EconomyMarketRequest& request,
                                             UnixMilliseconds now, EconomyMarketReply& outReply );
         /** @brief 탈퇴한 계정의 등록을 지우고 맡긴 자산을 소각합니다. */
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now );

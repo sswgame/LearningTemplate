@@ -151,9 +151,9 @@ namespace sw
         void               startLogin( const LoadBotStep& step );
         bool               startRemoteStep( const LoadBotStep& step );
         void               finishStep( string_view errorKey );
-        /** @brief 오류 키를 @p format 으로 짜서 `finishStep` 합니다. 정의는 LoadBot.cpp 에 있다 — 그 TU 만 부른다. */
+        /** @brief 오류 키를 @p pFormat 으로 짜서 `finishStep` 합니다. 정의는 LoadBot.cpp 에 있다 — 그 TU 만 부른다. */
         template <typename... TArgs>
-        void   finishStepFormat( const utf8* format, const TArgs&... args );
+        void   finishStepFormat( const utf8* pFormat, const TArgs&... args );
         void   finishWithResult( uint16 errorCode, uint8 result );
         string expandText( const string& text );
         void   pollNotifications();
@@ -201,13 +201,13 @@ namespace sw
         MailboxClient              _mailboxClient;
         TradeClient                _tradeClient;
         LoadBotGameSession         _gameSession;
-        ConsumerLease              _chatLease;
-        ConsumerLease              _socialLease;
-        ConsumerLease              _partyLease;
-        ConsumerLease              _inviteLease;
-        ConsumerLease              _lobbyLease;
-        ConsumerLease              _matchLease;
-        ConsumerLease              _mailboxLease;
+        ConsumerToken              _chatToken;
+        ConsumerToken              _socialToken;
+        ConsumerToken              _partyToken;
+        ConsumerToken              _inviteToken;
+        ConsumerToken              _lobbyToken;
+        ConsumerToken              _matchToken;
+        ConsumerToken              _mailboxToken;
         DeterministicRandom32      _random;
         LoadBotSchedule            _schedule; ///< 기다림이 끝나는 시각과 지연을 잴 기준 시각이다(시나리오 `_pacing`)
         vector<Frame>              _listFrame;
@@ -231,7 +231,7 @@ namespace sw
         MonotonicNanoseconds       _requestStart; ///< 지연을 잴 기준 시각이다. 열린 루프면 보내려던 시각이다
         int32                      _botIndex;
         int32                      _sendSequence;
-        AccountMethodName          _pendingAccountOperation;
+        AccountMethodID            _pendingAccountOperation;
         LoadBotAction              _pendingAction;
         AwaitKind                  _awaitKind;
         uint8                      _bPasswordLogin;

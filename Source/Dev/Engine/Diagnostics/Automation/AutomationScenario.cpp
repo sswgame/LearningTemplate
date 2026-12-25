@@ -565,12 +565,12 @@ namespace sw
         /// 마지막 `render="true"` 진행 뒤 첫 단계의 순번 — 그 뒤에 읽는 단계가 있으면 앞선 진행에도 있다
         optional<size_t> renderedAdvanceEnd;
         /// 짧은 `<Tap>` 이 누른 슬롯과 떼는 프레임 — 같은 슬롯의 다음 입력은 그 뒤에 든다
-        struct TappedSlot
+        struct TappedKey
         {
             string _key{}; ///< 슬롯 글. `<Action>` 은 액션 이름
             uint32 _releaseFrame{ 0 };
         };
-        vector<TappedSlot> listTappedSlot;
+        vector<TappedKey> listTappedKey;
         /// 폰을 모는 단계(`<Intent>`)가 도는 프레임과 끝난 뒤 프레임
         struct DrivenPawn
         {
@@ -709,7 +709,7 @@ namespace sw
                 if ( read.has_value() )
                     pressKey = read->_slot;
             }
-            for ( const TappedSlot& tapped : listTappedSlot )
+            for ( const TappedKey& tapped : listTappedKey )
             {
                 if ( tapped._key != pressKey || tapped._releaseFrame < frameCursor )
                     continue;
@@ -769,7 +769,7 @@ namespace sw
                     const expected<uint32> releaseFrame = Internal::advanceCursor( frameCursor, 1 );
                     if ( releaseFrame.has_value() == false )
                         return unexpected( releaseFrame.error() );
-                    listTappedSlot.push_back( TappedSlot{ pressKey, *releaseFrame } );
+                    listTappedKey.push_back( TappedKey{ pressKey, *releaseFrame } );
                 }
             }
             // `<Action>` 은 뒤 단계를 밀지 않고 같은 액션의 다음 누름만 떼는 프레임 뒤로 넘긴다(Tap 과 같은 합쳐짐).
@@ -782,7 +782,7 @@ namespace sw
                 const expected<uint32> releaseFrame = Internal::advanceCursor( frameCursor, repeatFrames + hold );
                 if ( releaseFrame.has_value() == false )
                     return unexpected( releaseFrame.error() );
-                listTappedSlot.push_back( TappedSlot{ pressKey, *releaseFrame } );
+                listTappedKey.push_back( TappedKey{ pressKey, *releaseFrame } );
             }
             if ( bWaitUntil )
             {

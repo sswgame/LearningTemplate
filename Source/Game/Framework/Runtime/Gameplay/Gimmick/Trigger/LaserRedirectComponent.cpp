@@ -34,7 +34,7 @@ namespace sw
                 return true;
             remaining -= remaining * hit._fraction;
             from    = pScene->getWorldPosition();
-            heading = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() ).normalize();
+            heading = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() ).normalized();
             ignore  = hit._objectID;
         }
         return false;

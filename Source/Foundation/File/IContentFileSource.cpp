@@ -15,7 +15,7 @@ namespace sw
         /** @brief 지금 소스 칸입니다. 읽기 스레드가 압축 · 팩 읽기 중에 읽어 원자 칸이다(`CompressionCodecRegistrySubsystem` 의 활성 칸과 같은 형식). */
         ObserverSlot<const IContentFileSource> s_currentSourceSlot{};
 
-        struct ContentFileSourceInternal
+        struct IContentFileSourceInternal
         {
             /** @brief 메모리 소스의 폴더 키입니다(끝 구분자를 떼고 `/` 로 맞춘다). */
             static string makeFolderKey( string_view folder )
@@ -88,17 +88,17 @@ namespace sw
 
     bool MemoryContentFileSource::isFolder( const DiskPath& path ) const
     {
-        const string folderKey = ContentFileSourceInternal::makeFolderKey( path.str() );
+        const string folderKey = IContentFileSourceInternal::makeFolderKey( path.str() );
         return ContainerUtil::containsIf( _mapFile, [&folderKey]( const auto& entry )
-        { return ContentFileSourceInternal::findUnderFolder( entry.first.str(), folderKey ).empty() == false; } );
+        { return IContentFileSourceInternal::findUnderFolder( entry.first.str(), folderKey ).empty() == false; } );
     }
 
     bool MemoryContentFileSource::collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const
     {
-        const string folderKey = ContentFileSourceInternal::makeFolderKey( folder.str() );
+        const string folderKey = IContentFileSourceInternal::makeFolderKey( folder.str() );
         for ( const auto& [key, pBytes] : _mapFile )
         {
-            const string_view rest = ContentFileSourceInternal::findUnderFolder( key.str(), folderKey );
+            const string_view rest = IContentFileSourceInternal::findUnderFolder( key.str(), folderKey );
             if ( rest.empty() == false && rest.find( '/' ) == string_view::npos )
                 outListPath.push_back( key );
         }

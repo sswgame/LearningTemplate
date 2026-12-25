@@ -40,7 +40,7 @@ namespace sw
         /** @brief 세대입니다. 0 이면 무효입니다. */
         [[nodiscard]] constexpr uint32 generation() const noexcept { return _slot.generation(); }
         /** @brief (generation << 32) | index 입니다. 명령 · 상태 바이트가 이 값 하나를 싣는다. */
-        [[nodiscard]] constexpr uint64   packed() const noexcept { return _slot.packed(); }
+        [[nodiscard]] constexpr uint64   getPacked() const noexcept { return _slot.getPacked(); }
         [[nodiscard]] constexpr uint64   computeHash() const noexcept { return _slot.computeHash(); }
         [[nodiscard]] constexpr bool     isValid() const noexcept { return _slot.isValid(); }
         [[nodiscard]] constexpr explicit operator bool() const noexcept { return _slot.isValid(); }
@@ -56,7 +56,7 @@ namespace sw
         template <typename TStateIO>
         void serializeState( TStateIO& io )
         {
-            uint64 packedValue = packed();
+            uint64 packedValue = getPacked();
             io.value( packedValue );
             if ( io.isReading() )
                 *this = fromPacked( packedValue );

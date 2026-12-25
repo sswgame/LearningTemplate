@@ -11,7 +11,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
@@ -34,7 +34,7 @@ namespace sw
              */
             [[nodiscard]] static bool validateImpacts( const WeaponCatalog& weapons, const ProjectileCatalog& projectiles )
             {
-                const SharedAssetRef<SurfaceKindTable> pTable = SurfaceKindTable::findDefault();
+                const SharedAssetRef<SurfaceKindCatalog> pTable = SurfaceKindCatalog::findDefault();
                 if ( pTable == nullptr )
                     return false;
                 const hashed_string arrSurface[] = { hashed_string( ShooterPlayerComponent::kSurfaceBody ), hashed_string( ShooterPlayerComponent::kSurfaceCover ) };
@@ -67,7 +67,7 @@ namespace sw
                     return false;
                 }
                 vector<WeaponItemReference> listUnknownItem;
-                if ( weapons.findUnknownItems( *pItemCatalog, listUnknownItem ) )
+                if ( weapons.tryGetUnknownItems( *pItemCatalog, listUnknownItem ) )
                     return true;
                 for ( const WeaponItemReference& reference : listUnknownItem )
                 {

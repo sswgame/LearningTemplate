@@ -248,7 +248,7 @@ namespace sw
             const RenderPassKindInfo& info = RenderPassKindInfo::find( passType );
             // 내부 슬롯은 대신 그리는 파이프라인 패스의 출력 선언으로 포맷 · 화면 속도 쓰기를 정한다(`_targetSourceType`).
             const RenderGraphPassDesc* pTargetDesc =
-                ( pPassDesc == nullptr && info.getTargetSourceType() != RenderPassKind::Invalid ) ? _pipeline.findUniquePass( info.getTargetSourceType() ) : pPassDesc;
+                ( pPassDesc == nullptr && info.getTargetSourceKind() != RenderPassKind::Invalid ) ? _pipeline.findUniquePass( info.getTargetSourceKind() ) : pPassDesc;
             // 스테이지(경로 · 진입점 · define)는 쿠커와 같은 함수(`RenderPassKindInfo::enumerateShaderStages`)로 정한다. 어긋나면 Shipping 에서 매니페스트 미스가 난다.
             const RenderPassShaderStages stages = RenderPassKindInfo::enumerateShaderStages( passType, pPassDesc, pTargetDesc, _pipeline.getDesc()._listAttachment, engine::getSubsystem<EngineDefaultAssets>() );
 
@@ -400,7 +400,7 @@ namespace sw
             if ( info.isFramePass() && _impl->_pipeline.hasFramePass( passType ) == false )
                 continue;
             // 컬러 포맷을 정할 근거(표의 고정 포맷 · 대신 그리는 패스의 출력 선언)가 없는 그래픽스 슬롯은 이 파이프라인에서 실행되지 않는다. RGBA8 로 짐작해 만들지 않는다.
-            const RenderGraphPassDesc* pTargetDesc = info.getTargetSourceType() != RenderPassKind::Invalid ? _impl->_pipeline.findUniquePass( info.getTargetSourceType() ) : nullptr;
+            const RenderGraphPassDesc* pTargetDesc = info.getTargetSourceKind() != RenderPassKind::Invalid ? _impl->_pipeline.findUniquePass( info.getTargetSourceKind() ) : nullptr;
             if ( bGraphics && Impl::hasRenderTargetFormatSource( info, pTargetDesc ) == false )
                 continue;
 
@@ -767,9 +767,9 @@ namespace sw
         _impl->_variants.pollMaterialPSOBuilds();
     }
 
-    void FramePSOManager::buildBatchPSOTable( uint32 viewModeMask )
+    void FramePSOManager::populateBatchPSOTable( uint32 viewModeMask )
     {
-        _impl->_variants.buildBatchPSOTable( viewModeMask );
+        _impl->_variants.populateBatchPSOTable( viewModeMask );
     }
 
     bool FramePSOManager::findBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& outPSO,

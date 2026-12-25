@@ -20,7 +20,7 @@
    - **순서를 얻으려고 미루지 않는다.** 큐는 워커 순서로 돈다. 뒤 그룹에서 읽거나 틱 선행 조건을 건다.
    - 게임 스레드 전용 일(물리 질의 · 카메라 레지스트리 · 렌더 상태 · 어빌리티 이벤트 전달)은 **사건**일 때만 큐를 지난다. 형식이 매 프레임 틱 전체를 미루면 안 된다. 틱은 자기 오브젝트 일을 두고, 컴포넌트 순회는 `GameObjectManager::forEachActiveRegistered<T>` 로 한 곳에서 한다(Engine 형식은 `SW_SCENE_SUBSYSTEM( Type, 단계, access )`, GameFramework 형식은 `ComponentFrameSystem<System, Component, &Component::pass>` 를 상속하는 프레임 시스템 — 파생은 `kFrameSystemKey` 한 줄이고 `onRegister` 가 `getOrCreate`, `onUnregister` 가 `releaseIfUnused`). 프레임 시스템의 일은 `ApplyPrePhysics` 큐에서 돌므로 `PostPhysics` · `PostUpdate` 틱의 이번 프레임 결과(포즈 · 겹침)를 읽는 일은 Engine 형식이면 서브시스템 단계를 `ApplyPostPhysics` 로 고르고, GameFramework 형식은 틱이 칸에 재 둔 값을 다음 프레임 시스템이 읽는다(`VehicleSeatSystem`). 사건만 미루는 곳은 호출 자리에 이유 한 줄을 적는다. 다른 형식의 결과를 더 일찍 읽어야 하면 "프레임에 한 번" 호출(`GroundSurfaceComponent::sampleGroundOnce`)로 순서를 드러낸다.
 - 병렬 틱이 남을 읽어 단언에 걸리면 `readOther` · 틱 뒤 작업 · 그룹 옮기기로 고친다. 틱 비용 기반 분배는 기본 정책이 아니다.
-- 이미 안에서 나눠 도는 서비스(`MeshLODSubsystem` · `TextureStreamingSubsystem` · `SceneAudioSubsystem` · `SceneVFXProviderSubsystem` · `NetObjectTableSubsystem` · `SceneNetLinkSubsystem`)는 서비스 파도에 넣지 않는다.
+- 이미 안에서 나눠 도는 서비스(`MeshLODSubsystem` · `TextureStreamingSubsystem` · `SceneAudioSubsystem` · `SceneVFXProviderSubsystem` · `NetObjectTableSubsystem` · `SceneNetContextSubsystem`)는 서비스 파도에 넣지 않는다.
 - 근접 장치 · 감지 · 넷 관심 격자는 `SceneSpatialGridSubsystem` 로 옮기지 않는다(다시 볼 조건: 근접 노드 × 태그 후보가 프레임당 1 만 초과 → 노드에 필수 `range` 칸 + 태그 층 격자, 자극 64 개 넘게 모으는 키트 → `PhysicsCharacter3D` 층 질의). 캐릭터 일괄 이동은 유지한다.
 
 ## SceneIterationKey
@@ -32,14 +32,14 @@
 - 겹침은 오브젝트 쌍(`PhysicsOverlapTracker`), 막는 접촉은 바디 쌍. 한 프레임에 끝 먼저 → 시작. 셀 · 하위 레벨 오름은 "안에서 생성" 진입, 내림 · 파괴 · 비활성은 이탈.
 - "안에서 생김" 진입은 물리 표시(`OverlapInfo::_bOtherSpawnedInside`, 상대 첫 바디의 첫 스텝)로 가린다. 겹침 길에 프레임 수 창을 두지 않는다(스텝 없는 프레임이 끼면 틀린다). 새 바디 컴포넌트는 첫 바디를 만든 뒤 `markBodyCreated` 를 부른다.
 - 활성자 볼륨 파생은 `GameplayAuthority`(Server · Local)를, 지역 모듈 처리기는 `getAuthority` 를 반드시 고른다.
-- 지역 효과(용암 · 늪 · 독가스 …)는 모듈 한 줄(`SW_ZONE_MODULE`)로 더한다. 영역마다 컴포넌트를 늘리지 않는다. 모듈은 서로를 모르고, 반응 컴포넌트는 태그 · 속성만 읽는다.
+- 지역 효과(용암 · 늪 · 독가스 …)는 모듈 한 줄(`SW_GAME_ZONE_BEHAVIOR`)로 더한다. 영역마다 컴포넌트를 늘리지 않는다. 모듈은 서로를 모르고, 반응 컴포넌트는 태그 · 속성만 읽는다.
 - 표면 변형 층은 CPU 높이 격자다(도장이 프레임당 수백 개면 컴퓨트로). 충돌 · 내비 · 높이장은 바꾸지 않는다.
 - 탈것 · 관성의 바깥 힘은 `InertiaSettings::computeAlongAcceleration` 한 벌을 함께 쓴다. 배는 새 물리 없이 조합한다.
 
 ## 전투 · 게임 규칙
 
 - 탄 효과는 표면 종류 표의 반응 표(`SurfaceKindDef::findReaction`, 사건 `ProjectileHit`, 탄 태그 조건)가 정한다. 탄에 반응 수치를 베끼지 않는다. 표면 반응(발걸음 · 탄 맞음 · 충돌)은 이 표 하나에 둔다. 무기 호환은 탄 태그 식(`_accepts`).
-- 2D 는 평면 제약 3D 다. 차원마다 관통 · 튕김 · 유도를 두 벌 쓰지 않는다. 걸음 안에서 세계를 바꾸지 않는다(사건은 걸음 뒤). 복제가 생기면 시뮬레이션과 짐(`ProjectileCargo`)은 서버 권위.
+- 2D 는 평면 제약 3D 다. 차원마다 관통 · 튕김 · 유도를 두 벌 쓰지 않는다. 걸음 안에서 세계를 바꾸지 않는다(사건은 걸음 뒤). 복제가 생기면 시뮬레이션과 짐(`ProjectilePayload`)은 서버 권위.
 - 리스폰: `MechArenaSimulation`(비트 동일) · `TrampolineArena` · 카트 관문은 공통 키트로 옮기지 않는다. 목숨 · 시체 · 적 리셋 · 팀 코스트는 장르 규칙, 동료 부활은 `HealthStateMachine`. 클라이언트는 정책 종류 · 지점 id 해시만 보내고 자리 · 비용 · 잔액은 서버가 판정한다.
 - `GameActionCall` · `ActionRegistry` 와 GAS 형 `Ability` 는 합치지 않는다.
 - 잔상은 품질 단계별 상한을 둔다. 분신은 별도 프리팹 · 애니메이션 인스턴스로 하고(포즈 재생형인지 독립 개체인지 먼저 가른다) 임의 그래프 · 모듈 시스템을 먼저 들이지 않는다.

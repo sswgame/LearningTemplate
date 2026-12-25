@@ -24,7 +24,7 @@ namespace sw
             static constexpr Duration kReviveGuard   = Duration::fromSeconds( 2 );
             static constexpr float32  kFlaskAt       = 0.4f;
 
-            static float2  toward( const float2& from, const float2& to ) { return ( to - from ).normalizeOr( float2{ 1.0f, 0.0f }, MathUtil::kLooseEpsilon ); }
+            static float2  toward( const float2& from, const float2& to ) { return ( to - from ).normalizedOr( float2{ 1.0f, 0.0f }, MathUtil::kLooseEpsilon ); }
             static float32 distance( const float2& a, const float2& b ) { return ( a - b ).getLength(); }
         };
     } // namespace
@@ -36,7 +36,7 @@ namespace sw
 
     bool RuinTrialEncounter::start( const RuinTrialCatalog& catalog, int32 gearIndex, uint32 seed )
     {
-        const bool bData = 0 <= gearIndex && gearIndex < static_cast<int32>( catalog.getGears().size() ) && seed != 0;
+        const bool bData = 0 <= gearIndex && gearIndex < static_cast<int32>( catalog.getGear().size() ) && seed != 0;
         if ( bData == false )
             return false;
         *this                       = RuinTrialEncounter{};
@@ -62,7 +62,7 @@ namespace sw
 
     bool RuinTrialEncounter::bind( const RuinTrialCatalog& catalog )
     {
-        const bool bShape      = _listFoe.size() == catalog.getFoes().size() && 0 <= _gear && _gear < static_cast<int32>( catalog.getGears().size() ) &&
+        const bool bShape      = _listFoe.size() == catalog.getFoes().size() && 0 <= _gear && _gear < static_cast<int32>( catalog.getGear().size() ) &&
                                  0 <= _stance && _stance < static_cast<int32>( catalog.getStances().size() ) && _standoffFoe < static_cast<int32>( _listFoe.size() );
         const bool bDuelTarget = _cue == RuinTrialCue::None || 0 <= _standoffFoe;
         const bool bText       = 0 <= _phrase && _phrase < static_cast<int32>( catalog.getPhrases().size() ) && 0 <= _word && _word < static_cast<int32>( catalog.getWords().size() );
@@ -138,10 +138,10 @@ namespace sw
     void RuinTrialEncounter::startRoll( const float2& move )
     {
         const RuinTrialRules&   rules = _pCatalog->getRules();
-        const RuinTrialLoadDef& load  = _pCatalog->findLoad( _pCatalog->getGears()[static_cast<size_t>( _gear )]._weight / rules._capacity );
+        const RuinTrialLoadDef& load  = _pCatalog->findLoad( _pCatalog->getGear()[static_cast<size_t>( _gear )]._weight / rules._capacity );
         if ( _staminaGauge.trySpend( load._stamina ) == false )
             return;
-        const float2 direction = move.getLength() > MathUtil::kLooseEpsilon ? move.normalize() : _facing * -1.0f;
+        const float2 direction = move.getLength() > MathUtil::kLooseEpsilon ? move.normalized() : _facing * -1.0f;
         _rollStep              = direction * ( load._rollDistance / load._rollTime.toSecondsFloat32() );
         _rollTimer.start( load._rollTime );
         _swingTimer.clear();
@@ -155,7 +155,7 @@ namespace sw
         using Internal = RuinTrialEncounterInternal;
 
         const RuinTrialRules&   rules = _pCatalog->getRules();
-        const RuinTrialGearDef& gear  = _pCatalog->getGears()[static_cast<size_t>( _gear )];
+        const RuinTrialGearDef& gear  = _pCatalog->getGear()[static_cast<size_t>( _gear )];
         const RuinTrialBossDef& boss  = _pCatalog->getBoss();
 
         _bGuarding = command._bGuardHeld && _rollTimer.isActive() == false && _swingTimer.isActive() == false;
@@ -260,7 +260,7 @@ namespace sw
             const float32 speed = _bMounted ? rules._mountSpeed : rules._playerSpeed;
             _position           = ( _position + move * ( speed * ( _bGuarding ? 0.5f : 1.0f ) * frameTime.count() ) ).clampedToLength( rules._arenaRadius );
             if ( move.getLength() > MathUtil::kLooseEpsilon )
-                _facing = move.normalize();
+                _facing = move.normalized();
         }
 
         (void)_recoveryTimer.update( frameTime );
@@ -321,7 +321,7 @@ namespace sw
     void RuinTrialEncounter::resolveAttack()
     {
         const RuinTrialRules&   rules  = _pCatalog->getRules();
-        const RuinTrialGearDef& gear   = _pCatalog->getGears()[static_cast<size_t>( _gear )];
+        const RuinTrialGearDef& gear   = _pCatalog->getGear()[static_cast<size_t>( _gear )];
         const int32             target = findTarget( gear._reach );
         if ( target == RuinTrialEncounterInternal::kNoTarget )
             return;
@@ -751,7 +751,7 @@ namespace sw
     {
         if ( _pCatalog == nullptr )
             return;
-        const float32 reach = _pCatalog->getGears()[static_cast<size_t>( _gear )]._reach * RuinTrialEncounterInternal::kArriveSlack;
+        const float32 reach = _pCatalog->getGear()[static_cast<size_t>( _gear )]._reach * RuinTrialEncounterInternal::kArriveSlack;
         _position           = _bossPosition + _bossFacing * ( bBehind ? -reach : reach );
         _facing             = RuinTrialEncounterInternal::toward( _position, _bossPosition );
     }
@@ -762,7 +762,7 @@ namespace sw
         if ( bValid == false )
             return;
         const float2& foe = _listFoe[static_cast<size_t>( foeIndex )]._position;
-        _position         = foe - float2{ _pCatalog->getGears()[static_cast<size_t>( _gear )]._reach * RuinTrialEncounterInternal::kArriveSlack, 0.0f };
+        _position         = foe - float2{ _pCatalog->getGear()[static_cast<size_t>( _gear )]._reach * RuinTrialEncounterInternal::kArriveSlack, 0.0f };
         _facing           = RuinTrialEncounterInternal::toward( _position, foe );
     }
 
@@ -830,14 +830,14 @@ namespace sw
         return Internal::toward( _position, goal );
     }
 
-    RuinTrialCommand RuinTrialEncounter::makeAutoCommand() const
+    RuinTrialCommand RuinTrialEncounter::makeBotCommand() const
     {
         using Internal = RuinTrialEncounterInternal;
 
         RuinTrialCommand command;
         if ( _pCatalog == nullptr || _phase != RuinTrialPhase::Explore )
             return command;
-        const RuinTrialGearDef& gear   = _pCatalog->getGears()[static_cast<size_t>( _gear )];
+        const RuinTrialGearDef& gear   = _pCatalog->getGear()[static_cast<size_t>( _gear )];
         const int32             target = findTarget( gear._reach );
         command._bFlask                = _player.getHealthRatio() < Internal::kFlaskAt;
         command._bRoll                 = _bossWindup.isActive() && Internal::distance( _position, _bossPosition ) <= _pCatalog->getBoss()._reach;

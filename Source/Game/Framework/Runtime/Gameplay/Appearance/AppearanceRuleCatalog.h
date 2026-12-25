@@ -53,7 +53,7 @@ namespace sw
 
     /** @brief `targetTag(Head, Helmet.FullFace)` 의 칸입니다. */
     REFLECT()
-    struct SW_GAME_API AppearanceTargetTagArgs
+    struct SW_GAME_API AppearanceTargetTagParams
     {
         REFLECT_BODY();
 

@@ -53,7 +53,7 @@ namespace sw
             RHIReleaseQueue&                   releaseQueue = test::ReflectedFieldRead::edit<RHIReleaseQueue>( device, "_releaseQueue" );
             vector<RHIFrameCompletionDelegate> listCompletion;
             ScopedLock<SpinLock>               lock{ test::ReflectedFieldRead::edit<SpinLock>( releaseQueue, "_spinLock" ) };
-            test::ReflectedFieldRead::edit<RetireList<RHIFrameCompletionDelegate>>( releaseQueue, "_listCompletionEntry" ).extractAll( listCompletion );
+            test::ReflectedFieldRead::edit<RetireList<RHIFrameCompletionDelegate>>( releaseQueue, "_listCompletionEntry" ).takeAll( listCompletion );
             return listCompletion;
         }
     };
@@ -66,7 +66,7 @@ namespace sw
         {
             test::ReflectedMethod<void( RHIBufferSRVIndex, uint32 )>::call( commands, "bindComputeConstantBuffer", constantBufferIndex, slot );
         }
-        static void bindComputeShaderResource( IRHIPassCommandList& commands, RHIBufferSRVIndex index, uint32 slot ) { test::ReflectedMethod<void( RHIBufferSRVIndex, uint32 )>::call( commands, "bindComputeShaderResource", index, slot ); }
+        static void bindComputeStructuredBuffer( IRHIPassCommandList& commands, RHIBufferSRVIndex index, uint32 slot ) { test::ReflectedMethod<void( RHIBufferSRVIndex, uint32 )>::call( commands, "bindComputeStructuredBuffer", index, slot ); }
     };
 
     /** @brief 테스트가 렌더러의 준비 단계 대신 업로드 구간을 여는 창구입니다(`RHIUploadPhaseKey` 를 낸다). */
@@ -145,9 +145,9 @@ namespace sw::test
         void                updateConstantBuffer( RHIBufferHandle, const void*, uint32 ) override {}
         void                updateConstantBufferSlice( const RHIBufferSlice&, const void*, uint32 ) override {}
         void                bindStructuredBuffer( RHIBufferSRVIndex, uint32 ) override {}
-        void                prepareTextureForShaderRead( RHITextureHandle ) override {}
-        void                prepareTextureForRenderTarget( RHITextureHandle ) override {}
-        void                prepareTextureForUnorderedAccess( RHITextureHandle ) override {}
+        void                transitionTextureToShaderRead( RHITextureHandle ) override {}
+        void                transitionTextureToRenderTarget( RHITextureHandle ) override {}
+        void                transitionTextureToUnorderedAccess( RHITextureHandle ) override {}
         void                beginTextureAlias( RHITextureHandle ) override {}
         void                transitionTextures( const RHITextureTransition* pTransition, uint32 count ) override { _listTextureTransition.insert( _listTextureTransition.end(), pTransition, pTransition + count ); }
         void                blitTexture( RHITextureHandle, RHITextureHandle ) override {}
@@ -181,7 +181,7 @@ namespace sw::test
     private: // 기반에서도 private 이다(`ComputeShaderBindings` 만 부른다)
         void bindComputeUAV( RHIUnorderedAccessIndex, uint32 ) override {}
         void bindComputeConstantBuffer( RHIBufferSRVIndex, uint32 ) override {}
-        void bindComputeShaderResource( RHIBufferSRVIndex, uint32 ) override {}
+        void bindComputeStructuredBuffer( RHIBufferSRVIndex, uint32 ) override {}
     };
 
     /**
@@ -535,13 +535,13 @@ namespace sw::test
         {
             ++_textureUploadCount;
             if ( _textureUploadResult == RHISubmitResult::Accepted )
-                return RHITransferSubmit::accepted( _textureUploadCount, 1 );
+                return RHITransferSubmit::makeAccepted( _textureUploadCount, 1 );
             return RHITransferSubmit::fromUnaccepted( _textureUploadResult );
         }
         RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& ) override
         {
             ++_textureReadbackCount;
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         }
 
         RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& ) override

@@ -5,7 +5,7 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -61,7 +61,7 @@ namespace sw::editor
                     const ImGuiViewport* pViewport = ImGui::GetMainViewport();
                     if ( context.expect( pViewport != nullptr, "no main viewport" ) == false )
                         return test::TestStep::Done;
-                    EditorPanelRegistrySubsystem& panelManager = editor::getSubsystem<EditorPanelRegistrySubsystem>();
+                    EditorPanelCollectionSubsystem& panelManager = editor::getSubsystem<EditorPanelCollectionSubsystem>();
                     const uint32                  stepIndex    = context.getStepIndex();
 
                     if ( stepIndex == 0 )

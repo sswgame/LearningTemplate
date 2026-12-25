@@ -140,9 +140,9 @@ namespace sw
         return false;
     }
 
-    AutomationStepArgsUtil::WaitTimeoutArgs AutomationStepArgsUtil::resolveWaitTimeout( const AutomationWaitUntilParams& params )
+    AutomationStepArgsUtil::WaitTimeoutParams AutomationStepArgsUtil::resolveWaitTimeout( const AutomationWaitUntilParams& params )
     {
-        WaitTimeoutArgs args;
+        WaitTimeoutParams args;
         args._timeoutFrames = params._timeoutFrames.value_or( args._timeoutFrames );
         args._bSeconds      = params._timeout.has_value();
         args._gameTimeout   = params._timeout.value_or( Duration{} );
@@ -152,7 +152,7 @@ namespace sw
         return args;
     }
 
-    expected<AutomationStepArgsUtil::ExpectImageArgs> AutomationStepArgsUtil::parseExpectImage( const AutomationStep& step )
+    expected<AutomationStepArgsUtil::ExpectImageParams> AutomationStepArgsUtil::parseExpectImage( const AutomationStep& step )
     {
         const expected<AutomationExpectImageParams> read = step.readProperties<AutomationExpectImageParams>();
         if ( read.has_value() == false )
@@ -162,7 +162,7 @@ namespace sw
         const bool bPlainName = params._golden.empty() == false && params._golden.find_first_of( "/\\.:" ) == string::npos;
         if ( bPlainName == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "golden must be a plain name (no path, no dot)", params._golden } );
-        ExpectImageArgs args;
+        ExpectImageParams args;
         args._golden               = params._golden;
         args._maxDifferingFraction = params._tolerance;
         args._maxMeanDistance      = params._maxMeanDistance;
@@ -172,16 +172,16 @@ namespace sw
         return args;
     }
 
-    bool AutomationStepArgsUtil::compareVariable( const GlobalVariableInfo& info, string_view expected, float32 tolerance, bool& outMatched )
+    bool AutomationStepArgsUtil::compareVariable( const GlobalVariableInfo& info, string_view expected, float32 tolerance, bool& outbMatched )
     {
         switch ( info._type )
         {
             case GlobalVariableType::Boolean:
             {
-                bool value = false;
-                if ( StringUtil::tryParseBool( expected, value ) == false )
+                bool bValue = false;
+                if ( StringUtil::tryParseBool( expected, bValue ) == false )
                     return false;
-                outMatched = info.getValue<bool>() == value;
+                outbMatched = info.getValue<bool>() == bValue;
                 return true;
             }
             case GlobalVariableType::Int32:
@@ -189,7 +189,7 @@ namespace sw
                 int32 value = 0;
                 if ( StringUtil::parseInt( expected, value ) == false )
                     return false;
-                outMatched = info.getValue<int32>() == value;
+                outbMatched = info.getValue<int32>() == value;
                 return true;
             }
             case GlobalVariableType::Enum:
@@ -199,7 +199,7 @@ namespace sw
                 const optional<int64> value = info.tryParseEnumValue( expected );
                 if ( value.has_value() == false )
                     return false;
-                outMatched = info.getEnumValue() == *value;
+                outbMatched = info.getEnumValue() == *value;
                 return true;
             }
             case GlobalVariableType::Float:
@@ -207,13 +207,13 @@ namespace sw
                 float32 value = 0.0f;
                 if ( StringUtil::parseFloat( expected, value ) == false )
                     return false;
-                outMatched = MathUtil::abs( info.getValue<float32>() - value ) <= tolerance;
+                outbMatched = MathUtil::abs( info.getValue<float32>() - value ) <= tolerance;
                 return true;
             }
             case GlobalVariableType::String:
             case GlobalVariableType::DiskPath:
             {
-                outMatched = string_view{ info.getValueAsString() } == expected;
+                outbMatched = string_view{ info.getValueAsString() } == expected;
                 return true;
             }
             case GlobalVariableType::Secret: // 값을 글로 견줄 수 없다(늘 가린 글이다) — 읽지 못한 기대값으로 알린다

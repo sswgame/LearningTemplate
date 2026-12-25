@@ -25,7 +25,7 @@ namespace sw
     /** @brief 재생 하나의 번호입니다(오디오 엔진의 재생 id 와 같은 값). 내지 않았으면 0 입니다. */
     using SoundPlayingID = TypedID<struct SoundPlayingIDTag, uint64>;
     /** @brief 부른 쪽이 쥔 소리 자리(에미터) 하나의 번호입니다(`postEventHeld`). 없으면 0 입니다. */
-    using SoundEmitterID = TypedID<struct SoundEmitterIDTag, uint64>;
+    using HeldEmitterID = TypedID<struct SoundEmitterIDTag, uint64>;
 
     /**
      * @brief 이벤트 하나를 낼 자리입니다(`ISoundPlayer::postEvent`). 자리 칸이 모두 비면 2D(공간화 없음)입니다.
@@ -88,11 +88,11 @@ namespace sw
          * @details 언리얼 SpawnSoundAtLocation 이 돌려주는 오디오 컴포넌트 · Wwise 게임 오브젝트 자리다. 반드시 `releaseHeldEmitter` 로 놓는다. 엔진이 없으면 0 이다.
          *          `postEvent( PostEventDesc )` 와 따로 두는 까닭: 놓을 자리를 버리지 못하게 막는 [[nodiscard]] 는 함수에 붙어, 원샷 호출(돌려받은 값을 버린다)과 한 입구로 합치면 같이 걸 수 없다.
          */
-        [[nodiscard]] virtual SoundEmitterID postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID ) = 0;
+        [[nodiscard]] virtual HeldEmitterID postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID ) = 0;
         /** @brief 쥔 자리를 @p position 으로 옮기고 그 자리의 파라미터 @p parameter 를 @p value 로 겁니다(이벤트 데이터가 파라미터를 음량 · 음높이 곡선으로 바꾼다). */
-        virtual void updateHeldEmitter( SoundEmitterID emitterID, const float3& position, const hashed_string& parameter, float32 value ) = 0;
+        virtual void updateHeldEmitter( HeldEmitterID emitterID, const float3& position, const hashed_string& parameter, float32 value ) = 0;
         /** @brief 쥔 자리의 소리 @p playingID 를 @p fadeSeconds 동안 줄여 멈추고 자리를 놓습니다. */
-        virtual void releaseHeldEmitter( SoundEmitterID emitterID, SoundPlayingID playingID, Duration fadeSeconds ) = 0;
+        virtual void releaseHeldEmitter( HeldEmitterID emitterID, SoundPlayingID playingID, Duration fadeSeconds ) = 0;
 
         SW_SUBSYSTEM_SLOT( ISoundPlayer, Optional, GameVisible );
     };

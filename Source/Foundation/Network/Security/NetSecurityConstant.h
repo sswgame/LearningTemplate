@@ -123,10 +123,10 @@ namespace sw
      */
     struct TLSContextDesc
     {
-        string       _certificatePem{};             ///< 서버 전용. 끝 인증서와 중간 인증서(체인).
-        SecretBuffer _privateKeyPem{};              ///< 서버 전용. 사라질 때 지운다.
+        string       _certificatePEM{};             ///< 서버 전용. 끝 인증서와 중간 인증서(체인).
+        SecretBuffer _privateKeyPEM{};              ///< 서버 전용. 사라질 때 지운다.
         SecretBuffer _privateKeyPassphrase{};       ///< 서버 전용. 키가 암호로 잠겼을 때만 쓴다(비우면 암호 없는 키). 사라질 때 지운다.
-        string       _trustPem{};                   ///< 클라이언트 전용. 이 인증서로 서버 체인을 검증한다(CA 번들 또는 서버 인증서 자체).
+        string       _trustPEM{};                   ///< 클라이언트 전용. 이 인증서로 서버 체인을 검증한다(CA 번들 또는 서버 인증서 자체).
         string       _serverName{};                 ///< 클라이언트 전용. SNI 와 이름 검사에 쓴다(비우면 이름 검사 없이 체인만 검증한다).
         string       _pinnedCertificateSHA256Hex{}; ///< 클라이언트 전용. 있으면 서버 끝 인증서의 SHA-256(소문자 16진 64자)이 같아야 한다.
         /// ALPN 프로토콜 이름(예: "h2", "http/1.1")을 좋아하는 순서로 적는다(RFC 7301 3.1). 비우면 협상하지 않는다.

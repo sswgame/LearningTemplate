@@ -20,13 +20,13 @@ SW_TEST_CASE( FramePassContextSlotsTest, GrowKeepsSlotsAndConstListYieldsWritabl
     SW_REQUIRE_TRUE( slots.size() == 2 );
 
     const FramePassContextSlots& constSlots = slots;
-    FramePassContext&            first      = constSlots.slot( 1 );
+    FramePassContext&            first      = constSlots.getSlot( 1 );
     first._passName                         = hashed_string( "FramePassContextSlotsTest.Pass" );
 
     slots.ensureCount( 64 );
     SW_EXPECT_TRUE( slots.size() == 64 );
-    SW_EXPECT_TRUE( &slots.slot( 1 ) == &first );
-    SW_EXPECT_TRUE( slots.slot( 1 )._passName == hashed_string( "FramePassContextSlotsTest.Pass" ) );
+    SW_EXPECT_TRUE( &slots.getSlot( 1 ) == &first );
+    SW_EXPECT_TRUE( slots.getSlot( 1 )._passName == hashed_string( "FramePassContextSlotsTest.Pass" ) );
 
     slots.ensureCount( 8 ); // 줄이지 않는다
     SW_EXPECT_TRUE( slots.size() == 64 );

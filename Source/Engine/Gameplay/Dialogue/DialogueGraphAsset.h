@@ -50,7 +50,7 @@ namespace sw
 
     /** @brief 주사위 판정의 유리 · 불리입니다(주사위를 두 번 굴려 하나를 고른다). */
     ENUM()
-    enum class DialogueCheckEdge : uint8
+    enum class DialogueRollMode : uint8
     {
         Normal = 0,
         Advantage,   /**< 큰 눈 */
@@ -144,7 +144,7 @@ namespace sw
 
     /** @brief 법정 기록의 증거(또는 인물) 하나입니다. 설명은 개정마다 한 줄이며 다시 얻으면 새 설명이 보입니다. */
     REFLECT()
-    struct SW_API DialogueEvidence
+    struct SW_API DialogueRecordItem
     {
         REFLECT_BODY();
 
@@ -205,7 +205,7 @@ namespace sw
         PROPERTY( Tooltip = "Check node: total (d20 + skill) needed to succeed; 20 on the die always succeeds, 1 always fails" )
         int32 _checkDifficulty{ 10 };
         PROPERTY( Tooltip = "Check node: advantage or disadvantage" )
-        DialogueCheckEdge _checkEdge{ DialogueCheckEdge::Normal };
+        DialogueRollMode _checkEdge{ DialogueRollMode::Normal };
         PROPERTY( Tooltip = "Check node: a failed check is never retried (off: retried once the skill value has risen)" )
         bool _bOneShot{ false };
         PROPERTY( Tooltip = "Pose (portrait) of the speaker while this line shows" )
@@ -272,7 +272,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `DialogueGraphAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "DialogueGraphAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "DialogueGraphAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief 노드 타입의 화면 이름을 반환합니다. 모르는 값이면 "Unknown" 입니다. */
         static const utf8* nodeTypeName( DialogueAssetNodeKind type );
@@ -339,7 +339,7 @@ namespace sw
         PROPERTY( Tooltip = "Comment boxes of the graph editor" )
         vector<GraphCommentBox> _listComment;
         PROPERTY( Tooltip = "Court record entries nodes can grant and testimony can be contradicted with" )
-        vector<DialogueEvidence> _listEvidence;
+        vector<DialogueRecordItem> _listEvidence;
         PROPERTY( Min = 1, Tooltip = "Trust (penalties allowed) of a cross-examination" )
         int32 _maxTrust{ 5 };
         PROPERTY( Min = 0, Tooltip = "Node the dialogue goes to when trust runs out (required with Statement nodes)" )
@@ -348,10 +348,10 @@ namespace sw
         /** @brief 빈 그래프를 만듭니다. */
         DialogueGraphAsset() = default;
 
-        /** @brief 에셋 id 의 XML 을 읽습니다. OS 경로는 받지 않습니다(`loadFromDiskFile`). 읽지 못하면 false 이고 그래프는 비어 있습니다. */
+        /** @brief 에셋 id 의 XML 을 읽습니다. OS 경로는 받지 않습니다(`loadFromFile`). 읽지 못하면 false 이고 그래프는 비어 있습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 디스크 파일의 XML 을 읽습니다. 에셋 id 로 풀지 않습니다(에디터 문서 · 도구 · 테스트용). */
-        [[nodiscard]] bool loadFromDiskFile( const DiskPath& diskPath );
+        [[nodiscard]] bool loadFromFile( const DiskPath& diskPath );
         /** @brief XML 파일을 씁니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /** @brief XML 본문을 읽습니다. 틀린 글이면 false 이고 그래프는 비어 있습니다. */
@@ -366,7 +366,7 @@ namespace sw
         /** @brief id 로 화자를 찾습니다. 없거나 0 이면 nullptr 입니다. */
         const DialogueSpeaker* findSpeaker( uint32 speakerID ) const;
         /** @brief id 로 증거를 찾습니다. 없으면 nullptr 입니다. */
-        const DialogueEvidence* findEvidence( const hashed_string& evidenceID ) const;
+        const DialogueRecordItem* findRecordItem( const hashed_string& evidenceID ) const;
         /** @brief 화자 @p speakerID 의 이름(현지화 키이거나 원문 — 그릴 때 풀린다)입니다. 없으면 빈 글입니다. */
         string getSpeakerName( uint32 speakerID ) const;
         /** @brief 아직 쓰지 않은 화자 id 입니다(지금 가장 큰 id + 1). 에디터가 화자를 더할 때 쓴다. */

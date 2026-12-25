@@ -32,7 +32,7 @@ namespace sw
                 if ( effect.isValid() == false )
                     return DevCommandFailure::makeFormat( "ability.apply: no effect '%#' in the catalog", listArgument[0] );
                 effect._context._sourceName     = hashed_string( "devcommand" );
-                const ActiveEffectHandle handle = pAbility->applyGameplayEffectSpecToSelf( effect );
+                const ActiveEffectHandle handle = pAbility->applyEffectSpecToSelf( effect );
                 if ( handle.isValid() )
                     return DevCommandReply::okFormat( "ability.apply -> applied %#", listArgument[0] );
                 return DevCommandReply::okFormat( "ability.apply -> rejected %# (see hud.print ability)", listArgument[0] );

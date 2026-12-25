@@ -39,7 +39,7 @@ namespace sw
         shutdown();
     }
 
-    expected<void> LoadBotRunner::initialize( IStreamTransport* pTransport, const LoadBotScenario& scenario, const LoadBotRunnerSettings& settings )
+    expected<void> LoadBotRunner::initialize( IStreamTransport* pTransport, const LoadBotScenario& scenario, const LoadBotRunnerDesc& settings )
     {
         SW_ASSERT( _bInitialized == SW_FALSE );
         _scenario = scenario;
@@ -167,7 +167,7 @@ namespace sw
     {
         const StreamConnectionHandle handle = _endpoint.connect( _settings._serverAddress );
         if ( handle.isValid() )
-            _mapConnectionToBot[handle.packed()] = botIndex;
+            _mapConnectionToBot[handle.getPacked()] = botIndex;
         else
             _metrics.recordConnection( false );
         return handle;
@@ -180,7 +180,7 @@ namespace sw
 
     LoadBot* LoadBotRunner::findBotByConnection( StreamConnectionHandle handle ) const
     {
-        const auto botIt = _mapConnectionToBot.find( handle.packed() );
+        const auto botIt = _mapConnectionToBot.find( handle.getPacked() );
         return botIt != _mapConnectionToBot.end() ? findBot( botIt->second ) : nullptr;
     }
 
@@ -211,7 +211,7 @@ namespace sw
     {
         _requestClient.onConnectionClosed( handle ); // 날아가던 요청은 ConnectionLost
         LoadBot* pBot = findBotByConnection( handle );
-        _mapConnectionToBot.erase( handle.packed() );
+        _mapConnectionToBot.erase( handle.getPacked() );
         if ( pBot == nullptr )
             return;
         if ( pBot->getConnection() == handle && pBot->isConnectionOpen() == false )

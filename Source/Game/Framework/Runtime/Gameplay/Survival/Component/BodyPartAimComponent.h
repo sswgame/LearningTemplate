@@ -31,7 +31,7 @@ namespace sw
     /**
      * @class BodyPartAimComponent
      * @brief `_focusButton` 으로 겨누기를 켜고 `_partButton` 으로 부위를 돌립니다. 겨누는 동안 감염체와 자신은 멈추고, `SurvivorMeleeComponent` 의 공격이 고른 부위에 들어가며 겨누기가 끝납니다.
-     * @details 전역 시간 배율은 건드리지 않는다(입력 · 화면이 함께 멈춘다). 멈추는 쪽은 `ThreatComponent` 가 `isAnyAiming` 을 물어 스스로 쉰다.
+     * @details 전역 시간 배율은 건드리지 않는다(입력 · 화면이 함께 멈춘다). 멈추는 쪽은 `InfectedComponent` 가 `isAnyAiming` 을 물어 스스로 쉰다.
      *          shortcut: 애니메이션 · 물리는 흐른다. 화면까지 멈춰야 하면 씬의 시간 배율을 낮추고 겨누기 입력만 실시간으로 읽는다.
      */
     REFLECT( Category = "Survival", DisplayName = "Body Part Aim", Tooltip = "Freezes the threats while a body part is picked; the next melee strike hits it" )
@@ -58,7 +58,7 @@ namespace sw
         /** @brief 씬에서 누군가 겨누는 중인지입니다. */
         static bool isAnyAiming( const GameObjectManager& manager );
         /** @brief 겨누는 동안 이동 배율 0 입니다. */
-        [[nodiscard]] MovementConstraint readMovementConstraint() const;
+        [[nodiscard]] MovementConstraint getMovementConstraint() const;
 
         FUNCTION( Watch = "Aim.Active", Tooltip = "1 while a body part is being picked" )
         bool isAiming() const { return _aimLeft > 0.0f; }

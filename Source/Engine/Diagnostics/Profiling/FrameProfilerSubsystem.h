@@ -44,7 +44,7 @@ namespace sw
 {
     /**
      * @struct ProfilerTraceSession
-     * @brief 트레이스 저장(`ProfilerTraceExport`)이 프레임을 넘어 드는 세션 상태입니다 — 진행 중인 긴 캡처와 느린 틱 자동 캡처. 프로파일러가 값으로 든다.
+     * @brief 트레이스 저장(`ProfilerTraceFile`)이 프레임을 넘어 드는 세션 상태입니다 — 진행 중인 긴 캡처와 느린 틱 자동 캡처. 프로파일러가 값으로 든다.
      * @details 캡처는 그 프로파일러의 타임라인을 모으므로 상태도 프로파일러의 것이다. 시작 · 끝 · 갱신은
      *          모두 게임 스레드라 잠금이 없고, 다른 스레드는 `_bLongRecordingActive` 만 읽는다. 언리얼 `FTraceAuxiliary` 의 세션 상태 자리.
      *          Shipping 에는 트레이스 저장이 없어 쓰는 곳이 없다 — 칸 배치를 구성마다 가르지 않으려고 늘 둔다.
@@ -142,7 +142,7 @@ namespace sw
          * @details 함수 이름 · 자리(@p location)는 외부 출력(Tracy 소스 위치)에만 씁니다. Shipping 에서는 슬롯만 받습니다.
          */
         ProfileScopeID registerScopeSite( const utf8* pName, const utf8* pFunction, SourceLocation location, const ProfileStatGroup* pGroup = nullptr );
-        /** @brief 이름이 @p pPrefix 뒤에 @p pName 을 이은 것인 `registerScopeSite` 입니다. 엔진 창구(`registerEngineNamedScope`)와 에디터 창구(`EditorProfileScope::registerNamedScope`)가 함께 쓴다. */
+        /** @brief 이름이 @p pPrefix 뒤에 @p pName 을 이은 것인 `registerScopeSite` 입니다. 엔진 창구(`registerEngineNamedScope`)와 에디터 창구(`ScopedEditorProfile::registerNamedScope`)가 함께 쓴다. */
         ProfileScopeID registerNamedScopeSite( const utf8* pPrefix, const utf8* pName, const utf8* pFunction, SourceLocation location, const ProfileStatGroup* pGroup = nullptr );
 
         /** @brief 구간에 경과 나노초와 호출 1회를 더합니다. 스레드 안전합니다. */
@@ -161,7 +161,7 @@ namespace sw
          * @details 디스패치하는 쪽이 항목을 붙일 때 한 번 받아 항목에 들고, 부를 때마다 그 값으로 `ScopedFrameProfile` 을 엽니다 — 프레임마다 이름을 잇거나
          *          찾지 않는다. 시스템마다 손으로 구간을 더하지 않으므로 새 시스템도 계측에서 빠지지 않는다(언리얼 `FTickFunction` 이 틱 함수 이름으로
          *          stat 을 여는 자리). 이름은 두 표(이 표 · 외부 출력)가 사본을 든다.
-         *          엔진 서비스가 묶이지 않았으면(엔진 없는 테스트 매니저) 어디에도 쌓이지 않는 지점입니다(`EditorProfileScope::registerScope` 와 같은 계약).
+         *          엔진 서비스가 묶이지 않았으면(엔진 없는 테스트 매니저) 어디에도 쌓이지 않는 지점입니다(`ScopedEditorProfile::registerScope` 와 같은 계약).
          *          무엇의 구간인지는 그룹 @p pGroup 으로 밝힌다(nullptr 이면 그룹 없음). 읽는 쪽은 이름 앞머리를 보지 않는다.
          */
         static ProfileScopeID registerEngineNamedScope( const utf8* pPrefix, const utf8* pName, const ProfileStatGroup* pGroup, const utf8* pFunction, SourceLocation location = SourceLocation::current() );
@@ -188,7 +188,7 @@ namespace sw
         /** @brief 스레드 미니 타임라인입니다(에디터 프로파일러 패널의 Timeline 탭). 계측이 켜져 있고 타임라인이 기록 중일 때만 사건이 쌓입니다. */
         ProfilerTimeline&       getTimeline() { return _timeline; }
         const ProfilerTimeline& getTimeline() const { return _timeline; }
-        /** @brief 트레이스 저장의 세션 상태입니다(긴 캡처 · 느린 틱 캡처 — `ProfilerTraceExport` 만 쓴다). */
+        /** @brief 트레이스 저장의 세션 상태입니다(긴 캡처 · 느린 틱 캡처 — `ProfilerTraceFile` 만 쓴다). */
         ProfilerTraceSession&       getTraceSession() { return _traceSession; }
         const ProfilerTraceSession& getTraceSession() const { return _traceSession; }
         /** @brief 켜고 끄는 콘솔 명령의 켜기 요청입니다(자동화 단계 사이에 놓인다). */
@@ -229,7 +229,7 @@ namespace sw
 
     private:
         /** @brief 구간 하나의 누적치입니다. */
-        struct Scope
+        struct ScopedProfile
         {
             /**
              * @brief 구간 이름입니다. 등록한 쪽이 넘긴 이름의 intern 사본을 가리킵니다.
@@ -269,26 +269,26 @@ namespace sw
         friend class FrameProfilerEnableRequest; // 요청 수는 쥔 칸만 바꾼다. 한쪽이 두 번 놓아 남의 요청을 지우지 못하게 한다
 
         /** @brief 카운터 구간의 프레임 합을 외부 출력 그래프 한 점으로 냅니다(`endFrame`, 게임 스레드). */
-        static void plotCounter( IProfilerBackend& backend, Scope& scope, uint64 value );
+        static void plotCounter( IProfilerBackend& backend, ScopedProfile& scope, uint64 value );
 
         /** @brief 슬롯의 구간입니다. 범위 밖이거나 그 쪽이 아직 올라오지 않았으면 nullptr 입니다(슬롯을 잡은 스레드가 쪽을 올리기 전의 짧은 틈). */
-        Scope* findScope( uint32 slot ) const;
+        ScopedProfile* findScope( uint32 slot ) const;
         /** @brief 슬롯의 구간입니다. 쪽이 없으면 올립니다. 슬롯을 잡은 스레드만 부릅니다(`slot < kMaxScope`). */
-        Scope& requireScope( uint32 slot );
+        ScopedProfile& requireScope( uint32 slot );
 
     private:
         /**
          * @brief 구간 표입니다(쪽 하나가 청크 하나). 쪽은 한 번 올라오면 프로세스 끝까지 그대로라 읽는 쪽은 잠금 없이 읽고, 같은 쪽의 슬롯을 여러 스레드가 동시에 올려도 하나만 선다.
          *        쪽을 힙에 두는 까닭은 스택(테스트의 지역 프로파일러)에 못 놓아서다. `findScope` 가 const 이면서 구간을 비const 로 내주므로 mutable 이다.
          */
-        mutable PagedArray<Scope, PagedArrayIndexed<kScopePageSize, kMaxScopePage>> _scopeTable;
-        ProfilerTimeline                                                            _timeline;
-        ProfilerTraceSession                                                        _traceSession; ///< 트레이스 저장의 긴 캡처 · 느린 틱 캡처 상태
-        ProfilerCommandRequests                                                     _commandRequests{ *this };
-        atomic<uint32>                                                              _scopeCount{ 0 };
-        atomic<uint64>                                                              _frameCount{ 0 };
-        ToolState<bool>                                                             _bEnabled{ *this, false }; ///< 프로세스 내내 켜 둠(`enableForProcess` 의 시작 값만 쓴다)
-        atomic<uint32>                                                              _enableRequestCount{ 0 };  ///< 켜 둘 요청 수(`FrameProfilerEnableRequest`). 자동화 단계 되돌리기가 지우지 않는다(쥔 쪽이 놓는다)
+        mutable PagedArray<ScopedProfile, PagedArrayIndexed<kScopePageSize, kMaxScopePage>> _scopeTable;
+        ProfilerTimeline                                                                    _timeline;
+        ProfilerTraceSession                                                                _traceSession; ///< 트레이스 저장의 긴 캡처 · 느린 틱 캡처 상태
+        ProfilerCommandRequests                                                             _commandRequests{ *this };
+        atomic<uint32>                                                                      _scopeCount{ 0 };
+        atomic<uint64>                                                                      _frameCount{ 0 };
+        ToolState<bool>                                                                     _bEnabled{ *this, false }; ///< 프로세스 내내 켜 둠(`enableForProcess` 의 시작 값만 쓴다)
+        atomic<uint32>                                                                      _enableRequestCount{ 0 };  ///< 켜 둘 요청 수(`FrameProfilerEnableRequest`). 자동화 단계 되돌리기가 지우지 않는다(쥔 쪽이 놓는다)
 
         SW_SUBSYSTEM_SLOT( FrameProfilerSubsystem, Required, GameVisible );
     };
@@ -327,7 +327,7 @@ namespace sw
  */
 #define SW_PROFILE_COMPILED SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
 
-// 엔진 · 에디터 구간 매크로가 함께 펼치는 몸통이다. 지점을 등록하는 함수만 다르다(에디터 모듈은 엔진 내부 서비스 테이블을 못 부른다, `EditorProfileScope.h`).
+// 엔진 · 에디터 구간 매크로가 함께 펼치는 몸통이다. 지점을 등록하는 함수만 다르다(에디터 모듈은 엔진 내부 서비스 테이블을 못 부른다, `ScopedEditorProfile.h`).
 #define SW_PROFILE_SCOPE_INTERNAL( registerSite, name )                                                       \
     static const ::sw::ProfileScopeID SW_CONCAT( swProfileSlot_, __LINE__ ) = registerSite( name, __func__ ); \
     ::sw::ScopedFrameProfile          SW_CONCAT( swProfileScope_, __LINE__ )                                  \

@@ -2,8 +2,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="Camera">
+	<gameObjects>
+		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="20,3,-20"
@@ -20,8 +20,8 @@
 					                 _bOrthographic="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Director">
+		</node>
+		<node id="2" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
 					<ActionPlatformerGameModeComponent _localID="4169608954724604248" _componentName="ActionPlatformerGameModeComponent"
@@ -43,7 +43,7 @@
 							<item>15</item>
 						</_listCheckpointX>
 					</ActionPlatformerGameModeComponent>
-					<ActionPlatformerAvatarComponent _localID="6094217358812046127" _componentName="ActionPlatformerAvatarComponent"
+					<ActionPlatformerViewComponent _localID="6094217358812046127" _componentName="ActionPlatformerViewComponent"
 					                                 _bActive="true"
 					                                 _moveAction="Move"
 					                                 _jumpAction="KitDemo.Jump"
@@ -55,8 +55,8 @@
 					                                 _goalColor="0.3,1,0.4,1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Sun">
+		</node>
+		<node id="3" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
@@ -75,6 +75,6 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

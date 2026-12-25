@@ -22,10 +22,10 @@ namespace sw
 {
     namespace
     {
-        /** @brief RHI 검증 기능의 붙이기와 개발 명령입니다. 상태는 두지 않는다 — 붙인 것은 묶음(`DevFeatureLease`)이 쥔다. */
+        /** @brief RHI 검증 기능의 붙이기와 개발 명령입니다. 상태는 두지 않는다 — 붙인 것은 묶음(`DevFeatureCleanupList`)이 쥔다. */
         struct RHIValidationDevFeature
         {
-            static bool attach( DevFeatureLease& lease )
+            static bool attach( DevFeatureCleanupList& cleanupList )
             {
                 RHI* const pRHI = findCurrentRHI();
                 if ( pRHI == nullptr )
@@ -33,11 +33,11 @@ namespace sw
                     SW_LOG_INFO_ID( "RHIValidationDevFeature.NoRHI", "RHI validation dev feature: no RHI (headless run), nothing to validate" );
                     return true;
                 }
-                lease.hold( pRHI->getBindlessIndexValidatorSlot().add( SW_DELEGATE_LAMBDA( DecoratorSlot<IBindlessIndexValidator>::MakeDelegate, []( IBindlessIndexValidator& inner )
+                cleanupList.addCleanup( pRHI->getBindlessIndexValidatorSlot().add( SW_DELEGATE_LAMBDA( DecoratorChain<IBindlessIndexValidator>::FactoryDelegate, []( IBindlessIndexValidator& inner )
                 { return unique_ptr<IBindlessIndexValidator>{ make_unique<BindlessIndexValidationLayer>( inner ) }; } ) ) );
                 // 묶음은 거꾸로 푼다: 이 비우기가 위 구독보다 먼저 돌아 기록 워커가 사슬을 다 읽은 뒤 칸이 허문다.
                 // RHI 는 풀 때 다시 찾는다 — 붙인 뒤 백엔드를 바꾸면 장치가 바뀐다.
-                lease.addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, []()
+                cleanupList.addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, []()
                 {
                     RHI* const pCurrentRHI = findCurrentRHI();
                     if ( pCurrentRHI != nullptr && pCurrentRHI->hasDevice() )
@@ -53,7 +53,7 @@ namespace sw
                 RHI* const                               pRHI      = findCurrentRHI();
                 if ( pRegistry == nullptr || pRHI == nullptr )
                     return DevCommandFailure::make( "no dev feature registry or RHI" );
-                return DevCommandReply::okFormat( "bindless validator layers %#, held tokens %#", pRHI->getBindlessIndexValidatorSlot().getBuiltCount(), pRegistry->getHeldTokenCount() );
+                return DevCommandReply::okFormat( "bindless validator layers %#, held tokens %#", pRHI->getBindlessIndexValidatorSlot().getBuiltCount(), pRegistry->getCleanupCount() );
             }
 
         private:

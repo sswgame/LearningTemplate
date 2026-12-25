@@ -3,7 +3,7 @@
 #include "Core/File/FileUtil.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/DiskIOForbiddenScope.h"
+#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileSession.h"
 #include "Core/File/FileWritePolicy.h"
@@ -240,10 +240,10 @@ namespace sw
                 return result;
             }
 
-            /** @brief 디스크 IO 를 금지한 구간(`DiskIOForbiddenScope` — 렌더 스레드의 패킷 실행)에서 파일 @p path 를 만지면 단언합니다. */
+            /** @brief 디스크 IO 를 금지한 구간(`ScopedDisallowDiskIO` — 렌더 스레드의 패킷 실행)에서 파일 @p path 를 만지면 단언합니다. */
             static void requireDiskIOAllowed( [[maybe_unused]] string_view path )
             {
-                SW_LOG_ASSERT( DiskIOForbiddenScope::isActive() == false, "Disk IO inside a section that forbids it (render thread packet): %#", path );
+                SW_LOG_ASSERT( ScopedDisallowDiskIO::isActive() == false, "Disk IO inside a section that forbids it (render thread packet): %#", path );
             }
 
             /** @brief `writeAtomically` 의 본체입니다 — 실패를 로그 없이 결과로 돌려준다(게이트 거절은 `FileWritePolicy::validateWriteAllowed` 가 남긴다). 설명은 `writeAtomically`. */
@@ -500,11 +500,11 @@ namespace sw
             /** @brief 재귀 순회가 폴더마다 쓰는 상태입니다. */
             struct WalkContext
             {
-                string             _folder; ///< `/` 구분, 끝에 구분자 없음
-                ScanDepth          _depth{ ScanDepth::TopOnly };
-                FolderEntryVisitFn _visit{ nullptr };
-                void*              _pContext{ nullptr };
-                bool               _bStopped{ SW_FALSE }; ///< 콜백이 멈췄다
+                string                   _folder; ///< `/` 구분, 끝에 구분자 없음
+                ScanDepth                _depth{ ScanDepth::TopOnly };
+                FolderEntryVisitFunction _visit{ nullptr };
+                void*                    _pContext{ nullptr };
+                bool                     _bStopped{ SW_FALSE }; ///< 콜백이 멈췄다
             };
 
             /** @brief 폴더 바로 아래 항목 하나입니다(`walkSorted` 는 이름 순으로 줄 세우고, `removeTree` 는 지울 것을 모은다). */
@@ -650,7 +650,7 @@ namespace sw
 
     expected<void> FileUtil::writeFile( const AbsolutePath& fileName, const uint8* pData, const uint64 size, const FileWriteParams params )
     {
-        if ( params.getPlacement() == FileWritePlacement::Append )
+        if ( params.getPlacement() == FileWriteMode::Append )
         {
             const bool bMissingData = pData == nullptr && size != 0;
             if ( size > static_cast<uint64>( std::numeric_limits<size_t>::max() ) || bMissingData )
@@ -662,7 +662,7 @@ namespace sw
 
     expected<void> FileUtil::writeFile( const AbsolutePath& fileName, const string_view text, const FileWriteParams params )
     {
-        if ( params.getPlacement() == FileWritePlacement::Append )
+        if ( params.getPlacement() == FileWriteMode::Append )
             return FileUtilInternal::appendBytes( fileName, text.data(), text.size(), params.getSync() );
         return FileUtilInternal::toWriteResult( FileUtilInternal::writeAtomically( fileName, text.data(), text.size(), params.getSync(), params.getAccess(), params.getFailureLog() ),
                                                 "writeFile", fileName.str() );
@@ -1231,7 +1231,7 @@ namespace sw
         return toDiskPath( PathText::trimTrailingSlashes( temp ) ); // OS 가 준 끝 구분자는 여기서 한 규칙으로 뗀다(드라이브 루트는 남긴다)
     }
 
-    bool FileUtil::forEachFolderEntry( const DiskPath& folder, const ScanDepth depth, const FolderEntryVisitFn visit, void* pContext )
+    bool FileUtil::forEachFolderEntry( const DiskPath& folder, const ScanDepth depth, const FolderEntryVisitFunction visit, void* pContext )
     {
         if ( visit == nullptr || folder.empty() )
             return false;

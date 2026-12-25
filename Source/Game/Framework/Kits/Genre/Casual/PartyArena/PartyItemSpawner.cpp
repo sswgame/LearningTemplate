@@ -47,7 +47,7 @@ namespace sw
 
     bool PartyItemSpawner::loadSpawn( const XMLNode& node, ValidationContext& context )
     {
-        auto [spawn, bSpawnRead] = XMLFields::readProperties<WeightedItemRowDef>( node, context );
+        auto [spawn, bSpawnRead] = XMLFields::readProperties<WeightedItemParams>( node, context );
         if ( bSpawnRead == false )
             return false; // 오류는 readProperties 가 남겼고, 그 줄만 빠진다
         if ( hasItem( spawn._itemID.key() ) )
@@ -58,10 +58,10 @@ namespace sw
         SpawnEntryDef entry;
         entry._id     = spawn._itemID.key();
         entry._weight = spawn._weight;
-        return GameDataXML::isAdded( _table.addEntry( entry ), context );
+        return GameDataXML::validateAdded( _table.addEntry( entry ), context );
     }
 
-    SW_ITEM_FRAGMENT( PartyItem, PartyItemFragment );
+    SW_GAME_ITEM_FRAGMENT( PartyItem, PartyItemFragment );
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<PartyItemSpawner>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
     SW_MODULE_SHARED_ASSET_CACHE( PartyItemSpawner, PartyItemSpawner, SW_KIT_API, PartyItemSpawner::kAssetType.withLoader( AssetTypeLoader::of<PartyItemSpawner>( MemoryTag::Game ) ) );

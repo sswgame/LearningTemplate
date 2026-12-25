@@ -50,8 +50,8 @@ namespace sw
         uint16          _count{ 0 };
     };
 
-    /** @brief 저장본이 없는 청크의 블록을 채우는 생성 훅입니다. @p outBlocks 는 `kVoxelChunkVolume` 칸 공기로 받아 채웁니다. 같은 입력이면 같은 블록이어야 합니다. */
-    SW_DECLARE_DELEGATE( void, VoxelChunkGenerator, const VoxelWorld& world, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks );
+    /** @brief 저장본이 없는 청크의 블록을 채우는 생성 훅입니다. @p outListBlock 는 `kVoxelChunkVolume` 칸 공기로 받아 채웁니다. 같은 입력이면 같은 블록이어야 합니다. */
+    SW_DECLARE_DELEGATE( void, VoxelChunkGenerator, const VoxelWorld& world, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock );
 
     /**
      * @class VoxelWorld
@@ -197,8 +197,8 @@ namespace sw
         void insertChunk( uint64 key, VoxelChunk chunk );
         void eraseChunk( uint64 key );
         void clearChunks();
-        /** @brief 생성 훅으로 @p outBlocks 를 채웁니다. 훅이 없으면 오류를 남기고 공기로 둔 채 false 입니다. */
-        [[nodiscard]] bool fillGeneratedBlocks( int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks ) const;
+        /** @brief 생성 훅으로 @p outListBlock 를 채웁니다. 훅이 없으면 오류를 남기고 공기로 둔 채 false 입니다. */
+        [[nodiscard]] bool fillGeneratedBlocks( int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock ) const;
 
     private:
         unordered_map<uint64, VoxelChunk>            _mapChunk;       ///< 올라온 청크 — 키는 `makeChunkKey`

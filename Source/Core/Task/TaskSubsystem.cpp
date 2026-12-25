@@ -3,8 +3,8 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/DiskIOForbiddenScope.h"
 #include "Core/Concurrency/Futex.h"
+#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/IDAllocator.h"
@@ -31,8 +31,8 @@ namespace sw
         {
             int32                                     _helperScratchSlot = constant::invalid_index::kInt32; ///< 워커가 아닌 스레드가 받은 도우미 스크래치 번호(0..). 아직 없으면 -1
             uint32                                    _helperSlotOwnerID = 0;                               ///< 위 번호를 준 매니저의 `_instanceID`. 매니저를 다시 만들면 옛 번호를 쓰지 않는다
-            uint32                                    _parallelBodyDepth = 0;                               ///< 이 스레드에서 지금 실행 중인 병렬 본문(`ParallelTaskScope`)의 겹침 깊이. 0 이면 병렬 본문 밖
-            uint32                                    _helpDepth         = 0;                               ///< 이 스레드가 기다리며 돕고 있는 항목의 겹침 깊이(`HelpDepthScope`). 0 이면 돕는 중이 아님
+            uint32                                    _parallelBodyDepth = 0;                               ///< 이 스레드에서 지금 실행 중인 병렬 본문(`ScopedParallelTask`)의 겹침 깊이. 0 이면 병렬 본문 밖
+            uint32                                    _helpDepth         = 0;                               ///< 이 스레드가 기다리며 돕고 있는 항목의 겹침 깊이(`ScopedHelpDepth`). 0 이면 돕는 중이 아님
             Priority                                  _runningPriority   = Priority::Normal;                ///< 지금 실행 중인 태스크 · 병렬 본문의 우선순위. 그 안의 `parallelFor` 티켓이 물려받는다
             shared_ptr<TaskSubsystem::HelperSlotPool> _pHelperSlotPool;                                     ///< 위 번호를 준 장부. 스레드가 끝날 때 여기로 돌려준다
 
@@ -123,13 +123,13 @@ namespace sw
          *          ② 중첩 `parallelFor` 이 한도(`kMaxParallelBodyDepth`)를 넘으면 Debug 에서 단언한다 — 본문이 다시 병렬 for 를 부르고, 합류를 기다리며 돕는 스레드가
          *          다른 그룹의 본문을 그 위에 쌓으므로 워커 스택 깊이가 호출 모양에 묶인다.
          */
-        struct ParallelTaskScope
+        struct ScopedParallelTask
         {
 
             TaskNode* _pPreviousRunningTask;
             Priority  _previousPriority;
             /** @param priority 본문의 우선순위(그룹의 줄) — 본문 안의 `parallelFor` 이 물려받는다. */
-            explicit ParallelTaskScope( Priority priority )
+            explicit ScopedParallelTask( Priority priority )
                 : _pPreviousRunningTask{ t_pCurrentRunningTask }
                 , _previousPriority{ t_threadState._runningPriority }
             {
@@ -139,14 +139,14 @@ namespace sw
                 SW_LOG_ASSERT( t_threadState._parallelBodyDepth <= kMaxParallelBodyDepth,
                                "Nested parallel bodies exceed %# - worker stack depth is unbounded (parallelFor inside parallelFor ...)", kMaxParallelBodyDepth );
             }
-            ~ParallelTaskScope()
+            ~ScopedParallelTask()
             {
                 --t_threadState._parallelBodyDepth;
                 t_threadState._runningPriority = _previousPriority;
                 t_pCurrentRunningTask          = _pPreviousRunningTask;
             }
-            ParallelTaskScope( const ParallelTaskScope& )            = delete;
-            ParallelTaskScope& operator=( const ParallelTaskScope& ) = delete;
+            ScopedParallelTask( const ScopedParallelTask& )            = delete;
+            ScopedParallelTask& operator=( const ScopedParallelTask& ) = delete;
         };
 
         /**
@@ -154,17 +154,17 @@ namespace sw
          * @details 돕는 곳(`tryHelpAndExecute` · `parkOnJoin` · `runHighQueueBetweenChunks` · `dispatchMainThreadTasks`)은 모두 이 스코프 안에서 실행하고,
          *          큐의 항목은 `canHelpQueuedItem` 이 참일 때만 꺼낸다. 상한을 넘는 길은 메인 전용 작업뿐이고, 넘으면 모든 구성에서 단언한다.
          */
-        struct HelpDepthScope
+        struct ScopedHelpDepth
         {
-            HelpDepthScope()
+            ScopedHelpDepth()
             {
                 ++t_threadState._helpDepth;
                 SW_LOG_ASSERT( t_threadState._helpDepth <= TaskSubsystem::kMaxHelpDepth,
                                "Nested wait helping exceeds %# - main-thread tasks keep waiting inside each other (stack depth is unbounded)", TaskSubsystem::kMaxHelpDepth );
             }
-            ~HelpDepthScope() { --t_threadState._helpDepth; }
-            HelpDepthScope( const HelpDepthScope& )            = delete;
-            HelpDepthScope& operator=( const HelpDepthScope& ) = delete;
+            ~ScopedHelpDepth() { --t_threadState._helpDepth; }
+            ScopedHelpDepth( const ScopedHelpDepth& )            = delete;
+            ScopedHelpDepth& operator=( const ScopedHelpDepth& ) = delete;
 
             /** @brief 큐의 항목을 하나 더 도와도 되면 true 입니다. 거짓이면 돕지 않고 기다리기만 한다. */
             [[nodiscard]] static bool canHelpQueuedItem() { return t_threadState._helpDepth < TaskSubsystem::kMaxHelpDepth; }
@@ -747,7 +747,7 @@ namespace sw
         const bool   bRunSerially = _bInitialized == false || workerCount == 0 || count < serialThreshold;
         if ( bRunSerially )
         {
-            const ParallelTaskScope bodyScope{ t_threadState._runningPriority };
+            const ScopedParallelTask bodyScope{ t_threadState._runningPriority };
             body( 0, count );
             return;
         }
@@ -759,7 +759,7 @@ namespace sw
     {
         if ( _bInitialized == false || getWorkerCount() == 0 )
         {
-            const ParallelTaskScope bodyScope{ t_threadState._runningPriority };
+            const ScopedParallelTask bodyScope{ t_threadState._runningPriority };
             body( 0, count );
             return;
         }
@@ -772,7 +772,7 @@ namespace sw
 
         uint32 done = 0;
         {
-            const ParallelTaskScope    bodyScope{ t_threadState._runningPriority };
+            const ScopedParallelTask   bodyScope{ t_threadState._runningPriority };
             const MonotonicNanoseconds start = clock.now();
             uint32                     chunk = 1;
             while ( true )
@@ -807,7 +807,7 @@ namespace sw
         const uint32        ticketCount = limitTicketCount( priority, split._ticketCount );
         if ( ticketCount == 0 )
         {
-            const ParallelTaskScope bodyScope{ priority };
+            const ScopedParallelTask bodyScope{ priority };
             body( start, end );
             return;
         }
@@ -875,12 +875,12 @@ namespace sw
     void TaskSubsystem::runHighQueueBetweenChunks()
     {
         // 빈 큐의 size 는 위치 두 개를 읽는 것이라 청크마다 확인해도 비용이 거의 없다.
-        if ( _globalHighQueue.empty() || HelpDepthScope::canHelpQueuedItem() == false )
+        if ( _globalHighQueue.empty() || ScopedHelpDepth::canHelpQueuedItem() == false )
             return;
         uintptr_t item{ 0 };
         while ( _globalHighQueue.dequeue( item ) )
         {
-            const HelpDepthScope helpScope;
+            const ScopedHelpDepth helpScope;
             executeItem( item, 0 );
         }
     }
@@ -931,9 +931,9 @@ namespace sw
         if ( pGroup->_nextChunkStart.load( std::memory_order_relaxed ) >= end )
             return;
 
-        const ParallelTaskScope bodyScope{ pGroup->_priority };
-        const ScopedMemoryTag   groupMemoryTag{ pGroup->_memoryTag };
-        uint32                  finishedCount = 0;
+        const ScopedParallelTask bodyScope{ pGroup->_priority };
+        const ScopedMemoryTag    groupMemoryTag{ pGroup->_memoryTag };
+        uint32                   finishedCount = 0;
         for ( ;; )
         {
             const uint64 reservedStart = pGroup->_nextChunkStart.fetch_add( chunkSize, std::memory_order_relaxed );
@@ -979,7 +979,7 @@ namespace sw
             resolveDependency( pParent, true );
             pParent->release();
         }
-        const uint32 waiterPlusOne = JoinCounter::waiterSlotPlusOne( joinBefore );
+        const uint32 waiterPlusOne = JoinCounter::getWaiterSlotPlusOne( joinBefore );
         if ( waiterPlusOne != 0 )
             unparkSlot( waiterPlusOne - 1 );
     }
@@ -1021,7 +1021,7 @@ namespace sw
 
     void TaskSubsystem::runGroupTicket( ParallelGroup* pGroup )
     {
-        const DiskIOAllowedScope allowDiskIO; // 남의 그룹을 돕는다 — 그 IO 는 이 스레드의 것이 아니다(`executeTask` 와 같다)
+        const ScopedAllowDiskIO allowDiskIO; // 남의 그룹을 돕는다 — 그 IO 는 이 스레드의 것이 아니다(`executeTask` 와 같다)
         runGroupChunks( pGroup );
         releaseGroupReference( pGroup );
     }
@@ -1052,15 +1052,15 @@ namespace sw
     }
 #endif
 
-    TaskStageHandle TaskSubsystem::createStage( string_view debugName )
+    TaskGroupHandle TaskSubsystem::createTaskGroup( string_view debugName )
     {
         // 풀에서 가져온다. 프레임마다 레벨 수만큼 만드는 곳이라 힙을 쓰면 그 수만큼 할당과 해제가 반복된다(churn).
-        StageNode* pStage = _nodePool->allocateStage();
+        TaskGroup* pStage = _nodePool->allocateStage();
         pStage->_name.assign( debugName );
-        return TaskStageHandle{ pStage };
+        return TaskGroupHandle{ pStage };
     }
 
-    void TaskSubsystem::waitStage( const TaskStageHandle& stage )
+    void TaskSubsystem::waitTaskGroup( const TaskGroupHandle& stage )
     {
         if ( stage._pNode == nullptr )
             return;
@@ -1072,41 +1072,41 @@ namespace sw
         TaskProfileHook::endZone( zone );
     }
 
-    void TaskSubsystem::waitStage( const TaskStageHandle& stage, const string_view owner )
+    void TaskSubsystem::waitTaskGroup( const TaskGroupHandle& stage, const string_view owner )
     {
         waitStageReporting( stage, owner, true );
     }
 
-    void TaskSubsystem::joinStage( const TaskStageHandle& stage, const string_view owner )
+    void TaskSubsystem::joinTaskGroup( const TaskGroupHandle& stage, const string_view owner )
     {
         waitStageReporting( stage, owner, false );
     }
 
-    void TaskSubsystem::waitStageReporting( const TaskStageHandle& stage, const string_view owner, const bool bHelpLowQueue )
+    void TaskSubsystem::waitStageReporting( const TaskGroupHandle& stage, const string_view owner, const bool bHelpLowQueue )
     {
         if ( stage._pNode == nullptr )
             return;
         // 대기자 칸(스테이지마다 하나)에 적지 않고 브로드캐스트로 잔다. 진단 간격마다 깨어야 하고, 같은 스테이지를 둘이 기다릴 수 있다. 스테이지 완료는 늘 브로드캐스트를 보낸다.
         const JoinCounter& join   = stage._pNode->_join;
-        StageNode* const   pStage = stage._pNode;
+        TaskGroup* const   pStage = stage._pNode;
         (void)waitWithProgressReport( owner, nullptr, bHelpLowQueue, [&join]()
         { return join.getPending(); }, [this, pStage]()
         { return _nodePool->describeFirstUnfinished( pStage ); } ); // 기한이 없으면 남은 수가 0 이 될 때만 돌아온다
     }
 
-    bool TaskSubsystem::isStageComplete( const TaskStageHandle& stage )
+    bool TaskSubsystem::isTaskGroupComplete( const TaskGroupHandle& stage )
     {
         return stage._pNode == nullptr || stage._pNode->_join.getPending() == 0;
     }
 
-    void TaskSubsystem::addToStage( TaskStageHandle& inoutStage, const TaskHandle& task, const string_view stageName )
+    void TaskSubsystem::addToTaskGroup( TaskGroupHandle& inoutStage, const TaskHandle& task, const string_view stageName )
     {
         if ( inoutStage.isValid() == false )
-            inoutStage = createStage( stageName );
+            inoutStage = createTaskGroup( stageName );
         inoutStage.addTask( task );
     }
 
-    uint32 TaskSubsystem::getStagePendingCount( const TaskStageHandle& stage )
+    uint32 TaskSubsystem::getTaskGroupPendingCount( const TaskGroupHandle& stage )
     {
         return stage._pNode == nullptr ? 0u : stage._pNode->_join.getPending();
     }
@@ -1223,7 +1223,7 @@ namespace sw
             {
                 _broadcastParkedWorkerCount.fetch_sub( 1, std::memory_order_seq_cst );
                 _completionBroadcast.cancelWait();
-                const HelpDepthScope helpScope; // 기다리며 돕기다(`parkOnJoin` 과 같은 깊이 셈 · 후속 이어 실행 없음)
+                const ScopedHelpDepth helpScope; // 기다리며 돕기다(`parkOnJoin` 과 같은 깊이 셈 · 후속 이어 실행 없음)
                 executeItem( item, 0 );
                 return;
             }
@@ -1285,7 +1285,7 @@ namespace sw
         // `workerLoop` 의 잠들기와 같다(워드 읽기 → 비트 올리기 → 큐 다시 보기). UE Tasks 의 기다리는 워커가 유휴 워커와 같은 대기 큐에 서는 자리.
         // 돕기 상한에 닿은 워커는 유휴 마스크에 오르지 않는다. 올라가면 큐에 넣는 쪽의 깨우기를 돕지 않을 이 스레드가 받아, 그 일을 돌릴 유휴 워커가 깨지 않는다.
         const int32  workerIndex = t_currentWorkerIndex;
-        const uint64 idleBit     = workerIndex >= 0 && HelpDepthScope::canHelpQueuedItem() ? static_cast<uint64>( 1 ) << static_cast<uint32>( workerIndex ) : 0;
+        const uint64 idleBit     = workerIndex >= 0 && ScopedHelpDepth::canHelpQueuedItem() ? static_cast<uint64>( 1 ) << static_cast<uint32>( workerIndex ) : 0;
         if ( idleBit != 0 )
         {
             _idleWorkerMask.fetch_or( idleBit, std::memory_order_seq_cst );
@@ -1294,7 +1294,7 @@ namespace sw
             if ( tryTakeItem( workerIndex, bHelpLowQueue, item ) )
             {
                 _idleWorkerMask.fetch_and( ~idleBit, std::memory_order_seq_cst );
-                const HelpDepthScope helpScope;
+                const ScopedHelpDepth helpScope;
                 executeItem( item, 0 );
                 return;
             }
@@ -1339,7 +1339,7 @@ namespace sw
             if ( pNode == nullptr )
                 continue;
             // 돕기 상한에서도 돌린다. 메인 전용 작업은 메인만 돌릴 수 있어, 미루면 그 작업을 기다리는 합류와 메인이 서로를 기다린다.
-            const HelpDepthScope helpScope;
+            const ScopedHelpDepth helpScope;
             executeTask( pNode, 0 );
         }
     }
@@ -1367,9 +1367,9 @@ namespace sw
                 t_pCurrentRunningTask           = pNode;
                 const Priority previousPriority = t_threadState._runningPriority;
                 t_threadState._runningPriority  = pNode->_priority; // 본문 안의 `parallelFor` 이 물려받는다
-                const ScopedMemoryTag    taskMemoryTag{ pNode->_memoryTag };
-                const DiskIOAllowedScope allowDiskIO; // 기다리다 돕는 스레드(렌더 스레드)의 금지는 그 스레드의 코드에만 걸린다
-                const TaskProfileZone    zone = TaskProfileHook::beginZone( pNode->_name.c_str(), TaskProfileZoneKind::Execute );
+                const ScopedMemoryTag   taskMemoryTag{ pNode->_memoryTag };
+                const ScopedAllowDiskIO allowDiskIO; // 기다리다 돕는 스레드(렌더 스레드)의 금지는 그 스레드의 코드에만 걸린다
+                const TaskProfileZone   zone = TaskProfileHook::beginZone( pNode->_name.c_str(), TaskProfileZoneKind::Execute );
 
                 BLOCK( "Execute Task Delegate" )
                 {
@@ -1396,7 +1396,7 @@ namespace sw
 
     void TaskSubsystem::completeTask( TaskNode* pNode, TaskNode** ppContinuation )
     {
-        // 활성 수는 스테이지 · 부모보다 먼저 내린다. 맨 끝(후속 트리거 뒤)에서 내리면 `waitStage` 가 스테이지 완료 통지를 받고
+        // 활성 수는 스테이지 · 부모보다 먼저 내린다. 맨 끝(후속 트리거 뒤)에서 내리면 `waitTaskGroup` 가 스테이지 완료 통지를 받고
         // 돌아온 순간에도 이 태스크는 아직 활성으로 세어져 있다. 그 직후 `clear()` 가 수를 0 으로 놓으면 뒤늦은 fetch_sub 가
         // 0xFFFFFFFF 로 돌아가 이후의 `waitAll` 이 영원히 기다린다(스케줄링에 따라 CTest 아래에서만 드러난다). 후속 태스크는 만들 때
         // 이미 세어져 있으므로 여기서 내려도 `waitAll` 이 일찍 돌아오지 않는다.
@@ -1417,7 +1417,7 @@ namespace sw
 
         BLOCK( "Update Stage" )
         {
-            StageNode* pStage   = pNode->_parentStage;
+            TaskGroup* pStage   = pNode->_parentStage;
             pNode->_parentStage = nullptr;
             if ( pStage != nullptr )
             {
@@ -1425,7 +1425,7 @@ namespace sw
                 if ( JoinCounter::isLastFinish( joinBefore, 1 ) )
                 {
                     // 마지막 태스크가 끝났다. 적혀 있던 대기자만 깨우고(두 번째 대기자는 브로드캐스트로), addTask 에서 잡은 자기 참조를 놓는다.
-                    const uint32 waiterPlusOne = JoinCounter::waiterSlotPlusOne( joinBefore );
+                    const uint32 waiterPlusOne = JoinCounter::getWaiterSlotPlusOne( joinBefore );
                     if ( waiterPlusOne != 0 )
                         unparkSlot( waiterPlusOne - 1 );
                     _completionBroadcast.notifyAll();
@@ -1531,9 +1531,9 @@ namespace sw
     bool TaskSubsystem::tryHelpAndExecute( const bool bHelpLowQueue )
     {
         uintptr_t item{ 0 };
-        if ( HelpDepthScope::canHelpQueuedItem() == false || tryTakeItem( t_currentWorkerIndex, bHelpLowQueue, item ) == false )
+        if ( ScopedHelpDepth::canHelpQueuedItem() == false || tryTakeItem( t_currentWorkerIndex, bHelpLowQueue, item ) == false )
             return false;
-        const HelpDepthScope helpScope;
+        const ScopedHelpDepth helpScope;
         executeItem( item, 0 );
         return true;
     }

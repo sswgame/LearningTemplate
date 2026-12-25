@@ -57,7 +57,7 @@ SW_TEST_CASE( PropertyGridViewModelTest, MissingTargetDoesNotBind )
     const sw::editor::EditorPropertyGridTarget gone = sw::editor::EditorPropertyGridTarget::makeSceneTarget( sw::editor::EditorPropertyGridScope::FocusedPreview, 0xFFFFFFFF0ull, 0 );
     SW_EXPECT_FALSE( model.beginTarget( gone ) );
     SW_EXPECT_TRUE( model.getInstance() == nullptr );
-    SW_EXPECT_TRUE( sw::editor::PropertyGridViewModel::findSceneObject( sw::editor::EditorPropertyGridScope::None, 1 ) == nullptr );
+    SW_EXPECT_TRUE( sw::editor::PropertyGridViewModel::findGameObject( sw::editor::EditorPropertyGridScope::None, 1 ) == nullptr );
 }
 
 namespace
@@ -353,7 +353,7 @@ SW_TEST_CASE( PropertyGridViewModelTest, HandleStateSelectsTheComboWarning )
     SW_EXPECT_TRUE( Choice::computeHandleState( manager, *pTagType, sw::ComponentHandle{} ) == State::Empty );
     SW_EXPECT_TRUE( Choice::computeHandleState( manager, *pTagType, handle ) == State::Valid );
     SW_EXPECT_TRUE( Choice::computeHandleState( manager, *sw::CameraComponent::StaticType(), handle ) == State::WrongType );
-    const sw::ComponentHandle gone = sw::ComponentHandle::makeOwned( handle.objectID(), handle.componentID() + 1000 );
+    const sw::ComponentHandle gone = sw::ComponentHandle::makeOwned( handle.objectID(), handle.getComponentID() + 1000 );
     SW_EXPECT_TRUE( Choice::computeHandleState( manager, *pTagType, gone ) == State::Missing );
 }
 

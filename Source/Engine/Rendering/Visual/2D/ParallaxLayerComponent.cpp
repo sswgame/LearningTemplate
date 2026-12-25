@@ -54,7 +54,7 @@ namespace sw
 
     void ParallaxLayerComponent::onTick( TickContext& context )
     {
-        // 씬의 게임 카메라를 고르는 규칙과 같다(`Scene::pickActiveGameCamera`).
+        // 씬의 게임 카메라를 고르는 규칙과 같다(`Scene::resolveActiveGameCamera`).
         const CameraComponent* pCamera = context.getManager().getCameraRegistry().selectCamera( CameraRole::Game );
         if ( pCamera == nullptr )
             return;

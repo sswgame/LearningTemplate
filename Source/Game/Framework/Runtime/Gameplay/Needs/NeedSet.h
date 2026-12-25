@@ -18,7 +18,7 @@ namespace sw
     class NeedCatalog;
     struct NeedActionDef;
     struct NeedDef;
-    struct NeedStageDef;
+    struct NeedLevelDef;
 
     /** @brief 환경 값 하나(추위 1 도, 어둠 1)입니다. */
     REFLECT()
@@ -91,7 +91,7 @@ namespace sw
          * @brief 수치 하나를 @p amount 만큼 바꿉니다. 음수는 여분부터 깎고 회복 지연을 다시 셉니다.
          * @return 값이 실제로 바뀐 양입니다(여분이 막은 몫은 빠진다). 없는 이름이면 0 입니다.
          */
-        float32 change( const NeedCatalog& catalog, const hashed_string& needID, float32 amount );
+        float32 addValue( const NeedCatalog& catalog, const hashed_string& needID, float32 amount );
         /**
          * @brief 행동 하나를 합니다. 양에는 @p scale 을 곱하고, 음식 나이 @p age 가 `spoilAfter` 를 넘으면 상한 쪽 행동을 합니다.
          * @return 표에 없는 행동이면 false 입니다.
@@ -115,7 +115,7 @@ namespace sw
         /** @brief 가장 낮은 비율입니다. 수치가 없으면 1 입니다. */
         float32 getLowestRatio( const NeedCatalog& catalog ) const;
         /** @brief 지금 값이 든 단계입니다(적은 순서의 첫 단계). 없으면 nullptr 입니다. */
-        const NeedStageDef* findStage( const NeedCatalog& catalog, const hashed_string& needID ) const;
+        const NeedLevelDef* findStage( const NeedCatalog& catalog, const hashed_string& needID ) const;
         /** @brief 켜진 단계들의 @p name 배율을 모두 곱합니다. 없으면 1 입니다. */
         float32 computeModifier( const NeedCatalog& catalog, const hashed_string& name ) const;
         /**

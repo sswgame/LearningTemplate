@@ -25,7 +25,7 @@ namespace sw
     unique_ptr<IUIAccessibilityBridge> UIAccessibilityBridgeFactory::createForWindow( UISubsystem& ui, GenericWindow& window )
     {
         // 등록된 브리지가 없는 구성(AT-SPI 를 짓지 않은 리눅스 · 전용 서버)은 스크린 리더 연결이 없다 — 계약상의 nullptr 이다.
-        const UIAccessibilityBridgeRegistrar* pRegistrar = UIAccessibilityBridgeFactoryInternal::getRegistrarChain().getSingle( "UI accessibility bridges" );
+        const UIAccessibilityBridgeRegistrar* pRegistrar = UIAccessibilityBridgeFactoryInternal::getRegistrarChain().findSingle( "UI accessibility bridges" );
         if ( pRegistrar == nullptr )
             return nullptr;
         return pRegistrar->_pCreate( ui, window );

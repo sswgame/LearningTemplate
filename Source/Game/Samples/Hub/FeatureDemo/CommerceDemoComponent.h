@@ -1,6 +1,6 @@
 /**
  * @file CommerceDemoComponent.h
- * @brief 상점 · 은행 · 창고 · 택배 · 배달 의뢰 · 노점 · 거래소 시연 컴포넌트입니다. 화면은 클라이언트의 `CommerceCounterComponent` 가 이 창구 줄을 보입니다.
+ * @brief 상점 · 은행 · 창고 · 택배 · 배달 의뢰 · 노점 · 거래소 시연 컴포넌트입니다. 화면은 클라이언트의 `CommerceKioskComponent` 가 이 창구 줄을 보입니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -19,8 +19,8 @@
 #include "Game/Framework/Runtime/Character/Control/ICommandable.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/AuctionHouse.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/BankAccount.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/DeliveryBoard.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ParcelTracker.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/PlayerStall.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShoppingBasket.h"
@@ -36,7 +36,7 @@ namespace sw
     class ItemCatalog;
 
     /** @brief 창구 화면의 한 줄입니다. */
-    struct CommerceCounterRow
+    struct CommerceKioskRow
     {
         string _label{};
         bool   _bEnabled{ false };
@@ -156,11 +156,11 @@ namespace sw
 
         /**
          * @brief 창구 종류(`Shop` 진열 비교 · 장바구니, `Storage` 은행 · 창고, `Post` 소포 · 화물, `Auction` 거래소, `Guild` NPC 길드, `Boxes` 확률 상자)와
-         *        창구가 선 곳 @p place 를 정하고 줄을 만듭니다. 소포 받기 · 의뢰 넘기기는 그곳에서 이뤄집니다. 화면은 `CommerceCounterComponent`(클라이언트)가 엽니다.
+         *        창구가 선 곳 @p place 를 정하고 줄을 만듭니다. 소포 받기 · 의뢰 넘기기는 그곳에서 이뤄집니다. 화면은 `CommerceKioskComponent`(클라이언트)가 엽니다.
          */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool selectCounter( const hashed_string& kind, const hashed_string& place );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool selectKiosk( const hashed_string& kind, const hashed_string& place );
         /** @brief 창구의 줄을 다시 만듭니다. 머리 줄은 누를 수 없습니다. */
-        void buildCounter( vector<CommerceCounterRow>& outListRow );
+        void collectKioskRows( vector<CommerceKioskRow>& outListRow );
         /** @brief 지금 창구의 @p row 번째 줄을 누릅니다(화면의 줄 단추와 같은 길). 머리 줄이면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool pickRow( int32 row );
 
@@ -220,12 +220,12 @@ namespace sw
         void run( const CommerceCommand& command, const AcceptedGameCommand& accepted );
         /** @brief 가방이 필요한 명령입니다. 캐릭터 가방이 없으면 `NoCharacter` 를 남깁니다. */
         void runWithBag( const CommerceCommand& command, Inventory& bag );
-        void buildShopCounter( const Inventory& bag, const CharacterEquipmentComponent& character );
-        void buildStorageCounter( const Inventory& bag );
-        void buildPostCounter( const Inventory& bag );
-        void buildAuctionCounter( const Inventory& bag );
-        void buildGuildCounter();
-        void buildBoxCounter();
+        void collectShopKioskRows( const Inventory& bag, const CharacterEquipmentComponent& character );
+        void collectStorageKioskRows( const Inventory& bag );
+        void collectPostKioskRows( const Inventory& bag );
+        void collectAuctionKioskRows( const Inventory& bag );
+        void collectGuildKioskRows();
+        void collectBoxKioskRows();
         /** @brief 게임 날짜 하루를 넘깁니다(시계의 날 넘김과 개발 명령 `advanceDay` 가 함께 씁니다). */
         void runDayAdvance();
         /** @brief 상자를 굴려 가방에 넣습니다. 거절하면 돈 · 횟수가 그대로라 같은 상자를 다시 굴려 고를 수 없습니다. */
@@ -253,7 +253,7 @@ namespace sw
         [[nodiscard]] PlayerStall   makeStall() const;
         [[nodiscard]] AuctionHouse  makeAuction() const;
         [[nodiscard]] BankAccount   makeBank() const;
-        [[nodiscard]] DeliveryBoard makeBoard() const;
+        [[nodiscard]] ParcelTracker makeBoard() const;
         [[nodiscard]] NPCGuild      makeGuild() const;
 
     private:
@@ -367,7 +367,7 @@ namespace sw
         PROPERTY( CustomState )
         optional<StorageVault> _vault;
         PROPERTY( CustomState )
-        optional<DeliveryBoard> _board;
+        optional<ParcelTracker> _board;
         PROPERTY( CustomState )
         optional<PlayerStall> _stall;
         PROPERTY( CustomState )
@@ -387,7 +387,7 @@ namespace sw
         PROPERTY( Transient )
         hashed_string _lastResult;
         PROPERTY( Transient )
-        vector<CommerceCounterRow> _listCounterRow; ///< 마지막에 만든 창구 줄
+        vector<CommerceKioskRow> _listCounterRow; ///< 마지막에 만든 창구 줄
         PROPERTY( Transient )
         vector<CommerceCommand> _listCounterCommand; ///< 줄마다의 명령(머리 줄의 것은 쓰지 않는다)
         PROPERTY( Transient )

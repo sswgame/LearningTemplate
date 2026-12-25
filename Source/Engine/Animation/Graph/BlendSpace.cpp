@@ -122,7 +122,7 @@ namespace sw
              * @brief 들로네가 될 때까지 변을 뒤집습니다(로슨). 맞닿은 두 삼각형에서 한쪽 맞은편 꼭짓점이 다른 쪽 외접원 안에 확실히 있으면 대각선을 바꾼다.
              * @details 판정이 정확한 정수라 원 위의 네 점(격자)에서 뒤집기를 되풀이하지 않고 끝난다.
              */
-            static void makeDelaunay( const vector<GridPoint>& listPoint, vector<GridTriangle>& inoutListTriangle )
+            static void flipToDelaunay( const vector<GridPoint>& listPoint, vector<GridTriangle>& inoutListTriangle )
             {
                 bool bFlipped = true;
                 while ( bFlipped )
@@ -190,7 +190,7 @@ namespace sw
                 {
                     addOutsidePoint( listUnique, pointIndex, listTriangle );
                 }
-                makeDelaunay( listUnique, listTriangle );
+                flipToDelaunay( listUnique, listTriangle );
                 for ( const GridTriangle& triangle : listTriangle )
                 {
                     outListTriangle.push_back( BlendSpaceTriangle{ listUnique[triangle._a]._sample, listUnique[triangle._b]._sample, listUnique[triangle._c]._sample } );

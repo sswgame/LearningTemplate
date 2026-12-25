@@ -93,7 +93,7 @@ namespace sw
         crewHealthMachine._maxHealth = catalog.getCrewHealth();
         for ( ScavengerCrewMember& member : expedition._listCrew )
         {
-            if ( member._healthMachine.initialize( crewHealthMachine ) == false )
+            if ( member._healthStateMachine.initialize( crewHealthMachine ) == false )
                 return nullopt;
         }
         wallet.setBalance( catalog.getCurrency(), catalog.getQuotaSettings()._startCredits );
@@ -177,7 +177,7 @@ namespace sw
         for ( ScavengerCrewMember& member : _listCrew )
         {
             if ( member.isDead() == false )
-                member._healthMachine.update( frameTime );
+                member._healthStateMachine.update( frameTime );
             (void)member._warnRemaining.update( frameTime ); // 끝났는지는 읽는 쪽이 isActive 로 본다
         }
         if ( _pMoon->_bCompany == false )
@@ -361,7 +361,7 @@ namespace sw
         ScavengerCrewMember* const pMember = _phase == ScavengerPhase::Landed ? findAliveMember( player ) : nullptr;
         if ( pMember == nullptr )
             return 0.0f;
-        const HealthDamageResult result = pMember->_healthMachine.applyDamage( amount );
+        const HealthDamageResult result = pMember->_healthStateMachine.applyDamage( amount );
         if ( result._bDied == SW_TRUE )
             handleDeath( player, false );
         return result._healthDamage;
@@ -372,7 +372,7 @@ namespace sw
         ScavengerCrewMember* const pMember = _phase == ScavengerPhase::Landed ? findAliveMember( player ) : nullptr;
         if ( pMember == nullptr )
             return;
-        pMember->_healthMachine.kill();
+        pMember->_healthStateMachine.kill();
         handleDeath( player, false );
     }
 
@@ -421,7 +421,7 @@ namespace sw
 
     void ScavengerExpedition::pollEvents( vector<ScavengerEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     int64 ScavengerExpedition::getCredits() const
@@ -536,7 +536,7 @@ namespace sw
                 }
                 continue;
             }
-            member._healthMachine.kill();
+            member._healthStateMachine.kill();
             handleDeath( static_cast<int32>( index ), true );
         }
         pushEvent( ScavengerEvent::Kind::ShipDeparted, nullopt, bAuto ? 1 : 0 );
@@ -613,7 +613,7 @@ namespace sw
     {
         for ( ScavengerCrewMember& member : _listCrew )
         {
-            member._healthMachine.reset(); // 설정(최대 체력)은 `make` 가 이미 범위를 보고 받았다
+            member._healthStateMachine.reset(); // 설정(최대 체력)은 `make` 가 이미 범위를 보고 받았다
             member._carry.initialize( _pCatalog->getCarrySettings() );
             member._areaID         = ScavengerFacility::getShipAreaID();
             member._bBodyRecovered = SW_FALSE;
@@ -663,7 +663,7 @@ namespace sw
         const int32 crewCount = static_cast<int32>( _listCrew.size() );
         for ( ScavengerCrewMember& member : _listCrew )
         {
-            io.value( member._healthMachine );
+            io.value( member._healthStateMachine );
             io.value( member._carry );
             io.value( member._areaID );
             io.flag( member._bBodyRecovered );
@@ -676,7 +676,7 @@ namespace sw
         io.reference( _pMoon, [this]( const hashed_string& moonID )
         { return _pCatalog->findMoon( moonID ); } );
         // 내린 시간이 NaN 이면 자정 비교가 늘 거짓이라 우주선이 뜨지 않는다 — 바닥 · NaN 은 칸이 거절하고, 내린 단계의 위성만 손으로 본다
-        if ( io.check( _phase != ScavengerPhase::Landed || _pMoon != nullptr ) == false )
+        if ( io.validate( _phase != ScavengerPhase::Landed || _pMoon != nullptr ) == false )
             return;
         // 위협 감독은 내려 있는 동안만 테이블을 가진다(궤도와 회사에서는 비어 있다). 같은 테이블로 열고 나머지를 읽는다.
         if ( io.isReading() )
@@ -694,7 +694,7 @@ namespace sw
         {
             for ( const ScavengerScrap& scrap : listScrap )
             {
-                io.check( scrap._bodyOf < crewCount );
+                io.validate( scrap._bodyOf < crewCount );
             }
         };
         validateBodies( _listShipScrap );

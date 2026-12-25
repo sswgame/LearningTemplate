@@ -15,7 +15,7 @@
 
 namespace sw
 {
-    struct InputSlot;
+    struct InputKey;
 
     class UserSettingsSubsystem;
 
@@ -52,7 +52,7 @@ namespace sw
 
     private:
         /** @brief 받은 슬롯을 소비하고, 겹치면 묻는 상태로 바꾸며, 아니면 보류 값으로 넣고 닫습니다. */
-        void capture( const InputSlot& slot );
+        void capture( const InputKey& slot );
         /** @brief 겹침을 묻는 상태로 바꿉니다. 상대 이름, 바꾸기 버튼(상대가 설정일 때만), 포커스를 맞춥니다. */
         void showConflict( const hashed_string& otherSettingID, const hashed_string& otherAction );
 

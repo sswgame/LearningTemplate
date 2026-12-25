@@ -79,7 +79,7 @@ namespace sw
          */
         bool isReadable() const { return isReset() == false && isValid(); }
         /** @brief 텍스처를 RW 로도 쓸 수 있으면(만들 때 청했으면) true 입니다. */
-        bool isUnorderedAccess() const
+        bool supportsUnorderedAccess() const
         {
             return _arrTexture[0]._uav != kInvalidDescriptorIndex && ( _layout == FrameViewHistoryLayout::Copy || _arrTexture[1]._uav != kInvalidDescriptorIndex );
         }

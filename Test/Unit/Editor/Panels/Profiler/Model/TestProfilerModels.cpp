@@ -417,7 +417,7 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, FileRoundTripKeepsTheSeries )
     SW_REQUIRE_TRUE( loaded.loadFromFile( path ) );
     (void)FileUtil::removeFile( path );
 
-    SW_EXPECT_EQUAL( 4u, loaded.getWindowFrame() );
+    SW_EXPECT_EQUAL( 4u, loaded.getFrameCapacity() );
     SW_EXPECT_EQUAL( uint64{ 2 }, loaded.getCapturedFrameCount() );
     vector<float32> listExpected;
     vector<float32> listLoaded;
@@ -461,7 +461,7 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, BadFilesAreRefused )
         SW_EXPECT_FALSE( history.loadFromFile( path ) );
     }
     (void)FileUtil::removeFile( path );
-    SW_EXPECT_EQUAL( 4u, history.getWindowFrame() );
+    SW_EXPECT_EQUAL( 4u, history.getFrameCapacity() );
     float32 value = 0.0f;
     SW_EXPECT_TRUE( history.readValue( "A", 0, value ) );
 }
@@ -655,9 +655,9 @@ SW_TEST_CASE( ProfilerTimelineEventTest, ReversedEventHasNoDuration )
     ProfilerTimelineEvent event{};
     event._beginNanos = 2000;
     event._endNanos   = 5000;
-    SW_EXPECT_EQUAL( uint64{ 3000 }, event.getDurationNanos() );
+    SW_EXPECT_EQUAL( uint64{ 3000 }, event.getDurationNanoseconds() );
     event._endNanos = 1000;
-    SW_EXPECT_EQUAL( uint64{ 0 }, event.getDurationNanos() );
+    SW_EXPECT_EQUAL( uint64{ 0 }, event.getDurationNanoseconds() );
 }
 
 // 탭을 떠났다 돌아오면 그 사이의 경과는 표본이 아니다 — 몇 분이 한 프레임으로 들어가 최대 · 평균 · 그래프를 덮었다.

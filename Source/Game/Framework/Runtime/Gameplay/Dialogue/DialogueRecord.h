@@ -99,8 +99,8 @@ namespace sw
         void                                        setCheck( const DialogueCheckRecord& check );
         const vector<DialogueCheckRecord>&          getChecks() const { return _listCheck; }
 
-        void  addPress() { ++_pressCount; }
-        void  addWrongPresent( int32 penalty );
+        void  recordPress() { ++_pressCount; }
+        void  recordWrongPresent( int32 penalty );
         int32 getLostTrust() const { return _lostTrust; }
         void  resetLostTrust() { _lostTrust = 0; }
         void  restoreTrust( int32 amount ) { _lostTrust = amount < _lostTrust ? _lostTrust - amount : 0; }

@@ -60,7 +60,7 @@ namespace sw
 namespace sw::editor
 {
     /** @brief 자동화 감시 값이 읽는 값입니다. 창이 그릴 때마다 게시합니다(게임 스레드). 창이 닫히면 마지막 값이 남습니다. 값은 패널 인스턴스의 것이라 에디터마다 따로입니다. */
-    struct ScheduleDebugPublished
+    struct ScheduleDebugWatchValues
     {
         uint32 _npcCount{ 0 };         ///< 고른 일정 시스템의 NPC 수
         uint32 _timelineRowCount{ 0 }; ///< 고른 NPC 의 오늘 타임라인 줄 수(고른 NPC 가 없으면 0)
@@ -108,7 +108,7 @@ namespace sw::editor
         /** @brief 설명 · 날 것 타임라인 글을 보이는지 알립니다(보기 상태 — 기록하지 않는다). 다음 `gather` 부터 보이는 글만 짓는다. */
         void setTextShown( bool bExplanation, bool bRawTimeline );
 
-        const ScheduleDebugPublished& getPublished() const { return _published; }
+        const ScheduleDebugWatchValues& getPublished() const { return _published; }
 
     private:
         vector<const ScheduleSimulation*> _listActiveSystem; ///< NPC 가 있는 살아 있는 시스템. `gather` 안에서만 쓴다
@@ -118,6 +118,6 @@ namespace sw::editor
         uint8                             _bFollowClock      : 1;
         uint8                             _bExplanationShown : 1;
         uint8                             _bRawTimelineShown : 1;
-        ScheduleDebugPublished            _published; ///< 감시 값이 읽는 게시 값
+        ScheduleDebugWatchValues          _published; ///< 감시 값이 읽는 게시 값
     };
 } // namespace sw::editor

@@ -54,7 +54,7 @@ namespace sw
         ~WebAudioBackend() override;
 
         /** @brief 브라우저에 Web Audio(AudioContext · AudioWorklet)가 있는지 봅니다. 스테레오를 알립니다. */
-        [[nodiscard]] bool openDevice( AudioOutputDevice& outDevice ) override;
+        [[nodiscard]] bool openDevice( AudioOutputDeviceInfo& outDevice ) override;
         /** @brief 링 버퍼를 만들고 48 kHz AudioContext · 워클릿 노드를 연 뒤 믹서 스레드를 시작합니다. */
         [[nodiscard]] bool startOutput( AudioChannelLayout layout ) override;
         /** @brief 믹서 스레드를 멈추고 AudioContext 를 닫습니다. 링은 닫기가 끝난 뒤 브라우저 쪽이 놓습니다. */
@@ -139,7 +139,7 @@ namespace sw
         // 서비스가 소멸자에서 출력 · 장치를 먼저 내린다(`AudioSubsystem::~AudioSubsystem`) — 여기서는 남은 것을 놓기만 한다.
     }
 
-    bool WebAudioBackend::openDevice( AudioOutputDevice& outDevice )
+    bool WebAudioBackend::openDevice( AudioOutputDeviceInfo& outDevice )
     {
         if ( swWebAudioIsAvailable() == 0 )
         {
@@ -147,7 +147,7 @@ namespace sw
             return false;
         }
         // 브라우저는 스피커 배치를 알려 주지 않는다 — 스테레오로 알린다(`Auto` 는 스테레오, 명시 5.1 · 7.1 은 오류).
-        outDevice = AudioOutputDevice::makeStereo();
+        outDevice = AudioOutputDeviceInfo::makeStereo();
         return true;
     }
 

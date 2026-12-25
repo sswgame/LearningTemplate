@@ -23,9 +23,9 @@ namespace
             vector<vector<uint8>> listPacket;
             for ( uint32 index = 0; index < count; ++index )
             {
-                const vector<int16> frame = VoiceChatEncoder::makeToneFrame( kHertz, index * VoiceChatFormat::kFrameSamples );
+                const vector<int16> listFrame = VoiceChatEncoder::makeToneFrame( kHertz, index * VoiceChatFormat::kFrameSamples );
                 vector<uint8>       packet;
-                SW_EXPECT_TRUE( encoder.encode( frame.data(), packet ) );
+                SW_EXPECT_TRUE( encoder.encode( listFrame.data(), packet ) );
                 listPacket.push_back( packet );
             }
             return listPacket;

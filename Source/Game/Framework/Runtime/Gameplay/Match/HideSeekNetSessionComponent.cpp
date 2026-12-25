@@ -13,15 +13,15 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Match/HideSeekAvatarComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Match/HideSeekViewComponent.h"
 
 namespace sw
 {
@@ -234,11 +234,11 @@ namespace sw
             const GameObject* pPlayer = findSeatPlayer( manager, key );
             return pPlayer != nullptr ? pPlayer->getComponent<PaintColorComponent>() : nullptr;
         }
-        const uint32                   offset      = key - Internal::kCloneKeyBase;
-        const size_t                   playerIndex = offset / Internal::kClonePerPlayerCount;
-        const size_t                   cloneIndex  = offset % Internal::kClonePerPlayerCount;
-        const GameObject*              pPlayer     = findSeatPlayer( manager, playerIndex );
-        const HideSeekAvatarComponent* pAvatar     = pPlayer != nullptr ? pPlayer->getComponent<HideSeekAvatarComponent>() : nullptr;
+        const uint32                 offset      = key - Internal::kCloneKeyBase;
+        const size_t                 playerIndex = offset / Internal::kClonePerPlayerCount;
+        const size_t                 cloneIndex  = offset % Internal::kClonePerPlayerCount;
+        const GameObject*            pPlayer     = findSeatPlayer( manager, playerIndex );
+        const HideSeekViewComponent* pAvatar     = pPlayer != nullptr ? pPlayer->getComponent<HideSeekViewComponent>() : nullptr;
         if ( pAvatar == nullptr || cloneIndex >= pAvatar->_listClone.size() )
             return nullptr;
         const GameObject* pClone = manager.findGameObjectByID( pAvatar->_listClone[cloneIndex] );
@@ -256,7 +256,7 @@ namespace sw
         state._round          = pGame->_round;
         state._winner         = pGame->_winner;
         state._wrongPickCount = pGame->_wrongPickCount;
-        state._serverTick     = manager.getSubsystem<SceneNetLinkSubsystem>().getServerTick();
+        state._serverTick     = manager.getSubsystem<SceneNetContextSubsystem>().getServerTick();
         state._inputAck       = _feed.getAppliedInput( seat );
         for ( size_t index = 0; index < _listRoster.size(); ++index )
         {
@@ -270,7 +270,7 @@ namespace sw
             }
             Internal::readBody( *pPlayer, body );
             body._bSeeker = pGame->isSeeker( pPlayer->getObjectID() ) ? SW_TRUE : SW_FALSE;
-            if ( const HideSeekAvatarComponent* pAvatar = pPlayer->getComponent<HideSeekAvatarComponent>() )
+            if ( const HideSeekViewComponent* pAvatar = pPlayer->getComponent<HideSeekViewComponent>() )
             {
                 body._color     = pAvatar->_brush;
                 body._pose      = pAvatar->_pose;
@@ -376,7 +376,7 @@ namespace sw
                 _replica.observeRemote( index, state._serverTick, body._position, body._yaw );
             if ( body._bSeeker == SW_TRUE )
                 game._listSeeker.push_back( player.getObjectID() );
-            HideSeekAvatarComponent* pAvatar = player.getComponent<HideSeekAvatarComponent>();
+            HideSeekViewComponent* pAvatar = player.getComponent<HideSeekViewComponent>();
             if ( pAvatar == nullptr )
                 continue;
             pAvatar->_brush       = body._color;

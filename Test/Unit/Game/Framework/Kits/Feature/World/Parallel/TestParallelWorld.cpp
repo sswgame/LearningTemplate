@@ -4,7 +4,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Kits/Feature/World/Parallel/Component/ParallelEchoComponent.h"
+#include "Game/Framework/Kits/Feature/World/Parallel/Component/ParallelCausalityComponent.h"
 #include "Game/Framework/Kits/Feature/World/Parallel/Component/ParallelShiftComponent.h"
 #include "Game/Framework/Kits/Feature/World/Parallel/Component/ParallelSwitchComponent.h"
 
@@ -46,7 +46,7 @@ SW_TEST_CASE( ParallelWorldTest, EchoFollowsTheSourceAndItsRemoval )
     sw::SceneComponent* const pSourceRoot = pSource->addComponent<sw::SceneComponent>();
     sw::SceneComponent* const pEchoRoot   = pEcho->addComponent<sw::SceneComponent>();
     pEchoRoot->setLocalPosition( sw::float3{ 100.0f, 0.0f, 0.0f } );
-    sw::ParallelEchoComponent* const pLink                                    = pRule->addComponent<sw::ParallelEchoComponent>();
+    sw::ParallelCausalityComponent* const pLink                                    = pRule->addComponent<sw::ParallelCausalityComponent>();
     sw::test::ReflectedFieldRead::edit<sw::GameObjectHandle>( *pLink, "_source" )       = pSource->getHandle();
     sw::test::ReflectedFieldRead::edit<sw::GameObjectHandle>( *pLink, "_echo" )         = pEcho->getHandle();
     sw::test::ReflectedFieldRead::edit<sw::ParallelActiveRule>( *pLink, "_activeRule" ) = sw::ParallelActiveRule::Same;

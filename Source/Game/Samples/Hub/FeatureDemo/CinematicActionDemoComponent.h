@@ -18,12 +18,12 @@
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
-#include "Game/Framework/Runtime/Character/AI/ListenSense.h"
+#include "Game/Framework/Runtime/Character/AI/ListenMode.h"
 #include "Game/Framework/Runtime/Character/Combat/AwakeningGauge.h"
 #include "Game/Framework/Runtime/Character/Combat/FinisherRule.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/ReturningWeapon.h"
 #include "Game/Framework/Runtime/Character/Movement/GadgetSlot.h"
-#include "Game/Framework/Runtime/Gameplay/Dialogue/BarkBoard.h"
+#include "Game/Framework/Runtime/Gameplay/Dialogue/BarkState.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/CollectibleLog.h"
 
@@ -159,7 +159,7 @@ namespace sw
         PROPERTY( Category = "Rules", DisplayName = "Finisher" )
         FinisherRule _finisherRule{};
         PROPERTY( Category = "Rules", DisplayName = "Listen" )
-        ListenRules _listenRules{};
+        ListenModeRules _listenModeRules{};
         PROPERTY( Category = "Rules", DisplayName = "Gadget" )
         GadgetRules _gadgetRules{};
         PROPERTY( Category = "Rules", DisplayName = "Breath" )
@@ -219,9 +219,9 @@ namespace sw
         PROPERTY( Transient )
         ReturningWeapon _weapon;
         PROPERTY( Transient )
-        BarkBoard _barkBoard;
+        BarkState _barkState;
         PROPERTY( Transient )
-        ListenSense _listenSense;
+        ListenMode _listenMode;
         PROPERTY( Transient )
         GadgetSlot _gadget;
         PROPERTY( Transient )

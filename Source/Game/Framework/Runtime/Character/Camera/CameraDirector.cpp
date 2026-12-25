@@ -34,7 +34,7 @@ namespace sw
             {
                 io.enumValue( blend._curve, BlendCurve::Custom );
                 io.value( blend._duration );
-                io.check( blend._duration >= Duration::zero() );
+                io.validate( blend._duration >= Duration::zero() );
                 io.value( blend._exponent );
                 io.value( blend._springFrequency );
                 io.value( blend._springDamping );
@@ -227,12 +227,12 @@ namespace sw
         for ( const PostProcessOverlay& overlay : _listPostProcessOverlay )
         {
             // 볼륨 섞기 규칙 — 후처리 머티리얼은 더하기만 한다. 포즈 블렌드(`blend`)는 덧칠에 없는 머티리얼(앞 덧칠 · 프리셋의 것)을 지운다.
-            PostProcessValues::blendOverrides( _outputPose._postProcess, overlay._values, PostProcessOverrides::makeAll(), overlay._weight );
+            PostProcessSettings::blendOverrides( _outputPose._postProcess, overlay._values, PostProcessOverrides::makeAll(), overlay._weight );
         }
         return _outputPose;
     }
 
-    void CameraDirector::setPostProcessOverlay( const ComponentHandle& source, const PostProcessValues& values, float32 weight )
+    void CameraDirector::setPostProcessOverlay( const ComponentHandle& source, const PostProcessSettings& values, float32 weight )
     {
         const optional<size_t> index = VectorUtil::findIndexBy<&PostProcessOverlay::_source>( _listPostProcessOverlay, source );
         if ( weight <= 0.0f )
@@ -311,17 +311,17 @@ namespace sw
     {
         const auto mapPose = [&link]( CameraPose& pose )
         {
-            pose._position = link.mapPoint( pose._position );
-            pose._rotation = link.mapRotation( pose._rotation );
+            pose._position = link.transformPoint( pose._position );
+            pose._rotation = link.transformRotation( pose._rotation );
         };
-        const float32 turnedYaw   = link.mapYaw( 0.0f );
+        const float32 turnedYaw   = link.transformYaw( 0.0f );
         bool          bMoveOutput = false;
         for ( Layer& layer : _listLayer )
         {
             CameraModeState& state  = layer._state;
-            state._previousFocus    = link.mapPoint( state._previousFocus );
-            state._bobPreviousFocus = link.mapPoint( state._bobPreviousFocus );
-            state._lookAhead        = link.mapDirection( state._lookAhead );
+            state._previousFocus    = link.transformPoint( state._previousFocus );
+            state._bobPreviousFocus = link.transformPoint( state._bobPreviousFocus );
+            state._lookAhead        = link.transformDirection( state._lookAhead );
             bMoveOutput             = false;
             switch ( layer._def._view._mode )
             {
@@ -333,7 +333,7 @@ namespace sw
                 {
                     state._yawOffset = MathUtil::wrapAngle( state._yawOffset + turnedYaw );
                     state._aimYaw    = MathUtil::wrapAngle( state._aimYaw + turnedYaw );
-                    state._panOffset = link.mapDirection( state._panOffset );
+                    state._panOffset = link.transformDirection( state._panOffset );
                     mapPose( layer._dampedPose );
                     mapPose( layer._pose );
                     bMoveOutput = true;
@@ -384,13 +384,13 @@ namespace sw
         Internal::serializePose( io, outputPose );
         uint32 layerCount = static_cast<uint32>( _listLayer.size() );
         io.count( Internal::kLayerMinBytes, layerCount );
-        if ( io.check( layerCount <= kMaxLayerCount ) == false )
+        if ( io.validate( layerCount <= kMaxLayerCount ) == false )
             return;
         // 읽기는 임시에 다 받고 끝까지 맞을 때만 바꾼다 — 반쯤 읽은 스택을 남기지 않는다.
-        vector<Layer> restoredLayer;
+        vector<Layer> listRestoredLayer;
         if ( io.isReading() )
-            restoredLayer.resize( layerCount );
-        for ( Layer& layer : io.isWriting() ? _listLayer : restoredLayer )
+            listRestoredLayer.resize( layerCount );
+        for ( Layer& layer : io.isWriting() ? _listLayer : listRestoredLayer )
         {
             hashed_string id = layer._def._id;
             io.value( id );
@@ -420,7 +420,7 @@ namespace sw
         }
         if ( io.isWriting() )
             return;
-        _listLayer  = std::move( restoredLayer );
+        _listLayer  = std::move( listRestoredLayer );
         _outputPose = outputPose;
         _bHasPose   = bHasPose == SW_TRUE ? SW_TRUE : SW_FALSE;
         _bCutQueued = SW_FALSE;

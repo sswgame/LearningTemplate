@@ -321,7 +321,7 @@ SW_TEST_CASE( StreamTransportTest, PlatformProxyCountsTheOriginalAddressPerRemot
     auto             connectAs     = [&]( const NetAddress& client )
     {
         vector<uint8> header;
-        ProxyHeader::appendIpv4( header, client, serverAddress );
+        ProxyProtocolHeader::appendIpv4( header, client, serverAddress );
         const StreamConnectionHandle handle = rig._client->connect( serverAddress );
         (void)rig._client->send( handle, header.data(), static_cast<int32>( header.size() ) ); // 연결 중에 쌓은 바이트는 열린 뒤에 나간다
     };

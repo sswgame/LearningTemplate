@@ -38,7 +38,7 @@ namespace sw
 
     bool BattleRoyaleFlightPath::tryMakeRandom( const BattleRoyaleFlightDef& settings, float32 mapSize, uint32 seed, BattleRoyaleFlightPath& outPath )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "BattleRoyaleFlightPath" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "BattleRoyaleFlightPath" ) == false )
             return false;
         if ( mapSize < 1.0f )
         {

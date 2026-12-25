@@ -1,6 +1,6 @@
 /**
  * @file BarricadeComponent.h
- * @brief 문 · 창 바리케이드와 방벽입니다. 위협(`ThreatComponent`)이 막히면 부수거나 기어오르고, 사람이 수리합니다.
+ * @brief 문 · 창 바리케이드와 방벽입니다. 위협(`InfectedComponent`)이 막히면 부수거나 기어오르고, 사람이 수리합니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

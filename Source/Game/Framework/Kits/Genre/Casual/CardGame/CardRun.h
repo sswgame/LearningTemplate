@@ -23,7 +23,7 @@ namespace sw
 {
     /** @brief 판이 지금 기다리는 일입니다. */
     ENUM()
-    enum class CardRunStep : uint8
+    enum class CardRunPhase : uint8
     {
         Map = 0,  ///< 다음 노드를 고른다
         Battle,   ///< 전투 중(`makeBattle` 로 열고 `finishBattle` 로 닫는다)
@@ -92,7 +92,7 @@ namespace sw
         /** @brief 카트리지를 꽂은 횟수입니다. 넘어갈 장르는 부르는 쪽이 이 수로 차례를 돌려 고릅니다. */
         int32 getCartridgeCount() const { return _cartridgeCount; }
 
-        CardRunStep                      getStep() const { return _step; }
+        CardRunPhase                     getStep() const { return _step; }
         MatchResult                      getResult() const { return _result; }
         int32                            getPlayerHP() const { return _playerHP; }
         int32                            getDeckSize() const { return static_cast<int32>( _listDeck.size() ); }
@@ -131,7 +131,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _playerHP{ 0 };
         PROPERTY( RuntimeState )
-        CardRunStep _step{ CardRunStep::Finished };
+        CardRunPhase _step{ CardRunPhase::Finished };
         PROPERTY( RuntimeState )
         MatchResult _result{ MatchResult::Ongoing };
         PROPERTY( RuntimeState, Min = 0 )

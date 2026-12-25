@@ -131,7 +131,7 @@ namespace sw
         /** @brief 아군 페이즈를 끝냅니다(고른 것을 놓는다). 명령을 받지 않는 때면 false 입니다. */
         [[nodiscard]] bool endPlayerPhase();
         /** @brief 고른 유닛을 개발합니다(개발 분기 중 첫 번째, 행동은 쓰지 않는다). 고른 유닛이 없거나 기체 레벨이 모자라 갈 분기가 없으면 false 입니다. */
-        [[nodiscard]] bool developSelected();
+        [[nodiscard]] bool upgradeSelected();
         /** @brief 고른 유닛이 칸 @p cell 의 이웃 유닛을 밉니다(`SRPGBattlefield::shoveUnit`, 행동은 끝내지 않는다). 고른 유닛이 없거나 밀 수 없으면 false 입니다. */
         [[nodiscard]] bool shoveCell( int2 cell );
         /** @brief MAP 병기가 아군도 치는가입니다. 콘텐츠 규칙 `friendly_fire` 를 선언한 씬은 그 값, 아니면 카탈로그의 `mapFriendlyFire` 다. */
@@ -238,7 +238,7 @@ namespace sw
         optional<SRPGBattlefield> _field; ///< 열린 판의 전장(열리지 않았으면 비어 있다). 카탈로그 없는 전장이 형식으로 없다
         PROPERTY( Transient )
         SRPGCommanderAI _ai; ///< 설정뿐이라 실을 상태가 없다(계획은 부를 때마다 전장에서 세운다)
-        ConsumerLease   _eventLease;
+        ConsumerToken   _eventToken;
         PROPERTY( Transient )
         vector<SRPGEvent> _listEvent;
         PROPERTY( RuntimeState, Min = -1, Watch = "SRPG.Selected", Tooltip = "Selected unit slot (-1 = none)" )

@@ -28,7 +28,7 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ReflectsMovesAtOnceAndHidingWithinOneRou
         const sw::test::ScopedDeterministicRunPolicy   budgeted{ false }; // 나눠 도는 것을 본다
 
         // 한 번 갱신이 보는 수보다 많아야 바퀴가 나뉜다. 메시 없는 MeshComponent 의 월드 상자는 단위 상자다
-        constexpr uint32            kCount = sw::editor::SelectionBoundsSweep::kObjectsPerUpdate + 100;
+        constexpr uint32            kCount = sw::editor::SelectionBoundsCollector::kObjectsPerUpdate + 100;
         sw::vector<sw::GameObject*> listObject;
         sw::MeshComponent*          pLastMesh = nullptr;
         for ( uint32 index = 0; index < kCount; ++index )
@@ -44,7 +44,7 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ReflectsMovesAtOnceAndHidingWithinOneRou
         selection.selectObjects( listObject );
         manager.flushSceneTransforms();
 
-        sw::editor::SelectionBoundsSweep sweep;
+        sw::editor::SelectionBoundsCollector sweep;
         sweep.update( selection );
         SW_REQUIRE_EQUAL( size_t{ sw::editor::EditorVisualizerDrawList::kMaxDrawnSelectionCount }, sweep.getDrawnHandles().size() );
         SW_REQUIRE_NOT_NULL( sweep.findRestBox() );

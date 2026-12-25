@@ -55,7 +55,7 @@ namespace sw
                 UIDocumentAsset* _pAsset;
 
                 /** @brief 요소 @p element 가 깊이 @p depth 로 상한을 넘으면 오류를 적고 true 입니다. */
-                bool failIfTooDeep( const XMLNode& element, const uint32 depth, ValidationContext& context ) const
+                bool reportIfTooDeep( const XMLNode& element, const uint32 depth, ValidationContext& context ) const
                 {
                     if ( kDocumentLimits.allowsDepth( depth ) )
                         return false;
@@ -67,7 +67,7 @@ namespace sw
                 [[nodiscard]] bool copyPropertyElement( const XMLNode& source, const XMLNode& destinationParent, const string& path,
                                                         UIDocumentNode& inoutNode, const uint32 depth, ValidationContext& context ) const
                 {
-                    if ( failIfTooDeep( source, depth, context ) )
+                    if ( reportIfTooDeep( source, depth, context ) )
                         return false;
                     const XMLNode destination = destinationParent.appendChild( source.getName() );
                     for ( XMLAttribute attribute = source.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
@@ -97,7 +97,7 @@ namespace sw
                 /** @brief 위젯 요소 @p element(깊이 @p depth)를 노드로 파싱해 문서 끝에 붙이고(자식은 그 뒤에), 그 인덱스를 @p outIndex 에 적습니다. */
                 [[nodiscard]] bool parseWidget( const XMLNode& element, const uint32 depth, uint32& outIndex, ValidationContext& context ) const
                 {
-                    if ( failIfTooDeep( element, depth, context ) )
+                    if ( reportIfTooDeep( element, depth, context ) )
                         return false;
                     if ( kDocumentLimits.allowsCounted( _pAsset->_listNode.size() + 1 ) == false )
                         return failFormat( context, element, "document has more than %# widgets", kDocumentLimits._maxCount );
@@ -178,7 +178,7 @@ namespace sw
                 {
                     vector<SchemaOrphanValue> listOrphan;
                     const SerializeReadResult result = XMLSerializer::deserialize( &_pAsset->_screenDesc, *UIScreenDef::StaticType(), element.toString(), SerializeReadParams::soft( listOrphan ) )._result;
-                    return acceptSoftRead( element, "UIScreenDef", result, listOrphan, context );
+                    return validateSoftRead( element, "UIScreenDef", result, listOrphan, context );
                 }
 
                 /** @brief 루트 위젯 하나를 읽습니다. 문서의 첫 노드(0 번)가 된다. */
@@ -219,7 +219,7 @@ namespace sw
                     StringBuilder<constant::buffer::kMax4096> text;
                     text.appendFormat( "<UIAnimationList>%#</UIAnimationList>", element.toString() );
                     const SerializeReadResult result = XMLSerializer::deserialize( &list, *UIAnimationList::StaticType(), text.view(), SerializeReadParams::soft( listOrphan ) )._result;
-                    if ( acceptSoftRead( element, "_listAnimation", result, listOrphan, context ) == false )
+                    if ( validateSoftRead( element, "_listAnimation", result, listOrphan, context ) == false )
                         return false;
                     vector<UIAnimation>& listAnimation = _pAsset->_listAnimation;
                     for ( UIAnimation& animation : list._listAnimation )
@@ -237,8 +237,8 @@ namespace sw
                 }
 
                 /** @brief 소프트 읽기에 문제가 없는지 봅니다. 있으면 모두 적은 실패입니다(`describeSoftReadProblem`). */
-                [[nodiscard]] bool acceptSoftRead( const XMLNode& element, const string_view what, const SerializeReadResult result, const vector<SchemaOrphanValue>& listOrphan,
-                                                   ValidationContext& context ) const
+                [[nodiscard]] bool validateSoftRead( const XMLNode& element, const string_view what, const SerializeReadResult result, const vector<SchemaOrphanValue>& listOrphan,
+                                                     ValidationContext& context ) const
                 {
                     const string problem = describeSoftReadProblem( what, result, listOrphan );
                     if ( problem.empty() )

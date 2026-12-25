@@ -61,7 +61,7 @@ namespace sw
                     formatstring( key, "%#", pMesh->getLODIndex() );
                     tableLOD.add( key.view() );
                     tablePose.add( pMesh->isPoseNeededThisFrame() ? "updated" : "skipped" );
-                    tableSkinning.add( pMesh->getSkinSourceMesh() != nullptr ? "skinned" : "unskinned" );
+                    tableSkinning.add( pMesh->findSkinSourceMesh() != nullptr ? "skinned" : "unskinned" );
                 } );
                 pManager->forEachComponentOfType<RagdollComponent>( writer.getSceneIterationKey(), [&tableRagdoll]( const RagdollComponent* pRagdoll )
                 { tableRagdoll.add( getEnumName( pRagdoll->getState() ) ); } );

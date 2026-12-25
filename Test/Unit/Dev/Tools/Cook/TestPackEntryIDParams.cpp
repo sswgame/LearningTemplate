@@ -118,7 +118,7 @@ namespace
             string                           _relativePath;
             const PackEntryCatalog*          _pRule;
 
-            /** @brief 문서 @p root 의 `CatalogKey` 칸을 모읍니다. 쿠커(`PackReachGraph`)와 같은 함수로 찾는다. */
+            /** @brief 문서 @p root 의 `CatalogKey` 칸을 모읍니다. 쿠커(`PackDependencyGraph`)와 같은 함수로 찾는다. */
             void collectCatalogKeys( const XMLNode& root )
             {
                 _uniqueKeyField.clear();

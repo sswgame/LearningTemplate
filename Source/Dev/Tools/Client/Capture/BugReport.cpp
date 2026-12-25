@@ -21,7 +21,7 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/World/Replay/ReplayRawInputTrack.h"
 #include "Dev/Tools/DevToolsHostSubsystem.h"
-#include "Dev/Tools/Profiling/ProfilerTraceExport.h"
+#include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -154,7 +154,7 @@ namespace sw
                 if ( bOtherScene )
                 {
                     // 다른 씬이면 원래 씬을 연다(사본은 그 순간의 기록일 뿐 — 열어서 저장하면 BugReport 폴더에 쓰게 된다). 로드는 워커가 하고 교체는 이 스레드가 한다.
-                    const TaskFuture<SceneHandle> future = sceneManager.requestLoadFuture( report._scenePath, SceneLoadKind::Tool );
+                    const TaskFuture<SceneHandle> future = sceneManager.loadSceneAsync( report._scenePath, SceneLoadKind::Tool );
                     if ( future.waitFor( kSceneLoadTimeout ) == false )
                         return DevCommandFailure::makeFormat( "bugreport.goto: the scene '%#' did not load in time", report._scenePath );
                     sceneManager.updateTransitions();
@@ -187,7 +187,7 @@ namespace sw
                 const bool bValid     = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, static_cast<int32>( BugReport::kMaxInputFrameCount ), frameCount );
                 if ( bValid == false )
                     return DevCommandFailure::makeFormat( "bugreport.input.start <frames 1..%#>", BugReport::kMaxInputFrameCount );
-                DevToolsHostSubsystem::getRunning().startSessionInput( static_cast<uint32>( frameCount ) );
+                DevToolsHostSubsystem::getRunning().startSessionInputRecording( static_cast<uint32>( frameCount ) );
                 return DevCommandReply::okFormat( "bugreport.input.start -> recording up to %# frames", frameCount );
             }
 
@@ -195,7 +195,7 @@ namespace sw
             static DevCommandResult runInputStop( const vector<string>& /*listArgument*/ )
             {
                 DevToolsHostSubsystem& host = DevToolsHostSubsystem::getRunning();
-                host.stopSessionInput();
+                host.stopSessionInputRecording();
                 return DevCommandReply::okFormat( "bugreport.input.stop -> %# frames", host.getSessionInput().getFrameCount() );
             }
 
@@ -435,7 +435,7 @@ namespace sw
         if ( inputs._pFrameProfiler != nullptr )
         {
             // 타임라인 기록이 켜져 있었으면 최근 프레임의 시간축을 같이 담는다(꺼져 있으면 조용히 건너뛴다).
-            const DevCommandResult saved = ProfilerTraceExport::saveRecentFrames( *inputs._pFrameProfiler, ProfilerTimeline::kFrameCapacity - 1, directory.join( kTraceFileName ), ProfilerTraceExport::getProcessName() );
+            const DevCommandResult saved = ProfilerTraceFile::saveRecentFrames( *inputs._pFrameProfiler, ProfilerTimeline::kFrameCapacity - 1, directory.join( kTraceFileName ), ProfilerTraceFile::getProcessName() );
             if ( saved.has_value() )
                 SW_LOG_INFO_ID( "BugReport.BugreportTimelineTraceSaved", "bugreport: timeline trace saved (%#)", *saved );
         }

@@ -9,9 +9,9 @@
 	<WaitUntil watch="Object.Property" target="PointOwned" key="CapturePointComponent._ownerTeam" equals="0" timeoutFrames="180"/>
 	<Expect watch="Object.Property" target="PointContested" key="CapturePointComponent._ownerTeam" equals="-1"/>
 	<Expect watch="Object.Property" target="PointContested" key="CapturePointComponent._secondCount" equals="1"/>
-	<WaitUntil watch="Object.Property" target="TicketBoard" key="TicketBoardComponent._losingTeam" equals="1" timeoutFrames="300"/>
-	<Expect watch="Object.Property" target="TicketBoard" key="TicketBoardComponent._secondTickets" equals="0"/>
-	<Expect watch="Object.Property" target="TicketBoard" key="TicketBoardComponent._firstTickets" equals="10"/>
+	<WaitUntil watch="Object.Property" target="TicketBoard" key="TicketCounterComponent._losingTeam" equals="1" timeoutFrames="300"/>
+	<Expect watch="Object.Property" target="TicketBoard" key="TicketCounterComponent._secondTickets" equals="0"/>
+	<Expect watch="Object.Property" target="TicketBoard" key="TicketCounterComponent._firstTickets" equals="10"/>
 	<WaitUntil watch="Object.Property" target="Cart" key="PayloadComponent._distance" atLeast="1.99" timeoutFrames="180"/>
 	<Expect watch="Object.Property" target="CartBlocked" key="PayloadComponent._pusherCount" equals="1"/>
 	<Expect watch="Object.Property" target="CartBlocked" key="PayloadComponent._blockerCount" equals="1"/>

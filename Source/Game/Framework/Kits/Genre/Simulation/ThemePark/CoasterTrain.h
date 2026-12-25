@@ -16,7 +16,7 @@ namespace sw
 {
     struct CoasterStepTag;
     /** @brief 열차 적분의 고정 걸음 수입니다(한 걸음은 `CoasterPhysicsParams::_fixedStep`). 공원에서 열차는 끝없이 돌므로 시간을 float 로 쌓지 않는다. */
-    using CoasterStep = StepCount<CoasterStepTag>;
+    using CoasterStepCount = StepCount<CoasterStepTag>;
 
     /** @brief 탑승자가 느끼는 G 입니다(중력 포함이며 1 은 서 있을 때). 수직은 좌석 위 방향이 +, 수평은 오른쪽이 + 입니다. */
     struct CoasterGForce
@@ -78,7 +78,7 @@ namespace sw
         const CoasterTrack*  _pTrack;
         float32              _distance;
         float32              _speed;
-        CoasterStep          _stepCount;
+        CoasterStepCount     _stepCount;
         FixedStepTimer       _stepTimer;
         int32                _lapCount;
         uint8                _bHasPreviousVelocity;

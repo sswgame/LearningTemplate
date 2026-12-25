@@ -23,14 +23,14 @@ _NAME_RE = re.compile(r"\bsw_\w+")
 _SUFFIX = "_internal"
 
 
-def extract_names(text: str) -> dict[str, list[str]]:
+def _extract_names(text: str) -> dict[str, list[str]]:
     """CMake 글 하나가 정의한 `sw_` 함수와 적은 `sw_` 낱말(주석 줄 제외). 색인(`index_cache`)에 둔다."""
     code = _COMMENT_LINE_RE.sub("", text)
     return {"defined": _DEFINITION_RE.findall(code), "used": sorted(set(_NAME_RE.findall(code)))}
 
 
-def evaluate_visibility(map_fact: Mapping[str, Mapping[str, list[str]]]) -> list[str]:
-    """CMake 파일(경로 → `extract_names`) 전부에서 접미와 호출 범위가 어긋난 함수를 "파일: 까닭" 줄로 돌려준다."""
+def _evaluate_visibility(map_fact: Mapping[str, Mapping[str, list[str]]]) -> list[str]:
+    """CMake 파일(경로 → `_extract_names`) 전부에서 접미와 호출 범위가 어긋난 함수를 "파일: 까닭" 줄로 돌려준다."""
     map_user: dict[str, set[str]] = {}
     for path, fact in map_fact.items():
         for name in fact.get("used", ()):
@@ -58,17 +58,17 @@ class CMakeFunctionVisibilityRule(LintRule):
         if not scope.whole_repo and not scope.list_removed and not scope.touches(("",), suffixes=(".cmake", "CMakeLists.txt")):
             return []
         list_cmake = [file for file in list_repo_files(self.root) if is_cmake_path(file)]
-        facts = open_facts(self.root, self.id, [__file__], list_cmake, lambda _, text: extract_names(text), errors="ignore",
+        facts = open_facts(self.root, self.id, [__file__], list_cmake, lambda _, text: _extract_names(text), errors="ignore",
                            contribute=lambda file, fact: [json.dumps([file, kind, name]) for kind in ("defined", "used") for name in fact[kind]])
         map_fact: dict[str, dict[str, list[str]]] = {}
         for token in facts.summary:
             file, kind, name = json.loads(token)
             map_fact.setdefault(file, {}).setdefault(kind, []).append(name)
-        return evaluate_visibility(map_fact)
+        return _evaluate_visibility(map_fact)
 
     def self_check(self) -> None:
         def evaluate(map_text: Mapping[str, str]) -> list[str]:
-            return evaluate_visibility({path: extract_names(text) for path, text in map_text.items()})
+            return _evaluate_visibility({path: _extract_names(text) for path, text in map_text.items()})
 
         map_text = {"a.cmake": "function(sw_helper_internal)\nendfunction()\nfunction(sw_add_tool)\n  sw_helper_internal()\nendfunction()\n",
                     "CMakeLists.txt": "sw_add_tool()\n# sw_helper_internal 은 주석이다\n"}

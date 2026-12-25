@@ -31,7 +31,7 @@ namespace sw
             }
 
             /** @brief 설정 값으로 마력 · 지구력 표를 만듭니다. 마력은 저절로 차지 않는다(항아리나 물약으로 채운다). 시간 단위는 초입니다. */
-            static bool buildNeedCatalog( const AdventureVitalsRules& settings, NeedCatalog& outCatalog )
+            static bool tryMakeNeedCatalog( const AdventureVitalsRules& settings, NeedCatalog& outCatalog )
             {
                 NeedDef magic{};
                 magic._id  = getMagicID();
@@ -57,7 +57,7 @@ namespace sw
 
     bool AdventureVitals::initialize( const AdventureVitalsRules& settings )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "AdventureVitals" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "AdventureVitals" ) == false )
             return false;
 
         // 따로 만들어 모두 받아들여질 때만 바꾼다 — 하나라도 거절되면 상태는 그대로다.
@@ -66,7 +66,7 @@ namespace sw
         HealthStateMachine health;
         NeedCatalog        needCatalog;
         const bool         bHealthAccepted = health.initialize( healthSettings );
-        const bool         bNeedsAccepted  = AdventureVitalsInternal::buildNeedCatalog( settings, needCatalog );
+        const bool         bNeedsAccepted  = AdventureVitalsInternal::tryMakeNeedCatalog( settings, needCatalog );
         if ( bHealthAccepted == false || bNeedsAccepted == false )
             return false;
 
@@ -166,7 +166,7 @@ namespace sw
         const hashed_string& staminaID = AdventureVitalsInternal::getStaminaID();
         // 탈진한 동안은 깎지 않는다(회복 지연도 다시 세지 않는다).
         if ( _needs.isExhausted( staminaID ) == false )
-            (void)_needs.change( _needCatalog, staminaID, -MathUtil::max( 0.0f, rate ) * MathUtil::max( 0.0f, deltaTime ) );
+            (void)_needs.addValue( _needCatalog, staminaID, -MathUtil::max( 0.0f, rate ) * MathUtil::max( 0.0f, deltaTime ) );
         if ( _needs.isExhausted( staminaID ) == false )
             return AdventureStaminaResult::Continue;
         switch ( action )

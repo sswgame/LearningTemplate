@@ -76,27 +76,27 @@ namespace sw
         void update( GameInstance& instance );
 
         // IMinigameMatchmaking
-        [[nodiscard]] bool requestMatch( const MinigameDefinition& definition ) override;
+        [[nodiscard]] bool requestMatch( const MinigameDef& definition ) override;
         [[nodiscard]] bool isLocalPlayer( const GameObject& activator ) const override;
 
-        // 허브 사람들 — 친구(소셜 키트)와 거래(거래 키트). 개발 명령은 `Dev/OnlinePeopleWatches.cpp` 다.
-        /** @brief 길드 창의 모델입니다(`HubOnlineCounterComponent` 의 `Guild` 창구가 씁니다). */
+        // 허브 사람들 — 친구(소셜 키트)와 거래(거래 키트). 개발 명령은 `Dev/OnlineSocialWatches.cpp` 다.
+        /** @brief 길드 창의 모델입니다(`HubOnlineKioskComponent` 의 `Guild` 창구가 씁니다). */
         HubGuildModel&       getGuildModel() { return _guildModel; }
         const HubGuildModel& getGuildModel() const { return _guildModel; }
         /** @brief 친구 목록 모델입니다 — 게임이 게임 범위에 걸어 친구 화면(`social.friendlist`)이 빌린다. 세션의 친구 클라이언트가 서면 `update` 가 붙인다. */
         FriendList&       getFriends() { return _friends; }
         const FriendList& getFriends() const { return _friends; }
-        /** @brief 표시 이름 @p displayName 에게 친구를 신청합니다. 이름은 서버가 찾는다 — 없으면 거절(`getPeopleRefusedCount`). */
+        /** @brief 표시 이름 @p displayName 에게 친구를 신청합니다. 이름은 서버가 찾는다 — 없으면 거절(`getSocialRefusedCount`). */
         void requestFriend( OnlineSessionSubsystem& session, string_view displayName );
         /** @brief 받은 친구 신청을 모두 받습니다. */
         void requestAcceptFriends( OnlineSessionSubsystem& session );
         /** @brief 친구 신청 · 거래 요청이 거절된 수입니다. */
-        int32 getPeopleRefusedCount() const { return _peopleRefusedCount; }
+        int32 getSocialRefusedCount() const { return _peopleRefusedCount; }
         /** @brief 마지막으로 거절된 거래 요청의 결과입니다(업무 결과 또는 공통 범주). 거절된 적이 없으면 Ok 입니다. */
         const TradeServiceResult& getLastTradeRefusal() const { return _lastTradeRefusal; }
         /** @brief 정산된 거래 수입니다(서버 원장이 한 번에 옮겼다). */
         int32 getTradeSettledCount() const { return _tradeSettledCount; }
-        // 허브 로비(매칭 키트) — 만들기 · 들어가기 · 내보내기(방장, 투표) · 나가기. 개발 명령은 `Dev/OnlinePeopleWatches.cpp` 다.
+        // 허브 로비(매칭 키트) — 만들기 · 들어가기 · 내보내기(방장, 투표) · 나가기. 개발 명령은 `Dev/OnlineSocialWatches.cpp` 다.
         /** @brief 매칭 모드 @p modeID 의 정원 @p maxMemberCount 로비를 만듭니다(모드 정원을 넘으면 서버가 거절한다). @p minigame 은 로비 경기가 배정되면 들어갈 매치형 미니게임입니다(비면 로비만). */
         void requestCreateLobby( OnlineSessionSubsystem& session, string_view modeID, int32 maxMemberCount, string_view minigame );
         /** @brief 모드 @p modeID 의 로비 목록에서 첫 로비에 들어갑니다. 목록이 비었으면 거절로 셉니다(`getLastLobbyResult`). @p minigame 은 만들기와 같습니다. */
@@ -196,7 +196,7 @@ namespace sw
          * @brief 잃은 허브에 다시 붙을지입니다 — 시간 초과 · 줄 넘침(회선 · 서버가 죽음, 앱이 멈춘 동안 밀림)과 서버 재시작이면 붙고, 점검 · 운영자 종료 · 추방이면 붙지 않습니다.
          * @details 까닭 없이 서버가 닫은 것(`Remote`)은 추방이나 같은 계정의 다른 접속일 수 있다 — 저절로 다시 붙으면 두 쪽이 서로 밀어낸다.
          */
-        static bool shouldReconnectHub( NetDisconnectReason reason, const optional<GameShutdownNotification>& notification );
+        static bool shouldReconnectHub( NetDisconnectReason reason, const optional<NetShutdownNotification>& notification );
 
     private:
         void onMailList( const OnlineResult<MailboxListReply>& result );
@@ -271,10 +271,10 @@ namespace sw
         vector<TradeClientReply>                _listTradeReplyScratch;
         vector<TradeClientUpdate>               _listTradeUpdateScratch;
         vector<MailboxNewMail>                  _listNewMailScratch;
-        ConsumerLease                           _mailLease;  ///< 우편 클라이언트의 새 우편 알림 표
-        ConsumerLease                           _matchLease; ///< 매칭 클라이언트의 알림 표(세션의 클라이언트가 먼저 사라지면 게이트가 표를 놓는다)
+        ConsumerToken                           _mailToken;  ///< 우편 클라이언트의 새 우편 알림 표
+        ConsumerToken                           _matchToken; ///< 매칭 클라이언트의 알림 표(세션의 클라이언트가 먼저 사라지면 게이트가 표를 놓는다)
         vector<LobbySnapshot>                   _listLobbyScratch;
-        ConsumerLease                           _lobbyLease; ///< 매칭 클라이언트의 로비 알림 표
+        ConsumerToken                           _lobbyToken; ///< 매칭 클라이언트의 로비 알림 표
         LobbySnapshot                           _lobby;      ///< 지금 든 로비(멤버가 비어 있으면 없다)
         MatchmakingServiceResult                _lastLobbyResult;
         MatchmakingServiceResult                _lastQueueResult;

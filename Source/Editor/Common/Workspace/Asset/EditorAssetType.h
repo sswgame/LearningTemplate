@@ -15,7 +15,7 @@ namespace sw::editor
     /**
      * @class EditorAssetType
      * @brief 에디터 애셋 종류 하나를 가리키는 값입니다. 빈 값이 "알 수 없음" 입니다.
-     * @details 열쇠는 종류 등록의 id 다. 엔진 포맷이 있는 종류는 엔진 정의의 이름(`AssetTypeDef::_name`)을 id 로 쓰고(`EditorAssetType{ Material::kAssetType }`),
+     * @details 열쇠는 종류 등록의 id 다. 엔진 포맷이 있는 종류는 엔진 정의의 이름(`AssetTypeDesc::_name`)을 id 로 쓰고(`EditorAssetType{ Material::kAssetType }`),
      *          엔진 정의가 없는 에디터 전용 종류(저작 셰이더 · 카탈로그 데이터)만 `EditorAssetTypeIDs` 의 이름을 쓴다.
      *          id 는 글을 복사해 둔다(`fixed_string`). 퀵 런처 색인처럼 오래 사는 값이 종류를 등록한 플러그인이 내려간 뒤에도 그 DLL 의 글을 가리키지 않게 하려는 것이다.
      */
@@ -27,7 +27,7 @@ namespace sw::editor
 
         EditorAssetType() = default;
         /** @brief 엔진 에셋 종류 정의가 가리키는 종류입니다. */
-        explicit EditorAssetType( const AssetTypeDef& def )
+        explicit EditorAssetType( const AssetTypeDesc& def )
             : _id{ def._name }
         {
         }

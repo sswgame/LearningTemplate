@@ -14,7 +14,7 @@
 #include "Game/Framework/Runtime/Base/Network/SeatSessionMessage.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Match/HideSeekAvatarComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Match/HideSeekViewComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekNetSessionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/PaintColorComponent.h"
@@ -78,7 +78,7 @@ namespace
                 pPlayer->addComponent<SceneComponent>()->setLocalPosition( float3{ kSpacing * static_cast<float32>( index ), 0.0f, 0.0f } );
                 pPlayer->addTag( "HideSeek.Player"_tag );
                 pPlayer->addComponent<PaintColorComponent>();
-                pPlayer->addComponent<HideSeekAvatarComponent>();
+                pPlayer->addComponent<HideSeekViewComponent>();
                 // 클라이언트 월드에는 폰을 두지 않는다 — 세션이 빈 입력을 덮어쓰지 않아 테스트가 보낸 입력이 남는다(예측 테스트만 1 번 자리에 둔다).
                 const bool bClientSeat = _bClientPawn && index == 1;
                 if ( world.isServer() || bClientSeat )

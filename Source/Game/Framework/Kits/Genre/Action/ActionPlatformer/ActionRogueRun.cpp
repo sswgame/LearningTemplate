@@ -6,9 +6,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionHook.h"
+#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionGrapplingHook.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 
 namespace sw
@@ -38,7 +38,7 @@ namespace sw
         _random.setSeed( seed );
         _health = def._health;
         _mana   = def._mana;
-        openPrepare( upgrades );
+        openPreparePhase( upgrades );
     }
 
     RunAccountProgress ActionRogueRun::captureProgress() const
@@ -105,7 +105,7 @@ namespace sw
     {
         const uint32 mapSeed = _random.nextUint() | 1u; // 지도 시드는 0 이 아니어야 한다
         const bool   bPools  = def._listCombo.empty() == false && def._listSpell.empty() == false;
-        if ( bPools == false || _map.generate( def.buildMapRules(), mapSeed ) == false )
+        if ( bPools == false || _map.generate( def.makeMapRules(), mapSeed ) == false )
             return; // 준비 단계에 남는다. 까닭은 지도 · 카탈로그 읽기가 남긴다
         _build.clear();
         _comboID = def._listCombo[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( def._listCombo.size() ) - 1 ) )];
@@ -116,7 +116,7 @@ namespace sw
         openPath();
     }
 
-    void ActionRogueRun::openPrepare( const RunUpgradeCatalog& upgrades )
+    void ActionRogueRun::openPreparePhase( const RunUpgradeCatalog& upgrades )
     {
         _phase = ActionRoguePhase::Prepare;
         _listChoice.clear();
@@ -163,12 +163,12 @@ namespace sw
     void ActionRogueRun::fail( const RunUpgradeCatalog& upgrades )
     {
         _build.clear();
-        openPrepare( upgrades );
+        openPreparePhase( upgrades );
     }
 
     void ActionRogueRun::hurt( const RunUpgradeCatalog& upgrades, int32 damage )
     {
-        (void)DepletingValue::take( _health, MathUtil::max( 0, damage + getBonus( upgrades, hashed_string( ActionRogueRunInternal::kStatTaken ) ) ) );
+        (void)DepletionUtil::take( _health, MathUtil::max( 0, damage + getBonus( upgrades, hashed_string( ActionRogueRunInternal::kStatTaken ) ) ) );
     }
 
     bool ActionRogueRun::spendMana( int32 cost )
@@ -248,7 +248,7 @@ namespace sw
             }
             return;
         }
-        const optional<int32> nearest = ActionHook::findTarget( origin, facing, spell._range, height, true, listPosition );
+        const optional<int32> nearest = ActionGrapplingHook::findTarget( origin, facing, spell._range, height, true, listPosition );
         if ( nearest.has_value() )
             outListIndex.push_back( *nearest );
     }

@@ -49,7 +49,7 @@
 				<_listComponent>
 					<DialogueRunnerComponent _localID="9113502774608215302" _graphPath="guid:8c5518377589d9766d254c8ac69e0a34">
 						<_listSpeakerSlot>
-							<DialogueSpeakerSlot _speaker="1" _object="3" />
+							<DialogueSpeakerContextKey _speaker="1" _object="3" />
 						</_listSpeakerSlot>
 					</DialogueRunnerComponent>
 				</_listComponent>

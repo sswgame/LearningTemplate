@@ -26,7 +26,7 @@ namespace sw::editor
             static hashed_string mirrorNameOrSame( const MirrorNameRules& rules, const hashed_string& name )
             {
                 string mirrored;
-                if ( name.empty() == false && rules.findMirrorName( name.view(), mirrored ) )
+                if ( name.empty() == false && rules.tryGetMirrorName( name.view(), mirrored ) )
                     return makeName( mirrored );
                 return name;
             }
@@ -288,7 +288,7 @@ namespace sw::editor
         const SocketDef& source = *copied;
 
         string mirrorText;
-        if ( _mirrorRules.findMirrorName( name.view(), mirrorText ) == false )
+        if ( _mirrorRules.tryGetMirrorName( name.view(), mirrorText ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Socket has no left or right token in its name", name.view() } );
 
         SocketDef mirrored = source;

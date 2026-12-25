@@ -23,7 +23,7 @@ namespace sw
 {
     namespace
     {
-        struct DestructionReplicationInternal
+        struct DestructionReplicationServerInternal
         {
             static constexpr int32 kPoseMessageBudget = 900; ///< 자세 메시지 하나를 이 크기에서 끊는다(한도 1024)
             static constexpr uint8 kRestRepeatCount   = 5;   ///< 멈춘 자세를 비신뢰로 되풀이해 보내는 횟수(자세 주기마다 한 번)
@@ -32,12 +32,12 @@ namespace sw
             /** @brief 프로필의 자세 간격입니다. */
             static Duration computePosePeriod( const FractureBaseComponent& component ) { return Duration::fromSeconds( 1.0f / MathUtil::max( 0.1f, component.getProfile()._network._poseRate ) ); }
 
-            static_assert( static_cast<uint8>( DestructionDamageKind::Count ) == 3, "DestructionEventNetState::_kind 의 Max 를 열거의 끝 값과 맞춘다" );
+            static_assert( static_cast<uint8>( DestructionDamageKind::Count ) == 3, "DestructionEventPayload::_kind 의 Max 를 열거의 끝 값과 맞춘다" );
 
-            /** @brief 이벤트 하나를 씁니다 — 칸은 `DestructionEventNetState` 의 선언이다. 값이 선언 범위 밖(NaN · 무한대)이면 false 이고 쓰다 만 비트가 남습니다. */
+            /** @brief 이벤트 하나를 씁니다 — 칸은 `DestructionEventPayload` 의 선언이다. 값이 선언 범위 밖(NaN · 무한대)이면 false 이고 쓰다 만 비트가 남습니다. */
             [[nodiscard]] static bool writeEvent( BitWriter& writer, const DestructionDamageEvent& event )
             {
-                DestructionEventNetState state;
+                DestructionEventPayload state;
                 state._kind      = static_cast<uint8>( event._kind );
                 state._leafHint  = event._leafHint;
                 state._groupID   = event._groupID;
@@ -51,7 +51,7 @@ namespace sw
 
             [[nodiscard]] static bool readEvent( BitReader& reader, DestructionDamageEvent& outEvent )
             {
-                DestructionEventNetState state;
+                DestructionEventPayload state;
                 if ( ReplicatedLayout::readFull( reader, state, nullptr ) != LayoutReadResult::Ok )
                     return false;
                 outEvent._kind      = static_cast<DestructionDamageKind>( state._kind );
@@ -187,7 +187,7 @@ namespace sw
 
     FractureBaseComponent* DestructionReplicationServer::resolve( const Entry& entry ) const
     {
-        return DestructionReplicationInternal::resolveFracture( _pManager, entry._component );
+        return DestructionReplicationServerInternal::resolveFracture( _pManager, entry._component );
     }
 
     void DestructionReplicationServer::onPeerEnteredWorld( int32 connectionID )
@@ -353,12 +353,12 @@ namespace sw
             writer.writeVarUint( entry._netID );
             writer.writeVarUint( serverTick );
             writer.writeVarUint( eventIndex );
-            bool bWritten = DestructionReplicationInternal::writeEvent( writer, listEvent[index] );
+            bool bWritten = DestructionReplicationServerInternal::writeEvent( writer, listEvent[index] );
             // 떨어진 덩어리를 맞힌 이벤트이면 맞기 직전의 그 덩어리 자세를 비트 그대로 싣는다. 신뢰 채널이 밀려 자세가 늦어도 받는 쪽이 그 위치에서 덩어리를 가를 수 있다.
             const bool bHasPose = index < listGroupPose.size() && listGroupPose[index].has_value();
             writer.writeBool( bHasPose );
             if ( bWritten && bHasPose )
-                bWritten = DestructionReplicationInternal::writeExactPose( writer, listGroupPose[index]->_position, listGroupPose[index]->_rotation );
+                bWritten = DestructionReplicationServerInternal::writeExactPose( writer, listGroupPose[index]->_position, listGroupPose[index]->_rotation );
             if ( bWritten == false )
             {
                 // 유한하지 않은 이벤트 — 보내지 않는다. 받는 쪽은 번호가 비어 해시 대조에서 어긋나고 스냅숏으로 바로잡는다.
@@ -416,7 +416,7 @@ namespace sw
 
     void DestructionReplicationServer::sendPoses( Entry& entry, FractureBaseComponent& component, uint32 serverTick, float32 elapsedSeconds )
     {
-        using Internal = DestructionReplicationInternal;
+        using Internal = DestructionReplicationServerInternal;
         if ( component.isStateReady() == false || component.isFractured() == false )
             return;
         const float32 period = Internal::computePosePeriod( component ).toSecondsFloat32();
@@ -500,7 +500,7 @@ namespace sw
 
     void DestructionReplicationServer::sendPoseList( const Entry& entry, const vector<const FractureGroupPose*>& listPose, bool bRest, bool bReliable, uint32 serverTick )
     {
-        using Internal = DestructionReplicationInternal;
+        using Internal = DestructionReplicationServerInternal;
         size_t start   = 0;
         while ( start < listPose.size() )
         {
@@ -600,7 +600,7 @@ namespace sw
         *pEntry            = Entry{};
         pEntry->_netID     = netID;
         pEntry->_component = TComponentHandle<FractureBaseComponent>{ &component };
-        _renderClock.setSampleInterval( MathUtil::max( _renderClock.getSampleInterval(), DestructionReplicationInternal::computePosePeriod( component ) ) );
+        _renderClock.setSampleInterval( MathUtil::max( _renderClock.getSampleInterval(), DestructionReplicationServerInternal::computePosePeriod( component ) ) );
     }
 
     DestructionReplicationClient::Entry* DestructionReplicationClient::findEntry( NetObjectID netID )
@@ -610,7 +610,7 @@ namespace sw
 
     FractureBaseComponent* DestructionReplicationClient::resolve( const Entry& entry ) const
     {
-        return DestructionReplicationInternal::resolveFracture( _pManager, entry._component );
+        return DestructionReplicationServerInternal::resolveFracture( _pManager, entry._component );
     }
 
     NetHandleResult DestructionReplicationClient::receive( NetDestructionMessage::Pose, const NetMessageContext& /*context*/, BitReader& body )
@@ -647,13 +647,13 @@ namespace sw
         BufferedEvent buffered;
         buffered._index = index;
         // 등록 밖 피해 종류도 깨진 메시지로 센다.
-        if ( DestructionReplicationInternal::readEvent( reader, buffered._event ) == false )
+        if ( DestructionReplicationServerInternal::readEvent( reader, buffered._event ) == false )
             return NetHandleResult::Malformed;
         buffered._bHasPose = reader.readBool() ? SW_TRUE : SW_FALSE;
         if ( buffered._bHasPose == SW_TRUE )
         {
             buffered._groupPose._groupID = buffered._event._groupID;
-            const bool bPoseRead         = DestructionReplicationInternal::readExactPose( reader, buffered._groupPose._position, buffered._groupPose._rotation );
+            const bool bPoseRead         = DestructionReplicationServerInternal::readExactPose( reader, buffered._groupPose._position, buffered._groupPose._rotation );
             if ( bPoseRead == false )
                 return NetHandleResult::Malformed;
         }
@@ -782,7 +782,7 @@ namespace sw
 
     bool DestructionReplicationClient::handlePose( BitReader& reader, bool bRest )
     {
-        using Internal                                 = DestructionReplicationInternal;
+        using Internal                                 = DestructionReplicationServerInternal;
         const NetObjectID                     netID    = reader.readVarUint();
         const uint32                          tick     = reader.readVarUint<uint32>();
         vector<pair<uint32, RigidTransform>>& listPose = _listPoseScratch;

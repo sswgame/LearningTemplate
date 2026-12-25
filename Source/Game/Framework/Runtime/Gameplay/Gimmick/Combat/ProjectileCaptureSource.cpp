@@ -15,7 +15,7 @@ namespace sw
         _owner = owner;
     }
 
-    void ProjectileCaptureSource::capture( GameObjectManager& manager, const float3& center, float32 radius, uint32 maxCount, vector<CaptureTaken>& outListTaken )
+    void ProjectileCaptureSource::capture( GameObjectManager& manager, const float3& center, float32 radius, uint32 maxCount, vector<CapturedObject>& outListTaken )
     {
         uint32 remaining = maxCount;
         manager.forEachActiveRegistered<TurretComponent>( _listHandleScratch, [this, &center, radius, &remaining, &outListTaken]( TurretComponent& turret )
@@ -27,14 +27,14 @@ namespace sw
             for ( const ProjectileState& shot : _listTakeScratch )
             {
                 const uint32 heldID = _held.spawn( shot );
-                outListTaken.push_back( CaptureTaken{ shot._position, shot._velocity, heldID } );
+                outListTaken.push_back( CapturedObject{ shot._position, shot._velocity, heldID } );
             }
         } );
     }
 
     bool ProjectileCaptureSource::drive( GameObjectManager& /*manager*/, uint64 key, const float3& position )
     {
-        for ( ProjectileState& shot : _held.accessProjectiles() )
+        for ( ProjectileState& shot : _held.getMutableProjectiles() )
         {
             if ( shot._id == key )
             {
@@ -48,7 +48,7 @@ namespace sw
 
     void ProjectileCaptureSource::release( GameObjectManager& /*manager*/, uint64 key, const float3& position, const float3& velocity )
     {
-        for ( ProjectileState& shot : _held.accessProjectiles() )
+        for ( ProjectileState& shot : _held.getMutableProjectiles() )
         {
             if ( shot._id != key )
                 continue;

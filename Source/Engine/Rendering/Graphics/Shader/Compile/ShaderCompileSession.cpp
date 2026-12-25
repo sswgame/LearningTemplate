@@ -34,7 +34,7 @@ namespace sw
         return _mapInput.emplace( source.str(), std::move( pInput ) ).first->second;
     }
 
-    bool ShaderCompileSession::findShadowedHeaders( const DiskPath& shadersFolder, vector<string>& outListProblem )
+    bool ShaderCompileSession::validateNoShadowedHeaders( const DiskPath& shadersFolder, vector<string>& outListProblem )
     {
         {
             ScopedLock<mutex> lock{ _mutex };
@@ -46,7 +46,7 @@ namespace sw
             }
         }
         ShadowedHeaders headers;
-        headers._bClean = _pResolver->getIncludeResolver().findShadowedHeaders( shadersFolder, headers._listProblem );
+        headers._bClean = _pResolver->getIncludeResolver().validateNoShadowedHeaders( shadersFolder, headers._listProblem );
         outListProblem  = headers._listProblem;
         ScopedLock<mutex> lock{ _mutex };
         return _mapShadowedHeaders.emplace( shadersFolder.str(), std::move( headers ) ).first->second._bClean;

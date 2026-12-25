@@ -20,7 +20,7 @@ static const uint kHashMixMultiplier0 = 0x7feb352du;
 static const uint kHashMixMultiplier1 = 0x846ca68bu;
 // 24 비트(float32 가수에 손실 없이 드는 비트 수)를 [0, 1) 로 펴는 배율.
 static const float kHashToUnit = 1.0f / 16777216.0f;
-// 축마다 다른 값 노이즈 셋(메시 변형 NOISE · CRUMPLE)의 y · z 성분이 표본 점을 옮기는 거리. C++ 짝은 `ValueNoise::kVectorOffsetY` · `kVectorOffsetZ` 이고 NoiseModifier.cpp 의 static_assert 가 견준다.
+// 축마다 다른 값 노이즈 셋(메시 변형 NOISE · CRUMPLE)의 y · z 성분이 표본 점을 옮기는 거리. C++ 짝은 `Noise::kVectorOffsetY` · `kVectorOffsetZ` 이고 NoiseModifier.cpp 의 static_assert 가 견준다.
 SW_SHADER_SHARED_CONSTANT float kValueNoiseVectorOffsetY = 31.416f;
 SW_SHADER_SHARED_CONSTANT float kValueNoiseVectorOffsetZ = 67.123f;
 // 타일 · 격자 해시의 축 곱수(서로 다른 홀수라 (x, y) 와 (y, x) 가 다른 값이다)와 소금(mix32( 0 ) == 0 이라 타일 (0, 0) · 씨앗 0 이 0 이 되지 않게 한다).

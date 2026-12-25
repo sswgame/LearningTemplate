@@ -90,9 +90,9 @@ namespace sw
         applyToClock();
     }
 
-    void TimeClockComponent::setStopOthers( bool bStopOthers )
+    void TimeClockComponent::setPauseOthers( bool bStopOthers )
     {
-        _bStopOthers = bStopOthers ? SW_TRUE : SW_FALSE;
+        _bPauseOthers = bStopOthers ? SW_TRUE : SW_FALSE;
         applyToClock();
     }
 
@@ -105,7 +105,7 @@ namespace sw
 
     uint16 TimeClockComponent::computeParentClock() const
     {
-        const bool bUnderWorld = _bIgnoreGroup == SW_TRUE || _bStopOthers == SW_TRUE;
+        const bool bUnderWorld = _bIgnoreGroup == SW_TRUE || _bPauseOthers == SW_TRUE;
         if ( bUnderWorld )
             return SceneTimeClocks::kWorldClock;
         const GameObject* pParent = getOwner().getParent();
@@ -125,9 +125,9 @@ namespace sw
             _selfPause = clocks.addPauseRequest( _clock );
         else if ( _bPaused == SW_FALSE )
             _selfPause.reset();
-        if ( _bStopOthers == SW_TRUE && _othersPause.isActive() == false )
+        if ( _bPauseOthers == SW_TRUE && _othersPause.isActive() == false )
             _othersPause = clocks.addPauseRequest( SceneTimeClocks::kDefaultGroupClock );
-        else if ( _bStopOthers == SW_FALSE )
+        else if ( _bPauseOthers == SW_FALSE )
             _othersPause.reset();
     }
 

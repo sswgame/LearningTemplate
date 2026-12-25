@@ -93,7 +93,7 @@ namespace sw
          */
         [[nodiscard]] virtual unique_ptr<IHostModule> createEditorHostModule( IHostLoop& loop ) = 0;
         /** @brief 리로드 묶음을 시작하기 전의 알림을 구독합니다(서버가 서비스를 멈춘다). */
-        [[nodiscard]] virtual Subscription addOnBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch ) = 0;
+        [[nodiscard]] virtual Subscription subscribeBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch ) = 0;
         /** @brief 모듈 @p pModuleName 을 다음 `updateModuleReload` 에서 다시 올리게 합니다(단축키 · 개발 명령). */
         virtual void requestReload( const utf8* pModuleName ) = 0;
         /** @brief 바뀐 모듈 라이브러리를 보고 리로드를 돌립니다. 틱 직전에 부릅니다. */

@@ -83,7 +83,7 @@ namespace sw
          *          손으로 `x -= dt; if ( want && x <= 0 ) x = interval;` 을 쓰면 지나친 시간을 버려서 빈도가 스텝 크기에 매인다.
          *          0.1 초 스텝에 0.25 초 간격이면 0.3 초마다 발생한다.
          */
-        constexpr bool updateRepeat( Seconds deltaTime, Duration interval, bool bWant ) { return repeatSeconds( deltaTime.count(), toRemaining( interval ), bWant ); }
+        constexpr bool updateRepeat( Seconds deltaTime, Duration interval, bool bWant ) { return updateRepeatSeconds( deltaTime.count(), toRemaining( interval ), bWant ); }
         /**
          * @brief 반복 간격 하나를 한 스텝 돌리고, 이번 스텝에 끝난 간격 수를 @p maxCount 까지 반환합니다. 밀린 횟수만큼 한 스텝에 몰아 냅니다.
          * @details `updateRepeat` 는 스텝마다 한 번까지다. 스폰 풀처럼 긴 스텝에서도 빈도(1 / 간격)를 지켜야 하는 쪽이 쓴다.
@@ -150,7 +150,7 @@ namespace sw
             return false;
         }
         /** @brief `updateRepeat` 의 몸통입니다. */
-        constexpr bool repeatSeconds( float32 deltaTime, float32 startRemaining, bool bWant )
+        constexpr bool updateRepeatSeconds( float32 deltaTime, float32 startRemaining, bool bWant )
         {
             (void)updateSeconds( deltaTime ); // 끝난 걸음인지는 아래 isActive 로 본다. 원하지 않는 걸음에도 시간은 흐른다.
             if ( bWant == false || isActive() )

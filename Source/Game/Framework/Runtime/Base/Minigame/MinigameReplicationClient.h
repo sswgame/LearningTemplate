@@ -8,7 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/World/Scene/SceneSubLevelCapture.h"
+#include "Engine/World/Scene/SubLevelSnapshot.h"
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameReplicationServer.h"
 

@@ -11,7 +11,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Client/View/PrefabViewBatchSet.h"
+#include "Game/Framework/Client/View/PrefabViewPoolSet.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/Component/AdventureGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Samples/Hub/Velmora/VelmoraHeroGameModeComponent.h"
@@ -96,7 +96,7 @@ namespace sw
         hashed_string _finisherPreset{};
 
         PROPERTY( Transient )
-        PrefabViewBatchSet _sphereViews;
+        PrefabViewPoolSet _sphereViews;
         PROPERTY( Transient )
         float32 _spin{ 0.0f };
         PROPERTY( Transient )
@@ -148,7 +148,7 @@ namespace sw
         GameObjectHandle                        focusObject{};
         float3                                  focus{};
         const bool                              bBound = pDirector != nullptr && pAdventure != nullptr;
-        if ( bBound == false || pAdventure->readCameraFocus( focusObject, focus ) == false )
+        if ( bBound == false || pAdventure->tryGetCameraFocus( focusObject, focus ) == false )
             return;
         pDirector->setFocusPoint( focus );
         const bool bFinisher = hero.isFinisherShot();

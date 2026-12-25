@@ -73,7 +73,7 @@ namespace sw
         if ( _session.consumeSendTurn( frameTime.count(), _netSendInterval, isMatchEnded() ) == false )
             return;
         MechArenaSnapshot snapshot;
-        getWorld().makeSnapshot( snapshot );
+        getSimulation().makeSnapshot( snapshot );
         _session.sendMech( snapshot );
     }
 

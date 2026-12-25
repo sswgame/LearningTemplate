@@ -13,7 +13,7 @@
 					<item>Leg_L</item>
 				</_listSeverableRegion>
 			</SkeletalDismembermentComponent>
-			<ThreatComponent _localID="8802144070180021001" _moveSpeed="1.2" _biteAction="bitten" _spacing="0.6" _legHealth="40" _legRegion="Leg_L" _deathRegion="Head" />
+			<InfectedComponent _localID="8802144070180021001" _moveSpeed="1.2" _biteAction="bitten" _spacing="0.6" _legHealth="40" _legRegion="Leg_L" _deathRegion="Head" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

@@ -93,11 +93,11 @@ _brakeAngle="2.2" _brakeThrottle="0.4" _itemUseDelay="0.8" _itemMaxHold="8" _she
         /** @brief 경기 설정은 씬 데이터다(필수 칸) — 씬이 적는 것과 같은 모양으로 읽힌다. */
         void readDirector( bool bItems ) const { readDirectorInto( *_pGameMode, bItems ); }
 
-        /** @param countdownSeconds 출발 카운트다운 초(텍스트). 고스트는 카운트다운 안에 읽혀야 서므로(`onBestGhostRead`) 고스트 검사는 0 보다 크게 둔다. */
-        static void readDirectorInto( KartGameModeComponent& director, bool bItems, const utf8* countdownSeconds = "0" )
+        /** @param pCountdownSeconds 출발 카운트다운 초(텍스트). 고스트는 카운트다운 안에 읽혀야 서므로(`onBestGhostRead`) 고스트 검사는 0 보다 크게 둔다. */
+        static void readDirectorInto( KartGameModeComponent& director, bool bItems, const utf8* pCountdownSeconds = "0" )
         {
             StringBuilder<constant::buffer::kMax2048> xml;
-            xml.appendFormat( kKartDirectorXML, test::ScopedScratchDomain::makeID( "kart.vehicle.xml" ).str(), countdownSeconds, bItems ? "true" : "false" );
+            xml.appendFormat( kKartDirectorXML, test::ScopedScratchDomain::makeID( "kart.vehicle.xml" ).str(), pCountdownSeconds, bItems ? "true" : "false" );
             SW_REQUIRE_TRUE( XMLSerializer::deserialize( &director, *KartGameModeComponent::StaticType(), xml.view() ).isRead() );
         }
 

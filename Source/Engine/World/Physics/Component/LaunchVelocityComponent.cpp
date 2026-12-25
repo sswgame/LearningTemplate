@@ -114,7 +114,7 @@ namespace sw
         const float32 length   = _localDirection.getLength();
         if ( speed < kMinAlignSpeed || length <= MathUtil::kEpsilon )
             return;
-        const float3 forward = float3::transformVector( _localDirection / length, pRoot->getWorldMatrix() ).normalize();
+        const float3 forward = float3::transformVector( _localDirection / length, pRoot->getWorldMatrix() ).normalized();
         // 앞 방향에서 속도 방향으로 돌리는 축 × 이득. 어긋난 각이 클수록 빠르게 돌고 맞으면 0 이라 진동하지 않는다(물리가 각속도를 이어 받는다).
         pBody->setAngularVelocity( forward.cross( velocity / speed ) * _alignGain );
     }

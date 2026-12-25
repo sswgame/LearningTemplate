@@ -571,7 +571,7 @@ namespace sw
          */
         [[nodiscard]] bool createLogicalDevice();
         /** @brief 장치를 만든 뒤 고른 브레드크럼 확장(`_breadcrumbMode`)의 함수와 표지 버퍼를 준비합니다. 하나라도 없으면 None 으로 내리고 경고를 남깁니다. */
-        void initBreadcrumbs();
+        void initializeBreadcrumbs();
         /** @brief AMD 표지 버퍼(uint32 두 칸, 호스트 일관 메모리)를 만들고 영속 매핑합니다. 실패하면 false — 부르는 쪽이 `destroyBreadcrumbBuffer` 로 치운다. */
         [[nodiscard]] bool createBreadcrumbBuffer();
         /** @brief AMD 표지 버퍼를 풀고 지웁니다. 여러 번 불러도 된다. */
@@ -606,7 +606,7 @@ namespace sw
         [[nodiscard]] static bool hasRequiredDeviceExtensions( VkPhysicalDevice device, const utf8* pDeviceName );
         /**
          * @brief 엔진이 고정으로 쓰는 컬러 첨부 포맷 중 Vulkan 필수 목록에 없는 것(`R16G16_SNORM` — G버퍼 법선)을 이 GPU 가 받는지 확인합니다.
-         * @details 없으면 이유를 남기고 false 입니다(장치 고르기가 건너뛴다). 폴백 형식은 없다. 동시 첨부 수는 `VulkanPhysicalDeviceProbe::findMissingRequirement` 가 본다.
+         * @details 없으면 이유를 남기고 false 입니다(장치 고르기가 건너뛴다). 폴백 형식은 없다. 동시 첨부 수는 `VulkanPhysicalDeviceCapabilities::findMissingRequirement` 가 본다.
          */
         [[nodiscard]] static bool hasRequiredColorAttachments( VkPhysicalDevice device, const utf8* pDeviceName );
 
@@ -701,7 +701,7 @@ namespace sw
         /** @brief 풀 묶음의 풀을 모두 파괴합니다(shutdown). */
         void destroyDescriptorPoolSet( VulkanDescriptorPoolSet& poolSet );
         /** @brief 디바이스 프레임 스트림이 이번 링 슬롯에서 쓰는 풀 묶음입니다. */
-        VulkanDescriptorPoolSet& currentFrameDescriptorPoolSet() { return _arrFrameDescriptorPoolSet[getFrameSlot() % constant::render::kMaxFrameCountInFlight]; }
+        VulkanDescriptorPoolSet& getCurrentFrameDescriptorPoolSet() { return _arrFrameDescriptorPoolSet[getFrameSlot() % constant::render::kMaxFrameCountInFlight]; }
         /** @brief SRV/CB 번호의 원본 버퍼와 구간입니다(구간 등록이 아니면 오프셋 · 크기 0 — 버퍼 전체). 락 없이 고정 읽기 표를 본다(`_arrBufferReadSlice`). */
         RHIBufferSlice bindlessSourceSliceAt( RHIDescriptorIndex index ) const;
         /** @brief UAV 번호의 원본 버퍼입니다(없거나 RW 텍스처면 0). 락 없이 고정 읽기 표를 본다(`_arrUAVBufferReadSlot`). */
@@ -741,7 +741,7 @@ namespace sw
          * @brief 전송 리스트 @p cmd 에 텍스처를 추적 레이아웃에서 @p detourLayout 으로(@p bLeave) 또는 그 반대로 옮기는 배리어를 기록합니다. 추적 값은 바꾸지 않는다.
          * @details 레이아웃이 서브리소스마다 갈라졌으면 서브리소스마다 낸다(R-10). 같은 레이아웃이어도 접근 순서를 위해 배리어를 낸다. 단계 · 접근은 두 레이아웃의 쓰임 표(`VulkanRHIBarrier`)가 정한다.
          */
-        void recordLayoutDetour( VkCommandBuffer cmd, const VulkanTextureRecord& record, uint32 aspect, uint32 detourLayout, bool bLeave );
+        void recordTemporaryLayoutTransition( VkCommandBuffer cmd, const VulkanTextureRecord& record, uint32 aspect, uint32 detourLayout, bool bLeave );
         /**
          * @brief 되읽기 버퍼로 가는 복사를 @p cmd 에 기록하고, 그 바이트를 호스트가 읽게 하는 TRANSFER → HOST 장벽까지 잇습니다. 버퍼 · 텍스처 되읽기가 모두 이 함수를 지난다.
          * @details 펜스 신호의 두 번째 접근 범위에는 호스트 읽기가 들지 않아 펜스 대기만으로는 복사 결과가 호스트에 보인다는 보장이 없다. 장벽이 destinationStage HOST · dstAccess HOST_READ 를 준다.
@@ -857,7 +857,7 @@ namespace sw
 
         /**
          * @brief 전송 전용 커맨드 풀과 업로드 · 되읽기 스테이징 링을 만듭니다.
-         * @param desc 업로드 링(`_stagingRingBytes`), 되읽기 링(`_readbackRingBytes`), 링보다 큰 한 장의 상한(`_stagingSoloMaxBytes`, 두 링에 같이)을 읽습니다.
+         * @param desc 업로드 링(`_stagingRingBytes`), 되읽기 링(`_readbackRingBytes`), 링보다 큰 한 장의 상한(`_stagingDedicatedMaxBytes`, 두 링에 같이)을 읽습니다.
          *             링 용량이 0 이면 오류를 남기고 false 입니다(기본값으로 바꾸지 않는다).
          */
         [[nodiscard]] bool initializeTransfers( const RHIDeviceDesc& desc );
@@ -881,7 +881,7 @@ namespace sw
          *          Rejected 면 이유를 로그로 남기고 잡은 구간은 놓는다. 어느 스레드에서나, 전송 락 밖에서 부른다.
          */
         [[nodiscard]] RHISubmitResult allocateStagingSpan( VulkanStagingRing& ring, uint64 sizeBytes, uint32 usageFlags, const utf8* pCaller, RHIStagingSpan& outSpan );
-        /** @brief 할당기가 단독 구간을 돌려받았으면(`hasLiveSolo` 거짓) @p ring 의 단독 버퍼를 지웁니다. `retireFinishedTransfers` 가 부릅니다. */
+        /** @brief 할당기가 단독 구간을 돌려받았으면(`hasLiveDedicated` 거짓) @p ring 의 단독 버퍼를 지웁니다. `retireFinishedTransfers` 가 부릅니다. */
         void destroyIdleSoloBuffer( VulkanStagingRing& ring );
         /**
          * @brief 놀고 있는 전송 작업을 꺼내(없으면 만들어) 기록을 시작합니다. `_transferMutex` 를 쥐고 부릅니다.
@@ -946,9 +946,9 @@ namespace sw
         [[nodiscard]] bool           acquireSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain, nullptr ) != nullptr; } // 획득은 기록하지 않는다 — 부르는 쪽이 렌더 패스 안일 수 있다(VUID-vkCmdPipelineBarrier-None-07889)
         /** @brief 프레임을 엽니다(펜스 대기, 스왑체인 이미지 획득, 커맨드 버퍼 기록 시작). */
         void beginFrameInternal() override;
-        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const override;
+        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const override;
         /** @brief 프레임을 닫습니다(vkQueueSubmit, bPresent 면 vkQueuePresentKHR). */
-        void endFrameInternal( bool vsync, bool bPresent ) override;
+        void endFrameInternal( bool bVsync, bool bPresent ) override;
         /** @brief 커맨드 리스트를 프레임 스트림의 제출 순서에 연결합니다. 즉시 모드면 바로 제출합니다. */
         void executeCommandListInternal( IRHICommandList* pCmdList ) override;
         void executeCommandListImmediateInternal( IRHICommandList* pCmdList ) override;
@@ -1146,14 +1146,14 @@ namespace sw
         RHILogicalExtent     _requestedExtent;                 ///< 주 스왑체인에 요청할 창 크기(논리). 이미지 크기는 서피스 회전으로 스왑체인이 정한다
         uint32               _depthFormat;                     ///< VkFormat. createTexture 와 렌더 패스가 함께 쓰는 깊이 포맷
         uint32               _surfaceLostCount;                ///< 이 디바이스가 서피스를 잃은 횟수(진단용)
-        RHIDeviceLimits      _deviceLimits{};                  ///< 물리 장치 한도(`VulkanPhysicalDeviceProbe::_limits` → `RHICapabilities::_limits`). 장치를 만들기 전에는 하한이다
+        RHIDeviceLimits      _deviceLimits{};                  ///< 물리 장치 한도(`VulkanPhysicalDeviceCapabilities::_limits` → `RHICapabilities::_limits`). 장치를 만들기 전에는 하한이다
         RHIDeviceFeatureMask _deviceFeatures{ 0 };             ///< 표(`RHIDeviceFeatureTable`)로 켠 기능의 비트 — PSO 공용 입구가 셰이더가 요구하는 기능과 대조한다(`RHICapabilities::_deviceFeatures`)
         uint8                _bBlitChannelSwizzle{ SW_FALSE }; ///< RGBA8 · BGRA8 UNORM 최적 타일링 모두 BLIT_SRC · BLIT_DST 기능이 있다(`RHICapabilities::_bBlitChannelSwizzle`)
         uint16               _bEnableValidationLayers             : 1;
         uint16               _bMultiDrawIndirect                  : 1;
         uint16               _bDrawIndirectCount                  : 1;
-        uint16               _bFastIndirectDraw                   : 1; ///< 간접 그리기가 직접 그리기와 비슷한 값이다(`VulkanPhysicalDeviceProbe::isFastIndirectDraw`)
-        uint16               _bTileBasedRenderer                  : 1; ///< Android 이거나 지연 할당 메모리 형식이 있다(`VulkanPhysicalDeviceProbe::isTileBasedRenderer`)
+        uint16               _bFastIndirectDraw                   : 1; ///< 간접 그리기가 직접 그리기와 비슷한 값이다(`VulkanPhysicalDeviceCapabilities::isFastIndirectDraw`)
+        uint16               _bTileBasedRenderer                  : 1; ///< Android 이거나 지연 할당 메모리 형식이 있다(`VulkanPhysicalDeviceCapabilities::isTileBasedRenderer`)
         uint16               _bLazilyAllocatedMemory              : 1; ///< 메모리 형식 가운데 LAZILY_ALLOCATED 가 있다
         uint16               _bFragmentShadingRate                : 1; ///< VK_KHR_fragment_shading_rate 와 pipelineFragmentShadingRate 를 켰다
         uint16               _bRasterOrderAttachmentAccess        : 1; ///< rasterization_order_attachment_access(EXT · ARM)와 색 첨부 순서 읽기를 켰다
@@ -1170,7 +1170,7 @@ namespace sw
         uint16               _bSurfaceLost                        : 1; ///< 서피스를 잃었고 아직 다시 만들지 못했다(다음 beginFrame 이 다시 시도한다).
         uint16               _bDeviceFault                        : 1; ///< 디바이스에 VK_EXT_device_fault 를 켰는가(디바이스 손실 때 결함 주소 · 공급사 코드 질의)
         uint16               _bFragmentStores                     : 1; ///< 프래그먼트 셰이더가 스토리지 버퍼에 쓸 수 있는가(fragmentStoresAndAtomics — 셰이더 메시지 채널의 그래픽스 단계)
-        uint16               _bWaveOperations                     : 1; ///< 컴퓨트 서브그룹 BASIC + BALLOT 이 있다(`VulkanPhysicalDeviceProbe::hasWaveOperations`)
+        uint16               _bWaveOperations                     : 1; ///< 컴퓨트 서브그룹 BASIC + BALLOT 이 있다(`VulkanPhysicalDeviceCapabilities::hasWaveOperations`)
         uint16               _bGPUAssistedValidationRequested     : 1; ///< 검증 레이어의 GPU 보조 검증을 켠다(`RHIDeviceDesc::_bGPUBasedValidation`, R-9)
         uint16               _bSynchronizationValidationRequested : 1; ///< 검증 레이어의 동기화 검증을 켠다(`RHIDeviceDesc::_bSynchronizationValidation`, R-9)
         /// @brief 새 번호를 세 링 세트에 바로 쓰는가(장치 생성 때 고정 — `descriptorBindingUpdateUnusedWhilePending` 이 있으면). 없으면 지금 슬롯 세트만 쓰고 나머지는 그 슬롯의 차례에 쓴다(R-6).

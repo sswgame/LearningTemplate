@@ -4,11 +4,11 @@
 -->
 <ZoneProfile>
 	<_listModule>
-		<ZoneModuleDef _name="water" _kind="PhysicsField">
+		<ZoneBehaviorDef _name="water" _kind="PhysicsField">
 			<_listParam>
 				<ZoneParamDef _name="drag" _value="2" />
 				<ZoneParamDef _name="fluidDensity" _value="1" />
 			</_listParam>
-		</ZoneModuleDef>
+		</ZoneBehaviorDef>
 	</_listModule>
 </ZoneProfile>

@@ -187,10 +187,10 @@ namespace sw
         return float3{ ColorInternal::computeHue( *this, maximum, span ), maximum > 0.0f ? span / maximum : 0.0f, maximum };
     }
 
-    bool Color::nearEqual( const Color& other, const float32 tolerance ) const noexcept
+    bool Color::isNearlyEqual( const Color& other, const float32 tolerance ) const noexcept
     {
-        return MathUtil::nearEqual( _r, other._r, tolerance ) && MathUtil::nearEqual( _g, other._g, tolerance ) && MathUtil::nearEqual( _b, other._b, tolerance ) &&
-               MathUtil::nearEqual( _a, other._a, tolerance );
+        return MathUtil::isNearlyEqual( _r, other._r, tolerance ) && MathUtil::isNearlyEqual( _g, other._g, tolerance ) && MathUtil::isNearlyEqual( _b, other._b, tolerance ) &&
+               MathUtil::isNearlyEqual( _a, other._a, tolerance );
     }
 
     void Color::toHex( utf8 ( &outText )[10] ) const noexcept

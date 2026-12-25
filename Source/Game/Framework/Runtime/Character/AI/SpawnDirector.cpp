@@ -144,7 +144,7 @@ namespace sw
     {
         const SpawnEntryDef& entry = _pTable->getEntries()[static_cast<size_t>( _pendingIndex )];
         ++_listAliveCount[static_cast<size_t>( _pendingIndex )];
-        SpawnAlive alive;
+        ActiveSpawn alive;
         alive._spawnID    = _spawnIDAllocator.allocate();
         alive._entryIndex = _pendingIndex;
         _listAlive.push_back( alive );
@@ -211,7 +211,7 @@ namespace sw
 
     bool SpawnDirector::notifyDespawned( uint32 spawnID )
     {
-        const optional<SpawnAlive> alive = VectorUtil::extractBy<&SpawnAlive::_spawnID>( _listAlive, spawnID );
+        const optional<ActiveSpawn> alive = VectorUtil::extractBy<&ActiveSpawn::_spawnID>( _listAlive, spawnID );
         if ( alive.has_value() == false )
             return false;
         const SpawnEntryDef& entry = _pTable->getEntries()[static_cast<size_t>( alive->_entryIndex )];
@@ -231,7 +231,7 @@ namespace sw
 
     void SpawnDirector::pollEvents( vector<SpawnEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     int32 SpawnDirector::getAliveCount( const hashed_string& entryID ) const
@@ -249,7 +249,7 @@ namespace sw
     {
         outListSpawnID.clear();
         outListSpawnID.reserve( _listAlive.size() );
-        for ( const SpawnAlive& alive : _listAlive )
+        for ( const ActiveSpawn& alive : _listAlive )
         {
             outListSpawnID.push_back( alive._spawnID );
         }
@@ -274,7 +274,7 @@ namespace sw
         if ( maxAlive != SpawnEntryDef::kUnlimitedAlive && getTotalAliveCount() > maxAlive )
             context.addError( "spawn director holds more alive spawns than its table allows" );
         vector<int32> listCounted( _listAliveCount.size(), 0 );
-        for ( const SpawnAlive& alive : _listAlive )
+        for ( const ActiveSpawn& alive : _listAlive )
         {
             if ( alive._entryIndex < 0 || alive._entryIndex >= entryCount )
             {

@@ -23,7 +23,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorPreviewPanelViewInternal
+        struct EditorPreviewPanelInternal
         {
             /// @brief 재생 속도 칸 — 언리얼 Persona 재생 속도 메뉴 · 유니티 타임라인 배속과 같은 결의 고정 단계.
             static constexpr float32     kArrPreviewSpeed[] = { 0.1f, 0.25f, 0.5f, 1.0f, 2.0f };
@@ -40,7 +40,7 @@ namespace sw::editor
 
     float2 EditorPreviewPanel::computeViewportFillSize() const
     {
-        const float32 minHeight  = EditorPreviewPanelViewInternal::kMinViewportHeight.toScreen();
+        const float32 minHeight  = EditorPreviewPanelInternal::kMinViewportHeight.toScreen();
         const ImVec2  available  = ImGui::GetContentRegionAvail();
         const bool    bScrollbar = ImGui::GetScrollMaxY() > 0.0f; // 이 창에 지금 세로 스크롤바가 있다 — 그 폭은 이미 빠졌다
         const float32 width      = available.x - ( bScrollbar ? 0.0f : ImGui::GetStyle().ScrollbarSize );
@@ -55,21 +55,21 @@ namespace sw::editor
         // 막대는 이미지보다 먼저 연 자식 창이다 — 자식 창은 부모 내용 위에 그려지고 마우스도 먼저 받으며, 뒤에 놓는 이미지가 커서를 정상으로 되돌린다.
         drawPreviewBar( float2{ origin.x, origin.y }, size );
         ImGui::SetCursorScreenPos( origin );
-        applyPreviewBar( EditorPreviewPanelViewInternal::kArrPreviewSpeed[_speedIndex] );
+        applyPreviewBar( EditorPreviewPanelInternal::kArrPreviewSpeed[_speedIndex] );
         _viewport.draw( size, ( bFocused || bHovered ) && bOrbitBlocked == false );
         const bool bImageHovered = ImGui::IsItemHovered();
         if ( _bAxesShown )
             _viewport.drawAxisIndicator();
         if ( bImageHovered && EditorInputGUI::wasActionTriggered( EditorInputAction::ViewFrameHovered ) )
             framePreviewSubject();
-        publishPreviewBarState( EditorPreviewPanelViewInternal::kArrPreviewSpeed[_speedIndex] );
+        publishPreviewBarState( EditorPreviewPanelInternal::kArrPreviewSpeed[_speedIndex] );
     }
 
     void EditorPreviewPanel::framePreviewSubject()
     {
         float3  center{};
         float32 radius{ 0.0f };
-        if ( findPreviewFrameSphere( center, radius ) )
+        if ( tryGetPreviewFrameSphere( center, radius ) )
             _viewport.frameSphere( center, radius );
     }
 
@@ -83,37 +83,37 @@ namespace sw::editor
         const string_view scope  = scopeBuilder.view();
         const float32     margin = ImGui::GetStyle().ItemSpacing.x;
         ImGui::SetCursorScreenPos( ImVec2{ origin._x + margin, origin._y + margin } );
-        const EditorStyleScope colors{
+        const ScopedEditorStyle colors{
             { ImGuiCol_ChildBg, SW_THEME_COLOR( "Base", "PanelBg" ) }
         };
         const ImGuiChildFlags childFlags = ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding;
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##previewBar", EditorSize::inherit(), childFlags, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
+        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##previewBar", EditorSize::inherit(), childFlags, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
         {
             // 재생 · 멈춤 한 단추(라벨이 상태를 말한다) — 언리얼 Persona · 유니티 미리보기의 재생 단추.
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, _bPreviewPaused ? EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewPlay" ), "PreviewPlayPause" )
-                                                                                            : EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewPause" ), "PreviewPlayPause" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, _bPreviewPaused ? EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewPlay" ), "PreviewPlayPause" )
+                                                                                           : EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewPause" ), "PreviewPlayPause" ) } ) )
                 _bPreviewPaused = _bPreviewPaused == false;
-            EditorAutomationMarks::recordFormat( "%#.pause", scope );
+            EditorAutomationTags::recordFormat( "%#.pause", scope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewPauseTip" ) );
             ImGui::SameLine();
             {
-                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _bPreviewPaused == false );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewStep" ), "PreviewStep" ) } ) )
+                const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _bPreviewPaused == false );
+                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewStep" ), "PreviewStep" ) } ) )
                     _stepFramesLeft = 1;
             }
-            EditorAutomationMarks::recordFormat( "%#.step", scope );
+            EditorAutomationTags::recordFormat( "%#.step", scope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewStepTip" ) );
             ImGui::SameLine();
             EditorChrome::setNextItemWidthColumns( 6.0f );
-            if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##previewSpeed", EditorPreviewPanelViewInternal::kArrSpeedLabel[_speedIndex] ) )
+            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##previewSpeed", EditorPreviewPanelInternal::kArrSpeedLabel[_speedIndex] ) )
             {
-                for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( EditorPreviewPanelViewInternal::kArrPreviewSpeed ) ); ++index )
+                for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( EditorPreviewPanelInternal::kArrPreviewSpeed ) ); ++index )
                 {
-                    if ( EditorWidgets::drawSelectable( { EditorPreviewPanelViewInternal::kArrSpeedLabel[index], index == _speedIndex } ) )
+                    if ( EditorWidgets::drawSelectable( { EditorPreviewPanelInternal::kArrSpeedLabel[index], index == _speedIndex } ) )
                         _speedIndex = index;
                 }
             }
-            EditorAutomationMarks::recordFormat( "%#.speed", scope );
+            EditorAutomationTags::recordFormat( "%#.speed", scope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewSpeedTip" ) );
 
             float32 time{ 0.0f };
@@ -146,30 +146,30 @@ namespace sw::editor
 
             float3     center{};
             float32    radius{ 0.0f };
-            const bool bCanFrame = findPreviewFrameSphere( center, radius );
+            const bool bCanFrame = tryGetPreviewFrameSphere( center, radius );
             ImGui::SameLine();
             {
-                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCanFrame == false );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewFrame" ), "PreviewFrame" ) } ) )
+                const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bCanFrame == false );
+                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewFrame" ), "PreviewFrame" ) } ) )
                     framePreviewSubject();
             }
-            EditorAutomationMarks::recordFormat( "%#.frame", scope );
+            EditorAutomationTags::recordFormat( "%#.frame", scope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewFrameTip" ) );
             if ( _viewport.hasFloor() || _bFloorShown == false )
             {
                 ImGui::SameLine();
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewFloor" ), "PreviewFloor" ), _bFloorShown != SW_FALSE } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonKind::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewFloor" ), "PreviewFloor" ), _bFloorShown != SW_FALSE } ) )
                 {
                     _bFloorShown   = _bFloorShown == false;
                     _bFloorChanged = SW_TRUE; // 씬의 바닥 오브젝트는 Model(`applyPreviewBar`)이 켜고 끈다
                 }
-                EditorAutomationMarks::recordFormat( "%#.floor", scope );
+                EditorAutomationTags::recordFormat( "%#.floor", scope );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewFloorTip" ) );
             }
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewAxes" ), "PreviewAxes" ), _bAxesShown != SW_FALSE } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewAxes" ), "PreviewAxes" ), _bAxesShown != SW_FALSE } ) )
                 _bAxesShown = _bAxesShown == false;
-            EditorAutomationMarks::recordFormat( "%#.axes", scope );
+            EditorAutomationTags::recordFormat( "%#.axes", scope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewAxesTip" ) );
             const ImVec2 barSize = ImGui::GetWindowSize();
             _previewBarSize      = float2{ barSize.x, barSize.y };

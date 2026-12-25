@@ -13,7 +13,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
-#include "Game/Framework/Kits/Genre/Strategy/CityBuilder/ICityAutoPlan.h"
+#include "Game/Framework/Kits/Genre/Strategy/CityBuilder/ICityAutoPlanner.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -57,7 +57,7 @@ namespace sw
         io.reflected( *this );
     }
 
-    bool CityBuildInputComponent::findCursor( int2& outTile, int32& outSize ) const
+    bool CityBuildInputComponent::tryGetCursor( int2& outTile, int32& outSize ) const
     {
         if ( _bCursorValid == SW_FALSE )
             return false;
@@ -96,7 +96,7 @@ namespace sw
         inputMap.submitSpeedActions( director, _pauseAction, _fasterAction, _slowerAction );
         if ( inputMap.wasActionTriggered( _autoPlanAction ) )
         {
-            ICityAutoPlan* pAutoPlan = director.getOwner().findInterface<ICityAutoPlan>();
+            ICityAutoPlanner* pAutoPlan = director.getOwner().findInterface<ICityAutoPlanner>();
             if ( pAutoPlan != nullptr ) // 자동 계획이 없는 디렉터는 포트를 내보내지 않는다
                 (void)pAutoPlan->submitAutoPlanToggle();
         }
@@ -166,7 +166,7 @@ namespace sw
         const GameObject* const              pObject = manager.resolveGameObject( _cameraRig );
         const CameraDirectorComponent* const pRig    = pObject != nullptr ? pObject->getComponent<CameraDirectorComponent>() : nullptr;
         float3                               point{};
-        if ( inputMap.tryFindCursorPoint( pRig, point ) == false ) // 도시는 절대 자리다
+        if ( inputMap.tryGetCursorPoint( pRig, point ) == false ) // 도시는 절대 자리다
             return;
         _cursorTile   = int2{ GridTopology::floorToCoordinate( point._x ), GridTopology::floorToCoordinate( point._z ) };
         _bCursorValid = director.getCity().findTile( _cursorTile._x, _cursorTile._y ) != nullptr ? SW_TRUE : SW_FALSE;

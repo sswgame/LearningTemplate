@@ -32,16 +32,16 @@
 #include "Engine/World/Character/PoseModifier/CharacterPoseUtil.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/World/Character/Socket/ResolvedSocketTable.h"
-#include "Engine/World/Character/Socket/SocketBindingComponent.h"
+#include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
 #include "Engine/World/Character/Socket/SocketPartPoolSubsystem.h"
 #include "Engine/World/Character/Socket/SocketSet.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
@@ -230,9 +230,9 @@ namespace sw
                                              vector<TComponentHandle<MeshSectionComponent>>& inoutListSection, const CatalogKey<CharacterAppearanceDef>& presetID )
             {
                 // 구간을 적지 않은 조각은 조각 전체가 하나다 — 목록을 복사하지 않고 한 칸짜리 대체를 가리킨다.
-                const MeshMergeSectionPick        fallbackPiece{ hashed_string{}, merge._name, merge._material };
-                const MeshMergeSectionPick* const listPiece  = merge._listSection.empty() ? &fallbackPiece : merge._listSection.data();
-                const size_t                      pieceCount = merge._listSection.empty() ? 1u : merge._listSection.size();
+                const MeshMergeSectionSelection        fallbackPiece{ hashed_string{}, merge._name, merge._material };
+                const MeshMergeSectionSelection* const pListPiece = merge._listSection.empty() ? &fallbackPiece : merge._listSection.data();
+                const size_t                           pieceCount = merge._listSection.empty() ? 1u : merge._listSection.size();
                 while ( inoutListSection.size() > pieceCount )
                 {
                     removeSection( manager, owner, inoutListSection.back(), part._partName, presetID );
@@ -249,9 +249,9 @@ namespace sw
                             continue;
                         inoutListSection[index] = TComponentHandle<MeshSectionComponent>{ pSection };
                     }
-                    pSection->setSectionName( listPiece[index]._name );
-                    if ( listPiece[index]._material.empty() == false )
-                        pSection->setMaterialPath( listPiece[index]._material.view() );
+                    pSection->setSectionName( pListPiece[index]._name );
+                    if ( pListPiece[index]._material.empty() == false )
+                        pSection->setMaterialPath( pListPiece[index]._material.view() );
                     pSection->followSourceMesh();
                 }
             }
@@ -724,7 +724,7 @@ namespace sw
         AppearanceSelection selection;
         if ( bSelection == SW_TRUE )
         {
-            if ( io.check( pDatabase != nullptr ) == false )
+            if ( io.validate( pDatabase != nullptr ) == false )
                 return;
             const expected<void> decoded = AppearanceSelection::decode( code, *pDatabase, selection );
             if ( decoded.has_value() == false )
@@ -802,7 +802,7 @@ namespace sw
             requestAssemble();
     }
 
-    bool CharacterAppearanceComponent::computeSpec( ExpandedAppearance& outSpec )
+    bool CharacterAppearanceComponent::tryComputeSpec( ExpandedAppearance& outSpec )
     {
         (void)_restore.open( *this ); // 같은 오브젝트가 시작 전에 사양을 물어도 세이브의 선택으로 답한다
         const AppearanceDatabase* pDatabase = findDatabase();
@@ -1088,14 +1088,14 @@ namespace sw
         return isFitAwaited( bFitted, spawned._bBaked == SW_TRUE, _bMeshAssemblyPending == SW_TRUE || _bMeshApplyQueued == SW_TRUE );
     }
 
-    bool CharacterAppearanceComponent::findSocketWorldTransform( const hashed_string& fullName, float4x4& outWorldTransform ) const
+    bool CharacterAppearanceComponent::tryGetSocketWorldTransform( const hashed_string& fullName, float4x4& outWorldTransform ) const
     {
         const GameObjectManager* pManager = findManager(); // 읽기다 — 틱(애니메이션 알림)에서 부른다
         if ( pManager == nullptr || _assembleCount == 0 )
             return false;
         float4x4 socketInUnit;
         uint32   unitIndex = AppearanceSocketRig::kNoUnit;
-        if ( _rig.findSocketUnitTransform( fullName, _bodyBones, socketInUnit, unitIndex ) == false )
+        if ( _rig.tryGetSocketUnitTransform( fullName, _bodyBones, socketInUnit, unitIndex ) == false )
             return false;
         // 소켓이 속한 유닛 하나의 월드만 읽는다(몸은 이 오브젝트, 부품은 그 부품 오브젝트, 지난 프레임에 적용된 위치).
         const GameObject*     pObject = pManager->resolveGameObject( findUnitHandle( unitIndex ) );
@@ -1106,12 +1106,12 @@ namespace sw
         return true;
     }
 
-    bool CharacterAppearanceComponent::findBindSocketTransform( const hashed_string& fullName, float4x4& outUnitTransform ) const
+    bool CharacterAppearanceComponent::tryGetBindSocketTransform( const hashed_string& fullName, float4x4& outUnitTransform ) const
     {
         // 바인드 포즈는 몸에만 있다. 부품 유닛의 소켓은 몸 공간 값이 아니므로 찾지 못한 것으로 둔다.
         float4x4 socketInUnit;
         uint32   unitIndex = AppearanceSocketRig::kNoUnit;
-        if ( _rig.findSocketUnitTransform( fullName, _bodyBindBones, socketInUnit, unitIndex ) == false || unitIndex != AppearanceSocketRig::kBodyUnit )
+        if ( _rig.tryGetSocketUnitTransform( fullName, _bodyBindBones, socketInUnit, unitIndex ) == false || unitIndex != AppearanceSocketRig::kBodyUnit )
             return false;
         outUnitTransform = socketInUnit;
         return true;
@@ -1135,14 +1135,14 @@ namespace sw
         {
             GameObject* const pObject = part._bMerged == SW_FALSE ? manager.resolveGameObject( part._object ) : nullptr; // 합친 부품은 오브젝트가 없다
             if ( pObject != nullptr )
-                recordDerived( *pObject, DerivedKey::make( 0, static_cast<uint32>( part._partIndex ) ) );
+                recordSpawnedChild( *pObject, SpawnedChildKey::make( 0, static_cast<uint32>( part._partIndex ) ) );
         }
         // 놓은 부품은 해석 부품 뒤(종류 1)에 놓은 차례로 둔다. 해석에서 빠졌어도 (주인, 차례)가 이어진다.
         for ( size_t index = 0; index < _listReleasedPart.size(); ++index )
         {
             GameObject* const pObject = manager.resolveGameObject( _listReleasedPart[index]._object );
             if ( pObject != nullptr )
-                recordDerived( *pObject, DerivedKey::make( 1, static_cast<uint32>( index ) ) );
+                recordSpawnedChild( *pObject, SpawnedChildKey::make( 1, static_cast<uint32>( index ) ) );
         }
     }
 
@@ -1182,9 +1182,9 @@ namespace sw
             return nullptr;
         }
         pObject->setTransient( true ); // 놓은 부품도 상태(이 컴포넌트)에서 다시 세운다
-        SocketBindingComponent* pBinding = pObject->getComponent<SocketBindingComponent>();
+        SocketAttachmentComponent* pBinding = pObject->getComponent<SocketAttachmentComponent>();
         if ( pBinding == nullptr )
-            pBinding = pObject->addComponent<SocketBindingComponent>();
+            pBinding = pObject->addComponent<SocketAttachmentComponent>();
         if ( pBinding != nullptr && pBinding->resumeReleasedPhysics( released._world ) )
             return pObject;
         SW_LOG_WARNING_ID( "CharacterAppearance.ReleasedPartNoBody", "Appearance '%#' fallen part '%#' has no physics body to resume - removed", _presetID.c_str(), released._partName.c_str() );
@@ -1494,7 +1494,7 @@ namespace sw
             const bool                  bSamePart = detached._owner == spawned._owner && detached._partName == spawned._partName && detached._asset == spawned._asset;
             if ( bSamePart == false )
                 continue;
-            SocketBindingComponent* pBinding = object.getComponent<SocketBindingComponent>();
+            SocketAttachmentComponent* pBinding = object.getComponent<SocketAttachmentComponent>();
             if ( pBinding != nullptr && pBinding->release( SocketReleaseMode::Physics, detached._impulse ) )
                 return true;
             SW_LOG_WARNING_ID( "CharacterAppearance.AppearancePartFellOff", "Appearance '%#' part '%#' fell off but has no physics body to release onto - removed", _presetID.c_str(), spawned._partName.c_str() );
@@ -1539,7 +1539,7 @@ namespace sw
             // 회전은 두지 않는다(리그가 뼈를 그 자리로 끈다).
             float4x4   restInUnit;
             uint32     restUnit    = AppearanceSocketRig::kNoUnit;
-            const bool bRestPlaced = part._placement.isEmpty() == false && _rig.computePlacement( part._placement, _bodyBindBones, restInUnit, restUnit );
+            const bool bRestPlaced = part._placement.isEmpty() == false && _rig.tryComputePlacement( part._placement, _bodyBindBones, restInUnit, restUnit );
             if ( bRestPlaced && restUnit == AppearanceSocketRig::kBodyUnit )
                 pSkinned->setLocalPosition( restInUnit.getTranslation() );
             else if ( part._placement.isEmpty() == false )
@@ -1562,7 +1562,7 @@ namespace sw
             pMesh->setMaterialPath( part._material.view() );
         outListSection.clear(); // 메시 id 는 구간과 함께 건다(`applyPartSections`)
         Internal::applyPartSections( manager, owner, *pMesh, part, outListSection, _presetID );
-        (void)owner.addComponent<SocketBindingComponent>();
+        (void)owner.addComponent<SocketAttachmentComponent>();
         return &owner;
     }
 
@@ -1577,7 +1577,7 @@ namespace sw
         pSprite->setOrderInLayer( part._layer );
         // 스프라이트 머티리얼은 필수 칸이다. 부품이 고르지 않으면 엔진 스프라이트 머티리얼을 적는다(코드로 붙이는 조각이라 씬에 적을 자리가 없다).
         pSprite->setMaterialPath( part._material.empty() ? SpriteRenderUtil::getSpriteMaterialPath().view() : part._material.view() );
-        (void)owner.addComponent<SocketBindingComponent>();
+        (void)owner.addComponent<SocketAttachmentComponent>();
         return &owner;
     }
 
@@ -1682,8 +1682,8 @@ namespace sw
                 pObject = manager.getSubsystem<SocketPartPoolSubsystem>().takePart( Internal::makePoolKey( part._asset, part._material ) );
                 if ( pObject == nullptr )
                     pObject = Internal::spawnSocketPrefab( manager, part._asset, part._material, part._partName );
-                if ( pObject != nullptr && pObject->getComponent<SocketBindingComponent>() == nullptr )
-                    (void)pObject->addComponent<SocketBindingComponent>();
+                if ( pObject != nullptr && pObject->getComponent<SocketAttachmentComponent>() == nullptr )
+                    (void)pObject->addComponent<SocketAttachmentComponent>();
                 spawned._bPooled = SW_TRUE;
             }
             else if ( part.isSkinnedFollower() )
@@ -1717,11 +1717,11 @@ namespace sw
         {
             if ( spawned._bSocketPart == SW_FALSE )
                 continue;
-            GameObject*             pObject  = manager.resolveGameObject( spawned._object );
-            SocketBindingComponent* pBinding = pObject != nullptr ? pObject->getComponent<SocketBindingComponent>() : nullptr;
-            const ResolvedPart&     part     = _state.getResolved()._listPart[spawned._partIndex];
-            float4x4                inUnit;
-            uint32                  unitIndex = AppearanceSocketRig::kNoUnit;
+            GameObject*                pObject  = manager.resolveGameObject( spawned._object );
+            SocketAttachmentComponent* pBinding = pObject != nullptr ? pObject->getComponent<SocketAttachmentComponent>() : nullptr;
+            const ResolvedPart&        part     = _state.getResolved()._listPart[spawned._partIndex];
+            float4x4                   inUnit;
+            uint32                     unitIndex = AppearanceSocketRig::kNoUnit;
             // 이 해석의 소켓 · 오프셋을 부품에 풀어 둔다 — 소켓 표는 조립마다 다시 지어지고 이 함수가 그 뒤에 부른다.
             spawned._placement = _rig.resolvePlacement( part._placement );
             if ( pBinding == nullptr || _rig.tryComputeResolvedPlacement( spawned._placement, _bodyBones, inUnit, unitIndex ) == false )
@@ -1735,7 +1735,7 @@ namespace sw
             spawned._holderUnit            = unitIndex;
             const hashed_string socketName = part._placement._listSocket.empty() ? hashed_string{} : part._placement._listSocket[0];
             // 같은 holder 와 소켓이면 위치만 고친다. 다시 붙이면 되돌아가기 블렌드가 끊기기 때문이다.
-            const bool     bSameSocketBinding = pBinding->getState() == SocketBindingState::Bound && pBinding->getHolder() == pHolder->getHandle() && pBinding->getSocketName() == socketName;
+            const bool     bSameSocketBinding = pBinding->getState() == SocketBindingState::Attached && pBinding->getHolder() == pHolder->getHandle() && pBinding->getSocketName() == socketName;
             const float4x4 inHolder           = inUnit * CharacterAppearanceComponentInternal::makeUnitToHolder( *pHolder );
             if ( bSameSocketBinding )
                 pBinding->updateSocketTransform( inHolder );
@@ -1976,10 +1976,10 @@ namespace sw
         {
             if ( spawned._bSocketPart == SW_FALSE || spawned._holderUnit != AppearanceSocketRig::kBodyUnit )
                 continue;
-            GameObject*             pObject  = pManager->resolveGameObject( spawned._object );
-            SocketBindingComponent* pBinding = pObject != nullptr ? pObject->getComponent<SocketBindingComponent>() : nullptr;
-            float4x4                inUnit;
-            uint32                  unitIndex = AppearanceSocketRig::kNoUnit;
+            GameObject*                pObject  = pManager->resolveGameObject( spawned._object );
+            SocketAttachmentComponent* pBinding = pObject != nullptr ? pObject->getComponent<SocketAttachmentComponent>() : nullptr;
+            float4x4                   inUnit;
+            uint32                     unitIndex = AppearanceSocketRig::kNoUnit;
             if ( pBinding == nullptr || _rig.tryComputeResolvedPlacement( spawned._placement, _bodyBones, inUnit, unitIndex ) == false )
                 continue;
             if ( unitToOwner.has_value() == false )
@@ -2077,7 +2077,7 @@ namespace sw
         // 소켓 작업은 조립(`registerSocketTask`)이 이 앞에서 몸 유닛에 걸었다 — 그 작업의 준비 질의가 기다림을 푼다.
         SkeletalMeshComponent* pBodyUnit = findSkinnedUnit( manager, static_cast<uint32>( _bodyPart ) );
         if ( pBodyUnit != nullptr && isAwaitingMergedMesh() )
-            pBodyUnit->holdUntilAnimationAssetsReady();
+            pBodyUnit->markAnimationAssetsPending();
         // 씬의 에셋 대기 목록에 건다 — 도착 단계가 받아 걸고, 자동화의 "에셋 일 0"(`Assets.Pending`)이 그동안 사진을 미룬다(옷이 숨은 몸이 찍히지 않게).
         manager.getPrimitiveRegistry().addAssetWaiter( this, &CharacterAppearanceComponent::waitMeshAssembly );
         // 새로 입은 피팅 부품은 베이크한 메시를 걸 때까지 숨긴다 — 피팅 전의 옷은 몸을 뚫고 나온다. 이미 베이크한 것을 그리는 부품은 다시 조립하는 동안 그대로 보인다.

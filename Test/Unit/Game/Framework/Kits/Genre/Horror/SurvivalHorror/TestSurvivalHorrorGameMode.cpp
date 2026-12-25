@@ -62,27 +62,27 @@ namespace
         }
 
         /** @brief 홀 가운데(4,4)에서 시작해 열쇠 · 지하실의 괴물을 지나 출구로 가는 집입니다. */
-        static SurvivalHorrorStage makeStage()
+        static SurvivalHorrorMapLayout makeStage()
         {
-            SurvivalHorrorStage stage;
+            SurvivalHorrorMapLayout stage;
             stage._startArea  = "hall";
             stage._goalArea   = "exit";
             stage._darkRegion = "Dark";
-            SurvivalHorrorSpot key;
+            SurvivalHorrorInteractionPoint key;
             key._item     = CatalogKey<ItemDef>{ hashed_string( "keyRed" ) };
             key._area     = "hall";
             key._position = float2{ 4.0f, 5.0f };
             stage._listSpot.push_back( key );
-            SurvivalHorrorSpot monster;
+            SurvivalHorrorInteractionPoint monster;
             monster._id       = "zombie";
             monster._area     = "cellar";
             monster._position = float2{ 12.0f, 5.0f };
-            monster._kind     = SurvivalHorrorSpotKind::Monster;
+            monster._kind     = SurvivalHorrorInteractionPointKind::Monster;
             stage._listSpot.push_back( monster );
             return stage;
         }
 
-        static SurvivalHorrorGameModeComponent* addDirector( GameObjectManager& manager, const SurvivalHorrorStage& stage )
+        static SurvivalHorrorGameModeComponent* addDirector( GameObjectManager& manager, const SurvivalHorrorMapLayout& stage )
         {
             SurvivalHorrorGameModeComponent* pDirector = manager.createGameObject( hashed_string( "Director" ) )->addComponent<SurvivalHorrorGameModeComponent>();
             const bool                       bSet      = pDirector != nullptr && PropertyTestUtil::applyText( *pDirector, "_areaGraph", test::ScopedScratchDomain::makeID( "survival/data/house.areas.xml" ).str() ) &&
@@ -135,11 +135,11 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, CommandsBeforeTheHouseOpensAreRefused 
 /** @brief [SurvivalHorrorGameModeTest] 카탈로그에 없는 물건 · 방에 없는 자리면 오류를 남기고 판을 열지 않는다 */
 SW_TEST_CASE( SurvivalHorrorGameModeTest, StageMustMatchTheCatalogAndTheGraph )
 {
-    SW_EXPECT_LOG( "SurvivalHorrorStage.UnknownSpot" );
+    SW_EXPECT_LOG( "SurvivalHorrorMapLayout.UnknownSpot" );
     SurvivalGameModeBench bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope scopedScope( bench._scope );
-    SurvivalHorrorStage   stage = SurvivalGameModeBench::makeStage();
+    SurvivalHorrorMapLayout   stage = SurvivalGameModeBench::makeStage();
     stage._listSpot[0]._item    = CatalogKey<ItemDef>{ hashed_string( "keyBlue" ) };
     GameObjectManager                manager;
     SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeBench::addDirector( manager, stage );
@@ -225,8 +225,8 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, RefusedFightKeepsTheAmmo )
     SurvivalGameModeBench bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope scopedScope( bench._scope );
-    SurvivalHorrorStage   stage = SurvivalGameModeBench::makeStage();
-    SurvivalHorrorSpot    ammo;
+    SurvivalHorrorMapLayout   stage = SurvivalGameModeBench::makeStage();
+    SurvivalHorrorInteractionPoint    ammo;
     ammo._item     = CatalogKey<ItemDef>{ hashed_string( "ammo" ) };
     ammo._area     = "hall";
     ammo._position = float2{ 4.5f, 4.0f }; // 시작 자리(4,4)에서 열쇠보다 가깝다 — 첫 누름이 줍는다
@@ -261,8 +261,8 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, ShakyAimWeakensTheAmmoBonus )
     SurvivalGameModeBench bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope scopedScope( bench._scope );
-    SurvivalHorrorStage   stage = SurvivalGameModeBench::makeStage();
-    SurvivalHorrorSpot    ammo;
+    SurvivalHorrorMapLayout   stage = SurvivalGameModeBench::makeStage();
+    SurvivalHorrorInteractionPoint    ammo;
     ammo._item     = CatalogKey<ItemDef>{ hashed_string( "ammo" ) };
     ammo._area     = "hall";
     ammo._position = float2{ 4.5f, 4.0f }; // 첫 누름이 줍는다
@@ -306,7 +306,7 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, PickupThatDoesNotFitStaysOnTheSpot )
     SurvivalGameModeBench bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope scopedScope( bench._scope );
-    SurvivalHorrorStage   stage = SurvivalGameModeBench::makeStage();
+    SurvivalHorrorMapLayout   stage = SurvivalGameModeBench::makeStage();
     stage._listSpot[0]._item    = CatalogKey<ItemDef>{ hashed_string( "herb" ) };
     stage._listSpot[0]._count   = 20; // 두 개씩 겹치는 약초 20 개는 열 칸인데 가방은 4 x 2 다
     GameObjectManager                manager;

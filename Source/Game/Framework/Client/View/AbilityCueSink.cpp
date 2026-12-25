@@ -27,13 +27,13 @@ namespace sw
     public:
         static constexpr const utf8* kModuleProviderName = "AbilityCueSink";
 
-        void presentCue( const GameObjectManager& manager, const AbilityPresentationDef& presentation, const float3& position ) override
+        void presentCue( const GameObjectManager& manager, const AbilityCueDef& presentation, const float3& position ) override
         {
             // 연출 정의 사본은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
-            const shared_ptr<const AbilityPresentationDef> pCueDef = sw::make_shared<const AbilityPresentationDef>( presentation );
+            const shared_ptr<const AbilityCueDef> pCueDef = sw::make_shared<const AbilityCueDef>( presentation );
             manager.executeOrDeferPostTickOnScene( [pCueDef, position]( GameObjectManager& sceneManager )
             {
-                const AbilityPresentationDef& cueDef = *pCueDef;
+                const AbilityCueDef& cueDef = *pCueDef;
                 if ( cueDef._prefab.empty() == false )
                 {
                     GameObject*     pSpawned = PrefabCache::spawnInScene( sceneManager, cueDef._prefab.view(), SpawnLifetime::Derived );

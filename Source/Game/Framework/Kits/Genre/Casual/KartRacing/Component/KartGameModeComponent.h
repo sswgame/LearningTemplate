@@ -55,7 +55,7 @@ namespace sw
         ~KartGameModeComponent() override;
 
         void               collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
+        [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
         /** @brief 사람 @p player(0 부터, 차 번호와 같다)의 이번 프레임 입력입니다(눌림은 다음 고정 걸음까지 남는다 — `KartRace::setInput`). 그 사람이 몰지 않거나 입력을 받지 않는 때면 false 입니다. */

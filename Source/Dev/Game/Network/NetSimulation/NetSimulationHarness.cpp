@@ -12,12 +12,12 @@
 #include "Engine/System/Config/NetSendThrottleSettings.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Base/Minigame/MinigameDefinition.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameDef.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -137,7 +137,7 @@ namespace sw
     {
         GamePack packConfig{};
         packConfig._packRoot = game::getSubsystem<const GameConfig>()._packRoot;
-        MinigameDefinition definition{};
+        MinigameDef definition{};
         if ( MinigameSubsystem::loadDefinitionFile( packConfig, minigame, definition ) == false )
             return false; // 이유는 읽기가 남겼다
         return instantiateScene( definition._map.get() );
@@ -162,11 +162,11 @@ namespace sw
     void NetSimulationWorld::start( INetSimulationGame* pGame )
     {
         // 이 월드의 넷 링크 — 게임 컴포넌트가 전역 세션이 아니라 자기 월드의 호스트 · 라우터를 보게 한다(세션 · 컴포넌트보다 먼저 올린다).
-        NetLinkValue link;
+        SceneNetContext link;
         link._pPeers  = &_host;
         link._pRouter = &_router;
         link._role    = isServer() ? NetPeerRole::Server : NetPeerRole::Client;
-        if ( getObjectManager().getSubsystem<SceneNetLinkSubsystem>().link( link, 0 ) == false )
+        if ( getObjectManager().getSubsystem<SceneNetContextSubsystem>().link( link, 0 ) == false )
             SW_LOG_ERROR_ID( "NetSimulationHarness.NetSimulationWorldCould", "Net sim world %# could not bind its net link", _worldIndex );
         if ( pGame != nullptr )
             _pSession = pGame->createSession( *this );
@@ -206,7 +206,7 @@ namespace sw
             manager.update( GameSeconds{} ); // 끝난 플레이의 물리 바디를 해제한다
         }
         _pSession.reset();
-        manager.getSubsystem<SceneNetLinkSubsystem>().unlink();
+        manager.getSubsystem<SceneNetContextSubsystem>().unlink();
         if ( _pSceneSource != nullptr )
             _pSceneSource->releaseScene( *_pScene );
         _pOwnedScene.reset();

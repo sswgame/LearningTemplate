@@ -13,7 +13,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/KinematicVehicleComponent.h"
-#include "Game/Framework/Runtime/World/Environment/IHourOfDaySource.h"
+#include "Game/Framework/Runtime/World/Environment/ITimeOfDaySource.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
 namespace sw
@@ -60,9 +60,9 @@ namespace sw
 
     bool VehicleLampControlComponent::isDark( TickContext& context ) const
     {
-        const IHourOfDaySource* pSource = context.readOtherInterface<IHourOfDaySource>( getGameMode() );
+        const ITimeOfDaySource* pSource = context.readOtherInterface<ITimeOfDaySource>( getGameMode() );
         float32                 hour    = 0.0f;
-        if ( pSource != nullptr && pSource->readHourOfDay( hour ) )
+        if ( pSource != nullptr && pSource->tryGetHourOfDay( hour ) )
         {
             const bool bNight = hour >= _nightStartHour || hour < _nightEndHour;
             if ( bNight )

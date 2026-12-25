@@ -13,7 +13,7 @@ namespace sw
 
     namespace
     {
-        struct CrashReportUploaderInternal
+        struct ICrashReportUploaderInternal
         {
 
             static void appendPartHeader( SecretBuffer& inoutBody, string_view fieldName, string_view fileName, string_view contentType )
@@ -54,7 +54,7 @@ namespace sw
 
     TelemetryUploadResult HTTPCrashReportUploader::upload( const CrashReportPayload& payload )
     {
-        using Internal = CrashReportUploaderInternal;
+        using Internal = ICrashReportUploaderInternal;
         HTTPClientRequest request;
         request._method = HTTPMethod::Post;
         request._url    = _endpoint;

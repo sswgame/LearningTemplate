@@ -156,7 +156,7 @@ namespace sw
         }
 
         /** @brief 물리 장치 @p device 의 큐 패밀리 속성을 패밀리 번호 차례로 돌려줍니다(개수를 묻고 채우는 두 번 호출이 한 곳이다). */
-        static vector<VkQueueFamilyProperties> listQueueFamilies( VkPhysicalDevice device )
+        static vector<VkQueueFamilyProperties> getQueueFamilies( VkPhysicalDevice device )
         {
             uint32 familyCount{ 0 };
             vkGetPhysicalDeviceQueueFamilyProperties( device, &familyCount, nullptr );

@@ -21,7 +21,7 @@ namespace sw::editor
     class InspectorPanel : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "inspector";
         /** @brief 창 제목입니다(ImGui 창 이름 — 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
         static constexpr const utf8* kPanelTitle = "Inspector";
@@ -67,8 +67,8 @@ namespace sw::editor
         void drawPrefabLinkSection();
         /** @brief 씬 인스턴스의 앵커 · 멤버 표시와 차이 저장 단추, 씬이 선언한 데이터 레이어의 소속을 그립니다. 해당 없으면 아무것도 그리지 않습니다. */
         void drawSceneAssemblySection();
-        /** @brief 컴포넌트 카드 목록을 그립니다. 단일 · 다중 · 미리보기가 이 틀 하나를 쓰고, 차이는 @p rules 만 정한다(`InspectorCardRules`). */
-        void drawComponentCards( const InspectorCardRules& rules );
+        /** @brief 컴포넌트 카드 목록을 그립니다. 단일 · 다중 · 미리보기가 이 틀 하나를 쓰고, 차이는 @p rules 만 정한다(`InspectorCardPolicy`). */
+        void drawComponentCards( const InspectorCardPolicy& rules );
         /** @brief 직전 카드 헤더에 컴포넌트 맥락 메뉴(`scene.component.*` 명령 — 계층 창의 컴포넌트 행과 같은 메뉴)를 엽니다. */
         static void drawComponentContextMenu( uint64 componentID );
         /** @brief 컴포넌트 목록 끝의 Add Component 단추와 팝업입니다(유니티 Inspector 맨 아래, 언리얼 Details 의 Add). */
@@ -76,7 +76,7 @@ namespace sw::editor
         /** @brief GameObject 헤더(이름 등)를 그립니다. */
         void drawGameObjectHeader();
         /** @brief 컴포넌트 카드 안(확장 구역 · 프로퍼티 · 메서드)을 그립니다. */
-        void drawComponentSection( const InspectorComponentCard& card, const InspectorCardRules& rules );
+        void drawComponentSection( const InspectorComponentCard& card, const InspectorCardPolicy& rules );
         /**
          * @brief 맨 위 Favorites 구역을 그립니다. 오브젝트와 그 컴포넌트의 즐겨찾기 프로퍼티를 타입마다 모아 보입니다. 즐겨찾기가 없으면 그리지 않습니다.
          * @details 언리얼 Details 의 Favorites 에 해당한다. 다중 선택에서는 주 선택 오브젝트 기준이다.

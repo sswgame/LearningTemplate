@@ -91,10 +91,10 @@ namespace sw
 
         FUNCTION( Watch = "BeastHunt.Preparing", Tooltip = "1 while the gear is being chosen" )
         optional<int32> findPreparing() const;
-        FUNCTION( Watch = "BeastHunt.Stage", Tooltip = "BeastHuntStage name" )
-        optional<BeastHuntStage> findStage() const;
-        FUNCTION( Watch = "BeastHunt.Mood", Tooltip = "BeastHuntMood name of the beast" )
-        optional<BeastHuntMood> findMood() const;
+        FUNCTION( Watch = "BeastHunt.Stage", Tooltip = "BeastHuntPhase name" )
+        optional<BeastHuntPhase> findStage() const;
+        FUNCTION( Watch = "BeastHunt.Mood", Tooltip = "BeastHuntMonsterState name of the beast" )
+        optional<BeastHuntMonsterState> findMood() const;
         FUNCTION( Watch = "BeastHunt.Weapon", Tooltip = "Chosen weapon index" )
         optional<int32> findWeaponIndex() const;
         FUNCTION( Watch = "BeastHunt.Loadout", Tooltip = "Chosen armor set index" )
@@ -104,9 +104,9 @@ namespace sw
         FUNCTION( Watch = "BeastHunt.Members", Tooltip = "Hunter plus helpers" )
         optional<int32> findMembers() const;
         FUNCTION( Watch = "BeastHunt.QuarryMaxHealth", Tooltip = "Beast health after party scaling" )
-        optional<float32> findQuarryMaxHealth() const;
+        optional<float32> findMonsterMaxHealth() const;
         FUNCTION( Watch = "BeastHunt.QuarryHealth", Tooltip = "Beast health ratio, 0 to 1" )
-        optional<float32> findQuarryHealth() const;
+        optional<float32> findMonsterHealth() const;
         FUNCTION( Watch = "BeastHunt.HunterMaxHealth", Tooltip = "Hunter max health with armor and meal" )
         optional<float32> findHunterMaxHealth() const;
         FUNCTION( Watch = "BeastHunt.HunterHealth", Tooltip = "Hunter health ratio, 0 to 1" )
@@ -180,13 +180,13 @@ namespace sw
 
         // 시나리오 · 확인용 — 자리 잡기와 긴 싸움을 건너뛴다. 판정은 평소 규칙 그대로다.
         FUNCTION( DevCommand = "beasthunt.stance", Tooltip = "Put the hunter next to the beast: 0 in front, 1 behind" )
-        void placeHunterByBeast( int32 bBehind );
+        void placeHunterByMonster( int32 bBehind );
         FUNCTION( DevCommand = "beasthunt.pacify", Tooltip = "1 keeps the beast still and harmless" )
-        void setBeastPacified( int32 bPacified );
+        void setMonsterPacified( int32 bPacified );
         FUNCTION( DevCommand = "beasthunt.weaken", Tooltip = "Cut beast health down to this percent" )
-        void weakenBeast( int32 percent );
+        void weakenMonster( int32 percent );
         FUNCTION( DevCommand = "beasthunt.place", Tooltip = "Move the beast to the arena point x z" )
-        void placeBeast( int32 x, int32 z );
+        void placeMonster( int32 x, int32 z );
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -195,7 +195,7 @@ namespace sw
 
     private:
         /** @brief 걸음 뒤의 일(소리 · 결과 로그 · 끝내기)을 합니다. */
-        void settle( BeastHuntStage before, float32 quarryHealth, float32 hunterHealth, int32 roarCount );
+        void settle( BeastHuntPhase before, float32 quarryHealth, float32 hunterHealth, int32 roarCount );
         /** @brief 포효(분노 · 도주 · 영역 다툼) 횟수입니다. */
         int32 countRoars() const;
         /** @brief 저장한 야영지를 읽습니다. 저장이 없으면 첫 야영지이고, 깨진 저장은 오류를 남기고 첫 야영지로 둡니다. */

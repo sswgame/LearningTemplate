@@ -37,11 +37,11 @@ namespace
         }
 
         /** @brief 액션 첫 바인딩의 슬롯입니다. */
-        static InputSlot firstSlot( const InputMap& map, const utf8* pAction )
+        static InputKey firstSlot( const InputMap& map, const utf8* pAction )
         {
             const ActionBinding* pBinding = map.getBinding( hashed_string( pAction ), 0 );
             SW_EXPECT_TRUE( pBinding != nullptr );
-            return pBinding != nullptr ? pBinding->_arrSlot[0] : InputSlot{};
+            return pBinding != nullptr ? pBinding->_arrSlot[0] : InputKey{};
         }
     };
     using Util = InputMapSourceListTestUtil;
@@ -58,7 +58,7 @@ SW_TEST_CASE( InputMapSourceListTest, SettingsFileStacksMapsInOrder )
     SW_EXPECT_EQUAL( uint32{ 2 }, map.getSourceCount() );
     SW_EXPECT_TRUE( map.hasAction( hashed_string( "Move" ) ) );
     SW_EXPECT_FALSE( map.hasAction( hashed_string( "Menu" ) ) );
-    SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputSlot::fromKey( Key::F ) );
+    SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputKey::fromKey( Key::F ) );
     SW_EXPECT_TRUE( map.findBindingLayer( hashed_string( "Use" ), 0 ) == hashed_string( "Common" ) );
     SW_EXPECT_TRUE( map.isActionOverride( hashed_string( "Use" ) ) );
     SW_EXPECT_TRUE( map.findActionSourceIndex( hashed_string( "Use" ) ) == uint32{ 1 } );
@@ -88,10 +88,10 @@ SW_TEST_CASE( InputMapSourceListTest, DifferentLayersMayShareAKey )
     const hashed_string common( "Common" );
     SW_EXPECT_TRUE( map.canLayersFireTogether( gameplay, common ) );
     string conflict;
-    SW_EXPECT_TRUE( map.hasBindingConflict( InputSlot::fromKey( Key::W ), gameplay, conflict ) ); // Move 의 W 가 다른 레이어에 있다
+    SW_EXPECT_TRUE( map.hasBindingConflict( InputKey::fromKey( Key::W ), gameplay, conflict ) ); // Move 의 W 가 다른 레이어에 있다
     map.setLayerEnabled( common, false );
     SW_EXPECT_FALSE( map.canLayersFireTogether( gameplay, common ) );
-    SW_EXPECT_FALSE( map.hasBindingConflict( InputSlot::fromKey( Key::W ), gameplay, conflict ) );
+    SW_EXPECT_FALSE( map.hasBindingConflict( InputKey::fromKey( Key::W ), gameplay, conflict ) );
 }
 
 /**
@@ -114,8 +114,8 @@ SW_TEST_CASE( InputMapSourceListTest, LaterDiffCanResolveAnEarlierClash )
 {
     InputMap map;
     SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "common", "same_layer", "unsnarl" } ) ) );
-    SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputSlot::fromKey( Key::G ) );
-    SW_EXPECT_TRUE( Util::firstSlot( map, "Game.Clash" ) == InputSlot::fromKey( Key::E ) );
+    SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputKey::fromKey( Key::G ) );
+    SW_EXPECT_TRUE( Util::firstSlot( map, "Game.Clash" ) == InputKey::fromKey( Key::E ) );
 }
 
 /**
@@ -249,14 +249,14 @@ SW_TEST_CASE( InputMapSourceListTest, PlayerRebindWinsOverDiffAndResetsToIt )
     InputMap map;
     SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "common", "diff" } ) ) );
     const hashed_string action( "Use" );
-    SW_REQUIRE_TRUE( map.rebindSlot( action, InputSlot::fromKey( Key::H ) ) );
-    SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputSlot::fromKey( Key::H ) );
+    SW_REQUIRE_TRUE( map.rebindSlot( action, InputKey::fromKey( Key::H ) ) );
+    SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputKey::fromKey( Key::H ) );
 
-    InputSlot defaultSlot;
+    InputKey defaultSlot;
     SW_REQUIRE_TRUE( map.findDefaultRebindSlot( action, 0, defaultSlot ) );
-    SW_EXPECT_TRUE( defaultSlot == InputSlot::fromKey( Key::F ) );
+    SW_EXPECT_TRUE( defaultSlot == InputKey::fromKey( Key::F ) );
     map.resetAllBindingsToDefault();
-    SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputSlot::fromKey( Key::F ) );
+    SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputKey::fromKey( Key::F ) );
 }
 
 /**

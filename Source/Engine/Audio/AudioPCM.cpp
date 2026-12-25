@@ -12,7 +12,7 @@ namespace sw
 {
     namespace
     {
-        struct AudioClipDecoderInternal
+        struct AudioPCMInternal
         {
             static constexpr uint16 kWaveFormatPCM        = 0x0001;
             static constexpr uint16 kWaveFormatIeeeFloat  = 0x0003;
@@ -25,7 +25,7 @@ namespace sw
 
     bool AudioPCM::parseWAVLayout( const uint8* pBytes, size_t byteCount, AudioPCM& outFormat, size_t& outDataOffset, uint32& outDataSize )
     {
-        using Internal = AudioClipDecoderInternal;
+        using Internal = AudioPCMInternal;
         if ( pBytes == nullptr || byteCount < 44 )
             return false;
         if ( Memory::compare( pBytes, "RIFF", 4 ) != 0 || Memory::compare( pBytes + 8, "WAVE", 4 ) != 0 )
@@ -107,7 +107,7 @@ namespace sw
 
     bool AudioPCM::decode( string_view path, const uint8* pBytes, size_t byteCount, AudioPCM& outPCM )
     {
-        switch ( AudioClipAssetKind::findFileFormat( path ) ) // 코덱은 접미사 칸이 정한다(`AudioClipAssetKind::kArrAssetSuffix`)
+        switch ( AudioClipAssetType::findFileFormat( path ) ) // 코덱은 접미사 칸이 정한다(`AudioClipAssetType::kArrAssetSuffix`)
         {
             case AudioFileFormat::WAV:
                 return decodeWAV( pBytes, byteCount, outPCM );
@@ -121,7 +121,7 @@ namespace sw
 
     void AudioPCM::encodeWAVFloat32( const float32* pInterleaved, uint32 frameCount, uint32 channelCount, uint32 channelMask, uint32 sampleRate, vector<uint8>& outBytes )
     {
-        using Internal                  = AudioClipDecoderInternal;
+        using Internal                  = AudioPCMInternal;
         constexpr uint32 kFormatSize    = 40; // WAVEFORMATEXTENSIBLE
         constexpr uint16 kBitsPerSample = 32;
         const uint32     blockAlign     = channelCount * static_cast<uint32>( sizeof( float32 ) );

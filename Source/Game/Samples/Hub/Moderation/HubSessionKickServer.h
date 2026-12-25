@@ -17,7 +17,7 @@
 
 #include "Engine/Net/Network/NetMessageBodyCodec.h"
 
-#include "Game/Framework/Runtime/Online/Moderation/KickBallot.h"
+#include "Game/Framework/Runtime/Online/Moderation/VoteKickState.h"
 #include "Game/Samples/Hub/HubNetMessageRange.h"
 
 #include "Foundation/Network/Message/NetMessageWriter.h"
@@ -53,7 +53,7 @@ namespace sw
     struct HubSessionRosterBody
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = KickBallot::kMaxVoteCount )
+        PROPERTY( MaxCount = VoteKickState::kMaxVoteCount )
         vector<AccountID> _listAccountID{};
     };
 
@@ -117,7 +117,7 @@ namespace sw
         void          sendRoster();
 
     private:
-        KickBallot                             _ballot;
+        VoteKickState                          _ballot;
         vector<Member>                         _listMember;        ///< 들어온 차례(명단의 차례)
         unordered_map<AccountID, KickReason>   _mapBannedToReason; ///< 다시 들어온 사람에게 알릴 사유
         NetMessageWriter                       _writer;

@@ -192,7 +192,7 @@ namespace sw
         const bool bPeriodOk        = def._limitPeriod < OfferLimitPeriod::Count && ( def._limitPeriod == OfferLimitPeriod::None || def._limitPerAccount > 0 );
         const bool bCountsOk        = def._maxCountPerPurchase >= 1 && def._limitPerAccount >= 0;
         const bool bCashShopOk      = bShopOnlyOk && bGiftGrantsOk && bTryOnOk && bPayOk;
-        // 장비 개체는 상태를 실은 발행으로만 생긴다(`Ledger::stageTransfer`) — 상품에 적으면 결제 뒤에야 거절되므로 읽을 때 막는다
+        // 장비 개체는 상태를 실은 발행으로만 생긴다(`LedgerStore::stageTransfer`) — 상품에 적으면 결제 뒤에야 거절되므로 읽을 때 막는다
         const auto isInstance = []( const auto& leg )
         { return leg._assetID.getKind() == LedgerAssetKind::ItemInstance; };
         const bool bNoInstance   = ContainerUtil::containsIf( def._listPrice, isInstance ) == false && ContainerUtil::containsIf( def._listGrant, isInstance ) == false &&

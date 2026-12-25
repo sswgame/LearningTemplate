@@ -12,7 +12,7 @@
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
@@ -85,7 +85,7 @@ namespace sw::editor
                     viewModel.spawnPrefab( assetDrop._name.c_str(), parentID );
             }
 
-            /** @brief 컴포넌트 행의 맥락 메뉴입니다(명령 등록부의 컴포넌트 메뉴 — `EditorSceneObjectCommands.cpp`). */
+            /** @brief 컴포넌트 행의 맥락 메뉴입니다(명령 등록부의 컴포넌트 메뉴 — `EditorGameObjectCommands.cpp`). */
             static void drawComponentContextMenu( uint64 componentID, uint64 selectedComponentID )
             {
                 EditorContextMenuSubject subject{};
@@ -100,7 +100,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief 오브젝트 행의 맥락 메뉴입니다. 항목은 명령 등록부의 오브젝트 메뉴(`EditorSceneObjectCommands.cpp` 와 아래 계층 창 항목)이고, 대상은 선택 전체다(R3).
+             * @brief 오브젝트 행의 맥락 메뉴입니다. 항목은 명령 등록부의 오브젝트 메뉴(`EditorGameObjectCommands.cpp` 와 아래 계층 창 항목)이고, 대상은 선택 전체다(R3).
              * @details 선택 밖 행에서 열면 그 행만 고른다(R2). 열기 · 대상 · 빈 팝업 규칙은 `EditorInputGUI::drawContextMenu` 한 곳이 정한다.
              */
             static void drawGameObjectContextMenu( uint64 objectID, const vector<uint64>& listSelectedObjectID )
@@ -118,11 +118,11 @@ namespace sw::editor
             static void drawAddComponentSubmenu( const EditorCommandTarget& target )
             {
                 const uint64          objectID = HierarchyCommands::findTargetObjectID( target );
-                HierarchyPanel* const pPanel   = EditorPanelRegistrySubsystem::findPanelInEditorScope<HierarchyPanel>();
+                HierarchyPanel* const pPanel   = EditorPanelCollectionSubsystem::findPanelInEditorScope<HierarchyPanel>();
                 if ( objectID == 0 || pPanel == nullptr )
                     return;
                 HierarchyViewModel& viewModel = pPanel->editViewModel();
-                const hashed_string typeName  = EditorComponentMenu::drawComponentTypeList( viewModel.editAddComponentSearch(), "hierarchy.addComponent", false );
+                const hashed_string typeName  = EditorComponentMenu::drawComponentTypeList( viewModel.getMutableAddComponentSearch(), "hierarchy.addComponent", false );
                 if ( typeName.empty() == false )
                     viewModel.addComponent( objectID, typeName );
             }
@@ -163,17 +163,17 @@ namespace sw::editor
              * @brief 펼침을 ViewModel 이 든 값으로 넘기고 트리 노드를 그린 뒤, 사용자가 화살표로 바꾼 값을 돌려줍니다(언리얼 아웃라이너의 ExpansionState — ImGui 저장소를 쓰지 않는다).
              * @return 노드 범위입니다. 잎은 깊이를 넣지 않는다.
              */
-            static EditorTreeNodeScope drawTreeNode( HierarchyViewModel& viewModel, const HierarchyRowEntry& entry, EditorTreeNodeFlags spanFlag )
+            static ScopedEditorTreeNode drawTreeNode( HierarchyViewModel& viewModel, const HierarchyRowEntry& entry, EditorTreeNodeFlags spanFlag )
             {
-                EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, entry._label.c_str(), EditorTreeNodeFlags::OpenOnArrow | spanFlag };
+                EditorTreeNodeDesc desc{ EditorTreeNodeKind::Node, entry._label.c_str(), EditorTreeNodeFlags::OpenOnArrow | spanFlag };
                 desc._bSelected = entry._bSelected != 0;
                 desc._bLeaf     = entry._bLeaf != 0;
                 if ( desc._bLeaf == false )
                     desc._setOpen = entry._bExpanded != 0;
-                EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
+                ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( desc );
                 if ( desc._bLeaf == false && node.isOpen() != ( entry._bExpanded != 0 ) )
                     viewModel.setExpanded( entry._kind, entry._id, node.isOpen() );
-                return EditorTreeNodeScope( std::move( node ) );
+                return ScopedEditorTreeNode( std::move( node ) );
             }
         };
     } // namespace
@@ -215,7 +215,7 @@ namespace sw::editor
 
         editor::EditorSectionDesc treeDesc{};
         treeDesc._pID = "##HierarchyTree";
-        if ( const EditorChildScope tree = EditorChrome::beginSection( treeDesc ) )
+        if ( const ScopedEditorChild tree = EditorChrome::beginSection( treeDesc ) )
         {
             // gather 는 트리 영역을 연 뒤 한 번 — 이번 프레임에 적용된 스크롤(휠 · 스크롤 막대 · SetScrollY)로 세부를 채울 행을 고른다. 툴바 뒤라 같은 프레임에
             // 검색창에 친 글 · 만들기 단추가 바꾼 구조가 이 프레임 트리에 바로 닿는다. 툴바는 ViewModel 값을 읽지 않는다(명령과 편집 잠금만).
@@ -242,7 +242,7 @@ namespace sw::editor
     void HierarchyPanel::drawToolbar()
     {
         // 상단 툴바에는 생성 버튼과 검색창이 있다
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
+        if ( const ScopedEditorChrome toolbar = EditorChrome::beginToolbar() )
         {
             const bool bEditsAllowed = allowsSceneEdits();
             if ( bEditsAllowed == false )
@@ -252,10 +252,10 @@ namespace sw::editor
                 ImGui::SameLine();
             }
             {
-                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bEditsAllowed == false );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdButton", "PlusCreate" ), "+ Create" ) } ) )
+                const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bEditsAllowed == false );
+                if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdButton", "PlusCreate" ), "+ Create" ) } ) )
                     _viewModel.createObject();
-                EditorAutomationMarks::record( "hierarchy.create" );
+                EditorAutomationTags::record( "hierarchy.create" );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "CreateGameObject" ) );
             }
 
@@ -263,24 +263,24 @@ namespace sw::editor
             // 검색 칸이 남은 너비를 다 쓰므로 단추는 그 앞에 둔다.
             ImGui::SameLine();
             const string_view activeType = HierarchyFilter::findTypeFilter( _filterBuffer.view() ).value_or( string_view{} );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##HierarchyTypeFilter", activeType.empty() == false, SW_EDITOR_ICON( "Filter" ), SW_LOCKEY( "EditorScene", "HierarchyTypeFilter" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, "##HierarchyTypeFilter", activeType.empty() == false, SW_EDITOR_ICON( "Filter" ), SW_LOCKEY( "EditorScene", "HierarchyTypeFilter" ) } ) )
             {
                 _viewModel.collectTypeFilterNames( _listTypeFilterName ); // 여는 때 한 번 — 씬 전체를 훑는다
                 EditorInputGUI::openPopup( "##HierarchyTypeFilter" );
             }
-            EditorAutomationMarks::record( "hierarchy.typeFilter" );
-            if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##HierarchyTypeFilter" ) )
+            EditorAutomationTags::record( "hierarchy.typeFilter" );
+            if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##HierarchyTypeFilter" ) )
             {
                 if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EditorScene", "HierarchyAllTypes" ), activeType.empty() } ) )
                     _filterBuffer.clear();
-                EditorAutomationMarks::record( "hierarchy.typeFilter.all" );
+                EditorAutomationTags::record( "hierarchy.typeFilter.all" );
                 ImGui::Separator();
                 for ( const string& typeName : _listTypeFilterName )
                 {
                     // 잘린 `t:` 거르개는 다른 종류를 거르거나 아무것도 못 찾는다 — 넘치면 거르개를 비우고 알린다
                     if ( EditorWidgets::drawMenuItem( { typeName.c_str(), StringUtil::equals( activeType, typeName ) } ) && formatInto( _filterBuffer, "t:%#", typeName ).isTruncated() )
                         SW_LOG_WARNING_ID( "HierarchyPanel.TypeFilterTooLong", "Hierarchy type filter: '%#' is longer than the search field - the filter is cleared", typeName );
-                    EditorAutomationMarks::recordFormat( "hierarchy.typeFilter.%#", typeName );
+                    EditorAutomationTags::recordFormat( "hierarchy.typeFilter.%#", typeName );
                 }
             }
 
@@ -338,7 +338,7 @@ namespace sw::editor
             flushPending();
             if ( entry._kind == HierarchyRowKind::Object )
             {
-                EditorTreeNodeScope node = drawObjectRow( entry );
+                ScopedEditorTreeNode node = drawObjectRow( entry );
                 if ( entry._bLeaf == 0 && node.isOpen() )
                     _listOpenNode.push_back( std::move( node ) );
                 if ( entry._depth == 0 )
@@ -349,7 +349,7 @@ namespace sw::editor
             }
             else if ( entry._kind == HierarchyRowKind::SceneComponent )
             {
-                EditorTreeNodeScope node = drawSceneComponentRow( entry );
+                ScopedEditorTreeNode node = drawSceneComponentRow( entry );
                 if ( entry._bLeaf == 0 && node.isOpen() )
                     _listOpenNode.push_back( std::move( node ) );
             }
@@ -373,36 +373,36 @@ namespace sw::editor
         if ( _state._bEmptyScene != 0 )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorScene", "HierarchyEmptyScene" ) );
-            (void)EditorCommandGUI::drawCommandButton( editorcommand::kSceneObjectCreate );
+            (void)EditorCommandGUI::drawCommandButton( editorcommand::kGameObjectCreate );
         }
     }
 
-    EditorTreeNodeScope HierarchyPanel::drawObjectRow( const HierarchyRowEntry& entry )
+    ScopedEditorTreeNode HierarchyPanel::drawObjectRow( const HierarchyRowEntry& entry )
     {
         // 토글은 행 id 아래 둔다(행마다 같은 "##visible" 이름이다). 트리 노드는 그 밖이다 — 열리면 깊이를 넣어 자식 행이 그 아래 놓이므로 행 id 를 먼저 닫는다.
         {
-            const EditorIDScope idScope( entry._id );
+            const ScopedEditorID idScope( entry._id );
             // 1) 눈 아이콘은 에디터에서만 숨긴다. 저장, 되돌리기, 게임 동작에 남지 않는다(언리얼과 유니티). 활성 비트는 인스펙터의 Active 체크박스다.
             const bool bVisible = entry._bHiddenInEditor == 0;
-            if ( EditorWidgets::drawButton( { EditorButtonShape::RowStateIcon, "##visible", bVisible, SW_EDITOR_ICON( "Eye" ), SW_LOCKEY( "EditorScene", "VisibleInEditor" ),
+            if ( EditorWidgets::drawButton( { EditorButtonKind::RowStateIcon, "##visible", bVisible, SW_EDITOR_ICON( "Eye" ), SW_LOCKEY( "EditorScene", "VisibleInEditor" ),
                                               SW_EDITOR_ICON( "EyeSlash" ), SW_LOCKEY( "EditorScene", "HiddenInEditor" ), true } ) )
                 _viewModel.setHiddenInEditor( entry._id, bVisible );
-            EditorAutomationMarks::record( "hierarchy.activeToggle" );
-            EditorAutomationMarks::recordFormat( "hierarchy.toggle.%#", entry._name.c_str() );
+            EditorAutomationTags::record( "hierarchy.activeToggle" );
+            EditorAutomationTags::recordFormat( "hierarchy.toggle.%#", entry._name.c_str() );
             ImGui::SameLine();
             // 2) 자물쇠 아이콘은 뷰포트에서 선택하지 못하게 한다. Hierarchy 에서는 선택할 수 있다. 저장하지 않는다.
             const bool bLocked = entry._bLocked != 0;
-            if ( EditorWidgets::drawButton( { EditorButtonShape::RowStateIcon, "##lock", bLocked, SW_EDITOR_ICON( "Lock" ), SW_LOCKEY( "EditorScene", "LockedInViewport" ),
+            if ( EditorWidgets::drawButton( { EditorButtonKind::RowStateIcon, "##lock", bLocked, SW_EDITOR_ICON( "Lock" ), SW_LOCKEY( "EditorScene", "LockedInViewport" ),
                                               SW_EDITOR_ICON( "Unlock" ), SW_LOCKEY( "EditorScene", "PickableInViewport" ), false } ) )
                 _viewModel.setObjectLocked( entry._id, bLocked == false );
-            EditorAutomationMarks::recordFormat( "hierarchy.lock.%#", entry._name.c_str() );
+            EditorAutomationTags::recordFormat( "hierarchy.lock.%#", entry._name.c_str() );
             ImGui::SameLine();
         }
 
         // 프리팹 인스턴스는 이름을 파랗게 표시한다(유니티 Hierarchy). 글자색은 노드 줄에만 건다 — 범위를 람다 안에서 닫는다.
-        EditorTreeNodeScope node = [this, &entry]
+        ScopedEditorTreeNode node = [this, &entry]
         {
-            EditorStyleScope textColor;
+            ScopedEditorStyle textColor;
             if ( entry._bPrefabInstance != 0 )
                 textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Asset", "Prefab" ) } );
             // SpanAvailWidth 를 쓰면 선택 배경과 클릭 영역이 앞의 가시성 토글 오른쪽부터 시작한다. SpanFullWidth 는 창 왼쪽부터 칠해서 토글을 덮는다.
@@ -413,12 +413,12 @@ namespace sw::editor
         if ( entry._bScrollTo != 0 )
             ImGui::SetScrollHereY( 0.5f );
         if ( entry._bSelected != 0 )
-            EditorAutomationMarks::record( "hierarchy.selectedRow" ); // 시나리오가 오른쪽 클릭으로 오브젝트 메뉴를 연다
-        EditorAutomationMarks::recordFormat( "hierarchy.row.%#", entry._name.c_str() );
+            EditorAutomationTags::record( "hierarchy.selectedRow" ); // 시나리오가 오른쪽 클릭으로 오브젝트 메뉴를 연다
+        EditorAutomationTags::recordFormat( "hierarchy.row.%#", entry._name.c_str() );
 
         // 행 뒤의 것(클릭 · 이름 칸 · 맥락 메뉴 · 끌기)은 방금 그린 트리 노드를 본다. 열린 노드가 넣은 깊이 위에 행 id 를 얹고 바로 닫는다.
         {
-            const EditorIDScope idScope( entry._id );
+            const ScopedEditorID idScope( entry._id );
             // 고르기는 뗄 때다(R12) — 누를 때 고르면 이 행을 인스펙터 칸으로 끄는 동안 인스펙터가 이 오브젝트로 넘어가 놓을 칸이 사라진다.
             if ( EditorInputGUI::wasItemClickedWithoutDrag() )
                 _viewModel.clickRow( entry._id, SelectionModeInfo::fromModifiers( EditorInputGUI::getModifierMask() ) );
@@ -426,24 +426,24 @@ namespace sw::editor
             HierarchyPanelInternal::drawGameObjectContextMenu( entry._id, _state._listSelectedObjectID );
             HierarchyPanelInternal::drawRowDragDrop( _viewModel, entry );
         }
-        return EditorTreeNodeScope( std::move( node ) );
+        return ScopedEditorTreeNode( std::move( node ) );
     }
 
-    EditorTreeNodeScope HierarchyPanel::drawSceneComponentRow( const HierarchyRowEntry& entry )
+    ScopedEditorTreeNode HierarchyPanel::drawSceneComponentRow( const HierarchyRowEntry& entry )
     {
-        EditorTreeNodeScope node = HierarchyPanelInternal::drawTreeNode( _viewModel, entry, EditorTreeNodeFlags::SpanFullWidth );
+        ScopedEditorTreeNode node = HierarchyPanelInternal::drawTreeNode( _viewModel, entry, EditorTreeNodeFlags::SpanFullWidth );
         {
-            const EditorIDScope idScope( entry._id );
+            const ScopedEditorID idScope( entry._id );
             if ( EditorInputGUI::wasItemClicked() )
                 _viewModel.selectComponent( entry._objectID, entry._id );
             HierarchyPanelInternal::drawComponentContextMenu( entry._id, _state._selectedComponentID );
         }
-        return EditorTreeNodeScope( std::move( node ) );
+        return ScopedEditorTreeNode( std::move( node ) );
     }
 
     void HierarchyPanel::drawComponentRow( const HierarchyRowEntry& entry )
     {
-        const EditorIDScope idScope( entry._id );
+        const ScopedEditorID idScope( entry._id );
         if ( EditorWidgets::drawSelectable( { entry._label.c_str(), entry._bSelected != 0 } ) )
             _viewModel.selectComponent( entry._objectID, entry._id );
         HierarchyPanelInternal::drawComponentContextMenu( entry._id, _state._selectedComponentID );

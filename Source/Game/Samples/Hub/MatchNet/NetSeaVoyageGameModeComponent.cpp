@@ -111,7 +111,7 @@ namespace sw
             return;
         SeaVoyageSnapshot snapshot;
         snapshot._tick = ++_sendTick;
-        getSim().makeSnapshot( snapshot );
+        getSimulation().makeSnapshot( snapshot );
         _session.sendSea( snapshot );
     }
 

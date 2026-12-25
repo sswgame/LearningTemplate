@@ -1,6 +1,6 @@
 /**
  * @file JRPGBattleHUDViewModel.h
- * @brief 클래식 JRPG HUD 문서가 보이는 값(파티 · 명령 멤버 · 고른 적 · 돈 · 단계마다의 묶음 보임)입니다 — `JRPGAvatarComponent` 는 세터만 부르고, 문서의 `{bind:필드}` 가 위젯 칸에 잇습니다.
+ * @brief 클래식 JRPG HUD 문서가 보이는 값(파티 · 명령 멤버 · 고른 적 · 돈 · 단계마다의 묶음 보임)입니다 — `JRPGViewComponent` 는 세터만 부르고, 문서의 `{bind:필드}` 가 위젯 칸에 잇습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -18,7 +18,7 @@ namespace sw
 {
     /**
      * @class JRPGBattleHUDViewModel
-     * @brief 클래식 JRPG HUD 의 뷰모델입니다. `JRPGAvatarComponent` 가 소유하고 `IHUDViewModelBinder` 로 HUD 화면에 겁니다.
+     * @brief 클래식 JRPG HUD 의 뷰모델입니다. `JRPGViewComponent` 가 소유하고 `IHUDViewModelBinder` 로 HUD 화면에 겁니다.
      * @details 글은 문서에 있다(키트 코드는 글을 짓지 않는다) — 이름 칸은 카탈로그의 원문(현지화 키)이고 나머지 글은 단계마다 보이는 위젯 묶음이다.
      *          세터는 값이 같으면 알리지 않으므로 매 프레임 불러도 바인딩은 바뀐 칸만 씁니다. 게임 스레드만.
      */

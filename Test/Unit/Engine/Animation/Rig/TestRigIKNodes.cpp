@@ -190,8 +190,8 @@ namespace
         /** @brief @p rotation 이 돌린 @p axis 가 @p direction 과 이루는 각(도)입니다. */
         [[nodiscard]] static float32 angleToDirection( const quaternion& rotation, const float3& axis, const float3& direction )
         {
-            const float3 turned = float3::transform( axis, rotation ).normalize();
-            return MathUtil::acos( MathUtil::clamp( turned.dot( direction.normalize() ), -1.0f, 1.0f ) ) * MathUtil::kRadianToDegree;
+            const float3 turned = float3::transform( axis, rotation ).normalized();
+            return MathUtil::acos( MathUtil::clamp( turned.dot( direction.normalized() ), -1.0f, 1.0f ) ) * MathUtil::kRadianToDegree;
         }
     };
 
@@ -314,7 +314,7 @@ SW_TEST_CASE_F( RigIKTest, TwoBonePublishesReachErrorAfterThePrepare )
     run();
     run();
     float32 value = 1.0f;
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Leg" ), hashed_string( "reach_error" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Leg" ), hashed_string( "reach_error" ), value ) );
     SW_EXPECT_NEAR( value, 0.0f, 1.0e-3f );
 
     const float3 farGoal{ -0.2f, -3.0f, 0.0f };
@@ -324,9 +324,9 @@ SW_TEST_CASE_F( RigIKTest, TwoBonePublishesReachErrorAfterThePrepare )
     const float32 expected = ( farGoal - position( kHipL ) ).getLength() - length;
     run();
     run();
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Leg" ), hashed_string( "reach_error" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Leg" ), hashed_string( "reach_error" ), value ) );
     SW_EXPECT_NEAR( value, expected, 1.0e-2f );
-    SW_EXPECT_FALSE( _instance.getNodeOutputValue( hashed_string( "Leg" ), hashed_string( "pelvis_offset" ), value ) );
+    SW_EXPECT_FALSE( _instance.tryGetNodeOutputValue( hashed_string( "Leg" ), hashed_string( "pelvis_offset" ), value ) );
 }
 
 // 극점 대상이 무릎이 굽는 쪽을 정한다.
@@ -514,17 +514,17 @@ SW_TEST_CASE_F( RigIKTest, FootPlacementPublishesOffsetsAfterThePrepare )
     run( &ground );
 
     float32 value = 1.0f;
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "pelvis_offset" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "pelvis_offset" ), value ) );
     SW_EXPECT_NEAR( value, -0.1f, 1.0e-4f );
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "foot_offset_0" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "foot_offset_0" ), value ) );
     SW_EXPECT_NEAR( value, -0.1f, 1.0e-4f );
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "foot_offset_1" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "foot_offset_1" ), value ) );
     SW_EXPECT_NEAR( value, 0.05f, 1.0e-4f );
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "ground_hits" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "ground_hits" ), value ) );
     SW_EXPECT_NEAR( value, 2.0f, 1.0e-4f );
-    SW_EXPECT_FALSE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "foot_offset_2" ), value ) );
-    SW_EXPECT_FALSE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "knee_offset" ), value ) );
-    SW_EXPECT_FALSE( _instance.getNodeOutputValue( hashed_string( "Nobody" ), hashed_string( "pelvis_offset" ), value ) );
+    SW_EXPECT_FALSE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "foot_offset_2" ), value ) );
+    SW_EXPECT_FALSE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "knee_offset" ), value ) );
+    SW_EXPECT_FALSE( _instance.tryGetNodeOutputValue( hashed_string( "Nobody" ), hashed_string( "pelvis_offset" ), value ) );
 }
 
 // 출력 핀 표의 이름 풀이: 번호 핀은 꼬리 전체를 수로 읽는다(결함: 마지막 한 글자만 읽어 `foot_offset_12` 가 둘째 발이 됐다). 수가 아닌 꼬리 · 표에 없는 이름은 값이 없다.
@@ -660,14 +660,14 @@ SW_TEST_CASE_F( RigIKTest, FootPlacementLiftsThePelvisForLongerLegs )
     stretchLegs();  // 애니메이션이 프레임마다 새 포즈를 낸다
     run( &ground ); // 출력은 다음 준비가 옮긴다
     float32 value = 1.0f;
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "leg_lift" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "leg_lift" ), value ) );
     SW_EXPECT_NEAR( value, 0.18f, 2.0e-3f );
     // 쉬는 자세의 값(1인칭 눈높이) — 같은 비 × (레퍼런스 엉덩 1.0 - 발목 0.1)
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "rest_leg_lift" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "rest_leg_lift" ), value ) );
     SW_EXPECT_NEAR( value, 0.18f, 2.0e-3f );
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "sole_gap" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "sole_gap" ), value ) );
     SW_EXPECT_NEAR( value, 0.0f, 2.0e-3f );
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "sole_gap_peak" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "sole_gap_peak" ), value ) );
     SW_EXPECT_NEAR( value, 0.0f, 2.0e-3f );
 }
 
@@ -687,9 +687,9 @@ SW_TEST_CASE_F( RigIKTest, FootPlacementIgnoresClipBoneLengths )
         run( &ground );
     }
     float32 value = 1.0f;
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "leg_lift" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "leg_lift" ), value ) );
     SW_EXPECT_NEAR( value, 0.0f, 1.0e-4f );
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "rest_leg_lift" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "rest_leg_lift" ), value ) );
     SW_EXPECT_NEAR( value, 0.0f, 1.0e-4f );
 }
 
@@ -706,9 +706,9 @@ SW_TEST_CASE_F( RigIKTest, FootPlacementReportsTheSoleGap )
         run( &ground );
     }
     float32 value = 0.0f;
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "sole_gap" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "sole_gap" ), value ) );
     SW_EXPECT_NEAR( value, -0.05f, 2.0e-3f );
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "sole_gap_peak" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "sole_gap_peak" ), value ) );
     SW_EXPECT_NEAR( value, 0.05f, 2.0e-3f );
 }
 

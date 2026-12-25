@@ -3,7 +3,7 @@
  * @brief 도메인 폴더(`engine` · `common` · `game` · `dev`)마다 팩 하나(`engine.pack` · `common.pack` · `game.pack` · `dev.pack`)를 베이크합니다. `App --cook-packs` · `--cook-all` 이 부릅니다.
  * @details 무엇을 담을지(이 파일)와 어떤 바이트가 되는지(`PackStreamWriter`)를 나눈다.
  *          - 담는 것(쓰는 것만): 도메인 폴더의 파일 중 `PackConfig` 의 제외(전역 · 규칙별 폴더 · 패턴), 셰이더 원본, 다른 백엔드의 셰이더 바이너리, 빌드 타깃이 빼는
- *            종류(`AssetPaths::isExcludedForTarget`, 런타임이 같은 표로 읽지 않는다)를 지나고, 뿌리에서 참조로 닿는 것(`PackReachableSet`, 뿌리 규칙은
+ *            종류(`AssetPaths::isExcludedForTarget`, 런타임이 같은 표로 읽지 않는다)를 지나고, 뿌리에서 참조로 닿는 것(`PackDependencySet`, 뿌리 규칙은
  *            `PackConfig::_cookRules`)과, 스테이징 폴더(`<쿠킹 폴더>/<도메인>`)의 쿠킹 산출물. 씬 · 프리팹 쿠킹본은 그 원본이 담길 때만 담고, 셰이더 바이너리 같은 나머지 산출물은 다 담는다.
  *            고르기는 굽는 모든 도메인을 한 번에 본다 — `common` 은 게임이 쓰는 것만 담는다. 폴더째 담으면
  *            `common.pack` 이 게임이 쓰지 않는 캐릭터 · 소품까지 든다(359MB, 빈 게임 팩은 6MB).
@@ -11,8 +11,8 @@
  *            스테이징은 도메인 기준 같은 상대 경로로 들어간다. 소스 트리에 남은 쿠킹본(`AssetCookPath::isCookedOutput`)은 낡은 잔재라 넣지 않고 이름을 알린다.
  *          - 증분: 팩 하나가 쿠킹 작업 하나다(`CookCache::cookFile`). 입력은 읽은 파일마다의 내용 해시와 두 폴더의 목록이고, 설정(`PackConfig` 전체 · 셰이더 폴더 ·
  *            빌드 타깃)과 그 도메인에서 고른 파일 목록은 작업 키의 설정 해시다 — 다른 팩의 참조가 바뀌어 고른 것이 달라지면 다시 굽고, 같으면 다시 쓰지 않는다.
- *            고르기는 팩 작업들 앞의 범위 하나(`PackReach`)에서 읽는다(쿠킹 세션은 작업 밖 읽기를 막는다). 무변경 재쿠킹은 팩을 다시 쓰지 않는다.
- *          - 요약: 고르기가 도메인마다 담은 수 · 크기와 후보 수 · 크기를 한 줄씩 남긴다(`PackCooker.PackReachDomain`).
+ *            고르기는 팩 작업들 앞의 범위 하나(`PackDependency`)에서 읽는다(쿠킹 세션은 작업 밖 읽기를 막는다). 무변경 재쿠킹은 팩을 다시 쓰지 않는다.
+ *          - 요약: 고르기가 도메인마다 담은 수 · 크기와 후보 수 · 크기를 한 줄씩 남긴다(`PackCooker.PackDependencyDomain`).
  */
 #pragma once
 #include "Core/Base/BuildTarget.h"
@@ -26,7 +26,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Dev/Tools/Cook/PackReachableSet.h"
+#include "Dev/Tools/Cook/PackDependencySet.h"
 
 #include <algorithm>
 
@@ -110,13 +110,13 @@ namespace sw
          */
         static string makePackFileName( string_view domain, string_view chunk = {}, uint32 number = 0 );
         /**
-         * @brief 장부(@p inoutSetLedger, 쿠커가 쓴 팩)의 팩 가운데 이 쿠킹이 굽지 않는 도메인(@p listCookedDomain 밖)의 팩을 모든 하위 폴더에서 지우고 장부에서 뺍니다.
+         * @brief 장부(@p inoutUniqueLedger, 쿠커가 쓴 팩)의 팩 가운데 이 쿠킹이 굽지 않는 도메인(@p listCookedDomain 밖)의 팩을 모든 하위 폴더에서 지우고 장부에서 뺍니다.
          * @details 형제 팩 정리는 이번에 굽는 도메인만 본다. 지우거나 옮긴 게임 팩, 이 구성이 빼는 자동화 전용 팩(`automationOnly`)은 아무도 다시 보지 않아 옛 판이 남고,
          *          런타임이 도메인 폴더의 팩 · 청크 목록을 모두 읽다 거절한다. 굽는 도메인은 콘텐츠의 모든 도메인에서 이 구성이 빼는 것만 뺀 목록이다(`collectDomains`).
          *          장부에 없는 파일은 건드리지 않는다.
          * @return 지우지 못한 파일이 있으면 false 입니다.
          */
-        [[nodiscard]] static bool removeOrphanDomainPacks( const vector<string>& listCookedDomain, const AbsolutePath& packOutputDir, unordered_set<string>& inoutSetLedger );
+        [[nodiscard]] static bool removeOrphanDomainPacks( const vector<string>& listCookedDomain, const AbsolutePath& packOutputDir, unordered_set<string>& inoutUniqueLedger );
         /**
          * @brief 도메인 팩의 항목 @p listEntry 를 청크 규칙과 크기 한도(@p split)로 팩 몫들로 나눕니다. 결과는 기본 청크가 먼저이고 기본 청크 0 번은 늘 있다(빈 도메인도 첫 팩이 있다).
          * @details 청크는 규칙 순서대로 처음 맞는 패턴의 것, 아무것도 맞지 않으면 기본이다. 청크 안에서 경로 해시 순으로 놓고 합이 한도를 넘기 전에 다음 번호로 넘긴다 —
@@ -173,11 +173,11 @@ namespace sw
          */
         [[nodiscard]] static bool cookAllPacks( const PackConfig& config, const PackCookParams& params, const CookCache& cookCache, uint32& outPackCount );
         /**
-         * @brief `cookAllPacks` 가 같은 @p config · @p params 로 담을 원본의 에셋 id(정규화)를 @p outSetReached 에 채웁니다. 빠진 참조 · 도메인 없음은 오류를 남기고 false 입니다.
+         * @brief `cookAllPacks` 가 같은 @p config · @p params 로 담을 원본의 에셋 id(정규화)를 @p outUniqueReached 에 채웁니다. 빠진 참조 · 도메인 없음은 오류를 남기고 false 입니다.
          * @details 셰이더 굽기가 출처가 닿지 않은 변형을 굽지 않도록 쿠킹 세션 앞에서 부른다(`ShaderCookRequest::isAnyOriginReached` — 팩의 `isStrippedShaderVariant` 와 같은 판정).
          *          고르기와 같은 입력 · 같은 그래프 걷기라 팩 단계가 다시 걸어도 같은 집합이다. 언리얼 쿠커가 쿠킹할 패키지를 먼저 모으고 그 머티리얼의 셰이더 맵만 컴파일하는 자리다.
          *          `_packOutputDir` · `_cookedDir` · `_mapRequestedShaderBinary` 는 보지 않는다.
          */
-        [[nodiscard]] static bool collectReachedAssets( const PackConfig& config, const PackCookParams& params, unordered_set<string>& outSetReached );
+        [[nodiscard]] static bool collectReachedAssets( const PackConfig& config, const PackCookParams& params, unordered_set<string>& outUniqueReached );
     };
 } // namespace sw

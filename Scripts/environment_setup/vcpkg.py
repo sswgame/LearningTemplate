@@ -62,7 +62,7 @@ def _vcpkg_file_name() -> str:
     return "vcpkg.exe" if platform_key() == "windows" else "vcpkg"
 
 
-def has_vcpkg_executable(vcpkg_root: Path) -> bool:
+def _has_vcpkg_executable(vcpkg_root: Path) -> bool:
     """
     이 OS 의 vcpkg 실행 파일(윈도우 `vcpkg.exe`, 그 밖 `vcpkg`)이 루트에 있는지 봅니다.
 
@@ -83,7 +83,7 @@ def _read_vcpkg_tool_tag(vcpkg_root: Path) -> str:
 
 def _is_vcpkg_executable_current(vcpkg_root: Path) -> bool:
     """실행 파일이 트리가 요구하는 판인지 봅니다 — 기준선을 옮기면 트리만 새것이 되고 실행 파일은 옛 판으로 남습니다."""
-    if not has_vcpkg_executable(vcpkg_root):
+    if not _has_vcpkg_executable(vcpkg_root):
         return False
     return f"version {_read_vcpkg_tool_tag(vcpkg_root)}-" in run_process([str(vcpkg_root / _vcpkg_file_name()), "version"]).stdout
 
@@ -96,7 +96,7 @@ def find_vcpkg_executable() -> Path | None:
     search = load_search_paths()
     list_root = [find_tool_root(VCPKG_TOOL_DESC, search), get_main_working_tree(get_project_root()) / str(search[KEY_VCPKG_TOOLS_SUBDIR])]
     for root in list_root:
-        if root is not None and has_vcpkg_executable(Path(root)):
+        if root is not None and _has_vcpkg_executable(Path(root)):
             return Path(root) / _vcpkg_file_name()
     return None
 
@@ -109,7 +109,7 @@ def _run_bootstrap_script(vcpkg_root: Path) -> bool:
         return False
     print(f"[Vcpkg] Running {bootstrap.name} in {vcpkg_root} (no current vcpkg executable for this OS)...", file=sys.stderr)
     process = run_process(platform_script_command(bootstrap), cwd=vcpkg_root)
-    if process.return_code != 0 or not has_vcpkg_executable(vcpkg_root):
+    if process.return_code != 0 or not _has_vcpkg_executable(vcpkg_root):
         sys.stderr.write(f"[Vcpkg Error] bootstrap failed (exit {process.return_code}):\n"
                          f"{process.stderr.strip() or process.stdout.strip()}\n")
         return False
@@ -192,7 +192,7 @@ def setup_vcpkg(allow_bootstrap: bool = False) -> Path | None:
             print(f"[Vcpkg] Using project kit: {tools_dir}", file=sys.stderr)
         # 다른 OS 에서 부트스트랩한 트리면 이 OS 의 실행 파일이 없다. 설치를 요청받았으면 그 자리에서 부트스트랩하고, 아니면 알리기만 한다
         # (CMake 툴체인이 configure 때 스스로 부트스트랩한다). 프로젝트가 고정한 트리는 실행 파일의 판도 맞춘다(바깥 vcpkg 는 사용자의 것이라 건드리지 않는다).
-        is_usable = _is_vcpkg_executable_current(tools_dir) if found_root == tools_dir else has_vcpkg_executable(Path(found_root))
+        is_usable = _is_vcpkg_executable_current(tools_dir) if found_root == tools_dir else _has_vcpkg_executable(Path(found_root))
         if not is_usable:
             if auto_bootstrap_enabled(allow_bootstrap, KEY_VCPKG_AUTO_BOOTSTRAP, ENV_SW_VCPKG_AUTO_BOOTSTRAP, search=search):
                 if not _run_bootstrap_script(Path(found_root)):

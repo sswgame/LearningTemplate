@@ -4,10 +4,10 @@
 -->
 <ZoneProfile _base="guid:017ad72b980733a1bee80ffb4478a86a">
 	<_listModule>
-		<ZoneModuleDef _name="sink">
+		<ZoneBehaviorDef _name="sink">
 			<_listParam>
 				<ZoneParamDef _name="interval" _value="1" />
 			</_listParam>
-		</ZoneModuleDef>
+		</ZoneBehaviorDef>
 	</_listModule>
 </ZoneProfile>

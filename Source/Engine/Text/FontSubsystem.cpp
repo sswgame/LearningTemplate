@@ -85,10 +85,10 @@ namespace sw
             }
 
             /** @brief 대체 패밀리가 채울 수 있는 칸 수입니다. 마지막 칸은 기본 패밀리 몫이라 대체 목록이 길어도 사슬 끝에 기본 패밀리가 남는다. */
-            static constexpr uint32 kFallbackFaceCapacity = FontFaceChain::kMaxFaceCount - 1;
+            static constexpr uint32 kFallbackFaceCapacity = FontFallbackChain::kMaxFaceCount - 1;
 
             /** @brief 사슬 끝에 면을 더합니다(겹치거나 무효면 건너뛰고, @p capacity 칸이 차면 버린다). */
-            static void appendFace( FontFaceChain& inoutChain, FontFaceID face, uint32 capacity )
+            static void appendFace( FontFallbackChain& inoutChain, FontFaceID face, uint32 capacity )
             {
                 if ( face == kInvalidFontFaceID || inoutChain._faceCount >= capacity )
                     return;
@@ -190,9 +190,9 @@ namespace sw
         _mapMemoryFile[StringUtil::toLower( path )] = std::move( bytes );
     }
 
-    FontFaceChain FontSubsystem::getFaceChain( const FontDesc& desc )
+    FontFallbackChain FontSubsystem::getFallbackChain( const FontDesc& desc )
     {
-        FontFaceChain chain{};
+        FontFallbackChain chain{};
         if ( _bInitialized == false )
             return chain;
         const string      culture  = _pLocalization != nullptr ? _pLocalization->getCurrentLanguage() : string{};
@@ -237,7 +237,7 @@ namespace sw
         uint8            bDefaultBold   = SW_FALSE;
         uint8            bDefaultItalic = SW_FALSE;
         const FontFaceID defaultFace    = openFamilyFace( _catalog._defaultFamily, desc._weight, desc._slant, bDefaultBold, bDefaultItalic );
-        Internal::appendFace( chain, defaultFace, FontFaceChain::kMaxFaceCount );
+        Internal::appendFace( chain, defaultFace, FontFallbackChain::kMaxFaceCount );
         if ( primaryFace == kInvalidFontFaceID )
         {
             chain._bFauxBold   = bDefaultBold;
@@ -247,7 +247,7 @@ namespace sw
         return chain;
     }
 
-    FontFaceID FontSubsystem::findFaceForCodepoint( const FontFaceChain& chain, uint32 codepoint, uint32& outGlyphIndex )
+    FontFaceID FontSubsystem::findFaceForCodepoint( const FontFallbackChain& chain, uint32 codepoint, uint32& outGlyphIndex )
     {
         outGlyphIndex = IFontRasterizer::kNotdefGlyphIndex;
         if ( chain._faceCount == 0 )
@@ -270,7 +270,7 @@ namespace sw
         return chain._arrFace[0];
     }
 
-    void FontSubsystem::invalidateFaceChains()
+    void FontSubsystem::invalidateFallbackChains()
     {
         _mapChain.clear();
     }
@@ -313,7 +313,7 @@ namespace sw
             }
             if ( pBest != nullptr )
             {
-                opened._face        = openFontFile( pBest->_path.id(), pBest->_faceIndex, true );
+                opened._face        = openFontFile( pBest->_path.getAssetID(), pBest->_faceIndex, true );
                 opened._bFauxBold   = FontSubsystemInternal::needsFauxBold( weight, pBest->_weight ) ? SW_TRUE : SW_FALSE;
                 opened._bFauxItalic = slant == FontSlant::Italic && pBest->_slant != FontSlant::Italic ? SW_TRUE : SW_FALSE;
             }

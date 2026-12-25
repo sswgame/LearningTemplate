@@ -416,7 +416,7 @@ namespace sw
         } );
         for ( float3& normal : listNormal )
         {
-            normal = normal.normalize(); // 넓이가 0 인 곳(접혀 겹친 정점)은 0 노멀이다
+            normal = normal.normalized(); // 넓이가 0 인 곳(접혀 겹친 정점)은 0 노멀이다
         }
 
         const float32 uStep = 1.0f / static_cast<float32>( _columnCount - 1 );
@@ -455,7 +455,7 @@ namespace sw
         const IPhysicsScene3D* pScene = physics.findScene3D();
         if ( pScene != nullptr && _softBody.isValid() )
         {
-            (void)pScene->getSoftBodyVertices( _softBody, _listVertex );
+            (void)pScene->tryGetSoftBodyVertices( _softBody, _listVertex );
             updateRenderMesh();
         }
     }

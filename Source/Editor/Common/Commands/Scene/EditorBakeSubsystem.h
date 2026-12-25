@@ -36,7 +36,7 @@ namespace sw::editor
     /**
      * @class EditorBakeSubsystem
      * @brief 오브젝트 하나씩 굽는 베이크의 요청 · 시작 · 멈춤 · 끝 알림을 맡습니다. 무엇을 어떻게 굽는가는 파생이 `bakeSlice` 에서 정한다.
-     * @details 베이크는 시작할 때의 씬을 읽으며 여러 프레임에 걸쳐 돈다. 그래서 시작하면 씬 편집을 막고(`EditorPlaySessionSubsystem::holdSceneEdits`), 프레임마다 씬이 바뀌었는지(세대),
+     * @details 베이크는 시작할 때의 씬을 읽으며 여러 프레임에 걸쳐 돈다. 그래서 시작하면 씬 편집을 막고(`EditorPlaySessionSubsystem::lockSceneEdits`), 프레임마다 씬이 바뀌었는지(세대),
      *          플레이가 시작됐는지, 잠금을 지나친 편집이 있었는지 묻는다(`findStopReason`). 하나라도 해당하면 멈춘다. 끝난(취소 포함) 횟수는 씬 세대마다 센다.
      */
     class EditorBakeSubsystem : public EditorSubsystem
@@ -170,7 +170,7 @@ namespace sw::editor
         uint32              _finishedRunCount;
         uint32              _nextTargetIndex;
         uint32              _bakedCount;
-        EditorSceneEditHold _hold;           ///< 도는 동안 쥔 씬 편집 막기 — `finish` 가 놓는다
+        ScopedSceneEditLock _hold;           ///< 도는 동안 쥔 씬 편집 막기 — `finish` 가 놓는다
         atomic<bool>        _startRequested; ///< UI 가 남긴 시작 요청(`requestStart`) — 게임 단계가 받는다
         uint8               _bRunning         : 1;
         uint8               _bDeferFirstSlice : 1; ///< 시작한 프레임의 `update` 는 굽지 않고 넘긴다(상태줄이 먼저 그려지게)

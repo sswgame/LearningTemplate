@@ -24,9 +24,9 @@ namespace sw
         using Settings = OutputCleanupSubsystem::RetentionSettings;
 
         static constexpr const utf8* kTrashRecordFileName       = OutputCleanupSubsystem::kTrashRecordFileName;
-        static constexpr const utf8* kRemoveEndedTrashPilesName = "removeEndedTrashPiles";
+        static constexpr const utf8* kRemoveEndedTrashPilesName = "removeAbandonedTrashFolders";
 
-        static void removeEndedTrashPiles( const AbsolutePath& sessionsRoot, const AbsolutePath& trashRoot )
+        static void removeAbandonedTrashFolders( const AbsolutePath& sessionsRoot, const AbsolutePath& trashRoot )
         {
             test::ReflectedMethod<void( const AbsolutePath&, const AbsolutePath&, const StopToken& )>::callStatic<OutputCleanupSubsystem>( kRemoveEndedTrashPilesName, sessionsRoot, trashRoot, StopToken{} );
         }
@@ -134,12 +134,12 @@ SW_TEST_CASE( OutputCleanupTrashTest, EndedSessionTrashIsRemovedOnlyByTheClaimHo
     FileSession::recoverAbandoned( sessionsRoot, [&]( const AbsolutePath& /*sessionFolder*/ )
     {
         ++holdCount; // 다른 프로세스가 이 세션을 쥔 동안에는 지우지 않는다
-        Access::removeEndedTrashPiles( sessionsRoot, trash );
+        Access::removeAbandonedTrashFolders( sessionsRoot, trash );
         SW_EXPECT_TRUE( FileUtil::isFolder( endedPile ) );
     } );
     SW_REQUIRE_EQUAL( 1u, holdCount );
 
-    Access::removeEndedTrashPiles( sessionsRoot, trash );
+    Access::removeAbandonedTrashFolders( sessionsRoot, trash );
     SW_EXPECT_FALSE( FileUtil::exists( endedPile ) );
     SW_EXPECT_TRUE( FileUtil::isRegularFile( outsidePile.join( "keep.txt" ) ) ); // 기록 줄이 버릴 자리 밖이다
     SW_EXPECT_TRUE( FileUtil::isFolder( endedFolder ) );                         // 지우지 못한 줄이 남아 기록과 세션 폴더가 남는다

@@ -83,11 +83,11 @@ namespace sw
         };
 
         /** @brief 계정의 서버 전체 영수증 지급 요청 창 `econ/rcpt/<계정 16진>` 입니다. */
-        struct ReceiptRedeemWindowKeyShape
+        struct ReceiptRedeemWindowKeyLayout
         {
             static constexpr const utf8* kLayout = "econ/rcpt/%x";
         };
-        using ReceiptRedeemWindowKey = ServiceKey<ReceiptRedeemWindowKeyShape>;
+        using ReceiptRedeemWindowKey = ServiceKey<ReceiptRedeemWindowKeyLayout>;
 
         /** @brief 환불 회수 한 번이 완료로 넘기는 값입니다. */
         struct EconomyRefundResult
@@ -145,7 +145,7 @@ namespace sw
             SW_LOG_ERROR_ID( "EconomyService.EconomyServiceNeedsCatalogs", "EconomyService needs both catalogs" );
             return false;
         }
-        if ( ConfigRangeUtil::acceptRanges( static_cast<const EconomyPolicy&>( settings ), "EconomyService (economy kit _policy)" ) == false )
+        if ( ConfigRangeUtil::validateRanges( static_cast<const EconomySettings&>( settings ), "EconomyService (economy kit _policy)" ) == false )
             return false;
         // 서명 없는 개발 전용 제공자는 개발 기능 DLL(DevFeature_Server_Economy)이 확장점을 올린 구성(개발)에서만 받는다. 배포는 그 DLL 과 가짜 코드를 짓지 않고, 이 거절은 2선 방어로 남긴다.
         const bool bDevValidatorRefused = settings._pReceiptRegistry != nullptr && settings._pReceiptRegistry->hasDevelopmentValidator() && DevOnlineExtension<EconomyDevExtension>::isRegistered() == false;
@@ -355,7 +355,7 @@ namespace sw
     void EconomyService::confirmDelivery( const ReceiptValidationResult& receipt )
     {
         ReceiptDeliveryTask task;
-        if ( EconomyStoreLogic::makeDeliveryTask( receipt, task ) )
+        if ( EconomyStoreLogic::tryMakeDeliveryTask( receipt, task ) )
             startDelivery( task );
     }
 
@@ -561,7 +561,7 @@ namespace sw
                 // 스토어 검증 HTTP 를 부르기 전에 센다. 한도를 넘은 거절은 감사 줄로 남긴다(세지 못한 거절은 캐시 장애라 남기지 않는다).
                 const SharedWindowLimit limit = SharedWindowLimit::fromWindow( _settings._receiptRedeemLimit, _settings._receiptRedeemSpan );
                 _uniqueSetWindowCall.insert( callID );
-                _receiptWindow.record( ReceiptRedeemWindowKey{ accountID }.view(), limit, [this, callID, accountID, now, redeem = call._redeem]( const SharedWindowReply& windowReply )
+                _receiptWindow.record( ReceiptRedeemWindowKey{ accountID }.view(), limit, [this, callID, accountID, now, redeem = call._redeem]( const SharedWindowDecision& windowReply )
                 {
                     _uniqueSetWindowCall.erase( callID );
                     if ( windowReply.isAllowed() )
@@ -886,7 +886,7 @@ namespace sw
         (void)_presenceFinds.findByAccount( accountID, accountID, [this, accountID, changed = std::move( changed )]( const AccountPresenceResult& result )
         {
             if ( result.isOnline() && _presenceFinds.hasPresence() )
-                (void)_presenceFinds.getPresence()->sendRemotePush( accountID, EconomyPushName::BalanceChanged, changed ); // 붙어 있지 않으면 보내지 않는다
+                (void)_presenceFinds.getPresence()->sendRemotePush( accountID, EconomyPushID::BalanceChanged, changed ); // 붙어 있지 않으면 보내지 않는다
         } );
     }
 

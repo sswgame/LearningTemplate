@@ -18,7 +18,7 @@ namespace sw
 {
     /**
      * @class ProjectileCaptureSource
-     * @brief 포탑이 날린 탄을 넘겨받습니다. 쥔 탄은 `accessHeld`(걸음 없음), 놓은 탄은 `accessReleased`(힘장이 걷게 한다)에 있습니다.
+     * @brief 포탑이 날린 탄을 넘겨받습니다. 쥔 탄은 `getMutableHeld`(걸음 없음), 놓은 탄은 `getMutableReleased`(힘장이 걷게 한다)에 있습니다.
      * @details 키는 쥔 쪽 탄 id 입니다. 박힌 탄과 태그가 제외 태그와 겹치는 포탑의 탄은 받지 않습니다.
      */
     class SW_GAME_API ProjectileCaptureSource final : public ICaptureSource
@@ -32,12 +32,12 @@ namespace sw
         /** @brief 놓는 탄의 유도 회전 속도(rad/s)입니다. */
         void setTurnRate( float32 turnRate ) { _turnRate = turnRate; }
 
-        void               capture( GameObjectManager& manager, const float3& center, float32 radius, uint32 maxCount, vector<CaptureTaken>& outListTaken ) override;
+        void               capture( GameObjectManager& manager, const float3& center, float32 radius, uint32 maxCount, vector<CapturedObject>& outListTaken ) override;
         [[nodiscard]] bool drive( GameObjectManager& manager, uint64 key, const float3& position ) override;
         void               release( GameObjectManager& manager, uint64 key, const float3& position, const float3& velocity ) override;
 
-        ProjectileSimulation& accessHeld() { return _held; }
-        ProjectileSimulation& accessReleased() { return _released; }
+        ProjectileSimulation& getMutableHeld() { return _held; }
+        ProjectileSimulation& getMutableReleased() { return _released; }
 
     private:
         TagContainer            _excludedTags{};

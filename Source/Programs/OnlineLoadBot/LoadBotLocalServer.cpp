@@ -84,7 +84,7 @@ namespace sw
             }
 
             /** @brief 파일에서 읽은 설정 위에 부하에 딸린 값을 얹습니다. 키트 목록 · 옵션(가벼운 비밀번호 해시 포함)은 파일이 정본이다 — 코드가 키트 설정 글을 고쳐 쓰지 않는다. */
-            static void applyLoad( const LoadBotLocalServerSettings& settings, OnlineServerConfig& inoutConfig )
+            static void applyLoad( const LoadBotLocalServerDesc& settings, OnlineServerConfig& inoutConfig )
             {
                 inoutConfig._serverID                = static_cast<int32>( settings._serverID );
                 inoutConfig._region                  = settings._region;
@@ -105,7 +105,7 @@ namespace sw
         shutdown();
     }
 
-    expected<void> LoadBotLocalServer::initialize( const LoadBotLocalServerSettings& settings )
+    expected<void> LoadBotLocalServer::initialize( const LoadBotLocalServerDesc& settings )
     {
         using Internal = LoadBotLocalServerInternal;
         OnlineServerRuntimeDesc runtimeSettings;

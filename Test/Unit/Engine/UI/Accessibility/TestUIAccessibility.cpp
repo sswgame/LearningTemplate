@@ -39,13 +39,13 @@ SW_TEST_CASE( UIAccessibilityTest, FocusLossIsReportedAsLostOnTheOldWidget )
     const WidgetID          newWidget = WidgetID::make();
     UIAccessibleFocusChange arrChange[2]{};
 
-    const uint32 clearedCount = UIAccessibleFocus::listChanges( UIAccessibleFocus{ 1, oldWidget }, UIAccessibleFocus{}, arrChange );
+    const uint32 clearedCount = UIAccessibleFocus::computeChanges( UIAccessibleFocus{ 1, oldWidget }, UIAccessibleFocus{}, arrChange );
     SW_REQUIRE_EQUAL( 1u, clearedCount );
     SW_EXPECT_TRUE( arrChange[0]._widget == oldWidget );
     SW_EXPECT_EQUAL( 1u, arrChange[0]._screen );
     SW_EXPECT_FALSE( arrChange[0]._bGained );
 
-    const uint32 movedCount = UIAccessibleFocus::listChanges( UIAccessibleFocus{ 1, oldWidget }, UIAccessibleFocus{ 2, newWidget }, arrChange );
+    const uint32 movedCount = UIAccessibleFocus::computeChanges( UIAccessibleFocus{ 1, oldWidget }, UIAccessibleFocus{ 2, newWidget }, arrChange );
     SW_REQUIRE_EQUAL( 2u, movedCount );
     SW_EXPECT_TRUE( arrChange[0]._widget == oldWidget );
     SW_EXPECT_FALSE( arrChange[0]._bGained );
@@ -53,7 +53,7 @@ SW_TEST_CASE( UIAccessibilityTest, FocusLossIsReportedAsLostOnTheOldWidget )
     SW_EXPECT_EQUAL( 2u, arrChange[1]._screen );
     SW_EXPECT_TRUE( arrChange[1]._bGained );
 
-    SW_EXPECT_EQUAL( 0u, UIAccessibleFocus::listChanges( UIAccessibleFocus{ 2, newWidget }, UIAccessibleFocus{ 2, newWidget }, arrChange ) );
+    SW_EXPECT_EQUAL( 0u, UIAccessibleFocus::computeChanges( UIAccessibleFocus{ 2, newWidget }, UIAccessibleFocus{ 2, newWidget }, arrChange ) );
 }
 
 /** @brief [UIAccessibilityTest] 숫자가 아닌 값은 슬라이더 값이 되지 않는다(결함: 스크린 리더가 보낸 NaN 이 범위 제한을 지나 설정 값이 됐다) */

@@ -4,8 +4,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="GameCamera">
+	<gameObjects>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -33,8 +33,8 @@
 					</CameraDirectorComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Grass">
+		</node>
+		<node id="3" name="Grass">
 			<GameObject _schemaVersion="0" _name="Grass" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -52,8 +52,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="ParkGate">
+		</node>
+		<node id="4" name="ParkGate">
 			<GameObject _schemaVersion="0" _name="ParkGate" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -71,8 +71,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="FoodStall">
+		</node>
+		<node id="5" name="FoodStall">
 			<GameObject _schemaVersion="0" _name="FoodStall" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -109,8 +109,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="Bench1">
+		</node>
+		<node id="6" name="Bench1">
 			<GameObject _schemaVersion="0" _name="Bench1" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -153,8 +153,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="TrashCan1">
+		</node>
+		<node id="7" name="TrashCan1">
 			<GameObject _schemaVersion="0" _name="TrashCan1" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -191,8 +191,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="8" name="DrinksStall">
+		</node>
+		<node id="8" name="DrinksStall">
 			<GameObject _schemaVersion="0" _name="DrinksStall" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -229,8 +229,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="9" name="Bench2">
+		</node>
+		<node id="9" name="Bench2">
 			<GameObject _schemaVersion="0" _name="Bench2" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -273,8 +273,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="10" name="TrashCan2">
+		</node>
+		<node id="10" name="TrashCan2">
 			<GameObject _schemaVersion="0" _name="TrashCan2" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -311,8 +311,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="11" name="InformationStall">
+		</node>
+		<node id="11" name="InformationStall">
 			<GameObject _schemaVersion="0" _name="InformationStall" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -349,8 +349,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="12" name="Bench3">
+		</node>
+		<node id="12" name="Bench3">
 			<GameObject _schemaVersion="0" _name="Bench3" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -393,8 +393,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="13" name="TrashCan3">
+		</node>
+		<node id="13" name="TrashCan3">
 			<GameObject _schemaVersion="0" _name="TrashCan3" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -431,8 +431,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="14" name="ToiletStall">
+		</node>
+		<node id="14" name="ToiletStall">
 			<GameObject _schemaVersion="0" _name="ToiletStall" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -469,8 +469,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="15" name="Bench4">
+		</node>
+		<node id="15" name="Bench4">
 			<GameObject _schemaVersion="0" _name="Bench4" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -513,8 +513,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="16" name="TrashCan4">
+		</node>
+		<node id="16" name="TrashCan4">
 			<GameObject _schemaVersion="0" _name="TrashCan4" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -551,8 +551,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="17" name="EdgeTrees">
+		</node>
+		<node id="17" name="EdgeTrees">
 			<GameObject _schemaVersion="0" _name="EdgeTrees" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -604,9 +604,9 @@
 					</PropScatterComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 공원 원점은 ParkGameMode 의 씬 컴포넌트다 — 배치 데이터(*.parklayout.xml)는 이 자리 기준이고, 하위 레벨로 얹으면 앵커를 따라간다. 모습 · 입력은 뒤의 ParkViewComponent(Game_Client_ThemePark). -->
-		<entity id="18" name="ParkGameMode">
+		<node id="18" name="ParkGameMode">
 			<GameObject _schemaVersion="0" _name="ParkGameMode" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -684,9 +684,9 @@
 					<HUDControllerComponent _localID="6184027395518830418" _componentName="HUDControllerComponent" _bActive="true" _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 카메라 초점 — 공원 가운데 -->
-		<entity id="19" name="ParkCenter">
+		<node id="19" name="ParkCenter">
 			<GameObject _schemaVersion="0" _name="ParkCenter" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -699,8 +699,8 @@
 					                _attachComponent="None" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="20" name="PlacementMask1">
+		</node>
+		<node id="20" name="PlacementMask1">
 			<GameObject _schemaVersion="0" _name="PlacementMask1" _bActive="true">
 				<_listComponent>
 					<MaskVolumeComponent _localID="17978075845305587237" _componentName="MaskVolumeComponent"
@@ -716,9 +716,9 @@
 					</MaskVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 타이쿤의 미니어처 모습(틸트 시프트). 시승 동안은 공원 뷰가 끈다. -->
-		<entity id="21" name="TiltShiftVolume">
+		<node id="21" name="TiltShiftVolume">
 			<GameObject _schemaVersion="0" _name="TiltShiftVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
@@ -732,6 +732,6 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

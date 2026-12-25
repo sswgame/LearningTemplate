@@ -119,11 +119,11 @@ namespace sw
         appendChar( '"' );
     }
 
-    void JSONWriter::valueBool( bool value )
+    void JSONWriter::valueBool( bool bValue )
     {
         if ( prepareValue() == false )
             return;
-        append( value ? string_view{ "true" } : string_view{ "false" } );
+        append( bValue ? string_view{ "true" } : string_view{ "false" } );
     }
 
     void JSONWriter::valueInt( int64 value )
@@ -259,7 +259,7 @@ namespace sw
 
     void JSONWriter::writeItemSeparator()
     {
-        Scope& scope = _arrScope[_depth - 1];
+        ScopedElement& scope = _arrScope[_depth - 1];
         if ( scope._bHasItem )
             appendChar( ',' );
         scope._bHasItem = true;
@@ -303,7 +303,7 @@ namespace sw
             return;
         }
         appendChar( opening );
-        _arrScope[_depth++] = Scope{ bObject, false };
+        _arrScope[_depth++] = ScopedElement{ bObject, false };
     }
 
     void JSONWriter::closeScope( bool bObject, utf8 closing )

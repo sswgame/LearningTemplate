@@ -124,12 +124,12 @@ namespace sw
         return ui.openScreen<InventoryScreen>( documentPath, [&character]( InventoryScreen& screen )
         {
             screen._character = WeakRef<CharacterEquipmentComponent>{ character };
-            screen.buildWidgets();
+            screen.populateWidgets();
             return true;
         } );
     }
 
-    void InventoryScreen::buildWidgets()
+    void InventoryScreen::populateWidgets()
     {
         using Internal                                  = InventoryScreenInternal;
         CharacterEquipmentComponent* const pCharacter   = _character.get();
@@ -232,7 +232,7 @@ namespace sw
 
     void InventoryScreen::refreshDetails()
     {
-        if ( getUISystem() == nullptr )
+        if ( getUISubsystem() == nullptr )
             return;
         const Widget* pFocused = findFocusedWidget();
         _viewModel.setDetails( pFocused != nullptr ? pFocused->getTooltip() : string{} );
@@ -356,7 +356,7 @@ namespace sw
         if ( pSplit != nullptr )
             pSplit->setEnabled( pCharacter->requireBag().getSlot( bagSlot )._count > 1 );
         Widget*      pFirst = getTree().findWidgetByName( hashed_string( "ActUse" ) );
-        UISubsystem* pUI    = getUISystem();
+        UISubsystem* pUI    = getUISubsystem();
         if ( pFirst != nullptr && pUI != nullptr )
             (void)pUI->getInputRouter().getFocusManager().setFocus( getTree(), pFirst->getID() );
         refresh();
@@ -432,7 +432,7 @@ namespace sw
         Widget* pActions = getTree().findWidgetByName( hashed_string( kActionsName ) );
         if ( pActions != nullptr )
             pActions->setVisibility( WidgetVisibility::Collapsed );
-        UISubsystem* pUI            = getUISystem();
+        UISubsystem* pUI            = getUISubsystem();
         const bool   bMenuSlotShown = _menuSlot != kNoSlot && _menuSlot < static_cast<int32>( _listSlotWidget.size() );
         if ( bMenuSlotShown && pUI != nullptr )
             (void)pUI->getInputRouter().getFocusManager().setFocus( getTree(), _listSlotWidget[static_cast<size_t>( _menuSlot )]->getID() ); // 메뉴를 연 칸으로 돌아간다
@@ -592,7 +592,7 @@ namespace sw
         else if ( *parsed == InventoryScreenCommand::ActDisassemble )
         {
             action._kind     = InventoryCommandKind::Disassemble;
-            UISubsystem* pUI = getUISystem();
+            UISubsystem* pUI = getUISubsystem();
             if ( pUI != nullptr )
             {
                 // 되돌릴 수 없는 동작은 확인을 받는다(디아블로 · 와우의 분해 확인 창).
@@ -617,7 +617,7 @@ namespace sw
             action._kind          = *parsed == InventoryScreenCommand::ActSplit ? InventoryCommandKind::Split : InventoryCommandKind::Drop;
             action._count         = 1;
             const int32  maxCount = action._kind == InventoryCommandKind::Split ? count - 1 : count;
-            UISubsystem* pUI      = getUISystem();
+            UISubsystem* pUI      = getUISubsystem();
             if ( maxCount > 1 && pUI != nullptr )
             {
                 // 수량은 대화 상자로 고른다 — 답은 화면 핸들로 찾아, 그 사이 화면이 닫혔으면 버린다.
@@ -663,7 +663,7 @@ namespace sw
     {
         if ( action != hashed_string( UIActionName::kContextMenu ) )
             return UIScreen::onUnhandledAction( action );
-        if ( getUISystem() == nullptr )
+        if ( getUISubsystem() == nullptr )
             return false;
         const InventorySlotWidget* pSlot = castTo<InventorySlotWidget>( findFocusedWidget() );
         if ( pSlot == nullptr )
@@ -683,16 +683,16 @@ namespace sw
         }
         if ( _bBuilt == SW_FALSE )
         {
-            buildWidgets(); // 칸 수가 바뀌어 `refresh` 가 미룬 짓기다(짓기가 끝에서 `refresh` 한다)
+            populateWidgets(); // 칸 수가 바뀌어 `refresh` 가 미룬 짓기다(짓기가 끝에서 `refresh` 한다)
             return;
         }
         if ( pCharacter->requireBag().getRevision() != _shownBagRevision || pCharacter->requireEquipment().getRevision() != _shownEquipmentRevision )
             refresh();
         refreshDetails();
         // 길게 누르기(터치 · 마우스): 엔진 입력 설정의 hold 문턱을 넘도록 누르고 있으면 동작 메뉴를 연다.
-        UISubsystem*          pUI             = getUISystem();
+        UISubsystem*          pUI             = getUISubsystem();
         const InputMap*       pMap            = pUI != nullptr ? pUI->getInputRouter().getUIInputMap() : nullptr;
-        const InputSubsystem* pInput          = pMap != nullptr ? pMap->getInputManager() : nullptr;
+        const InputSubsystem* pInput          = pMap != nullptr ? pMap->getInputSubsystem() : nullptr;
         const bool            bNoPendingPress = _pressedSlot == kNoSlot || _bLongPressFired == SW_TRUE;
         if ( bNoPendingPress || pInput == nullptr )
             return;

@@ -594,7 +594,7 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleDebugPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdSection.ZoneModules" source="Zone modules">
+		<entry key="EdSection.ZoneBehaviors" source="Zone modules">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
 			</origins>
@@ -655,29 +655,29 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.ZoneModuleOrigin.Added" source="added here">
+		<entry key="Enum.ZoneBehaviorOrigin.Added" source="added here">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneModuleOrigin.h</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneBehaviorOrigin.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.ZoneModuleOrigin.Changed" source="changed here">
+		<entry key="Enum.ZoneBehaviorOrigin.Changed" source="changed here">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneModuleOrigin.h</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneBehaviorOrigin.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.ZoneModuleOrigin.Inherited" source="inherited">
+		<entry key="Enum.ZoneBehaviorOrigin.Inherited" source="inherited">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneModuleOrigin.h</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneBehaviorOrigin.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.ZoneModuleOrigin.Removed" source="removed here">
+		<entry key="Enum.ZoneBehaviorOrigin.Removed" source="removed here">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneModuleOrigin.h</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneBehaviorOrigin.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.ZoneModuleOrigin.Replaced" source="replaced here">
+		<entry key="Enum.ZoneBehaviorOrigin.Replaced" source="replaced here">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneModuleOrigin.h</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneBehaviorOrigin.h</item>
 			</origins>
 		</entry>
 	</entries>

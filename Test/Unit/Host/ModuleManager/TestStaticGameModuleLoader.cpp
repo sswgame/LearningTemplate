@@ -34,7 +34,7 @@ SW_TEST_CASE( StaticGameModuleLoaderTest, StartFailsWithoutGameInstance )
             SW_EXPECT_FALSE( loader.startGameInstance() );
         }
         if ( bWasPlaying && pScenes->isWorldPlaying() == false ) // bWasPlaying 이 참이면 pScenes 는 널이 아니다
-            pScenes->setWorldPlaying( true );
+            pScenes->setScenePlaying( true );
         if ( pScenes != nullptr && bWasSaveBlock == false )
             pScenes->setSaveBlockReason( {} );
     }

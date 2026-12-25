@@ -34,13 +34,13 @@ SW_TEST_CASE( SceneNavigationCookerTest, SurfaceInsidePrefabIsCooked )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "surface.prefab.xml" ), prefab.view() ).has_value() );
 
     StringBuilder<constant::buffer::kMax4096> scene;
-    scene.appendFormat( "<entities>"
-                        "<entity id=\"1\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent>"
+    scene.appendFormat( "<gameObjects>"
+                        "<node id=\"1\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent>"
                         "<RigidBodyComponent _localPosition=\"0,-0.5,0\" _localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bodyType=\"Static\" "
                         "_layer=\"Default\" _material=\"None\" _mass=\"0\"><_listShape><PhysicsShapeDesc3D _type=\"Box\" _halfExtents=\"10,0.5,10\" _radius=\"0.5\" _halfHeight=\"0.5\" "
                         "_localPosition=\"0,0,0\" _localRotation=\"0,0,0\" _material=\"None\"><_listPoint /><_listIndex /></PhysicsShapeDesc3D></_listShape></RigidBodyComponent>"
-                        "</_listComponent></GameObject></entity>"
-                        "<entity id=\"2\" name=\"Surface\" prefab=\"%#\" /></entities>",
+                        "</_listComponent></GameObject></node>"
+                        "<node id=\"2\" name=\"Surface\" prefab=\"%#\" /></gameObjects>",
                         test::ScopedScratchDomain::makeID( "surface.prefab.xml" ).str() );
     const string sceneXML = test::makeMinimalSceneXML( "NavPrefab", scene.view() );
     SW_REQUIRE_TRUE( sceneXML.find( "NavMeshSurfaceComponent" ) == string::npos ); // 씬 글에는 표면 이름이 없다

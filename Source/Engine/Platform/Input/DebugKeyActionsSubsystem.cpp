@@ -53,7 +53,7 @@ namespace sw
 
         if ( _mapDebugAction->hasLayer( _titleLayerName ) )
             _mapDebugAction->setLayerEnabled( _titleLayerName, false );
-        _mapDebugAction->setInputManager( &inputManager );
+        _mapDebugAction->setInputSubsystem( &inputManager );
         _mapDebugAction->update( deltaTime.count() );
     }
 

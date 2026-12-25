@@ -36,7 +36,7 @@ namespace sw
      * @brief 프로세스 전역 AttachmentNames 를 반환합니다.
      * @details 함수 지역 static 이라 문자열 레지스트리보다 먼저 초기화될 위험이 없다.
      */
-    inline const AttachmentNames& attachmentNames()
+    inline const AttachmentNames& getAttachmentNames()
     {
         static const AttachmentNames s_names{};
         return s_names;
@@ -79,7 +79,7 @@ namespace sw
      * @details 함수 지역 static 이라 첫 호출 때 한 번만, 스레드 안전하게 만들어진다. 전역 정적
      *          객체로 두면 문자열 레지스트리보다 먼저 초기화될 수 있다.
      */
-    inline const EngineConstantNames& engineConstantNames()
+    inline const EngineConstantNames& getEngineConstantNames()
     {
         static const EngineConstantNames s_names{};
         return s_names;

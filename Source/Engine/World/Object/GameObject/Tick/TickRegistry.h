@@ -96,7 +96,7 @@ namespace sw
 
         Component*  _pComponent{ nullptr };
         GameObject* _pObject{ nullptr };
-        uint16      _clock{ constant::invalid_index::kUint16 }; ///< `SceneTimeClocks` 번호. 범위 밖이면 세계 시간(`TickBatchCall::computeTurn`)
+        uint16      _clock{ constant::invalid_index::kUint16 }; ///< `SceneTimeClocks` 번호. 범위 밖이면 세계 시간(`TickBatchCall::computeSchedule`)
     };
 
     /**

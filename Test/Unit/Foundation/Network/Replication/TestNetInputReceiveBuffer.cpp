@@ -16,7 +16,7 @@ using namespace sw;
 
 namespace
 {
-    struct NetInputWindowTestInternal
+    struct NetInputReceiveBufferTestInternal
     {
         static constexpr NetInputFormat kBlobFormat{ 0, 255, 32 };
         static constexpr NetInputFormat kButtonFormat{ 1, 1, 64 };
@@ -40,7 +40,7 @@ namespace
 SW_TEST_CASE( NetInputWindowTest, SendWindowStartsAfterTheAcknowledgedTick )
 {
     NetInputSendWindow window;
-    window.initialize( 32, NetInputWindowTestInternal::kBlobFormat );
+    window.initialize( 32, NetInputReceiveBufferTestInternal::kBlobFormat );
     for ( uint32 tick = 0; tick < 10; ++tick )
     {
         const uint8 value = static_cast<uint8>( tick );
@@ -51,8 +51,8 @@ SW_TEST_CASE( NetInputWindowTest, SendWindowStartsAfterTheAcknowledgedTick )
     SW_EXPECT_EQUAL( 4, window.getPendingCount() );
 
     NetInputReceiveBuffer buffer;
-    buffer.initialize( 64, NetInputWindowTestInternal::kBlobFormat, NetInputWindowMode::Manual );
-    SW_REQUIRE_TRUE( NetInputWindowTestInternal::deliver( window, buffer ) );
+    buffer.initialize( 64, NetInputReceiveBufferTestInternal::kBlobFormat, NetInputWindowMode::Manual );
+    SW_REQUIRE_TRUE( NetInputReceiveBufferTestInternal::deliver( window, buffer ) );
     SW_EXPECT_NULL( buffer.find( 5 ) ); // 확인된 것은 다시 싣지 않는다
     for ( uint32 tick = 6; tick < 10; ++tick )
     {
@@ -71,7 +71,7 @@ SW_TEST_CASE( NetInputWindowTest, SendWindowStartsAfterTheAcknowledgedTick )
     SW_EXPECT_FALSE( window.tryAppend( 9, &other, 1 ) ); // 이미 있다
     const uint8        tooLong[2] = { 1, 2 };
     NetInputSendWindow buttons;
-    buttons.initialize( 8, NetInputWindowTestInternal::kButtonFormat );
+    buttons.initialize( 8, NetInputReceiveBufferTestInternal::kButtonFormat );
     SW_EXPECT_FALSE( buttons.tryAppend( 0, tooLong, 2 ) ); // 고정 길이와 다르다
 }
 
@@ -81,7 +81,7 @@ SW_TEST_CASE( NetInputWindowTest, SendWindowStartsAfterTheAcknowledgedTick )
 SW_TEST_CASE( NetInputWindowTest, TickGapRestartsAndTickDropResets )
 {
     NetInputSendWindow window;
-    window.initialize( 32, NetInputWindowTestInternal::kBlobFormat );
+    window.initialize( 32, NetInputReceiveBufferTestInternal::kBlobFormat );
     const uint8 value = 1;
     for ( uint32 tick = 0; tick < 5; ++tick )
     {
@@ -103,9 +103,9 @@ SW_TEST_CASE( NetInputWindowTest, TickGapRestartsAndTickDropResets )
 SW_TEST_CASE( NetInputWindowTest, BurstLossLongerThanRecentRedundancyLeavesNoGap )
 {
     NetInputSendWindow window;
-    window.initialize( 32, NetInputWindowTestInternal::kBlobFormat );
+    window.initialize( 32, NetInputReceiveBufferTestInternal::kBlobFormat );
     NetInputReceiveBuffer buffer;
-    buffer.initialize( 64, NetInputWindowTestInternal::kBlobFormat, NetInputWindowMode::FollowNewest );
+    buffer.initialize( 64, NetInputReceiveBufferTestInternal::kBlobFormat, NetInputWindowMode::FollowNewest );
     uint32 ackInFlight = 0; // 확인은 한 틱 늦게 닿는다
     for ( uint32 tick = 0; tick < 100; ++tick )
     {
@@ -114,7 +114,7 @@ SW_TEST_CASE( NetInputWindowTest, BurstLossLongerThanRecentRedundancyLeavesNoGap
         window.acknowledge( ackInFlight );
         const bool bLost = 20u <= tick && tick < 45u;
         if ( bLost == false )
-            SW_REQUIRE_TRUE( NetInputWindowTestInternal::deliver( window, buffer ) );
+            SW_REQUIRE_TRUE( NetInputReceiveBufferTestInternal::deliver( window, buffer ) );
         ackInFlight = buffer.getFirstMissingTick();
     }
     SW_EXPECT_EQUAL( 100u, buffer.getFirstMissingTick() );
@@ -133,7 +133,7 @@ SW_TEST_CASE( NetInputWindowTest, BurstLossLongerThanRecentRedundancyLeavesNoGap
 SW_TEST_CASE( NetInputWindowTest, ByteBudgetSendsTheOldestFirst )
 {
     NetInputSendWindow window;
-    window.initialize( 32, NetInputWindowTestInternal::kBlobFormat );
+    window.initialize( 32, NetInputReceiveBufferTestInternal::kBlobFormat );
     const vector<uint8> big( 200, 3 );
     for ( uint32 tick = 0; tick < 10; ++tick )
     {
@@ -148,7 +148,7 @@ SW_TEST_CASE( NetInputWindowTest, ByteBudgetSendsTheOldestFirst )
     SW_EXPECT_TRUE( writer.getByteCount() + 1 <= NetConnection::kMaxSingleMessageSize );
 
     NetInputReceiveBuffer buffer;
-    buffer.initialize( 64, NetInputWindowTestInternal::kBlobFormat, NetInputWindowMode::Manual );
+    buffer.initialize( 64, NetInputReceiveBufferTestInternal::kBlobFormat, NetInputWindowMode::Manual );
     BitReader reader( writer.getBytes().data(), writer.getByteCount() );
     SW_REQUIRE_TRUE( buffer.read( reader ) );
     SW_EXPECT_NOT_NULL( buffer.find( 0 ) );
@@ -159,7 +159,7 @@ SW_TEST_CASE( NetInputWindowTest, ByteBudgetSendsTheOldestFirst )
     for ( ; rounds < 5 && buffer.getFirstMissingTick() < 10u; ++rounds )
     {
         window.acknowledge( buffer.getFirstMissingTick() );
-        SW_REQUIRE_TRUE( NetInputWindowTestInternal::deliver( window, buffer ) );
+        SW_REQUIRE_TRUE( NetInputReceiveBufferTestInternal::deliver( window, buffer ) );
     }
     SW_EXPECT_EQUAL( 10u, buffer.getFirstMissingTick() );
 }
@@ -170,7 +170,7 @@ SW_TEST_CASE( NetInputWindowTest, ByteBudgetSendsTheOldestFirst )
 SW_TEST_CASE( NetInputWindowTest, ReceiveWindowRejectsTicksOutsideIt )
 {
     NetInputReceiveBuffer buffer;
-    buffer.initialize( 16, NetInputWindowTestInternal::kButtonFormat, NetInputWindowMode::Manual );
+    buffer.initialize( 16, NetInputReceiveBufferTestInternal::kButtonFormat, NetInputWindowMode::Manual );
     buffer.setWindow( 10, 1000 );
     SW_EXPECT_EQUAL( 26u, buffer.getWindowEnd() );
     SW_EXPECT_EQUAL( 10u, buffer.getFirstMissingTick() );
@@ -197,7 +197,7 @@ SW_TEST_CASE( NetInputWindowTest, ReceiveWindowRejectsTicksOutsideIt )
 SW_TEST_CASE( NetInputWindowTest, FollowNewestWindowStartsAtTheSendersTick )
 {
     NetInputReceiveBuffer buffer;
-    buffer.initialize( 64, NetInputWindowTestInternal::kBlobFormat, NetInputWindowMode::FollowNewest );
+    buffer.initialize( 64, NetInputReceiveBufferTestInternal::kBlobFormat, NetInputWindowMode::FollowNewest );
     const uint8 value = 1;
     SW_EXPECT_TRUE( buffer.store( 100, &value, 1 ) );
     SW_EXPECT_EQUAL( 37u, buffer.getWindowFirst() );
@@ -215,7 +215,7 @@ SW_TEST_CASE( NetInputWindowTest, FollowNewestWindowStartsAtTheSendersTick )
 SW_TEST_CASE( NetInputWindowTest, MalformedBatchStoresNothing )
 {
     NetInputReceiveBuffer buffer;
-    buffer.initialize( 64, NetInputWindowTestInternal::kBlobFormat, NetInputWindowMode::Manual );
+    buffer.initialize( 64, NetInputReceiveBufferTestInternal::kBlobFormat, NetInputWindowMode::Manual );
     BitWriter writer;
     writer.writeVarUint( 4u );
     writer.writeVarUint( 2u );
@@ -249,7 +249,7 @@ SW_TEST_CASE( NetInputWindowTest, MalformedBatchStoresNothing )
 SW_TEST_CASE( NetInputWindowTest, FixedEntriesMatchTheHandWrittenRollbackLayout )
 {
     NetInputSendWindow window;
-    window.initialize( 64, NetInputWindowTestInternal::kButtonFormat );
+    window.initialize( 64, NetInputReceiveBufferTestInternal::kButtonFormat );
     for ( uint32 frame = 0; frame < 5; ++frame )
     {
         const uint8 input = static_cast<uint8>( frame * 3 + 1 );
@@ -282,7 +282,7 @@ SW_TEST_CASE( NetInputWindowTest, FixedEntriesMatchTheHandWrittenRollbackLayout 
 SW_TEST_CASE( NetInputWindowTest, TrailingBytesLeaveTheBufferUntouched )
 {
     NetInputReceiveBuffer buffer;
-    buffer.initialize( 64, NetInputWindowTestInternal::kBlobFormat, NetInputWindowMode::Manual );
+    buffer.initialize( 64, NetInputReceiveBufferTestInternal::kBlobFormat, NetInputWindowMode::Manual );
     BitWriter writer;
     writer.writeVarUint( 4u ); // 첫 틱
     writer.writeVarUint( 1u ); // 수

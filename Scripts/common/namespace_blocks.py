@@ -38,7 +38,7 @@ class Gap:
     reason: str   # 빈 글이면 합칠 수 있다
 
 
-def find_blocks(code: str) -> list[Block] | None:
+def _find_blocks(code: str) -> list[Block] | None:
     """최상위 `sw` 블록 — @p code 는 주석 · 문자열 · 전처리 줄을 지운 글. 전처리 갈래마다 괄호를 따로 열어 짝이 맞지 않으면 None."""
     depth = 0
     for char in code:
@@ -99,7 +99,7 @@ def find_gap_list(text: str) -> list[Gap] | None:
     """@p text(줄 끝 LF)의 같은 이름 블록 사이 틈 — 괄호 짝을 못 찾는 파일은 None."""
     code_with_macros = strip_comments_and_strings(text)
     code = blank_preprocessor(code_with_macros)
-    list_block = find_blocks(code)
+    list_block = _find_blocks(code)
     if list_block is None:
         return None
     map_previous: dict[str, Block] = {}

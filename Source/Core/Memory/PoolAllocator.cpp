@@ -20,8 +20,8 @@ namespace sw
 
     PoolAllocator::PoolAllocator( size_t blockSize, uint32 blocksPerChunk, size_t alignment )
         : _alignment{ normalizeAlignment( alignment ) }
-        , _blockSize{ roundUp( blockSize == 0 ? 1 : blockSize, normalizeAlignment( alignment ) ) }
-        , _chunkHeaderSize{ roundUp( sizeof( Chunk ) + ( ( blocksPerChunk + kBitsPerWord - 1 ) / kBitsPerWord ) * sizeof( uint64 ), normalizeAlignment( alignment ) ) }
+        , _blockSize{ alignUp( blockSize == 0 ? 1 : blockSize, normalizeAlignment( alignment ) ) }
+        , _chunkHeaderSize{ alignUp( sizeof( Chunk ) + ( ( blocksPerChunk + kBitsPerWord - 1 ) / kBitsPerWord ) * sizeof( uint64 ), normalizeAlignment( alignment ) ) }
         , _ppChunk{ nullptr }
         , _ppChunkByAddress{ nullptr }
         , _chunkCount{ 0 }

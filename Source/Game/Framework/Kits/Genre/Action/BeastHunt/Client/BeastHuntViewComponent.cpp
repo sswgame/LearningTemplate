@@ -13,7 +13,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/PrefabViewPool.h"
 #include "Game/Framework/Client/View/RunHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntBoard.h"
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntCatalog.h"
@@ -134,9 +134,9 @@ namespace sw
         SRGBColor _woundColor{};
 
         PROPERTY( Transient )
-        PrefabViewBatch _fighterViews;
+        PrefabViewPool _fighterViews;
         PROPERTY( Transient )
-        PrefabViewBatch _blockViews;
+        PrefabViewPool _blockViews;
         PROPERTY( Transient )
         AxisStepEdge _boardEdgeX;
         PROPERTY( Transient )
@@ -288,7 +288,7 @@ namespace sw
         { (void)_blockViews.show( manager, _blockPrefab, place( point, 0.0f ), scale, 0.0f, color ); };
 
         float32 lift = 0.0f;
-        if ( encounter.getMood() == BeastHuntMood::Mounted )
+        if ( encounter.getMonsterState() == BeastHuntMonsterState::Mounted )
             lift = kMountLift;
         else if ( encounter.isGliding() )
             lift = kGlideLift;
@@ -311,9 +311,9 @@ namespace sw
             showBlock( encounter.getTrapPosition(), float3{ kHeadScale, kFlatHeight, kHeadScale }, _trapColor );
 
         // 괴물: 몸 + 머리(보는 쪽) + 꼬리(반대쪽). 누웠거나 자거나 토벌됐으면 납작해진다
-        const float2&   quarry  = encounter.getQuarryPosition();
-        const float2&   facing  = encounter.getQuarryFacing();
-        const bool      bDown   = encounter.isToppled() || encounter.getMood() == BeastHuntMood::Sleep || encounter.getQuarryHealth().isAlive() == false;
+        const float2&   quarry  = encounter.getMonsterPosition();
+        const float2&   facing  = encounter.getMonsterFacing();
+        const bool      bDown   = encounter.isToppled() || encounter.getMonsterState() == BeastHuntMonsterState::Sleep || encounter.getMonsterHealth().isAlive() == false;
         const float32   height  = bDown ? kBodyScale * kDownScale : kBodyScale;
         const SRGBColor body    = encounter.isEnraged() ? _rageColor : _beastColor;
         const bool      bBroken = encounter.countBrokenParts() > 0;
@@ -401,7 +401,7 @@ namespace sw
 
         const BeastHuntEncounter& encounter = director.getEncounter();
         StringBuilder             status;
-        status.append( encounter.findMonster()->_name.c_str() ).append( ' ' ).append( static_cast<int32>( encounter.getQuarryHealth().getHealthRatio() * kPercent ) ).append( '%' );
+        status.append( encounter.findMonster()->_name.c_str() ).append( ' ' ).append( static_cast<int32>( encounter.getMonsterHealth().getHealthRatio() * kPercent ) ).append( '%' );
         status.append( "  HP " ).append( static_cast<int32>( encounter.getHunterHealth().getHealth() ) );
         status.append( "  쓰러짐 " ).append( encounter.getFaints() ).append( '/' ).append( pCatalog->getRules()._faints );
 
@@ -432,58 +432,58 @@ namespace sw
         supply.append( "  전리품 " ).append( static_cast<int32>( encounter.getHaul().size() ) );
 
         const utf8* pPrompt = "";
-        switch ( encounter.getStage() )
+        switch ( encounter.getPhase() )
         {
-            case BeastHuntStage::Carve:
+            case BeastHuntPhase::Carve:
             {
                 pPrompt = "갈무리하라";
                 break;
             }
-            case BeastHuntStage::Slain:
+            case BeastHuntPhase::Slain:
             {
                 pPrompt = "토벌 성공";
                 break;
             }
-            case BeastHuntStage::Captured:
+            case BeastHuntPhase::Captured:
             {
                 pPrompt = "포획 성공";
                 break;
             }
-            case BeastHuntStage::Failed:
+            case BeastHuntPhase::Failed:
             {
                 pPrompt = "사냥 실패";
                 break;
             }
-            case BeastHuntStage::Hunt:
+            case BeastHuntPhase::Hunt:
             {
-                switch ( encounter.getMood() )
+                switch ( encounter.getMonsterState() )
                 {
-                    case BeastHuntMood::Fight:
+                    case BeastHuntMonsterState::Fight:
                     {
                         pPrompt = encounter.isWindingUp() ? "공격이 온다" : ( encounter.isEnraged() ? "분노" : "" );
                         break;
                     }
-                    case BeastHuntMood::Flee:
+                    case BeastHuntMonsterState::Flee:
                     {
                         pPrompt = "절뚝이며 둥지로 달아난다";
                         break;
                     }
-                    case BeastHuntMood::Sleep:
+                    case BeastHuntMonsterState::Sleep:
                     {
                         pPrompt = "자는 중: 첫 타격이 크다";
                         break;
                     }
-                    case BeastHuntMood::Trapped:
+                    case BeastHuntMonsterState::Trapped:
                     {
                         pPrompt = "함정에 걸렸다";
                         break;
                     }
-                    case BeastHuntMood::Mounted:
+                    case BeastHuntMonsterState::Mounted:
                     {
                         pPrompt = "올라탔다: 때리고, 흔들 때 버텨라";
                         break;
                     }
-                    case BeastHuntMood::TurfWar:
+                    case BeastHuntMonsterState::TurfWar:
                     {
                         pPrompt = "영역 다툼";
                         break;

@@ -37,9 +37,9 @@ namespace sw
          */
         ActionResult runAutosave( ActionContext& context, const AutosaveActionParams& params )
         {
-            const GameObject* const        pTarget  = context._world.find<ActionTargetSlot>();
+            const GameObject* const        pTarget  = context._world.find<ActionTargetContextKey>();
             const GameObjectManager* const pManager = pTarget != nullptr ? pTarget->getManager() : nullptr;
-            if ( pManager == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
+            if ( pManager == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
                 return ActionResult::Failed;
             AutosaveController* const pAutosave = game::findSubsystem<AutosaveController>();
             if ( pAutosave == nullptr )

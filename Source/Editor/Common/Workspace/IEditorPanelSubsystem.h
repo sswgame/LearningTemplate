@@ -1,6 +1,6 @@
 /**
  * @file IEditorPanelSubsystem.h
- * @brief 아래 층(커맨드 · 작업 공간 · 뷰포트)이 패널과 도킹을 부르는 진입점입니다. 구현은 GUI 층의 패널 매니저(`EditorPanelRegistrySubsystem`)입니다.
+ * @brief 아래 층(커맨드 · 작업 공간 · 뷰포트)이 패널과 도킹을 부르는 진입점입니다. 구현은 GUI 층의 패널 매니저(`EditorPanelCollectionSubsystem`)입니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -78,7 +78,7 @@ namespace sw::editor
         /** @brief 최대화 전 배치(임시 레이아웃)를 다음 프레임에 되읽습니다. 그 파일이 없으면 false 입니다. */
         [[nodiscard]] virtual bool restoreMaximizedLayout() = 0;
 
-        /** @brief @p scope 안의 dirty 도구 문서를 저장하고 결과를 돌려줍니다(`EditorPanelRegistrySubsystem::saveDirtyDocuments`). */
+        /** @brief @p scope 안의 dirty 도구 문서를 저장하고 결과를 돌려줍니다(`EditorPanelCollectionSubsystem::saveDirtyDocuments`). */
         [[nodiscard]] virtual EditorDocumentSaveResult saveDirtyDocuments( EditorDocumentSaveScope scope ) = 0;
         /** @brief 모든 dirty 도구 문서를 저장하지 않고 버립니다. */
         virtual void discardAllDirtyDocuments() = 0;

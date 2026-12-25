@@ -380,7 +380,7 @@ namespace sw
         return context;
     }
 
-    uint32 Gimmick::gatherInputs( const NodeInstance& node ) const
+    uint32 Gimmick::collectInputs( const NodeInstance& node ) const
     {
         uint32 bits = 0;
         for ( uint32 wireIndex = 0; wireIndex < node._wireCount; ++wireIndex )
@@ -400,7 +400,7 @@ namespace sw
             NodeInstance&      node     = _listNode[nodeIndex];
             const bool         bBreaker = node._pKind->canBreakCycle();
             GimmickNodeContext context  = makeContext( node );
-            context._inputBits          = bBreaker ? node._previousInputBits : gatherInputs( node );
+            context._inputBits          = bBreaker ? node._previousInputBits : collectInputs( node );
             node._pKind->_pStep( context );
             if ( context._outputBits != node._outputBits )
             {
@@ -418,7 +418,7 @@ namespace sw
             if ( node._pKind->canBreakCycle() == false )
                 continue;
             GimmickNodeContext context = makeContext( node );
-            context._inputBits         = gatherInputs( node );
+            context._inputBits         = collectInputs( node );
             node._pKind->_pCommit( context );
             node._previousInputBits = context._inputBits;
         }
@@ -683,7 +683,7 @@ namespace sw
             saveState( state );
         io.value( state._stepIndex );
         io.value( state._accumulator );
-        io.check( 0.0f <= state._accumulator && state._accumulator <= _stepTime ); // NaN 은 비교가 거짓이라 여기서 걸린다
+        io.validate( 0.0f <= state._accumulator && state._accumulator <= _stepTime ); // NaN 은 비교가 거짓이라 여기서 걸린다
         io.list( state._listNode, GimmickInternal::kNodeStateMinBytes, [&io]( GimmickNodeState& node )
         {
             io.value( node._id );
@@ -699,7 +699,7 @@ namespace sw
             { io.value( slot ); } );
         } );
         if ( io.isReading() && io.isOk() )
-            io.check( loadState( state, GimmickStateMatch::NodeSetChanged )._bApplied );
+            io.validate( loadState( state, GimmickStateMatch::NodeSetChanged )._bApplied );
     }
 
     uint64 Gimmick::computeStateHash() const

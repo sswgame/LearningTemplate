@@ -47,7 +47,7 @@ namespace sw::editor
         const string& getStatus() const { return _status; }
 
         /** @brief 편집 알림 창구를 겁니다. 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
-        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
+        void setDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
 
     protected:
         EditorDocumentModel()  = default;

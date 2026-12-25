@@ -75,7 +75,7 @@ namespace sw
         FUNCTION( Watch = "Overworld.Talking", Tooltip = "1 while a talk with a villager is open" )
         bool isTalking() const { return _talkTarget.isValid(); }
         /**
-         * @brief 다른 맵에서 워프해 온 주인공을 칸 @p tile 에 세웁니다. 워프한 씬의 로드 끝(`GameSceneSubsystem::requestSceneThen`)이 부릅니다.
+         * @brief 다른 맵에서 워프해 온 주인공을 칸 @p tile 에 세웁니다. 워프한 씬의 로드 끝(`GameSceneSubsystem::requestSceneLoad`)이 부릅니다.
          * @details 이 판의 땅 맵이 @p mapPath 가 아니거나, 판이 열리지 않았거나, 칸이 걸을 수 없으면 데이터 오류로 알리고 false 입니다(주인공은 스폰 칸에 남는다).
          */
         [[nodiscard]] bool arriveAt( string_view mapPath, const int2& tile );

@@ -83,7 +83,7 @@ namespace sw
         /** @brief 움직이는 동적 바디의 선속도 · 각속도를 머리 @p format 으로 싣고 읽습니다. 멈춘 바디 · 정적 · 키네마틱은 쓰는 것이 없다. */
         void serializeState( StateIO& io, const FormatDesc& format );
         /** @brief 동적 바디면 선속도 · 각속도를 접습니다. 키네마틱 속도는 자세 열에서 백엔드가 낸 잡음이라 접으면 키 복원 뒤 재생이 갈린다. */
-        void foldStateHash( Hasher& inoutBuilder ) const;
+        void hashCombineState( Hasher& inoutBuilder ) const;
         /** @brief 지금 속성과 자세의 바디 서술자입니다. @p layer 는 `_layer` 를 푼 번호다(`ScenePhysicsSubsystem::resolveLayer`). */
         PhysicsBodyDesc<TDimension> makeBodyDesc( span<const ShapeDesc> listShape, uint8 layer, const Vector& position, const Rotation& rotation, const float3& scale ) const;
 
@@ -106,7 +106,7 @@ namespace sw
         /** @brief 물리 프레임 끝입니다. 힘 · 토크를 비우고, 동적 바디면 보간한 자세를 트랜스폼에 쓰게 넣습니다(`ScenePhysicsSubsystem::queuePoseWrite`). */
         void endFrame( const FixedStepContext& context );
         /** @brief 월드 원점 이동만 있었으면 보간하는 두 자세 · 키네마틱 목표 · 읽어 둔 월드 자리를 @p delta 만큼 옮깁니다. 바디는 물리 씬이 옮긴다(`ScenePhysicsSubsystem::onWorldOriginShifted`). */
-        void shiftOrigin( const float3& delta );
+        void applyWorldOffset( const float3& delta );
         /** @brief 키에서 되돌린 바디 자세 · 속도로 강체 칸과 키네마틱 출발 자세를 맞춥니다. 트랜스폼에서 다시 지은 바디는 이미 옮긴 목표에서 출발해 첫 스텝이 기록과 갈렸다. */
         void restoreFromBody( const Scene& scene );
         /** @brief 바디를 놓습니다. 몇 번 불려도 됩니다. */
@@ -190,7 +190,7 @@ namespace sw
         void                 setLayer( const hashed_string& layer );
         const hashed_string& getMaterial() const { return _material; }
         void                 setMaterial( const hashed_string& material );
-        /** @brief 무기 판정이 이 바디를 맞혔을 때의 히트 존(이름 · 피해 배율)입니다(`CharacterRayHit::resolveHitZone`). */
+        /** @brief 무기 판정이 이 바디를 맞혔을 때의 히트 존(이름 · 피해 배율)입니다(`CharacterHitResult::resolveHitZone`). */
         const PhysicsHitZoneDef& getHitZone() const { return _hitZone; }
         void                     setHitZone( const PhysicsHitZoneDef& hitZone ) { _hitZone = hitZone; }
         float32                  getMass() const { return _mass; }

@@ -4,7 +4,7 @@
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/ScreenTransitionSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Base/Save/SaveLock.h"
+#include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -26,8 +26,8 @@ SW_TEST_CASE( GameSceneSubsystemTest, TitleSceneMatchesAsAssetID )
                                                     "</GameSettings>",
                                                     "GameSceneSubsystemTest" ) );
     ScreenTransitionSubsystem transition;
-    SaveLock                  saveLock;
-    const GameSceneSubsystem  flow( settings, transition, nullptr, saveLock );
+    SaveBlockList                  saveBlockList;
+    const GameSceneSubsystem  flow( settings, transition, nullptr, saveBlockList );
 
     SW_EXPECT_TRUE( flow.isTitleScene( "game/probe/maps/title.scene.xml" ) );
     SW_EXPECT_TRUE( flow.isTitleScene( "Game/Probe/Maps/Title.scene.xml" ) );

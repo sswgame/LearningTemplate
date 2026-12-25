@@ -41,7 +41,7 @@ from environment_setup import toolchain_detect  # noqa: E402
 
 def run_rename(root: Path, list_argument: list[str]) -> int:
     """도구를 @p root 저장소에서 돌린다. 이름 기준선 낮추기 · clang-format 은 이 저장소의 린트라 건너뛰고, 바깥 헤더는 임시 저장소의 ThirdParty/ 만 본다."""
-    with mock.patch.object(command, "get_project_root", return_value=root), mock.patch.object(rename_symbol, "format_changed", return_value=0), \
+    with mock.patch.object(command, "get_project_root", return_value=root), mock.patch.object(rename_symbol, "_format_changed", return_value=0), \
             mock.patch.object(toolchain_detect, "find_windows_sdk_path", return_value=("", "")):
         return int(rename_symbol.RenameSymbolCommand.main(list_argument))
 

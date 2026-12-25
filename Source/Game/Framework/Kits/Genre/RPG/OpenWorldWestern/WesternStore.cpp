@@ -46,34 +46,34 @@ namespace sw
         _pItemCatalog = &itemCatalog;
     }
 
-    bool WesternStore::commitDeed( WesternDeedKind kind, const hashed_string& itemID )
+    bool WesternStore::performInteraction( WesternInteractionKind kind, const hashed_string& itemID )
     {
         switch ( kind )
         {
-            case WesternDeedKind::PickGoods:
+            case WesternInteractionKind::PickGoods:
                 return pick( itemID );
-            case WesternDeedKind::ReturnGoods:
+            case WesternInteractionKind::ReturnGoods:
                 return returnAll();
-            case WesternDeedKind::Checkout:
+            case WesternInteractionKind::Checkout:
                 return checkout();
-            case WesternDeedKind::Cargo:
+            case WesternInteractionKind::Cargo:
                 return toggleCargo();
-            case WesternDeedKind::Crime:
-            case WesternDeedKind::HonorAction:
-            case WesternDeedKind::Hunt:
-            case WesternDeedKind::Skin:
-            case WesternDeedKind::SellPelts:
-            case WesternDeedKind::PayBounty:
-            case WesternDeedKind::Eat:
-            case WesternDeedKind::ChangeClothes:
-            case WesternDeedKind::SellCarcasses:
-            case WesternDeedKind::SilenceWitness:
-            case WesternDeedKind::Surrender:
-            case WesternDeedKind::ServeSentence:
-            case WesternDeedKind::PayBail:
-            case WesternDeedKind::Escape:
-            case WesternDeedKind::CleanWeapon:
-            case WesternDeedKind::BuyProperty:
+            case WesternInteractionKind::Crime:
+            case WesternInteractionKind::HonorAction:
+            case WesternInteractionKind::Hunt:
+            case WesternInteractionKind::Skin:
+            case WesternInteractionKind::SellPelts:
+            case WesternInteractionKind::PayBounty:
+            case WesternInteractionKind::Eat:
+            case WesternInteractionKind::ChangeClothes:
+            case WesternInteractionKind::SellCarcasses:
+            case WesternInteractionKind::SilenceWitness:
+            case WesternInteractionKind::Surrender:
+            case WesternInteractionKind::ServeSentence:
+            case WesternInteractionKind::PayBail:
+            case WesternInteractionKind::Escape:
+            case WesternInteractionKind::CleanWeapon:
+            case WesternInteractionKind::BuyProperty:
                 return false;
         }
         return false;

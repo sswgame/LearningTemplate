@@ -11,7 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/Data/Asset/PrefabAssetKind.h"
+#include "Engine/Data/Asset/PrefabAssetType.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/World/Object/Component/TagContainer.h"
@@ -285,7 +285,7 @@ namespace sw
 
     /** @brief 피해 단계 하나입니다(멀쩡, 상함, 부서짐). 피해가 임계값 이상이면 이 단계입니다. 부품마다 메시 변형과 머티리얼 값(먼지, 녹, 찢김)을 고릅니다. */
     REFLECT()
-    struct AppearanceDamageStageDef
+    struct AppearanceDamageLevelDef
     {
         REFLECT_BODY();
 

@@ -31,7 +31,7 @@ def _emit_macro(macro_name: str, list_row: list[str]) -> str:
     return "\n".join(lines)
 
 
-def make_header_text(spec: CookContractConfig) -> str:
+def _make_header_text(spec: CookContractConfig) -> str:
     """생성 헤더의 전체 글입니다."""
     list_backend_row = [
         ", ".join(
@@ -73,7 +73,7 @@ def make_header_text(spec: CookContractConfig) -> str:
 
 /**
  * @brief 셰이더 단계 하나가 쓸 수 있는 텍스처 단위 수입니다(`stage_texture_unit_limit`). X( Backend, Limit ) — 한도가 null 인 백엔드(텍스처가 고정 칸이 아니다)는 줄이 없습니다.
- * @details 쿠킹의 계약 검사(`ShaderBindingValidatorIssue`)가 넘는 바이너리를 오류로 세고, GL 장치 초기화가 이보다 작은 드라이버를 거절합니다.
+ * @details 쿠킹의 계약 검사(`ShaderBindingValidator`)가 넘는 바이너리를 오류로 세고, GL 장치 초기화가 이보다 작은 드라이버를 거절합니다.
  */
 {_emit_macro("SW_STAGE_TEXTURE_UNIT_LIMIT_TABLE", list_unit_limit_row)}
 
@@ -91,7 +91,7 @@ def make_header_text(spec: CookContractConfig) -> str:
 
 /**
  * @brief 빌드 타깃이 패키지에서 빼고 런타임이 읽지 않는 에셋 묶음입니다(`target_excluded_asset_kinds`).
- * @details X( Target, Group ) — Target = 빌드 타깃 이름(`Server`), Group = 엔진 에셋 종류의 제외 묶음 이름(`AssetTypeDef::_excludeGroup`).
+ * @details X( Target, Group ) — Target = 빌드 타깃 이름(`Server`), Group = 엔진 에셋 종류의 제외 묶음 이름(`AssetTypeDesc::_excludeGroup`).
  *          어느 파일이 그 묶음인지는 종류 표(`AssetTypeRegistry::findExcludeGroup`)가 접미사로 정한다.
  */
 {_emit_macro("SW_TARGET_EXCLUDED_GROUP_TABLE", list_exclusion_row)}
@@ -104,7 +104,7 @@ def make_header_text(spec: CookContractConfig) -> str:
 """)
 
 
-def make_cmake_text(spec: CookContractConfig) -> str:
+def _make_cmake_text(spec: CookContractConfig) -> str:
     """CMake 가 include 하는 백엔드 표 — `SW_RHI_BACKEND_NAMES` 와 이름마다 `SW_RHI_BACKEND_<이름>_<칸>`(cmake/Modules/Build/RhiBackends.cmake 가 쓴다)."""
     list_line = [make_generated_cmake_banner("cook_contract_header", COOK_CONTRACT_CONFIG_RELATIVE),
                 f"set(SW_RHI_BACKEND_NAMES {' '.join(backend.name for backend in spec.list_backend)})"]
@@ -126,8 +126,8 @@ def generate_cook_contract(header_path: Path, cmake_path: Path) -> None:
         spec = CookContractConfig.load(get_project_root())
     except (FileNotFoundError, KeyError, ValueError) as exception:
         raise GeneratorError(COOK_CONTRACT_CONFIG_RELATIVE, str(exception)) from exception
-    write_generated_file(header_path, make_header_text(spec), tag=TAG)
-    write_generated_file(cmake_path, make_cmake_text(spec), tag=TAG)
+    write_generated_file(header_path, _make_header_text(spec), tag=TAG)
+    write_generated_file(cmake_path, _make_cmake_text(spec), tag=TAG)
 
 
 class CookContractGenerator(CodeGenerator):

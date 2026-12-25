@@ -72,7 +72,7 @@ namespace sw
             }
 
             /** @brief 2) 텍스처, 샘플러, 버퍼 바인딩. */
-            void collectAssets( const ShaderReflectionData& reflection )
+            void collectResourceBindings( const ShaderReflectionData& reflection )
             {
                 for ( const ShaderReflectedBinding& res : reflection._listResource )
                 {
@@ -161,7 +161,7 @@ namespace sw
             if ( pReflection == nullptr )
                 continue;
             collector.collectConstantBuffers( *pReflection );
-            collector.collectAssets( *pReflection );
+            collector.collectResourceBindings( *pReflection );
         }
         // 원소 stride 는 모든 스테이지의 슬롯이 모인 뒤에 붙인다.
         for ( const auto& [stage, pReflection] : listStageReflection )
@@ -198,7 +198,7 @@ namespace sw
                     continue;
                 }
                 EngineConstantBuffer engineBuffer{};
-                if ( shaderslot::findEngineConstantBuffer( slot._name.view(), engineBuffer ) )
+                if ( shaderslot::tryGetEngineConstantBuffer( slot._name.view(), engineBuffer ) )
                     ShaderBindingLayoutInternal::planEngineConstantBuffer( slot, _arrEngineCbPlan[engineBuffer] );
                 continue;
             }
@@ -210,7 +210,7 @@ namespace sw
                 continue;
             }
             EngineStructuredBuffer engineBuffer{};
-            if ( slot._kind != ShaderBindingKind::StructuredBuffer || shaderslot::tryFindEngineStructuredBuffer( slot._name.view(), engineBuffer ) == false )
+            if ( slot._kind != ShaderBindingKind::StructuredBuffer || shaderslot::tryGetEngineStructuredBuffer( slot._name.view(), engineBuffer ) == false )
                 continue;
             if ( engineBuffer == EngineStructuredBuffer::Materials )
                 _bUsesMaterialData = SW_TRUE;
@@ -243,7 +243,7 @@ namespace sw
             }
 
             EngineStructuredBuffer engineBuffer{};
-            if ( shaderslot::tryFindEngineStructuredBuffer( slot._name.view(), engineBuffer ) )
+            if ( shaderslot::tryGetEngineStructuredBuffer( slot._name.view(), engineBuffer ) )
                 _arrEngineBufferSlotPlusOne[engineBuffer] = index + 1u;
         }
     }

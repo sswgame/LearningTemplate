@@ -74,7 +74,7 @@ namespace sw
             }
 
             /** @brief @p left 가 @p right 보다 먼저(아래) 서야 하면 true 입니다 — 의존이 정하지 않는 두 모드의 순서(우선순위 · id). */
-            static bool isLower( const ModManifest& left, const ModManifest& right )
+            static bool isOrderedBefore( const ModManifest& left, const ModManifest& right )
             {
                 return left._priority != right._priority ? left._priority < right._priority : left._id < right._id;
             }
@@ -101,7 +101,7 @@ namespace sw
                 return false;
         }
 
-        // Kahn 위상 정렬 — 남은 의존이 없는 모드 가운데 가장 낮은 것(`isLower`)을 차례로 세운다. 못 세운 모드가 남으면 순환이다.
+        // Kahn 위상 정렬 — 남은 의존이 없는 모드 가운데 가장 낮은 것(`isOrderedBefore`)을 차례로 세운다. 못 세운 모드가 남으면 순환이다.
         // 의존 id 는 색인으로 한 번만 바꾼다(차례마다 모드 수만큼 훑지 않는다). 켜지 않은 선택 의존은 뺀다 — 필수 의존은 위 검사가 켜져 있음을 보장했다.
         vector<vector<size_t>> listDependencyIndex( listManifest.size() );
         for ( size_t index = 0; index < listManifest.size(); ++index )
@@ -129,7 +129,7 @@ namespace sw
                 }
                 if ( bReady == false )
                     continue;
-                if ( nextIndex.has_value() == false || Internal::isLower( listManifest[index], listManifest[*nextIndex] ) )
+                if ( nextIndex.has_value() == false || Internal::isOrderedBefore( listManifest[index], listManifest[*nextIndex] ) )
                     nextIndex = index;
             }
             if ( nextIndex.has_value() == false )

@@ -3,7 +3,7 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -21,7 +21,7 @@ namespace
     struct SurfaceReactionTestUtil
     {
         static constexpr const utf8* kTableXML =
-            R"(<SurfaceKindTable _waterKind="Water" _deformResolution="64" _deformExtent="8" _deformDepthRange="0.1" _wetnessCollection="engine/materials/weather.matparams.xml" _wetnessParameter="Weather" _wetThreshold="0.5" _wetFeetSteps="4" _wetPrintSize="0.1,0.2" _wetPrintDrySpeed="0.1" _stepEffectPoolSize="4"><_listKind><SurfaceKindDef _name="Water"/><SurfaceKindDef _name="Wood"><_listReaction><SurfaceReactionDef _name="impact" _event="Impact" _sound="Hit.Wood"/><SurfaceReactionDef _name="slide" _event="Slide" _sound="Slide.Wood"/><SurfaceReactionDef _name="roll" _event="Roll" _sound="Roll.Wood"/></_listReaction></SurfaceKindDef></_listKind></SurfaceKindTable>)";
+            R"(<SurfaceKindCatalog _waterKind="Water" _deformResolution="64" _deformExtent="8" _deformDepthRange="0.1" _wetnessCollection="engine/materials/weather.matparams.xml" _wetnessParameter="Weather" _wetThreshold="0.5" _wetFeetSteps="4" _wetPrintSize="0.1,0.2" _wetPrintDrySpeed="0.1" _stepEffectPoolSize="4"><_listKind><SurfaceKindDef _name="Water"/><SurfaceKindDef _name="Wood"><_listReaction><SurfaceReactionDef _name="impact" _event="Impact" _sound="Hit.Wood"/><SurfaceReactionDef _name="slide" _event="Slide" _sound="Slide.Wood"/><SurfaceReactionDef _name="roll" _event="Roll" _sound="Roll.Wood"/></_listReaction></SurfaceKindDef></_listKind></SurfaceKindCatalog>)";
 
         static RigidBodyReactionSettings makeConfig( uint32 maxLoopVoices )
         {
@@ -55,7 +55,7 @@ namespace
             return event;
         }
 
-        static vector<SurfaceReactionRequest> resolve( RigidBodyReactionResolver& resolver, const SurfaceKindTable& table, const PhysicsContactEvent3D& event, float64 now,
+        static vector<SurfaceReactionRequest> resolve( RigidBodyReactionResolver& resolver, const SurfaceKindCatalog& table, const PhysicsContactEvent3D& event, float64 now,
                                                        const hashed_string& unnamedSurface = hashed_string{} )
         {
             vector<SurfaceReactionRequest> listRequest;
@@ -63,10 +63,10 @@ namespace
             return listRequest;
         }
 
-        static bool loadTable( SurfaceKindTable& outTable )
+        static bool loadTable( SurfaceKindCatalog& outTable )
         {
             const AbsolutePath path = test::makeScratchPath( "reaction.surfacekinds.xml" );
-            return FileUtil::writeFile( path, kTableXML ).has_value() && outTable.loadFromDiskFile( path );
+            return FileUtil::writeFile( path, kTableXML ).has_value() && outTable.loadFromFile( path );
         }
     };
 } // namespace
@@ -78,7 +78,7 @@ namespace
 SW_TEST_CASE( SurfaceReactionTest, ImpactNeedsTheThresholdAndRepeatInterval )
 {
     using Util = SurfaceReactionTestUtil;
-    SurfaceKindTable table;
+    SurfaceKindCatalog table;
     SW_REQUIRE_TRUE( Util::loadTable( table ) );
     RigidBodyReactionResolver resolver{ Util::makeConfig( 4 ) };
 
@@ -102,7 +102,7 @@ SW_TEST_CASE( SurfaceReactionTest, ImpactNeedsTheThresholdAndRepeatInterval )
 SW_TEST_CASE( SurfaceReactionTest, ImpactMemoryExpiresWithoutAnotherContact )
 {
     using Util = SurfaceReactionTestUtil;
-    SurfaceKindTable table;
+    SurfaceKindCatalog table;
     SW_REQUIRE_TRUE( Util::loadTable( table ) );
     RigidBodyReactionResolver resolver{ Util::makeConfig( 4 ) };
 
@@ -123,7 +123,7 @@ SW_TEST_CASE( SurfaceReactionTest, ImpactMemoryExpiresWithoutAnotherContact )
 SW_TEST_CASE( SurfaceReactionTest, StayTellsSlideFromRoll )
 {
     using Util = SurfaceReactionTestUtil;
-    SurfaceKindTable table;
+    SurfaceKindCatalog table;
     SW_REQUIRE_TRUE( Util::loadTable( table ) );
     RigidBodyReactionResolver resolver{ Util::makeConfig( 4 ) };
     const float3              along{ 1.0f, 0.0f, 0.0f };
@@ -161,7 +161,7 @@ SW_TEST_CASE( SurfaceReactionTest, StayTellsSlideFromRoll )
 SW_TEST_CASE( SurfaceReactionTest, LoopVoicesStopAtTheCap )
 {
     using Util = SurfaceReactionTestUtil;
-    SurfaceKindTable table;
+    SurfaceKindCatalog table;
     SW_REQUIRE_TRUE( Util::loadTable( table ) );
     RigidBodyReactionResolver resolver{ Util::makeConfig( 2 ) };
     const float3              slide{ 1.0f, 0.0f, 0.0f };
@@ -184,7 +184,7 @@ SW_TEST_CASE( SurfaceReactionTest, LoopVoicesStopAtTheCap )
 SW_TEST_CASE( SurfaceReactionTest, UnnamedSurfaceIsTheDefaultMaterial )
 {
     using Util = SurfaceReactionTestUtil;
-    SurfaceKindTable table;
+    SurfaceKindCatalog table;
     SW_REQUIRE_TRUE( Util::loadTable( table ) );
     RigidBodyReactionResolver resolver{ Util::makeConfig( 2 ) };
     PhysicsContactEvent3D     event                  = Util::makeEvent( 1, 2, PhysicsContactPhase::Begin, 10.0f, {}, {} );
@@ -213,9 +213,9 @@ SW_TEST_CASE( SurfaceReactionTest, DecalCapRemovesTheOldestAfterTheVanished )
     manager.beginPlay();
 
     vector<GameObjectHandle> listDecal;
-    SurfaceReactionSubsystem::keepDecal( manager, listDecal, listHandle[0], kCap );
-    SurfaceReactionSubsystem::keepDecal( manager, listDecal, listHandle[1], kCap );
-    SurfaceReactionSubsystem::keepDecal( manager, listDecal, listHandle[2], kCap ); // 상한에 닿아 가장 오래된 0 을 지운다
+    SurfaceReactionSubsystem::addDecalWithLimit( manager, listDecal, listHandle[0], kCap );
+    SurfaceReactionSubsystem::addDecalWithLimit( manager, listDecal, listHandle[1], kCap );
+    SurfaceReactionSubsystem::addDecalWithLimit( manager, listDecal, listHandle[2], kCap ); // 상한에 닿아 가장 오래된 0 을 지운다
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( manager.resolveGameObject( listHandle[0] ) == nullptr );
     SW_EXPECT_TRUE( manager.resolveGameObject( listHandle[1] ) != nullptr );
@@ -224,7 +224,7 @@ SW_TEST_CASE( SurfaceReactionTest, DecalCapRemovesTheOldestAfterTheVanished )
     // 2 가 스스로 사라졌다 — 3 을 넣으면 빈자리가 생겨 1 은 남는다.
     manager.destroyGameObject( manager.resolveGameObject( listHandle[2] ) );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    SurfaceReactionSubsystem::keepDecal( manager, listDecal, listHandle[3], kCap );
+    SurfaceReactionSubsystem::addDecalWithLimit( manager, listDecal, listHandle[3], kCap );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( manager.resolveGameObject( listHandle[1] ) != nullptr );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listDecal.size() );

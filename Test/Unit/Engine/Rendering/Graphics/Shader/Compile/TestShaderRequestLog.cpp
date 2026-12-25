@@ -44,10 +44,10 @@ namespace
         CookInput         source;
         source._kind         = CookInputKind::Asset;
         source._source       = "engine/shaders/forward_lit.hlsl";
-        source._contentHash  = ContentHash::computeBytes( reinterpret_cast<const uint8*>( sourceText.data() ), sourceText.size() );
+        source._contentHash  = ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( sourceText.data() ), sourceText.size() );
         CookInput include    = source;
         include._source      = "engine/shaders/include/gpu_message.hlsli";
-        include._contentHash = ContentHash::computeBytes( reinterpret_cast<const uint8*>( includeText.data() ), includeText.size() );
+        include._contentHash = ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( includeText.data() ), includeText.size() );
         return CookJob::computeKey( jobDesc, { source, include } );
     }
 } // namespace

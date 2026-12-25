@@ -8,7 +8,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/TileMap/TileMapComponent.h"
-#include "Engine/World/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileMapData.h"
 #include "Engine/World/TileMap/TileSetAsset.h"
 
 #include "Game/Framework/Kits/Feature/World/Overworld/Component/OverworldGameModeComponent.h"
@@ -72,7 +72,7 @@ namespace
                 _pGameMode            = pDirector != nullptr ? pDirector->addComponent<OverworldGameModeComponent>() : nullptr;
 
                 shared_ptr<TileSetAsset> pTileSet = make_shared<TileSetAsset>();
-                TileMapXMLData           map;
+                TileMapData           map;
                 const bool               bMapReady = _pGameMode != nullptr && pTileSet->loadFromDetachedText( kTileSetXML, "<test>" ) && map.resetTiles( 4, 4 );
                 if ( bMapReady == false )
                     return false;

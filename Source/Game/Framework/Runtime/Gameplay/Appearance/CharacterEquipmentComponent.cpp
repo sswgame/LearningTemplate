@@ -62,7 +62,7 @@ namespace sw
         /** @brief 행동 대상의 가방(`InventoryComponent`)에서 아이템을 꺼내 대상의 장비에 낍니다. */
         ActionResult runEquipmentWear( ActionContext& context, const EquipmentItemActionParams& params )
         {
-            GameObject* const                  pTarget    = context._world.find<ActionTargetSlot>();
+            GameObject* const                  pTarget    = context._world.find<ActionTargetContextKey>();
             CharacterEquipmentComponent* const pEquipment = pTarget != nullptr ? pTarget->getComponent<CharacterEquipmentComponent>() : nullptr;
             InventoryComponent* const          pBag       = pTarget != nullptr ? InventoryComponent::findForUser( *pTarget ) : nullptr;
             const bool                         bReady     = pEquipment != nullptr && pBag != nullptr && pBag->isOpen();
@@ -84,10 +84,10 @@ namespace sw
         constexpr const utf8* kStatEffectID = "GE_EquipmentStats";
 
         /** @brief 건 길 · 이펙트가 같고 아직 @p listClaimed 가 가져가지 않은 걸린 이펙트입니다. 없으면 nullptr 입니다. */
-        const ActiveGameplayEffect* findUnclaimedEffect( const AbilitySystemComponent& ability, const hashed_string& effectID, const hashed_string& source,
-                                                         const vector<ActiveEffectHandle>& listClaimed )
+        const ActiveEffect* findUnclaimedEffect( const AbilitySystemComponent& ability, const hashed_string& effectID, const hashed_string& source,
+                                                 const vector<ActiveEffectHandle>& listClaimed )
         {
-            for ( const unique_ptr<ActiveGameplayEffect>& pEffect : ability.getActiveEffects() )
+            for ( const unique_ptr<ActiveEffect>& pEffect : ability.getActiveEffects() )
             {
                 const bool bSame = pEffect->_bPendingRemove == SW_FALSE && pEffect->_spec._context._sourceName == source && pEffect->_spec._pDef->_id == effectID;
                 if ( bSame && VectorUtil::contains( listClaimed, pEffect->_handle ) == false )
@@ -102,7 +102,7 @@ namespace sw
             return pDef != nullptr && pDef->_durationPolicy == EffectDurationPolicy::Infinite && pDef->_stackingPolicy == EffectStackingPolicy::None;
         }
 
-        bool isFromEquipment( const ActiveGameplayEffect& effect )
+        bool isFromEquipment( const ActiveEffect& effect )
         {
             return StringUtil::startsWith( effect._spec._context._sourceName.view(), kEquipmentSourcePrefix );
         }
@@ -237,7 +237,7 @@ namespace sw
         // 세이브의 차림을 놓기 전에 캐릭터를 안다 — 외형이 아직 조립하지 않아도 전개는 알 수 있다.
         CharacterAppearanceComponent* pAppearance = getOwner().getComponent<CharacterAppearanceComponent>();
         ExpandedAppearance            spec;
-        if ( pAppearance != nullptr && pAppearance->computeSpec( spec ) )
+        if ( pAppearance != nullptr && pAppearance->tryComputeSpec( spec ) )
             setCharacterSpec( spec );
         rebuildCharacter( getOwner().getTags() );
         _bStarted = SW_TRUE;          // 위 `setCharacterSpec` 은 시작 전이라 효과를 맞추지 않는다 — 빈 차림에 맞추면 불러온 장비 효과가 거둬진다
@@ -341,7 +341,7 @@ namespace sw
         syncWornEffects( *pAbility, listKept );
         // 새 것을 모두 건 뒤에 남는 것을 거둔다 — 먼저 거두면 최대치가 잠깐 내려가 체력이 잘린 채 남는다.
         vector<ActiveEffectHandle> listStale;
-        for ( const unique_ptr<ActiveGameplayEffect>& pEffect : pAbility->getActiveEffects() )
+        for ( const unique_ptr<ActiveEffect>& pEffect : pAbility->getActiveEffects() )
         {
             const bool bEquipment = pEffect->_bPendingRemove == SW_FALSE && isFromEquipment( *pEffect );
             if ( bEquipment && VectorUtil::contains( listKept, pEffect->_handle ) == false )
@@ -366,7 +366,7 @@ namespace sw
             text.appendFormat( "%#%#", kEquipmentSourcePrefix, desired._source.c_str() );
             const hashed_string source( text.c_str() );
             // 걸려 있는 같은 것(불러온 세이브의 것 포함)은 그대로 둔다 — 다시 걸면 두 겹이 되고 부여한 어빌리티가 끊긴다.
-            if ( const ActiveGameplayEffect* const pKept = findUnclaimedEffect( ability, desired._effectID, source, inoutListKept ) )
+            if ( const ActiveEffect* const pKept = findUnclaimedEffect( ability, desired._effectID, source, inoutListKept ) )
             {
                 inoutListKept.push_back( pKept->_handle );
                 continue;
@@ -380,7 +380,7 @@ namespace sw
             }
             AbilityEffectSpec spec          = ability.makeOutgoingSpec( pDef );
             spec._context._sourceName       = source;
-            const ActiveEffectHandle handle = ability.applyGameplayEffectSpecToSelf( spec );
+            const ActiveEffectHandle handle = ability.applyEffectSpecToSelf( spec );
             if ( handle.isValid() )
                 inoutListKept.push_back( handle );
         }
@@ -408,7 +408,7 @@ namespace sw
             return;
         const hashed_string source( kStatSource );
         const hashed_string effectID( kStatEffectID );
-        if ( const ActiveGameplayEffect* const pApplied = findUnclaimedEffect( ability, effectID, source, inoutListKept ) )
+        if ( const ActiveEffect* const pApplied = findUnclaimedEffect( ability, effectID, source, inoutListKept ) )
         {
             bool bSame = pApplied->_listEvaluatedModifier.size() == listModifier.size();
             for ( size_t index = 0; bSame && index < listModifier.size(); ++index )
@@ -433,7 +433,7 @@ namespace sw
         pDef->_listModifier                     = std::move( listModifier );
         AbilityEffectSpec spec                  = ability.makeOutgoingSpec( pDef );
         spec._context._sourceName               = source;
-        const ActiveEffectHandle handle         = ability.applyGameplayEffectSpecToSelf( spec );
+        const ActiveEffectHandle handle         = ability.applyEffectSpecToSelf( spec );
         if ( handle.isValid() )
             inoutListKept.push_back( handle );
     }
@@ -445,7 +445,7 @@ namespace sw
             return 0;
         const hashed_string statSource( kStatSource );
         int32               count = 0;
-        for ( const unique_ptr<ActiveGameplayEffect>& pEffect : pAbility->getActiveEffects() )
+        for ( const unique_ptr<ActiveEffect>& pEffect : pAbility->getActiveEffects() )
         {
             const bool bEquipment = pEffect->_bPendingRemove == SW_FALSE && isFromEquipment( *pEffect );
             if ( bEquipment && pEffect->_spec._context._sourceName != statSource )
@@ -454,7 +454,7 @@ namespace sw
         return count;
     }
 
-    void CharacterEquipmentComponent::handleEffectRemoved( const ActiveGameplayEffect& effect )
+    void CharacterEquipmentComponent::handleEffectRemoved( const ActiveEffect& effect )
     {
         if ( _bSyncingEffects == SW_FALSE && isFromEquipment( effect ) )
             setCanEverTick( true );
@@ -583,7 +583,7 @@ namespace sw
                                                        : command._kind == InventoryCommandKind::Reroll  ? rerollItem( command )
                                                                                                         : command.apply( *_bag, *_equipment, listDropped );
         if ( pUseEffect != nullptr && result == InventoryCommandResult::Ok )
-            (void)pAbility->applyGameplayEffectSpecToSelf( pAbility->makeOutgoingSpec( pUseEffect ) ); // 대상 태그에 막히면 쓰고도 효과가 없다(언리얼 GAS 와 같다)
+            (void)pAbility->applyEffectSpecToSelf( pAbility->makeOutgoingSpec( pUseEffect ) ); // 대상 태그에 막히면 쓰고도 효과가 없다(언리얼 GAS 와 같다)
         if ( _equipment->getRevision() != equipmentRevision )
             handleEquipmentChanged();
         // 꺼낸 조각은 캐릭터 앞에 줍는 아이템으로 놓는다. 재생도 이 길을 지나 같은 픽업이 선다.
@@ -719,7 +719,7 @@ namespace sw
             return;
         }
         // 지역 사본에 읽고 끝까지 맞으면 바꾼다(반쯤 읽은 장비를 남기지 않는다). 카탈로그가 선 뒤에만 읽는다(`_restore`).
-        if ( io.check( _bStarted == SW_TRUE ) == false )
+        if ( io.validate( _bStarted == SW_TRUE ) == false )
             return;
         uint32 count = 0;
         io.count( kWornMinBytes, count );
@@ -741,7 +741,7 @@ namespace sw
         {
             for ( EquipmentSlot& slot : listWorn )
             {
-                if ( io.check( upgradeSavedItem( *pDatabase, slot._item ) ) == false )
+                if ( io.validate( upgradeSavedItem( *pDatabase, slot._item ) ) == false )
                     return;
             }
             for ( int32 bagSlot = 0; bagSlot < bag.getSlotCount(); ++bagSlot )
@@ -749,7 +749,7 @@ namespace sw
                 InventorySlot item = bag.getSlot( bagSlot );
                 if ( item.getCustomization().isEmpty() )
                     continue;
-                if ( io.check( upgradeSavedItem( *pDatabase, item ) && bag.setSlotCustomization( bagSlot, item.getCustomization() ) ) == false )
+                if ( io.validate( upgradeSavedItem( *pDatabase, item ) && bag.setSlotCustomization( bagSlot, item.getCustomization() ) ) == false )
                     return;
             }
         }

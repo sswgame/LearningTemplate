@@ -13,7 +13,7 @@ namespace sw
 {
     namespace
     {
-        struct SchedulePathingInternal
+        struct ISchedulePathingInternal
         {
             static constexpr float32 kMinSpeed      = 1.0e-3f;
             static constexpr int32   kNearestRadius = 4; ///< 목적지가 막힌 칸이면 이만큼 둘레에서 걸을 칸을 찾는다
@@ -53,7 +53,7 @@ namespace sw
     ScheduleLocation ISchedulePathing::computeLocationAt( const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction ) const
     {
         vector<float3> listPoint;
-        makeRoute( from, to, listPoint );
+        collectRoutePoints( from, to, listPoint );
         ScheduleLocation location;
         location._position = computePointAlong( listPoint, fraction );
         location._area     = computeAreaAt( from, to, fraction );
@@ -109,10 +109,10 @@ namespace sw
 
     float32 StraightSchedulePathing::estimateTravelMinutes( const ScheduleLocation& from, const ScheduleLocation& to, float32 unitsPerMinute ) const
     {
-        return SchedulePathingInternal::computeMinutes( float3::getDistance( from._position, to._position ), unitsPerMinute );
+        return ISchedulePathingInternal::computeMinutes( float3::getDistance( from._position, to._position ), unitsPerMinute );
     }
 
-    void StraightSchedulePathing::makeRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const
+    void StraightSchedulePathing::collectRoutePoints( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const
     {
         outListPoint.clear();
         outListPoint.push_back( from._position );
@@ -128,10 +128,10 @@ namespace sw
 
     float32 NavGridSchedulePathing::estimateTravelMinutes( const ScheduleLocation& from, const ScheduleLocation& to, float32 unitsPerMinute ) const
     {
-        return SchedulePathingInternal::computeMinutes( findRoute( from, to, nullptr ), unitsPerMinute );
+        return ISchedulePathingInternal::computeMinutes( findRoute( from, to, nullptr ), unitsPerMinute );
     }
 
-    void NavGridSchedulePathing::makeRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const
+    void NavGridSchedulePathing::collectRoutePoints( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const
     {
         (void)findRoute( from, to, &outListPoint ); // 못 찾으면 경로가 빈 채로 남고 부르는 쪽이 빈 경로를 본다
     }
@@ -170,7 +170,7 @@ namespace sw
         query._start = _pGrid->computeCell( toGrid( from._position ) );
         query._goal  = _pGrid->computeCell( toGrid( to._position ) );
         int2 walkable{};
-        if ( _pGrid->isWalkable( query._start ) == false && _pGrid->findNearestWalkable( query._start, SchedulePathingInternal::kNearestRadius, walkable ) )
+        if ( _pGrid->isWalkable( query._start ) == false && _pGrid->tryGetNearestWalkable( query._start, ISchedulePathingInternal::kNearestRadius, walkable ) )
             query._start = walkable;
         // 동기 질의를 남긴다 — 일정은 구간이 바뀔 때 NPC 하나에 한 번 경로를 만들고 그 자리에서 도착 시각을 정한다(결과가 같은 호출 안에서 필요하다).
         // 매 걸음 대상 수만큼 다시 구하는 곳(RTS 유닛)만 요청 줄(`PathRequestQueue<GridPathSolver>`)에 세운다.
@@ -205,10 +205,10 @@ namespace sw
         vector<hashed_string> listArea;
         vector<float3>        listPoint;
         makeAreaRoute( from, to, listArea, listPoint );
-        return SchedulePathingInternal::computeMinutes( ISchedulePathing::computeLength( listPoint ), unitsPerMinute );
+        return ISchedulePathingInternal::computeMinutes( ISchedulePathing::computeLength( listPoint ), unitsPerMinute );
     }
 
-    void AreaGraphSchedulePathing::makeRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const
+    void AreaGraphSchedulePathing::collectRoutePoints( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const
     {
         vector<hashed_string> listArea;
         makeAreaRoute( from, to, listArea, outListPoint );
@@ -219,7 +219,7 @@ namespace sw
         vector<hashed_string> listArea;
         vector<float3>        listPoint;
         makeAreaRoute( from, to, listArea, listPoint );
-        return SchedulePathingInternal::findAreaAlong( listArea, listPoint, from, to, fraction );
+        return ISchedulePathingInternal::findAreaAlong( listArea, listPoint, from, to, fraction );
     }
 
     ScheduleLocation AreaGraphSchedulePathing::computeLocationAt( const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction ) const
@@ -230,7 +230,7 @@ namespace sw
         makeAreaRoute( from, to, listArea, listPoint );
         ScheduleLocation location;
         location._position = ISchedulePathing::computePointAlong( listPoint, fraction );
-        location._area     = SchedulePathingInternal::findAreaAlong( listArea, listPoint, from, to, fraction );
+        location._area     = ISchedulePathingInternal::findAreaAlong( listArea, listPoint, from, to, fraction );
         return location;
     }
 
@@ -244,7 +244,7 @@ namespace sw
         GameFlags             noFlags;
         const GameFlags&      flags = _pFlags != nullptr ? *_pFlags : noFlags;
         // 방 그래프 질의는 동기로 둔다 — 방 수십 개를 훑는 탐색이고 구간이 바뀔 때 한 번이라 워커에 넘기는 비용이 더 크다.
-        const bool bUseAreaGraph = bOtherArea && _pGraph != nullptr && _pGraph->findPath( from._area, to._area, flags, listPathArea ) && listPathArea.size() >= 2;
+        const bool bUseAreaGraph = bOtherArea && _pGraph != nullptr && _pGraph->tryGetPath( from._area, to._area, flags, listPathArea ) && listPathArea.size() >= 2;
         if ( bUseAreaGraph )
         {
             for ( size_t areaIndex = 0; areaIndex < listPathArea.size(); ++areaIndex )

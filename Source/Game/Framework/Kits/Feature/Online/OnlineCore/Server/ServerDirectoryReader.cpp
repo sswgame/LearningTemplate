@@ -37,7 +37,7 @@ namespace sw
         SW_ASSERT( seatReservationTTL > Duration::zero() ); // 서버 설정의 필수 칸이다 — 0 이면 예약이 바로 사라져 서버 사이에서 넘친다
         _seatReservationTTL = seatReservationTTL;
         _pRouter            = pRouter;
-        _replyOwner         = pRouter != nullptr ? pRouter->openReplyOwner() : Subscription{};
+        _replyOwner         = pRouter != nullptr ? pRouter->createReplySubscription() : Subscription{};
         _kind               = string( kind );
         _refreshPeriod      = refreshPeriod;
         _bRefreshRequested  = SW_TRUE;
@@ -167,7 +167,7 @@ namespace sw
 
     namespace
     {
-        struct ServerSelectionInternal
+        struct ServerDirectoryReaderInternal
         {
             static constexpr int64 kFillScale = 1024; ///< 찬 비율의 고정 소수 눈금(정수 비교 — 부동소수 동률 흔들림 없음)
         };
@@ -200,7 +200,7 @@ namespace sw
             const bool bSameRegion = status._descriptor._region == query._region;
             if ( bSameRegion == false && query._bAllowOtherRegion == SW_FALSE )
                 continue;
-            const int64 fill    = static_cast<int64>( status._load ) * ServerSelectionInternal::kFillScale / status._descriptor._capacity;
+            const int64 fill    = static_cast<int64>( status._load ) * ServerDirectoryReaderInternal::kFillScale / status._descriptor._capacity;
             bool        bBetter = bestIndex < 0;
             if ( bBetter == false && bSameRegion != bBestSameRegion )
                 bBetter = bSameRegion;

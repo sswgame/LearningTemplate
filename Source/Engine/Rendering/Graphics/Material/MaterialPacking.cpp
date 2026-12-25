@@ -78,7 +78,7 @@ namespace sw
              * @details 비트플래그는 `|` · `,` 로 나눈 토큰마다 읽어 합친다. 빈 글은 0 이다(값을 적지 않은 프로퍼티). 실패하면 부르는 쪽이
              *          경고하고 쓰지 않는다 — 버퍼의 앞 값이 남는다.
              */
-            [[nodiscard]] static bool tryParseEnumOrFlags( const MaterialProperty& prop, string_view value, bool bitFlagMode, int64& outValue )
+            [[nodiscard]] static bool tryParseEnumOrFlags( const MaterialProperty& prop, string_view value, bool bBitFlagMode, int64& outValue )
             {
                 const string_view trimmed = StringUtil::trim( value );
                 if ( trimmed.empty() )
@@ -89,7 +89,7 @@ namespace sw
 
                 const EnumInfo* pInfo = findReflectedEnum( prop );
                 int64           result{ 0 };
-                if ( bitFlagMode || prop._type == MaterialPropertyKind::BitFlag )
+                if ( bBitFlagMode || prop._type == MaterialPropertyKind::BitFlag )
                 {
                     for ( const string_view part : StringUtil::split( trimmed, "|,", StringUtil::kSplitDropEmpty ) )
                     {
@@ -230,11 +230,11 @@ namespace sw
                     return false;
 
                 // 칸을 모두 읽은 뒤 한 번에 쓴다 — 못 읽은 칸이 있으면 0 으로 채우지 않고 버퍼를 건드리지 않은 채 실패한다. 글이 모자란 칸은 기본값(색의 알파는 1)이다.
-                const vector<string_view> tokens = StringUtil::split( value, " \t,", StringUtil::kSplitDropEmpty );
+                const vector<string_view> listToken = StringUtil::split( value, " \t,", StringUtil::kSplitDropEmpty );
                 uint32                    arrWord[kMaxWords]{};
                 for ( uint32 wordIndex = 0; wordIndex < count; ++wordIndex )
                 {
-                    if ( wordIndex >= tokens.size() )
+                    if ( wordIndex >= listToken.size() )
                     {
                         const float32 alpha = 1.0f;
                         if ( wordIndex == 3 && cpuType == MaterialPropertyKind::Color )
@@ -245,24 +245,24 @@ namespace sw
                     if ( bFloatPackedType )
                     {
                         float32 component{ 0.0f };
-                        bRead = StringUtil::parseFloat( tokens[wordIndex], component );
+                        bRead = StringUtil::parseFloat( listToken[wordIndex], component );
                         Memory::copy( &arrWord[wordIndex], &component, sizeof( component ) );
                     }
                     else if ( bUintPackedType )
                     {
                         uint64 component{ 0 };
-                        bRead              = StringUtil::parseUint64( tokens[wordIndex], component, 10 ) && component <= MathUtil::kMaxUInt32; // 넘치는 값이 잘려 다른 값이 되지 않는다
+                        bRead              = StringUtil::parseUint64( listToken[wordIndex], component, 10 ) && component <= MathUtil::kMaxUInt32; // 넘치는 값이 잘려 다른 값이 되지 않는다
                         arrWord[wordIndex] = static_cast<uint32>( component );
                     }
                     else
                     {
                         int32 component{ 0 };
-                        bRead = StringUtil::parseInt( tokens[wordIndex], component, 10 );
+                        bRead = StringUtil::parseInt( listToken[wordIndex], component, 10 );
                         Memory::copy( &arrWord[wordIndex], &component, sizeof( component ) );
                     }
                     if ( bRead == false )
                     {
-                        SW_LOG_ERROR_ID( "Material.VectorNumberUnreadable", "Material value '%#' has an unreadable number '%#'", value, tokens[wordIndex] );
+                        SW_LOG_ERROR_ID( "Material.VectorNumberUnreadable", "Material value '%#' has an unreadable number '%#'", value, listToken[wordIndex] );
                         return false;
                     }
                 }
@@ -572,15 +572,15 @@ namespace sw
         return MathUtil::align( offset, align );
     }
 
-    bool MaterialPacking::parseBoolToken( string_view token, string_view name, const utf8* pID, bool& outValue )
+    bool MaterialPacking::parseBoolToken( string_view token, string_view name, const utf8* pID, bool& outbValue )
     {
-        bool value{ false };
-        if ( StringUtil::trim( token ).empty() || StringUtil::tryParseBool( token, value ) == false )
+        bool bValue{ false };
+        if ( StringUtil::trim( token ).empty() || StringUtil::tryParseBool( token, bValue ) == false )
         {
             SW_LOG_WRITE( sw::LogLevel::Error, pID, "Material value '%#' has an unreadable boolean '%#'", name, token );
             return false;
         }
-        outValue = value;
+        outbValue = bValue;
         return true;
     }
 

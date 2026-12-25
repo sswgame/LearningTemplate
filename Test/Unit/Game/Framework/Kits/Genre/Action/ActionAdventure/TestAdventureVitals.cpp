@@ -27,7 +27,7 @@ namespace
         static void changeMagic( sw::AdventureVitals& vitals, float32 amount )
         {
             const sw::NeedCatalog& catalog = sw::AdventureVitalsTestAccess::getNeedCatalog( vitals );
-            (void)sw::AdventureVitalsTestAccess::editNeeds( vitals ).change( catalog, "magic", amount );
+            (void)sw::AdventureVitalsTestAccess::editNeeds( vitals ).addValue( catalog, "magic", amount );
         }
 
         static constexpr const utf8* kHeartPieceCountField = "_heartPieceCount"; ///< `PROPERTY( RuntimeState )` 칸

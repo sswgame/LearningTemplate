@@ -19,17 +19,17 @@ namespace sw
     namespace
     {
         /** @brief 계정 → 접속 서버 기록 `presence:<계정 16진>` 입니다. */
-        struct PresenceAccountKeyShape
+        struct PresenceAccountKeyLayout
         {
             static constexpr const utf8* kLayout = "presence:%x";
         };
         /** @brief 표시 이름 → 계정 기록 `presence.name:<이름 해시 16진>` 입니다. 이름은 키 규칙(`[0-9a-z_.:/-]`) 밖의 글자를 가질 수 있어 대소문자를 무시한 해시로 적고, 값에 실린 이름으로 다시 견준다. */
-        struct PresenceNameKeyShape
+        struct PresenceNameKeyLayout
         {
             static constexpr const utf8* kLayout = "presence.name:%x";
         };
-        using PresenceAccountKey = ServiceKey<PresenceAccountKeyShape>;
-        using PresenceNameKey    = ServiceKey<PresenceNameKeyShape>;
+        using PresenceAccountKey = ServiceKey<PresenceAccountKeyLayout>;
+        using PresenceNameKey    = ServiceKey<PresenceNameKeyLayout>;
 
         struct CacheAccountPresenceInternal
         {
@@ -65,7 +65,7 @@ namespace sw
             return; // 서버가 한 대이므로 이 프로세스의 계정 디렉터리로 충분하다
         _pHost      = pHost;
         _pRelayLog  = &relayLog;
-        _replyOwner = pHost->getCacheRouter().openReplyOwner();
+        _replyOwner = pHost->getCacheRouter().createReplySubscription();
         _serverID   = pHost->getServerBus()->getServerID();
         for ( const auto& [accountID, identity] : _mapAccountToIdentity )
         {

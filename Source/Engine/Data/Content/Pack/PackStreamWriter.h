@@ -82,7 +82,7 @@ namespace sw
     /** @struct PackWriteResult @brief `PackStreamWriter::close` 의 결과입니다. */
     struct PackWriteResult
     {
-        uint64               _contentHash{ 0 }; ///< 쓴 파일의 `ContentHash::computeBytes` 와 같은 값(다시 읽지 않고 쓰는 동안 셌다)
+        uint64               _contentHash{ 0 }; ///< 쓴 파일의 `ContentHash::computeBytesHash` 와 같은 값(다시 읽지 않고 쓰는 동안 셌다)
         uint64               _fileSize{ 0 };    ///< 쓴 파일 크기
         uint64               _indexOffset{ 0 }; ///< 색인 구역(FAT · 블록 표 · 블록 해시 표 · 스트링 풀 · 헤더)의 시작 — 파일 끝까지다
         optional<PackDigest> _indexDigest;      ///< 색인 구역의 SHA-256 — `_pDigestProvider` 를 준 쓰기만. 패치 목록이 이것에 서명한다(`PackPatchManifest::sign`)

@@ -29,7 +29,7 @@ namespace sw
         if ( pRoot == nullptr )
             return;
         const float3  origin    = pRoot->getWorldPosition();
-        const float3  direction = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pRoot->getWorldMatrix() ).normalize();
+        const float3  direction = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pRoot->getWorldMatrix() ).normalized();
         WorldRayHit   hit;
         const bool    bHit   = ScenePhysicsRaycastQuery{ context.getManager() }.raycast( origin, origin + direction * _maxLength, getOwnerObjectID(), hit );
         const float32 length = bHit ? _maxLength * hit._fraction : _maxLength;

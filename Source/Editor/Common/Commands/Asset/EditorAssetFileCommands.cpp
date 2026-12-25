@@ -23,7 +23,7 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Asset/EditorAssetIndex.h"
-#include "Editor/Common/Asset/EditorAssetWriteAccess.h"
+#include "Editor/Common/Asset/EditorAssetWriteKey.h"
 #include "Editor/Common/Asset/EditorFileTransaction.h"
 #include "Editor/Common/Commands/Asset/EditorAssetSubsystem.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
@@ -398,7 +398,7 @@ namespace sw::editor
             }
 
             /** @brief @p absolutePath 가 읽기 전용(`AssetWriter::findReadOnlyAtOrUnder`)이면 계획의 실패 이유를 적고 true 입니다 — 옮기기 계획은 알림 대신 `_failure` 로 이유를 돌려준다. */
-            [[nodiscard]] static bool failOnReadOnly( const DiskPath& absolutePath, EditorAssetMovePlan& inoutPlan )
+            [[nodiscard]] static bool rejectReadOnly( const DiskPath& absolutePath, EditorAssetMovePlan& inoutPlan )
             {
                 const optional<string> readOnlyPath = AssetWriter::findReadOnlyAtOrUnder( absolutePath );
                 if ( readOnlyPath.has_value() == false )
@@ -485,12 +485,12 @@ namespace sw::editor
 
     optional<AbsolutePath> EditorAssetFileCommands::findOperationPath( string_view assetID )
     {
-        return editor::getSubsystem<AssetPaths>().findLooseFile( assetID ).transform( &EditorAssetWriteAccess::toWritablePath );
+        return editor::getSubsystem<AssetPaths>().findLooseFile( assetID ).transform( &EditorAssetWriteKey::toWritablePath );
     }
 
     optional<AbsolutePath> EditorAssetFileCommands::makeOperationPath( string_view assetID )
     {
-        return editor::getSubsystem<AssetPaths>().toDiskPath( assetID ).transform( &EditorAssetWriteAccess::toWritablePath );
+        return editor::getSubsystem<AssetPaths>().toDiskPath( assetID ).transform( &EditorAssetWriteKey::toWritablePath );
     }
 
     AbsolutePath EditorAssetFileCommands::makeUniquePath( const AbsolutePath& folderAbs, string_view stem, string_view suffix )
@@ -672,12 +672,12 @@ namespace sw::editor
         // 옮기는 파일과 고칠 참조 파일이 읽기 전용(잠그지 않음)이면 옮기지 않는다 — 저장 · 삭제와 같은 확인이다. 옮기는 참조자의 새 자리는 아직 없고 그 원본을 옮기는 쪽에서 본다.
         for ( const EditorAssetMove& move : outPlan._listMove )
         {
-            if ( EditorAssetFileCommandsInternal::failOnReadOnly( move._sourceAbs, outPlan ) )
+            if ( EditorAssetFileCommandsInternal::rejectReadOnly( move._sourceAbs, outPlan ) )
                 return false;
         }
         for ( const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite : listRewrite )
         {
-            if ( EditorAssetFileCommandsInternal::failOnReadOnly( rewrite._referrerAbs, outPlan ) )
+            if ( EditorAssetFileCommandsInternal::rejectReadOnly( rewrite._referrerAbs, outPlan ) )
                 return false;
         }
         // 미저장 참조 문서는 옛 id 를 들고 있다 — 고친 디스크 글을 다음 저장이 덮지 않게 먼저 저장을 요구한다(감사 P0-4).
@@ -789,7 +789,7 @@ namespace sw::editor
             EditorAssetFileCommandsInternal::setFailure( outPlan, "could not write the referencing file '%#' (locked or read-only?)", rewrite._referrerID );
         }
         // 저널을 열지 못했으면 디스크는 그대로다. 되돌리지 못한 경로는 `finish` 가 오류로 남긴다(저널이 남아 다음 기동이 다시 되돌린다).
-        using Finish          = EditorFileTransaction::Finish;
+        using Finish          = EditorFileTransaction::FinishResult;
         const Finish finished = transaction.isOpen() ? transaction.finish( bFailed == false ) : Finish::RolledBack;
         if ( bFailed == false && finished != Finish::Committed )
             outPlan._failure = "could not finish the file journal - the move was rolled back";

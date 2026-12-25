@@ -35,7 +35,7 @@ namespace sw::editor
             /** @brief 상태줄의 맵 검사 수 — 오류가 있으면 빨강, 경고만 있으면 주황, 없으면 흐리게. 누르면 Map Check 창. */
             static void drawStatusItem()
             {
-                MapCheckPanel* const pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<MapCheckPanel>();
+                MapCheckPanel* const pPanel = EditorPanelCollectionSubsystem::findPanelInEditorScope<MapCheckPanel>();
                 if ( pPanel == nullptr )
                     return;
                 const MapCheckCounts                    counts = pPanel->updateStatusCounts();
@@ -46,12 +46,12 @@ namespace sw::editor
                 label.appendFormat( "%# %###statusMapCheck", SW_EDITOR_ICON( "Warning" ), counts._errorCount + counts._warningCount );
                 bool bOpen = false;
                 {
-                    const EditorStyleScope textColor{
+                    const ScopedEditorStyle textColor{
                         { ImGuiCol_Text, color }
                     };
-                    bOpen = EditorWidgets::drawButton( { EditorButtonShape::SmallText, label.c_str() } );
+                    bOpen = EditorWidgets::drawButton( { EditorButtonKind::SmallText, label.c_str() } );
                 }
-                EditorAutomationMarks::record( "statusBar.mapCheck" );
+                EditorAutomationTags::record( "statusBar.mapCheck" );
                 if ( bOpen )
                     MapCheckViewModel::requestOpenWindow( MapCheckPanel::kPanelID );
                 if ( ImGui::IsItemHovered() )
@@ -98,23 +98,23 @@ namespace sw::editor
 
     void MapCheckPanel::drawToolbar()
     {
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "CheckMap" ), "Check Map" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "CheckMap" ), "Check Map" ) } ) )
             (void)MapCheckViewModel::validateActiveScene(); // 검사한 수는 로그에 남는다
-        EditorAutomationMarks::record( "mapCheck.checkMap" );
+        EditorAutomationTags::record( "mapCheck.checkMap" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "CheckMap" ) );
 
         bool                                   bShowErrors = _viewModel.isShowingErrors();
         fixed_string<constant::buffer::kMax64> errorLabel;
         formatstring( errorLabel, "Errors (%#)", _viewState._counts._errorCount );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( errorLabel.c_str() ) );
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, errorLabel.c_str(), &bShowErrors } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, errorLabel.c_str(), &bShowErrors } ) )
             _viewModel.setShowErrors( bShowErrors );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "ShowErrors" ) );
         bool                                   bShowWarnings = _viewModel.isShowingWarnings();
         fixed_string<constant::buffer::kMax64> warningLabel;
         formatstring( warningLabel, "Warnings (%#)", _viewState._counts._warningCount );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( warningLabel.c_str() ) );
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, warningLabel.c_str(), &bShowWarnings } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, warningLabel.c_str(), &bShowWarnings } ) )
             _viewModel.setShowWarnings( bShowWarnings );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "ShowWarnings" ) );
         // 보이는 줄 가운데 안전한 고침이 있는 것을 한 번에 고친다(되돌리기 한 단계). 고칠 것이 없으면 꺼 둔다
@@ -123,10 +123,10 @@ namespace sw::editor
         fixAllLabel.appendFormat( "%# (%#)###mapCheckFixAll", SW_LOCKEY( "EdButton", "FixAll" ), fixableCount );
         bool bFixAll = false;
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( fixableCount == 0 );
-            bFixAll                               = EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, fixAllLabel.c_str(), SW_LOCKEY( "EditorMapCheck", "FixAllTooltip" ) ) );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( fixableCount == 0 );
+            bFixAll                                = EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, fixAllLabel.c_str(), SW_LOCKEY( "EditorMapCheck", "FixAllTooltip" ) ) );
         }
-        EditorAutomationMarks::record( "mapCheck.fixAll" );
+        EditorAutomationTags::record( "mapCheck.fixAll" );
         if ( bFixAll )
             _viewModel.requestAllFixes(); // 고친 결과는 표에서 빠지고 다음 gather 가 줄을 다시 만든다
         ImGui::SameLine();
@@ -157,14 +157,14 @@ namespace sw::editor
             ImGuiTableFlags_Borders | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
         uint32 fixRowIndex = MathUtil::kMaxUInt32;                                                                                                                                       // 이번 그리기에 누른 고침 줄 — 그린 뒤에 적용한다(적용이 줄 목록을 바꾼다)
         {
-            const EditorTableScope table = EditorWidgets::beginHeaderTable( "##mapcheck_rows",
-                                                                            { EditorTableColumn::fixed( "", EditorWidth::px( EditorPx{ 24.0f } ) ),
-                                                                              EditorTableColumn::stretch( "Object", 1.0f ),
-                                                                              EditorTableColumn::stretch( "Type", 1.0f ),
-                                                                              EditorTableColumn::stretch( "Property", 0.8f ),
-                                                                              EditorTableColumn::stretch( "Message", 2.4f ),
-                                                                              EditorTableColumn::fixed( "Fix", EditorWidth::px( EditorPx{ 48.0f } ) ) },
-                                                                            kTableFlags, EditorSize::fill() );
+            const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##mapcheck_rows",
+                                                                             { EditorTableColumn::fixed( "", EditorWidth::px( EditorPx{ 24.0f } ) ),
+                                                                               EditorTableColumn::stretch( "Object", 1.0f ),
+                                                                               EditorTableColumn::stretch( "Type", 1.0f ),
+                                                                               EditorTableColumn::stretch( "Property", 0.8f ),
+                                                                               EditorTableColumn::stretch( "Message", 2.4f ),
+                                                                               EditorTableColumn::fixed( "Fix", EditorWidth::px( EditorPx{ 48.0f } ) ) },
+                                                                             kTableFlags, EditorSize::fill() );
             if ( table.isOpen() == false )
                 return;
 
@@ -175,7 +175,7 @@ namespace sw::editor
                 {
                     const MapCheckRow&     row   = _viewState._listRow[rowIndex];
                     const ValidationIssue& issue = row._issue;
-                    const EditorIDScope    idScope( static_cast<int32>( rowIndex ) );
+                    const ScopedEditorID   idScope( static_cast<int32>( rowIndex ) );
                     ImGui::TableNextRow();
                     ImGui::TableSetColumnIndex( 0 );
                     const bool  bError = issue._severity == LogLevel::Error;
@@ -194,7 +194,7 @@ namespace sw::editor
                                 MapCheckViewModel::focusObject( issue._sourceID );
                         }
                     }
-                    EditorAutomationMarks::recordFormat( "mapCheck.row.%#", rowIndex );
+                    EditorAutomationTags::recordFormat( "mapCheck.row.%#", rowIndex );
                     if ( row._bFromCheck != SW_FALSE )
                         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "CheckSourceTip" ) );
                     else if ( row._bInActiveScene == SW_FALSE )
@@ -210,10 +210,10 @@ namespace sw::editor
                     if ( row._bFixable != SW_FALSE )
                     {
                         // 고칠 수 없는 줄은 단추를 두지 않는다(빈 칸) — 손으로 고칠 줄이다
-                        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Fix" ) } ) )
+                        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdButton", "Fix" ) } ) )
                             fixRowIndex = rowIndex;
                         EditorWidgets::drawTooltip( issue._fix._description.c_str() );
-                        EditorAutomationMarks::recordFormat( "mapCheck.fix.%#", rowIndex );
+                        EditorAutomationTags::recordFormat( "mapCheck.fix.%#", rowIndex );
                     }
                 }
             }

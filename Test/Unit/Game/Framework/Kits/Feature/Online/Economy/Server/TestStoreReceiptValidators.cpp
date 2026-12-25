@@ -20,7 +20,7 @@
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
-#include "Unit/Game/Framework/Kits/Feature/Online/Economy/Server/AppleJwsTestSigner.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/Economy/Server/AppleJWSTestSigner.h"
 
 SW_TEST_FILE_BEGIN( TestStoreReceiptValidators )
 
@@ -132,7 +132,7 @@ namespace
             SW_EXPECT_TRUE( _security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, serviceAccountKey, publicKey ) );
             GoogleReceiptSettings settings;
             settings._credentials._clientEmail   = "a@b";
-            settings._credentials._privateKeyPem = serviceAccountKey;
+            settings._credentials._privateKeyPEM = serviceAccountKey;
             StringBuilder<constant::buffer::kMax64> tokenURL;
             tokenURL.appendFormat( "%#/token", StoreTestUtil::makeBaseURL( _http ).str() );
             settings._credentials._tokenURL = SecureURL::parseFromConfig( tokenURL.view() ).value();
@@ -214,7 +214,7 @@ namespace
     {
         LoopbackHTTP                      _http{};
         INetSecurityProvider&             _security{ game::getSubsystem<INetSecurityProvider>() };
-        test::AppleJwsTestSigner          _signer{}; ///< 애플 표지 OID 를 단 테스트 사슬이다. 루트가 검증기의 신뢰 루트다
+        test::AppleJWSTestSigner          _signer{}; ///< 애플 표지 OID 를 단 테스트 사슬이다. 루트가 검증기의 신뢰 루트다
         unique_ptr<AppleReceiptValidator> _pValidator{};
         string                            _transactionBody{};
         vector<string>                    _listHistoryBody{}; ///< 쪽마다의 답. 순서대로 쓰고 다 쓰면 빈 답이다
@@ -237,10 +237,10 @@ namespace
             AppleReceiptSettings settings;
             settings._issuerID             = "issuer";
             settings._keyID                = "key";
-            settings._privateKeyPem        = apiKey;
+            settings._privateKeyPEM        = apiKey;
             settings._bundleID             = kAppID;
             settings._baseURL              = StoreTestUtil::makeBaseURL( _http );
-            settings._trustedRootsPem      = _signer.getRootPem();
+            settings._trustedRootsPEM      = _signer.getRootPEM();
             settings._historyPollInterval  = kPoll;
             settings._historyLookback      = kLookback;
             settings._bRequireAppleMarkers = SW_TRUE;
@@ -288,9 +288,9 @@ namespace
         vector<ReceiptRefundNotification> takeRefunds() const { return StoreTestUtil::takeRefunds( *this ); }
 
         /** @brief 본문 @p payload 를 지금의 서명자(`_signer`)로 서명합니다. */
-        string makeJws( string_view payload ) const
+        string makeJWS( string_view payload ) const
         {
-            const string jws = _signer.makeJws( _security, payload );
+            const string jws = _signer.makeJWS( _security, payload );
             SW_EXPECT_FALSE( jws.empty() );
             return jws;
         }
@@ -299,7 +299,7 @@ namespace
         void setTransaction( string_view payload )
         {
             StringBuilder<constant::buffer::kMax4096> body;
-            body.appendFormat( R"({"signedTransactionInfo":"%#"})", makeJws( payload ) );
+            body.appendFormat( R"({"signedTransactionInfo":"%#"})", makeJWS( payload ) );
             _transactionBody = string( body.view() );
         }
 
@@ -308,19 +308,19 @@ namespace
         {
             StringBuilder<constant::buffer::kMax256> transactionBody;
             transactionBody.appendFormat( R"({"transactionId":"%#","bundleId":"%#","revocationDate":1700000000000})", pTransactionID, pTransactionBundleID );
-            const string                              transaction = makeJws( transactionBody.view() );
+            const string                              transaction = makeJWS( transactionBody.view() );
             StringBuilder<constant::buffer::kMax4096> notificationBody;
             notificationBody.appendFormat( R"({"notificationType":"REFUND","data":{"bundleId":"%#","environment":"%#","signedTransactionInfo":"%#"}})", pNotificationBundleID, pEnvironment, transaction );
-            const string                              notification = makeJws( notificationBody.view() );
+            const string                              notification = makeJWS( notificationBody.view() );
             StringBuilder<constant::buffer::kMax8192> item;
             item.appendFormat( R"({"signedPayload":"%#"})", notification );
             return string( item.view() );
         }
 
         /** @brief 루트가 다른 테스트 사슬입니다. 그 리프 키로 서명하면 우리 리프의 공개 키와 맞지 않는다. */
-        test::AppleJwsTestSigner makeOtherSigner() const
+        test::AppleJWSTestSigner makeOtherSigner() const
         {
-            test::AppleJwsTestSigner other;
+            test::AppleJWSTestSigner other;
             SW_EXPECT_TRUE( other.make( _security, AppleReceiptSettings::kLeafOid, AppleReceiptSettings::kIntermediateOid ) );
             return other;
         }
@@ -443,30 +443,30 @@ SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowMovesOnlyAfterAFullRead )
     ReceiptPollSpan window( Duration::fromMilliseconds( 100 ), Duration::fromMilliseconds( 10 ), Duration::zero() );
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1000 } ) );
     SW_EXPECT_FALSE( window.tryBegin( UnixMilliseconds{ 5000 } ) ); // 진행 중
-    SW_EXPECT_EQUAL( int64( 990 ), window.getFrom().count() );
-    SW_EXPECT_EQUAL( int64( 1000 ), window.getTo().count() );
+    SW_EXPECT_EQUAL( int64( 990 ), window.getQueryStartTime().count() );
+    SW_EXPECT_EQUAL( int64( 1000 ), window.getQueryEndTime().count() );
     window.finishFailed();
     SW_EXPECT_FALSE( window.tryBegin( UnixMilliseconds{ 1099 } ) ); // 주기 전
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1100 } ) );
-    SW_EXPECT_EQUAL( int64( 990 ), window.getFrom().count() ); // 첫 조회가 실패해도 그대로다
+    SW_EXPECT_EQUAL( int64( 990 ), window.getQueryStartTime().count() ); // 첫 조회가 실패해도 그대로다
     window.finishRead();
 
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1200 } ) );
-    SW_EXPECT_EQUAL( int64( 1090 ), window.getFrom().count() );
+    SW_EXPECT_EQUAL( int64( 1090 ), window.getQueryStartTime().count() );
     window.continueFrom( UnixMilliseconds{ 1150 } );
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1201 } ) ); // 잘린 조회는 주기를 기다리지 않는다
-    SW_EXPECT_EQUAL( int64( 1150 ), window.getFrom().count() );
-    SW_EXPECT_EQUAL( int64( 1200 ), window.getTo().count() );
+    SW_EXPECT_EQUAL( int64( 1150 ), window.getQueryStartTime().count() );
+    SW_EXPECT_EQUAL( int64( 1200 ), window.getQueryEndTime().count() );
     window.finishRead();
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1301 } ) );
-    SW_EXPECT_EQUAL( int64( 1190 ), window.getFrom().count() );
+    SW_EXPECT_EQUAL( int64( 1190 ), window.getQueryStartTime().count() );
 
     // 끝까지 갔지만 읽지 못한 항목이 있으면 이어 읽던 자리가 아니라 구간의 처음부터다.
     window.continueFrom( UnixMilliseconds{ 1250 } );
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1302 } ) );
     window.finishIncomplete();
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1402 } ) );
-    SW_EXPECT_EQUAL( int64( 1190 ), window.getFrom().count() );
+    SW_EXPECT_EQUAL( int64( 1190 ), window.getQueryStartTime().count() );
 }
 
 /** @brief [StoreReceiptValidatorTest] 조회 구간: 읽지 못한 표시는 잇는 조회에는 남고, 실패로 끝난 뒤 새로 시작한 조회에는 남지 않는다(남으면 성공한 조회가 구간을 한 번 옮기지 않는다) */
@@ -495,7 +495,7 @@ SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowClampsToTheStoreLimit )
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1000 } ) );
     window.finishFailed();
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 9000 } ) );
-    SW_EXPECT_EQUAL( int64( 8500 ), window.getFrom().count() );
+    SW_EXPECT_EQUAL( int64( 8500 ), window.getQueryStartTime().count() );
 }
 
 /** @brief [StoreReceiptValidatorTest] 조회 구간의 영속: 넣은 기준에서 잇고, 스토어 한계에 잘린 길이를 알며, 잘린 조회를 잇는 동안에는 다시 세지 않는다 */
@@ -504,13 +504,13 @@ SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowRestoresAndKnowsWhatIsLost )
     ReceiptPollSpan window( Duration::fromMilliseconds( 100 ), Duration::fromMilliseconds( 10 ), Duration::fromMilliseconds( 500 ) );
     window.restore( UnixMilliseconds{ 800 } );
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1000 } ) );
-    SW_EXPECT_EQUAL( int64( 790 ), window.getFrom().count() ); // 재시작 전의 기준에서 잇는다
+    SW_EXPECT_EQUAL( int64( 790 ), window.getQueryStartTime().count() ); // 재시작 전의 기준에서 잇는다
     SW_EXPECT_TRUE( window.getLost() == Duration::zero() );
     window.finishRead();
-    SW_EXPECT_EQUAL( int64( 1000 ), window.getLastRead().count() );
+    SW_EXPECT_EQUAL( int64( 1000 ), window.getLastReadTime().count() );
 
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 2000 } ) );
-    SW_EXPECT_EQUAL( int64( 1500 ), window.getFrom().count() );
+    SW_EXPECT_EQUAL( int64( 1500 ), window.getQueryStartTime().count() );
     SW_EXPECT_EQUAL( int64( 510 ), window.getLost().toMilliseconds() ); // 990 ~ 1500 은 스토어에 물을 수 없다
     window.continueFrom( UnixMilliseconds{ 1700 } );
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 2001 } ) );
@@ -848,13 +848,13 @@ SW_TEST_CASE( AppleReceiptValidatorTest, UnreadableAnswersAreRetry )
         SW_EXPECT_TRUE_MSG( result._status == ReceiptStatus::Retry, pBody );
         SW_EXPECT_EQUAL( string( "1234" ), result._transactionID );
     }
-    const test::AppleJwsTestSigner good  = rig._signer;
-    const test::AppleJwsTestSigner other = rig.makeOtherSigner();
-    rig._signer._listX5cPem.erase( rig._signer._listX5cPem.begin() + 1 ); // 중간 인증서가 빠져 사슬이 끊긴다
+    const test::AppleJWSTestSigner good  = rig._signer;
+    const test::AppleJWSTestSigner other = rig.makeOtherSigner();
+    rig._signer._listX5cPEM.erase( rig._signer._listX5cPEM.begin() + 1 ); // 중간 인증서가 빠져 사슬이 끊긴다
     rig.setTransaction( AppleBodyTestUtil::kGoodTransaction );
     SW_EXPECT_TRUE_MSG( rig.validate()._status == ReceiptStatus::Retry, "broken chain" );
     rig._signer                = good;
-    rig._signer._signingKeyPem = other._signingKeyPem; // 사슬은 맞고 서명이 다른 키다
+    rig._signer._signingKeyPEM = other._signingKeyPEM; // 사슬은 맞고 서명이 다른 키다
     rig.setTransaction( AppleBodyTestUtil::kGoodTransaction );
     SW_EXPECT_TRUE_MSG( rig.validate()._status == ReceiptStatus::Retry, "wrong signature" );
     rig._signer = other; // 스스로는 맞지만 신뢰하지 않는 루트의 사슬이다
@@ -953,8 +953,8 @@ SW_TEST_CASE( AppleReceiptValidatorTest, UnverifiedNotificationKeepsTheWindow )
     SW_EXPECT_LOG( "AppleReceiptValidator.AppleNotificationDoesNot" );
     AppleFixture rig;
     using Body                          = AppleBodyTestUtil;
-    const test::AppleJwsTestSigner good = rig._signer;
-    rig._signer._listX5cPem.erase( rig._signer._listX5cPem.begin() + 1 ); // 중간 인증서가 빠져 사슬이 끊긴다
+    const test::AppleJWSTestSigner good = rig._signer;
+    rig._signer._listX5cPEM.erase( rig._signer._listX5cPEM.begin() + 1 ); // 중간 인증서가 빠져 사슬이 끊긴다
     rig._listHistoryBody.push_back( Body::makeHistory( rig.makeRefundItem( "1" ) ) );
     rig.poll();
     SW_EXPECT_TRUE( rig.takeRefunds().empty() );
@@ -1064,10 +1064,10 @@ SW_TEST_CASE( AppleReceiptValidatorTest, UnsignableTokenSendsNothing )
     AppleReceiptSettings settings;
     settings._issuerID                   = "issuer";
     settings._keyID                      = "key";
-    settings._privateKeyPem              = SecretText( "not a PEM key" );
+    settings._privateKeyPEM              = SecretText( "not a PEM key" );
     settings._bundleID                   = kAppID;
     settings._baseURL                    = StoreTestUtil::makeBaseURL( rig._http );
-    settings._trustedRootsPem            = rig._signer.getRootPem();
+    settings._trustedRootsPEM            = rig._signer.getRootPEM();
     rig._pValidator                      = make_unique<AppleReceiptValidator>( std::move( settings ), &rig._security, &rig._http._client );
     const ReceiptValidationResult result = StoreTestUtil::validate( rig, "apple", "1234" );
     SW_EXPECT_TRUE( result._status == ReceiptStatus::Retry );

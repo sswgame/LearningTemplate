@@ -20,7 +20,7 @@ class FunctionSpansTest(unittest.TestCase):
         code = (
             "bool A::loadFromAsset( const AssetID& id )\n{\n    if ( x )\n    {\n        call();\n    }\n"
             "    each( []( int v ) { use( v ); } );\n    each( [&] { other(); } );\n}\n\n"
-            "static EditorMarkHit evaluate( const State& s, const float2& a = float2{ 0.5f, 0.5f } )\n{\n    run( [this]() mutable {\n        inner( [] { deep(); } );\n    } );\n}\n"
+            "static EditorTagHit evaluate( const State& s, const float2& a = float2{ 0.5f, 0.5f } )\n{\n    run( [this]() mutable {\n        inner( [] { deep(); } );\n    } );\n}\n"
             "int32 arr[2]{ 1, 2 };\n"
         )
         list_span = find_function_spans(code)

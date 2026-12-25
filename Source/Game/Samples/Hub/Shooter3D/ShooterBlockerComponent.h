@@ -48,7 +48,7 @@ namespace sw
          * @brief 발 @p feet(절대)에서 @p reach 안의 옆면이 있으면 그 면에서 몸 반지름 @p radius 만큼 떨어진 자리와 밖 법선을 냅니다(엄폐 붙기).
          * @details 윗면이 @p minTop 보다 낮은 상자는 몸을 가리지 못해 받지 않는다. 상자 안이나 모서리 바깥(두 축 모두 밖)은 면이 아니다.
          */
-        [[nodiscard]] bool tryFindCoverFace( const float3& feet, float32 radius, float32 reach, float32 minTop, float3& outPoint, float3& outNormal ) const
+        [[nodiscard]] bool tryGetCoverFace( const float3& feet, float32 radius, float32 reach, float32 minTop, float3& outPoint, float3& outNormal ) const
         {
             if ( getTop() < minTop )
                 return false;

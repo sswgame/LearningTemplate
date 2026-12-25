@@ -41,7 +41,7 @@
 	<WaitUntil watch="Object.Z" target="Player" near="11" tolerance="0.05" timeoutFrames="10"/> <!-- 순간이동이 들었다 -->
 	<Tap slot="Key.G" hold="1"/>
 	<WaitUntil watch="Western.Carcasses" target="Ranch" equals="1" timeoutFrames="30"/>
-	<WaitUntil watch="Object.Property" target="Deer" key="WesternDeedComponent._useCount" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Object.Property" target="Deer" key="WesternInteractionComponent._useCount" equals="1" timeoutFrames="30"/>
 	<DevCommand line="teleport Player 60 0.05 17"/>
 	<WaitUntil watch="Object.Z" target="Player" near="17" tolerance="0.05" timeoutFrames="10"/> <!-- 순간이동이 들었다 -->
 	<Tap slot="Key.G" hold="1"/>

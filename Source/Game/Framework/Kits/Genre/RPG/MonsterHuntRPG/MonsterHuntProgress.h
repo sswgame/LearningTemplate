@@ -8,7 +8,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Gameplay/Progression/JobTree.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/LiveProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -24,7 +24,7 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
         PROPERTY( RuntimeState )
-        LiveProgress _fatigue{};
+        PeriodicProgress _fatigue{};
         PROPERTY( RuntimeState )
         JobTree _job{};
     };

@@ -60,7 +60,7 @@ namespace sw
 
         // ---- 커서 뷰 · 감시 값이 읽는 것 ----
         /** @brief 커서가 땅 위에 있으면 true 를 반환하고, @p outTile 과 @p outSize 에 타일과 고른 것의 크기(타일 수)를 채웁니다. */
-        [[nodiscard]] bool findCursor( int2& outTile, int32& outSize ) const;
+        [[nodiscard]] bool tryGetCursor( int2& outTile, int32& outSize ) const;
         /** @brief 포인터 아래 땅 칸의 X · Z(도시 행)입니다. 포인터가 땅 밖이면 값이 없다. */
         FUNCTION( Watch = "City.CursorCellX", Tooltip = "Ground tile X under the pointer; absent while the pointer is off the ground" )
         optional<int32> findCursorCellX() const;

@@ -18,7 +18,7 @@
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/World/TileMap/TileMapComponent.h"
-#include "Engine/World/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileMapData.h"
 #include "Engine/World/TileMap/TileSetAsset.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -53,7 +53,7 @@ namespace
             Rig( int32 width, int32 height, const vector<int32>& listWallRow )
             {
                 shared_ptr<TileSetAsset> pTileSet = make_shared<TileSetAsset>();
-                TileMapXMLData           map;
+                TileMapData           map;
                 if ( pTileSet->loadFromDetachedText( kTileSetXML, "<test>" ) == false || map.resetTiles( width, height ) == false )
                     return;
                 map._tileSetPath = "<test>";

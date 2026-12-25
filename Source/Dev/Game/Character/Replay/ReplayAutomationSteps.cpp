@@ -8,7 +8,7 @@
  *            `seek` 를 적으면 틀자마자 기록을 시작한 뒤 그 시각의 틱으로 탐색한다. `ticksPerFrame` 은 배속이다(기본 1).
  *          - `<ExpectReplayFinished timeoutFrames="3600"/>`: 재생이 멈출 때까지 붙잡고, 끝 틱까지 기록과 같았어야 통과다(갈라짐 · 장면 바뀜 · 멈춤은 실패).
  *          - `<ExpectReplayHashes file="a.swreplay" other="b.swreplay"/>`: 두 기록의 틱 상태 해시를 견주어 갈라진 틱이 있으면 실패다(백엔드끼리 · 프로세스끼리 같은 궤적인지).
- *          기다림은 조건 대기다(`holdUntilReady`). 고정 프레임 수를 기다리지 않는다.
+ *          기다림은 조건 대기다(`waitUntilReady`). 고정 프레임 수를 기다리지 않는다.
  */
 #include "pch.h"
 
@@ -172,17 +172,17 @@ namespace sw
                 return true;
             }
 
-            static AutomationStepHold holdUntilPlaybackEnds( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
+            static AutomationStepReadiness waitUntilPlaybackEnds( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
             {
                 ReplaySubsystem* const pReplay = findReplay( context, step );
                 if ( pReplay == nullptr )
-                    return AutomationStepHold::Run;
-                const bool               bReady        = pReplay->isPlaying() == false;
-                const uint32             timeoutFrames = readHeldProperties<ReplayFinishedStepParams>( context, step )._timeoutFrames.value_or( kDefaultPlaybackTimeoutFrames );
-                const AutomationStepHold hold          = context.holdUntilReady( step, input, bReady, timeoutFrames, "the replay to play to its end" );
-                if ( hold == AutomationStepHold::Skip )
+                    return AutomationStepReadiness::Run;
+                const bool                    bReady        = pReplay->isPlaying() == false;
+                const uint32                  timeoutFrames = readHeldProperties<ReplayFinishedStepParams>( context, step )._timeoutFrames.value_or( kDefaultPlaybackTimeoutFrames );
+                const AutomationStepReadiness hold          = context.waitUntilReady( step, input, bReady, timeoutFrames, "the replay to play to its end" );
+                if ( hold == AutomationStepReadiness::Skip )
                     pReplay->stopPlayback();
-                if ( hold != AutomationStepHold::Run )
+                if ( hold != AutomationStepReadiness::Run )
                     return hold;
                 if ( bReady == false )
                 {
@@ -247,7 +247,7 @@ namespace sw
     SW_AUTOMATION_STEP( replayStartPlayback, "ReplayStartPlayback", &ReplayAutomationStepsInternal::runStartPlayback, AutomationStepSchema::of<ReplayStartPlaybackStepParams>(),
                         AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( replayExpectFinished, "ExpectReplayFinished", &ReplayAutomationStepsInternal::runNothing, AutomationStepSchema::of<ReplayFinishedStepParams>(),
-                        AutomationStepDesc{}.withHold( &ReplayAutomationStepsInternal::holdUntilPlaybackEnds ).withDeclaredWait( &readDeclaredFrameWait<ReplayFinishedStepParams> ), Simulation );
+                        AutomationStepDesc{}.withStepReadiness( &ReplayAutomationStepsInternal::waitUntilPlaybackEnds ).withDeclaredWait( &readDeclaredFrameWait<ReplayFinishedStepParams> ), Simulation );
     SW_AUTOMATION_STEP( replayExpectHashes, "ExpectReplayHashes", &ReplayAutomationStepsInternal::runExpectHashes, AutomationStepSchema::of<ReplayHashesStepParams>(),
                         AutomationStepDesc{}, Simulation );
 } // namespace sw

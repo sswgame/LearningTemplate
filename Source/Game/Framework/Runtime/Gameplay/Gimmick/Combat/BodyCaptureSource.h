@@ -35,11 +35,11 @@ namespace sw
 
         void setBodyTags( const TagContainer& bodyTags ) { _bodyTags = bodyTags; }
 
-        void               capture( GameObjectManager& manager, const float3& center, float32 radius, uint32 maxCount, vector<CaptureTaken>& outListTaken ) override;
+        void               capture( GameObjectManager& manager, const float3& center, float32 radius, uint32 maxCount, vector<CapturedObject>& outListTaken ) override;
         [[nodiscard]] bool drive( GameObjectManager& manager, uint64 key, const float3& position ) override;
         void               release( GameObjectManager& manager, uint64 key, const float3& position, const float3& velocity ) override;
 
-        vector<CaptureBodyRecord>& accessRecords() { return _listRecord; }
+        vector<CaptureBodyRecord>& getMutableRecords() { return _listRecord; }
 
     private:
         TagContainer              _bodyTags{};

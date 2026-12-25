@@ -210,7 +210,7 @@ namespace sw
     private:
         void step( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, const float2& move );
         void startRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
-        void buildPrepareChoices( const RunUpgradeCatalog& catalog );
+        void makePrepareChoices( const RunUpgradeCatalog& catalog );
         void rollLevelChoices( const RunUpgradeCatalog& catalog );
         void enterNode( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, int32 nodeIndex );
         void endSegment( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );

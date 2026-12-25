@@ -72,7 +72,7 @@ namespace sw
 
         /** @brief 그 키의 핸들을 돌려줍니다. 항목이 있으면(값이 0 이어도) true 입니다. */
         template <typename TMap, typename TKey>
-        static bool tryFindHandle( const TMap& map, const TKey& key, RHIPipelineStateHandle& outPipelineState )
+        static bool tryGetHandle( const TMap& map, const TKey& key, RHIPipelineStateHandle& outPipelineState )
         {
             const typename TMap::mapped_type* pEntry = findEntry( map, key );
             if ( pEntry == nullptr )
@@ -255,7 +255,7 @@ namespace sw
 
     bool RenderPSOCache::findOutputPSO( RenderPassKind passType, RHIFormat targetFormat, RHIPipelineStateHandle& outPipelineState ) const
     {
-        return Impl::tryFindHandle( _impl->_mapOutputPSO, Impl::makeOutputPSOKey( passType, targetFormat ), outPipelineState );
+        return Impl::tryGetHandle( _impl->_mapOutputPSO, Impl::makeOutputPSOKey( passType, targetFormat ), outPipelineState );
     }
 
     void RenderPSOCache::setGlobalPSO( IRHIDevice* pDevice, uint64 descHash, RHIPipelineState&& pso )
@@ -265,7 +265,7 @@ namespace sw
 
     bool RenderPSOCache::findGlobalPSO( uint64 descHash, RHIPipelineStateHandle& outPipelineState ) const
     {
-        return Impl::tryFindHandle( _impl->_mapGlobalPSO, descHash, outPipelineState );
+        return Impl::tryGetHandle( _impl->_mapGlobalPSO, descHash, outPipelineState );
     }
 
     void RenderPSOCache::setPipelinePassPSO( IRHIDevice* pDevice, const hashed_string& passName, RHIPipelineState&& pso )
@@ -275,7 +275,7 @@ namespace sw
 
     bool RenderPSOCache::findPipelinePassPSO( const hashed_string& passName, RHIPipelineStateHandle& outPipelineState ) const
     {
-        return Impl::tryFindHandle( _impl->_mapPipelinePassPSO, passName, outPipelineState );
+        return Impl::tryGetHandle( _impl->_mapPipelinePassPSO, passName, outPipelineState );
     }
 
     void RenderPSOCache::setPipelineComputePSO( IRHIDevice* pDevice, const hashed_string& passName, RHIPipelineState&& pso, const ComputeShaderBindings& computeBindings )
@@ -307,7 +307,7 @@ namespace sw
         if ( hasMaterialPSO( key ) )
             return false;
         ScopedLock<shared_mutex> lock{ _impl->_materialPSOMutex };
-        const bool               bInserted = _impl->_mapMaterialPSO.try_emplace( key, MaterialPSOEntry::building() ).second;
+        const bool               bInserted = _impl->_mapMaterialPSO.try_emplace( key, MaterialPSOEntry::makeBuilding() ).second;
         if ( bInserted )
             _impl->markChanged();
         return bInserted;
@@ -335,12 +335,12 @@ namespace sw
         return MaterialPSOLookup{ pEntry->_state, pEntry->_state == MaterialPSOState::Ready ? pEntry->_pso : RHIPipelineStateHandle{ 0 } };
     }
 
-    void RenderPSOCache::requestMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, RHIPipelineStateDesc&& desc, const Priority priority, const ExecutionPlacement placement )
+    void RenderPSOCache::requestMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, RHIPipelineStateDesc&& desc, const Priority priority, const TaskExecutionThread placement )
     {
         _impl->_materialPSOBuilder.submit( pDevice, MaterialPSOBuilder::Job{ key, std::move( desc ) }, priority, placement );
     }
 
-    uint32 RenderPSOCache::pollMaterialPSOBuilds( IRHIDevice* pDevice, const ExecutionPlacement placement, uint32 budgetMicroseconds )
+    uint32 RenderPSOCache::pollMaterialPSOBuilds( IRHIDevice* pDevice, const TaskExecutionThread placement, uint32 budgetMicroseconds )
     {
         if ( pDevice == nullptr )
             return 0;
@@ -351,7 +351,7 @@ namespace sw
             impl._buildBudget     = FrameTimeBudget::fromMicroseconds( budgetMicroseconds );
             SW_PROFILE_COUNT( "RT.PSO.pendingBuilds", getPendingMaterialPSOBuilds() ); // 카운터는 프레임 합이라 프레임에 한 번 낸다(앞 프레임까지 밀린 수)
         }
-        if ( placement == ExecutionPlacement::CallingThread && impl._buildBudget.isExhausted() == false )
+        if ( placement == TaskExecutionThread::CallingThread && impl._buildBudget.isExhausted() == false )
             (void)impl._materialPSOBuilder.buildOnCaller( impl._buildBudget );
         vector<MaterialPSOBuilder::Result>& listResult = impl._listResultScratch;
         impl._materialPSOBuilder.takeResults( listResult );
@@ -368,7 +368,7 @@ namespace sw
             {
                 // 컴파일 실패다. 패스 PSO(다른 셰이더 · 다른 보기 모드)로 그리면 틀린 그림이 통과하므로 이 조합은 그리지 않고 오류를 남긴다.
                 SW_LOG_ERROR_ID( "RenderPSOCache.MaterialPSOVariantFailed", "Material PSO variant '%#' failed to build - these batches are not drawn", result._desc._vertexShaderPath );
-                setMaterialPSO( result._key, MaterialPSOEntry::failed() );
+                setMaterialPSO( result._key, MaterialPSOEntry::makeFailed() );
                 continue;
             }
             // 레이아웃은 만든 쪽(빌더 스레드 · `buildOnCaller` 의 작업 풀)이 이미 구했다 — 여기서 리플렉션하지 않는다. 서술은 이 뒤에 읽지 않아 옮긴다.

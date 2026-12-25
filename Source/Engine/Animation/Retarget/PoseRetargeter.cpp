@@ -333,7 +333,7 @@ namespace sw
         _targetBuffer.writeTo( outTargetPose );
     }
 
-    bool PoseRetargeter::bakeClip( const BakeStageKey<PoseRetargeter>& /*key*/, PoseRetargeter& retargeter, const AnimationClip& sourceClip, const Skeleton& sourceSkeleton,
+    bool PoseRetargeter::bakeClip( const BakeStepKey<PoseRetargeter>& /*key*/, PoseRetargeter& retargeter, const AnimationClip& sourceClip, const Skeleton& sourceSkeleton,
                                    const Skeleton& targetSkeleton, float32 sampleRate, const IAnimationCodec& codec, const AnimationCodecSettings& settings, AnimationClip& outClip )
     {
         if ( retargeter.isInitialized() == false || sampleRate <= 0.0f )
@@ -396,7 +396,7 @@ namespace sw
         return true;
     }
 
-    bool PoseRetargeter::bakeClipFile( const BakeStageKey<PoseRetargeter>& key, const AssetID& profileID, const AssetID& sourceClipID, string_view outClipPath )
+    bool PoseRetargeter::bakeClipFile( const BakeStepKey<PoseRetargeter>& key, const AssetID& profileID, const AssetID& sourceClipID, string_view outClipPath )
     {
         const string_view sourceClipPath = sourceClipID.view();
         const string_view profilePath    = profileID.view();

@@ -291,7 +291,7 @@ namespace sw
                 }
                 if ( fighter._listMove.empty() )
                     context.addWarning( "FighterCatalog.FighterNoUsableMove", "fighter '%#' has no usable <Move>", fighter._id.c_str() );
-                return GameDataXML::isAdded( _catalog.addFighter( fighter ), context );
+                return GameDataXML::validateAdded( _catalog.addFighter( fighter ), context );
             }
 
             bool loadStage( const XMLNode& node, ValidationContext& context )

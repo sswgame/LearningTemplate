@@ -5,7 +5,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/Asset/AssetImportDigestUtil.h"
+#include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportVrm.h"
@@ -237,7 +237,7 @@ SW_TEST_CASE( ModelImportSectionsTest, SideFolderKeepsNestedSourceResults )
     SW_EXPECT_TRUE( listSide[0].str().find( "hero/hero.animset.xml" ) != string::npos );
     SW_EXPECT_TRUE( listSide[1].str().find( "hero/parts/cape.mesh" ) != string::npos );
 
-    vector<AbsolutePath> listImported; // 결과 해시가 섞는 목록이다(`IRawAssetImporter::computeImportedHash`)
+    vector<AbsolutePath> listImported; // 결과 해시가 섞는 목록이다(`IAssetSourceImporter::computeImportedHash`)
     ModelImporter::collectImportedFiles( heroMesh, listImported );
     SW_EXPECT_EQUAL( size_t{ 3 }, listImported.size() );
     for ( const AbsolutePath& file : listImported )

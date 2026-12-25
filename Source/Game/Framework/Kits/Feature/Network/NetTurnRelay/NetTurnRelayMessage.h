@@ -3,8 +3,8 @@
  * @brief 턴제 게임을 위한 중계 서버와 클라이언트입니다. 서버가 방마다 자리, 차례, 행동 기록을 관리합니다.
  * @details 정책이 허락한 행동에만 번호를 붙여 방의 모든 클라이언트에 보내고, 끊겼다 돌아온 클라이언트에는 놓친 행동을 다시 보낸다.
  *          고스톱, 포커, 셰딩 카드 게임, SRPG처럼 "누가 무엇을 했는가" 의 순서만 맞으면 되는 게임에 쓴다.
- *          서버는 게임 규칙을 몰라도 되며, 차례와 행동의 허용 여부는 게임이 `ITurnPolicy` 로 정한다.
- *          숨겨진 패가 있는 게임은 정책이 자리마다 보일 것만 담은 모습을 낸다(`ITurnPolicy::writeSeatView` — boardgame.io `playerView`, 하스스톤처럼 서버가 자리별 상태를 보낸다).
+ *          서버는 게임 규칙을 몰라도 되며, 차례와 행동의 허용 여부는 게임이 `ITurnGame` 로 정한다.
+ *          숨겨진 패가 있는 게임은 정책이 자리마다 보일 것만 담은 모습을 낸다(`ITurnGame::writeSeatView` — boardgame.io `playerView`, 하스스톤처럼 서버가 자리별 상태를 보낸다).
  *          클라이언트는 씨앗도 남의 패도 받지 않으므로 판을 다시 돌려 남의 패를 알아낼 수 없다. 정책이 모습을 내지 않는 게임(패가 없는 게임)은 행동만 오간다.
  *          - 전송 대기열: 서버는 자리마다 "보낸 행동 수" 만 보관하고 방의 행동 기록에서 이어서 보낸다.
  *            연결의 신뢰 창이 차면 멈췄다가 `update` 에서 이어서 보낸다. 그래서 돌아온 클라이언트가 놓친 행동이 창(255)보다 많아도 빠지지 않는다.
@@ -64,7 +64,7 @@ namespace sw
         ServerFull,    ///< 서버의 방 수(`TurnRelayDesc::_maxRoomCount`)나 모든 방의 행동 바이트(`_maxTotalActionBytes`)가 상한이다
         HistoryFull,   ///< 방의 행동 기록이 개수(`TurnRelayDesc::_maxActionsPerRoom`)나 바이트(`_maxActionBytesPerRoom`) 상한이다
         RoomClosed,    ///< 판이 끝났거나, 토큰 · 행동이 가리키는 세대의 방이 되돌려졌다
-        CreateDenied   ///< 없는 방이고 이 주체는 방을 만들 수 없다(`ITurnPolicy::canCreateRoom`)
+        CreateDenied   ///< 없는 방이고 이 주체는 방을 만들 수 없다(`ITurnGame::canCreateRoom`)
     };
 
     /** @brief 방 입장(클라이언트 → 서버) 본문입니다. 필드 순서가 와이어 형식이다. */
@@ -144,7 +144,7 @@ namespace sw
 
     /** @brief 행동 거절(서버 → 클라이언트) 본문입니다. */
     REFLECT()
-    struct TurnRejectedBody
+    struct TurnActionRejectedBody
     {
         REFLECT_BODY();
         PROPERTY()
@@ -187,7 +187,7 @@ namespace sw
 
     /** @brief 입장 거부(서버 → 클라이언트) 본문입니다. */
     REFLECT()
-    struct TurnDeniedBody
+    struct TurnJoinRejectedBody
     {
         REFLECT_BODY();
         PROPERTY()
@@ -203,9 +203,9 @@ namespace sw
         using Joined   = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, TurnJoinedBody>;
         using Action   = NetLimitedMessageDesc<NetMessageBodyDesc<2, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, TurnActionBody>, NetRequestLimit::kCommand>;
         using Applied  = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, TurnAppliedBody>;
-        using Rejected = NetMessageBodyDesc<4, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, TurnRejectedBody>;
+        using Rejected = NetMessageBodyDesc<4, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, TurnActionRejectedBody>;
         using Started  = NetMessageBodyDesc<5, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, TurnStartedBody>;
-        using Denied   = NetMessageBodyDesc<6, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, TurnDeniedBody>;
+        using Denied   = NetMessageBodyDesc<6, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, TurnJoinRejectedBody>;
         using View     = NetMessageBodyDesc<7, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, TurnViewBody>;
         using Leave    = NetLimitedMessageDesc<NetMessageBodyDesc<8, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, TurnRoomBody>, NetRequestLimit::kCommand>;
         using Closed   = NetMessageBodyDesc<9, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, TurnRoomBody>;
@@ -264,17 +264,17 @@ namespace sw
     };
 
     /**
-     * @class ITurnPolicy
+     * @class ITurnGame
      * @brief 차례 규칙입니다. 기본 규칙은 현재 차례인 자리만 행동할 수 있고, 다음 차례는 방향대로 한 자리 이동하는 것입니다.
      */
-    class SW_KIT_API ITurnPolicy
+    class SW_KIT_API ITurnGame
     {
     public:
-        ITurnPolicy()          = default;
-        virtual ~ITurnPolicy() = default;
+        ITurnGame()          = default;
+        virtual ~ITurnGame() = default;
 
-        ITurnPolicy( const ITurnPolicy& )            = default;
-        ITurnPolicy& operator=( const ITurnPolicy& ) = default;
+        ITurnGame( const ITurnGame& )            = default;
+        ITurnGame& operator=( const ITurnGame& ) = default;
 
         /**
          * @brief 없는 방 @p roomID 에 들어오려는 주체 @p principalID(서버가 접속 티켓으로 확인한 값)가 그 방을 만들어도 되면 true 입니다.
@@ -361,7 +361,7 @@ namespace sw
         Duration _abandonedRoom{ Duration::fromSeconds( 180 ) }; ///< 두던 판에 아무도 잇지 않은 채 이 시간이 지나면 방을 되돌린다. 끊긴 사람이 돌아올 시간이다
     };
 
-    /** @brief 서버 쪽 중계기입니다. 방은 처음 들어오는 클라이언트가 만들되, 정책이 허락한 주체만 만듭니다(`ITurnPolicy::canCreateRoom`). */
+    /** @brief 서버 쪽 중계기입니다. 방은 처음 들어오는 클라이언트가 만들되, 정책이 허락한 주체만 만듭니다(`ITurnGame::canCreateRoom`). */
     class SW_KIT_API TurnRelayServer : public NetTableHandler<TurnRelayServer, NetTurnRelayMessage::Table, NetTurnRelayMessage::Join, NetTurnRelayMessage::Action, NetTurnRelayMessage::Leave>
     {
     public:
@@ -377,7 +377,7 @@ namespace sw
          * @brief 중계를 시작합니다. 설정이 범위 밖이면 오류를 남기고 false 를 반환하며, 거절된 중계기는 메시지를 처리하지 않습니다.
          * @param tokenSeed 자리 토큰의 비밀 값입니다. 0이면 운영체제 난수를 쓰며, 테스트에서는 고정해도 됩니다.
          */
-        [[nodiscard]] bool initialize( INetPeers* pHost, const TurnRelayDesc& settings, const ITurnPolicy* pPolicy = nullptr, uint64 tokenSeed = 0 );
+        [[nodiscard]] bool initialize( INetPeers* pHost, const TurnRelayDesc& settings, const ITurnGame* pPolicy = nullptr, uint64 tokenSeed = 0 );
         /** @brief 매 틱 호스트 `update` 뒤에 부릅니다. 쓰임이 끝난 방을 되돌리고, 신뢰 창이 차서 못 보낸 행동과 알림을 이어서 보냅니다. @param now 단조 시계의 지금 시각입니다(게임은 `DeterministicRunSubsystem::getClock`). */
         void update( MonotonicNanoseconds now );
         // 표의 메시지 — 서버가 받는 메시지는 방 입장 · 행동 · 떠남이다
@@ -428,9 +428,9 @@ namespace sw
         vector<PendingMessage>             _listPending;
         vector<int32>                      _listBlockedScratch; ///< `flushPending` 에서 이번에 막힌 연결. 버퍼를 재사용한다
         NotificationBuffer<TurnRelayEvent> _eventBuffer;
-        ITurnPolicy                        _defaultPolicy;
+        ITurnGame                          _defaultPolicy;
         INetPeers*                         _pHost;
-        const ITurnPolicy*                 _pPolicy;
+        const ITurnGame*                   _pPolicy;
         SipHashKey                         _tokenKey; ///< 자리 토큰 PRF 의 비밀 키
         uint64                             _tokenCount;
         TurnRelayDesc                      _settings;
@@ -458,9 +458,9 @@ namespace sw
         // 표의 메시지 — 클라이언트가 받는 메시지는 입장, 적용, 거절, 시작, 거부, 모습, 되돌림이다. 모두 방 id 로 시작한다
         NetHandleResult receive( NetTurnRelayMessage::Joined, const NetMessageContext& context, const TurnJoinedBody& body );
         NetHandleResult receive( NetTurnRelayMessage::Applied, const NetMessageContext& context, const TurnAppliedBody& body );
-        NetHandleResult receive( NetTurnRelayMessage::Rejected, const NetMessageContext& context, const TurnRejectedBody& body );
+        NetHandleResult receive( NetTurnRelayMessage::Rejected, const NetMessageContext& context, const TurnActionRejectedBody& body );
         NetHandleResult receive( NetTurnRelayMessage::Started, const NetMessageContext& context, const TurnStartedBody& body );
-        NetHandleResult receive( NetTurnRelayMessage::Denied, const NetMessageContext& context, const TurnDeniedBody& body );
+        NetHandleResult receive( NetTurnRelayMessage::Denied, const NetMessageContext& context, const TurnJoinRejectedBody& body );
         NetHandleResult receive( NetTurnRelayMessage::View, const NetMessageContext& context, const TurnViewBody& body );
         NetHandleResult receive( NetTurnRelayMessage::Closed, const NetMessageContext& context, const TurnRoomBody& body );
         void            pollEvents( vector<TurnRelayEvent>& outListEvent );

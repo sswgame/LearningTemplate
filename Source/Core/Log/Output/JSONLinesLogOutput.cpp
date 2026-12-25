@@ -11,7 +11,7 @@ namespace sw
 {
     namespace
     {
-        struct JSONLinesInternal
+        struct JSONLinesLogOutputInternal
         {
             static constexpr auto kArrLevelName = makeKeyedEnumTable<LogLevel, const utf8*>( {
                 {  LogLevel::Error,   "error"},
@@ -68,7 +68,7 @@ namespace sw
 
     void JSONLinesLogOutput::write( const LogRecord& record )
     {
-        const string      fallbackLine = record._json.empty() ? JSONLinesInternal::makeFormattedLine( record ) : string{};
+        const string      fallbackLine = record._json.empty() ? JSONLinesLogOutputInternal::makeFormattedLine( record ) : string{};
         const utf8* const pLine        = record._json.empty() ? fallbackLine.c_str() : record._json.c_str();
         ScopedLock<mutex> lock{ _mutex };
         (void)std::fputs( pLine, stdout );
@@ -99,7 +99,7 @@ namespace sw
         // 빈 글에 쓸 때만 한 번에 잡아 줄 하나가 칸마다 다시 할당하지 않게 한다(이스케이프로 는 몫은 고정 몫 어림이 덮는다).
         // 이미 찬 글에 `size() + n` 으로 꼭 맞게 잡으면 줄을 이어 붙일 때마다 통째로 옮겨 제곱이 된다 — 그때는 append 의 1.5 배 늘리기에 맡긴다.
         if ( outLine.empty() )
-            outLine.reserve( params._message.size() + params._file.size() + params._time.size() + JSONLinesInternal::kFixedFieldReserve );
+            outLine.reserve( params._message.size() + params._file.size() + params._time.size() + JSONLinesLogOutputInternal::kFixedFieldReserve );
         outLine.append( "{\"time\":\"" );
         StringUtil::appendJSONEscaped( outLine, params._time );
         outLine.append( "\",\"ts\":" );
@@ -108,8 +108,8 @@ namespace sw
         StringUtil::appendNumber( outLine, params._metadata._sequence );
         outLine.append( ",\"thread\":" );
         StringUtil::appendNumber( outLine, params._metadata._threadID );
-        outLine.append( ",\"level\":\"" ).append( JSONLinesInternal::findLevelName( params._level ) ).append( "\"" );
-        JSONLinesInternal::appendTextField( outLine, "tag", params._tag );
+        outLine.append( ",\"level\":\"" ).append( JSONLinesLogOutputInternal::findLevelName( params._level ) ).append( "\"" );
+        JSONLinesLogOutputInternal::appendTextField( outLine, "tag", params._tag );
         if ( params._metadata._bHasClock )
         {
             outLine.append( params._metadata._clock == LogClock::Frame ? ",\"frame\":" : ",\"tick\":" );
@@ -129,9 +129,9 @@ namespace sw
             outLine.append( "\"" );
         }
         if ( params._id.empty() == false )
-            JSONLinesInternal::appendTextField( outLine, "id", params._id );
-        JSONLinesInternal::appendTextField( outLine, "msg", params._message );
-        JSONLinesInternal::appendTextField( outLine, "file", params._file );
+            JSONLinesLogOutputInternal::appendTextField( outLine, "id", params._id );
+        JSONLinesLogOutputInternal::appendTextField( outLine, "msg", params._message );
+        JSONLinesLogOutputInternal::appendTextField( outLine, "file", params._file );
         outLine.append( ",\"line\":" );
         StringUtil::appendNumber( outLine, params._line );
         outLine.append( "}\n" );

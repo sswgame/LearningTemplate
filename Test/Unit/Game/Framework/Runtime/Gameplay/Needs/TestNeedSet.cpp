@@ -109,7 +109,7 @@ SW_TEST_CASE( NeedSetTest, BufferStagesDriftAndModifiers )
     SW_EXPECT_NEAR( 1.0f, fixture._needs.computeModifier( fixture._catalog, hashed_string( "moveSpeed" ) ), kNeedTolerance );
 
     fixture._needs.setValue( fixture._catalog, needID, 10.0f );
-    const NeedStageDef* pStage = fixture._needs.findStage( fixture._catalog, needID );
+    const NeedLevelDef* pStage = fixture._needs.findStage( fixture._catalog, needID );
     SW_REQUIRE_TRUE( pStage != nullptr );
     SW_EXPECT_TRUE( pStage->_effect == hashed_string( "fx.starving" ) );
     SW_EXPECT_NEAR( 0.5f, fixture._needs.computeModifier( fixture._catalog, hashed_string( "moveSpeed" ) ), kNeedTolerance );

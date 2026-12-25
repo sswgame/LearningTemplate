@@ -60,7 +60,7 @@ namespace sw
         ~ParkViewComponent() override;
 
         /** @brief 행복도 슬롯(0 초록, 1 노랑, 2 빨강)의 손님 모습을 반환합니다. 아직 없으면 비어 있습니다. */
-        const shared_ptr<MaterialInstance>& getGuestLook( int32 bucket ) const;
+        const shared_ptr<MaterialInstance>& getGuestVisual( int32 bucket ) const;
         /** @brief 행복도 슬롯의 색입니다(임포스터 카드 색 — 카드는 머티리얼 인스턴스를 보지 않는다). */
         const SRGBColor& getGuestColor( int32 bucket ) const;
         /** @brief 행복도에서 색 슬롯으로 바꿉니다. */

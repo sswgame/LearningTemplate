@@ -53,6 +53,6 @@ namespace sw
         io.header( kStateFormat );
         io.value( _bMember );
         io.value( _reputation );
-        (void)io.check( 0 <= _reputation );
+        (void)io.validate( 0 <= _reputation );
     }
 } // namespace sw

@@ -298,7 +298,7 @@ namespace sw
          * @param slot  HLSL `register(tN)` 의 N 입니다.
          */
         FUNCTION( DevOnly )
-        virtual void bindComputeShaderResource( RHIBufferSRVIndex index, uint32 slot ) = 0;
+        virtual void bindComputeStructuredBuffer( RHIBufferSRVIndex index, uint32 slot ) = 0;
     };
 
     class IRHICommandList;
@@ -366,11 +366,11 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 텍스처 상태 전이 (`kRHIBackBufferTexture` 는 스왑체인, 0 은 오류)
         // ------------------------------------------------------------------------------
-        virtual void prepareTextureForShaderRead( RHITextureHandle texture ) = 0;
+        virtual void transitionTextureToShaderRead( RHITextureHandle texture ) = 0;
 
         /**
          * @brief 텍스처를 렌더 타깃(또는 뎁스)으로 쓸 수 있는 상태로 만듭니다.
-         * @details `prepareTextureForShaderRead` 와 짝을 이룬다. 그래프가 레벨을 병렬로 기록하기 전에
+         * @details `transitionTextureToShaderRead` 와 짝을 이룬다. 그래프가 레벨을 병렬로 기록하기 전에
          *          단일 스레드에서 미리 불러 두는 용도다. 그러면 패스 콜백이 이미 맞는 상태를 보므로
          *          기록 중에 리소스 상태 같은 공유 데이터를 바꾸지 않는다. 배리어를 기록
          *          스레드에서 결정하던 구조는 이 프로젝트에서 실제로 여러 번 깨졌다.
@@ -379,19 +379,19 @@ namespace sw
          * @note GL 은 상태가 없어 아무 일도 하지 않는다. DX11 은 전이가 없지만 이 텍스처가 바인딩된 PS SRV 슬롯을 해제한다. 그대로 두면
          *       첨부로 바인딩할 때 런타임이 SRV 를 NULL 로 강제하고 해저드 경고를 낸다.
          */
-        virtual void prepareTextureForRenderTarget( RHITextureHandle texture ) = 0;
+        virtual void transitionTextureToRenderTarget( RHITextureHandle texture ) = 0;
 
         /**
          * @brief 텍스처를 컴퓨트가 쓰는 RW 텍스처(UAV) 상태로 만듭니다. 디스패치 전에 부릅니다.
          * @details DX12 는 UNORDERED_ACCESS 전이이고, Vulkan 은 GENERAL 레이아웃 전이다. DX11 은 할 일이 없고, GL 은 이미지 접근 배리어다.
-         *          다시 샘플링하려면 prepareTextureForShaderRead 를 부른다.
+         *          다시 샘플링하려면 transitionTextureToShaderRead 를 부른다.
          */
-        virtual void prepareTextureForUnorderedAccess( RHITextureHandle texture ) = 0;
+        virtual void transitionTextureToUnorderedAccess( RHITextureHandle texture ) = 0;
 
         /**
          * @brief 힙에 겹쳐 놓은 텍스처(`RHITextureDesc::_placement`)를 이제부터 이 텍스처로 쓴다고 알립니다 — 같은 바이트의 앞 텍스처 쓰기가 끝난 뒤에 이 텍스처를 쓴다.
          * @details DX12 는 앨리어싱 배리어(앞 리소스를 특정하지 않는 형태)다. 겹쳐 놓기가 없는 백엔드(능력 `_bPlacedTextures` 거짓)는 그런 텍스처가 없어 할 일이 없다 — 기본 구현이 그것이다.
-         *          첫 쓰기 전이(`prepareTextureForRenderTarget`) 앞에 부른다. 핸들 0 은 오류로 알리고 버린다.
+         *          첫 쓰기 전이(`transitionTextureToRenderTarget`) 앞에 부른다. 핸들 0 은 오류로 알리고 버린다.
          */
         virtual void beginTextureAlias( RHITextureHandle texture ) = 0;
 
@@ -437,7 +437,7 @@ namespace sw
          * @brief 버퍼 앞쪽 @p sizeBytes 를 읽기 버퍼(`IRHIDevice::createBuffer(Readback)`)로 복사합니다. GPU 가 끝낸 뒤 CPU 가 읽는 비동기 되읽기의 기록 쪽입니다.
          * @param source    복사할 버퍼. 부르기 전에 `transitionBuffer( source, RHIBufferState::CopySource )` 로 옮겨 둔다(DX12 · Vulkan 은 상태가 맞아야 한다).
          * @param readback  `createBuffer(Readback)` 가 만든 버퍼. 원본보다 작지 않아야 한다.
-         * @details 복사는 이 리스트의 GPU 순서에 들어간다. 끝났는지는 `IRHIDevice::notifyFrameCompletion` 통지(`Completed`)가 알려 주고, 그 통지 안에서 `readReadbackBuffer` 로 읽는다.
+         * @details 복사는 이 리스트의 GPU 순서에 들어간다. 끝났는지는 `IRHIDevice::enqueueFrameCompletion` 통지(`Completed`)가 알려 주고, 그 통지 안에서 `readReadbackBuffer` 로 읽는다.
          *          렌더 패스 밖에서 불러야 한다(Vulkan 은 열린 패스를 닫는다).
          */
         virtual void copyBufferToReadback( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes ) = 0;

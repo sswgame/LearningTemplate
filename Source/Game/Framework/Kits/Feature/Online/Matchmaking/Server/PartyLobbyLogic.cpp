@@ -18,48 +18,48 @@ namespace sw
     namespace
     {
         /** @brief 파티 기록 `mm/party/<파티 16진>` 입니다. */
-        struct PartyKeyShape
+        struct PartyKeyLayout
         {
             static constexpr const utf8* kLayout = "mm/party/%x";
         };
         /** @brief 계정 → 파티 색인 `mm/acct/<계정 16진>` 입니다. */
-        struct PartyAccountKeyShape
+        struct PartyAccountKeyLayout
         {
             static constexpr const utf8* kLayout = "mm/acct/%x";
         };
         /** @brief 파티 초대 `mm/pinv/<받는 계정 16진>/<파티 16진>` 입니다. */
-        struct PartyInviteKeyShape
+        struct PartyInviteKeyLayout
         {
             static constexpr const utf8* kLayout = "mm/pinv/%x/%x";
         };
         /** @brief 보낸 계정의 서버 전체 초대 창 `mm/pinvs/<보낸 계정 16진>` 입니다. 값은 창 안에서 센 수다. */
-        struct PartyInviteSentWindowKeyShape
+        struct PartyInviteSentWindowKeyLayout
         {
             static constexpr const utf8* kLayout = "mm/pinvs/%x";
         };
         /** @brief 받는 계정의 서버 전체 초대 창 `mm/pinvr/<받는 계정 16진>` 입니다. */
-        struct PartyInviteReceivedWindowKeyShape
+        struct PartyInviteReceivedWindowKeyLayout
         {
             static constexpr const utf8* kLayout = "mm/pinvr/%x";
         };
         /** @brief 로비 기록 `mm/lobby/<로비 16진>` 입니다. */
-        struct LobbyKeyShape
+        struct LobbyKeyLayout
         {
             static constexpr const utf8* kLayout = "mm/lobby/%x";
         };
         /** @brief 모드별 로비 목록(정렬 집합) `mm/lobbies/<모드>` 입니다. */
-        struct LobbyListKeyShape
+        struct LobbyListKeyLayout
         {
             static constexpr const utf8* kLayout = "mm/lobbies/%s";
         };
-        using PartyKey        = ServiceKey<PartyKeyShape>;
-        using PartyAccountKey = ServiceKey<PartyAccountKeyShape>;
-        using PartyInviteKey  = ServiceKey<PartyInviteKeyShape>;
-        using LobbyKey        = ServiceKey<LobbyKeyShape>;
-        using LobbyListKey    = ServiceKey<LobbyListKeyShape>;
+        using PartyKey        = ServiceKey<PartyKeyLayout>;
+        using PartyAccountKey = ServiceKey<PartyAccountKeyLayout>;
+        using PartyInviteKey  = ServiceKey<PartyInviteKeyLayout>;
+        using LobbyKey        = ServiceKey<LobbyKeyLayout>;
+        using LobbyListKey    = ServiceKey<LobbyListKeyLayout>;
 
-        using PartyInviteSentWindowKey     = ServiceKey<PartyInviteSentWindowKeyShape>;
-        using PartyInviteReceivedWindowKey = ServiceKey<PartyInviteReceivedWindowKeyShape>;
+        using PartyInviteSentWindowKey     = ServiceKey<PartyInviteSentWindowKeyLayout>;
+        using PartyInviteReceivedWindowKey = ServiceKey<PartyInviteReceivedWindowKeyLayout>;
 
         struct PartyLobbyLogicInternal
         {
@@ -144,7 +144,7 @@ namespace sw
              * @details 받는 쪽은 멤버가 빈 스냅샷을 "이 파티 · 로비에서 빠졌다" 로 읽는다.
              */
             template <auto kSnapshot, typename TSnapshot>
-            static void pushNotifications( EventBuffer<PartyLobbyNotification>& buffer, MatchmakingPushName pushName, const TSnapshot& snapshot, vector<AccountID> listRecipientID,
+            static void pushNotifications( EventBuffer<PartyLobbyNotification>& buffer, MatchmakingPushID pushName, const TSnapshot& snapshot, vector<AccountID> listRecipientID,
                                            AccountID removedID, const TSnapshot& removedSnapshot )
             {
                 if ( listRecipientID.empty() == false )
@@ -334,7 +334,7 @@ namespace sw
                 lobby._lobbyID = _request._lobbyID;
                 lobby._state   = LobbyState::Open;
                 lobby._listMember.clear();
-                lobby._kickBallot    = KickBallot{}; // 만들기 요청이 적어 온 서버 칸은 버린다
+                lobby._voteKickState = VoteKickState{}; // 만들기 요청이 적어 온 서버 칸은 버린다
                 lobby._removedReason = KickReason::None;
                 lobby._listMember.push_back( LobbyMember{ _request._instigatorID, 0, SW_FALSE } );
                 _snapshot = lobby;
@@ -467,7 +467,7 @@ namespace sw
         shutdown();
     }
 
-    bool PartyLobbyLogic::initialize( CacheStoreRouter* pRouter, ServiceStore* pStore, uint64 serverID, const PartyLobbyPolicy& policy, int32 maxPartySize )
+    bool PartyLobbyLogic::initialize( CacheStoreRouter* pRouter, ServiceStore* pStore, uint64 serverID, const PartyLobbySettings& policy, int32 maxPartySize )
     {
         // 실패하면 라우터 없는 서비스로 남긴다. 값을 범위 안으로 맞춰 돌지 않는다.
         _inviteWindow.shutdown();
@@ -481,7 +481,7 @@ namespace sw
         }
         _store.linkStore( pStore );
         _pRouter      = pRouter;
-        _replyOwner   = pRouter != nullptr ? pRouter->openReplyOwner() : Subscription{};
+        _replyOwner   = pRouter != nullptr ? pRouter->createReplySubscription() : Subscription{};
         _serverID     = serverID;
         _maxPartySize = maxPartySize;
         _policy       = policy;
@@ -546,7 +546,7 @@ namespace sw
             return;
         }
         // 보낸 계정 창을 먼저 세고 넘지 않았을 때만 받는 계정 창을 센다. 한도를 넘긴 쪽이 남의 받는 창을 채우지 못한다.
-        _inviteWindow.record( PartyInviteSentWindowKey{ leaderID }.view(), kInviteSentLimit, [this, request]( const SharedWindowReply& sent )
+        _inviteWindow.record( PartyInviteSentWindowKey{ leaderID }.view(), kInviteSentLimit, [this, request]( const SharedWindowDecision& sent )
         {
             if ( finishInviteIfRejected( request, sent ) )
                 return;
@@ -588,7 +588,7 @@ namespace sw
 
     void PartyLobbyLogic::recordReceivedInvite( const Request& request )
     {
-        _inviteWindow.record( PartyInviteReceivedWindowKey{ request._targetID }.view(), kInviteReceivedLimit, [this, request]( const SharedWindowReply& received )
+        _inviteWindow.record( PartyInviteReceivedWindowKey{ request._targetID }.view(), kInviteReceivedLimit, [this, request]( const SharedWindowDecision& received )
         {
             if ( finishInviteIfRejected( request, received ) )
                 return;
@@ -596,7 +596,7 @@ namespace sw
         } );
     }
 
-    bool PartyLobbyLogic::finishInviteIfRejected( const Request& request, const SharedWindowReply& windowReply )
+    bool PartyLobbyLogic::finishInviteIfRejected( const Request& request, const SharedWindowDecision& windowReply )
     {
         if ( windowReply.isAllowed() )
             return false;
@@ -1028,7 +1028,7 @@ namespace sw
                                                             _policy._inviteTTL ) );
                 PartyLobbyNotification notification;
                 notification._listRecipientID.push_back( request._targetID );
-                notification._pushName          = MatchmakingPushName::PartyInvite;
+                notification._pushName          = MatchmakingPushID::PartyInvite;
                 notification._invite._partyID   = request._partyID;
                 notification._invite._inviterID = request._instigatorID;
                 _notificationBuffer.push( std::move( notification ) );
@@ -1148,7 +1148,7 @@ namespace sw
     {
         PartySnapshot removed;
         removed._partyID = party._partyID;
-        PartyLobbyLogicInternal::pushNotifications<&PartyLobbyNotification::_party>( _notificationBuffer, MatchmakingPushName::Party, party, party._listMemberID, removedID, removed );
+        PartyLobbyLogicInternal::pushNotifications<&PartyLobbyNotification::_party>( _notificationBuffer, MatchmakingPushID::Party, party, party._listMemberID, removedID, removed );
     }
 
     void PartyLobbyLogic::notifyLobby( const LobbySnapshot& lobby, AccountID removedID, KickReason removedReason )
@@ -1164,7 +1164,7 @@ namespace sw
         removed._removedReason = removedReason;
         LobbySnapshot visible  = lobby;
         visible.clearServerData();
-        PartyLobbyLogicInternal::pushNotifications<&PartyLobbyNotification::_lobby>( _notificationBuffer, MatchmakingPushName::Lobby, visible, std::move( listRecipientID ), removedID, removed );
+        PartyLobbyLogicInternal::pushNotifications<&PartyLobbyNotification::_lobby>( _notificationBuffer, MatchmakingPushID::Lobby, visible, std::move( listRecipientID ), removedID, removed );
     }
 
     void PartyLobbyLogic::completeParty( const Request& request, MatchmakingServiceResult result, const PartySnapshot& party )

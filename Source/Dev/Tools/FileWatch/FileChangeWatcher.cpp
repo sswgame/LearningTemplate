@@ -272,7 +272,7 @@ namespace sw
             static constexpr size_t kMaxPendingEventCount = 16384;
 
             /** @brief 끝 차단 `FileWatchPending` — 바깥 쓰기의 사건이 아직 받는 쪽에 가지 않았으면 진행 중입니다. 정지 대기 · `<Pass/>` 가 고정 프레임 대신 이것을 기다린다. */
-            static AutomationReadiness readPendingChanges()
+            static AutomationReadiness getPendingChangeReadiness()
             {
                 const FileChangeWatcher* pFileWatch = engine::findSubsystem<FileChangeWatcher>();
                 if ( pFileWatch == nullptr )
@@ -285,7 +285,7 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_BLOCKER( fileWatchPending, "FileWatchPending", &FileChangeWatcherInternal::readPendingChanges, Finish );
+    SW_AUTOMATION_BLOCKER( fileWatchPending, "FileWatchPending", &FileChangeWatcherInternal::getPendingChangeReadiness, Finish );
 
     uint32 FileChangeWatcher::getPendingRootCount() const
     {
@@ -337,7 +337,7 @@ namespace sw
         }
         TaskSubsystem* const pTaskManager = engine::findSubsystem<TaskSubsystem>(); // 선택: 호스트 종료 끝이라 작업 시스템이 먼저 내려갔으면 도는 잡도 없다
         if ( pTaskManager != nullptr && _scanStage.isValid() )
-            pTaskManager->waitStage( _scanStage, "FileChangeWatcher::~FileChangeWatcher" );
+            pTaskManager->waitTaskGroup( _scanStage, "FileChangeWatcher::~FileChangeWatcher" );
     }
 
     Subscription FileChangeWatcher::watch( const DiskPath& folder, ScanDepth depth, const vector<string>& listExtension, const FileChangeDelegate& onMatch )
@@ -462,7 +462,7 @@ namespace sw
     void FileChangeWatcher::waitForScan()
     {
         if ( _scanStage.isValid() )
-            engine::getSubsystem<TaskSubsystem>().waitStage( _scanStage, "FileChangeWatcher::waitForScan" );
+            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _scanStage, "FileChangeWatcher::waitForScan" );
     }
 
     void FileChangeWatcher::collectEvents( Root& root, MonotonicNanoseconds now )
@@ -524,7 +524,7 @@ namespace sw
         TaskSubsystem&             taskManager = engine::getSubsystem<TaskSubsystem>();
         TaskHandle                 handle      = taskManager.emplaceTask( "FileWatchScan", SW_DELEGATE_LAMBDA( TaskDelegate, [pScan]()
         { pScan->run(); } ) );
-        taskManager.addToStage( _scanStage, handle, "FileWatchScan" ); // 제출 전에 넣는다
+        taskManager.addToTaskGroup( _scanStage, handle, "FileWatchScan" ); // 제출 전에 넣는다
         handle.submit();
     }
 

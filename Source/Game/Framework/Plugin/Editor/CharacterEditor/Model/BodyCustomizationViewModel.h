@@ -19,7 +19,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Facial/WrinkleMap.h"
-#include "Engine/Animation/Rig/RigBodyInput.h"
+#include "Engine/Animation/Rig/RigCharacterInput.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"
 
@@ -154,10 +154,10 @@ namespace sw::editor
 
     private:
         template <typename T>
-        static void keepStorage( vector<T>& from, vector<T>& to )
+        static void keepStorage( vector<T>& listFrom, vector<T>& listTo )
         {
-            from.clear();
-            to = std::move( from );
+            listFrom.clear();
+            listTo = std::move( listFrom );
         }
     };
 

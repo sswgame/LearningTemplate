@@ -235,9 +235,9 @@ namespace sw
         } );
     }
 
-    AreaWalk AreaGraph::walk( const hashed_string& areaID, const float2& from, const float2& delta, const GameFlags& flags ) const
+    AreaWalkResult AreaGraph::walk( const hashed_string& areaID, const float2& from, const float2& delta, const GameFlags& flags ) const
     {
-        AreaWalk             result;
+        AreaWalkResult       result;
         const AreaDef* const pArea = findArea( areaID );
         result._position           = from;
         if ( pArea == nullptr )
@@ -277,7 +277,7 @@ namespace sw
         return false;
     }
 
-    bool AreaGraph::findPath( const hashed_string& fromID, const hashed_string& toID, const GameFlags& flags, vector<hashed_string>& outListArea ) const
+    bool AreaGraph::tryGetPath( const hashed_string& fromID, const hashed_string& toID, const GameFlags& flags, vector<hashed_string>& outListArea ) const
     {
         outListArea.clear();
         const optional<int32> foundFrom = _catalog.findIndex( fromID );

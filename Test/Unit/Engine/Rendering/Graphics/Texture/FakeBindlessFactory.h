@@ -66,7 +66,7 @@ namespace sw
                 _listDesc.push_back( desc );
                 return RHITextureHandle{ _nextTexture++ };
             }
-            RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return RHITransferSubmit::accepted( _nextSerial++, kDeviceGeneration ); }
+            RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return RHITransferSubmit::makeAccepted( _nextSerial++, kDeviceGeneration ); }
 
             RHITextureSRVIndex registerBindlessTextureNative( RHITextureHandle texture ) override
             {
@@ -119,8 +119,8 @@ namespace sw
             }
 
             bool                   pollTextureTransferReadyNative() override { return true; }
-            RHITransferSubmit      submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return RHITransferSubmit::rejected(); }
-            RHITransferSubmit      submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return RHITransferSubmit::rejected(); }
+            RHITransferSubmit      submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return RHITransferSubmit::makeRejected(); }
+            RHITransferSubmit      submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return RHITransferSubmit::makeRejected(); }
             RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc&, const RHICompiledGraphicsStages& ) override { return nullptr; }
             RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage&, string_view ) override { return nullptr; }
             RHIBufferHandle        createBufferNative( const RHIBufferDesc& ) override { return nullptr; }

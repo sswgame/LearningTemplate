@@ -34,7 +34,7 @@ namespace sw
         }
     } // namespace
 
-    bool LiveEventRules::findOpenSpan( const LiveEventDef& definition, UnixMilliseconds now, UnixMilliseconds& outWindowStart, UnixMilliseconds& outWindowEnd )
+    bool LiveEventRules::tryGetOpenSpan( const LiveEventDef& definition, UnixMilliseconds now, UnixMilliseconds& outWindowStart, UnixMilliseconds& outWindowEnd )
     {
         if ( now < definition._start || now >= definition._end )
             return false;

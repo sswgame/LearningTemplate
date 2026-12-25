@@ -157,7 +157,7 @@ namespace sw
         engine::collectInitializedSubsystems( _listSubsystemScratch );
         for ( const Subsystem* const pSubsystem : _listSubsystemScratch )
         {
-            const utf8* const pState = pSubsystem->findGameInstanceState();
+            const utf8* const pState = pSubsystem->findGameInstanceStateName();
             if ( pState == nullptr )
                 continue;
             StringBuilder<constant::buffer::kMax256> line;

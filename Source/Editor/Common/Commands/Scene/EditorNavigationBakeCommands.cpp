@@ -43,7 +43,7 @@ namespace sw::editor
 
     namespace
     {
-        struct EditorNavigationBakeCommandInternal
+        struct EditorNavigationBakeCommandsInternal
         {
             /** @brief 지금 베이크해 둔 에이전트 종류 수입니다(감시 값 `Editor.NavMeshCount`). */
             static uint32 countBakedMeshes( GameObjectManager& manager )
@@ -116,10 +116,10 @@ namespace sw::editor
     } // namespace
 
     // 켜짐 조건은 프로브 베이크와 같다. 편집 상태에서만 켜지는 것(플레이 중 다시 구우면 군중이 내비메시를 잃는다)은 레지스트리가 묻는 편집 허용 답이다(`SceneUnrecorded`).
-    SW_EDITOR_COMMAND( NavigationBake, "navigation.bake", &EditorNavigationBakeCommandInternal::runBake, &EditorBakeSubsystem::isCommandEnabled, SceneUnrecorded, nullptr ); // 굽기 작업을 시작한다 — 씬 기록이 아니다
+    SW_EDITOR_COMMAND( NavigationBake, "navigation.bake", &EditorNavigationBakeCommandsInternal::runBake, &EditorBakeSubsystem::isCommandEnabled, SceneUnrecorded, nullptr ); // 굽기 작업을 시작한다 — 씬 기록이 아니다
 
     SW_AUTOMATION_WATCH( editorNavigationBakeCount, "Editor.NavigationBakeCount", "Times the navigation.bake command ran in this editor session",
-                         &EditorNavigationBakeCommandInternal::tryGetBakeRunCount, Simulation );
+                         &EditorNavigationBakeCommandsInternal::tryGetBakeRunCount, Simulation );
     SW_AUTOMATION_WATCH( editorNavMeshCount, "Editor.NavMeshCount", "Agent types that have a baked navmesh in the active scene",
-                         &EditorNavigationBakeCommandInternal::tryGetNavMeshCount, Simulation );
+                         &EditorNavigationBakeCommandsInternal::tryGetNavMeshCount, Simulation );
 } // namespace sw::editor

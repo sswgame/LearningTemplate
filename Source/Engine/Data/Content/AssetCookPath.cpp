@@ -15,7 +15,7 @@ namespace sw
 {
     namespace
     {
-        struct AssetFormatInternal
+        struct AssetCookPathInternal
         {
             /** @brief 맞은 접미사가 @p role 이면 true 입니다. */
             static bool hasRole( const AssetSuffixMatch& match, AssetSuffixRole role ) { return match.isMatched() && match._pSuffix->_role == role; }
@@ -35,21 +35,21 @@ namespace sw
 
     bool AssetCookPath::isCookableSource( string_view path )
     {
-        return AssetFormatInternal::hasRole( AssetTypeRegistry::findSuffix( path ), AssetSuffixRole::CookSource );
+        return AssetCookPathInternal::hasRole( AssetTypeRegistry::findSuffix( path ), AssetSuffixRole::CookSource );
     }
 
     bool AssetCookPath::isCookedOutput( string_view path )
     {
-        return AssetFormatInternal::hasRole( AssetTypeRegistry::findSuffix( path ), AssetSuffixRole::Cooked );
+        return AssetCookPathInternal::hasRole( AssetTypeRegistry::findSuffix( path ), AssetSuffixRole::Cooked );
     }
 
-    bool AssetCookPath::isCookableSource( string_view path, const AssetTypeDef& type )
+    bool AssetCookPath::isCookableSource( string_view path, const AssetTypeDesc& type )
     {
         const AssetSuffixMatch match = AssetTypeRegistry::findSuffix( path );
-        return AssetFormatInternal::hasRole( match, AssetSuffixRole::CookSource ) && match._pType->_name == type._name;
+        return AssetCookPathInternal::hasRole( match, AssetSuffixRole::CookSource ) && match._pType->_name == type._name;
     }
 
-    void AssetCookPath::appendSourceSuffixes( const AssetTypeDef& type, vector<string_view>& outListSuffix )
+    void AssetCookPath::appendSourceSuffixes( const AssetTypeDesc& type, vector<string_view>& outListSuffix )
     {
         for ( uint32 index = 0; index < type._suffixCount; ++index )
         {
@@ -98,7 +98,7 @@ namespace sw
         return true;
     }
 
-    string AssetCookPath::toSourcePath( string_view path, const AssetTypeDef& type )
+    string AssetCookPath::toSourcePath( string_view path, const AssetTypeDesc& type )
     {
         if ( path.empty() || isCookableSource( path, type ) )
             return string( path );

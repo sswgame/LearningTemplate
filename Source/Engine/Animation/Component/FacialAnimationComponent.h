@@ -37,7 +37,7 @@ namespace sw
     class Mesh;
     class SkeletalAnimatorComponent;
     class Skeleton;
-    struct VoiceDecodeJob;
+    struct SpeechDecodeJob;
 
     /**
      * @class FacialAnimationComponent
@@ -158,7 +158,7 @@ namespace sw
         /** @brief 프레임 끝(게임 스레드) — 주름 가중치를 유닛의 머티리얼 인스턴스에 넣습니다. */
         void pushWrinkles( SkeletalMeshComponent& skeletalMesh );
         /** @brief 지금 입력이 @p pSource 이면 뗍니다(입력 구독이 풀릴 때 — 교체된 옛 구독이면 할 일이 없다). */
-        void detachLiveSource( const LiveLinkFaceSource* pSource );
+        void unregisterLiveSource( const LiveLinkFaceSource* pSource );
 
     private:
         PROPERTY( Category = "Facial", DisplayName = "Facial Rig", Tooltip = "Facial rig (.facial.xml): expressions, visemes, blink, gaze" )
@@ -167,7 +167,7 @@ namespace sw
         SharedAssetRef<FacialRig>       _pRig;     ///< 쥔 얼굴 리그(경로로 받았으면 공유 캐시의 한 벌). 없으면 nullptr
         SharedAssetRef<LipSyncSettings> _pLipSync; ///< 쥔 립싱크 표(공유 캐시의 한 벌). 받지 못했으면 nullptr — 진폭 립싱크를 하지 않는다
         PROPERTY( Transient )
-        shared_ptr<VoiceDecodeJob> _pVoiceDecode; ///< 푸는 중인 음성. 없으면 nullptr
+        shared_ptr<SpeechDecodeJob> _pVoiceDecode; ///< 푸는 중인 음성. 없으면 nullptr
         PROPERTY( Transient )
         VisemeTrack _speechTrack;
         PROPERTY( Transient )
@@ -181,7 +181,7 @@ namespace sw
         PROPERTY( Transient )
         uint32                                      _liveInputGeneration;     ///< `_listLiveInput` 을 지을 때의 `LiveLinkFaceSource::getGeneration`
         const LiveLinkFaceSource*                   _pLiveSource;             ///< 실시간 얼굴 입력(빌림, `registerLiveSource`)
-        SubscriptionList<const LiveLinkFaceSource*> _liveSourceSubscriptions; ///< `_pLiveSource` 의 등록 구독을 내준다(풀리면 `detachLiveSource`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
+        SubscriptionList<const LiveLinkFaceSource*> _liveSourceSubscriptions; ///< `_pLiveSource` 의 등록 구독을 내준다(풀리면 `unregisterLiveSource`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
         PROPERTY( Transient )
         vector<vector<optional<uint32>>> _listExpressionTarget; ///< 표정마다 타깃 → 메시 타깃 번호(메시에 없으면 없음)
         PROPERTY( Transient )

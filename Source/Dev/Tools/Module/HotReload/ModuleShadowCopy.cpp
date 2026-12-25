@@ -15,7 +15,7 @@
 #include "Dev/Tools/Module/HotReload/ModuleLibraryPatch.h"
 
 #include "Engine/Base/Module/EngineABIDigest.h"
-#include "Engine/Base/PathRemoval.h"
+#include "Engine/Base/PathRemovalKind.h"
 
 namespace sw
 {
@@ -230,7 +230,7 @@ namespace sw
         }
         // 아직 매핑된 그림자 사본은 지금 지울 수 없다. 남은 것은 종료의 ModuleShadowCopy::removeCopies, 그다음은 실행 뿌리째 주인 정리가 거둔다.
         vector<uint8> listRemoved;
-        (void)engine::removePaths( listFile, engine::PathRemoval::QuietFile, listRemoved );
+        (void)engine::removePaths( listFile, engine::PathRemovalKind::QuietFile, listRemoved );
 #if defined( SW_PLATFORM_WINDOWS )
         // Windows 복사본은 제 폴더(`<모듈>_<번호>/<세대 이름>.dll`)에 있다 — 비었으면 폴더도 지운다(아직 매핑된 것이 남으면 종료 정리 · 주인 정리가 거둔다).
         vector<AbsolutePath> listEmptyFolder;
@@ -244,7 +244,7 @@ namespace sw
             if ( bCopyFolderEmpty )
                 listEmptyFolder.push_back( parentFolderPath );
         }
-        (void)engine::removePaths( listEmptyFolder, engine::PathRemoval::Folder, listRemoved );
+        (void)engine::removePaths( listEmptyFolder, engine::PathRemovalKind::Folder, listRemoved );
 #endif
     }
 
@@ -308,7 +308,7 @@ namespace sw
             listFileEnd.push_back( listFile.size() );
         }
         vector<uint8> listRemoved;
-        (void)engine::removePaths( listFile, engine::PathRemoval::QuietFile, listRemoved );
+        (void)engine::removePaths( listFile, engine::PathRemovalKind::QuietFile, listRemoved );
 
         uint32 removedCount{ 0 };
         for ( size_t index = 0; index < topFileCount; ++index )
@@ -330,7 +330,7 @@ namespace sw
             fileBegin = listFileEnd[folderIndex];
         }
         vector<uint8> listFolderRemoved;
-        removedCount += engine::removePaths( listEmptiedFolder, engine::PathRemoval::Folder, listFolderRemoved );
+        removedCount += engine::removePaths( listEmptiedFolder, engine::PathRemovalKind::Folder, listFolderRemoved );
         return removedCount;
     }
 } // namespace sw

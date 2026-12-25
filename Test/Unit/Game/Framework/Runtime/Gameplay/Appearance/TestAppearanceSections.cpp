@@ -70,7 +70,7 @@ namespace
             for ( const AppearanceSectionDef& section : part._listSection )
             {
                 if ( section._name == hashed_string( pSection ) )
-                    return section._material.key();
+                    return section._material.getKey();
             }
             return hashed_string{};
         }

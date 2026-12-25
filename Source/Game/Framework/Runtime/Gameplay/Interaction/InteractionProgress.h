@@ -29,7 +29,7 @@ namespace sw
     struct TimingWindow;
 
     /** @brief 상호작용 하나의 규칙입니다. */
-    struct SW_GAME_API InteractionDesc
+    struct SW_GAME_API InteractionRules
     {
         vector<float32> _listParticipantScale{};                           ///< [n-1] 이 n 명일 때의 속도 배율이다. 비어 있으면 `1 + (n-1) × _extraParticipantScale` 를 쓰고, 목록보다 많으면 마지막 값을 쓴다
         StatBlock       _gradeBonus{};                                     ///< 스킬 체크 등급에 따라 더하는 진행량(0..1). 없는 등급은 `_skillCheckBonus` 를 쓴다
@@ -89,7 +89,7 @@ namespace sw
          * @return 걸리는 시간이 0.001 초보다 짧거나 참가자 상한이 1 보다 작으면 오류를 남기고 false 입니다(올려 받지 않는다). 그러면 상태는 그대로입니다.
          *         규칙에 목록 필드가 있어 리플렉션 범위로 선언하지 못한 두 수치만 손으로 본다.
          */
-        [[nodiscard]] bool initialize( const InteractionDesc& config, const TimingJudge* pJudge, uint32 seed );
+        [[nodiscard]] bool initialize( const InteractionRules& config, const TimingJudge* pJudge, uint32 seed );
         /** @brief 진행량, 참가자, 시계를 처음으로 되돌립니다. 시드도 처음 값으로 되돌립니다. */
         void reset();
 
@@ -106,15 +106,15 @@ namespace sw
         /** @brief 진행량을 바로 정합니다. 세이브와 디버그에 씁니다. */
         void setProgress( float32 progress );
 
-        float32                getProgress() const { return _progress; }
-        float32                getTime() const { return _time; }
-        bool                   isCompleted() const { return _bCompleted == SW_TRUE; }
-        bool                   hasParticipant( uint32 participantID ) const;
-        int32                  getParticipantCount() const { return static_cast<int32>( _listParticipant.size() ); }
-        bool                   hasPendingSkillCheck() const { return _bSkillCheckPending == SW_TRUE; }
-        float32                getSkillCheckTargetTime() const { return _skillCheckTarget; }
-        uint32                 getSkillCheckParticipant() const { return _skillCheckParticipant; }
-        const InteractionDesc& getConfig() const { return _config; }
+        float32                 getProgress() const { return _progress; }
+        float32                 getTime() const { return _time; }
+        bool                    isCompleted() const { return _bCompleted == SW_TRUE; }
+        bool                    hasParticipant( uint32 participantID ) const;
+        int32                   getParticipantCount() const { return static_cast<int32>( _listParticipant.size() ); }
+        bool                    hasPendingSkillCheck() const { return _bSkillCheckPending == SW_TRUE; }
+        float32                 getSkillCheckTargetTime() const { return _skillCheckTarget; }
+        uint32                  getSkillCheckParticipant() const { return _skillCheckParticipant; }
+        const InteractionRules& getConfig() const { return _config; }
         /** @brief 쌓인 이벤트를 @p outListEvent 뒤에 추가하고 비웁니다. */
         void pollEvents( vector<InteractionEvent>& outListEvent );
         /** @brief 쌓인 알림을 꺼내지 않고 버립니다. 상태를 읽은 뒤 처리기도 부른다. */
@@ -137,7 +137,7 @@ namespace sw
 
     private:
         PROPERTY( Transient )
-        InteractionDesc _config; ///< 규칙이다 — `initialize` 가 넣고 상태 바이트에는 싣지 않는다(읽기 검사가 이 값을 본다)
+        InteractionRules _config; ///< 규칙이다 — `initialize` 가 넣고 상태 바이트에는 싣지 않는다(읽기 검사가 이 값을 본다)
         PROPERTY( RuntimeState )
         vector<uint32> _listParticipant{}; ///< 붙은 순서
         PROPERTY( Transient )

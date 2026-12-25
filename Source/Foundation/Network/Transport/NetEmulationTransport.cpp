@@ -18,7 +18,7 @@ namespace sw
 {
     namespace
     {
-        struct NetEmulationInternal
+        struct NetEmulationTransportInternal
         {
             static constexpr float32 kPercent     = 0.01f;
             static constexpr uint8   kCorruptMask = 0x5A; ///< 깨짐 — 고른 바이트에 XOR 한다
@@ -110,17 +110,17 @@ namespace sw
         };
 
         /** @brief 덮어쓰기 글의 칸 표입니다. `makeOverrideText` 가 이 차례로 쓴다. */
-        constexpr NetEmulationInternal::ConditionField kArrConditionField[] = {
-            {         "latency", &NetEmulationInternal::readDurationField<&NetEmulationConditions::_latency>, &NetEmulationInternal::writeDurationField<&NetEmulationConditions::_latency>},
-            {          "jitter",  &NetEmulationInternal::readDurationField<&NetEmulationConditions::_jitter>,  &NetEmulationInternal::writeDurationField<&NetEmulationConditions::_jitter>},
-            {     "lossPercent",      &NetEmulationInternal::readPercent<&NetEmulationConditions::_lossRate>,      &NetEmulationInternal::writePercent<&NetEmulationConditions::_lossRate>},
-            {"duplicatePercent", &NetEmulationInternal::readPercent<&NetEmulationConditions::_duplicateRate>, &NetEmulationInternal::writePercent<&NetEmulationConditions::_duplicateRate>},
-            {  "reorderPercent",   &NetEmulationInternal::readPercent<&NetEmulationConditions::_reorderRate>,   &NetEmulationInternal::writePercent<&NetEmulationConditions::_reorderRate>},
-            {   "bandwidthKBps",                               &NetEmulationInternal::readKilobytesPerSecond,                               &NetEmulationInternal::writeKilobytesPerSecond},
+        constexpr NetEmulationTransportInternal::ConditionField kArrConditionField[] = {
+            {         "latency", &NetEmulationTransportInternal::readDurationField<&NetEmulationConditions::_latency>, &NetEmulationTransportInternal::writeDurationField<&NetEmulationConditions::_latency>},
+            {          "jitter",  &NetEmulationTransportInternal::readDurationField<&NetEmulationConditions::_jitter>,  &NetEmulationTransportInternal::writeDurationField<&NetEmulationConditions::_jitter>},
+            {     "lossPercent",      &NetEmulationTransportInternal::readPercent<&NetEmulationConditions::_lossRate>,      &NetEmulationTransportInternal::writePercent<&NetEmulationConditions::_lossRate>},
+            {"duplicatePercent", &NetEmulationTransportInternal::readPercent<&NetEmulationConditions::_duplicateRate>, &NetEmulationTransportInternal::writePercent<&NetEmulationConditions::_duplicateRate>},
+            {  "reorderPercent",   &NetEmulationTransportInternal::readPercent<&NetEmulationConditions::_reorderRate>,   &NetEmulationTransportInternal::writePercent<&NetEmulationConditions::_reorderRate>},
+            {   "bandwidthKBps",                               &NetEmulationTransportInternal::readKilobytesPerSecond,                               &NetEmulationTransportInternal::writeKilobytesPerSecond},
         };
 
         /** @brief 보고 줄의 칸 표입니다. `makeLine` 이 이 차례로 쓴다. */
-        constexpr NetEmulationInternal::ReportField kArrReportField[] = {
+        constexpr NetEmulationTransportInternal::ReportField kArrReportField[] = {
             {"connections",     &DebugReplyLine::appendNumberField<&NetEmulationReport::_connectionCount>,     &DebugReplyLine::parseNumberField<&NetEmulationReport::_connectionCount>},
             {       "sent",     &DebugReplyLine::appendNumberField<&NetEmulationReport::_sentPacketCount>,     &DebugReplyLine::parseNumberField<&NetEmulationReport::_sentPacketCount>},
             {    "dropped",  &DebugReplyLine::appendNumberField<&NetEmulationReport::_droppedPacketCount>,  &DebugReplyLine::parseNumberField<&NetEmulationReport::_droppedPacketCount>},
@@ -129,7 +129,7 @@ namespace sw
             {      "rttMs",     &DebugReplyLine::appendNumberField<&NetEmulationReport::_rttMilliseconds>,     &DebugReplyLine::parseNumberField<&NetEmulationReport::_rttMilliseconds>},
         };
 
-        const NetEmulationInternal::ConditionField* NetEmulationInternal::findConditionField( string_view key )
+        const NetEmulationTransportInternal::ConditionField* NetEmulationTransportInternal::findConditionField( string_view key )
         {
             return VectorUtil::findBy<&ConditionField::_key>( kArrConditionField, key );
         }
@@ -143,7 +143,7 @@ namespace sw
 
     expected<NetEmulationConditions> NetEmulationConditions::parseOverrides( string_view text, const NetEmulationConditions& base )
     {
-        using Internal                = NetEmulationInternal;
+        using Internal                = NetEmulationTransportInternal;
         NetEmulationConditions parsed = base;
         optional<Error>        failure;
         StringUtil::forEachToken( text, " \t", [&parsed, &failure]( string_view token ) -> bool
@@ -185,9 +185,9 @@ namespace sw
     string NetEmulationConditions::makeOverrideText() const
     {
         string text;
-        for ( const NetEmulationInternal::ConditionField& field : kArrConditionField )
+        for ( const NetEmulationTransportInternal::ConditionField& field : kArrConditionField )
         {
-            NetEmulationInternal::appendValue( text, field._key, field._pRead( *this ) );
+            NetEmulationTransportInternal::appendValue( text, field._key, field._pRead( *this ) );
         }
         return text;
     }
@@ -345,7 +345,7 @@ namespace sw
             {
                 // 한 바이트를 뒤집는다 — 받는 쪽 체크섬이 걸러야 한다. 깨짐 난수는 켰을 때만 뽑아 다른 조건의 수열을 바꾸지 않는다.
                 const int32 index = MathUtil::min( size - 1, static_cast<int32>( _random.nextFloat() * static_cast<float32>( size ) ) );
-                pending._buffer.data()[index] ^= NetEmulationInternal::kCorruptMask;
+                pending._buffer.data()[index] ^= NetEmulationTransportInternal::kCorruptMask;
                 ++_stats._corruptedCount;
             }
             pending._address     = to;
@@ -370,7 +370,7 @@ namespace sw
         // 때가 된 것 가운데 가장 이른 것(같으면 도착 순서)을 넘긴다. 힙의 맨 앞이 때가 아니면 때가 된 것이 없다.
         if ( _listIncoming.empty() || _listIncoming.front()._deliverTime > _time )
             return false;
-        std::pop_heap( _listIncoming.begin(), _listIncoming.end(), &NetEmulationInternal::isDeliveredLater<Delayed> );
+        std::pop_heap( _listIncoming.begin(), _listIncoming.end(), &NetEmulationTransportInternal::isDeliveredLater<Delayed> );
         Delayed& due = _listIncoming.back();
         outFrom      = due._address;
         outBuffer.swap( due._buffer );
@@ -388,7 +388,7 @@ namespace sw
             if ( bOutage || _random.nextFloat() < conditions._lossRate )
             {
                 ++( bOutage ? _stats._outageDroppedCount : _stats._incomingDroppedCount );
-                _receivedBytes.secureZero(); // 버린 데이터그램을 다음 받기까지 들고 있지 않는다
+                _receivedBytes.secureClear(); // 버린 데이터그램을 다음 받기까지 들고 있지 않는다
                 continue;
             }
             bool           bReordered = false; // 받는 쪽 뒤바꿈은 `_incomingDelayedCount` 로만 센다
@@ -398,7 +398,7 @@ namespace sw
             incoming._address         = from;
             incoming._deliverTime     = _time + MathUtil::max( Duration::zero(), delay );
             incoming._order           = _order++;
-            std::push_heap( _listIncoming.begin(), _listIncoming.end(), &NetEmulationInternal::isDeliveredLater<Delayed> );
+            std::push_heap( _listIncoming.begin(), _listIncoming.end(), &NetEmulationTransportInternal::isDeliveredLater<Delayed> );
             _stats._incomingDelayedCount += delay > Duration::zero() ? 1u : 0u;
         }
     }
@@ -487,11 +487,11 @@ namespace sw
         return _listLink.back();
     }
 
-    Duration NetEmulationTransport::drawDelayLocked( const NetEmulationConditions& conditions, bool& outReordered )
+    Duration NetEmulationTransport::drawDelayLocked( const NetEmulationConditions& conditions, bool& outbReordered )
     {
         Duration delay = conditions._latency + conditions._jitter.scaledBy( static_cast<float64>( _random.nextFloat() * 2.0f - 1.0f ) );
-        outReordered   = _random.nextFloat() < conditions._reorderRate;
-        if ( outReordered )
+        outbReordered  = _random.nextFloat() < conditions._reorderRate;
+        if ( outbReordered )
             delay += conditions._reorderDelay;
         return delay;
     }

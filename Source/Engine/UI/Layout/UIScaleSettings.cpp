@@ -23,7 +23,7 @@ namespace sw
 {
     namespace
     {
-        struct UIScaleInternal
+        struct UIScaleSettingsInternal
         {
             /** @brief 안전 영역 비율의 상한입니다(각 변 10 %이며, 언리얼 r.DebugSafeZone 과 같은 범위입니다). */
             static constexpr float32 kMaxSafeZoneRatio = 0.1f;
@@ -119,7 +119,7 @@ namespace sw
         if ( settings._bApplyContentScale )
             scale *= validContentScale;
 
-        const float32 ratio = MathUtil::clamp( safeZoneRatio, 0.0f, UIScaleInternal::kMaxSafeZoneRatio );
+        const float32 ratio = MathUtil::clamp( safeZoneRatio, 0.0f, UIScaleSettingsInternal::kMaxSafeZoneRatio );
         UIViewport    viewport{};
         viewport._physicalSize    = physicalSize;
         viewport._uiScale         = scale;
@@ -135,5 +135,5 @@ namespace sw
     }
 
     /** @brief UI 배율 설정 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
-    SW_ASSET_TYPE( UIScale, AssetTypeDef::makeDataFile( "uiscale", AssetPathRule{ {}, {}, "ui_scale.xml" }, AssetTypeLoader::of<UIScaleSettings>() ) );
+    SW_ASSET_TYPE( UIScale, AssetTypeDesc::makeDataFile( "uiscale", AssetPathRule{ {}, {}, "ui_scale.xml" }, AssetTypeLoader::of<UIScaleSettings>() ) );
 } // namespace sw

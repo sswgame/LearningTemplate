@@ -27,7 +27,7 @@ namespace
 SW_TEST_CASE( LatticeDeformTest, IdentityKeepsPointsInsideAndOutsideTheBox )
 {
     sw::vector<sw::float3> listPoint;
-    sw::LatticeDeform::buildIdentity( 3, 3, 3, listPoint );
+    sw::LatticeDeform::populateIdentity( 3, 3, 3, listPoint );
     const sw::AABB   box{ sw::float3{ -1.0f, 0.0f, -1.0f }, sw::float3{ 1.0f, 2.0f, 1.0f } };
     const sw::float3 arrPosition[] = {
         sw::float3{ 0.3f, 0.5f, -0.2f },
@@ -45,7 +45,7 @@ SW_TEST_CASE( LatticeDeformTest, IdentityKeepsPointsInsideAndOutsideTheBox )
 SW_TEST_CASE( LatticeDeformTest, MovedCornerDragsByTheTrilinearWeight )
 {
     sw::vector<sw::float3> listPoint;
-    sw::LatticeDeform::buildIdentity( 2, 2, 2, listPoint );
+    sw::LatticeDeform::populateIdentity( 2, 2, 2, listPoint );
     listPoint.back()._y += 1.0f; // 모서리 (1,1,1)
     const sw::AABB   box{ sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 2.0f, 2.0f, 2.0f } };
     const sw::float3 moved = sw::LatticeDeform::deformPoint( sw::float3{ 1.0f, 1.0f, 1.0f }, box, 2, 2, 2, listPoint );
@@ -55,21 +55,21 @@ SW_TEST_CASE( LatticeDeformTest, MovedCornerDragsByTheTrilinearWeight )
 SW_TEST_CASE( LatticeDeformTest, ProgramPutsEveryFieldAtTheShaderOffset )
 {
     sw::vector<sw::float3> listPoint;
-    sw::LatticeDeform::buildIdentity( 2, 3, 2, listPoint );
+    sw::LatticeDeform::populateIdentity( 2, 3, 2, listPoint );
     const sw::AABB         box{ sw::float3{ -1.0f, -2.0f, -3.0f }, sw::float3{ 1.0f, 2.0f, 3.0f } };
-    sw::vector<sw::float4> program;
-    sw::LatticeDeformComponent::buildProgram( box, 2, 3, 2, listPoint, program );
+    sw::vector<sw::float4> listProgram;
+    sw::LatticeDeformComponent::rebuildProgram( box, 2, 3, 2, listPoint, listProgram );
 
     const size_t paramBase = 1 + SW_MODIFIER_RECORD_FLOAT4;
     const size_t pointBase = paramBase + 6;
-    SW_REQUIRE_TRUE( program.size() == pointBase + listPoint.size() );
-    SW_EXPECT_NEAR( program[0]._x, 1.0f, kTolerance );
-    SW_EXPECT_NEAR( program[1]._x, static_cast<float32>( SW_MODIFIER_LATTICE ), kTolerance );
-    SW_EXPECT_NEAR( program[1]._y, static_cast<float32>( program.size() - paramBase ), kTolerance );
-    SW_EXPECT_NEAR( program[paramBase + 3]._y, 3.0f, kTolerance ); // 입력 블록의 해상도
-    SW_EXPECT_NEAR( program[paramBase + 4]._z, -3.0f, kTolerance );
-    SW_EXPECT_NEAR( program[paramBase + 5]._z, 3.0f, kTolerance );
-    SW_EXPECT_NEAR( program[pointBase + 1]._x, 1.0f, kTolerance ); // X 가 가장 빨리 돈다
+    SW_REQUIRE_TRUE( listProgram.size() == pointBase + listPoint.size() );
+    SW_EXPECT_NEAR( listProgram[0]._x, 1.0f, kTolerance );
+    SW_EXPECT_NEAR( listProgram[1]._x, static_cast<float32>( SW_MODIFIER_LATTICE ), kTolerance );
+    SW_EXPECT_NEAR( listProgram[1]._y, static_cast<float32>( listProgram.size() - paramBase ), kTolerance );
+    SW_EXPECT_NEAR( listProgram[paramBase + 3]._y, 3.0f, kTolerance ); // 입력 블록의 해상도
+    SW_EXPECT_NEAR( listProgram[paramBase + 4]._z, -3.0f, kTolerance );
+    SW_EXPECT_NEAR( listProgram[paramBase + 5]._z, 3.0f, kTolerance );
+    SW_EXPECT_NEAR( listProgram[pointBase + 1]._x, 1.0f, kTolerance ); // X 가 가장 빨리 돈다
 }
 
 SW_TEST_CASE( LatticeDeformTest, SpringReturnsToRestAndTheBaseStays )
@@ -86,7 +86,7 @@ SW_TEST_CASE( LatticeDeformTest, SpringReturnsToRestAndTheBaseStays )
     SW_EXPECT_TRUE( pLattice->computeMaxOffset() > 0.0f );
 
     sw::vector<sw::float3> listPoint;
-    pLattice->buildControlPoints( listPoint );
+    pLattice->rebuildControlPoints( listPoint );
     SW_EXPECT_NEAR( listPoint[0]._x, 0.0f, kTolerance ); // 맨 아래 층은 고정
 
     for ( uint32 frame = 0; frame < 600; ++frame )

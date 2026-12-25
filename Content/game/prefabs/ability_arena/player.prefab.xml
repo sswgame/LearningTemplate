@@ -95,7 +95,7 @@
 					</GameMacro>
 				</_listDefault>
 			</GameMacroComponent>
-			<ArenaDeathSquashComponent _localID="13332575997216625941" _componentName="ArenaDeathSquashComponent"
+			<ArenaSquashOnDeathComponent _localID="13332575997216625941" _componentName="ArenaSquashOnDeathComponent"
 			                           _bActive="true"
 			                           _minSquashRatio="0.05" />
 			<AreaIndicatorComponent _localID="6214890753312047581" _componentName="AreaIndicatorComponent"

@@ -93,8 +93,8 @@ namespace sw
 
         FUNCTION( Watch = "BossRaid.Preparing", Tooltip = "1 while the party is choosing its build" )
         optional<int32> findPreparing() const;
-        FUNCTION( Watch = "BossRaid.Stage", Tooltip = "BossRaidStage name of the raid" )
-        optional<BossRaidStage> findStage() const;
+        FUNCTION( Watch = "BossRaid.Stage", Tooltip = "BossRaidPhase name of the raid" )
+        optional<BossRaidPhase> findStage() const;
         FUNCTION( Watch = "BossRaid.Row", Tooltip = "Selected row of the preparation screen" )
         optional<int32> findRow() const;
         FUNCTION( Watch = "BossRaid.BossHealth", Tooltip = "Boss health ratio, 0 to 1" )
@@ -118,7 +118,7 @@ namespace sw
         FUNCTION( Watch = "BossRaid.ItemLevel", Tooltip = "Party item level that gates require" )
         optional<int32> findItemLevel() const;
         FUNCTION( Watch = "BossRaid.Entry", Tooltip = "Whether the selected gate can be entered this week" )
-        optional<BossRaidEntry> findEntry() const;
+        optional<BossRaidEntryResult> findEntry() const;
         FUNCTION( Watch = "BossRaid.Refusals", Tooltip = "Times a gate refused entry" )
         optional<int32> findRefusalCount() const;
 
@@ -139,7 +139,7 @@ namespace sw
         void saveProgress() const;
         void startRaid();
         /** @brief 걸음 뒤의 일(소리 · 결과 로그 · 끝내기)을 합니다. */
-        void settle( BossRaidStage before, int32 counterCount, int32 staggerCount );
+        void settle( BossRaidPhase before, int32 counterCount, int32 staggerCount );
 
     private:
         PROPERTY( Category = "Run", DisplayName = "Seed" )

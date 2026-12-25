@@ -113,7 +113,7 @@ namespace sw
         int32 getPingCount() const { return _client.getView()._pingCount; }
 
     protected:
-        void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
+        void onNetSessionBegin( const SceneNetContext& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
         void updateNetSession( GameObjectManager& manager ) override;
 
     private:

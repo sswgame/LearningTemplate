@@ -63,7 +63,7 @@ namespace sw
     struct SceneCellSplitter
     {
         /**
-         * @brief 스트리밍하는 씬의 씬 오브젝트를 격자로 셀에 나눕니다. 늘 올라 있는 씬 오브젝트는 `_listSceneObjectNode` 에 남고 나머지는 `_listStreamingCell` 로 갑니다.
+         * @brief 스트리밍하는 씬의 씬 오브젝트를 격자로 셀에 나눕니다. 늘 올라 있는 씬 오브젝트는 `_listGameObjectNode` 에 남고 나머지는 `_listStreamingCell` 로 갑니다.
          * @details 문서를 한 번 지어 씬 오브젝트마다 자리(계층 루트의 primary 씬 컴포넌트) · 늘 올라 있음 · 다른 씬 오브젝트로의 참조(부착 · 핸들)를 읽는다.
          *          셀을 넘는 참조(`StreamingCellGrid::findCrossCellReferences`)나 프리팹을 찾지 못한 씬 오브젝트가 있으면 씬 오브젝트마다 오류를 남기고 false 이며 문서는 그대로다.
          *          스트리밍하지 않는 문서면 아무것도 하지 않고 true 입니다.

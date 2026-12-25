@@ -126,16 +126,16 @@ namespace sw::editor
         EditorViewportPreview::applyMaterial( _material.get(), path );
     }
 
-    void MaterialViewModel::writeFloats( string& out, const float32* pValue, uint32 count )
+    void MaterialViewModel::writeFloats( string& outValue, const float32* pValue, uint32 count )
     {
         // float32 의 가장 짧은 왕복 표기로 써서 다시 읽으면 같은 값이다(`%g` 의 유효 6 자리는 끌 때마다 값을 깎는다).
-        out.clear();
+        outValue.clear();
         const uint32 writeCount = count < 4 ? count : 4;
         for ( uint32 index = 0; index < writeCount; ++index )
         {
             if ( index > 0 )
-                out += ',';
-            StringUtil::appendNumber( out, pValue[index] );
+                outValue += ',';
+            StringUtil::appendNumber( outValue, pValue[index] );
         }
     }
 
@@ -167,7 +167,7 @@ namespace sw::editor
         _bPreviewDrawn       = SW_TRUE;
     }
 
-    bool MaterialViewModel::findPreviewRedMinusBlue( float32& outValue ) const
+    bool MaterialViewModel::tryGetPreviewRedMinusBlue( float32& outValue ) const
     {
         if ( _bPreviewDrawn == false )
             return false;

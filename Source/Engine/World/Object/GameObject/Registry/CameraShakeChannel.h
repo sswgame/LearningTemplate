@@ -25,7 +25,7 @@ namespace sw
         float32  _falloffRadius{ 0.0f };
     };
 
-    using CameraShakeRequestCallback = Delegate<void( const CameraShakeRequest& )>;
+    using CameraShakeRequestDelegate = Delegate<void( const CameraShakeRequest& )>;
 
     /**
      * @brief 카메라 흔들림 요청을 듣는 쪽의 목록입니다. `add` 가 돌려주는 구독이 등록을 소유합니다.

@@ -4,10 +4,10 @@
 -->
 <ZoneProfile>
 	<_listModule>
-		<ZoneModuleDef _name="slip" _kind="PhysicsField">
+		<ZoneBehaviorDef _name="slip" _kind="PhysicsField">
 			<_listParam>
 				<ZoneParamDef _name="friction" _value="0.05" />
 			</_listParam>
-		</ZoneModuleDef>
+		</ZoneBehaviorDef>
 	</_listModule>
 </ZoneProfile>

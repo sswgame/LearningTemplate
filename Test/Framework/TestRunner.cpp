@@ -514,7 +514,7 @@ namespace sw::test
             TestRunnerInternal::Registry& registry = TestRunnerInternal::getRegistry();
             const ScopedDeferredLog       deferredLog; // 잠금보다 먼저 — 거절 로그는 놓은 뒤에 쓴다
             ScopedLock<mutex>             lock{ registry._mutex };
-            return registry._registration.addSubscribed( pRegistration, "Test case", pRegistration->_pName );
+            return registry._registration.subscribe( pRegistration, "Test case", pRegistration->_pName );
         }
     } // namespace
 

@@ -73,8 +73,8 @@ namespace sw
         , _pWoodHaptic{}
         , _pCrafter{}
         , _weapon{}
-        , _barkBoard{}
-        , _listenSense{}
+        , _barkState{}
+        , _listenMode{}
         , _gadget{}
         , _command{}
         , _listEnemy{}
@@ -102,12 +102,12 @@ namespace sw
             return false;
         if ( acquireRequired( _metalHaptic, _pMetalHaptic ) == false || acquireRequired( _woodHaptic, _pWoodHaptic ) == false )
             return false;
-        _pCrafter    = make_unique<Crafter>( *_pRecipes );
-        _weapon      = ReturningWeapon{};
-        _barkBoard   = BarkBoard{};
-        _listenSense = ListenSense{};
-        _gadget      = GadgetSlot{};
-        _command     = VelmoraHeroCommand{};
+        _pCrafter   = make_unique<Crafter>( *_pRecipes );
+        _weapon     = ReturningWeapon{};
+        _barkState  = BarkState{};
+        _listenMode = ListenMode{};
+        _gadget     = GadgetSlot{};
+        _command    = VelmoraHeroCommand{};
         _listEnemy.clear();
         _listHeardPosition.clear();
         _listNewlyAwake.clear();
@@ -149,9 +149,9 @@ namespace sw
         if ( bBound == false || _pCrafter == nullptr )
             return;
         const float2 player = pDirector->getPlayerPosition();
-        pDirector->setMoveSpeedScale( command._bListenHeld ? _listenRules._moveSpeedScale : 1.0f ); // 다음 걸음의 걷기가 쓴다
+        pDirector->setMoveSpeedScale( command._bListenHeld ? _listenModeRules._moveSpeedScale : 1.0f ); // 다음 걸음의 걷기가 쓴다
         _rage.update( frameTime );
-        _barkBoard.advance( frameTime );
+        _barkState.advance( frameTime );
         (void)_finisherShot.update( frameTime );
 
         _listEnemy.clear();
@@ -408,21 +408,21 @@ namespace sw
 
     void VelmoraHeroGameModeComponent::updateListen( GameSeconds frameTime, const float2& player, bool bHeld )
     {
-        vector<ListenSource> listSource;
+        vector<ListenModeSource> listSource;
         for ( const ActionCombatRoomEnemy& enemy : _listEnemy )
         {
             if ( enemy._bAlive == false )
                 continue;
             const float32 noiseRadius = enemy._bDormant ? _dormantNoiseRadius : _awakeNoiseRadius;
-            listSource.push_back( ListenSource{
+            listSource.push_back( ListenModeSource{
                 float3{ enemy._position._x, 0.0f, enemy._position._y },
                 noiseRadius, enemy._index
             } );
         }
         vector<uint32> listHeard;
-        _listenSense.update( _listenRules, frameTime, bHeld, float3{ player._x, 0.0f, player._y }, listSource, listHeard );
+        _listenMode.update( _listenModeRules, frameTime, bHeld, float3{ player._x, 0.0f, player._y }, listSource, listHeard );
         _listHeardPosition.clear();
-        for ( const ListenSource& source : listSource )
+        for ( const ListenModeSource& source : listSource )
         {
             for ( const uint32 id : listHeard )
             {
@@ -503,7 +503,7 @@ namespace sw
 
     void VelmoraHeroGameModeComponent::speak( const utf8* pEventName )
     {
-        const BarkLineDef* const pLine = _barkBoard.request( _listBarkLine, hashed_string{ pEventName } );
+        const BarkLineDef* const pLine = _barkState.request( _listBarkLine, hashed_string{ pEventName } );
         if ( pLine == nullptr )
             return;
         _lineID = pLine->_lineID;

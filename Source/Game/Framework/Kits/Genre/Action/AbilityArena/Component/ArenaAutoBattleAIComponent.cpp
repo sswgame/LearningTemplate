@@ -54,7 +54,7 @@ namespace sw
 
     private:
         /** @brief 살아 있는 적(자동 사냥이 켜져 있으면 그 범위 안)에서 공용 대상 고르기(`LockOnSelector::findBest`)로 하나를 골라 대상 칸에 적습니다. */
-        static void writeHuntTarget( Blackboard& blackboard, const ArenaGameModeComponent& gameMode, const AutoHuntComponent* pHunt, const ArenaUnitView* pSelfView, const float3& selfPosition );
+        static void writeHuntTarget( Blackboard& blackboard, const ArenaGameModeComponent& gameMode, const AutoHuntComponent* pHunt, const ArenaUnitSnapshot* pSelfView, const float3& selfPosition );
 
         PROPERTY( Category = "Auto Play", DisplayName = "Crowd Radius", Tooltip = "Enemies inside this distance count into NearbyEnemyCount", Min = 0.0, Units = m )
         float32 _crowdRadius{ 2.5f };
@@ -87,14 +87,14 @@ namespace sw
         GameObjectManager* const      pManager       = pawn.findMutableManager();
         float3                        selfPosition{};
         const bool                    bMissingBattleContext =
-            pAbilitySystem == nullptr || pGameMode == nullptr || pManager == nullptr || pGameMode->findUnitPosition( owner.getHandle(), selfPosition ) == false;
+            pAbilitySystem == nullptr || pGameMode == nullptr || pManager == nullptr || pGameMode->tryGetUnitPosition( owner.getHandle(), selfPosition ) == false;
         if ( bMissingBattleContext )
         {
             blackboard.clear();
             return;
         }
         blackboard.set( ArenaEnemyAIComponent::kSelfPositionKey, selfPosition );
-        const ArenaUnitView* const pSelfView = pGameMode->findUnitView( owner.getHandle() ); // 스냅샷끼리 견준다(절대 자리 — 블랙보드 자리는 로컬이다)
+        const ArenaUnitSnapshot* const pSelfView = pGameMode->findUnitView( owner.getHandle() ); // 스냅샷끼리 견준다(절대 자리 — 블랙보드 자리는 로컬이다)
 
         // 자동 사냥을 허용한 게임이면 범위 · 줍기 · 멈춤을 먼저 본다. 가방은 디렉터의 플레이어 상태 오브젝트다.
         AutoHuntComponent* pHunt     = nullptr;
@@ -121,7 +121,7 @@ namespace sw
         }
 
         int32 nearbyEnemyCount = 0;
-        for ( const ArenaUnitView& view : pGameMode->getUnitViews() )
+        for ( const ArenaUnitSnapshot& view : pGameMode->getUnitViews() )
         {
             const bool bNearby = pSelfView != nullptr && isArenaEnemyKind( view._kind ) && view._bAlive == SW_TRUE && float3::getDistance( view._position._value, pSelfView->_position._value ) < _crowdRadius;
             if ( bNearby )
@@ -131,15 +131,15 @@ namespace sw
         blackboard.set( kDashingKey, ArenaUnitComponent::isDashing( *pAbilitySystem ) );
     }
 
-    void ArenaAutoBattleAIComponent::writeHuntTarget( Blackboard& blackboard, const ArenaGameModeComponent& gameMode, const AutoHuntComponent* pHunt, const ArenaUnitView* pSelfView,
+    void ArenaAutoBattleAIComponent::writeHuntTarget( Blackboard& blackboard, const ArenaGameModeComponent& gameMode, const AutoHuntComponent* pHunt, const ArenaUnitSnapshot* pSelfView,
                                                       const float3& selfPosition )
     {
         vector<LockOnCandidate> listCandidate;
-        for ( const ArenaUnitView& view : gameMode.getUnitViews() )
+        for ( const ArenaUnitSnapshot& view : gameMode.getUnitViews() )
         {
             float3     position{};
             const bool bHostile = pSelfView != nullptr && view._bAlive == SW_TRUE && isHostileTeam( pSelfView->_team, view._team );
-            if ( bHostile == false || gameMode.findUnitPosition( view._object, position ) == false )
+            if ( bHostile == false || gameMode.tryGetUnitPosition( view._object, position ) == false )
                 continue;
             if ( pHunt == nullptr || pHunt->isInLeash( position ) )
                 listCandidate.push_back( LockOnCandidate{ position, view._unitID, 0.0f, SW_TRUE } );

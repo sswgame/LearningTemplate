@@ -49,7 +49,7 @@ namespace sw::editor
              * @brief 자기 유닛 대상의 부모 공간(데이터 오프셋을 곱하기 전, 소켓 로컬 × 본 × 유닛)의 월드 행렬입니다. 바깥 대상이면 false 입니다.
              * @details 대상 월드 = 데이터 오프셋 × 소켓 로컬 × 본 모델 × 유닛 월드(행 벡터). 인스턴스는 앞의 둘을 합친 값만 가지므로 데이터 오프셋의 역을 앞에 곱해 되짚는다.
              */
-            static bool computeTargetParentWorld( const PoseModifierComponent& modifier, const SkeletalMeshComponent& unit, uint32 targetIndex, float4x4& outParentWorld )
+            static bool tryComputeTargetParentWorld( const PoseModifierComponent& modifier, const SkeletalMeshComponent& unit, uint32 targetIndex, float4x4& outParentWorld )
             {
                 const RigInstance& instance = modifier.getRigInstance();
                 optional<uint32>   bone;
@@ -65,13 +65,13 @@ namespace sw::editor
             }
 
             /** @brief 창이 고른 자기 유닛 대상을 풉니다. 대상이 없거나 부모 공간을 풀 수 없으면 false 입니다. */
-            static bool resolveTarget( const RigTargetGizmoViewModel& edit, Target& outTarget )
+            static bool tryResolveTarget( const RigTargetGizmoViewModel& edit, Target& outTarget )
             {
                 PoseModifierComponent* pModifier = edit._targetIndex.has_value() ? RigTargetGizmoViewModel::findModifier( edit._objectID ) : nullptr;
                 GameObject*            pObject   = pModifier != nullptr ? &pModifier->getOwner() : nullptr;
                 SkeletalMeshComponent* pUnit     = pObject != nullptr ? pObject->getComponent<SkeletalMeshComponent>() : nullptr;
                 const bool             bReady    = pUnit != nullptr && pModifier->getRigInstance().isInitialized() && *edit._targetIndex < pModifier->getRigInstance().getTargetCount();
-                if ( bReady == false || computeTargetParentWorld( *pModifier, *pUnit, *edit._targetIndex, outTarget._parentWorld ) == false )
+                if ( bReady == false || tryComputeTargetParentWorld( *pModifier, *pUnit, *edit._targetIndex, outTarget._parentWorld ) == false )
                     return false;
                 outTarget._pModifier = pModifier;
                 outTarget._pDef      = &pModifier->getRigInstance().getTargetDef( *edit._targetIndex );
@@ -86,7 +86,7 @@ namespace sw::editor
         outState                      = RigTargetGizmoViewState{};
         RigTargetGizmoViewModel& edit = *this;
         Internal::Target         target{};
-        if ( pActiveCamera == nullptr || Internal::resolveTarget( edit, target ) == false )
+        if ( pActiveCamera == nullptr || Internal::tryResolveTarget( edit, target ) == false )
         {
             mouseCapture.release( this );
             return;
@@ -116,7 +116,7 @@ namespace sw::editor
         for ( const EditorGizmoCommand& command : listCommand )
         {
             Internal::Target target{};
-            if ( Internal::resolveTarget( edit, target ) == false )
+            if ( Internal::tryResolveTarget( edit, target ) == false )
             {
                 edit._bDragging = SW_FALSE; // 대상이 사라졌다 — 저장할 곳이 없다
                 return;

@@ -19,7 +19,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/SteamReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -40,9 +40,9 @@ using namespace sw;
 namespace
 {
     /** @brief 테스트의 경제 운영 값입니다(키트 설정 `_policy` — 코드 기본값이 없다). */
-    EconomyPolicy makeEconomyPolicy()
+    EconomySettings makeEconomyPolicy()
     {
-        EconomyPolicy policy;
+        EconomySettings policy;
         policy._withdrawalSpan       = Duration::fromMilliseconds( 604800000 );
         policy._refundCursorRetry    = Duration::fromMilliseconds( 30000 );
         policy._deliveryScanInterval = Duration::fromMilliseconds( 300000 );
@@ -255,7 +255,7 @@ namespace
         {
             return ServiceStoreTestAccess::listRecords( _rig._database, table, query, outListRecord );
         }
-        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override
+        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override
         {
             if ( _bCutDone == SW_FALSE )
             {
@@ -389,7 +389,7 @@ namespace
         EconomyReplySink         _sink;
         EconomyServiceResult     _lastServiceResult; ///< 마지막 `call` 의 결과이다
 
-        explicit EconomyServiceFixture( bool bAcceptSandbox = false, int32 redeemLimit = makeEconomyPolicy()._receiptRedeemLimit, const EconomyStashPolicy& stash = EconomyStashPolicy{} )
+        explicit EconomyServiceFixture( bool bAcceptSandbox = false, int32 redeemLimit = makeEconomyPolicy()._receiptRedeemLimit, const EconomyStashSettings& stash = EconomyStashSettings{} )
             : _data{}
             , _store{ &_data._database }
             , _scheduler{}
@@ -404,7 +404,7 @@ namespace
             SW_EXPECT_TRUE( _registry.registerValidator( &_validator ) );
             _scheduler.initialize( _store, 1 );
             EconomyServiceDesc settings;
-            static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+            static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
             settings._pScheduler                    = &_scheduler;
             settings._pCurrencyCatalog              = &_data._currencies;
             settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &_data._offers );
@@ -482,7 +482,7 @@ namespace
             SW_EXPECT_TRUE( _registry.registerValidator( &_validator ) );
             _scheduler.initialize( store, 1 );
             EconomyServiceDesc settings;
-            static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+            static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
             settings._pScheduler                    = &_scheduler;
             settings._pCurrencyCatalog              = &data._currencies;
             settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
@@ -644,12 +644,12 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemStaysSpentAfterTheJournalIsSwept )
 
     // 401 일 뒤 운영과 같은 분개 쓸기 규칙 — 분개(감사 내역)는 지워지고 공급 합은 이월로 남는다
     constexpr Duration    kRetention = Duration::fromSeconds( 401 * constant::time::kSecondsPerDay );
-    ServiceTTLRule        rule       = Ledger::makeJournalTTLRule( kRetention );
+    ServiceTTLRule        rule       = LedgerStore::makeJournalTTLRule( kRetention );
     ServiceTTLSweepReport sweepReport;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow + kRetention, 1000, 1000, sweepReport ) == ServiceStoreResult::Ok );
     SW_REQUIRE_TRUE( sweepReport._deletedCount > 0 );
     vector<ServiceRecord> listJournal;
-    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, Ledger::getJournalTable(), { "", "", 1000 }, listJournal ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, LedgerStore::getJournalTable(), { "", "", 1000 }, listJournal ) == ServiceStoreResult::Ok );
     SW_REQUIRE_TRUE( listJournal.empty() );
 
     SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::AlreadyRedeemed );
@@ -672,13 +672,13 @@ SW_TEST_CASE( EconomyReceiptsTest, AccountDeletionKeepsAuditBalancedAndReceiptAn
     SW_REQUIRE_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
 
     ServiceTransaction deletion;
-    Ledger::stageAccountDeletion( kBuyer, ( kNow + Duration::fromMilliseconds( 1 ) ).count(), deletion );
+    LedgerStore::stageAccountDeletion( kBuyer, ( kNow + Duration::fromMilliseconds( 1 ) ).count(), deletion );
     SW_REQUIRE_TRUE( rig._database.commit( deletion ) == ServiceStoreResult::Ok );
     int32 burnedCount = 0;
-    SW_REQUIRE_TRUE( Ledger::burnDeletedAccounts( rig._database, ( kNow + Duration::fromMilliseconds( 2 ) ).count(), 8, burnedCount ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::burnDeletedAccounts( rig._database, ( kNow + Duration::fromMilliseconds( 2 ) ).count(), 8, burnedCount ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, burnedCount );
     vector<LedgerBalance> listBalance;
-    SW_REQUIRE_TRUE( Ledger::listBalances( rig._database, LedgerHolder::makeAccount( kBuyer ), listBalance ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( rig._database, LedgerHolder::makeAccount( kBuyer ), listBalance ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listBalance.empty() );
     LedgerAuditReport audit;
     SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( rig._database, audit ) == ServiceStoreResult::Ok );
@@ -708,7 +708,7 @@ SW_TEST_CASE( EconomyReceiptsTest, AccountDeletionKeepsAuditBalancedAndReceiptAn
     SW_EXPECT_TRUE( rig.refund( "tx1", &listChange ) == EconomyResult::Ok );
     SW_EXPECT_TRUE( listChange.empty() );
     listBalance.clear();
-    SW_REQUIRE_TRUE( Ledger::listBalances( rig._database, LedgerHolder::makeAccount( kBuyer ), listBalance ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( rig._database, LedgerHolder::makeAccount( kBuyer ), listBalance ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listBalance.empty() );
     SW_EXPECT_TRUE( rig.refund() == EconomyResult::AlreadyRefunded );
     SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( rig._database, audit ) == ServiceStoreResult::Ok );
@@ -783,7 +783,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRefusesLinkedBindingWithoutThePort )
     ServiceScheduler scheduler;
     scheduler.initialize( store, 1 );
     EconomyServiceDesc settings;
-    static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+    static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
     settings._pScheduler                    = &scheduler;
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
@@ -1162,7 +1162,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRedeemsThroughTheValidator )
 /** @brief [EconomyReceiptsTest] 서비스: 창고를 바꾸는 요청은 멱등 키가 있어야 하고, 같은 키의 재시도는 한 번만 옮긴다. 로그인 전 요청은 거절한다 */
 SW_TEST_CASE( EconomyReceiptsTest, ServiceMovesTheStashOnce )
 {
-    EconomyStashPolicy stash;
+    EconomyStashSettings stash;
     stash._baseSlotCount     = 1;
     stash._slotsPerExpansion = 1;
     stash._maxExpansionCount = 1;
@@ -1357,9 +1357,9 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliveryRecordRules )
     receipt._storeName     = "fake";
     receipt._transactionID = "tx1";
     ReceiptDeliveryTask task;
-    SW_EXPECT_FALSE( EconomyStoreLogic::makeDeliveryTask( receipt, task ) );
+    SW_EXPECT_FALSE( EconomyStoreLogic::tryMakeDeliveryTask( receipt, task ) );
     receipt._deliveryKey = "k";
-    SW_EXPECT_TRUE( EconomyStoreLogic::makeDeliveryTask( receipt, task ) );
+    SW_EXPECT_TRUE( EconomyStoreLogic::tryMakeDeliveryTask( receipt, task ) );
     SW_EXPECT_FALSE( task._recordKey.empty() );
 
     ServiceTransaction broken;
@@ -1412,7 +1412,7 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorSurvivesARestart )
     const auto         makeSettings = [&data]( ReceiptValidatorRegistry& registry, ServiceScheduler& scheduler )
     {
         EconomyServiceDesc settings;
-        static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+        static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
         settings._pScheduler                    = &scheduler;
         settings._pCurrencyCatalog              = &data._currencies;
         settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
@@ -1470,7 +1470,7 @@ SW_TEST_CASE( EconomyReceiptsTest, UnreadableRefundCursorHoldsThePolling )
     ServiceScheduler scheduler;
     scheduler.initialize( store, 1 );
     EconomyServiceDesc settings;
-    static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+    static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
     settings._pScheduler                    = &scheduler;
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
@@ -1530,7 +1530,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceNeedsDependencies )
     MemoryServiceStore store{ &data._database };
     SW_EXPECT_FALSE( service.initialize( store, EconomyServiceDesc{} ) );
     EconomyServiceDesc settings;
-    static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+    static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
     SW_EXPECT_FALSE( service.initialize( store, settings ) ); // 회수 정책은 코드 기본값이 없다 — 설정 `_refundRecovery` 가 고른다
@@ -1543,7 +1543,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceNeedsScheduler )
     ReceiptFixture     data;
     MemoryServiceStore store{ &data._database };
     EconomyServiceDesc settings;
-    static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+    static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
     settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
@@ -1622,7 +1622,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ShutdownAnswersAValidationInFlight )
     ServiceScheduler scheduler;
     scheduler.initialize( store, 1 );
     EconomyServiceDesc settings;
-    static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+    static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
     settings._pScheduler                    = &scheduler;
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );

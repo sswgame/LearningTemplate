@@ -16,7 +16,7 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
-#include "Game/Framework/Runtime/Gameplay/Mark/MarkBoard.h"
+#include "Game/Framework/Runtime/Gameplay/Mark/PingBoard.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -41,13 +41,13 @@ namespace sw
     };
 
     /** @brief 팀이 함께 보는 표식 하나입니다. 대상 핸들은 이 월드의 것이고, 넷 메시지에는 네트 번호(`NetObjectTableSubsystem`)로 싣습니다. */
-    struct CoopMark
+    struct CoopPing
     {
         float3           _position{};
-        MarkKind         _kind{ MarkKind::Move };
+        PingKind         _kind{ PingKind::Move };
         GameObjectHandle _target{}; ///< 따라가는 대상(적 태그). 비면 자리에 선다
 
-        bool operator==( const CoopMark& other ) const
+        bool operator==( const CoopPing& other ) const
         {
             // 대상이 있으면 자리는 견주지 않는다: 움직이는 대상마다 다시 보내지 않는다(받는 쪽이 대상을 따라간다)
             const bool bSamePlace = _position._x == other._position._x && _position._y == other._position._y && _position._z == other._position._z;
@@ -114,30 +114,30 @@ namespace sw
         /**
          * @brief 연결 @p connectionID 의 표식을 서버가 판정해 자기 자리에 세웁니다(같은 자리 · 대상이면 거둔다). 새로 세웠으면 그 자리의 동료에게 명령합니다
          *        (`Move` · `Item` 은 그곳으로, 대상이 있는 `Enemy` 는 공격, `Help` 는 따라와).
-         * @details 권위 월드만, 자리가 있고 폰이 있고 자리가 `MarkRules::_aimDistance` 안이고 좌표가 유한해야 한다. 도배 제한 · 개수 상한은 `MarkBoard` 가 건다.
+         * @details 권위 월드만, 자리가 있고 폰이 있고 자리가 `MarkRules::_aimDistance` 안이고 좌표가 유한해야 한다. 도배 제한 · 개수 상한은 `PingBoard` 가 건다.
          *          @p target 이 있으면 `canTag` 여야 하고, 자리와 거리는 이 월드의 대상 자리로 잽니다(보낸 자리를 믿지 않는다).
          */
-        [[nodiscard]] bool placeMark( int32 connectionID, MarkKind kind, const float3& position, const GameObjectHandle& target = GameObjectHandle{} );
+        [[nodiscard]] bool placePing( int32 connectionID, PingKind kind, const float3& position, const GameObjectHandle& target = GameObjectHandle{} );
         /** @brief 클라이언트 월드의 표식 요청입니다. `PartyReplicationClient` 가 서버에 보냅니다. */
-        void submitMark( MarkKind kind, const float3& position, const GameObjectHandle& target = GameObjectHandle{} ) { _listOutgoingMark.push_back( CoopMark{ position, kind, target } ); }
+        void submitMark( PingKind kind, const float3& position, const GameObjectHandle& target = GameObjectHandle{} ) { _listOutgoingMark.push_back( CoopPing{ position, kind, target } ); }
         /** @brief 권위 월드의 이 기계 플레이어(리슨 서버 호스트 — 연결이 없어 자리가 없다)의 표식입니다. `MarkComponent` 가 자기 보드를 그대로 싣고, 앉은 연결에 팀 표식으로 갑니다. */
-        void setHostMarks( vector<CoopMark> listMark ) { _listHostMark = std::move( listMark ); }
+        void setHostMarks( vector<CoopPing> listMark ) { _listHostMark = std::move( listMark ); }
         /** @brief 호스트가 새로 세운 표식으로 자리 0 의 동료에게 명령합니다. 연결이 자리 0 에 앉아 있으면 그 편성은 그 연결의 것이라 아무것도 하지 않습니다. */
-        void commandHostParty( MarkKind kind, const float3& position, const GameObjectHandle& target );
-        void takeOutgoingMarks( vector<CoopMark>& outListMark );
+        void commandHostParty( PingKind kind, const float3& position, const GameObjectHandle& target );
+        void takeOutgoingMarks( vector<CoopPing>& outListMark );
         /** @brief 팀 표식 규칙입니다. 클라이언트가 서버의 거절을 미리 가릴 때 읽습니다. */
         const MarkRules& getMarkRules() const { return _markRules; }
         /** @brief 권위 월드에서 팀의 모든 표식입니다(자리 · 세운 차례, 끝에 호스트의 것). 대상이 사라진 표식은 뺍니다. */
-        [[nodiscard]] vector<CoopMark> gatherMarks() const;
+        [[nodiscard]] vector<CoopPing> collectMarks() const;
         /** @brief 이 월드의 `MarkComponent` 가 자기 보드 밖에서 그릴 팀 표식입니다(권위면 자리의 것 — 호스트 것은 자기 보드에 있다, 클라이언트면 받은 것). */
-        [[nodiscard]] vector<CoopMark> gatherVisibleMarks() const;
+        [[nodiscard]] vector<CoopPing> collectVisibleMarks() const;
         /** @brief 서버가 보낸 팀의 표식입니다(클라이언트 월드). */
-        const vector<CoopMark>& getReplicatedMarks() const { return _listReplicatedMark; }
-        void                    setReplicatedMarks( const vector<CoopMark>& listMark ) { _listReplicatedMark = listMark; }
+        const vector<CoopPing>& getReplicatedMarks() const { return _listReplicatedMark; }
+        void                    setReplicatedMarks( const vector<CoopPing>& listMark ) { _listReplicatedMark = listMark; }
         /** @brief 이 월드의 표식 수입니다(권위면 자리의 것, 클라이언트면 받은 것). */
         FUNCTION( Watch = "Coop.MarkCount", Tooltip = "Team marks known in this world" )
         int32 countMarks() const;
-        /** @brief 개발 명령 `coop.mark <object> <connection> <kind> <target>` — 그 연결이 @p targetName 의 자리에 @p kindName(`MarkKind`) 표식을 세웁니다. */
+        /** @brief 개발 명령 `coop.mark <object> <connection> <kind> <target>` — 그 연결이 @p targetName 의 자리에 @p kindName(`PingKind`) 표식을 세웁니다. */
         FUNCTION( DevCommand = "coop.mark", Tooltip = "Place a team mark for a connection at the named object" )
         bool markByName( int32 connectionID, const hashed_string& kindName, const hashed_string& targetName );
 
@@ -183,9 +183,9 @@ namespace sw
         int32 getHumanCount() const;
         /** @brief 개발 명령 `coop.join <object> <connection>` — 연결 번호로 자리에 앉힙니다. */
         FUNCTION( DevCommand = "coop.join", Tooltip = "Seat a connection in the co-op group" )
-        bool joinByNumber( int32 connectionID ) { return join( connectionID, 0 ).has_value(); }
+        bool joinByConnectionID( int32 connectionID ) { return join( connectionID, 0 ).has_value(); }
         FUNCTION( DevCommand = "coop.leave", Tooltip = "Free the seat of a connection" )
-        void leaveByNumber( int32 connectionID ) { leave( connectionID ); }
+        void leaveByConnectionID( int32 connectionID ) { leave( connectionID ); }
         /** @brief 개발 명령 `coop.use <object> <connection> <target>` — 그 연결의 폰이 @p targetName 의 상호작용을 끝냅니다. 한 프로세스 시나리오가 클라이언트 입력 없이 둘째 사람의 행동을 만든다. */
         FUNCTION( DevCommand = "coop.use", Tooltip = "Make the pawn of a connection finish the interaction of the named object" )
         bool useByConnection( int32 connectionID, const hashed_string& targetName );
@@ -193,13 +193,13 @@ namespace sw
     private:
         struct Seat
         {
-            MarkBoard _marks{};
+            PingBoard _marks{};
             int32     _connectionID{ kNoConnection };
             bool      _bClaimed{ false }; ///< 이 실행에서 누가 앉은 적이 있다
         };
 
         /** @brief 자리마다의 표식 가운데 대상이 살아 있는 것을 @p outListMark 뒤에 더합니다. */
-        void appendSeatMarks( vector<CoopMark>& outListMark ) const;
+        void appendSeatMarks( vector<CoopPing>& outListMark ) const;
         void ensureSeats();
         /** @brief 첫 굴림 앞에 씨앗을 한 번 넣습니다. 플레이 시작에 넣으면 되살린 난수 상태를 덮는다. */
         void ensureSeeded();
@@ -242,11 +242,11 @@ namespace sw
         vector<CoopSeatSave> _listSeatSave{}; ///< `_listSeatDef` 와 같은 차례
         // 보낼 요청과 서버에서 받은 표식은 연결에 딸려 있어 싣지 않는다.
         PROPERTY( Transient )
-        vector<CoopMark> _listOutgoingMark{};
+        vector<CoopPing> _listOutgoingMark{};
         PROPERTY( Transient )
-        vector<CoopMark> _listHostMark{};
+        vector<CoopPing> _listHostMark{};
         PROPERTY( Transient )
-        vector<CoopMark> _listReplicatedMark{};
+        vector<CoopPing> _listReplicatedMark{};
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )

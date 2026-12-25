@@ -1,6 +1,6 @@
 /**
  * @file AssetLoadProfilerSubsystem.h
- * @brief 에셋 로딩 프로파일러 — 로더가 잰 로드(`AssetLoadScope`)를 모아 종류별 표와 가장 느린 로드를 냅니다.
+ * @brief 에셋 로딩 프로파일러 — 로더가 잰 로드(`ScopedAssetLoad`)를 모아 종류별 표와 가장 느린 로드를 냅니다.
  * @details 엔진 창구 `IAssetLoadListener` 에 걸린다. DevTools 에 있어 배포 구성에는 없다(배포 엔진의 칸은 비어 로더가 시계를 읽지 않는다).
  */
 #pragma once
@@ -17,7 +17,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Data/Asset/AssetLoadScope.h"
+#include "Engine/Data/Asset/ScopedAssetLoad.h"
 
 namespace sw
 {
@@ -32,8 +32,8 @@ namespace sw
         uint32                            _asyncCount{ 0 };
         uint32                            _failedCount{ 0 };
 
-        /** @brief 단계 시간의 합입니다(기록 하나의 `AssetLoadRecord::computeTotalNanos` 와 같은 규칙 — 정렬 · 표가 쓴다). */
-        [[nodiscard]] uint64 computeTotalNanos() const
+        /** @brief 단계 시간의 합입니다(기록 하나의 `AssetLoadRecord::computeTotalNanoseconds` 와 같은 규칙 — 정렬 · 표가 쓴다). */
+        [[nodiscard]] uint64 computeTotalNanoseconds() const
         {
             uint64 total = 0;
             for ( const uint64 nanos : _arrPhaseNanos )
@@ -47,7 +47,7 @@ namespace sw
     /**
      * @class AssetLoadProfilerSubsystem
      * @brief 에셋 로드 기록부입니다. 엔진 서비스(`engine::findSubsystem<AssetLoadProfilerSubsystem>()`)로, 서비스 범위가 소유합니다(모듈 핫 리로드에 사라지지 않는다). 스레드 안전합니다.
-     * @details 로더가 `AssetLoadScope` 를 열면 단계마다 시간이 측정되고, 닫힐 때 엔진 창구를 거쳐 여기 넘어온다. 여기서:
+     * @details 로더가 `ScopedAssetLoad` 를 열면 단계마다 시간이 측정되고, 닫힐 때 엔진 창구를 거쳐 여기 넘어온다. 여기서:
      *          - 종류별 누적(수 · 바이트 · 단계별 시간 · 가장 긴 로드 · 비동기 수 · 실패 수)
      *          - 가장 느린 로드 `kSlowestCount` 개(경로 · 단계별 시간)
      *          - 엔진 프레임 프로파일러가 있으면 `Asset.<종류>.<단계>` 구간 · `Asset.Bytes` 카운터에도 더한다(`frame breakdown` 표에 로딩이 보인다).
@@ -76,7 +76,7 @@ namespace sw
          */
         void setSceneUpdateActive( bool bActive );
         /**
-         * @brief 부른 스레드에서 끝난 동기 로드(`ExecutionPlacement::CallingThread`) 하나를 받습니다. 게임 스레드의 씬 갱신 안이면 세고, 경로마다 처음 한 번
+         * @brief 부른 스레드에서 끝난 동기 로드(`TaskExecutionThread::CallingThread`) 하나를 받습니다. 게임 스레드의 씬 갱신 안이면 세고, 경로마다 처음 한 번
          *        `kSyncLoadLogNanoseconds` 이상 걸린 것을 로그(`AssetLoad.SyncInSceneUpdate`)로 알립니다.
          * @details 언리얼이 게임 스레드의 동기 로드(`FlushAsyncLoading`)를 로그로 알리는 자리다(기억). 정보 로그인 까닭은 씬의 첫 프레임(BeginPlay)이 늘 얼마쯤 동기로 읽기 때문이다.
          */

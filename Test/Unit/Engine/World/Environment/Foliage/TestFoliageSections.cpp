@@ -17,7 +17,7 @@ using namespace sw;
 
 namespace
 {
-    struct FoliageSectionTestInternal
+    struct FoliageSectionsTestInternal
     {
         /** @brief 사각형(정점 넷 · 삼각형 둘)마다 구간 하나인 메시입니다. @p listName 이 비면 구간 없는 메시입니다. */
         static shared_ptr<Mesh> makeMesh( const vector<string>& listName )
@@ -76,7 +76,7 @@ namespace
 
 SW_TEST_CASE( FoliageSectionTest, SectionlessMeshUsesTheLayerMaterial )
 {
-    using Internal              = FoliageSectionTestInternal;
+    using Internal              = FoliageSectionsTestInternal;
     const shared_ptr<Mesh> mesh = Internal::makeMesh( {} );
     SW_EXPECT_TRUE( FoliageComponent::validateMeshSections( Internal::makeFoliageMesh( {} ), *mesh ).has_value() );
     // 구간 없는 메시에 구간 머티리얼을 적으면 어느 쪽으로 그릴지 모호하다.
@@ -85,7 +85,7 @@ SW_TEST_CASE( FoliageSectionTest, SectionlessMeshUsesTheLayerMaterial )
 
 SW_TEST_CASE( FoliageSectionTest, EverySectionNeedsItsMaterialOnce )
 {
-    using Internal              = FoliageSectionTestInternal;
+    using Internal              = FoliageSectionsTestInternal;
     const shared_ptr<Mesh> tree = Internal::makeMesh( { "bark", "leaves" } );
     // 모두 적으면 순서는 상관없다.
     SW_EXPECT_TRUE( FoliageComponent::validateMeshSections(

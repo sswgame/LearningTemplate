@@ -27,7 +27,7 @@ namespace sw
         }
 
         /** @brief 이 자세의 로컬 점 @p local 을 바깥(부모 · 월드)으로 옮깁니다. */
-        [[nodiscard]] float3 apply( const float3& local ) const { return _position + float3::transform( local, _rotation ); }
+        [[nodiscard]] float3 transformPosition( const float3& local ) const { return _position + float3::transform( local, _rotation ); }
 
         /** @brief @p child 를 이 자세 기준으로 봅니다(스케일 없이). */
         [[nodiscard]] RigidTransform makeRelative( const RigidTransform& child ) const

@@ -35,7 +35,7 @@
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Control/AutoPlayPossession.h"
-#include "Game/Framework/Runtime/World/Environment/IHourOfDaySource.h"
+#include "Game/Framework/Runtime/World/Environment/ITimeOfDaySource.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -95,15 +95,15 @@ namespace sw
         /** @brief 지금 시각(0 ~ 24)입니다. 판 시계가 없으면 낮 12 시입니다. */
         float32 getHourOfDay() const { return _hourOfDay; }
         /** @brief 해(`DaylightComponent`)가 묻는 시각입니다. */
-        [[nodiscard]] bool readHourOfDay( float32& outHourOfDay ) const
+        [[nodiscard]] bool tryGetHourOfDay( float32& outHourOfDay ) const
         {
             outHourOfDay = _hourOfDay;
             return true;
         }
         FUNCTION( Watch = "Voxel.IsNight", Tooltip = "1 from 20:00 until 05:00 on the game clock" )
-        bool                 isNight() const { return VoxelLight::computeSkyLevel( _hourOfDay ) < VoxelLight::kMaxLevel; }
-        const VoxelWorld&    getWorld() const { return _world; }
-        const VoxelMobGroup& getMobs() const { return _mobs; }
+        bool                   isNight() const { return VoxelLight::computeSkyLevel( _hourOfDay ) < VoxelLight::kMaxLevel; }
+        const VoxelWorld&      getWorld() const { return _world; }
+        const VoxelMobManager& getMobs() const { return _mobs; }
         FUNCTION( Watch = "Voxel.MobCount", Tooltip = "Night mobs alive in the world" )
         int32 getMobCount() const { return _mobs.getCount(); }
         /** @brief 상주 범위의 가운데 청크(몸이 든 청크)입니다. */
@@ -201,7 +201,7 @@ namespace sw
         PROPERTY( Transient )
         shared_ptr<const SpawnTable> _pSpawnTable;
         PROPERTY( CustomState )
-        VoxelMobGroup _mobs;
+        VoxelMobManager _mobs;
         PROPERTY( Required, Category = "Cart", DisplayName = "Rail Block", Tooltip = "Block the rail cart rolls on" )
         CatalogKey<VoxelBlockDef> _railBlock{};
         PROPERTY( Required, Category = "Cart", DisplayName = "Cart Rules", Tooltip = "Speed rules of the rail cart; every value is required" )
@@ -213,8 +213,8 @@ namespace sw
         PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Seconds between status log lines", Min = 0.1, Units = s )
         Duration _statusLogInterval{ Duration::fromSeconds( 5 ) };
 
-        PROPERTY( Interface = IHourOfDaySource )
-        HourOfDayPort<VoxelGameModeComponent> _hourOfDayPort{ *this };
+        PROPERTY( Interface = ITimeOfDaySource )
+        TimeOfDayPort<VoxelGameModeComponent> _timeOfDayPort{ *this };
         PROPERTY( Transient )
         float32 _hourOfDay{ VoxelLight::kNoonHour }; ///< 걸음마다 판 시계에서 옮겨 적는다(다른 틱이 판 상태를 직접 읽지 않게)
 

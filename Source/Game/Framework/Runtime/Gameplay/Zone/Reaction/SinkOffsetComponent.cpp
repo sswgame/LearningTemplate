@@ -86,12 +86,12 @@ namespace sw
 
     namespace
     {
-        struct SinkOffsetInternal
+        struct SinkOffsetComponentInternal
         {
             /** @brief 자기 오브젝트의 메시를 핸들로 찾습니다. 내리는 메시는 늘 자기 것이라 매니저(남의 오브젝트 찾기, 틱에서는 읽기 전용)를 거치지 않는다. */
             static MeshComponent* findOwnMesh( const GameObject& self, TComponentHandle<MeshComponent> mesh )
             {
-                return castTo<MeshComponent>( self.findComponentByID( mesh.componentID() ) );
+                return castTo<MeshComponent>( self.findComponentByID( mesh.getObjectID() ) );
             }
         };
     } // namespace
@@ -143,7 +143,7 @@ namespace sw
             return; // 같은 깊이로 이미 내렸다(위에서 다시 골랐으면 `restoreVisuals` 가 0 으로 되돌려 여기 오지 않는다) — 틱마다 변환 쓰기 · 컨트롤러 조회를 하지 않는다
         for ( const SunkVisual& visual : _listVisual )
         {
-            if ( MeshComponent* pMesh = SinkOffsetInternal::findOwnMesh( owner, visual._mesh ) )
+            if ( MeshComponent* pMesh = SinkOffsetComponentInternal::findOwnMesh( owner, visual._mesh ) )
                 pMesh->setZeroOriginPosition( visual._restPosition - float3{ 0.0f, depth, 0.0f } );
         }
         // 판정 캡슐도 깊이를 따른다 — 단계로 내려 가라앉는 동안 프레임마다 캡슐을 다시 짓지 않는다.
@@ -157,7 +157,7 @@ namespace sw
         GameObject& owner = getOwner();
         for ( const SunkVisual& visual : _listVisual )
         {
-            MeshComponent* const pMesh = SinkOffsetInternal::findOwnMesh( owner, visual._mesh );
+            MeshComponent* const pMesh = SinkOffsetComponentInternal::findOwnMesh( owner, visual._mesh );
             if ( pMesh != nullptr )
                 pMesh->setZeroOriginPosition( visual._restPosition );
         }

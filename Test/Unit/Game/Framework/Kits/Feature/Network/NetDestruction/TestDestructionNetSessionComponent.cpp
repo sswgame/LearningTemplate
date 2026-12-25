@@ -10,7 +10,7 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetDestruction/DestructionNetSessionComponent.h"
@@ -99,11 +99,11 @@ SW_TEST_CASE( DestructionNetSessionComponentTest, ServerSessionUpdatesOncePerFra
     test::FakeNetPeers peers{ NetPeerRole::Server };
     NetMessageRouter   router;
     GameObjectManager  manager;
-    NetLinkValue       link;
+    SceneNetContext       link;
     link._pPeers  = &peers;
     link._pRouter = &router;
     link._role    = NetPeerRole::Server;
-    SW_REQUIRE_TRUE( manager.getSubsystem<SceneNetLinkSubsystem>().link( link, 0 ) );
+    SW_REQUIRE_TRUE( manager.getSubsystem<SceneNetContextSubsystem>().link( link, 0 ) );
     DestructionNetSessionComponent*     pComponent = manager.createGameObject( hashed_string( "DestructionNet" ) )->addComponent<DestructionNetSessionComponent>();
     DestructionTickReaderTestComponent* pReader    = manager.createGameObject( hashed_string( "Reader" ) )->addComponent<DestructionTickReaderTestComponent>();
     pReader->_pSession                             = pComponent;
@@ -141,11 +141,11 @@ SW_TEST_CASE( DestructionNetSessionComponentTest, DestroyedFractureObjectLeavesT
     test::FakeNetPeers peers{ NetPeerRole::Server };
     NetMessageRouter   router;
     GameObjectManager  manager;
-    NetLinkValue       link;
+    SceneNetContext       link;
     link._pPeers  = &peers;
     link._pRouter = &router;
     link._role    = NetPeerRole::Server;
-    SW_REQUIRE_TRUE( manager.getSubsystem<SceneNetLinkSubsystem>().link( link, 0 ) );
+    SW_REQUIRE_TRUE( manager.getSubsystem<SceneNetContextSubsystem>().link( link, 0 ) );
     GameObject* const pWall = manager.createGameObject( hashed_string( "Wall" ) );
     SW_REQUIRE_NOT_NULL( pWall->addComponent<FractureComponent>() );
     DestructionNetSessionComponent* pComponent = manager.createGameObject( hashed_string( "DestructionNet" ) )->addComponent<DestructionNetSessionComponent>();
@@ -260,7 +260,7 @@ SW_TEST_CASE( DestructionReplicationTest, ClientBuffersAreCapped )
     SW_EXPECT_EQUAL( uint32{ 12 }, client.getStats()._overflowCount );
 
     // 0 번을 잃은 채 1 번부터 오는 사건은 앞선 사건으로 쌓인다 — 상한을 넘는 사건에서 다 버리고 스냅숏을 기다린다.
-    const DestructionEventNetState eventState;
+    const DestructionEventPayload eventState;
     for ( uint32 index = 1; index <= DestructionReplicationClient::kMaxFutureEventCount + 1; ++index )
     {
         BitWriter event;
@@ -351,7 +351,7 @@ SW_TEST_CASE( DestructionReplicationTest, UnservableSnapshotRequestIsAnswered )
     FractureComponent*           pFracture = manager.createGameObject( hashed_string( "Wall" ) )->addComponent<FractureComponent>();
     DestructionReplicationClient client;
     client.registerObject( 42, *pFracture );
-    const DestructionEventNetState eventState;
+    const DestructionEventPayload eventState;
     const auto                     overflow = [&client, &eventState]()
     {
         // 0 번을 잃은 채 1 번부터 오는 사건이 상한을 넘으면 스냅숏을 묻는다.

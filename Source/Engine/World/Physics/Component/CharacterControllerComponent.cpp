@@ -68,7 +68,7 @@ namespace sw
 
     float3 CharacterControllerComponent::getRequestedStepVelocity() const
     {
-        _physicsStep.assumeHeld(); // 게임 스레드, 물리 스텝 밖 — 스텝 훅과 겹치지 않는다
+        _physicsStep.assertHeld(); // 게임 스레드, 물리 스텝 밖 — 스텝 훅과 겹치지 않는다
         return _queuedStepVelocity;
     }
 
@@ -169,9 +169,9 @@ namespace sw
         requestRebuild();
     }
 
-    void CharacterControllerComponent::foldStateHash( Hasher& inoutBuilder ) const
+    void CharacterControllerComponent::hashCombineState( Hasher& inoutBuilder ) const
     {
-        PhysicsComponent::foldStateHash( inoutBuilder );
+        PhysicsComponent::hashCombineState( inoutBuilder );
         inoutBuilder.add( getVelocity() );
         inoutBuilder.add( static_cast<uint8>( isGrounded() ? 1 : 0 ) );
     }
@@ -187,7 +187,7 @@ namespace sw
 
     void CharacterControllerComponent::onWorldOriginShifted( const float3& delta )
     {
-        ScenePhysicsSubsystem* const pPhysics     = getScenePhysics();
+        ScenePhysicsSubsystem* const pPhysics     = findScenePhysics();
         IPhysicsScene3D* const       pScene       = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
         const bool                   bNoCharacter = pScene == nullptr || _character.isValid() == false;
         if ( bNoCharacter || absorbWorldOriginShift( delta ) == false )
@@ -201,7 +201,7 @@ namespace sw
     {
         if ( &traveler != &getOwner() )
             return;
-        _physicsStep.assumeHeld(); // 게임 스레드, 틱 밖 — 스텝 훅과 겹치지 않는다(`setMotionState` 와 같다)
+        _physicsStep.assertHeld(); // 게임 스레드, 틱 밖 — 스텝 훅과 겹치지 않는다(`setMotionState` 와 같다)
 
         // 캡슐은 늘 곧게 선다 — 링크가 돌린 몸 회전에서 요만 남긴다.
         float3     position{};
@@ -210,9 +210,9 @@ namespace sw
         if ( decomposeWorldMatrix( position, rotation, scale ) )
             setLocalRotation( float3{ 0.0f, SceneLinkTransform::computeUprightYaw( rotation ), 0.0f } );
 
-        const float3 walkVelocity  = link.mapDirection( _walkVelocity );
-        const float3 fieldVelocity = link.mapDirection( _fieldVelocity );
-        const float3 total         = link.mapDirection( _walkVelocity + _fieldVelocity + _airVelocity + float3{ 0.0f, _verticalSpeed, 0.0f } );
+        const float3 walkVelocity  = link.transformDirection( _walkVelocity );
+        const float3 fieldVelocity = link.transformDirection( _fieldVelocity );
+        const float3 total         = link.transformDirection( _walkVelocity + _fieldVelocity + _airVelocity + float3{ 0.0f, _verticalSpeed, 0.0f } );
         _walkVelocity              = float3{ walkVelocity._x, 0.0f, walkVelocity._z };
         _fieldVelocity             = float3{ fieldVelocity._x, 0.0f, fieldVelocity._z };
         _airVelocity               = float3{ total._x, 0.0f, total._z } - _walkVelocity - _fieldVelocity;
@@ -222,19 +222,19 @@ namespace sw
             _bGrounded        = false;
             _state._bGrounded = false;
         }
-        const float3 rootMotion  = link.mapDirection( _frameRootMotionVelocity );
-        const float3 surface     = link.mapDirection( _frameSurfaceVelocity );
+        const float3 rootMotion  = link.transformDirection( _frameRootMotionVelocity );
+        const float3 surface     = link.transformDirection( _frameSurfaceVelocity );
         _frameRootMotionVelocity = float3{ rootMotion._x, 0.0f, rootMotion._z };
         _frameSurfaceVelocity    = float3{ surface._x, 0.0f, surface._z };
         _pendingGroundYaw        = 0.0f;
         _commandSlot.edit( [&link]( CharacterCommand3D& command )
         {
-            command._moveVelocity      = link.mapDirection( command._moveVelocity );
-            command._pendingRootMotion = link.mapDirection( command._pendingRootMotion );
-            command._pendingLaunch     = link.mapDirection( command._pendingLaunch );
+            command._moveVelocity      = link.transformDirection( command._moveVelocity );
+            command._pendingRootMotion = link.transformDirection( command._pendingRootMotion );
+            command._pendingLaunch     = link.transformDirection( command._pendingLaunch );
         } );
 
-        ScenePhysicsSubsystem* const pPhysics = getScenePhysics();
+        ScenePhysicsSubsystem* const pPhysics = findScenePhysics();
         IPhysicsScene3D* const       pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
         if ( pScene == nullptr || _character.isValid() == false )
             return;
@@ -260,7 +260,7 @@ namespace sw
         IPhysicsScene3D* pScene = physics.getScene3D();
         if ( pScene == nullptr )
             return;
-        _physicsStep.assumeHeld(); // 프레임 시작 훅은 스텝 훅과 겹치지 않는다(`onPrePhysicsStep` 과 같은 규칙)
+        _physicsStep.assertHeld(); // 프레임 시작 훅은 스텝 훅과 겹치지 않는다(`onPrePhysicsStep` 과 같은 규칙)
         // 이번 게임 프레임에 모인 필드를 이 물리 프레임의 것으로 옮긴다 — 스텝이 없는 프레임이 끼어도 한 프레임의 필드가 두 번 쌓이지 않는다.
         PhysicsFieldSample field{};
         float3             climbVelocity{};
@@ -383,7 +383,7 @@ namespace sw
         const float32          fixedDeltaTime = context.getFixedDeltaTime().count();
         const uint32           stepIndex      = context.getStepIndex();
         const uint32           stepCount      = context.getStepCount();
-        _physicsStep.assumeHeld(); // 물리 스텝은 이 컴포넌트마다 한 번에 한 스레드가 돈다
+        _physicsStep.assertHeld(); // 물리 스텝은 이 컴포넌트마다 한 번에 한 스레드가 돈다
         IPhysicsScene3D* pScene       = physics.findScene3D();
         const bool       bNoCharacter = pScene == nullptr || _character.isValid() == false;
         if ( bNoCharacter || _bManualSimulation == SW_TRUE )
@@ -435,7 +435,7 @@ namespace sw
 
     float3 CharacterControllerComponent::beginStep( const CharacterCommand3D& command, float32 moveScale, float32 gravityY, float32 fixedDeltaTime )
     {
-        _physicsStep.assumeHeld(); // 부르는 쪽(물리 스텝 · 게임 스레드의 손 걸음)은 서로 겹치지 않는다
+        _physicsStep.assertHeld(); // 부르는 쪽(물리 스텝 · 게임 스레드의 손 걸음)은 서로 겹치지 않는다
         if ( command._bPendingStop )
         {
             _verticalSpeed = 0.0f;
@@ -485,7 +485,7 @@ namespace sw
         else
         {
             const bool   bNoFieldUp   = field._gravityUp.getLengthSquared() <= MathUtil::kEpsilon;
-            const float3 worldUp      = bNoFieldUp ? float3{ 0.0f, 1.0f, 0.0f } : field._gravityUp.normalize();
+            const float3 worldUp      = bNoFieldUp ? float3{ 0.0f, 1.0f, 0.0f } : field._gravityUp.normalized();
             const float3 localGravity = toGravityLocal( worldUp * gravityStep );
             _verticalSpeed += localGravity._y;
             if ( _state._bGrounded == false )
@@ -532,7 +532,7 @@ namespace sw
         const bool bNoFieldUp = fieldUp.getLengthSquared() <= MathUtil::kEpsilon;
         if ( bNoFieldUp && _gravityFrame == quaternion{} )
             return; // 평지
-        const float3     targetUp = bNoFieldUp ? float3{ 0.0f, 1.0f, 0.0f } : fieldUp.normalize();
+        const float3     targetUp = bNoFieldUp ? float3{ 0.0f, 1.0f, 0.0f } : fieldUp.normalized();
         const quaternion full     = quaternion::fromToRotation( getUpDirection(), targetUp );
         const quaternion turn     = quaternion::rotateTowards( quaternion{}, full, kGravityTurnRate * fixedDeltaTime );
         if ( turn == quaternion{} )
@@ -559,7 +559,7 @@ namespace sw
     void CharacterControllerComponent::onPostPhysicsStep( const FixedStepContext& context )
     {
         ScenePhysicsSubsystem& physics = context.getPhysics();
-        _physicsStep.assumeHeld(); // `onPrePhysicsStep` 과 같은 스레드 규칙이다
+        _physicsStep.assertHeld(); // `onPrePhysicsStep` 과 같은 스레드 규칙이다
         const float32 fixedDeltaTime   = _queuedStepSeconds;
         _queuedStepSeconds             = 0.0f;
         const IPhysicsScene3D* pScene  = physics.findScene3D();
@@ -571,8 +571,8 @@ namespace sw
 
     void CharacterControllerComponent::finishStep( float32 fixedDeltaTime )
     {
-        _physicsStep.assumeHeld(); // `beginStep` 과 같다
-        ICharacterStepListener* const pStepListener = engine::findSubsystem<ICharacterStepListener>();
+        _physicsStep.assertHeld(); // `beginStep` 과 같다
+        ICharacterMoveListener* const pStepListener = engine::findSubsystem<ICharacterMoveListener>();
         if ( pStepListener != nullptr )
             pStepListener->onCharacterStep( *this, _queuedStepVelocity, _state );
         _movementMode = _bStepClimb == SW_TRUE ? CharacterMovementMode::Climbing : _frameField.selectMovementMode( _state._bGrounded, kBodyDensity );
@@ -621,7 +621,7 @@ namespace sw
         _bManualSimulation = bNewManual;
         // 걸음의 주인이 바뀐다 — 앞 주인이 쓰지 않은 한 번짜리 요청(점프 · 발사 · 루트 모션 · 멈춤 …)과 프레임 값은 다음 주인의 것이 아니다. 유지하는 이동 요청만 남긴다.
         discardPendingCommands();
-        _physicsStep.assumeHeld(); // 게임 스레드, 틱 밖 — 스텝 훅과 겹치지 않는다
+        _physicsStep.assertHeld(); // 게임 스레드, 틱 밖 — 스텝 훅과 겹치지 않는다
         _frameRootMotionVelocity = float3{};
         _frameSurfaceVelocity    = float3{};
         _frameMoveScale          = 1.0f;
@@ -653,7 +653,7 @@ namespace sw
         _movementMode                         = state.getMovementMode();
         _bGrounded                            = state._bGrounded == SW_TRUE;
         _gravityFrame                         = state._gravityFrame.normalize();
-        ScenePhysicsSubsystem* const pPhysics = getScenePhysics();
+        ScenePhysicsSubsystem* const pPhysics = findScenePhysics();
         IPhysicsScene3D* const       pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
         if ( pScene == nullptr || _character.isValid() == false )
         {
@@ -670,8 +670,8 @@ namespace sw
     CharacterMotionState CharacterControllerComponent::simulateMotion( const CharacterMotionState& state, const CharacterMotionInput& input, float32 deltaTime, CharacterMotionPass pass )
     {
         SW_ASSERT( _bManualSimulation == SW_TRUE ); // 고정 스텝이 함께 옮기면 한 프레임에 두 번 걷는다
-        _physicsStep.assumeHeld();                  // 게임 스레드, 물리 스텝 밖 — 스텝 훅과 겹치지 않는다
-        ScenePhysicsSubsystem* const pPhysics     = getScenePhysics();
+        _physicsStep.assertHeld();                  // 게임 스레드, 물리 스텝 밖 — 스텝 훅과 겹치지 않는다
+        ScenePhysicsSubsystem* const pPhysics     = findScenePhysics();
         IPhysicsScene3D* const       pScene       = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
         const bool                   bNoCharacter = pScene == nullptr || _character.isValid() == false;
         if ( bNoCharacter || deltaTime <= 0.0f )
@@ -752,9 +752,9 @@ namespace sw
         return isSpotFree( feet, listBody );
     }
 
-    bool CharacterControllerComponent::isSpotFree( const float3& feet, vector<PhysicsBodyHandle>& scratch ) const
+    bool CharacterControllerComponent::isSpotFree( const float3& feet, vector<PhysicsBodyHandle>& listScratch ) const
     {
-        const ScenePhysicsSubsystem* const pPhysics = getScenePhysics();
+        const ScenePhysicsSubsystem* const pPhysics = findScenePhysics();
         const IPhysicsScene3D* const       pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
         if ( pScene == nullptr )
             return true;
@@ -762,8 +762,8 @@ namespace sw
         const float3             center{ feet._x, feet._y + kSpotGroundClearance + capsule._radius + capsule._halfHeight, feet._z };
         PhysicsQueryFilter       filter;
         filter._ignoreUserData = getOwner().getObjectID(); // 제 속 바디
-        scratch.clear();
-        return pScene->overlapShape( capsule, center, quaternion{}, filter, scratch ) == 0;
+        listScratch.clear();
+        return pScene->overlapShape( capsule, center, quaternion{}, filter, listScratch ) == 0;
     }
 
     optional<float3> CharacterControllerComponent::findFreeSpot( const float3& feet, float32 searchRadius ) const
@@ -836,5 +836,5 @@ namespace sw
         _gravityFrame  = quaternion{};
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( ICharacterStepListener );
+    SW_ENGINE_SUBSYSTEM_SLOT( ICharacterMoveListener );
 } // namespace sw

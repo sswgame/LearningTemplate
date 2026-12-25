@@ -26,23 +26,23 @@ namespace sw
     namespace
     {
         /** @brief 기기 토큰의 역색인(`liveops_device_owner`) 키 `<제공자>.<토큰 해시 16진>` 입니다. 토큰은 키 규칙 밖 글자를 담을 수 있어 해시로 넣는다. */
-        struct PushDeviceOwnerKeyShape
+        struct PushDeviceOwnerKeyLayout
         {
             static constexpr const utf8* kLayout = "%s.%x";
         };
         /** @brief 기기(`liveops_device`) 키 `<계정 16진>/<제공자>.<토큰 해시 16진>` 입니다. 계정의 기기는 `makeAccountPrefix`(이 모양의 `makePrefix`)로 읽는다. 토큰은 값에 둔다. */
-        struct PushDeviceKeyShape
+        struct PushDeviceKeyLayout
         {
             static constexpr const utf8* kLayout = "%x/%s.%x";
         };
         /** @brief 계정 알림의 서버 전체 도배 창 `liveops/push/<계정 16진>` 입니다(휘발 저장소). 값은 창 안에서 센 수다. */
-        struct PushAccountWindowKeyShape
+        struct PushAccountWindowKeyLayout
         {
             static constexpr const utf8* kLayout = "liveops/push/%x";
         };
-        using PushDeviceOwnerKey   = ServiceKey<PushDeviceOwnerKeyShape>;
-        using PushDeviceKey        = ServiceKey<PushDeviceKeyShape>;
-        using PushAccountWindowKey = ServiceKey<PushAccountWindowKeyShape>;
+        using PushDeviceOwnerKey   = ServiceKey<PushDeviceOwnerKeyLayout>;
+        using PushDeviceKey        = ServiceKey<PushDeviceKeyLayout>;
+        using PushAccountWindowKey = ServiceKey<PushAccountWindowKeyLayout>;
 
         struct PushNotificationDispatcherInternal
         {
@@ -85,7 +85,7 @@ namespace sw
     namespace
     {
         /** @brief 저장소 스레드에서 도는 푸시 일입니다. 서비스 멤버를 만지지 않고 인자로 받은 값만 씁니다. */
-        struct PushStoreRun
+        struct PushStoreJobs
         {
             /** @brief 계정의 기기 목록을 읽습니다. 저장소에 문제가 있거나 손상된 레코드가 있으면 빈 목록이다 — 이 알림은 버린다(배달은 최대 한 번이다). */
             static vector<PushDeviceRegistration> readDevices( IServiceStoreConnection& connection, AccountID accountID )
@@ -321,7 +321,7 @@ namespace sw
             ++_stats._rateLimitedCount;
             return;
         }
-        _accountWindow.record( PushAccountWindowKey{ accountID }.view(), _settings.getPushAccountLimit(), [this, accountID, message, now]( const SharedWindowReply& windowReply )
+        _accountWindow.record( PushAccountWindowKey{ accountID }.view(), _settings.getPushAccountLimit(), [this, accountID, message, now]( const SharedWindowDecision& windowReply )
         {
             if ( windowReply.isAllowed() == false )
             {
@@ -329,7 +329,7 @@ namespace sw
                 return;
             }
             _store.submit( [accountID]( IServiceStoreConnection& connection )
-            { return PushStoreRun::readDevices( connection, accountID ); },
+            { return PushStoreJobs::readDevices( connection, accountID ); },
                            [this, accountID, message, now]( vector<PushDeviceRegistration>& listDevice )
             { applyDevices( accountID, message, std::move( listDevice ), now ); } );
         } );
@@ -364,7 +364,7 @@ namespace sw
             return;
         }
         _store.submit( [key = claimKey.str()]( IServiceStoreConnection& connection )
-        { return PushStoreRun::claimTopic( connection, key ); },
+        { return PushStoreJobs::claimTopic( connection, key ); },
                        [this, topicName = string( topic ), message, now]( ServiceStoreResult result )
         { applyTopicClaim( topicName, message, result, now ); } );
     }
@@ -525,7 +525,7 @@ namespace sw
             return;
         }
         _store.submit( [accountID, key = string( key->view() ), ownerKey = string( ownerKey->view() ), registration = std::move( registration ), maxDevice = _settings._pushMaxDevicePerAccount]( IServiceStoreConnection& connection )
-        { return PushStoreRun::writeDevice( connection, accountID, key, ownerKey, registration.findValue(), maxDevice ); },
+        { return PushStoreJobs::writeDevice( connection, accountID, key, ownerKey, registration.findValue(), maxDevice ); },
                        [this, requestTag]( LiveOpsServiceResult result )
         { applyWrite( requestTag, result ); } );
     }

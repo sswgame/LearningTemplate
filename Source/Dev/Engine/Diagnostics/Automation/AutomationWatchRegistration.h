@@ -19,7 +19,7 @@ namespace sw
 {
     /**
      * @brief 감시 값 · 시나리오 단계가 무엇을 따라 읽는가입니다. 등록 매크로(`SW_AUTOMATION_WATCH` 계열 · `SW_AUTOMATION_STEP`)의 마지막 인자(`Simulation` · `Render`)로 꼭 적는다. 빠뜨리면 매크로 인자 수가 맞지 않아 컴파일되지 않는다.
-     * @details `<WaitUntil>` 은 `Simulation` 감시 값을 그리지 않는 프레임(`SimulationOnlyFrameCounterSubsystem`, `<AdvanceSimulation>` 과 같은 길)으로 기다리고, `Render` 감시 값만 그리며 기다린다.
+     * @details `<WaitUntil>` 은 `Simulation` 감시 값을 그리지 않는 프레임(`FrameSkipSubsystem`, `<AdvanceSimulation>` 과 같은 길)으로 기다리고, `Render` 감시 값만 그리며 기다린다.
      *          뒤에 `Render` 단계가 있어도 그리며 기다린다(`AutomationRunner::canWaitWithoutDrawing`).
      *          그리지 않는 프레임에도 게임 스레드 프레임(입력 · 씬 틱 · UI 레이아웃 · ImGui 프레임 · 패킷 짓기의 LOD · 그려진 화면비)은 그대로 돈다. 렌더 스레드가 패스를 기록하거나 GPU 가 돌아야
      *          바뀌는 것(GPU 판독 · 시간 · 정착 · 그린 프레임 수 · 컬링 통계 · 글리프 배치 · 미리보기 장면 · 굽기 · 화면과 창 캡처 · 뷰포트 고르기)을 읽으면 `Render` 다. 애매하면 `Render` 로 둔다.

@@ -47,7 +47,7 @@ namespace sw
          *          읽고, 루트 밖 폴더를 에셋으로 읽어야 하면 `AssetPaths::mountDiskDomain` 으로 붙인다. 예전에는 OS 절대 경로를 디스크에서 바로 읽고
          *          배포 구성만 루트 안 경로를 거절해, 잘못 넣은 호출이 Dev 테스트를 지나 Shipping 에서야 드러났다(2026-10-19 CI).
          */
-        bool shouldRejectOSPath( string_view relativePath )
+        bool rejectOSPath( string_view relativePath )
         {
             if ( PathText::isAbsolutePath( relativePath ) == false )
                 return false;
@@ -61,7 +61,7 @@ namespace sw
          * @brief 에셋 하나를 찾아 읽습니다. 순서는 텍스트 · 바이너리가 같습니다.
          * @param readFromDisk 디스크 절대 경로에서 읽는 방법.
          * @param readFromPack 마운트된 팩에서 읽는 방법(팩 매니저와 읽은 자리를 받을 곳 `pOutOrigin` 을 받는다. null 이면 담지 않는다).
-         * @details 인자는 에셋 id 하나다 — OS 경로는 오류로 거절한다(`shouldRejectOSPath`). 순서는 둘입니다. (1) 낱개 파일 우선이 켜져 있거나 붙인 디스크
+         * @details 인자는 에셋 id 하나다 — OS 경로는 오류로 거절한다(`rejectOSPath`). 순서는 둘입니다. (1) 낱개 파일 우선이 켜져 있거나 붙인 디스크
          *          도메인(`AssetPaths::mountDiskDomain`)이면 디스크, (2) 마운트된 팩. 붙인 도메인은 팩에 없으므로 (2) 를 보지 않는다.
          *          풀지 못한 id 를 작업 폴더 기준 경로로 다시 열어 보는 마지막 단계는 없앴다 — 에셋 id 가 아닌 것을 디스크에서 찾는 폴백이었다.
          *
@@ -89,7 +89,7 @@ namespace sw
         [[nodiscard]] bool readAssetCommon( string_view requestedPath, AssetReadOrigin* pOutOrigin,
                                             const DiskReadFn& readFromDisk, const PackReadFn& readFromPack )
         {
-            if ( requestedPath.empty() || shouldRejectOSPath( requestedPath ) )
+            if ( requestedPath.empty() || rejectOSPath( requestedPath ) )
                 return false;
             string            remappedPath;
             const string_view relativePath = remapForRead( requestedPath, remappedPath );
@@ -243,7 +243,7 @@ namespace sw
                                                                  SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [pOnComplete = make_shared<const AssetReadCompleteDelegate>( onComplete )]( AsyncReadResult& result )
             {
                 if ( pOnComplete->isBound() )
-                    ( *pOnComplete )( result.isSucceeded(), result._bytes );
+                    ( *pOnComplete )( result.hasSucceeded(), result._bytes );
             } ) );
             return handle.isValid();
         },

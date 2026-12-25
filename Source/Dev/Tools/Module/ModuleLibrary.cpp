@@ -76,8 +76,8 @@ namespace sw
             return module;
         const engine::ModuleRegistrarHeads previousHeads = engine::peekGlobalRegistrarHeads();
         {
-            // 이 구간에서 도는 정적 등록자는 사슬에 달려 `registerTypes` 가 붙인다(`ModuleImageLoadScope`).
-            const ModuleImageLoadScope imageLoadScope;
+            // 이 구간에서 도는 정적 등록자는 사슬에 달려 `registerTypes` 가 붙인다(`ScopedModuleLibraryLoad`).
+            const ScopedModuleLibraryLoad imageLoadScope;
             module._library = DynamicLibrary::loadAt( libraryPath ); // 실패하면 OS 오류를 경고로 남긴다
         }
         if ( module._library.isValid() == false )

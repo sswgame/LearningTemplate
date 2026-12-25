@@ -33,7 +33,7 @@ namespace sw
             return;
         }
         const GameObjectManager* const pManager = findManager();
-        if ( pManager != nullptr && GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
+        if ( pManager != nullptr && GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
             return;
         _bOn           = SW_TRUE;
         _bAnchored     = SW_FALSE;

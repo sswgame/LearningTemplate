@@ -1109,17 +1109,17 @@ msgctxt "Howler Oil"
 msgid "Howler Oil"
 msgstr "하울러 오일"
 
-#: Source/Game/Samples/Hub/Online/Client/HubOnlineCounterComponent.cpp
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
 msgctxt "Hub.ChannelNormal"
 msgid "Town square"
 msgstr "광장"
 
-#: Source/Game/Samples/Hub/Online/Client/HubOnlineCounterComponent.cpp
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
 msgctxt "Hub.ChannelPvp"
 msgid "Open combat"
 msgstr "자유 전투"
 
-#: Source/Game/Samples/Hub/Online/Client/HubOnlineCounterComponent.cpp
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
 msgctxt "Hub.ChannelVeteran"
 msgid "Veterans"
 msgstr "숙련자"
@@ -3251,7 +3251,7 @@ msgctxt "동행"
 msgid "동행"
 msgstr "동행"
 
-#. Context: AdventureTomeBoardComponent._regionName
+#. Context: CodexBoardComponent._regionName
 #: game/maps/hub/hub.scene.xml
 msgctxt "마을 씨앗"
 msgid "마을 씨앗"

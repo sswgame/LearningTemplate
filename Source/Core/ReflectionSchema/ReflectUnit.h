@@ -31,7 +31,7 @@ namespace sw
         Force,
         Torque,
         Impulse,
-        Temperature, ///< 색온도 · 온도(K) — 화이트 밸런스(`PostProcessValues::_whiteTemperature`)
+        Temperature, ///< 색온도 · 온도(K) — 화이트 밸런스(`PostProcessSettings::_whiteTemperature`)
         Luminance,   ///< 휘도(nits = cd/m²) — 화면 출력(`DisplayOutputDesc`)
     };
 

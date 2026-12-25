@@ -4,7 +4,7 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 
-#include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/TickedFloorStep.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/ScopedMovingPlatformPose.h"
 #include "Game/Samples/Hub/HubPawnReplicationComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -110,7 +110,7 @@ SW_TEST_CASE( HubPawnStateTest, StatesSurviveAnOriginShift )
 SW_TEST_CASE( HubPawnStateTest, FloorTickOffsetStaysUntilTheClocksDrift )
 {
     HubPawnState       state;
-    TickedFloorOffset& offset = state._floorTickOffset;
+    MovingPlatformTickOffset& offset = state._floorTickOffset;
     SW_EXPECT_FALSE( offset.findTick( 20 ).has_value() );
     SW_EXPECT_EQUAL( int64{ 500 }, offset.update( 500, 20 ) );
     SW_EXPECT_EQUAL( 480, offset._offset );

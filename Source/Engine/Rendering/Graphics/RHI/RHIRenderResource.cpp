@@ -118,11 +118,11 @@ namespace sw
         }
         SW_LOG_ASSERT( bDestroyedWhileNotified == false,
                        "A render resource was destroyed on another thread while the device notified it (release · init) - drain asset loading before swapping or shutting down the device" );
-        unordered_set<RHIRenderResource*>& registry = getRegistryInternal()._uniqueSetResource;
-        registry.erase( this );
+        unordered_set<RHIRenderResource*>& uniqueRegistry = getRegistryInternal()._uniqueSetResource;
+        uniqueRegistry.erase( this );
         // 마지막 리소스가 사라지면 버킷도 놓는다 — 기동 뒤 자란 표가 종료 누수 보고에 남지 않는다. 엔진 기본 에셋이 사는 동안은 비지 않으므로 실행 중에는 일어나지 않는다.
-        if ( registry.empty() )
-            registry = unordered_set<RHIRenderResource*>{};
+        if ( uniqueRegistry.empty() )
+            uniqueRegistry = unordered_set<RHIRenderResource*>{};
     }
 
     bool RHIRenderResource::initRHI( IRHIDevice* )

@@ -41,7 +41,7 @@ namespace sw
          * @brief 모듈 PCH(`pch.h`)를 굽는 번역 단위 수의 하한입니다(`tuning.min_translation_units_for_pch`, 필수 · 2 이상).
          * @details 번역 단위가 적으면 굽기 · 저장 · 읽기 비용이 아낀 파싱보다 크다 — 헤더 묶음 하나와 .cpp 하나인 키트는 PCH 로 3.5~4.2 초가 들었다(통합 측정, 대부분 pch).
          */
-        uint32 _minTranslationUnitsForPch;
+        uint32 _minTranslationUnitsForPCH;
 
         ParserConfig() noexcept;
 

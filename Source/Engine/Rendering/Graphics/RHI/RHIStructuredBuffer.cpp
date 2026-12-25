@@ -140,7 +140,7 @@ namespace sw
         }
         // 바뀐 바이트만으로 전체 문턱을 넘으면 정렬 · 합침 없이 전체 한 조각이다.
         const RHIBufferCopyRegion wholeBuffer{ 0, 0, byteSize };
-        if ( bAllMirrored && isFullUploadBytes( dirtyBytes, byteSize ) )
+        if ( bAllMirrored && shouldUploadWhole( dirtyBytes, byteSize ) )
         {
             inoutListRegion.clear();
             inoutListRegion.push_back( wholeBuffer );
@@ -163,7 +163,7 @@ namespace sw
             if ( writeCount <= kMaxUploadRegionCount || gapBytes >= byteSize )
                 break;
         }
-        if ( bAllMirrored && isFullUploadBytes( RHIBufferCopyRegion::sumBytes( inoutListRegion ), byteSize ) )
+        if ( bAllMirrored && shouldUploadWhole( RHIBufferCopyRegion::sumBytes( inoutListRegion ), byteSize ) )
         {
             inoutListRegion.clear();
             inoutListRegion.push_back( wholeBuffer );
@@ -188,13 +188,13 @@ namespace sw
     }
 
     RHISubmitResult RHIStructuredBuffer::uploadChangedRegions( const RHIUploadPhase& phase, const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount,
-                                                               const RHIBufferCopyRegion* pAlwaysRegion, vector<RHIBufferCopyRegion>& scratchListRegion, uint32& outUploadedBytes ) const
+                                                               const RHIBufferCopyRegion* pAlwaysRegion, vector<RHIBufferCopyRegion>& listScratchListRegion, uint32& outUploadedBytes ) const
     {
-        collectChangedRegions( pPrevious, previousCount, pCurrent, currentCount, _elementSize, scratchListRegion );
+        collectChangedRegions( pPrevious, previousCount, pCurrent, currentCount, _elementSize, listScratchListRegion );
         if ( pAlwaysRegion != nullptr && pAlwaysRegion->_sizeBytes > 0 )
-            scratchListRegion.push_back( *pAlwaysRegion );
-        const RHISubmitResult result = uploadDirtyRegions( phase, pCurrent, currentCount * _elementSize, scratchListRegion );
-        outUploadedBytes             = RHIBufferCopyRegion::sumBytes( scratchListRegion );
+            listScratchListRegion.push_back( *pAlwaysRegion );
+        const RHISubmitResult result = uploadDirtyRegions( phase, pCurrent, currentCount * _elementSize, listScratchListRegion );
+        outUploadedBytes             = RHIBufferCopyRegion::sumBytes( listScratchListRegion );
         return result;
     }
 

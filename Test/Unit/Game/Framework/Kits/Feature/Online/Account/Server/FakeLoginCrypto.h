@@ -25,7 +25,7 @@ namespace sw::test
             }
             return true;
         }
-        bool computeKeyedHash( const uint8* pKey, int32 keySize, const uint8* pInfo, int32 infoSize, uint8* pOut, int32 outSize ) override
+        bool tryComputeKeyedHash( const uint8* pKey, int32 keySize, const uint8* pInfo, int32 infoSize, uint8* pOut, int32 outSize ) override
         {
             return fill( pKey, keySize, pInfo, infoSize, pOut, outSize );
         }
@@ -68,7 +68,7 @@ namespace sw::test
         atomic<int32> _offWorkerCount{ 0 };
         atomic<bool>  _bHeld{ false };
 
-        bool computePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut, int32 outSize ) override
+        bool tryComputePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut, int32 outSize ) override
         {
             (void)params;
             (void)waitUntil( [this]() { return _bHeld.load( std::memory_order_acquire ) == false; }, kHashWait );

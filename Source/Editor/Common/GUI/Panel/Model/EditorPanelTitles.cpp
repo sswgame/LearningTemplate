@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 
 #include "Editor/Common/Config/EditorDefaultAssets.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/Localization/EditorDataLocalization.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -44,7 +44,7 @@ namespace sw::editor
 
     EditorWindowName EditorPanelTitles::makeWindowName( const utf8* pTitle )
     {
-        const EditorPanelTitles* pRow = getInEditorScope<EditorPanelRegistrySubsystem>().getTitleCache().acquireRow( pTitle );
+        const EditorPanelTitles* pRow = getInEditorScope<EditorPanelCollectionSubsystem>().getTitleCache().acquireRow( pTitle );
         EditorWindowName         name;
         name.append( pRow != nullptr ? pRow->_label.c_str() : pTitle );
         name.append( "###" );

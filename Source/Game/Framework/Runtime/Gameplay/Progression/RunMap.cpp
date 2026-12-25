@@ -149,7 +149,7 @@ namespace sw
 
     bool RunMap::generate( const RunMapRules& settings, uint32 seed )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "RunMap" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "RunMap" ) == false )
             return false;
         if ( seed == 0u )
         {

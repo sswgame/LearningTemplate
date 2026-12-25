@@ -17,7 +17,7 @@ namespace sw
 {
     namespace
     {
-        struct GPUMessageInternal
+        struct GPUMessageChannelInternal
         {
             /// 한 번 읽을 때 구별해 모으는 id 수의 상한입니다(넘는 id 의 기록은 버려진 수로 센다).
             static constexpr uint32 kMaxDistinctPerPoll = 64;
@@ -139,8 +139,8 @@ namespace sw
             }
             if ( argumentSlot >= SW_GPU_MESSAGE_ARG_COUNT )
                 continue;
-            utf8 arrArgumentText[GPUMessageInternal::kArgumentTextCapacity];
-            GPUMessageInternal::formatArgument( _arrArgument[argumentSlot], record._arrArgument[argumentSlot], arrArgumentText, sizeof( arrArgumentText ) );
+            utf8 arrArgumentText[GPUMessageChannelInternal::kArgumentTextCapacity];
+            GPUMessageChannelInternal::formatArgument( _arrArgument[argumentSlot], record._arrArgument[argumentSlot], arrArgumentText, sizeof( arrArgumentText ) );
             ++argumentSlot;
             for ( const utf8* pArgument = arrArgumentText; pArgument[0] != '\0' && written + 1 < capacity; ++pArgument )
             {
@@ -156,14 +156,14 @@ namespace sw
     string GPUMessageFormat::getEntryName() const
     {
         utf8 arrName[constant::buffer::kMax16];
-        GPUMessageInternal::makeIDName( _id, arrName, sizeof( arrName ) );
+        GPUMessageChannelInternal::makeIDName( _id, arrName, sizeof( arrName ) );
         return string{ arrName };
     }
 
     const GPUMessageFormat* GPUMessageFormat::find( uint32 id )
     {
         utf8 arrName[constant::buffer::kMax16];
-        GPUMessageInternal::makeIDName( id, arrName, sizeof( arrName ) ); // 렌더 스레드가 읽을 때마다 불러 할당 없는 칸으로 짓는다
+        GPUMessageChannelInternal::makeIDName( id, arrName, sizeof( arrName ) ); // 렌더 스레드가 읽을 때마다 불러 할당 없는 칸으로 짓는다
         return getEntries().findByName( arrName );
     }
 
@@ -341,7 +341,7 @@ namespace sw
             { return group._first._id == record._id; } );
             if ( pGroup == nullptr )
             {
-                if ( listGroup.size() >= GPUMessageInternal::kMaxDistinctPerPoll )
+                if ( listGroup.size() >= GPUMessageChannelInternal::kMaxDistinctPerPoll )
                 {
                     ++dropped;
                     continue;

@@ -16,11 +16,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common.file_digest import file_sha256  # noqa: E402
 from common.fixture_files import write_fixture_file as write  # noqa: E402
 from common.include_closure import IncludeClosure  # noqa: E402
-from common.result_cache import normalize_path  # noqa: E402
+from common.result_cache import to_cache_key  # noqa: E402
 
 
 def key(path: Path) -> str:
-    return normalize_path(str(path))
+    return to_cache_key(str(path))
 
 
 class IncludeClosureTest(unittest.TestCase):

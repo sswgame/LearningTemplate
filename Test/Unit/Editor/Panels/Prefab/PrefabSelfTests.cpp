@@ -47,7 +47,7 @@ namespace sw::editor
                 EditorToolAssetCommands::collectPrefabOverrides( pObject, kFocusedPrefabPath, prefabPath, instanceName, listOverride, listNestedPrefab );
                 (void)context.expect( prefabPath == kFocusedPrefabPath, "a focused prefab is not shown" );
                 (void)context.expect( instanceName.empty() && listOverride.empty(), "a non-prefab object was compared with the focused prefab" );
-                (void)context.expect( EditorToolAssetCommands::applyPrefabOverridesToTemplate( pObject ) == false, "a non-prefab object was applied to a prefab" );
+                (void)context.expect( EditorToolAssetCommands::applyPrefabOverridesToAsset( pObject ) == false, "a non-prefab object was applied to a prefab" );
 
                 workspace.setFocusedAssetPath( savedFocus.c_str() );
                 pManager->destroyGameObject( pObject );

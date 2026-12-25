@@ -14,7 +14,7 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -68,7 +68,7 @@ namespace sw::editor
                 formatstring( overlay, "%# / -", count );
             else
                 formatstring( overlay, "%# / %#", count, limit );
-            const EditorStyleScope colors{
+            const ScopedEditorStyle colors{
                 { ImGuiCol_PlotHistogram, bLimitReached ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Signal", "Success" ) }
             };
             EditorWidgets::progressBar( usage, EditorSize{ EditorWidth::fill(), EditorHeight::inherit() }, overlay.c_str() );
@@ -93,7 +93,7 @@ namespace sw::editor
             return AudioEventEditModel::tryGetStats( stats ) ? stats._renderedFrameCount : 0u;
         }
 
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "audioevents";
 
         AudioEventBrowserPanel();
@@ -232,11 +232,11 @@ namespace sw::editor
     void AudioEventBrowserPanel::drawLibraryEditor()
     {
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( isDocumentDirty() == false );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( isDocumentDirty() == false );
             // 실패는 saveToAsset 가 오류로 남기고 사본은 그대로다. 단추는 고치기 전 Edit 단추 자리(데이터 파일 열기 옆)에 선다
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "audioevents", SW_LOCKEY( "EditorAudioEvents", "SaveEditsTip" ) );
         }
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "StopEditing" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorAudioEvents", "StopEditing" ) } ) )
         {
             // 저장하지 않은 사본은 버리기 전에 묻는다(패널 닫기 확인과 같은 Save / Don't Save / Cancel). 묻지 않으면 편집과 되돌리기 기록이 함께 사라진다.
             if ( isDocumentDirty() )
@@ -249,7 +249,7 @@ namespace sw::editor
                 return;
             }
         }
-        EditorAutomationMarks::record( "audioevents.stopEditing" );
+        EditorAutomationTags::record( "audioevents.stopEditing" );
         if ( isDocumentDirty() )
         {
             ImGui::SameLine();
@@ -257,7 +257,7 @@ namespace sw::editor
         }
 
         // 고칠 이벤트 — 사본의 이벤트에서 고른다(복제한 새 이벤트는 저장 전에는 엔진 목록에 없다).
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( SW_LOCKEY( "EditorAudioEvents", "EditedEvent" ), _edit.getEventName().c_str() ) )
+        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( SW_LOCKEY( "EditorAudioEvents", "EditedEvent" ), _edit.getEventName().c_str() ) )
         {
             const vector<AudioEventDef>& listEvent = _edit.getLibrary()._listEvent;
             EditorVirtualList            virtualList( static_cast<int32>( listEvent.size() ) ); // 라이브러리 하나의 이벤트 수는 묶이지 않는다
@@ -271,19 +271,19 @@ namespace sw::editor
                 }
             }
         }
-        EditorAutomationMarks::record( "audioevents.editedEvent" );
+        EditorAutomationTags::record( "audioevents.editedEvent" );
         AudioEventDef* pEvent = _edit.findEvent();
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( pEvent == nullptr );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "DuplicateEvent" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( pEvent == nullptr );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorAudioEvents", "DuplicateEvent" ) } ) )
             {
                 _edit.duplicateEvent();
                 pEvent = _edit.findEvent(); // 목록이 다시 잡혔을 수 있다
             }
-            EditorAutomationMarks::record( "audioevents.duplicate" );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "DeleteEvent" ) } ) && _edit.removeEvent() )
+            EditorAutomationTags::record( "audioevents.duplicate" );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorAudioEvents", "DeleteEvent" ) } ) && _edit.removeEvent() )
                 pEvent = _edit.findEvent();
-            EditorAutomationMarks::record( "audioevents.delete" );
+            EditorAutomationTags::record( "audioevents.delete" );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioEvents", "DeleteEventTip" ) );
 
@@ -298,16 +298,16 @@ namespace sw::editor
         }
 
         // 라이브러리의 파라미터 · 감쇠 프리셋 — 이벤트 목록은 위에서 고르고 고치므로 `HideInInspector` 다.
-        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EditorAudioEvents", "LibrarySettings" ) } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EditorAudioEvents", "LibrarySettings" ) } ) )
         {
             EditorPropertyGridTarget target{};
             target._pInstance = &_edit.editLibrary();
             target._pType     = AudioEventLibrary::StaticType();
             target._onEdited  = onEdited;
-            const EditorIDScope idScope( "##AudioLibraryGrid" );
+            const ScopedEditorID idScope( "##AudioLibraryGrid" );
             _libraryGrid.drawProperties( target, nullptr, {} );
         }
-        EditorAutomationMarks::record( "audioevents.librarySettings" );
+        EditorAutomationTags::record( "audioevents.librarySettings" );
     }
 
     void AudioEventBrowserPanel::stopEditing()
@@ -321,7 +321,7 @@ namespace sw::editor
     {
         if ( _bConfirmStopEditing == SW_FALSE )
             return;
-        const EditorIDScope       idScope( this );
+        const ScopedEditorID      idScope( this );
         const EditorUnsavedChoice choice = EditorWidgets::drawUnsavedChangesModal( "##AudioEventsStopEditing", SW_LOCKEY( "EditorAudioEvents", "StopEditingUnsaved" ) );
         if ( choice == EditorUnsavedChoice::None )
             return;
@@ -362,10 +362,10 @@ namespace sw::editor
                 const hashed_string& name = _listVisibleEvent[static_cast<size_t>( rowIndex )];
                 if ( EditorWidgets::drawSelectable( { name.c_str(), name == _selectedEvent } ) )
                     _selectedEvent = name;
-                EditorAutomationMarks::recordFormat( "audioevents.event.%#", name.c_str() ); // 시나리오가 이벤트를 고른다
+                EditorAutomationTags::recordFormat( "audioevents.event.%#", name.c_str() ); // 시나리오가 이벤트를 고른다
             }
         }
-        EditorAutomationMarks::record( "audioevents.list" );
+        EditorAutomationTags::record( "audioevents.list" );
     }
 
     void AudioEventBrowserPanel::drawEventDetail()
@@ -392,16 +392,16 @@ namespace sw::editor
         ImGui::TextUnformatted( _selectedEvent.c_str() );
         ImGui::TextDisabled( "%s", _selectedLibrary.c_str() );
 
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EditorAudioEvents", "PostEvent" ) ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EditorAudioEvents", "PostEvent" ) ) } ) )
             AudioEventEditModel::postEvent( _selectedEvent );
-        EditorAutomationMarks::record( "audioevents.postEvent" );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "OpenDataFile" ) } ) )
+        EditorAutomationTags::record( "audioevents.postEvent" );
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorAudioEvents", "OpenDataFile" ) } ) )
         {
             // 데이터 파일을 직접 연다(고치기 창 밖의 편집 — 예: 새 클립 경로를 여러 개 붙여 넣기). 여는 도구가 없으면 경로를 클립보드에 둔다.
             if ( AudioEventEditModel::openDataFile( _selectedLibrary.view() ) == false )
                 ImGui::SetClipboardText( _selectedLibrary.c_str() );
         }
-        EditorAutomationMarks::record( "audioevents.openDataFile" );
+        EditorAutomationTags::record( "audioevents.openDataFile" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioEvents", "OpenDataFileTip" ) );
 
         // 고치기 — 같은 파일의 사본이 있으면 그 사본을 고친다(고칠 이벤트는 사본에서 고른다).
@@ -411,8 +411,8 @@ namespace sw::editor
             return;
         }
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( isDocumentDirty() ); // 다른 파일을 고치는 중에 저장하지 않은 것이 있으면 바꾸지 않는다
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "EditEvent" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( isDocumentDirty() ); // 다른 파일을 고치는 중에 저장하지 않은 것이 있으면 바꾸지 않는다
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorAudioEvents", "EditEvent" ) } ) )
             {
                 // 콘텐츠 브라우저와 같은 문서 열기 길이다. "고치기 그만" 뒤의 같은 라이브러리는 이미 열린 문서라 포커스가 바뀌지 않으므로 다시 읽는다.
                 if ( getLoadedAssetPath() == _selectedLibrary.view() )
@@ -421,16 +421,16 @@ namespace sw::editor
                     requestOpenDocument( _selectedLibrary.view() );
             }
         }
-        EditorAutomationMarks::record( "audioevents.edit" );
+        EditorAutomationTags::record( "audioevents.edit" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioEvents", "EditEventTip" ) );
 
-        if ( const EditorTableScope table = EditorWidgets::beginTable( "##AudioEventParams",
-                                                                       {
-                                                                           EditorTableColumn::fixed( SW_LOCKEY( "EditorAudioEvents", "ColumnField" ), EditorWidth::px( EditorPx{ 140.0f }
-                                                                                 ) ),
-                                                                           { SW_LOCKEY( "EditorAudioEvents", "ColumnValue" ), ImGuiTableColumnFlags_WidthStretch }
+        if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##AudioEventParams",
+                                                                        {
+                                                                            EditorTableColumn::fixed( SW_LOCKEY( "EditorAudioEvents", "ColumnField" ), EditorWidth::px( EditorPx{ 140.0f }
+                                                                                  ) ),
+                                                                            { SW_LOCKEY( "EditorAudioEvents", "ColumnValue" ), ImGuiTableColumnFlags_WidthStretch }
         },
-                                                                       ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV ) )
+                                                                        ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV ) )
         {
             for ( const AudioEventFieldRow& row : _listFieldRow )
             {
@@ -443,7 +443,7 @@ namespace sw::editor
         }
         if ( eventDesc._listClip.empty() )
             return;
-        if ( const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, SW_LOCKEY( "EditorAudioEvents", "Clips" ) } ) )
+        if ( const ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Node, SW_LOCKEY( "EditorAudioEvents", "Clips" ) } ) )
         {
             for ( const AudioClipEntry& clip : eventDesc._listClip )
             {
@@ -454,7 +454,7 @@ namespace sw::editor
 
     void AudioEventBrowserPanel::drawPlayingInstances()
     {
-        (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorAudioEvents", "OnlySelected" ) }, _bOnlySelectedEvent );
+        (void)EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EditorAudioEvents", "OnlySelected" ) }, _bOnlySelectedEvent );
         AudioEventEditModel::collectInstanceStatuses( _listInstanceStatus ); // 이 탭이 열린 프레임에만 오디오 스레드의 게시 사본을 복사한다
         const hashed_string eventFilter = _bOnlySelectedEvent == SW_TRUE ? _selectedEvent : hashed_string{};
         AudioEventEditModel::makeInstanceRows( _listInstanceStatus, eventFilter, _listInstanceRow );
@@ -464,13 +464,13 @@ namespace sw::editor
             return;
         }
         const ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY;
-        if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##AudioEventInstances",
-                                                                             { { SW_LOCKEY( "EditorAudioEvents", "ColumnEvent" ) },
-                                                                               { SW_LOCKEY( "EditorAudioEvents", "ColumnBus" ) },
-                                                                               { SW_LOCKEY( "EditorAudioEvents", "ColumnElapsed" ) },
-                                                                               { SW_LOCKEY( "EditorAudioEvents", "ColumnRemaining" ) },
-                                                                               { SW_LOCKEY( "EditorAudioEvents", "ColumnVoices" ) } },
-                                                                             flags ) )
+        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##AudioEventInstances",
+                                                                              { { SW_LOCKEY( "EditorAudioEvents", "ColumnEvent" ) },
+                                                                                { SW_LOCKEY( "EditorAudioEvents", "ColumnBus" ) },
+                                                                                { SW_LOCKEY( "EditorAudioEvents", "ColumnElapsed" ) },
+                                                                                { SW_LOCKEY( "EditorAudioEvents", "ColumnRemaining" ) },
+                                                                                { SW_LOCKEY( "EditorAudioEvents", "ColumnVoices" ) } },
+                                                                              flags ) )
         {
             EditorVirtualList virtualList( static_cast<int32>( _listInstanceRow.size() ) ); // 인스턴스 수는 보이스 한도까지 늘 수 있다 — 보이는 줄만 글을 짓는다
             while ( virtualList.step() )
@@ -531,17 +531,17 @@ namespace sw::editor
         }
 
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioEventList", EditorSize{ EditorWidth::columns( 29.0f ), EditorHeight::inherit() }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX );
+            const ScopedEditorChild childScope = EditorWidgets::beginChild( "##AudioEventList", EditorSize{ EditorWidth::columns( 29.0f ), EditorHeight::inherit() }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX );
             if ( bAudioRunning )
                 drawEventList();
             else
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAudioEvents", "NoService" ) );
         }
         ImGui::SameLine();
-        const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioEventRight", EditorSize::inherit() );
-        if ( const EditorTabScope tabBar = EditorWidgets::beginTabBar( "##AudioEventTabs" ) )
+        const ScopedEditorChild childScope = EditorWidgets::beginChild( "##AudioEventRight", EditorSize::inherit() );
+        if ( const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "##AudioEventTabs" ) )
         {
-            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabProperties" ) ) )
+            if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabProperties" ) ) )
             {
                 if ( bAudioRunning )
                     drawEventDetail();
@@ -550,14 +550,14 @@ namespace sw::editor
                 else
                     EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAudioEvents", "NoService" ) );
             }
-            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabPlaying" ) ) )
+            if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabPlaying" ) ) )
             {
                 if ( bAudioRunning )
                     drawPlayingInstances();
                 else
                     EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAudioEvents", "NoService" ) );
             }
-            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabVoices" ) ) )
+            if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabVoices" ) ) )
             {
                 if ( bAudioRunning )
                     drawVoiceProfiler( stats );

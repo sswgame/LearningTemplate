@@ -29,7 +29,7 @@
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleField.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleFlightPath.h"
-#include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLootSpot.h"
+#include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLootSpawnPoint.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleMatch.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleSceneTerrain.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleVehicle.h"
@@ -42,7 +42,7 @@
 #include "Game/Framework/Runtime/Character/Movement/SkydiveBody.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Mark/MarkBoard.h"
+#include "Game/Framework/Runtime/Gameplay/Mark/PingBoard.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -59,7 +59,7 @@ namespace sw
 
     /** @brief 플레이어가 어디까지 내렸는지입니다(감시 값 `BattleRoyale.PlayerDropStage` 가 이름을 읽는다). */
     ENUM()
-    enum class BattleRoyaleDropStage : uint8
+    enum class BattleRoyaleDropPhase : uint8
     {
         OnPlane = 0, ///< 아직 비행기에서 내리지 않았다
         Falling,     ///< 낙하 중이다
@@ -107,7 +107,7 @@ namespace sw
         explicit BattleRoyaleGameModeComponent( GameObject& owner );
         ~BattleRoyaleGameModeComponent() override;
 
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
+        [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
         /**
@@ -140,7 +140,7 @@ namespace sw
         /** @brief 데스캠 동안 나를 죽인 사람입니다. 데스캠이 아니면 없음입니다. */
         optional<int32> findDeathcamTarget() const;
         /** @brief 지금 핑을 찍을 것 — 보이는 적, 곁의 아이템, 폭격 구역, 아니면 앞쪽 이동 지점입니다. */
-        void describePing( MarkKind& outKind, float3& outPosition ) const;
+        void describePing( PingKind& outKind, float3& outPosition ) const;
 
         FUNCTION( Watch = "BattleRoyale.FirstPerson", Tooltip = "1 while the player looks in first person" )
         int32 getFirstPersonWatch() const { return isFirstPerson() ? 1 : 0; }
@@ -200,8 +200,8 @@ namespace sw
             return _match.transform( []( const BattleRoyaleMatch& match )
             { return match.getZone().getRadius(); } );
         }
-        FUNCTION( Watch = "BattleRoyale.PlayerDropStage", Tooltip = "BattleRoyaleDropStage name of the player" )
-        BattleRoyaleDropStage getPlayerDropStage() const;
+        FUNCTION( Watch = "BattleRoyale.PlayerDropStage", Tooltip = "BattleRoyaleDropPhase name of the player" )
+        BattleRoyaleDropPhase getPlayerDropPhase() const;
 
     protected:
         [[nodiscard]] bool startGame() override;

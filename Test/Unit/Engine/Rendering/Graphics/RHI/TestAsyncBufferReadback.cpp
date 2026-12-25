@@ -2,7 +2,7 @@
  * @file TestAsyncBufferReadback.cpp
  * @brief 비동기 되읽기 고리(`AsyncBufferReadback`)가 GPU 완료 통지의 결과를 보고 읽는가 — `Abandoned` 는 읽지 않고 칸을 격리한다.
  *        메타를 붙인 고리(`AsyncBufferReadbackWithMeta`)는 덮인 메타 칸 · 넘친 요청 · 도착 순서를 본다.
- * @details 가짜 디바이스(`test::FakeRHIDevice`)는 `notifyFrameCompletion` 을 쌓기만 한다. 테스트가 쌓인 통지를 불러 "GPU 가 끝냈다(또는 못 기다렸다)" 를 흉내 낸다.
+ * @details 가짜 디바이스(`test::FakeRHIDevice`)는 `enqueueFrameCompletion` 을 쌓기만 한다. 테스트가 쌓인 통지를 불러 "GPU 가 끝냈다(또는 못 기다렸다)" 를 흉내 낸다.
  */
 #include "pch.h"
 

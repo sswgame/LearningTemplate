@@ -33,15 +33,15 @@ namespace sw
 
             static constexpr LocalStoreSeal kGhostSeal = LocalStoreSeal::None; ///< 읽을 때 `KartGhost::deserialize` 가 범위를 검사한다 — 사람이 열어 볼 기록이라 CRC 만
 
-            /** @brief 트랙 @p trackID 의 최고 기록 슬롯 이름(`ghost/kart_<트랙>` — 트랙마다 하나)입니다. 슬롯 이름 규칙(`ILocalStore::isValidSlotName`)을 어기면(트랙 id 가 대문자 · 긴 이름) 오류를 남기고 비어 있습니다. */
-            [[nodiscard]] static optional<string> makeGhostSlot( const utf8* trackID )
+            /** @brief 트랙 @p pTrackID 의 최고 기록 슬롯 이름(`ghost/kart_<트랙>` — 트랙마다 하나)입니다. 슬롯 이름 규칙(`ILocalStore::isValidSlotName`)을 어기면(트랙 id 가 대문자 · 긴 이름) 오류를 남기고 비어 있습니다. */
+            [[nodiscard]] static optional<string> makeGhostSlot( const utf8* pTrackID )
             {
                 StringBuilder<constant::buffer::kMax256> slotBuilder;
-                slotBuilder.appendFormat( "ghost/kart_%#", trackID );
+                slotBuilder.appendFormat( "ghost/kart_%#", pTrackID );
                 string slot = slotBuilder.toString();
                 if ( ILocalStore::isValidSlotName( slot ) == false )
                 {
-                    SW_LOG_ERROR_ID( "KartRacing.GhostSlotInvalid", "Kart race game mode: track '%#' makes the ghost slot '%#' which breaks the local store slot name rule - no ghost this race", trackID, slot.c_str() );
+                    SW_LOG_ERROR_ID( "KartRacing.GhostSlotInvalid", "Kart race game mode: track '%#' makes the ghost slot '%#' which breaks the local store slot name rule - no ghost this race", pTrackID, slot.c_str() );
                     return nullopt;
                 }
                 return optional<string>{ std::move( slot ) };
@@ -333,9 +333,9 @@ namespace sw
         { return _track.findZoneAt( racer._motor.getPosition(), kind ) != nullptr; } );
     }
 
-    bool KartGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    bool KartGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return answerCameraFocus( getRacerPosition( kPlayerRacer )._value, outFocusObject, outFocusPosition );
+        return tryGetCameraFocus( getRacerPosition( kPlayerRacer )._value, outFocusObject, outFocusPosition );
     }
 
     void KartGameModeComponent::queuePlayerSound( const KartRaceEvent& event )
@@ -403,7 +403,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 열린 판만 쓰고 읽는다. 열리지 않은 판은 트랙 카탈로그도 차 설정도 없어(`startGame` 이 받는다) 어느 쪽이든 거절이다.
-        if ( io.check( isStarted() ) == false )
+        if ( io.validate( isStarted() ) == false )
             return;
         // 경기는 같은 트랙 · 같은 차 수로 연 뒤에 읽는다(키트 계약).
         if ( io.valueInitialized( _race, [this]( KartRace& race )

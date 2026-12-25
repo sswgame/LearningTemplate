@@ -93,7 +93,7 @@ namespace
     };
 
     /** @brief 조종 시스템의 틱에 서 있는 세계입니다. 키는 바이트 하나다(기록기 시작만 쓴다). */
-    class ControlTickWorld final : public IIntentRewindWorld
+    class ControlTickWorld final : public IIntentRewindTarget
     {
     public:
         explicit ControlTickWorld( const ControlSystem& system )

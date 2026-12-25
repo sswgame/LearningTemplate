@@ -47,7 +47,7 @@ namespace
     class StateProbeSubsystem : public ISceneSubsystem
     {
     public:
-        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 0 );
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
 
         uint32 _value{ 0 }; ///< 키에 싣는 값
 
@@ -71,7 +71,7 @@ namespace
     class StateProbeV1Subsystem final : public StateProbeSubsystem
     {
     public:
-        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 1 );
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 1 );
 
         using StateProbeSubsystem::StateProbeSubsystem;
     };
@@ -131,7 +131,7 @@ namespace
     class InstanceStateProbeSubsystem final : public Subsystem
     {
     public:
-        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 2 );
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 2 );
 
         uint32 _value{ 0 }; ///< 키에 싣는 값
 
@@ -153,7 +153,7 @@ namespace
     class RejectingStateProbeSubsystem final : public Subsystem
     {
     public:
-        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 0 );
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
 
         SW_SUBSYSTEM_NAME( "RejectingStateProbe" );
 
@@ -170,7 +170,7 @@ namespace
         }
     };
 
-    /** @brief @p collection 의 초기화된 서브시스템을 늘어놓습니다(`ControlSceneRewindWorld` 가 엔진 · 게임 범위를 걷는 길). 선언은 컬렉션이 넣을 때 붙였다. */
+    /** @brief @p collection 의 초기화된 서브시스템을 늘어놓습니다(`ControlSceneRewindTarget` 가 엔진 · 게임 범위를 걷는 길). 선언은 컬렉션이 넣을 때 붙였다. */
     vector<Subsystem*> collectScopeEntries( const SubsystemCollection& collection )
     {
         vector<Subsystem*> listSubsystem;

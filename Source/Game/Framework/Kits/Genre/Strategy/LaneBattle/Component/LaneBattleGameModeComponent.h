@@ -70,7 +70,7 @@ namespace sw
         /** @brief 판을 @p frameTime 만큼 흘립니다. 결과 처리는 `updateMatch` 가 합니다. 넷 클라이언트는 서버가 알린 걸음까지만 흘립니다. */
         virtual void advanceMatch( GameSeconds frameTime );
         /** @brief 넷 디렉터가 서버 명령을 다시 넣는 판입니다. */
-        LaneBattleMatch& editMatch() { return _match; }
+        LaneBattleMatch& getMutableMatch() { return _match; }
 
     private:
         int32 countPlayerCommands( LaneCommandKind kind ) const;

@@ -11,7 +11,7 @@ namespace sw
         struct GPUTransparentSorterInternal
         {
             /** @brief 배치가 꼬리 [tailBase, tailBase + tailCount) 안에 온전히 들면 꼬리 번호 구간 [outBegin, outEnd) 를 채우고 true 입니다. */
-            static bool tryFindTailRange( const GPUMeshBatch& batch, uint32 tailBase, uint32 tailCount, uint32& outBegin, uint32& outEnd )
+            static bool tryGetTailRange( const GPUMeshBatch& batch, uint32 tailBase, uint32 tailCount, uint32& outBegin, uint32& outEnd )
             {
                 if ( tailBase > batch._instanceBase || batch._instanceBase + batch._instanceCount > tailBase + tailCount )
                     return false;
@@ -113,7 +113,7 @@ namespace sw
         {
             uint32 begin = 0;
             uint32 end   = 0;
-            if ( GPUTransparentSorterInternal::tryFindTailRange( listBatch[batchIndex], tailBase, tailCount, begin, end ) == false )
+            if ( GPUTransparentSorterInternal::tryGetTailRange( listBatch[batchIndex], tailBase, tailCount, begin, end ) == false )
                 continue;
             for ( uint32 tailIndex = begin; tailIndex < end; ++tailIndex )
             {
@@ -160,7 +160,7 @@ namespace sw
         {
             uint32 begin = 0;
             uint32 end   = 0;
-            if ( GPUTransparentSorterInternal::tryFindTailRange( batch, tailBase, tailCount, begin, end ) == false )
+            if ( GPUTransparentSorterInternal::tryGetTailRange( batch, tailBase, tailCount, begin, end ) == false )
                 continue;
             VectorUtil::sortRange( outListTailSlot.begin() + begin, outListTailSlot.begin() + end,
                                    [&listRank, tailBase]( uint32 slotA, uint32 slotB )

@@ -33,8 +33,8 @@
     "Purge": "지우기는 remove(하나 빼기) · clear(모두 비우기) · delete(계정 · 에셋 등 사용자 삭제) · evict(캐시 축출). 함수 · 설정 키 · 열거 값 모두",
     "Options": "Params(형식 · 인자 · 변수에 묶음 접미 Options 를 쓰지 않는다 — 언리얼 FXxxParams · 유니티 XxxParams · Godot 의 Params). 선택지 목록은 Choices, 사용자에게 보이는 옵션 메뉴만 _keepTerms",
     "Actor": "뜻 이름으로(전투원 Combatant · 턴 참가자 Participant · 행위자 Instigator · 대상 Subject, NamingCpp.md 객체 줄 — 엔진 객체는 GameObject)",
-    "Entity": "NetObject · GameObject(씬은 SceneObject)",
-    "Entities": "NetObject · GameObject(씬은 SceneObject)",
+    "Entity": "GameObject · NetObject",
+    "Entities": "GameObject · NetObject",
     "Cfg": "Config(설정 파일 뿌리 · 배포 구성만 — 만들기 인자는 Desc, 설정 섹션은 Settings, 규칙 값은 Rules). Conf 는 OpenSSL API(X509V3_EXT_conf_nid)와 겹쳐 막지 않는다"
   },
   "_keepTerms": [
@@ -142,7 +142,7 @@
     "PredefinedNameType": "미리 정한 이름 번호표 — 형식 이름 표다(kind 규칙의 예외)",
     "GamepadBatteryType": "XInput XINPUT_BATTERY_TYPE 의 자기 용어(kind 규칙의 예외)",
     "HTTP2FrameType": "HTTP/2 RFC 9113 의 Frame Type 용어(kind 규칙의 예외)",
-    "ResponseType": "Redis RESP 프로토콜의 type 용어(kind 규칙의 예외)",
+    "RESPValueKind": "Redis RESP 프로토콜의 type 용어(kind 규칙의 예외)",
     "SQLValueType": "SQL 값 형식(SQLite sqlite3_column_type)의 자기 용어(kind 규칙의 예외)",
     "JSONType": "JSON 값 형식(nlohmann value_t · RFC 8259 type)의 자기 용어(kind 규칙의 예외)",
     "InputActionValueType": "언리얼 Enhanced Input EInputActionValueType 과 같은 이름(kind 규칙의 예외)",
@@ -191,6 +191,24 @@
   "_words": {
     "_comment": "낱말 표(word 규칙) — 모든 이름(형식 · 함수 · 멤버 · 상수 · 매크로 · 파일 · 폴더)의 모든 낱말(소문자, 숫자 · 한 글자 · 출력 인자 머리 out · inout 은 뺀다)이 a(업계 · 일반 용어) 나 b(게임 · 도메인) 에 있어야 한다. 새 낱말은 언리얼 · 유니티 · Godot 과 대조한 뒤 올린다. 업계 낱말이 따로 있는 조어는 올리지 않는다(지금 이름은 NamingWordsBaseline.json 의 word, 개명은 이름 전수 대조 목록).",
     "a": [
+      "immo",
+      "recompile",
+      "duplicates",
+      "externally",
+      "unmap",
+      "disallow",
+      "subsequence",
+      "voxelization",
+      "stripper",
+      "invalidation",
+      "deformation",
+      "identify",
+      "stems",
+      "unpin",
+      "matchmaker",
+      "behaviors",
+      "causality",
+      "snapshotted",
       "raii",
       "aabb",
       "aad",
@@ -7588,6 +7606,13 @@
       "associate"
     ],
     "b": [
+      "telekinesis",
+      "contradiction",
+      "gacha",
+      "grappling",
+      "infected",
+      "kiosk",
+      "codex",
       "estate",
       "breeding",
       "castle",
@@ -8812,10 +8837,10 @@
     "stamp": {
       "paths": [
         "Source/Engine/World/Environment/Surface",
-        "Source/Game/Framework/Runtime/Gameplay/Zone/ZoneModules.cpp",
+        "Source/Game/Framework/Runtime/Gameplay/Zone/ZoneBehaviors.cpp",
         "cmake"
       ],
-      "hint": "칠하기 Stamp(Environment/Surface, 그 도장을 거는 Zone 처리기 ZoneModules.cpp — SurfaceStampDef 를 그대로 쓴다) · 빌드 완료 표지 파일 stamp(cmake)만 — 내용 해시는 Digest, 크기 · 시각은 Stat, 표시하기는 mark · touch"
+      "hint": "칠하기 Stamp(Environment/Surface, 그 도장을 거는 Zone 처리기 ZoneBehaviors.cpp — SurfaceStampDef 를 그대로 쓴다) · 빌드 완료 표지 파일 stamp(cmake)만 — 내용 해시는 Digest, 크기 · 시각은 Stat, 표시하기는 mark · touch"
     },
     "stamps": {
       "paths": [
@@ -9025,6 +9050,15 @@
   ],
   "_externalPaths": [],
   "_acronyms": [
+    "EWMH",
+    "JWK",
+    "JWS",
+    "LWC",
+    "OIDC",
+    "PCH",
+    "PEM",
+    "PKCE",
+    "SPIRV",
     "AABB",
     "ABI",
     "AEAD",
@@ -9222,6 +9256,7 @@
     "visitorShapeId": "바깥 이름(서드파티 · OS · SDK 헤더의 철자 — ImGui · Win32 · UIA · Box2D · D3D/DXC · Emscripten)"
   },
   "_timingAccessorKeep": {
+    "getDurationNanoseconds": "ProfilerTimeline — 구간 기록 하나의 길이를 단위로 돌려준다(시계로 재는 자리는 프로파일러 자신이다)",
     "getExpectedEvaluationMicroseconds": "AnimationSubsystem — LOD 예산 배분(AnimationLODState::allocateBudget)이 계산한 예상 비용이다(시계로 잰 값이 아니다)"
   },
   "_bannedPhrases": {
@@ -9241,12 +9276,12 @@
     "EndDay": "finishDay — 게임 흐름 정상 끝은 finish, end 는 짝 범위",
     "CloseEncounter": "stopEncounter(중도) · finishEncounter(정상 끝) — close 는 자원",
     "DevOptions": "DevExtension — DevOnline 단위가 올리는 개발 대체물 값(`SW_DEFINE_DEV_ONLINE_EXTENSION`)이다. 설정 묶음 접미(Options · Config)를 쓰지 않는다",
-    "AddObserver": "registerObserver — 나중에 불리는 것을 넘기는 등록은 register / unregister(언리얼 Register, 조사 D6). add / remove 는 소유 컨테이너만. AddListener 는 Wayland C API(wl_*_add_listener)와 겹쳐 구절로 막지 않는다",
+    "AddObserver": "subscribeListener — 나중에 불리는 것을 넘기는 등록은 register / unregister(언리얼 Register, 조사 D6). add / remove 는 소유 컨테이너만. AddListener 는 Wayland C API(wl_*_add_listener)와 겹쳐 구절로 막지 않는다",
     "AddHandler": "registerHandler — 나중에 불리는 것을 넘기는 등록은 register / unregister(조사 D6)",
-    "BindObserver": "registerObserver — 관찰자 · 콜백을 거는 것은 register, 거두는 것은 unregister(짝을 섞지 않는다). bind 는 GPU 자원 · 입력 키 묶기만",
+    "BindObserver": "subscribeListener — 관찰자 · 콜백을 거는 것은 register, 거두는 것은 unregister(짝을 섞지 않는다). bind 는 GPU 자원 · 입력 키 묶기만",
     "BindHandler": "registerHandler — 관찰자 · 콜백을 거는 것은 register, 거두는 것은 unregister. bind 는 GPU 자원 · 입력 키 묶기만",
     "BindCallback": "registerCallback — 관찰자 · 콜백을 거는 것은 register, 거두는 것은 unregister. bind 는 GPU 자원 · 입력 키 묶기만",
-    "BindListener": "registerObserver — 관찰자 · 콜백을 거는 것은 register, 거두는 것은 unregister. bind 는 GPU 자원 · 입력 키 묶기만",
+    "BindListener": "subscribeListener — 관찰자 · 콜백을 거는 것은 register, 거두는 것은 unregister. bind 는 GPU 자원 · 입력 키 묶기만",
     "BindHook": "registerHook — 관찰자 · 콜백을 거는 것은 register, 거두는 것은 unregister. bind 는 GPU 자원 · 입력 키 묶기만",
     "UnbindCallback": "unregisterCallback — register 로 건 것은 unregister 로 거둔다(unbind · remove · detach 와 섞지 않는다)",
     "RemoveHandler": "unregisterHandler — register 로 건 것은 unregister 로 거둔다(remove 는 add 로 넣은 소유 컨테이너만)",
@@ -9263,7 +9298,7 @@
     "BindSpawned": "registerSpawned — 넷 표에 스폰한 오브젝트를 올리는 일은 register",
     "BindOwner": "registerOwner — 칸 표에 주인을 적는 일은 register/unregister",
     "BindProfiler": "linkProfiler — 프로파일러 포인터를 드는 일은 link",
-    "BindHost": "linkHost — 호스트 묶음을 드는 일은 link",
+    "BindHost": "linkDependencies — 호스트 묶음을 드는 일은 link",
     "BindDevice": "linkDevice — 캐시 · 큐가 쓸 디바이스 포인터를 드는 일은 link(파이프라인 슬롯에 GPU 자원을 거는 bind 와 다르다)",
     "DescribeReason": "toString( const Error& ) — 오류 글은 formatString 정본 하나(옛 AutomationStep::describeReason)"
   },

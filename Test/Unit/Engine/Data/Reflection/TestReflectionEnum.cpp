@@ -53,7 +53,7 @@ SW_TEST_CASE( ReflectionEnumBitFlagTest, BitFlagDetectionAndToString )
     SW_EXPECT_TRUE( pInfo->_bIsBitFlag == SW_TRUE );
 
     const int64 flagValue = static_cast<int64>( sw::DummyBitFlag::OptionA ) | static_cast<int64>( sw::DummyBitFlag::OptionC );
-    SW_EXPECT_EQUAL( sw::string( "OptionA | OptionC" ), sw::string( pInfo->toStringFlags( flagValue ) ) );
+    SW_EXPECT_EQUAL( sw::string( "OptionA | OptionC" ), sw::string( pInfo->getFlagsStringByValue( flagValue ) ) );
 }
 
 /**
@@ -78,7 +78,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, FindRegisteredEnumAndValueToString )
     SW_REQUIRE_NOT_NULL( pInfo );
     SW_EXPECT_EQUAL( sw::string( "DummyType" ), sw::string( pInfo->_name.c_str() ) );
     SW_EXPECT_EQUAL( sw::string( "None" ), sw::string( pInfo->toString( 0 ) ) ); // 열거자 None 도 표시 글은 "None" 이다
-    SW_EXPECT_EQUAL( sw::string_view( "None" ), sw::string_view( pInfo->valueToCString( 0 ) ) );
+    SW_EXPECT_EQUAL( sw::string_view( "None" ), sw::string_view( pInfo->getCStringByValue( 0 ) ) );
     SW_EXPECT_EQUAL( sw::string( "TypeA" ), sw::string( pInfo->toString( 1 ) ) );
     SW_EXPECT_EQUAL( sw::string( "TypeB" ), sw::string( pInfo->toString( 2 ) ) );
     SW_EXPECT_TRUE( pInfo->toString( 999 ).empty() );
@@ -108,7 +108,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumInfoFlagsStringConversion )
     int64 value{ 0 };
     SW_EXPECT_TRUE( info.tryParseText( "FlagA | FlagC", value ) );
     SW_EXPECT_EQUAL( 5, value );
-    SW_EXPECT_FALSE( info.toStringFlags( 5 ).empty() );
+    SW_EXPECT_FALSE( info.getFlagsStringByValue( 5 ).empty() );
 }
 
 /**
@@ -142,7 +142,7 @@ SW_TEST_CASE( ReflectionSchemaNamesTest, ContainerKindAndNetRoleNames )
 
 /**
  * @brief [ReflectionEnumBitFlagTest] 평범한 연속 열거형은 비트플래그로 등록되지 않는다 — 값 모양(0 이 아닌 값이 모두 2 의 거듭제곱)으로 감지하지 않는다
- * @details 값 모양으로 감지하면 `{ 0, 1, 2 }` 같은 연속 열거형이 비트플래그가 되어 문자열 변환이 `toStringFlags` 로 가고 인스펙터가 콤보 대신 체크박스를 그린다.
+ * @details 값 모양으로 감지하면 `{ 0, 1, 2 }` 같은 연속 열거형이 비트플래그가 되어 문자열 변환이 `getFlagsStringByValue` 로 가고 인스펙터가 콤보 대신 체크박스를 그린다.
  *          `ENUM( Flags )` 를 적은 열거형은 값 모양과 무관하게 비트플래그다.
  */
 SW_TEST_CASE( ReflectionEnumBitFlagTest, PlainSequentialEnumIsNotABitFlag )
@@ -272,7 +272,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, TextParseRejectsUnknownNamesInsteadOfZero 
     {
         const auto expectRoundTrip = [&report, &info]( int64 expected )
         {
-            const sw::string written{ info._bIsBitFlag ? info.toStringFlags( expected ) : info.toString( expected ) };
+            const sw::string written{ info._bIsBitFlag ? info.getFlagsStringByValue( expected ) : info.toString( expected ) };
             int64            parsed = -1;
             if ( info.tryParseText( written.c_str(), parsed ) == false || parsed != expected )
             {
@@ -481,9 +481,9 @@ SW_TEST_CASE( ReflectionEnumInfoTest, DenseEnumNamesComeFromTheArray )
     const sw::EnumInfo* pDense = findEnum( "sw::SampleStatus" );
     SW_REQUIRE_NOT_NULL( pDense );
     SW_EXPECT_EQUAL( size_t( 3 ), pDense->_listDenseName.size() );
-    SW_EXPECT_TRUE( pDense->valueToCString( 1 ) == pDense->toString( 1 ).data() );
-    SW_EXPECT_TRUE( pDense->valueToCString( 3 ) == nullptr );
-    SW_EXPECT_TRUE( pDense->valueToCString( -1 ) == nullptr );
+    SW_EXPECT_TRUE( pDense->getCStringByValue( 1 ) == pDense->toString( 1 ).data() );
+    SW_EXPECT_TRUE( pDense->getCStringByValue( 3 ) == nullptr );
+    SW_EXPECT_TRUE( pDense->getCStringByValue( -1 ) == nullptr );
 
     SW_EXPECT_EQUAL( sw::string_view( "Attacking" ), sw::string_view( sw::getEnumName( sw::SampleStatus::Attacking ) ) );
     SW_EXPECT_EQUAL( sw::string_view( "Attacking" ), sw::string_view( sw::getEnumName( sw::SampleStatus::Attacking ) ) );
@@ -530,12 +530,12 @@ SW_TEST_CASE( ReflectionEnumInfoTest, DenseEnumNamesAreOwnedByTheRegisteredInfo 
     const sw::EnumInfo* pInfo = registry.findEnum( fqn );
     SW_REQUIRE_NOT_NULL( pInfo );
     SW_EXPECT_EQUAL( size_t( 2 ), pInfo->_listDenseName.size() );
-    SW_EXPECT_EQUAL( sw::string_view( "Second" ), sw::string_view( pInfo->valueToCString( 1 ) ) );
+    SW_EXPECT_EQUAL( sw::string_view( "Second" ), sw::string_view( pInfo->getCStringByValue( 1 ) ) );
 
     registry.unregisterTypesByModule( "TestOwnedDenseEnum" );
     SW_EXPECT_NULL( registry.findEnum( fqn ) );
-    SW_EXPECT_EQUAL( sw::string_view( "Second" ), sw::string_view( pInfo->valueToCString( 1 ) ) );
-    SW_EXPECT_TRUE( pInfo->valueToCString( 1 ) == sw::hashed_string( "Second" ).c_str() );
+    SW_EXPECT_EQUAL( sw::string_view( "Second" ), sw::string_view( pInfo->getCStringByValue( 1 ) ) );
+    SW_EXPECT_TRUE( pInfo->getCStringByValue( 1 ) == sw::hashed_string( "Second" ).c_str() );
 }
 
 /**
@@ -618,8 +618,8 @@ SW_TEST_CASE( ReflectionEnumInfoTest, CreateFromEntryTable )
     };
     const sw::EnumInfo dense = sw::EnumInfo::createFromDesc( { "DenseEnum", "swtest::DenseEnum", "TestTableEnum", kArrDenseEntry, {}, nullptr, "Max", false, 4, true } );
     SW_EXPECT_EQUAL( size_t( 2 ), dense._listDenseName.size() );
-    SW_EXPECT_TRUE( dense.valueToCString( 1 ) == dense.toString( 1 ).data() );
-    SW_EXPECT_TRUE( dense.valueToCString( 2 ) == nullptr );
+    SW_EXPECT_TRUE( dense.getCStringByValue( 1 ) == dense.toString( 1 ).data() );
+    SW_EXPECT_TRUE( dense.getCStringByValue( 2 ) == nullptr );
 }
 
 /**
@@ -634,7 +634,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, TrailingCountIsTheCountSentinel )
     SW_EXPECT_EQUAL( size_t( 3 ), pInfo->_listEnumerator.size() );
     SW_EXPECT_TRUE( pInfo->_listEnumerator[2]._name == sw::hashed_string( "Gamma" ) );
     SW_EXPECT_EQUAL( size_t( 3 ), pInfo->_listDenseName.size() );
-    SW_EXPECT_TRUE( pInfo->valueToCString( static_cast<int64>( sw::TestTrailingCountEnum::Count ) ) == nullptr );
+    SW_EXPECT_TRUE( pInfo->getCStringByValue( static_cast<int64>( sw::TestTrailingCountEnum::Count ) ) == nullptr );
     SW_EXPECT_EQUAL( sw::kEnumCount<sw::TestTrailingCountEnum>, pInfo->_listEnumerator.size() ); // Core EnumArray 와 같은 개수
 }
 
@@ -703,14 +703,14 @@ SW_TEST_CASE( ReflectionEnumBitFlagTest, FlagTextUsesSingleBitNames )
     const sw::EnumInfo* pInfo = findEnum( "sw::TestCompositeFlag" );
     SW_REQUIRE_NOT_NULL( pInfo );
 
-    const sw::string allText{ pInfo->toStringFlags( 0x07 ) };
+    const sw::string allText{ pInfo->getFlagsStringByValue( 0x07 ) };
     for ( const utf8* pName : { "Red", "Green", "Blue" } )
     {
         SW_EXPECT_TRUE_MSG( allText.find( pName ) != sw::string::npos, pName );
     }
     SW_EXPECT_TRUE( allText.find( "All" ) == sw::string::npos );
     SW_EXPECT_TRUE( allText.find( "Cyan" ) == sw::string::npos );
-    SW_EXPECT_EQUAL( sw::string( "Pair" ), sw::string( pInfo->toStringFlags( 0x30 ) ) );
+    SW_EXPECT_EQUAL( sw::string( "Pair" ), sw::string( pInfo->getFlagsStringByValue( 0x30 ) ) );
 
     sw::vector<sw::hashed_string> listName;
     SW_EXPECT_EQUAL( int64( 0 ), pInfo->collectFlagNames( 0x37, listName ) ); // 값을 잃지 않는다

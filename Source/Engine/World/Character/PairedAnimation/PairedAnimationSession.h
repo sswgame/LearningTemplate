@@ -152,7 +152,7 @@ namespace sw
             Duration                                    _clipLength{};
             float32                                     _entryAnchorTime{ 0.0f };
             float32                                     _previousPlayRate{ 1.0f };
-            PairedAnimationRoleStage                    _stage{ PairedAnimationRoleStage::Unbound };
+            PairedAnimationRolePhase                    _phase{ PairedAnimationRolePhase::Unbound };
             bool                                        _bWarpOpen{ false };
         };
 

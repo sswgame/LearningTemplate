@@ -75,7 +75,7 @@ namespace sw
 
     namespace
     {
-        struct RollbackFightingInternal
+        struct RollbackFightingGameModeComponentInternal
         {
             static constexpr int32 kFighterStageOffset = 100; ///< 무대 단계와 캐릭터 단계의 차례 번호가 겹치지 않게 한다
 
@@ -124,7 +124,7 @@ namespace sw
         if ( getSetup().isActive() )
             localByte = makeDraftInput( bAutoPlay );
         else
-            localByte = FightingMatch::encodeInput( bAutoPlay ? makeCPUInput( _rollback.getLocalPlayer() ) : consumePlayerInput() );
+            localByte = FightingMatch::encodeInput( bAutoPlay ? makeBotInput( _rollback.getLocalPlayer() ) : consumePlayerInput() );
         (void)_rollback.advance( requireMatch(), getMutableSetup(), getStepSeconds(), localByte ); // 못 낸 걸음은 건너뛴다(상대를 기다리거나 너무 앞섰다)
     }
 
@@ -141,7 +141,7 @@ namespace sw
             if ( listChoice[static_cast<size_t>( index )] != choice )
                 continue;
             _pendingChoice = index;
-            _pendingTurn   = RollbackFightingInternal::makeTurnKey( setup );
+            _pendingTurn   = RollbackFightingGameModeComponentInternal::makeTurnKey( setup );
             return true;
         }
         return false;
@@ -153,7 +153,7 @@ namespace sw
         const DraftTurn* const    pTurn = setup.findDraft()->findTurn();
         if ( pTurn == nullptr || pTurn->_team != _rollback.getLocalPlayer() )
             return FightingRollbackSession::makeDraftByte( constant::invalid_index::kInt32 );
-        const int32 turnKey = RollbackFightingInternal::makeTurnKey( setup );
+        const int32 turnKey = RollbackFightingGameModeComponentInternal::makeTurnKey( setup );
         if ( bAutoPlay && _pendingTurn != turnKey )
         {
             for ( const hashed_string& choice : setup.getChoices() )

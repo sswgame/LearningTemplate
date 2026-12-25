@@ -21,7 +21,7 @@ namespace sw
 {
     namespace
     {
-        struct PolygonFractureInternal
+        struct PolygonFractureUtilInternal
         {
             static constexpr int32 kOuterTag = -1;
 
@@ -318,7 +318,7 @@ namespace sw
 
     expected<void> PolygonFractureUtil::fracture( vector_reference<const float2> listBorder, const FractureSettings& settings, FractureAsset& outAsset )
     {
-        using Internal = PolygonFractureInternal;
+        using Internal = PolygonFractureUtilInternal;
         using Corner   = Internal::Corner;
         outAsset.clear();
         if ( settings.isWithinLimits() == false )

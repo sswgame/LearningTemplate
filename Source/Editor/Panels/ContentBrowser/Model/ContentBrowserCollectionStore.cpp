@@ -292,18 +292,18 @@ namespace sw::editor
             return false; // 밖의 판에 모르는 줄(병합 충돌 표시)이 있다 — 다시 쓰면 그 줄을 잃는다
         ContentBrowserCollectionStore before;
         (void)before.fromText( bShared ? _sharedBaseline : _localBaseline, bShared ); // 다 읽은 글만 기준이 된다(`loadFile`)
-        const set<string> listChanged = bShared ? _listSharedChanged : _listLocalChanged;
-        for ( const string& key : listChanged )
+        const set<string> uniqueChanged = bShared ? _listSharedChanged : _listLocalChanged;
+        for ( const string& key : uniqueChanged )
         {
             if ( onDisk.makeItemText( key, bShared ) != before.makeItemText( key, bShared ) )
                 return false; // 같은 항목을 밖에서도 고쳤다 — 어느 쪽을 남길지 고르지 않는다
         }
-        for ( const string& key : listChanged )
+        for ( const string& key : uniqueChanged )
         {
             onDisk.copyItemFrom( *this, key, bShared );
         }
-        (void)fromText( onDisk.toText( bShared ), bShared );                // 밖에서 바꾼 다른 항목을 받아들인다
-        ( bShared ? _listSharedChanged : _listLocalChanged ) = listChanged; // 쓰기가 지면 다음 저장이 다시 얹는다
+        (void)fromText( onDisk.toText( bShared ), bShared );                  // 밖에서 바꾼 다른 항목을 받아들인다
+        ( bShared ? _listSharedChanged : _listLocalChanged ) = uniqueChanged; // 쓰기가 지면 다음 저장이 다시 얹는다
         return true;
     }
 

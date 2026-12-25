@@ -340,7 +340,7 @@ SW_TEST_CASE( FileTest, WritesMakeTheirParentFolder )
     SW_EXPECT_TRUE( sw::FileUtil::writeFile( root.join( "text/a/leaf.txt" ), "x" ).has_value() );
     const uint8 byte = 1;
     SW_EXPECT_TRUE( sw::FileUtil::writeFile( root.join( "bytes/a/leaf.bin" ), &byte, 1 ).has_value() );
-    SW_EXPECT_TRUE( sw::FileUtil::writeFile( root.join( "append/a/leaf.txt" ), "x", sw::FileWriteParams{ sw::FileWritePlacement::Append } ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( root.join( "append/a/leaf.txt" ), "x", sw::FileWriteParams{ sw::FileWriteMode::Append } ).has_value() );
     sw::AtomicFileWriter writer;
     SW_REQUIRE_TRUE( writer.open( root.join( "stream/a/leaf.bin" ) ).has_value() );
     SW_EXPECT_TRUE( writer.append( &byte, 1 ).has_value() );
@@ -448,13 +448,13 @@ SW_TEST_CASE( FileTest, WriteAndReadFile )
     sw::AbsolutePath testPath    = sw::test::makeScratchPath( "test_output_temp.bin" );
     sw::string       testContent = "Hello C++ Workspace!";
 
-    bool writeOk = sw::FileUtil::writeFile( testPath, reinterpret_cast<const uint8*>( testContent.data() ), testContent.size() ).has_value();
-    SW_EXPECT_TRUE( writeOk );
+    bool bWriteOk = sw::FileUtil::writeFile( testPath, reinterpret_cast<const uint8*>( testContent.data() ), testContent.size() ).has_value();
+    SW_EXPECT_TRUE( bWriteOk );
     SW_EXPECT_TRUE( sw::FileUtil::exists( testPath ) );
 
     sw::vector<uint8> readBuffer;
-    bool              readOk = sw::FileUtil::readFile( testPath, readBuffer ).has_value();
-    SW_EXPECT_TRUE( readOk );
+    bool              bReadOk = sw::FileUtil::readFile( testPath, readBuffer ).has_value();
+    SW_EXPECT_TRUE( bReadOk );
 
     sw::string readContent( readBuffer.begin(), readBuffer.end() );
     SW_EXPECT_EQUAL( testContent, readContent );
@@ -1010,11 +1010,11 @@ SW_TEST_CASE( FileTest, AppendTextFileAddsToTheEnd )
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( root ).has_value() );
     const sw::AbsolutePath path = root.join( "Spool.txt" );
 
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "a\n", sw::FileWriteParams{ sw::FileWritePlacement::Append } ).has_value() ); // 없는 파일은 만든다
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "b\n", sw::FileWriteParams{ sw::FileWritePlacement::Append } ).has_value() );
-    SW_EXPECT_TRUE( sw::FileUtil::writeFile( path, "", sw::FileWriteParams{ sw::FileWritePlacement::Append } ).has_value() ); // 빈 글은 아무것도 더하지 않고 성공이다
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "a\n", sw::FileWriteParams{ sw::FileWriteMode::Append } ).has_value() ); // 없는 파일은 만든다
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "b\n", sw::FileWriteParams{ sw::FileWriteMode::Append } ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( path, "", sw::FileWriteParams{ sw::FileWriteMode::Append } ).has_value() ); // 빈 글은 아무것도 더하지 않고 성공이다
     const uint8 bytes[] = { 'c', '\n' };                                                                                      // 바이트 판도 같은 덧붙이기다
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, bytes, sizeof( bytes ), sw::FileWriteParams{ sw::FileWritePlacement::Append, sw::FileSyncMode::Durable } ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, bytes, sizeof( bytes ), sw::FileWriteParams{ sw::FileWriteMode::Append, sw::FileSyncMode::Durable } ).has_value() );
 
     sw::string text;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( path, text ).has_value() );
@@ -1044,7 +1044,7 @@ SW_TEST_CASE( FileTest, WriteFilterRefusesEveryMutatingEntry )
         SW_EXPECT_LOG( "File.WriteRefused" ); // 게이트가 거절한 쓰기는 오류로 남는다
         sw::FileWritePolicy::WriteFilterSubscription filter = sw::FileWritePolicy::registerWriteFilter( &rejectEveryWrite );
         bWritten                                            = isDenied( sw::FileUtil::writeFile( path, "changed" ) );
-        bAppended                                           = isDenied( sw::FileUtil::writeFile( path, "more", sw::FileWriteParams{ sw::FileWritePlacement::Append } ) );
+        bAppended                                           = isDenied( sw::FileUtil::writeFile( path, "more", sw::FileWriteParams{ sw::FileWriteMode::Append } ) );
         bTrashed                                            = isDenied( sw::FileUtil::moveToRecycleBin( sw::vector<sw::AbsolutePath>{ path } ) );
         bRemoved                                            = isDenied( sw::FileUtil::removeFile( path ) );
         filter.reset();
@@ -1187,8 +1187,8 @@ namespace
     {
     }
     /** @brief 아무것도 하지 않는 읽기 · 쓰기 관찰자입니다(칸의 주인만 본다 — 케이스는 사본마다 주소가 다른 것을 쓴다). */
-    constexpr sw::FileReadObserver  kSilentReadObserverForTest{ nullptr, &ignoreDeviceReadForTest, &ignoreFileOpenedForTest };
-    constexpr sw::FileWriteObserver kSilentWriteObserverForTest{ nullptr, &ignoreFileWrittenForTest };
+    constexpr sw::FileReadListener  kSilentReadObserverForTest{ nullptr, &ignoreDeviceReadForTest, &ignoreFileOpenedForTest };
+    constexpr sw::FileWriteListener kSilentWriteObserverForTest{ nullptr, &ignoreFileWrittenForTest };
 
     sw::expected<void> allowEveryWriteForTest( const sw::FileWriteTarget& )
     {
@@ -1203,10 +1203,10 @@ SW_TEST_CASE( FileTest, SecondFileObserverOrWriteFilterBindAsserts )
 {
     const sw::PlatformFileUtil::ReadObserverSuspension  readSuspension  = sw::PlatformFileUtil::suspendReadObserver();
     const sw::PlatformFileUtil::WriteObserverSuspension writeSuspension = sw::PlatformFileUtil::suspendWriteObserver();
-    const sw::FileReadObserver                          firstRead       = kSilentReadObserverForTest;
-    const sw::FileReadObserver                          secondRead      = kSilentReadObserverForTest;
-    const sw::FileWriteObserver                         firstWrite      = kSilentWriteObserverForTest;
-    const sw::FileWriteObserver                         secondWrite     = kSilentWriteObserverForTest;
+    const sw::FileReadListener                          firstRead       = kSilentReadObserverForTest;
+    const sw::FileReadListener                          secondRead      = kSilentReadObserverForTest;
+    const sw::FileWriteListener                         firstWrite      = kSilentWriteObserverForTest;
+    const sw::FileWriteListener                         secondWrite     = kSilentWriteObserverForTest;
 
     sw::test::ScopedAssertCapture capture;
     SW_EXPECT_LOG( SW_ASSERT_LOG_ID ); // 이중 등록 단언은 이 테스트가 보려는 대상이다

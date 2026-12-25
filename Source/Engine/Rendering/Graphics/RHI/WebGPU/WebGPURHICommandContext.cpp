@@ -286,7 +286,7 @@ namespace sw
             return;
         WGPUBuffer ringBuffer = nullptr;
         uint64     ringOffset = 0;
-        // 묶음은 버퍼 크기만큼 건다(`findBindGroup`) — 일부만 갱신해도 칸은 버퍼 크기를 잡는다. 작게 잡으면 다음 칸을 읽고, 링 끝에서는 범위를 넘어 묶음 생성이 검증 오류다.
+        // 묶음은 버퍼 크기만큼 건다(`getOrCreateBindGroup`) — 일부만 갱신해도 칸은 버퍼 크기를 잡는다. 작게 잡으면 다음 칸을 읽고, 링 끝에서는 범위를 넘어 묶음 생성이 검증 오류다.
         // 크기는 입구가 버퍼 크기 안으로 봤다.
         _pDevice->allocateConstantSlice( write.getData(), write.getSize(), pRecord->_sizeBytes, ringBuffer, ringOffset );
         pRecord->_overrideSerial = _pDevice->getFrameSerial();
@@ -304,17 +304,17 @@ namespace sw
                 _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "t", slot, index );
             return _pDevice->_defaultTextureView.get();
         }
-        // 깊이 텍스처의 샘플 뷰는 R32 사본이다 — 깊이를 쓴 뒤 옮기지 않았으면 낡은 깊이(또는 0)를 읽는다. 부르는 쪽이 `prepareTextureForShaderRead` 를 빠뜨렸다.
+        // 깊이 텍스처의 샘플 뷰는 R32 사본이다 — 깊이를 쓴 뒤 옮기지 않았으면 낡은 깊이(또는 0)를 읽는다. 부르는 쪽이 `transitionTextureToShaderRead` 를 빠뜨렸다.
         if ( pTexture->_depthSampleTexture != nullptr && pTexture->_depthCopySourceWriteCount != pTexture->_depthWriteCount )
         {
-            SW_LOG_ERROR_ONCE_ID( "WebGPU.DepthSampledWithoutPrepare", "WebGPU: a depth texture (%#x%#) is sampled without prepareTextureForShaderRead after a depth write - its R32 copy is stale",
+            SW_LOG_ERROR_ONCE_ID( "WebGPU.DepthSampledWithoutPrepare", "WebGPU: a depth texture (%#x%#) is sampled without transitionTextureToShaderRead after a depth write - its R32 copy is stale",
                                   pTexture->_desc._width, pTexture->_desc._height );
         }
         return pTexture->_sampleView.get();
     }
 
     // 길이 유지(긴 함수 정리 기준): 바인딩 번호의 띠(b · t · s · u)마다 한 갈래라 나누면 같은 표를 네 번 넘긴다.
-    WebGPUBoundGroup WebGPURHICommandContext::findBindGroup( const WebGPUPipelineRecord& pipeline, RHIBindPoint point )
+    WebGPUBoundGroup WebGPURHICommandContext::getOrCreateBindGroup( const WebGPUPipelineRecord& pipeline, RHIBindPoint point )
     {
         namespace wgpu = shaderslot::wgpu;
         using Internal = WebGPURHICommandContextInternal;
@@ -456,7 +456,7 @@ namespace sw
         memo._bindlessSerial = bindlessSerial;
         if ( bMemoUsable && WebGPUBindGroupCache::isSameEntryList( memo._listEntry, listEntry ) )
         {
-            cache.countReuse();
+            cache.recordReuse();
             bound._group = memo._group;
             return bound;
         }
@@ -493,7 +493,7 @@ namespace sw
         } );
         if ( bBound == false )
             return false;
-        const WebGPUBoundGroup bound = findBindGroup( *pPipeline, RHIBindPoint::Graphics );
+        const WebGPUBoundGroup bound = getOrCreateBindGroup( *pPipeline, RHIBindPoint::Graphics );
         // 그룹은 캐시가 가진다 — 인코더가 기록한 동안 붙들고 있다(명세). 열린 패스에 이미 건 그룹 · 오프셋이면 다시 걸지 않는다.
         WebGPUBoundGroup& setGroup = _state._arrSetGroup[static_cast<uint32>( RHIBindPoint::Graphics )];
         if ( bound._group != nullptr && bound.isSame( setGroup ) == false )
@@ -571,7 +571,7 @@ namespace sw
             wgpuComputePassEncoderSetPipeline( pass, pPipeline->_computePipeline.get() );
             _state._boundComputePSO = _bindings._computePSO;
         }
-        const WebGPUBoundGroup bound    = findBindGroup( *pPipeline, RHIBindPoint::Compute );
+        const WebGPUBoundGroup bound    = getOrCreateBindGroup( *pPipeline, RHIBindPoint::Compute );
         WebGPUBoundGroup&      setGroup = _state._arrSetGroup[static_cast<uint32>( RHIBindPoint::Compute )];
         if ( bound._group != nullptr && bound.isSame( setGroup ) == false )
         {
@@ -640,7 +640,7 @@ namespace sw
             if ( _state._renderPass != nullptr )
             {
                 // 패스 안에서는 다른 렌더 패스(사본)를 열 수 없다 — 다른 백엔드도 패스 안의 전이는 결함이다(Vulkan 레이아웃 전이는 패스 밖이어야 한다).
-                SW_LOG_ERROR_ONCE_ID( "WebGPU.DepthPrepareInsidePass", "WebGPU: prepareTextureForShaderRead on a depth texture inside an open render pass - the R32 copy is not refreshed" );
+                SW_LOG_ERROR_ONCE_ID( "WebGPU.DepthPrepareInsidePass", "WebGPU: transitionTextureToShaderRead on a depth texture inside an open render pass - the R32 copy is not refreshed" );
                 continue;
             }
             endComputePass();

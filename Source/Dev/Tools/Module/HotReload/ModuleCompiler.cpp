@@ -143,7 +143,7 @@ namespace sw
         _currentProcess.terminate();
     }
 
-    float32 ModuleCompiler::getElapsedTimeSec() const
+    float32 ModuleCompiler::getElapsedSeconds() const
     {
         if ( _bIsCompiling.load( std::memory_order_relaxed ) == false )
             return _lastDurationSec.load( std::memory_order_relaxed );

@@ -6,11 +6,11 @@
 #include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IExperienceRate.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IExperienceRateSource.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventQuery.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IStaffDirectory.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
-#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
@@ -31,9 +31,9 @@ namespace sw
                 ServiceChannelOperatorRecord target;
                 uint64                       instigatorVersion = 0;
                 uint64                       targetVersion     = 0;
-                if ( ServiceSanction::readOperator( attempt, instigatorID, instigator, instigatorVersion ) != ServiceStoreResult::Ok )
+                if ( ServiceSanctionStore::readOperator( attempt, instigatorID, instigator, instigatorVersion ) != ServiceStoreResult::Ok )
                     return ServiceStoreResult::Unavailable;
-                if ( ServiceSanction::readOperator( attempt, request._targetID, target, targetVersion ) != ServiceStoreResult::Ok )
+                if ( ServiceSanctionStore::readOperator( attempt, request._targetID, target, targetVersion ) != ServiceStoreResult::Ok )
                     return ServiceStoreResult::Unavailable;
                 bool bStaff = false;
                 if ( pStaff != nullptr && pStaff->readIsStaff( attempt, request._targetID, bStaff ) != ServiceStoreResult::Ok )
@@ -60,19 +60,19 @@ namespace sw
                 if ( request._action == ChannelModerateAction::Mute )
                 {
                     ServiceSanctionState state;
-                    if ( ServiceSanction::readState( attempt, request._targetID, state ) != ServiceStoreResult::Ok )
+                    if ( ServiceSanctionStore::readState( attempt, request._targetID, state ) != ServiceStoreResult::Ok )
                         return ServiceStoreResult::Unavailable;
                     const string_view      scope = audit._subject;
                     const UnixMilliseconds until = now + Duration::fromSeconds( request._lengthSeconds );
                     // 더 긴 제재(GM 이 건 것)는 운영자가 줄이지 못한다
-                    if ( ServiceSanction::getScopedUntil( state, ServiceScopedSanctionKind::ChatMute, scope, {}, now ) > until )
+                    if ( ServiceSanctionStore::getScopedUntil( state, ServiceScopedSanctionKind::ChatMute, scope, {}, now ) > until )
                     {
                         ServiceAuditLog::commitRejection( attempt, audit );
                         return ServiceStoreResult::Ok;
                     }
-                    if ( ServiceSanction::setScoped( state, ServiceScopedSanctionKind::ChatMute, scope, until, now ) == false )
+                    if ( ServiceSanctionStore::setScoped( state, ServiceScopedSanctionKind::ChatMute, scope, until, now ) == false )
                         return ServiceStoreResult::Unavailable;
-                    ServiceSanction::stageWrite( transaction, request._targetID, state );
+                    ServiceSanctionStore::stageWrite( transaction, request._targetID, state );
                 }
                 const NetIdempotencyKey unique = NetIdempotencyKey::create();
                 ServiceAuditLog::stageEntry( transaction, audit, unique.getHigh(), unique.getLow() );
@@ -114,7 +114,7 @@ namespace sw
     {
     }
 
-    expected<void> ChannelLogic::initialize( const ChannelPolicy& policy )
+    expected<void> ChannelLogic::initialize( const ChannelSettings& policy )
     {
         if ( policy._listChannel.empty() )
             return {};
@@ -386,7 +386,7 @@ namespace sw
     {
         const ChannelDef* const pDef = findDef( number );
         if ( pDef == nullptr )
-            return IExperienceRate::kBasePercent;
+            return IExperienceRateSource::kBasePercent;
         const bool bEventOpen = pDef->_experienceEvent.empty() == false && pEvents != nullptr && pEvents->isLiveEventOpen( pDef->_experienceEvent, accountID, now );
         return bEventOpen ? pDef->_experiencePercent * pDef->_eventExperiencePercent / ChannelLogicInternal::kPercentScale : pDef->_experiencePercent;
     }

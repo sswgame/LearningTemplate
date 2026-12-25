@@ -34,7 +34,7 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,6" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-					<ThreatComponent _localID="8802144070180014001" _moveSpeed="2" _biteAction="bitten" _barrierDamage="10" _attackCooldownDuration="0.5" />
+					<InfectedComponent _localID="8802144070180014001" _moveSpeed="2" _biteAction="bitten" _barrierDamage="10" _attackCooldownDuration="0.5" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -78,7 +78,7 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="60,0,6" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-					<ThreatComponent _localID="8802144070180014004" _moveSpeed="2" _biteAction="bitten" _barrierDamage="1" _climbReach="1" _pileStep="0.7" />
+					<InfectedComponent _localID="8802144070180014004" _moveSpeed="2" _biteAction="bitten" _barrierDamage="1" _climbReach="1" _pileStep="0.7" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -87,7 +87,7 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="60,0,9" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-					<ThreatComponent _localID="8802144070180014005" _moveSpeed="2" _biteAction="bitten" _barrierDamage="1" _climbReach="1" _pileStep="0.7" />
+					<InfectedComponent _localID="8802144070180014005" _moveSpeed="2" _biteAction="bitten" _barrierDamage="1" _climbReach="1" _pileStep="0.7" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -115,7 +115,7 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="120,0,7" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,2.2,1.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-					<ThreatComponent _localID="8802144070180014007" _moveSpeed="1.5" _maxHealth="600" _biteAction="bitten" _barrierDamage="100" />
+					<InfectedComponent _localID="8802144070180014007" _moveSpeed="1.5" _maxHealth="600" _biteAction="bitten" _barrierDamage="100" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -134,7 +134,7 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="180,0,7" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.5,1.8,0.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-					<ThreatComponent _localID="8802144070180014008" _moveSpeed="1.5" _spitRange="12" _poolRadius="2" _poolDuration="3" _poolAction="acid" _poolEffect="guid:33fcdf06a30b4593ad8c78e306cdc568" _attackCooldownDuration="5" />
+					<InfectedComponent _localID="8802144070180014008" _moveSpeed="1.5" _spitRange="12" _poolRadius="2" _poolDuration="3" _poolAction="acid" _poolEffect="guid:33fcdf06a30b4593ad8c78e306cdc568" _attackCooldownDuration="5" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -168,7 +168,7 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="240,0,10" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-					<ThreatComponent _localID="8802144070180014009" _moveSpeed="2" _lightRange="15" />
+					<InfectedComponent _localID="8802144070180014009" _moveSpeed="2" _lightRange="15" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -187,9 +187,9 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="300,0,10" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-					<ThreatComponent _localID="8802144070180014010" _moveSpeed="2">
+					<InfectedComponent _localID="8802144070180014010" _moveSpeed="2">
 						<_senses _sightRange="0" _loseSightRange="0" _sightHalfAngle="60" _peripheralRange="0" _hearingScale="1" _memoryDuration="3" />
-					</ThreatComponent>
+					</InfectedComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -220,7 +220,7 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
 					<NeedsComponent _localID="8802144070180012001" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="0.1" />
-					<ThreatComponent _localID="8802144070180019003" _turnNeed="infection" _moveSpeed="2" _biteAction="bitten" />
+					<InfectedComponent _localID="8802144070180019003" _turnNeed="infection" _moveSpeed="2" _biteAction="bitten" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -230,7 +230,7 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="360,0,5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
 					<NeedsComponent _localID="8802144070180012001" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="0.1" />
-					<ThreatComponent _localID="8802144070180019004" _turnNeed="infection" _biteAction="bitten" />
+					<InfectedComponent _localID="8802144070180019004" _turnNeed="infection" _biteAction="bitten" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -246,7 +246,7 @@
 							<item>Leg_L</item>
 						</_listSeverableRegion>
 					</SkeletalDismembermentComponent>
-					<ThreatComponent _localID="8802144070180019005" _legHealth="40" _legRegion="Leg_L" _deathRegion="Head" />
+					<InfectedComponent _localID="8802144070180019005" _legHealth="40" _legRegion="Leg_L" _deathRegion="Head" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -318,7 +318,7 @@
 			<GameObject _schemaVersion="0" _name="Guard" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="544,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<ThreatComponent _localID="8802144070180019006" _moveSpeed="0" />
+					<InfectedComponent _localID="8802144070180019006" _moveSpeed="0" />
 				</_listComponent>
 			</GameObject>
 		</entity>

@@ -86,7 +86,7 @@ namespace sw
         _bRenderHooksBound = bRegister ? SW_TRUE : SW_FALSE;
     }
 
-    bool EditorHostModule::isEditorReloadHeld() const
+    bool EditorHostModule::isEditorReloadLocked() const
     {
         return _editorAPI.isReloadHeld != nullptr && _editorAPI.isReloadHeld();
     }
@@ -250,7 +250,7 @@ namespace sw
     {
         if ( hasEditor() == false )
             return false;
-        // 리로드 · 백엔드 교체는 플레이(PIE)를 잇는다. 세션은 에디터 인스턴스가 내려가며 호스트에 맡기고(`EditorPlaySessionSubsystem::carryOut` — 상태는 `IModuleStateTable`,
+        // 리로드 · 백엔드 교체는 플레이(PIE)를 잇는다. 세션은 에디터 인스턴스가 내려가며 호스트에 맡기고(`EditorPlaySessionSubsystem::saveSessionState` — 상태는 `IModuleStateTable`,
         // 롤백 스냅샷은 씬 관리자) 새 인스턴스가 되찾는다. 월드 · 씬 오브젝트 · 게임 인스턴스는 처음부터 호스트 것이라 옮길 것이 없다. 언리얼 Live Coding 이 PIE 를 잇는 자리다.
         const bool bCarrySession = reason == FlushReason::Reload || reason == FlushReason::BackendSwap;
         if ( bCarrySession )
@@ -343,7 +343,7 @@ namespace sw
             // 등록이 곧 첫 로드의 "리로드 직후" 다 — 주인 창구를 먼저 걸어 그때 에디터 인스턴스가 선다.
             _listReloadSubscription.push_back( reloadManager.registerModuleClient( config::kTargetEditorModule, _editorReloadClient ) );
             // 편집기 코드가 다른 스레드에서 돌고 있으면(열린 파일 대화상자) 닫힐 때까지 리로드를 기다린다 — 변경은 버리지 않는다.
-            _listReloadSubscription.push_back( reloadManager.addReloadHold( SW_DELEGATE_METHOD( ModuleHotReloadManager::ReloadHoldDelegate, &EditorHostModule::isEditorReloadHeld, this ) ) );
+            _listReloadSubscription.push_back( reloadManager.addReloadLock( SW_DELEGATE_METHOD( ModuleHotReloadManager::ReloadLockDelegate, &EditorHostModule::isEditorReloadLocked, this ) ) );
             if ( reloadManager.registerModule( config::kTargetEditorModule ) == false )
             {
                 SW_LOG_ERROR_ID( "EditorHostModule.FailedLoadEditorModule", "Failed to load the Editor Module." );

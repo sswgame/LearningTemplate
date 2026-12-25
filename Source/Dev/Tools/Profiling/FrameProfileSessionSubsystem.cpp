@@ -6,7 +6,7 @@
 
 #include "Dev/Tools/Profiling/FrameProfileSessionSubsystem.h"
 
-#include "Core/Algorithm/SampleStatistics.h"
+#include "Core/Algorithm/SampleStats.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -22,7 +22,7 @@
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
-#include "Dev/Tools/Profiling/ProfilerTraceExport.h"
+#include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -40,7 +40,7 @@ namespace sw
         struct FrameProfileSessionSubsystemInternal
         {
             /** @brief 프레임 간격 히스토그램(칸 폭은 `FrameProfileSessionSubsystem::getPacingBinLowerMicro`)에서 누적이 @p rank(1 부터)에 처음 닿는 칸의 가운데 값(마이크로초)입니다. */
-            static int64 findBinMiddleMicro( const uint32* pArrBin, uint32 binCount, uint64 rank )
+            static int64 computeBinMiddleMicroseconds( const uint32* pArrBin, uint32 binCount, uint64 rank )
             {
                 uint64 seen     = 0;
                 uint32 binIndex = 0;
@@ -68,7 +68,7 @@ namespace sw
              */
             static void logReport( const utf8* pTitle )
             {
-                const vector<MemoryCacheRow> listRow = MemorySnapshotSources::makeEngine( 0 ).collectCacheRows();
+                const vector<MemoryCacheRow> listRow = MemorySnapshotSources::collectEngineSources( 0 ).collectCacheRows();
 
                 SW_LOG_INFO_ID( "CacheStats.CachesHitMissClear", "[CacheStats] %# - %# caches (hit / miss / clear counted since the measure window started; 'no counters' = the cache has no lookup to count)", pTitle,
                                 listRow.size() );
@@ -211,7 +211,7 @@ namespace sw
                             _frameTarget );
             if ( gv_profileTracePath.get().empty() == false )
             {
-                const DevCommandResult started = ProfilerTraceExport::startRecording( profiler, Duration::zero(), gv_profileTracePath.getPath(), ProfilerTraceExport::getProcessName(), 0 );
+                const DevCommandResult started = ProfilerTraceFile::startRecording( profiler, Duration::zero(), gv_profileTracePath.getPath(), ProfilerTraceFile::getProcessName(), 0 );
                 _bTraceRecordingStarted        = started.has_value() ? SW_TRUE : SW_FALSE;
                 if ( started.has_value() == false )
                     SW_LOG_WARNING_ID( "FrameProfileSessionSubsystem.TraceCaptureNotStarted", "[Profile] trace capture not started: %#", started.error()._reason );
@@ -248,7 +248,7 @@ namespace sw
         reportAllocations( frames );
         // 제가 연 기록만 닫는다 — 시작이 실패했으면(이미 다른 `profile.trace record` 가 돈다) 그 기록을 일찍 끊지 않는다.
         if ( _bTraceRecordingStarted == SW_TRUE )
-            (void)ProfilerTraceExport::finishRecording( profiler ); // 저장 경로 · 실패 이유는 finishRecording 이 로그로 남긴다
+            (void)ProfilerTraceFile::finishRecording( profiler ); // 저장 경로 · 실패 이유는 finishRecording 이 로그로 남긴다
         _profilerRequest.set( profiler, false );
         restoreRunSettings();
         return true;
@@ -394,9 +394,9 @@ namespace sw
         if ( total == 0 )
             return pacing;
 
-        // 순위는 다른 프레임 통계와 같은 최근접 순위다(`SampleStatistics`).
-        pacing._medianMicro = FrameProfileSessionSubsystemInternal::findBinMiddleMicro( pArrBin, binCount, SampleStatistics::getNearestRank( total, SampleStatistics::kPercentMedian ) );
-        pacing._p95Micro    = FrameProfileSessionSubsystemInternal::findBinMiddleMicro( pArrBin, binCount, SampleStatistics::getNearestRank( total, SampleStatistics::kPercentHigh ) );
+        // 순위는 다른 프레임 통계와 같은 최근접 순위다(`SampleStats`).
+        pacing._medianMicro = FrameProfileSessionSubsystemInternal::computeBinMiddleMicroseconds( pArrBin, binCount, SampleStats::getNearestRank( total, SampleStats::kPercentMedian ) );
+        pacing._p95Micro    = FrameProfileSessionSubsystemInternal::computeBinMiddleMicroseconds( pArrBin, binCount, SampleStats::getNearestRank( total, SampleStats::kPercentHigh ) );
 
         // 칸 아래 끝이 문턱 이상인 칸만 센다 — 문턱이 걸친 칸을 빼서 놓침을 부풀리지 않는다.
         const int64 oneAndHalf = pacing._medianMicro * 3 / 2;

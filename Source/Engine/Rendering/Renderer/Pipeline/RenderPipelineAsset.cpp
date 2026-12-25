@@ -56,7 +56,7 @@ namespace sw
         return true;
     }
 
-    bool RenderPipelineAsset::loadFromDiskFile( const AbsolutePath& diskPath )
+    bool RenderPipelineAsset::loadFromFile( const AbsolutePath& diskPath )
     {
         RenderPipelineAsset staged;
         if ( ReflectedXMLFile::loadDescFromDiskFile( diskPath, staged._desc ) == false || staged.finishLoad( diskPath.str() ) == false )
@@ -348,10 +348,10 @@ namespace sw
     {
         /**
          * @brief 파이프라인 검증 규칙들입니다. 규칙마다 찾은 문제를 오류 로그로 남기고 그 수를 돌려줍니다.
-         * @details `RenderPipelineAsset::validate` 가 순서대로 부르고 합을 냅니다. 패스의 해석 값(`_resolved*`)은 `resolveAndCheckPassAttachments` 가
+         * @details `RenderPipelineAsset::validate` 가 순서대로 부르고 합을 냅니다. 패스의 해석 값(`_resolved*`)은 `resolveAndValidatePassAttachments` 가
          *          채우고, 그 뒤 규칙들이 그 값을 읽습니다 — 실행도 같은 해석을 쓴다.
          */
-        struct RenderPipelineValidationInternal
+        struct RenderPipelineAssetInternal
         {
             /** @brief @p isListed 가 받는 이름을 ", " 로 잇습니다. 오류 글의 "받는 값" 목록을 손으로 적지 않고 표에서 지어 표와 어긋나지 않게 한다. */
             template <typename TEnum, typename TPredicate, typename TName>
@@ -1540,7 +1540,7 @@ namespace sw
             }
 
             /** @brief 2) 패스마다 해석 값을 채우고 타입 · 입출력 · 뎁스를 검사합니다. */
-            static uint32 resolveAndCheckPassAttachments( RenderPipelineDesc& desc, string_view sourcePath )
+            static uint32 resolveAndValidatePassAttachments( RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
                 for ( RenderGraphPassDesc& pass : desc._listPass )
@@ -2200,7 +2200,7 @@ namespace sw
                     for ( uint32 index = 0; index < static_cast<uint32>( desc._listFramePass.size() ); ++index )
                     {
                         const RenderGraphPassDesc& pass = desc._listFramePass[index];
-                        (void)frameGraph.addPass( pass._name, asset.makeFramePassAccesses( pass ), RenderGraphPassExecuteFn{}, pass._queue, index );
+                        (void)frameGraph.addPass( pass._name, asset.makeFramePassAccesses( pass ), RenderGraphPassExecuteFunction{}, pass._queue, index );
                     }
                     if ( frameGraph.compile() == false )
                     {
@@ -2270,7 +2270,7 @@ namespace sw
 
     uint32 RenderPipelineAsset::validate( string_view sourcePath )
     {
-        using Internal = RenderPipelineValidationInternal;
+        using Internal = RenderPipelineAssetInternal;
         // 종류 조회 표를 먼저 짓는다 — 검증 규칙(`validateUnsupportedFeatures`)이 `supportsFeature` 로 묻는다. 패스 목록 · 종류 · 퍼뮤테이션은 아래 해석이 바꾸지 않는다.
         rebuildPassSlots();
         // 순서가 있다 — 패스 해석(2)이 채운 `_resolved*` 를 뒤 규칙들이 읽는다.
@@ -2279,7 +2279,7 @@ namespace sw
         issueCount += Internal::validatePassNamesUnique( _desc, sourcePath );
         issueCount += validatePassKindsUnique( sourcePath );
         issueCount += Internal::validatePassPermutations( _desc, sourcePath );
-        issueCount += Internal::resolveAndCheckPassAttachments( _desc, sourcePath );
+        issueCount += Internal::resolveAndValidatePassAttachments( _desc, sourcePath );
         rebuildPassSlots(); // 깊이 역할 칸이 해석 값(`_resolvedDepthRole`)을 본다 — 해석 뒤에 다시 짓는다
         issueCount += Internal::validatePassMaterialFilters( _desc, sourcePath );
         issueCount += Internal::validateAttachmentHistories( _desc, sourcePath );

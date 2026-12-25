@@ -8,7 +8,7 @@
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Component/SpriteAnimatorComponent.h"
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Character/Socket/SocketSetComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -16,12 +16,12 @@
 
 namespace sw
 {
-    AnimationNotifyListenerBinding::AnimationNotifyListenerBinding( AnimationNotifyComponent& owner )
+    AnimationNotifyListenerAdapter::AnimationNotifyListenerAdapter( AnimationNotifyComponent& owner )
         : _owner{ owner }
     {
     }
 
-    void AnimationNotifyListenerBinding::onAnimationNotifiesFired( const AnimationNotifyFrame& frame )
+    void AnimationNotifyListenerAdapter::onAnimationNotifiesFired( const AnimationNotifyFrame& frame )
     {
         if ( frame._bFromTick == SW_TRUE )
             _owner.deferFrame( frame );
@@ -29,12 +29,12 @@ namespace sw
             _owner.processFrame( frame );
     }
 
-    bool AnimationNotifyListenerBinding::hasNotify( const hashed_string& notify ) const
+    bool AnimationNotifyListenerAdapter::hasNotify( const hashed_string& notify ) const
     {
         return _owner.findEntry( notify ) != nullptr;
     }
 
-    bool AnimationNotifyListenerBinding::processExternalNotify( const AnimationFiredNotify& fired )
+    bool AnimationNotifyListenerAdapter::processExternalNotify( const AnimationFiredNotify& fired )
     {
         return _owner.processExternalNotify( fired );
     }
@@ -112,10 +112,10 @@ namespace sw
         loadNotifyTable();
     }
 
-    void AnimationNotifyComponent::setNotifyTable( shared_ptr<const AnimationNotifyTable> table )
+    void AnimationNotifyComponent::setNotifyTable( shared_ptr<const AnimationNotifyCatalog> table )
     {
         closeAllStates();
-        _table = SharedAssetRef<AnimationNotifyTable>{ std::move( table ) };
+        _table = SharedAssetRef<AnimationNotifyCatalog>{ std::move( table ) };
         registerFootBones();
         validateBonesForHitDetection();
     }
@@ -139,7 +139,7 @@ namespace sw
         const SkeletalMeshComponent* pUnit = getOwner().getComponent<SkeletalMeshComponent>();
         if ( pUnit == nullptr || _table == nullptr )
             return;
-        for ( const AnimationNotifyEntry& entry : _table->getEntries() )
+        for ( const AnimationNotifyDef& entry : _table->getEntries() )
         {
             if ( entry._pHandler != nullptr && entry._pHandler->needsBonesWhenNotRendered() )
             {
@@ -156,7 +156,7 @@ namespace sw
         if ( _notifyTablePath.empty() )
             return;
         closeAllStates();
-        _table = SharedAssetCache<AnimationNotifyTable>::acquire( _notifyTablePath );
+        _table = SharedAssetCache<AnimationNotifyCatalog>::acquire( _notifyTablePath );
         if ( _table == nullptr )
             SW_LOG_ERROR_ID( "AnimationNotify.NotifyTableCouldNot", "'%#': notify table '%#' could not be loaded", getOwnerName().c_str(), _notifyTablePath.c_str() );
         registerFootBones();
@@ -195,7 +195,7 @@ namespace sw
             pSprite->setNotifyListener( nullptr );
     }
 
-    const AnimationNotifyEntry* AnimationNotifyComponent::findEntry( const hashed_string& notify ) const
+    const AnimationNotifyDef* AnimationNotifyComponent::findEntry( const hashed_string& notify ) const
     {
         return _table != nullptr ? _table->findEntry( notify ) : nullptr;
     }
@@ -230,7 +230,7 @@ namespace sw
         processFrame( frame );
     }
 
-    void AnimationNotifyComponent::callHandler( const AnimationNotifyEntry& entry, const AnimationFiredNotify& fired, AnimationNotifyStateData* pState, AnimationNotifyPhase phase, bool bTick,
+    void AnimationNotifyComponent::callHandler( const AnimationNotifyDef& entry, const AnimationFiredNotify& fired, AnimationNotifyStateData* pState, AnimationNotifyPhase phase, bool bTick,
                                                 float32 deltaSeconds )
     {
         GameObject& owner = getOwner();
@@ -294,7 +294,7 @@ namespace sw
     bool AnimationNotifyComponent::processExternalNotify( const AnimationFiredNotify& fired )
     {
         SW_ASSERT( fired._phase == AnimationNotifyPhase::Instant );
-        const AnimationNotifyEntry* pEntry = findEntry( fired._name );
+        const AnimationNotifyDef* pEntry = findEntry( fired._name );
         if ( pEntry == nullptr || pEntry->_pHandler == nullptr )
             return false;
         callHandler( *pEntry, fired, nullptr, AnimationNotifyPhase::Instant, false, 0.0f );
@@ -340,7 +340,7 @@ namespace sw
         // 3) 이번 프레임의 알림을 시각 순서로.
         for ( const AnimationFiredNotify& fired : frame._listFired )
         {
-            const AnimationNotifyEntry* pEntry = findEntry( fired._name );
+            const AnimationNotifyDef* pEntry = findEntry( fired._name );
             if ( pEntry == nullptr || pEntry->_pHandler == nullptr )
                 continue;
             // 발 닿음 감지가 내는 알림이면 클립의 같은 이름 알림은 처리하지 않는다(한 걸음에 소리가 두 번 나지 않게, 출처는 하나).
@@ -391,14 +391,14 @@ namespace sw
         }
         // 발 높이는 모델 공간(오브젝트 루트 기준)이다. 빈 이름은 계약상 오브젝트 루트 변환을 준다(그래서 false 를 버린다).
         float4x4 rootWorld;
-        (void)findSocketWorldTransform( hashed_string{}, rootWorld ); // 빈 이름은 오브젝트 루트 변환을 준다(위 설명)
+        (void)tryGetSocketWorldTransform( hashed_string{}, rootWorld ); // 빈 이름은 오브젝트 루트 변환을 준다(위 설명)
         const float4x4 modelFromWorld = rootWorld.inverse();
         for ( size_t footIndex = 0; footIndex < listDef.size(); ++footIndex )
         {
             const AnimationFootContactDef& def     = listDef[footIndex];
             AnimationFootContactTracker&   tracker = _listFootContact[footIndex];
             float4x4                       boneWorld;
-            if ( findSocketWorldTransform( def._bone, boneWorld ) == false )
+            if ( tryGetSocketWorldTransform( def._bone, boneWorld ) == false )
             {
                 if ( tracker.isMissingBoneReported() == false )
                     SW_LOG_ERROR_ID( "AnimationNotify.FootContactBoneNot", "'%#': foot contact bone '%#' was not found", getOwnerName().c_str(), def._bone.c_str() );
@@ -408,7 +408,7 @@ namespace sw
             const float32 footHeight = float3::transform( boneWorld.getTranslation(), modelFromWorld )._y;
             if ( tracker.update( def, footHeight, deltaSeconds ) == false )
                 continue;
-            const AnimationNotifyEntry* pEntry = findEntry( def._notify ); // 테이블이 읽을 때 이름을 맞췄다
+            const AnimationNotifyDef* pEntry = findEntry( def._notify ); // 테이블이 읽을 때 이름을 맞췄다
             if ( pEntry == nullptr )
                 continue;
             AnimationFiredNotify fired{};
@@ -423,10 +423,10 @@ namespace sw
         return getOwner().getComponent<SkeletalMeshComponent>() == nullptr;
     }
 
-    bool AnimationNotifyComponent::findSocketWorldTransform( const hashed_string& socketName, float4x4& outWorldTransform ) const
+    bool AnimationNotifyComponent::tryGetSocketWorldTransform( const hashed_string& socketName, float4x4& outWorldTransform ) const
     {
         const GameObject& owner = getOwner();
-        if ( SocketSetComponent::findSocketWorldTransform( owner, socketName, outWorldTransform ) )
+        if ( SocketSetComponent::tryGetSocketWorldTransform( owner, socketName, outWorldTransform ) )
             return true;
         const SceneComponent* pRoot = owner.getPrimarySceneComponent();
         outWorldTransform           = pRoot != nullptr ? pRoot->getWorldMatrix() : float4x4::Identity;
@@ -436,7 +436,7 @@ namespace sw
     float3 AnimationNotifyComponent::findSocketWorldPosition( const hashed_string& socketName ) const
     {
         float4x4 world;
-        if ( findSocketWorldTransform( socketName, world ) == false )
+        if ( tryGetSocketWorldTransform( socketName, world ) == false )
             reportMissingSocket( socketName );
         return world.getTranslation();
     }
@@ -449,7 +449,7 @@ namespace sw
                                   getOwnerName().c_str(), _notifyTablePath.c_str(), socketName.c_str() );
     }
 
-    bool AnimationNotifyComponent::castFromTo( const float3& from, const float3& to, float32 radius, uint32 layerMask, CharacterRayHit& outHit ) const
+    bool AnimationNotifyComponent::castFromTo( const float3& from, const float3& to, float32 radius, uint32 layerMask, CharacterHitResult& outHit ) const
     {
         GameObject&              owner    = getOwner();
         const GameObjectManager* pManager = findManager();
@@ -461,7 +461,7 @@ namespace sw
             return false;
         const uint64 ignoreID = owner.getObjectID();
         if ( is2D() )
-            return CharacterRayHit::circleCast2D( *pManager, from, delta, distance, radius, layerMask, ignoreID, outHit );
-        return CharacterRayHit::sphereCast3D( *pManager, from, delta, distance, radius, layerMask, ignoreID, outHit );
+            return CharacterHitResult::circleCast2D( *pManager, from, delta, distance, radius, layerMask, ignoreID, outHit );
+        return CharacterHitResult::sphereCast3D( *pManager, from, delta, distance, radius, layerMask, ignoreID, outHit );
     }
 } // namespace sw

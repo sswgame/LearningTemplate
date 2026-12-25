@@ -29,7 +29,7 @@ namespace sw
 
     namespace
     {
-        struct AudioClipInternal
+        struct AudioClipDataInternal
         {
             /** @brief 리틀 엔디언 정수 샘플 하나를 [-1, 1] float 로 읽습니다. */
             static float32 readIntegerSample( const uint8* pSample, uint32 bytesPerSample )
@@ -111,7 +111,7 @@ namespace sw
             for ( uint32 channelIndex = 0; channelIndex < readChannelCount; ++channelIndex )
             {
                 const uint8* pSample         = pFrame + static_cast<size_t>( channelIndex ) * bytesPerSample;
-                arrSourceFrame[channelIndex] = pcm._bFloat == SW_TRUE ? AudioClipInternal::readFloatSample( pSample ) : AudioClipInternal::readIntegerSample( pSample, bytesPerSample );
+                arrSourceFrame[channelIndex] = pcm._bFloat == SW_TRUE ? AudioClipDataInternal::readFloatSample( pSample ) : AudioClipDataInternal::readIntegerSample( pSample, bytesPerSample );
             }
             float32* pTarget = clip._listSample.data() + static_cast<size_t>( frameIndex ) * targetChannelCount;
             if ( bDownmix )
@@ -347,7 +347,7 @@ namespace sw
             return decodeGraph( path );
         AudioPCM pcm;
         bool     bDecoded = false;
-        if ( AudioClipAssetKind::isDecodable( pathView ) )
+        if ( AudioClipAssetType::isDecodable( pathView ) )
         {
             vector<uint8> bytes;
             const bool    bRead = AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ); // 낱개 파일 허용 정책은 AssetIO 한 곳이 본다
@@ -371,7 +371,7 @@ namespace sw
             }
         }
         // 공통 디코더가 못 읽는 WAV(ADPCM 등)와 다른 형식(MP3 등)은 백엔드의 대체 디코더에 넘긴다. OGG 는 넘기지 않는다(Media Foundation 은 Vorbis 를 모른다).
-        const bool bUseFallbackDecoder = bDecoded == false && _pFallbackDecoder != nullptr && AudioClipAssetKind::findFileFormat( pathView ) != AudioFileFormat::Vorbis;
+        const bool bUseFallbackDecoder = bDecoded == false && _pFallbackDecoder != nullptr && AudioClipAssetType::findFileFormat( pathView ) != AudioFileFormat::Vorbis;
         if ( bUseFallbackDecoder )
             bDecoded = _pFallbackDecoder( assetID, pcm );
         if ( bDecoded == false )

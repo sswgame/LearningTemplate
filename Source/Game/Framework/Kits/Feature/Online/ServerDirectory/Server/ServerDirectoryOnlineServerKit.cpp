@@ -4,7 +4,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IExperienceRate.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IExperienceRateSource.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventQuery.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IPartyQuery.h"
@@ -29,10 +29,10 @@ namespace sw
     namespace
     {
         /** @brief 채널 배율을 경험치를 주는 키트에 내놓는 창입니다. */
-        class ChannelExperienceRate final : public IExperienceRate
+        class ChannelExperienceRateSource final : public IExperienceRateSource
         {
         public:
-            explicit ChannelExperienceRate( const ServerDirectoryService* pServer )
+            explicit ChannelExperienceRateSource( const ServerDirectoryService* pServer )
                 : _pServer{ pServer }
             {
             }
@@ -73,7 +73,7 @@ namespace sw
                 , _experienceRate{ &_server }
                 , _channelRules{ &_server }
                 , _settings{}
-                , _channelPolicy{}
+                , _channelSettings{}
             {
             }
 
@@ -83,16 +83,16 @@ namespace sw
                 expected<void>           result = entry.readSettings( kitConfig );
                 if ( result.has_value() == false )
                     return result;
-                static_cast<ServerDirectoryPolicy&>( _settings ) = kitConfig._refresh;
-                _settings._listServerKind                        = std::move( kitConfig._listServerKind );
-                _channelPolicy                                   = std::move( kitConfig._channel );
+                static_cast<ServerDirectorySettings&>( _settings ) = kitConfig._refresh;
+                _settings._listServerKind                          = std::move( kitConfig._listServerKind );
+                _channelSettings                                   = std::move( kitConfig._channel );
                 // 점검 · 공지 창은 GM 키트가 `start` 에서 읽는다(GM 키트의 선택 의존). 점검 받아들이기 정책은 같은 서버의 `gameConnect` 가 게임 포트에 건다.
                 const ServiceTTLConfig& announcementTTL = kitConfig._endedAnnouncementTTL;
                 return registerServerService( context, entry, &_server )
                     .and_then( [&]
                 { return exposeInterface<IServerDirectoryControl>( context, entry, _service ); } )
                     .and_then( [&]
-                { return exposeInterface<IExperienceRate>( context, entry, _experienceRate ); } )
+                { return exposeInterface<IExperienceRateSource>( context, entry, _experienceRate ); } )
                     .and_then( [&]
                 { return exposeInterface<IChannelRules>( context, entry, _channelRules ); } )
                     .and_then( [&]
@@ -130,7 +130,7 @@ namespace sw
                 channel._pEvents        = unordered.find<const ILiveEventQuery>();
                 channel._serverID       = context._serverID;
                 channel._pBus           = context._pBus;
-                expected<void> channels = _server.initializeChannels( _channelPolicy, channel );
+                expected<void> channels = _server.initializeChannels( _channelSettings, channel );
                 // 실패한 시작은 stop 이 거두지 않는다
                 if ( channels.has_value() == false )
                 {
@@ -155,14 +155,14 @@ namespace sw
             }
 
         private:
-            ServerDirectoryLogic     _service;
-            ServerDirectoryService   _server;
-            ChannelExperienceRate    _experienceRate;
-            ChannelRules             _channelRules;
-            ServerDirectoryLogicDesc _settings;
-            ChannelPolicy            _channelPolicy;
+            ServerDirectoryLogic        _service;
+            ServerDirectoryService      _server;
+            ChannelExperienceRateSource _experienceRate;
+            ChannelRules                _channelRules;
+            ServerDirectoryLogicDesc    _settings;
+            ChannelSettings             _channelSettings;
         };
     } // namespace
 
-    SW_REGISTER_ONLINE_SERVER_KIT( ServerDirectoryOnlineServerKit, OnlineServerKitName::kFolder );
+    SW_GAME_REGISTER_ONLINE_SERVER_KIT( ServerDirectoryOnlineServerKit, OnlineServerKitName::kFolder );
 } // namespace sw

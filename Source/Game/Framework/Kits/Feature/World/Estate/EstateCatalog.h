@@ -200,8 +200,8 @@ namespace sw
         friend class XMLCatalog<EstateCatalog>;
 
     public:
-        static constexpr const utf8*  kDataKind  = "estate";
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
+        static constexpr const utf8*   kDataKind  = "estate";
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
 
         const EstateRootDef&           getRoot() const { return _rootDef; }
         const EstateNodeDef*           findNode( const hashed_string& id ) const { return _nodeCatalog.find( id ); }

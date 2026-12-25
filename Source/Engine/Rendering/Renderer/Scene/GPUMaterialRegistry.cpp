@@ -64,7 +64,7 @@ namespace sw
     void GPUMaterialRegistry::reset( GPUSceneSnapshot& inoutSnapshot )
     {
         if ( inoutSnapshot.getMaterialGroups().empty() == false )
-            inoutSnapshot.editMaterialGroups().clear();
+            inoutSnapshot.getMutableMaterialGroups().clear();
         _listMaterialGroupState.clear();
         _mapBufferKeyToGroup.clear();
         inoutSnapshot._pListShaderPermutation.reset();
@@ -87,7 +87,7 @@ namespace sw
         GPUMaterialGroup group{};
         group._shaderPath                   = pMaterial->getShaderPath();
         group._bufferKey                    = bufferKey;
-        vector<GPUMaterialGroup>& listGroup = inoutSnapshot.editMaterialGroups();
+        vector<GPUMaterialGroup>& listGroup = inoutSnapshot.getMutableMaterialGroups();
         listGroup.push_back( std::move( group ) );
         _listMaterialGroupState.emplace_back();
         const uint32 groupIndex = static_cast<uint32>( listGroup.size() - 1 );
@@ -198,8 +198,8 @@ namespace sw
         else
         {
             // 회수된 슬롯을 먼저 재사용한다. 새 슬롯만 늘리면 버퍼가 단조 증가한다. 사본은 이번 빌드의 `refreshMaterialBindings` 가 채운다.
-            // 그룹 목록은 새 원소가 생길 때만 고친다(공유 중이면 이때 베낀다 — `GPUSceneSnapshot::editMaterialGroups`).
-            GPUMaterialGroup& group = inoutSnapshot.editMaterialGroups()[groupIndex];
+            // 그룹 목록은 새 원소가 생길 때만 고친다(공유 중이면 이때 베낀다 — `GPUSceneSnapshot::getMutableMaterialGroups`).
+            GPUMaterialGroup& group = inoutSnapshot.getMutableMaterialGroups()[groupIndex];
             elementIndex            = state._freeEntry.allocate( group._listEntry, GPUMaterialElement{ key, MaterialRenderBinding{} } );
             if ( elementIndex >= state._listEntryRecord.size() )
                 state._listEntryRecord.resize( elementIndex + 1 );
@@ -269,7 +269,7 @@ namespace sw
                     unlinkOwner( key._pInstance, ref );
                 // 슬롯은 비워 두고 프리리스트로 돌린다. 뒤 원소를 당겨오면 그들의 인덱스가 바뀌어
                 // 이미 인스턴스에 기록된 materialIndex 가 엉뚱한 머티리얼을 가리킨다.
-                inoutSnapshot.editMaterialGroups()[groupIndex]._listEntry[index] = GPUMaterialElement{};
+                inoutSnapshot.getMutableMaterialGroups()[groupIndex]._listEntry[index] = GPUMaterialElement{};
                 if ( index < state._listEntryRecord.size() )
                     state._listEntryRecord[index] = ElementRecord{};
                 state._freeEntry.push( index );
@@ -304,7 +304,7 @@ namespace sw
         if ( binding._proxy == current._proxy && binding._data == current._data )
             return false;
         // 사본이 바뀐 원소가 있을 때만 그룹 목록을 고친다(공유 중이면 그때 베낀다) — 맞추기가 돌아도 값이 그대로면 패킷은 같은 목록을 받는다(렌더 스레드는 목록이 같으면 올리지 않는다).
-        inoutSnapshot.editMaterialGroups()[ref._group]._listEntry[ref._index]._binding = std::move( binding );
+        inoutSnapshot.getMutableMaterialGroups()[ref._group]._listEntry[ref._index]._binding = std::move( binding );
         return true;
     }
 

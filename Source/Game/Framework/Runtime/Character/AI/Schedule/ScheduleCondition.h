@@ -161,7 +161,7 @@ namespace sw
 
     /** @brief 때 목록을 받는 조건의 칸입니다(`phase(Dawn, Day)`). */
     REFLECT()
-    struct SW_GAME_API ScheduleDayPhaseArgs
+    struct SW_GAME_API ScheduleDayPhaseParams
     {
         REFLECT_BODY();
 
@@ -171,7 +171,7 @@ namespace sw
 
     /** @brief 수 목록을 받는 조건의 칸입니다(`dayOfSeason(1, 2, 5)`, `week(1, 3)`). */
     REFLECT()
-    struct SW_GAME_API ScheduleNumberListArgs
+    struct SW_GAME_API ScheduleNumberListParams
     {
         REFLECT_BODY();
 
@@ -181,7 +181,7 @@ namespace sw
 
     /** @brief 계절을 넘나드는 날짜 범위의 칸입니다(`date(fromSeason=Spring, fromDay=20, toSeason=Summer, toDay=5)`). 날이 0 이면 그쪽 한계가 없습니다. */
     REFLECT()
-    struct SW_GAME_API ScheduleDateArgs
+    struct SW_GAME_API ScheduleDateParams
     {
         REFLECT_BODY();
 

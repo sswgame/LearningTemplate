@@ -7,7 +7,7 @@
 폴더 틀(`docs/agents/FolderLayout.md` 의 키트 줄): `Source/Game/Framework/Kits/<묶음>/<이름>/`
   `<이름>Catalog`              데이터 카탈로그(`<팩>/data/<이름 소문자>.xml`) — 카탈로그 창이 등록 줄만으로 열고 검증한다
   Component/`<이름>Component`  카탈로그 항목 하나를 가리키는 컴포넌트(`CatalogKey` 칸)
-  Component/`<이름>GameModeComponent`  판 디렉터(`MatchGameModeComponent`) — 결과 `MatchResult` · 팀 번호 + `isHostileTeam` · 체력 칸 + `DepletingValue` 를 이미 쓴다
+  Component/`<이름>GameModeComponent`  판 디렉터(`MatchGameModeComponent`) — 결과 `MatchResult` · 팀 번호 + `isHostileTeam` · 체력 칸 + `DepletionUtil` 를 이미 쓴다
   `<이름>GameFeature`          게임 기능 — 켜면 카탈로그가 걸리고 받는 이름 `<이름>` 의 오브젝트에 컴포넌트가 붙는다
   Editor/                      에디터 확장 `Game_EditorPlugin_<이름>`(Dev) — 씬이 쓰는 항목이 팩에 있는지 보는 맵 검사
   Tests/                       카탈로그 읽기 테스트(놓을 때 `Test/Unit/Game/Framework/Kits/<묶음>/<이름>/` 으로 간다)
@@ -35,7 +35,7 @@ REFERENCE_TABLE_END = "</DataCatalogReferenceTable>"
 ONLINE_GROUP = online_kit.GROUP
 
 
-def make_manifest(name: str, kind: str, description: str, dependencies: list[str], configurations: list[str], targets: list[str]) -> str:
+def _make_manifest(name: str, kind: str, description: str, dependencies: list[str], configurations: list[str], targets: list[str]) -> str:
     def make_list(key: str, values: list[str]) -> str:
         rows = ",\n".join(f'        "{value}"' for value in values)
         return f'    "{key}": [\n{rows}\n    ],\n'
@@ -46,16 +46,16 @@ def make_manifest(name: str, kind: str, description: str, dependencies: list[str
             + '    "_bEnabledByDefault": true\n}\n')
 
 
-def make_cmake(path: str, call: str) -> str:
+def _make_cmake(path: str, call: str) -> str:
     """모듈 설명은 매니페스트 `_description` 하나에 둔다(CMake 머리말에 다시 적으면 두 곳이 어긋난다)."""
     line = "# " + "=" * 78
     return f"{line}\n# @file {path}/CMakeLists.txt\n{line}\n\n{call}\n"
 
 
-def make_game_mode_files(name: str, include: str) -> dict[str, str]:
+def _make_game_mode_files(name: str, include: str) -> dict[str, str]:
     """
     판을 돌리는 디렉터 틀. 이웃 키트를 베껴 시작하면 팀 · 결과 · 체력을 저마다 다시 짜게 되므로, 틀이 정본을 이미 쓴다:
-    결과는 베이스의 `MatchResult`(`finishMatch` · `getMatchResult`), 팀은 번호 + `isHostileTeam`, 체력은 칸 + `DepletingValue`(실드 · 기절이 필요하면 `HealthStateMachine`).
+    결과는 베이스의 `MatchResult`(`finishMatch` · `getMatchResult`), 팀은 번호 + `isHostileTeam`, 체력은 칸 + `DepletionUtil`(실드 · 기절이 필요하면 `HealthStateMachine`).
     """
     format_tag = (name.upper() + "GMGM")[:4]
     files: dict[str, str] = {}
@@ -63,7 +63,7 @@ def make_game_mode_files(name: str, include: str) -> dict[str, str]:
  * @file {name}GameModeComponent.h
  * @brief {name} 키트의 디렉터 — 판 한 번을 돌리고 결과로 미니게임을 끝냅니다.
  * @details 팀 · 결과 · 체력은 런타임 정본을 쓴다(언리얼 Lyra 의 `ULyraHealthComponent` · 팀 서브시스템 · `AGameModeBase::HasMatchEnded` 자리):
- *          결과는 베이스의 `MatchResult` 하나(키트 Phase 에 승패를 섞지 않는다), 팀은 판이 매긴 번호와 `isHostileTeam`, 체력은 칸 + `DepletingValue::take`.
+ *          결과는 베이스의 `MatchResult` 하나(키트 Phase 에 승패를 섞지 않는다), 팀은 판이 매긴 번호와 `isHostileTeam`, 체력은 칸 + `DepletionUtil::take`.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -117,7 +117,7 @@ namespace sw
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 namespace sw
@@ -155,13 +155,13 @@ namespace sw
     {{
         if ( isAcceptingInput() == false || isHostileTeam( attackerTeam, _playerTeam ) == false )
             return;
-        if ( DepletingValue::take( _playerHealth, amount )._bDepleted == SW_TRUE )
+        if ( DepletionUtil::take( _playerHealth, amount )._bDepleted == SW_TRUE )
             finishMatch( MatchResult::Lose );
     }}
 
     float32 {name}GameModeComponent::getPlayerHealthRatio() const
     {{
-        return DepletingValue::ratio( _playerHealth, _maxHealth );
+        return DepletionUtil::ratio( _playerHealth, _maxHealth );
     }}
 
     void {name}GameModeComponent::serializeGameState( StateIO& io )
@@ -180,8 +180,8 @@ def make_files(name: str, group: str) -> dict[str, str]:
     lower_camel = name[0].lower() + name[1:]
     kind = name.lower()
     files: dict[str, str] = {}
-    files[f"Game_{name}.module.json"] = make_manifest(f"Game_{name}", "Kit", f"{name} 키트 — 카탈로그 · 컴포넌트", ["GameFramework"], ["Dev", "Shipping"], ["Client", "Server"])
-    files["CMakeLists.txt"] = make_cmake(kit_path, "sw_add_game_framework_kit()")
+    files[f"Game_{name}.module.json"] = _make_manifest(f"Game_{name}", "Kit", f"{name} 키트 — 카탈로그 · 컴포넌트", ["GameFramework"], ["Dev", "Shipping"], ["Client", "Server"])
+    files["CMakeLists.txt"] = _make_cmake(kit_path, "sw_add_game_framework_kit()")
     files[f"{name}Catalog.h"] = f'''/**
  * @file {name}Catalog.h
  * @brief {name} 항목 정의를 담습니다. `{kind}.xml` 에서 읽습니다.
@@ -226,7 +226,7 @@ namespace sw
     public:
         static constexpr const utf8* kDataKind = "{kind}"; ///< 데이터 종류 이름(팩 데이터 경로 · 게임 기능 `registerCatalog`)
         /** @brief 이 데이터 종류입니다(등록은 .cpp 의 공유 캐시 줄이 로더를 더한다). 파일은 게임 팩 매니페스트의 `<Data kind="{kind}" asset="<guid>"/>` 줄이 선언한다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {{}} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {{}} );
 
         {name}Catalog();
 
@@ -344,7 +344,7 @@ namespace sw
     }}
 }} // namespace sw
 '''
-    files.update(make_game_mode_files(name, include))
+    files.update(_make_game_mode_files(name, include))
     files[f"{name}GameFeature.cpp"] = f'''#include "pch.h"
 
 #include "{include}/Component/{name}Component.h"
@@ -392,9 +392,9 @@ SW_TEST_CASE( {name}CatalogTest, ReadsEntriesAndRejectsDuplicates )
 
 SW_TEST_FILE_END()
 '''
-    files[f"Editor/Game_EditorPlugin_{name}.module.json"] = make_manifest(f"Game_EditorPlugin_{name}", "EditorExtension", f"{name} 키트의 에디터 확장 — 맵 검사",
+    files[f"Editor/Game_EditorPlugin_{name}.module.json"] = _make_manifest(f"Game_EditorPlugin_{name}", "EditorExtension", f"{name} 키트의 에디터 확장 — 맵 검사",
                                                                         ["EditorModule", f"Game_{name}"], ["Dev"], ["Client"])
-    files["Editor/CMakeLists.txt"] = make_cmake(f"{kit_path}/Editor", "sw_add_editor_extension()")
+    files["Editor/CMakeLists.txt"] = _make_cmake(f"{kit_path}/Editor", "sw_add_editor_extension()")
     files[f"Editor/{name}MapCheck.cpp"] = f'''/**
  * @file {name}MapCheck.cpp
  * @brief 맵 검사 "{name} 항목" — 씬의 `{name}Component` 가 가리키는 항목이 활성 팩의 {name} 카탈로그에 있는지 봅니다(쿠커의 키 검사를 저작 중에 앞당긴다).
@@ -436,7 +436,7 @@ namespace sw::editor
             static void validateEntries( const GameObjectManager& manager, EditorMapCheckReport& outReport )
             {{
                 vector<shared_ptr<const {name}Catalog>> listCatalog;
-                vector<const AssetTypeDef*>             listKind;
+                vector<const AssetTypeDesc*>             listKind;
                 for ( const string& assetID : outReport.getPackAssets() )
                 {{
                     AssetTypeRegistry::collectPathMatches( assetID, listKind );
@@ -517,13 +517,13 @@ def make_plan(root: Path, name: str, group: str) -> KitPlan:
     for relative, add_row in list_table:
         text = (root / relative).read_bytes().decode("utf-8")
         list_changed.append((relative, text, add_row(text, name)))
-    return KitPlan({place_kit_file(kit_path, relative): content for relative, content in map_relative.items()}, list_changed, next_step)
+    return KitPlan({_place_kit_file(kit_path, relative): content for relative, content in map_relative.items()}, list_changed, next_step)
 
 
 SKELETON_TEST_FOLDER = "Tests"   # 뼈대 파일 표에서 테스트 자리 표시. 놓을 때는 키트 경로를 비춘 `Test/Unit/<키트 경로>/` 로 간다(FolderLayout "3 CMake · 테스트 경로")
 
 
-def place_kit_file(kit_path: str, relative: str) -> str:
+def _place_kit_file(kit_path: str, relative: str) -> str:
     """뼈대 파일 @p relative(키트 기준)의 저장소 경로. 테스트 자리(`…/Tests/X.cpp`)는 `Test/Unit/<Source 뒤 키트 경로>/…/X.cpp` 다."""
     parts = relative.split("/")
     if SKELETON_TEST_FOLDER not in parts[:-1]:

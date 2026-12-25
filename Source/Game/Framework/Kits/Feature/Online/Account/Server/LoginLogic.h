@@ -221,16 +221,16 @@ namespace sw
         /** @brief 접속해 있는 세션 @p maxCount 개를 돌아가며 다시 읽습니다. 서버가 여러 대일 때 버스 알림을 놓친 변경을 찾아냅니다. */
         void refreshOnlineSessions( UnixMilliseconds now, int32 maxCount );
 
-        void takeCompletions( vector<LoginCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
-        void pollEvents( vector<LoginEvent>& outListEvent ) { _eventBuffer.moveAllTo( outListEvent ); }
+        void takeCompletions( vector<LoginCompletion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
+        void pollEvents( vector<LoginEvent>& outListEvent ) { _eventBuffer.takeAll( outListEvent ); }
         /** @brief 이 프로세스에 접속해 있지 않은 세션을 끊은 기록입니다. 밀려남과 운영 조치가 해당하며, 바인딩이 버스로 다른 서버에 알립니다. */
-        void pollRemoteRevocations( vector<LoginEvent>& outListEvent ) { _remoteRevokeBuffer.moveAllTo( outListEvent ); }
+        void pollRemoteRevocations( vector<LoginEvent>& outListEvent ) { _remoteRevokeBuffer.takeAll( outListEvent ); }
         /** @brief 다른 서버가 이 세션을 끊었음을 버스로 받았을 때 부릅니다. 이 프로세스에 접속해 있으면 접속 테이블에서 빼고 `Revoked` 이벤트를 냅니다. */
         void recordRevokedElsewhere( AccountID accountID, uint64 sessionID, LoginRevokeReason reason );
 
         // IAccountDirectory 구현이다. 이 프로세스에 접속해 있는 계정만 메모리에서 조회하며 저장소는 읽지 않는다
-        [[nodiscard]] bool findIdentity( AccountID accountID, AccountIdentity& outIdentity ) const override;
-        [[nodiscard]] bool findIdentityByDisplayName( string_view displayName, AccountIdentity& outIdentity ) const override;
+        [[nodiscard]] bool tryGetIdentity( AccountID accountID, AccountIdentity& outIdentity ) const override;
+        [[nodiscard]] bool tryGetIdentityByDisplayName( string_view displayName, AccountIdentity& outIdentity ) const override;
         bool               isAccountOnline( AccountID accountID ) const override { return _mapAccountToSession.find( accountID ) != _mapAccountToSession.end(); }
 
         /** @brief 맡겨 두고 아직 끝나지 않은 요청 수입니다. 외부 확인 대기 · 캐시 요청 · 해시 줄의 자리도 포함합니다. */

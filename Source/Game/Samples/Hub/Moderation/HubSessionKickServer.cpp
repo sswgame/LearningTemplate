@@ -55,7 +55,7 @@ namespace sw
         _handlerSubscription.reset();
         _listMember.clear();
         _mapBannedToReason.clear();
-        _ballot = KickBallot{};
+        _ballot = VoteKickState{};
         _pPeers = nullptr;
     }
 
@@ -92,7 +92,7 @@ namespace sw
         _ballot.removeVote( accountID );
         if ( _listMember.empty() )
         {
-            _ballot = KickBallot{};
+            _ballot = VoteKickState{};
             _mapBannedToReason.clear();
             return;
         }
@@ -146,7 +146,7 @@ namespace sw
             HubSessionRosterBody body;
             for ( const Member& member : _listMember )
             {
-                const bool bListed = member._accountID != receiver._accountID && static_cast<int32>( body._listAccountID.size() ) < KickBallot::kMaxVoteCount;
+                const bool bListed = member._accountID != receiver._accountID && static_cast<int32>( body._listAccountID.size() ) < VoteKickState::kMaxVoteCount;
                 if ( bListed )
                     body._listAccountID.push_back( member._accountID );
             }

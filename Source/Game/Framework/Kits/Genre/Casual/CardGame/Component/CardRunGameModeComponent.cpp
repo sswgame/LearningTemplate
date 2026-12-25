@@ -58,7 +58,7 @@ namespace sw
 
     bool CardRunGameModeComponent::isAwaitingCommand() const
     {
-        return isStarted() && _run.has_value() && _run->getStep() != CardRunStep::Finished && isAutoPlayOn() == false;
+        return isStarted() && _run.has_value() && _run->getStep() != CardRunPhase::Finished && isAutoPlayOn() == false;
     }
 
     int32 CardRunGameModeComponent::getSlotCount() const
@@ -67,33 +67,33 @@ namespace sw
             return 0;
         switch ( _run->getStep() )
         {
-            case CardRunStep::Map:
+            case CardRunPhase::Map:
             {
                 vector<int32> listChoice;
                 _run->collectChoices( listChoice );
                 return static_cast<int32>( listChoice.size() );
             }
-            case CardRunStep::Battle:
+            case CardRunPhase::Battle:
             {
                 return _battle.has_value() ? _battle->getHand().getCount() : 0;
             }
-            case CardRunStep::Reward:
+            case CardRunPhase::Reward:
             {
                 return static_cast<int32>( _run->getRewards().size() );
             }
-            case CardRunStep::Rest:
+            case CardRunPhase::Rest:
             {
                 return _run->getDeckSize() + 1;
             }
-            case CardRunStep::Altar:
+            case CardRunPhase::Altar:
             {
                 return _run->getDeckSize();
             }
-            case CardRunStep::Room:
+            case CardRunPhase::Room:
             {
                 return _run->getRoomSpotCount();
             }
-            case CardRunStep::Finished:
+            case CardRunPhase::Finished:
             {
                 return 0;
             }
@@ -106,21 +106,21 @@ namespace sw
         const bool bInRow = 0 <= slot && slot < getSlotCount();
         if ( bInRow == false )
             return false;
-        return _run->getStep() != CardRunStep::Battle || _battle->canPlay( slot );
+        return _run->getStep() != CardRunPhase::Battle || _battle->canPlay( slot );
     }
 
     bool CardRunGameModeComponent::isSlotMarked( int32 slot ) const
     {
         if ( _run.has_value() == false )
             return false;
-        if ( _run->getStep() == CardRunStep::Altar )
+        if ( _run->getStep() == CardRunPhase::Altar )
             return slot == _altarDonor;
         return VectorUtil::contains( _listTribute, slot );
     }
 
     hashed_string CardRunGameModeComponent::findSlotKind( int32 slot ) const
     {
-        if ( _run.has_value() == false || _run->getStep() != CardRunStep::Map )
+        if ( _run.has_value() == false || _run->getStep() != CardRunPhase::Map )
             return hashed_string{};
         vector<int32> listChoice;
         _run->collectChoices( listChoice );
@@ -138,28 +138,28 @@ namespace sw
         const size_t index = static_cast<size_t>( slot );
         switch ( _run->getStep() )
         {
-            case CardRunStep::Map:
+            case CardRunPhase::Map:
             {
                 return string( findSlotKind( slot ).c_str() );
             }
-            case CardRunStep::Battle:
+            case CardRunPhase::Battle:
             {
                 const CardBattleCardDef* pDef = _battle->findCardDef( _battle->getHand().getAt( slot ) );
                 return pDef != nullptr ? pDef->_name : string{};
             }
-            case CardRunStep::Reward:
+            case CardRunPhase::Reward:
             {
                 return findCardName( _run->getRewards()[index] );
             }
-            case CardRunStep::Rest:
+            case CardRunPhase::Rest:
             {
                 return slot == 0 ? string( "Heal" ) : findCardName( _run->getDeck()[index - 1] );
             }
-            case CardRunStep::Altar:
+            case CardRunPhase::Altar:
             {
                 return findCardName( _run->getDeck()[index] );
             }
-            case CardRunStep::Room:
+            case CardRunPhase::Room:
             {
                 StringBuilder label;
                 switch ( static_cast<CardRoomSpot>( slot ) )
@@ -196,7 +196,7 @@ namespace sw
                 }
                 return label.toString();
             }
-            case CardRunStep::Finished:
+            case CardRunPhase::Finished:
             {
                 return string{};
             }
@@ -288,7 +288,7 @@ namespace sw
             return false;
         switch ( _run->getStep() )
         {
-            case CardRunStep::Map:
+            case CardRunPhase::Map:
             {
                 vector<int32> listChoice;
                 _run->collectChoices( listChoice );
@@ -297,19 +297,19 @@ namespace sw
                 initializeBattle();
                 return true;
             }
-            case CardRunStep::Battle:
+            case CardRunPhase::Battle:
             {
                 return applyConfirmBattle( slot );
             }
-            case CardRunStep::Reward:
+            case CardRunPhase::Reward:
             {
                 return _run->takeReward( slot );
             }
-            case CardRunStep::Rest:
+            case CardRunPhase::Rest:
             {
                 return slot == 0 ? _run->restHeal( *_pCatalog ) : _run->removeCard( slot - 1 );
             }
-            case CardRunStep::Altar:
+            case CardRunPhase::Altar:
             {
                 if ( _altarDonor < 0 )
                 {
@@ -326,11 +326,11 @@ namespace sw
                 _altarDonor = CardRun::kNoSlot;
                 return true;
             }
-            case CardRunStep::Room:
+            case CardRunPhase::Room:
             {
                 return applyConfirmRoom( static_cast<CardRoomSpot>( slot ) );
             }
-            case CardRunStep::Finished:
+            case CardRunPhase::Finished:
             {
                 return false;
             }
@@ -362,26 +362,26 @@ namespace sw
     {
         switch ( _run->getStep() )
         {
-            case CardRunStep::Battle:
+            case CardRunPhase::Battle:
             {
                 _listTribute.clear();
                 _battle->endTurn();
                 getSoundQueue().queueEvent( _endTurnSound );
                 return true;
             }
-            case CardRunStep::Reward:
+            case CardRunPhase::Reward:
             {
                 return _run->takeReward( CardRun::kNoSlot );
             }
-            case CardRunStep::Rest:
-            case CardRunStep::Altar:
-            case CardRunStep::Room:
+            case CardRunPhase::Rest:
+            case CardRunPhase::Altar:
+            case CardRunPhase::Room:
             {
                 _altarDonor = CardRun::kNoSlot;
                 return _run->leaveNode();
             }
-            case CardRunStep::Map:
-            case CardRunStep::Finished:
+            case CardRunPhase::Map:
+            case CardRunPhase::Finished:
             {
                 return false;
             }
@@ -393,7 +393,7 @@ namespace sw
     {
         _listTribute.clear();
         _battle.reset();
-        if ( _run->getStep() != CardRunStep::Battle )
+        if ( _run->getStep() != CardRunPhase::Battle )
             return;
         optional<CardBattle> battle = _run->makeBattle( *_pCatalog, _battleSettings );
         if ( battle.has_value() )
@@ -408,7 +408,7 @@ namespace sw
             _battle.reset();
             _listTribute.clear();
         }
-        if ( _run->getStep() != CardRunStep::Finished || isMatchEnded() )
+        if ( _run->getStep() != CardRunPhase::Finished || isMatchEnded() )
             return;
         finishMatch( _run->getResult() );
         SW_LOG_INFO_ID( "CardRun.Finished", "[CardRun] %# on floor %# with %# HP and %# cards", _run->getResult() == MatchResult::Win ? "victory" : "defeat", _run->getFloor(), _run->getPlayerHP(), _run->getDeckSize() );
@@ -418,14 +418,14 @@ namespace sw
     {
         switch ( _run->getStep() )
         {
-            case CardRunStep::Map:
-            case CardRunStep::Reward:
-            case CardRunStep::Rest:
+            case CardRunPhase::Map:
+            case CardRunPhase::Reward:
+            case CardRunPhase::Rest:
             {
                 (void)applyConfirm( 0 );
                 return;
             }
-            case CardRunStep::Battle:
+            case CardRunPhase::Battle:
             {
                 for ( int32 slot = 0; slot < _battle->getHand().getCount(); ++slot )
                 {
@@ -444,7 +444,7 @@ namespace sw
                 (void)applySkip();
                 return;
             }
-            case CardRunStep::Altar:
+            case CardRunPhase::Altar:
             {
                 if ( _run->getDeckSize() < 2 )
                 {
@@ -454,12 +454,12 @@ namespace sw
                 (void)applyConfirm( _altarDonor == 0 ? 1 : 0 );
                 return;
             }
-            case CardRunStep::Room:
+            case CardRunPhase::Room:
             {
                 (void)applySkip(); // 자동 진행은 방을 뒤지지 않는다
                 return;
             }
-            case CardRunStep::Finished:
+            case CardRunPhase::Finished:
             {
                 return;
             }
@@ -492,7 +492,7 @@ namespace sw
             return;
         if ( bBattle )
         {
-            const bool bRead = io.valueMade( _battle, [this, &staged]()
+            const bool bRead = io.optionalValue( _battle, [this, &staged]()
             { return staged.makeBattle( *_pCatalog, _battleSettings ); } );
             if ( bRead == false )
                 return;

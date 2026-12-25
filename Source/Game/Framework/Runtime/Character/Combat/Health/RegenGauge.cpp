@@ -24,7 +24,7 @@ namespace sw
 
     bool RegenGauge::initialize( const RegenGaugeRules& settings )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "RegenGauge" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "RegenGauge" ) == false )
             return false;
         applySettings( settings );
         return true;
@@ -32,7 +32,7 @@ namespace sw
 
     bool RegenGauge::replaceSettings( const RegenGaugeRules& settings )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "RegenGauge" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "RegenGauge" ) == false )
             return false;
         if ( _value > settings._max + _maxBonus )
         {

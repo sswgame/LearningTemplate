@@ -10,7 +10,7 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
@@ -27,7 +27,7 @@ namespace sw
             {
                 const int32 absorbed = MathUtil::min( block, amount );
                 block -= absorbed;
-                DepletingValue::take( hp, amount - absorbed );
+                DepletionUtil::take( hp, amount - absorbed );
             }
 
             /** @brief 더미 넷이 덱(@p cardCount 장)을 빠짐없이 한 장씩 나눠 가지는지 반환합니다. 전투 중에 카드는 더미 사이를 옮겨 다닐 뿐 늘거나 줄지 않습니다. */
@@ -53,7 +53,7 @@ namespace sw
     {
     }
 
-    RunMapRules CardRunDef::buildMapRules() const
+    RunMapRules CardRunDef::makeMapRules() const
     {
         return RunMapRules::make( _floorCount, _columnCount, _pathCount, _listNodeRule, _listForcedFloor );
     }
@@ -316,16 +316,16 @@ namespace sw
             if ( io.isReading() )
             {
                 const optional<int32> found = _pCatalog->findIndex( defID );
-                if ( io.check( found.has_value() ) )
+                if ( io.validate( found.has_value() ) )
                     defIndex = *found;
             }
         } );
         if ( io.isWriting() || io.isOk() == false )
             return;
-        io.check( _playerHP <= _settings._playerHP ); // 상한은 설정이 정한다
+        io.validate( _playerHP <= _settings._playerHP ); // 상한은 설정이 정한다
         // 끝난 판은 끝난 이유가 값에 남는다(이긴 적 없는데 이겼다고 적은 바이트를 받지 않는다).
-        io.check( ( _phase != MatchResult::Win || _enemy._hp == 0 ) && ( _phase != MatchResult::Lose || _playerHP == 0 ) );
-        io.check( _hand.getCount() <= _settings._handLimit && CardBattleInternal::isPileSetExactlyDeck( { &_drawPile, &_hand, &_discardPile, &_exhaustPile }, _listDefIndex.size() ) );
+        io.validate( ( _phase != MatchResult::Win || _enemy._hp == 0 ) && ( _phase != MatchResult::Lose || _playerHP == 0 ) );
+        io.validate( _hand.getCount() <= _settings._handLimit && CardBattleInternal::isPileSetExactlyDeck( { &_drawPile, &_hand, &_discardPile, &_exhaustPile }, _listDefIndex.size() ) );
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<CardBattleCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */

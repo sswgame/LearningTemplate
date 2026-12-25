@@ -105,7 +105,7 @@ namespace sw
                     if ( namedCollider._targetName.empty() == false )
                     {
                         TargetCollider targetCollider{ namedCollider._collider, 0 };
-                        if ( context.findTarget( namedCollider._targetName, targetCollider._target ) == false )
+                        if ( context.tryGetTarget( namedCollider._targetName, targetCollider._target ) == false )
                             return false;
                         _listTargetCollider.push_back( targetCollider );
                         continue;
@@ -135,11 +135,11 @@ namespace sw
                 for ( const TargetCollider& targetCollider : _listTargetCollider )
                 {
                     RigidTransform target{};
-                    if ( context._pInstance->resolveTarget( targetCollider._target, *context._pPose, target ) == false )
+                    if ( context._pInstance->tryResolveTarget( targetCollider._target, *context._pPose, target ) == false )
                         continue;
                     RigSpringCollider collider = targetCollider._collider;
-                    collider._pointA           = target.apply( collider._pointA );
-                    collider._pointB           = target.apply( collider._pointB );
+                    collider._pointA           = target.transformPosition( collider._pointA );
+                    collider._pointB           = target.transformPosition( collider._pointB );
                     collider._bone             = RigSpringCollider::kModelSpaceBone;
                     _listScratchCollider.push_back( collider );
                 }
@@ -585,7 +585,7 @@ namespace sw
                     if ( chainIndex + 1 < listChainBone.size() )
                     {
                         const float3 toNext   = listReference[listChainBone[chainIndex + 1]].getTranslation() - listReference[bone].getTranslation();
-                        const float3 boneAxis = float3::transform( toNext, listReference[bone].getRotationLossy().inverse() ).normalize();
+                        const float3 boneAxis = float3::transform( toNext, listReference[bone].getRotationLossy().inverse() ).normalized();
                         limit._boneAxis       = ( boneAxis.getLengthSquared() > 0.5f ) ? boneAxis : float3::UnitY;
                     }
                 }
@@ -645,13 +645,13 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] bool bind( const RigBindContext& context ) override { return context.findBone( _params._bone, _bone ) && context.findTarget( _params._target, _target ); }
+            [[nodiscard]] bool bind( const RigBindContext& context ) override { return context.findBone( _params._bone, _bone ) && context.tryGetTarget( _params._target, _target ); }
 
             void evaluate( RigEvaluateContext& context ) override
             {
                 RigPoseBuffer& pose = *context._pPose;
                 RigidTransform target{};
-                if ( context._pInstance->resolveTarget( _target, pose, target ) == false )
+                if ( context._pInstance->tryResolveTarget( _target, pose, target ) == false )
                     return;
                 if ( _params._bMaintainOffset && _bCaptured == SW_FALSE )
                 {
@@ -719,7 +719,7 @@ namespace sw
                 for ( const hashed_string& name : _params._listParent )
                 {
                     uint32 target = 0;
-                    if ( context.findTarget( name, target ) == false )
+                    if ( context.tryGetTarget( name, target ) == false )
                         return false;
                     _listParent.push_back( target );
                 }
@@ -730,7 +730,7 @@ namespace sw
             {
                 RigPoseBuffer& pose = *context._pPose;
                 RigidTransform parent{};
-                if ( context._pInstance->resolveTarget( _listParent[_activeParent], pose, parent ) == false )
+                if ( context._pInstance->tryResolveTarget( _listParent[_activeParent], pose, parent ) == false )
                     return;
                 if ( _bCaptured == SW_FALSE || _bSwitchPending == SW_TRUE )
                 {
@@ -813,13 +813,13 @@ namespace sw
                 return bOk;
             }
 
-            [[nodiscard]] bool bind( const RigBindContext& context ) override { return context.findBone( _params._bone, _bone ) && context.findTarget( _params._target, _target ); }
+            [[nodiscard]] bool bind( const RigBindContext& context ) override { return context.findBone( _params._bone, _bone ) && context.tryGetTarget( _params._target, _target ); }
 
             void evaluate( RigEvaluateContext& context ) override
             {
                 RigPoseBuffer& pose = *context._pPose;
                 RigidTransform target{};
-                if ( context._pInstance->resolveTarget( _target, pose, target ) == false )
+                if ( context._pInstance->tryResolveTarget( _target, pose, target ) == false )
                     return;
                 const float3  targetPosition = target._position;
                 const float3  offset         = pose.getModelPosition( _bone ) - targetPosition;
@@ -906,7 +906,7 @@ namespace sw
 
                 auto [params, bOk]     = reader.readProperties<RigTwistDistributionParams>();
                 _params                = params;
-                _axis                  = _params._axis.normalize();
+                _axis                  = _params._axis.normalized();
                 const RigXMLList bones = reader.readArray( _params, _params._listBone, Requirement::Required );
                 for ( size_t index = 0; bOk && bones.isValid() && index < bones.size(); ++index )
                 {
@@ -1053,10 +1053,10 @@ namespace sw
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
-                if ( _limb.bind( context ) == false || context.findTarget( _params._target, _target ) == false )
+                if ( _limb.bind( context ) == false || context.tryGetTarget( _params._target, _target ) == false )
                     return false;
                 _pole = MathUtil::kMaxUInt32;
-                if ( _params._pole.empty() == false && context.findTarget( _params._pole, _pole ) == false )
+                if ( _params._pole.empty() == false && context.tryGetTarget( _params._pole, _pole ) == false )
                     return false;
                 return true;
             }
@@ -1065,7 +1065,7 @@ namespace sw
             {
                 RigPoseBuffer& pose = *context._pPose;
                 RigidTransform target{};
-                if ( context._pInstance->resolveTarget( _target, pose, target ) == false )
+                if ( context._pInstance->tryResolveTarget( _target, pose, target ) == false )
                     return;
                 const float32 targetWeight = context._pInstance->getTargetWeight( _target );
                 if ( targetWeight < 1.0f )
@@ -1075,7 +1075,7 @@ namespace sw
                     target._rotation             = quaternion::slerp( endAnimated, target._rotation, targetWeight );
                 }
                 RigidTransform   pole{};
-                const bool       bPole     = _pole != MathUtil::kMaxUInt32 && context._pInstance->resolveTarget( _pole, pose, pole );
+                const bool       bPole     = _pole != MathUtil::kMaxUInt32 && context._pInstance->tryResolveTarget( _pole, pose, pole );
                 const quaternion endBefore = pose.getModelRotation( _limb._end );
                 (void)RigIKSolver::solveTwoBone( pose, _limb._root, _limb._mid, _limb._end, target._position, bPole ? &pole._position : nullptr, *context._pSpace );
                 _reachError = ( pose.getModelPosition( _limb._end ) - target._position ).getLength();
@@ -1173,7 +1173,7 @@ namespace sw
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
-                return context.findBones( _params._listBone, _listBone, true ) && context.findTarget( _params._target, _target ) &&
+                return context.findBones( _params._listBone, _listBone, true ) && context.tryGetTarget( _params._target, _target ) &&
                        RigIKNodesInternal::bindLimits( context, _listNamedLimit, _listBone, _listLimit );
             }
 
@@ -1181,7 +1181,7 @@ namespace sw
             {
                 RigPoseBuffer& pose = *context._pPose;
                 RigidTransform target{};
-                if ( context._pInstance->resolveTarget( _target, pose, target ) == false )
+                if ( context._pInstance->tryResolveTarget( _target, pose, target ) == false )
                     return;
                 if ( _bFABRIK == SW_TRUE )
                     (void)RigIKSolver::solveFABRIK( pose, _listBone, target._position, _listLimit, _settings, *context._pSpace );
@@ -1220,7 +1220,7 @@ namespace sw
                 auto [params, bOk]     = reader.readProperties<RigAimParams>(); // 0..180 도는 PROPERTY 가 본다
                 _params                = params;
                 _maxAngle              = _params._maxAngle.radians();
-                _aimAxis               = _params._aimAxis.normalize();
+                _aimAxis               = _params._aimAxis.normalized();
                 const RigXMLList chain = reader.readArray( _params, _params._listChain, Requirement::Optional );
                 for ( size_t index = 0; bOk && chain.isValid() && index < chain.size(); ++index )
                 {
@@ -1243,13 +1243,13 @@ namespace sw
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
-                if ( context.findBone( _params._bone, _bone ) == false || context.findTarget( _params._target, _target ) == false )
+                if ( context.findBone( _params._bone, _bone ) == false || context.tryGetTarget( _params._target, _target ) == false )
                     return false;
                 if ( _params._bAimAxisInModel )
                 {
                     // 모델 공간 축을 레퍼런스 포즈의 본 로컬 축으로 바꾼다. 원형(`_params`)의 축은 그대로 두어 다시 묶어도 같은 값이다.
                     const vector<float4x4>& listReference = context._pSkeleton->getReferenceModel();
-                    _aimAxis                              = float3::transform( _params._aimAxis.normalize(), listReference[_bone].getRotationLossy().inverse() ).normalize();
+                    _aimAxis                              = float3::transform( _params._aimAxis.normalized(), listReference[_bone].getRotationLossy().inverse() ).normalize();
                 }
                 for ( ChainEntry& entry : _listChain )
                 {
@@ -1264,11 +1264,11 @@ namespace sw
                 RigPoseBuffer&       pose  = *context._pPose;
                 const RigSolveSpace& space = *context._pSpace;
                 RigidTransform       target{};
-                if ( context._pInstance->resolveTarget( _target, pose, target ) == false )
+                if ( context._pInstance->tryResolveTarget( _target, pose, target ) == false )
                     return;
                 // 상한은 애니메이션 방향 기준이다. 목표 방향을 그 원뿔 안으로 먼저 잘라 둔다.
                 const float3 bonePosition = pose.getModelPosition( _bone );
-                const float3 animated     = space.projectVector( float3::transform( _aimAxis, pose.getModelRotation( _bone ) ) ).normalize();
+                const float3 animated     = space.projectVector( float3::transform( _aimAxis, pose.getModelRotation( _bone ) ) ).normalized();
                 const float3 toTarget     = space.projectVector( target._position - bonePosition );
                 if ( animated.getLengthSquared() < 0.5f || toTarget.getLengthSquared() < 1e-8f )
                     return;
@@ -1360,22 +1360,22 @@ namespace sw
                 float3        up      = float3::transformVector( float3::UnitY, context._worldFromModel );
                 const float32 upScale = up.getLength();
                 _modelPerWorld        = upScale > MathUtil::kEpsilon ? 1.0f / upScale : 1.0f; // 눌린 깊이(월드 m)를 모델 공간으로
-                up                    = up.normalize();
+                up                    = up.normalized();
                 float4x4 modelFromWorld{};
                 bool     bInverted = false; // 땅 질의가 없거나 닿는 발이 없는 프레임은 4x4 역행렬을 풀지 않는다
                 // 출력 사본은 게임 스레드에서만 쓴다 — 지난 평가의 골반 · 발 높이(`getOutputValue`).
-                output( OutputPin::PelvisOffset ) = _pelvisOffset;
-                output( OutputPin::FootLift )     = _footLift;
-                output( OutputPin::LegLift )      = _legLift;
-                output( OutputPin::RestLegLift )  = _restLegLift;
-                output( OutputPin::SoleGap )      = _soleGap;
-                output( OutputPin::SoleGapPeak )  = MathUtil::max( _soleGapPeak, _soleGapPeakPrevious );
-                uint32 hitCount                   = 0;
+                getOutputValue( OutputPin::PelvisOffset ) = _pelvisOffset;
+                getOutputValue( OutputPin::FootLift )     = _footLift;
+                getOutputValue( OutputPin::LegLift )      = _legLift;
+                getOutputValue( OutputPin::RestLegLift )  = _restLegLift;
+                getOutputValue( OutputPin::SoleGap )      = _soleGap;
+                getOutputValue( OutputPin::SoleGapPeak )  = MathUtil::max( _soleGapPeak, _soleGapPeakPrevious );
+                uint32 hitCount                           = 0;
                 for ( const Foot& foot : _listFoot )
                 {
                     hitCount += foot._bHit == SW_TRUE ? 1u : 0u;
                 }
-                output( OutputPin::GroundHits ) = static_cast<float32>( hitCount );
+                getOutputValue( OutputPin::GroundHits ) = static_cast<float32>( hitCount );
                 for ( Foot& foot : _listFoot )
                 {
                     foot._outputOffset = foot._offset;
@@ -1400,7 +1400,7 @@ namespace sw
                         bInverted      = true;
                     }
                     foot._hitModel    = float3::transform( hit._position, modelFromWorld );
-                    foot._normalModel = float3::transformVector( hit._normal, modelFromWorld ).normalize();
+                    foot._normalModel = float3::transformVector( hit._normal, modelFromWorld ).normalized();
                     foot._bHit        = SW_TRUE;
                 }
             }
@@ -1559,7 +1559,7 @@ namespace sw
             };
 
             /** @brief 원소 없는 출력 핀의 게임 스레드 사본입니다(준비 단계가 지난 평가 값을 옮긴다). */
-            float32& output( OutputPin pin ) { return _arrOutput[static_cast<uint32>( pin )]; }
+            float32& getOutputValue( OutputPin pin ) { return _arrOutput[static_cast<uint32>( pin )]; }
 
         private:
             static constexpr auto kArrOutputPin = makeKeyedEnumTable<OutputPin, RigOutputPin>( {
@@ -1796,7 +1796,7 @@ namespace sw
                     return false;
                 for ( Chain& chain : _listChain )
                 {
-                    if ( context.findBones( chain._listBoneName, chain._listBone, true ) == false || context.findTarget( chain._targetName, chain._target ) == false )
+                    if ( context.findBones( chain._listBoneName, chain._listBone, true ) == false || context.tryGetTarget( chain._targetName, chain._target ) == false )
                         return false;
                     // 골반을 옮겨 사슬 루트가 따라와야 한다 — 루트가 골반의 자손이 아니면 골반 풀이가 그 사슬에 닿지 않는다.
                     if ( context._pSkeleton->hasAncestor( chain._listBone[0], _pelvis ) == false )
@@ -1827,7 +1827,7 @@ namespace sw
                     float32 weightSum = 0.0f;
                     for ( Chain& chain : _listChain )
                     {
-                        chain._bHasTarget = context._pInstance->resolveTarget( chain._target, pose, chain._targetPose ) ? SW_TRUE : SW_FALSE;
+                        chain._bHasTarget = context._pInstance->tryResolveTarget( chain._target, pose, chain._targetPose ) ? SW_TRUE : SW_FALSE;
                         if ( chain._bHasTarget == SW_FALSE )
                             continue;
                         const float3  toTarget = context._pSpace->projectVector( chain._targetPose._position - pose.getModelPosition( chain._listBone[0] ) );
@@ -1850,7 +1850,7 @@ namespace sw
                 }
                 for ( Chain& chain : _listChain )
                 {
-                    if ( context._pInstance->resolveTarget( chain._target, pose, chain._targetPose ) == false )
+                    if ( context._pInstance->tryResolveTarget( chain._target, pose, chain._targetPose ) == false )
                         continue;
                     (void)RigIKSolver::solveFABRIK( pose, chain._listBone, chain._targetPose._position, span<const RigJointLimit>{}, _settings, *context._pSpace );
                     if ( chain._bMatchRotation == SW_TRUE )

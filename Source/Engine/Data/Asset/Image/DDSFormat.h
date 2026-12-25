@@ -186,9 +186,9 @@ namespace sw
         /** @brief @p dxgiFormat 의 값입니다. 표에 없으면 nullptr 입니다(로더가 거절하고 텍스처는 Unknown 이다). */
         [[nodiscard]] static const DDSFormatRow* findRow( uint32 dxgiFormat )
         {
-            const map<uint32, DDSFormatRow>& table = getFormatTable();
-            const auto                       iter  = table.find( dxgiFormat );
-            return iter != table.end() ? &iter->second : nullptr;
+            const map<uint32, DDSFormatRow>& mapTable = getFormatTable();
+            const auto                       iter     = mapTable.find( dxgiFormat );
+            return iter != mapTable.end() ? &iter->second : nullptr;
         }
 
         /** @brief @p format 을 DDS 머리에 적을 번호입니다(그 형식의 가장 작은 번호). sRGB 형식은 그 _SRGB 번호다. 표에 없으면 nullopt 입니다. */

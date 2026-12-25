@@ -52,12 +52,12 @@
 	<WaitUntil watch="Object.Z" target="Player" atLeast="1" timeoutFrames="120"/>
 	<Release slot="Key.W"/>
 	<Expect watch="Object.Property" target="Door" key="TeleportTriggerComponent._fireCount" equals="1"/>
-	<Expect watch="Object.Property" target="Player" key="SceneWorldMemberComponent._worldName" is="Annex"/>
+	<Expect watch="Object.Property" target="Player" key="SubLevelMemberComponent._worldName" is="Annex"/>
 	<Expect watch="Scene.SubLevelCount" equals="1"/>
 	<Expect watch="Object.X" target="Annex/Exit" near="200" tolerance="0.1"/>
-	<Expect watch="Object.Property" target="Player" key="SceneWorldMemberComponent._timeScale" near="0.5" tolerance="0.001"/>
-	<Expect watch="Object.Property" target="Annex/Sun" key="SceneWorldEnvironmentComponent._bShown" equals="1"/>
-	<Expect watch="Object.Property" target="Sun" key="SceneWorldEnvironmentComponent._bShown" equals="0"/>
+	<Expect watch="Object.Property" target="Player" key="SubLevelMemberComponent._timeScale" near="0.5" tolerance="0.001"/>
+	<Expect watch="Object.Property" target="Annex/Sun" key="SubLevelEnvironmentComponent._bShown" equals="1"/>
+	<Expect watch="Object.Property" target="Sun" key="SubLevelEnvironmentComponent._bShown" equals="0"/>
 
 	<DevCommand line="object.move Annex/Stranger 7 1 7"/>
 
@@ -66,8 +66,8 @@
 	<WaitUntil watch="Object.X" target="Player" atMost="1" timeoutFrames="300"/>
 	<WaitUntil watch="Object.Z" target="Player" atMost="-4" timeoutFrames="300"/>
 	<Release slot="Key.S"/>
-	<Expect watch="Object.Property" target="Player" key="SceneWorldMemberComponent._timeScale" near="1" tolerance="0.001"/>
-	<Expect watch="Object.Property" target="Sun" key="SceneWorldEnvironmentComponent._bShown" equals="1"/>
+	<Expect watch="Object.Property" target="Player" key="SubLevelMemberComponent._timeScale" near="1" tolerance="0.001"/>
+	<Expect watch="Object.Property" target="Sun" key="SubLevelEnvironmentComponent._bShown" equals="1"/>
 	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutFrames="60"/>
 	<Expect watch="Object.Property" target="Door" key="SceneLinkComponent._state" is="Closed"/>
 	<Expect watch="Object.Property" target="DoorCamera" key="SceneLinkViewComponent._bShown" equals="0"/>
@@ -95,7 +95,7 @@
 	<WaitUntil watch="Object.X" target="Player" atLeast="399" timeoutFrames="600"/>
 	<Release slot="Key.S"/>
 	<Expect watch="Object.Property" target="LoadDoor" key="TeleportTriggerComponent._fireCount" equals="1"/>
-	<Expect watch="Object.Property" target="Player" key="SceneWorldMemberComponent._worldName" is="Cellar"/>
+	<Expect watch="Object.Property" target="Player" key="SubLevelMemberComponent._worldName" is="Cellar"/>
 	<Expect watch="Scene.SubLevelCount" equals="1"/>
 	<Expect watch="Object.X" target="Cellar/Exit" near="400" tolerance="0.1"/>
 	<Pass/>

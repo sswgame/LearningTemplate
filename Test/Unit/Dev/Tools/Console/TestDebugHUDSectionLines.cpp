@@ -53,16 +53,16 @@ SW_TEST_CASE( DebugStats, RowsSortByValueNumberAndKeepObject )
     writer.addLine( "note", "none" );
     writer.addObjectLine( "a gate", "100 tris", GameObjectHandle::make( 7, 0 ) );
 
-    const vector<DebugHUDRow> byValue = DebugHUDSectionLines::makeRows( writer, "", DebugHUDRowSort::Value, SortOrder::Descending );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, byValue.size() );
-    SW_EXPECT_EQUAL( string( "a gate" ), byValue[0]._label ); // 글자 순이면 "20" 이 앞이다
-    SW_EXPECT_EQUAL( string( "b mesh" ), byValue[1]._label );
-    SW_EXPECT_EQUAL( string( "note" ), byValue[2]._label ); // 수가 아닌 값은 뒤
+    const vector<DebugHUDRow> listByValue = DebugHUDSectionLines::makeRows( writer, "", DebugHUDRowSort::Value, SortOrder::Descending );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listByValue.size() );
+    SW_EXPECT_EQUAL( string( "a gate" ), listByValue[0]._label ); // 글자 순이면 "20" 이 앞이다
+    SW_EXPECT_EQUAL( string( "b mesh" ), listByValue[1]._label );
+    SW_EXPECT_EQUAL( string( "note" ), listByValue[2]._label ); // 수가 아닌 값은 뒤
 
-    const vector<DebugHUDRow> byLabel = DebugHUDSectionLines::makeRows( writer, "e", DebugHUDRowSort::Label, SortOrder::Ascending );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, byLabel.size() );
-    SW_EXPECT_EQUAL( string( "a gate" ), byLabel[0]._label );
-    SW_EXPECT_EQUAL( uint32{ 2 }, byLabel[0]._sourceIndex );
+    const vector<DebugHUDRow> listByLabel = DebugHUDSectionLines::makeRows( writer, "e", DebugHUDRowSort::Label, SortOrder::Ascending );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listByLabel.size() );
+    SW_EXPECT_EQUAL( string( "a gate" ), listByLabel[0]._label );
+    SW_EXPECT_EQUAL( uint32{ 2 }, listByLabel[0]._sourceIndex );
 
     SW_EXPECT_TRUE( DebugHUDSectionLines::findLineObject( writer, "A GATE" ) == GameObjectHandle::make( 7, 0 ) );
     SW_EXPECT_FALSE( DebugHUDSectionLines::findLineObject( writer, "note" ).isValid() );

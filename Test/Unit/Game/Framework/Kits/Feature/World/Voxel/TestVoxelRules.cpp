@@ -16,7 +16,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelFluid.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelRayHit.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelSignal.h"
-#include "Game/Framework/Kits/Feature/World/Voxel/VoxelSurvival.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelSurvivalState.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelTerrainRules.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -292,18 +292,18 @@ SW_TEST_CASE( VoxelBlockCatalogTest, MaterialAtlasGridMustMatchTheCatalog )
     const float4                   catalogGrid{ static_cast<float32>( rootDefaults._atlasColumns ), static_cast<float32>( rootDefaults._atlasRows ), static_cast<float32>( rootDefaults._tileTexels ), 0.0f };
     const float4                   otherGrid{ catalogGrid._x + 1.0f, catalogGrid._y, catalogGrid._z, 0.0f };
 
-    VoxelAtlasGridGate same;
+    VoxelAtlasGridValidation same;
     SW_EXPECT_FALSE( same.update( rig._catalog, false, nullptr, nullptr, "same.material" ) ); // 준비 전 — 견주지 않고 그리지 않는다
     SW_EXPECT_TRUE( same.isPending() );
     SW_EXPECT_TRUE( same.update( rig._catalog, true, &catalogGrid, &catalogGrid, "same.material" ) );
 
     SW_EXPECT_LOG( "VoxelBlockCatalog.AtlasGridMismatch" ); // 한 줄 — 아래에서 거듭 불러도 다시 견주지 않는다
-    VoxelAtlasGridGate other;
+    VoxelAtlasGridValidation other;
     SW_EXPECT_FALSE( other.update( rig._catalog, true, &otherGrid, &otherGrid, "other.material" ) );
     SW_EXPECT_FALSE( other.update( rig._catalog, true, &catalogGrid, &catalogGrid, "other.material" ) );
     SW_EXPECT_FALSE( other.isPending() );
 
-    VoxelAtlasGridGate missing; // 머티리얼에 칸이 없으면 다른 것이다
+    VoxelAtlasGridValidation missing; // 머티리얼에 칸이 없으면 다른 것이다
     SW_EXPECT_FALSE( missing.update( rig._catalog, true, &catalogGrid, nullptr, "missing.material" ) );
 }
 
@@ -503,8 +503,8 @@ SW_TEST_CASE( VoxelWorldTest, ResidencyLoadsOnlyTheRadiusNearestFirst )
     VoxelFixture rig;
     VoxelWorld   world;
     SW_REQUIRE_TRUE( world.initialize( 8, 8, rig._catalog ) );
-    world.setChunkGenerator( [&rig]( const VoxelWorld&, int32, int32, vector<VoxelBlockIndex>& outBlocks )
-    { outBlocks[0] = rig._stone; } ); // 청크마다 모서리 블록 하나
+    world.setChunkGenerator( [&rig]( const VoxelWorld&, int32, int32, vector<VoxelBlockIndex>& outListBlock )
+    { outListBlock[0] = rig._stone; } ); // 청크마다 모서리 블록 하나
     SW_EXPECT_EQUAL( uint32( 3 ), world.updateResidency( 4, 4, 2, 3 ) );
     SW_EXPECT_EQUAL( uint32( 3 ), world.getResidentChunkCount() );
     SW_EXPECT_TRUE( world.isChunkResident( 4, 4 ) ); // 가운데가 먼저다
@@ -550,10 +550,10 @@ SW_TEST_CASE( VoxelWorldTest, UnloadStoresOnlyChangedChunksAndReloadRestoresThem
     VoxelWorld   world;
     int32        generatedCount = 0;
     SW_REQUIRE_TRUE( world.initialize( 4, 4, rig._catalog ) );
-    world.setChunkGenerator( [&rig, &generatedCount]( const VoxelWorld&, int32, int32, vector<VoxelBlockIndex>& outBlocks )
+    world.setChunkGenerator( [&rig, &generatedCount]( const VoxelWorld&, int32, int32, vector<VoxelBlockIndex>& outListBlock )
     {
         ++generatedCount;
-        outBlocks[0] = rig._stone;
+        outListBlock[0] = rig._stone;
     } );
     (void)world.updateResidency( 1, 1, 1, 100 );
     SW_REQUIRE_EQUAL( 9, generatedCount );
@@ -873,7 +873,7 @@ namespace
         ItemCatalog   _items;
         RecipeCatalog _recipes;
         NeedCatalog   _needs;
-        VoxelSurvival _survival;
+        VoxelSurvivalState _survival;
 
         VoxelSurvivalFixture()
         {
@@ -888,7 +888,7 @@ namespace
 SW_TEST_CASE( VoxelSurvivalTest, StarvingDrainsHealthAndEatingStopsIt )
 {
     VoxelSurvivalFixture rig;
-    VoxelSurvival&       survival = rig._survival;
+    VoxelSurvivalState&       survival = rig._survival;
     SW_EXPECT_EQUAL( 2, survival.give( hashed_string( "apple" ), 2 ) );
     SW_EXPECT_FALSE( survival.eatSelected() ); // 가득 차 있으면 먹지 않는다
     survival.advanceNeeds( 25.0f ); // 허기가 바닥난다
@@ -909,10 +909,10 @@ SW_TEST_CASE( VoxelSurvivalTest, StarvingDrainsHealthAndEatingStopsIt )
 SW_TEST_CASE( VoxelSurvivalTest, BagSwapBringsStoredStacksToTheSelectedSlot )
 {
     VoxelSurvivalFixture rig;
-    VoxelSurvival&       survival = rig._survival;
+    VoxelSurvivalState&       survival = rig._survival;
     SW_EXPECT_EQUAL( 0, survival.getSelectedIndex() );
     SW_EXPECT_FALSE( survival.swapSelectedWithBag() ); // 가방이 비었다
-    for ( int32 slot = 0; slot < VoxelSurvival::kHotbarSlotCount; ++slot )
+    for ( int32 slot = 0; slot < VoxelSurvivalState::kHotbarSlotCount; ++slot )
     {
         SW_EXPECT_EQUAL( 64, survival.give( hashed_string( "stone" ), 64 ) );
     }
@@ -922,15 +922,15 @@ SW_TEST_CASE( VoxelSurvivalTest, BagSwapBringsStoredStacksToTheSelectedSlot )
     SW_EXPECT_EQUAL( 9 * 64, survival.countItem( hashed_string( "stone" ) ) );
 
     survival.selectRelative( -1 );
-    SW_EXPECT_EQUAL( VoxelSurvival::kHotbarSlotCount - 1, survival.getSelectedIndex() );
+    SW_EXPECT_EQUAL( VoxelSurvivalState::kHotbarSlotCount - 1, survival.getSelectedIndex() );
     survival.select( 99 );
-    SW_EXPECT_EQUAL( VoxelSurvival::kHotbarSlotCount - 1, survival.getSelectedIndex() );
+    SW_EXPECT_EQUAL( VoxelSurvivalState::kHotbarSlotCount - 1, survival.getSelectedIndex() );
 }
 
 SW_TEST_CASE( VoxelSurvivalTest, ToolTierDecidesDropAndSpeedAndWearsTheTool )
 {
     VoxelSurvivalFixture rig;
-    VoxelSurvival&       survival = rig._survival;
+    VoxelSurvivalState&       survival = rig._survival;
     VoxelBlockDef        stone;
     stone._id       = hashed_string( "stone" );
     stone._hardness = 2.0f;
@@ -961,7 +961,7 @@ SW_TEST_CASE( VoxelSurvivalTest, ToolTierDecidesDropAndSpeedAndWearsTheTool )
 SW_TEST_CASE( VoxelSurvivalTest, HandCraftIsImmediateAndFurnaceWaitsInTheQueue )
 {
     VoxelSurvivalFixture rig;
-    VoxelSurvival&       survival = rig._survival;
+    VoxelSurvivalState&       survival = rig._survival;
     SW_EXPECT_EQUAL( 1, survival.give( hashed_string( "log" ), 1 ) );
     SW_EXPECT_EQUAL( 2, survival.give( hashed_string( "ore" ), 2 ) );
     SW_EXPECT_TRUE( survival.craft( hashed_string{} ) == CraftResult::Ok );
@@ -982,7 +982,7 @@ SW_TEST_CASE( VoxelSurvivalTest, HandCraftIsImmediateAndFurnaceWaitsInTheQueue )
 SW_TEST_CASE( VoxelSurvivalTest, EnchantNeedsMaterialAndStateRoundTrips )
 {
     VoxelSurvivalFixture rig;
-    VoxelSurvival&       survival = rig._survival;
+    VoxelSurvivalState&       survival = rig._survival;
     SW_EXPECT_EQUAL( 1, survival.give( hashed_string( "pick" ), 1 ) );
     SW_EXPECT_TRUE( survival.enchant() != InventoryCommandResult::Ok ); // 재료가 없다
     SW_EXPECT_EQUAL( 1, survival.give( hashed_string( "ingot" ), 1 ) );
@@ -998,13 +998,13 @@ SW_TEST_CASE( VoxelSurvivalTest, EnchantNeedsMaterialAndStateRoundTrips )
     Archive written;
     survival.writeState( written );
 
-    VoxelSurvival restored;
+    VoxelSurvivalState restored;
     restored.initialize( rig._items, rig._recipes, rig._needs );
     SW_REQUIRE_TRUE( StateBytesTestUtil::readFrom( written, restored ) );
     SW_EXPECT_EQUAL( 3, restored.getSelectedIndex() );
     SW_EXPECT_EQUAL( 1, restored.countItem( hashed_string( "pick" ) ) );
 
-    VoxelSurvival unopened;
+    VoxelSurvivalState unopened;
     SW_EXPECT_FALSE( StateBytesTestUtil::readFrom( written, unopened ) );
 }
 
@@ -1264,7 +1264,7 @@ SW_TEST_CASE( VoxelMobTest, NightSpawnsMobsThatChaseStrikeAndBurnAtDawn )
     rules._spawnMinDistance = 4.0f;
     rules._spawnMaxDistance = 6.0f;
     rules._spawnMaxLight    = 7;
-    VoxelMobGroup mobs;
+    VoxelMobManager mobs;
     mobs.initialize( table, rules, 7u );
     const float3 target{ 16.5f, 1.01f, 16.5f };
     mobs.update( rig._world, target, true, VoxelLight::kMaxLevel, 1.5f );
@@ -1282,7 +1282,7 @@ SW_TEST_CASE( VoxelMobTest, NightSpawnsMobsThatChaseStrikeAndBurnAtDawn )
     SW_REQUIRE_TRUE( spawnID != 0 );
     SW_EXPECT_NEAR( 3.0f - rules._body._halfWidth, distance, 0.01f );
 
-    VoxelMobGroup restored;
+    VoxelMobManager restored;
     restored.initialize( table, rules, 7u );
     SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( mobs, restored ) );
     SW_EXPECT_EQUAL( 1, restored.getCount() );

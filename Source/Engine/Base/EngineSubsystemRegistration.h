@@ -18,9 +18,9 @@
  *            받지 않은 공장끼리는 이름 순으로 돈다(링크 순서에 기대지 않는다). 순환 · 더 늦은 단계의 타입 · 등록 없이 같은 단계에 걸린 타입을 받으면 기동이 멈춘다.
  *          서브시스템을 더하려면 범위에 넣는 .cpp 에 등록 한 줄이고, 칸으로 찾게 하려면 헤더의 칸 선언과 칸 등록 한 줄을 더한다. 칸 등록이 빠지면 그 칸을 읽는 쪽이
  *          링크 오류이고, 필수 칸이 비면 엔진이 그 이름을 대며 서지 않는다(`engine::linkEngineSubsystems`). 클라이언트 전용 폴더(Renderer)는 Server 타깃이 짓지 않으므로 그 등록도 없다.
- *          호스트가 다른 서브시스템은 형식의 `kSubsystemHost` 로 말하고(전용 서버는 창 · RHI · 렌더러 · 렌더 스레드 · 씬 디바이스를 만들지 않는다), 목록이 `EngineSubsystemBuild::_host` 로 거른다.
+ *          호스트가 다른 서브시스템은 형식의 `kSubsystemHost` 로 말하고(전용 서버는 창 · RHI · 렌더러 · 렌더 스레드 · 씬 디바이스를 만들지 않는다), 목록이 `EngineSubsystemFactoryContext::_host` 로 거른다.
  *
- *          이 헤더는 엔진 바닥 층(0)이다 — 위 층의 형식은 앞으로 선언만 한다. 공장이 읽는 호스트 값(`StartupSetup`)도 여기 둔다.
+ *          이 헤더는 엔진 바닥 층(0)이다 — 위 층의 형식은 앞으로 선언만 한다. 공장이 읽는 호스트 값(`EngineStartupContext`)도 여기 둔다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -43,7 +43,7 @@ namespace sw
     namespace engine
     {
         /** @brief 기동 단계 공장이 읽는 호스트별 값입니다(`Engine::initialize` 가 채운다). */
-        struct StartupSetup
+        struct EngineStartupContext
         {
             CommandletState& _headlessState;
             bool             _bHeadlessRequested{ SW_FALSE }; ///< 명령줄이 헤드리스 작업을 청했다(`CommandletRegistration::isAnyRequested`) — 오디오는 장치를 열지 않는다
@@ -53,17 +53,17 @@ namespace sw
         };
 
         /**
-         * @brief 공장 하나가 받는 값입니다. `_host` 는 모든 공장이 받고, 기동 단계 공장만 `_pStartupSetup` 이 채워져 있다.
+         * @brief 공장 하나가 받는 값입니다. `_host` 는 모든 공장이 받고, 기동 단계 공장만 `_pStartupContext` 이 채워져 있다.
          * @details 호스트가 직접 쓰는 서브시스템을 공장이 여기에 적어 돌려주지 않는다 — 호스트는 범위에서 타입으로 찾는다(`SubsystemCollection::find`). 적는 칸과 범위의 칸이 두 벌이었다.
          *          `_host` 는 이 프로세스의 호스트 하나다(`EngineSubsystemHost`). 이 호스트와 겹치지 않는 등록의 공장은 `createSubsystems` 가 부르지 않는다 — 공장이 역할을 보고 거르지 않는다.
          *          기본값이 없다: 호스트를 넘기지 않은 빌드가 모든 공장을 조용히 거르거나 모두 만들지 않게 한다.
          */
-        struct EngineSubsystemBuild
+        struct EngineSubsystemFactoryContext
         {
-            SubsystemHostMask _host;
-            StartupSetup*     _pStartupSetup{ nullptr };
+            SubsystemHostMask     _host;
+            EngineStartupContext* _pStartupContext{ nullptr };
 
-            explicit EngineSubsystemBuild( SubsystemHostMask host )
+            explicit EngineSubsystemFactoryContext( SubsystemHostMask host )
                 : _host{ host }
             {
             }
@@ -75,7 +75,7 @@ namespace sw::engine
 {
     /** @brief 서브시스템을 만드는 범위(단계)입니다. 단계 사이의 순서는 호스트가 정한다(서브시스템 범위가 먼저 선다). 앞 단계일수록 값이 작다. */
     ENUM()
-    enum class EngineSubsystemStage : uint8
+    enum class EngineSubsystemPhase : uint8
     {
         Shared,
         Startup,
@@ -103,11 +103,11 @@ namespace sw::engine
     };
 
     class EngineRegistrationList;
-    class EngineSubsystemFactoryScope;
-    class EngineSubsystemStageState;
+    class ScopedEngineSubsystemFactory;
+    class EngineSubsystemPhaseState;
 
     /** @brief 공장입니다. 범위에 서브시스템을 넣고 안의 객체를 범위에 겁니다. 다른 서브시스템은 `scope.get<T>()` 로 받는다. */
-    using EngineSubsystemFactory = void ( * )( EngineSubsystemFactoryScope& scope, EngineSubsystemBuild& build );
+    using EngineSubsystemFactory = void ( * )( ScopedEngineSubsystemFactory& scope, EngineSubsystemFactoryContext& build );
 
     /**
      * @struct EngineSubsystemSlotRegistration
@@ -137,31 +137,31 @@ namespace sw::engine
     {
         const utf8*                        _pTypeName;  ///< 오류 문구 · 공장 순서에 쓰는 타입 이름
         uint64                             _typeHash;   ///< `get<T>` 가 찾는 타입 해시
-        EngineSubsystemStage               _stage;      ///< 만드는 단계
+        EngineSubsystemPhase               _stage;      ///< 만드는 단계
         EngineSubsystemFactory             _pfnFactory; ///< 만드는 법
         MemoryTag                          _memoryTag;  ///< 공장이 도는 동안 거는 할당 태그(등록 줄 형식의 `kSubsystemMemoryTag` — `EngineSubsystemMemoryTag`)
         SubsystemHostMask                  _host;       ///< 이 서브시스템이 서는 호스트(등록 줄 형식의 `kSubsystemHost` — `EngineSubsystemHostOf`). 겹치지 않는 호스트에서는 공장을 부르지 않는다
         const EngineSubsystemRegistration* _pNext;      ///< 목록의 다음(먼저 단 쪽)
 
-        EngineSubsystemRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, EngineSubsystemStage stage, EngineSubsystemFactory pfnFactory, MemoryTag memoryTag,
+        EngineSubsystemRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, EngineSubsystemPhase stage, EngineSubsystemFactory pfnFactory, MemoryTag memoryTag,
                                      SubsystemHostMask host ) noexcept;
         EngineSubsystemRegistration( const EngineSubsystemRegistration& )            = delete;
         EngineSubsystemRegistration& operator=( const EngineSubsystemRegistration& ) = delete;
     };
 
     /**
-     * @class EngineSubsystemFactoryScope
+     * @class ScopedEngineSubsystemFactory
      * @brief 공장 하나가 받는 범위입니다 — 넣기(`emplaceSubsystem` · `addSubsystem` · `registerBorrowed` · `expose` · `exposeMember`)는 범위 그대로이고, 받기(`get`)는 의존을 적는다.
      * @details `get<T>` 는 T 를 만드는 같은 단계 공장을 아직 돌리지 않았으면 먼저 돌리고, 이 공장이 만든 서브시스템이 T 의 주인에 기댄다고 범위에 적는다
      *          (언리얼 `FSubsystemCollectionBase::InitializeDependency<T>()`). 그래서 만드는 순서와 수명 의존을 따로 적지 않는다 — 두 벌이면 어긋났다.
      *          만든 객체가 기동 뒤에 범위를 쓰려고 들고 가는 경우(모듈 단계 · 렌더러 창구)는 `getScope` 로 그 범위를 넘긴다 — 공장 안의 받기에는 쓰지 않는다.
      */
-    class SW_API EngineSubsystemFactoryScope
+    class SW_API ScopedEngineSubsystemFactory
     {
     public:
-        EngineSubsystemFactoryScope( EngineSubsystemStageState& state, SubsystemCollection& scope, uint32 recordIndex );
-        EngineSubsystemFactoryScope( const EngineSubsystemFactoryScope& )            = delete;
-        EngineSubsystemFactoryScope& operator=( const EngineSubsystemFactoryScope& ) = delete;
+        ScopedEngineSubsystemFactory( EngineSubsystemPhaseState& state, SubsystemCollection& scope, uint32 recordIndex );
+        ScopedEngineSubsystemFactory( const ScopedEngineSubsystemFactory& )            = delete;
+        ScopedEngineSubsystemFactory& operator=( const ScopedEngineSubsystemFactory& ) = delete;
 
         /** @brief `SubsystemCollection::emplaceSubsystem` 과 같습니다. */
         template <class TSubsystem, class... TArgs>
@@ -219,7 +219,7 @@ namespace sw::engine
         void requireDependency( uint64 typeHash, uint64 lookupHash, const utf8* pLookup ) const;
 
     private:
-        EngineSubsystemStageState& _state;       ///< 단계 하나를 짓는 동안의 공장 상태(`EngineRegistrationList::createSubsystems`)
+        EngineSubsystemPhaseState& _state;       ///< 단계 하나를 짓는 동안의 공장 상태(`EngineRegistrationList::createSubsystems`)
         SubsystemCollection&       _scope;       ///< 넣는 범위
         uint32                     _recordIndex; ///< 지금 도는 공장의 자리(단계 상태 안)
     };
@@ -271,13 +271,13 @@ namespace sw::engine
          * @brief @p stage 의 공장 등록을 이름 순으로 모읍니다(받지 않는 공장끼리의 순서 — 링크 순서에 기대지 않는다).
          * @return 같은 타입을 둘이 등록했으면 오류입니다.
          */
-        [[nodiscard]] expected<void> collectStageSubsystems( EngineSubsystemStage stage, vector<const EngineSubsystemRegistration*>& outListRecord ) const;
+        [[nodiscard]] expected<void> collectStageSubsystems( EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*>& outListRecord ) const;
         /**
-         * @brief @p stage 의 공장을 이름 순으로 부릅니다. 공장이 받는 타입(`EngineSubsystemFactoryScope::get`)의 공장은 그 자리에서 먼저 돈다.
+         * @brief @p stage 의 공장을 이름 순으로 부릅니다. 공장이 받는 타입(`ScopedEngineSubsystemFactory::get`)의 공장은 그 자리에서 먼저 돈다.
          * @details 모으지 못하거나 받기가 어긋나면(순환 · 더 늦은 단계 · 등록 없이 같은 단계에 걸린 타입 · 이 호스트에서 만들지 않는 타입) 이유를 남기고 멈춘다 — 폴백이 없다.
          *          `build._host` 와 겹치지 않는 등록의 공장은 돌지 않는다.
          */
-        void createSubsystems( EngineSubsystemStage stage, SubsystemCollection& scope, EngineSubsystemBuild& build ) const;
+        void createSubsystems( EngineSubsystemPhase stage, SubsystemCollection& scope, EngineSubsystemFactoryContext& build ) const;
         /** @brief @p typeHash 의 공장 등록입니다(단계와 무관). 없으면 nullptr 입니다. */
         [[nodiscard]] const EngineSubsystemRegistration* findSubsystemRegistration( uint64 typeHash ) const;
 
@@ -297,7 +297,7 @@ namespace sw::engine
         /** @brief @p pObject 를 @p scope 에 타입 @p T 로 겁니다. */
         static bool registerBorrowed( SubsystemCollection& scope, void* pObject ) { return scope.registerBorrowed( static_cast<T*>( pObject ) ); }
         /** @brief 인자 없이 만들어 범위에 넣습니다(가장 흔한 공장). */
-        static void emplace( EngineSubsystemFactoryScope& scope, EngineSubsystemBuild& /*build*/ )
+        static void emplace( ScopedEngineSubsystemFactory& scope, EngineSubsystemFactoryContext& /*build*/ )
         {
             (void)scope.emplaceSubsystem<T>();
         }
@@ -365,19 +365,19 @@ namespace sw::engine
     }
 
 /**
- * @brief 서브시스템을 만드는 법을 목록에 답니다. @p Function 은 `void( EngineSubsystemFactoryScope&, EngineSubsystemBuild& )` 이거나 `engine::kDefaultSubsystemFactory` 다.
+ * @brief 서브시스템을 만드는 법을 목록에 답니다. @p Function 은 `void( ScopedEngineSubsystemFactory&, EngineSubsystemFactoryContext& )` 이거나 `engine::kDefaultSubsystemFactory` 다.
  *        수명은 형식에서 읽는다(`kSubsystemLifetimeConsistent`). 서는 호스트도 형식에서 읽는다(`kSubsystemHost`, 없으면 어디서나) — 공장은 호스트를 보고 거르지 않는다.
  * @code
- *     SW_ENGINE_SUBSYSTEM( SceneRHISubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build ) { ... } );
+ *     SW_ENGINE_SUBSYSTEM( SceneRHISubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& build ) { ... } );
  *     SW_ENGINE_SUBSYSTEM( QuitRequestSubsystem, Shared, engine::kDefaultSubsystemFactory );
  * @endcode
  */
 #define SW_ENGINE_SUBSYSTEM( Type, stage, Function )                                                                                                                            \
     static_assert( ::sw::kSubsystemLifetimeConsistent<Type>,                                                                                                                    \
-                   #Type ": a subsystem with kSimulationState overrides resetGameInstanceState and findGameInstanceState, a subsystem without it overrides none of them" );     \
+                   #Type ": a subsystem with kSimulationState overrides resetGameInstanceState and findGameInstanceStateName, a subsystem without it overrides none of them" ); \
     static const ::sw::engine::EngineSubsystemRegistration s_engineSubsystemRegistration_##Type                                                                                 \
     {                                                                                                                                                                           \
-        ::sw::engine::EngineRegistrationList::getGlobal(), #Type, ::sw::Hash::computeTypeKey<Type>(), ::sw::engine::EngineSubsystemStage::stage,                                \
+        ::sw::engine::EngineRegistrationList::getGlobal(), #Type, ::sw::Hash::computeTypeKey<Type>(), ::sw::engine::EngineSubsystemPhase::stage,                                \
             ::sw::engine::makeEngineSubsystemFactory<Type>( Function ), ::sw::engine::EngineSubsystemMemoryTag<Type>::kValue, ::sw::engine::EngineSubsystemHostOf<Type>::kValue \
     }
 // NOLINTEND(bugprone-macro-parentheses)

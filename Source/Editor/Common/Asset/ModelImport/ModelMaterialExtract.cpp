@@ -7,8 +7,8 @@
 #include "Core/File/PathText.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/AssetImportPathFilter.h"
+#include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Asset/EditorFileTransaction.h"
@@ -118,8 +118,8 @@ namespace sw::editor
 
     AbsolutePath ModelMaterialExtract::makeExtractPath( const AbsolutePath& sourcePath, string_view slot )
     {
-        const optional<AbsolutePath>                      contentRoot = AssetPaths::findContentRootOf( sourcePath );
-        const optional<AssetImportDigestUtil::SourceSite> site        = contentRoot.has_value() ? AssetImportDigestUtil::findSourceSite( *contentRoot, sourcePath, ModelImporter::kImportFolder ) : nullopt;
+        const optional<AbsolutePath>                         contentRoot = AssetPaths::findContentRootOf( sourcePath );
+        const optional<AssetImportPipeline::AssetSourcePath> site        = contentRoot.has_value() ? AssetImportPipeline::findSourcePath( *contentRoot, sourcePath, ModelImporter::kImportFolder ) : nullopt;
         if ( site.has_value() == false || slot.empty() )
             return {};
         // 주인 폴더 하나에 모으므로 모델 상대 경로를 이름에 넣어 다른 모델의 같은 슬롯과 갈린다(유니티는 모델 곁 Materials 폴더에 슬롯 이름으로 꺼낸다).

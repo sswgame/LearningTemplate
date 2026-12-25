@@ -26,7 +26,7 @@ namespace sw
 {
     namespace
     {
-        struct LightProbeBakerInternal
+        struct LightProbeBakeInputInternal
         {
             /// @brief 방향 수열의 씨앗 — 모든 프로브가 같은 방향을 쏜다(결정적이고, 이웃 프로브의 잡음이 같은 모양이라 보간에서 튀지 않는다).
             static constexpr uint32 kSeed = 0x2545F491u;
@@ -76,7 +76,7 @@ namespace sw
 
     expected<void> LightProbeBakeJob::begin( const LightProbeGridLayout& layout, const LightProbeBakeInput& input )
     {
-        using Internal           = LightProbeBakerInternal;
+        using Internal           = LightProbeBakeInputInternal;
         *this                    = LightProbeBakeJob{};
         const bool bMissingInput = input._pPhysics == nullptr || input._sampleCount == 0 || layout.getProbeCount() == 0;
         if ( bMissingInput )
@@ -99,7 +99,7 @@ namespace sw
 
     bool LightProbeBakeJob::step( uint32 maxProbeCount )
     {
-        using Internal = LightProbeBakerInternal;
+        using Internal = LightProbeBakeInputInternal;
         if ( _bBegun == false )
             return false;
         const IPhysicsScene3D& physics = *_input._pPhysics;
@@ -141,7 +141,7 @@ namespace sw
 
     float3 LightProbeBakeInput::computeDirectLight( const LightProbeBakeInput& input, const float3& position, const float3& normal )
     {
-        using Internal = LightProbeBakerInternal;
+        using Internal = LightProbeBakeInputInternal;
         float3 result{ 0.0f, 0.0f, 0.0f };
         for ( const GPULight& light : input._listLight )
         {
@@ -168,7 +168,7 @@ namespace sw
         outAttenuation         = 1.0f;
         outDistance            = -1.0f;
         // 받는 종류는 처리 표 하나가 정한다 — 면광원처럼 아래 식(점 근사)이 없는 종류는 표에 비트가 없다.
-        if ( LightKindTable::hasAbility( lightType, LightAbility::ProbeBake ) == false )
+        if ( LightKindTable::hasFeature( lightType, LightFeatureFlags::ProbeBake ) == false )
             return false;
         if ( lightType == shaderslot::kLightTypeDirectional )
             return true;

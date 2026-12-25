@@ -36,7 +36,7 @@ namespace sw
             static void dispatch( uint32 count, const ParallelBlockDelegate& body ) { engine::parallelFor( count, ParallelSchedule::serialBelow( kParallelThreshold ), body ); }
 
             /** @brief 항목 하나를 일괄 길과 같은 검사(`tickElement`)로 돌립니다. 소유 오브젝트는 보지 않습니다(레지스트리 칸 설명). */
-            static void runTickItemIfLive( const TickDispatch& dispatch, const TickItem& item, const uint16 clock )
+            static void runTickItemIfLive( const TickDispatchContext& dispatch, const TickItem& item, const uint16 clock )
             {
                 Component* const pComp = item._pComponent;
                 if ( pComp == nullptr )
@@ -51,7 +51,7 @@ namespace sw
              *          뒤로 미뤄지며, 파괴는 컴포넌트마다 삭제 표시를 세웁니다 — 그래서 컴포넌트의 표시만 보면 됩니다. 언리얼 틱 함수가 대상
              *          컴포넌트만 보고 액터는 보지 않는 것과 같습니다(오브젝트를 읽으면 큐브 8000 개 프로파일에서 틱 CPU 의 절반이 이 루프다).
              */
-            static void tickEntry( TickThreadState& threadState, const TickDispatch& dispatch, const TickObjectEntry& entry )
+            static void tickEntry( TickThreadState& threadState, const TickDispatchContext& dispatch, const TickObjectEntry& entry )
             {
                 // 이 오브젝트의 항목은 이 스레드만 돈다. 그동안 그 씬 컴포넌트의 세터는 칸에 바로 쓴다(`SceneComponent::writeTickTransform`).
                 threadState._pTickingObject = entry._pObject;
@@ -67,12 +67,12 @@ namespace sw
              * @details 틱 본문 안의 중첩 `parallelFor` 이 기다리며 다른 틱 청크를 도울 수 있다. 예전에는 그 청크의 끝이 상태를 비워, 돌아온 바깥 틱의 남은
              *          세터가 주인 없는 쓰기(writerID 0)가 되어 순서 키가 틀어졌다. 되돌리기로 중첩이 바깥 상태를 지우는 모양 자체를 없앤다.
              */
-            struct TickThreadScope
+            struct ScopedTickThread
             {
                 TickThreadState& _threadState;
                 TickThreadState  _saved;
 
-                explicit TickThreadScope( const TickDispatch& dispatch )
+                explicit ScopedTickThread( const TickDispatchContext& dispatch )
                     : _threadState{ StructuralChangeBuffer::getThreadState() }
                     , _saved{ _threadState }
                 {
@@ -80,10 +80,10 @@ namespace sw
                     _threadState._dispatchOrdinal   = dispatch._dispatchOrdinal;
                     _threadState._parallelTickGroup = dispatch._group;
                 }
-                ~TickThreadScope() { _threadState = _saved; }
+                ~ScopedTickThread() { _threadState = _saved; }
 
-                TickThreadScope( const TickThreadScope& )            = delete;
-                TickThreadScope& operator=( const TickThreadScope& ) = delete;
+                ScopedTickThread( const ScopedTickThread& )            = delete;
+                ScopedTickThread& operator=( const ScopedTickThread& ) = delete;
             };
 
             /**
@@ -96,12 +96,12 @@ namespace sw
                 const TickBatchList* _pBatchList{ nullptr };
                 const uint32*        _pBatchStart{ nullptr }; ///< 일괄 목록마다 시작 번호, 끝에 전체 수(`_batchListCount + 1` 개)
                 uint32               _batchListCount{ 0 };
-                TickDispatch         _dispatch{};
+                TickDispatchContext  _dispatch{};
 
                 void tickRange( uint32 start, uint32 end )
                 {
                     SW_PROFILE_SCOPE( "GT.Scene.tick.waveRange" );
-                    const TickThreadScope scope{ _dispatch };
+                    const ScopedTickThread scope{ _dispatch };
                     // start 를 담은 목록: 시작 번호가 start 보다 큰 첫 목록의 바로 앞(빈 목록은 시작 번호가 같아 건너뛰어진다).
                     uint32 listIndex = static_cast<uint32>( std::upper_bound( _pBatchStart, _pBatchStart + _batchListCount, start ) - _pBatchStart ) - 1u;
                     for ( uint32 cursor = start; cursor < end && listIndex < _batchListCount; ++listIndex )
@@ -124,7 +124,7 @@ namespace sw
     void SceneTickScheduler::EntryTask::run() const
     {
         SW_PROFILE_SCOPE( "GT.Scene.tick.taskEntry" );
-        const SceneTickSchedulerInternal::TickThreadScope scope{ _dispatch };
+        const SceneTickSchedulerInternal::ScopedTickThread scope{ _dispatch };
         SceneTickSchedulerInternal::tickEntry( scope._threadState, _dispatch, *_pEntry );
     }
 
@@ -132,8 +132,8 @@ namespace sw
     {
         // 청크 하나의 CPU 시간이다. 모든 스레드의 합이라 `GT.Scene.tick.components`(벽시계)와 비교하면 병렬 효율이 보인다.
         SW_PROFILE_SCOPE( "GT.Scene.tick.objectRange" );
-        const SceneTickSchedulerInternal::TickThreadScope scope{ _dispatch };
-        uint32                                            itemCount = 0;
+        const SceneTickSchedulerInternal::ScopedTickThread scope{ _dispatch };
+        uint32                                             itemCount = 0;
         for ( uint32 index = start; index < end; ++index )
         {
             SceneTickSchedulerInternal::tickEntry( scope._threadState, _dispatch, _pEntry[index] );
@@ -145,8 +145,8 @@ namespace sw
     void SceneTickScheduler::StageItemTask::run()
     {
         SW_PROFILE_SCOPE( "GT.Scene.tick.stageTask" );
-        const SceneTickSchedulerInternal::TickThreadScope scope{ _dispatch };
-        const TickBatchList&                              batchList = *_pBatchList;
+        const SceneTickSchedulerInternal::ScopedTickThread scope{ _dispatch };
+        const TickBatchList&                               batchList = *_pBatchList;
         if ( batchList._listElement.empty() == false )
         {
             batchList._pFunction( scope._threadState, batchList._listElement.data(), static_cast<uint32>( batchList._listElement.size() ),
@@ -186,18 +186,18 @@ namespace sw
 
         // 틱 중의 세터가 쓸 대기 칸 목록 · 쓰기 큐를 슬롯 수만큼 미리 잡아 둔다(워커는 자기 칸만 만진다).
         _pHierarchy->beginTickWrites();
-        const StructuralFreezeScope freeze{ *_pStructuralChangeBuffer, StructuralFreezeKind::ParallelTick };
+        const ScopedStructuralFreeze freeze{ *_pStructuralChangeBuffer, StructuralFreezeKind::ParallelTick };
         {
-            // 씬 틱은 자기가 낸 일만 기다린다. 틱의 병렬 일은 `parallelFor` 이 합류까지, Task 모드는 자기 스테이지(`waitStage`)를 기다린다.
+            // 씬 틱은 자기가 낸 일만 기다린다. 틱의 병렬 일은 `parallelFor` 이 합류까지, Task 모드는 자기 스테이지(`waitTaskGroup`)를 기다린다.
             // 주의: `TaskSubsystem::waitAll()` 은 엔진 전체의 태스크(렌더 스레드의 패스 기록, 에셋 스트리밍, 비동기 씬 로드, 오디오 재생)가 빌 때까지
-            // 게임 스레드를 세운다. onTick 이 낸 태스크가 틱 뒤 단계 전에 끝나야 하면 자기 스테이지를 만들어 `waitStage` 로 기다린다.
+            // 게임 스레드를 세운다. onTick 이 낸 태스크가 틱 뒤 단계 전에 끝나야 하면 자기 스테이지를 만들어 `waitTaskGroup` 로 기다린다.
             // 두 단계가 같은 구간에 쌓여 프레임 합이 된다 — 감시 값 `Scene.ComponentTickMs` 의 재료(`kComponentTickScopeName`).
             SW_PROFILE_SCOPE( kComponentTickScopeName );
             tickGroups( firstGroup, endGroup );
         }
     }
 
-    uint32 SceneTickScheduler::tickFixedStepGroup( FixedStepGroup group, const FixedStepContext& context, const StructuralFreezeScope& freeze )
+    uint32 SceneTickScheduler::tickFixedStepGroup( FixedStepGroup group, const FixedStepContext& context, const ScopedStructuralFreeze& freeze )
     {
         static_assert( kEnumCount<FixedStepGroup> == 4, "fixed step scope names follow FixedStepGroup" );
         static const ProfileScopeID kArrGroupScopeID[kEnumCount<FixedStepGroup>] = {
@@ -282,13 +282,13 @@ namespace sw
         const TaskSubsystem* const pTasks      = engine::findSubsystem<TaskSubsystem>();
         const bool                 bAsyncTask  = taskCount > 0 && pTasks != nullptr && pTasks->getWorkerCount() > 0;
         const uint32               taskOrdinal = ++_dispatchOrdinal;
-        TaskStageHandle            taskStage{};
+        TaskGroupHandle            taskStage{};
         if ( bAsyncTask )
         {
             TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
             _listEntryTask.clear();
             _listEntryTask.resize( taskCount ); // 태스크가 원소 주소를 들므로 띄우기 전에 크기를 정한다
-            taskStage = taskManager.createStage();
+            taskStage = taskManager.createTaskGroup();
             for ( uint32 index = 0; index < taskCount; ++index )
             {
                 EntryTask& task   = _listEntryTask[index];
@@ -313,7 +313,7 @@ namespace sw
 
         if ( bAsyncTask )
         {
-            engine::getSubsystem<TaskSubsystem>().joinStage( taskStage, "SceneTickScheduler" );
+            engine::getSubsystem<TaskSubsystem>().joinTaskGroup( taskStage, "SceneTickScheduler" );
         }
         else if ( taskCount > 0 )
         {
@@ -383,7 +383,7 @@ namespace sw
         }
 
         TaskSubsystem&  taskManager = engine::getSubsystem<TaskSubsystem>();
-        TaskStageHandle taskStage   = taskManager.createStage();
+        TaskGroupHandle taskStage   = taskManager.createTaskGroup();
         // 간선 있는 스테이지마다 프레임마다 돈다 — 항목 핸들은 인라인 버퍼에 든다(스테이지마다 힙을 잡지 않는다).
         static constexpr size_t                         kInlineStageItemCount = 64;
         small_vector<TaskHandle, kInlineStageItemCount> listHandle( itemCount );
@@ -402,7 +402,7 @@ namespace sw
         {
             handle.submit();
         }
-        taskManager.joinStage( taskStage, "SceneTickScheduler" );
+        taskManager.joinTaskGroup( taskStage, "SceneTickScheduler" );
     }
 
     void SceneTickScheduler::applyStageTransforms()

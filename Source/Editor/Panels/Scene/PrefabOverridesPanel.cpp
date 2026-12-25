@@ -5,7 +5,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -29,7 +29,7 @@ namespace sw::editor
         static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 87.0f, 25.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
 
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "prefab_editor";
 
         PrefabOverridesPanel();
@@ -86,15 +86,15 @@ namespace sw::editor
         if ( pWindow != nullptr )
         {
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", SW_LOCKEYFORMAT( "EdFormat", "PrefabWindow", TextArgumentList().addText( "prefabPath", string{ pWindow->getIsolatedPrefabPath() }.c_str() ) ).c_str() );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SavePrefabExitIsolation" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "SavePrefabExitIsolation" ) } ) )
                 (void)pWindow->exitIsolation( true ); // 실패는 창이 로그와 상태 줄로 알린다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "SavePrefabExitIsolation" ) );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "ExitIsolation" ), SW_LOCKEY( "EditorScene", "ExitIsolation" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "ExitIsolation" ), SW_LOCKEY( "EditorScene", "ExitIsolation" ) ) ) )
                 (void)pWindow->exitIsolation( false );
         }
         else if ( prefabPath.empty() == false )
         {
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "OpenPrefabWindow" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "OpenPrefabWindow" ) } ) )
                 (void)PrefabEditorPanel::openWindow( prefabPath ); // 창이 없거나 플레이 중이면 열리지 않는다 — 버튼이 아무 일도 하지 않을 뿐이다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "OpenPrefabIsolation" ) );
         }
@@ -111,13 +111,13 @@ namespace sw::editor
         if ( bEditsAllowed == false )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorScene", "SceneEditsLocked" ) );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bEditsAllowed == false || _model.hasInstance() == false );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bEditsAllowed == false || _model.hasInstance() == false );
 
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ApplyAllOverridesToTemplate" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ApplyAllOverridesToTemplate" ) } ) )
                 _model.applyAllToTemplate();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "ApplyAllOverrides" ) );
 
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "RevertAllOverrides" ), SW_LOCKEY( "EditorScene", "RevertAllOverrides" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "RevertAllOverrides" ), SW_LOCKEY( "EditorScene", "RevertAllOverrides" ) ) ) )
                 _model.revertAll();
         }
     }
@@ -125,13 +125,13 @@ namespace sw::editor
     void PrefabOverridesPanel::drawNestedPrefabSection()
     {
         const vector<string>& listNestedPrefab = _model.getNestedPrefabs();
-        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "NestedPrefabsSubAssets" ), EditorTreeNodeFlags::DefaultOpen } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "NestedPrefabsSubAssets" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             for ( size_t prefabIndex = 0; prefabIndex < listNestedPrefab.size(); ++prefabIndex )
             {
-                const EditorIDScope idScope( static_cast<int32>( prefabIndex ) );
+                const ScopedEditorID idScope( static_cast<int32>( prefabIndex ) );
                 ImGui::BulletText( "%s", SW_LOCKEYFORMAT( "EdFormat", "Nested", TextArgumentList().addText( "prefabIndex", listNestedPrefab[prefabIndex].c_str() ) ).c_str() );
-                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Edit" ) } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "Edit" ) } ) )
                 {
                     // 창이 이 프리팹을 열고 있으면 그 안에서 중첩 부분만 보이게 하고, 아니면 중첩 프리팹을 창의 문서로 연다.
                     PrefabEditorPanel* pNestedWindow          = PrefabEditorPanel::findIsolatingWindow();
@@ -147,26 +147,26 @@ namespace sw::editor
 
         ImGui::Separator();
 
-        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "ShowModifiedPropertiesOnly" ) }, _model.editShowOnlyModified() );
+        EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "ShowModifiedPropertiesOnly" ) }, _model.getMutableShowOnlyModified() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "ShowModifiedOnly" ) );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "RefreshOverrides" ), SW_LOCKEY( "EditorScene", "RefreshOverrides" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "RefreshOverrides" ), SW_LOCKEY( "EditorScene", "RefreshOverrides" ) ) ) )
             _model.rescan();
     }
 
     void PrefabOverridesPanel::drawOverrideTable()
     {
-        if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "PrefabOverridesTable",
-                                                                             {
-                                                                                 EditorTableColumn::fixed( "Component", EditorWidth::px( EditorPx{ 140.0f }
-                                                                                    ) ),
-                                                                                 EditorTableColumn::fixed( "Property", EditorWidth::px( EditorPx{ 120.0f }
-                                                                                    ) ),
-                                                                                 { "Template Default", ImGuiTableColumnFlags_WidthStretch },
-                                                                                 { "Instance Value", ImGuiTableColumnFlags_WidthStretch },
-                                                                                 EditorTableColumn::fixed( "Action", EditorWidth::px( EditorPx{ 80.0f }
-                                                                                    ) )
+        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "PrefabOverridesTable",
+                                                                              {
+                                                                                  EditorTableColumn::fixed( "Component", EditorWidth::px( EditorPx{ 140.0f }
+                                                                                     ) ),
+                                                                                  EditorTableColumn::fixed( "Property", EditorWidth::px( EditorPx{ 120.0f }
+                                                                                     ) ),
+                                                                                  { "Template Default", ImGuiTableColumnFlags_WidthStretch },
+                                                                                  { "Instance Value", ImGuiTableColumnFlags_WidthStretch },
+                                                                                  EditorTableColumn::fixed( "Action", EditorWidth::px( EditorPx{ 80.0f }
+                                                                                     ) )
         },
-                                                                             ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) )
+                                                                              ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) )
         {
 
             const vector<PrefabOverrideItem>& listOverride = _model.getOverrides();
@@ -193,7 +193,7 @@ namespace sw::editor
                     ImGui::TableNextColumn();
                     if ( item._bModified )
                     {
-                        const EditorStyleScope textColor{
+                        const ScopedEditorStyle textColor{
                             { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Warning" ) }
                         };
                         ImGui::Text( "* %s", item._propertyLabel.c_str() );
@@ -217,8 +217,8 @@ namespace sw::editor
                     {
                         bool bRevert{};
                         {
-                            const EditorIDScope idScope( static_cast<int32>( overrideIndex ) );
-                            bRevert = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Revert" ) } );
+                            const ScopedEditorID idScope( static_cast<int32>( overrideIndex ) );
+                            bRevert = EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdVerb", "Revert" ) } );
                             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "RevertOverride" ) );
                         }
                         if ( bRevert )

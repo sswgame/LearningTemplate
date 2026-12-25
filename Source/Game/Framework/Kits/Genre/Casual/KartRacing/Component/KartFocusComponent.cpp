@@ -33,7 +33,7 @@ namespace sw
         }
         ~KartFocusComponent() override = default;
 
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+        [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
         {
             const GameObjectManager* const     pManager  = findManager();
             const GameObject* const            pDirector = pManager != nullptr ? pManager->resolveGameObject( getGameMode() ) : nullptr;

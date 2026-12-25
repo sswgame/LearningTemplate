@@ -16,11 +16,11 @@ SW_TEST_FILE_BEGIN( TestCharacterLODSettings )
 
 using namespace sw;
 
-// 조립한 캐릭터 메시의 LOD(CharacterLODSettings::buildLODs) — 단계마다 구간이 그대로 있고 구간마다 줄며, 단계는 쓰는 정점만 스킨과 함께 가진다. 디바이스 없음(nogpu).
+// 조립한 캐릭터 메시의 LOD(CharacterLODSettings::populateLODs) — 단계마다 구간이 그대로 있고 구간마다 줄며, 단계는 쓰는 정점만 스킨과 함께 가진다. 디바이스 없음(nogpu).
 
 namespace
 {
-    struct CharacterMeshLODTestInternal
+    struct CharacterLODSettingsTestInternal
     {
         static constexpr uint32 kGrid = 8u; ///< 구간 하나가 kGrid x kGrid 사각형 평면 — 안쪽 정점은 오차 없이 줄어든다
 
@@ -181,7 +181,7 @@ namespace
             bool                  _bReachedTarget{ true };
         };
 
-        /** @brief @p range 를 메시 정점 전체를 넘겨 허용 오차 @p maxError 로 단순화합니다(`CharacterLODSettings::buildLODs` 가 구간 정점만 넘기는 것의 기준). */
+        /** @brief @p range 를 메시 정점 전체를 넘겨 허용 오차 @p maxError 로 단순화합니다(`CharacterLODSettings::populateLODs` 가 구간 정점만 넘기는 것의 기준). */
         static void simplifyWhole( const Mesh& mesh, float32 maxError, ReferenceRange& range )
         {
             range._listIndex.clear();
@@ -204,7 +204,7 @@ namespace
         }
 
         /**
-         * @brief `CharacterLODSettings::buildLODs` 와 같은 규칙으로 LOD 를 만들되 단순화마다 메시 정점 전체를 넘기는 기준 구현입니다.
+         * @brief `CharacterLODSettings::populateLODs` 와 같은 규칙으로 LOD 를 만들되 단순화마다 메시 정점 전체를 넘기는 기준 구현입니다.
          * @details 단계 오차 맞춤(목표에 못 닿은 범위를 닿은 범위의 최대 오차로 다시 줄인다) · 구간 규칙 · 정점 모으기를 같은 차례로 따른다.
          */
         static bool buildReferenceLODs( Mesh& inoutMesh, const CharacterLODSettings& settings, const vector<CharacterLODSectionRule>& listRule )
@@ -328,7 +328,7 @@ namespace
  */
 SW_TEST_CASE( CharacterMeshLODTest, LevelsKeepSectionsAndOnlyTheirVertices )
 {
-    using Internal                           = CharacterMeshLODTestInternal;
+    using Internal                           = CharacterLODSettingsTestInternal;
     const shared_ptr<Mesh> mesh              = Internal::makeTwoSectionGrid();
     const uint32           lod0IndexCount    = mesh->getIndexCount();
     const uint32           lod0VertexCount   = mesh->getVertexCount();
@@ -337,7 +337,7 @@ SW_TEST_CASE( CharacterMeshLODTest, LevelsKeepSectionsAndOnlyTheirVertices )
     CharacterLODSettings settings;
     SW_REQUIRE_TRUE( settings.loadFromDetachedText( R"(<CharacterLODSettings><Level triangle_ratio="0.5" max_error="0.01" lock_border="true" permissive="false" prune="false"/><Level triangle_ratio="0.2" max_error="0.05" lock_border="false" permissive="true" prune="false"/></CharacterLODSettings>)",
                                                     "test" ) );
-    SW_REQUIRE_TRUE( CharacterLODSettings::buildLODs( *mesh, settings, {} ) );
+    SW_REQUIRE_TRUE( CharacterLODSettings::populateLODs( *mesh, settings, {} ) );
     SW_REQUIRE_EQUAL( 3u, mesh->getLODCount() );
     SW_EXPECT_EQUAL( mesh->getCPUView().getLODVertices().size(), mesh->getLODSkinVertices().size() );
 
@@ -378,19 +378,19 @@ SW_TEST_CASE( CharacterMeshLODTest, LevelsKeepSectionsAndOnlyTheirVertices )
  */
 SW_TEST_CASE( CharacterMeshLODTest, SectionRulesDropAndProtectSections )
 {
-    using Internal = CharacterMeshLODTestInternal;
+    using Internal = CharacterLODSettingsTestInternal;
     CharacterLODSettings settings;
     settings._listLevel.push_back( CharacterLODLevelRule{ 0.5f, 0.01f, true, false, false } );
     settings._listLevel.push_back( CharacterLODLevelRule{ 0.2f, 0.05f, true, false, false } );
 
     const shared_ptr<Mesh> plain = Internal::makeTwoSectionGrid();
-    SW_REQUIRE_TRUE( CharacterLODSettings::buildLODs( *plain, settings, {} ) );
+    SW_REQUIRE_TRUE( CharacterLODSettings::populateLODs( *plain, settings, {} ) );
     const shared_ptr<Mesh>                ruled = Internal::makeTwoSectionGrid();
     const vector<CharacterLODSectionRule> listRule{
         CharacterLODSectionRule{hashed_string( "s0" ), 1.0f, 2u},
         CharacterLODSectionRule{hashed_string( "s1" ), 2.0f, 0u}
     };
-    SW_REQUIRE_TRUE( CharacterLODSettings::buildLODs( *ruled, settings, listRule ) );
+    SW_REQUIRE_TRUE( CharacterLODSettings::populateLODs( *ruled, settings, listRule ) );
     SW_REQUIRE_EQUAL( 3u, ruled->getLODCount() );
 
     // s0: LOD 1 은 그대로 줄고, LOD 2 부터 비어 그리지 않는다.
@@ -405,7 +405,7 @@ SW_TEST_CASE( CharacterMeshLODTest, SectionRulesDropAndProtectSections )
  */
 SW_TEST_CASE( CharacterMeshLODTest, UnreachedSectionDoesNotRaiseLevelError )
 {
-    using Internal = CharacterMeshLODTestInternal;
+    using Internal = CharacterLODSettingsTestInternal;
     // 구간 1(바둑판)은 비율을 작게(`_detail` 0.1), 허용 오차를 크게 받아 목표에 못 닿은 채 오차가 커진다. 구간 0(평면)은 오차 없이 목표에 닿는다.
     CharacterLODSettings settings;
     settings._listLevel.push_back( CharacterLODLevelRule{ 0.5f, 0.05f, true, false, false } );
@@ -413,7 +413,7 @@ SW_TEST_CASE( CharacterMeshLODTest, UnreachedSectionDoesNotRaiseLevelError )
 
     // 대조: 평면 구간을 빼면 목표에 닿은 구간이 없어 바둑판이 낸 오차가 단계 오차다.
     const shared_ptr<Mesh> alone = Internal::makeTwoSectionGrid( true, true );
-    SW_REQUIRE_TRUE( CharacterLODSettings::buildLODs( *alone, settings, {
+    SW_REQUIRE_TRUE( CharacterLODSettings::populateLODs( *alone, settings, {
                                                                             CharacterLODSectionRule{ hashed_string( "s0" ), 1.0f, 1u },
                                                                             checkerRule
     } ) );
@@ -422,7 +422,7 @@ SW_TEST_CASE( CharacterMeshLODTest, UnreachedSectionDoesNotRaiseLevelError )
     SW_REQUIRE_TRUE( aloneLOD._error > 0.0f );
 
     const shared_ptr<Mesh> mixed = Internal::makeTwoSectionGrid( true, true );
-    SW_REQUIRE_TRUE( CharacterLODSettings::buildLODs( *mixed, settings, { checkerRule } ) );
+    SW_REQUIRE_TRUE( CharacterLODSettings::populateLODs( *mixed, settings, { checkerRule } ) );
     SW_REQUIRE_EQUAL( 2u, mixed->getLODCount() );
     const MeshLOD& mixedLOD = mixed->getLODs()[0];
     SW_EXPECT_TRUE( mixedLOD._error < aloneLOD._error );
@@ -447,7 +447,7 @@ SW_TEST_CASE( CharacterMeshLODTest, SettingsRejectNonDecreasingLevels )
  */
 SW_TEST_CASE( CharacterMeshLODTest, RigidSkinSourceIsSharedAndKeepsSectionsAndLevels )
 {
-    using Internal              = CharacterMeshLODTestInternal;
+    using Internal              = CharacterLODSettingsTestInternal;
     const shared_ptr<Mesh> mesh = Internal::makeTwoSectionGrid( false );
     MeshMorphTarget        target;
     target._name = hashed_string( "smile" );
@@ -455,7 +455,7 @@ SW_TEST_CASE( CharacterMeshLODTest, RigidSkinSourceIsSharedAndKeepsSectionsAndLe
     SW_REQUIRE_TRUE( mesh->setMorphTargets( { target } ) );
     CharacterLODSettings settings;
     settings._listLevel.push_back( CharacterLODLevelRule{ 0.5f, 0.01f, true, false, false } );
-    SW_REQUIRE_TRUE( CharacterLODSettings::buildLODs( *mesh, settings, {} ) );
+    SW_REQUIRE_TRUE( CharacterLODSettings::populateLODs( *mesh, settings, {} ) );
 
     const shared_ptr<Mesh> rigid = Mesh::acquireRigidSkinSource( *mesh );
     SW_EXPECT_TRUE( rigid == Mesh::acquireRigidSkinSource( *mesh ) ); // 유닛마다 사본이 아니다
@@ -478,7 +478,7 @@ SW_TEST_CASE( CharacterMeshLODTest, RigidSkinSourceIsSharedAndKeepsSectionsAndLe
  */
 SW_TEST_CASE( CharacterMeshLODTest, RangeVerticesMatchWholeMeshSimplification )
 {
-    using Internal = CharacterMeshLODTestInternal;
+    using Internal = CharacterLODSettingsTestInternal;
     CharacterLODSettings settingsLoose;
     settingsLoose._listLevel.push_back( CharacterLODLevelRule{ 0.5f, 0.02f, true, false, false } );
     settingsLoose._listLevel.push_back( CharacterLODLevelRule{ 0.25f, 0.05f, false, true, true } );
@@ -496,7 +496,7 @@ SW_TEST_CASE( CharacterMeshLODTest, RangeVerticesMatchWholeMeshSimplification )
             const shared_ptr<Mesh>                whole        = Internal::makeSharedSeamMesh();
             const shared_ptr<Mesh>                ranged       = Internal::makeSharedSeamMesh();
             SW_REQUIRE_TRUE( Internal::buildReferenceLODs( *whole, *pSettings, listUsedRule ) );
-            SW_REQUIRE_TRUE( CharacterLODSettings::buildLODs( *ranged, *pSettings, listUsedRule ) );
+            SW_REQUIRE_TRUE( CharacterLODSettings::populateLODs( *ranged, *pSettings, listUsedRule ) );
             Internal::expectSameLODs( *whole, *ranged );
         }
     }

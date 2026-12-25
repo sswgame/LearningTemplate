@@ -37,7 +37,7 @@ namespace sw
     class MetricRegistry;
 
     /** @brief 계정 바인딩 설정입니다. 키트 설정의 정책 칸 그대로이며, 정책 밖의 칸(다른 바인딩의 스케줄러 등)이 생기면 그때 형식을 가른다. */
-    using AccountServiceDesc = AccountServicePolicy;
+    using AccountServiceDesc = AccountServiceSettings;
 
     /** @brief 계정 키트의 서버 버스 주제입니다. 내보내는 클래스의 정적 멤버로 두지 않습니다(지연 로드 모듈은 데이터를 가져올 수 없습니다). */
     struct AccountBus

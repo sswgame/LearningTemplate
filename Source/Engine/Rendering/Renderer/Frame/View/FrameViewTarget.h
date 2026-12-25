@@ -157,11 +157,11 @@ namespace sw
          * @details 깊이 히스토리와 수명이 같고 풀(텍스처) 크기의 배치로 만든다(`FrameViewResources::ensureHZB`). 한 프레임에 여러 번 덮어 짓는다(`HZBOcclusion` 머리말) —
          *          `_hzbLayout` · `_hzbViewProj` 는 지금 버퍼의 것(지은 깊이 사각형 · 그 깊이를 그린 뷰-투영)이고, `_bHZBValid` 는 이번 프레임에 지어 읽을 수 있는지다.
          */
-        RHIStructuredBuffer             _hzb;
-        HZBLayout                       _hzbLayout{};
-        float4x4                        _hzbViewProj{};
-        uint8                           _bHZBValid{ SW_FALSE };
-        RHIRetryTracker<RenderViewRect> _hzbCreate; ///< HZB · 가림 타일을 못 만든 깊이 크기. 같은 크기로는 다시 만들지 않는다(장치를 놓으면 지운다)
+        RHIStructuredBuffer                     _hzb;
+        HZBLayout                               _hzbLayout{};
+        float4x4                                _hzbViewProj{};
+        uint8                                   _bHZBValid{ SW_FALSE };
+        RHIRejectedRequestCache<RenderViewRect> _hzbCreate; ///< HZB · 가림 타일을 못 만든 깊이 크기. 같은 크기로는 다시 만들지 않는다(장치를 놓으면 지운다)
         /**
          * @brief 가림 타일 — HZB 의 16 px 밉(`HZBLayout::kTileMip`)의 최대 깊이를 타일 격자(`FrameRendererUtil::kOcclusionTileSize` px, 텍스처 크기 기준)로 옮긴 구조 버퍼(float, SRV + UAV)입니다.
          * @details 주 시점의 것을 게임 스레드가 몇 프레임 늦게 되읽는다(`HZBOcclusion::requestReadback`). HZB 와 수명이 같다. `_bOcclusionTilesThisFrame` 은 이번 프레임 처음 짓기에서 타일을 썼는지다.
@@ -293,7 +293,7 @@ namespace sw
 
         /**
          * @brief 풀 밖의 상태를 갓 만든 값으로 되돌립니다. 주소는 그대로라 협력 객체(캡처의 풀 참조 · `FrameRecorder::_pActiveView`)가 쥔 포인터가 산다.
-         * @details GPU 자원은 놓지 않는다. 부르는 쪽이 먼저 놓는다(`FrameRenderer::discardViewTargets`). 풀도 그쪽이 비운다.
+         * @details GPU 자원은 놓지 않는다. 부르는 쪽이 먼저 놓는다(`FrameRenderer::resetViewTargets`). 풀도 그쪽이 비운다.
          */
         void resetState();
         /** @brief 이 뷰의 장면 깊이 첨부(`AttachmentNames::_sceneDepth`)입니다. 파이프라인이 두지 않았으면 텍스처가 빈 값입니다. */

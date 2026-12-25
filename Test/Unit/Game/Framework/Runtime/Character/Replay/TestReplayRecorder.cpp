@@ -26,7 +26,7 @@ namespace
     constexpr uint64 kBuildID = 0x5157'0001'0002'0003ull;
 
     /** @brief 틱을 손으로 정하는 세계입니다(`setTick`, 처음은 0). 키는 바이트 하나다(덩이 쓰기만 본다). */
-    class StillWorld final : public IIntentRewindWorld
+    class StillWorld final : public IIntentRewindTarget
     {
     public:
         void   setTick( uint32 tick ) { _tick = tick; }

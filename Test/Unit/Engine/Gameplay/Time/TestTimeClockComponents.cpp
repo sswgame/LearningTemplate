@@ -39,12 +39,12 @@ SW_TEST_CASE( TimeClockComponentTest, ChildInheritsScaleAndTimeStopExemptsTheCas
     manager.update( frame );
     SW_EXPECT_NEAR( 0.25f, pChild->computeTimeScale(), 1.0e-6f );
 
-    pHeroClock->setStopOthers( true );
+    pHeroClock->setPauseOthers( true );
     manager.update( frame );
     SW_EXPECT_EQUAL( 0.0f, pChild->computeTimeScale() );
     SW_EXPECT_NEAR( 1.0f, pHeroClock->getEffectiveScale(), 1.0e-6f );
 
-    pHeroClock->setStopOthers( false );
+    pHeroClock->setPauseOthers( false );
     manager.update( frame );
     SW_EXPECT_NEAR( 0.25f, pChild->computeTimeScale(), 1.0e-6f );
 }

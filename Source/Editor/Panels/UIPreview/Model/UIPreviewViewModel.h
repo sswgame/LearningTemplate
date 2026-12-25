@@ -148,7 +148,7 @@ namespace sw::editor
         float32& editTextScale() { return _textScale; }
         float32& editSafeZone() { return _safeZone; }
         /** @brief 견본을 가로로 돌려 볼지입니다(`UIPreviewLogic::rotatePreset`). */
-        uint8&            editRotated() { return _bRotated; }
+        uint8&            getMutableRotated() { return _bRotated; }
         const UIViewport& getViewport() const { return _viewport; }
 
         // --- 고른 위젯 · 위젯 목록 ---------------------------------------------------------------

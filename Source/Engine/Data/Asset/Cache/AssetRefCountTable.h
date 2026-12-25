@@ -145,10 +145,10 @@ namespace sw
         }
 
         /**
-         * @brief 쓰지 않는 칸 가운데 이번이 @p graceFrames 번째 호출인 것(0 이면 모두)과 유예 대상이 아닌 것을 지우고 값을 @p outErased 에 덧붙입니다.
+         * @brief 쓰지 않는 칸 가운데 이번이 @p graceFrames 번째 호출인 것(0 이면 모두)과 유예 대상이 아닌 것을 지우고 값을 @p outListErased 에 덧붙입니다.
          * @details 쥔 쪽이 없는 칸이 생긴 적이 없으면 훑지 않는다.
          */
-        void collectUnused( uint32 graceFrames, vector<Payload>& outErased )
+        void collectUnused( uint32 graceFrames, vector<Payload>& outListErased )
         {
             if ( _bMayHaveUnused == false )
                 return;
@@ -169,7 +169,7 @@ namespace sw
                     ++it;
                     continue;
                 }
-                outErased.push_back( TPolicy::takePayload( slot ) );
+                outListErased.push_back( TPolicy::takePayload( slot ) );
                 it = _map.erase( it );
             }
         }

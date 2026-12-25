@@ -141,11 +141,11 @@ namespace sw
         static constexpr uint32 kPausedWaitMilliseconds = 10;
 
         /** @brief 기동이 중간에 멈추면 범위를 벗어날 때 스플래시를 닫습니다. 창을 띄울 차례가 된 성공 경로만 `release` 한다(창이 뜰 때 `onStartupFrameEnded` 가 닫는다). */
-        struct SplashDismissScope
+        struct ScopedSplashDismiss
         {
             SplashWindow* _pSplash;
 
-            ~SplashDismissScope()
+            ~ScopedSplashDismiss()
             {
                 if ( _pSplash != nullptr )
                     _pSplash->dismiss();
@@ -328,10 +328,10 @@ namespace sw
         SplashSubsystem* const pSplashHost = engine::findSubsystem<SplashSubsystem>();
         SplashWindow&          splash      = pSplashHost != nullptr ? pSplashHost->getSplash() : noSplash; // 렌더러 없는 구성은 스플래시 단계가 없다
 
-        SplashDismissScope dismissUnlessShown{ &splash };
+        ScopedSplashDismiss dismissUnlessShown{ &splash };
         splash.updateStatus( "Loading Configuration & Display...", 0.40f );
 
-        ConfigSubsystem*   pConfigManager = _launch.getEngine().getConfigManager();
+        ConfigSubsystem*   pConfigManager = _launch.getEngine().getConfigSubsystem();
         const CommandLine* pCommandLine   = _launch.getEngine().getCommandLine();
         if ( pConfigManager == nullptr || pCommandLine == nullptr )
             return false;
@@ -424,7 +424,7 @@ namespace sw
             SW_LOG_ERROR_ID( "App.EngineScopeNoMainWindow", "The engine scope has no MainWindow subsystem!" );
             return false;
         }
-        if ( pWindowHost->getWindow() == nullptr )
+        if ( pWindowHost->findWindow() == nullptr )
         {
             unique_ptr<GenericWindow> window = GenericWindow::createMainWindow( engine::getSubsystem<PackEngineSettings>()._windowTitle.c_str(), width, height, commandLine );
             if ( window == nullptr )
@@ -439,7 +439,7 @@ namespace sw
                 return false;
             }
         }
-        _pWindow = pWindowHost->getWindow();
+        _pWindow = pWindowHost->findWindow();
         return true;
     }
 
@@ -740,7 +740,7 @@ namespace sw
     {
         if ( configTypeName != EngineConfig::StaticType()->_fullyQualifiedName )
             return;
-        const ConfigSubsystem* pConfigManager = _launch.getEngine().getConfigManager();
+        const ConfigSubsystem* pConfigManager = _launch.getEngine().getConfigSubsystem();
         const EngineConfig*    pEngineConfig  = pConfigManager != nullptr ? pConfigManager->getConfig<EngineConfig>() : nullptr;
         if ( pEngineConfig != nullptr )
             _frameClock.configure( makeFrameClockParams( *pEngineConfig ) );

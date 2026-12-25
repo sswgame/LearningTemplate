@@ -463,7 +463,7 @@ namespace sw
         return _onBeforeCommitBatch.add( delegate );
     }
 
-    Subscription ModuleHotReloadManager::addReloadHold( const ReloadHoldDelegate& delegate )
+    Subscription ModuleHotReloadManager::addReloadLock( const ReloadLockDelegate& delegate )
     {
         return _reloadHolds.add( delegate );
     }
@@ -641,7 +641,7 @@ namespace sw
             // abort 는 이 스냅샷을 되돌리므로, 정상 상태에서는 빈 값으로 되돌리는 것이 올바른 결과다.
             outShadow._previousHeads = engine::peekGlobalRegistrarHeads();
 
-            // 새 이미지의 정적 등록자는 옛 이미지가 도는 동안 만들어지지만 사슬에만 달리고(`ModuleImageLoadScope`), 커밋이 옛 이미지를 뗀 뒤 붙인다 — 같은 이름이 겹치지 않는다.
+            // 새 이미지의 정적 등록자는 옛 이미지가 도는 동안 만들어지지만 사슬에만 달리고(`ScopedModuleLibraryLoad`), 커밋이 옛 이미지를 뗀 뒤 붙인다 — 같은 이름이 겹치지 않는다.
             // 새 이미지의 등록자가 모두 이 모듈 것이어야 커밋이 그 이름으로 올리고 내린다. `open` 이 대조하고, 걸리면 적용 전에 거절한다(옛 라이브러리는 그대로).
             outShadow._library = ModuleLibrary::open( context._moduleName, libraryPath );
             if ( outShadow._library.isValid() == false )
@@ -942,8 +942,8 @@ namespace sw
         }
         pTracker->recordElapsed( HotReloadKind::Module, MonotonicClock::now() - start );
         pTracker->recordModulePhases( _cascadePhases );
-        SW_LOG_INFO_ID( "ModuleHotReloadManager.CascadePhasesMs", "Module reload phases: wait %# ms, prepare %# ms, suspend %# ms, commit %# ms", _cascadePhases.getPhaseMs( &ModuleReloadPhases::_wait ),
-                        _cascadePhases.getPhaseMs( &ModuleReloadPhases::_prepare ), _cascadePhases.getPhaseMs( &ModuleReloadPhases::_suspend ), _cascadePhases.getPhaseMs( &ModuleReloadPhases::_commit ) );
+        SW_LOG_INFO_ID( "ModuleHotReloadManager.CascadePhasesMs", "Module reload phases: wait %# ms, prepare %# ms, suspend %# ms, commit %# ms", _cascadePhases.getPhaseMilliseconds( &ModuleReloadPhases::_wait ),
+                        _cascadePhases.getPhaseMilliseconds( &ModuleReloadPhases::_prepare ), _cascadePhases.getPhaseMilliseconds( &ModuleReloadPhases::_suspend ), _cascadePhases.getPhaseMilliseconds( &ModuleReloadPhases::_commit ) );
     }
 
     bool ModuleHotReloadManager::runCascade( const vector<string>& listSubgraphName )

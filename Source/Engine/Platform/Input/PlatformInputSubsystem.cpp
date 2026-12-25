@@ -107,7 +107,7 @@ namespace sw
         };
     #endif
 
-        struct PlatformInputManagerInternal
+        struct PlatformInputSubsystemInternal
         {
     #if defined( SW_PLATFORM_WEB )
             // 키 표는 모든 플랫폼에서 짓는다(InputKeyTable — 데스크톱 단위 테스트 PlatformInputTest 가 본다). 여기는 플랫폼 입력에서 code 를 꺼내 넘기기만 한다.
@@ -182,13 +182,13 @@ namespace sw
     // 길이를 나누지 않는다: 입력 종류별로 갈라 주는 `switch` 디스패처다(X11 짝과 같다).
     void InputSubsystem::processNativeEvent( const NativeWindowEvent& event )
     {
-        using Internal = PlatformInputManagerInternal;
+        using Internal = PlatformInputSubsystemInternal;
         if ( event._message == NativeWindowEvent::kMessageTextInput && event._lParam != 0 )
         {
             postWindowTextInput( *reinterpret_cast<const WindowTextInputEvent*>( event._lParam ) ); // 데스크톱 창과 같은 글 길(InputManagerX11 짝)
             return;
         }
-        const PlatformInputEvent* const pInput = event.tryGetPlatformInput();
+        const PlatformInputEvent* const pInput = event.findPlatformInput();
         if ( pInput == nullptr )
             return;
         const PlatformInputEvent& input = *pInput;

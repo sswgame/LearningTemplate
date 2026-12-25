@@ -15,7 +15,7 @@ namespace sw
 {
     namespace
     {
-        struct FarmLifeInternal
+        struct FarmLifeStateInternal
         {
             static constexpr uint32   kForageSalt   = 0x1000u;
             static constexpr uint32   kFishSalt     = 0x2000u;
@@ -46,26 +46,26 @@ namespace sw
 
     optional<hashed_string> FarmLifeState::peekForage( const FarmLifeCatalog& catalog, const hashed_string& spot, int32 day, const hashed_string& season, uint32 seed ) const
     {
-        const FarmSpotDay* pSpot = VectorUtil::findBy<&FarmSpotDay::_spot>( _listForaged, spot );
+        const FarmInteractionPointDay* pSpot = VectorUtil::findBy<&FarmInteractionPointDay::_spot>( _listForaged, spot );
         if ( pSpot != nullptr && pSpot->_day == day )
             return nullopt;
         vector<const FarmForageDef*> listCandidate;
         for ( const FarmForageDef& forage : catalog.getForages() )
         {
-            if ( FarmLifeInternal::matchesSeason( forage._season, season ) )
+            if ( FarmLifeStateInternal::matchesSeason( forage._season, season ) )
                 listCandidate.push_back( &forage );
         }
-        DeterministicRandom32 random = FarmLifeInternal::makeRandom( seed, FarmLifeInternal::kForageSalt, static_cast<uint32>( spot.getHash() ), static_cast<uint32>( day ) );
-        return FarmLifeInternal::pickItem( listCandidate, random );
+        DeterministicRandom32 random = FarmLifeStateInternal::makeRandom( seed, FarmLifeStateInternal::kForageSalt, static_cast<uint32>( spot.getHash() ), static_cast<uint32>( day ) );
+        return FarmLifeStateInternal::pickItem( listCandidate, random );
     }
 
     void FarmLifeState::markForaged( const hashed_string& spot, int32 day )
     {
-        FarmSpotDay* pSpot = VectorUtil::findBy<&FarmSpotDay::_spot>( _listForaged, spot );
+        FarmInteractionPointDay* pSpot = VectorUtil::findBy<&FarmInteractionPointDay::_spot>( _listForaged, spot );
         if ( pSpot != nullptr )
             pSpot->_day = day;
         else
-            _listForaged.push_back( FarmSpotDay{ spot, day } );
+            _listForaged.push_back( FarmInteractionPointDay{ spot, day } );
         ++_foragedCount;
     }
 
@@ -77,17 +77,17 @@ namespace sw
             const bool bHour    = fish._fromHour <= hour && hour < fish._toHour;
             const bool bWeather = fish._bRainOnly == false || bRain;
             const bool bNow     = bHour && bWeather;
-            if ( bNow && FarmLifeInternal::matchesSeason( fish._season, season ) )
+            if ( bNow && FarmLifeStateInternal::matchesSeason( fish._season, season ) )
                 listCandidate.push_back( &fish );
         }
         ++_castCount;
-        DeterministicRandom32         random = FarmLifeInternal::makeRandom( seed, FarmLifeInternal::kFishSalt, static_cast<uint32>( _castCount ), static_cast<uint32>( hour ) );
-        const optional<hashed_string> fish   = FarmLifeInternal::pickItem( listCandidate, random );
+        DeterministicRandom32         random = FarmLifeStateInternal::makeRandom( seed, FarmLifeStateInternal::kFishSalt, static_cast<uint32>( _castCount ), static_cast<uint32>( hour ) );
+        const optional<hashed_string> fish   = FarmLifeStateInternal::pickItem( listCandidate, random );
         if ( fish.has_value() == false )
             return false;
         _fish      = *fish;
         _fishPhase = FarmFishPhase::Waiting;
-        _fishTime  = random.nextRange( FarmLifeInternal::kMinBiteDelay.toSecondsFloat32(), FarmLifeInternal::kMaxBiteDelay.toSecondsFloat32() );
+        _fishTime  = random.nextRange( FarmLifeStateInternal::kMinBiteDelay.toSecondsFloat32(), FarmLifeStateInternal::kMaxBiteDelay.toSecondsFloat32() );
         return true;
     }
 
@@ -152,7 +152,7 @@ namespace sw
         const FarmMineDef& mine = catalog.getMine();
         if ( _mineFloor <= 0 || _rocksBroken >= mine._rocksPerFloor )
             return nullopt;
-        DeterministicRandom32 ladder     = FarmLifeInternal::makeRandom( seed, FarmLifeInternal::kLadderSalt, static_cast<uint32>( day ), static_cast<uint32>( _mineFloor ) );
+        DeterministicRandom32 ladder     = FarmLifeStateInternal::makeRandom( seed, FarmLifeStateInternal::kLadderSalt, static_cast<uint32>( day ), static_cast<uint32>( _mineFloor ) );
         const int32           ladderRock = ladder.nextInt( 0, mine._rocksPerFloor - 1 );
 
         vector<const FarmOreDef*> listCandidate;
@@ -161,10 +161,10 @@ namespace sw
             if ( ore._minFloor <= _mineFloor )
                 listCandidate.push_back( &ore );
         }
-        DeterministicRandom32 random = FarmLifeInternal::makeRandom( seed, FarmLifeInternal::kOreSalt + static_cast<uint32>( day ), static_cast<uint32>( _mineFloor ),
-                                                                     static_cast<uint32>( _rocksBroken ) );
+        DeterministicRandom32 random = FarmLifeStateInternal::makeRandom( seed, FarmLifeStateInternal::kOreSalt + static_cast<uint32>( day ), static_cast<uint32>( _mineFloor ),
+                                                                          static_cast<uint32>( _rocksBroken ) );
         FarmRockHit           hit;
-        hit._ore = FarmLifeInternal::pickItem( listCandidate, random ).value_or( hashed_string{} );
+        hit._ore = FarmLifeStateInternal::pickItem( listCandidate, random ).value_or( hashed_string{} );
         if ( _rocksBroken == ladderRock )
         {
             _bLadderFound     = true;

@@ -85,7 +85,7 @@ namespace sw
         string            _errorMessage;
     };
 
-    /** @brief 이전 성공 판이 없는 컴파일 실패에 사람이 고른 일입니다(`ShaderCacheSubsystem::registerCompileRetryDialog`). */
+    /** @brief 이전 성공 판이 없는 컴파일 실패에 사람이 고른 일입니다(`ShaderCacheSubsystem::subscribeCompileRetryDialog`). */
     ENUM()
     enum class ShaderCompileRetryAction : uint8
     {
@@ -93,9 +93,9 @@ namespace sw
         Skip,  ///< 실패를 그대로 돌려준다. 이 실행에서 같은 요청은 다시 묻지 않는다
     };
     /** @brief 컴파일 실패를 묻는 창의 함수 형식입니다. 컴파일하던 스레드(로드 워커 · 로드 스레드 · 데우기 워커)에서 불린다. */
-    using ShaderCompileRetryDialog = ShaderCompileRetryAction( const ShaderCompileDesc& desc, const string& errorMessage );
+    using ShaderCompileRetryDelegate = ShaderCompileRetryAction( const ShaderCompileDesc& desc, const string& errorMessage );
     /** @brief 창 등록 토큰입니다. 토큰이 사라지면 창이 떨어지고 실패를 그대로 돌려준다. 캐시보다 먼저 사라져야 한다. */
-    using ShaderCompileRetrySubscription = ObserverSlot<ShaderCompileRetryDialog>::Subscription;
+    using ShaderCompileRetrySubscription = ObserverSlot<ShaderCompileRetryDelegate>::Subscription;
 
     /**
      * @brief 컴파일 결과 디스크 캐시 매니저입니다.
@@ -181,7 +181,7 @@ namespace sw
         [[nodiscard]] bool replaceCompiled( const ShaderCompileDesc& desc, const ShaderCompileResult& result );
         /**
          * @brief 실시간 컴파일이 실제로 쓰는 요청입니다. @p bDebugCodegen 이 켜졌으면 디버그 코드젠(RenderDoc 에서 한 줄씩), 아니면 요청 그대로(쿠킹과 같은 최적화)입니다.
-         * @details 캐시의 실시간 컴파일과 `ShaderRecompiler` 의 재컴파일이 이 하나로 코드젠을 정합니다. 깃발은 둘 다 `isLiveDebugCodegen` 의 값을 넘긴다.
+         * @details 캐시의 실시간 컴파일과 `ShaderRecompiler` 의 재컴파일이 이 하나로 코드젠을 정합니다. 깃발은 둘 다 `isRuntimeDebugCodegen` 의 값을 넘긴다.
          *          둘이 따로 정하면 DDC 에 두 코드젠이 섞이고, 핫 리로드한 셰이더만 디버그 정보를 잃습니다.
          *          쿠킹된 바이너리는 이 규칙을 타지 않습니다(쿠커는 늘 최적화 코드젠).
          */
@@ -189,9 +189,9 @@ namespace sw
         /**
          * @brief 실시간 컴파일의 디버그 코드젠 깃발입니다. 진단 정책(`RenderDiagnosticsPolicy::_bShaderDebugCodegen`)을 기동(`initialize`, 기동 스레드)에서 한 번 뜬 값이다.
          * @details 진단 정책의 채우는 쪽은 개발 변수(`gv_shaderDebugCodegen`)를 읽는다 — 컴파일 워커가 그것을 직접 읽으면 콘솔 쓰기와 겹친다. 기동 때 컴파일한 셰이더도 따라야 해
-         *          명령줄로 주는 값이라 실행 중 바꿀 일이 없다 — 공급자(`LiveShaderBytecodeProvider`)가 만들 때 사본을 든다.
+         *          명령줄로 주는 값이라 실행 중 바꿀 일이 없다 — 공급자(`RuntimeShaderBytecodeProvider`)가 만들 때 사본을 든다.
          */
-        [[nodiscard]] bool isLiveDebugCodegen() const { return _bLiveDebugCodegen != SW_FALSE; }
+        [[nodiscard]] bool isRuntimeDebugCodegen() const { return _bLiveDebugCodegen != SW_FALSE; }
 
         /**
          * @brief 요청에 싣는 엔진 설정 사본입니다(`initialize` 와 설정 다시 읽기 알림이 뜬다). 엔진 없이 공급자만 건 캐시(`initializeWithProvider` — 테스트)는 비어 있다.
@@ -218,7 +218,7 @@ namespace sw
          * @details 개발 도구가 사람이 지켜보는 에디터 실행에서만 건다. 무인 실행 · 테스트는 걸지 않아 실패를 그대로 받는다. 마지막 성공 판이 있는 실패(핫 리로드 · 편집하다 깨진 소스)는
          *          묻지 않고 그 판으로 그린다. 창은 한 번에 하나만 뜬다. 언리얼 `r.ShaderDevelopmentMode` 의 글로벌 셰이더 컴파일 오류 "Retry" 창 자리다.
          */
-        [[nodiscard]] ShaderCompileRetrySubscription registerCompileRetryDialog( ShaderCompileRetryDialog* pfnDialog ) { return _compileRetryDialog.bind( pfnDialog ); }
+        [[nodiscard]] ShaderCompileRetrySubscription subscribeCompileRetryDialog( ShaderCompileRetryDelegate* pfnDialog ) { return _compileRetryDialog.bind( pfnDialog ); }
 
     private:
         friend class ShaderLoadOperation;
@@ -227,14 +227,14 @@ namespace sw
         struct LoadThread;
 
         /**
-         * @brief @p body 를 로드 스레드에서 돌리고 끝날 때까지 기다립니다 — 디스크 IO 가 금지된 스레드(`DiskIOForbiddenScope`)의 동기 요청이다.
+         * @brief @p body 를 로드 스레드에서 돌리고 끝날 때까지 기다립니다 — 디스크 IO 가 금지된 스레드(`ScopedDisallowDiskIO`)의 동기 요청이다.
          * @details 태스크로 내지 않는다: 기다리는 동안 다른 태스크를 도우면 렌더 스레드가 잠금을 쥔 채 남의 일을 돌 수 있고, 워커가 모두 찬 프레임에는 로드가 뒤로 밀린다.
          */
         void runOnLoadThread( const Delegate<void()>& body );
         /** @brief 인메모리 캐시의 키입니다(경로 · 진입점 · 스테이지 · 대상 · 코드젠 · define). */
         static string makeCacheKey( const ShaderCompileDesc& desc );
-        /** @brief `request` 와 `getOrCompile` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(`ExecutionPlacement`). */
-        ShaderHandle requestWith( const ShaderCompileDesc& desc, ExecutionPlacement placement );
+        /** @brief `request` 와 `getOrCompile` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(`TaskExecutionThread`). */
+        ShaderHandle requestWith( const ShaderCompileDesc& desc, TaskExecutionThread placement );
         /**
          * @brief @p desc 에 엔진 설정 사본(`_enginePolicy`)을 실은 사본입니다. 로드 작업과 메모리 적중 판정이 같은 설정으로 본다.
          * @details 요청이 실어 온 값은 덮는다. 메모리 키에는 설정이 없어(`makeCacheKey`) 한 키가 두 설정을 보면 적중이 모두 낡음으로 판정돼 항목이 매번 다시 로드된다 — 주인은 이 캐시 하나다.
@@ -275,11 +275,11 @@ namespace sw
         DevCounter                                                       _memoryHitCount;                    ///< `getMemoryHitCount` — 로드 워커가 함께 센다
         DevCounter                                                       _providerLoadCount;                 ///< `getProviderLoadCount` — 로드 워커가 함께 센다
         BusyTimeAccumulator                                              _compileBusy;                       ///< `getCompileBusyTimeAccumulator` — 로드 워커 · PSO 워커가 함께 센다
-        ObserverSlot<ShaderCompileRetryDialog>                           _compileRetryDialog;                ///< `registerCompileRetryDialog` 의 칸. 로드 워커가 잠금 없이 읽는다
+        ObserverSlot<ShaderCompileRetryDelegate>                         _compileRetryDialog;                ///< `subscribeCompileRetryDialog` 의 칸. 로드 워커가 잠금 없이 읽는다
         mutex                                                            _mutexRetryDialog;                  ///< 창을 한 번에 하나만 띄운다(데우기 워커 여럿이 함께 질 수 있다)
         vector<string> _listSkippedRetryKey                              SW_GUARDED_BY( _mutexRetryDialog ); ///< 건너뛴 요청의 캐시 키 — 데우기 뒤 PSO 생성이 같은 요청을 다시 내도 또 묻지 않는다
         unique_ptr<LoadThread>                                           _pLoadThread;                       ///< `runOnLoadThread` 의 스레드 — 처음 쓸 때 띄우고 `shutdown` 이 합류한다
-        uint8                                                            _bLiveDebugCodegen;                 ///< `isLiveDebugCodegen` — 기동에서만 쓴다(그때는 로드가 없다)
+        uint8                                                            _bLiveDebugCodegen;                 ///< `isRuntimeDebugCodegen` — 기동에서만 쓴다(그때는 로드가 없다)
 
         SW_SUBSYSTEM_SLOT( ShaderCacheSubsystem, Required, GameVisible );
     };

@@ -20,7 +20,7 @@ namespace sw::editor
     class EditorSelectionSubsystem;
 
     /**
-     * @class SelectionBoundsSweep
+     * @class SelectionBoundsCollector
      * @brief 선택에서 상자를 하나씩 그릴 대상과 나머지를 감싸는 상자를 모읍니다. 선택 · 구조(편집 중이면 트랜스폼도)가 그대로인 프레임의 비용은 선택 수와 무관합니다.
      * @details 선택 · 구조 · 되돌리기 기록이 바뀌거나 편집 중(플레이 아님)에 트랜스폼이 바뀌면 바로 전부 모은다. 그 밖에는 `kObjectsPerUpdate` 개씩(결정적 실행이면 전부, `FrameCountLimit`)
      *          돌며 다시 봐 한 바퀴가 끝날 때 바꿔 싣는다(메시 도착은 알림이 없다). 하나씩 그리는 상자도 바퀴가 모은 값이라 창은 상자를 다시 세지 않는다(숨김만 그릴 때 본다).
@@ -28,7 +28,7 @@ namespace sw::editor
      *          급하지 않은 에디터 값은 프레임보다 느리게 갱신해도 된다(유니티 `EditorWindow.OnInspectorUpdate`).
      *          알림 없는 변화의 최악은 도는 바퀴와 다음 바퀴를 합친 `2 × 선택 수 / kObjectsPerUpdate` 프레임이다(8000 개면 약 63 프레임).
      */
-    class SW_EDITOR_API SelectionBoundsSweep
+    class SW_EDITOR_API SelectionBoundsCollector
     {
     public:
         /** @brief 한 번 갱신이 다시 보는 수입니다. 하나씩 그리는 상한(`kMaxDrawnSelectionCount`)보다 작으면 그 안의 선택도 여러 프레임에 걸쳐 반영된다. */
@@ -65,8 +65,8 @@ namespace sw::editor
     /** @brief 선택 상자 시각화의 그리기 기록입니다(`EditorViewportToolSubsystem` 이 소유한다). */
     struct SelectionBoundsDrawState
     {
-        uint32               _drawnBoxCount{ 0 };   ///< 지난 프레임에 그린 선택 상자 수(감시 값 `Editor.SelectionOutlineBoxes`)
-        uint64               _hoveredObjectID{ 0 }; ///< 씬 뷰가 알린 이번 프레임의 호버 오브젝트(0 이면 없음). 선택한 오브젝트이면 그리지 않는다
-        SelectionBoundsSweep _sweep{};
+        uint32                   _drawnBoxCount{ 0 };   ///< 지난 프레임에 그린 선택 상자 수(감시 값 `Editor.SelectionOutlineBoxes`)
+        uint64                   _hoveredObjectID{ 0 }; ///< 씬 뷰가 알린 이번 프레임의 호버 오브젝트(0 이면 없음). 선택한 오브젝트이면 그리지 않는다
+        SelectionBoundsCollector _sweep{};
     };
 } // namespace sw::editor

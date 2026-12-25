@@ -230,14 +230,14 @@ namespace sw
         // 카탈로그 · 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min )` 이 지킨다
         for ( const MonsterHuntActiveEffect& effect : _listEffect )
         {
-            io.check( isKnownItem( effect._itemID ) );
+            io.validate( isKnownItem( effect._itemID ) );
         }
         for ( const ChargeEntry& charge : _listCharge )
         {
-            io.check( isKnownItem( charge._itemID ) );
+            io.validate( isKnownItem( charge._itemID ) );
         }
         // 적중 횟수가 다하면 오일 이름도 지운다(`consumeOilHit`)
-        io.check( ( _oilID.empty() || isKnownItem( _oilID ) ) && _oilID.empty() == ( _oilHits == 0 ) );
+        io.validate( ( _oilID.empty() || isKnownItem( _oilID ) ) && _oilID.empty() == ( _oilHits == 0 ) );
     }
 
 } // namespace sw

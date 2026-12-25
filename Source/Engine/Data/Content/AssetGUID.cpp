@@ -21,7 +21,7 @@ namespace sw
              * @details 이름공간 글 뒤에 이름을 이으면 이은 글 하나의 해시와 같다. 이름공간 글은 길이가 고정(GUID 32 자)이라 경계가 섞이지 않고, 값은 파이썬 도구 ·
              *          `.meta` 의 산출물 표와 같아야 해서 길이를 넣지 않는다.
              */
-            static uint64 foldName( const uint64 state, const string_view name )
+            static uint64 hashCombineName( const uint64 state, const string_view name )
             {
                 Hasher hasher{ state };
                 for ( const utf8 ch : name )
@@ -38,7 +38,7 @@ namespace sw
     {
         // 두 반쪽은 첫 상태가 다른 FNV-1a 64 를 섞은 값이다. 같은 이름이면 같고, 다른 이름이 128 비트 모두 겹칠 일은 없다(색인이 겹친 GUID 를 결함으로 잡는다).
         using Internal = AssetGUIDInternal;
-        return fromNameHash( Internal::foldName( Hash::kSeed64, name ), Internal::foldName( Internal::kLowHalfState, name ) );
+        return fromNameHash( Internal::hashCombineName( Hash::kSeed64, name ), Internal::hashCombineName( Internal::kLowHalfState, name ) );
     }
 
     AssetGUID AssetGUID::fromName( const AssetGUID& nameSpace, string_view name )
@@ -46,8 +46,8 @@ namespace sw
         // 이름공간 글 표기 뒤에 이름을 이어 섞는다 — 이은 글 하나의 해시와 같은 값이다(글을 잇지 않는다).
         using Internal     = AssetGUIDInternal;
         const string space = nameSpace.toString();
-        return fromNameHash( Internal::foldName( Internal::foldName( Hash::kSeed64, space ), name ),
-                             Internal::foldName( Internal::foldName( Internal::kLowHalfState, space ), name ) );
+        return fromNameHash( Internal::hashCombineName( Internal::hashCombineName( Hash::kSeed64, space ), name ),
+                             Internal::hashCombineName( Internal::hashCombineName( Internal::kLowHalfState, space ), name ) );
     }
 
     AssetGUID AssetGUID::fromNameHash( uint64 highHash, uint64 lowHash )

@@ -48,8 +48,8 @@ namespace sw::editor
             outStatus = SW_LOCKEY( "EdStatus", "CatalogReadFailed" );
             return ToolAssetLoadResult::Malformed;
         }
-        const AssetTypeDef* pKind = AssetTypeRegistry::findSingleMatch( assetID );
-        outStaged._kindLabel      = pKind != nullptr ? string( pKind->_name ) : string();
+        const AssetTypeDesc* pKind = AssetTypeRegistry::findSingleMatch( assetID );
+        outStaged._kindLabel       = pKind != nullptr ? string( pKind->_name ) : string();
         SW_LOG_INFO_ID( "Catalog.Opened", "Catalog opened %#", assetID.c_str() );
         return ToolAssetLoadResult::Loaded;
     }

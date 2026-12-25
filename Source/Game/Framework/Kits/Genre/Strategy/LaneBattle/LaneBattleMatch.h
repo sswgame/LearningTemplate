@@ -206,7 +206,7 @@ namespace sw
         void    addExperience( LaneChampion& champion, int32 amount );
         int32   findNearestEnemy( int32 unit, float32 range, bool bNeedSight ) const;
         bool    canDamage( int32 attackerTeam, int32 target ) const;
-        void    repaintVision();
+        void    rebuildVision();
         int2    computeCell( const float2& position ) const;
         int32   findBrush( const float2& position ) const;
 

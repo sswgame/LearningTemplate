@@ -55,7 +55,7 @@ namespace sw
             };
 
             /** @brief 노드 이름은 생성물의 주석에 들어간다 — 줄을 끊는 글자를 받지 않는다. */
-            [[nodiscard]] static bool isNodeName( string_view text )
+            [[nodiscard]] static bool isValidNodeName( string_view text )
             {
                 if ( text.empty() )
                     return false;
@@ -69,7 +69,7 @@ namespace sw
             }
 
             /** @brief @p text 가 @p access 를 읽는지 봅니다. 뒤 글자가 이름 글자면(`_localNormal<글자>`) 다른 칸이라 넘긴다. */
-            [[nodiscard]] static bool hasAccess( string_view text, string_view access )
+            [[nodiscard]] static bool usesAccess( string_view text, string_view access )
             {
                 for ( size_t at = text.find( access ); at != string_view::npos; at = text.find( access, at + 1 ) )
                 {
@@ -190,7 +190,7 @@ namespace sw
             static constexpr string_view kCustomFunctionPrefix = "sw_custom_";
 
             /** @brief 손으로 쓴 이름(Custom 입력 · CustomFunction 함수)이 생성물의 이름과 겹치지 않는지 봅니다. 문법 낱말은 셰이더 컴파일러보다 먼저 여기서 잡는다. */
-            [[nodiscard]] static bool isFreeName( string_view name )
+            [[nodiscard]] static bool isNameAvailable( string_view name )
             {
                 static constexpr string_view kArrReserved[] = { "context", "output", "return", "if", "else", "for", "while", "do", "switch", "case", "default", "break", "continue", "discard",
                                                                 "in", "out", "inout", "uniform", "static", "const", "struct", "void", "true", "false", "bool", "int", "uint", "half", "float",
@@ -281,7 +281,7 @@ namespace sw
                     const bool             bVectorPin = MaterialGraphNodeRegistry::parseInputInfo( entry, pin ) && isVectorKind( pin._type );
                     if ( bVectorPin == false )
                         return "Inputs must be 'Name:type' entries split by '|' with type float, float2, float3 or float4";
-                    if ( isFreeName( pin._name ) == false )
+                    if ( isNameAvailable( pin._name ) == false )
                         return "an input name is not an identifier, is an HLSL word or 'context', or starts with sw_custom_";
                     // 잇지 않은 핀의 상수와 설정은 같은 `_listValue` 를 이름으로 읽는다 — 겹치면 핀이 본문 · 파일 글을 값으로 읽는다.
                     const bool bSettingName = pin._name == "Inputs" || pin._name == "Output" || pin._name == "Body" || pin._name == "File" || pin._name == "Function";
@@ -448,7 +448,7 @@ namespace sw
                     {
                         string access{ "context._user." };
                         access.append( varying._name );
-                        const bool bUsed = hasAccess( _body, access ) || hasAccess( _outputLines, access ) || hasAccess( _functions, access );
+                        const bool bUsed = usesAccess( _body, access ) || usesAccess( _outputLines, access ) || usesAccess( _functions, access );
                         if ( bUsed )
                             listVarying.push_back( &varying );
                     }
@@ -456,7 +456,7 @@ namespace sw
                 }
 
                 /** @brief 조각 줄을 쓸 곳입니다. 층의 조각은 출력 대입 뒤에 와야 아래 칸을 읽는다. */
-                [[nodiscard]] string& emitTarget() { return _bLayerPhase ? _outputLines : _body; }
+                [[nodiscard]] string& getEmitTarget() { return _bLayerPhase ? _outputLines : _body; }
 
                 /** @brief 하위 그래프 · 층 안 노드의 범위 머리(`<범위><노드>/`)입니다. */
                 [[nodiscard]] static string makeChildScope( string_view scope, string_view nodeName )
@@ -466,10 +466,10 @@ namespace sw
                     return childScope;
                 }
 
-                /** @brief 노드 하나의 생성 줄 앞에 붙는 설명 주석 줄을 `emitTarget` 에 씁니다. */
+                /** @brief 노드 하나의 생성 줄 앞에 붙는 설명 주석 줄을 `getEmitTarget` 에 씁니다. */
                 void emitNodeComment( string_view scope, const MaterialGraphNodeDef& node, string_view kindName )
                 {
-                    emitTarget().append( "    // " ).append( scope ).append( node._name ).append( " (" ).append( kindName ).append( ")\n" );
+                    getEmitTarget().append( "    // " ).append( scope ).append( node._name ).append( " (" ).append( kindName ).append( ")\n" );
                 }
 
                 void report( string_view scope, string_view nodeName, const utf8* pID, string message )
@@ -498,7 +498,7 @@ namespace sw
                     for ( size_t nodeIndex = 0; nodeIndex < graph._listNode.size(); ++nodeIndex )
                     {
                         const MaterialGraphNodeDef& node = graph._listNode[nodeIndex];
-                        if ( isNodeName( node._name ) == false )
+                        if ( isValidNodeName( node._name ) == false )
                             report( scope, node._name, "BadName", "node name may hold only letters, digits, space, '_', '-' and '.'" );
                         if ( static_cast<size_t>( graph.findNodeIndex( node._name ).value() ) != nodeIndex ) // 자기 자신이 목록에 있어 늘 찾는다
                             report( scope, node._name, "DuplicateName", "another node has the same name" );
@@ -806,7 +806,7 @@ namespace sw
                         StringBuilder<constant::buffer::kMax64> variableName;
                         variableName.appendFormat( "n%#_%#", variable, output._name );
                         const string expression = expand( output._expression, kind, listInput, outResult._listOutput, parameterName, node, scope );
-                        emitTarget().append( "    const " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( type ) ).append( " " ).append( variableName.view() ).append( " = " ).append( expression ).append( ";\n" );
+                        getEmitTarget().append( "    const " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( type ) ).append( " " ).append( variableName.view() ).append( " = " ).append( expression ).append( ";\n" );
                         outResult._listOutput.push_back( NamedValue{
                             string{ output._name },
                             Value{ variableName.toString(), type }
@@ -921,7 +921,7 @@ namespace sw
                     {
                         const string function = readSettingText( kind, node, "Function" );
                         const string file     = readSettingText( kind, node, "File" );
-                        if ( isFreeName( function ) == false )
+                        if ( isNameAvailable( function ) == false )
                         {
                             report( scope, node._name, "BadCustom", "Function must be an identifier that is not an HLSL word and does not start with sw_custom_" );
                             return;
@@ -949,7 +949,7 @@ namespace sw
                     fixed_string<constant::buffer::kMax64> variableName;
                     formatstring( variableName, "n%#_Out", variable );
                     emitNodeComment( scope, node, kind.getName() );
-                    emitTarget().append( "    const " ).append( pOutputType ).append( " " ).append( variableName.c_str() ).append( " = " ).append( call ).append( ";\n" );
+                    getEmitTarget().append( "    const " ).append( pOutputType ).append( " " ).append( variableName.c_str() ).append( " = " ).append( call ).append( ";\n" );
                     outResult._listOutput.push_back( NamedValue{
                         string{ "Out" },
                         Value{ string{ variableName.c_str() }, outputType }
@@ -1024,7 +1024,7 @@ namespace sw
                         reportFormat( scope, node._name, "SubgraphCycle", "subgraph cycle through %#", node._subgraph.path() );
                         return false;
                     }
-                    if ( outGraph.loadFromAsset( node._subgraph.id() ) == false )
+                    if ( outGraph.loadFromAsset( node._subgraph.getAssetID() ) == false )
                     {
                         reportFormat( scope, node._name, "SubgraphUnreadable", "subgraph cannot be read: %#", node._subgraph.path() );
                         return false;
@@ -1387,7 +1387,7 @@ namespace sw
                     return _listIssue.size() == issueCount;
                 }
 
-                /** @brief 칸 @p listField 의 선언입니다. 원소 크기가 16 의 배수여야 해 float4 를 앞에 두고 끝을 채운다(`ShaderBindingValidatorIssue::validateStructuredElementLayouts`). */
+                /** @brief 칸 @p listField 의 선언입니다. 원소 크기가 16 의 배수여야 해 float4 를 앞에 두고 끝을 채운다(`ShaderBindingValidator::validateStructuredElementLayouts`). */
                 [[nodiscard]] static string makeFieldLines( const vector<MaterialGraphField>& listField )
                 {
                     string text;
@@ -1585,7 +1585,7 @@ namespace sw
             if ( node._subgraph.empty() )
                 return true; // 아직 그래프를 고르지 않았다 — 핀이 없다
             MaterialGraphDef subgraph;
-            if ( subgraph.loadFromAsset( node._subgraph.id() ) == false )
+            if ( subgraph.loadFromAsset( node._subgraph.getAssetID() ) == false )
                 return false;
             using Session = MaterialGraphCompileResultInternal::Session;
             for ( Session::SubgraphPin& input : Session::collectSubgraphPins( subgraph, MaterialGraphNodeRole::GraphInput ) )

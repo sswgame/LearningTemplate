@@ -11,14 +11,14 @@ using namespace sw;
 namespace
 {
     /** @brief 살아 있는 Grunt 하나의 스냅샷입니다. */
-    ArenaUnitView makeGrunt( uint32 unitID, float32 x )
+    ArenaUnitSnapshot makeGrunt( uint32 unitID, float32 x )
     {
-        ArenaUnitView view;
+        ArenaUnitSnapshot view;
         view._unitID   = unitID;
         view._position = AbsolutePosition{
             float3{ x, 0.0f, 0.0f }
         };
-        view._team   = ArenaUnitView::kEnemyTeam;
+        view._team   = ArenaUnitSnapshot::kEnemyTeam;
         view._kind   = ArenaUnitKind::Grunt;
         view._bAlive = SW_TRUE;
         return view;
@@ -32,16 +32,16 @@ namespace
 SW_TEST_CASE( ArenaProjectileQueryTest, PierceMemoryFollowsUnitIDNotSnapshotIndex )
 {
     ProjectileState bullet;
-    bullet._team = ArenaUnitView::kPlayerTeam;
+    bullet._team = ArenaUnitSnapshot::kPlayerTeam;
     bullet.rememberHit( ProjectileTargetID{ 2 } ); // 지난 프레임에 B(번호 2)를 꿰뚫었다. 그때 스냅샷은 A(1) B(2) C(3)
 
-    const vector<ArenaUnitView> listView{ makeGrunt( 2, 2.0f ), makeGrunt( 3, 4.0f ) }; // A 가 정리되어 B C 만 남았다
+    const vector<ArenaUnitSnapshot> listView{ makeGrunt( 2, 2.0f ), makeGrunt( 3, 4.0f ) }; // A 가 정리되어 B C 만 남았다
     const ArenaProjectileQuery  query( listView, 0.5f, 100.0f );
     ProjectileHit               hit;
     SW_REQUIRE_TRUE( query.sweep( bullet, float3{ 0.0f, 0.0f, 0.0f }, float3{ 10.0f, 0.0f, 0.0f }, hit ) );
     SW_EXPECT_TRUE( hit._kind == ProjectileHitKind::Target );
     SW_EXPECT_EQUAL( 3u, hit._other._value );
-    const ArenaUnitView* pVictim = query.findView( hit._other );
+    const ArenaUnitSnapshot* pVictim = query.findView( hit._other );
     SW_REQUIRE_TRUE( pVictim != nullptr );
     SW_EXPECT_EQUAL( 4.0f, pVictim->_position._value._x );
     SW_EXPECT_TRUE( query.findView( ProjectileTargetID{ 1 } ) == nullptr ); // 빠진 A 는 찾지 않는다

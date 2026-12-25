@@ -122,7 +122,7 @@ def find_lib_clang_dll_path(llvm_path: str) -> str:
                 return normalize_path(str(match))
     return ""
 
-def read_clang_include_major(path: str) -> int:
+def _read_clang_include_major(path: str) -> int:
     """lib/clang/<major>/include 디렉터리에서 가장 큰 Major 버전을 읽어 반환합니다."""
     clang_res = Path(path) / "lib" / "clang"
     if not clang_res.is_dir():
@@ -139,7 +139,7 @@ def read_clang_include_major(path: str) -> int:
             best = major
     return best
 
-def required_llvm_major() -> int:
+def _required_llvm_major() -> int:
     """
     Windows 는 `llvm_version` 의 메이저를 요구합니다. 그보다 낮으면 `setup --install` 이 `Tools/LLVM` 을 다시 풉니다(판을 올리면 옛 키트가 남지 않는다).
     MSVC STL 의 하한(STL1000)도 고정 판이 넘긴다. 다른 플랫폼은 기본 최소 키트만 만족하면 됩니다.
@@ -191,9 +191,9 @@ def is_minimal_llvm_root(path: str) -> bool:
     if not any(sub.is_dir() and (sub / "include").is_dir() for sub in clang_res.iterdir()):
         return False
 
-    need = required_llvm_major()
+    need = _required_llvm_major()
     if need > 0:
-        major = read_clang_include_major(str(root))
+        major = _read_clang_include_major(str(root))
         if major < need:
             return False
     return True
@@ -208,7 +208,7 @@ LLVM_TOOL_DESC = ToolDesc(
 )
 
 
-def find_llvm_path() -> str:
+def _find_llvm_path() -> str:
     """
     환경변수 → 시스템 PATH → SearchPaths.json 탐색 루트 → Tools/LLVM 순서로 유효한 LLVM 키트를 찾습니다.
     """
@@ -477,7 +477,7 @@ def setup_llvm(allow_bootstrap: bool = False) -> str:
     LLVM/Clang 경로를 탐색하거나, 누락되었을 경우 GitHub에서 다운로드하여 설치(Bootstrap)합니다.
     (Windows 환경에서 clang-cl 버전 검증 포함)
     """
-    existing = find_llvm_path()
+    existing = _find_llvm_path()
     search = load_search_paths()
     tools = resolve_tools_subdir(KEY_LLVM_TOOLS_SUBDIR, search)
     if existing:
@@ -490,8 +490,8 @@ def setup_llvm(allow_bootstrap: bool = False) -> str:
 
     # Stale Tools/LLVM (e.g. Clang 19 vs VS18 STL needing 20): explain before replace.
     if tools.is_dir() and (tools / "bin" / "clang-cl.exe").is_file():
-        major = read_clang_include_major(str(tools))
-        need = required_llvm_major()
+        major = _read_clang_include_major(str(tools))
+        need = _required_llvm_major()
         if need > 0 and major > 0 and major < need:
             print(
                 f"[Llvm] Tools/LLVM is Clang {major}; "

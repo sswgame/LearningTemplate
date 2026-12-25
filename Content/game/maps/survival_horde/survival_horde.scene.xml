@@ -3,22 +3,22 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="GameCamera">
+	<gameObjects>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,20,-13" _localRotation="0.99,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="45" _nearZ="0.1" _farZ="150" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.6,-2.3,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="0.75,0.8,1,1" _intensity="1.1" _ambient="0.4" _shadowExtent="20" _shadowDistance="50" _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Ground">
+		</node>
+		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="12574257654564749349" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
@@ -32,8 +32,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="40,1,40" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:e008c61f4630344a9417725cd9a9bf5e" _boundsRadius="0.866" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="Shelter">
+		</node>
+		<node id="4" name="Shelter">
 			<GameObject _schemaVersion="0" _name="Shelter" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.8,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -56,8 +56,8 @@
 					</UtilityGridComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="Player">
+		</node>
+		<node id="5" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.05,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
@@ -87,7 +87,7 @@
 					<NeedsComponent _localID="8802144070180012001" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="1" />
 					<InventoryComponent _localID="8802144070180014010" _openSlotCount="4" />
 					<InteractorComponent _localID="8802144070180031001" _interactButton="Interact" />
-					<RetryPointComponent _localID="8802144070180031002" />
+					<CheckpointRetryComponent _localID="8802144070180031002" />
 					<SurvivorMeleeComponent _localID="8802144070180031003" _strikeButton="Survival.Strike" _kickButton="Survival.Kick" />
 					<HUDControllerComponent _localID="8802144070180031005" _documentPath="guid:f55d6e52d1a748ad95203c4e0f1ff1dd" />
 					<SurvivalHUDComponent _localID="8802144070180031006" _material="wood_log" />
@@ -115,9 +115,9 @@
 					</PhoneComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 앞에 선 감염체(다가오지 않는다) — 공격과 절단 모습을 익힌다. -->
-		<entity id="6" name="Shambler">
+		<node id="6" name="Shambler">
 			<GameObject _schemaVersion="0" _name="Shambler" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.8,1.6" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -130,12 +130,12 @@
 							<item>Leg_L</item>
 						</_listSeverableRegion>
 					</SkeletalDismembermentComponent>
-					<ThreatComponent _localID="8802144070180021001" _moveSpeed="0" _biteAction="bitten" _legHealth="40" _legRegion="Leg_L" _deathRegion="Head" />
+					<InfectedComponent _localID="8802144070180021001" _moveSpeed="0" _biteAction="bitten" _legHealth="40" _legRegion="Leg_L" _deathRegion="Head" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 뒤에 주저앉은 감염체 — 다가오지 않는다. -->
-		<entity id="7" name="Straggler">
+		<node id="7" name="Straggler">
 			<GameObject _schemaVersion="0" _name="Straggler" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.8,-1.7" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -148,12 +148,12 @@
 							<item>Leg_L</item>
 						</_listSeverableRegion>
 					</SkeletalDismembermentComponent>
-					<ThreatComponent _localID="8802144070180021001" _moveSpeed="0" _biteAction="bitten" _legHealth="40" _legRegion="Leg_L" _deathRegion="Head" />
+					<InfectedComponent _localID="8802144070180021001" _moveSpeed="0" _biteAction="bitten" _legHealth="40" _legRegion="Leg_L" _deathRegion="Head" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 나무를 줍고(E) 옆의 자리에 벽을 세운다(E). 상한 벽도 같은 키로 고친다. -->
-		<entity id="8" name="WoodPile">
+		<node id="8" name="WoodPile">
 			<GameObject _schemaVersion="0" _name="WoodPile" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-0.5,0.8,1.2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -162,8 +162,8 @@
 					<PickupComponent _localID="6323976741138821867" _itemID="wood_log" _count="6" _bPickUpOnTouch="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="9" name="WallSite">
+		</node>
+		<node id="9" name="WallSite">
 			<GameObject _schemaVersion="0" _name="WallSite" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="12574257654564749349" _localPosition="1,0.8,1.2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
@@ -179,9 +179,9 @@
 					<BarricadeComponent _localID="8802144070180014011" _bStartsAsSite="1" _material="wood_log" _materialCount="2" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 거점 양옆의 벽 — 감염체가 부순다. -->
-		<entity id="10" name="WestWall">
+		<node id="10" name="WestWall">
 			<GameObject _schemaVersion="0" _name="WestWall" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="12574257654564749349" _localPosition="-5,0.8,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
@@ -197,8 +197,8 @@
 					<BarricadeComponent _localID="8802144070180014012" _maxHealth="200" _radius="1.5" _material="wood_log" _materialCount="1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="11" name="EastWall">
+		</node>
+		<node id="11" name="EastWall">
 			<GameObject _schemaVersion="0" _name="EastWall" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="12574257654564749349" _localPosition="5,0.8,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
@@ -214,9 +214,9 @@
 					<BarricadeComponent _localID="8802144070180014013" _maxHealth="200" _radius="1.5" _material="wood_log" _materialCount="1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 뒤쪽 가시 함정 자리 — 나무 2 개로 E 를 누르면 설치되고, 밟은 감염체의 다리를 부순다. 다 쓰면 같은 키로 다시 채운다. -->
-		<entity id="12" name="SpikeTrap">
+		<node id="12" name="SpikeTrap">
 			<GameObject _schemaVersion="0" _name="SpikeTrap" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.8,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -225,8 +225,8 @@
 					<TrapComponent _localID="8802144070180031004" _damage="20" _legDamage="40" _charges="5" _bStartsAsSite="1" _material="wood_log" _materialCount="2" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="13" name="Antibiotics">
+		</node>
+		<node id="13" name="Antibiotics">
 			<GameObject _schemaVersion="0" _name="Antibiotics" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-3,0.8,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -235,8 +235,8 @@
 					<NeedStationComponent _localID="8802144070180019002" _action="antibiotic" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="14" name="Bandages">
+		</node>
+		<node id="14" name="Bandages">
 			<GameObject _schemaVersion="0" _name="Bandages" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="3,0.8,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -245,9 +245,9 @@
 					<NeedStationComponent _localID="8802144070180019003" _action="bandage" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 고립된 동료 — 둘레의 감염체를 치우고 E 로 구하면 따라온다. -->
-		<entity id="15" name="Stranded">
+		<node id="15" name="Stranded">
 			<GameObject _schemaVersion="0" _name="Stranded" _bActive="true">
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="9,0.05,9" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
@@ -264,26 +264,26 @@
 					<RescueComponent _localID="8802144070180014014" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 벽 · 함정 자리는 짓기 전에 메시를 숨기므로 바닥 표시를 따로 둔다(충돌 없음). -->
-		<entity id="16" name="WallSiteMarker">
+		<node id="16" name="WallSiteMarker">
 			<GameObject _schemaVersion="0" _name="WallSiteMarker" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="1,0.02,1.2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,0.03,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="17" name="TrapSiteMarker">
+		</node>
+		<node id="17" name="TrapSiteMarker">
 			<GameObject _schemaVersion="0" _name="TrapSiteMarker" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.02,-5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.4,0.03,1.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 거점의 휴식 자리(E): 모닥불은 잠깐, 침대는 푹. -->
-		<entity id="18" name="Campfire">
+		<node id="18" name="Campfire">
 			<GameObject _schemaVersion="0" _name="Campfire" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-6,0.8,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -292,8 +292,8 @@
 					<NeedStationComponent _localID="8802144070180019004" _action="rest" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="19" name="Bed">
+		</node>
+		<node id="19" name="Bed">
 			<GameObject _schemaVersion="0" _name="Bed" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="6,0.8,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -302,9 +302,9 @@
 					<NeedStationComponent _localID="8802144070180019005" _action="sleep" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 수색(E): 보급 상자는 한 번 뒤지면 빈다. -->
-		<entity id="20" name="SupplyCrate">
+		<node id="20" name="SupplyCrate">
 			<GameObject _schemaVersion="0" _name="SupplyCrate" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-8,0.8,2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -317,9 +317,9 @@
 					</ItemBoxComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 채집(E): 잔가지 더미는 세 번 줍고 30 초 뒤 다시 찬다. -->
-		<entity id="21" name="BrushPile">
+		<node id="21" name="BrushPile">
 			<GameObject _schemaVersion="0" _name="BrushPile" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="8,0.8,-4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -332,8 +332,8 @@
 					</ItemBoxComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="23" name="World">
+		</node>
+		<node id="23" name="World">
 			<GameObject _schemaVersion="0" _name="World" _bActive="true">
 				<_listComponent>
 					<GameStateComponent _localID="8802144070180031013" _bOpenAtBeginPlay="true">
@@ -343,9 +343,9 @@
 					</GameStateComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 따개 두 개와 그것으로 따는 보급 창고 문 -->
-		<entity id="24" name="LockpickPile">
+		<node id="24" name="LockpickPile">
 			<GameObject _schemaVersion="0" _name="LockpickPile" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-6,0.8,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -354,8 +354,8 @@
 					<PickupComponent _localID="6323976741138821867" _itemID="lockpick" _count="2" _bPickUpOnTouch="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="25" name="SupplyDoor">
+		</node>
+		<node id="25" name="SupplyDoor">
 			<GameObject _schemaVersion="0" _name="SupplyDoor" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-9,0.8,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -364,9 +364,9 @@
 					<LockpickComponent _localID="8802144070180031009" _sweetAngle="-20" _tolerance="8" _pickItem="lockpick" _pickDurability="4" _rewardItem="wood_log" _rewardCount="6" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 전기가 있는 동안 음악이 기분을 올리고, 수돗물이 있는 동안 씻는다 -->
-		<entity id="26" name="Jukebox">
+		<node id="26" name="Jukebox">
 			<GameObject _schemaVersion="0" _name="Jukebox" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="6,0.8,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -375,8 +375,8 @@
 					<NeedStationComponent _localID="8802144070180031010" _action="cheer" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="27" name="WaterTap">
+		</node>
+		<node id="27" name="WaterTap">
 			<GameObject _schemaVersion="0" _name="WaterTap" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="9,0.8,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -385,8 +385,8 @@
 					<NeedStationComponent _localID="8802144070180031011" _action="wash" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="22" name="PorchLamp">
+		</node>
+		<node id="22" name="PorchLamp">
 			<GameObject _schemaVersion="0" _name="PorchLamp" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,2.5,-9" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -394,8 +394,8 @@
 					<PointLightComponent _localID="8802144070180031012" _localPosition="0,-0.3,0" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _color="1,0.85,0.6,1" _intensity="6" _radius="6" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="28" name="SuitCrate">
+		</node>
+		<node id="28" name="SuitCrate">
 			<GameObject _schemaVersion="0" _name="SuitCrate" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="4,0.8,-9" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -404,8 +404,8 @@
 					<PickupComponent _localID="6323976741138821867" _itemID="power_suit" _count="1" _bPickUpOnTouch="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="29" name="CoreCrate">
+		</node>
+		<node id="29" name="CoreCrate">
 			<GameObject _schemaVersion="0" _name="CoreCrate" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="7,0.8,-9" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -414,6 +414,6 @@
 					<PickupComponent _localID="6323976741138821867" _itemID="power_core" _count="2" _bPickUpOnTouch="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

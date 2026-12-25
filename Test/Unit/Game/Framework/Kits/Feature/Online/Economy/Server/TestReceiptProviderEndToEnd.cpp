@@ -29,7 +29,7 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
-#include "Unit/Game/Framework/Kits/Feature/Online/Economy/Server/AppleJwsTestSigner.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/Economy/Server/AppleJWSTestSigner.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/ScopedEnvironmentVariable.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
@@ -75,8 +75,8 @@ namespace
         {
             INetSecurityProvider& security = game::getSubsystem<INetSecurityProvider>();
             TLSContextDesc        settings;
-            SW_REQUIRE_TRUE( security.tryMakeSelfSignedCertificate( "localhost", 1, settings._certificatePem, settings._privateKeyPem ) );
-            _trustFile                                = test::writeScratchText( "store-trust.pem", settings._certificatePem );
+            SW_REQUIRE_TRUE( security.tryMakeSelfSignedCertificate( "localhost", 1, settings._certificatePEM, settings._privateKeyPEM ) );
+            _trustFile                                = test::writeScratchText( "store-trust.pem", settings._certificatePEM );
             expected<unique_ptr<ITLSContext>> context = security.createTLSContext( settings );
             SW_REQUIRE_TRUE_MSG( context.has_value(), context.has_value() ? "" : string( context.error().detail() ).c_str() );
             _tlsContext = std::move( context ).value();
@@ -143,7 +143,7 @@ namespace
     struct ReceiptCredentials
     {
         string                                      _appleRootFile{};
-        test::AppleJwsTestSigner                    _appleSigner{};
+        test::AppleJWSTestSigner                    _appleSigner{};
         string                                      _googleAccountJSON{};
         string                                      _appleSigningKey{};
         unique_ptr<test::ScopedEnvironmentVariable> _steamEnv{};
@@ -161,7 +161,7 @@ namespace
             _googleAccountJSON = string( accountJSON.view() );
             SW_REQUIRE_TRUE( security.tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, _appleSigningKey, publicKey ) );
             SW_REQUIRE_TRUE( _appleSigner.make( security, AppleReceiptSettings::kLeafOid, AppleReceiptSettings::kIntermediateOid ) );
-            _appleRootFile = test::writeScratchText( "apple-root.pem", _appleSigner.getRootPem() );
+            _appleRootFile = test::writeScratchText( "apple-root.pem", _appleSigner.getRootPEM() );
             _steamEnv      = make_unique<test::ScopedEnvironmentVariable>( kSteamEnv, kSteamKey );
             _googleEnv     = make_unique<test::ScopedEnvironmentVariable>( kGoogleEnv, _googleAccountJSON );
             _appleEnv      = make_unique<test::ScopedEnvironmentVariable>( kAppleEnv, _appleSigningKey );
@@ -172,7 +172,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax256> payload;
             payload.appendFormat( R"({"transactionId":"%#","productId":"gem100","bundleId":"%#","environment":"Production","appAccountToken":"tok","quantity":1,"purchaseDate":1700000000000})", kAppleOrder, kAppID );
-            const string transaction = _appleSigner.makeJws( game::getSubsystem<INetSecurityProvider>(), payload.view() );
+            const string transaction = _appleSigner.makeJWS( game::getSubsystem<INetSecurityProvider>(), payload.view() );
             SW_EXPECT_FALSE( transaction.empty() );
             return transaction;
         }

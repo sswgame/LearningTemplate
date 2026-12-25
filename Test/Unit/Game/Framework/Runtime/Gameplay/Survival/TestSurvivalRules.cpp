@@ -28,10 +28,10 @@
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/BarricadeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/HordeSpawnerComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/RetryPointComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/CheckpointRetryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/SurvivorMeleeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/TrapComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/ThreatComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/InfectedComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
@@ -72,10 +72,10 @@ SW_TEST_CASE( SurvivalRulesTest, WatcherFacesOnlyWhatIsInsideTheCone )
     const float3  watcher{ 0.0f, 0.0f, 0.0f };
     const float3  forward{ 0.0f, 0.0f, 1.0f };
     const Radians half = Radians::fromDegrees( 45.0f );
-    SW_EXPECT_TRUE( ThreatComponent::isFacing( watcher, forward, float3{ 2.0f, 5.0f, 8.0f }, half ) );
-    SW_EXPECT_FALSE( ThreatComponent::isFacing( watcher, forward, float3{ 8.0f, 0.0f, 2.0f }, half ) );
-    SW_EXPECT_FALSE( ThreatComponent::isFacing( watcher, forward, float3{ 0.0f, 0.0f, -4.0f }, half ) );
-    SW_EXPECT_FALSE( ThreatComponent::isFacing( watcher, forward, watcher, half ) );
+    SW_EXPECT_TRUE( InfectedComponent::isFacing( watcher, forward, float3{ 2.0f, 5.0f, 8.0f }, half ) );
+    SW_EXPECT_FALSE( InfectedComponent::isFacing( watcher, forward, float3{ 8.0f, 0.0f, 2.0f }, half ) );
+    SW_EXPECT_FALSE( InfectedComponent::isFacing( watcher, forward, float3{ 0.0f, 0.0f, -4.0f }, half ) );
+    SW_EXPECT_FALSE( InfectedComponent::isFacing( watcher, forward, watcher, half ) );
 }
 
 /** @brief [SurvivalRulesTest] 되돌아올 지점은 상태로 남는다 — 월드 원점이 옮겨진 뒤에 되살려도 같은 절대 자리로 돌아간다 */
@@ -85,8 +85,8 @@ SW_TEST_CASE( SurvivalRulesTest, RetryPointSurvivesRestoreAcrossOrigin )
     GameObject*       pObject = manager.createGameObject( hashed_string( "Survivor" ) );
     SceneComponent*   pScene  = pObject->addComponent<SceneComponent>();
     pScene->setLocalPosition( float3{ 1010.0f, 0.0f, 5.0f } );
-    RetryPointComponent* pRetry = pObject->addComponent<RetryPointComponent>();
-    pRetry->setPointHere();
+    CheckpointRetryComponent* pRetry = pObject->addComponent<CheckpointRetryComponent>();
+    pRetry->setCheckpoint();
     Archive archive;
     pRetry->writeState( archive );
     vector<uint8> bytes;
@@ -95,7 +95,7 @@ SW_TEST_CASE( SurvivalRulesTest, RetryPointSurvivesRestoreAcrossOrigin )
     GameObjectManager restoredManager;
     GameObject*       pRestoredObject = restoredManager.createGameObject( hashed_string( "Survivor" ) );
     SceneComponent*   pRestoredScene  = pRestoredObject->addComponent<SceneComponent>();
-    RetryPointComponent* pRestored = pRestoredObject->addComponent<RetryPointComponent>();
+    CheckpointRetryComponent* pRestored = pRestoredObject->addComponent<CheckpointRetryComponent>();
     restoredManager.setWorldOrigin( double3{ 1000.0, 0.0, 0.0 } );
     ComponentStateCodec::restoreComponent( *pRestored, std::move( bytes ) );
     pRestored->retry();
@@ -109,12 +109,12 @@ SW_TEST_CASE( SurvivalRulesTest, CheckpointAndStagedDeathActions )
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "Survivor" ) );
     SceneComponent*   pScene  = pObject->addComponent<SceneComponent>();
-    RetryPointComponent* pRetry = pObject->addComponent<RetryPointComponent>();
+    CheckpointRetryComponent* pRetry = pObject->addComponent<CheckpointRetryComponent>();
     test::ReflectedFieldRead::write( *pRetry, "_deathDuration", Duration::fromSeconds( 0.5 ) );
     manager.beginPlay();
 
     ActionContext context;
-    context._world.set<ActionTargetSlot>( pObject );
+    context._world.set<ActionTargetContextKey>( pObject );
     GameActionCall checkpoint;
     GameActionCall die;
     SW_REQUIRE_TRUE( GameActionCall::compileText( "survival.checkpoint", "test", checkpoint ) );
@@ -139,10 +139,10 @@ SW_TEST_CASE( SurvivalRulesTest, SensedPositionsSurviveRestoreAcrossOrigin )
     GameObjectManager         manager;
     GameObject*               pObject   = manager.createGameObject( hashed_string( "Guard" ) );
     StealthObserverComponent* pObserver = pObject->addComponent<StealthObserverComponent>();
-    ThreatComponent*          pThreat   = pObject->addComponent<ThreatComponent>();
+    InfectedComponent*          pThreat   = pObject->addComponent<InfectedComponent>();
 
     AwarenessState& awareness    = test::ReflectedFieldRead::edit<AwarenessState>( *pObserver, "_awareness" );
-    awareness._stage             = AwarenessStage::Searching;
+    awareness._stage             = AwarenessLevel::Searching;
     awareness._suspicion         = 0.5f;
     awareness._lastKnownPosition = float3{ 1010.0f, 0.0f, 5.0f };
 
@@ -161,13 +161,13 @@ SW_TEST_CASE( SurvivalRulesTest, SensedPositionsSurviveRestoreAcrossOrigin )
     GameObjectManager         restoredManager;
     GameObject*               pRestoredObject = restoredManager.createGameObject( hashed_string( "Guard" ) );
     StealthObserverComponent* pRestored       = pRestoredObject->addComponent<StealthObserverComponent>();
-    ThreatComponent*          pRestoredThreat = pRestoredObject->addComponent<ThreatComponent>();
+    InfectedComponent*          pRestoredThreat = pRestoredObject->addComponent<InfectedComponent>();
     restoredManager.setWorldOrigin( double3{ 1000.0, 0.0, 0.0 } );
     ComponentStateCodec::restoreComponent( *pRestored, std::move( observerBytes ) );
     ComponentStateCodec::restoreComponent( *pRestoredThreat, std::move( threatBytes ) );
 
     const AwarenessState& restored = pRestored->getAwareness();
-    SW_EXPECT_TRUE( restored._stage == AwarenessStage::Searching );
+    SW_EXPECT_TRUE( restored._stage == AwarenessLevel::Searching );
     SW_EXPECT_NEAR( 0.5f, restored._suspicion, 1.0e-3f );
     SW_EXPECT_NEAR( 10.0f, restored._lastKnownPosition._x, 1.0e-3f );
     SW_EXPECT_NEAR( 20.0f, test::ReflectedFieldRead::edit<float3>( *pRestored, "_homePosition" )._x, 1.0e-3f );
@@ -181,7 +181,7 @@ SW_TEST_CASE( SurvivalRulesTest, DamageCripplesKillsAndBlasts )
     GameObjectManager manager;
     GameObject*       pThreatObject = manager.createGameObject( hashed_string( "Bloater" ) );
     (void)pThreatObject->addComponent<SceneComponent>();
-    ThreatComponent* pThreat = pThreatObject->addComponent<ThreatComponent>();
+    InfectedComponent* pThreat = pThreatObject->addComponent<InfectedComponent>();
     test::ReflectedFieldRead::write( *pThreat, "_legHealth", 40.0f );
     test::ReflectedFieldRead::write( *pThreat, "_blastRadius", 3.0f );
     test::ReflectedFieldRead::write( *pThreat, "_blastAction", hashed_string( "bitten" ) );
@@ -341,7 +341,7 @@ SW_TEST_CASE( SurvivalRulesTest, StrandedCompanionFollowsOnceTheAreaIsClear )
     RescueComponent*                  pRescue     = pCompanion->addComponent<RescueComponent>();
     FollowOwnerAIControllerComponent* pController = manager.createGameObject( hashed_string( "Controller" ) )->addComponent<FollowOwnerAIControllerComponent>();
     pController->possess( *pPawn );
-    ThreatComponent* pThreat  = makeAt( "Guard", 4.0f )->addComponent<ThreatComponent>();
+    InfectedComponent* pThreat  = makeAt( "Guard", 4.0f )->addComponent<InfectedComponent>();
     GameObject*      pRescuer = makeAt( "Rescuer", -2.0f );
 
     SW_EXPECT_FALSE( pRescue->rescue( *pRescuer ) );
@@ -395,7 +395,7 @@ SW_TEST_CASE( SurvivalRulesTest, HordePacingRestsWhenTensionIsHigh )
     SW_EXPECT_EQUAL( 5, pSpawner->computeBatch() );
     GameObject* pThreatObject = manager.createGameObject( hashed_string( "Zombie" ) );
     (void)pThreatObject->addComponent<SceneComponent>();
-    (void)pThreatObject->addComponent<ThreatComponent>();
+    (void)pThreatObject->addComponent<InfectedComponent>();
     pSpawner->advancePacing( manager );
     SW_EXPECT_EQUAL( 0, pSpawner->computeBatch() );
     SW_EXPECT_TRUE( pSpawner->describePhase() == "Relax" );
@@ -417,7 +417,7 @@ SW_TEST_CASE( SurvivalRulesTest, AcidPoolPulsesUntilItDries )
     GameObjectManager manager;
     GameObject*       pThreatObject = manager.createGameObject( hashed_string( "Spitter" ) );
     (void)pThreatObject->addComponent<SceneComponent>();
-    ThreatComponent* pThreat = pThreatObject->addComponent<ThreatComponent>();
+    InfectedComponent* pThreat = pThreatObject->addComponent<InfectedComponent>();
     test::ReflectedFieldRead::write( *pThreat, "_damageTaken", 100.0f ); // 죽은 몸
     test::ReflectedFieldRead::write( *pThreat, "_frameTime", 1.0f );
     test::ReflectedFieldRead::write( *pThreat, "_poolLeft", 2.0f );
@@ -457,7 +457,7 @@ SW_TEST_CASE( SurvivalRulesTest, LampLuresUntilSwitchedOff )
 
     GameObject*      pThreatObject = manager.createGameObject( hashed_string( "Zombie" ) );
     SceneComponent*  pScene        = pThreatObject->addComponent<SceneComponent>();
-    ThreatComponent* pThreat       = pThreatObject->addComponent<ThreatComponent>();
+    InfectedComponent* pThreat       = pThreatObject->addComponent<InfectedComponent>();
     test::ReflectedFieldRead::write( *pThreat, "_lightRange", 15.0f );
     test::ReflectedFieldRead::write( *pThreat, "_moveSpeed", 1.0f );
     test::ReflectedFieldRead::write( *pThreat, "_frameTime", 1.0f );
@@ -507,7 +507,7 @@ SW_TEST_CASE( SurvivalRulesTest, UntreatedBodyTurnsAndTreatedStaysHuman )
     AIStimulusSourceComponent* pStimulus = pBody->addComponent<AIStimulusSourceComponent>();
     NeedsComponent*            pNeeds    = pBody->addComponent<NeedsComponent>();
     pNeeds->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &catalog ) );
-    ThreatComponent* pThreat = pBody->addComponent<ThreatComponent>();
+    InfectedComponent* pThreat = pBody->addComponent<InfectedComponent>();
     test::ReflectedFieldRead::write( *pThreat, "_turnNeed", hashed_string( "wound" ) );
     test::ReflectedFieldRead::write( *pThreat, "_frameTime", 1.0f );
 
@@ -541,12 +541,12 @@ SW_TEST_CASE( SurvivalRulesTest, ThreatDoesNotChaseACaughtBody )
     SceneComponent*   pBody   = pVictim->addComponent<SceneComponent>();
     pBody->setLocalPosition( float3{ 0.0f, 0.0f, 6.0f } ); // 위협이 보는 +z
     (void)pVictim->addComponent<AIStimulusSourceComponent>();
-    RetryPointComponent* pRetry = pVictim->addComponent<RetryPointComponent>();
+    CheckpointRetryComponent* pRetry = pVictim->addComponent<CheckpointRetryComponent>();
     test::ReflectedFieldRead::write( *pRetry, "_deathDuration", Duration::fromSeconds( 10.0 ) );
 
     GameObject*     pThreatObject = manager.createGameObject( hashed_string( "Chaser" ) );
     SceneComponent* pScene        = pThreatObject->addComponent<SceneComponent>();
-    (void)pThreatObject->addComponent<ThreatComponent>();
+    (void)pThreatObject->addComponent<InfectedComponent>();
     manager.beginPlay();
 
     pRetry->retry();
@@ -579,7 +579,7 @@ SW_TEST_CASE( SurvivalRulesTest, HordeSpawnsOutOfView )
         const optional<float3> point = pSpawner->findSpawnPoint( manager, index );
         SW_REQUIRE_TRUE( point.has_value() );
         SW_EXPECT_NEAR( 10.0f, point->getLength(), kSurvivalTolerance );
-        SW_EXPECT_FALSE( ThreatComponent::isFacing( float3{}, float3{ 0.0f, 0.0f, 1.0f }, *point, Radians::fromDegrees( 70.0f ) ) );
+        SW_EXPECT_FALSE( InfectedComponent::isFacing( float3{}, float3{ 0.0f, 0.0f, 1.0f }, *point, Radians::fromDegrees( 70.0f ) ) );
     }
 }
 
@@ -595,8 +595,8 @@ SW_TEST_CASE( SurvivalRulesTest, MeleeHitsTheNearestThreatInReach )
         return pObject;
     };
     SurvivorMeleeComponent* pMelee = makeAt( "Survivor", 0.0f )->addComponent<SurvivorMeleeComponent>();
-    ThreatComponent*        pNear  = makeAt( "Near", 1.0f )->addComponent<ThreatComponent>();
-    ThreatComponent*        pFar   = makeAt( "Far", 5.0f )->addComponent<ThreatComponent>();
+    InfectedComponent*        pNear  = makeAt( "Near", 1.0f )->addComponent<InfectedComponent>();
+    InfectedComponent*        pFar   = makeAt( "Far", 5.0f )->addComponent<InfectedComponent>();
     test::ReflectedFieldRead::write( *pNear, "_legHealth", 40.0f );
 
     SW_EXPECT_TRUE( pMelee->strike( manager, true ) );
@@ -641,7 +641,7 @@ SW_TEST_CASE( SurvivalRulesTest, HordeWavesAdvanceAndRestartWhenDown )
     pNeeds->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &catalog ) );
     GameObject* pEnemy = manager.createGameObject( hashed_string( "Enemy" ) );
     (void)pEnemy->addComponent<SceneComponent>();
-    ThreatComponent* pThreat = pEnemy->addComponent<ThreatComponent>();
+    InfectedComponent* pThreat = pEnemy->addComponent<InfectedComponent>();
 
     using Update = test::ReflectedMethod<void( GameObjectManager& )>;
     Update::call( *pSpawner, "update", manager );

@@ -62,7 +62,7 @@ namespace sw
                 return make_unique<TContext>();
             }
 
-            void give( unique_ptr<TContext> pContext )
+            void release( unique_ptr<TContext> pContext )
             {
                 ScopedLock<mutex> lock{ _mutex };
                 _listIdle.push_back( std::move( pContext ) );
@@ -278,7 +278,7 @@ namespace sw
         }
 
         if ( ZSTD_sizeof_CCtx( pContext->_pContext ) <= ZstdCompressionCodecInternal::kMaxPooledContextBytes )
-            _pState->_compress.give( std::move( pContext ) );
+            _pState->_compress.release( std::move( pContext ) );
         outCompressedSize = result;
         return true;
     }
@@ -310,7 +310,7 @@ namespace sw
             return false;
         }
 
-        _pState->_decompress.give( std::move( pContext ) );
+        _pState->_decompress.release( std::move( pContext ) );
         outUncompressedSize = result;
         return true;
     }
@@ -546,7 +546,7 @@ namespace sw
             return false;
         }
 
-        _pState->_compress.give( std::move( pContext ) );
+        _pState->_compress.release( std::move( pContext ) );
         outCompressedSize = written;
         return true;
     }
@@ -584,7 +584,7 @@ namespace sw
             return false;
         }
 
-        _pState->_decompress.give( std::move( pContext ) );
+        _pState->_decompress.release( std::move( pContext ) );
         outUncompressedSize = written;
         return true;
     }

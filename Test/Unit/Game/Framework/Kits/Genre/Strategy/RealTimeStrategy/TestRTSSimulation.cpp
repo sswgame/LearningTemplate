@@ -28,9 +28,9 @@ namespace
     // RTSSimulation 의 PROPERTY( Transient ) 칸 이름
     constexpr const char* kFieldStepCount = "_stepCount";
 
-    sw::RTSStep getStepCount( const sw::RTSSimulation& world )
+    sw::RTSStepCount getStepCount( const sw::RTSSimulation& world )
     {
-        return sw::test::ReflectedFieldRead::readReference<sw::RTSStep>( world, kFieldStepCount );
+        return sw::test::ReflectedFieldRead::readReference<sw::RTSStepCount>( world, kFieldStepCount );
     }
 
     constexpr const utf8* kUnitXML = R"(
@@ -172,7 +172,7 @@ namespace
         world.forEachUnit(
             [&]( const sw::RTSUnit& unit )
         {
-            digest.add( unit._id.packed() );
+            digest.add( unit._id.getPacked() );
             digest.add( unit._position._x );
             digest.add( unit._position._z );
             digest.add( unit._hp );
@@ -188,7 +188,7 @@ namespace
         world.queryUnits( sw::float3{ kMapSize * 0.5f, 0.0f, kMapSize * 0.5f }, 10.0f, listNear );
         for ( const sw::RTSUnitID& unitID : listNear )
         {
-            digest.add( unitID.packed() );
+            digest.add( unitID.getPacked() );
         }
         return digest._value;
     }
@@ -203,7 +203,7 @@ namespace
         sw::hashed_string             _orderBuildID{};
         sw::vector<uint32>            _listFreeSlot{};
         sw::int2                      _cell{ -1, -1 };
-        uint64                        _idPacked{ sw::RTSUnitID::make( 0, 1 ).packed() };
+        uint64                        _idPacked{ sw::RTSUnitID::make( 0, 1 ).getPacked() };
         uint32                        _generation{ 1 };
         float32                       _hp{ 40.0f };
         float32                       _buildProgress{ 1.0f };
@@ -463,11 +463,11 @@ SW_TEST_CASE( RTSSimulationTest, ReadStateRefusesOutOfRangeIndices )
     SW_EXPECT_TRUE( freeDead.readInto( world ) ); // 죽어 비운 슬롯은 내줄 수 있다
 
     RTSFixture idElsewhere = valid;
-    idElsewhere._idPacked  = sw::RTSUnitID::make( 3, 1 ).packed();
+    idElsewhere._idPacked  = sw::RTSUnitID::make( 3, 1 ).getPacked();
     SW_EXPECT_FALSE( idElsewhere.readInto( world ) );
 
     RTSFixture idOldGeneration = valid;
-    idOldGeneration._idPacked  = sw::RTSUnitID::make( 0, 2 ).packed();
+    idOldGeneration._idPacked  = sw::RTSUnitID::make( 0, 2 ).getPacked();
     SW_EXPECT_FALSE( idOldGeneration.readInto( world ) );
 
     SW_EXPECT_TRUE( world.findUnit( unitID ) != nullptr );
@@ -1206,7 +1206,7 @@ SW_TEST_CASE( RTSSimulationTest, ResourceListAndTrade )
 
     sw::hashed_string sell;
     sw::hashed_string buy;
-    SW_REQUIRE_TRUE( world->tryFindTradeOffer( owner, sell, buy ) );
+    SW_REQUIRE_TRUE( world->tryGetTradeOffer( owner, sell, buy ) );
     SW_EXPECT_TRUE( sell == minerals );
     SW_EXPECT_TRUE( world->trade( market, minerals, crystal ) == sw::RTSCommandResult::Ok );
     SW_EXPECT_EQUAL( wallet.getBalance( minerals ), int64( 150 ) );

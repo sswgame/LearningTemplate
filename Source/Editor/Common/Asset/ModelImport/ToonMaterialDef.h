@@ -140,11 +140,11 @@ namespace sw::editor
     };
 
     /**
-     * @struct MaterialTemplateEditor
+     * @struct MaterialTemplateWriter
      * @brief 머티리얼 견본(`.material` XML)에 임포트한 값을 채웁니다. 툰 · PBR 머티리얼 임포트가 함께 씁니다.
      * @details 견본에 없는 프로퍼티는 조용히 건너뛰지 않고 `_bMissingProperty` 에 남긴다. 견본과 채우는 표가 어긋나면 값이 기본값으로 남은 머티리얼이 나온다.
      */
-    struct MaterialTemplateEditor
+    struct MaterialTemplateWriter
     {
         XMLNode _root;
         XMLNode _properties;

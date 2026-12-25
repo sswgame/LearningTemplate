@@ -10,7 +10,7 @@
  *          - 한 번 찍기: `stamp`(한 점 · 요), `applySegmentStamp`(두 점을 잇는 띠 — 끌린 자국 · 바퀴 자국은 지난 자리 → 이번 자리를 프레임마다 찍는다).
  *          - 붙잡기: `addPersistentStamp` → `movePersistentStamp` → `removePersistentStamp`. 붙잡은 도장은 프레임마다 다시 찍혀 메워지지 않고(파묻힘 테두리 · 깔때기),
  *            `_spinSpeed` 로 홈이 돈다. 놓으면 남은 자국이 자기 속도로 메워진다.
- *          격자 크기 · 창 너비 · 깊이 범위는 표면 종류 표(`SurfaceKindTable::_deformResolution` · `_deformExtent` · `_deformDepthRange`)다. 창은 처음 찍을 때 생기고
+ *          격자 크기 · 창 너비 · 깊이 범위는 표면 종류 표(`SurfaceKindCatalog::_deformResolution` · `_deformExtent` · `_deformDepthRange`)다. 창은 처음 찍을 때 생기고
  *          카메라 앞(`kFocusAheadRatio`)을 따라 창 너비의 일부(`kRecenterRatio`)만큼 벗어나면 칸 단위로 옮겨 간다.
  *          전용 서버(`build::kWithClientCode` 가 거짓)는 그리는 것이 없어 찍지 않는다.
  *          씬 서브시스템(`ISceneSubsystem`)이고 `SW_SCENE_SUBSYSTEM` 줄로 매니저마다 하나 생긴다(`manager.getSubsystem<sw::SurfaceDeformSubsystem>()`).

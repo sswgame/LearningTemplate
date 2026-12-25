@@ -113,7 +113,7 @@ namespace sw
             { ".circuit.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `GimmickDef.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType{ "GimmickDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "GimmickDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief XML 텍스트를 읽습니다. 테스트와 에디터에서 씁니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );

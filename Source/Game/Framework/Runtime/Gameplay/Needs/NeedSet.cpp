@@ -82,7 +82,7 @@ namespace sw
         }
         for ( const NeedValue& value : _listValue )
         {
-            const NeedStageDef* pStage = findStage( catalog, value._id );
+            const NeedLevelDef* pStage = findStage( catalog, value._id );
             if ( pStage == nullptr )
                 continue;
             for ( const NeedDriftDef& drift : pStage->_listDrift )
@@ -127,7 +127,7 @@ namespace sw
         }
     }
 
-    float32 NeedSet::change( const NeedCatalog& catalog, const hashed_string& needID, float32 amount )
+    float32 NeedSet::addValue( const NeedCatalog& catalog, const hashed_string& needID, float32 amount )
     {
         NeedValue*     pValue = findMutable( needID );
         const NeedDef* pDef   = catalog.findNeed( needID );
@@ -161,7 +161,7 @@ namespace sw
             return false;
         for ( const NeedChangeDef& entry : pAction->_listChange )
         {
-            (void)change( catalog, entry._need, entry._amount * scale );
+            (void)addValue( catalog, entry._need, entry._amount * scale );
             NeedValue*     pValue = findMutable( entry._need );
             const NeedDef* pDef   = catalog.findNeed( entry._need );
             if ( pValue != nullptr && pDef != nullptr )
@@ -249,13 +249,13 @@ namespace sw
         return lowest;
     }
 
-    const NeedStageDef* NeedSet::findStage( const NeedCatalog& catalog, const hashed_string& needID ) const
+    const NeedLevelDef* NeedSet::findStage( const NeedCatalog& catalog, const hashed_string& needID ) const
     {
         const NeedDef* pDef = catalog.findNeed( needID );
         if ( pDef == nullptr || find( needID ) == nullptr )
             return nullptr;
         const float32 ratio = getRatio( catalog, needID );
-        for ( const NeedStageDef& stage : pDef->_listStage )
+        for ( const NeedLevelDef& stage : pDef->_listStage )
         {
             if ( stage._from <= ratio && ratio <= stage._to )
                 return &stage;
@@ -268,7 +268,7 @@ namespace sw
         float32 result = 1.0f;
         for ( const NeedValue& value : _listValue )
         {
-            const NeedStageDef* pStage = findStage( catalog, value._id );
+            const NeedLevelDef* pStage = findStage( catalog, value._id );
             if ( pStage == nullptr )
                 continue;
             for ( const NeedModifierDef& modifier : pStage->_listModifier )

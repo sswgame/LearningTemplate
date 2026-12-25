@@ -46,7 +46,7 @@ namespace
     int32 LiveCountValue::s_liveCount = 0;
 
     /** @brief 테스트용 결정적 난수(선형 합동)입니다. */
-    struct TestRandomInternal
+    struct DequeTestInternal
     {
         uint32 _state = 12345u;
         uint32 next( uint32 bound )
@@ -88,19 +88,19 @@ SW_TEST_CASE( DequeTest, WrapsAndGrowsKeepingOrder )
 
 #if !defined( SW_ENABLE_STL_CONTAINER ) // 용량(`reserve` · `capacity`)은 자체 링에만 있다(std::deque 는 용량이 없다)
     // FIFO 줄: 용량이 찬 뒤로는 키우지 않는다.
-    sw::deque<int32> slidingQueue;
-    slidingQueue.reserve( 64 );
-    const size_t capacity = slidingQueue.capacity();
+    sw::deque<int32> listSlidingQueue;
+    listSlidingQueue.reserve( 64 );
+    const size_t capacity = listSlidingQueue.capacity();
     for ( int32 index = 0; index < 10000; ++index )
     {
-        slidingQueue.push_back( index );
-        if ( slidingQueue.size() > 32 )
+        listSlidingQueue.push_back( index );
+        if ( listSlidingQueue.size() > 32 )
         {
-            SW_EXPECT_EQUAL( index - 32, slidingQueue.front() );
-            slidingQueue.pop_front();
+            SW_EXPECT_EQUAL( index - 32, listSlidingQueue.front() );
+            listSlidingQueue.pop_front();
         }
     }
-    SW_EXPECT_EQUAL( capacity, slidingQueue.capacity() );
+    SW_EXPECT_EQUAL( capacity, listSlidingQueue.capacity() );
 #endif
 }
 
@@ -111,9 +111,9 @@ SW_TEST_CASE( DequeTest, EraseAndInsertMatchStdDeque )
 {
     LiveCountValue::s_liveCount = 0;
     {
-        sw::deque<LiveCountValue> actual;
+        sw::deque<LiveCountValue> listActual;
         std::deque<int32>         expected;
-        TestRandomInternal        random;
+        DequeTestInternal        random;
         for ( int32 step = 0; step < 4000; ++step )
         {
             const int32 value = step;
@@ -122,13 +122,13 @@ SW_TEST_CASE( DequeTest, EraseAndInsertMatchStdDeque )
                 case 0:
                 case 1:
                 {
-                    actual.push_back( LiveCountValue{ value } );
+                    listActual.push_back( LiveCountValue{ value } );
                     expected.push_back( value );
                     break;
                 }
                 case 2:
                 {
-                    actual.emplace_front( value );
+                    listActual.emplace_front( value );
                     expected.push_front( value );
                     break;
                 }
@@ -136,7 +136,7 @@ SW_TEST_CASE( DequeTest, EraseAndInsertMatchStdDeque )
                 {
                     if ( expected.empty() == false )
                     {
-                        actual.pop_front();
+                        listActual.pop_front();
                         expected.pop_front();
                     }
                     break;
@@ -145,7 +145,7 @@ SW_TEST_CASE( DequeTest, EraseAndInsertMatchStdDeque )
                 {
                     if ( expected.empty() == false )
                     {
-                        actual.pop_back();
+                        listActual.pop_back();
                         expected.pop_back();
                     }
                     break;
@@ -153,7 +153,7 @@ SW_TEST_CASE( DequeTest, EraseAndInsertMatchStdDeque )
                 case 5:
                 {
                     const uint32 at = random.next( static_cast<uint32>( expected.size() ) + 1 );
-                    actual.insert( actual.begin() + at, LiveCountValue{ value } );
+                    listActual.insert( listActual.begin() + at, LiveCountValue{ value } );
                     expected.insert( expected.begin() + at, value );
                     break;
                 }
@@ -161,7 +161,7 @@ SW_TEST_CASE( DequeTest, EraseAndInsertMatchStdDeque )
                 {
                     const uint32 at    = random.next( static_cast<uint32>( expected.size() ) + 1 );
                     const uint32 count = random.next( 4 );
-                    actual.insert( actual.begin() + at, count, LiveCountValue{ value } );
+                    listActual.insert( listActual.begin() + at, count, LiveCountValue{ value } );
                     expected.insert( expected.begin() + at, count, value );
                     break;
                 }
@@ -171,32 +171,32 @@ SW_TEST_CASE( DequeTest, EraseAndInsertMatchStdDeque )
                         break;
                     const uint32 at    = random.next( static_cast<uint32>( expected.size() ) );
                     const uint32 count = 1 + random.next( MathUtil::min( 4u, static_cast<uint32>( expected.size() ) - at ) );
-                    const auto   iter  = actual.erase( actual.begin() + at, actual.begin() + at + count );
+                    const auto   iter  = listActual.erase( listActual.begin() + at, listActual.begin() + at + count );
                     expected.erase( expected.begin() + at, expected.begin() + at + count );
-                    SW_EXPECT_TRUE( iter == actual.begin() + at );
+                    SW_EXPECT_TRUE( iter == listActual.begin() + at );
                     break;
                 }
             }
-            SW_REQUIRE_EQUAL( expected.size(), actual.size() );
+            SW_REQUIRE_EQUAL( expected.size(), listActual.size() );
         }
         for ( size_t index = 0; index < expected.size(); ++index )
         {
-            SW_EXPECT_EQUAL( expected[index], actual[index]._value );
+            SW_EXPECT_EQUAL( expected[index], listActual[index]._value );
         }
         SW_EXPECT_EQUAL( static_cast<int32>( expected.size() ), LiveCountValue::s_liveCount );
 
         // 복사 · 이동 · 범위 삽입(자기 범위)도 같은 순서다.
-        sw::deque<LiveCountValue> copied = actual;
-        SW_EXPECT_TRUE( copied == actual );
-        sw::deque<LiveCountValue> moved = std::move( copied );
-        SW_EXPECT_TRUE( copied.empty() );
-        moved.insert( moved.begin() + 1, actual.begin(), actual.begin() + 3 );
+        sw::deque<LiveCountValue> listCopied = listActual;
+        SW_EXPECT_TRUE( listCopied == listActual );
+        sw::deque<LiveCountValue> listMoved = std::move( listCopied );
+        SW_EXPECT_TRUE( listCopied.empty() );
+        listMoved.insert( listMoved.begin() + 1, listActual.begin(), listActual.begin() + 3 );
         std::deque<int32> expectedMoved = expected;
         expectedMoved.insert( expectedMoved.begin() + 1, expected.begin(), expected.begin() + 3 );
-        SW_REQUIRE_EQUAL( expectedMoved.size(), moved.size() );
+        SW_REQUIRE_EQUAL( expectedMoved.size(), listMoved.size() );
         for ( size_t index = 0; index < expectedMoved.size(); ++index )
         {
-            SW_EXPECT_EQUAL( expectedMoved[index], moved[index]._value );
+            SW_EXPECT_EQUAL( expectedMoved[index], listMoved[index]._value );
         }
     }
     SW_EXPECT_EQUAL( 0, LiveCountValue::s_liveCount );
@@ -215,23 +215,23 @@ SW_TEST_CASE( DequeTest, IteratorsResizeAndSelfReference )
     }
     SW_EXPECT_TRUE( joined == "cba" );
 
-    const sw::deque<string>&          constQueue = queue;
+    const sw::deque<string>&          listConstQueue = queue;
     sw::deque<string>::const_iterator constIter  = queue.begin(); // iterator → const_iterator
-    SW_EXPECT_TRUE( constIter == constQueue.begin() );
-    SW_EXPECT_EQUAL( static_cast<std::ptrdiff_t>( 3 ), constQueue.end() - constQueue.begin() );
+    SW_EXPECT_TRUE( constIter == listConstQueue.begin() );
+    SW_EXPECT_EQUAL( static_cast<std::ptrdiff_t>( 3 ), listConstQueue.end() - listConstQueue.begin() );
 
     // 꽉 찬 상태에서 자기 원소를 넣으면 키우기 전에 떠 둬야 한다.
-    sw::deque<string> full;
+    sw::deque<string> listFull;
     for ( int32 index = 0; index < 8; ++index )
     {
-        full.push_back( "x" );
+        listFull.push_back( "x" );
     }
 #if !defined( SW_ENABLE_STL_CONTAINER )
-    SW_REQUIRE_EQUAL( full.size(), full.capacity() );
+    SW_REQUIRE_EQUAL( listFull.size(), listFull.capacity() );
 #endif
-    full.front() = "first";
-    full.push_back( full.front() );
-    SW_EXPECT_TRUE( full.back() == "first" );
+    listFull.front() = "first";
+    listFull.push_back( listFull.front() );
+    SW_EXPECT_TRUE( listFull.back() == "first" );
 
     queue.resize( 5 );
     SW_EXPECT_EQUAL( size_t( 5 ), queue.size() );

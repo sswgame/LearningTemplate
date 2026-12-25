@@ -80,14 +80,14 @@ namespace sw
 
     /**
      * @class AppearanceSocketRig
-     * @brief 해석된 외형 하나의 소켓 테이블과 유닛 본 배열입니다. `rebuild` 가 테이블을 다시 만들고, `computePlacement` 가 부품의 위치를 계산합니다.
+     * @brief 해석된 외형 하나의 소켓 테이블과 유닛 본 배열입니다. `rebuild` 가 테이블을 다시 만들고, `tryComputePlacement` 가 부품의 위치를 계산합니다.
      */
     class SW_GAME_API AppearanceSocketRig
     {
     public:
         /** @brief 몸 유닛의 번호입니다. */
         static constexpr uint32 kBodyUnit = 0;
-        /** @brief `computePlacement` 가 채우기 전의 유닛 번호입니다(나가는 칸의 초기값). */
+        /** @brief `tryComputePlacement` 가 채우기 전의 유닛 번호입니다(나가는 칸의 초기값). */
         static constexpr uint32 kNoUnit = constant::invalid_index::kUint32;
 
         AppearanceSocketRig();
@@ -106,10 +106,10 @@ namespace sw
          * @param outUnitIndex 소켓이 속한 유닛입니다. 붙는 쪽이며, 몸이면 `kBodyUnit` 입니다.
          * @return 켜진 후보가 없으면 false 입니다.
          */
-        bool computePlacement( const AppearancePlacement& placement, const CharacterBoneArray& bodyBones, float4x4& outInUnit, uint32& outUnitIndex ) const;
+        bool tryComputePlacement( const AppearancePlacement& placement, const CharacterBoneArray& bodyBones, float4x4& outInUnit, uint32& outUnitIndex ) const;
         /** @brief 배치의 소켓 후보 · 오프셋을 이번 테이블 기준으로 풉니다. 테이블을 다시 짓(`rebuild`)기 전까지 `tryComputeResolvedPlacement` 에 쓴다. */
         [[nodiscard]] ResolvedAppearancePlacement resolvePlacement( const AppearancePlacement& placement ) const;
-        /** @brief `computePlacement( AppearancePlacement )` 와 같은 결과를 푼 배치로 냅니다(소켓 이름 찾기 · 오프셋 행렬 만들기 없음). */
+        /** @brief `tryComputePlacement( AppearancePlacement )` 와 같은 결과를 푼 배치로 냅니다(소켓 이름 찾기 · 오프셋 행렬 만들기 없음). */
         [[nodiscard]] bool tryComputeResolvedPlacement( const ResolvedAppearancePlacement& placement, const CharacterBoneArray& bodyBones, float4x4& outInUnit, uint32& outUnitIndex ) const;
         /**
          * @brief 이름(접두어 포함)의 소켓을 그 소켓이 속한 유닛 공간의 변환으로 계산합니다. 월드는 부르는 쪽이 그 유닛 하나의 월드 행렬을 곱해 낸다.
@@ -118,7 +118,7 @@ namespace sw
          * @param outUnitIndex 소켓이 속한 유닛입니다. 몸이면 `kBodyUnit` 입니다.
          * @return 이번 외형에 켜진 그 이름의 소켓이 없으면 false 입니다.
          */
-        [[nodiscard]] bool findSocketUnitTransform( const hashed_string& fullName, const CharacterBoneArray& bodyBones, float4x4& outInUnit, uint32& outUnitIndex ) const;
+        [[nodiscard]] bool tryGetSocketUnitTransform( const hashed_string& fullName, const CharacterBoneArray& bodyBones, float4x4& outInUnit, uint32& outUnitIndex ) const;
 
         /** @brief 해석된 소켓 테이블입니다. */
         const ResolvedSocketTable& getTable() const { return _table; }

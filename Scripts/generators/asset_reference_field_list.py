@@ -79,7 +79,7 @@ def drop_removed_games(list_owner: list[dict], set_game: set[str]) -> list[dict]
     return [entry for entry in list_owner if not entry["owner"].startswith(GAME_OWNER_PREFIX) or entry["owner"][len(GAME_OWNER_PREFIX):] in set_game]
 
 
-def format_table(list_owner: list[dict]) -> str:
+def _format_table(list_owner: list[dict]) -> str:
     """표 글입니다. 머리 칸 `_generated` 가 이 파일이 생성물임을 적는다."""
     return json.dumps({GeneratedFileKey._generated: GENERATOR_PATH, "listOwner": list_owner}, ensure_ascii=False, indent=2) + "\n"
 
@@ -88,7 +88,7 @@ def update_table(output_path: Path, map_built: dict[str, tuple[set[str], set[str
     """표에 이 구성의 주인 줄을 잠금 안에서 갈아 끼우고(@p add_only 면 더하기만) 지운 게임의 줄을 뺍니다. 표가 없으면 새로 만듭니다. 바뀌었으면 True."""
     def merge_text(current: str) -> str:
         list_existing = json.loads(current)["listOwner"] if current else []
-        return format_table(drop_removed_games(merge_owners(list_existing, map_built, add_only), set_game))
+        return _format_table(drop_removed_games(merge_owners(list_existing, map_built, add_only), set_game))
     return update_shared_text_file(output_path, merge_text)
 
 

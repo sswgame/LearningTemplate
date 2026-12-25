@@ -267,7 +267,7 @@ SW_TEST_CASE( OnlineServiceClientTest, ResponsesFindTheirOwnDelegateOverLoopback
     SW_REQUIRE_EQUAL( goodRecorder._listErrorCode.size(), size_t( 1 ) );
     SW_EXPECT_EQUAL( goodRecorder._listErrorCode[0], OnlineError::kOk );
     StreamConnectionHandle connection;
-    SW_EXPECT_TRUE( rig._server._host.findConnection( 42, connection ) );
+    SW_EXPECT_TRUE( rig._server._host.tryGetConnection( 42, connection ) );
 }
 
 /** @brief [OnlineServiceClientTest] 키트 클라이언트가 응답 전에 사라진 모양 — 보낸 요청의 델리게이트 주인을 지운 뒤 응답이 오면 버려지고, 서버는 처리했다 */
@@ -287,7 +287,7 @@ SW_TEST_CASE( OnlineServiceClientTest, CancelledRequestsDropTheirAnswersWithoutC
     test::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
 
     StreamConnectionHandle connection;
-    SW_EXPECT_TRUE( rig._server._host.findConnection( 42, connection ) ); // 서버는 처리했고 응답만 버려졌다
+    SW_EXPECT_TRUE( rig._server._host.tryGetConnection( 42, connection ) ); // 서버는 처리했고 응답만 버려졌다
 }
 
 SW_TEST_CASE( OnlineServiceClientTest, KitAndServiceClientMayBeDestroyedInEitherOrder )

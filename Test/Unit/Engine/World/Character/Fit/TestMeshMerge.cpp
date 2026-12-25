@@ -86,8 +86,8 @@ SW_TEST_CASE( MeshMergeTest, SectionedPartsMergeOnlyThePickedSections )
     vector<MeshMergePart> listPart( 2 );
     listPart[0]._name  = hashed_string( "Body" );
     listPart[0]._pMesh = body.get();
-    listPart[0]._listSection.push_back( MeshMergeSectionPick{ hashed_string( "s2" ), hashed_string( "s2" ), hashed_string( "m2" ) } );
-    listPart[0]._listSection.push_back( MeshMergeSectionPick{ hashed_string( "s0" ), hashed_string( "s0" ), hashed_string( "m0" ) } );
+    listPart[0]._listSection.push_back( MeshMergeSectionSelection{ hashed_string( "s2" ), hashed_string( "s2" ), hashed_string( "m2" ) } );
+    listPart[0]._listSection.push_back( MeshMergeSectionSelection{ hashed_string( "s0" ), hashed_string( "s0" ), hashed_string( "m0" ) } );
     listPart[1]._name  = hashed_string( "Outfit.Body" );
     listPart[1]._pMesh = outfit.get();
 

@@ -19,7 +19,7 @@ namespace sw
 {
     /** @brief 로그인 · 세션 · 탈퇴의 운영 값입니다. 코드 기본값이 없다. */
     REFLECT()
-    struct SW_KIT_SERVER_API LoginPolicy
+    struct SW_KIT_SERVER_API LoginSettings
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 1, Units = ms )
@@ -97,7 +97,7 @@ namespace sw
 
     /** @brief 계정 서버가 도는 주기와 한 번에 다루는 수입니다. 코드 기본값이 없다. */
     REFLECT()
-    struct SW_KIT_SERVER_API AccountServicePolicy
+    struct SW_KIT_SERVER_API AccountServiceSettings
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 1, Units = ms )
@@ -154,10 +154,10 @@ namespace sw
         string _linkSecretKeySecretEnvironment{};
         /** @brief 로그인 · 시도 창 · 세션 · 탈퇴의 운영 값입니다. 로그인 서비스 설정(`LoginLogicDesc`)이 그대로 품는다. */
         PROPERTY( Required )
-        LoginPolicy _login{};
+        LoginSettings _login{};
         /** @brief 계정 서버가 도는 주기와 접속 상태 기록입니다. */
         PROPERTY( Required )
-        AccountServicePolicy _server{};
+        AccountServiceSettings _server{};
     };
 
     /** @brief 게임 서버 조립(`gameConnect`)의 서버 설정입니다. */

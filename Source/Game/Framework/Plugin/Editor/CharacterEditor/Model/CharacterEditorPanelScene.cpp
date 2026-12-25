@@ -10,7 +10,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -53,12 +53,12 @@
 
 namespace sw::editor
 {
-    /** @class SocketPreviewFrame @brief 미리보기 몸의 포즈 뼈 배열과 풀어 둔 소켓 표를 쥡니다. 패널 하나가 하나 쥐고 프레임마다 쓴다.
-     *  소켓 축(`gatherSocketAxes`)과 기즈모 자리(`findSocketGizmoFrame`)가 같은 포즈를 쓰고, 표는 소켓 표 세대와 뼈 이름 · 부모가 같으면 다시 풀지 않는다. */
-    class SocketPreviewFrame
+    /** @class SocketPreviewPose @brief 미리보기 몸의 포즈 뼈 배열과 풀어 둔 소켓 표를 쥡니다. 패널 하나가 하나 쥐고 프레임마다 쓴다.
+     *  소켓 축(`gatherSocketAxes`)과 기즈모 자리(`tryGetSocketGizmoFrame`)가 같은 포즈를 쓰고, 표는 소켓 표 세대와 뼈 이름 · 부모가 같으면 다시 풀지 않는다. */
+    class SocketPreviewPose
     {
     public:
-        SocketPreviewFrame();
+        SocketPreviewPose();
 
         /**
          * @brief 몸의 지금 포즈를 뼈 배열에 옮깁니다. 스켈레톤의 뼈 이름 · 부모가 지난번과 다르면 바인드 뼈를 다시 만들고 풀어 둔 표를 버립니다.
@@ -110,8 +110,8 @@ namespace sw::editor
             /** @brief 열린 Character Editor 가 요청한 썸네일 캡처를 아직 거두지 않았으면 진행 중입니다(캡처 뒤 저장소 쓰기는 `LocalStoreRequests` 가 본다). */
             [[nodiscard]] static AutomationReadiness readThumbnailCapture()
             {
-                const EditorPanelRegistrySubsystem* pManager = editor::findSubsystem<EditorPanelRegistrySubsystem>();
-                const CharacterEditorPanel*         pPanel   = pManager != nullptr ? pManager->findPanel<CharacterEditorPanel>() : nullptr;
+                const EditorPanelCollectionSubsystem* pManager = editor::findSubsystem<EditorPanelCollectionSubsystem>();
+                const CharacterEditorPanel*           pPanel   = pManager != nullptr ? pManager->findPanel<CharacterEditorPanel>() : nullptr;
                 if ( pPanel == nullptr )
                     return AutomationReadiness::notApplicable();
                 return pPanel->isThumbnailCapturePending() ? AutomationReadiness::waiting( 0, "the Character Editor thumbnail capture is not collected yet" ) : AutomationReadiness::ready();
@@ -206,7 +206,7 @@ namespace sw::editor
 
     SW_AUTOMATION_BLOCKER( characterEditorThumbnail, "CharacterEditorThumbnail", &CharacterEditorPanelSceneInternal::readThumbnailCapture, Finish );
 
-    SocketPreviewFrame::SocketPreviewFrame()
+    SocketPreviewPose::SocketPreviewPose()
         : _bindBones{}
         , _poseBones{}
         , _table{}
@@ -217,7 +217,7 @@ namespace sw::editor
     {
     }
 
-    bool SocketPreviewFrame::isSameBones( const CharacterBoneArray& bones, const Skeleton& skeleton )
+    bool SocketPreviewPose::isSameBones( const CharacterBoneArray& bones, const Skeleton& skeleton )
     {
         const uint32 boneCount = skeleton.getBoneCount();
         if ( bones.getBoneCount() != boneCount )
@@ -233,7 +233,7 @@ namespace sw::editor
         return true;
     }
 
-    void SocketPreviewFrame::refreshPose( const SkeletalMeshComponent& unit )
+    void SocketPreviewPose::refreshPose( const SkeletalMeshComponent& unit )
     {
         const Skeleton& skeleton = unit.getSkeleton();
         if ( isSameBones( _bindBones, skeleton ) == false )
@@ -246,7 +246,7 @@ namespace sw::editor
             _poseBones._listModel = _bindBones._listModel; // 포즈가 아직 없으면 바인드 포즈 그대로 둔다(정상)
     }
 
-    bool SocketPreviewFrame::resolve( const SocketSet& sockets, uint32 revision )
+    bool SocketPreviewPose::resolve( const SocketSet& sockets, uint32 revision )
     {
         if ( _bTableValid == SW_TRUE && _resolvedRevision == revision )
             return _bResolved == SW_TRUE;
@@ -296,7 +296,7 @@ namespace sw::editor
         , _pickPartScratch{}
         , _pickSurfaceScratch{}
         , _outlineSurfaceScratch{}
-        , _socketFrame{ make_unique<SocketPreviewFrame>() }
+        , _socketFrame{ make_unique<SocketPreviewPose>() }
         , _thumbnailCapturePreset{}
         , _thumbnailCaptureTicket{ 0 }
     {
@@ -380,7 +380,7 @@ namespace sw::editor
         GameObject*        pProxy   = pManager != nullptr ? pManager->resolveGameObject( _gizmoProxy ) : nullptr;
         float4x4           desiredWorld{};
         float4x4           parentWorld{};
-        const bool         bFrame = pBody != nullptr && findSocketGizmoFrame( *pBody, desiredWorld, parentWorld );
+        const bool         bFrame = pBody != nullptr && tryGetSocketGizmoFrame( *pBody, desiredWorld, parentWorld );
         if ( bFrame == false )
         {
             if ( pProxy != nullptr )
@@ -433,7 +433,7 @@ namespace sw::editor
         _published._socketGizmoPlaced = 1;
     }
 
-    bool CharacterEditorPanel::findSocketGizmoFrame( const GameObject& body, float4x4& outWorld, float4x4& outParentWorld ) const
+    bool CharacterEditorPanel::tryGetSocketGizmoFrame( const GameObject& body, float4x4& outWorld, float4x4& outParentWorld ) const
     {
         // 편집 중(저장 전) 소켓 정의를 몸의 지금 포즈에 얹는다 — 소켓 축(`gatherSocketAxes`)과 같은 뼈 배열이다(이 프레임의 `gatherPreview` 가 `_socketFrame` 에 옮겨 둔 것).
         // 부모 해석은 런타임의 것(`SocketSet::computeParentTransform`)이다.
@@ -599,7 +599,7 @@ namespace sw::editor
         _document.attachThumbnail( _thumbnailCapturePreset, std::move( pngBytes ) );
     }
 
-    bool CharacterEditorPanel::findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
+    bool CharacterEditorPanel::tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
     {
         outCenter = float3{ 0.0f, 1.0f, 0.0f };
         outRadius = CharacterEditorPanelSceneInternal::kPreviewFrameRadius;

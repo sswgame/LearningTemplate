@@ -73,7 +73,7 @@ namespace sw::editor
 
         const vector<string>& getPaths() const { return _listPath; }
         /** @brief 고른 시나리오입니다. 비면 고르지 않았습니다. */
-        const string& getChosen() const { return _chosen; }
+        const string& getSelectedScenario() const { return _chosen; }
 
     private:
         vector<string> _listPath;

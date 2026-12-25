@@ -56,7 +56,7 @@ namespace sw
             }
 
             /** @brief XML 직렬화를 시작합니다. */
-            void initializeXMLSerialization( const utf8* pRootTagName )
+            void beginSerialize( const utf8* pRootTagName )
             {
                 _doc.clear();
                 const string  tag  = sanitizeTag( pRootTagName );
@@ -106,7 +106,7 @@ namespace sw
             string endSerialize() { return _doc.saveToString(); }
 
             /** @brief 부르는 쪽이 이미 찾은 요소를 읽기 시작합니다(이름을 보지 않는다). @p element 의 문서가 읽는 동안 살아 있어야 합니다. 무효 노드면 false 입니다. */
-            [[nodiscard]] bool initializeFromElement( const XMLNode& element )
+            [[nodiscard]] bool beginReadFromElement( const XMLNode& element )
             {
                 _listNodeStack.clear();
                 _currentParent = element;
@@ -209,7 +209,7 @@ namespace sw
             }
 
             /** @brief 현재 노드의 자식 요소를 순서대로 방문합니다. */
-            bool iterateChildren( const XMLChildVisitDelegate& callback )
+            bool forEachChild( const XMLChildVisitDelegate& callback )
             {
                 if ( _currentParent.isValid() == false || callback.isBound() == false )
                     return false;
@@ -327,7 +327,7 @@ namespace sw
                         return;
                     }
                     // 다형 원소만 태그 이름이 곧 런타임 타입 정보다.
-                    const TypeInfo* pRuntimeType = _context.getRuntimeTypeInfo( pObject );
+                    const TypeInfo* pRuntimeType = _context.findRuntimeTypeInfo( pObject );
                     if ( pRuntimeType == nullptr )
                         return;
                     _backend.beginMap( pRuntimeType->_name.c_str() );
@@ -393,7 +393,7 @@ namespace sw
                     ContainerReadResult total{ ContainerReadResult::Read };
                     size_t              elementIndex{ 0 };
                     // 자식이 없으면 false 다 — 빈 컨테이너라 볼 것이 없다.
-                    (void)_backend.iterateChildren( SW_DELEGATE_LAMBDA( XMLChildVisitDelegate, [&]( string_view tagName )
+                    (void)_backend.forEachChild( SW_DELEGATE_LAMBDA( XMLChildVisitDelegate, [&]( string_view tagName )
                     {
                         if ( ContainerVisitor::shouldStopReading( total ) )
                             return;
@@ -621,11 +621,11 @@ namespace sw
                 {
                     void* const pInstance    = _instance.get();
                     void* const pPropPointer = prop.getRawPointer( pInstance );
-                    const bool  entered      = tryNameOrAlias( prop, [&]( const utf8* pName )
+                    const bool  bEntered     = tryNameOrAlias( prop, [&]( const utf8* pName )
                     {
                         return _backend.pushChild( pName );
                     } );
-                    if ( entered == false )
+                    if ( bEntered == false )
                     {
                         PropertySerializer::applyPropertyDefault( prop, MutableObjectAddress{ pInstance } );
                         return;
@@ -650,11 +650,11 @@ namespace sw
                 {
                     void* const pInstance    = _instance.get();
                     void* const pPropPointer = prop.getRawPointer( pInstance );
-                    const bool  entered      = tryNameOrAlias( prop, [&]( const utf8* pName )
+                    const bool  bEntered     = tryNameOrAlias( prop, [&]( const utf8* pName )
                     {
                         return _backend.pushChild( pName );
                     } );
-                    if ( entered == false )
+                    if ( bEntered == false )
                     {
                         PropertySerializer::applyPropertyDefault( prop, MutableObjectAddress{ pInstance } );
                         return;
@@ -670,11 +670,11 @@ namespace sw
                     void* const pInstance    = _instance.get();
                     void* const pPropPointer = prop.getRawPointer( pInstance );
                     string      stringValue;
-                    const bool  readOk = tryNameOrAlias( prop, [&]( const utf8* pName )
+                    const bool  bReadOk = tryNameOrAlias( prop, [&]( const utf8* pName )
                     {
                         return _backend.readAttribute( pName, stringValue );
                     } );
-                    if ( readOk == false )
+                    if ( bReadOk == false )
                     {
                         PropertySerializer::applyPropertyDefault( prop, MutableObjectAddress{ pInstance } );
                         return;
@@ -855,7 +855,7 @@ namespace sw
                                                                       uint32* pOutVersion, const SerializeContext& context )
             {
                 XMLDocumentBackend backend;
-                if ( backend.initializeFromElement( element ) == false )
+                if ( backend.beginReadFromElement( element ) == false )
                     return SerializeReadResult::NotParsed;
                 return readCurrentElementSoft( backend, pInstance, typeInfo, pOutListOrphan, pOutVersion, context );
             }
@@ -870,7 +870,7 @@ namespace sw
             return {};
         }
         XMLDocumentBackend backend;
-        backend.initializeXMLSerialization( typeInfo._name.c_str() );
+        backend.beginSerialize( typeInfo._name.c_str() );
         if ( params.hasVersionHeader() )
         {
             const string verString = to_string( params.getVersion() );
@@ -895,7 +895,7 @@ namespace sw
         {
             // 절차는 세 형식이 공통이다(`runPayloadVersionedRead`). 판은 루트 속성 `_schemaVersion` 이다.
             return runPayloadVersionedRead( MutableObjectAddress{ pInstance }, typeInfo, params,
-                                            SW_DELEGATE_LAMBDA( PayloadSoftReadFn,
+                                            SW_DELEGATE_LAMBDA( PayloadSoftReadFunction,
                                                                 [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outVersion )
             {
                 return XMLSerializerInternal::readElementSoft( element, target.get(), targetType, &listOrphan, &outVersion, context );
@@ -923,7 +923,7 @@ namespace sw
         /** @brief 필수 칸 걷기(`PropertyConstraints::collectMissingRequiredIn`)가 읽는 XML 원문입니다. 스칼라는 속성, 구조체 · 목록은 칸 이름의 자식 원소다. */
         struct XMLRequiredSource
         {
-            static bool tryFindField( const XMLNode& element, const PropertyInfo& prop, XMLNode& outChild, string& outText, bool& outbText )
+            static bool tryGetField( const XMLNode& element, const PropertyInfo& prop, XMLNode& outChild, string& outText, bool& outbText )
             {
                 outChild                     = element.findChild( prop._name.c_str() );
                 const utf8* const pAttribute = element.findAttribute( prop._name.c_str() );

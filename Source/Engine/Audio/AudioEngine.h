@@ -164,21 +164,21 @@ namespace sw
          * @param emitterID 0 이면 공간화하지 않습니다(UI, 2D).
          * @return 재생 id 입니다. 모르는 이벤트면 0 을 반환하고 경고를 남깁니다. 쿨다운이나 상한 때문에 버려진 재생은 다음 블록부터 `isPlaying` 이 false 입니다.
          */
-        AudioPlayingID postEvent( const hashed_string& eventName, AudioEmitterID emitterID = AudioEmitterID{} );
+        SoundPlayingID postEvent( const hashed_string& eventName, AudioEmitterID emitterID = AudioEmitterID{} );
         /**
          * @brief 클립을 버스 하나로 재생합니다. 클립이 캐시에 없으면 디코드를 요청하고, 준비되면 시작합니다.
          * @param bus 비었으면 `sfx` 입니다. 지금 그래프에 없는 이름이면 오류를 남기고 내지 않는다(`resolveBusIndex`).
          * @return 재생 id 입니다. 경로가 비었으면 0 입니다.
          */
-        AudioPlayingID playClip( const hashed_string& path, const hashed_string& bus, const AudioClipPlayParams& params );
+        SoundPlayingID playClip( const hashed_string& path, const hashed_string& bus, const AudioClipPlayParams& params );
         /** @brief 재생을 멈춥니다. @p fadeSeconds 동안 줄인 뒤 멈춥니다. 0 이면 바로 멈추고, 음수면 이벤트의 `_fadeOut` 를 씁니다. */
-        void stop( AudioPlayingID playingID, Duration fadeSeconds );
+        void stop( SoundPlayingID playingID, Duration fadeSeconds );
         /** @brief 에미터의 재생을 모두 멈춥니다. 페이드가 음수면 이벤트의 값을 씁니다. */
         void stopEmitter( AudioEmitterID emitterID, Duration fadeSeconds );
         /** @brief 모든 재생(음악 · 대기 · 가상 보이스)을 바로 멈추고, 켠 스냅샷을 끄고, 게임 파라미터를 라이브러리 기본값으로 되돌립니다(게임 인스턴스의 끝). 에미터 · 버스 사용자 볼륨은 그대로다. */
         void stopAllPlayback();
         /** @brief 재생을 일시정지하거나 재개합니다. 적응형 음악이면 구간 시계 · 예약한 전환도 함께 멈췄다가 그 자리에서 이어집니다. */
-        void setPaused( AudioPlayingID playingID, bool bPaused );
+        void setPaused( SoundPlayingID playingID, bool bPaused );
 
         // --- 게임 스레드: 적응형 음악 ------------------------------------------------------------------------------------
 
@@ -186,7 +186,7 @@ namespace sw
          * @brief 적응형 음악을 시작합니다. 시작 구간부터 재생하고, 재생 중인 음악은 @p fadeSeconds 동안 줄입니다. 레이어 클립의 디코드를 요청해 둡니다.
          * @return 음악의 재생 id 입니다. 구간이 바뀌어도 같습니다. 설명자가 nullptr 이거나 검사(`AudioMusicDef::validate`)를 통과하지 못하면 0 을 반환합니다.
          */
-        AudioPlayingID startMusic( shared_ptr<const AudioMusicDef> pMusic, Duration fadeSeconds );
+        SoundPlayingID startMusic( shared_ptr<const AudioMusicDef> pMusic, Duration fadeSeconds );
         /** @brief 구간을 바꿉니다. 전환 규칙의 맞춤 지점(박, 마디, 구간 끝)에서 샘플 단위로 바꾸고 스팅어를 냅니다. 같은 구간이면 아무것도 하지 않습니다. */
         void setMusicSegment( const hashed_string& segment );
         /** @brief 음악을 @p fadeSeconds 동안 줄여 멈춥니다. */
@@ -246,7 +246,7 @@ namespace sw
         // --- 게임 스레드: 읽기 ------------------------------------------------------------------------------------------
 
         /** @brief 재생이 아직 살아 있는지 반환합니다. 디코드 대기와 가상 보이스도 살아 있는 것으로 봅니다. 명령이 아직 처리되지 않았으면 true 입니다. */
-        bool isPlaying( AudioPlayingID playingID ) const;
+        bool isPlaying( SoundPlayingID playingID ) const;
         /** @brief 마지막 블록의 상태입니다. */
         AudioEngineStats getStats() const;
         /** @brief 믹서 버스마다 마지막 블록의 상태(사용자 볼륨 · 음소거 · 솔로 · 피크)를 @p outListStatus 에 담습니다(비우고 채웁니다). 오디오 스레드가 블록마다 게시한 사본입니다. */
@@ -292,9 +292,9 @@ namespace sw
         [[nodiscard]] bool startMusicVoice( const AudioMusicVoiceRequest& request );
 
         /** @brief 재생 @p playingID 의 보이스 중 구간 @p segment(`AudioMusicPlayer::kAnySegment` 면 모두)를 @p delayFrames 뒤부터 @p fadeFrames 동안 줄여 멈춥니다. 클립을 아직 기다리는 보이스는 바로 놓는다. */
-        void fadeMusicVoices( AudioPlayingID playingID, int32 segment, uint32 fadeFrames, uint32 delayFrames );
-        void freeMusicVoices( AudioPlayingID playingID, int32 segment );
-        void stepMusicLayerGains( AudioPlayingID playingID, float32 maxStep, const AudioMusicPlayer& player );
+        void fadeMusicVoices( SoundPlayingID playingID, int32 segment, uint32 fadeFrames, uint32 delayFrames );
+        void freeMusicVoices( SoundPlayingID playingID, int32 segment );
+        void stepMusicLayerGains( SoundPlayingID playingID, float32 maxStep, const AudioMusicPlayer& player );
 
         /** @brief 명령 종류입니다. */
         ENUM()
@@ -347,7 +347,7 @@ namespace sw
             float3                              _position{};    ///< SetEmitter · ShiftWorldOrigin(옮길 양)
             float3                              _velocity{};    ///< SetEmitter
             AudioPropagation                    _propagation{}; ///< SetEmitterPropagation
-            AudioPlayingID                      _playingID{ 0 };
+            SoundPlayingID                      _playingID{ 0 };
             AudioEmitterID                      _emitterID{ 0 };
             uint64                              _seed{ 0 };     ///< SetRandomSeed
             float32                             _value{ 0.0f }; ///< 볼륨, 파라미터, 세기 값이다.
@@ -402,7 +402,7 @@ namespace sw
             shared_ptr<const AudioEventLibrary> _pLibrary{}; ///< 설명자가 있는 라이브러리다. 언로드해도 인스턴스가 참조한다.
             const AudioEventDef*                _pDesc{ nullptr };
             optional<uint32>                    _busIndex{}; ///< `_pDesc->_bus` 의 현재 그래프 버스 번호다(게임 일시정지 판정이 블록마다 이름으로 찾지 않게 한다). 그래프를 바꾸면 `applyMixer` 가 다시 푼다.
-            AudioPlayingID                      _playingID{ 0 };
+            SoundPlayingID                      _playingID{ 0 };
             AudioEmitterID                      _emitterID{ 0 };
             uint64                              _startFrame{ 0 };
             uint64                              _elapsedFrameCount{ 0 }; ///< 멈춰 있지 않던 블록만 센 렌더 프레임이다(음악 시계와 같은 규칙).
@@ -442,7 +442,7 @@ namespace sw
         /** @brief 뺏긴 보이스를 줄이는 프레임 수입니다(믹서의 `_voiceStealFade`). 믹서가 없으면 0 이다. */
         uint32 computeStealFadeFrames() const;
         /** @brief 재생 id 나 에미터의 보이스를 멈춥니다. @p fadeSeconds 가 음수면 이벤트의 값을 씁니다. */
-        void stopVoices( AudioPlayingID playingID, AudioEmitterID emitterID, Duration fadeSeconds );
+        void stopVoices( SoundPlayingID playingID, AudioEmitterID emitterID, Duration fadeSeconds );
         /** @brief 클립을 기다리는 슬롯에 클립이 도착했으면 시작합니다. 디코드에 실패한 클립의 슬롯은 반환합니다. */
         void startWaitingVoice( AudioVoiceSlot& slot );
         /** @brief 버스 이름을 현재 그래프의 번호로 찾습니다. 빈 이름은 sfx 입니다. 없으면 오류를 남기고 비어 있습니다(보이스를 내지 않는다). */
@@ -459,7 +459,7 @@ namespace sw
          * @brief 명령을 쌓습니다. 재생 명령(`Command::startsPlayback`)이면 재생 id 를 매겨 돌려주고, 아니면 빈 id 입니다.
          * @details id 는 대기 목록에 넣는 잠금 안에서 매긴다(큐 순서 = id 순서).
          */
-        AudioPlayingID pushCommand( Command&& command );
+        SoundPlayingID pushCommand( Command&& command );
         /**
          * @brief 이벤트 라이브러리를 검사하고 맞으면 표에 넣습니다(`loadEventLibrary` 의 잠금 안 부분). 오류는 @p outListError 에 모으고, 넣었으면 @p outLibrary 가 그 라이브러리입니다.
          * @details 로그 · 클립 요청 · 명령은 부르는 쪽이 잠금을 놓은 뒤에 한다(잠금은 잎 잠금, 결정 5-3).
@@ -498,7 +498,7 @@ namespace sw
         optional<uint32> allocateInstance();
 
         /** @brief 슬롯이 재생 @p playingID 의 구간 @p segment(`AudioMusicPlayer::kAnySegment` 면 모두) 음악 보이스인지 봅니다. */
-        static bool isMusicVoice( const AudioVoiceSlot& slot, AudioPlayingID playingID, int32 segment );
+        static bool isMusicVoice( const AudioVoiceSlot& slot, SoundPlayingID playingID, int32 segment );
 
     private:
         using LibraryMap   = unordered_map<hashed_string, shared_ptr<const AudioEventLibrary>>;

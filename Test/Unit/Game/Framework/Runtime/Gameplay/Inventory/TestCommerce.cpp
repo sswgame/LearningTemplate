@@ -4,7 +4,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/AuctionHouse.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/BankAccount.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/DeliveryBoard.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ParcelTracker.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/PlayerStall.h"
@@ -175,7 +175,7 @@ SW_TEST_CASE( CommerceTest, TierDiscountAppliesOnlyWhenTheConditionHolds )
     SW_REQUIRE_TRUE( friendship.loadFromDetachedText( R"(<ReputationCatalog><Faction id="npc.merchant"><Tier name="Stranger" min="0"/><Tier name="Regular" min="10"/></Faction></ReputationCatalog>)", "CommerceTest" ) );
     sw::ReputationState reputation{ friendship };
     sw::GameplayContext context;
-    context.set<sw::ReputationSlot>( &reputation );
+    context.set<sw::ReputationContextKey>( &reputation );
     sw::ShopManager shop{ shops, fixture._items };
     shop.setConditionContext( &context );
     const auto regular = CommerceFixture::name( "regular" );
@@ -257,11 +257,11 @@ SW_TEST_CASE( CommerceTest, UnpaidBasketSurvivesState )
 SW_TEST_CASE( CommerceTest, BoundItemStaysOutOfParcelAndStall )
 {
     CommerceFixture   fixture;
-    sw::DeliveryRates rates{};
+    sw::DeliveryRules rates{};
     rates._currency = CommerceFixture::gold();
     rates._baseFee  = 5;
-    sw::DeliveryBoard board{ rates };
-    sw::StallDesc     desc{};
+    sw::ParcelTracker board{ rates };
+    sw::StallRules     desc{};
     desc._currency = CommerceFixture::gold();
     sw::PlayerStall stall{ fixture._items, desc };
     sw::Inventory   bag{ fixture._items, 4 };
@@ -279,11 +279,11 @@ SW_TEST_CASE( CommerceTest, DebtDoesNotBlockFreeClaimOrBarter )
 {
     CommerceFixture      fixture;
     sw::ShopManager      shop{ fixture._shops, fixture._items };
-    sw::DeliveryRates    rates{};
+    sw::DeliveryRules    rates{};
     sw::StorageVaultDesc vaultDesc{};
     rates._currency        = CommerceFixture::gold();
     vaultDesc._slotsPerTab = 2;
-    sw::DeliveryBoard board{ rates };
+    sw::ParcelTracker board{ rates };
     sw::StorageVault  vault{ fixture._items, vaultDesc };
     sw::Inventory     bag{ fixture._items, 4 };
     SW_REQUIRE_TRUE( bag.addStack( CommerceFixture::stack( "gem", 1 ) ) );
@@ -337,7 +337,7 @@ SW_TEST_CASE( CommerceTest, VaultDepositWithdrawExpandAndState )
 SW_TEST_CASE( CommerceTest, BankInterestLoanLimitAndRepay )
 {
     CommerceFixture fixture;
-    sw::BankTerms   terms{};
+    sw::BankRules   terms{};
     terms._currency    = CommerceFixture::gold();
     terms._loanLimit   = 100;
     terms._depositRate = 1000;
@@ -361,12 +361,12 @@ SW_TEST_CASE( CommerceTest, BankInterestLoanLimitAndRepay )
 SW_TEST_CASE( CommerceTest, ParcelFeeTravelAndReturn )
 {
     CommerceFixture   fixture;
-    sw::DeliveryRates rates{};
+    sw::DeliveryRules rates{};
     rates._currency       = CommerceFixture::gold();
     rates._baseFee        = 5;
     rates._feePerDistance = 1;
     rates._holdDays       = 1;
-    sw::DeliveryBoard    board{ rates };
+    sw::ParcelTracker    board{ rates };
     sw::StorageVaultDesc desc{};
     desc._slotsPerTab = 2;
     sw::StorageVault vault{ fixture._items, desc };
@@ -393,7 +393,7 @@ SW_TEST_CASE( CommerceTest, ParcelFeeTravelAndReturn )
     sw::Archive archive;
     board.writeState( archive );
     archive.setReadModeAndResetPosition( true );
-    sw::DeliveryBoard restored{ rates };
+    sw::ParcelTracker restored{ rates };
     SW_REQUIRE_TRUE( restored.readState( archive ) );
     SW_EXPECT_TRUE( restored.claim( parcelID, town, vault, fixture._wallet ) == sw::DeliveryResult::Ok );
     SW_EXPECT_EQUAL( 100, fixture._wallet.getBalance( CommerceFixture::gold() ) ); // 반송은 착불이 없다
@@ -464,7 +464,7 @@ SW_TEST_CASE( CommerceTest, JobCargoTravelsAndRunningDamagesIt )
 SW_TEST_CASE( CommerceTest, StallSellsAtValueAndExpiresOverpriced )
 {
     CommerceFixture fixture;
-    sw::StallDesc   desc{};
+    sw::StallRules   desc{};
     desc._currency          = CommerceFixture::gold();
     desc._maxListings       = 2;
     desc._commissionPercent = 10;

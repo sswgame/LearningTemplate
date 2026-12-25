@@ -190,7 +190,7 @@
 		<entry key="EdSchedule.SelectNPCHint" text="왼쪽에서 NPC 를 고르세요" sourceHash="2d4aa57458132d18" />
 		<entry key="EdSchedule.SystemIndex" text="일정 시스템" sourceHash="22b2a2f792a7281d" />
 		<entry key="EdSchedule.WhyNow" text="지금 왜 이 행동인가" sourceHash="998a39497efff850" />
-		<entry key="EdSection.ZoneModules" text="지역 모듈" sourceHash="643c9a42b27e108a" />
+		<entry key="EdSection.ZoneBehaviors" text="지역 모듈" sourceHash="643c9a42b27e108a" />
 		<entry key="EdUndo.ZoneOverrideParam" text="지역 매개변수 덮어쓰기" sourceHash="27a7315229ee3fbe" />
 		<entry key="EdUndo.ZoneRevertModule" text="지역 모듈 되돌리기" sourceHash="bdcc597ed31c7231" />
 		<entry key="EdUndo.ZoneRevertParam" text="지역 매개변수 되돌리기" sourceHash="ee424136ab42d00c" />
@@ -210,10 +210,10 @@
 		<entry key="Enum.AbilityEntryKind.AbilitySet" text="어빌리티 세트" sourceHash="ff3820b1acda8056" />
 		<entry key="Enum.AbilityEntryKind.Effect" text="이펙트" sourceHash="d004bbafa47097e5" />
 		<entry key="Enum.AbilityEntryKind.Presentation" text="큐 연출" sourceHash="e160bc2d29075769" />
-		<entry key="Enum.ZoneModuleOrigin.Added" text="여기서 더함" sourceHash="1d0422d2923a2619" />
-		<entry key="Enum.ZoneModuleOrigin.Changed" text="여기서 바꿈" sourceHash="b670513a18b222f7" />
-		<entry key="Enum.ZoneModuleOrigin.Inherited" text="물려받음" sourceHash="45228ea14dc64581" />
-		<entry key="Enum.ZoneModuleOrigin.Removed" text="여기서 뺌" sourceHash="d595b30d28c16df7" />
-		<entry key="Enum.ZoneModuleOrigin.Replaced" text="여기서 갈아끼움" sourceHash="821d05431d192019" />
+		<entry key="Enum.ZoneBehaviorOrigin.Added" text="여기서 더함" sourceHash="1d0422d2923a2619" />
+		<entry key="Enum.ZoneBehaviorOrigin.Changed" text="여기서 바꿈" sourceHash="b670513a18b222f7" />
+		<entry key="Enum.ZoneBehaviorOrigin.Inherited" text="물려받음" sourceHash="45228ea14dc64581" />
+		<entry key="Enum.ZoneBehaviorOrigin.Removed" text="여기서 뺌" sourceHash="d595b30d28c16df7" />
+		<entry key="Enum.ZoneBehaviorOrigin.Replaced" text="여기서 갈아끼움" sourceHash="821d05431d192019" />
 	</entries>
 </TranslationTable>

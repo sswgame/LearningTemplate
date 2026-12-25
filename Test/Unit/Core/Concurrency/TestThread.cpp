@@ -63,7 +63,7 @@ namespace
         };
 
         /** @brief `mutex` 에 거는 함수 표입니다. 합류만 보므로 공유 잠금 사건은 버린다(`record`). */
-        const LockObserver _observer{ this, &recordAttempt, &recordAcquired, &recordReleased };
+        const LockHook _observer{ this, &recordAttempt, &recordAcquired, &recordReleased };
 
         vector<Event> takeEvents()
         {
@@ -72,13 +72,13 @@ namespace
         }
 
     private:
-        static void recordAttempt( void* pUser, void* pLock, LockAccess access ) { static_cast<RecordingLockObserver*>( pUser )->record( 'T', pLock, access ); }
-        static void recordAcquired( void* pUser, void* pLock, LockAccess access ) { static_cast<RecordingLockObserver*>( pUser )->record( 'A', pLock, access ); }
-        static void recordReleased( void* pUser, void* pLock, LockAccess access ) { static_cast<RecordingLockObserver*>( pUser )->record( 'R', pLock, access ); }
+        static void recordAttempt( void* pUser, void* pLock, LockMode access ) { static_cast<RecordingLockObserver*>( pUser )->record( 'T', pLock, access ); }
+        static void recordAcquired( void* pUser, void* pLock, LockMode access ) { static_cast<RecordingLockObserver*>( pUser )->record( 'A', pLock, access ); }
+        static void recordReleased( void* pUser, void* pLock, LockMode access ) { static_cast<RecordingLockObserver*>( pUser )->record( 'R', pLock, access ); }
 
-        void record( utf8 kind, void* pKey, LockAccess access )
+        void record( utf8 kind, void* pKey, LockMode access )
         {
-            if ( access == LockAccess::Shared )
+            if ( access == LockMode::Shared )
                 return;
             ScopedLock<mutex> lock{ _mutex };
             _listEvent.push_back( Event{ std::this_thread::get_id(), pKey, kind } );
@@ -123,7 +123,7 @@ SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
     const ScopedHostLockObserverRemoval hostObserverRemoval;
     RecordingLockObserver               observer;
     mutex::LockObserverSubscription     registration = mutex::registerLockObserver( &observer._observer );
-    SW_REQUIRE_TRUE( mutex::getLockObserver() == &observer._observer );
+    SW_REQUIRE_TRUE( mutex::getLockHook() == &observer._observer );
 
     std::thread::id workerID;
     thread          worker{ ThreadTestAccess::getKey(), "TestWorker", [&workerID]()
@@ -180,15 +180,15 @@ SW_TEST_CASE( ThreadTest, JoinWhileHoldingALockTheThreadWaitsForIsADeadlock )
     const ScopedHostLockObserverRemoval hostObserverRemoval;
     DeadlockDetector                    detector;
     detector.initialize();
-    SW_REQUIRE_TRUE( mutex::getLockObserver() == &detector.getLockObserver() );
+    SW_REQUIRE_TRUE( mutex::getLockHook() == &detector.getLockHook() );
     test::ScopedAssertCapture capture;
 
     void* const  pHeldLock = reinterpret_cast<void*>( 0x4000 );
     atomic<bool> bWorkerWaiting{ false };
-    detector.recordLockAcquired( pHeldLock, LockAccess::Exclusive );
+    detector.recordLockAcquired( pHeldLock, LockMode::Exclusive );
     thread     worker{ ThreadTestAccess::getKey(), "TestWorker", [&detector, &bWorkerWaiting, &capture, pHeldLock]()
     {
-        detector.recordLockAttempt( pHeldLock, LockAccess::Exclusive ); // 합류하는 쪽이 쥔 락을 기다린다
+        detector.recordLockAttempt( pHeldLock, LockMode::Exclusive ); // 합류하는 쪽이 쥔 락을 기다린다
         bWorkerWaiting.store( true );
         (void)test::waitUntil( [&capture]() { return capture.getCount() != 0; }, Duration::fromMilliseconds( 5000 ) ); // 시한이 지나도 합류하는 쪽의 단언 검사가 잡는다
     } };

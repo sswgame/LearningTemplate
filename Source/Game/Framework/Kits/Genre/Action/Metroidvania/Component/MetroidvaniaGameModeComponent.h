@@ -30,10 +30,10 @@
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaAbilitySet.h"
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaCatalog.h"
-#include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaDeathRestState.h"
-#include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaDuelist.h"
+#include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaCharmLoadout.h"
+#include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaCombatant.h"
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaMapState.h"
-#include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaTrinketLoadout.h"
+#include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaRespawnState.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
@@ -154,22 +154,22 @@ namespace sw
         uint8   _bHeavy{ SW_FALSE };
     };
 
-    /** @brief 씬에 놓인 적 하나입니다. 전투원(`MetroidvaniaDuelist::make`)을 받아 세운다. */
+    /** @brief 씬에 놓인 적 하나입니다. 전투원(`MetroidvaniaCombatant::make`)을 받아 세운다. */
     struct MetroidvaniaEnemy
     {
-        MetroidvaniaDuelist _duelist;
-        hashed_string       _spawnID{}; ///< 처치 기록의 위치 id(놓인 순서로 정해진다)
-        hashed_string       _enemyID{};
-        float2              _position{};
-        Countdown           _startup{};       ///< 공격이 닿기까지(0 이면 준비 동작 중이 아니다)
-        Countdown           _cooldown{};      ///< 다음 공격 준비까지
-        Countdown           _stagger{};       ///< 패리당한 경직이 남은 시간(그동안 막지도 치지도 못한다)
-        StrikeState         _strike{};        ///< 부위 · 처치 횟수
-        float32             _facing{ -1.0f }; ///< 바라보는 x 방향(+1 · -1). 준비 동작을 시작할 때만 플레이어 쪽으로 돈다(그 사이가 등 뒤 공격의 틈)
-        uint8               _bBoss{ SW_FALSE };
-        uint8               _bRush{ SW_FALSE }; ///< 연속 도전의 상대(처치 기록 없이 체력이 생사를 정한다)
+        MetroidvaniaCombatant _duelist;
+        hashed_string         _spawnID{}; ///< 처치 기록의 위치 id(놓인 순서로 정해진다)
+        hashed_string         _enemyID{};
+        float2                _position{};
+        Countdown             _startup{};       ///< 공격이 닿기까지(0 이면 준비 동작 중이 아니다)
+        Countdown             _cooldown{};      ///< 다음 공격 준비까지
+        Countdown             _stagger{};       ///< 패리당한 경직이 남은 시간(그동안 막지도 치지도 못한다)
+        StrikeState           _strike{};        ///< 부위 · 처치 횟수
+        float32               _facing{ -1.0f }; ///< 바라보는 x 방향(+1 · -1). 준비 동작을 시작할 때만 플레이어 쪽으로 돈다(그 사이가 등 뒤 공격의 틈)
+        uint8                 _bBoss{ SW_FALSE };
+        uint8                 _bRush{ SW_FALSE }; ///< 연속 도전의 상대(처치 기록 없이 체력이 생사를 정한다)
 
-        explicit MetroidvaniaEnemy( MetroidvaniaDuelist&& duelist )
+        explicit MetroidvaniaEnemy( MetroidvaniaCombatant&& duelist )
             : _duelist{ std::move( duelist ) }
         {
         }
@@ -180,21 +180,21 @@ namespace sw
      * @details 카탈로그 없는 규칙 상태가 형식으로 없다: 다섯 상태는 기본 생성자가 없고 디렉터는 판을 열 때 이 묶음을 `optional` 로 쥔다(없으면 열리지 않은 판).
      *          열기 전 값은 디렉터의 `find…` 가 빈 값으로 답하고, 상태 참조(`getPlayer` 등)는 열린 판에서만 부른다(상용 엔진의 "월드가 있어야 게임 상태가 있다" 와 같다).
      */
-    struct SW_KIT_API MetroidvaniaRun
+    struct SW_KIT_API MetroidvaniaGameState
     {
-        MetroidvaniaAbilitySet     _abilities;
-        MetroidvaniaMapState       _mapState;  ///< 방 그래프를 빌린다
-        MetroidvaniaDeathRestState _deathRest; ///< 지갑을 빌린다
-        MetroidvaniaTrinketLoadout _loadout;
-        MetroidvaniaDuelist        _player;
+        MetroidvaniaAbilitySet   _abilities;
+        MetroidvaniaMapState     _mapState;  ///< 방 그래프를 빌린다
+        MetroidvaniaRespawnState _deathRest; ///< 지갑을 빌린다
+        MetroidvaniaCharmLoadout _loadout;
+        MetroidvaniaCombatant    _player;
 
-        MetroidvaniaRun( MetroidvaniaAbilitySet&& abilities, MetroidvaniaMapState&& mapState, MetroidvaniaDeathRestState&& deathRest, MetroidvaniaTrinketLoadout&& loadout, MetroidvaniaDuelist&& player );
+        MetroidvaniaGameState( MetroidvaniaAbilitySet&& abilities, MetroidvaniaMapState&& mapState, MetroidvaniaRespawnState&& deathRest, MetroidvaniaCharmLoadout&& loadout, MetroidvaniaCombatant&& player );
 
         /**
          * @brief 카탈로그 둘과 빌려 쓸 방 그래프 · 지갑 · 전리품 표로 다섯 상태를 만듭니다. 적이 전리품 표를 적으면 @p pLoot 가 있어야 한다(없으면 만들지 않는다).
          * @return 어느 상태든 만들지 못하면(까닭은 그 상태가 오류로 남긴다) 빈 값입니다.
          */
-        [[nodiscard]] static optional<MetroidvaniaRun> make( const MetroidvaniaCatalog& catalog, const ItemCatalog& items, AreaGraph& graph, Wallet& wallet, const LootCatalog* pLoot );
+        [[nodiscard]] static optional<MetroidvaniaGameState> make( const MetroidvaniaCatalog& catalog, const ItemCatalog& items, AreaGraph& graph, Wallet& wallet, const LootCatalog* pLoot );
 
         /** @brief 능력을 뺀 네 상태를 이 차례로 싣습니다(능력은 플래그에서 되살린다). */
         void serializeState( StateIO& io );
@@ -213,7 +213,7 @@ namespace sw
         explicit MetroidvaniaGameModeComponent( GameObject& owner );
         ~MetroidvaniaGameModeComponent() override;
 
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
+        [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
         /** @brief 이번 프레임의 플레이어 입력을 넘깁니다. 이동 · 누른 채는 마지막 값으로 덮고 누름은 다음 걸음이 쓸 때까지 모읍니다. 판이 열렸고 이기기 전이면 true 입니다(`isAcceptingInput`). */
@@ -224,8 +224,8 @@ namespace sw
         bool                     isAcceptingInput() const override { return isStarted() && isMatchEnded() == false; }
         const PlatformerMotor2D& getMotor() const { return _motor; }
         /** @brief 아래 세 상태 참조는 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireRun`). */
-        const MetroidvaniaDuelist&                 getPlayer() const { return requireRun()._player; }
-        const MetroidvaniaDeathRestState&          getDeathRest() const { return requireRun()._deathRest; }
+        const MetroidvaniaCombatant&               getPlayer() const { return requireRun()._player; }
+        const MetroidvaniaRespawnState&            getRespawnState() const { return requireRun()._deathRest; }
         const MetroidvaniaMapState&                getMapState() const { return requireRun()._mapState; }
         const vector<MetroidvaniaEnemy>&           getEnemies() const { return _listEnemy; }
         const vector<MetroidvaniaPickupPlacement>& getPickupPlacements() const { return _listPickupPlacement; }
@@ -266,31 +266,31 @@ namespace sw
         FUNCTION( Watch = "Metroidvania.Exploration", Tooltip = "Visited rooms over all rooms (0..1); empty before the game opens" )
         optional<float32> findExplorationRatio() const
         {
-            return _run.transform( []( const MetroidvaniaRun& run )
+            return _run.transform( []( const MetroidvaniaGameState& run )
             { return run._mapState.computeExplorationRatio(); } );
         }
         FUNCTION( Watch = "Metroidvania.Collection", Tooltip = "Collected pickups over all pickups (0..1); empty before the game opens" )
         optional<float32> findCollectionRatio() const
         {
-            return _run.transform( []( const MetroidvaniaRun& run )
+            return _run.transform( []( const MetroidvaniaGameState& run )
             { return run._mapState.computeCollectionRatio(); } );
         }
         FUNCTION( Watch = "Metroidvania.FlaskMax", Tooltip = "Flask charge cap after upgrades" )
         optional<int32> findFlaskMaxCharges() const
         {
-            return _run.transform( []( const MetroidvaniaRun& run )
+            return _run.transform( []( const MetroidvaniaGameState& run )
             { return run._deathRest.getFlaskMaxCharges(); } );
         }
         FUNCTION( Watch = "Metroidvania.FlaskHeal", Tooltip = "Health one flask drink restores after potency upgrades" )
         optional<float32> findFlaskHeal() const
         {
-            return _run.transform( []( const MetroidvaniaRun& run )
+            return _run.transform( []( const MetroidvaniaGameState& run )
             { return run._deathRest.computeFlaskHeal(); } );
         }
         FUNCTION( Watch = "Metroidvania.Notches", Tooltip = "Charm notches after upgrades" )
         optional<int32> findNotchCount() const
         {
-            return _run.transform( []( const MetroidvaniaRun& run )
+            return _run.transform( []( const MetroidvaniaGameState& run )
             { return run._loadout.getNotchCount(); } );
         }
         FUNCTION( Watch = "Metroidvania.Soul", Tooltip = "Soul gathered by hits (spent by focusing)" )
@@ -309,7 +309,7 @@ namespace sw
         FUNCTION( Watch = "Metroidvania.GuardGauge", Tooltip = "Guard gauge (stamina) of the player" )
         optional<float32> findGuardGauge() const
         {
-            return _run.transform( []( const MetroidvaniaRun& run )
+            return _run.transform( []( const MetroidvaniaGameState& run )
             { return run._player.getStamina().getValue(); } );
         }
         FUNCTION( Watch = "Metroidvania.Counters", Tooltip = "Attacks that countered an enemy wind-up" )
@@ -321,14 +321,14 @@ namespace sw
         FUNCTION( Watch = "Metroidvania.Carves", Tooltip = "Materials carved from enemy parts" )
         int32 getCarveCount() const { return _carveCount; }
         FUNCTION( Watch = "Metroidvania.AttackReady", Tooltip = "1 when the player's attack cooldown is over" )
-        int32 getAttackReady() const { return _attackCooldown.isActive() ? 0 : 1; }
+        int32 isAttackReady() const { return _attackCooldown.isActive() ? 0 : 1; }
         /** @brief 감시 값: 가장 먼저 닿는 적 공격까지 남은 시간(s)입니다. 준비 동작 중인 적이 없으면 빈 값입니다. */
         FUNCTION( Watch = "Metroidvania.EnemyStartup", Tooltip = "Seconds until the next enemy attack lands" )
         optional<float32> findEnemyStartup() const;
         FUNCTION( Watch = "Metroidvania.CharmsEquipped", Tooltip = "Charms worn" )
         optional<int32> findEquippedCharmCount() const
         {
-            return _run.transform( []( const MetroidvaniaRun& run )
+            return _run.transform( []( const MetroidvaniaGameState& run )
             { return static_cast<int32>( run._loadout.getEquipped().size() ); } );
         }
         /** @brief 지금 문장입니다. 문장이 없는 카탈로그면 nullptr 입니다. */
@@ -356,7 +356,7 @@ namespace sw
         /** @brief 나침반을 끼고 지금 방의 지역 지도를 샀으면 방 이름입니다. 아니면 빈 이름입니다. */
         hashed_string findCompassRoom() const;
         FUNCTION( Watch = "Metroidvania.CompassShows", Tooltip = "1 when the compass shows the current room on the HUD" )
-        int32 getCompassShows() const { return findCompassRoom().empty() ? 0 : 1; }
+        int32 isCompassShown() const { return findCompassRoom().empty() ? 0 : 1; }
         /** @brief 가진 통화를 결과 값 `money` 로 냅니다. */
         void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
         /** @brief 플레이어를 죽입니다(지형 · 체력 0 의 처리와 콘솔 `exec` 가 같이 부른다). 판이 열려 탐험 중이 아니면 false 입니다. */
@@ -371,8 +371,8 @@ namespace sw
 
     private:
         /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const MetroidvaniaRun& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
-        MetroidvaniaRun&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
+        const MetroidvaniaGameState& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
+        MetroidvaniaGameState&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 씬 배치(적 · 줍는 것 · 지점)의 길이와 카탈로그 id 를 봅니다. 틀리면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validatePlacement() const;
         [[nodiscard]] bool populateTerrain();
@@ -388,7 +388,7 @@ namespace sw
         bool isFighting( const MetroidvaniaEnemy& enemy ) const
         {
             if ( enemy._bRush == SW_TRUE )
-                return enemy._duelist.getHealthMachine().isAlive();
+                return enemy._duelist.getHealthStateMachine().isAlive();
             return _rush.empty() && requireRun()._deathRest.isSpawnAlive( enemy._spawnID );
         }
         /** @brief 날아가는 도구를 한 걸음 진행하고 맞은 적에 피해를 줍니다. */
@@ -506,7 +506,7 @@ namespace sw
         hashed_string _fastTravelSound;
 
         BoundAssetRef<MetroidvaniaCatalog> _pCatalog;
-        BoundAssetRef<ItemCatalog>         _pItemCatalog; ///< 부적(`MetroidvaniaTrinket` 조각, 게임 범위의 아이템 카탈로그)
+        BoundAssetRef<ItemCatalog>         _pItemCatalog; ///< 부적(`MetroidvaniaCharm` 조각, 게임 범위의 아이템 카탈로그)
         BoundAssetRef<AreaGraph>           _pAreas;       ///< 방 정의(탐색 상태는 `_graph` 사본이 가진다)
         BoundAssetRef<LootCatalog>         _pLootCatalog; ///< 적의 전리품 표(적이 표를 적을 때만 받는다)
         PROPERTY( CustomState )
@@ -518,7 +518,7 @@ namespace sw
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 죽음 · 쉼 상태가 빌린다(`_run` 이 만들어질 때 잔액을 건드리지 않아 먼저 읽어도 된다)
         PROPERTY( CustomState )
-        optional<MetroidvaniaRun> _run; ///< 비어 있으면 열리지 않은 판이다. `_graph` · `_wallet` 을 빌리므로 그 뒤에 선언한다(먼저 소멸한다)
+        optional<MetroidvaniaGameState> _run; ///< 비어 있으면 열리지 않은 판이다. `_graph` · `_wallet` 을 빌리므로 그 뒤에 선언한다(먼저 소멸한다)
         PROPERTY( CustomState )
         GameFlags _flags; ///< Runtime 형식 GameFlags 는 해시 맵이고 표에 없는 플래그 칸만 버리는 손 본문이라 손 본문이 싣는다
         PROPERTY( RuntimeState )

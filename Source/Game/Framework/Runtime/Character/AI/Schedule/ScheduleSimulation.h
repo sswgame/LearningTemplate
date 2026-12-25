@@ -29,8 +29,8 @@
 #include "Engine/Gameplay/Behavior/GameplayContext.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 
-#include "Game/Framework/Runtime/Character/AI/Schedule/IScheduleActivityLocator.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ISchedulePathing.h"
+#include "Game/Framework/Runtime/Character/AI/Schedule/IScheduleSlotProvider.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -209,7 +209,7 @@ namespace sw
          */
         void setPathing( const ISchedulePathing* pPlanning, const ISchedulePathing* pFine );
         /** @brief 스마트 오브젝트 슬롯 제공자를 정합니다. 비면 카탈로그 `<Spot>` 의 기본 제공자를 씁니다. */
-        void setActivityLocator( IScheduleActivityLocator* pLocator );
+        void setActivityLocator( IScheduleSlotProvider* pLocator );
         /** @brief 플래그 조건이 읽는 플래그입니다. 리비전이 바뀌면 다음 시간 흐름에서 계획을 다시 세웁니다. */
         void setFlags( const GameFlags* pFlags );
         /** @brief 칸의 시작 · 끝 동작이 쓸 문맥의 바탕입니다(쓰기 플래그 같은 칸). 값을 복사합니다. 달력 · 태그 칸은 부를 때 얹습니다. */
@@ -344,11 +344,11 @@ namespace sw
         /** @brief 빌려 쓰는 바깥 서비스입니다. 경로 둘과 자리 제공자는 비지 않는다 — 바깥이 주지 않으면 아래 기본 제공자를 가리킨다(생성자 · 설정 함수가 지킨다). */
         struct Services
         {
-            const ISchedulePathing*   _pPlanning;
-            const ISchedulePathing*   _pFine;
-            IScheduleActivityLocator* _pLocator;
-            const GameFlags*          _pFlags{ nullptr };
-            const TagContainer*       _pWorldTags{ nullptr };
+            const ISchedulePathing* _pPlanning;
+            const ISchedulePathing* _pFine;
+            IScheduleSlotProvider*  _pLocator;
+            const GameFlags*        _pFlags{ nullptr };
+            const TagContainer*     _pWorldTags{ nullptr };
         };
 
         // 계획
@@ -390,7 +390,7 @@ namespace sw
         const ScheduleCatalog*            _pCatalog;
         Services                          _services;
         ScheduleSubsystem*                _pLiveRegistry;  ///< 생성자가 오른 살아 있는 목록(모듈 서브시스템). 없으면(게임 서비스 없는 테스트) nullptr — 소멸자가 같은 목록에서 빠진다
-        ScheduleSpotLocator               _defaultLocator; ///< 카탈로그 `<Spot>` 제공자
+        ScheduleSpotSlotProvider          _defaultLocator; ///< 카탈로그 `<Spot>` 제공자
         StraightSchedulePathing           _defaultPathing; ///< 곧은 선
         ScheduleSimulationRules           _settings;
         vector<NPCState>                  _listNPC;

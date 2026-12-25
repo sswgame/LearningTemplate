@@ -348,23 +348,23 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2D_SpanningMultiCellsDuplicateFilterin
     // h2는 (5,5)부터 (8,8)까지 1개 셀
     grid.insert( h2, 5.0f, 5.0f, 8.0f, 8.0f );
 
-    sw::vector<sw::SlotHandle> listResults;
-    grid.queryAABB( -5.0f, -5.0f, 30.0f, 30.0f, listResults );
+    sw::vector<sw::SlotHandle> listResult;
+    grid.queryAABB( -5.0f, -5.0f, 30.0f, 30.0f, listResult );
 
     // 중복 없이 h1, h2 총 2개만 반환되어야 함
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listResults.size() ) );
-    SW_EXPECT_EQUAL( h1, listResults[0] );
-    SW_EXPECT_EQUAL( h2, listResults[1] );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listResult.size() ) );
+    SW_EXPECT_EQUAL( h1, listResult[0] );
+    SW_EXPECT_EQUAL( h2, listResult[1] );
 
     // queryCircle 검증
-    listResults.clear();
-    grid.queryCircle( 12.5f, 12.5f, 15.0f, listResults );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listResults.size() ) );
+    listResult.clear();
+    grid.queryCircle( 12.5f, 12.5f, 15.0f, listResult );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listResult.size() ) );
 
     // queryRay 검증
-    listResults.clear();
-    grid.queryRay( -10.0f, 6.0f, 1.0f, 0.0f, 40.0f, listResults );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listResults.size() ) );
+    listResult.clear();
+    grid.queryRay( -10.0f, 6.0f, 1.0f, 0.0f, 40.0f, listResult );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listResult.size() ) );
 }
 
 // ------------------------------------------------------------------------------
@@ -495,14 +495,14 @@ SW_TEST_CASE( SpatialTest, QueriesOverwriteTheOutListInsteadOfAppending )
  */
 SW_TEST_CASE( SpatialTest, SpatialHashGrid2DObjectAtTheCellLimitDoesNotHang )
 {
-    const sw::SlotHandle  sceneObject = sw::SlotHandle::make( 1, 1 );
+    const sw::SlotHandle  gameObjectNode = sw::SlotHandle::make( 1, 1 );
     sw::SpatialHashGrid2D grid{ 32.0f };
-    grid.insert( sceneObject, 1.0e12f, 1.0e12f, 1.0e12f, 1.0e12f );
+    grid.insert( gameObjectNode, 1.0e12f, 1.0e12f, 1.0e12f, 1.0e12f );
 
-    sw::vector<sw::SlotHandle> hits;
-    grid.queryAABB( 1.0e12f, 1.0e12f, 1.0e12f, 1.0e12f, hits );
-    SW_EXPECT_EQUAL( size_t( 1 ), hits.size() );
-    grid.remove( sceneObject );
+    sw::vector<sw::SlotHandle> listHit;
+    grid.queryAABB( 1.0e12f, 1.0e12f, 1.0e12f, 1.0e12f, listHit );
+    SW_EXPECT_EQUAL( size_t( 1 ), listHit.size() );
+    grid.remove( gameObjectNode );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( grid.getHandleCount() ) );
 }
 

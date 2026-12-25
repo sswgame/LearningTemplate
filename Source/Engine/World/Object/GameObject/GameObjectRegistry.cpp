@@ -34,12 +34,12 @@ namespace sw
     {
         struct GameObjectRegistryInternal
         {
-            /** @brief 이 스레드에서 가장 안쪽에 열린 `IterationScope` 입니다(바깥 범위는 `_pOuter` 로 잇는다). Engine 의 이 TU 하나에만 있습니다. */
-            inline static thread_local const GameObjectRegistry::IterationScope* s_pInnerScope = nullptr;
+            /** @brief 이 스레드에서 가장 안쪽에 열린 `ScopedIteration` 입니다(바깥 범위는 `_pOuter` 로 잇는다). Engine 의 이 TU 하나에만 있습니다. */
+            inline static thread_local const GameObjectRegistry::ScopedIteration* s_pInnerScope = nullptr;
         };
 
         /**
-         * @brief 저장소 `_mutex` 를 공유로 잡되, 이 스레드가 그 저장소를 도는 콜백 안이면(`IterationScope::isIterating`) 이미 쥔 잠금을 씁니다.
+         * @brief 저장소 `_mutex` 를 공유로 잡되, 이 스레드가 그 저장소를 도는 콜백 안이면(`ScopedIteration::isIterating`) 이미 쥔 잠금을 씁니다.
          * @details 같은 스레드가 공유 잠금을 다시 잡으면 그 사이에 기다리기 시작한 배타 잠금 뒤에 줄을 서서 자기 잠금을 기다린다(SRWLOCK 은 쓰기 우선).
          *          `sw::shared_mutex` 는 검사 빌드에서 그 재진입을 멈추게 한다. 어느 쪽이든 범위 동안 이 스레드가 공유 잠금을 쥐므로 분석에는 잡은 것으로 알린다
          *          (몸체는 쥠 여부가 값이라 `UniqueLock` 처럼 분석에서 뺀다).
@@ -94,27 +94,27 @@ namespace sw
     {
     }
 
-    GameObjectRegistry::IterationScope::IterationScope( const GameObjectRegistry& registry )
+    GameObjectRegistry::ScopedIteration::ScopedIteration( const GameObjectRegistry& registry )
         : _pRegistry{ &registry }
         , _pOuter{ GameObjectRegistryInternal::s_pInnerScope }
     {
         GameObjectRegistryInternal::s_pInnerScope = this;
     }
 
-    GameObjectRegistry::IterationScope::~IterationScope()
+    GameObjectRegistry::ScopedIteration::~ScopedIteration()
     {
         SW_ASSERT( GameObjectRegistryInternal::s_pInnerScope == this ); // 범위는 스택이다
         GameObjectRegistryInternal::s_pInnerScope = _pOuter;
     }
 
-    bool GameObjectRegistry::IterationScope::isIterating()
+    bool GameObjectRegistry::ScopedIteration::isIterating()
     {
         return GameObjectRegistryInternal::s_pInnerScope != nullptr;
     }
 
-    bool GameObjectRegistry::IterationScope::isIterating( const GameObjectRegistry& registry )
+    bool GameObjectRegistry::ScopedIteration::isIterating( const GameObjectRegistry& registry )
     {
-        for ( const IterationScope* pScope = GameObjectRegistryInternal::s_pInnerScope; pScope != nullptr; pScope = pScope->_pOuter )
+        for ( const ScopedIteration* pScope = GameObjectRegistryInternal::s_pInnerScope; pScope != nullptr; pScope = pScope->_pOuter )
         {
             if ( pScope->_pRegistry == &registry )
                 return true;
@@ -124,7 +124,7 @@ namespace sw
 
     GameObject* GameObjectRegistry::createGameObject( hashed_string name )
     {
-        SW_ASSERT( IterationScope::isIterating() == false );
+        SW_ASSERT( ScopedIteration::isIterating() == false );
         const ScopedDeferredLog  deferredLog;
         UniqueLock<shared_mutex> lock{ _mutex };
         return createGameObjectLocked( name, allocateID() );
@@ -132,7 +132,7 @@ namespace sw
 
     GameObject* GameObjectRegistry::createGameObjectWithID( hashed_string name, uint64 objectID )
     {
-        SW_ASSERT( IterationScope::isIterating() == false );
+        SW_ASSERT( ScopedIteration::isIterating() == false );
         const ScopedDeferredLog  deferredLog;
         UniqueLock<shared_mutex> lock{ _mutex };
         if ( objectID == 0 )
@@ -178,7 +178,7 @@ namespace sw
     {
         if ( pTarget == nullptr )
             return;
-        SW_ASSERT( IterationScope::isIterating() == false );
+        SW_ASSERT( ScopedIteration::isIterating() == false );
 
         const ScopedDeferredLog  deferredLog;
         UniqueLock<shared_mutex> lock{ _mutex };
@@ -218,7 +218,7 @@ namespace sw
     void GameObjectRegistry::findGameObjectsByBaseName( hashed_string baseName, vector<TObject*>& outListGameObject ) const
     {
         outListGameObject.clear();
-        const RegistryReadLock lock{ _mutex, IterationScope::isIterating( *this ) };
+        const RegistryReadLock lock{ _mutex, ScopedIteration::isIterating( *this ) };
         const auto             it = _mapBaseNameToObject.find( baseName );
         if ( it == _mapBaseNameToObject.end() )
             return;
@@ -269,7 +269,7 @@ namespace sw
 
     GameObject* GameObjectRegistry::findGameObjectByName( hashed_string name ) const
     {
-        const RegistryReadLock lock{ _mutex, IterationScope::isIterating( *this ) };
+        const RegistryReadLock lock{ _mutex, ScopedIteration::isIterating( *this ) };
         auto                   it = _mapNameToObject.find( name );
         if ( it == _mapNameToObject.end() )
             return nullptr;
@@ -298,7 +298,7 @@ namespace sw
         // 칸이 막혀 넘침 맵에 들어간 오브젝트가 있을 때만 잠근다(보통 없다). 없는 id 를 묻는 핸들(파괴된 대상)도 잠그지 않는다.
         if ( _objectIDTable.getOverflowCount() == 0 )
             return nullptr;
-        const RegistryReadLock lock{ _mutex, IterationScope::isIterating( *this ) };
+        const RegistryReadLock lock{ _mutex, ScopedIteration::isIterating( *this ) };
         GameObject* const      pTarget = _objectIDTable.find( objectID );
         return ( pTarget != nullptr && pTarget->isPendingDestroy() == false ) ? pTarget : nullptr;
     }
@@ -312,7 +312,7 @@ namespace sw
     void GameObjectRegistry::getAllGameObjects( vector<GameObject*>& outListGameObject ) const
     {
         outListGameObject.clear();
-        const RegistryReadLock lock{ _mutex, IterationScope::isIterating( *this ) };
+        const RegistryReadLock lock{ _mutex, ScopedIteration::isIterating( *this ) };
         outListGameObject.reserve( _listGameObject.size() + _listPendingAdd.size() );
         outListGameObject.insert( outListGameObject.end(), _listGameObject.begin(), _listGameObject.end() );
         outListGameObject.insert( outListGameObject.end(), _listPendingAdd.begin(), _listPendingAdd.end() );
@@ -321,8 +321,8 @@ namespace sw
     void GameObjectRegistry::visitGameObjects( void ( *pVisit )( void* pContext, GameObject* pTarget ), void* pContext ) const
     {
         const ScopedDeferredLog deferredLog; // 콜백은 부르는 쪽 코드라 로그를 남길 수 있다 — 잠금을 놓은 뒤에 쓴다
-        const RegistryReadLock  lock{ _mutex, IterationScope::isIterating( *this ) };
-        const IterationScope    iterationScope{ *this };
+        const RegistryReadLock  lock{ _mutex, ScopedIteration::isIterating( *this ) };
+        const ScopedIteration   iterationScope{ *this };
         for ( const vector<GameObject*>* pList : { &_listGameObject, &_listPendingAdd } )
         {
             for ( GameObject* pTarget : *pList )
@@ -338,8 +338,8 @@ namespace sw
         if ( pToType == nullptr )
             return;
         const ScopedDeferredLog deferredLog; // `visitGameObjects` 와 같은 까닭
-        const RegistryReadLock  lock{ _mutex, IterationScope::isIterating( *this ) };
-        const IterationScope    iterationScope{ *this };
+        const RegistryReadLock  lock{ _mutex, ScopedIteration::isIterating( *this ) };
+        const ScopedIteration   iterationScope{ *this };
         for ( const ComponentPoolEntry* pEntry : _componentPoolTable.getEntries() )
         {
             if ( isTypeDerivedFrom( pEntry->_pType, pToType ) == false )
@@ -445,14 +445,14 @@ namespace sw
         GameObject* pTarget = findGameObjectByID( handle.objectID() );
         if ( pTarget == nullptr )
             return nullptr;
-        return pTarget->findComponentByID( handle.componentID(), true );
+        return pTarget->findComponentByID( handle.getComponentID(), true );
     }
 
     void GameObjectRegistry::destroyGameObject( GameObject* pTarget )
     {
         if ( pTarget == nullptr )
             return;
-        SW_ASSERT( IterationScope::isIterating() == false );
+        SW_ASSERT( ScopedIteration::isIterating() == false );
 
         // 표시를 먼저, 원자적으로 선점한다. 확인하고 나서 표시하면(check-then-set) 같은 오브젝트를 같은 프레임에
         // 없애는 두 스레드가 나란히 통과해 파괴 목록에 같은 포인터가 두 번 들어가고
@@ -464,7 +464,7 @@ namespace sw
         // 자손은 명시적 스택으로 걷는다. 재귀면 깊이가 계층 깊이라 깊은 계층에서 스택이 넘친다.
         vector<GameObject*> listMarked;
         vector<GameObject*> listStack;
-        vector<GameObject*> listChildren;
+        vector<GameObject*> listChild;
         listStack.push_back( pTarget );
         while ( listStack.empty() == false )
         {
@@ -475,9 +475,9 @@ namespace sw
             // 표시한 순간 순회에서 빠진다. 해체(지연 파괴 · `clear`)는 늘 세대가 오른 뒤라, 포인터를 캐시한 쪽은 쓰기 전에 세대만 보면 해체된 포인터를 읽지 않는다.
             notifyStructureChanged();
             listMarked.push_back( pObject );
-            listChildren.clear();
-            pObject->getChildren( listChildren );
-            for ( GameObject* pChild : listChildren )
+            listChild.clear();
+            pObject->getChildren( listChild );
+            for ( GameObject* pChild : listChild )
             {
                 if ( pChild != nullptr && pChild->isKeptWhenParentDestroyed() == false )
                     listStack.push_back( pChild );
@@ -501,7 +501,7 @@ namespace sw
 
     void GameObjectRegistry::destroyComponent( Component* pComp )
     {
-        SW_ASSERT( IterationScope::isIterating() == false );
+        SW_ASSERT( ScopedIteration::isIterating() == false );
         // destroyGameObject 와 같은 이유로 먼저 선점한다. 여기 목록에 두 번 들어가면
         // `removeComponent` 가 두 번 불리고 컴포넌트 풀이 같은 블록을 두 번 받는다.
         if ( pComp == nullptr || pComp->tryMarkPendingDestroy() == false )
@@ -529,7 +529,7 @@ namespace sw
         ComponentPoolEntry* pEntry = pComp->_pPoolEntry;
         if ( pEntry != nullptr && pComp->_poolEntrySlot != Component::kNotInPoolEntry )
         {
-            SW_ASSERT( IterationScope::isIterating() == false );
+            SW_ASSERT( ScopedIteration::isIterating() == false );
             UniqueLock<shared_mutex> lock{ _mutex };
             _componentPoolTable.removeFromBucket( pComp );
         }
@@ -718,7 +718,7 @@ namespace sw
         moveListedLocked( listObjectID, _listStagedObject, _listPendingAdd, false, outListObject );
     }
 
-    void GameObjectRegistry::moveListedLocked( span<const uint64> listObjectID, vector<GameObject*>& inoutFrom, vector<GameObject*>& inoutTo, const bool bStaged,
+    void GameObjectRegistry::moveListedLocked( span<const uint64> listObjectID, vector<GameObject*>& inoutListFrom, vector<GameObject*>& inoutListTo, const bool bStaged,
                                                vector<GameObject*>& outListMoved )
     {
         outListMoved.clear();
@@ -731,7 +731,7 @@ namespace sw
                 uniqueListed.insert( pTarget );
         }
         unordered_set<GameObject*> uniqueFound;
-        (void)VectorUtil::removeIf( inoutFrom, [&uniqueListed, &uniqueFound]( GameObject* pTarget )
+        (void)VectorUtil::removeIf( inoutListFrom, [&uniqueListed, &uniqueFound]( GameObject* pTarget )
         {
             if ( uniqueListed.find( pTarget ) == uniqueListed.end() )
                 return false;
@@ -744,7 +744,7 @@ namespace sw
             GameObject* const pTarget = findRegisteredLocked( objectID );
             if ( pTarget == nullptr || uniqueFound.erase( pTarget ) == 0 )
                 continue;
-            inoutTo.push_back( pTarget );
+            inoutListTo.push_back( pTarget );
             outListMoved.push_back( pTarget );
             for ( Component* pComp : pTarget->_listComponent )
             {
@@ -893,7 +893,7 @@ namespace sw
 
     ComponentPoolEntry* GameObjectRegistry::getOrCreateComponentPoolEntry( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment )
     {
-        SW_ASSERT( IterationScope::isIterating() == false );
+        SW_ASSERT( ScopedIteration::isIterating() == false );
         UniqueLock<shared_mutex> lock{ _mutex };
         return _componentPoolTable.getOrCreate( pTypeInfo, typeSize, alignment );
     }
@@ -925,7 +925,7 @@ namespace sw
             SW_ASSERT( pComp->_pTypeInfo == nullptr );
             return;
         }
-        SW_ASSERT( IterationScope::isIterating() == false );
+        SW_ASSERT( ScopedIteration::isIterating() == false );
         UniqueLock<shared_mutex> lock{ _mutex };
         _componentPoolTable.addToBucket( pComp );
     }

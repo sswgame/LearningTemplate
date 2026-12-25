@@ -17,7 +17,7 @@ namespace sw
 {
     namespace
     {
-        struct LockpickInternal
+        struct LockpickComponentInternal
         {
             static constexpr float32 kTurnRange = 180.0f; ///< 이 각도만큼 어긋나면 전혀 돌지 않는다
         };
@@ -26,7 +26,7 @@ namespace sw
     float32 LockpickState::computeTurnRatio( float32 angle, float32 sweetAngle, float32 tolerance )
     {
         const float32 miss = MathUtil::max( 0.0f, MathUtil::abs( angle - sweetAngle ) - tolerance );
-        return MathUtil::clamp( 1.0f - miss / LockpickInternal::kTurnRange, 0.0f, 1.0f );
+        return MathUtil::clamp( 1.0f - miss / LockpickComponentInternal::kTurnRange, 0.0f, 1.0f );
     }
 
     bool LockpickState::attempt( float32 sweetAngle, float32 tolerance, int32 pickDurability )
@@ -64,7 +64,7 @@ namespace sw
     void LockpickComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _usedSubscription = InteractableComponent::listenCompleted<&LockpickComponent::handleUsed>( *this );
+        _usedSubscription = InteractableComponent::registerCompleted<&LockpickComponent::handleUsed>( *this );
         showState();
     }
 

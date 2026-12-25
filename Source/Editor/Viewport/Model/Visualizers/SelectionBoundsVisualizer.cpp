@@ -71,7 +71,7 @@ namespace sw::editor
         };
     } // namespace
 
-    void SelectionBoundsSweep::update( const EditorSelectionSubsystem& selection, bool bScenePlaying )
+    void SelectionBoundsCollector::update( const EditorSelectionSubsystem& selection, bool bScenePlaying )
     {
         const vector<GameObjectHandle>& listHandle = selection.getSelectedHandles();
         GameObjectManager*              pManager   = selection.findObjectManager();
@@ -123,7 +123,7 @@ namespace sw::editor
             refreshDrawnBoxes( pManager );
     }
 
-    void SelectionBoundsSweep::refreshDrawnBoxes( GameObjectManager* pManager )
+    void SelectionBoundsCollector::refreshDrawnBoxes( GameObjectManager* pManager )
     {
         for ( size_t index = 0; index < _listDrawn.size(); ++index )
         {
@@ -133,7 +133,7 @@ namespace sw::editor
         }
     }
 
-    void SelectionBoundsSweep::restart()
+    void SelectionBoundsCollector::restart()
     {
         _listPending.clear();
         _listPendingBox.clear();

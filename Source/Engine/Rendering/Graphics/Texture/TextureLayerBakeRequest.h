@@ -109,7 +109,7 @@ namespace sw
         uint32& at( RootDword dword ) { return _arrDword[static_cast<uint32>( dword )]; }
         uint32  at( RootDword dword ) const { return _arrDword[static_cast<uint32>( dword )]; }
         /** @brief 텍스처 칸 @p slot(0 .. `kTextureCount` − 1)입니다. 그리는 쪽이 백엔드의 텍스처 번호를 채운다. */
-        uint32& atTexture( uint32 slot )
+        uint32& getTextureSlot( uint32 slot )
         {
             SW_ASSERT( slot < kTextureCount );
             return _arrDword[static_cast<uint32>( RootDword::SourceAlbedo ) + slot];

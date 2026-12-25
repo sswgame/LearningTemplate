@@ -62,7 +62,7 @@ namespace sw::editor
         return nullptr;
     }
 
-    bool EditorThemeConfig::buildFromSaved( const vector<EditorThemeConfig>& listTheme, const EditorAppearanceConfig& saved, EditorThemeConfig& outTheme )
+    bool EditorThemeConfig::tryMakeFromSaved( const vector<EditorThemeConfig>& listTheme, const EditorAppearanceConfig& saved, EditorThemeConfig& outTheme )
     {
         const EditorThemeConfig* pTheme = findByName( listTheme, saved._themeName );
         if ( pTheme == nullptr )

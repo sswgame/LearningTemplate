@@ -252,13 +252,13 @@ namespace sw
         vector<RenderGraphAccess>* _pListExitAccess{ nullptr }; ///< 선언(`_pListAccess`)마다 이 패스가 남긴 끝 접근. 이 패스를 기록하는 스레드만 쓴다
     };
 
-    using RenderGraphPassExecuteFn = Delegate<void( const RenderGraphPassContext& )>;
+    using RenderGraphPassExecuteFunction = Delegate<void( const RenderGraphPassContext& )>;
 
     /**
      * @struct RenderGraphLevelContext
      * @brief 한 레벨을 기록하기 직전에(직렬 경로에서는 패스마다) 단일 스레드에서 한 번 넘기는 컨텍스트입니다.
      * @details 이 레벨을 위해 실제로 필요한 전이만 들어 있다. 받는 쪽은 이름으로 텍스처를 찾아
-     *          `prepareTextureForShaderRead` 와 `prepareTextureForRenderTarget` 을 미리 부른다.
+     *          `transitionTextureToShaderRead` 와 `transitionTextureToRenderTarget` 을 미리 부른다.
      *          그러면 패스 콜백이 이미 맞는 상태를 보므로 기록 중에 리소스 상태를 바꾸지 않는다.
      */
     struct RenderGraphLevelContext
@@ -269,7 +269,7 @@ namespace sw
         IRHICommandList* _pCommandList{ nullptr };
     };
 
-    using RenderGraphLevelPrologueFn = Delegate<void( const RenderGraphLevelContext& )>;
+    using RenderGraphLevelPrologueFunction = Delegate<void( const RenderGraphLevelContext& )>;
 
     /** @brief `executeOnQueues` 가 큐 사이의 경계를 지나는 자리입니다(`RenderGraph::setQueueBoundary`). */
     enum class RenderGraphQueueBoundary : uint8
@@ -279,7 +279,7 @@ namespace sw
         ComputeBegin,   ///< 비동기 컴퓨트 리스트의 처음
         ComputeEnd      ///< 비동기 컴퓨트 리스트의 끝
     };
-    using RenderGraphQueueBoundaryFn = Delegate<void( IRHICommandList&, RenderGraphQueueBoundary )>;
+    using RenderGraphQueueBoundaryFunction = Delegate<void( IRHICommandList&, RenderGraphQueueBoundary )>;
 
     /** @brief `executeOnQueues` 가 아무 패스도 기다리지 않은 비동기 묶음을 조인하는 자리입니다. */
     enum class RenderGraphFinalJoin : uint8
@@ -371,7 +371,7 @@ namespace sw
         vector<hashed_string>             _listOutput;                      ///< 출력으로 만드는 자원 해시 목록(쓰기 접근)
         vector<RenderGraphResourceAccess> _listAccess;                      ///< 선언한 접근 전부 — 전이는 이것에서 추론한다
         vector<RenderGraphAccess>         _listExitAccess;                  ///< 이번 기록이 남긴 끝 접근(`_listAccess` 와 같은 번호). 패스 안 전이(`RenderGraphPassContext::transition`)가 고친다
-        RenderGraphPassExecuteFn          _execute;                         ///< 컴파일된 순서대로 부르는 패스 콜백(선택)
+        RenderGraphPassExecuteFunction    _execute;                         ///< 컴파일된 순서대로 부르는 패스 콜백(선택)
         RHIQueueKind                      _queue{ RHIQueueKind::Graphics }; ///< 선언한 큐입니다. 비동기 컴퓨트를 지원하지 않는 그래프에서는 그래픽스로 계획한다(`setAsyncComputeSupported`)
         uint32                            _payload{ 0 };                    ///< 받는 쪽의 패스 번호 — 패스 문맥(`RenderGraphPassContext::_payload`)으로 그대로 넘긴다
         uint8                             _bOverlapsAsync{ 0 };             ///< 앞 그래프의 남은 비동기 결과를 선언 밖으로 읽지 않는다(`allowAsyncOverlap`)
@@ -446,14 +446,14 @@ namespace sw
          * @param execute 위상 정렬 순서로 실행할 때 부를 콜백입니다. 바인딩되지 않았으면 건너뜁니다.
          */
         bool addPass( hashed_string passName, vector<hashed_string> listInput = {}, vector<hashed_string> listOutput = {},
-                      RenderGraphPassExecuteFn execute = {}, RHIQueueKind queue = RHIQueueKind::Graphics );
+                      RenderGraphPassExecuteFunction execute = {}, RHIQueueKind queue = RHIQueueKind::Graphics );
         /**
          * @brief 접근 핸들로 패스를 선언합니다(`{ RenderGraphTextureSRV{ a }, RenderGraphBufferUAV{ b } }`). 쓰기 접근은 출력, 나머지는 입력이다.
          * @details 그래프가 접근에서 전이를 정한다 — 버퍼 · UAV · 간접 인자도 레벨 앞에서 한 묶음으로 나간다(패스 몸통이 손으로 내지 않는다).
          *          비동기 컴퓨트 패스가 첨부 접근(렌더 타깃 · 깊이)을 선언하면 거절한다(그 큐가 받지 않는 상태). 같은 자원을 두 번 적어도 거절한다.
          * @param payload 받는 쪽의 패스 번호입니다. 실행 때 `RenderGraphPassContext::_payload` 로 그대로 온다 — 받는 쪽이 이름 해시로 서술을 다시 찾지 않는다.
          */
-        bool addPass( hashed_string passName, vector<RenderGraphResourceAccess> listAccess, RenderGraphPassExecuteFn execute = {},
+        bool addPass( hashed_string passName, vector<RenderGraphResourceAccess> listAccess, RenderGraphPassExecuteFunction execute = {},
                       RHIQueueKind queue = RHIQueueKind::Graphics, uint32 payload = 0 );
         /**
          * @brief 그래프 밖에서 사는 자원(GPUScene 컬링 인자 · HZB · 라이트 그리드 · 입자)을 처음 접근 @p initialAccess 로 들입니다 — 언리얼 `RegisterExternalBuffer` 자리.
@@ -490,7 +490,7 @@ namespace sw
         /** @brief 고른 실행 계획(`selectPlan`)의 비동기 묶음 수입니다. */
         uint32 getAsyncBatchCount() const { return _listPlan.empty() ? 0 : _listPlan[_activePlanIndex]._asyncBatchCount; }
         /** @brief `executeOnQueues` · `joinPendingAsync` 가 큐 경계마다 부를 함수입니다(GPU 시계가 제출 조각 사이의 유휴를 빼는 데 쓴다). */
-        void setQueueBoundary( const RenderGraphQueueBoundaryFn& boundary ) { _queueBoundary = boundary; }
+        void setQueueBoundary( const RenderGraphQueueBoundaryFunction& boundary ) { _queueBoundary = boundary; }
 
         /** @brief 조인하지 않고 남겨 둔 비동기 묶음이 있는지입니다(`RenderGraphFinalJoin::Deferred`). */
         bool hasPendingAsync() const;
@@ -530,15 +530,15 @@ namespace sw
          * @brief 레벨을 기록하기 직전(직렬 경로에서는 패스마다)에 부를 콜백을 등록합니다. 배리어를 발행하는 용도입니다.
          * @details 등록하지 않으면 배리어를 내지 않고 상태만 추적한다. 직렬 경로도 같은 콜백으로 배리어를 받는다.
          */
-        void setLevelPrologue( const RenderGraphLevelPrologueFn& prologue ) { _levelPrologue = prologue; }
+        void setLevelPrologue( const RenderGraphLevelPrologueFunction& prologue ) { _levelPrologue = prologue; }
         /** @brief 패스마다 그 본문 앞에 부르는 함수입니다(`setPassBarrier`). */
-        using PassBarrierFn = void ( * )( IRHICommandList& cmd );
+        using PassBarrierFunction = void ( * )( IRHICommandList& cmd );
         /**
          * @brief 패스마다 그 본문 앞에 @p pfn 을 부릅니다. nullptr 이면 부르지 않는다(배포는 늘 nullptr).
          * @details 장벽 누락 찾기(`-gv_serializePasses`, 언리얼 `r.RDG.ImmediateMode` 자리)가 전역 장벽을 건다 — 거는 함수는 개발 구성에만 있다(`SW_DEV_ONLY_FUNCTION`,
          *          `IRHICommandList::fullBarrier`). 켜서 그림이 바뀌면 그래프가 추론한 장벽(`appendPassBarriers`)이 빠진 곳이 있다. 비동기 컴퓨트 큐는 묶지 않는다(`-gv_asyncCompute=0`).
          */
-        void setPassBarrier( PassBarrierFn pfn ) { _pfnPassBarrier = pfn; }
+        void setPassBarrier( PassBarrierFunction pfn ) { _pfnPassBarrier = pfn; }
 
         /**
          * @brief 렌더 패스 사이의 의존성을 검사하고 위상 정렬합니다.
@@ -734,8 +734,8 @@ namespace sw
         vector<uint8> _listScratchRegisteredState;
 
         /// @brief 레벨(직렬이면 패스)을 기록하기 직전에 부르는 콜백입니다. setLevelPrologue 를 참고하세요.
-        RenderGraphLevelPrologueFn _levelPrologue;
-        PassBarrierFn              _pfnPassBarrier{ nullptr }; ///< 패스마다 본문 앞에 부른다(`setPassBarrier`)
+        RenderGraphLevelPrologueFunction _levelPrologue;
+        PassBarrierFunction              _pfnPassBarrier{ nullptr }; ///< 패스마다 본문 앞에 부른다(`setPassBarrier`)
         /// @brief 이번 레벨(직렬이면 이번 패스)의 배리어입니다. 프레임마다 다시 써서 할당을 반복하지 않습니다.
         vector<RenderGraphBarrier> _listLevelBarrier;
         /// @brief 배리어를 추리는 동안 쓰는 스크래치입니다. 자원 이름에서 `_listLevelBarrier` 인덱스를 찾는 맵이며, 레벨 안의 중복을 제거합니다.
@@ -750,7 +750,7 @@ namespace sw
         /// @brief `importResource` 가 들인 자원과 처음 접근입니다(등록 순서).
         vector<RenderGraphResourceAccess> _listImportedResource;
         unique_ptr<QueueState>            _pQueueState;
-        RenderGraphQueueBoundaryFn        _queueBoundary;
+        RenderGraphQueueBoundaryFunction  _queueBoundary;
         RenderGraph*                      _pAsyncProducer{ nullptr };       ///< 이 그래프의 패스가 결과를 읽을 수 있는 앞 그래프(`setAsyncProducer`)
         bool                              _bAsyncComputeSupported{ false }; ///< NOLINT(sw-bool-flag): 그래프 하나에 하나뿐인 설정이다
     };

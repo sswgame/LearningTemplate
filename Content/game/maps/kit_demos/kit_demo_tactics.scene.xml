@@ -2,8 +2,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="Camera">
+	<gameObjects>
+		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="2.5,7,-3"
@@ -20,8 +20,8 @@
 					                 _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Director">
+		</node>
+		<node id="2" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
 					<!-- 공유 땅 16 x 16 칸(칸 1 m) — 전장은 땅 칸 0,0 에 얹혀 차지한다(`SRPGGameModeComponent::claimFieldLand`, 작전마다 앞 전장을 놓고 다시 차지한다). 이 씬의 작전 전장(Battle · Boss)은 6 x 3 이다 -->
@@ -113,8 +113,8 @@
 					                     _threatColor="0.6,0.15,0.1,1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Sun">
+		</node>
+		<node id="3" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
@@ -133,6 +133,6 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

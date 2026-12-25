@@ -119,13 +119,13 @@ namespace sw
 
     bool AutomationImage::tryParseRegion( string_view text, AutomationImageRegion& outRegion )
     {
-        const vector<string_view> parts = StringUtil::split( text, ",", StringUtil::kSplitDropEmpty );
-        if ( parts.size() != 4 )
+        const vector<string_view> listPart = StringUtil::split( text, ",", StringUtil::kSplitDropEmpty );
+        if ( listPart.size() != 4 )
             return false;
         float32 arrValue[4]{};
         for ( size_t index = 0; index < 4; ++index )
         {
-            const bool bInvalidRectComponent = StringUtil::parseFloat( StringUtil::trim( parts[index] ), arrValue[index] ) == false || arrValue[index] < 0.0f || arrValue[index] > 1.0f;
+            const bool bInvalidRectComponent = StringUtil::parseFloat( StringUtil::trim( listPart[index] ), arrValue[index] ) == false || arrValue[index] < 0.0f || arrValue[index] > 1.0f;
             if ( bInvalidRectComponent )
                 return false;
         }

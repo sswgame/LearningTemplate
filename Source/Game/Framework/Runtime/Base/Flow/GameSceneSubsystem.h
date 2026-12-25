@@ -19,7 +19,7 @@ namespace sw
     struct GameSettings;
 
     class ILoadingScreen;
-    class SaveLock;
+    class SaveBlockList;
     class Scene;
     struct SceneHandle;
     class ScreenTransitionSubsystem;
@@ -46,9 +46,9 @@ namespace sw
 
         /**
          * @brief @p settings 는 게임 인스턴스의 gamesettings 이고 이 서브시스템보다 오래 산다. 화면 전환 · 로딩 화면은 같은 게임 범위의 형제다(먼저 선다). 로딩 화면은 없을 수 있다(전용 서버 — `IGameInstanceClientHook` 이 없다).
-         * @param saveLock 게임 인스턴스의 세이브 막기 문(빌림 — 이 범위보다 먼저 서고 늦게 진다). 맡긴 씬 로드마다 막기를 든다.
+         * @param saveBlockList 게임 인스턴스의 세이브 막기 문(빌림 — 이 범위보다 먼저 서고 늦게 진다). 맡긴 씬 로드마다 막기를 든다.
          */
-        GameSceneSubsystem( const GameSettings& settings, ScreenTransitionSubsystem& screenTransition, ILoadingScreen* pLoadingScreen, SaveLock& saveLock );
+        GameSceneSubsystem( const GameSettings& settings, ScreenTransitionSubsystem& screenTransition, ILoadingScreen* pLoadingScreen, SaveBlockList& saveBlockList );
         ~GameSceneSubsystem() override;
 
         GameSceneSubsystem( const GameSceneSubsystem& )            = delete;
@@ -96,7 +96,7 @@ namespace sw
          * @details 세이브 불러오기(찍은 씬으로 옮긴 뒤 적용)와 깨진 복원 뒤 씬 다시 열기가 쓴다. 이벤트 버스가 없는 범위(도구 · 테스트)에서도 끝을 잃지 않게 이벤트 구독이 아니라
          *          그 로드에 묶인 함수로 받는다(유니티 `LoadSceneAsync(...).completed`, 언리얼은 `OpenLevel` 뒤 `PostLoadMapWithWorld` 구독).
          */
-        [[nodiscard]] bool requestSceneThen( const string& scenePath, const SceneLoadedFunction& onLoaded, uint32 sessionTravel );
+        [[nodiscard]] bool requestSceneLoad( const string& scenePath, const SceneLoadedFunction& onLoaded, uint32 sessionTravel );
 
         /**
          * @brief 플레이어가 고른 이동(타이틀로 · 시작 · 세이브 불러오기)을 하나 시작하고 그 번호를 돌려줍니다 — 앞의 것은 물립니다(마지막에 고른 것이 이긴다).
@@ -139,7 +139,7 @@ namespace sw
             TaskFuture<SceneHandle> _future;
             Subscription            _saveBlock;       ///< 로드가 끝날 때까지 세이브를 막는다 — 반쯤 선 씬 · 옛 씬을 새 씬 이름으로 쓰지 않게 한다(목록에서 빠지면 풀린다)
             uint32                  _sessionTravel{}; ///< 이 로드가 닫을 플레이어의 이동(`kGameplayTravel` 이면 없음)
-            SceneLoadedFunction     _onLoaded;        ///< 끝을 받을 함수(`requestSceneThen`) — 묶이지 않았으면 이벤트만 낸다
+            SceneLoadedFunction     _onLoaded;        ///< 끝을 받을 함수(`requestSceneLoad`) — 묶이지 않았으면 이벤트만 낸다
         };
 
         /**
@@ -160,7 +160,7 @@ namespace sw
         const GameSettings&        _settings;                       ///< 게임 인스턴스의 gamesettings(빌림 — 인스턴스가 이 범위보다 오래 든다)
         ScreenTransitionSubsystem& _screenTransition;               ///< 같은 게임 범위의 화면 전환(빌림)
         ILoadingScreen*            _pLoadingScreen;                 ///< 같은 게임 범위의 로딩 화면(빌림, 없으면 nullptr — 전용 서버)
-        SaveLock&                  _saveLock;                       ///< 게임 인스턴스의 세이브 막기 문(빌림)
+        SaveBlockList&             _saveBlockList;                  ///< 게임 인스턴스의 세이브 막기 문(빌림)
         vector<PendingSceneLoad>   _listPendingSceneLoad;           ///< 맡겼지만 아직 끝을 알리지 않은 씬 로드
         Subscription               _titleSaveBlock;                 ///< 활성 씬이 타이틀인 동안 세이브를 막는다(`updateTitleSaveBlock`)
         Subscription               _sceneLoadRequestedSubscription; ///< 씬 로드 받아들임 알림의 구독(초기화가 걸고 종료가 푼다)

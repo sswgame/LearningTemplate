@@ -148,7 +148,7 @@ namespace sw
         if ( _mode == SquadMode::GuildBoss )
         {
             // 상용 서비스처럼 벽시계의 하루 경계(`_resetHour`)에서 입장 횟수가 다시 찬다
-            _guild.advanceDay( _guildRules, LiveProgress::computeDay( WallClock::nowUnixMilliseconds().toSeconds(), _guildRules._resetHour ) );
+            _guild.advanceDay( _guildRules, PeriodicProgress::computeDay( WallClock::nowUnixMilliseconds().toSeconds(), _guildRules._resetHour ) );
             if ( _guild.trySpend( _guildRules, SquadBattleDemoComponentInternal::getGuildAllowanceID(), 1 ) == false )
                 return;
         }

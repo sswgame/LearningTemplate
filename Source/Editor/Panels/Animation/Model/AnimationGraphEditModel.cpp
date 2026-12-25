@@ -53,7 +53,7 @@ namespace sw::editor
         recorder.notifyEdited( "Add Animation Graph Node" );
     }
 
-    void AnimationGraphEditModel::addLink( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const AnimationGraphLink& link )
+    void AnimationGraphEditModel::addLink( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const AnimationStateTransition& link )
     {
         inoutGraph._listLink.push_back( link );
         recorder.notifyEdited( "Link Animation Graph Nodes" );
@@ -222,13 +222,13 @@ namespace sw::editor
         return count;
     }
 
-    void AnimationGraphEditModel::collectParameterUseCounts( const AnimationGraphAsset& graph, unordered_map<hashed_string, uint32>& outCounts )
+    void AnimationGraphEditModel::collectParameterUseCounts( const AnimationGraphAsset& graph, unordered_map<hashed_string, uint32>& outMapCount )
     {
-        outCounts.clear();
-        graph.forEachParameterUse( [&outCounts]( const hashed_string& use, AnimationParameterKind, AnimationParameterKind, const utf8*, string_view, uint32 )
+        outMapCount.clear();
+        graph.forEachParameterUse( [&outMapCount]( const hashed_string& use, AnimationParameterKind, AnimationParameterKind, const utf8*, string_view, uint32 )
         {
             if ( use.empty() == false )
-                ++outCounts[use];
+                ++outMapCount[use];
         } );
     }
 

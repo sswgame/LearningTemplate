@@ -53,5 +53,5 @@ namespace sw
     };
 
     /** @brief 비동기 내비메시 경로 요청 하나를 쥔 이동 전용 표입니다(`SceneNavigationSubsystem::requestPath`). 놓으면 요청이 버려진다. */
-    using NavPathTicket = PathRequestQueue<NavPathSolver>::Ticket;
+    using NavPathHandle = PathRequestQueue<NavPathSolver>::Handle;
 } // namespace sw

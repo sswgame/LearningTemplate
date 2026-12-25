@@ -41,7 +41,7 @@ namespace sw
             return static_cast<uint8>( kCenter + ControlIntent::toStep( move._x, deadZone ) + kRowLength * ControlIntent::toStep( move._y, deadZone ) );
         }
         /** @brief 지금 자세의 몸 높이입니다(대전의 허트 높이와 같은 데이터). */
-        static float32 findBodyHeight( const FighterInstance& fighter, const FightingRules& rules )
+        static float32 computeBodyHeight( const FighterInstance& fighter, const FightingRules& rules )
         {
             const bool bDown = fighter._state == FighterState::Down || fighter._state == FighterState::Knockout;
             if ( bDown )
@@ -144,7 +144,7 @@ namespace sw
         const FighterInstance& fighter = director.requireMatch().getFighter( player );
         if ( fighter._pDef == nullptr )
             return;
-        const float32 height = findBodyHeight( fighter, director.requireMatch().getSettings() );
+        const float32 height = computeBodyHeight( fighter, director.requireMatch().getSettings() );
         const float32 width  = fighter._pDef->_hurtRadius * 2.0f;
         placeRoot( manager, body, director.getFighterPosition( player ) + float3( 0.0f, height * 0.5f, 0.0f ), float3( width, height, width ) );
     }

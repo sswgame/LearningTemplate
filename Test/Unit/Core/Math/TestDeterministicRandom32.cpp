@@ -9,7 +9,7 @@ SW_TEST_FILE_BEGIN( TestDeterministicRandom32 )
 
 // DeterministicRandom32Test — 결정적 난수의 도우미: 가중치 고르기(가중치 형식이 정수 · 실수 계산을 고름, 0 · 음수 가중치는 고르지 않음, 합 0 은 비어 있음, 비율,
 // 난수를 한 번만 씀, "없음" 몫, 값으로 찾기의 경계), Fisher-Yates 섞기(결정성 · 순열 · 난수 n - 1 번). 수열 · 범위 · 씨앗 0 거절은 `TestMath.cpp`,
-// 좌표 해시 · 값 노이즈는 `TestValueNoise.cpp`. nogpu.
+// 좌표 해시 · 값 노이즈는 `TestNoise.cpp`. nogpu.
 
 namespace
 {

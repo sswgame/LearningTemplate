@@ -68,7 +68,7 @@ namespace sw
         /** @brief 인덱스 요소의 const 포인터. */
         virtual const void* getElementConst( const void* pContainer, size_t index ) const = 0;
         /** @brief 기본값 원소를 추가합니다. */
-        virtual void addElementDefault( void* pContainer ) const = 0;
+        virtual void addDefaultElement( void* pContainer ) const = 0;
         virtual void reserve( void*, size_t ) const {}
 
         /**
@@ -106,7 +106,7 @@ namespace sw
         /**
          * @brief 읽은 순서로 @p elementIndex 번째 원소 하나를 컨테이너에 넣습니다. 읽기는 @p fill 이, 넣는 방법은 컨테이너가 정합니다.
          *
-         * @details 기본 구현은 슬롯을 먼저 만들고(`addElementDefault`) 그 슬롯에 제자리로 쓴다(연속 컨테이너와 노드 컨테이너).
+         * @details 기본 구현은 슬롯을 먼저 만들고(`addDefaultElement`) 그 슬롯에 제자리로 쓴다(연속 컨테이너와 노드 컨테이너).
          *          연관 컨테이너(`set`)는 원소가 곧 정렬 키라 트리에 들어간 원소를 고치면 정렬 불변식이 깨지므로 **다 읽은 뒤
          *          insert** 하도록 재정의하고, 고정 배열은 자라지 않으므로 @p elementIndex 번째 슬롯을 채우도록 재정의한다.
          *          새 컨테이너 래퍼를 추가할 때는 "내 컨테이너에 원소를 어떻게 넣는가"만 답하면 된다.
@@ -114,7 +114,7 @@ namespace sw
          */
         virtual bool appendElement( void* pContainer, size_t /*elementIndex*/, const ElementFillDelegate& fill ) const
         {
-            addElementDefault( pContainer );
+            addDefaultElement( pContainer );
 
             const size_t elementCount = getSize( pContainer );
             if ( elementCount == 0 )
@@ -247,7 +247,7 @@ namespace sw
         /** @brief 비웁니다. */
         void clear( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->clear(); }
         /** @brief 기본 원소를 뒤에 추가합니다. */
-        void addElementDefault( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->emplace_back( typename TContainer::value_type{} ); }
+        void addDefaultElement( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->emplace_back( typename TContainer::value_type{} ); }
 
         /** @brief @p index 번째 원소를 지웁니다. */
         bool eraseAt( void* pContainer, size_t index ) const override
@@ -287,7 +287,7 @@ namespace sw
         const void* getElementConst( const void* pContainer, size_t index ) const override { return &( ( *static_cast<const TContainer*>( pContainer ) )[static_cast<uint32>( index )] ); }
         void        clear( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->clear(); }
         /** @brief 기본 원소를 새것 쪽에 넣습니다. 가득 찬 링이면 가장 오래된 값을 덮습니다(인스펙터의 추가 버튼). 용량 0 인 링은 아무 일도 하지 않습니다. */
-        void addElementDefault( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->push( typename TContainer::value_type{} ); }
+        void addDefaultElement( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->push( typename TContainer::value_type{} ); }
 
         /** @brief 읽은 원소를 새것 쪽에 붙입니다. 링이 가득 차 있으면(용량 0 포함) 원소가 용량보다 많은 입력이라 거절합니다. */
         bool appendElement( void* pContainer, size_t, const ElementFillDelegate& fill ) const override
@@ -331,7 +331,7 @@ namespace sw
         /** @brief 비웁니다. */
         void clear( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->clear(); }
         /** @brief 기본 원소를 뒤에 추가합니다. */
-        void addElementDefault( void* pContainer ) const override
+        void addDefaultElement( void* pContainer ) const override
         {
             using ElementType = typename TContainer::value_type;
             static_cast<TContainer*>( pContainer )->insert( ElementType{} );
@@ -452,7 +452,7 @@ namespace sw
         }
 
         /** @brief 고정 배열은 자랄 수 없으므로 아무 일도 하지 않습니다. */
-        void addElementDefault( void* ) const override {}
+        void addDefaultElement( void* ) const override {}
 
         /**
          * @brief @p elementIndex 번째 슬롯을 채웁니다. 슬롯이 없으면(파일의 원소가 배열보다 많음) 채우지 않고 false 를 반환합니다.
@@ -486,7 +486,7 @@ namespace sw
         void        clear( void* pContainer ) const override { static_cast<TOptional*>( pContainer )->reset(); }
 
         /** @brief 비었을 때만 기본값을 만듭니다. 이미 값이 있으면 그대로입니다(둘째 원소는 없다). */
-        void addElementDefault( void* pContainer ) const override
+        void addDefaultElement( void* pContainer ) const override
         {
             TOptional& value = *static_cast<TOptional*>( pContainer );
             if ( value.has_value() == false )

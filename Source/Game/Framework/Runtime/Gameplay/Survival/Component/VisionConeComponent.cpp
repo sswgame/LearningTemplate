@@ -10,7 +10,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/ThreatComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/InfectedComponent.h"
 
 namespace sw
 {
@@ -24,7 +24,7 @@ namespace sw
             static constexpr const utf8* kFrameSystemKey = "VisionConeSystem";
         };
 
-        struct VisionConeInternal
+        struct VisionConeComponentInternal
         {
             /** @brief 렌더에서만 뺍니다(`SetActorHiddenInGame`). 외형 · 절단이 정한 메시 가시성은 건드리지 않고, 붙은 부품 오브젝트도 함께 뺍니다. */
             static void setHidden( GameObject& object, bool bHidden )
@@ -56,7 +56,7 @@ namespace sw
         const float32 distance = float3{ target._x - eye._x, 0.0f, target._z - eye._z }.getLength();
         if ( distance <= nearRadius )
             return true;
-        return distance <= range && ThreatComponent::isFacing( eye, forward, target, Radians::fromDegrees( halfAngleDegrees ) );
+        return distance <= range && InfectedComponent::isFacing( eye, forward, target, Radians::fromDegrees( halfAngleDegrees ) );
     }
 
     void VisionConeComponent::onRegister( GameObjectManager& manager )
@@ -79,7 +79,7 @@ namespace sw
         const float3 eye     = pEye->getWorldPosition();
         const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pEye->getWorldMatrix() );
         int32        hidden  = 0;
-        manager.forEachActiveRegistered<ThreatComponent>( _listScratch, [this, &eye, &forward, &hidden]( ThreatComponent& threat )
+        manager.forEachActiveRegistered<InfectedComponent>( _listScratch, [this, &eye, &forward, &hidden]( InfectedComponent& threat )
         {
             const SceneComponent* const pRoot = threat.getOwner().getPrimarySceneComponent();
             if ( pRoot == nullptr )
@@ -87,7 +87,7 @@ namespace sw
             const bool bHidden = threat.isDead() == false && isVisible( eye, forward, pRoot->getWorldPosition(), _range, _halfAngle, _nearRadius ) == false;
             if ( bHidden )
                 ++hidden;
-            VisionConeInternal::setHidden( threat.getOwner(), bHidden );
+            VisionConeComponentInternal::setHidden( threat.getOwner(), bHidden );
         } );
         _hiddenCount = hidden;
     }

@@ -129,7 +129,7 @@ namespace sw
                     commands.bindComputeConstantBuffer( RHIBufferSRVIndex{ value }, slot );
                     break;
                 case ComputeShaderParameterKind::Buffer:
-                    commands.bindComputeShaderResource( RHIBufferSRVIndex{ value }, slot );
+                    commands.bindComputeStructuredBuffer( RHIBufferSRVIndex{ value }, slot );
                     break;
                 case ComputeShaderParameterKind::UAV:
                     commands.bindComputeUAV( RHIUnorderedAccessIndex{ value }, slot );

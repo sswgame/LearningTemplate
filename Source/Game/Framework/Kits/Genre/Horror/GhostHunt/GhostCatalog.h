@@ -188,8 +188,8 @@ namespace sw
             { ".ghosts.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `GhostCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.ghosts.xml` 은 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         GhostCatalog();
 
@@ -203,8 +203,8 @@ namespace sw
         const LockDef*                   findDoor( const hashed_string& id ) const { return _doorCatalog.find( id ); }
         const GhostFurnitureDef*         findFurniture( const hashed_string& id ) const { return _furnitureCatalog.find( id ); }
         const vector<GhostFurnitureDef>& getFurniture() const { return _furnitureCatalog.getAll(); }
-        const vector<HidingGhostDef>&    getBoos() const { return _booCatalog.getAll(); }
-        [[nodiscard]] optional<int32>    findBooIndex( const hashed_string& id ) const { return _booCatalog.findIndex( id ); }
+        const vector<HidingGhostDef>&    getHidingGhosts() const { return _booCatalog.getAll(); }
+        [[nodiscard]] optional<int32>    findHidingGhostIndex( const hashed_string& id ) const { return _booCatalog.findIndex( id ); }
 
     private:
         static constexpr const utf8* kXMLRootName = "GhostHunt"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)

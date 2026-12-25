@@ -15,7 +15,7 @@ namespace sw
 {
     HUDControllerComponent::HUDControllerComponent( GameObject& owner )
         : Component{ owner }
-        , _pUISystem{ nullptr }
+        , _pUISubsystem{ nullptr }
         , _screen{}
         , _pViewModel{ nullptr }
         , _viewModelWatch{}
@@ -44,10 +44,10 @@ namespace sw
 
     void HUDControllerComponent::linkUISystem( UISubsystem* pUISystem )
     {
-        if ( _pUISystem == pUISystem )
+        if ( _pUISubsystem == pUISystem )
             return;
         closeScreen();
-        _pUISystem = pUISystem;
+        _pUISubsystem = pUISystem;
         openScreen();
     }
 
@@ -83,10 +83,10 @@ namespace sw
 
     void HUDControllerComponent::openScreen()
     {
-        const bool bCannotOpenScreen = _pUISystem == nullptr || _documentPath.empty() || getScreen() != nullptr;
+        const bool bCannotOpenScreen = _pUISubsystem == nullptr || _documentPath.empty() || getScreen() != nullptr;
         if ( bCannotOpenScreen )
             return;
-        _screen           = UIOwnedScreen( *_pUISystem, _pUISystem->openScreen( _documentPath ) );
+        _screen           = UIOwnedScreen( *_pUISubsystem, _pUISubsystem->openScreen( _documentPath ) );
         UIScreen* pScreen = getScreen();
         if ( pScreen != nullptr )
             pScreen->setViewModel( _pViewModel );
@@ -97,7 +97,7 @@ namespace sw
     void HUDControllerComponent::closeScreen()
     {
         // 닫기는 지연이라(닫기 애니메이션 · 다음 update) 그동안 뷰모델이 먼저 지워질 수 있다 — 지금 뗀다.
-        UIScreen* pScreen = _pUISystem != nullptr ? _pUISystem->findScreen( _screen.getHandle() ) : nullptr; // 사람이 먼저 닫아 닫히는 중이어도 뗀다
+        UIScreen* pScreen = _pUISubsystem != nullptr ? _pUISubsystem->findScreen( _screen.getHandle() ) : nullptr; // 사람이 먼저 닫아 닫히는 중이어도 뗀다
         if ( pScreen != nullptr )
             pScreen->setViewModel( nullptr );
         _screen.reset();
@@ -118,7 +118,7 @@ namespace sw
         _viewModelSubscription.reset();
         _pViewModel = pViewModel;
         if ( _pViewModel != nullptr )
-            _viewModelSubscription = _pViewModel->registerObserver( _viewModelWatch );
+            _viewModelSubscription = _pViewModel->subscribeListener( _viewModelWatch );
         applyViewModelToScreen();
         return true;
     }

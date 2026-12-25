@@ -55,7 +55,7 @@ namespace sw
     /**
      * @class InteractableComponent
      * @brief 종류(`_interactionID`)는 상호작용 테이블(`_catalogPath`)에서 찾습니다. 코드로 정의를 넣으면(`setDefinition`) 그 정의가 우선합니다.
-     * @details 맞춤 지점(`computeAlignmentPoint`)은 하는 쪽이 설 위치와 방향이다. 정의의 마커 이름(`_alignmentMarker`)을 이 오브젝트의 소켓과 마커 테이블
+     * @details 맞춤 지점(`tryComputeAlignmentPoint`)은 하는 쪽이 설 위치와 방향이다. 정의의 마커 이름(`_alignmentMarker`)을 이 오브젝트의 소켓과 마커 테이블
      *          (`SocketSetComponent` 의 `*.sockets.xml`, 마커의 +Z 가 하는 쪽이 볼 방향)에서 찾고, 없으면 오브젝트의 원점과 앞 방향을 쓴다. 하는 쪽이 시작할 때
      *          그 위치를 마커 이름의 워프 목표로 넣으면(`MotionWarpingComponent`), 애니메이션이 모션 워핑으로 손을 문고리에 맞춘다.
      *          강조 요청은 고른 하는 쪽(`InteractorComponent`)이 켜고 끄는 원자 플래그이므로 렌더러와 UI 가 아무 때나 읽을 수 있다(`getHighlightRequest`).
@@ -101,7 +101,7 @@ namespace sw
          * @brief 하는 쪽이 설 월드 위치와 방향입니다. 방향은 요이며 라디안이고, `atan2( 앞.x, 앞.z )` 로 구합니다.
          * @return 정의의 마커를 소켓 테이블에서 찾았으면 true 입니다. 못 찾았으면 false 이고, 오브젝트의 원점과 앞 방향을 씁니다.
          */
-        bool computeAlignmentPoint( float3& outPosition, float32& outYaw ) const;
+        bool tryComputeAlignmentPoint( float3& outPosition, float32& outYaw ) const;
 
         void setInteractionID( const hashed_string& id );
         /** @brief 상호작용 테이블 경로를 바꾸고 정의를 다시 찾습니다. 필수 필드입니다. 비어 있으면 정의를 찾지 않고 오류로 알립니다. */
@@ -131,7 +131,7 @@ namespace sw
          *          (`GameObjectEvents::listen` 과 같은 규칙). 시작(`onBeginPlay`)에서 부른다. 상호작용이 없으면 빈 구독이다.
          */
         template <auto Method, typename TComponent>
-        [[nodiscard]] static Subscription listenCompleted( TComponent& listener )
+        [[nodiscard]] static Subscription registerCompleted( TComponent& listener )
         {
             static_assert( std::is_base_of_v<Component, TComponent>, "the listener must be a component" );
             InteractableComponent* const pInteractable = findOnOwner( listener );
@@ -200,7 +200,7 @@ namespace sw
         InstanceHighlight _appliedHighlight; ///< 메시에 마지막으로 옮긴 강조(강조가 있는 동안은 나중에 붙은 메시에도 다시 옮긴다)
         PROPERTY( Transient )
         optional<uint64>                             _completedUpdateCount{}; ///< 마지막으로 끝낸 프레임(`GameObjectManager::getUpdateCount`). 같은 프레임의 두 번째 완료를 거절한다
-        MulticastDelegate<void( const GameObject& )> _completed;              ///< 끝남 알림(`listenCompleted`)
+        MulticastDelegate<void( const GameObject& )> _completed;              ///< 끝남 알림(`registerCompleted`)
         PROPERTY( Transient )
         atomic<uint32> _completedCount; ///< 끝난 횟수. 같은 오브젝트의 기믹 트리거가 읽어 간다
         PROPERTY( Transient )

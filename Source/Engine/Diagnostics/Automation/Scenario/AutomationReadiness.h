@@ -1,6 +1,6 @@
 /**
  * @file AutomationReadiness.h
- * @brief 시나리오를 붙잡는 조건(시작 · 시계 · 캡처 · 끝 · 렌더 정착)이 내는 세 값(`AutomationReadiness`)과 진척 없음을 세는 시계(`AutomationStallClock` · 벽시계판 `AutomationWallStallClock`)입니다.
+ * @brief 시나리오를 붙잡는 조건(시작 · 시계 · 캡처 · 끝 · 렌더 정착)이 내는 세 값(`AutomationReadiness`)과 진척 없음을 세는 시계(`AutomationStallDetector` · 벽시계판 `AutomationStallWatchdog`)입니다.
  * @details `bool()` 조건이면 "이 구성에는 그 일이 없다"(TAA 패스가 없는 Forward 뷰)와 "아직" 이 같은 값이라 대기가 시한까지 기다린 뒤에야 진다.
  *          세 값이면 해당 없음은 막지 않고, 진행 중은 진척 수를 함께 내 그 수가 정지 시한 동안 그대로면 바로 진다(`WaitStalled`).
  *          상용 엔진 비교: 언리얼 Gauntlet 의 하트비트(활동이 없으면 진다), 에디터 `<EditorWaitStable/>` 의 "할 일이 없는데 움직인다" 판정과 같은 자리다.
@@ -79,10 +79,10 @@ namespace sw
     };
 
     /**
-     * @class AutomationStallClock
+     * @class AutomationStallDetector
      * @brief 진행 중인 조건의 진척 수가 그대로인 이어진 횟수를 셉니다(정지 시한 `Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallFrames` 와 견준다). 기다리는 조건이 바뀌거나 진척이 바뀌면 0 부터다.
      */
-    class AutomationStallClock
+    class AutomationStallDetector
     {
     public:
         /**
@@ -114,11 +114,11 @@ namespace sw
     };
 
     /**
-     * @class AutomationWallStallClock
-     * @brief `AutomationStallClock` 의 벽시계판입니다 — 벽시계 감시 값(`SW_AUTOMATION_WALL_WATCH`)의 활동 수가 그대로인 초를 셉니다(정지 시한 `Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallWall` 와 견준다).
+     * @class AutomationStallWatchdog
+     * @brief `AutomationStallDetector` 의 벽시계판입니다 — 벽시계 감시 값(`SW_AUTOMATION_WALL_WATCH`)의 활동 수가 그대로인 초를 셉니다(정지 시한 `Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallWall` 와 견준다).
      * @details 바깥 일은 프레임이 실시간보다 빨리 돌아 횟수로 셀 수 없다(1400 프레임이 1 초였다). 감시 값 이름은 등록의 정적 글이라 포인터로 견준다.
      */
-    class AutomationWallStallClock
+    class AutomationStallWatchdog
     {
     public:
         /**

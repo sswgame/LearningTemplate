@@ -19,16 +19,16 @@ namespace sw
 {
     namespace
     {
-        bool isCommanderLost( const SRPGBattlefield& field, int32 team, bool& outHasCommander )
+        bool isCommanderLost( const SRPGBattlefield& field, int32 team, bool& outbHasCommander )
         {
-            outHasCommander = false;
-            bool bLost      = false;
+            outbHasCommander = false;
+            bool bLost       = false;
             for ( const SRPGUnit& unit : field.getUnits() )
             {
                 if ( unit._team != team || unit._bCommander == SW_FALSE )
                     continue;
-                outHasCommander = true;
-                bLost           = bLost || unit._bAlive == SW_FALSE;
+                outbHasCommander = true;
+                bLost            = bLost || unit._bAlive == SW_FALSE;
             }
             return bLost;
         }
@@ -129,7 +129,7 @@ namespace sw
             ++cellIndex;
             if ( unitIndex.has_value() == false )
                 continue;
-            SRPGUnit* pUnit = field.editUnit( *unitIndex );
+            SRPGUnit* pUnit = field.getMutableUnit( *unitIndex );
             if ( pUnit == nullptr )
                 continue;
             field.setCommander( *unitIndex, entry._bCommander == SW_TRUE );
@@ -182,12 +182,12 @@ namespace sw
             return;
         // 끝난 판은 임무 중일 수 없고, 이긴 판은 지도 끝에 있다
         const bool bResultValid = _result == MatchResult::Ongoing || ( _bInMission == SW_FALSE && ( _result == MatchResult::Lose || ( _result == MatchResult::Win && _runMap.isFinished() ) ) );
-        if ( io.check( bResultValid ) == false )
+        if ( io.validate( bResultValid ) == false )
             return;
         // 레벨은 안쪽 구조체 칸이라 그 형식의 칸 사이 검사(xp ≤ 총 xp)를 여기서 한다
         for ( const SRPGRosterEntry& entry : _listRoster )
         {
-            io.check( entry._pilotLevel.getXP() <= entry._pilotLevel.getTotalXP() && entry._unitLevel.getXP() <= entry._unitLevel.getTotalXP() );
+            io.validate( entry._pilotLevel.getXP() <= entry._pilotLevel.getTotalXP() && entry._unitLevel.getXP() <= entry._unitLevel.getTotalXP() );
         }
     }
 

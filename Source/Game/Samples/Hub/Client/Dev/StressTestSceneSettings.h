@@ -17,7 +17,7 @@
 
 #include "Engine/Animation/AnimationSet.h"
 #include "Engine/Animation/Facial/FacialRig.h"
-#include "Engine/Animation/Notify/AnimationNotifyTable.h"
+#include "Engine/Animation/Notify/AnimationNotifyCatalog.h"
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Audio/AudioClipData.h"
@@ -25,7 +25,7 @@
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
-#include "Engine/Rendering/Graphics/Texture/Texture2DAssetKind.h"
+#include "Engine/Rendering/Graphics/Texture/Texture2DAssetType.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/World/Character/Socket/SocketSet.h"
 #include "Engine/World/Physics/Asset/PhysicsAsset.h"
@@ -136,7 +136,7 @@ namespace sw
         PROPERTY( Required, Category = "Assets" )
         AssetRef<AnimationSet> _combatEnemyClips;
         PROPERTY( Required, Category = "Assets", Tooltip = "Animation notify table of the enemy" )
-        AssetRef<AnimationNotifyTable> _combatEnemyNotifies;
+        AssetRef<AnimationNotifyCatalog> _combatEnemyNotifies;
         PROPERTY( Required, Category = "Assets", Tooltip = "Socket table of the enemy" )
         AssetRef<SocketSet> _combatEnemySockets;
         PROPERTY( Required, Category = "Assets", Tooltip = "Ragdoll physics asset of the enemy" )

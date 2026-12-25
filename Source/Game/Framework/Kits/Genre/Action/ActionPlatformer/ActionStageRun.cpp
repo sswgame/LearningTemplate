@@ -86,7 +86,7 @@ namespace sw
         return true;
     }
 
-    void ActionStageRun::registerHit()
+    void ActionStageRun::recordHit()
     {
         if ( _state == ActionStageState::Playing )
             ++_hitCount;
@@ -166,7 +166,7 @@ namespace sw
         // 결과는 끝난 판에만 있고, 끝난 판은 깸(Win) 아니면 게임 오버(Lose)다. 어긋난 짝은 HUD · 미니게임 결과가 엇갈린 판을 보인다.
         const bool bFinished    = _state == ActionStageState::Finished;
         const bool bResultValid = bFinished ? ( _result == MatchResult::Win || _result == MatchResult::Lose ) : _result == MatchResult::Ongoing;
-        if ( io.check( bResultValid ) == false )
+        if ( io.validate( bResultValid ) == false )
             return;
         io.reference( _pStage, [this]( const hashed_string& id )
         { return _pCatalog->findStage( id ); } );
@@ -179,7 +179,7 @@ namespace sw
             bCheckpointsValid   = bCheckpointsValid && bInStage && _pStage->_listCheckpoint[static_cast<size_t>( record._order )] == record._id;
         }
         const bool bStageKnown = _state == ActionStageState::NotStarted || _pStage != nullptr;
-        if ( io.check( bCheckpointsValid && bStageKnown ) == false )
+        if ( io.validate( bCheckpointsValid && bStageKnown ) == false )
             return;
         if ( io.isWriting() )
             return;
@@ -191,7 +191,7 @@ namespace sw
             {
                 const optional<int32> secretIndex = _pStage != nullptr ? VectorUtil::findIndex<int32>( _pStage->_listSecret, secretID ) : nullopt;
                 const bool            bNewSecret  = secretIndex.has_value() && listSeen[static_cast<size_t>( *secretIndex )] == SW_FALSE;
-                if ( io.check( bNewSecret ) == false )
+                if ( io.validate( bNewSecret ) == false )
                     return;
                 listSeen[static_cast<size_t>( *secretIndex )] = SW_TRUE;
             }
@@ -200,7 +200,7 @@ namespace sw
 
     namespace
     {
-        struct ActionPlatformerRespawnWorldInternal
+        struct ActionStageRunInternal
         {
             /** @brief 발이 칸 윗면에 닿았다고 보는 거리(칸 크기 비율) — 땅에 선 몸은 발이 윗면에 붙어 있다. */
             static constexpr float32 kFeetTolerance = 0.05f;
@@ -236,8 +236,8 @@ namespace sw
         const float32 tileSize = _pMap->getTileSize();
         const float32 feetY    = position._y - _halfExtents._y;
         const int32   column   = _pMap->computeTileX( position._x );
-        const int32   row      = _pMap->computeTileY( feetY + ActionPlatformerRespawnWorldInternal::kFeetTolerance * tileSize );
-        const bool    bOnFloor = MathUtil::abs( feetY - _pMap->getTileBottom( row ) ) <= ActionPlatformerRespawnWorldInternal::kFeetTolerance * tileSize;
+        const int32   row      = _pMap->computeTileY( feetY + ActionStageRunInternal::kFeetTolerance * tileSize );
+        const bool    bOnFloor = MathUtil::abs( feetY - _pMap->getTileBottom( row ) ) <= ActionStageRunInternal::kFeetTolerance * tileSize;
         if ( bOnFloor && isStandingCell( column, row ) )
             return position;
 

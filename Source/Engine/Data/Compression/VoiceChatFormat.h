@@ -1,7 +1,7 @@
 /**
  * @file VoiceChatFormat.h
  * @brief 음성 대화의 Opus 인코더 · 디코더입니다(16 kHz 모노, 20 ms 프레임 하나가 패킷 하나).
- * @details 디코더는 말하는 사람마다 하나이고 받은 패킷의 순서 · 길이를 여기서 검사합니다(언리얼 `IVoiceEncoder` · `IVoiceDecoder` 자리).
+ * @details 디코더는 말하는 사람마다 하나이고 받은 패킷의 순서 · 길이를 여기서 검사합니다(언리얼 `IVoiceEncoder` · `IMonoAudioDecoder` 자리).
  *          출처: https://opus-codec.org/docs/opus_api-1.5/group__opus__encoder.html , https://opus-codec.org/docs/opus_api-1.5/group__opus__decoder.html
  */
 #pragma once
@@ -66,11 +66,11 @@ namespace sw
         VoiceChatDecoder( const VoiceChatDecoder& )            = delete;
         VoiceChatDecoder& operator=( const VoiceChatDecoder& ) = delete;
 
-        /** @brief 패킷 하나를 풀어 @p outSamples 끝에 붙입니다(은닉한 프레임 포함). */
-        [[nodiscard]] Result decode( uint32 epoch, uint32 sequence, const vector<uint8>& packet, vector<int16>& outSamples );
+        /** @brief 패킷 하나를 풀어 @p outListSample 끝에 붙입니다(은닉한 프레임 포함). */
+        [[nodiscard]] Result decode( uint32 epoch, uint32 sequence, const vector<uint8>& packet, vector<int16>& outListSample );
 
     private:
-        [[nodiscard]] bool decodeFrame( const uint8* pData, int32 length, vector<int16>& outSamples );
+        [[nodiscard]] bool decodeFrame( const uint8* pData, int32 length, vector<int16>& outListSample );
 
     private:
         OpusDecoder* _pDecoder;

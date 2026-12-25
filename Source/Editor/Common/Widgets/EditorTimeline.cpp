@@ -379,7 +379,7 @@ namespace sw::editor
         using Internal = EditorTimelineInternal;
         EditorTimelineResult result;
         {
-            const EditorIDScope   idScope( _pID );
+            const ScopedEditorID  idScope( _pID );
             const ImVec2          origin    = ImGui::GetCursorScreenPos();
             const Internal::Strip strip     = Internal::layoutStrip( *this, origin.x );
             const float32         height    = ImGui::GetFrameHeight();
@@ -419,7 +419,7 @@ namespace sw::editor
                 pDrawList->PopClipRect();
             }
             if ( _pMark != nullptr ) // 입력 칸을 연 동안에도 같은 자리에 찍는다
-                EditorAutomationMarks::recordRect( _pMark, float2{ strip._left, origin.y }, float2{ strip._left + strip._width, bottom } );
+                EditorAutomationTags::recordRect( _pMark, float2{ strip._left, origin.y }, float2{ strip._left + strip._width, bottom } );
         }
         return result;
     }
@@ -431,7 +431,7 @@ namespace sw::editor
         vector<EditorTimelineKey>&     listKey     = state._listRowKey; // 상태가 저장 공간을 쥐어 프레임마다 다시 할당하지 않는다
         vector<EditorTimelineSection>& listSection = state._listRowSection;
         {
-            const EditorIDScope   idScope( _pID );
+            const ScopedEditorID  idScope( _pID );
             const ImVec2          groupOrigin = ImGui::GetCursorScreenPos();
             const Internal::Strip strip       = Internal::layoutStrip( *this, groupOrigin.x );
             const float32         radius      = Internal::kKeyRadius.toScreen();
@@ -442,11 +442,11 @@ namespace sw::editor
             const int32           rowCount    = source.getRowCount();
             for ( int32 row = 0; row < rowCount; ++row )
             {
-                const EditorIDScope idScope2( row );
-                const ImVec2        rowOrigin = ImGui::GetCursorScreenPos();
-                const float32       height    = MathUtil::max( source.getRowHeightLines( row ), 1.0f ) * ImGui::GetTextLineHeight();
-                const float32       top       = rowOrigin.y;
-                const float32       bottom    = top + height;
+                const ScopedEditorID idScope2( row );
+                const ImVec2         rowOrigin = ImGui::GetCursorScreenPos();
+                const float32        height    = MathUtil::max( source.getRowHeightLines( row ), 1.0f ) * ImGui::GetTextLineHeight();
+                const float32        top       = rowOrigin.y;
+                const float32        bottom    = top + height;
                 // 화면 밖 행은 자리만 차지한다(이름 열 · 키 수집 · 그리기를 하지 않는다). 끄는 중인 행은 스크롤돼 나가도 끝까지 처리한다
                 const ImGuiID rowItemID = ImGui::GetID( "##row" );
                 const bool    bVisible  = ImGui::IsRectVisible( ImVec2( rowOrigin.x, top ), ImVec2( strip._left + strip._width, bottom ) );

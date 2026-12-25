@@ -9,7 +9,7 @@ namespace sw
 {
     namespace
     {
-        struct SurfaceStampInternal
+        struct SurfaceStampDefInternal
         {
             /** @brief 바닥이 평평한 안쪽의 비율입니다 — 이 반경 비율까지는 가장 깊고, 바깥 가장자리까지 부드럽게 올라온다(발바닥 · 바퀴 자국의 평평한 바닥). */
             static constexpr float32 kFlatBottomRatio = 0.55f;
@@ -61,7 +61,7 @@ namespace sw
 
     float32 SurfaceStampDef::computeHeight( float32 right, float32 forward, float32 length, float32 phase ) const
     {
-        using Internal = SurfaceStampInternal;
+        using Internal = SurfaceStampDefInternal;
         switch ( _shape )
         {
             case SurfaceStampShape::Print:

@@ -98,7 +98,7 @@ namespace sw
      *          범위는 NaN · 무한대를 거절하는 경계다. 칸을 바꾸면 `Event` 의 본문 판을 올린다(손 본문이라 판이 스키마 해시를 따라가지 않는다).
      */
     REFLECT()
-    struct DestructionEventNetState
+    struct DestructionEventPayload
     {
         REFLECT_BODY();
 
@@ -165,7 +165,7 @@ namespace sw
     /**
      * @brief 파괴 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`).
      * @details 스냅숏 · 해시 · 요청 본문은 스키마 결합형(`NetMessageBodyDesc`)이다. 이벤트(있으면 덩어리 자세)와 자세(예산에 맞춘 개수 · 멈춤 여부에 따른 양자화)는
-     *          값마다 인코딩을 고르는 손 본문이고, 칸은 선언(`DestructionEventNetState` · `DestructionExactPoseNetState` · `DestructionMovingPoseNetState`)이다.
+     *          값마다 인코딩을 고르는 손 본문이고, 칸은 선언(`DestructionEventPayload` · `DestructionExactPoseNetState` · `DestructionMovingPoseNetState`)이다.
      */
     struct NetDestructionMessage
     {
@@ -332,7 +332,7 @@ namespace sw
 
         DestructionReplicationClient();
 
-        /** @brief @p worldClock 은 월드의 서버 시계입니다(`SceneNetLinkSubsystem::getServerClock`) — 사건 · 자세의 틱을 알리고 덩어리를 그리는 시각이 따라간다. */
+        /** @brief @p worldClock 은 월드의 서버 시계입니다(`SceneNetContextSubsystem::getServerClock`) — 사건 · 자세의 틱을 알리고 덩어리를 그리는 시각이 따라간다. */
         void initialize( INetPeers* pHost, GameObjectManager* pManager, NetClock& worldClock, const DestructionReplicationDesc& settings );
         /** @brief 파괴 오브젝트를 번호로 등록합니다. 권한을 끄므로 충돌이 이벤트를 만들지 않습니다. */
         void registerObject( NetObjectID netID, FractureBaseComponent& component );

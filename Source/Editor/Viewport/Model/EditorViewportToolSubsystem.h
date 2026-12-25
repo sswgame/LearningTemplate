@@ -24,7 +24,7 @@ namespace sw::editor
 {
     struct EditorVisualizerRegistration;
     template <typename TRegistration>
-    struct EditorRegistrationScopes; // EditorProfileScope.h — 프로파일러 헤더를 View 로 끌어오지 않는다
+    struct EditorRegistrationScopes; // ScopedEditorProfile.h — 프로파일러 헤더를 View 로 끌어오지 않는다
 
     /**
      * @class EditorViewportToolSubsystem

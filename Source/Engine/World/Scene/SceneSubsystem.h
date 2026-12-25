@@ -22,7 +22,7 @@
 
 #include "Engine/Base/SceneKey.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 #include "Engine/World/Scene/SceneLoadLeakCheck.h"
 
@@ -34,7 +34,7 @@ namespace sw
 
     /**
      * @brief 씬 매니저가 올린 씬 하나를 가리킵니다(`SceneSubsystem::resolveScene`). 씬이 내려가면 풀리지 않는다 — 번호는 다시 쓰지 않는다.
-     * @details 로드의 답(`requestLoadFuture`)이 이 형식이다. 포인터를 주면 답을 받는 프레임과 여는 프레임 사이에 다른 씬이 열려 사라진 씬을 만질 수 있었다.
+     * @details 로드의 답(`loadSceneAsync`)이 이 형식이다. 포인터를 주면 답을 받는 프레임과 여는 프레임 사이에 다른 씬이 열려 사라진 씬을 만질 수 있었다.
      */
     struct SceneHandle
     {
@@ -54,7 +54,7 @@ namespace sw
      * @brief 이전 씬의 오브젝트를 가리키는 기록이 무효가 됐다는 알림입니다(활성 씬을 바꿨을 때 · 매니저 종료).
      * @details 오브젝트 포인터 · id 를 붙잡는 기록(되돌리기 스택 등)을 가진 쪽이 구독해 비웁니다. 씬 매니저는 구독자가 누구인지 모릅니다.
      */
-    using SceneObjectsInvalidatedDelegate = MulticastDelegate<void()>;
+    using GameObjectsInvalidatedDelegate = MulticastDelegate<void()>;
 
     /** @brief 씬을 여는 까닭입니다. 요청마다 적는다(기본값이 없다) — 게임 흐름이 반응할 로드인지가 여기서 갈린다. */
     ENUM()
@@ -66,13 +66,13 @@ namespace sw
 
     /**
      * @brief 씬 로드를 받아들였다는 알림입니다 — 경로, 까닭, 그 요청의 답(끝나면 활성이 된 씬의 핸들, 실패 · 밀려남이면 빈 핸들).
-     * @details 누가 요청했든(게임 흐름 · 시나리오 · 편집기) `requestLoadFuture` 가 낸다. 로딩 화면 · 로드 이벤트는 요청한 쪽이 아니라 이 알림에 붙는다 —
+     * @details 누가 요청했든(게임 흐름 · 시나리오 · 편집기) `loadSceneAsync` 가 낸다. 로딩 화면 · 로드 이벤트는 요청한 쪽이 아니라 이 알림에 붙는다 —
      *          그래야 어느 길로 열어도 같은 로딩 화면 · 같은 시작 시점이다(언리얼 `FCoreUObjectDelegates::PreLoadMap` 을 로딩 화면 모듈이 구독하는 것과 같다).
      */
     using SceneLoadRequestedHandler  = Delegate<void( const string& scenePath, SceneLoadKind kind, const TaskFuture<SceneHandle>& future )>;
     using SceneLoadRequestedDelegate = MulticastDelegate<void( const string& scenePath, SceneLoadKind kind, const TaskFuture<SceneHandle>& future )>;
 
-    /** @brief 월드의 플레이가 바뀐다는 알림입니다 — 시작은 활성 씬의 `beginPlay` 앞, 끝은 `endPlay` 뒤에 옵니다(`SceneSubsystem::setWorldPlaying`). */
+    /** @brief 월드의 플레이가 바뀐다는 알림입니다 — 시작은 활성 씬의 `beginPlay` 앞, 끝은 `endPlay` 뒤에 옵니다(`SceneSubsystem::setScenePlaying`). */
     using WorldPlayChangedDelegate = MulticastDelegate<void( bool bPlaying )>;
 
     /** @brief 씬 로드 요청 하나의 지금 상태입니다(`SceneSubsystem::readLoadProgress`). */
@@ -136,7 +136,7 @@ namespace sw
         /** @brief 로드된 씬을 모두 내리고 종료합니다(유일한 종료 길, 소멸자도 이 길을 탄다). */
         void                    shutdownSubsystem() override;
         void                    resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8*             findGameInstanceState() const override;
+        const utf8*             findGameInstanceStateName() const override;
         span<const utf8* const> getSubsystemDependencies() const override;
 
         /** @brief 새 씬을 만들고, 활성 씬이 없으면 활성으로 정합니다. */
@@ -152,11 +152,11 @@ namespace sw
          *          아닙니다. 대기열은 한 자리이므로 새 요청은 앞의 것을 밀어내고, 밀려난 쪽의
          *          future 는 빈 핸들로 끝납니다(영원히 끝나지 않는 future 는 없습니다).
          */
-        TaskFuture<SceneHandle> requestLoadFuture( string_view path, SceneLoadKind kind );
+        TaskFuture<SceneHandle> loadSceneAsync( string_view path, SceneLoadKind kind );
         /** @brief @p handle 의 씬입니다. 내려갔거나 빈 핸들이면 nullptr 입니다. */
         [[nodiscard]] Scene* resolveScene( const SceneHandle& handle ) const;
         /**
-         * @brief @p future(`requestLoadFuture` 의 답)의 지금 상태입니다. 답이 왔는데 씬이 풀리지 않으면 `Failed` 다.
+         * @brief @p future(`loadSceneAsync` 의 답)의 지금 상태입니다. 답이 왔는데 씬이 풀리지 않으면 `Failed` 다.
          * @details 기다리는 쪽(시나리오 `LoadScene` · 시작 씬)이 실패한 로드를 시한까지 붙잡지 않고 바로 실패로 끝내게 판정을 한 곳에 둔다.
          */
         [[nodiscard]] SceneLoadProgress readLoadProgress( const TaskFuture<SceneHandle>& future ) const;
@@ -202,7 +202,7 @@ namespace sw
          * @brief 미리보기 씬(툴 창의 숨은 월드)을 만듭니다. 활성 씬 · 로드된 씬 목록과 따로 삽니다 — 저장 · 전환 · 영속 오브젝트에 끼지 않습니다.
          * @details 언리얼 `FPreviewScene` · 유니티 `PreviewRenderUtility` 자리입니다. 씬마다 오브젝트 매니저와 씬 범위
          *          (`GameObjectManager::getSceneScope`)가 따로라 서비스(물리 · 오디오 · 내비)도 월드마다 하나씩입니다.
-         *          틱은 `updatePreviewScenes` 가 정책대로 하고, 월드 플레이 상태(`setWorldPlaying`)는 따르지 않습니다(`ScenePreviewPolicy::_bPlay` 가 따로 정한다).
+         *          틱은 `updatePreviewScenes` 가 정책대로 하고, 월드 플레이 상태(`setScenePlaying`)는 따르지 않습니다(`ScenePreviewPolicy::_bPlay` 가 따로 정한다).
          *          렌더 쪽이 걸려 있으면(`setRenderBinding`) 다른 씬과 같이 `applyScene` 이 기본 머티리얼 · 카메라를 겁니다 — 미리보기 창은 곧바로 그리기 때문입니다.
          *          그림은 호스트가 이 씬의 키로 뷰를 요청할 때만 나옵니다(`PreviewSceneView` · `RenderPacketBuilder::populateScenePreviews`).
          * @return 만든 씬. 매니저가 소유하며 `destroyPreviewScene` 이나 `shutdownSubsystem` 이 내립니다.
@@ -260,7 +260,7 @@ namespace sw
          *          에디터가 있으면 Play · Stop 이 켜고 끕니다. App · Shipping 에서도 켜야 onBeginPlay 가 불립니다(시퀀스 자동 재생 ·
          *          대화 그래프 로드 · 물리 동기화가 거기에 기댄다).
          */
-        void setWorldPlaying( bool bPlaying );
+        void setScenePlaying( bool bPlaying );
         /** @brief 월드가 플레이 중이면 true 입니다. */
         bool isWorldPlaying() const { return _bWorldPlaying; }
         /** @brief 월드의 플레이가 바뀔 때 부를 함수 목록입니다(언리얼 `FWorldDelegates::OnWorldBeginPlay` · `FEditorDelegates::EndPIE` 자리) — 씬의 컴포넌트가 시작하기 앞 · 끝난 뒤에 범위를 켜고 끈다. */
@@ -270,16 +270,16 @@ namespace sw
          * @details 월드는 리로드 너머로 계속 돈다 — 새 에디터 이미지가 `takePlaySnapshot` 으로 되찾아 Stop 이 편집 씬을 되돌린다. 형이 엔진 것이라
          *          옛 이미지와 함께 모양이 바뀌지 않아 바이트로 옮기지 않는다(`ScenePlaySnapshot.h`).
          */
-        void holdPlaySnapshot( unique_ptr<ScenePlaySnapshot> snapshot );
+        void stashPlaySnapshot( unique_ptr<ScenePlaySnapshot> snapshot );
         /** @brief 맡긴 롤백 스냅샷을 꺼내고 칸을 비웁니다. 없으면 nullptr 입니다. */
         [[nodiscard]] unique_ptr<ScenePlaySnapshot> takePlaySnapshot();
         /**
-         * @brief 이 매니저가 앞으로 받아들이는 로드 · 활성 씬에 넣을 넷 링크입니다(`SceneNetLinkSubsystem`) — 게임 인스턴스가 전역 세션을 열고 건다. 미리보기 씬에는 넣지 않는다(미리보기 월드는 만드는 쪽이 자기 링크를 올린다).
+         * @brief 이 매니저가 앞으로 받아들이는 로드 · 활성 씬에 넣을 넷 링크입니다(`SceneNetContextSubsystem`) — 게임 인스턴스가 전역 세션을 열고 건다. 미리보기 씬에는 넣지 않는다(미리보기 월드는 만드는 쪽이 자기 링크를 올린다).
          * @details 이미 활성인 씬에도 바로 올린다. 값이 비어 있으면(세션 없음) 씬의 링크는 비어 있어 혼자 도는 월드다.
          */
-        void setNetLink( const NetLinkValue& value );
+        void setNetContext( const SceneNetContext& value );
         /** @brief 다음에 받아들이는 씬부터 넣을 넷 링크입니다 — 지금 활성 씬은 그대로 둔다. 다른 서버로 옮기며 씬도 바꿀 때 쓴다(떠나는 씬의 컴포넌트가 새 서버에 붙지 않게). */
-        void setNextSceneNetLink( const NetLinkValue& value ) { _netLink = value; }
+        void setNextSceneNetLink( const SceneNetContext& value ) { _netLink = value; }
         /** @brief 활성 씬이 바뀐 횟수입니다. 에디터가 씬 로드 · 새 씬 동기화에 씁니다. */
         uint64 getSceneGeneration() const { return _sceneGeneration; }
         /** @brief 비동기 로드가 진행 중이거나 교체 대기면 true 입니다. */
@@ -315,7 +315,7 @@ namespace sw
         /**
          * @brief 올라와 있는 모든 씬(로드된 씬, 미리보기 씬 차례)을 @p outListScene 에 모읍니다(비우고 채운다).
          * @details "어느 씬을 훑을 것인가" 를 한 곳에서 정한다 — 모듈 경계(언로드 전에 그 모듈의 컴포넌트를 지우기 · 틱 단계 다시 짓기)와 씬 사이 참조 검사
-         *          (`SceneObjectReference::findReferenceTo`)는 모든 씬이 대상이다. 미리보기 씬을 빠뜨리면 열린 편집기가 사라진 코드의 컴포넌트를 틱한다.
+         *          (`GameObjectReference::findReferenceTo`)는 모든 씬이 대상이다. 미리보기 씬을 빠뜨리면 열린 편집기가 사라진 코드의 컴포넌트를 틱한다.
          */
         void collectAllScenes( vector<Scene*>& outListScene ) const;
         /** @brief 이 매니저와 그 씬이 쓰는 엔진 서비스 묶음입니다. */
@@ -335,14 +335,14 @@ namespace sw
          * @brief 이전 씬의 오브젝트가 무효가 될 때(활성 씬 교체 · `shutdown`) 알리는 델리게이트입니다. 알림은 이전 씬을 언로드하기 전에 갑니다.
          * @details 구독자는 이 매니저보다 오래 살아야 합니다. 호스트는 매니저를 먼저 해제하므로 구독을 따로 해제하지 않습니다.
          */
-        SceneObjectsInvalidatedDelegate& onSceneObjectsInvalidated() { return _onSceneObjectsInvalidated; }
+        GameObjectsInvalidatedDelegate& onGameObjectsInvalidated() { return _onGameObjectsInvalidated; }
         /**
          * @brief 돌려받은 구독이 살아 있는 동안 이 서브시스템의 프레임 틱(`update`)이 활성 씬을 돌리지 않게 합니다.
          * @details 다른 길이 그 씬을 직접 돌릴 때 쓴다 — 리플레이 재생은 기록한 틱을 `Scene::update` 로 돌리므로 호스트 프레임이 같은 씬을 dt 0 으로 한 번 더 틱하면
          *          컴포넌트 틱(1인칭 시점 되돌리기 같은)이 그 틱의 결과를 덮었다. 시간을 0 으로 멈추는 것(`GameTimeScaleSubsystem::addPauseRequest`)은 틱을 막지 않는다.
          *          언리얼 데모 재생이 재생 월드만 틱하고 원래 월드를 틱하지 않는 자리다.
          */
-        [[nodiscard]] Subscription holdActiveSceneUpdate();
+        [[nodiscard]] Subscription suspendActiveSceneUpdate();
         /** @brief 씬 로드를 받아들일 때 알리는 델리게이트입니다(`SceneLoadRequestedDelegate`). 구독은 돌려받은 `Subscription` 이 풉니다. */
         SceneLoadRequestedDelegate& onSceneLoadRequested() { return _onSceneLoadRequested; }
 
@@ -373,7 +373,7 @@ namespace sw
         };
         /** @brief 활성 씬을 @p absPath 에 쓰고, @p sourceID 가 있으면 씬의 소스로 삼습니다. 저장이 막혔거나 활성 씬이 없으면 false 입니다. */
         [[nodiscard]] bool writeActiveScene( const AbsolutePath& absPath, const string& sourceID );
-        /** @brief 활성 씬만 틱합니다. 붙잡힌 동안(`holdActiveSceneUpdate`)에는 틱하지 않습니다. */
+        /** @brief 활성 씬만 틱합니다. 붙잡힌 동안(`suspendActiveSceneUpdate`)에는 틱하지 않습니다. */
         void update( GameSeconds deltaTime );
         /**
          * @brief 이번 프레임에 그려질 미리보기 씬(@p listDrawnSceneKey)을 실제 경과로 틱합니다. 배속은 그 씬의 세계 시계가 곱하고, 전역 `GameTimeScaleSubsystem` 은 곱하지 않습니다(게임 월드 전용).
@@ -396,8 +396,8 @@ namespace sw
         void activateScene( Scene* pScene );
         /** @brief 표시된 영속 루트와 그 자손을 @p pFrom 에서 @p pTo 로 같은 id 로 옮겨 심습니다. 사라진 루트는 표시에서 뺍니다. */
         void carryPersistentObjects( Scene* pFrom, Scene* pTo );
-        /** @brief `onSceneObjectsInvalidated` 구독자에게 알립니다(활성 씬이 바뀔 때 · 종료). */
-        void broadcastSceneObjectsInvalidated();
+        /** @brief `onGameObjectsInvalidated` 구독자에게 알립니다(활성 씬이 바뀔 때 · 종료). */
+        void broadcastGameObjectsInvalidated();
         /**
          * @brief 워커에 로드를 실제로 띄웁니다. 이 로드의 결과를 받을 약속을 함께 넘깁니다.
          * @details 요청 경로와 대기열 경로가 같은 자리로 모입니다 — 대기열에 넣은 요청자가 쥔 future 와 실제 로드의 약속이
@@ -433,7 +433,7 @@ namespace sw
         Scene*                    _pFocusedScene;        ///< `focusScene` 으로 고른 씬(nullptr 이면 활성 씬)
         IDAllocator<uint64>       _sceneSerialAllocator; ///< 씬 핸들 번호
         IDAllocator<uint32>       _previewKeyAllocator;  ///< 미리보기 씬 키
-        uint8                     _bWorldPlaying : 1;    ///< `setWorldPlaying`
+        uint8                     _bWorldPlaying : 1;    ///< `setScenePlaying`
         uint8                     _bShutDown     : 1;    ///< `shutdown` 을 지났다(두 번 거두지 않는다). `initializeSubsystem` 이 다시 연다
         uint8                     _bRestartLoad  : 1;    ///< `suspendPendingLoad` 가 멈춰 둔 로드가 있다 — 다음 `updateTransitions` 가 같은 약속으로 다시 띄운다
         uint64                    _sceneGeneration;
@@ -451,24 +451,24 @@ namespace sw
         atomic<bool>             _bLoadInFlight;
         TaskHandle               _loadHandle;
         /** @brief 이 매니저가 띄운 씬 로드 태스크 전부(핸들 하나는 다시 띄우면 덮인다). 종료 · 취소는 엔진 전체(`waitAll`)가 아니라 이것만 기다린다. */
-        TaskStageHandle                 _loadStage;                 ///< 이 매니저가 띄운 로드 잡의 스테이지(처음 띄울 때 만든다 — 종료 · 취소가 이것만 기다린다, 게임 스레드에서만 쓴다)
-        string                          _saveBlockReason;           ///< 비어 있지 않으면 씬 저장을 막는다(`setSaveBlockReason`)
-        SceneObjectsInvalidatedDelegate _onSceneObjectsInvalidated; ///< `onSceneObjectsInvalidated`
-        SceneLoadRequestedDelegate      _onSceneLoadRequested;      ///< `onSceneLoadRequested`
-        WorldPlayChangedDelegate        _onWorldPlayChanged;        ///< `onWorldPlayChanged`
-        NetLinkValue                    _netLink;                   ///< 새로 받아들이는 씬에 올릴 넷 링크(`setNetLink`). 비어 있으면 올리지 않는다
+        TaskGroupHandle                _loadStage;                ///< 이 매니저가 띄운 로드 잡의 스테이지(처음 띄울 때 만든다 — 종료 · 취소가 이것만 기다린다, 게임 스레드에서만 쓴다)
+        string                         _saveBlockReason;          ///< 비어 있지 않으면 씬 저장을 막는다(`setSaveBlockReason`)
+        GameObjectsInvalidatedDelegate _onGameObjectsInvalidated; ///< `onGameObjectsInvalidated`
+        SceneLoadRequestedDelegate     _onSceneLoadRequested;     ///< `onSceneLoadRequested`
+        WorldPlayChangedDelegate       _onWorldPlayChanged;       ///< `onWorldPlayChanged`
+        SceneNetContext                _netLink;                  ///< 새로 받아들이는 씬에 올릴 넷 링크(`setNetContext`). 비어 있으면 올리지 않는다
 
         unique_ptr<PreloadJob>        _pScenePreload;     ///< 로드 중이거나 끝난 지 얼마 안 된 씬의 프리로드. 없으면 nullptr
         uint32                        _preloadHeldFrames; ///< 로드가 끝난 뒤 프리로드를 붙들고 지난 프레임 수
         vector<AheadPreload>          _listAheadPreload;  ///< 열기 전에 미리 읽는 씬들(`preloadScene`)
         SceneLoadLeakCheck            _leakCheck;         ///< 씬 로드 누수 곡선 감시 값(`startLoadLeakCheck`)
-        unique_ptr<ScenePlaySnapshot> _heldPlaySnapshot;  ///< 에디터 모듈 리로드 동안 맡은 롤백 스냅샷(`holdPlaySnapshot`). 없으면 nullptr
+        unique_ptr<ScenePlaySnapshot> _heldPlaySnapshot;  ///< 에디터 모듈 리로드 동안 맡은 롤백 스냅샷(`stashPlaySnapshot`). 없으면 nullptr
 #if defined( SW_DO_CHECKS )
         MonotonicNanoseconds _loadStartTime{};    ///< `dispatchLoad` 가 로드 잡을 띄운 시각
         optional<Duration>   _activeLoadDuration; ///< `findActiveSceneLoadDuration`
 #endif
-        uint32             _activeUpdateHoldCount{ 0 }; ///< 살아 있는 `holdActiveSceneUpdate` 구독 수(게임 스레드)
-        SubscriptionList<> _activeUpdateHolds;          ///< `holdActiveSceneUpdate` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
+        uint32             _activeUpdateHoldCount{ 0 }; ///< 살아 있는 `suspendActiveSceneUpdate` 구독 수(게임 스레드)
+        SubscriptionList<> _activeUpdateHolds;          ///< `suspendActiveSceneUpdate` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
 
         SW_SUBSYSTEM_SLOT( SceneSubsystem, Required, GameVisible );
     };

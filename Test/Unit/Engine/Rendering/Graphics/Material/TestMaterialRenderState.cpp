@@ -332,24 +332,24 @@ SW_TEST_CASE( MaterialRenderStateTest, OrderDependentStatesDrawInALaterBand )
     {
         const utf8*    _pAttributes;
         const utf8*    _pChildren;
-        OpaqueDrawBand _expected;
+        OpaqueDrawOrder _expected;
     };
     const BandCase arrCase[] = {
-        {                                                                                                                           "","",     OpaqueDrawBand::Ordinary                                                                                                                                       },
-        {                                                                                                          "cullMode=\"None\"",                                                                                "",     OpaqueDrawBand::Ordinary},
-        {                                                                                                                           "", "<_listBlendTarget><BlendTargetState colorWriteMask=\"RGB\"/></_listBlendTarget>",     OpaqueDrawBand::Ordinary}, // 알파만 빼는 것은 덮어쓰기다
-        {                                                                                                                           "",   "<_listBlendTarget><BlendTargetState colorWriteMask=\"R\"/></_listBlendTarget>",  OpaqueDrawBand::ReadsTarget}, // 초록 · 파랑은 뒤의 색이 남는다
-        {                                                                                                    "depthCompare=\"Always\"",                                                                                "",  OpaqueDrawBand::ReadsTarget},
-        {                                                                                                 "enableDepthWrite=\"false\"",                                                                                "",  OpaqueDrawBand::ReadsTarget},
+        {                                                                                                                           "","",     OpaqueDrawOrder::Ordinary                                                                                                                                       },
+        {                                                                                                          "cullMode=\"None\"",                                                                                "",     OpaqueDrawOrder::Ordinary},
+        {                                                                                                                           "", "<_listBlendTarget><BlendTargetState colorWriteMask=\"RGB\"/></_listBlendTarget>",     OpaqueDrawOrder::Ordinary}, // 알파만 빼는 것은 덮어쓰기다
+        {                                                                                                                           "",   "<_listBlendTarget><BlendTargetState colorWriteMask=\"R\"/></_listBlendTarget>",  OpaqueDrawOrder::ReadsTarget}, // 초록 · 파랑은 뒤의 색이 남는다
+        {                                                                                                    "depthCompare=\"Always\"",                                                                                "",  OpaqueDrawOrder::ReadsTarget},
+        {                                                                                                 "enableDepthWrite=\"false\"",                                                                                "",  OpaqueDrawOrder::ReadsTarget},
         {"enableDepthWrite=\"false\" enableStencil=\"true\" stencilRef=\"1\" stencilFrontPass=\"Replace\" stencilBackPass=\"Replace\"",
-         "<_listBlendTarget><BlendTargetState colorWriteMask=\"None\"/></_listBlendTarget>", OpaqueDrawBand::StencilWrite                                                                                                                              },
-        {                         "enableStencil=\"true\" stencilRef=\"1\" stencilFrontCompare=\"Equal\" stencilBackCompare=\"Equal\"",                                                                                "",  OpaqueDrawBand::ReadsTarget},
+         "<_listBlendTarget><BlendTargetState colorWriteMask=\"None\"/></_listBlendTarget>", OpaqueDrawOrder::StencilWrite                                                                                                                              },
+        {                         "enableStencil=\"true\" stencilRef=\"1\" stencilFrontCompare=\"Equal\" stencilBackCompare=\"Equal\"",                                                                                "",  OpaqueDrawOrder::ReadsTarget},
     };
     for ( const BandCase& bandCase : arrCase )
     {
         shared_ptr<Material> material = Material::create();
         SW_REQUIRE_TRUE( RenderStateTestUtil::load( *material, bandCase._pAttributes, bandCase._pChildren ) );
-        SW_EXPECT_EQUAL( static_cast<int32>( bandCase._expected ), static_cast<int32>( material->getOpaqueDrawBand() ) );
+        SW_EXPECT_EQUAL( static_cast<int32>( bandCase._expected ), static_cast<int32>( material->getOpaqueDrawOrder() ) );
     }
 }
 

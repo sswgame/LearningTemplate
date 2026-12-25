@@ -83,12 +83,12 @@ def map_include_paths(map_file: dict[str, str]) -> dict[str, str]:
     return map_include
 
 
-def read_pairs_file(path: Path) -> list[str]:
+def _read_pairs_file(path: Path) -> list[str]:
     """`old=new` 를 한 줄에 하나씩 적은 파일(빈 줄 · `#` 줄은 건너뛴다). 쌍이 수백 개면 명령줄 길이 한도(Windows 32K)를 넘는다."""
     return [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip() and not line.lstrip().startswith("#")]
 
 
-def folder_prefixes(list_pair: list[str], source: Path) -> list[tuple[str, str]]:
+def _folder_prefixes(list_pair: list[str], source: Path) -> list[tuple[str, str]]:
     """폴더 이동의 접두어 쌍(긴 것 먼저 — 안쪽 폴더가 바깥 폴더 규칙에 먼저 먹히지 않게)."""
     list_prefix = []
     for pair in list_pair:
@@ -114,7 +114,7 @@ def rewrite_bare_includes(text: str, old_folder: str, new_folder: str, source: P
     return BARE_INCLUDE.sub(replace, text)
 
 
-def list_renamed_file_stem(source: Path, map_file: dict[str, str]) -> list[tuple[str, str]]:
+def _list_renamed_file_stem(source: Path, map_file: dict[str, str]) -> list[tuple[str, str]]:
     """이름을 바꾼 설정 · 데이터 파일(C 계열 · 파이썬 밖)의 줄기 쌍 — `Config/Server/<옛>.json` → `Config/Server/<새>.json` 이면 (`Config/Server/<옛>`, `Config/Server/<새>`).
     곁 이름(`<옛>.online.json` — `OnlineServerConfig::makeConfigPath`)과 확장자 없는 이름(`"Config/Server/<옛>"`)이 같은 줄기로 적힌다.
     옛 폴더에 같은 줄기로 시작하는 옮기지 않는 파일이 있으면 그 파일을 가리키는 글이라 두지 않는다. 옮기기 전에 잰다."""
@@ -232,7 +232,7 @@ def to_source_moves(list_pair: list[tuple[str, str]], base_prefix: str) -> list[
     return sorted(list_move, key=lambda move: -len(move[0]))
 
 
-def list_layer_table_rules(root: Path) -> list[tuple[Path, dict[str, tuple[str, str]]]]:
+def _list_layer_table_rules(root: Path) -> list[tuple[Path, dict[str, tuple[str, str]]]]:
     """층 표마다 (경로, 절 → (경로가 있는 자리 `key`·`value`, 기준 폴더)). 기준 폴더는 표를 읽는 코드의 값을 가져온다.
     기준이 `Source/` 인 경로 가운데 `/` 가 있는 것은 저장소 전체를 고치는 경로 규칙(`make_path_rule`)이 이미 바꾼다. 그 규칙이 일부러 건너뛰는 한 마디 폴더 이름(`App`)만 여기 적는다."""
     from common.layer_table import GRID_FILE, MODULE_RELATIVE_SECTIONS, MODULE_ROOT_FOLDER, get_layer_table_path
@@ -245,7 +245,7 @@ def list_layer_table_rules(root: Path) -> list[tuple[Path, dict[str, tuple[str, 
     return list_spec
 
 
-def map_table_path(token: str, base: str, list_move: list[tuple[str, str | None]], list_warning: list[str], table: str) -> str:
+def _map_table_path(token: str, base: str, list_move: list[tuple[str, str | None]], list_warning: list[str], table: str) -> str:
     """표의 경로 글 하나(@p base 기준)를 옮긴 자리로 바꾼다. 새 자리가 기준 폴더 밖이면 그대로 두고 경고를 남긴다."""
     if not base and "/" in token:
         return token
@@ -263,7 +263,7 @@ def map_table_path(token: str, base: str, list_move: list[tuple[str, str | None]
     return token
 
 
-def rewrite_layer_table(text: str, spec: dict[str, tuple[str, str]], list_move: list[tuple[str, str | None]], list_warning: list[str], table: str) -> str:
+def _rewrite_layer_table(text: str, spec: dict[str, tuple[str, str]], list_move: list[tuple[str, str | None]], list_warning: list[str], table: str) -> str:
     """층 표 글 하나에서 @p spec 의 절이 적은 경로(키 또는 값 문자열)를 옮긴 자리로 바꾼다. 주석은 건드리지 않는다."""
     list_line = []
     section = ""
@@ -279,13 +279,13 @@ def rewrite_layer_table(text: str, spec: dict[str, tuple[str, str]], list_move: 
         key_match = TABLE_KEY.match(code)
         if where == "key" and key_match:
             old_key = key_match.group(2) if key_match.group(2) is not None else key_match.group(3)
-            new_key = map_table_path(old_key, base, list_move, list_warning, table)
+            new_key = _map_table_path(old_key, base, list_move, list_warning, table)
             if new_key != old_key:
                 quoted = new_key if key_match.group(3) is not None and re.fullmatch(r"[\w-]+", new_key) else f'"{new_key}"'
                 code = key_match.group(1) + quoted + code[key_match.end():]
         elif where == "value":
             head = key_match.end() if key_match else 0   # 키 없는 줄은 여러 줄 배열의 이어진 값이다
-            code = code[:head] + re.sub(r'"([^"]*)"', lambda m: f'"{map_table_path(m.group(1), base, list_move, list_warning, table)}"', code[head:])
+            code = code[:head] + re.sub(r'"([^"]*)"', lambda m: f'"{_map_table_path(m.group(1), base, list_move, list_warning, table)}"', code[head:])
         list_line.append(code + comment)
     return "".join(list_line)
 
@@ -294,11 +294,11 @@ def rewrite_layer_tables(root: Path, list_move: list[tuple[str, str | None]], ma
     """층 표(`Config/Build/Layers/*.toml`)의 모듈 기준 키와 한 마디 폴더 이름을 옮긴 자리로 고친다. 경고 줄을 돌려준다.
     @p map_pending 을 주면 파일에 쓰지 않고 고친 글을 거기 담는다(미리보기)."""
     list_warning: list[str] = []
-    for path, spec in list_layer_table_rules(root):
+    for path, spec in _list_layer_table_rules(root):
         text = read_text(path)
-        rewritten = rewrite_layer_table(text, spec, list_move, list_warning, path.relative_to(root).as_posix())
+        rewritten = _rewrite_layer_table(text, spec, list_move, list_warning, path.relative_to(root).as_posix())
         if rewritten != text:
-            store_text(path, rewritten, map_pending)
+            _store_text(path, rewritten, map_pending)
     return list_warning
 
 
@@ -308,7 +308,7 @@ PYTHON_TABLE_STRING = {"key": re.compile(r'()"([^"]*)"(?=\s*:)'), "value": re.co
 
 
 def rewrite_python_folder_tables(root: Path, list_move: list[tuple[str, str | None]], map_pending: dict[Path, str] | None = None) -> list[str]:
-    """`PYTHON_FOLDER_TABLES` 의 한 줄 표(`<변수> = {...}`)에서 한 마디 폴더 이름을 옮긴 자리로 고친다. 여러 마디 경로는 경로 규칙이 맡는다(`map_table_path`).
+    """`PYTHON_FOLDER_TABLES` 의 한 줄 표(`<변수> = {...}`)에서 한 마디 폴더 이름을 옮긴 자리로 고친다. 여러 마디 경로는 경로 규칙이 맡는다(`_map_table_path`).
     변수 줄이 없으면 멈춘다. 변수 이름이 바뀌었는데 조용히 건너뛰면 옛 폴더 이름이 남는다."""
     list_warning: list[str] = []
     for relative, variable, where in PYTHON_FOLDER_TABLES:
@@ -319,14 +319,14 @@ def rewrite_python_folder_tables(root: Path, list_move: list[tuple[str, str | No
         if index is None:
             raise ValueError(f"{relative} 에 `{variable} = {{` 줄이 없다. move_source.py 의 PYTHON_FOLDER_TABLES 를 고친다")
         code, comment = TABLE_CODE_AND_COMMENT.match(list_line[index]).groups()
-        code = PYTHON_TABLE_STRING[where].sub(lambda m: f'{m.group(1)}"{map_table_path(m.group(2), "", list_move, list_warning, relative)}"', code)
+        code = PYTHON_TABLE_STRING[where].sub(lambda m: f'{m.group(1)}"{_map_table_path(m.group(2), "", list_move, list_warning, relative)}"', code)
         list_line[index] = code + comment
         if "".join(list_line) != text:
-            store_text(path, "".join(list_line), map_pending)
+            _store_text(path, "".join(list_line), map_pending)
     return list_warning
 
 
-def store_text(path: Path, text: str, map_pending: dict[Path, str] | None) -> None:
+def _store_text(path: Path, text: str, map_pending: dict[Path, str] | None) -> None:
     if map_pending is None:
         write_text(path, text)
     else:
@@ -382,11 +382,11 @@ def find_split_view_folders(root: Path, list_file_move: list[tuple[str, str | No
 SKIP_REWRITE = frozenset({"Scripts/refactor/move_source.py", "Scripts/refactor/tests/test_move_source.py"})
 
 
-def list_rewrite_targets(root: Path, list_extra: list[Path] = ()) -> list[Path]:
+def _list_rewrite_targets(root: Path, list_extra: list[Path] = ()) -> list[Path]:
     return sorted(path for path in set(list_tracked_text(root)) | set(list_extra) if path.relative_to(root).as_posix() not in SKIP_REWRITE)
 
 
-def make_text_rules(map_file: dict[str, str], map_include: dict[str, str], list_folder_prefix: list[tuple[str, str]], list_stem: list[tuple[str, str]],
+def _make_text_rules(map_file: dict[str, str], map_include: dict[str, str], list_folder_prefix: list[tuple[str, str]], list_stem: list[tuple[str, str]],
                     root_base: bool, set_name_after: set[str]) -> list[tuple[re.Pattern[str], object]]:
     """저장소 글에 거는 규칙 묶음. include 글(뿌리 뒤 경로)은 저장소 기준 경로보다 짧아 같은 규칙 안에서 긴 것 먼저로 겨룬다.
     `Source/Core/<파일>` 안의 `Core/<파일>` 은 앞의 긴 경로가 먼저 받는다."""
@@ -395,7 +395,7 @@ def make_text_rules(map_file: dict[str, str], map_include: dict[str, str], list_
     return list_rule + ([bare_rule] if bare_rule is not None else [])
 
 
-def rewrite_text(path: Path, text: str, list_rule: list[tuple[re.Pattern[str], object]], source: Path, map_file: dict[str, str]) -> str:
+def _rewrite_text(path: Path, text: str, list_rule: list[tuple[re.Pattern[str], object]], source: Path, map_file: dict[str, str]) -> str:
     def rewrite_paths(part: str) -> str:
         for pattern, replacement in list_rule:
             part = pattern.sub(replacement, part)
@@ -408,7 +408,7 @@ def rewrite_text(path: Path, text: str, list_rule: list[tuple[re.Pattern[str], o
     return rewritten
 
 
-def preview_rewrites(root: Path, source: Path, base_prefix: str, map_file: dict[str, str], map_include: dict[str, str],
+def _preview_rewrites(root: Path, source: Path, base_prefix: str, map_file: dict[str, str], map_include: dict[str, str],
                      list_folder_prefix: list[tuple[str, str]], list_stem: list[tuple[str, str]]) -> None:
     """--dry-run: 옮기지 않고 글 고치기를 메모리에서 돌린다. 고칠 파일 수와, 고친 뒤에도 옛 폴더 이름(`Source/` 기준)이 남는 줄을 찍는다.
     남는 줄은 손으로 볼 곳이다: 모듈 · 타깃 이름, 조각으로 이은 경로, 한 마디로 적은 폴더 글."""
@@ -419,14 +419,14 @@ def preview_rewrites(root: Path, source: Path, base_prefix: str, map_file: dict[
     set_moved = {base_prefix + old for old in map_file}
     set_name_after = ({path.name for path in list_tracked_text(root, CPP_SUFFIX) if path.relative_to(root).as_posix() not in set_moved}
                       | {Path(new).name for new in map_file.values()})
-    list_rule = make_text_rules(map_file, map_include, list_folder_prefix, list_stem, base_prefix == "", set_name_after)
+    list_rule = _make_text_rules(map_file, map_include, list_folder_prefix, list_stem, base_prefix == "", set_name_after)
     list_old_name = sorted({old for old, _ in list_folder_move}, key=len, reverse=True)
     old_name = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, list_old_name)) + r")(?!\w)") if list_old_name else None
     count_file = 0
     list_left: list[str] = []
-    for path in list_rewrite_targets(root):
+    for path in _list_rewrite_targets(root):
         original = read_text(path)
-        rewritten = rewrite_text(path, map_pending.get(path, original), list_rule, source, map_file)
+        rewritten = _rewrite_text(path, map_pending.get(path, original), list_rule, source, map_file)
         count_file += rewritten != original
         if old_name is None:
             continue
@@ -452,14 +452,14 @@ class MoveSourceCommand(Command):
         root = context.root
         source = root / args.base   # pathlib 가 `.` 을 접는다
         base_prefix = "" if source == root else source.relative_to(root).as_posix() + "/"
-        list_pair = [*args.pair, *(read_pairs_file(args.pairs_file) if args.pairs_file else [])]
+        list_pair = [*args.pair, *(_read_pairs_file(args.pairs_file) if args.pairs_file else [])]
         if not list_pair:
             print("[move-source] old=new 쌍이 없다(명령줄 또는 --pairs-file)")
             return ExitCode.USAGE_ERROR
         map_file = expand_moves(source, list_pair)
         # 폴더 접두어는 옮기기 전에 잰다 — 옮긴 뒤에는 옛 폴더가 없어 규칙이 비고, 폴더 이동의 설정 · 문서 경로(`Source/<폴더>/<옛 폴더>/`)가 그대로 남았다.
-        list_folder_prefix = folder_prefixes(list_pair, source)
-        list_stem = list_renamed_file_stem(source, map_file)
+        list_folder_prefix = _folder_prefixes(list_pair, source)
+        list_stem = _list_renamed_file_stem(source, map_file)
         map_include = map_include_paths(map_file) if base_prefix == "" else {}
         if args.dry_run:
             for old, new in map_file.items():
@@ -467,7 +467,7 @@ class MoveSourceCommand(Command):
             for old, new in map_include.items():
                 print(f"include {old} -> {new}")
             print(f"[move-source] 파일 {len(map_file)} · include 글 {len(map_include)}")
-            preview_rewrites(root, source, base_prefix, map_file, map_include, list_folder_prefix, list_stem)
+            _preview_rewrites(root, source, base_prefix, map_file, map_include, list_folder_prefix, list_stem)
             return ExitCode.PASSED
 
         # 짧은 include 는 옮기기 전 자리에서 풀어야 하므로 내용 재작성을 먼저 계산한다.
@@ -510,13 +510,13 @@ class MoveSourceCommand(Command):
 
         list_warning += rewrite_clang_format(root / ".clang-format", list_folder_move)
 
-        list_rule = make_text_rules(map_file, map_include, list_folder_prefix, list_stem, base_prefix == "", {path.name for path in list_tracked_text(root, CPP_SUFFIX)})
+        list_rule = _make_text_rules(map_file, map_include, list_folder_prefix, list_stem, base_prefix == "", {path.name for path in list_tracked_text(root, CPP_SUFFIX)})
         changed_cpp_set = {source / new for new in map_moved_text} | set(list_neighbour_text)
         # 옮긴 파일은 새 자리로 훑는다 — 훑는 뿌리 자체를 옮기면(`Test` → `IntegrationTests`) 뿌리 목록에 새 이름이 없어 그 안의 참조가 그대로 남았다.
         list_moved_text = [source / new for new in map_file.values() if Path(new).suffix.lower() in TEXT_SUFFIX]
-        for path in list_rewrite_targets(root, list_moved_text):
+        for path in _list_rewrite_targets(root, list_moved_text):
             text = read_text(path)
-            rewritten = rewrite_text(path, text, list_rule, source, map_file)
+            rewritten = _rewrite_text(path, text, list_rule, source, map_file)
             if rewritten != text:
                 write_text(path, rewritten)
                 if path.suffix.lower() in CPP_SUFFIX:

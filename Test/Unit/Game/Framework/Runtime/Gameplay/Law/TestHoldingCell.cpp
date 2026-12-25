@@ -75,13 +75,13 @@ SW_TEST_CASE( HoldingCellTest, EscortJailsConfiscatesAndReturns )
     SW_EXPECT_FALSE( pCell->escort( *pFirst, 1.0f ) ); // 기본 1.5 m/s 로 10 m
     SW_EXPECT_TRUE( pCell->escort( *pFirst, 10.0f ) );
     SW_REQUIRE_TRUE( pCell->jail( custody, *pFirst ) );
-    SW_EXPECT_TRUE( custody.findStage( pFirst->getObjectID() ) == CustodyStage::Jailed );
+    SW_EXPECT_TRUE( custody.findStage( pFirst->getObjectID() ) == CustodyPhase::Jailed );
     SW_EXPECT_EQUAL( 0, pFirst->getComponent<InventoryComponent>()->countItem( rope ) );
     SW_EXPECT_EQUAL( 1, pCellObject->getComponent<InventoryComponent>()->countItem( rope ) );
 
     SW_REQUIRE_TRUE( arrest( custody, law, *pSecond ) );
     SW_EXPECT_FALSE( pCell->jail( custody, *pSecond ) ); // 보관함은 첫 죄수의 것을 맡고 있다
-    SW_EXPECT_TRUE( custody.findStage( pSecond->getObjectID() ) == CustodyStage::Arrested );
+    SW_EXPECT_TRUE( custody.findStage( pSecond->getObjectID() ) == CustodyPhase::Arrested );
     pCell->returnBelongings( *pSecond ); // 남의 것은 주지 않는다
     SW_EXPECT_EQUAL( 1, pSecond->getComponent<InventoryComponent>()->countItem( rope ) );
     pCell->returnBelongings( *pFirst );
@@ -113,7 +113,7 @@ SW_TEST_CASE( HoldingCellTest, ReleaseLetsOnlyOneOutAndCapacityRefuses )
         SW_EXPECT_TRUE( pCell->capture( custody, *listCaptive[index], keep ) );
     }
     SW_EXPECT_FALSE( pCell->capture( custody, *listCaptive[4], keep ) ); // 정원 4
-    SW_EXPECT_TRUE( custody.findStage( listCaptive[4]->getObjectID() ) == CustodyStage::Free );
+    SW_EXPECT_TRUE( custody.findStage( listCaptive[4]->getObjectID() ) == CustodyPhase::Free );
 
     SW_EXPECT_TRUE( pCell->release( *listCaptive[0] ) );
     SW_EXPECT_FALSE( pCell->release( *listCaptive[0] ) );

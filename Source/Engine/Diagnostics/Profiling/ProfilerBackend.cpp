@@ -54,7 +54,7 @@ namespace sw
                     pBackend->onFree( pPointer, getMemoryTagName( tag ) );
             }
 
-            static constexpr MemoryAllocationObserver kObserver{ &onAllocateObserved, &onFreeObserved };
+            static constexpr MemoryAllocationHook kObserver{ &onAllocateObserved, &onFreeObserved };
 
             /** @brief 태스크 구간 지점 캐시의 칸 수입니다(스레드마다). 태스크 이름은 수십 가지다 — 겹치면 그 칸을 덮어쓴다. */
             static constexpr uint32 kTaskSiteCacheSize = 64;

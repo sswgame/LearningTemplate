@@ -744,7 +744,7 @@ SW_TEST_CASE( PhysicsScene3DTest, JointDescIsValidatedBeforeJolt )
     hinge._minLimit = 0.0f;
     hinge._maxLimit = 0.0f; // 같은 한계는 Fixed 다
     SW_EXPECT_FALSE( pScene->createJoint( hinge ).isValid() );
-    hinge._maxLimit = 3.12f; // π 안이지만 0.99π 밖 — Jolt 는 받지만 Box2D 는 단언한다(공용 규칙 `isHingeUsable`)
+    hinge._maxLimit = 3.12f; // π 안이지만 0.99π 밖 — Jolt 는 받지만 Box2D 는 단언한다(공용 규칙 `isHingeValid`)
     SW_EXPECT_FALSE( pScene->createJoint( hinge ).isValid() );
     hinge._maxLimit                    = 3.1f; // 0.99π 안
     const PhysicsJointHandle wideHinge = pScene->createJoint( hinge );
@@ -755,9 +755,9 @@ SW_TEST_CASE( PhysicsScene3DTest, JointDescIsValidatedBeforeJolt )
     flatHinge._bLimitsEnabled = true;
     flatHinge._minLimit       = 0.2f;
     flatHinge._maxLimit       = 0.5f;
-    SW_EXPECT_FALSE( flatHinge.isHingeUsable() );
+    SW_EXPECT_FALSE( flatHinge.isHingeValid() );
     flatHinge._minLimit = -0.2f;
-    SW_EXPECT_TRUE( flatHinge.isHingeUsable() );
+    SW_EXPECT_TRUE( flatHinge.isHingeValid() );
 
     PhysicsJointDesc3D cone;
     cone._bodyA                        = body;
@@ -785,7 +785,7 @@ SW_TEST_CASE( PhysicsScene3DTest, JointDescIsValidatedBeforeJolt )
 }
 
 /**
- * @brief [PhysicsScene3DTest] Distance 관절은 Box2D 와 같은 규칙(`PhysicsJointDesc::isDistanceUsable`)으로 Jolt 입구에서 거절된다 — 0 길이 · NaN 점 · 아래 > 위 · 음수 한계
+ * @brief [PhysicsScene3DTest] Distance 관절은 Box2D 와 같은 규칙(`PhysicsJointDesc::isDistanceValid`)으로 Jolt 입구에서 거절된다 — 0 길이 · NaN 점 · 아래 > 위 · 음수 한계
  * @details Jolt 는 0 길이를 점 구속으로 받고 음수 한계를 지금 거리로 바꿔 읽어, 같은 값이 백엔드마다 다른 관절이 되었다.
  */
 SW_TEST_CASE( PhysicsScene3DTest, DistanceJointUsesSharedRule )
@@ -833,13 +833,13 @@ SW_TEST_CASE( PhysicsScene3DTest, DistanceJointUsesSharedRule )
     PhysicsJointDesc2D flat;
     flat._type    = PhysicsJointType::Distance;
     flat._anchorB = float2{ 0.0f, 1.0f };
-    SW_EXPECT_TRUE( flat.isDistanceUsable() );
+    SW_EXPECT_TRUE( flat.isDistanceValid() );
     flat._anchorB = float2{};
-    SW_EXPECT_FALSE( flat.isDistanceUsable() );
+    SW_EXPECT_FALSE( flat.isDistanceValid() );
 }
 
 /**
- * @brief [PhysicsScene3DTest] Slider 관절은 Box2D 와 같은 규칙(`PhysicsJointDesc::isSliderUsable`)으로 Jolt 입구에서 거절된다 — 0 축 · 지을 때의 자리(0)를 품지 않는 한계 · 같은 한계 · NaN
+ * @brief [PhysicsScene3DTest] Slider 관절은 Box2D 와 같은 규칙(`PhysicsJointDesc::isSliderValid`)으로 Jolt 입구에서 거절된다 — 0 축 · 지을 때의 자리(0)를 품지 않는 한계 · 같은 한계 · NaN
  * @details Jolt 는 0 축을 Y 축으로 바꿔 지었고(`NormalizedOr`), 0 을 품지 않는 한계는 Debug 단언으로만 봤다.
  */
 SW_TEST_CASE( PhysicsScene3DTest, SliderJointUsesSharedRule )
@@ -891,9 +891,9 @@ SW_TEST_CASE( PhysicsScene3DTest, SliderJointUsesSharedRule )
     flat._bLimitsEnabled = true;
     flat._minLimit       = 0.0f;
     flat._maxLimit       = 2.0f;
-    SW_EXPECT_TRUE( flat.isSliderUsable() );
+    SW_EXPECT_TRUE( flat.isSliderValid() );
     flat._minLimit = 0.1f;
-    SW_EXPECT_FALSE( flat.isSliderUsable() );
+    SW_EXPECT_FALSE( flat.isSliderValid() );
 }
 
 namespace

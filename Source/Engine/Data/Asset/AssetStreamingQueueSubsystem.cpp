@@ -39,24 +39,24 @@ namespace sw
     {
         if ( engine::isEveryEngineSubsystemBound() == false )
             return; // 태스크는 엔진 서비스가 묶여 있을 때만 낸다
-        TaskStageHandle stage;
+        TaskGroupHandle stage;
         {
             ScopedLock<mutex> lock{ _mutex };
             stage = _taskStage;
         }
-        engine::getSubsystem<TaskSubsystem>().waitStage( stage, owner );
+        engine::getSubsystem<TaskSubsystem>().waitTaskGroup( stage, owner );
     }
 
     uint32 AssetStreamingQueueSubsystem::getOwnTaskPendingCount() const
     {
         if ( engine::isEveryEngineSubsystemBound() == false )
             return 0;
-        TaskStageHandle stage;
+        TaskGroupHandle stage;
         {
             ScopedLock<mutex> lock{ _mutex };
             stage = _taskStage;
         }
-        return engine::getSubsystem<TaskSubsystem>().getStagePendingCount( stage );
+        return engine::getSubsystem<TaskSubsystem>().getTaskGroupPendingCount( stage );
     }
 
     void AssetStreamingQueueSubsystem::shutdown()
@@ -144,7 +144,7 @@ namespace sw
             {
                 const ScopedDeferredLog deferredLog;
                 ScopedLock<mutex>       lock{ _mutex };
-                engine::getSubsystem<TaskSubsystem>().addToStage( _taskStage, handle, "AssetStreaming" ); // 제출 전에 넣는다
+                engine::getSubsystem<TaskSubsystem>().addToTaskGroup( _taskStage, handle, "AssetStreaming" ); // 제출 전에 넣는다
             }
             handle.submit();
         }

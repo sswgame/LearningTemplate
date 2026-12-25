@@ -374,7 +374,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
     control.removeAnnouncement( 4, stranger, now, 4 );
     rig.poll();
     vector<ServiceControlCompletion> listCompletion;
-    control.takeControlCompletions( listCompletion );
+    control.pollControlCompletions( listCompletion );
     SW_REQUIRE_EQUAL( size_t( 2 ), listCompletion.size() );
     for ( const ServiceControlCompletion& completion : listCompletion )
     {
@@ -647,7 +647,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, ControlInterfaceMapsResults )
     rig.poll();
 
     vector<ServiceControlCompletion> listCompletion;
-    control.takeControlCompletions( listCompletion );
+    control.pollControlCompletions( listCompletion );
     SW_REQUIRE_EQUAL( size_t( 5 ), listCompletion.size() );
     const auto getErrorOf = [&listCompletion]( uint64 requestTag ) -> uint16
     {

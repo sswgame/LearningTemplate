@@ -48,5 +48,5 @@ namespace sw
         ++_revision;
     }
 
-    SW_REGISTER_ONLINE_CLIENT( LiveOpsClient );
+    SW_GAME_REGISTER_ONLINE_CLIENT( LiveOpsClient );
 } // namespace sw

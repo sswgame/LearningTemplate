@@ -16,9 +16,9 @@
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Significance/SignificanceSubsystem.h"
 
@@ -42,7 +42,7 @@ namespace sw
             /** @brief 시계의 지금 시각을 0 일 0:00 부터 센 분으로 바꿉니다(일정 시스템의 시간 축). */
             static int32 computeAbsoluteMinute( const WorldClock& clock )
             {
-                return clock.getDay() * constant::time::kMinutesPerDay + clock.getHourInt() * constant::time::kMinutesPerHour + clock.getMinute();
+                return clock.getDay() * constant::time::kMinutesPerDay + clock.getWholeHour() * constant::time::kMinutesPerHour + clock.getMinute();
             }
         };
     } // namespace
@@ -193,7 +193,7 @@ namespace sw
             _bHasPendingSave = false;
         }
         showAllNPCs();
-        SW_LOG_INFO_ID( "FarmVillageGameMode.VillagerFollowDay", "[Village] %# villager(s) follow %# from day %# %#:%#", _schedule.getNPCCount(), _scheduleDataPath.c_str(), clock.getDay(), clock.getHourInt(),
+        SW_LOG_INFO_ID( "FarmVillageGameMode.VillagerFollowDay", "[Village] %# villager(s) follow %# from day %# %#:%#", _schedule.getNPCCount(), _scheduleDataPath.c_str(), clock.getDay(), clock.getWholeHour(),
                         clock.getMinute() );
         return true;
     }
@@ -218,7 +218,7 @@ namespace sw
             return;
         }
         // 임시에 끝까지 읽은 뒤에만 바꾼다(반쯤 읽은 상태를 남기지 않는다).
-        if ( io.check( BinarySerializer::deserialize( &state, *ScheduleSaveState::StaticType(), io.getArchive(), {}, SerializeContext::getDefault( SerializePurpose::SaveGame ) ).isRead() ) == false )
+        if ( io.validate( BinarySerializer::deserialize( &state, *ScheduleSaveState::StaticType(), io.getArchive(), {}, SerializeContext::getDefault( SerializePurpose::SaveGame ) ).isRead() ) == false )
         {
             SW_LOG_ERROR_ID( "FarmVillageGameMode.ScheduleSaveStateCould2", "[Village] the schedule save state could not be read" );
             return;
@@ -231,7 +231,7 @@ namespace sw
             {
                 const GameStateComponent* const pState          = GameStateComponent::findOnOwner( *this );
                 const bool                      bScheduleOpened = _pCatalog->getNPCs().empty() == false && pState != nullptr && initializeSchedule( pState->getClock() );
-                if ( io.check( bScheduleOpened ) == false )
+                if ( io.validate( bScheduleOpened ) == false )
                     return;
             }
             _schedule.restoreSaveState( state );
@@ -305,7 +305,7 @@ namespace sw
             // 이름은 `Villager.<NPC id>` — 시나리오가 `Object.*` 감시 값의 target 으로 쓴다.
             StringBuilder<constant::buffer::kMax128> name;
             name.appendFormat( "Villager.%#", _schedule.getNPCID( npcIndex ).c_str() );
-            GameObject* pVillager = spawnPrefab( manager, _villagerPrefab, DerivedKey::make( 0, static_cast<uint32>( npcIndex ) ), name.c_str() ); // 일정의 NPC 칸은 판 안에서 지우지 않는다
+            GameObject* pVillager = spawnPrefab( manager, _villagerPrefab, SpawnedChildKey::make( 0, static_cast<uint32>( npcIndex ) ), name.c_str() ); // 일정의 NPC 칸은 판 안에서 지우지 않는다
             if ( pVillager == nullptr )
                 continue;
             // 일정 NPC 정체는 이름이 아니라 칸으로 잇는다(디버그 HUD · 상호작용 끼어들기가 읽는다).

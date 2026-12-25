@@ -4,7 +4,7 @@
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
 
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Character/Hit/IHittable.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -60,7 +60,7 @@ SW_TEST_CASE( HittableTest, ReceiverTakesTheHitBeforeReactions )
     manager.beginPlay();
     HitInfo hit;
     hit._damage = 5.0f;
-    CharacterRayHit::deliverHit( *pTarget, hit );
+    CharacterHitResult::deliverHit( *pTarget, hit );
     SW_EXPECT_TRUE( pComponent->_order == "RE" );
 }
 

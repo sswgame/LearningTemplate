@@ -40,15 +40,15 @@ SW_TEST_FILE_BEGIN( TestReflectionTypeInfo )
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, FindRegisteredClass )
 {
-    const sw::TypeInfo* info =
+    const sw::TypeInfo* pInfo =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
 
-    SW_EXPECT_TRUE( info != nullptr );
-    if ( info == nullptr )
+    SW_EXPECT_TRUE( pInfo != nullptr );
+    if ( pInfo == nullptr )
         return;
 
-    SW_EXPECT_EQUAL( sw::string( "DummySubject" ), sw::string( info->_name.c_str() ) );
-    SW_EXPECT_EQUAL( sizeof( sw::DummySubject ), info->_size );
+    SW_EXPECT_EQUAL( sw::string( "DummySubject" ), sw::string( pInfo->_name.c_str() ) );
+    SW_EXPECT_EQUAL( sizeof( sw::DummySubject ), pInfo->_size );
 }
 
 /**
@@ -98,10 +98,10 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeFqnMatchesTheParserName )
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, FindNonExistentClass )
 {
-    const sw::TypeInfo* info =
+    const sw::TypeInfo* pInfo =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::NotExist" ) );
 
-    SW_EXPECT_TRUE( info == nullptr );
+    SW_EXPECT_TRUE( pInfo == nullptr );
 }
 
 /**
@@ -109,26 +109,26 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, FindNonExistentClass )
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, PrimitiveBuiltins )
 {
-    const sw::TypeInfo* i32 = sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "int32" ) );
-    SW_REQUIRE_NOT_NULL( i32 );
-    SW_EXPECT_TRUE( i32->isPrimitive() );
-    SW_EXPECT_EQUAL( sizeof( int32 ), i32->_size );
-    SW_EXPECT_FALSE( i32->canConstruct() );
+    const sw::TypeInfo* pI32 = sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "int32" ) );
+    SW_REQUIRE_NOT_NULL( pI32 );
+    SW_EXPECT_TRUE( pI32->isPrimitive() );
+    SW_EXPECT_EQUAL( sizeof( int32 ), pI32->_size );
+    SW_EXPECT_FALSE( pI32->canConstruct() );
 
-    const sw::TypeInfo* f32 = sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "float32" ) );
-    SW_REQUIRE_NOT_NULL( f32 );
-    SW_EXPECT_TRUE( f32->isPrimitive() );
+    const sw::TypeInfo* pF32 = sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "float32" ) );
+    SW_REQUIRE_NOT_NULL( pF32 );
+    SW_EXPECT_TRUE( pF32->isPrimitive() );
 
-    const sw::TypeInfo* str = sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "string" ) );
-    SW_REQUIRE_NOT_NULL( str );
-    SW_EXPECT_TRUE( str->isPrimitive() );
-    SW_EXPECT_EQUAL( sizeof( sw::string ), str->_size );
+    const sw::TypeInfo* pStr = sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "string" ) );
+    SW_REQUIRE_NOT_NULL( pStr );
+    SW_EXPECT_TRUE( pStr->isPrimitive() );
+    SW_EXPECT_EQUAL( sizeof( sw::string ), pStr->_size );
 
     // ReflectBuiltins 별칭 → canonical TypeInfo (직렬화 핸들러 resolve 용).
-    const sw::TypeInfo* viaInt = sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "int32" ) );
-    SW_REQUIRE_NOT_NULL( viaInt );
-    SW_EXPECT_EQUAL( i32->_typeID, viaInt->_typeID );
-    SW_EXPECT_TRUE( viaInt->_name == sw::hashed_string( "int32" ) );
+    const sw::TypeInfo* pViaInt = sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "int32" ) );
+    SW_REQUIRE_NOT_NULL( pViaInt );
+    SW_EXPECT_EQUAL( pI32->_typeID, pViaInt->_typeID );
+    SW_EXPECT_TRUE( pViaInt->_name == sw::hashed_string( "int32" ) );
 }
 
 /**
@@ -136,13 +136,13 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, PrimitiveBuiltins )
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, PropertyCount )
 {
-    const sw::TypeInfo* info =
+    const sw::TypeInfo* pInfo =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
-    SW_EXPECT_TRUE( info != nullptr );
-    if ( info == nullptr )
+    SW_EXPECT_TRUE( pInfo != nullptr );
+    if ( pInfo == nullptr )
         return;
 
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( info->_listProperty.size() ) );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( pInfo->_listProperty.size() ) );
 }
 
 /**
@@ -150,20 +150,20 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyCount )
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, FindExistingProperty )
 {
-    const sw::TypeInfo* info =
+    const sw::TypeInfo* pInfo =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
-    SW_EXPECT_TRUE( info != nullptr );
-    if ( info == nullptr )
+    SW_EXPECT_TRUE( pInfo != nullptr );
+    if ( pInfo == nullptr )
         return;
 
-    const sw::PropertyInfo* prop = info->findProperty( sw::hashed_string( "_hp" ) );
-    SW_EXPECT_TRUE( prop != nullptr );
-    if ( prop == nullptr )
+    const sw::PropertyInfo* pProp = pInfo->findProperty( sw::hashed_string( "_hp" ) );
+    SW_EXPECT_TRUE( pProp != nullptr );
+    if ( pProp == nullptr )
         return;
 
-    SW_EXPECT_EQUAL( sw::string( "_hp" ), sw::string( prop->_name.c_str() ) );
-    SW_EXPECT_EQUAL( sw::string( "int32" ), sw::string( prop->_typeName.c_str() ) );
-    SW_EXPECT_FALSE( prop->_bIsContainer );
+    SW_EXPECT_EQUAL( sw::string( "_hp" ), sw::string( pProp->_name.c_str() ) );
+    SW_EXPECT_EQUAL( sw::string( "int32" ), sw::string( pProp->_typeName.c_str() ) );
+    SW_EXPECT_FALSE( pProp->_bIsContainer );
 }
 
 /**
@@ -329,14 +329,14 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataSupport )
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, FindNonExistentProperty )
 {
-    const sw::TypeInfo* info =
+    const sw::TypeInfo* pInfo =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
-    SW_EXPECT_TRUE( info != nullptr );
-    if ( info == nullptr )
+    SW_EXPECT_TRUE( pInfo != nullptr );
+    if ( pInfo == nullptr )
         return;
 
-    const sw::PropertyInfo* prop = info->findProperty( sw::hashed_string( "_notExist" ) );
-    SW_EXPECT_TRUE( prop == nullptr );
+    const sw::PropertyInfo* pProp = pInfo->findProperty( sw::hashed_string( "_notExist" ) );
+    SW_EXPECT_TRUE( pProp == nullptr );
 }
 
 /**
@@ -344,13 +344,13 @@ SW_TEST_CASE( ReflectionTypeInfoTest, FindNonExistentProperty )
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, IsA_SameType )
 {
-    const sw::TypeInfo* info =
+    const sw::TypeInfo* pInfo =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
-    SW_EXPECT_TRUE( info != nullptr );
-    if ( info == nullptr )
+    SW_EXPECT_TRUE( pInfo != nullptr );
+    if ( pInfo == nullptr )
         return;
 
-    SW_EXPECT_TRUE( info->isDerivedFrom( sw::hashed_string( "sw::DummySubject" ) ) );
+    SW_EXPECT_TRUE( pInfo->isDerivedFrom( sw::hashed_string( "sw::DummySubject" ) ) );
 }
 
 /**
@@ -358,13 +358,13 @@ SW_TEST_CASE( ReflectionTypeInfoTest, IsA_SameType )
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, IsA_ParentType )
 {
-    const sw::TypeInfo* info =
+    const sw::TypeInfo* pInfo =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
-    SW_EXPECT_TRUE( info != nullptr );
-    if ( info == nullptr )
+    SW_EXPECT_TRUE( pInfo != nullptr );
+    if ( pInfo == nullptr )
         return;
 
-    SW_EXPECT_TRUE( info->isDerivedFrom( sw::hashed_string( "sw::DummyBase" ) ) );
+    SW_EXPECT_TRUE( pInfo->isDerivedFrom( sw::hashed_string( "sw::DummyBase" ) ) );
 }
 
 /**
@@ -372,13 +372,13 @@ SW_TEST_CASE( ReflectionTypeInfoTest, IsA_ParentType )
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, IsA_UnrelatedType )
 {
-    const sw::TypeInfo* info =
+    const sw::TypeInfo* pInfo =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
-    SW_EXPECT_TRUE( info != nullptr );
-    if ( info == nullptr )
+    SW_EXPECT_TRUE( pInfo != nullptr );
+    if ( pInfo == nullptr )
         return;
 
-    SW_EXPECT_FALSE( info->isDerivedFrom( sw::hashed_string( "sw::UnrelatedType" ) ) );
+    SW_EXPECT_FALSE( pInfo->isDerivedFrom( sw::hashed_string( "sw::UnrelatedType" ) ) );
 }
 
 /**
@@ -386,28 +386,28 @@ SW_TEST_CASE( ReflectionTypeInfoTest, IsA_UnrelatedType )
  */
 SW_TEST_CASE( ReflectionPropertyInfoTest, OffsetCorrectness )
 {
-    const sw::TypeInfo* info =
+    const sw::TypeInfo* pInfo =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
-    SW_EXPECT_TRUE( info != nullptr );
-    if ( info == nullptr )
+    SW_EXPECT_TRUE( pInfo != nullptr );
+    if ( pInfo == nullptr )
         return;
 
-    const sw::PropertyInfo* hpProp    = info->findProperty( sw::hashed_string( "_hp" ) );
-    const sw::PropertyInfo* nameProp  = info->findProperty( sw::hashed_string( "_name" ) );
-    const sw::PropertyInfo* speedProp = info->findProperty( sw::hashed_string( "_speed" ) );
+    const sw::PropertyInfo* pHpProp    = pInfo->findProperty( sw::hashed_string( "_hp" ) );
+    const sw::PropertyInfo* pNameProp  = pInfo->findProperty( sw::hashed_string( "_name" ) );
+    const sw::PropertyInfo* pSpeedProp = pInfo->findProperty( sw::hashed_string( "_speed" ) );
 
-    SW_EXPECT_TRUE( hpProp != nullptr );
-    SW_EXPECT_TRUE( nameProp != nullptr );
-    SW_EXPECT_TRUE( speedProp != nullptr );
+    SW_EXPECT_TRUE( pHpProp != nullptr );
+    SW_EXPECT_TRUE( pNameProp != nullptr );
+    SW_EXPECT_TRUE( pSpeedProp != nullptr );
 
-    if ( hpProp != nullptr )
-        SW_EXPECT_EQUAL( SW_OFFSET_OF( sw::DummySubject, _hp ), hpProp->getOffset() );
+    if ( pHpProp != nullptr )
+        SW_EXPECT_EQUAL( SW_OFFSET_OF( sw::DummySubject, _hp ), pHpProp->getOffset() );
 
-    if ( nameProp != nullptr )
-        SW_EXPECT_EQUAL( SW_OFFSET_OF( sw::DummySubject, _name ), nameProp->getOffset() );
+    if ( pNameProp != nullptr )
+        SW_EXPECT_EQUAL( SW_OFFSET_OF( sw::DummySubject, _name ), pNameProp->getOffset() );
 
-    if ( speedProp != nullptr )
-        SW_EXPECT_EQUAL( SW_OFFSET_OF( sw::DummySubject, _speed ), speedProp->getOffset() );
+    if ( pSpeedProp != nullptr )
+        SW_EXPECT_EQUAL( SW_OFFSET_OF( sw::DummySubject, _speed ), pSpeedProp->getOffset() );
 }
 
 /**
@@ -415,23 +415,23 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, OffsetCorrectness )
  */
 SW_TEST_CASE( ReflectionPropertyInfoTest, GetValuePointer )
 {
-    const sw::TypeInfo* info =
+    const sw::TypeInfo* pInfo =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
-    SW_EXPECT_TRUE( info != nullptr );
-    if ( info == nullptr )
+    SW_EXPECT_TRUE( pInfo != nullptr );
+    if ( pInfo == nullptr )
         return;
 
     sw::DummySubject subject;
     subject._hp = 42;
 
-    const sw::PropertyInfo* hpProp = info->findProperty( sw::hashed_string( "_hp" ) );
-    SW_EXPECT_TRUE( hpProp != nullptr );
-    if ( hpProp == nullptr )
+    const sw::PropertyInfo* pHpProp = pInfo->findProperty( sw::hashed_string( "_hp" ) );
+    SW_EXPECT_TRUE( pHpProp != nullptr );
+    if ( pHpProp == nullptr )
         return;
 
-    const int32* hpPointer = hpProp->getValuePointer<int32>( &subject );
-    SW_REQUIRE_NOT_NULL( hpPointer );
-    SW_EXPECT_EQUAL( 42, *hpPointer );
+    const int32* pHpPointer = pHpProp->getValuePointer<int32>( &subject );
+    SW_REQUIRE_NOT_NULL( pHpPointer );
+    SW_EXPECT_EQUAL( 42, *pHpPointer );
 }
 
 /**
@@ -455,21 +455,21 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, HandReadMarksOnlyTheMarkedField )
  */
 SW_TEST_CASE( ReflectionPropertyInfoTest, SetValue )
 {
-    const sw::TypeInfo* info =
+    const sw::TypeInfo* pInfo =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
-    SW_EXPECT_TRUE( info != nullptr );
-    if ( info == nullptr )
+    SW_EXPECT_TRUE( pInfo != nullptr );
+    if ( pInfo == nullptr )
         return;
 
     sw::DummySubject subject;
     subject._hp = 0;
 
-    const sw::PropertyInfo* hpProp = info->findProperty( sw::hashed_string( "_hp" ) );
-    SW_EXPECT_TRUE( hpProp != nullptr );
-    if ( hpProp == nullptr )
+    const sw::PropertyInfo* pHpProp = pInfo->findProperty( sw::hashed_string( "_hp" ) );
+    SW_EXPECT_TRUE( pHpProp != nullptr );
+    if ( pHpProp == nullptr )
         return;
 
-    hpProp->setValue<int32>( &subject, 999 );
+    pHpProp->setValue<int32>( &subject, 999 );
     SW_EXPECT_EQUAL( 999, subject._hp );
 }
 
@@ -478,21 +478,21 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, SetValue )
  */
 SW_TEST_CASE( ReflectionPropertyInfoTest, SetValue_NoDuplicateWrite )
 {
-    const sw::TypeInfo* info =
+    const sw::TypeInfo* pInfo =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
-    SW_EXPECT_TRUE( info != nullptr );
-    if ( info == nullptr )
+    SW_EXPECT_TRUE( pInfo != nullptr );
+    if ( pInfo == nullptr )
         return;
 
     sw::DummySubject subject;
     subject._hp = 100;
 
-    const sw::PropertyInfo* hpProp = info->findProperty( sw::hashed_string( "_hp" ) );
-    SW_EXPECT_TRUE( hpProp != nullptr );
-    if ( hpProp == nullptr )
+    const sw::PropertyInfo* pHpProp = pInfo->findProperty( sw::hashed_string( "_hp" ) );
+    SW_EXPECT_TRUE( pHpProp != nullptr );
+    if ( pHpProp == nullptr )
         return;
 
-    hpProp->setValue<int32>( &subject, 100 );
+    pHpProp->setValue<int32>( &subject, 100 );
     SW_EXPECT_EQUAL( 100, subject._hp );
 }
 
@@ -501,30 +501,30 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, SetValue_NoDuplicateWrite )
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, TypeAndEnumAliasLookup )
 {
-    const sw::TypeInfo* canonical =
+    const sw::TypeInfo* pCanonical =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::RenameCompatSubject" ) );
-    SW_REQUIRE_NOT_NULL( canonical );
+    SW_REQUIRE_NOT_NULL( pCanonical );
 
-    const sw::TypeInfo* viaAlias =
+    const sw::TypeInfo* pViaAlias =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::LegacyRenameSubject" ) );
-    SW_REQUIRE_NOT_NULL( viaAlias );
-    SW_EXPECT_EQUAL( canonical->_typeID, viaAlias->_typeID );
-    SW_EXPECT_TRUE( viaAlias->_fullyQualifiedName == sw::hashed_string( "sw::RenameCompatSubject" ) );
+    SW_REQUIRE_NOT_NULL( pViaAlias );
+    SW_EXPECT_EQUAL( pCanonical->_typeID, pViaAlias->_typeID );
+    SW_EXPECT_TRUE( pViaAlias->_fullyQualifiedName == sw::hashed_string( "sw::RenameCompatSubject" ) );
 
-    const sw::EnumInfo* enumCanonical =
+    const sw::EnumInfo* pEnumCanonical =
         sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "sw::SampleStatus" ) );
-    SW_REQUIRE_NOT_NULL( enumCanonical );
-    const sw::EnumInfo* enumAlias =
+    SW_REQUIRE_NOT_NULL( pEnumCanonical );
+    const sw::EnumInfo* pEnumAlias =
         sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "sw::LegacySampleStatus" ) );
-    SW_REQUIRE_NOT_NULL( enumAlias );
-    SW_EXPECT_TRUE( enumAlias->_fullyQualifiedName == sw::hashed_string( "sw::SampleStatus" ) );
+    SW_REQUIRE_NOT_NULL( pEnumAlias );
+    SW_EXPECT_TRUE( pEnumAlias->_fullyQualifiedName == sw::hashed_string( "sw::SampleStatus" ) );
 
     // enumerator ValueAlias: OldIdle → Idle 값
     int64 canonicalValue{ -1 };
     int64 aliasValue{ -2 };
-    SW_EXPECT_TRUE( enumCanonical->tryParseText( "Idle", canonicalValue ) && enumCanonical->tryParseText( "OldIdle", aliasValue ) );
+    SW_EXPECT_TRUE( pEnumCanonical->tryParseText( "Idle", canonicalValue ) && pEnumCanonical->tryParseText( "OldIdle", aliasValue ) );
     SW_EXPECT_EQUAL( canonicalValue, aliasValue );
-    SW_EXPECT_TRUE( enumCanonical->tryParseText( "Moving", canonicalValue ) && enumCanonical->tryParseText( "OldMoving", aliasValue ) );
+    SW_EXPECT_TRUE( pEnumCanonical->tryParseText( "Moving", canonicalValue ) && pEnumCanonical->tryParseText( "OldMoving", aliasValue ) );
     SW_EXPECT_EQUAL( canonicalValue, aliasValue );
 }
 
@@ -635,7 +635,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DynamicMethodInvoke )
     funcInfo._hashName = sw::hashed_string( "addScore" );
     // 인자 타입의 갈래는 컴파일 때 정해진다 — 원격 호출 · 이벤트 배선이 부를 때마다 이름으로 찾지 않는다.
     static_assert( sw::ReflectTypeOpsOf<int32>::kOps._builtinIndex == sw::ReflectBuiltinIndex::kint32 && sw::ReflectTypeOpsOf<int32>::kOps._bEnum == SW_FALSE );
-    static_assert( sw::ReflectTypeOpsOf<sw::ReflectBuiltinClass>::kOps._builtinIndex == sw::ReflectBuiltinIndex::kNone && sw::ReflectTypeOpsOf<sw::ReflectBuiltinClass>::kOps._bEnum == SW_TRUE );
+    static_assert( sw::ReflectTypeOpsOf<sw::ReflectBuiltinKind>::kOps._builtinIndex == sw::ReflectBuiltinIndex::kNone && sw::ReflectTypeOpsOf<sw::ReflectBuiltinKind>::kOps._bEnum == SW_TRUE );
     funcInfo._listParameter.push_back( sw::FunctionParameterInfo( "delta", "int32", &sw::ReflectTypeOpsOf<int32>::kOps ) );
     funcInfo._invoker = SW_DELEGATE_LAMBDA( sw::Delegate<sw::TaskValue( void*, const sw::TaskArgs& )>, []( void* pInvokeTarget, const sw::TaskArgs& args ) -> sw::TaskValue
     {
@@ -731,31 +731,31 @@ SW_TEST_CASE( ReflectionTypeInfoTest, ParameterDescWithoutNameOrDefaultIsEmpty )
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, ReflectCtorPlacementNew )
 {
-    const sw::TypeInfo* typeInfo =
+    const sw::TypeInfo* pTypeInfo =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::CtorDemoSubject" ) );
-    SW_REQUIRE_TRUE( typeInfo != nullptr );
-    SW_EXPECT_TRUE( typeInfo->canConstruct() );
+    SW_REQUIRE_TRUE( pTypeInfo != nullptr );
+    SW_EXPECT_TRUE( pTypeInfo->canConstruct() );
 
-    const sw::FunctionInfo* defaultCtor = typeInfo->findMethod( sw::hashed_string( "$ctor" ), sw::TypeScope::Own );
-    const sw::FunctionInfo* valueCtor   = typeInfo->findMethod( sw::hashed_string( "$ctor(int32)" ), sw::TypeScope::Own );
-    SW_REQUIRE_TRUE( defaultCtor != nullptr );
-    SW_REQUIRE_TRUE( valueCtor != nullptr );
-    SW_EXPECT_TRUE( defaultCtor->_metadata->hasFlag( sw::FunctionMetadataFlag::kConstructor ) );
-    SW_EXPECT_TRUE( valueCtor->_metadata->hasFlag( sw::FunctionMetadataFlag::kConstructor ) );
+    const sw::FunctionInfo* pDefaultCtor = pTypeInfo->findMethod( sw::hashed_string( "$ctor" ), sw::TypeScope::Own );
+    const sw::FunctionInfo* pValueCtor   = pTypeInfo->findMethod( sw::hashed_string( "$ctor(int32)" ), sw::TypeScope::Own );
+    SW_REQUIRE_TRUE( pDefaultCtor != nullptr );
+    SW_REQUIRE_TRUE( pValueCtor != nullptr );
+    SW_EXPECT_TRUE( pDefaultCtor->_metadata->hasFlag( sw::FunctionMetadataFlag::kConstructor ) );
+    SW_EXPECT_TRUE( pValueCtor->_metadata->hasFlag( sw::FunctionMetadataFlag::kConstructor ) );
 
     alignas( sw::CtorDemoSubject ) uint8 defaultStorage[sizeof( sw::CtorDemoSubject )]{};
-    sw::CtorDemoSubject*                 defaultInstance = reinterpret_cast<sw::CtorDemoSubject*>( defaultStorage );
-    defaultCtor->_invoker( defaultInstance, sw::TaskArgs{} );
-    SW_EXPECT_EQUAL( 0, defaultInstance->_value );
-    defaultInstance->~CtorDemoSubject();
+    sw::CtorDemoSubject*                 pDefaultInstance = reinterpret_cast<sw::CtorDemoSubject*>( defaultStorage );
+    pDefaultCtor->_invoker( pDefaultInstance, sw::TaskArgs{} );
+    SW_EXPECT_EQUAL( 0, pDefaultInstance->_value );
+    pDefaultInstance->~CtorDemoSubject();
 
     alignas( sw::CtorDemoSubject ) uint8 valueStorage[sizeof( sw::CtorDemoSubject )]{};
-    sw::CtorDemoSubject*                 valueInstance = reinterpret_cast<sw::CtorDemoSubject*>( valueStorage );
+    sw::CtorDemoSubject*                 pValueInstance = reinterpret_cast<sw::CtorDemoSubject*>( valueStorage );
     sw::TaskArgs                         valueArgs;
     valueArgs.add( int32{ 77 } );
-    valueCtor->_invoker( valueInstance, valueArgs );
-    SW_EXPECT_EQUAL( 77, valueInstance->_value );
-    valueInstance->~CtorDemoSubject();
+    pValueCtor->_invoker( pValueInstance, valueArgs );
+    SW_EXPECT_EQUAL( 77, pValueInstance->_value );
+    pValueInstance->~CtorDemoSubject();
 }
 
 /**
@@ -763,15 +763,15 @@ SW_TEST_CASE( ReflectionTypeInfoTest, ReflectCtorPlacementNew )
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, PropertyAnnotationMetadataCodegen )
 {
-    const sw::TypeInfo* typeInfo =
+    const sw::TypeInfo* pTypeInfo =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::MetadataDemoSubject" ) );
-    SW_REQUIRE_TRUE( typeInfo != nullptr );
-    const sw::PropertyInfo* hp = typeInfo->findProperty( sw::hashed_string( "_hp" ) );
-    SW_REQUIRE_TRUE( hp != nullptr );
-    SW_EXPECT_EQUAL( sw::string( "Stats" ), hp->_metadata->getEditor()._category );
-    SW_EXPECT_EQUAL( sw::string( "Hit Points" ), hp->_metadata->getEditor()._displayName );
-    SW_EXPECT_EQUAL( sw::string( "Current HP" ), hp->_metadata->getEditor()._tooltip );
-    SW_EXPECT_TRUE( hp->_metadata->hasFlag( sw::PropertyMetadataFlag::kReadOnly ) );
+    SW_REQUIRE_TRUE( pTypeInfo != nullptr );
+    const sw::PropertyInfo* pHp = pTypeInfo->findProperty( sw::hashed_string( "_hp" ) );
+    SW_REQUIRE_TRUE( pHp != nullptr );
+    SW_EXPECT_EQUAL( sw::string( "Stats" ), pHp->_metadata->getEditor()._category );
+    SW_EXPECT_EQUAL( sw::string( "Hit Points" ), pHp->_metadata->getEditor()._displayName );
+    SW_EXPECT_EQUAL( sw::string( "Current HP" ), pHp->_metadata->getEditor()._tooltip );
+    SW_EXPECT_TRUE( pHp->_metadata->hasFlag( sw::PropertyMetadataFlag::kReadOnly ) );
 }
 
 /**

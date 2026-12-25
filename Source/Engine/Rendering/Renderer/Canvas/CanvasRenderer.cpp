@@ -110,7 +110,7 @@ namespace sw
                     continue;
                 }
                 // 네이티브는 전역 번호, 에뮬은 머티리얼 칸의 서수(MaterialTexture::sampleIndex 가 고른다). 캔버스는 감마 공간이라 표지 없이 아래 선형 칸 표로 고친다.
-                root._textures[slot] = cmd.bindTextureParameter( RHITextureParameter::materialSlot( slot ), srv );
+                root._textures[slot] = cmd.bindTextureParameter( RHITextureParameter::makeMaterialSlot( slot ), srv );
                 // 글리프 아틀라스 페이지는 신호 값 그대로라 텍스처 객체 · 경로 이미지만 본다(sRGB 형식 · 선형 렌더 텍스처는 미니맵 같은 카메라 출력).
                 if ( pImage != nullptr && pImage->isSampledLinear() )
                     root._linearMask |= 1u << slot;
@@ -139,7 +139,7 @@ namespace sw
         for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( frame._listTarget.size() ); ++targetIndex )
         {
             const CanvasTargetDrawList& target                 = frame._listTarget[targetIndex];
-            CanvasTargetLease*          pState                 = _textures.findTarget( target._targetPath );
+            CanvasTargetReference*      pState                 = _textures.findTarget( target._targetPath );
             const bool                  bUnusableCanvasTexture = pState == nullptr || pState->_pTexture == nullptr || pState->_pTexture->isRHIValid() == false;
             if ( bUnusableCanvasTexture )
                 continue;
@@ -150,7 +150,7 @@ namespace sw
                 continue;
             const uint32 width  = pState->_pTexture->getWidth();
             const uint32 height = pState->_pTexture->getHeight();
-            // 셋업에 없는 포맷은 등록(`CanvasTextureLeases::prepareTargets`)이 거절하고 알렸다 — 다른 포맷의 PSO 로 대신 그리지 않는다.
+            // 셋업에 없는 포맷은 등록(`CanvasTextureReferences::prepareTargets`)이 거절하고 알렸다 — 다른 포맷의 PSO 로 대신 그리지 않는다.
             RHIPipelineStateHandle pso{ 0 };
             const bool             bHasPSO              = psoCache.findOutputPSO( RenderPassKind::Canvas, pState->_pTexture->getFormat(), pso );
             const bool             bInvalidCanvasTarget = bHasPSO == false || pso == nullptr || width == 0 || height == 0;
@@ -162,7 +162,7 @@ namespace sw
             } );
             cmd.endRenderPass();
             // 그린 텍스처는 셰이더가 읽는다(머티리얼 · 에디터 ImGui 이미지) — 카메라 렌더 텍스처 출력과 같이 읽기 상태로 둔다(Vulkan 레이아웃).
-            cmd.prepareTextureForShaderRead( texture );
+            cmd.transitionTextureToShaderRead( texture );
             // 이미지가 온 프레임의 셰이더 가시 사본은 아직 자리 텍스처일 수 있다(예약한 번호의 다시 묶기는 다음 프레임부터 보인다 — `LightCookieAtlas` 와 같다). 두 프레임 이어 다 와 있을 때 굳힌다.
             const bool bWhole      = hasAllTextures( *target._pList );
             pState->_drawnRevision = bWhole && pState->_bDrawnWhole == SW_TRUE ? target._contentRevision : 0;

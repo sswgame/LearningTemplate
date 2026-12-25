@@ -561,13 +561,13 @@ SW_TEST_CASE( GameStateSnapshotTest, SavedSceneFollowsTheAssetWhenItMoves )
 }
 
 /**
- * @brief [GameStateSnapshotTest] 씬 오브젝트 하나라도 바이너리로 못 쓰면 봉투를 내지 않는다(`SceneObjectWrite::ObjectFailed`)
+ * @brief [GameStateSnapshotTest] 씬 오브젝트 하나라도 바이너리로 못 쓰면 봉투를 내지 않는다(`GameObjectWrite::ObjectFailed`)
  * @details 빈 씬 섹션으로 성공하면 불러올 때 씬이 통째로 빈다. 코덱이 없는 값 형식의 칸을 든 컴포넌트로 실패를 만든다.
  */
-SW_TEST_CASE( GameStateSnapshotTest, SceneObjectWithoutCodecFailsTheEnvelope )
+SW_TEST_CASE( GameStateSnapshotTest, GameObjectWithoutCodecFailsTheEnvelope )
 {
     SW_EXPECT_LOG( "BinarySerializer.CannotWrittenValueInside" );
-    SW_EXPECT_LOG( "GameStateSnapshot.SceneObjectCouldNot" );
+    SW_EXPECT_LOG( "GameStateSnapshot.GameObjectCouldNot" );
     SubsystemCollection scope;
     SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );

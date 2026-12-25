@@ -26,7 +26,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct RigFileRewriteInternal
+        struct RigSaveParamsInternal
         {
             /** @brief 디스크의 글을 쓰는 되돌리기 절차 하나입니다(되돌리기 · 다시 하기가 그 글을 다시 쓴다 — 파일 감시가 리그를 다시 읽는다). */
             static void writeRigText( const UndoAssetRef& rig, const string& expectedText, const string& text )
@@ -114,11 +114,11 @@ namespace sw::editor
             targets = XMLFields::appendFieldChild( root, rootShape, rootShape._listTarget );
         for ( const RigTargetSaveParams& params : saveParams._listTarget )
         {
-            const bool bFound = RigFileRewriteInternal::writeNamedItem( targets, bVariant, RigFileRewriteInternal::getKey( &RigTargetDef::_name ), params._name,
-                                                                        [&params]( XMLNode& target, bool bOverride )
+            const bool bFound = RigSaveParamsInternal::writeNamedItem( targets, bVariant, RigSaveParamsInternal::getKey( &RigTargetDef::_name ), params._name,
+                                                                       [&params]( XMLNode& target, bool bOverride )
             {
-                const string translationKey = RigFileRewriteInternal::getKey( &RigTargetParams::_translation );
-                const string rotationKey    = RigFileRewriteInternal::getKey( &RigTargetParams::_rotation );
+                const string translationKey = RigSaveParamsInternal::getKey( &RigTargetParams::_translation );
+                const string rotationKey    = RigSaveParamsInternal::getKey( &RigTargetParams::_rotation );
                 // 읽기(`XMLReadUtil::readAttribute` 의 float3 · quaternion)와 같은 배치로 쓴다. 회전은 도 단위 [피치, 요, 롤].
                 const float3 degrees           = params._rotation.getEulerAngles() * MathUtil::kRadianToDegree;
                 const bool   bHasTranslation   = params._translation.getLengthSquared() > 0.0f;
@@ -138,11 +138,11 @@ namespace sw::editor
         }
         for ( const RigNodeSaveParams& params : saveParams._listNode )
         {
-            const bool bFound = RigFileRewriteInternal::writeNamedItem( nodes, bVariant, RigFileRewriteInternal::getKey( &RigNodeCommonParams::_name ), params._name,
-                                                                        [&params]( XMLNode& node, bool bOverride )
+            const bool bFound = RigSaveParamsInternal::writeNamedItem( nodes, bVariant, RigSaveParamsInternal::getKey( &RigNodeCommonParams::_name ), params._name,
+                                                                       [&params]( XMLNode& node, bool bOverride )
             {
-                const string enabledKey = RigFileRewriteInternal::getKey( &RigNodeCommonParams::_bEnabled );
-                node.setAttribute( RigFileRewriteInternal::getKey( &RigNodeCommonParams::_weight ).c_str(), params._weight );
+                const string enabledKey = RigSaveParamsInternal::getKey( &RigNodeCommonParams::_bEnabled );
+                node.setAttribute( RigSaveParamsInternal::getKey( &RigNodeCommonParams::_weight ).c_str(), params._weight );
                 const bool bWriteEnabled = params._bEnabled == false || bOverride || node.findAttribute( enabledKey.c_str() ) != nullptr;
                 if ( bWriteEnabled )
                     node.setAttribute( enabledKey.c_str(), string_view{ params._bEnabled ? "true" : "false" } );
@@ -190,7 +190,7 @@ namespace sw::editor
         if ( pUndoLabel != nullptr )
         {
             const UndoAssetRef rig = UndoAssetRef::capture( rigPath );
-            transaction.push( SW_UNDO_STEP( RigFileRewriteInternal::writeRigText, rig, rewritten, text ), SW_UNDO_STEP( RigFileRewriteInternal::writeRigText, rig, text, rewritten ),
+            transaction.push( SW_UNDO_STEP( RigSaveParamsInternal::writeRigText, rig, rewritten, text ), SW_UNDO_STEP( RigSaveParamsInternal::writeRigText, rig, text, rewritten ),
                               pUndoLabel );
         }
         SW_LOG_INFO_ID( "RigDebugPanel.RigSettingsSaved", "Rig settings saved to %#", writePath.c_str() );

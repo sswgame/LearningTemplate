@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  서부극 무법자 한 판 — 기수가 평원 동쪽 마을을 돌며 행동 버튼(G)으로 곁의 자리(WesternDeedComponent)를 쓴다. 입력 → 디렉터 → WesternOutlaw → 값까지 본다. 그림 판정은 없다(마을은 골든 밖이다).
+  서부극 무법자 한 판 — 기수가 평원 동쪽 마을을 돌며 행동 버튼(G)으로 곁의 자리(WesternInteractionComponent)를 쓴다. 입력 → 디렉터 → WesternOutlaw → 값까지 본다. 그림 판정은 없다(마을은 골든 밖이다).
   금고 절도(명예 −20, 점원이 보아 1 초 뒤 신고 → 현상금 25 · 수배 1; 입막음은 wild_west_silence) → 보안관이 안 보는 곳에서 2 초 만에 식음 → 낯선 이 돕기(명예 +25) → 사슴 사냥 → 가죽 벗기기 → 팔기(3 성 사슴 30 달러) → 현상금 내기 → 하루 감기(코어 감소) → 식사(코어 회복) → 갈아입기 → 두건을 쓴 절도(현상금 절반) → 데드아이로 사슴을 표시해 쏘기(월드 시간이 늦어지고, 사냥 수 2 로 데드아이 2 단계가 열린다) → 사체 통째로 팔기 → 항복 · 탈옥 · 형기(시계를 건너뛴다) · 보석.
   시작 자리에서는 HUD 무법자 글이 비어 있어야 한다 — 탑승 골든이 그 자리를 찍는다.
   실행: ctest -R Scenario.hub · App -scenario=dev/automation/wild_west/wild_west_outlaw.scenario.xml -unattended
@@ -38,7 +38,7 @@
 	<WaitUntil watch="Object.Z" target="Player" near="11" tolerance="0.05" timeoutFrames="10"/> <!-- 순간이동이 들었다 -->
 	<Tap slot="Key.G" hold="1"/>
 	<WaitUntil watch="Western.Carcasses" target="Ranch" equals="1" timeoutFrames="30"/>
-	<WaitUntil watch="Object.Property" target="Deer" key="WesternDeedComponent._useCount" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Object.Property" target="Deer" key="WesternInteractionComponent._useCount" equals="1" timeoutFrames="30"/>
 	<DevCommand line="teleport Player 60 0.05 17"/>
 	<WaitUntil watch="Object.Z" target="Player" near="17" tolerance="0.05" timeoutFrames="10"/> <!-- 순간이동이 들었다 -->
 	<Tap slot="Key.G" hold="1"/>
@@ -82,17 +82,17 @@
 	<!-- 데드아이: 켜면 시계가 느려지고, 켠 동안 행동 버튼은 사냥감을 표시하기만 하며, 다시 누르면 표시한 사냥감을 쏜다 -->
 	<DevCommand line="teleport Player 80 0.05 11"/>
 	<WaitUntil watch="Object.Z" target="Player" near="11" tolerance="0.05" timeoutFrames="10"/> <!-- 순간이동이 들었다 -->
-	<Expect watch="Western.DeadEyeLevel" target="Ranch" equals="1"/> <!-- 사슴 한 마리를 잡았다 -->
+	<Expect watch="Western.SlowAimLevel" target="Ranch" equals="1"/> <!-- 사슴 한 마리를 잡았다 -->
 	<Tap slot="Key.Q" hold="1"/>
-	<WaitUntil watch="Western.DeadEyeTimeScale" target="Ranch" equals="0.5" timeoutFrames="30"/>
+	<WaitUntil watch="Western.SlowAimTimeScale" target="Ranch" equals="0.5" timeoutFrames="30"/>
 	<Tap slot="Key.G" hold="1"/>
-	<WaitUntil watch="Western.DeadEyeMarks" target="Ranch" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Western.SlowAimMarks" target="Ranch" equals="1" timeoutFrames="30"/>
 	<Expect watch="Western.Carcasses" target="Ranch" equals="0"/> <!-- 표시만 했다 -->
 	<Tap slot="Key.Q" hold="1"/>
 	<WaitUntil watch="Western.Carcasses" target="Ranch" equals="1" timeoutFrames="30"/>
-	<Expect watch="Western.DeadEyeTimeScale" target="Ranch" equals="1"/>
-	<Expect watch="Western.DeadEyeMarks" target="Ranch" equals="0"/>
-	<Expect watch="Western.DeadEyeLevel" target="Ranch" equals="2"/> <!-- 두 번째 사슴이 사냥 수 2 를 채워 2 단계(표시 3 · 배율 0.35)가 열렸다 -->
+	<Expect watch="Western.SlowAimTimeScale" target="Ranch" equals="1"/>
+	<Expect watch="Western.SlowAimMarks" target="Ranch" equals="0"/>
+	<Expect watch="Western.SlowAimLevel" target="Ranch" equals="2"/> <!-- 두 번째 사슴이 사냥 수 2 를 채워 2 단계(표시 3 · 배율 0.35)가 열렸다 -->
 	<!-- 사체 팔기: 벗기지 않은 3 성 사슴 통째로 10 달러 -->
 	<DevCommand line="teleport Player 80 0.05 17"/>
 	<WaitUntil watch="Object.Z" target="Player" near="17" tolerance="0.05" timeoutFrames="10"/> <!-- 순간이동이 들었다 -->

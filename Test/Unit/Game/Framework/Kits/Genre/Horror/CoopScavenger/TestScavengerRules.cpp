@@ -6,7 +6,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerCarry.h"
+#include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerInventory.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerCatalog.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerExpedition.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerFacility.h"
@@ -229,7 +229,7 @@ namespace
         /** @brief 궤도 상태의 상태 바이트를 손으로 씁니다. 사람 0 이 @p carried 를 듭니다. */
         bool readFixture( const sw::ScavengerScrap& carried, float32 hoursOnMoon )
         {
-            sw::ScavengerCarry carry;
+            sw::ScavengerInventory carry;
             carry.initialize( _catalog.getCarrySettings() );
             (void)carry.add( carried );
             sw::DeterministicRandom32 random;
@@ -254,7 +254,7 @@ namespace
             written << static_cast<uint32>( 2 );
             for ( int32 player = 0; player < 2; ++player )
             {
-                _expedition->findCrewMember( player )->_healthMachine.writeState( written );
+                _expedition->findCrewMember( player )->_healthStateMachine.writeState( written );
                 ( player == 0 ? carry : _expedition->findCrewMember( player )->_carry ).writeState( written );
                 sw::StateIO::writeName( written, "ship" );
                 written << static_cast<uint8>( SW_FALSE ); // 시신 회수
@@ -411,11 +411,11 @@ SW_TEST_CASE( ScavengerQuotaTest, ReadStateChecksRange )
  */
 SW_TEST_CASE( ScavengerCarryTest, SlotsAndTwoHanded )
 {
-    sw::ScavengerCarryDef settings;
+    sw::ScavengerInventoryDef settings;
     settings._slotCount      = 2;
     settings._speedPerWeight = 0.01f;
     settings._minSpeedScale  = 0.4f;
-    sw::ScavengerCarry carry;
+    sw::ScavengerInventory carry;
     carry.initialize( settings );
 
     SW_EXPECT_EQUAL( sw::ScavengerPickupResult::Ok, carry.add( ScavengerTestUtil::makeScrap( 1, 10, 5.0f, false ) ) );
@@ -446,11 +446,11 @@ SW_TEST_CASE( ScavengerCarryTest, SlotsAndTwoHanded )
  */
 SW_TEST_CASE( ScavengerCarryTest, SpeedAndState )
 {
-    sw::ScavengerCarryDef settings;
+    sw::ScavengerInventoryDef settings;
     settings._slotCount      = 2;
     settings._speedPerWeight = 0.01f;
     settings._minSpeedScale  = 0.4f;
-    sw::ScavengerCarry carry;
+    sw::ScavengerInventory carry;
     carry.initialize( settings );
     SW_EXPECT_NEAR( 1.0f, carry.computeSpeedScale(), kScavengerTolerance );
     (void)carry.add( ScavengerTestUtil::makeScrap( 1, 10, 25.0f, false ) );
@@ -460,7 +460,7 @@ SW_TEST_CASE( ScavengerCarryTest, SpeedAndState )
 
     sw::Archive written;
     carry.writeState( written );
-    sw::ScavengerCarry restored;
+    sw::ScavengerInventory restored;
     restored.initialize( settings );
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
@@ -470,7 +470,7 @@ SW_TEST_CASE( ScavengerCarryTest, SpeedAndState )
     const auto readFixture = [&restored]( const sw::vector<sw::ScavengerScrap>& listScrap )
     {
         sw::Archive fixture;
-        sw::StateBytesTestUtil::appendHeader<sw::ScavengerCarry>( fixture );
+        sw::StateBytesTestUtil::appendHeader<sw::ScavengerInventory>( fixture );
         ScavengerStateBytes::writeScraps( fixture, listScrap );
         return sw::StateBytesTestUtil::readFrom( fixture, restored );
     };
@@ -1227,7 +1227,7 @@ namespace
         {
             io.value( _wallet );
             io.value( _clock );
-            io.check( _expedition.has_value() );
+            io.validate( _expedition.has_value() );
             io.value( *_expedition );
         }
     };

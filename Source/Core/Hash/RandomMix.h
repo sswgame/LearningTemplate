@@ -38,9 +38,9 @@ namespace sw
         /** @brief MurmurHash3 마무리 섞기(`finalMix32`, 원전 이름 fmix32)의 두 곱수입니다. */
         static constexpr uint32 kFinalMixMultiplier0 = 0x85ebca6bu;
         static constexpr uint32 kFinalMixMultiplier1 = 0xc2b2ae35u;
-        /** @brief 3 차원 값 노이즈 격자 해시(`ValueNoise::sampleValue3D`)의 z 축 곱수입니다(xxHash32 의 넷째 소수). x · y 축과 씨앗은 좌표 섞기 곱수와 MurmurHash3 곱수를 쓴다. */
+        /** @brief 3 차원 값 노이즈 격자 해시(`Noise::sampleValue3D`)의 z 축 곱수입니다(xxHash32 의 넷째 소수). x · y 축과 씨앗은 좌표 섞기 곱수와 MurmurHash3 곱수를 쓴다. */
         static constexpr uint32 kLatticeMultiplierZ = 0x27d4eb2fu;
-        /** @brief 1 차원 펄린 기울기 해시(`ValueNoise::samplePerlin1D`)의 격자 · 씨앗 곱수입니다. */
+        /** @brief 1 차원 펄린 기울기 해시(`Noise::samplePerlin1D`)의 격자 · 씨앗 곱수입니다. */
         static constexpr uint32 kGradientLatticeMultiplier = 0x27d4eb2du;
         static constexpr uint32 kGradientSeedMultiplier    = 0x165667b1u;
         /** @brief 단위 실수(`toUnitFloat`)가 보는 아래 24 비트입니다(float32 가수에 손실 없이 든다). */

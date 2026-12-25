@@ -72,7 +72,7 @@ namespace sw
             return false; // 까닭은 `GameSpeedControl` 이 남긴다
         _progress.advanceDay( _liveRules, _seasonDay );
         if ( _music.empty() == false )
-            (void)GameSound::playAdaptiveMusic( _music.id() ); // 오디오 창구가 없는 구성(전용 서버)은 소리 없이 돈다
+            (void)GameSound::playAdaptiveMusic( _music.getAssetID() ); // 오디오 창구가 없는 구성(전용 서버)은 소리 없이 돈다
         refreshState();
         return true;
     }

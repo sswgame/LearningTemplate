@@ -36,7 +36,7 @@ namespace sw
         ~RemoveStacksOnJumpComponent() override = default;
 
         /** @brief 뛰어서 스택을 줄인 수입니다(감시 값 · 진단). */
-        uint32 getEscapeCount() const { return _escapeCount; }
+        uint32 getStackRemovalCount() const { return _escapeCount; }
         /** @brief 점프를 보고 스택을 줄입니다(`ZoneSystem` 이 틱 뒤 게임 스레드에서 부른다, 테스트도 부른다). */
         void updateRemoveStacksOnJump();
 

@@ -28,11 +28,11 @@ namespace sw
     class Archive;
 
     /**
-     * @class JRPGEncounterWalker
+     * @class JRPGRandomEncounter
      * @brief 걸음을 세어 조우를 정합니다. 시드와 걸음이 같으면 같은 걸음에서 같은 무리를 만납니다.
      */
     REFLECT( DevOnly )
-    class SW_KIT_API JRPGEncounterWalker
+    class SW_KIT_API JRPGRandomEncounter
     {
     public:
         REFLECT_BODY( DevOnly );
@@ -40,7 +40,7 @@ namespace sw
         static constexpr int32 kNoEncounterYet = StepEncounterCounter::kNoEncounterYet;
 
         /** @brief 카탈로그를 빌려(걷는 쪽보다 오래 살아야 합니다) 시드로 시작합니다. 카탈로그 없는 걸음이 형식으로 없으므로 기본 생성자가 없다. */
-        JRPGEncounterWalker( const JRPGCatalog& catalog, uint32 seed );
+        JRPGRandomEncounter( const JRPGCatalog& catalog, uint32 seed );
 
         /** @brief @p areaID 에서 한 걸음 걷습니다. 조우하면 그 무리를 반환하고, 아니면 nullptr 을 반환합니다(모르는 지역이나 무리가 없는 지역도 nullptr 입니다). */
         const JRPGEncounterGroup* step( const hashed_string& areaID );
@@ -129,9 +129,9 @@ namespace sw
         IJRPGTimingInput& operator=( const IJRPGTimingInput& ) = default;
 
         /** @brief 눌렀으면 어긋난 시간(초, 음수면 일찍 누른 것)을 @p outOffset 에 두고 true 를 반환하며, 누르지 않았으면 false 를 반환합니다. */
-        [[nodiscard]] virtual bool findPressOffset( JRPGTimingKind kind, int32 memberIndex, float32& outOffset ) const = 0;
+        [[nodiscard]] virtual bool tryGetPressOffset( JRPGTimingKind kind, int32 memberIndex, float32& outOffset ) const = 0;
         /** @brief 연속 공격의 @p hitIndex 번째 타를 무엇으로 언제 받았는지입니다. 받지 않았으면 false(기본). */
-        [[nodiscard]] virtual bool findHitResponse( int32 /*hitIndex*/, JRPGDefenseResponse& /*outResponse*/, float32& /*outOffset*/ ) const { return false; }
+        [[nodiscard]] virtual bool tryGetHitResponse( int32 /*hitIndex*/, JRPGDefenseResponse& /*outResponse*/, float32& /*outOffset*/ ) const { return false; }
     };
 
     /** @brief 전투 규칙의 수치입니다. 디렉터가 씬 데이터로 정합니다(`JRPGGameModeComponent::_battleSettings`). */
@@ -382,7 +382,7 @@ namespace sw
         /** @brief 멤버의 기본 공격 피해 유형을 @p outListType 에 담고 @p enemyIndex 번 적에게 줄 피해를 굴립니다. */
         int32 rollAttackDamage( int32 memberIndex, int32 enemyIndex, vector<hashed_string>& outListType );
         void  addComboPoints( int32 amount );
-        void  addInner( int32 memberIndex, int32 amount );
+        void  addInnerEnergy( int32 memberIndex, int32 amount );
         bool  isTimed( JRPGTimingKind kind, int32 memberIndex ) const;
         /** @brief @p preferred 가 살아 있으면 그것, 아니면 살아 있는 첫 적입니다. 모두 쓰러졌으면 비어 있습니다. */
         optional<int32> findLivingEnemy( int32 preferred ) const;

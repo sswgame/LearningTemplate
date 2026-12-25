@@ -119,7 +119,7 @@ namespace
         float32 current( const hashed_string& name ) const { return _pAbilities->getAttributeValue( name ).value_or( -9999.0f ); }
         float32 base( const hashed_string& name ) const { return _pAbilities->getAttributeBaseValue( name ).value_or( -9999.0f ); }
 
-        ActiveEffectHandle apply( const shared_ptr<AbilityEffectDef>& pDef, int32 level = 1 ) const { return _pAbilities->applyGameplayEffectSpecToSelf( _pAbilities->makeOutgoingSpec( pDef, level ) ); }
+        ActiveEffectHandle apply( const shared_ptr<AbilityEffectDef>& pDef, int32 level = 1 ) const { return _pAbilities->applyEffectSpecToSelf( _pAbilities->makeOutgoingSpec( pDef, level ) ); }
 
         ProbeAbility& give( const AbilityDef& config = {}, int32 inputID = AbilitySpecHandle::kNoInputID ) const
         {
@@ -249,7 +249,7 @@ SW_TEST_CASE( AbilityAttributeTest, GiveAbilitySetTakesRowValues )
     GameObjectManager    manager;
 
     AbilitySetAttributeSetEntry row;
-    row._className = CombatAttributes::attributeSetClassName();
+    row._className = CombatAttributes::getAttributeSetClassName();
     for ( const hashed_string& name : { CombatAttributes::health(), CombatAttributes::maxHealth(), CombatAttributes::attackPower(), CombatAttributes::moveSpeed() } )
     {
         AbilitySetAttributeEntry entry;
@@ -357,7 +357,7 @@ SW_TEST_CASE( AbilityEffectTest, MagnitudeComesFromAttributesAndCallers )
     AbilityEffectSpec spec = rig._pAbilities->makeOutgoingSpec( pDef );
     spec.setSetByCallerMagnitude( hashed_string( "Spent" ), -20.0f );
     SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( Rig::kPower, 999.0f ) ); // 쏜 쪽 값은 스펙을 만든 순간의 것이다
-    (void)rig._pAbilities->applyGameplayEffectSpecToSelf( spec );
+    (void)rig._pAbilities->applyEffectSpecToSelf( spec );
     SW_EXPECT_EQUAL( 85.0f, rig.base( Rig::kHealth ) );
     SW_EXPECT_EQUAL( 30.0f, rig.base( Rig::kMana ) );
 }
@@ -394,7 +394,7 @@ SW_TEST_CASE( AbilityEffectTest, NonFiniteBaseValueIsRefused )
     pDef->_listModifier.push_back( byCaller );
     AbilityEffectSpec spec = rig._pAbilities->makeOutgoingSpec( pDef );
     spec.setSetByCallerMagnitude( hashed_string( "Spent" ), std::nanf( "" ) );
-    (void)rig._pAbilities->applyGameplayEffectSpecToSelf( spec );
+    (void)rig._pAbilities->applyEffectSpecToSelf( spec );
     SW_EXPECT_EQUAL( 50.0f, rig.base( Rig::kMana ) );
 }
 
@@ -577,7 +577,7 @@ SW_TEST_CASE( AbilityEffectTest, EffectLogKeepsSourceAndRemovalCause )
     shared_ptr<AbilityEffectDef> pEffect       = Rig::makeEffect( EffectDurationPolicy::Infinite );
     AbilityEffectSpec spec          = rig._pAbilities->makeOutgoingSpec( pEffect );
     spec._context._sourceName       = hashed_string( "volume:Swamp" );
-    const ActiveEffectHandle handle = rig._pAbilities->applyGameplayEffectSpecToSelf( spec );
+    const ActiveEffectHandle handle = rig._pAbilities->applyEffectSpecToSelf( spec );
     SW_REQUIRE_TRUE( handle.isValid() );
     SW_REQUIRE_TRUE( rig._pAbilities->removeActiveEffect( handle ) );
     vector<AbilityEffectLogEntry> listLog;
@@ -679,7 +679,7 @@ SW_TEST_CASE( AbilityEffectTest, InvulnerabilityBlocksHealthLossAndItsCue )
     Rig          rig;
     const TagID  cue          = "Test.Cue.Hit"_tag;
     uint32       cues         = 0;
-    Subscription subscription = rig._pAbilities->registerGameplayCue( SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityPresentationDelegate, [&]( const AbilityPresentationEvent& )
+    Subscription subscription = rig._pAbilities->registerAbilityCue( SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityCueDelegate, [&]( const AbilityCueEvent& )
     { ++cues; } ) );
     shared_ptr<AbilityEffectDef> pHit         = Rig::makeEffect( EffectDurationPolicy::Instant );
     pHit->_cueTags            = Util::makeTags( { cue } );
@@ -702,16 +702,16 @@ SW_TEST_CASE( AbilityEffectTest, InvulnerabilityBlocksHealthLossAndItsCue )
 SW_TEST_CASE( AbilityEffectTest, CuesFollowThePhases )
 {
     Rig                              rig;
-    vector<AbilityPresentationPhase> listPhase;
-    Subscription                     subscription = rig._pAbilities->registerGameplayCue( SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityPresentationDelegate, [&]( const AbilityPresentationEvent& event )
+    vector<AbilityCuePhase> listPhase;
+    Subscription                     subscription = rig._pAbilities->registerAbilityCue( SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityCueDelegate, [&]( const AbilityCueEvent& event )
                         { listPhase.push_back( event._phase ); } ) );
     shared_ptr<AbilityEffectDef>     pDef         = Rig::makeEffect( EffectDurationPolicy::Infinite );
     pDef->_cueTags                                = Util::makeTags( { "Test.Cue.Aura"_tag } );
     const ActiveEffectHandle handle               = rig.apply( pDef );
     SW_EXPECT_TRUE( rig._pAbilities->removeActiveEffect( handle ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listPhase.size() );
-    SW_EXPECT_TRUE( listPhase[0] == AbilityPresentationPhase::Added );
-    SW_EXPECT_TRUE( listPhase[1] == AbilityPresentationPhase::Removed );
+    SW_EXPECT_TRUE( listPhase[0] == AbilityCuePhase::Added );
+    SW_EXPECT_TRUE( listPhase[1] == AbilityCuePhase::Removed );
 }
 
 // ---------------------------------------------------------------------- 비용

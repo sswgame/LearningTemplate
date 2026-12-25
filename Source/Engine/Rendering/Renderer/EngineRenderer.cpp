@@ -26,8 +26,8 @@
 #include "Engine/Rendering/Graphics/RHI/RHIRenderResource.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
+#include "Engine/Rendering/Graphics/View/FrameSkipSubsystem.h"
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
-#include "Engine/Rendering/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
 #include "Engine/Rendering/Renderer/Capture/CaptureReadiness.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererSubsystem.h"
@@ -59,7 +59,7 @@ namespace sw
         , _pFrameRenderer{ nullptr }
         , _pPacketBuilder{ nullptr }
         , _pSceneManager{ nullptr }
-        , _pUISystem{ nullptr }
+        , _pUISubsystem{ nullptr }
         , _pFontSubsystem{ nullptr }
         , _mainWindowResizeSubscription{}
         , _mainWindowLifecycleSubscription{}
@@ -93,7 +93,7 @@ namespace sw
         _pFrameRenderer = &_frameRendererSubsystem.getFrameRenderer();
         _pPacketBuilder = &_frameRendererSubsystem.getPacketBuilder();
         _pSceneManager  = findSubsystemFrom<SceneSubsystem>( &_startupScope );
-        _pUISystem      = findSubsystemFrom<UISubsystem>( &_startupScope );
+        _pUISubsystem   = findSubsystemFrom<UISubsystem>( &_startupScope );
         _pFontSubsystem = findSubsystemFrom<FontSubsystem>( &_startupScope );
         // 렌더 스레드가 앞 패킷을 그리며 엔진 설정(`_render`)을 읽는다 — 설정을 제자리에서 덮는 길(품질 옵션 · 파일 다시 읽기)은 받은 패킷을 끝낸 뒤에 덮는다.
         if ( ConfigSubsystem* const pConfigManager = engine::findSubsystem<ConfigSubsystem>() )
@@ -149,7 +149,7 @@ namespace sw
             _pRenderThread->waitIdle( reason );
     }
 
-    void EngineRenderer::discardViewTargets()
+    void EngineRenderer::resetViewTargets()
     {
         if ( _pRenderThread == nullptr )
             return; // 렌더 스레드가 없으면 그린 적이 없다 — 버릴 기록이 없다
@@ -162,9 +162,9 @@ namespace sw
         _pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pRenderThread]( IRHIDevice& )
         {
             if ( FrameRenderer* const pFrameRenderer = pRenderThread->getFrameRenderer() )
-                pFrameRenderer->discardViewTargets();
+                pFrameRenderer->resetViewTargets();
             if ( OffscreenSceneRenderers* const pOffscreenRenderers = pRenderThread->getOffscreenRenderers() )
-                pOffscreenRenderers->discardViewTargets();
+                pOffscreenRenderers->resetViewTargets();
         } ) );
     }
 
@@ -192,7 +192,7 @@ namespace sw
         } ) );
     }
 
-    const utf8* EngineRenderer::findGameInstanceState() const
+    const utf8* EngineRenderer::findGameInstanceStateName() const
     {
         if ( _deviceRecreateCount.get() != 0 || _failedBackendChangeCount.get() != 0 )
             return "device recreate or backend change counters";
@@ -266,7 +266,7 @@ namespace sw
 
         Scene* pScene = _pSceneManager != nullptr ? _pSceneManager->getActiveScene() : nullptr;
         if ( pScene != nullptr )
-            pScene->pickActiveGameCamera();
+            pScene->resolveActiveGameCamera();
         return bRestarted && failedResourceCount == 0;
     }
 
@@ -401,7 +401,7 @@ namespace sw
             packet._settings._displayOutput = applyDisplayOutput( packet._settings._displayOutput );
             // 그리지 않는 프레임도 패킷은 똑같이 짓는다 — 짓기가 게임 상태를 건드리는 몫(LOD 뷰 · 그려진 화면비 · 컷 소비)과 GPU 장면의 고친 구간이 그리는 실행과 같아야 한다.
             packet._drawMode = drawMode;
-            if ( const SimulationOnlyFrameCounterSubsystem* const pSimulationOnly = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>() )
+            if ( const FrameSkipSubsystem* const pSimulationOnly = engine::findSubsystem<FrameSkipSubsystem>() )
                 packet._simulationOnlySerial = pSimulationOnly->getLastSkippedSerial();
             // 이 프레임을 찍어 달라고 맡긴 것(`ScreenshotRequestQueueSubsystem::requestForNextPacket`)은 다음에 그리는 이 패킷에 싣는다. 그리지 않는 패킷은 싣지 않는다(다음에 그리는 패킷이 받는다).
             ScreenshotRequestQueueSubsystem* const pMailbox = drawMode == FrameDrawMode::Draw ? engine::findSubsystem<ScreenshotRequestQueueSubsystem>() : nullptr;
@@ -422,8 +422,8 @@ namespace sw
             // 미리보기 씬(에디터 툴 창)은 씬마다 자기 스냅샷 · 렌더 타깃으로 — 활성 씬과 섞이지 않는다.
             if ( _pSceneManager != nullptr )
                 _pPacketBuilder->populateScenePreviews( packet, views, *_pSceneManager );
-            _pPacketBuilder->populateCanvas( packet, views.isSceneViewMain(), _pUISystem, _pFontSubsystem, _pRHI );
-            _pPacketBuilder->resolveMarkerInstanceSlots( packet, _pUISystem, pActiveScene );
+            _pPacketBuilder->populateCanvas( packet, views.isSceneViewMain(), _pUISubsystem, _pFontSubsystem, _pRHI );
+            _pPacketBuilder->resolveMarkerInstanceSlots( packet, _pUISubsystem, pActiveScene );
 
             if ( _pRenderThread != nullptr )
             {
@@ -510,7 +510,7 @@ namespace sw
     }
 
     // 세 단계를 빌려 든다 — 공장이 찾으므로 먼저 만든다. 렌더러를 두지 않는 호스트(전용 서버 · 하네스)는 만들지 않는다(`kSubsystemHost`).
-    SW_ENGINE_SUBSYSTEM( EngineRendererSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( EngineRendererSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         EngineRendererSubsystem&    subsystem = scope.emplaceSubsystem<EngineRendererSubsystem>( scope.getScope(), scope.get<RHISubsystem>(), scope.get<FrameRendererSubsystem>(), scope.get<RenderThreadSubsystem>() );
         EngineRenderer&             renderer  = subsystem.getEngineRenderer();
@@ -526,6 +526,6 @@ namespace sw
             SW_DELEGATE_LAMBDA( DelegateGameInstanceSubsystem::ResetDelegate, [pRenderer]( GameInstanceBoundary boundary )
         { pRenderer->resetGameInstanceState( boundary ); } ),
             SW_DELEGATE_LAMBDA( DelegateGameInstanceSubsystem::FindDelegate, [pRenderer]()
-        { return pRenderer->findGameInstanceState(); } ) ) );
+        { return pRenderer->findGameInstanceStateName(); } ) ) );
     } );
 } // namespace sw

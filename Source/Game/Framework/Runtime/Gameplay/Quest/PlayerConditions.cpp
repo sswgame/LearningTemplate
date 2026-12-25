@@ -49,31 +49,31 @@ namespace sw
         {
             static constexpr int32 kNoTier = -1; ///< 평판이나 단계가 없을 때의 단계 번호
 
-            static float64 readReputation( const GameplayContext& context, const ConditionNameArgument& args )
+            static float64 readReputation( const GameplayContext& context, const ConditionNameParams& args )
             {
-                const ReputationState* pReputation = context.find<ReputationSlot>();
+                const ReputationState* pReputation = context.find<ReputationContextKey>();
                 return pReputation != nullptr ? static_cast<float64>( pReputation->getValue( args._name ) ) : 0.0;
             }
 
             /** @brief 단계 번호(0 이 가장 낮다)입니다. 평판이나 단계가 없으면 -1 이라 `>= 0` 도 거짓입니다. */
-            static float64 readReputationTier( const GameplayContext& context, const ConditionNameArgument& args )
+            static float64 readReputationTier( const GameplayContext& context, const ConditionNameParams& args )
             {
-                const ReputationState* pReputation = context.find<ReputationSlot>();
+                const ReputationState* pReputation = context.find<ReputationContextKey>();
                 if ( pReputation == nullptr )
                     return static_cast<float64>( kNoTier );
                 return static_cast<float64>( pReputation->getTierIndex( args._name ).value_or( kNoTier ) );
             }
 
-            static bool isQuestDone( const GameplayContext& context, const ConditionNameArgument& args )
+            static bool isQuestDone( const GameplayContext& context, const ConditionNameParams& args )
             {
-                const QuestLog* pLog = context.find<PlayerQuestSlot>();
+                const QuestLog* pLog = context.find<PlayerQuestContextKey>();
                 return pLog != nullptr && pLog->getStatus( args._name ) == QuestStatus::Completed;
             }
 
             /** @brief 퀘스트 결과처럼 횟수 제한 없이 그대로 더하고 뺍니다. */
             static ActionResult runReputationAdd( ActionContext& context, const ReputationAddActionParams& params )
             {
-                ReputationState* const pReputation = context._world.find<ReputationWriteSlot>();
+                ReputationState* const pReputation = context._world.find<ReputationWriteContextKey>();
                 if ( pReputation == nullptr )
                     return ActionResult::Failed;
                 (void)pReputation->changeValue( params._faction, params._amount );
@@ -83,18 +83,18 @@ namespace sw
             /** @brief 데이터의 활동 한 번입니다(하루 · 주 횟수와 하루 상한을 지난다). 대화 선택처럼 반복할 수 있는 행동이 씁니다. */
             static ActionResult runReputationAct( ActionContext& context, const ReputationActActionParams& params )
             {
-                ReputationState* const pReputation = context._world.find<ReputationWriteSlot>();
+                ReputationState* const pReputation = context._world.find<ReputationWriteContextKey>();
                 if ( pReputation == nullptr )
                     return ActionResult::Failed;
-                const GameStateComponent* const pWorld = context._world.find<PlayerWorldSlot>();
+                const GameStateComponent* const pWorld = context._world.find<PlayerWorldContextKey>();
                 const int32                     day    = pWorld != nullptr ? pWorld->getClock().getDay() : 0; // 달력이 없는 씬은 날이 넘어가지 않는다
                 return pReputation->perform( params._faction, params._activity, day ) == BondResult::Ok ? ActionResult::Succeeded : ActionResult::Failed;
             }
         };
 
-        SW_CONDITION( reputation, ConditionNameArgument, &PlayerConditionsInternal::readReputation );
-        SW_CONDITION( reputationTier, ConditionNameArgument, &PlayerConditionsInternal::readReputationTier );
-        SW_CONDITION( questDone, ConditionNameArgument, &PlayerConditionsInternal::isQuestDone );
+        SW_CONDITION( reputation, ConditionNameParams, &PlayerConditionsInternal::readReputation );
+        SW_CONDITION( reputationTier, ConditionNameParams, &PlayerConditionsInternal::readReputationTier );
+        SW_CONDITION( questDone, ConditionNameParams, &PlayerConditionsInternal::isQuestDone );
 
         SW_GAME_ACTION( ReputationAdd, "reputation.add", ReputationAddActionParams, &PlayerConditionsInternal::runReputationAdd );
         SW_GAME_ACTION( ReputationAct, "reputation.act", ReputationActActionParams, &PlayerConditionsInternal::runReputationAct );
@@ -106,19 +106,19 @@ namespace sw
         const PlayerStateComponent*     pState = player.getComponent<PlayerStateComponent>();
         if ( pWorld != nullptr )
         {
-            outContext.set<GameFlagsSlot>( &pWorld->getFlags() );
-            outContext.set<PlayerWorldSlot>( pWorld );
+            outContext.set<GameFlagsContextKey>( &pWorld->getFlags() );
+            outContext.set<PlayerWorldContextKey>( pWorld );
         }
         else if ( pState != nullptr )
         {
-            outContext.set<GameFlagsSlot>( &pState->getProgressFlags() );
+            outContext.set<GameFlagsContextKey>( &pState->getProgressFlags() );
         }
         const ReputationComponent* pReputation = player.getComponent<ReputationComponent>();
         if ( pReputation != nullptr && pReputation->isOpen() )
-            outContext.set<ReputationSlot>( &pReputation->requireReputation() );
+            outContext.set<ReputationContextKey>( &pReputation->requireReputation() );
         const QuestLogComponent* pQuestLog = player.getComponent<QuestLogComponent>();
         if ( pQuestLog != nullptr && pQuestLog->isOpen() )
-            outContext.set<PlayerQuestSlot>( &pQuestLog->requireQuestLog() );
+            outContext.set<PlayerQuestContextKey>( &pQuestLog->requireQuestLog() );
     }
 
     void PlayerConditions::fillForActions( GameObject& player, const GameObjectManager* pManager, GameplayContext& outContext )
@@ -126,10 +126,10 @@ namespace sw
         fill( player, pManager, outContext );
         GameStateComponent* const pWorld = GameStateComponent::findOpen( pManager );
         if ( pWorld != nullptr )
-            outContext.set<GameFlagsWriteSlot>( &pWorld->getFlags() );
+            outContext.set<GameFlagsWriteContextKey>( &pWorld->getFlags() );
         ReputationComponent* const pReputation = player.getComponent<ReputationComponent>();
         if ( pReputation != nullptr && pReputation->isOpen() )
-            outContext.set<ReputationWriteSlot>( &pReputation->requireReputation() );
+            outContext.set<ReputationWriteContextKey>( &pReputation->requireReputation() );
     }
 
     void PlayerConditions::compileCalls( string_view text, string_view sourceName, vector<GameActionCall>& outListCall )
@@ -147,8 +147,8 @@ namespace sw
         const ActionSource source{ hashed_string( player.getName().c_str() ), player.getHandle() };
         ActionContext      actionContext;
         fillForActions( player, pManager, actionContext._world );
-        actionContext._world.set<ActionTargetSlot>( &player );
-        actionContext._world.set<ActionSourceSlot>( &source );
+        actionContext._world.set<ActionTargetContextKey>( &player );
+        actionContext._world.set<ActionSourceContextKey>( &source );
         actionContext._pOwner = &player;
         for ( const GameActionCall& call : listCall )
         {

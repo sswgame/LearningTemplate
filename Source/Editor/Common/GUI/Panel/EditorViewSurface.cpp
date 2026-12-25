@@ -77,14 +77,14 @@ namespace sw::editor
             EditorScreenshotCommands::captureSceneView();
     }
 
-    EditorViewImageSlot::EditorViewImageSlot( EditorViewImageUse use )
+    EditorViewImageRegistration::EditorViewImageRegistration( EditorViewImageUse use )
         : _pTextureID{ nullptr }
         , _texture{ 0 }
         , _use{ use }
     {
     }
 
-    void EditorViewImageSlot::sync( RHITextureHandle texture )
+    void EditorViewImageRegistration::sync( RHITextureHandle texture )
     {
         const bool bUpToDate = texture == _texture && ( _pTextureID != nullptr || texture == nullptr );
         if ( bUpToDate )
@@ -102,7 +102,7 @@ namespace sw::editor
             editor::getSubsystem<EditorUICaptureSubsystem>().setTextureExcluded( _pTextureID, true );
     }
 
-    void EditorViewImageSlot::release()
+    void EditorViewImageRegistration::release()
     {
         if ( _pTextureID == nullptr )
             return;

@@ -95,22 +95,22 @@ SW_TEST_CASE( LockFreeObjectPoolTest, Lifecycle )
     sw::LockFreeObjectPool<PooledTestStruct, 16> pool;
     SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
 
-    PooledTestStruct* object1 = pool.allocate( 42, sw::string( "Hello Pool" ) );
-    SW_REQUIRE_NOT_NULL( object1 );
-    SW_EXPECT_EQUAL( 42, object1->_id );
-    SW_EXPECT_EQUAL( sw::string( "Hello Pool" ), object1->_message );
+    PooledTestStruct* pObject1 = pool.allocate( 42, sw::string( "Hello Pool" ) );
+    SW_REQUIRE_NOT_NULL( pObject1 );
+    SW_EXPECT_EQUAL( 42, pObject1->_id );
+    SW_EXPECT_EQUAL( sw::string( "Hello Pool" ), pObject1->_message );
     SW_EXPECT_EQUAL( 1u, pool.getActiveCount() );
 
-    PooledTestStruct* object2 = pool.allocate( 100, sw::string( "Second Object" ) );
-    SW_REQUIRE_NOT_NULL( object2 );
+    PooledTestStruct* pObject2 = pool.allocate( 100, sw::string( "Second Object" ) );
+    SW_REQUIRE_NOT_NULL( pObject2 );
     SW_EXPECT_EQUAL( 2u, pool.getActiveCount() );
 
-    pool.free( object1 );
-    SW_EXPECT_NULL( object1 );
+    pool.free( pObject1 );
+    SW_EXPECT_NULL( pObject1 );
     SW_EXPECT_EQUAL( 1u, pool.getActiveCount() );
 
-    pool.free( object2 );
-    SW_EXPECT_NULL( object2 );
+    pool.free( pObject2 );
+    SW_EXPECT_NULL( pObject2 );
     SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
 }
 
@@ -133,8 +133,8 @@ SW_TEST_CASE( LockFreeObjectPoolTest, ExhaustionAndReacquire )
     SW_EXPECT_EQUAL( kPoolCap, pool.getActiveCount() );
 
     // 용량 초과 시 nullptr 반환 검증
-    int32* overflow = pool.allocate( 999 );
-    SW_EXPECT_NULL( overflow );
+    int32* pOverflow = pool.allocate( 999 );
+    SW_EXPECT_NULL( pOverflow );
 
     // 하나 반납 후 즉시 재획득 가능 검증
     pool.free( items[1] );
@@ -168,21 +168,21 @@ SW_TEST_CASE( LockFreeObjectPoolTest, Concurrent )
     sw::LockFreeObjectPool<int32, kCapacity> pool;
     sw::atomic<int32>                        successfulAcquires{ 0 };
 
-    sw::vector<sw::thread> workers;
+    sw::vector<sw::thread> listWorker;
     for ( int32 threadIndex = 0; threadIndex < kNumThreads; ++threadIndex )
     {
-        workers.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&pool, &successfulAcquires, threadIndex]()
+        listWorker.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&pool, &successfulAcquires, threadIndex]()
         {
             for ( int32 iter = 0; iter < kIterations; ++iter )
             {
-                int32* pointer = pool.allocate( threadIndex * 1000 + iter );
-                if ( pointer != nullptr )
+                int32* pPointer = pool.allocate( threadIndex * 1000 + iter );
+                if ( pPointer != nullptr )
                 {
-                    SW_EXPECT_EQUAL( threadIndex * 1000 + iter, *pointer );
+                    SW_EXPECT_EQUAL( threadIndex * 1000 + iter, *pPointer );
                     successfulAcquires.fetch_add( 1, std::memory_order_relaxed );
                     std::this_thread::yield();
-                    pool.free( pointer );
-                    SW_EXPECT_NULL( pointer );
+                    pool.free( pPointer );
+                    SW_EXPECT_NULL( pPointer );
                 }
                 else
                 {
@@ -192,7 +192,7 @@ SW_TEST_CASE( LockFreeObjectPoolTest, Concurrent )
         } );
     }
 
-    for ( sw::thread& t : workers )
+    for ( sw::thread& t : listWorker )
     {
         t.join();
     }
@@ -215,10 +215,10 @@ SW_TEST_CASE( LockFreeObjectPoolTest, LosesNoBlockUnderContention )
 
     sw::LockFreeObjectPool<int32, kCapacity> pool;
 
-    sw::vector<sw::thread> workers;
+    sw::vector<sw::thread> listWorker;
     for ( int32 threadIndex = 0; threadIndex < kThreads; ++threadIndex )
     {
-        workers.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&pool]()
+        listWorker.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&pool]()
         {
             for ( int32 iter = 0; iter < kIterations; ++iter )
             {
@@ -228,7 +228,7 @@ SW_TEST_CASE( LockFreeObjectPoolTest, LosesNoBlockUnderContention )
             }
         } );
     }
-    for ( sw::thread& worker : workers )
+    for ( sw::thread& worker : listWorker )
     {
         worker.join();
     }
@@ -275,10 +275,10 @@ SW_TEST_CASE( LockFreeObjectPoolTest, ConcurrentReleaseOfEveryBlockKeepsAllBlock
 
         // 작업 스레드는 목록을 읽기만 한다. const 로 넘겨야 const 판 operator[] 가 불려 경합 검사가 동시 읽기를 쓰기 겹침으로 보지 않는다
         const sw::vector<int32*>& listShared = listTaken;
-        sw::vector<sw::thread>    workers;
+        sw::vector<sw::thread>    listWorker;
         for ( uint32 threadIndex = 0; threadIndex < kThreads; ++threadIndex )
         {
-            workers.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&pool, &listShared, threadIndex]()
+            listWorker.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&pool, &listShared, threadIndex]()
             {
                 for ( uint32 takeIndex = threadIndex; takeIndex < kCapacity; takeIndex += kThreads )
                 {
@@ -287,7 +287,7 @@ SW_TEST_CASE( LockFreeObjectPoolTest, ConcurrentReleaseOfEveryBlockKeepsAllBlock
                 }
             } );
         }
-        for ( sw::thread& worker : workers )
+        for ( sw::thread& worker : listWorker )
         {
             worker.join();
         }

@@ -160,7 +160,7 @@ namespace sw
         }
     }
 
-    bool UIStyleFieldTable::tryFindField( string_view name, UIStyleField& outField )
+    bool UIStyleFieldTable::tryGetField( string_view name, UIStyleField& outField )
     {
         const PropertyListView listProperty = WidgetStyle::StaticType()->getProperties();
         const uint32           fieldCount   = MathUtil::min( static_cast<uint32>( listProperty.size() ), static_cast<uint32>( UIStyleField::Count ) );

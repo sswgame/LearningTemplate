@@ -25,7 +25,7 @@ namespace sw
 {
     InstancedMeshComponent::InstancedMeshComponent( GameObject& owner )
         : SceneComponent{ owner }
-        , _materialLease{}
+        , _materialHandle{}
         , _pBatch{}
         , _meshLoad{}
         , _listPartLoad{}
@@ -126,7 +126,7 @@ namespace sw
             rebuildBatch();
     }
 
-    bool InstancedMeshComponent::computeStreamingBounds( AABB& outBox ) const
+    bool InstancedMeshComponent::tryComputeStreamingBounds( AABB& outBox ) const
     {
         const string&          meshID     = _meshID.path();
         const shared_ptr<Mesh> mesh       = MeshCache::acquireAssetOrPrimitive( meshID, MeshCPUAccess::ReleaseAfterUpload );
@@ -160,7 +160,7 @@ namespace sw
             _pPrimitiveRegistry->removeInstanceBatches( vector_reference<PrimitiveBatch* const>( arrBatch, 1 ) );
         }
         _pBatch.reset();
-        _materialLease.reset();
+        _materialHandle.reset();
     }
 
     void InstancedMeshComponent::rebuildBatch()
@@ -174,14 +174,14 @@ namespace sw
         const AsyncLoadState arrival = acquireMesh( mesh );
         if ( arrival == AsyncLoadState::Pending )
         {
-            _pPrimitiveRegistry->addAssetWaiter( this, &InstancedMeshComponent::updateMeshArrival );
+            _pPrimitiveRegistry->addAssetWaiter( this, &InstancedMeshComponent::updateMeshLoadCompletion );
             return;
         }
         if ( arrival == AsyncLoadState::Failed )
             return;
 
-        _materialLease = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquireForDraw( _materialPath.path() );
-        _pBatch        = make_unique<MeshInstanceBatch>( mesh, _materialLease.get(), shared_ptr<MaterialInstance>{}, static_cast<uint32>( _listInstance.size() ), ProcessorKind::CPU );
+        _materialHandle = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquireForDraw( _materialPath.path() );
+        _pBatch         = make_unique<MeshInstanceBatch>( mesh, _materialHandle.get(), shared_ptr<MaterialInstance>{}, static_cast<uint32>( _listInstance.size() ), ProcessorKind::CPU );
         _pBatch->setOwnerComponent( this, _renderFlags );
         _pBatch->setDrawSection( _sectionName );
         writeEntryWorlds();
@@ -236,7 +236,7 @@ namespace sw
             {
                 MeshVertex   vertex   = sourceIndex < baseVertexCount ? listVertex[sourceIndex] : listLODVertex[sourceIndex - baseVertexCount];
                 const float3 position = float3::transform( vertex.getPosition(), matrix );
-                const float3 normal   = float3::transformVector( vertex.getNormal(), normalMatrix ).normalize();
+                const float3 normal   = float3::transformVector( vertex.getNormal(), normalMatrix ).normalized();
                 vertex.setPosition( position );
                 vertex.setNormal( normal );
                 remapped = static_cast<uint32>( inoutListVertex.size() );
@@ -331,7 +331,7 @@ namespace sw
         }
     }
 
-    bool InstancedMeshComponent::updateMeshArrival( Component& component, GameSeconds /*deltaTime*/ )
+    bool InstancedMeshComponent::updateMeshLoadCompletion( Component& component, GameSeconds /*deltaTime*/ )
     {
         // 이 함수를 거는 것은 이 컴포넌트 자신뿐이다(`rebuildBatch`).
         InstancedMeshComponent& self = static_cast<InstancedMeshComponent&>( component );

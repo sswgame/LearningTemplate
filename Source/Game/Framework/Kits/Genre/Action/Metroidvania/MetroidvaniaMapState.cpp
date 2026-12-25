@@ -136,18 +136,18 @@ namespace sw
             return;
         for ( const hashed_string& id : _listRegionMap )
         {
-            io.check( _pCatalog->findRegionMap( id ) != nullptr );
+            io.validate( _pCatalog->findRegionMap( id ) != nullptr );
         }
         for ( const hashed_string& id : _listSite )
         {
-            io.check( _pCatalog->findSite( id ) != nullptr );
+            io.validate( _pCatalog->findSite( id ) != nullptr );
         }
         for ( const hashed_string& id : _listPickup )
         {
-            io.check( _pCatalog->findPickup( id ) != nullptr );
+            io.validate( _pCatalog->findPickup( id ) != nullptr );
         }
         const bool bAllUnique = VectorUtil::findDuplicate( _listRegionMap ) == nullptr && VectorUtil::findDuplicate( _listSite ) == nullptr && VectorUtil::findDuplicate( _listPickup ) == nullptr;
-        if ( io.check( bAllUnique ) == false )
+        if ( io.validate( bAllUnique ) == false )
             return;
         for ( const hashed_string& region : _listRegionMap )
         {

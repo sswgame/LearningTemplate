@@ -12,7 +12,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
@@ -64,7 +64,7 @@ namespace sw
             return;
         const size_t     slot = static_cast<size_t>( seat );
         CoopPawnNetState state;
-        state._serverTick = manager.getSubsystem<SceneNetLinkSubsystem>().getServerTick();
+        state._serverTick = manager.getSubsystem<SceneNetContextSubsystem>().getServerTick();
         state._inputAck   = _feed.getAppliedInput( seat );
         state._ownSeat    = slot < _listCoopSeat.size() ? _listCoopSeat[slot] : CoopPawnNetState::kNoSeat;
         state._listBody.resize( pGroup->getSeatCount() );

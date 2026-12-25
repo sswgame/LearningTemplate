@@ -110,12 +110,12 @@ namespace sw
         virtual void appendGPUTrailingElements( vector<GPULight>& /*inoutListLight*/ ) const {}
         /**
          * @brief 이 빛의 확장 원소(조명 채널 · 쿠키 · 빛 축)를 @p outExtension 에 씁니다.
-         * @details 확장을 받는 종류(`LightAbility::Extension`, 3D 빛)만 모으는 쪽(`collectSceneLights`)이 부른다. IES 프로필 자리는 프로브 버퍼를 쥔 모으는 쪽이 채우고,
+         * @details 확장을 받는 종류(`LightFeatureFlags::Extension`, 3D 빛)만 모으는 쪽(`collectSceneLights`)이 부른다. IES 프로필 자리는 프로브 버퍼를 쥔 모으는 쪽이 채우고,
          *          원소를 붙일지는 그 뒤에 `GPULightExtension::isDefault` 로 정한다. 빛 축은 쿠키나 IES 프로필이 있을 때만 계산한다.
          */
         void writeGPULightExtension( GPULightExtension& outExtension ) const;
         /**
-         * @brief IES 광도 파일(`IESProfile`, `*.ies`)의 경로입니다. 비면 프로필이 없습니다. 받는 종류는 처리 표(`LightAbility::LightProfile` — 점광 · 스폿)가 정한다.
+         * @brief IES 광도 파일(`IESProfile`, `*.ies`)의 경로입니다. 비면 프로필이 없습니다. 받는 종류는 처리 표(`LightFeatureFlags::LightProfile` — 점광 · 스폿)가 정한다.
          * @details 언리얼 `ULightComponent::IESTexture` 자리다. 수집이 경로로 읽어 구운 표를 프로브 버퍼에 붙인다(`LightProbeElementBuilder::appendLightProfile`). 수직각 0° 가 빛의 로컬 +Z, 수평각 0° 가 로컬 +X 다.
          */
         const string& getIESProfilePath() const { return _iesProfile.path(); }

@@ -10,7 +10,7 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Physics/PhysicsFieldSample.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
@@ -52,12 +52,12 @@ namespace sw
                         return direction;
                     // 평면 안에서 법선을 축으로 돈다: d' = d cos θ + (n × d) sin θ
                     const float3 side = planeNormal.cross( direction );
-                    return ( direction * MathUtil::cos( maxRadian ) + side * MathUtil::sin( maxRadian ) ).normalizeOr( direction, kTiny );
+                    return ( direction * MathUtil::cos( maxRadian ) + side * MathUtil::sin( maxRadian ) ).normalizedOr( direction, kTiny );
                 }
                 const float32 ratio    = maxRadian / angle;
                 const float32 fromPart = MathUtil::sin( ( 1.0f - ratio ) * angle ) / sinAngle;
                 const float32 toPart   = MathUtil::sin( ratio * angle ) / sinAngle;
-                return ( direction * fromPart + desired * toPart ).normalizeOr( direction, kTiny );
+                return ( direction * fromPart + desired * toPart ).normalizedOr( direction, kTiny );
             }
 
             static void logBounceNormalMissing( const ProjectileState& projectile )
@@ -93,7 +93,7 @@ namespace sw
                 const bool bTimed  = projectile._stuckLifetime > Duration::zero();
                 const bool bTimeUp = bTimed && projectile._stuckAge >= projectile._stuckLifetime.toSecondsFloat32();
                 float4x4   anchor{};
-                const bool bAnchorLost = projectile._stuckObject != 0 && world.findAnchorTransform( projectile._stuckObject, anchor ) == false;
+                const bool bAnchorLost = projectile._stuckObject != 0 && world.tryGetAnchorTransform( projectile._stuckObject, anchor ) == false;
                 if ( bTimeUp || bAnchorLost )
                 {
                     expire( projectile, outListEvent );
@@ -111,7 +111,7 @@ namespace sw
                 projectile._stuckObject   = 0;
                 projectile._stuckLocal    = float3{};
                 float4x4 anchor{};
-                if ( hit._objectID != 0 && world.findAnchorTransform( hit._objectID, anchor ) )
+                if ( hit._objectID != 0 && world.tryGetAnchorTransform( hit._objectID, anchor ) )
                 {
                     projectile._stuckObject = hit._objectID;
                     projectile._stuckLocal  = float3::transform( projectile._position, anchor.inverseAffine() );
@@ -122,7 +122,7 @@ namespace sw
             static float32 applyField( ProjectileState& projectile, float32 deltaTime, const IProjectileWorld& world )
             {
                 PhysicsFieldSample field;
-                if ( world.sampleField( projectile._position, field ) == false || field.hasEffect() == false )
+                if ( world.trySampleField( projectile._position, field ) == false || field.hasEffect() == false )
                     return projectile._gravity;
                 projectile._velocity += field._acceleration * deltaTime;
                 const float32 drag = field._immersion > 0.0f ? MathUtil::max( field._drag, projectile._fluidDrag ) : field._drag;
@@ -159,13 +159,13 @@ namespace sw
 
                 // 유도: 속력은 그대로 두고 방향만 꺾는다.
                 float3 targetPoint{};
-                if ( projectile._turnRate > 0.0f && world.findTargetPoint( projectile, targetPoint ) )
+                if ( projectile._turnRate > 0.0f && world.tryGetTargetPoint( projectile, targetPoint ) )
                 {
                     const float32 speed = projectile.getSpeed();
                     if ( speed > kTiny )
                     {
                         const float3 direction = projectile._velocity / speed;
-                        const float3 desired   = constrain( targetPoint - projectile._position, planeNormal ).normalizeOr( direction, kTiny );
+                        const float3 desired   = constrain( targetPoint - projectile._position, planeNormal ).normalizedOr( direction, kTiny );
                         projectile._velocity   = rotateToward( direction, desired, projectile._turnRate * deltaTime, planeNormal ) * speed;
                     }
                 }
@@ -208,7 +208,7 @@ namespace sw
                     // 수면은 벽이 아니다. 줄이 결과를 정하지 않은 탄(태그 없는 총알)은 지나간다.
                     if ( hit._bWater && result == SurfaceProjectileResult::Default )
                     {
-                        const float3 direction = projectile._velocity.normalize();
+                        const float3 direction = projectile._velocity.normalized();
                         projectile._position   = hit._position + direction * kBounceLift;
                         if ( pReaction != nullptr )
                             pushEvent( outListEvent, projectile, hit, ProjectileEvent::Kind::Hit, pReaction );
@@ -286,7 +286,7 @@ namespace sw
                         {
                             const bool    bSink     = result == SurfaceProjectileResult::Sink;
                             const float32 advance   = bSink ? kBounceLift : MathUtil::max( kBounceLift, pReaction->_penetrationDepth );
-                            const float3  direction = projectile._velocity.normalize();
+                            const float3  direction = projectile._velocity.normalized();
                             projectile._velocity    = projectile._velocity * pReaction->_speedScale;
                             projectile._damage *= pReaction->_speedScale;
                             projectile._position = hit._position + direction * advance;
@@ -432,7 +432,7 @@ namespace sw
 
     void ProjectileSimulation::setPlaneNormal( const float3& normal )
     {
-        _planeNormal = normal.normalizeOr( float3{}, ProjectileSimulationInternal::kTiny );
+        _planeNormal = normal.normalizedOr( float3{}, ProjectileSimulationInternal::kTiny );
     }
 
     uint32 ProjectileSimulation::spawn( const ProjectileState& projectile )
@@ -552,7 +552,7 @@ namespace sw
         }
         uint32 nextID = _projectileIDAllocator.getNextValue();
         io.value( nextID );
-        if ( io.check( nextID != 0 ) && io.isReading() ) // 0 은 무효 id 라 할당기가 받지 않는다
+        if ( io.validate( nextID != 0 ) && io.isReading() ) // 0 은 무효 id 라 할당기가 받지 않는다
             _projectileIDAllocator.restore( nextID );
         // 탄마다 박힘 · 유체(40) + 이름(4) + 위치 · 속도(24) + 실수 10 개(40) + 수명 나노초(8) + id · 반응 번호(8) + 정수 5 개(20) + 맞힌 대상 수(4) + 깃발(1) 바이트(+ 맞힌 대상마다 4)
         io.count( static_cast<uint32>( StateOffsetFromEnd::kNameLength ), projectileCount );
@@ -599,7 +599,7 @@ namespace sw
             io.list( projectile._listHitTarget, sizeof( uint32 ), [&io]( ProjectileTargetID& target )
             {
                 io.value( target._value );
-                io.check( target.isValid() ); // 겹침은 아래에서 본다
+                io.validate( target.isValid() ); // 겹침은 아래에서 본다
             } );
             io.value( projectile._pierceLeft );
             io.value( projectile._bounceLeft );
@@ -615,7 +615,7 @@ namespace sw
             const bool bCounts = previousID < projectile._id && projectile._id < _projectileIDAllocator.getNextValue() && 0 <= projectile._pierceLeft && 0 <= projectile._bounceLeft &&
                                  VectorUtil::findDuplicate( projectile._listHitTarget ) == nullptr &&
                                  ( flags & Internal::kFlagAlive ) != 0u && flags <= ( Internal::kFlagAlive | Internal::kFlagReflected | Internal::kFlagStuck );
-            if ( io.check( bRange && bCounts ) == false )
+            if ( io.validate( bRange && bCounts ) == false )
                 return;
             previousID                   = projectile._id;
             projectile._previousPosition = projectile._position;

@@ -37,8 +37,8 @@ namespace
         static void tickOnce( const BehaviorTree& tree, GameFlags& flags )
         {
             GameplayContext world;
-            world.set<GameFlagsSlot>( &flags );
-            world.set<GameFlagsWriteSlot>( &flags );
+            world.set<GameFlagsContextKey>( &flags );
+            world.set<GameFlagsWriteContextKey>( &flags );
             BehaviorTreeRunner runner;
             runner.initialize( &tree );
             runner.setGameplayContext( world );
@@ -116,8 +116,8 @@ SW_TEST_CASE( BehaviorTreeVariantTest, SubTreeExpandsAndSlotsFill )
     SW_REQUIRE_TRUE( fill.loadFromDetachedText( R"(<BehaviorTree><Action task="flag.set" flag="fought"/></BehaviorTree>)", "fill.bt.xml", source ) );
     GameFlags       slotFlags;
     GameplayContext world;
-    world.set<GameFlagsSlot>( &slotFlags );
-    world.set<GameFlagsWriteSlot>( &slotFlags );
+    world.set<GameFlagsContextKey>( &slotFlags );
+    world.set<GameFlagsWriteContextKey>( &slotFlags );
     BehaviorTreeRunner runner;
     runner.initialize( &host.getTree() );
     runner.setGameplayContext( world );

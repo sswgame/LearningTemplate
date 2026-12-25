@@ -10,7 +10,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
-#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
+#include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
@@ -40,9 +40,9 @@ namespace sw
     bool ItemBoxComponent::onVolumeActivated( const GameObject& activator )
     {
         // 받을 가방이 없는 몸(발판 · 통 · 탄)은 닿아도 줄 대상이 아니라 조용히 건너뛴다(언리얼 줍기 아이템이 폰만 받는 자리, docs/agents/Gameplay.md 지역 효과 예외).
-        if ( _openBy == ItemBoxOpenBy::Use || IItemCollector::findForTarget( activator ) == nullptr )
+        if ( _openBy == ItemBoxOpenKind::Use || IItemCollector::findForTarget( activator ) == nullptr )
             return false;
-        if ( _openBy == ItemBoxOpenBy::Bump && isBumpFromBelow( GimmickUtil::findBodyVelocity( activator ) ) == false )
+        if ( _openBy == ItemBoxOpenKind::Bump && isBumpFromBelow( GimmickUtil::findBodyVelocity( activator ) ) == false )
             return false;
         return open( activator ).empty() == false;
     }
@@ -50,9 +50,9 @@ namespace sw
     void ItemBoxComponent::onBeginPlay()
     {
         TriggerComponent::onBeginPlay();
-        if ( _openBy != ItemBoxOpenBy::Use )
+        if ( _openBy != ItemBoxOpenKind::Use )
             return;
-        _usedSubscription = InteractableComponent::listenCompleted<&ItemBoxComponent::handleUsed>( *this );
+        _usedSubscription = InteractableComponent::registerCompleted<&ItemBoxComponent::handleUsed>( *this );
         if ( _usedSubscription.isActive() == false )
             SW_LOG_ERROR_ID( "ItemBox.UseNeedsInteractable", "Item box '%#' opens by use but has no InteractableComponent - it never opens", getOwnerName().c_str() );
     }
@@ -96,7 +96,7 @@ namespace sw
         const bool bCycleDone    = _cycleOpenCount >= _openCountPerRespawn;
         const bool bWaitsRespawn = bCycleDone && _respawnDelay > Duration::zero();
         if ( bSpent == false && bWaitsRespawn )
-            _respawnStepsLeft = TickTurn::countIntervals( kTickInterval, _respawnDelay, 1 );
+            _respawnStepsLeft = TickSchedule::computeIntervalCount( kTickInterval, _respawnDelay, 1 );
         if ( bCycleDone && bWaitsRespawn == false )
             _cycleOpenCount = 0; // 다시 나타나기를 기다리지 않는다(낚시터)
         if ( isAvailable() )
@@ -119,7 +119,7 @@ namespace sw
         const float3          away    = pOpener != nullptr ? pRoot->getWorldPosition() - pOpener->getWorldPosition() : float3{ 0.0f, 0.0f, 1.0f };
         _fallYaw                      = OrientationUtil::computeYaw( away );
         _standingRotation             = pRoot->getLocalRotation();
-        _fallStepsLeft                = TickTurn::countIntervals( kTickInterval, _fallDuration, 1 );
+        _fallStepsLeft                = TickSchedule::computeIntervalCount( kTickInterval, _fallDuration, 1 );
     }
 
     void ItemBoxComponent::applyFall( float32 amount )
@@ -146,7 +146,7 @@ namespace sw
         if ( _fallStepsLeft > 0 )
         {
             --_fallStepsLeft;
-            const int32   total = TickTurn::countIntervals( kTickInterval, _fallDuration, 1 );
+            const int32   total = TickSchedule::computeIntervalCount( kTickInterval, _fallDuration, 1 );
             const float32 time  = 1.0f - static_cast<float32>( _fallStepsLeft ) / static_cast<float32>( total );
             applyFall( time * time );
             if ( _fallStepsLeft == 0 )

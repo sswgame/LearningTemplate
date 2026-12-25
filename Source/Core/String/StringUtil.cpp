@@ -159,19 +159,19 @@ namespace sw
                 return { codepoint, lead._sequenceLength, true };
             }
 
-            /** @brief 코드 포인트 하나를 UTF-16 단위로 @p out 끝에 붙입니다 — 평면 밖은 서로게이트 쌍이다(인코딩은 여기 하나). */
+            /** @brief 코드 포인트 하나를 UTF-16 단위로 @p outValue 끝에 붙입니다 — 평면 밖은 서로게이트 쌍이다(인코딩은 여기 하나). */
             template <typename TUnitContainer>
-            static void appendUTF16Units( TUnitContainer& out, const uint32 codepoint )
+            static void appendUTF16Units( TUnitContainer& outValue, const uint32 codepoint )
             {
                 using Unit = typename TUnitContainer::value_type;
                 if ( codepoint < kUTF16LowBoundary )
                 {
-                    out.push_back( static_cast<Unit>( codepoint ) );
+                    outValue.push_back( static_cast<Unit>( codepoint ) );
                     return;
                 }
                 const uint32 value = codepoint - kUTF16LowBoundary;
-                out.push_back( static_cast<Unit>( kSurrogateBegin + ( value >> kSurrogatePayloadBits ) ) );
-                out.push_back( static_cast<Unit>( kLowSurrogateBegin + ( value & kSurrogatePayloadMask ) ) );
+                outValue.push_back( static_cast<Unit>( kSurrogateBegin + ( value >> kSurrogatePayloadBits ) ) );
+                outValue.push_back( static_cast<Unit>( kLowSurrogateBegin + ( value & kSurrogatePayloadMask ) ) );
             }
 
             /**
@@ -192,37 +192,37 @@ namespace sw
                 return kUTF16LowBoundary + ( ( unit - kSurrogateBegin ) << kSurrogatePayloadBits ) + ( next - kLowSurrogateBegin );
             }
 
-            static void appendWideChar( wstring& out, const uint32 codepoint )
+            static void appendWideChar( wstring& outValue, const uint32 codepoint )
             {
                 if constexpr ( sizeof( utf16 ) == 2 )
-                    appendUTF16Units( out, codepoint );
+                    appendUTF16Units( outValue, codepoint );
                 else
-                    out.push_back( static_cast<utf16>( codepoint ) );
+                    outValue.push_back( static_cast<utf16>( codepoint ) );
             }
 
-            static void appendUTF8( string& out, const uint32 codepoint )
+            static void appendUTF8( string& outValue, const uint32 codepoint )
             {
                 if ( codepoint <= 0x7F )
                 {
-                    out.push_back( static_cast<utf8>( codepoint ) );
+                    outValue.push_back( static_cast<utf8>( codepoint ) );
                 }
                 else if ( codepoint <= 0x7FF )
                 {
-                    out.push_back( static_cast<utf8>( 0xC0 | ( codepoint >> 6 ) ) );
-                    out.push_back( static_cast<utf8>( 0x80 | ( codepoint & 0x3F ) ) );
+                    outValue.push_back( static_cast<utf8>( 0xC0 | ( codepoint >> 6 ) ) );
+                    outValue.push_back( static_cast<utf8>( 0x80 | ( codepoint & 0x3F ) ) );
                 }
                 else if ( codepoint <= 0xFFFF )
                 {
-                    out.push_back( static_cast<utf8>( 0xE0 | ( codepoint >> 12 ) ) );
-                    out.push_back( static_cast<utf8>( 0x80 | ( ( codepoint >> 6 ) & 0x3F ) ) );
-                    out.push_back( static_cast<utf8>( 0x80 | ( codepoint & 0x3F ) ) );
+                    outValue.push_back( static_cast<utf8>( 0xE0 | ( codepoint >> 12 ) ) );
+                    outValue.push_back( static_cast<utf8>( 0x80 | ( ( codepoint >> 6 ) & 0x3F ) ) );
+                    outValue.push_back( static_cast<utf8>( 0x80 | ( codepoint & 0x3F ) ) );
                 }
                 else
                 {
-                    out.push_back( static_cast<utf8>( 0xF0 | ( codepoint >> 18 ) ) );
-                    out.push_back( static_cast<utf8>( 0x80 | ( ( codepoint >> 12 ) & 0x3F ) ) );
-                    out.push_back( static_cast<utf8>( 0x80 | ( ( codepoint >> 6 ) & 0x3F ) ) );
-                    out.push_back( static_cast<utf8>( 0x80 | ( codepoint & 0x3F ) ) );
+                    outValue.push_back( static_cast<utf8>( 0xF0 | ( codepoint >> 18 ) ) );
+                    outValue.push_back( static_cast<utf8>( 0x80 | ( ( codepoint >> 12 ) & 0x3F ) ) );
+                    outValue.push_back( static_cast<utf8>( 0x80 | ( ( codepoint >> 6 ) & 0x3F ) ) );
+                    outValue.push_back( static_cast<utf8>( 0x80 | ( codepoint & 0x3F ) ) );
                 }
             }
 
@@ -333,10 +333,10 @@ namespace sw
              *          `from_chars` 가 거부하게 합니다.
              * @return 숫자 부분이 남고 기수가 [2, 36] 이면 true
              */
-            static bool splitIntegerToken( string_view token, bool bAllowNegative, int32& inoutBase, string_view& outDigits, bool& outNegative )
+            static bool splitIntegerToken( string_view token, bool bAllowNegative, int32& inoutBase, string_view& outDigits, bool& outbNegative )
             {
                 string_view trimmed = StringUtil::trim( token );
-                outNegative         = false;
+                outbNegative        = false;
                 if ( trimmed.empty() )
                     return false;
 
@@ -346,7 +346,7 @@ namespace sw
                 }
                 else if ( bAllowNegative && trimmed.front() == '-' )
                 {
-                    outNegative = true;
+                    outbNegative = true;
                     trimmed.remove_prefix( 1 );
                 }
                 if ( trimmed.empty() )
@@ -824,7 +824,7 @@ namespace sw
     string_view StringUtil::trimStart( string_view input )
     {
         size_t start{ 0 };
-        while ( start < input.size() && CharUtil::isWhiteSpace( input[start] ) )
+        while ( start < input.size() && CharUtil::isSpace( input[start] ) )
         {
             ++start;
         }
@@ -834,7 +834,7 @@ namespace sw
     string_view StringUtil::trimEnd( string_view input )
     {
         size_t end = input.size();
-        while ( end > 0 && CharUtil::isWhiteSpace( input[end - 1] ) )
+        while ( end > 0 && CharUtil::isSpace( input[end - 1] ) )
         {
             --end;
         }
@@ -898,19 +898,19 @@ namespace sw
         return wcschr( pStr, ch );
     }
 
-    bool StringUtil::tryParseBool( string_view token, bool& outValue )
+    bool StringUtil::tryParseBool( string_view token, bool& outbValue )
     {
         const string_view trimmed    = trim( token );
         const bool        bTrueToken = trimmed == "1" || equals( trimmed, "true", TextCase::IgnoreCase ) || equals( trimmed, "yes", TextCase::IgnoreCase ) || equals( trimmed, "on", TextCase::IgnoreCase );
         if ( bTrueToken )
         {
-            outValue = true;
+            outbValue = true;
             return true;
         }
         const bool bFalseToken = trimmed == "0" || equals( trimmed, "false", TextCase::IgnoreCase ) || equals( trimmed, "no", TextCase::IgnoreCase ) || equals( trimmed, "off", TextCase::IgnoreCase );
         if ( bFalseToken )
         {
-            outValue = false;
+            outbValue = false;
             return true;
         }
         return false;

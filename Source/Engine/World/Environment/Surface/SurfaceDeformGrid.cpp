@@ -375,7 +375,7 @@ namespace sw
         markDirty( stamped );
     }
 
-    void SurfaceDeformGrid::shiftOrigin( float32 deltaX, float32 deltaZ )
+    void SurfaceDeformGrid::applyWorldOffset( float32 deltaX, float32 deltaZ )
     {
         if ( isReady() == false )
             return;

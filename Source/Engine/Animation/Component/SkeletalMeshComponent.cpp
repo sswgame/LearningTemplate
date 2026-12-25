@@ -25,7 +25,7 @@
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
+#include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 #include "Engine/World/Significance/Component/SignificanceComponent.h"
 
 namespace sw
@@ -117,7 +117,7 @@ namespace sw
     {
     }
 
-    bool SkeletalMeshLODClient::findAnimationLODBounds( float3& outCenter, float32& outRadius ) const
+    bool SkeletalMeshLODClient::tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const
     {
         return _owner.getWorldBounds( outCenter, outRadius );
     }
@@ -171,7 +171,7 @@ namespace sw
         , _listDependency{}
         , _listTask{}
         , _phaseTaskIDAllocator{}
-        , _phaseTaskSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalMeshComponent::detachAnimationPhaseTask, this ) }
+        , _phaseTaskSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalMeshComponent::unregisterAnimationPhaseTask, this ) }
         , _listLeaderBone{}
         , _leader{}
         , _leaderMapSkeletonID{}
@@ -199,7 +199,7 @@ namespace sw
         , _pCrowdBucket{ nullptr }
         , _pVertexAnimationClip{ nullptr }
         , _crowdMode{ AnimationCrowdMode::Own }
-        , _drawnSkinSlot{ AnimationSkinSlot::kNone }
+        , _drawnSkinSlot{ AnimationSkinAllocation::kNone }
         , _bFollowParentPose{ SW_FALSE }
         , _bVisibleHint{ SW_TRUE }
         , _bPoseDirty{ SW_TRUE }
@@ -461,7 +461,7 @@ namespace sw
 
     bool SkeletalMeshComponent::validateBonesWhenNotRendered( string_view userName ) const
     {
-        if ( hasBonesWhenNotRendered() )
+        if ( shouldUpdateBonesWhenNotRendered() )
             return true;
         // 화면 밖에서 본을 갱신하지 않으면 판정이 마지막으로 보이던 포즈의 소켓 · 본으로 맞힌다(루트만 따라가고 팔다리는 얼어 있다). 조용히 올리지 않는다 — 비용이 드는 선택은 데이터에 보이게 둔다.
         SW_LOG_ERROR_ID( "SkeletalMeshComponent.HitDetectionNeedsBonesWhenNotRendered",
@@ -487,7 +487,7 @@ namespace sw
     {
         const bool bHasSkin = getRawMesh() != nullptr && getRawMesh()->hasSkin();
         if ( _crowdMode == AnimationCrowdMode::VertexAnimation || bHasSkin == false )
-            return AnimationSkinSlot::kNone;
+            return AnimationSkinAllocation::kNone;
         const bool bShared = _crowdMode == AnimationCrowdMode::Shared && _pCrowdBucket != nullptr;
         return bShared ? _pCrowdBucket->getSkinSlot() : _skinSlot.get();
     }
@@ -525,7 +525,7 @@ namespace sw
         // 스킨 없는 모프 메시 — 본 하나의 스킨 원본으로 바꿔 GPU 스키닝 컴퓨트(모프 가중치를 거는 곳)에 들게 한다.
         if ( bVertexAnimationMesh == false && assigned->hasSkin() == false )
             setMesh( Mesh::acquireRigidSkinSource( *assigned ) );
-        // 사본을 두지 않는다 — 스킨 결과는 칸마다라(AnimationSkinSlot) 원본 메시를 그대로 그린다(군중 묶음도 원본을 그린다).
+        // 사본을 두지 않는다 — 스킨 결과는 칸마다라(AnimationSkinAllocation) 원본 메시를 그대로 그린다(군중 묶음도 원본을 그린다).
         // 지금 메시가 원본이거나 VAT 메시이고 원본이 그대로면 둔다. 원본이 바뀌었으면(핫 리로드 · 다른 id) 군중을 놓고 새 원본을 그린다 — 다음 평가가 다시 묶는다.
         const shared_ptr<Mesh>& current      = getMesh();
         const bool              bSourceFresh = _skinSourceMesh != nullptr && _skinSourceMesh->getContentID() == _skinSourceContentID;
@@ -682,7 +682,7 @@ namespace sw
         return _phaseTaskSubscriptions.issue( registrationID );
     }
 
-    void SkeletalMeshComponent::detachAnimationPhaseTask( uint64 registrationID )
+    void SkeletalMeshComponent::unregisterAnimationPhaseTask( uint64 registrationID )
     {
         const optional<AnimationPhaseTask> task = VectorUtil::extractBy<&AnimationPhaseTask::getRegistrationID>( _listTask, registrationID );
         if ( task.has_value() == false )
@@ -848,7 +848,7 @@ namespace sw
                 returnToOwnSkinSlot();
             return;
         }
-        const bool bVisible = _bVisibleHint == SW_TRUE || hasBonesWhenNotRendered();
+        const bool bVisible = _bVisibleHint == SW_TRUE || shouldUpdateBonesWhenNotRendered();
         if ( _leader.isValid() && joinLeaderCrowdBucket( crowd, bVisible ) )
             return;
         AnimationSharedPoseRequest      request{};
@@ -880,7 +880,7 @@ namespace sw
             // 듀얼 쿼터니언 유닛은 군중이 VAT 를 주지 않아 묶음으로 남는다(VAT 는 선형으로 굽는다).
             // 본을 판정에 쓰는 유닛(`AlwaysTickPoseAndRefreshBones`)은 VAT 로 가지 않는다 — VAT 는 본을 갱신하지 않아 히트 존 · 소켓이 굳는다(묶음은 모델 공간을 준다).
             const bool bUseVertexAnimation =
-                _lodState._bVertexAnimation == SW_TRUE && _bHasDependents == SW_FALSE && hasBonesWhenNotRendered() == false && request._playRate == 1.0f;
+                _lodState._bVertexAnimation == SW_TRUE && _bHasDependents == SW_FALSE && shouldUpdateBonesWhenNotRendered() == false && request._playRate == 1.0f;
             if ( bUseVertexAnimation )
             {
                 shared_ptr<Mesh> vertexMesh =
@@ -967,8 +967,8 @@ namespace sw
         // 주기는 PROPERTY(하한)와 LOD 판정 중 큰 쪽이고, 위상을 더해 같은 주기의 유닛이 한 프레임에 몰리지 않게 한다.
         const uint32 previousDivisor = _effectiveDivisor;
         _effectiveDivisor            = MathUtil::max( _updateRateDivisor, MathUtil::max( _lodState._updateRateDivisor, 1u ) );
-        const bool bOnRate           = TickTurn::isOnFrame( updateFrame, _updatePhase, _effectiveDivisor );
-        const bool bOnScreen         = _bVisibleHint == SW_TRUE || hasBonesWhenNotRendered();
+        const bool bOnRate           = TickSchedule::isOnFrame( updateFrame, _updatePhase, _effectiveDivisor );
+        const bool bOnScreen         = _bVisibleHint == SW_TRUE || shouldUpdateBonesWhenNotRendered();
         const bool bPoseDirty        = _bPoseDirty == SW_TRUE;
         // 화면에 다시 들어왔거나 주기가 짧아진(컷 · 빠른 접근) 프레임은 차례를 기다리지 않는다 — 기다리면 옛 포즈로 보이다가 튄다.
         const bool bEnteredView     = bOnScreen && _frameContext._bOnScreen == SW_FALSE;

@@ -11,8 +11,8 @@ namespace sw
     void AudioListenerState::setPose( const float4x4& world )
     {
         _position = world.getTranslation();
-        _forward  = float3::transformVector( float3( 0.0f, 0.0f, 1.0f ), world ).normalize();
-        _up       = float3::transformVector( float3( 0.0f, 1.0f, 0.0f ), world ).normalize();
+        _forward  = float3::transformVector( float3( 0.0f, 0.0f, 1.0f ), world ).normalized();
+        _up       = float3::transformVector( float3( 0.0f, 1.0f, 0.0f ), world ).normalized();
     }
 
     float32 AudioAttenuationDef::computeGain( float32 distance ) const
@@ -58,7 +58,7 @@ namespace sw
         if ( listener._mode == AudioSpatialMode::Screen2D )
         {
             // 화면 평면 거리를 구한다. 시선(앞) 방향 성분(깊이, 레이어)을 뺀다. 옆에서 본 2D(XY, +Z 를 봄)면 XY 거리, 위에서 본 직교(XZ)면 XZ 거리다.
-            const float3 forward = listener._forward.normalize();
+            const float3 forward = listener._forward.normalized();
             const float3 planar  = offset - forward * offset.dot( forward );
             return planar.getLength();
         }

@@ -23,7 +23,7 @@ namespace sw
     GenericWindow* MainWindowSubsystem::findMainWindow()
     {
         const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        return pWindowHost != nullptr ? pWindowHost->getWindow() : nullptr;
+        return pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
     }
 
     MainWindowSubsystem::MainWindowSubsystem()

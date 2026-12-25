@@ -40,7 +40,7 @@ namespace
 
     struct XTestUtil
     {
-        static float64 readName( const GameplayContext& context, const ConditionNameArgument& args )
+        static float64 readName( const GameplayContext& context, const ConditionNameParams& args )
         {
             const TestValues* pValues = context.find<TestValuesSlot>();
             if ( pValues == nullptr )
@@ -48,7 +48,7 @@ namespace
             return args._name == hashed_string( "x" ) ? pValues->_x : ( args._name == hashed_string( "y" ) ? pValues->_y : 0.0 );
         }
 
-        static bool readAny( const GameplayContext& /*context*/, const ConditionNameListArgs& args )
+        static bool readAny( const GameplayContext& /*context*/, const ConditionNameListParams& args )
         {
             return args._listName.empty() == false;
         }
@@ -74,7 +74,7 @@ namespace
             return ActionResult::Succeeded;
         }
 
-        static ActionResult runName( ActionContext& /*context*/, const ConditionNameArgument& /*params*/ )
+        static ActionResult runName( ActionContext& /*context*/, const ConditionNameParams& /*params*/ )
         {
             return ActionResult::Succeeded;
         }
@@ -92,12 +92,12 @@ namespace
         }
     };
 
-    SW_CONDITION( testName, ConditionNameArgument, &XTestUtil::readName );
-    SW_CONDITION( testAny, ConditionNameListArgs, &XTestUtil::readAny );
+    SW_CONDITION( testName, ConditionNameParams, &XTestUtil::readName );
+    SW_CONDITION( testAny, ConditionNameListParams, &XTestUtil::readAny );
     SW_CONDITION( testFixed, EmptyParams, &XTestUtil::readFixed );
     SW_CONDITION( testSeed, EmptyParams, &XTestUtil::readSeed );
     SW_GAME_ACTION( TestCount, "test.count", EmptyParams, &XTestUtil::runCount );
-    SW_GAME_ACTION( TestName, "test.name", ConditionNameArgument, &XTestUtil::runName );
+    SW_GAME_ACTION( TestName, "test.name", ConditionNameParams, &XTestUtil::runName );
 } // namespace
 
 /** @brief [ConditionExprTest] 우선순위 · 괄호 · 부정 · 비교 · 음수 · 소수. 빈 식은 참이다 */
@@ -210,7 +210,7 @@ SW_TEST_CASE( ConditionExprTest, BareNamesNeedTheResolver )
     SW_REQUIRE_TRUE( ConditionExpr::tryCompile( "anything || testFixed || testName(other)", expr, onlyName ).has_value() );
     vector<hashed_string> listArgument;
     expr.forEachCall( [&]( ConditionFunction /*function*/, const void* pArgs )
-    { listArgument.push_back( static_cast<const ConditionNameArgument*>( pArgs )->_name ); } );
+    { listArgument.push_back( static_cast<const ConditionNameParams*>( pArgs )->_name ); } );
     SW_REQUIRE_EQUAL( size_t( 3 ), listArgument.size() );
     SW_EXPECT_TRUE( listArgument[0] == hashed_string( "anything" ) );
     SW_EXPECT_TRUE( listArgument[1] == hashed_string( "testFixed" ) );
@@ -252,11 +252,11 @@ SW_TEST_CASE( ConditionExprTest, QuotedArgumentsKeepSeparators )
     const ActionEntry* pEntry = nullptr;
     InstancedStruct    params;
     SW_REQUIRE_TRUE( GameActionCall::tryReadProperties( listCall[1], pEntry, params ).has_value() );
-    SW_EXPECT_TRUE( static_cast<const ConditionNameArgument*>( params.getInstance() )->_name == hashed_string( R"(a, b; c=(d) "e")" ) );
+    SW_EXPECT_TRUE( static_cast<const ConditionNameParams*>( params.getInstance() )->_name == hashed_string( R"(a, b; c=(d) "e")" ) );
     SW_EXPECT_EQUAL( string( R"(test.name(name="a, b; c=(d) \"e\""))" ), GameActionCall::formatText( *pEntry, params ) );
 
     SW_REQUIRE_TRUE( GameActionCall::tryReadProperties( R"(test.name("x=y"))", pEntry, params ).has_value() ); // 따옴표 앞에 `=` 가 없으면 차례 인자다
-    SW_EXPECT_TRUE( static_cast<const ConditionNameArgument*>( params.getInstance() )->_name == hashed_string( "x=y" ) );
+    SW_EXPECT_TRUE( static_cast<const ConditionNameParams*>( params.getInstance() )->_name == hashed_string( "x=y" ) );
     SW_EXPECT_FALSE( GameActionCall::tryReadProperties( R"(test.name("open))", pEntry, params ).has_value() );
 }
 

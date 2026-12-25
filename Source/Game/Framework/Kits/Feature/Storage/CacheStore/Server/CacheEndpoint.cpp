@@ -26,7 +26,7 @@ namespace sw
 {
     namespace
     {
-        struct CacheStoreFactoryInternal
+        struct CacheEndpointInternal
         {
             /** @brief 엔드포인트 인자 하나(`이름=값`)를 @p outEndpoint 에 읽습니다. 모르는 이름이나 깨진 값은 오류입니다. */
             [[nodiscard]] static expected<void> applyQueryArgument( string_view name, string_view value, CacheEndpoint& outEndpoint )
@@ -144,7 +144,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::Unsupported, "cache driver resp: this platform has no stream transport" } );
         if ( bDelayLink )
             transport = make_unique<DelayedStreamTransport>( std::move( transport ), linkDelay, SystemMonotonicClock::get() ); // 서버 버스(`CacheServerBus`)도 이 링크를 지난다
-        RESPStoreDesc settings;
+        RESPCacheStoreDesc settings;
         settings._endpoint = std::move( parsed );
         settings._password = SecretText( secret ); // 비밀은 통째로 비밀번호다. 쪼개면 `:` 가 든 비밀번호가 사용자 이름으로 갈린다
         StreamTransportDesc transportSettings;
@@ -184,7 +184,7 @@ namespace sw
                 else if ( uniqueSetName.insert( string( key ) ).second == false )
                     result = unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint: an argument is given twice", key } );
                 else
-                    result = CacheStoreFactoryInternal::applyQueryArgument( key, value, outEndpoint );
+                    result = CacheEndpointInternal::applyQueryArgument( key, value, outEndpoint );
                 return result.has_value();
             } );
         }

@@ -25,7 +25,7 @@
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountExternalLinks.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 namespace sw
@@ -175,7 +175,7 @@ namespace sw
         static const ServiceRecordTable<EconomyDeliveryRecord>& getDeliveryTable(); ///< "econ_delivery" — 스토어에 아직 알리지 못한 지급. 키는 지급 분개 키
 
         /** @brief 검증 결과의 지급 알림 하나를 만듭니다. 결과에 알림 키가 없거나 거래 id 로 레코드 키를 만들 수 없으면 false 입니다. */
-        [[nodiscard]] static bool makeDeliveryTask( const ReceiptValidationResult& receipt, ReceiptDeliveryTask& outTask );
+        [[nodiscard]] static bool tryMakeDeliveryTask( const ReceiptValidationResult& receipt, ReceiptDeliveryTask& outTask );
         /**
          * @brief 키 @p afterKey 뒤의 남은 지급 알림을 @p maxCount 개까지 읽어 @p outPage 에 둡니다. 읽을 수 없는 레코드는 오류 로그를 남기고 건너뜁니다.
          * @details 늘 처음부터 읽으면 남는 레코드(이 서버에 없는 스토어 · 읽을 수 없는 바이트 · 다시 보낼 알림)가 앞의 @p maxCount 자리를 채워 뒤의 알림이 기한을 넘겨 환불된다.
@@ -219,19 +219,19 @@ namespace sw
         static const ServiceRecordTable<EconomyStashRecord>& getStashTable(); ///< "econ_stash" — 키 `<계정 16 진>`
         /** @brief 계정 창고의 맡김 보유자(`esc/stash/<계정 16진>`)입니다. */
         static LedgerHolder         makeStashHolder( uint64 accountID );
-        static EconomyServiceResult readStash( IServiceStoreConnection& connection, const EconomyStashPolicy& policy, uint64 accountID, EconomyStashReply& outReply );
+        static EconomyServiceResult readStash( IServiceStoreConnection& connection, const EconomyStashSettings& policy, uint64 accountID, EconomyStashReply& outReply );
         /**
          * @brief 계정과 자기 창고 사이로 자산을 옮깁니다. 사유는 "stash.deposit" · "stash.withdraw" 입니다.
          * @details 계정 사이로 옮길 수 없는 자산(유료 재화)은 `NotTransferable` 이다 — 환불 회수는 계정 잔액만 보므로 창고에 넣어 회수를 피할 수 있다. 칸은 자산 종류 수다.
          */
-        static EconomyServiceResult moveStash( IServiceStoreConnection& connection, const ILedgerPolicy& ledgerPolicy, const EconomyStashPolicy& policy,
+        static EconomyServiceResult moveStash( IServiceStoreConnection& connection, const ILedgerPolicy& ledgerPolicy, const EconomyStashSettings& policy,
                                                const EconomyStashMoveInput& input, EconomyStashReply& outReply );
         /** @brief 확장 값을 치르고 창고 칸을 늘립니다. 사유는 "stash.expand" 이며 값은 소각합니다. */
-        static EconomyServiceResult expandStash( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyStashPolicy& policy,
+        static EconomyServiceResult expandStash( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyStashSettings& policy,
                                                  const EconomyStashExpandInput& input, EconomyStashReply& outReply );
         /**
          * @brief 탈퇴한 계정의 경제 키트 레코드를 지웁니다(`IAccountDeletionHook`). 구매 수(`econ_purchase`) · 창고(`econ_stash`)를 지우고 창고에 담긴 자산을 소각한다.
-         * @details 잔액은 탈퇴 정리가 원장에서 소각하고(`Ledger::burnDeletedAccounts`), 쓴 영수증(`econ_receipt`)은 처음부터 계정을 담지 않는다.
+         * @details 잔액은 탈퇴 정리가 원장에서 소각하고(`LedgerStore::burnDeletedAccounts`), 쓴 영수증(`econ_receipt`)은 처음부터 계정을 담지 않는다.
          */
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
         static EconomyServiceResult             readHistory( IServiceStoreConnection& connection, uint64 accountID, const EconomyHistoryRequest& request, EconomyHistoryReply& outReply );
@@ -247,7 +247,7 @@ namespace sw
         {
             LedgerJournalEntry       entry;
             LedgerTransferResult     replay;
-            const ServiceStoreResult found = Ledger::findJournal( connection, request._journalKey, entry, &replay._listHolderBalance );
+            const ServiceStoreResult found = LedgerStore::findJournal( connection, request._journalKey, entry, &replay._listHolderBalance );
             if ( ServiceStoreResultInfo::isReadAnswered( found ) == false )
                 return EconomyServiceResult::fail( OnlineError::kUnavailable );
             if ( found == ServiceStoreResult::NotFound )

@@ -22,7 +22,7 @@ namespace sw
     enum class ReflectBuiltinIndex : uint8; // 정의는 ReflectedValue.h — 이 머리는 그 표를 끌지 않는다
 
     /** @brief 형식 이름 하나의 레지스트리 사실입니다. 셋 다 비면 레지스트리가 모르는 이름입니다(처리기만 있는 형식일 수 있다). */
-    struct SW_API ReflectValueFacts
+    struct SW_API ReflectValueTypeInfo
     {
         const TypeInfo*     _pType{ nullptr }; ///< 레지스트리의 형식(내장형의 원시 형식 포함 — 구조체인지는 `isPrimitive` 로)
         const EnumInfo*     _pEnum{ nullptr }; ///< 열거형이면 그 정보
@@ -32,7 +32,7 @@ namespace sw
         const TypeInfo* findStructType() const;
 
         /** @brief @p name 의 사실을 묶음 없이 @p registry 에서 이름으로 찾습니다. */
-        static ReflectValueFacts find( const hashed_string& name, const TypeRegistry& registry );
+        static ReflectValueTypeInfo find( const hashed_string& name, const TypeRegistry& registry );
     };
 
     /**
@@ -64,20 +64,20 @@ namespace sw
         void bindStateValue( StateValueFunction pStateValue ) noexcept { _pStateValue = pStateValue; }
 
         /** @brief @p name 의 사실입니다. 이 세대에 묶은 것이 있으면 그것, 없으면 @p registry 에서 찾아 묶습니다. */
-        ReflectValueFacts resolve( const hashed_string& name, const TypeRegistry& registry ) const;
+        ReflectValueTypeInfo resolve( const hashed_string& name, const TypeRegistry& registry ) const;
 
     private:
-        [[nodiscard]] bool tryRead( uint32 generation, uint32 nameHash, ReflectValueFacts& outFacts ) const;
-        void               write( uint32 generation, uint32 nameHash, const ReflectValueFacts& facts ) const;
+        [[nodiscard]] bool tryRead( uint32 generation, uint32 nameHash, ReflectValueTypeInfo& outFacts ) const;
+        void               write( uint32 generation, uint32 nameHash, const ReflectValueTypeInfo& facts ) const;
         void               invalidate() noexcept { _cell.reset(); }
 
     private:
         /** @brief 묶은 레지스트리 세대 · 이름 해시와 그때 찾은 사실입니다. */
         struct Entry
         {
-            uint32            _generation;
-            uint32            _nameHash;
-            ReflectValueFacts _facts;
+            uint32               _generation;
+            uint32               _nameHash;
+            ReflectValueTypeInfo _facts;
         };
 
         mutable SeqlockCell<Entry, SeqlockWriters::Multiple> _cell;                   ///< 쓴 적 없으면 묶은 적 없음(`invalidate` 도 그리로 되돌린다)

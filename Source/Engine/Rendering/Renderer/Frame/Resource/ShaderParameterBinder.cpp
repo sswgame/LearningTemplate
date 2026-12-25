@@ -216,7 +216,7 @@ namespace sw
             }
 
             /** @brief 상수 버퍼 하나를 올린 바이트 수를 버퍼 종류마다 셉니다(`RT.Bind.cbUploadBytes.*`). 카운터 이름은 부르는 자리마다 하나라 종류마다 줄이 따로다. */
-            static void countConstantBufferUpload( EngineConstantBuffer buffer, uint32 byteCount )
+            static void recordConstantBufferUpload( EngineConstantBuffer buffer, uint32 byteCount )
             {
                 switch ( buffer )
                 {
@@ -292,7 +292,7 @@ namespace sw
                 for ( uint32 textureIndex = 0; textureIndex < shaderslot::kMaterialTextureCount; ++textureIndex )
                 {
                     if ( pMaterialTextureSRV[textureIndex] != kInvalidDescriptorIndex )
-                        (void)cmd.bindTextureParameter( RHITextureParameter::materialSlot( textureIndex ), pMaterialTextureSRV[textureIndex] ); // 서수는 이미 머티리얼 데이터에 있다
+                        (void)cmd.bindTextureParameter( RHITextureParameter::makeMaterialSlot( textureIndex ), pMaterialTextureSRV[textureIndex] ); // 서수는 이미 머티리얼 데이터에 있다
                 }
             }
 
@@ -339,7 +339,7 @@ namespace sw
             const EngineConstantRing::Slot   slot = ring.acquire();
             made._index                           = slot._index;
             countConstantBufferAcquire( buffer );
-            Internal::countConstantBufferUpload( buffer, bytes._size );
+            Internal::recordConstantBufferUpload( buffer, bytes._size );
             cmd.updateConstantBufferSlice( slot._range, bytes._arrByte, bytes._size );
             made._bytesHash = bytesHash;
             return made;
@@ -406,7 +406,7 @@ namespace sw
         const bool bUploadEngineCb = pPassBytes != nullptr && pPassBytes->_size > 0 && engineBuffers._passSlice._buffer != nullptr;
         if ( bUploadEngineCb )
         {
-            Internal::countConstantBufferUpload( EngineConstantBuffer::Pass, pPassBytes->_size );
+            Internal::recordConstantBufferUpload( EngineConstantBuffer::Pass, pPassBytes->_size );
             cmd.updateConstantBufferSlice( engineBuffers._passSlice, pPassBytes->_arrByte, pPassBytes->_size );
         }
         Internal::bindReservedConstantBuffers( cmd, layout, engineBuffers, materialCb, pIndexCheck, bCheckIndex );

@@ -27,7 +27,7 @@ namespace sw
      * @brief 파일 하나의 크기와 마지막 쓰기 시각입니다. "지난번에 본 그 파일 그대로인가" 를 파일을 열지 않고 확인할 때 씁니다.
      * @details 시각은 1601 기원 100 ns 눈금입니다(플랫폼이 같다). 같은지만 비교합니다. 초 단위로 줄여 견주면 1초 안에 일어난 편집을 놓칩니다.
      *          쓰기 시각은 시계 틱(Windows 약 16 ms) 단위로 오르므로 같은 틱 안에 같은 크기로 다시 쓴 파일은 도장이 같다. 도장으로 내용 값을 캐시하는 쪽은
-     *          이 프로세스의 쓰기를 쓰기 관찰자(`FileWriteObserver`)로 받고, 바깥 도구의 쓰기만 시간 창으로 거른다(`ContentHashCacheSubsystem`). "바뀌었나" 를 묻는 쪽은
+     *          이 프로세스의 쓰기를 쓰기 관찰자(`FileWriteListener`)로 받고, 바깥 도구의 쓰기만 시간 창으로 거른다(`ContentHashCacheSubsystem`). "바뀌었나" 를 묻는 쪽은
      *          도장이 아니라 내용 해시(`ContentHash::computeFile`)를 비교한다.
      */
     struct FileStat
@@ -75,7 +75,7 @@ namespace sw
     };
 
     /** @brief 쓰기가 대상을 통째로 바꿔 끼울지 끝에 덧붙일지입니다(`FileWriteParams` 의 칸, 기본은 `Replace`). */
-    enum class FileWritePlacement : uint8
+    enum class FileWriteMode : uint8
     {
         Replace, ///< 같은 폴더의 임시 파일에 다 쓰고 원본과 바꿔 끼운다(원자적)
         Append,  ///< 끝에 덧붙인다(없으면 만든다). 원자적이지 않아 끊기면 마지막 줄이 잘릴 수 있으므로 스풀 · 기록 파일에만 쓴다
@@ -108,22 +108,22 @@ namespace sw
         constexpr explicit FileWriteParams( const FileSyncMode sync, const FileCreateAccess access = FileCreateAccess::Default )
             : _sync( sync ), _access( access ) {}
         /** @brief 놓는 방식과 동기화입니다(권한은 기본). */
-        constexpr explicit FileWriteParams( const FileWritePlacement placement, const FileSyncMode sync = FileSyncMode::Fast )
+        constexpr explicit FileWriteParams( const FileWriteMode placement, const FileSyncMode sync = FileSyncMode::Fast )
             : _placement( placement ), _sync( sync ) {}
         /** @brief 바꿔 끼우는 `Fast` 쓰기의 실패 로그입니다(덧붙이기는 쓰기 게이트 밖의 실패를 로그 없이 돌려준다). */
         constexpr explicit FileWriteParams( const FileFailureLog failureLog )
             : _failureLog( failureLog ) {}
 
-        constexpr FileWritePlacement getPlacement() const { return _placement; }
-        constexpr FileSyncMode       getSync() const { return _sync; }
-        constexpr FileCreateAccess   getAccess() const { return _access; }
-        constexpr FileFailureLog     getFailureLog() const { return _failureLog; }
+        constexpr FileWriteMode    getPlacement() const { return _placement; }
+        constexpr FileSyncMode     getSync() const { return _sync; }
+        constexpr FileCreateAccess getAccess() const { return _access; }
+        constexpr FileFailureLog   getFailureLog() const { return _failureLog; }
 
     private:
-        FileWritePlacement _placement{ FileWritePlacement::Replace };
-        FileSyncMode       _sync{ FileSyncMode::Fast };
-        FileCreateAccess   _access{ FileCreateAccess::Default };
-        FileFailureLog     _failureLog{ FileFailureLog::Log };
+        FileWriteMode    _placement{ FileWriteMode::Replace };
+        FileSyncMode     _sync{ FileSyncMode::Fast };
+        FileCreateAccess _access{ FileCreateAccess::Default };
+        FileFailureLog   _failureLog{ FileFailureLog::Log };
     };
 
     /** @brief `FileUtil::getFileStat` 이 무엇을 받는지입니다. */
@@ -148,7 +148,7 @@ namespace sw
     };
 
     /** @brief 디렉터리 순회 콜백입니다. false 를 돌려주면 순회를 멈춥니다. */
-    using FolderEntryVisitFn = bool ( * )( void* pContext, const FolderEntry& entry );
+    using FolderEntryVisitFunction = bool ( * )( void* pContext, const FolderEntry& entry );
 
     // ------------------------------------------------------------------------------
     // 2) FileUtil — 디스크 I/O 와 현재 폴더 · 실행 파일에 묶인 경로 풀기(언리얼 `IFileManager` 자리, 경로 글은 `PathText` — `FPaths` 자리)
@@ -313,7 +313,7 @@ namespace sw
         static AbsolutePath getTempFolder();
         /**
          * @brief 바이트를 파일에 씁니다(쓰기 입구는 이것과 글 판 하나). 모드는 @p params 이고 기본은 원자적 바꿔 끼우기 · `Fast` · 기본 권한입니다.
-         * @details 바꿔 끼우기(`FileWritePlacement::Replace`)는 같은 폴더의 임시 파일에 다 쓰고 결과를 확인한 뒤 원본과 바꿔 끼운다. 실패하면(디스크 가득 · 잠김 · 도중 종료)
+         * @details 바꿔 끼우기(`FileWriteMode::Replace`)는 같은 폴더의 임시 파일에 다 쓰고 결과를 확인한 뒤 원본과 바꿔 끼운다. 실패하면(디스크 가득 · 잠김 · 도중 종료)
          *          원본은 그대로 남고 반쯤 쓴 파일이 남지 않는다. 바꿔 끼우는 바이트 쓰기는 빈 내용(0 바이트 · null)을 실패로 본다.
          *          `FileSyncMode::Durable` 은 바꿔 끼우기 전에 내용을, 뒤에 폴더 항목을 저장 장치까지 내린다(덧붙이기는 돌아오기 전에 내용을, 새 파일이면 폴더 항목도).
          *          다시 만들 수 없는 사용자 데이터(세이브 슬롯 · 장치 키 · 사용자 설정 · 되돌리기 기록)만 켠다. 파일마다 fsync 비용(수 ms)이 든다.
@@ -364,7 +364,7 @@ namespace sw
          *          순서는 플랫폼과 무관하다 — 폴더마다 이름의 바이트 순이고, 폴더를 만나면 그 안을 먼저 걷는다(부모가 자식보다 앞). OS 순서(NTFS 이름 순, ext4 해시 순)는 쓰지 않는다.
          * @return 디렉터리를 열지 못했거나 순회가 도중에 멈췄으면 false 입니다(콜백이 멈춘 것은 실패가 아닙니다).
          */
-        [[nodiscard]] static bool forEachFolderEntry( const DiskPath& folder, ScanDepth depth, FolderEntryVisitFn visit, void* pContext );
+        [[nodiscard]] static bool forEachFolderEntry( const DiskPath& folder, ScanDepth depth, FolderEntryVisitFunction visit, void* pContext );
         /** @brief 람다 · 함수 객체를 받는 판입니다. 할당하지 않습니다(함수 객체의 주소를 문맥으로 넘긴다). `func` 는 `bool( const FolderEntry& )` 입니다. */
         template <typename Func>
         [[nodiscard]] static bool forEachFolderEntry( const DiskPath& folder, ScanDepth depth, Func&& func )

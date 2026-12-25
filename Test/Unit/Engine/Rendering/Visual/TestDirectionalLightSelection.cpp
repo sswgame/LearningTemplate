@@ -21,14 +21,14 @@ SW_TEST_CASE( DirectionalLightSelectionTest, BrightestLightWinsOverRegistrationO
     SW_REQUIRE_NOT_NULL( pMoon );
     SW_REQUIRE_NOT_NULL( pSun );
     pMoon->setIntensity( 0.2f );
-    pMoon->setCastShadow( true );
+    pMoon->setCastShadows( true );
     pSun->setIntensity( 3.0f );
-    pSun->setCastShadow( false );
+    pSun->setCastShadows( false );
 
     SW_EXPECT_TRUE( DirectionalLightComponent::findActive( &manager ) == pSun );
     SW_EXPECT_TRUE( DirectionalLightComponent::findShadowCasting( &manager ) == pMoon ); // 그림자를 드리우는 것은 달뿐이다
 
-    pSun->setCastShadow( true );
+    pSun->setCastShadows( true );
     SW_EXPECT_TRUE( DirectionalLightComponent::findShadowCasting( &manager ) == pSun );
     pSun->setActive( false );
     SW_EXPECT_TRUE( DirectionalLightComponent::findActive( &manager ) == pMoon ); // 꺼진 빛은 고르지 않는다

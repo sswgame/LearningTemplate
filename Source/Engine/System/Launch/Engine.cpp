@@ -34,10 +34,10 @@
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Base/QuitRequestSubsystem.h"
-#include "Engine/Data/Asset/AssetLoadScope.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Data/Asset/Cache/AssetCacheBase.h"
+#include "Engine/Data/Asset/ScopedAssetLoad.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
@@ -68,8 +68,8 @@
 #include "Engine/Rendering/Graphics/RHI/RHIWaitIdleReason.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
+#include "Engine/Rendering/Graphics/View/FrameSkipSubsystem.h"
 #include "Engine/Rendering/Graphics/View/FrameViewports.h"
-#include "Engine/Rendering/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
@@ -111,7 +111,7 @@ namespace sw
         , _sharedScope{}
         , _pCommandLineSubsystem{ nullptr }
         , _pEventDispatcher{ nullptr }
-        , _pConfigManager{ nullptr }
+        , _pConfigSubsystem{ nullptr }
         , _configReloadedSubscription{}
         , _pDebugKeyActions{ nullptr }
         , _frameHooks{}
@@ -131,7 +131,7 @@ namespace sw
         , _pRHI{ nullptr }
         , _pFontSubsystem{ nullptr }
         , _pEngineUI{ nullptr }
-        , _pInputManager{ nullptr }
+        , _pInputSubsystem{ nullptr }
         , _pEngineAudio{ nullptr }
         , _pSceneManager{ nullptr }
     {
@@ -223,8 +223,8 @@ namespace sw
             // 초기화 · 종료할 것이 없고 수명만 있는 공용 서브시스템다 — 엔진 범위의 어느 것보다 먼저 서고 나중에 사라진다(누가 소멸자에서 부르든 살아 있다).
             _sharedScope.setParentScope( &_coreScope );
             // 무엇을 만드는지와 만드는 법은 서브시스템마다 제 .cpp 의 등록 줄이다(중앙 목록이 없다). 만드는 순서는 공장이 받는 타입(`get<T>`)이 정한다. 호스트가 직접 쓰는 것은 범위에서 타입으로 찾는다.
-            engine::EngineSubsystemBuild serviceBuild{ hostMask };
-            engine::EngineRegistrationList::getGlobal().createSubsystems( engine::EngineSubsystemStage::Shared, _sharedScope, serviceBuild );
+            engine::EngineSubsystemFactoryContext serviceBuild{ hostMask };
+            engine::EngineRegistrationList::getGlobal().createSubsystems( engine::EngineSubsystemPhase::Shared, _sharedScope, serviceBuild );
             _pEventDispatcher = _sharedScope.find<EventDispatcherSubsystem>();
             _pDebugKeyActions = _sharedScope.find<DebugKeyActionsSubsystem>(); // 셸 디버그 키 맵 — 엔진 종료가 입력 매니저보다 먼저 맵을 놓는다
             // 모듈 서브시스템의 자식 범위를 매다는 자리 — 기동 단계(모듈을 올리고 내리는 단계)보다 오래 살아야 해 공용 범위에 둔다. 프로세스 범위는 범위 사슬의
@@ -244,18 +244,18 @@ namespace sw
             _startup.setParentScope( &_sharedScope );
             // 외부 라이브러리 코덱은 목록이 있는 자리에서 붙인다(CompressionCodecInfo). 레지스트리는 만들 때 내장 코덱을 갖추므로 기동 전에 붙여도 된다.
             // 전용 서버 역할은 창 · RHI · 렌더러를 두지 않는다(그 구성은 렌더러를 짓지도 않는다) — 호스트 마스크(`hostMask`)와 겹치지 않는 등록은 목록이 공장을 부르지 않는다.
-            engine::StartupSetup         startupSetup{ _headlessState, CommandletRegistration::isAnyRequested( commandLine.getCommandLine() ), commandLine.getCommandLine().isArgumentProvided( EngineDevArguments::kScenario ) };
-            engine::EngineSubsystemBuild startupBuild{ hostMask };
-            startupBuild._pStartupSetup = &startupSetup;
-            engine::EngineRegistrationList::getGlobal().createSubsystems( engine::EngineSubsystemStage::Startup, _startup, startupBuild );
+            engine::EngineStartupContext          startupContext{ _headlessState, CommandletRegistration::isAnyRequested( commandLine.getCommandLine() ), commandLine.getCommandLine().isArgumentProvided( EngineDevArguments::kScenario ) };
+            engine::EngineSubsystemFactoryContext startupBuild{ hostMask };
+            startupBuild._pStartupContext = &startupContext;
+            engine::EngineRegistrationList::getGlobal().createSubsystems( engine::EngineSubsystemPhase::Startup, _startup, startupBuild );
             // 호스트가 건 확장(개발 도구 `DevTools` 의 셰이더 · 설정 리로드 · 디버그 HUD)이 같은 범위에 더한다 — 엔진은 무엇인지 모른다.
             if ( _startupExtension.isBound() )
                 _startupExtension( _startup );
             // 엔진 루프가 프레임마다 쓰는 것은 범위에서 타입으로 한 번 찾아 둔다. 서지 않는 것(전용 서버의 렌더러 · 오디오 · UI 창구)은 nullptr 다.
             // 다시 읽기 알림은 엔진 루프가 받는다.
-            _pConfigManager             = &_startup.get<ConfigSubsystem>();
-            _configReloadedSubscription = _pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &Engine::onConfigReloaded, this ) );
-            _pInputManager              = _startup.find<InputSubsystem>();
+            _pConfigSubsystem           = &_startup.get<ConfigSubsystem>();
+            _configReloadedSubscription = _pConfigSubsystem->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &Engine::onConfigReloaded, this ) );
+            _pInputSubsystem            = _startup.find<InputSubsystem>();
             _pEngineAudio               = _startup.find<IEngineAudio>();
             _pSceneManager              = _startup.find<SceneSubsystem>();
             _pFontSubsystem             = _startup.find<FontSubsystem>();
@@ -365,14 +365,14 @@ namespace sw
         // 종료 요청 서브시스템은 공용 범위와 함께 사라진다 — 빌린 포인터를 놓는다(종료 코드는 내리기 전에 읽는다).
         _pQuitRequest = nullptr;
         _startup.destroyAll();
-        _pEngineRenderer = nullptr;
-        _pRHI            = nullptr;
-        _pFontSubsystem  = nullptr;
-        _pEngineUI       = nullptr;
-        _pInputManager   = nullptr;
-        _pEngineAudio    = nullptr;
-        _pSceneManager   = nullptr;
-        _pConfigManager  = nullptr;
+        _pEngineRenderer  = nullptr;
+        _pRHI             = nullptr;
+        _pFontSubsystem   = nullptr;
+        _pEngineUI        = nullptr;
+        _pInputSubsystem  = nullptr;
+        _pEngineAudio     = nullptr;
+        _pSceneManager    = nullptr;
+        _pConfigSubsystem = nullptr;
         // 공용 범위 → (표 끊기) → 코어 범위. 테스트 하네스와 같은 끝 정리다.
         _sharedScope.destroyAll();
         _pEventDispatcher = nullptr;
@@ -411,7 +411,7 @@ namespace sw
     EngineFrameContext Engine::makeFrameContext() const
     {
         EngineFrameContext context;
-        context._pInput            = _pInputManager;
+        context._pInput            = _pInputSubsystem;
         context._deltaTime         = _frameDeltaTime;
         context._unscaledDeltaTime = _frameUnscaledDeltaTime;
         const Scene* pActiveScene  = _pSceneManager != nullptr ? _pSceneManager->getActiveScene() : nullptr;
@@ -441,8 +441,8 @@ namespace sw
         // 관찰자의 프레임 앞 단계(시나리오의 시작 조건 · 가상 입력 붙이기 · 행동 층 단계)는 이 프레임의 입력 재생 전이다.
         if ( _frameHooks.isBound() )
             _frameHooks.notifyFrameBegin( makeFrameContext() );
-        if ( _pInputManager != nullptr )
-            _pInputManager->beginFrame( unscaledDeltaTime ); // 장치는 게임 시간과 무관하다 — 배율을 곱하면 정지 동안 진동이 꺼지지 않고 가상 커서가 서며, 슬로 모션에서 길게 누르기 · 누른 순간이 늘어난다
+        if ( _pInputSubsystem != nullptr )
+            _pInputSubsystem->beginFrame( unscaledDeltaTime ); // 장치는 게임 시간과 무관하다 — 배율을 곱하면 정지 동안 진동이 꺼지지 않고 가상 커서가 서며, 슬로 모션에서 길게 누르기 · 누른 순간이 늘어난다
         // UI 는 게임 틱보다 먼저 입력을 받는다 — UI 가 먹은 행동 · 마우스 버튼은 이번 프레임 폰의 의도에 들지 않는다(플레이어 조종자가 본다).
         if ( _pEngineUI != nullptr )
             _pEngineUI->processFrameInput( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime() ); // 정지 메뉴의 탐색 반복은 실제 시간
@@ -527,7 +527,7 @@ namespace sw
             tickActiveScene( deltaTime );
         }
         _steppedDeltaTime += deltaTime;
-        _steppedFrameEvents.consume( _pInputManager, engine::getSubsystem<GameTimeScaleSubsystem>() );
+        _steppedFrameEvents.consume( _pInputSubsystem, engine::getSubsystem<GameTimeScaleSubsystem>() );
         Scene* const pScene = _pSceneManager != nullptr ? _pSceneManager->getActiveScene() : nullptr;
         if ( pScene != nullptr && pScene->getObjectManager() != nullptr )
             pScene->getObjectManager()->continueFrame(); // 다음 걸음은 같은 호스트 프레임이다(카메라 컷)
@@ -546,9 +546,9 @@ namespace sw
             if ( pTickScene != nullptr && pTickScene->getObjectManager() != nullptr )
                 pTickScene->getObjectManager()->getCameraRegistry().setViewportSize( vpWidth, vpHeight );
             // 입력의 게임 화면도 같은 값이다(포인터 비율 · 가상 커서 영역). 창 안 위치는 주 출력이 그린 이미지의 위치다(ViewportTarget::_windowX · _windowY, 백버퍼면 0).
-            if ( _pInputManager != nullptr )
+            if ( _pInputSubsystem != nullptr )
             {
-                _pInputManager->setGameViewRect( InputViewRect{
+                _pInputSubsystem->setGameViewRect( InputViewRect{
                     int2{          mainOutput._windowX,            mainOutput._windowY},
                     int2{static_cast<int32>( vpWidth ), static_cast<int32>( vpHeight )}
                 } );
@@ -623,7 +623,7 @@ namespace sw
         updateScenes( deltaTime, views, vpWidth, vpHeight, sceneTick );
 
         // 게임 걸음이 끝났다 — 관찰자 · UI 는 이번 프레임의 눌림 · 뗌과 실제 경과를 본다.
-        _steppedFrameEvents.restore( _pInputManager, engine::getSubsystem<GameTimeScaleSubsystem>(), _frameUnscaledDeltaTime );
+        _steppedFrameEvents.restore( _pInputSubsystem, engine::getSubsystem<GameTimeScaleSubsystem>(), _frameUnscaledDeltaTime );
 
         // 관찰자 훅 `onAfterSceneTick` — 이 프레임의 게임 상태가 정해진 뒤(씬 틱 뒤), 런타임 UI · 렌더 패킷 앞이라는 순서가 뜻이 있다(텔레메트리의 장면별 프레임 시간,
         // 디버그 HUD 범주의 그리기 — 이번 프레임에 넣은 선이 endFrame 에서 확정된다).
@@ -635,9 +635,9 @@ namespace sw
         updateRuntimeUI( mainOutput, vpWidth, vpHeight );
         if ( _pEngineRenderer != nullptr )
         {
-            // 그리지 않고 진행하는 고정 걸음(`SimulationOnlyFrameCounterSubsystem` — 시나리오 `<AdvanceSimulation>`)이면 패킷은 짓되 그리지 않는다. 고정 프레임 시간이 없으면 서비스가 거절한다.
-            SimulationOnlyFrameCounterSubsystem* const pSimulationOnly = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>();
-            const FrameDrawMode                        drawMode        = pSimulationOnly != nullptr ? pSimulationOnly->beginFrame( engine::getRunPolicy().getFixedFrameDelta() ) : FrameDrawMode::Draw;
+            // 그리지 않고 진행하는 고정 걸음(`FrameSkipSubsystem` — 시나리오 `<AdvanceSimulation>`)이면 패킷은 짓되 그리지 않는다. 고정 프레임 시간이 없으면 서비스가 거절한다.
+            FrameSkipSubsystem* const pSimulationOnly = engine::findSubsystem<FrameSkipSubsystem>();
+            const FrameDrawMode       drawMode        = pSimulationOnly != nullptr ? pSimulationOnly->beginFrame( engine::getRunPolicy().getFixedFrameDelta() ) : FrameDrawMode::Draw;
             // 렌더 쪽 시계(추가 뷰 갱신 주기)는 실제 경과로 돈다. 게임 시간이면 정지 · 사진 앞 렌더 정착 동안 버린 추가 뷰를 다시 그리지 못한다.
             _pEngineRenderer->submitFrame( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime(), views, sceneViewCameraProvider, drawMode );
         }
@@ -678,8 +678,8 @@ namespace sw
             if ( observerExitCode.has_value() )
                 _pQuitRequest->request( *observerExitCode );
         }
-        if ( _pInputManager != nullptr )
-            _pInputManager->endFrame();
+        if ( _pInputSubsystem != nullptr )
+            _pInputSubsystem->endFrame();
         // 이번 프레임에 넣은 디버그 도형을 보이는 목록으로 확정하고, 씬이 흘린 시간만큼 지속 시간을 줄인다(일시정지면 그대로 남는다).
         // 큐 · 기록은 개발 도구가 건다 — 배포 구성은 칸이 비어 아무것도 하지 않는다.
         if ( IDebugDrawQueue* const pDebugDraw = engine::findSubsystem<IDebugDrawQueue>() )

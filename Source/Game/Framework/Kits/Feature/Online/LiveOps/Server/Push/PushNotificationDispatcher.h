@@ -55,11 +55,11 @@ namespace sw
     class ServiceRecordTable;
 
     /** @brief 토픽 알림 표(`liveops_push`) 키 모양입니다: `<이벤트 id>/<창 끝>/<토픽 해시>`. 만드는 쪽(`LiveOpsService`)과 보존 쓸기(`makeTopicClaimTTLRule`)가 이 모양 하나를 쓴다. */
-    struct PushTopicClaimKeyShape
+    struct PushTopicClaimKeyLayout
     {
         static constexpr const utf8* kLayout = "%p/%t/%x";
     };
-    using PushTopicClaimKey = ServiceKey<PushTopicClaimKeyShape>;
+    using PushTopicClaimKey = ServiceKey<PushTopicClaimKeyLayout>;
 
     /** @brief 발송 통계입니다. 관측과 테스트에 씁니다. */
     struct PushDispatcherStats
@@ -143,7 +143,7 @@ namespace sw
         // 기기 등록 함수들이며 바인딩이 부른다. 완료는 요청 태그로 받고, 태그가 0이면 완료가 없다
         void registerDevice( AccountID accountID, const PushDeviceRegistration& registration, uint64 requestTag );
         void unregisterDevice( AccountID accountID, string_view providerID, string_view token, uint64 requestTag );
-        void takeCompletions( vector<LiveOpsCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
+        void takeCompletions( vector<LiveOpsCompletion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
 
         static string makeAccountPrefix( AccountID accountID );
         /** @brief 탈퇴한 계정의 기기 목록(`liveops_device`, 푸시 토큰)을 지웁니다(`IAccountDeletionHook`). 저장소 스레드에서 부릅니다. */

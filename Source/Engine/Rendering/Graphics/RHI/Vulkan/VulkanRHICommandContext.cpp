@@ -278,23 +278,23 @@ namespace sw
         const uint32 colorCount = beginInfo.getBoundColorCount();
         const bool   bHasDepth  = beginInfo._depthTarget != nullptr; // 둘 다 없는 패스는 공용 입구가 거절했다(`hasMissingTarget`)
 
-        RHITextureHandle colorHandles[kMaxColorAttachments]{};
+        RHITextureHandle arrColorHandles[kMaxColorAttachments]{};
         for ( uint32 attachmentIndex = 0; attachmentIndex < colorCount; ++attachmentIndex )
         {
-            colorHandles[attachmentIndex] = beginInfo._arrColorTarget[attachmentIndex];
+            arrColorHandles[attachmentIndex] = beginInfo._arrColorTarget[attachmentIndex];
         }
 
         // MRT · 컬러+깊이 · 깊이 전용은 합성 프레임버퍼를 쓴다. 그 밖에는 단일 RT · 스왑체인 경로를 그대로 쓴다.
         // 주의: 텍스처 하나짜리 프레임버퍼의 렌더 패스는 지우기(CLEAR)로 고정이다 — 지우지 않는 패스(Load · DontCare)는 load op 을 키로 드는
         // 합성 경로로 보낸다. 그러지 않으면 Load 로 연 패스가 앞 패스의 그림을 지운다(Present 가 그린 캡처 위의 Canvas).
-        const bool bSingleTextureKeepsContent = colorCount == 1 && colorHandles[0] != kRHIBackBufferTexture && ( beginInfo._arrLoadOp[0] != RHIRenderPassLoadOp::Clear || beginInfo._arrStoreOp[0] != RHIRenderPassStoreOp::Store );
-        const bool bUseComposite              = ( colorCount > 1 ) || ( colorCount == 1 && colorHandles[0] != kRHIBackBufferTexture && bHasDepth ) ||
+        const bool bSingleTextureKeepsContent = colorCount == 1 && arrColorHandles[0] != kRHIBackBufferTexture && ( beginInfo._arrLoadOp[0] != RHIRenderPassLoadOp::Clear || beginInfo._arrStoreOp[0] != RHIRenderPassStoreOp::Store );
+        const bool bUseComposite              = ( colorCount > 1 ) || ( colorCount == 1 && arrColorHandles[0] != kRHIBackBufferTexture && bHasDepth ) ||
                                                 ( colorCount == 0 && bHasDepth ) || bSingleTextureKeepsContent;
 
         VkRenderPass  renderPass  = VK_NULL_HANDLE;
         VkFramebuffer framebuffer = VK_NULL_HANDLE;
         VkExtent2D    extent{ _pDevice->_swapChain.getImageExtent()._width, _pDevice->_swapChain.getImageExtent()._height };
-        VkClearValue  clearValues[kMaxColorAttachments + 1]{};
+        VkClearValue  arrClearValues[kMaxColorAttachments + 1]{};
         uint32        clearCount{ 0 };
 
         if ( bUseComposite )
@@ -303,7 +303,7 @@ namespace sw
             key._colorCount = colorCount;
             for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
             {
-                key._arrColor[colorIndex]        = colorHandles[colorIndex];
+                key._arrColor[colorIndex]        = arrColorHandles[colorIndex];
                 key._arrColorLoadOp[colorIndex]  = static_cast<uint8>( beginInfo._arrLoadOp[colorIndex] );
                 key._arrColorStoreOp[colorIndex] = static_cast<uint8>( beginInfo._arrStoreOp[colorIndex] );
                 key._arrColorSlice[colorIndex]   = beginInfo._arrColorTargetSlice[colorIndex];
@@ -343,19 +343,19 @@ namespace sw
 
             for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
             {
-                setVkClearColor( clearValues[clearCount++], beginInfo._arrClearColor[colorIndex] );
+                setVkClearColor( arrClearValues[clearCount++], beginInfo._arrClearColor[colorIndex] );
             }
             if ( key._depth != nullptr )
             {
-                clearValues[clearCount].depthStencil.depth   = beginInfo._clearDepth;
-                clearValues[clearCount].depthStencil.stencil = beginInfo._clearStencil;
+                arrClearValues[clearCount].depthStencil.depth   = beginInfo._clearDepth;
+                arrClearValues[clearCount].depthStencil.stencil = beginInfo._clearStencil;
                 ++clearCount;
             }
         }
         else
         {
             // 단일 RT 경로(스왑체인 또는 텍스처별 오프스크린 프레임버퍼).
-            RHITextureHandle colorTarget = ( colorCount > 0 ) ? colorHandles[0] : kRHIBackBufferTexture;
+            RHITextureHandle colorTarget = ( colorCount > 0 ) ? arrColorHandles[0] : kRHIBackBufferTexture;
             if ( colorTarget != kRHIBackBufferTexture )
             {
                 VulkanRHIDevice::VulkanTextureRecord* pTexture                  = _pDevice->resolveTexture( colorTarget );
@@ -384,7 +384,7 @@ namespace sw
                 renderPass = beginInfo._arrLoadOp[0] == RHIRenderPassLoadOp::Load ? pSwapChain->getLoadRenderPass() : pSwapChain->getRenderPass();
             }
 
-            setVkClearColor( clearValues[0], beginInfo._arrClearColor[0] );
+            setVkClearColor( arrClearValues[0], beginInfo._arrClearColor[0] );
             clearCount = 1;
         }
 
@@ -398,7 +398,7 @@ namespace sw
         renderPassInfo.renderArea.offset = { 0, 0 };
         renderPassInfo.renderArea.extent = VkExtent2D{ passExtent._width, passExtent._height };
         renderPassInfo.clearValueCount   = clearCount;
-        renderPassInfo.pClearValues      = clearValues;
+        renderPassInfo.pClearValues      = arrClearValues;
 
         vkCmdBeginRenderPass( cmd, &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE );
         return RHIRenderPassBeginResult::Begun;
@@ -671,7 +671,7 @@ namespace sw
         // 디스크립터가 바뀌었다. 이 버퍼의 풀 묶음에서 세트를 하나 받아 걸린 슬롯만 쓴다(언리얼 Vulkan RHI 의 세트 캐시와 같은 자리).
         // 리스트는 자기 쌍의 묶음, 디바이스 프레임 스트림은 링 슬롯의 묶음을 쓴다. 어느 쪽도 다른 스레드와 나누지 않으므로 락이 없다.
         // b 범위는 셰이더가 정적으로 참조하므로 안 걸린 자리도 더미 UBO 로 채운다(픽스처의 MaterialCB 등).
-        VulkanDescriptorPoolSet& poolSet = ( _pDescriptorPoolSet != nullptr ) ? *_pDescriptorPoolSet : _pDevice->currentFrameDescriptorPoolSet();
+        VulkanDescriptorPoolSet& poolSet = ( _pDescriptorPoolSet != nullptr ) ? *_pDescriptorPoolSet : _pDevice->getCurrentFrameDescriptorPoolSet();
         const VkDescriptorSet    set     = _pDevice->allocateSlotSet( poolSet );
         if ( set == VK_NULL_HANDLE )
             return false;

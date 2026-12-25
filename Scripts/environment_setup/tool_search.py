@@ -69,7 +69,7 @@ def find_first_existing_file_recursive(search_dirs: list[Path], file_names: list
     return ""
 
 
-def iter_search_root_templates(templates: Iterable[str],
+def _iter_search_root_templates(templates: Iterable[str],
                             *,
                             extras: dict[str, str] | None = None,
                             skip: Path | None = None) -> Iterator[Path]:
@@ -107,7 +107,7 @@ def find_first_valid_root(templates: Iterable[str],
     return next(
         (
             root.resolve()
-            for root in iter_search_root_templates(templates, extras=extras, skip=skip)
+            for root in _iter_search_root_templates(templates, extras=extras, skip=skip)
             if is_valid(root)
         ),
         None,

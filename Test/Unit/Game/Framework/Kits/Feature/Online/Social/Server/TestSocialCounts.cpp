@@ -47,8 +47,8 @@ SW_TEST_CASE( SocialLinkRulesTest, RequestWritesBothRowsAndNotifies )
 /** @brief [SocialLinkRulesTest] 받은 신청이 있는 쪽이 신청하면(서로 신청) 바로 친구가 되고, 수락과 같은 결정이다 */
 SW_TEST_CASE( SocialLinkRulesTest, MutualRequestBecomesFriendsLikeAccept )
 {
-    const SocialLinkDecision listDecision[] = { decide( Op::Request, State::Incoming, State::Outgoing ), decide( Op::Accept, State::Incoming, State::Outgoing ) };
-    for ( const SocialLinkDecision& decision : listDecision )
+    const SocialLinkDecision arrListDecision[] = { decide( Op::Request, State::Incoming, State::Outgoing ), decide( Op::Accept, State::Incoming, State::Outgoing ) };
+    for ( const SocialLinkDecision& decision : arrListDecision )
     {
         SW_EXPECT_TRUE( decision._result == SocialResult::Ok );
         SW_EXPECT_TRUE( decision._newSelfState == State::Friend && decision._newOtherState == State::Friend );
@@ -76,7 +76,7 @@ SW_TEST_CASE( SocialLinkRulesTest, RequestToABlockerIsASilentOk )
 /** @brief [SocialLinkRulesTest] 상한에 닿으면 쓰지 않는다 — 내 보낸 신청 · 상대 받은 신청 · 양쪽 친구 수 · 내 막음 수 */
 SW_TEST_CASE( SocialLinkRulesTest, LimitsStopTheWrite )
 {
-    const SocialLinkPolicy policy = test::SocialTestPolicy::makeLinks();
+    const SocialLinkSettings policy = test::SocialTestPolicy::makeLinks();
     SocialCounts           fullOutgoing;
     fullOutgoing._outgoingCount = policy._maxOutgoing;
     SocialCounts fullIncoming;
@@ -86,18 +86,18 @@ SW_TEST_CASE( SocialLinkRulesTest, LimitsStopTheWrite )
     SocialCounts fullBlocked;
     fullBlocked._blockedCount = policy._maxBlocked;
 
-    const SocialLinkDecision listDecision[] = {
+    const SocialLinkDecision arrListDecision[] = {
         decide( Op::Request, State::None, State::None, fullOutgoing, {} ),
         decide( Op::Request, State::None, State::None, {}, fullIncoming ),
         decide( Op::Accept, State::Incoming, State::Outgoing, fullFriends, {} ),
         decide( Op::Accept, State::Incoming, State::Outgoing, {}, fullFriends ),
         decide( Op::Block, State::None, State::None, fullBlocked, {} ),
     };
-    const SocialResult listExpected[] = { SocialResult::PendingLimit, SocialResult::PendingLimit, SocialResult::FriendLimit, SocialResult::FriendLimit, SocialResult::BlockLimit };
-    for ( size_t index = 0; index < SW_COUNT_OF( listDecision ); ++index )
+    const SocialResult arrListExpected[] = { SocialResult::PendingLimit, SocialResult::PendingLimit, SocialResult::FriendLimit, SocialResult::FriendLimit, SocialResult::BlockLimit };
+    for ( size_t index = 0; index < SW_COUNT_OF( arrListDecision ); ++index )
     {
-        SW_EXPECT_TRUE( listDecision[index]._result == listExpected[index] );
-        SW_EXPECT_TRUE( listDecision[index]._bWrite == SW_FALSE );
+        SW_EXPECT_TRUE( arrListDecision[index]._result == arrListExpected[index] );
+        SW_EXPECT_TRUE( arrListDecision[index]._bWrite == SW_FALSE );
     }
 }
 
@@ -156,7 +156,7 @@ SW_TEST_CASE( SocialLinkRulesTest, PolicyValueDecidesTheLimit )
 {
     SocialCounts oneFriend;
     oneFriend._friendCount = 1;
-    SocialLinkPolicy tight = test::SocialTestPolicy::makeLinks();
+    SocialLinkSettings tight = test::SocialTestPolicy::makeLinks();
     tight._maxFriend       = 1;
     SW_EXPECT_TRUE( SocialCounts::decide( tight, Op::Accept, State::Incoming, State::Outgoing, oneFriend, {} )._result == SocialResult::FriendLimit );
     SW_EXPECT_TRUE( decide( Op::Accept, State::Incoming, State::Outgoing, oneFriend, {} )._bWrite == SW_TRUE );
@@ -165,7 +165,7 @@ SW_TEST_CASE( SocialLinkRulesTest, PolicyValueDecidesTheLimit )
 /** @brief [SocialLinkRulesTest] 네 상한의 합이 목록 응답의 와이어 상한을 넘는 설정은 가려낸다(친구 키트가 그 설정으로 서지 않는다) */
 SW_TEST_CASE( SocialLinkRulesTest, PolicyMustFitOneLinkPage )
 {
-    SocialLinkPolicy policy = test::SocialTestPolicy::makeLinks();
+    SocialLinkSettings policy = test::SocialTestPolicy::makeLinks();
     SW_EXPECT_TRUE( policy.isWithinWireLimits() );
     policy._maxBlocked = SocialLimit::kMaxLinkPage;
     SW_EXPECT_FALSE( policy.isWithinWireLimits() );

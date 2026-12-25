@@ -63,7 +63,7 @@ namespace sw
                     return;
                 effect._context._sourceName      = sourceName;
                 effect._context._bTransientOwner = bEndsWithSession ? SW_TRUE : SW_FALSE; // 세션은 저장하지 않는다 — 진행 동안만의 효과가 세이브에 남으면 지울 쪽이 없다
-                (void)pAbility->applyGameplayEffectSpecToTarget( effect, pAbility );      // 거부되면 까닭이 대상의 이펙트 기록에 남는다
+                (void)pAbility->applyEffectSpecToTarget( effect, pAbility );              // 거부되면 까닭이 대상의 이펙트 기록에 남는다
             }
 
             /** @brief 상호작용 @p def 의 건 길입니다 — 시작 효과는 `interaction:<id>`(끝날 때 지운다), 완료 · 취소 효과는 뒤에 `:complete` · `:cancel`(남는다). */
@@ -96,7 +96,7 @@ namespace sw
                 static const hashed_string s_defaultTarget( "Interaction" );
                 float3                     position{};
                 float32                    yaw{ 0.0f };
-                (void)target.computeAlignmentPoint( position, yaw );
+                (void)target.tryComputeAlignmentPoint( position, yaw );
                 pWarping->setWarpTarget( def._alignmentMarker.empty() ? s_defaultTarget : def._alignmentMarker, position, yaw );
             }
 
@@ -239,7 +239,7 @@ namespace sw
         outViewer._forward  = _space == InteractionSpace::Space2D ? _facing2D : float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() );
     }
 
-    void InteractorComponent::gatherCandidates( const GameObjectManager& manager, const GameObject& owner, const InteractionView& viewer )
+    void InteractorComponent::collectCandidates( const GameObjectManager& manager, const GameObject& owner, const InteractionView& viewer )
     {
         _listCandidate.clear();
         _listCandidateComponent.clear();
@@ -452,7 +452,7 @@ namespace sw
         request._interactable = _focus;
         request._interaction  = pDef->_id;
         // 권한 훅이 없으면 월드의 권위가 정한다 — 접속한 클라이언트의 월드는 Server 상호작용을 시작하지 않는다
-        const bool bAllowed = pAuthority != nullptr ? pAuthority->canBeginInteraction( request ) : GameplayAuthorityRule::hasAuthority( pDef->_authority, manager );
+        const bool bAllowed = pAuthority != nullptr ? pAuthority->canBeginInteraction( request ) : GameplayAuthorityInfo::hasAuthority( pDef->_authority, manager );
         // 하는 쪽 번호는 반응 단계의 난수 씨앗에 든다 — 오브젝트 id 는 앞서 돈 씬에 달렸으므로 씬이 정한 이름으로 낸다.
         const string_view interactorName = owner.getName().c_str();
         if ( bAllowed && _session.begin( pTarget->shareDefinition(), Hash::compute<HashAlgorithm::FNV1a32>( interactorName.data(), interactorName.size(), TextCase::Exact ) ) )
@@ -569,7 +569,7 @@ namespace sw
             if ( bDead )
                 _listCandidate.clear();
             else
-                gatherCandidates( manager, owner, viewer );
+                collectCandidates( manager, owner, viewer );
             updateFocusAndBegin( manager, owner, viewer, bPressed );
         }
         handleSessionEvents( context, owner );
@@ -596,7 +596,7 @@ namespace sw
             return;
         }
         GameObjectManager* pManager = findMutableManager();
-        if ( io.check( pManager != nullptr ) == false )
+        if ( io.validate( pManager != nullptr ) == false )
             return;
         // 재생 중에 받았으면 지금 쥔 페어드 세션을 뺀다. 참가자 애니메이터는 복원이 되돌렸으니 중단의 종료 크로스페이드로 덮지 않는다.
         PairedAnimationSystem* pSystem = PairedAnimationSystem::find( *pManager );

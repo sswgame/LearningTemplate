@@ -407,9 +407,9 @@ SW_DECLARE_CBUFFER( ViewCB, SW_SLOT_VIEW_CB )
     float4 g_ShadowFilter;
     // 접촉 그림자 채널 넷의 빛 원소 번호(C++ FrameShadowData::_contactShadowLights, -1 = 빈 채널) — 접촉 그림자 패스(contact_shadow.hlsl)만 읽는다
     float4 g_ContactShadowLights;
-    // 블룸(post_bloom.hlsli, C++ PostProcessValues) — x 문턱, y 세기, z 무릎, w 피라미드 업 단계의 산란
+    // 블룸(post_bloom.hlsli, C++ PostProcessSettings) — x 문턱, y 세기, z 무릎, w 피라미드 업 단계의 산란
     float4 g_BloomParams;
-    float4 g_CameraGrade; // 카메라별 색 보정 — x 노출 배율(2^EV), y 채도, z 대비, w 비네트 세기(PostProcessValues, post_grade.hlsli)
+    float4 g_CameraGrade; // 카메라별 색 보정 — x 노출 배율(2^EV), y 채도, z 대비, w 비네트 세기(PostProcessSettings, post_grade.hlsli)
     float4 g_CameraFrame; // 카메라별 화면 틀 — x 레터박스로 남길 가로/세로 비율(0 = 없음), y 지금 뷰의 가로/세로 비율, z 색각 보정 방식(color_vision.hlsli, 렌더 텍스처 뷰는 0)
     // 화면 출력(display_encode.hlsli, C++ FrameDisplayEncode) — x 톤 곡선 어깨(SDR 1, HDR 출력에 그리는 뷰는 최대 휘도 / 종이 흰색), y 톤 곡선 번호(C++ ToneCurve), z 렌더 텍스처 뷰면 1(선형으로 쓴다), w 보기 모드가 고른 화면 버퍼(C++ RenderViewScreenBuffer, post_grade.hlsli kScreenBuffer*). 톤맵 · Present 패스만 읽는다
     float4 g_DisplayOutput;
@@ -435,13 +435,13 @@ SW_DECLARE_CBUFFER( ViewCB, SW_SLOT_VIEW_CB )
     float4 g_GradeHighlightsOffset;
     float4 g_GradeParams;
     float4 g_GradeLUT;
-    // 렌즈 · 필름(post_grade.hlsli, C++ PostProcessValues) — (색수차 세기, 색수차 시작 반경, 렌즈 왜곡, 선명화) · (필름 그레인 세기, 그레인 크기 px, 0, 0). 톤맵하는 패스만 읽는다
+    // 렌즈 · 필름(post_grade.hlsli, C++ PostProcessSettings) — (색수차 세기, 색수차 시작 반경, 렌즈 왜곡, 선명화) · (필름 그레인 세기, 그레인 크기 px, 0, 0). 톤맵하는 패스만 읽는다
     float4 g_LensParams;
     float4 g_GrainParams;
-    // 블룸 렌즈(post_bloom.hlsli, C++ PostProcessValues) — (먼지 마스크 세기 — 마스크가 없으면 0, 플레어 세기, 고스트 간격, 헤일로 반지름) · (플레어 색 rgb, 플레어 문턱). 블룸을 더하는 패스만 읽는다
+    // 블룸 렌즈(post_bloom.hlsli, C++ PostProcessSettings) — (먼지 마스크 세기 — 마스크가 없으면 0, 플레어 세기, 고스트 간격, 헤일로 반지름) · (플레어 색 rgb, 플레어 문턱). 블룸을 더하는 패스만 읽는다
     float4 g_BloomLens;
     float4 g_FlareTint;
-    // 화면 공간 반사(screen_space_reflection.hlsl, C++ PostProcessValues) — (세기, 최대 거리 m, 두께 m, 최대 거칠기). ScreenSpaceReflection 패스만 읽는다
+    // 화면 공간 반사(screen_space_reflection.hlsl, C++ PostProcessSettings) — (세기, 최대 거리 m, 두께 m, 최대 거칠기). ScreenSpaceReflection 패스만 읽는다
     float4 g_SSRParams;
     float4 g_CameraLens; // 카메라별 피사계 심도 — x 초점 거리(m), y 착란원 반지름 배율(px, 반지름 = y · |1 - x / 깊이|), z 반지름 상한(px), w 켬 1 · 끔 0(depth_of_field.hlsl)
     // 카메라 가림 구멍(C++ CameraComponent::setOcclusionHole) — xy 원 중심(뷰 사각형 UV), z 반지름 · w 가장자리 폭(화면 높이 비율). 반지름 0 이면 구멍이 없다(binding.hlsli 8-1 절)
@@ -537,7 +537,7 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     uint  g_SwMorphVertexCount;                          // 그 풀의 원소 수 — 범위 밖 인덱스를 막는다
     uint  SW_ENGINE_BUFFER_INDEX_g_SwSkinResultOffsets;  // 스킨 칸 → 결과 시작 표(g_SwSkinResultOffsets, t14)가 걸려 있으면 유효, 아니면 kInvalidIndex
     uint  g_SwSkinResultOffsetCount;                     // 그 표의 칸 수 — 범위 밖 칸을 막는다
-    uint  g_SwSkinResultShift;                           // 스킨 결과의 이번 벌 이동(정점) — 스킨 구간은 두 벌이고 표의 시작은 앞 벌 기준이다(C++ GPUMeshMorphPool::getSkinCurrentShift)
+    uint  g_SwSkinResultShift;                           // 스킨 결과의 이번 벌 이동(정점) — 스킨 구간은 두 벌이고 표의 시작은 앞 벌 기준이다(C++ GPUDeformPool::getSkinCurrentShift)
     uint  g_SwSkinPreviousShift;                         // 지난 프레임 스킨 결과가 든 벌의 이동(정점). kInvalidIndex 면 기록이 없다(배치가 바뀐 프레임) — 화면 속도의 지난 위치가 이번 위치다
     uint  SW_ENGINE_BUFFER_INDEX_g_SwPrevInstanceWorlds; // 지난 월드 행렬 버퍼(g_SwPrevInstanceWorlds, t15)가 걸려 있으면 유효, 아니면 kInvalidIndex — 지난 행렬이 이번 행렬이다(속도는 카메라 움직임뿐)
     uint  g_SwPrevInstanceWorldCount;                    // 그 버퍼의 원소 수(인스턴스 수) — 범위 밖 번호를 막는다

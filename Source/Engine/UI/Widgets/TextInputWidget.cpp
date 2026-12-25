@@ -67,7 +67,7 @@ namespace sw
                 {
                     const size_t start     = offset;
                     const uint32 codepoint = StringUtil::decodeUTF8( text, offset );
-                    if ( WindowTextInputEvent::isControlCodepoint( codepoint ) ) // 한 줄 필드는 줄 바꿈 · 탭도 넣지 않는다
+                    if ( WindowTextInputEvent::isControlCodePoint( codepoint ) ) // 한 줄 필드는 줄 바꿈 · 탭도 넣지 않는다
                         continue;
                     result.append( text.data() + start, offset - start );
                 }
@@ -418,7 +418,7 @@ namespace sw
                 _onCommitted.broadcast( _text );
                 continue;
             }
-            if ( WindowTextInputEvent::isControlCodepoint( codepoint ) )
+            if ( WindowTextInputEvent::isControlCodePoint( codepoint ) )
                 continue; // 탭은 포커스 이동(UI.FocusNext)이고, Ctrl 조합 글자(Ctrl+A 의 0x01)는 편집 액션이 처리한다
             pending.append( event._text.data() + start, offset - start );
         }

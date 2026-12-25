@@ -628,7 +628,7 @@ namespace sw
         const RHITextureHandle                texture = upload.getTexture();
         VulkanRHIDevice::VulkanTextureRecord* pRecord = resolveTexture( texture );
         if ( pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         // 형식(깊이 거절) · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload).
         const RHIFormat format   = upload.getInfo()._format;
         const uint32    mipCount = upload.getMipCount();
@@ -690,7 +690,7 @@ namespace sw
                 return;
             }
             // 앞선 큐 작업(이미 낸 프레임 · 전송)이 추적 레이아웃의 쓰임으로 만진 뒤에 쓴다. 추적 레이아웃(서브리소스마다일 수 있다 — R-10)에서 전체를 TRANSFER_DST 로 옮긴다.
-            recordLayoutDetour( job._commandBuffer, *pRecord, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, true );
+            recordTemporaryLayoutTransition( job._commandBuffer, *pRecord, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, true );
             vkCmdCopyBufferToImage( job._commandBuffer, ring.getSpanBuffer( span )._buffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, mipCount, arrRegion );
             // 뒤에 낼 프레임의 셰이더 읽기가 이 쓰기를 본다(배리어의 두 번째 범위는 제출 순서상 뒤의 모든 명령이다 — 계약 3).
             recordWholeLayoutBarrier( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
@@ -712,7 +712,7 @@ namespace sw
         const RHITextureRegionUploadDesc&     desc    = upload.getRegion();
         VulkanRHIDevice::VulkanTextureRecord* pRecord = resolveTexture( texture );
         if ( pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         // 형식 · 범위 · 바이트는 공용 입구가 봤다(RHICheckedTextureRegionUpload).
         const RHIFormat format   = upload.getInfo()._format;
         const uint32    rowBytes = upload.getRowBytes();
@@ -737,7 +737,7 @@ namespace sw
             [&]( VulkanRHIDevice::VulkanTransferJob& job )
         {
             // 이미지 전체를 TRANSFER_DST 로 옮긴다(추적 레이아웃이 서브리소스마다면 서브리소스마다). 구간 밖 픽셀은 지금 레이아웃에서 보존된다(UNDEFINED 였다면 원래 정의되지 않았다).
-            recordLayoutDetour( job._commandBuffer, *pRecord, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, true );
+            recordTemporaryLayoutTransition( job._commandBuffer, *pRecord, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, true );
 
             VkBufferImageCopy region{};
             region.bufferOffset                    = ringOffset;
@@ -822,7 +822,7 @@ namespace sw
         const RHITextureMipSpan&              outLayout = checked.getLayout();
         VulkanRHIDevice::VulkanTextureRecord* pRecord   = resolveTexture( texture );
         if ( pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         // 깊이는 깊이 aspect 만 복사한다(텍셀마다 4 바이트). D24 는 아래 24비트가 깊이라 가져갈 때 0..1 float32 로 바꾸고, D32 계열은 이미 float32 다(kRHIDepthReadbackFormat).
         const uint32    mip          = checked.getMip();
         const uint32    arraySlice   = checked.getArraySlice();
@@ -851,7 +851,7 @@ namespace sw
             uint32       layoutBeforeValue{ 0 };
             const bool   bWholeLayout = pRecord->_layout.tryLoadWhole( layoutBeforeValue );
             const uint32 aspect       = bDepth ? depthAspectMask() : static_cast<uint32>( VK_IMAGE_ASPECT_COLOR_BIT );
-            recordLayoutDetour( job._commandBuffer, *pRecord, aspect, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, true );
+            recordTemporaryLayoutTransition( job._commandBuffer, *pRecord, aspect, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, true );
             const VkImageLayout layoutBefore = static_cast<VkImageLayout>( layoutBeforeValue );
 
             VkBufferImageCopy region{};
@@ -878,7 +878,7 @@ namespace sw
             else
             {
                 // 갈라진 추적은 서브리소스마다 원래 레이아웃으로 되돌린다 — 추적 값은 그대로다(layoutAfter 를 UNDEFINED 로 남겨 아래 저장을 건너뛴다).
-                recordLayoutDetour( job._commandBuffer, *pRecord, aspect, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, false );
+                recordTemporaryLayoutTransition( job._commandBuffer, *pRecord, aspect, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, false );
                 layoutAfter = VK_IMAGE_LAYOUT_UNDEFINED;
             }
         },
@@ -965,7 +965,7 @@ namespace sw
     RHITextureSRVIndex VulkanRHIDevice::registerBindlessTextureNative( RHITextureHandle texture )
     {
         // 깊이 텍스처는 DEPTH|STENCIL 두 aspect 뷰로는 샘플 디스크립터를 못 만든다 — `findBindlessSampleView` 가 DEPTH 단일 aspect 뷰와 샘플 시점 레이아웃
-        // (prepareTextureForShaderRead 가 옮기는 DEPTH_STENCIL_READ_ONLY_OPTIMAL)을 준다. 주의: 여기서 거부하면 g_ShadowMapIndex 가 INVALID 가 되고 bindless 배열 범위 밖
+        // (transitionTextureToShaderRead 가 옮기는 DEPTH_STENCIL_READ_ONLY_OPTIMAL)을 준다. 주의: 여기서 거부하면 g_ShadowMapIndex 가 INVALID 가 되고 bindless 배열 범위 밖
         // 읽기가 0 을 반환해, Vulkan 만 모든 픽셀이 "완전 그림자"(x0.56) 로 어두워진다(검증 에러 없음, 큐브는 다 보인다).
         VkImageView sampleView{ VK_NULL_HANDLE };
         uint32      sampleLayout{ 0 };
@@ -1015,7 +1015,7 @@ namespace sw
         // 버퍼가 소유하지 않는 인덱스(텍스처 SRV 인덱스가 잘못 넘어왔거나 이중 해제)를 프리리스트에
         // 넣으면 다음 registerBindlessBufferSRV 가 살아 있는 다른 버퍼의 슬롯을 덮어쓴다. 실제로
         // 트랜지언트 텍스처 인덱스 0 · 1 · 2 가 여기로 와서 패스 CB 슬롯 2 에 인스턴스 버퍼가 들어갔다.
-        return _bindless.releaseBuffer( index, [this]( RHIDescriptorIndex freed )
+        return _bindless.unregisterBuffer( index, [this]( RHIDescriptorIndex freed )
         { deferFreeBufferIndex( freed, false ); } );
     }
 
@@ -1074,7 +1074,7 @@ namespace sw
     bool VulkanRHIDevice::unregisterBindlessTextureNative( RHITextureSRVIndex index )
     {
         // 주인 텍스처의 번호 목록은 등록표가 든다 — `release` 가 목록에서도 지우므로 나중의 destroyTexture 가 같은 번호를 두 번 반납하지 않는다.
-        return _bindless.releaseTexture( index, [this]( RHIDescriptorIndex freed )
+        return _bindless.unregisterTexture( index, [this]( RHIDescriptorIndex freed )
         { scheduleTextureBindlessIndexFree( freed ); } );
     }
 
@@ -1129,7 +1129,7 @@ namespace sw
 
     bool VulkanRHIDevice::unregisterBindlessUAVNative( RHIUnorderedAccessIndex index )
     {
-        return _bindless.releaseUAV( index, [this]( RHIDescriptorIndex freed )
+        return _bindless.unregisterUAV( index, [this]( RHIDescriptorIndex freed )
         { deferFreeBufferIndex( freed, true ); } );
     }
 

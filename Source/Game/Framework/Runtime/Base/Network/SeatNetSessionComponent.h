@@ -48,7 +48,7 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "seat.voicetone", Tooltip = "Speak one test tone block from a seat without a microphone" ) bool feedVoiceTone( float32 speakerSeat );
 
     protected:
-        void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) final;
+        void onNetSessionBegin( const SceneNetContext& link, GameObjectManager& manager, const SceneIterationKey& key ) final;
         void updateNetSession( GameObjectManager& manager ) final;
 
         /** @brief 게임이 쓰는 자리 수입니다. */

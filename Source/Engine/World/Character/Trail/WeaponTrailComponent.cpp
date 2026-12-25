@@ -92,7 +92,7 @@ namespace sw
         _listSample.erase( _listSample.begin(), _listSample.begin() + expiredCount );
     }
 
-    bool WeaponTrailComponent::buildVertices( const vector<WeaponTrailSample>& listSample, uint32 maxSampleCount, float32 lifetime, vector<MeshVertex>& outListVertex )
+    bool WeaponTrailComponent::rebuildVertices( const vector<WeaponTrailSample>& listSample, uint32 maxSampleCount, float32 lifetime, vector<MeshVertex>& outListVertex )
     {
         outListVertex.clear();
         const bool bTooFew = listSample.size() < kMinSampleCount || maxSampleCount < kMinSampleCount;
@@ -144,7 +144,7 @@ namespace sw
         if ( pMesh == nullptr )
             return;
         vector<MeshVertex> listVertex;
-        if ( buildVertices( _listSample, computeMaxSampleCount(), _lifetime.toSecondsFloat32(), listVertex ) == false )
+        if ( rebuildVertices( _listSample, computeMaxSampleCount(), _lifetime.toSecondsFloat32(), listVertex ) == false )
         {
             pTrail->setActive( false );
             _bShown = SW_FALSE;

@@ -140,7 +140,7 @@ namespace sw
          */
         inline constexpr const utf8* kArrNonStateType[] = { kSubscription, kSubscriptionList, kDelegate, kMulticastDelegate,
                                                             kDelegateSlot, kSharedAssetRef, kSharedAssetBinding, kAssetHandle, kBoundAssetRef, kAssetReloadWatch,
-                                                            kConsumerLease, kMaterialCacheLease, kPhysicsCommandSlot, kAnimationPhaseTaskLink,
+                                                            kConsumerToken, kMaterialCacheHandle, kPhysicsCommandSlot, kAnimationPhaseTaskLink,
                                                             kDevCounter, kIdentityToken, kThreadRole, kMutex, kWeakPointer, "std::weak_ptr" };
         /** @brief 나눠 쥐는 포인터 템플릿입니다(인자가 const 면 바꿀 수 없는 공유 데이터라 상태가 아니다). */
         inline constexpr const utf8* kArrSharedPointerTemplate[] = { kSharedPointer, "std::shared_ptr" };

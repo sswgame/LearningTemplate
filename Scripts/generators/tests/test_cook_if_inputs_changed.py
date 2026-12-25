@@ -74,7 +74,7 @@ class CookIfInputsChangedTest(unittest.TestCase):
 
     def test_binary_folder_ignores_runtime_folders(self) -> None:
         before = compute_inputs_digest([], [self.root / "Bin"])
-        (self.root / "Bin" / "log.txt").write_text("run", encoding="utf-8")
+        (self.root / "Bin" / "log.txt").write_text("_run", encoding="utf-8")
         self.assertEqual(before, compute_inputs_digest([], [self.root / "Bin"]))
 
     def test_failure_runs_again_next_time(self) -> None:

@@ -10,59 +10,59 @@
 namespace sw
 {
     // ------------------------------------------------------------------------------
-    // HubAvatarAgent — `Server` 함수 몸은 서버가 건 허브에 넘겨 판정을 알리고, `Client` 함수 몸은 받은 값을 적는다
+    // HubPlayerController — `Server` 함수 몸은 서버가 건 허브에 넘겨 판정을 알리고, `Client` 함수 몸은 받은 값을 적는다
     // ------------------------------------------------------------------------------
-    void HubAvatarAgent::attackCreature( uint32 creatureID )
+    void HubPlayerController::attackCreature( uint32 creatureID )
     {
         if ( _pWorld != nullptr )
             _onAction( *this, _pWorld->attackCreature( _avatarID, creatureID ) );
     }
 
-    bool HubAvatarAgent::validateAttackCreature( uint32 creatureID ) const
+    bool HubPlayerController::validateAttackCreature( uint32 creatureID ) const
     {
         return _pWorld != nullptr && _pWorld->isPlacementOfKind( creatureID, HubPlacementKind::Creature );
     }
 
-    void HubAvatarAgent::gatherHerb( uint32 herbID )
+    void HubPlayerController::gatherHerb( uint32 herbID )
     {
         if ( _pWorld != nullptr )
             _onAction( *this, _pWorld->gatherHerb( _avatarID, herbID ) );
     }
 
-    bool HubAvatarAgent::validateGatherHerb( uint32 herbID ) const
+    bool HubPlayerController::validateGatherHerb( uint32 herbID ) const
     {
         return _pWorld != nullptr && _pWorld->isPlacementOfKind( herbID, HubPlacementKind::Herb );
     }
 
-    void HubAvatarAgent::inviteToParty( uint32 avatarID )
+    void HubPlayerController::inviteToParty( uint32 avatarID )
     {
         if ( _pWorld != nullptr )
             _onAction( *this, _pWorld->inviteToParty( _avatarID, avatarID ) );
     }
 
-    bool HubAvatarAgent::validateInviteToParty( uint32 avatarID ) const
+    bool HubPlayerController::validateInviteToParty( uint32 avatarID ) const
     {
         return HubNetIDs::kHubAvatarIDs.contains( avatarID ) && avatarID != _avatarID;
     }
 
-    void HubAvatarAgent::acceptPartyInvite( uint32 leaderAvatarID )
+    void HubPlayerController::acceptPartyInvite( uint32 leaderAvatarID )
     {
         if ( _pWorld != nullptr )
             _onAction( *this, _pWorld->acceptPartyInvite( _avatarID, leaderAvatarID ) );
     }
 
-    bool HubAvatarAgent::validateAcceptPartyInvite( uint32 leaderAvatarID ) const
+    bool HubPlayerController::validateAcceptPartyInvite( uint32 leaderAvatarID ) const
     {
         return HubNetIDs::kHubAvatarIDs.contains( leaderAvatarID ) && leaderAvatarID != _avatarID;
     }
 
-    void HubAvatarAgent::leaveParty()
+    void HubPlayerController::leaveParty()
     {
         if ( _pWorld != nullptr )
             _onAction( *this, _pWorld->leaveParty( _avatarID ) );
     }
 
-    void HubAvatarAgent::receiveProgress( uint32 avatarID, int32 level, int32 experience, int32 coins, int32 herbCount, int32 defeatCount, int32 partySize, uint32 inviteFromID )
+    void HubPlayerController::receiveProgress( uint32 avatarID, int32 level, int32 experience, int32 coins, int32 herbCount, int32 defeatCount, int32 partySize, uint32 inviteFromID )
     {
         _avatarID            = avatarID;
         _shownLevel          = level;
@@ -76,7 +76,7 @@ namespace sw
                         herbCount, defeatCount, partySize, inviteFromID );
     }
 
-    void HubAvatarAgent::receiveActionResult( HubActionResult result, uint32 attackReadyTick )
+    void HubPlayerController::receiveActionResult( HubActionResult result, uint32 attackReadyTick )
     {
         _lastResult      = result;
         _attackReadyTick = attackReadyTick;
@@ -101,7 +101,7 @@ namespace sw
     bool HubClientLink::initialize( INetPeers& peers, NetMessageRouter& router )
     {
         _remoteCalls.initialize( &peers, router );
-        _targetSubscription = _remoteCalls.registerTarget( RemoteCallTargets::kSessionTargetID, *HubAvatarAgent::StaticType(), &_agent );
+        _targetSubscription = _remoteCalls.registerTarget( RemoteCallTargets::kSessionTargetID, *HubPlayerController::StaticType(), &_agent );
         if ( _targetSubscription.isActive() == false )
             return false;
         _listSubscription.push_back( router.registerHandler( &_remoteCalls ) );
@@ -124,7 +124,7 @@ namespace sw
         _listSubscription.clear();
         _targetSubscription.reset();
         // 같은 링크를 새 세션에 다시 세우므로(매치 서버로 옮길 때) 앞 세션의 아바타 값 · 보이던 객체를 남기지 않는다
-        _agent = HubAvatarAgent{};
+        _agent = HubPlayerController{};
         _view.onWorldOpened( 0 );
         _listEventScratch.clear();
         _bActive = SW_FALSE;
@@ -148,6 +148,6 @@ namespace sw
     {
         if ( _bActive == SW_FALSE )
             return 0;
-        return _remoteCalls.callServer( RemoteCallTargets::kSessionTargetID, *HubAvatarAgent::StaticType(), functionName, listArgument );
+        return _remoteCalls.callServer( RemoteCallTargets::kSessionTargetID, *HubPlayerController::StaticType(), functionName, listArgument );
     }
 } // namespace sw

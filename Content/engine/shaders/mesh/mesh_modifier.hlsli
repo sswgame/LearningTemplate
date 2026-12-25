@@ -75,7 +75,7 @@ struct MeshDeform
 {
     static float             get( float3 value, uint axis );
     static float3            set( float3 value, uint axis, float component );
-    static float3            normalizeOr( float3 value, float3 fallback );
+    static float3            normalizedOr( float3 value, float3 fallback );
     static ModifierAxisPoint toAxisPoint( float3 value, uint axis );
     static float3            fromAxisPoint( ModifierAxisPoint axisPoint, uint axis );
     static float             axisFraction( float3 position, inout ModifierContext context );
@@ -249,7 +249,7 @@ static float3 MeshDeform::set( float3 value, uint axis, float component )
     return float3( axis == 0u ? component : value.x, axis == 1u ? component : value.y, axis == 2u ? component : value.z );
 }
 
-static float3 MeshDeform::normalizeOr( float3 value, float3 fallback )
+static float3 MeshDeform::normalizedOr( float3 value, float3 fallback )
 {
     const float length = sqrt( dot( value, value ) );
     const bool  bValid = length > kModifierEpsilon && length < 3.0e38f;
@@ -287,7 +287,7 @@ static float MeshDeform::axisFraction( float3 position, inout ModifierContext co
 }
 
 // ------------------------------------------------------------------------------
-// 값 노이즈 — Core/Math/ValueNoise.cpp(`ValueNoise::sampleValue3D` · `sampleValue1D`)와 같은 정수 해시 · 같은 보간 식
+// 값 노이즈 — Core/Math/Noise.cpp(`Noise::sampleValue3D` · `sampleValue1D`)와 같은 정수 해시 · 같은 보간 식
 // 격자값은 CPU 와 비트까지 같지만 보간은 셰이더 컴파일러가 곱셈 · 덧셈을 FMA 로 묶어 끝 비트가 갈린다. CPU 결과와 견줄 때는 허용 오차로 본다.
 // ------------------------------------------------------------------------------
 static uint4 MeshDeform::hashLattice( int4 cellX, int4 cellY, int cellZ, uint seed )
@@ -316,7 +316,7 @@ static float MeshDeform::smooth( float ratio )
     return ratio * ratio * ( 3.0f - 2.0f * ratio );
 }
 
-/** 모서리 여덟을 z 면 둘로 묶어 한 면 넷(x 는 0 1 0 1, y 는 0 0 1 1)을 벡터로 센다 — 모서리마다의 값은 `ValueNoise::sampleValue3D` 의 정수 해시 그대로다 */
+/** 모서리 여덟을 z 면 둘로 묶어 한 면 넷(x 는 0 1 0 1, y 는 0 0 1 1)을 벡터로 센다 — 모서리마다의 값은 `Noise::sampleValue3D` 의 정수 해시 그대로다 */
 static float MeshDeform::valueNoise3D( float3 position, uint seed )
 {
     const float3 cell      = floor( position );
@@ -828,10 +828,10 @@ static float3 MeshDeform::placeOnPath( inout ModifierContext context, uint pathB
     const float3 axisVA    = context.raw( sampleAt + 2u ).xyz;
     const float3 axisVB    = context.raw( sampleAt + 5u ).xyz;
     const float3 position  = lerp( positionA, positionB, ratio );
-    const float3 tangent   = MeshDeform::normalizeOr( lerp( tangentA, tangentB, ratio ), tangentA );
+    const float3 tangent   = MeshDeform::normalizedOr( lerp( tangentA, tangentB, ratio ), tangentA );
     const float3 blendedV  = lerp( axisVA, axisVB, ratio );
-    const float3 axisV     = MeshDeform::normalizeOr( blendedV - tangent * dot( blendedV, tangent ), axisVA );
-    const float3 axisU     = MeshDeform::normalizeOr( cross( axisV, tangent ), float3( 1.0f, 0.0f, 0.0f ) );
+    const float3 axisV     = MeshDeform::normalizedOr( blendedV - tangent * dot( blendedV, tangent ), axisVA );
+    const float3 axisU     = MeshDeform::normalizedOr( cross( axisV, tangent ), float3( 1.0f, 0.0f, 0.0f ) );
     return position + tangent * ( along - clamped ) + axisU * coordU + axisV * coordV;
 }
 
@@ -1001,7 +1001,7 @@ static float3 MeshDeform::collisionDeform( float3 location, inout ModifierContex
         if ( kind == 0 )
         {
             const float3 offset = current - center;
-            target              = MeshModifierMath::pushOutOfSphere( position, centerAxis, MeshDeform::toAxisPoint( MeshDeform::normalizeOr( offset, float3( 0.0f, 1.0f, 0.0f ) ), 0u ), length( offset ),
+            target              = MeshModifierMath::pushOutOfSphere( position, centerAxis, MeshDeform::toAxisPoint( MeshDeform::normalizedOr( offset, float3( 0.0f, 1.0f, 0.0f ) ), 0u ), length( offset ),
                                                                      abs( size.x ) + margin );
         }
         else if ( kind == 1 )
@@ -1010,7 +1010,7 @@ static float3 MeshDeform::collisionDeform( float3 location, inout ModifierContex
         }
         else
         {
-            const float3 planeNormal = MeshDeform::normalizeOr( size, float3( 0.0f, 1.0f, 0.0f ) );
+            const float3 planeNormal = MeshDeform::normalizedOr( size, float3( 0.0f, 1.0f, 0.0f ) );
             target                   = MeshModifierMath::pushOutOfPlane( position, MeshDeform::toAxisPoint( planeNormal, 0u ), dot( current - center, planeNormal ), margin );
         }
         position = MeshModifierMath::blendCollision( position, target, keep );
@@ -1026,14 +1026,14 @@ static float3 MeshDeform::hitDeform( float3 location, inout ModifierContext cont
     for ( uint index = 0u; index < count; ++index )
     {
         const uint   item      = index * 9u;
-        const float3 direction = MeshDeform::normalizeOr( context.listVec3( 1u, item + 3u ), float3( 0.0f, -1.0f, 0.0f ) );
+        const float3 direction = MeshDeform::normalizedOr( context.listVec3( 1u, item + 3u ), float3( 0.0f, -1.0f, 0.0f ) );
         offset                 = MeshModifierMath::addHitOffset( offset, MeshDeform::toAxisPoint( direction, 0u ), length( location - context.listVec3( 1u, item ) ), context.listValue( 1u, item + 6u ),
                                                                  context.listValue( 1u, item + 7u ), context.listValue( 1u, item + 8u ) );
     }
     return MeshDeform::fromAxisPoint( MeshModifierMath::addScaled( MeshDeform::toAxisPoint( location, 0u ), offset, context.param( 0u ) ), 0u );
 }
 
-/** ValueNoise::sampleValue1D — 씨앗별 1 차원 값 노이즈 [-1, 1]. 격자값은 RandomMix::toUnitFloatExclusive( RandomMix::mix32 ) 라 하위 24 비트(toUnitLow)다 */
+/** Noise::sampleValue1D — 씨앗별 1 차원 값 노이즈 [-1, 1]. 격자값은 RandomMix::toUnitFloatExclusive( RandomMix::mix32 ) 라 하위 24 비트(toUnitLow)다 */
 static float MeshDeform::valueNoise1D( uint seed, float time )
 {
     const float safeTime = clamp( time, -1.0e6f, 1.0e6f );
@@ -1050,7 +1050,7 @@ static float MeshDeform::valueNoise1D( uint seed, float time )
 static float3 MeshDeform::vertexAnim( float3 location, inout ModifierContext context )
 {
     const uint        seed  = (uint)max( context.paramInt( 4u ), 0 ) * 7919u + context._vertexIndex;
-    const float       phase = HashMix::toUnitLow( HashMix::mix32( seed ) ) * context.param( 2u ); // VertexAnimModifier 의 RandomMix 식과 같은 비트
+    const float       phase = HashMix::toUnitLow( HashMix::mix32( seed ) ) * context.param( 2u ); // VertexAnimationModifier 의 RandomMix 식과 같은 비트
     ModifierAxisPoint cycle = MeshModifierMath::makeAxisPoint( 0.0f, 0.0f, 0.0f );
     ModifierAxisPoint noise = MeshModifierMath::makeAxisPoint( 0.0f, 0.0f, 0.0f );
     for ( uint axis = 0u; axis < 3u; ++axis )
@@ -1152,7 +1152,7 @@ static float3 MeshDeform::conform( float3 location, float3 surfaceNormal, inout 
         const uint   triangleBase  = nodeBase + (uint)( header.z + 0.5f ) * 2u;
         const int    mode          = clamp( context.paramInt( 0u ), 0, 2 );
         const float3 axisDirection = MeshDeform::set( float3( 0.0f, 0.0f, 0.0f ), context._axis, -1.0f );
-        const float3 rayDirection  = mode == 2 ? MeshDeform::normalizeOr( -surfaceNormal, axisDirection ) : axisDirection;
+        const float3 rayDirection  = mode == 2 ? MeshDeform::normalizedOr( -surfaceNormal, axisDirection ) : axisDirection;
         float        bestDistance  = context.param( 2u ); // 최대 거리로 시작해 찾을 때마다 줄어든다
         bool         bFound        = false;
         float3       bestPoint     = float3( 0.0f, 0.0f, 0.0f );
@@ -1214,7 +1214,7 @@ static float3 MeshDeform::conform( float3 location, float3 surfaceNormal, inout 
         }
         if ( bFound )
         {
-            float3 normal = MeshDeform::normalizeOr( bestNormal, float3( 0.0f, 1.0f, 0.0f ) );
+            float3 normal = MeshDeform::normalizedOr( bestNormal, float3( 0.0f, 1.0f, 0.0f ) );
             normal        = dot( normal, location - bestPoint ) < 0.0f ? -normal : normal;
             result        = lerp( location, bestPoint + normal * context.param( 1u ), saturate( amount ) );
         }
@@ -1274,12 +1274,12 @@ static void MeshDeform::applyProgram( uint programBase, uint vertexIndex, inout 
         const float weight      = weightStart > 0.5f ? saturate( g_DeformPrograms[cursor + (uint)weightStart + vertexIndex / 4u][vertexIndex % 4u] ) : 1.0f;
 
         const float3 location      = MeshDeform::transformPoint( inoutPosition, cursor + 3u );
-        const float3 surfaceNormal = MeshDeform::normalizeOr( MeshDeform::transformVector( inoutNormal, cursor + 11u ), float3( 0.0f, 1.0f, 0.0f ) );
+        const float3 surfaceNormal = MeshDeform::normalizedOr( MeshDeform::transformVector( inoutNormal, cursor + 11u ), float3( 0.0f, 1.0f, 0.0f ) );
 
         // 법선에 수직인 접선 둘을 조금 밀어 변형된 접선을 얻고, 그 외적이 새 법선이다(t1 × t2 = surfaceNormal).
         // 점 셋(원래 · 접선 1 · 접선 2)을 루프 하나로 건다 - 펼쳐 부르면 종류 분기가 세 벌 복사돼 셰이더가 세 배로 커진다
         const float3 helper   = abs( surfaceNormal.x ) < 0.9f ? float3( 1.0f, 0.0f, 0.0f ) : float3( 0.0f, 1.0f, 0.0f );
-        const float3 tangent1 = MeshDeform::normalizeOr( cross( surfaceNormal, helper ), float3( 0.0f, 0.0f, 1.0f ) );
+        const float3 tangent1 = MeshDeform::normalizedOr( cross( surfaceNormal, helper ), float3( 0.0f, 0.0f, 1.0f ) );
         const float3 tangent2 = cross( surfaceNormal, tangent1 );
         float3       moved    = location;
         float3       shifted1 = location;
@@ -1294,10 +1294,10 @@ static void MeshDeform::applyProgram( uint programBase, uint vertexIndex, inout 
             shifted2              = sampleIndex == 2u ? deformed : shifted2;
         }
         checks              = context._checks;
-        const float3 movedN = MeshDeform::normalizeOr( cross( shifted1 - moved, shifted2 - moved ), surfaceNormal );
+        const float3 movedN = MeshDeform::normalizedOr( cross( shifted1 - moved, shifted2 - moved ), surfaceNormal );
 
         inoutPosition = MeshDeform::transformPoint( moved, cursor + 7u );
-        inoutNormal   = MeshDeform::normalizeOr( MeshDeform::transformVector( movedN, cursor + 14u ), float3( 0.0f, 1.0f, 0.0f ) );
+        inoutNormal   = MeshDeform::normalizedOr( MeshDeform::transformVector( movedN, cursor + 14u ), float3( 0.0f, 1.0f, 0.0f ) );
         cursor += SW_MODIFIER_RECORD_FLOAT4 + (uint)record.y;
     }
 }

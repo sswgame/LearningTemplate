@@ -31,18 +31,18 @@ namespace
         static string makeMesh( const utf8* pID, const utf8* pName, const utf8* pPosition, const utf8* pStatic, const utf8* pAttach = kNoAttach, const utf8* pBody = "" )
         {
             StringBuilder<constant::buffer::kMax1024> builder;
-            builder.appendFormat( "<entity id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent><MeshComponent _localID=\"1\" _localPosition=\"%#\" _localRotation=\"0,0,0\" "
-                                  "_localScale=\"1,1,1\" %# _meshID=\"Cube\" _bStatic=\"%#\">%#</MeshComponent></_listComponent></GameObject></entity>",
+            builder.appendFormat( "<node id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent><MeshComponent _localID=\"1\" _localPosition=\"%#\" _localRotation=\"0,0,0\" "
+                                  "_localScale=\"1,1,1\" %# _meshID=\"Cube\" _bStatic=\"%#\">%#</MeshComponent></_listComponent></GameObject></node>",
                                   pID, pName, pName, pPosition, pAttach, pStatic, pBody );
             return string( builder.view() );
         }
 
-        /** @brief 씬 오브젝트 글 @p listSceneObject 를 차례로 담은 씬입니다. */
-        static string makeScene( const utf8* pName, const utf8* pPacking, std::initializer_list<string_view> listSceneObject )
+        /** @brief 씬 오브젝트 글 @p listGameObject 를 차례로 담은 씬입니다. */
+        static string makeScene( const utf8* pName, const utf8* pPacking, std::initializer_list<string_view> listGameObject )
         {
             test::SceneSettingsFixture settings{};
             settings._extraAttributes = pPacking;
-            return test::makeSceneObjectsXML( pName, listSceneObject, settings );
+            return test::makeGameObjectsXML( pName, listGameObject, settings );
         }
 
         /** @brief 묶는 내부 씬 — 정적 Rock1 · Rock2(묶인다), 움직이는 Lamp, 정적이지만 Lid 가 붙은 Base(가리켜진다)와 Lid(부모가 앵커가 아니다). */
@@ -54,15 +54,15 @@ namespace
                                               makeMesh( "5", "Lid", "0,1,0", "true", "_attachOwner=\"Base\" _attachOwnerID=\"4\" _attachComponent=\"#0000000000000001\"" ) } );
             SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( "props.scene.xml" ), inner ).has_value() );
             StringBuilder<constant::buffer::kMax1024> anchor;
-            anchor.appendFormat( "<entity id=\"1\" name=\"Village\" scene=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"Village\" _bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"10,0,0\" "
-                                 "/></_listComponent></GameObject></entity>",
+            anchor.appendFormat( "<node id=\"1\" name=\"Village\" scene=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"Village\" _bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"10,0,0\" "
+                                 "/></_listComponent></GameObject></node>",
                                  test::ScopedScratchDomain::makeID( "props.scene.xml" ).str() );
             SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( "outer.scene.xml" ), makeScene( "Outer", "", { anchor.view() } ) ).has_value() );
         }
 
         static bool hasNode( const SceneDocument& doc, string_view name )
         {
-            for ( const SceneDocument::SceneObjectNode& node : doc._listSceneObjectNode )
+            for ( const SceneDocument::GameObjectNode& node : doc._listGameObjectNode )
             {
                 if ( node._name == name )
                     return true;
@@ -79,10 +79,10 @@ SW_TEST_CASE( InstancedMeshPackingTest, PackedAnchorMergesStaticMeshMembers )
     const test::ScopedScratchDomain domain;
     Util::writeScenes( domain );
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "outer.scene.xml" ) ) );
-    SW_REQUIRE_TRUE( doc._listSceneObjectNode.empty() == false );
-    SW_EXPECT_TRUE( doc._listSceneObjectNode[0]._instancePacking == SceneInstancePacking::StaticMeshes ); // 내부 씬의 설정이 앵커에 실렸다
-    SW_REQUIRE_EQUAL( size_t{ 6 }, doc._listSceneObjectNode.size() );
+    SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "outer.scene.xml" ) ) );
+    SW_REQUIRE_TRUE( doc._listGameObjectNode.empty() == false );
+    SW_EXPECT_TRUE( doc._listGameObjectNode[0]._instancePacking == SceneInstancePacking::StaticMeshes ); // 내부 씬의 설정이 앵커에 실렸다
+    SW_REQUIRE_EQUAL( size_t{ 6 }, doc._listGameObjectNode.size() );
 
     SW_REQUIRE_TRUE( SceneCooker::packStaticMeshes( SceneEngineSubsystems::makeFromBoundEngine(), doc, "outer.scene.xml" ) );
     SW_EXPECT_FALSE( Util::hasNode( doc, "Village/Rock1" ) );
@@ -91,7 +91,7 @@ SW_TEST_CASE( InstancedMeshPackingTest, PackedAnchorMergesStaticMeshMembers )
     SW_EXPECT_TRUE( Util::hasNode( doc, "Village/Base" ) ); // Lid 가 가리킨다
     SW_EXPECT_TRUE( Util::hasNode( doc, "Village/Lid" ) );  // 부모가 앵커가 아니다
     SW_EXPECT_TRUE( Util::hasNode( doc, "Village/Packed0" ) );
-    SW_EXPECT_EQUAL( size_t{ 5 }, doc._listSceneObjectNode.size() );
+    SW_EXPECT_EQUAL( size_t{ 5 }, doc._listGameObjectNode.size() );
 
     Scene scene{ "Outer" };
     SW_REQUIRE_TRUE( scene.instantiate( doc ) );
@@ -110,20 +110,20 @@ SW_TEST_CASE( InstancedMeshPackingTest, PackedAnchorMergesStaticMeshMembers )
 }
 
 /** @brief [InstancedMeshPackingTest] 묶지 않는 씬을 넣은 앵커는 그대로이고(쿠커가 문서를 바꾸지 않는다), 원본 문서를 지으면 멤버가 씬 오브젝트 그대로 선다(에디터는 원본을 편집한다) */
-SW_TEST_CASE( InstancedMeshPackingTest, UnpackedSourceKeepsMemberSceneObjects )
+SW_TEST_CASE( InstancedMeshPackingTest, UnpackedSourceKeepsMemberGameObjects )
 {
     const test::ScopedScratchDomain domain;
     Util::writeScenes( domain );
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "outer.scene.xml" ) ) );
+    SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "outer.scene.xml" ) ) );
     Scene scene{ "Outer" };
     SW_REQUIRE_TRUE( scene.instantiate( doc ) );
     SW_EXPECT_TRUE( scene.getObjectManager()->findGameObjectByName( hashed_string( "Village/Rock1" ) ) != nullptr );
     SW_EXPECT_TRUE( scene.getObjectManager()->findGameObjectByName( hashed_string( "Village/Packed0" ) ) == nullptr );
 
-    doc._listSceneObjectNode[0]._instancePacking = SceneInstancePacking::Separate;
+    doc._listGameObjectNode[0]._instancePacking = SceneInstancePacking::Separate;
     SW_REQUIRE_TRUE( SceneCooker::packStaticMeshes( SceneEngineSubsystems::makeFromBoundEngine(), doc, "outer.scene.xml" ) );
-    SW_EXPECT_EQUAL( size_t{ 6 }, doc._listSceneObjectNode.size() );
+    SW_EXPECT_EQUAL( size_t{ 6 }, doc._listGameObjectNode.size() );
 }
 
 /**
@@ -138,13 +138,13 @@ SW_TEST_CASE( InstancedMeshPackingTest, RenderFlagsSplitAndCarryIntoPackedMesh )
                                                                Util::makeMesh( "2", "Rock2", "2,0,0", "true", Util::kNoAttach, "<_renderFlags _bCastShadow=\"false\" _renderLayerMask=\"2\" _lightingChannels=\"4\" />" ) } );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "rocks.scene.xml" ), scene ).has_value() );
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "rocks.scene.xml" ) ) );
+    SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "rocks.scene.xml" ) ) );
     SW_REQUIRE_TRUE( SceneCooker::packStaticMeshes( SceneEngineSubsystems::makeFromBoundEngine(), doc, "rocks.scene.xml" ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, doc._listSceneObjectNode.size() ); // 바위마다 한 묶음
+    SW_REQUIRE_EQUAL( size_t{ 2 }, doc._listGameObjectNode.size() ); // 바위마다 한 묶음
 
-    Scene sceneObjects{ "Rocks" };
-    SW_REQUIRE_TRUE( sceneObjects.instantiate( doc ) );
-    GameObjectManager& objects  = *sceneObjects.getObjectManager();
+    Scene gameObjectElements{ "Rocks" };
+    SW_REQUIRE_TRUE( gameObjectElements.instantiate( doc ) );
+    GameObjectManager& objects  = *gameObjectElements.getObjectManager();
     const GameObject*  pDefault = objects.findGameObjectByName( hashed_string( "Packed0" ) );
     const GameObject*  pHidden  = objects.findGameObjectByName( hashed_string( "Packed1" ) );
     SW_REQUIRE_TRUE( pDefault != nullptr && pHidden != nullptr );
@@ -178,18 +178,18 @@ SW_TEST_CASE( InstancedMeshPackingTest, LocalMatrixIsScaleRotateTranslate )
 SW_TEST_CASE( SceneCookerTest, ObjectStateFailureIsEmptyNotZero )
 {
     SW_EXPECT_LOG( "SceneCooker.SceneCookNotCooked" );
-    SW_EXPECT_LOG( "SceneCooker.SceneCookSceneObjectNo" );
+    SW_EXPECT_LOG( "SceneCooker.SceneCookGameObjectNo" );
     SceneEngineSubsystems noTypes = SceneEngineSubsystems::makeFromBoundEngine();
     noTypes._pTypeRegistry        = nullptr;
     SceneDocument emptyDoc{};
     emptyDoc._name = "noTypes";
-    SW_EXPECT_FALSE( SceneCooker::cookSceneObjectState( noTypes, emptyDoc, "noTypes.scene.bin" ).has_value() );
+    SW_EXPECT_FALSE( SceneCooker::cookGameObjectState( noTypes, emptyDoc, "noTypes.scene.bin" ).has_value() );
 
     SceneDocument                  noIDDoc{};
-    SceneDocument::SceneObjectNode node{};
+    SceneDocument::GameObjectNode node{};
     node._name = "NoID";
-    noIDDoc._listSceneObjectNode.push_back( node );
-    SW_EXPECT_FALSE( SceneCooker::cookSceneObjectState( SceneEngineSubsystems::makeFromBoundEngine(), noIDDoc, "noID.scene.bin" ).has_value() );
+    noIDDoc._listGameObjectNode.push_back( node );
+    SW_EXPECT_FALSE( SceneCooker::cookGameObjectState( SceneEngineSubsystems::makeFromBoundEngine(), noIDDoc, "noID.scene.bin" ).has_value() );
 }
 
 SW_TEST_FILE_END()

@@ -34,10 +34,10 @@
 namespace sw
 {
     /**
-     * @struct GameDataValueRead
+     * @struct GameDataValueReader
      * @brief 카탈로그 표의 칸 읽기입니다. 엔진 표의 칸 읽기(`XMLElementValueRead`)에 `GameCatalog` · `vector` 칸(항목을 더한다, `GameDataXML::readInto`)을 더합니다.
      */
-    struct GameDataValueRead
+    struct GameDataValueReader
     {
         template <typename TDef>
         [[nodiscard]] static bool read( GameCatalog<TDef>& outCatalog, const XMLNode& node, ValidationContext& context )
@@ -58,7 +58,7 @@ namespace sw
 
     /** @brief 카탈로그 루트나 정의 원소 아래의 원소 한 종류입니다(엔진 표의 줄에 카탈로그 칸 읽기를 붙인 것). */
     template <typename TCatalog>
-    using XMLCatalogElement = XMLElementRow<TCatalog, GameDataValueRead>;
+    using XMLCatalogElement = XMLElementRow<TCatalog, GameDataValueReader>;
 
     /**
      * @struct XMLCatalogEntryReader

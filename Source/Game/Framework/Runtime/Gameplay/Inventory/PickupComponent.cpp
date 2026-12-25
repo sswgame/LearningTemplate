@@ -43,7 +43,7 @@ namespace sw
             _item._itemID = _itemID.key();
             _item._count  = _count;
         }
-        _usedSubscription = InteractableComponent::listenCompleted<&PickupComponent::handleUsed>( *this ); // 닿아서만 줍는 것은 상호작용이 없다
+        _usedSubscription = InteractableComponent::registerCompleted<&PickupComponent::handleUsed>( *this ); // 닿아서만 줍는 것은 상호작용이 없다
     }
 
     void PickupComponent::handleUsed( const GameObject& user )

@@ -28,17 +28,17 @@ namespace
 {
     struct WaterSurfaceBuilderTestUtil
     {
-        static constexpr const utf8* kSceneObjects =
-            "<entities>"
-            "<entity id=\"7\" name=\"Lake\"><GameObject _schemaVersion=\"0\" _name=\"Lake\" _bActive=\"true\"><_listComponent>"
-            "<WaterBodyComponent _materialPath=\"guid:1546675df109d0a941207e13ed3a21b6\" _localPosition=\"3,1,2\" _shape=\"Lake\" _size=\"8,6\" _cellSize=\"2\" /></_listComponent></GameObject></entity>"
-            "<entity id=\"8\" name=\"River\"><GameObject _schemaVersion=\"0\" _name=\"River\" _bActive=\"true\"><_listComponent>"
+        static constexpr const utf8* kGameObjectNodes =
+            "<gameObjects>"
+            "<node id=\"7\" name=\"Lake\"><GameObject _schemaVersion=\"0\" _name=\"Lake\" _bActive=\"true\"><_listComponent>"
+            "<WaterBodyComponent _materialPath=\"guid:1546675df109d0a941207e13ed3a21b6\" _localPosition=\"3,1,2\" _shape=\"Lake\" _size=\"8,6\" _cellSize=\"2\" /></_listComponent></GameObject></node>"
+            "<node id=\"8\" name=\"River\"><GameObject _schemaVersion=\"0\" _name=\"River\" _bActive=\"true\"><_listComponent>"
             "<WaterBodyComponent _materialPath=\"guid:1546675df109d0a941207e13ed3a21b6\" _shape=\"River\" _cellSize=\"1\" _riverWidth=\"4\"><_listRiverPoint><item>0,0,0</item><item>10,1,0</item><item>10,1,10</item></_listRiverPoint></WaterBodyComponent>"
-            "</_listComponent></GameObject></entity>"
-            "<entity id=\"9\" name=\"Other\"><GameObject _schemaVersion=\"0\" _name=\"Other\" _bActive=\"true\"><_listComponent><SceneComponent /></_listComponent></GameObject></entity>"
-            "</entities>";
+            "</_listComponent></GameObject></node>"
+            "<node id=\"9\" name=\"Other\"><GameObject _schemaVersion=\"0\" _name=\"Other\" _bActive=\"true\"><_listComponent><SceneComponent /></_listComponent></GameObject></node>"
+            "</gameObjects>";
 
-        static string makeScene() { return test::makeMinimalSceneXML( "WaterCook", kSceneObjects ); }
+        static string makeScene() { return test::makeMinimalSceneXML( "WaterCook", kGameObjectNodes ); }
 
         /** @brief 이름이 @p name 인 구간입니다. 없으면 nullptr 입니다. */
         static const MeshSection* findSection( const MeshAssetData& data, const hashed_string& name )
@@ -64,18 +64,18 @@ SW_TEST_CASE( WaterSurfaceCookTest, BakedSurfaceMatchesPreview )
     const AbsolutePath              scenePath = domain.makeDiskPath( "water.scene.xml" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, Util::makeScene() ).has_value() );
 
-    const SceneCookTransform* const pTransform = SceneCookTransformRegistry::find( CookCodeDigest::getName( WaterSurfaceBuilder::kCookTransform ) );
+    const SceneCookProcessor* const pTransform = SceneCookProcessorRegistry::find( CookCodeDigest::getName( WaterSurfaceBuilder::kCookTransform ) );
     SW_REQUIRE_NOT_NULL( pTransform );
     StringBuilder<constant::buffer::kMax256> cookedScene;
     cookedScene.appendFormat( "%#/water.scene.bin", test::ScopedScratchDomain::kDomain );
     const string outputID = pTransform->makeOutputID( cookedScene.view() );
 
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadFromDiskFile( scenePath ) );
+    SW_REQUIRE_TRUE( doc.loadFromFile( scenePath ) );
     Scene built{ "WaterCook" };
     SW_REQUIRE_TRUE( built.instantiate( doc ) );
     vector<SceneCookObject> listObject;
-    SceneCookTransform::collectSceneObjects( built, doc, listObject );
+    SceneCookProcessor::collectGameObjects( built, doc, listObject );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listObject.size() );
 
     SW_REQUIRE_TRUE( pTransform->_pWrite( listObject, domain.makeDiskPath( "water.scene.water.mesh" ) ) == CookOutputResult::Written );
@@ -83,7 +83,7 @@ SW_TEST_CASE( WaterSurfaceCookTest, BakedSurfaceMatchesPreview )
     SW_REQUIRE_TRUE( MeshAssetFormat::loadFromAsset( AssetID{ outputID }, baked ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, baked._listSection.size() );
 
-    SW_REQUIRE_TRUE( SceneCookTransform::applyToObjects( listObject, cookedScene.view() ) );
+    SW_REQUIRE_TRUE( SceneCookProcessor::applyToObjects( listObject, cookedScene.view() ) );
     GameObjectManager& objects = *built.getObjectManager();
     for ( const uint64 key : { uint64{ 7 }, uint64{ 8 } } )
     {

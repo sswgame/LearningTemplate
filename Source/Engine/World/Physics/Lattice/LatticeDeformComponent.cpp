@@ -101,7 +101,7 @@ namespace sw
         const float3   size  = _boxMax - _boxMin;
         const float3   push  = toBoxRatio( velocity, world, size );
         vector<float3> listIdentity;
-        LatticeDeform::buildIdentity( getCountX(), getCountY(), getCountZ(), listIdentity );
+        LatticeDeform::populateIdentity( getCountX(), getCountY(), getCountZ(), listIdentity );
         for ( size_t index = 0; index < listIdentity.size() && index < _listVelocity.size(); ++index )
         {
             const float3  position = float3::transform( _boxMin + float3::multiply( listIdentity[index], size ), world );
@@ -191,9 +191,9 @@ namespace sw
         _bAtRest = bRest ? SW_TRUE : SW_FALSE;
     }
 
-    void LatticeDeformComponent::buildControlPoints( vector<float3>& outListPoint ) const
+    void LatticeDeformComponent::rebuildControlPoints( vector<float3>& outListPoint ) const
     {
-        LatticeDeform::buildIdentity( getCountX(), getCountY(), getCountZ(), outListPoint );
+        LatticeDeform::populateIdentity( getCountX(), getCountY(), getCountZ(), outListPoint );
         float32 squash = 0.0f;
         if ( _bSquashPlaying != SW_FALSE )
         {
@@ -237,18 +237,18 @@ namespace sw
         return LatticeDeformComponentInternal::divideBySize( float3::transformVector( worldVector, world.inverseAffine() ), boxSize );
     }
 
-    void LatticeDeformComponent::buildProgram( const AABB& box, int32 countX, int32 countY, int32 countZ, const vector<float3>& listPoint, vector<float4>& outProgram )
+    void LatticeDeformComponent::rebuildProgram( const AABB& box, int32 countX, int32 countY, int32 countZ, const vector<float3>& listPoint, vector<float4>& outListProgram )
     {
-        outProgram.clear();
-        outProgram.push_back( float4{ 1.0f, 0.0f, 0.0f, 0.0f } ); // 머리: 기록 하나
-        const size_t recordStart = MeshDeformProgram::appendRecord( outProgram, SW_MODIFIER_LATTICE, 0u, box, float4x4{} );
-        const size_t paramStart  = outProgram.size();
+        outListProgram.clear();
+        outListProgram.push_back( float4{ 1.0f, 0.0f, 0.0f, 0.0f } ); // 머리: 기록 하나
+        const size_t recordStart = MeshDeformProgram::appendRecord( outListProgram, SW_MODIFIER_LATTICE, 0u, box, float4x4{} );
+        const size_t paramStart  = outListProgram.size();
         // 매개변수는 해상도 셋(에디터 모디파이어와 같은 배치), 그 뒤가 입력 블록이다
-        outProgram.push_back( float4{ static_cast<float32>( countX ), 0.0f, 0.0f, 0.0f } );
-        outProgram.push_back( float4{ static_cast<float32>( countY ), 0.0f, 0.0f, 0.0f } );
-        outProgram.push_back( float4{ static_cast<float32>( countZ ), 0.0f, 0.0f, 0.0f } );
-        LatticeDeform::packInputs( box, countX, countY, countZ, listPoint, outProgram );
-        outProgram[recordStart]._y = static_cast<float32>( outProgram.size() - paramStart );
+        outListProgram.push_back( float4{ static_cast<float32>( countX ), 0.0f, 0.0f, 0.0f } );
+        outListProgram.push_back( float4{ static_cast<float32>( countY ), 0.0f, 0.0f, 0.0f } );
+        outListProgram.push_back( float4{ static_cast<float32>( countZ ), 0.0f, 0.0f, 0.0f } );
+        LatticeDeform::packInputs( box, countX, countY, countZ, listPoint, outListProgram );
+        outListProgram[recordStart]._y = static_cast<float32>( outListProgram.size() - paramStart );
     }
 
     int32 LatticeDeformComponent::getCountX() const
@@ -319,7 +319,7 @@ namespace sw
         const ForceFieldSubsystem& forceField = pManager->getSubsystem<ForceFieldSubsystem>();
         const float4x4             world      = pMesh->getWorldMatrix();
         const float3               size       = _boxMax - _boxMin;
-        LatticeDeform::buildIdentity( getCountX(), getCountY(), getCountZ(), outListAcceleration );
+        LatticeDeform::populateIdentity( getCountX(), getCountY(), getCountZ(), outListAcceleration );
         for ( float3& value : outListAcceleration )
         {
             const float3 position = float3::transform( _boxMin + float3::multiply( value, size ), world );
@@ -335,9 +335,9 @@ namespace sw
         if ( isAttached( *pMesh ) == false && attachMesh( *pMesh ) == false )
             return;
         vector<float3> listPoint;
-        buildControlPoints( listPoint );
+        rebuildControlPoints( listPoint );
         vector<float4> listProgram;
-        buildProgram( AABB{ _boxMin, _boxMax }, getCountX(), getCountY(), getCountZ(), listPoint, listProgram );
+        rebuildProgram( AABB{ _boxMin, _boxMax }, getCountX(), getCountY(), getCountZ(), listPoint, listProgram );
         _deformMesh->setGPUDeformProgram( listProgram );
     }
 } // namespace sw

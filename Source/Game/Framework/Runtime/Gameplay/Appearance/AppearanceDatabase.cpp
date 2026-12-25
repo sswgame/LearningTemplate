@@ -180,8 +180,8 @@ namespace sw
         {
             for ( const AppearancePartDef& part : visual._listPart )
             {
-                if ( part._fitTables.empty() == false && uniqueSetTablesPath.insert( part._fitTables.key() ).second )
-                    listTablesPath.push_back( part._fitTables.key() );
+                if ( part._fitTables.empty() == false && uniqueSetTablesPath.insert( part._fitTables.getKey() ).second )
+                    listTablesPath.push_back( part._fitTables.getKey() );
             }
         }
         unordered_set<hashed_string> uniqueSetRegion;
@@ -339,7 +339,7 @@ namespace sw
             }
         }
         vector<hashed_string> listCycle;
-        if ( EquipmentCondition::findConditionCycle( itemCatalog, &_content._sets, listCycle ) )
+        if ( EquipmentCondition::tryGetConditionCycle( itemCatalog, &_content._sets, listCycle ) )
         {
             StringBuilder<constant::buffer::kMax512> chain;
             StringUtil::appendJoined( chain, listCycle, " -> ", []( const hashed_string& itemID )

@@ -44,11 +44,11 @@ namespace sw
         bool                      _bEnding{ false }; ///< 구간 끝이 울렸다 — 이번 프레임의 루트 모션까지 휜 뒤 닫는다(끝 프레임이 비율 1 을 받는다)
     };
 
-    /** @class MotionWarpingBinding @brief 애니메이터에 보이는 얼굴입니다(리플렉션 컴포넌트는 기반 하나). */
-    class SW_API MotionWarpingBinding final : public IRootMotionModifier
+    /** @class MotionWarpingRootMotionModifier @brief 애니메이터에 보이는 얼굴입니다(리플렉션 컴포넌트는 기반 하나). */
+    class SW_API MotionWarpingRootMotionModifier final : public IRootMotionModifier
     {
     public:
-        explicit MotionWarpingBinding( MotionWarpingComponent& owner );
+        explicit MotionWarpingRootMotionModifier( MotionWarpingComponent& owner );
         void modifyRootMotion( const SkeletalAnimatorComponent& animator, RootMotionFrame& inoutFrame ) override;
 
     private:
@@ -62,7 +62,7 @@ namespace sw
     REFLECT( Category = "Animation", DisplayName = "Motion Warping", Tooltip = "Warps root motion inside notify windows so the clip ends at a named target" )
     class SW_API MotionWarpingComponent : public Component
     {
-        friend class MotionWarpingBinding;
+        friend class MotionWarpingRootMotionModifier;
 
     public:
         REFLECT_BODY();
@@ -102,7 +102,7 @@ namespace sw
 
     private:
         PROPERTY( Transient )
-        MotionWarpingBinding _binding;
+        MotionWarpingRootMotionModifier _binding;
         PROPERTY( Transient )
         vector<MotionWarpTarget> _listTarget;
         PROPERTY( Transient )

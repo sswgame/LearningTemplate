@@ -23,12 +23,12 @@ namespace sw
     {
     }
 
-    bool SkirmishMatch::initialize( const RTSCatalog& catalog, const SkirmishMap& map, const TileMapXMLData& tileMap, uint8 humanMask, const SkirmishMatchRules& matchSettings,
+    bool SkirmishMatch::initialize( const RTSCatalog& catalog, const SkirmishMap& map, const TileMapData& tileMap, uint8 humanMask, const SkirmishMatchRules& matchSettings,
                                     int32 startMinerals, const BehaviorTreeAsset* pCommanderTree )
     {
         if ( RTSSimulation::tryEmplace( _world, catalog, tileMap._width, tileMap._height ) == false )
             return false;
-        if ( _world->acquireEventPoller().claim( _eventLease ) == false )
+        if ( _world->makeEventPoller().claim( _eventToken ) == false )
             return false; // 이 매치의 표뿐이라 일어날 수 없다 — 둘째 소비자가 생기면 게이트가 어서션을 남긴다
         _settings = matchSettings;
         if ( validateMap( catalog, map, tileMap ) == false )
@@ -52,7 +52,7 @@ namespace sw
             for ( int32 x = 0; x < tileMap._width; ++x )
             {
                 int32 cliff = 0;
-                if ( tileMap.getCellData( cliffLayer, x, y, cliff ) && cliff != 0 )
+                if ( tileMap.tryGetCellData( cliffLayer, x, y, cliff ) && cliff != 0 )
                     getWorld().setTerrainBlocked( x, y, true );
             }
         }
@@ -62,7 +62,7 @@ namespace sw
             for ( int32 x = 0; x < tileMap._width; ++x )
             {
                 int32 water = 0;
-                if ( tileMap.getCellData( static_cast<int32>( *waterLayer ), x, y, water ) && water != 0 )
+                if ( tileMap.tryGetCellData( static_cast<int32>( *waterLayer ), x, y, water ) && water != 0 )
                     getWorld().setWater( x, y );
             }
         }
@@ -100,7 +100,7 @@ namespace sw
         return true;
     }
 
-    bool SkirmishMatch::validateMap( const RTSCatalog& catalog, const SkirmishMap& map, const TileMapXMLData& tileMap ) const
+    bool SkirmishMatch::validateMap( const RTSCatalog& catalog, const SkirmishMap& map, const TileMapData& tileMap ) const
     {
         bool bValid = true;
         if ( tileMap.findDataLayer( SkirmishMap::kCliffLayer ).has_value() == false )
@@ -329,7 +329,7 @@ namespace sw
         }
         // `RTSSimulation::pollEvents` 는 뒤에 붙인다(바꿔 넣지 않는다) — 비우지 않으면 지난 알림을 AI 에 다시 넘긴다.
         _listFrameEvent.clear();
-        getWorld().acquireEventPoller().moveAllTo( _eventLease, _listFrameEvent );
+        getWorld().makeEventPoller().takeAll( _eventToken, _listFrameEvent );
         for ( const RTSEvent& event : _listFrameEvent )
         {
             for ( Player& player : _listPlayer )

@@ -66,7 +66,7 @@ namespace sw::editor
                 {
                     // 거리 · 단위 방향은 벡터 형식이 언어마다 달라 따로 재고, 밀어내는 식만 공유한다
                     const float3 offset = current - center;
-                    target              = MeshModifierMath::pushOutOfSphere( position, centerAxis, toFreePoint( offset.normalizeOr( float3::UnitY, MathUtil::kEpsilon ) ),
+                    target              = MeshModifierMath::pushOutOfSphere( position, centerAxis, toFreePoint( offset.normalizedOr( float3::UnitY, MathUtil::kEpsilon ) ),
                                                                              offset.getLength(), MathUtil::abs( size._x ) + margin );
                 }
                 else if ( kind == 1 )
@@ -76,7 +76,7 @@ namespace sw::editor
                 }
                 else
                 {
-                    const float3 normal = size.normalizeOr( float3::UnitY, MathUtil::kEpsilon );
+                    const float3 normal = size.normalizedOr( float3::UnitY, MathUtil::kEpsilon );
                     target              = MeshModifierMath::pushOutOfPlane( position, toFreePoint( normal ), ( current - center ).dot( normal ), margin );
                 }
                 position = MeshModifierMath::blendCollision( position, target, keep );
@@ -92,5 +92,5 @@ namespace sw::editor
         uint32 _softnessParam;
     };
 
-    SW_MESH_MODIFIER( CollisionDeformModifier, "collisiondeform", "Collision Deform", "Data", SW_MODIFIER_COLLISIONDEFORM );
+    SW_GAME_MESH_MODIFIER( CollisionDeformModifier, "collisiondeform", "Collision Deform", "Data", SW_MODIFIER_COLLISIONDEFORM );
 } // namespace sw::editor

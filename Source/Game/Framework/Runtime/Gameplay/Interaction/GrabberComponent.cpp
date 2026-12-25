@@ -155,7 +155,7 @@ namespace sw
         if ( isHolding() )
         {
             const SceneComponent* pSelf   = findOwnerScene();
-            const float3          forward = pSelf != nullptr ? float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pSelf->getWorldMatrix() ).normalize() : float3{};
+            const float3          forward = pSelf != nullptr ? float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pSelf->getWorldMatrix() ).normalized() : float3{};
             return throwHeld( forward * _throwSpeed );
         }
         GameObject* pTarget = findNearestGrabbable();

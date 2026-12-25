@@ -84,7 +84,7 @@ namespace sw
         return abilitySystem.getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( kDashingTag ) );
     }
 
-    void ArenaUnitComponent::assignGameMode( GameObjectHandle gameMode, const float3& facing )
+    void ArenaUnitComponent::linkGameMode( GameObjectHandle gameMode, const float3& facing )
     {
         linkGameMode( gameMode );
         _facing = facing;
@@ -116,7 +116,7 @@ namespace sw
 
         // (1) 바라보는 쪽 — 어빌리티(투사체 방향)가 이번 틱의 쪽을 보게 버튼보다 먼저.
         const ControlIntent& intent = pPawn->getIntent();
-        const float3         move   = intent.computeWorldMove().getHorizontal().normalizeOr( float3{}, MathUtil::kLooseEpsilon );
+        const float3         move   = intent.computeWorldMove().getHorizontal().normalizedOr( float3{}, MathUtil::kLooseEpsilon );
         if ( _facingMode == PawnFacingMode::ControlYaw )
             _facing = float3{ MathUtil::sin( intent._controlYaw ), 0.0f, MathUtil::cos( intent._controlYaw ) };
         else if ( move.getLengthSquared() > 0.0f )
@@ -305,12 +305,12 @@ namespace sw
 
     void ArenaUnitComponent::separateFromEnemies( const ArenaGameModeComponent& gameMode, float3& inoutPosition ) const
     {
-        const GameObjectHandle       self     = getOwner().getHandle();
-        const vector<ArenaUnitView>& listView = gameMode.getUnitViews();
-        const ArenaUnitView*         pView    = listView.data();
+        const GameObjectHandle           self     = getOwner().getHandle();
+        const vector<ArenaUnitSnapshot>& listView = gameMode.getUnitViews();
+        const ArenaUnitSnapshot*         pView    = listView.data();
         for ( size_t viewIndex = 0; viewIndex < listView.size(); ++viewIndex )
         {
-            const ArenaUnitView& other = pView[viewIndex];
+            const ArenaUnitSnapshot& other = pView[viewIndex];
             if ( other._object == self || isArenaEnemyKind( other._kind ) == false )
                 continue;
             const float3  apart    = inoutPosition - other._position._value;

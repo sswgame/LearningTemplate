@@ -7,8 +7,8 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Data/Asset/AssetLoadScope.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/ScopedAssetLoad.h"
 #include "Engine/Data/Content/CookJob.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 
@@ -98,12 +98,12 @@ namespace sw
         return engine::isEveryEngineSubsystemBound() && CookJob::needsCallingThreadRead() == false;
     }
 
-    void AssetLoadOperation::startLoad( const shared_ptr<AssetLoadOperation>& pOperation, ExecutionPlacement placement )
+    void AssetLoadOperation::startLoad( const shared_ptr<AssetLoadOperation>& pOperation, TaskExecutionThread placement )
     {
         SW_ASSERT( pOperation != nullptr );
         if ( pOperation->_phase.load( std::memory_order_acquire ) != kPhaseQueued )
             return; // 캐시 적중 · 틀린 요청으로 이미 끝난 로드 작업이다
-        if ( placement == ExecutionPlacement::CallingThread || canLoadOnWorker() == false )
+        if ( placement == TaskExecutionThread::CallingThread || canLoadOnWorker() == false )
         {
             // 동기 로드 공용 진입점이다(프리팹 · 머티리얼 · 텍스처 · 메시 · 셰이더의 `CallingThread` 요청이 모두 여기를 지난다).
             // 서비스가 묶이기 전(도구 · 테스트)에는 기록을 받는 쪽이 없어 계측 없이 읽는다.
@@ -113,7 +113,7 @@ namespace sw
                 const Stopwatch watch;
                 pOperation->runLoadIfUnclaimed();
                 IAssetLoadListener* const pLoadListener = engine::findSubsystem<IAssetLoadListener>();
-                if ( pLoadListener != nullptr && placement == ExecutionPlacement::CallingThread )
+                if ( pLoadListener != nullptr && placement == TaskExecutionThread::CallingThread )
                     pLoadListener->recordSyncLoad( pOperation->getKindName(), pOperation->getPath(), static_cast<uint64>( watch.getElapsed().toNanoseconds() ) );
                 return;
             }

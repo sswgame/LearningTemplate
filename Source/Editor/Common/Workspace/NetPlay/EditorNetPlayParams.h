@@ -42,7 +42,7 @@ namespace sw::editor
         static constexpr int32 kMaxWindowSide = 7680;
         /** @brief 서버(전용 서버 · 리슨 호스트)의 프로세스 번호입니다. 클라이언트는 1 부터다. 세션과 Multiplayer 창 View 가 함께 보도록 이 값 헤더에 둔다. */
         static constexpr int32 kServerProcessIndex = 0;
-        /** @brief Sync 탭이 견주는 상태 해시 이력 칸 수(A · B)입니다. `EditorStateHashCompare` 와 Sync 탭 View 가 함께 본다. */
+        /** @brief Sync 탭이 견주는 상태 해시 이력 칸 수(A · B)입니다. `EditorStateHashComparer` 와 Sync 탭 View 가 함께 본다. */
         static constexpr int32 kSyncSourceCount = 2;
 
         PROPERTY( Required )

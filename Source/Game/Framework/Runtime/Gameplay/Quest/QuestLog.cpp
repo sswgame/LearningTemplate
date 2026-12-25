@@ -414,7 +414,7 @@ namespace sw
 
     void QuestLog::pollEvents( vector<QuestEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void QuestLog::serializeState( StateIO& io )

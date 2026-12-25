@@ -50,7 +50,7 @@ namespace sw
 
     struct KartStepTag;
     /** @brief 카트 경기의 고정 걸음 수입니다. 경기 시각 · 랩 · 첫 결승과 차마다의 이어진 시간(역주행 · 아이템 든 시간)을 센다. */
-    using KartStep = StepCount<KartStepTag>;
+    using KartStepCount = StepCount<KartStepTag>;
 
     /** @brief 한 걸음의 양자화한 입력입니다. */
     struct KartGhostFrame
@@ -247,13 +247,13 @@ namespace sw
         float3                   _previousPosition{};
         float32                  _distance{ 0.0f }; ///< 중심선 거리
         float32                  _progress{ 0.0f }; ///< 순위 진행값
-        KartStep                 _lapStartStep{};
+        KartStepCount            _lapStartStep{};
         optional<float32>        _bestLapTime{}; ///< 마친 바퀴가 없으면 비어 있다
         optional<float32>        _finishTime{};  ///< 결승 전이거나 들어오지 못했으면(남은 차를 순위대로 끝냄) 비어 있다
         Countdown                _spinTime{};    ///< 남아 있으면 맞아서 도는 중이다(조작 불가)
         Countdown                _shieldTime{};
-        optional<KartStep>       _wrongWaySince{};      ///< 이어서 거꾸로 달리기 시작한 걸음. 앞으로 달리거나 멈추면 비운다
-        optional<KartStep>       _itemTakenStep{};      ///< 지금 든 아이템을 받은 걸음(빈 손이면 비어 있다)
+        optional<KartStepCount>  _wrongWaySince{};      ///< 이어서 거꾸로 달리기 시작한 걸음. 앞으로 달리거나 멈추면 비운다
+        optional<KartStepCount>  _itemTakenStep{};      ///< 지금 든 아이템을 받은 걸음(빈 손이면 비어 있다)
         float32                  _speedScale{ 1.0f };   ///< 러버밴딩 배율
         float32                  _draftTime{ 0.0f };    ///< 앞차 뒤에 이어서 붙어 있는 시간
         float32                  _throttleTime{ 0.0f }; ///< 카운트다운 중 가속을 이어서 누른 시간
@@ -401,8 +401,8 @@ namespace sw
         float32    getRaceTime() const { return toSeconds( _raceStep ); }
         float32    getCountdown() const { return _countdown.getRemaining(); }
         /** @brief 걸음 수 @p steps 를 초로 바꿉니다(경기의 고정 걸음). 랩 기록(`KartRacer::_listLapStepCount`)을 화면에 낼 때 쓴다. */
-        float32 toSeconds( KartStep steps ) const { return steps.getElapsed( StepSeconds{ _settings._step } ).count(); }
-        float32 toSeconds( uint64 stepCount ) const { return toSeconds( KartStep{ stepCount } ); }
+        float32 toSeconds( KartStepCount steps ) const { return steps.getElapsed( StepSeconds{ _settings._step } ).count(); }
+        float32 toSeconds( uint64 stepCount ) const { return toSeconds( KartStepCount{ stepCount } ); }
         int32   getRacerCount() const { return static_cast<int32>( _listRacer.size() ); }
         /** @brief 풍선 배틀이면 true 입니다(`KartRaceRules::_balloonCount`). */
         bool isBattle() const { return _settings._balloonCount > 0; }
@@ -432,7 +432,7 @@ namespace sw
         const KartItemFragment* findKartItem( const hashed_string& itemID ) const;
         /** @brief 날거나 놓이는 아이템 @p item 의 탄 정의입니다. 그 탄이 없거나 탄을 쓰지 않는 종류면 nullptr 입니다. `findKartItem` 이 준 조각에만 부른다(아이템 있는 경기). */
         const ProjectileDef*  findItemProjectile( const KartItemFragment& item ) const;
-        KinematicVehicleInput resolveInput( int32 racer, bool& outUseItem );
+        KinematicVehicleInput resolveInput( int32 racer, bool& outbUseItem );
         /** @brief 차가 이번 걸음에 낸 일 가운데 경기가 알릴 것을 경기 알림으로 옮깁니다. */
         void pushVehicleEvents( int32 racer );
         void updateProgress( int32 racer );
@@ -454,7 +454,7 @@ namespace sw
         /** @brief 1등 공격이 터집니다. 범위는 탄의 폭발 반지름(`ProjectileState::_blastRadius`)이고 맞은 차의 반응은 @p item 입니다. */
         void explode( const ProjectileState& projectile, const KartItemFragment& item );
         /** @brief 빨간 등껍질이 쫓을 차입니다. 원뿔 안에 없으면 비어 있습니다(곧게 나간다). */
-        optional<int32> pickRedShellTarget( int32 owner ) const;
+        optional<int32> pickHomingShellTarget( int32 owner ) const;
         /** @brief 아직 들어오지 않은 차 중 가장 앞선 차의 번호를 반환합니다. 없으면 비어 있습니다. */
         optional<int32> findLeaderInRace() const;
         void            updatePlaces();
@@ -484,7 +484,7 @@ namespace sw
         optional<ItemSources> _items; ///< 아이템을 켠 경기만 있다(`initialize` 가 세 카탈로그가 함께 올 때만 만든다)
         KartGhost*            _pGhost;
         PROPERTY( RuntimeState )
-        KartStep _raceStep{}; ///< 출발 뒤 경기 중에 돈 걸음 수
+        KartStepCount _raceStep{}; ///< 출발 뒤 경기 중에 돈 걸음 수
         PROPERTY( RuntimeState, Min = 0 )
         int32 _finishedCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
@@ -496,7 +496,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         optional<float32> _bestLapTime{}; ///< 아무도 바퀴를 마치지 않았으면 비어 있다
         PROPERTY( RuntimeState )
-        optional<KartStep> _firstFinishStep{}; ///< 1 등이 들어온 걸음. 아직 아무도 들어오지 않았으면 비어 있다
+        optional<KartStepCount> _firstFinishStep{}; ///< 1 등이 들어온 걸음. 아직 아무도 들어오지 않았으면 비어 있다
         PROPERTY( RuntimeState )
         vector<Countdown> _listItemBoxTimer{}; ///< 끝나 있으면 상자가 놓여 있는 것이다. 수는 트랙의 상자 수다
         PROPERTY( RuntimeState, Min = 0 )

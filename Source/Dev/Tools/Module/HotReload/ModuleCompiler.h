@@ -97,9 +97,9 @@ namespace sw
         /** @brief 지금 컴파일 중인지 반환합니다. */
         bool isCompiling() const override { return _bIsCompiling.load( std::memory_order_relaxed ); }
         /** @brief 현재 진행 중인 빌드의 경과 시간(초)을 반환합니다. */
-        float32 getElapsedTimeSec() const override;
+        float32 getElapsedSeconds() const override;
         /** @brief 마지막 빌드에 걸린 시간(초)을 반환합니다. */
-        float32 getLastDurationSec() const override { return _lastDurationSec.load( std::memory_order_relaxed ); }
+        float32 getLastElapsedSeconds() const override { return _lastDurationSec.load( std::memory_order_relaxed ); }
         /** @brief 마지막 빌드 프로세스의 종료 코드를 반환합니다(0 = 성공). */
         int32 getLastExitCode() const override { return _lastExitCode.load( std::memory_order_relaxed ); }
 

@@ -122,7 +122,7 @@ namespace sw
                 for ( uint32 pressIndex = 0; pressIndex < params._count; ++pressIndex )
                 {
                     if ( runner.getInputScript().addTap( step._frameIndex + pressIndex * intervalFrames, pBinding->_arrSlot[0], holdFrames ) == false )
-                        return unexpected( Error{ ErrorKind::Unsupported, "the slot cannot be pressed", InputSlot::toText( pBinding->_arrSlot[0] ) } );
+                        return unexpected( Error{ ErrorKind::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_arrSlot[0] ) } );
                 }
                 return {};
             }
@@ -139,11 +139,11 @@ namespace sw
                 connectGamepad( runner.getInputScript(), step._frameIndex, pBinding->_arrSlot[0] );
                 if ( runner.getInputScript().addSlot( step._frameIndex, pBinding->_arrSlot[0], bPressed ) )
                     return {};
-                return unexpected( Error{ ErrorKind::Unsupported, "the slot cannot be pressed", InputSlot::toText( pBinding->_arrSlot[0] ) } );
+                return unexpected( Error{ ErrorKind::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_arrSlot[0] ) } );
             }
 
             /** @brief 슬롯이 패드 단추면 그 패드를 먼저 연결합니다(`VirtualInputScript::addGamepadConnection`). */
-            static void connectGamepad( VirtualInputScript& script, uint32 frameIndex, const InputSlot& slot )
+            static void connectGamepad( VirtualInputScript& script, uint32 frameIndex, const InputKey& slot )
             {
                 if ( slot._deviceKind == InputDeviceKind::Gamepad )
                     script.addGamepadConnection( frameIndex, slot._deviceIndex );

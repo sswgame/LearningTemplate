@@ -25,7 +25,7 @@ namespace sw
 
     /** @brief 상자를 무엇으로 여는지입니다. */
     ENUM()
-    enum class ItemBoxOpenBy : uint8
+    enum class ItemBoxOpenKind : uint8
     {
         Touch = 0, ///< 닿으면 연다(카트의 아이템 상자)
         Use,       ///< 같은 오브젝트의 상호작용(`InteractableComponent`)을 끝낸 쪽에 연다(보물 상자, 낚시터)
@@ -96,7 +96,7 @@ namespace sw
     private:
         Subscription _usedSubscription; ///< 상호작용 완료 구독(`handleUsed`)
         PROPERTY( Category = "Item Box", DisplayName = "Open By", Tooltip = "Touch: overlapping opens it; Use: completing this object's interaction opens it" )
-        ItemBoxOpenBy _openBy{ ItemBoxOpenBy::Touch };
+        ItemBoxOpenKind _openBy{ ItemBoxOpenKind::Touch };
         PROPERTY( Category = "Item Box", DisplayName = "Max Open Count", Min = 0, Tooltip = "How many times it opens in all (0: no limit)" )
         int32 _maxOpenCount{ 0 };
         PROPERTY( Category = "Item Box", DisplayName = "Hide When Opened", Tooltip = "Hide the body until it respawns (off: the body stays, as an opened chest)" )

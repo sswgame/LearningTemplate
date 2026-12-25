@@ -4,8 +4,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="GameCamera">
+	<gameObjects>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -30,8 +30,8 @@
 					                       _minFarPlane="300" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
@@ -50,10 +50,10 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 디렉터(규칙) → 클라이언트 뷰(입력 · 모습 · HUD 값) → HUD 문서. 뷰는 같은 오브젝트에 앞서 붙은 디렉터를 찾는다.
 		     중심선은 트랙(circuit.karttracks.xml 의 grand_tour)의 점이고 길 모습은 뷰가 세운다. -->
-		<entity id="3" name="Director">
+		<node id="3" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
 					<KartGameModeComponent _localID="489024443286610025" _componentName="KartGameModeComponent" _bActive="true"
@@ -112,28 +112,28 @@
 					                        _documentPath="guid:a69e2414bc417532acfd9a97b27406be" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 지대 — 초원 바닥 위에 모래 · 바위 판. 카트는 트랙(IVehicleGround)으로 달려 바닥 충돌을 쓰지 않는다. -->
-		<entity id="4" name="Meadow">
+		<node id="4" name="Meadow">
 			<GameObject _schemaVersion="0" _name="Meadow" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.3,0" _localRotation="0,0,0" _localScale="560,0.2,520" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:22316f8b0773f7b5ce4f19a9ae0db021" _boundsRadius="400" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="Dunes">
+		</node>
+		<node id="5" name="Dunes">
 			<GameObject _schemaVersion="0" _name="Dunes" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="-150,-0.19,90" _localRotation="0,0,0" _localScale="150,0.02,190" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:0ecdade12dbda7e7886bd4499a39c6ed" _boundsRadius="125" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="Rocks">
+		</node>
+		<node id="6" name="Rocks">
 			<GameObject _schemaVersion="0" _name="Rocks" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="-70,-0.19,-160" _localRotation="0,0,0" _localScale="260,0.02,100" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:b40d20fc956f018cc08d16769c506176" _boundsRadius="140" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

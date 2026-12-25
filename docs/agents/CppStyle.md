@@ -51,7 +51,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 - 정적 등록 표는 `RegistrationList` · `RegistrationSlot<T>` 와 `SW_DEFINE_*` / `SW_STATIC_REGISTRATION` 으로 두고 모듈 언로드 때 지운다. 캐시한 읽기는 `getGeneration()` 을 견준다.
 - 이름 키 레지스트리는 빈 이름 · 중복 이름을 제 `if` 로 검사하지 않고 `RegistrationList`(순서를 받는 생성자는 이름 필수, 값을 보관하면 `addOwnedLogged` · 덮기는 `addOverride`) · `NamedEntryRegistry<T>` 에 맡기며 호출자가 `add` 결과를 보고한다. XML 의 같은 종류 id 중복은 오류.
-- 구독은 `RegistrationList::addSubscribed` · `SubscriptionList<T*>` · `MulticastDelegate`. id 를 다시 주소로 바꾸지 않는다. 델리게이트는 `SW_DELEGATE_FUNCTION` · `SW_DELEGATE_METHOD` · `SW_DELEGATE_LAMBDA` 로 붙이고(`cpp-style` 강제) 꺾쇠 안에 쉼표가 있으면 `SW_DECLARE_DELEGATE` 별칭을 쓴다.
+- 구독은 `RegistrationList::subscribe` · `SubscriptionList<T*>` · `MulticastDelegate`. id 를 다시 주소로 바꾸지 않는다. 델리게이트는 `SW_DELEGATE_FUNCTION` · `SW_DELEGATE_METHOD` · `SW_DELEGATE_LAMBDA` 로 붙이고(`cpp-style` 강제) 꺾쇠 안에 쉼표가 있으면 `SW_DECLARE_DELEGATE` 별칭을 쓴다.
 - 이어 갈 수 없으면 `reportFatalError( "...%#", value )`(로그 층 아래는 `SW_LOW_LEVEL_FATAL`). `std::abort()` 금지.
 - 그래픽스 장치 결과는 버리지 않는다: `isVkSuccess` / `isHrSuccess`, `requireVk` / `requireHr`, 주석을 붙인 `FAILED()`(SDK 형식은 `[[nodiscard]]` 를 못 붙이므로 검토가 지킨다).
 
@@ -74,7 +74,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 상수는 `kPascalCase` 에 형식이 말하지 않는 단위를 붙인다. 바이트 형식(세이브 · 상태 · 쿠킹 에셋 · 캐시 · 저장소 레코드)은 주인 형식에 `static constexpr FormatDesc kFormat{ "TAGS" };`(상태 절은 `kStateFormat`)와 `kExtension` 을 하나씩. 올릴 수 있는 형식은 단계 배열을 넘기고(버전은 단계 수), 그 밖은 숫자를 올린다. `FormatDesc` 가 머리 쓰기 · 검사 · 거절을 맡는다. 손으로 짠 매직 · 버전 비교 금지.
 - 판의 첫 값은 0 이다. 배포 전에는 옛 판을 읽는 이전 경로(판 분기 · 올리기 단계 · `SW_TYPE_VERSION_PATCH` · `SW_ASSET_FORMAT_UPGRADE`)를 두지 않고 옛 파일은 오류로 멈춘다. 판은 정하는 방식으로 가른다.
   - 게임이 남기는 형식(세이브 · 상태 절 `kStateFormat` · 리플레이 · 서버 저장소 레코드)과 단계 수가 판인 형식(`FormatDesc` 단계 배열, `REFLECT( Version )`)은 배포 전 0 이다. 바이트가 바뀌어도 올리지 않는다(보관하는 옛 파일이 없다). 0 이 아닌 값은 판 올림 · 이전 경로를 테스트하는 테스트 안 상수만(사용자 결정 2026-12-03 · 2026-12-24).
-  - 다시 만들 수 있는 파생 데이터의 판은 바이트나 읽는 뜻이 바뀌면 올리고 저장소 데이터를 같은 커밋에서 다시 쓴다: 쿠킹본 · 캐시 · 도구 상태의 `FormatDesc{ "XXXX", n }`, 값 인코딩 `kCurrentBinaryWireVersion`, 저작 XML `AssetTypeDef::_formatVersion`, `kBakeVersion` · `kImporterVersion` · `SW_GBUFFER_LAYOUT_VERSION` · 스탬프 머리 글 숫자. 옛 바이트를 거절하고 쿠킹 지문(`CookReflectionDigest` 가 와이어 · XML · 쿠킹본 판을 접는다)을 바꾸는 무효화 키다. 언리얼도 DDC 키 판은 개발 중에 올린다.
+  - 다시 만들 수 있는 파생 데이터의 판은 바이트나 읽는 뜻이 바뀌면 올리고 저장소 데이터를 같은 커밋에서 다시 쓴다: 쿠킹본 · 캐시 · 도구 상태의 `FormatDesc{ "XXXX", n }`, 값 인코딩 `kCurrentBinaryWireVersion`, 저작 XML `AssetTypeDesc::_formatVersion`, `kBakeVersion` · `kImporterVersion` · `SW_GBUFFER_LAYOUT_VERSION` · 스탬프 머리 글 숫자. 옛 바이트를 거절하고 쿠킹 지문(`CookReflectionDigest` 가 와이어 · XML · 쿠킹본 판을 접는다)을 바꾸는 무효화 키다. 언리얼도 DDC 키 판은 개발 중에 올린다.
 - 뻔한 `0` · `1` · `-1` · `2`, 테스트 기대값, 표의 행, 로그 · 단언 글, 리플렉션 메타데이터, 모든 비트 마스크는 리터럴로 둔다.
 - **래칫**(`Scripts/lint/rules/magic_literals/MagicLiteralsBaseline.json`): 늘면 이름을 붙이거나 데이터로 옮긴다. 줄면 `py -3 -m Scripts lint magic-literals --ratchet`. 올리려면 `--accept <file…>` 만. 오탐은 `--self-check` 사례를 더한다.
 - 프로세스 종료 코드는 `Config/Build/ProcessExitCodes.json` 한 곳 + 생성기.
@@ -189,7 +189,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 바이너리 | `ByteReader` · `Archive` · `BitReader`(값을 돌려주고, 함수 밖 대상은 실패 검사 뒤에만 옮긴다) | 출력 인자 · 손 커서 · `.resize( countFromFile )` |
 | 콜백 · 이벤트 · 일 · 스레드 | `Delegate` · `MulticastDelegate` · `EventDispatcherSubsystem` · `TaskSubsystem` · `sw::thread` | `std::function` · `std::async` |
 | 컨테이너 · 핸들 · 메모리 | `Core/Container/` · `SlotHandleTable` · `GameObjectHandle` · `IdentityToken::make` · `MemoryBlock` · `LinearAllocator` · `PoolAllocator`. 여러 스레드가 동시에 만지는 고정 버퍼는 C 배열(`Core/Container/array.h`) | `std::` 컨테이너 · `malloc` · `calloc` · `realloc` · `_aligned_malloc` · `aligned_alloc` · `posix_memalign` · 맨 `new` |
-| 진단 · 설정 · 입력 · GPU | 프레임별 `SW_PROFILE_*`, 누적 `DevCounter`(런타임 클래스에 카운터 필드 + getter 금지) · `ConfigSubsystem::getConfig<T>` · `SW_GLOBAL_VARIABLE` · `LocalizationSubsystem` · `InputSubsystem` 액션 · `SW_GPU_PRINT` · `SW_GPU_ASSERT` · `GPUPassScope` · `dispatchThreads` · `RHIMeshVertexStreams` · `VertexInput` | |
+| 진단 · 설정 · 입력 · GPU | 프레임별 `SW_PROFILE_*`, 누적 `DevCounter`(런타임 클래스에 카운터 필드 + getter 금지) · `ConfigSubsystem::getConfig<T>` · `SW_GLOBAL_VARIABLE` · `LocalizationSubsystem` · `InputSubsystem` 액션 · `SW_GPU_PRINT` · `SW_GPU_ASSERT` · `ScopedGPUPass` · `dispatchThreads` · `RHIMeshVertexStreams` · `VertexInput` | |
 
 린트 예외는 `rule_tables.py` 의 `ExceptionTable` · `Baseline`, 스크립트의 App 인자는 `app_arguments.py` 에 둔다.
 
@@ -221,7 +221,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 한 단계의 독립 항목 N 개 | `engine::parallelFor( count, ParallelSchedule::byCost(), body )`(항목 비용을 알면 `serialBelow( n )`). 본문은 `out[index]` 에만 쓰고 공유 쓰기는 끝난 뒤 목록 순서로 |
 | 항목마다 출력 슬롯 하나 이상 | `engine::parallelFor( span<T>( list ), schedule, body )` · `engine::parallelFor( count, schedule, body, span<T0>, … )`. 출력 컨테이너를 캡처하지 않는다 |
 | 합 · 최소 · 최대 · 개수 | `TaskSubsystem::parallelReduce`(작업자 수가 달라도 같은 비트, atomic 아님) |
-| 프레임을 넘는 일 | `emplaceTask` + `addToStage( ownerStage )`, 주인이 `waitStage`. `waitAll` 금지 |
+| 프레임을 넘는 일 | `emplaceTask` + `addToTaskGroup( ownerStage )`, 주인이 `waitStage`. `waitAll` 금지 |
 | 정해진 시점까지만 끝나면 되는 일(그사이 다른 일이 있다) | 스테이지 태스크로 일찍 내고 결과를 쓰는 곳 바로 앞에서 `waitStage`. `parallelFor` 는 부른 자리에서 기다리므로 겹치지 않는다(사용자 결정 2026-12-23). 스테이지 핸들은 결과를 가진 형식이 쥐고 읽는 접근자가 합류한다(호출처가 순서를 기억하지 않는다). 지금 게임의 개수로 "작다" 하지 않고 N 에 비례하면 대상이다 |
 | B 가 A 를 필요로 함 | `whenAll` / `then`. `isCompleted` 를 폴링하지 않고, 결과가 필요한 자리는 단계를 기다린다(`take` + sleep 금지) |
 | N ms 마다 | 프레임 루프가 간격이 지났고 앞 일이 끝났을 때 일 하나를 낸다 |

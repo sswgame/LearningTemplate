@@ -38,27 +38,27 @@ namespace sw
          *          main 의 맨 처음에 두어 hashed_string 을 든 객체가 모두 사라진 뒤에 이름 풀이 내려가게 한다(로거는 비동기라 내리지 않으면 마지막 줄을 잃는다).
          *          게임 모듈 · 서버 설정 · 서버 서비스는 세우지 않는다. 봇은 서버 조립(`LoadBotLocalServer`)을 스스로 연다.
          */
-        class ToolHostScope
+        class LoadBotApp
         {
         public:
-            ToolHostScope()
+            LoadBotApp()
                 : _launch{}
             {
             }
 
-            ~ToolHostScope()
+            ~LoadBotApp()
             {
                 _launch.stopHostSubsystems();
                 _launch.shutdownEngine();
             }
 
-            ToolHostScope( const ToolHostScope& )            = delete;
-            ToolHostScope& operator=( const ToolHostScope& ) = delete;
+            LoadBotApp( const LoadBotApp& )            = delete;
+            LoadBotApp& operator=( const LoadBotApp& ) = delete;
 
             /** @brief 프로세스 본문입니다. 인자를 엔진 인자(대시 하나)와 봇 인자(대시 둘)로 갈라 엔진을 세우고 봇을 돌린 종료 코드를 돌려줍니다(진입 함수가 부른다). */
             [[nodiscard]] static int32 runProcess( int32 argc, utf8* argv[] )
             {
-                ToolHostScope hostScope;
+                LoadBotApp hostScope;
                 // 둘 다 맨 앞에 프로그램 이름을 둔다.
                 vector<utf8*> listEngineArgument{ argv[0] };
                 vector<utf8*> listBotArgument{ argv[0] };
@@ -82,7 +82,7 @@ namespace sw
             [[nodiscard]] bool initialize( vector<utf8*>& listEngineArgument )
             {
                 // 봇은 배포에 없는 개발 도구라 개발 계층을 늘 준다 — 헤드리스 작업(단위 테스트)의 등록자가 DevTools.dll 에 있다.
-                if ( _launch.initializeHostScope( SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &ToolHostScope::loadModules, this ), "OnlineLoadBot", createDevToolsModule() ) == false )
+                if ( _launch.initializeHostScope( SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &LoadBotApp::loadModules, this ), "OnlineLoadBot", createDevToolsModule() ) == false )
                 {
                     SW_LOW_LEVEL_ERROR( "OnlineLoadBot: the host scope did not start" );
                     return false;
@@ -146,13 +146,13 @@ namespace sw
 // Windows 는 이 코드가 `Bin/Modules/OnlineLoadBotMain.dll` 에 들고, 실행 파일(부트스트랩, cmake/Templates/WindowsHostBootstrap.cpp.in)이 이 함수를 찾아 부른다(`sw_add_host_executable`).
 extern "C" SW_DLL_EXPORT int32 swHostMain( int32 argc, utf8* argv[] )
 {
-    return sw::ToolHostScope::runProcess( argc, argv );
+    return sw::LoadBotApp::runProcess( argc, argv );
 }
 static_assert( std::is_same_v<decltype( swHostMain ), sw::HostEntry::Function>, "부트스트랩이 부르는 형식과 같아야 한다" );
 #elif defined( SW_PLATFORM_POSIX )
 int32 main( int32 argc, utf8* argv[] )
 {
-    return sw::ToolHostScope::runProcess( argc, argv );
+    return sw::LoadBotApp::runProcess( argc, argv );
 }
 #else
     #error "Unsupported platform"

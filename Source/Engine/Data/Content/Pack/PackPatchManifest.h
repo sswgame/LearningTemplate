@@ -24,7 +24,7 @@ namespace sw
 
     /** @brief 팩 목록 서명을 확인한 결과입니다. 부르는 쪽이 목록 종류에 맞는 로그를 남긴다. */
     ENUM()
-    enum class PackSignatureCheck : uint8
+    enum class PackSignatureResult : uint8
     {
         Verified = 0, ///< 신뢰 키로 확인했다
         WrongKey,     ///< 공개 키가 ES256(P-256)이 아니다
@@ -39,9 +39,9 @@ namespace sw
     struct SW_API PackSignature
     {
         /** @brief @p payload 에 ES256 으로 서명해 @p outSignatureHex(소문자 16 진 128 자)에 담습니다. 제공자가 지거나 서명 길이가 64 바이트가 아니면 false 입니다(어느 목록인지는 부르는 쪽이 남긴다). */
-        [[nodiscard]] static bool trySign( INetSecurityProvider& provider, string_view privateKeyPem, string_view payload, string& outSignatureHex );
+        [[nodiscard]] static bool trySign( INetSecurityProvider& provider, string_view privateKeyPEM, string_view payload, string& outSignatureHex );
         /** @brief @p signatureHex 가 @p payload 의 서명인지 @p publicKey 로 확인합니다. 대문자 16 진은 꼴이 틀린 것으로 본다(같은 바이트가 두 글로 서명되지 않게). */
-        [[nodiscard]] static PackSignatureCheck verify( INetSecurityProvider& provider, const NetPublicKey& publicKey, string_view payload, string_view signatureHex );
+        [[nodiscard]] static PackSignatureResult verify( INetSecurityProvider& provider, const NetPublicKey& publicKey, string_view payload, string_view signatureHex );
     };
 
     /** @brief 빌드 하나의 팩 내용 항목입니다. 경로는 가상 상대 경로이고 해시는 압축 전 바이트 그대로의 `Hash::compute` 값입니다(쿠커가 채운다, CR 도 센다). */
@@ -72,7 +72,7 @@ namespace sw
      * @details 기록이 팩 안이 아니라 팩 폴더 옆 파일인 것이 이 결정의 핵심이다 — 팩을 마운트하기 전에 읽어야 하기 때문이다. 바이트 값이 파일 계약이라 열거자 값을 바꾸지 않는다.
      */
     ENUM()
-    enum class PackPatching : uint8
+    enum class PackPatchKind : uint8
     {
         Chain = 0, ///< 목록 파일의 사슬로 패치를 얹는다(스팀 밖 채널 · 콘텐츠 핫픽스)
         None       ///< 패치를 쓰지 않는다. 스토어가 새 빌드를 통째로 준다(스팀). 이 폴더에 패치 목록이 있으면 오류다
@@ -84,9 +84,9 @@ namespace sw
      */
     struct SW_API PackBuildRecord
     {
-        string                   _build{};                         ///< 빌드 번호(글 그대로 비교한다). `None` 이면 비어 있다
-        vector<PackContentEntry> _listEntry{};                     ///< 전체 가상 경로 + 내용 해시(경로 사전순). `None` 이면 비어 있다
-        PackPatching             _patching{ PackPatching::Chain }; ///< 이 빌드가 패치 사슬을 쓰는가. 파일에는 늘 명시한다
+        string                   _build{};                          ///< 빌드 번호(글 그대로 비교한다). `None` 이면 비어 있다
+        vector<PackContentEntry> _listEntry{};                      ///< 전체 가상 경로 + 내용 해시(경로 사전순). `None` 이면 비어 있다
+        PackPatchKind            _patching{ PackPatchKind::Chain }; ///< 이 빌드가 패치 사슬을 쓰는가. 파일에는 늘 명시한다
 
         static constexpr FormatDesc  kFormat{ "SWPB" };             ///< 빌드 기록 파일의 바이트 형식
         static constexpr string_view kFileName  = "base.packbuild"; ///< 팩 폴더에서 설치된(기본) 빌드를 밝히는 파일
@@ -148,10 +148,10 @@ namespace sw
 
         /**
          * @brief 패치 팩의 색인 요약(@p indexDigest — 쓰기가 센 `PackWriteResult::_indexDigest`)을 목록에 적고 목록 내용에 ES256 으로 서명합니다.
-         * @param privateKeyPem 개인 키(PKCS#8 PEM) — 저장소에 두지 않고 부르는 쪽이 저장소 밖 파일에서 읽어 넘긴다.
+         * @param privateKeyPEM 개인 키(PKCS#8 PEM) — 저장소에 두지 않고 부르는 쪽이 저장소 밖 파일에서 읽어 넘긴다.
          * @return 줄바꿈이 든 필드가 있거나 · 서명에 실패하면 이유를 남기고 false 입니다. 팩 바이트를 받지 않는다 — 통째 읽기를 형식으로 막는다.
          */
-        [[nodiscard]] static bool sign( INetSecurityProvider& provider, string_view privateKeyPem, const PackDigest& indexDigest, PackPatchManifest& inOutManifest );
+        [[nodiscard]] static bool sign( INetSecurityProvider& provider, string_view privateKeyPEM, const PackDigest& indexDigest, PackPatchManifest& inOutManifest );
 
         /**
          * @brief 목록의 서명을 확인하고 그 팩을 열 신뢰(서명된 색인 요약과 제공자)를 줍니다. 팩 바이트는 읽지 않는다. 색인은 마운트가 여는 핸들로 견준다.

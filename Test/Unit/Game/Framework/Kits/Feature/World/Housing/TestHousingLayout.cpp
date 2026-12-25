@@ -160,13 +160,13 @@ SW_TEST_CASE( HousingPartCatalogTest, RefusesBadSnapPointsAndVersions )
 SW_TEST_CASE( HousingLayoutTest, GridSnapRoundsCellsAndQuarterTurns )
 {
     HousingFixture          rig;
-    const HousingPlaceCheck flat = rig._layout.evaluate( HousingFixture::makeCandidate( "table", 2.3f, 1.2f, 0, 10.0f ) );
+    const HousingPlacementValidation flat = rig._layout.evaluate( HousingFixture::makeCandidate( "table", 2.3f, 1.2f, 0, 10.0f ) );
     SW_EXPECT_NEAR( 2.0f, flat._transform._position._x, 1.0e-5f );
     SW_EXPECT_NEAR( 1.5f, flat._transform._position._y, 1.0e-5f );
     SW_EXPECT_NEAR( 0.0f, flat._transform._yaw, 1.0e-5f );
     SW_EXPECT_TRUE( flat._result == HousingPlaceResult::NoSupport ); // 바닥이 없다
 
-    const HousingPlaceCheck turned = rig._layout.evaluate( HousingFixture::makeCandidate( "table", 2.3f, 1.2f, 0, 80.0f ) );
+    const HousingPlacementValidation turned = rig._layout.evaluate( HousingFixture::makeCandidate( "table", 2.3f, 1.2f, 0, 80.0f ) );
     SW_EXPECT_NEAR( 2.5f, turned._transform._position._x, 1.0e-5f );
     SW_EXPECT_NEAR( 1.0f, turned._transform._position._y, 1.0e-5f );
     SW_EXPECT_NEAR( MathUtil::kHalfPi, turned._transform._yaw, 1.0e-5f );
@@ -184,13 +184,13 @@ SW_TEST_CASE( HousingLayoutTest, DoorSnapsToWallEndSocket )
     uint32 wallID = 0;
     SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "wall", 0.5f, 0.5f, 0, 0.0f ), wallID ) == HousingPlaceResult::Ok );
 
-    const HousingPlaceCheck snapped = rig._layout.evaluate( HousingFixture::makeCandidate( "door", 1.3f, 0.6f, 0, 0.0f ) );
+    const HousingPlacementValidation snapped = rig._layout.evaluate( HousingFixture::makeCandidate( "door", 1.3f, 0.6f, 0, 0.0f ) );
     SW_EXPECT_TRUE( snapped._result == HousingPlaceResult::Ok );
     SW_EXPECT_EQUAL( wallID, snapped._socketPlacementID );
     SW_EXPECT_NEAR( 1.5f, snapped._transform._position._x, 1.0e-5f );
     SW_EXPECT_NEAR( 0.5f, snapped._transform._position._y, 1.0e-5f );
 
-    const HousingPlaceCheck far = rig._layout.evaluate( HousingFixture::makeCandidate( "door", 3.4f, 2.6f, 0, 0.0f ) );
+    const HousingPlacementValidation far = rig._layout.evaluate( HousingFixture::makeCandidate( "door", 3.4f, 2.6f, 0, 0.0f ) );
     SW_EXPECT_EQUAL( 0u, far._socketPlacementID );
     SW_EXPECT_NEAR( 3.5f, far._transform._position._x, 1.0e-5f );
 }
@@ -206,7 +206,7 @@ SW_TEST_CASE( HousingLayoutTest, FreePlacementNeedsPlotAndPart )
     open.layFloors( 4 );
     SW_EXPECT_TRUE( open._layout.evaluate( HousingFixture::makeCandidate( "floor", 4.2f, 4.2f, 0, 0.0f, HousingPlacementMode::Free ) )._result ==
                     HousingPlaceResult::FreePlacementNotAllowed ); // 바닥은 자유 배치를 허락하지 않는다
-    const HousingPlaceCheck free = open._layout.evaluate( HousingFixture::makeCandidate( "table", 2.0f, 2.0f, 0, 45.0f, HousingPlacementMode::Free ) );
+    const HousingPlacementValidation free = open._layout.evaluate( HousingFixture::makeCandidate( "table", 2.0f, 2.0f, 0, 45.0f, HousingPlacementMode::Free ) );
     SW_EXPECT_TRUE( free._result == HousingPlaceResult::Ok );
     SW_EXPECT_NEAR( MathUtil::kPi * 0.25f, free._transform._yaw, 1.0e-5f );
     SW_EXPECT_EQUAL( 0, free._cellMin._x );
@@ -225,12 +225,12 @@ SW_TEST_CASE( HousingLayoutTest, HugeRawTransformIsRefusedOrFolded )
 
     HousingCandidate freeCandidate = HousingFixture::makeCandidate( "table", 2.0f, 2.0f, 0, 0.0f, HousingPlacementMode::Free );
     freeCandidate._transform._yaw  = 1.5213715e7f;
-    const HousingPlaceCheck free   = rig._layout.evaluate( freeCandidate );
+    const HousingPlacementValidation free   = rig._layout.evaluate( freeCandidate );
     SW_EXPECT_TRUE( 0.0f <= free._transform._yaw && free._transform._yaw < MathUtil::kTwoPi );
 
     HousingCandidate gridCandidate = HousingFixture::makeCandidate( "table", 2.0f, 2.0f, 0, 0.0f );
     gridCandidate._transform._yaw  = 1.0e30f;
-    const HousingPlaceCheck grid   = rig._layout.evaluate( gridCandidate );
+    const HousingPlacementValidation grid   = rig._layout.evaluate( gridCandidate );
     SW_EXPECT_TRUE( 0.0f <= grid._transform._yaw && grid._transform._yaw < MathUtil::kTwoPi );
 }
 
@@ -310,7 +310,7 @@ SW_TEST_CASE( HousingLayoutTest, BuyingAndExpandingThePlot )
     SW_REQUIRE_TRUE( rig._layout.claimLand( land, int2{ 0, 0 } ) );
     LandBinding neighbor;
     neighbor.link( land, int2{ 0, 0 }, hashed_string( "neighbor" ) );
-    SW_REQUIRE_TRUE( neighbor.claimRect( 7, 0, 7, 0, LandClaim::Walkable ) );
+    SW_REQUIRE_TRUE( neighbor.claimRect( 7, 0, 7, 0, LandTraversal::Walkable ) );
 
     SW_EXPECT_TRUE( rig._layout.buyPlot() == HousingPlaceResult::Ok );
     SW_EXPECT_EQUAL( 900, static_cast<int32>( rig.getFunds() ) );
@@ -324,7 +324,7 @@ SW_TEST_CASE( HousingLayoutTest, BuyingAndExpandingThePlot )
     SW_EXPECT_EQUAL( 600, static_cast<int32>( rig.getFunds() ) );
     SW_EXPECT_EQUAL( 8, rig._layout.getSizeX() );
     SW_EXPECT_TRUE( rig.place( "floor", 6.5f, 0.5f ) == HousingPlaceResult::Ok );
-    SW_EXPECT_FALSE( neighbor.claimRect( 7, 0, 7, 0, LandClaim::Walkable ) ); // 새 칸은 부지의 것이다
+    SW_EXPECT_FALSE( neighbor.claimRect( 7, 0, 7, 0, LandTraversal::Walkable ) ); // 새 칸은 부지의 것이다
     SW_EXPECT_TRUE( rig._layout.expand() == HousingPlaceResult::NotEnoughFunds );
 
     const vector<uint8> bytes = HousingFixture::save( rig._layout );
@@ -338,7 +338,7 @@ SW_TEST_CASE( HousingLayoutTest, BuyingAndExpandingThePlot )
     SW_EXPECT_TRUE( rig._layout.expand() == HousingPlaceResult::Ok );
     SW_EXPECT_TRUE( rig._layout.expand() == HousingPlaceResult::MaxExpansion );
     rig._layout.releaseLand();
-    SW_EXPECT_TRUE( neighbor.claimRect( 7, 6, 7, 6, LandClaim::Walkable ) ); // 넓힌 칸까지 돌려놓았다
+    SW_EXPECT_TRUE( neighbor.claimRect( 7, 6, 7, 6, LandTraversal::Walkable ) ); // 넓힌 칸까지 돌려놓았다
 }
 
 // ---- 되돌리기 ----

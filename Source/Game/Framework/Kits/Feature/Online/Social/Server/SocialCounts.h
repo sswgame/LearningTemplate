@@ -32,7 +32,7 @@ namespace sw
      * @details 네 값의 합은 목록 응답의 와이어 상한(`SocialLimit::kMaxLinkPage`) 이하여야 합니다(`isWithinWireLimits` — 넘으면 친구 키트가 서지 않는다).
      */
     REFLECT()
-    struct SocialLinkPolicy
+    struct SocialLinkSettings
     {
         REFLECT_BODY();
         /** @brief 친구 수 상한입니다. 접속 상태 응답의 와이어 상한을 넘지 못합니다. */
@@ -80,7 +80,7 @@ namespace sw
         bool isZero() const { return _friendCount == 0 && _incomingCount == 0 && _outgoingCount == 0 && _blockedCount == 0; }
 
         /** @brief 관계 바꾸기 규칙입니다(순수 함수). */
-        static SocialLinkDecision decide( const SocialLinkPolicy& policy, SocialLinkOperation operation, SocialLinkState selfState, SocialLinkState otherState,
+        static SocialLinkDecision decide( const SocialLinkSettings& policy, SocialLinkOperation operation, SocialLinkState selfState, SocialLinkState otherState,
                                           const SocialCounts& selfCounts, const SocialCounts& otherCounts );
     };
 

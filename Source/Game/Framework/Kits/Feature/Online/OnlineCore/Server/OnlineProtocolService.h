@@ -402,7 +402,7 @@ namespace sw
          * @details 본문을 쓰지 못하면(범위 밖 값 — `write` 가 로그를 남긴다) 보내지 않는다. 그 알림은 클라이언트의 다음 조회가 대신한다.
          */
         template <typename TBody>
-        void sendPushOrRelay( OnlineServiceHost& host, AccountPresence* pPresence, AccountID accountID, typename TProtocol::Table::MethodTable::PushName pushName, const TBody& body )
+        void sendPushOrRelay( OnlineServiceHost& host, AccountPresence* pPresence, AccountID accountID, typename TProtocol::Table::MethodTable::PushID pushName, const TBody& body )
         {
             BitWriter writer;
             if ( TProtocol::MessageTypes::write( writer, body ) == false )
@@ -417,7 +417,7 @@ namespace sw
          */
         void initializeCalls( MetricRegistry& registry, const utf8* pServiceName, bool bReady )
         {
-            _calls.template initializeWithErrors<typename TProtocol::Table::MethodTable::MethodName, typename TProtocol::ResultName>( registry, pServiceName );
+            _calls.template initializeWithErrors<typename TProtocol::Table::MethodTable::MethodID, typename TProtocol::ResultName>( registry, pServiceName );
             setReady( bReady );
         }
 

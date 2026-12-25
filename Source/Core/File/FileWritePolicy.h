@@ -53,18 +53,18 @@ namespace sw
          *          이미 있는 폴더의 `ensureFolderExists` 는 바꾸는 것이 없어 보지 않는다. 속성 · 시각만 바꾸는 `setWritable` · `setFileWriteTime` 도 내용이 그대로라 보지 않는다.
          *          게이트는 `FileWriteTarget::open` 안에서만 불린다. 입구는 판정을 받은 그 값의 폴더 핸들로 쓰므로 판정과 쓰기가 갈라지지 않는다.
          */
-        [[nodiscard]] static WriteFilterSubscription registerWriteFilter( WriteFilterSignature* filter );
+        [[nodiscard]] static WriteFilterSubscription registerWriteFilter( WriteFilterSignature* pFilter );
         /**
          * @brief 새로 만드는 자리의 이름 규칙을 겁니다(있는 파일을 덮어쓰거나 지우는 것은 보지 않는다). 쓰기 게이트와 따로 선다.
          * @details 콘텐츠 트리(`Content/`)의 새 파일은 소문자다. 엔진의 `AssetPaths` 가 건다(Core 는 콘텐츠 루트를 모른다). 쓰기 경로 하나가 막으므로 이름을 접지 않고 이은
          *          새 입구도 대문자 파일을 만들지 못한다.
          */
-        [[nodiscard]] static RuleSubscription registerCreateRule( RuleSignature* rule );
+        [[nodiscard]] static RuleSubscription registerCreateRule( RuleSignature* pRule );
         /**
          * @brief 체크아웃 규칙을 겁니다. 버전 관리 트리를 아는 엔진의 `AssetPaths` 가 건다.
          * @details 규칙 밖의 읽기 전용(복사로 속성이 따라온 사본 · git 개체 · 작업 폴더)은 정리가 지워야 하는 파일이라, 지우기를 모든 읽기 전용에서 막지 않고 규칙 안에서만 막는다.
          */
-        [[nodiscard]] static CheckoutRuleSubscription registerCheckoutRule( CheckoutRuleSignature* rule );
+        [[nodiscard]] static CheckoutRuleSubscription registerCheckoutRule( CheckoutRuleSignature* pRule );
         /** @brief 걸린 체크아웃 규칙을 범위 동안 떼어 둡니다. 범위가 끝날 때 칸이 비어 있어야 한다(그사이 건 토큰을 먼저 푼다). */
         [[nodiscard]] static CheckoutRuleSuspension suspendCheckoutRule();
 

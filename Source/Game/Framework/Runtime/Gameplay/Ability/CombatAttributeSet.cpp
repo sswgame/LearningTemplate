@@ -48,7 +48,7 @@ namespace sw
         };
     } // namespace
 
-    const hashed_string& CombatAttributes::attributeSetClassName()
+    const hashed_string& CombatAttributes::getAttributeSetClassName()
     {
         return CombatAttributeNames::get()._setClassName;
     }
@@ -153,9 +153,9 @@ namespace sw
         (void)pAbilitySystem->setAttributeBaseValue( currentName, CombatAttributeSetInternal::requireOwnAttribute( *this, currentName )._baseValue ); // 이 세트가 가진 어트리뷰트이므로 실패하지 않는다
     }
 
-    void CombatAttributeSet::postGameplayEffectExecute( const AttributeModCallbackData& data )
+    void CombatAttributeSet::postEffectExecute( const AttributeModCallbackData& data )
     {
-        AttributeSet::postGameplayEffectExecute( data );
+        AttributeSet::postEffectExecute( data );
 
         if ( data._attribute == CombatAttributes::incomingDamage() )
             applyIncomingDamage( data );

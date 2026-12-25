@@ -73,7 +73,7 @@ SW_TEST_CASE( BehaviorTreeEditModelTest, EditNotifiesOnceAndParseKeepsTheRecorde
         lastLabel = string{ label };
     } ) };
     BehaviorTreeEditModel      model;
-    model.registerDocumentEditRecorder( recorder );
+    model.setDocumentEditRecorder( recorder );
     const expected<uint32> root = model.addNode( BehaviorTreeEditModel::kNoNode, BehaviorNodeKind::Selector );
     SW_REQUIRE_TRUE( root.has_value() );
     SW_EXPECT_EQUAL( count, 1u );

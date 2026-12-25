@@ -129,9 +129,9 @@ SW_TEST_CASE( UTF8UtilTest, ContinuationIsOnlyTheTenBitPattern )
 }
 
 // 단언 보고(Macros.cpp) · 스레드 이름(ThreadName.cpp)이 층 0 의 이 함수로 자른다. 잘못된 UTF-8 은 세 바이트까지만 물린다.
-static_assert( CharUtil::backOffToUTF8CharacterStart( "a\xEA\xB0\x80", 2 ) == 1, "글자 가운데에서 자르면 그 글자 앞으로 물린다" );
-static_assert( CharUtil::backOffToUTF8CharacterStart( "a\xEA\xB0\x80", 1 ) == 1, "글자 시작이면 그대로다" );
-static_assert( CharUtil::backOffToUTF8CharacterStart( "\x80\x80\x80\x80\x80", 4 ) == 1, "이어지는 바이트만 있으면 세 번만 물린다" );
+static_assert( CharUtil::floorToUTF8Boundary( "a\xEA\xB0\x80", 2 ) == 1, "글자 가운데에서 자르면 그 글자 앞으로 물린다" );
+static_assert( CharUtil::floorToUTF8Boundary( "a\xEA\xB0\x80", 1 ) == 1, "글자 시작이면 그대로다" );
+static_assert( CharUtil::floorToUTF8Boundary( "\x80\x80\x80\x80\x80", 4 ) == 1, "이어지는 바이트만 있으면 세 번만 물린다" );
 
 /**
  * @brief [UTF8UtilTest] ASCII 판정은 0x7F 까지만 true 이고, 부호 있는 `utf8` 의 0x80 이상 바이트와 넓은 코드 포인트는 false 다

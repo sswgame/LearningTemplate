@@ -12,17 +12,17 @@
 		<DialogueSpeaker _id="5" _name="Juror carter" />
 	</_listSpeaker>
 	<_listEvidence>
-		<DialogueEvidence _id="lantern" _name="Shop lantern">
+		<DialogueRecordItem _id="lantern" _name="Shop lantern">
 			<_listDescription>
 				<item>A brass lantern found beside the well.</item>
 				<item>A brass lantern. The soot on its glass is fresh.</item>
 			</_listDescription>
-		</DialogueEvidence>
-		<DialogueEvidence _id="receipt" _name="Oil receipt">
+		</DialogueRecordItem>
+		<DialogueRecordItem _id="receipt" _name="Oil receipt">
 			<_listDescription>
 				<item>Lamp oil, sold to the witness at eleven at night.</item>
 			</_listDescription>
-		</DialogueEvidence>
+		</DialogueRecordItem>
 	</_listEvidence>
 	<_listNode>
 		<DialogueAssetNode _id="1" _type="Start" _position="40,40" />

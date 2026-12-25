@@ -574,7 +574,7 @@ namespace sw
             void notifyFocusChanged( const UIAccessibleFocus& previous, const UIAccessibleFocus& current ) override
             {
                 UIAccessibleFocusChange arrChange[2]{};
-                const uint32            changeCount = UIAccessibleFocus::listChanges( previous, current, arrChange );
+                const uint32            changeCount = UIAccessibleFocus::computeChanges( previous, current, arrChange );
                 for ( uint32 index = 0; index < changeCount; ++index )
                 {
                     const UIAccessibleFocusChange& change   = arrChange[index];

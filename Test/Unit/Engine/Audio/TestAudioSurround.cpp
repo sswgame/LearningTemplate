@@ -196,14 +196,14 @@ SW_TEST_CASE( AudioSurroundTest, MultichannelClipKeepsTheCenterChannel )
  */
 SW_TEST_CASE( AudioSurroundTest, SpeakerModeResolvesAgainstTheDevice )
 {
-    sw::AudioOutputDevice none;
-    sw::AudioOutputDevice stereo;
+    sw::AudioOutputDeviceInfo none;
+    sw::AudioOutputDeviceInfo stereo;
     stereo._channelCount = 2;
     stereo._channelMask  = sw::AudioChannelLayoutInfo::getChannelMask( sw::AudioChannelLayout::Stereo );
-    sw::AudioOutputDevice side51;
+    sw::AudioOutputDeviceInfo side51;
     side51._channelCount = 6;
     side51._channelMask  = sw::AudioChannelLayoutInfo::kSpeakerFrontLeft | sw::AudioChannelLayoutInfo::kSpeakerFrontRight | sw::AudioChannelLayoutInfo::kSpeakerFrontCenter | sw::AudioChannelLayoutInfo::kSpeakerLowFrequency | sw::AudioChannelLayoutInfo::kSpeakerSideLeft | sw::AudioChannelLayoutInfo::kSpeakerSideRight;
-    sw::AudioOutputDevice full71;
+    sw::AudioOutputDeviceInfo full71;
     full71._channelCount = 8;
     full71._channelMask  = sw::AudioChannelLayoutInfo::getChannelMask( sw::AudioChannelLayout::Surround71 );
 

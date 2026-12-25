@@ -99,7 +99,7 @@ namespace sw
                 if ( name.empty() )
                     return SocialPresenceStatus::Online;
                 SocialPresenceStatus status{};
-                if ( tryFindEnumIf<SocialPresenceStatus>( [name]( SocialPresenceStatus key )
+                if ( tryGetEnumIf<SocialPresenceStatus>( [name]( SocialPresenceStatus key )
                 { return LoadBotStep::kArrPresenceStatus[key] == name; }, status ) == false )
                     return nullopt;
                 return status;
@@ -108,10 +108,10 @@ namespace sw
     } // namespace
 
     template <typename... TArgs>
-    void LoadBot::finishStepFormat( const utf8* format, const TArgs&... args )
+    void LoadBot::finishStepFormat( const utf8* pFormat, const TArgs&... args )
     {
         StringBuilder<constant::buffer::kMax64> errorKey; // 글 인자(열거 이름)도 받는다 — 키는 잘리면 안 된다
-        errorKey.appendFormat( format, args... );
+        errorKey.appendFormat( pFormat, args... );
         finishStep( errorKey.view() );
     }
 
@@ -150,7 +150,7 @@ namespace sw
         , _requestStart{}
         , _botIndex{ botIndex }
         , _sendSequence{ 0 }
-        , _pendingAccountOperation{ AccountMethodName::Login }
+        , _pendingAccountOperation{ AccountMethodID::Login }
         , _pendingAction{ LoadBotAction::Wait }
         , _awaitKind{ AwaitKind::None }
         , _bPasswordLogin{ SW_FALSE }
@@ -173,9 +173,9 @@ namespace sw
         _economyClient.initialize( &_client );
         _mailboxClient.initialize( &_client );
         _tradeClient.initialize( &_client );
-        const bool bClaimed = _chatClient.acquireMessagePoller().claim( _chatLease ) && _socialClient.acquireNotificationPoller().claim( _socialLease ) && _matchmakingClient.acquirePartyPoller().claim( _partyLease ) &&
-                              _matchmakingClient.acquireInvitePoller().claim( _inviteLease ) && _matchmakingClient.acquireLobbyPoller().claim( _lobbyLease ) && _matchmakingClient.acquireMatchPoller().claim( _matchLease ) &&
-                              _mailboxClient.acquireNewMailPoller().claim( _mailboxLease );
+        const bool bClaimed = _chatClient.makeMessagePoller().claim( _chatToken ) && _socialClient.makeNotificationPoller().claim( _socialToken ) && _matchmakingClient.makePartyPoller().claim( _partyToken ) &&
+                              _matchmakingClient.makeInvitePoller().claim( _inviteToken ) && _matchmakingClient.makeLobbyPoller().claim( _lobbyToken ) && _matchmakingClient.makeMatchPoller().claim( _matchToken ) &&
+                              _mailboxClient.makeNewMailPoller().claim( _mailboxToken );
         if ( bClaimed == false )
             SW_LOG_ERROR_ID( "LoadBot.LoadBotCouldNot", "Load bot %# could not claim its notification buffers", botIndex );
         const bool bRegistered = _client.registerClientService( &_accountClient ) && _client.registerClientService( &_directoryClient ) &&
@@ -429,7 +429,7 @@ namespace sw
             case LoadBotAction::Logout:
             {
                 _awaitKind               = AwaitKind::Response;
-                _pendingAccountOperation = AccountMethodName::Logout;
+                _pendingAccountOperation = AccountMethodID::Logout;
                 (void)_accountClient.logout();
                 return;
             }
@@ -462,7 +462,7 @@ namespace sw
         _bPasswordLogin = step.getParams<LoadBotModeParams>()._mode == LoadBotStep::kLoginModePassword ? SW_TRUE : SW_FALSE;
         if ( _bPasswordLogin == SW_TRUE )
         {
-            _pendingAccountOperation = AccountMethodName::Register;                                                               // 처음이면 가입 — 이름이 있으면 그대로 로그인
+            _pendingAccountOperation = AccountMethodID::Register;                                                                 // 처음이면 가입 — 이름이 있으면 그대로 로그인
             (void)_accountClient.registerAccount( makeBotName( LoadBotInternal::kLoginNamePrefix ), LoadBotInternal::kPassword ); // 요청 id 는 쓰지 않는다 — 결과는 답(완료)으로 받는다
             return;
         }
@@ -474,7 +474,7 @@ namespace sw
             const uint64 word = RandomMix::mix64( botKey + RandomMix::kGoldenRatio64 * static_cast<uint64>( wordIndex + 1 ) );
             Memory::copy( arrSecret + wordIndex * static_cast<int32>( sizeof( uint64 ) ), &word, sizeof( uint64 ) );
         }
-        _pendingAccountOperation = AccountMethodName::GuestLogin;
+        _pendingAccountOperation = AccountMethodID::GuestLogin;
         (void)_accountClient.guestLogin( arrSecret );
     }
 
@@ -840,19 +840,19 @@ namespace sw
     void LoadBot::pollNotifications()
     {
         _listChatMessage.clear();
-        _chatClient.acquireMessagePoller().moveAllTo( _chatLease, _listChatMessage );
+        _chatClient.makeMessagePoller().takeAll( _chatToken, _listChatMessage );
         _listPartySnapshot.clear();
-        _matchmakingClient.acquirePartyPoller().moveAllTo( _partyLease, _listPartySnapshot );
+        _matchmakingClient.makePartyPoller().takeAll( _partyToken, _listPartySnapshot );
         _listPartyInvite.clear();
-        _matchmakingClient.acquireInvitePoller().moveAllTo( _inviteLease, _listPartyInvite );
+        _matchmakingClient.makeInvitePoller().takeAll( _inviteToken, _listPartyInvite );
         _listLobbySnapshot.clear();
-        _matchmakingClient.acquireLobbyPoller().moveAllTo( _lobbyLease, _listLobbySnapshot );
+        _matchmakingClient.makeLobbyPoller().takeAll( _lobbyToken, _listLobbySnapshot );
         _listNewMail.clear();
-        _mailboxClient.acquireNewMailPoller().moveAllTo( _mailboxLease, _listNewMail ); // 새 우편은 `mailbox_claim_all` 이 받는다 — 알림은 비우기만 한다
+        _mailboxClient.makeNewMailPoller().takeAll( _mailboxToken, _listNewMail ); // 새 우편은 `mailbox_claim_all` 이 받는다 — 알림은 비우기만 한다
         _listTradeUpdate.clear();
         (void)_tradeClient.pollUpdates( _listTradeUpdate ); // 거래 단계는 클라이언트의 스냅샷을 본다 — 알림은 비우기만 한다
         _listSocialNotification.clear();
-        _socialClient.acquireNotificationPoller().moveAllTo( _socialLease, _listSocialNotification );
+        _socialClient.makeNotificationPoller().takeAll( _socialToken, _listSocialNotification );
         for ( const SocialNotification& notification : _listSocialNotification )
         {
             if ( notification._kind == SocialNotificationKind::FriendRequested ) // 받은 신청은 바로 수락한다(측정하지 않는다)
@@ -877,14 +877,14 @@ namespace sw
             }
             if ( _awaitKind != AwaitKind::Response || reply._operation != _pendingAccountOperation )
                 continue;
-            if ( reply._operation == AccountMethodName::Register )
+            if ( reply._operation == AccountMethodID::Register )
             {
-                _pendingAccountOperation = AccountMethodName::Login; // 가입 결과(이미 있음 포함)와 상관없이 로그인
+                _pendingAccountOperation = AccountMethodID::Login; // 가입 결과(이미 있음 포함)와 상관없이 로그인
                 (void)_accountClient.login( makeBotName( LoadBotInternal::kLoginNamePrefix ), LoadBotInternal::kPassword );
                 continue;
             }
             const bool bLoggedIn = reply._errorCode == 0 && reply._result == LoginResult::Ok &&
-                                   ( reply._operation == AccountMethodName::Login || reply._operation == AccountMethodName::GuestLogin );
+                                   ( reply._operation == AccountMethodID::Login || reply._operation == AccountMethodID::GuestLogin );
             if ( bLoggedIn )
             {
                 _accountID   = reply._grant._identity._accountID;
@@ -898,7 +898,7 @@ namespace sw
     void LoadBot::pollMatchResult( MonotonicNanoseconds now )
     {
         _listMatchAssignment.clear();
-        _matchmakingClient.acquireMatchPoller().moveAllTo( _matchLease, _listMatchAssignment );
+        _matchmakingClient.makeMatchPoller().takeAll( _matchToken, _listMatchAssignment );
         if ( _listMatchAssignment.empty() == false )
         {
             const MatchAssignment& assignment = _listMatchAssignment.front();

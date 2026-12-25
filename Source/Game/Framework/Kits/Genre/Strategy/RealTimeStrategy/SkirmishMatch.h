@@ -22,7 +22,7 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/World/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileMapData.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommanderAI.h"
@@ -140,7 +140,7 @@ namespace sw
         static constexpr const utf8* kWaterLayer = "water";
 
         PROPERTY( DisplayName = "Tile Map", Tooltip = "Tile map (.tilemap.xml): its size is the map size, its data layer 'cliff' blocks the ground and the optional 'water' layer is where ships sail (non-zero)" )
-        AssetRef<TileMapXMLData> _tileMapPath;
+        AssetRef<TileMapData> _tileMapPath;
         PROPERTY( DisplayName = "Player Starts", Tooltip = "One entry per player, in player order" )
         vector<SkirmishPlayerStart> _listPlayerStart;
         PROPERTY( DisplayName = "Placements", Tooltip = "Units, buildings and resources the match opens with, in spawn order" )
@@ -230,7 +230,7 @@ namespace sw
          * @param pCommanderTree 컴퓨터 상대의 행동 트리입니다. AI 마다 트리를 복사해 쥐어 판은 받은 때의 트리로 끝까지 돈다. 모두 사람이면 nullptr 입니다.
          * @return 지도가 틀렸거나(절벽 레이어 없음 · 플레이어 수 · 맵 밖 시작 지점 · 놓을 수 없는 배치) 월드(`RTSSimulation::tryEmplace`)가 거절하면 까닭을 남기고 false 입니다. 그러면 판을 시작하지 않는다.
          */
-        [[nodiscard]] bool initialize( const RTSCatalog& catalog, const SkirmishMap& map, const TileMapXMLData& tileMap, uint8 humanMask, const SkirmishMatchRules& matchSettings,
+        [[nodiscard]] bool initialize( const RTSCatalog& catalog, const SkirmishMap& map, const TileMapData& tileMap, uint8 humanMask, const SkirmishMatchRules& matchSettings,
                                        int32 startMinerals, const BehaviorTreeAsset* pCommanderTree );
         /** @brief 월드를 배속 @p timeScale 로 걸음마다 돌리고, 걸음마다 AI 를 돌려 알림을 넘기고 사냥을 판정합니다. 상태는 간격마다, 승패는 한 번 로그로 남깁니다. */
         void update( GameSeconds frameTime, float32 timeScale );
@@ -292,7 +292,7 @@ namespace sw
         };
 
         /** @brief 지도가 이 카탈로그로 열 수 있는지 봅니다. 틀린 것을 모두 남깁니다. */
-        [[nodiscard]] bool validateMap( const RTSCatalog& catalog, const SkirmishMap& map, const TileMapXMLData& tileMap ) const;
+        [[nodiscard]] bool validateMap( const RTSCatalog& catalog, const SkirmishMap& map, const TileMapData& tileMap ) const;
         /** @brief 배치를 목록 순서대로 놓습니다. 놓지 못한 것이 있으면 까닭을 남기고 false 입니다. */
         [[nodiscard]] bool placeUnits( const SkirmishMap& map );
         /** @brief 플레이어 @p player 의 일꾼을 시작 지점에서 가까운 광물로 보냅니다(사람 쪽 일꾼도 처음에는 놀지 않는다). */
@@ -311,7 +311,7 @@ namespace sw
     private:
         PROPERTY( CustomState )
         optional<RTSSimulation> _world;      ///< 열린 판에만 있다(경로 풀이가 같은 객체의 격자를 참조해 옮길 수 없어 제자리에 짓는다)
-        ConsumerLease           _eventLease; ///< 월드의 이벤트를 꺼내는 표(이 매치 하나만 꺼낸다)
+        ConsumerToken           _eventToken; ///< 월드의 이벤트를 꺼내는 표(이 매치 하나만 꺼낸다)
         PROPERTY( CustomState )
         vector<Player> _listPlayer; ///< 판을 열 때 크기를 정한다 — 월드가 지갑의 주소를 쥔다
         PROPERTY( Transient )

@@ -8,7 +8,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
-#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
+#include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/GameObject/TickModeMoverTestComponent.h"
@@ -96,8 +96,8 @@ SW_TEST_CASE( SceneTimeClocksTest, IntervalTicksFollowClockAndNegativeScaleRewin
     for ( uint32 frame = 0; frame < 160; ++frame )
     {
         clocks.beginFrame( GameSeconds{ 0.0625f } ); // 10 초. 2 의 거듭제곱 분수라 누적에 반올림이 없다
-        fastCount += TickTurn::compute( interval, 7, clocks.getFrameTimes()[SceneTimeClocks::kWorldClock] )._intervalCount;
-        slowCount += TickTurn::compute( interval, 7, clocks.getFrameTimes()[slow] )._intervalCount;
+        fastCount += TickSchedule::compute( interval, 7, clocks.getFrameTimes()[SceneTimeClocks::kWorldClock] )._intervalCount;
+        slowCount += TickSchedule::compute( interval, 7, clocks.getFrameTimes()[slow] )._intervalCount;
     }
     SW_EXPECT_NEAR( 100.0f, static_cast<float32>( fastCount ), 1.0f );
     SW_EXPECT_NEAR( 50.0f, static_cast<float32>( slowCount ), 1.0f );

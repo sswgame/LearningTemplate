@@ -11,7 +11,7 @@ namespace sw
 {
     namespace
     {
-        struct CommandletInternal
+        struct CommandletRegistrationInternal
         {
             /** @brief @p commandLine 이 청한 등록 작업 가운데 우선순위가 가장 앞선 것입니다(`selectAndRun` 이 고를 것). 없으면 nullptr 입니다. */
             static const CommandletRegistration* findFirstRequested( const CommandLine& commandLine )
@@ -35,7 +35,7 @@ namespace sw
 
     SW_DEFINE_REGISTRATION_LIST( CommandletRegistration::getEntries, const CommandletRegistration, "CommandletRegistry", RegistrationOrder::ByOrderThenName )
 
-    CommandletResult CommandletRegistration::selectAndRun( span<const CommandletRegistration* const> listRegistration, CommandletContext& context, CommandletLeakBaseline leakBaseline )
+    CommandletSelection CommandletRegistration::selectAndRun( span<const CommandletRegistration* const> listRegistration, CommandletContext& context, CommandletLeakBaseline leakBaseline )
     {
         const auto enterHeadless = [&context, leakBaseline]
         {
@@ -57,31 +57,31 @@ namespace sw
                                  thisHost == EngineSubsystemHost::kServer ? "client build (App)" : "dedicated server" );
                 enterHeadless();
                 context._state._bFailed = SW_TRUE;
-                return CommandletResult::Rejected;
+                return CommandletSelection::Rejected;
             }
             if ( pChosen == nullptr )
                 pChosen = pTask;
         }
         if ( pChosen == nullptr )
-            return CommandletResult::NotRequested;
+            return CommandletSelection::NotRequested;
         enterHeadless();
         if ( pChosen->_pRun( context ) == false )
             context._state._bFailed = SW_TRUE;
-        return CommandletResult::Ran;
+        return CommandletSelection::Ran;
     }
 
     bool CommandletRegistration::isAnyRequested( const CommandLine& commandLine )
     {
-        return CommandletInternal::findFirstRequested( commandLine ) != nullptr;
+        return CommandletRegistrationInternal::findFirstRequested( commandLine ) != nullptr;
     }
 
     ModuleOpenMode CommandletRegistration::findModuleOpenMode( const CommandLine& commandLine )
     {
-        const CommandletRegistration* pTask = CommandletInternal::findFirstRequested( commandLine );
+        const CommandletRegistration* pTask = CommandletRegistrationInternal::findFirstRequested( commandLine );
         return pTask != nullptr ? pTask->_moduleOpenMode : ModuleOpenMode::ShadowCopy;
     }
 
-    CommandletResult CommandletRegistration::runRequested( CommandletContext& context )
+    CommandletSelection CommandletRegistration::runRequested( CommandletContext& context )
     {
         // 고르는 동안만 목록을 본다 — 고른 작업이 돌며 모듈을 올려도 `selectAndRun` 은 그 뒤로 목록을 읽지 않는다.
         return selectAndRun( getEntries().getItems(), context, CommandletLeakBaseline::Capture );

@@ -274,8 +274,8 @@ SW_TEST_CASE( PartyComponentTest, RecruitQuestAndSharedDays )
 
     listDefinition[0]._recruitQuest = CatalogKey<QuestDef>();
     SW_REQUIRE_TRUE( pParty->recruit( hashed_string( "a" ) ) == PartyResult::Joined );
-    pParty->shareDay( 1 );
-    pParty->shareDay( 1 ); // 하루 한 번
+    pParty->recordSharedActivity( 1 );
+    pParty->recordSharedActivity( 1 ); // 하루 한 번
     SW_EXPECT_EQUAL( 4, pReputation->requireReputation().getValue( hashed_string( "a" ) ) );
 }
 

@@ -153,7 +153,7 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, UndoRestoresEachEdit )
     const uint32                   bOn          = root._listChild[1];
     const uint32                   list         = root._listChild[2];
     uint32                         appliedCount = 0;
-    document.registerUndoApplied( SW_DELEGATE_LAMBDA( Delegate<void()>, [&appliedCount]()
+    document.setUndoAppliedDelegate( SW_DELEGATE_LAMBDA( Delegate<void()>, [&appliedCount]()
     { ++appliedCount; } ) );
 
     SW_EXPECT_TRUE( document.setLeafText( bOn, "true" ) ); // 같은 값

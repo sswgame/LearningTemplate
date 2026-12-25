@@ -126,13 +126,13 @@ namespace sw
          * @brief 형식 @p format 의 머리(표 · 판)를 씁니다.
          * @details 형식은 엔진 바닥(층 0)에 있어 이 층의 `Archive` 를 모른다. 그래서 아카이브를 받는 머리 함수는 형식이 아니라 아카이브에 둔다(`FormatDesc.h`).
          */
-        void writeFormatHead( const FormatDesc& format );
+        void writeFormatHeader( const FormatDesc& format );
         /** @brief 머리를 읽어 표가 @p format 의 것이면 적힌 판을 돌려줍니다(옛 판도 그대로 — 올려 읽는 쪽이 판을 본다). 잘렸거나 표가 다르면 까닭입니다. 로그는 남기지 않는다. */
         [[nodiscard]] expected<uint32> readFormatVersion( const FormatDesc& format );
         /** @brief 머리를 읽어 @p format 의 지금 판인지 봅니다(`FormatDesc::check` 와 같다). 로그는 남기지 않는다. */
-        [[nodiscard]] expected<void> validateFormatHead( const FormatDesc& format );
-        /** @brief `validateFormatHead` 하고, 아니면 @p sourceName 과 까닭을 적은 오류(`Format.HeadRefused`)를 남기고 false 입니다(`FormatDesc::read` 와 같다). */
-        [[nodiscard]] bool readFormatHead( const FormatDesc& format, string_view sourceName );
+        [[nodiscard]] expected<void> validateFormatHeader( const FormatDesc& format );
+        /** @brief `validateFormatHeader` 하고, 아니면 @p sourceName 과 까닭을 적은 오류(`Format.HeadRefused`)를 남기고 false 입니다(`FormatDesc::read` 와 같다). */
+        [[nodiscard]] bool readFormatHeader( const FormatDesc& format, string_view sourceName );
 
         /** @brief 지정된 크기만큼 바이트를 씁니다. */
         void writeBytes( const void* pBuffer, uint64 byteSize );
@@ -217,7 +217,7 @@ namespace sw
         Archive& operator<<( const vector<uint8>& bytes );
 
         /** @brief 한 바이트를 읽습니다. 0 · 1 이 아니면 깨진 데이터라 false 로 두고 오류를 남깁니다(정의 없는 `bool` 값을 만들지 않는다). */
-        Archive& operator>>( bool& outData );
+        Archive& operator>>( bool& outbData );
         /** @brief 정수를 바이트 그대로 읽어 옵니다. */
         template <typename T, std::enable_if_t<kIsRawInteger<T>, int> = 0>
         Archive& operator>>( T& outData )

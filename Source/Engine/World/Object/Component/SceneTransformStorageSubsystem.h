@@ -72,7 +72,7 @@ namespace sw
          *          행렬을 건너뛰고, 아니면 슬롯의 쿼터니언 캐시를 쓴다. 오일러가 캐시를 만든 값과 다를 때만 삼각 함수로 다시 만든다.
          *          행렬 곱 순서는 DirectX 행-벡터 규격(Scale * Rotation * Translation, 그다음 부모)이다.
          */
-        static void composeWorld( SceneTransformPage& page, uint32 pageIndex, const float4x4* pParentWorld, const double3* pParentLwc );
+        static void composeWorld( SceneTransformPage& page, uint32 pageIndex, const float4x4* pParentWorld, const double3* pParentLWC );
 
         SceneTransformStorageSubsystem( const SceneTransformStorageSubsystem& )            = delete;
         SceneTransformStorageSubsystem& operator=( const SceneTransformStorageSubsystem& ) = delete;

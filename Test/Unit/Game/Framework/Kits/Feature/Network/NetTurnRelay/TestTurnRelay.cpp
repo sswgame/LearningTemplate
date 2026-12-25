@@ -120,7 +120,7 @@ namespace
     };
 
     /** @brief 짝수 값 행동만 허락하고 차례를 넘기지 않는 정책입니다. */
-    class EvenOnlyPolicy final : public ITurnPolicy
+    class EvenOnlyPolicy final : public ITurnGame
     {
     public:
         bool isActionAllowed( const TurnRoom& room, int32 seat, const vector<uint8>& actionBuffer ) const override
@@ -289,7 +289,7 @@ SW_TEST_CASE( TurnRelayPolicyTest, PolicyDecidesAndCanChangeDirection )
 // 기본 정책은 방향을 뒤집어도 자리 범위 안에서 돈다.
 SW_TEST_CASE( TurnRelayPolicyTest, DefaultPolicyWrapsBothDirections )
 {
-    const ITurnPolicy policy;
+    const ITurnGame policy;
     TurnRoom          room;
     room._listSeat.resize( 3 );
     policy.applyAction( room, 0, {} );
@@ -670,7 +670,7 @@ SW_TEST_CASE( TurnRelayWireTest, TypedMessagesCannotTakeACallerChosenChannel )
 namespace
 {
     /** @brief 자리마다 자기 번호와 행동 수만 보이는 정책입니다. */
-    class SeatViewTestPolicy final : public ITurnPolicy
+    class SeatViewTestPolicy final : public ITurnGame
     {
     public:
         bool writeSeatView( const TurnRoom& room, int32 seat, vector<uint8>& outView ) const override
@@ -718,7 +718,7 @@ SW_TEST_CASE( TurnRelayViewTest, EachSeatReceivesOnlyItsOwnView )
 namespace
 {
     /** @brief 행동 하나로 판이 끝나는 정책입니다. */
-    class OneActionPolicy final : public ITurnPolicy
+    class OneActionPolicy final : public ITurnGame
     {
     public:
         bool isRoomFinished( const TurnRoom& room ) const override { return room._listAction.empty() == false; }

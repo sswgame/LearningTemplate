@@ -18,19 +18,19 @@ sw_find_libclang(libclang_lib libclang_include_dir libclang_dll libclang_resourc
 # ------------------------------------------------------------------------------
 # 2) ReflectionParser 실행 파일 — Engine.dll 과 순환하지 않게 Core 만 링크한다
 # ------------------------------------------------------------------------------
-sw_glob_source_tree(PARSER_SOURCES RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
-sw_glob_source_tree(EMIT_SOURCES RECURSE "Emit/*.cpp" "Emit/*.h")
-if(NOT EMIT_SOURCES)
+sw_glob_source_tree(list_parser_source RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
+sw_glob_source_tree(list_emit_source RECURSE "Emit/*.cpp" "Emit/*.h")
+if(NOT list_emit_source)
 	sw_log(Reflection FATAL_ERROR "ReflectionParser: Emit/ has no source for ReflectionParserEmit")
 endif()
-list(REMOVE_ITEM PARSER_SOURCES ${EMIT_SOURCES})
+list(REMOVE_ITEM list_parser_source ${list_emit_source})
 
 # ------------------------------------------------------------------------------
 # 2a) ReflectionParserEmit — 생성기(Emit/)만 묶은 OBJECT 라이브러리. libclang include 경로를 주지 않아 Emit 이 `clang-c/` 를 include 하면(전이도) 컴파일이 멈춘다.
 # Emit 은 파싱 결과 DTO(`ParsedHeader`)만 읽고 AST 를 모른다. 언리얼 UHT 도 파싱과 코드 출력을 나눠, 출력 쪽은 파서 형식을 보지 않는다.
 # 목적 파일은 실행 파일에 들어간다(Engine 의 EngineJolt_objects 와 같은 틀). 컴파일 설정은 아래 실행 파일과 같고 libclang 만 뺐다.
 # ------------------------------------------------------------------------------
-add_library(ReflectionParserEmit OBJECT ${EMIT_SOURCES})
+add_library(ReflectionParserEmit OBJECT ${list_emit_source})
 target_link_libraries(ReflectionParserEmit PRIVATE Core sw_global_options)
 sw_add_pch_entry_folder(ReflectionParserEmit PRIVATE core "Core/pch.h")
 target_include_directories(ReflectionParserEmit PRIVATE "${SW_GENERATED_DIR}")
@@ -43,7 +43,7 @@ set_property(TARGET ReflectionParserEmit PROPERTY INTERPROCEDURAL_OPTIMIZATION F
 sw_set_unity_build(ReflectionParserEmit OFF)
 set_target_properties(ReflectionParserEmit PROPERTIES FOLDER "Source/Programs")
 
-sw_add_executable(ReflectionParser ${PARSER_SOURCES})
+sw_add_executable(ReflectionParser ${list_parser_source})
 target_sources(ReflectionParser PRIVATE $<TARGET_OBJECTS:ReflectionParserEmit>)
 add_dependencies(ReflectionParser ReflectionParserEmit)
 

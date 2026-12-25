@@ -27,7 +27,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct PropertyShapeToolInternal
+        struct PropertyShapeVisualizerInternal
         {
             /** @brief 손잡이 사각형의 반 변(픽셀)입니다. 마우스가 올라오면 키운다. */
             static constexpr float32 kHandleHalfSize = 4.0f;
@@ -44,7 +44,7 @@ namespace sw::editor
              */
             static void recordHandle( const PropertyShapeHandle& handle, const ImVec2& screen )
             {
-                if ( EditorAutomationMarks::isEnabled() == false )
+                if ( EditorAutomationTags::isEnabled() == false )
                     return;
                 static const utf8* const                 arrAxisName[3] = { "x", "y", "z" };
                 StringBuilder<constant::buffer::kMax256> keyBuilder;
@@ -61,11 +61,11 @@ namespace sw::editor
                 {
                     keyBuilder.appendFormat( "propertyshape.handle.%#.%#%#", handle._property.c_str(), arrAxisName[handle._axis], ( handle._sign > 0.0f ? "+" : "-" ) );
                 }
-                EditorAutomationMarks::recordRect( keyBuilder.c_str(), float2{ screen.x - kHandleHalfSize, screen.y - kHandleHalfSize }, float2{ screen.x + kHandleHalfSize, screen.y + kHandleHalfSize } );
+                EditorAutomationTags::recordRect( keyBuilder.c_str(), float2{ screen.x - kHandleHalfSize, screen.y - kHandleHalfSize }, float2{ screen.x + kHandleHalfSize, screen.y + kHandleHalfSize } );
             }
 
             /** @brief 모으기 → 끄는 중의 명령 → 적용 → 손잡이 그리기 · 집기 → 잡기 적용. 끌기가 값을 바꾸면 다시 모아 이번 프레임의 손잡이를 새 자리에 그린다. */
-            static void process( const EditorViewportVisualizerArgs& args )
+            static void update( const EditorViewportVisualizerArgs& args )
             {
                 PropertyShapeHandleSession& session = getInEditorScope<SceneViewSubsystem>().getPropertyShapeSession();
                 session._drawnHandleCount           = 0;
@@ -140,6 +140,6 @@ namespace sw::editor
     } // namespace
 
     // 모양 선은 Model 의 모으기(`PropertyShapeGatherer`), 손잡이는 이 화면 도구 — 같은 토글이다.
-    SW_EDITOR_VISUALIZER_TOOL( PropertyShapes, "property_shapes", PropertyShapeToolInternal::kVisualizerOrder, SW_EDITOR_ICON_NAME( "Cube" ), SW_LOCKEYREF( "EdVisualizer", "PropertyShapesLabel" ),
-                               SW_LOCKEYREF( "EdVisualizer", "PropertyShapesTip" ), true, &PropertyShapeToolInternal::process, &PropertyShapeGatherer::gather );
+    SW_EDITOR_VISUALIZER_TOOL( PropertyShapes, "property_shapes", PropertyShapeVisualizerInternal::kVisualizerOrder, SW_EDITOR_ICON_NAME( "Cube" ), SW_LOCKEYREF( "EdVisualizer", "PropertyShapesLabel" ),
+                               SW_LOCKEYREF( "EdVisualizer", "PropertyShapesTip" ), true, &PropertyShapeVisualizerInternal::update, &PropertyShapeGatherer::gather );
 } // namespace sw::editor

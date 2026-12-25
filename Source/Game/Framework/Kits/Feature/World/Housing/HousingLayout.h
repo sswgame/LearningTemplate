@@ -111,7 +111,7 @@ namespace sw
     };
 
     /** @brief 검증 결과입니다. 스냅한 변환 · 덮는 칸 · 값과 까닭을 함께 돌려줘 고스트가 그대로 그립니다. */
-    struct HousingPlaceCheck
+    struct HousingPlacementValidation
     {
         HousingPlaceResult _result{ HousingPlaceResult::Ok };
         HousingTransform   _transform{};
@@ -258,7 +258,7 @@ namespace sw
         bool hasClaimedLand() const { return _land.isBound(); }
 
         /** @brief 스냅하고 검증합니다. 아무것도 바꾸지 않습니다(고스트 미리보기). */
-        HousingPlaceCheck evaluate( const HousingCandidate& candidate ) const;
+        HousingPlacementValidation evaluate( const HousingCandidate& candidate ) const;
         /** @brief 놓습니다. `Ok` 면 @p outPlacementID 에 새 id 를 담습니다. */
         HousingPlaceResult place( const HousingCandidate& candidate, uint32& outPlacementID );
         /** @brief 치우고 부품의 회수 비율만큼(내림) 돌려받습니다. */
@@ -334,8 +334,8 @@ namespace sw
         };
 
         /** @brief 소켓 · 격자 스냅을 합니다(검증 없음). 자유 배치를 허락하지 않으면 그 결과입니다. @p ignoreID 의 소켓에는 붙지 않습니다(옮기는 자신). */
-        HousingPlaceCheck snap( const HousingPartDef& part, const HousingCandidate& candidate, uint32 ignoreID ) const;
-        bool              hasMaterials( const ItemStackList& materials ) const;
+        HousingPlacementValidation snap( const HousingPartDef& part, const HousingCandidate& candidate, uint32 ignoreID ) const;
+        bool                       hasMaterials( const ItemStackList& materials ) const;
         /** @brief 변환이 덮는 칸(양 끝 포함)입니다. 회전한 점유 상자의 축 정렬 상자로 셉니다. */
         void computeCells( const HousingPartDef& part, const HousingTransform& transform, int2& outMin, int2& outMax ) const;
         /** @brief 층 · 부지 범위 · 겹침 · 받침을 봅니다. @p ignoreID 의 칸은 빈 칸으로 봅니다. */

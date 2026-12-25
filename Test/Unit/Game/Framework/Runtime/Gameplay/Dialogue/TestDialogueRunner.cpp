@@ -99,8 +99,8 @@ namespace
         DialogueGraphBuilder builder;
         builder._asset._maxTrust     = 2;
         builder._asset._gameOverNode = kGameOver;
-        builder._asset._listEvidence.push_back( DialogueEvidence{ hashed_string( "receipt" ), "Receipt", { "Bought at eleven" } } );
-        builder._asset._listEvidence.push_back( DialogueEvidence{ hashed_string( "lantern" ), "Lantern", { "Brass" } } );
+        builder._asset._listEvidence.push_back( DialogueRecordItem{ hashed_string( "receipt" ), "Receipt", { "Bought at eleven" } } );
+        builder._asset._listEvidence.push_back( DialogueRecordItem{ hashed_string( "lantern" ), "Lantern", { "Brass" } } );
         (void)builder.add( kStart, DialogueAssetNodeKind::Start );
         DialogueAssetNode& first = builder.add( kGrant, DialogueAssetNodeKind::Dialogue );
         first._text              = "Take this";
@@ -145,10 +145,10 @@ namespace
         void attach( DialogueRunnerComponent& runner )
         {
             _pRunner            = &runner;
-            _lineSubscription   = runner.registerOnDialogueLine( SW_DELEGATE_METHOD( OnDialogueLineDelegate, &DialogueProbe::onLine, this ) );
-            _choiceSubscription = runner.registerOnDialogueChoices( SW_DELEGATE_METHOD( OnDialogueChoicesDelegate, &DialogueProbe::onChoices, this ) );
-            _eventSubscription  = runner.registerOnDialogueEvent( SW_DELEGATE_METHOD( OnDialogueEventDelegate, &DialogueProbe::onEvent, this ) );
-            _finishSubscription = runner.registerOnDialogueFinished( SW_DELEGATE_METHOD( OnDialogueFinishedDelegate, &DialogueProbe::onFinished, this ) );
+            _lineSubscription   = runner.registerDialogueLine( SW_DELEGATE_METHOD( OnDialogueLineDelegate, &DialogueProbe::onLine, this ) );
+            _choiceSubscription = runner.registerDialogueChoices( SW_DELEGATE_METHOD( OnDialogueChoicesDelegate, &DialogueProbe::onChoices, this ) );
+            _eventSubscription  = runner.registerDialogueEvent( SW_DELEGATE_METHOD( OnDialogueEventDelegate, &DialogueProbe::onEvent, this ) );
+            _finishSubscription = runner.registerDialogueFinished( SW_DELEGATE_METHOD( DialogueFinishedDelegate, &DialogueProbe::onFinished, this ) );
         }
 
         void onLine( const string& speaker, const string& text )
@@ -444,7 +444,7 @@ SW_TEST_CASE( DialogueRunnerTest, StopClearsAndNotifiesOnce )
  * @brief [DialogueRunnerTest] 화자는 그래프의 화자 id 이고, 씬 오브젝트는 러너의 화자 표가 정한다 — 오브젝트 이름이 화자 이름과 달라도 묶인 것이 화자다
  * @details 이름으로 찾던 모양(에디터 대사 미리보기)이 다시 생기지 않게, 미리보기도 이 표로 오브젝트를 돌려주고 다른 그래프의 러너는 응하지 않는지 본다.
  */
-SW_TEST_CASE( DialogueRunnerTest, SpeakerSlotBindsTheSceneObject )
+SW_TEST_CASE( DialogueRunnerTest, SpeakerSlotBindsTheGameObject )
 {
     GameObjectManager        manager;
     GameObject*              pObject = manager.createGameObject( hashed_string( "Villager_03" ) ); // 화자 표시 이름(Elder)과 다른 오브젝트 이름
@@ -652,12 +652,12 @@ SW_TEST_CASE( DialogueRunnerTest, ContrastingConflictStatements )
     DialogueRunnerComponent runner{ runnerOwner };
     runner.setGraph( std::move( asset ) );
     SW_REQUIRE_TRUE( runner.startDialogue( kFirst ) );
-    SW_EXPECT_FALSE( runner.contrast() ); // 붙잡은 것이 없으면 벌이 없다
+    SW_EXPECT_FALSE( runner.presentContradiction() ); // 붙잡은 것이 없으면 벌이 없다
     SW_REQUIRE_TRUE( runner.mark() );
-    SW_EXPECT_FALSE( runner.contrast() ); // 같은 문장
+    SW_EXPECT_FALSE( runner.presentContradiction() ); // 같은 문장
     SW_EXPECT_EQUAL( 2, runner.getTrust() );
     SW_REQUIRE_TRUE( runner.advance() );
-    SW_EXPECT_FALSE( runner.contrast() ); // 어긋나지 않는 짝
+    SW_EXPECT_FALSE( runner.presentContradiction() ); // 어긋나지 않는 짝
     SW_EXPECT_EQUAL( 1, runner.getTrust() );
 
     SW_REQUIRE_TRUE( runner.startDialogue( kThird ) );
@@ -665,7 +665,7 @@ SW_TEST_CASE( DialogueRunnerTest, ContrastingConflictStatements )
     SW_REQUIRE_TRUE( runner.mark() );
     SW_REQUIRE_TRUE( runner.advance() );
     SW_REQUIRE_EQUAL( kFirst, runner.getCurrentNodeID() );
-    SW_REQUIRE_TRUE( runner.contrast() ); // 붙잡은 쪽이 어긋남을 가진 경우
+    SW_REQUIRE_TRUE( runner.presentContradiction() ); // 붙잡은 쪽이 어긋남을 가진 경우
     SW_EXPECT_EQUAL( kBroken, runner.getCurrentNodeID() );
     SW_EXPECT_EQUAL( 0u, runner.getMarkedStatement() );
 }

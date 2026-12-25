@@ -20,7 +20,7 @@
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/HidingSpotComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthBodyComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthCorpseComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthDisguiseComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
@@ -82,7 +82,7 @@ namespace sw
     void StealthObserverComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _usedSubscription = InteractableComponent::listenCompleted<&StealthObserverComponent::handleUsed>( *this ); // 상호작용이 없으면 빈 구독이다
+        _usedSubscription = InteractableComponent::registerCompleted<&StealthObserverComponent::handleUsed>( *this ); // 상호작용이 없으면 빈 구독이다
     }
 
     void StealthObserverComponent::onEndPlay()
@@ -98,12 +98,12 @@ namespace sw
 
     void StealthObserverComponent::showStage()
     {
-        const AwarenessStage stage = _awareness._stage;
+        const AwarenessLevel stage = _awareness._stage;
         if ( stage == _shownStage )
             return;
         _shownStage                        = stage;
-        const InstanceHighlightStyle style = stage == AwarenessStage::Unaware ? InstanceHighlightStyle::None : InstanceHighlightStyle::Outline;
-        const float3                 color = stage == AwarenessStage::Alerted ? StealthObserverComponentInternal::kAlertColor : StealthObserverComponentInternal::kCautionColor;
+        const InstanceHighlightStyle style = stage == AwarenessLevel::Unaware ? InstanceHighlightStyle::None : InstanceHighlightStyle::Outline;
+        const float3                 color = stage == AwarenessLevel::Alerted ? StealthObserverComponentInternal::kAlertColor : StealthObserverComponentInternal::kCautionColor;
         getOwner().forEachComponentOfType<MeshComponent>( [style, &color]( MeshComponent* pMesh )
         { pMesh->setHighlight( style, color, 1.0f ); } );
     }
@@ -137,7 +137,7 @@ namespace sw
     {
         if ( _bDisabled != SW_FALSE )
             return;
-        if ( _awareness._stage == AwarenessStage::Searching )
+        if ( _awareness._stage == AwarenessLevel::Searching )
             _awareness._lastKnownPosition = position;
         else
             _awareness.investigate( _awarenessSettings, position );
@@ -162,18 +162,18 @@ namespace sw
 
         _perception.setSettings( _senses );
         _perception.sense( manager, static_cast<uint8>( _team ), eye, forward, nullptr, _frameTime );
-        const AwarenessInput input       = gatherInput( manager, eye );
-        const bool           bWasAlerted = _awareness._stage == AwarenessStage::Alerted;
+        const AwarenessInput input       = collectInput( manager, eye );
+        const bool           bWasAlerted = _awareness._stage == AwarenessLevel::Alerted;
         _awareness.update( _awarenessSettings, input, _frameTime );
         searchNearby( manager, eye, forward );
-        if ( bWasAlerted == false && _awareness._stage == AwarenessStage::Alerted )
+        if ( bWasAlerted == false && _awareness._stage == AwarenessLevel::Alerted )
             raiseAlarm( manager, eye );
         _stageName = _awareness.getStageName();
         showStage();
         move( *pScene, _frameTime );
     }
 
-    AwarenessInput StealthObserverComponent::gatherInput( const GameObjectManager& manager, const float3& eye )
+    AwarenessInput StealthObserverComponent::collectInput( const GameObjectManager& manager, const float3& eye )
     {
         AwarenessInput input;
         _targetName             = hashed_string{};
@@ -220,7 +220,7 @@ namespace sw
 
     void StealthObserverComponent::searchNearby( GameObjectManager& manager, const float3& eye, const float3& forward )
     {
-        for ( StealthBodyComponent* pBody : manager.getComponentRegistry().getAll<StealthBodyComponent>() )
+        for ( StealthCorpseComponent* pBody : manager.getComponentRegistry().getAll<StealthCorpseComponent>() )
         {
             GameObject&           body   = pBody->getOwner();
             const SceneComponent* pScene = body.getPrimarySceneComponent();
@@ -232,12 +232,12 @@ namespace sw
             if ( _perception.canSee( eye, forward, position, nullptr, false ) == false ||
                  ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, position, getOwner().getObjectID(), body.getObjectID() ) == false )
                 continue;
-            pBody->markFound();
+            pBody->markDiscovered();
             _awareness.investigate( _awarenessSettings, position );
             raiseAlarm( manager, eye );
         }
 
-        if ( _awareness._stage != AwarenessStage::Searching || _revealRange <= 0.0f )
+        if ( _awareness._stage != AwarenessLevel::Searching || _revealRange <= 0.0f )
             return;
         for ( HidingSpotComponent* pSpot : manager.getComponentRegistry().getAll<HidingSpotComponent>() )
         {
@@ -270,14 +270,14 @@ namespace sw
 
     void StealthObserverComponent::move( SceneComponent& scene, float32 deltaTime )
     {
-        const AwarenessStage stage = _awareness._stage;
-        if ( stage == AwarenessStage::Suspicious )
+        const AwarenessLevel stage = _awareness._stage;
+        if ( stage == AwarenessLevel::Suspicious )
         {
             StealthObserverComponentInternal::face( scene, _awareness._lastKnownPosition );
             return;
         }
         float3 goal{};
-        if ( stage == AwarenessStage::Unaware )
+        if ( stage == AwarenessLevel::Unaware )
         {
             _searchIndex          = 0;
             const bool    bPatrol = _patrolOffset.getLength() > MathUtil::kLooseEpsilon;
@@ -299,7 +299,7 @@ namespace sw
             }
             goal = post; // 순찰 지점이나 수색 뒤 돌아갈 제자리
         }
-        else if ( stage == AwarenessStage::Alerted || _searchIndex == 0 )
+        else if ( stage == AwarenessLevel::Alerted || _searchIndex == 0 )
         {
             goal = _awareness._lastKnownPosition;
         }
@@ -316,7 +316,7 @@ namespace sw
         const float32 distance = toGoal.getLength();
         if ( distance <= StealthObserverComponentInternal::kArrivalDistance )
         {
-            if ( stage == AwarenessStage::Searching )
+            if ( stage == AwarenessLevel::Searching )
                 _searchIndex = ( _searchIndex + 1 ) % StealthObserverComponentInternal::kSearchPointCount;
             return;
         }

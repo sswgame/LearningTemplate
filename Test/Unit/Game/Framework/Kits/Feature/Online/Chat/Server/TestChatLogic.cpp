@@ -22,7 +22,7 @@
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
-#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
@@ -59,7 +59,7 @@ namespace
     public:
         vector<AccountID> _listOnline{};
 
-        bool findIdentity( AccountID accountID, AccountIdentity& outIdentity ) const override
+        bool tryGetIdentity( AccountID accountID, AccountIdentity& outIdentity ) const override
         {
             if ( isAccountOnline( accountID ) == false )
                 return false;
@@ -69,7 +69,7 @@ namespace
             outIdentity._displayName = string( displayName.view() );
             return true;
         }
-        bool findIdentityByDisplayName( string_view /*displayName*/, AccountIdentity& /*outIdentity*/ ) const override { return false; }
+        bool tryGetIdentityByDisplayName( string_view /*displayName*/, AccountIdentity& /*outIdentity*/ ) const override { return false; }
         bool isAccountOnline( AccountID accountID ) const override { return VectorUtil::contains( _listOnline, accountID ); }
     };
 
@@ -308,10 +308,10 @@ namespace
         static void muteUntil( MemoryServiceDatabase& database, AccountID accountID, UnixMilliseconds until )
         {
             ServiceSanctionState state;
-            SW_EXPECT_TRUE( ServiceSanction::readState( database, accountID, state ) == ServiceStoreResult::Ok );
+            SW_EXPECT_TRUE( ServiceSanctionStore::readState( database, accountID, state ) == ServiceStoreResult::Ok );
             state._arrUntil[ServiceSanctionKind::ChatMute] = until;
             ServiceTransaction transaction;
-            ServiceSanction::stageWrite( transaction, accountID, state );
+            ServiceSanctionStore::stageWrite( transaction, accountID, state );
             SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
         }
 
@@ -470,7 +470,7 @@ SW_TEST_CASE( ChatLogicTest, MuteBlocksSending )
 
     ChatTestUtil::muteUntil( database, kAlice, kNow + Duration::fromMilliseconds( 90000 ) );
     SW_EXPECT_TRUE( rig.send( kAlice, "again", kWorld, kNow + Duration::fromMilliseconds( 5001 ) )._result == ChatResult::Ok ); // 캐시가 아직 살아 있다
-    rig._service.refreshSanction( kAlice );
+    rig._service.invalidateSanctionCache( kAlice );
     SW_EXPECT_TRUE( rig.send( kAlice, "after", kWorld, kNow + Duration::fromMilliseconds( 5002 ) )._result == ChatResult::Muted );
 }
 
@@ -480,9 +480,9 @@ SW_TEST_CASE( ChatLogicTest, ScopedMuteAppliesOnlyToItsScope )
     MemoryServiceDatabase database;
     ChatFixture           rig( database, nullptr, kServerA, ChatTestUtil::makeOpenSettings() );
     ServiceSanctionState  state;
-    SW_REQUIRE_TRUE( ServiceSanction::setScoped( state, ServiceScopedSanctionKind::ChatMute, ChatChannelID::makeChannel( 1 ), kNow + Duration::fromMilliseconds( 5000 ), kNow ) );
+    SW_REQUIRE_TRUE( ServiceSanctionStore::setScoped( state, ServiceScopedSanctionKind::ChatMute, ChatChannelID::makeChannel( 1 ), kNow + Duration::fromMilliseconds( 5000 ), kNow ) );
     ServiceTransaction transaction;
-    ServiceSanction::stageWrite( transaction, kAlice, state );
+    ServiceSanctionStore::stageWrite( transaction, kAlice, state );
     SW_REQUIRE_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
 
     const string channel = ChatChannelID::makeChannel( 1 );
@@ -501,7 +501,7 @@ SW_TEST_CASE( ChatLogicTest, RefreshDuringSanctionReadReadsAgain )
     rig._service.sendMessage( kAlice, kWorld, "leak", kNow, 7 );
 
     ChatTestUtil::muteUntil( database, kAlice, kNow + Duration::fromMilliseconds( 5000 ) );
-    rig._service.refreshSanction( kAlice );
+    rig._service.invalidateSanctionCache( kAlice );
     SW_EXPECT_TRUE( rig.take( 7 )._result == ChatResult::Muted );
     SW_EXPECT_TRUE( rig.takeDeliveries().empty() );
 }
@@ -1051,7 +1051,7 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesReceivedOnlyWhispers )
     SW_EXPECT_TRUE( hook.getVersion() > IAccountDeletionHook::kFirstVersion );
     for ( int32 callIndex = 0; callIndex < 2; ++callIndex )
     {
-        SW_REQUIRE_TRUE( hook.accountDeletionHook( database, kAlice, kNow ) == ServiceStoreResult::Ok );
+        SW_REQUIRE_TRUE( hook.onAccountDeleted( database, kAlice, kNow ) == ServiceStoreResult::Ok );
         SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) );
         SW_EXPECT_EQUAL( 2, database.countRecords( participantTable ) );
         SW_EXPECT_TRUE( rig.history( kBob, ChatChannelID::makeWhisper( kAlice, kBob ) )._listHistory.empty() );

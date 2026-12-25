@@ -32,7 +32,7 @@ namespace sw::editor
         uint32  count{ 0 };
         // 항목 하나는 적어도 글 셋의 길이 · id · 뿌리 표시다.
         constexpr uint32 kMinEntryBytes = sizeof( uint32 ) * 3 + sizeof( uint64 ) + sizeof( uint8 );
-        if ( archive.validateFormatHead( ObjectClipboardSubsystemInternal::kFormat ).has_value() == false )
+        if ( archive.validateFormatHeader( ObjectClipboardSubsystemInternal::kFormat ).has_value() == false )
             return SubsystemInitResult::Succeeded;
         count = archive.readCount( kMinEntryBytes );
         if ( archive.isError() )
@@ -56,7 +56,7 @@ namespace sw::editor
         if ( pStore == nullptr || _listEntry.empty() )
             return;
         Archive archive;
-        archive.writeFormatHead( ObjectClipboardSubsystemInternal::kFormat );
+        archive.writeFormatHeader( ObjectClipboardSubsystemInternal::kFormat );
         archive << static_cast<uint32>( _listEntry.size() );
         for ( const ObjectClipboardEntry& entry : _listEntry )
         {

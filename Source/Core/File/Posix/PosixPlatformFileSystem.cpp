@@ -33,7 +33,7 @@ namespace sw
 {
     namespace
     {
-        struct PosixFileSystemInternal
+        struct PosixPlatformFileSystemInternal
         {
             /** @brief 1601-01-01(Windows FILETIME 기원)에서 유닉스 기원까지의 100 ns 눈금 수입니다. */
             static constexpr int64 kUnixEpochTicks = 116'444'736'000'000'000;
@@ -133,7 +133,7 @@ namespace sw
             }
 
             /** @brief 연 나열 @p pDir 의 항목마다 @p visit 를 부릅니다(`forEachChild` · `forEachHeldChild` 몸통). */
-            static void visitEntries( DIR* const pDir, const PlatformFileSystem::ChildVisitFn visit, void* pContext )
+            static void visitEntries( DIR* const pDir, const PlatformFileSystem::ChildVisitFunction visit, void* pContext )
             {
                 using FileKind = PlatformFileSystem::FileKind;
                 for ( const dirent* pEntry = readdir( pDir ); pEntry != nullptr; pEntry = readdir( pDir ) )
@@ -169,12 +169,12 @@ namespace sw
     {
         if ( path.empty() )
             return false;
-        const string native = PosixFileSystemInternal::toNative( path );
+        const string native = PosixPlatformFileSystemInternal::toNative( path );
         struct stat  info;
-        outStatus._bLink = PosixFileSystemInternal::isLinkAt( AT_FDCWD, native.c_str() );
+        outStatus._bLink = PosixPlatformFileSystemInternal::isLinkAt( AT_FDCWD, native.c_str() );
         if ( stat( native.c_str(), &info ) != 0 ) // 링크는 따라간다
             return false;
-        PosixFileSystemInternal::fillStatus( info, outStatus );
+        PosixPlatformFileSystemInternal::fillStatus( info, outStatus );
         return true;
     }
 
@@ -183,8 +183,8 @@ namespace sw
         if ( path.empty() )
             return false;
         const int folderFd = PlatformFileUtil::retryInterruptedOpen( [&path]
-        { return open( PosixFileSystemInternal::toNative( path ).c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC ); } );
-        return PosixFileSystemInternal::holdFolder( folderFd, outFolder );
+        { return open( PosixPlatformFileSystemInternal::toNative( path ).c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC ); } );
+        return PosixPlatformFileSystemInternal::holdFolder( folderFd, outFolder );
     }
 
     bool PlatformFileSystem::openHeldChildFolder( const HeldFolder& parent, string_view name, HeldFolder& outFolder )
@@ -194,7 +194,7 @@ namespace sw
         const string childName{ name };
         const int    folderFd = PlatformFileUtil::retryInterruptedOpen( [&]
         { return openat( static_cast<int>( parent._handle ), childName.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC ); } );
-        return PosixFileSystemInternal::holdFolder( folderFd, outFolder );
+        return PosixPlatformFileSystemInternal::holdFolder( folderFd, outFolder );
     }
 
     void PlatformFileSystem::closeHeldFolder( HeldFolder& folder )
@@ -209,7 +209,7 @@ namespace sw
     {
         if ( PathText::isPlainFileName( name ) == false || parent._handle < 0 )
             return false;
-        return mkdirat( static_cast<int>( parent._handle ), string( name ).c_str(), PosixFileSystemInternal::kFolderMode ) == 0; // umask 가 깎는다
+        return mkdirat( static_cast<int>( parent._handle ), string( name ).c_str(), PosixPlatformFileSystemInternal::kFolderMode ) == 0; // umask 가 깎는다
     }
 
     FILE* PlatformFileSystem::createChildFile( const HeldFolder& parent, string_view name, const uint32 posixMode )
@@ -219,7 +219,7 @@ namespace sw
         const string childName{ name };
         const int    fileFd = PlatformFileUtil::retryInterruptedOpen( [&]
         { return openat( static_cast<int>( parent._handle ), childName.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, static_cast<mode_t>( posixMode ) ); } );
-        return PosixFileSystemInternal::toStream( fileFd, "wb" );
+        return PosixPlatformFileSystemInternal::toStream( fileFd, "wb" );
     }
 
     FILE* PlatformFileSystem::openChildForAppend( const HeldFolder& parent, string_view name )
@@ -229,12 +229,12 @@ namespace sw
         const string childName{ name };
         const int    fileFd = PlatformFileUtil::retryInterruptedOpen( [&]
         { return openat( static_cast<int>( parent._handle ), childName.c_str(), O_WRONLY | O_APPEND | O_CREAT | O_NOFOLLOW | O_CLOEXEC, static_cast<mode_t>( kDefaultFileMode ) ); } );
-        return PosixFileSystemInternal::toStream( fileFd, "ab" );
+        return PosixPlatformFileSystemInternal::toStream( fileFd, "ab" );
     }
 
     bool PlatformFileSystem::renameChild( const HeldFolder& fromParent, string_view fromName, const HeldFolder& toParent, string_view toName, const bool bReplace )
     {
-        using Internal          = PosixFileSystemInternal;
+        using Internal          = PosixPlatformFileSystemInternal;
         const bool bNamesValid  = PathText::isPlainFileName( fromName ) && PathText::isPlainFileName( toName );
         const bool bFoldersHeld = fromParent._handle >= 0 && toParent._handle >= 0;
         if ( bNamesValid == false || bFoldersHeld == false )
@@ -299,11 +299,11 @@ namespace sw
         outStatus._bLink = S_ISLNK( info.st_mode );
         if ( outStatus._bLink && fstatat( folderFd, childName.c_str(), &info, 0 ) != 0 )
             return true; // 끊어진 링크도 항목이다
-        PosixFileSystemInternal::fillStatus( info, outStatus );
+        PosixPlatformFileSystemInternal::fillStatus( info, outStatus );
         return true;
     }
 
-    bool PlatformFileSystem::forEachHeldChild( const HeldFolder& folder, const ChildVisitFn visit, void* pContext )
+    bool PlatformFileSystem::forEachHeldChild( const HeldFolder& folder, const ChildVisitFunction visit, void* pContext )
     {
         if ( folder._handle < 0 || visit == nullptr )
             return false;
@@ -318,7 +318,7 @@ namespace sw
             return false;
         }
         rewinddir( pDir ); // 복제한 서술자는 쥔 서술자와 나열 위치를 나눈다. 앞선 나열이 끝에 둔 위치에서 시작하면 빈 목록이 된다
-        PosixFileSystemInternal::visitEntries( pDir, visit, pContext );
+        PosixPlatformFileSystemInternal::visitEntries( pDir, visit, pContext );
         closedir( pDir );
         return true;
     }
@@ -330,7 +330,7 @@ namespace sw
 
     bool PlatformFileSystem::copyFileToChild( string_view source, const HeldFolder& parent, string_view name )
     {
-        using Internal          = PosixFileSystemInternal;
+        using Internal          = PosixPlatformFileSystemInternal;
         const bool bTargetValid = PathText::isPlainFileName( name ) && parent._handle >= 0;
         if ( source.empty() || bTargetValid == false )
             return false;
@@ -395,7 +395,7 @@ namespace sw
     {
         if ( path.empty() )
             return false;
-        const string native = PosixFileSystemInternal::toNative( path );
+        const string native = PosixPlatformFileSystemInternal::toNative( path );
         struct stat  info;
         if ( stat( native.c_str(), &info ) != 0 )
             return false;
@@ -410,23 +410,23 @@ namespace sw
             return false;
         const timespec arrTime[2] = {
             { 0, UTIME_OMIT },
-            PosixFileSystemInternal::fromTicks( ticks )
+            PosixPlatformFileSystemInternal::fromTicks( ticks )
         }; // 접근 시각은 건드리지 않는다
-        return utimensat( AT_FDCWD, PosixFileSystemInternal::toNative( path ).c_str(), arrTime, 0 ) == 0;
+        return utimensat( AT_FDCWD, PosixPlatformFileSystemInternal::toNative( path ).c_str(), arrTime, 0 ) == 0;
     }
 
     int64 PlatformFileSystem::getNowTicks()
     {
         timespec now;
         clock_gettime( CLOCK_REALTIME, &now ); // WallClock 은 밀리초 눈금이라 100 ns 파일 시각에 못 쓴다
-        return PosixFileSystemInternal::toTicks( now );
+        return PosixPlatformFileSystemInternal::toTicks( now );
     }
 
     bool PlatformFileSystem::makeAbsolute( string_view path, string& outResult )
     {
         if ( path.empty() )
             return false;
-        string native = PosixFileSystemInternal::toNative( path );
+        string native = PosixPlatformFileSystemInternal::toNative( path );
         if ( native.empty() )
             return false; // 상대 경로는 거절됐다(R2) - 실행 중 작업 폴더로 풀지 않는다
         if ( native[0] != '/' )
@@ -464,7 +464,7 @@ namespace sw
         if ( path.empty() )
             return false;
         // 버퍼를 넘기지 않으면 realpath 가 맞는 크기로 할당한다(POSIX.1-2008) - PATH_MAX 버퍼는 그보다 깊은 경로를 실패로 돌렸다.
-        utf8* const pResolved = realpath( PosixFileSystemInternal::toNative( path ).c_str(), nullptr );
+        utf8* const pResolved = realpath( PosixPlatformFileSystemInternal::toNative( path ).c_str(), nullptr );
         if ( pResolved == nullptr )
             return false;
         outResult = pResolved;
@@ -489,7 +489,7 @@ namespace sw
 
     bool PlatformFileSystem::setCurrentFolder( string_view path )
     {
-        return path.empty() == false && chdir( PosixFileSystemInternal::toNative( path ).c_str() ) == 0;
+        return path.empty() == false && chdir( PosixPlatformFileSystemInternal::toNative( path ).c_str() ) == 0;
     }
 
     bool PlatformFileSystem::getExecutablePath( string& outResult )
@@ -525,15 +525,15 @@ namespace sw
         return true;
     }
 
-    bool PlatformFileSystem::forEachChild( string_view folder, const ChildVisitFn visit, void* pContext )
+    bool PlatformFileSystem::forEachChild( string_view folder, const ChildVisitFunction visit, void* pContext )
     {
         if ( folder.empty() || visit == nullptr )
             return false;
-        const string native = PosixFileSystemInternal::toNative( folder );
+        const string native = PosixPlatformFileSystemInternal::toNative( folder );
         DIR* const   pDir   = opendir( native.c_str() );
         if ( pDir == nullptr )
             return false;
-        PosixFileSystemInternal::visitEntries( pDir, visit, pContext );
+        PosixPlatformFileSystemInternal::visitEntries( pDir, visit, pContext );
         closedir( pDir );
         return true;
     }

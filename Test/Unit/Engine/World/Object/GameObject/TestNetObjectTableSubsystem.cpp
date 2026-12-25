@@ -28,21 +28,21 @@ SW_TEST_CASE( NetObjectTableTest, SceneIDsUseTheWideHashAndKeepTheSpawnedBitClea
     SW_EXPECT_TRUE( doorID > NetObjectID{ 0xFFFFFFFFull } || crateID > NetObjectID{ 0xFFFFFFFFull } );
 
     NetObjectTableSubsystem table{ manager };
-    table.captureSceneObjects( SceneIterationTestAccess::getKey() );
+    table.captureGameObjects( SceneIterationTestAccess::getKey() );
     SW_EXPECT_EQUAL( table.findID( *pDoor ), doorID );
     SW_EXPECT_TRUE( table.findObject( doorID ) == pDoor );
     SW_EXPECT_TRUE( table.findObject( crateID ) == pCrate );
 }
 
 // 잡은 오브젝트가 지워진 뒤 같은 이름으로 다시 서면(하위 레벨 재입장) 다시 잡을 때 같은 씬 번호를 받는다. 겹침 오류가 나지 않는다.
-SW_TEST_CASE( NetObjectTableTest, RecreatedSceneObjectTakesBackItsSceneID )
+SW_TEST_CASE( NetObjectTableTest, RecreatedGameObjectTakesBackItsSceneID )
 {
     GameObjectManager       manager;
     NetObjectTableSubsystem table{ manager };
     GameObject*             pDoor = manager.createGameObject( hashed_string( "Level/Door" ) );
     SW_REQUIRE_NOT_NULL( pDoor );
     manager.mergePendingAdds();
-    table.captureSceneObjects( SceneIterationTestAccess::getKey() );
+    table.captureGameObjects( SceneIterationTestAccess::getKey() );
     const NetObjectID doorID = table.findID( *pDoor );
     SW_REQUIRE_TRUE( doorID != 0 );
 
@@ -51,7 +51,7 @@ SW_TEST_CASE( NetObjectTableTest, RecreatedSceneObjectTakesBackItsSceneID )
     GameObject* pNewDoor = manager.createGameObject( hashed_string( "Level/Door" ) );
     SW_REQUIRE_NOT_NULL( pNewDoor );
     manager.mergePendingAdds();
-    table.captureSceneObjects( SceneIterationTestAccess::getKey() );
+    table.captureGameObjects( SceneIterationTestAccess::getKey() );
     SW_EXPECT_EQUAL( table.findID( *pNewDoor ), doorID );
     SW_EXPECT_TRUE( table.findObject( doorID ) == pNewDoor );
 
@@ -61,7 +61,7 @@ SW_TEST_CASE( NetObjectTableTest, RecreatedSceneObjectTakesBackItsSceneID )
     GameObject* pThirdDoor = manager.createGameObject( hashed_string( "Level/Door" ) );
     SW_REQUIRE_NOT_NULL( pThirdDoor );
     manager.mergePendingAdds();
-    table.captureSceneObjects( SceneIterationTestAccess::getKey() );
+    table.captureGameObjects( SceneIterationTestAccess::getKey() );
     SW_EXPECT_TRUE( table.findObject( doorID ) == pThirdDoor );
 }
 

@@ -589,7 +589,7 @@ namespace sw
             SW_LOG_ERROR_ID( "StressTestScene.FailedCreateScene", "[Bench] Failed to create the scene." );
             return nullptr;
         }
-        pScene->pickActiveGameCamera();
+        pScene->resolveActiveGameCamera();
         return pScene;
     }
 
@@ -628,7 +628,7 @@ namespace sw
         {
             // 머티리얼은 컴포넌트가 경로로 캐시에서 확보해야 GPU 자원이 만들어진다(`MaterialCache::requestInitialize`) — 직접 읽은 Material 은 그려지지 않는다.
             MeshVariant variant{ MeshCache::acquire( prop._mesh, MeshCPUAccess::ReleaseAfterUpload ), prop._material.path() };
-            if ( variant._mesh == nullptr || AssetIO::hasAsset( prop._material.id() ) == false )
+            if ( variant._mesh == nullptr || AssetIO::hasAsset( prop._material.getAssetID() ) == false )
             {
                 SW_LOG_ERROR_ID( "StressTestScene.FailedReadScanProp", "[Bench] Failed to read scan prop %# (material %#) - run App --import-models.", prop._mesh.c_str(), prop._material.c_str() );
                 _listMeshVariant.clear();
@@ -653,7 +653,7 @@ namespace sw
         if ( _glassMaterial == nullptr )
         {
             _glassMaterial = Material::create();
-            if ( _glassMaterial->loadFromAsset( _settings._glassMaterial.id() ) == false )
+            if ( _glassMaterial->loadFromAsset( _settings._glassMaterial.getAssetID() ) == false )
             {
                 SW_LOG_WARNING_ID( "StressTestScene.FailedReadTransparentMaterial", "[Bench] Failed to read the transparent material - skipping the transparent cubes." );
                 _glassMaterial.reset();
@@ -1112,7 +1112,7 @@ namespace sw
             if ( bTalkClip )
                 (void)pFace->setExpressionWeight( hashed_string( _settings._faceExpression.c_str() ), _settings._faceExpressionWeight );
             else
-                (void)pFace->speak( _settings._faceVoice.id() );
+                (void)pFace->speak( _settings._faceVoice.getAssetID() );
             _listBenchExtra.push_back( pMesh->getHandle() );
         }
 
@@ -1338,7 +1338,7 @@ namespace sw
         pLight->setLocalLightDirection( DirectionalLightComponent::kSlantedKeyDirection ); // 측정 기준 그림과 같은 방향
         pLight->setShadowExtent( halfExtent * _settings._shadowExtentRatio );
         pLight->setShadowDistance( halfExtent * _settings._shadowDistanceRatio );
-        pLight->setCastShadow( true );
+        pLight->setCastShadows( true );
         pLight->setIntensity( _settings._keyLightIntensity );
 
         SW_LOG_INFO_ID( "StressTestScene.CreatedMainLightShadow", "[Bench] Created the main light (shadow volume radius %#).", static_cast<int32>( halfExtent * _settings._shadowExtentRatio ) );
@@ -1427,7 +1427,7 @@ namespace sw
 
         // 격자보다 넉넉히 크게 만듭니다. 그림자 볼륨 가장자리가 화면 안에 들어오면 "그림자가 잘렸다" 고 오해하기 때문입니다.
         const float32 size = halfExtent * _settings._groundSizeRatio;
-        pMesh->setMesh( PrimitiveMeshBuilder::createPlane( _settings._groundSegmentCount ) );
+        pMesh->setMesh( PrimitiveMeshBuilder::createBuiltinPlane( _settings._groundSegmentCount ) );
         pMesh->setLocalScale( float3{ size, 1.0f, size } );
         // 평면의 면은 로컬 y = 0 입니다. 큐브 아랫면(-0.5)보다 조금 더 아래로 내립니다.
         pMesh->setLocalPosition( float3{ 0.0f, _settings._groundHeight, 0.0f } );
@@ -1980,7 +1980,7 @@ namespace sw
         shared_ptr<SocketSet> weaponSockets = make_shared<SocketSet>();
         if ( kinds.loadDefault() == false )
             SW_LOG_ERROR_ID( "StressTestScene.FailedReadDefaultSocket", "[Bench] Failed to read the default socket kind table the crossbow sockets need." );
-        else if ( weaponSockets->loadFromAsset( _settings._rigWeaponSockets.id(), kinds ) == false )
+        else if ( weaponSockets->loadFromAsset( _settings._rigWeaponSockets.getAssetID(), kinds ) == false )
             SW_LOG_ERROR_ID( "StressTestScene.FailedReadCrossbowSockets", "[Bench] Failed to read the crossbow sockets '%#'.", _settings._rigWeaponSockets.c_str() );
 
         const float32 origin = -0.5f * static_cast<float32>( characterCount - 1 ) * _settings._rigSpacing;
@@ -2131,7 +2131,7 @@ namespace sw
         if ( gv_stressTestSceneLoadPath.get().empty() == false )
         {
             SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
-            const bool      bRequested    = pSceneManager != nullptr && pSceneManager->requestLoadFuture( gv_stressTestSceneLoadPath.get(), SceneLoadKind::Travel ).isValid();
+            const bool      bRequested    = pSceneManager != nullptr && pSceneManager->loadSceneAsync( gv_stressTestSceneLoadPath.get(), SceneLoadKind::Travel ).isValid();
             SW_LOG_INFO_ID( "StressTestScene.ProbeFrameAsyncScene", "[Bench] probe frame %#: async scene load '%#' %#", _probeFrame, gv_stressTestSceneLoadPath.get().c_str(), bRequested ? "requested" : "failed" );
         }
     }
@@ -2153,5 +2153,5 @@ namespace sw
     }
 
     /** @brief 벤치 장면 설정(`StressTestSceneSettings`)의 데이터 파일 종류입니다(스키마 테스트가 이 줄로 파일을 읽어 본다). */
-    SW_ASSET_TYPE( StressTestSceneSettings, AssetTypeDef::makePackData( StressTestSceneSettings::kDataKind, AssetTypeLoader::with<StressTestSceneSettings, &loadBenchSceneSettings>( MemoryTag::Game ) ) );
+    SW_ASSET_TYPE( StressTestSceneSettings, AssetTypeDesc::makePackData( StressTestSceneSettings::kDataKind, AssetTypeLoader::with<StressTestSceneSettings, &loadBenchSceneSettings>( MemoryTag::Game ) ) );
 } // namespace sw

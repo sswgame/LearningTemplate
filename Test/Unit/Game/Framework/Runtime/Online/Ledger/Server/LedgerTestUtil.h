@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -16,7 +16,7 @@ namespace sw::test
         static int64 readAccountBalance( IServiceStoreConnection& connection, AccountID accountID, string_view assetID )
         {
             LedgerBalance balance;
-            SW_EXPECT_TRUE( Ledger::readBalance( connection, LedgerHolder::makeAccount( accountID ), *LedgerAssetID::tryParse( assetID ), balance ) == ServiceStoreResult::Ok );
+            SW_EXPECT_TRUE( LedgerStore::readBalance( connection, LedgerHolder::makeAccount( accountID ), *LedgerAssetID::tryParse( assetID ), balance ) == ServiceStoreResult::Ok );
             return balance._amount;
         }
 
@@ -43,7 +43,7 @@ namespace sw::test
             request._journalKey = string( journalKey );
             request._reason     = pReason;
             LedgerTransferResult result;
-            SW_EXPECT_TRUE( Ledger::executeTransfer( connection, request, result ) == LedgerResult::Ok );
+            SW_EXPECT_TRUE( LedgerStore::executeTransfer( connection, request, result ) == LedgerResult::Ok );
         }
     };
 } // namespace sw::test

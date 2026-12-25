@@ -13,7 +13,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -124,7 +124,7 @@ SW_TEST_CASE( SceneStateHashTest, NameFoldIgnoresCase )
     SW_EXPECT_EQUAL( foldName( "StateHashHero" ), foldName( "statehashhero" ) );
     SW_EXPECT_TRUE( foldName( "StateHashHero" ) != foldName( "StateHashVillain" ) );
     Hasher fromText;
-    fromText.add( std::string_view( "STATEHASHHERO" ), TextCase::IgnoreCase ); // intern 하지 않은 글에서도 같은 값이다(`SceneObjectHash::compute`)
+    fromText.add( std::string_view( "STATEHASHHERO" ), TextCase::IgnoreCase ); // intern 하지 않은 글에서도 같은 값이다(`GameObjectHash::compute`)
     SW_EXPECT_EQUAL( foldName( "StateHashHero" ), fromText.finish() );
     Hasher lowerBytes; // 정본 글자는 소문자 철자의 바이트다 — 이름 찾기용 해시(`getHash`)를 섞지 않는다
     lowerBytes.add( static_cast<uint32>( 13 ) );
@@ -139,13 +139,13 @@ SW_TEST_CASE( SceneStateHashTest, RotationChangesTheHash )
 {
     GameObjectManager manager;
     SceneComponent*   pRoot   = addStateHashTestObject( manager, "Turret", float3{ 1.0f, 0.0f, 2.0f } );
-    const uint64      initial = SceneObjectHash::compute( SceneIterationTestAccess::getKey(), manager );
+    const uint64      initial = GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager );
     pRoot->setLocalRotation( float3{ 0.0f, 0.5f, 0.0f } );
-    SW_EXPECT_TRUE( SceneObjectHash::compute( SceneIterationTestAccess::getKey(), manager ) != initial );
+    SW_EXPECT_TRUE( GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager ) != initial );
     pRoot->setLocalRotation( float3{ 0.0f, 0.0f, 0.0f } );
-    SW_EXPECT_EQUAL( initial, SceneObjectHash::compute( SceneIterationTestAccess::getKey(), manager ) );
+    SW_EXPECT_EQUAL( initial, GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager ) );
     pRoot->setLocalPosition( float3{ 1.0f, -0.0f, 2.0f } );
-    SW_EXPECT_EQUAL( initial, SceneObjectHash::compute( SceneIterationTestAccess::getKey(), manager ) );
+    SW_EXPECT_EQUAL( initial, GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager ) );
 }
 
 /**
@@ -179,7 +179,7 @@ SW_TEST_CASE( SceneStateHashTest, WorldTransformRewriteKeepsExactScale )
         pChild->setLocalPosition( childPosition );
         pChild->setLocalRotation( childRotation );
         pChild->setLocalScale( childScale );
-        const uint64 before = SceneObjectHash::compute( SceneIterationTestAccess::getKey(), manager );
+        const uint64 before = GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager );
 
         SW_EXPECT_TRUE( isSameBits( pChild->getWorldScale(), exactWorld ) );
         float3     position{};
@@ -193,7 +193,7 @@ SW_TEST_CASE( SceneStateHashTest, WorldTransformRewriteKeepsExactScale )
         // 위치 · 회전은 행렬 왕복이라 ulp 가 달라질 수 있어 되돌리고 배율이 든 해시만 본다
         pChild->setLocalPosition( childPosition );
         pChild->setLocalRotation( childRotation );
-        SW_EXPECT_EQUAL( before, SceneObjectHash::compute( SceneIterationTestAccess::getKey(), manager ) );
+        SW_EXPECT_EQUAL( before, GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager ) );
     }
 }
 
@@ -212,7 +212,7 @@ SW_TEST_CASE( SceneStateHashTest, NanPositionIsIndependentOfCreationOrder )
     GameObjectManager second;
     addStateHashTestObject( second, "CrateB", float3{ nan, 0.0f, 0.0f } );
     addStateHashTestObject( second, "CrateA", float3{ 1.0f, 0.0f, 0.0f } );
-    SW_EXPECT_EQUAL( SceneObjectHash::compute( SceneIterationTestAccess::getKey(), first ), SceneObjectHash::compute( SceneIterationTestAccess::getKey(), second ) );
+    SW_EXPECT_EQUAL( GameObjectHash::compute( SceneIterationTestAccess::getKey(), first ), GameObjectHash::compute( SceneIterationTestAccess::getKey(), second ) );
 }
 
 /**
@@ -226,11 +226,11 @@ SW_TEST_CASE( SceneStateHashTest, TransientObjectsAreNotState )
     SceneComponent* pPart = addStateHashTestObject( manager, "Helmet", float3{ 0.0f, 1.8f, 0.0f } );
     SW_REQUIRE_NOT_NULL( pPart );
     pPart->getOwner().setTransient( true );
-    const uint64 before = SceneObjectHash::compute( SceneIterationTestAccess::getKey(), manager );
+    const uint64 before = GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager );
     pPart->setWorldPosition( float3{ 0.3f, 1.7f, 0.1f } );
-    SW_EXPECT_EQUAL( SceneObjectHash::compute( SceneIterationTestAccess::getKey(), manager ), before );
-    vector<SceneObjectHash> listObject;
-    SceneObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, listObject );
+    SW_EXPECT_EQUAL( GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager ), before );
+    vector<GameObjectHash> listObject;
+    GameObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, listObject );
     SW_REQUIRE_EQUAL( listObject.size(), static_cast<size_t>( 1 ) );
     SW_EXPECT_TRUE( listObject[0]._name == "Player" );
 }
@@ -246,14 +246,14 @@ SW_TEST_CASE( SceneStateHashTest, ReusedObjectListMatchesAFreshList )
     SceneComponent* pDoor = addStateHashTestObject( manager, "ReplayDoorObjectWithALongName", float3{ 1.0f, 0.0f, 0.0f } );
     (void)addStateHashTestObject( manager, "ReplayCrateObjectWithALongName", float3{ 2.0f, 0.0f, 0.0f } );
     SW_REQUIRE_NOT_NULL( pDoor );
-    vector<SceneObjectHash> listReused;
-    SceneObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, listReused );
+    vector<GameObjectHash> listReused;
+    GameObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, listReused );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listReused.size() );
 
     pDoor->getOwner().setTransient( true ); // 다음 틱에는 오브젝트가 하나 적다
-    SceneObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, listReused );
-    vector<SceneObjectHash> listFresh;
-    SceneObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, listFresh );
+    GameObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, listReused );
+    vector<GameObjectHash> listFresh;
+    GameObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, listFresh );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listReused.size() );
     SW_REQUIRE_EQUAL( listFresh.size(), listReused.size() );
     for ( size_t index = 0; index < listFresh.size(); ++index )
@@ -261,7 +261,7 @@ SW_TEST_CASE( SceneStateHashTest, ReusedObjectListMatchesAFreshList )
         SW_EXPECT_TRUE( listReused[index]._name == listFresh[index]._name );
         SW_EXPECT_EQUAL( listFresh[index]._hash, listReused[index]._hash );
     }
-    SW_EXPECT_EQUAL( SceneObjectHash::compute( SceneIterationTestAccess::getKey(), manager ), SceneObjectHash::fold( listReused ) );
+    SW_EXPECT_EQUAL( GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager ), GameObjectHash::fold( listReused ) );
 }
 
 namespace
@@ -286,7 +286,7 @@ namespace
                 return false;
             if ( pSequence->isFixedSize() == false )
             {
-                pSequence->addElementDefault( pValue );
+                pSequence->addDefaultElement( pValue );
                 return true;
             }
             // 고정 배열(C 배열 · std::array)은 원소 수가 그대로라 늘려도 해시가 같다. 해시는 원소마다 접으므로 첫 원소를 바꾼다.
@@ -424,14 +424,14 @@ namespace
     uint64 foldComponentState( const Component& component )
     {
         Hasher builder;
-        component.foldStateHash( builder );
+        component.hashCombineState( builder );
         return builder.finish();
     }
 } // namespace
 
 /**
  * @brief [StateHashTest] 상태 칸(`RuntimeState`)을 가진 모든 컴포넌트 타입의 모든 상태 칸이 하나씩 바뀔 때마다 해시가 바뀐다 — 새 칸이 해시에서 빠질 수 없다
- * @details 손으로 쓴 `foldStateHash` 만 있던 때는 상태 칸을 더해도 아무것도 지지 않았다. 상태가 아닌 칸(`_tuning`)은 해시를 바꾸지 않는다.
+ * @details 손으로 쓴 `hashCombineState` 만 있던 때는 상태 칸을 더해도 아무것도 지지 않았다. 상태가 아닌 칸(`_tuning`)은 해시를 바꾸지 않는다.
  */
 SW_TEST_CASE( StateHashTest, EveryStateFieldChangesTheHash )
 {

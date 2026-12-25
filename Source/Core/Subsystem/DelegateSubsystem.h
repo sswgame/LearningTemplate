@@ -70,7 +70,7 @@ namespace sw
         span<const utf8* const> getSubsystemDependencies() const override { return _listDependency; }
         SubsystemHostMask       getSubsystemHost() const override { return _host; }
         void                    resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8*             findGameInstanceState() const override;
+        const utf8*             findGameInstanceStateName() const override;
 
     private:
         const utf8*             _pName;

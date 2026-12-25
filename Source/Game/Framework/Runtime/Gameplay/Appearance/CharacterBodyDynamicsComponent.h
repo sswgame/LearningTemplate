@@ -60,7 +60,7 @@ namespace sw
         FUNCTION( Category = "Dynamics", Exec )
         void triggerFluid( const hashed_string& trigger, float32 seconds, float32 strength );
         /**
-         * @brief 이 오브젝트의 발에서 @p height 위, 진행 방향의 오른쪽으로 @p side 를 @p yawDegrees 방향(0 = +Z)으로 지나는 맞음 하나를 실제 배달 길(`CharacterRayHit::deliverHit`)로 보냅니다. 시나리오 · 편집 확인용입니다.
+         * @brief 이 오브젝트의 발에서 @p height 위, 진행 방향의 오른쪽으로 @p side 를 @p yawDegrees 방향(0 = +Z)으로 지나는 맞음 하나를 실제 배달 길(`CharacterHitResult::deliverHit`)로 보냅니다. 시나리오 · 편집 확인용입니다.
          */
         [[nodiscard]] FUNCTION( DevCommand = "surface.hit", Tooltip = "Deliver a test hit at a height, travelling along a yaw, so it paints wound, blood and clothing tear" ) bool deliverTestHit( float32 height, float32 yawDegrees, float32 side );
         /** @brief 씻기 — 화장 번짐을 지운다(체액 자국은 표면 채널의 마르기가 지운다). */

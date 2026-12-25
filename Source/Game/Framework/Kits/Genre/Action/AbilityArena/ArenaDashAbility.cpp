@@ -49,7 +49,7 @@ namespace sw
                     HitInfo      hit;
                     const float3 offset = pTo->getWorldPosition() - pFrom->getWorldPosition();
                     hit._point          = pTo->getWorldPosition();
-                    hit._direction      = offset.getLengthSquared() > 1.0e-12f ? offset.normalize() : float3{};
+                    hit._direction      = offset.getLengthSquared() > 1.0e-12f ? offset.normalized() : float3{};
                     hit._damage         = *damage;
                     damageEffect.setHit( hit );
                 }

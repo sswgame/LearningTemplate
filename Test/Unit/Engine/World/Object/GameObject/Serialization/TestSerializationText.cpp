@@ -22,7 +22,7 @@ SW_TEST_CASE( SerializationTextTest, StringKeepsTrailingWhitespaceButNamesAreTri
 {
     const sw::SerializeContext context = sw::SerializeContext::deriveFromDefault( sw::SerializePurpose::Authoring );
 
-    const sw::SerializeContext::TextReadFn* pReadString = context.findTextReader( sw::hashed_string( sw::PredefinedNameType::NameType_string ) );
+    const sw::SerializeContext::TextReadFunction* pReadString = context.findTextReader( sw::hashed_string( sw::PredefinedNameType::NameType_string ) );
     SW_REQUIRE_NOT_NULL( pReadString );
     sw::string text;
     SW_EXPECT_TRUE( ( *pReadString )( &text, "  <A/>\n" ) );
@@ -30,7 +30,7 @@ SW_TEST_CASE( SerializationTextTest, StringKeepsTrailingWhitespaceButNamesAreTri
     SW_EXPECT_TRUE( ( *pReadString )( &text, "\"quoted\"" ) );
     SW_EXPECT_EQUAL( sw::string( "quoted" ), text );
 
-    const sw::SerializeContext::TextReadFn* pReadName = context.findTextReader( sw::hashed_string( sw::PredefinedNameType::NameType_hashed_string ) );
+    const sw::SerializeContext::TextReadFunction* pReadName = context.findTextReader( sw::hashed_string( sw::PredefinedNameType::NameType_hashed_string ) );
     SW_REQUIRE_NOT_NULL( pReadName );
     sw::hashed_string name;
     SW_EXPECT_TRUE( ( *pReadName )( &name, "  Muzzle\n" ) );
@@ -53,7 +53,7 @@ SW_TEST_CASE( SerializationTextTest, MalformedOwnedPointerElementDropsOnlyThatEl
     sw::string state    = *saved;
     size_t     position = state.find( "\"SceneComponent\"" );
     SW_REQUIRE_TRUE( position != sw::string::npos );
-    while ( position > 0 && sw::CharUtil::isSpace( state[position - 1] ) )
+    while ( position > 0 && sw::CharUtil::isJSONSpace( state[position - 1] ) )
     {
         --position;
     }

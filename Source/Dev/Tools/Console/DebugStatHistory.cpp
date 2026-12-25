@@ -60,9 +60,9 @@ namespace sw
         }
     }
 
-    bool DebugStatHistory::collectSeries( string_view label, vector<float32>& outValue ) const
+    bool DebugStatHistory::collectSeries( string_view label, vector<float32>& outListValue ) const
     {
-        outValue.clear();
+        outListValue.clear();
         for ( const Series& series : _listSeries )
         {
             if ( string_view( series._label ) != label )
@@ -70,11 +70,11 @@ namespace sw
             for ( const optional<float32>& value : series._listValue )
             {
                 if ( value.has_value() )
-                    outValue.push_back( *value );
+                    outListValue.push_back( *value );
             }
             break;
         }
-        return outValue.empty() == false;
+        return outListValue.empty() == false;
     }
 
     CSVTable DebugStatHistory::makeTable() const
@@ -87,22 +87,22 @@ namespace sw
         }
         for ( uint32 sample = 0; sample < _sampleCount; ++sample )
         {
-            vector<string>                         row;
+            vector<string>                         listRow;
             fixed_string<constant::buffer::kMax32> cell;
             formatstring( cell, "%#", sample );
-            row.push_back( string( cell.view() ) );
+            listRow.push_back( string( cell.view() ) );
             for ( const Series& series : _listSeries )
             {
                 const optional<float32>& value = series._listValue[sample];
                 if ( value.has_value() == false )
                 {
-                    row.push_back( string{} );
+                    listRow.push_back( string{} );
                     continue;
                 }
                 formatstring( cell, "%.3f", *value );
-                row.push_back( string( cell.view() ) );
+                listRow.push_back( string( cell.view() ) );
             }
-            table._listRow.push_back( std::move( row ) );
+            table._listRow.push_back( std::move( listRow ) );
         }
         return table;
     }

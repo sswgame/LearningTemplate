@@ -54,8 +54,8 @@ namespace sw
          * @details 템플릿인 까닭은 가짜 폴링으로 시간 초과와 `Failed` 경로를 디바이스 없이 시험하기 위해서다. 실제 호출은 장치를 받는 오버로드가 한다.
          * @return `Ready`, `Failed`, 또는 시간이 다 되면 오류를 남기고 `TimedOut` 입니다.
          */
-        template <typename PollFn>
-        [[nodiscard]] static RHITransferWaitResult waitWhilePending( PollFn&& poll, Duration timeout = kWaitTimeout )
+        template <typename PollFunction>
+        [[nodiscard]] static RHITransferWaitResult waitWhilePending( PollFunction&& poll, Duration timeout = kWaitTimeout )
         {
             const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
             for ( uint32 iteration = 0;; ++iteration )

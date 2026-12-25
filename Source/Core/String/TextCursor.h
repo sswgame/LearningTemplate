@@ -53,11 +53,11 @@ namespace sw
             }
             return _text.substr( start, _position - start );
         }
-        /** @brief 공백 · 탭 · 줄 바꿈(`CharUtil::isSpace`)을 건너뜁니다. */
+        /** @brief 공백 · 탭 · 줄 바꿈(`CharUtil::isJSONSpace`)을 건너뜁니다. */
         void skipSpace()
         {
             (void)readWhile( []( utf8 ch )
-            { return CharUtil::isSpace( ch ); } );
+            { return CharUtil::isJSONSpace( ch ); } );
         }
 
         /** @brief 다음 글자가 @p ch 이면 넘기고 true 입니다. */

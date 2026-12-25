@@ -57,7 +57,7 @@ namespace sw::TimeLimitConfig
 """)
 
 
-def generate_time_limits(header_path: Path) -> None:
+def _generate_time_limits(header_path: Path) -> None:
     project_root = get_project_root()
     sections = read_time_limit_sections(project_root)
     require_script_limits(sections, project_root)
@@ -66,4 +66,4 @@ def generate_time_limits(header_path: Path) -> None:
 
 class TimeLimitsGenerator(CodeGenerator):
     def generate(self, header_dir: Path, table_dir: Path) -> None:
-        generate_time_limits(header_dir / "TimeLimits.gen.h")
+        _generate_time_limits(header_dir / "TimeLimits.gen.h")

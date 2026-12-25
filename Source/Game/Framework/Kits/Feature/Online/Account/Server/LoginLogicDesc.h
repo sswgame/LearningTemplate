@@ -18,7 +18,7 @@
 namespace sw
 {
     /** @brief 로그인 서비스 설정입니다. 운영 값은 키트 설정(`AccountKitConfig::_login`)을 그대로 품고, 해시 매개변수만 조립이 정한다(DevOnline 의 가벼운 해시). */
-    struct LoginLogicDesc : LoginPolicy
+    struct LoginLogicDesc : LoginSettings
     {
         string                _serverScope{};        ///< 이 서버의 범위 글(`server.<16진>`). 조립이 채운다. 그 범위의 입장 금지를 로그인이 거절한다
         NetPasswordHashParams _passwordHashParams{}; ///< Argon2id 해시 파라미터이다. 기본값은 OWASP 권장(19 MiB, 2회, 1레인)이며, 바꾸면 다음 로그인에서 다시 해시한다
@@ -67,7 +67,7 @@ namespace sw
         /** @brief 운영체제의 암호용 난수를 채웁니다. */
         [[nodiscard]] virtual bool fillRandom( uint8* pOut, int32 size ) = 0;
         /** @brief 키를 쓰는 해시(HKDF-SHA256, 추출과 확장, 정보는 @p pInfo)를 계산합니다. 토큰 다이제스트, 티켓 태그, 티켓 비밀, 장치와 외부 주체의 다이제스트에 씁니다. */
-        [[nodiscard]] virtual bool computeKeyedHash( const uint8* pKey, int32 keySize, const uint8* pInfo, int32 infoSize, uint8* pOut, int32 outSize ) = 0;
+        [[nodiscard]] virtual bool tryComputeKeyedHash( const uint8* pKey, int32 keySize, const uint8* pInfo, int32 infoSize, uint8* pOut, int32 outSize ) = 0;
     };
 
     /** @brief 해시 하나의 입력(솔트와 매개변수)입니다. 로그인 문제 · 새 비밀번호 기록 · 해시 줄의 일이 같은 묶음을 든다. */
@@ -92,7 +92,7 @@ namespace sw
         IPasswordHasher( const IPasswordHasher& )            = delete;
         IPasswordHasher& operator=( const IPasswordHasher& ) = delete;
 
-        [[nodiscard]] virtual bool computePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut,
-                                                        int32 outSize ) = 0;
+        [[nodiscard]] virtual bool tryComputePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut,
+                                                           int32 outSize ) = 0;
     };
 } // namespace sw

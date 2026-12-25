@@ -14,9 +14,9 @@
 #include "Engine/Platform/Window/PlatformClipboard.h"
 
 #if defined( SW_PLATFORM_ANDROID )
-    #include "Engine/Platform/Window/Android/AndroidJNIScope.h"
     #include "Engine/Platform/Window/Android/AndroidJNIString.h"
     #include "Engine/Platform/Window/Android/AndroidWindow.h"
+    #include "Engine/Platform/Window/Android/ScopedAndroidJNI.h"
 
     #include <android_native_app_glue.h>
     #include <jni.h>
@@ -33,9 +33,9 @@ namespace sw
     {
         outText.clear();
         // 호출마다 범위가 예외를 확인하고 빈 값을 낸다 — 예외 위에서 다음 JNI 를 부르지 않는다(CheckJNI).
-        const AndroidJNIScope jni;
-        const jobject         manager = jni.getSystemService( "clipboard" ); // Context.CLIPBOARD_SERVICE
-        const jobject         clip    = jni.callObject( manager, jni.getMethod( jni.getObjectClass( manager ), "getPrimaryClip", "()Landroid/content/ClipData;" ) );
+        const ScopedAndroidJNI jni;
+        const jobject          manager = jni.getSystemService( "clipboard" ); // Context.CLIPBOARD_SERVICE
+        const jobject          clip    = jni.callObject( manager, jni.getMethod( jni.getObjectClass( manager ), "getPrimaryClip", "()Landroid/content/ClipData;" ) );
         if ( clip == nullptr )
             return false; // 클립보드가 비었거나 앱이 포커스를 갖지 않았다(Android 10+)
         const jclass         clipC     = jni.getObjectClass( clip );
@@ -61,8 +61,8 @@ namespace sw
 
     bool PlatformClipboard::writeText( string_view text )
     {
-        const AndroidJNIScope jni;
-        const jobject         manager = jni.getSystemService( "clipboard" );
+        const ScopedAndroidJNI jni;
+        const jobject          manager = jni.getSystemService( "clipboard" );
         if ( manager == nullptr )
         {
             SW_LOG_WARNING_ID( "AndroidClipboard.NoManager", "Android: the activity's ClipboardManager is unavailable - the text was not copied" );

@@ -518,7 +518,7 @@ namespace sw
             return 0.0f;
         const float4x4                 world     = pScene->getWorldMatrix();
         const float3                   origin    = pScene->getWorldPosition();
-        const float3                   direction = float3::transformVector( _circuit.getParamVector( getBoundParam( node, 0 ) ), world ).normalize();
+        const float3                   direction = float3::transformVector( _circuit.getParamVector( getBoundParam( node, 0 ) ), world ).normalized();
         const float32                  range     = _circuit.getParamNumber( getBoundParam( node, 1 ) );
         const ScenePhysicsRaycastQuery query{ manager };
         return LaserRedirectComponent::traceBlocked( query, manager, origin, direction, range, target.getObjectID() ) ? 1.0f : 0.0f;

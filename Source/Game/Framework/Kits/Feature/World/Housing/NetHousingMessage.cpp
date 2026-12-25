@@ -21,7 +21,7 @@ namespace sw
 {
     namespace
     {
-        struct HousingReplicationInternal
+        struct NetHousingMessageInternal
         {
             static constexpr int32  kOpBits           = 4;
             static constexpr int32  kOwnerBits        = 2;
@@ -153,7 +153,7 @@ namespace sw
 
     NetHandleResult HousingReplicationServer::receive( NetHousingMessage::Edit, const NetMessageContext& context, BitReader& body )
     {
-        using Internal = HousingReplicationInternal;
+        using Internal = NetHousingMessageInternal;
         PendingEdit edit;
         edit._connectionID = context._connectionID;
         edit._requestID    = body.readVarUint<uint32>();
@@ -254,7 +254,7 @@ namespace sw
 
     void HousingReplicationServer::update( const vector<HousingNetPlotRef>& listPlot )
     {
-        using Internal = HousingReplicationInternal;
+        using Internal = NetHousingMessageInternal;
         if ( _pHost == nullptr )
             return;
         releaseClosedOwners( listPlot );
@@ -291,7 +291,7 @@ namespace sw
 
     void HousingReplicationServer::sendPlotChanges( PlotEntry& entry, const HousingNetPlotRef& plot, const vector<int32>& listFresh )
     {
-        using Internal                                = HousingReplicationInternal;
+        using Internal                                = NetHousingMessageInternal;
         const HousingLayout&            layout        = *plot._pLayout;
         const vector<HousingPlacement>& listPlacement = layout.getPlacements();
         const int64                     funds         = Internal::readFunds( plot );
@@ -403,7 +403,7 @@ namespace sw
 
     void HousingReplicationServer::startTransfer( const HousingNetPlotRef& plot, uint64 plotHash, int32 connectionID, const vector<uint8>& bytes )
     {
-        using Internal = HousingReplicationInternal;
+        using Internal = NetHousingMessageInternal;
         if ( bytes.empty() )
         {
             SW_LOG_ERROR_ID( "HousingReplication.PlotStateWriteFailed", "Housing server: the state of plot '%#' could not be written - it is not sent", plot._pLayout->getSettings()._plotID.c_str() );
@@ -458,7 +458,7 @@ namespace sw
 
     HousingPlaceResult HousingReplicationServer::evaluateEdit( const PendingEdit& edit, const vector<HousingNetPlotRef>& listPlot, uint32& outPlacementID )
     {
-        using Internal                   = HousingReplicationInternal;
+        using Internal                   = NetHousingMessageInternal;
         const optional<size_t> plotIndex = Internal::findPlotIndex( listPlot, edit._plotHash );
         if ( plotIndex.has_value() == false )
             return HousingPlaceResult::UnknownPlot;
@@ -500,8 +500,8 @@ namespace sw
                 const HousingPartDef* pPart = Internal::findPart( *layout.getCatalog(), edit._partHash );
                 if ( pPart == nullptr )
                     return HousingPlaceResult::UnknownPart;
-                request._candidate._partID    = pPart->_id;
-                const HousingPlaceCheck check = layout.evaluate( request._candidate );
+                request._candidate._partID             = pPart->_id;
+                const HousingPlacementValidation check = layout.evaluate( request._candidate );
                 if ( check._result != HousingPlaceResult::Ok )
                     return check._result;
                 listTransform.push_back( check._transform );
@@ -671,7 +671,7 @@ namespace sw
 
     uint32 HousingReplicationClient::sendEdit( const hashed_string& plotID, const HousingEditRequest& request )
     {
-        using Internal = HousingReplicationInternal;
+        using Internal = NetHousingMessageInternal;
         if ( _pHost == nullptr || request._op >= HousingEditOp::Count )
             return 0;
         const uint32 requestID = _requestIDAllocator.getNextValue();
@@ -771,7 +771,7 @@ namespace sw
 
     NetHandleResult HousingReplicationClient::receive( NetHousingMessage::PlotDelta, const NetMessageContext& /*context*/, BitReader& body )
     {
-        using Internal = HousingReplicationInternal;
+        using Internal = NetHousingMessageInternal;
         PendingOp op;
         op._kind     = OpKind::Delta;
         op._plotHash = body.readVarUint();
@@ -813,7 +813,7 @@ namespace sw
 
     bool HousingReplicationClient::applyDelta( const HousingNetPlotRef& plot, const PendingOp& op )
     {
-        using Internal                    = HousingReplicationInternal;
+        using Internal                    = NetHousingMessageInternal;
         HousingLayout&           layout   = *plot._pLayout;
         vector<HousingPlacement> listNext = layout.getPlacements();
         (void)VectorUtil::removeIf( listNext, [&op]( const HousingPlacement& placement )
@@ -843,12 +843,12 @@ namespace sw
         if ( _pHost == nullptr || VectorUtil::containsBy<&AwaitingSnapshot::_plotHash>( _listAwaitingSnapshot, plotHash ) )
             return;
         // 보내기는 갱신 끝(`resendSnapshotRequests`)이 한다 — 다시 보낼 때가 된 것으로 넣는다
-        _listAwaitingSnapshot.push_back( AwaitingSnapshot{ plotHash, HousingReplicationInternal::kSnapshotRetryUpdateCount, true } );
+        _listAwaitingSnapshot.push_back( AwaitingSnapshot{ plotHash, NetHousingMessageInternal::kSnapshotRetryUpdateCount, true } );
     }
 
     void HousingReplicationClient::resendSnapshotRequests()
     {
-        using Internal = HousingReplicationInternal;
+        using Internal = NetHousingMessageInternal;
         if ( _pHost == nullptr )
             return;
         for ( AwaitingSnapshot& awaiting : _listAwaitingSnapshot )
@@ -886,7 +886,7 @@ namespace sw
 
     void HousingReplicationClient::update( const vector<HousingNetPlotRef>& listPlot, vector<HousingEditReply>& outListReply )
     {
-        using Internal = HousingReplicationInternal;
+        using Internal = NetHousingMessageInternal;
         // 상태 · 델타 — 받은 순서대로. 목록에 없는 부지의 것은 순서대로 들고 있는다(그 부지의 것은 모두 남으므로 순서가 지켜진다).
         // 남길 것은 같은 목록 앞으로 당긴다(새 목록을 만들어 바꿔 끼우면 매 갱신마다 목록 메모리를 놓고 다시 받는다).
         size_t keptCount = 0;
@@ -955,7 +955,7 @@ namespace sw
 
     HousingPlotOwner HousingReplicationClient::findOwner( const hashed_string& plotID ) const
     {
-        const uint64      plotHash = HousingReplicationInternal::computeIDHash( plotID );
+        const uint64      plotHash = NetHousingMessageInternal::computeIDHash( plotID );
         const OwnerEntry* pEntry   = VectorUtil::findIf( _listOwner, [plotHash]( const OwnerEntry& entry )
         { return entry._plotHash == plotHash; } );
         return pEntry != nullptr ? pEntry->_owner : HousingPlotOwner::None;

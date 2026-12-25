@@ -83,7 +83,7 @@ namespace sw
         Duration _commit;  ///< 옛 라이브러리 언로드 · 교체 · 리로드 직후 콜백(인스턴스 다시 세우기 · 상태 되찾기)
 
         /** @brief 단계 @p pPhase 의 길이를 밀리초 수(실수)로 셉니다. 감시 값 · 로그가 ms 수로 내는 환산은 여기 하나다. */
-        [[nodiscard]] float64 getPhaseMs( Duration ModuleReloadPhases::* pPhase ) const { return ( this->*pPhase ).toKeyUnit( constant::time::kNanosecondsPerMillisecond ); }
+        [[nodiscard]] float64 getPhaseMilliseconds( Duration ModuleReloadPhases::* pPhase ) const { return ( this->*pPhase ).toKeyUnit( constant::time::kNanosecondsPerMillisecond ); }
     };
 
     /** @brief `HotReloadTrackerSubsystem::formatReport` 가 줄로 적을 경로입니다. 맨 위 요약 줄은 늘 모든 경로를 셉니다. */

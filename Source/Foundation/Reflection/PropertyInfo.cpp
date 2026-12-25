@@ -32,11 +32,11 @@ namespace sw
     namespace
     {
         /** @brief 묶음이 있고 @p registry 가 엔진 레지스트리면 묶음에서, 아니면 이름으로 찾습니다 — 묶음은 엔진 레지스트리 세대의 사실이라 다른 레지스트리의 답을 담지 않는다. */
-        ReflectValueFacts resolvePropertyFacts( const ReflectValueBinding* pBinding, const hashed_string& typeName, const TypeRegistry& registry )
+        ReflectValueTypeInfo resolvePropertyTypes( const ReflectValueBinding* pBinding, const hashed_string& typeName, const TypeRegistry& registry )
         {
             if ( pBinding != nullptr && TypeRegistry::findBound() == &registry )
                 return pBinding->resolve( typeName, registry );
-            return ReflectValueFacts::find( typeName, registry );
+            return ReflectValueTypeInfo::find( typeName, registry );
         }
 
         /** @brief 중첩 단계 표를 바깥 → 안 순서의 목록으로 짓습니다. 단계가 없으면 nullptr 입니다. */
@@ -147,7 +147,7 @@ namespace sw
     {
         if ( builtinIndex == ReflectBuiltinOf<Duration>::kIndex )
             return ReflectUnit::getNanosecondsOf( _metadata->_unit ) != 0;
-        return ReflectBuiltinInfo::getBuiltinClass( builtinIndex ) == ReflectBuiltinClass::Number;
+        return ReflectBuiltinInfo::getBuiltinKind( builtinIndex ) == ReflectBuiltinKind::Number;
     }
 
     bool PropertyInfo::readNumber( const ReflectBuiltinIndex builtinIndex, const void* pValue, float64& outValue ) const
@@ -174,7 +174,7 @@ namespace sw
         if ( readNumber( builtinIndex, pValue, outValue ) )
             return true;
         int64 integer = 0;
-        if ( ReflectBuiltinInfo::getBuiltinClass( builtinIndex ) != ReflectBuiltinClass::Bool || ReflectBuiltinInfo::readInteger( builtinIndex, pValue, integer ) == false )
+        if ( ReflectBuiltinInfo::getBuiltinKind( builtinIndex ) != ReflectBuiltinKind::Bool || ReflectBuiltinInfo::readInteger( builtinIndex, pValue, integer ) == false )
             return false;
         outValue = static_cast<float64>( integer );
         return true;
@@ -184,7 +184,7 @@ namespace sw
     {
         if ( pInstance == nullptr )
             return false;
-        if ( _bIsBitField == SW_TRUE || ReflectBuiltinInfo::getBuiltinClass( builtinIndex ) == ReflectBuiltinClass::Bool )
+        if ( _bIsBitField == SW_TRUE || ReflectBuiltinInfo::getBuiltinKind( builtinIndex ) == ReflectBuiltinKind::Bool )
         {
             setValue<bool>( static_cast<uint8*>( pInstance ), value != 0.0 );
             return true;
@@ -385,14 +385,14 @@ namespace sw
         return _pValueBindings != nullptr ? &_pValueBindings->_element : nullptr;
     }
 
-    ReflectValueFacts PropertyInfo::resolveValueFacts( const TypeRegistry& registry ) const
+    ReflectValueTypeInfo PropertyInfo::resolveValueTypes( const TypeRegistry& registry ) const
     {
-        return resolvePropertyFacts( findValueBinding(), _typeName, registry );
+        return resolvePropertyTypes( findValueBinding(), _typeName, registry );
     }
 
-    ReflectValueFacts PropertyInfo::resolveElementFacts( const TypeRegistry& registry ) const
+    ReflectValueTypeInfo PropertyInfo::resolveElementTypes( const TypeRegistry& registry ) const
     {
-        return resolvePropertyFacts( findElementBinding(), _container._elementTypeName, registry );
+        return resolvePropertyTypes( findElementBinding(), _container._elementTypeName, registry );
     }
 
     const ISequenceContainerWrapper* PropertyInfo::findFlatSequence() const

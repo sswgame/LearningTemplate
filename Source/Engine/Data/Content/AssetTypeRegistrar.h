@@ -21,25 +21,25 @@ namespace sw
     class SW_API AssetTypeRegistrar
     {
     public:
-        explicit AssetTypeRegistrar( const AssetTypeDef& def, SourceLocation site = SourceLocation::current() ) noexcept; // 정적 등록자 계약(`StaticRegistrarSite`)
+        explicit AssetTypeRegistrar( const AssetTypeDesc& def, SourceLocation site = SourceLocation::current() ) noexcept; // 정적 등록자 계약(`StaticRegistrarSite`)
         AssetTypeRegistrar( const AssetTypeRegistrar& )            = delete;
         AssetTypeRegistrar& operator=( const AssetTypeRegistrar& ) = delete;
 
     private:
         /** @brief 표에 올리고 그 등록을 소유하는 구독을 돌려줍니다. 막힌 등록도 거절 목록에 두므로 늘 산 구독이다(풀리면 거절 목록에서도 뺀다). */
-        static Subscription subscribeType( const AssetTypeDef* pDef );
+        static Subscription subscribeType( const AssetTypeDesc* pDef );
 
-        AssetTypeDef                         _def;
-        StaticRegistrar<const AssetTypeDef*> _registrar; ///< 정의 다음에 만들어 정의보다 먼저 사라진다
+        AssetTypeDesc                         _def;
+        StaticRegistrar<const AssetTypeDesc*> _registrar; ///< 정의 다음에 만들어 정의보다 먼저 사라진다
     };
 } // namespace sw
 
 /**
- * @brief 에셋 종류를 등록합니다(정의를 가진 기능의 .cpp, 파일 범위). @p id 는 정적 이름을 만드는 식별자이고, 나머지는 `AssetTypeDef` 값입니다(템플릿 인자의 쉼표가 들어가도 된다).
+ * @brief 에셋 종류를 등록합니다(정의를 가진 기능의 .cpp, 파일 범위). @p id 는 정적 이름을 만드는 식별자이고, 나머지는 `AssetTypeDesc` 값입니다(템플릿 인자의 쉼표가 들어가도 된다).
  * @details 모든 구성(Shipping 포함)에 남습니다 — Shipping 은 모듈을 통째로 링크합니다(`sw_link_whole_archive_internal`). 예:
  * @code
  *     SW_ASSET_TYPE( Texture, Texture2D::kAssetType );
- *     SW_ASSET_TYPE( UIScale, AssetTypeDef::makeDataFile( "uiscale", AssetPathRule{ {}, {}, "ui_scale.xml" }, AssetTypeLoader::of<UIScaleSettings>() ) );
+ *     SW_ASSET_TYPE( UIScale, AssetTypeDesc::makeDataFile( "uiscale", AssetPathRule{ {}, {}, "ui_scale.xml" }, AssetTypeLoader::of<UIScaleSettings>() ) );
  * @endcode
  *          공유 캐시가 있는 종류는 이 줄 대신 캐시 등록 줄을 쓴다(`SharedAssetCacheSubsystem.h`).
  */

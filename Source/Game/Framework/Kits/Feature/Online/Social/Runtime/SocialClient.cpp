@@ -18,5 +18,5 @@ namespace sw
     {
     }
 
-    SW_REGISTER_ONLINE_CLIENT( SocialClient );
+    SW_GAME_REGISTER_ONLINE_CLIENT( SocialClient );
 } // namespace sw

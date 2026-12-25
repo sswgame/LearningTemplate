@@ -64,8 +64,8 @@ namespace sw::editor
         bool canOpen() const { return _state == AdminToolConnectionState::Disconnected || _state == AdminToolConnectionState::Failed; }
         /** @brief 상태를 글로 적습니다(패널 표시용). */
         const utf8* getStateText() const;
-        /** @brief 열려 있지 않으면 nullptr 입니다. `AdminToolSubsystem::useLiveClient` 에 건다. */
-        AdminClient* getAdminClient() { return canOpen() ? nullptr : &_admin; }
+        /** @brief 열려 있지 않으면 nullptr 입니다. `AdminToolSubsystem::useServerClient` 에 건다. */
+        AdminClient* findAdminClient() { return canOpen() ? nullptr : &_admin; }
 
     private:
         static constexpr const utf8* kGMToolPlatform = "editor"; ///< GM 도구 계정 클라이언트 정보(파일 머리말)

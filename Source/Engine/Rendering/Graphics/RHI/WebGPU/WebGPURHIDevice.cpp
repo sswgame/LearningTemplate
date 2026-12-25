@@ -1071,7 +1071,7 @@ namespace sw
             return WGPUTextureFormat_RG16Float; // 셰이더는 `.rg` 를 [-1, 1] 실수로 읽는다 — 값이 같다(정밀도는 반정밀 실수)
         if ( format == RHIFormat::D24_UNORM_S8_UINT && _bDepth32Stencil8 != SW_FALSE )
             return WGPUTextureFormat_Depth32FloatStencil8; // 깊이를 되읽을 수 있다(depth24plus 는 복사 원본이 될 수 없다)
-        const WebGPURHIUtil::TextureFormatRow& row = WebGPURHIUtil::findTextureFormatRow( format );
+        const WebGPURHIUtil::TextureFormatRow& row = WebGPURHIUtil::getTextureFormatRow( format );
         if ( row._requiredFeature == WGPUFeatureName_TextureCompressionBC && _bTextureBC == SW_FALSE )
             return WGPUTextureFormat_Undefined;
         if ( row._requiredFeature == WGPUFeatureName_TextureCompressionASTC && _bTextureASTC == SW_FALSE )
@@ -1269,9 +1269,9 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 프레임
     // ------------------------------------------------------------------------------
-    void WebGPURHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
+    void WebGPURHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const
     {
-        _bindless.collectOccupancy( out );
+        _bindless.collectOccupancy( outValue );
     }
 
     void WebGPURHIDevice::beginFrameInternal()

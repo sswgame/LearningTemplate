@@ -107,7 +107,7 @@ namespace
 
         expected<void> begin( Duration timeout )
         {
-            AccountTicketRequest request;
+            AccountTicketParams request;
             request._loginAddress = NetAddress::makeLoopback( _rig._server._port ).toString();
             request._loginName    = "alice";
             request._password     = "password123";

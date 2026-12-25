@@ -2,7 +2,7 @@
 
 #include "Programs/OnlineLoadBot/LoadBotMetrics.h"
 
-#include "Core/Algorithm/SampleStatistics.h"
+#include "Core/Algorithm/SampleStats.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
@@ -189,9 +189,9 @@ namespace sw
             LoadBotActionSummary& summary = outListSummary.emplace_back();
             summary._actionName           = toString( static_cast<LoadBotAction>( actionIndex ) );
             // 빈 표본은 위에서 건너뛰었다 — 백분위는 늘 있다.
-            summary._p50Us      = *SampleStatistics::findNearestRankPercentile( listSorted, SampleStatistics::kPercentMedian );
-            summary._p95Us      = *SampleStatistics::findNearestRankPercentile( listSorted, SampleStatistics::kPercentHigh );
-            summary._p99Us      = *SampleStatistics::findNearestRankPercentile( listSorted, SampleStatistics::kPercentTail );
+            summary._p50Us      = *SampleStats::findNearestRankPercentile( listSorted, SampleStats::kPercentMedian );
+            summary._p95Us      = *SampleStats::findNearestRankPercentile( listSorted, SampleStats::kPercentHigh );
+            summary._p99Us      = *SampleStats::findNearestRankPercentile( listSorted, SampleStats::kPercentTail );
             summary._maxUs      = listSorted.back();
             summary._count      = static_cast<int64>( listSorted.size() );
             summary._errorCount = _listErrorCountByAction[actionIndex];

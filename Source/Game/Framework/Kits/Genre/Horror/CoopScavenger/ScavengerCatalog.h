@@ -76,7 +76,7 @@ namespace sw
 
     /** @brief 들고 다니기 규칙입니다. */
     REFLECT()
-    struct ScavengerCarryDef
+    struct ScavengerInventoryDef
     {
         REFLECT_BODY();
 
@@ -264,8 +264,8 @@ namespace sw
             { ".scavenger.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `ScavengerCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.scavenger.xml` 은 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         ScavengerCatalog();
 
@@ -276,15 +276,15 @@ namespace sw
         const ScavengerThreatDef*        findThreat( const hashed_string& id ) const { return _threatCatalog.find( id ); }
         const ScavengerSensesDef&        getSensesSettings() const { return _senses; }
         /** @brief 마감까지 @p daysLeft 일 남았을 때의 매입률을 계산합니다. 점 사이는 선형으로 보간하고, 끝 밖은 끝 값을 쓰며, 점이 없으면 1 입니다. */
-        float32                     computeBuyRate( int32 daysLeft ) const;
-        const ScavengerQuotaDef&    getQuotaSettings() const { return _quota; }
-        const ScavengerDayDef&      getDaySettings() const { return _day; }
-        const ScavengerCarryDef&    getCarrySettings() const { return _carry; }
-        const ScavengerPenaltyDef&  getPenaltySettings() const { return _penalty; }
-        const ScavengerFacilityDef& getFacilitySettings() const { return _facility; }
-        const hashed_string&        getTerminalShopID() const { return _terminalShopID; }
-        const hashed_string&        getCurrency() const { return _currency; }
-        float32                     getCrewHealth() const { return _crewHealth; }
+        float32                      computeBuyRate( int32 daysLeft ) const;
+        const ScavengerQuotaDef&     getQuotaSettings() const { return _quota; }
+        const ScavengerDayDef&       getDaySettings() const { return _day; }
+        const ScavengerInventoryDef& getCarrySettings() const { return _carry; }
+        const ScavengerPenaltyDef&   getPenaltySettings() const { return _penalty; }
+        const ScavengerFacilityDef&  getFacilitySettings() const { return _facility; }
+        const hashed_string&         getTerminalShopID() const { return _terminalShopID; }
+        const hashed_string&         getCurrency() const { return _currency; }
+        float32                      getCrewHealth() const { return _crewHealth; }
 
     private:
         static constexpr const utf8* kXMLRootName = "ScavengerCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
@@ -297,7 +297,7 @@ namespace sw
         vector<ScavengerBuyRatePoint>   _listBuyRate; ///< 남은 날 오름차순이다
         ScavengerQuotaDef               _quota;
         ScavengerDayDef                 _day;
-        ScavengerCarryDef               _carry;
+        ScavengerInventoryDef           _carry;
         ScavengerPenaltyDef             _penalty;
         ScavengerFacilityDef            _facility;
         ScavengerSensesDef              _senses;

@@ -119,16 +119,16 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "ProjectSettingsPanel.ProjectSettingsCouldNot", "Project settings: %# could not be opened - see the errors above", _entry._absolutePath.c_str() );
     }
 
-    bool ProjectSettingsPage::saveDocument( AssetWriter& writer, bool& outApplied )
+    bool ProjectSettingsPage::saveDocument( AssetWriter& writer, bool& outbApplied )
     {
-        outApplied        = false;
+        outbApplied       = false;
         const bool bSaved = _entry.isTable() ? _tableDocument.saveDocument( writer ) : _document.saveDocument( writer );
         if ( bSaved == false )
             return false;
         // 호스트가 파일에서 읽은 설정(EngineConfig · GameConfig …)이면 제자리에서 다시 읽는다.
         // 방금 쓴 파일을 다시 읽지 못하면(Failed) 읽는 쪽이 오류를 남겼다 — 적용되지 않은 것이다.
         ConfigHotReloadSubsystem* pConfigReload = editor::findSubsystem<ConfigHotReloadSubsystem>();
-        outApplied                              = pConfigReload != nullptr && pConfigReload->reloadChangedFile( _entry._absolutePath.str() ) == ReloadResult::Reloaded;
+        outbApplied                             = pConfigReload != nullptr && pConfigReload->reloadChangedFile( _entry._absolutePath.str() ) == ReloadResult::Reloaded;
         return true;
     }
 
@@ -196,7 +196,7 @@ namespace sw::editor
         // 유니티 · 언리얼의 Project Settings 처럼 열린 프로젝트(활성 게임) 하나만 고친다.
         // 설정 파일은 팩 매니페스트의 gamesettings 줄이 가리킨다(경로를 짓지 않는다). 못 찾았는데 빈 경로로 열면 작업 폴더의 파일을 열고 쓴다 — 페이지를 만들지 않고 알린다.
         const DataPath&          packRoot     = editor::getSubsystem<const GameConfig>()._packRoot;
-        const expected<string>   packFileID   = packRoot.isSet() ? ContentPackManifest::resolveKind( packRoot.get(), constant::path::kGameSettingsKind, {} ) : expected<string>{ string{} };
+        const expected<string>   packFileID   = packRoot.isSet() ? ContentPackManifest::resolveType( packRoot.get(), constant::path::kGameSettingsKind, {} ) : expected<string>{ string{} };
         const optional<DiskPath> packFilePath = packFileID.has_value() && packFileID->empty() == false ? editor::getSubsystem<AssetPaths>().toDiskPath( *packFileID ) : nullopt;
         if ( packRoot.isSet() && packFilePath.has_value() == false )
         {

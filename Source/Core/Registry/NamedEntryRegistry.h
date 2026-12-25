@@ -56,7 +56,7 @@ namespace sw
             if ( isEntryAccepted( pEntry ) == false )
                 return {};
             const auto& entryName = pEntry->getEntryName(); // 값으로 짓는 이름(`FormatUpgradeStep`)도 이 함수 끝까지 산다
-            return TEntry::getEntries().addSubscribed( pEntry, TEntry::kEntryKind, internal::toRegistrationName( entryName ), getOrder( *pEntry ) );
+            return TEntry::getEntries().subscribe( pEntry, TEntry::kEntryKind, internal::toRegistrationName( entryName ), getOrder( *pEntry ) );
         }
 
         /** @brief 이름의 등록 줄입니다. 없으면 nullptr 입니다(대소문자 규칙은 목록이 정한다). */

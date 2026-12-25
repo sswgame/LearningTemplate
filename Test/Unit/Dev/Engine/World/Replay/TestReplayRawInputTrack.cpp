@@ -275,7 +275,7 @@ SW_TEST_CASE( ReplayRawInputTrackTest, SeekKeepsOtherSource )
     input.endFrame();
 
     track.seekTo( input, 2 );
-    SW_EXPECT_TRUE( input.getVirtualInput() == &script );
+    SW_EXPECT_TRUE( input.findTopVirtualInput() == &script );
     SW_EXPECT_EQUAL( 1u, input.getVirtualFrameIndex( script ) );
     SW_EXPECT_TRUE( input.getKeyboard()->isKeyDown( Key::A ) );
     SW_EXPECT_EQUAL( 2u, track.getStartFrameIndex() );

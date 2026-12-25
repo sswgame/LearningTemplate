@@ -67,7 +67,7 @@ namespace
 SW_TEST_CASE( ShooterMatchRestoreTest, StateBytesRoundTripAndRejectsBadInput )
 {
     ShooterMatchState state;
-    ShooterMatchSeat& seat = state._listSeat.emplace_back();
+    ShooterMatchPlayerSlot& seat = state._listSeat.emplace_back();
     seat._accountID        = 11;
     seat._matchID          = 7;
     seat._killCount        = 3;
@@ -155,7 +155,7 @@ SW_TEST_CASE( ShooterMatchRestoreTest, OtherMatchStartsFreshAndLeaverIsDropped )
     ShooterMatchState state;
     for ( const uint64 accountID : { uint64{ 11 }, uint64{ 22 } } )
     {
-        ShooterMatchSeat& seat = state._listSeat.emplace_back();
+        ShooterMatchPlayerSlot& seat = state._listSeat.emplace_back();
         seat._accountID        = accountID;
         seat._matchID          = 7;
         seat._killCount        = 4;

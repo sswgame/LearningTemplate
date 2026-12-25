@@ -36,7 +36,7 @@ def list_lock_files(git_directory: Path) -> list[Path]:
     return sorted([*git_directory.glob("*.lock"), *git_directory.glob("worktrees/*/*.lock")])
 
 
-def is_open_in_any_process(path: Path) -> bool:
+def _is_open_in_any_process(path: Path) -> bool:
     """어느 프로세스든 이 파일을 열고 있는지. 알 수 없는 플랫폼은 열려 있는 것으로 본다(지우지 않는다)."""
     if is_windows_host():
         import ctypes
@@ -73,7 +73,7 @@ def describe_lock(path: Path, now: float) -> tuple[bool, str]:
         return False, f"{info.st_size} 바이트 — 쓰던 git 이 남긴 것이다. 도는 git 이 없으면 손으로 지운다"
     if age < MIN_AGE_SECONDS:
         return False, f"만든 지 {age:.0f} 초 — 도는 git 일 수 있다"
-    if is_open_in_any_process(path):
+    if _is_open_in_any_process(path):
         return False, "git 이 열고 있다(도는 중)"
     return True, f"0 바이트 · 연 프로세스 없음 · {age:.0f} 초 — 강제로 끝난 git 의 찌꺼기"
 

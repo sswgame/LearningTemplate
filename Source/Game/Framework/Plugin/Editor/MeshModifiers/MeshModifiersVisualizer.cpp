@@ -34,7 +34,7 @@ namespace sw::editor
             static constexpr float32 kMarkHalfSize = 4.0f;
 
             /** @brief 손잡이 축(0 X · 1 Y · 2 Z)의 색입니다. */
-            static ImU32 axisColor( uint32 axis )
+            static ImU32 getAxisColor( uint32 axis )
             {
                 switch ( axis )
                 {
@@ -122,7 +122,7 @@ namespace sw::editor
             /** @brief 손잡이를 그립니다(이동은 화살표, 회전은 고리). */
             static void drawHandle( const EditorViewportVisualizerArgs& args, const MeshModifierHandle& handle, bool bHighlight )
             {
-                const ImU32 color = bHighlight ? EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierHover" ) ) : axisColor( handle._axis );
+                const ImU32 color = bHighlight ? EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierHover" ) ) : getAxisColor( handle._axis );
                 if ( handle._kind == MeshModifierHandleKind::GizmoRotate )
                 {
                     // 고리 평면의 두 방향을 법선에서 만든다
@@ -141,7 +141,7 @@ namespace sw::editor
              */
             static void recordMarks( const EditorViewportVisualizerArgs& args, const vector<MeshModifierHandle>& listHandle )
             {
-                if ( EditorAutomationMarks::isEnabled() == false )
+                if ( EditorAutomationTags::isEnabled() == false )
                     return;
                 for ( const MeshModifierHandle& handle : listHandle )
                 {
@@ -150,8 +150,8 @@ namespace sw::editor
                         continue;
                     if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, handle._origin + handle._direction * 0.9f, args._canvasPosition, args._canvasSize, screen ) == false )
                         continue;
-                    EditorAutomationMarks::recordRectFormat( float2{ screen.x - kMarkHalfSize, screen.y - kMarkHalfSize }, float2{ screen.x + kMarkHalfSize, screen.y + kMarkHalfSize },
-                                                             "meshmodifiers.handle.move.%#", handle._axis );
+                    EditorAutomationTags::recordRectFormat( float2{ screen.x - kMarkHalfSize, screen.y - kMarkHalfSize }, float2{ screen.x + kMarkHalfSize, screen.y + kMarkHalfSize },
+                                                            "meshmodifiers.handle.move.%#", handle._axis );
                 }
             }
 

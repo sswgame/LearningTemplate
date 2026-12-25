@@ -7,7 +7,7 @@
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
-#include "Engine/World/Character/Socket/SocketBindingComponent.h"
+#include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
@@ -16,7 +16,7 @@
 #include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
-#include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
+#include "Engine/World/Physics/Smoke/SmokeHoleQueueSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
@@ -65,7 +65,7 @@ namespace sw
             static constexpr float32 kWakeRadius  = 1.5f;
 
             /** @brief 로컬 단위 축 @p localAxis 를 @p matrix 로 옮긴 월드 단위 축입니다(배율을 걷는다). */
-            static float3 makeAxis( const float4x4& matrix, const float3& localAxis ) { return float3::transformVector( localAxis, matrix ).normalizeOr( float3{}, MathUtil::kEpsilon ); }
+            static float3 makeAxis( const float4x4& matrix, const float3& localAxis ) { return float3::transformVector( localAxis, matrix ).normalizedOr( float3{}, MathUtil::kEpsilon ); }
         };
     } // namespace
 
@@ -194,7 +194,7 @@ namespace sw
         const bool               bDriving  = _bDriverSeat && pManager != nullptr;
         if ( bDriving && bMovedFar )
         {
-            SmokeHoleSubsystem::addHole( *pManager, SmokeHole::makeWake( _lastWakePosition, position, Internal::kWakeRadius ) );
+            SmokeHoleQueueSubsystem::addHole( *pManager, SmokeHole::makeWake( _lastWakePosition, position, Internal::kWakeRadius ) );
             _lastWakePosition = position;
         }
         _lastSeatPosition = position;
@@ -276,8 +276,8 @@ namespace sw
         if ( pRider == nullptr )
             return;
         // 기울임은 좌석 소켓 변환에 얹는 회전이다(행벡터 — 먼저 탑승자를 기울이고 소켓으로 옮긴다). 피치 +는 머리가 앞(+Z)으로, 롤 +는 머리가 왼쪽(−X)으로 간다.
-        SocketBindingComponent* pBinding = pRider->getComponent<SocketBindingComponent>();
-        if ( pBinding != nullptr && pBinding->getState() == SocketBindingState::Bound )
+        SocketAttachmentComponent* pBinding = pRider->getComponent<SocketAttachmentComponent>();
+        if ( pBinding != nullptr && pBinding->getState() == SocketBindingState::Attached )
             pBinding->updateSocketTransform( float4x4::makeRotationZ( _riderLean._y ) * float4x4::makeRotationX( _riderLean._x ) * _seatInVehicle );
         SkeletalAnimatorComponent* pAnimator = pRider->getComponent<SkeletalAnimatorComponent>();
         if ( pAnimator == nullptr || _rideFeel._maxLean <= Radians{} )
@@ -424,12 +424,12 @@ namespace sw
         if ( seat.getSocketName().empty() == false )
         {
             const CharacterAppearanceComponent* pAppearance = ownerObject.getComponent<CharacterAppearanceComponent>();
-            if ( pAppearance == nullptr || pAppearance->findBindSocketTransform( seat.getSocketName(), socketInVehicle ) == false )
+            if ( pAppearance == nullptr || pAppearance->tryGetBindSocketTransform( seat.getSocketName(), socketInVehicle ) == false )
                 return MountResult::NoSocket;
         }
-        SocketBindingComponent* pBinding = owner.getComponent<SocketBindingComponent>();
+        SocketAttachmentComponent* pBinding = owner.getComponent<SocketAttachmentComponent>();
         if ( pBinding == nullptr )
-            pBinding = owner.addComponent<SocketBindingComponent>();
+            pBinding = owner.addComponent<SocketAttachmentComponent>();
         Subscription suspension = Internal::suspendRider( owner );
         if ( pBinding == nullptr || pBinding->attachToSocket( &ownerObject, seat.getSocketName(), socketInVehicle ) == false )
             return MountResult::NoSocket;
@@ -476,8 +476,8 @@ namespace sw
 
         // 소켓에서 분리한다. 지금 월드 위치를 유지한다. 강제(쓰러짐)이고 물리 바디(래그돌)가 있으면 물리로 떨어지고 걷기를 켜지 않는다.
         // 강제가 아니면 하차 위치로 옮긴다.
-        SocketBindingComponent* pBinding           = owner.getComponent<SocketBindingComponent>();
-        const bool              bReleasedToPhysics = bForced && pBinding != nullptr && pBinding->release( SocketReleaseMode::Physics );
+        SocketAttachmentComponent* pBinding           = owner.getComponent<SocketAttachmentComponent>();
+        const bool                 bReleasedToPhysics = bForced && pBinding != nullptr && pBinding->release( SocketReleaseMode::Physics );
         if ( pBinding != nullptr && bReleasedToPhysics == false )
             (void)pBinding->release( SocketReleaseMode::Animated );
         const bool bPlaceRiderAtExit = bForced == false && pVehicleRoot != nullptr && pRiderRoot != nullptr;

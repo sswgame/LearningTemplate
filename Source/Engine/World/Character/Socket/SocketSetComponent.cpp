@@ -113,7 +113,7 @@ namespace sw
         return socket.makeLocalTransform() * *parent;
     }
 
-    bool SocketSetComponent::findSocketWorldTransform( const GameObject& object, const hashed_string& name, float4x4& outWorldTransform )
+    bool SocketSetComponent::tryGetSocketWorldTransform( const GameObject& object, const hashed_string& name, float4x4& outWorldTransform )
     {
         const SkeletalMeshComponent* pUnit  = object.getComponent<SkeletalMeshComponent>();
         const SceneComponent*        pFrame = pUnit != nullptr ? pUnit : object.getPrimarySceneComponent();
@@ -132,7 +132,7 @@ namespace sw
     bool SocketSetComponent::findSocketWorldPosition( const GameObject& object, const hashed_string& name, float3& outPosition )
     {
         float4x4 world;
-        if ( findSocketWorldTransform( object, name, world ) )
+        if ( tryGetSocketWorldTransform( object, name, world ) )
         {
             outPosition = world.getTranslation();
             return true;

@@ -75,13 +75,13 @@ namespace sw
             _listClip.push_back( hashed_string( string_view{ clip.getText() } ) );
         }
         // 가리키는 파일이 모두 있어야 한다 — 이름이 틀린 목록이 쿠킹 때 조용히 빠지지 않게.
-        if ( AssetIO::hasAsset( _meshPath.id() ) == false || AssetIO::hasAsset( _skeletonPath.id() ) == false )
+        if ( AssetIO::hasAsset( _meshPath.getAssetID() ) == false || AssetIO::hasAsset( _skeletonPath.getAssetID() ) == false )
         {
             context.addError( "VertexAnimationCooker.VertexAnimationListMesh", "mesh '%#' or skeleton '%#' does not exist", _meshPath.c_str(), _skeletonPath.c_str() );
             return false;
         }
         // 쿠킹 작업의 입력으로 기록되어야 하므로 공유 캐시가 아니라 이 자리에서 읽는다(`CookJob` — 캐시가 쥔 한 벌을 쓰면 입력이 빠진다).
-        if ( _animationSet.loadCopyFromAsset( _animationSetPath.id() ) == false )
+        if ( _animationSet.loadCopyFromAsset( _animationSetPath.getAssetID() ) == false )
             return false; // 셋이 까닭을 남겼다
         for ( const hashed_string& clipName : _listClip )
         {

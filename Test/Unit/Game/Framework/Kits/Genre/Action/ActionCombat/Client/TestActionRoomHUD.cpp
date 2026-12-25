@@ -48,7 +48,7 @@ SW_TEST_CASE( ActionCombatRoomHUDTest, RoomEventsShowOnTheHUDAndShakeTheCamera )
     ActionCombatRoomHUDComponent* pHUD = manager.createGameObject( hashed_string( "RoomHUD" ) )->addComponent<ActionCombatRoomHUDComponent>();
     vector<float32>               listShake;
     const Subscription            shakeSubscription = manager.getCameraRegistry().getShakeChannel().add(
-        SW_DELEGATE_LAMBDA( CameraShakeRequestCallback, [&listShake]( const CameraShakeRequest& request )
+        SW_DELEGATE_LAMBDA( CameraShakeRequestDelegate, [&listShake]( const CameraShakeRequest& request )
                { listShake.push_back( request._amplitude ); } ) );
     manager.beginPlay();
     const ActionCombatRoomHUDViewModel* pViewModel = pHUD->findViewModel();
@@ -95,7 +95,7 @@ SW_TEST_CASE( ActionCombatRoomHUDTest, DamageShakesTheCameraAtTheTarget )
     GameObjectManager          manager;
     vector<CameraShakeRequest> listShake;
     const Subscription         shakeSubscription = manager.getCameraRegistry().getShakeChannel().add(
-        SW_DELEGATE_LAMBDA( CameraShakeRequestCallback, [&listShake]( const CameraShakeRequest& request )
+        SW_DELEGATE_LAMBDA( CameraShakeRequestDelegate, [&listShake]( const CameraShakeRequest& request )
             { listShake.push_back( request ); } ) );
     (void)manager.createGameObject( hashed_string( "RoomHUD" ) )->addComponent<ActionCombatRoomHUDComponent>();
     GameObject* const pTarget = manager.createGameObject( hashed_string( "Target" ) );

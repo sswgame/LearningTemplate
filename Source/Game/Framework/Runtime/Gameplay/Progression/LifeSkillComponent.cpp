@@ -57,7 +57,7 @@ namespace sw
     int32 LifeSkillComponent::getLevel( LifeSkillKind kind ) const
     {
         ExperienceCurve curve;
-        return buildCurve( curve ) ? curve.computeLevel( getTotalXP( kind ) ) : 1;
+        return rebuildCurve( curve ) ? curve.computeLevel( getTotalXP( kind ) ) : 1;
     }
 
     int32 LifeSkillComponent::getYieldBonus( LifeSkillKind kind ) const
@@ -92,7 +92,7 @@ namespace sw
         return getLevel( *kind );
     }
 
-    bool LifeSkillComponent::buildCurve( ExperienceCurve& outCurve ) const
+    bool LifeSkillComponent::rebuildCurve( ExperienceCurve& outCurve ) const
     {
         ExperienceCurveParams params{};
         params._base     = _baseXP;

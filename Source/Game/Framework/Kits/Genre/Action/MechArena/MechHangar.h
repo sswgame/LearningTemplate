@@ -49,9 +49,9 @@ namespace sw
         bool        isOwned( const hashed_string& mechID ) const;
         void        earn( int32 points ) { _state.addPoints( points ); }
         int32       getPoints() const { return _state.getPoints(); }
-        SkillResult develop( const hashed_string& mechID ) { return _state.rankUp( mechID, 0 ); }
+        SkillResult unlockMech( const hashed_string& mechID ) { return _state.rankUp( mechID, 0 ); }
         /** @brief 트리 순서로 지금 개발할 수 있는 첫 기체를 개발합니다. 없으면 빈 값입니다. */
-        [[nodiscard]] optional<hashed_string> developNext();
+        [[nodiscard]] optional<hashed_string> unlockNextMech();
 
     private:
         SkillTreeState           _state{};

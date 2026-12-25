@@ -17,7 +17,7 @@ namespace sw
 {
     namespace
     {
-        struct LocalSlotEnvelopeInternal
+        struct LocalSealContextInternal
         {
             static constexpr uint8  kArrMagic[4] = { 'S', 'W', 'L', 'S' };
             static constexpr size_t kCRCSize     = 4;
@@ -57,12 +57,12 @@ namespace sw
                 if ( context._pKeyProvider->tryGetSealKey( arrDeviceKey ) == false )
                     return LocalStoreResult::IOError;
                 uint8      arrKeyID[kKeyIDSize] = {};
-                const bool bDerived             = context._pSecurityProvider->computeHKDFSHA256( arrDeviceKey, ILocalStoreKeyProvider::kKeySize, nullptr, 0,
-                                                                                                 reinterpret_cast<const uint8*>( kSealInfo ), sizeof( kSealInfo ) - 1, outSealKey,
-                                                                                                 NetSecurityConstant::kAEADKeySize ) &&
-                                                  context._pSecurityProvider->computeHKDFSHA256( arrDeviceKey, ILocalStoreKeyProvider::kKeySize, nullptr, 0,
-                                                                                                 reinterpret_cast<const uint8*>( kKeyIDInfo ), sizeof( kKeyIDInfo ) - 1, arrKeyID,
-                                                                                                 static_cast<int32>( kKeyIDSize ) );
+                const bool bDerived             = context._pSecurityProvider->tryComputeHKDFSHA256( arrDeviceKey, ILocalStoreKeyProvider::kKeySize, nullptr, 0,
+                                                                                                    reinterpret_cast<const uint8*>( kSealInfo ), sizeof( kSealInfo ) - 1, outSealKey,
+                                                                                                    NetSecurityConstant::kAEADKeySize ) &&
+                                                  context._pSecurityProvider->tryComputeHKDFSHA256( arrDeviceKey, ILocalStoreKeyProvider::kKeySize, nullptr, 0,
+                                                                                                    reinterpret_cast<const uint8*>( kKeyIDInfo ), sizeof( kKeyIDInfo ) - 1, arrKeyID,
+                                                                                                    static_cast<int32>( kKeyIDSize ) );
                 Memory::secureZero( arrDeviceKey, sizeof( arrDeviceKey ) );
                 if ( bDerived == false )
                 {
@@ -128,7 +128,7 @@ namespace sw
     LocalStoreResult LocalSealContext::seal( const LocalSealContext& context, const uint8* pBody, size_t bodySize, const LocalStoreWriteParams& params,
                                              vector<uint8>& outEnvelopeBytes )
     {
-        using Internal = LocalSlotEnvelopeInternal;
+        using Internal = LocalSealContextInternal;
         outEnvelopeBytes.clear();
         if ( static_cast<int64>( bodySize ) > ILocalStore::kMaxSlotSize )
             return LocalStoreResult::Invalid;
@@ -195,7 +195,7 @@ namespace sw
     LocalStoreResult LocalSealContext::open( const LocalSealContext& context, LocalStoreSeal expectedSeal, const uint8* pEnvelopeBytes, size_t envelopeByteCount,
                                              vector<uint8>& outBodyBytes, uint32& outFormatVersion )
     {
-        using Internal = LocalSlotEnvelopeInternal;
+        using Internal = LocalSealContextInternal;
         outBodyBytes.clear();
         if ( static_cast<uint8>( expectedSeal ) > static_cast<uint8>( LocalStoreSeal::Encrypted ) )
             return LocalStoreResult::Invalid;

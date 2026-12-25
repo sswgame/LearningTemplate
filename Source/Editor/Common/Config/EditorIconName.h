@@ -3,7 +3,7 @@
  * @brief 에디터 아이콘 이름 형(`EditorIconName`)과 `SW_EDITOR_ICON_NAME` 입니다 — 등록 줄 · 상수 표가 아이콘 표(`EditorIconGlyphTable.h`)를 끌어오지 않고 이름을 든다.
  */
 #pragma once
-#include "Editor/Common/Config/EditorListedName.h"
+#include "Editor/Common/Config/EditorCheckedName.h"
 
 namespace sw::editor
 {
@@ -22,7 +22,7 @@ namespace sw::editor
     };
 
     /** @brief 아이콘 이름입니다(글리프가 아니다 — 그릴 때 `EditorIconGlyphTable::findGlyphByName` 으로 바꾼다). `SW_EDITOR_ICON_NAME` 만 만든다. */
-    using EditorIconName = EditorListedName<EditorIconNameList>;
+    using EditorIconName = EditorCheckedName<EditorIconNameList>;
 } // namespace sw::editor
 
 /**

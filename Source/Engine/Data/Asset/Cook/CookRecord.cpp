@@ -375,7 +375,7 @@ namespace sw
         }
     }
 
-    DerivedDataCache::DerivedDataCache( vector<DerivedDataLayer> listLayer, const DerivedDataCacheKey& )
+    DerivedDataCache::DerivedDataCache( vector<DerivedDataLayer> listLayer, const DerivedDataCacheConstructKey& )
         : _listLayer{ std::move( listLayer ) }
     {
     }
@@ -385,7 +385,7 @@ namespace sw
         const string_view bucketName = getEnumName( bucket ); // 폴더 이름은 열거자 이름이다
         AbsolutePath      overrideRoot;
         if ( engine::isEveryEngineSubsystemBound() && engine::getSubsystem<CommandLine>().getArgument( EngineDevArguments::kDdcDir, overrideRoot ) )
-            return DerivedDataCache{ vector<DerivedDataLayer>{ DerivedDataLayer{ overrideRoot.join( bucketName ), DerivedDataAccess::ReadWrite } }, DerivedDataCacheKey{} };
+            return DerivedDataCache{ vector<DerivedDataLayer>{ DerivedDataLayer{ overrideRoot.join( bucketName ), DerivedDataAccess::ReadWrite } }, DerivedDataCacheConstructKey{} };
         const expected<DerivedDataSettings> config = ConfigSubsystem::readConfig( DerivedDataSettings::kConfigFile );
         if ( config.has_value() == false )
             return unexpected( config.error() );
@@ -402,7 +402,7 @@ namespace sw
             const AbsolutePath rootPath = entry._root.empty() ? FileUtil::toDiskPath( environmentRoot ) : ProcessRoots::get()._cache.join( entry._root );
             listLayer.push_back( DerivedDataLayer{ rootPath.join( bucketName ), entry._access } );
         }
-        return DerivedDataCache{ std::move( listLayer ), DerivedDataCacheKey{} };
+        return DerivedDataCache{ std::move( listLayer ), DerivedDataCacheConstructKey{} };
     }
 
     AbsolutePath DerivedDataCache::makePath( size_t layerIndex, uint64 key ) const
@@ -494,7 +494,7 @@ namespace sw
 
     bool DerivedDataCache::store( uint64 key, string_view keyDescription, const vector<uint8>& bytes ) const
     {
-        return CookRecordInternal::writeWritableLayers( *this, _listLayer.size(), key, keyDescription, ContentHash::computeBytes( bytes ), [&]( AtomicFileWriter& writer )
+        return CookRecordInternal::writeWritableLayers( *this, _listLayer.size(), key, keyDescription, ContentHash::computeBytesHash( bytes ), [&]( AtomicFileWriter& writer )
         { return writer.append( bytes.data(), bytes.size() ).has_value(); } );
     }
 

@@ -42,7 +42,7 @@ namespace sw::editor
         static void captureScreenshot( EditorViewKind kind );
     };
 
-    /** @brief `EditorViewImageSlot` 이 등록하는 이미지의 쓰임입니다. 색 공간과 UI 캡처 여부를 정한다. */
+    /** @brief `EditorViewImageRegistration` 이 등록하는 이미지의 쓰임입니다. 색 공간과 UI 캡처 여부를 정한다. */
     enum class EditorViewImageUse : uint8
     {
         Canvas,      ///< Canvas 가 감마 공간에 그린 신호(UI 미리보기)
@@ -51,15 +51,15 @@ namespace sw::editor
     };
 
     /**
-     * @class EditorViewImageSlot
+     * @class EditorViewImageRegistration
      * @brief 패널 · 뷰모델이 든 ImGui 이미지 등록 하나입니다(RHI 텍스처와 받은 id). 텍스처가 바뀌면 옛 id 를 놓고 다시 등록한다.
      * @details 렌더러가 아직 없거나 렌더 스레드가 텍스처를 아직 만들지 않았으면 id 가 비고, 다음 `sync` 가 다시 등록한다.
      *          사라질 때 놓지 않는다. 주인이 `shutdown` 에서 `release` 를 부른다(에디터 범위가 먼저 내려가면 놓을 상대가 없다).
      */
-    class SW_EDITOR_API EditorViewImageSlot
+    class SW_EDITOR_API EditorViewImageRegistration
     {
     public:
-        explicit EditorViewImageSlot( EditorViewImageUse use );
+        explicit EditorViewImageRegistration( EditorViewImageUse use );
 
         /** @brief 등록을 @p texture 에 맞춥니다. 0 이면 놓기만 한다. 프레임마다 그리기 앞에서 부른다. */
         void sync( RHITextureHandle texture );

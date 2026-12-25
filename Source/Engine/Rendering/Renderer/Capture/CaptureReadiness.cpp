@@ -5,7 +5,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
-#include "Engine/Rendering/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
+#include "Engine/Rendering/Graphics/View/FrameSkipSubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/RenderThread.h"
 #include "Engine/Rendering/Renderer/RenderThreadSubsystem.h"
@@ -39,8 +39,8 @@ namespace sw
         if ( pRenderThread->findPendingMaterialPSOBatchCount( sceneKey, count ) == false )
             count = 1u;
         // 그리지 않고 진행한 프레임 뒤에 아직 따라잡는 중이면(GPU 입자의 밀린 단계 · 그린 프레임이 아직 없다) 주 화면은 덜 그려졌다 — 따라잡기 전 그림을 찍지 않는다.
-        const SimulationOnlyFrameCounterSubsystem* const pSimulationOnly = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>();
-        const bool                                       bCatchUpPending = pSimulationOnly != nullptr && pSimulationOnly->isCatchUpPending();
+        const FrameSkipSubsystem* const pSimulationOnly = engine::findSubsystem<FrameSkipSubsystem>();
+        const bool                      bCatchUpPending = pSimulationOnly != nullptr && pSimulationOnly->isCatchUpPending();
         if ( sceneKey.isActive() && bCatchUpPending )
             ++count;
         return count;

@@ -33,7 +33,7 @@ namespace
         }
         static sw::unique_ptr<sw::IAudioOutputDevice> create( sw::AudioSubsystem& /*service*/ ) { return sw::make_unique<FakeOutputDevice>(); }
 
-        bool openDevice( sw::AudioOutputDevice& outDevice ) override
+        bool openDevice( sw::AudioOutputDeviceInfo& outDevice ) override
         {
             ++s_openCount;
             if ( s_bDeviceAvailable == false )

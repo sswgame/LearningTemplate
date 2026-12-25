@@ -23,7 +23,7 @@ namespace sw
 {
     namespace
     {
-        struct RHICommandContextInternal
+        struct IRHICommandContextInternal
         {
             // 다섯 백엔드의 생성 용도가 모두 허락하는 종류만 받는다(`RHIBufferKind`). 상수 · 인덱스 · 읽기 버퍼는 Vulkan TRANSFER_SRC · WebGPU CopySrc 가 없고,
             // 정점 버퍼는 내용을 담아 만든 정적 버퍼라 복사 도착으로 받지 않는다(복사로 채우는 버퍼는 `createBuffer(GPUVertex)`). 간접 인자 용도는 구조 버퍼에만 있다(VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT · WGPUBufferUsage_Indirect).
@@ -169,9 +169,9 @@ namespace sw
         bindSlot( RHIBindPoint::Compute, RHIShaderSlotKind::ConstantBuffer, 0, RHIShaderSlots::kConstantBufferCount, constantBufferIndex, slot, "bindComputeConstantBuffer" );
     }
 
-    void IRHICommandContext::bindComputeShaderResource( RHIBufferSRVIndex index, uint32 slot )
+    void IRHICommandContext::bindComputeStructuredBuffer( RHIBufferSRVIndex index, uint32 slot )
     {
-        bindSlot( RHIBindPoint::Compute, RHIShaderSlotKind::ShaderResource, 0, RHIShaderSlots::kBufferResourceCount, index, slot, "bindComputeShaderResource" );
+        bindSlot( RHIBindPoint::Compute, RHIShaderSlotKind::ShaderResource, 0, RHIShaderSlots::kBufferResourceCount, index, slot, "bindComputeStructuredBuffer" );
     }
 
     void IRHICommandContext::bindComputeUAV( RHIUnorderedAccessIndex index, uint32 slot )
@@ -376,7 +376,7 @@ namespace sw
         // 보조 창 스왑체인(`_pSwapChain`)은 데스크톱 창이라 미리 돌리지 않는다.
         const bool         bScreen = _openPassInfo._bBindColor != SW_FALSE && _openPassInfo._pSwapChain == nullptr;
         RHISurfaceRotation rotation{
-            bScreen ? getContextDevice().findTargetTransform( _openPassInfo._arrColorTarget[0] ) : RHISurfaceTransform::Identity,
+            bScreen ? getContextDevice().getTargetTransform( _openPassInfo._arrColorTarget[0] ) : RHISurfaceTransform::Identity,
             RHILogicalExtent{ _passExtent._width, _passExtent._height }
         };
         if ( rotation.isAxisSwapped() )
@@ -615,7 +615,7 @@ namespace sw
     void IRHICommandContext::recordIndirectDraw( bool bIndexed, RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset,
                                                  const utf8* pOperation )
     {
-        using Internal = RHICommandContextInternal;
+        using Internal = IRHICommandContextInternal;
         if ( isDrawAllowed( pOperation ) == false || validateBufferKind( argumentBuffer, Internal::kIndirectArgumentKinds, pOperation ) == false )
             return;
         if ( countBuffer != nullptr && validateBufferKind( countBuffer, Internal::kIndirectArgumentKinds, pOperation ) == false )
@@ -679,7 +679,7 @@ namespace sw
     void IRHICommandContext::dispatchIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset )
     {
         // 거절할 호출이 열린 패스를 닫지 않게 검사를 먼저 한다.
-        if ( isRecordable( "dispatchIndirect" ) == false || validateBufferKind( argumentBuffer, RHICommandContextInternal::kIndirectArgumentKinds, "dispatchIndirect" ) == false )
+        if ( isRecordable( "dispatchIndirect" ) == false || validateBufferKind( argumentBuffer, IRHICommandContextInternal::kIndirectArgumentKinds, "dispatchIndirect" ) == false )
             return;
         const RHICheckedIndirectArgs args = validateIndirectArgs( argumentBuffer, argumentBufferOffset, 1, static_cast<uint32>( sizeof( RHIDispatchIndirectCommand ) ), nullptr, 0, "dispatchIndirect" );
         if ( args.isEmpty() )
@@ -729,19 +729,19 @@ namespace sw
         transitionTexturesNative( &transition, 1 );
     }
 
-    void IRHICommandContext::prepareTextureForShaderRead( RHITextureHandle texture )
+    void IRHICommandContext::transitionTextureToShaderRead( RHITextureHandle texture )
     {
-        prepareTexture( texture, RHITextureState::ShaderResource, "prepareTextureForShaderRead" );
+        prepareTexture( texture, RHITextureState::ShaderResource, "transitionTextureToShaderRead" );
     }
 
-    void IRHICommandContext::prepareTextureForRenderTarget( RHITextureHandle texture )
+    void IRHICommandContext::transitionTextureToRenderTarget( RHITextureHandle texture )
     {
-        prepareTexture( texture, RHITextureState::RenderTarget, "prepareTextureForRenderTarget" );
+        prepareTexture( texture, RHITextureState::RenderTarget, "transitionTextureToRenderTarget" );
     }
 
-    void IRHICommandContext::prepareTextureForUnorderedAccess( RHITextureHandle texture )
+    void IRHICommandContext::transitionTextureToUnorderedAccess( RHITextureHandle texture )
     {
-        prepareTexture( texture, RHITextureState::UnorderedAccess, "prepareTextureForUnorderedAccess" );
+        prepareTexture( texture, RHITextureState::UnorderedAccess, "transitionTextureToUnorderedAccess" );
     }
 
     void IRHICommandContext::transitionTextures( const RHITextureTransition* pTransition, uint32 count )
@@ -842,7 +842,7 @@ namespace sw
             return;
         const RHICheckedBufferReadback copy =
             RHICheckedBufferReadback::check( source, findBufferBytes( source ), readback, findBufferBytes( readback ), sizeBytes, "copyBufferToReadback" );
-        using Internal    = RHICommandContextInternal;
+        using Internal    = IRHICommandContextInternal;
         const bool bKinds = copy.isEmpty() == false && validateBufferKind( source, Internal::kCopySourceKinds, "copyBufferToReadback" ) &&
                             validateBufferKind( readback, Internal::kReadbackKinds, "copyBufferToReadback" );
         if ( bKinds == false )
@@ -863,7 +863,7 @@ namespace sw
             return;
         const RHICheckedBufferCopy copy =
             RHICheckedBufferCopy::check( destination, findBufferBytes( destination ), destinationOffset, source, findBufferBytes( source ), sourceOffset, sizeBytes, "copyBufferRegion" );
-        using Internal             = RHICommandContextInternal;
+        using Internal             = IRHICommandContextInternal;
         const bool bSourceRejected = copy.isEmpty() || validateBufferKind( source, Internal::kCopySourceKinds, "copyBufferRegion" ) == false;
         if ( bSourceRejected || validateBufferKind( destination, Internal::kCopyDestinationKinds, "copyBufferRegion" ) == false )
             return;
@@ -878,7 +878,7 @@ namespace sw
         // 핸들 0 · 놓은 핸들 · UAV 가 없는 종류는 알리고 버린다(`uavBarrierTexture` 의 짝).
         if ( isRecordable( "uavBarrier" ) == false )
             return;
-        const RHICheckedUAVBarrier barrier = RHICheckedUAVBarrier::check( &getContextDevice(), buffer, RHICommandContextInternal::kUnorderedAccessKinds, "uavBarrier" );
+        const RHICheckedUAVBarrier barrier = RHICheckedUAVBarrier::check( &getContextDevice(), buffer, IRHICommandContextInternal::kUnorderedAccessKinds, "uavBarrier" );
         if ( barrier.isEmpty() )
             return;
         endRenderPassBefore( "uavBarrier", RHIOutOfPassCommand::Transition );

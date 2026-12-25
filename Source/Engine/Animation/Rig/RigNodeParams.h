@@ -356,7 +356,7 @@ namespace sw
         bool _bAlignToNormal{ true };
         PROPERTY( Name = "max_align_degrees", Min = 0.0, Max = 90.0 )
         Radians _maxAlignAngle{ Radians::fromDegrees( 30.0f ) };
-        /** @brief 눈 · 모래 속(`RigBodyInput::getHighStep`)에서 든 발을 애니메이션 든 높이의 몇 배 더 올릴지입니다. 0 이면 걸음 모양을 바꾸지 않는다. */
+        /** @brief 눈 · 모래 속(`RigCharacterInput::getHighStep`)에서 든 발을 애니메이션 든 높이의 몇 배 더 올릴지입니다. 0 이면 걸음 모양을 바꾸지 않는다. */
         PROPERTY( Name = "high_step_gain", Min = 0.0 )
         float32 _highStepGain{ 1.0f };
         PROPERTY( HandRead, Name = "feet" )

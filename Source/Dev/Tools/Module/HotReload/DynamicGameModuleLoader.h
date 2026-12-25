@@ -52,7 +52,7 @@ namespace sw
         void unregisterModuleTypes( string_view moduleName ) override;
         /** @brief 리로드 그래프를 막습니다(재시작 안내). */
         void             markReloadGraphBroken( const utf8* pReason ) override;
-        IModuleCompiler* getModuleCompiler() const override { return _moduleCompiler.get(); }
+        IModuleCompiler* findModuleCompiler() const override { return _moduleCompiler.get(); }
         /** @brief 모듈 컴파일러를 먼저 내립니다(소멸이 도는 빌드를 취소하고 빌드 스레드를 기다린다). */
         void onBeforeShutdown() override { _moduleCompiler.reset(); }
         /**

@@ -69,7 +69,7 @@ namespace sw
         FUNCTION( DevOnly )
         void observe( GameObjectManager& manager );
         /** @brief 감지한 것 가운데 이번 걸음의 입력을 고릅니다. 벽 너머와 변장에 속은 것은 보지 못한 것입니다. */
-        AwarenessInput gatherInput( const GameObjectManager& manager, const float3& eye );
+        AwarenessInput collectInput( const GameObjectManager& manager, const float3& eye );
         /** @brief 쓰러진 몸을 찾고, 수색 중이면 가까운 은신처를 뒤집니다. */
         void searchNearby( GameObjectManager& manager, const float3& eye, const float3& forward );
         /** @brief 같은 팀의 가까운 관찰자를 마지막 자리로 부릅니다. */
@@ -130,7 +130,7 @@ namespace sw
         PROPERTY( Transient )
         float32 _frameTime{ 0.0f };
         PROPERTY( Transient )
-        AwarenessStage _shownStage{ AwarenessStage::Unaware }; ///< 외곽선에 마지막으로 옮긴 단계
+        AwarenessLevel _shownStage{ AwarenessLevel::Unaware }; ///< 외곽선에 마지막으로 옮긴 단계
         Subscription   _usedSubscription{};
     };
 } // namespace sw

@@ -38,7 +38,7 @@ namespace sw
 
         void setNow( UnixMilliseconds now ) { _now.store( now, std::memory_order_relaxed ); }
 
-        [[nodiscard]] bool findSessionSecret( const uint8* pToken, int32 tokenSize, NetSessionSecret& outSecret, uint64& outPrincipalID ) override;
+        [[nodiscard]] bool tryGetSessionSecret( const uint8* pToken, int32 tokenSize, NetSessionSecret& outSecret, uint64& outPrincipalID ) override;
 
     private:
         hashed_string                    _serverID;

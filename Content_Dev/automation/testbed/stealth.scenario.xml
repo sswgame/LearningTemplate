@@ -83,7 +83,7 @@
 	<DevCommand line="stealth.hide Spot Body"/>
 	<DevCommand line="tag.add Body State.Dead"/>
 	<AdvanceSimulation frames="60"/> <!-- 일어나지 않음 — 시간이 내용 -->
-	<Expect watch="Object.Property" target="Body" key="StealthBodyComponent._bFound" equals="0"/>
+	<Expect watch="Object.Property" target="Body" key="StealthCorpseComponent._bFound" equals="0"/>
 	<Expect watch="Object.Property" target="Guard" key="StealthObserverComponent._stageName" is="Unaware"/>
 
 	<!-- ⑤ 소리 묻기 -->
@@ -97,7 +97,7 @@
 	<!-- ⑥ 시체 발견(수색 중인 Guard 는 소리 난 -Z 를 본다) -->
 	<DevCommand line="tag.add SecondBody State.Dead"/>
 	<DevCommand line="object.place SecondBody 0 0 -4"/>
-	<WaitUntil watch="Object.Property" target="SecondBody" key="StealthBodyComponent._bFound" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Object.Property" target="SecondBody" key="StealthCorpseComponent._bFound" equals="1" timeoutFrames="60"/>
 
 	<!-- ⑦ 변장(Guard 는 가라앉으면 처음 방향 +Z 로 돌아온다) -->
 	<WaitUntil watch="Object.Property" target="Guard" key="StealthObserverComponent._stageName" is="Unaware" timeoutFrames="1500"/>

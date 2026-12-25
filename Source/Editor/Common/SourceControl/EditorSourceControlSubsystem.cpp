@@ -19,7 +19,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct SourceControlDevCommandsInternal
+        struct EditorSourceControlSubsystemInternal
         {
             /** @brief `sourcecontrol.history <저장소 기준 경로>`: 파일 하나의 최근 커밋을 읽는다(History 단추와 같다. 바뀌지 않은 파일도 된다). */
             static DevCommandResult runHistory( const vector<string>& listArgument )
@@ -35,7 +35,7 @@ namespace sw::editor
     } // namespace
 
     SW_DEV_COMMAND( SourceControlHistory, "sourcecontrol.history", "sourcecontrol.history <repository path>", "Read the last commits of one file into the Changes window",
-                    &SourceControlDevCommandsInternal::runHistory );
+                    &EditorSourceControlSubsystemInternal::runHistory );
 
     EditorSourceControlSubsystem::EditorSourceControlSubsystem( string_view repositoryRoot )
         : _repositoryRoot{ PathText::normalizeSeparators( repositoryRoot ) }

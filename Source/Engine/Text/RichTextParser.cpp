@@ -132,7 +132,7 @@ namespace sw
             }
 
             /** @brief 지금 열린 태그들의 합친 스타일로 구간의 틀을 채웁니다(바이트 필드는 비웁니다). 기본 스타일이면 false 입니다. */
-            static bool makeStyle( const vector<ActiveTag>& listActive, RichTextSpan& outSpan )
+            static bool tryMakeStyle( const vector<ActiveTag>& listActive, RichTextSpan& outSpan )
             {
                 outSpan = RichTextSpan{};
                 for ( const ActiveTag& tag : listActive )
@@ -183,7 +183,7 @@ namespace sw
                 const uint32 firstByte = static_cast<uint32>( inoutResult._plainText.size() );
                 inoutResult._plainText.append( text.data(), text.size() );
                 RichTextSpan style{};
-                if ( makeStyle( listActive, style ) == false )
+                if ( tryMakeStyle( listActive, style ) == false )
                     return;
                 if ( inoutResult._listSpan.empty() == false )
                 {

@@ -36,7 +36,7 @@ namespace sw
 
     /** @brief 정렬 방향입니다. 와이어 값입니다. 데이터에는 열거자 이름을 적습니다(대소문자 무시). */
     ENUM()
-    enum class LeaderboardOrder : uint8
+    enum class LeaderboardSortOrder : uint8
     {
         Descending = 0, ///< 큰 값이 1등이다
         Ascending,      ///< 작은 값이 1등이다. 달리기 시간이 예이다
@@ -45,7 +45,7 @@ namespace sw
 
     /** @brief 같은 보드에 다시 낼 때의 갱신 방식입니다. */
     ENUM()
-    enum class LeaderboardUpdate : uint8
+    enum class LeaderboardScoreUpdateMode : uint8
     {
         Best = 0, ///< 더 좋을 때만 갱신한다. 정렬 방향을 기준으로 한다
         Latest,   ///< 항상 덮어쓴다
@@ -55,7 +55,7 @@ namespace sw
 
     /** @brief 초기화 주기입니다. 기간 id 가 바뀌면 빈 보드로 시작하며 지난 기간의 점수는 그대로 남습니다. */
     ENUM()
-    enum class LeaderboardReset : uint8
+    enum class LeaderboardResetPeriod : uint8
     {
         None = 0,
         Daily,
@@ -113,11 +113,11 @@ namespace sw
         PROPERTY( Name = "resetDay", Min = 0, Max = 6 )
         int32 _resetDayOfWeek{ 0 }; ///< 0이 월요일이다
         PROPERTY()
-        LeaderboardOrder _order{ LeaderboardOrder::Descending };
+        LeaderboardSortOrder _order{ LeaderboardSortOrder::Descending };
         PROPERTY()
-        LeaderboardUpdate _update{ LeaderboardUpdate::Best };
+        LeaderboardScoreUpdateMode _update{ LeaderboardScoreUpdateMode::Best };
         PROPERTY()
-        LeaderboardReset _reset{ LeaderboardReset::None };
+        LeaderboardResetPeriod _reset{ LeaderboardResetPeriod::None };
         PROPERTY()
         bool _bClientSubmit{ false }; ///< true 이면 클라이언트의 점수 제출을 받는다
 
@@ -213,7 +213,7 @@ namespace sw
 
     /** @brief 달성한 업적 하나입니다. 업적 알림(`LeaderboardMethod::Achievement`)의 본문이며 응답 목록의 원소입니다. id 상한은 `LeaderboardLimit::kMaxIDSize` 와 같은 값입니다. */
     REFLECT()
-    struct SW_KIT_API AchievementState
+    struct SW_KIT_API UnlockedAchievement
     {
         REFLECT_BODY();
         static constexpr uint32 kBusVersion = 0; ///< push 중계(`OnlinePushRelay`)의 의미 버전

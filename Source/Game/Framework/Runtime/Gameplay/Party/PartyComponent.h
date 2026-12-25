@@ -226,7 +226,7 @@ namespace sw
          * @details 평판 컴포넌트가 없거나 그 일원의 세력 · 활동이 데이터에 없으면 아무것도 하지 않습니다. 게임 스레드나, 이 오브젝트를 읽는 컴포넌트가 돌지 않는 틱 그룹의 디렉터가 부릅니다.
          *          날은 월드 시계의 날이고, 시계가 없는 판(아레나)은 함께 싸운 웨이브 번호입니다.
          */
-        void shareDay( int32 day );
+        void recordSharedActivity( int32 day );
         /** @brief 일원 @p id 의 협동 기술 조건(`_coopWhen`)이 지금 참인지입니다. 모르는 id 와 틀린 조건 글은 false 입니다. */
         bool isCoopReady( const hashed_string& id ) const;
 

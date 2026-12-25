@@ -105,9 +105,9 @@ namespace sw
         /** @brief 씬 오브젝트 @p handle 이 켜져 있는지입니다. */
         bool isObjectOn( GameObjectHandle handle ) const;
 
-        void buildRows( vector<PanelRow>& outListRow );
-        void buildActionRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const;
-        void buildRecordRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const;
+        void populateRows( vector<PanelRow>& outListRow );
+        void populateActionRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const;
+        void populateRecordRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const;
         void handleRow( int32 row );
         /** @brief 줄 목록이 달라졌는지 보는 수입니다. */
         uint64 pollRevision();

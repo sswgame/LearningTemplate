@@ -230,7 +230,7 @@ namespace sw
         return InteractionBlockReason::None;
     }
 
-    bool InteractableComponent::computeAlignmentPoint( float3& outPosition, float32& outYaw ) const
+    bool InteractableComponent::tryComputeAlignmentPoint( float3& outPosition, float32& outYaw ) const
     {
         const GameObject&     owner  = getOwner();
         const SceneComponent* pScene = findOwnerScene();
@@ -244,7 +244,7 @@ namespace sw
         const InteractionDef* pDef  = getDefinition();
         float4x4              world = pScene->getWorldMatrix();
         const bool            bMarker =
-            pDef != nullptr && pDef->_alignmentMarker.empty() == false && SocketSetComponent::findSocketWorldTransform( owner, pDef->_alignmentMarker, world );
+            pDef != nullptr && pDef->_alignmentMarker.empty() == false && SocketSetComponent::tryGetSocketWorldTransform( owner, pDef->_alignmentMarker, world );
         if ( bMarker == false )
             world = pScene->getWorldMatrix();
         outPosition = world.getTranslation();

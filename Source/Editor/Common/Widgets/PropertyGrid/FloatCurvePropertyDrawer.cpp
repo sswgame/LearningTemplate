@@ -48,13 +48,13 @@ namespace sw::editor
                     _openPopupID          = popupID;
                     EditorInputGUI::openPopup( "CurveEditor" ); // 같은 id(위의 GetID 와 같은 이름)
                 }
-                EditorAutomationMarks::recordFormat( "inspector.curve.%#", row._propName.c_str() );
+                EditorAutomationTags::recordFormat( "inspector.curve.%#", row._propName.c_str() );
 
                 const ImGuiID popupID = ImGui::GetID( "CurveEditor" );
                 // 창 가운데에 연다 — 인스펙터는 오른쪽 끝이라 누른 위치에 열면 편집기가 창 밖으로 나간다.
                 ImGui::SetNextWindowPos( ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2{ 0.5f, 0.5f } );
                 EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 85.0f, 19.0f ), EditorSizeCond::Appearing );
-                const EditorPopupScope popup = EditorInputGUI::beginSizedPopup( "CurveEditor", ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar );
+                const ScopedEditorPopup popup = EditorInputGUI::beginSizedPopup( "CurveEditor", ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar );
                 if ( popup.isOpen() == false )
                     return true;
                 if ( popupID != _openPopupID )

@@ -45,7 +45,7 @@ namespace sw
      *          의도 칸은 한 번의 입력 함수 안에서 처음 읽은 차례로 정한다: 같은 상태 · 같은 앞선 답이면 뷰 코드가 같은 차례로 읽으므로 기록과 재생이 같은 칸을 고른다.
      *          칸 수: 발동(`wasActionTriggered` · `wasActionPressed`) `ControlIntent::kTriggerIndexCount`, 누름(`isActionDown`) 32, 2D 축은 첫째가 이동 칸 나머지가 값 칸 둘, 1D 축은 값 칸 하나(값 칸 5).
      *          한 틱에 참인 발동은 `ControlIntent::kMaxTriggers` 까지다. 넘는 칸 · 발동은 누르지 않은 것으로 답한다(실제 플레이와 재생이 같은 답).
-     *          포인터도 같은 길이다(`tryFindCursorPoint`). 뷰는 장치를 받지 않으므로 재생 중에 실제 마우스를 읽을 길이 없다.
+     *          포인터도 같은 길이다(`tryGetCursorPoint`). 뷰는 장치를 받지 않으므로 재생 중에 실제 마우스를 읽을 길이 없다.
      */
     class SW_GAME_API GameModeInput final
     {
@@ -81,9 +81,9 @@ namespace sw
          * @details 답은 의도의 커서 점(`ControlIntent::_cursorPoint`)에 적고 거기서 읽는다. 재생은 기록한 점을 답하고 카메라 · 장치를 보지 않는다
          *          (재생 때 카메라는 실제 입력으로 움직여 같은 화면 자리가 다른 땅을 가리킨다). 한 입력 함수 안에서 처음 읽은 답을 다시 준다.
          */
-        bool tryFindCursorPoint( const CameraDirectorComponent* pRig, float3& outPoint ) const;
-        /** @brief 카메라 디렉터가 없는 고정 카메라 판의 `tryFindCursorPoint` 입니다. @p camera 의 지금 시점으로 높이 0 평면을 가리킵니다. 기록 · 재생 규칙은 같습니다. */
-        bool               tryFindCursorPoint( const CameraComponent& camera, float3& outPoint ) const;
+        bool tryGetCursorPoint( const CameraDirectorComponent* pRig, float3& outPoint ) const;
+        /** @brief 카메라 디렉터가 없는 고정 카메라 판의 `tryGetCursorPoint` 입니다. @p camera 의 지금 시점으로 높이 0 평면을 가리킵니다. 기록 · 재생 규칙은 같습니다. */
+        bool               tryGetCursorPoint( const CameraComponent& camera, float3& outPoint ) const;
         GameObjectManager& getManager() const { return _manager; }
         uint32             getLocalUser() const { return _localUser; }
 
@@ -110,9 +110,9 @@ namespace sw
         GameModeInput( const GameInputView* pLive, const ControlIntent* pRecorded, ControlIntent& outIntent, const InputSubsystem* pDevices, GameObjectManager& manager, uint32 localUser );
         /** @brief @p action 의 @p query 칸을 찾거나 새로 앉혀 그 답을 적습니다. 칸이 모자라면 nullptr 입니다. */
         const Slot* getOrAssignSlot( const hashed_string& action, Query query ) const;
-        /** @brief `tryFindCursorPoint` 두 가지의 몸통입니다. @p findGround 는 화면 점(0..1)이 가리키는 땅을 씬 로컬 점으로 답합니다. */
+        /** @brief `tryGetCursorPoint` 두 가지의 몸통입니다. @p findGround 는 화면 점(0..1)이 가리키는 땅을 씬 로컬 점으로 답합니다. */
         template <typename FN>
-        bool readCursorPoint( const FN& findGround, float3& outPoint ) const;
+        bool tryGetCursorPoint( const FN& findGround, float3& outPoint ) const;
         /** @brief 값 칸 @p index(0 은 위아래, 1~ 는 아날로그)입니다. */
         static float32& findValueSlot( ControlIntent& intent, uint8 index );
         static float32  readValueSlot( const ControlIntent& intent, uint8 index );
@@ -260,7 +260,7 @@ namespace sw
             return *viewModel;
         }
         /**
-         * @brief 묶음 @p batches(`PrefabViewBatch` 몇 개든, `std::tie( _a, _b )` 로 넘긴다)를 비우고 @p draw 로 이번 프레임 모습을 적은 뒤, 적지 않은 나머지 인스턴스를 끕니다.
+         * @brief 묶음 @p batches(`PrefabViewPool` 몇 개든, `std::tie( _a, _b )` 로 넘긴다)를 비우고 @p draw 로 이번 프레임 모습을 적은 뒤, 적지 않은 나머지 인스턴스를 끕니다.
          * @details @p draw 는 파생 형식 `TView` 의 그리기 멤버이고 @p args 를 그대로 받는다. begin · end 짝을 한 곳에 둬 빠뜨린 end 가 지난 프레임 모습을 남기지 않게 한다.
          *          묶음은 서로 독립이라 begin 은 모두 먼저, end 는 모두 나중에 한다. 묶음 몇 개든 오버로드는 이 하나다(묶음 쌍이 인자 둘로 갈라져 있으면 오버로드 해석이 모호하다).
          */

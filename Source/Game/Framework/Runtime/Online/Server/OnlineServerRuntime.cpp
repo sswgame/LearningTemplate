@@ -22,8 +22,8 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
 #include "Game/Framework/Runtime/Online/Directory/Server/ServerRegistration.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
-#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
+#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailStore.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
@@ -98,16 +98,16 @@ namespace sw
 
             /**
              * @brief 설정의 기반 표 TTL(감사 · 원장 · 닫힌 신고 · 보낸 우편)로 쓸기 규칙을 만듭니다. 넷 다 TTL 색인 규칙이고, 색인 없는 옛 레코드는 백필이 한 번 채운다.
-             * @details 원장 내역은 따로 규칙을 두지 않는다 — 분개를 지우는 트랜잭션이 그 내역 줄을 함께 지운다(`Ledger::makeJournalTTLRule`).
+             * @details 원장 내역은 따로 규칙을 두지 않는다 — 분개를 지우는 트랜잭션이 그 내역 줄을 함께 지운다(`LedgerStore::makeJournalTTLRule`).
              */
             static vector<ServiceTTLRule> makeTTLRules( const OnlineServerConfig& config )
             {
                 vector<ServiceTTLRule> listRule;
                 addBaseRule( listRule, ServiceAuditLog::makeTTLRule( config._auditRetention.getExpireAfter() ), config._auditRetention );
-                addBaseRule( listRule, Ledger::makeJournalTTLRule( config._ledgerRetention.getExpireAfter() ), config._ledgerRetention ); // 지우는 분개의 공급 합을 이월에 남긴다
+                addBaseRule( listRule, LedgerStore::makeJournalTTLRule( config._ledgerRetention.getExpireAfter() ), config._ledgerRetention ); // 지우는 분개의 공급 합을 이월에 남긴다
                 addBaseRule( listRule, ServiceReportStore::makeClosedTTLRule( config._closedReportTTL.getExpireAfter() ), config._closedReportTTL );
                 // 우편 자체는 우편함 만료 정리가 지운다. 보낸 기록은 멱등 창이라 따로 둔다
-                addBaseRule( listRule, ServiceMail::makeSentTTLRule( config._mailSentTTL.getExpireAfter() ), config._mailSentTTL );
+                addBaseRule( listRule, ServiceMailStore::makeSentTTLRule( config._mailSentTTL.getExpireAfter() ), config._mailSentTTL );
                 addBaseRule( listRule, ServiceScheduler::makeRunTTLRule( config._scheduleRunTTL.getExpireAfter() ), config._scheduleRunTTL );
                 return listRule;
             }

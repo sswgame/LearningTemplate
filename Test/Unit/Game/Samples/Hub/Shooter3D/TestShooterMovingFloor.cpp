@@ -127,15 +127,15 @@ SW_TEST_CASE( ShooterFloorStepTest, BodiesStepOnAcrossAndOff )
 
     walker._state                 = ShooterMoveState{};
     walker._state._position       = float3{ 0.0f, 1.25f, 2.0f };
-    vector<ShooterFloorStep> tall = { makeFloorStep( float3{ 0.0f, 1.0f, 2.0f }, float3{ 0.0f, 1.0f, 2.0f }, halfSize ) };
-    walker.step( tall );
+    vector<ShooterFloorStep> listTall = { makeFloorStep( float3{ 0.0f, 1.0f, 2.0f }, float3{ 0.0f, 1.0f, 2.0f }, halfSize ) };
+    walker.step( listTall );
     SW_EXPECT_NEAR( 1.25f, walker._state._position._y, 1.0e-4f );
-    tall.front()._halfSize = float3{}; // 사라졌다 — 번호는 남는다
-    walker.step( tall );
+    listTall.front()._halfSize = float3{}; // 사라졌다 — 번호는 남는다
+    walker.step( listTall );
     SW_EXPECT_TRUE( walker._state._bOnGround == SW_FALSE );
     for ( int32 step = 0; step < 30; ++step )
     {
-        walker.step( tall );
+        walker.step( listTall );
     }
     SW_EXPECT_NEAR( 0.0f, walker._state._position._y, 1.0e-4f );
 
@@ -221,7 +221,7 @@ namespace
             for ( Side& side : _arrSide )
             {
                 side._manager.endPlay();
-                side._manager.getSubsystem<SceneNetLinkSubsystem>().unlink();
+                side._manager.getSubsystem<SceneNetContextSubsystem>().unlink();
             }
         }
 
@@ -232,11 +232,11 @@ namespace
         void start( int32 sideIndex )
         {
             Side&        side = _arrSide[sideIndex];
-            NetLinkValue link;
+            SceneNetContext link;
             link._pPeers  = &_cluster.getEndpoint( sideIndex );
             link._pRouter = &side._router;
             link._role    = sideIndex == 0 ? NetPeerRole::Server : NetPeerRole::Client;
-            SW_REQUIRE_TRUE( side._manager.getSubsystem<SceneNetLinkSubsystem>().link( link, 0 ) );
+            SW_REQUIRE_TRUE( side._manager.getSubsystem<SceneNetContextSubsystem>().link( link, 0 ) );
             if ( sideIndex != 0 )
             {
                 side._pRemoteController = RemoteControllerComponent::spawnForConnection( side._manager, hashed_string( "RemoteController" ), 0, *side._pPlayer->getComponent<PawnComponent>() );

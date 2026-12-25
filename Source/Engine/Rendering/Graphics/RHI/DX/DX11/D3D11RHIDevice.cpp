@@ -393,16 +393,16 @@ namespace sw
         {
             uploadBytes += pArrInitialData[mip].SysMemSlicePitch;
         }
-        if ( uploadBytes > _uploadStagingBudget.getBudgetBytes() && uploadBytes > _stagingSoloMaxBytes )
+        if ( uploadBytes > _uploadStagingBudget.getBudgetBytes() && uploadBytes > _stagingDedicatedMaxBytes )
         {
             // 링 백엔드의 `TooLarge` 와 같은 규칙이다 — 다시 내도 같아 `Busy` 가 아니다.
             SW_LOG_ERROR_ID( "D3D11.UploadExceedsStaging", "%#: %# bytes exceed the %#-byte D3D11 staging budget and the %#-byte single transfer limit; raise _rhi._stagingSingleMaxMegabytes to transfer it",
-                             pCaller, uploadBytes, _uploadStagingBudget.getBudgetBytes(), _stagingSoloMaxBytes );
-            return RHITransferSubmit::rejected();
+                             pCaller, uploadBytes, _uploadStagingBudget.getBudgetBytes(), _stagingDedicatedMaxBytes );
+            return RHITransferSubmit::makeRejected();
         }
         UploadStaging staging = allocateUploadStaging( uploadBytes );
         if ( staging.isReserved() == false )
-            return RHITransferSubmit::busy(); // 앞선 업로드를 GPU 가 끝내면 예산이 돌아온다 — 호출자가 다음 프레임에 다시 낸다
+            return RHITransferSubmit::makeBusy(); // 앞선 업로드를 GPU 가 끝내면 예산이 돌아온다 — 호출자가 다음 프레임에 다시 낸다
 
         // 즉시 컨텍스트 잠금 밖이다. 장치 호출은 스레드 안전하고, 초기 데이터 복사(큰 텍스처는 수십 MiB)가 여기서 끝난다.
         // 스테이징은 대상과 같은 포맷이라 CopySubresourceRegion 이 그대로 받는다. 큐브 · 배열 플래그는 한 면만 담으므로 두지 않는다.
@@ -426,7 +426,7 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "D3D11.CreateTexture2DStagingTextureMips", "%#: CreateTexture2D of the %#×%# staging texture (%# mips, %# bytes) failed hr=0x%#", pCaller, width, height, mipCount, uploadBytes,
                              static_cast<uint32>( hr ) );
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         }
         staging.attachTexture( std::move( stagingTexture ), uploadBytes );
 
@@ -434,7 +434,7 @@ namespace sw
         const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
         Microsoft::WRL::ComPtr<ID3D11Query>     query   = acquireTransferQuery( context );
         if ( query == nullptr )
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         for ( UINT mip = 0; mip < mipCount; ++mip )
         {
             context->CopySubresourceRegion( record._texture.Get(), firstDestinationSubresource + mip, destinationX, destinationY, 0, staging.getTexture(), mip, nullptr );
@@ -476,8 +476,8 @@ namespace sw
             return false;
         }
         _uploadStagingBudget.initialize( deviceDesc._stagingRingBytes );
-        _stagingSoloMaxBytes  = deviceDesc._stagingSoloMaxBytes;
-        _directUploadMaxBytes = deviceDesc._directUploadMaxBytes;
+        _stagingDedicatedMaxBytes = deviceDesc._stagingDedicatedMaxBytes;
+        _directUploadMaxBytes     = deviceDesc._directUploadMaxBytes;
 
         // DX12 와 같게 FLIP_DISCARD 를 쓴다(DXGI 의 HWND 규칙). 한 HWND 에 플립 모델 스왑체인을 한 번 만든 뒤에는,
         // 같은 창에 DISCARD/blt 체인을 만들어 Present 해도 사용자가 보는 화면이 갱신되지 않을 수 있다
@@ -673,7 +673,7 @@ namespace sw
 
         SW_LOG_INFO_ID( "D3D11.Direct3DRHIBackendDevice", "Direct3D 11 RHI Backend Device Initialized Successfully (FLIP_DISCARD)." );
         // 프레임 스트림은 렌더 스레드만 쓰고 호출마다 런타임 보호를 받는다. 다른 스레드의 묶음(`lock()`)은 그 호출 사이에 끼지 않는다.
-        _frameStreamContext = sw::make_unique<D3D11RHICommandContext>( this, _immediateContext.getPerCallProtected() );
+        _frameStreamContext = sw::make_unique<D3D11RHICommandContext>( this, _immediateContext.getPerCallProtectedContext() );
         return true;
     }
 
@@ -984,9 +984,9 @@ namespace sw
         RHITimestampFrame::resolve( arrTick, readyMask, _timestampRing.getComputeQueueMask( ringSlot ), constant::time::kNanosecondsPerSecond / static_cast<float64>( disjointData.Frequency ), _timestampFrame );
     }
 
-    void D3D11RHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
+    void D3D11RHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const
     {
-        _bindless.collectOccupancy( out );
+        _bindless.collectOccupancy( outValue );
     }
 
     void D3D11RHIDevice::beginFrameInternal()
@@ -1045,7 +1045,7 @@ namespace sw
         context->RSSetScissorRects( 1, &scissor );
     }
 
-    void D3D11RHIDevice::endFrameInternal( bool vsync, bool bPresent )
+    void D3D11RHIDevice::endFrameInternal( bool bVsync, bool bPresent )
     {
     #if defined( SW_DO_CHECKS )
         flushDebugMessages( "endFrame" );
@@ -1071,7 +1071,7 @@ namespace sw
         {
             if ( bPresent )
             {
-                const HRESULT windowHr = pWindow->present( vsync );
+                const HRESULT windowHr = pWindow->present( bVsync );
                 if ( FAILED( windowHr ) )
                     SW_LOG_ERROR_ONCE_ID( "D3D11.WindowPresentFailedHr", "Present of a window swap chain failed hr=%#", static_cast<uint32>( windowHr ) );
             }
@@ -1080,7 +1080,7 @@ namespace sw
 
         if ( bPresent )
         {
-            const HRESULT hr = _swapChain.present( vsync );
+            const HRESULT hr = _swapChain.present( bVsync );
             if ( FAILED( hr ) )
             {
                 // 장치 제거 · 리셋은 markDeviceLost 한 입구로만 알린다(DX12 와 같다). 손실이 아닌 실패만 따로 한 번 남긴다.

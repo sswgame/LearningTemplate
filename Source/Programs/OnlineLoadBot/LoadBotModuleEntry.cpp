@@ -182,14 +182,14 @@ namespace sw
                 }
                 const LoadBotScenario& scenario = *loadedScenario;
 
-                SystemMonotonicClock  clock; // 로컬 서버(메모리 캐시 만료)와 실행기가 빌린다. 둘보다 먼저 선언한다
-                LoadBotRunnerSettings runnerSettings;
+                SystemMonotonicClock clock; // 로컬 서버(메모리 캐시 만료)와 실행기가 빌린다. 둘보다 먼저 선언한다
+                LoadBotRunnerDesc    runnerSettings;
                 runnerSettings._pClock = &clock;
                 ServerConfig       storeConfig; // 로컬 서버가 빌린다(`--store-config`). 서버보다 먼저 선언한다
                 LoadBotLocalServer localServer;
                 if ( bLocalServer )
                 {
-                    LoadBotLocalServerSettings serverSettings;
+                    LoadBotLocalServerDesc serverSettings;
                     // 전용 서버의 `<이름>.online.json` 과 같은 로더로 읽는다(모르는 키 · 범위 밖 값은 오류).
                     if ( validateConfigRead( OnlineServerConfig::readFile( serverSettings._config, params._onlineConfigPath ), "online config", params._onlineConfigPath ) == false )
                         return ProcessExitCode::UsageError;

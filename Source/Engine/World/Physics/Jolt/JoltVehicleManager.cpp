@@ -199,7 +199,7 @@ namespace sw
         vector<PhysicsVehicleHandle> listPendingDestroy;
         _vehicles.forEachHandle( [&]( SlotHandle slot, const Record& record )
         {
-            if ( uniqueBody.count( record._chassis.packed() ) != 0 )
+            if ( uniqueBody.count( record._chassis.getPacked() ) != 0 )
                 listPendingDestroy.push_back( PhysicsVehicleHandle::fromSlot( slot ) );
         } );
         for ( const PhysicsVehicleHandle& vehicle : listPendingDestroy )

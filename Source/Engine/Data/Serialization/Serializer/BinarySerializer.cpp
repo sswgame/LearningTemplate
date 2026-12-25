@@ -149,11 +149,11 @@ namespace sw
 
             /**
              * @brief 태그 하나(태그 해시, 기록 타입 해시, 크기, 페이로드)를 읽어 인스턴스의 프로퍼티에 씁니다.
-             * @param outStop 읽기를 여기서 멈춰야 하면 true 이고 반환값이 `deserializeTagged` 의 결과입니다. false 면 다음 태그로 이어 갑니다.
+             * @param outbStop 읽기를 여기서 멈춰야 하면 true 이고 반환값이 `deserializeTagged` 의 결과입니다. false 면 다음 태그로 이어 갑니다.
              */
-            static FieldReadResult readTaggedField( TaggedReadState& state, ByteReader& reader, bool& outStop )
+            static FieldReadResult readTaggedField( TaggedReadState& state, ByteReader& reader, bool& outbStop )
             {
-                outStop                   = true;
+                outbStop                  = true;
                 const uint32 tagHash      = reader.readPod<uint32>();
                 const uint32 wireTypeHash = reader.readPod<uint32>();
                 FieldPayload payload{};
@@ -181,19 +181,19 @@ namespace sw
                     {
                         warnSkippedFieldOnce( state._typeInfo, tagHash );
                     }
-                    outStop = false;
+                    outbStop = false;
                     return FieldReadResult::Read;
                 }
 
                 state._session.markMatched( *matchedIndex );
-                return readMatchedField( state, *pTargetProp, tagHash, wireTypeHash, payload, outStop );
+                return readMatchedField( state, *pTargetProp, tagHash, wireTypeHash, payload, outbStop );
             }
 
-            /** @brief 프로퍼티가 정해진 필드 하나의 페이로드를 프로퍼티에 읽습니다(태그 스트림 · 배치 스트림 공통). @p outStop 은 `readTaggedField` 와 같다. */
+            /** @brief 프로퍼티가 정해진 필드 하나의 페이로드를 프로퍼티에 읽습니다(태그 스트림 · 배치 스트림 공통). @p outbStop 은 `readTaggedField` 와 같다. */
             static FieldReadResult readMatchedField( TaggedReadState& state, const PropertyInfo& prop, const uint32 tagHash, const uint32 wireTypeHash, const FieldPayload& payload,
-                                                     bool& outStop )
+                                                     bool& outbStop )
             {
-                outStop = true;
+                outbStop = true;
                 // 저작 파일의 런타임 상태는 로드 오류다(XML · JSON 과 같다).
                 // 태그 스트림은 금지된 필드에서 바로 멈춘다(JSON · XML 은 나머지 칸을 끝까지 본다).
                 if ( PropertySerializer::isForbiddenInFile( prop, state._context ) )
@@ -204,7 +204,7 @@ namespace sw
                 // 이 목적이 다루지 않는 필드(옵트인 세이브의 나머지)는 읽지 않는다. 현재 값을 덮지 않는다(쓰기도 적지 않는다).
                 if ( PropertySerializer::shouldSerializeProperty( state._typeInfo, prop, state._context ) == false )
                 {
-                    outStop = false;
+                    outbStop = false;
                     return FieldReadResult::Read;
                 }
 
@@ -227,7 +227,7 @@ namespace sw
                 if ( state._session.hasFieldError() && state._session.shouldContinueAfterUnreadable() == false )
                     return FieldReadResult::FieldFailed;
 
-                outStop = false;
+                outbStop = false;
                 return FieldReadResult::Read;
             }
 
@@ -422,7 +422,7 @@ namespace sw
                 const SchemaOrphanPolicy orphanPolicy  = bIgnoreOrphan ? SchemaOrphanPolicy::Ignore : SchemaOrphanPolicy::Reject;
                 const bool               bRead         = runVersionedDeserialize(
                     readVersion, MutableObjectAddress{ pInstance }, typeInfo, params.getExpectedVersion(), SchemaVersionSource::Stream, orphanPolicy,
-                    SW_DELEGATE_LAMBDA( SoftDeserializeFn,
+                    SW_DELEGATE_LAMBDA( SoftDeserializeFunction,
                                         [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& ) -> bool
                 {
                     return readSoft( target.get(), targetType, pBody, bodySize, &listOrphan, context ) == SerializeReadResult::Read;
@@ -449,7 +449,7 @@ namespace sw
             }
 
             /** @brief 스트림 하나의 바이트 수를 값을 읽지 않고 셉니다. 잘렸거나 구조가 틀리면 false 입니다. */
-            using MeasureStreamFn = bool ( * )( const uint8* pData, size_t dataSize, size_t& outStreamSize );
+            using MeasureStreamFunction = bool ( * )( const uint8* pData, size_t dataSize, size_t& outStreamSize );
 
             /** @brief 태그 스트림입니다. 머리 뒤에 필드마다 이름 해시, 타입 해시, 값 크기, 값이 이어집니다. */
             static bool measureTaggedStream( const uint8* pData, size_t dataSize, size_t& outStreamSize )
@@ -493,7 +493,7 @@ namespace sw
              *          오류 상태이거나 남은 바이트가 없거나 스트림이 잘렸으면 `NotParsed` 이고 위치는 그대로다.
              */
             template <typename DeserializeBytesFunc>
-            [[nodiscard]] static SerializeRead deserializeArchiveStream( Archive& inArchive, MeasureStreamFn measure, DeserializeBytesFunc&& deserializeBytes )
+            [[nodiscard]] static SerializeRead deserializeArchiveStream( Archive& inArchive, MeasureStreamFunction measure, DeserializeBytesFunc&& deserializeBytes )
             {
                 const bool bInvalidArchive = inArchive.isError() || inArchive.getData() == nullptr || inArchive.getOffset() >= inArchive.getSize();
                 if ( bInvalidArchive )
@@ -663,8 +663,8 @@ namespace sw
     SerializeRead BinarySerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, Archive& inArchive, const SerializeReadParams& params,
                                                  const SerializeContext& context )
     {
-        const BinarySerializerInternal::MeasureStreamFn measure = params.hasVersionHeader() ? &BinarySerializerInternal::measureVersionedStream
-                                                                                            : &BinarySerializerInternal::measureTaggedStream;
+        const BinarySerializerInternal::MeasureStreamFunction measure = params.hasVersionHeader() ? &BinarySerializerInternal::measureVersionedStream
+                                                                                                  : &BinarySerializerInternal::measureTaggedStream;
         return BinarySerializerInternal::deserializeArchiveStream( inArchive, measure, [&]( const uint8* pData, size_t dataSize )
         {
             return deserialize( pInstance, typeInfo, pData, dataSize, params, context );

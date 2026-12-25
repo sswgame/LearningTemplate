@@ -164,12 +164,12 @@ SW_TEST_CASE( StateIOTest, GridTopologyRoundTrip )
 SW_TEST_CASE( StateIOTest, StepCountRoundTripsTicks )
 {
     struct MatchStepTag;
-    using MatchStep = sw::StepCount<MatchStepTag>;
-    static_assert( sw::StateIO::findStateValue<MatchStep>() != nullptr, "리플렉션 상태 칸이 StepCount 코덱을 찾아야 한다" );
+    using MatchStepCount = sw::StepCount<MatchStepTag>;
+    static_assert( sw::StateIO::findStateValue<MatchStepCount>() != nullptr, "리플렉션 상태 칸이 StepCount 코덱을 찾아야 한다" );
 
     for ( const uint64 ticks : { uint64{ 0 }, uint64{ 216000 }, std::numeric_limits<uint64>::max() } )
     {
-        MatchStep   saved{ ticks };
+        MatchStepCount   saved{ ticks };
         sw::Archive written;
         {
             sw::StateIO io( written );
@@ -177,7 +177,7 @@ SW_TEST_CASE( StateIOTest, StepCountRoundTripsTicks )
         }
         SW_EXPECT_EQUAL( sizeof( uint64 ), written.getSize() );
         sw::Archive reading( written.getData(), written.getSize() );
-        MatchStep   restored;
+        MatchStepCount   restored;
         {
             sw::StateIO io( reading );
             io.value( restored );
@@ -191,13 +191,13 @@ SW_TEST_CASE( StateIOTest, StepCountRoundTripsTicks )
 SW_TEST_CASE( StateIOTest, OptionalRoundTripsPresenceThenValue )
 {
     struct MatchStepTag;
-    using MatchStep = sw::StepCount<MatchStepTag>;
+    using MatchStepCount = sw::StepCount<MatchStepTag>;
 
     for ( const bool bPresent : { false, true } )
     {
-        sw::optional<MatchStep> saved;
+        sw::optional<MatchStepCount> saved;
         if ( bPresent )
-            saved = MatchStep{ 42 };
+            saved = MatchStepCount{ 42 };
         sw::Archive written;
         {
             sw::StateIO io( written );
@@ -205,7 +205,7 @@ SW_TEST_CASE( StateIOTest, OptionalRoundTripsPresenceThenValue )
         }
         SW_EXPECT_EQUAL( bPresent ? sizeof( uint8 ) + sizeof( uint64 ) : sizeof( uint8 ), written.getSize() );
         sw::Archive             reading( written.getData(), written.getSize() );
-        sw::optional<MatchStep> restored = MatchStep{ 7 };
+        sw::optional<MatchStepCount> restored = MatchStepCount{ 7 };
         {
             sw::StateIO io( reading );
             io.value( restored );
@@ -219,7 +219,7 @@ SW_TEST_CASE( StateIOTest, OptionalRoundTripsPresenceThenValue )
     sw::Archive broken;
     broken << uint8{ 2 };
     sw::Archive             reading( broken.getData(), broken.getSize() );
-    sw::optional<MatchStep> restored;
+    sw::optional<MatchStepCount> restored;
     sw::StateIO             io( reading );
     io.value( restored );
     SW_EXPECT_FALSE( io.isOk() );
@@ -232,18 +232,18 @@ SW_TEST_CASE( StateIOTest, DurationAndTimePointRoundTripAsOneInt64 )
 {
     constexpr int64                kMax = std::numeric_limits<int64>::max();
     constexpr int64                kMin = std::numeric_limits<int64>::min();
-    const sw::Duration             listDuration[]{ sw::Duration::zero(), sw::Duration::fromMilliseconds( -250 ), sw::Duration::fromNanoseconds( kMax ), sw::Duration::fromNanoseconds( kMin ) };
-    const sw::MonotonicNanoseconds listMonotonic[]{ sw::MonotonicNanoseconds{}, sw::MonotonicNanoseconds{ -7 }, sw::MonotonicNanoseconds::min(), sw::MonotonicNanoseconds::max() };
+    const sw::Duration             arrListDuration[]{ sw::Duration::zero(), sw::Duration::fromMilliseconds( -250 ), sw::Duration::fromNanoseconds( kMax ), sw::Duration::fromNanoseconds( kMin ) };
+    const sw::MonotonicNanoseconds arrListMonotonic[]{ sw::MonotonicNanoseconds{}, sw::MonotonicNanoseconds{ -7 }, sw::MonotonicNanoseconds::min(), sw::MonotonicNanoseconds::max() };
     const sw::UnixMilliseconds     unixTime{ 1700000000123 };
 
     sw::Archive written;
     {
         sw::StateIO io( written );
-        for ( sw::Duration duration : listDuration )
+        for ( sw::Duration duration : arrListDuration )
         {
             io.value( duration );
         }
-        for ( sw::MonotonicNanoseconds time : listMonotonic )
+        for ( sw::MonotonicNanoseconds time : arrListMonotonic )
         {
             io.value( time );
         }
@@ -251,11 +251,11 @@ SW_TEST_CASE( StateIOTest, DurationAndTimePointRoundTripAsOneInt64 )
         io.value( copy );
     }
     sw::Archive byHand;
-    for ( const sw::Duration& duration : listDuration )
+    for ( const sw::Duration& duration : arrListDuration )
     {
         byHand << duration.toNanoseconds();
     }
-    for ( const sw::MonotonicNanoseconds& time : listMonotonic )
+    for ( const sw::MonotonicNanoseconds& time : arrListMonotonic )
     {
         byHand << time.count();
     }
@@ -265,13 +265,13 @@ SW_TEST_CASE( StateIOTest, DurationAndTimePointRoundTripAsOneInt64 )
 
     sw::Archive reading( written.getData(), written.getSize() );
     sw::StateIO io( reading );
-    for ( const sw::Duration& expected : listDuration )
+    for ( const sw::Duration& expected : arrListDuration )
     {
         sw::Duration restored = sw::Duration::fromSeconds( 1 );
         io.value( restored );
         SW_EXPECT_TRUE( restored == expected );
     }
-    for ( const sw::MonotonicNanoseconds& expected : listMonotonic )
+    for ( const sw::MonotonicNanoseconds& expected : arrListMonotonic )
     {
         sw::MonotonicNanoseconds restored{ 1 };
         io.value( restored );
@@ -372,7 +372,7 @@ namespace
         StateIOTestKind kind = static_cast<StateIOTestKind>( _kind );
         io.enumValue( kind, StateIOTestKind::Last );
         _kind = static_cast<uint8>( kind );
-        io.check( 1 <= _level );
+        io.validate( 1 <= _level );
     }
 } // namespace
 
@@ -555,7 +555,7 @@ namespace
      */
     struct StateUpgradeTestState
     {
-        static constexpr FormatStep kArrStep[] = { &StateUpgradeTestSteps::convertHealthToInt32, &StateUpgradeTestSteps::addSpeed };
+        static constexpr FormatDescUpgradeFunction kArrStep[] = { &StateUpgradeTestSteps::convertHealthToInt32, &StateUpgradeTestSteps::addSpeed };
         static constexpr FormatDesc kStateFormat{ "TUPG", kArrStep };
 
         SW_DECLARE_STATE_IO();
@@ -594,7 +594,7 @@ namespace
 SW_TEST_CASE( StateIOTest, HeaderUpgradesOldVersionThroughTheChain )
 {
     sw::Archive written;
-    written.writeFormatHead( sw::FormatDesc{ "TUPG" } );
+    written.writeFormatHeader( sw::FormatDesc{ "TUPG" } );
     written << int16{ 7 };
     written << int32{ 99 }; // 바깥 형식의 뒤 칸
 
@@ -625,7 +625,7 @@ SW_TEST_CASE( StateIOTest, HeaderRefusesVersionWithoutChain )
     const auto readVersion = []( uint32 version, StateUpgradeTestState& inoutState )
     {
         sw::Archive crafted;
-        crafted.writeFormatHead( sw::FormatDesc{ "TUPG", version } );
+        crafted.writeFormatHeader( sw::FormatDesc{ "TUPG", version } );
         crafted << int32{ 3 } << 2.0f;
         return sw::StateBytesTestUtil::readFrom( crafted, inoutState );
     };

@@ -248,7 +248,7 @@ def _mix64(value: int) -> int:
     return value ^ (value >> 31)
 
 
-def make_name_guid(name: str) -> str:
+def _make_name_guid(name: str) -> str:
     """C++ `AssetGUID::fromName( name )` — 씨앗이 다른 FNV-1a 64 두 개를 섞은 값(ASCII 대소문자 무시)."""
     data = bytes(byte + 32 if 0x41 <= byte <= 0x5A else byte for byte in name.encode("utf-8"))
     high, low = _mix64(fnv1a64(data)), _mix64(fnv1a64(data, FNV_OFFSET64 ^ _GOLDEN_RATIO64))
@@ -257,7 +257,7 @@ def make_name_guid(name: str) -> str:
 
 def make_output_guid(source_guid: str, output_name: str) -> str:
     """산출물 표에 처음 드는 이름의 GUID — C++ 임포터가 새 줄에 주는 `AssetGUID::fromName( 원본 GUID, 산출물 이름 )`. 있던 줄은 표의 GUID 가 그대로 정체성이다."""
-    return make_name_guid(source_guid + output_name)
+    return _make_name_guid(source_guid + output_name)
 
 
 def make_output_id(source_id: str, output_name: str, list_imported: tuple[ImportedFolder, ...]) -> str | None:
@@ -297,7 +297,7 @@ def make_redirect_table_id(asset_id: str) -> str:
     return f"{asset_id.split('/', 1)[0]}/{REDIRECT_FILE_NAME}"
 
 
-def is_valid_redirect_table(text: str) -> bool:
+def _is_valid_redirect_table(text: str) -> bool:
     """리다이렉트 표의 정체성 대체 줄 — 뿌리 `<Redirects>` 아래가 모두 `<IdentityRedirect from to>` 이고 두 GUID 가 다르며 `from` 이 한 번씩이다(C++ `AssetRedirect::parseIdentityRows`)."""
     try:
         root = ElementTree.fromstring(text)
@@ -334,7 +334,7 @@ GUID_REFERENCE_PREFIX = "guid:"           # C++ `AssetIndex::kReferencePrefix`
 SOURCE_ADDRESS = re.compile(r"(store:[0-9a-f]{64}/)?([^/\\:]+)")
 
 
-def split_source(source: str) -> tuple[str, str] | None:
+def _split_source(source: str) -> tuple[str, str] | None:
     """(내용 주소 머리 — 곁의 파일이면 빈 글, 파일 이름). 두 꼴이 아니면 None."""
     match = SOURCE_ADDRESS.fullmatch(source)
     if match is None or match.group(2) in (".", ".."):
@@ -349,7 +349,7 @@ def make_meta_text(source_id: str, guid: str, overrides: Overrides = (), old_sou
     def quote_attribute(value: str) -> str:
         return f'"{escape_xml(value, True)}"'   # C++ 처럼 늘 큰따옴표다(`saxutils.quoteattr` 는 값에 `"` 가 있으면 작은따옴표를 써 바이트가 갈렸다)
 
-    address = split_source(old_source) if old_source else None
+    address = _split_source(old_source) if old_source else None
     head =f"<AssetMeta {MetaField._guid}={quote_attribute(guid)} {MetaField._source}={quote_attribute((address[0] if address else '') + source_id.rsplit('/', 1)[-1])}"
     if not overrides and not outputs and not remaps:
         return head + " />"
@@ -373,7 +373,7 @@ def parse_meta(text: str) -> tuple[str, str, Overrides, Outputs, Remaps] | None:
         root = ElementTree.fromstring(text)
     except ElementTree.ParseError:
         return None
-    if root.tag != "AssetMeta" or set(root.attrib) != {MetaField._guid, MetaField._source} or not is_guid(root.attrib[MetaField._guid]) or split_source(root.attrib[MetaField._source]) is None:
+    if root.tag != "AssetMeta" or set(root.attrib) != {MetaField._guid, MetaField._source} or not is_guid(root.attrib[MetaField._guid]) or _split_source(root.attrib[MetaField._source]) is None:
         return None
     list_block = list(root)
     order = (MetaField._listImportOverride, MetaField._listOutput, MetaField._listMaterialRemap)   # C++ 칸 순서
@@ -404,7 +404,7 @@ def parse_meta(text: str) -> tuple[str, str, Overrides, Outputs, Remaps] | None:
     return root.attrib[MetaField._guid], root.attrib[MetaField._source], overrides, outputs, remaps
 
 
-def read_identity(asset_id: str, text: str | None, rules: Rules) -> str | None:
+def _read_identity(asset_id: str, text: str | None, rules: Rules) -> str | None:
     """`.meta` 의 GUID — `.meta` 가 아니거나 읽지 못하면 None."""
     if text is None or classify(asset_id, rules) != SIDECAR:
         return None
@@ -412,14 +412,14 @@ def read_identity(asset_id: str, text: str | None, rules: Rules) -> str | None:
     return meta[0] if meta else None
 
 
-def is_redirect_table(asset_id: str) -> bool:
+def _is_redirect_table(asset_id: str) -> bool:
     return make_redirect_table_id(asset_id) == asset_id
 
 
-def needs_text(asset_id: str, rules: Rules) -> bool:
+def _needs_text(asset_id: str, rules: Rules) -> bool:
     """판정이 글을 보는 파일 — `.meta` 와 리다이렉트 표."""
     kind = classify(asset_id, rules)
-    return kind == SIDECAR or (kind == SOURCE and is_redirect_table(asset_id))
+    return kind == SIDECAR or (kind == SOURCE and _is_redirect_table(asset_id))
 
 
 def collect_issues(map_text: dict[str, str | None], rules: Rules) -> tuple[list[Issue], dict[str, str]]:
@@ -453,16 +453,16 @@ def evaluate_identities(map_text: dict[str, str | None], rules: Rules) -> tuple[
         text = map_text[asset_id]
         if kind == SKIP:
             continue
-        if needs_text(asset_id, rules) and text is None:
+        if _needs_text(asset_id, rules) and text is None:
             list_issue.append(Issue("unreadable", asset_id))
             continue
-        if kind == SOURCE and needs_text(asset_id, rules) and not is_valid_redirect_table(text):
+        if kind == SOURCE and _needs_text(asset_id, rules) and not _is_valid_redirect_table(text):
             list_issue.append(Issue("invalid-redirect", asset_id))
         if kind == SIDECAR:
             source_id = asset_id[:-len(META_EXTENSION)]
             beside = source_id.lower() in set_source
             meta = parse_meta(text) if classify(source_id, rules) == SOURCE else None
-            address = split_source(meta[1]) if meta else None
+            address = _split_source(meta[1]) if meta else None
             if classify(source_id, rules) != SOURCE or (address is not None and not address[0] and not beside):
                 list_issue.append(Issue("orphan-meta", asset_id))
                 continue
@@ -520,20 +520,20 @@ def read_worktree_texts(project_root: Path, list_id: list[str], rules: Rules) ->
     파일마다 열면 Windows 실시간 검사가 열기마다 약 4 ms 라 `lint --all` 에서 Content 5,500 파일에 20 초가 넘었다.
     바뀐 파일은 프로세스가 처음 물은 `git status`(`get_dirty_files`)로 가른다. 그 뒤에 파일을 쓴 쪽은 다시 읽기 전에 그 캐시를 비운다(`fix_worktree`).
     """
-    map_path = {asset_id: make_source_disk_path(asset_id) for asset_id in list_id if needs_text(asset_id, rules)}
+    map_path = {asset_id: make_source_disk_path(asset_id) for asset_id in list_id if _needs_text(asset_id, rules)}
     set_dirty = get_dirty_files(project_root)
     map_blob = read_index_blobs(project_root, [path for path in map_path.values() if path not in set_dirty])
     return {asset_id: _decode(map_blob[map_path[asset_id]] if map_path[asset_id] in map_blob else (project_root / map_path[asset_id]).read_bytes())
             if asset_id in map_path else "" for asset_id in list_id}
 
 
-def read_head_identities(project_root: Path, list_id: list[str], rules: Rules) -> dict[str, str]:
+def _read_head_identities(project_root: Path, list_id: list[str], rules: Rules) -> dict[str, str]:
     """HEAD 의 같은 경로에 있던 GUID — `.meta` 의 에셋 id → GUID."""
     list_spec = [f"HEAD:{make_source_disk_path(asset_id)}" for asset_id in list_id]
     map_blob = read_blobs(project_root, list_spec)
     map_guid: dict[str, str] = {}
     for asset_id, spec in zip(list_id, list_spec):
-        guid = read_identity(asset_id, _decode(map_blob[spec]), rules)
+        guid = _read_identity(asset_id, _decode(map_blob[spec]), rules)
         if guid:
             map_guid[asset_id] = guid
     return map_guid
@@ -588,7 +588,7 @@ def open_index_outputs(project_root: Path, rules: Rules) -> Facts:
                       contribute=lambda _, list_output: list_output)
 
 
-def read_guid_rows(asset_id: str, text: str | None, rules: Rules) -> list[list[str]]:
+def _read_guid_rows(asset_id: str, text: str | None, rules: Rules) -> list[list[str]]:
     """원본 `.meta` 한 파일이 든 [GUID, 에셋 id] 줄 — 원본 줄과 산출물 표의 줄마다(산출물 id 는 원본과 같은 콘텐츠 경로)."""
     meta = parse_meta(text) if text and classify(asset_id, rules) == SIDECAR else None
     if meta is None:
@@ -602,7 +602,7 @@ def open_index_guid_rows(project_root: Path, rules: Rules) -> Facts:
     map_key = get_index_keys(project_root)
     list_carrier = [path for path in map_key if (asset_id := find_asset_id(path)) is not None and classify(asset_id, rules) == SIDECAR]
     return open_facts(project_root, "assets-guid-rows", [__file__, str(project_root / RULES_PATH)], list_carrier,
-                      lambda path, text: read_guid_rows(find_asset_id(path) or "", text, rules), map_key=map_key,
+                      lambda path, text: _read_guid_rows(find_asset_id(path) or "", text, rules), map_key=map_key,
                       read_texts=lambda list_path: {path: decode_text(data, "strict") for path, data in read_index_blobs(project_root, list_path).items()},
                       contribute=lambda _, list_row: [row[0] for row in list_row], want=list_carrier)
 
@@ -656,7 +656,7 @@ def find_staged_asset_guid_problems(project_root: Path, scope: LintScope | None 
         source_id = next((source_id for source_id, _ in iterate_imported_sources(asset_id, rules.list_imported) if make_source_disk_path(source_id + META_EXTENSION) in set_index), None)
         if source_id is not None:
             set_local.update(candidate for candidate in (source_id, source_id + META_EXTENSION) if make_source_disk_path(candidate) in set_index)
-    list_carrier = sorted(asset_id for asset_id in set_local if needs_text(asset_id, rules))
+    list_carrier = sorted(asset_id for asset_id in set_local if _needs_text(asset_id, rules))
     # 범위의 파일은 다른 규칙과 함께 쓰는 작업 트리 읽기로 연다. 커밋 훅은 스테이지 안 된 변경이 있으면 멈추므로(`list_staged_with_unstaged_changes`) 인덱스와 같다.
     # 범위 밖의 짝 `.meta` 는 정체성 색인에서, 리다이렉트 표는 인덱스 블롭으로 읽는다.
     set_scope = set(scope.list_file) if scope is not None else set()
@@ -673,16 +673,16 @@ def find_staged_asset_guid_problems(project_root: Path, scope: LintScope | None 
             map_text[asset_id] = map_meta[path] if classify(asset_id, rules) == SIDECAR else _decode(map_blob[f":{path}"])
     list_issue, map_guid = collect_issues(map_text, rules)
     # 이 커밋의 GUID 가 인덱스의 다른 파일과 겹치는가(복사).
-    set_own = {guid for asset_id in list_carrier if (guid := read_identity(asset_id, map_text[asset_id], rules))}
+    set_own = {guid for asset_id in list_carrier if (guid := _read_identity(asset_id, map_text[asset_id], rules))}
     for guid, list_holder in _find_guid_owners(project_root, sorted(map_guid), set_own, rules).items():
         for holder in sorted(list_holder):
             if holder != map_guid[guid] and not any(issue.kind == "duplicate" and issue.asset_id == holder for issue in list_issue):
                 list_issue.append(Issue("duplicate", max(holder, map_guid[guid]), min(holder, map_guid[guid])))
     # HEAD 에 있던 경로의 GUID 가 바뀌었는가 — 고친(M) 파일만 본다(같은 경로를 지우고 다시 만들면 git 에는 고침으로 보인다).
     list_modified = [asset_id for code, asset_id in list_change if code == "M" and classify(asset_id, rules) == SIDECAR]
-    map_head = read_head_identities(project_root, list_modified, rules)
+    map_head = _read_head_identities(project_root, list_modified, rules)
     for asset_id in list_modified:
-        current = read_identity(asset_id, map_text.get(asset_id), rules)
+        current = _read_identity(asset_id, map_text.get(asset_id), rules)
         if asset_id in map_head and current and current != map_head[asset_id]:
             list_issue.append(Issue("changed", asset_id, map_head[asset_id]))
     return [str(issue) for issue in list_issue]
@@ -726,8 +726,8 @@ def fix_worktree(project_root: Path) -> int:
         map_issue.setdefault(issue.kind, []).append(issue)
 
     list_carrier = [asset_id for asset_id in list_id if classify(asset_id, rules) == SIDECAR]
-    map_head = read_head_identities(project_root, list_carrier, rules)
-    set_used = {guid for asset_id in list_carrier if (guid := read_identity(asset_id, map_text[asset_id], rules))}
+    map_head = _read_head_identities(project_root, list_carrier, rules)
+    set_used = {guid for asset_id in list_carrier if (guid := _read_identity(asset_id, map_text[asset_id], rules))}
     counts = {"meta-restored": 0, "meta-new": 0, "meta-reattached": 0, "copy-renewed": 0}
 
     def set_identity(asset_id: str, guid: str) -> None:
@@ -746,7 +746,7 @@ def fix_worktree(project_root: Path) -> int:
         list_holder = [holder for holder in [first] + list_copy if holder + META_EXTENSION in map_text]
         if len(list_holder) < 2:
             continue
-        guid = read_identity(first + META_EXTENSION, map_text.get(first + META_EXTENSION), rules)
+        guid = _read_identity(first + META_EXTENSION, map_text.get(first + META_EXTENSION), rules)
         list_owner = [holder for holder in list_holder if map_head.get(holder + META_EXTENSION) == guid]
         keep = list_owner[0] if len(list_owner) == 1 else first
         for holder in list_holder:
@@ -777,7 +777,7 @@ def fix_worktree(project_root: Path) -> int:
         counts["meta-reattached"] += 1
 
     # ③ 남은 .meta 없는 파일 — HEAD 의 같은 .meta 에 있던 GUID 를 되살린다(.meta 만 지워졌다). 처음 들어온 파일만 새 GUID.
-    map_head_meta = read_head_identities(project_root, [asset_id + META_EXTENSION for asset_id in list_lonely], rules)
+    map_head_meta = _read_head_identities(project_root, [asset_id + META_EXTENSION for asset_id in list_lonely], rules)
     for asset_id in list_lonely:
         restored = map_head_meta.get(asset_id + META_EXTENSION)
         if restored and restored not in set_used:

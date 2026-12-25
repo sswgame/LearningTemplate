@@ -18,7 +18,7 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
-#include "Engine/Rendering/Renderer/Extension/FrameExtensionHost.h"
+#include "Engine/Rendering/Renderer/Extension/FrameExtensionPasses.h"
 #include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
@@ -67,7 +67,7 @@ namespace sw
 
     const TransientAttachmentPool::Attachment& FrameViewTarget::findSceneDepth() const
     {
-        return _transientPool.find( attachmentNames()._sceneDepth );
+        return _transientPool.find( getAttachmentNames()._sceneDepth );
     }
 
     void FrameViewTarget::clearTransparentOrder()
@@ -304,7 +304,7 @@ namespace sw
              */
             static RenderPassCacheInputs findUnchangedCacheInputs( const FrameViewTarget& view, const SkyLUTInputs& inputs, const float4x4& viewProj )
             {
-                if ( view._transientPool.hasLeases() )
+                if ( view._transientPool.hasSharedPool() )
                     return RenderPassCacheInputs::None;
                 if ( Memory::compare( view._skyLUTInputs._arrAtmosphere, inputs._arrAtmosphere, sizeof( inputs._arrAtmosphere ) ) != 0 )
                     return RenderPassCacheInputs::None;
@@ -324,7 +324,7 @@ namespace sw
         , _frameSettings{ frameSettings }
         , _autoExposure{ autoExposure }
         , _upscale{ upscale }
-        , _transientLeases{}
+        , _sharedTransientPool{}
         , _listScratchNeededAttachment{}
         , _listScratchNeededIfVisible{}
         , _listScratchWrittenAttachment{}
@@ -346,7 +346,7 @@ namespace sw
             return false;
 
         releaseViewTransients( view );
-        pool.setLeases( bMainView ? nullptr : &_transientLeases );
+        pool.setSharedPool( bMainView ? nullptr : &_sharedTransientPool );
         pool.setSize( renderWidth, renderHeight, width, height );
         view._shadowMapResolution       = shadowResolution;
         view._transientAliasGeneration  = aliasGeneration;
@@ -515,7 +515,7 @@ namespace sw
         const bool bUsable = _pDevice != nullptr && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE && _pipeline.hasPass( RenderPassKind::Lighting );
         if ( bUsable == false || view._deferredTileCapacity > 0 )
             return;
-        const TransientAttachmentPool::Attachment& albedo = view._transientPool.find( attachmentNames()._gbufferAlbedo );
+        const TransientAttachmentPool::Attachment& albedo = view._transientPool.find( getAttachmentNames()._gbufferAlbedo );
         if ( albedo._texture == nullptr )
             return;
         view._deferredTileCapacity = MathUtil::divideAndRoundUp( albedo._width, kDeferredTileSize ) * MathUtil::divideAndRoundUp( albedo._height, kDeferredTileSize );
@@ -586,8 +586,8 @@ namespace sw
                 const bool   bSkyClouds = role == EngineTextureRole::SkyClouds;
                 const uint32 divisor    = bSkyClouds ? view._skyCloudResolutionDivisor : attachment._resolutionDivisor;
                 SW_ASSERT( divisor > 0 );
-                const bool bCompute = RenderGraphPassDesc::isUnorderedAccessAttachment( _pipeline.getDesc()._listPass, attachment._name, _pDevice->supportsNativeBindlessSampling() );
-                const bool bLeased  = name != attachmentNames()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
+                const bool bCompute   = RenderGraphPassDesc::isUnorderedAccessAttachment( _pipeline.getDesc()._listPass, attachment._name, _pDevice->supportsNativeBindlessSampling() );
+                const bool bShareable = name != getAttachmentNames()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
                 // 한 렌더 패스 묶음 안에서만 사는 첨부는 타일 GPU 에서 메모리 없는 텍스처다(별칭 계획은 이 첨부를 넣지 않았다, `FrameRecorder::rebuildTransientAliasPlan`).
                 const bool bMemoryless = attachment.isMemoryless( _pDevice->getCapabilities()._bLazilyAllocatedMemory != SW_FALSE ) && bShadowAtlas == false && bSkyClouds == false &&
                                          attachment.isFixedSize() == false && bCompute == false;
@@ -597,9 +597,9 @@ namespace sw
                 else if ( bShadowAtlas )
                     bMade = pool.allocateSized( _pDevice, name, attachment._format, bDepth, attachment.getOps(), view._shadowMapResolution, view._shadowMapResolution, false, true );
                 else if ( attachment.isFixedSize() ) // XML 이 정한 픽셀 크기(로드가 둘 다 적었는지 봤다) — 렌더 배율이 바꾸지 않는다
-                    bMade = pool.allocateSized( _pDevice, name, attachment._format, bDepth, attachment.getOps(), attachment._width, attachment._height, bCompute, bLeased );
+                    bMade = pool.allocateSized( _pDevice, name, attachment._format, bDepth, attachment.getOps(), attachment._width, attachment._height, bCompute, bShareable );
                 else
-                    bMade = pool.allocate( _pDevice, name, attachment._format, bDepth, attachment.getOps(), attachment._resolutionSpace, divisor, bCompute, bLeased );
+                    bMade = pool.allocate( _pDevice, name, attachment._format, bDepth, attachment.getOps(), attachment._resolutionSpace, divisor, bCompute, bShareable );
                 bAllocated = bMade || bAllocated;
             }
         }
@@ -654,7 +654,7 @@ namespace sw
                     pHistory->markWritten();
             }
         };
-        // 모듈 확장 패스는 늘 돈다 — 읽는 첨부의 쓰는 쪽이 빠지지 않고, 쓰는 첨부 · 깊이 첨부가 있다. 선언에 없는 이름(모듈 임시 텍스처)은 `FrameExtensionHost::allocateTextures` 가 만든다.
+        // 모듈 확장 패스는 늘 돈다 — 읽는 첨부의 쓰는 쪽이 빠지지 않고, 쓰는 첨부 · 깊이 첨부가 있다. 선언에 없는 이름(모듈 임시 텍스처)은 `FrameExtensionPasses::allocateTextures` 가 만든다.
         for ( const ExtensionFramePass& extension : listExtensionPass )
         {
             // 선언 첨부 번호는 선언 검사가 한 번 채웠다(`ExtensionPassAttachmentIndex`) — 이름으로 선언 목록을 훑지 않는다.
@@ -695,7 +695,7 @@ namespace sw
             const RenderPassKindInfo&   info        = RenderPassKindInfo::find( pass._type );
             const RenderPassCacheInputs cacheInputs = info.getCacheInputs();
             // 나눠 쓰는 풀(추가 뷰)은 맵을 남기지 못해 매번 구워야 한다 — 그 뷰는 굽지 않고 구름 패스가 끝까지 걷는다.
-            const bool bNeverCached   = cacheInputs == RenderPassCacheInputs::CloudLayer && pool.hasLeases();
+            const bool bNeverCached   = cacheInputs == RenderPassCacheInputs::CloudLayer && pool.hasSharedPool();
             const bool bEffectOff     = bNeverCached || Internal::isPassEnabledInView( pass, view._settings, _frameSettings, sceneState, bMotionStill ) == false;
             const bool bKindHidden    = bEffectOff == false && isHiddenKind( info.getRequiredVisibleBatches() );
             const bool bTransparent   = info.usesTransparentBatch();
@@ -786,7 +786,7 @@ namespace sw
             Internal::addWrites( pass, _listScratchWrittenAttachment );
         }
         // 구웠거나 남은 내용을 읽은 패스만 이번 값으로 맞다. 빠진 패스의 첨부는 곧 놓일 수 있어 칸이 내린 채다(다시 켜지는 프레임에 굽는다).
-        if ( pool.hasLeases() )
+        if ( pool.hasSharedPool() )
             listCacheValid.assign( listPass.size(), SW_FALSE );
         view._skyLUTInputs   = sceneState._skyLUTInputs;
         view._skyLUTViewProj = viewProj;

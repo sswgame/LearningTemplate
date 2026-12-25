@@ -144,9 +144,9 @@ namespace sw
 
     bool FriendList::initialize( SocialClient* pClient )
     {
-        _consumerLease.release();
+        _consumerToken.release();
         _pClient = nullptr;
-        if ( pClient != nullptr && pClient->acquireNotificationPoller().claim( _consumerLease ) == false )
+        if ( pClient != nullptr && pClient->makeNotificationPoller().claim( _consumerToken ) == false )
             return false;
         _pClient         = pClient;
         _accountRevision = pClient != nullptr ? pClient->getAccountRevision() : 0;
@@ -168,7 +168,7 @@ namespace sw
             _status.touch();
         }
         _listPolled.clear();
-        _pClient->acquireNotificationPoller().moveAllTo( _consumerLease, _listPolled );
+        _pClient->makeNotificationPoller().takeAll( _consumerToken, _listPolled );
         for ( const SocialNotification& notification : _listPolled )
         {
             applyNotification( notification );

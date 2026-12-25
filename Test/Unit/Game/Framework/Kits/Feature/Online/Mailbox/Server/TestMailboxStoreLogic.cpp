@@ -7,8 +7,8 @@
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Server/MailboxKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Server/MailboxStoreLogic.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
-#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
+#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
@@ -60,7 +60,7 @@ namespace
         ServiceTransaction transaction;
         string             mailKey;
         bool               bReplayed = false;
-        SW_EXPECT_TRUE( ServiceMail::stageSend( database, message, transaction, mailKey, bReplayed ) == LedgerResult::Ok );
+        SW_EXPECT_TRUE( ServiceMailStore::stageSend( database, message, transaction, mailKey, bReplayed ) == LedgerResult::Ok );
         SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
         return mailKey;
     }
@@ -111,7 +111,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, DeleteRefusesUnclaimedAttachments )
     SW_EXPECT_TRUE( MailboxStoreLogic::deleteMail( database, kRecipient, noteOnly ) == MailboxResult::Ok );
     SW_EXPECT_TRUE( claim( database, kRecipient, withGold, policy ) == MailboxResult::Ok );
     SW_EXPECT_TRUE( MailboxStoreLogic::deleteMail( database, kRecipient, withGold ) == MailboxResult::Ok );
-    SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getMailTable() ), 0 );
+    SW_EXPECT_EQUAL( database.countRecords( ServiceMailStore::getMailTable() ), 0 );
 }
 
 /** @brief [MailboxStoreLogicTest] 상한을 넘는 수령은 kCapExceeded 이고 우편 · 잔액이 그대로다. 모두 받기는 상한 안의 우편만 받고 나머지를 남긴다 */
@@ -147,18 +147,18 @@ SW_TEST_CASE( MailboxStoreLogicTest, SweepRemovesClaimedMailAfterRetention )
     const string          forever  = sendReward( database, "reward.forever", "gold", 7 );
     SW_EXPECT_TRUE( claim( database, kRecipient, expiring, policy ) == MailboxResult::Ok );
     SW_EXPECT_TRUE( claim( database, kRecipient, forever, policy ) == MailboxResult::Ok );
-    SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getExpiryTable() ), 2 ); // 둘 다 "받은 뒤 보관 기간" 색인 하나씩이다
+    SW_EXPECT_EQUAL( database.countRecords( ServiceMailStore::getExpiryTable() ), 2 ); // 둘 다 "받은 뒤 보관 기간" 색인 하나씩이다
 
     const UnixMilliseconds claimedExpiry = kNow + Duration::fromMilliseconds( 1000 ) + kClaimed;
     MailboxSweepStats      stats;
     MailboxStoreLogic::sweepExpired( database, claimedExpiry - Duration::fromMilliseconds( 1 ), 16, stats );
-    SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getMailTable() ), 2 ); // 원래 만료(+100 초)가 지났어도 받은 우편은 보관 기간까지 남는다
+    SW_EXPECT_EQUAL( database.countRecords( ServiceMailStore::getMailTable() ), 2 ); // 원래 만료(+100 초)가 지났어도 받은 우편은 보관 기간까지 남는다
 
     MailboxStoreLogic::sweepExpired( database, claimedExpiry, 16, stats );
     SW_EXPECT_EQUAL( stats._removedCount, 2 );
     SW_EXPECT_EQUAL( stats._failedCount, 0 );
-    SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getMailTable() ), 0 );
-    SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getExpiryTable() ), 0 );
+    SW_EXPECT_EQUAL( database.countRecords( ServiceMailStore::getMailTable() ), 0 );
+    SW_EXPECT_EQUAL( database.countRecords( ServiceMailStore::getExpiryTable() ), 0 );
     SW_EXPECT_EQUAL( test::LedgerTestUtil::readAccountBalance( database, kRecipient, "gold" ), int64( 12 ) );
     SW_EXPECT_TRUE( claim( database, kRecipient, expiring, policy ).hasError( OnlineError::kNotFound ) );
     SW_EXPECT_EQUAL( test::LedgerTestUtil::readAccountBalance( database, kRecipient, "gold" ), int64( 12 ) );
@@ -175,7 +175,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, SweepSkipsStuckHeadEntries )
     const string          mailKey = sendReward( database, "reward.stuck", "gold", 5 );
     SW_REQUIRE_TRUE( claim( database, kRecipient, mailKey, policy ) == MailboxResult::Ok );
     ServiceTransaction stuck;
-    stuck.put( ServiceMail::getExpiryTable(), "-malformed" ); // 저장소 키 글자 가운데 `-` 는 시각 키보다 앞에 놓인다(`ServiceTransaction::isValidKey`)
+    stuck.put( ServiceMailStore::getExpiryTable(), "-malformed" ); // 저장소 키 글자 가운데 `-` 는 시각 키보다 앞에 놓인다(`ServiceTransaction::isValidKey`)
     SW_REQUIRE_TRUE( database.commit( stuck ) == ServiceStoreResult::Ok );
 
     MailboxSweepStats stats;
@@ -183,8 +183,8 @@ SW_TEST_CASE( MailboxStoreLogicTest, SweepSkipsStuckHeadEntries )
     SW_EXPECT_EQUAL( stats._removedCount, 1 );
     SW_EXPECT_EQUAL( stats._failedCount, 1 );
     SW_EXPECT_TRUE( stats._bMore == SW_FALSE );
-    SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getMailTable() ), 0 );
-    SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getExpiryTable() ), 1 ); // 깨진 줄은 남는다
+    SW_EXPECT_EQUAL( database.countRecords( ServiceMailStore::getMailTable() ), 0 );
+    SW_EXPECT_EQUAL( database.countRecords( ServiceMailStore::getExpiryTable() ), 1 ); // 깨진 줄은 남는다
 }
 
 /** @brief [MailboxStoreLogicTest] 받은 우편을 사용자가 지우면 보관 기간 색인도 함께 지워진다. 보관 기간이 없는 수령은 거절된다(설정 필수 값) */
@@ -203,8 +203,8 @@ SW_TEST_CASE( MailboxStoreLogicTest, ClaimedMailDeleteAndMissingRetention )
 
     SW_EXPECT_TRUE( claim( database, kRecipient, mailKey, policy ) == MailboxResult::Ok );
     SW_EXPECT_TRUE( MailboxStoreLogic::deleteMail( database, kRecipient, mailKey ) == MailboxResult::Ok );
-    SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getMailTable() ), 0 );
-    SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getExpiryTable() ), 0 );
+    SW_EXPECT_EQUAL( database.countRecords( ServiceMailStore::getMailTable() ), 0 );
+    SW_EXPECT_EQUAL( database.countRecords( ServiceMailStore::getExpiryTable() ), 0 );
 }
 
 namespace
@@ -229,7 +229,7 @@ namespace
         ServiceTransaction transaction;
         string             mailKey;
         bool               bReplayed = false;
-        SW_EXPECT_TRUE( ServiceMail::stageSend( database, message, transaction, mailKey, bReplayed ) == LedgerResult::Ok );
+        SW_EXPECT_TRUE( ServiceMailStore::stageSend( database, message, transaction, mailKey, bReplayed ) == LedgerResult::Ok );
         SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
         return mailKey;
     }
@@ -254,12 +254,12 @@ SW_TEST_CASE( MailboxStoreLogicTest, AccountDeletionErasesTheMailbox )
     const string playerMail = sendFromPlayer( database, kStranger, kRecipient, "player.gift", 30, kNow + Duration::fromMilliseconds( 5000 ) );
 
     SW_REQUIRE_TRUE( MailboxStoreLogic::deleteAccount( database, kRecipient, kNow + Duration::fromMilliseconds( 100 ) ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( size_t{ 0 }, countRecords( database, ServiceMail::getMailTable() ) );
-    SW_EXPECT_EQUAL( size_t{ 0 }, countRecords( database, ServiceMail::getSentTable() ) );
-    SW_EXPECT_EQUAL( size_t{ 0 }, countRecords( database, ServiceMail::getExpiryTable() ) );
-    SW_EXPECT_EQUAL( size_t{ 0 }, countRecords( database, ServiceMail::getNotificationTable() ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, countRecords( database, ServiceMailStore::getMailTable() ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, countRecords( database, ServiceMailStore::getSentTable() ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, countRecords( database, ServiceMailStore::getExpiryTable() ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, countRecords( database, ServiceMailStore::getNotificationTable() ) );
     vector<LedgerBalance> listEscrow;
-    SW_REQUIRE_TRUE( Ledger::listBalances( database, ServiceMail::makeEscrowHolder( playerMail ), listEscrow ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( database, ServiceMailStore::makeEscrowHolder( playerMail ), listEscrow ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listEscrow.empty() );
     SW_EXPECT_EQUAL( int64( 0 ), test::LedgerTestUtil::readAccountBalance( database, kStranger, "gold" ) );                                                                      // 받는 사람이 지워졌다 — 맡긴 것은 소각이지 반송이 아니다
     SW_EXPECT_TRUE( MailboxStoreLogic::deleteAccount( database, kRecipient, kNow + Duration::fromMilliseconds( 200 ) ) == ServiceStoreResult::Ok ); // 멱등
@@ -273,7 +273,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, ExpiryBurnsWhenTheSenderIsDeleted )
     MemoryServiceDatabase database;
     const string          playerMail = sendFromPlayer( database, kStranger, kRecipient, "player.orphan", 30, kNow + Duration::fromMilliseconds( 5000 ) );
     ServiceTransaction    deletion;
-    Ledger::stageAccountDeletion( kStranger, ( kNow + Duration::fromMilliseconds( 1 ) ).count(), deletion );
+    LedgerStore::stageAccountDeletion( kStranger, ( kNow + Duration::fromMilliseconds( 1 ) ).count(), deletion );
     SW_REQUIRE_TRUE( database.commit( deletion ) == ServiceStoreResult::Ok );
 
     MailboxSweepStats stats;
@@ -281,9 +281,9 @@ SW_TEST_CASE( MailboxStoreLogicTest, ExpiryBurnsWhenTheSenderIsDeleted )
     SW_EXPECT_EQUAL( 0, stats._failedCount );
     SW_EXPECT_EQUAL( 0, stats._returnedCount );
     SW_EXPECT_EQUAL( 1, stats._discardedCount );
-    SW_EXPECT_EQUAL( size_t{ 0 }, countRecords( database, ServiceMail::getExpiryTable() ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, countRecords( database, ServiceMailStore::getExpiryTable() ) );
     vector<LedgerBalance> listEscrow;
-    SW_REQUIRE_TRUE( Ledger::listBalances( database, ServiceMail::makeEscrowHolder( playerMail ), listEscrow ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( database, ServiceMailStore::makeEscrowHolder( playerMail ), listEscrow ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listEscrow.empty() );
 }
 
@@ -383,7 +383,7 @@ namespace
         {
             return ServiceStoreTestAccess::listRecords( _database, table, query, outListRecord );
         }
-        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override
+        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override
         {
             if ( _cutCount == 0 )
             {
@@ -458,7 +458,7 @@ namespace
         MemoryServiceDatabase      _database{};
         ParcelNameIndex            _nameIndex{};
         test::FakeAccountBlockList _blockList{};
-        MailboxParcelPolicy        _policy{};
+        MailboxParcelSettings        _policy{};
         FixedCapPolicy             _ledgerPolicy{ 0 };
 
         ParcelRig()
@@ -520,12 +520,12 @@ SW_TEST_CASE( MailboxStoreLogicTest, ParcelArrivesOnceAndReplayDoesNotCharge )
     SW_EXPECT_EQUAL( hashAfter, rig._database.computeContentHash() );
 
     SW_EXPECT_TRUE( rig.list( kRecipient, kNow ).empty() );
-    const vector<MailView> arrived = rig.list( kRecipient, kArrived );
-    SW_REQUIRE_EQUAL( size_t( 1 ), arrived.size() );
-    SW_EXPECT_TRUE( rig.claimAt( kRecipient, arrived[0]._mailKey, kNow ).hasError( OnlineError::kNotFound ) );
-    SW_EXPECT_TRUE( rig.claimAt( kStranger, arrived[0]._mailKey, kArrived ).hasError( OnlineError::kNotFound ) );
-    SW_EXPECT_TRUE( rig.claimAt( kRecipient, arrived[0]._mailKey, kArrived ) == MailboxResult::Ok );
-    SW_EXPECT_TRUE( rig.claimAt( kRecipient, arrived[0]._mailKey, kArrived ) == MailboxResult::AlreadyClaimed );
+    const vector<MailView> listArrived = rig.list( kRecipient, kArrived );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listArrived.size() );
+    SW_EXPECT_TRUE( rig.claimAt( kRecipient, listArrived[0]._mailKey, kNow ).hasError( OnlineError::kNotFound ) );
+    SW_EXPECT_TRUE( rig.claimAt( kStranger, listArrived[0]._mailKey, kArrived ).hasError( OnlineError::kNotFound ) );
+    SW_EXPECT_TRUE( rig.claimAt( kRecipient, listArrived[0]._mailKey, kArrived ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( rig.claimAt( kRecipient, listArrived[0]._mailKey, kArrived ) == MailboxResult::AlreadyClaimed );
     SW_EXPECT_EQUAL( int64( 20 ), test::LedgerTestUtil::readAccountBalance( rig._database, kRecipient, "gold" ) );
 }
 
@@ -565,15 +565,15 @@ SW_TEST_CASE( MailboxStoreLogicTest, ParcelCashOnDeliveryIsPaidAtClaim )
     request._bCashOnDelivery     = SW_TRUE;
     SW_REQUIRE_TRUE( rig.send( request, 1 ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( int64( 97 ), test::LedgerTestUtil::readAccountBalance( rig._database, kSender, "gold" ) ); // 보낼 때는 요금이 없다
-    const vector<MailView> arrived = rig.list( kRecipient, kArrived );
-    SW_REQUIRE_EQUAL( size_t( 1 ), arrived.size() );
-    SW_EXPECT_EQUAL( int64( 6 ), arrived[0]._feeDue._amount );
+    const vector<MailView> listArrived = rig.list( kRecipient, kArrived );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listArrived.size() );
+    SW_EXPECT_EQUAL( int64( 6 ), listArrived[0]._feeDue._amount );
 
     MailboxClaimReply reply;
     (void)MailboxStoreLogic::claimAll( rig._database, kRecipient, kArrived, kClaimed, 16, 500, rig._ledgerPolicy, reply );
     SW_EXPECT_EQUAL( 0, reply._claimedCount );
     const uint64 hashBefore = rig._database.computeContentHash();
-    SW_EXPECT_TRUE( rig.claimAt( kRecipient, arrived[0]._mailKey, kArrived ) == MailboxResult::NotEnoughFunds ); // 받는 금화 3 만으로는 요금 6 을 못 낸다
+    SW_EXPECT_TRUE( rig.claimAt( kRecipient, listArrived[0]._mailKey, kArrived ) == MailboxResult::NotEnoughFunds ); // 받는 금화 3 만으로는 요금 6 을 못 낸다
     SW_EXPECT_EQUAL( hashBefore, rig._database.computeContentHash() );
 
     (void)sendReward( rig._database, "reward.cod", "gold", 4 );
@@ -582,7 +582,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, ParcelCashOnDeliveryIsPaidAtClaim )
         if ( mail._titleKey == "mail.reward" )
             (void)rig.claimAt( kRecipient, mail._mailKey, kArrived );
     }
-    SW_EXPECT_TRUE( rig.claimAt( kRecipient, arrived[0]._mailKey, kArrived ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( rig.claimAt( kRecipient, listArrived[0]._mailKey, kArrived ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( int64( 1 ), test::LedgerTestUtil::readAccountBalance( rig._database, kRecipient, "gold" ) ); // 4 + 3 - 6
 }
 
@@ -593,9 +593,9 @@ SW_TEST_CASE( MailboxStoreLogicTest, ParcelLossBurnsAndInsurancePrevents )
     rig._policy._lossPermille = 1000;
     SW_REQUIRE_TRUE( rig.send( ParcelRig::makeRequest( "recipient", 20 ), 1, 0 ) == MailboxResult::Ok );
     SW_EXPECT_TRUE( rig.list( kRecipient, kArrived ).empty() );
-    const vector<MailView> lostMail = rig.list( kSender, kArrived );
-    SW_REQUIRE_EQUAL( size_t( 1 ), lostMail.size() );
-    SW_EXPECT_EQUAL( string( "mail.parcel.lost" ), lostMail[0]._titleKey );
+    const vector<MailView> listLostMail = rig.list( kSender, kArrived );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listLostMail.size() );
+    SW_EXPECT_EQUAL( string( "mail.parcel.lost" ), listLostMail[0]._titleKey );
     SW_EXPECT_EQUAL( int64( 74 ), test::LedgerTestUtil::readAccountBalance( rig._database, kSender, "gold" ) );
 
     MailboxParcelRequest insured = ParcelRig::makeRequest( "recipient", 20 );

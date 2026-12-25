@@ -8,7 +8,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
-#include "Engine/World/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileMapData.h"
 #include "Engine/World/TileMap/TileSetAsset.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -83,24 +83,24 @@ SW_TEST_CASE( TileSetTest, RuleTilesResolveByNeighborsAndFollowPainting )
 
     constexpr int32    kWidth  = 4;
     constexpr int32    kHeight = 3;
-    sw::vector<uint16> cells   = { 0, 0, 0, 0, ground, ground, ground, 0, ground, ground, ground, water };
-    SW_EXPECT_FALSE( displayedCell( tileSet, cells, kWidth, kHeight, 0, 0, 0.0f ).has_value() );
-    SW_EXPECT_EQUAL( 1, displayedCell( tileSet, cells, kWidth, kHeight, 1, 1, 0.0f ) );
-    SW_EXPECT_EQUAL( 5, displayedCell( tileSet, cells, kWidth, kHeight, 1, 2, 0.0f ) );
+    sw::vector<uint16> listCell   = { 0, 0, 0, 0, ground, ground, ground, 0, ground, ground, ground, water };
+    SW_EXPECT_FALSE( displayedCell( tileSet, listCell, kWidth, kHeight, 0, 0, 0.0f ).has_value() );
+    SW_EXPECT_EQUAL( 1, displayedCell( tileSet, listCell, kWidth, kHeight, 1, 1, 0.0f ) );
+    SW_EXPECT_EQUAL( 5, displayedCell( tileSet, listCell, kWidth, kHeight, 1, 2, 0.0f ) );
 
-    cells[1] = ground; // (1, 0)
-    SW_EXPECT_EQUAL( 5, displayedCell( tileSet, cells, kWidth, kHeight, 1, 1, 0.0f ) );
-    SW_EXPECT_EQUAL( 1, displayedCell( tileSet, cells, kWidth, kHeight, 1, 0, 0.0f ) );
+    listCell[1] = ground; // (1, 0)
+    SW_EXPECT_EQUAL( 5, displayedCell( tileSet, listCell, kWidth, kHeight, 1, 1, 0.0f ) );
+    SW_EXPECT_EQUAL( 1, displayedCell( tileSet, listCell, kWidth, kHeight, 1, 0, 0.0f ) );
 
     // 사방이 빈 땅 한 칸은 외톨이(0)다 — 앞 규칙이 먼저 맞는다.
-    sw::vector<uint16> lonely = { 0, 0, 0, 0, ground, 0, 0, 0, 0 };
-    SW_EXPECT_EQUAL( 0, displayedCell( tileSet, lonely, 3, 3, 1, 1, 0.0f ) );
+    sw::vector<uint16> listLonely = { 0, 0, 0, 0, ground, 0, 0, 0, 0 };
+    SW_EXPECT_EQUAL( 0, displayedCell( tileSet, listLonely, 3, 3, 1, 1, 0.0f ) );
 
     // 애니메이션 타일: 4 fps 로 12 → 13 → … 이고 한 바퀴(1 초) 뒤 다시 12.
-    SW_EXPECT_EQUAL( 12, displayedCell( tileSet, cells, kWidth, kHeight, 3, 2, 0.0f ) );
-    SW_EXPECT_EQUAL( 13, displayedCell( tileSet, cells, kWidth, kHeight, 3, 2, 0.26f ) );
-    SW_EXPECT_EQUAL( 15, displayedCell( tileSet, cells, kWidth, kHeight, 3, 2, 0.76f ) );
-    SW_EXPECT_EQUAL( 12, displayedCell( tileSet, cells, kWidth, kHeight, 3, 2, 1.01f ) );
+    SW_EXPECT_EQUAL( 12, displayedCell( tileSet, listCell, kWidth, kHeight, 3, 2, 0.0f ) );
+    SW_EXPECT_EQUAL( 13, displayedCell( tileSet, listCell, kWidth, kHeight, 3, 2, 0.26f ) );
+    SW_EXPECT_EQUAL( 15, displayedCell( tileSet, listCell, kWidth, kHeight, 3, 2, 0.76f ) );
+    SW_EXPECT_EQUAL( 12, displayedCell( tileSet, listCell, kWidth, kHeight, 3, 2, 1.01f ) );
 
     // UV 사각형은 4 × 4 아틀라스의 칸이다(행 우선).
     const sw::float4 uv = tileSet.computeCellUVRect( 6 );
@@ -114,7 +114,7 @@ SW_TEST_CASE( TileSetTest, RuleTilesResolveByNeighborsAndFollowPainting )
  */
 SW_TEST_CASE( TileSetTest, TileLayerRoundTripsByBrushName )
 {
-    sw::TileMapXMLData map;
+    sw::TileMapData map;
     SW_REQUIRE_TRUE( map.resetTiles( 3, 2 ) );
     const sw::string withoutLayer = map.toXML();
     SW_EXPECT_TRUE( withoutLayer.find( "tileLayer" ) == sw::string::npos );
@@ -126,7 +126,7 @@ SW_TEST_CASE( TileSetTest, TileLayerRoundTripsByBrushName )
     SW_EXPECT_FALSE( map.setTileBrush( 3, 0, "ground" ) ); // 맵 밖
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( map._listPaletteName.size() ) );
 
-    sw::TileMapXMLData reread;
+    sw::TileMapData reread;
     SW_REQUIRE_TRUE( reread.loadFromDetachedText( map.toXML() ) );
     SW_EXPECT_EQUAL( sw::string( "engine/tilesets/test.tileset.xml" ), reread._tileSetPath );
     SW_EXPECT_TRUE( reread.getTileBrushName( 0, 1 ) == "ground" );
@@ -191,7 +191,7 @@ SW_TEST_CASE_EACH( TileSetTest, MalformedTileSetIsALoadError, kArrBadTileSet )
 SW_TEST_CASE_EACH( TileSetTest, MalformedTileLayerIsALoadError, kArrBadTileLayer )
 {
     SW_EXPECT_LOG( "TileMap.InvalidTileLayer" );
-    sw::TileMapXMLData map;
+    sw::TileMapData map;
     SW_EXPECT_FALSE_MSG( map.loadFromDetachedText( param ), param );
 }
 

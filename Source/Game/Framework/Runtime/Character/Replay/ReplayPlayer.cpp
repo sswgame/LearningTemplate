@@ -11,7 +11,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/World/Replay/ReplayFile.h"
-#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 
 #include "Game/Framework/Runtime/Character/Control/Intent/IntentRewindSession.h"
 
@@ -80,7 +80,7 @@ namespace sw
     {
     }
 
-    bool ReplayPlayer::open( const ReplayFile& file, IIntentRewindWorld* pWorld, uint32 maxSeekTicksPerFrame )
+    bool ReplayPlayer::open( const ReplayFile& file, IIntentRewindTarget* pWorld, uint32 maxSeekTicksPerFrame )
     {
         if ( pWorld == nullptr || maxSeekTicksPerFrame == 0 )
         {
@@ -405,7 +405,7 @@ namespace sw
     void ReplayPlayer::describeDivergedObjects( uint32 tick )
     {
         _divergedObjects.clear();
-        const vector<SceneObjectHash>* const pListReplayed = _pWorld->findTickObjectHashes();
+        const vector<GameObjectHash>* const pListReplayed = _pWorld->findTickObjectHashes();
         // 같은 틱의 요약이 여럿이면(기록 중 되감기) 해시와 같이 처음 것을 본다.
         const vector<ReplayChunk>& listChunk = _pFile->getChunks();
         const auto                 recorded  = std::find_if( listChunk.begin(), listChunk.end(), [tick]( const ReplayChunk& chunk )
@@ -413,7 +413,7 @@ namespace sw
         vector<string>             listName;
         if ( pListReplayed == nullptr || recorded == listChunk.end() )
             _divergedObjects = "unknown (the record has no object hashes - a shipping record - or the world has no objects)";
-        else if ( SceneObjectHash::findDifferingFromDigest( recorded->_bytes, *pListReplayed, listName ) == false )
+        else if ( GameObjectHash::findDifferingFromDigest( recorded->_bytes, *pListReplayed, listName ) == false )
             _divergedObjects = "unknown (the object hash chunk is malformed)";
         else if ( listName.empty() )
             _divergedObjects = "none (the objects match in their low 32 hash bits)";

@@ -183,7 +183,7 @@ namespace sw
             clear();
     }
 
-    const utf8* UISubtitleSubsystem::findGameInstanceState() const
+    const utf8* UISubtitleSubsystem::findGameInstanceStateName() const
     {
         return _listActive.empty() && _listQueued.empty() ? nullptr : "subtitles";
     }
@@ -337,7 +337,7 @@ namespace sw
     }
 
     SW_ENGINE_SUBSYSTEM_SLOT( UISubtitleSubsystem );
-    SW_ENGINE_SUBSYSTEM( UISubtitleSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( UISubtitleSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         UISubtitleSubsystem&        service  = scope.emplaceSubsystem<UISubtitleSubsystem>();
         [[maybe_unused]] const bool bExposed = scope.exposeMember<ISubtitleSink>( service, service.getSubtitleSink() );

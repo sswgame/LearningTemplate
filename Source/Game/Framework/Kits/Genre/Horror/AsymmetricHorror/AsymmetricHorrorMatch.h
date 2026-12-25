@@ -88,7 +88,7 @@ namespace sw
     /** @brief 생존자 하나입니다. */
     struct AsymmetricHorrorSurvivor
     {
-        HealthStateMachine  _healthMachine{};
+        HealthStateMachine  _healthStateMachine{};
         InteractionProgress _healing{}; ///< 이 생존자를 치료하는 진행이다(치료하는 쪽들이 붙는다)
         StatBlock           _score{};   ///< 블러드포인트 범주별 점수이다
         float3              _position{};

@@ -13,7 +13,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/EditorThumbnailCache.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -49,7 +49,7 @@ namespace sw::editor
         static constexpr float32 kMinBorderCellSize = 6.0f;
 
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "tile_map";
 
         /** @brief 타일맵 도구를 생성합니다. */
@@ -131,7 +131,7 @@ namespace sw::editor
     SW_AUTOMATION_ANY_PANEL_WATCH( editorTileMapTool, "Editor.TileMapTool", "TileMapPaintTool name of the Tile Map Tool paint tool", TileMapPanel, &TileMapPanel::getPaintTool, Simulation );
 
     TileMapPanel::TileMapPanel()
-        : EditorDocumentPanel{ EditorAssetType{ TileMapXMLData::kAssetType }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
+        : EditorDocumentPanel{ EditorAssetType{ TileMapData::kAssetType }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
         , _document{}
         , _atlasThumbnail{}
         , _canvasView{}
@@ -141,7 +141,7 @@ namespace sw::editor
         , _newDataLayerName{}
         , _newDataLayerDefault{ 0 }
     {
-        _document.registerDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
+        _document.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
     }
 
     void TileMapPanel::drawDocumentContent()
@@ -154,14 +154,14 @@ namespace sw::editor
         // 왼쪽은 파일 · 레이어 · 팔레트, 오른쪽은 캔버스다(유니티 Tile Palette 와 씬 뷰를 한 창에).
         const float32 statusHeight = ImGui::GetFrameHeightWithSpacing();
         const float32 sideWidth    = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 40.0f, 0.0f ) ).x;
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##tileMapSide", EditorSize{ EditorWidth::measured( sideWidth ), EditorHeight::fillLeaving( statusHeight ) }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
+        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##tileMapSide", EditorSize{ EditorWidth::measured( sideWidth ), EditorHeight::fillLeaving( statusHeight ) }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
         {
             drawTileMapFileControls();
             ImGui::Separator();
             drawLayerControls();
         }
         ImGui::SameLine();
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##tileMapCanvasArea", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( statusHeight ) } ) )
+        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##tileMapCanvasArea", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( statusHeight ) } ) )
         {
             drawToolBar();
             drawCanvas();
@@ -192,18 +192,18 @@ namespace sw::editor
         {
             if ( &button != arrToolButton )
                 EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( button._pLabel ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, button._pLabel, nullptr, _document.getTool() == button._tool } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleKind::Radio, button._pLabel, nullptr, _document.getTool() == button._tool } ) )
                 _document.setTool( button._tool );
-            EditorAutomationMarks::record( button._pMark );
+            EditorAutomationTags::record( button._pMark );
             EditorWidgets::drawTooltip( button._pTooltip );
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Erase" ) ) );
         bool bErase = _document.isErase();
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Erase" ), &bErase } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Erase" ), &bErase } ) )
             _document.setErase( bErase );
-        EditorAutomationMarks::record( "tileMap.erase" );
+        EditorAutomationTags::record( "tileMap.erase" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "EraseTip" ) );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "ResetView" ), SW_LOCKEY( "EditorTileMap", "ResetViewTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "ResetView" ), SW_LOCKEY( "EditorTileMap", "ResetViewTip" ) ) ) )
             _canvasView.reset();
         ImGui::SameLine();
         ImGui::TextDisabled( "%dx%d  %.0f%%  %s", _document.getMap()._width, _document.getMap()._height, static_cast<float64>( _canvasView.getZoom() * constant::ratio::kPercent<float32> ), _hoverText.c_str() );
@@ -223,7 +223,7 @@ namespace sw::editor
         canvasSize.x            = MathUtil::max( canvasSize.x, 64.0f );
         canvasSize.y            = MathUtil::max( canvasSize.y, 64.0f );
         EditorWidgets::invisibleButton( "##tilegrid", EditorSize::measured( canvasSize ), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonMiddle | ImGuiButtonFlags_MouseButtonRight );
-        EditorAutomationMarks::record( "tileMap.canvas" );
+        EditorAutomationTags::record( "tileMap.canvas" );
         const bool bHovered = ImGui::IsItemHovered();
         const bool bActive  = ImGui::IsItemActive();
 
@@ -237,7 +237,7 @@ namespace sw::editor
         pDl->PushClipRect( canvasMin, canvasMax, true );
         pDl->AddRectFilled( canvasMin, canvasMax, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "DockingEmptyBg" ) ) );
 
-        const TileMapXMLData& map = _document.getMap();
+        const TileMapData& map = _document.getMap();
         drawGridCells( pDl, origin, cell, TileMapViewModel::computeVisibleCells( pan, float2{ canvasSize.x, canvasSize.y }, cell, map._width, map._height ) );
 
         // 스폰 자리 — 어느 층을 칠하든 보인다(유니티 씬 뷰의 플레이어 시작 표시).
@@ -266,14 +266,14 @@ namespace sw::editor
 
     void TileMapPanel::drawGridCells( ImDrawList* pDl, const ImVec2& origin, float32 cell, const TileCellRange& range )
     {
-        const ImU32           emptyColor  = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "FrameBg" ) );
-        const ImU32           dataColor   = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) ); // 강조색은 데이터에 쓴다
-        const ImU32           borderColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Border" ) );
-        const bool            bDrawBorder = cell >= kMinBorderCellSize; // 작게 보면 테두리가 칸을 덮고 그리기 수만 두 배다
-        const TileMapXMLData& map         = _document.getMap();
-        const PaintLayer      layer       = _document.getPaintLayer();
-        const TileFlagLayer   flagLayer   = _document.getFlagLayer();
-        void*                 pAtlasTexture{ nullptr };
+        const ImU32         emptyColor  = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "FrameBg" ) );
+        const ImU32         dataColor   = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) ); // 강조색은 데이터에 쓴다
+        const ImU32         borderColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Border" ) );
+        const bool          bDrawBorder = cell >= kMinBorderCellSize; // 작게 보면 테두리가 칸을 덮고 그리기 수만 두 배다
+        const TileMapData&  map         = _document.getMap();
+        const PaintLayer    layer       = _document.getPaintLayer();
+        const TileFlagLayer flagLayer   = _document.getFlagLayer();
+        void*               pAtlasTexture{ nullptr };
         if ( layer == PaintLayer::Tile )
         {
             (void)_document.refreshBrushIndices();
@@ -291,8 +291,8 @@ namespace sw::editor
                 {
                     case PaintLayer::Visual:
                     {
-                        const TileMapXMLData::Visual& tileVisual = map._listVisual[tileIndex];
-                        color                                    = EditorColorUtil::toImU32( Color::fromBytes( tileVisual._tintR, tileVisual._tintG, tileVisual._tintB ) );
+                        const TileMapData::Visual& tileVisual = map._listVisual[tileIndex];
+                        color                                 = EditorColorUtil::toImU32( Color::fromBytes( tileVisual._tintR, tileVisual._tintG, tileVisual._tintB ) );
                         break;
                     }
                     case PaintLayer::Warp:
@@ -316,7 +316,7 @@ namespace sw::editor
                         // 기본값인 칸은 빈 칸 색, 기본값과 다른 칸은 데이터 색이다(값은 스포이트로 읽는다).
                         const int32 dataLayerIndex = _document.getDataLayerIndex();
                         int32       value          = 0;
-                        if ( map.getCellData( dataLayerIndex, tileX, tileY, value ) && value != map._listDataLayer[static_cast<size_t>( dataLayerIndex )]._defaultValue )
+                        if ( map.tryGetCellData( dataLayerIndex, tileX, tileY, value ) && value != map._listDataLayer[static_cast<size_t>( dataLayerIndex )]._defaultValue )
                             color = dataColor;
                         break;
                     }
@@ -382,8 +382,8 @@ namespace sw::editor
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Value" ) );
             EditorWidgets::inputInt( SW_WIDGET_ID( "##Value" ), &_document.editPaintDataValue(), 1, EditorWidgets::kImGuiDefaultIntStepFast, 0, "tileMap.dataLayer.value" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "DataValueTip" ) );
-            const bool bRemoveDataLayer = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Remove" ) } );
-            EditorAutomationMarks::record( "tileMap.dataLayer.remove" );
+            const bool bRemoveDataLayer = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Remove" ) } );
+            EditorAutomationTags::record( "tileMap.dataLayer.remove" );
             if ( bRemoveDataLayer )
 
                 _document.removeSelectedDataLayer(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
@@ -393,13 +393,13 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "DataLayers" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "NameAlt" ) );
         EditorWidgets::inputText( SW_WIDGET_ID( "##dataLayerName" ), _newDataLayerName );
-        EditorAutomationMarks::record( "tileMap.dataLayer.name" );
+        EditorAutomationTags::record( "tileMap.dataLayer.name" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "DataLayerNameTip" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Default" ) );
         EditorWidgets::inputInt( SW_WIDGET_ID( "##dataLayerDefault" ), &_newDataLayerDefault );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "DataLayerDefaultTip" ) );
-        const bool bAddDataLayer = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "AddDataLayer" ) } );
-        EditorAutomationMarks::record( "tileMap.dataLayer.add" );
+        const bool bAddDataLayer = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "AddDataLayer" ) } );
+        EditorAutomationTags::record( "tileMap.dataLayer.add" );
         if ( bAddDataLayer && _document.addDataLayer( _newDataLayerName.c_str(), _newDataLayerDefault ) )
             _newDataLayerName.clear();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "AddDataLayerTip" ) );
@@ -416,7 +416,7 @@ namespace sw::editor
         if ( focused.empty() == false )
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Focused", TextArgumentList().addText( "path", focused ) ).c_str() );
 
-        string& path = _document.editPath();
+        string& path = _document.getMutablePath();
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Path" ) );
         (void)EditorWidgets::drawAssetPathField( "##Path", path, "tile map", ".tilemap.xml", "tileMap.path" ); // 콘텐츠 브라우저에서 끌어 놓을 수 있다
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "PathTip" ) );
@@ -432,7 +432,7 @@ namespace sw::editor
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Height" ) );
         EditorWidgets::inputInt( SW_WIDGET_ID( "##Height" ), &_document.editInputHeight() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "HeightTip" ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ApplySize" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ApplySize" ) } ) )
 
             _document.applyInputSize(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "ApplySizeTip" ) );
@@ -449,8 +449,8 @@ namespace sw::editor
             _document.applyInputSpawn(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "SpawnYTip" ) );
 
-        const bool bLoad = EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Load" ) } );
-        EditorAutomationMarks::record( "tileMap.load" );
+        const bool bLoad = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Load" ) } );
+        EditorAutomationTags::record( "tileMap.load" );
         if ( bLoad )
         {
             // 적어 넣은 경로에 파일이 없으면 지금 맵을 그대로 둔다(새 문서로 표시하면 편집 중인 맵이 저장 안 한 채 깨끗해진다).
@@ -509,7 +509,7 @@ namespace sw::editor
             EditorWidth::fillLeaving( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Use" ) ) + ImGui::GetStyle().ItemSpacing.x ).applyToNextItem();
             (void)EditorWidgets::drawAssetPathField( "##TileSet", tileSetInput, "tile set", ".tileset.xml", "tileMap.tileSet" ); // 콘텐츠 브라우저에서 끌어 놓을 수 있다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "TileSetTip" ) );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Use" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Use" ) } ) )
 
                 _document.useTileSetInput(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "UseTileSetTip" ) );
@@ -523,7 +523,7 @@ namespace sw::editor
         for ( int32 edgeIndex = 0; edgeIndex < TileMapViewModel::kEdgeCount; ++edgeIndex )
         {
             TileMapViewModel::TileWarpTarget& preset = _document.editEdgePreset( edgeIndex );
-            const EditorIDScope               idScope( edgeIndex );
+            const ScopedEditorID              idScope( edgeIndex );
             // 한 줄: 가장자리 이름 · 대상 맵(남은 폭) · 칸 X · 칸 Y(단추 없는 숫자 칸) · 적용 — -/+ 단추가 붙은 숫자 칸 둘이 좁은 칸에서 몇 픽셀로 눌렸다.
             const ImGuiStyle& style       = ImGui::GetStyle();
             const float32     numberWidth = EditorChrome::measureColumns( 4.0f );
@@ -542,7 +542,7 @@ namespace sw::editor
             EditorWidgets::inputInt( SW_WIDGET_ID( "##ty" ), &preset._tileY, 0, 0 );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "EdgeTargetYTip" ) );
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Apply" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Apply" ) } ) )
 
                 _document.paintEdgeWarp( edgeIndex ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "ApplyEdgeTip" ) );
@@ -554,7 +554,7 @@ namespace sw::editor
     void TileMapPanel::onAssetMoved( string_view oldPath, string_view newPath )
     {
         if ( string_view( _document.getPath() ) == oldPath )
-            _document.editPath() = newPath;
+            _document.getMutablePath() = newPath;
     }
 
     bool TileMapPanel::saveDocument( AssetWriter& writer )
@@ -583,8 +583,8 @@ namespace sw::editor
         {
             for ( int32 brushIndex = virtualList.getBegin(); brushIndex < virtualList.getEnd(); ++brushIndex )
             {
-                const TileBrush&    brush = listBrush[static_cast<size_t>( brushIndex )];
-                const EditorIDScope idScope( brushIndex );
+                const TileBrush&     brush = listBrush[static_cast<size_t>( brushIndex )];
+                const ScopedEditorID idScope( brushIndex );
                 if ( pAtlasTexture != nullptr && brush._defaultVisual._listFrameCell.empty() == false )
                 {
                     const float4 uvRect = tileSet.computeCellUVRect( brush._defaultVisual._listFrameCell.front() );
@@ -593,7 +593,7 @@ namespace sw::editor
                 }
                 fixed_string<constant::buffer::kMax256> label;
                 formatTruncated( label, "%#%#%#", brush._name.c_str(), brush.isRuleTile() ? " (rule)" : "", brush._defaultVisual.isAnimated() ? " (animated)" : "" );
-                if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, label.c_str(), nullptr, selectedBrushID == brushIndex } ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleKind::Radio, label.c_str(), nullptr, selectedBrushID == brushIndex } ) )
                     selectedBrushID = brushIndex;
             }
         }
@@ -601,7 +601,7 @@ namespace sw::editor
 
     void TileMapPanel::drawTileLayerCell( ImDrawList* pDrawList, const ImVec2& cellMin, const ImVec2& cellMax, int32 x, int32 y, void* pAtlasTexture ) const
     {
-        const TileMapXMLData& map            = _document.getMap();
+        const TileMapData&    map            = _document.getMap();
         const TileSetAsset&   tileSet        = _document.getTileSet();
         const vector<uint16>& listBrushIndex = _document.getBrushIndices();
         const TileVisual*     pVisual        = tileSet.resolveVisual( listBrushIndex, map._width, map._height, x, y );

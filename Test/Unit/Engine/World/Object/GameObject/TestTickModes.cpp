@@ -11,7 +11,7 @@
 #include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
 #include "Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h"
 #include "Engine/World/Object/GameObject/Tick/TickBatchRegistrySubsystem.h"
-#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
@@ -97,7 +97,7 @@ namespace
         uint64 computeHash() const
         {
             Hasher builder;
-            builder.add( SceneObjectHash::compute( SceneIterationTestAccess::getKey(), _manager ) );
+            builder.add( GameObjectHash::compute( SceneIterationTestAccess::getKey(), _manager ) );
             for ( const TickModeMoverTestComponent* pMover : _listMover )
             {
                 builder.add( static_cast<float32>( pMover->_value ) );

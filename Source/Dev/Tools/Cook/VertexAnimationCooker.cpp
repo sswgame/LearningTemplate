@@ -26,9 +26,9 @@ namespace sw
         /**
          * @brief 목록 하나의 목록 · 메시 · 스켈레톤 읽기를 그 목록의 클립 작업들이 나눠 쓰는 묶음입니다 — 클립마다 같은 메시 · 스켈레톤을 다시 읽고 메시를 다시 짓던 것을 목록마다 한 번으로 줄인다.
          * @details 처음 굽는 클립의 작업 안에서 읽는다(캐시가 맞으면 아무도 안 불러 읽지 않는다). 읽은 입력은 안쪽 작업으로 받아 두었다가 클립마다 작업에 다시 기록한다
-         *          (`LocalizationCookMount` 와 같다). 클립은 작업마다 따로 읽어 그 클립만 입력으로 남긴다.
+         *          (`LocalizationSourceCache` 와 같다). 클립은 작업마다 따로 읽어 그 클립만 입력으로 남긴다.
          */
-        struct VertexAnimationSourceMount
+        struct VertexAnimationSourceCache
         {
             VertexAnimationCookList _list{};
             Skeleton                _skeleton{};
@@ -80,12 +80,12 @@ namespace sw
             [[nodiscard]] bool loadSources()
             {
                 MeshAssetData meshData;
-                if ( MeshAssetFormat::loadFromAsset( _list._meshPath.id(), meshData ) == false )
+                if ( MeshAssetFormat::loadFromAsset( _list._meshPath.getAssetID(), meshData ) == false )
                 {
                     SW_LOG_ERROR_ID( "VertexAnimationCooker.VertexAnimationCookCould", "Vertex animation cook: could not read mesh '%#'", _list._meshPath.c_str() );
                     return false;
                 }
-                if ( _skeleton.loadCopyFromAsset( _list._skeletonPath.id() ) == false )
+                if ( _skeleton.loadCopyFromAsset( _list._skeletonPath.getAssetID() ) == false )
                 {
                     SW_LOG_ERROR_ID( "VertexAnimationCooker.VertexAnimationCookCould2", "Vertex animation cook: could not read skeleton '%#'", _list._skeletonPath.c_str() );
                     return false;
@@ -106,7 +106,7 @@ namespace sw
         {
             const string& relativePath = source.getAssetID();
             // 목록은 무엇을 구울지 정하려고 먼저 읽는다. 그 입력은 묶음이 받아 두었다가 클립 작업마다 남긴다. 메시 · 스켈레톤은 처음 굽는 클립에서 한 번 읽는다.
-            VertexAnimationSourceMount mount;
+            VertexAnimationSourceCache mount;
             if ( mount.loadList( desc, relativePath ) == false )
             {
                 inoutPass.addFailure();

@@ -11,7 +11,7 @@ namespace
     {
         switch ( cooker )
         {
-            case sw::CookerID::PackReach:
+            case sw::CookerID::PackDependency:
             case sw::CookerID::PackGameRules:
                 return sw::CookCodeDigest::getName( sw::CookerID::Pack );
             case sw::CookerID::Shader:

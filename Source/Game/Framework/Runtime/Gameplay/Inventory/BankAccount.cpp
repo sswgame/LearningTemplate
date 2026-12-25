@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    BankAccount::BankAccount( const BankTerms& terms )
+    BankAccount::BankAccount( const BankRules& terms )
         : _terms{ terms }
         , _savings{ 0 }
         , _debt{ 0 }
@@ -105,6 +105,6 @@ namespace sw
         io.header( kStateFormat );
         io.value( _savings );
         io.value( _debt );
-        (void)io.check( 0 <= _savings && 0 <= _debt );
+        (void)io.validate( 0 <= _savings && 0 <= _debt );
     }
 } // namespace sw

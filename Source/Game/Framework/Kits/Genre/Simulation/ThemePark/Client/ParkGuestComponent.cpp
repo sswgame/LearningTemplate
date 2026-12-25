@@ -60,7 +60,7 @@ namespace sw
         _lastPosition = pGuest->_position;
         pMesh->setLocalRotation( float3{ 0.0f, _yaw, 0.0f } );
         const int32                         bucket = ParkViewComponent::computeHappinessBucket( pGuest->getHappiness() );
-        const shared_ptr<MaterialInstance>& look   = pParkView->getGuestLook( bucket );
+        const shared_ptr<MaterialInstance>& look   = pParkView->getGuestVisual( bucket );
         if ( look != nullptr )
             pMesh->setMaterialInstance( look ); // 같은 모습이면 메시가 거른다
         MeshImpostorComponent* const pImpostor = getOwner().getComponent<MeshImpostorComponent>();

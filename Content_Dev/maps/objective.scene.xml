@@ -59,7 +59,7 @@
 			<GameObject _schemaVersion="0" _name="TicketBoard" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="15,0,8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<TicketBoardComponent _localID="8463029175648201739" _startTickets="10" _drainPerSecond="4" />
+					<TicketCounterComponent _localID="8463029175648201739" _startTickets="10" _drainPerSecond="4" />
 				</_listComponent>
 			</GameObject>
 		</entity>

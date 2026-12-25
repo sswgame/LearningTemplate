@@ -125,24 +125,24 @@ namespace sw
         AbsolutePosition _position{}; ///< 절대 — 서버와 클라이언트의 월드 원점이 다르다. 씬에 놓을 때 `WorldOrigin::toLocal` 로 옮긴다
         uint32           _netObjectID{ 0 };
         float32          _importance{ 1.0f };          ///< 보스와 다른 플레이어는 크게 잡는다
-        uint8            _bAlwaysRelevant{ SW_FALSE }; ///< 반경 밖에서도 보일 후보. 서버 복제기가 `setNetObject` 때 항상 보임 집합에 모으고 정책(`IInterestPolicy::isAlwaysRelevant`)이 관찰자마다 거른다. 와이어에는 싣지 않는다
+        uint8            _bAlwaysRelevant{ SW_FALSE }; ///< 반경 밖에서도 보일 후보. 서버 복제기가 `setNetObject` 때 항상 보임 집합에 모으고 정책(`IMMOInterestPolicy::isAlwaysRelevant`)이 관찰자마다 거른다. 와이어에는 싣지 않는다
         uint64           _staticID{ 0 };               ///< (집합체 초기화 순서를 지키려 끝에 둔다) 셀에 놓인 복제 객체면 쿠킹된 씬의 파일 id(서버 · 클라이언트가 같은 쿠킹본이라 같다). 0 이면 게임이 스폰하는 동적 복제 객체다. 새로 보임에만 싣는다
     };
 
     /**
-     * @class IInterestPolicy
+     * @class IMMOInterestPolicy
      * @brief 관찰자가 어떤 복제 객체를 얼마나 원하는지 정하는 정책입니다. 게임마다 교체합니다.
      * @details 예를 들어 파티원은 항상 보임 후보로 표시하고 같은 파티의 관찰자에게만 보이게 할 수 있다.
      * @warning 복제기에 `setTaskManager` 를 주면 이 함수들이 여러 스레드에서 동시에 불린다. 상태를 바꾸지 말고 읽기만 해야 한다.
      */
-    class SW_KIT_API IInterestPolicy
+    class SW_KIT_API IMMOInterestPolicy
     {
     public:
-        IInterestPolicy()          = default;
-        virtual ~IInterestPolicy() = default;
+        IMMOInterestPolicy()          = default;
+        virtual ~IMMOInterestPolicy() = default;
 
-        IInterestPolicy( const IInterestPolicy& )            = default;
-        IInterestPolicy& operator=( const IInterestPolicy& ) = default;
+        IMMOInterestPolicy( const IMMOInterestPolicy& )            = default;
+        IMMOInterestPolicy& operator=( const IMMOInterestPolicy& ) = default;
 
         /**
          * @brief 항상 보임 후보(`MMONetObject::_bAlwaysRelevant`)가 이 관찰자에게 반경과 상관없이 보여야 하면 true 를 반환합니다.
@@ -215,7 +215,7 @@ namespace sw
          *          나가는 반경이 격자의 로딩 반경보다 크면 오류를 남기고 false 를 반환한다. 거절된 복제기는 호스트가 없는 복제기와 같다. `update` 가 아무것도 보내지 않는다.
          *          스트리밍하는 씬은 `SceneStreamingSubsystem::getGrid()` 를, 스트리밍하지 않는 게임은 자기 데이터의 `StreamingCellGridDef` 로 만든 격자를 넘긴다.
          */
-        [[nodiscard]] bool initialize( INetPeers* pHost, const MMOReplicatorDesc& settings, const StreamingCellGrid& cellGrid, const IInterestPolicy* pPolicy = nullptr );
+        [[nodiscard]] bool initialize( INetPeers* pHost, const MMOReplicatorDesc& settings, const StreamingCellGrid& cellGrid, const IMMOInterestPolicy* pPolicy = nullptr );
         /**
          * @brief 복제 객체를 추가하거나 갱신합니다. 상태가 `NetMMOMessage::kMaxStateBytes` 를 넘거나 머리(`MMONetObjectEnterHeader`)가 선언 범위 밖이면 받지 않고 그 복제 객체는 지난 값을 유지합니다.
          *        갈래마다 처음 한 번만 오류를 남기고 그 뒤로는 횟수만 셉니다.
@@ -325,9 +325,9 @@ namespace sw
         NetInterestGrid                     _interest;          ///< 복제 객체 위치(XZ 평면의 점)와 두 반경. 칸은 `initialize` 가 받은 월드 격자의 셀 크기, 키는 `NetInterestGrid::makeKey`
         vector<StreamingSource>             _listScratchSource; ///< `feedStreamingSources` 가 틱마다 다시 쓴다
         MMOReplicatorDesc                   _settings;
-        IInterestPolicy                     _defaultPolicy;
+        IMMOInterestPolicy                  _defaultPolicy;
         INetPeers*                          _pHost;
-        const IInterestPolicy*              _pPolicy;
+        const IMMOInterestPolicy*           _pPolicy;
         PROPERTY( Transient )
         uint64 _sentUpdateCount;
         uint64 _oversizedNetObjectCount;

@@ -12,7 +12,7 @@
 
 #include "Engine/World/Environment/Fog/SmokeCloudComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
+#include "Engine/World/Physics/Smoke/SmokeHoleQueueSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/HidingSpotComponent.h"
@@ -21,7 +21,7 @@
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthObserverComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/BarricadeComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/ThreatComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/InfectedComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/CraftingDemoComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/GuardDemoComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/HeroShooterDemoComponent.h"
@@ -178,7 +178,7 @@ namespace sw
                 const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0] );
                 if ( guard.has_value() == false )
                     return DevCommandFailure::make( guard.error() );
-                (void)( *guard )->lockBest(); // 잡을 것이 없으면 풀린 채다 — 답과 상태 칸이 알린다
+                (void)( *guard )->lockOnBestTarget(); // 잡을 것이 없으면 풀린 채다 — 답과 상태 칸이 알린다
                 return DevCommandReply::okFormat( "locked %#", ( *guard )->getLockedTarget() );
             }
 
@@ -191,7 +191,7 @@ namespace sw
                 const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0] );
                 if ( guard.has_value() == false )
                     return DevCommandFailure::make( guard.error() );
-                ( *guard )->cycleLock( bRight ? 1 : -1 );
+                ( *guard )->cycleLockOnTarget( bRight ? 1 : -1 );
                 return DevCommandReply::okFormat( "locked %#", ( *guard )->getLockedTarget() );
             }
 
@@ -200,7 +200,7 @@ namespace sw
                 const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0] );
                 if ( guard.has_value() == false )
                     return DevCommandFailure::make( guard.error() );
-                ( *guard )->releaseLock();
+                ( *guard )->clearLockOn();
                 return DevCommandReply::ok( "released" );
             }
 
@@ -227,7 +227,7 @@ namespace sw
                 if ( smoke.has_value() == false )
                     return DevCommandFailure::make( smoke.error() );
                 GameObjectManager* pManager = ( *smoke )->getOwner().getMutableManager();
-                SmokeHoleSubsystem::addHole( *pManager, SmokeHole::makeBlast( ( *smoke )->getWorldPosition(), radius ) );
+                SmokeHoleQueueSubsystem::addHole( *pManager, SmokeHole::makeBlast( ( *smoke )->getWorldPosition(), radius ) );
                 return DevCommandReply::okFormat( "opened a hole of radius %# in %#", radius, listArgument[0] );
             }
         };
@@ -340,7 +340,7 @@ namespace sw
                 int32 legAmount = 0;
                 if ( StringUtil::parseInt( listArgument[1], amount ) == false || StringUtil::parseInt( listArgument[2], legAmount ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<ThreatComponent*> threat = AutomationTarget::findComponentInActiveScene<ThreatComponent>( listArgument[0] );
+                const expected<InfectedComponent*> threat = AutomationTarget::findComponentInActiveScene<InfectedComponent>( listArgument[0] );
                 if ( threat.has_value() == false )
                     return DevCommandFailure::make( threat.error() );
                 GameObjectManager* pManager = ( *threat )->findMutableManager();
@@ -354,10 +354,10 @@ namespace sw
         struct StealthDemoDevCommandsInternal
         {
             /** @brief `stealth.crime <demo object> <crime>` 등 시연 하나를 고르는 명령이 함께 쓰는 답입니다. */
-            [[nodiscard]] static DevCommandResult reply( bool bDone, const char* refusal )
+            [[nodiscard]] static DevCommandResult reply( bool bDone, const char* pRefusal )
             {
                 if ( bDone == false )
-                    return DevCommandFailure::make( refusal );
+                    return DevCommandFailure::make( pRefusal );
                 return DevCommandReply::ok( "done" );
             }
 

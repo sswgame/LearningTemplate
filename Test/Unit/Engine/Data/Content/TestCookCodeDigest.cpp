@@ -30,7 +30,7 @@ SW_TEST_CASE( CookCodeDigestTest, EveryCookerHasItsOwnDigest )
             SW_EXPECT_TRUE_MSG( seen != string_view( pName ), pName );
         }
         listSeenName.push_back( pName );
-        const bool bSharedDigest = cooker == CookerID::PackReach || cooker == CookerID::PackGameRules;
+        const bool bSharedDigest = cooker == CookerID::PackDependency || cooker == CookerID::PackGameRules;
         if ( bSharedDigest )
             continue;
         for ( const uint64 seen : listSeenDigest )
@@ -39,7 +39,7 @@ SW_TEST_CASE( CookCodeDigestTest, EveryCookerHasItsOwnDigest )
         }
         listSeenDigest.push_back( digest );
     }
-    SW_EXPECT_EQUAL( CookCodeDigest::find( CookerID::Pack ), CookCodeDigest::find( CookerID::PackReach ) );
+    SW_EXPECT_EQUAL( CookCodeDigest::find( CookerID::Pack ), CookCodeDigest::find( CookerID::PackDependency ) );
     SW_EXPECT_EQUAL( CookCodeDigest::find( CookerID::Pack ), CookCodeDigest::find( CookerID::PackGameRules ) );
 }
 

@@ -68,7 +68,7 @@ namespace sw
         bool                             getBodyTransform( PhysicsBodyHandle body, float2& outPosition, float32& outRotation ) const override;
         void                             readBodyStates( span<const PhysicsBodyHandle> listBody, span<PhysicsBodyState2D> outListState ) const override;
         void                             setBodyTransform( PhysicsBodyHandle body, const float2& position, const float32& rotation ) override;
-        void                             shiftOrigin( const float2& delta ) override;
+        void                             applyWorldOffset( const float2& delta ) override;
         void                             moveKinematic( PhysicsBodyHandle body, const float2& targetPosition, const float32& targetRotation, float32 deltaTime ) override;
 
         float2  getLinearVelocity( PhysicsBodyHandle body ) const override;
@@ -87,7 +87,7 @@ namespace sw
         float32 getBodyMass( PhysicsBodyHandle body ) const override;
         bool    isBodySleeping( PhysicsBodyHandle body ) const override;
         void    wakeBody( PhysicsBodyHandle body ) override;
-        void    setPairCollision( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide ) override;
+        void    setPairCollisionEnabled( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide ) override;
 
         void    destroyJoint( PhysicsJointHandle joint ) override;
         bool    isJointValid( PhysicsJointHandle joint ) const override;
@@ -118,14 +118,14 @@ namespace sw
 
     private:
         // 공통 입구(`createBody` 등)가 서술자 검증을 마친 뒤에만 부른다.
-        PhysicsShapeHandle     createValidShape( span<const PhysicsShapeDesc2D> listShape, const hashed_string& material ) override;
-        PhysicsShapeHandle     createValidCompoundShape( span<const PhysicsShapeHandle> listChild ) override;
-        PhysicsBodyHandle      createValidBody( const PhysicsBodyDesc2D& desc ) override;
-        void                   createValidBodies( span<const PhysicsBodyDesc2D> listDesc, vector<PhysicsBodyHandle>& outListBody ) override;
-        bool                   setValidBodyShape( PhysicsBodyHandle body, span<const PhysicsShapeDesc2D> listShape, const hashed_string& material, float32 mass ) override;
-        PhysicsJointHandle     createValidJoint( const PhysicsJointDesc2D& desc ) override;
-        PhysicsCharacterHandle createValidCharacter( const PhysicsCharacterDesc2D& desc ) override;
-        bool                   setValidCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight ) override;
+        PhysicsShapeHandle     createShapeImpl( span<const PhysicsShapeDesc2D> listShape, const hashed_string& material ) override;
+        PhysicsShapeHandle     createCompoundShapeImpl( span<const PhysicsShapeHandle> listChild ) override;
+        PhysicsBodyHandle      createBodyImpl( const PhysicsBodyDesc2D& desc ) override;
+        void                   createBodiesImpl( span<const PhysicsBodyDesc2D> listDesc, vector<PhysicsBodyHandle>& outListBody ) override;
+        bool                   setBodyShapeImpl( PhysicsBodyHandle body, span<const PhysicsShapeDesc2D> listShape, const hashed_string& material, float32 mass ) override;
+        PhysicsJointHandle     createJointImpl( const PhysicsJointDesc2D& desc ) override;
+        PhysicsCharacterHandle createCharacterImpl( const PhysicsCharacterDesc2D& desc ) override;
+        bool                   setCharacterSizeImpl( PhysicsCharacterHandle character, float32 radius, float32 halfHeight ) override;
 
         using ShapeDescList = vector<PhysicsShapeDesc2D>;
 

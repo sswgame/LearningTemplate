@@ -345,7 +345,7 @@ SW_TEST_CASE( AssetDatabaseTest, WriterGivesCopiesNewIdentityAndReplaceKeepsIt )
     const AbsolutePath       newBytes   = sw::test::makeScratchPath( "incoming.ogg" );
     const AssetGUID          original   = AssetGUID::create();
     SW_REQUIRE_TRUE( FileUtil::writeFile( prefabAbs, "<Prefab formatVersion=\"0\"/>\n" ).has_value() );
-    SW_REQUIRE_TRUE( AssetMeta::saveBeside( prefabAbs, original ) ); // 베낀 서술 — 원본의 GUID 를 든다
+    SW_REQUIRE_TRUE( AssetMeta::saveSidecar( prefabAbs, original ) ); // 베낀 서술 — 원본의 GUID 를 든다
     SW_REQUIRE_TRUE( FileUtil::writeFile( soundAbs, "ogg" ).has_value() );
 
     // 복사본은 새 에셋이다 — 곁 .meta 가 새 GUID 를 받는다
@@ -438,7 +438,7 @@ SW_TEST_CASE( AssetDatabaseTest, WriteAssetTextLeavesImportOutputsWithoutIdentit
     SW_EXPECT_FALSE( FileUtil::isRegularFile( AssetMeta::makePath( outputAbs ) ) );
 
     const AssetGUID own = AssetGUID::create();
-    SW_REQUIRE_TRUE( AssetMeta::saveBeside( outputAbs, own ) );
+    SW_REQUIRE_TRUE( AssetMeta::saveSidecar( outputAbs, own ) );
     SW_REQUIRE_TRUE( rules.writeAssetText( outputAbs, outputID, "<Skeleton name=\"b\"/>\n", &bWritten ) );
     SW_EXPECT_TRUE( bWritten );
     SW_EXPECT_TRUE( rules.readIdentity( outputAbs, outputID ) == own );
@@ -534,12 +534,12 @@ SW_TEST_CASE( AssetMetaTest, StoredSourceAddressIsOneOfTwoForms )
     const string                       storedText = Util::makeStoredText( 'a', "/horse.glb" );
     const optional<AssetSourceAddress> stored     = AssetSourceAddress::tryParse( storedText );
     SW_REQUIRE_TRUE( stored.has_value() );
-    SW_EXPECT_TRUE( stored->isStored() );
+    SW_EXPECT_TRUE( stored->isStoredExternally() );
     SW_EXPECT_EQUAL( string( "horse.glb" ), stored->_name );
     SW_EXPECT_EQUAL( storedText, stored->toText() );
     const optional<AssetSourceAddress> beside = AssetSourceAddress::tryParse( "horse.glb" );
     SW_REQUIRE_TRUE( beside.has_value() );
-    SW_EXPECT_FALSE( beside->isStored() );
+    SW_EXPECT_FALSE( beside->isStoredExternally() );
     SW_EXPECT_EQUAL( string( "horse.glb" ), beside->toText() );
     SW_EXPECT_FALSE( AssetSourceAddress::tryParse( Util::makeStoredText( 'A', "/horse.glb" ) ).has_value() );
     SW_EXPECT_FALSE( AssetSourceAddress::tryParse( Util::makeStoredText( 'a', "/" ) ).has_value() );
@@ -581,7 +581,7 @@ SW_TEST_CASE( AssetMetaTest, MaterialRemapRoundTripsAndRejectsPaths )
 
     const AbsolutePath modelAbs = sw::test::makeScratchPath( "remap/horse.glb" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( modelAbs, "glb" ).has_value() );
-    SW_REQUIRE_TRUE( AssetMeta::saveBeside( modelAbs, guid, {}, listRemap ) );
+    SW_REQUIRE_TRUE( AssetMeta::saveSidecar( modelAbs, guid, {}, listRemap ) );
     SW_REQUIRE_TRUE( AssetDatabaseTestUtil::makeRules().assignNewIdentity( modelAbs, "raw/remap/horse.glb" ) );
     string copiedText;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( modelAbs ), copiedText ).has_value() );
@@ -644,7 +644,7 @@ SW_TEST_CASE( AssetDatabaseTest, ScanCacheReopensOnlyChangedFiles )
     {
         const AbsolutePath metaPath = AssetMeta::makePath( path );
         SW_REQUIRE_TRUE( FileUtil::writeFile( path, "<Prefab formatVersion=\"0\"/>\n" ).has_value() );
-        SW_REQUIRE_TRUE( AssetMeta::saveBeside( path, guid ) );
+        SW_REQUIRE_TRUE( AssetMeta::saveSidecar( path, guid ) );
         SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( path, ticks ).has_value() );
         SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( metaPath, ticks ).has_value() );
     };

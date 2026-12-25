@@ -132,7 +132,7 @@ SW_TEST_CASE( PhysicsOriginShiftTest, MovingBodiesKeepTheirSimulatedPlace )
 /**
  * @brief [PhysicsOriginShiftTest] 결함: 2D 강체 · 2D 캐릭터는 원점 이동을 받지 않아, 다음 프레임이 옮긴 트랜스폼(그린 자리)으로 순간이동하고 깊이 Z 를 옛 값으로 덮었다
  * @details 옮긴 것과 옮기지 않은 것의 끝 자리(평면과 깊이)가 같고, 옮긴 동안의 깊이는 옮긴 만큼(2 − 64)이다.
- *          변이: `RigidBodyMotion::shiftOrigin` 이나 2D 캐릭터의 `onWorldOriginShifted` 가 `_worldPosition` 을 옮기지 않으면 옮긴 동안의 Z 가 옛 값(2)으로 돌아간다.
+ *          변이: `RigidBodyMotion::applyWorldOffset` 이나 2D 캐릭터의 `onWorldOriginShifted` 가 `_worldPosition` 을 옮기지 않으면 옮긴 동안의 Z 가 옛 값(2)으로 돌아간다.
  */
 SW_TEST_CASE( PhysicsOriginShiftTest, PlanarBodiesKeepTheirSimulatedPlace )
 {
@@ -163,7 +163,7 @@ SW_TEST_CASE( PhysicsOriginShiftTest, CharactersMoveWithTheOrigin )
     desc3D._position                         = float3{ 10.0f, 5.0f, 3.0f };
     const PhysicsCharacterHandle character3D = pScene3D->createCharacter( desc3D );
     SW_REQUIRE_TRUE( character3D.isValid() );
-    pScene3D->shiftOrigin( float3{ -100.0f, 0.0f, -40.0f } );
+    pScene3D->applyWorldOffset( float3{ -100.0f, 0.0f, -40.0f } );
     PhysicsCharacterState3D state3D;
     SW_REQUIRE_TRUE( pScene3D->getCharacterState( character3D, state3D ) );
     SW_EXPECT_NEAR( -90.0f, state3D._position._x, 1e-4f );
@@ -178,7 +178,7 @@ SW_TEST_CASE( PhysicsOriginShiftTest, CharactersMoveWithTheOrigin )
     desc2D._position                         = float2{ 10.0f, 5.0f };
     const PhysicsCharacterHandle character2D = pScene2D->createCharacter( desc2D );
     SW_REQUIRE_TRUE( character2D.isValid() );
-    pScene2D->shiftOrigin( float2{ -100.0f, 0.0f } );
+    pScene2D->applyWorldOffset( float2{ -100.0f, 0.0f } );
     PhysicsCharacterState2D state2D;
     SW_REQUIRE_TRUE( pScene2D->getCharacterState( character2D, state2D ) );
     SW_EXPECT_NEAR( -90.0f, state2D._position._x, 1e-4f );

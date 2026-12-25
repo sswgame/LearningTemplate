@@ -7,7 +7,7 @@
  *             공용 속성 테스트가 등록된 모든 모디파이어에 대해 확인한다).
  *          3) 정점 하나씩 옮기는 모디파이어는 `deformPoint` 만 구현한다. UV · 색 · 선택 가중치를 바꾸거나 정점 전체를 봐야 하는 모디파이어는
  *             `applyToMesh` 를 재정의한다. 어느 쪽이든 결정적이어야 한다(같은 입력 · 같은 시간 → 같은 출력, 전역 상태 · 시계 · 난수 금지).
- *          4) 파일 끝에 `SW_MESH_MODIFIER( 클래스, "id", "표시 이름", "카테고리", GPU 종류 번호 );` 한 줄을 둔다(CPU 전용이면 마지막 인자는 `nullopt`). 패널의 추가 메뉴 · 저장 문서 · 테스트가 자동으로 본다.
+ *          4) 파일 끝에 `SW_GAME_MESH_MODIFIER( 클래스, "id", "표시 이름", "카테고리", GPU 종류 번호 );` 한 줄을 둔다(CPU 전용이면 마지막 인자는 `nullopt`). 패널의 추가 메뉴 · 저장 문서 · 테스트가 자동으로 본다.
  *
  *          정점은 먼저 모디파이어 공간(기즈모 중심이 원점, 기즈모 회전을 뺀 공간)으로 옮겨 변형하고 다시 메시 로컬 공간으로 돌려놓는다.
  *          `_bWorldSpace` 면 모디파이어 공간의 기준이 메시 로컬이 아니라 월드(또는 기준 오브젝트의 월드 변환)다 — 월드 공간 워프의 자리.
@@ -45,7 +45,7 @@ namespace sw::shadermath
 
 namespace sw::editor
 {
-    class DeformableModifier;
+    class GroupModifier;
     class LatticeModifier;
     class MeshModifierStack;
     class MeshModifierTexture;
@@ -426,14 +426,14 @@ namespace sw::editor
         virtual bool needsGPUVertexUV() const { return false; }
         /**
          * @brief 켜진 하위 스택을 이 자리에서 건 것과 같은 묶음 모디파이어(Deformable · World Warp)면 그 하위 스택을, 아니면 nullptr 입니다.
-         * @details GPU 프로그램은 묶음을 따로 싣지 않고 하위 모디파이어의 기록을 이어 붙인다(`MeshModifierGPUProgram::make`) - 묶음의 공간 변환과 되돌림이 이웃 기록의 행렬에서
+         * @details GPU 프로그램은 묶음을 따로 싣지 않고 하위 모디파이어의 기록을 이어 붙인다(`MeshModifierGPUProgram::tryMake`) - 묶음의 공간 변환과 되돌림이 이웃 기록의 행렬에서
          *          정확히 약분되므로 하위 기록의 행렬에 묶음의 로컬 → 묶음 행렬을 곱하기만 하면 된다. 하위 스택이 없는 묶음(빈 경로 · 못 읽은 파일)은 nullptr 이고 CPU 도 항등이다.
          */
         virtual const MeshModifierStack* getGPUChildStack() const { return nullptr; }
         /** @brief 격자 모디파이어(Lattice · FFD 2/3/4)면 그 포인터, 아니면 nullptr 입니다. RTTI 없이 패널 · 손잡이가 제어점을 다룬다 - id 글을 등록과 따로 적지 않는다. */
         virtual LatticeModifier* asLattice() { return nullptr; }
         /** @brief 하위 스택을 품는 묶음(Deformable)이면 그 포인터, 아니면 nullptr 입니다. */
-        virtual DeformableModifier* asDeformable() { return nullptr; }
+        virtual GroupModifier* asGroup() { return nullptr; }
         /** @brief 손잡이로 끄는 제어점을 @p outGrid 에 채웁니다. @p inputBox 는 입력 정점 상자(모디파이어 공간)입니다. 기본은 제어점이 없어 빈 격자입니다. */
         virtual void collectControlGrid( const AABB& /*inputBox*/, MeshModifierControlGrid& outGrid ) const { outGrid = MeshModifierControlGrid{}; }
         /** @brief 제어점 @p index 를 정규 좌표 @p delta 만큼 옮깁니다. @p bMirror 면 축 @p mirrorAxis 로 뒤집은 짝 점도 옮긴다. 기본은 아무것도 하지 않는다. */
@@ -502,14 +502,14 @@ namespace sw::editor
          */
         void setParamValue( uint32 paramIndex, const MeshModifierParamValue& value );
 
-        /** @brief 레지스트리 id 입니다(`SW_MESH_MODIFIER` 의 둘째 인자 — 레지스트리가 만들 때 채웁니다). */
+        /** @brief 레지스트리 id 입니다(`SW_GAME_MESH_MODIFIER` 의 둘째 인자 — 레지스트리가 만들 때 채웁니다). */
         const string& getTypeID() const { return _typeID; }
         void          setTypeID( string_view typeID ) { _typeID = string( typeID ); }
         const string& getName() const { return _name; }
         void          setName( string_view name ) { _name = string( name ); }
         /**
          * @brief GPU 프로그램에서 이 모디파이어를 가르는 종류 번호(셰이더 `SW_MODIFIER_*`)입니다. 없으면 CPU 전용(또는 하위 스택을 잇는 묶음)입니다.
-         * @details 번호는 등록(`SW_MESH_MODIFIER` 의 마지막 인자)이 정하고 레지스트리가 만들 때 채운다 - id 와 번호를 잇는 표를 따로 두지 않는다.
+         * @details 번호는 등록(`SW_GAME_MESH_MODIFIER` 의 마지막 인자)이 정하고 레지스트리가 만들 때 채운다 - id 와 번호를 잇는 표를 따로 두지 않는다.
          */
         optional<uint32> getGPUKind() const { return _gpuKind; }
         void             setGPUKind( optional<uint32> gpuKind ) { _gpuKind = gpuKind; }

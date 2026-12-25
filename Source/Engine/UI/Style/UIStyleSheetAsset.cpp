@@ -28,7 +28,7 @@ namespace sw
 {
     namespace
     {
-        struct UIStyleSheetInternal
+        struct UIStyleSheetAssetInternal
         {
             static constexpr utf8 kVariableElement[]  = "Variable";
             static constexpr utf8 kRuleElement[]      = "Rule";
@@ -90,7 +90,7 @@ namespace sw
                 }
 
                 /** @brief 값 텍스트의 `$변수` 를 해석합니다. 모르는 변수면 false 입니다. */
-                [[nodiscard]] bool resolveValue( const utf8* pValue, string& outText ) const
+                [[nodiscard]] bool tryResolveValue( const utf8* pValue, string& outText ) const
                 {
                     if ( pValue == nullptr || pValue[0] != kVariablePrefix )
                     {
@@ -118,7 +118,7 @@ namespace sw
                     assignment._property = PropertyHandle::of( *WidgetStyle::StaticType(), property );
                     if ( pNested != nullptr )
                         assignment._nestedProperty = PropertyHandle::of( *pNestedType, *pNested );
-                    if ( resolveValue( pValue, assignment._text ) == false )
+                    if ( tryResolveValue( pValue, assignment._text ) == false )
                         return failFormat( context, node, "Rule uses unknown variable '%#'", pValue );
                     WidgetStyle scratch{};
                     void*       pTarget = pNested != nullptr ? property.getRawPointer( &scratch ) : &scratch;
@@ -169,7 +169,7 @@ namespace sw
                             continue;
                         UIStyleField        field{};
                         const PropertyInfo* pProperty = styleType.findPropertyByNameText( pName );
-                        if ( pProperty == nullptr || UIStyleFieldTable::tryFindField( pName, field ) == false )
+                        if ( pProperty == nullptr || UIStyleFieldTable::tryGetField( pName, field ) == false )
                             return failFormat( context, element, "Rule has unknown style property '%#'", pName );
                         if ( addAssignment( element, rule, field, *pProperty, nullptr, nullptr, pName, attribute.getValue(), context ) == false )
                             return false;
@@ -180,7 +180,7 @@ namespace sw
                         UIStyleField        field{};
                         const PropertyInfo* pProperty = styleType.findPropertyByNameText( pName );
                         const TypeInfo*     pNested   = pProperty != nullptr ? ValueSerializer::findNestedObjectType( pProperty->_typeName, pProperty->findValueBinding(), SerializeContext::getDefault( SerializePurpose::Authoring ) ) : nullptr;
-                        if ( pNested == nullptr || UIStyleFieldTable::tryFindField( pName, field ) == false )
+                        if ( pNested == nullptr || UIStyleFieldTable::tryGetField( pName, field ) == false )
                             return failFormat( context, child, "Rule has unknown style element <%#>", pName );
                         for ( XMLAttribute attribute = child.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                         {
@@ -271,7 +271,7 @@ namespace sw
         for ( const string_view token : StringUtil::split( text, " ", StringUtil::kSplitDropEmpty ) )
         {
             UIStyleSelectorPart part{};
-            expected<void>      parsed = UIStyleSheetInternal::parsePart( token, part, outSelector._specificity );
+            expected<void>      parsed = UIStyleSheetAssetInternal::parsePart( token, part, outSelector._specificity );
             if ( parsed.has_value() == false )
                 return parsed;
             outSelector._listPart.push_back( std::move( part ) );
@@ -293,7 +293,7 @@ namespace sw
             return false;
         for ( const hashed_string& className : part._listClass )
         {
-            if ( UIStyleSheetInternal::hasStyleClass( widget.getStyleClass(), className ) == false )
+            if ( UIStyleSheetAssetInternal::hasStyleClass( widget.getStyleClass(), className ) == false )
                 return false;
         }
         if ( part._stateMask == 0 )
@@ -325,7 +325,7 @@ namespace sw
 
     expected<void> UIStyleSheetAsset::parse( string_view text, string_view path, const AssetComposeContext& composeContext, UIStyleSheetAsset& outSheet )
     {
-        using Internal = UIStyleSheetInternal;
+        using Internal = UIStyleSheetAssetInternal;
         UIStyleSheetAsset sheet{};
         sheet._path = PathText::normalizePath( path ).str();
         XMLDocument document;

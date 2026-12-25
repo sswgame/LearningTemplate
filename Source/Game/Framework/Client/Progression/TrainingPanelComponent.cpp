@@ -40,14 +40,14 @@ namespace sw
         if ( bCanOpen == false || isScreenOpen() )
             return false;
         // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
-        const RowPanelScreen::RowSource source = SW_DELEGATE_METHOD( RowPanelScreen::RowSource, &TrainingPanelComponent::buildRows, this );
-        const RowPanelScreen::RowAction action = SW_DELEGATE_METHOD( RowPanelScreen::RowAction, &TrainingPanelComponent::handleRow, this );
+        const RowPanelScreen::FillRowsDelegate   source = SW_DELEGATE_METHOD( RowPanelScreen::FillRowsDelegate, &TrainingPanelComponent::populateRows, this );
+        const RowPanelScreen::RowClickedDelegate action = SW_DELEGATE_METHOD( RowPanelScreen::RowClickedDelegate, &TrainingPanelComponent::handleRow, this );
 
         _screen = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _panelDocument.path(), source, action ) );
         return _screen.isHeld();
     }
 
-    void TrainingPanelComponent::buildRows( vector<PanelRow>& outListRow )
+    void TrainingPanelComponent::populateRows( vector<PanelRow>& outListRow )
     {
         outListRow.clear();
         TrainingComponent* const pTraining = getOwner().getComponent<TrainingComponent>();
@@ -92,21 +92,21 @@ namespace sw
     {
         TrainingComponent* const pTraining = getOwner().getComponent<TrainingComponent>();
         vector<PanelRow>         listRow;
-        buildRows( listRow );
+        populateRows( listRow );
         const bool bInRange = 0 <= row && row < static_cast<int32>( listRow.size() );
         if ( pTraining == nullptr || bInRange == false )
             return false;
         const PanelRow& panelRow = listRow[static_cast<size_t>( row )];
         if ( panelRow._bEnabled == false )
             return false;
-        if ( panelRow._verb == kStart )
+        if ( panelRow._command == kStart )
             return pTraining->start( panelRow._id ) == TrainingResult::Started;
-        if ( panelRow._verb == kRepeat )
+        if ( panelRow._command == kRepeat )
         {
             pTraining->setDrillRepeat( pTraining->isDrillRepeating() == false );
             return true;
         }
-        if ( panelRow._verb == kCancel )
+        if ( panelRow._command == kCancel )
             return pTraining->cancel();
         return false;
     }

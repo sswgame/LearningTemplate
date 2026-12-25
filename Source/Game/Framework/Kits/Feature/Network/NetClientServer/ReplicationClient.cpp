@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationIntentWire.h"
+#include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationIntentCodec.h"
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
@@ -32,7 +32,7 @@ namespace sw
     {
         // 실패하면 호스트 없는 클라이언트로 남기고 지난 설정을 그대로 둔다. 값을 범위 안으로 맞춰 돌지 않는다.
         _pHost = nullptr;
-        if ( ConfigRangeUtil::acceptRanges( settings, "ReplicationClient" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "ReplicationClient" ) == false )
             return false;
         const float32          tickIntervalSeconds = settings._netTickInterval.toSecondsFloat32();
         const optional<uint32> stride              = NetClock::computeStride( settings._netTickInterval );
@@ -163,7 +163,7 @@ namespace sw
         return bracket;
     }
 
-    bool ReplicationClient::findSample( uint32 netObjectID, NetObjectTypeID typeID, const NetObjectState*& pOutFrom, const NetObjectState*& pOutTo, NetSampleRatio& outRatio ) const
+    bool ReplicationClient::tryGetSample( uint32 netObjectID, NetObjectTypeID typeID, const NetObjectState*& pOutFrom, const NetObjectState*& pOutTo, NetSampleRatio& outRatio ) const
     {
         const NetSnapshot* pFrom = nullptr;
         const NetSnapshot* pTo   = nullptr;
@@ -231,7 +231,7 @@ namespace sw
             return false;
         }
         _intentWriter.clear();
-        if ( ReplicationIntentWire::write( _intentWriter, intent, listClaim, pawnNetObjectID ) == false )
+        if ( ReplicationIntentCodec::write( _intentWriter, intent, listClaim, pawnNetObjectID ) == false )
         {
             SW_LOG_ERROR_ID( "ReplicationClient.ReplicationClientControlIntentTick", "ReplicationClient: control intent for tick %# could not be written - not sent", tick );
             return false;

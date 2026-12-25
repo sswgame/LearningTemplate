@@ -84,7 +84,7 @@ namespace sw
         return pInfo->_rebindSlotIndex;
     }
 
-    bool BindingKinds::canHoldSlot( BindingKind kind, const InputSlot& slot )
+    bool BindingKinds::canHoldSlot( BindingKind kind, const InputKey& slot )
     {
         const BindingKindInfo* pInfo = findBindingKindInfo( kind );
         if ( pInfo == nullptr )

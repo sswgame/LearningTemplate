@@ -34,13 +34,13 @@ namespace sw
             static uint64 computeServerHash( const hashed_string& serverID ) { return Hash::compute( serverID.c_str(), serverID.size(), TextCase::IgnoreCase ); }
 
             /** @brief 정보를 라벨 뒤에 본문을 붙인 값으로 하여 키를 쓰는 해시를 계산합니다. */
-            static bool computeLabeled( ILoginCrypto& crypto, const uint8* pMasterKey, int32 masterKeySize, const utf8* pLabel, int32 labelSize, const uint8* pBody,
-                                        uint8* pOut, int32 outSize )
+            static bool tryComputeLabeledHash( ILoginCrypto& crypto, const uint8* pMasterKey, int32 masterKeySize, const utf8* pLabel, int32 labelSize, const uint8* pBody,
+                                               uint8* pOut, int32 outSize )
             {
                 uint8 arrInfo[kLabelCapacity + NetGameTicket::kBodySize];
                 Memory::copy( arrInfo, pLabel, static_cast<size_t>( labelSize ) );
                 Memory::copy( arrInfo + labelSize, pBody, NetGameTicket::kBodySize );
-                return crypto.computeKeyedHash( pMasterKey, masterKeySize, arrInfo, labelSize + NetGameTicket::kBodySize, pOut, outSize );
+                return crypto.tryComputeKeyedHash( pMasterKey, masterKeySize, arrInfo, labelSize + NetGameTicket::kBodySize, pOut, outSize );
             }
         };
     } // namespace
@@ -76,7 +76,7 @@ namespace sw
         if ( _pCrypto->fillRandom( pBody + LoginTicketAuthorityInternal::kNonceOffset, LoginTicketAuthorityInternal::kNonceSize ) == false )
             return false;
         uint8 arrTag[NetGameTicket::kTagSize];
-        if ( computeTag( pBody, arrTag ) == false || computeSecret( pBody, ticket._secret.reveal() ) == false )
+        if ( tryComputeTag( pBody, arrTag ) == false || tryComputeSecret( pBody, ticket._secret.reveal() ) == false )
             return false;
         Memory::copy( pBody + NetGameTicket::kBodySize, arrTag, NetGameTicket::kTagSize );
         ticket._expiresAt = expiresAt;
@@ -90,7 +90,7 @@ namespace sw
         if ( bInvalidTicketInput )
             return false;
         uint8 arrTag[NetGameTicket::kTagSize];
-        if ( computeTag( pToken, arrTag ) == false )
+        if ( tryComputeTag( pToken, arrTag ) == false )
             return false;
         if ( SecureUtil::equalsConstantTime( arrTag, pToken + NetGameTicket::kBodySize, NetGameTicket::kTagSize ) == false )
             return false;
@@ -105,7 +105,7 @@ namespace sw
         if ( serverHash != LoginTicketAuthorityInternal::computeServerHash( serverID ) )
             return false;
         NetGameTicketClaim claim;
-        if ( computeSecret( pToken, claim._secret.reveal() ) == false )
+        if ( tryComputeSecret( pToken, claim._secret.reveal() ) == false )
             return false;
         claim._accountID = accountID;
         claim._sessionID = sessionID;
@@ -114,18 +114,18 @@ namespace sw
         return true;
     }
 
-    bool LoginTicketAuthority::computeTag( const uint8* pBody, uint8 ( &outTag )[NetGameTicket::kTagSize] ) const
+    bool LoginTicketAuthority::tryComputeTag( const uint8* pBody, uint8 ( &outTag )[NetGameTicket::kTagSize] ) const
     {
-        return LoginTicketAuthorityInternal::computeLabeled( *_pCrypto, _arrMasterKey, kMasterKeySize, LoginTicketAuthorityInternal::kTagLabel,
-                                                             static_cast<int32>( sizeof( LoginTicketAuthorityInternal::kTagLabel ) - 1 ), pBody, outTag,
-                                                             NetGameTicket::kTagSize );
+        return LoginTicketAuthorityInternal::tryComputeLabeledHash( *_pCrypto, _arrMasterKey, kMasterKeySize, LoginTicketAuthorityInternal::kTagLabel,
+                                                                    static_cast<int32>( sizeof( LoginTicketAuthorityInternal::kTagLabel ) - 1 ), pBody, outTag,
+                                                                    NetGameTicket::kTagSize );
     }
 
-    bool LoginTicketAuthority::computeSecret( const uint8* pBody, uint8 ( &outSecret )[NetGameTicket::kSecretSize] ) const
+    bool LoginTicketAuthority::tryComputeSecret( const uint8* pBody, uint8 ( &outSecret )[NetGameTicket::kSecretSize] ) const
     {
-        return LoginTicketAuthorityInternal::computeLabeled( *_pCrypto, _arrMasterKey, kMasterKeySize, LoginTicketAuthorityInternal::kSecretLabel,
-                                                             static_cast<int32>( sizeof( LoginTicketAuthorityInternal::kSecretLabel ) - 1 ), pBody, outSecret,
-                                                             NetGameTicket::kSecretSize );
+        return LoginTicketAuthorityInternal::tryComputeLabeledHash( *_pCrypto, _arrMasterKey, kMasterKeySize, LoginTicketAuthorityInternal::kSecretLabel,
+                                                                    static_cast<int32>( sizeof( LoginTicketAuthorityInternal::kSecretLabel ) - 1 ), pBody, outSecret,
+                                                                    NetGameTicket::kSecretSize );
     }
 
     bool LoginTicketAuthority::parseMasterKeyHex( string_view text, uint8 ( &outArrKey )[kMasterKeySize] )
@@ -142,7 +142,7 @@ namespace sw
         if ( environment.empty() )
         {
             // 개발 키는 DevOnline 단위만 준다 — 그 단위가 없는 구성(배포)은 주 키가 반드시 있어야 한다.
-            expected<const AccountDevExtension*> devExtension = DevOnlineExtension<AccountDevExtension>::require();
+            expected<const AccountDevExtension*> devExtension = DevOnlineExtension<AccountDevExtension>::getOrError();
             if ( devExtension.has_value() == false )
                 return unexpected( std::move( devExtension.error().appendDetail( " - the game ticket master key is required, set the ticketKeySecretEnvironment option" ) ) );
             SW_LOG_WARNING_ID( "LoginTicketKey.AccountKitNoTicketKeySecretEnvironment", "Account kit: no ticketKeySecretEnvironment - using the development ticket key (DevOnline)" );

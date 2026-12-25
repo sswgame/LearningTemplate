@@ -40,7 +40,7 @@ namespace sw
 
         /**
          * @brief 동적 모듈 하나의 이름 찍힌 등록자(전역 변수)가 모두 @p moduleName 의 것인지 봅니다.
-         * @details 등록자는 정의한 대상의 이름(`SW_REGISTRAR_MODULE`)으로 오르고 그 이름으로 내린다. 올리는 쪽 이름과 다르면 다른 이미지(먼저 올려야 할 공용 모듈)의
+         * @details 등록자는 정의한 대상의 이름(`SW_GAME_REGISTRAR_MODULE`)으로 오르고 그 이름으로 내린다. 올리는 쪽 이름과 다르면 다른 이미지(먼저 올려야 할 공용 모듈)의
          *          등록자가 섞인 것이다 — 오류를 남기고 false 입니다.
          */
         [[nodiscard]] SW_API bool verifyModuleRegistrars( string_view moduleName, const ModuleRegistrarHeads& heads );

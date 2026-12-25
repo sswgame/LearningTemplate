@@ -46,7 +46,7 @@ namespace sw
         return ui.openScreen<RadialMenuScreen>( documentPath, [&listLabel, &onSelect]( RadialMenuScreen& screen )
         {
             screen._onSelect = onSelect;
-            return screen.buildWidgets( listLabel );
+            return screen.populateWidgets( listLabel );
         } );
     }
 
@@ -67,7 +67,7 @@ namespace sw
     {
         UIScreen::onTick( deltaSeconds );
         const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
-        UISubsystem* const          pUI    = getUISystem();
+        UISubsystem* const          pUI    = getUISubsystem();
         const GamepadDevice* const  pPad   = pInput != nullptr ? pInput->getGamepad() : nullptr;
         if ( pPad == nullptr || pUI == nullptr )
             return;
@@ -83,7 +83,7 @@ namespace sw
         return float2{ MathUtil::sin( angle ) * radius, -MathUtil::cos( angle ) * radius };
     }
 
-    bool RadialMenuScreen::buildWidgets( const vector<string>& listLabel )
+    bool RadialMenuScreen::populateWidgets( const vector<string>& listLabel )
     {
         using Internal     = RadialMenuScreenInternal;
         PanelWidget* pRing = getTree().findWidget<PanelWidget>( hashed_string( kRingName ) );

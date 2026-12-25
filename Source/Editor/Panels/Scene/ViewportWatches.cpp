@@ -234,7 +234,7 @@ namespace sw::editor
          * @brief `-gv_editorWatchOverlay` 바의 배치(`SceneViewOverlayLayoutSubsystem` 의 사본)와 이번 실행 위치(씬 뷰 런타임, 씬 뷰가 없으면 nullptr)를 읽습니다. 그 바가 없으면 false 입니다.
          * @details 배치는 씬 뷰 창이 그려지지 않아도(가려진 탭 · 닫힘) 읽힌다 — 명령이 서브시스템을 바로 고친다.
          */
-        [[nodiscard]] bool findWatchedOverlay( EditorOverlayBarState& outState, const EditorOverlayBarInstance*& pOutInstance )
+        [[nodiscard]] bool tryGetWatchedOverlay( EditorOverlayBarState& outState, const EditorOverlayBarInstance*& pOutInstance )
         {
             if ( EditorViewportOverlaysViewModel::findBar( gv_editorWatchOverlay.get(), outState ) == false )
                 return false;
@@ -248,7 +248,7 @@ namespace sw::editor
         {
             EditorOverlayBarState           state{};
             const EditorOverlayBarInstance* pInstance = nullptr;
-            if ( findWatchedOverlay( state, pInstance ) == false )
+            if ( tryGetWatchedOverlay( state, pInstance ) == false )
                 return false;
             outValue.setEnum( state._dock );
             return true;
@@ -260,7 +260,7 @@ namespace sw::editor
         {
             EditorOverlayBarState           state{};
             const EditorOverlayBarInstance* pInstance = nullptr;
-            if ( findWatchedOverlay( state, pInstance ) == false || pInstance == nullptr )
+            if ( tryGetWatchedOverlay( state, pInstance ) == false || pInstance == nullptr )
                 return false;
             EditorPanelWatch::write( pInstance->_lastPosition.*TAxis, outValue );
             return true;
@@ -271,7 +271,7 @@ namespace sw::editor
         {
             EditorOverlayBarState           state{};
             const EditorOverlayBarInstance* pInstance = nullptr;
-            if ( findWatchedOverlay( state, pInstance ) == false || pInstance == nullptr )
+            if ( tryGetWatchedOverlay( state, pInstance ) == false || pInstance == nullptr )
                 return false;
             outValue = EditorViewportOverlayLayout::isVertical( state ) ? 1.0 : 0.0;
             return true;
@@ -282,7 +282,7 @@ namespace sw::editor
         {
             EditorOverlayBarState           state{};
             const EditorOverlayBarInstance* pInstance = nullptr;
-            if ( findWatchedOverlay( state, pInstance ) == false )
+            if ( tryGetWatchedOverlay( state, pInstance ) == false )
                 return false;
             outValue = ( state._bVisible ? 1.0 : 0.0 ) + ( state._bCollapsed ? 10.0 : 0.0 );
             return true;

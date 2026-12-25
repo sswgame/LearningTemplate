@@ -124,7 +124,7 @@ namespace sw
 
     void MonsterHuntInvestigation::pollEvents( vector<MonsterHuntInvestigationEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     optional<int32> MonsterHuntInvestigation::computeOpenOrder() const
@@ -191,17 +191,17 @@ namespace sw
         if ( io.isWriting() || io.isOk() == false )
             return;
         const MonsterHuntContractDef* pRead = _pCatalog->findContract( contractID );
-        if ( io.check( pRead != nullptr && _stepIndex <= static_cast<int32>( pRead->_listStep.size() ) ) == false )
+        if ( io.validate( pRead != nullptr && _stepIndex <= static_cast<int32>( pRead->_listStep.size() ) ) == false )
             return;
         _pContract                              = pRead;
         const MonsterHuntContractStepDef* pStep = _stepIndex < static_cast<int32>( _pContract->_listStep.size() ) ? &_pContract->_listStep[static_cast<size_t>( _stepIndex )] : nullptr;
         // 찾은 단서는 지금 단계의 것이고 겹치지 않으며 하나는 남아 있어야 한다. 다 찾은 단계에 멈춘 상태는 넘어갈 길이 없어 조사가 영영 끝나지 않는다.
         for ( const ClueEntry& found : _clueBoard.getClues() )
         {
-            io.check( pStep != nullptr && VectorUtil::containsBy<&MonsterHuntClueDef::_id>( pStep->_listClue, found._id ) );
+            io.validate( pStep != nullptr && VectorUtil::containsBy<&MonsterHuntClueDef::_id>( pStep->_listClue, found._id ) );
         }
         const size_t foundCount = _clueBoard.getClues().size();
-        io.check( _clueBoard.isConsistent() && _clueBoard.getLinks().empty() && ( pStep != nullptr ? foundCount < pStep->_listClue.size() : foundCount == 0 ) );
+        io.validate( _clueBoard.isConsistent() && _clueBoard.getLinks().empty() && ( pStep != nullptr ? foundCount < pStep->_listClue.size() : foundCount == 0 ) );
         _eventBuffer.clear();
     }
 
@@ -213,7 +213,7 @@ namespace sw
         if ( io.isReading() )
         {
             const MonsterHuntContractDef* pRead = _pCatalog->findContract( contractID );
-            if ( io.check( pRead != nullptr ) )
+            if ( io.validate( pRead != nullptr ) )
                 _pContract = pRead;
         }
     }

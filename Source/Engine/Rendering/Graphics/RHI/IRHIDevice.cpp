@@ -409,12 +409,12 @@ namespace sw
         flushQueuedBufferUploads();
     }
 
-    void IRHIDevice::endFrame( bool vsync, bool bPresent )
+    void IRHIDevice::endFrame( bool bVsync, bool bPresent )
     {
         assumeRenderThreadRole();
         if ( IRHICommandContext* const pFrameStream = getFrameStreamContext() )
             pFrameStream->endRenderPass();
-        endFrameInternal( vsync, bPresent );
+        endFrameInternal( bVsync, bPresent );
         _pContractValidator->endFrame();
         _bFrameOpen.store( false, std::memory_order_release );
     }
@@ -432,7 +432,7 @@ namespace sw
         }
         _pContractValidator->recordBufferUpload( buffer, pWhat );
         // 프레임 스트림은 렌더 스레드의 것이다. 렌더 스레드가 없는 실행에서는 부른 스레드가 스트림을 기록하는 스레드인지 모르므로 만지지 않는다(백엔드가 닫는다).
-        IRHICommandContext* const pFrameStream = isRenderThreadUp() ? getFrameStreamContext() : nullptr;
+        IRHICommandContext* const pFrameStream = isRenderThreadRunning() ? getFrameStreamContext() : nullptr;
         if ( pFrameStream != nullptr && pFrameStream->isRenderPassOpen() )
         {
             _drawDiagnostics.reportBufferUpdateInsideRenderPass( pWhat );
@@ -759,7 +759,7 @@ namespace sw
         // (GPUScene 배치의 머티리얼 텍스처 SRV). 그래서 다음에 넘길 프레임(넘긴 수 + 1)이 끝난 뒤에 내린다 — 렌더 스레드가 쉬고 있어도 그렇다.
         const uint64 queuedFrameCount = _pDeferredHandleQueue->_queuedFrameCount.load( std::memory_order_acquire );
         const bool   bFrameInFlight   = queuedFrameCount != _pDeferredHandleQueue->_retiredFrameCount.load( std::memory_order_acquire );
-        const bool   bFrameMayRead    = isRenderThreadUp() || bFrameInFlight;
+        const bool   bFrameMayRead    = isRenderThreadRunning() || bFrameInFlight;
         if ( bFrameMayRead && std::this_thread::get_id() != _renderThreadID.load( std::memory_order_relaxed ) )
         {
             ScopedLock<mutex> lock{ _pDeferredHandleQueue->_mutex };
@@ -798,7 +798,7 @@ namespace sw
         vector<RHIDeferredHandleQueue::Entry> listDue;
         {
             ScopedLock<mutex> lock{ _pDeferredHandleQueue->_mutex };
-            _pDeferredHandleQueue->_listHandle.extractReady( retiredFrameCount, listDue );
+            _pDeferredHandleQueue->_listHandle.takeReady( retiredFrameCount, listDue );
         }
         if ( listDue.empty() == false )
             activateReservedBindlessTextures(); // 예약한 번호를 먼저 살린다 — 해제할 번호가 아직 살지 않았으면 놓지 못한다
@@ -898,7 +898,7 @@ namespace sw
         RHIDeviceDesc     deviceDesc{};
         RHISwapChainDesc& swapChainDesc = deviceDesc._swapChain;
         swapChainDesc._pWindowHandle    = _pSurface->getSurfaceHandle();
-        swapChainDesc._pWindowDisplay   = _pSurface->getSurfaceDisplay();
+        swapChainDesc._pWindowDisplay   = _pSurface->findSurfaceDisplay();
         swapChainDesc._surfaceKind      = _pSurface->getSurfaceKind();
         swapChainDesc._extent           = _pSurface->getSurfaceExtent();
         _backBufferExtent               = swapChainDesc._extent;
@@ -908,7 +908,7 @@ namespace sw
         deviceDesc._stagingRingBytes           = static_cast<uint64>( rhiConfig._stagingRingMegabytes ) * constant::memory::kBytesPerMegabyte;
         deviceDesc._readbackRingBytes          = static_cast<uint64>( rhiConfig._readbackRingMegabytes ) * constant::memory::kBytesPerMegabyte;
         deviceDesc._directUploadMaxBytes       = static_cast<uint64>( rhiConfig._directUploadMaxKilobytes ) * constant::memory::kBytesPerKilobyte;
-        deviceDesc._stagingSoloMaxBytes        = static_cast<uint64>( rhiConfig._stagingSingleMaxMegabytes ) * constant::memory::kBytesPerMegabyte;
+        deviceDesc._stagingDedicatedMaxBytes   = static_cast<uint64>( rhiConfig._stagingSingleMaxMegabytes ) * constant::memory::kBytesPerMegabyte;
         deviceDesc._uploadStagingBytes         = static_cast<uint64>( rhiConfig._uploadStagingMegabytes ) * constant::memory::kBytesPerMegabyte;
         deviceDesc._uploadStagingIdleFrames    = rhiConfig._uploadStagingIdleFrames;
         deviceDesc._pipelineCacheSaveInterval  = rhiConfig._pipelineCacheSaveInterval;
@@ -1082,7 +1082,7 @@ namespace sw
         if ( transform == _forcedSurfaceTransformRequest )
             return;
         _forcedSurfaceTransformRequest = transform;
-        // HDR 출력도 받는다. 그때 화면에 쓰는 마지막 그리기는 `FrameDisplayEncode` 의 인코딩이고, 그것이 같은 회전 판정(`findTargetTransform`)으로 돌린다.
+        // HDR 출력도 받는다. 그때 화면에 쓰는 마지막 그리기는 `FrameDisplayEncode` 의 인코딩이고, 그것이 같은 회전 판정(`getTargetTransform`)으로 돌린다.
         // 받지 않는 백엔드는 알림만 남긴다 — 같은 시나리오가 다섯 백엔드에서 돌고, 돌리지 않은 그림도 같은 사진이어야 한다.
         const bool bAccepted = supportsForcedSurfaceTransform();
         if ( bAccepted == false && transform != RHISurfaceTransform::Identity )
@@ -1667,7 +1667,7 @@ namespace sw
 
         const RHISubmitResult result = fillBufferNative( write );
         if ( result == RHISubmitResult::Accepted && _bResourceFrontBound != SW_FALSE )
-            chargeUploadBytes( write.getSize() );
+            addUploadBytes( write.getSize() );
         return result;
     }
 
@@ -1675,19 +1675,19 @@ namespace sw
     {
         // 꺼내 쓰고 돌려놓는다. 본문이 다시 올려도 채우던 배열은 옮겨지지 않는다.
         // 렌더 스레드가 없는 실행에서는 어느 스레드든 이 길로 온다. 꺼내고 돌려놓는 것만 잠근다.
-        vector<FillBlock> bytes;
+        vector<FillBlock> listBytes;
         {
             ScopedLock<mutex> lock{ _fillScratchMutex };
-            bytes.swap( _listFillScratch );
+            listBytes.swap( _listFillScratch );
         }
-        bytes.resize( ( write.getSize() + sizeof( FillBlock ) - 1 ) / sizeof( FillBlock ) );
-        write.fill( bytes.data() );
+        listBytes.resize( ( write.getSize() + sizeof( FillBlock ) - 1 ) / sizeof( FillBlock ) );
+        write.fill( listBytes.data() );
         const RHIBufferCopyRegion region{ 0, 0, write.getSize() };
         const RHISubmitResult     result =
-            updateBufferRegionsNative( RHICheckedBufferRegions::check( write.getBuffer(), write.getSize(), bytes.data(), write.getSize(), &region, 1, "fillBuffer" ) );
+            updateBufferRegionsNative( RHICheckedBufferRegions::check( write.getBuffer(), write.getSize(), listBytes.data(), write.getSize(), &region, 1, "fillBuffer" ) );
         {
             ScopedLock<mutex> lock{ _fillScratchMutex };
-            _listFillScratch.swap( bytes );
+            _listFillScratch.swap( listBytes );
         }
         return result;
     }
@@ -1709,7 +1709,7 @@ namespace sw
         // 예산은 받은 갱신만 센다. `Busy` 는 아무것도 쓰지 않았고 부르는 쪽이 다음 프레임에 다시 낸다.
         // 장치를 묶기 전(기동 · 테스트 가짜)이면 셀 프레임이 없다.
         if ( result == RHISubmitResult::Accepted && _bResourceFrontBound != SW_FALSE )
-            chargeUploadBytes( regions.getTotalBytes() );
+            addUploadBytes( regions.getTotalBytes() );
         return result;
     }
 
@@ -1776,19 +1776,19 @@ namespace sw
     RHITransferSubmit IRHIDevice::submitTextureUpload( RHITextureHandle texture, const RHITextureUploadDesc& desc )
     {
         if ( acceptTextureTransfer( texture, "submitTextureUpload" ) == false || acceptTextureUpload( texture, "submitTextureUpload" ) == false )
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         RHITextureInfo                info{};
         const RHICheckedTextureUpload upload = RHICheckedTextureUpload::check( texture, describeTexture( texture, info ) ? &info : nullptr, desc, "submitTextureUpload" );
-        return upload.isEmpty() ? RHITransferSubmit::rejected() : recordUploadedTexture( texture, upload.getTotalBytes(), submitTextureUploadNative( upload ) );
+        return upload.isEmpty() ? RHITransferSubmit::makeRejected() : recordUploadedTexture( texture, upload.getTotalBytes(), submitTextureUploadNative( upload ) );
     }
 
     RHITransferSubmit IRHIDevice::submitTextureRegionUpload( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
     {
         if ( acceptTextureTransfer( texture, "submitTextureRegionUpload" ) == false || acceptTextureUpload( texture, "submitTextureRegionUpload" ) == false )
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         RHITextureInfo                      info{};
         const RHICheckedTextureRegionUpload upload = RHICheckedTextureRegionUpload::check( texture, describeTexture( texture, info ) ? &info : nullptr, desc, "submitTextureRegionUpload" );
-        return upload.isEmpty() ? RHITransferSubmit::rejected() : recordUploadedTexture( texture, upload.getSizeBytes(), submitTextureRegionUploadNative( upload ) );
+        return upload.isEmpty() ? RHITransferSubmit::makeRejected() : recordUploadedTexture( texture, upload.getSizeBytes(), submitTextureRegionUploadNative( upload ) );
     }
 
     bool IRHIDevice::acceptTextureTransfer( RHITextureHandle texture, const utf8* pWhat )
@@ -1821,7 +1821,7 @@ namespace sw
                 ScopedLock<mutex> lock{ _uploadedTextureMutex };
                 (void)_uniqueUploadedTexture.insert( texture ); // 이미 있으면 다시 쓰기다
             }
-            chargeUploadBytes( bytes );
+            addUploadBytes( bytes );
         }
         return submit;
     }
@@ -1835,13 +1835,13 @@ namespace sw
     RHITransferSubmit IRHIDevice::submitTextureReadback( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )
     {
         if ( acceptTextureTransfer( texture, "submitTextureReadback" ) == false )
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         if ( _bResourceFrontBound != SW_FALSE && acceptTextureReadback( texture, "submitTextureReadback" ) == false )
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         RHITextureInfo                  info{};
         const RHICheckedTextureReadback readback = RHICheckedTextureReadback::check( texture, describeTexture( texture, info ) ? &info : nullptr, mip, arraySlice, "submitTextureReadback" );
         if ( readback.isEmpty() )
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         outLayout = readback.getLayout();
         return submitTextureReadbackNative( readback );
     }
@@ -1862,8 +1862,8 @@ namespace sw
                              desc._vertexShaderPath );
             return false;
         }
-        BusyScope busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
-        if ( RHIShaderRequest::buildGraphicsStages( desc, _shaderTargetFormat, _startupCapabilities, outStages ) == false )
+        ScopedBusyTime busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
+        if ( RHIShaderRequest::populateGraphicsStages( desc, _shaderTargetFormat, _startupCapabilities, outStages ) == false )
             return false;
         // 셰이더가 요구하는 장치 기능(SPIR-V capability · 단계의 저장 자원 쓰기)은 켠 기능 안이어야 한다 — 백엔드마다 따로 보지 않는다.
         const RHIDeviceFeatureMask required = outStages._vertex._requiredFeatures | outStages._pixel._requiredFeatures | outStages._geometry._requiredFeatures | outStages._hull._requiredFeatures |
@@ -1879,7 +1879,7 @@ namespace sw
     RHIPipelineStateHandle IRHIDevice::createPipelineState( const RHIResourceCreateKey&, const RHICompiledGraphicsStages& stages )
     {
         SW_ASSERT( _bResourceFrontBound != SW_FALSE );
-        BusyScope                    busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() }; // 드라이버 링크 · 특수화도 컴파일 시간이다
+        ScopedBusyTime               busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() }; // 드라이버 링크 · 특수화도 컴파일 시간이다
         const RHIPipelineStateHandle pso = createPipelineStateNative( stages._desc, stages );
         RHIPipelineShaderInfo        info{};
         if ( stages._compute.isPresent() )
@@ -1901,8 +1901,8 @@ namespace sw
         }
         if ( shaderPath.empty() ) // 빈 레코드를 등록하지 않는다(예전 다섯 백엔드와 같은 답)
             return false;
-        BusyScope busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
-        if ( RHIShaderRequest::buildComputeStage( shaderPath, entryPoint, listDefine, _shaderTargetFormat, outStage ) == false )
+        ScopedBusyTime busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
+        if ( RHIShaderRequest::populateComputeStage( shaderPath, entryPoint, listDefine, _shaderTargetFormat, outStage ) == false )
             return false;
         if ( RHIDeviceFeatureTable::validateEnabled( outStage._requiredFeatures, _startupCapabilities._deviceFeatures, "createComputePipelineState", string( shaderPath ).c_str() ) == false )
             return false;
@@ -1912,7 +1912,7 @@ namespace sw
     RHIPipelineStateHandle IRHIDevice::createComputePipelineState( const RHIResourceCreateKey&, const RHICompiledShaderStage& stage, string_view label )
     {
         SW_ASSERT( _bResourceFrontBound != SW_FALSE && stage.isPresent() ); // 앞단(`compileComputeStage`)이 성공한 스테이지만 온다
-        BusyScope                    busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
+        ScopedBusyTime               busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
         const RHIPipelineStateHandle pso = createComputePipelineStateNative( stage, label );
         recordPipelineShaderInfo( pso, RHIPipelineShaderInfo{ stage._groupSize, stage._rootConstantBytes } );
         return pso;

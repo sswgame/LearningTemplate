@@ -3,7 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IStaffDirectory.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryClient.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ChannelLogic.h"
-#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -17,9 +17,9 @@ namespace
 {
     constexpr sw::UnixMilliseconds kNow{ 1700000000000ll };
 
-    sw::ChannelPolicy makePolicy()
+    sw::ChannelSettings makePolicy()
     {
-        sw::ChannelPolicy policy;
+        sw::ChannelSettings policy;
         policy._busyPercent     = 50;
         policy._crowdedPercent  = 100;
         policy._queueCapacity   = 2;
@@ -47,7 +47,7 @@ namespace
         {
         }
 
-        sw::ServiceStoreResult readIsStaff( sw::IServiceStoreConnection& /*connection*/, sw::AccountID accountID, bool& outStaff ) const override
+        sw::ServiceStoreResult readIsStaff( sw::IServiceStoreConnection& /*connection*/, sw::AccountID accountID, bool& outbStaff ) const override
         {
             outStaff = accountID == _staffID;
             return sw::ServiceStoreResult::Ok;
@@ -114,7 +114,7 @@ SW_TEST_CASE( ChannelLogicTest, FullChannelQueuesInOrder )
 /** @brief [ChannelLogicTest] 채널 경험치 이벤트는 열린 동안에만 그 채널의 배율을 곱한다. 배율 없는 이벤트 설정은 거절한다 */
 SW_TEST_CASE( ChannelLogicTest, ExperienceEventAppliesOnlyWhileOpen )
 {
-    sw::ChannelPolicy policy                       = makePolicy();
+    sw::ChannelSettings policy                       = makePolicy();
     policy._listChannel[1]._experiencePercent      = 150;
     policy._listChannel[1]._experienceEvent        = "bonus";
     policy._listChannel[1]._eventExperiencePercent = 200;
@@ -136,7 +136,7 @@ SW_TEST_CASE( ChannelLogicTest, ExperienceEventAppliesOnlyWhileOpen )
 /** @brief [ChannelLogicTest] 사람끼리의 피해는 둘이 같은 PK 채널에 앉아 있을 때만이다. 채널이 꺼진 서버는 막지 않는다 */
 SW_TEST_CASE( ChannelLogicTest, PlayerKillNeedsSameKillChannel )
 {
-    sw::ChannelPolicy policy             = makePolicy();
+    sw::ChannelSettings policy             = makePolicy();
     policy._listChannel[1]._bPlayerKill  = true;
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
@@ -152,7 +152,7 @@ SW_TEST_CASE( ChannelLogicTest, PlayerKillNeedsSameKillChannel )
     SW_EXPECT_TRUE( logic.isPlayerKillAllowed( 3, 4 ) == false );
 
     sw::ChannelLogic off;
-    SW_REQUIRE_TRUE( off.initialize( sw::ChannelPolicy{} ).has_value() );
+    SW_REQUIRE_TRUE( off.initialize( sw::ChannelSettings{} ).has_value() );
     SW_EXPECT_TRUE( off.isPlayerKillAllowed( 1, 2 ) );
 }
 
@@ -178,7 +178,7 @@ SW_TEST_CASE( ChannelLogicTest, KickAndDrain )
 /** @brief [ChannelLogicTest] 비우기는 입장 조건이 있는 채널이나 추방당한 채널로 옮기지 않고, 채널마다의 추방은 서로를 지우지 않는다 */
 SW_TEST_CASE( ChannelLogicTest, DrainKeepsEntryChecks )
 {
-    sw::ChannelPolicy policy             = makePolicy();
+    sw::ChannelSettings policy             = makePolicy();
     policy._listChannel[1]._requiredStat = "arena_kills";
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
@@ -199,9 +199,9 @@ SW_TEST_CASE( ChannelLogicTest, DrainKeepsEntryChecks )
 /** @brief [ChannelLogicTest] 번호가 겹치거나 시한이 빠진 설정은 받지 않는다 */
 SW_TEST_CASE( ChannelLogicTest, RefusesBadSettings )
 {
-    sw::ChannelPolicy duplicated          = makePolicy();
+    sw::ChannelSettings duplicated          = makePolicy();
     duplicated._listChannel[1]._number    = 1;
-    sw::ChannelPolicy noSpan              = makePolicy();
+    sw::ChannelSettings noSpan              = makePolicy();
     noSpan._queueTimeout                  = sw::Duration::zero();
     sw::ChannelLogic logic;
     SW_EXPECT_FALSE( logic.initialize( duplicated ).has_value() );
@@ -238,7 +238,7 @@ SW_TEST_CASE( ChannelLogicTest, OnlyChannelOperatorModerates )
     sw::ServiceChannelOperatorRecord record;
     record._listChannel.push_back( 1 );
     sw::ServiceTransaction assign;
-    sw::ServiceSanction::stageOperator( assign, kOperatorID, record, 0 );
+    sw::ServiceSanctionStore::stageOperator( assign, kOperatorID, record, 0 );
     SW_REQUIRE_TRUE( database.commit( assign ) == sw::ServiceStoreResult::Ok );
 
     sw::ChannelModerateRequest request;
@@ -258,14 +258,14 @@ SW_TEST_CASE( ChannelLogicTest, OnlyChannelOperatorModerates )
     SW_EXPECT_TRUE( sw::ChannelModeration::apply( database, nullptr, kOperatorID, request, kNow, result ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( result == sw::ChannelResult::Ok );
     sw::ServiceSanctionState state;
-    SW_REQUIRE_TRUE( sw::ServiceSanction::readState( database, kTargetID, state ) == sw::ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( sw::ServiceSanction::getScopedUntil( state, sw::ServiceScopedSanctionKind::ChatMute, "channel.0000000000000001", {}, kNow ) == until );
+    SW_REQUIRE_TRUE( sw::ServiceSanctionStore::readState( database, kTargetID, state ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( sw::ServiceSanctionStore::getScopedUntil( state, sw::ServiceScopedSanctionKind::ChatMute, "channel.0000000000000001", {}, kNow ) == until );
 
     request._lengthSeconds = 1;
     SW_EXPECT_TRUE( sw::ChannelModeration::apply( database, nullptr, kOperatorID, request, kNow, result ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( result == sw::ChannelResult::NotAllowed );
-    SW_REQUIRE_TRUE( sw::ServiceSanction::readState( database, kTargetID, state ) == sw::ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( sw::ServiceSanction::getScopedUntil( state, sw::ServiceScopedSanctionKind::ChatMute, "channel.0000000000000001", {}, kNow ) == until );
+    SW_REQUIRE_TRUE( sw::ServiceSanctionStore::readState( database, kTargetID, state ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( sw::ServiceSanctionStore::getScopedUntil( state, sw::ServiceScopedSanctionKind::ChatMute, "channel.0000000000000001", {}, kNow ) == until );
 
     request._number = 2; // 맡지 않은 채널
     SW_EXPECT_TRUE( sw::ChannelModeration::apply( database, nullptr, kOperatorID, request, kNow, result ) == sw::ServiceStoreResult::Ok );

@@ -16,7 +16,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/PrefabViewPool.h"
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/Client/RhythmHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/Component/RhythmGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
@@ -106,9 +106,9 @@ namespace sw
         SRGBColor _noteColor{};
 
         PROPERTY( Transient )
-        PrefabViewBatch _laneViews;
+        PrefabViewPool _laneViews;
         PROPERTY( Transient )
-        PrefabViewBatch _noteViews;
+        PrefabViewPool _noteViews;
         PROPERTY( Transient )
         unique_ptr<RhythmHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
         PROPERTY( Transient )
@@ -194,7 +194,7 @@ namespace sw
                 // 앞 음악의 위치를 이 곡의 시각으로 읽으면 노트가 한꺼번에 지나간다 — 멈춘 것을 본 뒤에 튼다.
                 if ( musicSeconds.has_value() )
                     return;
-                const bool bPlaying = GameSound::playAdaptiveMusic( _music.id() );
+                const bool bPlaying = GameSound::playAdaptiveMusic( _music.getAssetID() );
                 if ( bPlaying == false )
                     SW_LOG_ERROR_ID( "Rhythm.MusicNotPlaying", "Rhythm view: the music '%#' could not be played - the song does not advance", _music.c_str() );
                 _musicPhase   = bPlaying ? MusicPhase::Playing : MusicPhase::Refused;

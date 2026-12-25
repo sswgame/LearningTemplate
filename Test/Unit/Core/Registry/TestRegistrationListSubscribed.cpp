@@ -1,4 +1,4 @@
-// RegistrationList — 구독으로 올리기(`addSubscribed`): 구독이 풀리면 주인의 해제 함수가 그 항목으로 불리고, 거절은 빈 구독이며, 목록이 먼저 사라지면 구독이 무효가 된다.
+// RegistrationList — 구독으로 올리기(`subscribe`): 구독이 풀리면 주인의 해제 함수가 그 항목으로 불리고, 거절은 빈 구독이며, 목록이 먼저 사라지면 구독이 무효가 된다.
 // 잠금 목록 · 칸(`bind`) · 이름 표(`subscribeEntry`) · 정적 등록자의 구독 꼴도 같은 규칙이다.
 #include "pch.h"
 
@@ -70,8 +70,8 @@ SW_TEST_CASE( RegistrationListTest, SubscriptionReleaseCallsTheOwnerWithTheItem 
     SubscribedOwner owner;
     SubscribedItem  first;
     SubscribedItem  second;
-    Subscription    firstSubscription  = owner._list.addSubscribed( &first, "Test item", "First" );
-    Subscription    secondSubscription = owner._list.addSubscribed( &second, "Test item", "Second" );
+    Subscription    firstSubscription  = owner._list.subscribe( &first, "Test item", "First" );
+    Subscription    secondSubscription = owner._list.subscribe( &second, "Test item", "Second" );
     SW_EXPECT_TRUE( firstSubscription.isActive() );
     SW_EXPECT_EQUAL( 2u, owner._list.getCount() );
     firstSubscription.reset();
@@ -84,8 +84,8 @@ SW_TEST_CASE( RegistrationListTest, RejectedSubscribedAddIsAnEmptySubscription )
 {
     SubscribedOwner    owner;
     SubscribedItem     item;
-    const Subscription subscription = owner._list.addSubscribed( &item, "Test item" );
-    const Subscription again        = owner._list.addSubscribed( &item, "Test item" ); // 이미 올라 있다 — 먼저 받은 구독이 쥔다
+    const Subscription subscription = owner._list.subscribe( &item, "Test item" );
+    const Subscription again        = owner._list.subscribe( &item, "Test item" ); // 이미 올라 있다 — 먼저 받은 구독이 쥔다
     SW_EXPECT_TRUE( subscription.isActive() );
     SW_EXPECT_FALSE( again.isActive() );
     SW_EXPECT_EQUAL( 1u, owner._list.getCount() );
@@ -95,7 +95,7 @@ SW_TEST_CASE( RegistrationListTest, ClearInvalidatesSubscriptionsWithoutCallingT
 {
     SubscribedOwner owner;
     SubscribedItem  item;
-    Subscription    subscription = owner._list.addSubscribed( &item, "Test item" );
+    Subscription    subscription = owner._list.subscribe( &item, "Test item" );
     owner._list.clear();
     SW_EXPECT_FALSE( subscription.isActive() );
     subscription.reset();
@@ -108,12 +108,12 @@ SW_TEST_CASE( RegistrationListTest, LockedSubscriptionReleaseRemovesTheItem )
     LockedRegistrationList<SubscribedItem> list{ "Test.LockedSubscribedItem" };
     SubscribedItem                         first;
     SubscribedItem                         second;
-    Subscription                           firstSubscription = list.addSubscribed( &first, "Test item", "First" );
-    const Subscription                     again             = list.addSubscribed( &first, "Test item", "Again" );
+    Subscription                           firstSubscription = list.subscribe( &first, "Test item", "First" );
+    const Subscription                     again             = list.subscribe( &first, "Test item", "Again" );
     SW_EXPECT_TRUE( firstSubscription.isActive() );
     SW_EXPECT_FALSE( again.isActive() );
     {
-        const Subscription secondSubscription = list.addSubscribed( &second, "Test item", "Second" );
+        const Subscription secondSubscription = list.subscribe( &second, "Test item", "Second" );
         SW_EXPECT_TRUE( list.contains( &second ) );
     }
     SW_EXPECT_FALSE( list.contains( &second ) );
@@ -132,8 +132,8 @@ SW_TEST_CASE( RegistrationListTest, LockedSubscriptionRejectsADuplicateAndOutliv
     Subscription   survivor;
     {
         LockedRegistrationList<SubscribedItem> list{ "Test.LockedSubscribedItem" };
-        survivor                    = list.addSubscribed( &first, "Test item", "Name" );
-        const Subscription rejected = list.addSubscribed( &impostor, "Test item", "Name" );
+        survivor                    = list.subscribe( &first, "Test item", "Name" );
+        const Subscription rejected = list.subscribe( &impostor, "Test item", "Name" );
         SW_EXPECT_FALSE( rejected.isActive() );
         SW_EXPECT_TRUE( list.findByName( "Name" ) == &first );
     }
@@ -235,7 +235,7 @@ SW_TEST_CASE( RegistrationListTest, StaticRegistrarSubscriptionHoldsTheRegistrat
 
         optional<StaticRegistrar<const SubscribedEntry*>> deferredRegistrar;
         {
-            const ModuleImageLoadScope imageLoadScope;
+            const ScopedModuleLibraryLoad imageLoadScope;
             deferredRegistrar.emplace( &deferred, &Registry::subscribeEntry, SourceLocation::current() );
         }
         SW_EXPECT_TRUE( chain.takeAll() == &*deferredRegistrar );

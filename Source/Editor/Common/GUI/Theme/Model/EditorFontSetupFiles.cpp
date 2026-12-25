@@ -47,7 +47,7 @@ namespace sw::editor
         IFontRasterizer& rasterizer = getSubsystem<FontSubsystem>().getRasterizer();
         const FontFaceID face       = rasterizer.loadFace( std::move( bytes ), 0, path.str() );
         FontFaceMetrics  metrics{};
-        const bool       bRead = face != kInvalidFontFaceID && rasterizer.findFaceMetrics( face, metrics );
+        const bool       bRead = face != kInvalidFontFaceID && rasterizer.tryGetFaceMetrics( face, metrics );
         if ( face != kInvalidFontFaceID )
             rasterizer.unloadFace( face );
         outRatio = metrics._ascender - metrics._descender;

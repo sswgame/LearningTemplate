@@ -130,7 +130,7 @@ namespace sw
         };
 
         /** @brief `populateLocalShadows` 가 쓰는 임시 목록입니다. */
-        PlanScratch& editPlanScratch() { return _planScratch; }
+        PlanScratch& getMutablePlanScratch() { return _planScratch; }
 
         /**
          * @brief 이번 프레임의 칸을 나눕니다.
@@ -162,7 +162,7 @@ namespace sw
         vector<uint32>                         _listOffset;    ///< 요청마다 `_listCell` 안의 자리(칸을 못 받아도 잡힌다)
         vector<uint32>                         _listSize;      ///< 요청마다 이번 칸 한 변
         vector<uint8>                          _listOccupied;  ///< 격자(한 칸 = 이번 가장 작은 칸)마다 찼는지
-        PlanScratch                            _planScratch;   ///< `editPlanScratch`
+        PlanScratch                            _planScratch;   ///< `getMutablePlanScratch`
         uint32                                 _atlasResolution{ 0 };
         uint32                                 _minTileResolution{ 0 };
         uint32                                 _unit{ 1 };     ///< 격자 한 칸의 텍셀 수

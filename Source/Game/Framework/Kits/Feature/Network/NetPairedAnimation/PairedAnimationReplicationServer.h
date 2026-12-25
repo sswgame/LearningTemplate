@@ -154,7 +154,7 @@ namespace sw
     public:
         PairedAnimationReplicationServer();
 
-        /** @brief @p pManager 의 씬 오브젝트를 번호표(`NetObjectTableSubsystem::captureSceneObjects`)에 잡고 시작합니다. 보낸 기록은 비웁니다. */
+        /** @brief @p pManager 의 씬 오브젝트를 번호표(`NetObjectTableSubsystem::captureGameObjects`)에 잡고 시작합니다. 보낸 기록은 비웁니다. */
         void initialize( INetPeers* pHost, GameObjectManager* pManager, const SceneIterationKey& key );
         /** @brief 끝난 세션의 끝, 들어온 연결의 상태, 새 세션의 상태 순서로 보냅니다(게임 스레드, `NetLiveItemList::update`). */
         void update();
@@ -172,7 +172,7 @@ namespace sw
          * @brief 재생 중인 세션의 복제 상태를 만듭니다. 메시지와 롤백 소유 상태(`ReplicationServer::setOwnerState` 에 `PairedAnimationNetState::write` 의 바이트)가 함께 씁니다.
          * @details 에셋을 에셋 경로에서 읽지 않았거나, 참가자에게 번호(`NetObjectTableSubsystem`)가 없거나, 재생 중이 아니면 false 이고 앞의 둘은 오류를 남깁니다.
          */
-        [[nodiscard]] bool makeSessionState( const PairedAnimationSession& session, PairedAnimationNetState& outState ) const;
+        [[nodiscard]] bool tryMakeSessionState( const PairedAnimationSession& session, PairedAnimationNetState& outState ) const;
 
         /** @brief 클라이언트가 참가자를 기다리다 세션을 잇지 못했습니다 — 세고 알린다. */
         void                                   onMessageDeliveryFailed( int32 connectionID, uint8 kind, uint64 key, NetDeliveryFailure reason ) override;

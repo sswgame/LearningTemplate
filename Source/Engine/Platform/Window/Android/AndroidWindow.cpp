@@ -10,8 +10,8 @@
 
 #include "Engine/Platform/Input/Core/InputKeyTable.h"
 #include "Engine/Platform/Window/Android/AndroidInputView.h"
-#include "Engine/Platform/Window/Android/AndroidJNIScope.h"
 #include "Engine/Platform/Window/Android/AndroidJNIString.h"
+#include "Engine/Platform/Window/Android/ScopedAndroidJNI.h"
 #include "Engine/Platform/Window/WindowPlatform.h"
 
 #include <android/configuration.h>
@@ -40,11 +40,11 @@ namespace sw
             }
 
             /** @brief 지금 붙은 패드 · 조이스틱 입력 장치 번호를 @p outListID 에 담습니다(`InputDevice.getDeviceIds` · `getSources`). 못 읽으면 false 입니다. */
-            static bool readGamepadDeviceIds( vector<int32>& outListID )
+            static bool readGamepadDeviceIDs( vector<int32>& outListID )
             {
                 outListID.clear();
-                const AndroidJNIScope       jni;
-                const AndroidJNIClassTable& table      = AndroidJNIScope::getClassTable();
+                const ScopedAndroidJNI      jni;
+                const AndroidJNIClassTable& table      = ScopedAndroidJNI::getClassTable();
                 const jclass                deviceC    = table._inputDevice;
                 const jmethodID             getDevice  = table._inputDeviceGetDevice;
                 const jmethodID             getSources = table._inputDeviceGetSources;
@@ -78,8 +78,8 @@ namespace sw
              */
             static uint32 readKeyUnicode( AInputEvent* pEvent )
             {
-                const AndroidJNIScope       jni;
-                const AndroidJNIClassTable& table            = AndroidJNIScope::getClassTable();
+                const ScopedAndroidJNI      jni;
+                const AndroidJNIClassTable& table            = ScopedAndroidJNI::getClassTable();
                 const int32                 metaState        = AKeyEvent_getMetaState( pEvent );
                 const jobject               keyEvent         = jni.newObject( table._keyEvent, table._keyEventConstruct, static_cast<jlong>( AKeyEvent_getDownTime( pEvent ) / constant::time::kNanosecondsPerMillisecond ),
                                                                               static_cast<jlong>( AKeyEvent_getEventTime( pEvent ) / constant::time::kNanosecondsPerMillisecond ), AKeyEvent_getAction( pEvent ),
@@ -94,8 +94,8 @@ namespace sw
             /** @brief 지금 화면 회전(`Display.getRotation`, 0 ~ 3)입니다. 못 읽으면 비어 있습니다. */
             static optional<int32> readDisplayRotation()
             {
-                const AndroidJNIScope       jni;
-                const AndroidJNIClassTable& table   = AndroidJNIScope::getClassTable();
+                const ScopedAndroidJNI      jni;
+                const AndroidJNIClassTable& table   = ScopedAndroidJNI::getClassTable();
                 const jobject               manager = jni.getSystemService( "window" );
                 const jobject               display = jni.callObject( manager, table._windowManagerGetDefaultDisplay );
                 return jni.callInt( display, table._displayGetRotation );
@@ -156,7 +156,7 @@ namespace sw
     string AndroidWindow::readIntentArguments()
     {
         // activity.getIntent().getStringExtra( "args" ) — https://developer.android.com/reference/android/content/Intent#getStringExtra(java.lang.String)
-        const AndroidJNIScope jni;
+        const ScopedAndroidJNI jni;
         if ( jni.isValid() == false )
             return {};
         const jobject activity  = jni.getActivity();
@@ -179,7 +179,7 @@ namespace sw
     {
         AndroidWindowInternal::s_pApp = pApp;
         if ( pApp != nullptr )
-            AndroidJNIScope::cacheClassTable(); // 범위가 앱으로 JavaVM 을 찾으므로 앱을 정한 뒤다
+            ScopedAndroidJNI::cacheClassTable(); // 범위가 앱으로 JavaVM 을 찾으므로 앱을 정한 뒤다
     }
 
     android_app* AndroidWindow::getApplication()
@@ -348,7 +348,7 @@ namespace sw
     void AndroidWindow::syncGamepadDevices()
     {
         vector<int32> listPresentID;
-        if ( AndroidWindowInternal::readGamepadDeviceIds( listPresentID ) == false )
+        if ( AndroidWindowInternal::readGamepadDeviceIDs( listPresentID ) == false )
             return; // 못 읽은 차례는 칸을 건드리지 않는다 — 없다고 보고 끊으면 붙은 패드가 끊긴다
         for ( uint32 slot = 0; slot < kMaxGamepadSlot; ++slot )
         {
@@ -450,7 +450,7 @@ namespace sw
         if ( isTextInputWanted() == false || AKeyEvent_getAction( pEvent ) != AKEY_EVENT_ACTION_DOWN )
             return; // 글을 받는 쪽이 없으면 키마다 JNI 를 돌지 않는다
         const uint32 codepoint = AndroidWindowInternal::readKeyUnicode( pEvent );
-        if ( WindowTextInputEvent::isControlCodepoint( codepoint ) )
+        if ( WindowTextInputEvent::isControlCodePoint( codepoint ) )
             return;
         string text;
         StringUtil::appendUTF8( text, codepoint );
@@ -479,13 +479,13 @@ namespace sw
     {
         // activity.getWindow().getDecorView().getRootWindowInsets() — 상태 바 · 내비게이션 바 · 노치가 든 시스템 창 여백(API 23+, getSystemWindowInset* 는 30 부터 낡았지만 남아 있다, 기억).
         // 메서드가 없는 옛 판이면 호출이 빈 값이고 여백 0 으로 그린다(그리기는 이어 간다).
-        const AndroidJNIScope jni;
-        const jobject         activity  = jni.getActivity();
-        const jobject         window    = jni.callObject( activity, jni.getMethod( jni.getObjectClass( activity ), "getWindow", "()Landroid/view/Window;" ) );
-        const jobject         decorView = jni.callObject( window, jni.getMethod( jni.getObjectClass( window ), "getDecorView", "()Landroid/view/View;" ) );
-        const jobject         rootInset = jni.callObject( decorView, jni.getMethod( jni.getObjectClass( decorView ), "getRootWindowInsets", "()Landroid/view/WindowInsets;" ) );
-        const jclass          insetC    = jni.getObjectClass( rootInset );
-        const auto            read      = [&]( const utf8* pMethod )
+        const ScopedAndroidJNI jni;
+        const jobject          activity  = jni.getActivity();
+        const jobject          window    = jni.callObject( activity, jni.getMethod( jni.getObjectClass( activity ), "getWindow", "()Landroid/view/Window;" ) );
+        const jobject          decorView = jni.callObject( window, jni.getMethod( jni.getObjectClass( window ), "getDecorView", "()Landroid/view/View;" ) );
+        const jobject          rootInset = jni.callObject( decorView, jni.getMethod( jni.getObjectClass( decorView ), "getRootWindowInsets", "()Landroid/view/WindowInsets;" ) );
+        const jclass           insetC    = jni.getObjectClass( rootInset );
+        const auto             read      = [&]( const utf8* pMethod )
         { return static_cast<float32>( jni.callInt( rootInset, jni.getMethod( insetC, pMethod, "()I" ) ).value_or( 0 ) ); };
         return float4{ read( "getSystemWindowInsetLeft" ), read( "getSystemWindowInsetTop" ), read( "getSystemWindowInsetRight" ), read( "getSystemWindowInsetBottom" ) };
     }

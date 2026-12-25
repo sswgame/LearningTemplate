@@ -78,7 +78,7 @@ namespace sw
         const AABB bounds = computeRealtimeVoxelBounds();
         // 상자(볼륨을 옮기거나 키웠다) · 칸 크기가 그대로여야 캐시를 쓸 수 있다. 프리미티브 집합은 부르는 쪽이 세대로 따진다(바뀐 칸만 다시 칠한다).
         const bool bSameBounds    = _realtimeVoxelBounds._min == bounds._min && _realtimeVoxelBounds._max == bounds._max;
-        const bool bUsable        = _pRealtimeVoxelScene != nullptr && bSameBounds && MathUtil::nearEqual( _realtimeVoxelCellSize, _voxelSize );
+        const bool bUsable        = _pRealtimeVoxelScene != nullptr && bSameBounds && MathUtil::isNearlyEqual( _realtimeVoxelCellSize, _voxelSize );
         outPrimitiveSetGeneration = _realtimeVoxelSetGeneration;
         outMeshChangeGeneration   = _realtimeVoxelChangeGeneration;
         return bUsable ? _pRealtimeVoxelScene : nullptr;
@@ -93,7 +93,7 @@ namespace sw
         _realtimeVoxelCellSize         = _voxelSize;
     }
 
-    bool LightProbeVolumeComponent::computeStreamingBounds( AABB& outBox ) const
+    bool LightProbeVolumeComponent::tryComputeStreamingBounds( AABB& outBox ) const
     {
         outBox = _volume.computeBounds( getWorldPosition(), 0.0f );
         return true;

@@ -84,9 +84,9 @@ namespace sw::editor
     {
         REFLECT_BODY( DevOnly );
         /** @brief 롤백 스냅샷에 오브젝트 하나를 저장하는 함수입니다(`ObjectStateSerializer::save` 와 같은 꼴). */
-        using SnapshotSaveFunc = bool ( * )( const GameObject* pObject, vector<uint8>& outBytes );
+        using SnapshotSaveFunction = bool ( * )( const GameObject* pObject, vector<uint8>& outBytes );
 
-        /** @brief 플레이 전 편집 씬의 롤백 스냅샷과 남길 변경입니다. 에디터 모듈 리로드 동안 씬 관리자가 맡는다(`EditorPlaySessionSubsystem::carryOut`). */
+        /** @brief 플레이 전 편집 씬의 롤백 스냅샷과 남길 변경입니다. 에디터 모듈 리로드 동안 씬 관리자가 맡는다(`EditorPlaySessionSubsystem::saveSessionState`). */
         ScenePlaySnapshot _snapshot;
         /** @brief "카메라 위치에서 시작" 의 위치입니다. `_bStartAtPosition` 일 때만 의미가 있습니다. */
         float3 _startPosition;
@@ -95,7 +95,7 @@ namespace sw::editor
         PlaySessionState _state{ PlaySessionState::Stopped };
         /** @brief 씬을 여는 중에 요청한 시작 상태입니다. `_bStartQueued` 일 때만 의미가 있으며, 로드가 끝난 프레임에 `update` 가 이 상태로 시작합니다. */
         PlaySessionState _queuedState{ PlaySessionState::Stopped };
-        /** @brief 씬 편집을 막고 있는 작업 수입니다(`EditorPlaySessionSubsystem::holdSceneEdits` — 베이크하는 동안 물리 셰이프가 바뀌지 않게). */
+        /** @brief 씬 편집을 막고 있는 작업 수입니다(`EditorPlaySessionSubsystem::lockSceneEdits` — 베이크하는 동안 물리 셰이프가 바뀌지 않게). */
         uint32 _sceneEditHoldCount;
         /** @brief 막는 동안 씬이 바뀐 횟수입니다(`EditorPlaySessionSubsystem::recordSceneEditWhileHeld`). */
         uint32 _heldSceneEditCount;
@@ -104,7 +104,7 @@ namespace sw::editor
          * @details 기즈모 드래그처럼 매 프레임 같은 편집을 부르는 경로가 플레이 중에 줄마다 경고를 쏟지 않게, 같은 편집과 같은 이유의 연속 거절은 한 번만 남긴다.
          */
         string _lastRefusedAction;
-        uint8  _bLastRefusedByHold : 1; ///< `_lastRefusedAction` 을 거절한 이유가 작업의 편집 막기(`holdSceneEdits`)였다
+        uint8  _bLastRefusedByHold : 1; ///< `_lastRefusedAction` 을 거절한 이유가 작업의 편집 막기(`lockSceneEdits`)였다
         uint8  _bStartQueued       : 1; ///< 씬을 여는 중이라 시작을 미뤘다(언리얼의 RequestPlaySession 대기 요청에 해당)
         uint8  _bSimulate          : 1; ///< 월드만 실행한다. 게임 모듈 업데이트와 게임 입력이 없고 에디터 카메라를 유지한다(언리얼의 Simulate)
         uint8  _bStartAtPosition   : 1; ///< 다음 Play 를 `_startPosition` 에서 시작한다
@@ -135,7 +135,7 @@ namespace sw::editor
 
         /** @brief 스냅샷 저장을 대신할 함수입니다. nullptr 이면 직렬화기(`ObjectStateSerializer`)로 저장한다(Play 거절 경로 `captureSnapshot` 를 보는 테스트의 주입점이고, 테스트가 개발 구성 칸으로 갈아 끼운다). */
         PROPERTY( Transient )
-        SnapshotSaveFunc _pfnSnapshotSaveForTest;
+        SnapshotSaveFunction _pfnSnapshotSaveForTest;
     };
 
     /**
@@ -165,23 +165,23 @@ namespace sw::editor
     };
 
     /**
-     * @class EditorSceneEditHold
-     * @brief 씬 편집 막기 하나를 쥐는 객체입니다(`EditorPlaySessionSubsystem::holdSceneEdits` 가 준다). 놓거나(`release`) 사라지면 막기를 풉니다(RAII).
+     * @class ScopedSceneEditLock
+     * @brief 씬 편집 막기 하나를 쥐는 객체입니다(`EditorPlaySessionSubsystem::lockSceneEdits` 가 준다). 놓거나(`release`) 사라지면 막기를 풉니다(RAII).
      * @details 게임 스레드 열쇠로만 막기를 만들고 이 객체가 해제하므로, 호출 스레드와 해제 짝이 형식으로 맞는다(언리얼 `FScopedTransaction` 처럼 쥔 동안만 효력).
      */
-    class SW_EDITOR_API EditorSceneEditHold final
+    class SW_EDITOR_API ScopedSceneEditLock final
     {
     public:
-        EditorSceneEditHold() = default;
-        ~EditorSceneEditHold() { release(); }
-        EditorSceneEditHold( const EditorSceneEditHold& )            = delete;
-        EditorSceneEditHold& operator=( const EditorSceneEditHold& ) = delete;
-        EditorSceneEditHold( EditorSceneEditHold&& other ) noexcept
+        ScopedSceneEditLock() = default;
+        ~ScopedSceneEditLock() { release(); }
+        ScopedSceneEditLock( const ScopedSceneEditLock& )            = delete;
+        ScopedSceneEditLock& operator=( const ScopedSceneEditLock& ) = delete;
+        ScopedSceneEditLock( ScopedSceneEditLock&& other ) noexcept
             : _bHeld{ other._bHeld }
         {
             other._bHeld = SW_FALSE;
         }
-        EditorSceneEditHold& operator=( EditorSceneEditHold&& other ) noexcept
+        ScopedSceneEditLock& operator=( ScopedSceneEditLock&& other ) noexcept
         {
             if ( this != &other )
             {
@@ -198,7 +198,7 @@ namespace sw::editor
 
     private:
         friend class EditorPlaySessionSubsystem;
-        explicit EditorSceneEditHold( bool bHeld )
+        explicit ScopedSceneEditLock( bool bHeld )
             : _bHeld{ static_cast<uint8>( bHeld ? SW_TRUE : SW_FALSE ) }
         {
         }
@@ -225,9 +225,9 @@ namespace sw::editor
             _data._lastRefusedAction.clear();
         }
 
-        /** @brief 앞선 에디터 인스턴스가 맡긴 플레이 세션을 되찾습니다(`carryIn`) — 에디터 모듈 리로드 · 백엔드 교체 너머로 PIE 가 이어진다. */
+        /** @brief 앞선 에디터 인스턴스가 맡긴 플레이 세션을 되찾습니다(`restoreSessionState`) — 에디터 모듈 리로드 · 백엔드 교체 너머로 PIE 가 이어진다. */
         SubsystemInitResult initializeSubsystem() override;
-        /** @brief 세션을 호스트에 맡깁니다(`carryOut`). 종료는 호스트가 먼저 Stop 해 정지 상태를 맡긴다(`EditorHostModule::onBeforeSuspendModules`). */
+        /** @brief 세션을 호스트에 맡깁니다(`saveSessionState`). 종료는 호스트가 먼저 Stop 해 정지 상태를 맡긴다(`EditorHostModule::onBeforeSuspendModules`). */
         void shutdownSubsystem() override;
 
         /** @brief "카메라 위치에서 시작" 이 먼저 찾는 태그입니다. 이 태그를 가진 오브젝트가 없으면 게임 카메라를 가진 오브젝트를 옮깁니다. */
@@ -285,9 +285,9 @@ namespace sw::editor
          * @details 편집 경로는 모두 `allowsSceneEdits` 를 묻는다 — 막는 동안 그 답이 false 라 인스펙터 · 기즈모 · 붓이 잠긴다. 플레이 시작은 막지 않는다
          *          (작업이 정지 상태가 아니면 스스로 멈춘다). 에디터 범위가 없으면 아무것도 쥐지 않은 객체다.
          */
-        [[nodiscard]] static EditorSceneEditHold holdSceneEdits( const EditorPlaySessionWriteKey& key );
+        [[nodiscard]] static ScopedSceneEditLock lockSceneEdits( const EditorPlaySessionWriteKey& key );
         /** @brief 씬 편집을 막고 있는 작업이 있으면 true 입니다. */
-        static bool isSceneEditHeld();
+        static bool isSceneEditLocked();
         /** @brief 막는 동안 씬이 바뀌었음을 셉니다(`EditorWorkspaceSubsystem::markSceneUnsaved` 가 부른다 — 편집 허용 답을 묻지 않은 경로다). */
         static void recordSceneEditWhileHeld();
         /** @brief 막는 동안 바뀐 횟수입니다(세션 동안 늘기만 한다). 막는 작업은 시작할 때 값과 비교해 바뀌면 멈춘다. */
@@ -379,21 +379,21 @@ namespace sw::editor
          * @details 스냅샷의 조립 기록은 바이트로 옮기기에 커서 엔진 형 그대로 넘긴다(`ScenePlaySnapshot.h`). 상태와 스냅샷이 한 값이라 하나만 넘어가는 경우가 없다.
          *          편집 막기 수 · 거절 기록은 맡기지 않는다(막기를 쥔 작업은 옛 인스턴스와 함께 사라진다). @p data 는 정지 상태의 빈 세션으로 남는다.
          */
-        [[nodiscard]] SW_EDITOR_API static unique_ptr<ScenePlaySnapshot> carryOut( PlaySessionData& data );
+        [[nodiscard]] SW_EDITOR_API static unique_ptr<ScenePlaySnapshot> saveSessionState( PlaySessionData& data );
         /**
-         * @brief `carryOut` 이 맡긴 세션을 @p data 에 되찾습니다. 맡긴 것이 없거나 형식 판이 다르면 @p data 를 건드리지 않고 false 입니다.
+         * @brief `saveSessionState` 이 맡긴 세션을 @p data 에 되찾습니다. 맡긴 것이 없거나 형식 판이 다르면 @p data 를 건드리지 않고 false 입니다.
          * @details 상태를 바로 적는다. `setState` 를 거치면 스냅샷을 다시 찍고 월드를 다시 켠다(월드는 리로드 동안 계속 돌았다).
          */
-        [[nodiscard]] static bool carryIn( PlaySessionData& data, unique_ptr<ScenePlaySnapshot> snapshot );
+        [[nodiscard]] static bool restoreSessionState( PlaySessionData& data, unique_ptr<ScenePlaySnapshot> snapshot );
 
     private:
         /** @brief 읽기 · 세션 안의 기록(거절 로그 · 편집 막기)용 조회입니다. 밖으로는 열쇠를 받는 `findData` 만 상태를 고칠 수 있게 내준다. */
         static PlaySessionData* findDataInternal();
         /** @brief 살아 있는 세션의 상태 값입니다(`makeStateSnapshot`). 에디터 범위가 없으면 "정지" 다. */
         static EditorPlayStateSnapshot getLiveState();
-        /** @brief 막기 하나를 풉니다 — `EditorSceneEditHold` 만 부른다. */
-        static void releaseSceneEditHold();
-        friend class EditorSceneEditHold;
+        /** @brief 막기 하나를 풉니다 — `ScopedSceneEditLock` 만 부른다. */
+        static void unlockSceneEdits();
+        friend class ScopedSceneEditLock;
 
         PlaySessionData                         _data{};
         mutable mutex                           _stateMutex{}; ///< 넘긴 상태를 지킨다 — 게임 스레드가 넘기고 UI 스레드가 받는다

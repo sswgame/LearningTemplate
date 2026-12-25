@@ -48,7 +48,7 @@ CALL_PATTERN = re.compile(r"\b([A-Za-z_]\w*)\s*\(")
 KEYWORDS = {"if", "for", "while", "switch", "return", "clip", "discard"}
 
 
-def skip_statement(code: str, index: int) -> int:
+def _skip_statement(code: str, index: int) -> int:
     """@p index 에서 시작하는 문장(블록 · 한 줄 · 겹친 if 사슬)의 끝 다음 자리를 돌려준다."""
     while index < len(code) and code[index].isspace():
         index += 1
@@ -56,9 +56,9 @@ def skip_statement(code: str, index: int) -> int:
         return match_brace(code, index) + 1
     match = re.compile(r"(?:SW_\w+\s+)?if\s*\(").match(code, index)
     if match:
-        index = skip_statement(code, match_paren(code, match.end() - 1) + 1)
+        index = _skip_statement(code, match_paren(code, match.end() - 1) + 1)
         if ELSE_PATTERN.match(code, index):
-            return skip_statement(code, ELSE_PATTERN.match(code, index).end())
+            return _skip_statement(code, ELSE_PATTERN.match(code, index).end())
         return index
     depth = 0
     while index < len(code):
@@ -72,15 +72,15 @@ def skip_statement(code: str, index: int) -> int:
     return index
 
 
-def strip_outer(term: str) -> str:
+def _strip_outer(term: str) -> str:
     term = re.sub(r"\s+", "", term)
     while term.startswith("(") and match_paren(term, 0) == len(term) - 1:
         term = term[1:-1]
     return term
 
 
-def split_conjuncts(condition: str) -> list[str]:
-    condition = strip_outer(condition)
+def _split_conjuncts(condition: str) -> list[str]:
+    condition = _strip_outer(condition)
     list_term: list[str] = []
     depth = 0
     start = 0
@@ -93,12 +93,12 @@ def split_conjuncts(condition: str) -> list[str]:
             list_term.append(condition[start:index])
             start = index + 2
     list_term.append(condition[start:])
-    if any("||" in term and strip_outer(term) == term for term in list_term):
+    if any("||" in term and _strip_outer(term) == term for term in list_term):
         return [condition]  # 맨 바깥에 || 가 있으면 && 항으로 나누지 않는다
-    return [strip_outer(term) for term in list_term]
+    return [_strip_outer(term) for term in list_term]
 
 
-def find_problems_in_text(path: str, text: str) -> list[str]:
+def _find_problems_in_text(path: str, text: str) -> list[str]:
     code = strip_code(text)
     list_problem: list[str] = []
     set_else_if_start: set[int] = set()
@@ -109,14 +109,14 @@ def find_problems_in_text(path: str, text: str) -> list[str]:
         open_index = match.end() - 1
         while True:
             close_index = match_paren(code, open_index)
-            list_term = split_conjuncts(code[open_index + 1:close_index])
+            list_term = _split_conjuncts(code[open_index + 1:close_index])
             shared = next((term for earlier in list_condition if len(earlier) > 1 for term in list_term if term in earlier), None)
             if shared is not None:
                 line = get_line_of(code, open_index)
                 list_problem.append(f"{path}:{line}: else if 가 앞 갈래의 && 항 `{shared}` 를 다시 묻는다 — NVIDIA GL(ARB_gl_spirv)이 이 모양을 잘못 컴파일한다(46c0d6ad17). "
                                    f"`if ( {shared} ) {{ if ( 나머지 ) … else … }}` 로 겹친다")
             list_condition.append(list_term)
-            next_match = ELSE_IF_PATTERN.match(code, skip_statement(code, close_index + 1))
+            next_match = ELSE_IF_PATTERN.match(code, _skip_statement(code, close_index + 1))
             if not next_match:
                 break
             if_start = IF_PATTERN.search(code, next_match.start())
@@ -132,7 +132,7 @@ class BranchChainPart(RulePart):
     skip_parts = SKIP_THIRD_PARTY
 
     def inspect(self, file: SourceFile) -> list[str]:
-        return find_problems_in_text(file.path, file.text)
+        return _find_problems_in_text(file.path, file.text)
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
         return [problem for list_found in found.values() for problem in list_found]
@@ -145,15 +145,15 @@ class BranchChainPart(RulePart):
         good_or = "void f() { if ( a || b && c ) { x = 1; } else if ( a ) { x = 2; } }"
         good_separate = "void f() { if ( a && b ) { x = 1; } if ( a ) { x = 2; } }"
         good_single = "void f() { if ( a ) { x = 1; } else if ( a && b ) { x = 2; } }"
-        assert len(find_problems_in_text("a.hlsl", bad)) == 1, find_problems_in_text("a.hlsl", bad)
-        assert ":8:" in find_problems_in_text("a.hlsl", bad)[0]
-        assert len(find_problems_in_text("a.hlsl", bad_branch)) == 1, find_problems_in_text("a.hlsl", bad_branch)
-        assert len(find_problems_in_text("a.hlsl", bad_nested)) == 1, find_problems_in_text("a.hlsl", bad_nested)
+        assert len(_find_problems_in_text("a.hlsl", bad)) == 1, _find_problems_in_text("a.hlsl", bad)
+        assert ":8:" in _find_problems_in_text("a.hlsl", bad)[0]
+        assert len(_find_problems_in_text("a.hlsl", bad_branch)) == 1, _find_problems_in_text("a.hlsl", bad_branch)
+        assert len(_find_problems_in_text("a.hlsl", bad_nested)) == 1, _find_problems_in_text("a.hlsl", bad_nested)
         for text in (good, good_or, good_separate, good_single, "// if ( a && b ) {} else if ( a ) {}\n"):
-            assert find_problems_in_text("a.hlsl", text) == [], (text, find_problems_in_text("a.hlsl", text))
+            assert _find_problems_in_text("a.hlsl", text) == [], (text, _find_problems_in_text("a.hlsl", text))
 
 
-def collect_functions(path: str, text: str) -> list[tuple[str, str, str]]:
+def _collect_functions(path: str, text: str) -> list[tuple[str, str, str]]:
     """글 하나의 (경로, 마지막 이름, 본문) 들을 돌려준다. 전처리 줄은 지운다(갈래를 모두 본문으로 본다)."""
     code = strip_code(text)
     list_function: list[tuple[str, str, str]] = []
@@ -166,7 +166,7 @@ def collect_functions(path: str, text: str) -> list[tuple[str, str, str]]:
     return list_function
 
 
-def close_over(list_function: list[tuple[str, str, str]], pattern: re.Pattern) -> set[str]:
+def _close_over(list_function: list[tuple[str, str, str]], pattern: re.Pattern) -> set[str]:
     """본문에 @p pattern 이 있거나 그런 함수를 부르는 함수 이름의 닫힘이다."""
     set_name = {name for _, name, body in list_function if pattern.search(body)}
     changed = True
@@ -181,7 +181,7 @@ def close_over(list_function: list[tuple[str, str, str]], pattern: re.Pattern) -
     return set_name
 
 
-def find_first_kill(body: str, set_kill: set[str]) -> int:
+def _find_first_kill(body: str, set_kill: set[str]) -> int:
     first = len(body)
     match = KILL_PATTERN.search(body)
     if match:
@@ -193,12 +193,12 @@ def find_first_kill(body: str, set_kill: set[str]) -> int:
 
 
 def find_problems(list_source: Iterable[tuple[str, str]]) -> list[str]:
-    return find_problems_in_functions([function for path, text in list_source for function in collect_functions(path, text)])
+    return _find_problems_in_functions([function for path, text in list_source for function in _collect_functions(path, text)])
 
 
-def evaluate_function(path: str, name: str, body: str, set_kill: set[str], set_derivative: set[str]) -> str | None:
+def _evaluate_function(path: str, name: str, body: str, set_kill: set[str], set_derivative: set[str]) -> str | None:
     """함수 하나의 위반 줄(없으면 None) — 버리기 · 미분 닫힘(`set_kill` · `set_derivative`)과 그 함수 본문만 본다."""
-    kill_index = find_first_kill(body, set_kill)
+    kill_index = _find_first_kill(body, set_kill)
     if kill_index < 0:
         return None
     rest = body[kill_index:]
@@ -212,14 +212,14 @@ def evaluate_function(path: str, name: str, body: str, set_kill: set[str], set_d
     return f"{path}: {name} 이 픽셀을 버린 뒤 미분을 쓰는 읽기({what})를 한다 — 버리기를 출력을 다 만든 뒤로 옮긴다(binding.hlsli 8-1 절)"
 
 
-def find_problems_in_functions(list_function: list[tuple[str, str, str]]) -> list[str]:
+def _find_problems_in_functions(list_function: list[tuple[str, str, str]]) -> list[str]:
     """(경로, 이름, 몸) 목록 — 버리기 · 미분을 부르는 함수 닫힘은 파일을 건너므로 셰이더 전체를 넘긴다(자체 검사의 입구)."""
-    set_derivative = close_over(list_function, DERIVATIVE_PATTERN)
-    set_kill = close_over(list_function, KILL_PATTERN)
-    return [problem for path, name, body in list_function if (problem := evaluate_function(path, name, body, set_kill, set_derivative)) is not None]
+    set_derivative = _close_over(list_function, DERIVATIVE_PATTERN)
+    set_kill = _close_over(list_function, KILL_PATTERN)
+    return [problem for path, name, body in list_function if (problem := _evaluate_function(path, name, body, set_kill, set_derivative)) is not None]
 
 
-def fold_functions(path: str, list_function: list[list[str]]) -> list[str]:
+def _fold_functions(path: str, list_function: list[list[str]]) -> list[str]:
     """파일 하나의 함수마다 요약 토큰 — (경로, 차례, 이름, 본문 해시, 직접 버리기, 직접 미분, 부르는 이름들). 본문은 조각에만 둔다."""
     return ["\t".join([path, str(index), name, hashlib.sha1(body.encode("utf-8")).hexdigest()[:16], "1" if KILL_PATTERN.search(body) else "0",
                        "1" if DERIVATIVE_PATTERN.search(body) else "0", ",".join(sorted(set(CALL_PATTERN.findall(body))))])
@@ -237,13 +237,13 @@ class FunctionRow:
     set_call: frozenset[str]
 
 
-def parse_row(token: str) -> FunctionRow:
+def _parse_row(token: str) -> FunctionRow:
     path, index, name, body_hash, kill, derivative, calls = token.split("\t")
     return FunctionRow(path, int(index), name, body_hash, kill == "1", derivative == "1", frozenset(calls.split(",")) - {""})
 
 
-def close_over_rows(list_row: list[FunctionRow], is_direct: Callable[[FunctionRow], bool]) -> set[str]:
-    """`close_over` 와 같은 닫힘을 역방향 간선(부르는 이름 → 그 이름을 부르는 함수 이름)으로 — 본문 없이 요약만으로."""
+def _close_over_rows(list_row: list[FunctionRow], is_direct: Callable[[FunctionRow], bool]) -> set[str]:
+    """`_close_over` 와 같은 닫힘을 역방향 간선(부르는 이름 → 그 이름을 부르는 함수 이름)으로 — 본문 없이 요약만으로."""
     map_caller: dict[str, set[str]] = {}
     for row in list_row:
         for call in row.set_call:
@@ -258,15 +258,15 @@ def close_over_rows(list_row: list[FunctionRow], is_direct: Callable[[FunctionRo
     return set_name
 
 
-def evaluate_incremental(list_row: list[FunctionRow], map_cached: dict[str, str], read_bodies: Callable[[list[str]], dict[str, list[list[str]]]],
+def _evaluate_incremental(list_row: list[FunctionRow], map_cached: dict[str, str], read_bodies: Callable[[list[str]], dict[str, list[list[str]]]],
                      list_path_order: Sequence[str]) -> tuple[list[str], dict[str, str]]:
     """
     요약(함수마다의 행)으로 닫힘을 내고, 버리기에 닿는 함수(직접 버리거나 버리는 이름을 부른다)만 판정한다. 판정은 (경로, 차례, 이름, 본문 해시, 부르는 이름 중 닫힘에 든 것)을
     열쇠로 `map_cached` 에서 꺼내고, 없을 때만 그 파일의 본문(`read_bodies`)을 읽는다 — 바뀐 파일의 함수와, 닫힘 소속이 바뀐 이름을 부르는 함수만 다시 판정한다.
     돌려주는 것은 (위반 줄, 새 판정 캐시).
     """
-    set_kill = close_over_rows(list_row, lambda row: row.has_kill)
-    set_derivative = close_over_rows(list_row, lambda row: row.has_derivative)
+    set_kill = _close_over_rows(list_row, lambda row: row.has_kill)
+    set_derivative = _close_over_rows(list_row, lambda row: row.has_derivative)
     map_key: dict[str, FunctionRow] = {}
     for row in list_row:
         if row.has_kill or row.set_call & set_kill:
@@ -279,7 +279,7 @@ def evaluate_incremental(list_row: list[FunctionRow], map_cached: dict[str, str]
             map_result[key] = map_cached[key]
         else:
             name, body = map_body[row.path][row.index]
-            map_result[key] = evaluate_function(row.path, name, body, set_kill, set_derivative) or ""
+            map_result[key] = _evaluate_function(row.path, name, body, set_kill, set_derivative) or ""
     map_order = {path: order for order, path in enumerate(list_path_order)}
     list_problem = [map_result[key] for key, row in sorted(map_key.items(), key=lambda item: (map_order.get(item[1].path, len(map_order)), item[1].path, item[1].index))
                    if map_result[key]]
@@ -291,8 +291,8 @@ class KillOrderPart(RulePart):
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         """
-        Content · Source 의 셰이더 함수 — 함수마다의 요약 행(`fold_functions`)만 읽어 버리기 · 미분 닫힘을 내고(역방향 간선), 버리기에 닿는 함수의 판정은
-        `result.json` 에 둔다. 본문 조각은 판정이 없는(바뀐 파일 · 닫힘 소속이 바뀐 이름을 부르는) 함수의 파일만 읽는다(`evaluate_incremental`).
+        Content · Source 의 셰이더 함수 — 함수마다의 요약 행(`_fold_functions`)만 읽어 버리기 · 미분 닫힘을 내고(역방향 간선), 버리기에 닿는 함수의 판정은
+        `result.json` 에 둔다. 본문 조각은 판정이 없는(바뀐 파일 · 닫힘 소속이 바뀐 이름을 부르는) 함수의 파일만 읽는다(`_evaluate_incremental`).
         """
         if not scope.whole_repo and not scope.touches(("Content", "Content_Dev", "Source"), EXTENSIONS):
             return []
@@ -300,10 +300,10 @@ class KillOrderPart(RulePart):
                     if path.startswith(("Content/", "Content_Dev/", "Source/")) and path.endswith(EXTENSIONS) and THIRD_PARTY_FOLDER not in path.split("/")]
 
         def open_functions(want: Iterable[str]) -> Facts:
-            return open_facts(self.root, "shaders-kill-order", [__file__], list_path, lambda path, text: [[name, body] for _, name, body in collect_functions(path, text)],
-                             want=want, contribute=fold_functions)
+            return open_facts(self.root, "shaders-kill-order", [__file__], list_path, lambda path, text: [[name, body] for _, name, body in _collect_functions(path, text)],
+                             want=want, contribute=_fold_functions)
 
-        list_row = [parse_row(token) for token in open_functions(()).summary]
+        list_row = [_parse_row(token) for token in open_functions(()).summary]
         version = compute_version([__file__])   # 판정 글이 바뀌면 캐시한 판정을 버린다
         # 판 폴더 안에 둔다(사실 조각과 같은 판). 판마다 한 파일이면 이 파일이 다른 워크트리와 판이 갈릴 때 서로 덮어써 매번 모두 다시 판정했다.
         # 확장자가 .json 이 아닌 것은 판 폴더 청소(`remove_stale_files`)가 조각으로 보고 지우지 않게 하려는 것이다.
@@ -314,7 +314,7 @@ class KillOrderPart(RulePart):
                 map_cached = document["results"] if document.get("version") == version else {}
             except (OSError, ValueError, KeyError):
                 map_cached = {}
-            list_problem, map_result = evaluate_incremental(list_row, map_cached, lambda list_miss: open_functions(list_miss).map_fact, list_path)
+            list_problem, map_result = _evaluate_incremental(list_row, map_cached, lambda list_miss: open_functions(list_miss).map_fact, list_path)
             if map_result != map_cached:
                 result_path.parent.mkdir(parents=True, exist_ok=True)
                 write_json(result_path, {"version": version, "results": map_result})
@@ -339,10 +339,10 @@ class KillOrderPart(RulePart):
                      "c.hlsl": good.replace("PSMain", "PSGood"), "d.hlsl": direct}
 
         def incremental(map_text: dict[str, str], map_cached: dict[str, str]) -> tuple[list[str], dict[str, str], list[str]]:
-            map_fact = {path: [[name, body] for _, name, body in collect_functions(path, text)] for path, text in map_text.items()}
+            map_fact = {path: [[name, body] for _, name, body in _collect_functions(path, text)] for path, text in map_text.items()}
             list_read: list[str] = []
-            list_row = [parse_row(token) for path in sorted(map_fact) for token in fold_functions(path, map_fact[path])]
-            list_problem, map_result = evaluate_incremental(list_row, map_cached, lambda list_miss: (list_read.extend(list_miss), {path: map_fact[path] for path in list_miss})[1], sorted(map_text))
+            list_row = [_parse_row(token) for path in sorted(map_fact) for token in _fold_functions(path, map_fact[path])]
+            list_problem, map_result = _evaluate_incremental(list_row, map_cached, lambda list_miss: (list_read.extend(list_miss), {path: map_fact[path] for path in list_miss})[1], sorted(map_text))
             assert list_problem == find_problems(sorted(map_text.items())), (list_problem, find_problems(sorted(map_text.items())))
             return list_problem, map_result, list_read
 
@@ -360,7 +360,7 @@ SHARED_FOLDER = "Content/engine/shaders/shared/"
 SHARED_FLOOR = SHARED_FOLDER + "shader_shared.hlsli"
 
 
-def find_boundary_problems(path: str, text: str) -> list[str]:
+def _find_boundary_problems(path: str, text: str) -> list[str]:
     """include 줄 하나마다 경계를 본다. 주석 처리한 include 는 줄 머리가 `#` 이 아니라 걸리지 않는다."""
     is_shader = path.endswith(EXTENSIONS)
     list_problem: list[str] = []
@@ -382,7 +382,7 @@ class IncludeBoundaryPart(RulePart):
     skip_parts = SKIP_THIRD_PARTY
 
     def inspect(self, file: SourceFile) -> list[str]:
-        return find_boundary_problems(file.path, file.text)
+        return _find_boundary_problems(file.path, file.text)
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
         return [problem for list_found in found.values() for problem in list_found]
@@ -391,11 +391,11 @@ class IncludeBoundaryPart(RulePart):
         include = '#include "{}"\n'.format
         for path, target in (("Source/a.cpp", "light_data.hlsli"), ("Test/a.h", "binding/binding.hlsli"), (SHARED_FOLDER + "a.hlsli", "common.hlsli"),
                              (SHARED_FOLDER + "a.hlsli", "Core/Math/VectorMath.h"), ("Content/engine/shaders/a.hlsl", "Core/Base/TypeAliases.h")):
-            assert len(find_boundary_problems(path, include(target))) == 1, (path, target)
+            assert len(_find_boundary_problems(path, include(target))) == 1, (path, target)
         for path, target in (("Source/a.cpp", "shared/light_data.hlsli"), ("Source/a.cpp", "Core/Math/VectorMath.h"), (SHARED_FOLDER + "a.hlsli", "shared/hash.hlsli"),
                              (SHARED_FLOOR, "Engine/Rendering/Graphics/Shader/ShaderInterop.h"), ("Content/engine/shaders/a.hlsl", "common.hlsli")):
-            assert find_boundary_problems(path, include(target)) == [], (path, target)
-        assert find_boundary_problems("Source/a.cpp", '// #include "light_data.hlsli"\n') == []
+            assert _find_boundary_problems(path, include(target)) == [], (path, target)
+        assert _find_boundary_problems("Source/a.cpp", '// #include "light_data.hlsli"\n') == []
 
 
 class ShadersRule(LintRule):

@@ -34,7 +34,7 @@ namespace sw
 
     /** @brief 환불 · 지급 알림 · 보존 검사 · 영수증 요청 창의 운영 값입니다. 코드 기본값이 없다. */
     REFLECT()
-    struct SW_KIT_SERVER_API EconomyPolicy
+    struct SW_KIT_SERVER_API EconomySettings
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 0, Units = ms )
@@ -58,7 +58,7 @@ namespace sw
 
     /** @brief 계정 공유 창고의 칸(담는 자산 종류)과 확장 값입니다. 코드 기본값이 없다. */
     REFLECT()
-    struct SW_KIT_SERVER_API EconomyStashPolicy
+    struct SW_KIT_SERVER_API EconomyStashSettings
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 1, Max = OnlineLimit::kMaxBalanceCount )
@@ -91,7 +91,7 @@ namespace sw
 
     /** @brief 거래소(위탁 판매)의 운영 값입니다. `_priceCurrency` 가 비면(설정에 `_market` 이 없으면) 거래소를 열지 않습니다. */
     REFLECT()
-    struct SW_KIT_SERVER_API EconomyMarketPolicy
+    struct SW_KIT_SERVER_API EconomyMarketSettings
     {
         REFLECT_BODY();
         static constexpr int64 kPercentScale = 100;
@@ -153,12 +153,12 @@ namespace sw
         string _receiptTrustFile{};
         /** @brief 환불 · 지급 알림 · 보존 검사의 운영 값입니다. */
         PROPERTY( Required )
-        EconomyPolicy _policy{};
+        EconomySettings _policy{};
         /** @brief 계정 공유 창고의 칸과 확장 값입니다. */
         PROPERTY( Required )
-        EconomyStashPolicy _stash{};
+        EconomyStashSettings _stash{};
         /** @brief 거래소(위탁 판매)입니다. 없으면 거래소를 열지 않습니다. */
         PROPERTY()
-        EconomyMarketPolicy _market{};
+        EconomyMarketSettings _market{};
     };
 } // namespace sw

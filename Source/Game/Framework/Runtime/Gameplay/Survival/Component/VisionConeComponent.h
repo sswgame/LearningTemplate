@@ -20,7 +20,7 @@ namespace sw
 
     /**
      * @class VisionConeComponent
-     * @brief 이 오브젝트의 앞(+Z)을 기준으로 원뿔 밖 · 사거리 밖의 살아 있는 `ThreatComponent` 오브젝트 메시를 숨깁니다.
+     * @brief 이 오브젝트의 앞(+Z)을 기준으로 원뿔 밖 · 사거리 밖의 살아 있는 `InfectedComponent` 오브젝트 메시를 숨깁니다.
      */
     REFLECT( Category = "Survival", DisplayName = "Vision Cone", Tooltip = "Hides threats outside the view cone of this object" )
     class SW_GAME_API VisionConeComponent : public Component

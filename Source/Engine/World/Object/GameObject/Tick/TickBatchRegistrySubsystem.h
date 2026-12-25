@@ -46,7 +46,7 @@
 #include "Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/GameObject/Tick/TickRegistry.h"
-#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
+#include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -198,7 +198,7 @@ namespace sw
     {
         if ( shouldRunTickElement( comp, call._subTickID ) == false )
             return false;
-        const TickTurn turn = call.computeTurn( comp.getComponentID(), clock );
+        const TickSchedule turn = call.computeSchedule( comp.getComponentID(), clock );
         if ( turn._intervalCount == 0 )
             return false;
         TickContext context{ owner, turn };

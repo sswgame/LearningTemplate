@@ -54,7 +54,7 @@ namespace sw
         return isFormatControl( codepoint ) || bCombiningMark;
     }
 
-    void TextItemizer::itemize( FontSubsystem& fontService, const FontFaceChain& chain, string_view text, vector<ShapingRun>& outListRun )
+    void TextItemizer::itemize( FontSubsystem& fontService, const FontFallbackChain& chain, string_view text, vector<ShapingRun>& outListRun )
     {
         outListRun.clear();
         if ( chain._faceCount == 0 )

@@ -1,6 +1,6 @@
 /**
  * @file PartyGameModeComponent.h
- * @brief 파티 아레나 키트(`Game_PartyArena`)의 디렉터 — 라운드 시리즈 한 판을 진행합니다. 라운드(`PartyRoundSeries`)마다 트램펄린 무대(`TrampolineArena`)를 열고, 사람은 명령(`submitPlayerInput`)으로, 나머지는 봇(`TrampolineArena::computeBotInput`)으로 겨룹니다.
+ * @brief 파티 아레나 키트(`Game_PartyArena`)의 디렉터 — 라운드 시리즈 한 판을 진행합니다. 라운드(`PartyRoundSeries`)마다 트램펄린 무대(`TrampolineArena`)를 열고, 사람은 명령(`submitPlayerInput`)으로, 나머지는 봇(`TrampolineArena::makeBotInput`)으로 겨룹니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈(`Game_Client_PartyArena` 의 `PartyArenaViewComponent`)이
  *          이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다. 자동 플레이(`isAutoPlayOn`)면 사람도 봇이 움직인다.
  *          무대 좌표는 절대 자리(가운데가 원점)다. 먼저 우승 점수에 닿거나 라운드 상한까지 하면 끝난다 — 상한에서는 총점이 가장 높은 한 명이 이기고 같으면 무승부다.
@@ -21,7 +21,7 @@
 
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/PartyItemSpawner.h"
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/PartyRoundSeries.h"
-#include "Game/Framework/Kits/Genre/Casual/PartyArena/PartySeriesProgress.h"
+#include "Game/Framework/Kits/Genre/Casual/PartyArena/PartySeriesState.h"
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/TrampolineArena.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
@@ -69,7 +69,7 @@ namespace sw
         bool                   isAcceptingInput() const override;
         const TrampolineArena& getArena() const { return _arena; }
         /** @brief 시리즈 읽기는 열린 판에서만 부른다(클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireSeries`). 열기 전에도 읽는 곳은 감시 값 `find…` 다. */
-        const PartySeriesProgress& getSeries() const { return requireSeries(); }
+        const PartySeriesState& getSeries() const { return requireSeries(); }
         /** @brief 사람 @p player 의 절대 자리입니다. 없는 번호면 원점입니다. */
         AbsolutePosition getPlayerPosition( int32 player ) const;
         FUNCTION( Watch = "PartyArena.Phase", Tooltip = "PartyGamePhase name of the party game" )
@@ -77,7 +77,7 @@ namespace sw
         int32          getRound() const { return requireSeries().getRoundNumber(); }
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(시리즈가 아직 없다). */
         FUNCTION( Watch = "PartyArena.Round", Tooltip = "Round number (0 = first)" )
-        optional<int32> findRound() const { return _series.transform( &PartySeriesProgress::getRoundNumber ); }
+        optional<int32> findRound() const { return _series.transform( &PartySeriesState::getRoundNumber ); }
         int32           getPlayerRoundScore() const;
         int32           getPlayerTotal() const { return requireSeries().getTotal( kLocalPlayer ); }
         FUNCTION( Watch = "PartyArena.PlayerTotal", Tooltip = "Placement points of the local player" )
@@ -92,12 +92,12 @@ namespace sw
 
     private:
         /** @brief 열린 판의 시리즈입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const PartySeriesProgress& requireSeries() const { return _series.value( SW_FUNCTION_SIGNATURE ); }
-        PartySeriesProgress&       requireSeries() { return _series.value( SW_FUNCTION_SIGNATURE ); }
+        const PartySeriesState& requireSeries() const { return _series.value( SW_FUNCTION_SIGNATURE ); }
+        PartySeriesState&       requireSeries() { return _series.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 카탈로그를 빌려 시리즈를 만듭니다. 열지 못하면 오류를 남기고 빈 값입니다. 카탈로그를 받은 뒤에만 부른다. */
-        [[nodiscard]] optional<PartySeriesProgress> makeSeries() const;
+        [[nodiscard]] optional<PartySeriesState> makeSeries() const;
         /** @brief 시리즈 @p series 의 지금 라운드로 무대를 준비합니다(출발은 하지 않는다). 설정이 틀렸으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool startRound( const PartySeriesProgress& series, TrampolineArena& outArena ) const;
+        [[nodiscard]] bool startRound( const PartySeriesState& series, TrampolineArena& outArena ) const;
         /** @brief 무대 · 시리즈 이벤트를 로그로 냅니다. */
         void reportEvents();
         /** @brief 끝난 라운드의 점수를 시리즈에 넣고 다음 단계로 넘깁니다. */
@@ -133,7 +133,7 @@ namespace sw
         BoundAssetRef<PartyItemSpawner> _pItems;       ///< 아이템 없는 판이면 비었다
         BoundAssetRef<ItemCatalog>      _pItemCatalog; ///< `PartyItem` 조각(게임 범위의 아이템 카탈로그). 아이템 없는 판이면 비었다
         PROPERTY( CustomState )
-        optional<PartySeriesProgress> _series; ///< 판이 열렸을 때만 있다. 상태는 같은 카탈로그 · 사람 수로 새로 만든 시리즈에 읽는다
+        optional<PartySeriesState> _series; ///< 판이 열렸을 때만 있다. 상태는 같은 카탈로그 · 사람 수로 새로 만든 시리즈에 읽는다
         PROPERTY( CustomState )
         TrampolineArena _arena; ///< 읽은 시리즈의 라운드로 연 뒤에 읽는다(valueInitialized)
         PROPERTY( Transient )

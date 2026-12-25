@@ -9,7 +9,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Asset/EditorAssetWriteAccess.h"
+#include "Editor/Common/Asset/EditorAssetWriteKey.h"
 
 namespace sw::editor
 {
@@ -18,10 +18,10 @@ namespace sw::editor
         struct EditorSaveFileLockInternal
         {
             /** @brief 이 프로세스의 장부입니다(파일 세션 폴더 안 — 백엔드마다 프로세스를 띄우는 체인도 프로세스마다 따로다). 한 줄에 경로 하나. */
-            static AbsolutePath getLedgerPath() { return FileSession::get().getFolder().join( EditorSaveFileLock::kLedgerFileName ); }
+            static AbsolutePath getLockRecordPath() { return FileSession::get().getFolder().join( EditorSaveFileLock::kLockRecordFileName ); }
 
             /** @brief 장부 @p ledgerPath 의 파일을 모두 쓰기 가능으로 돌리고 장부를 지웁니다. 장부가 없으면 할 일이 없다. */
-            static void restoreLedger( const AbsolutePath& ledgerPath )
+            static void restoreLockedFiles( const AbsolutePath& ledgerPath )
             {
                 string ledger;
                 if ( FileUtil::readOptionalTextFile( ledgerPath, ledger ) != ReadResult::Read )
@@ -37,7 +37,7 @@ namespace sw::editor
             }
 
             /** @brief 주인이 끝난 파일 세션 @p sessionFolder 의 장부를 풉니다(`FileSession::recoverAbandoned` 가 그 세션의 잠금을 쥔 채 부른다). */
-            static void restoreSessionLedger( const AbsolutePath& sessionFolder ) { restoreLedger( sessionFolder.join( EditorSaveFileLock::kLedgerFileName ) ); }
+            static void restoreSessionLockedFiles( const AbsolutePath& sessionFolder ) { restoreLockedFiles( sessionFolder.join( EditorSaveFileLock::kLockRecordFileName ) ); }
         };
     } // namespace
 
@@ -56,7 +56,7 @@ namespace sw::editor
                 (void)FileUtil::setWritable( path, true ); // 못 풀면 setWritable 이 경로와 이유를 남긴다
         }
         _listLockedText.clear();
-        (void)FileUtil::removeFile( EditorSaveFileLockInternal::getLedgerPath() ); // 못 지우면 removeFile 이 알린다 — 다음 releaseStaleLocks 가 이미 쓰기 가능한 파일을 다시 풀 뿐이다
+        (void)FileUtil::removeFile( EditorSaveFileLockInternal::getLockRecordPath() ); // 못 지우면 removeFile 이 알린다 — 다음 releaseStaleLocks 가 이미 쓰기 가능한 파일을 다시 풀 뿐이다
     }
 
     expected<void> EditorSaveFileLock::lock( const vector<DiskPath>& listSavePath )
@@ -69,12 +69,12 @@ namespace sw::editor
         {
             ledger.appendFormat( "%#\n", path.str() );
         }
-        const AbsolutePath ledgerPath = EditorSaveFileLockInternal::getLedgerPath();
+        const AbsolutePath ledgerPath = EditorSaveFileLockInternal::getLockRecordPath();
         if ( FileUtil::writeFile( ledgerPath, ledger.view() ).has_value() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not write the lock ledger", ledgerPath.str() } );
         for ( const DiskPath& savePath : listSavePath )
         {
-            const AbsolutePath path = EditorAssetWriteAccess::toWritablePath( savePath ); // 버전 관리의 잠금 흉내다 — 내용은 쓰지 않고 속성만 바꾼다
+            const AbsolutePath path = EditorAssetWriteKey::toWritablePath( savePath ); // 버전 관리의 잠금 흉내다 — 내용은 쓰지 않고 속성만 바꾼다
             string             text;
             const bool         bExists = FileUtil::isRegularFile( path );
             if ( bExists && FileUtil::readTextFile( path, text ).has_value() == false )
@@ -112,8 +112,8 @@ namespace sw::editor
     void EditorSaveFileLock::releaseStaleLocks()
     {
         using Internal = EditorSaveFileLockInternal;
-        Internal::restoreLedger( Internal::getLedgerPath() );
+        Internal::restoreLockedFiles( Internal::getLockRecordPath() );
         // 살아 있는 다른 프로세스의 장부는 그 세션의 잠금을 잡을 수 없어 건드리지 않는다
-        FileSession::recoverAbandoned( FileSession::getDefaultRoot(), &Internal::restoreSessionLedger );
+        FileSession::recoverAbandoned( FileSession::getDefaultRoot(), &Internal::restoreSessionLockedFiles );
     }
 } // namespace sw::editor

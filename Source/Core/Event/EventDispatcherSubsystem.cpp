@@ -90,8 +90,8 @@ namespace sw
             SW_LOG_ASSERT( false, "EventDispatcherSubsystem::processEvents was re-entered from an event callback - use push to defer to the next frame." );
             return;
         }
-        vector<pair<hashed_string, EventBase*>>& activeChannels = _listDispatchChannel; // 프레임마다 새로 할당하지 않는다(재진입은 위에서 막았다)
-        activeChannels.clear();
+        vector<pair<hashed_string, EventBase*>>& listActiveChannel = _listDispatchChannel; // 프레임마다 새로 할당하지 않는다(재진입은 위에서 막았다)
+        listActiveChannel.clear();
         BLOCK( "Swap Event Queues" )
         {
             ScopedLock<SpinLock> lock{ _queueSpinLock };
@@ -106,18 +106,18 @@ namespace sw
             for ( auto& [channel, list] : _mapChannelQueue )
             {
                 if ( list._pHead != nullptr )
-                    activeChannels.emplace_back( channel, list._pHead );
+                    listActiveChannel.emplace_back( channel, list._pHead );
                 list = ChannelEventList{};
             }
         }
 
-        if ( activeChannels.empty() )
+        if ( listActiveChannel.empty() )
             return;
 
         BLOCK( "Dispatch Events" )
         {
             _bDispatching = SW_TRUE;
-            for ( auto& [channel, pHead] : activeChannels )
+            for ( auto& [channel, pHead] : listActiveChannel )
             {
                 // 같은 타입이 이어지면 앞 이벤트가 찾은 멀티캐스트를 다시 쓴다(잠금 · 조회 · 참조 수 증감을 이벤트마다 하지 않는다).
                 // 찾은 칸은 나눠 주는 동안 사라지지 않는다 — 표를 지우는 `clear` 는 이 안에서 막혀 있고 구독 해제는 칸을 남긴다.
@@ -143,7 +143,7 @@ namespace sw
                     pEvent = pNextEvent;
                 }
             }
-            activeChannels.clear();
+            listActiveChannel.clear();
             _bDispatching = SW_FALSE;
         }
     }
@@ -199,7 +199,7 @@ namespace sw
         removeQueuedEvents();
     }
 
-    const utf8* EventDispatcherSubsystem::findGameInstanceState() const
+    const utf8* EventDispatcherSubsystem::findGameInstanceStateName() const
     {
         ScopedLock<SpinLock> lock{ _queueSpinLock };
         for ( const auto& [channel, list] : _mapChannelQueue )

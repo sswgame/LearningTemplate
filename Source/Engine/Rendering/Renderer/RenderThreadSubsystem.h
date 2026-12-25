@@ -27,7 +27,7 @@ namespace sw
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "RenderThread" );
 
-        /** @brief @p rhiSubsystem 과 @p frameRendererSubsystem 은 이것보다 오래 삽니다(같은 목록에 있고, 공장이 둘을 받아 의존이 적힌다 — `EngineSubsystemFactoryScope::get`). */
+        /** @brief @p rhiSubsystem 과 @p frameRendererSubsystem 은 이것보다 오래 삽니다(같은 목록에 있고, 공장이 둘을 받아 의존이 적힌다 — `ScopedEngineSubsystemFactory::get`). */
         RenderThreadSubsystem( const RHISubsystem& rhiSubsystem, const FrameRendererSubsystem& frameRendererSubsystem );
         ~RenderThreadSubsystem() override;
 

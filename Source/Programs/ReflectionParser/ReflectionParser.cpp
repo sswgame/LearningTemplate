@@ -23,18 +23,18 @@ namespace sw
          * @details 로거는 비동기라 내리지 않으면 마지막 메시지를 잃는데, 실패 경로일수록 그 메시지가 필요합니다. 조기 반환마다
          *          손으로 내리면 새 조기 반환을 넣는 사람이 잊습니다.
          */
-        class LoggerScope
+        class ScopedLogger
         {
         public:
-            LoggerScope()
+            ScopedLogger()
                 : _logger{ sw::make_unique<sw::AsyncLogBackend>() }
             {
                 _logger->initialize();
             }
-            ~LoggerScope() { _logger->shutdown(); }
+            ~ScopedLogger() { _logger->shutdown(); }
 
-            LoggerScope( const LoggerScope& )            = delete;
-            LoggerScope& operator=( const LoggerScope& ) = delete;
+            ScopedLogger( const ScopedLogger& )            = delete;
+            ScopedLogger& operator=( const ScopedLogger& ) = delete;
 
         private:
             sw::unique_ptr<sw::AsyncLogBackend> _logger;
@@ -68,7 +68,7 @@ int32 main( int32 argc, utf8* argv[] )
     sw::ProcessRoots::declareToolSourceRoot( SW_TOOL_SOURCE_ROOT ); // 로거가 루트 표를 세우기 전이어야 한다
     // Core STATIC 을 링크하므로 보고기의 정적 등록 목적 파일이 빠질 수 있다 — 직접 건다.
     sw::DataRaceReporter::install();
-    const sw::LoggerScope loggerScope;
+    const sw::ScopedLogger loggerScope;
 
     sw::ParserParams params;
     if ( params.parse( argc, argv ) == false )

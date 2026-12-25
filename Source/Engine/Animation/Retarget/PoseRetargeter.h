@@ -14,7 +14,7 @@
 #include "Engine/Animation/Rig/RigPoseBuffer.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Data/Asset/BakeStageList.h"
+#include "Engine/Data/Asset/BakeStepList.h"
 
 namespace sw
 {
@@ -42,19 +42,19 @@ namespace sw
         /** @brief 오프라인 베이크의 판입니다. 구운 클립의 바이트가 바뀌는 수정(샘플율 · 코덱 설정 · 옮기는 규칙)이면 올린다. 가져오기 스탬프(`<구운 클립>.stamp`)가 어긋나 다시 굽는다. */
         static constexpr uint32 kBakeVersion = 0;
 
-        // 오프라인 리타깃 베이크입니다(쿠킹과 도구에서 씁니다). 키는 판을 섞은 `BakeStageList<PoseRetargeter>` 값에서만 나온다(`BakeStageList.h`).
+        // 오프라인 리타깃 베이크입니다(쿠킹과 도구에서 씁니다). 키는 판을 섞은 `BakeStepList<PoseRetargeter>` 값에서만 나온다(`BakeStepList.h`).
         /**
          * @brief 원본 클립을 @p sampleRate 로 샘플해 리타깃하고, 대상 스켈레톤 트랙(본 이름)의 클립으로 압축합니다. 알림, 커브, 반복, 루트 모션
          *        트랙(이름으로 짝지음)을 옮깁니다. 파일로 쓰는 일은 호출하는 쪽이 합니다(`AnimationClip::saveToFile`).
          */
-        [[nodiscard]] static bool bakeClip( const BakeStageKey<PoseRetargeter>& key, PoseRetargeter& retargeter, const AnimationClip& sourceClip, const Skeleton& sourceSkeleton,
+        [[nodiscard]] static bool bakeClip( const BakeStepKey<PoseRetargeter>& key, PoseRetargeter& retargeter, const AnimationClip& sourceClip, const Skeleton& sourceSkeleton,
                                             const Skeleton& targetSkeleton, float32 sampleRate, const IAnimationCodec& codec, const AnimationCodecSettings& settings,
                                             AnimationClip& outClip );
         /**
          * @brief 파일에서 파일로 베이크합니다. 프로필(`*.retarget.xml`)이 지정한 두 스켈레톤을 읽고, 원본 클립을 30 Hz 로 샘플해 원본과 같은 코덱으로
          *        압축한 뒤 @p outClipPath 에 씁니다. 가져오기(`ModelImporter::bakeRetargetedClips`)와 `App --bake-retarget=<프로필>,<원본 클립>,<출력 클립>` 이 호출합니다.
          */
-        [[nodiscard]] static bool bakeClipFile( const BakeStageKey<PoseRetargeter>& key, const AssetID& profileID, const AssetID& sourceClipID, string_view outClipPath );
+        [[nodiscard]] static bool bakeClipFile( const BakeStepKey<PoseRetargeter>& key, const AssetID& profileID, const AssetID& sourceClipID, string_view outClipPath );
 
         // 프로필의 리타깃 포즈(`target_pose`)를 대상 포즈에 얹는 길 하나입니다 — 리타기터 묶기(`initialize`)와 에디터 리타깃 창의 미리보기가 같이 씁니다.
         /**

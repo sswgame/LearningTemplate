@@ -742,7 +742,7 @@ msgctxt "EdCommon.CameraSpeed"
 msgid "Camera fly speed (0.5 to 20). Turning the mouse wheel while holding the right mouse button also changes it."
 msgstr "카메라 비행 속도(0.5 ~ 20)입니다. 오른쪽 마우스 단추를 누른 채 휠을 돌려도 바뀝니다."
 
-#: Source/Editor/Common/GUI/Popup/QuickLauncherPopup.cpp
+#: Source/Editor/Common/GUI/Popup/QuickSearchPopup.cpp
 msgctxt "EdCommon.CommandPaletteHint"
 msgid "Type a command or search objects... (Esc to close)"
 msgstr "명령을 입력하거나 오브젝트를 검색합니다... (Esc 로 닫기)"
@@ -1112,7 +1112,7 @@ msgstr "저장된 레이아웃이 없습니다."
 
 #: Source/Editor/Common/Widgets/PropertyGrid/DeclaredNameCombo.cpp
 #: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
-#: Source/Editor/Common/Widgets/PropertyGrid/SceneObjectReferencePropertyDrawer.cpp
+#: Source/Editor/Common/Widgets/PropertyGrid/GameObjectReferencePropertyDrawer.cpp
 msgctxt "EdCommon.NoneChoice"
 msgid "(none)"
 msgstr "(없음)"
@@ -1433,17 +1433,17 @@ msgctxt "EdCommon.PreviewStepTip"
 msgid "While paused, advance the preview by one frame"
 msgstr "멈춘 동안 미리보기를 한 프레임 나아가게 합니다"
 
-#: Source/Editor/Common/GUI/Popup/QuickLauncherPopup.cpp
+#: Source/Editor/Common/GUI/Popup/QuickSearchPopup.cpp
 msgctxt "EdCommon.QuickOpenHint"
 msgid "Type to search assets, scenes, game objects (ESC to cancel)..."
 msgstr "에셋 · 씬 · 게임 오브젝트를 검색합니다(ESC 로 취소)..."
 
-#: Source/Editor/Common/GUI/Popup/QuickLauncherPopup.cpp
+#: Source/Editor/Common/GUI/Popup/QuickSearchPopup.cpp
 msgctxt "EdCommon.QuickOpenIndexing"
 msgid "Indexing assets..."
 msgstr "에셋을 인덱싱하는 중..."
 
-#: Source/Editor/Common/GUI/Popup/QuickLauncherPopup.cpp
+#: Source/Editor/Common/GUI/Popup/QuickSearchPopup.cpp
 msgctxt "EdCommon.QuickOpenNoMatches"
 msgid "No matching assets or game objects found."
 msgstr "일치하는 에셋이나 게임 오브젝트가 없습니다."
@@ -2325,7 +2325,7 @@ msgid "same scope here: {sameCount} x, total {sameTotalUs} us, max {sameMaxUs} u
 msgstr "여기 같은 구간: {sameCount}번, 합계 {sameTotalUs} us, 최대 {sameMaxUs} us"
 
 #: Source/Editor/Panels/Scene/StreamingCellsPanel.cpp
-msgctxt "EdFormat.SceneObjectsCells"
+msgctxt "EdFormat.GameObjectsCells"
 msgid "{alwaysLoadedIDCount, plural, one {# scene object} other {# scene objects}}, {cellCount, plural, one {# cell} other {# cells}}"
 msgstr "씬 오브젝트 {alwaysLoadedIDCount}개, 셀 {cellCount}개"
 
@@ -7348,7 +7348,7 @@ msgctxt "EditorInspector.SceneInstance"
 msgid "This object is part of another scene placed in this one"
 msgstr "다른 씬을 이 씬에 넣은 인스턴스의 일부입니다"
 
-#: Source/Editor/Common/Widgets/PropertyGrid/SceneObjectReferencePropertyDrawer.cpp
+#: Source/Editor/Common/Widgets/PropertyGrid/GameObjectReferencePropertyDrawer.cpp
 msgctxt "EditorInspector.SceneRefUnsavedScene"
 msgid "(unsaved scene: save it to reference its objects)"
 msgstr "(저장하지 않은 씬: 저장해야 그 오브젝트를 참조할 수 있습니다)"

@@ -225,7 +225,7 @@ namespace sw
          * @brief 몸 아래(왼쪽 끝 · 가운데 · 오른쪽 끝)의 가장 높은 경사 빗변을 찾습니다. 발이 빗변보다 @p snapUp 아래 · @p snapDown 위 사이면 빗변 높이와 오르는 쪽(+1 오른쪽, -1 왼쪽)을 냅니다.
          * @details 경사 칸은 상자 충돌(`isBlocked`)에서 비어 있다 — 걸으며 빗변에 파고든 만큼 올리고(오르막), 서 있던 몸은 빗변을 따라 내린다(내리막에서 뜨지 않게).
          */
-        bool findSlopeSurface( const PlatformTileMap& map, float32 snapUp, float32 snapDown, float32& outSurfaceY, int32& outRise ) const;
+        bool tryGetSlopeSurface( const PlatformTileMap& map, float32 snapUp, float32 snapDown, float32& outSurfaceY, int32& outRise ) const;
         void moveAxis( const PlatformTileMap& map, float32 delta, bool bVertical );
         void startJump( float32 speed, uint32 event );
         /** @brief 대시를 누르고 쓸 수 있으면 입력 방향으로 대시를 시작합니다. 입력이 없으면 바라보는 쪽입니다. 대시는 중력 없이 곧게 갑니다. */

@@ -71,13 +71,13 @@ SW_TEST_CASE( SQLiteDriverTest, ValuesRoundTripWithTheirKinds )
     SQLRowSet      rowSet;
     SW_REQUIRE_TRUE( connection->execute( "SELECT ?, ?, ?, ?, ?", arrParam, 5, &rowSet ) == SQLResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), rowSet._listRow.size() );
-    const vector<SQLValue>& row = rowSet._listRow[0];
-    SW_REQUIRE_EQUAL( size_t( 5 ), row.size() );
-    SW_EXPECT_TRUE( row[0]._type == SQLValueType::Int64 && row[0]._integer == std::numeric_limits<int64>::min() );
-    SW_EXPECT_TRUE( row[1]._type == SQLValueType::Int64 && row[1]._integer == std::numeric_limits<int64>::max() );
-    SW_EXPECT_TRUE( row[2]._type == SQLValueType::Text && row[2].getText() == "한글 text" );
-    SW_EXPECT_TRUE( row[3]._type == SQLValueType::Blob && row[3]._bytes.reveal() == vector<uint8>( arrByte, arrByte + 4 ) ); // 중간의 0 이 글 끝이 아니다
-    SW_EXPECT_TRUE( row[4]._type == SQLValueType::Null );
+    const vector<SQLValue>& listRow = rowSet._listRow[0];
+    SW_REQUIRE_EQUAL( size_t( 5 ), listRow.size() );
+    SW_EXPECT_TRUE( listRow[0]._type == SQLValueType::Int64 && listRow[0]._integer == std::numeric_limits<int64>::min() );
+    SW_EXPECT_TRUE( listRow[1]._type == SQLValueType::Int64 && listRow[1]._integer == std::numeric_limits<int64>::max() );
+    SW_EXPECT_TRUE( listRow[2]._type == SQLValueType::Text && listRow[2].getText() == "한글 text" );
+    SW_EXPECT_TRUE( listRow[3]._type == SQLValueType::Blob && listRow[3]._bytes.reveal() == vector<uint8>( arrByte, arrByte + 4 ) ); // 중간의 0 이 글 끝이 아니다
+    SW_EXPECT_TRUE( listRow[4]._type == SQLValueType::Null );
 }
 
 /** @brief 빈 문자열과 빈 바이트는 NULL 이 아니다 — 데이터 포인터가 비면 sqlite3 가 NULL 로 묶는 함정을 막았다. */

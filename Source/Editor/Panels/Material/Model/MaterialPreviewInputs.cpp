@@ -14,7 +14,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct MaterialPreviewShadingInternal
+        struct MaterialPreviewInputsInternal
         {
             /** @brief 주변광 세기입니다. */
             static constexpr float32 kAmbient = 0.12f;
@@ -84,7 +84,7 @@ namespace sw::editor
 
     MaterialPreviewInputs MaterialPreviewInputs::makeFromProperties( const vector<MaterialProperty>& listProperty )
     {
-        using Internal = MaterialPreviewShadingInternal;
+        using Internal = MaterialPreviewInputsInternal;
         MaterialPreviewInputs inputs{};
         // 기본색은 셰이더 계열마다 표준 칸 둘 가운데 하나다(`pbr_lit` 계열 Color, 툰 · 표면 계열 BaseColor). 둘 다 없으면 선언한 형식이 색인 첫 칸이다.
         const MaterialProperty* pBase = Internal::findStandard( listProperty, MaterialStandardProperty::Color );
@@ -153,7 +153,7 @@ namespace sw::editor
         {
             const float32 base         = arrChannel[channel];
             const float32 specularTint = 0.04f + ( base - 0.04f ) * inputs._metallic;
-            const float32 linear       = base * diffuseWeight * ( MaterialPreviewShadingInternal::kAmbient + diffuse ) + specular * specularTint * 4.0f + arrEmissive[channel];
+            const float32 linear       = base * diffuseWeight * ( MaterialPreviewInputsInternal::kAmbient + diffuse ) + specular * specularTint * 4.0f + arrEmissive[channel];
             arrChannel[channel]        = Color::encodeSRGB( MathUtil::saturate( linear ) );
         }
         return float3{ arrChannel[0], arrChannel[1], arrChannel[2] };
@@ -163,12 +163,12 @@ namespace sw::editor
     {
         float32 sum{ 0.0f };
         uint32  sampleCount{ 0 };
-        for ( int32 sampleY = 0; sampleY < MaterialPreviewShadingInternal::kSampleSide; ++sampleY )
+        for ( int32 sampleY = 0; sampleY < MaterialPreviewInputsInternal::kSampleSide; ++sampleY )
         {
-            for ( int32 sampleX = 0; sampleX < MaterialPreviewShadingInternal::kSampleSide; ++sampleX )
+            for ( int32 sampleX = 0; sampleX < MaterialPreviewInputsInternal::kSampleSide; ++sampleX )
             {
-                const float32 nx = ( static_cast<float32>( sampleX ) + 0.5f ) / static_cast<float32>( MaterialPreviewShadingInternal::kSampleSide ) * 2.0f - 1.0f;
-                const float32 ny = ( static_cast<float32>( sampleY ) + 0.5f ) / static_cast<float32>( MaterialPreviewShadingInternal::kSampleSide ) * 2.0f - 1.0f;
+                const float32 nx = ( static_cast<float32>( sampleX ) + 0.5f ) / static_cast<float32>( MaterialPreviewInputsInternal::kSampleSide ) * 2.0f - 1.0f;
+                const float32 ny = ( static_cast<float32>( sampleY ) + 0.5f ) / static_cast<float32>( MaterialPreviewInputsInternal::kSampleSide ) * 2.0f - 1.0f;
                 if ( nx * nx + ny * ny > 1.0f )
                     continue;
                 const float3 color = shadePoint( inputs, nx, ny );

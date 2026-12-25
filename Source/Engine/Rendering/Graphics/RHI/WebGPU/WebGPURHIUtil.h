@@ -128,7 +128,7 @@ namespace sw
         static_assert( RHIFormatInfo::isEverySRGBRowDistinct( kArrTextureFormatRow, &TextureFormatRow::_wgpuFormat, WGPUTextureFormat_Undefined ), "kArrTextureFormatRow: an sRGB row reuses its linear WGPUTextureFormat" );
 
         /** @brief 표의 줄입니다. 범위 밖이면 `Unknown` 줄입니다. */
-        static const TextureFormatRow& findTextureFormatRow( RHIFormat format )
+        static const TextureFormatRow& getTextureFormatRow( RHIFormat format )
         {
             return format < RHIFormat::Count ? kArrTextureFormatRow[format] : kArrTextureFormatRow[RHIFormat::Unknown];
         }

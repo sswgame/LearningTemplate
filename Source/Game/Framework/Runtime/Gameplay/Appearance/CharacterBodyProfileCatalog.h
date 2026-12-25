@@ -29,7 +29,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Facial/WrinkleMap.h"
-#include "Engine/Animation/Rig/RigBodyInput.h"
+#include "Engine/Animation/Rig/RigCharacterInput.h"
 #include "Engine/Data/Asset/AssetRef.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"

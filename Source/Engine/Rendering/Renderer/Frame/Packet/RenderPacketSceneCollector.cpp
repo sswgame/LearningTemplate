@@ -203,7 +203,7 @@ namespace sw
         // 플레어를 그리는 종류는 처리 표가 정한다(2D 빛은 화면 평면에 있어 렌즈를 지나지 않고, 면광원은 플레어 모양이 아직 없다).
         for ( const LightKind kind : EnumRange<LightKind>{} )
         {
-            if ( LightKindTable::hasAbility( kind, LightAbility::LensFlare ) == false )
+            if ( LightKindTable::hasFeature( kind, LightFeatureFlags::LensFlare ) == false )
                 continue;
             for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( kind ) ) )
             {
@@ -344,7 +344,7 @@ namespace sw
                 continue;
             const auto requestSource = [&queue]( const SceneVoxelSource& source )
             {
-                if ( source.isPainted() && source._mesh->isDynamic() == false )
+                if ( source.hasMesh() && source._mesh->isDynamic() == false )
                     queue.requestMesh( source._mesh );
             };
             // 정적 층을 나눠 든 장면(움직이는 것만 바뀐 프레임)은 움직이는 목록만 본다.

@@ -344,7 +344,7 @@ namespace sw
                 { return writer.saveAsset( memoryPath, memory ); } ) == false )
                     failedPath = memoryPath;
                 // 되돌리지 못한 것은 `finish` 가 알리고 저널이 남아 다음 기동이 다시 한다.
-                if ( transaction.finish( failedPath.has_value() == false ) == editor::EditorFileTransaction::Finish::Committed )
+                if ( transaction.finish( failedPath.has_value() == false ) == editor::EditorFileTransaction::FinishResult::Committed )
                     return nullopt;
                 return failedPath.has_value() ? failedPath : optional<DiskPath>{ path };
             }
@@ -644,7 +644,7 @@ namespace sw
             {
                 gatherer.addTextOrKey( speaker._name, "Dialogue speaker name", origin );
             }
-            for ( const DialogueEvidence& evidence : dialogue._listEvidence )
+            for ( const DialogueRecordItem& evidence : dialogue._listEvidence )
             {
                 gatherer.addTextOrKey( evidence._name, "Dialogue evidence name", origin );
                 for ( const string& description : evidence._listDescription )

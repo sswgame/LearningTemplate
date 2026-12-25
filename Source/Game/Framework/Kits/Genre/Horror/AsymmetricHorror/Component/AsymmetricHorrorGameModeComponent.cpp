@@ -224,10 +224,10 @@ namespace sw
         MinigameResultValue::addMoney( outListValue, static_cast<int64>( countEscaped() ) * _escapeReward );
     }
 
-    bool AsymmetricHorrorGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    bool AsymmetricHorrorGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         const AsymmetricHorrorSurvivor* pPlayer = _match.has_value() ? _match->findSurvivor( AsymmetricHorrorGameModeComponentInternal::kPlayer ) : nullptr; // 카메라는 판을 열기 전에도 묻는다
-        return answerCameraFocus( toAbsolute( pPlayer != nullptr ? pPlayer->_position : float3{} )._value, outFocusObject, outFocusPosition );
+        return tryGetCameraFocus( toAbsolute( pPlayer != nullptr ? pPlayer->_position : float3{} )._value, outFocusObject, outFocusPosition );
     }
 
     int32 AsymmetricHorrorGameModeComponent::countOpenGates() const
@@ -272,7 +272,7 @@ namespace sw
             return;
         // 판은 같은 카탈로그 · 설정으로 새로 연 뒤에 읽는다(키트 계약). 무대와 생존자는 바이트가 정한다.
         // 사람 비트 · 봇의 기억 · 받아 둔 입력 · 살인마 풀림 · 결과는 상태 칸이다(`GameModeComponent::serializeState`).
-        if ( io.check( isStarted() ) == false ) // 카탈로그는 `startGame` 이 묶는다
+        if ( io.validate( isStarted() ) == false ) // 카탈로그는 `startGame` 이 묶는다
             return;
         if ( io.isReading() && initializeMatch() == false )
         {
@@ -285,7 +285,7 @@ namespace sw
         io.value( *_match );
         if ( io.isOk() == false )
             return;
-        io.check( _match->getSurvivorCount() == static_cast<int32>( _listCommand.size() ) );
+        io.validate( _match->getSurvivorCount() == static_cast<int32>( _listCommand.size() ) );
         io.end();
     }
 } // namespace sw

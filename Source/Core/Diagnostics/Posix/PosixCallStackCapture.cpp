@@ -76,7 +76,7 @@ namespace sw
          * @return 컨텍스트가 없으면 nullptr
          * @details 레지스터 이름만 아키텍처마다 다릅니다. 나머지(backtrace · dladdr · 디맹글 · 해시)는 POSIX 공통 코드입니다.
          */
-        void* faultProgramCounterInternal( const void* pPlatformContext )
+        void* getFaultProgramCounter( const void* pPlatformContext )
         {
             if ( pPlatformContext == nullptr )
                 return nullptr;
@@ -139,7 +139,7 @@ namespace sw
         if ( count <= 0 )
             return;
 
-        void* pFaultPc = faultProgramCounterInternal( pPlatformContext );
+        void* pFaultPc = getFaultProgramCounter( pPlatformContext );
 
         int32 startIndex = 0;
         if ( pFaultPc != nullptr )

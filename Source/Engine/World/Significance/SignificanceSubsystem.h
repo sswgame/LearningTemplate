@@ -35,7 +35,7 @@ namespace sw
     struct SignificancePolicy
     {
         hashed_string                                      _tag{};
-        SignificanceTable                                  _table{};
+        SignificanceTierCatalog                            _table{};
         Delegate<float32( const SignificanceScoreInput& )> _score{};      ///< 유효 거리(m)를 낸다. 비면 `_distance`
         Delegate<void( SignificanceComponent& )>           _onAssigned{}; ///< 단계를 정한 뒤 프레임마다 게임 스레드에서 부른다(틱 앞). 같은 값을 다시 받아도 되게 쓴다
     };

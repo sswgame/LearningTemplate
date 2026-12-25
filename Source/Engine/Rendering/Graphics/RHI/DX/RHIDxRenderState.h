@@ -109,36 +109,36 @@ namespace sw
 
         /** @brief 래스터 칸(채우기 · 컬 · 앞면 · 깊이 자르기 · 바이어스)을 `D3D11_RASTERIZER_DESC` · `D3D12_RASTERIZER_DESC` 에 옮깁니다(필드 이름 · 값이 같다). 가위 · 다중 표본 칸은 부르는 쪽 몫이다. */
         template <typename TDxRasterizer>
-        static void fillRasterizer( const RenderState& state, TDxRasterizer& out )
+        static void fillRasterizer( const RenderState& state, TDxRasterizer& outValue )
         {
             const D3D12_FILL_MODE fillMode = state._fillMode == FillMode::Wireframe ? D3D12_FILL_MODE_WIREFRAME : D3D12_FILL_MODE_SOLID;
             const D3D12_CULL_MODE cullMode = state._cullMode == CullMode::Front ? D3D12_CULL_MODE_FRONT : ( state._cullMode == CullMode::Back ? D3D12_CULL_MODE_BACK : D3D12_CULL_MODE_NONE );
-            out.FillMode                   = static_cast<decltype( out.FillMode )>( fillMode );
-            out.CullMode                   = static_cast<decltype( out.CullMode )>( cullMode );
-            out.FrontCounterClockwise      = state._frontFace == FrontFace::CounterClockwise ? TRUE : FALSE;
+            outValue.FillMode              = static_cast<decltype( outValue.FillMode )>( fillMode );
+            outValue.CullMode              = static_cast<decltype( outValue.CullMode )>( cullMode );
+            outValue.FrontCounterClockwise = state._frontFace == FrontFace::CounterClockwise ? TRUE : FALSE;
             // 기본은 가까운 · 먼 평면에서 자른다(Vulkan depthClampEnable 끔 · GL GL_DEPTH_CLAMP 끔과 같다). D3D12 서술의 0 기본값은 자르지 않는다.
-            out.DepthClipEnable      = state._bEnableDepthClip != SW_FALSE ? TRUE : FALSE;
-            out.DepthBias            = state._depthBias; // 다른 백엔드와 같은 상수 · 기울기 두 칸(FixedRenderState::_depthBias)
-            out.SlopeScaledDepthBias = state._slopeScaledDepthBias;
+            outValue.DepthClipEnable      = state._bEnableDepthClip != SW_FALSE ? TRUE : FALSE;
+            outValue.DepthBias            = state._depthBias; // 다른 백엔드와 같은 상수 · 기울기 두 칸(FixedRenderState::_depthBias)
+            outValue.SlopeScaledDepthBias = state._slopeScaledDepthBias;
         }
 
         /** @brief 깊이 · 스텐실 칸을 `D3D11_DEPTH_STENCIL_DESC` · `D3D12_DEPTH_STENCIL_DESC` 에 옮깁니다. 스텐실 참조 값은 PSO 밖의 상태라 부르는 쪽이 레코드에 둔다. */
         template <typename TDxDepthStencil>
-        static void fillDepthStencil( const RenderState& state, TDxDepthStencil& out )
+        static void fillDepthStencil( const RenderState& state, TDxDepthStencil& outValue )
         {
-            using TCompare       = decltype( out.DepthFunc );
-            using TStencilOp     = decltype( out.FrontFace.StencilFailOp );
-            using TWriteMask     = decltype( out.DepthWriteMask );
-            out.DepthEnable      = state._bEnableDepthTest != SW_FALSE ? TRUE : FALSE;
-            out.DepthWriteMask   = static_cast<TWriteMask>( state._bEnableDepthWrite != SW_FALSE ? D3D12_DEPTH_WRITE_MASK_ALL : D3D12_DEPTH_WRITE_MASK_ZERO );
-            out.DepthFunc        = toCompare<TCompare>( state._depthCompare );
-            out.StencilEnable    = state._bEnableStencil != SW_FALSE ? TRUE : FALSE;
-            out.StencilReadMask  = state._stencilReadMask;
-            out.StencilWriteMask = state._stencilWriteMask;
-            out.FrontFace        = { toStencilOp<TStencilOp>( state._stencilFrontFail ), toStencilOp<TStencilOp>( state._stencilFrontDepthFail ),
-                                     toStencilOp<TStencilOp>( state._stencilFrontPass ), toCompare<TCompare>( state._stencilFrontCompare ) };
-            out.BackFace         = { toStencilOp<TStencilOp>( state._stencilBackFail ), toStencilOp<TStencilOp>( state._stencilBackDepthFail ),
-                                     toStencilOp<TStencilOp>( state._stencilBackPass ), toCompare<TCompare>( state._stencilBackCompare ) };
+            using TCompare            = decltype( outValue.DepthFunc );
+            using TStencilOp          = decltype( outValue.FrontFace.StencilFailOp );
+            using TWriteMask          = decltype( outValue.DepthWriteMask );
+            outValue.DepthEnable      = state._bEnableDepthTest != SW_FALSE ? TRUE : FALSE;
+            outValue.DepthWriteMask   = static_cast<TWriteMask>( state._bEnableDepthWrite != SW_FALSE ? D3D12_DEPTH_WRITE_MASK_ALL : D3D12_DEPTH_WRITE_MASK_ZERO );
+            outValue.DepthFunc        = toCompare<TCompare>( state._depthCompare );
+            outValue.StencilEnable    = state._bEnableStencil != SW_FALSE ? TRUE : FALSE;
+            outValue.StencilReadMask  = state._stencilReadMask;
+            outValue.StencilWriteMask = state._stencilWriteMask;
+            outValue.FrontFace        = { toStencilOp<TStencilOp>( state._stencilFrontFail ), toStencilOp<TStencilOp>( state._stencilFrontDepthFail ),
+                                          toStencilOp<TStencilOp>( state._stencilFrontPass ), toCompare<TCompare>( state._stencilFrontCompare ) };
+            outValue.BackFace         = { toStencilOp<TStencilOp>( state._stencilBackFail ), toStencilOp<TStencilOp>( state._stencilBackDepthFail ),
+                                          toStencilOp<TStencilOp>( state._stencilBackPass ), toCompare<TCompare>( state._stencilBackCompare ) };
         }
 
         /**
@@ -146,18 +146,18 @@ namespace sw
          * @details 쓰지 않는 칸도 기본 상태(`BlendTargetState{}`)로 채운다. 0 은 D3D 블렌드 계수 값이 아니다.
          */
         template <typename TDxBlendTarget>
-        static void fillBlendTarget( const BlendTargetState& source, TDxBlendTarget& out )
+        static void fillBlendTarget( const BlendTargetState& source, TDxBlendTarget& outValue )
         {
-            using TBlend              = decltype( out.SrcBlend );
-            using TBlendOp            = decltype( out.BlendOp );
-            out.RenderTargetWriteMask = static_cast<UINT8>( source._colorWriteMask );
-            out.BlendEnable           = source._bEnableBlend != SW_FALSE ? TRUE : FALSE;
-            out.SrcBlend              = toBlend<TBlend>( source._sourceColor );
-            out.DestBlend             = toBlend<TBlend>( source._destinationColor );
-            out.BlendOp               = toBlendOp<TBlendOp>( source._colorOp );
-            out.SrcBlendAlpha         = toBlend<TBlend>( source._sourceAlpha );
-            out.DestBlendAlpha        = toBlend<TBlend>( source._destinationAlpha );
-            out.BlendOpAlpha          = toBlendOp<TBlendOp>( source._alphaOp );
+            using TBlend                   = decltype( outValue.SrcBlend );
+            using TBlendOp                 = decltype( outValue.BlendOp );
+            outValue.RenderTargetWriteMask = static_cast<UINT8>( source._colorWriteMask );
+            outValue.BlendEnable           = source._bEnableBlend != SW_FALSE ? TRUE : FALSE;
+            outValue.SrcBlend              = toBlend<TBlend>( source._sourceColor );
+            outValue.DestBlend             = toBlend<TBlend>( source._destinationColor );
+            outValue.BlendOp               = toBlendOp<TBlendOp>( source._colorOp );
+            outValue.SrcBlendAlpha         = toBlend<TBlend>( source._sourceAlpha );
+            outValue.DestBlendAlpha        = toBlend<TBlend>( source._destinationAlpha );
+            outValue.BlendOpAlpha          = toBlendOp<TBlendOp>( source._alphaOp );
         }
 
         /** @brief 뷰포트를 `D3D11_VIEWPORT` · `D3D12_VIEWPORT` 로 옮깁니다(필드 이름이 같다). */

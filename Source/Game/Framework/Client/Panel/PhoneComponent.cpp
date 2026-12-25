@@ -66,9 +66,9 @@ namespace sw
         if ( pUI == nullptr || _screen.find() != nullptr )
             return false;
         // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
-        const RowPanelScreen::RowSource source = SW_DELEGATE_METHOD( RowPanelScreen::RowSource, &PhoneComponent::buildRows, this );
-        const RowPanelScreen::RowAction action = SW_DELEGATE_METHOD( RowPanelScreen::RowAction, &PhoneComponent::handleRow, this );
-        _screen                                = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _panelDocument.path(), source, action ) );
+        const RowPanelScreen::FillRowsDelegate   source = SW_DELEGATE_METHOD( RowPanelScreen::FillRowsDelegate, &PhoneComponent::populateRows, this );
+        const RowPanelScreen::RowClickedDelegate action = SW_DELEGATE_METHOD( RowPanelScreen::RowClickedDelegate, &PhoneComponent::handleRow, this );
+        _screen                                         = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _panelDocument.path(), source, action ) );
         return _screen.isHeld();
     }
 
@@ -80,7 +80,7 @@ namespace sw
         return pWorld != nullptr && pWorld->getFlags().hasFlag( contact._requiredFlag );
     }
 
-    void PhoneComponent::buildRows( vector<PanelRow>& outListRow )
+    void PhoneComponent::populateRows( vector<PanelRow>& outListRow )
     {
         outListRow.clear();
         for ( const PhoneContact& contact : _listContact )

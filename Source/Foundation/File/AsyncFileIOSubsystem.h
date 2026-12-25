@@ -79,7 +79,7 @@ namespace sw
         AsyncIOStatus _status{ AsyncIOStatus::Pending }; ///< 결과
 
         /** @brief 요청한 바이트를 모두 읽었으면 true 입니다. */
-        bool isSucceeded() const { return _status == AsyncIOStatus::Succeeded; }
+        bool hasSucceeded() const { return _status == AsyncIOStatus::Succeeded; }
     };
 
     /** @brief 읽기 요청이 끝났을 때 한 번 불립니다(성공 · 실패 · 취소 모두). */

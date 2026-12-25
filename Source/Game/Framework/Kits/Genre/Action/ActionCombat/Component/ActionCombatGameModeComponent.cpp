@@ -6,7 +6,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 
 namespace sw
@@ -176,7 +176,7 @@ namespace sw
     {
         _awakening.addHits( _awakeningRules, result._hitCount );
         _awakening.addDamageTaken( _awakeningRules, result._damageToPlayer );
-        if ( DepletingValue::take( _playerHP, result._damageToPlayer )._bDepleted == SW_TRUE )
+        if ( DepletionUtil::take( _playerHP, result._damageToPlayer )._bDepleted == SW_TRUE )
         {
             _room.onPlayerDefeated();
             finishMatch( MatchResult::Lose );

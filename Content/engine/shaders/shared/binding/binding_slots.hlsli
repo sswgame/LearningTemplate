@@ -695,7 +695,7 @@
 // numthreads 와 groupshared 배열 크기에 들어가 접미 없는 정수다.
 #define SW_GPU_SORT_GROUP_ELEMENTS 512
 #define SW_GPU_SORT_GROUP_THREADS  256
-// 다단 정렬의 단계 종류(instance_sort.hlsl SW_SORT_MULTI_PASS 의 루트 상수 `_stage` · C++ GPUSortStageKind).
+// 다단 정렬의 단계 종류(instance_sort.hlsl SW_SORT_MULTI_PASS 의 루트 상수 `_stage` · C++ GPUSortStepKind).
 #define SW_SORT_STAGE_BLOCK    0u
 #define SW_SORT_STAGE_FLIP     1u
 #define SW_SORT_STAGE_DISTANCE 2u

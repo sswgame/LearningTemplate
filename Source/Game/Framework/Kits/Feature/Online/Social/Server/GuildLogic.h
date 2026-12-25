@@ -12,7 +12,7 @@
  *            TTL 규칙(`makeApplicationTTLRule`, 기간은 `SocialKitConfig::_expiredApplicationTTL`)이 지운다. 신청은 받아들이기 권한일 뿐이다 — 멤버 · 계정의 길드는
  *            "없어야 함" 조건으로 따로 쓰고, 정원은 길드 레코드가 센다. 그래서 지워도 합 · 멱등이 깨지지 않는다.
  *          - 한 계정은 한 길드에만 들어간다. 계정의 길드를 "없어야 함" 조건으로 쓰기 때문이다. 정원은 100명이다.
- *            아래의 모집 · 공지 · 꺼내기 역할은 서버 설정 `GuildPolicy::_minRecruitRole` · `_minAnnouncementRole` · `_minStorageRole` 이다.
+ *            아래의 모집 · 공지 · 꺼내기 역할은 서버 설정 `GuildSettings::_minRecruitRole` · `_minAnnouncementRole` · `_minStorageRole` 이다.
  *            길드장은 혼자일 때만 떠날 수 있고 그때 길드가 해산되며 이름도 지운다. 내보내기는 더 높은 역할만 할 수 있다.
  *          - 변경한 뒤 멤버 목록을 한 번 더 읽어 `GuildChanged` 알림을 보낸다. 받는 사람이 오프라인이면 호스트가 버린다.
  *          - 채팅 길드 채널은 이벤트(`GuildEvent`)로 친구 키트 서버 조립이 연결한다(`registerEventDelegate` → 기반 `IGroupChannelMembership`). 이벤트는 가입, 떠남, 로그인한 멤버이며 키트끼리는 서로 모른다.
@@ -179,7 +179,7 @@ namespace sw
 
     /** @brief 길드 활동(납품 · 출석 · 퀘스트 · 버프 · 거점 전쟁)의 운영 값입니다. */
     REFLECT()
-    struct GuildActivityPolicy
+    struct GuildActivitySettings
     {
         REFLECT_BODY();
         /** @brief 납품이 태우는 재화 id 입니다. */
@@ -225,7 +225,7 @@ namespace sw
 
     /** @brief 길드의 운영 값입니다(서버 설정 `SocialKitConfig::_guild` — 값이 없으면 기동 오류). 수 상한은 와이어 · 읽기 상한(`GuildLimit`) 안에서만 정할 수 있습니다. */
     REFLECT()
-    struct GuildPolicy
+    struct GuildSettings
     {
         REFLECT_BODY();
         /** @brief 길드 정원입니다. */
@@ -254,7 +254,7 @@ namespace sw
         Duration _applicationLifetime{};
         /** @brief 납품 · 퀘스트 · 버프 · 거점의 값입니다. */
         PROPERTY( Required )
-        GuildActivityPolicy _activity{};
+        GuildActivitySettings _activity{};
     };
 
     /** @brief 길드 요청 하나입니다. */
@@ -275,7 +275,7 @@ namespace sw
         GuildRole          _role{ GuildRole::Member };
         GuildOperation     _operation{ GuildOperation::Get };
         uint8              _bOpen{ SW_FALSE };        ///< SetJoinPolicy 의 값이다
-        int32              _experiencePercent{ 100 }; ///< 요청한 사람의 경험치 배율(%, `IExperienceRate`). CheckIn · Donate 가 쓴다
+        int32              _experiencePercent{ 100 }; ///< 요청한 사람의 경험치 배율(%, `IExperienceRateSource`). CheckIn · Donate 가 쓴다
     };
 
     /** @brief 요청 하나의 완료입니다. */
@@ -342,7 +342,7 @@ namespace sw
          *        참조로 받는다. 빈 정책을 허용하면 유료 재화까지 공용 창고에 들어가 다른 임원이 꺼내 갈 수 있다.
          * @param pNameIndex 초대 대상이 있는 계정인지 볼 계정 이름 색인이다(빌려 쓴다). null 이면(계정 키트 없이 선 조립) 확인할 수 없어 초대가 NotFound 로 끝난다.
          */
-        void initialize( ServiceStore* pStore, const GuildPolicy& policy, const ILedgerPolicy& ledgerPolicy, const IAccountNameIndex* pNameIndex );
+        void initialize( ServiceStore* pStore, const GuildSettings& policy, const ILedgerPolicy& ledgerPolicy, const IAccountNameIndex* pNameIndex );
         void shutdown();
 
         void submit( const GuildRequest& request, uint64 requestTag );
@@ -359,8 +359,8 @@ namespace sw
         int32 computeLevel( int64 experience ) const;
         /** @brief 길드 이벤트를 받을 함수를 겁니다(게임 조립 단계, 비어 있으면 이벤트를 버린다). 칸 주인은 하나다(이미 걸려 있으면 단언) — 구독이 풀리면 빈다. */
         [[nodiscard]] Subscription registerEventDelegate( GuildEventDelegate onEvent ) { return _onEvent.bind( std::move( onEvent ) ); }
-        void                       takeCompletions( vector<GuildCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
-        void                       pollNotifications( vector<SocialNotification>& outListNotification ) { _notificationBuffer.moveAllTo( outListNotification ); }
+        void                       takeCompletions( vector<GuildCompletion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
+        void                       pollNotifications( vector<SocialNotification>& outListNotification ) { _notificationBuffer.takeAll( outListNotification ); }
         int32                      getPendingCount() const { return _store.getOpenCount(); }
 
         /** @brief 이름 규칙을 검사합니다. 1~24바이트이고, 올바른 UTF-8 이며, 제어 문자가 없고, 앞뒤 공백이 없어야 합니다. */
@@ -389,7 +389,7 @@ namespace sw
         ExperienceCurve                  _levelCurve;    ///< 표 곡선(레벨 사이 차이)이다. 데이터(서버 설정의 누적 경험치)가 원본이다
         const ILedgerPolicy*             _pLedgerPolicy; ///< `initialize` 의 원장 정책이다. 그 전과 `shutdown` 뒤에만 null 이다
         const IAccountNameIndex*         _pNameIndex;    ///< `initialize` 의 계정 이름 색인이다. 초대 대상 확인에 쓴다
-        GuildPolicy                      _policy;        ///< 운영 값이다(`initialize`)
+        GuildSettings                    _policy;        ///< 운영 값이다(`initialize`)
         ServiceStoreTracker              _store;         ///< 저장소에 맡긴 일의 앞이다
     };
 } // namespace sw

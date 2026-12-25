@@ -1,7 +1,7 @@
 /**
  * @file EditorSearchItem.h
  * @brief Command Palette 와 Quick Open 이 함께 쓰는 검색 제공자입니다 — 명령 · 패널 · 씬 오브젝트 · 에셋을 한 항목 형식으로 모으고, 같은 규칙으로 거르고 실행합니다.
- * @details 검색 팝업은 하나(`QuickLauncherPopup`)이고 두 입구(Ctrl+Shift+P · Ctrl+P)는 제공자 순서만 다르다(유니티 Search 의 제공자 · VS Code 의 Quick Open 과 같은 자리).
+ * @details 검색 팝업은 하나(`QuickSearchPopup`)이고 두 입구(Ctrl+Shift+P · Ctrl+P)는 제공자 순서만 다르다(유니티 Search 의 제공자 · VS Code 의 Quick Open 과 같은 자리).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -18,10 +18,10 @@ namespace sw::editor
     /** @brief 항목을 낸 제공자입니다. 실행 방법이 이것으로 갈린다. */
     enum class EditorSearchSource : uint8
     {
-        Command,     ///< 명령 레지스트리(메뉴 · 단축키와 같은 정의)
-        Panel,       ///< 등록된 에디터 패널 열기
-        SceneObject, ///< 활성 씬의 게임 오브젝트 고르기
-        Asset,       ///< 콘텐츠 트리의 에셋 열기(색인은 워커가 만든다)
+        Command,    ///< 명령 레지스트리(메뉴 · 단축키와 같은 정의)
+        Panel,      ///< 등록된 에디터 패널 열기
+        GameObject, ///< 활성 씬의 게임 오브젝트 고르기
+        Asset,      ///< 콘텐츠 트리의 에셋 열기(색인은 워커가 만든다)
     };
 
     /** @brief 검색 항목 하나입니다. */
@@ -46,7 +46,7 @@ namespace sw::editor
         /** @brief 등록된 패널 열기를 붙입니다. */
         static void appendPanels( vector<EditorSearchItem>& inoutListItem );
         /** @brief 활성 씬의 게임 오브젝트를 붙입니다. 씬이 없으면 아무것도 붙이지 않는다. */
-        static void appendSceneObjects( vector<EditorSearchItem>& inoutListItem );
+        static void appendGameObjects( vector<EditorSearchItem>& inoutListItem );
         /** @brief 워커가 만든 에셋 색인을 붙입니다. */
         static void appendAssets( const vector<EditorAssetIndexEntry>& listEntry, vector<EditorSearchItem>& inoutListItem );
         /**
@@ -58,7 +58,7 @@ namespace sw::editor
         /** @brief 항목을 실행합니다(명령 실행 · 패널 열기 · 오브젝트 고르기 · 에셋 열기). */
         static void execute( const EditorSearchItem& item );
         /** @brief 대소문자 없이 @p pattern 의 글자가 @p text 에 순서대로 나오면 true 입니다(흩어진 일치). */
-        static bool matchesScattered( string_view text, string_view pattern );
+        static bool matchesSubsequence( string_view text, string_view pattern );
     };
 
     /**

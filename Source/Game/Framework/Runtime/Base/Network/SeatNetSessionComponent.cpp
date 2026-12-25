@@ -11,7 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -40,7 +40,7 @@ namespace sw
         NetSessionComponent::onEndPlay();
     }
 
-    void SeatNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& /*manager*/, const SceneIterationKey& /*key*/ )
+    void SeatNetSessionComponent::onNetSessionBegin( const SceneNetContext& link, GameObjectManager& /*manager*/, const SceneIterationKey& /*key*/ )
     {
         _listHeard.clear();
         _sentStateIndex = 0;
@@ -79,7 +79,7 @@ namespace sw
             routeVoice( manager, block );
         }
         // 상태 간격은 벽시계가 아니라 서버 틱이다 — 받는 쪽이 그 틱으로 보간하므로 표본 간격이 같은 시간축이어야 한다
-        const uint32 sendIndex = manager.getSubsystem<SceneNetLinkSubsystem>().getServerTick() / kStateStride;
+        const uint32 sendIndex = manager.getSubsystem<SceneNetContextSubsystem>().getServerTick() / kStateStride;
         if ( sendIndex == _sentStateIndex )
             return;
         _sentStateIndex   = sendIndex;
@@ -125,12 +125,12 @@ namespace sw
         GameObjectManager* pManager  = findMutableManager();
         if ( bCanSpeak == false || pManager == nullptr )
             return false;
-        using Internal            = SeatNetSessionComponentInternal;
-        const vector<int16> frame = VoiceChatEncoder::makeToneFrame( Internal::kToneHertz, _toneSequence * VoiceChatFormat::kFrameSamples );
+        using Internal                = SeatNetSessionComponentInternal;
+        const vector<int16> listFrame = VoiceChatEncoder::makeToneFrame( Internal::kToneHertz, _toneSequence * VoiceChatFormat::kFrameSamples );
         SeatVoiceBlock      block;
         block._seat  = seat;
         block._epoch = Internal::kToneEpoch;
-        if ( _toneEncoder.encode( frame.data(), block._bytes ) == false )
+        if ( _toneEncoder.encode( listFrame.data(), block._bytes ) == false )
             return false;
         block._sequence = ++_toneSequence;
         if ( isReplica() )

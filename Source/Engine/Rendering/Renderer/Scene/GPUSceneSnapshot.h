@@ -15,7 +15,7 @@
 #include "Core/Hash/RandomMix.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Animation/Scene/AnimationSkinSlot.h"
+#include "Engine/Animation/Scene/AnimationSkinAllocation.h"
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Rendering/Graphics/Core/RenderState.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
@@ -51,7 +51,7 @@ namespace sw
      *          여기에는 C++ 만 쓰는 플래그 값과 접근 함수만 둔다(칸을 더하지 못한다, 아래 static_assert). 칸의 C++ 쪽 출처는 다음과 같다.
      *          - `_sprite`: `GPUSpriteInstanceData::make`. 머티리얼 인스턴스가 아니라 여기에 싣는 이유는 `GPUSpriteInstanceData` 주석에 있다.
      *          - `_vertexAnimationPhase`: 군중 시스템이 VAT 로 넘길 때 그 캐릭터의 클립 시각에 맞춰 한 번 기록하고, 그 뒤로 바뀌지 않아 인스턴스를 다시 올리지 않는다.
-     *          - `_highlight`: `GPUInstanceHighlight::pack`. `_appearance`: `MeshComponent::beginAppearance`. `_skinSlot`: `MeshComponent::getSkinSlot`.
+     *          - `_highlight`: `GPUInstanceHighlight::pack`. `_appearance`: `MeshComponent::beginFadeIn`. `_skinSlot`: `MeshComponent::getSkinSlot`.
      *          - `_customData0` · `_customData1`: `InstanceCustomData`(`setCustomData`). 스프라이트 칸처럼 내용이고 배치 키가 아니다.
      *          - `_cameraFade`: `MeshComponent::setCameraFade`(`GPUSceneBuilder` 가 담는다). 블렌드 방식은 배치 키(`DrawCandidate::_blendMode`)라 인스턴스에 싣지 않는다.
      *          - `_motionKey`: `MeshComponent::getMotionHistoryKey`(`getMotionKey` · `setMotionKey`). 렌더 쪽(`GPUInstanceMotionHistory`)이 이 열쇠로 지난번 그린 월드 행렬을 찾는다
@@ -346,8 +346,8 @@ namespace sw
      */
     struct GPUSkinPalette
     {
-        shared_ptr<Mesh>     _mesh{};     ///< 스키닝할 메시(원본 — 칸마다 사본을 두지 않는다). RT 의 모프 풀이 원본 데이터 · 정점 수를 읽는다
-        AnimationSkinSlotKey _skinSlot{}; ///< 이 팔레트의 스킨 칸(번호는 인스턴스의 `GPUInstance::_skinSlot` 과 같다, 세대는 같은 번호의 새 주인을 가른다)
+        shared_ptr<Mesh>           _mesh{};     ///< 스키닝할 메시(원본 — 칸마다 사본을 두지 않는다). RT 의 모프 풀이 원본 데이터 · 정점 수를 읽는다
+        AnimationSkinAllocationKey _skinSlot{}; ///< 이 팔레트의 스킨 칸(번호는 인스턴스의 `GPUInstance::_skinSlot` 과 같다, 세대는 같은 번호의 새 주인을 가른다)
         /// @brief 변형할 LOD 단계(`MeshComponent::getLODIndex` — 그 칸이 그리는 단계 하나만 스키닝한다, 언리얼 스킨 캐시와 같다). 무효면 모든 단계(멤버마다 단계가 다른 군중 묶음)입니다.
         uint32 _lodIndex{ constant::invalid_index::kUint32 };
         uint32 _firstRow{ 0 };
@@ -472,7 +472,7 @@ namespace sw
          *
          *          배치 목록도 공유한다(아래 비공개 `_pListBatch`, 불투명 · 투명은 그 구간 뷰). RT 가 쓰는 GPU 값은 `GPUScene` 이 배치 번호로 따로 든다
          *          (`GPUMeshBatchBinding`) — 예전에는 그 값을 배치에 덧써서 공유하지 못하고 패킷마다 통째로 베꼈다(배치마다 shared_ptr 원자 연산).
-         *          머티리얼 그룹 · 원소 목록도 같은 규칙으로 공유한다(`getMaterialGroups` · `editMaterialGroups`). 렌더 스레드는 그룹을 읽기만 한다 —
+         *          머티리얼 그룹 · 원소 목록도 같은 규칙으로 공유한다(`getMaterialGroups` · `getMutableMaterialGroups`). 렌더 스레드는 그룹을 읽기만 한다 —
          *          덧쓰는 칸이 없어 배치처럼 뗄 것이 없다(원소의 상수 버퍼는 `MaterialRenderProxy` 가, 그룹 버퍼는 `GPUScene` 이 따로 든다).
          */
         shared_ptr<const vector<GPUInstance>> _pListInstance;
@@ -500,7 +500,7 @@ namespace sw
         vector<GPUSkinPalette> _listSkinPalette;
         /**
          * @brief 이번 프레임의 스킨 팔레트 행 전부입니다(본 하나가 float4 세 개). 공유합니다. RT 는 읽기만 하고, GT 는 프레임마다 새 배열을 만듭니다.
-         * @details 팔레트는 애니메이션 시스템이 틱 뒤에 만들고 빌더가 여기로 옮긴다. RT 가 모프 풀의 스킨 구간 순서로 다시 올린다(`GPUMeshMorphPool::uploadSkinPalettes`).
+         * @details 팔레트는 애니메이션 시스템이 틱 뒤에 만들고 빌더가 여기로 옮긴다. RT 가 모프 풀의 스킨 구간 순서로 다시 올린다(`GPUDeformPool::uploadSkinPalettes`).
          */
         shared_ptr<const vector<float4>> _pListSkinPaletteRow;
         /**
@@ -519,7 +519,7 @@ namespace sw
         float64 _shaderTimeRolloverSeconds{ 0.0 };
         /**
          * @brief 정적 그림자 세대입니다. 정적 메시가 움직이거나 바뀌거나 더해지거나 빠질 때(`GPUSceneBuilder::updateStaticShadowGeneration`),
-         *        그리고 그림자 모양을 정하는 텍스처가 도착할 때(`updateTextureArrivals`) 오른다.
+         *        그리고 그림자 모양을 정하는 텍스처가 도착할 때(`updateTextureLoadCompletion`) 오른다.
          * @details 그림자 캐시(`ShadowCachePolicy`)가 이 값이 바뀌면 캐시 층을 다시 그린다 — 언리얼이 정적 프리미티브의 등록 · 이동으로 캐시한 그림자 맵을 버리는 것과 같은 자리다.
          */
         uint64 _staticShadowGeneration{ 0 };
@@ -599,7 +599,7 @@ namespace sw
         }
         /**
          * @brief 머티리얼 그룹 목록의 공유 참조입니다(렌더 스레드가 지난번 올린 목록을 붙든다 — `GPUScene::uploadMaterialGroups`).
-         * @details 목록은 공유 중이면 고칠 때 베끼므로(`editMaterialGroups`) 같은 포인터면 같은 내용이다. 붙든 쪽이 있으면 게임 스레드는 제자리에 고치지 않는다.
+         * @details 목록은 공유 중이면 고칠 때 베끼므로(`getMutableMaterialGroups`) 같은 포인터면 같은 내용이다. 붙든 쪽이 있으면 게임 스레드는 제자리에 고치지 않는다.
          */
         shared_ptr<const vector<GPUMaterialGroup>> shareMaterialGroups() const { return _pListMaterialGroup; }
         /**
@@ -607,7 +607,7 @@ namespace sw
          * @details 고치는 프레임(새 원소 · 회수 · 사본이 바뀐 원소)에만 부르게 해야 공유가 산다 — 바뀌지 않은 프레임은 목록 포인터 하나만 패킷으로 간다.
          *          use_count 가 1 이면 다른 참조가 없다(새 참조는 게임 스레드의 내보내기와, 이미 참조를 쥔 렌더 스레드의 `shareMaterialGroups` 에서만 생긴다 — 둘 다 1 에서 시작하지 않는다).
          */
-        vector<GPUMaterialGroup>& editMaterialGroups()
+        vector<GPUMaterialGroup>& getMutableMaterialGroups()
         {
             if ( _pListMaterialGroup == nullptr )
                 _pListMaterialGroup = make_shared<vector<GPUMaterialGroup>>();
@@ -629,7 +629,7 @@ namespace sw
 
         /**
          * @brief 텍스처가 깊이 · 그림자의 모양을 정하는 퍼뮤테이션(알파 컷오프 · 변위)이 있으면 true 입니다.
-         * @details 텍스처가 도착하면 그 그림자의 모양이 바뀌지만 SRV 번호가 그대로라 프리미티브도 머티리얼도 더럽지 않다(`GPUSceneBuilder::updateTextureArrivals`).
+         * @details 텍스처가 도착하면 그 그림자의 모양이 바뀌지만 SRV 번호가 그대로라 프리미티브도 머티리얼도 더럽지 않다(`GPUSceneBuilder::updateTextureLoadCompletion`).
          */
         bool hasTextureShapedDepth() const
         {
@@ -660,7 +660,7 @@ namespace sw
          * @brief 모든 배치의 원소를 고쳐 쓰는 뷰입니다(게임 스레드 빌더의 제자리 메시 교체). 배치를 더하거나 빼지는 못합니다.
          * @details 공유 중인 목록(패킷 · 렌더 스레드가 쥐었다)이면 먼저 베낀다(copy-on-write) — 고치는 프레임에만 새 목록이 발행된다.
          */
-        vector_reference<GPUMeshBatch> getMutableBatches() { return vector_reference<GPUMeshBatch>( editBatches() ); }
+        vector_reference<GPUMeshBatch> getMutableBatches() { return vector_reference<GPUMeshBatch>( detachBatches() ); }
         /** @brief 불투명 배치 구간 `[0, 불투명 수)` 입니다. 목록을 바꾸면 무효입니다. */
         vector_reference<const GPUMeshBatch> getOpaqueBatches() const { return vector_reference<const GPUMeshBatch>( getAllBatches() ).first( _opaqueBatchCount ); }
         /** @brief 투명 배치 구간 `[불투명 수, 끝)` 입니다. 번호는 이 구간 안의 번호입니다(`GPUViewTransparentOrder::_listBatchOrder`). */
@@ -690,7 +690,7 @@ namespace sw
                 SW_ASSERT( _opaqueBatchCount == batchCount );
                 ++_opaqueBatchCount;
             }
-            editBatches().push_back( std::move( batch ) );
+            detachBatches().push_back( std::move( batch ) );
         }
         /**
          * @brief 가시 목록의 칸 수입니다(모든 배치의 가시 구간 합). 컬링의 가시 목록 버퍼와 인스턴스 슬롯 스트림이 이 길이다.
@@ -716,7 +716,7 @@ namespace sw
             _opaqueBatchCount = 0;
         }
         /** @brief 투명 배치를 지우고 불투명 배치만 남깁니다(투명 꼬리를 다시 붙이기 전). 혼자 쥔 목록이면 용량은 남습니다. */
-        void truncateToOpaqueBatches() { editBatches().resize( _opaqueBatchCount ); }
+        void truncateToOpaqueBatches() { detachBatches().resize( _opaqueBatchCount ); }
 
     private:
         /**
@@ -724,7 +724,7 @@ namespace sw
          * @details use_count 가 1 이면 다른 참조가 없다 — 새 참조는 이 스냅샷을 베끼는 쪽(게임 스레드의 `exportCPUSnapshot`)에서만 생긴다.
          *          렌더 스레드가 마지막 참조를 놓는 중이면 2 로 보여 한 번 더 베낄 뿐이다(틀리지 않는다).
          */
-        vector<GPUMeshBatch>& editBatches()
+        vector<GPUMeshBatch>& detachBatches()
         {
             if ( _pListBatch == nullptr )
                 _pListBatch = make_shared<vector<GPUMeshBatch>>();
@@ -752,11 +752,11 @@ namespace sw
     private:
         /**
          * @brief 배치 목록 한 벌입니다(공유 값). 불투명 배치 `[0, _opaqueBatchCount)` 다음에 투명 배치가 오며, 간접 슬롯과 일치합니다.
-         * @details 불투명 · 투명 목록을 따로 두지 않고 구간 뷰만 내준다. 고치는 길은 위 함수뿐이라(모두 `editBatches` 를 거친다) 경계가 깨지지 않고,
+         * @details 불투명 · 투명 목록을 따로 두지 않고 구간 뷰만 내준다. 고치는 길은 위 함수뿐이라(모두 `detachBatches` 를 거친다) 경계가 깨지지 않고,
          *          공유 중인 목록을 제자리에서 고치는 일이 없다. 바뀌지 않은 프레임의 내보내기(`GPUSceneBuilder::exportCPUSnapshot`)는 포인터 하나다.
          */
         shared_ptr<vector<GPUMeshBatch>> _pListBatch;
-        /** @brief 셰이더 타입별 머티리얼 원소 목록입니다(공유 값, `getMaterialGroups` · `editMaterialGroups`). */
+        /** @brief 셰이더 타입별 머티리얼 원소 목록입니다(공유 값, `getMaterialGroups` · `getMutableMaterialGroups`). */
         shared_ptr<vector<GPUMaterialGroup>> _pListMaterialGroup;
         uint32                               _opaqueBatchCount{ 0 }; ///< 앞쪽 불투명 배치 수. 불투명 · 투명의 경계는 이 값 하나다(인스턴스 · 원소의 경계는 여기서 끌어낸다).
     };

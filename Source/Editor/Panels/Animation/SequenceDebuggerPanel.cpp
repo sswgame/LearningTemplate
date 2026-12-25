@@ -12,7 +12,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
@@ -30,7 +30,7 @@ namespace sw::editor
     class SequenceDebuggerPanel : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "sequence_debugger";
 
         SequenceDebuggerPanel();
@@ -99,17 +99,17 @@ namespace sw::editor
     void SequenceDebuggerPanel::drawPlayerPicker()
     {
         EditorWidth::fill().applyToNextItem();
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorSequenceDebugger", "PlayerLabel" ), "Player" ), _viewState._watchedName.c_str() ) )
+        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorSequenceDebugger", "PlayerLabel" ), "Player" ), _viewState._watchedName.c_str() ) )
         {
             for ( uint32 index = 0; index < static_cast<uint32>( _viewState._listPlayer.size() ); ++index )
             {
                 const SequenceDebuggerPlayerRow& row = _viewState._listPlayer[index];
-                const EditorIDScope              idScope( static_cast<int32>( row._objectID ) );
+                const ScopedEditorID             idScope( static_cast<int32>( row._objectID ) );
                 if ( EditorWidgets::drawSelectable( { row._name.c_str(), index == _viewState._watchedIndex } ) )
-                    _viewModel.watchPlayer( row._handle );
+                    _viewModel.selectPlayer( row._handle );
             }
         }
-        EditorAutomationMarks::record( "sequencedebugger.player" );
+        EditorAutomationTags::record( "sequencedebugger.player" );
     }
 
     void SequenceDebuggerPanel::drawBindingTable()
@@ -120,7 +120,7 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSequenceDebugger", "NoBindingsHint" ) );
             return;
         }
-        const EditorTableScope table = EditorWidgets::beginHeaderTable( "##sequence_bindings", { { "Id" }, { "Binding" }, { "Object" } }, ImGuiTableFlags_SizingStretchProp );
+        const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##sequence_bindings", { { "Id" }, { "Binding" }, { "Object" } }, ImGuiTableFlags_SizingStretchProp );
         if ( table.isOpen() == false )
             return;
         // 바인딩은 `kSequenceMaxBindings`(1024)까지 늘어난다 — 보이는 줄만 그린다
@@ -167,8 +167,8 @@ namespace sw::editor
             return;
         }
         {
-            const EditorTableScope table = EditorWidgets::beginHeaderTable( "##sequence_history", { { "Frame" }, { "Kind" }, { "What" } }, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY,
-                                                                            EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 10.0f ) } );
+            const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##sequence_history", { { "Frame" }, { "Kind" }, { "What" } }, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY,
+                                                                             EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 10.0f ) } );
             if ( table.isOpen() == false )
                 return;
             for ( const SequenceDebuggerHistoryRow& row : _viewState._listHistory )
@@ -182,7 +182,7 @@ namespace sw::editor
                 ImGui::TextUnformatted( row._what.c_str() );
             }
         }
-        EditorAutomationMarks::record( "sequencedebugger.history" );
+        EditorAutomationTags::record( "sequencedebugger.history" );
     }
 
     void SequenceDebuggerPanel::drawProviders()

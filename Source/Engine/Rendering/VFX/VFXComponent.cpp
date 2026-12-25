@@ -60,7 +60,7 @@ namespace sw
             {
             }
 
-            bool castSegment( const float3& from, const float3& to, uint32 layerMask, VFXCollisionHit& outHit ) const override
+            bool raycastSegment( const float3& from, const float3& to, uint32 layerMask, VFXCollisionHit& outHit ) const override
             {
                 const float3  worldFrom = float3::transform( from, _world );
                 const float3  worldTo   = float3::transform( to, _world );
@@ -74,7 +74,7 @@ namespace sw
                 if ( _scene.raycast( worldFrom, segment * ( 1.0f / length ), length, filter, hit ) == false )
                     return false;
                 outHit._point  = float3::transform( hit._point, _inverseWorld );
-                outHit._normal = float3::transformVector( hit._normal, _normalToLocal ).normalize();
+                outHit._normal = float3::transformVector( hit._normal, _normalToLocal ).normalized();
                 return true;
             }
 
@@ -99,7 +99,7 @@ namespace sw
             }
 
             /** @brief 지금 이펙트 품질의 생성 배율(0 이상)입니다. */
-            static float32 readSpawnScale() { return static_cast<float32>( gv_effectsSpawnScale ); }
+            static float32 getQualitySpawnScale() { return static_cast<float32>( gv_effectsSpawnScale ); }
 
             /**
              * @brief 방출기 @p def 의 시뮬레이션 대상입니다. 모듈이 한 곳만 허락하면(`computeSupportedTargets`) 데이터가 정한 그곳이고, 둘 다 허락하면 GPU 입니다
@@ -287,7 +287,7 @@ namespace sw
     void VFXComponent::play()
     {
         // 이펙트 품질(사용자 설정)이 바뀌었으면 새 배율로 다시 짓고 시작한다 — 풀의 효과(`VFXEffectPoolSubsystem`)는 파일을 다시 읽지 않아 씬이 끝날 때까지 옛 품질이었다.
-        if ( VFXComponentInternal::readSpawnScale() != _spawnScale )
+        if ( VFXComponentInternal::getQualitySpawnScale() != _spawnScale )
         {
             const vector<uint8> listEnabled = _listEmitterEnabled;
             rebuildSimulations();
@@ -553,7 +553,7 @@ namespace sw
         const VFXEffectDef& effect = *_pEffect;
         _listSimulation.reserve( effect._listEmitter.size() );
         // 이펙트 품질(사용자 설정 graphics.effectsQuality → 선택지의 targetValue)은 시뮬레이션을 지을 때 정한다 — 바꾸면 다음 재생부터 따른다(`play`).
-        const float32 spawnScale = VFXComponentInternal::readSpawnScale();
+        const float32 spawnScale = VFXComponentInternal::getQualitySpawnScale();
         _spawnScale              = spawnScale;
         for ( uint32 emitterIndex = 0; emitterIndex < static_cast<uint32>( effect._listEmitter.size() ); ++emitterIndex )
         {
@@ -587,7 +587,7 @@ namespace sw
         // (언리얼 나이아가라 메시 렌더러도 메시가 스트리밍되기 전에는 그리지 않는다). 항목 바운드가 메시 반지름을 쓰므로 메시 없이 미리 만들지 않는다.
         if ( requestEmitterMeshes() == false )
         {
-            _pPrimitiveRegistry->addAssetWaiter( this, &VFXComponent::updateMeshArrival );
+            _pPrimitiveRegistry->addAssetWaiter( this, &VFXComponent::updateMeshLoadCompletion );
             return;
         }
         _listMeshEmitter.resize( _listSimulation.size() );
@@ -648,7 +648,7 @@ namespace sw
         return bAllArrived;
     }
 
-    bool VFXComponent::updateMeshArrival( Component& component, GameSeconds /*deltaTime*/ )
+    bool VFXComponent::updateMeshLoadCompletion( Component& component, GameSeconds /*deltaTime*/ )
     {
         // 이 함수를 거는 것은 VFX 컴포넌트 자신뿐이다(`rebuildMeshEmitters`).
         VFXComponent& self         = static_cast<VFXComponent&>( component );

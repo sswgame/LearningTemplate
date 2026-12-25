@@ -14,7 +14,7 @@ namespace sw
         struct WebGPUShaderContainerInternal
         {
             /** @brief 머리를 읽고 SPIR-V · WGSL 구간을 찾습니다. 크기가 꾸러미 밖이면 false 입니다(`skipBytes` 가 남은 바이트로 견준다). */
-            [[nodiscard]] static bool locate( vector_reference<const uint8> bytes, vector_reference<const uint8>& outSpirv, vector_reference<const uint8>& outWgsl )
+            [[nodiscard]] static bool locate( vector_reference<const uint8> bytes, vector_reference<const uint8>& outSPIRV, vector_reference<const uint8>& outWgsl )
             {
                 ByteReader reader{ bytes.data(), bytes.size() };
                 if ( WebGPUShaderContainer::kFormat.check( reader ).has_value() == false )
@@ -27,7 +27,7 @@ namespace sw
                 const size_t wgslOffset = reader.getOffset();
                 if ( reader.hasFailed() || reader.skipBytes( wgslSize ) == false )
                     return false;
-                outSpirv = bytes.subspan( spirvOffset, spirvSize );
+                outSPIRV = bytes.subspan( spirvOffset, spirvSize );
                 outWgsl  = bytes.subspan( wgslOffset, wgslSize );
                 return true;
             }
@@ -223,10 +223,10 @@ namespace sw
         writer.writeBytes( reinterpret_cast<const uint8*>( wgsl.data() ), wgsl.size() );
     }
 
-    bool WebGPUShaderContainer::findSpirv( vector_reference<const uint8> bytes, vector_reference<const uint8>& outSpirv )
+    bool WebGPUShaderContainer::findSPIRV( vector_reference<const uint8> bytes, vector_reference<const uint8>& outSPIRV )
     {
         vector_reference<const uint8> wgsl;
-        return WebGPUShaderContainerInternal::locate( bytes, outSpirv, wgsl );
+        return WebGPUShaderContainerInternal::locate( bytes, outSPIRV, wgsl );
     }
 
     bool WebGPUShaderContainer::findWgsl( vector_reference<const uint8> bytes, string_view& outWgsl )

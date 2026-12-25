@@ -15,7 +15,7 @@
 				<_listComponent>
 					<SceneComponent _localID="6811245390127734001" _localPosition="0,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<GrabberComponent _localID="1284710933017755401" />
-					<GravityGunComponent _localID="4410928837100293117" />
+					<ForceGrabComponent _localID="4410928837100293117" />
 				</_listComponent>
 			</GameObject>
 		</entity>

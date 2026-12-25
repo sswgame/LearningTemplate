@@ -60,11 +60,11 @@ namespace sw
         virtual void unloadFace( FontFaceID face ) = 0;
 
         /** @brief 면의 세로 메트릭입니다. 없는 면이면 false. */
-        [[nodiscard]] virtual bool findFaceMetrics( FontFaceID face, FontFaceMetrics& outMetrics ) const = 0;
+        [[nodiscard]] virtual bool tryGetFaceMetrics( FontFaceID face, FontFaceMetrics& outMetrics ) const = 0;
         /** @brief 코드 포인트의 글리프 번호입니다. 그 면에 없으면(.notdef 뿐) 비어 있으며, 대체 연쇄가 다음 면을 묻는 근거입니다. */
         [[nodiscard]] virtual optional<uint32> findGlyphIndex( FontFaceID face, uint32 codepoint ) const = 0;
         /** @brief 글리프 메트릭입니다. 없는 면이거나 없는 글리프면 false 입니다. */
-        [[nodiscard]] virtual bool findGlyphMetrics( FontFaceID face, uint32 glyphIndex, GlyphMetrics& outMetrics ) const = 0;
+        [[nodiscard]] virtual bool tryGetGlyphMetrics( FontFaceID face, uint32 glyphIndex, GlyphMetrics& outMetrics ) const = 0;
         /** @brief 두 글리프 사이 커닝(em 비율, 보통 음수)입니다. 테이블이 없으면 0 입니다. */
         virtual float32 getKerning( FontFaceID face, uint32 leftGlyph, uint32 rightGlyph ) const = 0;
         /**

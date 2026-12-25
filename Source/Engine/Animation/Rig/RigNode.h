@@ -298,7 +298,7 @@ namespace sw
         /** @brief 본 번호입니다. 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool findBone( const hashed_string& name, uint32& outBone ) const;
         /** @brief 대상 번호입니다. 없으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool findTarget( const hashed_string& name, uint32& outTarget ) const;
+        [[nodiscard]] bool tryGetTarget( const hashed_string& name, uint32& outTarget ) const;
         /** @brief 본 목록을 번호로 바꿉니다. @p bChain 이면 사슬의 각 본이 다음 본의 조상인지 검사합니다. */
         [[nodiscard]] bool findBones( const vector<hashed_string>& listName, vector<uint32>& outListBone, bool bChain ) const;
     };

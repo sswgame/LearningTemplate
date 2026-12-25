@@ -21,7 +21,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
-#include "Engine/Rendering/Renderer/Scene/GPUMeshMorphPool.h"
+#include "Engine/Rendering/Renderer/Scene/GPUDeformPool.h"
 #include "Engine/Rendering/Renderer/Scene/GPUVertexAnimationPool.h"
 
 namespace sw
@@ -119,7 +119,7 @@ namespace sw
         _bBatchTablesDirty  = SW_TRUE; // baseVertex · startIndex 가 바뀐다. 표와 간접 인자를 다시 올린다
     }
 
-    void GPUScene::assignMorphBases( const GPUMeshMorphPool& pool )
+    void GPUScene::assignMorphBases( const GPUDeformPool& pool )
     {
         const vector<GPUMeshBatch>& listBatch = _snapshot.getAllBatches();
         for ( size_t batchIndex = 0; batchIndex < listBatch.size(); ++batchIndex )
@@ -575,7 +575,7 @@ namespace sw
         // 새로 만든 버퍼에는 아직 아무것도 없으므로 전체를 올린다. 다시 만들었는지는 핸들이 아니라 세대 번호로 본다 — 다시 만든 버퍼가 같은 핸들 번호를 받을 수 있다.
         // 바뀐 칸만으로 전체 문턱을 넘으면 구간을 만들지(정렬하지) 않고 전체를 올린다.
         const uint64 dirtyBytes = static_cast<uint64>( dirty.getCount() ) * stride;
-        if ( buffer._generation != generationBefore || RHIStructuredBuffer::isFullUploadBytes( dirtyBytes, static_cast<uint64>( count ) * stride ) )
+        if ( buffer._generation != generationBefore || RHIStructuredBuffer::shouldUploadWhole( dirtyBytes, static_cast<uint64>( count ) * stride ) )
             dirty.markFullUpload();
         RHISubmitResult result = RHISubmitResult::Accepted;
         static_assert( RHIStructuredBuffer::kDirtyMergeGapBytes >= sizeof( GPUInstance ), "한 칸 걸러 바뀐 인스턴스가 한 조각으로 붙어야 한다" );
@@ -815,23 +815,23 @@ namespace sw
         return count > 0 && first == end;
     }
 
-    void GPUScene::collectSortStages( uint32 count, vector<GPUSortStage>& outListStage )
+    void GPUScene::collectSortStages( uint32 count, vector<GPUSortStep>& outListStage )
     {
         constexpr uint32 kThreadsPerBlock = kGPUSortMaxElements / 2u; // 그룹 하나가 블록 하나(스레드 하나가 쌍 하나)
         const uint32     blockThreads     = MathUtil::divideAndRoundUp<uint32>( count, kGPUSortMaxElements ) * kThreadsPerBlock;
         outListStage.clear();
-        outListStage.push_back( GPUSortStage{ GPUSortStageKind::Block, 0, blockThreads } );
+        outListStage.push_back( GPUSortStep{ GPUSortStepKind::Block, 0, blockThreads } );
         const uint32 sortLength = MathUtil::max( kGPUSortMaxElements, MathUtil::roundUpToPowerOfTwo( count ) );
         for ( uint32 blockSize = kGPUSortMaxElements << 1u; blockSize <= sortLength; blockSize <<= 1u )
         {
-            outListStage.push_back( GPUSortStage{ GPUSortStageKind::Flip, blockSize, sortLength >> 1u } );
+            outListStage.push_back( GPUSortStep{ GPUSortStepKind::Flip, blockSize, sortLength >> 1u } );
             for ( uint32 distance = blockSize >> 2u; distance >= kGPUSortMaxElements; distance >>= 1u )
             {
-                outListStage.push_back( GPUSortStage{ GPUSortStageKind::Distance, distance, sortLength >> 1u } );
+                outListStage.push_back( GPUSortStep{ GPUSortStepKind::Distance, distance, sortLength >> 1u } );
             }
-            outListStage.push_back( GPUSortStage{ GPUSortStageKind::Merge, 0, blockThreads } );
+            outListStage.push_back( GPUSortStep{ GPUSortStepKind::Merge, 0, blockThreads } );
         }
-        outListStage.push_back( GPUSortStage{ GPUSortStageKind::Resolve, 0, count } );
+        outListStage.push_back( GPUSortStep{ GPUSortStepKind::Resolve, 0, count } );
     }
 
     uint32 GPUScene::computeStartInstance( const GPUMeshBatch& batch ) const
@@ -1292,7 +1292,7 @@ namespace sw
     void GPUScene::uploadMaterialGroups( const RHIUploadPhase& phase )
     {
         SW_PROFILE_SCOPE( "RT.GPUScene.uploadMaterials" );
-        // 게임 스레드는 공유 중인 목록을 베껴 고친다(`GPUSceneSnapshot::editMaterialGroups`) — 지난번 올린 목록과 같은 객체면 어느 원소도 바뀌지 않았다.
+        // 게임 스레드는 공유 중인 목록을 베껴 고친다(`GPUSceneSnapshot::getMutableMaterialGroups`) — 지난번 올린 목록과 같은 객체면 어느 원소도 바뀌지 않았다.
         // 지난 목록을 붙들고 있어 주소가 다시 쓰이지 않고, 게임 스레드도 이 목록을 제자리에서 고치지 않는다.
         shared_ptr<const vector<GPUMaterialGroup>> pGroups = _snapshot.shareMaterialGroups();
         // 한 그룹이라도 못 올렸으면 목록을 "올린 것" 으로 닫지 않는다. 닫으면 값이 바뀌기 전까지 다시 내지 않아 낡은 버퍼로 그린다.

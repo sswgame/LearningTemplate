@@ -42,5 +42,5 @@ namespace sw::editor
         uint32 _falloffParam;
     };
 
-    SW_MESH_MODIFIER( RubberModifier, "rubber", "Rubber", "Deform", SW_MODIFIER_RUBBER );
+    SW_GAME_MESH_MODIFIER( RubberModifier, "rubber", "Rubber", "Deform", SW_MODIFIER_RUBBER );
 } // namespace sw::editor

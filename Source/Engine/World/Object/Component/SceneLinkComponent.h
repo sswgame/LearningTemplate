@@ -117,7 +117,7 @@ namespace sw
         /** @brief 월드 점이 @p previous 에서 @p current 로 가며 경계를 넘었으면 true 입니다. */
         [[nodiscard]] bool isCrossing( const float3& previous, const float3& current ) const;
         /**
-         * @brief @p traveler 를 출구로 넘깁니다(`GameObjectManager::traverseLink`, 게임 스레드 · 틱 밖). 다른 세계로 가면 든 세계를 `SceneWorldMemberComponent` 에 적습니다.
+         * @brief @p traveler 를 출구로 넘깁니다(`GameObjectManager::traverseLink`, 게임 스레드 · 틱 밖). 다른 세계로 가면 든 세계를 `SubLevelMemberComponent` 에 적습니다.
          * @details 로딩 전환인데 건너편이 아직 서지 않았으면 기다리는 몸으로 적고 true 다 — `SceneLinkSubsystem` 이 건너편을 지은 뒤 다시 부른다.
          * @return 출구가 없으면 false 입니다.
          */

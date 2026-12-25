@@ -27,10 +27,10 @@ namespace sw
 
     /**
      * @brief 아이템 하나와 뽑기 가중치만 적는 줄의 스키마입니다(`<Entry item="green" weight="40"/>`, `XMLFields::readProperties`).
-     * @details 카트 순위 테이블(`KartItemCatalog`)과 파티 아이템 스폰(`PartyItemSpawner`)이 읽는다. 통화 · 개수 · 하위 테이블까지 적는 전리품 줄은 아래 `LootEntryRowDef` 다.
+     * @details 카트 순위 테이블(`KartItemCatalog`)과 파티 아이템 스폰(`PartyItemSpawner`)이 읽는다. 통화 · 개수 · 하위 테이블까지 적는 전리품 줄은 아래 `LootEntryParams` 다.
      */
     REFLECT()
-    struct SW_GAME_API WeightedItemRowDef
+    struct SW_GAME_API WeightedItemParams
     {
         REFLECT_BODY();
 
@@ -46,7 +46,7 @@ namespace sw
      *          `item` · `currency` · `table` 중 정확히 하나를 적는다. 통화는 아이템이 아니라 지갑(`Wallet`)으로 가고, `min` · `max` 가 금액이다(Lyra 도 통화를 아이템 정의 밖에 둔다).
      */
     REFLECT()
-    struct LootEntryRowDef
+    struct LootEntryParams
     {
         REFLECT_BODY();
 
@@ -71,7 +71,7 @@ namespace sw
      * @details `rollsMax` 를 적지 않으면 `rolls` 와 같습니다.
      */
     REFLECT()
-    struct LootTableRowDef
+    struct LootTableParams
     {
         REFLECT_BODY();
 
@@ -131,7 +131,7 @@ namespace sw
             { ".loot.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `LootCatalog.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType{ "LootCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "LootCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief 테이블 안의 테이블을 따라가는 깊이 상한입니다(뿌리 테이블이 깊이 0). 서로를 참조하는 테이블에서 멈춘다. */
         static constexpr ReadLimits kDepthLimits = ReadLimits::depthOnly( 8 );

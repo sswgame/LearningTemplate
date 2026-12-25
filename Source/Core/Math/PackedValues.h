@@ -106,7 +106,7 @@ namespace sw
         /** @brief 비트 패턴입니다. */
         [[nodiscard]] constexpr uint16 getBits() const noexcept { return _bits; }
         /** @brief NaN 인가(지수가 모두 1 이고 가수가 0 이 아님). */
-        [[nodiscard]] constexpr bool isNaN() const noexcept
+        [[nodiscard]] constexpr bool isNan() const noexcept
         {
             const uint32 bits = _bits;
             return ( bits & kExponentMask ) == kExponentMask && ( bits & kMantissaMask ) != 0;
@@ -427,7 +427,7 @@ namespace sw
                 normal._x             = foldedX;
                 normal._y             = foldedY;
             }
-            return normal.normalize();
+            return normal.normalized();
         }
 
     private:

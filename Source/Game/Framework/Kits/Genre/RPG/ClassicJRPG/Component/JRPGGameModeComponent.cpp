@@ -58,7 +58,7 @@ namespace sw
         {
         }
 
-        bool findPressOffset( JRPGTimingKind kind, int32 memberIndex, float32& outOffset ) const override
+        bool tryGetPressOffset( JRPGTimingKind kind, int32 memberIndex, float32& outOffset ) const override
         {
             const size_t step = static_cast<size_t>( kind != JRPGTimingKind::Block ? memberIndex : _owner.getParty().getMemberCount() ); // 막기는 라운드에 한 번 누른다
             if ( step >= _owner._listTimingPressed.size() || _owner._listTimingPressed[step] == SW_FALSE )
@@ -67,7 +67,7 @@ namespace sw
             return true;
         }
 
-        bool findHitResponse( int32 hitIndex, JRPGDefenseResponse& outResponse, float32& outOffset ) const override
+        bool tryGetHitResponse( int32 hitIndex, JRPGDefenseResponse& outResponse, float32& outOffset ) const override
         {
             const size_t step = static_cast<size_t>( _owner.getParty().getMemberCount() + 1 + hitIndex );
             if ( step >= _owner._listTimingPressed.size() || _owner._listTimingPressed[step] == SW_FALSE )
@@ -193,7 +193,7 @@ namespace sw
 
     void JRPGGameModeComponent::advanceDungeonDay()
     {
-        _progress._dungeon.advanceDay( _dungeonRules, LiveProgress::computeDay( JRPGGameModeComponentInternal::computeUnixSeconds(), _dungeonRules._resetHour ) );
+        _progress._dungeon.advanceDay( _dungeonRules, PeriodicProgress::computeDay( JRPGGameModeComponentInternal::computeUnixSeconds(), _dungeonRules._resetHour ) );
     }
 
     const vector<CatalogKey<JRPGEnemyDef>>& JRPGGameModeComponent::findTrailBoss() const
@@ -526,7 +526,7 @@ namespace sw
         _wallet.clear();
         if ( _startGold > 0 )
             _wallet.add( Wallet::getDefaultCurrency(), _startGold );
-        _run.emplace( std::move( *party ), JRPGEncounterWalker{ *_pCatalog, _seed }, JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, _seed } );
+        _run.emplace( std::move( *party ), JRPGRandomEncounter{ *_pCatalog, _seed }, JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, _seed } );
         _run->_walker.restartGrace(); // 첫 걸음에 조우하지 않는다
         _playerPosition = _startPosition;
         _commandMove    = float2{ 0.0f, 0.0f };
@@ -591,9 +591,9 @@ namespace sw
         return static_cast<int32>( getParty().getMember( 0 )._level.getXP() );
     }
 
-    bool JRPGGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    bool JRPGGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return answerCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
+        return tryGetCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
     }
 
     bool JRPGGameModeComponent::submitMove( float2 move )
@@ -708,7 +708,7 @@ namespace sw
         return target > 0.0f ? MathUtil::saturate( _timingElapsed / target ) : 1.0f;
     }
 
-    bool JRPGGameModeComponent::findNextGear( int32& outMemberIndex, int32& outBagSlot ) const
+    bool JRPGGameModeComponent::tryGetNextGear( int32& outMemberIndex, int32& outBagSlot ) const
     {
         const JRPGParty& party = getParty();
         for ( int32 memberIndex = 0; memberIndex < party.getMemberCount(); ++memberIndex )
@@ -736,7 +736,7 @@ namespace sw
         int32      memberIndex   = 0;
         int32      bagSlot       = 0;
         const bool bExplorePhase = isMatchInProgress() && _phase == JRPGGamePhase::Explore;
-        if ( bExplorePhase == false || findNextGear( memberIndex, bagSlot ) == false )
+        if ( bExplorePhase == false || tryGetNextGear( memberIndex, bagSlot ) == false )
             return false;
         const hashed_string itemID = _bag->getSlot( bagSlot )._itemID;
         JRPGMember&         member = requireRun()._party.getMember( memberIndex );
@@ -815,8 +815,8 @@ namespace sw
         const bool bCannotRest = isMatchInProgress() == false || _phase != JRPGGamePhase::Explore || isNearRest() == false;
         if ( bCannotRest )
             return false;
-        JRPGRun& run      = requireRun();
-        bool     bRevived = false;
+        JRPGGameState& run      = requireRun();
+        bool           bRevived = false;
         for ( int32 memberIndex = 0; memberIndex < run._party.getMemberCount(); ++memberIndex )
         {
             if ( run._party.getMember( memberIndex ).isAlive() == false )
@@ -858,8 +858,8 @@ namespace sw
         _duelNPCID = hashed_string{};
         _message.clear();
         ++_battleCount;
-        JRPGRun& run = requireRun();
-        run._battle  = JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) };
+        JRPGGameState& run = requireRun();
+        run._battle        = JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) };
         if ( run._battle.start( run._party, listEnemyID ) == false )
             return; // 까닭은 전투가 남겼다
         _bBossBattle   = bBoss ? SW_TRUE : SW_FALSE;
@@ -1031,7 +1031,7 @@ namespace sw
             if ( bHurt )
                 (void)submitRest();
             const float2 toGoal = _goalPosition - _playerPosition;
-            (void)submitMove( toGoal.normalizeOr( float2{ 0.0f, 0.0f }, MathUtil::kEpsilon ) );
+            (void)submitMove( toGoal.normalizedOr( float2{ 0.0f, 0.0f }, MathUtil::kEpsilon ) );
         }
         else if ( _phase == JRPGGamePhase::Timing )
         {
@@ -1072,7 +1072,7 @@ namespace sw
             return;
         }
         const bool bInBattle = isInBattle();
-        if ( io.valueMade( _bag, [this]()
+        if ( io.optionalValue( _bag, [this]()
         { return optional<Inventory>{
               Inventory{ *_pItemCatalog, _bagSlotCount }
  }; } ) == false )
@@ -1087,8 +1087,8 @@ namespace sw
         else
         {
             // 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(`StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다).
-            optional<JRPGRun> made;
-            made.emplace( JRPGParty{ *_pCatalog, *_pItemCatalog, *_bag, _wallet }, JRPGEncounterWalker{ *_pCatalog, _seed }, JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, _seed } );
+            optional<JRPGGameState> made;
+            made.emplace( JRPGParty{ *_pCatalog, *_pItemCatalog, *_bag, _wallet }, JRPGRandomEncounter{ *_pCatalog, _seed }, JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, _seed } );
             io.value( made->_party );
             io.value( made->_walker );
             if ( bInBattle )
@@ -1109,16 +1109,16 @@ namespace sw
         const bool        bCommandValid     = _commandMember < party.getMemberCount() && party.getMember( _commandMember ).isAlive();
         const bool        bBattleValid      = battle.getResult() == MatchResult::Ongoing && battle.getEnemies().empty() == false && bCommandValid;
         const bool        bBattleConsistent = bInBattle == false || bBattleValid;
-        if ( io.check( party.getMemberCount() > 0 && bBattleConsistent ) == false )
+        if ( io.validate( party.getMemberCount() > 0 && bBattleConsistent ) == false )
             return;
         // 자리는 상태 칸이라 앞에서 읽혔다. 길 밖 · NaN 은 길 자르기를 망치니 고쳐 받지 않고 거절한다(걸음 몫은 그 칸의 코덱이 거절한다).
-        if ( io.check( AABB2D{ _walkSettings._min, _walkSettings._max }.contains( _playerPosition ) ) == false )
+        if ( io.validate( AABB2D{ _walkSettings._min, _walkSettings._max }.contains( _playerPosition ) ) == false )
             return;
         if ( _phase != JRPGGamePhase::Timing )
             return;
         const size_t stepCount    = static_cast<size_t>( computeTimingStepCount() );
         const bool   bListsSized  = _listTimingOffset.size() == stepCount && _listTimingPressed.size() == stepCount && _listTimingResponse.size() == stepCount;
         const bool   bTimingValid = bListsSized && static_cast<size_t>( _timingStep ) < stepCount;
-        io.check( bTimingValid );
+        io.validate( bTimingValid );
     }
 } // namespace sw

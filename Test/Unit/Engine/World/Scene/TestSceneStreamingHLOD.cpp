@@ -46,10 +46,10 @@ namespace
                 text.appendFormat( "Crate%#", static_cast<int64>( x ) );
                 StringBuilder<constant::buffer::kMax32> position;
                 position.appendFormat( "%#,0,5", static_cast<int64>( x * 10 + 5 ) );
-                cell._listSceneObjectNode.push_back( test::SceneTestNode::make( static_cast<uint64>( x ) + 1, text.view(), position.view() ) );
+                cell._listGameObjectNode.push_back( test::SceneTestNode::make( static_cast<uint64>( x ) + 1, text.view(), position.view() ) );
                 if ( x == 0 || x == 2 )
                 {
-                    SceneDocument::SceneObjectNode proxy{};
+                    SceneDocument::GameObjectNode proxy{};
                     proxy._fileID = kProxyFileIDBase + static_cast<uint64>( x );
                     text.clear();
                     text.appendFormat( "HLOD_%#_0", static_cast<int64>( x ) );
@@ -58,7 +58,7 @@ namespace
                     text.appendFormat( "<GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\" _bAlwaysLoaded=\"true\"><_listComponent><SceneComponent /></_listComponent></GameObject>", proxy._name );
                     proxy._embeddedXML = string( text.view() );
                     cell._hlodFileID   = proxy._fileID;
-                    doc._listSceneObjectNode.push_back( std::move( proxy ) );
+                    doc._listGameObjectNode.push_back( std::move( proxy ) );
                 }
                 doc._listStreamingCell.push_back( std::move( cell ) );
             }

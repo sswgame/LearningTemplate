@@ -72,7 +72,7 @@ namespace sw
 
     /** @brief 활동 하나를 언제 몇 번 했는지입니다. */
     REFLECT()
-    struct BondUse
+    struct BondActivityRecord
     {
         REFLECT_BODY();
 
@@ -95,7 +95,7 @@ namespace sw
         PROPERTY()
         int32 _value{ 0 };
         PROPERTY()
-        vector<BondUse> _listUse{};
+        vector<BondActivityRecord> _listUse{};
         PROPERTY( Min = 0 )
         int32 _capDay{ 0 }; ///< `_gainedToday` 를 센 날
         PROPERTY( Min = 0 )

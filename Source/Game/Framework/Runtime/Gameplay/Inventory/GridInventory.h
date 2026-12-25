@@ -81,7 +81,7 @@ namespace sw
         /** @brief 이 아이템을 이 위치와 방향으로 놓을 수 있는지 판정합니다. @p ignoreInstanceID 의 셀은 빈 것으로 취급합니다(옮기기에 씁니다). */
         bool canPlace( const hashed_string& itemID, int32 x, int32 y, bool bRotated, uint32 ignoreInstanceID = kNoInstance ) const;
         /** @brief 빈 위치를 찾습니다. 회전하지 않은 쪽을 먼저, 위에서 아래로, 왼쪽에서 오른쪽으로 찾습니다. */
-        [[nodiscard]] bool findFreeSpot( const hashed_string& itemID, int32& outX, int32& outY, bool& outRotated ) const;
+        [[nodiscard]] bool tryGetFreeSpot( const hashed_string& itemID, int32& outX, int32& outY, bool& outbRotated ) const;
         /** @brief 이 위치에 새로 놓습니다. 겹치지 않으며, 받은 번호를 반환합니다. 못 놓으면 없음입니다. */
         optional<uint32> placeItem( const hashed_string& itemID, int32 count, int32 x, int32 y, bool bRotated );
         /** @brief 넣고 넣은 개수를 반환합니다. 덜 찬 위치를 먼저 채우고, 남으면 빈 위치에 둡니다. 위치가 모자라면 일부만 넣습니다. */
@@ -110,7 +110,7 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        [[nodiscard]] bool            findShape( const hashed_string& itemID, GridItemShape& outShape ) const;
+        [[nodiscard]] bool            tryGetShape( const hashed_string& itemID, GridItemShape& outShape ) const;
         [[nodiscard]] optional<int32> findItemIndex( uint32 instanceID ) const;
         void                          computeFootprint( const GridItemShape& shape, bool bRotated, int32& outWidth, int32& outHeight ) const;
         /** @brief 사각형이 격자 안이고 그 셀이 비었거나 @p ignoreInstanceID 의 것이면 true 입니다. */

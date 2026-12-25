@@ -17,11 +17,11 @@ namespace sw
         };
     } // namespace
 
-    AircraftStep AircraftFlightDef::step( const AircraftInput& input, const AircraftAxes& axes, const float3& velocity, float32 gravity, float32 deltaTime, float32& inoutThrottle ) const
+    AircraftPhysicsOutput AircraftFlightDef::step( const AircraftInput& input, const AircraftAxes& axes, const float3& velocity, float32 gravity, float32 deltaTime, float32& inoutThrottle ) const
     {
         using Internal = AircraftFlightDefInternal;
-        AircraftStep output;
-        const float3 worldUp{ 0.0f, 1.0f, 0.0f };
+        AircraftPhysicsOutput output;
+        const float3          worldUp{ 0.0f, 1.0f, 0.0f };
         if ( _kind == AircraftKind::Spacecraft )
         {
             // 6DOF 는 공기가 없어 관성으로 난다. 입력이 없는 축의 속도만 비행 보조(`_hoverDamping`, 0 = 없음)가 죽인다

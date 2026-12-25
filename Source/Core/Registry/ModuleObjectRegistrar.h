@@ -27,19 +27,19 @@ namespace sw
     };
 
     /**
-     * @class ModuleImageLoadScope
+     * @class ScopedModuleLibraryLoad
      * @brief 모듈 로더가 이미지를 올리는(`DynamicLibrary::loadAt`) 동안 잡는 구간입니다. 이 구간에서 만든 정적 등록자(`StaticRegistrar`)만 사슬에 달려 모듈 등록 때 붙는다.
      * @details 구간 밖에서 만든 것(실행 파일과 링크로 함께 오른 이미지의 정적 초기화, 실행 중 만든 지역 등록자)은 만들 때 붙는다. 엔진 기동 전에 읽는 표(명령줄 · 커맨드렛 ·
      *          렌더 진단 · 모듈 여는 방식)는 그 이미지들이 채운다. 모듈 이미지는 내려갈 수 있어 로더가 붙이고 떼는 때를 정한다. 옛 이미지를 뗀 뒤 새 이미지를 붙이므로 같은 이름이 겹치지 않는다.
      *          구간은 스레드마다다(정적 초기화는 이미지를 올리는 스레드에서 돈다). 언리얼은 compiled-in 등록을 모두 미루고(`FCompiledInDefer`) 기동 전 표를 따로 둔다.
      */
-    class SW_API ModuleImageLoadScope final
+    class SW_API ScopedModuleLibraryLoad final
     {
     public:
-        ModuleImageLoadScope();
-        ~ModuleImageLoadScope();
-        ModuleImageLoadScope( const ModuleImageLoadScope& )            = delete;
-        ModuleImageLoadScope& operator=( const ModuleImageLoadScope& ) = delete;
+        ScopedModuleLibraryLoad();
+        ~ScopedModuleLibraryLoad();
+        ScopedModuleLibraryLoad( const ScopedModuleLibraryLoad& )            = delete;
+        ScopedModuleLibraryLoad& operator=( const ScopedModuleLibraryLoad& ) = delete;
 
         /** @brief 이 스레드가 지금 모듈 이미지를 올리는 중인가입니다. */
         [[nodiscard]] static bool isActive();

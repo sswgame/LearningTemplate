@@ -17,7 +17,7 @@
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Zone/IZoneModuleProcessor.h"
+#include "Game/Framework/Runtime/Gameplay/Zone/IZoneBehavior.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneSystem.h"
 
 #include "shared/vfx/vfx_module_math.hlsli"
@@ -104,7 +104,7 @@ namespace sw
         return MathUtil::max( worldBox._max._x - worldBox._min._x, worldBox._max._z - worldBox._min._z ) * 0.5f;
     }
 
-    bool ZoneVolumeComponent::computeStreamingBounds( AABB& outBox ) const
+    bool ZoneVolumeComponent::tryComputeStreamingBounds( AABB& outBox ) const
     {
         outBox = computeWorldBounds( getWorldMatrix() );
         return true;
@@ -167,7 +167,7 @@ namespace sw
             return;
         _bOpened                = SW_TRUE;
         const GameObject& owner = getOwner();
-        // 깊이는 반 크기 · 반지름으로 나눈다(`sampleInWorld`). 칸 하한(Half Extents Min)은 데이터만 보므로 코드로 정한 크기(`configure`)도 여기서 본다.
+        // 깊이는 반 크기 · 반지름으로 나눈다(`trySampleInWorld`). 칸 하한(Half Extents Min)은 데이터만 보므로 코드로 정한 크기(`configure`)도 여기서 본다.
         const float32 minHalf     = ZoneVolumeComponentInternal::kMinCellHalfSize;
         const bool    bShapeEmpty = _halfExtents._x < minHalf || _halfExtents._y < minHalf || ( _shape == ZoneVolumeShape::Box && _halfExtents._z < minHalf );
         if ( bShapeEmpty )
@@ -196,13 +196,13 @@ namespace sw
             ZoneTracker::onZoneOpened( *pManager, _compiled );
     }
 
-    bool ZoneVolumeComponent::sampleAt( const float3& position, float32 bodyHeight, ZoneSample& outSample ) const
+    bool ZoneVolumeComponent::trySampleAt( const float3& position, float32 bodyHeight, ZoneSample& outSample ) const
     {
         const float4x4 world = getWorldMatrix();
-        return sampleInWorld( world, world.inverse(), position, bodyHeight, outSample );
+        return trySampleInWorld( world, world.inverse(), position, bodyHeight, outSample );
     }
 
-    bool ZoneVolumeComponent::sampleInWorld( const float4x4& world, const float4x4& worldInverse, const float3& position, float32 bodyHeight, ZoneSample& outSample ) const
+    bool ZoneVolumeComponent::trySampleInWorld( const float4x4& world, const float4x4& worldInverse, const float3& position, float32 bodyHeight, ZoneSample& outSample ) const
     {
         // 모양은 오너 로컬 공간에서 잰다 — 회전 · 배율이 든다(언리얼 볼륨 브러시 · 유니티 트리거 콜라이더가 트랜스폼을 따르는 것과 같다).
         const float3  offset     = float3::transform( position, worldInverse );
@@ -298,8 +298,8 @@ namespace sw
                 continue;
             ZoneSample sample;
             const bool bInside = candidate._pController != nullptr
-                                   ? sampleInWorld( world, worldInverse, candidate._pController->getWorldPosition(), candidate._pController->getScaledCapsuleHeight(), sample )
-                                   : sampleInWorld( world, worldInverse, candidate._pBody->getWorldPosition(), ZoneVolumeComponentInternal::kRigidBodyHeight, sample );
+                                   ? trySampleInWorld( world, worldInverse, candidate._pController->getWorldPosition(), candidate._pController->getScaledCapsuleHeight(), sample )
+                                   : trySampleInWorld( world, worldInverse, candidate._pBody->getWorldPosition(), ZoneVolumeComponentInternal::kRigidBodyHeight, sample );
             if ( bInside )
                 _tracker.touch( *candidate._pObject, sample );
         }
@@ -334,7 +334,7 @@ namespace sw
         }
 
         vector<shadermath::VFXForceField> listField;
-        for ( const ZoneCompiledModule& module : _compiled.getModules() )
+        for ( const ZoneCompiledBehavior& module : _compiled.getModules() )
         {
             module._pProcessor->appendForceField( module, volume, listField );
         }

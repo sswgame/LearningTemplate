@@ -31,7 +31,7 @@ LIST_BINARY_SUFFIX = {"", ".exe", ".dll", ".json"}
 COMMAND_SEPARATOR = "--then"
 
 
-def is_cooker_binary(name: str) -> bool:
+def _is_cooker_binary(name: str) -> bool:
     return Path(name).suffix.lower() in LIST_BINARY_SUFFIX or ".so" in Path(name).suffixes
 
 
@@ -47,7 +47,7 @@ def compute_inputs_digest(list_path: Sequence[Path], list_flat: Sequence[Path] =
             digest.update(b"missing\n")
             continue
         for entry in sorted(os.scandir(folder), key=lambda item: item.name):
-            if entry.is_file() and is_cooker_binary(entry.name):
+            if entry.is_file() and _is_cooker_binary(entry.name):
                 stat = entry.stat()
                 digest.update(f"{entry.name} {stat.st_size} {stat.st_mtime_ns}\n".encode("utf-8"))
     for root in list_path:
@@ -87,7 +87,7 @@ def split_commands(list_argument: Sequence[str]) -> list[list[str]]:
     return list_command
 
 
-def run(stamp: Path, list_input: Sequence[Path], list_binary: Sequence[Path], list_output: Sequence[Path],
+def _run(stamp: Path, list_input: Sequence[Path], list_binary: Sequence[Path], list_output: Sequence[Path],
         list_command: Sequence[Sequence[str]]) -> int:
     list_watched = [*list_input, *list_output]
     before = compute_inputs_digest(list_watched, list_binary)
@@ -122,5 +122,5 @@ class CookIfInputsChangedCommand(Command):
             list_command = split_commands(args.commands)
         except ValueError as error:
             self.parser.error(str(error))
-        return run(args.stamp, args.input, args.binaries, args.output, list_command)
+        return _run(args.stamp, args.input, args.binaries, args.output, list_command)
 

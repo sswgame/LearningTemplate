@@ -23,11 +23,11 @@
 #include "Game/Framework/Runtime/Base/Flow/ScreenTransitionSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Save/GameStateSnapshot.h"
-#include "Game/Framework/Runtime/Base/Save/SaveLock.h"
+#include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
 
 namespace sw
 {
-    class ContentPreparationToken;
+    class ContentPreparationKey;
     struct TypeInfo;
 
     class AppearanceDatabase;
@@ -123,7 +123,7 @@ namespace sw
         void leaveServerWorld();
 
         /** @brief 세이브 막기 문입니다 — 씬 전환 · 연출 · 깨진 복원이 범위형 막기를 들고, 들린 동안 세이브 목적 캡처가 거절된다. 게임 범위에도 걸려 있다. */
-        SaveLock& getSaveLock() { return _saveLock; }
+        SaveBlockList& getSaveBlockList() { return _saveBlockList; }
         /** @brief 아래 층 서브시스템(세이브 슬롯 · 미니게임 흐름 · 리플레이 · 되감기 세계)에 넘기는 이 인스턴스의 상태 스냅샷 창구입니다. 인스턴스와 수명이 같다. */
         IGameStateHost& getStateHost();
         /**
@@ -164,7 +164,7 @@ namespace sw
          * @details 구성을 정했으면 게임 범위에 `IContentConfiguration` 으로 건다 — 기동이 그 해시를 넷 와이어 버전에 섞고(구성이 다른 상대는 핸드셰이크에서 갈린다)
          *          세이브 봉투 머리에 적는다(`GameStateSnapshot`). 걸지 않으면 구성 없음이다. 구성을 바꾸는 입구는 @p token 을 받는다 — 이 훅 밖에서는 부를 수 없다.
          */
-        [[nodiscard]] virtual bool onPrepareContent( const ContentPreparationToken& /*token*/ )
+        [[nodiscard]] virtual bool onPrepareContent( const ContentPreparationKey& /*token*/ )
         {
             return true;
         }
@@ -243,7 +243,7 @@ namespace sw
         [[nodiscard]] bool loadRequiredData( string_view kindLabel, TLoad&& load )
         {
             string path;
-            if ( makeRequiredDataPath( kindLabel, path ) == false )
+            if ( tryMakeRequiredDataPath( kindLabel, path ) == false )
                 return false;
             if ( load( static_cast<const string&>( path ) ) )
                 return true;
@@ -333,7 +333,7 @@ namespace sw
          */
         [[nodiscard]] bool loadDeclaredCharacterData();
         /** @brief `loadRequiredData` 의 경로를 만듭니다. 못 만들면 이유를 오류로 남기고 false 입니다. */
-        [[nodiscard]] bool makeRequiredDataPath( string_view kindLabel, string& outPath ) const;
+        [[nodiscard]] bool tryMakeRequiredDataPath( string_view kindLabel, string& outPath ) const;
         /** @brief 필수 데이터 @p assetID 를 읽지 못했음을 파일과 이유로 알립니다. */
         void reportRequiredDataFailure( string_view kindLabel, const AssetID& assetID ) const;
         /**
@@ -356,7 +356,7 @@ namespace sw
 
     private:
         GameStateSnapshot                 _stateSnapshot;        ///< 상태 스냅샷 봉투와 그 봉투에 오른 컴포넌트 타입
-        SaveLock                          _saveLock;             ///< 세이브 막기 문 — 게임 범위(씬 흐름이 빌린다)보다 먼저 서고 늦게 진다
+        SaveBlockList                     _saveBlockList;        ///< 세이브 막기 문 — 게임 범위(씬 흐름이 빌린다)보다 먼저 서고 늦게 진다
         unique_ptr<StateHostPort>         _pStateHost;           ///< 서브시스템에 넘기는 상태 스냅샷 창구(`getStateHost`) — 그것을 빌리는 게임 범위보다 먼저 서고 늦게 진다
         Subscription                      _netClientSaveBlock;   ///< 서버의 월드에 있는 동안의 세이브 막기(`updateNetSaveBlock`)
         Subscription                      _clientSessionOpening; ///< 클라이언트 세션 열기 알림의 구독(`onClientSessionOpening`)

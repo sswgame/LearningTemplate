@@ -99,7 +99,7 @@ namespace sw
         _shownRevision = 0;
     }
 
-    const shared_ptr<MaterialInstance>& ParkViewComponent::getGuestLook( int32 bucket ) const
+    const shared_ptr<MaterialInstance>& ParkViewComponent::getGuestVisual( int32 bucket ) const
     {
         return _arrGuestLook[MathUtil::clamp( bucket, 0, 2 )];
     }
@@ -219,7 +219,7 @@ namespace sw
     void ParkViewComponent::pickGuest( const GameModeInput& input, const ParkGameModeComponent& director )
     {
         float3 point{};
-        if ( input.tryFindCursorPoint( findCameraRig( input.getManager() ), point ) == false )
+        if ( input.tryGetCursorPoint( findCameraRig( input.getManager() ), point ) == false )
             return;
         const ParkGuest* pNearest = nullptr;
         float32          best     = ParkViewComponentInternal::kPickRadius * ParkViewComponentInternal::kPickRadius;

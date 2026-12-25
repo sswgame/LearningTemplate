@@ -2,7 +2,7 @@
 
 #include "Engine/Rendering/Renderer/RenderThread.h"
 
-#include "Core/Concurrency/DiskIOForbiddenScope.h"
+#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
@@ -41,7 +41,7 @@ namespace sw
             static constexpr int32 kWorkerFromEngineConfig = -1;
 
             /** @brief 전용 워커를 띄울지입니다. @p requested(`gv_useRenderThread`)가 음수면 @p bConfigured(엔진 설정), 0 이면 끔, 양수면 켬입니다. */
-            static bool resolveWorker( int32 requested, bool bConfigured ) { return requested < 0 ? bConfigured : requested != 0; }
+            static bool shouldUseDedicatedThread( int32 requested, bool bConfigured ) { return requested < 0 ? bConfigured : requested != 0; }
 
             /** @brief Present 캡처를 켠 뒤 쓰기 전에 더 그릴 프레임 수입니다. 켠 프레임의 캡처 텍스처는 아직 비어 있을 수 있습니다. */
             static constexpr uint32 kPresentCaptureWaitFrames = 1;
@@ -194,7 +194,7 @@ namespace sw
     {
         // 기동 값이다. 품질 단계를 바꿔 엔진 설정을 다시 읽어도 스레드 모드는 그대로다(언리얼 `r.RHIThread.Enable` 도 기동 때 정한다).
         _bConfiguredWorker = engine::getSubsystem<EngineConfig>()._render._bRenderThread ? SW_TRUE : SW_FALSE;
-        const bool bWorker = RenderThreadInternal::resolveWorker( gv_useRenderThread, _bConfiguredWorker != SW_FALSE );
+        const bool bWorker = RenderThreadInternal::shouldUseDedicatedThread( gv_useRenderThread, _bConfiguredWorker != SW_FALSE );
         return bWorker ? start( pDevice, pFrameRenderer, pOffscreenRenderers ) : linkInline( pDevice, pFrameRenderer, pOffscreenRenderers );
     }
 
@@ -276,7 +276,7 @@ namespace sw
         }
 
         // 런타임에 gv_useRenderThread 가 바뀌면 스레드 모드를 그 자리에서 바꾼다.
-        const bool bShouldRunWorker = RenderThreadInternal::resolveWorker( gv_useRenderThread, _bConfiguredWorker != SW_FALSE );
+        const bool bShouldRunWorker = RenderThreadInternal::shouldUseDedicatedThread( gv_useRenderThread, _bConfiguredWorker != SW_FALSE );
         if ( _bRunning.load( std::memory_order_acquire ) != bShouldRunWorker )
         {
             IRHIDevice*              pSavedDevice             = _pDevice;
@@ -441,7 +441,7 @@ namespace sw
             // tail 이 앞으로 갈 때까지 이 슬롯을 덮어쓰지 않는다.
             // 패킷을 실행하는 동안 이 스레드는 디스크를 만지지 않는다(단언) — 파일은 로드 워커 · IO 스레드 · 셰이더 캐시의 로드 스레드가 읽고 쓴다.
             {
-                const DiskIOForbiddenScope forbidDiskIO;
+                const ScopedDisallowDiskIO forbidDiskIO;
                 executePacket( _arrRingBuffer[currentTail] );
             }
             // 기록과 제출이 끝났다(병렬 기록 밖). 이 프레임까지 기다리던 핸들을 해제한다 — 뒤 패킷이 읽을 수 있는 것은 남는다.
@@ -473,7 +473,7 @@ namespace sw
 
     void RenderThread::executePacket( RenderFramePacket& packet )
     {
-        _packetThread.assumeHeld();
+        _packetThread.assertHeld();
         // 차분은 첫 줄에서 통째로 옮긴다 — 이 패킷을 그리지 않고 끝내는 길(시점 없음 · 컨텍스트 실패 · 그래프 준비 전)이 있어도 잃지 않는다(`RenderFramePacketDeltas`).
         // 글리프 업로드는 곧바로 거울에 옮기고(첫 프레임에 만든 글리프가 HUD 에서 빠졌던 결함), 사라진 씬 키는 렌더러를 내릴 수 있는 프레임(`drawScenePreviews`)이 꺼낸다.
         _pendingDeltas.appendFrom( packet._deltas );
@@ -597,7 +597,7 @@ namespace sw
         {
             const bool bRequestedPresent = _requestedScreenshot._ticket != 0 && _requestedScreenshot._texture == nullptr;
             const bool bPacketScreenshot = screenshot.empty() == false;
-            pCapture->setPresentEnabled( _bScenarioCaptureEnabled.load( std::memory_order_acquire ) || bRequestedPresent || bPacketScreenshot );
+            pCapture->setPresentCaptureEnabled( _bScenarioCaptureEnabled.load( std::memory_order_acquire ) || bRequestedPresent || bPacketScreenshot );
         }
 
         // 렌더 스레드 전체다. `GT.Packet.submit` 이 크면 GT 가 여기를 기다린다는 뜻이다.
@@ -668,7 +668,7 @@ namespace sw
         }
 
         // 게임 뷰 렌더 타깃을 잡는다. 오프스크린도 프레임 스트림과 같은 스트림, 같은 제출이고, 순서는 큐 순서와
-        // 아래 prepareTextureForShaderRead 의 배리어가 보장한다(별도 스트림이나 블로킹 제출을 두지 않는다).
+        // 아래 transitionTextureToShaderRead 의 배리어가 보장한다(별도 스트림이나 블로킹 제출을 두지 않는다).
         if ( bOffscreen )
             pFrameStream->clearRenderTargets( RHIRenderPassBeginInfo::color( packet._outputRenderTarget, RHIRenderPassLoadOp::Clear, packet._clearColor ) );
 
@@ -684,7 +684,7 @@ namespace sw
 
         // 에디터가 게임 뷰 텍스처를 샘플링한다. 읽기 상태로 바꾼다(열려 있는 렌더 패스도 여기서 닫힌다).
         if ( bOffscreen )
-            pFrameStream->prepareTextureForShaderRead( packet._outputRenderTarget );
+            pFrameStream->transitionTextureToShaderRead( packet._outputRenderTarget );
 
         drawScenePreviews( packet, pFrameStream, bGraphDrew );
 
@@ -782,7 +782,7 @@ namespace sw
         // 실행 중 요청(`requestScreenshot`: 개발 명령 screenshot, 에디터 버튼)을 처리한다.
         writeRequestedScreenshot( bGraphDrew );
         // 에디터 렌더 타깃 창의 CPU 읽기와 `gpu.inspect x y` 의 첨부 값 읽기(개발 도구 — 배포는 검사 셋이 없다). 스크린샷과 같은 위치라 endFrame 뒤, 이 프레임이 그린 내용이 들어 있다.
-        IRenderDebugChecks* const pChecks = findDebugChecks();
+        IRenderDebugHook* const pChecks = findDebugChecks();
         if ( pChecks != nullptr && _pDevice != nullptr )
             pChecks->serviceAfterFrameEnd( *_pDevice );
 
@@ -851,7 +851,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Screenshot.NoBackBufferCopy", "Screenshot '%#': this frame has no swap chain image copy to read", path ); // 개발 변수 이름은 런타임 글에 적지 않는다(배포 바이너리 검사 NoTestVariables)
             return false;
         }
-        if ( pCapture != nullptr && pCapture->readbackPresent( outBytes, outLayout ) )
+        if ( pCapture != nullptr && pCapture->readbackPresentCapture( outBytes, outLayout ) )
             return true;
         SW_LOG_ERROR_ID( "Screenshot.NoPresentCapture", "Screenshot '%#': this frame has no Present capture to read", path );
         return false;
@@ -911,11 +911,11 @@ namespace sw
 
     void RenderThread::discardPendingRenderTargetRead()
     {
-        if ( IRenderDebugChecks* const pChecks = findDebugChecks() )
+        if ( IRenderDebugHook* const pChecks = findDebugChecks() )
             pChecks->discardRenderTargetRead();
     }
 
-    IRenderDebugChecks* RenderThread::findDebugChecks() const
+    IRenderDebugHook* RenderThread::findDebugChecks() const
     {
         return _pFrameRenderer != nullptr ? _pFrameRenderer->findDebugChecks() : nullptr;
     }

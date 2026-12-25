@@ -8,7 +8,7 @@
 #include "pch.h"
 
 #include "Core/Concurrency/atomic.h"
-#include "Core/Delegate/DecoratorSlot.h"
+#include "Core/Delegate/DecoratorChain.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
 #include "Dev/Engine/Rendering/Graphics/RHI/BindlessIndexValidationLayer.h"
@@ -69,9 +69,9 @@ SW_TEST_CASE_F( BindlessIndexValidationLayerTest, OnlyDeadIndicesFail )
     device._listLiveTextureIndex.push_back( RHIDescriptorIndex{ 3 } );
     device._listLiveBufferIndex.push_back( RHIDescriptorIndex{ 7 } );
 
-    DecoratorSlot<IBindlessIndexValidator> slot{ _base };
+    DecoratorChain<IBindlessIndexValidator> slot{ _base };
     BindlessIndexValidationLayer*          pLayer       = nullptr;
-    const Subscription                     subscription = slot.add( SW_DELEGATE_LAMBDA( DecoratorSlot<IBindlessIndexValidator>::MakeDelegate, [&pLayer]( IBindlessIndexValidator& inner )
+    const Subscription                     subscription = slot.add( SW_DELEGATE_LAMBDA( DecoratorChain<IBindlessIndexValidator>::FactoryDelegate, [&pLayer]( IBindlessIndexValidator& inner )
                         {
         unique_ptr<BindlessIndexValidationLayer> pMade = make_unique<BindlessIndexValidationLayer>( inner );
         pLayer                                         = pMade.get();

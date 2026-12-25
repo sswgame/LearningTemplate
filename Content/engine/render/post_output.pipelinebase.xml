@@ -12,7 +12,7 @@
 		<RenderPassAttachment _name="PostMaterialLDRColor" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0.12,0.15,0.18,1" _loadOp="Clear" _resolutionSpace="Output" />
 	</_listAttachment>
 	<_listPass>
-		<!-- 후처리 머티리얼 — 카메라 · 볼륨의 블렌더블(PostProcessValues::_listBlendable)을 자리마다 그린다. 그릴 머티리얼이 없는 뷰는 톤맵 앞 · 뒤 패스가 출력을 원본에 잇고 기록하지 않는다.
+		<!-- 후처리 머티리얼 — 카메라 · 볼륨의 블렌더블(PostProcessSettings::_listBlendable)을 자리마다 그린다. 그릴 머티리얼이 없는 뷰는 톤맵 앞 · 뒤 패스가 출력을 원본에 잇고 기록하지 않는다.
 		     톤맵 앞: HDR 장면 색(모션 블러 뒤). -->
 		<RenderGraphPassDesc _name="PostMaterialBeforeTonemap" _type="PostProcessMaterial" _blendableLocation="BeforeTonemap" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
 			<_listInput>

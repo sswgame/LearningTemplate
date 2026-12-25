@@ -11,7 +11,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -44,7 +44,7 @@ namespace sw
             }
 
             /** @brief 정신력은 밝은 곳에서 지연 뒤에 차고 어둠(환경 값 `darkness`)이 깎는 욕구 수치입니다. */
-            [[nodiscard]] static bool buildNeedCatalog( const SurvivalHorrorRules& rules, NeedCatalog& outCatalog )
+            [[nodiscard]] static bool tryMakeNeedCatalog( const SurvivalHorrorRules& rules, NeedCatalog& outCatalog )
             {
                 NeedStressDef darkness{};
                 darkness._input = getDarknessName();
@@ -84,7 +84,7 @@ namespace sw
                     io.value( name );
                     if ( io.isReading() == false )
                         continue;
-                    if ( io.isOk() == false || io.check( uniqueName.insert( name ).second ) == false )
+                    if ( io.isOk() == false || io.validate( uniqueName.insert( name ).second ) == false )
                         return;
                 }
             }
@@ -113,7 +113,7 @@ namespace sw
                     io.value( value );
                     if ( io.isReading() == false )
                         continue;
-                    if ( io.isOk() == false || io.check( mapNameToCount.emplace( name, value ).second ) == false )
+                    if ( io.isOk() == false || io.validate( mapNameToCount.emplace( name, value ).second ) == false )
                         return;
                 }
             }
@@ -152,7 +152,7 @@ namespace sw
         // 따로 만들어 둘 다 받아들여질 때만 바꾼다 — 하나라도 거절되면 아무것도 돌려주지 않는다.
         NeedCatalog needCatalog;
         RegenGauge  battery;
-        if ( SurvivalHorrorSessionInternal::buildNeedCatalog( rules, needCatalog ) == false || battery.initialize( SurvivalHorrorSessionInternal::makeBatterySettings( rules ) ) == false )
+        if ( SurvivalHorrorSessionInternal::tryMakeNeedCatalog( rules, needCatalog ) == false || battery.initialize( SurvivalHorrorSessionInternal::makeBatterySettings( rules ) ) == false )
             return nullopt;
         if ( inventory.initialize( items.makeShapeLookup(), rules._gridWidth, rules._gridHeight ) == false )
             return nullopt;
@@ -270,7 +270,7 @@ namespace sw
             return false;
         if ( firstInstanceID == secondInstanceID && pFirst->_count < 2 )
             return false;
-        const RecipeDef* pRecipe = _pCatalog->findCombine( pFirst->_itemID, pSecond->_itemID );
+        const RecipeDef* pRecipe = _pCatalog->findRecipe( pFirst->_itemID, pSecond->_itemID );
         if ( pRecipe == nullptr || pRecipe->_outputs.isEmpty() )
             return false;
 
@@ -310,7 +310,7 @@ namespace sw
         const float32 maxHealth = _pCatalog->getRules()._maxHealth;
         _health                 = MathUtil::min( maxHealth, _health + pDef->_healAmount );
         if ( pDef->_sanityAmount > 0.0f )
-            (void)_needs.change( _needCatalog, SurvivalHorrorSessionInternal::getSanityName(), pDef->_sanityAmount );
+            (void)_needs.addValue( _needCatalog, SurvivalHorrorSessionInternal::getSanityName(), pDef->_sanityAmount );
         if ( pDef->_batteryAmount > 0.0f )
             _battery.restore( pDef->_batteryAmount );
         (void)_pInventory->takeFromInstance( instanceID, 1 );
@@ -320,7 +320,7 @@ namespace sw
 
     void SurvivalHorrorSession::applyDamage( float32 amount )
     {
-        DepletingValue::take( _health, amount );
+        DepletionUtil::take( _health, amount );
     }
 
     SurvivalHorrorSaveResult SurvivalHorrorSession::trySave()
@@ -374,7 +374,7 @@ namespace sw
     {
         if ( amount <= 0.0f )
             return;
-        const float32 lost = -_needs.change( _needCatalog, SurvivalHorrorSessionInternal::getSanityName(), -amount );
+        const float32 lost = -_needs.addValue( _needCatalog, SurvivalHorrorSessionInternal::getSanityName(), -amount );
         if ( lost <= 0.0f )
             return;
         pushEvent( SurvivalHorrorEvent::Kind::SanityLost, cause, lost );
@@ -504,12 +504,12 @@ namespace sw
             hashed_string puzzleID = io.isWriting() ? _pCatalog->getSequenceDefs()[entry]._id : hashed_string{};
             io.value( puzzleID );
             const optional<int32> index = io.isReading() ? _pCatalog->findSequenceIndex( puzzleID ) : optional<int32>{ static_cast<int32>( entry ) };
-            if ( io.check( index.has_value() && static_cast<size_t>( *index ) < _listSequence.size() ) == false )
+            if ( io.validate( index.has_value() && static_cast<size_t>( *index ) < _listSequence.size() ) == false )
                 return;
             const size_t slot = static_cast<size_t>( *index );
             if ( io.isReading() )
             {
-                if ( io.check( listRead[slot] == SW_FALSE ) == false )
+                if ( io.validate( listRead[slot] == SW_FALSE ) == false )
                     return;
                 listRead[slot] = SW_TRUE;
             }
@@ -592,7 +592,7 @@ namespace sw
 
     void SurvivalHorrorSession::pollEvents( vector<SurvivalHorrorEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void SurvivalHorrorSession::serializeState( StateIO& io )
@@ -606,7 +606,7 @@ namespace sw
         serializeSequenceStates( io );
         if ( io.isReading() && io.isOk() )
         {
-            io.check( isStateConsistent() );
+            io.validate( isStateConsistent() );
             _eventBuffer.clear();
         }
     }

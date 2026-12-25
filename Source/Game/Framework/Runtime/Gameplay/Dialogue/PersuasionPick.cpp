@@ -19,7 +19,7 @@ namespace sw
 
             static ActionResult runPick( ActionContext& context, const PersuadePickParams& params )
             {
-                GameFlags* pFlags = context._world.find<GameFlagsWriteSlot>();
+                GameFlags* pFlags = context._world.find<GameFlagsWriteContextKey>();
                 if ( pFlags == nullptr )
                     return ActionResult::Failed;
                 const optional<PersuasionPick> picked = PersuasionPick::make( pFlags->getFlag( params._round ), params._approach );

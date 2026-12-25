@@ -151,7 +151,7 @@ namespace sw
          * @brief 화면 점 아래의 땅(y 가 @p groundHeight) 점을 구합니다. 지금 낸 포즈(블렌드 중이면 섞인 포즈)와 카메라 화면 비율로 광선을 쏩니다.
          * @details 디렉터는 PostPhysics 틱 뒤에 포즈를 쓰므로, 앞 그룹(PrePhysics)에서 부르면 지난 프레임의 시점이다. 땅과 만나지 않으면 false 입니다.
          */
-        [[nodiscard]] bool findGroundPoint( const float2& mouseNormalized, float32 groundHeight, float3& outPoint ) const;
+        [[nodiscard]] bool tryGetGroundPoint( const float2& mouseNormalized, float32 groundHeight, float3& outPoint ) const;
 
         /**
          * @brief `ComponentStateCodec` 계약입니다. 켠 프리셋과 블렌드 스택을 디렉터의 본문(`CameraDirector::serializeState`)으로 놓습니다.
@@ -199,7 +199,7 @@ namespace sw
         /** @brief 시야각 킥(+, 달리기나 부스트)이나 줌 펀치(-, 사격이나 착탄)를 더합니다. */
         void addFieldOfViewKick( const CameraFieldOfViewKickDef& def ) { _director.addFieldOfViewKick( def ); }
         /** @brief 출처 @p source 의 후처리 덧칠을 가중치 @p weight 로 정합니다(0 이하이면 뺀다). 지역의 화면 반응이 쓴다(`CameraDirector::setPostProcessOverlay`). */
-        void setPostProcessOverlay( const ComponentHandle& source, const PostProcessValues& values, float32 weight ) { _director.setPostProcessOverlay( source, values, weight ); }
+        void setPostProcessOverlay( const ComponentHandle& source, const PostProcessSettings& values, float32 weight ) { _director.setPostProcessOverlay( source, values, weight ); }
 
         const hashed_string& getActivePresetID() const { return _director.getActivePresetID(); }
         bool                 isBlending() const { return _director.isBlending(); }
@@ -259,16 +259,16 @@ namespace sw
         /** @brief 켜진 상황(코드 + 누르고 있는 액션)을 선택 프리셋에 적용하고, 보일 프리셋이 지난번과 다르면 켭니다. */
         void refreshContextPreset();
         /** @brief 상황 액션(`<Context action>`)을 누르고 있는 상황을 `_listHeldContext` 에 모읍니다. 입력을 읽지 않으면 비웁니다. */
-        void gatherContextInput();
+        void collectContextInput();
         /** @brief 이번 프레임 입력을 `InputSubsystem` 에서 모읍니다. 켠 프리셋이 받는 것만 쓰입니다. 리플레이를 트는 동안은 읽지 않는다(`ControlSystem::findLiveInput`). */
-        void gatherInput( float32 deltaTime );
+        void collectInput( float32 deltaTime );
         /**
          * @brief 켠 프리셋이 받는 조작(둘러보기, 줌, 팬, 회전)의 액션이 입력 맵에 없으면 프리셋마다 한 번 알립니다.
          * @details 맵에 없는 액션 질의는 로그 없이 0 이다. 그래서 액션 이름을 바꾸면 그 프리셋의 조작이 조용히 멈춘다. 받지 않는 조작의 액션은 없어도 된다.
          */
         void warnMissingPresetActions( const InputMap& inputMap, const CameraInputDef& inputDef );
         /** @brief 포토 모드 조작(`_photoControls`)의 이번 프레임 입력을 자유 카메라에 넣습니다. */
-        void gatherPhotoModeInput( float32 unscaledDeltaTime );
+        void collectPhotoModeInput( float32 unscaledDeltaTime );
         /** @brief 씬의 흔들림 채널이 카메라 충격을 요청했습니다(카메라 매니저 없이 도는 게임도 흔들린다). */
         void onCameraShakeRequested( const CameraShakeRequest& request );
         /** @brief 포즈 계산과 쓰기를 합니다(게임 스레드, 틱 밖 — 암 충돌이 물리를 쓸어 본다). */

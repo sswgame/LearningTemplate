@@ -40,7 +40,7 @@ namespace sw
 
         /**
          * @brief 비밀 칸(`Secret32` · `SecretText`)을 품은 객체를 @p outBytes 에 씁니다(저장소 레코드 · 캐시 값). @p outBytes 의 앞 값은 지웁니다.
-         * @details 값 처리기(`SerializeContext::BinaryWriteFn`)는 vector 에 덧붙이고, vector 는 늘 때 옛 블록을 지우지 않고 놓는다. 그래서 @p maxSize 까지 미리 잡은 블록 하나에 써서
+         * @details 값 처리기(`SerializeContext::BinaryWriteFunction`)는 vector 에 덧붙이고, vector 는 늘 때 옛 블록을 지우지 않고 놓는다. 그래서 @p maxSize 까지 미리 잡은 블록 하나에 써서
          *          쓰는 동안 늘지 않게 하고, 다 쓴 뒤 그 블록을 지운다. 크기가 @p maxSize 를 넘으면 오류 로그와 false 이며 @p outBytes 는 빈다.
          *          그 경우 블록이 한 번 늘며 앞부분이 지워지지 않고 놓일 수 있다 — 상한은 받는 저장소의 크기 상한이라 그 객체는 어차피 쓸 수 없다.
          */

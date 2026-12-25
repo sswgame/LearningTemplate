@@ -19,7 +19,7 @@ namespace sw
 {
     namespace
     {
-        struct ShaderSourceInternal
+        struct ShaderSourceResolverInternal
         {
             /** @brief 문제 한 줄을 서식으로 만들어 더합니다. */
             template <typename... Args>
@@ -59,7 +59,7 @@ namespace sw
             }
 
             /** @brief @p shadersDir(`<도메인>/shaders`)의 `.hlsli` 가 include 루트 도메인의 `.hlsli` 와 같은 상대 경로이면 그 쌍을 적습니다. 문제가 없으면 true 입니다. */
-            [[nodiscard]] static bool findShadowedInDir( const vector<ShaderIncludeRootDomain>& listRootDomain, const DiskPath& shadersDir, vector<string>& outListProblem )
+            [[nodiscard]] static bool validateNoShadowedHeadersInFolder( const vector<ShaderIncludeRootDomain>& listRootDomain, const DiskPath& shadersDir, vector<string>& outListProblem )
             {
                 vector<DiskPath> listOwn;
                 if ( FileUtil::isFolder( shadersDir ) && FileUtil::collectFiles( shadersDir, ".hlsli", listOwn, ScanDepth::Recursive ) == false )
@@ -206,7 +206,7 @@ namespace sw
         }
         else if ( FileUtil::readFile( candidate, file._bytes ).has_value() ) // 실패 로그는 readFile 이 남긴다
         {
-            file._input     = CookJob::makeDiskInput( candidate, ContentHash::computeBytes( file._bytes ) );
+            file._input     = CookJob::makeDiskInput( candidate, ContentHash::computeBytesHash( file._bytes ) );
             file._bReadable = file._input.has_value() ? SW_TRUE : SW_FALSE;
         }
         return file;
@@ -253,9 +253,9 @@ namespace sw
         return candidate;
     }
 
-    bool ShaderIncludeResolver::findShadowedHeaders( const DiskPath& shadersFolder, vector<string>& outListProblem ) const
+    bool ShaderIncludeResolver::validateNoShadowedHeaders( const DiskPath& shadersFolder, vector<string>& outListProblem ) const
     {
-        return ShaderSourceInternal::findShadowedInDir( _listRootDomain, shadersFolder, outListProblem );
+        return ShaderSourceResolverInternal::validateNoShadowedHeadersInFolder( _listRootDomain, shadersFolder, outListProblem );
     }
 
     ShaderSourceResolver::ShaderSourceResolver( const AssetPaths& assetPaths, ShaderIncludeResolver includeResolver )
@@ -266,7 +266,7 @@ namespace sw
 
     optional<ShaderSourceResolver> ShaderSourceResolver::make( const AssetPaths& assetPaths, shared_ptr<ShaderIncludeCache> pCache )
     {
-        if ( ShaderSourceInternal::validatePriority( assetPaths.getSearchPriority() ) == false )
+        if ( ShaderSourceResolverInternal::validatePriority( assetPaths.getSearchPriority() ) == false )
             return nullopt; // 오류는 위 함수가 남겼다
         // 셰이더 `#include` 가 자기 폴더 다음으로 찾는 도메인 종류(`engine`, `common` 순)의 `<도메인>/shaders` 다.
         vector<ShaderIncludeRootDomain> listRootDomain;

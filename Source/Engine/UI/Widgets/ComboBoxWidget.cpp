@@ -59,7 +59,7 @@ namespace sw
 
             void choose( uint32 index )
             {
-                UISubsystem* const pUI    = getUISystem();
+                UISubsystem* const pUI    = getUISubsystem();
                 UIScreen* const    pOwner = pUI != nullptr ? pUI->findScreen( _ownerScreen ) : nullptr;
                 Widget* const      pFound = pOwner != nullptr ? pOwner->getTree().findWidgetByID( _combo ) : nullptr;
                 ComboBoxWidget*    pCombo = pFound != nullptr ? castTo<ComboBoxWidget>( pFound ) : nullptr;

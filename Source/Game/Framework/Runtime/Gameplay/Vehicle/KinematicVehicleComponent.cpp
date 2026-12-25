@@ -8,7 +8,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -127,7 +127,7 @@ namespace sw
         _ground._probeTop       = start._y + KinematicVehicleComponentInternal::kProbeAbove;
         if ( _bUsePhysicsGround )
         {
-            _ground._pSurfaceTable = SurfaceKindTable::findDefault();
+            _ground._pSurfaceTable = SurfaceKindCatalog::findDefault();
             if ( _ground._pSurfaceTable == nullptr )
                 return; // 표를 읽지 못했다 — `findDefault` 가 오류를 남겼다. 표면 없이 달리지 않는다
         }

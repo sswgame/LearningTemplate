@@ -748,7 +748,7 @@ namespace sw
     {
         WebGPUTextureRecord* const pRecord = findTexture( upload.getTexture() );
         if ( pRecord == nullptr )
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         // 형식 · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload).
         const RHIFormatBlockInfo block = RHIFormatInfo::getBlockInfo( upload.getInfo()._format );
         for ( uint32 spanIndex = 0; spanIndex < upload.getMipCount(); ++spanIndex )
@@ -776,7 +776,7 @@ namespace sw
     {
         WebGPUTextureRecord* const pRecord = findTexture( upload.getTexture() );
         if ( pRecord == nullptr )
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         // 형식 · 범위 · 바이트는 공용 입구가 봤다(RHICheckedTextureRegionUpload).
         const RHITextureRegionUploadDesc& desc = upload.getRegion();
         WGPUTexelCopyTextureInfo          target{};
@@ -801,7 +801,7 @@ namespace sw
         const RHITextureMipSpan&   outLayout = checked.getLayout();
         WebGPUTextureRecord* const pRecord   = findTexture( checked.getTexture() );
         if ( pRecord == nullptr )
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         // 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback). 깊이 형식이 복사 원본이 되는지는 이 백엔드의 제약이라 여기서 본다.
         const RHITextureDesc& textureDesc    = pRecord->_desc;
         const bool            bDepth         = checked.isDepth();
@@ -810,7 +810,7 @@ namespace sw
         {
             // depth24plus 는 복사 원본이 될 수 없다(명세) — 이 장치는 depth32float-stencil8 이 없다(docs/agents/Platform.md).
             SW_LOG_ERROR_ID( "WebGPU.DepthReadbackUnsupported", "WebGPU: depth readback needs depth32float-stencil8, which this device lacks" );
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         }
         const uint32 rowCount       = outLayout._sizeBytes / MathUtil::max( outLayout._rowBytes, 1u );
         const uint32 paddedRowBytes = static_cast<uint32>( MathUtil::align( static_cast<uint64>( outLayout._rowBytes ), Internal::kRowPitchAlignment ) );
@@ -821,7 +821,7 @@ namespace sw
         bufferDesc.size  = static_cast<uint64>( paddedRowBytes ) * rowCount;
         WebGPUOwned<WGPUBuffer> buffer{ wgpuDeviceCreateBuffer( _device.get(), &bufferDesc ) };
         if ( buffer == nullptr )
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
 
         WGPUCommandEncoderDescriptor          encoderDesc{};
         const WebGPUOwned<WGPUCommandEncoder> encoder{ wgpuDeviceCreateCommandEncoder( _device.get(), &encoderDesc ) };
@@ -980,7 +980,7 @@ namespace sw
 
     bool WebGPURHIDevice::unregisterBindlessTextureNative( RHITextureSRVIndex index )
     {
-        return _bindless.releaseTexture( index );
+        return _bindless.unregisterTexture( index );
     }
 
     RHIBufferSRVIndex WebGPURHIDevice::registerBindlessBufferSRVNative( RHIBufferHandle buffer )
@@ -1001,7 +1001,7 @@ namespace sw
 
     bool WebGPURHIDevice::unregisterBindlessResourceNative( RHIBufferSRVIndex index )
     {
-        return _bindless.releaseBuffer( index );
+        return _bindless.unregisterBuffer( index );
     }
 
     RHIUnorderedAccessIndex WebGPURHIDevice::registerBindlessBufferUAVNative( RHIBufferHandle buffer )
@@ -1018,6 +1018,6 @@ namespace sw
 
     bool WebGPURHIDevice::unregisterBindlessUAVNative( RHIUnorderedAccessIndex index )
     {
-        return _bindless.releaseUAV( index );
+        return _bindless.unregisterUAV( index );
     }
 } // namespace sw

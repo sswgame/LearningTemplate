@@ -176,12 +176,12 @@ def _make_stratified_samples() -> tuple[np.ndarray, np.ndarray]:
     return u1.ravel(), u2.ravel()
 
 
-def cell_alpha(column: int) -> float:
+def _cell_alpha(column: int) -> float:
     roughness = column / (TABLE_SIZE - 1)
     return max(roughness * roughness, MIN_ALPHA)
 
 
-def cell_theta(row: int) -> float:
+def _cell_theta(row: int) -> float:
     x = row / (TABLE_SIZE - 1)
     return min(math.acos(1.0 - x * x), MAX_THETA)
 
@@ -189,14 +189,14 @@ def cell_theta(row: int) -> float:
 Cell = tuple[list[float], list[float]]
 
 
-def fit_row(row: int) -> list[Cell]:
+def _fit_row(row: int) -> list[Cell]:
     """시선 각 한 행의 칸들을 열(거칠기) 순서로 돌려준다."""
     u1, u2 = _make_stratified_samples()
-    theta = cell_theta(row)
+    theta = _cell_theta(row)
     cells: list[Cell] = [([], [])] * TABLE_SIZE
     params = np.array([1.0, 1.0, 0.0])
     for column in reversed(range(TABLE_SIZE)):
-        lobe = _Lobe(cell_alpha(column), theta, u1, u2)
+        lobe = _Lobe(_cell_alpha(column), theta, u1, u2)
         params = _minimize(lambda candidate: _fit_error(lobe, candidate), params, step=0.05 * max(abs(params[0]), 0.01))
         inverse = np.linalg.inv(_make_matrix(lobe, params))
         inverse /= inverse[1, 1]
@@ -204,7 +204,7 @@ def fit_row(row: int) -> list[Cell]:
     return cells
 
 
-def validate_table(rows: list[list[Cell]]) -> None:
+def _validate_table(rows: list[list[Cell]]) -> None:
     """맞춘 표의 자가 검사. 값은 모두 유한하고 반사율은 0 ≤ f ≤ n ≤ 1 근처이며, 수직 시선의 칸은 기울임이 없고 x · y 크기가 같다(엽이 노멀 둘레로 대칭)."""
     for row in rows:
         for matrix, amplitude in row:
@@ -217,7 +217,7 @@ def validate_table(rows: list[list[Cell]]) -> None:
             raise CommandError(f"a normal-incidence cell is not symmetric about the normal: {matrix}")
 
 
-def format_float(value: float) -> str:
+def _format_float(value: float) -> str:
     """C++ float 리터럴. `1f` 는 C++ 가 받지 않으므로 소수점이나 지수가 없으면 `.0` 을 붙인다."""
     text = f"{value:.7g}"
     if "." not in text and "e" not in text:
@@ -234,7 +234,7 @@ def _write_table(path: Path, rows: list[list[Cell]]) -> None:
     for row_index, row in enumerate(rows):
         lines.append(f"// 행 {row_index}")
         for matrix, amplitude in row:
-            lines.append("    " + ", ".join(format_float(value) for value in matrix + amplitude) + ",")
+            lines.append("    " + ", ".join(_format_float(value) for value in matrix + amplitude) + ",")
     lines.append("// clang-format on")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
@@ -249,8 +249,8 @@ class MakeLtcTableCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         row_count = max(1, min(args.rows, TABLE_SIZE))
         with ProcessPoolExecutor() as executor:
-            rows = list(executor.map(fit_row, range(row_count)))
-        validate_table(rows)
+            rows = list(executor.map(_fit_row, range(row_count)))
+        _validate_table(rows)
         if row_count < TABLE_SIZE:
             print(f"[make-ltc-table] fitted {row_count} rows - not written")
             return ExitCode.PASSED

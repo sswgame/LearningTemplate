@@ -44,7 +44,7 @@ namespace sw::editor
          *          종료 확인에는 나타나지 않는 반쪽짜리 구현이 불가능하다.
          */
         bool isDocumentDirty() const;
-        /** @brief 이 문서의 되돌리기 스택이다(`getEditorDocument`). 창에 포커스가 오면 Ctrl+Z 가 이리 간다(`EditorPanelRegistrySubsystem::updateFocusedCommandStack`). */
+        /** @brief 이 문서의 되돌리기 스택이다(`getEditorDocument`). 창에 포커스가 오면 Ctrl+Z 가 이리 간다(`EditorPanelCollectionSubsystem::updateFocusedCommandStack`). */
         CommandStack* findPanelCommandStack() final;
         /**
          * @brief 마지막 편집 알림이 문서 전체 글을 만든 시간(us)입니다(감시 값 `Editor.DocumentCaptureUs`). 만든 적이 없으면 0 입니다.
@@ -140,7 +140,7 @@ namespace sw::editor
         CommandStack& getDocumentCommandStack();
         /**
          * @brief 문서 스택을 한 단계 되돌리거나 다시 합니다. 창의 Undo · Redo 단추가 부른다(View 는 스택 헤더를 보지 않는다).
-         * @details Ctrl+Z · History 창과 같은 길이다. 되돌린 뒤 할 일은 단추가 아니라 기록기의 넣기 콜백에 둔다(`CatalogDocument::registerUndoApplied`). 단추에 두면 Ctrl+Z 로는 돌지 않는다.
+         * @details Ctrl+Z · History 창과 같은 길이다. 되돌린 뒤 할 일은 단추가 아니라 기록기의 넣기 콜백에 둔다(`CatalogDocument::setUndoAppliedDelegate`). 단추에 두면 Ctrl+Z 로는 돌지 않는다.
          *          언리얼 · Godot 에셋 편집기의 되돌리기도 창(문서) 단위 하나다. 모델마다 되돌리기를 두면 창 스택 맨 위(다른 파일의 편집일 수 있다)를 되돌린다.
          */
         bool canUndoDocument() const;

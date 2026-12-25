@@ -45,11 +45,11 @@ namespace sw
         void retire() { _registry.store( RHIBindlessReadRegistry::Empty, std::memory_order_release ); }
 
         /** @brief 칸이 @p registry 에 살아 있는지 봅니다(acquire — 참이면 값을 읽어도 된다). */
-        bool isIn( RHIBindlessReadRegistry registry ) const { return _registry.load( std::memory_order_acquire ) == registry; }
+        bool isLiveIn( RHIBindlessReadRegistry registry ) const { return _registry.load( std::memory_order_acquire ) == registry; }
         /** @brief SRV 표에 살아 있고 종류가 @p space 와 맞는지 봅니다(힙 하나를 나누므로 텍스처 자리에 버퍼 뷰가 있으면 Texture2D 로 읽는 셰이더가 틀린 디스크립터를 읽는다). */
         bool isLive( RHIBindlessIndexSpace space ) const
         {
-            if ( isIn( RHIBindlessReadRegistry::ShaderResource ) == false )
+            if ( isLiveIn( RHIBindlessReadRegistry::ShaderResource ) == false )
                 return false;
             const bool bTexture = _bTexture.load( std::memory_order_relaxed ) != SW_FALSE;
             return space == RHIBindlessIndexSpace::Texture ? bTexture : bTexture == false;

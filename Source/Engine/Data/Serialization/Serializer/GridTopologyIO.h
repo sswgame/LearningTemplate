@@ -27,7 +27,7 @@ namespace sw
             int32 savedHeight = topology._height;
             io.value( savedWidth );
             io.value( savedHeight );
-            io.check( 0 <= savedWidth && 0 <= savedHeight );
+            io.validate( 0 <= savedWidth && 0 <= savedHeight );
             GridTopology saved;
             saved._width  = savedWidth;
             saved._height = savedHeight;
@@ -56,7 +56,7 @@ namespace sw
                 return;
             }
             const uint64 savedCount = static_cast<uint64>( savedWidth > 0 ? savedWidth : 0 ) * static_cast<uint64>( savedHeight > 0 ? savedHeight : 0 );
-            if ( io.check( savedCount * minBytesPerCell <= io.getArchive().getRemainingBytes() ) == false )
+            if ( io.validate( savedCount * minBytesPerCell <= io.getArchive().getRemainingBytes() ) == false )
                 return;
             vector<TCell> listFitted = inoutListCell; // 저장에 없는(늘어난) 셀은 지금 값(설정이 막 만든 셀, 지형 같은 지도 값) 그대로다
             for ( int32 y = 0; y < savedHeight; ++y )
@@ -70,7 +70,7 @@ namespace sw
                     const optional<size_t> offset = topology.findOffset( x, y );
                     if ( offset.has_value() )
                         listFitted[*offset] = std::move( savedCell );
-                    else if ( io.check( isEmpty( savedCell ) ) == false )
+                    else if ( io.validate( isEmpty( savedCell ) ) == false )
                         return; // 줄어든 격자 밖에 내용이 남았다
                 }
             }

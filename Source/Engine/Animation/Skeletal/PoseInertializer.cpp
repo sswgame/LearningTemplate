@@ -25,7 +25,7 @@ namespace sw
             }
 
             /** @brief 단위 쿼터니언을 축-각 벡터(축 * 각, 라디안)로 바꿉니다(쿼터니언 로그의 두 배). */
-            static float3 makeScaledAngleAxis( const quaternion& rotation )
+            static float3 toScaledAngleAxis( const quaternion& rotation )
             {
                 const quaternion shortest = makeShortest( rotation );
                 const float3     axis{ shortest._x, shortest._y, shortest._z };
@@ -36,7 +36,7 @@ namespace sw
                 return axis * ( angle / sinHalf );
             }
 
-            /** @brief 축-각 벡터를 단위 쿼터니언으로 바꿉니다(`makeScaledAngleAxis` 의 역). */
+            /** @brief 축-각 벡터를 단위 쿼터니언으로 바꿉니다(`toScaledAngleAxis` 의 역). */
             static quaternion makeFromScaledAngleAxis( const float3& scaledAngleAxis )
             {
                 const float32 angle = scaledAngleAxis.getLength();
@@ -47,7 +47,7 @@ namespace sw
             }
 
             /** @brief @p from 에서 @p to 로 가는 회전 차이(왼쪽에 곱하는 쪽, `to * inverse( from )`)를 축-각 벡터로 구합니다. */
-            static float3 computeRotationDelta( const quaternion& from, const quaternion& to ) { return makeScaledAngleAxis( to * from.inverse() ); }
+            static float3 computeRotationDelta( const quaternion& from, const quaternion& to ) { return toScaledAngleAxis( to * from.inverse() ); }
 
             /** @brief 임계 감쇠 스프링의 닫힌 식 x(t) = e^(-y t) * ( x0 + ( v0 + y x0 ) t ), y = 2 ln2 / 반감기 입니다. @p decay 는 e^(-y t) 입니다. */
             static float3 computeDecayedOffset( const float3& initialOffset, const float3& initialVelocity, float32 damping, float32 decay, float32 elapsedSeconds )

@@ -62,20 +62,20 @@ namespace sw
     };
 
     /**
-     * @class BusyScope
+     * @class ScopedBusyTime
      * @brief 범위 동안 일 하나를 `BusyTimeAccumulator` 에 셉니다(지금 시각은 `SystemMonotonicClock`). 끝을 잊는 길이 없게 begin · end 를 짝짓는다.
      */
-    class BusyScope
+    class ScopedBusyTime
     {
     public:
-        explicit BusyScope( BusyTimeAccumulator& clock )
+        explicit ScopedBusyTime( BusyTimeAccumulator& clock )
             : _clock{ clock }
         {
             _clock.begin( SystemMonotonicClock::get().now() );
         }
-        ~BusyScope() { _clock.end( SystemMonotonicClock::get().now() ); }
-        BusyScope( const BusyScope& )            = delete;
-        BusyScope& operator=( const BusyScope& ) = delete;
+        ~ScopedBusyTime() { _clock.end( SystemMonotonicClock::get().now() ); }
+        ScopedBusyTime( const ScopedBusyTime& )            = delete;
+        ScopedBusyTime& operator=( const ScopedBusyTime& ) = delete;
 
     private:
         BusyTimeAccumulator& _clock;

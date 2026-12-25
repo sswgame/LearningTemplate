@@ -1,4 +1,4 @@
-// DestructionNetStateTest — 파괴 복제의 이벤트 · 자세 바이트는 칸 선언(`DestructionEventNetState` · `DestructionExactPoseNetState` · `DestructionMovingPoseNetState`)이 정한다.
+// DestructionNetStateTest — 파괴 복제의 이벤트 · 자세 바이트는 칸 선언(`DestructionEventPayload` · `DestructionExactPoseNetState` · `DestructionMovingPoseNetState`)이 정한다.
 // 이벤트는 비트 그대로 왕복하고(같은 이벤트열이 같은 상태), 움직이는 자세는 양자화 간격 안에서 돌아오며, 모르는 피해 종류 · NaN 은 쓰지 않는다(nogpu, 에셋 없음).
 #include "pch.h"
 
@@ -20,7 +20,7 @@ using namespace sw;
 /** @brief [DestructionNetStateTest] 이벤트는 실수까지 비트 그대로 돌아오고, 등록 밖 피해 종류와 NaN 은 쓰지 않는다. */
 SW_TEST_CASE( DestructionNetStateTest, EventRoundTripsBitExactAndRejectsUnknownKind )
 {
-    DestructionEventNetState sent;
+    DestructionEventPayload sent;
     sent._kind      = static_cast<uint8>( DestructionDamageKind::Impact );
     sent._leafHint  = DestructionDamageEvent::kNoLeafHint;
     sent._groupID   = 300;
@@ -33,7 +33,7 @@ SW_TEST_CASE( DestructionNetStateTest, EventRoundTripsBitExactAndRejectsUnknownK
     SW_REQUIRE_TRUE( ReplicatedLayout::writeFull( sent, writer ) );
 
     BitReader                reader( writer.getBytes().data(), static_cast<int32>( writer.getBytes().size() ) );
-    DestructionEventNetState received;
+    DestructionEventPayload received;
     SW_REQUIRE_TRUE( ReplicatedLayout::readFull( reader, received, nullptr ) == LayoutReadResult::Ok );
     SW_EXPECT_EQUAL( sent._kind, received._kind );
     SW_EXPECT_EQUAL( sent._leafHint, received._leafHint );
@@ -43,12 +43,12 @@ SW_TEST_CASE( DestructionNetStateTest, EventRoundTripsBitExactAndRejectsUnknownK
     SW_EXPECT_EQUAL( sent._strain, received._strain );
     SW_EXPECT_EQUAL( sent._impulse, received._impulse );
 
-    DestructionEventNetState unknownKind = sent;
+    DestructionEventPayload unknownKind = sent;
     unknownKind._kind                    = static_cast<uint8>( DestructionDamageKind::Count );
     BitWriter unknownWriter;
     SW_EXPECT_FALSE( ReplicatedLayout::writeFull( unknownKind, unknownWriter ) );
 
-    DestructionEventNetState notANumber = sent;
+    DestructionEventPayload notANumber = sent;
     notANumber._strain                  = std::numeric_limits<float32>::quiet_NaN();
     BitWriter nanWriter;
     SW_EXPECT_FALSE( ReplicatedLayout::writeFull( notANumber, nanWriter ) );

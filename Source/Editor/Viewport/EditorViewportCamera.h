@@ -50,7 +50,7 @@ namespace sw::editor
         /** @brief 현재 선택한 GameObject 가 화면에 들어오도록 카메라를 맞춥니다(F 키). */
         void frameSelected();
         /** @brief @p target 을 반지름 @p radius 의 물체처럼 화면에 담도록 현재 방향 그대로 물러납니다. */
-        void focusOnPoint( const float3& target, float32 radius );
+        void framePoint( const float3& target, float32 radius );
         /** @brief 직교 보기로 바꿉니다. @p pitch 와 @p yaw 는 도(°) 단위입니다. 지금 보는 점을 그 축 방향에서 다시 봅니다. */
         void setOrthographicView( float32 pitch, float32 yaw );
         /** @brief 직교와 원근을 전환합니다(키패드 5). */
@@ -78,7 +78,7 @@ namespace sw::editor
          * @details 오른쪽 단추를 놓을 때 여는 맥락 메뉴가 이것과 끌기 거리로 "비행이었다" 를 가린다. 마우스를 끌지 않고 WASD 로만 날아도 비행이다 —
          *          끌기 거리(GetMouseDragDelta)만 보면 키로 난 비행 끝에 메뉴가 열려 다음 클릭을 삼킨다(언리얼 · 유니티도 비행 뒤에는 메뉴를 열지 않는다).
          */
-        bool hasFlownThisRightHold() const { return _bFlownThisRightHold == SW_TRUE; }
+        bool hasFlownDuringRightDrag() const { return _bFlownThisRightHold == SW_TRUE; }
 
         /** @brief 회전(도, 피치 · 요)에서 시선 방향을 계산합니다. */
         static float3 computeForward( const float3& rotation );

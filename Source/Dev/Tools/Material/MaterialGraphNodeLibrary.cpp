@@ -119,7 +119,7 @@ namespace sw
             const MaterialGraphNodeKindDef& stored = pEntry->_decl;
             pEntry->_pKind                         = make_unique<MaterialGraphNodeKind>( stored._name.c_str(), stored._category.c_str(), stored._inputs.c_str(), stored._outputs.c_str(), stored._settings.c_str(), "",
                                                                                          MaterialGraphNodeRole::Snippet, stored._include.c_str(), pEntry->_source.c_str() );
-            const utf8* pProblem                   = pEntry->_pKind->getProblem();
+            const utf8* pProblem                   = pEntry->_pKind->findProblem();
             if ( pProblem == nullptr && StringUtil::isIdentifier( decl._name ) == false )
                 pProblem = "the kind name is not an identifier";
             if ( pProblem == nullptr && pEntry->_pKind->getOutputCount() == 0 )

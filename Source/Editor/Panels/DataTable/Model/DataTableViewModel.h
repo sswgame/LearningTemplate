@@ -126,16 +126,16 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief 도구 종류입니다. 헤드리스 진입점(`EditorAPI::runLocalizationTask`)과 같은 네 작업이라 그 열거형을 쓴다. */
         using LocalizationTool = EditorLocalizationTask;
-        /** @brief 도구가 끝났을 때 표를 어떻게 할지입니다(`decideToolFinish`). */
+        /** @brief 도구가 끝났을 때 표를 어떻게 할지입니다(`computeReloadResult`). */
         ENUM()
-        enum class LocalizationToolFinish : uint8
+        enum class LocalizationReloadResult : uint8
         {
             Keep,     ///< 도구가 표 파일을 고치지 않았다
             Reload,   ///< 도구가 고친 표 파일을 다시 읽는다
             Conflict, ///< 도구가 표 파일을 고쳤는데 화면 표에도 저장하지 않은 편집이 있다(도는 동안의 되돌리기 · 다시 실행) — 다시 읽지 않고 알린다
         };
         /** @brief 도구 @p tool 이 끝났을 때 할 일입니다. @p bDirty 는 그때 화면 표에 저장하지 않은 편집이 있는지입니다. */
-        [[nodiscard]] static LocalizationToolFinish decideToolFinish( LocalizationTool tool, bool bDirty );
+        [[nodiscard]] static LocalizationReloadResult computeReloadResult( LocalizationTool tool, bool bDirty );
         /** @brief 도구를 띄웁니다. 도는 중이거나 저장하지 않은 편집이 있거나 프로젝트가 없으면 false 입니다(도구가 파일을 고쳐 편집과 부딪힌다). @p cultureIndex 는 `ImportPo` 만 본다. */
         bool startLocalizationTool( LocalizationTool tool, size_t cultureIndex );
         /** @brief 도구를 띄울 수 있으면 true 입니다. */
@@ -230,7 +230,7 @@ namespace sw::editor
         /** @brief 키 @p key 의 자리입니다. 없으면 비어 있습니다. */
         optional<size_t> findRecordIndex( string_view key ) const;
         /** @brief 표가 바뀌었음을 알립니다(`getSheetRevision` 이 오른다). 표를 바꾸는 이 클래스의 길이 모두 부른다. */
-        void touchSheet() { ++_sheetRevision; }
+        void markSheetChanged() { ++_sheetRevision; }
         /** @brief 현지화 되돌리기 기록과 쥔 편집을 버립니다(표를 새로 읽을 때). */
         void clearLocalizationHistory();
         /** @brief 끝난 도구의 결과를 받아 상태 줄을 적고, 파일을 고친 도구면 표를 다시 읽습니다. */
@@ -254,8 +254,8 @@ namespace sw::editor
         unique_ptr<CommandStack>                                         _pGameDataDraftStack; ///< 표 문서의 자체 기록. 되돌리기는 편집 알림(`DocumentEditRecorder`)이 문서 글로 패널 스택에 올리므로 이 기록은 쓰지 않는다(View 가 이 헤더를 보므로 앞 선언만 둔다)
         DataInheritanceAssetSource                                       _inheritanceSource;   ///< 표 행 `_base` 의 부모 파일을 읽는 곳
         CatalogDocument                                                  _gameDataDocument;
-        EditorBackgroundJob<string, LocalizationSheet>                   _localizationJob; ///< 프로젝트 읽기(워커, `EditorDataTableCommands::loadLocalizationJob`)
-        EditorBackgroundJob<vector<DiskPath>, vector<GameDataFileEntry>> _gameDataJob;     ///< XML 목록 읽기(워커, `EditorDataTableCommands::collectGameDataJob`)
+        EditorBackgroundJob<string, LocalizationSheet>                   _localizationJob; ///< 프로젝트 읽기(워커, `EditorLocalizationCommands::loadLocalizationJob`)
+        EditorBackgroundJob<vector<DiskPath>, vector<GameDataFileEntry>> _gameDataJob;     ///< XML 목록 읽기(워커, `EditorLocalizationCommands::collectGameDataJob`)
         ListSelection                                                    _selectedProjectIndex;
         int32                                                            _requestedProjectIndex; ///< 돌고 있는 읽기를 건 때의 프로젝트 번호(`acceptLoadedSheet`)
         uint32                                                           _gameDataLoadCount;

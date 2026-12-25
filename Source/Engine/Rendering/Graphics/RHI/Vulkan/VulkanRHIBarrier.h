@@ -138,7 +138,7 @@ namespace sw
         static constexpr Use kHostRead{ VK_PIPELINE_STAGE_HOST_BIT, VK_ACCESS_HOST_READ_BIT };
 
         /** @brief 상태를 추적하지 않는 버퍼 복사(업로드)의 앞 · 뒤 쓰임입니다. 처음 상태(Common) 밖 모든 상태의 합이라 버퍼가 어느 상태로 읽히고 쓰였어도 덮는다. */
-        static constexpr Use anyBufferUse()
+        static constexpr Use makeAnyBufferUse()
         {
             Use any{ 0, 0 };
             for ( const RHIBufferState state : EnumRange<RHIBufferState>{} )

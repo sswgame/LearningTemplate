@@ -322,7 +322,7 @@ SW_TEST_CASE( AssetLoadTableTest, LingeringTableDoesNotHoldDroppedValues )
     const sw::CacheStatsHandle              stats{};
 
     // 읽는 중인 로드: 요청 → 무효화 → 결과 넣기
-    const auto pOperation = table.request( "game/x/o.mesh", sw::ExecutionPlacement::CallingThread, stats );
+    const auto pOperation = table.request( "game/x/o.mesh", sw::TaskExecutionThread::CallingThread, stats );
     table.dropRetention();
     sw::shared_ptr<FakeAsset> loaded = table.finishLoad( "game/x/o.mesh", sw::make_shared<FakeAsset>(), 0, table.getGeneration() );
     loaded.reset();
@@ -427,7 +427,7 @@ namespace
         if ( s_bRequestWhileLoading )
         {
             s_bRequestWhileLoading = false;
-            s_pJoined              = s_pFakeLoadTable->request( getPath(), sw::ExecutionPlacement::CallingThread, sw::CacheStatsHandle{}, true );
+            s_pJoined              = s_pFakeLoadTable->request( getPath(), sw::TaskExecutionThread::CallingThread, sw::CacheStatsHandle{}, true );
         }
         sw::shared_ptr<FakeAsset> loaded = sw::make_shared<FakeAsset>();
         loaded->_generation              = s_fakeLoadCount;
@@ -449,22 +449,22 @@ SW_TEST_CASE( AssetLoadTableTest, RequestJoinsLoadingAndAsksPolicyForLive )
     const sw::CacheStatsHandle stats{};
     const sw::string_view      path = "game/x/f.fake";
 
-    const sw::shared_ptr<FakeLoadOperation> first = table.request( path, sw::ExecutionPlacement::CallingThread, stats, false );
+    const sw::shared_ptr<FakeLoadOperation> first = table.request( path, sw::TaskExecutionThread::CallingThread, stats, false );
     SW_REQUIRE_TRUE( first->getState() == sw::AsyncLoadState::Ready );
     SW_EXPECT_TRUE( s_pJoined.get() == first.get() ); // 읽는 중 요청은 같은 로드 작업
     SW_EXPECT_TRUE( first->isKeep() );                // 붙은 요청이 로드에 남긴 것
     SW_EXPECT_EQUAL( 1, s_fakeLoadCount );
 
-    const sw::shared_ptr<FakeLoadOperation> again = table.request( path, sw::ExecutionPlacement::CallingThread, stats, false );
+    const sw::shared_ptr<FakeLoadOperation> again = table.request( path, sw::TaskExecutionThread::CallingThread, stats, false );
     SW_EXPECT_TRUE( again->getState() == sw::AsyncLoadState::Ready );
     SW_EXPECT_TRUE( again->getAsset().get() == first->getAsset().get() );
     SW_EXPECT_EQUAL( 1, s_fakeLoadCount ); // 표의 값을 받아 읽지 않는다
 
-    const sw::shared_ptr<FakeLoadOperation> kept = table.request( path, sw::ExecutionPlacement::CallingThread, stats, true );
+    const sw::shared_ptr<FakeLoadOperation> kept = table.request( path, sw::TaskExecutionThread::CallingThread, stats, true );
     SW_EXPECT_EQUAL( 2, s_fakeLoadCount );                               // 정책이 거절하면 파일을 다시 읽는다
     SW_EXPECT_TRUE( kept->getAsset().get() == first->getAsset().get() ); // 넣을 때는 먼저 든 값을 받는다
 
-    const sw::shared_ptr<FakeLoadOperation> empty = table.request( "", sw::ExecutionPlacement::CallingThread, stats, false );
+    const sw::shared_ptr<FakeLoadOperation> empty = table.request( "", sw::TaskExecutionThread::CallingThread, stats, false );
     SW_EXPECT_TRUE( empty->getState() == sw::AsyncLoadState::Failed );
 
     s_pJoined.reset();

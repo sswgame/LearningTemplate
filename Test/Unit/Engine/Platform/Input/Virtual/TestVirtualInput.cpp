@@ -50,7 +50,7 @@ SW_TEST_CASE( VirtualInputScriptTest, EmitsInFrameOrder )
 SW_TEST_CASE( VirtualInputScriptTest, TapsAndBadSlots )
 {
     VirtualInputScript script;
-    SW_REQUIRE_TRUE( script.addTap( 1, InputSlot::fromKey( Key::A ), 2 ) );
+    SW_REQUIRE_TRUE( script.addTap( 1, InputKey::fromKey( Key::A ), 2 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 1 ).size() );
     SW_EXPECT_TRUE( emit( script, 2 ).empty() );
     const vector<RawInputEvent> listUp = emit( script, 3 );
@@ -58,13 +58,13 @@ SW_TEST_CASE( VirtualInputScriptTest, TapsAndBadSlots )
     SW_EXPECT_TRUE( listUp[0]._type == RawInputEventKind::KeyUp );
 
     VirtualInputScript sameFrame;
-    SW_REQUIRE_TRUE( sameFrame.addTap( 1, InputSlot::fromKey( Key::A ), 0 ) );
+    SW_REQUIRE_TRUE( sameFrame.addTap( 1, InputKey::fromKey( Key::A ), 0 ) );
     SW_EXPECT_EQUAL( size_t( 2 ), emit( sameFrame, 1 ).size() );
 
     VirtualInputScript bad;
-    SW_EXPECT_FALSE( bad.addSlot( 1, InputSlot{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::Count ) }, true ) );
-    SW_EXPECT_FALSE( bad.addTap( 1, InputSlot{ InputDeviceKind::Mouse, 0, static_cast<uint16>( MouseButton::Count ) } ) );
-    SW_EXPECT_FALSE( bad.addSlot( 1, InputSlot{ InputDeviceKind::Gamepad, 0, static_cast<uint16>( GamepadButton::Count ) }, true ) );
+    SW_EXPECT_FALSE( bad.addSlot( 1, InputKey{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::Count ) }, true ) );
+    SW_EXPECT_FALSE( bad.addTap( 1, InputKey{ InputDeviceKind::Mouse, 0, static_cast<uint16>( MouseButton::Count ) } ) );
+    SW_EXPECT_FALSE( bad.addSlot( 1, InputKey{ InputDeviceKind::Gamepad, 0, static_cast<uint16>( GamepadButton::Count ) }, true ) );
     SW_EXPECT_EQUAL( uint32( 0 ), bad.getEntryCount() );
 }
 
@@ -72,11 +72,11 @@ SW_TEST_CASE( VirtualInputScriptTest, TapsAndBadSlots )
 SW_TEST_CASE( VirtualInputScriptTest, MouseButtonUsesLastPosition )
 {
     VirtualInputScript script;
-    SW_REQUIRE_TRUE( script.addSlot( 0, InputSlot::fromMouseButton( MouseButton::Left ), true ) );
+    SW_REQUIRE_TRUE( script.addSlot( 0, InputKey::fromMouseButton( MouseButton::Left ), true ) );
     script.addMousePosition( 3, 10, 20 );
-    SW_REQUIRE_TRUE( script.addSlot( 3, InputSlot::fromMouseButton( MouseButton::Left ), false ) );
+    SW_REQUIRE_TRUE( script.addSlot( 3, InputKey::fromMouseButton( MouseButton::Left ), false ) );
     script.addMousePosition( 9, 70, 80 );
-    SW_REQUIRE_TRUE( script.addSlot( 5, InputSlot::fromMouseButton( MouseButton::Right ), true ) ); // 앞 프레임에 끼운다
+    SW_REQUIRE_TRUE( script.addSlot( 5, InputKey::fromMouseButton( MouseButton::Right ), true ) ); // 앞 프레임에 끼운다
 
     const vector<RawInputEvent> listFirst = emit( script, 0 );
     SW_REQUIRE_EQUAL( size_t( 1 ), listFirst.size() );
@@ -113,7 +113,7 @@ SW_TEST_CASE( VirtualInputScriptTest, DelayMovesOnlyLaterEvents )
 SW_TEST_CASE( VirtualInputScriptTest, DelayKeepsReleaseOfEmittedTap )
 {
     VirtualInputScript script;
-    const InputSlot    keyW{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::W ) };
+    const InputKey    keyW{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::W ) };
     SW_REQUIRE_TRUE( script.addTap( 1, keyW, 2 ) );
     SW_REQUIRE_TRUE( script.addTap( 5, keyW, 2 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 1 ).size() ); // 첫 탭의 누르기가 나갔다
@@ -132,8 +132,8 @@ SW_TEST_CASE( VirtualInputScriptTest, DelayKeepsReleaseOfEmittedTap )
 /** @brief [VirtualInputScriptTest] 같은 키의 구간이 겹치면 마지막 구간의 끝에서만 뗀다 — 앞 단계의 떼기가 다음 단계의 누름을 끊지 않는다. 맞닿은 구간은 떼고 다시 누른다 */
 SW_TEST_CASE( VirtualInputScriptTest, OverlappingSpansReleaseOnce )
 {
-    const InputSlot    keyD{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::D ) };
-    const InputSlot    keyA{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::A ) };
+    const InputKey    keyD{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::D ) };
+    const InputKey    keyA{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::A ) };
     VirtualInputScript script;
     SW_REQUIRE_TRUE( script.addTap( 1, keyD, 6 ) );
     SW_REQUIRE_TRUE( script.addTap( 2, keyA, 3 ) ); // 다른 키는 상관없다
@@ -183,7 +183,7 @@ SW_TEST_CASE( VirtualInputAttachmentTest, LowerSourceResumes )
         input.beginFrame( RealSeconds{ 0.016f } );
         input.endFrame();
         Subscription upperAttachment = input.attachVirtualInput( upper, VirtualInputMode::Mixed );
-        SW_EXPECT_TRUE( input.getVirtualInput() == &upper );
+        SW_EXPECT_TRUE( input.findTopVirtualInput() == &upper );
         SW_EXPECT_TRUE( input.isOSInputSuppressed() ); // 아래의 배타는 위의 혼합이 풀지 않는다
         input.beginFrame( RealSeconds{ 0.016f } );
         SW_EXPECT_TRUE( input.getKeyboard()->isKeyDown( Key::C ) );
@@ -191,7 +191,7 @@ SW_TEST_CASE( VirtualInputAttachmentTest, LowerSourceResumes )
         input.endFrame();
 
         upperAttachment.reset();
-        SW_EXPECT_TRUE( input.getVirtualInput() == &lower );
+        SW_EXPECT_TRUE( input.findTopVirtualInput() == &lower );
         SW_EXPECT_EQUAL( 2u, input.getVirtualFrameIndex( lower ) );
         input.beginFrame( RealSeconds{ 0.016f } );
         SW_EXPECT_TRUE( input.getKeyboard()->isKeyDown( Key::B ) );
@@ -238,7 +238,7 @@ SW_TEST_CASE( VirtualInputAttachmentTest, SameSourceIsRefused )
     const Subscription second = input.attachVirtualInput( script );
     SW_EXPECT_TRUE( first.isActive() );
     SW_EXPECT_FALSE( second.isActive() );
-    SW_EXPECT_TRUE( input.getVirtualInput() == &script );
+    SW_EXPECT_TRUE( input.findTopVirtualInput() == &script );
     input.shutdown();
 }
 

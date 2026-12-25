@@ -185,10 +185,10 @@ SW_TEST_CASE( EditorScenarioListTest, ChoiceFollowsThePathAcrossRefresh )
     list.choose( "x/automation/b.scenario.xml" );
 
     list.setFromFiles( { root.join( "x/automation/a.scenario.xml" ), root.join( "x/automation/b.scenario.xml" ) }, root );
-    SW_EXPECT_TRUE( list.getChosen() == "x/automation/b.scenario.xml" );
+    SW_EXPECT_TRUE( list.getSelectedScenario() == "x/automation/b.scenario.xml" );
 
     list.setFromFiles( { root.join( "x/automation/a.scenario.xml" ) }, root );
-    SW_EXPECT_TRUE( list.getChosen().empty() );
+    SW_EXPECT_TRUE( list.getSelectedScenario().empty() );
 }
 
 SW_TEST_FILE_END()

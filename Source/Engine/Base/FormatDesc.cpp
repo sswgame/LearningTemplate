@@ -70,7 +70,7 @@ namespace sw
         return checked.has_value();
     }
 
-    void FormatDesc::reportCannotRaise( string_view kind, uint32 fromVersion, uint32 toVersion )
+    void FormatDesc::reportCannotUpgrade( string_view kind, uint32 fromVersion, uint32 toVersion )
     {
         if ( fromVersion > toVersion )
             SW_LOG_ERROR_ID( "FormatUpgrade.NewerThanSupported", "%# format version %# is newer than the supported %# - written by a newer build", kind, fromVersion, toVersion );

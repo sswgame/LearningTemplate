@@ -1,6 +1,6 @@
 /**
  * @file AsymmetricHorrorGameModeComponent.h
- * @brief 비대칭 공포 키트(`Game_AsymmetricHorror`)의 디렉터 — 생존자 여럿 대 살인마 한 판을 진행합니다. 규칙은 키트의 판(`AsymmetricHorrorMatch`), 무대는 씬 데이터(`AsymmetricHorrorStage`),
+ * @brief 비대칭 공포 키트(`Game_AsymmetricHorror`)의 디렉터 — 생존자 여럿 대 살인마 한 판을 진행합니다. 규칙은 키트의 판(`AsymmetricHorrorMatch`), 무대는 씬 데이터(`AsymmetricHorrorMapLayout`),
  *        살인마와 사람이 없는 생존자는 봇(`AsymmetricHorrorBot`)입니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트)을 들고 씬과 잇는다. 입력 읽기 · 모습 · HUD 는 클라이언트 모듈(`Game_Client_AsymmetricHorror`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다.
  *          생존자 0 은 늘 사람이고, 나머지는 그 생존자의 입력이 처음 온 때부터 사람이 잡는다(한 화면 협동의 중간 참가) — 그 전에는 봇이다. 자동 플레이면 모두 봇이다.
@@ -46,7 +46,7 @@ namespace sw
         ~AsymmetricHorrorGameModeComponent() override;
 
         void               collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
+        [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
         /**
@@ -58,8 +58,8 @@ namespace sw
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 이 판입니다. 판을 열기 전에 부르면 오류로 멈춥니다. */
-        const AsymmetricHorrorMatch& getMatch() const { return requireMatch(); }
-        const AsymmetricHorrorStage& getStage() const { return _stage; }
+        const AsymmetricHorrorMatch&     getMatch() const { return requireMatch(); }
+        const AsymmetricHorrorMapLayout& getStage() const { return _stage; }
         /** @brief 판이 열렸고 결과가 나지 않았으면 true 입니다. */
         bool isAcceptingInput() const override { return isStarted() && isMatchEnded() == false; }
         /** @brief 사람이 잡은 생존자이면 true 입니다. */
@@ -123,7 +123,7 @@ namespace sw
         PROPERTY( Category = "Match", DisplayName = "Killer Release", Tooltip = "The killer stands still this long after the match opens", Min = 0.0, Units = s )
         Duration _killerReleaseDuration{};
         PROPERTY( Category = "Match", DisplayName = "Stage" )
-        AsymmetricHorrorStage _stage{};
+        AsymmetricHorrorMapLayout _stage{};
         PROPERTY( Category = "Bot", DisplayName = "Bot" )
         AsymmetricHorrorBotRules _botSettings{};
         PROPERTY( Category = "Result", DisplayName = "Escape Reward", Tooltip = "Money the base game gets per escaped survivor", Min = 0 )

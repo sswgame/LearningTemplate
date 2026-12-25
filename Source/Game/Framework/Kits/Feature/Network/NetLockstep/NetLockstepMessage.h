@@ -114,7 +114,7 @@ namespace sw
         void               close();
 
         bool isAttached() const { return _subscription.isActive(); }
-        /** @brief 맡은 플레이어입니다(혼자 하면 0). 놓은(`releaseLost`) 뒤에도 `close` 할 때까지 같습니다. */
+        /** @brief 맡은 플레이어입니다(혼자 하면 0). 놓은(`closeIfPeerLost`) 뒤에도 `close` 할 때까지 같습니다. */
         int32 getLocalPlayer() const { return _localPlayer; }
         /** @brief 붙은 동안만 부릅니다. */
         INetPeers& getPeers() const;
@@ -128,9 +128,9 @@ namespace sw
          * @details @p closeOwner 는 이 링크를 닫는 주인의 `close` 입니다. 맡은 플레이어는 그대로 둡니다.
          */
         template <typename FN>
-        [[nodiscard]] bool releaseLost( uint32 matchID, bool bFault, const FN& closeOwner )
+        [[nodiscard]] bool closeIfPeerLost( uint32 matchID, bool bFault, const FN& closeOwner )
         {
-            if ( _pNetSession == nullptr || observeLost( matchID, bFault ) == false )
+            if ( _pNetSession == nullptr || updatePeerLost( matchID, bFault ) == false )
                 return false;
             const int32 localPlayer = _localPlayer;
             closeOwner();
@@ -140,7 +140,7 @@ namespace sw
 
     private:
         /** @brief 상대가 들어왔는지 적고, 놓아야 하면 true 입니다. */
-        [[nodiscard]] bool observeLost( uint32 matchID, bool bFault );
+        [[nodiscard]] bool updatePeerLost( uint32 matchID, bool bFault );
 
     private:
         NetSessionSubsystem* _pNetSession{ nullptr };

@@ -60,7 +60,7 @@ namespace sw
                 fnRetire();
                 return true;
             }, outSpan );
-            if ( submitResult != RHISubmitResult::Accepted || outSpan.isSolo() == false )
+            if ( submitResult != RHISubmitResult::Accepted || outSpan.isDedicated() == false )
                 return submitResult;
             // 할당기가 단독 구간을 내줬다면 앞선 단독 구간은 이미 돌아왔다 — 남은 버퍼(아직 회수가 지우지 않은 것)를 GPU 가 더 쓰지 않는다.
             const ScopedDeferredLog deferredLog;
@@ -68,25 +68,25 @@ namespace sw
             fnDestroy( _soloBuffer );
             if ( fnCreate( outSpan.getSizeBytes(), _soloBuffer ) )
                 return RHISubmitResult::Accepted;
-            return RHIStagingAllocator::rejectSoloBufferFailure( _allocator, outSpan, pBackend, pCaller );
+            return RHIStagingAllocator::rejectDedicatedBufferFailure( _allocator, outSpan, pBackend, pCaller );
         }
 
         /** @brief 할당기가 단독 구간을 돌려받았으면 그 일회성 버퍼를 지웁니다(링 하나 크기 넘는 메모리를 쥐고 있지 않는다). 어느 스레드에서나 부른다. */
         template <typename FnDestroy>
-        void destroyIdleSolo( const RHITransferSerials& serials, FnDestroy&& fnDestroy )
+        void destroyIdleDedicated( const RHITransferSerials& serials, FnDestroy&& fnDestroy )
         {
             // 판정은 락 안에서 한다 — 밖에서 보면 그 사이 다른 스레드가 새 단독 구간을 받아 버퍼를 만들 수 있다.
             ScopedLock<mutex> soloLock{ _soloMutex };
             if ( _soloBuffer.isValid() == false )
                 return;
             _allocator.freeCompleted( serials.getWatermark() );
-            if ( _allocator.hasLiveSolo() == false )
+            if ( _allocator.hasLiveDedicated() == false )
                 fnDestroy( _soloBuffer );
         }
 
         RHIStagingAllocator& getAllocator() { return _allocator; }
         /** @brief @p span 을 담은 버퍼입니다(단독 구간이면 단독 버퍼). 구간 안의 오프셋은 `span.getOffsetBytes()` 에서 센다. 구간을 쥔 동안 바뀌지 않는다. */
-        [[nodiscard]] const TBuffer& getSpanBuffer( const RHIStagingSpan& span ) const { return span.isSolo() ? _soloBuffer : _buffer; }
+        [[nodiscard]] const TBuffer& getSpanBuffer( const RHIStagingSpan& span ) const { return span.isDedicated() ? _soloBuffer : _buffer; }
 
     private:
         RHIStagingAllocator _allocator;

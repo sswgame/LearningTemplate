@@ -17,7 +17,7 @@ namespace sw
 {
     namespace
     {
-        struct BitStreamInternal
+        struct BitWriterInternal
         {
             /**
              * @brief 가변 길이 정수 바이트를 @p reader 에서 읽어 @p outValue 에 담습니다. 깨진 값(64 비트를 넘거나 끝나지 않는다)이나 비트가 모자라면 false 이고 0 입니다.
@@ -423,7 +423,7 @@ namespace sw
     {
         static_assert( std::is_same_v<T, uint64> || std::is_same_v<T, uint32> || std::is_same_v<T, int32> || std::is_same_v<T, int64>, "readVarUint takes uint64, uint32, int32 or int64" );
         uint64 value = 0;
-        if ( BitStreamInternal::decodeVarUint( *this, value ) == false )
+        if ( BitWriterInternal::decodeVarUint( *this, value ) == false )
             _bOverflow = SW_TRUE;
         if constexpr ( std::is_same_v<T, uint64> )
         {
@@ -546,7 +546,7 @@ namespace sw
 
     bool BitReader::readBlob( SecretBuffer& outBuffer, int32 maxSize )
     {
-        outBuffer.secureZero();
+        outBuffer.secureClear();
         int32 size = 0;
         if ( readBlobSize( maxSize, size ) == false )
             return false;

@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
-#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClientState.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyBalanceSyncUtil.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/ReceiptBuyerToken.h"
@@ -350,7 +350,7 @@ SW_TEST_CASE( EconomyClientStateTest, WalletFollowsTheLedger )
     Wallet wallet;
     wallet.add( hashed_string{ "gold" }, 50 );
     wallet.add( hashed_string{ "gem" }, 7 );
-    EconomyClientState::applyToWallet( {
+    EconomyBalanceSyncUtil::applyToWallet( {
                                            LedgerBalance{    LedgerAssetID::parseOrEmpty( "cur.gold" ), 80},
                                            LedgerBalance{  LedgerAssetID::parseOrEmpty( "item.stone" ),  3},
                                            LedgerBalance{LedgerAssetID::parseOrEmpty( "custom.thing" ),  9},
@@ -361,13 +361,13 @@ SW_TEST_CASE( EconomyClientStateTest, WalletFollowsTheLedger )
     SW_EXPECT_EQUAL( int64( 7 ), wallet.getBalance( hashed_string{ "gem" } ) );
     SW_EXPECT_EQUAL( size_t( 2 ), wallet.getBalances().size() );
 
-    EconomyClientState::applyToWallet( {
+    EconomyBalanceSyncUtil::applyToWallet( {
                                            LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), -20 }
     },
                                        false, wallet );
     SW_EXPECT_EQUAL( int64( -20 ), wallet.getBalance( hashed_string{ "gold" } ) );
 
-    EconomyClientState::applyToWallet( {
+    EconomyBalanceSyncUtil::applyToWallet( {
                                            LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 1 }
     },
                                        true, wallet );
@@ -384,27 +384,27 @@ SW_TEST_CASE( EconomyClientStateTest, InventoryFollowsTheLedger )
     const hashed_string stone{ "stone" };
     const hashed_string arrow{ "arrow" };
 
-    SW_EXPECT_EQUAL( 5, EconomyClientState::applyToInventory( {
+    SW_EXPECT_EQUAL( 5, EconomyBalanceSyncUtil::applyToInventory( {
                                                                   LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone" ), 15 }
     },
                                                               false, inventory ) ); // 한 슬롯에 열 개까지다
     SW_EXPECT_EQUAL( 10, inventory.getItemCount( stone ) );
-    SW_EXPECT_EQUAL( 0, EconomyClientState::applyToInventory( {
+    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyToInventory( {
                                                                   LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone" ), 4 }
     },
                                                               false, inventory ) );
     SW_EXPECT_EQUAL( 4, inventory.getItemCount( stone ) );
-    SW_EXPECT_EQUAL( 0, EconomyClientState::applyToInventory( {
+    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyToInventory( {
                                                                   LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone" ), -3 }
     },
                                                               false, inventory ) );
     SW_EXPECT_EQUAL( 0, inventory.getItemCount( stone ) );
 
-    SW_EXPECT_EQUAL( 0, EconomyClientState::applyToInventory( {
+    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyToInventory( {
                                                                   LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone" ), 2 }
     },
                                                               false, inventory ) );
-    SW_EXPECT_EQUAL( 0, EconomyClientState::applyToInventory( {
+    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyToInventory( {
                                                                   LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.arrow" ), 3 }
     },
                                                               true, inventory ) ); // 돌을 먼저 빼야 슬롯이 빈다
@@ -412,7 +412,7 @@ SW_TEST_CASE( EconomyClientStateTest, InventoryFollowsTheLedger )
     SW_EXPECT_EQUAL( 3, inventory.getItemCount( arrow ) );
 
     // 장비 개체는 잔액에 상태가 없어 수량 맞추기가 건너뛴다(`applyItemsToInventory` 가 비춘다)
-    SW_EXPECT_EQUAL( 0, EconomyClientState::applyToInventory( {
+    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyToInventory( {
                                                                   LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone-0000000000000001" ), 1 }
     },
                                                               false, inventory ) );
@@ -437,9 +437,9 @@ SW_TEST_CASE( EconomyClientStateTest, EquipmentInstanceMirrorsOnce )
         LedgerItem{ asset, state }
     };
 
-    SW_EXPECT_EQUAL( 0, EconomyClientState::applyItemsToInventory( listOwned, listItem, true, bag, &equipment ) );
-    SW_EXPECT_EQUAL( 0, EconomyClientState::applyItemsToInventory( listOwned, listItem, true, bag, &equipment ) );
-    SW_EXPECT_EQUAL( 0, EconomyClientState::applyToInventory( listOwned, true, bag ) );
+    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyItemsToInventory( listOwned, listItem, true, bag, &equipment ) );
+    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyItemsToInventory( listOwned, listItem, true, bag, &equipment ) );
+    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyToInventory( listOwned, true, bag ) );
     SW_EXPECT_EQUAL( 1, bag.countEmptySlots() ); // 두 번 맞춰도 칸 하나다
     SW_EXPECT_EQUAL( 0, bag.getItemCount( core ) );
     SW_EXPECT_FALSE( bag.consumeItem( core, 1 ) ); // 로컬에서 써 없애면 다음 반영이 되살린다(복제)
@@ -450,10 +450,10 @@ SW_TEST_CASE( EconomyClientStateTest, EquipmentInstanceMirrorsOnce )
     SW_EXPECT_TRUE( ItemWorkshop::findTarget( bag, equipment, hashed_string{}, *held ) == nullptr );
 
     SW_REQUIRE_TRUE( equipment.equipFromInventory( bag, *held, hashed_string{} ) == EquipResult::Ok );
-    SW_EXPECT_EQUAL( 0, EconomyClientState::applyItemsToInventory( listOwned, listItem, true, bag, &equipment ) );
+    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyItemsToInventory( listOwned, listItem, true, bag, &equipment ) );
     SW_EXPECT_FALSE( bag.findFirstSlot( core ).has_value() ); // 낀 개체를 가방에 또 넣지 않는다
 
-    SW_EXPECT_EQUAL( 0, EconomyClientState::applyItemsToInventory( {}, listItem, true, bag, &equipment ) );
+    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyItemsToInventory( {}, listItem, true, bag, &equipment ) );
     SW_EXPECT_TRUE( equipment.findEquipped( hashed_string( "Head" ) ) == nullptr );
     SW_EXPECT_FALSE( bag.findFirstSlot( core ).has_value() );
 }

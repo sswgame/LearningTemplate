@@ -168,7 +168,7 @@ namespace sw::editor
          * @details 레이블은 `<pMarkPrefix>.save` · `<pMarkPrefix>.reload` 이고 @p pTooltip 이 있으면 툴팁을 붙인다. 켜짐 조건(`BeginDisabled`)은 패널이 정한다.
          *          @p shape 가 `Icon` 이면 Save · Refresh 아이콘만 그리고 글은 툴팁에 둔다(머리 줄을 아이콘으로 줄인 머티리얼 · 머티리얼 그래프). 그 밖은 글 단추다.
          */
-        bool drawDocumentFileButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip, EditorButtonShape shape = EditorButtonShape::Text );
+        bool drawDocumentFileButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip, EditorButtonKind shape = EditorButtonKind::Text );
         /** @brief 최근에 연 문서 목록을 반환합니다. 새 것이 앞이고 최대 `kMaxRecentDocumentCount` 개입니다. */
         const vector<string>& getRecentDocumentPaths() const { return _listRecentPath; }
 

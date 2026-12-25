@@ -20,7 +20,7 @@ namespace sw
 {
     namespace
     {
-        struct ReflectedAnimationInternal
+        struct AnimatedValueInternal
         {
             /** @brief 경로가 닿은 잎 칸과 그 칸을 가진 객체입니다. */
             struct Leaf
@@ -33,7 +33,7 @@ namespace sw
             };
 
             /** @brief @p path 를 따라 잎을 찾습니다. 프레임마다 불리므로 할당하지 않습니다. */
-            [[nodiscard]] static bool tryFindLeaf( const TypeInfo& type, void* pRoot, const string_view path, Leaf& outLeaf )
+            [[nodiscard]] static bool tryGetLeaf( const TypeInfo& type, void* pRoot, const string_view path, Leaf& outLeaf )
             {
                 const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
                 const TypeInfo*     pType    = &type;
@@ -47,7 +47,7 @@ namespace sw
                         return false;
                     if ( outLeaf._rootName.empty() )
                         outLeaf._rootName = pProperty->_name;
-                    const ReflectValueFacts facts = pProperty->resolveValueFacts( registry );
+                    const ReflectValueTypeInfo facts = pProperty->resolveValueTypes( registry );
                     if ( cursor > path.size() )
                     {
                         outLeaf._pProperty    = pProperty;
@@ -80,12 +80,12 @@ namespace sw
                     outValue._bStep         = true;
                     return true;
                 }
-                const uint32 count        = property._bIsBitField == SW_TRUE ? 0 : ReflectedAnimation::findInterpolatedCount( leaf._builtinIndex );
+                const uint32 count        = property._bIsBitField == SW_TRUE ? 0 : AnimatedPropertyUtil::findInterpolatedCount( leaf._builtinIndex );
                 const bool   bSingleAngle = count == 1 && isAngle( leaf._builtinIndex );
                 if ( count > 1 || bSingleAngle )
                 {
                     float32 arrComponent[AnimatedValue::kMaxChannelCount]{};
-                    ReflectedAnimation::readComponents( leaf._builtinIndex, count, property.getRawPointer( leaf._pOwner ), arrComponent );
+                    AnimatedPropertyUtil::readComponents( leaf._builtinIndex, count, property.getRawPointer( leaf._pOwner ), arrComponent );
                     for ( uint32 index = 0; index < count; ++index )
                     {
                         outValue._arrChannel[index] = static_cast<float64>( arrComponent[index] );
@@ -97,7 +97,7 @@ namespace sw
                 if ( property.readObjectNumber( leaf._builtinIndex, leaf._pOwner, outValue._arrChannel[0] ) == false )
                     return false;
                 outValue._channelCount = 1;
-                const bool bBool       = property._bIsBitField == SW_TRUE || ReflectBuiltinInfo::getBuiltinClass( leaf._builtinIndex ) == ReflectBuiltinClass::Bool;
+                const bool bBool       = property._bIsBitField == SW_TRUE || ReflectBuiltinInfo::getBuiltinKind( leaf._builtinIndex ) == ReflectBuiltinKind::Bool;
                 outValue._bStep        = bBool || ReflectBuiltinInfo::isBuiltinInteger( leaf._builtinIndex );
                 return true;
             }
@@ -132,7 +132,7 @@ namespace sw
                     {
                         arrComponent[index] = static_cast<float32>( index < count ? value._arrChannel[index] : current._arrChannel[index] );
                     }
-                    return ReflectedAnimation::writeComponents( leaf._builtinIndex, current._channelCount, property.getRawPointer( leaf._pOwner ), arrComponent );
+                    return AnimatedPropertyUtil::writeComponents( leaf._builtinIndex, current._channelCount, property.getRawPointer( leaf._pOwner ), arrComponent );
                 }
                 // 그 타입이 담지 못하는 값(정수 범위 밖 · unorm 범위 밖)은 쓰지 않고 지금 값을 둔다.
                 if ( property.writeObjectNumber( leaf._builtinIndex, leaf._pOwner, value._arrChannel[0] ) == false )
@@ -161,7 +161,7 @@ namespace sw
                        static_cast<float32>( _arrChannel[3] ) };
     }
 
-    uint32 ReflectedAnimation::findInterpolatedCount( const ReflectBuiltinIndex builtinIndex )
+    uint32 AnimatedPropertyUtil::findInterpolatedCount( const ReflectBuiltinIndex builtinIndex )
     {
         const ReflectBuiltinTraits traits = ReflectBuiltinTraitTable::get( builtinIndex );
         // 쿼터니언은 성분 직선 보간이 회전 보간이 아니라 뺀다.
@@ -193,7 +193,7 @@ namespace sw
         return 0;
     }
 
-    void ReflectedAnimation::readComponents( const ReflectBuiltinIndex builtinIndex, const uint32 count, const void* pValue, float32* pOutArrComponent )
+    void AnimatedPropertyUtil::readComponents( const ReflectBuiltinIndex builtinIndex, const uint32 count, const void* pValue, float32* pOutArrComponent )
     {
         switch ( ReflectBuiltinTraitTable::get( builtinIndex )._layout )
         {
@@ -227,7 +227,7 @@ namespace sw
         }
     }
 
-    bool ReflectedAnimation::writeComponents( const ReflectBuiltinIndex builtinIndex, const uint32 count, void* pValue, const float32* pArrComponent )
+    bool AnimatedPropertyUtil::writeComponents( const ReflectBuiltinIndex builtinIndex, const uint32 count, void* pValue, const float32* pArrComponent )
     {
         float32 arrCurrent[AnimatedValue::kMaxChannelCount]{};
         readComponents( builtinIndex, count, pValue, arrCurrent );
@@ -268,22 +268,22 @@ namespace sw
         return false;
     }
 
-    bool ReflectedAnimation::read( const TypeInfo& type, const void* pRoot, const string_view path, AnimatedValue& outValue )
+    bool AnimatedPropertyUtil::read( const TypeInfo& type, const void* pRoot, const string_view path, AnimatedValue& outValue )
     {
-        ReflectedAnimationInternal::Leaf leaf{};
-        return ReflectedAnimationInternal::tryFindLeaf( type, const_cast<void*>( pRoot ), path, leaf ) && ReflectedAnimationInternal::readLeaf( leaf, outValue );
+        AnimatedValueInternal::Leaf leaf{};
+        return AnimatedValueInternal::tryGetLeaf( type, const_cast<void*>( pRoot ), path, leaf ) && AnimatedValueInternal::readLeaf( leaf, outValue );
     }
 
-    bool ReflectedAnimation::write( const TypeInfo& type, void* pRoot, const string_view path, const AnimatedValue& value, hashed_string& outRootName )
+    bool AnimatedPropertyUtil::write( const TypeInfo& type, void* pRoot, const string_view path, const AnimatedValue& value, hashed_string& outRootName )
     {
-        ReflectedAnimationInternal::Leaf leaf{};
-        if ( ReflectedAnimationInternal::tryFindLeaf( type, pRoot, path, leaf ) == false || ReflectedAnimationInternal::writeLeaf( leaf, value ) == false )
+        AnimatedValueInternal::Leaf leaf{};
+        if ( AnimatedValueInternal::tryGetLeaf( type, pRoot, path, leaf ) == false || AnimatedValueInternal::writeLeaf( leaf, value ) == false )
             return false;
         outRootName = leaf._rootName;
         return true;
     }
 
-    Component* ReflectedAnimation::findComponent( const GameObject& object, const string_view componentPath, string_view& outPath )
+    Component* AnimatedPropertyUtil::findComponent( const GameObject& object, const string_view componentPath, string_view& outPath )
     {
         const size_t dot = componentPath.find( '.' );
         if ( dot == string_view::npos )

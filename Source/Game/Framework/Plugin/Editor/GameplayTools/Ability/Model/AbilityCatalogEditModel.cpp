@@ -28,10 +28,10 @@ namespace sw::editor
         {
             /** @brief 종류마다 원소 이름 · 이름 칸입니다(`AbilityCatalog::loadRoot` 가 읽는 이름). */
             static constexpr auto kArrElementName   = makeKeyedEnumTable<AbilityEntryKind, const utf8*>( {
-                {      AbilityEntryKind::Effect,       "AbilityEffect"},
-                {     AbilityEntryKind::Ability,             "Ability"},
-                {  AbilityEntryKind::AbilitySet,          "AbilitySet"},
-                {AbilityEntryKind::Presentation, "AbilityPresentation"},
+                {      AbilityEntryKind::Effect, "AbilityEffect"},
+                {     AbilityEntryKind::Ability,       "Ability"},
+                {  AbilityEntryKind::AbilitySet,    "AbilitySet"},
+                {AbilityEntryKind::Presentation,    "AbilityCue"},
             } );
             static constexpr auto kArrNameAttribute = makeKeyedEnumTable<AbilityEntryKind, const utf8*>( {
                 {      AbilityEntryKind::Effect,  "id"},
@@ -62,7 +62,7 @@ namespace sw::editor
         , _listIssue{}
         , _arrMapEntryByID{}
     {
-        _document.registerUndoApplied( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
+        _document.setUndoAppliedDelegate( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
         { rebuild(); } ) ); // Ctrl+Z · History 창 · 단추 어느 입구로 되돌려도 항목 표가 원문을 따라간다
     }
 
@@ -142,10 +142,10 @@ namespace sw::editor
         }
     }
 
-    bool AbilityCatalogEditModel::findValue( int32 element, string_view attribute, string& outValue, bool& outInherited ) const
+    bool AbilityCatalogEditModel::tryGetValue( int32 element, string_view attribute, string& outValue, bool& outbInherited ) const
     {
         const string* pOwn = _document.findCellValue( element, attribute );
-        outInherited       = false;
+        outbInherited      = false;
         if ( pOwn != nullptr )
         {
             outValue = *pOwn;
@@ -154,8 +154,8 @@ namespace sw::editor
         const utf8* pInherited = _document.findInheritedValue( element, attribute );
         if ( pInherited == nullptr )
             return false;
-        outValue     = pInherited;
-        outInherited = true;
+        outValue      = pInherited;
+        outbInherited = true;
         return true;
     }
 
@@ -164,7 +164,7 @@ namespace sw::editor
         string value;
         bool   bInherited = false;
         // 빈 값(`cost=""`)은 "없음" 을 적은 것이다 — 부모의 값을 지운다. 참조가 아니다.
-        if ( findValue( element, attribute, value, bInherited ) == false || value.empty() )
+        if ( tryGetValue( element, attribute, value, bInherited ) == false || value.empty() )
             return;
         AbilityCatalogReference reference;
         reference._attribute  = string( attribute );

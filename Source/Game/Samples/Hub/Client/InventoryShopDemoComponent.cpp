@@ -133,7 +133,7 @@ namespace sw
 
     namespace
     {
-        struct InventoryShopDemoInternal
+        struct InventoryShopDemoComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "IVSD" };
         };
@@ -228,11 +228,11 @@ namespace sw
 
     void InventoryShopDemoComponent::serializeGameState( StateIO& io )
     {
-        io.header( InventoryShopDemoInternal::kStateFormat ); // 지갑은 상태 칸이라 `reflectedAs` 가 싣는다
-        if ( io.validateFilled( _shop ) == false )            // 열린 판만 카탈로그를 쥔다
+        io.header( InventoryShopDemoComponentInternal::kStateFormat ); // 지갑은 상태 칸이라 `reflectedAs` 가 싣는다
+        if ( io.validateFilled( _shop ) == false )                     // 열린 판만 카탈로그를 쥔다
             return;
         // 다시 읽힌 카탈로그면 새 판으로 읽는다
-        if ( io.valueMade( _shop, [this]()
+        if ( io.optionalValue( _shop, [this]()
         { return optional<ShopManager>{
               ShopManager{ *_pShops, *_pItemCatalog }
  }; } ) == false )
@@ -243,7 +243,7 @@ namespace sw
     {
         if ( _shop.has_value() == false )
             ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        _shopContext.set<GameFlagsSlot>( IGameFlagsOwner::findOpen( findMutableManager() ) );
+        _shopContext.set<GameFlagsContextKey>( IGameFlagsOwner::findOpen( findMutableManager() ) );
         _shop->setConditionContext( &_shopContext );
         return *_shop;
     }

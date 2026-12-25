@@ -195,13 +195,13 @@ namespace
             return uniqueFace;
         }
 
-        static bool isSameFaces( const set<VoxelFaceCell>& expected, const set<VoxelFaceCell>& actual )
+        static bool isSameFaces( const set<VoxelFaceCell>& uniqueExpected, const set<VoxelFaceCell>& uniqueActual )
         {
-            if ( expected.size() != actual.size() )
+            if ( uniqueExpected.size() != uniqueActual.size() )
                 return false;
-            for ( const VoxelFaceCell& cell : expected )
+            for ( const VoxelFaceCell& cell : uniqueExpected )
             {
-                if ( actual.find( cell ) == actual.end() )
+                if ( uniqueActual.find( cell ) == uniqueActual.end() )
                     return false;
             }
             return true;
@@ -220,10 +220,10 @@ namespace
         }
 
         /**
-         * @brief 메시 사각형(정점 여섯)마다 덮는 면을 펼쳐 @p inoutFaces 에 넣습니다. 겹쳐 덮은 면이 있으면 false 입니다.
+         * @brief 메시 사각형(정점 여섯)마다 덮는 면을 펼쳐 @p inoutUniqueFace 에 넣습니다. 겹쳐 덮은 면이 있으면 false 입니다.
          *        타일이 늘어나지 않았는지도 봅니다 — 면 안 블록 좌표의 폭 × 높이가 사각형 넓이와 같아야 하고, 타일 칸이 그 자리 블록의 칸이어야 한다.
          */
-        static bool collectMeshFaces( const VoxelWorld& world, int32 chunkX, int32 chunkZ, const vector<MeshBuildVertex>& listVertex, set<VoxelFaceCell>& inoutFaces,
+        static bool collectMeshFaces( const VoxelWorld& world, int32 chunkX, int32 chunkZ, const vector<MeshBuildVertex>& listVertex, set<VoxelFaceCell>& inoutUniqueFace,
                                       uint32& outQuadCount )
         {
             const VoxelBlockCatalog& catalog = *world.getCatalog();
@@ -271,7 +271,7 @@ namespace
                     {
                         for ( int32 x = minX; x < minX + sizeX; ++x )
                         {
-                            if ( inoutFaces.insert( VoxelFaceCell{ face, x, y, z } ).second == false )
+                            if ( inoutUniqueFace.insert( VoxelFaceCell{ face, x, y, z } ).second == false )
                                 return false;
                         }
                     }

@@ -16,7 +16,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/PrefabViewPool.h"
 #include "Game/Framework/Client/View/RunHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.h"
@@ -113,9 +113,9 @@ namespace sw
         SRGBColor _greenColor{};
 
         PROPERTY( Transient )
-        PrefabViewBatch _partyViews;
+        PrefabViewPool _partyViews;
         PROPERTY( Transient )
-        PrefabViewBatch _blockViews;
+        PrefabViewPool _blockViews;
         PROPERTY( Transient )
         unique_ptr<RunHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
         PROPERTY( Transient )
@@ -195,13 +195,13 @@ namespace sw
     {
         if ( director.isPreparing() )
             return;
-        const BossRaidEncounter&        encounter                                = director.getEncounter();
-        const BossRaidStage             stage                                    = encounter.getStage();
-        const bool                      bEnded                                   = stage == BossRaidStage::Cleared || stage == BossRaidStage::Wiped;
-        const int32                     mvp                                      = encounter.findMvpIndex();
-        const SRGBColor                 arrColor[BossRaidEncounter::kColorCount] = { _redColor, _blueColor, _greenColor };
-        const BossRaidGimmickDef* const pGimmick                                 = encounter.findGimmick();
-        const bool                      bColorGimmick                            = pGimmick != nullptr && pGimmick->_kind == BossRaidGimmickKind::Color;
+        const BossRaidEncounter&         encounter                                = director.getEncounter();
+        const BossRaidPhase              stage                                    = encounter.getPhase();
+        const bool                       bEnded                                   = stage == BossRaidPhase::Cleared || stage == BossRaidPhase::Wiped;
+        const int32                      mvp                                      = encounter.findMvpIndex();
+        const SRGBColor                  arrColor[BossRaidEncounter::kColorCount] = { _redColor, _blueColor, _greenColor };
+        const BossRaidMechanicDef* const pGimmick                                 = encounter.findGimmick();
+        const bool                       bColorGimmick                            = pGimmick != nullptr && pGimmick->_kind == BossRaidMechanicKind::Color;
 
         for ( int32 index = 0; index < static_cast<int32>( encounter.getMembers().size() ); ++index )
         {
@@ -243,7 +243,7 @@ namespace sw
             SRGBColor    color  = _pillarColor;
             if ( bColorGimmick && index < BossRaidEncounter::kColorCount )
                 color = arrColor[index];
-            else if ( pGimmick->_kind == BossRaidGimmickKind::Position && float2::getDistance( pillar, encounter.getSafeSpot() ) < kPillarScale )
+            else if ( pGimmick->_kind == BossRaidMechanicKind::Position && float2::getDistance( pillar, encounter.getSafeSpot() ) < kPillarScale )
                 color = _safeColor;
             (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{
                                                                float3{ pillar._x, 0.0f, pillar._y }
@@ -323,20 +323,20 @@ namespace sw
             skillLine.append( "  " );
         }
 
-        static constexpr const utf8*    kArrPillarName[BossRaidEncounter::kPillarCount] = { "북", "동", "남", "서" };
-        static constexpr const utf8*    kArrColorName[BossRaidEncounter::kColorCount]   = { "북(빨강)", "동(파랑)", "남(초록)" };
-        StringBuilder                   prompt;
-        const BossRaidGimmickDef* const pGimmick = encounter.findGimmick();
+        static constexpr const utf8*     kArrPillarName[BossRaidEncounter::kPillarCount] = { "북", "동", "남", "서" };
+        static constexpr const utf8*     kArrColorName[BossRaidEncounter::kColorCount]   = { "북(빨강)", "동(파랑)", "남(초록)" };
+        StringBuilder                    prompt;
+        const BossRaidMechanicDef* const pGimmick = encounter.findGimmick();
         if ( pGimmick != nullptr )
         {
             switch ( pGimmick->_kind )
             {
-                case BossRaidGimmickKind::Position:
+                case BossRaidMechanicKind::Position:
                 {
                     prompt.append( "빛나는 기둥으로 모여라" );
                     break;
                 }
-                case BossRaidGimmickKind::Order:
+                case BossRaidMechanicKind::Order:
                 {
                     prompt.append( "순서대로 밟아라:" );
                     for ( const int32 pillar : encounter.getOrder() )
@@ -345,12 +345,12 @@ namespace sw
                     }
                     break;
                 }
-                case BossRaidGimmickKind::Color:
+                case BossRaidMechanicKind::Color:
                 {
                     prompt.append( "네 색의 기둥으로: " ).append( kArrColorName[player._color] );
                     break;
                 }
-                case BossRaidGimmickKind::Stagger:
+                case BossRaidMechanicKind::Stagger:
                 {
                     prompt.append( "무력화시켜라" );
                     break;

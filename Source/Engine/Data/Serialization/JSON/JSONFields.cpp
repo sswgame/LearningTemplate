@@ -38,9 +38,9 @@ namespace sw
              */
             [[nodiscard]] static bool readNumbers( const JSONValue& field, const PropertyInfo& prop, void* pInstance, const SerializeContext& context )
             {
-                const SerializeContext::TextReadFn* pTextReader  = ValueSerializer::findValueCodecs( prop._typeName, prop.findValueBinding(), context ).findTextReader( context );
-                const size_t                        count        = field.size();
-                const bool                          bTooManyAxes = field.isObject() && count > std::size( kArrAxisName );
+                const SerializeContext::TextReadFunction* pTextReader  = ValueSerializer::findValueCodecs( prop._typeName, prop.findValueBinding(), context ).findTextReader( context );
+                const size_t                              count        = field.size();
+                const bool                                bTooManyAxes = field.isObject() && count > std::size( kArrAxisName );
                 if ( pTextReader == nullptr || bTooManyAxes )
                     return false;
                 StringBuilder<constant::buffer::kMax512> textBuilder;
@@ -61,7 +61,7 @@ namespace sw
              * @details 글 처리기는 숫자 · 객체를 덤프한 글도, 수 처리기는 숫자 글도 받는다. 그대로 두면 서명한 클레임의 `iss` 자리에 숫자가 와도 읽힌다.
              *          `PROPERTY( LooseNumber )` 칸만 글 칸이 정수를, 수 칸이 글을 받는다(그 글은 수 처리기가 읽는다). 설정 파일 읽기는 이 검사를 거치지 않는다.
              */
-            [[nodiscard]] static bool hasExternalShape( const JSONValue& field, const PropertyInfo& prop )
+            [[nodiscard]] static bool matchesExternalShape( const JSONValue& field, const PropertyInfo& prop )
             {
                 const ISequenceContainerWrapper* const pOptional = PropertySerializer::findOptional( prop );
                 if ( pOptional != nullptr && field.isNull() )
@@ -72,24 +72,24 @@ namespace sw
                     return true;
                 const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( pOptional != nullptr ? prop._container._elementTypeName : prop._typeName );
                 const bool                bLoose       = prop._metadata->hasFlag( PropertyMetadataFlag::kLooseNumber );
-                switch ( ReflectBuiltinInfo::getBuiltinClass( builtinIndex ) )
+                switch ( ReflectBuiltinInfo::getBuiltinKind( builtinIndex ) )
                 {
-                    case ReflectBuiltinClass::Bool:
+                    case ReflectBuiltinKind::Bool:
                     {
                         return field.isBool();
                     }
-                    case ReflectBuiltinClass::Text:
+                    case ReflectBuiltinKind::Text:
                     {
                         return field.isString() || ( bLoose && field.isInteger() );
                     }
-                    case ReflectBuiltinClass::Number:
+                    case ReflectBuiltinKind::Number:
                     {
                         const bool bNumber = ReflectBuiltinInfo::isBuiltinInteger( builtinIndex ) ? field.isInteger() : field.isNumber();
                         return bNumber || ( bLoose && field.isString() );
                     }
-                    case ReflectBuiltinClass::None:
-                    case ReflectBuiltinClass::Other:
-                    case ReflectBuiltinClass::Count:
+                    case ReflectBuiltinKind::None:
+                    case ReflectBuiltinKind::Other:
+                    case ReflectBuiltinKind::Count:
                     {
                         return true;
                     }
@@ -197,7 +197,7 @@ namespace sw
             }
             // 바깥 문서(스토어 응답 · 키 파일)의 값은 오류 글에 싣지 않는다. 칸이 틀린 꼴로 와도 그 안에 영수증 · 토큰이 들 수 있다. 키와 형식만으로 고칠 곳은 안다.
             const bool bExternal = pOutListIgnoredKey != nullptr;
-            if ( bExternal && JSONFieldsInternal::hasExternalShape( field, prop ) == false )
+            if ( bExternal && JSONFieldsInternal::matchesExternalShape( field, prop ) == false )
             {
                 SW_LOG_ERROR_ID( "JSONFields.ValueUnreadable", "%#: '%#' cannot be read as %#", sourceName, key, prop._typeName.c_str() );
                 bOk = false;
@@ -219,7 +219,7 @@ namespace sw
                 pSequence->clear( pContainer );
                 for ( size_t index = 0; field.isArray() && index < field.size(); ++index )
                 {
-                    pSequence->addElementDefault( pContainer );
+                    pSequence->addDefaultElement( pContainer );
                     StringBuilder<constant::buffer::kMax256> elementName;
                     elementName.appendFormat( "%#.%#[%#]", sourceName, key, index );
                     bElementsRead = readKeys( field.at( index ), pSequence->getElement( pContainer, index ), nullptr, *pElementType, elementName.view(), {}, pOutListIgnoredKey ) && bElementsRead;

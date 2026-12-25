@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Dev/Tools/Material/MaterialGraphGeneratedPaths.h"
+#include "Dev/Tools/Material/MaterialGraphCooker.h"
 #include "Dev/Tools/Material/MaterialGraphNodeLibrary.h"
 
 #include "Editor/AssetTypeActions/EditorAssetThumbnailRenderer.h"
@@ -26,8 +26,8 @@ namespace sw::editor
          */
         const EditorAssetMatchRule kArrShaderRule[] = {
             EditorAssetMatchRule::engineType( ShaderSourceAsset::kAssetType ),
-            EditorAssetMatchRule::engineType( ShaderIncludeAsset::kAssetType, { nullptr, &MaterialGraphGeneratedPaths::refreshForChangedSource, nullptr, AssetReferenceUse::ResolvedAtUse } ),
-            EditorAssetMatchRule::engineType( MaterialGraphNodeLibraryDef::kAssetType, { nullptr, &MaterialGraphGeneratedPaths::refreshForChangedSource, nullptr, AssetReferenceUse::ResolvedAtUse } ),
+            EditorAssetMatchRule::engineType( ShaderIncludeAsset::kAssetType, { nullptr, &MaterialGraphCooker::refreshForChangedSource, nullptr, AssetReferenceUse::ResolvedAtUse } ),
+            EditorAssetMatchRule::engineType( MaterialGraphNodeLibraryDef::kAssetType, { nullptr, &MaterialGraphCooker::refreshForChangedSource, nullptr, AssetReferenceUse::ResolvedAtUse } ),
         };
     } // namespace
 

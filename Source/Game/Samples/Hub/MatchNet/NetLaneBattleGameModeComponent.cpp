@@ -103,13 +103,13 @@ namespace sw
         if ( _session.isClient() == false )
             return true;
         // 클라이언트의 판은 서버의 기록만 받는다 — 시작하며 넣은 자동 플레이 명령을 버리고 다시 연다.
-        return editMatch().initialize( *getMatch().getCatalog(), getMatch().getSeed() );
+        return getMutableMatch().initialize( *getMatch().getCatalog(), getMatch().getSeed() );
     }
 
     void NetLaneBattleGameModeComponent::advanceMatch( GameSeconds frameTime )
     {
         if ( _session.isClient() )
-            _session.advanceClient( editMatch(), frameTime.count() );
+            _session.advanceClient( getMutableMatch(), frameTime.count() );
         else
             advanceServer( frameTime );
     }
@@ -117,7 +117,7 @@ namespace sw
     void NetLaneBattleGameModeComponent::advanceServer( GameSeconds frameTime )
     {
         if ( _session.isServer() )
-            _session.applyRequests( editMatch() );
+            _session.applyRequests( getMutableMatch() );
         LaneBattleGameModeComponent::advanceMatch( frameTime );
         _session.sendProgress( getMatch().getCommandLog(), getMatch().getStepCount() );
     }

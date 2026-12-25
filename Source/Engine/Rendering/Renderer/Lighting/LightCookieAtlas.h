@@ -87,12 +87,12 @@ namespace sw
         uint32 findFreeCell() const;
 
     private:
-        vector<Entry>         _listEntry;
-        vector<CellDraw>      _listPendingDraw;
-        unique_ptr<Texture2D> _atlas;
-        RHITextureHandle      _drawnAtlasHandle{ 0 }; ///< 칸을 그린 때의 아틀라스 핸들 — 디바이스 교체로 바뀌면(내용이 비었다) 모든 칸을 다시 그린다
-        uint8                 _bHasCookies{ SW_FALSE };
-        uint8                 _bOverflowReported{ SW_FALSE };
-        RHIRetryTracker<>     _atlasCreate; ///< 이 장치에서 아틀라스를 못 만들었으면 `release` 까지 다시 만들지 않는다
+        vector<Entry>             _listEntry;
+        vector<CellDraw>          _listPendingDraw;
+        unique_ptr<Texture2D>     _atlas;
+        RHITextureHandle          _drawnAtlasHandle{ 0 }; ///< 칸을 그린 때의 아틀라스 핸들 — 디바이스 교체로 바뀌면(내용이 비었다) 모든 칸을 다시 그린다
+        uint8                     _bHasCookies{ SW_FALSE };
+        uint8                     _bOverflowReported{ SW_FALSE };
+        RHIRejectedRequestCache<> _atlasCreate; ///< 이 장치에서 아틀라스를 못 만들었으면 `release` 까지 다시 만들지 않는다
     };
 } // namespace sw

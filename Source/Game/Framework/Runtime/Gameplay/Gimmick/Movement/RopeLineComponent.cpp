@@ -46,14 +46,14 @@ namespace sw
             return;
         float3     from{};
         float3     to{};
-        const bool bRope = tryFindEnds( from, to );
+        const bool bRope = tryGetEnds( from, to );
         _length          = bRope ? float3::getDistance( from, to ) : 0.0f;
         pMesh->setVisible( bRope );
         if ( bRope )
             pMesh->setWorldTransform( makeLineTransform( from, to, _thickness ) );
     }
 
-    bool RopeLineComponent::tryFindEnds( float3& outFrom, float3& outTo ) const
+    bool RopeLineComponent::tryGetEnds( float3& outFrom, float3& outTo ) const
     {
         const GameObject* pParent = getOwner().getParent();
         if ( pParent == nullptr )

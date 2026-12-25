@@ -45,9 +45,9 @@ namespace sw
             /** @brief 읽으려고 연 파일 수입니다(`recordFileOpenedForRead`). */
             inline static atomic<uint64> s_fileOpenCount{ 0 };
             /** @brief 걸린 읽기 관찰자입니다(`registerReadObserver`). */
-            inline static ObserverSlot<const FileReadObserver> s_readObserverSlot{};
+            inline static ObserverSlot<const FileReadListener> s_readObserverSlot{};
             /** @brief 걸린 쓰기 관찰자입니다(`registerWriteObserver`). */
-            inline static ObserverSlot<const FileWriteObserver> s_writeObserverSlot{};
+            inline static ObserverSlot<const FileWriteListener> s_writeObserverSlot{};
 
 #if defined( SW_PLATFORM_POSIX )
             /** @brief 파일을 만들 때의 권한입니다(umask 가 깎는다). 배타 파일 · 크래시 경로의 쓰기 파일이 같다. */
@@ -206,7 +206,7 @@ namespace sw
              * @brief 이 스레드의 읽기 이벤트(수동 리셋)입니다. 동기 위치 읽기가 완료를 기다린다. 처음 부를 때 만들고 스레드가 끝나면 닫힌다.
              *        만들지 못하면 nullptr 이고 다음 호출이 다시 만든다.
              */
-            static HANDLE getThreadReadEvent()
+            static HANDLE getOrCreateThreadReadEvent()
             {
                 thread_local ScopedWindowsHandle t_readEvent{};
                 if ( t_readEvent.isValid() == false )
@@ -219,18 +219,18 @@ namespace sw
 
     void PlatformFileUtil::recordDeviceRead( size_t byteCount )
     {
-        if ( const FileReadObserver* const pObserver = PlatformFileUtilInternal::s_readObserverSlot.get() )
+        if ( const FileReadListener* const pObserver = PlatformFileUtilInternal::s_readObserverSlot.get() )
             pObserver->_pRecordDeviceRead( pObserver->_pUser, byteCount );
     }
 
     void PlatformFileUtil::recordFileOpenedForRead( const DiskPath& filePath, size_t byteCount )
     {
         PlatformFileUtilInternal::s_fileOpenCount.fetch_add( 1, std::memory_order_relaxed );
-        if ( const FileReadObserver* const pObserver = PlatformFileUtilInternal::s_readObserverSlot.get() )
+        if ( const FileReadListener* const pObserver = PlatformFileUtilInternal::s_readObserverSlot.get() )
             pObserver->_pRecordFileOpenedForRead( pObserver->_pUser, filePath, byteCount );
     }
 
-    PlatformFileUtil::ReadObserverSubscription PlatformFileUtil::registerReadObserver( const FileReadObserver* pObserver )
+    PlatformFileUtil::ReadObserverSubscription PlatformFileUtil::registerReadObserver( const FileReadListener* pObserver )
     {
         return PlatformFileUtilInternal::s_readObserverSlot.bind( pObserver );
     }
@@ -242,11 +242,11 @@ namespace sw
 
     void PlatformFileUtil::recordFileWritten( const AbsolutePath& filePath )
     {
-        if ( const FileWriteObserver* const pObserver = PlatformFileUtilInternal::s_writeObserverSlot.get() )
+        if ( const FileWriteListener* const pObserver = PlatformFileUtilInternal::s_writeObserverSlot.get() )
             pObserver->_pRecordFileWritten( pObserver->_pUser, filePath );
     }
 
-    PlatformFileUtil::WriteObserverSubscription PlatformFileUtil::registerWriteObserver( const FileWriteObserver* pObserver )
+    PlatformFileUtil::WriteObserverSubscription PlatformFileUtil::registerWriteObserver( const FileWriteListener* pObserver )
     {
         return PlatformFileUtilInternal::s_writeObserverSlot.bind( pObserver );
     }
@@ -657,7 +657,7 @@ namespace sw
             const size_t chunkBytes = remaining < constant::file::kMaxFileReadChunkBytes ? remaining : constant::file::kMaxFileReadChunkBytes;
             const uint64 position   = offset + outReadBytes;
 #if defined( SW_PLATFORM_WINDOWS )
-            const HANDLE hEvent = PlatformFileUtilInternal::getThreadReadEvent();
+            const HANDLE hEvent = PlatformFileUtilInternal::getOrCreateThreadReadEvent();
             if ( hEvent == nullptr )
                 return false;
             OVERLAPPED overlapped{};

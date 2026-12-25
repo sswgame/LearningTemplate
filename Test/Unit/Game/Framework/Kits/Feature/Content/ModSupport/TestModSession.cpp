@@ -82,7 +82,7 @@ namespace
         /** @brief 글 에셋과 그 GUID @p guidText 를 든 곁 `.meta` 를 씁니다. */
         static bool writeAsset( const AbsolutePath& path, string_view guidText, string_view text )
         {
-            return writeText( path, text ) && AssetMeta::saveBeside( path, *AssetGUID::tryParse( guidText ) );
+            return writeText( path, text ) && AssetMeta::saveSidecar( path, *AssetGUID::tryParse( guidText ) );
         }
 
         /** @brief 설치 폴더에 매니페스트를 씁니다(덮어쓰기는 기본 에셋 하나). */
@@ -179,7 +179,7 @@ SW_TEST_CASE( ModSessionTest, ModDeclarationTablesLastWhileApplied )
     const ModSessionRequest request = Internal::makeRequest( root, { "lantern" } );
     SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
     const AbsolutePath content = request._installFolder.join( "lantern" ).join( ModPackBuilder::kSourceFolderName );
-    // 선언 표는 팩 매니페스트(`mods/<id>/<id>.pack.xml`)가 GUID 로 적은 것만 읽힌다(`DeclarationTableSubsystem::declarePack`) — 표의 `.meta` 와 매니페스트를 함께 쓴다
+    // 선언 표는 팩 매니페스트(`mods/<id>/<id>.pack.xml`)가 GUID 로 적은 것만 읽힌다(`DeclarationCatalogSubsystem::declarePack`) — 표의 `.meta` 와 매니페스트를 함께 쓴다
     SW_REQUIRE_TRUE( Internal::writeAsset( content.join( "mods/lantern/data/flags.xml" ), "3d222b2018984a0da9b8133581c56c1f",
                                           R"(<Flags><Flag name="modSessionTest.lit"/><Flag name="modSessionTest.shared"/></Flags>)" ) );
     SW_REQUIRE_TRUE( Internal::writeAsset( content.join( "mods/lantern/data/tags.xml" ), "40f758a563414b3a84b901ae4e14d56b", R"(<Tags><Tag name="ModSessionTest"><Tag name="Glow"/></Tag></Tags>)" ) );
@@ -236,8 +236,8 @@ SW_TEST_CASE( ModSessionTest, PackedModMatchesItsSourceHash )
     SW_REQUIRE_TRUE( FileUtil::readFile( modDir.join( ModPackBuilder::kPackFileName ), packBytes ).has_value() );
     PackDigest chunkDigest;
     PackDigest expectedDigest;
-    SW_REQUIRE_TRUE( pProvider->computeSHA256( packBytes.data(), static_cast<int32>( packBytes.size() ), chunkDigest._arrByte ) );
-    SW_REQUIRE_TRUE( pProvider->computeSHA256( chunkDigest._arrByte, static_cast<int32>( kPackDigestSize ), expectedDigest._arrByte ) );
+    SW_REQUIRE_TRUE( pProvider->tryComputeSHA256( packBytes.data(), static_cast<int32>( packBytes.size() ), chunkDigest._arrByte ) );
+    SW_REQUIRE_TRUE( pProvider->tryComputeSHA256( chunkDigest._arrByte, static_cast<int32>( kPackDigestSize ), expectedDigest._arrByte ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, allowList._listEntry.size() );
     SW_EXPECT_TRUE( allowList._listEntry[0]._contentHash == expectedDigest );
 

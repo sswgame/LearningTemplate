@@ -10,15 +10,15 @@
 
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
-#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 
 #include "Game/Framework/Runtime/Base/GameFrameworkSceneIterationAccess.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -99,14 +99,14 @@ namespace sw
         return manager.findFrameSystem<ControlSystem>();
     }
 
-    void ControlSystem::collectStateObjects( const GameObjectManager& manager, vector<SceneObjectHash>& outListObject )
+    void ControlSystem::collectStateObjects( const GameObjectManager& manager, vector<GameObjectHash>& outListObject )
     {
-        SceneObjectHash::collectObjects( GameFrameworkSceneIterationAccess::getKey(), manager, outListObject );
+        GameObjectHash::collectObjects( GameFrameworkSceneIterationAccess::getKey(), manager, outListObject );
     }
 
     uint64 ControlSystem::computeStateHash( const GameObjectManager& manager )
     {
-        return SceneObjectHash::compute( GameFrameworkSceneIterationAccess::getKey(), manager );
+        return GameObjectHash::compute( GameFrameworkSceneIterationAccess::getKey(), manager );
     }
 
     void ControlSystem::releaseIfUnused( GameObjectManager& manager )
@@ -283,13 +283,13 @@ namespace sw
             clearRepeatedTriggers( manager );
             return;
         }
-        // 리플레이 해시는 기록과 재생 모두 여기서만 잰다(이 틱의 판단 전 상태). 재생 세계는 이 값을 틱 뒤에 읽는다(`IIntentRewindWorld::stepReplayTick`).
+        // 리플레이 해시는 기록과 재생 모두 여기서만 잰다(이 틱의 판단 전 상태). 재생 세계는 이 값을 틱 뒤에 읽는다(`IIntentRewindTarget::stepReplayTick`).
         // 언리얼 데모 재생은 패킷을 다시 틀어 해시로 견주지 않는다. 의도 재생은 결정성에 기대므로 갈라짐을 틱마다 같은 자리에서 잡는다.
         const bool bReplayTick = _pReplayRecorder != nullptr;
         if ( bReplayTick || _bMeasureStateHash == SW_TRUE )
         {
-            SceneObjectHash::collectObjects( GameFrameworkSceneIterationAccess::getKey(), manager, _listTickObject );
-            _tickStateHash = SceneObjectHash::fold( _listTickObject );
+            GameObjectHash::collectObjects( GameFrameworkSceneIterationAccess::getKey(), manager, _listTickObject );
+            _tickStateHash = GameObjectHash::fold( _listTickObject );
             if ( bReplayTick )
             {
                 _pReplayRecorder->recordStateHash( _tickStateHash );
@@ -516,7 +516,7 @@ namespace sw
         pController->setSpawnedForPawn( bSpawnedForPawn );
         // 폰이 세운 파생으로 적는다. 스냅숏에 실으면 복원한 폰이 새 조종자를 또 세워 이어 하기마다 쥐지 않은 조종자가 남고, 파생으로 적으면 그 상태가 폰 오브젝트 상태에 실린다.
         if ( bSpawnedForPawn )
-            pawn.recordDerived( pController->getOwner(), PawnComponent::kSpawnedControllerKey );
+            pawn.recordSpawnedChild( pController->getOwner(), PawnComponent::kSpawnedControllerKey );
         pController->possess( pawn );
     }
 } // namespace sw

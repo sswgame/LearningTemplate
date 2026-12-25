@@ -42,23 +42,23 @@ namespace sw
     class CommandStack;
 
     /**
-     * @class CommandStackInteractionScope
+     * @class ScopedCommandStackInteraction
      * @brief 스택 하나에 연 상호작용(`CommandStack::openInteraction`)의 범위형 핸들입니다 — 사라지거나 `reset` 하면 닫는다. 옮길 수 있고 복사할 수 없다.
      * @details 소멸할 때 상호작용을 닫아 기즈모가 끌기 중 사라져도 스택이 열린 채 남지 않게 한다. 스택이 먼저 사라지면 생존 표지로 해제를 건너뛴다.
      *          언리얼 `FScopedTransaction` 과 같은 범위형 핸들이다.
      */
-    class SW_EDITOR_API CommandStackInteractionScope final
+    class SW_EDITOR_API ScopedCommandStackInteraction final
     {
     public:
-        CommandStackInteractionScope() = default;
-        ~CommandStackInteractionScope() { reset(); }
-        CommandStackInteractionScope( const CommandStackInteractionScope& )            = delete;
-        CommandStackInteractionScope& operator=( const CommandStackInteractionScope& ) = delete;
-        CommandStackInteractionScope( CommandStackInteractionScope&& other ) noexcept
+        ScopedCommandStackInteraction() = default;
+        ~ScopedCommandStackInteraction() { reset(); }
+        ScopedCommandStackInteraction( const ScopedCommandStackInteraction& )            = delete;
+        ScopedCommandStackInteraction& operator=( const ScopedCommandStackInteraction& ) = delete;
+        ScopedCommandStackInteraction( ScopedCommandStackInteraction&& other ) noexcept
             : _pStack{ std::move( other._pStack ) }
         {
         }
-        CommandStackInteractionScope& operator=( CommandStackInteractionScope&& other ) noexcept
+        ScopedCommandStackInteraction& operator=( ScopedCommandStackInteraction&& other ) noexcept
         {
             if ( this != &other )
             {
@@ -75,7 +75,7 @@ namespace sw
 
     private:
         friend class CommandStack;
-        explicit CommandStackInteractionScope( shared_ptr<CommandStack*> pStack )
+        explicit ScopedCommandStackInteraction( shared_ptr<CommandStack*> pStack )
             : _pStack{ std::move( pStack ) }
         {
         }
@@ -147,11 +147,11 @@ namespace sw
         /** @brief 트랜잭션 진행 여부를 반환합니다. */
         bool isInsideTransaction() const { return _transactionDepth != 0; }
         /**
-         * @brief 여러 프레임에 걸친 상호작용(기즈모 끌기 · 문서 위젯 끌기 — `DocumentEditSpan`)을 엽니다. 돌려준 핸들이 닫을 때까지 되돌리기 · 다시 하기 · 이동을 거절한다.
+         * @brief 여러 프레임에 걸친 상호작용(기즈모 끌기 · 문서 위젯 끌기 — `DocumentEditTransaction`)을 엽니다. 돌려준 핸들이 닫을 때까지 되돌리기 · 다시 하기 · 이동을 거절한다.
          * @details 상호작용은 시작 전 상태를 쥐고 끝에 한 단계를 올린다. 그 사이에 되돌리면 쥔 "전" 이 낡아 끝의 단계가 되돌린 편집을 다시 덮고 다시 하기 기록을 자른다(감사 E-2).
-         *          언리얼 `UTransBuffer::CanUndo` 가 열린 트랜잭션이 있으면 거절하는 것과 같은 자리다. 닫기는 핸들만 한다(`CommandStackInteractionScope` — 짝을 잊을 수 없다, 중첩은 센다).
+         *          언리얼 `UTransBuffer::CanUndo` 가 열린 트랜잭션이 있으면 거절하는 것과 같은 자리다. 닫기는 핸들만 한다(`ScopedCommandStackInteraction` — 짝을 잊을 수 없다, 중첩은 센다).
          */
-        [[nodiscard]] CommandStackInteractionScope openInteraction();
+        [[nodiscard]] ScopedCommandStackInteraction openInteraction();
         /** @brief 트랜잭션이나 상호작용이 열려 있으면 true 입니다 — 이 동안 `undo` · `redo` · `jumpTo` 는 거절한다. */
         bool isEditOpen() const { return _transactionDepth != 0 || _interactionDepth != 0; }
 
@@ -238,7 +238,7 @@ namespace sw
         [[nodiscard]] bool load( Archive& archive );
 
     private:
-        friend class CommandStackInteractionScope;
+        friend class ScopedCommandStackInteraction;
         /** @brief 핸들이 상호작용 하나를 닫습니다. */
         void closeInteraction();
 

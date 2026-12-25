@@ -99,11 +99,11 @@ SW_TEST_CASE( HalfTest, InfinityOverflowUnderflowAndNaN )
 
     SW_EXPECT_EQUAL( 0x7E00u, HalfTestInternal::getBitsOf( sw::BitUtil::bitsToFloat( 0x7FC00000u ) ) );
     SW_EXPECT_EQUAL( 0xFE00u, HalfTestInternal::getBitsOf( sw::BitUtil::bitsToFloat( 0xFFC00000u ) ) );
-    SW_EXPECT_TRUE( sw::half::fromFloat( sw::BitUtil::bitsToFloat( 0x7F800001u ) ).isNaN() ); // 페이로드가 사라지는 신호 NaN 도 무한대가 되지 않는다
-    SW_EXPECT_TRUE( sw::half::fromFloat( sw::BitUtil::bitsToFloat( 0x7FFFFFFFu ) ).isNaN() );
+    SW_EXPECT_TRUE( sw::half::fromFloat( sw::BitUtil::bitsToFloat( 0x7F800001u ) ).isNan() ); // 페이로드가 사라지는 신호 NaN 도 무한대가 되지 않는다
+    SW_EXPECT_TRUE( sw::half::fromFloat( sw::BitUtil::bitsToFloat( 0x7FFFFFFFu ) ).isNan() );
 
     SW_EXPECT_TRUE( sw::half::fromBits( 0x7C00u ).isInfinity() && sw::half::fromBits( 0xFC00u ).isInfinity() );
-    SW_EXPECT_FALSE( sw::half::fromBits( 0x7C00u ).isNaN() );
+    SW_EXPECT_FALSE( sw::half::fromBits( 0x7C00u ).isNan() );
     SW_EXPECT_FALSE( sw::half::fromBits( 0x7C00u ).isFinite() );
     SW_EXPECT_TRUE( sw::half::fromBits( 0x7BFFu ).isFinite() && sw::half::fromBits( 0x0001u ).isFinite() );
     SW_EXPECT_EQUAL( sw::BitUtil::floatToBits( infinity ), sw::BitUtil::floatToBits( sw::half::fromBits( 0x7C00u ).toFloat() ) );
@@ -122,10 +122,10 @@ SW_TEST_CASE( HalfTest, EveryBitPatternRoundTrips )
         const sw::half source = sw::half::fromBits( static_cast<uint16>( bits ) );
         const float32  value  = source.toFloat();
         const sw::half back   = sw::half::fromFloat( value );
-        if ( source.isNaN() )
+        if ( source.isNan() )
         {
             const bool bSameSign = ( back.getBits() & 0x8000u ) == ( bits & 0x8000u );
-            if ( back.isNaN() == false || bSameSign == false )
+            if ( back.isNan() == false || bSameSign == false )
                 ++mismatchCount;
             continue;
         }

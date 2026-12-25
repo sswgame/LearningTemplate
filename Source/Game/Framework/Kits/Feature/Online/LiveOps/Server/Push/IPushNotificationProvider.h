@@ -85,7 +85,7 @@ namespace sw
             return deliveryID;
         }
         /** @brief 쌓인 결과를 @p outListResult 뒤에 붙이고 붙인 개수를 돌려줍니다(`IPushNotificationProvider::pollResults` 의 몸통). */
-        int32 pollResults( vector<PushDeliveryResult>& outListResult ) { return static_cast<int32>( _resultBuffer.moveAllTo( outListResult ) ); }
+        int32 pollResults( vector<PushDeliveryResult>& outListResult ) { return static_cast<int32>( _resultBuffer.takeAll( outListResult ) ); }
 
     private:
         EventBuffer<PushDeliveryResult> _resultBuffer{};

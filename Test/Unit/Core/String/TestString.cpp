@@ -136,13 +136,13 @@ SW_TEST_CASE( StringTest, StringUtilBasic )
     SW_EXPECT_TRUE( sw::StringUtil::equals( static_cast<const utf16*>( L"Scene" ), L"SCENE", TextCase::IgnoreCase ) );
     SW_EXPECT_TRUE( sw::StringUtil::compare( static_cast<const utf16*>( L"ab" ), L"abc" ) < 0 );
 
-    const sw::vector<sw::string_view> parts = sw::StringUtil::split( "apple,banana,orange", "," );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 3 ), parts.size() );
-    if ( parts.size() == 3 )
+    const sw::vector<sw::string_view> listPart = sw::StringUtil::split( "apple,banana,orange", "," );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 3 ), listPart.size() );
+    if ( listPart.size() == 3 )
     {
-        SW_EXPECT_EQUAL( sw::string( "apple" ), sw::string( parts[0] ) );
-        SW_EXPECT_EQUAL( sw::string( "banana" ), sw::string( parts[1] ) );
-        SW_EXPECT_EQUAL( sw::string( "orange" ), sw::string( parts[2] ) );
+        SW_EXPECT_EQUAL( sw::string( "apple" ), sw::string( listPart[0] ) );
+        SW_EXPECT_EQUAL( sw::string( "banana" ), sw::string( listPart[1] ) );
+        SW_EXPECT_EQUAL( sw::string( "orange" ), sw::string( listPart[2] ) );
     }
 }
 
@@ -1335,9 +1335,9 @@ SW_TEST_CASE( StringTest, StrncpyAlwaysTerminatesAndTruncates )
 
     // utf16 판도 같은 규약이다
     {
-        utf16 buffer[5] = { L'X', L'X', L'X', L'X', L'X' };
-        sw::StringUtil::strncpy( buffer, L"HeroPlayer", 5 );
-        SW_EXPECT_EQUAL( size_t( 4 ), sw::wstring_view( buffer ).size() );
+        utf16 arrBuffer[5] = { L'X', L'X', L'X', L'X', L'X' };
+        sw::StringUtil::strncpy( arrBuffer, L"HeroPlayer", 5 );
+        SW_EXPECT_EQUAL( size_t( 4 ), sw::wstring_view( arrBuffer ).size() );
     }
 }
 
@@ -1440,18 +1440,18 @@ namespace
 {
     /** @brief `formatstring( TText&, 서식, Args... )` 가 컴파일되면 true 입니다(인자 형식이 넘침 정책을 고르는지 컴파일 때 본다). */
     template <typename TVoid, typename TText, typename... Args>
-    struct CanFormatstringInternal : std::false_type
+    struct StringTestInternal : std::false_type
     {
     };
 
     template <typename TText, typename... Args>
-    struct CanFormatstringInternal<std::void_t<decltype( formatstring( std::declval<TText&>(), std::declval<sw::string_view>(), std::declval<Args>()... ) )>, TText, Args...>
+    struct StringTestInternal<std::void_t<decltype( formatstring( std::declval<TText&>(), std::declval<sw::string_view>(), std::declval<Args>()... ) )>, TText, Args...>
         : std::true_type
     {
     };
 
     template <typename... Args>
-    constexpr bool kCanFormatstringInternal = CanFormatstringInternal<void, sw::fixed_string<8>, Args...>::value;
+    constexpr bool kCanFormatstringInternal = StringTestInternal<void, sw::fixed_string<8>, Args...>::value;
 } // namespace
 
 /**
@@ -1516,7 +1516,7 @@ SW_TEST_CASE( StringTest, UnknownLengthWaitTextIsTruncatedNotHalted )
     {
         progress += "Inspector.ReorderComponentsKeepsSelection";
     }
-    static_assert( CanFormatstringInternal<void, sw::fixed_string<sw::constant::buffer::kMax256>, const sw::string&>::value == false );
+    static_assert( StringTestInternal<void, sw::fixed_string<sw::constant::buffer::kMax256>, const sw::string&>::value == false );
 
     sw::fixed_string<sw::constant::buffer::kMax256> waitingFor;
     formatTruncated( waitingFor, "editor self tests (%#)", progress );

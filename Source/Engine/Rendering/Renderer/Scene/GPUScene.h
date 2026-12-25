@@ -30,7 +30,7 @@
 
 namespace sw
 {
-    class GPUMeshMorphPool;
+    class GPUDeformPool;
     class GPUVertexAnimationPool;
     class IRHICommandList;
     class IRHIDevice;
@@ -175,7 +175,7 @@ namespace sw
 
     /** @brief 다단 정렬(instance_sort.hlsl 의 `SW_SORT_MULTI_PASS`)의 단계 종류입니다. 값은 셰이더의 kSortStage* 와 같은 정의(binding_slots.hlsli)다. */
     ENUM()
-    enum class GPUSortStageKind : uint32
+    enum class GPUSortStepKind : uint32
     {
         Block    = SW_SORT_STAGE_BLOCK,    ///< 블록(`kGPUSortMaxElements` 칸)마다 그룹공유 정렬
         Flip     = SW_SORT_STAGE_FLIP,     ///< 블록 합치기의 첫 비교(뒤 절반을 뒤집어 견준다)
@@ -185,11 +185,11 @@ namespace sw
     };
 
     /** @brief 다단 정렬의 디스패치 하나입니다. */
-    struct GPUSortStage
+    struct GPUSortStep
     {
-        GPUSortStageKind _kind{ GPUSortStageKind::Block };
-        uint32           _span{ 0 };        ///< 뒤집기의 블록 칸 수 · 펼치기의 거리
-        uint32           _threadCount{ 0 }; ///< 디스패치 스레드 수(그룹 크기의 배수가 아니면 올림한다 — 셰이더가 개수 밖을 건너뛴다)
+        GPUSortStepKind _kind{ GPUSortStepKind::Block };
+        uint32          _span{ 0 };        ///< 뒤집기의 블록 칸 수 · 펼치기의 거리
+        uint32          _threadCount{ 0 }; ///< 디스패치 스레드 수(그룹 크기의 배수가 아니면 올림한다 — 셰이더가 개수 밖을 건너뛴다)
     };
 
     /**
@@ -341,7 +341,7 @@ namespace sw
          * @details GT 는 GPU 풀을 모른다(스냅샷 소유 규칙). 그래서 RT 가 프레임마다 채운다.
          *          세 목록(불투명, 투명, 전체)이 같은 배치를 따로 가지고 있으므로 모두 채워야 한다.
          */
-        void assignMorphBases( const GPUMeshMorphPool& pool );
+        void assignMorphBases( const GPUDeformPool& pool );
         /** @brief 배치마다 정점 애니메이션(VAT) 테이블의 첫 원소를 기록합니다. `assignMorphBases` 와 같은 방식으로 세 목록 모두에 적용합니다. */
         void assignVertexAnimationBases( const GPUVertexAnimationPool& pool );
         /** @brief 이번 프레임 VAT 시계(초)입니다. 스냅샷에 실려 온 게임 스레드의 군중 시계입니다. */
@@ -422,7 +422,7 @@ namespace sw
          * @brief 인스턴스 @p count 개짜리 배치를 정렬하는 단계를 차례로 적습니다(블록 정렬 → 블록을 두 배씩 합치기 → 차례를 칸으로). 앞 내용은 지운다.
          * @details 비교가 모두 오름차순인 바이토닉이라 개수 뒤의 칸을 무한대로 보고 건너뛰면 된다. 단계 사이에는 가시 목록의 UAV 배리어가 필요하다.
          */
-        static void collectSortStages( uint32 count, vector<GPUSortStage>& outListStage );
+        static void collectSortStages( uint32 count, vector<GPUSortStep>& outListStage );
         /** @brief 인스턴스 슬롯 스트림 정점 버퍼(슬롯 1)를 반환합니다. 0이면 아직 없습니다. */
         RHIBufferHandle getInstanceSlotStream() const { return _instanceSlotStream._buffer; }
         /**

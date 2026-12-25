@@ -13,7 +13,7 @@ namespace sw
 {
     namespace
     {
-        struct SmokeCloudInternal
+        struct SmokeCloudComponentInternal
         {
             static constexpr float32 kUnitRadius    = 0.5f;                   ///< 상자 공간(-0.5..0.5)에 내접한 타원체의 반지름
             static constexpr float32 kStartSize     = 0.2f;                   ///< 피기 시작할 때의 크기(다 핀 것의 비율)
@@ -40,7 +40,7 @@ namespace sw
     {
         const float32 grown = _growTime > 0.0f ? MathUtil::saturate( ( _age - _fuseTime ) / _growTime ) : 1.0f;
         // 처음에 빨리 부풀고 끝에서 느려진다.
-        return SmokeCloudInternal::kStartSize + ( 1.0f - SmokeCloudInternal::kStartSize ) * grown * ( 2.0f - grown );
+        return SmokeCloudComponentInternal::kStartSize + ( 1.0f - SmokeCloudComponentInternal::kStartSize ) * grown * ( 2.0f - grown );
     }
 
     float32 SmokeCloudComponent::computeDensityScale() const
@@ -106,7 +106,7 @@ namespace sw
         const float32   axisX = float3{ world._11, world._12, world._13 }.getLength();
         const float32   axisY = float3{ world._21, world._22, world._23 }.getLength();
         const float32   axisZ = float3{ world._31, world._32, world._33 }.getLength();
-        const float32   reach = SmokeCloudInternal::kUnitRadius * MathUtil::max( axisX, MathUtil::max( axisY, axisZ ) ) + hole._radius;
+        const float32   reach = SmokeCloudComponentInternal::kUnitRadius * MathUtil::max( axisX, MathUtil::max( axisY, axisZ ) ) + hole._radius;
         if ( float3::getDistanceSquaredToSegment( center, hole._start, hole._end ) > reach * reach )
             return;
 
@@ -127,7 +127,7 @@ namespace sw
         const float3  localAxis = float3::transform( to, data._worldToLocal ) - localFrom;
         const float32 a         = localAxis._x * localAxis._x + localAxis._y * localAxis._y + localAxis._z * localAxis._z;
         const float32 b         = localFrom._x * localAxis._x + localFrom._y * localAxis._y + localFrom._z * localAxis._z;
-        const float32 c         = localFrom._x * localFrom._x + localFrom._y * localFrom._y + localFrom._z * localFrom._z - SmokeCloudInternal::kUnitRadius * SmokeCloudInternal::kUnitRadius;
+        const float32 c         = localFrom._x * localFrom._x + localFrom._y * localFrom._y + localFrom._z * localFrom._z - SmokeCloudComponentInternal::kUnitRadius * SmokeCloudComponentInternal::kUnitRadius;
         const float32 disc      = b * b - a * c;
         if ( a <= 0.0f || disc <= 0.0f )
             return 0.0f;
@@ -138,13 +138,13 @@ namespace sw
             return 0.0f;
 
         const float32 length = ( to - from ).getLength() * ( leave - enter );
-        const int32   count  = MathUtil::clamp( static_cast<int32>( length / SmokeCloudInternal::kSampleStep ) + 1, 1, SmokeCloudInternal::kMaxSampleStep );
+        const int32   count  = MathUtil::clamp( static_cast<int32>( length / SmokeCloudComponentInternal::kSampleStep ) + 1, 1, SmokeCloudComponentInternal::kMaxSampleStep );
         float32       depth  = 0.0f;
         for ( int32 index = 0; index < count; ++index )
         {
             const float32 t         = enter + ( leave - enter ) * ( static_cast<float32>( index ) + 0.5f ) / static_cast<float32>( count );
             const float32 radius    = ( localFrom + localAxis * t ).getLength() * 2.0f;
-            const float32 edge      = MathUtil::saturate( ( 1.0f - radius ) / SmokeCloudInternal::kEdgeSoftness );
+            const float32 edge      = MathUtil::saturate( ( 1.0f - radius ) / SmokeCloudComponentInternal::kEdgeSoftness );
             const float3  position  = from + ( to - from ) * t;
             float32       clearance = 0.0f;
             for ( const SmokeHole& hole : _listHole )

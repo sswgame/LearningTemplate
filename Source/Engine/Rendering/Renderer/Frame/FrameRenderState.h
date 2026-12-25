@@ -28,7 +28,7 @@
 #include "Engine/Rendering/Renderer/Frame/Resource/FrameRainOcclusion.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FrameVirtualShadow.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/PathTextureSet.h"
-#include "Engine/Rendering/Renderer/Frame/Timeline/GPUFrameClock.h"
+#include "Engine/Rendering/Renderer/Frame/Timeline/GPUFrameTimer.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUPassTimeline.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Rendering/Renderer/Frame/View/PassVisibilityReadback.h"
@@ -183,7 +183,7 @@ namespace sw
         vector<RenderView>            _listLocalShadowCullInput{};
         uint32                        _localShadowCullSlotBase{ 0 }; ///< 점광 · 스폿 컬링 슬롯의 첫 번호
         uint32                        _localShadowCullCount{ 0 };    ///< 이번 프레임에 자기 컬링 슬롯을 가진 타일 수
-        vector<GPUSortStage>          _listScratchSortStage{};       ///< 뷰마다의 다단 정렬 단계(`FramePassRecorder::dispatchMultiPassSort`, 프레임 그래프 패스 하나가 부른다). 용량이 남는다
+        vector<GPUSortStep>           _listScratchSortStage{};       ///< 뷰마다의 다단 정렬 단계(`FramePassRecorder::dispatchMultiPassSort`, 프레임 그래프 패스 하나가 부른다). 용량이 남는다
         vector<GPUCullSlotVisibility> _listScratchCullSlot{};        ///< 슬롯마다의 패스 · 레이어를 모으는 칸(`FrameRenderer::assignCullSlotVisibility` → `GPUScene::setCullSlots`). 프레임마다 다시 채워 용량이 남는다
         /**
          * @brief 프레임 단위 패스 상태입니다. 직렬 경로에서 쓰며 병렬 패스의 시드가 됩니다.
@@ -322,7 +322,7 @@ namespace sw
          * @brief 프레임 하나의 GPU 시간(Shipping 포함)이고 타임스탬프 계측 스위치의 주인입니다. 자동 렌더 배율이 게임 스레드에서 읽습니다(`getLatest`).
          * @details 읽은 프레임 한 벌을 `_gpuPassTimeline` 도 받는다(쿼리는 한 벌). 타임스탬프 슬롯은 디바이스에 하나라 주 렌더러만 읽는다.
          */
-        GPUFrameClock _gpuFrameClock{};
+        GPUFrameTimer _gpuFrameClock{};
         /** @brief 렌더러 시간입니다(`executePacket` 이 그리는 프레임마다 한 번 나아가게 한다). */
         RenderFrameClock _frameClock{};
         /**
@@ -359,7 +359,7 @@ namespace sw
          * @brief 시간으로 구동하는 컴퓨트가 읽을 시간(초)입니다. 렌더러 시계(`_frameClock`)의 누적 시간을 스냅샷의 주기로 접은 값입니다.
          * @details 셰이더 칸이 float 라 접지 않으면 긴 실행에서 끊긴다(감사 C-12). 이 함수를 부르는 디스패치는 업로드된 스냅샷이 있을 때만 돈다.
          */
-        float32 getAnimationTime() const { return Duration::fromSeconds( _frameClock.getElapsedSeconds() ).foldInto( Duration::fromSeconds( _gpuScene.getShaderTimeRolloverSeconds() ) ).toSecondsFloat32(); }
+        float32 getAnimationTime() const { return Duration::fromSeconds( _frameClock.getElapsedSeconds() ).wrap( Duration::fromSeconds( _gpuScene.getShaderTimeRolloverSeconds() ) ).toSecondsFloat32(); }
 
     private:
         /** @brief 주 시점 하나만 든 뷰 목록입니다(처음 값). */

@@ -14,7 +14,7 @@
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRuleCatalog.h"
 #include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
-#include "Game/Framework/Runtime/Online/Moderation/KickBallot.h"
+#include "Game/Framework/Runtime/Online/Moderation/VoteKickState.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -69,7 +69,7 @@ namespace sw
     };
 
     /**
-     * @brief 모드 하나의 규칙입니다. 게임이 등록하는 데이터입니다. 범위는 칸의 `PROPERTY( Min · Max )` 이고, 벗어난 모드는 `MatchMaker::initialize` 가 오류로 거절합니다(`ConfigRangeUtil`).
+     * @brief 모드 하나의 규칙입니다. 게임이 등록하는 데이터입니다. 범위는 칸의 `PROPERTY( Min · Max )` 이고, 벗어난 모드는 `Matchmaker::initialize` 가 오류로 거절합니다(`ConfigRangeUtil`).
      * @details 예전에는 팀 수와 팀 인원을 조용히 1 ~ 16 으로 맞췄다(폴백 금지 원칙). `Max` 는 `MatchmakingLimit` 상수 이름이라 상한과 어긋나지 않는다.
      */
     REFLECT()
@@ -316,7 +316,7 @@ namespace sw
         LobbyState _state{ LobbyState::Open };
         /** @brief 진행 중인 투표 추방의 표와 재입장 차단 목록입니다. 차단 목록은 캐시 기록에만 남는다(`clearServerData`). */
         PROPERTY()
-        KickBallot _kickBallot{};
+        VoteKickState _voteKickState{};
         /** @brief 빠진 계정에게 보내는 알림에만 적는 내보낸 사유입니다. */
         PROPERTY()
         KickReason _removedReason{ KickReason::None };
@@ -331,15 +331,15 @@ namespace sw
         bool isEveryoneReady() const;
         /** @brief 멤버를 빼고 그 사람이 던진 표 · 그 사람을 겨눈 표도 지웁니다. 멤버가 아니면 false 입니다. */
         [[nodiscard]] bool removeMember( AccountID accountID );
-        /** @brief 내보내고 다시 들어오지 못하게 적습니다(`KickBallot::ban`). 멤버가 아니면 false 입니다. */
+        /** @brief 내보내고 다시 들어오지 못하게 적습니다(`VoteKickState::ban`). 멤버가 아니면 false 입니다. */
         [[nodiscard]] bool kickMember( AccountID accountID, int32 maxBanCount );
         /**
-         * @brief @p voterID 의 표를 @p targetID 에게 둡니다. 통과 판정은 `KickBallot::cast`(대상을 뺀 멤버의 과반이고 @p minVoteCount 이상)입니다.
+         * @brief @p voterID 의 표를 @p targetID 에게 둡니다. 통과 판정은 `VoteKickState::cast`(대상을 뺀 멤버의 과반이고 @p minVoteCount 이상)입니다.
          * @details 두 명 로비에서는 한 표뿐이라 통과하지 않습니다. 방장은 호출하는 쪽이 대상에서 뺍니다.
          */
         [[nodiscard]] bool castKickVote( AccountID voterID, AccountID targetID, int32 minVoteCount );
         /** @brief 클라이언트에게 보내기 전에 서버만 아는 칸을 비웁니다. */
-        void clearServerData() { _kickBallot._listBannedID.clear(); }
+        void clearServerData() { _voteKickState._listBannedID.clear(); }
     };
 
     /** @brief 줄을 선 티켓이 끝난 이유입니다. 와이어 값입니다. */

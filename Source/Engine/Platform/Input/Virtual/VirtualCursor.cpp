@@ -33,7 +33,7 @@ namespace sw
 
     float2 VirtualCursor::computeVelocity( float2 stick ) const
     {
-        const float2 shaped = StickDeadzone::applyRadial( stick, _settings._deadzone, 1.0f, _settings._exponent );
+        const float2 shaped = StickDeadzone::applyRadialDeadzone( stick, _settings._deadzone, 1.0f, _settings._exponent );
         return float2{ shaped._x * _settings._speed, -shaped._y * _settings._speed };
     }
 

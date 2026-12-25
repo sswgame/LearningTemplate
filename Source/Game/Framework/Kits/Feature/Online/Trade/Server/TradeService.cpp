@@ -53,16 +53,16 @@ namespace sw
     void TradeService::handleCall( OnlineServerCall<TradeMethod::Invite> call, const OnlineCallContext& context, const TradeInviteRequest& request )
     {
         AccountIdentity peer;
-        if ( _pDirectory != nullptr && _pDirectory->findIdentityByDisplayName( request._peerDisplayName, peer ) )
+        if ( _pDirectory != nullptr && _pDirectory->tryGetIdentityByDisplayName( request._peerDisplayName, peer ) )
         {
             _mapCallToAccount[call._callID] = context._accountID;
             _pTradeLogic->invite( context._accountID, peer._accountID, context._now, call._callID );
             return;
         }
         const PendingLookup lookup{ call._callID, context._accountID, context._now };
-        const bool          bFinding = _presenceFinds.findByDisplayName( request._peerDisplayName, context._accountID, [this, lookup]( const AccountPresenceResult& found, PendingRequestEnd end )
+        const bool          bFinding = _presenceFinds.findByDisplayName( request._peerDisplayName, context._accountID, [this, lookup]( const AccountPresenceResult& found, PendingRequestEndReason end )
         {
-            if ( end == PendingRequestEnd::Cancelled )
+            if ( end == PendingRequestEndReason::Cancelled )
                 (void)_calls.fail( lookup._callID, OnlineError::kUnavailable ); // 신청한 계정이 떠났다 — 호출을 표에 남기지 않는다. 닫힌 연결의 답은 호스트가 버린다
             else if ( found.isLookupFailed() )
                 (void)_calls.fail( lookup._callID, OnlineError::kUnavailable ); // 상대가 접속해 있는지 모른다. PeerOffline 으로 답하지 않는다
@@ -170,15 +170,15 @@ namespace sw
 
     void TradeService::pushSnapshot( OnlineServiceHost& host, const TradeSnapshot& snapshot )
     {
-        TradePushName pushName = TradePushName::Update;
+        TradePushID pushName = TradePushID::Update;
         if ( snapshot._state == TradeState::Invited )
-            pushName = TradePushName::Invited;
+            pushName = TradePushID::Invited;
         else if ( snapshot.isClosed() )
-            pushName = TradePushName::Closed;
+            pushName = TradePushID::Closed;
         const auto ledgerIt = _mapTradeToLedger.find( snapshot._tradeID );
         for ( int32 sideIndex = 0; sideIndex < 2; ++sideIndex )
         {
-            if ( pushName == TradePushName::Invited && sideIndex == 0 )
+            if ( pushName == TradePushID::Invited && sideIndex == 0 )
                 continue; // 신청한 쪽은 응답으로 알게 된다
             const AccountID   accountID = snapshot._arrSide[sideIndex]._accountID;
             TradeNotification push;

@@ -185,7 +185,7 @@ namespace sw
              * @brief FXC 로 @p step 을 합니다(DXBC — D3D11, 행 우선). 전처리면 @p inoutText 에 글을, 컴파일이면 @p outResult 에 바이트코드를 담습니다.
              * @param inoutText 전처리한 글 — `Preprocess` 가 쓰고 `CompilePreprocessed` 가 읽는다
              */
-            [[nodiscard]] static ShaderBackendRunResult runFxc( const ShaderBackendCall& call, ShaderBackendStep step, vector<uint8>& inoutText, ShaderCompileResult& outResult )
+            [[nodiscard]] static ShaderBackendRunResult runFxc( const ShaderBackendParams& call, ShaderBackendStep step, vector<uint8>& inoutText, ShaderCompileResult& outResult )
             {
                 const ShaderCompileDesc& desc         = call._desc;
                 UINT                     compileFlags = makeFxcCompileFlags();
@@ -197,7 +197,7 @@ namespace sw
                 if ( bPreprocessed == false && FileUtil::readFile( call._input._source, inoutText ).has_value() == false )
                     return ShaderBackendRunResult::NoOutput;
 
-                const vector<ShaderMacroDefine> listRequestDefine = ShaderBackendCall::makeRequestDefines( desc );
+                const vector<ShaderMacroDefine> listRequestDefine = ShaderBackendParams::makeRequestDefines( desc );
                 vector<D3D_SHADER_MACRO>        listMacro;
                 listMacro.reserve( listRequestDefine.size() + 4 );
                 for ( const utf8* pMacro : makeFxcEngineMacros( desc._stage ) )
@@ -343,7 +343,7 @@ namespace sw
              * @details 세 타깃 모두 `-fvk-use-dx-layout` 으로 cbuffer · StructuredBuffer 를 DX 와 같은 규칙으로 패킹한다. 머티리얼 데이터 원소(g_SwMaterials)를
              *          엔진이 한 레이아웃으로 채우므로 백엔드마다 stride · 오프셋이 달라지면 안 된다(std430 은 float3 을 16 정렬).
              */
-            struct SpirvArguments
+            struct SPIRVArguments
             {
                 static constexpr uint32 kNoShift            = ~0u; ///< 그 레지스터 종류는 시프트 인자를 넣지 않는다
                 static constexpr uint32 kRegisterClassCount = 4;   ///< b · t · s · u
@@ -352,9 +352,9 @@ namespace sw
                 wstring _arrShift[kRegisterClassCount];
                 LPCWSTR _pHLSLVersion = nullptr; ///< `-HV` 값. 없으면 nullptr
 
-                static SpirvArguments make( string_view targetEnv, const uint32 ( &arrShift )[kRegisterClassCount], LPCWSTR pHLSLVersion )
+                static SPIRVArguments make( string_view targetEnv, const uint32 ( &arrShift )[kRegisterClassCount], LPCWSTR pHLSLVersion )
                 {
-                    SpirvArguments                          arguments;
+                    SPIRVArguments                          arguments;
                     StringBuilder<constant::buffer::kMax64> text; // 컴파일러 인자라 잘리면 안 된다 — 넘치면 힙으로 는다
                     text.appendFormat( "-fspv-target-env=%#", targetEnv );
                     arguments._targetEnv = StringUtil::utf8ToUTF16( text.c_str() );
@@ -391,31 +391,31 @@ namespace sw
             };
 
             /** @brief Vulkan SPIR-V 인자입니다. */
-            static void appendSpirvVulkanArguments( vector<LPCWSTR>& listArgument )
+            static void appendSPIRVVulkanArguments( vector<LPCWSTR>& listArgument )
             {
                 // 타깃 버전은 디바이스가 요구하는 최소 버전과 같은 값이다(constant::render::kVulkanRequiredMajor · kVulkanRequiredMinor). 이 타깃(1.2)에서 DXC 는 HLSL `discard` 를
                 // OpKill 로 낸다 — 셰이더는 미분 읽기를 다 마친 뒤 버린다(binding.hlsli 8-1 절).
                 // 세트 0 의 binding = 레지스터 종류별 시프트 + 번호(binding_slots.hlsli 6). 셰이더는 register(b#/t#/u#) 만
                 // 쓰고 [[vk::binding]] 을 적지 않는다. 파이프라인 레이아웃(VulkanRHIDevice.cpp)이 같은 값으로 만든다.
-                static const SpirvArguments s_arguments = []()
+                static const SPIRVArguments s_arguments = []()
                 {
                     namespace vk = shaderslot::vk;
                     fixed_string<constant::buffer::kMax32> targetEnv;
                     formatstring( targetEnv, "vulkan%#.%#", constant::render::kVulkanRequiredMajor, constant::render::kVulkanRequiredMinor );
-                    return SpirvArguments::make( targetEnv.view(), { vk::kBShift, vk::kTShift, SpirvArguments::kNoShift, vk::kUShift }, nullptr );
+                    return SPIRVArguments::make( targetEnv.view(), { vk::kBShift, vk::kTShift, SPIRVArguments::kNoShift, vk::kUShift }, nullptr );
                 }();
                 s_arguments.appendTo( listArgument );
             }
 
             /** @brief OpenGL SPIR-V 인자입니다. */
-            static void appendSpirvOpenGLArguments( vector<LPCWSTR>& listArgument )
+            static void appendSPIRVOpenGLArguments( vector<LPCWSTR>& listArgument )
             {
                 // `-HV 2018`: `&&` · `||` · 삼항을 분기 없이 양쪽을 평가하는 식으로 낸다(DX11 의 FXC 와 같은 뜻이고, 두 백엔드는 같은 에뮬 갈래를 읽는다). HLSL 2021 의 단락 평가는
                 // 루프 조건 · 분기 안에 블록을 더하고, NVIDIA GL(ARB_gl_spirv)이 그 모양을 되풀이해 잘못 컴파일했다(scene_voxelize 의 루프 탈출을 지워 GPU 정지, 그림자 칸 분기).
                 // GL 의 u# → SSBO binding 은 계약(SW_GL_UAV_BINDING0)이 정한다. common.hlsli 의 OPENGL 용
                 // RW 버퍼 매크로가 명시 binding 을 두지 않아 이 시프트가 적용된다. b/t 는 명시 binding 이라 시프트와 무관하다(b 의 16 은 옛 값 그대로 둬 도구 지문을 바꾸지 않는다).
                 static constexpr uint32     kGlBShift   = 16;
-                static const SpirvArguments s_arguments = SpirvArguments::make( "vulkan1.1", { kGlBShift, SpirvArguments::kNoShift, SpirvArguments::kNoShift, shaderslot::gl::kUAVBinding0 }, L"2018" );
+                static const SPIRVArguments s_arguments = SPIRVArguments::make( "vulkan1.1", { kGlBShift, SPIRVArguments::kNoShift, SPIRVArguments::kNoShift, shaderslot::gl::kUAVBinding0 }, L"2018" );
                 s_arguments.appendTo( listArgument );
             }
 
@@ -423,11 +423,11 @@ namespace sw
              * @brief WebGPU SPIR-V 인자입니다. 바인드 그룹 0 하나에 b · t · s · u 를 띠로 나눠 둔다(`shaderslot::wgpu`). WEBGPU 는 DX11 과 같은 고정 슬롯 갈래를 쓰고
              *        루트 상수는 b2 상수 버퍼 에뮬이다(common.hlsli). 웨이브 연산을 빼는 매크로는 형식 표(`_bNoWaveOperations`)를 보고 `appendDXCTargetArguments` 가 넣는다.
              */
-            static void appendSpirvWebGPUArguments( vector<LPCWSTR>& listArgument )
+            static void appendSPIRVWebGPUArguments( vector<LPCWSTR>& listArgument )
             {
                 namespace wgpu = shaderslot::wgpu;
                 // 타깃 판은 Tint 의 SPIR-V 입력이 받는 판(기억)이다 — 1.2 의 기능은 쓰지 않는다.
-                static const SpirvArguments s_arguments = SpirvArguments::make( "vulkan1.1", { wgpu::kBShift, wgpu::kTShift, wgpu::kSShift, wgpu::kUShift }, nullptr );
+                static const SPIRVArguments s_arguments = SPIRVArguments::make( "vulkan1.1", { wgpu::kBShift, wgpu::kTShift, wgpu::kSShift, wgpu::kUShift }, nullptr );
                 s_arguments.appendTo( listArgument );
             }
 
@@ -446,7 +446,7 @@ namespace sw
              *          다른 백엔드에서 이미 돈다. 모듈 머리에 `diagnostic(off, derivative_uniformity)` 를 넣는다(Dawn 이 받는 표준 지시문).
              *          성공해도 Tint 출력(경고는 `파일:줄:칸 warning: 글`)을 @p inoutCompilerText 에 줄 단위로 덧붙여, DXC 경고와 함께 경고 목록(`ShaderWarningPolicy`)이 가르게 한다.
              */
-            static expected<void> convertSpirvToWgsl( vector<uint8>& inoutBytecode, string& inoutCompilerText )
+            static expected<void> convertSPIRVToWgsl( vector<uint8>& inoutBytecode, string& inoutCompilerText )
             {
     #if defined( SW_PLATFORM_WINDOWS )
                 constexpr const utf8* kTintName = "tint.exe";
@@ -475,7 +475,7 @@ namespace sw
                     toolOutput += line;
                     toolOutput += '\n'; // 경고 목록은 줄마다 가른다
                 } );
-                vector<string>              listTintArgument = ShaderBackendCall::makeTintArguments();
+                vector<string>              listTintArgument = ShaderBackendParams::makeTintArguments();
                 listTintArgument.push_back( "-o" );
                 listTintArgument.push_back( wgslPath.str() );
                 listTintArgument.push_back( spirvPath.str() );
@@ -519,9 +519,9 @@ namespace sw
                 static const auto kArrDxcTargetRow = makeKeyedEnumTable<RHIBackend, DxcTargetRow>( {
                     {RHIBackend::DirectX11,                                                    { L"DX11=1", nullptr, nullptr, "D3D11 (DXBC)", 0 }},
                     {RHIBackend::DirectX12,                                          { L"DX12=1", nullptr, nullptr, "D3D12 (DXIL Row-Major)", 1 }},
-                    {   RHIBackend::Vulkan,        { L"VULKAN=1", &appendSpirvVulkanArguments, nullptr, "Vulkan (SPIR-V, Vulkan API target)", 1 }},
-                    {   RHIBackend::OpenGL,       { L"OPENGL=1", &appendSpirvOpenGLArguments, &applyOpenGLPatch, "OpenGL (SPIR-V vulkan1.1)", 0 }},
-                    {   RHIBackend::WebGPU, { L"WEBGPU=1", &appendSpirvWebGPUArguments, &convertSpirvToWgsl, "WebGPU (SPIR-V -> WGSL, Tint)", 0 }},
+                    {   RHIBackend::Vulkan,        { L"VULKAN=1", &appendSPIRVVulkanArguments, nullptr, "Vulkan (SPIR-V, Vulkan API target)", 1 }},
+                    {   RHIBackend::OpenGL,       { L"OPENGL=1", &appendSPIRVOpenGLArguments, &applyOpenGLPatch, "OpenGL (SPIR-V vulkan1.1)", 0 }},
+                    {   RHIBackend::WebGPU, { L"WEBGPU=1", &appendSPIRVWebGPUArguments, &convertSPIRVToWgsl, "WebGPU (SPIR-V -> WGSL, Tint)", 0 }},
                 } );
                 SW_ASSERT( format < RHIBackend::Count );
                 return kArrDxcTargetRow[format];
@@ -562,7 +562,7 @@ namespace sw
              * @details 생성 · 소스 읽기 · 인자 · 컴파일 · 결과 읽기의 순서가 곧 의미이고 인자 글의 수명이 이 함수 안이라 더 나누지 않는다.
              * @param inoutText 전처리한 글 — `Preprocess` 가 쓰고 `CompilePreprocessed` 가 읽는다
              */
-            [[nodiscard]] static ShaderBackendRunResult runDXC( const ShaderBackendCall& call, ShaderBackendStep step, vector<uint8>& inoutText, ShaderCompileResult& outResult )
+            [[nodiscard]] static ShaderBackendRunResult runDXC( const ShaderBackendParams& call, ShaderBackendStep step, vector<uint8>& inoutText, ShaderCompileResult& outResult )
             {
                 const ShaderCompileDesc&  desc                = call._desc;
                 const ShaderCompileInput& input               = call._input;
@@ -608,7 +608,7 @@ namespace sw
                 wstring wProfile    = StringUtil::utf8ToUTF16( profile.c_str() );
 
                 // 인자 글의 수명: 아래 지역 벡터(경로 · 매크로)와 정적 글이 Compile 이 끝날 때까지 산다.
-                const vector<ShaderMacroDefine> listRequestDefine = ShaderBackendCall::makeRequestDefines( desc );
+                const vector<ShaderMacroDefine> listRequestDefine = ShaderBackendParams::makeRequestDefines( desc );
                 vector<LPCWSTR>                 listArgument;
                 vector<wstring>                 listDefineArgument;
                 listDefineArgument.reserve( listRequestDefine.size() );
@@ -713,7 +713,7 @@ namespace sw
         };
     } // namespace
 
-    const utf8* ShaderBackendCall::getTargetProfile( ShaderStage stage, RHIBackend targetFormat )
+    const utf8* ShaderBackendParams::getTargetProfile( ShaderStage stage, RHIBackend targetFormat )
     {
         const ShaderStageInfo&              info    = ShaderStageInfo::find( stage );
         const ShaderTargetFormatInfo* const pFormat = ShaderTargetFormatTable::find( targetFormat );
@@ -722,7 +722,7 @@ namespace sw
         return info._pProfileSm6;
     }
 
-    vector<ShaderMacroDefine> ShaderBackendCall::makeRequestDefines( const ShaderCompileDesc& desc )
+    vector<ShaderMacroDefine> ShaderBackendParams::makeRequestDefines( const ShaderCompileDesc& desc )
     {
         const ShaderTargetFormatInfo* const pFormat        = ShaderTargetFormatTable::find( desc._targetFormat );
         const bool                          bNoWaveIsFixed = pFormat != nullptr && pFormat->_bNoWaveOperations != 0;
@@ -738,7 +738,7 @@ namespace sw
         return listRequestDefine;
     }
 
-    vector<string> ShaderBackendCall::makeCommandLineArguments( ShaderStage stage, RHIBackend targetFormat )
+    vector<string> ShaderBackendParams::makeCommandLineArguments( ShaderStage stage, RHIBackend targetFormat )
     {
         using Internal = ShaderCompilerBackendInternal;
         vector<string>                      listArgument;
@@ -785,7 +785,7 @@ namespace sw
         return listArgument;
     }
 
-    vector<string> ShaderBackendCall::makeTintArguments()
+    vector<string> ShaderBackendParams::makeTintArguments()
     {
         vector<string> listArgument;
         for ( const utf8* pArgument : ShaderCompilerBackendInternal::kArrTintArgument )
@@ -796,7 +796,7 @@ namespace sw
     }
 
 #if defined( SW_PLATFORM_WINDOWS )
-    uint64 ShaderBackendCall::getFxcLibraryHash()
+    uint64 ShaderBackendParams::getFxcLibraryHash()
     {
         static const uint64 s_hash = []
         {
@@ -810,13 +810,13 @@ namespace sw
                 SW_LOG_ERROR_ID( "ShaderCompiler.FxcVersionUnreadable", "The loaded d3dcompiler library could not be read - DXBC compiles skip the shader cache" );
                 return uint64( 0 );
             }
-            return ContentHash::computeBytes( bytes );
+            return ContentHash::computeBytesHash( bytes );
         }();
         return s_hash;
     }
 #endif
 
-    ShaderBackendRunResult ShaderBackendCall::run( ShaderBackendStep step, vector<uint8>& inoutText, ShaderCompileResult& outResult ) const
+    ShaderBackendRunResult ShaderBackendParams::run( ShaderBackendStep step, vector<uint8>& inoutText, ShaderCompileResult& outResult ) const
     {
         const ShaderTargetFormatInfo* const pTargetInfo = ShaderTargetFormatTable::find( _desc._targetFormat );
         if ( pTargetInfo != nullptr && pTargetInfo->_tool == ShaderCompilerTool::Fxc )

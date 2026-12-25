@@ -135,7 +135,7 @@ namespace sw
         /** @brief 이 상태가 저장될 때 이 오브젝트의 id 입니다. 같은 배치의 다른 상태가 이 값으로 이 오브젝트를 가리킵니다. 0 이면 `_pIdentity` 의 것을 씁니다. */
         uint64 _savedID{ 0 };
         /**
-         * @brief 상태 안의 참조 id 를 배치의 id 로 옮길 때 XOR 하는 값입니다. 0 이면 그대로입니다. 씬 인스턴스의 글 상태가 씁니다(`SceneObjectNode::_idScope`).
+         * @brief 상태 안의 참조 id 를 배치의 id 로 옮길 때 XOR 하는 값입니다. 0 이면 그대로입니다. 씬 인스턴스의 글 상태가 씁니다(`GameObjectNode::_idScope`).
          * @details 상태는 내부 씬의 파일 id 로 적혀 있고 배치는 인스턴스마다 겹치지 않는 평평한 id 를 쓴다. XOR 라서 범위 밖(바깥 씬)의 대상도 같은 식으로 왕복한다(유니티 스트립 오브젝트의 fileID 도 XOR 이다 — 기억에 의존).
          */
         uint64 _savedIDScope{ 0 };
@@ -325,10 +325,10 @@ namespace sw
         /**
          * @brief 저장된 컴포넌트 핸들 하나가 이 실행에서 가리키는 컴포넌트의 핸들을 반환합니다(클래스 설명의 규칙).
          * @param leafProperty 이 핸들이 든 필드다. 대상 타입(`_handleTargetTypeName`)이 여기 있다.
-         * @param outInvalid 대상이 대상 타입이 아니거나 대상 타입을 알 수 없으면 true 로 바꿉니다(오류 로그와 함께). 부르는 쪽이 로드 오류로 처리합니다.
+         * @param outbInvalid 대상이 대상 타입이 아니거나 대상 타입을 알 수 없으면 true 로 바꿉니다(오류 로그와 함께). 부르는 쪽이 로드 오류로 처리합니다.
          */
         ComponentHandle resolveComponentReference( const Entry& entry, const TypeRegistry& registry, ComponentHandle savedHandle, const PropertyInfo& leafProperty,
-                                                   bool& outInvalid ) const;
+                                                   bool& outbInvalid ) const;
 
     private:
         vector<Entry>                        _listEntry;

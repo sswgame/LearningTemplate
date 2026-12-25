@@ -17,7 +17,7 @@
 
 #include "Engine/Rendering/Renderer/Canvas/CanvasRenderer.h"
 #include "Engine/Rendering/Renderer/Capture/IFrameCapture.h"
-#include "Engine/Rendering/Renderer/Extension/FrameExtensionHost.h"
+#include "Engine/Rendering/Renderer/Extension/FrameExtensionPasses.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameAutoExposure.h"
@@ -69,7 +69,7 @@ namespace sw
     class RenderTargetRegistrySubsystem;
     class Scene;
     class ShaderBindingLayout;
-    class SimulationOnlyFrameCounterSubsystem;
+    class FrameSkipSubsystem;
     class TaskArgs;
     class TaskSubsystem;
     class Texture2D;
@@ -87,7 +87,7 @@ namespace sw
      * @enum FrameFeaturePhase
      * @brief 렌더러 기능 표(`FrameRenderer::FeatureHooks`, FrameRenderer.cpp)가 도는 단계입니다. 렌더러는 단계마다 표를 차례대로 돈다.
      * @details 단계 이름은 언리얼 `FSceneViewExtension` 의 단계(BeginRenderViewFamily · PreRenderViewFamily_RenderThread)와 Godot RenderingServer 의 frame_pre_draw 자리를 따른다.
-     *          모듈 확장(`IRenderExtension` · `FrameExtensionHost`)은 모듈이 내려갈 수 있는 상자 안 계약(커맨드 리스트를 주지 않는다)이라 엔진 기능은 이 표를 쓴다.
+     *          모듈 확장(`IRenderExtension` · `FrameExtensionPasses`)은 모듈이 내려갈 수 있는 상자 안 계약(커맨드 리스트를 주지 않는다)이라 엔진 기능은 이 표를 쓴다.
      */
     ENUM()
     enum class FrameFeaturePhase : uint8
@@ -97,7 +97,7 @@ namespace sw
         BeginRenderFrame,       ///< 프레임 — GPU 씬을 올린 뒤, PSO 준비 앞(라이트 버퍼 · 볼륨 안개 · 실시간 프로브)
         PreRenderFrame,         ///< 프레임 — 이번 프레임의 PSO 가 정해진 뒤, 기록 앞(캔버스 · 입자)
         ReleaseDeviceResources, ///< 디바이스 자원 해제(백엔드 교체 · 종료)
-        DiscardHistory,         ///< 뷰 기록 버리기(`FrameRenderer::discardViewTargets`). 뷰 밖에서 프레임을 넘어 쌓는 시간 누적(실시간 GI)을 처음으로 되돌린다
+        DiscardHistory,         ///< 뷰 기록 버리기(`FrameRenderer::resetViewTargets`). 뷰 밖에서 프레임을 넘어 쌓는 시간 누적(실시간 GI)을 처음으로 되돌린다
     };
 
     /**
@@ -136,20 +136,20 @@ namespace sw
     };
 
     /**
-     * @struct FrameRendererHost
-     * @brief 주 렌더러만 하는 일의 상대입니다 — 호스트(`FrameRendererSubsystem`)가 엔진 서비스로 채워 `FrameRenderer::linkHost` 로 넘긴다.
+     * @struct FrameRendererDependencies
+     * @brief 주 렌더러만 하는 일의 상대입니다 — 호스트(`FrameRendererSubsystem`)가 엔진 서비스로 채워 `FrameRenderer::linkDependencies` 로 넘긴다.
      * @details 화면 밖 씬 렌더러(`OffscreenSceneRenderers`) · 도구 · 테스트의 렌더러는 비어 있다. 예전에는 렌더러가 스스로 전역에서 찾고 역할 표시 깃발로
      *          다섯 곳을 갈랐다 — 표시를 빠뜨린 자리(트랜지언트를 놓을 때 렌더 타깃 목록 비우기)는 화면 밖 렌더러가 내려갈 때 주 렌더러의 목록을 지웠다.
      */
-    struct FrameRendererHost
+    struct FrameRendererDependencies
     {
-        FrameProfilerSubsystem*              _pProfiler{ nullptr };        ///< 패스별 GPU 시간 보고(타임스탬프 슬롯은 디바이스에 하나 — 렌더러 하나만 계측한다)
-        RenderExtensionRegistrySubsystem*    _pExtensions{ nullptr };      ///< 모듈 렌더 확장(주 파이프라인에 붙는다)
-        RenderTargetRegistrySubsystem*       _pRenderTargets{ nullptr };   ///< 렌더 타깃 패널의 목록(주 시점의 첨부)
-        MaterialCache*                       _pPinnedMaterials{ nullptr }; ///< 고정 머티리얼의 PSO 미리 만들기 줄(줄은 하나 — 렌더러 하나만 꺼낸다)
-        GPUPixelInspectorSubsystem*          _pPixelInspector{ nullptr };  ///< 개발 명령 `gpu.inspect` · `gpu.thread` · `gpu.show` 의 선택(주 화면의 픽셀 — 미리보기 · 캡처는 고르지 않는다)
-        SimulationOnlyFrameCounterSubsystem* _pSimulationOnly{ nullptr };  ///< 건너뛴 프레임의 따라잡기 보고(번호는 주 패킷이 싣는다)
-        RenderDebugRegistrySubsystem*        _pRenderDebug{ nullptr };     ///< 렌더링 런타임 디버그 우편함(프레임 디버거 · 통계 · 그래프 사본 · 버퍼 보기 — 주 시점만)
+        FrameProfilerSubsystem*           _pProfiler{ nullptr };        ///< 패스별 GPU 시간 보고(타임스탬프 슬롯은 디바이스에 하나 — 렌더러 하나만 계측한다)
+        RenderExtensionRegistrySubsystem* _pExtensions{ nullptr };      ///< 모듈 렌더 확장(주 파이프라인에 붙는다)
+        RenderTargetRegistrySubsystem*    _pRenderTargets{ nullptr };   ///< 렌더 타깃 패널의 목록(주 시점의 첨부)
+        MaterialCache*                    _pPinnedMaterials{ nullptr }; ///< 고정 머티리얼의 PSO 미리 만들기 줄(줄은 하나 — 렌더러 하나만 꺼낸다)
+        GPUPixelInspectorSubsystem*       _pPixelInspector{ nullptr };  ///< 개발 명령 `gpu.inspect` · `gpu.thread` · `gpu.show` 의 선택(주 화면의 픽셀 — 미리보기 · 캡처는 고르지 않는다)
+        FrameSkipSubsystem*               _pSimulationOnly{ nullptr };  ///< 건너뛴 프레임의 따라잡기 보고(번호는 주 패킷이 싣는다)
+        RenderDebugRegistrySubsystem*     _pRenderDebug{ nullptr };     ///< 렌더링 런타임 디버그 우편함(프레임 디버거 · 통계 · 그래프 사본 · 버퍼 보기 — 주 시점만)
     };
 
     /**
@@ -164,7 +164,7 @@ namespace sw
      *
      *          얇은 지휘자. 렌더러는 프레임 순서(스냅샷 받기 · 라이트 · 그림자 · 하늘 · 뷰 준비 · 업로드 · PSO 준비 · 제출)를 정하고 프레임 데이터(`FrameRenderState`)를 소유한다.
      *          혼자 서는 일은 소유한 협력 객체가 한다 — 기록과 제출(`FrameRecorder`), PSO 만들기 · 찾기(`FramePSOManager`), 후처리 효과 셋(`FrameAutoExposure` · `FrameUpscale` · `FrameFog`),
-     *          모듈 확장 받아들이기(`FrameExtensionHost`), 뷰 GPU 자원 수명(`FrameViewResources`), 캡처(`IFrameCapture`, 개발 도구가 건다).
+     *          모듈 확장 받아들이기(`FrameExtensionPasses`), 뷰 GPU 자원 수명(`FrameViewResources`), 캡처(`IFrameCapture`, 개발 도구가 건다).
      *          협력 객체는 지금 그리는 뷰를 인자로 받고 렌더러의 `_pDevice` 변수를 참조한다. 언리얼 `FSceneRenderer` 의 셋업(InitViews)과 패스 기록(RDG 패스 실행)을 나눈 것과 같다.
      */
     REFLECT( DevOnly )
@@ -192,8 +192,8 @@ namespace sw
          */
         [[nodiscard]] bool initialize( IRHIDevice* pDevice, TaskSubsystem* pTaskManager, const RenderFrameSettings& settings, const RenderPipelineRequest& pipeline,
                                        const OcclusionCullingSettings& occlusionConfig );
-        /** @brief 주 렌더러만 하는 일의 상대를 겁니다(`FrameRendererHost`). `initialize` 앞에 부릅니다(파이프라인 로드가 렌더 타깃을 공개한다). */
-        void linkHost( const FrameRendererHost& host )
+        /** @brief 주 렌더러만 하는 일의 상대를 겁니다(`FrameRendererDependencies`). `initialize` 앞에 부릅니다(파이프라인 로드가 렌더 타깃을 공개한다). */
+        void linkDependencies( const FrameRendererDependencies& host )
         {
             _host                   = host;
             _state._pRenderDebug    = host._pRenderDebug;
@@ -202,7 +202,7 @@ namespace sw
         /**
          * @brief 화면 밖 씬(미리보기 · 캡처) 하나를 그리는 렌더러로 초기화합니다(`OffscreenSceneRenderers` 가 만든다).
          * @details @p mainRenderer 의 TaskSubsystem 를 쓰고, @p pipeline 의 경로가 비면 그 파이프라인과 PSO 저장소를 함께 쓴다(같은 파이프라인이면 PSO 가 같다).
-         *          호스트(`FrameRendererHost`)는 걸지 않는다 — 프로파일러 보고 · 렌더 타깃 목록 · 모듈 확장 · 고정 PSO 미리 만들기는 주 렌더러의 일이다.
+         *          호스트(`FrameRendererDependencies`)는 걸지 않는다 — 프로파일러 보고 · 렌더 타깃 목록 · 모듈 확장 · 고정 PSO 미리 만들기는 주 렌더러의 일이다.
          */
         [[nodiscard]] bool initializeOffscreen( IRHIDevice* pDevice, FrameRenderer& mainRenderer, const RenderPipelineRequest& pipeline );
         /** @brief 핫패스에서 쓰는 TaskSubsystem 를 연결합니다. */
@@ -312,8 +312,8 @@ namespace sw
          *          매 프레임 부를 필요는 없다.
          */
         void publishRenderTargets() const;
-        /** @brief 개발 검사 셋입니다(렌더 스레드 프레임 끝 `IRenderDebugChecks::serviceAfterFrameEnd`). 개발 도구가 없는 구성은 nullptr 입니다. */
-        [[nodiscard]] IRenderDebugChecks* findDebugChecks() const { return _passExecutor.findDebugChecks(); }
+        /** @brief 개발 검사 셋입니다(렌더 스레드 프레임 끝 `IRenderDebugHook::serviceAfterFrameEnd`). 개발 도구가 없는 구성은 nullptr 입니다. */
+        [[nodiscard]] IRenderDebugHook* findDebugChecks() const { return _passExecutor.findDebugChecks(); }
         /** @brief 주 시점 첨부마다의 크기(KB)를 Info 로그(`[RenderTargets]`)로 남깁니다. GPU 메모리가 늘었을 때 어느 첨부인지 나눈다. 풀을 다시 만들거나 첨부를 더 만들 때만 부릅니다. */
         void reportRenderTargetMemory() const;
 
@@ -391,7 +391,7 @@ namespace sw
         /** @brief 패스 빼기 판정의 누적 수를 읽는 자리입니다(감시 값 `Render.VisibilityFrustumOverrides` · `Render.VisibilityHiddenDrawnFrames`). 누적 칸은 원자라 어느 스레드에서 읽어도 됩니다. */
         const PassVisibilityReadback& getPassVisibility() const { return _state._passVisibility; }
         /** @brief GPU 프레임 시계입니다. 게임 스레드는 `getState` · `getLatest` 만 읽습니다(원자값, 락 없음). 원하는지는 패킷이 렌더 스레드로 나릅니다. */
-        const GPUFrameClock& getGPUFrameClock() const { return _state._gpuFrameClock; }
+        const GPUFrameTimer& getGPUFrameTimer() const { return _state._gpuFrameClock; }
 
         /** @brief 패스 타입에 해당하는 엔진 PSO 입니다. 없으면 0 입니다. */
         RHIPipelineStateHandle getEnginePSO( RenderPassKind passType ) const;
@@ -405,14 +405,14 @@ namespace sw
         }
         /**
          * @brief 뷰 대상(주 시점 · 추가 뷰)을 모두 버리고 주 시점을 새로 만듭니다 — 다음 프레임은 새 프로세스의 첫 프레임처럼 풀 · 시간 누적 기록(TAA · 노출 · 깊이 · 지터 순번)이 없다.
-         * @details 시나리오 시작 프레임이 부른다(`IEngineRenderer::discardViewTargets`, 렌더 스레드). 프레임을 넘는 뷰 상태는 `FrameViewTarget` 멤버로만 두므로 새 멤버를 더해도 여기를 고치지 않는다
+         * @details 시나리오 시작 프레임이 부른다(`IEngineRenderer::resetViewTargets`, 렌더 스레드). 프레임을 넘는 뷰 상태는 `FrameViewTarget` 멤버로만 두므로 새 멤버를 더해도 여기를 고치지 않는다
          *          (언리얼 `FSceneViewState` 를 버리는 자리). 디바이스 해제는 그 자원을 쓴 프레임의 GPU 완료 뒤로 미뤄진다(백엔드 해제 큐).
          */
-        void discardViewTargets();
+        void resetViewTargets();
         /**
          * @brief 감시 값이 읽는 누적 카운터(대신 그린 묶음 · 풀 다시 만들기 · 패스 빼기 판정)를 0 으로 돌립니다. 게임 인스턴스 경계의 렌더러 몫입니다(`EngineRenderer::resetGameInstanceState`).
          * @details 카운터는 원자라 게임 스레드에서 부릅니다. 부르는 쪽이 받은 패킷을 먼저 끝내 앞 인스턴스의 프레임이 뒤에 더하지 않게 합니다.
-         *          시나리오 중간에도 불리는 `discardViewTargets` 와 나눈 까닭은, 그 자리에서 비우면 `atLeast` 로 기다리는 누적 감시 값이 처음부터 다시 세기 때문입니다.
+         *          시나리오 중간에도 불리는 `resetViewTargets` 와 나눈 까닭은, 그 자리에서 비우면 `atLeast` 로 기다리는 누적 감시 값이 처음부터 다시 세기 때문입니다.
          */
         void resetGameInstanceCounters();
         /** @brief 소유한 저장소의 머티리얼 변형 PSO 를 모두 놓고 그리기 캐시를 비웁니다(렌더 스레드). 다음 셋업이 쓰는 변형만 다시 만듭니다. 빌린 저장소는 소유자가 놓습니다. */
@@ -597,7 +597,7 @@ namespace sw
          * @brief 모듈 렌더 확장의 프레임 받아들이기(확장 훅 · 프록시 요소 · 패스 선언 검사 · 프로그램 PSO · 임시 텍스처 · 요소 메시)입니다. 그래프에 묶고 기록하는 일은 패스 실행(`_passExecutor`)이 한다.
          * @details `_psoManager` 를 참조로 쓰므로 그 뒤에 선언한다. 언리얼 `FSceneViewExtensions` 가 확장을 모으고 장면 렌더러가 훅 자리마다 부르는 나눔과 같다.
          */
-        FrameExtensionHost _extensionHost;
+        FrameExtensionPasses _extensionHost;
         /**
          * @brief 뷰(`FrameViewTarget`)의 GPU 자원 수명 — 트랜지언트 풀, TAA · 깊이 히스토리, 가림 타일, 프레임마다의 패스 고르기입니다.
          * @details `_autoExposure` · `_upscale` 을 참조로 쓰므로(뷰의 노출 기록 · 업스케일 중간 RT 를 함께 놓는다) 그 뒤에 선언한다.
@@ -623,10 +623,10 @@ namespace sw
          * @details 프레임 데이터(`_state`)와 협력 객체(`_psoManager` · `_autoExposure` · `_upscale` · `_fog` · `_extensionHost` · `_pCapture` · `_displayEncode`)를 참조로 쓰므로 그들보다 뒤에 선언한다.
          *          언리얼 `FSceneRenderer::Render` 가 뷰마다 RDG 패스를 더하고 실행하는 자리다.
          */
-        FrameRecorder     _passExecutor;
-        FrameRendererHost _host; ///< 주 렌더러만 하는 일의 상대(`linkHost`). 화면 밖 렌더러는 비어 있다
-        string            _statusMessage;
-        RHITextureHandle  _publishedDisplaySceneTarget; ///< 렌더 타깃 목록에 마지막으로 실은 HDR 장면 출력 RT — 바뀌면 목록을 다시 공개한다(그 RT 는 풀과 따로 만든다)
+        FrameRecorder             _passExecutor;
+        FrameRendererDependencies _host; ///< 주 렌더러만 하는 일의 상대(`linkDependencies`). 화면 밖 렌더러는 비어 있다
+        string                    _statusMessage;
+        RHITextureHandle          _publishedDisplaySceneTarget; ///< 렌더 타깃 목록에 마지막으로 실은 HDR 장면 출력 RT — 바뀌면 목록을 다시 공개한다(그 RT 는 풀과 따로 만든다)
 
         // 아래는 8바이트보다 작은 필드다. 사이에 끼면 패딩이 생기므로 큰 것부터 두고 작은 것을 끝에 모은다.
         atomic<FrameRendererStatus> _status;                                              ///< 렌더 스레드가 파이프라인을 고칠 때 쓰고, 게임 스레드의 화면 출력 적용(`EngineRenderer::applyDisplayOutput`)이 읽는다

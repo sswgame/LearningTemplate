@@ -25,7 +25,7 @@ namespace sw::editor
      *          언리얼 · 유니티의 에셋 이동은 파일마다 이름 바꾸기이고 중단을 되돌리지 않는다(유니티는 다음 기동의 재임포트가 .meta 를 맞춘다). 이 엔진은 참조 글까지
      *          고치는 여러 파일 연산이라 데이터베이스의 되돌리기 기록 방식을 쓴다. 저널은 쓴 프로세스의 파일 세션 폴더(`FileSession`)에 두고, 그 세션의 주인이 끝났을 때
      *          (OS 잠금을 잡을 수 있을 때)만 되돌린다 — 살아 있는 다른 에디터 · 도구의 트랜잭션은 건드리지 않는다.
-     *          전원이 나가도 맞게 둘을 지킨다(쓰기 앞 기록의 규칙): 단계의 줄은 그 단계가 디스크를 바꾸기 전에 저장 장치까지 내리고(`FileUtil::writeFile` 의 `FileWritePlacement::Append` · `FileSyncMode::Durable`),
+     *          전원이 나가도 맞게 둘을 지킨다(쓰기 앞 기록의 규칙): 단계의 줄은 그 단계가 디스크를 바꾸기 전에 저장 장치까지 내리고(`FileUtil::writeFile` 의 `FileWriteMode::Append` · `FileSyncMode::Durable`),
      *          백업은 원본을 바꾸기 전에 내린다. 저널을 지우기(커밋 · 되돌리기 끝) 전에는 단계가 바꾼 파일과 폴더 항목을 모두 내린다(`FileUtil::flushToStorage`).
      */
     class SW_EDITOR_API EditorFileTransaction final
@@ -50,15 +50,15 @@ namespace sw::editor
         };
         /** @brief 트랜잭션을 끝낸 결과입니다(`finish`). */
         ENUM()
-        enum class Finish : uint8
+        enum class FinishResult : uint8
         {
             Committed,  ///< 모든 단계가 디스크에 남았다
             RolledBack, ///< 시작 전 상태로 다 되돌렸다
             Incomplete, ///< 되돌리지 못한 파일이 남았다. 경로는 `EditorFileTransaction.RollbackIncomplete` 가 남겼고 저널이 남아 다음 기동이 다시 되돌린다
         };
-        /** @brief 결과 경로를 덮는 자취를 어디서 찾았는지입니다(`findFootprintHit`). */
+        /** @brief 결과 경로를 덮는 자취를 어디서 찾았는지입니다(`findStemMatch`). */
         ENUM()
-        enum class FootprintHit : uint8
+        enum class StemMatch : uint8
         {
             None,   ///< 어느 자취의 것도 아니다
             File,   ///< 경로 자신의 자취가 집합에 있다(`<자취>.<확장자>`)
@@ -82,15 +82,15 @@ namespace sw::editor
         [[nodiscard]] static bool recoverJournal( const AbsolutePath& journalPath );
         /**
          * @brief 결과 경로 @p path 의 자취(`_listKeep` 의 원소, 확장자를 뗀 `PathText::normalizePath` 글)입니다. 결과 파일 `<자취>.<확장자>` 와 옆 폴더 `<자취>/` 가 그 원본의 것이다.
-         * @details 저널에 그대로 적히고, 임포터가 같은 자리에 쓰는 원본을 묶을 때(`AssetImportDigestUtil`)도 이 글로 견준다. 만드는 곳은 여기 하나다.
+         * @details 저널에 그대로 적히고, 임포터가 같은 자리에 쓰는 원본을 묶을 때(`AssetImportPipeline`)도 이 글로 견준다. 만드는 곳은 여기 하나다.
          */
-        [[nodiscard]] static string makeFootprint( string_view path );
+        [[nodiscard]] static string makeStemKey( string_view path );
         /**
-         * @brief 결과 경로 @p path 를 덮는 자취를 @p uniqueFootprint(`makeFootprint` 글의 집합)에서 찾습니다. 옆 폴더(`Folder`)를 먼저 본다.
+         * @brief 결과 경로 @p path 를 덮는 자취를 @p uniqueFootprint(`makeStemKey` 글의 집합)에서 찾습니다. 옆 폴더(`Folder`)를 먼저 본다.
          *        그래서 결과 파일 일치를 일부 종류에만 받는 쪽(모델 임포터의 `.mesh`)도 폴더 안의 파일은 놓치지 않는다.
          * @details 접은 경로를 한 번만 만들고 조상 폴더와 자취는 그 뷰로 찾는다. Fill 되돌리기와 커밋 전 내리기가 폴더의 파일마다 부르는 자리다.
          */
-        [[nodiscard]] static FootprintHit findFootprintHit( string_view path, const unordered_set<string>& uniqueFootprint );
+        [[nodiscard]] static StemMatch findStemMatch( string_view path, const unordered_set<string>& uniqueFootprint );
 
         /** @brief @p journalRoot 아래에 저널을 열 준비를 합니다. @p label 은 로그 · 저널 머리에 적는 연산 이름입니다. */
         EditorFileTransaction( const AbsolutePath& journalRoot, string_view label );
@@ -134,9 +134,9 @@ namespace sw::editor
          * @brief 트랜잭션을 끝냅니다. 단계를 모두 했으면(@p bAllDone) 저널을 지워 커밋하고, 아니면(또는 저널을 지우지 못하면) 되돌린다. 여러 파일을 쓰는 명령은 모두 이것으로 끝낸다.
          * @details 되돌리지 못한 경로는 `rollback` 이 오류 로그 하나에 모아 남긴다. 부르는 쪽은 결과로 제 알림만 고른다.
          */
-        [[nodiscard]] Finish finish( bool bAllDone );
+        [[nodiscard]] FinishResult finish( bool bAllDone );
         /** @brief `finish( true )` 가 커밋했으면 true 입니다. */
-        [[nodiscard]] bool commit() { return finish( true ) == Finish::Committed; }
+        [[nodiscard]] bool commit() { return finish( true ) == FinishResult::Committed; }
         /**
          * @brief 한 단계씩 거꾸로 되돌리고 저널 · 백업을 지웁니다. 되돌리지 못한 것이 있으면 그 경로를 오류 로그로 남기고 저널을 남긴다(다음 기동이 다시 한다).
          * @return 되돌리지 못한 경로입니다. 비면 다 되돌렸다.

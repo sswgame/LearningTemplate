@@ -23,7 +23,7 @@ namespace sw
 {
     /** @brief 경제 서비스 메서드 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)이고, 이름의 snake_case 가 지표 라벨입니다. 새 메서드는 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class EconomyMethodName : uint8
+    enum class EconomyMethodID : uint8
     {
         GetWallet,
         GetHistory,
@@ -45,7 +45,7 @@ namespace sw
 
     /** @brief 경제 알림 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 알림은 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class EconomyPushName : uint8
+    enum class EconomyPushID : uint8
     {
         BalanceChanged,
         Count,
@@ -386,26 +386,26 @@ namespace sw
     };
 
     /** @brief Economy 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
-    struct EconomyMethod : OnlineMethodTable<EconomyMethodName, OnlineMethodRange::kEconomy, EconomyPushName>
+    struct EconomyMethod : OnlineMethodTable<EconomyMethodID, OnlineMethodRange::kEconomy, EconomyPushID>
     {
-        using GetWallet        = Method<MethodName::GetWallet, OnlineNoBody, EconomyWalletReply, OnlineMethodFlag::ReadOnly>;
-        using GetHistory       = Method<MethodName::GetHistory, EconomyHistoryRequest, EconomyHistoryReply, OnlineMethodFlag::ReadOnly>;
-        using Purchase         = Method<MethodName::Purchase, EconomyPurchaseRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using RedeemReceipt    = Method<MethodName::RedeemReceipt, EconomyRedeemRequest, EconomyRedeemReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using WithdrawPurchase = Method<MethodName::WithdrawPurchase, EconomyWithdrawRequest, EconomyWithdrawReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 유상 구매 청약철회이다. 기한 안에 쓰지 않은 만큼 회수한다. 분개 키가 거래 id 라 다시 보내도 한 번만 적용된다
-        using BalanceChanged   = Push<PushName::BalanceChanged, EconomyBalanceChanged>;                                                                        ///< 이 키트의 요청 밖에서 잔액이 바뀌었다(우편 수령, 거래 정산, GM 지급 · 회수, 환불 회수). 클라이언트는 캐시를 그 값으로 덮는다
+        using GetWallet        = Method<MethodID::GetWallet, OnlineNoBody, EconomyWalletReply, OnlineMethodFlag::ReadOnly>;
+        using GetHistory       = Method<MethodID::GetHistory, EconomyHistoryRequest, EconomyHistoryReply, OnlineMethodFlag::ReadOnly>;
+        using Purchase         = Method<MethodID::Purchase, EconomyPurchaseRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using RedeemReceipt    = Method<MethodID::RedeemReceipt, EconomyRedeemRequest, EconomyRedeemReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using WithdrawPurchase = Method<MethodID::WithdrawPurchase, EconomyWithdrawRequest, EconomyWithdrawReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 유상 구매 청약철회이다. 기한 안에 쓰지 않은 만큼 회수한다. 분개 키가 거래 id 라 다시 보내도 한 번만 적용된다
+        using BalanceChanged   = Push<PushID::BalanceChanged, EconomyBalanceChanged>;                                                                        ///< 이 키트의 요청 밖에서 잔액이 바뀌었다(우편 수령, 거래 정산, GM 지급 · 회수, 환불 회수). 클라이언트는 캐시를 그 값으로 덮는다
         // 계정 공유 창고 — 저장 단위는 서버 원장의 맡김 보유자라 캐릭터 세이브를 되돌려도 늘지 않는다
-        using GetStash      = Method<MethodName::GetStash, OnlineNoBody, EconomyStashReply, OnlineMethodFlag::ReadOnly>;
-        using StashDeposit  = Method<MethodName::StashDeposit, EconomyStashMoveRequest, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using StashWithdraw = Method<MethodName::StashWithdraw, EconomyStashMoveRequest, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using StashExpand   = Method<MethodName::StashExpand, OnlineNoBody, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 값은 서버 설정이 정한다
+        using GetStash      = Method<MethodID::GetStash, OnlineNoBody, EconomyStashReply, OnlineMethodFlag::ReadOnly>;
+        using StashDeposit  = Method<MethodID::StashDeposit, EconomyStashMoveRequest, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using StashWithdraw = Method<MethodID::StashWithdraw, EconomyStashMoveRequest, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using StashExpand   = Method<MethodID::StashExpand, OnlineNoBody, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 값은 서버 설정이 정한다
         // 상점 환불 · 선물, 거래소(위탁 판매) — 결과와 바뀐 잔액은 구매와 같은 응답이다
-        using RefundPurchase = Method<MethodName::RefundPurchase, EconomyRefundRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using GiftPurchase   = Method<MethodName::GiftPurchase, EconomyGiftRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using SellOnMarket   = Method<MethodName::SellOnMarket, EconomySellRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using BuyFromMarket  = Method<MethodName::BuyFromMarket, EconomyListingRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using CancelListing  = Method<MethodName::CancelListing, EconomyListingRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using BrowseMarket   = Method<MethodName::BrowseMarket, EconomyMarketRequest, EconomyMarketReply, OnlineMethodFlag::ReadOnly>;
+        using RefundPurchase = Method<MethodID::RefundPurchase, EconomyRefundRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using GiftPurchase   = Method<MethodID::GiftPurchase, EconomyGiftRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using SellOnMarket   = Method<MethodID::SellOnMarket, EconomySellRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using BuyFromMarket  = Method<MethodID::BuyFromMarket, EconomyListingRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using CancelListing  = Method<MethodID::CancelListing, EconomyListingRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using BrowseMarket   = Method<MethodID::BrowseMarket, EconomyMarketRequest, EconomyMarketReply, OnlineMethodFlag::ReadOnly>;
     };
 
     /** @brief 경제 분개 키 범위(`<접두><스토어 이름>`)의 종류입니다. 접두 표는 `EconomyProtocol.cpp` 하나이고, 저장된 분개 키의 글 꼴이라 접두는 바꾸지 않는다. */

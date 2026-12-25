@@ -651,16 +651,16 @@ namespace sw
 
     void D3D11RHICommandContext::setConstantBuffer( const uint32 stage, const uint32 slot, ID3D11Buffer* pCb, const UINT firstConstant, const UINT constantCount )
     {
-        const bool          bWhole       = firstConstant == D3D11ConstantBufferBindings::kWholeBuffer;
-        const bool          bShadowed    = slot < D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT;
-        ID3D11Buffer* const shadowBuffer = bShadowed ? _pState->_constantBuffers._arrBuffer[stage][slot] : nullptr;
-        const bool          bSameBuffer  = bShadowed && shadowBuffer == pCb && pCb != nullptr;
+        const bool          bWhole        = firstConstant == D3D11ConstantBufferBindings::kWholeBuffer;
+        const bool          bShadowed     = slot < D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT;
+        ID3D11Buffer* const pShadowBuffer = bShadowed ? _pState->_constantBuffers._arrBuffer[stage][slot] : nullptr;
+        const bool          bSameBuffer   = bShadowed && pShadowBuffer == pCb && pCb != nullptr;
         if ( bSameBuffer && _pState->_constantBuffers._arrFirstConstant[stage][slot] == firstConstant )
             return;
         if ( bWhole == false && _context1 == nullptr )
             return; // QueryInterface 실패는 만들 때 오류로 남겼다
         // 그림자를 모르면(nullptr) 같은 버퍼일 수 있으니 빈 칸을 먼저 건다.
-        const bool          bRebindSameBuffer = bShadowed == false || shadowBuffer == nullptr || shadowBuffer == pCb;
+        const bool          bRebindSameBuffer = bShadowed == false || pShadowBuffer == nullptr || pShadowBuffer == pCb;
         ID3D11Buffer* const pNull             = nullptr;
         const bool          bNullFirst        = bWhole == false && _bNullBeforeOffsetRebind != SW_FALSE && bRebindSameBuffer;
         // 스테이지마다 같은 모양의 호출 한 쌍(전체 · 구간)이라 멤버 함수 포인터 표로 고른다. 순서는 kVSStage..kDSStage 다.
@@ -777,7 +777,7 @@ namespace sw
             ID3D11Buffer* const pIb = _pDevice->resolveBuffer( binding._buffer );
             if ( pIb == nullptr )
                 return false;
-            if ( _pState->_geometry.updateIndex( binding, pIb ) == false )
+            if ( _pState->_geometry.updateIndexBuffer( binding, pIb ) == false )
                 return true;
             _pContext->IASetIndexBuffer( pIb, ( binding._stride == 2 ) ? DXGI_FORMAT_R16_UINT : DXGI_FORMAT_R32_UINT, binding._offset );
             return true;

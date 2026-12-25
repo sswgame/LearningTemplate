@@ -14,9 +14,9 @@
 # 공유 라이브러리다 — 여러 이미지(App · EditorModule · GameFramework)가 링크하므로 정적이면 정적 등록이 이미지마다 돈다(언리얼 Developer 모듈도 DLL).
 # include 경로는 `Dev/Tools/...` 다.
 # ------------------------------------------------------------------------------
-sw_glob_source_tree(DEVTOOLS_SOURCES RECURSE "*.cpp" "*.h")
+sw_glob_source_tree(list_devtools_source RECURSE "*.cpp" "*.h")
 if(SW_SHIPPING_BUILD)
-	sw_declare_excluded_sources(${DEVTOOLS_SOURCES})
+	sw_declare_excluded_sources(${list_devtools_source})
 	return()
 endif()
 # 구성의 표(`sw_filter_configuration_sources`)가 거른다. 플랫폼 폴더는 OS 파일 감시기(`FileWatch/Windows` · `FileWatch/LinuxKernel` — 리눅스 · Android inotify · `FileWatch/Web`)다.
@@ -24,19 +24,19 @@ endif()
 # 자동화 시나리오 실행기(`Client/Automation` — 언리얼 Automation 컨트롤러 · Gauntlet 이 Developer 모듈인 자리)도 여기다. 창 · RHI · 렌더러 사진을 모는 클라이언트 구동기라 서버는 짓지 않고,
 # 엔진 창구 `IAutomationRuntime` 에 모듈 서브시스템으로 스스로 선다(`SW_MODULE_SUBSYSTEM` — 호스트 라이브러리 등록이 "Engine" 이름으로 걷는다).
 # 설정 리로드 · 콘솔의 입력 · 시작 명령은 서버에도 선다. 테스트 · 플랫폼 · 클라이언트/서버 몫은 표가 뺀다.
-sw_filter_configuration_sources(DEVTOOLS_SOURCES)
+sw_filter_configuration_sources(list_devtools_source)
 
 # 정적 모듈 구성(웹 · Android 개발 — `SW_STATIC_MODULES`)은 정적 라이브러리로 한 실행 파일에 들고, 핫 리로드(`Module/HotReload/` — 모듈 DLL 을 갈아 끼운다)와
 # 에디터 호스트 모듈(`Host/Client/` — 에디터 모듈은 DLL 뿐이다)을 짓지 않는다. 그 창구(`IDevToolsModule` 의 리로드 함수 · `createEditorHostModule`)는 그 구성에서
 # 리로드가 없다고 답하고 `-EnableEditor` 를 이유와 함께 거절한다(`Host/DevToolsModule.cpp`). 자동화 실행기 · 콘솔 · 설정 리로드는 남는다.
 if(SW_STATIC_MODULES)
 	set(devtools_lib_type STATIC)
-	sw_remove_excluded_sources(DEVTOOLS_SOURCES "/(Source|Test/Unit)/Dev/Tools/Module/HotReload/" "/(Source|Test/Unit)/Dev/Tools/Host/Client/")
+	sw_remove_excluded_sources(list_devtools_source "/(Source|Test/Unit)/Dev/Tools/Module/HotReload/" "/(Source|Test/Unit)/Dev/Tools/Host/Client/")
 else()
 	set(devtools_lib_type SHARED)
 endif()
 
-sw_add_bin_library(DevTools ${devtools_lib_type} ${DEVTOOLS_SOURCES})
+sw_add_bin_library(DevTools ${devtools_lib_type} ${list_devtools_source})
 sw_set_module_bin_output(DevTools DevTools) # `Bin/Modules`(ModuleOutputs.cmake)
 set_target_properties(DevTools PROPERTIES
 	FOLDER "Source/Dev/Tools"
@@ -95,7 +95,7 @@ endif()
 # 리플렉션 — 머티리얼 그래프 에셋 형식(`Material/` — 컴파일러가 Engine `Graphics/Material/Dev` 에서 옮겨 왔다, 설계 2026-11-17 G2)이 DevTools 의 첫 REFLECT 타입이다.
 # HEADERS 를 비워 DevTools 전체에서 REFLECT · ENUM 헤더를 훑는다. 손으로 적은 목록은 새 반사 형식을 빠뜨려 링크에서야 드러났다.
 # 주인(CONTENT_OWNER)을 비워 호스트 소유로 둔다. 개발 호스트가 늘 DevTools 를 링크한다.
-# 셰이더 쿠커(`ShaderBatchCooker`)는 쿠킹 전에 `MaterialGraphGeneratedPaths::refreshAll` 을 직접 부른다(같은 DevTools).
+# 셰이더 쿠커(`ShaderBatchCooker`)는 쿠킹 전에 `MaterialGraphCooker::refreshAll` 을 직접 부른다(같은 DevTools).
 # ------------------------------------------------------------------------------
 # 배포 구성은 DevTools 를 짓지 않고 `Test/` 도 include 경로에 없다. 반사 단계만 서면 ContentModuleCheck(ALL)가 끌어와 테스트 틀 헤더를 찾다 진다.
 if(NOT SW_SHIPPING_BUILD)

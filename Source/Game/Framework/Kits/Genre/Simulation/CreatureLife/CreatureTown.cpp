@@ -123,7 +123,7 @@ namespace sw
             const hashed_string& object = _listObject[static_cast<size_t>( index )];
             const int2           cell   = _topology.toCell( index );
             if ( object.empty() == false )
-                (void)binding.claimRect( cell._x, cell._y, cell._x, cell._y, isBlockingObject( object ) ? LandClaim::Blocking : LandClaim::Walkable );
+                (void)binding.claimRect( cell._x, cell._y, cell._x, cell._y, isBlockingObject( object ) ? LandTraversal::Blocking : LandTraversal::Walkable );
         }
         _land = binding;
         return true;
@@ -163,7 +163,7 @@ namespace sw
             return PlaceResult::Unchanged;
         if ( object.empty() )
             _land.releaseRect( x, y, x, y );
-        else if ( _land.claimRect( x, y, x, y, isBlockingObject( object ) ? LandClaim::Blocking : LandClaim::Walkable ) == false )
+        else if ( _land.claimRect( x, y, x, y, isBlockingObject( object ) ? LandTraversal::Blocking : LandTraversal::Walkable ) == false )
             return PlaceResult::Refused;
         tileObject = object;
         return PlaceResult::Changed;
@@ -403,7 +403,7 @@ namespace sw
 
     void CreatureTown::pollEvents( vector<CreatureTownEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     const hashed_string* CreatureTown::findObject( int32 x, int32 y ) const
@@ -712,17 +712,17 @@ namespace sw
             {
                 io.value( tileIndex );
                 const bool bTileInRange = 0 <= tileIndex && tileIndex < tileCount;
-                if ( io.isWriting() || io.check( bTileInRange ) == false )
+                if ( io.isWriting() || io.validate( bTileInRange ) == false )
                     return;
                 // 저장된 크기의 셀 번호 → 좌표 → 지금 셀 번호. 줄어든 마을 밖이면 서식지를 버리지 않고 거절한다.
                 const optional<int32> currentIndex = _topology.findIndex( savedTopology.toCell( tileIndex ) );
-                if ( io.check( currentIndex.has_value() ) )
+                if ( io.validate( currentIndex.has_value() ) )
                     tileIndex = *currentIndex;
             } );
             // 서식지는 적어도 한 셀을 차지하고 번호는 1 부터이다(`matchesAt`, `_nextHabitatID`). 회전은 해시와 맞춤에 그대로 쓴다.
             // 자리(패턴의 왼쪽 아래)는 차지한 셀보다 앞이라 셀이 마을 안이면 자리도 안이다. 방문 굴림이 자리를 셀 번호로 섞으므로(`attractVisitorsAt`) 밖이면 거절한다.
-            io.check( habitat._listTile.empty() == false && habitat._id != HabitatInstance::kNoHabitat && 0 <= habitat._rotation && habitat._rotation < CreatureTownInternal::kRotationCount &&
-                      _topology.isInside( habitat._origin ) );
+            io.validate( habitat._listTile.empty() == false && habitat._id != HabitatInstance::kNoHabitat && 0 <= habitat._rotation && habitat._rotation < CreatureTownInternal::kRotationCount &&
+                         _topology.isInside( habitat._origin ) );
         } );
         // 생물 · 집 · 열린 부탁 · 다음 서식지 번호 · 마지막 방문 굴림은 리플렉션 상태 칸이다(칸마다의 범위는 `PROPERTY( Min )`). 서식지는 크기 맞춤이 든 손 본문이다.
         io.reflected( *this );
@@ -730,9 +730,9 @@ namespace sw
             return;
         for ( const CreatureHouse& house : _listHouse )
         {
-            io.check( _topology.isInside( house._tile ) ); // 마을 크기가 정하는 범위만 손으로
+            io.validate( _topology.isInside( house._tile ) ); // 마을 크기가 정하는 범위만 손으로
         }
-        io.check( isEveryLinkValid() );
+        io.validate( isEveryLinkValid() );
         _eventBuffer.clear();
         updateAppealTier();
         _eventBuffer.clear(); // 복원한 단계는 알리지 않는다

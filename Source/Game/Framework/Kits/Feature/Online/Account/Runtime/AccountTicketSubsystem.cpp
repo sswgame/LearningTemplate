@@ -66,7 +66,7 @@ namespace sw
         return unexpected( std::move( error ) );
     }
 
-    expected<NetAddress> AccountTicketSubsystem::validateRequest( const AccountTicketRequest& request )
+    expected<NetAddress> AccountTicketSubsystem::validateRequest( const AccountTicketParams& request )
     {
         const bool bComplete = request._loginAddress.empty() == false && request._loginName.empty() == false && request._password.empty() == false &&
                                request._serverID.empty() == false && request._timeout > Duration::zero();
@@ -78,7 +78,7 @@ namespace sw
         return loginAddress;
     }
 
-    expected<void> AccountTicketSubsystem::acquire( AccountTicketRequest request, NetConnectCredentials& outCredentials )
+    expected<void> AccountTicketSubsystem::acquire( AccountTicketParams request, NetConnectCredentials& outCredentials )
     {
         shutdown();
         // 전송 · TLS 를 만들기 전에 거절한다 — 빈 요청은 연결도 보안 공급자도 건드리지 않는다.
@@ -109,7 +109,7 @@ namespace sw
         }
     }
 
-    expected<void> AccountTicketSubsystem::begin( AccountTicketRequest request, IStreamTransport& transport, OnlineClientSecurity security, MonotonicMilliseconds now )
+    expected<void> AccountTicketSubsystem::begin( AccountTicketParams request, IStreamTransport& transport, OnlineClientSecurity security, MonotonicMilliseconds now )
     {
         _client.shutdown(); // 이전 연결만 닫는다 — 부르는 쪽의 전송 · TLS(`acquire` 가 막 만든 것)는 그대로 쓴다
         _bPending                               = SW_FALSE;
@@ -163,7 +163,7 @@ namespace sw
         (void)_account.pollReplies( listReply );
         for ( const AccountClientReply& reply : listReply )
         {
-            if ( reply._operation == AccountMethodName::Login )
+            if ( reply._operation == AccountMethodID::Login )
             {
                 if ( reply.isOk() == false )
                     return fail( Error{ ErrorKind::ExternalFailure, "login refused", reply.describeFailure() } );
@@ -173,7 +173,7 @@ namespace sw
                     (void)_account.issueGameTicket( _serverID );
                 }
             }
-            else if ( reply._operation == AccountMethodName::IssueGameTicket )
+            else if ( reply._operation == AccountMethodID::IssueGameTicket )
             {
                 if ( reply.isOk() == false )
                     return fail( Error{ ErrorKind::ExternalFailure, "game ticket refused", reply.describeFailure() } );

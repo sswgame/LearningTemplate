@@ -232,7 +232,7 @@ namespace sw
             const optional<uint32> index = findIndexByName( saved._key );
             return index.has_value() && _listEntry[*index]._kind == saved._value._type;
         } );
-        if ( io.check( bDeclared ) == false )
+        if ( io.validate( bDeclared ) == false )
             return;
         for ( Entry& entry : _listEntry )
         {

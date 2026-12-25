@@ -32,7 +32,7 @@
     "Source/Engine/Animation/Rig/RigNodeParams.h": {"main-type": 1},
     "Source/Engine/Base/EngineMinimal.h": {"main-type": 1},
     "Source/Engine/Base/EnginePlatformHeaders.h": {"main-type": 1},
-    "Source/Engine/Base/EngineSharedPch.h": {"main-type": 1},
+    "Source/Engine/Base/EngineSharedPCH.h": {"main-type": 1},
     "Source/Engine/Base/EngineSubsystems.h": {"main-type": 1},
     "Source/Engine/Base/Module/EngineABIDigest.h": {"main-type": 1},
     "Source/Engine/Base/Module/EngineABIDigestMarker.h": {"main-type": 1},

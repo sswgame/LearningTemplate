@@ -52,12 +52,12 @@ namespace sw
         /** @brief 막는 접촉이 끝났다(떨어짐, 바디 사라짐). `ScenePhysicsSubsystem` 가 낸다. */
         MulticastDelegate<void( const CollisionInfo& )> _collisionEnd;
         /**
-         * @brief 이 오브젝트가 맞았다(언리얼 `OnTakeAnyDamage`). 근접 판정이나 무기 레이캐스트가 `CharacterRayHit::deliverHit` 로 낸다.
+         * @brief 이 오브젝트가 맞았다(언리얼 `OnTakeAnyDamage`). 근접 판정이나 무기 레이캐스트가 `CharacterHitResult::deliverHit` 로 낸다.
          * @details 틱 밖이면 바로, 틱 중이면 틱이 끝난 뒤로 미뤄서 온다.
          */
         MulticastDelegate<void( const HitInfo& )> _hitReceived;
         /**
-         * @brief 이 오브젝트가 쓰러졌다. 인자는 쓰러지게 한 맞음이다(주기 피해처럼 맞힌 자리가 없으면 바디 없는 맞음). 쓰러짐을 정한 쪽(체력 원천 · 개발 명령)이 `CharacterRayHit::deliverFatalHit` 로 낸다.
+         * @brief 이 오브젝트가 쓰러졌다. 인자는 쓰러지게 한 맞음이다(주기 피해처럼 맞힌 자리가 없으면 바디 없는 맞음). 쓰러짐을 정한 쪽(체력 원천 · 개발 명령)이 `CharacterHitResult::deliverFatalHit` 로 낸다.
          * @details 래그돌 전환 · 절단이 듣는다. 같은 맞음은 `_hitReceived` 로도 한 번 오므로(체력 원천이 피해를 미루면 이 칸보다 먼저) 맞음 반응(데칼 · 몸 흔들림 · 래그돌 충격)은 이 칸을 듣지 않는다.
          *          언리얼에서 `OnTakeAnyDamage` 와 체력 컴포넌트의 죽음 델리게이트(Lyra `OnDeathStarted`)가 따로인 것과 같다. 한 칸에 치명 표시를 단 사본을 다시 내면 듣는 곳마다 사본을 걸러야 했다.
          */

@@ -47,7 +47,7 @@ PLATFORM_ONLY = re.compile(r"^!?defined\( SW_PLATFORM_\w+ \)(?: \|\| !?defined\(
 NEGATED = re.compile(r"!\s*defined\(\s*SW_PLATFORM_\w+\s*\)")
 
 
-def find_problems_in_text(path: str, text: str) -> list[str]:
+def _find_problems_in_text(path: str, text: str) -> list[str]:
     """글 하나의 사슬 모양 위반을 돌려준다."""
     list_problem: list[str] = []
     lines = text.split("\n")
@@ -80,7 +80,7 @@ def find_problems_in_text(path: str, text: str) -> list[str]:
     return list_problem
 
 
-def is_exempt(path: str, table: ExceptionTable, platform_folders: Sequence[str]) -> bool:
+def _is_exempt(path: str, table: ExceptionTable, platform_folders: Sequence[str]) -> bool:
     if table.allows_prefix("_exemptPaths", path):
         return True
     return any(part in platform_folders for part in path.split("/")[:-1])
@@ -109,13 +109,13 @@ CMAKE_DIRECT_GIT = re.compile(r"\b(?:execute_process|add_custom_command|add_cust
 GIT_HINT = "물려받은 GIT_DIR · GIT_INDEX_FILE 을 빼는 입구를 거친다 — 커밋 훅이 넘긴 환경을 물려받으면 다른 저장소를 가리킨 git 이 훅의 저장소를 건드린다"
 
 
-def is_cmake_platform_only(condition: str) -> bool:
+def _is_cmake_platform_only(condition: str) -> bool:
     """`OR` 로 이은 원자가 모두 플랫폼 검사면 True 다(다른 변수가 섞이면 기능 검사라 보지 않는다)."""
     list_atom = [atom.strip() for atom in re.split(r"\s+OR\s+", condition.strip())]
     return bool(list_atom) and all(CMAKE_PLATFORM_ATOM.match(atom) for atom in list_atom)
 
 
-def find_cmake_problems_in_text(path: str, text: str) -> list[str]:
+def _find_cmake_problems_in_text(path: str, text: str) -> list[str]:
     """CMake 글 하나의 플랫폼 사슬 위반을 돌려준다."""
     list_problem: list[str] = []
     lines = text.split("\n")
@@ -134,7 +134,7 @@ def find_cmake_problems_in_text(path: str, text: str) -> list[str]:
         elif stack:
             chain = stack.pop()
             first = chain[0]
-            if not is_cmake_platform_only(first[1]):
+            if not _is_cmake_platform_only(first[1]):
                 continue
             if first[1].strip().startswith("NOT") and len(chain) == 1:
                 if not all(CMAKE_GUARD_BODY.match(body) for body in lines[first[2]:line_number - 1]):
@@ -150,7 +150,7 @@ def find_cmake_problems_in_text(path: str, text: str) -> list[str]:
     return list_problem
 
 
-def find_python_problems_in_text(path: str, text: str) -> list[str]:
+def _find_python_problems_in_text(path: str, text: str) -> list[str]:
     """스크립트 하나가 호스트 OS 를 표 밖에서 묻는 줄을 돌려준다."""
     if path == "Scripts/lint/rules/code_patterns/platform_chains.py":   # 이 린트(질의 낱말을 글로 든다)
         return []
@@ -168,7 +168,7 @@ def find_python_problems_in_text(path: str, text: str) -> list[str]:
     return list_problem
 
 
-def is_build_file(path: str) -> bool:
+def _is_build_file(path: str) -> bool:
     """CMake · 스크립트 파일(뿌리 CMakeLists.txt, cmake/*.cmake, Source 의 CMakeLists.txt, Scripts 의 .py · .sh, .claude/hooks 의 .py)."""
     return (path == "CMakeLists.txt" or (path.startswith("cmake/") and path.endswith(".cmake"))
             or (path.startswith(CODE_ROOTS) and path.endswith("/CMakeLists.txt"))
@@ -176,43 +176,43 @@ def is_build_file(path: str) -> bool:
             or (path.startswith("Scripts/") and path.endswith(".sh")))
 
 
-def find_shell_problems_in_text(path: str, text: str) -> list[str]:
+def _find_shell_problems_in_text(path: str, text: str) -> list[str]:
     """셸 스크립트 하나가 git 을 띄우는 줄."""
     return [f"{path}:{line_number}: 셸이 git 을 띄운다 — 파이썬 Scripts 의 runGit 을 부르는 단계로 옮긴다({GIT_HINT})"
             for line_number, line in enumerate(text.split("\n"), 1) if SHELL_DIRECT_GIT.search(line.split("#")[0])]
 
 
-def find_cmake_git_problems_in_text(path: str, text: str) -> list[str]:
+def _find_cmake_git_problems_in_text(path: str, text: str) -> list[str]:
     """CMake 글 하나가 git 을 띄우는 자리."""
     code = "\n".join(line.split("#")[0] for line in text.split("\n"))
     return [f"{path}:{get_line_of(code, match.start())}: CMake 가 git 을 띄운다 — 파이썬 Scripts 의 runGit 을 부르는 단계로 옮긴다({GIT_HINT})"
             for match in CMAKE_DIRECT_GIT.finditer(code)]
 
 
-def find_build_problems(path: str, text: str) -> list[str]:
+def _find_build_problems(path: str, text: str) -> list[str]:
     if path.endswith(".py"):
-        return find_python_problems_in_text(path, text)
+        return _find_python_problems_in_text(path, text)
     if path.endswith(".sh"):
-        return find_shell_problems_in_text(path, text)
-    return find_cmake_problems_in_text(path, text) + find_cmake_git_problems_in_text(path, text)
+        return _find_shell_problems_in_text(path, text)
+    return _find_cmake_problems_in_text(path, text) + _find_cmake_git_problems_in_text(path, text)
 
 
 class PlatformChainsPart(RulePart):
     key = "platformChains"
 
     def selects(self, path: str) -> bool:
-        return (path.startswith(CODE_ROOTS) and path.endswith(ENGINE_CPP_SUFFIXES)) or is_build_file(path)
+        return (path.startswith(CODE_ROOTS) and path.endswith(ENGINE_CPP_SUFFIXES)) or _is_build_file(path)
 
     def inspect(self, file: SourceFile) -> list[str]:
-        if is_build_file(file.path):
-            return find_build_problems(file.path, file.text)
-        return find_problems_in_text(file.path, file.text) if "SW_PLATFORM_" in file.text else []
+        if _is_build_file(file.path):
+            return _find_build_problems(file.path, file.text)
+        return _find_problems_in_text(file.path, file.text) if "SW_PLATFORM_" in file.text else []
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
         table = self.load_exceptions("_exemptPaths", "_processEntrance")
         platform_folders = list_platform_folders(self.root)
         # 예외는 걸린 것이 있는 파일에만 묻는다 — 그래야 아무것도 막지 않는 앞머리 줄이 낡은 줄로 남는다
-        list_problem = [problem for path, list_found in found.items() if list_found and (is_build_file(path) or not is_exempt(path, table, platform_folders))
+        list_problem = [problem for path, list_found in found.items() if list_found and (_is_build_file(path) or not _is_exempt(path, table, platform_folders))
                         for problem in list_found if PROCESS_PROBLEM not in problem or table.allows("_processEntrance", path) is False]
         return list_problem + table.list_problems(scope.whole_repo)
 
@@ -226,15 +226,15 @@ class PlatformChainsPart(RulePart):
             + "#if defined( SW_PLATFORM_LINUX ) && defined( SW_WITH_WAYLAND )\nint a;\n#else\nint b;\n#endif\n"
             + "#if defined( SW_DEBUG )\nint a;\n#else\nint b;\n#endif\n"
         )
-        assert find_problems_in_text("Source/a.cpp", clean) == [], "허용 모양은 통과해야 한다"
-        assert len(find_problems_in_text("Source/a.cpp", "#if defined( SW_PLATFORM_WINDOWS )\nint a;\n#else\nint b;\n#endif\n")) == 1, "#else 몸"
-        assert len(find_problems_in_text("Source/a.cpp", "#if defined( SW_PLATFORM_WINDOWS )\nint a;\n#elif defined( SW_PLATFORM_LINUX )\nint b;\n#endif\n")) == 1, "#else 없음"
-        assert len(find_problems_in_text("Source/a.cpp", "#if !defined( SW_PLATFORM_WINDOWS )\nint a;\n#endif\n")) == 1, "부정"
-        assert len(find_problems_in_text("Source/a.cpp", "#ifndef SW_PLATFORM_WINDOWS\nint a;\n#endif\n")) == 1, "#ifndef 부정"
-        assert len(find_problems_in_text("Source/a.cpp", "#ifdef SW_PLATFORM_WINDOWS\nint a;\n#else\nint b;\n#endif\n")) == 1, "#ifdef 의 #else 몸"
-        assert find_problems_in_text("Source/a.cpp", "#ifdef SW_PLATFORM_WINDOWS\nint a;\n#elif defined( SW_PLATFORM_POSIX )\nint b;\n" + error) == [], "#ifdef 허용 모양"
-        assert find_problems_in_text("Source/a.cpp", "#ifndef SW_ENGINE_A_H\n#define SW_ENGINE_A_H\n#endif\n") == [], "플랫폼 밖 #ifndef(include 가드)"
-        assert is_exempt("Source/Editor/a.cpp", table, folders) and is_exempt("Source/Engine/Linux/a.cpp", table, folders) and not is_exempt("Source/Engine/a.cpp", table, folders), "예외 폴더"
+        assert _find_problems_in_text("Source/a.cpp", clean) == [], "허용 모양은 통과해야 한다"
+        assert len(_find_problems_in_text("Source/a.cpp", "#if defined( SW_PLATFORM_WINDOWS )\nint a;\n#else\nint b;\n#endif\n")) == 1, "#else 몸"
+        assert len(_find_problems_in_text("Source/a.cpp", "#if defined( SW_PLATFORM_WINDOWS )\nint a;\n#elif defined( SW_PLATFORM_LINUX )\nint b;\n#endif\n")) == 1, "#else 없음"
+        assert len(_find_problems_in_text("Source/a.cpp", "#if !defined( SW_PLATFORM_WINDOWS )\nint a;\n#endif\n")) == 1, "부정"
+        assert len(_find_problems_in_text("Source/a.cpp", "#ifndef SW_PLATFORM_WINDOWS\nint a;\n#endif\n")) == 1, "#ifndef 부정"
+        assert len(_find_problems_in_text("Source/a.cpp", "#ifdef SW_PLATFORM_WINDOWS\nint a;\n#else\nint b;\n#endif\n")) == 1, "#ifdef 의 #else 몸"
+        assert _find_problems_in_text("Source/a.cpp", "#ifdef SW_PLATFORM_WINDOWS\nint a;\n#elif defined( SW_PLATFORM_POSIX )\nint b;\n" + error) == [], "#ifdef 허용 모양"
+        assert _find_problems_in_text("Source/a.cpp", "#ifndef SW_ENGINE_A_H\n#define SW_ENGINE_A_H\n#endif\n") == [], "플랫폼 밖 #ifndef(include 가드)"
+        assert _is_exempt("Source/Editor/a.cpp", table, folders) and _is_exempt("Source/Engine/Linux/a.cpp", table, folders) and not _is_exempt("Source/Engine/a.cpp", table, folders), "예외 폴더"
         fatal = 'else()\n\tsw_log(Build FATAL_ERROR "x")\nendif()\n'
         clean_cmake = (
             "if(WIN32)\n\tset(a 1)\nendif()\n"
@@ -243,26 +243,26 @@ class PlatformChainsPart(RulePart):
             + "if(WIN32 AND NOT SW_SHIPPING_BUILD)\n\tset(a 1)\nelse()\n\tset(a 2)\nendif()\n"
             + 'if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")\n\treturn()\nendif()\n'
         )
-        assert find_build_problems("cmake/a.cmake", clean_cmake) == [], "CMake 허용 모양은 통과해야 한다"
-        assert len(find_build_problems("cmake/a.cmake", "if(WIN32)\n\tset(a 1)\nelse()\n\tset(a 2)\nendif()\n")) == 1, "CMake else 몸"
-        assert len(find_build_problems("cmake/a.cmake", 'if(WIN32)\n\tset(a 1)\nelseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")\n\tset(a 2)\nendif()\n')) == 1, "CMake else 없음"
-        assert len(find_build_problems("cmake/a.cmake", "if(NOT WIN32)\n\tset(a 1)\nendif()\n")) == 1, "CMake 부정 몸"
-        assert len(find_build_problems("Scripts/a.py", 'x = sys.platform == "win32"\n')) == 1, "스크립트 직접 질의"
-        assert find_build_problems(PYTHON_HOST_TABLE, "platform.system()\n") == [], "호스트 표 자체"
-        assert len(find_build_problems("Scripts/a.py", "subprocess.run(['git', 'mv', a, b], cwd=root)\n")) == 1, "git 직접 띄우기"
-        assert len(find_build_problems("Scripts/a.py", "x = subprocess.check_output([\"git\", \"rev-parse\"])\n")) == 1, "git 직접 띄우기(큰따옴표)"
-        assert len(find_build_problems("Scripts/a.py", "shell(f'cd {CLONE} && git fetch -q')\n")) == 1, "셸 글 안의 git"
-        assert len(find_build_problems("Scripts/a.py", "shell(f'git -C {CLONE} log')\n")) == 1, "셸 글 git"
-        assert all(PROCESS_PROBLEM in problem for problem in find_build_problems(PYTHON_GIT_ENTRANCE, "subprocess.run([gitExe, 'status'])\n")), "git 입구 자체(프로세스 입구 예외는 표가 본다)"
-        assert find_build_problems("Scripts/a.py", "runGit(['mv', a, b], cwd=root)\n") == [], "입구를 거친 git"
-        assert len(find_build_problems("Scripts/a.sh", "SHA=$(git rev-parse HEAD)\n")) == 1, "셸 $( git"
-        assert len(find_build_problems("Scripts/a.sh", "cd x && git status\n")) == 1, "셸 && git"
-        assert find_build_problems("Scripts/a.sh", "# git push\necho \"use .gitignore\"\n") == [], "셸 주석 · 낱말 안 git"
-        assert len(find_build_problems("cmake/a.cmake", "execute_process(\n\tCOMMAND ${GIT_EXECUTABLE} rev-parse HEAD\n\tOUTPUT_VARIABLE x)\n")) == 1, "CMake execute_process git"
-        assert len(find_build_problems("cmake/a.cmake", "find_package(Git REQUIRED)\n")) == 1, "CMake find_package(Git)"
-        assert find_build_problems("cmake/a.cmake", "# execute_process(COMMAND git status)\nexecute_process(COMMAND python x.py)\n") == [], "CMake 주석 · git 없는 execute_process"
-        assert len(find_build_problems(".claude/hooks/a.py", "subprocess.run(['git', 'status'])\n")) == 1, "훅의 git 직접 띄우기"
-        assert len(find_build_problems("Scripts/a.py", "result = subprocess.run([cmake, '-P', script], capture_output=True)\n")) == 1, "자식 프로세스 직접 띄우기"
-        assert len(find_build_problems("Scripts/a.py", "process = subprocess.Popen(command)\nos.system('ls')\n")) == 2, "Popen · os.system"
-        assert find_build_problems("Scripts/a.py", "def stop(process: subprocess.Popen[bytes]) -> None:\n    run_process([cmake, '-P', script], stdout=subprocess.PIPE)\n") == [], "형식 주석 · 상수 · 입구"
-        assert find_build_problems(".claude/hooks/a.py", "subprocess.run([sys.executable, 'x.py'])\n") == [], "훅은 Scripts 를 들여오지 않는다"
+        assert _find_build_problems("cmake/a.cmake", clean_cmake) == [], "CMake 허용 모양은 통과해야 한다"
+        assert len(_find_build_problems("cmake/a.cmake", "if(WIN32)\n\tset(a 1)\nelse()\n\tset(a 2)\nendif()\n")) == 1, "CMake else 몸"
+        assert len(_find_build_problems("cmake/a.cmake", 'if(WIN32)\n\tset(a 1)\nelseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")\n\tset(a 2)\nendif()\n')) == 1, "CMake else 없음"
+        assert len(_find_build_problems("cmake/a.cmake", "if(NOT WIN32)\n\tset(a 1)\nendif()\n")) == 1, "CMake 부정 몸"
+        assert len(_find_build_problems("Scripts/a.py", 'x = sys.platform == "win32"\n')) == 1, "스크립트 직접 질의"
+        assert _find_build_problems(PYTHON_HOST_TABLE, "platform.system()\n") == [], "호스트 표 자체"
+        assert len(_find_build_problems("Scripts/a.py", "subprocess.run(['git', 'mv', a, b], cwd=root)\n")) == 1, "git 직접 띄우기"
+        assert len(_find_build_problems("Scripts/a.py", "x = subprocess.check_output([\"git\", \"rev-parse\"])\n")) == 1, "git 직접 띄우기(큰따옴표)"
+        assert len(_find_build_problems("Scripts/a.py", "shell(f'cd {CLONE} && git fetch -q')\n")) == 1, "셸 글 안의 git"
+        assert len(_find_build_problems("Scripts/a.py", "shell(f'git -C {CLONE} log')\n")) == 1, "셸 글 git"
+        assert all(PROCESS_PROBLEM in problem for problem in _find_build_problems(PYTHON_GIT_ENTRANCE, "subprocess.run([gitExe, 'status'])\n")), "git 입구 자체(프로세스 입구 예외는 표가 본다)"
+        assert _find_build_problems("Scripts/a.py", "runGit(['mv', a, b], cwd=root)\n") == [], "입구를 거친 git"
+        assert len(_find_build_problems("Scripts/a.sh", "SHA=$(git rev-parse HEAD)\n")) == 1, "셸 $( git"
+        assert len(_find_build_problems("Scripts/a.sh", "cd x && git status\n")) == 1, "셸 && git"
+        assert _find_build_problems("Scripts/a.sh", "# git push\necho \"use .gitignore\"\n") == [], "셸 주석 · 낱말 안 git"
+        assert len(_find_build_problems("cmake/a.cmake", "execute_process(\n\tCOMMAND ${GIT_EXECUTABLE} rev-parse HEAD\n\tOUTPUT_VARIABLE x)\n")) == 1, "CMake execute_process git"
+        assert len(_find_build_problems("cmake/a.cmake", "find_package(Git REQUIRED)\n")) == 1, "CMake find_package(Git)"
+        assert _find_build_problems("cmake/a.cmake", "# execute_process(COMMAND git status)\nexecute_process(COMMAND python x.py)\n") == [], "CMake 주석 · git 없는 execute_process"
+        assert len(_find_build_problems(".claude/hooks/a.py", "subprocess.run(['git', 'status'])\n")) == 1, "훅의 git 직접 띄우기"
+        assert len(_find_build_problems("Scripts/a.py", "result = subprocess.run([cmake, '-P', script], capture_output=True)\n")) == 1, "자식 프로세스 직접 띄우기"
+        assert len(_find_build_problems("Scripts/a.py", "process = subprocess.Popen(command)\nos.system('ls')\n")) == 2, "Popen · os.system"
+        assert _find_build_problems("Scripts/a.py", "def stop(process: subprocess.Popen[bytes]) -> None:\n    run_process([cmake, '-P', script], stdout=subprocess.PIPE)\n") == [], "형식 주석 · 상수 · 입구"
+        assert _find_build_problems(".claude/hooks/a.py", "subprocess.run([sys.executable, 'x.py'])\n") == [], "훅은 Scripts 를 들여오지 않는다"

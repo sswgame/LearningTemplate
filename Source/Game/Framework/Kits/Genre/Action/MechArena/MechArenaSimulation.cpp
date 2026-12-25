@@ -36,7 +36,7 @@ namespace sw
         }
 
         /** @brief 기체 정의에서 기반 `HealthStateMachine` 설정을 만듭니다(범위는 `HealthStateMachine::initialize` 가 본다). */
-        HealthRules makeMechHealthMachine( const MechDef& mech )
+        HealthRules makeMechHealthStateMachine( const MechDef& mech )
         {
             HealthRules healthMachine;
             healthMachine._maxHealth          = mech._maxHealth;
@@ -117,7 +117,7 @@ namespace sw
             {
                 uint32 deckCount = static_cast<uint32>( pilot._listDeckMech.size() );
                 io.count( 4, deckCount );
-                if ( io.check( deckCount != 0 ) == false )
+                if ( io.validate( deckCount != 0 ) == false )
                     return;
                 for ( uint32 index = 0; index < deckCount; ++index )
                 {
@@ -126,7 +126,7 @@ namespace sw
                     if ( io.isWriting() )
                         continue;
                     const MechDef* pMech = pCatalog->findMech( mechID );
-                    if ( io.check( pMech != nullptr && pMech->_listMode.empty() == false ) == false )
+                    if ( io.validate( pMech != nullptr && pMech->_listMode.empty() == false ) == false )
                         return;
                     pilot._listDeckMech.push_back( pMech );
                 }
@@ -141,7 +141,7 @@ namespace sw
                     if ( io.isWriting() )
                         continue;
                     const MechSkillDef* pSkill = pCatalog->findSkill( skillID );
-                    if ( io.check( pSkill != nullptr ) == false )
+                    if ( io.validate( pSkill != nullptr ) == false )
                         return;
                     pilot._listSkill.push_back( pSkill );
                 }
@@ -175,8 +175,8 @@ namespace sw
             [[nodiscard]] static bool isHealthMachineFittingState( const MechPilot& pilot )
             {
                 if ( pilot._state == MechPilotState::Active || pilot._state == MechPilotState::Down )
-                    return pilot._healthMachine.isAlive();
-                return pilot._state != MechPilotState::Destroyed || pilot._healthMachine.isDead();
+                    return pilot._healthStateMachine.isAlive();
+                return pilot._state != MechPilotState::Destroyed || pilot._healthStateMachine.isDead();
             }
 
             static bool isPressed( uint8 current, uint8 previous ) { return current == SW_TRUE && previous == SW_FALSE; }
@@ -198,7 +198,7 @@ namespace sw
         {
         }
 
-        bool findTargetPoint( const ProjectileState& projectile, float3& outPoint ) const override
+        bool tryGetTargetPoint( const ProjectileState& projectile, float3& outPoint ) const override
         {
             if ( _world.isTargetable( projectile._target.toIndex() ) == false )
                 return false;
@@ -296,7 +296,7 @@ namespace sw
     optional<MechArenaSimulation> MechArenaSimulation::make( const MechArenaRules& settings, const MechCatalog& mechCatalog, const WeaponCatalog& weaponCatalog,
                                                              const ProjectileCatalog& projectileCatalog, const MoveCatalog& moveCatalog )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "MechArenaSimulation" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "MechArenaSimulation" ) == false )
             return nullopt;
         // 무기 → 탄은 다른 파일의 연결이라 참조 표가 보지 못한다 — 둘을 함께 쥐는 이 월드가 시작할 때 본다(게임 기능 Shooter3D 와 같은 정책, 깨지면 서지 않는다).
         if ( weaponCatalog.validateProjectiles( projectileCatalog ) == false )
@@ -333,7 +333,7 @@ namespace sw
             // 기체를 바꿀 때마다 체력과 부스트를 다시 짜므로(equipMech) 덱의 모든 기체가 지금 범위 안이어야 한다(거절 사유는 각 initialize 가 남긴다).
             HealthStateMachine probeHealthMachine;
             RegenGauge         probeBoost;
-            if ( probeHealthMachine.initialize( makeMechHealthMachine( *pMech ) ) == false || probeBoost.initialize( makeMechBoost( *pMech ) ) == false )
+            if ( probeHealthMachine.initialize( makeMechHealthStateMachine( *pMech ) ) == false || probeBoost.initialize( makeMechBoost( *pMech ) ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the deck mech health or boost settings are out of range" } );
             deckCost += pMech->_cost;
             pilot._listDeckMech.push_back( pMech );
@@ -484,7 +484,7 @@ namespace sw
 
     void MechArenaSimulation::pollEvents( vector<MechArenaEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     // --- 걸음 -------------------------------------------------------------------------------------
@@ -591,7 +591,7 @@ namespace sw
             return true;
         if ( isMechDataComplete( *pMech ) == false )
             return false;
-        if ( pilot._healthMachine.initialize( makeMechHealthMachine( *pMech ) ) == false )
+        if ( pilot._healthStateMachine.initialize( makeMechHealthStateMachine( *pMech ) ) == false )
             return false;
 
         if ( pilot._boost.initialize( makeMechBoost( *pMech ) ) == false )
@@ -654,7 +654,7 @@ namespace sw
         pilot._state = MechPilotState::Active;
         if ( bRespawn == false )
             return;
-        pilot._healthMachine.setInvulnerable( _settings._respawnInvulnerable );
+        pilot._healthStateMachine.setInvulnerable( _settings._respawnInvulnerable );
         pushEvent( MechArenaEvent::Kind::Respawned, pilotIndex, nullopt, static_cast<float32>( pilot._deckIndex ), pilot.getMech()->_id );
         triggerSkills( pilotIndex, MechSkillTrigger::OnRespawn );
     }
@@ -772,7 +772,7 @@ namespace sw
     {
         if ( lockTarget.has_value() == false )
             return pilot._forward;
-        return ( computeCenter( _listPilot[static_cast<size_t>( *lockTarget )] ) - computeCenter( pilot ) ).normalizeOr( pilot._forward, MechArenaSimulationInternal::kTiny );
+        return ( computeCenter( _listPilot[static_cast<size_t>( *lockTarget )] ) - computeCenter( pilot ) ).normalizedOr( pilot._forward, MechArenaSimulationInternal::kTiny );
     }
 
     void MechArenaSimulation::fireSpecial( int32 pilotIndex, int32 slotIndex, const MechWeaponSlotDef& slot )
@@ -863,8 +863,8 @@ namespace sw
             finalDown = MathUtil::max( finalDown, pVictimMech->_downMax ); // 눕히는 기술은 다운치를 한 번에 채운다
 
         const optional<int32>    instigator = bAttacker ? optional<int32>( attacker ) : nullopt;
-        const HealthDamageResult result     = target._healthMachine.applyDamage( finalDamage, finalDown, instigator );
-        target._healthMachine.discardEvents();
+        const HealthDamageResult result     = target._healthStateMachine.applyDamage( finalDamage, finalDown, instigator );
+        target._healthStateMachine.discardEvents();
         if ( result._bIgnored == SW_TRUE )
             return;
         const int32           victimParticipant   = target.getParticipant();
@@ -904,7 +904,7 @@ namespace sw
             }
             if ( knockback > 0.0f )
             {
-                const float3 away = bAttacker ? ( target._position - _listPilot[static_cast<size_t>( attacker )]._position ).getHorizontal().normalizeOr( -target._forward, Internal::kTiny )
+                const float3 away = bAttacker ? ( target._position - _listPilot[static_cast<size_t>( attacker )]._position ).getHorizontal().normalizedOr( -target._forward, Internal::kTiny )
                                               : -target._forward;
                 target._position += away * knockback;
                 target._position._x = MathUtil::clamp( target._position._x, -_settings._arenaHalfSize, _settings._arenaHalfSize );
@@ -949,7 +949,7 @@ namespace sw
                 continue;
             if ( trigger == MechSkillTrigger::HealthBelow )
             {
-                const bool bBelow = pilot._healthMachine.isAlive() && pilot._healthMachine.getHealthRatio() < pSkill->_threshold;
+                const bool bBelow = pilot._healthStateMachine.isAlive() && pilot._healthStateMachine.getHealthRatio() < pSkill->_threshold;
                 if ( bBelow == false || pilot._listSkillSpent[static_cast<size_t>( index )] == SW_TRUE )
                     continue;
             }
@@ -978,9 +978,9 @@ namespace sw
             const MechDef*    pMech = pilot.getMech();
             MechPilotSnapshot entry;
             entry._position            = pilot._position;
-            entry._health              = pilot._healthMachine.getHealth();
+            entry._health              = pilot._healthStateMachine.getHealth();
             entry._boostHeat           = pilot._boost.getRatio();
-            entry._downRatio           = pMech->_downMax > 0.0f ? MathUtil::saturate( 1.0f - pilot._healthMachine.getPoise() / pMech->_downMax ) : 0.0f;
+            entry._downRatio           = pMech->_downMax > 0.0f ? MathUtil::saturate( 1.0f - pilot._healthStateMachine.getPoise() / pMech->_downMax ) : 0.0f;
             entry._team                = pilot._team;
             entry._mechIndex           = _pMechCatalog->findMechIndex( pMech->_id ).value(); // 조종사의 기체는 카탈로그에서 왔다
             entry._mode                = pilot._mode;
@@ -988,7 +988,7 @@ namespace sw
             entry._comboStage          = pilot._comboStage;
             entry._state               = pilot._state;
             entry._bOverheated         = pilot._boost.isOverheated() ? SW_TRUE : SW_FALSE;
-            entry._bInvulnerable       = pilot._healthMachine.isInvulnerable() ? SW_TRUE : SW_FALSE;
+            entry._bInvulnerable       = pilot._healthStateMachine.isInvulnerable() ? SW_TRUE : SW_FALSE;
             const optional<int32> shot = findSlot( pilot, MechWeaponKind::Shot );
             if ( shot.has_value() )
             {
@@ -1021,7 +1021,7 @@ namespace sw
         if ( io.isReading() )
             _match.initialize( _bStarted == SW_TRUE ? makeMatchRules() : MatchRules{}, StepSeconds{ _settings._fixedStep } );
         io.value( _match );
-        if ( io.check( _bStarted != SW_TRUE || _match.getTeamCount() == static_cast<int32>( _listTeamName.size() ) ) == false )
+        if ( io.validate( _bStarted != SW_TRUE || _match.getTeamCount() == static_cast<int32>( _listTeamName.size() ) ) == false )
             return;
         uint32 pilotCount = static_cast<uint32>( _listPilot.size() );
         // 조종사마다 적어도 덱 개수(4) + 기체 이름(4) + 스킬 개수(4) + 위치, 정수, 상태 슬롯(60) 바이트
@@ -1038,15 +1038,15 @@ namespace sw
         }
         for ( const MechPilot& pilot : _listPilot )
         {
-            io.check( pilot._lockOn.getTarget() <= static_cast<uint64>( pilotCount ) ); // 대상 id 는 `toLockOnID` 꼴이다(0 은 대상 없음)
+            io.validate( pilot._lockOn.getTarget() <= static_cast<uint64>( pilotCount ) ); // 대상 id 는 `toLockOnID` 꼴이다(0 은 대상 없음)
         }
         if ( io.isWriting() || io.isOk() == false )
             return;
         for ( const ProjectileState& projectile : _projectiles.getProjectiles() )
         {
             // 탄속 0 인 탄은 날아가지 않는 광선이라 쏠 때 탄이 되지 않는다. 사거리 없는 탄은 판 밖에 닿기 전까지 남는다 — 둘 다 이 판이 쏘지 않는 탄이다.
-            io.check( projectile.getSpeed() > 0.0f && projectile._range > 0.0f && -1 <= projectile._owner.toIndex() && projectile._owner.toIndex() < static_cast<int32>( pilotCount ) &&
-                      -1 <= projectile._target.toIndex() && projectile._target.toIndex() < static_cast<int32>( pilotCount ) && findProjectileSlot( projectile._payload ) != nullptr );
+            io.validate( projectile.getSpeed() > 0.0f && projectile._range > 0.0f && -1 <= projectile._owner.toIndex() && projectile._owner.toIndex() < static_cast<int32>( pilotCount ) &&
+                         -1 <= projectile._target.toIndex() && projectile._target.toIndex() < static_cast<int32>( pilotCount ) && findProjectileSlot( projectile._payload ) != nullptr );
         }
         _eventBuffer.clear();
     }
@@ -1087,23 +1087,23 @@ namespace sw
         const bool bDeckValid   = 0 <= pilot._deckIndex && pilot._deckIndex < deckSize && 0 <= pilot._nextDeckIndex && pilot._nextDeckIndex < deckSize;
         const bool bCountsValid = -1 <= pilot._comboStage && 0 <= pilot._kills && 0 <= pilot._deaths;
         const bool bPilotValid  = bTeamValid && bDeckValid && bCountsValid;
-        if ( io.check( bPilotValid ) == false )
+        if ( io.validate( bPilotValid ) == false )
             return;
         if ( io.isReading() )
         {
             // 무기, 체력, 부스트 설정은 지금 장착한 기체가 정한다.
             const MechDef* pMech = pilot.getMech();
-            if ( io.check( equipMech( pilot, pilotIndex ) ) == false )
+            if ( io.validate( equipMech( pilot, pilotIndex ) ) == false )
                 return;
             pilot._bWasOverheated = bWasOverheated;
             pilot._mode           = mode;
-            if ( io.check( VectorUtil::isValidIndex( pMech->_listMode, mode ) ) == false )
+            if ( io.validate( VectorUtil::isValidIndex( pMech->_listMode, mode ) ) == false )
                 return;
         }
         // 참가자는 `start` 가 덱 슬롯마다 만든다. `stepMatch` 와 `resolveHit` 가 지금 슬롯의 참가자를 그대로 찾는다.
         uint32 participantCount = static_cast<uint32>( pilot._listParticipant.size() );
         io.count( 4, participantCount );
-        if ( io.check( participantCount == ( _bStarted == SW_TRUE ? deckCount : 0u ) ) == false )
+        if ( io.validate( participantCount == ( _bStarted == SW_TRUE ? deckCount : 0u ) ) == false )
             return;
         if ( io.isReading() )
             pilot._listParticipant.assign( participantCount, constant::invalid_index::kInt32 );
@@ -1113,7 +1113,7 @@ namespace sw
             if ( io.isReading() )
             {
                 const MatchParticipant* pParticipant = _match.findParticipant( participant );
-                if ( io.check( pParticipant != nullptr && pParticipant->_team == pilot._team ) == false )
+                if ( io.validate( pParticipant != nullptr && pParticipant->_team == pilot._team ) == false )
                     return;
             }
         }
@@ -1132,7 +1132,7 @@ namespace sw
         }
         MechArenaSimulationInternal::serializeInput( io, pilot._input );
         MechArenaSimulationInternal::serializeInput( io, pilot._previousInput );
-        io.value( pilot._healthMachine );
+        io.value( pilot._healthStateMachine );
         io.value( pilot._boost );
         io.value( pilot._lockOn );
         pilot._melee.serializeState( io, _pMoveCatalog );
@@ -1145,7 +1145,7 @@ namespace sw
             io.value( pilot._listSpecialCooldown[index] );
         }
         if ( io.isReading() && io.isOk() )
-            io.check( MechArenaSimulationInternal::isMeleeStateValid( pilot, *_pMoveCatalog ) && MechArenaSimulationInternal::isHealthMachineFittingState( pilot ) );
+            io.validate( MechArenaSimulationInternal::isMeleeStateValid( pilot, *_pMoveCatalog ) && MechArenaSimulationInternal::isHealthMachineFittingState( pilot ) );
     }
 
     void MechArenaSimulation::stepPilot( int32 pilotIndex, StepSeconds step )
@@ -1161,13 +1161,13 @@ namespace sw
         const MechInput& previous = pilot._previousInput;
         const MechDef*   pMech    = pilot.getMech();
 
-        pilot._healthMachine.update( step );
-        pilot._healthMachine.discardEvents();
-        if ( pilot._state == MechPilotState::Down && pilot._healthMachine.isPoiseBroken() == false )
+        pilot._healthStateMachine.update( step );
+        pilot._healthStateMachine.discardEvents();
+        if ( pilot._state == MechPilotState::Down && pilot._healthStateMachine.isPoiseBroken() == false )
         {
             // 기상: 다운치는 가득 찬 채로 일어나고 잠시 무적이다.
             pilot._state = MechPilotState::Active;
-            pilot._healthMachine.setInvulnerable( pMech->_wakeInvulnerable );
+            pilot._healthStateMachine.setInvulnerable( pMech->_wakeInvulnerable );
             pushEvent( MechArenaEvent::Kind::WokeUp, pilotIndex, nullopt, pMech->_wakeInvulnerable.toSecondsFloat32(), hashed_string{} );
         }
         pilot._staggerRemaining.update( step );
@@ -1235,7 +1235,7 @@ namespace sw
             if ( bPressedDash && pilot._boost.trySpend( pMech->_dashCost * costScale ) )
             {
                 pilot._dashRemaining.start( pMech->_dashTime );
-                pilot._dashDirection = move.getHorizontal().normalizeOr( pilot._forward, Internal::kTiny );
+                pilot._dashDirection = move.getHorizontal().normalizedOr( pilot._forward, Internal::kTiny );
             }
             const bool bCanJump = bPressedJump && pilot._bGrounded == SW_TRUE && pilot._boost.trySpend( pMech->_jumpCost * costScale );
             if ( bCanJump )
@@ -1253,7 +1253,7 @@ namespace sw
                 horizontal = move * ( pMode->_speed * computeModifier( pilotIndex, MechArenaSimulationInternal::getSpeedName() ) );
             }
             if ( pilot._lockOn.hasTarget() == false && moveLength > Internal::kTiny )
-                pilot._forward = move.getHorizontal().normalizeOr( pilot._forward, Internal::kTiny );
+                pilot._forward = move.getHorizontal().normalizedOr( pilot._forward, Internal::kTiny );
             const bool bWantsHover = pilot._input._bHover == SW_TRUE && pilot._bGrounded == SW_FALSE && pilot._velocity._y <= 0.0f;
             if ( bWantsHover && pilot._boost.drain( pMech->_hoverPerSecond * costScale, deltaTime ) )
                 bHovering = true;
@@ -1305,7 +1305,7 @@ namespace sw
         if ( pilot._lockOn.hasTarget() )
         {
             const MechPilot& target = _listPilot[static_cast<size_t>( MechArenaSimulationInternal::toPilotIndex( pilot._lockOn.getTarget() ) )];
-            pilot._forward          = ( target._position - pilot._position ).getHorizontal().normalizeOr( pilot._forward, MechArenaSimulationInternal::kTiny );
+            pilot._forward          = ( target._position - pilot._position ).getHorizontal().normalizedOr( pilot._forward, MechArenaSimulationInternal::kTiny );
         }
     }
 

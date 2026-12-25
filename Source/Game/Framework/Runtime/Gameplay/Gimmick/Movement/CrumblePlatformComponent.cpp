@@ -7,7 +7,7 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
-#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
+#include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
@@ -93,7 +93,7 @@ namespace sw
             case CrumbleState::Shaking:
             {
                 // 흔들리기 시작하면 내려와도 무너진다. 되돌리지 않는다.
-                if ( _stepsInState >= TickTurn::countIntervals( kTickInterval, _crumbleDelay, 1 ) )
+                if ( _stepsInState >= TickSchedule::computeIntervalCount( kTickInterval, _crumbleDelay, 1 ) )
                 {
                     _state        = CrumbleState::Fallen;
                     _stepsInState = 0;
@@ -103,7 +103,7 @@ namespace sw
             }
             case CrumbleState::Fallen:
             {
-                if ( _respawnDelay > Duration::zero() && _stepsInState >= TickTurn::countIntervals( kTickInterval, _respawnDelay, 1 ) )
+                if ( _respawnDelay > Duration::zero() && _stepsInState >= TickSchedule::computeIntervalCount( kTickInterval, _respawnDelay, 1 ) )
                 {
                     _state        = CrumbleState::Solid;
                     _stepsInState = 0;

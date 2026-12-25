@@ -17,10 +17,10 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/World/Scene/SceneStreamingSubsystem.h"
@@ -75,7 +75,7 @@ namespace sw
             static bool readHeader( const void* pInBuffer, uint32 size, Archive& arch, Header& outHeader )
             {
                 const bool bHasHead = pInBuffer != nullptr && size >= sizeof( uint32 );
-                if ( bHasHead == false || arch.readFormatHead( kFormat, "state snapshot" ) == false )
+                if ( bHasHead == false || arch.readFormatHeader( kFormat, "state snapshot" ) == false )
                     return false;
                 arch >> outHeader._processToken;
                 const string  sceneReference = arch.readString();
@@ -118,7 +118,7 @@ namespace sw
              */
             static void writeHeader( Archive& arch, const Header& header )
             {
-                arch.writeFormatHead( kFormat );
+                arch.writeFormatHeader( kFormat );
                 arch << header._processToken;
                 arch.writeString( AssetIndex::makeIndexedReferenceText( header._sceneID ) );
                 arch.writeString( header._contentText );
@@ -162,18 +162,18 @@ namespace sw
         };
 
         /**
-         * @brief 파생 오브젝트 하나의 실행과 무관한 정체입니다(`Component::recordDerived`). id 는 둘 다 그 실행의 것입니다.
-         * @details 자리는 (주인 오브젝트, 세운 컴포넌트의 차례, 차례 열쇠)다. 몸 상태가 다시 세운 몸을 찾는 열쇠(`DerivedBodyState::_key`)와 같다.
+         * @brief 파생 오브젝트 하나의 실행과 무관한 정체입니다(`Component::recordSpawnedChild`). id 는 둘 다 그 실행의 것입니다.
+         * @details 자리는 (주인 오브젝트, 세운 컴포넌트의 차례, 차례 열쇠)다. 몸 상태가 다시 세운 몸을 찾는 열쇠(`SpawnedChildState::_key`)와 같다.
          */
-        struct DerivedObjectID
+        struct SpawnedChildID
         {
             uint64 _objectID{ 0 };
             uint64 _spawnerID{ 0 };      ///< 세운 주인 오브젝트
-            uint64 _orderKey{ 0 };       ///< 세운 컴포넌트 안의 차례 열쇠(`DerivedSpawnRecord::_key`, 저장 값)
+            uint64 _orderKey{ 0 };       ///< 세운 컴포넌트 안의 차례 열쇠(`SpawnedChildRecord::_key`, 저장 값)
             uint32 _componentIndex{ 0 }; ///< 주인 오브젝트 안에서 세운 컴포넌트의 차례
 
             /** @brief (주인, 컴포넌트 차례, 차례 열쇠, id) 차례입니다. 같은 자리끼리 붙는다. */
-            static bool lessSlot( const DerivedObjectID& lhs, const DerivedObjectID& rhs )
+            static bool lessSlot( const SpawnedChildID& lhs, const SpawnedChildID& rhs )
             {
                 if ( lhs._spawnerID != rhs._spawnerID )
                     return lhs._spawnerID < rhs._spawnerID;
@@ -183,7 +183,7 @@ namespace sw
                     return lhs._orderKey < rhs._orderKey;
                 return lhs._objectID < rhs._objectID;
             }
-            bool isSameSlot( const DerivedObjectID& other ) const
+            bool isSameSlot( const SpawnedChildID& other ) const
             {
                 return _spawnerID == other._spawnerID && _componentIndex == other._componentIndex && _orderKey == other._orderKey;
             }
@@ -193,7 +193,7 @@ namespace sw
         struct ScenePart
         {
             vector<Scene::SavedFileID>         _listFileID;  ///< 찍은 오브젝트 id → 파일 id(`_objectID` 는 찍은 실행의 id)
-            vector<DerivedObjectID>            _listDerived; ///< 찍을 때 살아 있던 파생 오브젝트의 정체(찍은 id 차례)
+            vector<SpawnedChildID>             _listDerived; ///< 찍을 때 살아 있던 파생 오브젝트의 정체(찍은 id 차례)
             SceneStreamingSubsystem::SaveState _streaming;
             SceneDataLayerSubsystem::SaveState _dataLayers;
             SceneSubLevelSubsystem::SaveState  _subLevels;
@@ -208,14 +208,14 @@ namespace sw
             /**
              * @brief 적힌 파생(`GameObjectManager::collectDerivedSpawns`) 모두에 (주인 오브젝트, 세운 컴포넌트의 차례, 차례 열쇠)를 매겨 @p outListDerived 에 채웁니다(먼저 비운다).
              * @details 바디 유무로 거르지 않는다. 물리 말고도 내비 군중 · 애니메이션이 씬 서브시스템 상태를 오브젝트 id 로 싣는다(아레나 유닛 몸은 바디 없이 군중 에이전트를 든다).
-             *          자리 열쇠라 복원이 다시 세우지 않은 효과는 짝이 없을 뿐 다른 파생의 짝을 밀지 않는다. 결과는 `DerivedObjectID::lessSlot` 차례다.
+             *          자리 열쇠라 복원이 다시 세우지 않은 효과는 짝이 없을 뿐 다른 파생의 짝을 밀지 않는다. 결과는 `SpawnedChildID::lessSlot` 차례다.
              */
-            static void collectDerivedIdentity( const GameObjectManager& manager, vector<DerivedObjectID>& outListDerived )
+            static void collectDerivedIdentity( const GameObjectManager& manager, vector<SpawnedChildID>& outListDerived )
             {
                 outListDerived.clear();
-                vector<DerivedSpawnRecord> listRecord;
+                vector<SpawnedChildRecord> listRecord;
                 manager.collectDerivedSpawns( listRecord );
-                for ( const DerivedSpawnRecord& record : listRecord )
+                for ( const SpawnedChildRecord& record : listRecord )
                 {
                     const GameObject* const pDerived = manager.resolveGameObject( record._object );
                     const Component* const  pSpawner = manager.resolveComponent( record._spawner );
@@ -229,9 +229,9 @@ namespace sw
                             break;
                         ++componentIndex;
                     }
-                    outListDerived.push_back( DerivedObjectID{ pDerived->getObjectID(), pOwner->getObjectID(), record._key.getValue(), componentIndex } );
+                    outListDerived.push_back( SpawnedChildID{ pDerived->getObjectID(), pOwner->getObjectID(), record._key.getValue(), componentIndex } );
                 }
-                VectorUtil::sort( outListDerived, &DerivedObjectID::lessSlot );
+                VectorUtil::sort( outListDerived, &SpawnedChildID::lessSlot );
             }
 
             /**
@@ -264,7 +264,7 @@ namespace sw
                 // 파생 오브젝트는 씬 섹션에 없다. 주인 안의 자리를 적어 두면 복원이 주인이 다시 세운 것과 짝짓는다(`mapDerived`).
                 // 주인이 파생이어도 적는다(플레이어가 세운 몸의 외형 부품). 복원이 그 주인을 먼저 짝지은 뒤 찾는다.
                 collectDerivedIdentity( *pManager, part._listDerived );
-                VectorUtil::sort( part._listDerived, []( const DerivedObjectID& lhs, const DerivedObjectID& rhs )
+                VectorUtil::sort( part._listDerived, []( const SpawnedChildID& lhs, const SpawnedChildID& rhs )
                 { return lhs._objectID < rhs._objectID; } );
                 part._worldOrigin = pScene->getWorldOrigin();
 
@@ -298,13 +298,13 @@ namespace sw
                     return;
                 }
                 vector<uint8> bytes;
-                if ( io.check( io.getArchive().readSection( bytes ) ) )
-                    io.check( read( bytes.data(), bytes.size(), inoutState ) );
+                if ( io.validate( io.getArchive().readSection( bytes ) ) )
+                    io.validate( read( bytes.data(), bytes.size(), inoutState ) );
             }
 
             /**
              * @brief 교체한 활성 씬에 씬 몫을 얹습니다. 다시 만든 오브젝트에 파일 id 를 다시 붙이고(@p mapObjectID 찍은 id → 이번 id) 셀 · 레이어에 세이브의 상태를 얹습니다.
-             * @details 셀 · 레이어 · 하위 레벨 상태는 @p inoutPart 에서 옮겨 가고 파일 id 표는 남는다(`buildHeld` 가 쓴다).
+             * @details 셀 · 레이어 · 하위 레벨 상태는 @p inoutPart 에서 옮겨 가고 파일 id 표는 남는다(`restoreHeldContent` 가 쓴다).
              */
             static void apply( Scene& scene, ScenePart& inoutPart, const unordered_map<uint64, uint64>& mapObjectID )
             {
@@ -329,12 +329,12 @@ namespace sw
              *          짝 열쇠는 파일 id 하나다. 씬의 파일 id 표가 셀 · 레이어 · 하위 레벨을 통틀어 오브젝트마다 하나라 셀 좌표를 함께 들 까닭이 없다.
              *          읽는 중에 찍힌 하위 레벨은 문서 읽기를 여기서 기다린다(복원은 이미 멈춤 자리라 한 번 기다리는 편이 짝 없는 바디보다 낫다).
              */
-            static void buildHeld( Scene& scene, const vector<Scene::SavedFileID>& listSavedFileID, unordered_map<uint64, uint64>& inoutMapObjectID )
+            static void restoreHeldContent( Scene& scene, const vector<Scene::SavedFileID>& listSavedFileID, unordered_map<uint64, uint64>& inoutMapObjectID )
             {
                 GameObjectManager& manager = *scene.getObjectManager();
                 manager.getSubsystem<SceneDataLayerSubsystem>().update( GameSeconds{ 0.0f } ); // `applySaveState` 가 다시 지으라고 표시한 묶음을 다음 프레임 대신 지금 짓는다
-                manager.getSubsystem<SceneStreamingSubsystem>().buildRestoredCells();
-                manager.getSubsystem<SceneSubLevelSubsystem>().buildRestoredSubLevels();
+                manager.getSubsystem<SceneStreamingSubsystem>().instantiateRestoredCells();
+                manager.getSubsystem<SceneSubLevelSubsystem>().instantiateRestoredSubLevels();
                 for ( const Scene::SavedFileID& entry : listSavedFileID )
                 {
                     if ( inoutMapObjectID.find( entry._objectID ) != inoutMapObjectID.end() )
@@ -346,18 +346,18 @@ namespace sw
             }
 
             /**
-             * @brief 주인이 상태 복원 안에서 다시 세운 파생 오브젝트를 같은 자리(`DerivedObjectID`)로 찾아 찍은 id → 이번 id 를 @p inoutMapObjectID 에 더합니다. 주인까지 모두 선 뒤에 부릅니다.
+             * @brief 주인이 상태 복원 안에서 다시 세운 파생 오브젝트를 같은 자리(`SpawnedChildID`)로 찾아 찍은 id → 이번 id 를 @p inoutMapObjectID 에 더합니다. 주인까지 모두 선 뒤에 부릅니다.
              * @details 주인이 그 자리에서 다시 세우지 않은 파생은 짝이 없다. 그 바디가 리플레이 키의 물리 상태에 있으면 물리 복원이 까닭을 남기고 거절한다.
              *          한 자리에 둘 이상이 섰으면(같은 열쇠로 세운 효과) 어느 것이 어느 것인지 몰라 짝짓지 않는다.
              *          주인도 파생이면 그 주인이 앞 바퀴에서 짝지어진 뒤에 찾는다. 한 바퀴에 하나도 줄지 않으면 남은 것은 주인이 없다.
              */
-            static void mapDerived( const GameObjectManager& manager, const vector<DerivedObjectID>& listDerived, unordered_map<uint64, uint64>& inoutMapObjectID )
+            static void mapDerived( const GameObjectManager& manager, const vector<SpawnedChildID>& listDerived, unordered_map<uint64, uint64>& inoutMapObjectID )
             {
-                vector<DerivedObjectID> listLive;
+                vector<SpawnedChildID> listLive;
                 collectDerivedIdentity( manager, listLive );
-                vector<DerivedObjectID> listSaved = listDerived;
-                VectorUtil::sort( listSaved, &DerivedObjectID::lessSlot );
-                vector<const DerivedObjectID*> listPending;
+                vector<SpawnedChildID> listSaved = listDerived;
+                VectorUtil::sort( listSaved, &SpawnedChildID::lessSlot );
+                vector<const SpawnedChildID*> listPending;
                 for ( size_t index = 0; index < listSaved.size(); ++index )
                 {
                     const bool bShared = ( index > 0 && listSaved[index - 1].isSameSlot( listSaved[index] ) ) ||
@@ -371,18 +371,18 @@ namespace sw
                     bProgress = false;
                     for ( size_t index = 0; index < listPending.size(); )
                     {
-                        const DerivedObjectID& entry     = *listPending[index];
-                        const auto             spawnerIt = inoutMapObjectID.find( entry._spawnerID );
+                        const SpawnedChildID& entry     = *listPending[index];
+                        const auto            spawnerIt = inoutMapObjectID.find( entry._spawnerID );
                         if ( spawnerIt == inoutMapObjectID.end() )
                         {
                             ++index;
                             continue;
                         }
-                        DerivedObjectID slot = entry;
-                        slot._spawnerID      = spawnerIt->second;
-                        slot._objectID       = 0; // 같은 자리의 첫 원소 앞
-                        const auto liveIt    = std::lower_bound( listLive.begin(), listLive.end(), slot, &DerivedObjectID::lessSlot );
-                        const bool bSingle   = liveIt != listLive.end() && liveIt->isSameSlot( slot ) && ( liveIt + 1 == listLive.end() || ( liveIt + 1 )->isSameSlot( slot ) == false );
+                        SpawnedChildID slot = entry;
+                        slot._spawnerID     = spawnerIt->second;
+                        slot._objectID      = 0; // 같은 자리의 첫 원소 앞
+                        const auto liveIt   = std::lower_bound( listLive.begin(), listLive.end(), slot, &SpawnedChildID::lessSlot );
+                        const bool bSingle  = liveIt != listLive.end() && liveIt->isSameSlot( slot ) && ( liveIt + 1 == listLive.end() || ( liveIt + 1 )->isSameSlot( slot ) == false );
                         if ( bSingle )
                             inoutMapObjectID.emplace( entry._objectID, liveIt->_objectID );
                         listPending[index] = listPending.back(); // 짝이 있든 없든 주인을 본 항목은 끝났다
@@ -406,7 +406,7 @@ namespace sw
             ScenePartInternal::serializeSubsystemPart( io, _streaming, &SceneStreamingSubsystem::readSaveState );
             ScenePartInternal::serializeSubsystemPart( io, _dataLayers, &SceneDataLayerSubsystem::readSaveState );
             ScenePartInternal::serializeSubsystemPart( io, _subLevels, &SceneSubLevelSubsystem::readSaveState );
-            io.list( _listDerived, sizeof( uint64 ) * 3 + sizeof( uint32 ), [&io]( DerivedObjectID& entry )
+            io.list( _listDerived, sizeof( uint64 ) * 3 + sizeof( uint32 ), [&io]( SpawnedChildID& entry )
             {
                 io.value( entry._objectID );
                 io.value( entry._spawnerID );
@@ -552,19 +552,19 @@ namespace sw
         //
         // 씬 없이 커스텀 상태만 찍는 것은 지원하는 사용법이라(GameFrameworkTest.GameInstanceSnapshotAndFileRoundTrip) 빈 섹션으로 잇고 Info 로 단서만 남긴다.
         // 오브젝트를 못 쓴 것은 세이브 실패다. 빈 씬 섹션으로 성공하면 불러올 때 씬이 통째로 비고, 상용 엔진도 부분 저장을 성공으로 치지 않는다.
-        vector<uint8>    bytesScene;
-        SceneObjectWrite sceneWrite = SceneObjectWrite::NoScene;
+        vector<uint8>   bytesScene;
+        GameObjectWrite sceneWrite = GameObjectWrite::NoScene;
         {
             // 찍기 구간(세이브만 재는 `GT.Save.capture`)을 나눠 잰다 — 이 아래 구간은 스냅숏 목적(되감기 · 미니게임 덮인 씬)도 함께 센다.
             SW_PROFILE_SCOPE( "GT.StateCapture.objects" );
-            sceneWrite = serializeSceneObjects( purpose, bytesScene );
+            sceneWrite = serializeGameObjects( purpose, bytesScene );
         }
         _listCapturedState.clear(); // 용량은 남긴다 — 다음 캡처가 이어 쓴다
         _capturedBytes.clear();
-        if ( sceneWrite == SceneObjectWrite::ObjectFailed )
+        if ( sceneWrite == GameObjectWrite::ObjectFailed )
             return false;
-        if ( sceneWrite == SceneObjectWrite::NoScene )
-            SW_LOG_INFO_ID( "GameStateSnapshot.SceneObjectSnapshotEmpty", "The scene object snapshot is empty - there is no active scene or the game service is not bound. Only the custom state is saved." );
+        if ( sceneWrite == GameObjectWrite::NoScene )
+            SW_LOG_INFO_ID( "GameStateSnapshot.GameObjectSnapshotEmpty", "The scene object snapshot is empty - there is no active scene or the game service is not bound. Only the custom state is saved." );
         arch.writeSection( bytesScene.data(), bytesScene.size() );
 
         // 2) 파생 클래스 커스텀 리플렉션 상태 스냅샷
@@ -611,8 +611,8 @@ namespace sw
         if ( StateEnvelopeInternal::validateContent( header._contentText ) == false ||
              StateEnvelopeInternal::validateScene( header._sceneID, findActiveSceneID() ) == false )
             return rejected;
-        const bool              bSameProcess = ( header._processToken == ObjectStateSerializer::getProcessToken() );
-        const SceneObjectFormat format       = bSameProcess ? SceneObjectFormat::RestoreIdentity : SceneObjectFormat::WithIdentity;
+        const bool             bSameProcess = ( header._processToken == ObjectStateSerializer::getProcessToken() );
+        const GameObjectFormat format       = bSameProcess ? GameObjectFormat::RestoreIdentity : GameObjectFormat::WithIdentity;
 
         // 섹션 셋(씬 오브젝트 · 파생의 리플렉션 상태 · 씬 몫)을 모두 읽은 뒤에 푼다 — 끝이 잘린 봉투가 씬을 비운 뒤에 지지 않게 한다.
         vector<uint8> bytesScene;
@@ -651,7 +651,7 @@ namespace sw
                 SW_PROFILE_SCOPE( "GT.Game.restore.probe.read" );
                 vector<RestoredState>         listProbeState;
                 unordered_map<uint64, uint64> mapProbeObjectID;
-                bProbeRead = deserializeSceneObjects( purpose, bytesScene.data(), bytesScene.size(), format, *pProbeManager, listProbeState, mapProbeObjectID );
+                bProbeRead = deserializeGameObjects( purpose, bytesScene.data(), bytesScene.size(), format, *pProbeManager, listProbeState, mapProbeObjectID );
             }
             {
                 SW_PROFILE_SCOPE( "GT.Game.restore.probe.release" );
@@ -684,7 +684,7 @@ namespace sw
         if ( bytesScene.empty() == false )
         {
             SW_PROFILE_SCOPE( "GT.Game.restore.objects" );
-            // 비우면 스트리밍 셀이 문서 내용으로 돌아간다(월드는 남는다). 오브젝트를 다시 만든 뒤 씬 몫을 얹고, 찍을 때 올라 있던 셀은 아래 `buildHeld` 가 세이브의 상태로 짓는다.
+            // 비우면 스트리밍 셀이 문서 내용으로 돌아간다(월드는 남는다). 오브젝트를 다시 만든 뒤 씬 몫을 얹고, 찍을 때 올라 있던 셀은 아래 `restoreHeldContent` 가 세이브의 상태로 짓는다.
             pLiveManager->clear();
             // 씬 섹션의 오브젝트는 저장 때의 원점 기준 자리다 — 만들기 전에 그 원점으로 돌린다. 뒤에 돌리면 등록하며 절대 자리를 재는 컴포넌트(내비 장애물 · 링크)가 지금 원점으로 잰다.
             Scene* const pActiveScene = game::findActiveScene();
@@ -692,7 +692,7 @@ namespace sw
             if ( bActiveScene )
                 pActiveScene->restoreWorldOrigin( scenePart._worldOrigin );
             if ( GameStateSnapshotInternal::shouldBreakReplace() ||
-                 deserializeSceneObjects( purpose, bytesScene.data(), bytesScene.size(), format, *pLiveManager, listState, mapObjectID ) == false )
+                 deserializeGameObjects( purpose, bytesScene.data(), bytesScene.size(), format, *pLiveManager, listState, mapObjectID ) == false )
                 return broken;
             if ( bActiveScene )
             {
@@ -722,7 +722,7 @@ namespace sw
             }
             // 셀 · 레이어 · 하위 레벨 오브젝트는 씬 섹션 오브젝트의 상태까지 선 뒤에 짓는다(다음 갱신이 짓던 차례와 같다).
             if ( pPartScene != nullptr )
-                ScenePartInternal::buildHeld( *pPartScene, scenePart._listFileID, mapObjectID );
+                ScenePartInternal::restoreHeldContent( *pPartScene, scenePart._listFileID, mapObjectID );
         }
         // 다시 세운 컴포넌트를 다음 프레임의 시작 단계(병합 → onBeginPlay)를 기다리지 않고 지금 시작한다. 시작에서 파생 오브젝트를 세우는 주인(외형 부품 · 미니게임 포털)이
         // 상태를 받은 뒤 바로 세워야 `mapDerived` 가 짝짓는다. 다음 프레임에 서면 리플레이 키의 물리 상태가 그 바디를 찾지 못한다.
@@ -759,7 +759,7 @@ namespace sw
         if ( reader.hasFailed() || bOlderEnvelope == false )
             return true; // 잘린 봉투 · 다른 바이트 · 새 판은 읽기가 까닭을 남긴다
         vector<uint8> body( inoutBytes.begin() + static_cast<ptrdiff_t>( reader.getOffset() ), inoutBytes.end() );
-        if ( FormatUpgradeStep::raise( kFormat, version, body ) == false )
+        if ( FormatUpgradeStep::upgrade( kFormat, version, body ) == false )
             return false;
         inoutBytes.clear();
         kFormat.write( inoutBytes );
@@ -783,11 +783,11 @@ namespace sw
         return pScene != nullptr ? pScene->getSourcePath() : string{};
     }
 
-    GameStateSnapshot::SceneObjectWrite GameStateSnapshot::serializeSceneObjects( SerializePurpose purpose, vector<uint8>& outBytes ) const
+    GameStateSnapshot::GameObjectWrite GameStateSnapshot::serializeGameObjects( SerializePurpose purpose, vector<uint8>& outBytes ) const
     {
         GameObjectManager* pObjectManager = game::findActiveObjectManager();
         if ( pObjectManager == nullptr )
-            return SceneObjectWrite::NoScene;
+            return GameObjectWrite::NoScene;
 
         // 살아 있는 것만 담는다. `forEachGameObject` 가 파괴 대기 오브젝트를 이미 건너뛴다. 실행 중에 세운 파생 오브젝트(`isTransient`)는 세운 쪽이 다시 세운다.
         // 스트리밍 셀 · 데이터 레이어 묶음에 든 오브젝트는 그 상태로 따로 싣는다(씬 몫) — 여기에 실으면 복원 뒤 셀 · 묶음이 다시 지을 때 겹친다.
@@ -816,9 +816,9 @@ namespace sw
             // 개수를 이미 앞에 적었으므로 하나라도 못 쓰면 개수와 본문이 어긋난다. 그래서 통째로 실패로 처리한다.
             if ( ObjectStateSerializer::save( pSavedObject, outBytes, ObjectSaveParams{ purpose } ) == false )
             {
-                SW_LOG_ERROR_ID( "GameStateSnapshot.SceneObjectCouldNot", "Scene object '%#' could not be serialized - the snapshot is not taken", pSavedObject->getName().c_str() );
+                SW_LOG_ERROR_ID( "GameStateSnapshot.GameObjectCouldNot", "Scene object '%#' could not be serialized - the snapshot is not taken", pSavedObject->getName().c_str() );
                 outBytes.clear();
-                return SceneObjectWrite::ObjectFailed;
+                return GameObjectWrite::ObjectFailed;
             }
             // PROPERTY 밖 상태는 `beginCapture` 가 떠 둔 것이다.
             const CapturedState* const pState = findCapturedState( pSavedObject->getObjectID() );
@@ -828,11 +828,11 @@ namespace sw
                 writer.writeUint32( 0 ); // 빈 상태 섹션(길이 0)
         }
 
-        return SceneObjectWrite::Written;
+        return GameObjectWrite::Written;
     }
 
-    bool GameStateSnapshot::deserializeSceneObjects( SerializePurpose purpose, const uint8* pData, size_t size, SceneObjectFormat format, GameObjectManager& manager,
-                                                     vector<RestoredState>& outListState, unordered_map<uint64, uint64>& outMapObjectID )
+    bool GameStateSnapshot::deserializeGameObjects( SerializePurpose purpose, const uint8* pData, size_t size, GameObjectFormat format, GameObjectManager& manager,
+                                                    vector<RestoredState>& outListState, unordered_map<uint64, uint64>& outMapObjectID )
     {
         outListState.clear();
         outMapObjectID.clear();
@@ -864,7 +864,7 @@ namespace sw
         // 부모보다 먼저 읽힌 소켓 자식(손에 든 무기)이 몸통으로 옮겨 가므로 깨진다.
         // 다른 실행의 세이브는 id 를 복원하지 않고, 스트림에 적힌 그때의 id 로 묶음 안에서 부모를 찾는다.
         // 하나라도 못 읽으면 실패다. 읽기를 멈추고도 true 를 돌려주면 검증이 지나가 활성 씬이 못 읽은 오브젝트부터 뒤가 사라진 채 교체된다.
-        const bool       bRestoreIdentity = ( format == SceneObjectFormat::RestoreIdentity );
+        const bool       bRestoreIdentity = ( format == GameObjectFormat::RestoreIdentity );
         bool             bComplete        = true;
         ObjectStateBatch batch( bRestoreIdentity ? ObjectIDSpace::Live : ObjectIDSpace::Saved );
         for ( uint32 objectIndex = 0; objectIndex < count; ++objectIndex )

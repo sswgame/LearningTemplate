@@ -149,7 +149,7 @@ namespace sw
         void onBeginPlay() override;
         void onPropertyChanged( PropertyName propertyName ) override;
         /** @brief 셀 나누기가 묻는 이 컴포넌트가 덮는 월드 상자입니다 — 피벗 셀이 아니라 덮는 자리가 로딩 반경에 들면 올라 있다. */
-        bool computeStreamingBounds( AABB& outBox ) const override;
+        bool tryComputeStreamingBounds( AABB& outBox ) const override;
         /** @brief 지은 셀의 인스턴스와 영역을 옮깁니다. */
         void onWorldOriginShifted( const float3& delta ) override;
         void onTick( TickContext& context ) override;
@@ -335,7 +335,7 @@ namespace sw
          */
         [[nodiscard]] bool requestLayerMeshes();
         /** @brief 메시 도착을 기다리는 동안 씬 프레임마다 불립니다(`PrimitiveRegistry::addAssetWaiter`). 다 왔으면 다시 짓고, 아직 기다리면 true 입니다. */
-        static bool updateMeshArrival( Component& component, GameSeconds deltaTime );
+        static bool updateMeshLoadCompletion( Component& component, GameSeconds deltaTime );
 
     private:
         PROPERTY( Category = "Foliage", DisplayName = "Layers" )

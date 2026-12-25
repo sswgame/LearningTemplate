@@ -42,7 +42,7 @@ namespace sw
     struct WindowTextInputEvent;
 
     class InputMap;
-    class InputTriggerRules;
+    class InputTriggerEvaluator;
 
     enum class WindowPointerLock : uint8;
 
@@ -119,7 +119,7 @@ namespace sw
         [[nodiscard]] bool initialize( const InputSettings& settings );
         void               shutdown();
         /** @brief 이 서비스에 붙은 맵이 모두 쓰는 판정 문턱 · 규칙입니다(`initialize` 뒤에만 부른다). */
-        const InputTriggerRules& getTriggerRules() const;
+        const InputTriggerEvaluator& getTriggerRules() const;
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "Input" );
@@ -131,7 +131,7 @@ namespace sw
         [[nodiscard]] static bool canPollGamepad( bool bWindowFocused, bool bBackgroundAllowed ) { return bWindowFocused || bBackgroundAllowed; }
         void                      shutdownSubsystem() override { shutdown(); }
         void                      resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8*               findGameInstanceState() const override;
+        const utf8*               findGameInstanceStateName() const override;
 
         /**
          * @brief 프레임을 시작합니다. 장치를 폴링하고, 락프리 큐를 비워 이벤트를 들어온 순서대로 적용하고, 프레임 엣지를 맞춥니다.
@@ -195,7 +195,7 @@ namespace sw
          * @brief 이번 프레임에 @p slot 이 눌린 순간을 찾습니다. 이번 프레임에 눌리지 않았으면 false 입니다.
          * @details 이벤트로 눌렸으면 그 이벤트의 자리와 시선 누적이고, 폴링으로 눌렸으면(패드) 프레임 끝(1)과 프레임 전체의 시선 누적이다. 한 프레임에 여러 번 눌렸으면 첫 누름이다.
          */
-        [[nodiscard]] bool tryGetPressInstant( const InputSlot& slot, InputPressInstant& outInstant ) const;
+        [[nodiscard]] bool tryGetPressInstant( const InputKey& slot, InputPressInstant& outInstant ) const;
         /** @brief 이번 프레임에 쌓인 마우스 원시 이동량입니다(`InputPressInstant::_lookDeltaBefore` 와 같은 합). */
         float2 getFrameLookDelta() const { return _frameLookDelta; }
 
@@ -248,7 +248,7 @@ namespace sw
         InputGlyphStyle getActiveGlyphStyle() const { return _activeGlyphStyle; }
         void            setActiveGlyphStyle( InputGlyphStyle type );
         // 아래 콜백 칸은 칸마다 주인이 하나다 — 거는 쪽이 구독을 쥐고, 놓으면 칸이 빈다(이미 차 있으면 단언, `DelegateSlot`).
-        [[nodiscard]] Subscription bindActiveDeviceChangedCallback( ActiveDeviceChangedDelegate callback ) { return _onActiveDeviceChanged.bind( std::move( callback ) ); }
+        [[nodiscard]] Subscription registerActiveDeviceChangedCallback( ActiveDeviceChangedDelegate callback ) { return _onActiveDeviceChanged.bind( std::move( callback ) ); }
         [[nodiscard]] Subscription bindGamepadConnectionCallback( GamepadConnectionDelegate callback ) { return _onGamepadConnectionChanged.bind( std::move( callback ) ); }
         /** @brief 키보드 포커스가 @p owner 일 때 오는 글자(UTF-8)를 받을 콜백을 겁니다. 주인(포커스)마다 칸 하나다. */
         [[nodiscard]] Subscription registerTextInputCallback( TextInputDelegate callback, InputKeyboardFocus owner = InputKeyboardFocus::Game );
@@ -280,7 +280,7 @@ namespace sw
          * @brief 이번 프레임에 새로 눌린 키보드, 마우스, 게임패드 슬롯 하나를 찾습니다(키 바인딩 창이 받을 키). 순서는 키보드, 마우스, 패드이고, 한 장치 안에서는 열거 순서입니다.
          * @details 장치 상태를 바로 본다. 키보드 포커스가 `UI` 여도 키를 받는다(바인딩 창). 개발 콘솔이 키보드를 가졌으면 키보드는 보지 않는다.
          */
-        [[nodiscard]] bool findFirstPressedSlot( InputSlot& outSlot ) const;
+        [[nodiscard]] bool findFirstPressedSlot( InputKey& outSlot ) const;
         void               onTextInput( string_view text );
         void               onTextComposition( string_view text );
         /**
@@ -367,15 +367,15 @@ namespace sw
          */
         [[nodiscard]] Subscription attachVirtualInput( IVirtualInputSource& source, VirtualInputMode mode = VirtualInputMode::Exclusive, bool bResetState = true );
         /**
-         * @brief 장치 상태를 지우고 @p source 를 배타로 붙여 @p listDeltaSeconds 의 프레임을 바로 돌린 뒤, 만든 상태를 남기고 뗍니다(되감기 · 탐색).
+         * @brief 장치 상태를 지우고 @p source 를 배타로 붙여 @p listDeltaSecond 의 프레임을 바로 돌린 뒤, 만든 상태를 남기고 뗍니다(되감기 · 탐색).
          * @details 다시 만든 프레임은 실제 프레임이 아니므로 아래 붙임의 프레임 번호는 흐르지 않는다.
          */
-        void runVirtualFrames( IVirtualInputSource& source, const vector<float32>& listDeltaSeconds );
+        void runVirtualFrames( IVirtualInputSource& source, const vector<float32>& listDeltaSecond );
         bool isVirtualInputAttached() const { return _listVirtualInput.empty() == false; }
         /** @brief @p source 가 붙어 있으면(위에 덮여 멈췄어도) true 입니다. */
         bool isVirtualInputAttached( const IVirtualInputSource& source ) const { return findVirtualInput( source ) != nullptr; }
         /** @brief 지금 이벤트를 내는(맨 위) 원천입니다. 없으면 nullptr 입니다. */
-        IVirtualInputSource* getVirtualInput() const { return _listVirtualInput.empty() ? nullptr : _listVirtualInput.back()._pSource; }
+        IVirtualInputSource* findTopVirtualInput() const { return _listVirtualInput.empty() ? nullptr : _listVirtualInput.back()._pSource; }
         /** @brief 배타 가상 입력이 (위에 덮여 있더라도) 붙어 OS 입력을 무시하는 중이면 true 입니다 — 시나리오가 부른 혼합 재생이 그 시나리오의 배타를 풀지 않습니다. */
         bool isOSInputSuppressed() const;
         /**
@@ -432,7 +432,7 @@ namespace sw
         /** @brief 이번 프레임에 눌린 컨트롤 하나와 그 순간입니다(`tryGetPressInstant`). */
         struct FramePress
         {
-            InputSlot         _slot{};
+            InputKey          _slot{};
             InputPressInstant _instant{};
         };
 
@@ -616,7 +616,7 @@ namespace sw
         MouseDevice*                              _pMouse;                  /**< 편의 API 용 캐시 포인터입니다. */
         TouchDevice*                              _pTouch;                  /**< 편의 API 용 캐시 포인터입니다. */
         GamepadDevice*                            _pGamepad;                /**< 0번 게임패드 편의 API 용 캐시 포인터입니다(1~3번은 getGamepad(index) 로 조회). */
-        unique_ptr<InputTriggerRules>             _pTriggerRules;           /**< 엔진 설정 `_input` 으로 만든 판정 규칙입니다(`initialize`). 붙은 맵이 모두 이것으로 판정한다. */
+        unique_ptr<InputTriggerEvaluator>         _pTriggerRules;           /**< 엔진 설정 `_input` 으로 만든 판정 규칙입니다(`initialize`). 붙은 맵이 모두 이것으로 판정한다. */
         unique_ptr<InputMap>                      _pInputMap;               /**< 이 InputSubsystem 에 연결된 기본 InputMap 인스턴스입니다. */
         vector<unique_ptr<InputMap>>              _listUserMap;             /**< 로컬 멀티의 사용자 1 부터의 입력 맵입니다(`openLocalUsers`). 닫혔으면 비었습니다. */
         vector<InputUserDevices>                  _listUserDevices;         /**< 로컬 멀티의 사용자마다 짝지은 장치입니다(사용자 0 포함). 닫혔으면 비었습니다. */

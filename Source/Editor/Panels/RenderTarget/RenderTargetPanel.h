@@ -25,7 +25,7 @@ namespace sw::editor
     class RenderTargetPanel : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "render_targets";
 
         /** @brief 렌더 타깃 창을 만듭니다. 도구 창이므로 닫힌 채로 시작합니다. */
@@ -53,9 +53,9 @@ namespace sw::editor
         /** @brief 깊이를 선형화해 보면 true 입니다. */
         bool isDepthLinearized() const { return _viewState._viewParams._bLinearizeDepth != SW_FALSE; }
         /** @brief 마우스 아래 픽셀 값을 마지막으로 읽었으면 true 입니다. 마우스가 미리보기 밖으로 나가도 값은 남습니다. */
-        bool hasProbedPixel() const { return _viewState._bProbedPixel != SW_FALSE; }
+        bool hasInspectedPixel() const { return _viewState._bProbedPixel != SW_FALSE; }
         /** @brief 마지막으로 읽은 픽셀 값입니다. */
-        const float4& getProbedPixel() const { return _viewState._probedPixel; }
+        const float4& getInspectedPixel() const { return _viewState._probedPixel; }
         /** @brief 선택한 타깃에 쓰는 패스 수와 읽는 패스 수의 합입니다(생산자 · 소비자 표시 — 감시 값 `Editor.RenderTargetPassUses`). 선택이 없으면 0 입니다. */
         uint32 getSelectedPassUseCount() const;
         /** @brief 스냅샷 분포에 센 값 수입니다(감시 값 `Editor.RenderTargetHistogramCount`). 분포가 없으면 0 입니다. */
@@ -83,12 +83,12 @@ namespace sw::editor
         /** @brief 이 그림을 어느 패스 끝까지 그린 시점으로 볼지(프레임 디버거 멈춤 지점) 고르는 행을 그립니다. */
         void drawFrameTimeControls( const RenderTargetInfo& selected );
         /** @brief 그려진 미리보기 위에서 마우스가 가리키는 픽셀 값을 읽어 툴팁으로 보여 줍니다. */
-        void probeHoveredPixel( const float2& imageMin, const float2& imageSize );
+        void inspectHoveredPixel( const float2& imageMin, const float2& imageSize );
 
     private:
         RenderTargetViewModel                   _viewModel;
         RenderTargetViewState                   _viewState; ///< 프레임마다 `gather` 가 채운다
-        RenderTargetPixelProbe                  _probe;     ///< 툴팁 픽셀 읽기 버퍼(풀어낸 값 목록을 다시 쓴다)
+        RenderTargetInspectedPixel              _probe;     ///< 툴팁 픽셀 읽기 버퍼(풀어낸 값 목록을 다시 쓴다)
         fixed_string<constant::buffer::kMax128> _searchFilter;
         /** @brief 미리보기 확대 배율입니다. 0 이면 창에 맞춥니다. */
         float32 _previewZoom;

@@ -13,7 +13,7 @@ namespace sw
 {
     namespace
     {
-        struct ServiceReportInternal
+        struct ServiceReportStoreInternal
         {
             /** @brief 열린 키의 칸을 그대로 옮긴 닫힌 키입니다. 열린 키 모양이 아니면 빈 글입니다. */
             static string makeClosedKey( string_view openKey )
@@ -123,7 +123,7 @@ namespace sw
     ServiceStoreResult ServiceReportStore::stageResolve( IServiceStoreConnection& connection, string_view reportKey, ServiceReportStatus status, AccountID resolverID,
                                                          string_view memo, UnixMilliseconds now, ServiceTransaction& inoutTransaction, ServiceReport& outReport )
     {
-        const string closedKey       = ServiceReportInternal::makeClosedKey( reportKey );
+        const string closedKey       = ServiceReportStoreInternal::makeClosedKey( reportKey );
         const bool   bInvalidRequest = status == ServiceReportStatus::Open || closedKey.empty() || memo.size() > static_cast<size_t>( ServiceReportConstant::kMaxMemoSize );
         if ( bInvalidRequest || ServiceTransaction::isValidKey( reportKey ) == false )
             return ServiceStoreResult::Invalid;

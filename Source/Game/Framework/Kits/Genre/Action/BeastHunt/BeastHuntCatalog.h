@@ -520,8 +520,8 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".beasthunt.xml", AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         BeastHuntCatalog();
 

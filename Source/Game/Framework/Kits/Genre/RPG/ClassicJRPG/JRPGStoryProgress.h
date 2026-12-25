@@ -9,8 +9,8 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Gameplay/Progression/LiveProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PassiveLoadout.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/StoryRoster.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -38,7 +38,7 @@ namespace sw
         PROPERTY( RuntimeState )
         StoryRoster _roster{};
         PROPERTY( RuntimeState )
-        LiveProgress _dungeon{};
+        PeriodicProgress _dungeon{};
         PROPERTY( RuntimeState )
         vector<JRPGPassiveMastery> _listMastery{};
         PROPERTY( RuntimeState )

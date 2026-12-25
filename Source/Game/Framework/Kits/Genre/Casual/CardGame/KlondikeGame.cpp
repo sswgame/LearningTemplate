@@ -24,7 +24,7 @@ namespace sw
                     io.value( state._arrFaceDownCount[column] );
                     // 카드가 있는 열의 맨 위는 늘 앞면이다(`revealColumnTop`). 뒤집힌 맨 위는 옮길 수 없는데 파운데이션으로는 올라가 숨은 패를 꺼낸다
                     const int32 columnCount = state._arrTableau[column].getCount();
-                    if ( io.check( 0 <= state._arrFaceDownCount[column] && state._arrFaceDownCount[column] <= MathUtil::max( 0, columnCount - 1 ) ) == false )
+                    if ( io.validate( 0 <= state._arrFaceDownCount[column] && state._arrFaceDownCount[column] <= MathUtil::max( 0, columnCount - 1 ) ) == false )
                         return;
                 }
                 for ( CardPile& foundation : state._arrFoundation )
@@ -36,7 +36,7 @@ namespace sw
                 io.value( state._recycleCount );
                 io.value( state._moveCount );
                 if ( io.isReading() && io.isOk() )
-                    io.check( isBoardValid( state, settings ) );
+                    io.validate( isBoardValid( state, settings ) );
             }
 
             /** @brief 읽은 판이 규칙으로 나올 수 있는 판인지 봅니다. 파운데이션은 무늬별로 에이스부터 하나씩 쌓이고, 카드는 트럼프 52장이며 겹치지 않습니다. */
@@ -75,7 +75,7 @@ namespace sw
 
     bool KlondikeGame::initialize( const KlondikeRules& settings, uint32 seed )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "KlondikeGame" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "KlondikeGame" ) == false )
             return false;
         DeterministicRandom32 random( seed );
         CardPile              deck;
@@ -86,7 +86,7 @@ namespace sw
 
     bool KlondikeGame::initializeWithDeck( const KlondikeRules& settings, const CardPile& deck )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "KlondikeGame" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "KlondikeGame" ) == false )
             return false;
         KlondikeState state;
         CardPile      remaining = deck;
@@ -107,7 +107,7 @@ namespace sw
 
     bool KlondikeGame::initializeFromState( const KlondikeRules& settings, const KlondikeState& state )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "KlondikeGame" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "KlondikeGame" ) == false )
             return false;
         _settings = settings;
         _state    = state;

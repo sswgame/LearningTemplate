@@ -82,8 +82,8 @@ namespace sw
         /** @brief 아는 거래의 시한을 확인합니다. */
         void update( UnixMilliseconds now );
 
-        void takeCompletions( vector<TradeCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
-        void pollUpdates( vector<TradeSnapshot>& outListUpdate ) { _updateBuffer.moveAllTo( outListUpdate ); }
+        void takeCompletions( vector<TradeCompletion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
+        void pollUpdates( vector<TradeSnapshot>& outListUpdate ) { _updateBuffer.takeAll( outListUpdate ); }
 
         int32 getPendingCount() const { return _store.getOpenCount(); }
 

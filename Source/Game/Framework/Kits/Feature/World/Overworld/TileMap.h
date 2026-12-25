@@ -1,6 +1,6 @@
 /**
  * @file TileMap.h
- * @brief 오버월드 타일맵입니다. Engine 의 타일맵 스키마(`TileMapXMLData`) 위에서 걷기, 조우, 통과, 워프 타일을 조회합니다.
+ * @brief 오버월드 타일맵입니다. Engine 의 타일맵 스키마(`TileMapData`) 위에서 걷기, 조우, 통과, 워프 타일을 조회합니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -10,24 +10,24 @@
 #include "Core/Container/vector.h"
 #include "Core/Spatial/GridTopology.h"
 
-#include "Engine/World/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileMapData.h"
 
 namespace sw
 {
     // ------------------------------------------------------------------------------
-    // 1) 워프와 HD-2D 비주얼. 파일 스키마(`TileMapXMLData`)의 타입을 그대로 쓴다
+    // 1) 워프와 HD-2D 비주얼. 파일 스키마(`TileMapData`)의 타입을 그대로 쓴다
     // ------------------------------------------------------------------------------
     /** @brief 타일 좌표에서 다른 맵으로 보내는 워프입니다. */
-    using TileWarp = TileMapXMLData::Warp;
+    using TileWarp = TileMapData::Warp;
     /** @brief HD-2D 1차 비주얼입니다. 타일별 가짜 높이와 틴트를 가지며, 메시 패스가 생기기 전까지는 소프트웨어 렌더링과 디버그용으로만 씁니다. */
-    using OverworldTileVisual = TileMapXMLData::Visual;
+    using OverworldTileVisual = TileMapData::Visual;
 
     // ------------------------------------------------------------------------------
     // 2) TileMap. XML 그리드와 워프 목록을 가진다
     // ------------------------------------------------------------------------------
     /**
      * @brief HD-2D 오버월드 타일 그리드입니다.
-     * @details 맵 데이터는 파일 스키마 `TileMapXMLData` 를 그대로 가지고 있으므로 플래그 레이어, 비주얼, 워프를 필드마다 복사하지 않습니다.
+     * @details 맵 데이터는 파일 스키마 `TileMapData` 를 그대로 가지고 있으므로 플래그 레이어, 비주얼, 워프를 필드마다 복사하지 않습니다.
      *          타일 속성은 Engine 레이어 테이블(`kArrTileFlagLayerInfo`)의 레이어로 조회합니다(`isFlagSet`).
      *          조우가 일어나는 타일은 `TileFlagLayer::Encounter` 이고, 무엇을 만나는지는 장르 키트의 지역 테이블이 정합니다.
      */
@@ -45,14 +45,14 @@ namespace sw
          * @brief 이미 읽은 맵 데이터와 그 타일셋으로 채웁니다. 씬의 `TileMapComponent` 가 읽은 것을 그대로 받아, 그리는 맵과 걷는 맵이 한 데이터가 되게 합니다.
          * @return 타일셋에 없는 브러시를 칠한 맵이면 false 입니다.
          */
-        [[nodiscard]] bool assign( const TileMapXMLData& data, const TileSetAsset& tileSet );
+        [[nodiscard]] bool assign( const TileMapData& data, const TileSetAsset& tileSet );
         /**
          * @brief 같은 크기의 다른 타일 레이어(집 · 나무 같은 소품 레이어)에서 단단한(`solid`) 브러시 칸을 막습니다.
          * @details 막힘은 플래그 레이어(`Walkable`, 파일에 저장되는 값)가 아니라 따로 든 표에 쌓는다 — 저장하면 손으로 칠한 플래그만 남는다.
          *          충돌의 원본은 타일셋의 `solid` 하나다(렌더러의 물리 충돌체와 같은 값). 유니티의 TilemapCollider2D, Godot TileSet physics layer 와 같다.
          * @return 크기가 다르거나 타일셋에 없는 브러시를 칠한 레이어면 false 이고, 막힘은 바뀌지 않습니다.
          */
-        [[nodiscard]] bool addSolidLayer( const TileMapXMLData& layer, const TileSetAsset& tileSet );
+        [[nodiscard]] bool addSolidLayer( const TileMapData& layer, const TileSetAsset& tileSet );
 
         /** @brief 맵 데이터를 비웁니다. */
         void clear();
@@ -90,7 +90,7 @@ namespace sw
          */
         optional<uint32> findDataLayer( string_view name ) const { return _data.findDataLayer( name ); }
         /** @brief 칸의 데이터 값을 읽습니다. 레이어 번호나 좌표가 밖이면 false 입니다(기본값을 대신 돌려주지 않는다). */
-        [[nodiscard]] bool getCellData( int32 layerIndex, int32 x, int32 y, int32& outValue ) const { return _data.getCellData( layerIndex, x, y, outValue ); }
+        [[nodiscard]] bool tryGetCellData( int32 layerIndex, int32 x, int32 y, int32& outValue ) const { return _data.tryGetCellData( layerIndex, x, y, outValue ); }
 
         /** @brief 그 칸의 레이어 값을 설정합니다. 맵 밖이면 무시합니다. */
         void setFlag( TileFlagLayer layer, int32 x, int32 y, bool bSet );
@@ -111,7 +111,7 @@ namespace sw
 
         /**
          * @brief 맵의 셀 격자(셀 번호 · 경계)를 반환합니다. 크기의 원본은 파일 스키마 `_data` 이고, 이것은 그 값으로 만든 뷰입니다.
-         * @details 셀 수는 `TileMapXMLData::kMaxTileCount` 로 막혀 있어 int32 셀 번호가 넘치지 않습니다.
+         * @details 셀 수는 `TileMapData::kMaxTileCount` 로 막혀 있어 int32 셀 번호가 넘치지 않습니다.
          */
         GridTopology getTopology() const { return GridTopology{ _data._width, _data._height }; }
 
@@ -121,7 +121,7 @@ namespace sw
         void rebuildWarpIndex();
 
     private:
-        TileMapXMLData                        _data;          ///< 맵 데이터. 파일 스키마 그대로 보관한다
+        TileMapData                           _data;          ///< 맵 데이터. 파일 스키마 그대로 보관한다
         vector<uint8>                         _listTileSolid; ///< 셀마다 단단한 브러시가 칠해졌으면 1 이다(`addSolidLayer`). 저장하지 않는다
         mutable unordered_map<uint64, size_t> _mapWarpIndex;
     };

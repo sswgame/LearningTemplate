@@ -29,7 +29,7 @@ namespace sw
 
     namespace
     {
-        struct LocalizationManagerInternal
+        struct LocalizationSubsystemInternal
         {
             /// @brief 의사 문화권을 쓰는 구성인지입니다. 배포는 그 표를 짓지도 고르지도 않는다(배포 분기를 이 한 곳에 둔다).
             static constexpr bool kPseudoCultures = build::kShipping == false;
@@ -704,7 +704,7 @@ namespace sw
 
         // 의사 문화권: 프로젝트 원문을 변환한다(길이와 하드코딩 찾기의 기준은 원문이다). 배포는 고르지 못하는 언어라(`hasLanguage`) 표를 짓지 않는다.
         vector<string> listCultureCode;
-        if constexpr ( LocalizationManagerInternal::kPseudoCultures )
+        if constexpr ( LocalizationSubsystemInternal::kPseudoCultures )
             _cultureTable.collectCultureCodes( listCultureCode );
         for ( const string& code : listCultureCode )
         {
@@ -820,11 +820,11 @@ namespace sw
     void LocalizationSubsystem::rebuildLookupChainLocked()
     {
         _listLookupCulture.clear();
-        LocalizationManagerInternal::appendWithParents( _currentLanguage, _listLookupCulture );
-        LocalizationManagerInternal::appendWithParents( _fallbackLanguage, _listLookupCulture );
+        LocalizationSubsystemInternal::appendWithParents( _currentLanguage, _listLookupCulture );
+        LocalizationSubsystemInternal::appendWithParents( _fallbackLanguage, _listLookupCulture );
         for ( const MountedProject& project : _listProject )
         {
-            LocalizationManagerInternal::appendWithParents( project._project._sourceCulture, _listLookupCulture );
+            LocalizationSubsystemInternal::appendWithParents( project._project._sourceCulture, _listLookupCulture );
         }
 
         const CultureInfo* pCulture = _cultureTable.resolveCulture( _currentLanguage );
@@ -902,7 +902,7 @@ namespace sw
         { return VectorUtil::contains( project._listCookedCulture, code ); } );
         if ( bLoaded == false && bCooked == false )
             return false;
-        if constexpr ( LocalizationManagerInternal::kPseudoCultures == false )
+        if constexpr ( LocalizationSubsystemInternal::kPseudoCultures == false )
         {
             const CultureInfo* pCulture = _cultureTable.findCulture( code );
             if ( pCulture != nullptr && pCulture->isPseudo() )
@@ -921,7 +921,7 @@ namespace sw
             {
                 if ( pTable->empty() )
                     continue;
-                if constexpr ( LocalizationManagerInternal::kPseudoCultures == false )
+                if constexpr ( LocalizationSubsystemInternal::kPseudoCultures == false )
                 {
                     const CultureInfo* pCulture = _cultureTable.findCulture( code );
                     if ( pCulture != nullptr && pCulture->isPseudo() )
@@ -958,8 +958,8 @@ namespace sw
         ScopedSharedLock<shared_mutex> lock{ _mutex };
         vector<string>                 listChain;
         const string                   code = languageCode.empty() ? _currentLanguage : CultureTable::normalizeCode( languageCode );
-        LocalizationManagerInternal::appendWithParents( code, listChain );
-        LocalizationManagerInternal::appendWithParents( _fallbackLanguage, listChain );
+        LocalizationSubsystemInternal::appendWithParents( code, listChain );
+        LocalizationSubsystemInternal::appendWithParents( _fallbackLanguage, listChain );
         for ( const string& candidate : listChain )
         {
             const CultureInfo* pCulture = _cultureTable.findCulture( candidate );
@@ -1075,7 +1075,7 @@ namespace sw
             clearMissingKeys(); // 놓친 키 목록은 게임이 끝난 뒤에 읽는 기록이다. 언어 · 프로젝트는 사용자 설정과 팩이 정한다
     }
 
-    const utf8* LocalizationSubsystem::findGameInstanceState() const
+    const utf8* LocalizationSubsystem::findGameInstanceStateName() const
     {
         ScopedLock<mutex> lock{ _missingMutex };
         return _uniqueMissingKey.empty() ? nullptr : "missing localization keys";

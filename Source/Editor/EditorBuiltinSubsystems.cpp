@@ -17,7 +17,7 @@
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/Config/EditorToolDefaultsReloadSubsystem.h"
 #include "Editor/Common/GUI/Model/EditorMainFrameSubsystem.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Popup/EditorPopupSubsystem.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
@@ -45,8 +45,8 @@
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/EditorModuleUnloadSubsystem.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserViewModel.h"
+#include "Editor/Panels/Inspector/Model/ComponentInspectorSubsystem.h"
 #include "Editor/Panels/Inspector/Model/IComponentInspector.h"
-#include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
 #include "Editor/Panels/Scene/Model/HierarchyViewModel.h"
 #include "Editor/Panels/Scene/Model/SceneViewSubsystem.h"
 #include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
@@ -64,8 +64,8 @@ namespace sw::editor
         const EditorToolDefaults& toolDefaults = *pToolDefaults;
         // 하위 객체는 범위가 소유하고 모두 `EditorSubsystem` 이다(`EditorSubsystem::resetAllToFreshEditor` 가 그렇게 훑는다). 넣는 순서는 뜻이 없고, 초기화 순서는 각자 선언한 의존이 정하며 종료 · 소멸은 그 역순이다.
         // 애셋 · 설정 핫 리로드(개발 기능)는 에디터가 켜져 있을 때만 감시하고, 버전 관리는 git LFS 를 비동기로 묻는다(각 initializeSubsystem).
-        EditorSelectionSubsystem&     selection    = scope.emplaceSubsystem<EditorSelectionSubsystem>();
-        EditorPanelRegistrySubsystem& panelManager = scope.emplaceSubsystem<EditorPanelRegistrySubsystem>();
+        EditorSelectionSubsystem&       selection    = scope.emplaceSubsystem<EditorSelectionSubsystem>();
+        EditorPanelCollectionSubsystem& panelManager = scope.emplaceSubsystem<EditorPanelCollectionSubsystem>();
         (void)scope.expose<IEditorPanelSubsystem>( panelManager ); // 패널 매니저(GUI)를 모르는 레이어가 인터페이스로 찾는다 — 새 범위라 겹치지 않는다
         EditorWorkspaceSubsystem& workspace = scope.emplaceSubsystem<EditorWorkspaceSubsystem>( selection, EditorUndoHistorySubsystem::makeConfiguredLimit( toolDefaults ) );
         scope.emplaceSubsystem<EditorNotificationSubsystem>();
@@ -82,7 +82,7 @@ namespace sw::editor
         scope.emplaceSubsystem<AssetHotReloadSubsystem>();
         scope.emplaceSubsystem<EditorToolDefaultsReloadSubsystem>(); // `Config/` 감시는 엔진(ConfigHotReloadSubsystem)이 한다 — 편집기는 도구 기본값 처리기만 건다
         scope.emplaceSubsystem<EditorSourceControlSubsystem>( ProcessRoots::get()._project.str() );
-        scope.emplaceSubsystem<InspectorComponentSubsystem>();
+        scope.emplaceSubsystem<ComponentInspectorSubsystem>();
         scope.emplaceSubsystem<PropertyDrawerSubsystem>();
         scope.emplaceSubsystem<EditorDefaultObjectSubsystem>();
         scope.emplaceSubsystem<EditorNetPlaySessionSubsystem>();
@@ -116,9 +116,9 @@ namespace sw::editor
         if ( LocalizationSubsystem* const pLocalization = editor::findSubsystem<LocalizationSubsystem>() )
             (void)pLocalization->syncModuleProjects();
         editor::getSubsystem<EditorExtensionHostSubsystem>().syncWithRegistry(); // 패널이 그리기 전에 찾을 수 있게 먼저
-        editor::getSubsystem<EditorPanelRegistrySubsystem>().syncWithRegistry();
+        editor::getSubsystem<EditorPanelCollectionSubsystem>().syncWithRegistry();
         editor::getSubsystem<EditorPopupSubsystem>().syncWithRegistry();
-        editor::getSubsystem<InspectorComponentSubsystem>().syncWithRegistry();
+        editor::getSubsystem<ComponentInspectorSubsystem>().syncWithRegistry();
         editor::getSubsystem<PropertyDrawerSubsystem>().syncWithRegistry();
         EditorCommandGUI::syncWithRegistry();
     }
@@ -126,8 +126,8 @@ namespace sw::editor
     span<const utf8* const> EditorBuiltinSubsystems::getModuleUnloadDependencies()
     {
         // 위 동기화가 부르는 서브시스템 모두와 기본값 인스턴스 저장소다 — 명령 GUI 동기화는 명령 등록부 · 입력 맵을 쓴다. 현지화는 찾아 쓰는 선택이라 뺀다.
-        static constexpr const utf8* kArrDependency[] = { EditorExtensionHostSubsystem::kSubsystemName, EditorPanelRegistrySubsystem::kSubsystemName, EditorPopupSubsystem::kSubsystemName,
-                                                          InspectorComponentSubsystem::kSubsystemName, PropertyDrawerSubsystem::kSubsystemName, EditorCommandSubsystem::kSubsystemName,
+        static constexpr const utf8* kArrDependency[] = { EditorExtensionHostSubsystem::kSubsystemName, EditorPanelCollectionSubsystem::kSubsystemName, EditorPopupSubsystem::kSubsystemName,
+                                                          ComponentInspectorSubsystem::kSubsystemName, PropertyDrawerSubsystem::kSubsystemName, EditorCommandSubsystem::kSubsystemName,
                                                           EditorInputActionSubsystem::kSubsystemName, EditorDefaultObjectSubsystem::kSubsystemName };
         return kArrDependency;
     }

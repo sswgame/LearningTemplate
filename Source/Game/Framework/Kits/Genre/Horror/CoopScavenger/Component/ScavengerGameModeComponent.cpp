@@ -207,7 +207,7 @@ namespace sw
             return 0;
         const ScavengerFacility& facility = requireExpedition().getFacility();
         vector<hashed_string>    listArea;
-        const bool               bPath = facility.getGraph().findPath( pFrom->_areaID, pTo->_areaID, facility.getFlags(), listArea );
+        const bool               bPath = facility.getGraph().tryGetPath( pFrom->_areaID, pTo->_areaID, facility.getFlags(), listArea );
         return bPath ? static_cast<int32>( listArea.size() ) - 1 : kNoPath;
     }
 
@@ -257,11 +257,11 @@ namespace sw
         const ScavengerCrewMember* const pMember  = requireExpedition().findCrewMember( player );
         const ScavengerFacility&         facility = requireExpedition().getFacility();
         vector<hashed_string>            listArea;
-        const bool                       bPath = pMember != nullptr && facility.getGraph().findPath( pMember->_areaID, targetID, facility.getFlags(), listArea );
+        const bool                       bPath = pMember != nullptr && facility.getGraph().tryGetPath( pMember->_areaID, targetID, facility.getFlags(), listArea );
         return bPath && listArea.size() > 1 ? listArea[1] : hashed_string{}; // 길의 첫 방은 지금 있는 곳이다
     }
 
-    ScavengerCommand ScavengerGameModeComponent::decideBot( int32 player ) const
+    ScavengerCommand ScavengerGameModeComponent::makeBotCommand( int32 player ) const
     {
         ScavengerCommand                 command;
         const ScavengerCrewMember* const pMember = requireExpedition().findCrewMember( player );
@@ -326,7 +326,7 @@ namespace sw
         size_t                nearestStep = 0;
         for ( const ScavengerScrap& scrap : facility.getGroundScrap() )
         {
-            if ( facility.getGraph().findPath( pMember->_areaID, scrap._areaID, facility.getFlags(), listArea ) == false )
+            if ( facility.getGraph().tryGetPath( pMember->_areaID, scrap._areaID, facility.getFlags(), listArea ) == false )
                 continue;
             if ( nearest.empty() == false && listArea.size() >= nearestStep )
                 continue;
@@ -339,7 +339,7 @@ namespace sw
             for ( const AreaLink& link : facility.getGraph().getLinks() )
             {
                 const bool bLocked = facility.getGroundScrap().empty() == false && facility.canTraverse( link._from, link._to ) == false;
-                if ( bLocked && facility.getGraph().findPath( pMember->_areaID, link._from, facility.getFlags(), listArea ) )
+                if ( bLocked && facility.getGraph().tryGetPath( pMember->_areaID, link._from, facility.getFlags(), listArea ) )
                     nearest = link._from;
             }
         }
@@ -589,7 +589,7 @@ namespace sw
         const float32 deltaTime = frameTime.count();
         for ( int32 player = 0; player < requireExpedition().getCrewCount(); ++player )
         {
-            const ScavengerCommand command              = isHuman( player ) ? _listCommand[static_cast<size_t>( player )] : decideBot( player );
+            const ScavengerCommand command              = isHuman( player ) ? _listCommand[static_cast<size_t>( player )] : makeBotCommand( player );
             _listCommand[static_cast<size_t>( player )] = ScavengerCommand{}; // 쓴 명령이다(클라이언트가 다음 프레임에 다시 넣는다)
             applyCommand( player, command, frameTime );
         }
@@ -711,7 +711,7 @@ namespace sw
     int32 ScavengerGameModeComponent::getHour() const
     {
         const GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
-        return pState != nullptr ? pState->getClock().getHourInt() : 0;
+        return pState != nullptr ? pState->getClock().getWholeHour() : 0;
     }
 
     int32 ScavengerGameModeComponent::computeWeatherPercent( const hashed_string& valueName ) const
@@ -728,7 +728,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 원정은 지갑 · 깃발 · 창고를 빌린다 — 지역 사본에 읽으면 빌린 주소가 사본을 가리킨다. 새로 연 원정에 바로 읽는다(거절되면 베이스가 앞 상태로 되돌린다).
-        if ( io.check( isStarted() ) == false ) // 카탈로그는 `startGame` 이 묶는다
+        if ( io.validate( isStarted() ) == false ) // 카탈로그는 `startGame` 이 묶는다
             return;
         if ( io.isReading() && initializeExpedition() == false )
         {
@@ -744,10 +744,10 @@ namespace sw
         io.value( *_expedition ); // 위협 · 사람 비트 · 받아 둔 명령 · 승무원 걸음 · 결과는 상태 칸이다(`GameModeComponent::serializeState`)
         for ( const ScavengerThreat& threat : _listThreat )
         {
-            io.check( io.isReading() == false || _pCatalog->findThreat( threat._entryID ) != nullptr ); // 모르는 괴물은 걸음에서 정의를 못 찾는다
+            io.validate( io.isReading() == false || _pCatalog->findThreat( threat._entryID ) != nullptr ); // 모르는 괴물은 걸음에서 정의를 못 찾는다
         }
         const size_t crewCount = static_cast<size_t>( requireExpedition().getCrewCount() );
-        io.check( isStarted() == false || ( _listStep.size() == crewCount && _listCommand.size() == crewCount ) ); // 연 판의 걸음 · 받아 둔 명령은 승무원 번호로 짚는다(`startGame` 이 수를 맞춘다)
+        io.validate( isStarted() == false || ( _listStep.size() == crewCount && _listCommand.size() == crewCount ) ); // 연 판의 걸음 · 받아 둔 명령은 승무원 번호로 짚는다(`startGame` 이 수를 맞춘다)
         io.end();
     }
 } // namespace sw

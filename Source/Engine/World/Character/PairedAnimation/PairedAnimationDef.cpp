@@ -22,7 +22,7 @@ namespace sw
             static constexpr const utf8* kRootName = "PairedAnimation";
 
             /** @brief 각이 [-180, 180] 도 밖이거나 유한하지 않으면 오류를 남깁니다. 경계는 데이터 글 `180` 이 읽히는 것과 같은 라디안이다. */
-            static void requireHalfTurn( CharacterDataReader& reader, const XMLNode& node, const utf8* pName, const Radians angle )
+            static void validateHalfTurn( CharacterDataReader& reader, const XMLNode& node, const utf8* pName, const Radians angle )
             {
                 requireFinite( reader, node, pName, angle.radians() );
                 const Radians halfTurn = Radians::fromDegrees( 180.0f );
@@ -43,7 +43,7 @@ namespace sw
             }
 
             /** @brief 유한하지 않거나 음수면 오류를 남깁니다. */
-            static void requireNonNegative( CharacterDataReader& reader, const XMLNode& node, const utf8* pName, float32 value )
+            static void validateNonNegative( CharacterDataReader& reader, const XMLNode& node, const utf8* pName, float32 value )
             {
                 requireFinite( reader, node, pName, value );
                 if ( value < 0.0f )
@@ -51,7 +51,7 @@ namespace sw
             }
 
             /** @brief 음수 길이면 오류를 남깁니다. */
-            static void requireNonNegative( CharacterDataReader& reader, const XMLNode& node, const utf8* pName, Duration value )
+            static void validateNonNegative( CharacterDataReader& reader, const XMLNode& node, const utf8* pName, Duration value )
             {
                 if ( value < Duration::zero() )
                     reader.addError( "Character.PairedNegative", node, "attribute '%#' is negative", pName );
@@ -172,12 +172,12 @@ namespace sw
 
     bool PairedAnimationDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), PairedAnimationDefInternal::kRootName, *this, &PairedAnimationDef::readRoot );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), PairedAnimationDefInternal::kRootName, *this, &PairedAnimationDef::readRoot );
     }
 
     bool PairedAnimationDef::loadFromAsset( const AssetID& assetID )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), PairedAnimationDefInternal::kRootName, *this,
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAsset( assetID ), PairedAnimationDefInternal::kRootName, *this,
                                                 [&assetID]( PairedAnimationDef& staged, const XMLNode& root, CharacterDataReader& reader )
         {
             staged.readRoot( root, reader );
@@ -214,9 +214,9 @@ namespace sw
     {
         // 정렬 칸(offset · yaw · maxAlignDistance · warpEnd)도 함께 읽힌다. 정렬하지 않는 역할에 적으면 아래가 오류로 막으니 남는 값은 기본값뿐이다.
         PairedAnimationRoleDef role = reader.readProperties<PairedAnimationRoleDef>( node )._value;
-        PairedAnimationDefInternal::requireNonNegative( reader, node, "start", role._startSeconds );
-        PairedAnimationDefInternal::requireNonNegative( reader, node, "enterBlend", role._enterBlend );
-        PairedAnimationDefInternal::requireNonNegative( reader, node, "exitBlend", role._exitBlend );
+        PairedAnimationDefInternal::validateNonNegative( reader, node, "start", role._startSeconds );
+        PairedAnimationDefInternal::validateNonNegative( reader, node, "enterBlend", role._enterBlend );
+        PairedAnimationDefInternal::validateNonNegative( reader, node, "exitBlend", role._exitBlend );
 
         // 앵커는 기준이라 정렬을 적지 않는다. 앵커 밖의 역할은 정렬 방식을 꼭 적는다(적지 않음 = 맞추지 않음으로 두지 않는다).
         const bool bHasAlign = XMLFields::findFieldText( node, role, role._align ) != nullptr;
@@ -239,7 +239,7 @@ namespace sw
                 PairedAnimationDefInternal::requireFinite( reader, node, "offset", role._offset.data()[axis] );
             }
             PairedAnimationDefInternal::requireFinite( reader, node, "yaw", role._yaw.radians() );
-            PairedAnimationDefInternal::requireNonNegative( reader, node, "maxAlignDistance", role._maxAlignDistance );
+            PairedAnimationDefInternal::validateNonNegative( reader, node, "maxAlignDistance", role._maxAlignDistance );
         }
         else
         {
@@ -274,7 +274,7 @@ namespace sw
     void PairedAnimationDef::readNotify( const XMLNode& node, CharacterDataReader& reader )
     {
         const PairedAnimationNotifyDef notify = reader.readProperties<PairedAnimationNotifyDef>( node )._value;
-        PairedAnimationDefInternal::requireNonNegative( reader, node, "time", notify._time );
+        PairedAnimationDefInternal::validateNonNegative( reader, node, "time", notify._time );
         _content._listNotify.push_back( notify );
     }
 
@@ -288,9 +288,9 @@ namespace sw
         }
         _content._bHasSelect = true;
         _content._select     = select;
-        PairedAnimationDefInternal::requireHalfTurn( reader, node, "minAngle", select._minBearing );
-        PairedAnimationDefInternal::requireHalfTurn( reader, node, "maxAngle", select._maxBearing );
-        PairedAnimationDefInternal::requireNonNegative( reader, node, "maxDistance", select._maxDistance );
+        PairedAnimationDefInternal::validateHalfTurn( reader, node, "minAngle", select._minBearing );
+        PairedAnimationDefInternal::validateHalfTurn( reader, node, "maxAngle", select._maxBearing );
+        PairedAnimationDefInternal::validateNonNegative( reader, node, "maxDistance", select._maxDistance );
     }
 
     void PairedAnimationDef::validate( CharacterDataReader& reader )

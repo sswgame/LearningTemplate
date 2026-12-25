@@ -75,7 +75,7 @@ namespace sw
          */
         [[nodiscard]] static HTTPHeadScan findEnd( string_view bytes, size_t maxHeadBytes, size_t& outHeadBytes );
         /** @brief 빈 줄 앞까지의 머리 @p head 를 읽습니다. 문법 · 길이 규칙을 어기면 false 이고 `_pError` 가 이유다. */
-        [[nodiscard]] static bool parse( string_view head, HTTPMessageKind kind, HTTP1MessageHead& out );
+        [[nodiscard]] static bool parse( string_view head, HTTPMessageKind kind, HTTP1MessageHead& outValue );
         /** @brief chunked 구간 머리 줄(CRLF 앞까지)의 크기를 읽습니다. 16 진 1 ~ 15 자리 뒤에는 끝이나 `;확장` 만 온다(공백 거절 — 밀반입 기법이 흔히 쓰는 자리). */
         [[nodiscard]] static bool parseChunkSize( string_view line, uint64& outSize );
         /**

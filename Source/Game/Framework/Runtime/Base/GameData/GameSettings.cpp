@@ -82,7 +82,7 @@ namespace sw
             // 입력 맵 묶음 — 엔진의 `InputMapSourceList` 이 같은 파일에서 읽는다. 게임 시작 · 쿠킹 · 패널이 같은 길을 쓴다.
             if ( XMLNode::isSameName( pName, InputMapSourceList::kSettingsElement ) )
                 continue;
-            // 팩 밖에서 읽는 필수 데이터 — 종류 하나에 팩 하나다. 자리는 읽는 쪽(`GameInstance::makeRequiredDataPath`)이 등록 줄의 규칙으로 만든다.
+            // 팩 밖에서 읽는 필수 데이터 — 종류 하나에 팩 하나다. 자리는 읽는 쪽(`GameInstance::tryMakeRequiredDataPath`)이 등록 줄의 규칙으로 만든다.
             if ( XMLNode::isSameName( pName, "RequiredData" ) )
             {
                 auto [line, bRead]  = XMLFields::readProperties<RequiredDataParams>( child, issues ); // 두 칸 모두 필수
@@ -133,7 +133,7 @@ namespace sw
                 for ( const XMLNode item : child.children( kXMLItemTag ) )
                 {
                     const utf8* const pItemText = item.getText() != nullptr ? item.getText() : "";
-                    pSequence->addElementDefault( pList );
+                    pSequence->addDefaultElement( pList );
                     void* const pElement = pSequence->getElement( pList, pSequence->getSize( pList ) - 1 );
                     if ( ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, pFound->_container._elementTypeName, pItemText, context, pFound->findElementBinding() ) == false )
                     {

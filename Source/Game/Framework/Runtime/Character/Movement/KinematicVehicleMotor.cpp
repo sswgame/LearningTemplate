@@ -236,7 +236,7 @@ namespace sw
 
     void KinematicVehicleMotor::pollEvents( vector<KinematicVehicleEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     float32 KinematicVehicleMotor::computeSteerRate( float32 speed ) const

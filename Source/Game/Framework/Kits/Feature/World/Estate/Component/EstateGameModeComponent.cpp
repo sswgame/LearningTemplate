@@ -42,7 +42,7 @@ namespace sw
         const GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
         if ( pState == nullptr )
             return;
-        const int32 hour = pState->getClock().getDay() * kHoursPerDay + pState->getClock().getHourInt();
+        const int32 hour = pState->getClock().getDay() * kHoursPerDay + pState->getClock().getWholeHour();
         if ( _lastHour >= 0 && hour > _lastHour )
             _state.advanceHours( *_pCatalog, hour - _lastHour );
         _lastHour = hour;
@@ -90,7 +90,7 @@ namespace sw
 
     optional<int32> EstateGameModeComponent::findWorkerStamina( const hashed_string& worker ) const
     {
-        const EstateHire* const pHired = VectorUtil::findBy<&EstateHire::_worker>( _state._listHire, worker );
+        const EstateHiredWorker* const pHired = VectorUtil::findBy<&EstateHiredWorker::_worker>( _state._listHire, worker );
         if ( pHired == nullptr )
             return nullopt;
         return pHired->_stamina;

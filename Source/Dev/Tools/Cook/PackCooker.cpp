@@ -19,13 +19,13 @@
 
 #include "Dev/Engine/Data/Asset/Reference/AssetReferenceFields.h"
 #include "Dev/Tools/Cook/CookCache.h"
+#include "Dev/Tools/Cook/PackDependencySet.h"
 #include "Dev/Tools/Cook/PackPatchBuilder.h"
-#include "Dev/Tools/Cook/PackReachableSet.h"
 #include "Dev/Tools/Cook/PackSceneChunkPlan.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/PathRemoval.h"
+#include "Engine/Base/PathRemovalKind.h"
 #include "Engine/Data/Asset/AssetPackIndex.h"
 #include "Engine/Data/Content/AssetCookPath.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -130,7 +130,7 @@ namespace sw
                 unordered_set<string>         _uniqueIncluded;
                 unordered_set<string>         _uniqueReferencedExcluded;
                 PackStagedSelection           _staged;
-                vector<PackSceneReach>        _listSceneReach;    ///< 씬 청크로 미룬 씬마다의 닿음(`PackSplitSettings::_listScenePattern` 이 비면 빈 목록)
+                vector<PackSceneDependency>   _listSceneReach;    ///< 씬 청크로 미룬 씬마다의 닿음(`PackSplitSettings::_listScenePattern` 이 비면 빈 목록)
                 PackSceneChunkPlan            _scenePlan;         ///< 기동 필수가 아닌 에셋의 청크
                 vector<vector<string>>        _listGameLayerRoot; ///< 굽는 게임마다의 덮어쓰기 층 뿌리(`PackEngineSettings::_listAssetLayer` — 정규화, 아래 층이 먼저)
                 unordered_map<string, string> _mapStemChunk;      ///< `<폴더 id>/<줄기>` → 청크 — 스테이징 산출물(씬 쿠킹본 · 프리로드 목록)이 원본의 청크를 따른다
@@ -138,12 +138,12 @@ namespace sw
 
             /**
              * @brief 굽는 게임 팩(정규화한 루트) → 그 게임이 싣는 팩 목록입니다. 규칙 합치기(`mergeGameCookRules`)가 게임마다 한 번 읽고 고르기(`collectLayerRoots`)가 그대로 쓴다.
-             * @details 엔진의 목록 캐시(`ContentPackList::loadCached`)는 쓰지 않는다 — 쿠커는 그때의 매니페스트를 읽는다. 리치 그래프는 쿠킹 입력 입구(`IPackReachSource`)로 따로 읽는다.
+             * @details 엔진의 목록 캐시(`ContentPackList::loadCached`)는 쓰지 않는다 — 쿠커는 그때의 매니페스트를 읽는다. 리치 그래프는 쿠킹 입력 입구(`IPackDependencySource`)로 따로 읽는다.
              */
             using GamePackLists = unordered_map<string, ContentPackList>;
 
-            /** @brief 고르기가 글을 읽는 디스크 입구입니다. 읽기는 `AssetIO::readBinaryFile` 이라 고르기 범위(`PackReach`)가 받아 준다(그 범위의 기록은 쓰지 않는다). */
-            class PackDiskReachSource final : public IPackReachSource
+            /** @brief 고르기가 글을 읽는 디스크 입구입니다. 읽기는 `AssetIO::readBinaryFile` 이라 고르기 범위(`PackDependency`)가 받아 준다(그 범위의 기록은 쓰지 않는다). */
+            class PackDiskDependencySource final : public IPackDependencySource
             {
             public:
                 unordered_map<string, AbsolutePath> _mapAbsolutePath; ///< 에셋 id → 디스크 절대 경로(리눅스는 대소문자를 가린다 — 정규화한 id 로 열지 않는다)
@@ -160,7 +160,7 @@ namespace sw
                     return true;
                 }
 
-                bool tryFindAssetID( const AssetGUID& guid, string& outAssetID ) const override
+                bool tryGetAssetID( const AssetGUID& guid, string& outAssetID ) const override
                 {
                     // 쿠커는 원본 콘텐츠를 굽는다 — 기동이 지은 원본 색인(`AssetManager::tryMakeBaseIndexLayers`)이 GUID 의 자리다.
                     optional<string> assetID = AssetIndex::resolve( guid );
@@ -275,7 +275,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "PackCooker.GamePackListNotRead", "Pack cook: the packs of game '%#' were not listed before the selection", domain );
                         return false;
                     }
-                    const expected<string> settingsPath = found->second.resolveKind( constant::path::kGameSettingsKind, {} );
+                    const expected<string> settingsPath = found->second.resolveType( constant::path::kGameSettingsKind, {} );
                     if ( settingsPath.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.PackSettingsNotDeclared", "Pack cook: game pack '%#' has no settings file in its manifest - %#", domain, settingsPath.error() );
@@ -302,7 +302,7 @@ namespace sw
              * @brief 층이 얹히는 카탈로그를 게임마다 층까지 합쳐 참조 규칙을 봅니다 — 층의 행은 원본의 행을 가리킬 수 있어 층 파일 하나만 보면 답할 수 없다. 깨진 참조가 있으면 false 입니다.
              * @details 합치기는 런타임의 층 단계와 같은 함수(`AssetComposer::mergeLayer`)다. 원본이 굽는 도메인에 없는 층은 경고만 한다(일부 도메인만 굽는 실행).
              */
-            [[nodiscard]] static bool validateLayeredCatalogs( const PackCookParams& params, const PackDiskReachSource& files, const PackSelection& selection )
+            [[nodiscard]] static bool validateLayeredCatalogs( const PackCookParams& params, const PackDiskDependencySource& files, const PackSelection& selection )
             {
                 const shared_ptr<const DataCatalogReferenceRules> pReferences = DataCatalogReferenceRules::load();
                 if ( pReferences == nullptr )
@@ -363,13 +363,13 @@ namespace sw
             }
 
             /** @brief 고르기 요약입니다 — 도메인마다 담은 파일 수 · 바이트와 후보 수 · 바이트, 그리고 합계(보고 · 크기 추적용). */
-            static void logSelection( const vector<PackDomainCandidates>& listCandidates, const PackReachableSet& reach )
+            static void logSelection( const vector<PackDomainCandidates>& listCandidate, const PackDependencySet& reach )
             {
                 uint64 totalIncludedCount = 0;
                 uint64 totalCount         = 0;
                 uint64 totalIncludedBytes = 0;
                 uint64 totalBytes         = 0;
-                for ( const PackDomainCandidates& candidates : listCandidates )
+                for ( const PackDomainCandidates& candidates : listCandidate )
                 {
                     uint64 includedCount = 0;
                     uint64 includedBytes = 0;
@@ -384,15 +384,15 @@ namespace sw
                         ++includedCount;
                         includedBytes += candidateStat._sizeBytes;
                     }
-                    SW_LOG_INFO_ID( "PackCooker.PackReachDomain", "Pack cook reach: %# packs %# of %# files (%# of %# bytes)", candidates._domain, includedCount,
+                    SW_LOG_INFO_ID( "PackCooker.PackDependencyDomain", "Pack cook reach: %# packs %# of %# files (%# of %# bytes)", candidates._domain, includedCount,
                                     static_cast<uint64>( candidates._listFile.size() ), includedBytes, bytes );
                     totalIncludedCount += includedCount;
                     totalCount += candidates._listFile.size();
                     totalIncludedBytes += includedBytes;
                     totalBytes += bytes;
                 }
-                SW_LOG_INFO_ID( "PackCooker.PackReachSummary", "Pack cook reach: %# roots, %# of %# files (%# of %# bytes) across %# domains", reach._rootCount, totalIncludedCount, totalCount,
-                                totalIncludedBytes, totalBytes, static_cast<uint64>( listCandidates.size() ) );
+                SW_LOG_INFO_ID( "PackCooker.PackDependencySummary", "Pack cook reach: %# roots, %# of %# files (%# of %# bytes) across %# domains", reach._rootCount, totalIncludedCount, totalCount,
+                                totalIncludedBytes, totalBytes, static_cast<uint64>( listCandidate.size() ) );
             }
 
             /**
@@ -400,7 +400,7 @@ namespace sw
              * @details 팩 작업은 도메인 · 몫마다 따로 돌아 한 팩만 보면 다른 팩(`common`)의 카탈로그를 볼 수 없다 — 모든 도메인을 한 번에 보는 고르기 작업 안에서 한다.
              *          카탈로그는 펼친 글로 본다(물려받은 항목 · 다른 팩 부모의 항목도 항목이다). 표에 칸 줄이 없으면 읽지 않는다.
              */
-            [[nodiscard]] static bool validateCatalogKeys( const PackCookParams& params, const PackSelection& selection, const vector<PackDomainCandidates>& listCandidates )
+            [[nodiscard]] static bool validateCatalogKeys( const PackCookParams& params, const PackSelection& selection, const vector<PackDomainCandidates>& listCandidate )
             {
                 const shared_ptr<const DataCatalogReferenceRules> pReferences = DataCatalogReferenceRules::load();
                 if ( pReferences == nullptr )
@@ -411,7 +411,7 @@ namespace sw
                 DataCatalogKeyCheck       check( references );
                 DataInheritanceDiskSource source{ params._contentRoot, engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
                 bool                      bRead = true;
-                for ( const PackDomainCandidates& candidates : listCandidates )
+                for ( const PackDomainCandidates& candidates : listCandidate )
                 {
                     for ( const PackCandidateFile& file : candidates._listFile )
                     {
@@ -450,10 +450,10 @@ namespace sw
              * @details 쿠킹본은 한 벌이라 읽을 때의 값을 담지 못한다. 그대로 구우면 쿠커 기계의 품질 · 언어가 굳고(조건), 배포본에서 층이 얹히지 않는다 — 개발 실행에서는 둘 다 되므로
              *          배포본에서야 드러난다. 부모 씬 · 넣은 씬 · 중첩 프리팹도 파일마다 여기를 지난다. 쿠킹 축 조건(`platform` · `target`)은 쿠커가 풀어 담는다.
              */
-            [[nodiscard]] static bool validateCookedSources( const PackSelection& selection, const vector<PackDomainCandidates>& listCandidates )
+            [[nodiscard]] static bool validateCookedSources( const PackSelection& selection, const vector<PackDomainCandidates>& listCandidate )
             {
                 bool bValid = true;
-                for ( const PackDomainCandidates& candidates : listCandidates )
+                for ( const PackDomainCandidates& candidates : listCandidate )
                 {
                     for ( const PackCandidateFile& file : candidates._listFile )
                     {
@@ -486,13 +486,13 @@ namespace sw
                 return bValid;
             }
 
-            /** @brief 리치 그래프(`PackReachGraph`)의 입력입니다. 그래프가 참조로 들므로 그래프보다 오래 산다. */
-            struct PackReachInputs
+            /** @brief 리치 그래프(`PackDependencyGraph`)의 입력입니다. 그래프가 참조로 들므로 그래프보다 오래 산다. */
+            struct PackDependencyInputs
             {
                 AssetReferenceFields                        _properties;
                 shared_ptr<const DataCatalogReferenceRules> _pCatalogKeys; ///< `CatalogKey<Tag>` 칸 표(항목 단위 카탈로그의 항목을 부르는 형식 있는 칸). 채운 뒤에는 늘 있다
-                PackReachFiles                              _files;
-                PackDiskReachSource                         _source;
+                PackDependencyFiles                         _files;
+                PackDiskDependencySource                    _source;
                 vector<PackDomainCandidates>                _listCandidates;
             };
 
@@ -501,7 +501,7 @@ namespace sw
              * @details 팩 고르기(`selectFiles`)와 셰이더 굽기 앞의 리치(`PackCooker::collectReachedAssets`)가 같은 입력을 본다. 쿠킹 세션 안이면 부르는 쪽이 작업 범위를 연다.
              */
             [[nodiscard]] static bool loadReachInputs( const PackConfig& config, const PackCookParams& params, const vector<string>& listDomain, const GamePackLists& gamePackLists,
-                                                       PackReachInputs& outInputs )
+                                                       PackDependencyInputs& outInputs )
             {
                 // 이 표가 바뀌면 고르는 파일도 바뀌므로 입력이다.
                 if ( outInputs._properties.load( params._projectRoot ) == false )
@@ -553,42 +553,42 @@ namespace sw
             }
 
             /**
-             * @brief 굽는 모든 도메인을 한 번에 보고 담을 파일을 고릅니다(`PackReachableSet`). 빠진 참조가 있으면 오류를 남기고 false 입니다.
-             * @details 작업 범위 하나(`PackReach`) 안에서 읽는다 — 쿠킹 세션은 작업 밖 읽기를 막는다. 그 범위의 입력은 기록하지 않는다: 고른 결과는 팩마다 설정 해시로 들어가고
+             * @brief 굽는 모든 도메인을 한 번에 보고 담을 파일을 고릅니다(`PackDependencySet`). 빠진 참조가 있으면 오류를 남기고 false 입니다.
+             * @details 작업 범위 하나(`PackDependency`) 안에서 읽는다 — 쿠킹 세션은 작업 밖 읽기를 막는다. 그 범위의 입력은 기록하지 않는다: 고른 결과는 팩마다 설정 해시로 들어가고
              *          담긴 파일은 팩 작업이 다시 읽어 그 작업의 입력이 된다(`computeSelectionHash`).
              */
             [[nodiscard]] static bool selectFiles( const PackConfig& config, const PackCookParams& params, const vector<string>& listDomain, const GamePackLists& gamePackLists, const CookJobDesc& desc,
                                                    PackSelection& outSelection )
             {
-                const CookJob reachJob( CookJobDesc::make( CookerID::PackReach, desc._settingsHash, desc._target ) );
+                const CookJob reachJob( CookJobDesc::make( CookerID::PackDependency, desc._settingsHash, desc._target ) );
 
-                PackReachInputs inputs;
+                PackDependencyInputs inputs;
                 if ( loadReachInputs( config, params, listDomain, gamePackLists, inputs ) == false )
                     return false;
                 // 그래프 하나를 전체 고르기 · 기동 필수 · 씬마다의 고르기가 함께 걷는다 — 글마다 한 번 읽고 푼다.
-                PackReachGraph   graph( inputs._properties, *inputs._pCatalogKeys, config._cookRules, inputs._files, inputs._source );
-                PackReachableSet reach;
-                const bool       bReached = collectReach( graph, reach );
+                PackDependencyGraph graph( inputs._properties, *inputs._pCatalogKeys, config._cookRules, inputs._files, inputs._source );
+                PackDependencySet   reach;
+                const bool          bReached = collectReach( graph, reach );
                 logSelection( inputs._listCandidates, reach );
                 if ( bReached == false )
                     return false;
-                const PackDiskReachSource&          source         = inputs._source;
-                const vector<PackDomainCandidates>& listCandidates = inputs._listCandidates;
-                vector<PackDomainSources>           listSources;
-                for ( const PackDomainCandidates& candidates : listCandidates )
+                const PackDiskDependencySource&     source        = inputs._source;
+                const vector<PackDomainCandidates>& listCandidate = inputs._listCandidates;
+                vector<PackDomainSources>           listSource;
+                for ( const PackDomainCandidates& candidates : listCandidate )
                 {
-                    PackDomainSources& sources = listSources.emplace_back();
+                    PackDomainSources& sources = listSource.emplace_back();
                     sources._domain            = candidates._domain;
                     sources._listExistingID    = candidates._listExisting;
                 }
-                outSelection._staged.build( listSources, reach, params._mapRequestedShaderBinary );
+                outSelection._staged.build( listSource, reach, params._mapRequestedShaderBinary );
                 outSelection._uniqueIncluded           = std::move( reach._uniqueIncluded );
                 outSelection._uniqueReferencedExcluded = std::move( reach._uniqueReferencedExcluded );
                 outSelection._listGameLayerRoot        = inputs._files._listGameLayerRoot; // 그래프가 아래 씬 청크 고르기까지 목록을 빌려 쓴다 — 옮기지 않는다
                 // 셋 다 돈다 — 한 번에 모두 알린다.
                 const bool bLayersValid  = validateLayeredCatalogs( params, source, outSelection );
-                const bool bSourcesValid = validateCookedSources( outSelection, listCandidates );
-                const bool bAllValid     = validateCatalogKeys( params, outSelection, listCandidates ) && bLayersValid && bSourcesValid;
+                const bool bSourcesValid = validateCookedSources( outSelection, listCandidate );
+                const bool bAllValid     = validateCatalogKeys( params, outSelection, listCandidate ) && bLayersValid && bSourcesValid;
                 if ( bAllValid == false )
                     return false;
                 return planSceneChunks( config, graph, outSelection );
@@ -599,7 +599,7 @@ namespace sw
              * @details 기동 필수는 씬 패턴에 맞는 씬을 뿌리로 쓰지 않고 다시 고른 집합이다 — 게임 설정의 첫 씬처럼 다른 뿌리가 참조로 닿는 씬은 그 안에 든다.
              *          남은 씬마다 그 씬에서만 다시 훑어 닿음을 얻는다.
              */
-            [[nodiscard]] static bool planSceneChunks( const PackConfig& config, PackReachGraph& graph, PackSelection& inoutSelection )
+            [[nodiscard]] static bool planSceneChunks( const PackConfig& config, PackDependencyGraph& graph, PackSelection& inoutSelection )
             {
                 if ( config._split._listScenePattern.empty() )
                     return true;
@@ -609,8 +609,8 @@ namespace sw
                     if ( StringUtil::matchesAnyPathPattern( config._split._listScenePattern, assetID ) )
                         uniqueDeferredRoot.insert( assetID );
                 }
-                PackReachableSet startupReach;
-                if ( PackReachableSet::collect( graph, uniqueDeferredRoot, startupReach ) == false )
+                PackDependencySet startupReach;
+                if ( PackDependencySet::collect( graph, uniqueDeferredRoot, startupReach ) == false )
                 {
                     SW_LOG_ERROR_ID( "PackCooker.SceneChunkEssentialFailed", "Pack cook: following references without the deferred scenes failed (reasons above) - no pack is written" );
                     return false;
@@ -624,15 +624,15 @@ namespace sw
                 VectorUtil::sort( listScene );
                 for ( const string& sceneID : listScene )
                 {
-                    PackReachableSet sceneReach;
-                    if ( PackReachableSet::collectFromRoots( graph, { sceneID }, sceneReach ) == false )
+                    PackDependencySet sceneReach;
+                    if ( PackDependencySet::collectFromRoots( graph, { sceneID }, sceneReach ) == false )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.SceneChunkReachFailed", "Pack cook: following references from scene '%#' failed (reasons above) - no pack is written", sceneID );
                         return false;
                     }
-                    PackSceneReach& reach = inoutSelection._listSceneReach.emplace_back();
-                    reach._sceneID        = sceneID;
-                    reach._uniqueReached  = std::move( sceneReach._uniqueIncluded );
+                    PackSceneDependency& reach = inoutSelection._listSceneReach.emplace_back();
+                    reach._sceneID             = sceneID;
+                    reach._uniqueReached       = std::move( sceneReach._uniqueIncluded );
                 }
                 expected<PackSceneChunkPlan> plan = PackSceneChunkPlan::plan( startupReach._uniqueIncluded, inoutSelection._listSceneReach );
                 if ( plan.has_value() == false )
@@ -851,11 +851,11 @@ namespace sw
             }
 
             /** @brief 그래프의 뿌리부터 참조를 따라 담을 것을 모읍니다. 실패하면 오류를 남기고 false 입니다(까닭은 그래프가 먼저 남겼다). */
-            [[nodiscard]] static bool collectReach( PackReachGraph& graph, PackReachableSet& outReach ) // 그래프는 걷는 동안 읽은 글을 캐시한다
+            [[nodiscard]] static bool collectReach( PackDependencyGraph& graph, PackDependencySet& outReach ) // 그래프는 걷는 동안 읽은 글을 캐시한다
             {
-                if ( PackReachableSet::collect( graph, {}, outReach ) )
+                if ( PackDependencySet::collect( graph, {}, outReach ) )
                     return true;
-                SW_LOG_ERROR_ID( "PackCooker.PackReachFailed", "Pack cook: following references from the cook roots failed (reasons above) - no pack is written" );
+                SW_LOG_ERROR_ID( "PackCooker.PackDependencyFailed", "Pack cook: following references from the cook roots failed (reasons above) - no pack is written" );
                 return false;
             }
 
@@ -1054,7 +1054,7 @@ namespace sw
                     if ( reference.has_value() == false )
                         return unexpected( reference.error() );
                     const shared_ptr<Material> material = Material::create();
-                    if ( material->loadFromDiskFile( item._absPath ) == false )
+                    if ( material->loadFromFile( item._absPath ) == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "a packed material could not be read", assetID } );
                     index._listEntry.push_back( MaterialTagIndex::makeEntry( std::move( *reference ), *material ) );
                 }
@@ -1125,7 +1125,7 @@ namespace sw
                         continue;
                     }
                     if ( ContainerUtil::contains( selection._uniqueIncluded, source._assetID ) == false )
-                        continue; // 뿌리에서 참조로 닿지 않는다 - 이 빌드의 게임이 쓰지 않는다(`PackReachableSet`)
+                        continue; // 뿌리에서 참조로 닿지 않는다 - 이 빌드의 게임이 쓰지 않는다(`PackDependencySet`)
                     outListing._listItem.push_back( makeFileItem( source._pathInPack, source._absPath, PackItemSource::Source ) );
                 }
 
@@ -1212,12 +1212,12 @@ namespace sw
              * @brief 쿠커 장부 파일 이름입니다 — 쿠커가 쓴 팩 파일 이름을 한 줄씩 적는다. 형제 팩 정리는 이 장부에 있는 것만 지운다.
              * @details 쿠커만 읽는 중간 산출물이라 배포 폴더(`--pack-dir`)가 아니라 쿠킹 중간 폴더(`--cooked-dir`, 빌드 프리셋마다 하나) 바로 아래에 둔다.
              */
-            static constexpr string_view kCookedPackLedgerName = "CookedPacks.txt";
+            static constexpr string_view kCookedPackListName = "CookedPacks.txt";
 
             /** @brief 쿠킹 중간 폴더의 장부를 읽습니다. 없으면 빈 장부입니다. 읽지 못하면 false 입니다. */
-            [[nodiscard]] static bool readCookedPackLedger( const AbsolutePath& cookedDir, unordered_set<string>& outSetName )
+            [[nodiscard]] static bool readCookedPackList( const AbsolutePath& cookedDir, unordered_set<string>& outUniqueName )
             {
-                const AbsolutePath ledgerPath = cookedDir.join( kCookedPackLedgerName );
+                const AbsolutePath ledgerPath = cookedDir.join( kCookedPackListName );
                 if ( FileUtil::isRegularFile( ledgerPath ) == false )
                     return true;
                 string text;
@@ -1231,7 +1231,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "PackCooker.LedgerLineRejected", "팩 쿠킹: 장부 '%#' 의 줄 '%#' 은 팩 폴더 바로 아래의 .pack 이름이 아니다 - 장부를 지우거나 고친 뒤 다시 굽는다", ledgerPath.str(), name );
                         return false;
                     }
-                    outSetName.insert( string( name ) );
+                    outUniqueName.insert( string( name ) );
                 }
                 return true;
             }
@@ -1403,7 +1403,7 @@ namespace sw
             }
 
             /** @brief 장부를 이름 순으로 씁니다. */
-            [[nodiscard]] static bool writeCookedPackLedger( const AbsolutePath& cookedDir, const unordered_set<string>& uniqueName )
+            [[nodiscard]] static bool writeCookedPackList( const AbsolutePath& cookedDir, const unordered_set<string>& uniqueName )
             {
                 vector<string> listName( uniqueName.begin(), uniqueName.end() );
                 VectorUtil::sort( listName );
@@ -1412,16 +1412,16 @@ namespace sw
                 {
                     text.append( name ).append( "\n" );
                 }
-                return FileUtil::ensureFolderExists( cookedDir ).has_value() && FileUtil::writeFile( cookedDir.join( kCookedPackLedgerName ), text ).has_value();
+                return FileUtil::ensureFolderExists( cookedDir ).has_value() && FileUtil::writeFile( cookedDir.join( kCookedPackListName ), text ).has_value();
             }
 
             /**
              * @brief 도메인 폴더와 `chunks/` 에서 도메인의 형제 팩(`<도메인>.*.pack`) 가운데 이번 쿠킹이 쓰지 않은 것을 정리합니다. 기본 이름(`<도메인>.pack`)은 늘 쓰므로 건드리지 않는다.
-             * @details 지우는 것은 쿠커 장부(@p inoutSetLedger — 지난 쿠킹들이 쓴 팩)에 있는 것뿐이고, 장부에서도 뺀다. 장부에 없는 형제는 사람이 둔 파일일 수 있어 경고만 남긴다
+             * @details 지우는 것은 쿠커 장부(@p inoutUniqueLedger — 지난 쿠킹들이 쓴 팩)에 있는 것뿐이고, 장부에서도 뺀다. 장부에 없는 형제는 사람이 둔 파일일 수 있어 경고만 남긴다
              *          (그대로 두면 마운트가 같은 도메인의 겹침으로 거절할 수 있다).
              * @return 목록을 못 읽거나 지우지 못하면 이유를 남기고 false 입니다.
              */
-            [[nodiscard]] static bool removeStaleSiblingPacks( const AbsolutePath& packOutputDir, const string& domain, const vector<string>& listWrittenPath, unordered_set<string>& inoutSetLedger )
+            [[nodiscard]] static bool removeStaleSiblingPacks( const AbsolutePath& packOutputDir, const string& domain, const vector<string>& listWrittenPath, unordered_set<string>& inoutUniqueLedger )
             {
                 const string                             baseName = PackCooker::makePackFileName( domain );
                 StringBuilder<constant::buffer::kMax256> prefixBuilder;
@@ -1444,10 +1444,10 @@ namespace sw
                         const bool        bSibling = StringUtil::startsWith( fileName, prefix ) && name != baseName;
                         if ( bSibling == false || VectorUtil::contains( listWrittenPath, PathText::joinPath( folderName, fileName ) ) )
                             continue;
-                        if ( ContainerUtil::contains( inoutSetLedger, name ) == false )
+                        if ( ContainerUtil::contains( inoutUniqueLedger, name ) == false )
                         {
                             SW_LOG_WARNING_ID( "PackCooker.PackCookUnknownSibling", "Pack cook: %# looks like a split pack of %# but the cooker did not write it (not in %#) - it is left; remove it if it is stale",
-                                               packPath.str(), domain, kCookedPackLedgerName );
+                                               packPath.str(), domain, kCookedPackListName );
                             continue;
                         }
                         listStale.push_back( packPath );
@@ -1456,7 +1456,7 @@ namespace sw
                 }
                 // 갈라진 팩은 크고 여럿일 수 있어 한꺼번에 병렬로 지운다
                 vector<uint8> listRemoved;
-                (void)engine::removePaths( listStale, engine::PathRemoval::File, listRemoved );
+                (void)engine::removePaths( listStale, engine::PathRemovalKind::File, listRemoved );
                 bool bAllGone = true;
                 for ( size_t index = 0; index < listStale.size(); ++index )
                 {
@@ -1467,7 +1467,7 @@ namespace sw
                         const bool    bRewritten = std::any_of( listWrittenPath.begin(), listWrittenPath.end(), [&staleName]( const string& path )
                         { return PathText::getFileNamePart( path ) == staleName; } );
                         if ( bRewritten == false )
-                            inoutSetLedger.erase( staleName );
+                            inoutUniqueLedger.erase( staleName );
                         SW_LOG_INFO_ID( "PackCooker.PackCookRemovedSibling", "Pack cook: removed %# - %# is split into fewer packs now", listStale[index].str(), domain );
                     }
                     else
@@ -1596,7 +1596,7 @@ namespace sw
         };
     } // namespace
 
-    bool PackCooker::removeOrphanDomainPacks( const vector<string>& listCookedDomain, const AbsolutePath& packOutputDir, unordered_set<string>& inoutSetLedger )
+    bool PackCooker::removeOrphanDomainPacks( const vector<string>& listCookedDomain, const AbsolutePath& packOutputDir, unordered_set<string>& inoutUniqueLedger )
     {
         unordered_set<string> uniqueAliveStem;
         for ( const string& domain : listCookedDomain )
@@ -1605,7 +1605,7 @@ namespace sw
         }
         bool           bAllGone = true;
         vector<string> listOrphan;
-        for ( const string& name : inoutSetLedger )
+        for ( const string& name : inoutUniqueLedger )
         {
             const string_view stem = string_view( name ).substr( 0, name.find( '.' ) ); // `<줄기>.pack` · `<줄기>.<청크>.<번호>.pack`
             if ( ContainerUtil::contains( uniqueAliveStem, string( stem ) ) == false )
@@ -1621,13 +1621,13 @@ namespace sw
                 listOrphanPack.push_back( packOutputDir.join( pDomainFolder ).join( name ) );
             }
             vector<uint8> listPackRemoved;
-            (void)engine::removePaths( listOrphanPack, engine::PathRemoval::File, listPackRemoved );
+            (void)engine::removePaths( listOrphanPack, engine::PathRemovalKind::File, listPackRemoved );
             if ( VectorUtil::contains( listPackRemoved, static_cast<uint8>( SW_FALSE ) ) )
             {
                 bAllGone = false;
                 continue;
             }
-            inoutSetLedger.erase( name );
+            inoutUniqueLedger.erase( name );
             SW_LOG_INFO_ID( "PackCooker.PackCookRemovedOrphan", "Pack cook: removed %# - this cook no longer bakes its domain", name );
         }
         return bAllGone;
@@ -1832,7 +1832,7 @@ namespace sw
         outSignatureHex.clear();
         // 서명은 담는 바이트 그대로에 건다(읽는 쪽이 같은 바이트를 확인한다).
         const string_view payload{ reinterpret_cast<const utf8*>( outBytes.data() ), outBytes.size() };
-        if ( pSigner != nullptr && PackSignature::trySign( pSigner->getProvider(), pSigner->getPrivateKeyPem().reveal(), payload, outSignatureHex ) == false )
+        if ( pSigner != nullptr && PackSignature::trySign( pSigner->getProvider(), pSigner->getPrivateKeyPEM().reveal(), payload, outSignatureHex ) == false )
         {
             SW_LOG_ERROR_ID( "PackCooker.ChunkManifestUnsigned", "Pack cook: a chunk manifest could not be signed - check the private key is an ES256 (P-256) PKCS#8 PEM" );
             return false;
@@ -1840,27 +1840,27 @@ namespace sw
         return true;
     }
 
-    bool PackCooker::collectReachedAssets( const PackConfig& engineConfig, const PackCookParams& params, unordered_set<string>& outSetReached )
+    bool PackCooker::collectReachedAssets( const PackConfig& engineConfig, const PackCookParams& params, unordered_set<string>& outUniqueReached )
     {
-        outSetReached.clear();
+        outUniqueReached.clear();
         const bool bFoldersGiven = params._projectRoot.empty() == false && params._contentRoot.empty() == false && params._shaderFolder.empty() == false;
         if ( bFoldersGiven == false )
         {
-            SW_LOG_ERROR_ID( "PackCooker.PackReachNeedsContent", "Pack reach needs the project root, the content root and a shader folder" );
+            SW_LOG_ERROR_ID( "PackCooker.PackDependencyNeedsContent", "Pack reach needs the project root, the content root and a shader folder" );
             return false;
         }
         PackCookerInternal::PackCookPlan plan;
         if ( PackCookerInternal::prepareCook( engineConfig, params, CookJobDesc::make( CookerID::PackGameRules, 0 ), plan ) == false )
             return false;
-        const CookJob                       reachJob{ CookJobDesc::make( CookerID::PackReach, 0 ) };
-        PackCookerInternal::PackReachInputs inputs;
+        const CookJob                            reachJob{ CookJobDesc::make( CookerID::PackDependency, 0 ) };
+        PackCookerInternal::PackDependencyInputs inputs;
         if ( PackCookerInternal::loadReachInputs( plan._config, params, plan._listDomain, plan._gamePackLists, inputs ) == false )
             return false;
-        PackReachGraph   graph( inputs._properties, *inputs._pCatalogKeys, plan._config._cookRules, inputs._files, inputs._source );
-        PackReachableSet reach;
+        PackDependencyGraph graph( inputs._properties, *inputs._pCatalogKeys, plan._config._cookRules, inputs._files, inputs._source );
+        PackDependencySet   reach;
         if ( PackCookerInternal::collectReach( graph, reach ) == false )
             return false;
-        outSetReached = std::move( reach._uniqueIncluded );
+        outUniqueReached = std::move( reach._uniqueIncluded );
         return true;
     }
 
@@ -1900,9 +1900,9 @@ namespace sw
         uint32                             failedCount = 0;
         PackCookerInternal::PackCookTiming timing;
         const Stopwatch                    totalWatch;
-        const int64                        outputHashStart = cookCache.getOutputHashNanos(); // 이 쿠킹의 몫만 센다
-        unordered_set<string>              uniqueLedger;                                     // 이 팩 폴더에 쿠커가 쓴 팩(형제 팩 정리의 근거, 장부는 쿠킹 중간 폴더에 둔다)
-        if ( PackCookerInternal::readCookedPackLedger( params._cookedDir, uniqueLedger ) == false )
+        const int64                        outputHashStart = cookCache.getOutputHashNanoseconds(); // 이 쿠킹의 몫만 센다
+        unordered_set<string>              uniqueLedger;                                           // 이 팩 폴더에 쿠커가 쓴 팩(형제 팩 정리의 근거, 장부는 쿠킹 중간 폴더에 둔다)
+        if ( PackCookerInternal::readCookedPackList( params._cookedDir, uniqueLedger ) == false )
         {
             SW_LOG_ERROR_ID( "PackCooker.PackLedgerUnreadable", "Pack cook: the cooked pack ledger in %# could not be read", params._cookedDir.str() );
             return false;
@@ -1995,13 +1995,13 @@ namespace sw
         }
         if ( removeOrphanDomainPacks( listDomain, params._packOutputDir, uniqueLedger ) == false )
             ++failedCount;
-        if ( PackCookerInternal::writeCookedPackLedger( params._cookedDir, uniqueLedger ) == false )
+        if ( PackCookerInternal::writeCookedPackList( params._cookedDir, uniqueLedger ) == false )
         {
             SW_LOG_ERROR_ID( "PackCooker.PackLedgerUnwritable", "Pack cook: the cooked pack ledger in %# could not be written", params._cookedDir.str() );
             ++failedCount;
         }
         PackCookerInternal::logSummary( outPackCount, failedCount, desc._target, totalWatch.getElapsed().toNanoseconds(),
-                                        cookCache.getOutputHashNanos() - outputHashStart, timing );
+                                        cookCache.getOutputHashNanoseconds() - outputHashStart, timing );
         return failedCount == 0;
     }
 } // namespace sw

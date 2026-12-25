@@ -361,11 +361,11 @@ namespace sw
                 outValue           = static_cast<float32>( wide );
                 return bNumber;
             }
-            [[nodiscard]] static bool parse( const JSONDocumentInternal::JSONImpl& json, bool& outValue )
+            [[nodiscard]] static bool parse( const JSONDocumentInternal::JSONImpl& json, bool& outbValue )
             {
                 if ( json.is_boolean() == false )
                     return false;
-                outValue = json.get<bool>();
+                outbValue = json.get<bool>();
                 return true;
             }
             [[nodiscard]] static bool parse( const JSONDocumentInternal::JSONImpl& json, string& outValue )
@@ -643,9 +643,9 @@ namespace sw
             *pDestination = *pSource;
     }
 
-    void JSONValue::setBool( bool value ) const
+    void JSONValue::setBool( bool bValue ) const
     {
-        JSONDocumentInternal::assign( _pValue, value );
+        JSONDocumentInternal::assign( _pValue, bValue );
     }
 
     void JSONValue::setInt( int64 value ) const

@@ -82,7 +82,7 @@ namespace sw
 
     void MonsterHuntBestiary::pollEvents( vector<MonsterHuntBestiaryEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     MonsterHuntBestiary::Entry& MonsterHuntBestiary::getOrCreateEntry( const hashed_string& monsterID )
@@ -135,7 +135,7 @@ namespace sw
             return;
         for ( const Entry& entry : _listEntry )
         {
-            io.check( _pCatalog->findMonster( entry._monsterID ) != nullptr ); // 카탈로그 검사만 손으로 — 수의 범위는 `PROPERTY( Min )` 이 지킨다
+            io.validate( _pCatalog->findMonster( entry._monsterID ) != nullptr ); // 카탈로그 검사만 손으로 — 수의 범위는 `PROPERTY( Min )` 이 지킨다
         }
         _eventBuffer.clear();
     }

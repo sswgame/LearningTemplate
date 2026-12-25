@@ -112,7 +112,7 @@ namespace sw
         void resumePairedAnimation( GameObjectManager& manager );
 
         void makeView( InteractionView& outViewer ) const;
-        void gatherCandidates( const GameObjectManager& manager, const GameObject& owner, const InteractionView& viewer );
+        void collectCandidates( const GameObjectManager& manager, const GameObject& owner, const InteractionView& viewer );
         /** @brief 대상 하나가 쓸 수 있고 닿으면 후보 목록에 넣습니다. 목록을 도는 길과 격자 질의 길이 같은 판정을 쓰는 자리입니다. */
         void considerCandidate( const InteractableComponent& interactable, const GameObject& owner, const InteractionView& viewer );
         /** @brief 초점만 바꿉니다(자기 상태). 대상의 강조는 `syncHighlight` 가 틱 뒤에 맞춘다 — 남의 컴포넌트를 틱에서 쓰지 않는다. */

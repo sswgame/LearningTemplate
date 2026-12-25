@@ -58,7 +58,7 @@ namespace sw
         /** @brief 조종이 요청한 수평 속도(`setMoveVelocity`)입니다 — "요청 → 실제" 를 비교한다. 아무 스레드에서 읽어도 된다. */
         float32 getRequestedMoveVelocity() const;
         /** @brief 상태 해시에 트랜스폼과 속도 · 접지를 접습니다. */
-        void foldStateHash( Hasher& inoutBuilder ) const override;
+        void hashCombineState( Hasher& inoutBuilder ) const override;
 
         /** @brief 월드 배율(마지막 물리 프레임에 읽은 값)을 굽은 충돌 캡슐입니다 — 백엔드 캐릭터가 이 크기로 지어진다(반지름은 X, 높이는 Y). */
         PhysicsShapeDesc2D getScaledCapsule() const;
@@ -66,7 +66,7 @@ namespace sw
         void               setRadius( float32 radius );
         float32            getHalfHeight() const { return _halfHeight; }
         void               setHalfHeight( float32 halfHeight );
-        /** @brief 보간하는 두 자리와 읽어 둔 월드 자리를 옮깁니다 — 캐릭터 상태는 2D 씬이 옮긴다(`Box2DPhysicsScene::shiftOrigin`). */
+        /** @brief 보간하는 두 자리와 읽어 둔 월드 자리를 옮깁니다 — 캐릭터 상태는 2D 씬이 옮긴다(`Box2DPhysicsScene::applyWorldOffset`). */
         void onWorldOriginShifted( const float3& delta ) override;
         /** @brief 자기 오브젝트가 링크를 넘었으면 공중 속도 · 수직 속도 · 입력을 링크 변환으로 돌립니다(3D 컨트롤러와 같다). */
         void onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link ) override;

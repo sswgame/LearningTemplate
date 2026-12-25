@@ -2,7 +2,7 @@
  * @file DevFeatureRegistrySubsystem.h
  * @brief 개발 기능 DLL(매니페스트 종류 `DevFeature`)이 `SW_DEV_FEATURE` 로 등록한 붙이기 함수의 등록부입니다. 등록되면 붙이고, 빠지면 해제 토큰 묶음을 풉니다.
  * @details 개발 기반 DLL(DevTools — 등록부 · 모듈 리로드 · 파일 감시, 리로드하지 않는다)과 영역별 개발 기능 DLL(핫 리로드한다)의 이음매다.
- *          기능 DLL 은 런타임 코드를 고치지 않고 관찰자 · 데코레이터(`DecoratorSlot`) · 개발 명령으로만 붙는다(언리얼 Developer 모듈 · Gameplay Debugger 의 확장 자리).
+ *          기능 DLL 은 런타임 코드를 고치지 않고 관찰자 · 데코레이터(`DecoratorChain`) · 개발 명령으로만 붙는다(언리얼 Developer 모듈 · Gameplay Debugger 의 확장 자리).
  *          붙이기 · 풀기는 목록의 살아 있는 줄과 맞추는 한 길(`reconcile`)이다. 리로드에서 옛 이미지가 먼저 떨어지면 풀고 새 이미지가 오를 때 붙는다.
  *          목록이 같은 이름을 대체하면(새 이미지가 먼저 오르는 리로드) 옛 묶음을 풀고 새 함수로 붙고, 대체가 취소되어 옛 줄이 돌아오면 옛 함수로 다시 붙는다.
  *          매니페스트에서 빼 모듈이 올라오지 않으면 등록이 없어 아무것도 붙지 않는다.
@@ -21,17 +21,17 @@
 #include "Core/Registry/StaticRegistrar.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Dev/Tools/Feature/DevFeatureLease.h"
+#include "Dev/Tools/Feature/DevFeatureCleanupList.h"
 
 #include "Engine/Base/Module/ModuleEntryRegistrar.h"
 
 namespace sw
 {
     /**
-     * @brief 개발 기능 하나의 붙이기 함수입니다. 붙인 것(구독 · 되돌릴 일)을 @p lease 에 쥐여 준다. 떼기는 묶음이 한다.
+     * @brief 개발 기능 하나의 붙이기 함수입니다. 붙인 것(구독 · 되돌릴 일)을 @p cleanupList 에 쥐여 준다. 떼기는 묶음이 한다.
      * @return 붙이지 못했으면 이유를 알리고 false 입니다 — 그때까지 쥐인 것은 바로 풀린다.
      */
-    using DevFeatureAttachFunction = bool ( * )( DevFeatureLease& lease );
+    using DevFeatureAttachFunction = bool ( * )( DevFeatureCleanupList& cleanupList );
 
     /** @brief 개발 기능 하나의 등록 줄입니다. 문자열은 등록한 이미지(기능 DLL)의 정적 저장소에 있습니다. */
     struct DevFeatureRegistration
@@ -69,7 +69,7 @@ namespace sw
         /** @brief 붙어 있는 기능 수입니다. */
         size_t getAttachedCount() const;
         /** @brief 붙은 기능들이 쥔 해제 토큰 수의 합입니다(떨어지면 0 이 되어야 한다 — 시나리오 감시 값). */
-        size_t getHeldTokenCount() const;
+        size_t getCleanupCount() const;
         /** @brief 프로세스가 시작한 뒤 붙이기에 성공한 횟수입니다. 줄지 않으므로 리로드로 다시 붙었는지 본다. */
         uint64 getAttachTotal() const;
 
@@ -77,9 +77,9 @@ namespace sw
         /** @brief 붙은 기능 하나입니다. 붙이기가 졌으면 묶음이 비어 있고 다시 붙이지 않는다(같은 등록으로 되풀이해 지지 않게). */
         struct Attached
         {
-            const DevFeatureRegistration* _pRegistration;
-            unique_ptr<DevFeatureLease>   _pLease;
-            uint8                         _bSucceeded : 1;
+            const DevFeatureRegistration*     _pRegistration;
+            unique_ptr<DevFeatureCleanupList> _pCleanupList;
+            uint8                             _bSucceeded : 1;
         };
 
         /** @brief 목록의 살아 있는 줄과 붙은 기능을 맞춥니다. 목록에 없는 기능은 풀고, 붙지 않은 줄은 붙인다(엔진이 돌지 않으면 풀기만 한다). */
@@ -104,6 +104,6 @@ namespace sw
 /**
  * @brief 개발 기능의 붙이기 함수를 기능 DLL 의 `.cpp` 에서 등록합니다(`namespace sw` 안, 함수 밖). 개발 구성만 짓는 DLL 이라 배포 분기가 없다.
  * @param name    기능 이름(식별자). 글로 바꿔 등록 이름으로 쓰고 변수 이름에도 붙인다
- * @param pAttach `bool( DevFeatureLease& )` 붙이기 함수
+ * @param pAttach `bool( DevFeatureCleanupList& )` 붙이기 함수
  */
 #define SW_DEV_FEATURE( name, pAttach ) SW_STATIC_REGISTRATION( devFeature, ::sw::DevFeatureRegistration, ::sw::DevFeatureRegistrar, name, #name, pAttach )

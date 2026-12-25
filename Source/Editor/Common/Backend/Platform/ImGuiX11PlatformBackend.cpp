@@ -102,7 +102,7 @@ namespace sw::editor
             platformIO.Platform_SetWindowTitle     = &forwardToActive<&ImGuiX11PlatformBackend::setWindowTitle>;
 
             // 모니터를 하나도 못 읽으면 가짜 모니터로 계속하지 않고 초기화 실패로 멈춘다(호출 쪽이 실패를 처리한다)
-            if ( updateMonitors() == false )
+            if ( rebuildMonitors() == false )
             {
                 SW_LOG_ERROR_ID( "ImGuiX11.ImGuiX11PlatformBackend2", "The ImGui X11 platform backend found no usable monitor (no RandR monitor and the X screen size is zero)" );
                 return false; // 정리는 호출 쪽(ImGuiEditor)이 shutdownPlatformBackend 로 한다
@@ -134,7 +134,7 @@ namespace sw::editor
         /** @brief 모니터가 바뀌면(연결 · 해상도 · 패널) 다시 읽습니다. 다 빠져 비면 ImGui 는 뷰포트 자리를 정할 곳이 없다 - 다음 변화까지 전의 목록을 쓰지 않고 그대로 알린다. */
         void refreshMonitors() override
         {
-            if ( _monitorGeneration != getWindow()->getMonitorGeneration() && updateMonitors() == false )
+            if ( _monitorGeneration != getWindow()->getMonitorGeneration() && rebuildMonitors() == false )
                 SW_LOG_WARNING_ID( "ImGuiX11.NoMonitorAfterChange", "The X11 window reports no monitor after a display change" );
         }
 
@@ -603,7 +603,7 @@ namespace sw::editor
         }
 
         /** @brief 모니터 목록을 창에서 다시 읽습니다(주 모니터가 0 번 - ImGui 의 약속이다). 하나도 못 읽으면 false 입니다. */
-        [[nodiscard]] bool updateMonitors()
+        [[nodiscard]] bool rebuildMonitors()
         {
             ImGuiPlatformIO& platformIO = ImGui::GetPlatformIO();
             platformIO.Monitors.resize( 0 );

@@ -60,12 +60,12 @@ namespace sw::editor
         if ( EditorFontSetupInternal::readTypography( fontSize, iconScale ) == false )
             return false;
         // 후보는 `SystemFontCandidates` 의 표다. 하나도 없으면 ImGui 기본 글꼴로 대신하지 않고 멈춘다 — 대신하면 한글 · 아이콘이 빈 상자로 그려져도 원인이 로그 한 줄에 묻힌다.
-        const string_view iconNames[] = { EditorPaths::kIconFontFileName };
-        const DiskPath    basePath    = findFontFile( SystemFontCandidates::kBase );
-        const DiskPath    monoPath    = findFontFile( SystemFontCandidates::kMono );
-        const string      koreanPath  = findFontFile( SystemFontCandidates::kKorean ).str();
-        const string      kanaPath    = findFontFile( SystemFontCandidates::kJapanese ).str();
-        const string      iconPath    = findFontFile( iconNames ).str();
+        const string_view arrIconNames[] = { EditorPaths::kIconFontFileName };
+        const DiskPath    basePath       = findFontFile( SystemFontCandidates::kBase );
+        const DiskPath    monoPath       = findFontFile( SystemFontCandidates::kMono );
+        const string      koreanPath     = findFontFile( SystemFontCandidates::kKorean ).str();
+        const string      kanaPath       = findFontFile( SystemFontCandidates::kJapanese ).str();
+        const string      iconPath       = findFontFile( arrIconNames ).str();
         if ( basePath.empty() )
             SW_LOG_ERROR_ID( "EditorFontSetup.NoBaseFontEditortooldefaults", "SystemFontCandidates::kBase 의 본문 글꼴이 에디터 팩 fonts/ 와 OS 글꼴 폴더에 없습니다" );
         if ( monoPath.empty() )

@@ -2,10 +2,10 @@
 	<SceneSettings _bStreaming="true" _unloadMargin="8" _maxCellLoadsPerFrame="2" _addToWorldBudgetMicroseconds="2000" _hlodMergeMaxInstanceCount="4">
 		<_cellGrid _cellSize="16" _loadingRadius="32" />
 	</SceneSettings>
-	<entities>
+	<gameObjects>
 		<!-- 화면 카메라 — GameCamera(Game)의 카메라 매니저가 뷰 타깃 GameplayView(Custom, 디렉터가 기수를 내려다보는 직교 시점으로 움직인다)를 받아 그린다(언리얼 PlayerCameraManager 의 뷰 타깃).
 		     말에 타면 빙의가 말로 가지만 시점은 디렉터가 기수를 따라가므로 PlayerController 는 뷰 타깃을 폰으로 옮기지 않는다(_bManageViewTarget false). -->
-		<entity id="1" name="GameCamera">
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -26,9 +26,9 @@
 					<CameraManagerComponent _localID="3555541265262269731" _componentName="CameraManagerComponent" _bActive="true" _viewTarget="114" _localPlayerIndex="0" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 마을 앞 보급 상자 — 기수가 R(West.Carry)로 들고 다시 눌러 내려놓는다(automation/wildwest_carry). 시작 자리 화면 밖이고 다른 시나리오의 순간이동 자리와 떨어져 있다. 층 Debris 라 든 동안 기수를 밀지 않는다. -->
-		<entity id="116" name="SupplyCrate">
+		<node id="116" name="SupplyCrate">
 			<GameObject _schemaVersion="0" _name="SupplyCrate" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
@@ -72,8 +72,8 @@
 					</TagComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="114" name="GameplayView">
+		</node>
+		<node id="114" name="GameplayView">
 			<GameObject _schemaVersion="0" _name="GameplayView" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -101,8 +101,8 @@
 					</CameraDirectorComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="115" name="PlayerController">
+		</node>
+		<node id="115" name="PlayerController">
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<PlayerControllerComponent _localID="4811566279812111972" _componentName="PlayerControllerComponent" _bActive="true" _playerIndex="0" _bManageViewTarget="false" />
@@ -111,8 +111,8 @@
 					<InventoryComponent _localID="6105517398214400001" _componentName="InventoryComponent" _bActive="true" _openSlotCount="16" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
@@ -131,8 +131,8 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Ground">
+		</node>
+		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
@@ -182,8 +182,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="Player">
+		</node>
+		<node id="4" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _componentName="CharacterControllerComponent"
@@ -241,7 +241,7 @@
 							<item>West.Whistle</item>
 							<item>West.Use</item>
 							<item>West.Carry</item>
-							<item>West.DeadEye</item>
+							<item>West.SlowAim</item>
 							<item>West.Care</item>
 							<item>West.Breed</item>
 							<item>West.Greet</item>
@@ -306,8 +306,8 @@
 					</DelayedResultComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="Bessie">
+		</node>
+		<node id="5" name="Bessie">
 			<GameObject _schemaVersion="0" _name="Bessie" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -428,7 +428,7 @@
 							</RaisingActivityDef>
 						</_listActivity>
 					</RaisingComponent>
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="Cargo" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="Cargo" _reach="1.5" />
 					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
 					<MeshComponent _localID="710000000000000001" _componentName="jerky_1" _bActive="true" _localPosition="-0.45,1.3,-0.20" _localRotation="0,1.5707964,0" _localScale="0.25,0.25,0.15"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:ce723edc5d8e4a5f947dc8cba7f6f7d6" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
@@ -462,8 +462,8 @@
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="Shadow">
+		</node>
+		<node id="6" name="Shadow">
 			<GameObject _schemaVersion="0" _name="Shadow" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -586,8 +586,8 @@
 					</RaisingComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="BessieAI">
+		</node>
+		<node id="7" name="BessieAI">
 			<GameObject _schemaVersion="0" _name="BessieAI" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<FollowOwnerAIControllerComponent _localID="5534389168816619034" _componentName="FollowOwnerAIControllerComponent"
@@ -599,8 +599,8 @@
 					                         _ownerObject="4" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="8" name="ShadowAI">
+		</node>
+		<node id="8" name="ShadowAI">
 			<GameObject _schemaVersion="0" _name="ShadowAI" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<FollowOwnerAIControllerComponent _localID="5534389168816619034" _componentName="FollowOwnerAIControllerComponent"
@@ -612,8 +612,8 @@
 					                         _ownerObject="4" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="9" name="Ranch">
+		</node>
+		<node id="9" name="Ranch">
 			<GameObject _schemaVersion="0" _name="Ranch" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" />
@@ -625,7 +625,7 @@
 					                          _playerState="115"
 					                          _whistleButton="West.Whistle"
 					                          _useButton="West.Use"
-					                          _deadEyeButton="West.DeadEye"
+					                          _deadEyeButton="West.SlowAim"
 					                          _careButton="West.Care"
 					                          _breedButton="West.Breed"
 					                          _switchButton="West.Switch"
@@ -661,8 +661,8 @@
 					                        _documentPath="guid:690b60eef6442750d66401a061ff9912" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="10" name="Cactus_1">
+		</node>
+		<node id="10" name="Cactus_1">
 			<GameObject _schemaVersion="0" _name="Cactus_1" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -680,8 +680,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="11" name="Cactus_2">
+		</node>
+		<node id="11" name="Cactus_2">
 			<GameObject _schemaVersion="0" _name="Cactus_2" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -699,8 +699,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="12" name="Cactus_3">
+		</node>
+		<node id="12" name="Cactus_3">
 			<GameObject _schemaVersion="0" _name="Cactus_3" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -718,8 +718,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="13" name="Cactus_4">
+		</node>
+		<node id="13" name="Cactus_4">
 			<GameObject _schemaVersion="0" _name="Cactus_4" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -737,8 +737,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="14" name="Cactus_5">
+		</node>
+		<node id="14" name="Cactus_5">
 			<GameObject _schemaVersion="0" _name="Cactus_5" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -756,8 +756,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="15" name="Cactus_6">
+		</node>
+		<node id="15" name="Cactus_6">
 			<GameObject _schemaVersion="0" _name="Cactus_6" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -775,8 +775,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="16" name="Cactus_7">
+		</node>
+		<node id="16" name="Cactus_7">
 			<GameObject _schemaVersion="0" _name="Cactus_7" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -794,8 +794,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="17" name="Cactus_8">
+		</node>
+		<node id="17" name="Cactus_8">
 			<GameObject _schemaVersion="0" _name="Cactus_8" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -813,8 +813,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="18" name="Rock_1">
+		</node>
+		<node id="18" name="Rock_1">
 			<GameObject _schemaVersion="0" _name="Rock_1" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -832,8 +832,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="19" name="Rock_2">
+		</node>
+		<node id="19" name="Rock_2">
 			<GameObject _schemaVersion="0" _name="Rock_2" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -851,8 +851,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="20" name="Rock_3">
+		</node>
+		<node id="20" name="Rock_3">
 			<GameObject _schemaVersion="0" _name="Rock_3" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -870,8 +870,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="21" name="Rock_4">
+		</node>
+		<node id="21" name="Rock_4">
 			<GameObject _schemaVersion="0" _name="Rock_4" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -889,8 +889,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="22" name="Rock_5">
+		</node>
+		<node id="22" name="Rock_5">
 			<GameObject _schemaVersion="0" _name="Rock_5" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -908,8 +908,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="23" name="Fence_1">
+		</node>
+		<node id="23" name="Fence_1">
 			<GameObject _schemaVersion="0" _name="Fence_1" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -927,8 +927,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="24" name="Fence_2">
+		</node>
+		<node id="24" name="Fence_2">
 			<GameObject _schemaVersion="0" _name="Fence_2" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -946,8 +946,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="25" name="Fence_3">
+		</node>
+		<node id="25" name="Fence_3">
 			<GameObject _schemaVersion="0" _name="Fence_3" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -965,8 +965,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="26" name="Fence_4">
+		</node>
+		<node id="26" name="Fence_4">
 			<GameObject _schemaVersion="0" _name="Fence_4" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -984,8 +984,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="27" name="Fence_5">
+		</node>
+		<node id="27" name="Fence_5">
 			<GameObject _schemaVersion="0" _name="Fence_5" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -1003,8 +1003,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="28" name="Fence_6">
+		</node>
+		<node id="28" name="Fence_6">
 			<GameObject _schemaVersion="0" _name="Fence_6" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -1022,8 +1022,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="29" name="Fence_7">
+		</node>
+		<node id="29" name="Fence_7">
 			<GameObject _schemaVersion="0" _name="Fence_7" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -1041,9 +1041,9 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 평원 동쪽 마을 — 골든이 찍는 시작 자리(원점 둘레)의 화면 · 그림자 밖이다. 씬이 흐름 격자(_bStreaming)라 시나리오가 순간이동해도 있도록 늘 싣는다. -->
-		<entity id="100" name="Strongbox">
+		<node id="100" name="Strongbox">
 			<GameObject _schemaVersion="0" _name="Strongbox" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1067,14 +1067,14 @@
 					               _boundsRadius="1.723"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
 					                      _kind="Crime"
 					                      _crime="theft" _reach="2.5" _bOnce="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="101" name="Clerk">
+		</node>
+		<node id="101" name="Clerk">
 			<GameObject _schemaVersion="0" _name="Clerk" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1089,14 +1089,14 @@
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkFemale" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<LawWitnessComponent _localID="4364234661719889896" _componentName="LawWitnessComponent" _bActive="true" _bLawman="false" />
-					<WesternDeedComponent _localID="13701282418047745046" _componentName="WesternDeedComponent"
+					<WesternInteractionComponent _localID="13701282418047745046" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
 					                      _kind="SilenceWitness"
 					                      _honorAction="silence_witness" _reach="1.5" _bOnce="true" _bHideWhenUsed="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="102" name="Sheriff">
+		</node>
+		<node id="102" name="Sheriff">
 			<GameObject _schemaVersion="0" _name="Sheriff" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1112,14 +1112,14 @@
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="7" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
 					<LawWitnessComponent _localID="4364234661719889896" _componentName="LawWitnessComponent" _bActive="true" _bLawman="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
 					                      _kind="PayBounty"
 					                      _reach="2.5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="103" name="Stranger">
+		</node>
+		<node id="103" name="Stranger">
 			<GameObject _schemaVersion="0" _name="Stranger" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1133,14 +1133,14 @@
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="6" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
 					                      _kind="HonorAction"
 					                      _honorAction="help_stranger" _reach="2.5" _bOnce="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="104" name="Deer">
+		</node>
+		<node id="104" name="Deer">
 			<GameObject _schemaVersion="0" _name="Deer" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1153,14 +1153,14 @@
 					                _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.35,0.35,0.35" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:9efed390dc7741e89569cd1e40f4b6d0" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035" _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:e489f1d7927a4878ba2843b5e6454523" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent" _bActive="true" _animationSetPath="guid:94beb5fb7dc54e608e64519824af82af" _initialState="idle" _bPlayOnBegin="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
 					                      _kind="Hunt"
 					                      _animal="deer" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _fright="0.6" _frightRange="30" _bOnce="true" _bHideWhenUsed="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="105" name="SkinningRack">
+		</node>
+		<node id="105" name="SkinningRack">
 			<GameObject _schemaVersion="0" _name="SkinningRack" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1184,14 +1184,14 @@
 					               _boundsRadius="0.269"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
 					                      _kind="Skin"
 					                      _reach="2.5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="106" name="TradingPost">
+		</node>
+		<node id="106" name="TradingPost">
 			<GameObject _schemaVersion="0" _name="TradingPost" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1215,14 +1215,14 @@
 					               _boundsRadius="1.509"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
 					                      _kind="SellPelts"
 					                      _reach="2.5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="107" name="Campfire">
+		</node>
+		<node id="107" name="Campfire">
 			<GameObject _schemaVersion="0" _name="Campfire" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1246,14 +1246,14 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
 					                      _kind="Eat"
 					                      _food="jerky" _reach="2.5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="108" name="Wardrobe">
+		</node>
+		<node id="108" name="Wardrobe">
 			<GameObject _schemaVersion="0" _name="Wardrobe" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1277,15 +1277,15 @@
 					               _boundsRadius="1.501"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
 					                      _kind="ChangeClothes"
 					                      _clothing="duster" _reach="2.5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 마을 남동쪽(X 80) — 데드아이 사냥 · 사체 팔기 · 복면 절도. 보안관(X 70)과 점원(X 44) 시야 밖이고 위 자리와 겹치지 않는다. -->
-		<entity id="130" name="Buck">
+		<node id="130" name="Buck">
 			<GameObject _schemaVersion="0" _name="Buck" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1298,14 +1298,14 @@
 					                _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.35,0.35,0.35" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:9efed390dc7741e89569cd1e40f4b6d0" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035" _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:e489f1d7927a4878ba2843b5e6454523" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent" _bActive="true" _animationSetPath="guid:94beb5fb7dc54e608e64519824af82af" _initialState="idle" _bPlayOnBegin="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
 					                      _kind="Hunt"
 					                      _animal="deer" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _fright="0.6" _frightRange="30" _bOnce="true" _bHideWhenUsed="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="131" name="Butcher">
+		</node>
+		<node id="131" name="Butcher">
 			<GameObject _schemaVersion="0" _name="Butcher" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1329,14 +1329,14 @@
 					               _boundsRadius="2.062"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
 					                      _kind="SellCarcasses"
 					                      _reach="2.5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="132" name="MaskStall">
+		</node>
+		<node id="132" name="MaskStall">
 			<GameObject _schemaVersion="0" _name="MaskStall" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1360,14 +1360,14 @@
 					               _boundsRadius="1.509"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
 					                      _kind="ChangeClothes"
 					                      _clothing="bandana" _reach="2.5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="133" name="SafeBox">
+		</node>
+		<node id="133" name="SafeBox">
 			<GameObject _schemaVersion="0" _name="SafeBox" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1391,15 +1391,15 @@
 					               _boundsRadius="1.723"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
 					                      _kind="Crime"
 					                      _crime="theft" _reach="2.5" _fright="0.3" _frightRange="20" _bOnce="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 보안관서 구금: 항복 · 탈옥 · 보석 · 형기 자리(wild_west_outlaw 시나리오가 차례로 쓴다). -->
-		<entity id="136" name="SurrenderDesk">
+		<node id="136" name="SurrenderDesk">
 			<GameObject _schemaVersion="0" _name="SurrenderDesk" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1423,13 +1423,13 @@
 					               _boundsRadius="2.062"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
 					                      _kind="Surrender" _reach="2.5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="137" name="JailDoor">
+		</node>
+		<node id="137" name="JailDoor">
 			<GameObject _schemaVersion="0" _name="JailDoor" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1453,13 +1453,13 @@
 					               _boundsRadius="4.5"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
 					                      _kind="Escape" _reach="2.5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="138" name="BailClerk">
+		</node>
+		<node id="138" name="BailClerk">
 			<GameObject _schemaVersion="0" _name="BailClerk" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1474,13 +1474,13 @@
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="2" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
 					                      _kind="PayBail" _reach="2.5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="139" name="JailBunk">
+		</node>
+		<node id="139" name="JailBunk">
 			<GameObject _schemaVersion="0" _name="JailBunk" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1504,14 +1504,14 @@
 					               _boundsRadius="2.377"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
 					                      _kind="ServeSentence" _reach="2.5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 금고(SafeBox) 옆 현금 상자. Strongbox · SafeBox 에 이어 털면 수배가 2 단계(보면 쏘는 추적), 3 단계(현상금 사냥꾼)로 오른다(*.western.xml Pursuit). -->
-		<entity id="135" name="CashBox">
+		<node id="135" name="CashBox">
 			<GameObject _schemaVersion="0" _name="CashBox" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1535,14 +1535,14 @@
 					               _boundsRadius="1.723"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
 					                      _kind="Crime"
 					                      _crime="theft" _reach="2.5" _fright="0.3" _frightRange="20" _bOnce="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="134" name="Cashier">
+		</node>
+		<node id="134" name="Cashier">
 			<GameObject _schemaVersion="0" _name="Cashier" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1559,8 +1559,8 @@
 					<LawWitnessComponent _localID="4364234661719889896" _componentName="LawWitnessComponent" _bActive="true" _bLawman="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="109" name="TownGate">
+		</node>
+		<node id="109" name="TownGate">
 			<GameObject _schemaVersion="0" _name="TownGate" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1578,12 +1578,12 @@
 					                          _bOnce="true" _onEnter="save.autosave(Checkpoint, town_gate)" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 마을 도착 컷 — 기수가 마을 앞(X 40)에 닿으면 TownArrival 이 ArrivalDirector 의 시퀀스(data/wild_west/arrival.seq.xml)를 한 번 튼다. 컷씬 동안 플레이어 입력을 막고(Blocked) HUD 를 숨기며,
 		     건너뛰기(Cutscene.Skip) · 빨리감기(Cutscene.FastForward)를 받는다. 범위 제한(Confined)으로 틀면 기수를 TownArrival 둘레 3 m 안에 둔다(automation/wildwest_arrivalskip). 컷 카메라 둘은 Custom 역할이라 직접 뽑히지 않고,
 		     시퀀스가 끝나면 화면이 GameCamera(디렉터의 내려다보는 직교 시점)로 돌아온다. 시나리오 automation/wildwest_arrivalcut 이 본다.
 		     본 기록은 판 상태 플래그 wildwest.arrivalSeen(세이브에 실린다)이고, 이미 마을 안에 나타난 기수(부활 · 불러오기 · 볼륨이 켜짐)에는 틀지 않는다(_bIgnoreSpawnInside true — 걸어 들어올 때만, automation/wildwest_arrivalonce). -->
-		<entity id="110" name="ArrivalCutA">
+		<node id="110" name="ArrivalCutA">
 			<GameObject _schemaVersion="0" _name="ArrivalCutA" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -1603,8 +1603,8 @@
 					                 _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="111" name="ArrivalCutB">
+		</node>
+		<node id="111" name="ArrivalCutB">
 			<GameObject _schemaVersion="0" _name="ArrivalCutB" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -1624,8 +1624,8 @@
 					                 _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="112" name="ArrivalDirector">
+		</node>
+		<node id="112" name="ArrivalDirector">
 			<GameObject _schemaVersion="0" _name="ArrivalDirector" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SequencePlayerComponent _localID="7060533932593436227" _componentName="SequencePlayerComponent"
@@ -1649,8 +1649,8 @@
 					<CinematicCameraComponent _localID="9401995068095844899" _componentName="CinematicCameraComponent" _bActive="true" _localPlayerIndex="0" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="113" name="TownArrival">
+		</node>
+		<node id="113" name="TownArrival">
 			<GameObject _schemaVersion="0" _name="TownArrival" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -1671,11 +1671,11 @@
 					                          _sequence="112" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 길찾기 무대(automation/wildwest_navstream) — 시작 카메라 뒤(z -28 ~ -52, 화면 밖)의 띠만 굽는다(표면 상자). 셀(16 m)을 여럿 가로지른다.
 		     Drifter 는 먼 FarPost(x 50 — 쿠킹본에서는 카메라 둘레 32 m 밖의 내려간 셀)로 가고, Climber 는 셀 경계(x 0)를 넘는 JumpLink 로 단(PlatformGoal) 위에 오르며,
 		     Herd 셋은 셀 경계 x -16 을 넘는다. 모두 늘 올라 있는 NPC 다(셀 소속이 아니다 — 내려간 셀 위에서는 대략 그래프로 가상 이동한다). 몸 메시가 없어 사진에 들지 않는다. -->
-		<entity id="117" name="NavigationSurface">
+		<node id="117" name="NavigationSurface">
 			<GameObject _schemaVersion="0" _name="NavigationSurface" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="10,0,-40" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -1685,8 +1685,8 @@
 					</NavMeshSurfaceComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="118" name="NavPlatform">
+		</node>
+		<node id="118" name="NavPlatform">
 			<GameObject _schemaVersion="0" _name="NavPlatform" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="3,1,-42" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="None" _mass="0">
@@ -1699,100 +1699,100 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="119" name="JumpLink">
+		</node>
+		<node id="119" name="JumpLink">
 			<GameObject _schemaVersion="0" _name="JumpLink" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-1.5,0,-42" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<NavMeshLinkComponent _localID="14248982297297280337" _startOffset="0,0,0" _endOffset="3,2,0" _width="1" _areaName="" _linkType="Jump" _bBidirectional="true" _bLinkEnabled="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="120" name="PlatformGoal">
+		</node>
+		<node id="120" name="PlatformGoal">
 			<GameObject _schemaVersion="0" _name="PlatformGoal" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="3.5,2,-42" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="121" name="Climber">
+		</node>
+		<node id="121" name="Climber">
 			<GameObject _schemaVersion="0" _name="Climber" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-6,0,-42" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<NavMeshAgentComponent _localID="1184447121065519204" _agentType="" _maxSpeed="3" _maxAcceleration="12" _stoppingDistance="0.5" _radius="0" _separationWeight="2" _avoidanceQuality="Medium" _turnRate="8" _driveMode="Transform" _bUpdateRotation="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="122" name="Drifter">
+		</node>
+		<node id="122" name="Drifter">
 			<GameObject _schemaVersion="0" _name="Drifter" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-30,0,-46" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<NavMeshAgentComponent _localID="1184447121065519204" _agentType="" _maxSpeed="6" _maxAcceleration="12" _stoppingDistance="0.5" _radius="0" _separationWeight="2" _avoidanceQuality="Medium" _turnRate="8" _driveMode="Transform" _bUpdateRotation="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="123" name="FarPost">
+		</node>
+		<node id="123" name="FarPost">
 			<GameObject _schemaVersion="0" _name="FarPost" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="50,0,-46" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="124" name="Herd_1">
+		</node>
+		<node id="124" name="Herd_1">
 			<GameObject _schemaVersion="0" _name="Herd_1" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-22,0,-34" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<NavMeshAgentComponent _localID="1184447121065519204" _agentType="" _maxSpeed="3" _maxAcceleration="12" _stoppingDistance="0.5" _radius="0" _separationWeight="2" _avoidanceQuality="Medium" _turnRate="8" _driveMode="Transform" _bUpdateRotation="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="125" name="Herd_2">
+		</node>
+		<node id="125" name="Herd_2">
 			<GameObject _schemaVersion="0" _name="Herd_2" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-22,0,-32" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<NavMeshAgentComponent _localID="1184447121065519204" _agentType="" _maxSpeed="3" _maxAcceleration="12" _stoppingDistance="0.5" _radius="0" _separationWeight="2" _avoidanceQuality="Medium" _turnRate="8" _driveMode="Transform" _bUpdateRotation="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="126" name="Herd_3">
+		</node>
+		<node id="126" name="Herd_3">
 			<GameObject _schemaVersion="0" _name="Herd_3" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-22,0,-30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<NavMeshAgentComponent _localID="1184447121065519204" _agentType="" _maxSpeed="3" _maxAcceleration="12" _stoppingDistance="0.5" _radius="0" _separationWeight="2" _avoidanceQuality="Medium" _turnRate="8" _driveMode="Transform" _bUpdateRotation="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="127" name="HerdGoal_1">
+		</node>
+		<node id="127" name="HerdGoal_1">
 			<GameObject _schemaVersion="0" _name="HerdGoal_1" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-10,0,-34" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="128" name="HerdGoal_2">
+		</node>
+		<node id="128" name="HerdGoal_2">
 			<GameObject _schemaVersion="0" _name="HerdGoal_2" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-10,0,-32" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="129" name="HerdGoal_3">
+		</node>
+		<node id="129" name="HerdGoal_3">
 			<GameObject _schemaVersion="0" _name="HerdGoal_3" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-10,0,-30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 초원의 마른 모래톱 — 흐르는 모래(반짝이는 낱알). -->
-		<entity id="900" name="SandDrift">
+		<node id="900" name="SandDrift">
 			<GameObject _schemaVersion="0" _name="SandDrift" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="8,0.02,6" _localRotation="0,0,0" _localScale="8,1,6" _attachOwner="None" _attachComponent="None" _meshID="Plane" _materialPath="guid:ea6841dfdce71923d283e1300ce309ec" _boundsRadius="0.866" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 서쪽 마을 잡화점(automation/wild_west/wild_west_store) — 계산대에서 8 m 를 벗어나면 가게를 나간 것이다. 점원은 -Z 를 본다. -->
-		<entity id="200" name="StoreCounter">
+		<node id="200" name="StoreCounter">
 			<GameObject _schemaVersion="0" _name="StoreCounter" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-60,0,40" _localRotation="0,0,0" _localScale="1,1,1"
@@ -1800,7 +1800,7 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,-0.006" _localRotation="0,0,0" _localScale="0.65,0.9,0.294"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:445d18888eb6f8c0786ac717dfcb6310" _materialPath="guid:33d4f2fc072ce8277b58c8a812a63f05"
 					               _boundsRadius="1.757" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="Checkout" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="Checkout" _reach="1.5" />
 					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
 					<MeshComponent _localID="710000000000000001" _componentName="jerky_1" _bActive="true" _localPosition="-0.22,1.0,0" _localRotation="0,0,0" _localScale="0.12,0.04,0.18"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:d1e26ab7cb1f4fcc907c4b5aa0768f8a" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
@@ -1831,8 +1831,8 @@
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="201" name="ShelfJerky">
+		</node>
+		<node id="201" name="ShelfJerky">
 			<GameObject _schemaVersion="0" _name="ShelfJerky" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-64,0,40" _localRotation="0,0,0" _localScale="1,1,1"
@@ -1840,7 +1840,7 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,-0" _localRotation="0,0,0" _localScale="0.65,0.9,0.599"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:f0a224db204f7e8b4b757f5ebd86d5db" _materialPath="guid:013d461677af91548a619d5234951063"
 					               _boundsRadius="1.501" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="PickGoods" _goods="jerky" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="PickGoods" _goods="jerky" _reach="1.5" />
 					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
 					<MeshComponent _localID="710000000000000001" _componentName="jerky_1" _bActive="true" _localPosition="-0.45,1.0,0" _localRotation="0,0,0" _localScale="0.12,0.04,0.18"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:d1e26ab7cb1f4fcc907c4b5aa0768f8a" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
@@ -1856,8 +1856,8 @@
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="202" name="ShelfRifle">
+		</node>
+		<node id="202" name="ShelfRifle">
 			<GameObject _schemaVersion="0" _name="ShelfRifle" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-64,0,44" _localRotation="0,0,0" _localScale="1,1,1"
@@ -1865,7 +1865,7 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,-0" _localRotation="0,0,0" _localScale="0.65,0.9,0.599"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:f0a224db204f7e8b4b757f5ebd86d5db" _materialPath="guid:013d461677af91548a619d5234951063"
 					               _boundsRadius="1.501" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="PickGoods" _goods="rifle" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="PickGoods" _goods="rifle" _reach="1.5" />
 					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
 					<MeshComponent _localID="710000000000000001" _componentName="rifle_1" _bActive="true" _localPosition="-0.20,1.4,0" _localRotation="-1.5707964,0,0" _localScale="0.05,0.19,1.0"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:72c5eba6dc1347f08fbd9a76a1f0fd73" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
@@ -1875,8 +1875,8 @@
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="203" name="RackDuster">
+		</node>
+		<node id="203" name="RackDuster">
 			<GameObject _schemaVersion="0" _name="RackDuster" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-64,0,36" _localRotation="0,0,0" _localScale="1,1,1"
@@ -1884,7 +1884,7 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,-0" _localRotation="0,0,0" _localScale="0.65,0.9,0.599"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:f0a224db204f7e8b4b757f5ebd86d5db" _materialPath="guid:013d461677af91548a619d5234951063"
 					               _boundsRadius="1.501" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="PickGoods" _goods="duster" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="PickGoods" _goods="duster" _reach="1.5" />
 					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
 					<MeshComponent _localID="710000000000000001" _componentName="duster_1" _bActive="true" _localPosition="-0.28,1.3,0" _localRotation="0,0,0" _localScale="0.5,0.8,0.25"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:8557b1e888be4ac3b4365bf5fb7e31ca" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
@@ -1894,8 +1894,8 @@
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="204" name="RackStetson">
+		</node>
+		<node id="204" name="RackStetson">
 			<GameObject _schemaVersion="0" _name="RackStetson" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-60,0,36" _localRotation="0,0,0" _localScale="1,1,1"
@@ -1903,7 +1903,7 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,-0" _localRotation="0,0,0" _localScale="0.65,0.9,0.599"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:f0a224db204f7e8b4b757f5ebd86d5db" _materialPath="guid:013d461677af91548a619d5234951063"
 					               _boundsRadius="1.501" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="PickGoods" _goods="stetson" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="PickGoods" _goods="stetson" _reach="1.5" />
 					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
 					<MeshComponent _localID="710000000000000001" _componentName="stetson_1" _bActive="true" _localPosition="-0.28,1.05,0" _localRotation="0,0,0" _localScale="0.4,0.14,0.4"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:431bdb466ad97446f148566580747a12" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
@@ -1913,8 +1913,8 @@
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="205" name="BarberChair">
+		</node>
+		<node id="205" name="BarberChair">
 			<GameObject _schemaVersion="0" _name="BarberChair" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-56,0,36" _localRotation="0,0,0" _localScale="1,1,1"
@@ -1922,15 +1922,15 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,0.042" _localRotation="0,0,0" _localScale="0.874,0.874,0.874"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:6f7549160cc9b04338f94057dbb6cdb0" _materialPath="guid:013d461677af91548a619d5234951063"
 					               _boundsRadius="1.395" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="PickGoods" _goods="hair_slick" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="PickGoods" _goods="hair_slick" _reach="1.5" />
 					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
 					<MeshComponent _localID="710000000000000001" _componentName="hair_slick_1" _bActive="true" _localPosition="0.00,1.05,0" _localRotation="0,0,0" _localScale="0.14,0.1,0.14"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:2bb85db6c61b4deca986aa3adaf88bb0" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="206" name="TattooChair">
+		</node>
+		<node id="206" name="TattooChair">
 			<GameObject _schemaVersion="0" _name="TattooChair" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-56,0,40" _localRotation="0,0,0" _localScale="1,1,1"
@@ -1938,15 +1938,15 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,0.042" _localRotation="0,0,0" _localScale="0.874,0.874,0.874"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:6f7549160cc9b04338f94057dbb6cdb0" _materialPath="guid:013d461677af91548a619d5234951063"
 					               _boundsRadius="1.395" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="PickGoods" _goods="tattoo_eagle" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="PickGoods" _goods="tattoo_eagle" _reach="1.5" />
 					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
 					<MeshComponent _localID="710000000000000001" _componentName="tattoo_eagle_1" _bActive="true" _localPosition="0.00,0.95,0" _localRotation="0,0,0" _localScale="0.2,0.12,0.2"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:15950e2c356e46c18b6ea75d301985c8" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="207" name="ReturnTable">
+		</node>
+		<node id="207" name="ReturnTable">
 			<GameObject _schemaVersion="0" _name="ReturnTable" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-60,0,44" _localRotation="0,0,0" _localScale="1,1,1"
@@ -1954,11 +1954,11 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.333,0.6,0.3"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:b3fe38b2d3ca339230132664c9124877" _materialPath="guid:013d461677af91548a619d5234951063"
 					               _boundsRadius="2.062" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="ReturnGoods" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="ReturnGoods" _reach="1.5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="208" name="Shopkeeper">
+		</node>
+		<node id="208" name="Shopkeeper">
 			<GameObject _schemaVersion="0" _name="Shopkeeper" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-58,0,42" _localRotation="0,3.1415927,0" _localScale="1,1,1"
@@ -1980,8 +1980,8 @@
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="209" name="Deputy">
+		</node>
+		<node id="209" name="Deputy">
 			<GameObject _schemaVersion="0" _name="Deputy" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-40,0,40" _localRotation="0,-1.5707964,0" _localScale="1,1,1"
@@ -1994,8 +1994,8 @@
 					<LawResponderComponent _localID="7812340559001220003" _componentName="LawResponderComponent" _bActive="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="210" name="EmptyHouseWindow">
+		</node>
+		<node id="210" name="EmptyHouseWindow">
 			<GameObject _schemaVersion="0" _name="EmptyHouseWindow" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-70,0,-40" _localRotation="0,0,0" _localScale="1,1,1"
@@ -2006,13 +2006,13 @@
 					<MeshComponent _localID="7812340559001220005" _componentName="broken_1" _bActive="true" _localPosition="-0.3925,1.4,0" _localRotation="0,0,0" _localScale="0.815,1.48,0.12"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:a5c53a618ef448f7945962d6066fec7c" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="Crime" _crime="vandalism" _reach="1.5" />
-					<TraceComponent _localID="7812340559001220006" _componentName="TraceComponent" _bActive="true" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="Crime" _crime="vandalism" _reach="1.5" />
+					<DamageMarkComponent _localID="7812340559001220006" _componentName="DamageMarkComponent" _bActive="true" />
 					<GoodsDisplayComponent _localID="7812340559001220007" _componentName="GoodsDisplayComponent" _bActive="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="211" name="AlarmedSafe">
+		</node>
+		<node id="211" name="AlarmedSafe">
 			<GameObject _schemaVersion="0" _name="AlarmedSafe" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-40,0,10" _localRotation="0,0,0" _localScale="1,1,1"
@@ -2020,12 +2020,12 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,-0.01" _localRotation="0,0,0" _localScale="0.415,0.415,0.415"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:0cebed4a9b5f306e0c2bc84e21c9ee6b" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc"
 					               _boundsRadius="1.723" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="Crime" _crime="theft" _reach="1.5" _bOnce="true" _bAlarm="true" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="Crime" _crime="theft" _reach="1.5" _bOnce="true" _bAlarm="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 길가의 굶주린 나그네 — 다가가 먹이면(TriggerComponent 가 플래그를 세움) 이틀 뒤 편지로 돌아온다(automation/wild_west/wild_west_traveler). -->
-		<entity id="212" name="HungryTraveler">
+		<node id="212" name="HungryTraveler">
 			<GameObject _schemaVersion="0" _name="HungryTraveler" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-30,0,20" _localRotation="0,0,0" _localScale="1,1,1"
@@ -2036,9 +2036,9 @@
 					<TriggerComponent _localID="9754248446264375363" _componentName="TriggerComponent" _bActive="true" _activator="4" _radius="2" _bOnce="true" _onEnter="flag.set(wildwest.fedTraveler)" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 야영지 창고 — 육포 자루를 주워 창고에 다가가면 물자가 늘고, 하루마다 줄어든다(automation/wild_west/wild_west_camp). -->
-		<entity id="213" name="JerkySack">
+		<node id="213" name="JerkySack">
 			<GameObject _schemaVersion="0" _name="JerkySack" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-30,0,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
@@ -2046,8 +2046,8 @@
 					<PickupComponent _localID="6323976741138821867" _componentName="PickupComponent" _bActive="true" _activator="4" _radius="1.5" _itemID="jerky" _count="8" _bPickUpOnTouch="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="214" name="CampStore">
+		</node>
+		<node id="214" name="CampStore">
 			<GameObject _schemaVersion="0" _name="CampStore" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-30,0,36" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
@@ -2055,17 +2055,17 @@
 					<CampSupplyComponent _localID="7812340559001220040" _componentName="CampSupplyComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="false" _item="jerky" _supplyPerItem="1" _dailyUse="2" _goodDays="3" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 사슴 무리 — 잡은 사슴은 날이 지나면 돌아온다. 남은 수가 2 보다 적으면 두 배 걸린다(automation/wild_west/wild_west_wildlife). -->
-		<entity id="215" name="DeerHerd">
+		<node id="215" name="DeerHerd">
 			<GameObject _schemaVersion="0" _name="DeerHerd" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<WesternWildlifeComponent _localID="7812340559001220041" _componentName="WesternWildlifeComponent" _bActive="true" _animal="deer" _regrowDays="1" _minLiving="2" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 강도 계획 — 방식을 고르고(HeistPlan) 사전 작업(HeistScout)을 한 뒤 금고(HeistVault)에 간다(automation/wild_west/wild_west_heist). -->
-		<entity id="216" name="HeistPlan">
+		<node id="216" name="HeistPlan">
 			<GameObject _schemaVersion="0" _name="HeistPlan" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-30,0,-10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
@@ -2073,8 +2073,8 @@
 					<TriggerComponent _localID="9754248446264375363" _componentName="TriggerComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="false" _onEnter="flag.set(wildwest.heistQuiet)" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="217" name="HeistScout">
+		</node>
+		<node id="217" name="HeistScout">
 			<GameObject _schemaVersion="0" _name="HeistScout" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-30,0,-16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
@@ -2082,8 +2082,8 @@
 					<TriggerComponent _localID="9754248446264375363" _componentName="TriggerComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="false" _onEnter="flag.set(wildwest.heistScouted)" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="218" name="HeistVault">
+		</node>
+		<node id="218" name="HeistVault">
 			<GameObject _schemaVersion="0" _name="HeistVault" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-30,0,-22" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
@@ -2103,9 +2103,9 @@
 					</HeistTargetComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 강도 동료(HeistHireComponent): 금고의 동료 목록에서 하나를 고용한다. 견습 금고털이는 금고털이와 역할이 같다. -->
-		<entity id="219" name="HeistHireSafecracker">
+		<node id="219" name="HeistHireSafecracker">
 			<GameObject _schemaVersion="0" _name="HeistHireSafecracker" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-26,0,-10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
@@ -2113,8 +2113,8 @@
 					<HeistHireComponent _localID="7812340559001220043" _componentName="HeistHireComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="false" _target="218" _member="wildwest.crewSafecracker" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="220" name="HeistHireApprentice">
+		</node>
+		<node id="220" name="HeistHireApprentice">
 			<GameObject _schemaVersion="0" _name="HeistHireApprentice" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-26,0,-16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
@@ -2122,8 +2122,8 @@
 					<HeistHireComponent _localID="7812340559001220044" _componentName="HeistHireComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="false" _target="218" _member="wildwest.crewApprentice" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="221" name="HeistHireLookout">
+		</node>
+		<node id="221" name="HeistHireLookout">
 			<GameObject _schemaVersion="0" _name="HeistHireLookout" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-26,0,-22" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
@@ -2131,39 +2131,39 @@
 					<HeistHireComponent _localID="7812340559001220045" _componentName="HeistHireComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="false" _target="218" _member="wildwest.crewLookout" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 남쪽 초원의 생태 — 영양 무리는 늑대에게 사흘에 한 마리를 잃고, 먹이가 떨어지면 남쪽 서식지로 옮긴다(automation/wild_west/wild_west_ecology). -->
-		<entity id="222" name="Pronghorn">
+		<node id="222" name="Pronghorn">
 			<GameObject _schemaVersion="0" _name="Pronghorn" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="20,0,-50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:9efed390dc7741e89569cd1e40f4b6d0" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035" _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:e489f1d7927a4878ba2843b5e6454523" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent" _bActive="true" _animationSetPath="guid:94beb5fb7dc54e608e64519824af82af" _initialState="idle" _bPlayOnBegin="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="Hunt" _animal="pronghorn" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _bOnce="true" _bHideWhenUsed="true" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="Hunt" _animal="pronghorn" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _bOnce="true" _bHideWhenUsed="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="223" name="PronghornDoe">
+		</node>
+		<node id="223" name="PronghornDoe">
 			<GameObject _schemaVersion="0" _name="PronghornDoe" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="23,0,-50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.27,0.27,0.27" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:9efed390dc7741e89569cd1e40f4b6d0" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035" _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:e489f1d7927a4878ba2843b5e6454523" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent" _bActive="true" _animationSetPath="guid:94beb5fb7dc54e608e64519824af82af" _initialState="idle" _bPlayOnBegin="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="Hunt" _animal="pronghorn" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _bOnce="true" _bHideWhenUsed="true" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="Hunt" _animal="pronghorn" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _bOnce="true" _bHideWhenUsed="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="224" name="Wolf">
+		</node>
+		<node id="224" name="Wolf">
 			<GameObject _schemaVersion="0" _name="Wolf" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="40,0,-50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.15,0.15,0.15" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:ff33c92ec9314d20a0d45921e68cc713" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035" _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:944390f70dd54e73b33e43979222fa16" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent" _bActive="true" _animationSetPath="guid:87956771c22c4413917706969fbae2de" _initialState="wolfarmature_idle" _bPlayOnBegin="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="Hunt" _animal="wolf" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _bOnce="true" _bHideWhenUsed="true" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="Hunt" _animal="wolf" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _bOnce="true" _bHideWhenUsed="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="225" name="PronghornHerd">
+		</node>
+		<node id="225" name="PronghornHerd">
 			<GameObject _schemaVersion="0" _name="PronghornHerd" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<WesternWildlifeComponent _localID="7812340559001220046" _componentName="WesternWildlifeComponent" _bActive="true" _animal="pronghorn" _regrowDays="1" _minLiving="2" _predator="wolf" _predationDays="3" _foodPerAnimal="2" _spacing="3">
@@ -2174,16 +2174,16 @@
 					</WesternWildlifeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="226" name="WolfHerd">
+		</node>
+		<node id="226" name="WolfHerd">
 			<GameObject _schemaVersion="0" _name="WolfHerd" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<WesternWildlifeComponent _localID="7812340559001220047" _componentName="WesternWildlifeComponent" _bActive="true" _animal="wolf" _regrowDays="30" _minLiving="0" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 둘째 주인공. 시작 화면(골든) 밖인 마을 쪽에 서 있고, T 로 바꾸기 전에는 아무도 조종하지 않는다. -->
-		<entity id="227" name="John">
+		<node id="227" name="John">
 			<GameObject _schemaVersion="0" _name="John" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _componentName="CharacterControllerComponent" _bActive="true" _localPosition="46,0.05,-12" _localRotation="0,0,0" _localScale="1,1,1"
@@ -2198,7 +2198,7 @@
 							<item>West.Whistle</item>
 							<item>West.Use</item>
 							<item>West.Carry</item>
-							<item>West.DeadEye</item>
+							<item>West.SlowAim</item>
 							<item>West.Care</item>
 							<item>West.Breed</item>
 							<item>West.Greet</item>
@@ -2215,9 +2215,9 @@
 					<MountInteractionComponent _localID="2913885659885966394" _componentName="MountInteractionComponent" _bActive="true" _interactButton="Interact" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 총포상 · 술집 -->
-		<entity id="228" name="Gunsmith">
+		<node id="228" name="Gunsmith">
 			<GameObject _schemaVersion="0" _name="Gunsmith" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="60,0,41" _localRotation="0,0,0" _localScale="1,1,1"
@@ -2225,11 +2225,11 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="1.2,1,0.8"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="CleanWeapon" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="CleanWeapon" _reach="1.5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="229" name="Saloon">
+		</node>
+		<node id="229" name="Saloon">
 			<GameObject _schemaVersion="0" _name="Saloon" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="60,0,47" _localRotation="0,0,0" _localScale="1,1,1"
@@ -2237,9 +2237,9 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,1.2,0" _localRotation="0,0,0" _localScale="2,2.4,1.5"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="BuyProperty" _business="saloon" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="BuyProperty" _business="saloon" _reach="1.5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

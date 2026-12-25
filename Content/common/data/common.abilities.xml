@@ -317,14 +317,14 @@
     <Execution class="Damage" setByCaller="Damage" attackPowerCoefficient="1" base="0"/>
     <AssetTag tag="Effect.Damage.Physical"/>
     <BlockedTag tag="State.Invulnerable"/>
-    <Cue tag="AbilityPresentation.Hit.Physical"/>
+    <Cue tag="AbilityCue.Hit.Physical"/>
   </AbilityEffect>
 
   <AbilityEffect id="GE_Damage_Fireball" durationPolicy="Instant">
     <Execution class="Damage" setByCaller="Damage" attackPowerCoefficient="0.5" base="0"/>
     <AssetTag tag="Effect.Damage.Fire"/>
     <BlockedTag tag="State.Invulnerable"/>
-    <Cue tag="AbilityPresentation.Hit.Fire"/>
+    <Cue tag="AbilityCue.Hit.Fire"/>
   </AbilityEffect>
 
   <!-- 화상 — 맞은 뒤 3 초 동안 1 초마다 체력 −3, 세 번까지 쌓인다(쌓일 때 시간을 다시 채운다). -->
@@ -333,7 +333,7 @@
     <Modifier attribute="IncomingDamage" op="Add" magnitude="3"/>
     <GrantedTag tag="State.Burning"/>
     <BlockedTag tag="State.Invulnerable"/>
-    <Cue tag="AbilityPresentation.Burning"/>
+    <Cue tag="AbilityCue.Burning"/>
   </AbilityEffect>
 
   <!-- 가시 — 맞으면 때린 쪽에 고정 피해 2(방어 무시: 메타 어트리뷰트에 바로 더한다). -->
@@ -346,7 +346,7 @@
   <AbilityEffect id="GE_Heal" durationPolicy="Instant">
     <Modifier attribute="IncomingHealing" op="Add" magnitude="25" perLevel="5"/>
     <RemoveEffectsWithTag tag="State.Burning"/>
-    <Cue tag="AbilityPresentation.Heal"/>
+    <Cue tag="AbilityCue.Heal"/>
   </AbilityEffect>
 
   <!-- 대시 — 0.25 초 동안 이동 속도 ×3, 그동안 무적(피해 이펙트의 BlockedTag). -->
@@ -577,12 +577,12 @@
   <!-- ===================================================================== -->
   <!-- 큐 — 큐 태그(또는 가장 가까운 조상)가 낼 연출. 아레나의 소리는 모두 2D 다    -->
   <!-- ===================================================================== -->
-  <AbilityPresentation tag="AbilityPresentation.Hit" sound="ArenaProjectileHit" positional="false"/>
+  <AbilityCue tag="AbilityCue.Hit" sound="ArenaProjectileHit" positional="false"/>
 
   <!-- 장치의 연출 신호(GimmickUtil::sendCue) — 어빌리티 큐와 같은 표다. 폭발은 자리에서 거리로 약해지는 카메라 흔들림을 낸다. -->
-  <AbilityPresentation tag="Explosion" sound="GimmickExplosion" shake="0.2" shakeDuration="0.5" shakeRadius="20"/>
-  <AbilityPresentation tag="Destroyed" sound="GimmickBreak"/>
-  <AbilityPresentation tag="Stage" sound="GimmickBreak"/>
-  <AbilityPresentation tag="Noise" sound="GimmickNoise"/>
+  <AbilityCue tag="Explosion" sound="GimmickExplosion" shake="0.2" shakeDuration="0.5" shakeRadius="20"/>
+  <AbilityCue tag="Destroyed" sound="GimmickBreak"/>
+  <AbilityCue tag="Stage" sound="GimmickBreak"/>
+  <AbilityCue tag="Noise" sound="GimmickNoise"/>
 
 </AbilityCatalog>

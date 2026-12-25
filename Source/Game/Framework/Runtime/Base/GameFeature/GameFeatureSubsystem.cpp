@@ -22,7 +22,7 @@ namespace sw
         { return registration._pActivate != nullptr; };
         if ( validateRegistration( pRegistration, "Game feature", getName, hasActivate ) == false )
             return {};
-        return _registration.addSubscribed( pRegistration, "Game feature", pRegistration->_pName );
+        return _registration.subscribe( pRegistration, "Game feature", pRegistration->_pName );
     }
 
     const GameFeatureRegistration* GameFeatureSubsystem::findFeature( string_view name ) const

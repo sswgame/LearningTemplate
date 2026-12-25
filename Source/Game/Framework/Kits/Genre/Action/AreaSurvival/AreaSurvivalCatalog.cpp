@@ -37,12 +37,12 @@ namespace sw
 
         if ( _areaCatalog.getAll().empty() )
             context.addError( "AreaSurvivalCatalog.NoArea", "at least one <Area> is required" );
-        for ( const SurvivalWildDef& wild : _wildCatalog.getAll() )
+        for ( const SurvivalWildlifeDef& wild : _wildCatalog.getAll() )
         {
             if ( _areaCatalog.find( wild._area ) == nullptr )
                 context.addError( "AreaSurvivalCatalog.UnknownWildArea", "wild '%#' names an unknown area '%#'", wild._id.c_str(), wild._area.c_str() );
         }
-        for ( const SurvivalRestrictDef& restriction : _restrictCatalog.getAll() )
+        for ( const SurvivalRestrictionDef& restriction : _restrictCatalog.getAll() )
         {
             if ( _areaCatalog.find( restriction._id ) == nullptr )
                 context.addError( "AreaSurvivalCatalog.UnknownRestrictArea", "<Restrict> names an unknown area '%#'", restriction._id.c_str() );

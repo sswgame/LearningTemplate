@@ -5,7 +5,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Rendering/Renderer/Scene/GPUInstanceMotionHistory.h"
-#include "Engine/Rendering/Renderer/Scene/GPUMeshMorphPool.h"
+#include "Engine/Rendering/Renderer/Scene/GPUDeformPool.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSlotBuffer.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
@@ -367,7 +367,7 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, AccessorsJoinTheLaunchedUpdate )
  */
 SW_TEST_CASE( GPUInstanceMotionHistoryTest, SkinResultHistorySwapsHalves )
 {
-    GPUMeshMorphPool pool; // 디바이스 없이 장부만 본다(스킨 정점이 없어 벌의 이동은 0 이고 유효 여부만 갈린다)
+    GPUDeformPool pool; // 디바이스 없이 장부만 본다(스킨 정점이 없어 벌의 이동은 0 이고 유효 여부만 갈린다)
     pool.advanceSkinHistory();
     SW_EXPECT_EQUAL( kInvalidPoolBase, pool.getSkinPreviousShift() ); // 처음 — 배치가 막 생겼다
     pool.markSkinDispatched();

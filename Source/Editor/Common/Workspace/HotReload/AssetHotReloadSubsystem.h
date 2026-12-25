@@ -170,7 +170,7 @@ namespace sw::editor
          *          한 번에 잡 하나만 돌고 다음 잡은 `update` 가 시작한다.
          * @param pfnImport 워커에서 부를 임포터입니다(`AssetReloadRoute::_pfnImportBatch`). nullptr 이면 원본이 아닌 바뀐 입력이고, 잡은 그 파일을 입력으로 적은 원본만 찾아 돌려준다.
          */
-        void requestSourceImport( string_view relativePath, AssetSourceBatchImporterFunc pfnImport );
+        void requestSourceImport( string_view relativePath, AssetSourceBatchImporterFunction pfnImport );
 
         /** @brief 임포트가 제 산출물이 아닌 파일을 덮게 되어 멈춘 원본 하나입니다(`AssetImportSummary::_listOverwriteRefused` 의 에디터 쪽 — 다시 올릴 임포터를 함께 든다). */
         struct OverwriteQuestion
@@ -184,7 +184,7 @@ namespace sw::editor
         [[nodiscard]] uint64 getOverwriteQuestionGeneration() const { return _overwriteQuestionGeneration; }
         /**
          * @brief 덮어쓰기 질문 전부에 답합니다(언리얼 임포트의 덮어쓰기 확인). 에디터 스레드에서만 부릅니다.
-         * @details @p bOverwrite 면 그 파일과 곁 `.meta` 를 지우고(`AssetImportDigestUtil::removeOverwriteTargets`) 원본을 다시 임포트에 올린다. 아니면 파일을 그대로 두고 질문을 닫는다.
+         * @details @p bOverwrite 면 그 파일과 곁 `.meta` 를 지우고(`AssetImportPipeline::removeOverwriteTargets`) 원본을 다시 임포트에 올린다. 아니면 파일을 그대로 두고 질문을 닫는다.
          */
         void answerOverwrite( bool bOverwrite );
         /**
@@ -245,7 +245,7 @@ namespace sw::editor
          * @details 도장(크기 · 쓰기 시각)으로 비교하면 저장 바로 뒤 같은 틱에 같은 크기로 바깥에서 다시 쓴 파일을 "이미 반영" 으로 건너뛰었다. 내용으로 본다(`ContentHash::computeFile`).
          */
         [[nodiscard]] bool isAlreadyApplied( const string& relativePath ) const;
-        /** @brief 표의 칸이 "로드할 때 참조를 펼쳐 넣는다" 인 종류면 true 입니다(`AssetInlinesReferencesFunc`). */
+        /** @brief 표의 칸이 "로드할 때 참조를 펼쳐 넣는다" 인 종류면 true 입니다(`AssetInlinesReferencesFunction`). */
         [[nodiscard]] static bool shouldInlineReferences( string_view assetID );
         /** @brief @p route 의 캐시(빈 이름이면 리로드 함수를 가진 아무 캐시)가 그 에셋을 지금 들고 있으면 true 입니다. */
         [[nodiscard]] static bool isHeldInCaches( const AssetReloadRoute& route, const AssetID& assetID );

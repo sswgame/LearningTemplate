@@ -16,7 +16,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/Diagnostics/Telemetry/ConsentLink.h"
+#include "Engine/Diagnostics/Telemetry/ConsentSettingListener.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
@@ -108,7 +108,7 @@ namespace sw
         void               setConsent( CrashReportConsent consent );
         CrashReportConsent getConsent() const { return _consent; }
         /** @brief 사용자 설정 `kConsentSettingID` 를 동의로 씁니다 — 지금 값을 읽고, 적용 · 되돌리기 · 로드 통보마다 다시 읽습니다. */
-        void linkConsentSetting( UserSettingsSubsystem& settings ) { _consentLink.link( settings ); }
+        void linkConsentSetting( UserSettingsSubsystem& settings ) { _consentSettingListener.link( settings ); }
 
         /** @brief 지난 실행의 크래시를 묶습니다(원본은 매니페스트를 쓴 뒤에 지운다). 새로 만든 묶음 수입니다. */
         uint32 collectNewCrashes();
@@ -142,13 +142,13 @@ namespace sw
         void               enforceReportCap();
 
     private:
-        AbsolutePath                    _crashFolder;
-        AbsolutePath                    _reportsFolder;
-        string                          _currentSessionID;
-        AbsolutePath                    _reporterExecutable;
-        ConsentLink<CrashReportConsent> _consentLink; ///< 동의 설정 `kConsentSettingID` → `setConsent`(`linkConsentSetting` ~ `shutdown`)
-        CrashReportConsent              _consent;
-        uint8                           _bInitialized;
+        AbsolutePath                               _crashFolder;
+        AbsolutePath                               _reportsFolder;
+        string                                     _currentSessionID;
+        AbsolutePath                               _reporterExecutable;
+        ConsentSettingListener<CrashReportConsent> _consentSettingListener; ///< 동의 설정 `kConsentSettingID` → `setConsent`(`linkConsentSetting` ~ `shutdown`)
+        CrashReportConsent                         _consent;
+        uint8                                      _bInitialized;
 
         SW_SUBSYSTEM_SLOT( CrashReportSubsystem, Required, GameVisible );
     };

@@ -99,7 +99,7 @@
 					                          _pairedAnimationPath="guid:6b467fe664d56ca6293c02f253842736"
 					                          _role="Lead"
 					                          _bStartOnPlay="false" />
-					<PairedAnimationNetStarterComponent _localID="18135226774077271908" _componentName="PairedAnimationNetStarterComponent"
+					<PairedAnimationRestartTestComponent _localID="18135226774077271908" _componentName="PairedAnimationRestartTestComponent"
 					                                    _bActive="true"
 					                                    _restartDelay="0" />
 				</_listComponent>

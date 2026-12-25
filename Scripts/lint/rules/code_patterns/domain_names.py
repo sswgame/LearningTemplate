@@ -37,32 +37,32 @@ FORMAT_TEXT_START = getattr(tokenize, "FSTRING_START", -1)   # 3.12 미만에는
 FORMAT_TEXT_PIECE = getattr(tokenize, "FSTRING_MIDDLE", -1)
 
 
-def make_name_patterns(map_name: Mapping[str, str]) -> tuple[frozenset[str], tuple[str, ...]]:
+def _make_name_patterns(map_name: Mapping[str, str]) -> tuple[frozenset[str], tuple[str, ...]]:
     """(그대로 맞출 이름, `이름/` 앞머리) — 역할 → 이름 표에서 만든다."""
     exact = frozenset(name for role, name in map_name.items() if role not in PATH_ONLY_ROLES and "/" not in name)
     prefixes = tuple(sorted({name + "/" for name in map_name.values()}))
     return exact, prefixes
 
 
-def match_literal(body: str, exact: frozenset[str], prefixes: tuple[str, ...]) -> str:
+def _match_literal(body: str, exact: frozenset[str], prefixes: tuple[str, ...]) -> str:
     """리터럴 글 @p body 가 걸리면 걸린 도메인 글(이름 · `이름/`), 아니면 빈 글."""
     if body in exact:
         return body
     return next((prefix for prefix in prefixes if body.startswith(prefix)), "")
 
 
-def find_cpp_literals(text: str, exact: frozenset[str], prefixes: tuple[str, ...]) -> list[tuple[int, str]]:
+def _find_cpp_literals(text: str, exact: frozenset[str], prefixes: tuple[str, ...]) -> list[tuple[int, str]]:
     """C++ 글의 (줄, 걸린 글). 주석 · 문자 상수는 건너뛰고 문자열 글(`body`)만 본다."""
     list_hit: list[tuple[int, str]] = []
     for match in CPP_TOKEN.finditer(text):
         body = match.group("body")
-        hit = match_literal(body, exact, prefixes) if body is not None else ""
+        hit = _match_literal(body, exact, prefixes) if body is not None else ""
         if hit:
             list_hit.append((get_line_of(text, match.start()), hit))
     return list_hit
 
 
-def find_python_literals(text: str, exact: frozenset[str], prefixes: tuple[str, ...]) -> list[tuple[int, str]]:
+def _find_python_literals(text: str, exact: frozenset[str], prefixes: tuple[str, ...]) -> list[tuple[int, str]]:
     """파이썬 글의 (줄, 걸린 글). 문자열 토큰만 본다(주석은 토큰이 다르다). 토큰으로 읽지 못하는 글은 빈 목록이다(구문 오류는 다른 검사가 낸다)."""
     list_hit: list[tuple[int, str]] = []
     previous_type = tokenize.ENCODING
@@ -70,7 +70,7 @@ def find_python_literals(text: str, exact: frozenset[str], prefixes: tuple[str, 
         for token in tokenize.generate_tokens(io.StringIO(text).readline):
             hit = ""
             if token.type == tokenize.STRING and (head := PYTHON_STRING_HEAD.match(token.string)) is not None:
-                hit = match_literal(token.string[head.end():len(token.string) - len(head.group(1))], exact, prefixes)
+                hit = _match_literal(token.string[head.end():len(token.string) - len(head.group(1))], exact, prefixes)
             elif token.type == FORMAT_TEXT_PIECE and previous_type == FORMAT_TEXT_START:
                 # 3.12 부터 f 글은 토막 토큰이다 — 첫 토막의 앞머리만 본다(`{…}` 가 뒤에 오면 이름 그대로인지 모른다)
                 hit = next((prefix for prefix in prefixes if token.string.startswith(prefix)), "")
@@ -82,7 +82,7 @@ def find_python_literals(text: str, exact: frozenset[str], prefixes: tuple[str, 
     return list_hit
 
 
-def find_problems(found: Mapping[str, list[tuple[int, str]]], table: ExceptionTable, whole_repo: bool = True) -> list[str]:
+def _find_problems(found: Mapping[str, list[tuple[int, str]]], table: ExceptionTable, whole_repo: bool = True) -> list[str]:
     list_problem = [f"{path}:{line}: 도메인 이름 '{hit}' 를 글자로 적었다 — C++ 은 `AssetPaths::getDomainName( AssetDomainRole::… )`, 파이썬은 "
                     f"`common.content_roots.load_domain_roles` 로 묻는다(이름은 Config/Build/ContentFolders.json 의 _roots · _domainRoles 하나다."
                     f" 같은 낱말의 다른 뜻이면 {table.hint('_domainName')})"
@@ -100,7 +100,7 @@ class DomainNamesPart(RulePart):
 
     @functools.cached_property
     def name_patterns(self) -> tuple[frozenset[str], tuple[str, ...]]:
-        return make_name_patterns(load_domain_roles(self.root))
+        return _make_name_patterns(load_domain_roles(self.root))
 
     def inspect(self, file: SourceFile) -> list[tuple[int, str]]:
         exact, prefixes = self.name_patterns
@@ -108,29 +108,29 @@ class DomainNamesPart(RulePart):
         if not any(quote + name.rstrip("/") in file.text for name in prefixes for quote in ("\"", "'")):
             return []
         if file.path.endswith(".py"):
-            return find_python_literals(file.text, exact, prefixes)
-        return find_cpp_literals(file.text, exact, prefixes)
+            return _find_python_literals(file.text, exact, prefixes)
+        return _find_cpp_literals(file.text, exact, prefixes)
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[int, str]]]) -> list[str]:
-        return find_problems(found, self.load_exceptions("_domainName"), scope.whole_repo)
+        return _find_problems(found, self.load_exceptions("_domainName"), scope.whole_repo)
 
     def self_check(self) -> None:
         # 저장소 표를 읽지 않는다 — 가짜 이름으로 짠다.
-        exact, prefixes = make_name_patterns({"Scratch": "tmpa", "ImportSource": "srcb", "ImportScratch": "tmpa/imp", AUTOMATION: "keepc", AUTOSAVE: "autod"})
+        exact, prefixes = _make_name_patterns({"Scratch": "tmpa", "ImportSource": "srcb", "ImportScratch": "tmpa/imp", AUTOMATION: "keepc", AUTOSAVE: "autod"})
         assert exact == frozenset({"tmpa", "srcb"}) and prefixes == ("autod/", "keepc/", "srcb/", "tmpa/", "tmpa/imp/"), (exact, prefixes)
         cpp = ('const char* a = "tmpa";\n'
                'string b = "tmpa/imp/x";\n'
                '// "srcb/c" 는 주석이다\n'
                'f( "keepc" ); g( "keepc/x" );\n'
                'h( "tmpax" ); k( "srcb" );\n')
-        assert find_cpp_literals(cpp, exact, prefixes) == [(1, "tmpa"), (2, "tmpa/"), (4, "keepc/"), (5, "srcb")], find_cpp_literals(cpp, exact, prefixes)
+        assert _find_cpp_literals(cpp, exact, prefixes) == [(1, "tmpa"), (2, "tmpa/"), (4, "keepc/"), (5, "srcb")], _find_cpp_literals(cpp, exact, prefixes)
         python = ('A = "tmpa"\n'
                   "B = f'srcb/{x}'\n"
                   '# "autod/x" 주석\n'
                   'C = ("autod", "autod/y", "tmpab")\n')
-        assert find_python_literals(python, exact, prefixes) == [(1, "tmpa"), (2, "srcb/"), (4, "autod/")], find_python_literals(python, exact, prefixes)
+        assert _find_python_literals(python, exact, prefixes) == [(1, "tmpa"), (2, "srcb/"), (4, "autod/")], _find_python_literals(python, exact, prefixes)
         table = ExceptionTable.make(self.id, _domainName={"Source/A.h|srcb": "다른 뜻"})
-        assert find_problems({"Source/A.h": [(3, "srcb")]}, table) == [], "예외 줄은 통과한다"
-        assert len(find_problems({"Source/B.h": [(3, "srcb")]}, ExceptionTable.make(self.id, _domainName={}))) == 1, "예외 밖은 걸린다"
-        stale = find_problems({}, ExceptionTable.make(self.id, _domainName={"Source/A.h|srcb": "다른 뜻"}))
+        assert _find_problems({"Source/A.h": [(3, "srcb")]}, table) == [], "예외 줄은 통과한다"
+        assert len(_find_problems({"Source/B.h": [(3, "srcb")]}, ExceptionTable.make(self.id, _domainName={}))) == 1, "예외 밖은 걸린다"
+        stale = _find_problems({}, ExceptionTable.make(self.id, _domainName={"Source/A.h|srcb": "다른 뜻"}))
         assert len(stale) == 1 and "낡은 예외" in stale[0], "더는 걸리지 않는 줄은 낡은 예외다"

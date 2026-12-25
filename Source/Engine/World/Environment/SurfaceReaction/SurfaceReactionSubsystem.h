@@ -24,7 +24,7 @@
 
 #include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/System/Config/EngineConfig.h"
-#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Physics/Collision/PhysicsContactTracker.h"
 
@@ -70,10 +70,10 @@ namespace sw
          * @brief 시각 @p now(초) 의 사건 @p listEvent 를 표 @p table 로 판정해 일을 @p outListRequest 끝에 붙입니다.
          * @details 셰이프가 재질 이름을 적지 않은 쪽(빈 표면)은 @p unnamedSurface 다 — 부르는 쪽이 `SurfaceSample::resolveMaterialName` 으로 구해 광선 표면과 같은 규칙을 쓴다.
          */
-        void resolve( span<const PhysicsContactEvent3D> listEvent, const SurfaceKindTable& table, const hashed_string& unnamedSurface, float64 now,
+        void resolve( span<const PhysicsContactEvent3D> listEvent, const SurfaceKindCatalog& table, const hashed_string& unnamedSurface, float64 now,
                       vector<SurfaceReactionRequest>& outListRequest );
         /** @brief 2D 사건입니다(점 · 벡터의 z 는 0). 규칙은 3D 와 같습니다. */
-        void resolve( span<const PhysicsContactEvent2D> listEvent, const SurfaceKindTable& table, const hashed_string& unnamedSurface, float64 now,
+        void resolve( span<const PhysicsContactEvent2D> listEvent, const SurfaceKindCatalog& table, const hashed_string& unnamedSurface, float64 now,
                       vector<SurfaceReactionRequest>& outListRequest );
         /** @brief 잡은 반복 소리를 모두 놓는 일을 붙이고 기억을 비웁니다(표가 바뀌었다 · 씬을 비운다). */
         void releaseAll( vector<SurfaceReactionRequest>& outListRequest );
@@ -89,14 +89,14 @@ namespace sw
         void removeExpiredImpacts( float64 now );
         /** @brief 두 `resolve` 의 몸통입니다. 사건 형식(`PhysicsContactEvent3D` · `2D`)만 다르고, 정의는 그 둘만 만드는 `.cpp` 에 있다. */
         template <typename TEvent>
-        void resolveEvents( span<const TEvent> listEvent, const SurfaceKindTable& table, const hashed_string& unnamedSurface, float64 now,
+        void resolveEvents( span<const TEvent> listEvent, const SurfaceKindCatalog& table, const hashed_string& unnamedSurface, float64 now,
                             vector<SurfaceReactionRequest>& outListRequest );
         /** @brief 사건 하나를 판정합니다(차원을 지운 값 — `resolve` 가 부른다). */
         void resolveOne( const PhysicsBodyPairKey& pair, PhysicsContactPhase phase, const hashed_string& surfaceA, const hashed_string& surfaceB, const float3& point,
-                         const float3& normal, const float3& relativeVelocity, const float3& relativeLinearVelocity, float32 impulse, const SurfaceKindTable& table, float64 now,
+                         const float3& normal, const float3& relativeVelocity, const float3& relativeLinearVelocity, float32 impulse, const SurfaceKindCatalog& table, float64 now,
                          vector<SurfaceReactionRequest>& outListRequest );
         /** @brief 사건 @p event 의 줄입니다 — A 쪽 종류를 먼저, 없으면 B 쪽. @p outbSideB 는 B 쪽에서 찾았는지입니다. */
-        static const SurfaceReactionDef* findReaction( const SurfaceKindTable& table, const hashed_string& surfaceA, const hashed_string& surfaceB, SurfaceEvent event, bool& outbSideB );
+        static const SurfaceReactionDef* findReaction( const SurfaceKindCatalog& table, const hashed_string& surfaceA, const hashed_string& surfaceB, SurfaceEvent event, bool& outbSideB );
 
     private:
         RigidBodyReactionSettings                                    _config;
@@ -133,7 +133,7 @@ namespace sw
         void spawnDecal( const SurfaceReactionDef& reaction, const float3& point, const float3& normal );
         /**
          * @brief 데칼 프리팹 @p prefabPath 를 @p world 에 세워 이 씬의 반응 데칼로 쥡니다. 탄흔 · 충돌 자국 · 맞음 피(`HitDecalComponent`)가 모두 여기로 온다.
-         * @details 동시에 남는 수는 씬 하나에 하나 — `EngineConfig::_rigidBodyReaction._maxDecals` 이고, 넘으면 가장 오래된 것부터 지운다(`keepDecal`).
+         * @details 동시에 남는 수는 씬 하나에 하나 — `EngineConfig::_rigidBodyReaction._maxDecals` 이고, 넘으면 가장 오래된 것부터 지운다(`addDecalWithLimit`).
          *          엔진 설정이 없는 씬이면 오류를 한 번 남기고 세우지 않는다(폴백 상한 없음). 전용 서버는 그리지 않으므로 세우지 않는다.
          * @return 세운 데칼입니다. 세우지 않았으면 nullptr 입니다.
          */
@@ -142,7 +142,7 @@ namespace sw
          * @brief 데칼 @p decal 을 @p inoutListDecal(오래된 것부터) 끝에 넣습니다. 스스로 사라진(수명 · 비) 핸들을 먼저 빼고, @p maxCount 에 닿아 있으면 가장 오래된 것부터 지운다.
          * @details 상한 규칙의 한 곳이다. 씬 상태 없이 목록과 상한만 받아 테스트가 바로 본다.
          */
-        static void keepDecal( GameObjectManager& manager, vector<GameObjectHandle>& inoutListDecal, GameObjectHandle decal, uint32 maxCount );
+        static void addDecalWithLimit( GameObjectManager& manager, vector<GameObjectHandle>& inoutListDecal, GameObjectHandle decal, uint32 maxCount );
         /** @brief 지금 잡은 반복 소리 수입니다(감시 값 · 테스트). */
         uint32 getLoopCount() const { return _pResolver != nullptr ? _pResolver->getLoopCount() : 0; }
         /** @brief 이 씬에서 세운 반응 데칼(탄흔 · 충돌 자국) 수입니다(누적 — 감시 값 `Decal.HitSpawned`). */
@@ -158,7 +158,7 @@ namespace sw
         /** @brief 잡은 반복 소리 하나입니다. */
         struct LoopVoice
         {
-            SoundEmitterID _emitter{};
+            HeldEmitterID  _emitter{};
             SoundPlayingID _playing{};
         };
 
@@ -168,8 +168,8 @@ namespace sw
     private:
         GameObjectManager&                           _manager;
         unique_ptr<RigidBodyReactionResolver>        _pResolver;         ///< 엔진 설정이 없는 씬(엔진 없이 선 테스트 매니저)은 없고 아무것도 내지 않는다
-        SharedAssetRef<SurfaceKindTable>             _tableRef;          ///< 기본 표면 종류 표를 따라가는 참조(처음 받는다 — 프레임마다 경로를 찾지 않는다)
-        shared_ptr<const SurfaceKindTable>           _pTable;            ///< 잡은 반복 소리의 줄이 사는 표(`_tableRef` 가 새 판으로 옮기면 소리를 모두 놓고 바꾼다)
+        SharedAssetRef<SurfaceKindCatalog>           _tableRef;          ///< 기본 표면 종류 표를 따라가는 참조(처음 받는다 — 프레임마다 경로를 찾지 않는다)
+        shared_ptr<const SurfaceKindCatalog>         _pTable;            ///< 잡은 반복 소리의 줄이 사는 표(`_tableRef` 가 새 판으로 옮기면 소리를 모두 놓고 바꾼다)
         unordered_map<PhysicsBodyPairKey, LoopVoice> _mapVoice;          ///< 짝 → 잡은 반복 소리
         vector<SurfaceReactionRequest>               _listRequest;       ///< 프레임마다 다시 쓰는 일 목록
         vector<GameObjectHandle>                     _listDecal;         ///< 세운 반응 데칼(오래된 것부터)

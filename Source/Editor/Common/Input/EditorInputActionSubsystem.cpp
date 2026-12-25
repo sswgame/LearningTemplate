@@ -11,13 +11,13 @@
 #include "Editor/Common/Backend/ImGuiKeyForward.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "Engine/Platform/Input/InputSubsystem.h"
-#include "Engine/Platform/Input/Map/InputTriggerRules.h"
+#include "Engine/Platform/Input/Map/InputTriggerEvaluator.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
 
 #include <imgui.h>
@@ -39,7 +39,7 @@ namespace sw::editor
 
     span<const utf8* const> EditorInputActionSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { EditorCommandSubsystem::kSubsystemName, EditorPanelRegistrySubsystem::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { EditorCommandSubsystem::kSubsystemName, EditorPanelCollectionSubsystem::kSubsystemName };
         return kArrDependency;
     }
 
@@ -138,8 +138,8 @@ namespace sw::editor
 
     void EditorInputActionSubsystem::syncFocusedPanelLayer()
     {
-        const EditorPanelRegistrySubsystem& panelManager = editor::getSubsystem<EditorPanelRegistrySubsystem>();
-        string_view                         focusedPanelID{};
+        const EditorPanelCollectionSubsystem& panelManager = editor::getSubsystem<EditorPanelCollectionSubsystem>();
+        string_view                           focusedPanelID{};
         for ( const EditorPanelEntry& entry : panelManager.getPanels() )
         {
             const bool bFocusedOpen = entry._pInstance != nullptr && entry._pInstance->isOpen() && entry._pInstance->isWindowFocused();

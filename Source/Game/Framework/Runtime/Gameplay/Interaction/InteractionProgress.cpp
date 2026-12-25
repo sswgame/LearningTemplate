@@ -16,7 +16,7 @@
 
 namespace sw
 {
-    float32 InteractionDesc::computeParticipantScale( int32 participantCount ) const
+    float32 InteractionRules::computeParticipantScale( int32 participantCount ) const
     {
         if ( participantCount <= 0 )
             return 0.0f;
@@ -33,7 +33,7 @@ namespace sw
     {
     }
 
-    bool InteractionProgress::initialize( const InteractionDesc& config, const TimingJudge* pJudge, uint32 seed )
+    bool InteractionProgress::initialize( const InteractionRules& config, const TimingJudge* pJudge, uint32 seed )
     {
         if ( config._duration < Duration::fromMilliseconds( 1 ) || config._maxParticipants < 1 )
         {
@@ -213,7 +213,7 @@ namespace sw
 
     void InteractionProgress::pollEvents( vector<InteractionEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void InteractionProgress::serializeState( StateIO& io )

@@ -45,7 +45,7 @@ namespace sw
 
     /** @brief 이름 하나를 받는 조건의 칸입니다(`blackboard(target)`). 선언 표가 있는 이름은 제 형식의 칸을 쓴다(`flag` 는 `FlagName`, `tag` 는 `TagID`). */
     REFLECT()
-    struct SW_API ConditionNameArgument
+    struct SW_API ConditionNameParams
     {
         REFLECT_BODY();
 
@@ -55,7 +55,7 @@ namespace sw
 
     /** @brief 이름 목록을 받는 조건의 칸입니다(`weather(rain, storm)`). 목록에 든 값이면 참이다. */
     REFLECT()
-    struct SW_API ConditionNameListArgs
+    struct SW_API ConditionNameListParams
     {
         REFLECT_BODY();
 
@@ -68,7 +68,7 @@ namespace sw
      * @details 백분율로 적은 `chance(50)` 은 늘 참, `chance(-1)` 은 늘 거짓인 조건이 되어 오류 없이 지나갔다(유니티 `Random.value` 비교 · 언리얼 확률 칸의 0..1 메타처럼 범위를 칸에 둔다).
      */
     REFLECT()
-    struct SW_API ConditionChanceArgument
+    struct SW_API ConditionChanceParams
     {
         REFLECT_BODY();
 

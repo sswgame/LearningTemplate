@@ -52,15 +52,15 @@ namespace sw
     };
 
     /**
-     * @class MaterialCompletionWatch
+     * @class MaterialPendingLoadTracker
      * @brief 늦게 끝나는 일(덮어쓴 텍스처의 비동기 로드)을 기다리는 머티리얼 · 인스턴스를 들고, 끝나면(성공 · 실패 모두) 그 주인을 변경 기록에 적습니다.
      * @details 변경 기록은 값을 바꾼 쪽이 적는다 — 그런데 로드가 끝나는 때는 아무도 그 주인을 만지지 않는다. 그 주인이 다시 맞춰지지 않으면 실패한 덮어쓰기가
      *          부모 텍스처로 되돌아가지 않는다. 언리얼은 텍스처 스트리밍이 끝나면 그 텍스처를 참조하는
      *          머티리얼의 유니폼 표현식 캐시를 무효화한다(`FMaterialRenderProxy::CacheUniformExpressions`). 머티리얼 캐시가 프레임마다(게임 스레드) `pollAll` 한다.
-     *          주인이 사라질 때 `unwatch` 해야 한다. 묻기(콜백)는 잠금 밖에서 한다(잎 잠금 규칙). 대신 `unwatch` 는 그 주인을 묻는 중이면 끝날 때까지 기다려,
-     *          묻는 동안 주인이 사라지지 않는다. 그래서 콜백 안에서 같은 주인을 `unwatch` 하면 교착이다.
+     *          주인이 사라질 때 `untrack` 해야 한다. 묻기(콜백)는 잠금 밖에서 한다(잎 잠금 규칙). 대신 `untrack` 는 그 주인을 묻는 중이면 끝날 때까지 기다려,
+     *          묻는 동안 주인이 사라지지 않는다. 그래서 콜백 안에서 같은 주인을 `untrack` 하면 교착이다.
      */
-    class SW_API MaterialCompletionWatch
+    class SW_API MaterialPendingLoadTracker
     {
     public:
         /** @brief 주인의 늦은 일이 끝났는지입니다. */
@@ -70,26 +70,26 @@ namespace sw
             Pending,  ///< 아직 기다린다
             Complete, ///< 끝났다(성공 · 실패) — 주인을 변경 기록에 적고 지켜보기를 그친다
         };
-        using PollFn = PollResult ( * )( void* pOwner );
+        using PollFunction = PollResult ( * )( void* pOwner );
 
         /** @brief @p pOwner 를 지켜봅니다. 이미 지켜보는 주인이면 그대로 둡니다. */
-        void watch( void* pOwner, PollFn poll );
+        void track( void* pOwner, PollFunction poll );
         /** @brief @p pOwner 를 더 지켜보지 않습니다(주인의 소멸자). 없으면 아무것도 하지 않습니다. */
-        void unwatch( const void* pOwner );
+        void untrack( const void* pOwner );
         /** @brief 지켜보는 주인마다 묻고, 끝난 주인을 @p log 에 적은 뒤 뺍니다. @return 끝난 주인 수. */
         uint32 pollAll( MaterialChangeLog& log );
         /** @brief 지켜보는 주인 수입니다. */
-        uint32 getWatchCount() const;
+        uint32 getTrackedCount() const;
 
     private:
         struct Entry
         {
-            void*  _pOwner{ nullptr };
-            PollFn _poll{ nullptr };
+            void*        _pOwner{ nullptr };
+            PollFunction _poll{ nullptr };
         };
         mutable SpinLock         _lock;
         vector<Entry> _listEntry SW_GUARDED_BY( _lock );
         const void* _pPolling    SW_GUARDED_BY( _lock ){ nullptr }; ///< 지금 잠금 밖에서 묻는 주인(`pollAll` 은 한 스레드만 부른다)
-        atomic<uint32>           _pollEndCount{ 0 };                ///< 묻기 하나가 끝날 때마다 오른다. `unwatch` 가 이 워드에서 잠든다(`Futex`)
+        atomic<uint32>           _pollEndCount{ 0 };                ///< 묻기 하나가 끝날 때마다 오른다. `untrack` 가 이 워드에서 잠든다(`Futex`)
     };
 } // namespace sw

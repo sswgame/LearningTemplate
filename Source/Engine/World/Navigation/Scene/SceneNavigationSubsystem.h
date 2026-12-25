@@ -15,7 +15,7 @@
  *          통째로 진행해 스레드 · 일의 수와 상관없이 같다(결정적).
  *
  *          질의: 대상 수에 비례해 도는 경로는 `requestPath` 로 줄에 세우고 다음 갱신 뒤에 `takePathResult` 로 받는다(⓪ 이 수확한다 — 요청한 틱이 PrePhysics 면 다음
- *          프레임, PostPhysics 면 그다음 프레임의 PostPhysics 틱부터 보인다). 한 번 묻는 질의(`findPath` · `findNearestPoint` · `raycast` — 감시 값 · 도구 · 이벤트 하나)는
+ *          프레임, PostPhysics 면 그다음 프레임의 PostPhysics 틱부터 보인다). 한 번 묻는 질의(`findPath` · `tryGetNearestPoint` · `raycast` — 감시 값 · 도구 · 이벤트 하나)는
  *          동기로 어느 틱에서든 부를 수 있다(스레드마다 질의 객체, 타일 교체는 ③ 에서만 하므로 틱과 겹치지 않는다). 아직 베이크하지 않은 종류면 실패한다. 베이크는 갱신이
  *          한다(`ensureNavMesh` 는 게임 스레드에서 지금 베이크한다). 에이전트(`NavMeshAgentComponent`)의 경로는 군중이 자기 경로 줄(Detour `dtPathQueue`)로 ⑤ 안에서
  *          구한다 — 군중 진행이 워커로 가면서 그 경로 찾기도 게임 스레드를 떠났다.
@@ -167,7 +167,7 @@ namespace sw
     class SW_API SceneNavigationSubsystem : public ISceneSubsystem
     {
     public:
-        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 0 );
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
         /** @brief 레지스트리에 없는 자리입니다. */
         static constexpr uint32 kNotRegistered = constant::invalid_index::kUint32;
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
@@ -279,11 +279,11 @@ namespace sw
          *          다음 갱신이 워커에 넘기고 그다음 갱신(⓪)이 수확한다. 요청자는 이동 전용 표를 쥐고 `takePathResult` 로 받는다 — 표가 사라지거나 `cancel` 하면
          *          버린다(언리얼 `AbortAsyncFindPathRequest`). 한 갱신은 설정의 `_maxPathRequestsPerUpdate` 까지 넘긴다. 씬을 비우면 모든 요청이 사라진다(남은 표는 `Unknown`). 아직 베이크하지 않은 종류면 결과는 `Failed` 경로다.
          */
-        [[nodiscard]] NavPathTicket requestPath( const hashed_string& agentType, const float3& start, const float3& end );
+        [[nodiscard]] NavPathHandle requestPath( const hashed_string& agentType, const float3& start, const float3& end );
         /** @brief 비동기 경로 요청 — 거름을 줍니다(이 요청의 사본으로 든다). */
-        [[nodiscard]] NavPathTicket requestPath( const hashed_string& agentType, const float3& start, const float3& end, const NavQueryFilter& filter );
+        [[nodiscard]] NavPathHandle requestPath( const hashed_string& agentType, const float3& start, const float3& end, const NavQueryFilter& filter );
         /** @brief 결과가 있으면 @p outPath 로 옮기고 표를 비웁니다(`Ready`). 아직이면 `Pending`, 빈 표 · 비운 씬의 표면 `Unknown` 입니다(아무 스레드). 버리려면 표의 `cancel`. */
-        [[nodiscard]] PathRequestState takePathResult( NavPathTicket& inoutTicket, NavPath& outPath );
+        [[nodiscard]] PathRequestState takePathResult( NavPathHandle& inoutTicket, NavPath& outPath );
         /** @brief 줄에 선 · 구하는 중인 경로 요청 수입니다(게임 스레드 — 진단 · 감시 값). */
         uint32 getPendingPathRequestCount() const { return _pathQueue.getPendingCount(); }
         /** @brief 수확한 경로 요청 수(누적, 진단)입니다. */
@@ -302,7 +302,7 @@ namespace sw
         NavPathStatus findStreamingPath( const hashed_string& agentType, const float3& start, const float3& end, NavPath& outPath ) const;
         /** @brief 마련한 에이전트 종류마다 스트리밍 길찾기 상태를 @p outListStats 에 채웁니다(비우고 채운다, 진단). */
         void               collectStreamStats( vector<NavStreamStats>& outListStats ) const;
-        [[nodiscard]] bool findNearestPoint( const hashed_string& agentType, const float3& position, NavLocation& outLocation ) const;
+        [[nodiscard]] bool tryGetNearestPoint( const hashed_string& agentType, const float3& position, NavLocation& outLocation ) const;
         [[nodiscard]] bool raycast( const hashed_string& agentType, const float3& start, const float3& end, NavRaycastHit& outHit ) const;
         /**
          * @brief 에이전트 종류 @p agentType 이 영역 @p areaName 을 지나는 비용 배율 @p cost 와 통행(@p bAllowed)을 정합니다(Recast 영역 비용 · 제외 비트).
@@ -362,9 +362,9 @@ namespace sw
          * @brief 종류의 내비메시를 마련합니다(쿠킹본 또는 베이크). 모르는 종류 · 마련 실패면 nullptr 입니다.
          * @details @p arrival 이 `Defer` 이고 기하의 메시를 아직 읽는 중이면 마련하지 않고 nullptr 을 돌려준다 — `_waitingMeshCount` 가 그 수를 들고, 다음 갱신이 다시 마련한다.
          */
-        NavMeshState* createRuntime( const hashed_string& agentType, NavMeshArrival arrival );
+        NavMeshState* createRuntime( const hashed_string& agentType, NavPendingMeshPolicy arrival );
         /** @brief 마련한 내비메시가 있으면 그것을, 없으면 `createRuntime` 입니다. */
-        NavMeshState*          getOrCreateRuntime( const hashed_string& agentType, NavMeshArrival arrival );
+        NavMeshState*          getOrCreateRuntime( const hashed_string& agentType, NavPendingMeshPolicy arrival );
         const NavAgentTypeDef* resolveAgentType( const hashed_string& agentType );
         /** @brief `installCooked` 의 결과입니다. */
         ENUM()
@@ -380,9 +380,9 @@ namespace sw
          */
         CookedInstall installCooked( NavMeshState& runtime, const NavAgentTypeDef& agentType, const NavMeshGeometry& geometry );
         /** @brief 알린 영역을 재베이크 줄로 바꿉니다(`NavTileRebaker::processDirtyAreas` 에 이 씬의 입력을 넘긴다). 갱신은 `Defer`, 그 자리에서 끝내는 `flushTileBakes` 는 `Wait` 다. */
-        void processDirtyAreas( NavMeshArrival arrival );
+        void processDirtyAreas( NavPendingMeshPolicy arrival );
         /** @brief 재베이크 줄의 타일을 모두 지금 베이크해 끼우고 장애물 캐시 줄도 비웁니다. @p arrival 이 `Defer` 면 메시를 읽는 중인 영역은 남는다(`flushTileBakes` 는 `Wait`). */
-        void finishTileJobs( const NavMeshWriteAccess& access, NavMeshArrival arrival );
+        void finishTileJobs( const NavMeshWriteAccess& access, NavPendingMeshPolicy arrival );
         /**
          * @brief 스트리밍 씬의 쿠킹본 타일을 씬 셀과 같은 원점 · 반경(`SceneStreamingSubsystem`)으로 올리고 내립니다 — Recast/Detour 의 타일 단위 `addTile` · `removeTile`(`replaceTile`).
          * @details 멀어진 타일은 빼고(군중 · 경로 질의는 빠진 타일을 기존 "경로 없음" 으로 받는다), 다가온 타일은 구간을 비동기로 읽어 다음 갱신 이후에 끼운다. 끼운 타일에 장애물이 닿으면 재베이크 줄에 넣는다.
@@ -438,7 +438,7 @@ namespace sw
         vector<NavMeshAgentComponent*>       _listWrittenAgent;        ///< ⑥ 에서 결과를 쓴 에이전트(쓰기를 펼친 뒤 쓴 번호를 적는다)
         vector<NavAgentWriteResult>          _listAgentWriteResult;    ///< ⑥ 의 `_listAgent` 와 같은 순서의 결과. 워커는 자기 칸에만 쓴다
         GameObjectManager*                   _pManager;
-        uint32                               _waitingMeshCount; ///< 이번 갱신에 마련을 미룬(`NavMeshArrival::Defer`) 모으기들이 센, 아직 읽는 중인 메시 수. 갱신 첫머리에 0 으로 돌린다
+        uint32                               _waitingMeshCount; ///< 이번 갱신에 마련을 미룬(`NavPendingMeshPolicy::Defer`) 모으기들이 센, 아직 읽는 중인 메시 수. 갱신 첫머리에 0 으로 돌린다
         float32                              _crowdDeltaTime;   ///< ⑤ 에서 넘긴 진행의 시간 — ⑥ 의 몸 돌리기가 같은 값을 쓴다
         uint8                                _bSettingsLoaded : 1;
         uint8                                _bIgnoreCooked   : 1; ///< 다시 베이크하는 동안 쿠킹본을 읽지 않는다(`rebakeAllNavMeshes`)

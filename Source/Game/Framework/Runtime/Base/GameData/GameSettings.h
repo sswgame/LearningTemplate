@@ -93,7 +93,7 @@ namespace sw
         PROPERTY( Units = s )
         Duration _onlineHubReconnect{ Duration::zero() }; ///< 허브 서버에 다시 붙기를 기다리는 최대 초(잃은 허브 · 매치에서 돌아오는 길). 넘으면 서버의 월드를 떠난다. 0 이면 다시 붙지 않는다
 
-        /** @brief 게임 서버 세션의 투표 추방 최소 표 수입니다(1 은 2 로 올린다 — `KickBallot::kMinVoteFloor`). 0 이면 세션 추방 · 차단을 쓰지 않는다 */
+        /** @brief 게임 서버 세션의 투표 추방 최소 표 수입니다(1 은 2 로 올린다 — `VoteKickState::kMinVoteFloor`). 0 이면 세션 추방 · 차단을 쓰지 않는다 */
         PROPERTY( Min = 0, Max = 32 )
         int32 _minSessionKickVote{ 0 };
 

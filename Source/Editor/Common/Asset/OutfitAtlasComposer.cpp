@@ -12,7 +12,7 @@ namespace sw
 {
     namespace
     {
-        struct OutfitAtlasInternal
+        struct OutfitAtlasComposerInternal
         {
             static constexpr uint32 kChannelCount = 4; ///< RGBA8
         };
@@ -114,13 +114,13 @@ namespace sw
 
     void OutfitAtlasComposer::initialize( uint32 atlasSize, vector<uint8>& outListPixel )
     {
-        outListPixel.assign( static_cast<size_t>( atlasSize ) * atlasSize * OutfitAtlasInternal::kChannelCount, 0 );
+        outListPixel.assign( static_cast<size_t>( atlasSize ) * atlasSize * OutfitAtlasComposerInternal::kChannelCount, 0 );
     }
 
     expected<void> OutfitAtlasComposer::blit( uint32 atlasSize, const OutfitAtlasRect& rect, uint32 padding, const vector<uint8>& textureRGBA, uint32 textureWidth, uint32 textureHeight,
                                               vector<uint8>& inoutAtlas )
     {
-        using Internal = OutfitAtlasInternal;
+        using Internal = OutfitAtlasComposerInternal;
         if ( textureWidth != rect._width || textureHeight != rect._height )
         {
             StringBuilder<constant::buffer::kMax256> detail;

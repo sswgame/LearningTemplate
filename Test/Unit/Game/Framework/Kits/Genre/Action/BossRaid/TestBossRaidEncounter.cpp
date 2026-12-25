@@ -25,11 +25,11 @@ namespace
         </Tree>
     </SkillTreeCatalog>)";
 
-    /** @brief 직업 하나 · 각인 하나에 관문 하나를 끼운 데이터입니다. @p gate 는 `<Gate>` 하나입니다. */
-    string makeRaidXML( const utf8* gate )
+    /** @brief 직업 하나 · 각인 하나에 관문 하나를 끼운 데이터입니다. @p pGate 는 `<Gate>` 하나입니다. */
+    string makeRaidXML( const utf8* pGate )
     {
         string xml = R"(<BossRaidCatalog skillPoints="2" engravingPoints="2" gemCount="1">)";
-        xml += gate;
+        xml += pGate;
         xml += R"(<Class id="a" name="a" tripodTree="t" maxHealth="200" speed="5">
                 <Skill id="hit" damage="30" stagger="10" range="8" cooldown="1" destruction="0"><Tripod node="strong"/><Tripod node="swift"/></Skill>
                 <Skill id="counter" damage="10" stagger="5" range="8" cooldown="1" destruction="0" counter="true"><Tripod node="deep"/></Skill>
@@ -46,9 +46,9 @@ namespace
         BossRaidBuild     _build;
         BossRaidEncounter _encounter;
 
-        [[nodiscard]] bool open( const utf8* gate )
+        [[nodiscard]] bool open( const utf8* pGate )
         {
-            const string xml = makeRaidXML( gate );
+            const string xml = makeRaidXML( pGate );
             if ( _catalog.loadFromDetachedText( xml.c_str(), "BossRaidTest" ) == false || _trees.loadFromDetachedText( kTreeXML, "BossRaidTest" ) == false )
                 return false;
             _build.reset( _catalog );
@@ -82,13 +82,13 @@ SW_TEST_CASE( BossRaidEncounterTest, BuildKeepsPointAndGemBudgets )
     const SkillTreeDef* const pTree = raid._trees.find( hashed_string( "t" ) );
     SW_REQUIRE_TRUE( pTree != nullptr );
 
-    SW_REQUIRE_TRUE( raid._build.cycleTripod( raid._catalog, *pTree, 0, hashed_string( "hit" ) ) );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( raid._build.getTripods().size() ) );
+    SW_REQUIRE_TRUE( raid._build.cycleSkillModifier( raid._catalog, *pTree, 0, hashed_string( "hit" ) ) );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( raid._build.getSkillModifiers().size() ) );
     // 같은 묶음은 하나만 고른다
-    SW_REQUIRE_TRUE( raid._build.cycleTripod( raid._catalog, *pTree, 0, hashed_string( "hit" ) ) );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( raid._build.getTripods().size() ) );
+    SW_REQUIRE_TRUE( raid._build.cycleSkillModifier( raid._catalog, *pTree, 0, hashed_string( "hit" ) ) );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( raid._build.getSkillModifiers().size() ) );
     // 점수 3 짜리 마디는 상한 2 를 넘어 고를 수 없다
-    SW_EXPECT_FALSE( raid._build.cycleTripod( raid._catalog, *pTree, 1, hashed_string( "counter" ) ) );
+    SW_EXPECT_FALSE( raid._build.cycleSkillModifier( raid._catalog, *pTree, 1, hashed_string( "counter" ) ) );
 
     for ( int32 index = 0; index < 2; ++index )
     {
@@ -112,9 +112,9 @@ SW_TEST_CASE( BossRaidEncounterTest, AutoPlayClearsTheGateTheSameWayTwice )
     {
         SW_REQUIRE_TRUE( pRaid->open( kShortGate ) );
         pRaid->run( 120.0f, true, [pRaid]()
-        { return pRaid->_encounter.getStage() == BossRaidStage::Cleared; } );
+        { return pRaid->_encounter.getPhase() == BossRaidPhase::Cleared; } );
     }
-    SW_REQUIRE_TRUE( first._encounter.getStage() == BossRaidStage::Cleared );
+    SW_REQUIRE_TRUE( first._encounter.getPhase() == BossRaidPhase::Cleared );
     SW_EXPECT_EQUAL( 1, first._encounter.getPassedGimmickCount() );
     SW_EXPECT_TRUE( first._encounter.getStaggerCount() >= 1 );
     SW_EXPECT_EQUAL( first._encounter.getElapsed(), second._encounter.getElapsed() );
@@ -149,8 +149,8 @@ SW_TEST_CASE( BossRaidEncounterTest, StandingStillFailsTheGimmickAndWipes )
     Raid raid;
     SW_REQUIRE_TRUE( raid.open( kGimmickGate ) );
     raid.run( 30.0f, false, [&raid]()
-    { return raid._encounter.getStage() == BossRaidStage::Wiped; } );
-    SW_EXPECT_TRUE( raid._encounter.getStage() == BossRaidStage::Wiped );
+    { return raid._encounter.getPhase() == BossRaidPhase::Wiped; } );
+    SW_EXPECT_TRUE( raid._encounter.getPhase() == BossRaidPhase::Wiped );
     SW_EXPECT_EQUAL( 0, raid._encounter.getPassedGimmickCount() );
     // 기믹 동안 체력은 기믹 선에서 멈춰 있었다
     SW_EXPECT_TRUE( raid._encounter.getBossHealth().isAlive() );
@@ -173,8 +173,8 @@ SW_TEST_CASE( BossRaidEncounterTest, ColorGimmickPassesOnOwnColorAndWipesElsewhe
     Raid standing;
     SW_REQUIRE_TRUE( standing.open( kColorGate ) );
     standing.run( 30.0f, false, [&standing]()
-    { return standing._encounter.getStage() == BossRaidStage::Wiped; } );
-    SW_EXPECT_TRUE( standing._encounter.getStage() == BossRaidStage::Wiped );
+    { return standing._encounter.getPhase() == BossRaidPhase::Wiped; } );
+    SW_EXPECT_TRUE( standing._encounter.getPhase() == BossRaidPhase::Wiped );
 }
 
 SW_TEST_CASE( BossRaidEncounterTest, BombBreaksThePartAndItsAttackStops )

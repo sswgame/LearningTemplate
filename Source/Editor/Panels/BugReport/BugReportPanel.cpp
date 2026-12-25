@@ -11,7 +11,7 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
@@ -63,13 +63,13 @@ namespace sw::editor
 
     void BugReportPanel::drawRowActions( const BugReportRow& row )
     {
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "FolderOpen" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_EDITOR_ICON( "FolderOpen" ) } ) )
             BugReportViewModel::showInFileExplorer( row._folder );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorBugReport", "ShowInExplorer" ) );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "Copy" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_EDITOR_ICON( "Copy" ) } ) )
             ImGui::SetClipboardText( row._folder.c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorBugReport", "CopyPath" ) );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_EDITOR_ICON( "Camera" ), SW_LOCKEY( "EditorBugReport", "GoTo" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_EDITOR_ICON( "Camera" ), SW_LOCKEY( "EditorBugReport", "GoTo" ) ) ) )
             BugReportViewModel::goTo( row._folder );
     }
 
@@ -78,17 +78,17 @@ namespace sw::editor
         gatherViewState( _viewModel, _viewState );
 
         (void)EditorWidgets::drawTextFieldMultiline( "##bugreport_note", _note, 3, SW_LOCKEY( "EditorBugReport", "NoteHint" ) );
-        EditorAutomationMarks::record( "bugReport.note" );
+        EditorAutomationTags::record( "bugReport.note" );
 
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Bug" ), SW_LOCKEY( "EdButton", "CollectNow" ), "Collect Now" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Bug" ), SW_LOCKEY( "EdButton", "CollectNow" ), "Collect Now" ) } ) )
         {
             if ( _viewModel.captureNow( _note ) ) // 결과는 알림으로 알린다
                 _note.clear();                    // 모은 메모는 info.txt 에 남았다
         }
-        EditorAutomationMarks::record( "bugReport.capture" );
+        EditorAutomationTags::record( "bugReport.capture" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorBugReport", "Capture" ) );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdVerb", "Refresh" ), "Refresh" ) } ) )
-            _viewModel.refresh();
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdVerb", "Refresh" ), "Refresh" ) } ) )
+            _viewModel.requestRefresh();
 
         ImGui::Separator();
         const vector<BugReportRow>& listRow = _viewState._listRow;
@@ -100,11 +100,11 @@ namespace sw::editor
 
         constexpr ImGuiTableFlags kTableFlags =
             ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
-        const EditorTableScope table = EditorWidgets::beginHeaderTable( "##bugreport_rows",
-                                                                        { EditorTableColumn::stretch( "Folder", 1.0f ),
-                                                                          EditorTableColumn::stretch( "Note", 2.0f ),
-                                                                          EditorTableColumn::fixed( "", EditorWidth::px( EditorPx{ 96.0f } ) ) },
-                                                                        kTableFlags, EditorSize::fill() );
+        const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##bugreport_rows",
+                                                                         { EditorTableColumn::stretch( "Folder", 1.0f ),
+                                                                           EditorTableColumn::stretch( "Note", 2.0f ),
+                                                                           EditorTableColumn::fixed( "", EditorWidth::px( EditorPx{ 96.0f } ) ) },
+                                                                         kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
         EditorVirtualList virtualList( static_cast<int32>( listRow.size() ) ); // 리포트는 쌓이기만 한다 — 보이는 줄만 그린다
@@ -112,8 +112,8 @@ namespace sw::editor
         {
             for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
             {
-                const BugReportRow& row = listRow[static_cast<size_t>( rowIndex )];
-                const EditorIDScope idScope( rowIndex );
+                const BugReportRow&  row = listRow[static_cast<size_t>( rowIndex )];
+                const ScopedEditorID idScope( rowIndex );
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
                 ImGui::TextUnformatted( row._name.c_str() );

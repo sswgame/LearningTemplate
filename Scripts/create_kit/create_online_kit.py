@@ -25,16 +25,16 @@ RANGE_HEADER = "Source/Game/Framework/Runtime/Online/Service/OnlineMethodTable.h
 KIT_NAME_HEADER = "Source/Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"
 
 
-def make_snake(name: str) -> str:
+def _make_snake(name: str) -> str:
     return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
 
 
-def make_lower_camel(name: str) -> str:
+def _make_lower_camel(name: str) -> str:
     return name[0].lower() + name[1:]
 
 
 def make_files(name: str) -> dict[str, str]:
-    lower = make_lower_camel(name)
+    lower = _make_lower_camel(name)
     files: dict[str, str] = {}
     files[f"Runtime/Game_{name}.module.json"] = f'''{{
     "_name": "Game_{name}",
@@ -84,7 +84,7 @@ namespace sw
 {{
     /** @brief {name} 메서드 이름입니다. 열거자 순서가 와이어 번호이고, 이름의 snake_case 가 지표 라벨입니다. 새 메서드는 `Count` 앞에만 더합니다. */
     ENUM( Count = Count )
-    enum class {name}MethodName : uint8
+    enum class {name}MethodID : uint8
     {{
         Echo,
         Count,
@@ -92,7 +92,7 @@ namespace sw
 
     /** @brief {name} 알림 이름입니다. 새 알림은 `Count` 앞에만 더합니다. */
     ENUM( Count = Count )
-    enum class {name}PushName : uint8
+    enum class {name}PushID : uint8
     {{
         Count,
     }};
@@ -127,9 +127,9 @@ namespace sw
     }};
 
     /** @brief {name} 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝은 서술자가 정합니다. */
-    struct {name}Method : OnlineMethodTable<{name}MethodName, OnlineMethodRange::k{name}, {name}PushName>
+    struct {name}Method : OnlineMethodTable<{name}MethodID, OnlineMethodRange::k{name}, {name}PushID>
     {{
-        using Echo = Method<MethodName::Echo, {name}EchoRequest, {name}EchoReply, OnlineMethodFlag::ReadOnly>; // 호출 종류를 꼭 하나 적는다(읽기 · 키 필수 · 본래 멱등)
+        using Echo = Method<MethodID::Echo, {name}EchoRequest, {name}EchoReply, OnlineMethodFlag::ReadOnly>; // 호출 종류를 꼭 하나 적는다(읽기 · 키 필수 · 본래 멱등)
     }};
 
     /** @brief {name} 키트의 프로토콜 표, 메시지 목록, 등록 항목입니다. */
@@ -246,7 +246,7 @@ namespace sw
             return false;
         }}
         _store.linkStore( pStore );
-        initializeCalls( pMetricRegistry, "{make_snake(name)}" );
+        initializeCalls( pMetricRegistry, "{_make_snake(name)}" );
         return true;
     }}
 
@@ -310,7 +310,7 @@ namespace sw
         }};
     }} // namespace
 
-    SW_REGISTER_ONLINE_SERVER_KIT( {name}OnlineServerKit, OnlineServerKitName::k{name} );
+    SW_GAME_REGISTER_ONLINE_SERVER_KIT( {name}OnlineServerKit, OnlineServerKitName::k{name} );
 }} // namespace sw
 '''
     files[f"Server/Tests/Test{name}Service.cpp"] = f'''#include "pch.h"
@@ -356,7 +356,7 @@ def add_kit_name(text: str, name: str) -> str:
     anchor = re.search(r"\n(\s*)static constexpr const utf8\* kAdmin\s*=[^\n]*", text)
     if anchor is None:
         raise RuntimeError("kAdmin anchor not found in " + KIT_NAME_HEADER)
-    return text[: anchor.end()] + f'\n{anchor.group(1)}static constexpr const utf8* k{name} = "{make_lower_camel(name)}";' + text[anchor.end():]
+    return text[: anchor.end()] + f'\n{anchor.group(1)}static constexpr const utf8* k{name} = "{_make_lower_camel(name)}";' + text[anchor.end():]
 
 
 #: 키트를 놓은 뒤 사람이 할 일(`create-kit` 이 찍는다).

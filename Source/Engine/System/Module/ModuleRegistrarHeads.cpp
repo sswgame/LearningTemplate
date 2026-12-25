@@ -63,7 +63,7 @@ namespace sw
 
         /** @brief 로드된 씬마다 오브젝트 매니저가 있으면 @p function( 매니저 ) 를 부릅니다. */
         template <typename TFunction>
-        void forEachSceneObjectManager( TFunction&& function )
+        void forEachGameObjectManager( TFunction&& function )
         {
             vector<Scene*> listScene;
             engine::getSubsystem<SceneSubsystem>().collectAllScenes( listScene );
@@ -265,7 +265,7 @@ namespace sw
             if ( sceneSync == SceneSync::None )
                 return true;
             // 다시 등록된 타입은 새 TypeInfo 지만 포인터를 든 쪽은 세대(`TypeLookupCache`)로 다시 찾는다 — 다시 묶을 것은 없고 틱 항목만 다시 짓게 한다.
-            forEachSceneObjectManager( []( GameObjectManager& manager )
+            forEachGameObjectManager( []( GameObjectManager& manager )
             { manager.markTickStagesDirty(); } );
             return true;
         }
@@ -297,7 +297,7 @@ namespace sw
             // 타입(생성 함수 포함)을 걷기 전에 인스턴스부터 지운다(소멸자가 아직 있는 동안).
             // 미리보기 씬(열린 프리팹 · 캐릭터 창)도 같다 — 창은 자기 상태를 위 알림에서 맡아 두고 새 이미지로 되돌린다(`EditorPreviewPanel`).
             // 남의 모듈 타입 객체를 든 컴포넌트(어빌리티 · 세트)는 위 알림(`ModulePhase::Unloading`)에서 이미 놓았다. 이제 그 모듈 타입의 컴포넌트를 지운다.
-            forEachSceneObjectManager( [moduleName]( GameObjectManager& manager )
+            forEachGameObjectManager( [moduleName]( GameObjectManager& manager )
             { manager.destroyComponentsOfModule( moduleName ); } );
             // 모듈 서브시스템은 그것을 빌려 쓰는 인스턴스(컴포넌트 · 등록 줄)가 모두 놓은 뒤, 타입과 코드가 아직 있을 때 걷는다.
             getRegistrationHost().unmountModule( moduleName );

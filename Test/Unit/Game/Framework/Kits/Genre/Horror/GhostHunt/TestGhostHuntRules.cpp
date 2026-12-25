@@ -294,8 +294,8 @@ SW_TEST_CASE_F( GhostHuntTest, CatalogReadsEveryElement )
     SW_EXPECT_FALSE( pDresser->allowsSearch( GhostSearchMode::Vacuum ) );
     SW_EXPECT_TRUE( pDresser->allowsSearch( GhostSearchMode::Shake ) );
     SW_EXPECT_TRUE( pDesk->allowsSearch( GhostSearchMode::Vacuum ) && pDesk->allowsSearch( GhostSearchMode::Shake ) );
-    SW_EXPECT_EQUAL( 1, _catalog.findBooIndex( "booB" ).value() );
-    SW_EXPECT_FALSE( _catalog.findBooIndex( "nobody" ).has_value() );
+    SW_EXPECT_EQUAL( 1, _catalog.findHidingGhostIndex( "booB" ).value() );
+    SW_EXPECT_FALSE( _catalog.findHidingGhostIndex( "nobody" ).has_value() );
 }
 
 /**
@@ -1030,22 +1030,22 @@ SW_TEST_CASE_F( GhostHuntRulesTest, FurnitureSearchRules )
  */
 SW_TEST_CASE_F( GhostHuntRulesTest, BooCatchRules )
 {
-    SW_EXPECT_FALSE( _mansion->damageBoo( "nobody", 99.0f ) );
-    SW_EXPECT_FALSE( _mansion->damageBoo( "booB", 99.0f ) ); // 아직 숨어 있다
-    SW_EXPECT_TRUE( _mansion->findBoo( "nobody" ) == nullptr );
+    SW_EXPECT_FALSE( _mansion->damageHidingGhost( "nobody", 99.0f ) );
+    SW_EXPECT_FALSE( _mansion->damageHidingGhost( "booB", 99.0f ) ); // 아직 숨어 있다
+    SW_EXPECT_TRUE( _mansion->findHidingGhost( "nobody" ) == nullptr );
 
     SW_EXPECT_EQUAL( 0, _mansion->enterRoom( "hall" ) ); // 가구 없이 방에 숨은 부는 들어서면 나온다
-    SW_REQUIRE_TRUE( _mansion->findBoo( "booB" ) != nullptr );
-    SW_EXPECT_TRUE( _mansion->findBoo( "booB" )->_state == HidingGhostState::Revealed );
+    SW_REQUIRE_TRUE( _mansion->findHidingGhost( "booB" ) != nullptr );
+    SW_EXPECT_TRUE( _mansion->findHidingGhost( "booB" )->_state == HidingGhostState::Revealed );
 
-    SW_EXPECT_FALSE( _mansion->damageBoo( "booB", -5.0f ) );
-    SW_EXPECT_FALSE( _mansion->damageBoo( "booB", 4.0f ) );
-    SW_EXPECT_NEAR( 6.0f, _mansion->findBoo( "booB" )->_hp, kGhostTolerance );
-    SW_EXPECT_TRUE( _mansion->damageBoo( "booB", 6.0f ) );
-    SW_EXPECT_TRUE( _mansion->findBoo( "booB" )->_state == HidingGhostState::Caught );
-    SW_EXPECT_EQUAL( 1, _mansion->countCaughtBoos() );
+    SW_EXPECT_FALSE( _mansion->damageHidingGhost( "booB", -5.0f ) );
+    SW_EXPECT_FALSE( _mansion->damageHidingGhost( "booB", 4.0f ) );
+    SW_EXPECT_NEAR( 6.0f, _mansion->findHidingGhost( "booB" )->_hp, kGhostTolerance );
+    SW_EXPECT_TRUE( _mansion->damageHidingGhost( "booB", 6.0f ) );
+    SW_EXPECT_TRUE( _mansion->findHidingGhost( "booB" )->_state == HidingGhostState::Caught );
+    SW_EXPECT_EQUAL( 1, _mansion->countCaughtHidingGhosts() );
     SW_EXPECT_EQUAL( 1, countEvents( GhostMansionEventKind::BooCaught ) );
-    SW_EXPECT_FALSE( _mansion->damageBoo( "booB", 1.0f ) );
+    SW_EXPECT_FALSE( _mansion->damageHidingGhost( "booB", 1.0f ) );
 }
 
 /**
@@ -1055,10 +1055,10 @@ SW_TEST_CASE_F( GhostHuntRulesTest, BooEscapesToNeighbourRoom )
 {
     SW_EXPECT_EQUAL( 0, _mansion->enterRoom( "hall" ) );
     _mansion->update( GameSeconds{ 4.0f } );
-    SW_EXPECT_TRUE( _mansion->findBoo( "booB" )->_state == HidingGhostState::Revealed );
+    SW_EXPECT_TRUE( _mansion->findHidingGhost( "booB" )->_state == HidingGhostState::Revealed );
     _mansion->update( GameSeconds{ 1.0f } );
 
-    const HidingGhostInstance* pBoo = _mansion->findBoo( "booB" );
+    const HidingGhostInstance* pBoo = _mansion->findHidingGhost( "booB" );
     SW_EXPECT_TRUE( pBoo->_state == HidingGhostState::Hiding );
     SW_EXPECT_TRUE( pBoo->_room == hashed_string( "foyer" ) );        // 이웃은 현관 하나이다
     SW_EXPECT_TRUE( pBoo->_furniture == hashed_string( "curtain" ) ); // 서랍장에는 booA 가 있다
@@ -1085,7 +1085,7 @@ SW_TEST_CASE_F( GhostHuntRulesTest, MansionStateRoundTrip )
     SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( *_mansion, *restored ) );
     SW_EXPECT_TRUE( restored->getCurrentRoom() == hashed_string( "foyer" ) );
     SW_EXPECT_TRUE( restored->isSearched( "curtain" ) );
-    SW_EXPECT_TRUE( restored->findBoo( "booA" )->_state == HidingGhostState::Revealed );
+    SW_EXPECT_TRUE( restored->findHidingGhost( "booA" )->_state == HidingGhostState::Revealed );
     SW_EXPECT_EQUAL( size_t{ 1 }, restored->getEncounter().getGhosts().size() );
     vector<GhostMansionEvent> listEvent;
     restored->pollEvents( listEvent );

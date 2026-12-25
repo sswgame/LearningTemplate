@@ -28,7 +28,7 @@ namespace sw::editor
     // ------------------------------------------------------------------------------
     // 구간 표
     // ------------------------------------------------------------------------------
-    void PropertyEditSpanSet::open( uint64 key, PropertyEditSpan&& span )
+    void PropertyEditTransactionSet::open( uint64 key, PropertyEditTransaction&& span )
     {
         closeHeld();
         _held         = std::move( span );
@@ -37,13 +37,13 @@ namespace sw::editor
         _bHeldTouched = SW_FALSE;
     }
 
-    void PropertyEditSpanSet::touch( uint64 key )
+    void PropertyEditTransactionSet::touch( uint64 key )
     {
         if ( isHeld( key ) )
             _bHeldTouched = SW_TRUE;
     }
 
-    void PropertyEditSpanSet::collectClosed( vector<PropertyEditSpan>& outListClosed )
+    void PropertyEditTransactionSet::collectClosed( vector<PropertyEditTransaction>& outListClosed )
     {
         // 이번 프레임에 위젯이 활성이 아니었다 — 풀렸거나(놓은 프레임의 쓰기까지 담았다), 사라졌거나(해제를 받을 수 없다), 한 번 쓰기였다.
         if ( _bHasHeld != SW_FALSE && _bHeldTouched == SW_FALSE )
@@ -53,21 +53,21 @@ namespace sw::editor
         _listClosed.clear();
     }
 
-    void PropertyEditSpanSet::clear()
+    void PropertyEditTransactionSet::clear()
     {
-        _held         = PropertyEditSpan{};
+        _held         = PropertyEditTransaction{};
         _heldKey      = 0;
         _bHasHeld     = SW_FALSE;
         _bHeldTouched = SW_FALSE;
         _listClosed.clear();
     }
 
-    void PropertyEditSpanSet::closeHeld()
+    void PropertyEditTransactionSet::closeHeld()
     {
         if ( _bHasHeld == SW_FALSE )
             return;
         _listClosed.push_back( std::move( _held ) );
-        _held     = PropertyEditSpan{};
+        _held     = PropertyEditTransaction{};
         _heldKey  = 0;
         _bHasHeld = SW_FALSE;
     }
@@ -80,7 +80,7 @@ namespace sw::editor
         struct PropertyGridEditRecorderInternal
         {
             /** @brief 컴포넌트 @p pComponent(nullptr 이면 @p owner 자신)의 @p prop 을 구간 대상으로 더합니다. */
-            static void appendTarget( PropertyEditSpan& span, const GameObject& owner, const Component* pComponent, const PropertyInfo& prop )
+            static void appendTarget( PropertyEditTransaction& span, const GameObject& owner, const Component* pComponent, const PropertyInfo& prop )
             {
                 const void* pInstance = pComponent != nullptr ? static_cast<const void*>( pComponent ) : static_cast<const void*>( &owner );
                 span._listTarget.push_back( PropertyEditTarget::make( owner, pComponent ) );
@@ -105,7 +105,7 @@ namespace sw::editor
             };
 
             /** @brief 구간 @p span 의 바뀐 대상 가운데 경로가 @p path 인 것을 한 명령으로 거래 @p transaction 에 남깁니다. */
-            static void recordPath( EditorTransaction& transaction, const PropertyEditSpan& span, const vector<size_t>& listChanged, const vector<string>& listAfter,
+            static void recordPath( EditorTransaction& transaction, const PropertyEditTransaction& span, const vector<size_t>& listChanged, const vector<string>& listAfter,
                                     const string& path )
             {
                 vector<PropertyEditTarget> listTarget;
@@ -135,10 +135,10 @@ namespace sw::editor
         };
     } // namespace
 
-    PropertyEditSpan PropertyEditSpan::captureProperty( const GameObject& owner, const Component* pComponent, const PropertyInfo& prop,
-                                                        const Delegate<void( vector<Component*>& )>& collectEditTargets, string_view label )
+    PropertyEditTransaction PropertyEditTransaction::captureProperty( const GameObject& owner, const Component* pComponent, const PropertyInfo& prop,
+                                                                      const Delegate<void( vector<Component*>& )>& collectEditTargets, string_view label )
     {
-        PropertyEditSpan span;
+        PropertyEditTransaction span;
         span._sceneKey = PropertyEditTarget::findSceneKey( owner );
         span._label    = string{ label };
         vector<Component*> listComponent;
@@ -160,9 +160,9 @@ namespace sw::editor
         return span;
     }
 
-    PropertyEditSpan PropertyEditSpan::captureComponent( const Component& component, string_view label )
+    PropertyEditTransaction PropertyEditTransaction::captureComponent( const Component& component, string_view label )
     {
-        PropertyEditSpan span;
+        PropertyEditTransaction span;
         span._label             = string{ label };
         const GameObject& owner = component.getOwner();
         const TypeInfo*   pType = component.getTypeInfo();
@@ -176,14 +176,14 @@ namespace sw::editor
         return span;
     }
 
-    void PropertyEditSpan::commit( EditorTransaction& transaction, vector<PropertyEditSpan>& inoutListSpan )
+    void PropertyEditTransaction::commit( EditorTransaction& transaction, vector<PropertyEditTransaction>& inoutListSpan )
     {
         if ( inoutListSpan.empty() )
             return;
         // 구간은 정지 상태에서만 열린다(`ensureEditSpan`). 끝에서 `Record` 가 아니면 끄는 중에 플레이가 시작됐거나 베이크가 잠근 것이다.
         // 길은 바뀐 값이 있을 때만 묻는다. 잠금 거절 이유는 `routeSceneEdit` 가, 잃은 편집은 아래 오류가 남긴다(기즈모 · 모양 손잡이 끌기 끝과 같다).
         optional<EditorSceneEditRoute> route;
-        for ( const PropertyEditSpan& span : inoutListSpan )
+        for ( const PropertyEditTransaction& span : inoutListSpan )
         {
             vector<size_t> listChanged;
             vector<string> listAfter;

@@ -37,15 +37,15 @@ namespace
 
     int32 readComboPoints( const sw::JRPGBattle& battle ) { return sw::test::ReflectedFieldRead::read<int32>( battle, kComboPointsField ); }
 
-    // JRPGEncounterWalker 의 PROPERTY( Transient ) 칸 이름
+    // JRPGRandomEncounter 의 PROPERTY( Transient ) 칸 이름
     constexpr const utf8* kCounterField = "_counter";
 
-    int32 getStepsSinceEncounter( const sw::JRPGEncounterWalker& walker )
+    int32 getStepsSinceEncounter( const sw::JRPGRandomEncounter& walker )
     {
         return sw::test::ReflectedFieldRead::readReference<sw::StepEncounterCounter>( walker, kCounterField ).getStepsSinceEncounter();
     }
 
-    int32 getTotalSteps( const sw::JRPGEncounterWalker& walker )
+    int32 getTotalSteps( const sw::JRPGRandomEncounter& walker )
     {
         return sw::test::ReflectedFieldRead::readReference<sw::StepEncounterCounter>( walker, kCounterField ).getTotalSteps();
     }
@@ -107,13 +107,13 @@ namespace
         sw::JRPGDefenseResponse _firstResponse{ sw::JRPGDefenseResponse::Parry };
         sw::JRPGDefenseResponse _secondResponse{ sw::JRPGDefenseResponse::Jump };
 
-        bool findPressOffset( sw::JRPGTimingKind kind, int32, float32& outOffset ) const override
+        bool tryGetPressOffset( sw::JRPGTimingKind kind, int32, float32& outOffset ) const override
         {
             outOffset = kind == sw::JRPGTimingKind::Attack ? _attackOffset : _blockOffset;
             return true;
         }
 
-        bool findHitResponse( int32 hitIndex, sw::JRPGDefenseResponse& outResponse, float32& outOffset ) const override
+        bool tryGetHitResponse( int32 hitIndex, sw::JRPGDefenseResponse& outResponse, float32& outOffset ) const override
         {
             outResponse = hitIndex == 0 ? _firstResponse : _secondResponse;
             outOffset   = _hitOffset;
@@ -808,18 +808,18 @@ SW_TEST_CASE_F( JRPGRulesTest, ManualTechniques )
     SW_EXPECT_FALSE( _party.getMember( 0 ).findProficiency( "pine" ).has_value() );
     SW_EXPECT_FALSE( _party.canUseSpell( 0, "pine_cut" ) );
 
-    _party.learnManual( 0, "nope" );
+    _party.learnSkillBook( 0, "nope" );
     _party.addProficiency( 0, "pine", 10 ); // 익히지 않았다
     SW_EXPECT_FALSE( _party.getMember( 0 ).findProficiency( "pine" ).has_value() );
 
-    _party.learnManual( 0, "pine" );
+    _party.learnSkillBook( 0, "pine" );
     SW_EXPECT_TRUE( _party.getMember( 0 ).findProficiency( "pine" ) == 0 );
     SW_EXPECT_EQUAL( 2, countPartyEvents( sw::JRPGPartyEvent::Kind::TechniqueUnlocked ) ); // 0 단계 둘
     SW_EXPECT_TRUE( _party.canUseSpell( 0, "pine_cut" ) );
     SW_EXPECT_FALSE( _party.canUseSpell( 0, "pine_storm" ) );
 
     _party.addProficiency( 0, "pine", 0 );
-    _party.learnManual( 0, "pine" );
+    _party.learnSkillBook( 0, "pine" );
     SW_EXPECT_EQUAL( 2, countPartyEvents( sw::JRPGPartyEvent::Kind::TechniqueUnlocked ) ); // 다시 알리지 않는다
 
     SW_REQUIRE_TRUE( startBattle( "slime" ) );
@@ -1014,7 +1014,7 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRoundTrip )
 {
     SW_REQUIRE_TRUE( _party.addMember( "hero", "Hero", "hero", 3 ) == 0 );
     SW_REQUIRE_TRUE( _party.addMember( "mage", "Mage", "mage" ) == 1 );
-    _party.learnManual( 0, "pine" );
+    _party.learnSkillBook( 0, "pine" );
     _party.addProficiency( 0, "pine", 35 );
     SW_EXPECT_EQUAL( 0, _party.addXP( 0, 50 ) );
     _party.getMember( 0 )._hp    = 33;
@@ -1045,7 +1045,7 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRefusals )
         sw::JRPGParty source = makeParty();
         (void)source.addMember( "hero", "Hero", "hero" );
         (void)source.addMember( "mage", "Mage", "mage" );
-        source.learnManual( 0, "pine" );
+        source.learnSkillBook( 0, "pine" );
         mutate( source.getMember( 0 ), source.getMember( 1 ) );
         sw::Archive written;
         source.writeState( written );
@@ -1087,7 +1087,7 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRefusals )
     { hero._listManual[0]._manualID = "nope"; } ) );
     SW_EXPECT_TRUE( refuses( []( sw::JRPGMember& hero, sw::JRPGMember& )
     {
-        const sw::JRPGManualProgress again = hero._listManual[0];
+        const sw::JRPGSkillBookProgress again = hero._listManual[0];
         hero._listManual.push_back( again );
     } ) );
     SW_EXPECT_TRUE( refuses( []( sw::JRPGMember& hero, sw::JRPGMember& mage )
@@ -1292,8 +1292,8 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleStateRefusals )
  */
 SW_TEST_CASE_F( JRPGRulesTest, StepEncounter )
 {
-    sw::JRPGEncounterWalker walker{ _catalog, 5 };
-    SW_EXPECT_EQUAL( sw::JRPGEncounterWalker::kNoEncounterYet, getStepsSinceEncounter( walker ) );
+    sw::JRPGRandomEncounter walker{ _catalog, 5 };
+    SW_EXPECT_EQUAL( sw::JRPGRandomEncounter::kNoEncounterYet, getStepsSinceEncounter( walker ) );
 
     const sw::JRPGEncounterGroup* pGroup = walker.step( "field" );
     SW_REQUIRE_TRUE( pGroup != nullptr );
@@ -1319,13 +1319,13 @@ SW_TEST_CASE_F( JRPGRulesTest, StepEncounter )
  */
 SW_TEST_CASE_F( JRPGRulesTest, StepEncounterState )
 {
-    sw::JRPGEncounterWalker walker{ _catalog, 5 };
+    sw::JRPGRandomEncounter walker{ _catalog, 5 };
     (void)walker.step( "field" );
 
     sw::Archive written;
     walker.writeState( written );
     sw::Archive             reading( written.getData(), written.getSize() );
-    sw::JRPGEncounterWalker restored{ _catalog, 77 };
+    sw::JRPGRandomEncounter restored{ _catalog, 77 };
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( walker, restored ) );
     for ( int32 step = 0; step < 8; ++step )
@@ -1347,7 +1347,7 @@ SW_TEST_CASE_F( JRPGRulesTest, StepEncounterState )
     };
     SW_EXPECT_TRUE( refuses( -1, 0 ) );
     SW_EXPECT_TRUE( refuses( 0, -1 ) );
-    SW_EXPECT_TRUE( refuses( sw::JRPGEncounterWalker::kNoEncounterYet + 1, 0 ) );
+    SW_EXPECT_TRUE( refuses( sw::JRPGRandomEncounter::kNoEncounterYet + 1, 0 ) );
     SW_EXPECT_FALSE( refuses( 3, 9 ) );
 }
 
@@ -1374,7 +1374,7 @@ SW_TEST_CASE( JRPGTest, CatalogReadsDefinitions )
     SW_EXPECT_TRUE( catalog.findEnemy( "boss" )->_bBoss );
     SW_EXPECT_EQUAL( sw::JRPGSpellKind::Heal, catalog.findSpell( "mend" )->_kind );
     SW_EXPECT_EQUAL( sw::JRPGTargetKind::All, catalog.findSpell( "blaze" )->_target );
-    SW_EXPECT_EQUAL( 3u, catalog.findManual( "pine" )->_listStage.size() );
+    SW_EXPECT_EQUAL( 3u, catalog.findSkillBook( "pine" )->_listStage.size() );
     SW_EXPECT_NEAR( 1.0, catalog.findArea( "field" )->_rate, 1.0e-5 );
 
     catalog.clear();
@@ -1399,7 +1399,7 @@ SW_TEST_CASE( JRPGTest, DuplicateIDFailsTheLoad )
     SW_EXPECT_TRUE( catalog.findEnemy( "slime" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findClass( "hero" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findCombo( "c" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findManual( "m" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findSkillBook( "m" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findArea( "a" ) == nullptr );
 }
 

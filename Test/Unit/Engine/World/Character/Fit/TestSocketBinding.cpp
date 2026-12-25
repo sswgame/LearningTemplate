@@ -8,7 +8,7 @@
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
 #include "Engine/World/Character/PoseModifier/CharacterPoseUtil.h"
 #include "Engine/World/Character/Socket/ResolvedSocketTable.h"
-#include "Engine/World/Character/Socket/SocketBindingComponent.h"
+#include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
 #include "Engine/World/Character/Socket/SocketPartPoolSubsystem.h"
 #include "Engine/World/Character/Socket/SocketSet.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -79,7 +79,7 @@ namespace
                 _bRunning = SW_FALSE;
                 ++_endCount;
             }
-            [[nodiscard]] bool findBodyWorldTransform( float4x4& outWorldTransform ) const override
+            [[nodiscard]] bool tryGetBodyWorldTransform( float4x4& outWorldTransform ) const override
             {
                 if ( _bRunning == false )
                     return false;
@@ -98,7 +98,7 @@ namespace
             GameObject*             _pUnit{ nullptr };
             SceneComponent*         _pHolderScene{ nullptr };
             SceneComponent*         _pUnitScene{ nullptr };
-            SocketBindingComponent* _pBinding{ nullptr };
+            SocketAttachmentComponent* _pBinding{ nullptr };
 
             Rig()
                 : _pHolder( _manager.createGameObject( hashed_string( "Holder" ) ) )
@@ -106,7 +106,7 @@ namespace
                 _pUnit        = _manager.createGameObject( hashed_string( "Sword" ) );
                 _pHolderScene = _pHolder->addComponent<SceneComponent>();
                 _pUnitScene   = _pUnit->addComponent<SceneComponent>();
-                _pBinding     = _pUnit->addComponent<SocketBindingComponent>();
+                _pBinding     = _pUnit->addComponent<SocketAttachmentComponent>();
                 _pHolderScene->setLocalPosition( float3( 1.0f, 2.0f, 3.0f ) );
                 _pHolderScene->setLocalRotation( float3( 0.0f, MathUtil::kHalfPi, 0.0f ) );
                 _manager.beginPlay();
@@ -129,7 +129,7 @@ SW_TEST_CASE( SocketBindingTest, BoundUnitFollowsHolderWithoutTicking )
     using Internal = SocketBindingTestInternal;
     Internal::Rig rig;
     SW_REQUIRE_TRUE( rig._pBinding->attachToSocket( rig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
-    SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::Bound );
+    SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::Attached );
     SW_EXPECT_FALSE( rig._pBinding->canEverTick() );
     SW_EXPECT_TRUE( rig._pUnitScene->getParent() == rig._pHolderScene );
     SW_EXPECT_TRUE( Internal::isNear( Internal::makeSocket() * rig._pHolderScene->getWorldMatrix(), rig._pUnitScene->getWorldMatrix(), 1.0e-4f ) );
@@ -270,7 +270,7 @@ SW_TEST_CASE( SocketBindingTest, ReturnBlendsFromCurrentTransformToSocket )
     SW_EXPECT_NEAR( 0.5f, rig._pBinding->getReturnProgress(), 1.0e-5f );
     SW_EXPECT_TRUE( Internal::isNear( float3::lerp( startPosition, socketPosition, 0.5f ), rig._pUnitScene->getWorldPosition(), 1.0e-4f ) );
     rig._manager.update( GameSeconds{ 0.6f } );
-    SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::Bound );
+    SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::Attached );
     SW_EXPECT_TRUE( rig._pUnitScene->getParent() == rig._pHolderScene );
     SW_EXPECT_TRUE( Internal::isNear( socketPosition, rig._pUnitScene->getWorldPosition(), 1.0e-4f ) );
     rig._manager.update( GameSeconds{ 0.016f } ); // 틱 끄기는 틱 뒤로 미뤄진다
@@ -282,7 +282,7 @@ SW_TEST_CASE( SocketBindingTest, ReturnBlendsFromCurrentTransformToSocket )
     blend._duration = Duration::zero();
     rig._pBinding->setReturnBlend( blend );
     rig._manager.update( GameSeconds{ 0.016f } );
-    SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::Bound );
+    SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::Attached );
 }
 
 /**
@@ -311,7 +311,7 @@ SW_TEST_CASE( SocketBindingTest, TransferHandsUnitToNewHolderWithoutRespawn )
     SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::Returning );
     SW_EXPECT_TRUE( Internal::isNear( before, rig._pUnitScene->getWorldPosition(), 1.0e-4f ) );
     rig._manager.update( GameSeconds{ 1.0f } );
-    SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::Bound );
+    SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::Attached );
     SW_EXPECT_TRUE( rig._pUnitScene->getParent() == rig._pHolderScene );
 }
 
@@ -344,7 +344,7 @@ SW_TEST_CASE( Socket2DTest, SocketOnSpriteBoneBindsInPlane )
     GameObject*             pTorch      = manager.createGameObject( hashed_string( "Torch2D" ) );
     SceneComponent*         pHeroScene  = pHero->addComponent<SceneComponent>();
     SceneComponent*         pTorchScene = pTorch->addComponent<SceneComponent>();
-    SocketBindingComponent* pBinding    = pTorch->addComponent<SocketBindingComponent>();
+    SocketAttachmentComponent* pBinding    = pTorch->addComponent<SocketAttachmentComponent>();
     pHeroScene->setLocalPosition( float3( 10.0f, 0.0f, 0.0f ) );
     pHeroScene->setLocalRotation( float3( 0.0f, 0.0f, MathUtil::kHalfPi ) );
     manager.beginPlay();

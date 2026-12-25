@@ -56,7 +56,7 @@ namespace sw
             clear();
     }
 
-    const utf8* DebugOverlaySubsystem::findGameInstanceState() const
+    const utf8* DebugOverlaySubsystem::findGameInstanceStateName() const
     {
         return _mapFloat.empty() && _mapString.empty() ? nullptr : "overlay values";
     }

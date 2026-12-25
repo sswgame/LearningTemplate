@@ -1,7 +1,7 @@
 /**
  * @file MetroidvaniaCatalog.h
  * @brief 메트로배니아와 2D 소울라이크의 데이터입니다. 능력(몸 설정 바꾸기), 지역 지도(가격), 세이브와 빠른 이동 지점, 줍는 것,
- *        적(통화, 전리품, 보스 플래그), 규칙(회복 물약, 스태미나, 체력, 패리 창, 반격 배율)을 담습니다. 부적은 공통 `ItemCatalog` 아이템의 조각(`MetroidvaniaTrinketFragment`)이다.
+ *        적(통화, 전리품, 보스 플래그), 규칙(회복 물약, 스태미나, 체력, 패리 창, 반격 배율)을 담습니다. 부적은 공통 `ItemCatalog` 아이템의 조각(`MetroidvaniaCharmFragment`)이다.
  * @details 할로우 나이트, 블라스퍼머스 2, 더 라스트 페이스, 어스블레이드, 게슈탈트가 같은 테이블을 쓴다. 방, 연결, 잠금은 기반 `AreaGraph` 의 XML 이 가지고,
  *          여기에서는 그 위에 얹는 장르 규칙만 읽는다. 정의 구조체는 리플렉션 스키마다 — 기본값은 초기값, 범위는 `PROPERTY( Min · Max )`, 필수는 `Required` 이고
  *          `XMLFields::readProperties` 가 읽는다.
@@ -56,15 +56,15 @@ namespace sw
     };
 
     /**
-     * @brief 부적(문양)의 아이템 조각입니다(`<Item id="edge" name="Keen Edge"><Stats damage="5"/><MetroidvaniaTrinket cost="2"/></Item>`, 공통 `ItemCatalog`).
+     * @brief 부적(문양)의 아이템 조각입니다(`<Item id="edge" name="Keen Edge"><Stats damage="5"/><MetroidvaniaCharm cost="2"/></Item>`, 공통 `ItemCatalog`).
      * @details 이름과 끼고 있는 동안 더하는 능력치는 아이템의 `_name` · `_stats` 를 쓰고, 조각에는 낄 때 쓰는 슬롯 수만 둔다(언리얼 Lyra 아이템 조각 자리).
      */
     REFLECT()
-    struct MetroidvaniaTrinketFragment
+    struct MetroidvaniaCharmFragment
     {
         REFLECT_BODY();
 
-        static constexpr const utf8* kFragmentName = "MetroidvaniaTrinket";
+        static constexpr const utf8* kFragmentName = "MetroidvaniaCharm";
 
         PROPERTY( Min = 0 )
         int32 _cost{ 1 };
@@ -224,7 +224,7 @@ namespace sw
         PROPERTY()
         hashed_string _ability{}; ///< 주우면 얻는 능력(비어 있으면 없음, 있으면 앞에 적은 `<Ability>` 여야 한다)
         PROPERTY()
-        CatalogKey<ItemDef> _charm{}; ///< 주우면 얻는 부적 아이템(비어 있으면 없음). `MetroidvaniaTrinket` 조각이 붙어야 하고, 다른 파일이라 판을 열 때 `MetroidvaniaTrinketLoadout::make` 가 본다
+        CatalogKey<ItemDef> _charm{}; ///< 주우면 얻는 부적 아이템(비어 있으면 없음). `MetroidvaniaCharm` 조각이 붙어야 하고, 다른 파일이라 판을 열 때 `MetroidvaniaCharmLoadout::make` 가 본다
         PROPERTY( Min = 0 )
         int32 _notches{ 0 }; ///< 주우면 늘어나는 부적 슬롯 수(슬롯 조각)
         PROPERTY( Min = 0 )
@@ -335,8 +335,8 @@ namespace sw
             { ".metroidvania.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `MetroidvaniaCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.metroidvania.xml` 은 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         MetroidvaniaCatalog();
 

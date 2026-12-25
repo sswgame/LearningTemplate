@@ -812,10 +812,10 @@ namespace sw
                     outValue.clear();
                     return UserSettingSetResult::Accepted;
                 }
-                InputSlot slot;
-                if ( InputSlot::tryParse( value, slot ) == false )
+                InputKey slot;
+                if ( InputKey::tryParse( value, slot ) == false )
                     return UserSettingSetResult::Rejected;
-                outValue = InputSlot::toText( slot );
+                outValue = InputKey::toText( slot );
                 return UserSettingSetResult::Accepted;
             }
             case UserSettingKind::String:

@@ -42,6 +42,6 @@ namespace sw
         virtual void addGroupMember( GroupChannelKind kind, uint64 groupID, AccountID accountID, UnixMilliseconds now ) = 0;
         virtual void removeGroupMember( GroupChannelKind kind, uint64 groupID, AccountID accountID )                    = 0;
         /** @brief 제재를 방금 쓴 계정의 제재 캐시를 버린다. 버스가 없는 단일 서버에서도 채팅 금지가 바로 걸린다. */
-        virtual void refreshSanction( AccountID accountID ) = 0;
+        virtual void invalidateSanctionCache( AccountID accountID ) = 0;
     };
 } // namespace sw

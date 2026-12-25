@@ -46,7 +46,7 @@ import traceback
 rd = None   # main 이 try 안에서 import 한다 — import 실패도 결과 JSON 의 error 로 남긴다
 
 
-def collect_actions(list_action, depth, structured, state):
+def _collect_actions(list_action, depth, structured, state):
     """액션 트리를 차례로 돌며 액션 · 마커를 모으고 이 줄 아래 드로우 수를 돌려준다."""
     draw_count = 0
     for action in list_action:
@@ -60,14 +60,14 @@ def collect_actions(list_action, depth, structured, state):
         if action.flags & rd.ActionFlags.Drawcall:
             draw_count += 1
             state["last_draw"] = action
-        child_draws = collect_actions(action.children, depth + 1, structured, state)
+        child_draws = _collect_actions(action.children, depth + 1, structured, state)
         if marker is not None:
             marker[3] = child_draws
         draw_count += child_draws
     return draw_count
 
 
-def save_png(controller, action, path, result):
+def _save_png(controller, action, path, result):
     """action 직후의 첫 색 출력을 PNG 로 쓴다. 못 쓰면 png_error 에 까닭을 남긴다."""
     if action is None:
         result["png_error"] = "캡처에 드로우가 없다"
@@ -90,7 +90,7 @@ def save_png(controller, action, path, result):
     result["png"] = path
 
 
-def read_capture(request, result):
+def _read_capture(request, result):
     capture = rd.OpenCaptureFile()
     controller = None
     try:
@@ -104,14 +104,14 @@ def read_capture(request, result):
             raise RuntimeError("리플레이를 시작하지 못했다: " + str(replayed))
         structured = controller.GetStructuredFile()
         state = {"list_action": [], "list_marker": [], "event_count": 0, "last_draw": None}
-        result["draw_count"] = collect_actions(controller.GetRootActions(), 0, structured, state)
+        result["draw_count"] = _collect_actions(controller.GetRootActions(), 0, structured, state)
         result["api"] = str(controller.GetAPIProperties().pipelineType)
         for key in ("list_action", "list_marker", "event_count"):
             result[key] = state[key]
         last = state["last_draw"]
         result["last_draw"] = None if last is None else [last.eventId, last.GetName(structured)]
         if request["png"]:
-            save_png(controller, last, request["png"], result)
+            _save_png(controller, last, request["png"], result)
     finally:
         if controller is not None:
             controller.Shutdown()
@@ -125,7 +125,7 @@ def main():
     result = {"error": None, "png": None, "png_error": None}
     try:
         import renderdoc as rd
-        read_capture(request, result)
+        _read_capture(request, result)
     except Exception:
         result["error"] = traceback.format_exc()
     with open(request["result"], "w", encoding="utf-8") as stream:

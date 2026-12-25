@@ -231,12 +231,12 @@ namespace sw
         {
             for ( const auto& [id, entry] : _arrMapIDToEntry[spaceIndex] )
             {
-                RHIMemoryResourceEntry& out = outListEntry.emplace_back();
-                out._key                    = RHIMemoryKey{ id, static_cast<RHIMemoryKeySpace>( spaceIndex ) };
-                out._kind                   = entry._kind;
-                out._bytes                  = entry._bytes;
-                out._shape                  = entry._shape;
-                out._label                  = entry._label;
+                RHIMemoryResourceEntry& outValue = outListEntry.emplace_back();
+                outValue._key                    = RHIMemoryKey{ id, static_cast<RHIMemoryKeySpace>( spaceIndex ) };
+                outValue._kind                   = entry._kind;
+                outValue._bytes                  = entry._bytes;
+                outValue._shape                  = entry._shape;
+                outValue._label                  = entry._label;
             }
         }
     }

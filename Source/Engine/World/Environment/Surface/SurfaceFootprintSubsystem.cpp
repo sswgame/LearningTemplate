@@ -8,7 +8,7 @@
 
 #include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/World/Environment/Surface/SurfaceDeformSubsystem.h"
-#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -29,7 +29,7 @@ namespace sw
         return found != _mapKind.end() ? &found->second : nullptr;
     }
 
-    void SurfaceFootstepRecord::note( const hashed_string& kind, const SurfaceReactionDef& step, bool bWet )
+    void SurfaceFootstepRecord::record( const hashed_string& kind, const SurfaceReactionDef& step, bool bWet )
     {
         SurfaceFootstepKindStats& note = _mapKind[kind];
         ++note._count;
@@ -69,7 +69,7 @@ namespace sw
         }
     }
 
-    const SurfaceReactionDef& SurfaceFootprintSubsystem::addFootstep( const SurfaceSample& sample, const SurfaceKindTable& table, float32 yaw, uint64 ownerObjectID )
+    const SurfaceReactionDef& SurfaceFootprintSubsystem::addFootstep( const SurfaceSample& sample, const SurfaceKindCatalog& table, float32 yaw, uint64 ownerObjectID )
     {
         SW_ASSERT( sample._pKind != nullptr ); // 질의가 성공한 표본만 온다(`SurfaceSample::resolveHit`)
         const SurfaceKindDef&           kind = *sample._pKind;
@@ -79,9 +79,9 @@ namespace sw
         const SurfaceReactionDef*       pFound     = kind.findReaction( SurfaceEvent::Footstep, bGroundWet, kNoTags, SurfaceContact{} );
         const SurfaceReactionDef&       step       = pFound != nullptr ? *pFound : kNoReaction;
         const bool                      bWet       = step._bWet;
-        _sceneRecord.note( kind._name, step, bWet );
+        _sceneRecord.record( kind._name, step, bWet );
         if ( ownerObjectID != 0 )
-            _mapObjectRecord[ownerObjectID].note( kind._name, step, bWet );
+            _mapObjectRecord[ownerObjectID].record( kind._name, step, bWet );
 
         SurfaceDeformSubsystem& deform    = _pManager->getSubsystem<SurfaceDeformSubsystem>();
         const uint32            stampedBy = deform.getStampCount();
@@ -102,7 +102,7 @@ namespace sw
         return found != _mapObjectRecord.end() ? &found->second : nullptr;
     }
 
-    void SurfaceFootprintSubsystem::updateWetFeet( const SurfaceKindTable& table, const SurfaceReactionDef& step, bool bGroundWet, const float3& point, float32 yaw, uint64 ownerObjectID )
+    void SurfaceFootprintSubsystem::updateWetFeet( const SurfaceKindCatalog& table, const SurfaceReactionDef& step, bool bGroundWet, const float3& point, float32 yaw, uint64 ownerObjectID )
     {
         if ( ownerObjectID == 0 )
             return;

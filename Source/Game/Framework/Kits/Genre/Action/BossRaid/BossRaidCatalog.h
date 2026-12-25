@@ -30,7 +30,7 @@ namespace sw
 {
     /** @brief 단계 기믹의 종류입니다. 실패하면 전멸합니다. */
     ENUM()
-    enum class BossRaidGimmickKind : uint8
+    enum class BossRaidMechanicKind : uint8
     {
         Position = 0, ///< 제한 시간 끝에 모두가 안전 자리 안에 있어야 한다
         Order,        ///< 플레이어가 기둥을 알려 준 순서대로 밟는다
@@ -49,7 +49,7 @@ namespace sw
 
     /** @brief `<Skill>` 의 `<Tripod>` 한 줄입니다. */
     REFLECT()
-    struct BossRaidTripodParams
+    struct BossRaidSkillModifierParams
     {
         REFLECT_BODY();
 
@@ -154,14 +154,14 @@ namespace sw
 
     /** @brief 단계 기믹 하나입니다. */
     REFLECT()
-    struct BossRaidGimmickDef
+    struct BossRaidMechanicDef
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY()
-        BossRaidGimmickKind _kind{ BossRaidGimmickKind::Position };
+        BossRaidMechanicKind _kind{ BossRaidMechanicKind::Position };
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _healthBelow{ 0.5f };
         PROPERTY( Min = 0.1, Units = s )
@@ -197,10 +197,10 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _revives{ 1 };
 
-        HealthRules                _health{};
-        StrikeRules                _strike{};
-        vector<BossRaidPatternDef> _listPattern{};
-        vector<BossRaidGimmickDef> _listGimmick{};
+        HealthRules                 _health{};
+        StrikeRules                 _strike{};
+        vector<BossRaidPatternDef>  _listPattern{};
+        vector<BossRaidMechanicDef> _listGimmick{};
     };
 
     /** @brief 루트 `<BossRaidCatalog>` 의 속성입니다. */
@@ -260,8 +260,8 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".raid.xml", AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         BossRaidCatalog();
 

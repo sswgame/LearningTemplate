@@ -19,7 +19,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickCueEvent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/NoiseEmitterComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/ThreatComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/InfectedComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
@@ -39,7 +39,7 @@ namespace
         TagID  _lastTag{};
         float3 _lastPosition{};
 
-        void presentCue( const GameObjectManager& manager, const AbilityPresentationDef& cueDef, const float3& position ) override
+        void presentCue( const GameObjectManager& manager, const AbilityCueDef& cueDef, const float3& position ) override
         {
             (void)manager;
             ++_presentCount;
@@ -55,7 +55,7 @@ namespace
 SW_TEST_CASE( GimmickSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
 {
     AbilityCatalog         catalog;
-    AbilityPresentationDef blastCue;
+    AbilityCueDef blastCue;
     blastCue._cueTag = "Explosion"_tag;
     blastCue._offset = float3{ 0.0f, 1.0f, 0.0f };
     SW_REQUIRE_TRUE( catalog.addCue( blastCue ).has_value() );
@@ -68,7 +68,7 @@ SW_TEST_CASE( GimmickSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
     game::ScopedGameScope scopedScope( scope );
 
     int32              eventCount   = 0;
-    const Subscription subscription = dispatcher.subscribe<GimmickCueEvent>( gameEventChannel(), [&eventCount]( const GimmickCueEvent& ) { ++eventCount; } );
+    const Subscription subscription = dispatcher.subscribe<GimmickCueEvent>( getGameEventChannel(), [&eventCount]( const GimmickCueEvent& ) { ++eventCount; } );
 
     GameObjectManager manager;
     GameObject*       pBarrel = manager.createGameObject( hashed_string( "Barrel" ) );
@@ -89,8 +89,8 @@ SW_TEST_CASE( GimmickSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
 SW_TEST_CASE( GimmickSignalTest, ShakeOnlyCueIsReadAndNeedsItsLength )
 {
     AbilityCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog><AbilityPresentation tag="Explosion" shake="0.2" shakeDuration="0.5" shakeRadius="20"/></AbilityCatalog>)", "GimmickSignalTest" ) );
-    const AbilityPresentationDef* pCue = catalog.findCue( "Explosion"_tag );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog><AbilityCue tag="Explosion" shake="0.2" shakeDuration="0.5" shakeRadius="20"/></AbilityCatalog>)", "GimmickSignalTest" ) );
+    const AbilityCueDef* pCue = catalog.findCue( "Explosion"_tag );
     SW_REQUIRE_NOT_NULL( pCue );
     SW_EXPECT_NEAR( 0.2f, pCue->_shake, 1e-5f );
     SW_EXPECT_TRUE( pCue->_shakeDuration == Duration::fromSeconds( 0.5 ) );
@@ -98,7 +98,7 @@ SW_TEST_CASE( GimmickSignalTest, ShakeOnlyCueIsReadAndNeedsItsLength )
 
     SW_EXPECT_LOG( "AbilityCatalog.GameplayCueShakeWithoutTime" );
     AbilityCatalog broken;
-    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<AbilityCatalog><AbilityPresentation tag="Explosion" shake="0.2"/><AbilityPresentation tag="Noise" sound="Any"/></AbilityCatalog>)", "GimmickSignalTest" ) );
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<AbilityCatalog><AbilityCue tag="Explosion" shake="0.2"/><AbilityCue tag="Noise" sound="Any"/></AbilityCatalog>)", "GimmickSignalTest" ) );
     SW_EXPECT_EQUAL( 0u, broken.getCueCount() ); // 전부 아니면 없음: 맞는 큐(Noise)도 들어가지 않는다
 }
 
@@ -118,7 +118,7 @@ SW_TEST_CASE( GimmickSignalTest, NoiseReachesTheAIStimulusIndex )
     vector<AIStimulus>     listStimulus;
     vector<Component*>     listKey;
     AbilityCatalog         catalog;
-    AbilityPresentationDef noiseCue;
+    AbilityCueDef noiseCue;
     noiseCue._cueTag = "Noise"_tag;
     SW_REQUIRE_TRUE( catalog.addCue( noiseCue ).has_value() );
     RecordingCueSink    sink;
@@ -130,13 +130,13 @@ SW_TEST_CASE( GimmickSignalTest, NoiseReachesTheAIStimulusIndex )
     pEmitter->emit( 8.0f );                   // 틱 밖이라 색인을 바로 고친다
     SW_EXPECT_EQUAL( 1, sink._presentCount ); // 들리는 소리는 연출 신호 "Noise" 로 큐 표를 지난다
     SW_EXPECT_NEAR( 15.0f, sink._lastPosition._x, 1e-5f );
-    AIStimulusSourceComponent::gatherStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
+    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listStimulus.size() );
     SW_EXPECT_EQUAL( pFloor->getObjectID(), listStimulus[0].getID() );
     SW_EXPECT_NEAR( 8.0f, listStimulus[0].getNoiseRadius(), 1e-5f );
 
     manager.update( GameSeconds{ 1.0f / 60.0f } ); // 다음 프레임 — 지난 소리를 거둔다
-    AIStimulusSourceComponent::gatherStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
+    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
     SW_EXPECT_TRUE( listStimulus.empty() );
 }
 
@@ -155,10 +155,10 @@ SW_TEST_CASE( GimmickSignalTest, OneShotNoiseFromATickReachesAFrameSystemListene
     GameObject*     pListener = manager.createGameObject( hashed_string( "Listener" ) );
     SceneComponent* pScene    = pListener->addComponent<SceneComponent>();
     pScene->setLocalPosition( float3{ 100.0f, 0.0f, 0.0f } );
-    SW_REQUIRE_NOT_NULL( pListener->addComponent<ThreatComponent>() );
+    SW_REQUIRE_NOT_NULL( pListener->addComponent<InfectedComponent>() );
 
     AbilityCatalog         catalog;
-    AbilityPresentationDef noiseCue;
+    AbilityCueDef noiseCue;
     noiseCue._cueTag = "Noise"_tag;
     SW_REQUIRE_TRUE( catalog.addCue( noiseCue ).has_value() );
     RecordingCueSink    sink;

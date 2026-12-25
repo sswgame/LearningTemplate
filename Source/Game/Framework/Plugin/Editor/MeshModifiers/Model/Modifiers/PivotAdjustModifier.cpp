@@ -37,5 +37,5 @@ namespace sw::editor
         uint32 _offsetParam;
     };
 
-    SW_MESH_MODIFIER( PivotAdjustModifier, "pivotadjust", "Pivot Adjust", "Transform", SW_MODIFIER_PIVOTADJUST );
+    SW_GAME_MESH_MODIFIER( PivotAdjustModifier, "pivotadjust", "Pivot Adjust", "Transform", SW_MODIFIER_PIVOTADJUST );
 } // namespace sw::editor

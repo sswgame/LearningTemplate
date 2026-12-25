@@ -25,14 +25,14 @@ namespace sw
 
     bool LobbySnapshot::isBanned( AccountID accountID ) const
     {
-        return _kickBallot.isBanned( accountID );
+        return _voteKickState.isBanned( accountID );
     }
 
     bool LobbySnapshot::removeMember( AccountID accountID )
     {
         if ( VectorUtil::removeSingleBy<&LobbyMember::_accountID>( _listMember, accountID ) == 0 )
             return false;
-        _kickBallot.removeVote( accountID );
+        _voteKickState.removeVote( accountID );
         return true;
     }
 
@@ -40,13 +40,13 @@ namespace sw
     {
         if ( removeMember( accountID ) == false )
             return false;
-        _kickBallot.ban( accountID, maxBanCount );
+        _voteKickState.ban( accountID, maxBanCount );
         return true;
     }
 
     bool LobbySnapshot::castKickVote( AccountID voterID, AccountID targetID, int32 minVoteCount )
     {
-        return _kickBallot.cast( voterID, targetID, static_cast<int32>( _listMember.size() ) - 1, minVoteCount );
+        return _voteKickState.cast( voterID, targetID, static_cast<int32>( _listMember.size() ) - 1, minVoteCount );
     }
 
     bool LobbySnapshot::isEveryoneReady() const

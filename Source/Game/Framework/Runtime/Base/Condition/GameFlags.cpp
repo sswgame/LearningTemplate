@@ -94,7 +94,7 @@ namespace sw
     bool GameFlags::evaluate( const ConditionExpr& expression ) const
     {
         GameplayContext context;
-        context.set<GameFlagsSlot>( this );
+        context.set<GameFlagsContextKey>( this );
         return expression.evaluate( context );
     }
 

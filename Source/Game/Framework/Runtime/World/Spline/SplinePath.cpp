@@ -205,7 +205,7 @@ namespace sw
         sample._distance        = wrapped;
         sample._position        = evaluate( parameter );
         const float3 derivative = evaluateDerivative( parameter );
-        sample._tangent         = derivative.normalizeOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kEpsilon );
+        sample._tangent         = derivative.normalizedOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kEpsilon );
         return sample;
     }
 
@@ -229,7 +229,7 @@ namespace sw
         }
         best._position          = evaluate( bestParam );
         const float3 derivative = evaluateDerivative( bestParam );
-        best._tangent           = derivative.normalizeOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kEpsilon );
+        best._tangent           = derivative.normalizedOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kEpsilon );
         return best;
     }
 
@@ -264,7 +264,7 @@ namespace sw
         const float3 gap          = queryOffset - queryChord * alpha;
         result._distanceSq        = gap.getLengthSquared();
         result._distance          = wrapDistance( from._distance + ( toDist - from._distance ) * alpha );
-        result._flatTangent       = chord.getHorizontal().normalizeOr( result._flatTangent, SplinePathInternal::kMinFlatLength );
+        result._flatTangent       = chord.getHorizontal().normalizedOr( result._flatTangent, SplinePathInternal::kMinFlatLength );
         if ( pOutParameter != nullptr )
             *pOutParameter = from._parameter + ( toParam - from._parameter ) * alpha;
         return result;
@@ -350,7 +350,7 @@ namespace sw
         result._spanAlpha           = span._alpha;
         result._distance            = wrapped;
         result._position            = float3::lerp( from._position, to._position, span._alpha );
-        result._flatTangent         = ( to._position - from._position ).getHorizontal().normalizeOr( result._flatTangent, SplinePathInternal::kMinFlatLength );
+        result._flatTangent         = ( to._position - from._position ).getHorizontal().normalizedOr( result._flatTangent, SplinePathInternal::kMinFlatLength );
         return result;
     }
 

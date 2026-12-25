@@ -15,7 +15,7 @@
  * 메시마다, 프레임마다. 게다가 그 호출은 게임 스레드라 OpenGL 에서는 컨텍스트가 없다. 그래서 GPU 다.
  *
  * 바인딩 계약(binding_slots.hlsli): 컴퓨트 CB 는 b0, 레스트 읽기는 t0, 결과 쓰기는 u0.
- * C++: bindComputeConstantBuffer( cb, 0 ) / bindComputeShaderResource( restSRV, 0 ) / bindComputeUAV( morphUAV, 0 ).
+ * C++: bindComputeConstantBuffer( cb, 0 ) / bindComputeStructuredBuffer( restSRV, 0 ) / bindComputeUAV( morphUAV, 0 ).
  */
 
 // 결과 배치는 binding.hlsli 의 g_SwMorphVertices 와 같다 — 정점 하나 = SW_MORPH_RESULT_WORDS_PER_VERTEX 개의 uint(binding_slots.hlsli 10 절). 레스트는 float4 셋 그대로다.
@@ -30,7 +30,7 @@ SW_DECLARE_CBUFFER( MorphParams, SW_SLOT_COMPUTE_CB )
 };
 
 SW_DECLARE_STRUCTURED_BUFFER( float4, g_RestVertices, 0 );
-// [모프 메시 칸마다 float4 하나(x = 그 메시 변형 프로그램의 시작 원소, 없으면 -1 · y = 그 메시 구간의 풀 안 시작 정점)][프로그램들] — GPUMeshMorphPool::updateDeformPrograms.
+// [모프 메시 칸마다 float4 하나(x = 그 메시 변형 프로그램의 시작 원소, 없으면 -1 · y = 그 메시 구간의 풀 안 시작 정점)][프로그램들] — GPUDeformPool::updateDeformPrograms.
 // 레스트 노멀의 w 가 칸 번호 + 1 이다. 프로그램이 있는 메시는 아래 물결 대신 프로그램(mesh_modifier.hlsli)을 건다.
 SW_DECLARE_STRUCTURED_BUFFER( float4, g_DeformPrograms, 1 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_MorphVerticesRW, 0 );

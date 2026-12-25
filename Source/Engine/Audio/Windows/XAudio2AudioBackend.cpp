@@ -42,7 +42,7 @@ namespace sw
         ~XAudio2AudioBackend() override;
 
         /** @brief COM, Media Foundation, XAudio2 를 초기화하고 장치 채널 수의 마스터링 보이스를 엽니다. 장치가 없으면 false 를 반환합니다. */
-        [[nodiscard]] bool openDevice( AudioOutputDevice& outDevice ) override;
+        [[nodiscard]] bool openDevice( AudioOutputDeviceInfo& outDevice ) override;
         /** @brief @p layout 형식(채널 마스크 포함)의 스트리밍 보이스를 열고 시작합니다. */
         [[nodiscard]] bool startOutput( AudioChannelLayout layout ) override;
         /** @brief 스트리밍 보이스를 멈추고 파괴합니다. */
@@ -411,7 +411,7 @@ namespace sw
         // 서비스가 소멸자에서 출력 · 장치를 먼저 내린다(`AudioSubsystem::~AudioSubsystem`) — 여기서는 남은 것을 놓기만 한다.
     }
 
-    bool XAudio2AudioBackend::openDevice( AudioOutputDevice& outDevice )
+    bool XAudio2AudioBackend::openDevice( AudioOutputDeviceInfo& outDevice )
     {
         _impl->_comScope.emplace();
         const XAudio2AudioBackendInternal::SystemAudioAPI& api = XAudio2AudioBackendInternal::getSystemAudioAPI();

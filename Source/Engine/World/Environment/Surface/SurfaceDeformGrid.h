@@ -65,7 +65,7 @@ namespace sw
         /** @brief 창 밖 자국을 보관할 바이트 예산입니다(0 = 버린다). 넘치면 가장 오래전에 벗어난 타일부터 버립니다. `reset` 은 보관분을 비우고 예산은 둡니다. */
         void setStoreByteBudget( uint32 byteCount ) { _storeByteBudget = byteCount; }
         /** @brief 칸의 내용은 그대로 두고 칸의 월드 자리만 옮깁니다(월드 원점 이동). 칸 단위로 옮겨 자국이 반 칸까지 어긋난다. */
-        void shiftOrigin( float32 deltaX, float32 deltaZ );
+        void applyWorldOffset( float32 deltaX, float32 deltaZ );
 
         /**
          * @brief 도장 @p def 를 월드 (@p centerX, @p centerZ) 에 요 @p yaw(라디안, +Z 앞)로 찍습니다. 창 밖 칸은 버린다.

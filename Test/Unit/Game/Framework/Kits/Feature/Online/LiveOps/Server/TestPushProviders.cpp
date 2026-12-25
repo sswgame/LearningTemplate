@@ -100,7 +100,7 @@ namespace
             FCMPushSettings settings;
             settings._credentials._projectID     = "proj";
             settings._credentials._clientEmail   = "a@b";
-            settings._credentials._privateKeyPem = serviceAccountKey;
+            settings._credentials._privateKeyPEM = serviceAccountKey;
             StringBuilder<constant::buffer::kMax64> tokenURL;
             tokenURL.appendFormat( "%#/token", baseURL );
             settings._credentials._tokenURL = SecureURL::parseFromConfig( tokenURL.view() ).value(); // 평문 루프백은 개발 빌드만 받는다
@@ -333,7 +333,7 @@ SW_TEST_CASE( APNSPushProviderTest, LocalFailuresNeverReachTheNetwork )
     SW_EXPECT_FALSE( APNSPushProvider::isValidDeviceToken( string( 201, 'a' ) ) );
 
     APNSPushSettings settings;
-    settings._privateKeyPem   = "not a PEM key"; // 실제 제공자가 키를 읽지 못해 서명이 진다
+    settings._privateKeyPEM   = "not a PEM key"; // 실제 제공자가 키를 읽지 못해 서명이 진다
     settings._keyID           = "key";
     settings._teamID          = "team";
     settings._topic           = "com.x.game";

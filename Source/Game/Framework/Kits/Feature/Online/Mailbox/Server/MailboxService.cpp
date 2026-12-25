@@ -15,7 +15,7 @@
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSink.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
-#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
+#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 namespace sw
@@ -38,7 +38,7 @@ namespace sw
             int32                       _maxClaimAllCount{ 0 };
             int32                       _maxClaimAllScanCount{ 0 };
             // 아래는 소포가 쓴다. 정책은 복사본이고 포인터는 서버 조립보다 오래 사는 포트다
-            MailboxParcelPolicy      _parcel{};
+            MailboxParcelSettings    _parcel{};
             const IAccountNameIndex* _pNameIndex{ nullptr };
             const IAccountBlockList* _pBlockList{ nullptr };
             uint64                   _keyHigh{ 0 };
@@ -47,7 +47,7 @@ namespace sw
         };
 
         /** @brief 메서드마다의 저장 함수입니다. 오버로드라 표에 메서드를 더하고 줄을 빠뜨리면 컴파일되지 않습니다. */
-        struct MailboxStoreCall
+        struct MailboxStoreJobs
         {
             static MailboxServiceResult run( MailboxMethod::List, IServiceStoreConnection& connection, const MailboxListRequest& request, const MailboxCallInput& input, MailboxListReply& outReply )
             {
@@ -131,7 +131,7 @@ namespace sw
 
     bool MailboxService::initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const MailboxServiceDesc& settings, MetricRegistry& metricRegistry )
     {
-        if ( ConfigRangeUtil::acceptRanges( static_cast<const MailboxDeliveryPolicy&>( settings ), "MailboxService (mailbox kit _delivery)" ) == false )
+        if ( ConfigRangeUtil::validateRanges( static_cast<const MailboxDeliverySettings&>( settings ), "MailboxService (mailbox kit _delivery)" ) == false )
             return false;
         if ( settings._claimedRetention <= Duration::zero() )
         {
@@ -144,7 +144,7 @@ namespace sw
                              settings._maxClaimAllCount, settings._maxClaimAllScanCount );
             return false;
         }
-        if ( ConfigRangeUtil::acceptRanges( settings._parcel, "MailboxService (mailbox kit _parcel)" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings._parcel, "MailboxService (mailbox kit _parcel)" ) == false )
             return false;
         const bool bTimingValid = settings._parcel._retention > Duration::zero() && settings._parcel._deliveryDelay >= Duration::zero();
         if ( bTimingValid == false || LedgerAssetID::isValid( settings._parcel._feeCurrency ) == false )
@@ -226,7 +226,7 @@ namespace sw
             _store.submit( [now, batchCount]( IServiceStoreConnection& connection )
             {
                 ServiceStoreRead<vector<ServiceMailNotification>> read;
-                read._result = ServiceMail::claimNotifications( connection, now, batchCount, read._value );
+                read._result = ServiceMailStore::claimNotifications( connection, now, batchCount, read._value );
                 return read;
             }, [this]( ServiceStoreRead<vector<ServiceMailNotification>>& read )
             { completeNotifications( read._result, read._value ); } );
@@ -271,7 +271,7 @@ namespace sw
     {
         // 계정은 찾기 결과가 아니라 맡길 때 잡은 값이다. 결과의 계정 id 는 접속해 있지 않으면 0 이라 기기 푸시가 나가지 않았다
         const bool bOnOtherServer = result.isOnline() && _presenceFinds.hasPresence();
-        if ( bOnOtherServer && _presenceFinds.getPresence()->sendRemotePush( accountID, MailboxPushName::NewMail, newMail ) )
+        if ( bOnOtherServer && _presenceFinds.getPresence()->sendRemotePush( accountID, MailboxPushID::NewMail, newMail ) )
             return; // 다른 서버에 붙어 있다
         // 찾기 실패(접속 여부를 모름)도 기기 푸시로 알린다. 접속해 있었다면 한 번 더 받을 뿐이고, 알림 기록은 이미 가져와 다시 돌지 않는다
         sendOfflinePush( accountID );
@@ -337,9 +337,9 @@ namespace sw
         {
             MailboxCallDone<typename TMethod::Reply> done;
             if constexpr ( std::is_same_v<TMethod, MailboxMethod::ReturnParcel> )
-                done._serviceResult = MailboxStoreCall::run( TMethod{}, connection, request, input, done._reply, done._listChange );
+                done._serviceResult = MailboxStoreJobs::run( TMethod{}, connection, request, input, done._reply, done._listChange );
             else
-                done._serviceResult = MailboxStoreCall::run( TMethod{}, connection, request, input, done._reply );
+                done._serviceResult = MailboxStoreJobs::run( TMethod{}, connection, request, input, done._reply );
             return done;
         }, [this, call, accountID = context._accountID]( const MailboxCallDone<typename TMethod::Reply>& done )
         {

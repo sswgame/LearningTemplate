@@ -5,9 +5,9 @@
 #include "pch.h"
 
 #include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Panels/Inspector/Model/ComponentInspectorSubsystem.h"
 #include "Editor/Panels/Inspector/Model/IComponentInspector.h"
-#include "Editor/Panels/Inspector/Model/InspectorComponentEdit.h"
-#include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
+#include "Editor/Panels/Inspector/Model/InspectorComponentEditModel.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 
@@ -23,11 +23,11 @@ namespace sw::editor
         public:
             void drawFooter( const EditorPropertyGridTarget& /*target*/ ) override
             {
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "OpenSpriteClipTool" ) } ) )
-                    InspectorComponentEdit::openSpriteClipTool();
+                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "OpenSpriteClipTool" ) } ) )
+                    InspectorComponentEditModel::openSpriteClipTool();
             }
         };
     } // namespace
 
-    SW_EDITOR_INSPECTOR( SpriteComponent, &InspectorComponentEdit::getSpriteComponentType, SpriteComponentInspector );
+    SW_EDITOR_INSPECTOR( SpriteComponent, &InspectorComponentEditModel::getSpriteComponentType, SpriteComponentInspector );
 } // namespace sw::editor

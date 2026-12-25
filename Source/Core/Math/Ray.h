@@ -56,9 +56,9 @@ namespace sw
         /**
          * @brief 축 하나의 슬랩 판정입니다. 이 축에서 [@p slabMin, @p slabMax] 안에 드는 거리 구간을 [@p inoutNear, @p inoutFar] 와 겹쳐 좁히고, 구간이 남으면 true 입니다.
          * @details 상자 광선(`intersectAABB`) · BVH · 2D 격자 광선 · 상자 스윕이 축마다 이것을 부른다. 이 축으로 나아가지 않으면(|@p direction| < `kEpsilon`) 나누지 않고
-         *          시작 좌표가 슬랩 안인지만 본다. @p outEnteredMaxFace 는 음의 방향으로 가서 최대면으로 들어오면 true 다(스윕이 진입 면 법선을 고른다).
+         *          시작 좌표가 슬랩 안인지만 본다. @p outbEnteredMaxFace 는 음의 방향으로 가서 최대면으로 들어오면 true 다(스윕이 진입 면 법선을 고른다).
          */
-        [[nodiscard]] static bool clipSlab( float32 origin, float32 direction, float32 slabMin, float32 slabMax, float32& inoutNear, float32& inoutFar, bool& outEnteredMaxFace );
+        [[nodiscard]] static bool clipSlab( float32 origin, float32 direction, float32 slabMin, float32 slabMax, float32& inoutNear, float32& inoutFar, bool& outbEnteredMaxFace );
         /** @brief 들어온 면이 필요 없는 판입니다. */
         [[nodiscard]] static bool clipSlab( float32 origin, float32 direction, float32 slabMin, float32 slabMax, float32& inoutNear, float32& inoutFar );
         /**

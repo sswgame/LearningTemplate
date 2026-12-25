@@ -13,12 +13,12 @@
 
 #include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
+#include "Editor/Common/Commands/Scene/EditorGameObjectCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
-#include "Editor/Common/Commands/Scene/EditorSceneObjectCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSiblingOrder.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
+#include "Editor/Common/ScopedEditorProfile.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -89,7 +89,7 @@ namespace sw::editor
              * @brief 오브젝트 행의 글(아이콘 · 이름 · ID)과 범주 배지를 따로 만듭니다. 배지는 행 글에 넣지 않고 창이 그린 뒤 회색으로 얹는다 — 이름과 같은 색 · 같은 글에 붙여
              *        좁은 하이어라키에서 이름 뒤가 "[Rendering 3" 처럼 잘리고 이름과 구분되지 않았다(ui_audit 00, 언리얼 Outliner 는 종류를 회색 열로 둔다).
              */
-            static void buildObjectLabel( const GameObject& object, HierarchyRowEntry& outEntry )
+            static void populateObjectLabel( const GameObject& object, HierarchyRowEntry& outEntry )
             {
                 // 배지는 리플렉션 Category 에서 가져온다. 컴포넌트 추가 메뉴가 이미 쓰는 데이터다. 타입 이름을 비교하면 게임이 추가한 컴포넌트는 배지가 없다.
                 for ( const Component* pComp : object.getComponents() )
@@ -104,8 +104,8 @@ namespace sw::editor
             }
 
             // 단축키는 대상이 없다 — 빈 대상은 주 선택을 옮긴다
-            static void runMoveUp( EditorTransaction& /*transaction*/ ) { EditorSceneObjectCommands::moveTargetStep( EditorCommandTarget{}, StepDirection::Previous ); }
-            static void runMoveDown( EditorTransaction& /*transaction*/ ) { EditorSceneObjectCommands::moveTargetStep( EditorCommandTarget{}, StepDirection::Next ); }
+            static void runMoveUp( EditorTransaction& /*transaction*/ ) { EditorGameObjectCommands::moveTargetStep( EditorCommandTarget{}, StepDirection::Previous ); }
+            static void runMoveDown( EditorTransaction& /*transaction*/ ) { EditorGameObjectCommands::moveTargetStep( EditorCommandTarget{}, StepDirection::Next ); }
             static void runCreateFolder( EditorTransaction& /*transaction*/ ) { HierarchyCommands::createFolder(); }
 
             /** @brief 이름 바꾸기를 요청합니다(맥락 메뉴 · F2). 계층 창이 다음 프레임에 그 행의 입력 칸을 엽니다. */
@@ -183,7 +183,7 @@ namespace sw::editor
         outState._bHasScene = SW_TRUE;
 
         revealExternalSelection(); // 조상을 펼친다 — 아래 refresh 가 따라갈 행까지 편다
-        const GameObject* pEditorCamera = EditorSceneObjectCommands::findEditorCameraObject();
+        const GameObject* pEditorCamera = EditorGameObjectCommands::findEditorCameraObject();
         _rowModel.refresh( *pManager, filterText, pEditorCamera != nullptr ? pEditorCamera->getObjectID() : 0 );
 
         // 이름 바꾸기 명령(맥락 메뉴 · F2)이 남긴 요청을 그 행의 입력 칸으로 연다.
@@ -338,7 +338,7 @@ namespace sw::editor
             if ( bBuildText )
             {
                 outEntry._badge.clear(); // 배지는 덧붙여 짓는다
-                HierarchyViewModelInternal::buildObjectLabel( object, outEntry );
+                HierarchyViewModelInternal::populateObjectLabel( object, outEntry );
             }
             outEntry._bSelected = selection.hasObject( &object );
             // 프리팹 인스턴스는 이름을 파랗게 표시한다(유니티 Hierarchy). 씬 인스턴스의 앵커와 멤버도 같다 — 저장이 차이로 쓰는 오브젝트다.
@@ -410,7 +410,7 @@ namespace sw::editor
         editor::getMainSceneSelection().getSelectedObjectIDs( listSelectedID );
         if ( listSelectedID.empty() )
             return;
-        const GameObject* const pEditorCamera = EditorSceneObjectCommands::findEditorCameraObject();
+        const GameObject* const pEditorCamera = EditorGameObjectCommands::findEditorCameraObject();
         vector<GameObject*>     listObject;
         pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
         for ( GameObject* pObject : listObject )
@@ -546,7 +546,7 @@ namespace sw::editor
             if ( zone == HierarchyDropZone::Onto )
                 (void)EditorSceneCommands::reparent( transaction, pDragged, pTarget ); // 순환 · 편집 잠금이면 아무것도 바꾸지 않는다
             else
-                (void)EditorSiblingOrder::moveBeside( *pManager, pDragged, pTarget, zone == HierarchyDropZone::After ? StepDirection::Next : StepDirection::Previous, EditorSceneObjectCommands::findEditorCameraObject() ); // 실패는 아무것도 바꾸지 않는다
+                (void)EditorSiblingOrder::moveBeside( *pManager, pDragged, pTarget, zone == HierarchyDropZone::After ? StepDirection::Next : StepDirection::Previous, EditorGameObjectCommands::findEditorCameraObject() ); // 실패는 아무것도 바꾸지 않는다
         } );
     }
 
@@ -659,7 +659,7 @@ namespace sw::editor
 
     uint64 HierarchyCommands::findTargetObjectID( const EditorCommandTarget& target )
     {
-        const GameObject* pFound = EditorSceneObjectCommands::findTargetObject( target );
+        const GameObject* pFound = EditorGameObjectCommands::findTargetObject( target );
         return pFound != nullptr ? pFound->getObjectID() : 0;
     }
 

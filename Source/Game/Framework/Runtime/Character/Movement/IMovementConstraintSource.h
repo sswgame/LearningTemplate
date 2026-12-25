@@ -24,11 +24,11 @@ namespace sw
         virtual ~IMovementConstraintSource() = default;
 
         /** @brief 지금 이동 제약입니다. */
-        virtual MovementConstraint readMovementConstraint() const = 0;
+        virtual MovementConstraint getMovementConstraint() const = 0;
     };
 
     /**
-     * @brief 주인 @p TOwner 의 공개 `readMovementConstraint` 로 이동 제약 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IMovementConstraintSource )` 를 붙인
+     * @brief 주인 @p TOwner 의 공개 `getMovementConstraint` 로 이동 제약 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IMovementConstraintSource )` 를 붙인
      *        `MovementConstraintPort<TOwner> _port{ *this };` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
      */
     template <typename TOwner>
@@ -39,7 +39,7 @@ namespace sw
         {
         }
 
-        MovementConstraint readMovementConstraint() const override { return _owner->readMovementConstraint(); }
+        MovementConstraint getMovementConstraint() const override { return _owner->getMovementConstraint(); }
 
     private:
         InterfacePortOwner<TOwner> _owner;

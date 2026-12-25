@@ -67,7 +67,7 @@ namespace sw
         /** @brief 모양(시작점 · 칸 크기 · 칸 수)이 같으면 true 입니다. */
         bool hasSameShape( const SceneVoxelGrid& other ) const
         {
-            return _origin == other._origin && MathUtil::nearEqual( _cellSize, other._cellSize ) && _dimX == other._dimX && _dimY == other._dimY && _dimZ == other._dimZ;
+            return _origin == other._origin && MathUtil::isNearlyEqual( _cellSize, other._cellSize ) && _dimX == other._dimX && _dimY == other._dimY && _dimZ == other._dimZ;
         }
     };
 } // namespace sw

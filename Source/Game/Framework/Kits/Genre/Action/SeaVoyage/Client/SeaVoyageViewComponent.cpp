@@ -19,7 +19,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/PrefabViewPool.h"
 #include "Game/Framework/Client/View/RunHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/Component/SeaVoyageGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -80,7 +80,7 @@ namespace sw
         void        updateView( GameObjectManager& manager, SeaVoyageGameModeComponent& director );
         void        submitInput( const GameModeInput& input, SeaVoyageGameModeComponent& director );
         void        showVoyage( GameObjectManager& manager, const SeaVoyageGameModeComponent& director );
-        GameObject* showPerson( GameObjectManager& manager, PrefabViewBatch& views, const AssetRef<PrefabAsset>& prefab, const SeaShipFrame& frame, const SeaFighter& fighter );
+        GameObject* showPerson( GameObjectManager& manager, PrefabViewPool& views, const AssetRef<PrefabAsset>& prefab, const SeaShipFrame& frame, const SeaFighter& fighter );
         void        updateCamera( GameObjectManager& manager, const SeaVoyageGameModeComponent& director );
         void        updateHUD( const SeaVoyageGameModeComponent& director );
 
@@ -127,13 +127,13 @@ namespace sw
         SRGBColor _islandColor{};
 
         PROPERTY( Transient )
-        PrefabViewBatch _boxViews;
+        PrefabViewPool _boxViews;
         PROPERTY( Transient )
-        PrefabViewBatch _playerViews;
+        PrefabViewPool _playerViews;
         PROPERTY( Transient )
-        PrefabViewBatch _crewViews;
+        PrefabViewPool _crewViews;
         PROPERTY( Transient )
-        PrefabViewBatch _enemyViews;
+        PrefabViewPool _enemyViews;
         PROPERTY( Transient )
         GameObjectHandle _playerObject{}; ///< 지금 보이는 플레이어 몸(발 IK 감시 값)
         PROPERTY( Transient )
@@ -154,7 +154,7 @@ namespace sw
 
     void SeaVoyageViewComponent::destroyViews( GameObjectManager& manager )
     {
-        for ( PrefabViewBatch* pViews : { &_boxViews, &_playerViews, &_crewViews, &_enemyViews } )
+        for ( PrefabViewPool* pViews : { &_boxViews, &_playerViews, &_crewViews, &_enemyViews } )
         {
             pViews->destroyAll( manager );
         }
@@ -167,7 +167,7 @@ namespace sw
         const GameObject* const            pObject   = pManager != nullptr ? pManager->resolveGameObject( _playerObject ) : nullptr;
         const PoseModifierComponent* const pModifier = pObject != nullptr ? pObject->getComponent<PoseModifierComponent>() : nullptr;
         float32                            hits      = 0.0f;
-        const bool                         bRead     = pModifier != nullptr && pModifier->getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "ground_hits" ), hits );
+        const bool                         bRead     = pModifier != nullptr && pModifier->tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "ground_hits" ), hits );
         return bRead ? optional<int32>{ static_cast<int32>( hits ) } : nullopt;
     }
 
@@ -203,7 +203,7 @@ namespace sw
             director.requestUpgrade();
     }
 
-    GameObject* SeaVoyageViewComponent::showPerson( GameObjectManager& manager, PrefabViewBatch& views, const AssetRef<PrefabAsset>& prefab, const SeaShipFrame& frame, const SeaFighter& fighter )
+    GameObject* SeaVoyageViewComponent::showPerson( GameObjectManager& manager, PrefabViewPool& views, const AssetRef<PrefabAsset>& prefab, const SeaShipFrame& frame, const SeaFighter& fighter )
     {
         // 몸은 요만 돌려 세운다 — 기울어진 갑판은 발 디딤 IK 가 맞춘다.
         const float3      facing  = frame._right * fighter._facing._x + frame._forward * fighter._facing._y;
@@ -217,7 +217,7 @@ namespace sw
 
     void SeaVoyageViewComponent::showVoyage( GameObjectManager& manager, const SeaVoyageGameModeComponent& director )
     {
-        const SeaVoyageSimulation& sim = director.getSim();
+        const SeaVoyageSimulation& sim = director.getSimulation();
         for ( const int32 ship : { SeaVoyageSimulation::kPlayerShip, SeaVoyageSimulation::kEnemyShip } )
         {
             const SeaShip&               state  = sim.getShip( ship );
@@ -285,7 +285,7 @@ namespace sw
 
     void SeaVoyageViewComponent::updateCamera( GameObjectManager& manager, const SeaVoyageGameModeComponent& director )
     {
-        const optional<SeaShipFrame> frame   = director.findShipFrame( manager, director.getSim().getPlayerDeck() );
+        const optional<SeaShipFrame> frame   = director.findShipFrame( manager, director.getSimulation().getPlayerDeck() );
         GameObject* const            pCamera = manager.resolveGameObject( _camera );
         SceneComponent* const        pRoot   = pCamera != nullptr ? pCamera->getPrimarySceneComponent() : nullptr;
         const bool                   bReady  = frame.has_value() && pRoot != nullptr;
@@ -295,10 +295,10 @@ namespace sw
         const float32 yaw = OrientationUtil::computeYaw( frame->_forward );
         float3        position;
         float32       pitch = kCameraPitch;
-        if ( director.getSim().isDiving() )
+        if ( director.getSimulation().isDiving() )
         {
             // 물 아래로 내려가면 바다의 물속 안개(`WaterBodyComponent`)가 시야를 만든다.
-            position = frame->_origin + float3{ 0.0f, -kDiveHeadroom - director.getSim().getDiveDepth(), 0.0f };
+            position = frame->_origin + float3{ 0.0f, -kDiveHeadroom - director.getSimulation().getDiveDepth(), 0.0f };
             pitch    = 0.0f;
         }
         else
@@ -312,7 +312,7 @@ namespace sw
     void SeaVoyageViewComponent::updateHUD( const SeaVoyageGameModeComponent& director )
     {
         RunHUDViewModel&           hud    = ensureHUDViewModel( _hudViewModel );
-        const SeaVoyageSimulation& sim    = director.getSim();
+        const SeaVoyageSimulation& sim    = director.getSimulation();
         const SeaShip&             player = sim.getShip( SeaVoyageSimulation::kPlayerShip );
         const SeaShip&             enemy  = sim.getShip( SeaVoyageSimulation::kEnemyShip );
         StringBuilder              status;

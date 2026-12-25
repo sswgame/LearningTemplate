@@ -110,9 +110,9 @@ namespace sw::editor
     struct EditorVisualizerRegistration : EditorExtensionRegistration
     {
         /** @brief 화면에 바로 그리고 마우스로 조작하는 도구(기즈모 · 손잡이 · 붓)입니다. 도형만 내는 시각화는 쓰지 않는다(`_pGather`). 등록은 View 파일의 `SW_EDITOR_VISUALIZER_TOOL` 만 한다. */
-        using ToolFunc = void ( * )( const EditorViewportVisualizerArgs& args );
+        using ToolFunction = void ( * )( const EditorViewportVisualizerArgs& args );
         /** @brief 컴포넌트를 읽어 그릴 도형 값을 모읍니다(Model — ImGui 를 모른다). 그리기는 `EditorViewportVisualizer::drawAll` 이 값만 보고 한다. */
-        using GatherFunc = void ( * )( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList );
+        using GatherFunction = void ( * )( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList );
 
         SW_EDITOR_EXTENSION_KIND( "visualizer" );
 
@@ -120,8 +120,8 @@ namespace sw::editor
         const utf8*    _pToggleLabel{}; ///< 짧은 이름. 툴팁의 제목이며, 아이콘이 없으면 버튼 문자로 쓴다
         const utf8*    _pTooltip{};
         uint8          _bDefaultOn : 1;
-        ToolFunc       _pTool{};
-        GatherFunc     _pGather{ nullptr };
+        ToolFunction   _pTool{};
+        GatherFunction _pGather{ nullptr };
     };
 
     /**

@@ -125,7 +125,7 @@ SW_TEST_CASE( MaterialDisplacementTest, DisplacementNormalTiltsAwayFromSlope )
 
     // 높이 = u(= 월드 x) 인 경사를 0.5 m 세기로 — 기울기 0.5 라 노멀은 (-0.5, 1, 0) 방향이다.
     const float3 sloped   = MaterialDisplacement::computeDisplacementNormal( up, frame, 1.0f, 0.0f, 0.5f );
-    const float3 expected = float3( -0.5f, 1.0f, 0.0f ).normalize();
+    const float3 expected = float3( -0.5f, 1.0f, 0.0f ).normalized();
     SW_EXPECT_NEAR( expected._x, sloped._x, 1e-5f );
     SW_EXPECT_NEAR( expected._y, sloped._y, 1e-5f );
     SW_EXPECT_NEAR( 0.0f, sloped._z, 1e-6f );

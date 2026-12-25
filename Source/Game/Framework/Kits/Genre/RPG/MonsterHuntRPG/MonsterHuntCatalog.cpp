@@ -28,7 +28,7 @@ namespace sw
         return true;
     }
 
-    SW_ITEM_FRAGMENT( MonsterHuntAlchemy, MonsterHuntAlchemyFragment );
+    SW_GAME_ITEM_FRAGMENT( MonsterHuntAlchemy, MonsterHuntAlchemyFragment );
 
     MonsterHuntCatalog::MonsterHuntCatalog()
         : _monsterCatalog{}

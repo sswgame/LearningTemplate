@@ -29,7 +29,7 @@
         "Source/Game/Framework/Runtime/Online/Mail/Server/": "서비스 우편 · 우편 캠페인",
         "Source/Game/Framework/Runtime/Online/RateLimit/Server/": "요청 빈도 제한(서버 사이에 나누는 SharedWindowCounter)",
         "Source/Game/Framework/Runtime/Online/Report/Server/": "신고 저장(ServiceReportStore)",
-        "Source/Game/Framework/Runtime/Online/Sanction/Server/": "제재(ServiceSanction)",
+        "Source/Game/Framework/Runtime/Online/Sanction/Server/": "제재(ServiceSanctionStore)",
         "Source/Game/Framework/Runtime/Online/Scheduler/Server/": "주기 작업 · TTL 감시(ServiceScheduler)",
         "Source/Game/Framework/Runtime/Online/Server/": "온라인 서버 조립(OnlineServerRuntime · 로컬 서버)",
         "Source/Game/Framework/Runtime/Online/Service/Server/": "서비스 호스트(OnlineServiceHost)",

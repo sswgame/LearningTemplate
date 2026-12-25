@@ -11,13 +11,13 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Animation/Scene/AnimationSkinSlot.h"
+#include "Engine/Animation/Scene/AnimationSkinAllocation.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertexAnimation.h"
 #include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Rendering/Graphics/RHI/RHIVertexAttributeFormat.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Rendering/Renderer/Scene/GPUMeshMorphPool.h"
+#include "Engine/Rendering/Renderer/Scene/GPUDeformPool.h"
 #include "Engine/Rendering/Renderer/Scene/GPUMeshVertexPool.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 #include "Engine/Rendering/Renderer/Scene/GPUVertexAnimationPool.h"
@@ -60,9 +60,9 @@ namespace
         }
 
         /** @brief 스킨드 메시 없이 모프 메시 @p listMesh 만으로 모프 풀을 맞춥니다. */
-        static void updateMorphOnly( GPUMeshMorphPool& pool, const RHIUploadPhase& phase, const vector<Mesh*>& listMesh )
+        static void updateMorphOnly( GPUDeformPool& pool, const RHIUploadPhase& phase, const vector<Mesh*>& listMesh )
         {
-            pool.update( phase, listMesh, vector<Mesh*>{}, vector<AnimationSkinSlotKey>{}, vector<uint32>{}, kMaxPoolVertices );
+            pool.update( phase, listMesh, vector<Mesh*>{}, vector<AnimationSkinAllocationKey>{}, vector<uint32>{}, kMaxPoolVertices );
         }
 
         /** @brief 메시 하나의 정점 애니메이션 테이블 단어 수(머리 + 원소)입니다. */
@@ -211,15 +211,15 @@ namespace
             ContentRecordingRHIDevice    device;
             const RHIUploadPhase         phase = RHIUploadPhaseTestAccess::open( device );
             vector<Mesh*>                listMesh;
-            vector<AnimationSkinSlotKey> listSlot;
+            vector<AnimationSkinAllocationKey> listSlot;
             vector<uint32>               listLOD;
             for ( uint32 index = 0; index < static_cast<uint32>( listOwned.size() ); ++index )
             {
                 listMesh.push_back( listOwned[index].get() );
-                listSlot.push_back( AnimationSkinSlotKey{ index, 0u } );
+                listSlot.push_back( AnimationSkinAllocationKey{ index, 0u } );
                 listLOD.push_back( kInvalidPoolBase );
             }
-            GPUMeshMorphPool pool;
+            GPUDeformPool pool;
             pool.update( phase, vector<Mesh*>{}, listMesh, listSlot, listLOD, GPUSpanPoolUploadTestUtil::kMaxPoolVertices );
             const RHIBufferHandle restBuffer     = pool.getSkinRestBuffer()._buffer;
             const RHIBufferHandle weightBuffer   = pool.getSkinWeightBuffer()._buffer;
@@ -320,7 +320,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, MorphPoolUploadBytesAndRepacks )
 
     vector<shared_ptr<Mesh>> listOwned = Util::makeMeshes( 2000 );
     vector<Mesh*>            listMesh;
-    GPUMeshMorphPool         pool;
+    GPUDeformPool         pool;
     uint32                   repackCount  = 0;
     uint32                   lastCapacity = 0;
     const auto               countRepack  = [&]()
@@ -365,7 +365,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, MorphPoolRepackAllocatesANewRestBuffer )
 
     const vector<shared_ptr<Mesh>> listOld = Util::makeMeshes( 40 );
     vector<Mesh*>                  listMesh;
-    GPUMeshMorphPool               pool;
+    GPUDeformPool               pool;
     for ( const shared_ptr<Mesh>& mesh : listOld )
     {
         listMesh.push_back( mesh.get() );
@@ -383,7 +383,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, MorphPoolRepackAllocatesANewRestBuffer )
 
 /**
  * @brief [GPUSpanPoolUploadTest] 모프 풀: 장치가 업로드를 거절(`Rejected`)하면 같은 목록으로는 다시 꾸리지 않고, 장치를 놓은 뒤에 다시 올린다
- * @details 거절은 다시 내도 거절된다(`RHISubmitResult`). 다시 꾸리면 프레임마다 버퍼를 새로 만든다. 다시 꾸리는 것은 `Busy` 뿐이다(`RHIRetryTracker`).
+ * @details 거절은 다시 내도 거절된다(`RHISubmitResult`). 다시 꾸리면 프레임마다 버퍼를 새로 만든다. 다시 꾸리는 것은 `Busy` 뿐이다(`RHIRejectedRequestCache`).
  */
 SW_TEST_CASE( GPUSpanPoolUploadTest, MorphPoolDoesNotRetryRejectedUpload )
 {
@@ -392,8 +392,8 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, MorphPoolDoesNotRetryRejectedUpload )
 
     const vector<shared_ptr<Mesh>> listOwned = Util::makeMeshes( 1 );
     const vector<Mesh*>            listMesh  = Util::toPointers( listOwned );
-    GPUMeshMorphPool               pool;
-    SW_EXPECT_LOG( "GPUMeshMorphPool.UploadRejected" );
+    GPUDeformPool               pool;
+    SW_EXPECT_LOG( "GPUDeformPool.UploadRejected" );
     device._bufferUpdateResult = RHISubmitResult::Rejected;
     Util::updateMorphOnly( pool, phase, listMesh );
     SW_EXPECT_EQUAL( uint64{ 0 }, device._bufferUpdateBytes );
@@ -448,7 +448,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexAnimationPoolUploadBytesAndRepacks )
 
 /**
  * @brief [GPUSpanPoolUploadTest] 정점 애니메이션 풀: 테이블 업로드가 `Busy` 면 같은 목록의 다음 rebuild 가 다시 꾸려 올린다
- * @details 미룬 표시가 없으면 목록이 같은 rebuild 는 아무것도 하지 않아 테이블이 빈 채로 남는다(`RHIRetryTracker::consumeRetry`).
+ * @details 미룬 표시가 없으면 목록이 같은 rebuild 는 아무것도 하지 않아 테이블이 빈 채로 남는다(`RHIRejectedRequestCache::consumeRetry`).
  */
 SW_TEST_CASE( GPUSpanPoolUploadTest, VertexAnimationPoolRetriesBusyUpload )
 {
@@ -491,15 +491,15 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceUploadBytesAndRepacks )
     }
 
     vector<Mesh*>                listMesh;
-    vector<AnimationSkinSlotKey> listSlot;
+    vector<AnimationSkinAllocationKey> listSlot;
     vector<uint32>               listLOD;
-    GPUMeshMorphPool             pool;
+    GPUDeformPool             pool;
     uint32                       repackCount = 0;
     RHIBufferHandle              lastBuffer{ 0 };
     for ( uint32 index = 0; index < kMeshCount; ++index )
     {
         listMesh.push_back( listOwned[index].get() );
-        listSlot.push_back( AnimationSkinSlotKey{ index, 0u } );
+        listSlot.push_back( AnimationSkinAllocationKey{ index, 0u } );
         listLOD.push_back( kInvalidPoolBase );
         pool.update( phase, listNoMorph, listMesh, listSlot, listLOD, Util::kMaxPoolVertices );
         if ( pool.getSkinRestBuffer()._buffer != lastBuffer )
@@ -546,8 +546,8 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceGroupsMorphDeltasByVertex )
     SW_REQUIRE_TRUE( mesh->setMorphTargets( std::move( listTarget ) ) );
     SW_REQUIRE_TRUE( mesh->hasSkin() );
 
-    GPUMeshMorphPool pool;
-    pool.update( phase, vector<Mesh*>{}, vector<Mesh*>{ mesh.get() }, vector<AnimationSkinSlotKey>{ AnimationSkinSlotKey{ 0u, 0u } }, vector<uint32>{ kInvalidPoolBase },
+    GPUDeformPool pool;
+    pool.update( phase, vector<Mesh*>{}, vector<Mesh*>{ mesh.get() }, vector<AnimationSkinAllocationKey>{ AnimationSkinAllocationKey{ 0u, 0u } }, vector<uint32>{ kInvalidPoolBase },
                  Util::kMaxPoolVertices );
     const RHIBufferHandle restBuffer     = pool.getSkinRestBuffer()._buffer;
     const RHIBufferHandle weightBuffer   = pool.getSkinWeightBuffer()._buffer;
@@ -594,7 +594,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourcesFilledTogetherKeepTheirOwnRanges
     constexpr uint32          kSourceCount = 24u;
     vector<shared_ptr<Mesh>>  listOwned    = Util::makeMeshes( kSourceCount, kVertexCount );
     vector<Mesh*>             listMesh;
-    vector<AnimationSkinSlotKey> listSlot;
+    vector<AnimationSkinAllocationKey> listSlot;
     vector<uint32>               listLOD;
     for ( uint32 index = 0; index < kSourceCount; ++index )
     {
@@ -604,11 +604,11 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourcesFilledTogetherKeepTheirOwnRanges
         listTarget[0]._listDelta = { MeshMorphDelta{ index % kVertexCount, float3{ 10.0f * static_cast<float32>( index + 1u ), 0.0f, 0.0f }, float3{} } };
         SW_REQUIRE_TRUE( mesh.setMorphTargets( std::move( listTarget ) ) );
         listMesh.push_back( &mesh );
-        listSlot.push_back( AnimationSkinSlotKey{ index, 0u } );
+        listSlot.push_back( AnimationSkinAllocationKey{ index, 0u } );
         listLOD.push_back( kInvalidPoolBase );
     }
 
-    GPUMeshMorphPool pool;
+    GPUDeformPool pool;
     pool.update( phase, vector<Mesh*>{}, listMesh, listSlot, listLOD, Util::kMaxPoolVertices );
     const RHIBufferHandle restBuffer     = pool.getSkinRestBuffer()._buffer;
     const RHIBufferHandle weightBuffer   = pool.getSkinWeightBuffer()._buffer;
@@ -682,7 +682,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinInstanceTableFindsTheRowOfEveryVertex )
         vertexCount += count;
     }
     vector<uint32> listWord;
-    GPUSkinInstanceRow::buildInstanceBuffer( listRow, vertexCount, listWord );
+    GPUSkinInstanceRow::populateInstanceBuffer( listRow, vertexCount, listWord );
 
     const size_t rowWordCount = listRow.size() * ( sizeof( GPUSkinInstanceRow ) / sizeof( uint32 ) );
     const uint32 groupCount   = ( vertexCount + shaderslot::kSkinVerticesPerGroup - 1u ) / shaderslot::kSkinVerticesPerGroup;
@@ -700,7 +700,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinInstanceTableFindsTheRowOfEveryVertex )
         SW_REQUIRE_TRUE( vertexIndex < listRow[instance]._resultOffset + listRow[instance]._vertexCount );
     }
 
-    GPUSkinInstanceRow::buildInstanceBuffer( {}, 0u, listWord );
+    GPUSkinInstanceRow::populateInstanceBuffer( {}, 0u, listWord );
     SW_EXPECT_TRUE( listWord.empty() );
 }
 

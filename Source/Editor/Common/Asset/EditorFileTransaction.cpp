@@ -12,10 +12,10 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Asset/EditorAssetWriteAccess.h"
+#include "Editor/Common/Asset/EditorAssetWriteKey.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
 
-#include "Engine/Base/PathRemoval.h"
+#include "Engine/Base/PathRemovalKind.h"
 
 namespace sw::editor
 {
@@ -100,7 +100,7 @@ namespace sw::editor
                         // 임포트 한 번이 만든 파일이 여럿일 수 있어 한꺼번에 병렬로 지운다
                         const vector<AbsolutePath> listCreated = collectFilled( step );
                         vector<uint8>              listRemoved;
-                        return engine::removePaths( listCreated, engine::PathRemoval::File, listRemoved ) == listCreated.size();
+                        return engine::removePaths( listCreated, engine::PathRemovalKind::File, listRemoved ) == listCreated.size();
                     }
                 }
                 return false;
@@ -120,7 +120,7 @@ namespace sw::editor
                     uniqueKeep.insert( keep );
                 }
                 VectorUtil::removeIf( listFile, [&uniqueKeep]( const AbsolutePath& path )
-                { return EditorFileTransaction::findFootprintHit( path.str(), uniqueKeep ) != EditorFileTransaction::FootprintHit::None; } );
+                { return EditorFileTransaction::findStemMatch( path.str(), uniqueKeep ) != EditorFileTransaction::StemMatch::None; } );
                 return listFile;
             }
 
@@ -315,12 +315,12 @@ namespace sw::editor
         return true;
     }
 
-    string EditorFileTransaction::makeFootprint( string_view path )
+    string EditorFileTransaction::makeStemKey( string_view path )
     {
         return PathText::normalizePath( PathText::removeExtension( path ) ).str();
     }
 
-    EditorFileTransaction::FootprintHit EditorFileTransaction::findFootprintHit( string_view path, const unordered_set<string>& uniqueFootprint )
+    EditorFileTransaction::StemMatch EditorFileTransaction::findStemMatch( string_view path, const unordered_set<string>& uniqueFootprint )
     {
         const PathKey key     = PathText::normalizePath( path );
         bool          bInside = false;
@@ -330,9 +330,9 @@ namespace sw::editor
             return bInside == false;
         } );
         if ( bInside )
-            return FootprintHit::Folder;
-        // 접은 경로에서 뗀 확장자는 `makeFootprint` 와 같은 글이다. 접기는 글자만 바꾸고 `.` · 구분자 자리를 옮기지 않는다.
-        return ContainerUtil::contains( uniqueFootprint, PathText::removeExtension( key.view() ) ) ? FootprintHit::File : FootprintHit::None;
+            return StemMatch::Folder;
+        // 접은 경로에서 뗀 확장자는 `makeStemKey` 와 같은 글이다. 접기는 글자만 바꾸고 `.` · 구분자 자리를 옮기지 않는다.
+        return ContainerUtil::contains( uniqueFootprint, PathText::removeExtension( key.view() ) ) ? StemMatch::File : StemMatch::None;
     }
 
     EditorFileTransaction::EditorFileTransaction( const AbsolutePath& journalRoot, string_view label )
@@ -380,7 +380,7 @@ namespace sw::editor
         header.append( _label );
         header.append( 1, '\n' );
         // 머리를 내린 뒤 저널 · 백업 폴더 이름이 든 폴더 항목도 내린다(POSIX fsync(2): 파일의 fsync 는 폴더 항목을 내리지 않는다).
-        const bool bStarted = _journalPath.empty() == false && Internal::hasSeparator( _label ) == false && FileUtil::writeFile( _journalPath, header, FileWriteParams{ FileWritePlacement::Append, FileSyncMode::Durable } ).has_value() &&
+        const bool bStarted = _journalPath.empty() == false && Internal::hasSeparator( _label ) == false && FileUtil::writeFile( _journalPath, header, FileWriteParams{ FileWriteMode::Append, FileSyncMode::Durable } ).has_value() &&
                               FileUtil::flushToStorage( _journalRoot ).has_value();
         if ( bStarted == false )
         {
@@ -406,7 +406,7 @@ namespace sw::editor
             bWritable = bWritable && keep.empty() == false && Internal::hasSeparator( keep ) == false;
         }
         // 줄은 단계가 디스크를 바꾸기 전에 저장 장치까지 내린다(쓰기 앞 기록) — 전원이 나가도 바뀐 것은 모두 줄이 있다.
-        const bool bRecorded = _bOpen != SW_FALSE && bWritable && FileUtil::writeFile( _journalPath, Internal::makeLine( step ), FileWriteParams{ FileWritePlacement::Append, FileSyncMode::Durable } ).has_value();
+        const bool bRecorded = _bOpen != SW_FALSE && bWritable && FileUtil::writeFile( _journalPath, Internal::makeLine( step ), FileWriteParams{ FileWriteMode::Append, FileSyncMode::Durable } ).has_value();
         if ( bRecorded == false )
         {
             SW_LOG_ERROR_ID( "EditorFileTransaction.StepNotRecorded", "The file operation '%#' could not record its step for '%#' - the step was not done", _label, step._path.str() );
@@ -467,7 +467,7 @@ namespace sw::editor
 
     bool EditorFileTransaction::prepareWrite( AssetWriter& writer, const DiskPath& path )
     {
-        if ( prepareOverwrite( EditorAssetWriteAccess::toWritablePath( path ) ) == false )
+        if ( prepareOverwrite( EditorAssetWriteKey::toWritablePath( path ) ) == false )
             return false;
         _listWritten.push_back( WrittenFile{ &writer, path } );
         return true;
@@ -510,17 +510,17 @@ namespace sw::editor
         return prepareOverwrite( path ); // 없던 자리 — 되돌리기가 새로 쓴 파일을 지운다
     }
 
-    EditorFileTransaction::Finish EditorFileTransaction::finish( bool bAllDone )
+    EditorFileTransaction::FinishResult EditorFileTransaction::finish( bool bAllDone )
     {
         SW_ASSERT( _bOpen == SW_TRUE );
         if ( bAllDone && EditorFileTransactionInternal::finishJournal( _listStep, _journalPath ) )
         {
             _bOpen = SW_FALSE;
             (void)FileUtil::removeFolder( _backupFolder ); // 남으면 다음 기동의 정리가 지운다(저널 없는 백업 폴더)
-            return Finish::Committed;
+            return FinishResult::Committed;
         }
         // 저널을 지우지 못해도 되돌린다. 저널이 남으면 다음 기동이 끝난 연산을 되돌리므로 지금 되돌려 두 쪽을 맞춘다.
-        return rollback().empty() ? Finish::RolledBack : Finish::Incomplete;
+        return rollback().empty() ? FinishResult::RolledBack : FinishResult::Incomplete;
     }
 
     vector<string> EditorFileTransaction::rollback()

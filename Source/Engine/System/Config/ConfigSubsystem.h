@@ -58,7 +58,7 @@ namespace sw
     };
 
     /**
-     * @brief 호스트 설정 하나를 어디서 읽는지입니다. `disk`(파일 경로)와 `baked`(configure 때 베이크한 JSON) 두 값뿐입니다.
+     * @brief 호스트 설정 하나를 어디서 읽는지입니다. `makeFromDisk`(파일 경로)와 `makeFromBaked`(configure 때 베이크한 JSON) 두 값뿐입니다.
      * @details 출처를 호출 서명에 둔다. "디스크에 없으면 베이크한 JSON" 같은 연결은 만들 수 없다 — 부르는 쪽(빌드 구성)이 하나를 고른다.
      *          덮어쓰기 층(`PlatformConfigOverride`)은 같은 출처 종류 안에서만 붙는다 — 디스크 바탕에는 디스크 덮어쓰기 파일(없어도 된다), 구운 바탕에는 구운 덮어쓰기 글(없으면 nullptr).
      *          품질 단계 층(`RenderQualityOverride`, `withRenderQuality`)은 그 위에 선다 — 순서는 바탕 → 플랫폼 → 품질 단계다(언리얼 스케일러빌리티 그룹이 플랫폼 ini 뒤에 서는 것과 같다).
@@ -67,7 +67,7 @@ namespace sw
     {
     public:
         /** @param overridePath 바탕 위에 덮을 선택 파일입니다(비면 덮어쓰기 층이 없다). 파일이 없으면 바탕만 읽는다. */
-        [[nodiscard]] static ConfigSource disk( string path, string overridePath = string() )
+        [[nodiscard]] static ConfigSource makeFromDisk( string path, string overridePath = string() )
         {
             return ConfigSource( false, std::move( path ), std::move( overridePath ), nullptr, nullptr );
         }
@@ -75,10 +75,10 @@ namespace sw
          * @param pJSON 구운 바탕 글입니다. nullptr 이면 멈춘다 — 출처 종류를 글 포인터로 가르면 널이 조용히 경로 빈 디스크 출처가 된다.
          * @param pOverrideJSON 바탕 위에 덮을 구운 글입니다(nullptr 이면 덮어쓰기 층이 없다).
          */
-        [[nodiscard]] static ConfigSource baked( const utf8* pJSON, const utf8* pOverrideJSON = nullptr )
+        [[nodiscard]] static ConfigSource makeFromBaked( const utf8* pJSON, const utf8* pOverrideJSON = nullptr )
         {
             if ( pJSON == nullptr )
-                reportFatalError( "ConfigSource::baked got no baked JSON (the generated constant is missing)" );
+                reportFatalError( "ConfigSource::makeFromBaked got no baked JSON (the generated constant is missing)" );
             return ConfigSource( true, string(), string(), pJSON, pOverrideJSON );
         }
 
@@ -115,7 +115,7 @@ namespace sw
         }
 
     private:
-        uint8       _bBaked : 1; ///< `baked` 로 만들었다(글 포인터로 가르지 않는다)
+        uint8       _bBaked : 1; ///< `makeFromBaked` 로 만들었다(글 포인터로 가르지 않는다)
         string      _path;
         string      _overridePath;
         const utf8* _pBakedJSON;
@@ -282,7 +282,7 @@ namespace sw
 
         /**
          * @brief 선택 설정 하나를 @p source 에서 읽어 등록합니다. 없는 것을 `Missing` 으로 돌려주고 로그는 남기지 않습니다.
-         * @details `disk` 는 `loadConfigFile` 과 같다. `baked` 는 베이크한 JSON 을 읽으며 없음이 없다(읽으면 `Loaded`, 틀리면 `Invalid`).
+         * @details `makeFromDisk` 는 `loadConfigFile` 과 같다. `makeFromBaked` 는 베이크한 JSON 을 읽으며 없음이 없다(읽으면 `Loaded`, 틀리면 `Invalid`).
          *          없어도 되는 설정만 쓴다 — 없을 때 무엇을 할지는 부르는 쪽이 정하되 `T{}` 를 대신 만들어 쓰지 않는다.
          */
         template <typename T>
@@ -301,7 +301,7 @@ namespace sw
         /**
          * @brief 필수 호스트 설정 하나를 @p source 에서 읽어 등록하고 포인터를 반환합니다. 없거나 틀리면 nullptr 이고, 부르는 쪽이 기동을 멈춥니다.
          * @details 파일이 없는 것도 오류다(경로와 함께 남긴다). 베이크한 JSON · `T{}` 로 조용히 대신하지 않는다 — 고친 값이 무시되거나 틀린 상태로 서는 것을 아무도 모른다.
-         *          틀린 파일(모르는 키, 읽지 못한 값, 범위 밖)의 오류는 키 이름과 함께 이미 남았다. 출처는 빌드 구성이 고른다(Shipping 은 `baked`, 그 밖은 `disk`).
+         *          틀린 파일(모르는 키, 읽지 못한 값, 범위 밖)의 오류는 키 이름과 함께 이미 남았다. 출처는 빌드 구성이 고른다(Shipping 은 `makeFromBaked`, 그 밖은 `makeFromDisk`).
          */
         template <typename T>
         [[nodiscard]] T* loadHostConfig( const ConfigSource& source )
@@ -484,14 +484,14 @@ namespace sw
         /** @brief 파일에서 읽은 설정 하나의 경로와 다시 읽는 함수입니다. */
         struct HotReloadKind
         {
-            using ReloadFunc = bool ( * )( ConfigSubsystem& manager, const HotReloadKind& source );
+            using ReloadFunction = bool ( * )( ConfigSubsystem& manager, const HotReloadKind& source );
 
-            AbsolutePath  _resolvedPath;
-            AbsolutePath  _resolvedOverridePath; ///< 덮어쓰기 파일(비면 층이 없다). 지금 없어도 생기면 다시 읽기가 합친다
-            AbsolutePath  _resolvedQualityPath;  ///< 품질 단계 표 파일(비면 층이 없다)
-            string        _qualityTier;          ///< 고른 품질 단계 이름(비면 층이 없다)
-            hashed_string _typeName;             ///< 리플렉션 타입 이름(`EngineConfig`)
-            ReloadFunc    _pReload{ nullptr };   ///< 배포 빌드는 늘 nullptr(`SW_DEV_ONLY_FUNCTION`)
+            AbsolutePath   _resolvedPath;
+            AbsolutePath   _resolvedOverridePath; ///< 덮어쓰기 파일(비면 층이 없다). 지금 없어도 생기면 다시 읽기가 합친다
+            AbsolutePath   _resolvedQualityPath;  ///< 품질 단계 표 파일(비면 층이 없다)
+            string         _qualityTier;          ///< 고른 품질 단계 이름(비면 층이 없다)
+            hashed_string  _typeName;             ///< 리플렉션 타입 이름(`EngineConfig`)
+            ReloadFunction _pReload{ nullptr };   ///< 배포 빌드는 늘 nullptr(`SW_DEV_ONLY_FUNCTION`)
         };
 
         /** @brief 디스크 출처의 층 경로를 프로젝트 루트 기준으로 풉니다. 형식 이름 · 다시 읽기 함수는 비어 있다(`loadConfigFile` 이 채운다). */

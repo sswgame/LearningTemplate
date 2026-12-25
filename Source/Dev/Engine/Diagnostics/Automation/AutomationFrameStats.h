@@ -42,7 +42,7 @@ namespace sw
         bool isRecording() const { return _bRecording; }
 
         /** @brief 프레임 시간(밀리초) 목록을 요약합니다(백분위는 가장 가까운 순위 — 정렬한 목록의 ceil(p × n) 번째). 빈 목록이면 모두 0 입니다. */
-        static FrameStatsSummary summarize( vector<float64> listMilliseconds );
+        static FrameStatsSummary summarize( vector<float64> listMillisecond );
         /** @brief 요약을 JSON 글로 씁니다(보고 · 비교 도구가 읽는다). */
         static string toJSON( const FrameStatsSummary& summary, string_view scenarioName );
 

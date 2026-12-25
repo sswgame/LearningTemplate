@@ -21,7 +21,7 @@ namespace sw
          * @brief 셰이더가 RW 텍스처를 고르는 번호를 기록 전에 정합니다. 네이티브 bindless 는 RW 배열 번호 @p uav, 에뮬은 칸의 서수입니다(`Bindless::loadRwTexture2D`).
          * @details `bindComputeRWTexture` 가 돌려주는 값과 같은 규칙이다. 번호를 매개변수 버퍼에 먼저 적는 자리(VFX 시뮬레이션)만 쓰고, 나머지는 거는 호출이 돌려준 값을 쓴다.
          */
-        [[nodiscard]] inline uint32 rwTextureIndex( ComputeRWTextureSlot slot, bool bNativeBindless, RHIUnorderedAccessIndex uav )
+        [[nodiscard]] inline uint32 getRWTextureIndex( ComputeRWTextureSlot slot, bool bNativeBindless, RHIUnorderedAccessIndex uav )
         {
             return bNativeBindless ? static_cast<uint32>( uav ) : static_cast<uint32>( slot );
         }

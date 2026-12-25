@@ -47,10 +47,10 @@ namespace sw
         _motion.serializeState( io, RigidBody2DComponentInternal::kStateFormat );
     }
 
-    void RigidBody2DComponent::foldStateHash( Hasher& inoutBuilder ) const
+    void RigidBody2DComponent::hashCombineState( Hasher& inoutBuilder ) const
     {
-        RigidBodyBaseComponent::foldStateHash( inoutBuilder );
-        _motion.foldStateHash( inoutBuilder );
+        RigidBodyBaseComponent::hashCombineState( inoutBuilder );
+        _motion.hashCombineState( inoutBuilder );
     }
 
     void RigidBody2DComponent::onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link )
@@ -58,10 +58,10 @@ namespace sw
         if ( &traveler != &getOwner() || getBodyType() != PhysicsBodyType::Dynamic )
             return;
         const float2 velocity = _motion.getLinearVelocity();
-        const float3 linear   = link.mapDirection( float3{ velocity._x, velocity._y, 0.0f } );
+        const float3 linear   = link.transformDirection( float3{ velocity._x, velocity._y, 0.0f } );
         _motion.setLinearVelocity( float2{ linear._x, linear._y } );
         // Z 축 둘레 각속도 — 앞뒤를 뒤집는 링크에서는 부호가 바뀐다
-        _motion.setAngularVelocity( link.mapDirection( float3{ 0.0f, 0.0f, _motion.getAngularVelocity() } )._z );
+        _motion.setAngularVelocity( link.transformDirection( float3{ 0.0f, 0.0f, _motion.getAngularVelocity() } )._z );
     }
 
     void RigidBody2DComponent::onRegister( GameObjectManager& manager )

@@ -18,9 +18,9 @@ namespace
     constexpr uint32 kSurvivorID = 0xA1B2C3D4u;
     constexpr uint32 kStrangerID = 0x11223344u;
 
-    InteractionDesc makeSkillCheckDesc()
+    InteractionRules makeSkillCheckDesc()
     {
-        InteractionDesc desc;
+        InteractionRules desc;
         desc._duration           = Duration::fromSeconds( 100 );
         desc._skillCheckInterval = Duration::fromMilliseconds( 100 );
         desc._maxParticipants    = 2;

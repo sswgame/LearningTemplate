@@ -32,7 +32,7 @@ namespace sw::editor
      * @brief 에셋 id 가 "로드할 때 참조 대상의 내용을 펼쳐 넣는" 종류이면 true 입니다(`AssetReloadRoute::_referenceUse`). 연쇄는 이런 참조자만 따라간다.
      * @details 경로로만 들고 쓸 때 캐시에서 푸는 참조(메시 → 머티리얼, 스프라이트 → 텍스처)는 대상의 캐시 리로드로 이미 따라가므로 연쇄할 것이 없다.
      */
-    using AssetInlinesReferencesFunc = bool ( * )( string_view assetID );
+    using AssetInlinesReferencesFunction = bool ( * )( string_view assetID );
 
     /** @brief 참조 하나입니다(질의 결과). @p _referrerPath 의 텍스트 안에 @p _targetPath 가 적혀 있습니다 — 경로로든 GUID 로든. */
     struct EditorAssetReference
@@ -202,7 +202,7 @@ namespace sw::editor
          * @param pfnInlinesReferences 참조자가 연쇄 대상인지 정하는 표의 칸입니다.
          * @return 순서를 정했으면 true 입니다. 참조자 사이에 순환이 있으면 오류를 남기고 false 이며 @p outListOrder 는 비어 있다(아무것도 다시 읽지 않는다).
          */
-        [[nodiscard]] bool planDependents( string_view changedID, AssetInlinesReferencesFunc pfnInlinesReferences, vector<string>& outListOrder ) const;
+        [[nodiscard]] bool planDependents( string_view changedID, AssetInlinesReferencesFunction pfnInlinesReferences, vector<string>& outListOrder ) const;
 
     private:
         /** @brief 파일 @p assetID 의 줄과 그 줄이 만든 역방향 표 · GUID 줄을 뺍니다. */

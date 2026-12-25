@@ -11,7 +11,7 @@
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 
 namespace sw
 {
@@ -38,7 +38,7 @@ namespace sw
         };
     } // namespace
 
-    VoxelMobGroup::VoxelMobGroup()
+    VoxelMobManager::VoxelMobManager()
         : _listMob{}
         , _director{}
         , _random{}
@@ -48,7 +48,7 @@ namespace sw
     {
     }
 
-    void VoxelMobGroup::initialize( const SpawnTable& table, const VoxelMobRules& rules, uint32 seed )
+    void VoxelMobManager::initialize( const SpawnTable& table, const VoxelMobRules& rules, uint32 seed )
     {
         _listMob.clear();
         _dealtDamage = 0;
@@ -58,7 +58,7 @@ namespace sw
         _director.initialize( &table, seed );
     }
 
-    void VoxelMobGroup::add( uint32 spawnID, const float3& position )
+    void VoxelMobManager::add( uint32 spawnID, const float3& position )
     {
         VoxelMob mob;
         mob._body.setSettings( _rules._body );
@@ -68,13 +68,13 @@ namespace sw
         _listMob.push_back( mob );
     }
 
-    void VoxelMobGroup::removeAt( size_t index )
+    void VoxelMobManager::removeAt( size_t index )
     {
         (void)_director.notifyDespawned( _listMob[index]._spawnID ); // `add` 로 세운 몹은 감독이 모른다
         _listMob.erase( _listMob.begin() + static_cast<ptrdiff_t>( index ) );
     }
 
-    bool VoxelMobGroup::trySpawn( const VoxelWorld& world, const float3& target, uint8 skyLevel, uint32 spawnID )
+    bool VoxelMobManager::trySpawn( const VoxelWorld& world, const float3& target, uint8 skyLevel, uint32 spawnID )
     {
         VoxelLight light;
         for ( int32 attempt = 0; attempt < VoxelMobInternal::kSpawnAttempts; ++attempt )
@@ -103,7 +103,7 @@ namespace sw
         return false;
     }
 
-    void VoxelMobGroup::update( const VoxelWorld& world, const float3& target, bool bHostile, uint8 skyLevel, float32 deltaTime )
+    void VoxelMobManager::update( const VoxelWorld& world, const float3& target, bool bHostile, uint8 skyLevel, float32 deltaTime )
     {
         if ( _pTable == nullptr || deltaTime <= 0.0f )
             return;
@@ -152,7 +152,7 @@ namespace sw
         }
     }
 
-    uint32 VoxelMobGroup::findHit( const float3& origin, const float3& direction, float32 reach, float32& outDistance ) const
+    uint32 VoxelMobManager::findHit( const float3& origin, const float3& direction, float32 reach, float32& outDistance ) const
     {
         const Ray    ray{ origin, direction };
         const float3 halfExtent{ _rules._body._halfWidth, 0.0f, _rules._body._halfWidth };
@@ -171,23 +171,23 @@ namespace sw
         return found;
     }
 
-    bool VoxelMobGroup::hit( uint32 spawnID, int32 damage )
+    bool VoxelMobManager::hit( uint32 spawnID, int32 damage )
     {
         for ( size_t index = 0; index < _listMob.size(); ++index )
         {
             if ( _listMob[index]._spawnID != spawnID )
                 continue;
-            if ( DepletingValue::take( _listMob[index]._health, damage )._bDepleted == SW_TRUE )
+            if ( DepletionUtil::take( _listMob[index]._health, damage )._bDepleted == SW_TRUE )
                 removeAt( index );
             return true;
         }
         return false;
     }
 
-    void VoxelMobGroup::serializeState( StateIO& io )
+    void VoxelMobManager::serializeState( StateIO& io )
     {
         io.header( kStateFormat );
-        if ( io.isReading() && io.check( _pTable != nullptr ) == false )
+        if ( io.isReading() && io.validate( _pTable != nullptr ) == false )
             return;
         SpawnDirector director    = _director;
         uint32        count       = static_cast<uint32>( _listMob.size() );
@@ -196,7 +196,7 @@ namespace sw
         io.value( _random );
         io.value( dealtDamage );
         io.value( count );
-        if ( io.check( count <= static_cast<uint32>( kMaxMobs ) ) == false )
+        if ( io.validate( count <= static_cast<uint32>( kMaxMobs ) ) == false )
             return;
         vector<VoxelMob> listMob = _listMob;
         if ( io.isReading() )
@@ -210,7 +210,7 @@ namespace sw
             io.value( mob._health );
             if ( io.isWriting() || io.isOk() == false )
                 continue;
-            if ( io.check( VoxelBody::isAcceptablePosition( position ) ) == false )
+            if ( io.validate( VoxelBody::isAcceptablePosition( position ) ) == false )
                 return;
             mob._body.setSettings( _rules._body );
             mob._body.setPosition( position );

@@ -694,7 +694,7 @@
 		</entry>
 		<entry key="EdCommon.CommandPaletteHint" source="Type a command or search objects... (Esc to close)">
 			<origins>
-				<item>Source/Editor/Common/GUI/Popup/QuickLauncherPopup.cpp</item>
+				<item>Source/Editor/Common/GUI/Popup/QuickSearchPopup.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.CompileGame"
@@ -1078,7 +1078,7 @@
 			<origins>
 				<item>Source/Editor/Common/Widgets/PropertyGrid/DeclaredNameCombo.cpp</item>
 				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/SceneObjectReferencePropertyDrawer.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/GameObjectReferencePropertyDrawer.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NothingSelected" source="Nothing selected. Pick in the Scene view or use Hierarchy.">
@@ -1406,17 +1406,17 @@
 		</entry>
 		<entry key="EdCommon.QuickOpenHint" source="Type to search assets, scenes, game objects (ESC to cancel)...">
 			<origins>
-				<item>Source/Editor/Common/GUI/Popup/QuickLauncherPopup.cpp</item>
+				<item>Source/Editor/Common/GUI/Popup/QuickSearchPopup.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.QuickOpenIndexing" source="Indexing assets...">
 			<origins>
-				<item>Source/Editor/Common/GUI/Popup/QuickLauncherPopup.cpp</item>
+				<item>Source/Editor/Common/GUI/Popup/QuickSearchPopup.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.QuickOpenNoMatches" source="No matching assets or game objects found.">
 			<origins>
-				<item>Source/Editor/Common/GUI/Popup/QuickLauncherPopup.cpp</item>
+				<item>Source/Editor/Common/GUI/Popup/QuickSearchPopup.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.RHIBackend" source="Current graphics RHI backend: {backend} ({fps} FPS)">
@@ -2323,7 +2323,7 @@
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdFormat.SceneObjectsCells"
+		<entry key="EdFormat.GameObjectsCells"
 		       source="{alwaysLoadedIDCount, plural, one {# scene object} other {# scene objects}}, {cellCount, plural, one {# cell} other {# cells}}">
 			<origins>
 				<item>Source/Editor/Panels/Scene/StreamingCellsPanel.cpp</item>
@@ -7573,7 +7573,7 @@
 		</entry>
 		<entry key="EditorInspector.SceneRefUnsavedScene" source="(unsaved scene: save it to reference its objects)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/SceneObjectReferencePropertyDrawer.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/GameObjectReferencePropertyDrawer.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.SearchAssetsHint" source="Search assets...">

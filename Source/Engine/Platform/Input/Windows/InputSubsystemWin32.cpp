@@ -45,7 +45,7 @@ namespace sw
          * @details 장치에 직접 적지 않는다. 장치 상태는 `beginFrame` 이 큐를 재생할 때만 바뀐다. lParam 0 을 "좌표 없음" 으로 보지
          *          않는다. (0, 0) 은 창 왼쪽 위 픽셀이라는 정당한 좌표이기 때문이다.
          */
-        void readMouseEventPositionInternal( LPARAM lParam, int32& outX, int32& outY )
+        void readMouseEventPosition( LPARAM lParam, int32& outX, int32& outY )
         {
             outX = static_cast<int32>( static_cast<int16>( LOWORD( lParam ) ) );
             outY = static_cast<int32>( static_cast<int16>( HIWORD( lParam ) ) );
@@ -57,7 +57,7 @@ namespace sw
          *          쓸 때 되돌림이 클립 밖 좌표를 가리킨다.
          * @param outClientTopLeft 잠금 영역의 왼쪽 위 좌표입니다(클라이언트 좌표).
          */
-        bool computeLockRectInternal( const MouseDevice& mouse, HWND pHwnd, RECT& outScreenRect, POINT& outClientTopLeft )
+        bool tryComputeLockRect( const MouseDevice& mouse, HWND pHwnd, RECT& outScreenRect, POINT& outClientTopLeft )
         {
             RECT clientRect{};
             if ( GetClientRect( pHwnd, &clientRect ) == FALSE )
@@ -85,7 +85,7 @@ namespace sw
          *          @p pendingHighSurrogate 에 보관했다가 짝과 합쳐 한 글자(UTF-8 4 바이트)로 보낸다. 짝 없는 반쪽은 U+FFFD 한 글자로 처리한다
          *          (`StringUtil::utf16ToUTF8` 과 같은 규칙).
          */
-        string decodeCharMessageInternal( uint32 codeUnit, uint16& pendingHighSurrogate )
+        string decodeCharMessage( uint32 codeUnit, uint16& pendingHighSurrogate )
         {
             const uint32 highSurrogate    = pendingHighSurrogate;
             const bool   bIsHighSurrogate = 0xD800 <= codeUnit && codeUnit <= 0xDBFF;
@@ -112,7 +112,7 @@ namespace sw
          * @details `ImmGetCompositionStringW` 가 알린 바이트 수만큼 버퍼를 잡는다 - 예전 256 자 고정 버퍼는 그보다 긴 조합(일본어 문장 변환)을 통째로 버렸다.
          * @return 읽었으면 true 입니다(빈 조합 문자열도 읽은 것입니다). 활성 창 · IME 컨텍스트가 없으면 false 입니다.
          */
-        [[nodiscard]] bool readIMECompositionInternal( LPARAM lParam, string& outUTF8 )
+        [[nodiscard]] bool readIMEComposition( LPARAM lParam, string& outUTF8 )
         {
             GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
             if ( pWindow == nullptr )
@@ -155,7 +155,7 @@ namespace sw
          *          등록이 실패하면 오류를 남기고 원천을 켜지 않는다 — 장치가 원시 원천 없이 위치 차이를 쓰는 것이 그 상태의 뜻이다.
          *          등록이 성공해도 원천은 첫 원시 보고가 와야 확정된다(`MouseDevice::getMovementDelta`) — 보고 없이 커서만 옮기는 환경(원격 제어 · 터치)에서 시선이 멈추지 않게.
          */
-        void setRawMouseInputInternal( MouseDevice& mouse, bool bEnable, optional<int2>& inoutLastAbsolute )
+        void setRawMouseInput( MouseDevice& mouse, bool bEnable, optional<int2>& inoutLastAbsolute )
         {
             if ( mouse.isRawMotionSource() == bEnable )
                 return;
@@ -173,7 +173,7 @@ namespace sw
         }
 
         /** @brief 활성 창이 마우스를 붙잡게 합니다(창 밖으로 끌어도 뗌이 도착한다). */
-        void captureMouseOnActiveWindowInternal()
+        void captureMouseOnActiveWindow()
         {
             GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
             if ( pWindow == nullptr )
@@ -220,7 +220,7 @@ namespace sw
                 UINT      size = sizeof( RAWINPUT );
                 if ( GetRawInputData( hRawInput, RID_INPUT, &rawInput, &size, sizeof( RAWINPUTHEADER ) ) != static_cast<UINT>( -1 ) )
                 {
-                    // 등록은 잠금이 맡는다(`setRawMouseInputInternal`). 버튼 · 휠만 담은 보고(이동 0)는 레거시 메시지가 이미 낸다.
+                    // 등록은 잠금이 맡는다(`setRawMouseInput`). 버튼 · 휠만 담은 보고(이동 0)는 레거시 메시지가 이미 낸다.
                     if ( rawInput.header.dwType == RIM_TYPEMOUSE )
                     {
                         const RAWMOUSE& mouse  = rawInput.data.mouse;
@@ -249,9 +249,9 @@ namespace sw
 
                     int32 mouseX = 0;
                     int32 mouseY = 0;
-                    readMouseEventPositionInternal( event._lParam, mouseX, mouseY );
+                    readMouseEventPosition( event._lParam, mouseX, mouseY );
 
-                    captureMouseOnActiveWindowInternal();
+                    captureMouseOnActiveWindow();
 
                     postRawEvent( RawInputEvent::makeMouseButtonDown( btn, mouseX, mouseY ) );
                 }
@@ -267,7 +267,7 @@ namespace sw
                 {
                     int32 mouseX = 0;
                     int32 mouseY = 0;
-                    readMouseEventPositionInternal( event._lParam, mouseX, mouseY );
+                    readMouseEventPosition( event._lParam, mouseX, mouseY );
                     postRawEvent( RawInputEvent::makeMouseDoubleClick( btn, mouseX, mouseY ) );
                 }
                 break;
@@ -282,7 +282,7 @@ namespace sw
                 {
                     int32 mouseX = 0;
                     int32 mouseY = 0;
-                    readMouseEventPositionInternal( event._lParam, mouseX, mouseY );
+                    readMouseEventPosition( event._lParam, mouseX, mouseY );
 
                     const bool bNoMouseButtonHeld = ( GetKeyState( VK_LBUTTON ) & 0x8000 ) == 0 && ( GetKeyState( VK_RBUTTON ) & 0x8000 ) == 0 && ( GetKeyState( VK_MBUTTON ) & 0x8000 ) == 0;
                     if ( bNoMouseButtonHeld )
@@ -299,14 +299,14 @@ namespace sw
             {
                 int32 mouseX = 0;
                 int32 mouseY = 0;
-                readMouseEventPositionInternal( event._lParam, mouseX, mouseY );
+                readMouseEventPosition( event._lParam, mouseX, mouseY );
 
                 // 포인터가 창 안으로 들어온 첫 이동이다. 이탈 알림을 요청해 둬야 WM_MOUSELEAVE 가 온다. 요청하지 않으면
                 // `isPointerInside()` 가 늘 false 다.
                 // `_bTrackingPointerLeave` 는 창 메시지 펌프(창을 만든 메인 스레드, `App::run` → `processMessages`)에서만 닿는다. 검사와 표시는 `exchange` 한 번이라
                 // 다른 스레드에서 와도 요청이 겹치지 않는다. 요청이 실패하면 표시를 되돌려 다음 이동에서 다시 요청한다.
                 SW_ASSERT( engine::isOnPoolWorker() == false );
-                const HWND hTrackWnd = static_cast<HWND>( event.tryGetWin32Window() );
+                const HWND hTrackWnd = static_cast<HWND>( event.findWin32Window() );
                 if ( hTrackWnd != nullptr && _bTrackingPointerLeave.exchange( true ) == false )
                 {
                     TRACKMOUSEEVENT trackEvent{};
@@ -342,7 +342,7 @@ namespace sw
             {
                 if ( event._wParam == 0 || event._wParam >= 0x10000 )
                     break;
-                const string text = decodeCharMessageInternal( static_cast<uint32>( event._wParam ), _pendingHighSurrogate );
+                const string text = decodeCharMessage( static_cast<uint32>( event._wParam ), _pendingHighSurrogate );
                 if ( text.empty() == false )
                     postRawEvent( RawInputEvent::makeTextInput( text ) );
                 break;
@@ -350,7 +350,7 @@ namespace sw
             case WM_IME_COMPOSITION:
             {
                 string composition;
-                if ( readIMECompositionInternal( event._lParam, composition ) )
+                if ( readIMEComposition( event._lParam, composition ) )
                     postTextComposition( composition );
                 break;
             }
@@ -452,7 +452,7 @@ namespace sw
 
     void InputSubsystem::setCursorVisiblePlatform( bool bVisible )
     {
-        Win32CursorUtil::setDisplayed( bVisible );
+        Win32CursorUtil::setCursorVisible( bVisible );
     }
 
     void InputSubsystem::applyCursorShapePlatform()
@@ -487,11 +487,11 @@ namespace sw
 
         RECT  clipRect{};
         POINT clientTopLeft{};
-        if ( computeLockRectInternal( *_pMouse, pHwnd, clipRect, clientTopLeft ) == false )
+        if ( tryComputeLockRect( *_pMouse, pHwnd, clipRect, clientTopLeft ) == false )
             return;
 
         ClipCursor( &clipRect );
-        setRawMouseInputInternal( *_pMouse, true, _lastRawMouseAbsolute ); // 잠금의 상대 이동은 원시 입력이다(감사 P-1) — 가속 · 가장자리 · 가운데 되돌림을 타지 않는다
+        setRawMouseInput( *_pMouse, true, _lastRawMouseAbsolute ); // 잠금의 상대 이동은 원시 입력이다(감사 P-1) — 가속 · 가장자리 · 가운데 되돌림을 타지 않는다
 
         if ( _pMouse->getLockMode() == MouseLockMode::LockedInCenter )
             recenterLockedCursorPlatform();
@@ -512,7 +512,7 @@ namespace sw
 
         RECT  lockRect{};
         POINT clientTopLeft{};
-        if ( computeLockRectInternal( *_pMouse, pHwnd, lockRect, clientTopLeft ) == false )
+        if ( tryComputeLockRect( *_pMouse, pHwnd, lockRect, clientTopLeft ) == false )
             return;
 
         const int32 halfWidth  = static_cast<int32>( lockRect.right - lockRect.left ) / 2;
@@ -531,7 +531,7 @@ namespace sw
     {
         ClipCursor( nullptr );
         if ( _pMouse != nullptr )
-            setRawMouseInputInternal( *_pMouse, false, _lastRawMouseAbsolute );
+            setRawMouseInput( *_pMouse, false, _lastRawMouseAbsolute );
     }
 
     bool InputSubsystem::isWindowFocusedPlatform() const

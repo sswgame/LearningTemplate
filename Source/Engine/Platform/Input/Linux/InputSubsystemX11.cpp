@@ -34,12 +34,12 @@ namespace sw
          *          창을 다시 만들 때 옛 창 · Display 를 가리키는 캐시가 남는다. 포커스 · 포인터 자리 · 알린 기록도 입력 관리자의 칸이다
          *          (`_bNativeWindowFocused` · `_unsupportedReportedMask`) — 언리얼 `FLinuxApplication` 이 같은 상태를 멤버로 든다.
          */
-        struct X11InputInternal
+        struct InputSubsystemX11Internal
         {
 
             /**
              * @brief X11 창이면 서버 연결과 창 ID 를 담고 true 입니다. X11 호출(`XQueryPointer` 등)은 이 함수로 얻은 값으로만 한다.
-             * @details Wayland 창의 `getNativeDisplay` 는 wl_display* 라 `Display*` 로 읽으면 죽는다(`GenericWindow::tryGetX11Surface`). X11 창이 아니거나 연결이 아직 없으면 false 이고 출력은 비어 있다.
+             * @details Wayland 창의 `findNativeDisplay` 는 wl_display* 라 `Display*` 로 읽으면 죽는다(`GenericWindow::tryGetX11Surface`). X11 창이 아니거나 연결이 아직 없으면 false 이고 출력은 비어 있다.
              *          이 입력 관리자는 창 종류를 가르지 않는다 — X11 서버 호출(보조 폴링 · 가운데 되돌리기 · 포인터 잡기 · AccessX 억제)은 이 함수가 true 일 때만 하고, false 인 창(Wayland)에는
              *          그 동작이 해당 없음이라 건너뛰는 것이 정상이다. 창이 스스로 하는 동작(커서 모양 · 커서 숨기기는 두 창 모두, 포인터 묶기는 Wayland)은 `GenericWindow` 의 질의로 가르고 안 되면 한 번 오류로 알린다.
              */
@@ -120,7 +120,7 @@ namespace sw
 
         Display* pDisplay  = nullptr;
         Window   x11Window = 0;
-        if ( X11InputInternal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
+        if ( InputSubsystemX11Internal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
             return; // X11 창이 아니면 해당 없음 — Wayland 는 위치를 물어볼 길이 없고 들어옴 · 나감 · 버튼이 빠짐없이 온다
 
         Window rootReturn{}, childReturn{};
@@ -150,7 +150,7 @@ namespace sw
             postWindowTextInput( *reinterpret_cast<const WindowTextInputEvent*>( event._lParam ) );
             return;
         }
-        if ( const PlatformInputEvent* pInput = event.tryGetPlatformInput() )
+        if ( const PlatformInputEvent* pInput = event.findPlatformInput() )
         {
             // Wayland 창이 낸 입력이다(X11 은 `XEvent` 를 그대로 싣는다). X11 분기와 같은 규칙으로 장치 상태는 바꾸지 않고 큐에만 넣는다.
             // 키는 xkb keysym(= X11 KeySym)이라 X11 과 같은 키 표를 쓴다. Wayland 에는 손가락 · 패드 종류가 없다.
@@ -191,11 +191,11 @@ namespace sw
                 const int32 mouseX = static_cast<int32>( pXev->xbutton.x );
                 const int32 mouseY = static_cast<int32>( pXev->xbutton.y );
                 // 버튼 이벤트에도 좌표를 실어 보낸다. 좌표 없이(0, 0) 보내면 클릭할 때마다 커서가 창 왼쪽 위로 튄다.
-                const MouseButton button = X11InputInternal::mapButton( pXev->xbutton.button );
+                const MouseButton button = InputSubsystemX11Internal::mapButton( pXev->xbutton.button );
                 if ( button == MouseButton::Count )
                 {
                     if ( bDown )
-                        X11InputInternal::postWheelButton( *this, pXev->xbutton.button );
+                        InputSubsystemX11Internal::postWheelButton( *this, pXev->xbutton.button );
                     break;
                 }
                 // 창 안의 누름만 여기로 온다(창 관리자의 제목 표시줄은 우리 창 밖이다). 포커스를 잃었다 돌아온 뒤 잠금을 다시 잡는 지점이다.
@@ -290,7 +290,7 @@ namespace sw
             return;
         Display* pDisplay  = nullptr;
         Window   x11Window = 0;
-        if ( X11InputInternal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
+        if ( InputSubsystemX11Internal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
         {
             // X11 이 아닌 창은 포인터를 스스로 묶는다 — 클라이언트가 포인터를 옮길 수 없는 Wayland 는 가두기(ConfinedToWindow) · 잠그기(LockedInCenter)를 zwp_pointer_constraints 로 컴포지터에 청한다.
             // 잠긴 포인터는 가운데로 되돌릴 필요가 없다(제자리에 서 있고 상대 이동만 온다). 못 걸면 잠그지 않은 채로 한 번 오류로 알린다.
@@ -332,7 +332,7 @@ namespace sw
             return;
         Display* pDisplay  = nullptr;
         Window   x11Window = 0;
-        if ( X11InputInternal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
+        if ( InputSubsystemX11Internal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
             return; // X11 창이 아니면 해당 없음 — Wayland 는 포인터를 옮길 수 없고 잠긴 포인터는 되돌릴 필요가 없다(`applyMouseLockMode`)
 
         XWindowAttributes attrs{};
@@ -355,7 +355,7 @@ namespace sw
             return;
         Display* pDisplay  = nullptr;
         Window   x11Window = 0;
-        if ( X11InputInternal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
+        if ( InputSubsystemX11Internal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
         {
             (void)pWindow->setPointerLock( WindowPointerLock::Released ); // 풀기는 항상 되고, 걸린 것이 없으면 아무 일도 없다
             return;
@@ -384,7 +384,7 @@ namespace sw
 
         Display* pDisplay  = nullptr;
         Window   x11Window = 0;
-        if ( X11InputInternal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
+        if ( InputSubsystemX11Internal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
             return; // X11 창이 아니면 해당 없음 — Wayland 에는 클라이언트가 끌 AccessX 가 없다(컴포지터의 설정이다)
 
         XkbDescPtr pXkb = XkbAllocKeyboard();
@@ -414,7 +414,7 @@ namespace sw
 
         Display* pDisplay  = nullptr;
         Window   x11Window = 0;
-        if ( X11InputInternal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
+        if ( InputSubsystemX11Internal::tryGetX11( pWindow, pDisplay, x11Window ) == false )
             return; // 끈 적이 없는 창(X11 이 아니다)이다
 
         XkbDescPtr pXkb = XkbAllocKeyboard();

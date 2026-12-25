@@ -158,16 +158,16 @@ endif()
 # ------------------------------------------------------------------------------
 # IPO — 전역 CMAKE_INTERPROCEDURAL_OPTIMIZATION (Shipping 만)
 # ------------------------------------------------------------------------------
-set(SW_IPO_SUPPORTED FALSE)
+set(sw_ipo_supported FALSE)
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/JsonValue.cmake")
 
 # `SW_ENABLE_LTO` 가 여기도 걸린다 — 이 전역 IPO 와 Shipping LTO 는 한 스위치다(빼면 OFF 를 줘도 LTO 로 간다).
 # 배포 빌드(`SW_SHIPPING_BUILD`)만이다 — 개발 Release 에 걸면 엔진 .cpp 하나를 고쳐도 Engine.dll 링크가 코드 생성을 다시 해 75 초였다(Debug 4.7 초).
 # 언리얼도 LTO 는 Shipping 만 한다(Development 는 끈다). 개발 Release 의 성능은 LTO 없는 값이다 — 배포 성능은 Ninja-Shipping 으로 잰다.
 if(SW_ENABLE_LTO AND SW_SHIPPING_BUILD AND CMAKE_BUILD_TYPE STREQUAL "Release")   # 구성은 Debug · Release 둘이다(BuildOptions.cmake 가 막는다)
-	sw_check_ipo_support(SW_IPO_SUPPORTED SW_IPO_ERROR)
+	sw_check_ipo_support(sw_ipo_supported sw_ipo_error)
 
-	if(SW_IPO_SUPPORTED)
+	if(sw_ipo_supported)
 		set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
 		sw_log(Build STATUS "BuildConfig: IPO enabled globally (opt-out for Tools/Tests/Editor)")
 
@@ -177,43 +177,43 @@ if(SW_ENABLE_LTO AND SW_SHIPPING_BUILD AND CMAKE_BUILD_TYPE STREQUAL "Release") 
 		# 크기 상한 · 만료는 아래 정책이 정한다(lld 기본은 남은 디스크의 75 % · 만료 1 주일 · 정리 간격 1 시간 — 크기만 8 GB 로 조인다).
 		# clang 은 LLD 가 필수라(`Clang.cmake`) 이 옵션을 알아듣는다. 다른 컴파일러(IPO 가 되더라도)에는 주지 않는다.
 		if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-			set(SW_LTO_CACHE_DIR "${SW_INTERMEDIATE_DIR}/LTOCache")
-			set(SW_LTO_CACHE_POLICY "cache_size_bytes=8g:prune_after=168h")
+			set(sw_lto_cache_dir "${SW_INTERMEDIATE_DIR}/LTOCache")
+			set(sw_lto_cache_policy "cache_size_bytes=8g:prune_after=168h")
 
 			# 링크 풀(`BuildOptions.cmake` 5 — 코어 수 / 4, 2 ~ 4 개)이 동시에 여는 링크 수를 정한다. ThinLTO 백엔드는 링크마다 코어 수만큼 스레드를 띄우므로
 			# 풀이 가득 차면 코어 수 × 풀 크기 스레드가 동시에 코드 생성을 해 풀이 막으려던 메모리 압박이 그대로 온다. 링크 하나의 스레드를 코어 수 / 풀 크기로 나눠
 			# 합이 코어 수에 맞게 한다. 풀이 없는 생성기(Ninja 가 아님)는 상한을 두지 않는다(lld 기본).
-			set(SW_LTO_JOBS_OPTION "")
+			set(sw_lto_jobs_option "")
 
 			if(DEFINED cpu_count AND DEFINED link_jobs)
-				math(EXPR SW_LTO_JOBS "${cpu_count} / ${link_jobs}")
+				math(EXPR sw_lto_jobs "${cpu_count} / ${link_jobs}")
 
-				if(SW_LTO_JOBS LESS 2)
-					set(SW_LTO_JOBS 2)
+				if(sw_lto_jobs LESS 2)
+					set(sw_lto_jobs 2)
 				endif()
 
-				set(SW_LTO_JOBS_OPTION "${SW_LTO_JOBS}")
+				set(sw_lto_jobs_option "${sw_lto_jobs}")
 			endif()
 
 			if(MSVC)
-				target_link_options(sw_global_options INTERFACE "/lldltocache:${SW_LTO_CACHE_DIR}" "/lldltocachepolicy:${SW_LTO_CACHE_POLICY}")
+				target_link_options(sw_global_options INTERFACE "/lldltocache:${sw_lto_cache_dir}" "/lldltocachepolicy:${sw_lto_cache_policy}")
 
-				if(SW_LTO_JOBS_OPTION)
-					target_link_options(sw_global_options INTERFACE "/opt:lldltojobs=${SW_LTO_JOBS_OPTION}")
+				if(sw_lto_jobs_option)
+					target_link_options(sw_global_options INTERFACE "/opt:lldltojobs=${sw_lto_jobs_option}")
 				endif()
 			else()
-				target_link_options(sw_global_options INTERFACE "LINKER:--thinlto-cache-dir=${SW_LTO_CACHE_DIR}" "LINKER:--thinlto-cache-policy=${SW_LTO_CACHE_POLICY}")
+				target_link_options(sw_global_options INTERFACE "LINKER:--thinlto-cache-dir=${sw_lto_cache_dir}" "LINKER:--thinlto-cache-policy=${sw_lto_cache_policy}")
 
-				if(SW_LTO_JOBS_OPTION)
-					target_link_options(sw_global_options INTERFACE "LINKER:--thinlto-jobs=${SW_LTO_JOBS_OPTION}")
+				if(sw_lto_jobs_option)
+					target_link_options(sw_global_options INTERFACE "LINKER:--thinlto-jobs=${sw_lto_jobs_option}")
 				endif()
 			endif()
 
-			sw_log(Build STATUS "BuildConfig: ThinLTO link cache: ${SW_LTO_CACHE_DIR} (${SW_LTO_CACHE_POLICY}, backend jobs per link: ${SW_LTO_JOBS_OPTION})")
+			sw_log(Build STATUS "BuildConfig: ThinLTO link cache: ${sw_lto_cache_dir} (${sw_lto_cache_policy}, backend jobs per link: ${sw_lto_jobs_option})")
 		endif()
 	else()
 		# 배포 LTO 를 켰는데 툴체인이 못 하면 멈춘다 — 조용히 끄면 배포본이 LTO 없이 나가고 아무도 모른다(아카이버 짝이 어긋난 때, ToolchainBinaries.cmake 머리말).
-		sw_log(Build FATAL_ERROR "BuildConfig: SW_ENABLE_LTO=ON for this shipping build but the toolchain cannot do IPO: '${SW_IPO_ERROR}' (CMAKE_AR=${CMAKE_AR}) - "
+		sw_log(Build FATAL_ERROR "BuildConfig: SW_ENABLE_LTO=ON for this shipping build but the toolchain cannot do IPO: '${sw_ipo_error}' (CMAKE_AR=${CMAKE_AR}) - "
 			"put llvm-ar/llvm-lib next to the compiler (py -3 -m Scripts setup --install) or configure with -DSW_ENABLE_LTO=OFF")
 	endif()
 endif()

@@ -62,7 +62,7 @@ SW_TEST_CASE( EconomyShopProviderTest, RandomOfferAcceptsOnlyADisclosedDrop )
     def._listDrop.push_back( drop );
 
     ShopOffer row{};
-    SW_REQUIRE_TRUE( EconomyShopPurchaseProvider::makeOffer( def, row ) );
+    SW_REQUIRE_TRUE( EconomyShopPurchaseProvider::tryMakeOffer( def, row ) );
     SW_EXPECT_EQUAL( string( "cur.gem x1 50.0%, item.hat x1 50.0%" ), row._oddsText );
     SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), makeReply( { makeBalance( "cur.gold", 150 ), makeBalance( "cur.gem", 1 ) } ) ) == ShopPurchaseStatus::Succeeded );
     SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), makeReply( { makeBalance( "cur.gold", 150 ), makeBalance( "cur.wood", 1 ) } ) ) == ShopPurchaseStatus::Unverified );
@@ -123,7 +123,7 @@ SW_TEST_CASE( EconomyShopProviderTest, BusinessResultsAndErrorsMapToStatus )
 SW_TEST_CASE( EconomyShopProviderTest, OnlyOneVirtualPriceOffersAreShown )
 {
     ShopOffer offer{};
-    SW_REQUIRE_TRUE( EconomyShopPurchaseProvider::makeOffer( makeGemOffer(), offer ) );
+    SW_REQUIRE_TRUE( EconomyShopPurchaseProvider::tryMakeOffer( makeGemOffer(), offer ) );
     SW_EXPECT_EQUAL( string( "gem_from_gold" ), offer._offerID );
     SW_EXPECT_EQUAL( int64( 100 ), offer._unitPrice );
     SW_EXPECT_EQUAL( 5, offer._maxCount );
@@ -135,11 +135,11 @@ SW_TEST_CASE( EconomyShopProviderTest, OnlyOneVirtualPriceOffersAreShown )
     product._storeName = "apple";
     product._productID = "com.x.gem";
     realMoney._listProduct.push_back( product );
-    SW_EXPECT_FALSE( EconomyShopPurchaseProvider::makeOffer( realMoney, offer ) );
+    SW_EXPECT_FALSE( EconomyShopPurchaseProvider::tryMakeOffer( realMoney, offer ) );
 
     OfferDef twoPrices = makeGemOffer();
     twoPrices._listPrice.push_back( twoPrices._listPrice[0] );
-    SW_EXPECT_FALSE( EconomyShopPurchaseProvider::makeOffer( twoPrices, offer ) );
+    SW_EXPECT_FALSE( EconomyShopPurchaseProvider::tryMakeOffer( twoPrices, offer ) );
 }
 
 SW_TEST_FILE_END()

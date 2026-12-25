@@ -50,7 +50,7 @@ namespace
                 name.appendFormat( "Crate%#", static_cast<int64>( x ) );
                 StringBuilder<constant::buffer::kMax32> position;
                 position.appendFormat( "%#,0,5", static_cast<int64>( x * 10 + 5 ) );
-                cell._listSceneObjectNode.push_back( test::SceneTestNode::make( static_cast<uint64>( x ) + 1, name.view(), position.view() ) );
+                cell._listGameObjectNode.push_back( test::SceneTestNode::make( static_cast<uint64>( x ) + 1, name.view(), position.view() ) );
                 doc._listStreamingCell.push_back( std::move( cell ) );
             }
             return doc;
@@ -216,9 +216,9 @@ SW_TEST_CASE( SceneStreamingSourcesTest, NonFiniteCameraSourceIsRefused )
     const float3 good{ 5.0f, 0.0f, 5.0f };
     SW_REQUIRE_TRUE( streaming.setCameraSources( span<const float3>( &good, 1 ) ) );
 
-    const float3 listNaN[2] = { good, float3{ std::numeric_limits<float32>::quiet_NaN(), 0.0f, 5.0f } };
+    const float3 arrListNaN[2] = { good, float3{ std::numeric_limits<float32>::quiet_NaN(), 0.0f, 5.0f } };
     const float3 infinitePoint{ 5.0f, 0.0f, std::numeric_limits<float32>::infinity() };
-    SW_EXPECT_FALSE( streaming.setCameraSources( span<const float3>( listNaN, 2 ) ) );
+    SW_EXPECT_FALSE( streaming.setCameraSources( span<const float3>( arrListNaN, 2 ) ) );
     SW_EXPECT_FALSE( streaming.setCameraSources( span<const float3>( &infinitePoint, 1 ) ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( streaming.getActiveSources().size() ) );
     SW_EXPECT_EQUAL( 5.0f, streaming.getActiveSources()[0]._position._x );
@@ -262,8 +262,8 @@ SW_TEST_CASE( SceneStreamingSourcesTest, FrameViewsListScreenRectCameras )
     SW_EXPECT_EQUAL( 0u, manager.getFrameViewCount() );
 
     SceneStreamingSubsystem& streaming  = manager.getSubsystem<SceneStreamingSubsystem>();
-    const float3             listView[2] = { float3{ 5.0f, 0.0f, 5.0f }, float3{ 35.0f, 0.0f, 5.0f } };
-    SW_REQUIRE_TRUE( streaming.setCameraSources( span<const float3>( listView, 2 ) ) );
+    const float3             arrListView[2] = { float3{ 5.0f, 0.0f, 5.0f }, float3{ 35.0f, 0.0f, 5.0f } };
+    SW_REQUIRE_TRUE( streaming.setCameraSources( span<const float3>( arrListView, 2 ) ) );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( streaming.getActiveSources().size() ) );
     SW_EXPECT_EQUAL( 35.0f, streaming.getActiveSources()[1]._position._x );
 }
@@ -284,7 +284,7 @@ SW_TEST_CASE( SceneStreamingSourcesTest, ContentBoundsDecideLoading )
     doc._bValid                                      = true;
     SceneDocument::StreamingCell cell{};
     cell._cell = StreamingCellCoord{ 0, 0 };
-    cell._listSceneObjectNode.push_back( test::SceneTestNode::make( 1, "Bridge", "5,0,5" ) );
+    cell._listGameObjectNode.push_back( test::SceneTestNode::make( 1, "Bridge", "5,0,5" ) );
     cell._contentBounds = StreamingCellBounds{ 2.0f, 4.0f, 45.0f, 6.0f }; // 피벗 셀 (0,0) 에서 X 45 까지 뻗은 다리
     doc._listStreamingCell.push_back( std::move( cell ) );
 

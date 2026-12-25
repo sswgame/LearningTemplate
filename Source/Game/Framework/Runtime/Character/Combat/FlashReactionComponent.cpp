@@ -22,7 +22,7 @@ namespace sw
 {
     namespace
     {
-        struct FlashReactionInternal
+        struct FlashReactionComponentInternal
         {
             /** @brief 섬광이 다 걷히기까지 가운데 옅어지는 몫(뒤쪽 비율)입니다. */
             static constexpr float32 kFadeShare = 0.5f;
@@ -62,9 +62,9 @@ namespace sw
     FlashReactionComponent::FlashReactionComponent( GameObject& owner )
         : Component{ owner }
     {
-        _whiteout._exposureCompensation = FlashReactionInternal::kWhiteoutExposure;
-        _whiteout._bloomScale           = FlashReactionInternal::kWhiteoutBloom;
-        _whiteout._saturation           = FlashReactionInternal::kWhiteoutSaturation;
+        _whiteout._exposureCompensation = FlashReactionComponentInternal::kWhiteoutExposure;
+        _whiteout._bloomScale           = FlashReactionComponentInternal::kWhiteoutBloom;
+        _whiteout._saturation           = FlashReactionComponentInternal::kWhiteoutSaturation;
     }
 
     void FlashReactionComponent::onTick( TickContext& context )
@@ -106,8 +106,8 @@ namespace sw
 
     void FlashReactionComponent::applyFlash( float32 screenIntensity, float32 deafness )
     {
-        FlashReactionInternal::raise( screenIntensity, _blindDuration, _blindness, _blindPeak, _blindLeft );
-        FlashReactionInternal::raise( deafness, _deafDuration, _deafness, _deafPeak, _deafLeft );
+        FlashReactionComponentInternal::raise( screenIntensity, _blindDuration, _blindness, _blindPeak, _blindLeft );
+        FlashReactionComponentInternal::raise( deafness, _deafDuration, _deafness, _deafPeak, _deafLeft );
         refreshValues();
         _bShakePending = ( _blindness > 0.0f || _deafness > 0.0f ) ? SW_TRUE : SW_FALSE;
     }
@@ -122,8 +122,8 @@ namespace sw
 
     void FlashReactionComponent::refreshValues()
     {
-        _blindness    = FlashReactionInternal::computeValue( _blindPeak, _blindLeft, _blindDuration );
-        _deafness     = FlashReactionInternal::computeValue( _deafPeak, _deafLeft, _deafDuration );
+        _blindness    = FlashReactionComponentInternal::computeValue( _blindPeak, _blindLeft, _blindDuration );
+        _deafness     = FlashReactionComponentInternal::computeValue( _deafPeak, _deafLeft, _deafDuration );
         _screenWeight = _blindness * MathUtil::saturate( CameraUserSettingVariables::read()._flashIntensityScale );
     }
 
@@ -164,8 +164,8 @@ namespace sw
         CameraImpulseDef shake;
         shake._amplitude     = _shakeAmplitude * MathUtil::max( _blindness, _deafness );
         shake._duration      = Duration::fromSeconds( static_cast<float64>( MathUtil::max( _blindLeft, _deafLeft ) ) );
-        shake._frequency     = FlashReactionInternal::kShakeFrequency;
-        shake._rotationScale = FlashReactionInternal::kShakeRotationScale;
+        shake._frequency     = FlashReactionComponentInternal::kShakeFrequency;
+        shake._rotationScale = FlashReactionComponentInternal::kShakeRotationScale;
         for ( CameraDirectorComponent* pDirector : manager.getComponentRegistry().getAll<CameraDirectorComponent>() )
         {
             const bool bTarget = pDirector->getTarget() == owner;
@@ -182,7 +182,7 @@ namespace sw
         ISoundPlayer* pSound         = bDriveSound ? game::findSubsystem<ISoundPlayer>() : nullptr;
         if ( pSound != nullptr )
         {
-            pSound->setSnapshotIntensity( FlashReactionInternal::getSnapshotName(), soundIntensity );
+            pSound->setSnapshotIntensity( FlashReactionComponentInternal::getSnapshotName(), soundIntensity );
             _bSoundApplied = soundIntensity > 0.0f ? SW_TRUE : SW_FALSE;
         }
         _bPresented = ( _screenWeight > 0.0f || _deafness > 0.0f || _bSoundApplied == SW_TRUE ) ? SW_TRUE : SW_FALSE;

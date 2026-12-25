@@ -12,7 +12,7 @@ namespace sw
 {
     namespace
     {
-        struct UserSettingsFileInternal
+        struct UserSettingsFileEntryInternal
         {
             static constexpr utf8 kVersionsKey[] = "versions";
             static constexpr utf8 kValuesKey[]   = "values";
@@ -101,7 +101,7 @@ namespace sw
     UserSettingsFileReadResult UserSettingsFileEntry::parseJSON( string_view jsonText, string_view sourceName, const UserSettingsSchema& schema,
                                                                  UserSettingsFileContent& outContent )
     {
-        using Internal = UserSettingsFileInternal;
+        using Internal = UserSettingsFileEntryInternal;
         outContent     = {};
         JSONDocument doc;
         if ( doc.parse( jsonText, sourceName ) == false )
@@ -176,7 +176,7 @@ namespace sw
     expected<string> UserSettingsFileEntry::makeJSON( const UserSettingsSchema& schema, const vector<UserSettingsWriteEntry>& listEntry,
                                                       const UserSettingsFileContent& carried )
     {
-        using Internal = UserSettingsFileInternal;
+        using Internal = UserSettingsFileEntryInternal;
         JSONDocument    doc;
         const JSONValue root     = doc.makeObject();
         const JSONValue versions = root.set( Internal::kVersionsKey );

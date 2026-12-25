@@ -22,7 +22,7 @@
 namespace sw
 {
     class GameObjectHandle;
-    struct TickTurn;
+    struct TickSchedule;
 
     class GameObject;
 
@@ -36,7 +36,7 @@ namespace sw
         /** @brief @p self 의 매니저와 그 틱 뒤 큐로 컨텍스트를 세웁니다. @p self 는 매니저에 붙은 오브젝트여야 합니다. */
         TickContext( GameObject& self, GameSeconds deltaTime );
         /** @brief 주기가 있는 틱의 차례 @p turn 으로 세웁니다(디스패치가 부른다). */
-        TickContext( GameObject& self, const TickTurn& turn );
+        TickContext( GameObject& self, const TickSchedule& turn );
 
         /** @brief 틱하는 오브젝트입니다 — 이 컨텍스트가 쓰기를 여는 유일한 오브젝트입니다. */
         GameObject& getSelf() const { return *_pSelf; }

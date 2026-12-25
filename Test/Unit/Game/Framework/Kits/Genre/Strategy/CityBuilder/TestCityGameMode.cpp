@@ -4,8 +4,8 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityGameModeComponent.h"
-#include "Game/Framework/Kits/Genre/Strategy/CityBuilder/ICityAutoPlan.h"
+#include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/SharedCityGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Strategy/CityBuilder/ICityAutoPlanner.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
@@ -32,8 +32,8 @@ SW_TEST_CASE( CityGameModeTest, YearChangeAfterDayChangeFloods )
     optional<CitySimulation> cityMade = CitySimulation::make( catalog, 4, 4, wallet );
     SW_REQUIRE_TRUE( cityMade.has_value() );
     CitySimulation& city = *cityMade;
-    ConsumerLease lease;
-    SW_REQUIRE_TRUE( city.acquireEventPoller().claim( lease ) );
+    ConsumerToken token;
+    SW_REQUIRE_TRUE( city.makeEventPoller().claim( token ) );
 
     using Kind                                   = WorldClockEvent::Kind;
     const vector<WorldClockEvent> listClockEvent = { WorldClockEvent{ 1, Kind::DayChanged }, WorldClockEvent{ 0, Kind::SeasonChanged }, WorldClockEvent{ 2, Kind::YearChanged },
@@ -41,7 +41,7 @@ SW_TEST_CASE( CityGameModeTest, YearChangeAfterDayChangeFloods )
     CityBuilderGameModeComponent::settleMonths( city, listClockEvent );
 
     vector<CityEvent> listEvent;
-    city.acquireEventPoller().moveAllTo( lease, listEvent );
+    city.makeEventPoller().takeAll( token, listEvent );
     int32 monthCount = 0;
     int32 floodCount = 0;
     for ( const CityEvent& event : listEvent )
@@ -57,7 +57,7 @@ SW_TEST_CASE( CityGameModeTest, YearChangeAfterDayChangeFloods )
 SW_TEST_CASE( CityGameModeTest, FastForwardBeforeTheTownOpensIsRefused )
 {
     GameObjectManager      manager;
-    CityGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<CityGameModeComponent>();
+    SharedCityGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<SharedCityGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
     SW_EXPECT_FALSE( pGameMode->submitFastForward( true ) );
     SW_EXPECT_EQUAL( 0u, pGameMode->getLayoutRevision() ); // 뷰는 맞출 배치가 없다
@@ -67,13 +67,13 @@ SW_TEST_CASE( CityGameModeTest, FastForwardBeforeTheTownOpensIsRefused )
 SW_TEST_CASE( CityGameModeTest, BuildCommandsBeforeTheTownOpensAreRefused )
 {
     GameObjectManager             manager;
-    CityBuilderGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<CityGameModeComponent>();
+    CityBuilderGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<SharedCityGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
     SW_EXPECT_TRUE( pGameMode->submitPlaceRoad( int2{ 0, 0 } ) == CityPlaceResult::OutOfBounds );
     SW_EXPECT_TRUE( pGameMode->submitPlaceBuilding( hashed_string( "house" ), int2{ 0, 0 } ) == CityPlaceResult::OutOfBounds );
     SW_EXPECT_FALSE( pGameMode->submitDemolish( int2{ 0, 0 } ) );
     SW_EXPECT_FALSE( pGameMode->submitTimeInput( GameSpeedCommand::TogglePause ) );
-    SW_EXPECT_NULL( pGameMode->getOwner().findInterface<ICityAutoPlan>() ); // 자동 계획이 없는 디렉터는 포트가 없다
+    SW_EXPECT_NULL( pGameMode->getOwner().findInterface<ICityAutoPlanner>() ); // 자동 계획이 없는 디렉터는 포트가 없다
     SW_EXPECT_EQUAL( 0u, pGameMode->getLayoutRevision() );
     SW_EXPECT_EQUAL( uint64{ 0 }, pGameMode->getBuildCount().get() );
     SW_EXPECT_EQUAL( uint64{ 0 }, pGameMode->getDemolishCount().get() );
@@ -86,7 +86,7 @@ SW_TEST_CASE( CityGameModeTest, TownWithoutCityDataDoesNotOpen )
     SW_EXPECT_LOG( "GameMode.RequiredAssetMissing" );
     SW_EXPECT_LOG( "ObjectValidation.RequiredEmptyAtBeginPlay" ); // 랜드마크 건물(필수 칸)도 적지 않은 씬이다
     GameObjectManager      manager;
-    CityGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<CityGameModeComponent>();
+    SharedCityGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<SharedCityGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );

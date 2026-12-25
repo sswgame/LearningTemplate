@@ -11,9 +11,9 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Client/View/PrefabViewBatchSet.h"
+#include "Game/Framework/Client/View/PrefabViewPoolSet.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/Component/AdventureGameModeComponent.h"
-#include "Game/Framework/Kits/Genre/Action/ActionCombat/ActionCombatRoomLook.h"
+#include "Game/Framework/Kits/Genre/Action/ActionCombat/ActionCombatRoomVisualSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Samples/Hub/Velmora/VelmoraEncounterGameModeComponent.h"
 
@@ -58,7 +58,7 @@ namespace sw
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to the actors, projectiles and the invulnerable player" )
         AssetRef<PrefabAsset> _spherePrefab{};
         PROPERTY( Category = "View", DisplayName = "Room Look" )
-        ActionCombatRoomLook _roomLook{};
+        ActionCombatRoomVisualSettings _roomLook{};
         PROPERTY( Category = "View", DisplayName = "Invulnerable Radius", Tooltip = "Sphere around the invulnerable player; a little larger than the player sphere of the kit", Min = 0.01, Units = m )
         float32 _invulnerableRadius{ 0.34f };
         PROPERTY( Category = "View", DisplayName = "Invulnerable Height", Tooltip = "Height of that sphere's center above the floor", Units = m )
@@ -73,7 +73,7 @@ namespace sw
         SRGBColor _targetMarkerColor{ 1.0f, 0.95f, 0.3f, 1.0f };
 
         PROPERTY( Transient )
-        PrefabViewBatchSet _sphereViews; ///< 공통 공 프리팹과 종마다의 프리팹(`MonsterDef::_prefab`)을 프리팹마다 따로 보인다
+        PrefabViewPoolSet _sphereViews; ///< 공통 공 프리팹과 종마다의 프리팹(`MonsterDef::_prefab`)을 프리팹마다 따로 보인다
     };
 
     VelmoraEncounterViewComponent::VelmoraEncounterViewComponent( GameObject& owner )

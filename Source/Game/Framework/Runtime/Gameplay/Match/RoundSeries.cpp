@@ -17,7 +17,7 @@ namespace sw
 
     bool RoundSeries::applySettings( const RoundSeriesRules& settings )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "RoundSeries" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "RoundSeries" ) == false )
             return false;
         _settings = settings;
         return true;
@@ -54,21 +54,21 @@ namespace sw
         _phase                      = RoundSeriesPhase::RoundActive;
     }
 
-    RoundSeriesTick RoundSeries::advanceTick()
+    RoundSeriesStepResult RoundSeries::step()
     {
         if ( _phase == RoundSeriesPhase::Intermission )
         {
             --_intermissionTicksRemaining;
             if ( _intermissionTicksRemaining > 0 )
-                return RoundSeriesTick::None;
+                return RoundSeriesStepResult::None;
             startRound( _roundIndex + 1 );
-            return RoundSeriesTick::RoundStarted;
+            return RoundSeriesStepResult::RoundStarted;
         }
         if ( _phase != RoundSeriesPhase::RoundActive || _settings._roundTicks <= 0 )
-            return RoundSeriesTick::None;
+            return RoundSeriesStepResult::None;
         if ( _roundTicksRemaining > 0 )
             --_roundTicksRemaining;
-        return _roundTicksRemaining > 0 ? RoundSeriesTick::None : RoundSeriesTick::TimeUp;
+        return _roundTicksRemaining > 0 ? RoundSeriesStepResult::None : RoundSeriesStepResult::TimeUp;
     }
 
     RoundSeriesResult RoundSeries::reportRound( const vector<int32>& listRoundScore )

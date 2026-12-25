@@ -30,7 +30,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetDestruction/DestructionReplicationServer.h"
 #include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
@@ -90,7 +90,7 @@ namespace sw
         /** @brief 등록한 모든 오브젝트의 구조 해시(`DestructionState::computeStateHash`)를 번호 순으로 접은 값입니다. 해시 이력의 `destruction` 줄이 틱마다 남긴다. */
         uint64 computeStateHash() const;
         /** @brief 해시 이력의 `destruction` 줄 제공자입니다 — 세션이 멈춰 있으면 남기지 않고, 아니면 호스트 틱에 `computeStateHash` 를 남깁니다. */
-        [[nodiscard]] bool sampleStateHash( uint64 hostTick, StateHashSample& outSample ) const override;
+        [[nodiscard]] bool trySampleStateHash( uint64 hostTick, StateHashSample& outSample ) const override;
         /** @brief 번호의 오브젝트 이름입니다. 등록하지 않은 번호면 빈 문자열입니다. */
         string_view findObjectName( NetObjectID netID ) const;
 
@@ -145,7 +145,7 @@ namespace sw
         void onEndPlay() override;
 
     protected:
-        void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
+        void onNetSessionBegin( const SceneNetContext& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
 
         /** @brief 틱 뒤(게임 스레드): 복제를 한 번 돌린 뒤 누적 셈을 `destruction` 줄로 올립니다(`reportReplicaStats`). 파괴 컴포넌트는 남의 오브젝트라 틱 뒤에 돈다. */
         void updateNetSession( GameObjectManager& manager ) override;

@@ -13,7 +13,7 @@
 #include "Game/Framework/Kits/Feature/Online/Social/Server/SocialLogic.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -123,7 +123,7 @@ namespace
         uint64                _nextTag{ 1 };
 
         /** @param ledgerPolicy 원장 정책이다. 기본은 모든 자산이 이전 가능인 정책이다(공용 창고만 쓰는 케이스). */
-        explicit GuildFixture( const ILedgerPolicy& ledgerPolicy = getAllTransferablePolicy(), const GuildPolicy& policy = test::SocialTestPolicy::makeGuild() )
+        explicit GuildFixture( const ILedgerPolicy& ledgerPolicy = getAllTransferablePolicy(), const GuildSettings& policy = test::SocialTestPolicy::makeGuild() )
             : _database{}
             , _store{ &_database }
             , _service{}
@@ -497,7 +497,7 @@ SW_TEST_CASE( GuildLogicTest, RoleThresholdsFollowThePolicy )
 {
     for ( const GuildRole minRole : { GuildRole::Master, GuildRole::Member } )
     {
-        GuildPolicy policy          = test::SocialTestPolicy::makeGuild();
+        GuildSettings policy          = test::SocialTestPolicy::makeGuild();
         policy._minRecruitRole      = minRole;
         policy._minAnnouncementRole = minRole;
         policy._minStorageRole      = minRole;
@@ -1072,7 +1072,7 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionHandsOverTheGuild )
     vector<LedgerBalance>                   listShare;
     StringBuilder<constant::buffer::kMax64> shareToken;
     shareToken.appendFormat( "%#.%#", ServiceKeyUtil::makeHex64( guildID ), ServiceKeyUtil::makeHex64( kMaster ) );
-    SW_REQUIRE_TRUE( Ledger::listBalances( rig._database, LedgerHolder::makeEscrow( "guild", shareToken.view() ), listShare ) ==
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( rig._database, LedgerHolder::makeEscrow( "guild", shareToken.view() ), listShare ) ==
                      ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listShare.empty() ); // 돌려줄 계정이 없다 — 소각이다
     const GuildCompletion got = rig.run( GuildOperation::Get, kOfficer );
@@ -1112,7 +1112,7 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionDissolvesASoloGuild )
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( GuildLogic::getMemberTable() ) );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( GuildLogic::getAccountGuildTable() ) );
     vector<LedgerBalance> listStorage;
-    SW_REQUIRE_TRUE( Ledger::listBalances( rig._database, LedgerHolder::makeEscrow( "guild", ServiceKeyUtil::makeHex64( guildID ) ), listStorage ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( rig._database, LedgerHolder::makeEscrow( "guild", ServiceKeyUtil::makeHex64( guildID ) ), listStorage ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listStorage.empty() );
 }
 
@@ -1174,7 +1174,7 @@ namespace
         {
             return ServiceStoreTestAccess::listRecords( _otherServer._database, table, query, outListRecord );
         }
-        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override
+        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override
         {
             if ( _cutCount == 0 )
             {
@@ -1299,7 +1299,7 @@ SW_TEST_CASE( GuildLogicTest, StoragePagesReachEveryItem )
         request._journalKey = string( journalKey.view() );
         request._reason     = "test.grant";
         LedgerTransferResult result;
-        SW_REQUIRE_TRUE( Ledger::executeTransfer( rig._database, request, result ) == LedgerResult::Ok );
+        SW_REQUIRE_TRUE( LedgerStore::executeTransfer( rig._database, request, result ) == LedgerResult::Ok );
     }
     for ( const AccountID depositorID : { kMaster, kOfficer, kMember } )
     {
@@ -1365,7 +1365,7 @@ SW_TEST_CASE( GuildLogicTest, StoragePageSizeIsCappedByTheServer )
         request._journalKey = string( journalKey.view() );
         request._reason     = "test.grant";
         LedgerTransferResult result;
-        SW_REQUIRE_TRUE( Ledger::executeTransfer( rig._database, request, result ) == LedgerResult::Ok );
+        SW_REQUIRE_TRUE( LedgerStore::executeTransfer( rig._database, request, result ) == LedgerResult::Ok );
     }
 
     const GuildCompletion capped = rig.listStorage( kMember, GuildStorageCursor{}, 1000000 );
@@ -1536,12 +1536,12 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionBurnsEveryShareRecordPastOnePage )
     request._journalKey = "test/share.last";
     request._reason     = "test.grant";
     LedgerTransferResult result;
-    SW_REQUIRE_TRUE( Ledger::executeTransfer( rig._database, request, result ) == LedgerResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::executeTransfer( rig._database, request, result ) == LedgerResult::Ok );
 
     SW_REQUIRE_TRUE( GuildLogic::deleteAccount( rig._database, kOutside, kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( GuildLogic::getDepositorTable() ) );
     vector<LedgerBalance> listShare;
-    SW_REQUIRE_TRUE( Ledger::listBalances( rig._database, LedgerHolder::makeEscrow( "guild", token ), listShare ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( rig._database, LedgerHolder::makeEscrow( "guild", token ), listShare ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listShare.empty() );
 }
 
@@ -1746,7 +1746,7 @@ SW_TEST_CASE( GuildLogicTest, BrowseListsOpenGuildsAndInvites )
 /** @brief [GuildLogicTest] 활동 설정은 겹치는 id 와 화폐가 아닌 납품 자산을 거절한다 */
 SW_TEST_CASE( GuildLogicTest, ActivityPolicyRejectsBadData )
 {
-    GuildActivityPolicy policy = test::SocialTestPolicy::makeActivity();
+    GuildActivitySettings policy = test::SocialTestPolicy::makeActivity();
     SW_EXPECT_TRUE( policy.validate().has_value() );
     policy._listBase[1]._id = "harbor";
     SW_EXPECT_TRUE( policy.validate().has_value() == false );

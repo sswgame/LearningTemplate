@@ -12,14 +12,14 @@ namespace sw
 {
     /**
      * @class EventBuffer
-     * @brief 알림을 쌓고(`push`) 받는 쪽 목록 끝에 넘긴 뒤 비웁니다(`moveAllTo`). 프레임마다 할당하지 않습니다.
+     * @brief 알림을 쌓고(`push`) 받는 쪽 목록 끝에 넘긴 뒤 비웁니다(`takeAll`). 프레임마다 할당하지 않습니다.
      * @details 받는 목록이 비어 있으면 두 저장소를 맞바꿔 복사 없이 넘깁니다 — 받는 쪽이 같은 목록을 비워 다시 쓰면 두 버퍼가 번갈아 돌고,
      *          쌓이는 쪽은 받는 쪽이 쓰던 용량을 물려받습니다. 받는 목록에 이미 있으면 그 뒤에 옮겨 붙입니다(여러 곳의 알림을 한 목록에 모으는 쪽 — 복사하지 않는다).
      *          받는 쪽이 없어도 되는 알림은 상한이 있는 `NotificationBuffer` 로 든다 — 상한 없는 이 버퍼는 놓치면 안 되는 것(끝난 요청 · 명령)과 소유 쪽이 늘 비우는 것만 쓴다.
      *          언리얼 `TQueue` 를 프레임마다 비우는 용도 · 유니티 이벤트 큐와 같은 역할이지만 스레드 안전하지 않습니다 — 한 스레드(게임 스레드)용입니다.
      * @code
      *     void RTSSimulation::pushEvent( ... ) { _eventBuffer.push( event ); }
-     *     void RTSSimulation::pollEvents( vector<RTSEvent>& outListEvent ) { _eventBuffer.moveAllTo( outListEvent ); }
+     *     void RTSSimulation::pollEvents( vector<RTSEvent>& outListEvent ) { _eventBuffer.takeAll( outListEvent ); }
      * @endcode
      */
     template <typename T, size_t kMaxPending = 0>
@@ -57,15 +57,15 @@ namespace sw
         }
 
         /**
-         * @brief 꺼내는 쪽을 @p outLease 하나로 정합니다. 이미 다른 표가 쥐고 있으면 false 입니다(어서션도 남깁니다). 표를 쥔 큐는 표 없는 `moveAllTo` 가 어서션에 걸립니다.
-         * @details 여러 화면 · 시스템이 같은 규칙 모델을 붙일 수 있는 큐는 이 표로 막는다. 소유 컴포넌트 하나가 비우는 큐는 표 없는 `moveAllTo` 를 그대로 쓴다.
+         * @brief 꺼내는 쪽을 @p outToken 하나로 정합니다. 이미 다른 표가 쥐고 있으면 false 입니다(어서션도 남깁니다). 표를 쥔 큐는 표 없는 `takeAll` 가 어서션에 걸립니다.
+         * @details 여러 화면 · 시스템이 같은 규칙 모델을 붙일 수 있는 큐는 이 표로 막는다. 소유 컴포넌트 하나가 비우는 큐는 표 없는 `takeAll` 를 그대로 쓴다.
          */
-        [[nodiscard]] bool claim( ConsumerLease& outLease ) { return _consumerLock.claim( outLease ); }
+        [[nodiscard]] bool claim( ConsumerToken& outToken ) { return _consumerLock.claim( outToken ); }
 
-        /** @brief 표를 쥔 쪽이 꺼냅니다. @p lease 가 이 큐의 표가 아니면 어서션이고 꺼내지 않습니다(0). 나머지는 표 없는 `moveAllTo` 와 같습니다. */
-        size_t moveAllTo( const ConsumerLease& lease, vector<T>& outList )
+        /** @brief 표를 쥔 쪽이 꺼냅니다. @p token 가 이 큐의 표가 아니면 어서션이고 꺼내지 않습니다(0). 나머지는 표 없는 `takeAll` 와 같습니다. */
+        size_t takeAll( const ConsumerToken& token, vector<T>& outList )
         {
-            if ( _consumerLock.isHeldBy( lease ) == false )
+            if ( _consumerLock.isHeldBy( token ) == false )
             {
                 SW_ASSERT( false && "Claim the drain queue before draining it" );
                 return 0; // 릴리스에서도 다른 쪽의 알림을 가져가지 않는다
@@ -77,7 +77,7 @@ namespace sw
          * @brief 쌓인 알림을 @p outList 끝에 넘기고 비웁니다. @p outList 가 비어 있으면 저장소를 맞바꿉니다(복사 없음). 표를 쥔 큐에는 쓸 수 없습니다.
          * @return 넘긴 개수입니다. 버려도 된다. `pollX` 가 개수를 따로 센 뒤 꺼내면 두 값이 갈릴 자리가 생기므로 이 값을 그대로 돌려준다.
          */
-        size_t moveAllTo( vector<T>& outList )
+        size_t takeAll( vector<T>& outList )
         {
             SW_ASSERT( _consumerLock.hasHolder() == false && "This drain queue is gated; drain it with the lease" );
             return moveTo( outList );
@@ -85,7 +85,7 @@ namespace sw
 
         /**
          * @brief 쌓인 알림을 꺼내 버퍼가 든 목록으로 돌려줍니다. 다음 `takeAll` 까지 유효합니다. 순회 중에 쌓은 알림은 다음 번에 나옵니다.
-         * @details 받는 쪽이 칸을 두고 비워 `moveAllTo` 로 받던 모양(clear → poll → 순회)을 대신합니다. 여러 곳의 알림을 한 목록에 모으는 쪽은 `moveAllTo` 를 씁니다. 표를 쥔 큐에는 쓸 수 없습니다.
+         * @details 받는 쪽이 칸을 두고 비워 `takeAll` 로 받던 모양(clear → poll → 순회)을 대신합니다. 여러 곳의 알림을 한 목록에 모으는 쪽은 `takeAll` 를 씁니다. 표를 쥔 큐에는 쓸 수 없습니다.
          */
         [[nodiscard]] const vector<T>& takeAll()
         {
@@ -145,7 +145,7 @@ namespace sw
 
     /**
      * @brief `NotificationBuffer` 를 쌓는 쪽(온라인 클라이언트)이 밖에 내주는 꺼내기 전용 창구입니다. 쌓기 · 비우기는 열지 않습니다.
-     * @details 클라이언트마다 `claimX` · `pollX` 짝을 따로 적던 것을 이 형식 하나로 대신한다. 꺼내는 쪽은 `claim` 으로 표를 받아 `moveAllTo` 에 넘긴다(표 규칙은 `ConsumerLock`).
+     * @details 클라이언트마다 `claimX` · `pollX` 짝을 따로 적던 것을 이 형식 하나로 대신한다. 꺼내는 쪽은 `claim` 으로 표를 받아 `takeAll` 에 넘긴다(표 규칙은 `ConsumerLock`).
      *          창구는 버퍼를 참조로 쥐므로 받은 자리에서 바로 쓴다(클라이언트보다 오래 들지 않는다).
      */
     template <typename T>
@@ -157,10 +157,10 @@ namespace sw
         {
         }
 
-        /** @brief 꺼낼 권한을 @p outLease 에 받습니다. 이미 다른 표가 있으면 false 입니다(알림을 서로 가져가는 일을 막는다). */
-        [[nodiscard]] bool claim( ConsumerLease& outLease ) const { return _buffer.claim( outLease ); }
-        /** @brief 쌓인 알림을 @p outList 끝에 넘기고 비웁니다. @p lease 는 `claim` 으로 받은 표여야 합니다(아니면 어서션이고 꺼내지 않습니다). */
-        size_t moveAllTo( const ConsumerLease& lease, vector<T>& outList ) const { return _buffer.moveAllTo( lease, outList ); }
+        /** @brief 꺼낼 권한을 @p outToken 에 받습니다. 이미 다른 표가 있으면 false 입니다(알림을 서로 가져가는 일을 막는다). */
+        [[nodiscard]] bool claim( ConsumerToken& outToken ) const { return _buffer.claim( outToken ); }
+        /** @brief 쌓인 알림을 @p outList 끝에 넘기고 비웁니다. @p token 는 `claim` 으로 받은 표여야 합니다(아니면 어서션이고 꺼내지 않습니다). */
+        size_t takeAll( const ConsumerToken& token, vector<T>& outList ) const { return _buffer.takeAll( token, outList ); }
 
     private:
         NotificationBuffer<T>& _buffer;

@@ -292,7 +292,7 @@ namespace sw
             SW_LOG_ERROR_ID( "GPUMeshVertexPool.FailedCreateVertexPool", "Failed to create the vertex pool buffers (%# vertices, %# indices) - the batches are drawn with their own buffers.", capacity, indexCapacity );
             _listRetiredBuffer.push_back( std::exchange( _vertexBuffer, RHIGeometryBuffer{} ) ); // 쌓인 복사가 읽거나 쓴다 — 기록한 뒤 놓는다
             // 항목은 남긴다 — 내용이 같으면 집합이 바뀐 프레임에만 다시 시도한다(매 프레임 다시 만들며 오류를 쌓지 않는다).
-            _spans.dropPlacements();
+            _spans.clearPlacements();
             _liveVertexCount = 0;
             return;
         }

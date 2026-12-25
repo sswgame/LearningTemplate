@@ -354,7 +354,7 @@ namespace sw
         PROPERTY( Tooltip = "Noise seed; the same seed gives the same shake" )
         uint32 _seed{ 0 };
 
-        /** @brief 시간 @p time(초)에서 평가해 오프셋을 냅니다. 채널(위치 셋, 회전 셋)마다 다른 시드 스트림의 1D 펄린(`ValueNoise::samplePerlin1D`)을 씁니다. */
+        /** @brief 시간 @p time(초)에서 평가해 오프셋을 냅니다. 채널(위치 셋, 회전 셋)마다 다른 시드 스트림의 1D 펄린(`Noise::samplePerlin1D`)을 씁니다. */
         [[nodiscard]] CameraShakeOffset computeOffset( float32 time ) const;
     };
 
@@ -476,7 +476,7 @@ namespace sw
         PROPERTY()
         CameraDollyDef _dolly{};
         PROPERTY()
-        PostProcessValues _postProcess{};
+        PostProcessSettings _postProcess{};
     };
 
     /** @brief 프리셋 사이 블렌드 덮어쓰기 한 줄(`<Blend from="a" to="b" curve="Cut"/>`)입니다. `*` 는 아무 프리셋입니다. */
@@ -561,7 +561,7 @@ namespace sw
 
     public:
         /** @brief 이 데이터 종류입니다(등록은 `CameraPresetCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<CameraPresetCatalog>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "camerapresets", AssetPathRule{ {}, {}, ".cameras.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "camerapresets", AssetPathRule{ {}, {}, ".cameras.xml" }, {} );
         CameraPresetCatalog();
 
         void addBlendRule( const CameraBlendRule& rule );

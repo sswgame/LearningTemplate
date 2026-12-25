@@ -39,7 +39,7 @@ class Edit:
     text: str
 
 
-def find_call_open(code: str, index: int) -> int | None:
+def _find_call_open(code: str, index: int) -> int | None:
     """@p index 를 감싼 부르기의 `(` 자리(없으면 None)."""
     depth = 0
     for position in range(index - 1, -1, -1):
@@ -55,7 +55,7 @@ def find_call_open(code: str, index: int) -> int | None:
     return None
 
 
-def split_arguments(code: str, open_index: int) -> list[tuple[int, int]]:
+def _split_arguments(code: str, open_index: int) -> list[tuple[int, int]]:
     """`(` 에서 닫는 `)` 까지 맨 바깥 쉼표로 나눈 인자의 (시작, 끝) 목록."""
     list_span: list[tuple[int, int]] = []
     depth = 0
@@ -75,17 +75,17 @@ def split_arguments(code: str, open_index: int) -> list[tuple[int, int]]:
     return list_span
 
 
-def find_literals(text: str, start: int, end: int) -> list[tuple[int, int]]:
+def _find_literals(text: str, start: int, end: int) -> list[tuple[int, int]]:
     """@p text 의 [start, end) 안 문자열 리터럴 몸통(따옴표 안)의 (시작, 끝) 목록."""
     return [(match.start("body"), match.end("body")) for match in CPP_TOKEN.finditer(text, start, end) if match.group("body") is not None]
 
 
-def plan_site(text: str, code: str, pair: re.Match[str]) -> tuple[list[Edit], str] | str:
+def _plan_site(text: str, code: str, pair: re.Match[str]) -> tuple[list[Edit], str] | str:
     """자리 하나를 바꾸는 고침과 사이 글, 못 바꾸면 까닭."""
-    open_index = find_call_open(code, pair.start())
+    open_index = _find_call_open(code, pair.start())
     if open_index is None:
         return "감싼 부르기를 못 찾음"
-    list_argument = split_arguments(code, open_index)
+    list_argument = _split_arguments(code, open_index)
     message_index = next((index for index, (start, end) in enumerate(list_argument) if start <= pair.start() < end), None)
     if message_index is None or message_index + 1 >= len(list_argument) or list_argument[message_index + 1][1] < pair.end():
         return "두 인자가 한 부르기의 이웃 인자가 아님"
@@ -97,7 +97,7 @@ def plan_site(text: str, code: str, pair: re.Match[str]) -> tuple[list[Edit], st
             break
     if format_index is None:
         return "서식 글이 리터럴이 아님"
-    list_literal = find_literals(text, *list_argument[format_index])
+    list_literal = _find_literals(text, *list_argument[format_index])
     list_placeholder = [(match.start(), match.end(), match.group(0)) for start, end in list_literal for match in PLACEHOLDER.finditer(text, start, end) if match.group(0) != "%%"]
     if len(list_placeholder) != len(list_argument) - format_index - 1:
         return "서식 자리 수와 인자 수가 어긋남"
@@ -126,7 +126,7 @@ def rewrite_text(text: str) -> tuple[str, list[str], list[tuple[int, str]]]:
     list_pair_span: list[tuple[int, int]] = []
     for pair in PAIR.finditer(code):
         list_pair_span.append((pair.start(), pair.end()))
-        planned = plan_site(text, code, pair)
+        planned = _plan_site(text, code, pair)
         if isinstance(planned, str):
             list_left.append((get_line_of(text, pair.start()), planned))
             continue
@@ -140,7 +140,7 @@ def rewrite_text(text: str) -> tuple[str, list[str], list[tuple[int, str]]]:
     return text, list_separator, list_left
 
 
-def count_sites(text: str) -> int:
+def _count_sites(text: str) -> int:
     """주석 · 문자열 밖의 `message(), … detail()` 수."""
     return len(LOOSE_PAIR.findall(strip_code(text)))
 
@@ -162,7 +162,7 @@ class ErrorTextCommand(Command):
         changed = 0
         for file in list_file:
             text = file.read_bytes().decode("utf-8")   # 줄 끝(CRLF)을 그대로 둔다
-            count = count_sites(text)
+            count = _count_sites(text)
             if count == 0:
                 continue
             before += count
@@ -171,7 +171,7 @@ class ErrorTextCommand(Command):
                 map_separator[separator] = map_separator.get(separator, 0) + 1
             relative = file.relative_to(context.root).as_posix()
             list_left.extend(f"{relative}:{line}: {reason}" for line, reason in list_file_left)
-            after += count_sites(rewritten)
+            after += _count_sites(rewritten)
             if rewritten != text:
                 changed += 1
                 if not args.dry_run:

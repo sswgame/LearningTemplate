@@ -14,14 +14,14 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/BodyPartAimComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/ThreatComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/InfectedComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
 namespace sw
 {
     namespace
     {
-        struct SurvivorMeleeInternal
+        struct SurvivorMeleeComponentInternal
         {
             static constexpr float32 kHandHeight = 0.8f; ///< 시선을 쏘는 높이(발 자리에서, m) — 바닥에 걸리지 않게
 
@@ -90,7 +90,7 @@ namespace sw
     {
         if ( _cooldownLeft > 0.0f )
             return false;
-        ThreatComponent* pTarget = SurvivorMeleeInternal::findTarget( manager, getOwner(), _reach, manager.getComponentRegistry().getAll<ThreatComponent>() );
+        InfectedComponent* pTarget = SurvivorMeleeComponentInternal::findTarget( manager, getOwner(), _reach, manager.getComponentRegistry().getAll<InfectedComponent>() );
         if ( pTarget == nullptr )
             return false;
         _cooldownLeft                           = _cooldown.toSecondsFloat32();
@@ -118,6 +118,6 @@ namespace sw
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr || _cooldownLeft > 0.0f )
             return false;
-        return SurvivorMeleeInternal::findTarget( *pManager, getOwner(), _reach, pManager->getComponentRegistry().getAll<ThreatComponent>() ) != nullptr;
+        return SurvivorMeleeComponentInternal::findTarget( *pManager, getOwner(), _reach, pManager->getComponentRegistry().getAll<InfectedComponent>() ) != nullptr;
     }
 } // namespace sw

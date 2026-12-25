@@ -13,7 +13,7 @@
 
 namespace sw::editor
 {
-    class EditorTreeNodeScope;
+    class ScopedEditorTreeNode;
 
     /** @brief 활성 씬의 오브젝트 아웃라이너 */
     REFLECT( DevOnly )
@@ -21,13 +21,13 @@ namespace sw::editor
     {
     public:
         REFLECT_BODY( DevOnly );
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "hierarchy";
         /** @brief 창 제목입니다(ImGui 창 이름 — 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
         static constexpr const utf8* kPanelTitle = "Hierarchy";
 
         HierarchyPanel();
-        ~HierarchyPanel() override; ///< .cpp 에 둔다 — 멤버 `vector<EditorTreeNodeScope>` 의 형식은 거기서만 온전하다
+        ~HierarchyPanel() override; ///< .cpp 에 둔다 — 멤버 `vector<ScopedEditorTreeNode>` 의 형식은 거기서만 온전하다
 
         // ------------------------------------------------------------------------------
         // 1) EditorPanel — 제목/그리기
@@ -62,9 +62,9 @@ namespace sw::editor
         /** @brief 모은 행을 그립니다. 화면 밖의 행은 같은 높이의 빈 공간으로 합치고, 펼친 행은 트리 깊이를 엽니다. */
         void drawRows( const HierarchyRowMetrics& stride );
         /** @brief 오브젝트 행 하나(눈 · 자물쇠 토글, 트리 노드, 배지, 이름 바꾸기, 맥락 메뉴, 끌어 놓기)를 그립니다. 돌려준 범위가 열린 노드의 깊이를 든다. */
-        EditorTreeNodeScope drawObjectRow( const HierarchyRowEntry& entry );
+        ScopedEditorTreeNode drawObjectRow( const HierarchyRowEntry& entry );
         /** @brief 씬 컴포넌트 행 하나를 그립니다. 돌려준 범위가 열린 노드의 깊이를 든다. */
-        EditorTreeNodeScope drawSceneComponentRow( const HierarchyRowEntry& entry );
+        ScopedEditorTreeNode drawSceneComponentRow( const HierarchyRowEntry& entry );
         /** @brief 씬 컴포넌트가 아닌 컴포넌트 행 하나를 그립니다. */
         void drawComponentRow( const HierarchyRowEntry& entry );
         /** @brief 이 행에서 이름을 바꾸는 입력 칸입니다. 엔터나 포커스를 잃으면 확정하고 Esc 는 취소합니다. */
@@ -77,7 +77,7 @@ namespace sw::editor
     private:
         HierarchyViewModel                      _viewModel;
         HierarchyViewState                      _state;              ///< 이번 프레임의 값(`HierarchyViewModel::gather` — 벡터 저장소를 재사용한다)
-        vector<EditorTreeNodeScope>             _listOpenNode;       ///< `drawRows` 가 지금 연 트리 노드(깊이만큼, 프레임 사이에 저장 공간을 다시 쓴다). 빼면 그 노드가 닫힌다
+        vector<ScopedEditorTreeNode>            _listOpenNode;       ///< `drawRows` 가 지금 연 트리 노드(깊이만큼, 프레임 사이에 저장 공간을 다시 쓴다). 빼면 그 노드가 닫힌다
         vector<string>                          _listTypeFilterName; ///< 형식 필터 메뉴의 종류(메뉴를 열 때 모은다)
         uint64                                  _lastDrawnRootID;    ///< 마지막 프레임에 그린 마지막 루트(`getLastDrawnRootID`)
         fixed_string<constant::buffer::kMax128> _filterBuffer;

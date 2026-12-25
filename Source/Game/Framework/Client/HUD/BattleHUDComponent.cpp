@@ -75,7 +75,7 @@ namespace sw
             const GameObject* const     pEnemy = manager.resolveGameObject( handle );
             const SceneComponent* const pScene = pEnemy != nullptr ? pEnemy->getPrimarySceneComponent() : nullptr;
             if ( pScene != nullptr && pMark->hasTargetMark( handle ) == false )
-                (void)pMark->markAt( MarkKind::Enemy, pScene->getWorldPosition(), handle );
+                (void)pMark->markAt( PingKind::Enemy, pScene->getWorldPosition(), handle );
         }
     }
 } // namespace sw

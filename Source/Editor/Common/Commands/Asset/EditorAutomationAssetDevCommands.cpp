@@ -51,7 +51,7 @@ namespace sw::editor
     // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
     namespace
     {
-        struct EditorAutomationAssetCommandsInternal
+        struct EditorAutomationAssetDevCommandsInternal
         {
             /**
              * @brief `asset.import` 가 받는 임시 에셋 폴더(에셋 id)입니다. 사본 도메인(`AssetDomainRole::Scratch`, 실행 뿌리 아래 · 콘텐츠 트리 밖) 아래라
@@ -466,48 +466,48 @@ namespace sw::editor
 
     SW_DEV_COMMAND( OpenTempAsset, "asset.open", "asset.open <path>",
                     "Open a new document at a temp path under Automation/ in its editor panel (an old file there is removed first)",
-                    &EditorAutomationAssetCommandsInternal::runOpenTempAsset );
+                    &EditorAutomationAssetDevCommandsInternal::runOpenTempAsset );
     SW_DEV_COMMAND( OpenScratchAsset, "asset.openScratch", "asset.openScratch <scratch/...asset id>",
                     "Open an asset of a scenario's <Scratch> copy in its editor panel by asset id (Quick Open matches by file name and can pick the original)",
-                    &EditorAutomationAssetCommandsInternal::runOpenScratchAsset );
+                    &EditorAutomationAssetDevCommandsInternal::runOpenScratchAsset );
     SW_DEV_COMMAND( OverwriteScratchAsset, "asset.overwriteScratch", "asset.overwriteScratch <scratch/...source id> <scratch/...target id>",
                     "Overwrite a scratch asset with another scratch file's text the way an outside editor saves (atomic write, the file watch reports it)",
-                    &EditorAutomationAssetCommandsInternal::runOverwriteScratchAsset );
+                    &EditorAutomationAssetDevCommandsInternal::runOverwriteScratchAsset );
     SW_DEV_COMMAND( SnapshotScratchAsset, "asset.snapshotScratch", "asset.snapshotScratch <scratch/...asset id>",
                     "Remember the current text of a scratch asset (save round trips compare against it with asset.expectScratchUnchanged)",
-                    &EditorAutomationAssetCommandsInternal::runSnapshotScratchAsset );
+                    &EditorAutomationAssetDevCommandsInternal::runSnapshotScratchAsset );
     SW_DEV_COMMAND( ExpectScratchUnchanged, "asset.expectScratchUnchanged", "asset.expectScratchUnchanged <scratch/...asset id>",
                     "Fail unless a scratch asset still has the text asset.snapshotScratch remembered (save, reload and save again must give the same bytes)",
-                    &EditorAutomationAssetCommandsInternal::runExpectScratchUnchanged );
+                    &EditorAutomationAssetDevCommandsInternal::runExpectScratchUnchanged );
     SW_DEV_COMMAND( SelectAsset, "asset.select", "asset.select <asset id>",
                     "Clear the object selection and select one asset the way the Content Browser does (the inspector shows an import source's Import Settings)",
-                    &EditorAutomationAssetCommandsInternal::runSelectAsset );
+                    &EditorAutomationAssetDevCommandsInternal::runSelectAsset );
     SW_DEV_COMMAND( ExpectScratchMissing, "asset.expectScratchMissing", "asset.expectScratchMissing <scratch/...asset id>",
-                    "Fail if a scratch asset exists (a save after a move must not bring the old file back)", &EditorAutomationAssetCommandsInternal::runExpectScratchMissing );
+                    "Fail if a scratch asset exists (a save after a move must not bring the old file back)", &EditorAutomationAssetDevCommandsInternal::runExpectScratchMissing );
     SW_DEV_COMMAND( ExpectScratchContains, "asset.expectScratchContains", "asset.expectScratchContains <scratch/...asset id> <word>",
-                    "Fail unless a scratch asset's text contains the word", &EditorAutomationAssetCommandsInternal::runExpectScratchContains );
+                    "Fail unless a scratch asset's text contains the word", &EditorAutomationAssetDevCommandsInternal::runExpectScratchContains );
     SW_DEV_COMMAND( MoveScratchAsset, "asset.moveScratch", "asset.moveScratch <scratch/...source id> <scratch/...destination id>",
                     "Move or rename a scratch asset the way the Content Browser does (fixes references, open documents follow)",
-                    &EditorAutomationAssetCommandsInternal::runMoveScratchAsset );
+                    &EditorAutomationAssetDevCommandsInternal::runMoveScratchAsset );
     SW_DEV_COMMAND( ExpectScratchMoveRefused, "asset.expectScratchMoveRefused", "asset.expectScratchMoveRefused <scratch/...source id> <scratch/...destination id> <word>",
                     "Fail unless planning that move is refused for a reason containing the word (nothing changes on disk)",
-                    &EditorAutomationAssetCommandsInternal::runExpectScratchMoveRefused );
+                    &EditorAutomationAssetDevCommandsInternal::runExpectScratchMoveRefused );
     SW_DEV_COMMAND( MakeTempFolder, "asset.makeTempFolder", "asset.makeTempFolder <folder>", "Create a temp folder under Automation/ (editor saves do not create missing folders)",
-                    &EditorAutomationAssetCommandsInternal::runMakeTempFolder );
+                    &EditorAutomationAssetDevCommandsInternal::runMakeTempFolder );
     SW_DEV_COMMAND( RemoveTempAsset, "asset.removeTemp", "asset.removeTemp <path>", "Remove a temp asset file under Automation/",
-                    &EditorAutomationAssetCommandsInternal::runRemoveTempAsset );
+                    &EditorAutomationAssetDevCommandsInternal::runRemoveTempAsset );
     SW_DEV_COMMAND( ImportAsset, "asset.import", "asset.import <source file> <scratch/import/...folder>",
                     "Import a file into a temp asset folder the way Content Browser Import does, without the file dialog",
-                    &EditorAutomationAssetCommandsInternal::runImportAsset );
+                    &EditorAutomationAssetDevCommandsInternal::runImportAsset );
     SW_DEV_COMMAND( ReplaceAssetContent, "asset.replaceContent", "asset.replaceContent <scratch/import/...target id> <source file>",
                     "Replace an imported asset's content with another file the way the editor's Replace Content does - fails unless the asset keeps its GUID",
-                    &EditorAutomationAssetCommandsInternal::runReplaceAssetContent );
+                    &EditorAutomationAssetDevCommandsInternal::runReplaceAssetContent );
     SW_DEV_COMMAND( RemoveImportFolder, "asset.removeImportFolder", "asset.removeImportFolder <scratch/import/...folder>",
-                    "Remove a temp asset folder that asset.import filled", &EditorAutomationAssetCommandsInternal::runRemoveImportFolder );
+                    "Remove a temp asset folder that asset.import filled", &EditorAutomationAssetDevCommandsInternal::runRemoveImportFolder );
     SW_AUTOMATION_WATCH( editorTempAssetExists, "Editor.TempAssetExists", "1 when the file of the last asset.open exists on disk",
-                         &EditorAutomationAssetCommandsInternal::tryGetTempAssetExists, Simulation );
+                         &EditorAutomationAssetDevCommandsInternal::tryGetTempAssetExists, Simulation );
     SW_DEV_COMMAND( CreatePrefab, "prefab.create", "prefab.create <Automation/...prefab.xml>",
-                    "Save the selected object as a temp prefab under Automation/ and link the object to it as an instance", &EditorAutomationAssetCommandsInternal::runCreatePrefab );
+                    "Save the selected object as a temp prefab under Automation/ and link the object to it as an instance", &EditorAutomationAssetDevCommandsInternal::runCreatePrefab );
     SW_DEV_COMMAND( SpawnPrefab, "prefab.spawn", "prefab.spawn <path.prefab.xml>", "Spawn a prefab instance at the scene root and select it (one undo step)",
-                    &EditorAutomationAssetCommandsInternal::runSpawnPrefab );
+                    &EditorAutomationAssetDevCommandsInternal::runSpawnPrefab );
 } // namespace sw::editor

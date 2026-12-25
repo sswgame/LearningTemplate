@@ -43,9 +43,9 @@
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
 #include "Game/Framework/Runtime/Base/Save/GameStateSnapshot.h"
 #include "Game/Framework/Runtime/Base/Save/IGameStateHost.h"
+#include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
 #include "Game/Framework/Runtime/Base/Save/SaveEnvelope.h"
 #include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
-#include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include <type_traits>
@@ -71,7 +71,7 @@ namespace sw
             }
 
             /** @brief 지금 씬을 바꾸면 세션의 피어가 갈리는지입니다. 씬이 서기 전 첫 진입(`gv_firstMinigame`)은 피어마다 처음 여는 씬이라 `gv_firstScene` 과 같다 — 갈리지 않는다. */
-            static bool wouldSceneSwitchSplitSession()
+            static bool doesSceneSwitchSplitSession()
             {
                 const Scene* const pScene = MinigameSubsystem::findActivePlayScene();
                 return pScene != nullptr && pScene->getSourcePath().empty() == false && isNetSessionActive();
@@ -88,17 +88,17 @@ namespace sw
              * @brief 맵이 @p sceneID 인 미니게임 이름을 둘까지 모읍니다. 둘이면 그 씬이 어느 미니게임의 맵인지 정할 수 없다.
              * @param pAccept 정의를 더 거르는 함수입니다(nullptr 이면 맵만 본다).
              */
-            static void collectOwnersOfMap( const ContentPackList& packs, string_view sceneID, bool ( *pAccept )( const MinigameDefinition& ), vector<string>& outListName )
+            static void collectOwnersOfMap( const ContentPackList& packs, string_view sceneID, bool ( *pAccept )( const MinigameDef& ), vector<string>& outListName )
             {
                 vector<string> listName;
                 packs.collectOwners( MinigameSubsystem::kManifestKind, listName );
                 for ( string& name : listName )
                 {
-                    const expected<string> assetPath = packs.resolveKind( MinigameSubsystem::kManifestKind, name ); // 이름은 매니페스트에서 모았다
+                    const expected<string> assetPath = packs.resolveType( MinigameSubsystem::kManifestKind, name ); // 이름은 매니페스트에서 모았다
                     if ( assetPath.has_value() == false )
                         continue;
-                    const SharedAssetRef<MinigameDefinition> pDefinition = SharedAssetCache<MinigameDefinition>::acquire( *assetPath );
-                    const bool                               bMap        = pDefinition != nullptr && pDefinition->_map.isSet() && pDefinition->_map.get() == sceneID && ( pAccept == nullptr || pAccept( *pDefinition ) );
+                    const SharedAssetRef<MinigameDef> pDefinition = SharedAssetCache<MinigameDef>::acquire( *assetPath );
+                    const bool                        bMap        = pDefinition != nullptr && pDefinition->_map.isSet() && pDefinition->_map.get() == sceneID && ( pAccept == nullptr || pAccept( *pDefinition ) );
                     if ( bMap == false )
                         continue;
                     outListName.push_back( std::move( name ) );
@@ -175,7 +175,7 @@ namespace sw
 
     expected<string> MinigameSubsystem::makeAssetPath( const GamePack& packConfig, string_view name )
     {
-        return ContentPackManifest::resolveKind( packConfig._packRoot.get(), kManifestKind, name );
+        return ContentPackManifest::resolveType( packConfig._packRoot.get(), kManifestKind, name );
     }
 
     string MinigameSubsystem::findMinigameOfMap( string_view packRoot, string_view sceneID )
@@ -207,16 +207,16 @@ namespace sw
             pPacks->collectOwners( kManifestKind, outListName );
     }
 
-    void MinigameSubsystem::collectPortals( vector<MinigameDefinition>& outListPortal ) const
+    void MinigameSubsystem::collectPortals( vector<MinigameDef>& outListPortal ) const
     {
         outListPortal.clear();
         vector<string> listName;
         collectNames( listName );
         for ( const string& name : listName )
         {
-            MinigameDefinition definition;
+            MinigameDef definition;
             if ( loadDefinition( name, definition ) && definition.hasPortal() )
-                (void)MinigameDefinition::insertPortal( outListPortal, std::move( definition ) ); // 겹친 자리는 알렸다
+                (void)MinigameDef::insertPortal( outListPortal, std::move( definition ) ); // 겹친 자리는 알렸다
         }
     }
 
@@ -239,7 +239,7 @@ namespace sw
         return SubLevelPlacement{ anchor.getManager()->getWorldOrigin().toAbsolute( pRoot->getWorldPosition() ), rotation.getEulerAngles() };
     }
 
-    bool MinigameSubsystem::validateEntry( const MinigameDefinition& definition, bool bNetSessionActive )
+    bool MinigameSubsystem::validateEntry( const MinigameDef& definition, bool bNetSessionActive )
     {
         if ( definition._entry != MinigameEntry::SceneSwitch || bNetSessionActive == false )
             return true;
@@ -249,7 +249,7 @@ namespace sw
         return false;
     }
 
-    bool MinigameSubsystem::loadDefinitionFile( const GamePack& packConfig, string_view name, MinigameDefinition& outDefinition )
+    bool MinigameSubsystem::loadDefinitionFile( const GamePack& packConfig, string_view name, MinigameDef& outDefinition )
     {
         const expected<string> found = makeAssetPath( packConfig, name );
         if ( found.has_value() == false )
@@ -259,7 +259,7 @@ namespace sw
         }
         const string& assetPath = *found;
         // 공유 캐시의 한 벌을 베낀다 — 허브 입구 · 진입마다 XML 을 다시 읽지 않는다. 칸 스택이 정의를 값으로 들어 사본은 남긴다.
-        const SharedAssetRef<MinigameDefinition> pDefinition = SharedAssetCache<MinigameDefinition>::acquire( assetPath );
+        const SharedAssetRef<MinigameDef> pDefinition = SharedAssetCache<MinigameDef>::acquire( assetPath );
         if ( pDefinition == nullptr )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.NotLoaded", "Minigame '%#' (%#) could not be read (see the messages above)", name, assetPath.c_str() );
@@ -274,7 +274,7 @@ namespace sw
         return true;
     }
 
-    bool MinigameSubsystem::loadDefinition( string_view name, MinigameDefinition& outDefinition ) const
+    bool MinigameSubsystem::loadDefinition( string_view name, MinigameDef& outDefinition ) const
     {
         if ( loadDefinitionFile( _gamePack, name, outDefinition ) == false )
             return false;
@@ -314,7 +314,7 @@ namespace sw
     {
         // 받아들임 알림은 요청 안에서 동기로 온다 — 그동안만 이 흐름의 요청으로 표시해 장치 밖 이동으로 보지 않게 한다.
         _bRequestingScene   = SW_TRUE;
-        const bool bRequest = game::getSubsystem<GameSceneSubsystem>().requestSceneThen( scenePath, onLoaded, sessionTravel );
+        const bool bRequest = game::getSubsystem<GameSceneSubsystem>().requestSceneLoad( scenePath, onLoaded, sessionTravel );
         _bRequestingScene   = SW_FALSE;
         return bRequest;
     }
@@ -347,7 +347,7 @@ namespace sw
         return bRequested;
     }
 
-    bool MinigameSubsystem::makeSceneReturn( const MinigameDefinition& definition, MinigameReturnPoint& outReturnPoint )
+    bool MinigameSubsystem::tryMakeSceneReturn( const MinigameDef& definition, MinigameReturnPoint& outReturnPoint )
     {
         const utf8* const pName  = definition._name.c_str();
         Scene* const      pScene = MinigameSubsystem::findActivePlayScene();
@@ -364,14 +364,14 @@ namespace sw
         }
         MinigameSuspendedScene suspended;
         suspended._scenePath    = pScene->getSourcePath();
-        suspended._bServerWorld = pScene->getObjectManager()->getSubsystem<SceneNetLinkSubsystem>().isServerWorld() ? SW_TRUE : SW_FALSE;
+        suspended._bServerWorld = pScene->getObjectManager()->getSubsystem<SceneNetContextSubsystem>().isServerWorld() ? SW_TRUE : SW_FALSE;
         if ( _owner.captureSnapshot( SerializePurpose::Snapshot, suspended._snapshot ) == false )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.SceneNotCaptured", "Minigame '%#': the active scene could not be captured before switching scenes - nothing is entered", pName );
             return false;
         }
         // 안에서 저장하면 덮인 씬도 세이브에 든다 — 스냅숏 목적은 같은 실행 안에서만 쓰므로 세이브 목적으로 한 번 더 찍는다. 지금 저장이 막혔으면(연출 · 덮인 미니게임) 찍지 않고 칸이 막는다.
-        const bool bCaptureSave = definition._bSaveAllowed && _owner.getSaveLock().isBlocked() == false;
+        const bool bCaptureSave = definition._bSaveAllowed && _owner.getSaveBlockList().isBlocked() == false;
         SaveBody   sceneSave;
         if ( bCaptureSave )
         {
@@ -418,7 +418,7 @@ namespace sw
             SW_LOG_ERROR_ID( "MinigameSubsystem.AlreadyActive", "Minigame '%#' is already active - leave it first", name );
             return false;
         }
-        MinigameDefinition definition;
+        MinigameDef definition;
         if ( loadDefinition( name, definition ) == false )
             return false;
         if ( definition.isMatch() && MinigameSubsystemInternal::isOpeningMatchServer() == false )
@@ -430,21 +430,21 @@ namespace sw
                              definition._matchMode.c_str() );
             return false;
         }
-        if ( validateEntry( definition, MinigameSubsystemInternal::wouldSceneSwitchSplitSession() ) == false || validateDepth( name ) == false )
+        if ( validateEntry( definition, MinigameSubsystemInternal::doesSceneSwitchSplitSession() ) == false || validateDepth( name ) == false )
             return false;
         return enterDefinition( std::move( definition ), placement );
     }
 
     bool MinigameSubsystem::isMatchMinigame( string_view name ) const
     {
-        MinigameDefinition definition;
+        MinigameDef definition;
         return loadDefinition( name, definition ) && definition.isMatch();
     }
 
     bool MinigameSubsystem::enterMatch( string_view name, uint64 matchID )
     {
-        MinigameDefinition definition;
-        const bool         bDefinitionLoaded = rejectIfLoadPending( name ) == false && loadDefinition( name, definition );
+        MinigameDef definition;
+        const bool  bDefinitionLoaded = rejectIfLoadPending( name ) == false && loadDefinition( name, definition );
         if ( bDefinitionLoaded == false || validateDepth( name ) == false )
             return false;
         const bool bMatchFree = matchID != 0 && _stack.findMatchID() == 0;
@@ -461,12 +461,12 @@ namespace sw
         return true;
     }
 
-    bool MinigameSubsystem::enterDefinition( MinigameDefinition definition, const optional<SubLevelPlacement>& placement )
+    bool MinigameSubsystem::enterDefinition( MinigameDef definition, const optional<SubLevelPlacement>& placement )
     {
-        const string                       name{ definition._name.view() }; // 정의를 칸으로 옮긴 뒤에도 쓴다
-        Scene* const                       pScene      = MinigameSubsystem::findActivePlayScene();
-        const SceneNetLinkSubsystem* const pLink       = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetLinkSubsystem>() : nullptr;
-        const bool                         bReplicated = definition._entry == MinigameEntry::SubLevel && pLink != nullptr && pLink->isBound();
+        const string                          name{ definition._name.view() }; // 정의를 칸으로 옮긴 뒤에도 쓴다
+        Scene* const                          pScene      = MinigameSubsystem::findActivePlayScene();
+        const SceneNetContextSubsystem* const pLink       = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetContextSubsystem>() : nullptr;
+        const bool                            bReplicated = definition._entry == MinigameEntry::SubLevel && pLink != nullptr && pLink->isBound();
         if ( bReplicated && game::getSubsystem<const MinigameSettings>()._subLevelReady <= Duration::zero() )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.ReadyLimitMissing", "Minigame '%#' is refused - EngineConfig _minigame._subLevelReady must be > 0 (Config/Engine/EngineConfig.json)", name );
@@ -493,7 +493,7 @@ namespace sw
         {
             returnPoint = MinigameSubLevelReturn{ pScene->getSourcePath(), definition._name };
         }
-        else if ( makeSceneReturn( definition, returnPoint ) == false )
+        else if ( tryMakeSceneReturn( definition, returnPoint ) == false )
         {
             activateTop();
             return false;
@@ -507,7 +507,7 @@ namespace sw
         }
         const string mapPath = definition._map.get();
         const bool   bSub    = definition._entry == MinigameEntry::SubLevel;
-        _stack.push( MinigameFrame{ std::move( definition ), std::move( returnPoint ) }, _owner.getSaveLock() );
+        _stack.push( MinigameFrame{ std::move( definition ), std::move( returnPoint ) }, _owner.getSaveBlockList() );
         _pActive = std::move( pScope );
         if ( bSub )
         {
@@ -539,7 +539,7 @@ namespace sw
             return enter( name );
         if ( rejectIfLoadPending( name ) )
             return false;
-        MinigameDefinition definition;
+        MinigameDef definition;
         if ( loadDefinition( name, definition ) == false || validateEntry( definition, MinigameSubsystemInternal::isNetSessionActive() ) == false )
             return false;
         // 교체는 씬 전환 미니게임끼리다 — 하위 레벨은 얹은 씬이 돌아올 자리라 바꾸면 바탕이 어긋난다(나간 뒤 들어간다).
@@ -567,9 +567,9 @@ namespace sw
             activateTop();
             return false;
         }
-        MinigameDefinition previous = std::move( pTop->_definition ); // 돌아올 자리는 그대로 둔다
-        pTop->_definition           = std::move( definition );
-        pTop->updateSaveBlock( _owner.getSaveLock() );
+        MinigameDef previous = std::move( pTop->_definition ); // 돌아올 자리는 그대로 둔다
+        pTop->_definition    = std::move( definition );
+        pTop->updateSaveBlock( _owner.getSaveBlockList() );
         _pActive             = std::move( pScope );
         const string mapPath = pTop->_definition._map.get();
         if ( requestAwaitedScene( mapPath, &MinigameSubsystem::onMapLoaded ) == false )
@@ -577,7 +577,7 @@ namespace sw
             SW_LOG_ERROR_ID( "MinigameSubsystem.MapRequestRefused", "Minigame '%#': the map '%#' could not be requested", name, mapPath.c_str() );
             deactivateScope();
             pTop->_definition = std::move( previous );
-            pTop->updateSaveBlock( _owner.getSaveLock() );
+            pTop->updateSaveBlock( _owner.getSaveBlockList() );
             activateTop();
             return false;
         }
@@ -611,7 +611,7 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.ReturnRequestRefused", "Leaving minigame '%#' is refused - the scene to return to '%#' could not be requested (an entry with no scene to return to needs GameSettings entranceScene or startMap)",
                              result._minigame.c_str(), scenePath.c_str() );
-            _stack.push( std::move( frame ), _owner.getSaveLock() ); // 칸은 그대로다(쥔 저장 막기도)
+            _stack.push( std::move( frame ), _owner.getSaveBlockList() ); // 칸은 그대로다(쥔 저장 막기도)
             activateTop();
             return false;
         }
@@ -652,7 +652,7 @@ namespace sw
 
     void MinigameSubsystem::applySavedMinigame( vector<MinigameSavedFrame> listFrame )
     {
-        _stack.applyReturnPoints( std::move( listFrame ), _owner.getSaveLock() );
+        _stack.applyReturnPoints( std::move( listFrame ), _owner.getSaveBlockList() );
     }
 
     bool MinigameSubsystem::travelToSavedMinigame( vector<MinigameSavedFrame> listFrame, const string& scenePath, const Delegate<void( Scene* pScene )>& onLoaded, uint32 sessionTravel )
@@ -670,7 +670,7 @@ namespace sw
         MinigameStack saved;
         for ( MinigameSavedFrame& frame : listFrame )
         {
-            MinigameDefinition definition;
+            MinigameDef definition;
             if ( loadDefinition( frame._minigame.view(), definition ) == false || validateEntry( definition, MinigameSubsystemInternal::isNetSessionActive() ) == false )
                 return false;
             // 세이브 뒤에 들어가는 방식이 바뀐 정의다 — 돌아올 자리와 어긋난 칸으로 되살리지 않는다.
@@ -680,7 +680,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "MinigameSubsystem.SavedEntryChanged", "Minigame '%#' is entered in another way than when the save was made - it is not loaded", definition._name.c_str() );
                 return false;
             }
-            saved.push( MinigameFrame{ std::move( definition ), std::move( frame._returnPoint ) }, _owner.getSaveLock() );
+            saved.push( MinigameFrame{ std::move( definition ), std::move( frame._returnPoint ) }, _owner.getSaveBlockList() );
         }
         // 들어가기와 같은 순서다 — 지금 것을 끄고 세이브의 맨 위를 켠 뒤 맵을 요청한다(맵의 컴포넌트가 씬 적용 때 서비스를 찾는다). 지면 지금 칸을 다시 켠다.
         deactivateScope();
@@ -766,7 +766,7 @@ namespace sw
 
     optional<int64> MinigameSubsystem::findMatchScore() const
     {
-        const MinigameDefinition* const pActive = findActiveDefinition();
+        const MinigameDef* const pActive = findActiveDefinition();
         if ( pActive == nullptr || pActive->isMatch() == false )
             return nullopt;
         vector<MinigameResultValue> listValue;
@@ -793,7 +793,7 @@ namespace sw
     bool MinigameSubsystem::preload( string_view name )
     {
         SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
-        MinigameDefinition    definition;
+        MinigameDef           definition;
         if ( pSceneManager == nullptr || loadDefinition( name, definition ) == false )
             return false;
         const bool bReading = pSceneManager->preloadScene( definition._map.get() );
@@ -828,7 +828,7 @@ namespace sw
         (void)enter( name, placement ); // 실패는 enter 가 알렸다
     }
 
-    const MinigameDefinition* MinigameSubsystem::findActiveDefinition() const
+    const MinigameDef* MinigameSubsystem::findActiveDefinition() const
     {
         const MinigameFrame* const pTop = _stack.findTop();
         return ( _pActive != nullptr && pTop != nullptr && isObserving() == false ) ? &pTop->_definition : nullptr;
@@ -836,7 +836,7 @@ namespace sw
 
     string MinigameSubsystem::describeActive() const
     {
-        const MinigameDefinition* const pActive = isEntering() ? nullptr : findActiveDefinition();
+        const MinigameDef* const pActive = isEntering() ? nullptr : findActiveDefinition();
         return pActive != nullptr ? string( pActive->_name.c_str() ) : string( "none" );
     }
 
@@ -963,7 +963,7 @@ namespace sw
             return;
         vector<string> listOwner;
         // 매치는 배정으로만 들어간다 — 혼자 하는 미니게임과 맵을 나눠도 이 씬은 하나로 정해진다
-        MinigameSubsystemInternal::collectOwnersOfMap( *pPacks, sceneID, []( const MinigameDefinition& definition )
+        MinigameSubsystemInternal::collectOwnersOfMap( *pPacks, sceneID, []( const MinigameDef& definition )
         { return definition._entry == MinigameEntry::SceneSwitch && definition.isMatch() == false; }, listOwner );
         if ( listOwner.size() > 1 )
         {
@@ -971,10 +971,10 @@ namespace sw
                                listOwner[0].c_str(), listOwner[1].c_str() );
             return;
         }
-        const string       found = listOwner.empty() ? string{} : listOwner.front();
-        MinigameDefinition definition;
-        const bool         bDefinitionLoaded = found.empty() == false && loadDefinition( found, definition );
-        const bool         bCanEnter         = bDefinitionLoaded && validateEntry( definition, MinigameSubsystemInternal::isNetSessionActive() ) && validateDepth( found );
+        const string found = listOwner.empty() ? string{} : listOwner.front();
+        MinigameDef  definition;
+        const bool   bDefinitionLoaded = found.empty() == false && loadDefinition( found, definition );
+        const bool   bCanEnter         = bDefinitionLoaded && validateEntry( definition, MinigameSubsystemInternal::isNetSessionActive() ) && validateDepth( found );
         if ( bCanEnter == false )
             return; // 미니게임의 맵이 아니거나 까닭을 남겼다
         unique_ptr<GameFeatureScope> pScope = activate( definition, ActivationRole::Player );
@@ -983,7 +983,7 @@ namespace sw
             SW_LOG_ERROR_ID( "MinigameSubsystem.NotActivated", "Minigame '%#' of the active scene could not be activated (see the messages above)", found.c_str() );
             return;
         }
-        _stack.push( MinigameFrame{ std::move( definition ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, _owner.getSaveLock() );
+        _stack.push( MinigameFrame{ std::move( definition ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, _owner.getSaveBlockList() );
         _pActive = std::move( pScope );
         SW_LOG_INFO_ID( "MinigameSubsystem.EnteredOfScene", "The world starts playing in minigame '%#' - the active scene is its map", found.c_str() );
     }
@@ -1045,7 +1045,7 @@ namespace sw
                 return;
             }
             if ( pSuspended->_bServerWorld == SW_TRUE )
-                pScene->getObjectManager()->getSubsystem<SceneNetLinkSubsystem>().markServerWorld();
+                pScene->getObjectManager()->getSubsystem<SceneNetContextSubsystem>().markServerWorld();
             ++_restoreCount;
             SW_LOG_INFO_ID( "MinigameSubsystem.Restored", "Returned to '%#' - the captured scene is restored", pSuspended->_scenePath.c_str() );
             // 복원은 오브젝트를 되살리고 상태 적용 · 시작은 그 뒤 단계다 — 지금 알리면 보상이 복원 값에 덮인다(언리얼 레벨 전환 뒤 BeginPlay 이후의 결과 전달과 같은 자리).
@@ -1056,7 +1056,7 @@ namespace sw
         deliverResult( pReturn->_result );
     }
 
-    unique_ptr<GameFeatureScope> MinigameSubsystem::activate( const MinigameDefinition& definition, ActivationRole role )
+    unique_ptr<GameFeatureScope> MinigameSubsystem::activate( const MinigameDef& definition, ActivationRole role )
     {
         InputSubsystem* const        pInput = game::findSubsystem<InputSubsystem>(); // 입력 서비스가 없는 호스트(전용 서버)는 입력 레이어를 걸지 않는다
         unique_ptr<GameFeatureScope> scope  = make_unique<GameFeatureScope>( _gameScope, game::getSubsystem<GlobalVariableManager>(), _gamePack, pInput != nullptr ? &pInput->getInputMap() : nullptr,
@@ -1085,8 +1085,8 @@ namespace sw
 
     void MinigameSubsystem::updateReplication()
     {
-        Scene* const                       pScene = MinigameSubsystem::findActivePlayScene();
-        const SceneNetLinkSubsystem* const pLink  = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetLinkSubsystem>() : nullptr;
+        Scene* const                          pScene = MinigameSubsystem::findActivePlayScene();
+        const SceneNetContextSubsystem* const pLink  = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetContextSubsystem>() : nullptr;
         if ( pLink == nullptr || pLink->isBound() == false )
         {
             stopReplication();
@@ -1096,8 +1096,8 @@ namespace sw
         if ( _replicationHandler.isActive() == false )
         {
             stopReplication(); // 앞 세션의 것(닫힌 세션이 등록을 풀었다)
-            const NetLinkValue& value = pLink->get();
-            _replicationRole          = value._role;
+            const SceneNetContext& value = pLink->get();
+            _replicationRole             = value._role;
             if ( _replicationRole == NetPeerRole::Server )
             {
                 _replicationServer.initialize( value._pPeers );
@@ -1231,8 +1231,8 @@ namespace sw
         observed._scenePath = scene.getSourcePath();
         observed._bFailed   = SW_TRUE;
         // 맵은 이 피어의 정의에서 온다 — 선에는 이름뿐이다.
-        MinigameDefinition definition;
-        const bool         bUsable = loadDefinition( entry._name, definition ) && definition._entry == MinigameEntry::SubLevel && definition.isMatch() == false;
+        MinigameDef definition;
+        const bool  bUsable = loadDefinition( entry._name, definition ) && definition._entry == MinigameEntry::SubLevel && definition.isMatch() == false;
         // 서버에서는 이것이 맨 위다. 아래 것은 쓸 수 없는 항목에도 덮이고(같은 서비스를 둘이 걸 수 없다) 이것이 내려갈 때 다시 켜진다(`leaveObserved`).
         deactivateScope();
         if ( bUsable == false )
@@ -1274,14 +1274,14 @@ namespace sw
             activateTop();
             return;
         }
-        const optional<MinigameDefinition>& definition = _listObserved.back()._definition;
-        _pActive                                       = definition.has_value() ? activate( *definition, ActivationRole::Observer ) : nullptr;
+        const optional<MinigameDef>& definition = _listObserved.back()._definition;
+        _pActive                                = definition.has_value() ? activate( *definition, ActivationRole::Observer ) : nullptr;
     }
 
     bool MinigameSubsystem::isServerWorldReady() const
     {
-        const Scene* const                 pScene = MinigameSubsystem::findActivePlayScene();
-        const SceneNetLinkSubsystem* const pLink  = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetLinkSubsystem>() : nullptr;
+        const Scene* const                    pScene = MinigameSubsystem::findActivePlayScene();
+        const SceneNetContextSubsystem* const pLink  = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetContextSubsystem>() : nullptr;
         if ( pLink == nullptr || pLink->hasAuthority() )
             return true;
         if ( _replicationHandler.isActive() == false || _replicationClient.isKnown() == false )
@@ -1303,7 +1303,7 @@ namespace sw
         return true;
     }
 
-    bool MinigameSubsystem::openLocalUsers( GameFeatureScope& scope, const MinigameDefinition& definition )
+    bool MinigameSubsystem::openLocalUsers( GameFeatureScope& scope, const MinigameDef& definition )
     {
         InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
         if ( definition._localPlayerCount <= 1 || pInput == nullptr )
@@ -1315,7 +1315,7 @@ namespace sw
         return true;
     }
 
-    bool MinigameSubsystem::pushInputLayers( GameFeatureScope& scope, const MinigameDefinition& definition )
+    bool MinigameSubsystem::pushInputLayers( GameFeatureScope& scope, const MinigameDef& definition )
     {
         if ( definition._listInputContext.empty() )
             return true;

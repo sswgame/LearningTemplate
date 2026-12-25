@@ -21,13 +21,13 @@ SW_TEST_CASE( SlotHandleTest, PackedRoundTripAndInvalid )
 {
     SlotHandle invalid;
     SW_EXPECT_FALSE( invalid.isValid() );
-    SW_EXPECT_EQUAL( 0u, invalid.packed() );
+    SW_EXPECT_EQUAL( 0u, invalid.getPacked() );
 
     const SlotHandle handle = SlotHandle::make( 7u, 3u );
     SW_EXPECT_TRUE( handle.isValid() );
     SW_EXPECT_EQUAL( 7u, handle.index() );
     SW_EXPECT_EQUAL( 3u, handle.generation() );
-    SW_EXPECT_EQUAL( handle, SlotHandle::fromPacked( handle.packed() ) );
+    SW_EXPECT_EQUAL( handle, SlotHandle::fromPacked( handle.getPacked() ) );
     SW_EXPECT_NOT_EQUAL( handle, SlotHandle::make( 7u, 4u ) );
 }
 
@@ -36,9 +36,9 @@ SW_TEST_CASE( SlotHandleTableTest, GenerationInvalidatesStaleHandles )
     SlotHandleTable<uint32> table;
     const SlotHandle        first = table.insert( 42u );
     SW_EXPECT_TRUE( first.isValid() );
-    uint32* slot = table.find( first );
-    SW_REQUIRE_NOT_NULL( slot );
-    SW_EXPECT_EQUAL( 42u, *slot );
+    uint32* pSlot = table.find( first );
+    SW_REQUIRE_NOT_NULL( pSlot );
+    SW_EXPECT_EQUAL( 42u, *pSlot );
 
     uint32 taken{ 0 };
     SW_EXPECT_TRUE( table.take( first, taken ) );
@@ -49,9 +49,9 @@ SW_TEST_CASE( SlotHandleTableTest, GenerationInvalidatesStaleHandles )
     SW_EXPECT_EQUAL( first.index(), second.index() );
     SW_EXPECT_NOT_EQUAL( first, second );
     SW_EXPECT_TRUE( table.find( first ) == nullptr );
-    uint32* reused = table.find( second );
-    SW_REQUIRE_NOT_NULL( reused );
-    SW_EXPECT_EQUAL( 99u, *reused );
+    uint32* pReused = table.find( second );
+    SW_REQUIRE_NOT_NULL( pReused );
+    SW_EXPECT_EQUAL( 99u, *pReused );
 }
 
 SW_TEST_CASE( SlotHandleTableTest, MultiSlotAndFreeListRecycling )
@@ -154,48 +154,48 @@ SW_TEST_CASE( SlotHandleTableTest, StressGenerationRolloverAndRandomChurn )
 {
     SlotHandleTable<int32> table;
     constexpr size_t       kCount = 500;
-    vector<SlotHandle>     listHandles;
-    listHandles.reserve( kCount );
+    vector<SlotHandle>     listHandle;
+    listHandle.reserve( kCount );
 
     // 1) 500개 연속 할당
     for ( size_t index = 0; index < kCount; ++index )
     {
-        listHandles.push_back( table.insert( static_cast<int32>( index * 10 ) ) );
+        listHandle.push_back( table.insert( static_cast<int32>( index * 10 ) ) );
     }
 
     // 2) 짝수 인덱스 250개 해제 (징검다리 해제)
     for ( size_t index = 0; index < kCount; index += 2 )
     {
-        table.erase( listHandles[index] );
-        SW_EXPECT_TRUE( table.find( listHandles[index] ) == nullptr );
+        table.erase( listHandle[index] );
+        SW_EXPECT_TRUE( table.find( listHandle[index] ) == nullptr );
     }
 
     // 홀수 인덱스는 여전히 유효해야 함
     for ( size_t index = 1; index < kCount; index += 2 )
     {
-        int32* pElement = table.find( listHandles[index] );
+        int32* pElement = table.find( listHandle[index] );
         SW_REQUIRE_NOT_NULL( pElement );
         SW_EXPECT_EQUAL( static_cast<int32>( index * 10 ), *pElement );
     }
 
     // 3) 250개 신규 재할당 (프리리스트 재사용 및 Generation 증가 검증)
-    vector<SlotHandle> listReusedHandles;
-    listReusedHandles.reserve( kCount / 2 );
+    vector<SlotHandle> listReusedHandle;
+    listReusedHandle.reserve( kCount / 2 );
     for ( size_t index = 0; index < kCount / 2; ++index )
     {
-        listReusedHandles.push_back( table.insert( static_cast<int32>( 10000 + index ) ) );
+        listReusedHandle.push_back( table.insert( static_cast<int32>( 10000 + index ) ) );
     }
 
     // 이전 짝수 핸들은 여전히 nullptr이어야 함 (stale handle 무효화)
     for ( size_t index = 0; index < kCount; index += 2 )
     {
-        SW_EXPECT_TRUE( table.find( listHandles[index] ) == nullptr );
+        SW_EXPECT_TRUE( table.find( listHandle[index] ) == nullptr );
     }
 
     // 신규 할당된 핸들은 정상 조회되어야 함
     for ( size_t index = 0; index < kCount / 2; ++index )
     {
-        int32* pElement = table.find( listReusedHandles[index] );
+        int32* pElement = table.find( listReusedHandle[index] );
         SW_REQUIRE_NOT_NULL( pElement );
         SW_EXPECT_EQUAL( static_cast<int32>( 10000 + index ), *pElement );
     }

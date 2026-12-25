@@ -97,12 +97,12 @@ namespace sw::editor
         };
 
         /** @brief 레이 위 점 @p t 가 지형 위로 얼마나 떠 있는지 봅니다. 지형 밖이면 false 입니다. */
-        [[nodiscard]] static bool findSignedHeight( const GameObjectManager& manager, const Ray& ray, float32 t, float32& outAbove )
+        [[nodiscard]] static bool tryGetSignedHeight( const GameObjectManager& manager, const Ray& ray, float32 t, float32& outAbove )
         {
             const float3      point    = ray.getPoint( t );
             TerrainComponent* pTerrain = TerrainComponent::findTerrainAt( manager, point._x, point._z );
             float32           height   = 0.0f;
-            if ( pTerrain == nullptr || pTerrain->getHeightfield().findHeightAt( point._x, point._z, height ) == false )
+            if ( pTerrain == nullptr || pTerrain->getHeightfield().tryGetHeightAt( point._x, point._z, height ) == false )
                 return false;
             outAbove = point._y - height;
             return true;
@@ -143,12 +143,12 @@ namespace sw::editor
             const int32   firstIndex    = static_cast<int32>( enterT / kMarchStep );
             float32       previousT     = static_cast<float32>( firstIndex ) * kMarchStep;
             float32       previousAbove = 0.0f;
-            bool          bPrevious     = findSignedHeight( manager, ray, previousT, previousAbove );
+            bool          bPrevious     = tryGetSignedHeight( manager, ray, previousT, previousAbove );
             for ( int32 tIndex = firstIndex + 1; static_cast<float32>( tIndex ) * kMarchStep <= endT; ++tIndex )
             {
                 const float32 t     = static_cast<float32>( tIndex ) * kMarchStep;
                 float32       above = 0.0f;
-                if ( findSignedHeight( manager, ray, t, above ) == false )
+                if ( tryGetSignedHeight( manager, ray, t, above ) == false )
                 {
                     bPrevious = false;
                     continue;
@@ -162,7 +162,7 @@ namespace sw::editor
                     {
                         const float32 middle      = ( low + high ) * 0.5f;
                         float32       middleAbove = 0.0f;
-                        if ( findSignedHeight( manager, ray, middle, middleAbove ) && middleAbove > 0.0f )
+                        if ( tryGetSignedHeight( manager, ray, middle, middleAbove ) && middleAbove > 0.0f )
                             low = middle;
                         else
                             high = middle;
@@ -188,7 +188,7 @@ namespace sw::editor
                 if ( const TerrainComponent* pTerrain = TerrainComponent::findTerrainAt( manager, point._x, point._z ) )
                 {
                     float32 height = 0.0f;
-                    if ( pTerrain->getHeightfield().findHeightAt( point._x, point._z, height ) )
+                    if ( pTerrain->getHeightfield().tryGetHeightAt( point._x, point._z, height ) )
                         point._y = height;
                 }
                 point._y += kLift;
@@ -205,7 +205,7 @@ namespace sw::editor
         }
 
         /** @brief 브러시 격자입니다. 높이는 샘플 격자, 구멍은 셀 중심 격자, 칠하기는 스플랫 텍셀 격자(텍셀 중심이 지형 가장자리에 맞는다)입니다. */
-        static bool makeGrid( const TerrainHeightfield& heightfield, TerrainBrushTarget target, TerrainBrushGrid& outGrid )
+        static bool tryMakeGrid( const TerrainHeightfield& heightfield, TerrainBrushTarget target, TerrainBrushGrid& outGrid )
         {
             outGrid._origin = float2{ heightfield.getOrigin()._x, heightfield.getOrigin()._z };
             if ( target != TerrainBrushTarget::LayerWeight )
@@ -441,7 +441,7 @@ namespace sw::editor
         {
             TerrainBrushViewModelInternal::Stroke& stroke = _stroke;
             TerrainBrushGrid                       grid{};
-            if ( TerrainBrushViewModelInternal::makeGrid( terrain.getHeightfield(), stroke._target, grid ) == false )
+            if ( TerrainBrushViewModelInternal::tryMakeGrid( terrain.getHeightfield(), stroke._target, grid ) == false )
                 return;
             TerrainBrush::collectSamples( float2{ hit._x, hit._z }, grid, _params, _listSample );
             if ( _listSample.empty() )

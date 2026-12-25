@@ -105,14 +105,14 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".runupgrades.xml", AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         RunUpgradeCatalog();
 
         /** @brief @p deathCount 번째 죽음(1 부터)의 대사입니다. 대사가 없거나 죽은 적이 없으면 nullptr 입니다. */
-        const RunDialogueLine* findDeathLine( int32 deathCount ) const;
-        size_t                 getDeathLineCount() const { return _listDeathLine.size(); }
+        const RunDialogueLine* findDeathDialogue( int32 deathCount ) const;
+        size_t                 getDeathDialogueCount() const { return _listDeathLine.size(); }
 
     private:
         static constexpr const utf8* kXMLRootName = "RunUpgradeCatalog"; ///< 루트 원소(`XMLCatalog`)

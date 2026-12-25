@@ -7,7 +7,7 @@
 #include "Core/Time/WallClock.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
@@ -113,7 +113,7 @@ namespace sw::editor
             FakeAdminProvider&  fake       = session.getFakeProvider();
             constexpr AdminRole kArrRole[] = { AdminRole::Viewer, AdminRole::Support, AdminRole::Operator, AdminRole::Super };
             EditorChrome::setNextItemWidthColumns( 19.0f );
-            if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ActingRole" ), "Acting role" ), toString( fake.getActingRole() ) ) )
+            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ActingRole" ), "Acting role" ), toString( fake.getActingRole() ) ) )
             {
                 for ( const AdminRole role : kArrRole )
                 {
@@ -121,7 +121,7 @@ namespace sw::editor
                         fake.setActingRole( role );
                 }
             }
-            EditorAutomationMarks::record( "admin.role" );
+            EditorAutomationTags::record( "admin.role" );
         }
 
         // 서버의 GM 포트(서버 설정 `_adminServicePort`)에 GM 계정으로 로그인해 연결한다.
@@ -132,15 +132,15 @@ namespace sw::editor
         EditorWidgets::inputText( SW_WIDGET_ID( "##GMpassword" ), _arrPassword, kPasswordCapacity, ImGuiInputTextFlags_Password );
         // 실패한 연결도 다시 걸 수 있다 - 예전에는 Failed 를 연결된 것으로 보아 Connect 단추가 사라져 Disconnect 를 먼저 눌러야 했다.
         const bool bCanOpen = session.getConnection().canOpen();
-        if ( bCanOpen && EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Connect" ) } ) )
+        if ( bCanOpen && EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Connect" ) } ) )
         {
             const expected<void> opened = session.connectWithLogin( _gmAddressText, "editor", _loginNameText, _arrPassword );
             Memory::secureZero( _arrPassword, sizeof( _arrPassword ) ); // 비밀번호를 입력 칸에 남기지 않는다(로그인 도우미가 받아 갔다)
             if ( opened.has_value() == false )
                 SW_LOG_WARNING_ID( "AdminToolPanel.AdminToolGMConnection", "Admin tool: GM connection failed - %#", opened.error() );
         }
-        if ( bCanOpen == false && EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Disconnect" ) } ) )
-            session.disconnectLive();
+        if ( bCanOpen == false && EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Disconnect" ) } ) )
+            session.disconnectServer();
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "GMConnection", TextArgumentList().addText( "stateText", session.getConnection().getStateText() ) ).c_str() );
         const AccountGMLogin& login = session.getConnection().getLogin();
         if ( login.getState() == AccountGMLoginState::Failed )
@@ -152,8 +152,8 @@ namespace sw::editor
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "Account" ) );
 
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "AccountIdHex" ), "Account id (hex)" ), _accountText, EditorWidth::columns( AdminToolPanelInternal::kShortFieldColumns ) );
-        EditorAutomationMarks::record( "admin.account" );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Lookup" ) } ) )
+        EditorAutomationTags::record( "admin.account" );
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Lookup" ) } ) )
         {
             AccountID accountID = kInvalidAccountID;
             if ( AdminToolSubsystem::parseAccountID( _accountText, accountID ) )
@@ -161,7 +161,7 @@ namespace sw::editor
             else
                 SW_LOG_WARNING_ID( "AdminToolPanel.AdminToolAccountId", "Admin tool: account id must be a non-zero hex number" );
         }
-        EditorAutomationMarks::record( "admin.lookup" );
+        EditorAutomationTags::record( "admin.lookup" );
 
         if ( session.hasLookup() == false )
         {
@@ -173,7 +173,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdPluginFormat", "Id", TextArgumentList().addText( "displayName", lookup._identity._displayName.c_str() ).addText( "accountID", AdminToolSubsystem::formatAccountID( lookup._identity._accountID ).c_str() ).addText( "presence", lookup._bOnline == SW_TRUE ? "online" : "offline" ) ).c_str() );
 
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchProp;
-        if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##AdminBalance", { { "Asset" }, { "Amount" } }, kTableFlags ) )
+        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##AdminBalance", { { "Asset" }, { "Amount" } }, kTableFlags ) )
         {
             for ( const LedgerBalance& balance : lookup._listBalance )
             {
@@ -204,20 +204,20 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kNumberFieldColumns );
         EditorWidgets::inputScalar( SW_WIDGET_ID( "##Amount" ), ImGuiDataType_S64, &_amount, nullptr, nullptr, nullptr, 0, "admin.amount" );
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "MemoTicket" ), "Memo (ticket)" ), _memoText, EditorWidth::columns( AdminToolPanelInternal::kMemoFieldColumns ) );
-        EditorAutomationMarks::record( "admin.memo" );
-        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "RefundRevokeMayLeaveADebt" ) }, _bRefund );
+        EditorAutomationTags::record( "admin.memo" );
+        EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdPlugin", "RefundRevokeMayLeaveADebt" ) }, _bRefund );
 
         AccountID  accountID     = kInvalidAccountID;
         const bool bAccountValid = AdminToolSubsystem::parseAccountID( _accountText, accountID );
         // 칸은 크기다 - 음수를 그대로 두면 Grant 가 회수하고 Revoke 가 지급했다.
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bAccountValid == false || AdminToolSubsystem::isAdjustAmountValid( _amount ) == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Grant" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bAccountValid == false || AdminToolSubsystem::isAdjustAmountValid( _amount ) == false );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Grant" ) } ) )
                 session.requestAdjust( accountID, _assetText, _amount, false, _memoText );
-            EditorAutomationMarks::record( "admin.grant" );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Revoke" ) } ) )
+            EditorAutomationTags::record( "admin.grant" );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Revoke" ) } ) )
                 session.requestAdjust( accountID, _assetText, -_amount, _bRefund == SW_TRUE, _memoText );
-            EditorAutomationMarks::record( "admin.revoke" );
+            EditorAutomationTags::record( "admin.revoke" );
         }
     }
 
@@ -234,10 +234,10 @@ namespace sw::editor
         AccountID  accountID     = kInvalidAccountID;
         const bool bAccountValid = AdminToolSubsystem::parseAccountID( _accountText, accountID );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bAccountValid == false || _rollbackHours <= 0 );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "PreviewRollback" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bAccountValid == false || _rollbackHours <= 0 );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "PreviewRollback" ) } ) )
                 session.requestRollbackPreview( accountID, _rollbackAssetText, static_cast<int64>( _rollbackHours ) * constant::time::kSecondsPerHour );
-            EditorAutomationMarks::record( "admin.rollback.preview" );
+            EditorAutomationTags::record( "admin.rollback.preview" );
         }
 
         const AdminReply& rollback = session.getRollback();
@@ -249,13 +249,13 @@ namespace sw::editor
                 ImGui::BulletText( "%s -> %s: %s %lld", getEnumName( posting._from._kind ), getEnumName( posting._to._kind ), posting._assetID.getText().c_str(), static_cast<long long>( posting._amount ) );
             }
         }
-        if ( rollback._nextCursor.empty() == false && EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "NextRollbackPage" ) } ) )
+        if ( rollback._nextCursor.empty() == false && EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "NextRollbackPage" ) } ) )
             session.requestRollbackNextPage();
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _memoText.empty() || rollback._listRollback.empty() );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ApplyRollback" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _memoText.empty() || rollback._listRollback.empty() );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "ApplyRollback" ) } ) )
                 session.requestRollbackApply( _memoText );
-            EditorAutomationMarks::record( "admin.rollback.apply" );
+            EditorAutomationTags::record( "admin.rollback.apply" );
         }
     }
 
@@ -264,25 +264,25 @@ namespace sw::editor
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "Sanction" ) );
 
         EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kNumberFieldColumns );
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Kind" ), "Kind" ), getEnumName( _sanctionKind ) ) )
+        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Kind" ), "Kind" ), getEnumName( _sanctionKind ) ) )
         {
             for ( const ServiceSanctionKind kind : EnumRange<ServiceSanctionKind>{} )
             {
                 if ( EditorWidgets::drawSelectable( { getEnumName( kind ), kind == _sanctionKind } ) )
                     _sanctionKind = kind;
                 if ( kind == ServiceSanctionKind::MatchBan )
-                    EditorAutomationMarks::record( "admin.sanction.kind.matchBan" );
+                    EditorAutomationTags::record( "admin.sanction.kind.matchBan" );
             }
         }
         else
         {
-            EditorAutomationMarks::record( "admin.sanction.kind" ); // 닫혀 있을 때의 마지막 항목이 콤보 칸이다
+            EditorAutomationTags::record( "admin.sanction.kind" ); // 닫혀 있을 때의 마지막 항목이 콤보 칸이다
         }
         // 범위를 적으면 위의 전체 제재 종류 대신 범위 제재 종류로 건다
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "SanctionScope" ), "SanctionScope" ), _sanctionScopeText,
                                       EditorWidth::columns( AdminToolPanelInternal::kShortFieldColumns ) );
         EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kNumberFieldColumns );
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ScopedKind" ), "ScopedKind" ), getEnumName( _scopedKind ) ) )
+        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ScopedKind" ), "ScopedKind" ), getEnumName( _scopedKind ) ) )
         {
             for ( const ServiceScopedSanctionKind kind : EnumRange<ServiceScopedSanctionKind>{} )
             {
@@ -298,24 +298,24 @@ namespace sw::editor
         AccountID  accountID     = kInvalidAccountID;
         const bool bAccountValid = AdminToolSubsystem::parseAccountID( _accountText, accountID );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bAccountValid == false );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bAccountValid == false );
             // 기간 0 은 해제의 뜻이다 - 거는 단추가 해제를 보내지 않게 한다.
             {
-                const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( AdminToolSubsystem::isSanctionDurationValid( _sanctionSeconds ) == false );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ApplySanction" ) } ) )
+                const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( AdminToolSubsystem::isSanctionDurationValid( _sanctionSeconds ) == false );
+                if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "ApplySanction" ) } ) )
                     requestSanctionFromInput( session, accountID, _sanctionSeconds );
             }
-            EditorAutomationMarks::record( "admin.sanction.apply" );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LiftSanction" ) } ) )
+            EditorAutomationTags::record( "admin.sanction.apply" );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "LiftSanction" ) } ) )
                 requestSanctionFromInput( session, accountID, 0 );
-            EditorAutomationMarks::record( "admin.sanction.lift" );
+            EditorAutomationTags::record( "admin.sanction.lift" );
 
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "ChannelNumber" ) );
             EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kNumberFieldColumns );
             EditorWidgets::inputScalar( SW_WIDGET_ID( "##ChannelNumber" ), ImGuiDataType_U32, &_channelNumber );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AssignChannelOperator" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "AssignChannelOperator" ) } ) )
                 session.requestChannelOperator( accountID, _channelNumber, true, _memoText );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "RemoveChannelOperator" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "RemoveChannelOperator" ) } ) )
                 session.requestChannelOperator( accountID, _channelNumber, false, _memoText );
         }
     }
@@ -333,12 +333,12 @@ namespace sw::editor
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "AuditLog" ) );
 
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "SubjectPrefix" ), "Subject prefix" ), _auditSubjectText, EditorWidth::columns( AdminToolPanelInternal::kMediumFieldColumns ) );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ListAudit" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "ListAudit" ) } ) )
             session.requestAudit( _auditSubjectText );
-        EditorAutomationMarks::record( "admin.audit.list" );
+        EditorAutomationTags::record( "admin.audit.list" );
 
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
-        const EditorTableScope    table       = EditorWidgets::beginHeaderTable( "##AdminAudit", { { "Time (UTC)" }, { "Action" }, { "Subject" }, { "Change" }, { "Memo" } }, kTableFlags,
+        const ScopedEditorTable   table       = EditorWidgets::beginHeaderTable( "##AdminAudit", { { "Time (UTC)" }, { "Action" }, { "Subject" }, { "Change" }, { "Memo" } }, kTableFlags,
                                                                                  EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 6.0f ) } );
         if ( table.isOpen() == false )
             return;
@@ -367,10 +367,10 @@ namespace sw::editor
     void AdminToolPanel::drawReportSection( AdminToolSubsystem& session )
     {
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "Reports" ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "OpenReports" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "OpenReports" ) } ) )
             session.requestReports( true );
-        EditorAutomationMarks::record( "admin.report.list" );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ClosedReports" ) } ) )
+        EditorAutomationTags::record( "admin.report.list" );
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "ClosedReports" ) } ) )
             session.requestReports( false );
 
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
@@ -379,8 +379,8 @@ namespace sw::editor
         string              resolveKey;
         ServiceReportStatus resolveStatus = ServiceReportStatus::Resolved;
         {
-            const EditorTableScope table = EditorWidgets::beginHeaderTable( "##AdminReport", { { "Time (UTC)" }, { "Reason" }, { "Target" }, { "Reported line" }, { "Action" } }, kTableFlags,
-                                                                            EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 7.0f ) } );
+            const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##AdminReport", { { "Time (UTC)" }, { "Reason" }, { "Target" }, { "Reported line" }, { "Action" } }, kTableFlags,
+                                                                             EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 7.0f ) } );
             if ( table.isOpen() == false )
                 return;
             const vector<ServiceReport>& listReport = session.getReports();
@@ -390,7 +390,7 @@ namespace sw::editor
                 for ( int32 row = list.getBegin(); row < list.getEnd(); ++row )
                 {
                     const ServiceReport& report = listReport[static_cast<size_t>( row )];
-                    const EditorIDScope  idScope( report._reportKey.c_str() );
+                    const ScopedEditorID idScope( report._reportKey.c_str() );
                     ImGui::TableNextRow();
                     ImGui::TableSetColumnIndex( 0 );
                     ImGui::TextUnformatted( AdminToolSubsystem::formatClock( report._created ).c_str() );
@@ -403,13 +403,13 @@ namespace sw::editor
                     ImGui::TableSetColumnIndex( 4 );
                     const bool bOpen = report._status == ServiceReportStatus::Open;
                     {
-                        const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bOpen == false || _memoText.empty() );
-                        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Resolve" ) } ) )
+                        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bOpen == false || _memoText.empty() );
+                        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "Resolve" ) } ) )
                         {
                             resolveKey    = report._reportKey;
                             resolveStatus = ServiceReportStatus::Resolved;
                         }
-                        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Dismiss" ) } ) )
+                        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "Dismiss" ) } ) )
                         {
                             resolveKey    = report._reportKey;
                             resolveStatus = ServiceReportStatus::Dismissed;
@@ -432,11 +432,11 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kNumberFieldColumns );
         EditorWidgets::inputScalar( SW_WIDGET_ID( "##Maintenanceseconds0untilcleared" ), ImGuiDataType_S64, &_maintenanceSeconds );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _memoText.empty() );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "StartMaintenance" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _memoText.empty() );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "StartMaintenance" ) } ) )
                 session.requestSetMaintenance( _scopeText, _maintenanceKeyText, _maintenanceSeconds, _memoText );
-            EditorAutomationMarks::record( "admin.maintenance.set" );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "EndMaintenance" ) } ) )
+            EditorAutomationTags::record( "admin.maintenance.set" );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "EndMaintenance" ) } ) )
                 session.requestClearMaintenance( _scopeText, _memoText );
         }
 
@@ -452,11 +452,11 @@ namespace sw::editor
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "AnnouncementText" ), "Notice text" ), _announcementText, EditorWidth::columns( AdminToolPanelInternal::kAnnouncementFieldColumns ) );
         const bool bAnnouncementReady = _memoText.empty() == false && _announcementID > 0;
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bAnnouncementReady == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "PostAnnouncement" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bAnnouncementReady == false );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "PostAnnouncement" ) } ) )
                 session.requestPostAnnouncement( static_cast<uint64>( _announcementID ), _announcementText, _announcementPriority, _announcementSeconds, _memoText );
-            EditorAutomationMarks::record( "admin.notice.post" );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "RemoveAnnouncement" ) } ) )
+            EditorAutomationTags::record( "admin.notice.post" );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "RemoveAnnouncement" ) } ) )
                 session.requestRemoveAnnouncement( static_cast<uint64>( _announcementID ), _memoText );
         }
     }
@@ -464,9 +464,9 @@ namespace sw::editor
     void AdminToolPanel::drawLiveEventSection( AdminToolSubsystem& session )
     {
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "LiveEvents" ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ListLiveEvents" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "ListLiveEvents" ) } ) )
             session.requestLiveEvents();
-        EditorAutomationMarks::record( "admin.liveevent.list" );
+        EditorAutomationTags::record( "admin.liveevent.list" );
         const vector<AdminLiveEventView>& listView = session.getLiveEvents();
         EditorVirtualList                 list( static_cast<int32>( listView.size() ) ); // 이벤트마다 JSON 글(최대 `kMaxEventJSONSize`)을 그리므로 보이는 줄만 그린다
         while ( list.step() )
@@ -474,8 +474,8 @@ namespace sw::editor
             for ( int32 row = list.getBegin(); row < list.getEnd(); ++row )
             {
                 const AdminLiveEventView& view = listView[static_cast<size_t>( row )];
-                const EditorIDScope       idScope( view._definitionJSON.c_str() );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Edit" ) } ) )
+                const ScopedEditorID      idScope( view._definitionJSON.c_str() );
+                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "Edit" ) } ) )
                     _eventJSONText = view._definitionJSON; // 고쳐서 다시 올린다(같은 id 는 덮어쓴다)
                 ImGui::SameLine();
                 ImGui::TextUnformatted( view._definitionJSON.c_str() );
@@ -483,15 +483,15 @@ namespace sw::editor
         }
         EditorWidgets::drawTextFieldMultiline( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "EventJson" ), "Event JSON" ), _eventJSONText, 6 );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _memoText.empty() || _eventJSONText.empty() );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "SetLiveEvent" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _memoText.empty() || _eventJSONText.empty() );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "SetLiveEvent" ) } ) )
                 session.requestSetLiveEvent( _eventJSONText, _memoText );
-            EditorAutomationMarks::record( "admin.liveevent.put" );
+            EditorAutomationTags::record( "admin.liveevent.put" );
         }
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "EventId" ), "Event id" ), _eventIDText, EditorWidth::columns( AdminToolPanelInternal::kMediumFieldColumns ) );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _memoText.empty() || _eventIDText.empty() );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "RemoveLiveEvent" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _memoText.empty() || _eventIDText.empty() );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "RemoveLiveEvent" ) } ) )
                 session.requestRemoveLiveEvent( _eventIDText, _memoText );
         }
     }

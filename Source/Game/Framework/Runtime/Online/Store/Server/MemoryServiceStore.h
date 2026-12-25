@@ -51,7 +51,7 @@ namespace sw
     protected:
         // 기반(`IServiceStoreConnection`)이 보호로 둔 쓰기 · 목록 경로라 접근을 맞춘다 — 밖에서는 `ServiceCommitRunner` · `ServiceRecordReader`(기반 참조)로만 부른다
         [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override;
-        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override;
+        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override;
 
     private:
         friend class MemoryServiceSnapshot; // 한 잠금 구간에서 표를 복사한다
@@ -75,7 +75,7 @@ namespace sw
         };
         /** @brief 잠금 안에서 부르는 목록 읽기입니다(`listRecords` 와 커밋의 범위 조건 재검증이 함께 쓴다). */
         void               listLocked( const hashed_string& table, const ServiceListQuery& query, ListContent content, vector<ServiceRecord>& outListRecord ) const;
-        ServiceStoreResult validate( const ServiceTransaction& transaction, ServiceCommitResponse& outInfo ) const;
+        ServiceStoreResult validate( const ServiceTransaction& transaction, ServiceCommitResult& outInfo ) const;
 
     private:
         mutable mutex                       _mutex;
@@ -102,7 +102,7 @@ namespace sw
         [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override;
 
         /** @brief 스냅샷은 읽기 전용이다 — 늘 `Invalid` 이고 아무것도 쓰지 않는다. */
-        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override;
+        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override;
 
     private:
         MemoryServiceDatabase _copy; ///< 원본 표의 사본 — 읽기는 이것의 잠금만 잡는다

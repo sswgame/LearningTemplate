@@ -20,7 +20,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
-#include "Engine/Data/Asset/BakeStageList.h"
+#include "Engine/Data/Asset/BakeStepList.h"
 #include "Engine/Data/Asset/Cache/AssetCache.h"
 #include "Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Data/Asset/Cook/AssetCompanionRule.h"
@@ -206,7 +206,7 @@ namespace sw
             }
 
             /** @brief 뼈 번호가 모두 @p boneCount 안인가입니다(스킨 · 낮은 단계 스킨). */
-            static bool areJointsInside( const vector<MeshSkinVertex>& listSkin, const uint32 boneCount )
+            static bool areBoneIndicesInRange( const vector<MeshSkinVertex>& listSkin, const uint32 boneCount )
             {
                 for ( const MeshSkinVertex& skin : listSkin )
                 {
@@ -219,8 +219,8 @@ namespace sw
                 return true;
             }
 
-            /** @brief 가중치를 준 관절 번호를 오름차순으로 모읍니다. 번호는 `areJointsInside` 를 통과한 값이다. */
-            static vector<uint16> collectWeightedJoints( const vector<MeshSkinVertex>& listSkin, const uint32 boneCount )
+            /** @brief 가중치를 준 관절 번호를 오름차순으로 모읍니다. 번호는 `areBoneIndicesInRange` 를 통과한 값이다. */
+            static vector<uint16> collectWeightedBones( const vector<MeshSkinVertex>& listSkin, const uint32 boneCount )
             {
                 vector<uint8> listUsed( boneCount, SW_FALSE );
                 for ( const MeshSkinVertex& skin : listSkin )
@@ -408,7 +408,7 @@ namespace sw
                                                                 color._w * texture._w * surface._baseColor._w };
                             if ( surface._alphaCutoff > 0.0f && color._w < surface._alphaCutoff )
                                 continue;
-                            float3 normal = ( v0.getNormal() * w0 + v1.getNormal() * w1 + v2.getNormal() * w2 ).normalizeOr( direction, MathUtil::kEpsilon );
+                            float3 normal = ( v0.getNormal() * w0 + v1.getNormal() * w1 + v2.getNormal() * w2 ).normalizedOr( direction, MathUtil::kEpsilon );
                             if ( bBackFace )
                                 normal = normal * -1.0f;
                             texel._albedo   = float4{ color._x, color._y, color._z, 1.0f };
@@ -486,7 +486,7 @@ namespace sw
                                 continue;
                             // 채운 텍셀은 알베도 w 를 작은 양수로 둬 다음 회차의 원본이 된다(덮임 `_bCovered` 는 거짓 그대로).
                             inoutListTexel[index]._albedo = float4{ albedoSum._x / count, albedoSum._y / count, albedoSum._z / count, kEmptyTexelWeight };
-                            inoutListTexel[index]._normal = normalSum.normalizeOr( float3{ 0.0f, 1.0f, 0.0f }, MathUtil::kEpsilon );
+                            inoutListTexel[index]._normal = normalSum.normalizedOr( float3{ 0.0f, 1.0f, 0.0f }, MathUtil::kEpsilon );
                         }
                     }
                 }
@@ -991,7 +991,7 @@ namespace sw
             const bool bThreshold = MathUtil::isFinite( level._error ) && previousError <= level._error;
             // 스킨드 메시의 단계는 정점마다 스킨이 있고 뼈 번호가 스켈레톤 안이어야 하며, 스킨 없는 메시의 단계는 스킨이 없어야 한다.
             const bool bSkinMatches = ( bSkinned ? level._listSkinVertex.size() == level._listVertex.size() : level._listSkinVertex.empty() ) &&
-                                      MeshInternal::areJointsInside( level._listSkinVertex, getSkinBoneCount() );
+                                      MeshInternal::areBoneIndicesInRange( level._listSkinVertex, getSkinBoneCount() );
             // 구간 있는 메시의 단계는 구간마다 범위가 하나씩(LOD 0 구간 순서) 이 단계 인덱스 안의 온전한 삼각형이다.
             bool bSectionsMatch = level._listSectionRange.size() == _listSection.size();
             for ( size_t sectionIndex = 0; bSectionsMatch && sectionIndex < level._listSectionRange.size(); ++sectionIndex )
@@ -1015,7 +1015,7 @@ namespace sw
                 clearLODs();
                 return false;
             }
-            MeshLOD lod{ firstIndex, indexCount, firstVertex, vertexCount, level._error, {}, MeshInternal::collectWeightedJoints( level._listSkinVertex, getSkinBoneCount() ) };
+            MeshLOD lod{ firstIndex, indexCount, firstVertex, vertexCount, level._error, {}, MeshInternal::collectWeightedBones( level._listSkinVertex, getSkinBoneCount() ) };
             for ( const MeshLODSectionRange& range : level._listSectionRange )
             {
                 lod._listSectionRange.push_back( MeshLODSectionRange{ firstIndex + range._firstIndex, range._indexCount } );
@@ -1343,7 +1343,7 @@ namespace sw
         if ( weightSum <= 0.0f )
             return;
         movedPosition = movedPosition * ( 1.0f / weightSum );
-        movedNormal   = movedNormal.normalizeOr( normal, MathUtil::kEpsilon );
+        movedNormal   = movedNormal.normalizedOr( normal, MathUtil::kEpsilon );
         inoutVertex.setPosition( movedPosition );
         inoutVertex.setNormal( movedNormal );
     }
@@ -1393,7 +1393,7 @@ namespace sw
         if ( listSkinVertex.empty() )
             return true;
         const uint32 boneCount = skinBinding.getBoneCount();
-        const bool   bMatches  = boneCount > 0 && listSkinVertex.size() == _vertexCount && MeshInternal::areJointsInside( listSkinVertex, boneCount );
+        const bool   bMatches  = boneCount > 0 && listSkinVertex.size() == _vertexCount && MeshInternal::areBoneIndicesInRange( listSkinVertex, boneCount );
         if ( bMatches == false )
         {
             SW_LOG_ERROR_ID( "Mesh.MeshSkinMismatch", "Mesh '%#': skin has %# vertices for %# mesh vertices and %# bones, or a joint past the bones - the mesh has no skin", _sourceAsset.str(),
@@ -1426,7 +1426,7 @@ namespace sw
         for ( size_t index = 0; index < listSection.size(); ++index )
         {
             const MeshSection& section = listSection[index];
-            bool               bUnique = section._name.empty() == false && section._personVisibility < MeshPersonVisibility::Count;
+            bool               bUnique = section._name.empty() == false && section._personVisibility < MeshViewVisibility::Count;
             for ( size_t other = 0; bUnique && other < index; ++other )
             {
                 bUnique = listSection[other]._name != section._name;
@@ -1614,7 +1614,7 @@ namespace sw
         };
     }
 
-    bool MeshImpostor::bake( const BakeStageKey<MeshImpostor>& /*key*/, const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
+    bool MeshImpostor::bake( const BakeStepKey<MeshImpostor>& /*key*/, const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
                              MeshImpostorAtlas& outAtlas )
     {
         using Internal                    = MeshInternal;

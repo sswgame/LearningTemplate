@@ -57,18 +57,18 @@ namespace sw
     };
 
     /**
-     * @class VoxelMobGroup
+     * @class VoxelMobManager
      * @brief 월드의 몹 목록입니다. 스폰 표는 빌리며 이 객체보다 오래 살아야 합니다.
      * @details shortcut: 몹 종류는 하나(표의 항목 이름과 상관없이 같은 규칙)이고 지표에만 생긴다(동굴 속은 비어 있다), 종류를 늘리거나 동굴 몹이 필요하면
      *          항목별 규칙과 기둥 안의 빈 칸 탐색을 더한다.
      */
-    class SW_KIT_API VoxelMobGroup
+    class SW_KIT_API VoxelMobManager
     {
     public:
         static constexpr FormatDesc kStateFormat{ "VXMB" };
         static constexpr int32      kMaxMobs = 32; ///< 저장본에서 받는 상한
 
-        VoxelMobGroup();
+        VoxelMobManager();
 
         /** @brief 몹을 모두 걷고 표 · 규칙 · 씨앗을 겁니다. */
         void initialize( const SpawnTable& table, const VoxelMobRules& rules, uint32 seed );

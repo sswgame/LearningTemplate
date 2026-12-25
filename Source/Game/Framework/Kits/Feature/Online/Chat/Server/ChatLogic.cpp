@@ -15,7 +15,7 @@
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
-#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceBackfillRecord.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -32,35 +32,35 @@ namespace sw
     namespace
     {
         /** @brief 기록(`chat_history`) 키 `<채널>/<보낸 시각 16진>.<서버>.<순번>` 입니다. 키 순서가 채널 안 시각 순서다. */
-        struct ChatHistoryKeyShape
+        struct ChatHistoryKeyLayout
         {
             static constexpr const utf8* kLayout = "%s/%t.%x.%x";
         };
         /** @brief 보낸 사람 색인(`chat_history_sender`) 키 `<보낸 사람 16진>/<보낸 시각 16진>/<기록 키>` 입니다. 탈퇴 정리가 `<보낸 사람>/` 로 열거한다. */
-        struct ChatSenderKeyShape
+        struct ChatSenderKeyLayout
         {
             static constexpr const utf8* kLayout = "%x/%t/%s";
         };
         /** @brief 귓속말 참여자 색인(`chat_whisper_participant`) 키 `<참여자 16진>/<날짜 끝 16진>/<상대 16진>` 입니다. 탈퇴 정리가 `<참여자>/` 로 열거한다. */
-        struct ChatWhisperParticipantKeyShape
+        struct ChatWhisperParticipantKeyLayout
         {
             static constexpr const utf8* kLayout = "%x/%t/%x";
         };
         /** @brief 보낸 계정의 서버 전체 말하기 창 `chat/send/<계정 16진>` 입니다(휘발 저장소). 값은 창 안에서 센 수다. */
-        struct ChatSendWindowKeyShape
+        struct ChatSendWindowKeyLayout
         {
             static constexpr const utf8* kLayout = "chat/send/%x";
         };
         /** @brief 신고한 계정의 서버 전체 신고 창 `chat/report/<계정 16진>` 입니다(휘발 저장소). */
-        struct ChatReportWindowKeyShape
+        struct ChatReportWindowKeyLayout
         {
             static constexpr const utf8* kLayout = "chat/report/%x";
         };
-        using ChatHistoryKey            = ServiceKey<ChatHistoryKeyShape>;
-        using ChatSenderKey             = ServiceKey<ChatSenderKeyShape>;
-        using ChatWhisperParticipantKey = ServiceKey<ChatWhisperParticipantKeyShape>;
-        using ChatSendWindowKey         = ServiceKey<ChatSendWindowKeyShape>;
-        using ChatReportWindowKey       = ServiceKey<ChatReportWindowKeyShape>;
+        using ChatHistoryKey            = ServiceKey<ChatHistoryKeyLayout>;
+        using ChatSenderKey             = ServiceKey<ChatSenderKeyLayout>;
+        using ChatWhisperParticipantKey = ServiceKey<ChatWhisperParticipantKeyLayout>;
+        using ChatSendWindowKey         = ServiceKey<ChatSendWindowKeyLayout>;
+        using ChatReportWindowKey       = ServiceKey<ChatReportWindowKeyLayout>;
 
         /** @brief 귓속말 채널 · 날짜가 참여자 색인에 남기는 쓰기입니다. 기록 쓰기와 백필이 같은 꼴로 모은다. */
         struct ChatWhisperIndexWrites
@@ -161,7 +161,7 @@ namespace sw
             static bool isClientJoinable( ChatChannelKind kind ) { return kind == ChatChannelKind::World || kind == ChatChannelKind::Custom; }
 
             /** @brief 클라이언트가 들어가고 나가는 채널 id 를 검사합니다. 읽지 못하는 id 는 잘못된 요청, 클라이언트가 드나들 수 없는 종류는 `NotJoinable` 이고, 받으면 nullopt 입니다. */
-            static optional<ChatServiceResult> findClientChannelError( string_view channelID )
+            static optional<ChatServiceResult> validateClientChannel( string_view channelID )
             {
                 ChatChannelKind kind = ChatChannelKind::World;
                 if ( ChatChannelID::tryParse( channelID, kind ) == false )
@@ -274,12 +274,12 @@ namespace sw
         };
 
         /** @brief 저장소 스레드에서 도는 채팅 일입니다. 서비스 멤버를 만지지 않고 인자로 받은 값만 씁니다. */
-        struct ChatStoreRun
+        struct ChatStoreJobs
         {
             static ChatSanctionResult readSanction( IServiceStoreConnection& connection, AccountID accountID )
             {
                 ChatSanctionResult       read;
-                const ServiceStoreResult result = ServiceSanction::readState( connection, accountID, read._state );
+                const ServiceStoreResult result = ServiceSanctionStore::readState( connection, accountID, read._state );
                 if ( result != ServiceStoreResult::Ok )
                     return read;
                 read._bReadOk = SW_TRUE;
@@ -426,7 +426,7 @@ namespace sw
         class ChatHistoryBackfillSource final : public IServiceTTLBackfillSource
         {
         public:
-            [[nodiscard]] bool makeIndexKey( IServiceStoreConnection& /*connection*/, const ServiceRecord& record, string& outIndexKey ) const override
+            [[nodiscard]] bool tryMakeIndexKey( IServiceStoreConnection& /*connection*/, const ServiceRecord& record, string& outIndexKey ) const override
             {
                 ChatHistoryKeyParts parts;
                 if ( parts.tryParse( record._key ) == false )
@@ -556,7 +556,7 @@ namespace sw
         if ( memberIt != _mapAccountToMember.end() )
             return &memberIt->second;
         AccountIdentity identity;
-        if ( _dependencies._pDirectory == nullptr || _dependencies._pDirectory->findIdentity( accountID, identity ) == false )
+        if ( _dependencies._pDirectory == nullptr || _dependencies._pDirectory->tryGetIdentity( accountID, identity ) == false )
             return nullptr; // 이 서버에 접속하지 않은 계정이다. 호스트가 인증했다면 생기지 않는다
         Member& member      = _mapAccountToMember[accountID];
         member._displayName = identity._displayName;
@@ -575,7 +575,7 @@ namespace sw
             return;
         member._bSanctionReading = SW_TRUE;
         _store.submit( [accountID]( IServiceStoreConnection& connection )
-        { return ChatStoreRun::readSanction( connection, accountID ); },
+        { return ChatStoreJobs::readSanction( connection, accountID ); },
                        [this, accountID, now]( const ChatSanctionResult& read )
         { applySanction( accountID, read._state, read._bReadOk == SW_TRUE, now ); } );
     }
@@ -611,7 +611,7 @@ namespace sw
         }
     }
 
-    void ChatLogic::refreshSanction( AccountID accountID )
+    void ChatLogic::invalidateSanctionCache( AccountID accountID )
     {
         const auto memberIt = _mapAccountToMember.find( accountID );
         if ( memberIt == _mapAccountToMember.end() )
@@ -718,13 +718,13 @@ namespace sw
 
     void ChatLogic::joinChannel( AccountID accountID, string_view channelID, UnixMilliseconds now, uint64 requestTag )
     {
-        const optional<ChatServiceResult> channelError = ChatLogicInternal::findClientChannelError( channelID );
+        const optional<ChatServiceResult> channelError = ChatLogicInternal::validateClientChannel( channelID );
         completeSimple( ChatMethod::Join::kID, requestTag, channelError.has_value() ? *channelError : addMember( accountID, channelID, now ) );
     }
 
     void ChatLogic::leaveChannel( AccountID accountID, string_view channelID, uint64 requestTag )
     {
-        const optional<ChatServiceResult> channelError = ChatLogicInternal::findClientChannelError( channelID );
+        const optional<ChatServiceResult> channelError = ChatLogicInternal::validateClientChannel( channelID );
         if ( channelError.has_value() )
         {
             completeSimple( ChatMethod::Leave::kID, requestTag, *channelError );
@@ -782,8 +782,8 @@ namespace sw
             return ChatServiceResult::fail( OnlineError::kInvalidRequest );
         // 전체 금지, 이 서버 범위 금지, 이 대화방(채널 포함) 금지 가운데 가장 늦게 끝나는 것이다. 귓속말은 서버 · 전체 금지만 걸린다
         const ServiceKey<ServiceServerScopeShape> serverScope{ _dependencies._serverID };
-        UnixMilliseconds                          muteUntil = ServiceSanction::getScopedUntil( member._sanction, ServiceScopedSanctionKind::ChatMute, channelID, serverScope.view(), now );
-        if ( ServiceSanction::isActive( member._sanction, ServiceSanctionKind::ChatMute, now ) && muteUntil < member._sanction._arrUntil[ServiceSanctionKind::ChatMute] )
+        UnixMilliseconds                          muteUntil = ServiceSanctionStore::getScopedUntil( member._sanction, ServiceScopedSanctionKind::ChatMute, channelID, serverScope.view(), now );
+        if ( ServiceSanctionStore::isActive( member._sanction, ServiceSanctionKind::ChatMute, now ) && muteUntil < member._sanction._arrUntil[ServiceSanctionKind::ChatMute] )
             muteUntil = member._sanction._arrUntil[ServiceSanctionKind::ChatMute];
         if ( muteUntil.count() != 0 )
         {
@@ -820,11 +820,11 @@ namespace sw
             return;
         }
         // 금칙어로 거절될 글도 센다. 걸러 낼 글을 거듭 보내 한도를 비껴가지 못한다. 한 계정의 셈은 맡긴 차례대로 답이 와 말하기 순서가 그대로다.
-        _rateWindow.record( ChatSendWindowKey{ accountID }.view(), _settings._spam.getRateLimit(), [this, accountID, send]( const SharedWindowReply& windowReply )
+        _rateWindow.record( ChatSendWindowKey{ accountID }.view(), _settings._spam.getRateLimit(), [this, accountID, send]( const SharedWindowDecision& windowReply )
         { finishSend( accountID, send, windowReply ); } );
     }
 
-    void ChatLogic::completeRejected( uint16 method, uint64 requestTag, const SharedWindowReply& windowReply )
+    void ChatLogic::completeRejected( uint16 method, uint64 requestTag, const SharedWindowDecision& windowReply )
     {
         if ( windowReply._result == SharedWindowResult::OverLimit )
             completeSimple( method, requestTag, ChatResult::RateLimited, windowReply._retryAfter );
@@ -832,7 +832,7 @@ namespace sw
             completeSimple( method, requestTag, ChatServiceResult::fail( windowReply.getError() ) ); // 세지 못했다. 받아 주지 않는다
     }
 
-    void ChatLogic::finishSend( AccountID accountID, const PendingSend& send, const SharedWindowReply& windowReply )
+    void ChatLogic::finishSend( AccountID accountID, const PendingSend& send, const SharedWindowDecision& windowReply )
     {
         const bool   bWhisper = send._recipientID != kInvalidAccountID;
         const uint16 method   = ChatLogicInternal::toMethod( bWhisper );
@@ -962,7 +962,7 @@ namespace sw
         {
             ServiceSanctionChanged changed;
             if ( ServiceSanctionBus::kChangedTopic.read( bus, busMessage, changed ) == ServerBusReadResult::Read )
-                refreshSanction( changed._accountID ); // 못 읽으면 묵힘 시한 안에 다시 읽는다
+                invalidateSanctionCache( changed._accountID ); // 못 읽으면 묵힘 시한 안에 다시 읽는다
             return;
         }
         if ( ChatBus::kMemberRemovalTopic.matches( busMessage ) )
@@ -1072,7 +1072,7 @@ namespace sw
         _bHistoryWriting         = SW_TRUE;
         const int32 messageCount = static_cast<int32>( listMessage.size() );
         _store.submit( [listMessage = std::move( listMessage ), listIndexKey, whisperWrites = std::move( whisperWrites )]( IServiceStoreConnection& connection )
-        { return ChatStoreRun::writeHistory( connection, listMessage, listIndexKey, whisperWrites ); },
+        { return ChatStoreJobs::writeHistory( connection, listMessage, listIndexKey, whisperWrites ); },
                        [this, messageCount, listIndexKey]( const ChatHistoryWriteResult& write, ServiceStoreCompletion completion )
         { applyHistoryWrite( write._bCommitted == SW_TRUE, messageCount - write._rejectedCount, write._rejectedCount, listIndexKey, completion ); } );
     }
@@ -1249,7 +1249,7 @@ namespace sw
             return;
         }
         _store.submit( [channel = string( channelID ), from = string( cursor ), maxCount]( IServiceStoreConnection& connection )
-        { return ChatStoreRun::readHistory( connection, channel, from, maxCount ); },
+        { return ChatStoreJobs::readHistory( connection, channel, from, maxCount ); },
                        [this, accountID, requestTag]( ChatHistoryReadResult& read )
         { applyHistoryRead( accountID, requestTag, read._result, std::move( read._listMessage ), std::move( read._nextCursor ) ); } );
     }
@@ -1310,7 +1310,7 @@ namespace sw
             completeSimple( ChatMethod::Report::kID, requestTag, ChatResult::NotMember );
             return;
         }
-        _rateWindow.record( ChatReportWindowKey{ accountID }.view(), _settings.getReportLimit(), [this, accountID, request, now, requestTag]( const SharedWindowReply& windowReply )
+        _rateWindow.record( ChatReportWindowKey{ accountID }.view(), _settings.getReportLimit(), [this, accountID, request, now, requestTag]( const SharedWindowDecision& windowReply )
         {
             if ( windowReply.isAllowed() == false )
             {
@@ -1326,7 +1326,7 @@ namespace sw
         ++_reportSequence;
         const uint64 uniqueID = ( _dependencies._serverID << 32 ) | _reportSequence;
         _store.submit( [request, accountID, uniqueID, now, contextCount = _settings._reportContextCount]( IServiceStoreConnection& connection )
-        { return ChatStoreRun::writeReport( connection, request, accountID, uniqueID, now, contextCount ); },
+        { return ChatStoreJobs::writeReport( connection, request, accountID, uniqueID, now, contextCount ); },
                        [this, requestTag]( ChatServiceResult result )
         { completeSimple( ChatMethod::Report::kID, requestTag, result ); } );
     }

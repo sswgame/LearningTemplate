@@ -30,7 +30,7 @@ namespace sw
             {".otf", AssetSuffixRole::Plain},
             {".ttc", AssetSuffixRole::Plain},
         };
-        static constexpr AssetTypeDef kAssetType{ "FontFile", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "FontFile", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
     };
 
     /**

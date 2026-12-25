@@ -21,7 +21,7 @@ namespace sw
 
     bool MainMenuScreen::onCommand( const hashed_string& command, Widget& source )
     {
-        UISubsystem* pUI = getUISystem();
+        UISubsystem* pUI = getUISubsystem();
         if ( pUI == nullptr )
             return false; // 화면 스택 밖의 화면이다 — 화면 디스패치가 경고한다
         if ( command == hashed_string( OptionsMenuScreen::kOpenCommand ) )
@@ -55,7 +55,7 @@ namespace sw
     void MainMenuScreen::onTick( float32 deltaSeconds )
     {
         UIScreen::onTick( deltaSeconds );
-        if ( getUISystem() == nullptr )
+        if ( getUISubsystem() == nullptr )
             return;
         static const hashed_string s_quitName( UIGlobalCommandRegistrySubsystem::kQuitGame );
         engine::getSubsystem<UIGlobalCommandRegistrySubsystem>().updateCommandButtonVisibility( getTree(), s_quitName );

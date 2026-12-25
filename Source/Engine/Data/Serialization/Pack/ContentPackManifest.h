@@ -98,10 +98,10 @@ namespace sw
         [[nodiscard]] static expected<ContentPackManifest> load( string_view packRoot );
         /**
          * @brief 팩 @p packRoot 가 싣는 팩 목록(`ContentPackList::load`)에서 종류 @p kind 를 풀어 에셋 id(폴더 종류면 폴더 id)를 돌려줍니다.
-         * @details 규칙은 `ContentPackList::findKind` 다. GUID 는 에셋 색인(`AssetIndex::resolve`)으로 푼다. 여러 종류를 풀 쪽은 목록을 한 번 읽어 `ContentPackList::resolveKind` 를 부른다.
+         * @details 규칙은 `ContentPackList::findKind` 다. GUID 는 에셋 색인(`AssetIndex::resolve`)으로 푼다. 여러 종류를 풀 쪽은 목록을 한 번 읽어 `ContentPackList::resolveType` 를 부른다.
          * @return 목록의 매니페스트가 없거나, 그 종류의 줄이 없거나 모호하거나, GUID 가 색인에 없으면 그 이유입니다.
          */
-        [[nodiscard]] static expected<string> resolveKind( string_view packRoot, string_view kind, string_view owner );
+        [[nodiscard]] static expected<string> resolveType( string_view packRoot, string_view kind, string_view owner );
 
         /**
          * @brief 줄 @p entry 의 에셋 id 입니다. 폴더 줄은 팩 루트에 폴더를 붙이고, GUID 줄은 부르는 쪽이 푼 @p guidAssetID 다(없으면 색인에 없다는 오류).
@@ -180,7 +180,7 @@ namespace sw
          */
         [[nodiscard]] expected<ContentPackKindMatch> findKind( string_view kind, string_view owner ) const;
         /** @brief `findKind` 로 고른 줄의 에셋 id 입니다. GUID 는 에셋 색인(`AssetIndex::resolve`)으로 푼다. */
-        [[nodiscard]] expected<string> resolveKind( string_view kind, string_view owner ) const;
+        [[nodiscard]] expected<string> resolveType( string_view kind, string_view owner ) const;
         /** @brief 종류 @p kind 의 묶음 전용 줄의 소유 이름을 목록 차례 · 적은 차례로 @p outListOwner 에 채웁니다(미니게임 목록). */
         void collectOwners( string_view kind, vector<string>& outListOwner ) const;
         /** @brief 팩 @p packRoot 가 목록에 있으면 true 입니다. */

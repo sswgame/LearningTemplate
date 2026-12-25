@@ -42,7 +42,7 @@ namespace sw
          * @brief 패스 하나를 열린 리스트 @p pCmdList 에 기록합니다(열고 닫지 않는다). 직렬 · 병렬 · 큐 실행이 모두 이 한 함수로 패스 문맥을 만든다. @p listAccess 는 이번 계획의 접근이다.
          * @param pfnPassBarrier 패스 앞에 부른다(`RenderGraph::setPassBarrier` — 장벽 누락 찾기, 배포는 nullptr).
          */
-        void recordPassBody( RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pCmdList, RenderGraph::PassBarrierFn pfnPassBarrier )
+        void recordPassBody( RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pCmdList, RenderGraph::PassBarrierFunction pfnPassBarrier )
         {
             if ( pfnPassBarrier != nullptr && pCmdList != nullptr )
                 pfnPassBarrier( *pCmdList );
@@ -171,14 +171,14 @@ namespace sw
                 while ( queueReady.empty() == false )
                 {
                     const size_t           levelSize = queueReady.size();
-                    vector<hashed_string>& level     = outListLevel.emplace_back();
-                    level.reserve( levelSize );
+                    vector<hashed_string>& listLevel = outListLevel.emplace_back();
+                    listLevel.reserve( levelSize );
 
                     for ( size_t levelSlot = 0; levelSlot < levelSize; ++levelSlot )
                     {
                         const size_t nodeIndex = queueReady.front();
                         queueReady.pop_front();
-                        level.push_back( listNode[nodeIndex]._name );
+                        listLevel.push_back( listNode[nodeIndex]._name );
 
                         for ( size_t consumerIndex : graph._listAdjacent[nodeIndex] )
                         {
@@ -229,11 +229,11 @@ namespace sw
         IRHICommandList*                         _pPassCommandList{ nullptr };
         const vector<RenderGraphResourceAccess>* _pListAccess{ nullptr }; ///< 이번 계획의 접근
         /// @brief 렌더 스레드가 이미 열고 레벨 배리어를 기록한 리스트인지 나타냅니다(레벨의 첫 엔트리입니다).
-        bool                       _bAlreadyBegun{ false };
-        RHIClosedCommandList       _closed{};                  ///< 기록을 닫은 값(기록하지 못했으면 빈 값)
-        RenderGraph::PassBarrierFn _pfnPassBarrier{ nullptr }; ///< 패스 앞에 부른다(`RenderGraph::setPassBarrier`)
-        optional<Duration>*        _pRecordCost{ nullptr };    ///< 이 패스의 지난 기록 시간 칸 — 목록은 `prepareParallelCommandLists` 가 크기를 맞춰 기록 중에 옮겨지지 않는다
-        const IClock*              _pClock{ nullptr };         ///< 기록 시간을 재는 시계
+        bool                             _bAlreadyBegun{ false };
+        RHIClosedCommandList             _closed{};                  ///< 기록을 닫은 값(기록하지 못했으면 빈 값)
+        RenderGraph::PassBarrierFunction _pfnPassBarrier{ nullptr }; ///< 패스 앞에 부른다(`RenderGraph::setPassBarrier`)
+        optional<Duration>*              _pRecordCost{ nullptr };    ///< 이 패스의 지난 기록 시간 칸 — 목록은 `prepareParallelCommandLists` 가 크기를 맞춰 기록 중에 옮겨지지 않는다
+        const IClock*                    _pClock{ nullptr };         ///< 기록 시간을 재는 시계
 
         /** @brief 열린 리스트 @p cmdList 에 패스 몸통을 기록하고 걸린 시간을 적습니다. */
         void recordBody( IRHICommandList& cmdList ) const
@@ -576,7 +576,7 @@ namespace sw
      * @brief 그래프에 새 패스 노드를 등록합니다.
      */
     bool RenderGraph::addPass( hashed_string passName, vector<hashed_string> listInput, vector<hashed_string> listOutput,
-                               RenderGraphPassExecuteFn execute, RHIQueueKind queue )
+                               RenderGraphPassExecuteFunction execute, RHIQueueKind queue )
     {
         // 이름은 패스의 키다(실행 순서, 레벨, 이름에서 노드를 찾는 테이블). 같은 이름을 받으면 그 테이블이 뒤의 것으로 덮여 한 패스는 두 번,
         // 다른 하나는 한 번도 돌지 않고, 병렬 기록에서는 두 작업 스레드가 같은 커맨드 리스트에 쓴다. 그래서 거절한다.
@@ -609,7 +609,7 @@ namespace sw
         return true;
     }
 
-    bool RenderGraph::addPass( hashed_string passName, vector<RenderGraphResourceAccess> listAccess, RenderGraphPassExecuteFn execute, RHIQueueKind queue, uint32 payload )
+    bool RenderGraph::addPass( hashed_string passName, vector<RenderGraphResourceAccess> listAccess, RenderGraphPassExecuteFunction execute, RHIQueueKind queue, uint32 payload )
     {
         for ( size_t index = 0; index < listAccess.size(); ++index )
         {
@@ -1302,11 +1302,11 @@ namespace sw
         size_t parallelPassCount  = 0;
         size_t serialPassCount    = 0;
         size_t maxLevelWidth      = 0;
-        for ( const vector<PlanPass>& level : _listPlan[_activePlanIndex]._listLevel )
+        for ( const vector<PlanPass>& listLevel : _listPlan[_activePlanIndex]._listLevel )
         {
-            const bool bJoinAsync = ContainerUtil::containsIf( level, [this]( const PlanPass& pass )
+            const bool bJoinAsync = ContainerUtil::containsIf( listLevel, [this]( const PlanPass& pass )
             { return needsAsyncJoin( pass ); } );
-            collectLevelPasses( context, level );
+            collectLevelPasses( context, listLevel );
             const vector<ParallelPassEntry>& listPassEntry   = _pParallelScratch->_listPassEntry;
             const bool                       bRecordSerially = bParallelRecording == false || _pParallelScratch->isWorthRecordingInParallel() == false;
             // 이어 기록하는 동안 다른 패스의 리스트는 이 프레임에 쓰이지 않는다 — 첫 패스의 것을 연다.
@@ -1379,9 +1379,9 @@ namespace sw
         // 모든 레벨의 커맨드 리스트를 기록과 제출 전에 마련한다. 만들 수 없으면 아무것도 내지 않고 이 프레임을 실패로 돌려준다.
         // 주의: 레벨을 돌며 만들다 실패했을 때 직렬 `execute` 로 넘어가면, 앞 레벨이 이미 기록과 제출을 마친 뒤라 그 패스들이 두 번 돌고
         // 직렬 경로는 커맨드 리스트 없이 기록한다(호출하는 쪽 `FrameRenderer` 가 병렬로 오기 전에 프레임 리스트를 닫아 제출했다).
-        for ( const vector<PlanPass>& level : _listPlan[_activePlanIndex]._listLevel )
+        for ( const vector<PlanPass>& listLevel : _listPlan[_activePlanIndex]._listLevel )
         {
-            for ( const PlanPass& pass : level )
+            for ( const PlanPass& pass : listLevel )
             {
                 const RenderGraphNode& node = _listNode[pass._nodeIndex];
                 if ( node._execute.isBound() == false )
@@ -1458,7 +1458,7 @@ namespace sw
         device.setParallelRecording( true );
 
         // `parallelFor` 로 바꾸지 않는다 — 그 티켓은 Normal 큐로 가는데 렌더 스레드가 곧바로 기다리는 기록은 High 레인이어야 한다(아래). 스테이지는 이미 TaskSubsystem 의 것이다.
-        TaskStageHandle stage = taskManager.createStage( "RenderGraphLevel" );
+        TaskGroupHandle stage = taskManager.createTaskGroup( "RenderGraphLevel" );
         BLOCK( "Submit pass record tasks" )
         {
             TaskSubsystem::SubmitBatch batch{ taskManager }; // 레벨의 패스를 모두 넣은 뒤 한 번만 깨운다. 패스마다 깨우면 그 시그널이 기록 시간의 대부분이었다.
@@ -1482,7 +1482,7 @@ namespace sw
             }
         }
 
-        taskManager.joinStage( stage, "RenderGraph" ); // 프레임 안 합류는 Low 태스크를 돕지 않는다
+        taskManager.joinTaskGroup( stage, "RenderGraph" ); // 프레임 안 합류는 Low 태스크를 돕지 않는다
         device.setParallelRecording( false );
 
         for ( ParallelPassEntry& entry : listPassEntry )

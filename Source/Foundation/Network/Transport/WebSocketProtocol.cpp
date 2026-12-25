@@ -284,7 +284,7 @@ namespace sw
         outFrame._pPayload    = pPayload;
         outFrame._payloadSize = static_cast<int32>( length );
         outFrame._kind        = static_cast<WebSocketFrameKind>( kind );
-        _buffer.markRead( header + Internal::kMaskSize + static_cast<size_t>( length ) );
+        _buffer.consume( header + Internal::kMaskSize + static_cast<size_t>( length ) );
         return FrameDecodeResult::Frame;
     }
 } // namespace sw

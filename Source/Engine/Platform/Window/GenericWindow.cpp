@@ -347,7 +347,7 @@ namespace sw
         if ( getSurfaceKind() != NativeSurfaceKind::X11 )
             return false;
         X11SurfaceHandles handles;
-        handles._pDisplay = getNativeDisplay();
+        handles._pDisplay = findNativeDisplay();
         handles._window   = static_cast<uint64>( reinterpret_cast<uintptr_t>( getNativeHandle() ) );
         if ( handles._pDisplay == nullptr || handles._window == 0 )
             return false;

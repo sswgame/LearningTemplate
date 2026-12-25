@@ -26,7 +26,7 @@ namespace sw
     struct BodySurfaceTransfer;
     struct MeshVertex;
     template <typename TStage>
-    class BakeStageKey; // Engine/Data/Asset/BakeStageList.h
+    class BakeStepKey; // Engine/Data/Asset/BakeStepList.h
 } // namespace sw
 
 namespace sw::editor
@@ -82,14 +82,14 @@ namespace sw::editor
      */
     struct ModelImportSection
     {
-        string               _fileStem;        ///< 머티리얼 파일 이름(소문자, 겹치면 번호를 붙인다). 같은 머티리얼의 구간은 같은 이름이다
-        string               _sectionName;     ///< 본 메시의 구간 이름(`MeshSection::_name`)
-        uint32               _firstIndex{ 0 }; ///< 구간의 첫 인덱스(삼각형 단위)
-        uint32               _indexCount{ 0 };
-        uint32               _materialIndex{ 0 }; ///< glTF 머티리얼 번호(`ModelImportResult::_listToonMaterial` · `_listPBRMaterial` 의 칸)
-        MeshPersonVisibility _personVisibility{ MeshPersonVisibility::Both };
-        string               _sourceMaterial; ///< 원본의 날 머티리얼 이름(`MeshSection::_sourceMaterial` — 다시 임포트할 때 구간 이름을 지키는 열쇠)
-        string               _sourceNode;     ///< 이 구간의 첫 삼각형이 온 원본 메시 이름
+        string             _fileStem;        ///< 머티리얼 파일 이름(소문자, 겹치면 번호를 붙인다). 같은 머티리얼의 구간은 같은 이름이다
+        string             _sectionName;     ///< 본 메시의 구간 이름(`MeshSection::_name`)
+        uint32             _firstIndex{ 0 }; ///< 구간의 첫 인덱스(삼각형 단위)
+        uint32             _indexCount{ 0 };
+        uint32             _materialIndex{ 0 }; ///< glTF 머티리얼 번호(`ModelImportResult::_listToonMaterial` · `_listPBRMaterial` 의 칸)
+        MeshViewVisibility _personVisibility{ MeshViewVisibility::Both };
+        string             _sourceMaterial; ///< 원본의 날 머티리얼 이름(`MeshSection::_sourceMaterial` — 다시 임포트할 때 구간 이름을 지키는 열쇠)
+        string             _sourceNode;     ///< 이 구간의 첫 삼각형이 온 원본 메시 이름
     };
 
     /**
@@ -219,19 +219,19 @@ namespace sw::editor
          * @param key 모델 임포트의 굽기 단계 목록이 만든 키입니다(판 `BodySurfaceTransfer::kBakeVersion` 을 원본 해시에 섞는 목록).
          * @return 몸 메시를 읽지 못했거나 몸 표면에서 `body_surface_distance` 보다 먼 정점이 있으면 오류를 남기고 false 입니다(메시는 그대로).
          */
-        [[nodiscard]] static bool transferBodySurface( const BakeStageKey<BodySurfaceTransfer>& key, string_view sourcePath, const ModelImportRule& rule, MeshAssetData& inoutMesh );
+        [[nodiscard]] static bool transferBodySurface( const BakeStepKey<BodySurfaceTransfer>& key, string_view sourcePath, const ModelImportRule& rule, MeshAssetData& inoutMesh );
 
         /**
          * @brief 핫 리로드가 넘긴 파일 가운데 모델 원본을 임포트합니다. 원본 트리의 `models/` 아래 원본을 결과 트리 같은 자리의 `.mesh` 로 만듭니다.
          * @details 임포트한 `.mesh` 를 쓰면 다음 감시 이벤트로 들어오고, 메시 캐시가 그 즉시 다시 읽는다. 원본 트리의 `models/` 밖 원본은 경고만 한다.
-         *          바뀐 원본만 임포트한다(`AssetImportDigestUtil::importSources`). 루트 전체의 대조는 `importAllModels`(`App --import-models`)가 한다.
+         *          바뀐 원본만 임포트한다(`AssetImportPipeline::importSources`). 루트 전체의 대조는 `importAllModels`(`App --import-models`)가 한다.
          *          워커에서 불린다(`AssetHotReloadSubsystem` 의 임포트 잡) — UI 서브시스템을 건드리지 않고 공유 상태를 두지 않는다. 모델 원본은 임포트했든 경고만 했든 처리한 것이고 `.mesh` 는 처리하지 않은 것이다.
          */
         static void importChangedSources( AssetSourceBatch& batch );
 
         /**
          * @brief 원본 트리(`Content_Raw`)의 모든 `models/` 원본을 그 폴더의 `import.stamp` 와 대조합니다. @p mode 가 Apply 이면 어긋난 원본을 임포트합니다.
-         * @details 절차는 `AssetImportDigestUtil::importAll` 을 따른다. 텍스처와 같은 스탬프 형식과 판정을 쓴다. 원본마다 @p config 에서 규칙을 고른다.
+         * @details 절차는 `AssetImportPipeline::importAll` 을 따른다. 텍스처와 같은 스탬프 형식과 판정을 쓴다. 원본마다 @p config 에서 규칙을 고른다.
          *          @p assetPaths 는 워커의 임포트가 산출물을 에셋 id 로 바꿀 때 쓴다(부른 스레드가 찾아 넘긴다).
          */
         [[nodiscard]] static AssetImportSummary importAllModels( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, const ModelImportConfig& config, WriteMode mode );
@@ -262,7 +262,7 @@ namespace sw::editor
          * @param outInput 해시에 섞은 입력을 더합니다(입력 기록) — 곁 파일(부가 데이터 · 외부 버퍼 · 텍스처 원본 폴더 밖 이미지)은 경로, 몸 메시(`_bodySurface`)는 GUID 참조다.
          */
         static uint64 computeSourceHash( const AbsolutePath& sourcePath, const ModelImportRule& rule, const ModelImportHashInput& input, AssetImportInputList& outInput );
-        /** @brief 옆 폴더의 결과 글이 가리키는 공유 파일과 꺼낸 이미지 원본이 모두 있으면 true 입니다(`IRawAssetImporter::hasAllOutputs`, `ImportedAssetStore::hasReferencedOutputs`). */
+        /** @brief 옆 폴더의 결과 글이 가리키는 공유 파일과 꺼낸 이미지 원본이 모두 있으면 true 입니다(`IAssetSourceImporter::hasAllOutputs`, `ImportedAssetStore::hasReferencedOutputs`). */
         [[nodiscard]] static bool hasAllOutputs( const AbsolutePath& importedMeshPath );
         /** @brief 결과 파일(`.mesh` · `.fracture` · 옆 폴더 파일 · 그것이 가리키는 공유 파일 가운데 있는 것)을 모읍니다(결과 해시 · DDC 덩어리 · 고아 거두기). */
         static void collectImportedFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath );

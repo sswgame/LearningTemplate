@@ -46,12 +46,12 @@ namespace
     }
 
     /** @brief 단계 하나를 CPU 에서 돕니다. 스레드 수 밖의 쌍은 돌지 않는다 — 단계가 모자란 스레드를 내면 정렬이 깨진다. */
-    void runStage( vector<uint32>& listValue, const GPUSortStage& stage )
+    void runStage( vector<uint32>& listValue, const GPUSortStep& stage )
     {
         constexpr uint32 kBlock = kGPUSortMaxElements;
         switch ( stage._kind )
         {
-            case GPUSortStageKind::Block:
+            case GPUSortStepKind::Block:
             {
                 for ( uint32 span = 2; span <= kBlock; span <<= 1u )
                 {
@@ -63,17 +63,17 @@ namespace
                 }
                 break;
             }
-            case GPUSortStageKind::Flip:
+            case GPUSortStepKind::Flip:
             {
                 flip( listValue, stage._span, stage._threadCount );
                 break;
             }
-            case GPUSortStageKind::Distance:
+            case GPUSortStepKind::Distance:
             {
                 exchangeDistance( listValue, stage._span, stage._threadCount );
                 break;
             }
-            case GPUSortStageKind::Merge:
+            case GPUSortStepKind::Merge:
             {
                 for ( uint32 distance = kBlock >> 1u; distance > 0; distance >>= 1u )
                 {
@@ -81,7 +81,7 @@ namespace
                 }
                 break;
             }
-            case GPUSortStageKind::Resolve:
+            case GPUSortStepKind::Resolve:
             {
                 SW_EXPECT_TRUE( stage._threadCount >= static_cast<uint32>( listValue.size() ) );
                 break;
@@ -99,7 +99,7 @@ SW_TEST_CASE( GPUSortStageTest, StagesSortEveryCount )
 {
     for ( const uint32 batchCount : { 513u, 1000u, 1024u, 1025u, 2048u, 3000u, 4097u, 9000u } )
     {
-        vector<GPUSortStage> listStage;
+        vector<GPUSortStep> listStage;
         GPUScene::collectSortStages( batchCount, listStage );
         for ( const uint32 visibleCount : { batchCount, batchCount - 1u, 700u, 1u } )
         {
@@ -114,7 +114,7 @@ SW_TEST_CASE( GPUSortStageTest, StagesSortEveryCount )
                 state = state * 1664525u + 1013904223u;
                 std::swap( listValue[index - 1], listValue[( state >> 8u ) % index] );
             }
-            for ( const GPUSortStage& stage : listStage )
+            for ( const GPUSortStep& stage : listStage )
             {
                 runStage( listValue, stage );
             }

@@ -15,7 +15,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -29,7 +29,7 @@ namespace sw
 {
     namespace
     {
-        struct HubCardTableInternal
+        struct HubCardTableComponentInternal
         {
             static constexpr int32 kPokerStartingStack = 100; ///< 포커 방마다 두 자리가 같은 칩으로 시작한다(방 하나가 한 판이다)
             static constexpr int32 kPokerDeckCardCount = StandardSuit::kCount * StandardRank::kKing;
@@ -100,7 +100,7 @@ namespace sw
                 { return game.getSeat( seat )._won - game.getSeat( seat )._contributed; },
                     []( int32 )
                 { return true; } );
-                const int32 winner = best.getUniqueIndex();
+                const int32 winner = best.findUniqueIndex();
                 return winner < 0 ? HubCardTurnPolicy::kDrawSeat : winner;
             }
 
@@ -195,7 +195,7 @@ namespace sw
         settings._playerCount = kSeatCount;
         if ( outGame.initializeSecret( settings, _shuffleKey, room._generation ) == false ) // 방 번호로 섞으면 다시 쓴 방의 판이 지난 판과 같다
             return false;
-        return HubCardTableInternal::replayRecords( room, outGame );
+        return HubCardTableComponentInternal::replayRecords( room, outGame );
     }
 
     bool HubCardTurnPolicy::replay( const TurnRoom& room, MatgoGame& outGame ) const
@@ -204,15 +204,15 @@ namespace sw
         settings._playerCount = kSeatCount;
         if ( outGame.initializeSecret( settings, _shuffleKey, room._generation ) == false )
             return false;
-        return HubCardTableInternal::replayRecords( room, outGame );
+        return HubCardTableComponentInternal::replayRecords( room, outGame );
     }
 
     bool HubCardTurnPolicy::replay( const TurnRoom& room, PokerTable& outGame ) const
     {
-        const vector<int32> listStack( static_cast<size_t>( kSeatCount ), HubCardTableInternal::kPokerStartingStack );
+        const vector<int32> listStack( static_cast<size_t>( kSeatCount ), HubCardTableComponentInternal::kPokerStartingStack );
         if ( outGame.initialize( PokerRules{}, listStack ) == false || outGame.startHandSecret( _shuffleKey, room._generation ) == false )
             return false;
-        return HubCardTableInternal::replayRecords( room, outGame );
+        return HubCardTableComponentInternal::replayRecords( room, outGame );
     }
 
     template <typename TFunction>
@@ -242,7 +242,7 @@ namespace sw
     bool HubCardTurnPolicy::canCreateRoom( uint32 roomID, uint64 principalID ) const
     {
         const bool bInRange = kFirstRoomID <= roomID && roomID <= kMaxRoomID;
-        return bInRange && ITurnPolicy::canCreateRoom( roomID, principalID );
+        return bInRange && ITurnGame::canCreateRoom( roomID, principalID );
     }
 
     bool HubCardTurnPolicy::isActionAllowed( const TurnRoom& room, int32 seat, const vector<uint8>& actionBuffer ) const
@@ -251,11 +251,11 @@ namespace sw
         CardAction action;
         if ( CardAction::decodeAction( actionBuffer, action ) == false )
             return false;
-        const bool bOutOfTurn = seat != room._currentSeat && HubCardTableInternal::isOutOfTurnAllowed( room, action ) == false;
+        const bool bOutOfTurn = seat != room._currentSeat && HubCardTableComponentInternal::isOutOfTurnAllowed( room, action ) == false;
         if ( bOutOfTurn )
             return false; // 남의 차례에 퍼붓는 행동마다 판을 다시 돌리지 않는다
         return visitReplay( room, [&]( auto& game )
-        { return HubCardTableInternal::getWinnerSeat( game ) < 0 && game.applyAction( seat, action ); } );
+        { return HubCardTableComponentInternal::getWinnerSeat( game ) < 0 && game.applyAction( seat, action ); } );
     }
 
     void HubCardTurnPolicy::applyAction( TurnRoom& room, int32 /*seat*/, const vector<uint8>& /*actionBuffer*/ ) const
@@ -263,7 +263,7 @@ namespace sw
         int32      currentSeat = room._currentSeat;
         const bool bReplayed   = visitReplay( room, [&currentSeat]( auto& game ) // 받은 행동은 이미 목록에 있다
         {
-            currentSeat = HubCardTableInternal::getCurrentSeat( game );
+            currentSeat = HubCardTableComponentInternal::getCurrentSeat( game );
             return true;
         } );
         if ( bReplayed )
@@ -273,7 +273,7 @@ namespace sw
     bool HubCardTurnPolicy::isRoomFinished( const TurnRoom& room ) const
     {
         return visitReplay( room, []( auto& game )
-        { return HubCardTableInternal::getWinnerSeat( game ) >= 0; } );
+        { return HubCardTableComponentInternal::getWinnerSeat( game ) >= 0; } );
     }
 
     bool HubCardTurnPolicy::writeSeatView( const TurnRoom& room, int32 seat, vector<uint8>& outView ) const
@@ -281,9 +281,9 @@ namespace sw
         return visitReplay( room, [&]( auto& game )
         {
             HubCardSeatView view;
-            view._currentSeat = HubCardTableInternal::getCurrentSeat( game );
-            view._winner      = HubCardTableInternal::getWinnerSeat( game );
-            HubCardTableInternal::fillView( game, seat, view );
+            view._currentSeat = HubCardTableComponentInternal::getCurrentSeat( game );
+            view._winner      = HubCardTableComponentInternal::getWinnerSeat( game );
+            HubCardTableComponentInternal::fillView( game, seat, view );
             BitWriter writer;
             if ( LayoutSerializer::write( view, writer ) == false )
                 return false; // 칸 범위 밖 — 오류 로그가 남았다
@@ -297,7 +297,7 @@ namespace sw
         HubCardSeatView view;
         if ( LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), view ) != LayoutReadResult::Ok )
             return false;
-        const int32 deckCardCount = HubCardTableInternal::getDeckCardCount( view._gameKind );
+        const int32 deckCardCount = HubCardTableComponentInternal::getDeckCardCount( view._gameKind );
         bool        bInDeck       = view._topCardID < deckCardCount;
         for ( const vector<uint16>* pList : { &view._listHandCardID, &view._listPlayableCardID, &view._listTableCardID } )
         {
@@ -396,7 +396,7 @@ namespace sw
         // 소켓으로 보내는 일이라 틱 워커에서 돌지 않는다.
         context.deferPostTickOnComponent( *this, []( HubCardTableComponent& table )
         {
-            const NetLinkValue* const pLink = SceneNetLinkSubsystem::findBoundFor( table );
+            const SceneNetContext* const pLink = SceneNetContextSubsystem::findBoundFor( table );
             if ( pLink == nullptr )
             {
                 table.stopRole();
@@ -414,7 +414,7 @@ namespace sw
         } );
     }
 
-    void HubCardTableComponent::startRole( const NetLinkValue& link )
+    void HubCardTableComponent::startRole( const SceneNetContext& link )
     {
         const bool bServer    = link._role == NetPeerRole::Server;
         const bool bNoAccount = bServer && link._bTicketRequired == SW_FALSE; // 계정 없는 세션(개발 · 리슨 호스트)에는 탁자를 세우지 않는다
@@ -427,7 +427,7 @@ namespace sw
             config._seatCount         = HubCardTurnPolicy::kSeatCount;
             config._maxRoomCount      = static_cast<int32>( HubCardTurnPolicy::kMaxRoomID );
             config._maxActionsPerRoom = kMaxActionsPerRoom;
-            _policy.setShuffleKey( HubCardTableInternal::makeShuffleKey() );
+            _policy.setShuffleKey( HubCardTableComponentInternal::makeShuffleKey() );
             if ( _server.initialize( link._pPeers, config, &_policy ) )
                 _routerSubscription = link._pRouter->registerHandler( &_server );
         }

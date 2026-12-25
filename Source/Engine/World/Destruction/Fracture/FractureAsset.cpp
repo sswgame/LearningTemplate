@@ -54,7 +54,7 @@ namespace sw
                 else
                 {
                     const uint32 minBytes = StateIO::measureElementBytes<T>( element );
-                    if ( io.check( ReadLimits::canHoldCount( count, minBytes, io.getArchive().getRemainingBytes() ) ) == false )
+                    if ( io.validate( ReadLimits::canHoldCount( count, minBytes, io.getArchive().getRemainingBytes() ) ) == false )
                         return;
                     inoutList.clear();
                     inoutList.resize( count );
@@ -249,7 +249,7 @@ namespace sw
         counts._vertex = static_cast<uint32>( _listVertex.size() );
         counts._hull   = static_cast<uint32>( _listHullPoint.size() );
         Archive archive;
-        archive.writeFormatHead( kFormat );
+        archive.writeFormatHeader( kFormat );
         {
             // 쓰기는 값을 바꾸지 않는다(`StateIO::writeObject` 와 같은 약속). 칸 배치 함수 하나를 쓰기 · 읽기가 함께 지나려고 const 를 벗긴다.
             FractureAsset& asset = const_cast<FractureAsset&>( *this );
@@ -270,7 +270,7 @@ namespace sw
         return StagedRead::into( *this, [&]( FractureAsset& staged )
         {
             Archive archive( pData, pData != nullptr ? size : 0 );
-            if ( archive.readFormatHead( kFormat, "fracture asset" ) == false )
+            if ( archive.readFormatHeader( kFormat, "fracture asset" ) == false )
                 return false;
             StateIO                       io( archive );
             FractureAssetInternal::Counts counts;

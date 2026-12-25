@@ -1,4 +1,4 @@
-"""톤 곡선 LUT 를 굽는다. 톤 곡선 `ToneCurve::LUT`(PostProcessValues.h)이 컬러 그레이딩 LUT 로 읽는 띠(가로 N² × 세로 N, 8 비트 PNG)를 쓴다.
+"""톤 곡선 LUT 를 굽는다. 톤 곡선 `ToneCurve::LUT`(PostProcessSettings.h)이 컬러 그레이딩 LUT 로 읽는 띠(가로 N² × 세로 N, 8 비트 PNG)를 쓴다.
 
 `LUT` 곡선은 노출을 건 색을 `x / (x + 1)` 로 [0,1) 에 담고(Tony McMapface 와 같은 입력 꼴) LUT 가 출력을 준다. 그래서 텍셀 (r, g, b) 은
 입력 e = 번호 / (N - 1) 을 장면 값 x = e / (1 - e) 로 풀어 곡선에 넣은 출력이다. 곡선 식은 display_encode.hlsli 의 DisplayEncode::applyACESFit · applyAgx 와 같다.

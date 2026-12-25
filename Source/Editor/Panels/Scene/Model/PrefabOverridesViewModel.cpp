@@ -62,7 +62,7 @@ namespace sw::editor
 
     void PrefabOverridesViewModel::applyAllToTemplate()
     {
-        if ( EditorToolAssetCommands::applyPrefabOverridesToTemplate( PrefabOverridesViewModelInternal::getPrefabTargetInstance() ) )
+        if ( EditorToolAssetCommands::applyPrefabOverridesToAsset( PrefabOverridesViewModelInternal::getPrefabTargetInstance() ) )
             SW_LOG_TRACE_ID( "PrefabTool.AppliedAllInstanceOverrides", "Applied all instance overrides back to template %#", _selectedPrefabPath.c_str() );
         else
             SW_LOG_ERROR_ID( "PrefabTool.CouldNotApplyOverrides", "Could not apply overrides to template %#", _selectedPrefabPath.c_str() );

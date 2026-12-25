@@ -41,27 +41,27 @@ namespace
  */
 SW_TEST_CASE( SkinLayerBakeTest, KeyFollowsStackAndIgnoresSubQuantumNoise )
 {
-    const vector<ResolvedSkinLayer> stack = makeStack();
-    const vector<uint32>            noSmear( stack.size(), 0u );
-    const uint64                    key = SkinLayerBakeBinding::computeStackKey( stack, noSmear, "body.dds", 512, 7 );
-    SW_EXPECT_EQUAL( key, SkinLayerBakeBinding::computeStackKey( stack, noSmear, "body.dds", 512, 7 ) );
+    const vector<ResolvedSkinLayer> listStack = makeStack();
+    const vector<uint32>            noSmear( listStack.size(), 0u );
+    const uint64                    key = SkinLayerBakeBinding::computeStackKey( listStack, noSmear, "body.dds", 512, 7 );
+    SW_EXPECT_EQUAL( key, SkinLayerBakeBinding::computeStackKey( listStack, noSmear, "body.dds", 512, 7 ) );
     // 번짐이 없으면 주인이 달라도 같은 열쇠 — 같은 프리셋의 NPC 들이 한 장을 나눈다.
-    SW_EXPECT_EQUAL( key, SkinLayerBakeBinding::computeStackKey( stack, noSmear, "body.dds", 512, 99 ) );
+    SW_EXPECT_EQUAL( key, SkinLayerBakeBinding::computeStackKey( listStack, noSmear, "body.dds", 512, 99 ) );
 
-    vector<ResolvedSkinLayer> noisy = stack;
-    noisy[0]._value._color._r += 0.0005f; // 1/255 보다 작다
-    SW_EXPECT_EQUAL( key, SkinLayerBakeBinding::computeStackKey( noisy, noSmear, "body.dds", 512, 7 ) );
+    vector<ResolvedSkinLayer> listNoisy = listStack;
+    listNoisy[0]._value._color._r += 0.0005f; // 1/255 보다 작다
+    SW_EXPECT_EQUAL( key, SkinLayerBakeBinding::computeStackKey( listNoisy, noSmear, "body.dds", 512, 7 ) );
 
-    vector<ResolvedSkinLayer> recolored = stack;
-    recolored[0]._value._color._r       = 0.5f;
-    SW_EXPECT_NOT_EQUAL( key, SkinLayerBakeBinding::computeStackKey( recolored, noSmear, "body.dds", 512, 7 ) );
-    vector<ResolvedSkinLayer> moved = stack;
-    moved[1]._value._offset._x      = 0.2f;
-    SW_EXPECT_NOT_EQUAL( key, SkinLayerBakeBinding::computeStackKey( moved, noSmear, "body.dds", 512, 7 ) );
-    const vector<ResolvedSkinLayer> reordered{ stack[1], stack[0] };
-    SW_EXPECT_NOT_EQUAL( key, SkinLayerBakeBinding::computeStackKey( reordered, noSmear, "body.dds", 512, 7 ) );
-    SW_EXPECT_NOT_EQUAL( key, SkinLayerBakeBinding::computeStackKey( stack, noSmear, "other.dds", 512, 7 ) );
-    SW_EXPECT_NOT_EQUAL( key, SkinLayerBakeBinding::computeStackKey( stack, noSmear, "body.dds", 256, 7 ) );
+    vector<ResolvedSkinLayer> listRecolored = listStack;
+    listRecolored[0]._value._color._r       = 0.5f;
+    SW_EXPECT_NOT_EQUAL( key, SkinLayerBakeBinding::computeStackKey( listRecolored, noSmear, "body.dds", 512, 7 ) );
+    vector<ResolvedSkinLayer> listMoved = listStack;
+    listMoved[1]._value._offset._x      = 0.2f;
+    SW_EXPECT_NOT_EQUAL( key, SkinLayerBakeBinding::computeStackKey( listMoved, noSmear, "body.dds", 512, 7 ) );
+    const vector<ResolvedSkinLayer> listReordered{ listStack[1], listStack[0] };
+    SW_EXPECT_NOT_EQUAL( key, SkinLayerBakeBinding::computeStackKey( listReordered, noSmear, "body.dds", 512, 7 ) );
+    SW_EXPECT_NOT_EQUAL( key, SkinLayerBakeBinding::computeStackKey( listStack, noSmear, "other.dds", 512, 7 ) );
+    SW_EXPECT_NOT_EQUAL( key, SkinLayerBakeBinding::computeStackKey( listStack, noSmear, "body.dds", 256, 7 ) );
 }
 
 /**
@@ -69,15 +69,15 @@ SW_TEST_CASE( SkinLayerBakeTest, KeyFollowsStackAndIgnoresSubQuantumNoise )
  */
 SW_TEST_CASE( SkinLayerBakeTest, SmearRevisionRebakesPerOwner )
 {
-    const vector<ResolvedSkinLayer> stack = makeStack();
-    const vector<uint32>            noSmear( stack.size(), 0u );
-    const vector<uint32>            smear{ 3u, 0u };
-    const vector<uint32>            smearLater{ 4u, 0u };
-    const uint64                    clean = SkinLayerBakeBinding::computeStackKey( stack, noSmear, "body.dds", 512, 7 );
-    const uint64                    wet   = SkinLayerBakeBinding::computeStackKey( stack, smear, "body.dds", 512, 7 );
+    const vector<ResolvedSkinLayer> listStack = makeStack();
+    const vector<uint32>            noSmear( listStack.size(), 0u );
+    const vector<uint32>            listSmear{ 3u, 0u };
+    const vector<uint32>            listSmearLater{ 4u, 0u };
+    const uint64                    clean = SkinLayerBakeBinding::computeStackKey( listStack, noSmear, "body.dds", 512, 7 );
+    const uint64                    wet   = SkinLayerBakeBinding::computeStackKey( listStack, listSmear, "body.dds", 512, 7 );
     SW_EXPECT_NOT_EQUAL( clean, wet );
-    SW_EXPECT_NOT_EQUAL( wet, SkinLayerBakeBinding::computeStackKey( stack, smearLater, "body.dds", 512, 7 ) );
-    SW_EXPECT_NOT_EQUAL( wet, SkinLayerBakeBinding::computeStackKey( stack, smear, "body.dds", 512, 8 ) );
+    SW_EXPECT_NOT_EQUAL( wet, SkinLayerBakeBinding::computeStackKey( listStack, listSmearLater, "body.dds", 512, 7 ) );
+    SW_EXPECT_NOT_EQUAL( wet, SkinLayerBakeBinding::computeStackKey( listStack, listSmear, "body.dds", 512, 8 ) );
     SW_EXPECT_TRUE( SkinLayerBakeBinding::makeTargetPath( wet, "albedo" ).find( "rendertarget/skinlayer/" ) == 0 );
 }
 

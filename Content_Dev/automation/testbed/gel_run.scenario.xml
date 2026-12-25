@@ -9,7 +9,7 @@
 	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="60"/>
 	<Press slot="Key.W"/>
 	<WaitUntil watch="Object.Z" target="Player" atLeast="20" timeoutFrames="200"/>
-	<Expect watch="Object.Property" target="SpeedGel" key="GelSurfaceComponent._exitSpeed" atLeast="9.9"/>
+	<Expect watch="Object.Property" target="SpeedGel" key="SurfaceModifierComponent._exitSpeed" atLeast="9.9"/>
 	<Release slot="Key.W"/>
 	<Pass/>
 </Scenario>

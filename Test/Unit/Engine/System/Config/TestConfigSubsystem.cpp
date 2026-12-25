@@ -103,19 +103,19 @@ SW_TEST_CASE( ConfigManagerTest, MissingRequiredFileFails )
     SW_EXPECT_LOG( "Config.RequiredMissing" );
     {
         ConfigSubsystem manager;
-        SW_EXPECT_NULL( manager.loadHostConfig<EngineConfig>( ConfigSource::disk( missingPath.str() ) ) );
+        SW_EXPECT_NULL( manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromDisk( missingPath.str() ) ) );
         SW_EXPECT_NULL( manager.getConfig<EngineConfig>() );
     }
     {
         ConfigSubsystem manager;
-        SW_EXPECT_NULL( manager.loadHostConfig<GameConfig>( ConfigSource::disk( missingPath.str() ) ) );
+        SW_EXPECT_NULL( manager.loadHostConfig<GameConfig>( ConfigSource::makeFromDisk( missingPath.str() ) ) );
         SW_EXPECT_NULL( manager.getConfig<GameConfig>() );
     }
 
     // 2) 선택 설정은 없음을 돌려주고 아무것도 등록하지 않는다(로그도 없다).
     {
         ConfigSubsystem manager;
-        SW_EXPECT_TRUE( manager.loadOptionalConfig<GameConfig>( ConfigSource::disk( missingPath.str() ) ) == ReadResult::Missing );
+        SW_EXPECT_TRUE( manager.loadOptionalConfig<GameConfig>( ConfigSource::makeFromDisk( missingPath.str() ) ) == ReadResult::Missing );
         SW_EXPECT_NULL( manager.getConfig<GameConfig>() );
     }
 
@@ -123,7 +123,7 @@ SW_TEST_CASE( ConfigManagerTest, MissingRequiredFileFails )
     {
         ConfigSubsystem manager;
         const string    baked         = makeEngineConfigJSON( 640, 480 );
-        EngineConfig*   pEngineConfig = manager.loadHostConfig<EngineConfig>( ConfigSource::baked( baked.c_str() ) );
+        EngineConfig*   pEngineConfig = manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromBaked( baked.c_str() ) );
         SW_REQUIRE_NOT_NULL( pEngineConfig );
         SW_EXPECT_EQUAL( 640u, pEngineConfig->_window._width );
     }
@@ -243,7 +243,7 @@ SW_TEST_CASE_EACH( ConfigManagerTest, InvalidFileStopsAndNamesTheKey, kArrInvali
 
     SW_EXPECT_LOG( param._pExpectedID );
     ConfigSubsystem manager;
-    SW_EXPECT_TRUE_MSG( manager.loadHostConfig<EngineConfig>( ConfigSource::disk( path.str() ) ) == nullptr, param._pKey );
+    SW_EXPECT_TRUE_MSG( manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromDisk( path.str() ) ) == nullptr, param._pKey );
     SW_EXPECT_NULL( manager.getConfig<EngineConfig>() );
 }
 
@@ -484,7 +484,7 @@ SW_TEST_CASE( ConfigManagerTest, PlatformOverrideFileLayersOnTheBase )
     SW_REQUIRE_TRUE( FileUtil::writeFile( overridePath, R"({ "_window": { "_width": 1280 } })" ).has_value() );
     {
         ConfigSubsystem manager;
-        SW_REQUIRE_TRUE( manager.loadHostConfig<EngineConfig>( ConfigSource::disk( basePath.str(), overridePath.str() ) ) != nullptr );
+        SW_REQUIRE_TRUE( manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromDisk( basePath.str(), overridePath.str() ) ) != nullptr );
         const EngineConfig* pConfig = manager.getConfig<EngineConfig>();
         SW_EXPECT_EQUAL( 1280u, pConfig->_window._width );
         SW_EXPECT_EQUAL( 600u, pConfig->_window._height );
@@ -501,7 +501,7 @@ SW_TEST_CASE( ConfigManagerTest, PlatformOverrideFileLayersOnTheBase )
     {
         ConfigSubsystem manager;
         const string    baked  = makeEngineConfigJSON( 640, 480 );
-        EngineConfig*   pBaked = manager.loadHostConfig<EngineConfig>( ConfigSource::baked( baked.c_str(), R"({ "_window": { "_height": 360 } })" ) );
+        EngineConfig*   pBaked = manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromBaked( baked.c_str(), R"({ "_window": { "_height": 360 } })" ) );
         SW_REQUIRE_NOT_NULL( pBaked );
         SW_EXPECT_EQUAL( 640u, pBaked->_window._width );
         SW_EXPECT_EQUAL( 360u, pBaked->_window._height );
@@ -512,14 +512,14 @@ SW_TEST_CASE( ConfigManagerTest, PlatformOverrideFileLayersOnTheBase )
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     {
         ConfigSubsystem manager;
-        SW_EXPECT_NULL( manager.loadHostConfig<EngineConfig>( ConfigSource::disk( basePath.str(), overridePath.str() ) ) );
+        SW_EXPECT_NULL( manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromDisk( basePath.str(), overridePath.str() ) ) );
     }
 
     // 5) 구조체 칸 안의 모르는 키도 모르는 키 하나로 끝난다 — 읽지 못한 `_render` 를 읽기 전 값(새 객체의 0, 범위 밖)으로 되돌리는 길이 범위 검사로 덧나지 않는다.
     SW_REQUIRE_TRUE( FileUtil::writeFile( overridePath, R"({ "_render": { "_shadowCullSlots": 4 } })" ).has_value() );
     {
         ConfigSubsystem manager;
-        SW_EXPECT_NULL( manager.loadHostConfig<EngineConfig>( ConfigSource::disk( basePath.str(), overridePath.str() ) ) );
+        SW_EXPECT_NULL( manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromDisk( basePath.str(), overridePath.str() ) ) );
     }
 }
 
@@ -544,7 +544,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityTierLayersAfterPlatform )
     // 1) 단계가 플랫폼 위에 선다 — 같은 키는 단계가, 단계가 적지 않은 키는 플랫폼이, 둘 다 적지 않은 키는 바탕이 남는다.
     {
         ConfigSubsystem     manager;
-        const EngineConfig* pConfig = manager.loadHostConfig<EngineConfig>( ConfigSource::disk( basePath.str(), overridePath.str() ).withRenderQuality( qualityPath.str(), "low" ) );
+        const EngineConfig* pConfig = manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromDisk( basePath.str(), overridePath.str() ).withRenderQuality( qualityPath.str(), "low" ) );
         SW_REQUIRE_NOT_NULL( pConfig );
         SW_EXPECT_EQUAL( 4u, pConfig->_render._shadowLocalCullSlotLimit );
         SW_EXPECT_EQUAL( 5u, pConfig->_render._maxExtraViewCount );
@@ -572,13 +572,13 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityTierLayersAfterPlatform )
     for ( const utf8* pTier : { "", "high" } )
     {
         ConfigSubsystem     manager;
-        const EngineConfig* pConfig = manager.loadHostConfig<EngineConfig>( ConfigSource::disk( basePath.str(), overridePath.str() ).withRenderQuality( qualityPath.str(), pTier ) );
+        const EngineConfig* pConfig = manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromDisk( basePath.str(), overridePath.str() ).withRenderQuality( qualityPath.str(), pTier ) );
         SW_REQUIRE_NOT_NULL( pConfig );
         SW_EXPECT_EQUAL( 10u, pConfig->_render._shadowLocalCullSlotLimit );
     }
     {
         ConfigSubsystem     manager;
-        const EngineConfig* pConfig = manager.loadHostConfig<EngineConfig>( ConfigSource::disk( basePath.str() ).withRenderQuality( qualityPath.str(), "" ) );
+        const EngineConfig* pConfig = manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "" ) );
         SW_REQUIRE_NOT_NULL( pConfig );
         SW_EXPECT_EQUAL( baseRender._shadowLocalCullSlotLimit, pConfig->_render._shadowLocalCullSlotLimit );
         SW_EXPECT_EQUAL( baseRender._maxExtraViewCount, pConfig->_render._maxExtraViewCount );
@@ -589,7 +589,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityTierLayersAfterPlatform )
         ConfigSubsystem     manager;
         const string        baked   = makeEngineConfigJSON( 640, 480 );
         const EngineConfig* pConfig = manager.loadHostConfig<EngineConfig>(
-            ConfigSource::baked( baked.c_str(), R"({ "_render": { "_shadowLocalCullSlotLimit": 10, "_maxExtraViewCount": 5 } })" )
+            ConfigSource::makeFromBaked( baked.c_str(), R"({ "_render": { "_shadowLocalCullSlotLimit": 10, "_maxExtraViewCount": 5 } })" )
                 .withRenderQuality( R"({ "low": { "_shadowLocalCullSlotLimit": 4 } })", "low" ) );
         SW_REQUIRE_NOT_NULL( pConfig );
         SW_EXPECT_EQUAL( 4u, pConfig->_render._shadowLocalCullSlotLimit );
@@ -610,7 +610,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityRejectsUnknownTierAndKey )
     SW_EXPECT_LOG( "Config.RenderQualityMissing" );
     {
         ConfigSubsystem manager;
-        SW_EXPECT_NULL( manager.loadHostConfig<EngineConfig>( ConfigSource::disk( basePath.str() ).withRenderQuality( qualityPath.str(), "low" ) ) );
+        SW_EXPECT_NULL( manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "low" ) ) );
     }
 
     // 2) 없는 단계 이름.
@@ -618,7 +618,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityRejectsUnknownTierAndKey )
     SW_EXPECT_LOG( "Config.RenderQualityUnknownTier" );
     {
         ConfigSubsystem manager;
-        SW_EXPECT_NULL( manager.loadHostConfig<EngineConfig>( ConfigSource::disk( basePath.str() ).withRenderQuality( qualityPath.str(), "nope" ) ) );
+        SW_EXPECT_NULL( manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "nope" ) ) );
     }
 
     // 3) 단계의 모르는 키, 그리고 `_render` 밖 칸(단계는 `_render` 안쪽이라 `_window` 는 RenderSettings 의 모르는 키다).
@@ -627,7 +627,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityRejectsUnknownTierAndKey )
     {
         SW_REQUIRE_TRUE( FileUtil::writeFile( qualityPath, pTiers ).has_value() );
         ConfigSubsystem manager;
-        SW_EXPECT_NULL( manager.loadHostConfig<EngineConfig>( ConfigSource::disk( basePath.str() ).withRenderQuality( qualityPath.str(), "low" ) ) );
+        SW_EXPECT_NULL( manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "low" ) ) );
     }
 
     // 4) 단계가 객체가 아니다.
@@ -635,7 +635,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityRejectsUnknownTierAndKey )
     SW_EXPECT_LOG( "Config.RenderQualityTierNotObject" );
     {
         ConfigSubsystem manager;
-        SW_EXPECT_NULL( manager.loadHostConfig<EngineConfig>( ConfigSource::disk( basePath.str() ).withRenderQuality( qualityPath.str(), "low" ) ) );
+        SW_EXPECT_NULL( manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "low" ) ) );
     }
 }
 
@@ -651,7 +651,7 @@ SW_TEST_CASE( ConfigManagerTest, CommittedRenderQualityTiersLoad )
     SW_EXPECT_TRUE( listTier.empty() == false );
 
     ConfigSubsystem baseOnly;
-    SW_REQUIRE_NOT_NULL( baseOnly.loadHostConfig<EngineConfig>( ConfigSource::baked( shipping_host::kEngineConfigJSON ) ) );
+    SW_REQUIRE_NOT_NULL( baseOnly.loadHostConfig<EngineConfig>( ConfigSource::makeFromBaked( shipping_host::kEngineConfigJSON ) ) );
     const expected<string> baseText = JSONSerializer::serialize( baseOnly.getConfig<EngineConfig>(), *EngineConfig::StaticType() );
     SW_REQUIRE_TRUE( baseText.has_value() );
 
@@ -659,7 +659,7 @@ SW_TEST_CASE( ConfigManagerTest, CommittedRenderQualityTiersLoad )
     for ( const string& tier : listTier )
     {
         ConfigSubsystem     manager;
-        const EngineConfig* pConfig = manager.loadHostConfig<EngineConfig>( ConfigSource::baked( shipping_host::kEngineConfigJSON ).withRenderQuality( shipping_host::kRenderQualityJSON, tier ) );
+        const EngineConfig* pConfig = manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromBaked( shipping_host::kEngineConfigJSON ).withRenderQuality( shipping_host::kRenderQualityJSON, tier ) );
         SW_REQUIRE_TRUE_MSG( pConfig != nullptr, tier.c_str() );
         if ( tier != "high" )
             continue;
@@ -697,7 +697,7 @@ SW_TEST_CASE( ConfigManagerTest, CommittedMaterialQualityPerPlatformAndTier )
     {
         ConfigSubsystem     manager;
         const EngineConfig* pConfig =
-            manager.loadHostConfig<EngineConfig>( ConfigSource::disk( config::kFileRuntimeEngineConfig, testCase._pOverridePath ).withRenderQuality( config::kFileRuntimeRenderQuality, testCase._pTier ) );
+            manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromDisk( config::kFileRuntimeEngineConfig, testCase._pOverridePath ).withRenderQuality( config::kFileRuntimeRenderQuality, testCase._pTier ) );
         SW_REQUIRE_TRUE_MSG( pConfig != nullptr, testCase._pTier );
         SW_EXPECT_TRUE_MSG( pConfig->_render._materialQualityLevel == testCase._expected, testCase._pTier );
         SW_EXPECT_TRUE_MSG( pConfig->_render._maxShaderLOD == 600u, testCase._pTier );
@@ -719,7 +719,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityAppliesInPlace )
     SW_EXPECT_LOG( "ConfigSubsystem.RenderQualityBeforeLoad" );
     SW_EXPECT_FALSE( manager.applyRenderQuality( "low" ) ); // 읽은 출처가 없으면 다시 읽을 수 없다
 
-    const EngineConfig* pConfig = manager.loadEngineConfig( ConfigSource::disk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
+    const EngineConfig* pConfig = manager.loadEngineConfig( ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
     SW_REQUIRE_NOT_NULL( pConfig );
     const uint32       baseLimit          = pConfig->_render._shadowLocalCullSlotLimit;
     uint32             notifyCount        = 0;
@@ -777,7 +777,7 @@ SW_TEST_CASE( ConfigManagerTest, InPlaceWriteWaitsForWriteFence )
     } ) );
 
     // 1) 첫 읽기는 덮지 않는다.
-    const EngineConfig* pConfig = manager.loadEngineConfig( ConfigSource::disk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
+    const EngineConfig* pConfig = manager.loadEngineConfig( ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
     SW_REQUIRE_NOT_NULL( pConfig );
     SW_EXPECT_EQUAL( 0u, fenceCount );
     const uint32 baseLimit = pConfig->_render._shadowLocalCullSlotLimit;
@@ -814,7 +814,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityRewritesOnlyRenderSettings )
     SW_REQUIRE_TRUE( FileUtil::writeFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4 }, "high": {} })" ).has_value() );
 
     ConfigSubsystem     manager;
-    const EngineConfig* pConfig = manager.loadEngineConfig( ConfigSource::disk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
+    const EngineConfig* pConfig = manager.loadEngineConfig( ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
     SW_REQUIRE_NOT_NULL( pConfig );
     SW_REQUIRE_TRUE( FileUtil::writeFile( basePath, makeEngineConfigJSON( 1024, 600 ) ).has_value() );
 
@@ -835,7 +835,7 @@ SW_TEST_CASE( ConfigManagerTest, EngineConfigOverwriteRejectsOtherThread )
     SW_REQUIRE_TRUE( FileUtil::writeFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4 }, "high": {} })" ).has_value() );
 
     ConfigSubsystem     manager;
-    const EngineConfig* pConfig = manager.loadEngineConfig( ConfigSource::disk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
+    const EngineConfig* pConfig = manager.loadEngineConfig( ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
     SW_REQUIRE_NOT_NULL( pConfig );
     const uint32 baseLimit = pConfig->_render._shadowLocalCullSlotLimit;
 
@@ -870,19 +870,19 @@ SW_TEST_CASE( ConfigManagerTest, ReadConfigMergesBaseChain )
 /** @brief [ConfigManagerTest] 자식 역할: 구운 글 없이 구운 출처를 만든다. 경로 빈 디스크 출처로 바뀌지 않고 멈춰야 한다. */
 SW_TEST_CHILD_ROLE( ConfigManagerTest, BakedSourceWithoutJSONChild )
 {
-    const ConfigSource source = ConfigSource::baked( nullptr );
+    const ConfigSource source = ConfigSource::makeFromBaked( nullptr );
     SW_EXPECT_TRUE( source.isBaked() == false ); // 여기까지 오면 멈추지 않은 것이다
 }
 
 /** @brief [ConfigManagerTest] 출처 종류는 만든 함수가 정한다 — 빈 글도 구운 출처이고, 글 없는 구운 출처는 멈춘다 */
 SW_TEST_CASE( ConfigManagerTest, BakedSourceKindDoesNotDependOnThePointer, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
-    SW_EXPECT_TRUE( ConfigSource::baked( "" ).isBaked() );
-    SW_EXPECT_FALSE( ConfigSource::disk( "" ).isBaked() );
+    SW_EXPECT_TRUE( ConfigSource::makeFromBaked( "" ).isBaked() );
+    SW_EXPECT_FALSE( ConfigSource::makeFromDisk( "" ).isBaked() );
 
     const test::ChildRunResult child = test::runChildRole( "ConfigManagerTest.BakedSourceWithoutJSONChild", {}, Duration::fromSeconds( 120 ) );
     SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );
-    SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "ConfigSource::baked got no baked JSON" ), child.getOutputTail() );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "ConfigSource::makeFromBaked got no baked JSON" ), child.getOutputTail() );
 }
 
 /** @brief [ConfigManagerTest] 자식 역할: 빈 기동 설정 칸을 읽는다. 배포 구성에서도 널을 돌려주지 않고 멈춰야 한다. */

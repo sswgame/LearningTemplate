@@ -33,9 +33,9 @@ namespace sw
                     bool bOn{ false };
                     if ( StringUtil::tryParseBool( listArgument[0], bOn ) == false )
                         return DevCommandFailure::invalidArguments();
-                    (void)GameAutoplay::setOn( bOn ); // 위에서 등록을 확인했다
+                    (void)GameAutoplay::setEnabled( bOn ); // 위에서 등록을 확인했다
                 }
-                return DevCommandReply::okFormat( "%# autoplay %# (%#)", pActive->_pGameName, GameAutoplay::isOn() ? "on" : "off", pActive->_pVariableName );
+                return DevCommandReply::okFormat( "%# autoplay %# (%#)", pActive->_pGameName, GameAutoplay::isEnabled() ? "on" : "off", pActive->_pVariableName );
             }
         };
     } // namespace
@@ -47,7 +47,7 @@ namespace sw
     class GameAutoplayQuery final : public IGameAutoplayQuery
     {
     public:
-        [[nodiscard]] bool isGameAutoplayOn() const override { return GameAutoplay::isOn(); }
+        [[nodiscard]] bool isGameAutoplayOn() const override { return GameAutoplay::isEnabled(); }
     };
 
     /**
@@ -66,7 +66,7 @@ namespace sw
         GameAutoplayQuery _query;
     };
 
-    SW_ENGINE_SUBSYSTEM( GameAutoplaySubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( GameAutoplaySubsystem, Shared, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         GameAutoplaySubsystem&      subsystem = scope.emplaceSubsystem<GameAutoplaySubsystem>();
         [[maybe_unused]] const bool bExposed  = scope.exposeMember<IGameAutoplayQuery>( subsystem, subsystem.getQuery() );

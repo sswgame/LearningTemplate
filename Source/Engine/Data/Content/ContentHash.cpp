@@ -29,7 +29,7 @@ namespace sw
             static constexpr uint64 kWriteTicksPerMs = 10000u;
 
             /** @brief 파일을 조각으로 읽어 해시를 구하고 읽은 바이트를 @p inoutByteCount 에 더합니다(캐시 밖 본체). 못 읽으면 그 오류입니다. */
-            static expected<uint64> readFileHash( const DiskPath& absPath, atomic<uint64>& inoutByteCount )
+            static expected<uint64> computeFileHash( const DiskPath& absPath, atomic<uint64>& inoutByteCount )
             {
                 uint64                 byteCount = 0;
                 const expected<uint64> hash      = ContentHash::computeFileStream( absPath, &byteCount );
@@ -57,7 +57,7 @@ namespace sw
         return nowFileTimeMs - writeTimeMs > ContentHashInternal::kRacyWindowMs;
     }
 
-    uint64 ContentHash::computeBytes( const uint8* pData, size_t size )
+    uint64 ContentHash::computeBytesHash( const uint8* pData, size_t size )
     {
         return appendBytes( kInitialState, pData, size );
     }
@@ -154,7 +154,7 @@ namespace sw
             }
         }
 
-        const expected<uint64> hash = ContentHashInternal::readFileHash( absPath, _hashedByteCount );
+        const expected<uint64> hash = ContentHashInternal::computeFileHash( absPath, _hashedByteCount );
         // 자기 쓰기도 시간 창이 지나야 남긴다 — 쓴 그 틱에 바깥 도구가 같은 크기로 다시 쓰면 도장으로 알 길이 없다(두 프로세스의 순서 없는 경합).
         const bool bHashedWithStat = bHasFileStat && hash.has_value();
         if ( bHashedWithStat == false || ContentHash::isStatStable( fileStat ) == false )
@@ -259,13 +259,13 @@ namespace sw
         ++_writeSerial; // "전부 다시 본다"(수동 리로드)는 해시를 기억해 둔 쪽(`ShaderCompileSession`)도 버리게 한다 — 바깥 편집기가 고친 헤더를 시간 창 안에서도 곧바로 본다
     }
 
-    LocalContentHashCacheScope::LocalContentHashCacheScope( LocalContentHashCacheUse use )
+    ScopedLocalContentHashCache::ScopedLocalContentHashCache( LocalContentHashCacheUse use )
         : _use{ use }
     {
         ContentHashInternal::loadLocalCache();
     }
 
-    LocalContentHashCacheScope::~LocalContentHashCacheScope()
+    ScopedLocalContentHashCache::~ScopedLocalContentHashCache()
     {
         if ( _use != LocalContentHashCacheUse::LoadAndSave )
             return;

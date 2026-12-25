@@ -140,14 +140,14 @@ namespace sw
             return false;
         }
 
-        /** @brief 바인딩 표(유일 · 0 아님 · `_nextBindingID` 아래)를 보고, 있는 id 를 @p outSetID 에 채웁니다. 항목 · 트랙의 바인딩 검사가 이 집합을 본다(항목마다 표를 훑지 않는다). */
-        void validateBindings( const SequenceAsset& asset, ValidationContext& context, unordered_set<uint32>& outSetID )
+        /** @brief 바인딩 표(유일 · 0 아님 · `_nextBindingID` 아래)를 보고, 있는 id 를 @p outUniqueID 에 채웁니다. 항목 · 트랙의 바인딩 검사가 이 집합을 본다(항목마다 표를 훑지 않는다). */
+        void validateBindings( const SequenceAsset& asset, ValidationContext& context, unordered_set<uint32>& outUniqueID )
         {
             for ( const SequenceBinding& binding : asset._listBinding )
             {
                 if ( binding._id == kSequenceNoBinding || binding._id >= asset._nextBindingID )
                     context.addError( "SequenceAsset.BindingIDRange", "binding '%#' id %# must be 1 or more and below _nextBindingID %#", binding._name, binding._id, asset._nextBindingID );
-                if ( outSetID.insert( binding._id ).second == false )
+                if ( outUniqueID.insert( binding._id ).second == false )
                     context.addError( "SequenceAsset.BindingIDDuplicate", "binding id %# appears twice ('%#')", binding._id, binding._name );
             }
         }
@@ -195,7 +195,7 @@ namespace sw
         return ReflectedXMLFile::loadAsset( assetID, *this );
     }
 
-    bool SequenceAsset::loadFromDiskFile( const DiskPath& diskPath )
+    bool SequenceAsset::loadFromFile( const DiskPath& diskPath )
     {
         if ( diskPath.empty() )
         {
@@ -689,7 +689,7 @@ namespace sw
 
     namespace
     {
-        struct SequenceSpanTracksInternal
+        struct SequenceAssetInternal
         {
             static SkeletalAnimatorComponent* findAnimator( const SequenceSpanContext& context )
             {
@@ -729,7 +729,7 @@ namespace sw
                 pAnimator->setSequencerOverride( context._pState->_overrideID, context._pState->_clip, time, MathUtil::saturate( context._pItem->_amplitude ) * easeWeight );
             }
 
-            static void leaveAnimation( const SequenceSpanContext& context )
+            static void exitAnimation( const SequenceSpanContext& context )
             {
                 context._pState->_animatorOverride.reset(); // 이 구간이 연 자리만 — 같은 대상의 다른 구간 · 시퀀스는 그대로 섞는다
                 context._pState->_clip.reset();
@@ -761,7 +761,7 @@ namespace sw
                 context._pState->_playingID = pSound->postEvent( PostEventDesc{ eventName } );
             }
 
-            static void leaveAudio( const SequenceSpanContext& context )
+            static void exitAudio( const SequenceSpanContext& context )
             {
                 ISoundPlayer* pSound = findSoundPlayer( context );
                 if ( pSound != nullptr )
@@ -783,7 +783,7 @@ namespace sw
                 context._pState->_subtitleLineID = pSubtitles->postSubtitle( speaker, text, shownTime );
             }
 
-            static void leaveSubtitle( const SequenceSpanContext& context )
+            static void exitSubtitle( const SequenceSpanContext& context )
             {
                 // 구간 끝까지 보였으면 읽기 시간으로 이미 내려갔을 수 있다 — 없는 줄 번호는 받는 쪽이 무시한다. 멈춤 · 되감기 · 건너뛰기에서 줄이 남지 않게 한다.
                 ISubtitleSink* pSubtitles = engine::findSubsystem<ISubtitleSink>();
@@ -794,9 +794,9 @@ namespace sw
         };
     } // namespace
 
-    const SequenceSpanHandler kSequenceAnimationSpanHandler{ &SequenceSpanTracksInternal::enterAnimation, &SequenceSpanTracksInternal::updateAnimation, &SequenceSpanTracksInternal::leaveAnimation };
-    const SequenceSpanHandler kSequenceAudioSpanHandler{ &SequenceSpanTracksInternal::enterAudio, nullptr, &SequenceSpanTracksInternal::leaveAudio };
-    const SequenceSpanHandler kSequenceSubtitleSpanHandler{ &SequenceSpanTracksInternal::enterSubtitle, nullptr, &SequenceSpanTracksInternal::leaveSubtitle };
+    const SequenceSpanHandler kSequenceAnimationSpanHandler{ &SequenceAssetInternal::enterAnimation, &SequenceAssetInternal::updateAnimation, &SequenceAssetInternal::exitAnimation };
+    const SequenceSpanHandler kSequenceAudioSpanHandler{ &SequenceAssetInternal::enterAudio, nullptr, &SequenceAssetInternal::exitAudio };
+    const SequenceSpanHandler kSequenceSubtitleSpanHandler{ &SequenceAssetInternal::enterSubtitle, nullptr, &SequenceAssetInternal::exitSubtitle };
 
     SW_ASSET_TYPE( SequenceAsset, SequenceAsset::kAssetType );
 } // namespace sw

@@ -12,7 +12,7 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingTypes.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchModeCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"
-#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerAgent.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerRoster.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchStateStore.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"
 
@@ -45,15 +45,15 @@ namespace sw
         bool _bGameServer{ false };
         /** @brief 파티 · 로비 · 초대 레코드의 수명입니다. */
         PROPERTY( Required )
-        PartyLobbyPolicy _partyLobby{};
+        PartyLobbySettings _partyLobby{};
         /** @brief 대기열의 임대 · 포기 · 통계 대기 시한입니다. */
         PROPERTY( Required )
-        MatchQueuePolicy _queue{};
+        MatchQueueSettings _queue{};
         /** @brief 게임 서버가 배정 명단을 받는 운영 값입니다(`_bGameServer` 가 꺼진 서버도 적는다 — 켜는 순간 값이 있어야 한다). */
         PROPERTY( Required )
-        MatchServerAgentPolicy _agent{};
+        MatchServerRosterSettings _agent{};
         /** @brief 진행 중인 경기 상태의 저장 간격 · 수명 · 크기 상한입니다(`_bGameServer` 일 때 쓴다). */
         PROPERTY( Required )
-        MatchStatePolicy _matchState{};
+        MatchStateSettings _matchState{};
     };
 } // namespace sw

@@ -8,7 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushPayloadUtil.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/UnverifiedJWT.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
@@ -92,7 +92,7 @@ namespace sw
             return _settings._tokenRefreshMin - sinceIssued;
         const JWTClaims claims{ _settings._teamID, now }; // 제공자 토큰은 iss · iat 만 쓴다(만료는 APNs 가 1 시간으로 본다)
         string          token;
-        if ( claims.trySign( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._keyID, _settings._privateKeyPem.reveal(), token ) == false )
+        if ( claims.trySign( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._keyID, _settings._privateKeyPEM.reveal(), token ) == false )
         {
             SW_LOG_ERROR_ID( "ApnsPushProvider.CouldNotSignAPNs", "Could not sign the APNs provider token with the key '%#' - check the authentication key", _settings._keyID.c_str() );
             return Internal::kTokenSignFailed;

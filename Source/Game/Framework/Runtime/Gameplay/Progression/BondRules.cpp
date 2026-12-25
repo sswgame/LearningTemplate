@@ -37,7 +37,7 @@ namespace sw
         const BondActivityDef* pActivity = findActivity( activityID );
         if ( pActivity == nullptr )
             return BondResult::UnknownActivity;
-        const BondUse* pUse = VectorUtil::findBy<&BondUse::_activityID>( bond._listUse, activityID );
+        const BondActivityRecord* pUse = VectorUtil::findBy<&BondActivityRecord::_activityID>( bond._listUse, activityID );
         if ( pUse != nullptr )
         {
             const bool bUsedToday = pUse->_day == day && pUse->_dayCount >= pActivity->_perDay;
@@ -61,11 +61,11 @@ namespace sw
         if ( result != BondResult::Ok )
             return result;
 
-        BondUse*   pUse   = VectorUtil::findBy<&BondUse::_activityID>( bond._listUse, activityID );
-        const bool bFirst = pUse == nullptr;
+        BondActivityRecord* pUse   = VectorUtil::findBy<&BondActivityRecord::_activityID>( bond._listUse, activityID );
+        const bool          bFirst = pUse == nullptr;
         if ( bFirst )
         {
-            bond._listUse.push_back( BondUse{} );
+            bond._listUse.push_back( BondActivityRecord{} );
             pUse              = &bond._listUse.back();
             pUse->_activityID = activityID;
             pUse->_day        = day;

@@ -60,19 +60,19 @@ namespace sw
     {
     public:
         /**
-         * @class Lease
+         * @class Handle
          * @brief 그릴 머티리얼 하나를 빌린 값입니다(`acquireForDraw`). 놓을 때 · 다른 값을 옮겨 받을 때 반납합니다.
          * @details 옮겨 받는 자리는 새 값을 이미 쥔 뒤라, 머티리얼을 바꾸는 쪽이 새 포인터를 넘긴 다음 옛 머티리얼이 캐시에서 지워진다.
          *          머티리얼 포인터를 쥔 것(배치 · 인스턴스)은 이 값보다 먼저 놓는다.
          */
-        class SW_API Lease
+        class SW_API Handle
         {
         public:
-            Lease() = default;
-            ~Lease() { reset(); }
-            Lease( const Lease& )            = delete;
-            Lease& operator=( const Lease& ) = delete;
-            Lease( Lease&& other ) noexcept
+            Handle() = default;
+            ~Handle() { reset(); }
+            Handle( const Handle& )            = delete;
+            Handle& operator=( const Handle& ) = delete;
+            Handle( Handle&& other ) noexcept
                 : _pCache{ other._pCache }
                 , _pMaterial{ other._pMaterial }
                 , _path{ std::move( other._path ) }
@@ -80,11 +80,11 @@ namespace sw
                 other._pCache    = nullptr;
                 other._pMaterial = nullptr;
             }
-            Lease& operator=( Lease&& other ) noexcept
+            Handle& operator=( Handle&& other ) noexcept
             {
                 if ( this != &other )
                 {
-                    Lease previous{ std::move( *this ) }; // 옛 값은 새 값을 쥔 뒤(이 함수를 나갈 때) 놓인다
+                    Handle previous{ std::move( *this ) }; // 옛 값은 새 값을 쥔 뒤(이 함수를 나갈 때) 놓인다
                     _pCache          = other._pCache;
                     _pMaterial       = other._pMaterial;
                     _path            = std::move( other._path );
@@ -138,7 +138,7 @@ namespace sw
          *          화면에서 빠진 것을 알 수 없다(유니티의 마젠타 오류 셰이더 자리). 디바이스 없는 `acquire` 는 파일을 읽지 않아 늘 성공하므로 없는 파일은 여기서 가린다.
          *          파일은 있는데 내용이 틀린 머티리얼은 GPU 에 올릴 때(`Material::initialize`) 실패해 그려지지 않고 오류가 남는다.
          */
-        [[nodiscard]] Lease acquireForDraw( string_view relativePath );
+        [[nodiscard]] Handle acquireForDraw( string_view relativePath );
         /**
          * @brief 경로의 Material 을 다시 로드합니다(붙은 디바이스가 없으면 올리지 않는다 — NotTracked).
          * @details 파일을 먼저 빈 머티리얼에 읽어 본다 — 읽지 못하면 쥔 머티리얼을 건드리지 않고 Failed 다(이전 판으로 계속 그린다). 언리얼 리임포트도 실패하면 옛 에셋을 둔다.
@@ -213,7 +213,7 @@ namespace sw
         MaterialChangeLog&       getPermutationLog() { return _permutationLog; }
         const MaterialChangeLog& getPermutationLog() const { return _permutationLog; }
         /** @brief 늦게 끝나는 일(덮어쓴 텍스처 로드)을 기다리는 주인입니다. 끝나면 렌더 값 변경 기록에 적힌다 — `initializePending` 이 프레임마다 묻는다. */
-        MaterialCompletionWatch& getCompletionWatch() { return _completionWatch; }
+        MaterialPendingLoadTracker& getCompletionWatch() { return _completionWatch; }
 
     private:
         struct Impl;
@@ -234,10 +234,10 @@ namespace sw
         void appendRuntimeSwitchWarmEntries( const Material& material );
 
     private:
-        unique_ptr<Impl>        _impl;
-        MaterialChangeLog       _renderValueLog;  ///< `getRenderValueLog`
-        MaterialChangeLog       _permutationLog;  ///< `getPermutationLog`
-        MaterialCompletionWatch _completionWatch; ///< `getCompletionWatch`
+        unique_ptr<Impl>           _impl;
+        MaterialChangeLog          _renderValueLog;  ///< `getRenderValueLog`
+        MaterialChangeLog          _permutationLog;  ///< `getPermutationLog`
+        MaterialPendingLoadTracker _completionWatch; ///< `getCompletionWatch`
     };
 
     /** @brief `AssetRef<Material>` 은 머티리얼 캐시로 간다. 소유권은 캐시가 갖고 받은 쪽이 `release` 한다. 비동기 요청은 없다(GPU 초기화를 게임 스레드가 한다 — `MaterialCache`). */

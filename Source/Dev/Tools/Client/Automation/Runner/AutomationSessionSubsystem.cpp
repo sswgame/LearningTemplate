@@ -89,7 +89,7 @@ namespace sw
         /** @brief 시나리오가 첫 씬을 선언하는 `<Launch>` 변수 — 게임 프레임워크가 정의하는 이름이다(`GameInstance`). 체인의 단계는 이 씬을 새로 열고 시작한다. */
         constexpr string_view kStartSceneVariable = "gv_firstScene";
         /** @brief 단계 사이에 앞 씬을 비우는 빈 씬의 이름입니다. */
-        constexpr string_view kStageResetSceneName = "AutomationStageReset";
+        constexpr string_view kStageResetSceneName = "AutomationScenarioReset";
         /** @brief 보이는 실행이 끝 결과를 남기는 기본 프레임 수입니다(60 Hz 로 1.5 초 — HUD 가 4 Hz 로 갱신하므로 몇 번은 읽힌다). */
         constexpr int32 kDefaultResultHoldFrames = 90;
     } // namespace
@@ -307,13 +307,13 @@ namespace sw
             // 사람(무인 실행에서는 앞 단계)이 정한 프로세스 수명 값도 시작 값으로 — 사용자 설정, 마지막 입력 장치(글리프 · UI 입력 방식). 게임을 다시 시작하는 것만으로는 바뀌지 않아야 한다
             // (패드를 쥔 사람의 타이틀 복귀가 키보드 글리프로 바뀌지 않게).
             // 셋 다 필수 서브시스템이다(`SW_SUBSYSTEM_SLOT( …, Required, … )`) — 없으면 바인딩이 이미 멈췄으므로 널 검사로 넘기지 않는다.
-            (void)engine::getSubsystem<UserSettingsSubsystem>().restoreStageBaseline();
+            (void)engine::getSubsystem<UserSettingsSubsystem>().restoreScenarioBaseline();
             engine::getSubsystem<InputSubsystem>().setActiveGlyphStyle( InputGlyphStyle::KeyboardMouse );
             engine::getSubsystem<UISubsystem>().setInputMode( UIInputMode::Pointer );
             // 창 크기도 시작 때로 — 앞 단계가 바꾼 크기에서 편집기의 기본 배치를 세우면 도크 칸이 새 프로세스와 화소 몇 개 달라 골든이 어긋났다(씬 뷰 160x64 대 62).
             restoreStartWindowSize();
             // 게임 인스턴스와 무관한 에디터 세션(패널 · 팝업 · 배치)도 새 프로세스처럼 — 에디터가 등록한 되돌리기를 부른다. 게임과 함께 사라질 상태는 아래 재시작이 비운다.
-            (void)AutomationStageResetRegistry::resetAll();
+            (void)AutomationScenarioResetRegistry::resetAll();
             // 패널 · 콘솔이 엔진 서브시스템에 써 둔 도구 상태(씬 뷰 보기 모드 · 프레임 디버거 멈춤 · 디버그 그리기 범주 · 믹서 버스 · 프로파일러 켬)는 패널을 새로 만들어도 남는다.
             // 서브시스템이 `ToolState` 칸으로 쥐므로 칸마다 시작 값으로 돌아간다.
             vector<Subsystem*> listSubsystem;
@@ -421,10 +421,10 @@ namespace sw
 
     string AutomationSessionSubsystem::captureStageAndDescribeLeaks()
     {
-        const bool              bFirstStage = _pChain->getStageIndex() == 0;
-        AutomationStageSnapshot current     = AutomationStageSnapshot::capture( bFirstStage == false && _reproduceInput._bEditor == false );
-        const vector<string>    listLeak    = bFirstStage ? vector<string>{} : AutomationStageSnapshot::describeLeaks( _stageSnapshot, current );
-        _stageSnapshot                      = std::move( current );
+        const bool                 bFirstStage = _pChain->getStageIndex() == 0;
+        AutomationScenarioSnapshot current     = AutomationScenarioSnapshot::capture( bFirstStage == false && _reproduceInput._bEditor == false );
+        const vector<string>       listLeak    = bFirstStage ? vector<string>{} : AutomationScenarioSnapshot::describeLeaks( _stageSnapshot, current );
+        _stageSnapshot                         = std::move( current );
         StringBuilder<constant::buffer::kMax512> text;
         for ( const string& leak : listLeak )
         {
@@ -494,7 +494,7 @@ namespace sw
         // (언리얼 레벨 시작 · `bCameraCut` 에서 `FSceneViewState` 를 새로 세우는 자리, 설계 D5). 게임 시간도 이 프레임부터 흐른다(`AutomationRunner::holdGameTimeUntilStart`).
         const bool bStartedThisFrame = bWasStarted == false && _pRunner->hasStarted();
         if ( bStartedThisFrame && _pEngineRenderer != nullptr )
-            _pEngineRenderer->discardViewTargets();
+            _pEngineRenderer->resetViewTargets();
     }
 
     EngineFrameExit AutomationSessionSubsystem::onFrameEnd( const EngineFrameContext& context )
@@ -550,7 +550,7 @@ namespace sw
     uint32 AutomationSessionSubsystem::findCompletedScreenshotCount()
     {
         const ScreenshotRequestQueueSubsystem* const pMailbox = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
-        return pMailbox != nullptr ? pMailbox->getCompletedPacketSerial() : 0u;
+        return pMailbox != nullptr ? pMailbox->getCompletedPacketCount() : 0u;
     }
 
     void AutomationSessionSubsystem::updateRunTitle()
@@ -559,7 +559,7 @@ namespace sw
         const RHI* const           pRHI        = _pEngineRenderer != nullptr ? _pEngineRenderer->findRHI() : nullptr;
         const utf8* const          pBackend    = pRHI != nullptr && pRHI->hasDevice() ? RHI::getBackendTypeName( pRHI->getCommittedBackend() ) : "";
         const bool                 bRunning    = _pRunner != nullptr && _pRunner->isActive();
-        const bool                 bHasWindow  = pWindowHost != nullptr && pWindowHost->getWindow() != nullptr;
+        const bool                 bHasWindow  = pWindowHost != nullptr && pWindowHost->findWindow() != nullptr;
         _runTitle.onFrameEnd( bHasWindow ? pWindowHost : nullptr, &engine::getSubsystem<CommandLine>(), pBackend,
                               bRunning ? &_runStatus : nullptr );
     }

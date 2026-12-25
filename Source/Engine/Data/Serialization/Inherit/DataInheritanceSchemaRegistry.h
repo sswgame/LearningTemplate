@@ -33,14 +33,14 @@ namespace sw
 } // namespace sw
 
 /** @brief 루트 이름 @p RootName 의 손 XML 형식이 부모를 가리킬 수 있게 올립니다. 팩 쿠커가 이 규칙으로 펼칩니다. */
-#define SW_DATA_INHERITANCE_SCHEMA( RootName, pfnMakeSchema )                                                                                                                           \
-    static_assert( ::sw::string_view( SW_REGISTRAR_MODULE ) == ::sw::string_view( "Engine" ), "the pack cook cannot see a module's registrar - use a Document row of the rule table" ); \
+#define SW_DATA_INHERITANCE_SCHEMA( RootName, pfnMakeSchema )                                                                                                                                \
+    static_assert( ::sw::string_view( SW_GAME_REGISTRAR_MODULE ) == ::sw::string_view( "Engine" ), "the pack cook cannot see a module's registrar - use a Document row of the rule table" ); \
     SW_STATIC_REGISTRATION( dataInheritanceSchema, ::sw::DataInheritanceSchemaEntry, ::sw::DataInheritanceSchemaRegistrar, RootName, #RootName, pfnMakeSchema, nullptr )
 
 /**
  * @brief 칸 규칙으로 풀리지 않는 Engine 형식의 합치기 함수를 올립니다. 읽기(`AssetComposeContext::forMerge`)와 팩 쿠커가 같은 함수로 부모 없는 한 벌을 만듭니다.
  * @details 예외 길이 아니다 — 결과는 다른 형식과 똑같이 펼친 글이고, 런타임은 그 글만 읽는다. 게임 · 키트 형식은 쓸 수 없다(`SW_DATA_INHERITANCE_SCHEMA` 와 같은 까닭).
  */
-#define SW_DATA_INHERITANCE_MERGE( RootName, pfnMerge )                                                                                          \
-    static_assert( ::sw::string_view( SW_REGISTRAR_MODULE ) == ::sw::string_view( "Engine" ), "the pack cook cannot see a module's registrar" ); \
+#define SW_DATA_INHERITANCE_MERGE( RootName, pfnMerge )                                                                                               \
+    static_assert( ::sw::string_view( SW_GAME_REGISTRAR_MODULE ) == ::sw::string_view( "Engine" ), "the pack cook cannot see a module's registrar" ); \
     SW_STATIC_REGISTRATION( dataInheritanceMerge, ::sw::DataInheritanceSchemaEntry, ::sw::DataInheritanceSchemaRegistrar, RootName, #RootName, nullptr, pfnMerge )

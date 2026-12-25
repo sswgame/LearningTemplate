@@ -1,6 +1,6 @@
 /**
  * @file ParallelSwitchComponent.h
- * @brief 닿으면 대상 오브젝트를 끄는 스위치입니다. 인과의 원인을 없애는 자리에 둡니다(`ParallelEchoComponent` 가 맞은편에 옮긴다).
+ * @brief 닿으면 대상 오브젝트를 끄는 스위치입니다. 인과의 원인을 없애는 자리에 둡니다(`ParallelCausalityComponent` 가 맞은편에 옮긴다).
  */
 #pragma once
 #include "Core/Base/Macros.h"

@@ -51,11 +51,11 @@ namespace sw
     }
 
     void BeastHuntCamp::settleHunt( const BeastHuntCatalog& catalog, const LootCatalog& loot, const BeastHuntMealDef& meal, Duration mealTimeLeft,
-                                    const vector<hashed_string>& haul, bool bWon, uint32 seed )
+                                    const vector<hashed_string>& listHaul, bool bWon, uint32 seed )
     {
         if ( bWon )
         {
-            for ( const hashed_string& itemID : haul )
+            for ( const hashed_string& itemID : listHaul )
             {
                 (void)_pantry.addItem( itemID, 1 );
             }
@@ -95,6 +95,6 @@ namespace sw
         io.value( _cookedTime );
         io.value( _pantry );
         io.end();
-        (void)io.check( _huntCount >= 0 && _cookedTime >= Duration{} );
+        (void)io.validate( _huntCount >= 0 && _cookedTime >= Duration{} );
     }
 } // namespace sw

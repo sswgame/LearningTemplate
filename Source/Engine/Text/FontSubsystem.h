@@ -48,7 +48,7 @@ namespace sw
      * @brief 폰트 하나를 찾는 순서입니다. 고른 패밀리의 면, 지금 문화권의 대체 패밀리들, 카탈로그 기본 패밀리 순서이며, 코드 포인트마다 앞에서부터 글리프가 있는 면을 씁니다.
      * @details 연쇄는 (패밀리, 굵기, 기울기, 문화권)마다 한 번 만들어 캐시한다. 값으로 주고받는다(캐시 테이블이 늘어나면 원소 위치가 옮겨지기 때문이다).
      */
-    struct FontFaceChain
+    struct FontFallbackChain
     {
         static constexpr uint32 kMaxFaceCount = 8; ///< 사슬에 담는 면 수 상한. 대체 목록이 더 길면 대체의 뒤를 버리고, 마지막 칸은 기본 패밀리에 남긴다.
 
@@ -106,14 +106,14 @@ namespace sw
         void registerMemoryFontFile( string_view path, vector<uint8> bytes );
 
         /** @brief 그 폰트로 코드 포인트를 그릴 면 연쇄입니다. 지금 문화권의 대체 목록을 씁니다. 시작 전이면 빈 연쇄입니다. */
-        FontFaceChain getFaceChain( const FontDesc& desc );
+        FontFallbackChain getFallbackChain( const FontDesc& desc );
         /**
          * @brief 사슬에서 코드 포인트의 글리프를 가진 첫 면입니다.
          * @details 어디에도 없으면 사슬 첫 면 + 글리프 0(두부)이고, 코드 포인트마다 처음 한 번 경고합니다. 빈 사슬이면 kInvalidFontFaceID.
          */
-        FontFaceID findFaceForCodepoint( const FontFaceChain& chain, uint32 codepoint, uint32& outGlyphIndex );
+        FontFaceID findFaceForCodepoint( const FontFallbackChain& chain, uint32 codepoint, uint32& outGlyphIndex );
         /** @brief 문화권이 바뀌면 연쇄 캐시를 비웁니다(UI 가 텍스트 버전 변경에서 부릅니다). 연 면은 그대로 둡니다. */
-        void invalidateFaceChains();
+        void invalidateFallbackChains();
 
         /** @brief 시작했는지(기본 가족이 열렸는지)입니다. */
         bool isInitialized() const { return _bInitialized; }
@@ -144,10 +144,10 @@ namespace sw
         unique_ptr<GlyphCache>      _glyphCache; ///< 시작할 때 만들고 종료할 때 해제합니다(래스터라이저를 빌립니다).
         FontCatalogDef              _catalog;
         // 아래 세 맵의 키는 해시가 아니라 원문 문자열이다(`FontSubsystemInternal::kKeySeparator` 로 이은 값) — 해시 단독 키는 부딪히면 다른 면을 조용히 돌려준다.
-        unordered_map<string, OpenedFamilyFace> _mapOpenedFamilyFace; ///< (패밀리, 굵기, 기울기)에서 연 면을 찾는 맵입니다.
-        unordered_map<string, FontFaceID>       _mapOpenedFile;       ///< (경로, 면 번호)에서 연 면을 찾는 맵입니다.
-        unordered_map<string, FontFaceChain>    _mapChain;            ///< (FontDesc, 문화권)에서 연쇄를 찾는 맵입니다.
-        unordered_map<string, vector<uint8>>    _mapMemoryFile;       ///< 등록한 메모리 폰트입니다(소문자 경로에서 바이트를 찾습니다).
+        unordered_map<string, OpenedFamilyFace>  _mapOpenedFamilyFace; ///< (패밀리, 굵기, 기울기)에서 연 면을 찾는 맵입니다.
+        unordered_map<string, FontFaceID>        _mapOpenedFile;       ///< (경로, 면 번호)에서 연 면을 찾는 맵입니다.
+        unordered_map<string, FontFallbackChain> _mapChain;            ///< (FontDesc, 문화권)에서 연쇄를 찾는 맵입니다.
+        unordered_map<string, vector<uint8>>     _mapMemoryFile;       ///< 등록한 메모리 폰트입니다(소문자 경로에서 바이트를 찾습니다).
         PROPERTY( Transient )
         OnceKeySet                   _warnedOnce;        ///< 한 번 경고한 항목입니다(패밀리, 코드 포인트 — 원문 키의 해시).
         SystemFontLocator            _systemFontLocator; ///< 시스템 패밀리의 파일 찾기(리눅스는 하위 폴더 색인을 든다)

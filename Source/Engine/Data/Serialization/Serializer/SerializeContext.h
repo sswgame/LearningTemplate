@@ -23,16 +23,16 @@ namespace sw
     class SW_API SerializeContext
     {
     public:
-        using BinaryWriteFn = Delegate<void( const void* pValuePointer, vector<uint8>& outListBuffer )>;
-        using BinaryReadFn  = Delegate<bool( void* pValuePointer, const uint8* pData, size_t size, size_t& offset )>;
+        using BinaryWriteFunction = Delegate<void( const void* pValuePointer, vector<uint8>& outListBuffer )>;
+        using BinaryReadFunction  = Delegate<bool( void* pValuePointer, const uint8* pData, size_t size, size_t& offset )>;
 
-        using TextWriteFn = Delegate<string( const void* pValuePointer )>;
-        using TextReadFn  = Delegate<bool( void* pValuePointer, string_view valueString )>;
+        using TextWriteFunction = Delegate<string( const void* pValuePointer )>;
+        using TextReadFunction  = Delegate<bool( void* pValuePointer, string_view valueString )>;
         /** @brief 텍스트 writer 가 두 값에서 같은 글을 내는지를 글을 만들지 않고 답합니다. */
-        using TextEqualFn = Delegate<bool( const void* pValuePointerA, const void* pValuePointerB )>;
+        using TextEqualFunction = Delegate<bool( const void* pValuePointerA, const void* pValuePointerB )>;
 
-        using OwnedPointerCreateFn = void* ( * )( void* pOuter, hashed_string typeName );
-        using RuntimeTypeInfoFn    = const TypeInfo* ( * )( const void* pInstance );
+        using OwnedPointerCreateFunction = void* ( * )( void* pOuter, hashed_string typeName );
+        using RuntimeTypeInfoFunction    = const TypeInfo* ( * )( const void* pInstance );
 
         /**
          * @brief 등록되지 않은 타입의 다형 원소 하나의 원문입니다(모듈이 안 뜬 컴포넌트 · 지운 타입).
@@ -48,9 +48,9 @@ namespace sw
             size_t          _byteCount{ 0 };
         };
         /** @brief 모르는 원소를 맡습니다. 맡았으면 true 입니다. */
-        using OpaqueElementKeepFn = bool ( * )( void* pOuter, const OpaqueElementView& element );
+        using OpaqueElementKeepFunction = bool ( * )( void* pOuter, const OpaqueElementView& element );
         /** @brief 이 원소가 맡아 둔 원소인지 묻습니다. 그렇다면 원문을 채우고 true 입니다. */
-        using OpaqueElementTryGetFn = bool ( * )( const void* pElement, OpaqueElementView& outElement );
+        using OpaqueElementTryGetFunction = bool ( * )( const void* pElement, OpaqueElementView& outElement );
 
         // ------------------------------------------------------------------------------
         // 1) 수명: 목적은 필수(키는 언제나 대소문자를 무시해 맞춘다 — `hashed_string::matchesWrittenName`)
@@ -77,9 +77,9 @@ namespace sw
         // 2) 핸들러 등록 · 키 정책
         // ------------------------------------------------------------------------------
         /** @brief 바이너리 읽기/쓰기 커스텀 핸들러를 등록합니다. */
-        void registerBinaryHandler( hashed_string typeName, BinaryWriteFn writeFn, BinaryReadFn readFn );
+        void registerBinaryHandler( hashed_string typeName, BinaryWriteFunction writeFn, BinaryReadFunction readFn );
         /** @brief 텍스트 읽기/쓰기 커스텀 핸들러를 등록합니다. @p equalFn 은 비교를 글 없이 하는 값 형식만 주며, 다시 등록하면 writer 와 함께 바뀝니다. */
-        void registerTextHandler( hashed_string typeName, TextWriteFn writeFn, TextReadFn readFn, TextEqualFn equalFn = {} );
+        void registerTextHandler( hashed_string typeName, TextWriteFunction writeFn, TextReadFunction readFn, TextEqualFunction equalFn = {} );
         /**
          * @brief 저장 글 하나로 읽고 쓰는 값 형식 @p T 의 텍스트 핸들러를 `T::kTypeName` 으로 등록합니다. 쓰기는 `T::toText`, 읽기는 `bool T::assign( string_view )`,
          *        비교는 `bool T::hasSameText( const T& ) const`(두 값의 `toText` 가 같은지)다.
@@ -166,23 +166,23 @@ namespace sw
         // 3) 조회: 타입 이름 → 등록된 writer/reader
         // ------------------------------------------------------------------------------
         /** @brief 등록된 바이너리 writer 를 찾습니다. */
-        const BinaryWriteFn* findBinaryWriter( hashed_string typeName ) const;
+        const BinaryWriteFunction* findBinaryWriter( hashed_string typeName ) const;
         /** @brief 등록된 바이너리 reader 를 찾습니다. */
-        const BinaryReadFn* findBinaryReader( hashed_string typeName ) const;
+        const BinaryReadFunction* findBinaryReader( hashed_string typeName ) const;
         /** @brief 등록된 텍스트 writer 를 찾습니다. */
-        const TextWriteFn* findTextWriter( hashed_string typeName ) const;
+        const TextWriteFunction* findTextWriter( hashed_string typeName ) const;
         /** @brief 등록된 텍스트 reader 를 찾습니다. */
-        const TextReadFn* findTextReader( hashed_string typeName ) const;
+        const TextReadFunction* findTextReader( hashed_string typeName ) const;
         /** @brief 텍스트 writer 를 등록한 칸의 비교 함수입니다. writer 가 비교 함수 없이 등록됐으면 nullptr 입니다. */
-        const TextEqualFn* findTextEqual( hashed_string typeName ) const;
+        const TextEqualFunction* findTextEqual( hashed_string typeName ) const;
         /**
          * @brief 내장형 색인으로 고르는 처리기입니다 — 프로퍼티에 묶은 사실(`ReflectValueBinding`)이 쓰는 길이라 이름 해시 조회가 없습니다(배열 한 칸).
          * @details 표는 문맥마다 다르다 — 자기 표 먼저, 없으면 빌려 온 표다(이름 조회와 같은 순서). 내장형이 아닌 이름(`ReflectedAny` 등)은 이름으로 찾는다.
          */
-        const BinaryWriteFn* findBinaryWriter( ReflectBuiltinIndex builtinIndex ) const;
-        const BinaryReadFn*  findBinaryReader( ReflectBuiltinIndex builtinIndex ) const;
-        const TextWriteFn*   findTextWriter( ReflectBuiltinIndex builtinIndex ) const;
-        const TextReadFn*    findTextReader( ReflectBuiltinIndex builtinIndex ) const;
+        const BinaryWriteFunction* findBinaryWriter( ReflectBuiltinIndex builtinIndex ) const;
+        const BinaryReadFunction*  findBinaryReader( ReflectBuiltinIndex builtinIndex ) const;
+        const TextWriteFunction*   findTextWriter( ReflectBuiltinIndex builtinIndex ) const;
+        const TextReadFunction*    findTextReader( ReflectBuiltinIndex builtinIndex ) const;
         /** @brief 레지스트리를 따로 준 문맥이면 true 입니다 — 프로퍼티에 묶은 사실은 엔진 레지스트리의 것이라 이 문맥은 이름으로 찾는다. */
         bool hasCustomTypeRegistry() const noexcept { return _pTypeRegistry != nullptr; }
         /** @brief 타입에 없는 이름의 필드를 건너뛰고 계속하는지(`setSkipUnknownProperties`) 반환합니다. */
@@ -223,14 +223,14 @@ namespace sw
         }
 
         /** @brief `vector<T*>` 등 소유 포인터 원소를 만들 팩토리를 설정합니다. */
-        SerializeContext& setOwnedPointerFactory( OwnedPointerCreateFn createFn )
+        SerializeContext& setOwnedPointerFactory( OwnedPointerCreateFunction createFn )
         {
             _pOwnedPointerCreateFn = createFn;
             return *this;
         }
 
         /** @brief 소유 포인터 인스턴스의 런타임 TypeInfo 를 조회할 함수를 설정합니다. */
-        SerializeContext& setRuntimeTypeInfoFn( RuntimeTypeInfoFn typeInfoFn )
+        SerializeContext& setRuntimeTypeInfoFn( RuntimeTypeInfoFunction typeInfoFn )
         {
             _pRuntimeTypeInfoFn = typeInfoFn;
             return *this;
@@ -244,7 +244,7 @@ namespace sw
         void* createOwnedPointer( string_view writtenName, const TypeInfo*& outType ) const;
 
         /** @brief 인스턴스의 런타임 TypeInfo 입니다. 조회 함수를 설정하지 않았거나 함수가 건너뛰기로 답하면 nullptr 입니다. */
-        const TypeInfo* getRuntimeTypeInfo( const void* pInstance ) const
+        const TypeInfo* findRuntimeTypeInfo( const void* pInstance ) const
         {
             if ( _pRuntimeTypeInfoFn == nullptr || pInstance == nullptr )
                 return nullptr;
@@ -252,7 +252,7 @@ namespace sw
         }
 
         /** @brief 모르는 다형 원소를 맡고(읽기) 다시 쓰는(쓰기) 함수 쌍을 설정합니다(`OpaqueElementView`). */
-        SerializeContext& setOpaqueElementHandlers( OpaqueElementKeepFn keepFn, OpaqueElementTryGetFn tryGetFn )
+        SerializeContext& setOpaqueElementHandlers( OpaqueElementKeepFunction keepFn, OpaqueElementTryGetFunction tryGetFn )
         {
             _pOpaqueKeepFn   = keepFn;
             _pOpaqueTryGetFn = tryGetFn;
@@ -291,8 +291,8 @@ namespace sw
         /** @brief 텍스트 writer 와 그 글의 비교 함수입니다. 한 칸이라 writer 를 덮으면 비교 함수도 함께 바뀐다. */
         struct TextWriter
         {
-            TextWriteFn _write;
-            TextEqualFn _equal;
+            TextWriteFunction _write;
+            TextEqualFunction _equal;
 
             bool isBound() const { return _write.isBound(); }
         };
@@ -300,10 +300,10 @@ namespace sw
         /** @brief 형식 하나의 처리기 넷입니다. 등록하지 않은 칸은 묶이지 않은 채이고, 조회는 그 칸을 건너 빌려 온 문맥을 본다. */
         struct HandlerSlot
         {
-            BinaryWriteFn _binaryWriter;
-            BinaryReadFn  _binaryReader;
-            TextWriter    _textWriter;
-            TextReadFn    _textReader;
+            BinaryWriteFunction _binaryWriter;
+            BinaryReadFunction  _binaryReader;
+            TextWriter          _textWriter;
+            TextReadFunction    _textReader;
         };
         /**
          * @brief 내장형 처리기의 색인 표입니다. 내장형 처리기를 등록한 문맥만 갖고, 등록한 내장형만 칸을 둔다(빌려 쓰는 문맥은 비어 있다). 사본끼리 나누고 등록할 때 떼어 낸다.
@@ -319,19 +319,19 @@ namespace sw
         /** @brief 자기 표에 없을 때 물어볼 곳입니다. 전역 내장 처리기 표(`getBuiltinContext`)라 수명은 프로그램 전체입니다. */
         const SerializeContext* _pHandlerFallback{ nullptr };
         /** @brief 타입 · enum 을 찾을 곳입니다. nullptr 이면 엔진 전역 레지스트리입니다. */
-        const TypeRegistry*    _pTypeRegistry;
-        void*                  _pOuterInstance;
-        OwnedPointerCreateFn   _pOwnedPointerCreateFn;
-        RuntimeTypeInfoFn      _pRuntimeTypeInfoFn;
-        OpaqueElementKeepFn    _pOpaqueKeepFn;
-        OpaqueElementTryGetFn  _pOpaqueTryGetFn;
-        SerializePurpose       _purpose;
-        uint8                  _bSkipUnknownProperties    : 1;
-        uint8                  _bSkipUnreadableProperties : 1;
-        uint8                  _bRestoringValueBeforeRead : 1;
-        uint8                  _bWriteEmptyValues         : 1;
-        uint8                  _bSchemaLayout             : 1;
-        [[maybe_unused]] uint8 _reservedFlags             : 3;
+        const TypeRegistry*         _pTypeRegistry;
+        void*                       _pOuterInstance;
+        OwnedPointerCreateFunction  _pOwnedPointerCreateFn;
+        RuntimeTypeInfoFunction     _pRuntimeTypeInfoFn;
+        OpaqueElementKeepFunction   _pOpaqueKeepFn;
+        OpaqueElementTryGetFunction _pOpaqueTryGetFn;
+        SerializePurpose            _purpose;
+        uint8                       _bSkipUnknownProperties    : 1;
+        uint8                       _bSkipUnreadableProperties : 1;
+        uint8                       _bRestoringValueBeforeRead : 1;
+        uint8                       _bWriteEmptyValues         : 1;
+        uint8                       _bSchemaLayout             : 1;
+        [[maybe_unused]] uint8      _reservedFlags             : 3;
     };
 
 } // namespace sw

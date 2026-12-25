@@ -18,11 +18,11 @@ namespace sw
     namespace
     {
         /** @brief 에스크로 보유자 키에서 접두 뒤 `<도메인>.<토큰>` 입니다. 도메인 규칙(`[0-9a-z_]`)에 '.' 이 없어 첫 '.' 이 도메인 끝이다. */
-        struct LedgerEscrowKeyShape
+        struct LedgerEscrowKeyLayout
         {
             static constexpr const utf8* kLayout = "%s.%s";
         };
-        using LedgerEscrowKey = ServiceKey<LedgerEscrowKeyShape>;
+        using LedgerEscrowKey = ServiceKey<LedgerEscrowKeyLayout>;
 
         struct LedgerTransferRequestInternal
         {
@@ -237,7 +237,7 @@ namespace sw
         return key;
     }
 
-    bool LedgerJournalKey::makeFromToken( string_view scope, string_view token, string& outKey )
+    bool LedgerJournalKey::tryMakeFromToken( string_view scope, string_view token, string& outKey )
     {
         outKey.clear();
         // 상한 범위 + '/' + 상한 토큰의 16 진이 분개 키 상한 안이다(토큰 상한이 그 식에서 나온다) — 받은 범위 · 토큰은 언제나 원장이 받는 키가 된다.

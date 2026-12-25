@@ -198,7 +198,7 @@ namespace sw
         void addXP( int32 unitIndex, int64 amount );
         void pushEvent( const SRPGEvent& event ) { _eventBuffer.push( event ); }
         /** @brief 이벤트를 꺼내는 창구입니다. `claim` 으로 표를 받은 쪽만 꺼낼 수 있다 — 같은 월드를 붙인 화면 · 시스템이 서로의 이벤트를 가져가지 못한다. */
-        NotificationPoller<SRPGEvent> acquireEventPoller() { return NotificationPoller<SRPGEvent>{ _eventBuffer }; }
+        NotificationPoller<SRPGEvent> makeEventPoller() { return NotificationPoller<SRPGEvent>{ _eventBuffer }; }
 
         /**
          * @brief 크기, 셀마다 지형 정의 id, 유닛(기체와 파일럿 id, 탄, 레벨 둘, 셀, HP, EN, 기력, 회피, 명단 슬롯, 팀, 차례 비트), 차례(`TurnOrder`), 난수,
@@ -212,7 +212,7 @@ namespace sw
         /** @brief 기체 레벨 조건을 채운 개발 분기를 모읍니다. 격파된 유닛은 분기가 없습니다. */
         void collectDevelopChoices( int32 unitIndex, vector<hashed_string>& outListUnitID ) const;
         /** @brief 다른 기체로 개발합니다. 파일럿과 위치는 그대로이고 기체 레벨은 1 이 되며 HP, EN, 탄이 가득 찹니다. 조건이 안 되면 false 를 반환합니다. */
-        [[nodiscard]] bool developUnit( int32 unitIndex, const hashed_string& targetUnitID );
+        [[nodiscard]] bool upgradeUnit( int32 unitIndex, const hashed_string& targetUnitID );
 
         // --- 조회 ---
         /** @brief @p cell 에서 @p unit 의 가장 가까운 살아 있는 적까지의 거리입니다. 적이 없으면 -1 입니다. */
@@ -229,7 +229,7 @@ namespace sw
         bool isBattleDecided() const;
 
         /** @brief 유닛을 고치려고 받습니다. 받는 순간 개정 번호를 올리므로 읽기만 할 때는 `findUnit` 을 씁니다. */
-        SRPGUnit*               editUnit( int32 unitIndex );
+        SRPGUnit*               getMutableUnit( int32 unitIndex );
         const SRPGUnit*         findUnit( int32 unitIndex ) const;
         const vector<SRPGUnit>& getUnits() const { return _listUnit; }
         const SRPGRules&        getSettings() const { return _settings; }
@@ -238,7 +238,7 @@ namespace sw
         int32                   getHeight() const { return _topology._height; }
         /**
          * @brief 유닛 · 지형 · 차례가 바뀔 때마다 오르는 개정 번호입니다. 같으면 `collectThreatCells` 같은 조회의 입력이 그대로라 결과를 다시 쓸 수 있습니다.
-         * @details 유닛을 고치는 길은 `editUnit` 과 아래 변경 함수뿐이라 그 자리에서 올린다(읽기 전용 `getUnits` 는 올리지 않는다).
+         * @details 유닛을 고치는 길은 `getMutableUnit` 과 아래 변경 함수뿐이라 그 자리에서 올린다(읽기 전용 `getUnits` 는 올리지 않는다).
          */
         uint32 getRevision() const { return _revision; }
 

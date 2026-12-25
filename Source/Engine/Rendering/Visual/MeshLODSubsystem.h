@@ -119,7 +119,7 @@ namespace sw
         bool needsCPUSelection() const;
         /**
          * @brief @p mesh 를 스킨 칸 @p skinSlot 으로 그리는 것의 단계를 GPU 컬링이 고를 수 있으면 true 입니다. GPU 그룹(`GPUSceneBuilder::applyGPULODGroup`)과 CPU 선택(`update`)이 같은 규칙을 쓴다.
-         * @details 스킨 칸이 있으면(칸마다 그리는 단계 하나만 스키닝한다, `GPUMeshMorphPool`) 구간 메시면(구간마다 단계 범위, `MeshComponent::findDrawSection`) 컴포넌트가 고른 단계를 그려야 하므로
+         * @details 스킨 칸이 있으면(칸마다 그리는 단계 하나만 스키닝한다, `GPUDeformPool`) 구간 메시면(구간마다 단계 범위, `MeshComponent::findDrawSection`) 컴포넌트가 고른 단계를 그려야 하므로
          *          늘 CPU 가 고른다(언리얼도 스켈레탈 메시 LOD 는 컴포넌트가 CPU 에서 고르고 GPU 인스턴스 LOD 는 정적 메시만이다).
          */
         static bool isGPUSelectable( const Mesh& mesh, uint32 skinSlot );
@@ -176,7 +176,7 @@ namespace sw
             uint32 _primitiveIndex{ 0 };
         };
         /**
-         * @brief 후보들의 스킨 결과 정점 합(`GPUMeshMorphPool` 은 칸마다 그 단계 정점만큼 쓴다)이 @p budgetVertices 를 넘으면 모든 후보의 허용 오차에 같은 배율을 곱해 합을 예산 안에 넣습니다.
+         * @brief 후보들의 스킨 결과 정점 합(`GPUDeformPool` 은 칸마다 그 단계 정점만큼 쓴다)이 @p budgetVertices 를 넘으면 모든 후보의 허용 오차에 같은 배율을 곱해 합을 예산 안에 넣습니다.
          * @return 맞춘 뒤의 정점 합입니다. 모두 가장 거친 단계여도 넘으면 예산보다 크다(그때는 풀이 넘친 캐릭터를 빼고 오류를 남긴다).
          * @details 배율은 "다음 단계로 내렸을 때의 오차 / 허용" 이 작은 캐릭터부터 한 단계씩 내려 합이 예산에 닿을 때까지 키운다. 먼 캐릭터일수록 허용이 커 먼저 내려간다
          *          (Nanite 의 예산에 따른 오차 문턱 조정 · 유니티 LOD bias 자리. 언리얼 스킨 캐시는 한도를 넘으면 그리는 길을 바꿀 뿐 단계를 고르지 않는다).
@@ -201,11 +201,11 @@ namespace sw
         /** @brief (메시, 색)의 카드 · 머티리얼을 찾거나 만듭니다. 머티리얼이나 카드를 못 만들면 nullptr 입니다. */
         const ImpostorDraw* findOrCreateImpostorDraw( const MeshComponent& component, const Mesh& mesh, const float4& tint );
 
-        /** @brief `LODPick` 의 "단계를 건드리지 않는다" 입니다(구간 컴포넌트 · GPU 가 고르는 것 · 뷰 없음). */
+        /** @brief `LODSelection` 의 "단계를 건드리지 않는다" 입니다(구간 컴포넌트 · GPU 가 고르는 것 · 뷰 없음). */
         static constexpr uint32 kKeepLOD = constant::invalid_index::kUint32;
 
         /** @brief 칸 하나의 판정입니다. */
-        struct LODPick
+        struct LODSelection
         {
             uint32  _lodIndex{ kKeepLOD }; ///< 줄 단계(`kKeepLOD` 면 그대로)
             float32 _allowedError{ 0.0f }; ///< 화면 오차로 골랐을 때의 허용 오차(스킨 예산 맞추기가 쓴다). 고정 단계 · 그대로면 0
@@ -228,25 +228,25 @@ namespace sw
         /** @brief 넘긴 고르기의 출력입니다. */
         struct PickOutput
         {
-            vector<LODPick>             _listPicked;            ///< 메시 칸 순서의 고른 단계(재사용)
+            vector<LODSelection>        _listPicked;            ///< 메시 칸 순서의 고른 단계(재사용)
             vector<SkinBudgetCandidate> _listSkinCandidate;     ///< 스킨 예산 후보(재사용)
             vector<uint32>              _listSkinCandidatePick; ///< 후보마다 `_listPicked` 의 칸 번호(재사용)
         };
 
         /** @brief 칸 사본 하나에 줄 단계입니다. */
-        static LODPick pickLOD( const PickInput& input, const MeshSlotCopy& copy );
+        static LODSelection computeLOD( const PickInput& input, const MeshSlotCopy& copy );
         /** @brief 바뀐 칸의 사본을 맞춥니다. 새 칸 · 다시 쓴 칸 · 메시가 바뀐 칸 · 순간이동한 칸은 `_listFreshSlot` 에 담습니다. */
         void refreshSlotCopies( vector<MeshSlotCopy>& inoutListSlot );
         /** @brief 사본을 비우고 다음에 전부 다시 베끼게 합니다. */
         void releaseSlotCopies();
         /** @brief 새 칸(`_listFreshSlot`)을 게임 스레드에서 바로 고르고 적용합니다. */
-        void pickFreshSlots( PickInput& inoutInput, PickOutput& inoutOutput );
+        void selectFreshSlots( PickInput& inoutInput, PickOutput& inoutOutput );
         /** @brief 칸 @p slot 에 판정을 적용하고 적용한 단계를 돌려줍니다. 칸이 사본을 뜬 때의 컴포넌트 · 메시 내용이 아니거나 그 뒤 순간이동했으면 버리고 값이 없습니다. */
-        optional<uint8> applyPick( uint32 slot, const MeshSlotCopy& copy, const LODPick& pick );
+        optional<uint8> applySelection( uint32 slot, const MeshSlotCopy& copy, const LODSelection& pick );
         /** @brief 스킨 칸으로 그리는 컴포넌트의 고른 단계를 변형 풀 예산(`RenderSettings::_meshDeformPoolMaxVertices`) 안으로 내립니다(`fitSkinDeformBudget`). */
-        static void fitPickedSkinLODs( const PickInput& input, PickOutput& inoutOutput );
+        static void fitSelectedSkinLODs( const PickInput& input, PickOutput& inoutOutput );
         /** @brief 넘긴 일의 본문입니다(워커). */
-        static void runPickJob( const PickInput& input, PickOutput& outOutput );
+        static void runSelectJob( const PickInput& input, PickOutput& outOutput );
         /** @brief 뷰 묶음 · 경계 · 월드 최대 축 스케일로 구한 허용 오차입니다. */
         static optional<float32> computeAllowedError( const LODViewSet& views, const float3& center, float32 radius, float32 worldScale );
         /** @brief GPU 선택 규칙입니다(`isGPUSelectable`). */

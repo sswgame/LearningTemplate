@@ -24,7 +24,7 @@ namespace sw
 {
     /** @brief 우편함 메서드 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)이고, 이름의 snake_case 가 지표 라벨입니다. 새 메서드는 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class MailboxMethodName : uint8
+    enum class MailboxMethodID : uint8
     {
         List,
         MarkRead,
@@ -38,7 +38,7 @@ namespace sw
 
     /** @brief 우편함 알림 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 알림은 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class MailboxPushName : uint8
+    enum class MailboxPushID : uint8
     {
         NewMail,
         Count,
@@ -203,17 +203,17 @@ namespace sw
     };
 
     /** @brief 우편함 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
-    struct MailboxMethod : OnlineMethodTable<MailboxMethodName, OnlineMethodRange::kMailbox, MailboxPushName>
+    struct MailboxMethod : OnlineMethodTable<MailboxMethodID, OnlineMethodRange::kMailbox, MailboxPushID>
     {
-        using List     = Method<MethodName::List, MailboxListRequest, MailboxListReply, OnlineMethodFlag::ReadOnly>;
-        using MarkRead = Method<MethodName::MarkRead, MailboxMailRequest, MailboxResultReply, OnlineMethodFlag::IdempotentSet>;
-        using Claim    = Method<MethodName::Claim, MailboxMailRequest, MailboxClaimReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using ClaimAll = Method<MethodName::ClaimAll, OnlineNoBody, MailboxClaimReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using Delete   = Method<MethodName::Delete, MailboxMailRequest, MailboxResultReply, OnlineMethodFlag::IdempotentRemove>;
-        using NewMail  = Push<PushName::NewMail, MailboxNewMail>; ///< 새 우편이 왔다. 클라이언트는 목록을 다시 읽는다
+        using List     = Method<MethodID::List, MailboxListRequest, MailboxListReply, OnlineMethodFlag::ReadOnly>;
+        using MarkRead = Method<MethodID::MarkRead, MailboxMailRequest, MailboxResultReply, OnlineMethodFlag::IdempotentSet>;
+        using Claim    = Method<MethodID::Claim, MailboxMailRequest, MailboxClaimReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using ClaimAll = Method<MethodID::ClaimAll, OnlineNoBody, MailboxClaimReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using Delete   = Method<MethodID::Delete, MailboxMailRequest, MailboxResultReply, OnlineMethodFlag::IdempotentRemove>;
+        using NewMail  = Push<PushID::NewMail, MailboxNewMail>; ///< 새 우편이 왔다. 클라이언트는 목록을 다시 읽는다
 
-        using SendParcel   = Method<MethodName::SendParcel, MailboxParcelRequest, MailboxParcelReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using ReturnParcel = Method<MethodName::ReturnParcel, MailboxMailRequest, MailboxResultReply, OnlineMethodFlag::IdempotentRemove>; ///< 받은 소포를 보낸 계정에 돌려보낸다
+        using SendParcel   = Method<MethodID::SendParcel, MailboxParcelRequest, MailboxParcelReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using ReturnParcel = Method<MethodID::ReturnParcel, MailboxMailRequest, MailboxResultReply, OnlineMethodFlag::IdempotentRemove>; ///< 받은 소포를 보낸 계정에 돌려보낸다
     };
 
     /**

@@ -60,7 +60,7 @@ namespace sw
 
     /** @brief 야생 동물 · 보스 하나입니다. */
     REFLECT()
-    struct SurvivalWildDef
+    struct SurvivalWildlifeDef
     {
         REFLECT_BODY();
 
@@ -110,7 +110,7 @@ namespace sw
 
     /** @brief 금지 구역 일정 한 줄입니다. id 는 지역 id 입니다. */
     REFLECT()
-    struct SurvivalRestrictDef
+    struct SurvivalRestrictionDef
     {
         REFLECT_BODY();
 
@@ -162,27 +162,27 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".areasurvival.xml", AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         AreaSurvivalCatalog();
 
-        const SurvivalRulesDef&                 getRules() const { return _rules; }
-        const GameCatalog<SurvivalAreaDef>&     getAreas() const { return _areaCatalog; }
-        const GameCatalog<SurvivalWildDef>&     getWilds() const { return _wildCatalog; }
-        const GameCatalog<SurvivalGearDef>&     getGears() const { return _gearCatalog; }
-        const GameCatalog<SurvivalRestrictDef>& getRestrictions() const { return _restrictCatalog; }
+        const SurvivalRulesDef&                    getRules() const { return _rules; }
+        const GameCatalog<SurvivalAreaDef>&        getAreas() const { return _areaCatalog; }
+        const GameCatalog<SurvivalWildlifeDef>&    getWildlife() const { return _wildCatalog; }
+        const GameCatalog<SurvivalGearDef>&        getGear() const { return _gearCatalog; }
+        const GameCatalog<SurvivalRestrictionDef>& getRestrictions() const { return _restrictCatalog; }
 
     private:
         static constexpr const utf8* kXMLRootName = "AreaSurvivalCatalog"; ///< 루트 원소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
-        SurvivalRulesDef                 _rules;
-        GameCatalog<SurvivalAreaDef>     _areaCatalog;
-        GameCatalog<SurvivalWildDef>     _wildCatalog;
-        GameCatalog<SurvivalGearDef>     _gearCatalog;
-        GameCatalog<SurvivalRestrictDef> _restrictCatalog;
+        SurvivalRulesDef                    _rules;
+        GameCatalog<SurvivalAreaDef>        _areaCatalog;
+        GameCatalog<SurvivalWildlifeDef>    _wildCatalog;
+        GameCatalog<SurvivalGearDef>        _gearCatalog;
+        GameCatalog<SurvivalRestrictionDef> _restrictCatalog;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. */

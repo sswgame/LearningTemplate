@@ -15,7 +15,7 @@
  *              SubscriptionList<> _subscriptions{ SubscriptionList<>::ReleaseFunction::create<&UIScreen::releaseSubscription>( this ) };
  *          };
  *
- *          항목을 `RegistrationList` 에 두는 주인은 `RegistrationList::addSubscribed` 가 이 목록을 안에 들고 대신 낸다.
+ *          항목을 `RegistrationList` 에 두는 주인은 `RegistrationList::subscribe` 가 이 목록을 안에 들고 대신 낸다.
  */
 #pragma once
 #include "Core/Delegate/Delegate.h"

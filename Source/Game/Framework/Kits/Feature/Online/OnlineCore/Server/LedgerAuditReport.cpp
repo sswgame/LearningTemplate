@@ -6,14 +6,14 @@
 #include "Core/Container/map.h"
 
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 
 namespace sw
 {
     namespace
     {
-        struct LedgerAuditInternal
+        struct LedgerAuditReportInternal
         {
             static constexpr int32 kPageSize = 256;
 
@@ -78,21 +78,21 @@ namespace sw
 
         // 공급 = 이월(보존 쓸기가 지운 분개의 합) + 남은 분개
         map<LedgerAssetID, LedgerSupplyStats> mapSupply;
-        const ServiceStoreResult              carried = Ledger::addCarriedSupply( connection, mapSupply, outReport._unreadableRecordCount );
+        const ServiceStoreResult              carried = LedgerStore::addCarriedSupply( connection, mapSupply, outReport._unreadableRecordCount );
         if ( carried != ServiceStoreResult::Ok )
             return carried;
 
-        const ServiceStoreResult journalRead = ServiceRecordReader::visitAll( connection, Ledger::getJournalTable(), "", LedgerAuditInternal::kPageSize,
+        const ServiceStoreResult journalRead = ServiceRecordReader::visitAll( connection, LedgerStore::getJournalTable(), "", LedgerAuditReportInternal::kPageSize,
                                                                               [&]( const ServiceRecord& record )
         {
             LedgerJournalEntry entry;
-            if ( Ledger::decodeJournalRecord( record, entry ) == false )
+            if ( LedgerStore::decodeJournalRecord( record, entry ) == false )
             {
                 ++outReport._unreadableRecordCount;
                 return true;
             }
             ++outReport._journalCount;
-            Ledger::addSupply( entry, mapSupply );
+            LedgerStore::addSupply( entry, mapSupply );
             return true;
         } );
         if ( journalRead != ServiceStoreResult::Ok )
@@ -100,24 +100,24 @@ namespace sw
 
         for ( const auto& [assetID, supply] : mapSupply )
         {
-            LedgerAssetAudit& audit = LedgerAuditInternal::getOrCreate( mapAsset, assetID );
+            LedgerAssetAudit& audit = LedgerAuditReportInternal::getOrCreate( mapAsset, assetID );
             audit._issued += supply._issued;
             audit._burned += supply._burned;
         }
 
-        const ServiceStoreResult balanceRead = ServiceRecordReader::visitAll( connection, Ledger::getBalanceTable(), "", LedgerAuditInternal::kPageSize,
+        const ServiceStoreResult balanceRead = ServiceRecordReader::visitAll( connection, LedgerStore::getBalanceTable(), "", LedgerAuditReportInternal::kPageSize,
                                                                               [&]( const ServiceRecord& record )
         {
             LedgerHolder  holder;
             LedgerAssetID assetID;
             int64         amount   = 0;
-            const bool    bDecoded = Ledger::parseBalanceKey( record._key, holder, assetID ) && Ledger::decodeBalanceRecord( record, amount );
-            if ( bDecoded == false || LedgerAuditInternal::countNegative( holder._kind, amount, outReport ) == false )
+            const bool    bDecoded = LedgerStore::parseBalanceKey( record._key, holder, assetID ) && LedgerStore::decodeBalanceRecord( record, amount );
+            if ( bDecoded == false || LedgerAuditReportInternal::countNegative( holder._kind, amount, outReport ) == false )
             {
                 ++outReport._unreadableRecordCount;
                 return true;
             }
-            LedgerAuditInternal::getOrCreate( mapAsset, assetID )._held += amount;
+            LedgerAuditReportInternal::getOrCreate( mapAsset, assetID )._held += amount;
             return true;
         } );
         if ( balanceRead != ServiceStoreResult::Ok )

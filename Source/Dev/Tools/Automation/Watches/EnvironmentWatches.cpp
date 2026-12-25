@@ -44,7 +44,7 @@
 #include "Engine/World/Environment/Surface/GroundSurfaceComponent.h"
 #include "Engine/World/Environment/Surface/SurfaceDeformSubsystem.h"
 #include "Engine/World/Environment/Surface/SurfaceFootprintSubsystem.h"
-#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
 #include "Engine/World/Environment/Terrain/TerrainComponent.h"
 #include "Engine/World/Environment/Terrain/TerrainMeshBuilder.h"
@@ -290,8 +290,8 @@ namespace sw
                 const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( found.has_value() == false )
                     return DevCommandFailure::makeFormat( "surface.probe: %#", found.error() );
-                const SharedAssetRef<SurfaceKindTable> table = SurfaceKindTable::findDefault(); // 표본이 이 표 안을 가리키므로 응답을 쓸 때까지 쥔다
-                SurfaceSample                          sample;
+                const SharedAssetRef<SurfaceKindCatalog> table = SurfaceKindCatalog::findDefault(); // 표본이 이 표 안을 가리키므로 응답을 쓸 때까지 쥔다
+                SurfaceSample                            sample;
                 if ( table == nullptr || GroundSurfaceComponent::sampleUnder( **found, length, *table, sample ) == false )
                     return DevCommandFailure::makeFormat( "surface.probe: nothing with a surface kind under '%#' (see Surface.KindMissing in the log)", listArgument[0] );
                 return DevCommandReply::okFormat( "surface %# kind=%# source=%# material=%# layer=%# point=%#,%#,%# normal=%#,%#,%# velocity=%#,%#,%# water=%# wetness=%# moveScale=%#", listArgument[0],

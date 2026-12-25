@@ -284,7 +284,7 @@ namespace sw::editor
         /** @brief 모델 편집 결과를 상태 줄에 보입니다. 실패하면 이유를 적고, 성공하면(값이 같아 그대로여도) 줄을 비웁니다. */
         void reportEdit( const expected<void>& result );
 
-        CharacterEditorPaths&            editPaths() { return _paths; }
+        CharacterEditorPaths&            getMutablePaths() { return _paths; }
         const CharacterEditorPaths&      getPaths() const { return _paths; }
         SocketEditModel&                 getSocketModel() { return _sockets; }
         const SocketEditModel&           getSocketModel() const { return _sockets; }

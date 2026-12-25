@@ -10,9 +10,9 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelPlayerComponent.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
@@ -324,7 +324,7 @@ namespace sw
         if ( pState != nullptr && pState->getLand().isInitialized() )
         {
             LandRegistry& land = pState->getLand();
-            if ( MathUtil::nearEqual( land.getCellSize(), 1.0f ) == false )
+            if ( MathUtil::isNearlyEqual( land.getCellSize(), 1.0f ) == false )
             {
                 SW_LOG_ERROR_ID( "VoxelGameMode.LandCellSizeMismatch", "[Voxel] the shared land cell (%#) is not one block (1 m) - the world cannot claim land", land.getCellSize() );
                 return false;
@@ -379,7 +379,7 @@ namespace sw
             return;
         // 조종자와 그 행동 트리는 프리팹 데이터다. 오브젝트 이름(`VoxelAutoPlay`)은 시나리오가 본다. 한 번에 하나라 열쇠 하나다.
         (void)_autoPlay.sync( manager, *pPawn, isAutoPlayOn(), [this, &manager]()
-        { return spawnPrefab( manager, _autoPlayPrefab.path(), DerivedKey::make( 0, 0 ), "VoxelAutoPlay" ); } );
+        { return spawnPrefab( manager, _autoPlayPrefab.path(), SpawnedChildKey::make( 0, 0 ), "VoxelAutoPlay" ); } );
     }
 
     void VoxelGameModeComponent::updateResidency()

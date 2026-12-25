@@ -83,7 +83,7 @@ namespace sw
         atomic<CrashHandler*> s_pDumpingHandler{ nullptr };
 
         /** @brief Windows 훅의 도우미입니다. OS · CRT 가 부르는 콜백과 그 뒤의 덤프 · 보고 단계입니다(주인 타입은 크로스 플랫폼이라 Windows 형식을 들 수 없다). */
-        struct WindowsCrashHandlerInternal
+        struct WindowsCrashHandlerProcessHookInternal
         {
             /**
              * @brief CRT 가 예외 필터를 건너뛰고 종료하는 경로를 우리 필터로 돌리는 사용자 예외 코드입니다(0xE0 은 사용자 정의 치명 오류).
@@ -313,7 +313,7 @@ namespace sw
             }
 
             /** @brief 예외 코드를 사람이 읽을 수 있는 이름으로 바꿉니다. */
-            static const utf8* exceptionCodeName( DWORD code )
+            static const utf8* getExceptionCodeName( DWORD code )
             {
                 switch ( code )
                 {
@@ -410,7 +410,7 @@ namespace sw
                 const utf8* pReason       = "unhandled SEH exception";
                 if ( pInfo != nullptr && pInfo->ExceptionRecord != nullptr )
                 {
-                    pReason       = exceptionCodeName( pInfo->ExceptionRecord->ExceptionCode );
+                    pReason       = getExceptionCodeName( pInfo->ExceptionRecord->ExceptionCode );
                     pFaultAddress = pInfo->ExceptionRecord->ExceptionAddress;
                     // 접근 위반의 자세한 이유는 여기서 만들지 않는다 — 보고 스레드가 덤프 뒤에 만든다(describeAccessViolation 설명).
                 }
@@ -428,7 +428,7 @@ namespace sw
     void CrashHandlerProcessHook::writeHangDump( CrashHandler& handler )
     {
         // 예외도 폴트 스레드도 없다 — 덤프는 스냅샷의 모든 스레드를 담고, 디버거가 멈춘 스레드를 연다.
-        (void)WindowsCrashHandlerInternal::writeMiniDump( handler, nullptr, 0 );
+        (void)WindowsCrashHandlerProcessHookInternal::writeMiniDump( handler, nullptr, 0 );
     }
 
     void CrashHandlerProcessHook::install()
@@ -445,15 +445,15 @@ namespace sw
         s_hReportRequested = CreateEventW( nullptr, FALSE, FALSE, nullptr );
         s_hReportFinished  = CreateEventW( nullptr, FALSE, FALSE, nullptr );
         if ( s_hReportRequested != nullptr && s_hReportFinished != nullptr )
-            s_hReportThread = CreateThread( nullptr, constant::memory::kBytesPerMegabyte, &WindowsCrashHandlerInternal::reportThreadMain, nullptr, STACK_SIZE_PARAM_IS_A_RESERVATION, &s_reportThreadID );
+            s_hReportThread = CreateThread( nullptr, constant::memory::kBytesPerMegabyte, &WindowsCrashHandlerProcessHookInternal::reportThreadMain, nullptr, STACK_SIZE_PARAM_IS_A_RESERVATION, &s_reportThreadID );
         if ( s_hReportThread == nullptr )
             SW_LOG_WARNING_ID( "WindowsCrashHandler.CrashReportThreadCould", "Crash report thread could not be created - reports will be written on the faulting thread." );
 
-        s_pPreviousFilter = SetUnhandledExceptionFilter( &WindowsCrashHandlerInternal::onUnhandledException );
+        s_pPreviousFilter = SetUnhandledExceptionFilter( &WindowsCrashHandlerProcessHookInternal::onUnhandledException );
         // CRT 가 필터를 건너뛰는 경로 셋을 우리 필터로 돌린다(kExceptionCodeAbort 설명). abort 메시지 창도 끈다. 리포트는 우리가 쓴다.
-        s_pPreviousAbortHandler            = std::signal( SIGABRT, &WindowsCrashHandlerInternal::onAbortSignal );
-        s_pPreviousPureCallHandler         = _set_purecall_handler( &WindowsCrashHandlerInternal::onPureCall );
-        s_pPreviousInvalidParameterHandler = _set_invalid_parameter_handler( &WindowsCrashHandlerInternal::onInvalidParameter );
+        s_pPreviousAbortHandler            = std::signal( SIGABRT, &WindowsCrashHandlerProcessHookInternal::onAbortSignal );
+        s_pPreviousPureCallHandler         = _set_purecall_handler( &WindowsCrashHandlerProcessHookInternal::onPureCall );
+        s_pPreviousInvalidParameterHandler = _set_invalid_parameter_handler( &WindowsCrashHandlerProcessHookInternal::onInvalidParameter );
         s_previousAbortBehavior            = _set_abort_behavior( 0, _WRITE_ABORT_MSG );
         SW_LOG_TRACE_ID( "WindowsCrashHandler.CrashHandlerInstalled", "Crash handler installed." );
     }

@@ -192,10 +192,10 @@ SW_TEST_CASE( CharacterDataReaderTest, StagedLoadKeepsValueOnError )
         }
     };
     StagedLoadTarget target;
-    SW_EXPECT_TRUE( CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( "<T value=\"3\"/>", "test" ), "T", target, fnRead ) );
+    SW_EXPECT_TRUE( CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( "<T value=\"3\"/>", "test" ), "T", target, fnRead ) );
     SW_EXPECT_EQUAL( 3, target._value );
-    SW_EXPECT_FALSE( CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( "<T value=\"5\"><X/></T>", "test" ), "T", target, fnRead ) );
-    SW_EXPECT_FALSE( CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( "<Other value=\"5\"/>", "test" ), "T", target, fnRead ) );
+    SW_EXPECT_FALSE( CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( "<T value=\"5\"><X/></T>", "test" ), "T", target, fnRead ) );
+    SW_EXPECT_FALSE( CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( "<Other value=\"5\"/>", "test" ), "T", target, fnRead ) );
     SW_EXPECT_EQUAL( 3, target._value );
 }
 

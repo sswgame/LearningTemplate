@@ -19,7 +19,7 @@ namespace sw
 
     float3 ClimbZoneComponent::computeAxis() const
     {
-        return _axis.getLengthSquared() > 0.0f ? _axis.normalize() : float3{};
+        return _axis.getLengthSquared() > 0.0f ? _axis.normalized() : float3{};
     }
 
     float3 ClimbZoneComponent::computeFacing() const
@@ -27,7 +27,7 @@ namespace sw
         const SceneComponent* pScene  = findOwnerScene();
         const float3          forward = pScene != nullptr ? float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() ) : float3{ 0.0f, 0.0f, 1.0f };
         const float3          flat{ forward._x, 0.0f, forward._z };
-        return flat.getLengthSquared() > 0.0f ? flat.normalize() : float3{ 0.0f, 0.0f, 1.0f };
+        return flat.getLengthSquared() > 0.0f ? flat.normalized() : float3{ 0.0f, 0.0f, 1.0f };
     }
 
     const ClimbZoneComponent* ClimbZoneComponent::findClimbZone( const GameObjectManager& manager, GameObjectHandle object )

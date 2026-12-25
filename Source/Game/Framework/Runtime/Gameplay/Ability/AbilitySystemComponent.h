@@ -96,7 +96,7 @@ namespace sw
         vector<unique_ptr<T>> _list;
     };
 
-    struct AbilityPresentationEvent;
+    struct AbilityCueEvent;
     struct AbilityEventData;
     struct AbilitySaveState;
 
@@ -124,7 +124,7 @@ namespace sw
      *          1. 오브젝트에 붙이고 어트리뷰트 세트를 추가한다. 코드(`addAttributeSet`)로 하거나 데이터로 할 수 있다.
      *             데이터로 하면 `_abilitySetID` 가 가리키는 카탈로그의 `<AbilitySet>` 이 플레이 시작에 어트리뷰트 세트, 어빌리티, 시작 이펙트, 태그를 한 번에 준다.
      *          2. 어빌리티를 준다(`giveAbility`, `giveAbilityByID`). 입력 번호를 주면 `abilityInputPressed( 번호 )` 가 어빌리티를 발동한다.
-     *          3. 어빌리티는 이펙트 스펙(`makeOutgoingSpec`)을 만들어 자기 자신이나 다른 오브젝트에 적용한다(`applyGameplayEffectSpecToTarget`).
+     *          3. 어빌리티는 이펙트 스펙(`makeOutgoingSpec`)을 만들어 자기 자신이나 다른 오브젝트에 적용한다(`applyEffectSpecToTarget`).
      *          4. 게임은 델리게이트(어트리뷰트, 태그, 큐, 이벤트)나 "game" 채널(`AbilityOwnerDiedEvent`)로 반응한다.
      *
      *          시간: 컴포넌트 틱이 `advanceTime( 프레임 시간 )` 을 부른다. 시간으로 움직일 것(기간 · 주기 이펙트 — 쿨다운 포함, 켜진 어빌리티와 그 작업)이
@@ -133,7 +133,7 @@ namespace sw
      *          테스트도 이 함수로 시간을 진행한다.
      *
      *          스레드: 컴포넌트 틱은 오브젝트마다 병렬 워커에서 돈다. 자기 상태(시간, 자기 이펙트, 자기 어빌리티)는 바로 바꾼다.
-     *          다른 오브젝트에 이펙트를 걸거나 이벤트를 보내면(`applyGameplayEffectSpecToTarget`, `sendGameplayEventToTarget`) 틱이 끝난 직후로 미룬다.
+     *          다른 오브젝트에 이펙트를 걸거나 이벤트를 보내면(`applyEffectSpecToTarget`, `sendGameplayEventToTarget`) 틱이 끝난 직후로 미룬다.
      *          맞음(`receiveHit`)도 같은 규칙을 따른다. 체력이 깎일 때 띄우는 피해 숫자도 틱 직후에 만든다.
      *
      *          연결된 UI: 이 컴포넌트는 체력 원천(`IHealthSource`)이다. 체력이나 최대 체력이 바뀔 때마다 같은 오브젝트의
@@ -154,12 +154,12 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( AbilitySystemComponent );
 
-        using AttributeChangedDelegate    = Delegate<void( const AttributeChangeData& )>;
-        using EffectDelegate              = Delegate<void( const ActiveGameplayEffect& )>;
-        using AbilityActivatedDelegate    = Delegate<void( const Ability& )>;
-        using AbilityEndedDelegate        = Delegate<void( const Ability&, bool )>;
-        using AbilityEventDelegate        = Delegate<void( const AbilityEventData& )>;
-        using AbilityPresentationDelegate = Delegate<void( const AbilityPresentationEvent& )>;
+        using AttributeChangedDelegate = Delegate<void( const AttributeChangeData& )>;
+        using EffectDelegate           = Delegate<void( const ActiveEffect& )>;
+        using AbilityActivatedDelegate = Delegate<void( const Ability& )>;
+        using AbilityEndedDelegate     = Delegate<void( const Ability&, bool )>;
+        using AbilityEventDelegate     = Delegate<void( const AbilityEventData& )>;
+        using AbilityCueDelegate       = Delegate<void( const AbilityCueEvent& )>;
 
         /** @brief `removeActiveEffect` 에 주면 스택 수와 상관없이 이펙트를 통째로 지웁니다(0 이하는 모두 같은 뜻). */
         static constexpr int32 kAllStacks = -1;
@@ -170,12 +170,12 @@ namespace sw
         /**
          * @brief 무기 · 근접 · 장치가 보낸 맞음(`GameObjectEvents::_hitReceived`)을 피해 이펙트로 받습니다(언리얼 GAS 의 TakeDamage → Damage 메타 어트리뷰트 자리).
          * @details 즉시 이펙트(피해 공식 `DamageExecution`, SetByCaller "Damage" = 피해 × 히트 존 배율)를 자기에게 걸어 메타 어트리뷰트 `IncomingDamage` 로 넣는다 —
-         *          방어 · 무적 · 쓰러짐(`CombatAttributeSet::postGameplayEffectExecute`)과 치명 사건(맞힌 자리를 실은 `CharacterRayHit::deliverFatalHit`)은 어빌리티 피해와 같은 길이다.
-         *          체력이 없는 주인은 건너뛴다. 틱 중이면 틱 직후에 건다(`applyGameplayEffectSpecToTarget`).
+         *          방어 · 무적 · 쓰러짐(`CombatAttributeSet::postEffectExecute`)과 치명 사건(맞힌 자리를 실은 `CharacterHitResult::deliverFatalHit`)은 어빌리티 피해와 같은 길이다.
+         *          체력이 없는 주인은 건너뛴다. 틱 중이면 틱 직후에 건다(`applyEffectSpecToTarget`).
          */
         void receiveHit( const HitInfo& hit );
         /** @brief 이동 제약을 태그(`State.MoveBlocked` · `State.JumpBlocked`)와 속성(`MoveSpeedScale`)에서 계산해 돌려줍니다(이동기가 `IMovementConstraintSource` 포트로 읽는다, `MovementConstraint::read`). */
-        [[nodiscard]] MovementConstraint readMovementConstraint() const;
+        [[nodiscard]] MovementConstraint getMovementConstraint() const;
 
         void onBeginPlay() override;
         void onEndPlay() override;
@@ -313,24 +313,24 @@ namespace sw
         /**
          * @brief 스펙을 이 오브젝트에 겁니다(언리얼 `ApplyGameplayEffectSpecToSelf`).
          * @return 걸렸으면 유효한 핸들(즉시 이펙트도 포함). 대상 태그 조건에 막혔거나 스펙이 비었으면 무효 핸들입니다.
-         * @details 다른 오브젝트의 틱 안에서 부르지 마십시오. 그 경우에는 적용을 틱 직후로 미루는 `applyGameplayEffectSpecToTarget` 을 씁니다.
+         * @details 다른 오브젝트의 틱 안에서 부르지 마십시오. 그 경우에는 적용을 틱 직후로 미루는 `applyEffectSpecToTarget` 을 씁니다.
          */
-        ActiveEffectHandle applyGameplayEffectSpecToSelf( const AbilityEffectSpec& spec );
+        ActiveEffectHandle applyEffectSpecToSelf( const AbilityEffectSpec& spec );
         /**
          * @brief 스펙을 @p pTarget 에 겁니다. 틱 중이고 @p pTarget 이 지금 틱하는 오브젝트가 아니면 적용을 틱 직후로 미루고 무효 핸들을 반환합니다.
          * @details 미룬 적용은 대상을 핸들로 다시 찾기 때문에, 그 사이에 대상이 사라져도 안전합니다.
          *          대상은 const 로 받는다 — 틱에서 읽기 매니저로 찾은 대상을 그대로 넘기고, 쓰기는 쓸 수 있는 때(`canMutateNow`)나 틱 뒤에만 한다.
          */
-        ActiveEffectHandle applyGameplayEffectSpecToTarget( const AbilityEffectSpec& spec, const AbilitySystemComponent* pTarget );
+        ActiveEffectHandle applyEffectSpecToTarget( const AbilityEffectSpec& spec, const AbilitySystemComponent* pTarget );
         /**
          * @brief 스펙을 오브젝트 @p target 의 어빌리티 시스템에 겁니다 — 대상의 컴포넌트를 틱 안에서 찾지 않는 길입니다.
          * @details 병렬 틱 안에서 남의 컴포넌트를 찾으면 검사 구성에서 멈춘다(`GameObject::assertParallelTickRead`). 그래서 대상은 핸들로 받고, 찾기와 적용은
          *          틱 밖이면 바로, 틱 중이면 틱 직후 게임 스레드에서 한다(`executeOrDeferPostTickOnScene`). 핸들은 돌려주지 않는다(미룬 적용과 같은 계약).
          *          대상이 사라졌거나 어빌리티 시스템이 없으면 걸지 않는다(언리얼 GAS 도 조용히 넘긴다).
          */
-        void applyGameplayEffectSpecToTarget( const AbilityEffectSpec& spec, GameObjectHandle target );
+        void applyEffectSpecToTarget( const AbilityEffectSpec& spec, GameObjectHandle target );
         /** @brief 카탈로그의 이펙트 id 로 스펙을 만들어 자기에게 겁니다. 시작 이펙트와 디버그에 씁니다. */
-        ActiveEffectHandle applyGameplayEffectToSelf( const hashed_string& effectID, int32 level = 1 );
+        ActiveEffectHandle applyEffectToSelf( const hashed_string& effectID, int32 level = 1 );
         /**
          * @brief 적용된 이펙트를 지웁니다. @p stacksToRemove 가 0 이하이면 통째로 지우고, 아니면 그만큼 스택을 줄입니다. 스택이 0 이 되면 이펙트를 지웁니다.
          * @return 무엇이든 바뀌었으면 true 입니다.
@@ -346,13 +346,13 @@ namespace sw
          */
         ActiveEffectHandle findActiveEffectFromSource( const hashed_string& effectID, const hashed_string& sourceName ) const;
         /** @brief 적용된 이펙트를 찾습니다. 즉시 이펙트나 이미 해제된 이펙트는 nullptr 입니다. */
-        const ActiveGameplayEffect* findActiveEffect( ActiveEffectHandle handle ) const;
+        const ActiveEffect* findActiveEffect( ActiveEffectHandle handle ) const;
         /** @brief 이펙트가 아직 걸려 있으면 true 입니다. */
         bool isActiveEffect( ActiveEffectHandle handle ) const { return findActiveEffect( handle ) != nullptr; }
         /** @brief 걸려 있는 이펙트 수입니다. */
         uint32 getActiveEffectCount() const;
         /** @brief 적용된 이펙트 목록입니다(적용 순서). 지우는 중인 항목(`_bPendingRemove`)도 들어 있으므로 읽는 쪽이 거릅니다. 디버그 창이 씁니다. */
-        const vector<unique_ptr<ActiveGameplayEffect>>& getActiveEffects() const { return _activeEffects.getList(); }
+        const vector<unique_ptr<ActiveEffect>>& getActiveEffects() const { return _activeEffects.getList(); }
         /**
          * @brief 건 길이 @p sourceName 인 이펙트를 모두 지웁니다(효과 영역 이탈 · 상호작용 취소). 지운 수입니다.
          * @details 핸들을 들지 않고 건 길로 지우는 까닭: 영역의 적용은 틱 중이면 미뤄져 핸들을 돌려받지 못하고, 같은 대상이 다시 들어오면 스택 정책이 핸들을 합친다 —
@@ -465,7 +465,7 @@ namespace sw
         /** @brief @p eventTag 나 그 하위 태그의 이벤트가 오면 호출할 델리게이트를 등록합니다. 돌려준 구독이 사라지면 뗍니다. 태그가 무효면 빈 구독입니다. */
         [[nodiscard]] Subscription registerGameplayEvent( TagID eventTag, const AbilityEventDelegate& delegate );
         /** @brief 이 오브젝트의 이펙트가 큐를 낼 때마다 호출할 델리게이트를 등록합니다. 연출 창구보다 먼저 호출됩니다. 돌려준 구독이 사라지면 뗍니다. */
-        [[nodiscard]] Subscription registerGameplayCue( const AbilityPresentationDelegate& delegate );
+        [[nodiscard]] Subscription registerAbilityCue( const AbilityCueDelegate& delegate );
 
         // --------------------------------------------------------------------------
         // 7) 표시 설정
@@ -502,7 +502,7 @@ namespace sw
         /** @brief 부여된 어빌리티 목록입니다(언리얼 `FGameplayAbilitySpecContainer` 자리). */
         using AbilitySpecContainer = AbilityPendingList<AbilitySpec>;
         /** @brief 걸린 이펙트 목록입니다(언리얼 `FActiveGameplayEffectsContainer` 자리). */
-        using ActiveEffectContainer = AbilityPendingList<ActiveGameplayEffect>;
+        using ActiveEffectContainer = AbilityPendingList<ActiveEffect>;
 
         /** @brief 스코프가 끝날 때까지 활성 이펙트와 스펙 목록에서 원소를 빼지 않게 합니다. 제거 요청은 표시만 해 두고 스코프가 끝날 때 실제로 지웁니다. */
         class ScopedListLock
@@ -523,7 +523,7 @@ namespace sw
         /** @brief 이펙트 기록 고리에 한 줄을 적습니다(적용 · 거부 · 제거 때만 — 프레임 비용이 없다). */
         void recordEffectLog( const AbilityEffectSpec& spec, AbilityEffectLogKind kind );
         /** @brief 모디파이어 하나의 크기를 계산합니다. 계산하지 못하면 false 입니다. */
-        bool computeModifierMagnitude( const AbilityEffectModifier& modifier, const AbilityEffectSpec& spec, float32& outMagnitude ) const;
+        bool tryComputeModifierMagnitude( const AbilityEffectModifier& modifier, const AbilityEffectSpec& spec, float32& outMagnitude ) const;
         /** @brief 정의의 모디파이어마다 크기를 계산해 @p outListModifier 끝에 더합니다. 계산하지 못한 모디파이어는 뺀다. */
         void evaluateDefModifiers( const AbilityEffectSpec& spec, vector<EvaluatedModifier>& outListModifier ) const;
         /** @brief 스펙의 모디파이어와 실행 계산을 돌려, base 에 쓸 변경 목록을 만듭니다. 스택 하나에 해당하는 양입니다. */
@@ -535,7 +535,7 @@ namespace sw
         /** @brief 지속 이펙트나 무한 이펙트를 새로 걸거나 스택을 올립니다. */
         ActiveEffectHandle applyDurationSpec( const AbilityEffectSpec& spec );
         /** @brief 적용된 이펙트를 활성 목록에서 해제합니다. 태그, 집계, 큐, 알림을 함께 정리합니다. */
-        void removeActiveEffectInternal( ActiveGameplayEffect& activeEffect, AbilityEffectLogKind cause );
+        void removeActiveEffectInternal( ActiveEffect& activeEffect, AbilityEffectLogKind cause );
         /** @brief 지우는 중이 아닌 걸린 이펙트 가운데 @p shouldRemove 가 true 인 것을 @p cause 로 지우고 그 수를 돌려줍니다. 잠근 채 처음 수만 돈다(알림이 목록을 늘려도 된다). */
         template <typename TPredicate>
         int32 removeActiveEffectsIf( AbilityEffectLogKind cause, TPredicate shouldRemove )
@@ -545,7 +545,7 @@ namespace sw
             const size_t         effectCount  = _activeEffects.size();
             for ( size_t effectIndex = 0; effectIndex < effectCount; ++effectIndex )
             {
-                ActiveGameplayEffect& activeEffect = *_activeEffects[effectIndex];
+                ActiveEffect& activeEffect = *_activeEffects[effectIndex];
                 if ( activeEffect._bPendingRemove == SW_TRUE || shouldRemove( activeEffect ) == false )
                     continue;
                 removeActiveEffectInternal( activeEffect, cause );
@@ -557,11 +557,11 @@ namespace sw
          * @brief 걸린 이펙트가 대상에 주는 것(부여 태그 · 부여 어빌리티 · 모디파이어 집계)을 붙입니다. `removeActiveEffectGrants` 와 짝입니다.
          * @details 걸 때 · 해제할 때 · 걸린 동안의 태그 조건이 바뀔 때가 모두 이 짝 하나를 지나므로, 주는 것이 하나 늘어도 빠뜨릴 곳이 없습니다.
          */
-        void addActiveEffectGrants( ActiveGameplayEffect& activeEffect );
+        void addActiveEffectGrants( ActiveEffect& activeEffect );
         /** @brief `addActiveEffectGrants` 가 붙인 것을 뗍니다. */
-        void removeActiveEffectGrants( ActiveGameplayEffect& activeEffect );
+        void removeActiveEffectGrants( ActiveEffect& activeEffect );
         /** @brief @p activeEffect 의 모디파이어가 바꾸는 어트리뷰트를 다시 집계합니다(스택 수 · 붙임 · 뗌이 바뀐 뒤). */
-        void computeModifiedAttributes( const ActiveGameplayEffect& activeEffect );
+        void computeModifiedAttributes( const ActiveEffect& activeEffect );
         /** @brief 걸린 동안의 태그 조건(`_ongoingRequiredTags`)을 지금 태그로 다시 보고, 멈춤 · 재개가 바뀐 이펙트를 떼고 붙입니다. */
         void refreshOngoingTagRequirements();
         /** @brief 가진 태그가 생기거나 사라질 때 부릅니다(`_ownedTagCounts` 구독). 걸린 동안의 조건을 다시 보고, 생긴 태그로 발동하는 어빌리티를 발동합니다. */
@@ -573,15 +573,15 @@ namespace sw
          */
         void onModuleUnloading( string_view moduleName );
         /** @brief 적용된 이펙트를 찾습니다. 지우는 중인 것은 제외합니다. */
-        ActiveGameplayEffect* findActiveEffectMutable( ActiveEffectHandle handle );
+        ActiveEffect* findActiveEffectMutable( ActiveEffectHandle handle );
         /** @brief 같은 정의로 걸려 있는 스택 이펙트를 찾습니다. */
-        ActiveGameplayEffect* findStackableEffect( const AbilityEffectDef& def );
+        ActiveEffect* findStackableEffect( const AbilityEffectDef& def );
         /** @brief 적용된 이펙트들의 지속 시간과 주기를 @p deltaTime 만큼 진행합니다. */
         void updateActiveEffects( float32 deltaTime );
         /** @brief 이펙트 하나의 큐를 내보냅니다. */
-        void dispatchCues( const AbilityEffectSpec& spec, AbilityPresentationPhase phase, float32 magnitude );
-        /** @brief 카탈로그의 큐 정의(`<AbilityPresentation>`)가 있으면 그 연출(프리팹 · 소리)을 틱 뒤에 냅니다. 클라이언트 코드가 없는 빌드에서는 아무것도 하지 않습니다. */
-        void playCueDef( TagID cueTag, AbilityPresentationPhase phase ) const;
+        void dispatchCues( const AbilityEffectSpec& spec, AbilityCuePhase phase, float32 magnitude );
+        /** @brief 카탈로그의 큐 정의(`<AbilityCue>`)가 있으면 그 연출(프리팹 · 소리)을 틱 뒤에 냅니다. 클라이언트 코드가 없는 빌드에서는 아무것도 하지 않습니다. */
+        void playCueDef( TagID cueTag, AbilityCuePhase phase ) const;
         /** @brief 지우라고 표시된 이펙트와 스펙을 실제로 지웁니다. 잠금이 풀렸을 때만 실행합니다. */
         void compactPendingRemovals();
         /** @brief 시간으로 움직일 것(지우는 중이 아닌 기간 · 주기 이펙트, 켜진 어빌리티)이 있으면 true 입니다. */
@@ -656,11 +656,11 @@ namespace sw
         PROPERTY( Transient )
         unordered_map<TagID, unique_ptr<MulticastDelegate<void( const AbilityEventData& )>>> _mapGameplayEventMulticast;
         MulticastDelegate<void( const AttributeChangeData& )>                                _anyAttributeChangedMulticast;
-        MulticastDelegate<void( const ActiveGameplayEffect& )>                               _effectAppliedMulticast;
-        MulticastDelegate<void( const ActiveGameplayEffect& )>                               _effectRemovedMulticast;
+        MulticastDelegate<void( const ActiveEffect& )>                                       _effectAppliedMulticast;
+        MulticastDelegate<void( const ActiveEffect& )>                                       _effectRemovedMulticast;
         MulticastDelegate<void( const Ability& )>                                            _abilityActivatedMulticast;
         MulticastDelegate<void( const Ability&, bool )>                                      _abilityEndedMulticast;
-        MulticastDelegate<void( const AbilityPresentationEvent& )>                           _gameplayCueMulticast;
+        MulticastDelegate<void( const AbilityCueEvent& )>                                    _gameplayCueMulticast;
         const AbilityCatalog*                                                                _pCatalog;
         const AbilityClassRegistry*                                                          _pClassRegistry;
         PROPERTY( CustomState )

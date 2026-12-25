@@ -11,7 +11,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternDeedComponent.h"
+#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternInteractionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
 #include <algorithm>
@@ -115,7 +115,7 @@ namespace sw
         if ( pManager == nullptr )
             return 0;
         int32 living = 0;
-        for ( const WesternDeedComponent* pDeed : pManager->getComponentRegistry().getAll<WesternDeedComponent>() )
+        for ( const WesternInteractionComponent* pDeed : pManager->getComponentRegistry().getAll<WesternInteractionComponent>() )
         {
             if ( pDeed->isHuntOf( animal ) && pDeed->canUse() )
                 ++living;
@@ -129,9 +129,9 @@ namespace sw
         const int32 elapsed = _seenDay > 0 ? day + 1 - _seenDay : 0;
         _seenDay            = day + 1;
 
-        vector<WesternDeedComponent*> listLiving;
-        vector<WesternDeedComponent*> listUsed;
-        for ( WesternDeedComponent* pDeed : manager.getComponentRegistry().getAll<WesternDeedComponent>() )
+        vector<WesternInteractionComponent*> listLiving;
+        vector<WesternInteractionComponent*> listUsed;
+        for ( WesternInteractionComponent* pDeed : manager.getComponentRegistry().getAll<WesternInteractionComponent>() )
         {
             if ( pDeed->isHuntOf( _animal.key() ) == false )
                 continue;
@@ -176,14 +176,14 @@ namespace sw
         _placedCount = _migrationCount;
         if ( _habitat >= static_cast<int32>( _listHabitat.size() ) )
             return;
-        vector<WesternDeedComponent*> listHerd;
-        for ( WesternDeedComponent* pDeed : manager.getComponentRegistry().getAll<WesternDeedComponent>() )
+        vector<WesternInteractionComponent*> listHerd;
+        for ( WesternInteractionComponent* pDeed : manager.getComponentRegistry().getAll<WesternInteractionComponent>() )
         {
             if ( pDeed->isHuntOf( _animal.key() ) )
                 listHerd.push_back( pDeed );
         }
         // 등록 차례는 판마다 다를 수 있다 — 오브젝트 id 차례로 세워 같은 동물이 같은 자리에 선다
-        std::sort( listHerd.begin(), listHerd.end(), []( const WesternDeedComponent* pLeft, const WesternDeedComponent* pRight )
+        std::sort( listHerd.begin(), listHerd.end(), []( const WesternInteractionComponent* pLeft, const WesternInteractionComponent* pRight )
         { return pLeft->getOwner().getObjectID() < pRight->getOwner().getObjectID(); } );
         const float3 center = _listHabitat[static_cast<size_t>( _habitat )]._position;
         for ( size_t index = 0; index < listHerd.size(); ++index )

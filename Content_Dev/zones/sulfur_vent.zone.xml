@@ -4,11 +4,11 @@
 -->
 <ZoneProfile _base="guid:b2d4604d7e9afca863b73f6fce982c47">
 	<_listModule>
-		<ZoneModuleDef _name="spread" _kind="Action" _condition="tag(Character)">
+		<ZoneBehaviorDef _name="spread" _kind="Action" _condition="tag(Character)">
 			<_listParam>
 				<ZoneParamDef _name="on" _value="Enter" />
 				<ZoneParamDef _name="do" _value="object.spawn(prefab=dev/prefabs/zone_gas.prefab.xml)" />
 			</_listParam>
-		</ZoneModuleDef>
+		</ZoneBehaviorDef>
 	</_listModule>
 </ZoneProfile>

@@ -364,7 +364,7 @@ namespace sw
         QueuedCall& pending = _mapPendingCall[netRequestID];
         pending             = std::move( call ); // 몸(로그인 비밀번호 · 티켓)의 사본을 두지 않는다
         if ( _settings._retryPolicy._maxRetryCount <= 0 )
-            pending._bodyBytes.secureZero(); // 다시 보내지 않으므로 몸을 쥐지 않는다
+            pending._bodyBytes.secureClear(); // 다시 보내지 않으므로 몸을 쥐지 않는다
     }
 
     void OnlineServiceClient::flushQueuedCalls()

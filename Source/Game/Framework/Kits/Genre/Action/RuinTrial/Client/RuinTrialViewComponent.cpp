@@ -14,7 +14,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/PrefabViewPool.h"
 #include "Game/Framework/Client/View/RunHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Action/RuinTrial/Component/RuinTrialGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Action/RuinTrial/RuinTrialCatalog.h"
@@ -121,9 +121,9 @@ namespace sw
         SRGBColor _windColor{};
 
         PROPERTY( Transient )
-        PrefabViewBatch _fighterViews;
+        PrefabViewPool _fighterViews;
         PROPERTY( Transient )
-        PrefabViewBatch _blockViews;
+        PrefabViewPool _blockViews;
         PROPERTY( Transient )
         unique_ptr<RunHUDViewModel> _hudViewModel;
         PROPERTY( Transient )
@@ -169,8 +169,8 @@ namespace sw
         CameraComponent* const pCamera = pObject != nullptr ? pObject->getComponent<CameraComponent>() : nullptr;
         if ( pCamera == nullptr )
             return;
-        PostProcessValues values = pCamera->getPostProcess();
-        values._saturation       = bMonochrome ? 0.0f : 1.0f;
+        PostProcessSettings values = pCamera->getPostProcess();
+        values._saturation         = bMonochrome ? 0.0f : 1.0f;
         pCamera->setPostProcess( values );
         _bMonochromeShown = bMonochrome ? SW_TRUE : SW_FALSE;
     }
@@ -268,7 +268,7 @@ namespace sw
         RunHUDViewModel&              hud      = ensureHUDViewModel( _hudViewModel );
         if ( director.isPreparing() )
         {
-            const RuinTrialGearDef& gear = pCatalog->getGears()[static_cast<size_t>( director.getGear() )];
+            const RuinTrialGearDef& gear = pCatalog->getGear()[static_cast<size_t>( director.getGear() )];
             const RuinTrialLoadDef& load = pCatalog->findLoad( gear._weight / pCatalog->getRules()._capacity );
             StringBuilder           line;
             line.append( "장비 " ).append( gear._name.c_str() ).append( "  구르기 " ).append( load._name.c_str() );

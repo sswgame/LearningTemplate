@@ -16,7 +16,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestFarmLifeInternal
+    struct FarmLifeStateTestInternal
     {
         static constexpr const utf8* kItemXML = R"(<ItemCatalog>
             <Item id="herb" maxStack="99"/><Item id="berry" maxStack="99"/><Item id="sardine" maxStack="99"/><Item id="catfish" maxStack="99"/>
@@ -52,7 +52,7 @@ namespace
         RecipeCatalog     _recipes;
         uint8             _bLoaded : 1;
 
-        TestFarmLifeInternal()
+        FarmLifeStateTestInternal()
             : _bLoaded{ SW_FALSE }
         {
             (void)test::declareTestFlag( "farmTestBridge" );
@@ -65,7 +65,7 @@ namespace
 
 SW_TEST_CASE( FarmLifeTest, ForageOncePerDayAndOnlyInSeason )
 {
-    const TestFarmLifeInternal data;
+    const FarmLifeStateTestInternal data;
     SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
     FarmLifeState       state;
     const hashed_string spot( "spot" );
@@ -78,7 +78,7 @@ SW_TEST_CASE( FarmLifeTest, ForageOncePerDayAndOnlyInSeason )
 
 SW_TEST_CASE( FarmLifeTest, FishingFollowsHourWeatherAndBiteWindow )
 {
-    const TestFarmLifeInternal data;
+    const FarmLifeStateTestInternal data;
     SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
     FarmLifeState       state;
     const hashed_string spring( "Spring" );
@@ -98,7 +98,7 @@ SW_TEST_CASE( FarmLifeTest, FishingFollowsHourWeatherAndBiteWindow )
 
 SW_TEST_CASE( FarmLifeTest, MineLadderDescendsAndElevatorKeepsDepth )
 {
-    const TestFarmLifeInternal data;
+    const FarmLifeStateTestInternal data;
     SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
     FarmLifeState      state;
     const FarmMineDef& mine = data._life.getMine();
@@ -119,7 +119,7 @@ SW_TEST_CASE( FarmLifeTest, MineLadderDescendsAndElevatorKeepsDepth )
 
 SW_TEST_CASE( FarmLifeTest, MachineAnimalAndProject )
 {
-    const TestFarmLifeInternal data;
+    const FarmLifeStateTestInternal data;
     SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
     FarmLifeState   state;
     ReputationState reputation( data._reputation );
@@ -156,7 +156,7 @@ SW_TEST_CASE( FarmLifeTest, MachineAnimalAndProject )
 /** @brief [FarmLifeTest] 생활 산출 보너스는 가공 산출과 동물 산물의 개수에 한 번씩 더해지고, 다 넣을 자리가 없으면 아무것도 넣지 않는다 */
 SW_TEST_CASE( FarmLifeTest, YieldBonusAddsToMachineAndAnimalOutput )
 {
-    const TestFarmLifeInternal data;
+    const FarmLifeStateTestInternal data;
     SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
     FarmLifeState   state;
     ReputationState reputation( data._reputation );
@@ -188,7 +188,7 @@ SW_TEST_CASE( FarmLifeTest, YieldBonusAddsToMachineAndAnimalOutput )
 
 SW_TEST_CASE( FarmLifeTest, EatingFoodConsumesOneAndReturnsStamina )
 {
-    const TestFarmLifeInternal data;
+    const FarmLifeStateTestInternal data;
     SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
     Inventory           bag( data._items, 12 );
     const hashed_string food( "jam" );
@@ -207,7 +207,7 @@ SW_TEST_CASE( FarmLifeTest, EatingFoodConsumesOneAndReturnsStamina )
 
 SW_TEST_CASE( FarmLifeTest, DatingMarriageAndChild )
 {
-    const TestFarmLifeInternal data;
+    const FarmLifeStateTestInternal data;
     SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
     FarmLifeState        state;
     ReputationState      reputation( data._reputation );

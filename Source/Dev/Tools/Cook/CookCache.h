@@ -31,7 +31,7 @@ namespace sw
     struct CookStreamedStep
     {
         CookOutputResult _step{ CookOutputResult::Failed };
-        uint64           _outputHash{ 0 }; ///< `Written` 일 때 쓴 파일의 `ContentHash::computeBytes` 값
+        uint64           _outputHash{ 0 }; ///< `Written` 일 때 쓴 파일의 `ContentHash::computeBytesHash` 값
     };
 
     /** @brief `cookFile` 의 결과입니다. */
@@ -199,7 +199,7 @@ namespace sw
         /** @brief 이 저장소로 만든 출력의 결과 수입니다(누적). */
         const CookStats& getStats() const { return _stats; }
         /** @brief 이 저장소가 출력 내용 해시(재사용 판정 · 기록 만들기)에 쓴 시간의 누적(ns)입니다. 쿠킹 요약이 전후 차로 읽는다. */
-        int64 getOutputHashNanos() const { return _outputHashNanos; }
+        int64 getOutputHashNanoseconds() const { return _outputHashNanos; }
 
     private:
         /**

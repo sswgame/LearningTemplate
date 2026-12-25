@@ -26,7 +26,7 @@ FOLDER_TITLES = {"build_checks": "build_checks (빌드 중 CMake 가 부른다)"
 INTERNAL_FOLDERS = ("generators",)
 
 
-def make_command_listing(map_command: dict[str, CommandEntry], show_all: bool) -> str:
+def _make_command_listing(map_command: dict[str, CommandEntry], show_all: bool) -> str:
     """폴더(= 명령 묶음)마다 머리를 달아 찍는다. 빌드 내부 묶음은 `--all` 일 때만."""
     map_group: dict[str, list[str]] = {}
     for name in sorted(map_command):
@@ -56,7 +56,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="py -3 -m Scripts",
         description="SW Engine 통합 개발 도구체인 CLI",
-        epilog=make_command_listing(map_command, show_all),
+        epilog=_make_command_listing(map_command, show_all),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("command", choices=sorted(map_command), metavar="명령", help="아래 목록의 하나 — 나머지 인자는 그 명령에 그대로 넘어간다")

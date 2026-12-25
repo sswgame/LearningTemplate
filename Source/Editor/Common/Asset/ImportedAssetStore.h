@@ -3,7 +3,7 @@
  * @brief 임포트 결과를 내용 해시로 한 벌만 두는 공유 저장소(`Content/<도메인>/<형식 폴더>/imported/<키>.<확장자>`)입니다. 담는 것은 클립(animation) · 머티리얼(materials) · 스켈레톤(rigs)이다.
  * @details 임포트 결과는 사람이 차이를 적을 수 없으므로 내용으로 합친다(언리얼 Derived Data Cache · 유니티 Library 의 내용 키와 같다). 키는 결과 바이트에 그 결과를 만든 설정을 섞은 값이다 —
  *          설정이 다르면 지금 바이트가 같아도 다른 결과다. 저장소는 도메인마다 하나다. 도메인을 넘어 합치지 않는다 — 임포트는 자기 도메인(곧 자기 팩)에만 쓴다(규칙: docs/agents/FolderLayout.md "콘텐츠").
- *          원본 하나의 임포트는 자기 결과 자리에만 쓴다는 `IRawAssetImporter` 규칙의 유일한 예외다. 이름이 내용에서 나오므로 두 원본이 같은 자리를 쓰면 바이트도 같고, 쓰기는 임시 파일에 다 쓴 뒤 바꿔 끼운다(잠그지 않는다).
+ *          원본 하나의 임포트는 자기 결과 자리에만 쓴다는 `IAssetSourceImporter` 규칙의 유일한 예외다. 이름이 내용에서 나오므로 두 원본이 같은 자리를 쓰면 바이트도 같고, 쓰기는 임시 파일에 다 쓴 뒤 바꿔 끼운다(잠그지 않는다).
  */
 #pragma once
 #include "Core/Base/StdHeaders.h"
@@ -81,7 +81,7 @@ namespace sw::editor
 
         /**
          * @brief @p importedPath(산출물 디스크 경로)의 글 @p text 가 가리키는 저장소 파일이 모두 있고, 그 가운데 공유 머티리얼이 가리키는 꺼낸 이미지 원본
-         *        (`Content_Raw/<x>/textures/extracted/…`, 이 임포트가 쓴다)도 모두 있으면 true 입니다(`IRawAssetImporter::hasAllOutputs`).
+         *        (`Content_Raw/<x>/textures/extracted/…`, 이 임포트가 쓴다)도 모두 있으면 true 입니다(`IAssetSourceImporter::hasAllOutputs`).
          * @details 결과 목록은 있는 파일만 담아 지워진 공유 파일은 조용히 빠진다. false 면 결과 해시가 0 이라, DDC 항목(이미지가 없다)으로 되살려도 다시 임포트한다.
          *          빠진 것을 해시에 섞기만 하면 스탬프가 그 상태로 맞아 머티리얼이 없는 DDS 를 가리킨 채 남고 쿠킹이 진다.
          */

@@ -193,13 +193,13 @@ namespace
             (void)remote;
             (void)origin;
             ScopedLock<mutex> lock{ _mutex };
-            _mapPeer[handle.packed()] = make_unique<Peer>();
+            _mapPeer[handle.getPacked()] = make_unique<Peer>();
         }
 
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        peerIt = _mapPeer.find( handle.packed() );
+            const auto        peerIt = _mapPeer.find( handle.getPacked() );
             if ( peerIt == _mapPeer.end() )
                 return;
             Peer& peer = *peerIt->second;
@@ -216,7 +216,7 @@ namespace
         {
             (void)reason;
             ScopedLock<mutex> lock{ _mutex };
-            _mapPeer.erase( handle.packed() );
+            _mapPeer.erase( handle.getPacked() );
         }
 
     private:
@@ -503,11 +503,11 @@ namespace
                 peer._bFailedUntilSync = SW_TRUE;
                 return;
             }
-            for ( const vector<string>& row : result._listRow )
+            for ( const vector<string>& listRow : result._listRow )
             {
                 PgMessageWriter body;
-                body.addInt16( static_cast<int32>( row.size() ) );
-                for ( const string& value : row )
+                body.addInt16( static_cast<int32>( listRow.size() ) );
+                for ( const string& value : listRow )
                 {
                     body.addInt32( static_cast<int32>( value.size() ) );
                     body.addRaw( value );
@@ -699,8 +699,8 @@ namespace
             const size_t count = static_cast<size_t>( limit ) < listMatch.size() ? static_cast<size_t>( limit ) : listMatch.size();
             for ( size_t index = 0; index < count; ++index )
             {
-                const map<string, Row>::value_type& entry = *listMatch[bDescending ? listMatch.size() - 1 - index : index];
-                outResult._listRow.push_back( { entry.first.substr( listParam[0].size() + 1 ), entry.second._bytes, encodeInt( entry.second._version, 8 ) } );
+                const map<string, Row>::value_type& mapEntry = *listMatch[bDescending ? listMatch.size() - 1 - index : index];
+                outResult._listRow.push_back( { mapEntry.first.substr( listParam[0].size() + 1 ), mapEntry.second._bytes, encodeInt( mapEntry.second._version, 8 ) } );
             }
             outResult._tag = makeSelectTag( outResult._listRow.size() );
         }
@@ -799,7 +799,7 @@ SW_TEST_CASE( PostgresEndToEndTest, ConfigSelectsPostgresAndReachesTheEndpoint )
     {
         ServiceTransaction first;
         ServiceStoreTestAccess::putBytes( first, table, "a/1", vector<uint8>{ 0, 1, 2, 0xFF }, ServiceRecord::kAbsentVersion ); // NUL 이 든 바이트 - bytea 는 이진으로 간다
-        ServiceCommitResponse info;
+        ServiceCommitResult info;
         firstResult  = ServiceCommitRunner::commitOnce( connection, first, &info );
         firstVersion = info._commitVersion;
         ServiceTransaction again;

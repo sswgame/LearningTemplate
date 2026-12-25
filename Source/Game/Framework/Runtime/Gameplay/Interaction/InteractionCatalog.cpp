@@ -122,7 +122,7 @@ namespace sw
             context.addWarning( "InteractionCatalog.InteractionWithoutIdSkipped", "<Interaction> without an id - skipped" );
             return false;
         }
-        return GameDataXML::isAdded( _interactionCatalog.tryAdd( def ), context ) && bValid;
+        return GameDataXML::validateAdded( _interactionCatalog.tryAdd( def ), context ) && bValid;
     }
 
     bool InteractionCatalog::loadSmartObject( const XMLNode& node, ValidationContext& context )
@@ -138,7 +138,7 @@ namespace sw
             context.addWarning( "InteractionCatalog.SmartObjectWithoutIdSkipped", "<SmartObject> without an id - skipped" );
             return false;
         }
-        return GameDataXML::isAdded( _smartObjectCatalog.tryAdd( def ), context ) && bRead && bChildrenRead;
+        return GameDataXML::validateAdded( _smartObjectCatalog.tryAdd( def ), context ) && bRead && bChildrenRead;
     }
 
 } // namespace sw

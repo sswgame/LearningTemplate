@@ -14,7 +14,7 @@
 #include "shared/shader_shared.hlsli"
 // 도 · 2π 는 shader_shared.hlsli 의 kPi · kTwoPi 를 두 언어가 함께 쓴다. C++ 에서는 ShaderInterop.h 의 같은 이름 내장 함수를 쓴다(sin · cos · tan 은 결정적 MathUtil 판).
 
-// 종류 번호 — GPU 실행기의 switch 와 모디파이어 등록(`SW_MESH_MODIFIER` 의 마지막 인자, 번호마다 하나인지 단위 테스트가 본다)이 함께 읽는다
+// 종류 번호 — GPU 실행기의 switch 와 모디파이어 등록(`SW_GAME_MESH_MODIFIER` 의 마지막 인자, 번호마다 하나인지 단위 테스트가 본다)이 함께 읽는다
 #define SW_MODIFIER_BEND                 0
 #define SW_MODIFIER_TWIST                1
 #define SW_MODIFIER_TAPER                2

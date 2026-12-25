@@ -14,7 +14,7 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Editor/Common/Asset/AssetImportDigestUtil.h"
+#include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 #include "Editor/Common/Asset/Texture/RawImageData.h"
 #include "Editor/Common/Asset/Texture/TextureBlockEncoder.h"
@@ -231,7 +231,7 @@ namespace sw::editor
         }
 
         /** @brief 규칙의 압축 플래그입니다 — quick_compress 면 BC7 을 빠른 프로필(모드 6 하나)로 압축한다(블록마다 독립이라 띠 나누기와 같은 바이트다). */
-        [[nodiscard]] DirectX::TEX_COMPRESS_FLAGS compressFlagsInternal( const TextureImportRule& rule )
+        [[nodiscard]] DirectX::TEX_COMPRESS_FLAGS makeCompressFlagsInternal( const TextureImportRule& rule )
         {
             return rule._bQuickCompress == SW_TRUE ? DirectX::TEX_COMPRESS_BC7_QUICK : DirectX::TEX_COMPRESS_DEFAULT;
         }
@@ -254,14 +254,14 @@ namespace sw::editor
          */
         [[nodiscard]] bool preserveMipCoverageInternal( float32 alphaRef, string_view sourcePath, DirectX::ScratchImage& inoutMipChain )
         {
-            const auto collectAlpha = []( const DirectX::Image& image, vector<float32>& outAlpha )
+            const auto collectAlpha = []( const DirectX::Image& image, vector<float32>& outListAlpha )
             {
-                outAlpha.clear();
-                return DirectX::EvaluateImage( image, [&outAlpha]( const DirectX::XMVECTOR* pPixels, size_t width, size_t )
+                outListAlpha.clear();
+                return DirectX::EvaluateImage( image, [&outListAlpha]( const DirectX::XMVECTOR* pPixels, size_t width, size_t )
                 {
                     for ( size_t x = 0; x < width; ++x )
                     {
-                        outAlpha.push_back( DirectX::XMVectorGetW( pPixels[x] ) );
+                        outListAlpha.push_back( DirectX::XMVectorGetW( pPixels[x] ) );
                     }
                 } );
             };
@@ -303,7 +303,7 @@ namespace sw::editor
         }
 
         /** @brief 채널 팩 · 노멀 분산 거칠기 입력 @p name 의 경로입니다(원본과 같은 폴더). 폴더를 건너는 이름(구분자 · `..`)이면 빈 경로이고 부른 쪽이 오류로 멈춘다. */
-        [[nodiscard]] AbsolutePath channelSourcePathInternal( const AbsolutePath& sourcePath, string_view name )
+        [[nodiscard]] AbsolutePath makeChannelSourcePathInternal( const AbsolutePath& sourcePath, string_view name )
         {
             const bool bLeavesFolder = name.find( '/' ) != string_view::npos || name.find( '\\' ) != string_view::npos || name == ".." || name == ".";
             return bLeavesFolder ? AbsolutePath{} : sourcePath.getParent().join( name );
@@ -318,7 +318,7 @@ namespace sw::editor
             outbMalformed = false;
             if ( rule._normalRoughnessSource.empty() )
                 return AbsolutePath{};
-            const AbsolutePath normalPath = channelSourcePathInternal( sourcePath, rule._normalRoughnessSource );
+            const AbsolutePath normalPath = makeChannelSourcePathInternal( sourcePath, rule._normalRoughnessSource );
             outbMalformed                 = normalPath.empty();
             return normalPath;
         }
@@ -474,7 +474,7 @@ namespace sw::editor
         [[nodiscard]] bool encodeTextureMipsInternal( const DirectX::Image& baseImage, const TextureImportRule& rule, DXGI_FORMAT targetFormat, const AbsolutePath& sourceFile, TaskSubsystem* pTaskManager,
                                                       DirectX::ScratchImage& outFinalImage )
         {
-            const DirectX::TEX_COMPRESS_FLAGS compressFlags = compressFlagsInternal( rule );
+            const DirectX::TEX_COMPRESS_FLAGS compressFlags = makeCompressFlagsInternal( rule );
             const string_view                 sourcePath    = sourceFile.str();
             DirectX::ScratchImage             mipChain;
             if ( buildMipChainInternal( baseImage, rule, DirectX::IsCompressed( targetFormat ), sourceFile, mipChain ) == false )
@@ -591,7 +591,7 @@ namespace sw::editor
 
         /**
          * @struct TextureImporterInternal
-         * @brief 원본(`Content_Raw/…/textures/`)과 임포트된 DDS(`Content/…/textures/`)를 연결하는 판입니다. 스탬프 절차는 `AssetImportDigestUtil` 이 합니다.
+         * @brief 원본(`Content_Raw/…/textures/`)과 임포트된 DDS(`Content/…/textures/`)를 연결하는 판입니다. 스탬프 절차는 `AssetImportPipeline` 이 합니다.
          */
         struct TextureImporterInternal
         {
@@ -609,14 +609,14 @@ namespace sw::editor
         };
 
         /**
-         * @class TextureRawImporter
+         * @class TextureSourceImporter
          * @brief 텍스처 원본이 일괄 임포트에 제공하는 함수들입니다. 원본마다 임포트 설정에서 규칙을 고릅니다.
          * @details `importSource` 는 워커에서 불린다. 밴드 압축에 쓸 작업 시스템은 만든 쪽(`importAllTextures`, 호출 스레드)이 찾아 넘기고, 여기서는 에디터 서비스를 찾지 않는다.
          */
-        class TextureRawImporter final : public IRawAssetImporter
+        class TextureSourceImporter final : public IAssetSourceImporter
         {
         public:
-            TextureRawImporter( const TextureImportConfig& config, TaskSubsystem* pTaskManager )
+            TextureSourceImporter( const TextureImportConfig& config, TaskSubsystem* pTaskManager )
                 : _config{ config }
                 , _pTaskManager{ pTaskManager }
             {
@@ -660,14 +660,14 @@ namespace sw::editor
         };
 
         /**
-         * @class TextureVariantRawImporter
-         * @brief 형식 묶음 하나의 쿠킹 변형을 일괄 절차(`AssetImportDigestUtil`)에 태웁니다. 결과는 임포트한 DDS 곁(`a.astc.dds`)이고 스탬프는 묶음마다 따로입니다.
+         * @class TextureVariantSourceImporter
+         * @brief 형식 묶음 하나의 쿠킹 변형을 일괄 절차(`AssetImportPipeline`)에 태웁니다. 결과는 임포트한 DDS 곁(`a.astc.dds`)이고 스탬프는 묶음마다 따로입니다.
          * @details 원본 쪽(폴더 · 원본 판정 · 규칙 · 원본 해시)은 원본 임포터 `_source` 에 맡기고 결과 쪽만 다르다(상속하면 덮어쓰지 않은 함수가 말없이 원본 판을 탄다).
          */
-        class TextureVariantRawImporter final : public IRawAssetImporter
+        class TextureVariantSourceImporter final : public IAssetSourceImporter
         {
         public:
-            TextureVariantRawImporter( const TextureImportConfig& config, TaskSubsystem* pTaskManager, const TextureFormatFamily& family )
+            TextureVariantSourceImporter( const TextureImportConfig& config, TaskSubsystem* pTaskManager, const TextureFormatFamily& family )
                 : _source{ config, pTaskManager }
                 , _family{ family }
                 , _digestFileName{ makeDigestFileName( family ) }
@@ -705,9 +705,9 @@ namespace sw::editor
             }
 
         private:
-            const TextureRawImporter   _source;
-            const TextureFormatFamily& _family;
-            const string               _digestFileName;
+            const TextureSourceImporter _source;
+            const TextureFormatFamily&  _family;
+            const string                _digestFileName;
         };
 
         /**
@@ -731,7 +731,7 @@ namespace sw::editor
                 const string& name = rule._listChannelSource[channel];
                 if ( name.empty() )
                     continue;
-                const AbsolutePath channelPath = channelSourcePathInternal( sourcePath, name );
+                const AbsolutePath channelPath = makeChannelSourcePathInternal( sourcePath, name );
                 RawImageData       channelImage;
                 const bool         bChannelCopied = channelPath.empty() == false && RawImageData::loadImage( channelPath, channelImage ) && outImage.copyChannelFrom( channelImage, 0, channel );
                 if ( bChannelCopied == false )
@@ -879,9 +879,9 @@ namespace sw::editor
 
     AssetImportSummary TextureImporter::cookTextureVariants( const AbsolutePath& contentRoot, const TextureImportConfig& config, const TextureFormatFamily& family, WriteMode mode )
     {
-        TaskSubsystem* const            pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 굽는다(`importAllTextures` 와 같다)
-        const TextureVariantRawImporter importer{ config, pTaskManager, family };
-        return AssetImportDigestUtil::importAll( contentRoot, importer, mode, pTaskManager );
+        TaskSubsystem* const               pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 굽는다(`importAllTextures` 와 같다)
+        const TextureVariantSourceImporter importer{ config, pTaskManager, family };
+        return AssetImportPipeline::importAll( contentRoot, importer, mode, pTaskManager );
     }
 
     bool TextureImporter::importTexture( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, TaskSubsystem* pTaskManager )
@@ -955,7 +955,7 @@ namespace sw::editor
 
     void TextureImporter::importChangedSources( AssetSourceBatch& batch )
     {
-        // 바뀐 원본만 임포트한다(루트 전체를 훑지 않는다). 스탬프를 기록하는 길은 `importAllTextures` 와 같은 `AssetImportDigestUtil` 한 곳이라
+        // 바뀐 원본만 임포트한다(루트 전체를 훑지 않는다). 스탬프를 기록하는 길은 `importAllTextures` 와 같은 `AssetImportPipeline` 한 곳이라
         // 에디터에서 임포트한 것과 `App --import-textures` 로 임포트한 것이 같은 판정을 받는다. 내용이 그대로이면(저장만 다시 했다) 임포트하지 않는다.
         const vector<AssetSourceBatchEntry> listEntry = batch.collectSourceEntries( []( string_view path )
         {
@@ -971,16 +971,16 @@ namespace sw::editor
         TextureImportConfig config{};
         if ( listEntry.empty() || config.loadFromFile( makeDefaultImportConfigPath() ) == false )
             return;
-        const TextureRawImporter importer{ config, batch._pTaskManager };
-        AssetImportDigestUtil::importChangedSources( batch, listEntry, importer );
+        const TextureSourceImporter importer{ config, batch._pTaskManager };
+        AssetImportPipeline::importChangedSources( batch, listEntry, importer );
     }
 
     AssetImportSummary TextureImporter::importAllTextures( const AbsolutePath& contentRoot, const TextureImportConfig& config, WriteMode mode )
     {
         // 작업 시스템은 여기(호출 스레드)서 한 번 찾아 값으로 넘긴다 — 임포트는 워커에서 도는데 워커는 에디터 서비스 범위를 읽지 않는다(`findEditorScope`).
-        TaskSubsystem* const     pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
-        const TextureRawImporter importer{ config, pTaskManager };
-        return AssetImportDigestUtil::importAll( contentRoot, importer, mode, pTaskManager );
+        TaskSubsystem* const        pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
+        const TextureSourceImporter importer{ config, pTaskManager };
+        return AssetImportPipeline::importAll( contentRoot, importer, mode, pTaskManager );
     }
 
     string TextureImporter::resolveTextureAsset( string_view path )
@@ -991,12 +991,12 @@ namespace sw::editor
 
     string TextureImporter::makeImportedTexturePath( string_view rawTexturePath )
     {
-        return AssetImportDigestUtil::makeImportedPath( rawTexturePath, TextureImporter::kImportFolder, TextureImporter::kImportedExtension );
+        return AssetImportPipeline::makeImportedPath( rawTexturePath, TextureImporter::kImportFolder, TextureImporter::kImportedExtension );
     }
 
     AbsolutePath TextureImporter::makeImportedTexturePath( const AbsolutePath& contentRoot, const AbsolutePath& rawTexturePath )
     {
-        return AssetImportDigestUtil::makeImportedPath( contentRoot, rawTexturePath, TextureImporter::kImportFolder, TextureImporter::kImportedExtension );
+        return AssetImportPipeline::makeImportedPath( contentRoot, rawTexturePath, TextureImporter::kImportFolder, TextureImporter::kImportedExtension );
     }
 
     uint64 TextureImporter::computeSourceHash( const AbsolutePath& sourcePath, const TextureImportRule& rule, vector<AbsolutePath>& outListInput )
@@ -1014,7 +1014,7 @@ namespace sw::editor
             StringBuilder<>::appendFormatTo( ruleText, ";channel%#=%#", channel, name );
             if ( name.empty() )
                 continue;
-            const AbsolutePath channelPath = channelSourcePathInternal( sourcePath, name );
+            const AbsolutePath channelPath = makeChannelSourcePathInternal( sourcePath, name );
             if ( channelPath.empty() == false )
                 outListInput.push_back( channelPath ); // 입력 기록 — 입력만 바뀌어도 감시 임포트가 이 원본을 다시 대조한다(`AssetImportInputIndex`)
             const uint64 channelHash = channelPath.empty() ? 0 : AssetSourceLocator::computeHash( channelPath );

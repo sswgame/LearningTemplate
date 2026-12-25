@@ -26,7 +26,7 @@ namespace sw
         static vector<string> splitCommaRespectingAngles( string_view inner );
 
         /** @brief FQN(예: "sw::EState::Idle")에서 말단 식별자 이름("Idle")을 추출합니다. */
-        static string_view scopeLeaf( string_view fqn ) { return constant::reflection::getScopeLeaf( StringUtil::trim( fqn ) ); }
+        static string_view getScopeLeaf( string_view fqn ) { return constant::reflection::getScopeLeaf( StringUtil::trim( fqn ) ); }
 
         /** @brief 바깥 범위와 잎을 `::` 로 잇습니다(`sw::Foo` + `_bar` → `sw::Foo::_bar`). 별칭 키 · 오류 글의 `타입::멤버` 가 함께 쓴다. */
         static string joinScope( const string_view outer, const string_view leaf );
@@ -39,7 +39,7 @@ namespace sw
 
         /**
          * @brief 이름을 마지막 `::` 앞뒤로 나눠 잎(`a::b::C` → `C`)을 돌려주고 바깥(`a::b`)을 @p outOuter 에 둡니다. `::` 가 없으면 바깥은 비고 이름 전체가 잎입니다.
-         * @details 끝이 `::` 면 잎이 빈다. `scopeLeaf` 는 이때 이름 그대로를 돌려주고 앞뒤 공백도 떼므로 이름을 그대로 다루는 자리는 이것을 쓴다.
+         * @details 끝이 `::` 면 잎이 빈다. `getScopeLeaf` 는 이때 이름 그대로를 돌려주고 앞뒤 공백도 떼므로 이름을 그대로 다루는 자리는 이것을 쓴다.
          */
         static string_view splitLastScope( const string_view name, string_view& outOuter );
 
@@ -78,7 +78,7 @@ namespace sw
 
         /** @brief canonical·네임스페이스·별칭을 맵에 등록합니다. */
         void registerEntry( const string& canonical, const string& nameSpace,
-                            const vector<string>& aliases );
+                            const vector<string>& listAlias );
 
         /** @brief 정규 이름 @p canonical 의 모양 · 역할을 적습니다(`ParserSession::loadReflectBuiltins` 가 줄마다 한 번). */
         void registerTraits( const string& canonical, const BuiltinTypeTraits& traits );

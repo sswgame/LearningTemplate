@@ -128,8 +128,8 @@ SW_TEST_CASE( PhysicsContactTrackerTest, ReenabledBodyGetsEndThenBegin )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._phase == PhysicsContactPhase::Begin );
 
-    const PhysicsBodyHandle removed[] = { bodyA._body };
-    tracker.removeBodies( span<const PhysicsBodyHandle>( removed ) );
+    const PhysicsBodyHandle arrRemoved[] = { bodyA._body };
+    tracker.removeBodies( span<const PhysicsBodyHandle>( arrRemoved ) );
     tracker.beginSubContact( bodyA, bodyB, {}, {}, 0.0f ); // 같은 핸들이 다시 켜져 닿았다
     listEvent.clear();
     tracker.flushEvents( listEvent );

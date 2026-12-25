@@ -14,7 +14,7 @@ namespace sw
 {
     namespace
     {
-        struct ThemeParkOperationsInternal
+        struct ThemeParkSimulationOperationsInternal
         {
             static constexpr float32 kArriveDistanceSquared = 1.0e-4f;
             static constexpr float32 kExcitementPerAnimal   = 0.3f;
@@ -56,8 +56,8 @@ namespace sw
 
     float32 ThemeParkSimulation::computeExhibitExcitement( const ParkExhibit& exhibit )
     {
-        const float32 excitement = exhibit._baseExcitement * exhibit._happiness + ThemeParkOperationsInternal::kExcitementPerAnimal * static_cast<float32>( exhibit._animalCount );
-        return MathUtil::clamp( excitement, 0.0f, ThemeParkOperationsInternal::kMaxExcitement );
+        const float32 excitement = exhibit._baseExcitement * exhibit._happiness + ThemeParkSimulationOperationsInternal::kExcitementPerAnimal * static_cast<float32>( exhibit._animalCount );
+        return MathUtil::clamp( excitement, 0.0f, ThemeParkSimulationOperationsInternal::kMaxExcitement );
     }
 
     const ParkExhibit* ThemeParkSimulation::findExhibit( int32 rideIndex ) const
@@ -87,7 +87,7 @@ namespace sw
         const float32 gap = arrWanted[worst] - *arrValue[worst];
         if ( gap == 0.0f || _pWallet->trySpend( _settings._currency, _settings._habitatImproveCost ) == false )
             return false;
-        *arrValue[worst] += MathUtil::clamp( gap, -ThemeParkOperationsInternal::kHabitatStep, ThemeParkOperationsInternal::kHabitatStep );
+        *arrValue[worst] += MathUtil::clamp( gap, -ThemeParkSimulationOperationsInternal::kHabitatStep, ThemeParkSimulationOperationsInternal::kHabitatStep );
         return true;
     }
 
@@ -136,8 +136,8 @@ namespace sw
 
     bool ThemeParkSimulation::walkStaff( ParkStaff& inoutStaff, const float3& target, float32 deltaTime )
     {
-        const bool bNewTarget = float3::getDistanceSquared( inoutStaff._target, target ) > ThemeParkOperationsInternal::kArriveDistanceSquared;
-        const bool bStranded  = inoutStaff._listRoute.empty() && float3::getDistanceSquared( inoutStaff._position, target ) > ThemeParkOperationsInternal::kArriveDistanceSquared;
+        const bool bNewTarget = float3::getDistanceSquared( inoutStaff._target, target ) > ThemeParkSimulationOperationsInternal::kArriveDistanceSquared;
+        const bool bStranded  = inoutStaff._listRoute.empty() && float3::getDistanceSquared( inoutStaff._position, target ) > ThemeParkSimulationOperationsInternal::kArriveDistanceSquared;
         if ( bNewTarget || bStranded )
         {
             inoutStaff._target = target;
@@ -268,7 +268,7 @@ namespace sw
         for ( ParkGuest& guest : _listGuest )
         {
             if ( guest._state == ParkGuestState::Queuing && float3::getDistanceSquared( guest._position, inoutStaff._position ) <= radiusSquared )
-                (void)guest._needs.change( _needCatalog, ParkGuest::getHappinessName(), _settings._entertainPerSecond * deltaTime );
+                (void)guest._needs.addValue( _needCatalog, ParkGuest::getHappinessName(), _settings._entertainPerSecond * deltaTime );
         }
     }
 

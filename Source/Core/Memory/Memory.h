@@ -13,11 +13,11 @@
 namespace sw
 {
     /**
-     * @struct MemoryAllocationObserver
+     * @struct MemoryAllocationHook
      * @brief 할당 · 해제 알림을 받는 함수 한 쌍입니다(`Memory::registerAllocationObserver`). 할당한 스레드에서 바로 불립니다.
      * @details 함수 포인터로 둡니다 — Core 는 받는 쪽(Engine 의 프로파일러 출력)을 모릅니다. 받는 쪽은 할당하지 않아야 합니다(되부름).
      */
-    struct MemoryAllocationObserver
+    struct MemoryAllocationHook
     {
         void ( *_pOnAllocate )( const void* pPointer, size_t size, MemoryTag tag ); ///< 사용자 블록 주소 · 요청 크기 · 용도 태그
         void ( *_pOnFree )( const void* pPointer, MemoryTag tag );                  ///< 관찰 중에 할당된 블록이 풀릴 때만
@@ -146,7 +146,7 @@ namespace sw
         static bool isInCRTHeap();
 
         /** @brief 할당 관찰자 등록 토큰입니다. 토큰이 사라지면 관찰자를 뗍니다. */
-        using AllocationObserverSubscription = ObserverSlot<const MemoryAllocationObserver>::Subscription;
+        using AllocationObserverSubscription = ObserverSlot<const MemoryAllocationHook>::Subscription;
         /** @brief 할당 기록기 등록 토큰입니다. 토큰이 사라지면 기록기를 뗍니다. */
         using AllocationTrackerSubscription = ObserverSlot<AllocationTracker>::Subscription;
 
@@ -156,7 +156,7 @@ namespace sw
          *          알리면 받는 쪽(Tracy)은 짝 없는 해제로 기록을 멈춥니다. 관찰자는 하나이고 이미 걸려 있으면 이중 등록 단언입니다(덮어쓰지 않는다).
          *          @p pObserver 는 돌려준 토큰이 사라질 때까지 살아 있어야 합니다.
          */
-        [[nodiscard]] static AllocationObserverSubscription registerAllocationObserver( const MemoryAllocationObserver* pObserver );
+        [[nodiscard]] static AllocationObserverSubscription registerAllocationObserver( const MemoryAllocationHook* pObserver );
 
         /**
          * @brief 할당 기록기를 겁니다. 먼저 건 기록기가 주인이라 이미 걸려 있으면 빈 토큰입니다(`isActive()` 가 false — 엔진 기록기가 걸린 뒤 테스트의 지역 기록기).

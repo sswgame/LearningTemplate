@@ -55,14 +55,14 @@ namespace sw
 
         /** @brief 화면을 열고 지갑 · 구매 내역(거래소는 목록)을 새로 청합니다. 로그인한 세션이 없으면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool openPanel();
-        /** @brief @p action(`Verb` 이름)의 @p nth 번째 줄을 누릅니다. 없으면 false 입니다. */
+        /** @brief @p action(`Command` 이름)의 @p nth 번째 줄을 누릅니다. 없으면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool pickAction( const string& action, int32 nth );
         /** @brief 열린 화면의 글 칸(받는 이 이름 · 판매 가격)에 @p text 를 넣습니다. 화면이 없으면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool typeText( const string& text );
 
         /** @brief 줄을 눌렀을 때 하는 일입니다. `pickAction` 이 이 이름을 받습니다. */
         ENUM()
-        enum class Verb : uint8
+        enum class Command : uint8
         {
             None = 0,
             Refresh,
@@ -80,12 +80,12 @@ namespace sw
 
     private:
         void               handleUsed( const GameObject& user );
-        void               buildRows( vector<PanelRow>& outListRow );
+        void               populateRows( vector<PanelRow>& outListRow );
         void               handleRow( int32 row );
         uint64             computeRevision() const;
-        void               buildShopRows( const EconomyClient& economy );
-        void               buildMarketRows( const EconomyClient& economy );
-        void               addRow( string label, Verb verb, string id = string{} );
+        void               populateShopRows( const EconomyClient& economy );
+        void               populateMarketRows( const EconomyClient& economy );
+        void               addRow( string label, Command verb, string id = string{} );
         void               requestRefresh( EconomyClient& economy ) const;
         void               tryOn( const OfferDef& offer );
         void               endTryOn();
@@ -121,7 +121,7 @@ namespace sw
         PROPERTY( Transient )
         uint32 _pressCount; ///< 누를 때마다 올라 줄을 다시 만든다
         PROPERTY( Transient )
-        Verb _armedVerb; ///< `_armedOffer` 를 어느 줄에서 눌렀나
+        Command _armedVerb; ///< `_armedOffer` 를 어느 줄에서 눌렀나
         PROPERTY( Transient )
         uint8 _bPreviewActive : 1;
         PROPERTY( Transient )

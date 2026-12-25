@@ -106,7 +106,7 @@ SW_TEST_CASE( ObserverSlotTest, MovedAndStaleRegistrationsReleaseOnlyTheirOwnVal
 SW_TEST_CASE( ObserverSlotTest, AllocationCounterLeavesObserverBound )
 {
     using Counter = ObserverSlotAllocationCounterInternal;
-    static constexpr sw::MemoryAllocationObserver kObserver{ &Counter::onAllocate, &Counter::onFree };
+    static constexpr sw::MemoryAllocationHook kObserver{ &Counter::onAllocate, &Counter::onFree };
     Counter::s_allocateCount.store( 0 );
 
     sw::Memory::AllocationObserverSubscription registration = sw::Memory::registerAllocationObserver( &kObserver );

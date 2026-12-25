@@ -10,7 +10,7 @@
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountSessionControl.h"
-#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -277,9 +277,9 @@ namespace sw
     {
         vector<ServiceControlCompletion> listCompletion;
         if ( _settings._pLiveEventControl != nullptr )
-            _settings._pLiveEventControl->takeControlCompletions( listCompletion );
+            _settings._pLiveEventControl->pollControlCompletions( listCompletion );
         if ( _settings._pDirectoryControl != nullptr )
-            _settings._pDirectoryControl->takeControlCompletions( listCompletion );
+            _settings._pDirectoryControl->pollControlCompletions( listCompletion );
         for ( const ServiceControlCompletion& completion : listCompletion )
         {
             finishForwardedCall( completion._requestTag, completion._errorCode == OnlineError::kOk ? AdminServiceResult{ AdminResult::Ok } : AdminServiceResult::fail( completion._errorCode ) );

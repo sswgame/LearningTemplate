@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/World/Object/Component/SceneWorldMemberComponent.h"
+#include "Engine/World/Object/Component/SubLevelMemberComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
@@ -116,7 +116,7 @@ namespace sw
         const optional<SceneLinkTransform> link = computeTransform();
         if ( link.has_value() == false )
             return nullopt;
-        const float3  apparent = link->mapPointFromExit( target );
+        const float3  apparent = link->inverseTransformPoint( target );
         const float32 length   = ( apparent - from ).getLength();
         if ( length >= ( target - from ).getLength() )
             return nullopt;
@@ -130,7 +130,7 @@ namespace sw
         SceneLinkPath path{};
         path._apparentPosition = apparent;
         path._entryPoint       = float3::lerp( from, apparent, *fraction );
-        path._exitPoint        = link->mapPoint( path._entryPoint );
+        path._exitPoint        = link->transformPoint( path._entryPoint );
         path._length           = length;
         return path;
     }
@@ -172,7 +172,7 @@ namespace sw
         pManager->traverseLink( traveler, *link );
         // 핸들 출구(`_destination`)는 같은 세계 안이다. 세계를 올리는 링크 · 이름 출구만 든 세계를 바꾼다(빈 이름 = 바탕 씬).
         if ( isWorldLink() || _exitName.empty() == false )
-            SceneWorldMemberComponent::assign( traveler, _worldName );
+            SubLevelMemberComponent::assign( traveler, _worldName );
         return true;
     }
 } // namespace sw

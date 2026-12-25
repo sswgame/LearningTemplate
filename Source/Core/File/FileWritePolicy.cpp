@@ -34,19 +34,19 @@ namespace sw
         };
     } // namespace
 
-    FileWritePolicy::WriteFilterSubscription FileWritePolicy::registerWriteFilter( WriteFilterSignature* filter )
+    FileWritePolicy::WriteFilterSubscription FileWritePolicy::registerWriteFilter( WriteFilterSignature* pFilter )
     {
-        return FileWritePolicyInternal::s_policySlots._writeFilter.bind( filter );
+        return FileWritePolicyInternal::s_policySlots._writeFilter.bind( pFilter );
     }
 
-    FileWritePolicy::RuleSubscription FileWritePolicy::registerCreateRule( RuleSignature* rule )
+    FileWritePolicy::RuleSubscription FileWritePolicy::registerCreateRule( RuleSignature* pRule )
     {
-        return FileWritePolicyInternal::s_policySlots._createRule.bind( rule );
+        return FileWritePolicyInternal::s_policySlots._createRule.bind( pRule );
     }
 
-    FileWritePolicy::CheckoutRuleSubscription FileWritePolicy::registerCheckoutRule( CheckoutRuleSignature* rule )
+    FileWritePolicy::CheckoutRuleSubscription FileWritePolicy::registerCheckoutRule( CheckoutRuleSignature* pRule )
     {
-        return FileWritePolicyInternal::s_policySlots._checkoutRule.bind( rule );
+        return FileWritePolicyInternal::s_policySlots._checkoutRule.bind( pRule );
     }
 
     FileWritePolicy::CheckoutRuleSuspension FileWritePolicy::suspendCheckoutRule()
@@ -64,11 +64,11 @@ namespace sw
 
     expected<void> FileWritePolicy::validateWriteAllowed( const FileWriteTarget& target )
     {
-        const AbsolutePath&         path   = target.getPath();
-        WriteFilterSignature* const filter = FileWritePolicyInternal::s_policySlots._writeFilter.get();
-        if ( filter != nullptr )
+        const AbsolutePath&         path    = target.getPath();
+        WriteFilterSignature* const pFilter = FileWritePolicyInternal::s_policySlots._writeFilter.get();
+        if ( pFilter != nullptr )
         {
-            const expected<void> evaluation = filter( target );
+            const expected<void> evaluation = pFilter( target );
             if ( evaluation.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "File.WriteRefused", "Changing %# was refused: %#", path.str(), evaluation.error() );
@@ -83,10 +83,10 @@ namespace sw
     expected<void> FileWritePolicy::validateCreateAllowed( const AbsolutePath& path )
     {
         // 이름 규칙은 새로 생기는 자리만 본다. 있는 파일을 덮어쓰거나 지우는 것은 이름을 만들지 않는다.
-        RuleSignature* const rule = FileWritePolicyInternal::s_policySlots._createRule.get();
-        if ( rule == nullptr || FileUtil::exists( path ) )
+        RuleSignature* const pRule = FileWritePolicyInternal::s_policySlots._createRule.get();
+        if ( pRule == nullptr || FileUtil::exists( path ) )
             return {};
-        const expected<void> evaluation = rule( path.str() );
+        const expected<void> evaluation = pRule( path.str() );
         if ( evaluation.has_value() )
             return {};
         SW_LOG_ERROR_ID( "File.CreateRefused", "Creating %# was refused: %#", path.str(), evaluation.error() );
@@ -95,19 +95,19 @@ namespace sw
 
     optional<AbsolutePath> FileWritePolicy::findNotOpenForEdit( const AbsolutePath& path )
     {
-        CheckoutRuleSignature* const   rule = FileWritePolicyInternal::s_policySlots._checkoutRule.get();
+        CheckoutRuleSignature* const   pRule = FileWritePolicyInternal::s_policySlots._checkoutRule.get();
         PlatformFileSystem::FileStatus status;
-        const bool                     bNothingToCheck = rule == nullptr || path.empty();
+        const bool                     bNothingToCheck = pRule == nullptr || path.empty();
         if ( bNothingToCheck || PlatformFileSystem::queryStatus( path.str(), status ) == false )
             return nullopt; // 없는 자리는 지우거나 옮길 것이 없다
         if ( status._kind == PlatformFileSystem::FileKind::File )
-            return status._bReadOnly && rule( path.str() ) ? optional<AbsolutePath>{ path } : nullopt;
+            return status._bReadOnly && pRule( path.str() ) ? optional<AbsolutePath>{ path } : nullopt;
         if ( status._kind != PlatformFileSystem::FileKind::Folder || status._bLink )
             return nullopt; // 폴더 링크는 링크만 지운다(가리키는 폴더는 그대로다)
         optional<AbsolutePath> found;
-        (void)FileUtil::forEachFolderEntry( path, ScanDepth::Recursive, [&found, rule]( const FolderEntry& entry )
+        (void)FileUtil::forEachFolderEntry( path, ScanDepth::Recursive, [&found, pRule]( const FolderEntry& entry )
         {
-            if ( entry._bReadOnly && rule( entry._path ) ) // 나열이 준 읽기 전용 비트다 — 파일마다 상태를 다시 묻지 않는다
+            if ( entry._bReadOnly && pRule( entry._path ) ) // 나열이 준 읽기 전용 비트다 — 파일마다 상태를 다시 묻지 않는다
             {
                 found = entry.makePath();
                 return false;

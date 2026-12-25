@@ -28,13 +28,13 @@
 
 	<!-- ③ 탱커 -->
 	<WaitUntil watch="Object.Property" target="TankBarrier" key="BarricadeComponent._damageTaken" equals="100" timeoutFrames="900"/>
-	<Expect watch="Object.Property" target="Tank" key="ThreatComponent._attackCount" atLeast="1"/>
+	<Expect watch="Object.Property" target="Tank" key="InfectedComponent._attackCount" atLeast="1"/>
 	<DevCommand line="survival.hit Tank 200 0"/>
-	<Expect watch="Object.Property" target="Tank" key="ThreatComponent._damageTaken" equals="200"/>
+	<Expect watch="Object.Property" target="Tank" key="InfectedComponent._damageTaken" equals="200"/>
 
 	<!-- ④ 침: 물지 않고 웅덩이로 체력을 깎고, 다가오지 않는다 -->
 	<WaitUntil watch="Needs.LowestRatio" target="SpitVictim" atMost="0.75" timeoutFrames="900"/>
-	<Expect watch="Object.Property" target="Spitter" key="ThreatComponent._attackCount" atLeast="1"/>
+	<Expect watch="Object.Property" target="Spitter" key="InfectedComponent._attackCount" atLeast="1"/>
 	<Expect watch="Object.Z" target="Spitter" atLeast="6.9"/>
 
 	<!-- ⑤ 빛: 꺼진 등에는 오지 않고, 켜면 온다 -->
@@ -50,8 +50,8 @@
 	<WaitUntil watch="Object.Z" target="BlindListener" atMost="6" timeoutFrames="600"/>
 
 	<!-- ⑦ 감염: 치료하지 않은 쪽만 감염체로 일어나 남은 사람을 문다(바늘 · 치료 · 물림 = 행동 셋) -->
-	<WaitUntil watch="Object.Property" target="Turner" key="ThreatComponent._bTurned" equals="1" timeoutFrames="900"/>
-	<Expect watch="Object.Property" target="Cured" key="ThreatComponent._bTurned" equals="0"/>
+	<WaitUntil watch="Object.Property" target="Turner" key="InfectedComponent._bTurned" equals="1" timeoutFrames="900"/>
+	<Expect watch="Object.Property" target="Cured" key="InfectedComponent._bTurned" equals="0"/>
 	<WaitUntil watch="Needs.ActionCount" target="Cured" atLeast="3" timeoutFrames="600"/>
 
 	<!-- ⑧ 절단 모습(연령 설정 gameplay.gore 기본 켬): 다리가 부서지면 다리가, 죽으면 머리가 떨어진다 -->

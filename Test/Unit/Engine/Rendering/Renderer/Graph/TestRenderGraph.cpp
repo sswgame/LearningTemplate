@@ -23,9 +23,9 @@ using namespace sw;
 namespace
 {
     /** @brief 패스마다 몇 번 돌았는지 세고, 받은 가짜 리스트에 자기 이름을 적는 콜백을 만듭니다. */
-    RenderGraphPassExecuteFn makeCountingPass( atomic<int32>& callCount )
+    RenderGraphPassExecuteFunction makeCountingPass( atomic<int32>& callCount )
     {
-        return SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFn, [&callCount]( const RenderGraphPassContext& context )
+        return SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&callCount]( const RenderGraphPassContext& context )
         {
             callCount.fetch_add( 1 );
             if ( context.getCommandList() != nullptr )
@@ -60,7 +60,7 @@ SW_TEST_CASE( RenderGraphTest, RenderGraphInfersOnlyChangedBarriers )
     SW_REQUIRE_TRUE( graph.compile() );
 
     vector<RenderGraphBarrier> listIssuedBarrier;
-    graph.setLevelPrologue( RenderGraphLevelPrologueFn( [&listIssuedBarrier]( const RenderGraphLevelContext& levelContext )
+    graph.setLevelPrologue( RenderGraphLevelPrologueFunction( [&listIssuedBarrier]( const RenderGraphLevelContext& levelContext )
     {
         if ( levelContext._pListBarrier == nullptr )
             return;
@@ -148,11 +148,11 @@ SW_TEST_CASE( RenderGraphTest, RenderGraphReadModifyWriteAndLifetimes )
     graph.addPass( hashed_string( "PassC_UIOverlay" ), { hashed_string( "ColorBuffer" ) }, { hashed_string( "FinalOutput" ) } );
     SW_REQUIRE_TRUE( graph.compile() );
 
-    const vector<hashed_string>& order = graph.getExecutionOrder();
-    SW_REQUIRE_EQUAL( size_t( 3 ), order.size() );
-    SW_EXPECT_EQUAL( string( "PassA_Geometry" ), string( order[0].c_str() ) );
-    SW_EXPECT_EQUAL( string( "PassB_PostProcess" ), string( order[1].c_str() ) );
-    SW_EXPECT_EQUAL( string( "PassC_UIOverlay" ), string( order[2].c_str() ) );
+    const vector<hashed_string>& listOrder = graph.getExecutionOrder();
+    SW_REQUIRE_EQUAL( size_t( 3 ), listOrder.size() );
+    SW_EXPECT_EQUAL( string( "PassA_Geometry" ), string( listOrder[0].c_str() ) );
+    SW_EXPECT_EQUAL( string( "PassB_PostProcess" ), string( listOrder[1].c_str() ) );
+    SW_EXPECT_EQUAL( string( "PassC_UIOverlay" ), string( listOrder[2].c_str() ) );
 
     // 수명은 compile() 이 계산해 둔다 — 실행 순서가 정해지기 전에 세면 뜻이 없는 값이 나온다.
     const RenderGraphResourceLifetime* pLife = graph.findResourceLifetime( hashed_string( "ColorBuffer" ) );
@@ -178,11 +178,11 @@ SW_TEST_CASE( RenderGraphTest, ReaderRunsBeforeTheNextWriterOfItsInput )
     graph.addPass( hashed_string( "B_Overlay" ), {}, { sceneColor } );
     SW_REQUIRE_TRUE( graph.compile() );
 
-    const vector<hashed_string>& order = graph.getExecutionOrder();
-    SW_REQUIRE_EQUAL( size_t( 3 ), order.size() );
-    SW_EXPECT_EQUAL( string( "W_Geometry" ), string( order[0].c_str() ) );
-    SW_EXPECT_EQUAL( string( "A_Bloom" ), string( order[1].c_str() ) );
-    SW_EXPECT_EQUAL( string( "B_Overlay" ), string( order[2].c_str() ) );
+    const vector<hashed_string>& listOrder = graph.getExecutionOrder();
+    SW_REQUIRE_EQUAL( size_t( 3 ), listOrder.size() );
+    SW_EXPECT_EQUAL( string( "W_Geometry" ), string( listOrder[0].c_str() ) );
+    SW_EXPECT_EQUAL( string( "A_Bloom" ), string( listOrder[1].c_str() ) );
+    SW_EXPECT_EQUAL( string( "B_Overlay" ), string( listOrder[2].c_str() ) );
     SW_EXPECT_EQUAL( size_t( 3 ), graph.getExecutionLevels().size() ); // 같은 레벨이면 병렬 기록에서 둘이 겨룬다
 
     // 소비자를 먼저 선언해도 된다(앞에 쓰는 이가 없으면 첫 쓰기가 생산자). 그 다음 쓰기만 소비자 뒤로 간다 — 선언 순서로 고르면
@@ -192,11 +192,11 @@ SW_TEST_CASE( RenderGraphTest, ReaderRunsBeforeTheNextWriterOfItsInput )
     earlyConsumer.addPass( hashed_string( "W1_Writes" ), {}, { sceneColor } );
     earlyConsumer.addPass( hashed_string( "W2_Writes" ), {}, { sceneColor } );
     SW_REQUIRE_TRUE( earlyConsumer.compile() );
-    const vector<hashed_string>& earlyOrder = earlyConsumer.getExecutionOrder();
-    SW_REQUIRE_EQUAL( size_t( 3 ), earlyOrder.size() );
-    SW_EXPECT_EQUAL( string( "W1_Writes" ), string( earlyOrder[0].c_str() ) );
-    SW_EXPECT_EQUAL( string( "C_Reads" ), string( earlyOrder[1].c_str() ) );
-    SW_EXPECT_EQUAL( string( "W2_Writes" ), string( earlyOrder[2].c_str() ) );
+    const vector<hashed_string>& listEarlyOrder = earlyConsumer.getExecutionOrder();
+    SW_REQUIRE_EQUAL( size_t( 3 ), listEarlyOrder.size() );
+    SW_EXPECT_EQUAL( string( "W1_Writes" ), string( listEarlyOrder[0].c_str() ) );
+    SW_EXPECT_EQUAL( string( "C_Reads" ), string( listEarlyOrder[1].c_str() ) );
+    SW_EXPECT_EQUAL( string( "W2_Writes" ), string( listEarlyOrder[2].c_str() ) );
 }
 
 /**
@@ -209,10 +209,10 @@ SW_TEST_CASE( RenderGraphTest, DuplicatePassNameIsRejected )
     uint32      firstCount{ 0 };
     uint32      secondCount{ 0 };
     SW_EXPECT_TRUE( graph.addPass( hashed_string( "Dup" ), {}, { hashed_string( "Out" ) },
-                                   SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFn, [&firstCount]( const RenderGraphPassContext& )
+                                   SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&firstCount]( const RenderGraphPassContext& )
     { ++firstCount; } ) ) );
     SW_EXPECT_FALSE( graph.addPass( hashed_string( "Dup" ), {}, { hashed_string( "Out2" ) },
-                                    SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFn, [&secondCount]( const RenderGraphPassContext& )
+                                    SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&secondCount]( const RenderGraphPassContext& )
     { ++secondCount; } ) ) );
     SW_REQUIRE_TRUE( graph.compile() );
     SW_EXPECT_EQUAL( size_t( 1 ), graph.getExecutionOrder().size() );
@@ -402,11 +402,11 @@ SW_TEST_CASE( RenderGraphTest, TwoSwapchainWritersKeepDeclaredOrder )
     graph.addPass( hashed_string( "Canvas" ), {}, { swapchain } );
     SW_REQUIRE_TRUE( graph.compile() );
 
-    const vector<hashed_string>& order = graph.getExecutionOrder();
-    SW_REQUIRE_EQUAL( size_t( 3 ), order.size() );
-    SW_EXPECT_EQUAL( string( "Geometry" ), string( order[0].c_str() ) );
-    SW_EXPECT_EQUAL( string( "Present" ), string( order[1].c_str() ) );
-    SW_EXPECT_EQUAL( string( "Canvas" ), string( order[2].c_str() ) );
+    const vector<hashed_string>& listOrder = graph.getExecutionOrder();
+    SW_REQUIRE_EQUAL( size_t( 3 ), listOrder.size() );
+    SW_EXPECT_EQUAL( string( "Geometry" ), string( listOrder[0].c_str() ) );
+    SW_EXPECT_EQUAL( string( "Present" ), string( listOrder[1].c_str() ) );
+    SW_EXPECT_EQUAL( string( "Canvas" ), string( listOrder[2].c_str() ) );
     SW_EXPECT_EQUAL( size_t( 3 ), graph.getExecutionLevels().size() );
 }
 
@@ -479,22 +479,22 @@ SW_TEST_CASE( RenderGraphTest, AsyncComputePlanForksAndJoinsOnDependencies )
     graph.setAsyncComputeSupported( true );
     SW_REQUIRE_TRUE( graph.compile() );
 
-    const vector<hashed_string>& order = graph.getExecutionOrder();
-    SW_REQUIRE_EQUAL( size_t( 6 ), order.size() );
-    SW_EXPECT_EQUAL( string( "Light" ), string( order[1].c_str() ) );
-    SW_EXPECT_EQUAL( string( "Occl" ), string( order[3].c_str() ) );
+    const vector<hashed_string>& listOrder = graph.getExecutionOrder();
+    SW_REQUIRE_EQUAL( size_t( 6 ), listOrder.size() );
+    SW_EXPECT_EQUAL( string( "Light" ), string( listOrder[1].c_str() ) );
+    SW_EXPECT_EQUAL( string( "Occl" ), string( listOrder[3].c_str() ) );
 
-    const vector<RenderGraphQueueStep>& steps = graph.getQueueSteps();
-    SW_REQUIRE_EQUAL( size_t( 6 ), steps.size() );
+    const vector<RenderGraphQueueStep>& listStep = graph.getQueueSteps();
+    SW_REQUIRE_EQUAL( size_t( 6 ), listStep.size() );
     SW_EXPECT_EQUAL( uint32( 2 ), graph.getAsyncBatchCount() );
-    SW_EXPECT_TRUE( steps[0]._queue == RHIQueueKind::Graphics );
-    SW_EXPECT_TRUE( steps[1]._queue == RHIQueueKind::AsyncCompute && steps[1]._bBeginsBatch != 0 && steps[1]._bEndsBatch != 0 && steps[1]._batch == 0 );
-    SW_EXPECT_TRUE( steps[2]._listJoinBatch.empty() ); // Anim 은 컴퓨트와 겹친다
-    SW_EXPECT_TRUE( steps[3]._queue == RHIQueueKind::AsyncCompute && steps[3]._batch == 1 );
-    SW_REQUIRE_EQUAL( size_t( 1 ), steps[4]._listJoinBatch.size() ); // Fog 가 Light 묶음을 기다린다
-    SW_EXPECT_EQUAL( uint32( 0 ), steps[4]._listJoinBatch[0] );
-    SW_REQUIRE_EQUAL( size_t( 1 ), steps[5]._listJoinBatch.size() ); // Cull 이 Occl 묶음을 기다린다
-    SW_EXPECT_EQUAL( uint32( 1 ), steps[5]._listJoinBatch[0] );
+    SW_EXPECT_TRUE( listStep[0]._queue == RHIQueueKind::Graphics );
+    SW_EXPECT_TRUE( listStep[1]._queue == RHIQueueKind::AsyncCompute && listStep[1]._bBeginsBatch != 0 && listStep[1]._bEndsBatch != 0 && listStep[1]._batch == 0 );
+    SW_EXPECT_TRUE( listStep[2]._listJoinBatch.empty() ); // Anim 은 컴퓨트와 겹친다
+    SW_EXPECT_TRUE( listStep[3]._queue == RHIQueueKind::AsyncCompute && listStep[3]._batch == 1 );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listStep[4]._listJoinBatch.size() ); // Fog 가 Light 묶음을 기다린다
+    SW_EXPECT_EQUAL( uint32( 0 ), listStep[4]._listJoinBatch[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listStep[5]._listJoinBatch.size() ); // Cull 이 Occl 묶음을 기다린다
+    SW_EXPECT_EQUAL( uint32( 1 ), listStep[5]._listJoinBatch[0] );
     SW_EXPECT_TRUE( graph.getFinalJoinBatches().empty() );
 }
 
@@ -631,11 +631,11 @@ namespace
     }
 
     /** @brief 패스가 돌 때 앞 그래프의 비동기 묶음이 아직 남았는지 적는 콜백입니다. */
-    RenderGraphPassExecuteFn makePendingProbe( const RenderGraph& producer, bool& outPending )
+    RenderGraphPassExecuteFunction makePendingProbe( const RenderGraph& producer, bool& outbPending )
     {
-        return SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFn, [&producer, &outPending]( const RenderGraphPassContext& )
+        return SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&producer, &outbPending]( const RenderGraphPassContext& )
         {
-            outPending = producer.hasPendingAsync();
+            outbPending = producer.hasPendingAsync();
         } );
     }
 } // namespace
@@ -653,7 +653,7 @@ SW_TEST_CASE( RenderGraphTest, DeferredJoinWaitsForTheFirstConsumer )
     frame.addPass( hashed_string( "Light" ), { RenderGraphBufferUAV{ lightGrid } }, makeCountingPass( callCount ), RHIQueueKind::AsyncCompute );
     frame.setAsyncComputeSupported( true );
     vector<RenderGraphAccess> listLightGridAccess;
-    frame.setLevelPrologue( RenderGraphLevelPrologueFn( [&listLightGridAccess, lightGrid]( const RenderGraphLevelContext& levelContext )
+    frame.setLevelPrologue( RenderGraphLevelPrologueFunction( [&listLightGridAccess, lightGrid]( const RenderGraphLevelContext& levelContext )
     {
         for ( const RenderGraphBarrier& barrier : *levelContext._pListBarrier )
         {
@@ -784,7 +784,7 @@ namespace
     /** @brief 레벨 콜백이 받은 배리어를 모두 모으게 합니다. */
     void collectIssuedBarriers( RenderGraph& graph, vector<RenderGraphBarrier>& outListBarrier )
     {
-        graph.setLevelPrologue( RenderGraphLevelPrologueFn( [&outListBarrier]( const RenderGraphLevelContext& levelContext )
+        graph.setLevelPrologue( RenderGraphLevelPrologueFunction( [&outListBarrier]( const RenderGraphLevelContext& levelContext )
         {
             if ( levelContext._pListBarrier == nullptr )
                 return;
@@ -856,11 +856,11 @@ SW_TEST_CASE( RenderGraphTest, ChainedUnorderedAccessGetsUAVBarrier )
     collectIssuedBarriers( graph, listBarrier );
     RenderGraphExecutionContext context;
     SW_REQUIRE_TRUE( graph.execute( context ) );
-    const vector<RenderGraphBarrier> listKeys = findBarriersFor( listBarrier, keys );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listKeys.size() );
-    SW_EXPECT_EQUAL( uint8{ 0 }, listKeys[0]._bUAVBarrier ); // 처음 보는 자원 — 전이
-    SW_EXPECT_EQUAL( uint8{ 1 }, listKeys[1]._bUAVBarrier );
-    SW_EXPECT_TRUE( listKeys[1]._access == RenderGraphAccess::UnorderedAccess );
+    const vector<RenderGraphBarrier> listKey = findBarriersFor( listBarrier, keys );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listKey.size() );
+    SW_EXPECT_EQUAL( uint8{ 0 }, listKey[0]._bUAVBarrier ); // 처음 보는 자원 — 전이
+    SW_EXPECT_EQUAL( uint8{ 1 }, listKey[1]._bUAVBarrier );
+    SW_EXPECT_TRUE( listKey[1]._access == RenderGraphAccess::UnorderedAccess );
 }
 
 /**
@@ -917,9 +917,9 @@ SW_TEST_CASE( RenderGraphTest, ImportedTextureAlwaysTransitionsAndBufferChainsUA
     RenderGraphExecutionContext context;
     SW_REQUIRE_TRUE( graph.execute( context ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, findBarriersFor( listBarrier, history ).size() );
-    const vector<RenderGraphBarrier> listOrders = findBarriersFor( listBarrier, orders );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listOrders.size() );
-    SW_EXPECT_EQUAL( uint8{ 1 }, listOrders[0]._bUAVBarrier );
+    const vector<RenderGraphBarrier> listOrder = findBarriersFor( listBarrier, orders );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listOrder.size() );
+    SW_EXPECT_EQUAL( uint8{ 1 }, listOrder[0]._bUAVBarrier );
 }
 
 /**
@@ -940,7 +940,7 @@ SW_TEST_CASE( RenderGraphTest, InPassTransitionBecomesTheTrackedAccess )
     for ( const bool bParallel : { false, true } )
     {
         RenderGraph graph;
-        const RenderGraphPassExecuteFn buildAndRead = SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFn, [&table, &hzb]( const RenderGraphPassContext& context )
+        const RenderGraphPassExecuteFunction buildAndRead = SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&table, &hzb]( const RenderGraphPassContext& context )
          {
             RenderGraphPassContext passContext = context;
             passContext._pResourceTable        = &table;
@@ -1045,7 +1045,7 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionFollowsMeasuredCostAndKeepsSubmi
     RenderGraph graph;
     const auto  addTimedPass = [&graph, &clock, &passCost]( const utf8* pName, const vector<hashed_string>& listInput, const utf8* pOutput )
     {
-        graph.addPass( hashed_string( pName ), listInput, { hashed_string( pOutput ) }, SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFn, [&clock, &passCost]( const RenderGraphPassContext& context )
+        graph.addPass( hashed_string( pName ), listInput, { hashed_string( pOutput ) }, SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&clock, &passCost]( const RenderGraphPassContext& context )
         {
             static_cast<test::FakeRHICommandList*>( context.getCommandList() )->_listPassName.push_back( context._passName );
             clock.advance( passCost );
@@ -1154,7 +1154,7 @@ SW_TEST_CASE( RenderGraphTest, SerialExecuteCarriesCommandListAndPayload )
     test::FakeRHICommandList cmd( 0 );
     vector<uint32>           listPayload;
     uint32                   listMismatchCount = 0;
-    const RenderGraphPassExecuteFn record            = SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFn, [&]( const RenderGraphPassContext& context )
+    const RenderGraphPassExecuteFunction record            = SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&]( const RenderGraphPassContext& context )
                              {
         listPayload.push_back( context._payload );
         listMismatchCount += context.getCommandList() == &cmd ? 0u : 1u;
@@ -1197,7 +1197,7 @@ namespace
     /** @brief 그래프 @p graph 의 레벨 콜백이 받은 전이를 @p outListBarrier 에 모읍니다. */
     void collectBarriers( RenderGraph& graph, vector<RenderGraphBarrier>& outListBarrier )
     {
-        graph.setLevelPrologue( RenderGraphLevelPrologueFn( [&outListBarrier]( const RenderGraphLevelContext& levelContext )
+        graph.setLevelPrologue( RenderGraphLevelPrologueFunction( [&outListBarrier]( const RenderGraphLevelContext& levelContext )
         {
             if ( levelContext._pListBarrier == nullptr )
                 return;

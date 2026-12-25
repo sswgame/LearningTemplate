@@ -4,7 +4,7 @@
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/UnverifiedJWT.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
@@ -44,21 +44,21 @@ namespace
 
     struct SigningKey
     {
-        sw::string       _privateKeyPem{};
+        sw::string       _privateKeyPEM{};
         sw::NetPublicKey _publicKey{};
     };
 
     SigningKey makeKey( sw::INetSecurityProvider& provider )
     {
         SigningKey key;
-        SW_EXPECT_TRUE( provider.tryMakeSigningKeyPair( sw::NetSignatureAlgorithm::EcdsaP256Sha256, key._privateKeyPem, key._publicKey ) );
+        SW_EXPECT_TRUE( provider.tryMakeSigningKeyPair( sw::NetSignatureAlgorithm::EcdsaP256Sha256, key._privateKeyPEM, key._publicKey ) );
         return key;
     }
 
     sw::string sign( sw::INetSecurityProvider& provider, const SigningKey& key, const sw::JSONText& payload )
     {
         sw::string compact;
-        SW_EXPECT_TRUE( sw::JWTUtil::makeSigned( provider, sw::NetSignatureAlgorithm::EcdsaP256Sha256, "kid-1", payload, key._privateKeyPem, compact ) );
+        SW_EXPECT_TRUE( sw::JWTUtil::makeSigned( provider, sw::NetSignatureAlgorithm::EcdsaP256Sha256, "kid-1", payload, key._privateKeyPEM, compact ) );
         return compact;
     }
 
@@ -67,7 +67,7 @@ namespace
     {
         const sw::JWTClaims claims{ issuer, kNow, kNow + sw::Duration::fromSeconds( expiresInSeconds ), audience, "sub", "player-7" };
         sw::string          compact;
-        SW_EXPECT_TRUE( claims.trySign( provider, sw::NetSignatureAlgorithm::EcdsaP256Sha256, "kid-1", key._privateKeyPem, compact ) );
+        SW_EXPECT_TRUE( claims.trySign( provider, sw::NetSignatureAlgorithm::EcdsaP256Sha256, "kid-1", key._privateKeyPEM, compact ) );
         return compact;
     }
 
@@ -75,7 +75,7 @@ namespace
     sw::optional<sw::JWTVerified> verifyIDToken( sw::INetSecurityProvider& provider, sw::string_view compact, const sw::NetPublicKey& publicKey )
     {
         static const sw::vector<sw::string> s_listAudience{ kAudience };
-        sw::JWTUnverified                   token;
+        sw::UnverifiedJWT                   token;
         if ( token.parse( compact ) == false )
             return sw::nullopt;
         return std::move( token ).verify( provider, publicKey, sw::JWTClaimRule::makeIDToken( kIssuer, s_listAudience, kNow, sw::Duration::fromMilliseconds( 60000 ) ) );
@@ -151,13 +151,13 @@ SW_TEST_CASE( JSONWebTokenTest, RejectsOutOfRangeNumericClaims )
 SW_TEST_CASE( JSONWebTokenTest, RejectsAlgorithmNoneAndMalformed )
 {
     // {"alg":"none","typ":"JWT"} . {"sub":"admin"} . (빈 서명)
-    sw::JWTUnverified none;
+    sw::UnverifiedJWT none;
     SW_EXPECT_FALSE( none.parse( "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhZG1pbiJ9." ) );
-    sw::JWTUnverified hs256; // {"alg":"HS256","typ":"JWT"}
+    sw::UnverifiedJWT hs256; // {"alg":"HS256","typ":"JWT"}
     SW_EXPECT_FALSE( hs256.parse( "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiJ9.c2ln" ) );
-    sw::JWTUnverified malformed;
+    sw::UnverifiedJWT malformed;
     SW_EXPECT_FALSE( malformed.parse( "not-a-token" ) );
-    sw::JWTUnverified twoParts;
+    sw::UnverifiedJWT twoParts;
     SW_EXPECT_FALSE( twoParts.parse( "eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiJhIn0" ) );
 }
 

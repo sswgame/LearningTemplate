@@ -177,7 +177,7 @@ namespace sw
      *     if ( server.initialize( &peers, router, config ) == false ) ...; // 호출률 상한이 없으면 오류
      *     _subscription = router.registerHandler( &server );
      *     if ( ( creatureSubscription = server.registerTarget( creatureID, *Creature::StaticType(), &creature, connectionID ) ).isActive() == false ) ...; // 계약을 어긴 타입은 등록되지 않는다
-     *     agentSubscription = server.registerSessionTarget( connectionID, *HubAvatarAgent::StaticType(), &agent );      // 그 연결의 id 0
+     *     agentSubscription = server.registerSessionTarget( connectionID, *HubPlayerController::StaticType(), &agent );      // 그 연결의 id 0
      *     (void)server.callSession( connectionID, "receiveProfile", { ReflectedValue::make( level ) } );
      * @endcode
      */

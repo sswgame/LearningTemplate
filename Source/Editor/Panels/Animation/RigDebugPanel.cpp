@@ -17,7 +17,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -37,11 +37,11 @@ namespace sw::editor
         /** @brief @p nodeIndex 번 노드 줄의 칸 @p pCell 에 표식을 남깁니다(시나리오가 켜짐 · 가중치를 고친다). */
         static void recordNodeMark( uint32 nodeIndex, const utf8* pCell )
         {
-            EditorAutomationMarks::recordFormat( "rigdebug.node.%#.%#", nodeIndex, pCell );
+            EditorAutomationTags::recordFormat( "rigdebug.node.%#.%#", nodeIndex, pCell );
         }
 
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "rig_debug";
 
         RigDebugPanel();
@@ -80,13 +80,13 @@ namespace sw::editor
 
     void RigDebugPanel::drawNodeTable( int32 tableFlags )
     {
-        const EditorTableScope table = EditorWidgets::beginHeaderTable( "##rig_nodes", { { "Node" }, { "Type" }, { "Bones" }, { "Weight" }, { "Effective" }, { "On" } }, tableFlags );
+        const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##rig_nodes", { { "Node" }, { "Type" }, { "Bones" }, { "Weight" }, { "Effective" }, { "On" } }, tableFlags );
         if ( table.isOpen() == false )
             return;
         for ( uint32 nodeIndex = 0; nodeIndex < static_cast<uint32>( _viewState._listNode.size() ); ++nodeIndex )
         {
             const RigDebugNodeRow& node = _viewState._listNode[nodeIndex];
-            const EditorIDScope    idScope( static_cast<int32>( nodeIndex ) );
+            const ScopedEditorID   idScope( static_cast<int32>( nodeIndex ) );
             ImGui::TableNextRow();
 
             ImGui::TableNextColumn();
@@ -121,7 +121,7 @@ namespace sw::editor
 
             ImGui::TableNextColumn();
             bool bEnabled = node._bEnabled != SW_FALSE;
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##on", &bEnabled } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##on", &bEnabled } ) )
                 _viewModel.setNodeEnabled( nodeIndex, bEnabled );
             recordNodeMark( nodeIndex, "on" );
         }
@@ -133,12 +133,12 @@ namespace sw::editor
         const uint32 targetCount = static_cast<uint32>( _viewState._listTarget.size() );
         if ( targetCount > 0 )
         {
-            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##rig_targets", { { "Target" }, { "Translation" }, { "Gizmo" } }, tableFlags ) )
+            if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##rig_targets", { { "Target" }, { "Translation" }, { "Gizmo" } }, tableFlags ) )
             {
                 for ( uint32 targetIndex = 0; targetIndex < targetCount; ++targetIndex )
                 {
                     const RigDebugTargetRow& target = _viewState._listTarget[targetIndex];
-                    const EditorIDScope      idScope( static_cast<int32>( targetIndex ) );
+                    const ScopedEditorID     idScope( static_cast<int32>( targetIndex ) );
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
                     ImGui::TextUnformatted( target._name.c_str() );
@@ -147,9 +147,9 @@ namespace sw::editor
                                  static_cast<float64>( target._translation._z ) );
                     ImGui::TableNextColumn();
                     {
-                        const EditorChromeScope disabledScope = EditorChrome::beginDisabled( target._bOwnUnit == SW_FALSE || _viewState._bCanSave == SW_FALSE );
-                        bool                    bEdit         = target._bGizmoOn != SW_FALSE;
-                        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##gizmo", &bEdit } ) )
+                        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( target._bOwnUnit == SW_FALSE || _viewState._bCanSave == SW_FALSE );
+                        bool                     bEdit         = target._bGizmoOn != SW_FALSE;
+                        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##gizmo", &bEdit } ) )
                             _viewModel.setTargetGizmo( targetIndex, bEdit );
                     }
                     if ( target._bOwnUnit == SW_FALSE )
@@ -157,7 +157,7 @@ namespace sw::editor
                 }
             }
         }
-        EditorAutomationMarks::record( "rigdebug.targets" );
+        EditorAutomationTags::record( "rigdebug.targets" );
         if ( _viewState._targetStatus.empty() == false )
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Target", TextArgumentList().addText( "target", _viewState._targetStatus ) ).c_str() );
     }
@@ -177,15 +177,15 @@ namespace sw::editor
         }
 
         bool bDrawMarkers = _bDrawMarkers == SW_TRUE;
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "BoneMarkers" ), &bDrawMarkers } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "BoneMarkers" ), &bDrawMarkers } ) )
             _bDrawMarkers = bDrawMarkers ? SW_TRUE : SW_FALSE;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRigDebug", "BoneMarkersTip" ) );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _viewState._bCanSave == SW_FALSE );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveToRig" ), SW_LOCKEY( "EdTip", "WriteTheWeightsAndOnOffOf" ) ) ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _viewState._bCanSave == SW_FALSE );
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "SaveToRig" ), SW_LOCKEY( "EdTip", "WriteTheWeightsAndOnOffOf" ) ) ) )
                 _viewModel.saveToRig();
         }
-        EditorAutomationMarks::record( "rigdebug.save" );
+        EditorAutomationTags::record( "rigdebug.save" );
 
         const ImGuiTableFlags flags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp;
         drawNodeTable( flags );

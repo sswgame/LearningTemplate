@@ -110,7 +110,7 @@ namespace sw
 
     void FrameDisplayEncode::clearTarget( IRHICommandList& cmd, const RHITextureSlot& target, float32 alpha ) const
     {
-        cmd.prepareTextureForRenderTarget( target._texture );
+        cmd.transitionTextureToRenderTarget( target._texture );
         cmd.clearRenderTargets( RHIRenderPassBeginInfo::color( target._texture, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, alpha } ).setExtent( RHIPhysicalExtent{ getWidth(), getHeight() } ) );
     }
 
@@ -151,20 +151,20 @@ namespace sw
         const float32 paperWhiteRatio = _output._paperWhiteNits / MathUtil::max( _output._maxLuminanceNits, 1.0f );
         const float32 uiScale         = MathUtil::pow( MathUtil::min( paperWhiteRatio, 1.0f ), FrameDisplayEncodeInternal::kInverseSignalGamma );
 
-        cmd.prepareTextureForShaderRead( _uiTarget._texture );
+        cmd.transitionTextureToShaderRead( _uiTarget._texture );
         cmd.beginRenderPass( RHIRenderPassBeginInfo::color( _sceneTarget._texture, RHIRenderPassLoadOp::Load ).setExtent( RHIPhysicalExtent{ getWidth(), getHeight() } ) );
         drawFullscreen( cmd, composePSO, _uiTarget._srv, uiScale, 0 );
         cmd.endRenderPass();
 
         // 2) 인코딩 — 장면 출력 RT 를 nits 로 풀어 백버퍼 값(HDR10 PQ · scRGB 선형)으로 쓴다.
-        cmd.prepareTextureForShaderRead( _sceneTarget._texture );
+        cmd.transitionTextureToShaderRead( _sceneTarget._texture );
         // 이 프레임에 아무도 쓰지 않은 스왑체인 이미지(Vulkan 레이아웃 UNDEFINED)는 Load 로 열 수 없다. 렌더 영역은 이미지 전체다.
         // HDR 이면 이 인코딩이 화면에 쓰는 마지막 그리기라 여기서만 돌린다. 두 RT 는 논리 방향이고(대상이 텍스처라 Identity), 클립 위치만 돌려 미리 돌린 이미지에 쓴다.
-        const RHISurfaceRotation rotation{ _pDevice->findTargetTransform( kRHIBackBufferTexture ), _pDevice->getBackBufferExtent() };
+        const RHISurfaceRotation rotation{ _pDevice->getTargetTransform( kRHIBackBufferTexture ), _pDevice->getBackBufferExtent() };
         cmd.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 1.0f } ) );
         drawFullscreen( cmd, encodePSO, _sceneTarget._srv, _output._maxLuminanceNits, rotation.getQuarterTurns() );
         cmd.endRenderPass();
-        cmd.prepareTextureForRenderTarget( _sceneTarget._texture );
+        cmd.transitionTextureToRenderTarget( _sceneTarget._texture );
         // 3) UI RT 를 비운다 — 다음 프레임의 화면 쓰기(Canvas · 렌더 스레드 UI)는 Load 로 열고, 아무도 쓰지 않은 프레임은 투명한 UI 를 합성한다.
         clearTarget( cmd, _uiTarget, 0.0f );
     }

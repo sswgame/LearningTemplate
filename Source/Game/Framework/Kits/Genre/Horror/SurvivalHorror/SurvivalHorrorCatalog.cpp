@@ -29,9 +29,9 @@ namespace sw
     {
     }
 
-    const RecipeDef* SurvivalHorrorCatalog::findCombine( const hashed_string& firstItem, const hashed_string& secondItem ) const
+    const RecipeDef* SurvivalHorrorCatalog::findRecipe( const hashed_string& firstItem, const hashed_string& secondItem ) const
     {
-        const hashed_string station = getCombineStation();
+        const hashed_string station = getRecipeStation();
         for ( const RecipeDef& recipe : _recipeCatalog.getAll() )
         {
             if ( recipe._station != station || recipe._inputs.getTotalCount() != 2 )
@@ -83,12 +83,12 @@ namespace sw
 
     bool SurvivalHorrorCatalog::loadCombine( const XMLNode& node, ValidationContext& context )
     {
-        auto [combine, bCombineRead] = XMLFields::readProperties<SurvivalHorrorCombineDef>( node, context );
+        auto [combine, bCombineRead] = XMLFields::readProperties<SurvivalHorrorRecipeDef>( node, context );
         if ( bCombineRead == false )
             return false;
         RecipeDef recipe;
         recipe._id      = combine._id;
-        recipe._station = getCombineStation();
+        recipe._station = getRecipeStation();
         recipe._inputs.addItem( combine._firstItem.key(), 1 );
         recipe._inputs.addItem( combine._secondItem.key(), 1 );
         recipe._outputs.addItem( combine._outItem.key(), combine._count );
@@ -154,7 +154,7 @@ namespace sw
         return bValid;
     }
 
-    SW_ITEM_FRAGMENT( SurvivalHorrorItem, SurvivalHorrorItemFragment );
+    SW_GAME_ITEM_FRAGMENT( SurvivalHorrorItem, SurvivalHorrorItemFragment );
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<SurvivalHorrorCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
     SW_MODULE_SHARED_ASSET_CACHE( SurvivalHorrorCatalog, SurvivalHorrorCatalog, SW_KIT_API, SurvivalHorrorCatalog::kAssetType.withLoader( AssetTypeLoader::of<SurvivalHorrorCatalog>( MemoryTag::Game ) ) );

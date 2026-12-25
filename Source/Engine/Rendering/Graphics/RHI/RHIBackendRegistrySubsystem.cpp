@@ -20,7 +20,7 @@ namespace sw
 {
     namespace
     {
-        struct RHIBackendRegistryInternal
+        struct RHIBackendRegistrySubsystemInternal
         {
             /** @brief 정적 등록자 사슬입니다(상수 초기화 — 정적 초기화 순서와 무관하다). */
             static SW_DEFINE_REGISTRATION_CHAIN( getStaticChain, RHIStaticBackendRegistrar )
@@ -67,13 +67,13 @@ namespace sw
     RHIStaticBackendRegistrar::RHIStaticBackendRegistrar( RHIBackend backend, CreateFunction pCreate )
         : _backend{ backend }
         , _pCreate{ pCreate }
-        , _pNext{ RHIBackendRegistryInternal::getStaticChain().pushFront( this ) }
+        , _pNext{ RHIBackendRegistrySubsystemInternal::getStaticChain().pushFront( this ) }
     {
     }
 
     const RHIStaticBackendRegistrar* RHIStaticBackendRegistrar::getHead()
     {
-        return RHIBackendRegistryInternal::getStaticChain().getHead();
+        return RHIBackendRegistrySubsystemInternal::getStaticChain().getHead();
     }
 
     RHIBackendRegistrySubsystem::RHIBackendRegistrySubsystem()
@@ -83,7 +83,7 @@ namespace sw
         // 정적으로 링크한 백엔드(배포)는 스스로 올랐다 — 동적 모듈 구성은 비어 있고 `createDevice` 가 필요할 때 모듈을 올린다.
         for ( const RHIStaticBackendRegistrar* pRegistrar = RHIStaticBackendRegistrar::getHead(); pRegistrar != nullptr; pRegistrar = pRegistrar->_pNext )
         {
-            registerBackend( pRegistrar->_backend, RHIBackendRegistryInternal::makeFactory( pRegistrar->_pCreate ), DynamicLibrary{} );
+            registerBackend( pRegistrar->_backend, RHIBackendRegistrySubsystemInternal::makeFactory( pRegistrar->_pCreate ), DynamicLibrary{} );
         }
     }
 
@@ -125,7 +125,7 @@ namespace sw
     {
 #if SW_WITH_DYNAMIC_MODULES
         // 못 올렸으면 바로 아래 조회가 등록되지 않은 백엔드로 보고 무엇이 있는지와 함께 알린다.
-        (void)RHIBackendRegistryInternal::ensureBackendModuleLoaded( backend );
+        (void)RHIBackendRegistrySubsystemInternal::ensureBackendModuleLoaded( backend );
 #endif
 
         const RHIBackendEntry* pEntry = findBackend( backend );
@@ -178,7 +178,7 @@ namespace sw
             return false;
         }
 
-        registerBackend( backend, RHIBackendRegistryInternal::makeFactory( pfnCreate ), std::move( library ) );
+        registerBackend( backend, RHIBackendRegistrySubsystemInternal::makeFactory( pfnCreate ), std::move( library ) );
 
         SW_LOG_INFO_ID( "RHIBackendRegistrySubsystem.LoadedModuleBackend", "Loaded module %# for backend %#", modulePath, RHI::getBackendTypeName( backend ) );
         return true;

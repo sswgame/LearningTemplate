@@ -7,8 +7,8 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Data/Asset/AssetLoadScope.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/ScopedAssetLoad.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetReadOrigin.h"
 #include "Engine/Data/Content/AssetTypeRegistrar.h"
@@ -472,7 +472,7 @@ namespace sw
         {
             case SerializeFormat::XML:
             {
-                AssetLoadScope  loadScope( "Prefab", assetID.view() );
+                ScopedAssetLoad loadScope( "Prefab", assetID.view() );
                 XMLDocument     doc;
                 AssetReadOrigin origin;
                 const bool      bRead = doc.loadAsset( assetID, &origin );
@@ -502,23 +502,23 @@ namespace sw
         return load( assetID, SerializeFormat::XML );
     }
 
-    bool PrefabAsset::loadFromDiskFile( const AbsolutePath& diskPath )
+    bool PrefabAsset::loadFromFile( const AbsolutePath& diskPath )
     {
         // 형식은 접미사 칸 하나로 정한다 — `saveToFile` · 쿠커와 같은 규칙.
-        // 디스크 파일은 부르는 쪽이 이름(`loadFromDiskFile`)으로 고른 것이다 — 에셋 id 읽기가 실패한 뒤 넘어오는 길이 아니다.
+        // 디스크 파일은 부르는 쪽이 이름(`loadFromFile`)으로 고른 것이다 — 에셋 id 읽기가 실패한 뒤 넘어오는 길이 아니다.
         const optional<SerializeFormat> format = findFileFormat( diskPath.str() );
         if ( format == SerializeFormat::XML )
         {
-            AssetLoadScope loadScope( "Prefab", diskPath.str() );
-            XMLDocument    doc;
-            const bool     bRead = doc.loadDataFile( diskPath ); // 머리의 조건 · 층 단계는 에셋 읽기와 같은 길을 지난다. 부모(`_base`)는 `resolveVariant` 가 합친다
+            ScopedAssetLoad loadScope( "Prefab", diskPath.str() );
+            XMLDocument     doc;
+            const bool      bRead = doc.loadDataFile( diskPath ); // 머리의 조건 · 층 단계는 에셋 읽기와 같은 길을 지난다. 부모(`_base`)는 `resolveVariant` 가 합친다
             return readXMLSource( doc, bRead, AssetReadOrigin::makeLooseFile( diskPath ), loadScope );
         }
         SW_LOG_ERROR_ID( "PrefabAsset.NotPrefabSourceFile", "Not a prefab source file (.prefab.xml): %#", diskPath.str() );
         return false;
     }
 
-    bool PrefabAsset::readXMLSource( XMLDocument& doc, const bool bRead, const AssetReadOrigin& origin, AssetLoadScope& loadScope )
+    bool PrefabAsset::readXMLSource( XMLDocument& doc, const bool bRead, const AssetReadOrigin& origin, ScopedAssetLoad& loadScope )
     {
         const string sourceName = origin.toString();
         _bValid                 = SW_FALSE;
@@ -609,7 +609,7 @@ namespace sw
             DataInheritance::reportTooDeep( basePath, sourceName, *maxDepth );
             return false;
         }
-        const PrefabPathStack::Scope scope{ stack, baseKey };
+        const PrefabPathStack::ScopedPush scope{ stack, baseKey };
 
         // 부모는 캐시를 거치지 않고 바로 읽는다 — 자산이 합친 값을 들고 있으므로 부모를 들고 있을 일이 없고, 쿠킹 작업의 입력도 이 읽기로 남는다.
         PrefabAsset base;
@@ -711,7 +711,7 @@ namespace sw
             return false;
         }
 
-        if ( arch.readFormatHead( kBinFormat, absPath ) == false )
+        if ( arch.readFormatHeader( kBinFormat, absPath ) == false )
             return false;
 
         // 노드 하나는 글 여섯의 길이와 부모 번호다 — 파일 크기만큼의 노드(한 개가 수백 바이트)를 잡지 않는다.
@@ -875,7 +875,7 @@ namespace sw
     bool PrefabAsset::writeCookedBinary( const AbsolutePath& absPath ) const
     {
         Archive arch;
-        arch.writeFormatHead( kBinFormat );
+        arch.writeFormatHeader( kBinFormat );
         arch << _name;
         arch << _stateData;
         arch << static_cast<uint32>( _listNestedInstance.size() );

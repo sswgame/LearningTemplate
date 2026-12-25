@@ -6,8 +6,8 @@
 
     #include "Core/Container/string.h"
 
-    #include "Engine/Platform/Window/Android/AndroidJNIScope.h"
     #include "Engine/Platform/Window/Android/AndroidJNIString.h"
+    #include "Engine/Platform/Window/Android/ScopedAndroidJNI.h"
 
     #include <android/looper.h>
     #include <android/sensor.h>
@@ -24,8 +24,8 @@ namespace sw
             /** @brief 앱 패키지 이름(`Context.getPackageName`)입니다. 못 읽으면 빈 글입니다. */
             static string readPackageName()
             {
-                const AndroidJNIScope jni;
-                const jobject         name = jni.callObject( jni.getActivity(), AndroidJNIScope::getClassTable()._contextGetPackageName );
+                const ScopedAndroidJNI jni;
+                const jobject          name = jni.callObject( jni.getActivity(), ScopedAndroidJNI::getClassTable()._contextGetPackageName );
                 return name != nullptr ? AndroidJNIString::toUTF8( jni.getEnv(), static_cast<jstring>( name ) ) : string{};
             }
         };

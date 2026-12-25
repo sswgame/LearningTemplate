@@ -18,8 +18,8 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerCarry.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerFacility.h"
+#include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerInventory.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerQuota.h"
 #include "Game/Framework/Runtime/Character/AI/SpawnDirector.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
@@ -68,8 +68,8 @@ namespace sw
     /** @brief 사람 하나입니다. */
     struct ScavengerCrewMember
     {
-        HealthStateMachine _healthMachine{};
-        ScavengerCarry     _carry{};
+        HealthStateMachine _healthStateMachine{};
+        ScavengerInventory _carry{};
         hashed_string      _areaID{};                   ///< 있는 곳이다(`ship`, `outside`, 시설 방)
         uint8              _bBodyRecovered{ SW_FALSE }; ///< 죽었고 시신이 우주선에 실렸다
         uint8              _bLightOn{ SW_FALSE };       ///< 손전등을 켰다
@@ -77,7 +77,7 @@ namespace sw
         hashed_string      _warnedAreaID{};             ///< 동료가 위협이 있다고 알린 곳이다(`_warnRemaining` 동안)
         Countdown          _warnRemaining{};
 
-        bool isDead() const { return _healthMachine.isDead(); }
+        bool isDead() const { return _healthStateMachine.isDead(); }
         /** @brief @p targetID 를 보고 있으면 true 입니다. 같은 곳이거나 열린 길로 이어진 곳을 마주 봅니다. 실내는 손전등이 있어야 보입니다. */
         bool isWatching( const ScavengerFacility& facility, const hashed_string& targetID ) const;
     };

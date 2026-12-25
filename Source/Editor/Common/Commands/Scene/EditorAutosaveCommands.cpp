@@ -29,7 +29,7 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
-#include "Engine/Base/PathRemoval.h"
+#include "Engine/Base/PathRemovalKind.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
@@ -134,7 +134,7 @@ namespace sw::editor
             }
 
             /** @brief 세션 폴더 @p listSessionFolder 를 훑어 씬 칸마다 가장 새 사본 하나를 복구 후보로 만듭니다. 다른 프로젝트 · 바뀐 원본은 거절 이유를 단다. */
-            static void scanRecoverable( const vector<AbsolutePath>& listSessionFolder, vector<EditorAutosaveEntry>& outListEntry )
+            static void scanRecoverableScenes( const vector<AbsolutePath>& listSessionFolder, vector<EditorAutosaveEntry>& outListEntry )
             {
                 outListEntry.clear();
                 vector<AbsolutePath> listSlot;
@@ -202,7 +202,7 @@ namespace sw::editor
                     SW_LOG_INFO_ID( "EditorAutosaveCommands.SessionResumed", "Autosave: resumed session '%#' after a module reload", PathText::getFileNamePart( state._sessionFolder.str() ) );
                 if ( listRecoveredFolder.empty() == false )
                 {
-                    scanRecoverable( listRecoveredFolder, state._listRecoverable );
+                    scanRecoverableScenes( listRecoveredFolder, state._listRecoverable );
                     scanRecoverableDocuments( listRecoveredFolder, state._listRecoverableDocument );
                     // 리로드로 이었으면 같은 후보를 앞선 인스턴스가 이미 알렸다 — 창을 다시 열지 않는다
                     const bool bHasRecoverable = state._listRecoverable.empty() == false || state._listRecoverableDocument.empty() == false;
@@ -511,7 +511,7 @@ namespace sw::editor
         vector<AbsolutePath> listSessionFolder;
         (void)FileUtil::collectFolders( EditorAutosaveCommandsInternal::getFolder(), listSessionFolder, ScanDepth::TopOnly ); // 폴더가 없으면 후보도 없다
         EditorAutosaveState& state = EditorAutosaveCommandsInternal::getState();
-        EditorAutosaveCommandsInternal::scanRecoverable( listSessionFolder, state._listRecoverable );
+        EditorAutosaveCommandsInternal::scanRecoverableScenes( listSessionFolder, state._listRecoverable );
         EditorAutosaveCommandsInternal::scanRecoverableDocuments( listSessionFolder, state._listRecoverableDocument );
         return static_cast<uint32>( state._listRecoverable.size() + state._listRecoverableDocument.size() );
     }
@@ -783,7 +783,7 @@ namespace sw::editor
         }
         // 종료 때 세션 폴더(스냅샷 여러 개)를 한꺼번에 병렬로 지운다
         vector<uint8> listRemoved;
-        const bool    bAllRemoved = engine::removePaths( listOwnedFolder, engine::PathRemoval::Folder, listRemoved ) == listOwnedFolder.size();
+        const bool    bAllRemoved = engine::removePaths( listOwnedFolder, engine::PathRemovalKind::Folder, listRemoved ) == listOwnedFolder.size();
         // 못 지운 폴더가 있으면 기록을 둔다. 기록 없이 남은 폴더는 주인이 끝난 세션이라 아무도 거두지 않는다. 다음 기동이 이 기록으로 넘겨받는다.
         if ( bAllRemoved == false )
             return;

@@ -18,7 +18,7 @@
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -91,10 +91,10 @@ namespace sw
                 const HubSimulationComponent* const pHub = findHub();
                 if ( pHub == nullptr )
                     return DevCommandFailure::make( kNoHubReply );
-                const HubAvatarAgent& agent = pHub->getClient().getAgent();
-                DevCommandReply       reply = DevCommandReply::okFormat( "hub: avatar %# level %# experience %# coins %# herbs %# defeats %# party %# visible %#", agent._avatarID, agent._shownLevel,
-                                                                         agent._shownExperience, agent._shownCoins, agent._shownHerbCount, agent._shownDefeatCount, agent._shownPartySize,
-                                                                         pHub->getClient().getView().getNetObjectCount() );
+                const HubPlayerController& agent = pHub->getClient().getPlayerController();
+                DevCommandReply            reply = DevCommandReply::okFormat( "hub: avatar %# level %# experience %# coins %# herbs %# defeats %# party %# visible %#", agent._avatarID, agent._shownLevel,
+                                                                              agent._shownExperience, agent._shownCoins, agent._shownHerbCount, agent._shownDefeatCount, agent._shownPartySize,
+                                                                              pHub->getClient().getView().getNetObjectCount() );
                 SW_LOG_INFO_ID( "Hub.Status", "[Hub] %#", reply.toString() );
                 return reply;
             }
@@ -120,14 +120,14 @@ namespace sw
              */
             [[nodiscard]] static bool readAttackReady( const HubSimulationComponent& hub, float64& outValue )
             {
-                const NetLinkValue* const pLink = SceneNetLinkSubsystem::findBoundFor( hub );
+                const SceneNetContext* const pLink = SceneNetContextSubsystem::findBoundFor( hub );
                 if ( hub.getClient().isActive() == false || pLink == nullptr )
                     return false;
-                const HubAvatarAgent& agent     = hub.getClient().getAgent();
-                const NetClock&       clock     = pLink->_pRouter->getWorldClock();
-                const float64         leadTicks = NetClock::kMaxLeadSeconds.toSeconds() / static_cast<float64>( NetClock::kTickStep );
-                const bool            bReady    = agent._resultCount == 0 || clock.getServerTick() - leadTicks >= static_cast<float64>( agent._attackReadyTick );
-                outValue                        = bReady ? 1.0 : 0.0;
+                const HubPlayerController& agent     = hub.getClient().getPlayerController();
+                const NetClock&            clock     = pLink->_pRouter->getWorldClock();
+                const float64              leadTicks = NetClock::kMaxLeadSeconds.toSeconds() / static_cast<float64>( NetClock::kTickStep );
+                const bool                 bReady    = agent._resultCount == 0 || clock.getServerTick() - leadTicks >= static_cast<float64>( agent._attackReadyTick );
+                outValue                             = bReady ? 1.0 : 0.0;
                 return true;
             }
         };

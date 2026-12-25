@@ -115,7 +115,7 @@ namespace
             SceneDocument doc{};
             doc._name   = "NavRestore";
             doc._bValid = true;
-            doc._listSceneObjectNode.push_back( test::SceneTestNode::make( 1, "Ground", "0,0,0", {}, "<NavMeshSurfaceComponent _geometrySource=\"Both\" />" ) );
+            doc._listGameObjectNode.push_back( test::SceneTestNode::make( 1, "Ground", "0,0,0", {}, "<NavMeshSurfaceComponent _geometrySource=\"Both\" />" ) );
             return doc;
         }
 
@@ -595,7 +595,7 @@ SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdKeepsRecordedSlots )
     {
         const INavCrowd*   pCrowd = world.getNavigation().findCrowd( agentType );
         NavCrowdAgentState state{};
-        const bool         bFound = pCrowd != nullptr && pCrowd->findAgentState( NavCrowdAgentID{ slot }, state );
+        const bool         bFound = pCrowd != nullptr && pCrowd->tryGetAgentState( NavCrowdAgentID{ slot }, state );
         const float32      dx     = state._position._x - position._x;
         const float32      dz     = state._position._z - position._z;
         return bFound && dx * dx + dz * dz < 0.25f;
@@ -786,7 +786,7 @@ SW_TEST_CASE( NavSimulationStateTest, ParallelAvoidanceIsRepeatable )
             for ( size_t index = 0; index < listAgentID.size(); ++index )
             {
                 NavCrowdAgentState agentState{};
-                if ( pCrowd->findAgentState( listAgentID[index], agentState ) && agentState._velocity.getLength() > 0.1f )
+                if ( pCrowd->tryGetAgentState( listAgentID[index], agentState ) && agentState._velocity.getLength() > 0.1f )
                     listMoved[index] = SW_TRUE;
             }
         }

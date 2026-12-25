@@ -59,7 +59,7 @@ namespace sw
         CacheStoreRouter*        _pRouter{ nullptr };    ///< 접속 상태에 쓴다. null 이면 이 서버의 계정만 다룬다
         ServerBus*               _pBus{ nullptr };       ///< null 이면 서버가 한 대이다
         const IAccountNameIndex* _pNameIndex{ nullptr }; ///< 이름으로 친구 신청할 때와 id 로 받은 신청 · 차단 상대가 있는 계정인지 볼 때 쓴다. null 이면 둘 다 NotFound 로 끝낸다
-        SocialLinkPolicy         _linkPolicy{};          ///< 필수이다 — 관계 수 상한(서버 설정 `SocialKitConfig::_links`)
+        SocialLinkSettings       _linkPolicy{};          ///< 필수이다 — 관계 수 상한(서버 설정 `SocialKitConfig::_links`)
     };
 
     /** @brief 요청 하나의 완료입니다. */
@@ -139,8 +139,8 @@ namespace sw
         /** @brief 다른 서버가 낸 버스 메시지를 처리합니다. `SocialBus` 주제이며 자기 서버가 낸 것은 호출하는 쪽이 거릅니다. */
         void handleBusMessage( const ServerBus& bus, const ServerBusMessage& message );
 
-        void  takeCompletions( vector<SocialCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
-        void  pollNotifications( vector<SocialNotification>& outListNotification ) { _notificationBuffer.moveAllTo( outListNotification ); }
+        void  takeCompletions( vector<SocialCompletion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
+        void  pollNotifications( vector<SocialNotification>& outListNotification ) { _notificationBuffer.takeAll( outListNotification ); }
         int32 getPendingCount() const { return _store.getOpenCount(); }
 
     private:

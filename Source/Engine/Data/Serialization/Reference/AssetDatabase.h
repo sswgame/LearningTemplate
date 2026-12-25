@@ -327,7 +327,7 @@ namespace sw
         /** @brief 서술에 적는 글입니다. */
         string toText() const;
         /** @brief 원본이 저장소 밖(내용 주소)에 있습니까. */
-        bool isStored() const { return _contentHash.empty() == false; }
+        bool isStoredExternally() const { return _contentHash.empty() == false; }
     };
 
     /**
@@ -425,8 +425,8 @@ namespace sw
         static string makeText( string_view sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& listOverride = {}, const vector<AssetImportOutput>& listOutput = {},
                                 const vector<AssetMaterialRemap>& listMaterialRemap = {} );
         /** @brief 디스크의 원본 @p sourcePath 곁에 @p guid · @p listOverride · @p listMaterialRemap 의 서술을 씁니다 — 새 서술을 쓰는 곳은 이 함수 하나다. 지면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool saveBeside( const AbsolutePath& sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& listOverride = {},
-                                              const vector<AssetMaterialRemap>& listMaterialRemap = {} );
+        [[nodiscard]] static bool saveSidecar( const AbsolutePath& sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& listOverride = {},
+                                               const vector<AssetMaterialRemap>& listMaterialRemap = {} );
     };
 
     /** @brief 색인을 짓다 만난 결함의 종류입니다. */

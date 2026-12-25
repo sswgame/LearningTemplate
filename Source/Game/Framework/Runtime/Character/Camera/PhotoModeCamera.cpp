@@ -26,7 +26,7 @@ namespace sw
 {
     namespace
     {
-        struct PhotoModeControlsInternal
+        struct PhotoModeCameraInternal
         {
             /** @brief 켠 동안 게임 입력 레이어를 막는 칸의 이름입니다(액션이 없는 빈 레이어). */
             static constexpr const utf8* kBlockLayer = "PhotoMode";
@@ -79,15 +79,15 @@ namespace sw
             SW_LOG_ERROR_ID( "PhotoModeControls.MapNotRead", "Photo mode input map '%#' could not be read", mapPath );
             return false;
         }
-        if ( PhotoModeControlsInternal::hasActions( *inputMap, mapPath ) == false )
+        if ( PhotoModeCameraInternal::hasActions( *inputMap, mapPath ) == false )
             return false;
         InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
-        inputMap->setInputManager( pInput );
+        inputMap->setInputSubsystem( pInput );
         // 게임이 멈춰도 조종자는 프레임마다 의도를 만든다. 막지 않으면 자유 카메라를 돌리는 입력이 폰의 시선 · 발동으로도 샌다.
         if ( pInput != nullptr )
         {
             inputMap->shareAccessibilitySettings( pInput->getInputMap() ); // 축 반전 · 감도 · 데드존은 플레이어의 것이다
-            _inputBlock = pInput->pushSharedLayer( hashed_string( PhotoModeControlsInternal::kBlockLayer ), true );
+            _inputBlock = pInput->pushSharedLayer( hashed_string( PhotoModeCameraInternal::kBlockLayer ), true );
         }
         _pInputMap = std::move( inputMap );
         return true;
@@ -101,7 +101,7 @@ namespace sw
 
     PhotoModeInput PhotoModeControls::read( float32 unscaledDeltaTime )
     {
-        using Internal = PhotoModeControlsInternal;
+        using Internal = PhotoModeCameraInternal;
         PhotoModeInput input;
         if ( _pInputMap == nullptr || game::findSubsystem<InputSubsystem>() == nullptr )
             return input;

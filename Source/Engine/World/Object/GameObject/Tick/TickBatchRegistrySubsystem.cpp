@@ -29,7 +29,7 @@ namespace sw
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };
-            subscription = _listEntry.addSubscribed( &entry, "Tick batch entry" ); // 같은 줄을 다시 올리면 `AlreadyPresent` 라 빈 구독이다(먼저 받은 구독이 쥔다)
+            subscription = _listEntry.subscribe( &entry, "Tick batch entry" ); // 같은 줄을 다시 올리면 `AlreadyPresent` 라 빈 구독이다(먼저 받은 구독이 쥔다)
         }
         if ( subscription.isActive() )
             _generation.fetch_add( 1, std::memory_order_acq_rel );

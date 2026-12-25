@@ -508,7 +508,7 @@ namespace sw
                 return bParsed;
             }
             [[nodiscard]] static bool parseText( const utf8* pText, float32& outValue ) { return StringUtil::parseFloat( StringUtil::trim( pText ), outValue ); }
-            [[nodiscard]] static bool parseText( const utf8* pText, bool& outValue ) { return StringUtil::tryParseBool( StringUtil::trim( pText ), outValue ); }
+            [[nodiscard]] static bool parseText( const utf8* pText, bool& outbValue ) { return StringUtil::tryParseBool( StringUtil::trim( pText ), outbValue ); }
             [[nodiscard]] static bool parseText( const utf8* pText, string& outValue )
             {
                 outValue = pText;
@@ -813,9 +813,9 @@ namespace sw
         setAttribute( pName, string( value ).c_str() );
     }
 
-    void XMLNode::setAttribute( const utf8* pName, bool value ) const
+    void XMLNode::setAttribute( const utf8* pName, bool bValue ) const
     {
-        setAttribute( pName, value ? "1" : "0" );
+        setAttribute( pName, bValue ? "1" : "0" );
     }
 
     void XMLNode::setName( const utf8* pName ) const
@@ -843,9 +843,9 @@ namespace sw
         setElementText( pNode, valueString.c_str() );
     }
 
-    void XMLNode::setValue( bool value ) const
+    void XMLNode::setValue( bool bValue ) const
     {
-        setValue( value ? "1" : "0" );
+        setValue( bValue ? "1" : "0" );
     }
 
     string XMLNode::toString() const

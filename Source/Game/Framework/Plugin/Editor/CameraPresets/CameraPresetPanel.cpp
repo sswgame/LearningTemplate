@@ -114,7 +114,7 @@ namespace sw::editor
 
         // 프리셋 목록 — 고르면 뷰포트 카메라가 그 프리셋이 놓는 자리로 간다.
         const float32 listHeight = ImGui::GetTextLineHeightWithSpacing() * kListRowCount;
-        if ( const EditorMenuScope listBox = EditorWidgets::beginListBox( SW_WIDGET_ID( "##presets" ), EditorSize{ EditorWidth::fill(), EditorHeight::measured( listHeight ) } ) )
+        if ( const ScopedEditorMenu listBox = EditorWidgets::beginListBox( SW_WIDGET_ID( "##presets" ), EditorSize{ EditorWidth::fill(), EditorHeight::measured( listHeight ) } ) )
         {
             const CameraPresetCatalog& catalog = _model.getCatalog();
             for ( size_t index = 0; index < catalog.getCount(); ++index )
@@ -125,7 +125,7 @@ namespace sw::editor
                 formatTruncated( label, "%#  [%#]", preset._id.c_str(), getEnumName( preset._view._mode ) );
                 if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) )
                     _model.selectPreset( index );
-                EditorAutomationMarks::recordFormat( "camerapreset.row.%#", preset._id.c_str() ); // 시나리오가 행을 고른다(editor/camera_presets)
+                EditorAutomationTags::recordFormat( "camerapreset.row.%#", preset._id.c_str() ); // 시나리오가 행을 고른다(editor/camera_presets)
             }
         }
 
@@ -137,17 +137,17 @@ namespace sw::editor
             if ( preset._lens._bOrthographic || preset._view._mode == CameraPresetMode::OrthoTopDown )
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "OrthographicPresetThePreviewDrawsItInPerspective" ) );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "TargetYaw" ) );
-            EditorChromeScope resetGroup = EditorWidgets::beginResetToDefaultGroup();
-            if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Targetyaw" ), &_model.editTargetYawDegrees(), -180.0f, 180.0f, "%.0f deg" ) )
+            ScopedEditorChrome resetGroup = EditorWidgets::beginResetToDefaultGroup();
+            if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Targetyaw" ), &_model.getMutableTargetYawDegrees(), -180.0f, 180.0f, "%.0f deg" ) )
                 _model.markViewportDirty();
             bool       bHovered  = false;
-            const bool bResetYaw = resetGroup.finishResetToDefaultGroup( _model.editTargetYawDegrees() != CameraPresetViewModel::kDefaultTargetYawDegrees, bHovered ); // R10 — 휠클릭은 기본 요로
+            const bool bResetYaw = resetGroup.finishResetToDefaultGroup( _model.getMutableTargetYawDegrees() != CameraPresetViewModel::kDefaultTargetYawDegrees, bHovered ); // R10 — 휠클릭은 기본 요로
             if ( bResetYaw )
             {
-                _model.editTargetYawDegrees() = CameraPresetViewModel::kDefaultTargetYawDegrees;
+                _model.getMutableTargetYawDegrees() = CameraPresetViewModel::kDefaultTargetYawDegrees;
                 _model.markViewportDirty();
             }
-            EditorAutomationMarks::record( "camerapreset.targetYaw" );
+            EditorAutomationTags::record( "camerapreset.targetYaw" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "DirectionTheTargetFacesFollowFirstPersonAnd" ) );
         }
 

@@ -48,19 +48,19 @@ def make_stage_runs(list_path: Sequence[str], target_index: int) -> tuple[list[s
     return [target, target], ["혼자", "두 번 이어"]
 
 
-def list_output_folders(automation_dir: Path, scenario_name: str) -> set[Path]:
+def _list_output_folders(automation_dir: Path, scenario_name: str) -> set[Path]:
     """시나리오 산출물 폴더들(`Automation/<이름>/<프로세스>…`) — 실행 하나에 하나씩 생긴다(`AutomationRunner` 의 `makeOutputFolder`)."""
     root = automation_dir / scenario_name
     return {path for path in root.iterdir() if path.is_dir() and not path.name.startswith("per-backend-")} if root.is_dir() else set()
 
 
-def read_images(folder: Path) -> dict[str, str]:
+def _read_images(folder: Path) -> dict[str, str]:
     """폴더의 사진(상대 경로 → 내용 해시)."""
     return {path.relative_to(folder).as_posix(): file_sha256(path)
             for path in sorted(folder.rglob("*")) if path.suffix.lower() in IMAGE_SUFFIXES}
 
 
-def describe_differences(list_run: Iterable[tuple[str, dict[str, str]]]) -> list[str]:
+def _describe_differences(list_run: Iterable[tuple[str, dict[str, str]]]) -> list[str]:
     """첫 실행의 사진과 다른 실행의 것이 다르면 한 줄씩."""
     list_difference: list[str] = []
     baseline: tuple[str, dict[str, str]] | None = None
@@ -110,16 +110,16 @@ def find_determinism_problems(list_path: Sequence[str], target_index: int, scena
     돌았는데 사진이 하나도 없으면 문제다 — 사진 단계가 있는 시나리오만 여기 오므로(`run_new_scenario_determinism`) 사진이 빠진 것은 거짓 통과다.
     """
     list_stage, list_name = make_stage_runs(list_path, target_index)
-    before = list_output_folders(automation_dir, scenario_name)
+    before = _list_output_folders(automation_dir, scenario_name)
     result = run(list_stage)
     if result.problem:
         return DeterminismResult([f"'{' → '.join(list_name)}' 실행이 졌다: {result.problem}"])
     if result.skip_reason:
         return DeterminismResult([], f"건너뜀(견줄 사진 없음): {result.skip_reason}")
-    list_folder = sorted(list_output_folders(automation_dir, scenario_name) - before, key=lambda path: (path.stat().st_mtime_ns, len(path.name), path.name))
+    list_folder = sorted(_list_output_folders(automation_dir, scenario_name) - before, key=lambda path: (path.stat().st_mtime_ns, len(path.name), path.name))
     if len(list_folder) != len(list_name):
         return DeterminismResult([f"실행의 산출물 폴더가 {len(list_folder)} 개다(대상 단계 {len(list_name)} 번, {automation_dir / scenario_name})"])
-    list_run = [(name, read_images(folder)) for name, folder in zip(list_name, list_folder)]
+    list_run = [(name, _read_images(folder)) for name, folder in zip(list_name, list_folder)]
     if not any(images for _, images in list_run):
         return DeterminismResult(["돌았는데 사진을 하나도 남기지 않았다 — 견줄 것이 없다"])
-    return DeterminismResult(describe_differences(list_run))
+    return DeterminismResult(_describe_differences(list_run))

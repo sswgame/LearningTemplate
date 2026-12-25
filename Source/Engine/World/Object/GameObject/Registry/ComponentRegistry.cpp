@@ -43,7 +43,7 @@ namespace sw
 
     void ComponentRegistry::addComponent( Component& component )
     {
-        const TypeInfo* pType = component.findCachedTypeInfo();
+        const TypeInfo* pType = component.getCachedTypeInfo();
         if ( pType == nullptr )
             return;
         const uint32 channel = component.getRegistryChannel();
@@ -59,7 +59,7 @@ namespace sw
 
     void ComponentRegistry::removeComponent( const Component& component )
     {
-        const TypeInfo* pType = component.findCachedTypeInfo();
+        const TypeInfo* pType = component.getCachedTypeInfo();
         if ( pType == nullptr )
             return;
         const uint32 channel = component.getRegistryChannel();

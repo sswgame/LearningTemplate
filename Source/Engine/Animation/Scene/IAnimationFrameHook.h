@@ -29,7 +29,7 @@ namespace sw
         /** @brief 등록 이름입니다(`AnimationSubsystem::findFrameHook` 가 찾는다). */
         [[nodiscard]] virtual const utf8* getHookName() const = 0;
         /** @brief 평가 앞입니다. 이번 프레임을 이 관찰자가 대신했으면(포즈를 스스로 걸었다) true — 시스템은 평가하지 않는다. */
-        [[nodiscard]] virtual bool replaceEvaluation( AnimationSubsystem& system ) = 0;
+        [[nodiscard]] virtual bool tryReplaceEvaluation( AnimationSubsystem& system ) = 0;
         /** @brief 평가를 마친 뒤입니다(대신한 프레임에는 불리지 않는다). */
         virtual void onEvaluated( AnimationSubsystem& system, float32 deltaSeconds ) = 0;
         /** @brief 평가를 대신하는 중이면 true 입니다 — 스스로 시간을 흘리는 컴포넌트(스프라이트 애니메이터)가 멈춘다. */

@@ -62,7 +62,7 @@ namespace sw
 
     /** @brief 단계 객체가 동작의 칸 구조체 밖에 늘 적을 수 있는 머리 키입니다. 단계 읽기(`readStep`)가 손으로 읽고, 칸 읽기는 이 형식의 칸 이름을 넘긴다. */
     REFLECT()
-    struct LoadBotStepHead
+    struct LoadBotStepHeader
     {
         REFLECT_BODY();
         PROPERTY( HandRead, ExternalKey = "_action" )
@@ -73,7 +73,7 @@ namespace sw
 
     /** @brief 자식 단계를 가진 동작(반복 · 고르기)의 머리 키입니다. 자식 목록은 부모 동작만 받는다. */
     REFLECT()
-    struct LoadBotParentStepHead : public LoadBotStepHead
+    struct LoadBotParentStepHeader : public LoadBotStepHeader
     {
         REFLECT_BODY();
         PROPERTY( HandRead, ExternalKey = "_listStep" )
@@ -86,8 +86,8 @@ namespace sw
         template <typename TParams, bool bParent = false>
         [[nodiscard]] bool readStepParams( const JSONValue& value, string_view actionName, LoadBotStep& outStep )
         {
-            const PropertyReadResult<TParams> read = bParent ? JSONFields::readProperties<TParams>( value, actionName, &XMLFields::isFieldName<LoadBotParentStepHead> )
-                                                             : JSONFields::readProperties<TParams>( value, actionName, &XMLFields::isFieldName<LoadBotStepHead> );
+            const PropertyReadResult<TParams> read = bParent ? JSONFields::readProperties<TParams>( value, actionName, &XMLFields::isFieldName<LoadBotParentStepHeader> )
+                                                             : JSONFields::readProperties<TParams>( value, actionName, &XMLFields::isFieldName<LoadBotStepHeader> );
             if ( read._bValid )
                 outStep._params = read._value;
             return read._bValid;
@@ -95,13 +95,13 @@ namespace sw
 
         struct LoadBotScenarioInternal
         {
-            using ReadParamsFn = bool ( * )( const JSONValue& value, string_view actionName, LoadBotStep& outStep );
+            using ReadParamsFunction = bool ( * )( const JSONValue& value, string_view actionName, LoadBotStep& outStep );
 
             /** @brief 동작 표 한 줄 — 시나리오 `_action` 이름 · 보고의 동작 이름, 칸 읽기(nullptr 면 `_action` · `_weight` 밖의 칸이 없다), 첫 칸이 받는 값(비면 아무 값). */
             struct ActionRow
             {
                 string_view        _name;
-                ReadParamsFn       _pReadParams;
+                ReadParamsFunction _pReadParams;
                 const string_view* _pAllowedText;
                 uint32             _allowedTextCount;
             };
@@ -246,9 +246,9 @@ namespace sw
         if ( row._pReadParams != nullptr )
             bParamsRead = row._pReadParams( value, actionName, outStep );
         else if ( bPick )
-            bParamsRead = JSONFields::readProperties<LoadBotParentStepHead>( value, actionName )._bValid; // 칸 없는 동작은 머리 키만 받는다
+            bParamsRead = JSONFields::readProperties<LoadBotParentStepHeader>( value, actionName )._bValid; // 칸 없는 동작은 머리 키만 받는다
         else
-            bParamsRead = JSONFields::readProperties<LoadBotStepHead>( value, actionName )._bValid;
+            bParamsRead = JSONFields::readProperties<LoadBotStepHeader>( value, actionName )._bValid;
         if ( bParamsRead == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the action has an unknown, missing or unreadable key (the log names it)", actionName } );
         // 음수 시간은 칸의 `Min = 0` 이 막는다. 두 칸에 걸린 규칙만 여기서 본다.
@@ -265,7 +265,7 @@ namespace sw
 
     expected<void> LoadBotScenarioInternal::readExecutor( const LoadBotScenarioRoot& root, LoadBotScenario& inoutScenario )
     {
-        if ( tryFindEnumIf<LoadBotExecutor>( [&root]( LoadBotExecutor key )
+        if ( tryGetEnumIf<LoadBotExecutor>( [&root]( LoadBotExecutor key )
         { return kArrExecutorName[key] == root._executor; }, inoutScenario._executor ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_executor must be \"per_vu_iterations\" or \"constant_arrival_rate\"", root._executor } );
         const bool bArrival   = inoutScenario._executor == LoadBotExecutor::ConstantArrivalRate;
@@ -321,7 +321,7 @@ namespace sw
         scenario._seed     = head._seed;
         scenario._region   = head._region;
         // 보내기 방식은 시나리오가 정한다. 같은 수치도 닫힌 루프인지 열린 루프인지에 따라 부하 결과가 달라진다.
-        if ( tryFindEnumIf<LoadBotPacing>( [&head]( LoadBotPacing key )
+        if ( tryGetEnumIf<LoadBotPacing>( [&head]( LoadBotPacing key )
         { return LoadBotScenarioInternal::kArrPacingName[key] == head._pacing; }, scenario._pacing ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_pacing must be \"closed\" or \"open\"", head._pacing } );
         const expected<void> executor = LoadBotScenarioInternal::readExecutor( head, scenario );

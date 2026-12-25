@@ -87,11 +87,11 @@ SW_TEST_CASE( Win32RawMouseTest, CursorDisplayCrossesTheThresholdInOneCall )
 {
     ShowCursor( FALSE );
     ShowCursor( FALSE );
-    SW_EXPECT_TRUE( Win32CursorUtil::setDisplayed( true ) >= 0 );
+    SW_EXPECT_TRUE( Win32CursorUtil::setCursorVisible( true ) >= 0 );
     ShowCursor( TRUE );
     ShowCursor( TRUE );
-    SW_EXPECT_TRUE( Win32CursorUtil::setDisplayed( false ) < 0 );
-    Win32CursorUtil::setDisplayed( true ); // 다음 테스트가 보이는 커서에서 시작한다
+    SW_EXPECT_TRUE( Win32CursorUtil::setCursorVisible( false ) < 0 );
+    Win32CursorUtil::setCursorVisible( true ); // 다음 테스트가 보이는 커서에서 시작한다
 }
 
 SW_TEST_FILE_END()

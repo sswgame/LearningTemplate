@@ -388,7 +388,7 @@ namespace sw
         if ( s_pInstance == nullptr )
             return;
         HashedStringPoolStorage::NativeNameCell& cell = s_pInstance->_arrNativeName[claimDeclaredNameSlot( *s_pInstance, domainKey )][hash % kNativeNameSlotCount];
-        (void)cell.tryWriteWithoutWaiting( HashedStringPoolStorage::NativeNameSlot{ id, pName } ); // 캐시라 다른 스레드가 쓰는 중이면 버린다(다음 읽기가 다시 푼다)
+        (void)cell.tryWrite( HashedStringPoolStorage::NativeNameSlot{ id, pName } ); // 캐시라 다른 스레드가 쓰는 중이면 버린다(다음 읽기가 다시 푼다)
     }
 
     void HashedStringPool::clearNativeNames( const uint32 domainKey ) noexcept

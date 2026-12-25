@@ -39,15 +39,15 @@ namespace sw
     };
 
     /**
-     * @class FutexBroadcast
+     * @class EventCount
      * @brief 조건 하나를 여럿이 기다리는 대기입니다. 세대 워드 하나에서 잠들고, 조건을 바꾼 쪽이 모두 깨웁니다(C++20 `atomic::wait` · 언리얼 `FEvent` 자리).
      * @details 대기자는 `prepareWait` → 조건 다시 확인 → `commitWait` 또는 `cancelWait` 순으로 쓴다. 수를 먼저 올리고 조건을 보는 대기자와 조건을 바꾸고 수를 보는 `notifyAll` 이
      *          Dekker 식 짝을 이룬다. 잠든 대기자가 없으면 `notifyAll` 은 원자 변수 하나를 읽고 끝나므로 완료 경로에 시스템 콜이 없다.
      */
-    class FutexBroadcast
+    class EventCount
     {
     public:
-        FutexBroadcast()
+        EventCount()
             : _epoch{ 0 }
             , _waiterCount{ 0 }
         {

@@ -38,15 +38,15 @@ namespace sw::editor
 
         void resetToFreshEditor() override {} // 도는 잡은 종료가 기다려야 한다 — 스테이지를 새로 만들면 기다릴 잡을 잃는다
 
-        /** @brief 낸 잡의 스테이지입니다(게임 스레드에서 낸다 — `TaskSubsystem::addToStage`). */
-        TaskStageHandle&       getStage() { return _stage; }
-        const TaskStageHandle& getStage() const { return _stage; }
+        /** @brief 낸 잡의 스테이지입니다(게임 스레드에서 낸다 — `TaskSubsystem::addToTaskGroup`). */
+        TaskGroupHandle&       getStage() { return _stage; }
+        const TaskGroupHandle& getStage() const { return _stage; }
         /** @brief 중단 신호입니다. `requestEditorBackgroundStop` 이 올린다(내리지 않는다). */
         StopSource&       getStopSource() { return _stop; }
         const StopSource& getStopSource() const { return _stop; }
 
     private:
-        TaskStageHandle _stage{};
+        TaskGroupHandle _stage{};
         StopSource      _stop{};
     };
 
@@ -57,12 +57,12 @@ namespace sw::editor
      */
     [[nodiscard]] TaskHandle submitEditorBackgroundJobAfter( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, const TaskHandle& after );
     /** @brief 잡을 바로 내되 @p inoutJobStage 에도 넣습니다(잡 객체 하나의 스테이지 — `waitEditorBackgroundJob` 이 그 잡만 기다린다). 게임 스레드에서 부른다. */
-    void submitEditorBackgroundJob( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, TaskStageHandle& inoutJobStage );
+    void submitEditorBackgroundJob( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, TaskGroupHandle& inoutJobStage );
     /**
      * @brief 잡 객체 하나가 낸 잡이 모두 끝날 때까지 기다립니다(기다리는 동안 다른 태스크를 돕는다). 작업 시스템이 없으면(테스트 — 제출 자리에서 이미 돌았다) 바로 돌아갑니다.
      * @details 결과를 주기적으로 묻고 잠드는 대기(`take` + 잠자기)를 대신한다 — 끝나는 순간 돌아온다.
      */
-    void waitEditorBackgroundJob( const TaskStageHandle& jobStage, string_view owner );
+    void waitEditorBackgroundJob( const TaskGroupHandle& jobStage, string_view owner );
     /**
      * @brief 에디터가 낸 모든 잡에게 "종료가 시작됐다"는 협조 신호를 올립니다. 잡 본문(긴 스캔 · 파싱)이 `getStopSignal` 로 받은 신호를 읽고 일찍 끝낸다.
      * @details 종료 경로는 에디터 모듈을 내리기 앞에서 엔진 전체 태스크를 기다린다(`GameHostLoop::flushRenderWorkers`). 신호가 없으면 에디터 잡(자산 참조 색인 스캔 등)이
@@ -276,6 +276,6 @@ namespace sw::editor
 
     protected:
         shared_ptr<State> _pState;
-        TaskStageHandle   _jobStage; ///< 이 객체가 낸 잡(게임 스레드가 `start` 로 넣는다). 오래 사는 주인이라 한 스테이지를 계속 쓴다
+        TaskGroupHandle   _jobStage; ///< 이 객체가 낸 잡(게임 스레드가 `start` 로 넣는다). 오래 사는 주인이라 한 스테이지를 계속 쓴다
     };
 } // namespace sw::editor

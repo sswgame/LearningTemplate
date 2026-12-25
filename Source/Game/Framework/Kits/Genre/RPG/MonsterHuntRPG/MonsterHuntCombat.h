@@ -76,9 +76,9 @@ namespace sw
          */
         MonsterHuntSignCast castSign( const hashed_string& signID, bool bAlternate, const SkillTreeState* pSkill, const StatBlock& stats, const ElementChart* pChart );
         /** @brief 공격이 맞았음을 알립니다. 아드레날린이 쌓입니다. */
-        void registerHitLanded();
+        void recordHitLanded();
         /** @brief 맞았음을 알립니다. 아드레날린이 줄어듭니다. */
-        void registerHitTaken();
+        void recordHitTaken();
         /** @brief 아드레날린 포인트를 모두 씁니다(아드레날린 기술). 쓴 포인트를 반환합니다. */
         int32 consumeAdrenalinePoints();
 

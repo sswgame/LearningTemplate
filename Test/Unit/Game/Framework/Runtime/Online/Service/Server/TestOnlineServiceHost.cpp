@@ -151,7 +151,7 @@ namespace
             if ( _bReadCacheOnTick )
             {
                 _bReadCacheOnTick = SW_FALSE;
-                _cacheReplyOwner  = host.getCacheRouter().openReplyOwner();
+                _cacheReplyOwner  = host.getCacheRouter().createReplySubscription();
                 host.getCacheRouter().submit( CacheRequest::makeGet( _cacheKeyToRead ),
                                               _cacheReplyOwner, [this]( const CacheReply& reply )
                 { onCacheReply( reply ); } );
@@ -754,7 +754,7 @@ SW_TEST_CASE( OnlineServiceHostTest, AdminListenerSplitsServicesByExposure )
     BitReader secureBody( secure._bodyBytes.data(), static_cast<int32>( secure._bodyBytes.size() ) );
     SW_EXPECT_EQUAL( uint64( 42 ), secureBody.readVarUint() ); // GM 포트의 연결이 계정 표에 붙었다
     StreamConnectionHandle adminConnection;
-    SW_EXPECT_TRUE( rig._host.findConnection( 42, adminConnection ) );
+    SW_EXPECT_TRUE( rig._host.tryGetConnection( 42, adminConnection ) );
 
     rig._serviceA._exposure = OnlineServiceExposure::PlayerAndAdmin;
     SW_EXPECT_TRUE( rig.call( admin, Internal::kRangeA + Internal::kEcho, 1 )._status == NetRequestStatus::Ok );
@@ -873,9 +873,9 @@ SW_TEST_CASE( OnlineServiceHostTest, UnbindAccountClosesTheConnectionAndTellsEve
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._serviceB._listJoinedAccount.size() );
     SW_EXPECT_EQUAL( AccountID( 9 ), rig._serviceB._listJoinedAccount[0] );
     StreamConnectionHandle connection;
-    SW_REQUIRE_TRUE( rig._host.findConnection( 9, connection ) );
+    SW_REQUIRE_TRUE( rig._host.tryGetConnection( 9, connection ) );
     rig._host.unlinkAccount( 9 );
-    SW_EXPECT_FALSE( rig._host.findConnection( 9, connection ) );
+    SW_EXPECT_FALSE( rig._host.tryGetConnection( 9, connection ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._serviceA._listLeftAccount.size() );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._serviceB._listLeftAccount.size() );
     SW_EXPECT_EQUAL( AccountID( 9 ), rig._serviceB._listLeftAccount[0] );
@@ -1065,7 +1065,7 @@ SW_TEST_CASE( OnlineServiceHostTest, ShutdownTellsEveryServiceOnceAfterPendingCa
     settings._pServerBusReadLog    = &readLog;
     HostFixture        rig( settings );
     const Subscription subscription    = rig._host.subscribeServerBus( "sd.changed", &rig._serviceA );
-    const Subscription cacheReplyOwner = rig._host.getCacheRouter().openReplyOwner();
+    const Subscription cacheReplyOwner = rig._host.getCacheRouter().createReplySubscription();
     rig._host.getCacheRouter().submit( CacheRequest::makeGet( "never.pumped" ),
                                        cacheReplyOwner, [&rig]( const CacheReply& reply )
     { rig._serviceA.onCacheReply( reply ); } );

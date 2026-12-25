@@ -36,9 +36,9 @@ namespace sw
     /**
      * @brief 파일 읽기를 듣는 함수 표입니다. 개발 도구가 디스크 흉내 · 읽기 기록으로 붙는다(`PlatformFileUtil::registerReadObserver`). 파일 계층은 이 표만 안다.
      * @details 부르는 스레드(게임 · 워커 · 비동기 IO 스레드)에서 불리므로 구현은 스레드 안전해야 합니다. 언리얼이 `IPlatformFile` 장식 층
-     *          (`FLoggedPlatformFile` · 지연 흉내)을 개발 모듈에서 끼우는 모양과 같다. 쓰기 관찰자(`FileWriteObserver`)와 같이 모든 구성에 있고, 걸지 않으면 읽기 길은 원자 읽기 하나다.
+     *          (`FLoggedPlatformFile` · 지연 흉내)을 개발 모듈에서 끼우는 모양과 같다. 쓰기 관찰자(`FileWriteListener`)와 같이 모든 구성에 있고, 걸지 않으면 읽기 길은 원자 읽기 하나다.
      */
-    struct FileReadObserver
+    struct FileReadListener
     {
         void* _pUser{ nullptr }; ///< 함수들의 첫 인자로 그대로 넘긴다
         /** @brief 장치에서 @p byteCount 를 읽기 직전에 불립니다(위치 지정 읽기 · 비동기 IO 덩이). 구현이 이 스레드를 재우면 그만큼 읽기가 늦는다. */
@@ -54,7 +54,7 @@ namespace sw
      *          시간 창(막 쓴 파일은 캐시하지 않는다)은 바깥 도구(git · 외부 편집기 · 자식 프로세스)의 쓰기에만 남는다 — 언리얼 `FFileManagerGeneric` 위의 DDC 해시 캐시가
      *          자기 저장을 무효화 사건으로 받는 것과 같은 자리. 부르는 스레드에서 불리므로 구현은 스레드 안전해야 합니다. 관찰자가 없으면 쓰기 길은 원자 읽기 하나다.
      */
-    struct FileWriteObserver
+    struct FileWriteListener
     {
         void* _pUser{ nullptr }; ///< 함수의 첫 인자로 그대로 넘긴다
         /**
@@ -171,7 +171,7 @@ namespace sw
         [[nodiscard]] static bool readNativeFileAt( NativeFileHandle handle, uint64 offset, void* pDestination, size_t size, size_t& outReadBytes );
 
         /**
-         * @brief 장치에서 @p byteCount 를 읽기 직전에 부릅니다 — 걸린 읽기 관찰자(`FileReadObserver::_pRecordDeviceRead`)에 알린다.
+         * @brief 장치에서 @p byteCount 를 읽기 직전에 부릅니다 — 걸린 읽기 관찰자(`FileReadListener::_pRecordDeviceRead`)에 알린다.
          * @details 읽기 경로(`readNativeFileAt`, 비동기 IO 백엔드의 덩이 읽기)가 부릅니다. 관찰자가 없으면(배포본은 늘) 아무것도 하지 않습니다.
          */
         static void recordDeviceRead( size_t byteCount );
@@ -184,31 +184,31 @@ namespace sw
         static void recordFileOpenedForRead( const DiskPath& filePath, size_t byteCount );
 
         /** @brief 읽기 관찰자 등록 토큰입니다. 토큰이 사라지면 관찰자를 뗍니다. */
-        using ReadObserverSubscription = ObserverSlot<const FileReadObserver>::Subscription;
+        using ReadObserverSubscription = ObserverSlot<const FileReadListener>::Subscription;
         /** @brief 걸린 읽기 관찰자를 범위 동안 떼어 두는 범위입니다(테스트가 호스트의 관찰자를 비우고 자기 것을 걸 때). */
-        using ReadObserverSuspension = ObserverSlot<const FileReadObserver>::Suspension;
+        using ReadObserverSuspension = ObserverSlot<const FileReadListener>::Suspension;
         /** @brief 걸린 읽기 관찰자를 범위 동안 떼어 둡니다. 테스트만 쓴다. */
         [[nodiscard]] static ReadObserverSuspension suspendReadObserver();
         /**
          * @brief 읽기 관찰자를 겁니다. 관찰자는 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 토큰입니다(`isActive()` 가 false).
          * @param pObserver 돌려준 토큰이 사라질 때까지 살아 있어야 합니다.
          */
-        [[nodiscard]] static ReadObserverSubscription registerReadObserver( const FileReadObserver* pObserver );
+        [[nodiscard]] static ReadObserverSubscription registerReadObserver( const FileReadListener* pObserver );
 
         /** @brief 쓰기 관찰자 등록 토큰입니다. 토큰이 사라지면 관찰자를 뗍니다. */
-        using WriteObserverSubscription = ObserverSlot<const FileWriteObserver>::Subscription;
+        using WriteObserverSubscription = ObserverSlot<const FileWriteListener>::Subscription;
         /** @brief 걸린 쓰기 관찰자를 범위 동안 떼어 두는 범위입니다(테스트만). */
-        using WriteObserverSuspension = ObserverSlot<const FileWriteObserver>::Suspension;
+        using WriteObserverSuspension = ObserverSlot<const FileWriteListener>::Suspension;
         /** @brief 걸린 쓰기 관찰자를 범위 동안 떼어 둡니다. 테스트만 쓴다. */
         [[nodiscard]] static WriteObserverSuspension suspendWriteObserver();
 
-        /** @brief 이 프로세스가 @p filePath 를 바꾼 뒤 부릅니다. 걸린 쓰기 관찰자(`FileWriteObserver::_pRecordFileWritten`)에 알린다. `FileUtil` 의 쓰기 입구가 부릅니다. */
+        /** @brief 이 프로세스가 @p filePath 를 바꾼 뒤 부릅니다. 걸린 쓰기 관찰자(`FileWriteListener::_pRecordFileWritten`)에 알린다. `FileUtil` 의 쓰기 입구가 부릅니다. */
         static void recordFileWritten( const AbsolutePath& filePath );
         /**
          * @brief 쓰기 관찰자를 겁니다. 관찰자는 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 토큰입니다(읽기 관찰자와 같은 모양).
          * @param pObserver 돌려준 토큰이 사라질 때까지 살아 있어야 합니다.
          */
-        [[nodiscard]] static WriteObserverSubscription registerWriteObserver( const FileWriteObserver* pObserver );
+        [[nodiscard]] static WriteObserverSubscription registerWriteObserver( const FileWriteListener* pObserver );
 
         /**
          * @brief OS 경계에 들어온 경로가 엄격한 절대 경로인지 봅니다(R2 - 디스크 I/O 는 절대 경로만). 아니면 오류(`File.RelativePath`)를 남기고 false - 부르는 OS 호출은 실패한다.

@@ -94,7 +94,7 @@ namespace sw::editor
 } // namespace sw::editor
 
 /**
- * @brief 팝업 종류를 그 팝업의 .cpp 에서 등록합니다. 예: `SW_EDITOR_POPUP( QuickLauncherPopup, 100 );`
+ * @brief 팝업 종류를 그 팝업의 .cpp 에서 등록합니다. 예: `SW_EDITOR_POPUP( QuickSearchPopup, 100 );`
  * @param TPopup 기본 생성자와 `static constexpr const utf8* kPopupID` 가 있는 `EditorPopup` 구현
  * @param order  그리기 순서(작을수록 먼저 — 뒤의 것이 위에 그려집니다)
  */

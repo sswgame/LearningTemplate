@@ -6,7 +6,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Spatial/PositionWelder.h"
 
-#include "Engine/Data/Asset/BakeStageList.h"
+#include "Engine/Data/Asset/BakeStepList.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
 #include "Engine/World/Character/Fit/BodyShapeSet.h"
@@ -226,12 +226,12 @@ namespace sw
             /** @brief 병합의 조각 하나입니다 — 부품의 메시 전체(LOD 0)이거나 고른 구간 하나의 인덱스 범위이고, 그 조각이 들어갈 머티리얼 그룹입니다. */
             struct MergePiece
             {
-                MeshMergeSource      _source{}; ///< 훅에 넘기는 이름 · 머티리얼(조각의 것)
-                hashed_string        _group{};
-                uint32               _partIndex{ 0 };
-                uint32               _firstIndex{ 0 };
-                uint32               _indexCount{ 0 };
-                MeshPersonVisibility _visibility{ MeshPersonVisibility::Both };
+                MeshMergeSource    _source{}; ///< 훅에 넘기는 이름 · 머티리얼(조각의 것)
+                hashed_string      _group{};
+                uint32             _partIndex{ 0 };
+                uint32             _firstIndex{ 0 };
+                uint32             _indexCount{ 0 };
+                MeshViewVisibility _visibility{ MeshViewVisibility::Both };
             };
 
             /**
@@ -255,7 +255,7 @@ namespace sw
                         piece._indexCount       = part._pMesh->getIndexCount();
                         outListPiece.push_back( piece );
                     }
-                    for ( const MeshMergeSectionPick& pick : part._listSection )
+                    for ( const MeshMergeSectionSelection& pick : part._listSection )
                     {
                         const optional<uint32> sectionIndex = part._pMesh->findSectionIndex( pick._source );
                         if ( sectionIndex.has_value() == false )
@@ -481,7 +481,7 @@ namespace sw
         return baked;
     }
 
-    uint32 BodySurfaceTransfer::transfer( const BakeStageKey<BodySurfaceTransfer>& /*key*/, const Mesh& body, Mesh& inoutGarment, float32 maxDistance )
+    uint32 BodySurfaceTransfer::transfer( const BakeStepKey<BodySurfaceTransfer>& /*key*/, const Mesh& body, Mesh& inoutGarment, float32 maxDistance )
     {
         const uint32 garmentVertexCount = inoutGarment.getVertexCount();
         if ( body.hasSkin() == false )

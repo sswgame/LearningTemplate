@@ -11,7 +11,7 @@
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/UnverifiedJWT.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
@@ -118,14 +118,14 @@ namespace sw
         return url.toString();
     }
 
-    optional<JWTVerified> AppleReceiptValidator::verifyJws( string_view compact, int64 unixSeconds ) const
+    optional<JWTVerified> AppleReceiptValidator::verifyJWS( string_view compact, int64 unixSeconds ) const
     {
-        JWTUnverified token;
+        UnverifiedJWT token;
         if ( token.parse( compact ) == false || token.getAlgorithm() != NetSignatureAlgorithm::EcdsaP256Sha256 )
             return nullopt;
         const bool   bMarkers = _settings._bRequireAppleMarkers == SW_TRUE;
         NetPublicKey leafKey;
-        const bool   bChainOk = _pSecurity->verifyCertificateChain( token.getCertificateChain(), _settings._trustedRootsPem, unixSeconds,
+        const bool   bChainOk = _pSecurity->verifyCertificateChain( token.getCertificateChain(), _settings._trustedRootsPEM, unixSeconds,
                                                                     bMarkers ? string_view( AppleReceiptSettings::kLeafOid ) : string_view{},
                                                                     bMarkers ? string_view( AppleReceiptSettings::kIntermediateOid ) : string_view{}, leafKey );
         if ( bChainOk == false )
@@ -142,7 +142,7 @@ namespace sw
         const UnixMilliseconds expires = now + Internal::kAuthLifetime;
         const JWTClaims        claims{ _settings._issuerID, now, expires, AppleReceiptSettings::kAudience, "bid", _settings._bundleID };
         string                 token;
-        if ( claims.trySign( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._keyID, _settings._privateKeyPem.reveal(), token ) == false )
+        if ( claims.trySign( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._keyID, _settings._privateKeyPEM.reveal(), token ) == false )
         {
             SW_LOG_ERROR_ID( "AppleReceiptValidator.CouldNotSignApp", "Could not sign the App Store Server API token with the key '%#'", _settings._keyID.c_str() );
             _authorization = HTTPHeader{ "Authorization", "" }; // 빈 값이면 다음 요청이 다시 서명한다
@@ -182,9 +182,9 @@ namespace sw
         JSONWriter writer{ body };
         writer.beginObject();
         writer.key( "startDate" );
-        writer.valueInt( getRefundPollSpan().getFrom().count() );
+        writer.valueInt( getRefundPollSpan().getQueryStartTime().count() );
         writer.key( "endDate" );
-        writer.valueInt( getRefundPollSpan().getTo().count() );
+        writer.valueInt( getRefundPollSpan().getQueryEndTime().count() );
         writer.key( "notificationType" );
         writer.valueString( "REFUND" );
         writer.endObject();
@@ -198,7 +198,7 @@ namespace sw
     {
         using Internal                         = AppleReceiptValidatorInternal;
         const JSONValue             signedInfo = root.get( "signedTransactionInfo" );
-        const optional<JWTVerified> verified   = signedInfo.isString() ? verifyJws( signedInfo.asString(), now.toSeconds() ) : nullopt;
+        const optional<JWTVerified> verified   = signedInfo.isString() ? verifyJWS( signedInfo.asString(), now.toSeconds() ) : nullopt;
         if ( verified.has_value() == false )
         {
             // 영수증은 거래 id 뿐이고 이 글은 TLS 너머 애플이 준다 — 확인이 안 되면 루트 파일이나 중간 장비 탓이지 "그런 거래가 없다" 가 아니다. Invalid 면 결제한 사람의 영수증을 버린다.
@@ -252,7 +252,7 @@ namespace sw
         for ( size_t index = 0; history.isArray() && index < history.size(); ++index )
         {
             const JSONValue             signedPayload = history.at( index ).get( "signedPayload" );
-            const optional<JWTVerified> notification  = signedPayload.isString() ? verifyJws( signedPayload.asString(), now.toSeconds() ) : nullopt;
+            const optional<JWTVerified> notification  = signedPayload.isString() ? verifyJWS( signedPayload.asString(), now.toSeconds() ) : nullopt;
             if ( notification.has_value() == false )
             {
                 outPage._bIncomplete = SW_TRUE; // 읽지 못한 알림이 환불일 수 있다 — 구간을 옮기지 않는다
@@ -266,7 +266,7 @@ namespace sw
                                                                            claims._data._signedTransaction.empty() == false;
             if ( bOurRefund == false )
                 continue;
-            const optional<JWTVerified> transaction = verifyJws( claims._data._signedTransaction, now.toSeconds() );
+            const optional<JWTVerified> transaction = verifyJWS( claims._data._signedTransaction, now.toSeconds() );
             if ( transaction.has_value() == false )
             {
                 outPage._bIncomplete = SW_TRUE;

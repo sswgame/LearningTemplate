@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
-#include "Editor/Common/Workspace/Undo/DocumentEditSpan.h"
+#include "Editor/Common/Workspace/Undo/DocumentEditTransaction.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetProfileEditModel.h"
 
@@ -24,7 +24,7 @@ SW_TEST_CASE( RetargetProfileEditModelTest, SetterNotifiesOnceAndReplaceDoesNot 
         lastLabel = string{ label };
     } ) };
     RetargetProfileEditModel   model;
-    model.registerDocumentEditRecorder( recorder );
+    model.setDocumentEditRecorder( recorder );
     model.replace( RetargetProfile{} );
     SW_EXPECT_EQUAL( count, 0u );
     model.setMapSameNames( true );
@@ -33,11 +33,11 @@ SW_TEST_CASE( RetargetProfileEditModelTest, SetterNotifiesOnceAndReplaceDoesNot 
     SW_EXPECT_TRUE( model.getProfile().shouldMapSameNames() );
 }
 
-/** @brief [RetargetProfileEditModelTest] 목표 자세 끌기는 끄는 동안 알림이 여러 번 와도 놓을 때 되돌리기 한 단계다(상호작용 구간 — `DocumentEditSpan`) */
+/** @brief [RetargetProfileEditModelTest] 목표 자세 끌기는 끄는 동안 알림이 여러 번 와도 놓을 때 되돌리기 한 단계다(상호작용 구간 — `DocumentEditTransaction`) */
 SW_TEST_CASE( RetargetProfileEditModelTest, PoseDragIsOneUndoStep )
 {
     RetargetProfileEditModel model;
-    DocumentEditSpan         span;
+    DocumentEditTransaction         span;
     span.resetBaseline( model.getProfile().toXML() );
     EditInteraction interaction{ EditInteraction::Continuous };
     uint32          stepCount{ 0 };
@@ -47,10 +47,10 @@ SW_TEST_CASE( RetargetProfileEditModelTest, PoseDragIsOneUndoStep )
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, [&]( string_view label )
     {
         ++notifyCount;
-        if ( span.notifyEdited( label, interaction, capture ).has_value() )
+        if ( span.updateEdit( label, interaction, capture ).has_value() )
             ++stepCount;
     } ) };
-    model.registerDocumentEditRecorder( recorder );
+    model.setDocumentEditRecorder( recorder );
 
     for ( uint32 frameIndex = 1; frameIndex <= 5; ++frameIndex ) // 끄는 프레임마다 자세 사본을 넣는다(창의 `drawTargetPoseRows` 와 같다)
     {

@@ -784,7 +784,7 @@
 		<entry key="EdFormat.SameScopeHereX"
 		       text="여기 같은 구간: {sameCount}번, 합계 {sameTotalUs} us, 최대 {sameMaxUs} us"
 		       sourceHash="e5af4defc1063976" />
-		<entry key="EdFormat.SceneObjectsCells"
+		<entry key="EdFormat.GameObjectsCells"
 		       text="씬 오브젝트 {alwaysLoadedIDCount}개, 셀 {cellCount}개"
 		       sourceHash="7d2a8ebe9d054944" />
 		<entry key="EdFormat.SelectedObject" text="선택한 오브젝트: {name}" sourceHash="bad78023c3a91cc8" />

@@ -77,7 +77,7 @@ namespace sw
     {
         GameObject&        owner    = getOwner();
         GameObjectManager* pManager = findMutableManager();
-        if ( pManager == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
+        if ( pManager == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
             return; // 접속한 클라이언트에서는 서버의 탈것이 내린다
         const VehicleSeatComponent* pSeat = VehicleSeatComponent::findDriverSeat( &owner );
         if ( pSeat == nullptr || pSeat->isFree() )

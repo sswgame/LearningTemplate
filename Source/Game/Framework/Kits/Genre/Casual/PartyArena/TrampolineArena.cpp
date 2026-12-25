@@ -29,7 +29,7 @@ namespace sw
             static constexpr uint32  kAxisSteps  = 254u; ///< 짝수 단계라야 가운데 단계가 있어 0 과 ±1 이 정확히 남는다(255 단계는 0 이 0.0039 로 돌아와 가만히 둔 스틱이 흘러간다)
 
             /** @brief 닿은 걸음 @p land 를 목표로 누른 걸음 @p press 를 판정합니다. 미리 누른 입력은 닿기 전이라 판정기에 음수 차이로 넘긴다(`TimingResult::_offset` 과 같은 부호). */
-            static const TimingWindow* evaluateBounce( const TimingJudge& judge, TrampolineStep land, TrampolineStep press, StepSeconds step )
+            static const TimingWindow* evaluateBounce( const TimingJudge& judge, TrampolineStepCount land, TrampolineStepCount press, StepSeconds step )
             {
                 const float32 pressOffset = press >= land ? press.getElapsedSince( land, step ).count() : -land.getElapsedSince( press, step ).count();
                 return judge.judge( 0.0f, pressOffset )._pWindow;
@@ -77,7 +77,7 @@ namespace sw
             static const hashed_string& getShieldName() { return Names::get()._shield; }
 
             /** @brief 사람 한 명입니다. 있을 수도 없을 수도 있는 걸음(누름 · 맞음)은 길이가 달라 맨 끝에 둔다. 판 걸음 @p now 보다 뒤인 걸음은 거절한다(`getElapsedSince` 가 멈추는 값이다). */
-            static void serializePlayer( StateIO& io, int32 playerCount, int32 maxCombo, TrampolineStep now, TrampolinePlayer& body )
+            static void serializePlayer( StateIO& io, int32 playerCount, int32 maxCombo, TrampolineStepCount now, TrampolinePlayer& body )
             {
                 io.value( body._position );
                 io.value( body._velocity );
@@ -105,8 +105,8 @@ namespace sw
                 io.enumValue( body._state, TrampolinePlayerState::Respawning );
                 io.value( body._jumpPressStep );
                 io.value( body._lastHitStep );
-                io.check( constant::invalid_index::kInt32 <= body._lastHitter && body._lastHitter < playerCount && 0 <= body._combo && body._combo <= maxCombo && body._knockbackTaken >= 0.0f && body._knockbackDealt >= 0.0f );
-                io.check( body._landStep <= now && ( body._jumpPressStep.has_value() == false || *body._jumpPressStep <= now ) && ( body._lastHitStep.has_value() == false || *body._lastHitStep <= now ) );
+                io.validate( constant::invalid_index::kInt32 <= body._lastHitter && body._lastHitter < playerCount && 0 <= body._combo && body._combo <= maxCombo && body._knockbackTaken >= 0.0f && body._knockbackDealt >= 0.0f );
+                io.validate( body._landStep <= now && ( body._jumpPressStep.has_value() == false || *body._jumpPressStep <= now ) && ( body._lastHitStep.has_value() == false || *body._lastHitStep <= now ) );
             }
         };
     } // namespace
@@ -130,7 +130,7 @@ namespace sw
             SW_LOG_ERROR_ID( "TrampolineArena.TrampolineArenaRefusedPlayerCount", "TrampolineArena: refused %# players (%# to %#)", playerCount, Internal::kMinPlayers, Internal::kMaxPlayers );
             return false;
         }
-        if ( ConfigRangeUtil::acceptRanges( settings, "TrampolineArena" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "TrampolineArena" ) == false )
             return false;
         if ( roundTime < Duration::zero() || scoreLimit < 0 )
         {
@@ -189,7 +189,7 @@ namespace sw
             _itemSpawner.emplace( *pItems, float3{}, _settings._arenaRadius * 0.75f, seed );
         _eventBuffer.clear();
         _timer     = FixedStepTimer( _settings._step, constant::time::kDefaultMaxFrameSeconds );
-        _stepCount = TrampolineStep{};
+        _stepCount = TrampolineStepCount{};
         return true;
     }
 
@@ -316,7 +316,7 @@ namespace sw
 
     void TrampolineArena::pollEvents( vector<TrampolineEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void TrampolineArena::serializeState( StateIO& io )
@@ -335,7 +335,7 @@ namespace sw
         if ( io.isOk() == false || io.isWriting() )
             return;
         // 사람마다 팀과 참가자가 하나다. `reportKill` 과 점수가 사람 번호를 그대로 쓴다.
-        if ( io.check( _match.getTeamCount() == peopleCount && _match.getParticipantCount() == peopleCount ) == false )
+        if ( io.validate( _match.getTeamCount() == peopleCount && _match.getParticipantCount() == peopleCount ) == false )
             return;
         if ( _match.getPhase() == MatchPhase::InProgress )
         {
@@ -343,7 +343,7 @@ namespace sw
             for ( int32 player = 0; player < peopleCount; ++player )
             {
                 const bool bRespawning = _listPlayer[static_cast<size_t>( player )]._state == TrampolinePlayerState::Respawning;
-                io.check( bRespawning != ( _match.findParticipant( player )->_bAlive == SW_TRUE ) );
+                io.validate( bRespawning != ( _match.findParticipant( player )->_bAlive == SW_TRUE ) );
             }
         }
         _eventBuffer.clear();
@@ -437,7 +437,7 @@ namespace sw
         }
         else if ( bStartAttack )
         {
-            const float3 direction = float3{ input._moveX, 0.0f, input._moveZ }.normalizeOr( body._facing, Internal::kTiny );
+            const float3 direction = float3{ input._moveX, 0.0f, input._moveZ }.normalizedOr( body._facing, Internal::kTiny );
             body._facing           = direction;
             body._attackTimer.start( _settings._attackDuration );
             body._attackCooldown.start( _settings._attackCooldown );
@@ -530,7 +530,7 @@ namespace sw
             const float3 offset = ( target._position - body._position ).getHorizontal();
             if ( offset.getLength() > _settings._poundRadius )
                 continue;
-            const float3 away = offset.normalizeOr( float3::UnitX, Internal::kTiny );
+            const float3 away = offset.normalizedOr( float3::UnitX, Internal::kTiny );
             if ( knockBack( other, player, away, _settings._poundKnockback * body._knockbackDealt ) )
                 ++pushed;
         }
@@ -591,7 +591,7 @@ namespace sw
                 if ( float3::getDistance( body._position, target._position ) > reach )
                     continue;
                 body._bHitThisDash     = SW_TRUE;
-                const float3 direction = ( target._position - body._position ).getHorizontal().normalizeOr( body._facing, Internal::kTiny );
+                const float3 direction = ( target._position - body._position ).getHorizontal().normalizedOr( body._facing, Internal::kTiny );
                 if ( knockBack( victim, attacker, direction, _settings._attackKnockback * body._knockbackDealt ) )
                     pushEvent( TrampolineEvent::Kind::Hit, victim, attacker, 0 );
                 break;
@@ -651,7 +651,7 @@ namespace sw
         pushEvent( TrampolineEvent::Kind::Respawned, player, nullopt, 0 );
     }
 
-    void TrampolineArena::pickUpItems( PartyItemSpawnProgress& spawner )
+    void TrampolineArena::pickUpItems( PartyItemSpawnState& spawner )
     {
         for ( int32 player = 0; player < getPlayerCount(); ++player )
         {
@@ -716,7 +716,7 @@ namespace sw
         _eventBuffer.push( event );
     }
 
-    TrampolineInput TrampolineArena::computeBotInput( int32 player ) const
+    TrampolineInput TrampolineArena::makeBotInput( int32 player ) const
     {
         TrampolineInput               input;
         const TrampolinePlayer* const pBody = findPlayer( player );
@@ -753,7 +753,7 @@ namespace sw
         }
         if ( pTarget == nullptr )
             return input;
-        const float3 toTarget     = ( pTarget->_position - pBody->_position ).getHorizontal().normalizeOr( float3::Zero, MathUtil::kEpsilon );
+        const float3 toTarget     = ( pTarget->_position - pBody->_position ).getHorizontal().normalizedOr( float3::Zero, MathUtil::kEpsilon );
         input._moveX              = toTarget._x;
         input._moveZ              = toTarget._z;
         const float32 attackRange = settings._attackDashSpeed * settings._attackDuration.toSecondsFloat32() * settings._botAttackRangeRatio + settings._bodyRadius * 2.0f + settings._attackRadius;

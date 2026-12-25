@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/Panels/Profiler/ProfilerPanel.h"
@@ -34,7 +34,7 @@ namespace sw::editor
                 const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
                 {
-                    (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kProfilerPanelID, true );
+                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kProfilerPanelID, true );
                     return test::TestStep::Continue;
                 }
 
@@ -48,7 +48,7 @@ namespace sw::editor
                 (void)context.expect( pTable != nullptr, "the profiler GPU Memory tab never drew its tracker table" );
                 const RHIMemoryTracker& tracker = editor::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice()->getMemoryTracker();
                 (void)context.expect( tracker.getTrackedBytes() > 0, "the GPU memory tracker is empty in a running editor" );
-                (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kProfilerPanelID, false );
+                (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kProfilerPanelID, false );
                 return test::TestStep::Done;
             }
         };

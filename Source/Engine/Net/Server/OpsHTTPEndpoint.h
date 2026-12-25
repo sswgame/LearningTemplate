@@ -69,8 +69,8 @@ namespace sw
          * @param bearerToken 비지 않으면 요청 머리의 `Authorization: Bearer` 가 같아야 한다(길이에만 시간이 드는 비교). 틀리거나 없으면 `/metrics` 는 401,
          *                    탐침 경로(`/healthz` · `/readyz`)는 상태 코드와 짧은 글만 준다(kubelet 탐침은 비밀 머리를 실을 수 없어 서비스별 보고는 숨긴다)
          */
-        static void answer( const HTTPServerRequest& request, const NetAddress& bindAddress, const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry,
-                            MonotonicNanoseconds now, const SecretText& bearerToken, HTTPServerResponse& outResponse );
+        static void respond( const HTTPServerRequest& request, const NetAddress& bindAddress, const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry,
+                             MonotonicNanoseconds now, const SecretText& bearerToken, HTTPServerResponse& outResponse );
         /**
          * @brief 요청 머리(빈 줄 앞까지) 하나를 서버와 같은 파서 · 상한으로 읽어 응답 전체를 @p outResponse 에 씁니다. 전송 없이 테스트한다.
          * @details 바인드는 기본값(루프백)이라 `Host` 는 이 기계 이름이어야 한다.

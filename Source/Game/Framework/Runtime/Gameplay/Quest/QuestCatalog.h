@@ -41,7 +41,7 @@ namespace sw
 
     /** @brief 일지가 스스로 세는 목표 종류입니다(`QuestLogComponent`). 데이터 이름은 열거자 이름이고(`QuestObjective::getCountedKindName`), 대상 꼴은 `isTagTargetKind` 의 표가 정한다. */
     ENUM()
-    enum class QuestCountedKind : uint8
+    enum class QuestTrackedObjectiveKind : uint8
     {
         Defeat = 0, ///< 쓰러뜨린 대상의 태그로 센다(`tag` 를 적는다)
         Interact,   ///< 상호작용 이름으로 센다
@@ -60,8 +60,8 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 일지가 스스로 세는 종류의 데이터 이름(`<Objective kind="…">`, 열거자 이름)입니다. 리플렉션 이름 표의 이름이라 부를 때마다 이름을 새로 만들지 않는다. */
-        static hashed_string getCountedKindName( QuestCountedKind kind );
-        /** @brief 종류 @p kind 의 목표가 태그 대상이면 true 입니다. `QuestCountedKind` 에 없는 종류(게임이 정한 것)는 이름 대상이다. */
+        static hashed_string getCountedKindName( QuestTrackedObjectiveKind kind );
+        /** @brief 종류 @p kind 의 목표가 태그 대상이면 true 입니다. `QuestTrackedObjectiveKind` 에 없는 종류(게임이 정한 것)는 이름 대상이다. */
         static bool isTagTargetKind( const hashed_string& kind );
 
         PROPERTY( Required )
@@ -199,7 +199,7 @@ namespace sw
         /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
         static constexpr const utf8* kDataKind = "quests";
         /** @brief 이 데이터 종류입니다(등록은 `QuestCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<QuestCatalog>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
 
         /** @brief 퀘스트 정의가 없는 카탈로그입니다. 정의 없이 일지를 여는 판(허브)이 `QuestLog` 에 건넵니다. */
         [[nodiscard]] static const QuestCatalog& getEmpty();

@@ -197,10 +197,10 @@ SW_TEST_CASE( OpsHTTPEndpointTest, HostMustNameThisMachineOnALoopbackBind )
     host._name               = "Host";
     host._value              = "gameserver.internal:9100";
     HTTPServerResponse privateBind;
-    OpsHTTPEndpoint::answer( request, NetAddress::make( 10, 1, 2, 3, 9100 ), metrics, &health, MonotonicNanoseconds{}, {}, privateBind );
+    OpsHTTPEndpoint::respond( request, NetAddress::make( 10, 1, 2, 3, 9100 ), metrics, &health, MonotonicNanoseconds{}, {}, privateBind );
     SW_EXPECT_EQUAL( HTTPConstant::kStatusOk, privateBind._statusCode );
     HTTPServerResponse loopbackBind;
-    OpsHTTPEndpoint::answer( request, NetAddress::makeLoopback( 9100 ), metrics, &health, MonotonicNanoseconds{}, {}, loopbackBind );
+    OpsHTTPEndpoint::respond( request, NetAddress::makeLoopback( 9100 ), metrics, &health, MonotonicNanoseconds{}, {}, loopbackBind );
     SW_EXPECT_EQUAL( HTTPConstant::kStatusMisdirectedRequest, loopbackBind._statusCode );
 }
 

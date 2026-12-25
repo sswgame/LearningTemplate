@@ -96,15 +96,15 @@ SW_TEST_CASE( ArchiveTest, BoolReadRefusesBytesOtherThanZeroAndOne )
     sw::Archive writer;
     writer << true << false << uint8{ 2 };
     sw::Archive reader( writer.getData(), writer.getSize() );
-    bool        first  = false;
-    bool        second = true;
-    reader >> first >> second;
-    SW_EXPECT_TRUE( first );
-    SW_EXPECT_FALSE( second );
+    bool        bFirst  = false;
+    bool        bSecond = true;
+    reader >> bFirst >> bSecond;
+    SW_EXPECT_TRUE( bFirst );
+    SW_EXPECT_FALSE( bSecond );
     SW_EXPECT_TRUE( reader.isOk() );
-    bool craftedFlag = true;
-    reader >> craftedFlag;
-    SW_EXPECT_FALSE( craftedFlag );
+    bool bCraftedFlag = true;
+    reader >> bCraftedFlag;
+    SW_EXPECT_FALSE( bCraftedFlag );
     SW_EXPECT_TRUE( reader.isError() );
 }
 
@@ -148,7 +148,7 @@ SW_TEST_CASE( ArchiveTest, ArchiveAllPrimitiveTypesStreaming )
 {
     sw::Archive writeArch;
 
-    const bool       inBool        = true;
+    const bool       bInBool        = true;
     const uint8      inU8          = 0xEFu;
     const uint16     inU16         = 0xBEEFu;
     const uint32     inU32         = 0xDEADBEEFu;
@@ -162,7 +162,7 @@ SW_TEST_CASE( ArchiveTest, ArchiveAllPrimitiveTypesStreaming )
     const sw::string inStringEmpty = "";
     const sw::string inStringText  = "SW_Engine_Archive_Stream_Test_12345";
 
-    writeArch << inBool << inU8 << inU16 << inU32 << inU64;
+    writeArch << bInBool << inU8 << inU16 << inU32 << inU64;
     writeArch << inI8 << inI16 << inI32 << inI64;
     writeArch << inF32 << inF64;
     writeArch << sw::string_view( inStringEmpty ) << sw::string_view( inStringText );
@@ -176,7 +176,7 @@ SW_TEST_CASE( ArchiveTest, ArchiveAllPrimitiveTypesStreaming )
     SW_EXPECT_EQUAL( static_cast<uint64>( rawBytes.size() ), readArch.getSize() );
     SW_EXPECT_EQUAL( 0ull, readArch.getOffset() );
 
-    bool       outBool{ false };
+    bool       outbBool{ false };
     uint8      outU8{ 0 };
     uint16     outU16{ 0 };
     uint32     outU32{ 0 };
@@ -190,12 +190,12 @@ SW_TEST_CASE( ArchiveTest, ArchiveAllPrimitiveTypesStreaming )
     sw::string outStringEmpty{ "dummy" };
     sw::string outStringText;
 
-    readArch >> outBool >> outU8 >> outU16 >> outU32 >> outU64;
+    readArch >> outbBool >> outU8 >> outU16 >> outU32 >> outU64;
     readArch >> outI8 >> outI16 >> outI32 >> outI64;
     readArch >> outF32 >> outF64;
     readArch >> outStringEmpty >> outStringText;
 
-    SW_EXPECT_EQUAL( inBool, outBool );
+    SW_EXPECT_EQUAL( bInBool, outbBool );
     SW_EXPECT_EQUAL( inU8, outU8 );
     SW_EXPECT_EQUAL( inU16, outU16 );
     SW_EXPECT_EQUAL( inU32, outU32 );
@@ -678,7 +678,7 @@ SW_TEST_CASE( ArchiveTest, ResetForWriteMatchesFreshArchive )
 }
 
 /**
- * @brief [ArchiveBenchTest] 작은 상태(정수 몇 개 · 글 하나)를 쓰고 해시하는 비용을 새 아카이브와 `resetForWrite` 로 다시 쓰는 아카이브로 잽니다. 게임 모드 상태 해시(`GameModeComponent::foldStateHash`)의 틱마다 비용이다.
+ * @brief [ArchiveBenchTest] 작은 상태(정수 몇 개 · 글 하나)를 쓰고 해시하는 비용을 새 아카이브와 `resetForWrite` 로 다시 쓰는 아카이브로 잽니다. 게임 모드 상태 해시(`GameModeComponent::hashCombineState`)의 틱마다 비용이다.
  * @details 재는 법: Release 에서 `App --test --test-run-disabled --test-filter=ArchiveBenchTest.*` 5 번, 중앙값. 값은 쓰기 1000 번의 ns 다.
  */
 SW_TEST_CASE( ArchiveBenchTest, SmallStateWriteCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = sw::Duration::fromSeconds( 600 ) )

@@ -85,40 +85,40 @@ namespace sw
             }
 
             /** @brief 장치 @p source 의 이름 @p name 을 슬롯으로 읽습니다. 모르는 이름이면 false 입니다. */
-            [[nodiscard]] static bool tryReadSlot( InputBindSource source, string_view name, int32 pad, InputSlot& outSlot )
+            [[nodiscard]] static bool tryReadSlot( InputBindSource source, string_view name, int32 pad, InputKey& outSlot )
             {
                 switch ( source )
                 {
                     case InputBindSource::Key:
                     {
                         const Key key = findKeyByName( name );
-                        outSlot       = InputSlot::fromKey( key );
+                        outSlot       = InputKey::fromKey( key );
                         return key != Key::Unknown;
                     }
                     case InputBindSource::Gamepad:
                     {
                         const GamepadButton button = findGamepadButtonByName( name );
-                        outSlot                    = InputSlot::fromGamepadButton( button, static_cast<uint8>( pad ) );
+                        outSlot                    = InputKey::fromGamepadButton( button, static_cast<uint8>( pad ) );
                         return button != GamepadButton::Count;
                     }
                     case InputBindSource::Mouse:
                     {
                         const MouseButton button = findMouseButtonByName( name );
-                        outSlot                  = InputSlot::fromMouseButton( button );
+                        outSlot                  = InputKey::fromMouseButton( button );
                         return button != MouseButton::Count;
                     }
                     case InputBindSource::Touch:
                     {
                         string text{ "Touch." };
                         text.append( name.data(), name.size() );
-                        return InputSlot::tryParse( text, outSlot );
+                        return InputKey::tryParse( text, outSlot );
                     }
                 }
                 return false;
             }
 
             /** @brief 슬롯의 장치와 이름입니다. 이름 붙일 수 없는 장치면 false 입니다. */
-            [[nodiscard]] static bool tryNameSlot( const InputSlot& slot, InputBindSource& outSource, string& outName, int32& outPad )
+            [[nodiscard]] static bool tryNameSlot( const InputKey& slot, InputBindSource& outSource, string& outName, int32& outPad )
             {
                 outPad = static_cast<int32>( slot._deviceIndex );
                 switch ( slot._deviceKind )
@@ -187,7 +187,7 @@ namespace sw
                 }
                 else
                 {
-                    InputSlot slot{};
+                    InputKey slot{};
                     if ( tryReadSlot( params._source, params._code, params._pad, slot ) == false )
                     {
                         context.reject( element, "names an unknown code for its source" );
@@ -203,8 +203,8 @@ namespace sw
                 auto [params, bParamsRead] = readLeaf<InputMapAxis1DParams>( element, context );
                 if ( bParamsRead == false )
                     return;
-                InputSlot  negative{};
-                InputSlot  positive{};
+                InputKey   negative{};
+                InputKey   positive{};
                 const bool bNamed = params._source != InputBindSource::Mouse && tryReadSlot( params._source, params._negative, params._pad, negative ) &&
                                     tryReadSlot( params._source, params._positive, params._pad, positive );
                 if ( bNamed == false )
@@ -343,7 +343,7 @@ namespace sw
                     if ( BindingKinds::canHoldSlot( binding._kind, binding._arrSlot[slotIndex] ) )
                         continue;
                     SW_LOG_ERROR_ID( "InputMapXML.BindingSlotNotWritable", "액션 '%#' 의 '%#' 바인딩 슬롯 %# 은 '%#' 라 이 형식이 적지 못한다 - 저장하지 않는다", action.c_str(),
-                                     BindingKinds::toName( binding._kind ), slotIndex, InputSlot::toText( binding._arrSlot[slotIndex] ).c_str() );
+                                     BindingKinds::toName( binding._kind ), slotIndex, InputKey::toText( binding._arrSlot[slotIndex] ).c_str() );
                     return false;
                 }
                 const utf8* const pElementName = BindingKinds::toName( binding._kind );

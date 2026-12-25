@@ -558,7 +558,7 @@ namespace sw
                         _instanceCount, stopwatch.getElapsed().toMicroseconds() );
     }
 
-    bool FoliageComponent::computeStreamingBounds( AABB& outBox ) const
+    bool FoliageComponent::tryComputeStreamingBounds( AABB& outBox ) const
     {
         const AABB2D region = computeRegion();
         if ( region._max._x <= region._min._x || region._max._y <= region._min._y )
@@ -649,7 +649,7 @@ namespace sw
         return bAllArrived;
     }
 
-    bool FoliageComponent::updateMeshArrival( Component& component, GameSeconds /*deltaTime*/ )
+    bool FoliageComponent::updateMeshLoadCompletion( Component& component, GameSeconds /*deltaTime*/ )
     {
         // 이 함수를 거는 것은 폴리지 자신뿐이다(`rebuildFoliage`).
         FoliageComponent& self = static_cast<FoliageComponent&>( component );
@@ -683,7 +683,7 @@ namespace sw
         _bWaitingForMeshes = requestLayerMeshes() ? SW_FALSE : SW_TRUE;
         if ( _bWaitingForMeshes == SW_TRUE )
         {
-            _pPrimitiveRegistry->addAssetWaiter( this, &FoliageComponent::updateMeshArrival );
+            _pPrimitiveRegistry->addAssetWaiter( this, &FoliageComponent::updateMeshLoadCompletion );
             return;
         }
         const Stopwatch         stopwatch;

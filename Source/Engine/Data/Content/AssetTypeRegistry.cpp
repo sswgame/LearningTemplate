@@ -9,7 +9,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetTypeRegistrar.h"
-#include "Engine/Data/Content/IAssetKindSource.h"
+#include "Engine/Data/Content/IAssetTypeSource.h"
 
 namespace sw
 {
@@ -17,7 +17,7 @@ namespace sw
     {
         struct AssetTypeRegistryInternal
         {
-            using TypeList = RegistrationList<const AssetTypeDef>;
+            using TypeList = RegistrationList<const AssetTypeDesc>;
 
             /**
              * @brief 올린 종류 목록(이름 · 대소문자 무시)과 받지 못한 등록의 거절 목록입니다. 두 목록은 `withLock` 안에서만 만진다.
@@ -26,15 +26,15 @@ namespace sw
              *          `collectProblems` 가 본 목록과 견줘 다시 낸다. 내리기가 거절 목록을 다시 올리므로 두 목록을 한 객체에 두어 함께 죽게 한다.
              *          등록은 등록자가 든 구독이 소유하고, 풀리면 `releaseType` 이 뺀다.
              */
-            static SW_DEFINE_LOCKED_REGISTRATION_LIST_WITH_REJECTED( getTypes, const AssetTypeDef,
-                                                                     SW_DELEGATE_FUNCTION( LockedRegistrationListWithRejected<const AssetTypeDef>::ReleaseFunction, &AssetTypeRegistryInternal::releaseType ),
+            static SW_DEFINE_LOCKED_REGISTRATION_LIST_WITH_REJECTED( getTypes, const AssetTypeDesc,
+                                                                     SW_DELEGATE_FUNCTION( LockedRegistrationListWithRejected<const AssetTypeDesc>::ReleaseFunction, &AssetTypeRegistryInternal::releaseType ),
                                                                      "AssetTypeRejected", "AssetTypeRegistry", RegistrationOrder::Insertion, TextCase::IgnoreCase )
 
                 /**
                  * @brief 등록자의 구독이 풀렸습니다. 종류를 내리고(모듈 해제), 이 종류가 막았던 등록(같은 접미사 · 같은 이름)을 다시 올린다.
                  * @details 다시 올리지 않으면 그 종류가 표 밖에서 조용히 없고, 문제 보고는 막은 쪽을 찾지 못해 까닭을 틀리게 적는다.
                  */
-                static void releaseType( const AssetTypeDef* pDef )
+                static void releaseType( const AssetTypeDesc* pDef )
             {
                 getTypes().withLock( [pDef]( TypeList& types, TypeList& rejected )
                 {
@@ -43,8 +43,8 @@ namespace sw
                         (void)rejected.remove( pDef );
                         return;
                     }
-                    const vector<const AssetTypeDef*> listRetry = rejected.getItems(); // 올리면서 거절 목록에서 빼므로 사본을 훑는다
-                    for ( const AssetTypeDef* pRejected : listRetry )
+                    const vector<const AssetTypeDesc*> listRetry = rejected.getItems(); // 올리면서 거절 목록에서 빼므로 사본을 훑는다
+                    for ( const AssetTypeDesc* pRejected : listRetry )
                     {
                         if ( tryAdd( types, *pRejected ) )
                             (void)rejected.remove( pRejected );
@@ -53,7 +53,7 @@ namespace sw
             }
 
             /** @brief @p def 의 접미사 중 점으로 시작하지 않거나 그대로 읽는데 JSON 인 것입니다. 없으면 nullptr 입니다. */
-            static const AssetSuffix* findDisallowedSuffix( const AssetTypeDef& def )
+            static const AssetSuffix* findDisallowedSuffix( const AssetTypeDesc& def )
             {
                 for ( uint32 index = 0; index < def._suffixCount; ++index )
                 {
@@ -65,7 +65,7 @@ namespace sw
 
             /** @brief @p def 의 접미사 중 @p accept 가 받고 @p path 끝에 맞는 가장 긴 것(`.prefab.bin` 이 `.prefab` 보다 먼저, 같으면 먼저 적은 것)입니다. 없으면 nullptr 입니다. */
             template <typename FAccept>
-            static const AssetSuffix* findLongestSuffix( const AssetTypeDef& def, string_view path, const FAccept& accept )
+            static const AssetSuffix* findLongestSuffix( const AssetTypeDesc& def, string_view path, const FAccept& accept )
             {
                 const AssetSuffix* pBest = nullptr;
                 for ( uint32 index = 0; index < def._suffixCount; ++index )
@@ -82,9 +82,9 @@ namespace sw
             static bool startsWithDot( const AssetSuffix& suffix ) { return suffix._text.empty() == false && suffix._text.front() == '.'; }
 
             /** @brief @p def 의 접미사를 이름이 다른 올린 종류가 이미 쥐었으면 그 종류입니다(@p types 는 잠금 안의 목록). 같은 이름은 이름 중복이라 여기서 보지 않는다. */
-            static const AssetTypeDef* findSuffixOwner( const TypeList& types, const AssetTypeDef& def )
+            static const AssetTypeDesc* findSuffixOwner( const TypeList& types, const AssetTypeDesc& def )
             {
-                for ( const AssetTypeDef* pType : types.getItems() )
+                for ( const AssetTypeDesc* pType : types.getItems() )
                 {
                     if ( pType == &def || StringUtil::equals( pType->_name, def._name, TextCase::IgnoreCase ) )
                         continue;
@@ -101,7 +101,7 @@ namespace sw
             }
 
             /** @brief @p def 를 @p types 에 올립니다(잠금 안). 막히면(접미사 꼴 · 접미사 주인 · 같은 이름 · 빈 이름) 올리지 않고 false 입니다 — 거절 목록에 넣는 것은 부르는 쪽이다. */
-            [[nodiscard]] static bool tryAdd( TypeList& types, const AssetTypeDef& def )
+            [[nodiscard]] static bool tryAdd( TypeList& types, const AssetTypeDesc& def )
             {
                 if ( findDisallowedSuffix( def ) != nullptr || findSuffixOwner( types, def ) != nullptr )
                     return false;
@@ -120,7 +120,7 @@ namespace sw
                 bool bAnyDeclared = false;
                 getTypes().withLock( [&]( const TypeList& types, const TypeList& )
                 {
-                    for ( const AssetTypeDef* pType : types.getItems() )
+                    for ( const AssetTypeDesc* pType : types.getItems() )
                     {
                         if ( pType->_bPackDeclared )
                             bAnyDeclared = true;
@@ -130,12 +130,12 @@ namespace sw
                 } );
                 if ( bAnyDeclared == false )
                     return;
-                AssetKindDeclaration declaration;
-                if ( engine::getSubsystem<IAssetKindSource>().tryFindDeclaration( assetID, declaration ) == false )
+                AssetTypeDeclaration declaration;
+                if ( engine::getSubsystem<IAssetTypeSource>().tryGetDeclaration( assetID, declaration ) == false )
                     return;
                 getTypes().withLock( [&]( const TypeList& types, const TypeList& )
                 {
-                    for ( const AssetTypeDef* pType : types.getItems() )
+                    for ( const AssetTypeDesc* pType : types.getItems() )
                     {
                         if ( pType->_bPackDeclared && StringUtil::equals( pType->_name, declaration._kind, TextCase::IgnoreCase ) )
                             visit( pType );
@@ -169,23 +169,23 @@ namespace sw
         return suffix._role == AssetSuffixRole::CookSource || StringUtil::endsWith( suffix._text, ".json", TextCase::IgnoreCase ) == false;
     }
 
-    const AssetTypeDef* AssetTypeRegistry::findType( string_view name )
+    const AssetTypeDesc* AssetTypeRegistry::findType( string_view name )
     {
         return AssetTypeRegistryInternal::getTypes().findByName( name );
     }
 
-    void AssetTypeRegistry::collectPathMatches( string_view assetID, vector<const AssetTypeDef*>& outListType )
+    void AssetTypeRegistry::collectPathMatches( string_view assetID, vector<const AssetTypeDesc*>& outListType )
     {
         outListType.clear();
-        AssetTypeRegistryInternal::forEachPathMatch( assetID, [&]( const AssetTypeDef* pType )
+        AssetTypeRegistryInternal::forEachPathMatch( assetID, [&]( const AssetTypeDesc* pType )
         { outListType.push_back( pType ); } );
     }
 
-    const AssetTypeDef* AssetTypeRegistry::findSingleMatch( string_view assetID )
+    const AssetTypeDesc* AssetTypeRegistry::findSingleMatch( string_view assetID )
     {
-        const AssetTypeDef* pFirst = nullptr;
-        uint32              count  = 0;
-        AssetTypeRegistryInternal::forEachPathMatch( assetID, [&]( const AssetTypeDef* pType )
+        const AssetTypeDesc* pFirst = nullptr;
+        uint32               count  = 0;
+        AssetTypeRegistryInternal::forEachPathMatch( assetID, [&]( const AssetTypeDesc* pType )
         {
             if ( count == 0 )
                 pFirst = pType;
@@ -194,14 +194,14 @@ namespace sw
         return count == 1 ? pFirst : nullptr;
     }
 
-    bool AssetTypeRegistry::isDeclaredAs( string_view assetID, const AssetTypeDef& def )
+    bool AssetTypeRegistry::isDeclaredAs( string_view assetID, const AssetTypeDesc& def )
     {
-        AssetKindDeclaration declaration;
-        return def._bPackDeclared && engine::getSubsystem<IAssetKindSource>().tryFindDeclaration( assetID, declaration ) &&
+        AssetTypeDeclaration declaration;
+        return def._bPackDeclared && engine::getSubsystem<IAssetTypeSource>().tryGetDeclaration( assetID, declaration ) &&
                StringUtil::equals( def._name, declaration._kind, TextCase::IgnoreCase );
     }
 
-    bool AssetTypeRegistry::validateLoad( const AssetTypeDef& def, const AssetID& assetID )
+    bool AssetTypeRegistry::validateLoad( const AssetTypeDesc& def, const AssetID& assetID )
     {
         if ( def._loader._pValidateLoad == nullptr )
             return false;
@@ -209,31 +209,31 @@ namespace sw
         return def._loader._pValidateLoad( assetID ); // 잠금 밖이다 — 로더가 다른 종류를 찾는다
     }
 
-    vector<const AssetTypeDef*> AssetTypeRegistry::collectTypes()
+    vector<const AssetTypeDesc*> AssetTypeRegistry::collectTypes()
     {
-        return AssetTypeRegistryInternal::getTypes().withLock( []( const AssetTypeRegistryInternal::TypeList& types, const AssetTypeRegistryInternal::TypeList& ) -> vector<const AssetTypeDef*>
+        return AssetTypeRegistryInternal::getTypes().withLock( []( const AssetTypeRegistryInternal::TypeList& types, const AssetTypeRegistryInternal::TypeList& ) -> vector<const AssetTypeDesc*>
         { return types.getItems(); } );
     }
 
-    const AssetSuffix* AssetTypeDef::findSuffix( string_view path ) const
+    const AssetSuffix* AssetTypeDesc::findSuffix( string_view path ) const
     {
         return AssetTypeRegistryInternal::findLongestSuffix( *this, path, []( const AssetSuffix& )
         { return true; } );
     }
 
-    const AssetSuffix* AssetTypeDef::findSuffix( string_view path, std::initializer_list<AssetSuffixRole> listRole ) const
+    const AssetSuffix* AssetTypeDesc::findSuffix( string_view path, std::initializer_list<AssetSuffixRole> listRole ) const
     {
         return AssetTypeRegistryInternal::findLongestSuffix( *this, path, [listRole]( const AssetSuffix& suffix )
         { return std::find( listRole.begin(), listRole.end(), suffix._role ) != listRole.end(); } );
     }
 
-    string_view AssetTypeDef::findStem( string_view path, std::initializer_list<AssetSuffixRole> listRole ) const
+    string_view AssetTypeDesc::findStem( string_view path, std::initializer_list<AssetSuffixRole> listRole ) const
     {
         const AssetSuffix* pSuffix = findSuffix( path, listRole );
         return pSuffix == nullptr ? string_view{} : path.substr( 0, path.size() - pSuffix->_text.size() );
     }
 
-    string AssetTypeDef::makeCompanionPath( string_view path, std::initializer_list<AssetSuffixRole> listRole, string_view companionSuffix ) const
+    string AssetTypeDesc::makeCompanionPath( string_view path, std::initializer_list<AssetSuffixRole> listRole, string_view companionSuffix ) const
     {
         const string_view stem = findStem( path, listRole );
         if ( stem.empty() )
@@ -248,7 +248,7 @@ namespace sw
         return AssetTypeRegistryInternal::getTypes().withLock( [path]( const AssetTypeRegistryInternal::TypeList& types, const AssetTypeRegistryInternal::TypeList& )
         {
             AssetSuffixMatch best{};
-            for ( const AssetTypeDef* pType : types.getItems() )
+            for ( const AssetTypeDesc* pType : types.getItems() )
             {
                 const AssetSuffix* const pSuffix = pType->findSuffix( path );
                 const bool               bLonger = pSuffix != nullptr && ( best.isMatched() == false || best._pSuffix->_text.size() < pSuffix->_text.size() ); // 같으면 먼저 올린 것
@@ -259,7 +259,7 @@ namespace sw
         } );
     }
 
-    bool AssetTypeRegistry::isPathOfType( string_view path, const AssetTypeDef& def )
+    bool AssetTypeRegistry::isPathOfType( string_view path, const AssetTypeDesc& def )
     {
         const AssetSuffixMatch match = findSuffix( path );
         return match.isMatched() && match._pType->_name == def._name;
@@ -276,11 +276,11 @@ namespace sw
         using Internal = AssetTypeRegistryInternal;
         Internal::getTypes().withLock( [&outListProblem]( const Internal::TypeList& types, const Internal::TypeList& rejected )
         {
-            for ( const AssetTypeDef* pDef : rejected.getItems() )
+            for ( const AssetTypeDesc* pDef : rejected.getItems() )
             {
-                const AssetSuffix* const  pDisallowed = Internal::findDisallowedSuffix( *pDef );
-                const AssetTypeDef* const pOwner      = pDisallowed == nullptr ? Internal::findSuffixOwner( types, *pDef ) : nullptr;
-                const AssetTypeDef* const pSameName   = types.findByName( pDef->_name );
+                const AssetSuffix* const   pDisallowed = Internal::findDisallowedSuffix( *pDef );
+                const AssetTypeDesc* const pOwner      = pDisallowed == nullptr ? Internal::findSuffixOwner( types, *pDef ) : nullptr;
+                const AssetTypeDesc* const pSameName   = types.findByName( pDef->_name );
                 if ( pDisallowed != nullptr && Internal::startsWithDot( *pDisallowed ) == false )
                     outListProblem.push_back( Internal::makeProblem( "asset suffix must start with '.'", pDef->_name, pDisallowed->_text ) );
                 else if ( pDisallowed != nullptr )
@@ -295,16 +295,16 @@ namespace sw
         } );
     }
 
-    AssetTypeRegistrar::AssetTypeRegistrar( const AssetTypeDef& def, SourceLocation site ) noexcept
+    AssetTypeRegistrar::AssetTypeRegistrar( const AssetTypeDesc& def, SourceLocation site ) noexcept
         : _def{ def } // 인자는 등록 줄의 임시값일 수 있다. 레지스트리는 주소를 들므로 자기 사본을 올린다
         , _registrar{ &_def, &AssetTypeRegistrar::subscribeType, site }
     {
     }
 
-    Subscription AssetTypeRegistrar::subscribeType( const AssetTypeDef* pDef )
+    Subscription AssetTypeRegistrar::subscribeType( const AssetTypeDesc* pDef )
     {
         using Internal = AssetTypeRegistryInternal;
-        return Internal::getTypes().addSubscribed( pDef, [pDef]( Internal::TypeList& types, Internal::TypeList& rejected )
+        return Internal::getTypes().subscribe( pDef, [pDef]( Internal::TypeList& types, Internal::TypeList& rejected )
         {
             if ( Internal::tryAdd( types, *pDef ) == false )
                 (void)rejected.add( pDef ); // 까닭은 `collectProblems` 가 지금 목록과 견줘 낸다 — 막은 쪽이 내려가면 `releaseType` 이 다시 올린다

@@ -316,7 +316,7 @@ namespace sw::editor
             return;
         outState._pStateName    = getEnumName( pRagdoll->getState() );
         outState._state         = pRagdoll->getState();
-        outState._bAsleep       = pRagdoll->isAsleep() ? SW_TRUE : SW_FALSE;
+        outState._bAsleep       = pRagdoll->isSleeping() ? SW_TRUE : SW_FALSE;
         const size_t builtCount = pRagdoll->getRagdoll()._listBody.size();
         for ( size_t bodyIndex = 0; bodyIndex < builtCount; ++bodyIndex )
         {

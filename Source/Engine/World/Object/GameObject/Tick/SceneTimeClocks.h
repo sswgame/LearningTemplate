@@ -10,7 +10,7 @@
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
+#include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 
 namespace sw
 {

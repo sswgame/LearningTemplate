@@ -60,7 +60,7 @@ namespace
     struct MetroidvaniaDirectorTest
     {
         MetroidvaniaCatalog            _catalog{};
-        ItemCatalog                    _items{}; ///< 부적 아이템(`MetroidvaniaTrinket` 조각)
+        ItemCatalog                    _items{}; ///< 부적 아이템(`MetroidvaniaCharm` 조각)
         RecordingSoundPlayer           _soundPlayer{};
         SubsystemCollection            _scope{};
         GameObjectManager              _manager{};
@@ -71,7 +71,7 @@ namespace
             const bool bCatalogBound = _catalog.loadFromDetachedText( kMetroidvaniaDirectorCatalogXML, "MetroidvaniaGameModeTest" ) && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const MetroidvaniaCatalog>( &_catalog );
             if ( bCatalogBound == false )
                 return false;
-            if ( _items.loadFromDetachedText( R"(<ItemCatalog><Item id="edge" name="Edge"><MetroidvaniaTrinket cost="1"/></Item></ItemCatalog>)", "MetroidvaniaGameModeTest" ) == false || _scope.registerBorrowed<const ItemCatalog>( &_items ) == false )
+            if ( _items.loadFromDetachedText( R"(<ItemCatalog><Item id="edge" name="Edge"><MetroidvaniaCharm cost="1"/></Item></ItemCatalog>)", "MetroidvaniaGameModeTest" ) == false || _scope.registerBorrowed<const ItemCatalog>( &_items ) == false )
                 return false;
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<MetroidvaniaGameModeComponent>();
             return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *MetroidvaniaGameModeComponent::StaticType(), pDirectorXML ).isRead();
@@ -99,7 +99,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, InputBeforeTheGameOpensIsRefused )
     SW_EXPECT_FALSE( pGameMode->findAbilityCount().has_value() );
 }
 
-/** @brief [MetroidvaniaGameModeTest] 판이 열리기 전의 상태 쓰기는 빈 규칙 상태를 역참조하지 않고 거절한다(`StateIO::check` 는 쓰기에서 늘 통과해 `validateFilled` 로 막는다) */
+/** @brief [MetroidvaniaGameModeTest] 판이 열리기 전의 상태 쓰기는 빈 규칙 상태를 역참조하지 않고 거절한다(`StateIO::validate` 는 쓰기에서 늘 통과해 `validateFilled` 로 막는다) */
 SW_TEST_CASE( MetroidvaniaGameModeTest, WriteBeforeTheGameOpensIsRefused )
 {
     GameObjectManager              manager;
@@ -163,7 +163,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, RestPickupAndBossWinTheGame )
     use._bUsePressed = SW_TRUE;
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( use ) );
     test.run( 3 );
-    SW_EXPECT_TRUE( test._pGameMode->getDeathRest().getRespawnSite() == hashed_string( "bench" ) );
+    SW_EXPECT_TRUE( test._pGameMode->getRespawnState().getRespawnSite() == hashed_string( "bench" ) );
 
     Archive written;
     test._pGameMode->writeState( written );
@@ -171,7 +171,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, RestPickupAndBossWinTheGame )
     sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
     SW_EXPECT_EQUAL( 1, test._pGameMode->getAbilityCount() );
     SW_EXPECT_EQUAL( 1, test._pGameMode->getVisitedAreaCount() );
-    SW_EXPECT_TRUE( test._pGameMode->getDeathRest().getRespawnSite() == hashed_string( "bench" ) );
+    SW_EXPECT_TRUE( test._pGameMode->getRespawnState().getRespawnSite() == hashed_string( "bench" ) );
     Archive rewritten;
     test._pGameMode->writeState( rewritten );
     SW_EXPECT_EQUAL( written.getSize(), rewritten.getSize() );
@@ -421,7 +421,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, CrestScalesTheSwingAndAllowsAirFocus )
     test.run( 30 );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) ); // 간격 10 배라 아직 칠 수 없다
     test.run( 3 );
-    SW_EXPECT_NEAR( 5.0f, test._pGameMode->getEnemies()[0]._duelist.getHealthMachine().getHealth(), 0.01f );
+    SW_EXPECT_NEAR( 5.0f, test._pGameMode->getEnemies()[0]._duelist.getHealthStateMachine().getHealth(), 0.01f );
 
     MetroidvaniaPlayerCommand jump;
     jump._bJumpPressed = SW_TRUE;
@@ -474,7 +474,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
     }
     SW_EXPECT_TRUE( test._pGameMode->getPhase() == MetroidvaniaPhase::Explore );
     SW_EXPECT_NEAR( 2.5f, test._pGameMode->getPlayerX(), 0.05f );
-    SW_EXPECT_EQUAL( 10.0f, test._pGameMode->getPlayer().getHealthMachine().getHealth() );
+    SW_EXPECT_EQUAL( 10.0f, test._pGameMode->getPlayer().getHealthStateMachine().getHealth() );
     test._manager.endPlay();
 }
 
@@ -527,7 +527,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, ChargedHeavyAttackSwingsOnReleaseAndBrea
         SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( light ) );
         test.run( 30 );
     }
-    SW_EXPECT_FALSE( test._pGameMode->getEnemies()[0]._duelist.getHealthMachine().isPoiseBroken() );
+    SW_EXPECT_FALSE( test._pGameMode->getEnemies()[0]._duelist.getHealthStateMachine().isPoiseBroken() );
 
     MetroidvaniaPlayerCommand heavy;
     heavy._bHeavyHeld = SW_TRUE;
@@ -537,7 +537,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, ChargedHeavyAttackSwingsOnReleaseAndBrea
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( MetroidvaniaPlayerCommand{} ) );
     test.run( 3 );
     SW_EXPECT_EQUAL( 1, test._pGameMode->getChargedSwingCount() );
-    SW_EXPECT_TRUE( test._pGameMode->getEnemies()[0]._duelist.getHealthMachine().isPoiseBroken() );
+    SW_EXPECT_TRUE( test._pGameMode->getEnemies()[0]._duelist.getHealthStateMachine().isPoiseBroken() );
     test._manager.endPlay();
 }
 

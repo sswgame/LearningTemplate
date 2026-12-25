@@ -171,7 +171,7 @@ namespace sw::editor
         void pushStep( TSnapshot&& before, string_view label )
         {
             SW_ASSERT( _capture.isBound() && _apply.isBound() );
-            const uint64           bytes = measureBytes( before );
+            const uint64           bytes = measureHeldBytes( before );
             const shared_ptr<Step> pStep = make_shared<Step>( Step{ std::move( before ), TSnapshot{}, false } );
             // 편집 단계 번호는 기록기가 적용한 뒤에 옮긴다(`UndoRecorder::push`)
             _recorder.push( label, SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pStep]()
@@ -196,7 +196,7 @@ namespace sw::editor
         };
 
         /** @brief 단계가 쥔 바이트입니다(`EditSnapshotBytes`, 셀 수 없는 형식은 `bindMeasured` 로 받은 셈). */
-        uint64 measureBytes( const TSnapshot& snapshot ) const
+        uint64 measureHeldBytes( const TSnapshot& snapshot ) const
         {
             if constexpr ( EditSnapshotBytes::isMeasurable<TSnapshot>() )
                 return EditSnapshotBytes::measure( snapshot );

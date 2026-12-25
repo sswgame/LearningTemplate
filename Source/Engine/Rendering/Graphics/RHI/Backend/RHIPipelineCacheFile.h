@@ -83,7 +83,7 @@ namespace sw
         Duration                          _saveInterval;
         MonotonicNanoseconds              _lastSave;       ///< 지난 저장(또는 읽기) 시각
         uint64                            _lastSavedBytes; ///< 지난 저장(또는 읽기) 때의 캐시 크기
-        TaskStageHandle                   _saveStage;      ///< 주기 저장 태스크(닫기 전에 기다린다)
+        TaskGroupHandle                   _saveStage;      ///< 주기 저장 태스크(닫기 전에 기다린다)
     };
 
     /**
@@ -124,7 +124,7 @@ namespace sw
         [[nodiscard]] bool serialize( uint64 driverHash, vector<uint8>& outBytes ) const;
 
         /** @brief @p key 의 바이너리를 내줍니다. 없으면 false 입니다. */
-        [[nodiscard]] bool tryFind( uint64 key, uint32& outBinaryFormat, vector<uint8>& outBinary ) const;
+        [[nodiscard]] bool tryGet( uint64 key, uint32& outBinaryFormat, vector<uint8>& outBinary ) const;
         /** @brief @p key 에 바이너리를 넣거나 바꿉니다. 빈 바이너리와 상한보다 큰 바이너리는 넣지 않습니다. */
         void store( uint64 key, uint32 binaryFormat, vector<uint8> binary );
         /** @brief @p key 를 지웁니다(드라이버가 거절한 바이너리). */

@@ -26,7 +26,7 @@ namespace sw
 {
     namespace
     {
-        struct CraftingInternal
+        struct RecipeCatalogInternal
         {
             /** @brief 줄마다 @p count 번 치 새 조각을 만듭니다. 결과 줄이 둘 이상이어도 자리 판정과 넣기가 `Inventory::addStacks` 한 번으로 같은 목록을 본다. */
             static vector<InventorySlot> makeStacks( const ItemStackList& items, int32 count )
@@ -237,9 +237,9 @@ namespace sw
         vector<InventorySlot>     listOutput;
         for ( int32 unit = 0; unit < count; ++unit )
         {
-            const vector<InventorySlot> listInput      = CraftingInternal::takeUnit( inventory, *pRecipe );
-            vector<InventorySlot>       listUnitOutput = CraftingInternal::makeStacks( pRecipe->_outputs, 1 );
-            CraftingInternal::applyInheritance( *pRecipe, inventory.getCatalog(), listInput, listUnitOutput );
+            const vector<InventorySlot> listInput      = RecipeCatalogInternal::takeUnit( inventory, *pRecipe );
+            vector<InventorySlot>       listUnitOutput = RecipeCatalogInternal::makeStacks( pRecipe->_outputs, 1 );
+            RecipeCatalogInternal::applyInheritance( *pRecipe, inventory.getCatalog(), listInput, listUnitOutput );
             listOutput.insert( listOutput.end(), listUnitOutput.begin(), listUnitOutput.end() );
         }
         if ( inventory.addStacks( listOutput ) == false )
@@ -257,7 +257,7 @@ namespace sw
         CraftJob         job;
         for ( int32 unit = 0; unit < count; ++unit )
         {
-            job._listUnitInput.push_back( CraftingInternal::takeUnit( inventory, *pRecipe ) );
+            job._listUnitInput.push_back( RecipeCatalogInternal::takeUnit( inventory, *pRecipe ) );
         }
         job._recipeID  = recipeID;
         job._remaining = pRecipe->_time;
@@ -304,8 +304,8 @@ namespace sw
             const bool bSameBlock = _blockedBag == bag.getIdentity() && _blockedRevision == bag.getRevision() && _blockedRecipeID == job._recipeID;
             if ( bSameBlock )
                 return; // 가방이 그대로라 자리 판정도 그대로다
-            vector<InventorySlot> listOutput = CraftingInternal::makeStacks( pRecipe->_outputs, 1 );
-            CraftingInternal::applyInheritance( *pRecipe, bag.getCatalog(), job._listUnitInput.front(), listOutput );
+            vector<InventorySlot> listOutput = RecipeCatalogInternal::makeStacks( pRecipe->_outputs, 1 );
+            RecipeCatalogInternal::applyInheritance( *pRecipe, bag.getCatalog(), job._listUnitInput.front(), listOutput );
             Inventory probe = bag; // 결과 전부의 자리를 한꺼번에 본다(줄마다 보면 앞 줄이 뒤 줄의 자리를 먹는다)
             if ( probe.addStacks( listOutput ) == false )
             {
@@ -343,7 +343,7 @@ namespace sw
             }
         }
         uint32 jobCount = static_cast<uint32>( _listJob.size() );
-        io.count( CraftingInternal::kJobMinBytes, jobCount );
+        io.count( RecipeCatalogInternal::kJobMinBytes, jobCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
@@ -355,12 +355,12 @@ namespace sw
             io.value( job._remaining );
             io.value( job._count );
             const bool bJobValid = job._recipeID.empty() == false && 0.0f <= job._remaining && 0 < job._count;
-            if ( io.check( bJobValid ) == false )
+            if ( io.validate( bJobValid ) == false )
                 return;
             // 꺼낸 재료는 남은 횟수만큼 있다(`update` 가 하나 끝날 때마다 앞의 것을 지운다). 횟수마다 조각 수, 조각마다 슬롯 하나
             uint32 unitCount = static_cast<uint32>( job._listUnitInput.size() );
             io.count( sizeof( uint32 ), unitCount );
-            if ( io.check( unitCount == static_cast<uint32>( job._count ) ) == false )
+            if ( io.validate( unitCount == static_cast<uint32>( job._count ) ) == false )
                 return;
             if ( io.isReading() )
                 job._listUnitInput.assign( unitCount, vector<InventorySlot>{} );

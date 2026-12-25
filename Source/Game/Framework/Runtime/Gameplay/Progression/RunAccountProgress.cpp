@@ -57,7 +57,7 @@ namespace sw
         Internal::serializeRankList( io, _conditions._listRank );
         Internal::serializeRankList( io, _bondBuild._listRank );
         const bool bNonNegative = 0 <= _gold && 0 <= _runCount && 0 <= _deathCount && 0 <= _heatCleared;
-        (void)io.check( bNonNegative );
+        (void)io.validate( bNonNegative );
         io.end();
     }
 

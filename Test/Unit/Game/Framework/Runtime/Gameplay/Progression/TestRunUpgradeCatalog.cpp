@@ -69,10 +69,10 @@ SW_TEST_CASE( RunUpgradeCatalogTest, RollSkipsUnavailableAndDeathLinesContinue )
     build.roll( catalog, RunBuild::makeMask( RunUpgradeKind::Boon ), 8, random, listPick );
     SW_EXPECT_EQUAL( size_t{ 2 }, listPick.size() );
 
-    SW_EXPECT_TRUE( catalog.findDeathLine( 0 ) == nullptr );
-    SW_REQUIRE_TRUE( catalog.findDeathLine( 1 ) != nullptr );
-    SW_EXPECT_TRUE( catalog.findDeathLine( 1 )->_text == "one" );
-    SW_EXPECT_TRUE( catalog.findDeathLine( 9 )->_text == "two" );
+    SW_EXPECT_TRUE( catalog.findDeathDialogue( 0 ) == nullptr );
+    SW_REQUIRE_TRUE( catalog.findDeathDialogue( 1 ) != nullptr );
+    SW_EXPECT_TRUE( catalog.findDeathDialogue( 1 )->_text == "one" );
+    SW_EXPECT_TRUE( catalog.findDeathDialogue( 9 )->_text == "two" );
 }
 
 SW_TEST_CASE( RunUpgradeCatalogTest, CursedBoonTurnsIntoBlessingAfterRooms )

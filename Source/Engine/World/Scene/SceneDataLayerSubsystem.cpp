@@ -33,7 +33,7 @@ namespace sw
     {
     }
 
-    void SceneDataLayerSubsystem::beginScene( Scene& scene, const SceneSettings& settings, vector<SceneDocument::SceneObjectNode> listLayeredNode, const bool bActivateAll )
+    void SceneDataLayerSubsystem::beginScene( Scene& scene, const SceneSettings& settings, vector<SceneDocument::GameObjectNode> listLayeredNode, const bool bActivateAll )
     {
         _pScene   = &scene;
         _settings = settings;
@@ -46,7 +46,7 @@ namespace sw
             if ( bActivateAll || layer._bInitiallyActive )
                 _uniqueActiveLayer.insert( layer._name );
         }
-        for ( SceneDocument::SceneObjectNode& node : listLayeredNode )
+        for ( SceneDocument::GameObjectNode& node : listLayeredNode )
         {
             // 메모리에서 만든 문서는 문서 읽기의 검사를 거치지 않는다. 선언하지 않은 레이어의 묶음은 켤 수 없어 영영 안 오르고, 레이어가 없는 묶음은 묶음의 이름(`_listLayer[0]`)이 없다.
             const string* pUndeclared = settings.findUndeclaredDataLayer( node._listDataLayer );

@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchSanctionSource.h"
 
-#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 
 namespace sw
 {
@@ -24,9 +24,9 @@ namespace sw
             for ( const AccountID accountID : listAccount )
             {
                 ServiceSanctionState state;
-                if ( ServiceSanction::readState( connection, accountID, state ) != ServiceStoreResult::Ok )
+                if ( ServiceSanctionStore::readState( connection, accountID, state ) != ServiceStoreResult::Ok )
                     return MatchmakingServiceResult::fail( OnlineError::kUnavailable );
-                if ( ServiceSanction::isActive( state, ServiceSanctionKind::MatchBan, now ) )
+                if ( ServiceSanctionStore::isActive( state, ServiceSanctionKind::MatchBan, now ) )
                     return MatchmakingResult::MatchBanned;
             }
             return MatchmakingResult::Ok;

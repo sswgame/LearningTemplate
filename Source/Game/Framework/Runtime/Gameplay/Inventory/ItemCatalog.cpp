@@ -97,7 +97,7 @@ namespace sw
                 "WesternHuntWeapon",    // Game_OpenWorldWestern
                 "KartItem",             // Game_KartRacing
                 "PartyItem",            // Game_PartyArena
-                "MetroidvaniaTrinket",  // Game_Metroidvania
+                "MetroidvaniaCharm",    // Game_Metroidvania
             };
 
             /** @brief 강화 한 단계(`<Level>`)를 읽습니다. 모르는 자식 원소는 오류입니다. */
@@ -263,7 +263,7 @@ namespace sw
     SW_DEFINE_LOCKED_REGISTRATION_LIST( ItemFragmentRegistration::getEntries, const ItemFragmentRegistration, "ItemFragmentRegistry", RegistrationOrder::Insertion, TextCase::IgnoreCase )
 
     /** 격자 가방의 칸 수는 장르 키트(생존 공포)만 쓰지만 `GridInventory` 가 이 층에 있어 조각도 여기 둔다. */
-    SW_ITEM_FRAGMENT( GridShape, ItemGridShape );
+    SW_GAME_ITEM_FRAGMENT( GridShape, ItemGridShape );
 
     bool ItemDef::hasTagUnder( TagID parentTag ) const
     {

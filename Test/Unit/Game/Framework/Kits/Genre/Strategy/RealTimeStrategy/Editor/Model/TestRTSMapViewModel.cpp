@@ -9,7 +9,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
-#include "Engine/World/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileMapData.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Component/SkirmishGameModeComponent.h"
 
@@ -31,7 +31,7 @@ SW_TEST_CASE( RTSMapViewModelTest, PlacesErasesAndMovesStarts )
   <Unit id="worker" name="worker" hp="40" speed="3" producedBy="hall" cost="Minerals:50"/>)";
     sw::RTSCatalog        catalog;
     SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kXML, "Minerals" ) );
-    sw::TileMapXMLData tileMap;
+    sw::TileMapData tileMap;
     SW_REQUIRE_TRUE( tileMap.resetTiles( 8, 8 ) );
     SW_REQUIRE_TRUE( tileMap.addDataLayer( sw::SkirmishMap::kCliffLayer, 0 ) );
     SW_REQUIRE_TRUE( tileMap.setCellData( 0, 5, 5, 1 ) );
@@ -70,7 +70,7 @@ SW_TEST_CASE( RTSMapViewModelTest, FollowsMatchPlacementRules )
   <Unit id="armor" name="armor" kind="Research" producedBy="dock" buildTime="60" armorBonus="1" affects="boat" cost="Minerals:100"/>)";
     sw::RTSCatalog        catalog;
     SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kXML ) );
-    sw::TileMapXMLData tileMap;
+    sw::TileMapData tileMap;
     SW_REQUIRE_TRUE( tileMap.resetTiles( 8, 8 ) );
     SW_REQUIRE_TRUE( tileMap.addDataLayer( sw::SkirmishMap::kWaterLayer, 0 ) );
     SW_REQUIRE_TRUE( tileMap.setCellData( 0, 7, 0, 1 ) );
@@ -110,11 +110,11 @@ SW_TEST_CASE( RTSMapViewModelTest, PaintCellIsOneUndoStep )
     sw::SkirmishGameModeComponent* const pDirector = pObject->addComponent<sw::SkirmishGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pDirector );
     SW_REQUIRE_TRUE( sw::test::ReflectedFieldRead::edit<sw::AssetRef<sw::RTSCatalog>>( *pDirector, "_unitDataPath" ).assign( "game/data/star_skirmish/star_skirmish.rtsunits.xml" ) );
-    SW_REQUIRE_TRUE( pDirector->editMap()._tileMapPath.assign( "game/maps/star_skirmish/skirmish.tilemap.xml" ) );
-    pDirector->editMap()._listPlayerStart.resize( 2 );
+    SW_REQUIRE_TRUE( pDirector->getMutableMap()._tileMapPath.assign( "game/maps/star_skirmish/skirmish.tilemap.xml" ) );
+    pDirector->getMutableMap()._listPlayerStart.resize( 2 );
 
     const auto countPlacements = [pObjects]()
-    { return sw::SkirmishGameModeComponent::findInScene( *pObjects )->editMap()._listPlacement.size(); };
+    { return sw::SkirmishGameModeComponent::findInScene( *pObjects )->getMutableMap()._listPlacement.size(); };
     sw::editor::RTSMapViewModel model;
     sw::editor::RTSMapViewState state;
     model.gather( state );

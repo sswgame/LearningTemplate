@@ -51,7 +51,7 @@ namespace sw
     };
 
     /** @brief 셈 하나의 판정입니다. 허용이 아니면 모두 거절이고, 거절 사유의 공통 오류와 기다릴 시간을 함께 줍니다. */
-    struct SharedWindowReply
+    struct SharedWindowDecision
     {
         SharedWindowResult _result{ SharedWindowResult::Unavailable };
         Duration           _retryAfter{}; ///< `OverLimit` 이면 창 길이(기다릴 시간의 위 끝), 아니면 0
@@ -84,7 +84,7 @@ namespace sw
         void initialize( CacheStoreRouter& router )
         {
             _pRouter    = &router;
-            _replyOwner = router.openReplyOwner();
+            _replyOwner = router.createReplySubscription();
         }
         /** @brief 기다리던 답을 버립니다. 그 완료는 불리지 않습니다(셈은 저장소에 이미 올랐을 수 있다). */
         void shutdown()
@@ -94,7 +94,7 @@ namespace sw
         }
 
         /**
-         * @brief 키 @p key 를 하나 세고 판정을 @p complete( const SharedWindowReply& ) 로 넘깁니다. 센 값이 상한보다 크면 `OverLimit` 입니다.
+         * @brief 키 @p key 를 하나 세고 판정을 @p complete( const SharedWindowDecision& ) 로 넘깁니다. 센 값이 상한보다 크면 `OverLimit` 입니다.
          * @details 창 길이는 키가 새로 생길 때만 TTL 로 걸린다. 0 이면 만료가 없어 창이 닫히지 않으므로 부르는 쪽의 설정 검사가 `isValid` 한 한도만 넘긴다.
          */
         template <typename TComplete>
@@ -102,12 +102,12 @@ namespace sw
         {
             if ( _pRouter == nullptr )
             {
-                complete( SharedWindowReply{} );
+                complete( SharedWindowDecision{} );
                 return;
             }
             _pRouter->submit( CacheRequest::makeIncrement( key, 1, limit._window ), _replyOwner, [limit, complete = std::forward<TComplete>( complete )]( const CacheReply& reply ) mutable
             {
-                SharedWindowReply windowReply;
+                SharedWindowDecision windowReply;
                 if ( reply._result == ServiceStoreResult::Ok )
                 {
                     const bool bOver        = reply._integer > limit._limit;

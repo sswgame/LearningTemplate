@@ -47,7 +47,7 @@ namespace sw::editor
         const vector<PrefabOverrideItem>& getOverrides() const { return _listOverride; }
         const vector<string>&             getNestedPrefabs() const { return _listNestedPrefab; }
         /** @brief 바뀐 프로퍼티만 보이는지입니다(체크 상자가 직접 고친다). */
-        uint8& editShowOnlyModified() { return _bShowOnlyModified; }
+        uint8& getMutableShowOnlyModified() { return _bShowOnlyModified; }
         /** @brief 표에 @p item 을 보이면 true 입니다(바뀐 것만 보기면 바뀐 것만). */
         bool isVisible( const PrefabOverrideItem& item ) const { return _bShowOnlyModified == SW_FALSE || item._bModified; }
 

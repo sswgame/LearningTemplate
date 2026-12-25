@@ -38,7 +38,7 @@ namespace sw
             static constexpr size_t kInlineHierarchyStack = 16;
         };
 
-        /** @brief 이 스레드에서 진행 중인 컴포넌트 ID 복원입니다. `GameObject::ComponentIDRestoreScope` 가 채우고 되돌립니다. */
+        /** @brief 이 스레드에서 진행 중인 컴포넌트 ID 복원입니다. `GameObject::ScopedComponentIDRestore` 가 채우고 되돌립니다. */
         struct ComponentIDRestoreState
         {
             const GameObject*     _pTarget{ nullptr };
@@ -754,7 +754,7 @@ namespace sw
             markTickOrderDirty();
     }
 
-    GameObject::ComponentIDRestoreScope::ComponentIDRestoreScope( const GameObject* pTarget, const ObjectIdentity* pIdentity )
+    GameObject::ScopedComponentIDRestore::ScopedComponentIDRestore( const GameObject* pTarget, const ObjectIdentity* pIdentity )
         : _pPreviousTarget{ t_componentIDRestore._pTarget }
         , _pPreviousIdentity{ t_componentIDRestore._pIdentity }
         , _previousCursor{ t_componentIDRestore._cursor }
@@ -764,7 +764,7 @@ namespace sw
         t_componentIDRestore._cursor    = 0;
     }
 
-    GameObject::ComponentIDRestoreScope::~ComponentIDRestoreScope()
+    GameObject::ScopedComponentIDRestore::~ScopedComponentIDRestore()
     {
         t_componentIDRestore._pTarget   = _pPreviousTarget;
         t_componentIDRestore._pIdentity = _pPreviousIdentity;

@@ -114,7 +114,7 @@ namespace sw
     };
 
     /** @brief 동작 칸 하나가 부르는 블랙보드 키에 바라는 종류입니다. */
-    enum class BlackboardKeyNeed : uint8
+    enum class BlackboardKeyRequirement : uint8
     {
         Any = 0,        ///< 선언만 돼 있으면 된다
         Number,         ///< 실수 · 정수 · 참거짓
@@ -126,10 +126,10 @@ namespace sw
     struct BlackboardKeyParam
     {
         const hashed_string& ( *_pRead )( const void* pParams );
-        BlackboardKeyNeed _need;
+        BlackboardKeyRequirement _need;
 
         template <typename TParams, hashed_string TParams::* pMember>
-        static constexpr BlackboardKeyParam make( BlackboardKeyNeed need )
+        static constexpr BlackboardKeyParam make( BlackboardKeyRequirement need )
         {
             return BlackboardKeyParam{ &readMember<TParams, pMember>, need };
         }
@@ -163,9 +163,9 @@ namespace sw
 
     /**
      * @brief 동작 @p pAction 의 블랙보드 키 칸을 그 동작의 .cpp 에서 올립니다(`namespace sw` 안, `SW_GAME_ACTION` 옆). 나머지 인자는 `BlackboardKeyParam::make` 줄입니다.
-     * @code SW_BLACKBOARD_ACTION_KEYS( AIMoveTo, "ai.moveTo", AIMoveToParams, BlackboardKeyParam::make<AIMoveToParams, &AIMoveToParams::_key>( BlackboardKeyNeed::Vector ) ); @endcode
+     * @code SW_GAME_BLACKBOARD_ACTION_KEYS( AIMoveTo, "ai.moveTo", AIMoveToParams, BlackboardKeyParam::make<AIMoveToParams, &AIMoveToParams::_key>( BlackboardKeyRequirement::Vector ) ); @endcode
      */
-#define SW_BLACKBOARD_ACTION_KEYS( varName, pAction, TParams, ... )                                                                  \
+#define SW_GAME_BLACKBOARD_ACTION_KEYS( varName, pAction, TParams, ... )                                                             \
     static constexpr ::sw::BlackboardKeyParam sw_blackboardKeyParams_##varName[] = { __VA_ARGS__ };                                  \
     SW_STATIC_REGISTRATION( blackboardActionKeys, ::sw::BlackboardActionKeys, ::sw::BlackboardActionKeysRegistrar, varName, pAction, \
                             &::sw::InstancedStructOps::of<TParams>(), sw_blackboardKeyParams_##varName,                              \
@@ -232,7 +232,7 @@ namespace sw
         /** @brief 트리가 올바르면 true 입니다. 루트가 있고, 데코레이터는 자식이 꼭 하나, 컴포짓은 하나 이상, 작업과 조건은 함수가 있어야 합니다. */
         bool isValid() const;
         /**
-         * @brief 트리가 이름으로 부르는 블랙보드 키(조건 `blackboard` · `hasBlackboard`, 키 칸을 올린 동작(`SW_BLACKBOARD_ACTION_KEYS`), 이동 노드)가 @p blackboard 에 선언돼 있고 종류가 맞는지 봅니다.
+         * @brief 트리가 이름으로 부르는 블랙보드 키(조건 `blackboard` · `hasBlackboard`, 키 칸을 올린 동작(`SW_GAME_BLACKBOARD_ACTION_KEYS`), 이동 노드)가 @p blackboard 에 선언돼 있고 종류가 맞는지 봅니다.
          * @details 트리를 쓰는 쪽이 붙일 때 부른다(언리얼 BT 가 BlackboardAsset 의 키를 고르는 자리). 틀린 키마다 오류를 남기고 하나라도 틀리면 false 다.
          */
         [[nodiscard]] bool  validateBlackboard( const Blackboard& blackboard, string_view treeName ) const;

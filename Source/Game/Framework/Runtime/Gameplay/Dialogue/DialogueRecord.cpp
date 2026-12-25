@@ -43,7 +43,7 @@ namespace sw
         _listCheck.push_back( check );
     }
 
-    void DialogueRecord::addWrongPresent( int32 penalty )
+    void DialogueRecord::recordWrongPresent( int32 penalty )
     {
         ++_wrongPresentCount;
         _lostTrust += penalty;

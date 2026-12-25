@@ -51,7 +51,7 @@
 			<GameObject _schemaVersion="0" _name="Weather" _bActive="true">
 				<_listComponent>
 					<GameStateComponent _localID="6673597520240684436" />
-					<WeatherDirectorComponent _localID="3377167033740769073" _weatherDataPath="guid:90c3f7d15e2a4b6c8d417fa2b6e05391" _startWeather="clear" _seed="7" />
+					<WeatherComponent _localID="3377167033740769073" _weatherDataPath="guid:90c3f7d15e2a4b6c8d417fa2b6e05391" _startWeather="clear" _seed="7" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -139,10 +139,10 @@
 			<GameObject _schemaVersion="0" _name="Snowfield" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="8,0,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<DeepGroundComponent _localID="2938471150467120533" _halfExtents="3,2,3" _depth="0.6" _snowfallRefillSpeed="0.05" _burstEffect="guid:ec621ac7a096485c8dc855a2d40cfe1e">
+					<DeformableGroundComponent _localID="2938471150467120533" _halfExtents="3,2,3" _depth="0.6" _snowfallRefillSpeed="0.05" _burstEffect="guid:ec621ac7a096485c8dc855a2d40cfe1e">
 						<_footprint _shape="Print" _size="0.7,0.7" _depth="0.15" _rimHeight="0.05" _rimWidth="0.15" _fillSpeed="0.005" />
 						<_targetTags><_listTag><item>Tread.Walker</item></_listTag></_targetTags>
-					</DeepGroundComponent>
+					</DeformableGroundComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -166,10 +166,10 @@
 			<GameObject _schemaVersion="0" _name="Dune" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-8,0,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<DeepGroundComponent _localID="2938471150467120533" _halfExtents="2,2,2" _depth="0.3" _minMoveScale="0.6" _refillSpeed="0.02" _burstEffect="guid:cc92c69be3fc4c6b9b7c528be3d1f9a8">
+					<DeformableGroundComponent _localID="2938471150467120533" _halfExtents="2,2,2" _depth="0.3" _minMoveScale="0.6" _refillSpeed="0.02" _burstEffect="guid:cc92c69be3fc4c6b9b7c528be3d1f9a8">
 						<_footprint _shape="Print" _size="0.6,0.6" _depth="0.08" _rimHeight="0.03" _rimWidth="0.12" _fillSpeed="0.02" />
 						<_targetTags><_listTag><item>Tread.Walker</item></_listTag></_targetTags>
-					</DeepGroundComponent>
+					</DeformableGroundComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

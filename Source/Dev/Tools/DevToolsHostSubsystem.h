@@ -80,9 +80,9 @@ namespace sw
          * @details 언리얼 `DemoRec` 처럼 늘 도는 녹화가 아니라 사람이 켜고 끄는 고정 용량 기록이다. 개발 명령 `bugreport.input.start` 가 부른다.
          *          입력 관리자가 아니라 여기에 두는 까닭: 기록 형식(`.swreplay`)은 입력(3 층)보다 위인 Engine/World/Replay(6 층)에 있고, 이 기록은 개발 도구만 쓴다.
          */
-        void startSessionInput( uint32 maxFrameCount ) { _sessionInput.startRecording( maxFrameCount ); }
+        void startSessionInputRecording( uint32 maxFrameCount ) { _sessionInput.startRecording( maxFrameCount ); }
         /** @brief 세션 입력 기록을 멈춥니다. 담은 프레임은 다음 시작까지 남습니다(버그 리포트가 읽는다). */
-        void stopSessionInput() { _sessionInput.stopRecording(); }
+        void stopSessionInputRecording() { _sessionInput.stopRecording(); }
         /**
          * @brief @p filePath(.swreplay)의 원시 입력 트랙을 세션 입력 기록으로 읽어 @p input 에 배타 가상 입력으로 붙입니다(앞 재생은 끝낸다).
          * @details 끝 프레임을 낸 프레임의 끝에서 스스로 떼고, 덮었던 원천(시나리오)이 다시 낸다. 다른 원천에 덮인 동안에는 떼지 않는다(떼면 위도 함께 떨어진다).
@@ -109,7 +109,7 @@ namespace sw
         unique_ptr<FileReadDiagnostics>                     _pFileReadDiagnostics;    ///< 파일 읽기 관찰자(디스크 흉내 · 읽기 기록) — 만들 때 걸고 소멸할 때 뗀다
         MemoryProfiler::LeakBaselineDetailQuerySubscription _leakBaselineDetailQuery; ///< 누수 기준선 창의 기록 수준 질의(이 객체와 함께 걷힌다)
         FrameHitchInjection                                 _frameHitchInjection;     ///< `profile.stall` 이 건 지연(`onAfterSceneTick` 이 소비한다)
-        ReplayRawInputTrack                                 _sessionInput;            ///< 버그 리포트용 세션 입력 기록(`startSessionInput`, 고정 용량)
+        ReplayRawInputTrack                                 _sessionInput;            ///< 버그 리포트용 세션 입력 기록(`startSessionInputRecording`, 고정 용량)
         Subscription                                        _sessionInputPlayback;    ///< 세션 입력 기록 재생의 붙임(`playSessionInput`). 입력 관리자가 먼저 사라지면 무효가 된다
         uint32                                              _sessionInputBeginFrame;  ///< 마지막으로 담은 `InputSubsystem::getBeginFrameCount`(같은 프레임을 두 번 담지 않게)
         DevFeatureRegistrySubsystem*                        _pDevFeatures;            ///< `attachDevFeatures` 가 찾은 프로세스 범위 등록부(빌려 쓴다). 엔진이 선 뒤 붙이고 내리기 전에 푼다

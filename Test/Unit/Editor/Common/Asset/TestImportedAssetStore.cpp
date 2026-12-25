@@ -235,7 +235,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, MaterialRemapPointsTheSlotAtTheHandMateria
     AssetMaterialRemap remap;
     remap._slot     = "body";
     remap._material = AssetIndex::makeReferenceText( AssetGUID::create() );
-    SW_REQUIRE_TRUE( AssetMeta::saveBeside( sourcePath, AssetGUID::create(), {}, { remap } ) );
+    SW_REQUIRE_TRUE( AssetMeta::saveSidecar( sourcePath, AssetGUID::create(), {}, { remap } ) );
 
     const AssetPaths& assetPaths = editor::getSubsystem<AssetPaths>();
     const string      parent     = "engine/materials/pbr_material.material";

@@ -10,7 +10,7 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 
 #include <type_traits>
@@ -52,8 +52,8 @@ namespace sw::editor
         template <typename TPanel, bool bOpenOnly = true>
         [[nodiscard]] static const TPanel* findPanel()
         {
-            const EditorPanelRegistrySubsystem* pPanels = findWatchPanelManager();
-            const TPanel*                       pPanel  = pPanels != nullptr ? pPanels->findPanel<TPanel>() : nullptr;
+            const EditorPanelCollectionSubsystem* pPanels = findWatchPanelManager();
+            const TPanel*                         pPanel  = pPanels != nullptr ? pPanels->findPanel<TPanel>() : nullptr;
             return pPanel != nullptr && ( bOpenOnly == false || pPanel->isOpen() ) ? pPanel : nullptr;
         }
 

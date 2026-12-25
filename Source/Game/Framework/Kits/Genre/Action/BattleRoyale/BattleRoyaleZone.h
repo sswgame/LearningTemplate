@@ -41,7 +41,7 @@ namespace sw
 
     /** @brief 자기장의 지금 단계입니다. */
     ENUM()
-    enum class BattleRoyaleZoneStage : uint8
+    enum class BattleRoyaleZonePhase : uint8
     {
         Waiting = 0, ///< 다음 원이 드러나 있고 아직 줄지 않는다
         Shrinking,   ///< 지금 원이 다음 원으로 보간되는 중이다
@@ -115,9 +115,9 @@ namespace sw
         float32               getRadius() const { return _radius; }
         const float2&         getNextCenter() const { return _nextCenter; }
         float32               getNextRadius() const { return _nextRadius; }
-        BattleRoyaleZoneStage getStage() const { return _stage; }
+        BattleRoyaleZonePhase getPhase() const { return _stage; }
         /** @brief 지금 단계(기다림 또는 줄어듦)가 끝날 때까지 남은 시간(초)입니다. */
-        float32 getStageRemaining() const { return _stageRemaining.getRemaining(); }
+        float32 getPhaseRemaining() const { return _stageRemaining.getRemaining(); }
 
     private:
         bool isCenterAllowed( const float2& center, float32 radius ) const;
@@ -144,7 +144,7 @@ namespace sw
         PROPERTY( RuntimeState, Replicated, Min = 0, Max = 1024 )
         int32 _phaseIndex{ 0 };
         PROPERTY( RuntimeState, Replicated )
-        BattleRoyaleZoneStage _stage{ BattleRoyaleZoneStage::Final };
+        BattleRoyaleZonePhase _stage{ BattleRoyaleZonePhase::Final };
         PROPERTY( RuntimeState, Replicated ) // 범위 검사가 Countdown 을 읽지 못해 범위는 `isPhaseValid` 가 본다
         Countdown _stageRemaining{};
         PROPERTY( RuntimeState, Replicated, Min = -1000000000, Max = 1000000000 )

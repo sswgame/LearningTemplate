@@ -1,5 +1,5 @@
 // PlatformLoginClientTest — 개발 · 테스트용 외부 로그인 클라이언트(`FakePlatformLoginClient`): 정한 제공자는 다음 `update` 에 그 티켓을, 정하지 않은 제공자는 실패를 돌려주고,
-// 결과는 요청마다 꼭 한 번 나온다(인터페이스 약속). PC 의 실제 길(`LoopbackPkceLoginClient`)은 LoopbackPkceLoginClientTest 가 본다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
+// 결과는 요청마다 꼭 한 번 나온다(인터페이스 약속). PC 의 실제 길(`LoopbackPKCELoginClient`)은 LoopbackPKCELoginClientTest 가 본다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
@@ -69,7 +69,7 @@ namespace
             _listPending.clear();
         }
 
-        int32 pollResults( vector<PlatformLoginClientResult>& outListResult ) override { return static_cast<int32>( _resultBuffer.moveAllTo( outListResult ) ); }
+        int32 pollResults( vector<PlatformLoginClientResult>& outListResult ) override { return static_cast<int32>( _resultBuffer.takeAll( outListResult ) ); }
 
     private:
         struct Preset

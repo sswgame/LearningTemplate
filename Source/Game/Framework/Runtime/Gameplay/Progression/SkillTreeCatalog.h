@@ -97,7 +97,7 @@ namespace sw
 
     /** @brief 스킬 트리 머리(`<Tree id>`)의 칸입니다. */
     REFLECT()
-    struct SW_GAME_API SkillTreeHeadParams
+    struct SW_GAME_API SkillTreeHeaderParams
     {
         REFLECT_BODY();
 
@@ -136,7 +136,7 @@ namespace sw
             { ".skilltrees.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `SkillTreeCatalog.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType{ "SkillTreeCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "SkillTreeCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
     private:
         static constexpr const utf8* kXMLRootName = "SkillTreeCatalog"; ///< 루트 원소(`XMLCatalog`)

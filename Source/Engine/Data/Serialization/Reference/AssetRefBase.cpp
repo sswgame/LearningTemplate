@@ -9,7 +9,7 @@
 
 namespace sw
 {
-    bool AssetRefBase::isPathOfTarget( string_view path, const AssetTypeDef& type )
+    bool AssetRefBase::isPathOfTarget( string_view path, const AssetTypeDesc& type )
     {
         if ( type.isBuiltinName( path ) || type._runtimePath.matches( path ) )
             return true;

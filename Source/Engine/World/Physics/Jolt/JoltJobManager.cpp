@@ -43,7 +43,7 @@ namespace sw
         {
             _pTaskManager = &engine::getSubsystem<TaskSubsystem>();
             // 스테이지는 만들 때 한 번만 쓴다 — 이후 `addTask` 는 원자 연산이라 여러 스레드가 동시에 `QueueJob` 해도 된다.
-            _jobTaskStage   = _pTaskManager->createStage( "JoltJobs" );
+            _jobTaskStage   = _pTaskManager->createTaskGroup( "JoltJobs" );
             _maxConcurrency = _pTaskManager->getWorkerCount() + 1;
         }
     }
@@ -56,9 +56,9 @@ namespace sw
             pJob->Execute();
             pJob->Release();
         }
-        // 이미 나간 태스크가 이 객체를 쥐고 있다. 끝날 때까지 기다린다(기한을 두고 포기하지 않는다 — 오래 걸리면 `waitStage` 가 주기적으로 남은 태스크를 오류로 남긴다).
+        // 이미 나간 태스크가 이 객체를 쥐고 있다. 끝날 때까지 기다린다(기한을 두고 포기하지 않는다 — 오래 걸리면 `waitTaskGroup` 가 주기적으로 남은 태스크를 오류로 남긴다).
         if ( _pTaskManager != nullptr )
-            _pTaskManager->waitStage( _jobTaskStage, "JoltJobManager" );
+            _pTaskManager->waitTaskGroup( _jobTaskStage, "JoltJobManager" );
     }
 
     int32 JoltJobManager::GetMaxConcurrency() const
@@ -172,7 +172,7 @@ namespace sw
             const uint64        enteredCount = slot._enterCount.load( std::memory_order_acquire );
             while ( slot._exitCount.load( std::memory_order_acquire ) < enteredCount )
             {
-                // 큐에 남은 잡(다른 장벽의 것이어도)을 이 스레드가 먼저 돌린다(Jolt `BarrierImpl::Wait` · 엔진 `waitStage` 의 돕기와 같은 규칙).
+                // 큐에 남은 잡(다른 장벽의 것이어도)을 이 스레드가 먼저 돌린다(Jolt `BarrierImpl::Wait` · 엔진 `waitTaskGroup` 의 돕기와 같은 규칙).
                 if ( tryRunQueuedJob() )
                     continue;
                 // 큐가 비면 그 칸의 실행이 나올 때까지 잠든다(Jolt 장벽이 세마포어에서 잠드는 자리). 양보하며 돌면 그 칸의 워커가 선점됐을 때

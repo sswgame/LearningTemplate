@@ -123,7 +123,7 @@ namespace sw
         releaseLand();
         StringBuilder<constant::buffer::kMax128> landName;
         landName.appendFormat( "Housing.%#", _settings._plotID.c_str() );
-        if ( _land.tryClaimAll( land, origin, hashed_string( landName.view() ), getSizeX(), getSizeZ(), LandClaim::Walkable ) == false )
+        if ( _land.tryClaimAll( land, origin, hashed_string( landName.view() ), getSizeX(), getSizeZ(), LandTraversal::Walkable ) == false )
         {
             SW_LOG_ERROR_ID( "HousingLayout.LandTaken", "Housing plot '%#': its %#x%# cells at land cell %#,%# are outside the land or used by another kit", _settings._plotID.c_str(), getSizeX(),
                              getSizeZ(), origin._x, origin._y );
@@ -196,9 +196,9 @@ namespace sw
         if ( _land.isBound() )
         {
             _land.releaseRect( 0, 0, getSizeX() - 1, getSizeZ() - 1 );
-            if ( _land.claimRect( 0, 0, size._x - 1, size._y - 1, LandClaim::Walkable ) == false )
+            if ( _land.claimRect( 0, 0, size._x - 1, size._y - 1, LandTraversal::Walkable ) == false )
             {
-                (void)_land.claimRect( 0, 0, getSizeX() - 1, getSizeZ() - 1, LandClaim::Walkable ); // 방금 놓은 내 칸이다
+                (void)_land.claimRect( 0, 0, getSizeX() - 1, getSizeZ() - 1, LandTraversal::Walkable ); // 방금 놓은 내 칸이다
                 return false;
             }
         }
@@ -246,10 +246,10 @@ namespace sw
         _editCursor = 0;
     }
 
-    HousingPlaceCheck HousingLayout::snap( const HousingPartDef& part, const HousingCandidate& candidate, uint32 ignoreID ) const
+    HousingPlacementValidation HousingLayout::snap( const HousingPartDef& part, const HousingCandidate& candidate, uint32 ignoreID ) const
     {
         using Internal = HousingLayoutInternal;
-        HousingPlaceCheck check;
+        HousingPlacementValidation check;
         check._transform        = candidate._transform;
         const bool bFreeRefused = _settings._bFreePlacement == false || part._bFreePlacement == false;
         if ( candidate._mode == HousingPlacementMode::Free && bFreeRefused )
@@ -510,18 +510,18 @@ namespace sw
         }
     }
 
-    HousingPlaceCheck HousingLayout::evaluate( const HousingCandidate& candidate ) const
+    HousingPlacementValidation HousingLayout::evaluate( const HousingCandidate& candidate ) const
     {
         const HousingPartDef* pPart = _pCatalog != nullptr ? _pCatalog->findPart( candidate._partID ) : nullptr;
         if ( pPart == nullptr )
         {
-            HousingPlaceCheck check;
+            HousingPlacementValidation check;
             check._result    = HousingPlaceResult::UnknownPart;
             check._transform = candidate._transform;
             return check;
         }
-        HousingPlaceCheck check = snap( *pPart, candidate, 0 );
-        check._cost             = pPart->_cost;
+        HousingPlacementValidation check = snap( *pPart, candidate, 0 );
+        check._cost                      = pPart->_cost;
         if ( check._result != HousingPlaceResult::Ok )
             return check;
         check._result = validateFootprint( *pPart, check._transform, 0, check._cellMin, check._cellMax );
@@ -666,7 +666,7 @@ namespace sw
 
     HousingPlaceResult HousingLayout::place( const HousingCandidate& candidate, uint32& outPlacementID )
     {
-        const HousingPlaceCheck check = evaluate( candidate );
+        const HousingPlacementValidation check = evaluate( candidate );
         if ( check._result != HousingPlaceResult::Ok )
             return check._result;
         HousingPlacement placement;
@@ -725,10 +725,10 @@ namespace sw
         if ( pPart == nullptr )
             return HousingPlaceResult::UnknownPart;
         HousingCandidate candidate;
-        candidate._partID             = pPlacement->_partID;
-        candidate._transform          = rawTransform;
-        candidate._mode               = mode;
-        const HousingPlaceCheck check = snap( *pPart, candidate, placementID );
+        candidate._partID                      = pPlacement->_partID;
+        candidate._transform                   = rawTransform;
+        candidate._mode                        = mode;
+        const HousingPlacementValidation check = snap( *pPart, candidate, placementID );
         if ( check._result != HousingPlaceResult::Ok )
             return check._result;
         const HousingPlacement   before = *pPlacement;
@@ -938,13 +938,13 @@ namespace sw
             return;
         const int32 savedLevel = _expansionLevel;
         _expansionLevel        = openLevel; // 칸 표 · 땅은 아직 열려 있던 단계다
-        if ( io.check( savedLevel <= static_cast<int32>( _settings._listExpansion.size() ) && resizeGrid( savedLevel ) ) == false )
+        if ( io.validate( savedLevel <= static_cast<int32>( _settings._listExpansion.size() ) && resizeGrid( savedLevel ) ) == false )
             return;
         for ( const HousingPlacement& placement : _listPlacement )
         {
-            io.check( placement._partID.empty() == false && placement._transform._yaw < MathUtil::kTwoPi ); // 열린 위 끝 · 빈 이름만 손으로
+            io.validate( placement._partID.empty() == false && placement._transform._yaw < MathUtil::kTwoPi ); // 열린 위 끝 · 빈 이름만 손으로
         }
-        if ( io.check( validatePlacements() ) == false )
+        if ( io.validate( validatePlacements() ) == false )
             return;
         clearHistory();
         ++_stateRevision;

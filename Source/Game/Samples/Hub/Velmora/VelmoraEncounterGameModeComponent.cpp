@@ -356,7 +356,7 @@ namespace sw
         {
             const AdventureGameModeComponent* const pDirector = getOwner().getComponent<AdventureGameModeComponent>();
             const AdventureRegionCatalog* const     pRegions  = pDirector != nullptr ? pDirector->findRegions() : nullptr;
-            if ( io.check( pRegions != nullptr ) == false )
+            if ( io.validate( pRegions != nullptr ) == false )
                 return; // 판이 열리지 않은 디렉터에는 읽지 않는다
             pRegion = pRegions->find( _region );
             if ( pRegion == nullptr )
@@ -364,7 +364,7 @@ namespace sw
                 // 확장 팩을 끈 판: 그 지역의 적 종을 모를 수 있어 룸 구간을 길이로 건너뛰고 싸움을 닫는다. 디렉터도 빠진 지역의 전투를 닫는다.
                 SW_LOG_WARNING_ID( "Velmora.EncounterRegionGone", "Velmora: the loaded fight is in region '%#', which is not in the region catalog (expansion off?) - the fight closes",
                                    _region.c_str() );
-                io.check( StateIO::readSection( io.getArchive() ).has_value() );
+                io.validate( StateIO::readSection( io.getArchive() ).has_value() );
                 io.end();
                 if ( io.isOk() )
                     stopEncounter();

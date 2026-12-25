@@ -39,7 +39,7 @@ namespace sw::editor
             }
 
             /** @brief 메인 씬 칸에 애셋이 있으면 1 입니다(콘텐츠 브라우저가 테두리로 보일 애셋). */
-            [[nodiscard]] static bool tryGetMainHasAsset( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetMainAssetExists( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const EditorSelectionSyncSubsystem* pSync = editor::findSubsystem<EditorSelectionSyncSubsystem>();
                 if ( pSync == nullptr )
@@ -55,7 +55,7 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorSelectionSyncPreviewSequence, "Editor.SelectionSyncPreviewSequence", "Channel number of the last preview-window selection change (the selection sync channel)",
                          &EditorSelectionSyncSubsystemInternal::tryGetPreviewSequence, Simulation );
     SW_AUTOMATION_WATCH( editorSelectionSyncMainHasAsset, "Editor.SelectionSyncMainHasAsset", "1 when the object selected in the main scene comes from an asset (prefab, mesh, sprite texture)",
-                         &EditorSelectionSyncSubsystemInternal::tryGetMainHasAsset, Simulation );
+                         &EditorSelectionSyncSubsystemInternal::tryGetMainAssetExists, Simulation );
 
     void EditorSelectionSyncSubsystem::onSelectionChanged( const EditorSelectionSubsystem& selection )
     {
@@ -101,8 +101,8 @@ namespace sw::editor
         if ( pMesh != nullptr && pMesh->getMeshID().empty() == false )
             return pMesh->getMeshID();
         const SpriteComponent* pSprite = object.getComponent<SpriteComponent>();
-        if ( pSprite != nullptr && pSprite->getTextureName().empty() == false )
-            return pSprite->getTextureName();
+        if ( pSprite != nullptr && pSprite->getTexturePath().empty() == false )
+            return pSprite->getTexturePath();
         return string{};
     }
 } // namespace sw::editor

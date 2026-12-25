@@ -178,10 +178,10 @@ namespace sw
     {
         for ( const MaterialGraphNodeKind* pKind : MaterialGraphNodeKind::getEntries().getItems() )
         {
-            if ( pKind->getProblem() != nullptr )
+            if ( pKind->findProblem() != nullptr )
             {
                 string problem{ pKind->getName() };
-                problem.append( ": " ).append( pKind->getProblem() );
+                problem.append( ": " ).append( pKind->findProblem() );
                 outListProblem.push_back( std::move( problem ) );
             }
         }

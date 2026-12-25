@@ -31,7 +31,7 @@ namespace sw
     class LoadBot;
 
     /** @brief 실행기 설정입니다. */
-    struct LoadBotRunnerSettings
+    struct LoadBotRunnerDesc
     {
         NetAddress    _serverAddress{};
         NetAddress    _gameAddress{};          ///< 게임 UDP 포트 — 시나리오의 `game_connect` 가 붙는다. 비어 있으면(`isValid` 거짓) 그 동작은 `game.noaddress` 오류다
@@ -57,16 +57,16 @@ namespace sw
         LoadBotRunner& operator=( const LoadBotRunner& ) = delete;
 
         /** @brief @p pTransport 를 빌려 엔드포인트 · 요청 클라이언트를 띄웁니다. 실패하면 그 이유입니다. */
-        [[nodiscard]] expected<void> initialize( IStreamTransport* pTransport, const LoadBotScenario& scenario, const LoadBotRunnerSettings& settings );
+        [[nodiscard]] expected<void> initialize( IStreamTransport* pTransport, const LoadBotScenario& scenario, const LoadBotRunnerDesc& settings );
         void                         shutdown();
 
         /** @brief 한 틱 — 전송 · 엔드포인트 · 요청 시한을 돌고, 늘리는 중이면 봇을 더 띄우고, 봇마다 다음 단계를 본다. 시나리오가 끝났으면 false. */
         bool update();
 
-        const LoadBotMetrics&        getMetrics() const { return _metrics; }
-        const LoadBotScenario&       getScenario() const { return _scenario; }
-        const LoadBotRunnerSettings& getSettings() const { return _settings; }
-        int32                        getBotCount() const { return static_cast<int32>( _listBot.size() ); }
+        const LoadBotMetrics&    getMetrics() const { return _metrics; }
+        const LoadBotScenario&   getScenario() const { return _scenario; }
+        const LoadBotRunnerDesc& getSettings() const { return _settings; }
+        int32                    getBotCount() const { return static_cast<int32>( _listBot.size() ); }
         /** @brief 실행 하나를 가르는 값(시작한 벽시계 밀리초)입니다 — 영수증 거래 id 처럼 저장소가 남는 실행 사이에서 겹치면 안 되는 글에 붙인다. */
         int64 getRunID() const { return _runID; }
         /** @brief 시작(첫 틱)부터 지난 시간입니다. */
@@ -95,7 +95,7 @@ namespace sw
         vector<unique_ptr<LoadBot>>    _listBot;
         unordered_map<uint64, int32>   _mapConnectionToBot; ///< 연결(packed) → 봇 번호
         LoadBotScenario                _scenario;
-        LoadBotRunnerSettings          _settings;
+        LoadBotRunnerDesc              _settings;
         LoadBotMetrics                 _metrics;
         LoadBotArrivalSchedule         _arrivalSchedule; ///< 도착률 실행기의 시각표(그 밖에는 쓰지 않는다)
         StreamMessageEndpoint          _endpoint;

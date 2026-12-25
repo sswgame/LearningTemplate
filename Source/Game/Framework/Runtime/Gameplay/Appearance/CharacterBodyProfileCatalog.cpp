@@ -20,7 +20,7 @@ namespace sw
 {
     namespace
     {
-        struct BodyProfileInternal
+        struct CharacterBodyProfileCatalogInternal
         {
             static void readFluid( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, const XMLSourceText& source )
             {
@@ -115,7 +115,7 @@ namespace sw
                 }
                 bool readWrinkle( const XMLNode& node, ValidationContext& context )
                 {
-                    BodyProfileInternal::readWrinkle( node, _profile, context, _source );
+                    CharacterBodyProfileCatalogInternal::readWrinkle( node, _profile, context, _source );
                     return true;
                 }
                 bool readPupil( const XMLNode& node, ValidationContext& context )
@@ -130,7 +130,7 @@ namespace sw
                 }
                 bool readFluid( const XMLNode& node, ValidationContext& context )
                 {
-                    BodyProfileInternal::readFluid( node, _profile, context, _source );
+                    CharacterBodyProfileCatalogInternal::readFluid( node, _profile, context, _source );
                     return true;
                 }
             };
@@ -214,7 +214,7 @@ namespace sw
         clear();
         const size_t errorCountBefore = context.getIssues().size();
         GameDataXML::reportRootAttributes( root, source, context );
-        (void)XMLCatalogEntryReader<CharacterBodyProfileDef>::readRoot<&BodyProfileInternal::readEntry>( _profileCatalog, root, "BodyProfile", context, source );
+        (void)XMLCatalogEntryReader<CharacterBodyProfileDef>::readRoot<&CharacterBodyProfileCatalogInternal::readEntry>( _profileCatalog, root, "BodyProfile", context, source );
         return context.getIssues().size() == errorCountBefore;
     }
 } // namespace sw

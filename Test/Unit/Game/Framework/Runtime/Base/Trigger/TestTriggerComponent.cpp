@@ -9,7 +9,7 @@
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
-#include "Game/Framework/Runtime/Base/Save/SaveLock.h"
+#include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 
@@ -32,7 +32,7 @@ namespace
     {
         MemoryLocalStoreBackend         _database;
         unique_ptr<LocalStoreSubsystem> _pStore;
-        SaveLock                        _saveLock;
+        SaveBlockList                        _saveBlockList;
         AutosaveController              _autosave;
         SubsystemCollection             _scope;
         GameObjectManager               _manager;
@@ -45,7 +45,7 @@ namespace
         {
             AutosaveRules settings;
             settings._interval = Duration::zero();
-            SW_REQUIRE_TRUE( _autosave.initialize( settings, *_pStore, _saveLock, SW_DELEGATE_LAMBDA( AutosaveController::SaveDelegate, []( vector<uint8>& outBytes, float64& outPlayTime )
+            SW_REQUIRE_TRUE( _autosave.initialize( settings, *_pStore, _saveBlockList, SW_DELEGATE_LAMBDA( AutosaveController::SaveDelegate, []( vector<uint8>& outBytes, float64& outPlayTime )
             {
                 outBytes.push_back( 1 );
                 outPlayTime = 0.0;

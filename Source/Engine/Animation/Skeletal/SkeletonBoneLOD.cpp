@@ -100,8 +100,8 @@ namespace sw
     bool SkeletonBoneLOD::parseRoot( const XMLNode& root, ValidationContext& context )
     {
         // 판정은 문맥에 적고 읽기를 멈추는 자리에서 낸다.
-        const auto [shape, bShape] = XMLFields::readProperties<SkeletonBoneLODFileShape>( root, context );
-        if ( XMLFields::hasOnlyFieldChildren<SkeletonBoneLODFileShape>( root, context ) == false || bShape == false )
+        const auto [shape, bShape] = XMLFields::readProperties<SkeletonBoneLODRootParams>( root, context );
+        if ( XMLFields::hasOnlyFieldChildren<SkeletonBoneLODRootParams>( root, context ) == false || bShape == false )
             return false;
         const SkeletonBoneLODRowShape rows{};
         const XMLNode                 coreBones = XMLFields::findFieldChild( root, shape, shape._coreBones );

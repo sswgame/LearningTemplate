@@ -29,7 +29,7 @@ SW_TEST_CASE( RigidBodyStateTest, RestoredVelocityIsWrittenAgainBeforeTheBodyExi
     SW_EXPECT_EQUAL( uint64{ 0 }, static_cast<uint64>( resting.getSize() ) );
 
     Archive moving;
-    moving.writeFormatHead( FormatDesc{ "RBST" } );
+    moving.writeFormatHeader( FormatDesc{ "RBST" } );
     moving << float3{ 1.0f, 2.0f, 3.0f } << float3{ 0.0f, 4.0f, 0.0f };
     vector<uint8> bytes;
     moving.writeData( bytes );
@@ -56,7 +56,7 @@ SW_TEST_CASE( RigidBodyStateTest, KinematicVelocity2DStaysOutOfTheStateHash )
     SW_REQUIRE_NOT_NULL( pMoving );
     SW_REQUIRE_NOT_NULL( pResting );
     Archive moving;
-    moving.writeFormatHead( FormatDesc{ "RB2S" } );
+    moving.writeFormatHeader( FormatDesc{ "RB2S" } );
     moving << float2{ 1.0f, 2.0f } << 3.0f;
     vector<uint8> bytes;
     moving.writeData( bytes );
@@ -66,7 +66,7 @@ SW_TEST_CASE( RigidBodyStateTest, KinematicVelocity2DStaysOutOfTheStateHash )
     const auto fold = []( const RigidBody2DComponent& body )
     {
         Hasher builder;
-        body.foldStateHash( builder );
+        body.hashCombineState( builder );
         return builder.finish();
     };
     for ( RigidBody2DComponent* pBody : { pMoving, pResting } )

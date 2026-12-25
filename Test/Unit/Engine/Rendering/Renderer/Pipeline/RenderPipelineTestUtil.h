@@ -56,7 +56,7 @@ namespace sw::test
         {
             const AbsolutePath path = test::makeScratchPath( "pipeline.xml" );
             SW_EXPECT_TRUE( FileUtil::writeFile( path, xml ).has_value() );
-            return asset.loadFromDiskFile( path );
+            return asset.loadFromFile( path );
         }
 
         /**

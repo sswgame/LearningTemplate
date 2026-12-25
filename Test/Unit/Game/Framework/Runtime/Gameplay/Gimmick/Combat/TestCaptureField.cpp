@@ -140,13 +140,13 @@ SW_TEST_CASE( CaptureFieldTest, ReleasedShotChangesTeamAndDropsHomingTarget )
     homing._team       = 1;
     homing._travelled  = 7.0f;
     homing._age        = 1.0f;
-    const uint32 heldID = source.accessHeld().spawn( homing );
+    const uint32 heldID = source.getMutableHeld().spawn( homing );
 
     source.release( manager, heldID, float3{}, float3{ 0.0f, 0.0f, -5.0f } );
 
-    SW_REQUIRE_TRUE( source.accessHeld().getProjectiles().empty() );
-    SW_REQUIRE_TRUE( source.accessReleased().getProjectiles().size() == 1u );
-    const ProjectileState& thrown = source.accessReleased().getProjectiles()[0];
+    SW_REQUIRE_TRUE( source.getMutableHeld().getProjectiles().empty() );
+    SW_REQUIRE_TRUE( source.getMutableReleased().getProjectiles().size() == 1u );
+    const ProjectileState& thrown = source.getMutableReleased().getProjectiles()[0];
     SW_EXPECT_EQUAL( 2, thrown._team );
     SW_EXPECT_TRUE( thrown._target._value == ProjectileTargetID{}._value );
     SW_EXPECT_NEAR( 0.0f, thrown._travelled, 1.0e-4f );
@@ -226,7 +226,7 @@ SW_TEST_CASE( CaptureFieldTest, HomingShotPicksTheTargetAheadOfIt )
     shot._velocity   = float3{ 0.0f, 0.0f, 5.0f };
     shot._bReflected = SW_TRUE;
     float3 point{};
-    SW_REQUIRE_TRUE( world.findTargetPoint( shot, point ) );
+    SW_REQUIRE_TRUE( world.tryGetTargetPoint( shot, point ) );
     SW_EXPECT_NEAR( point._z, 10.0f, 1e-4f );
 }
 

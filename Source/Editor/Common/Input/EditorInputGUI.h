@@ -72,7 +72,7 @@ namespace sw::editor
     };
 
     /** @brief 끌기 원본이 항목 id 를 갖는지입니다(ImGui `SourceAllowNullID`). id 없는 항목(트리 줄 · 선택 가능 줄 일부)은 `AllowNull` 로 연다. */
-    enum class EditorDragItemID : uint8
+    enum class EditorDragItemIDPolicy : uint8
     {
         Required,
         AllowNull,
@@ -86,12 +86,12 @@ namespace sw::editor
     struct SW_EDITOR_API EditorDragSourceDesc
     {
         /** @brief 에셋 끌기 원본입니다. 페이로드는 `{Asset, 에셋 id 의 id}` 이고 미리보기 글은 경로다. 빈 경로면 끌기가 시작되지 않는다. */
-        [[nodiscard]] static EditorDragSourceDesc ofAsset( const utf8* pAssetPath, EditorDragItemID itemID = EditorDragItemID::Required );
+        [[nodiscard]] static EditorDragSourceDesc ofAsset( const utf8* pAssetPath, EditorDragItemIDPolicy itemID = EditorDragItemIDPolicy::Required );
 
-        EditorDragPayload _payload{};
-        const utf8*       _pPreviewLabel{ nullptr }; ///< 끄는 동안 그리는 글입니다. nullptr 이면 그리지 않는다
-        EditorDragItemID  _itemID{ EditorDragItemID::Required };
-        bool              _bEnabled{ true }; ///< false 면 `beginDragSource` 가 아무것도 하지 않는다(`ofAsset` 의 빈 경로)
+        EditorDragPayload      _payload{};
+        const utf8*            _pPreviewLabel{ nullptr }; ///< 끄는 동안 그리는 글입니다. nullptr 이면 그리지 않는다
+        EditorDragItemIDPolicy _itemID{ EditorDragItemIDPolicy::Required };
+        bool                   _bEnabled{ true }; ///< false 면 `beginDragSource` 가 아무것도 하지 않는다(`ofAsset` 의 빈 경로)
     };
 
     /** @brief `EditorInputGUI::acceptDrop` 이 받은 것입니다. */
@@ -103,18 +103,18 @@ namespace sw::editor
     };
 
     /**
-     * @class EditorPopupScope
+     * @class ScopedEditorPopup
      * @brief `EditorInputGUI::beginPopup` · `beginModal` · `beginTooltip` · 맥락 메뉴 입구가 돌려주는 팝업 범위입니다. 열렸을 때만 범위 끝에서 `EndPopup`(툴팁은 `EndTooltip`) 합니다.
      *        끌어 놓기 어댑터 안의 원본 · 놓을 자리(`EndDragDropSource` · `EndDragDropTarget`)도 같은 범위로 닫는다.
      * @details ImGui 는 `BeginPopup*` · `BeginTooltip` 이 true 일 때만 짝을 부르게 한다. 부르는 쪽이 짝을 손으로 맞추면 일찍 돌아가는 길에서 짝을 빠뜨린다.
-     *          쓰는 꼴은 `EditorMenuScope` 와 같다: `if ( const EditorPopupScope popup = EditorInputGUI::beginPopup( pID ) )`. 열림은 이름 붙은 변수로만 읽는다.
+     *          쓰는 꼴은 `ScopedEditorMenu` 와 같다: `if ( const ScopedEditorPopup popup = EditorInputGUI::beginPopup( pID ) )`. 열림은 이름 붙은 변수로만 읽는다.
      */
-    class SW_EDITOR_API EditorPopupScope
+    class SW_EDITOR_API ScopedEditorPopup
     {
     public:
-        EditorPopupScope( const EditorPopupScope& )            = delete;
-        EditorPopupScope& operator=( const EditorPopupScope& ) = delete;
-        ~EditorPopupScope();
+        ScopedEditorPopup( const ScopedEditorPopup& )            = delete;
+        ScopedEditorPopup& operator=( const ScopedEditorPopup& ) = delete;
+        ~ScopedEditorPopup();
 
         [[nodiscard]] bool isOpen() const& { return _bOpen != 0; }
         bool               isOpen() const&& = delete;
@@ -131,7 +131,7 @@ namespace sw::editor
             DragSource, ///< `EndDragDropSource`
             DragTarget  ///< `EndDragDropTarget`
         };
-        EditorPopupScope( bool bOpen, Kind kind )
+        ScopedEditorPopup( bool bOpen, Kind kind )
             : _kind( kind )
             , _bOpen( bOpen ? SW_TRUE : SW_FALSE )
         {
@@ -192,9 +192,9 @@ namespace sw::editor
          * @details 항목이 그 행에만 뜻이 있는 메뉴(속성 행의 값 복사 · 로그 행 · 표 칸 — 대상이 그 프레임의 주소라 id 로 명령에 넘길 수 없는 것)가 쓴다.
          *          대상이 id 로 풀리는 메뉴(오브젝트 · 컴포넌트 · 에셋 · 뷰포트)는 명령 등록부를 쓰는 `drawContextMenu` 다.
          */
-        [[nodiscard]] static EditorPopupScope beginItemContextMenu( const utf8* pPopupID );
+        [[nodiscard]] static ScopedEditorPopup beginItemContextMenu( const utf8* pPopupID );
         /** @brief 창의 빈 곳(어느 항목 밖) 우클릭에 @p pPopupID 팝업을 엽니다. 나머지는 `beginItemContextMenu` 와 같습니다. */
-        [[nodiscard]] static EditorPopupScope beginWindowContextMenu( const utf8* pPopupID );
+        [[nodiscard]] static ScopedEditorPopup beginWindowContextMenu( const utf8* pPopupID );
 
         // ------------------------------------------------------------------------------
         // 2) 끌어 놓기 — {종류, id} 한 형식. 이름(에셋 경로 · 위젯 타입)은 id 표로 바꾼다
@@ -233,7 +233,7 @@ namespace sw::editor
         static bool wasItemClickedWithoutDrag( EditorMouseButton button = EditorMouseButton::Left );
         /**
          * @brief 직전 항목(묶음이면 `ImGui::EndGroup` 뒤) 위에서 기본값 단추(`kResetToDefaultButton`)를 끌기 문턱 안에서 뗐으면 true 입니다(R10).
-         * @details 가운데 단추 끌기(캔버스 화면 이동)와 겹치지 않게 뗀 순간 · 문턱 안만 센다. 기본값과 다른 칸인지는 부른 쪽이 본다(`EditorChromeScope::finishResetToDefaultGroup`).
+         * @details 가운데 단추 끌기(캔버스 화면 이동)와 겹치지 않게 뗀 순간 · 문턱 안만 센다. 기본값과 다른 칸인지는 부른 쪽이 본다(`ScopedEditorChrome::finishResetToDefaultGroup`).
          */
         static bool wasItemResetRequested();
         /** @brief 이번 프레임의 포인터 · 수정 키 상태입니다. */
@@ -261,18 +261,18 @@ namespace sw::editor
          * @brief @p pPopupID 팝업이 열려 있으면 그 안을 그릴 범위를 돌려줍니다(`ImGui::BeginPopup` 자리, 크기는 내용에 맞춘다). @p windowFlags 는 `ImGuiWindowFlags_` 값입니다.
          * @details 에디터 코드는 원시 `BeginPopup*` · `EndPopup` 을 부르지 못한다(린트 `code-patterns`(imgui_calls)). 짝은 범위가 부른다.
          */
-        [[nodiscard]] static EditorPopupScope beginPopup( const utf8* pPopupID, int32 windowFlags = 0 );
+        [[nodiscard]] static ScopedEditorPopup beginPopup( const utf8* pPopupID, int32 windowFlags = 0 );
         /** @brief 크기를 부르는 쪽이 정하는 팝업입니다. `SetNextWindowSize` 를 지키려고 `ImGuiWindowFlags_AlwaysAutoResize` 를 붙이지 않는다. 나머지는 `beginPopup` 과 같습니다. */
-        [[nodiscard]] static EditorPopupScope beginSizedPopup( const utf8* pPopupID, int32 windowFlags );
+        [[nodiscard]] static ScopedEditorPopup beginSizedPopup( const utf8* pPopupID, int32 windowFlags );
         /** @brief 모달 팝업입니다(`ImGui::BeginPopupModal` 자리). @p pOpen 이 nullptr 가 아니면 제목줄에 닫기 단추가 붙고, 닫으면 false 가 된다. */
-        [[nodiscard]] static EditorPopupScope beginModal( const utf8* pPopupID, bool* pOpen, int32 windowFlags );
+        [[nodiscard]] static ScopedEditorPopup beginModal( const utf8* pPopupID, bool* pOpen, int32 windowFlags );
         /**
          * @brief 직전 항목에 포인터가 머물면(막힌 항목 포함, 짧은 지연) 툴팁 창을 엽니다. 글 한 줄이면 `EditorWidgets::drawTooltip` 을 쓴다.
          * @details 호버 판정은 `EditorWidgets::drawTooltip` · 단추 툴팁과 같다. 막혔을 때 까닭이 가장 필요한 글이라 막힌 항목도 띄운다.
          */
-        [[nodiscard]] static EditorPopupScope beginItemTooltip();
+        [[nodiscard]] static ScopedEditorPopup beginItemTooltip();
         /** @brief 호버 판정 없이 이번 프레임에 툴팁 창을 엽니다. 캔버스처럼 부르는 쪽이 자리를 직접 판정할 때 쓴다. */
-        [[nodiscard]] static EditorPopupScope beginTooltip();
+        [[nodiscard]] static ScopedEditorPopup beginTooltip();
 
         // ------------------------------------------------------------------------------
         // 5) 패널 액션(명령이 아닌 키 — 행 이동 · 비행 · 이름 바꾸기 시작). 범위는 액션의 레이어

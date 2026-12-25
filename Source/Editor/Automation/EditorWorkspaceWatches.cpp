@@ -65,7 +65,7 @@ namespace sw::editor
                 SW_LOG_ERROR_ID( "EditorWorkspaceWatches.WatchEditorWindowTitleDirtyMainWindowSubsystem", "[Scenario] watch Editor.WindowTitleDirty: MainWindowSubsystem is missing" );
                 return false;
             }
-            const GenericWindow* pWindow = pWindowHost->getWindow();
+            const GenericWindow* pWindow = pWindowHost->findWindow();
             if ( pWindow == nullptr )
                 return false; // 창 없는 실행(헤드리스)에서는 값이 없다
             // 창에는 엔진이 프레임 끝에 건 제목(실행 정보 포함)이 있어 한 프레임 늦다 — 에디터가 정한 평소 제목을 본다.
@@ -129,7 +129,7 @@ namespace sw::editor
         }
 
         /** @brief 필수 서비스인 스택 @p pStack 을 그대로 돌려줍니다. 없으면 버그라 감시 값 @p pWatch 이름으로 오류를 남기고 nullptr 입니다. */
-        [[nodiscard]] const CommandStack* requireWatchCommandStack( const CommandStack* pStack, const utf8* pWatch )
+        [[nodiscard]] const CommandStack* findWatchCommandStack( const CommandStack* pStack, const utf8* pWatch )
         {
             if ( pStack == nullptr )
                 SW_LOG_ERROR_ID( "EditorWorkspaceWatches.WatchCommandStackMissing", "[Scenario] watch %#: CommandStack is missing", pWatch );
@@ -139,7 +139,7 @@ namespace sw::editor
         /** @brief Ctrl+Z 가 가는 스택(포커스한 문서 패널의 스택, 없으면 메인 스택 — 감사 E-3)의 기록 수입니다. History 창이 보이는 것과 같다. */
         [[nodiscard]] bool tryGetUndoCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const CommandStack* pStack = requireWatchCommandStack( editor::getFocusedCommandStack(), "Editor.UndoCount" );
+            const CommandStack* pStack = findWatchCommandStack( editor::getFocusedCommandStack(), "Editor.UndoCount" );
             if ( pStack == nullptr )
                 return false;
             outValue = static_cast<float64>( pStack->getCommandCount() );
@@ -149,7 +149,7 @@ namespace sw::editor
         /** @brief Ctrl+Z 가 되돌릴 명령(위치 바로 앞)이 쥔 바이트입니다(`CommandStack::measureHeldBytes`). 되돌릴 것이 없으면 0 — 거래 하나의 크기 판정(설계 E-6 · E-7). */
         [[nodiscard]] bool tryGetLastUndoBytes( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const CommandStack* pStack = requireWatchCommandStack( editor::getFocusedCommandStack(), "Editor.LastUndoBytes" );
+            const CommandStack* pStack = findWatchCommandStack( editor::getFocusedCommandStack(), "Editor.LastUndoBytes" );
             if ( pStack == nullptr )
                 return false;
             const size_t index = pStack->getCurrentIndex();
@@ -160,7 +160,7 @@ namespace sw::editor
         /** @brief Ctrl+Z 가 가는 스택의 위치입니다(`tryGetUndoCount` 와 같은 스택). */
         [[nodiscard]] bool tryGetUndoIndex( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const CommandStack* pStack = requireWatchCommandStack( editor::getFocusedCommandStack(), "Editor.UndoIndex" );
+            const CommandStack* pStack = findWatchCommandStack( editor::getFocusedCommandStack(), "Editor.UndoIndex" );
             if ( pStack == nullptr )
                 return false;
             outValue = static_cast<float64>( pStack->getCurrentIndex() );
@@ -170,7 +170,7 @@ namespace sw::editor
         /** @brief 툴이 겨누는 씬과 Undo 스택이 메인 씬의 것이면 1 입니다 — 포커스를 쥔 미리보기 창이 닫힌 뒤에도 남아 있으면 0 입니다(선택은 포커스를 잃어도 남는 것이 정상이라 보지 않는다). */
         [[nodiscard]] bool tryGetToolFocusIsMain( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const CommandStack* pMainStack = requireWatchCommandStack( editor::findSubsystem<CommandStack>(), "Editor.ToolFocusIsMain" );
+            const CommandStack* pMainStack = findWatchCommandStack( editor::findSubsystem<CommandStack>(), "Editor.ToolFocusIsMain" );
             if ( pMainStack == nullptr )
                 return false;
             if ( editor::getActiveScene() == nullptr )

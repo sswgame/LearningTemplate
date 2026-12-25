@@ -42,10 +42,10 @@ function(sw_run_scripts_command COMMAND_NAME)
 	endif()
 
 	# 호출 측 listfile이 아니라 이 함수가 정의된 cmake/Modules/Environment 기준(세 단계 위) → 저장소 루트
-	get_filename_component(SW_ROOT_DIR "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../.." ABSOLUTE)
-	set(script "${SW_ROOT_DIR}/Scripts")
+	get_filename_component(sw_root_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../.." ABSOLUTE)
+	set(script "${sw_root_dir}/Scripts")
 
-	set(work_dir "${SW_ROOT_DIR}")
+	set(work_dir "${sw_root_dir}")
 
 	if(ARG_WORKING_DIRECTORY)
 		set(work_dir "${ARG_WORKING_DIRECTORY}")

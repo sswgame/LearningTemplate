@@ -21,7 +21,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorComponentIconInternal
+        struct EditorComponentIconRowInternal
         {
             static EditorComponentIconName makeRow( string_view iconName, string_view colorName, bool bBillboard )
             {
@@ -48,7 +48,7 @@ namespace sw::editor
             }
 
             /** @brief 지금 타입 테이블 세대의 캐시입니다. 모듈 언로드 · 리로드면 같은 주소에 다른 타입이 올 수 있다 — 세대가 바뀌면 비운다. */
-            static EditorComponentIconCache& validCache()
+            static EditorComponentIconCache& getValidCache()
             {
                 EditorComponentIconCache& cache      = getInEditorScope<EditorWidgetStateSubsystem>().getComponentIconCache();
                 const uint32              generation = editor::getSubsystem<TypeRegistry>().getGeneration();
@@ -85,7 +85,7 @@ namespace sw::editor
 
     bool EditorComponentIconRow::validateNames()
     {
-        using Internal                            = EditorComponentIconInternal;
+        using Internal                            = EditorComponentIconRowInternal;
         const EditorComponentIconTable& iconTable = EditorIconGlyphTable::getComponentIconTable();
         bool                            bValid    = Internal::validateRowNames( "The default component row", iconTable._defaultIcon, iconTable._neutralColor );
         bValid                                    = Internal::validateRowNames( "The object row", iconTable._objectIcon, iconTable._neutralColor ) && bValid;
@@ -109,12 +109,12 @@ namespace sw::editor
     EditorComponentIconRow EditorComponentIconRow::findRow( const TypeInfo* pType )
     {
         if ( pType == nullptr )
-            return EditorComponentIconInternal::resolve( EditorComponentIconInternal::findRowUncached( pType ) );
-        EditorComponentIconCache& cache = EditorComponentIconInternal::validCache();
+            return EditorComponentIconRowInternal::resolve( EditorComponentIconRowInternal::findRowUncached( pType ) );
+        EditorComponentIconCache& cache = EditorComponentIconRowInternal::getValidCache();
         auto                      iter  = cache._mapRow.find( pType );
         if ( iter == cache._mapRow.end() )
-            iter = cache._mapRow.emplace( pType, EditorComponentIconInternal::findRowUncached( pType ) ).first;
-        return EditorComponentIconInternal::resolve( iter->second );
+            iter = cache._mapRow.emplace( pType, EditorComponentIconRowInternal::findRowUncached( pType ) ).first;
+        return EditorComponentIconRowInternal::resolve( iter->second );
     }
 
     EditorComponentIconRow EditorComponentIconRow::findObjectRow( const GameObject& object )
@@ -127,14 +127,14 @@ namespace sw::editor
             if ( row._bBillboard )
                 return row;
         }
-        EditorComponentIconCache& cache = EditorComponentIconInternal::validCache();
+        EditorComponentIconCache& cache = EditorComponentIconRowInternal::getValidCache();
         if ( cache._bObjectRow == false )
         {
             const EditorComponentIconTable& iconTable = EditorIconGlyphTable::getComponentIconTable();
-            cache._objectRow                          = EditorComponentIconInternal::makeRow( iconTable._objectIcon, iconTable._neutralColor, false );
+            cache._objectRow                          = EditorComponentIconRowInternal::makeRow( iconTable._objectIcon, iconTable._neutralColor, false );
             cache._bObjectRow                         = true;
         }
-        return EditorComponentIconInternal::resolve( cache._objectRow );
+        return EditorComponentIconRowInternal::resolve( cache._objectRow );
     }
 
     uint32 EditorComponentIconRow::decodeGlyph( const utf8* pGlyph )

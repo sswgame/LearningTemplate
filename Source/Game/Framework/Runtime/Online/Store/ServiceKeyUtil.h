@@ -41,7 +41,7 @@ namespace sw
          */
         static string makeDescendingUpperBound( string_view prefix, string_view cursorKey );
 
-        /** @brief 길이 + UTF-8 바이트를 씁니다. 원장 분개의 내용 해시(`Ledger` 의 멱등 비교) 재료라 꼴을 바꾸지 않는다. */
+        /** @brief 길이 + UTF-8 바이트를 씁니다. 원장 분개의 내용 해시(`LedgerStore` 의 멱등 비교) 재료라 꼴을 바꾸지 않는다. */
         static void writeString( BitWriter& outWriter, string_view text );
     };
 } // namespace sw

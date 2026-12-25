@@ -79,7 +79,7 @@ SW_TEST_CASE( CardRunTest, PathRewardsAltarAndRest )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listChoice.size() );
     SW_EXPECT_FALSE( run->takeReward( 0 ) );
     SW_REQUIRE_TRUE( run->chooseNode( catalog, listChoice[0] ) );
-    SW_REQUIRE_TRUE( run->getStep() == CardRunStep::Battle );
+    SW_REQUIRE_TRUE( run->getStep() == CardRunPhase::Battle );
 
     optional<CardBattle> battle = run->makeBattle( catalog, makeRules() );
     SW_REQUIRE_TRUE( battle.has_value() );
@@ -91,7 +91,7 @@ SW_TEST_CASE( CardRunTest, PathRewardsAltarAndRest )
     }
     SW_REQUIRE_TRUE( battle->getPhase() == MatchResult::Win );
     SW_EXPECT_TRUE( run->finishBattle( catalog, *battle ) );
-    SW_REQUIRE_TRUE( run->getStep() == CardRunStep::Reward );
+    SW_REQUIRE_TRUE( run->getStep() == CardRunPhase::Reward );
     SW_EXPECT_TRUE( run->takeReward( 0 ) );
     SW_EXPECT_EQUAL( 3, run->getDeckSize() );
 
@@ -140,7 +140,7 @@ SW_TEST_CASE( CardRunTest, StateRoundTrip )
     CardRun restored;
     Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_TRUE( restored.getStep() == CardRunStep::Battle );
+    SW_EXPECT_TRUE( restored.getStep() == CardRunPhase::Battle );
     SW_EXPECT_EQUAL( 2, restored.getDeckSize() );
     SW_EXPECT_TRUE( restored.getEnemyID() == run->getEnemyID() );
 }
@@ -167,7 +167,7 @@ SW_TEST_CASE( CardRunTest, RoomPuzzleOpensTheSafeAndTheCartridge )
     SW_REQUIRE_TRUE( run->searchRoom( catalog, CardRoomSpot::Cartridge ) );
     SW_EXPECT_EQUAL( 1, run->getCartridgeCount() );
     SW_EXPECT_TRUE( run->leaveNode() );
-    SW_EXPECT_TRUE( run->getStep() == CardRunStep::Map );
+    SW_EXPECT_TRUE( run->getStep() == CardRunPhase::Map );
 }
 
 SW_TEST_FILE_END()

@@ -26,21 +26,21 @@ namespace sw
         using List = small_vector<hashed_string, kInlineDepth>;
 
         /** @brief 스택에 넣은 경로를 구간이 끝날 때 뺍니다. */
-        struct Scope
+        struct ScopedPush
         {
             List& _stack;
 
-            Scope( List& stack, const hashed_string& key )
+            ScopedPush( List& stack, const hashed_string& key )
                 : _stack{ stack }
             {
                 _stack.push_back( key );
             }
-            ~Scope()
+            ~ScopedPush()
             {
                 _stack.pop_back();
             }
-            Scope( const Scope& )            = delete;
-            Scope& operator=( const Scope& ) = delete;
+            ScopedPush( const ScopedPush& )            = delete;
+            ScopedPush& operator=( const ScopedPush& ) = delete;
         };
 
         /** @brief 스택에 넣는 키입니다(캐시 키 `PrefabCache::makeCacheKey` 를 인턴한 것). */

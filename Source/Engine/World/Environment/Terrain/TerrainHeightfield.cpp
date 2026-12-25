@@ -241,7 +241,7 @@ namespace sw
                 const float32 localZ  = sampleZ - static_cast<float32>( cellZ );
                 const size_t  row0    = static_cast<size_t>( cellZ ) * sourceResolution + cellX;
                 const size_t  row1    = row0 + sourceResolution;
-                // `findHeightAt` 과 같은 삼각형 보간이라 다시 표본화한 땅이 그려진 땅 위에 놓인다.
+                // `tryGetHeightAt` 과 같은 삼각형 보간이라 다시 표본화한 땅이 그려진 땅 위에 놓인다.
                 outListHeight[static_cast<size_t>( targetZ ) * targetResolution + targetX] =
                     interpolateCell( listSource[row0], listSource[row0 + 1], listSource[row1], listSource[row1 + 1], localX, localZ );
             }
@@ -355,7 +355,7 @@ namespace sw
         return 0.0f <= outSampleX && outSampleX <= last && 0.0f <= outSampleZ && outSampleZ <= last;
     }
 
-    bool TerrainHeightfield::findHeightAt( float32 worldX, float32 worldZ, float32& outHeight ) const
+    bool TerrainHeightfield::tryGetHeightAt( float32 worldX, float32 worldZ, float32& outHeight ) const
     {
         float32 sampleX{ 0.0f };
         float32 sampleZ{ 0.0f };
@@ -373,7 +373,7 @@ namespace sw
         return true;
     }
 
-    bool TerrainHeightfield::findNormalAt( float32 worldX, float32 worldZ, float3& outNormal ) const
+    bool TerrainHeightfield::tryGetNormalAt( float32 worldX, float32 worldZ, float3& outNormal ) const
     {
         float32 sampleX{ 0.0f };
         float32 sampleZ{ 0.0f };
@@ -446,8 +446,8 @@ namespace sw
     {
         float32    height{ 0.0f };
         float3     normal{ 0.0f, 1.0f, 0.0f };
-        const bool bHeightFound = _bAnyLayerRule != SW_FALSE && findHeightAt( worldX, worldZ, height );
-        if ( bHeightFound == false || findNormalAt( worldX, worldZ, normal ) == false )
+        const bool bHeightFound = _bAnyLayerRule != SW_FALSE && tryGetHeightAt( worldX, worldZ, height );
+        if ( bHeightFound == false || tryGetNormalAt( worldX, worldZ, normal ) == false )
             return painted;
         const float32       slopeRadians = TerrainLayerRule::computeSlopeRadians( normal._y );
         SurfaceLayerWeights result       = painted;
@@ -484,14 +484,14 @@ namespace sw
     {
         outSample = PlacementSurfaceSample{};
         float32 height{ 0.0f };
-        if ( _heightfield.findHeightAt( planePosition._x, planePosition._y, height ) == false )
+        if ( _heightfield.tryGetHeightAt( planePosition._x, planePosition._y, height ) == false )
         {
             // 지형 밖은 표면이 아니다. 구멍은 표면이지만 놓을 수 없는 위치다.
             outSample._bValid = SW_FALSE;
             return _heightfield.isHoleAt( planePosition._x, planePosition._y );
         }
         float3 normal{};
-        if ( _heightfield.findNormalAt( planePosition._x, planePosition._y, normal ) == false )
+        if ( _heightfield.tryGetNormalAt( planePosition._x, planePosition._y, normal ) == false )
         {
             // 높이가 있으면 노멀도 있어야 한다 — 없으면 평평함으로 여기지 않고 놓지 않는다.
             SW_LOG_ERROR_ONCE_ID( "Terrain.PlacementNormalMissing", "Terrain has a height but no normal at (%#, %#) - nothing is placed there", planePosition._x, planePosition._y );

@@ -28,7 +28,7 @@ Web · Android 는 클라이언트뿐이고 백엔드가 프리셋에 묶여 있
 (`Bin/Packs` 에는 모든 게임의 팩이 구워져 있다 — 이름은 `list_pack_name_of_game` 이 게임 프리셋의 `_packRoot` 로 정한다). 쿠킹은 빌드의 `CookAssets`
 타깃이 호스트 개발 빌드의 `--cook-all` 로 한다(DevTools 의 `PackCooker`, 팩 파일 이름 규칙 `PackCooker::makePackFileName`). 이름이 어긋나면 스테이징이 빠진 팩을 알리고 멈춘다.
 Dev 산출물(`Modules/` · 실행 산출물 폴더 · `Symbols/`)과 다른 실행 파일(테스트 · 부하 봇)은 들이지 않는다. 서버는 `Config/Server/<게임>.json` 을 함께 둔다
-(서버는 Shipping 에서도 운영 설정을 디스크에서 읽는다). 검사 단계는 패키지의 파일이 모두 허용 목록(`is_allowed_package_file`) 안인지 본다 — 게임 데이터 · 설정은
+(서버는 Shipping 에서도 운영 설정을 디스크에서 읽는다). 검사 단계는 패키지의 파일이 모두 허용 목록(`_is_allowed_package_file`) 안인지 본다 — 게임 데이터 · 설정은
 팩 안에만 있고 날 파일로 드러나지 않는다. `Packs/` 가 없는 Bin 은 실패다(팩 없는 배포본은 뜨지 못한다).
 모드 설치 폴더 `Mods/`(실행 파일 옆, `ModSession::getInstallFolder`)는 늘 만든다. `--mods a,b` 로 고른 모드는 묶은 배포 형태(`mod.xml` + `content.pack`)만 담는다 —
 배포 게임은 소스 모드(`content/`)를 읽지 않는다. 묶은 형태는 개발 빌드의 개발 명령 `mod.pack <id>` 가 `<Bin>/ModPacks/<id>/` 에 만든다(없으면 실패 — 짐작해 묶지 않는다).
@@ -104,7 +104,7 @@ class PackageRequest:
     list_copied: list[Path] = field(default_factory=list)
 
 
-def begin_step(request: PackageRequest, step_index: int) -> None:
+def _begin_step(request: PackageRequest, step_index: int) -> None:
     """`[package] step k/n <이름>` 한 줄을 찍고 지금 단계를 적는다(창의 진행 막대가 읽고, 실패 줄이 단계 이름을 쓴다)."""
     request.current_step = LIST_STEP_NAME[step_index]
     print(f"[package] step {step_index + 1}/{len(LIST_STEP_NAME)} {request.current_step}", flush=True)
@@ -125,14 +125,14 @@ def find_preset(request: PackageRequest) -> str:
     return preset
 
 
-def is_cook_only_library(path: Path) -> bool:
+def _is_cook_only_library(path: Path) -> bool:
     """쿠킹에만 쓰는 공유 라이브러리(`LIST_COOK_ONLY_LIBRARY_STEM`)면 True 입니다."""
     return path.stem.lower().removeprefix("lib") in LIST_COOK_ONLY_LIBRARY_STEM
 
 
-def is_third_party_library(path: Path) -> bool:
+def _is_third_party_library(path: Path) -> bool:
     """`ThirdParty/` 에서 패키지에 담는 공유 라이브러리(쿠킹 전용이 아닌 것)면 True 입니다."""
-    return path.suffix.lower() in LIST_LIBRARY_SUFFIX and is_cook_only_library(path) is False
+    return path.suffix.lower() in LIST_LIBRARY_SUFFIX and _is_cook_only_library(path) is False
 
 
 def select_staged_entries(bin_dir: Path, target: str) -> list[Path]:
@@ -143,7 +143,7 @@ def select_staged_entries(bin_dir: Path, target: str) -> list[Path]:
         list_entry.append(executable)
     third_party_dir = bin_dir / BIN_THIRD_PARTY_FOLDER
     if third_party_dir.is_dir():
-        list_entry.extend(path for path in sorted(third_party_dir.iterdir()) if path.is_file() and is_third_party_library(path))
+        list_entry.extend(path for path in sorted(third_party_dir.iterdir()) if path.is_file() and _is_third_party_library(path))
     notice = bin_dir / NOTICE_FILE_NAME
     if notice.exists():
         list_entry.append(notice)
@@ -165,7 +165,7 @@ def select_staged_mods(bin_dir: Path, list_mod_id: list[str]) -> list[tuple[str,
     return list_mod
 
 
-def measure_bytes(path: Path) -> int:
+def _measure_bytes(path: Path) -> int:
     """폴더 안 파일 크기의 합입니다."""
     return sum(file.stat().st_size for file in path.rglob("*") if file.is_file())
 
@@ -178,7 +178,7 @@ def _make_configure_definitions(request: PackageRequest) -> list[str]:
     return list_definition
 
 
-def run_build(request: PackageRequest, project_root: Path) -> None:
+def _run_build(request: PackageRequest, project_root: Path) -> None:
     """Shipping 프리셋을 그 게임 · 백엔드로 구성하고 빌드한다(빌드에 팩 쿠킹이 든다)."""
     preset = find_preset(request)
     if run_cmake(["--preset", preset, *_make_configure_definitions(request)], cwd=project_root, capture=False).return_code != 0:
@@ -187,7 +187,7 @@ def run_build(request: PackageRequest, project_root: Path) -> None:
         raise PackageError(f"cmake --build --preset {preset} failed")
 
 
-def run_cook(request: PackageRequest, project_root: Path, bin_dir: Path) -> None:
+def _run_cook(request: PackageRequest, project_root: Path, bin_dir: Path) -> None:
     """팩을 그 빌드의 쿠킹 타깃(`CookAssets`)으로 다시 쿠킹해 Bin/Packs 에 둔다(빌드를 건너뛰고 쿠킹만 새로 할 때).
 
     배포 실행 파일에는 쿠커가 없다 — 빌드와 같은 길(호스트 개발 빌드가 굽는다, cmake/Modules/Build/CookTargets.cmake)을 지난다. 구성되지 않은 폴더면 다른 빌드로 대신하지 않고 멈춘다.
@@ -201,7 +201,7 @@ def run_cook(request: PackageRequest, project_root: Path, bin_dir: Path) -> None
         raise PackageError(f"cooking ({build_dir} CookAssets) failed")
 
 
-def stage_platform_package(request: PackageRequest, project_root: Path, bin_dir: Path, staging_dir: Path) -> None:
+def _stage_platform_package(request: PackageRequest, project_root: Path, bin_dir: Path, staging_dir: Path) -> None:
     """플랫폼 묶음 도구로 패키지 폴더를 만든다 — 웹은 브라우저 폴더, Android 는 APK 하나. 팩은 빌드가 구운 `Bin/Packs` 다."""
     # 두 도구가 이 모듈의 팩 고르기를 쓴다 — 여기서 부를 때 읽는다.
     from packaging.android_apk_builder import ApkError, make_apk
@@ -224,7 +224,7 @@ def stage_platform_package(request: PackageRequest, project_root: Path, bin_dir:
 def stage_package(request: PackageRequest, project_root: Path, bin_dir: Path, staging_dir: Path) -> None:
     """스테이징 폴더를 비우고 Bin 의 배포 항목, 그 게임의 팩, 서버 설정을 베낀다. 데스크톱이 아니면 그 플랫폼의 묶음 도구가 만든다."""
     if request.platform != DESKTOP_PLATFORM:
-        stage_platform_package(request, project_root, bin_dir, staging_dir)
+        _stage_platform_package(request, project_root, bin_dir, staging_dir)
         return
     # 멈출 까닭은 옛 패키지를 지우기 전에 모두 본다 — 틀린 모드 id · 빠진 서버 설정으로 멈춰도 앞 패키지는 남는다.
     list_mod = select_staged_mods(bin_dir, request.list_mod_id)
@@ -268,7 +268,7 @@ def make_server_config_path() -> Path:
     return Path("Config") / "Server" / f"{GAME_NAME}.json"
 
 
-def is_allowed_package_file(relative: Path, target: str) -> bool:
+def _is_allowed_package_file(relative: Path, target: str) -> bool:
     """데스크톱 패키지의 파일 @p relative(패키지 상대)가 허용 목록에 들면 True 입니다.
 
     허용: 그 타깃의 실행 파일 · 서드파티 고지, `ThirdParty/` 의 쿠킹 전용이 아닌 공유 라이브러리(Windows 는 없다), `Packs/<도메인>/` · `Packs/chunks/` 의 팩과 `Packs/` 의 빌드 기록,
@@ -279,7 +279,7 @@ def is_allowed_package_file(relative: Path, target: str) -> bool:
     if len(parts) == 1:
         return parts[0] in (MAP_TARGET_EXECUTABLE[target], NOTICE_FILE_NAME)
     if len(parts) == 2 and parts[0] == BIN_THIRD_PARTY_FOLDER:
-        return is_third_party_library(relative)
+        return _is_third_party_library(relative)
     if len(parts) == 2 and parts[0] == PACK_FOLDER_NAME:
         # 빌드 기록(`SWPB`)은 모든 기본 팩에서 나오는 빌드 하나의 기록이라 팩 밖에 둔다.
         return relative.name == BUILD_RECORD_FILE_NAME
@@ -290,10 +290,10 @@ def is_allowed_package_file(relative: Path, target: str) -> bool:
     return target == "Server" and relative == make_server_config_path()
 
 
-def find_unlisted_package_files(staging_dir: Path, target: str) -> list[str]:
-    """데스크톱 패키지에서 허용 목록(`is_allowed_package_file`) 밖의 파일을 패키지 상대 경로로 돌려줍니다."""
+def _find_unlisted_package_files(staging_dir: Path, target: str) -> list[str]:
+    """데스크톱 패키지에서 허용 목록(`_is_allowed_package_file`) 밖의 파일을 패키지 상대 경로로 돌려줍니다."""
     list_file = sorted(path.relative_to(staging_dir) for path in staging_dir.rglob("*") if path.is_file())
-    return [relative.as_posix() for relative in list_file if is_allowed_package_file(relative, target) is False]
+    return [relative.as_posix() for relative in list_file if _is_allowed_package_file(relative, target) is False]
 
 
 def verify_package(request: PackageRequest, staging_dir: Path) -> None:
@@ -306,38 +306,38 @@ def verify_package(request: PackageRequest, staging_dir: Path) -> None:
         return
     if (staging_dir / MAP_TARGET_EXECUTABLE[request.target]).is_file() is False:
         raise PackageError(f"{MAP_TARGET_EXECUTABLE[request.target]} is missing from the package")
-    list_unlisted = find_unlisted_package_files(staging_dir, request.target)
+    list_unlisted = _find_unlisted_package_files(staging_dir, request.target)
     if list_unlisted:
         raise PackageError(f"files outside the {request.target} package allowlist (data belongs in packs): {', '.join(list_unlisted)}")
 
 
-def resolve_bin_dir(request: PackageRequest, project_root: Path) -> Path:
+def _resolve_bin_dir(request: PackageRequest, project_root: Path) -> Path:
     """`--bin-dir` 이 있으면 그것, 없으면 타깃 프리셋의 빌드 폴더 `Bin` 입니다."""
     if request.bin_dir is not None:
         return request.bin_dir if request.bin_dir.is_absolute() else project_root / request.bin_dir
     return get_bin_dir(find_preset(request), project_root)
 
 
-def make_package(request: PackageRequest, project_root: Path) -> Path:
+def _make_package(request: PackageRequest, project_root: Path) -> Path:
     """네 단계를 돌리고 스테이징 폴더를 돌려준다. 실패하면 `PackageError` 이고, 실패한 단계는 `request.currentStep` 이다."""
-    bin_dir = resolve_bin_dir(request, project_root)
+    bin_dir = _resolve_bin_dir(request, project_root)
     output_root = request.output_root if request.output_root.is_absolute() else project_root / request.output_root
     staging_dir = make_staging_dir(request, output_root)
 
-    begin_step(request, 0)
+    _begin_step(request, 0)
     if request.skip_build is False:
-        run_build(request, project_root)
+        _run_build(request, project_root)
     if bin_dir.is_dir() is False:
         raise PackageError(f"no build output at {bin_dir}")
 
-    begin_step(request, 1)
+    _begin_step(request, 1)
     if request.skip_cook is False and request.skip_build:
-        run_cook(request, project_root, bin_dir)
+        _run_cook(request, project_root, bin_dir)
 
-    begin_step(request, 2)
+    _begin_step(request, 2)
     stage_package(request, project_root, bin_dir, staging_dir)
 
-    begin_step(request, 3)
+    _begin_step(request, 3)
     verify_package(request, staging_dir)
     return staging_dir
 
@@ -365,11 +365,11 @@ class PackageCommand(Command):
                                  bin_dir=Path(args.bin_dir) if args.bin_dir else None, skip_build=args.skip_build, skip_cook=args.skip_cook,
                                  list_mod_id=[part.strip() for part in args.mods.split(",") if part.strip()])
         try:
-            staging_dir = make_package(request, context.root)
+            staging_dir = _make_package(request, context.root)
         except (PackageError, OSError) as error:
             print(f"[package] FAILED {request.current_step} {error}", flush=True)   # 에디터 패키징 창이 이 줄을 읽는다
             return ExitCode.FAILURE
-        print(f"[package] done {staging_dir} {measure_bytes(staging_dir)}", flush=True)
+        print(f"[package] done {staging_dir} {_measure_bytes(staging_dir)}", flush=True)
         if args.serve:
             from packaging.web_package_builder import DEFAULT_PORT, serve
             serve(staging_dir, DEFAULT_PORT)

@@ -39,8 +39,8 @@ SW_TEST_CASE( VectorUtilTest, FindByReturnsFirstMatchOrNull )
     SW_EXPECT_TRUE( sw::VectorUtil::findBy<&KeyedItem::_id>( listItem, 9 ) == nullptr );
     SW_EXPECT_TRUE( sw::VectorUtil::findBy<&KeyedItem::getDoubleID>( listItem, 2 ) == &listItem[0] );
 
-    const sw::vector<KeyedItem>& constList  = listItem;
-    const KeyedItem*             pConstItem = sw::VectorUtil::findBy<&KeyedItem::_order>( constList, 2 );
+    const sw::vector<KeyedItem>& listConst  = listItem;
+    const KeyedItem*             pConstItem = sw::VectorUtil::findBy<&KeyedItem::_order>( listConst, 2 );
     SW_EXPECT_TRUE( pConstItem == &listItem[2] );
 }
 
@@ -156,12 +156,12 @@ SW_TEST_CASE( VectorUtilTest, RemoveMarkedKeepsOrderAndCounts )
 SW_TEST_CASE( VectorUtilTest, ExtractIfReturnsMatchesInOrderAndKeepsTheRest )
 {
     sw::vector<int32> list{ 1, 2, 3, 4, 5, 6 };
-    sw::vector<int32> extracted = sw::VectorUtil::extractIf( list, []( int32 value )
+    sw::vector<int32> listExtracted = sw::VectorUtil::extractIf( list, []( int32 value )
     { return value % 2 == 0; } );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, extracted.size() );
-    SW_EXPECT_EQUAL( 2, extracted[0] );
-    SW_EXPECT_EQUAL( 4, extracted[1] );
-    SW_EXPECT_EQUAL( 6, extracted[2] );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listExtracted.size() );
+    SW_EXPECT_EQUAL( 2, listExtracted[0] );
+    SW_EXPECT_EQUAL( 4, listExtracted[1] );
+    SW_EXPECT_EQUAL( 6, listExtracted[2] );
     SW_REQUIRE_EQUAL( size_t{ 3 }, list.size() );
     SW_EXPECT_EQUAL( 1, list[0] );
     SW_EXPECT_EQUAL( 3, list[1] );
@@ -210,8 +210,8 @@ SW_TEST_CASE( VectorUtilTest, FindAtRejectsOutOfRangeSignedIndex )
     int32* const pSecond = sw::VectorUtil::findAt( list, 1 );
     SW_REQUIRE_TRUE( pSecond != nullptr );
     *pSecond                           = 21;
-    const sw::vector<int32>& constList = list;
-    const int32* const       pConst    = sw::VectorUtil::findAt( constList, 1 );
+    const sw::vector<int32>& listConst = list;
+    const int32* const       pConst    = sw::VectorUtil::findAt( listConst, 1 );
     SW_REQUIRE_TRUE( pConst != nullptr );
     SW_EXPECT_EQUAL( 21, *pConst );
 }

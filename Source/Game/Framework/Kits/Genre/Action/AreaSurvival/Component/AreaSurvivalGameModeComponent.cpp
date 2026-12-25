@@ -12,7 +12,7 @@ namespace sw
 {
     namespace
     {
-        struct AreaSurvivalGameModeInternal
+        struct AreaSurvivalGameModeComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "AREA", 1 };
         };
@@ -82,7 +82,7 @@ namespace sw
 
     void AreaSurvivalGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( AreaSurvivalGameModeInternal::kStateFormat );
+        io.header( AreaSurvivalGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
         // 판은 결정적이라 씨앗 · 걸음 수 · 명령 기록이 상태의 전부다. 읽을 때 다시 흘린다.
@@ -104,7 +104,7 @@ namespace sw
         if ( io.isOk() && io.isWriting() == false )
         {
             const bool bBound = _pCatalog != nullptr && _pRecipes != nullptr && _pLoot != nullptr;
-            io.check( bBound && _match.replay( *_pCatalog, *_pRecipes, *_pLoot, seed, listLog, stepCount ) );
+            io.validate( bBound && _match.replay( *_pCatalog, *_pRecipes, *_pLoot, seed, listLog, stepCount ) );
         }
         if ( io.isOk() )
             io.end();

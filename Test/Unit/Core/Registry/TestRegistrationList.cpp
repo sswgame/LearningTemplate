@@ -163,7 +163,7 @@ SW_TEST_CASE( RegistrationListTest, CopiesNamesAndRejectsADuplicateName )
 }
 
 /**
- * @brief [RegistrationListTest] 잠금을 든 목록의 한 줄 판(addSubscribed · 구독 해제 · contains · findByName · collectNames · joinNames)은 목록과 같은 결과를 내고
+ * @brief [RegistrationListTest] 잠금을 든 목록의 한 줄 판(subscribe · 구독 해제 · contains · findByName · collectNames · joinNames)은 목록과 같은 결과를 내고
  *        잠금을 쥔 채 돌아오지 않는다(이어 부르는 호출이 멈추지 않는다)
  */
 SW_TEST_CASE( RegistrationListTest, LockedListCallsMatchTheListOnes )
@@ -172,8 +172,8 @@ SW_TEST_CASE( RegistrationListTest, LockedListCallsMatchTheListOnes )
     RegistrationProbe second{};
 
     LockedRegistrationList<RegistrationProbe> list{ "TestLockedList" };
-    Subscription                              firstRegistration  = list.addSubscribed( &first, "Probe", "First" );
-    Subscription                              secondRegistration = list.addSubscribed( &second, "Probe", "Second" );
+    Subscription                              firstRegistration  = list.subscribe( &first, "Probe", "First" );
+    Subscription                              secondRegistration = list.subscribe( &second, "Probe", "Second" );
     SW_EXPECT_TRUE( firstRegistration.isActive() );
     SW_EXPECT_TRUE( secondRegistration.isActive() );
     SW_EXPECT_TRUE( list.contains( &second ) );
@@ -193,28 +193,28 @@ SW_TEST_CASE( RegistrationListTest, LockedListCallsMatchTheListOnes )
     SW_EXPECT_FALSE( list.contains( &second ) );
 }
 
-/** @brief [RegistrationListTest] `Reject`(기본) 목록의 `addLogged` 는 겹친 이름에 공용 겹침 줄을 남기고 먼저 것을 둔 채 `DuplicateName` 을 돌려준다 */
+/** @brief [RegistrationListTest] `Reject`(기본) 목록의 `addOrLogError` 는 겹친 이름에 공용 겹침 줄을 남기고 먼저 것을 둔 채 `DuplicateName` 을 돌려준다 */
 SW_TEST_CASE( RegistrationListTest, RejectPolicyKeepsTheFirstAndReturnsDuplicateName )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
     RegistrationProbe                   first{ 1 };
     RegistrationProbe                   second{ 2 };
     RegistrationList<RegistrationProbe> list{ "TestRejectPolicyList" };
-    SW_EXPECT_TRUE( list.addLogged( &first, "Probe", "Same" ) == RegistrationResult::Added );
-    SW_EXPECT_TRUE( list.addLogged( &second, "Probe", "Same" ) == RegistrationResult::DuplicateName );
+    SW_EXPECT_TRUE( list.addOrLogError( &first, "Probe", "Same" ) == RegistrationResult::Added );
+    SW_EXPECT_TRUE( list.addOrLogError( &second, "Probe", "Same" ) == RegistrationResult::DuplicateName );
     SW_EXPECT_EQUAL( &first, list.findByName( "Same" ) );
     SW_EXPECT_EQUAL( 1u, list.getCount() );
     SW_EXPECT_TRUE( list.remove( &first ) );
 }
 
-/** @brief [RegistrationListTest] 자식 역할: `Fatal` 목록에 같은 이름을 두 번 올린다. 둘째 `addLogged` 에서 멈춰야 한다. */
+/** @brief [RegistrationListTest] 자식 역할: `Fatal` 목록에 같은 이름을 두 번 올린다. 둘째 `addOrLogError` 에서 멈춰야 한다. */
 SW_TEST_CHILD_ROLE( RegistrationListTest, FatalPolicyDuplicateChild )
 {
     RegistrationProbe                                               first{ 1 };
     RegistrationProbe                                               second{ 2 };
     RegistrationList<RegistrationProbe, DuplicateNamePolicy::Fatal> list{ "TestFatalPolicyList" };
-    SW_EXPECT_TRUE( list.addLogged( &first, "Fatal probe", "Same" ) == RegistrationResult::Added );
-    (void)list.addLogged( &second, "Fatal probe", "Same" );
+    SW_EXPECT_TRUE( list.addOrLogError( &first, "Fatal probe", "Same" ) == RegistrationResult::Added );
+    (void)list.addOrLogError( &second, "Fatal probe", "Same" );
     SW_EXPECT_TRUE( false ); // 여기까지 오면 멈추지 않은 것이다
 }
 

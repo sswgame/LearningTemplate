@@ -45,7 +45,7 @@ namespace sw
         _pManager = pManager;
         _stats    = PairedAnimationReplicationStats{};
         if ( pManager != nullptr )
-            pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( key );
+            pManager->getSubsystem<NetObjectTableSubsystem>().captureGameObjects( key );
     }
 
     PairedAnimationStartResult PairedAnimationReplicationClient::applyState( const PairedAnimationNetState& state )

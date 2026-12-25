@@ -7,7 +7,7 @@
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Foundation/Network/Message/NetMessageRouter.h"
 
@@ -20,7 +20,7 @@ namespace sw
     {
     }
 
-    void SequenceNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key )
+    void SequenceNetSessionComponent::onNetSessionBegin( const SceneNetContext& link, GameObjectManager& manager, const SceneIterationKey& key )
     {
         startReplicationSession( link, link._pPeers, manager, key, _server, _client, "Sequence" );
     }

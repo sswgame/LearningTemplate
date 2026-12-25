@@ -128,7 +128,7 @@ namespace sw
             }
 
             /** @brief 다이얼로그에 표시할 제목을 정합니다. */
-            static string dialogTitle( const FileDialogParams& params )
+            static string makeDialogTitle( const FileDialogParams& params )
             {
                 if ( params._title.empty() == false )
                     return params._title;
@@ -187,8 +187,8 @@ namespace sw
              * @details 선언한 확장자 필터 뒤에 "All files | *" 필터를 하나 더 붙여 그 밖의 파일도 고를 수 있게 합니다 —
              *          zenity · yad 모두 `--file-filter` 를 여러 번 받습니다(yad man File filters 절: "This option may be used multiple times").
              */
-            static string buildGtkStyleCommand( string_view toolPath, const utf8* pFileSelectionFlag,
-                                                const FileDialogParams& params, bool bMulti )
+            static string makeGtkStyleCommand( string_view toolPath, const utf8* pFileSelectionFlag,
+                                               const FileDialogParams& params, bool bMulti )
             {
                 string cmd = shellQuote( toolPath );
                 cmd += " ";
@@ -198,7 +198,7 @@ namespace sw
                     cmd += " --save --confirm-overwrite";
 
                 cmd += " --title=";
-                cmd += shellQuote( dialogTitle( params ) );
+                cmd += shellQuote( makeDialogTitle( params ) );
 
                 // 여러 경로는 줄바꿈으로 가른다. `|` 는 리눅스 파일 이름에 흔히 들 수 있어 한 경로가 둘로 쪼개진다(kdialog `--separate-output` 과 같은 구분자).
                 if ( bMulti )
@@ -264,7 +264,7 @@ namespace sw
                     cmd += " --getopenfilename";
 
                 cmd += " --title ";
-                cmd += shellQuote( dialogTitle( params ) );
+                cmd += shellQuote( makeDialogTitle( params ) );
 
                 const bool bMulti = isMultiselectEnabled( params );
                 if ( bMulti )
@@ -308,7 +308,7 @@ namespace sw
             }
         }
 
-        bool ok{ false };
+        bool bOk{ false };
         BLOCK( "Execute Backend" )
         {
             switch ( backend )
@@ -319,12 +319,12 @@ namespace sw
                     // zenity · yad 는 같은 GTK 꼴 명령이고 파일 선택 깃발만 다르다.
                     const bool  bMulti = LinuxFileDialogInternal::isMultiselectEnabled( params );
                     const utf8* pFlag  = backend == LinuxFileDialogInternal::DialogBackend::Zenity ? "--file-selection" : "--file";
-                    ok                 = LinuxFileDialogInternal::runDialogCommand( LinuxFileDialogInternal::buildGtkStyleCommand( toolPath, pFlag, params, bMulti ), bMulti, outListPath );
+                    bOk                = LinuxFileDialogInternal::runDialogCommand( LinuxFileDialogInternal::makeGtkStyleCommand( toolPath, pFlag, params, bMulti ), bMulti, outListPath );
                     break;
                 }
                 case LinuxFileDialogInternal::DialogBackend::KDialog:
                 {
-                    ok = LinuxFileDialogInternal::openWithKDialog( toolPath, params, outListPath );
+                    bOk = LinuxFileDialogInternal::openWithKDialog( toolPath, params, outListPath );
                     break;
                 }
                 default:
@@ -334,7 +334,7 @@ namespace sw
             }
         }
 
-        return ok;
+        return bOk;
     }
 } // namespace sw
 

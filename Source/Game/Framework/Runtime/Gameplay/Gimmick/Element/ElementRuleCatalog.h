@@ -243,10 +243,10 @@ namespace sw
     {
     public:
         /** @brief 이 데이터 종류입니다(등록은 `ElementRuleCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<ElementRuleCatalog>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType        = AssetTypeDef::makeDataFile( "elementrules", AssetPathRule{ {}, {}, ".elements.xml" }, {} );
-        static constexpr int32        kMaxFlagCount     = 32;
-        static constexpr int32        kMaxStatusCount   = 4;
-        static constexpr int32        kMaxMaterialCount = 255;
+        static constexpr AssetTypeDesc kAssetType        = AssetTypeDesc::makeDataFile( "elementrules", AssetPathRule{ {}, {}, ".elements.xml" }, {} );
+        static constexpr int32         kMaxFlagCount     = 32;
+        static constexpr int32         kMaxStatusCount   = 4;
+        static constexpr int32         kMaxMaterialCount = 255;
 
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );

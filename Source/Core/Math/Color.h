@@ -116,7 +116,7 @@ namespace sw
         [[nodiscard]] static constexpr float32 getLuminance( const float3& rgb ) noexcept { return rgb._x * 0.2126f + rgb._y * 0.7152f + rgb._z * 0.0722f; }
 
         /** @brief 네 채널의 차이가 모두 @p tolerance 보다 작으면 true 입니다(언리얼 `FLinearColor::Equals`). `==` 는 정확히 같아야 한다. */
-        [[nodiscard]] bool nearEqual( const Color& other, float32 tolerance ) const noexcept;
+        [[nodiscard]] bool isNearlyEqual( const Color& other, float32 tolerance ) const noexcept;
 
         constexpr bool operator==( const Color& other ) const noexcept { return _r == other._r && _g == other._g && _b == other._b && _a == other._a; }
         constexpr bool operator!=( const Color& other ) const noexcept { return ( *this == other ) == false; }

@@ -270,7 +270,7 @@ namespace sw
         if ( io.isReading() && io.isOk() )
         {
             const MoveFrameData* pMove = pCatalog->find( moveID );
-            io.check( pMove != nullptr && restoreState( *pMove, frame, hitstopRemaining, bContact == SW_TRUE, bBlocked == SW_TRUE ) );
+            io.validate( pMove != nullptr && restoreState( *pMove, frame, hitstopRemaining, bContact == SW_TRUE, bBlocked == SW_TRUE ) );
         }
     }
 

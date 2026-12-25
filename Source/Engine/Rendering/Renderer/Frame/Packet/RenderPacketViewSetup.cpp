@@ -11,7 +11,7 @@
 #include "Engine/Platform/Window/PlatformThermal.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFramePacket.h"
-#include "Engine/Rendering/Renderer/Frame/View/RenderScaleAdjuster.h"
+#include "Engine/Rendering/Renderer/Frame/View/DynamicResolutionController.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderViewCollector.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderViewScheduler.h"
@@ -32,7 +32,7 @@ namespace sw
         , _lastHiddenViewCount{ 0 }
         , _lastOverflowViewCount{ 0 }
         , _postProcessMaterials{}
-        , _renderScaleAdjuster{ nullptr }
+        , _dynamicResolutionController{ nullptr }
         , _lastAutoRenderScale{ 1.0f }
         , _forcedAutoRenderScale{ 0.0f }
         , _forcedThermalStatus{ ThermalStatus::Unknown }
@@ -70,7 +70,7 @@ namespace sw
         _postProcessMaterials.endFrame();
     }
 
-    float32 RenderPacketViewSetup::updateAutoRenderScale( const FrameRenderer* pFrameRenderer )
+    float32 RenderPacketViewSetup::updateDynamicResolution( const FrameRenderer* pFrameRenderer )
     {
         // 고정 값은 GPU 시간과 무관하게 단계를 만든다(언리얼 r.DynamicRes.TestScreenPercentage 자리 — 개발 도구가 건다). 조정기는 건드리지 않는다.
         if ( _forcedAutoRenderScale > 0.0f )
@@ -78,17 +78,17 @@ namespace sw
             _lastAutoRenderScale = MathUtil::min( 1.0f, _forcedAutoRenderScale );
             return _lastAutoRenderScale;
         }
-        _lastAutoRenderScale = computeAutoRenderScale( pFrameRenderer );
+        _lastAutoRenderScale = computeDynamicResolutionScale( pFrameRenderer );
         return _lastAutoRenderScale;
     }
 
-    float32 RenderPacketViewSetup::computeAutoRenderScale( const FrameRenderer* pFrameRenderer )
+    float32 RenderPacketViewSetup::computeDynamicResolutionScale( const FrameRenderer* pFrameRenderer )
     {
         if ( gv_autoRenderScale == false )
         {
             if ( _bAutoRenderScaleActive )
             {
-                _renderScaleAdjuster->reset();
+                _dynamicResolutionController->reset();
                 _bAutoRenderScaleActive = SW_FALSE;
             }
             return 1.0f;
@@ -96,34 +96,34 @@ namespace sw
         if ( _bAutoRenderScaleActive == false )
         {
             // 켤 때마다 엔진 설정의 지금 값(품질 단계 · 다시 읽기 반영)을 받는다. 값은 엔진 설정을 읽을 때 검사했다.
-            if ( _renderScaleAdjuster == nullptr )
-                _renderScaleAdjuster = make_unique<RenderScaleAdjuster>();
-            if ( _renderScaleAdjuster->configure( engine::getSubsystem<EngineConfig>()._render._autoRenderScale ) == false )
+            if ( _dynamicResolutionController == nullptr )
+                _dynamicResolutionController = make_unique<DynamicResolutionController>();
+            if ( _dynamicResolutionController->configure( engine::getSubsystem<EngineConfig>()._render._autoRenderScale ) == false )
                 return 1.0f; // 읽기가 검사했으니 오지 않는 길
             _bAutoRenderScaleActive = SW_TRUE;
         }
         // 열 제한은 GPU 시간보다 먼저 온다. 제한이 걸린 뒤 GPU 시간이 늘기를 기다리지 않고 예산과 상한을 바로 낮춘다.
-        const ThermalStatus thermalBefore = _renderScaleAdjuster->getThermalStatus();
+        const ThermalStatus thermalBefore = _dynamicResolutionController->getThermalStatus();
         const ThermalStatus thermal       = pollThermalStatus();
         if ( thermal != thermalBefore )
         {
-            _renderScaleAdjuster->setThermalStatus( thermal );
+            _dynamicResolutionController->setThermalStatus( thermal );
             SW_LOG_INFO_ID( "RenderPacketBuilder.ThermalStatus", "Thermal status %# -> %# (auto render scale cap %#)", getEnumName( thermalBefore ), getEnumName( thermal ),
-                            _renderScaleAdjuster->getMaxScale() );
+                            _dynamicResolutionController->getMaxScale() );
         }
         // 입력은 GPU 프레임 시간이다(벽시계는 vsync 에 묶여 여유가 서지 않는다). 시계가 없는 렌더러(테스트)는 표본이 없어 배율이 그대로다.
         if ( pFrameRenderer == nullptr )
-            return _renderScaleAdjuster->getScale();
-        const GPUFrameClock& clock = pFrameRenderer->getGPUFrameClock();
-        if ( _renderScaleAdjuster->applyClockState( clock.getState() ) == false )
+            return _dynamicResolutionController->getScale();
+        const GPUFrameTimer& clock = pFrameRenderer->getGPUFrameTimer();
+        if ( _dynamicResolutionController->applyTimerState( clock.getState() ) == false )
         {
             SW_LOG_ERROR_ID( "RenderPacketBuilder.AutoRenderScaleNoGPUTimestamps", "gv_autoRenderScale is on but the device has no GPU timestamps - auto render scale is turned off" );
             _bAutoRenderScaleActive = SW_FALSE;
             gv_autoRenderScale      = false;
             return 1.0f;
         }
-        const float32 before = _renderScaleAdjuster->getScale();
-        const float32 scale  = _renderScaleAdjuster->update( clock.getLatest() );
+        const float32 before = _dynamicResolutionController->getScale();
+        const float32 scale  = _dynamicResolutionController->update( clock.getLatest() );
         if ( scale != before )
             SW_LOG_INFO_ID( "RenderPacketBuilder.AutoRenderScale", "Auto render scale %# -> %#", before, scale );
         return scale;
@@ -153,7 +153,7 @@ namespace sw
         const bool           bSceneMain = views.isSceneViewMain();
         RenderPacketMainView mainView;
         // 고르지 못하면 아래 게임 카메라 조회가 nullptr 이고, 주 시점 없는 프레임으로 한 번 알린다(`_bMissingCameraReported`).
-        activeScene.pickActiveGameCamera();
+        activeScene.resolveActiveGameCamera();
         // 핫 리로드 · 씬 전환 · 씬 틱이 GameObject 를 파괴했을 수 있으므로 여기서 조회한다. 씬 뷰 카메라는 씬 뷰가 있을 때만 묻는다.
         CameraComponent* pSceneViewCamera = ( views._scene.isValid() && sceneViewCameraProvider.isBound() ) ? sceneViewCameraProvider() : nullptr;
         if ( pSceneViewCamera != nullptr && pSceneViewCamera->isActiveInHierarchy() == false )
@@ -165,7 +165,7 @@ namespace sw
         const uint32 outputWidth  = packet._viewportWidth;
         const uint32 outputHeight = packet._viewportHeight;
         // 화면에 나가는 뷰(주 시점 · 화면 사각형)가 같은 값을 쓴다. 주 시점이 없는 프레임에도 화면 사각형 뷰는 실리므로 카메라와 상관없이 프레임마다 한 번 갱신한다.
-        const float32 autoRenderScale = updateAutoRenderScale( pFrameRenderer );
+        const float32 autoRenderScale = updateDynamicResolution( pFrameRenderer );
         packet._bWantsGPUFrameTime    = _bAutoRenderScaleActive;
         if ( pCam != nullptr )
         {

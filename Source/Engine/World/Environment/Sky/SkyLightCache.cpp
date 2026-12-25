@@ -12,7 +12,7 @@ namespace sw
 {
     namespace
     {
-        struct SkyLightInternal
+        struct SkyLightCacheInternal
         {
             /// @brief 구 전체의 입체각(sr) — SH 투영의 가중치 합이다.
             static constexpr float32 kSphereSolidAngle = 4.0f * MathUtil::kPi;
@@ -59,7 +59,7 @@ namespace sw
                 weightSum += weight;
             }
         }
-        outData._ambient.scale( SkyLightInternal::kSphereSolidAngle / weightSum );
+        outData._ambient.scale( SkyLightCacheInternal::kSphereSolidAngle / weightSum );
 
         OctahedralRadianceMap source;
         expected<void>        filtered = source.assignBase( sourceResolution, std::move( listSourceTexel ) );
@@ -121,7 +121,7 @@ namespace sw
         const bool bDue = bNewSky || ( _framesSinceCapture >= config._captureIntervalFrames && hasRadianceChanged( *pSky, config ) );
         if ( bDue )
         {
-            const uint64 filterKey = SkyLightInternal::computeFilterKey( *pSky, config );
+            const uint64 filterKey = SkyLightCacheInternal::computeFilterKey( *pSky, config );
             if ( filterKey == _failedFilterKey )
             {
                 _bCaptured = SW_FALSE;

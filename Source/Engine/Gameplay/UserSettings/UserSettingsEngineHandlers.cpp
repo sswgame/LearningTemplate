@@ -41,7 +41,7 @@ namespace sw
             }
 
             static bool parseValue( string_view text, float32& outValue ) { return StringUtil::parseFloat( text, outValue ); }
-            static bool parseValue( string_view text, bool& outValue ) { return StringUtil::tryParseBool( text, outValue ); }
+            static bool parseValue( string_view text, bool& outbValue ) { return StringUtil::tryParseBool( text, outbValue ); }
             static bool parseValue( string_view text, GyroAimMode& outValue )
             {
                 const auto mode = tryParseEnum<GyroAimMode>( text );
@@ -262,8 +262,8 @@ namespace sw
             return true;
 
         // 빈 값은 "입력 맵의 기본 바인딩" 이다. 기본으로 되돌린 설정이 지난번 리바인딩을 그대로 남기면 안 된다.
-        InputSlot  slot;
-        const bool bHasSlot = context._value.empty() ? pInputMap->findDefaultRebindSlot( def._action, def._bindIndex, slot ) : InputSlot::tryParse( context._value, slot );
+        InputKey   slot;
+        const bool bHasSlot = context._value.empty() ? pInputMap->findDefaultRebindSlot( def._action, def._bindIndex, slot ) : InputKey::tryParse( context._value, slot );
         if ( bHasSlot == false )
         {
             SW_LOG_WARNING_ID( "UserSettings.KeyBindingActionBinding", "key binding '%#': action '%#' binding %# cannot take '%#'", def._id.c_str(), def._action.c_str(), def._bindIndex, context._value );

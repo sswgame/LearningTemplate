@@ -8,6 +8,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Data/Serialization/Reference/DataPath.h"
+#include "Engine/System/Config/DynamicResolutionSettings.h"
 #include "Engine/System/Config/IConfig.h"
 #include "Engine/System/Config/InputSettings.h"
 #include "Engine/System/Config/MaterialQualityLevel.h"
@@ -15,7 +16,6 @@
 #include "Engine/System/Config/OcclusionCullingSettings.h"
 #include "Engine/System/Config/PackEngineSettings.h"
 #include "Engine/System/Config/RHIBackend.h"
-#include "Engine/System/Config/RenderScaleAdjusterSettings.h"
 
 #include "sw/config/CookContract.gen.h"
 
@@ -618,7 +618,7 @@ namespace sw
         PROPERTY( Required, Min = 65536, Max = 268435456 )
         uint32 _meshPoolMaxVertices{};
 
-        /** @brief 변형 메시 풀(`GPUMeshMorphPool`)의 결과 정점 상한입니다. 넘친 메시는 그리지 않는다(오류) — 언리얼 `r.SkinCache.SceneMemoryLimitInMB` 자리다. */
+        /** @brief 변형 메시 풀(`GPUDeformPool`)의 결과 정점 상한입니다. 넘친 메시는 그리지 않는다(오류) — 언리얼 `r.SkinCache.SceneMemoryLimitInMB` 자리다. */
         PROPERTY( Required, Min = 65536, Max = 268435456 )
         uint32 _meshDeformPoolMaxVertices{};
 
@@ -715,9 +715,9 @@ namespace sw
         PROPERTY()
         OcclusionCullingSettings _occlusionCulling{};
 
-        /** @brief 자동 렌더 배율 조정기의 예산 · 단계 · 연속 횟수입니다(`gv_autoRenderScale` 이 켜질 때 게임 스레드가 읽는다 — `RenderScaleAdjusterSettings`). */
+        /** @brief 자동 렌더 배율 조정기의 예산 · 단계 · 연속 횟수입니다(`gv_autoRenderScale` 이 켜질 때 게임 스레드가 읽는다 — `DynamicResolutionSettings`). */
         PROPERTY()
-        RenderScaleAdjusterSettings _autoRenderScale{};
+        DynamicResolutionSettings _autoRenderScale{};
 
         /**
          * @brief 칸 사이 규칙을 봅니다(`EngineConfig::validate` 가 부른다). 기본 파이프라인이 계열 안에 있는지, 짝을 이루는 하한 · 상한의 순서.
@@ -832,7 +832,7 @@ namespace sw
         uint32 _uploadStagingIdleFrames{};
 
         /**
-         * @brief 프레임당 업로드 바이트 예산(MB)입니다. 텍스처 전송과 버퍼 갱신이 같은 예산을 센다(`IRHIDevice::chargeUploadBytes`). 유니티 `asyncUploadTimeSlice` 자리를 바이트로 잰다.
+         * @brief 프레임당 업로드 바이트 예산(MB)입니다. 텍스처 전송과 버퍼 갱신이 같은 예산을 센다(`IRHIDevice::addUploadBytes`). 유니티 `asyncUploadTimeSlice` 자리를 바이트로 잰다.
          * @details 버퍼 갱신은 그 프레임이 그릴 내용이라 세기만 하고, 비동기 텍스처 로드 · 밉 스트리밍이 예산을 다 쓴 프레임에서 나머지를 다음 프레임으로 미룬다. 넘친 몫은 다음 프레임 몫에서 뺀다.
          *          32 는 측정값이 아니라 60 fps 에서 약 2 GB/s(PCIe 3.0 x16 실효의 몇 분의 일)로, 4096² BC7 밉 체인 한 장(약 21 MiB)이 한 프레임에 드는 추정이다.
          */
@@ -1089,7 +1089,7 @@ namespace sw
         MemoryBudgetSettings _memoryBudget{}; ///< 메모리 태그 예산 표(배포본은 프로파일러가 없어 듣지 않는다)
 
         /**
-         * @brief 셰이더로 보내는 시간(머티리얼 시간 · VAT 시계 · 시간 구동 컴퓨트)을 접는 주기(초)입니다(`Duration::foldInto`).
+         * @brief 셰이더로 보내는 시간(머티리얼 시간 · VAT 시계 · 시간 구동 컴퓨트)을 접는 주기(초)입니다(`Duration::wrap`).
          * @details 셰이더 칸이 float32 라 접지 않으면 긴 실행에서 시간이 끊긴다(감사 C-12). 주기마다 한 번 시간이 0 으로 돌아간다 — Godot `time_rollover_secs` 와 같은 값이다.
          */
         PROPERTY( Min = 1, Units = s )

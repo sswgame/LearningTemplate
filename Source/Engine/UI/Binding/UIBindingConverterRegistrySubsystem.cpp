@@ -14,7 +14,7 @@ namespace sw
 {
     namespace
     {
-        struct UIBindingConverterRegistryInternal
+        struct UIBindingConverterRegistrySubsystemInternal
         {
             /** @brief 비율 → 백분율 배수입니다(Percent 변환기). */
             static constexpr float64 kPercentScale = 100.0;
@@ -74,13 +74,13 @@ namespace sw
 
     void UIBindingConverterRegistrySubsystem::registerEngineConverters()
     {
-        using Internal                                = UIBindingConverterRegistryInternal;
+        using Internal                                = UIBindingConverterRegistrySubsystemInternal;
         const UIBindingConverter arrEngineConverter[] = {
-            UIBindingConverter{ "Percent",  &Internal::convertPercent, ReflectBuiltinClass::Number, ReflectBuiltinClass::Text},
-            UIBindingConverter{  "Invert",   &Internal::convertInvert,   ReflectBuiltinClass::Bool, ReflectBuiltinClass::Bool},
-            UIBindingConverter{"NotEmpty", &Internal::convertNotEmpty,   ReflectBuiltinClass::Text, ReflectBuiltinClass::Bool},
-            UIBindingConverter{  "IsZero",   &Internal::convertIsZero, ReflectBuiltinClass::Number, ReflectBuiltinClass::Bool},
-            UIBindingConverter{ "Seconds",  &Internal::convertSeconds, ReflectBuiltinClass::Number, ReflectBuiltinClass::Text},
+            UIBindingConverter{ "Percent",  &Internal::convertPercent, ReflectBuiltinKind::Number, ReflectBuiltinKind::Text},
+            UIBindingConverter{  "Invert",   &Internal::convertInvert,   ReflectBuiltinKind::Bool, ReflectBuiltinKind::Bool},
+            UIBindingConverter{"NotEmpty", &Internal::convertNotEmpty,   ReflectBuiltinKind::Text, ReflectBuiltinKind::Bool},
+            UIBindingConverter{  "IsZero",   &Internal::convertIsZero, ReflectBuiltinKind::Number, ReflectBuiltinKind::Bool},
+            UIBindingConverter{ "Seconds",  &Internal::convertSeconds, ReflectBuiltinKind::Number, ReflectBuiltinKind::Text},
         };
         for ( const UIBindingConverter& converter : arrEngineConverter )
         {

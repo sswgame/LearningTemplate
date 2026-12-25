@@ -165,7 +165,7 @@ namespace sw
 
     bool MemorySheetSchema::findKind( string_view name, MemorySheetKind& outKind )
     {
-        return tryFindEnumIf( [name]( MemorySheetKind kind )
+        return tryGetEnumIf( [name]( MemorySheetKind kind )
         { return name == MemorySnapshotInternal::kArrSchema[kind]._pName; }, outKind );
     }
 

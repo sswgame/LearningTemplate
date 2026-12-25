@@ -252,13 +252,13 @@ namespace sw::editor
         return sideFolder.join( fileName );
     }
 
-    string ModelImportUtil::makeUniqueStem( string_view baseStem, unordered_set<string>& inoutUsedStem )
+    string ModelImportUtil::makeUniqueStem( string_view baseStem, unordered_set<string>& inoutUniqueUsedStem )
     {
         // 파일 이름이라 대소문자를 접어 견준다(Windows 에서 `A` 와 `a` 는 한 파일이다).
-        const auto isTaken = [&inoutUsedStem]( string_view candidate )
-        { return inoutUsedStem.count( StringUtil::toLower( candidate ) ) != 0; };
+        const auto isTaken = [&inoutUniqueUsedStem]( string_view candidate )
+        { return inoutUniqueUsedStem.count( StringUtil::toLower( candidate ) ) != 0; };
         const string stem = isTaken( baseStem ) ? EditorNaming::makeNumbered( baseStem, "_", 1, isTaken ) : string{ baseStem };
-        inoutUsedStem.insert( StringUtil::toLower( stem ) );
+        inoutUniqueUsedStem.insert( StringUtil::toLower( stem ) );
         return stem;
     }
 

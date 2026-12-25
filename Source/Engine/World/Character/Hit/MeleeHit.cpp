@@ -7,11 +7,11 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Net/Network/NetSessionSubsystem.h"
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
+#include "Engine/World/Physics/Smoke/SmokeHoleQueueSubsystem.h"
 
 namespace sw
 {
@@ -21,12 +21,12 @@ namespace sw
         void sweepMeleeSegment( GameObject& attacker, const float3& from, const float3& to, const MeleeHitParams& params, vector<GameObjectHandle>& inoutListHitTarget,
                                 MeleeSweepScratch& inoutScratch )
         {
-            vector<CharacterRayHit>& listRayHit = inoutScratch._listRayHit;
+            vector<CharacterHitResult>& listRayHit = inoutScratch._listRayHit;
             listRayHit.clear();
             const GameObjectManager& manager = *attacker.getManager();
-            if ( CharacterRayHit::sweepAll( manager, from, to, params._radius, params._layerMask, attacker.getObjectID(), params._bIs2D, inoutScratch._cast, listRayHit ) == 0 )
+            if ( CharacterHitResult::sweepAll( manager, from, to, params._radius, params._layerMask, attacker.getObjectID(), params._bIs2D, inoutScratch._cast, listRayHit ) == 0 )
                 return;
-            for ( const CharacterRayHit& rayHit : listRayHit )
+            for ( const CharacterHitResult& rayHit : listRayHit )
             {
                 const GameObject* pTarget = rayHit._pObject;
                 if ( pTarget == nullptr )
@@ -37,7 +37,7 @@ namespace sw
                     continue;
                 MeleeHit& melee  = inoutScratch._listHit.emplace_back();
                 melee._target    = target;
-                melee._hit       = CharacterRayHit::makeHitInfo( rayHit, &attacker, to - from, params._damage, params._impulse );
+                melee._hit       = CharacterHitResult::makeHitInfo( rayHit, &attacker, to - from, params._damage, params._impulse );
                 melee._hit._kind = params._kind;
             }
         }
@@ -81,7 +81,7 @@ namespace sw
         forEachBladeSegment( listPrevious, listCurrent, [&]( const float3& from, const float3& to )
         { sweepMeleeSegment( attacker, from, to, params, inoutListHitTarget, inoutScratch ); } );
         if ( params._bIs2D == false && listCurrent.size() >= 2 ) // 휘두른 칼날이 연막을 밀어낸다
-            SmokeHoleSubsystem::addHole( *pManager, SmokeHole::makeSweep( listCurrent.front(), listCurrent.back() ) );
+            SmokeHoleQueueSubsystem::addHole( *pManager, SmokeHole::makeSweep( listCurrent.front(), listCurrent.back() ) );
 
         // 서버 권위: 클라이언트는 찾기만 한다. 전달은 모든 토막을 쓴 뒤에 한다(받는 쪽이 오브젝트를 만들고 지워도 된다).
         const vector<MeleeHit>& listHit = inoutScratch._listHit;
@@ -91,7 +91,7 @@ namespace sw
             {
                 GameObject* pTarget = pManager->resolveGameObject( listHit[hitIndex]._target );
                 if ( pTarget != nullptr )
-                    CharacterRayHit::deliverHit( *pTarget, listHit[hitIndex]._hit );
+                    CharacterHitResult::deliverHit( *pTarget, listHit[hitIndex]._hit );
             }
         }
         return static_cast<uint32>( listHit.size() );

@@ -64,7 +64,7 @@ namespace sw::editor
             proceed();
             return true;
         }
-        /** @brief Stopped 이고 편집을 막는 작업(`EditorPlaySessionSubsystem::holdSceneEdits`)이 없을 때만 씬 오브젝트 편집을 허용합니다. */
+        /** @brief Stopped 이고 편집을 막는 작업(`EditorPlaySessionSubsystem::lockSceneEdits`)이 없을 때만 씬 오브젝트 편집을 허용합니다. */
         static bool allowsSceneEdits( bool bPlayStopped, bool bEditsHeld ) { return bPlayStopped == true && bEditsHeld == false; }
         /**
          * @brief 컨테이너 원소를 제자리에서 편집해도 되는지 판단합니다. 두 조건이 모두 허락해야 합니다.
@@ -87,8 +87,8 @@ namespace sw::editor
          */
         static bool hasNodeMoved( float32 previousX, float32 previousY, float32 currentX, float32 currentY )
         {
-            return ( MathUtil::nearEqual( previousX, currentX ) == false ) ||
-                   ( MathUtil::nearEqual( previousY, currentY ) == false );
+            return ( MathUtil::isNearlyEqual( previousX, currentX ) == false ) ||
+                   ( MathUtil::isNearlyEqual( previousY, currentY ) == false );
         }
 
         /** @brief 레이아웃이 한 번 동기화된 뒤에만 노드 이동을 dirty 로 봅니다. */

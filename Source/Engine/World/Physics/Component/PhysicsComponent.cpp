@@ -41,7 +41,7 @@ namespace sw
         if ( getWorldTransformVersion() == _syncedTransformVersion )
             return PhysicsTransformChange{};
         const bool             bWhole = _syncedTransformVersion == 0 || _bSyncedParented || getParent() != nullptr; // 처음이거나 부모 아래
-        PhysicsTransformChange change = bWhole ? PhysicsTransformChange::makeWhole() : PhysicsTransformChange{};
+        PhysicsTransformChange change = bWhole ? PhysicsTransformChange::makeAll() : PhysicsTransformChange{};
         if ( bWhole == false )
         {
             const float3 position  = getLocalPosition();

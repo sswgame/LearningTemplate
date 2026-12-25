@@ -114,5 +114,5 @@ namespace sw::editor
         uint32 _brushesParam;
     };
 
-    SW_MESH_MODIFIER( PaintModifier, "paint", "Paint", "Selection", SW_MODIFIER_PAINT );
+    SW_GAME_MESH_MODIFIER( PaintModifier, "paint", "Paint", "Selection", SW_MODIFIER_PAINT );
 } // namespace sw::editor
