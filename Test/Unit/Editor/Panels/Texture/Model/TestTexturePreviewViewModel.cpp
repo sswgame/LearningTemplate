@@ -16,6 +16,7 @@
 #include "Engine/Rendering/Graphics/Debug/RenderTargetInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 #include "Unit/Editor/Common/Asset/EditorScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestTexturePreviewViewModel )
@@ -56,6 +57,16 @@ namespace
         {
             vector<uint8> byte;
             return FileUtil::readFile( path, byte ).has_value() && DDSLoader::loadFromMemory( byte.data(), byte.size(), outImage );
+        }
+
+        /** @brief 고른 밉을 다 풀 때까지 @p outState 를 다시 모읍니다. 에디터 테스트에는 작업 시스템이 있어 밉은 워커가 푼다. */
+        static bool gatherDecoded( TexturePreviewViewModel& model, TexturePreviewViewState& outState )
+        {
+            return test::waitUntil( [&model, &outState]()
+            {
+                model.gather( outState );
+                return outState._imageWidth != 0;
+            } );
         }
 
         static float4 read( const DecodedTextureMip& mip, uint32 x, uint32 y )
@@ -143,11 +154,11 @@ SW_TEST_CASE( TexturePreviewViewModelTest, ReimportClampsTheChosenMip )
     SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
     model.setMip( 2 );
     model.setChannel( RenderTargetChannel::Red );
-    model.gather( state );
+    SW_REQUIRE_TRUE( Util::gatherDecoded( model, state ) );
     SW_EXPECT_EQUAL( 4u, state._mipCount ); // 8 · 4 · 2 · 1
     SW_EXPECT_EQUAL( 2u, state._mip );
     SW_EXPECT_EQUAL( 2u, state._mipWidth );
-    SW_EXPECT_EQUAL( 2u, state._imageWidth ); // 작업 시스템이 없는 테스트는 잡이 같은 스레드에서 바로 돈다
+    SW_EXPECT_EQUAL( 2u, state._imageWidth );
     SW_EXPECT_TRUE( state._channel == RenderTargetChannel::Red );
     SW_EXPECT_EQUAL( string( "BC7_UNORM" ), state._formatName );
 
@@ -157,7 +168,7 @@ SW_TEST_CASE( TexturePreviewViewModelTest, ReimportClampsTheChosenMip )
 
     SW_REQUIRE_TRUE( Util::bake( path, TextureImportFormat::BC1, false ) );
     SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
-    model.gather( state );
+    SW_REQUIRE_TRUE( Util::gatherDecoded( model, state ) );
     SW_EXPECT_EQUAL( 1u, state._mipCount );
     SW_EXPECT_EQUAL( 0u, state._mip );
     SW_EXPECT_EQUAL( DDSFormat::kDXGIFormatBC1Unorm, state._format );
