@@ -164,6 +164,8 @@
 		<entry source="Fen Tail" text="늪 꼬리" />
 		<entry source="Fernling" text="고사리돌이" />
 		<entry source="Fernwarden" text="고사리지기" />
+		<entry source="Fetching replaces your island. Press again to continue"
+		       text="받으면 지금 섬을 덮어씁니다. 한 번 더 누르면 받습니다" />
 		<entry source="Field Anvil" text="야전 모루" />
 		<entry source="Field Pack" text="야전 배낭" />
 		<entry source="Filter the wax cylinder" text="밀랍 원통 음성 분석" />
@@ -527,6 +529,7 @@
 		       text="시약이 빛나지 않는다. 자국은 피가 아니라 붉은 시계 기름이다." />
 		<entry source="The rope is cut clean, and a print is left on the hemp."
 		       text="밧줄이 깔끔하게 잘렸고, 삼실에 지문이 남아 있다." />
+		<entry source="The shared island does not fit this map" text="공유된 섬이 이 지도와 맞지 않습니다" />
 		<entry source="The shop window was still lit when I passed at eleven."
 		       text="열한 시에 지나갈 때 가게 창에 아직 불이 켜져 있었습니다." />
 		<entry source="The silver hand bell is gone. It was in the belfry at noon."

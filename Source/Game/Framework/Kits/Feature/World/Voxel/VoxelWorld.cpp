@@ -413,6 +413,9 @@ namespace sw
             if ( io.validate( bAllAir ) == false )
                 return; // 줄어든 월드 밖에 블록이 남았다 — 버리지 않는다
         }
+        io.end(); // 남이 만든 바이트(온라인 공유 섬)의 뒤에 붙은 바이트도 거절한다
+        if ( io.isOk() == false )
+            return;
         _mapStoredChunk = std::move( mapStored );
         // 올라와 있던 청크는 읽은 월드로 다시 채운다. 실리지 않은 청크는 바뀌지 않은 청크라 생성 훅이 같은 블록을 낸다.
         for ( auto& entry : _mapChunk )

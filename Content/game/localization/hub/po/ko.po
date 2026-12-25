@@ -1205,6 +1205,16 @@ msgid "Shared island {index} of {count} by {author}"
 msgstr "공유된 섬 {index} / {count} · {author}"
 
 #: Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp
+msgctxt "HubIsland.FetchConfirm"
+msgid "Fetching replaces your island. Press again to continue"
+msgstr "받으면 지금 섬을 덮어씁니다. 한 번 더 누르면 받습니다"
+
+#: Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp
+msgctxt "HubIsland.FetchRejected"
+msgid "The shared island does not fit this map"
+msgstr "공유된 섬이 이 지도와 맞지 않습니다"
+
+#: Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp
 msgctxt "HubIsland.Fetched"
 msgid "Received the island shared by {author}"
 msgstr "{author} 님이 공유한 섬을 받았습니다"

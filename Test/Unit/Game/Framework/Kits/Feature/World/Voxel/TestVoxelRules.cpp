@@ -439,6 +439,11 @@ SW_TEST_CASE( VoxelWorldTest, BrokenIslandBytesAreRefused )
         SW_EXPECT_FALSE( VoxelGameModeComponent::readIsland( listTruncated, kSeed, target._world ) );
     }
 
+    // 멀쩡한 섬 뒤에 다른 바이트를 붙였다
+    vector<uint8> listTrailing = bytes;
+    listTrailing.push_back( uint8( 0 ) );
+    SW_EXPECT_FALSE( VoxelGameModeComponent::readIsland( listTrailing, kSeed, target._world ) );
+
     // 시드는 맞지만 그 뒤가 섬 상태가 아니다(다른 파일을 올렸다)
     SW_EXPECT_LOG( "StateIO.HeaderTagMismatch" );
     vector<uint8> listForeign( bytes.size(), uint8( 0xA5 ) );

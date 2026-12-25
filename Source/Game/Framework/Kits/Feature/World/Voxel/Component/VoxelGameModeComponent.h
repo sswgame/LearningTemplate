@@ -135,6 +135,8 @@ namespace sw
         int32 getIslandSaveCount() const { return _islandSaveCount; }
         FUNCTION( Watch = "Voxel.IslandLoads", Tooltip = "Saved islands applied to the world" )
         int32 getIslandLoadCount() const { return _islandLoadCount; }
+        /** @brief 이 지도와 맞지 않아 버린 섬 바이트의 수입니다. */
+        int32 getIslandRejectCount() const { return _islandRejectCount; }
         /** @brief 섬 바이트(시드 + 월드 상태)를 @p outBytes 에 씁니다. */
         static void writeIsland( const VoxelWorld& world, uint32 seed, vector<uint8>& outBytes );
         /** @brief 섬 바이트를 읽습니다. 시드가 다르거나 바이트가 맞지 않으면 false 이고 월드는 그대로입니다. */
