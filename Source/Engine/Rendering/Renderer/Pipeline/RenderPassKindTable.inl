@@ -877,4 +877,9 @@ namespace sw
             RenderPassKindInfo::reportOutOfRange( index );
         return kRenderPassKindTable._arrRow[index];
     }
+
+    constexpr ComputeShaderParameterTable RenderPassKindInfo::getComputeParameterTable() const
+    {
+        return ComputeShaderParameterTable{ _pComputeParameters, _computeParameterCount };
+    }
 } // namespace sw

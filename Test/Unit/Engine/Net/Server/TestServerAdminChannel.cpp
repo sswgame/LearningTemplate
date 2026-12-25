@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Base/Duration.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Process/Process.h"
 #include "Core/Time/IClock.h"
