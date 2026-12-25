@@ -15,11 +15,22 @@
     <Recoil pitch="0.65" yaw="-0.14"/>
     <Recoil pitch="0.7" yaw="0.2"/>
     <Recoil pitch="0.6" yaw="-0.2"/>
+    <!-- 패드 방아쇠의 적응형 효과(DualSense) — 이 총을 든 동안 건다. 위치 · 세기는 0 ~ 1, 방아쇠마다 한 줄. 효과가 없는 패드에는 아무 일도 없다.
+         연사는 발사 간격(0.095 초)에 맞춘 떨림, 조준(왼쪽)은 가볍게 버틴다. 눌림 문턱(0.5)에서 쏘므로 걸림은 그 앞에서 풀린다. -->
+    <TriggerEffect trigger="Right" mode="Vibration" start="0.3" strength="0.5" frequency="10"/>
+    <TriggerEffect trigger="Left" mode="Feedback" start="0.2" strength="0.25"/>
   </Weapon>
   <Weapon id="shotgun" fireSound="WeaponShotgunFire" reloadSound="WeaponShotgunReload" emptySound="WeaponEmpty" item="scifi_shotgun" projectile="buckshot" accepts="tag(Ammo.Shell)" fireInterval="0.85" reloadTime="2.4" minSpread="5" maxSpread="6.5"
-          spreadPerShot="1.5" spreadRecovery="4" recoilPitch="3.2" magazineSize="6" maxReserveAmmo="36" pelletCount="9" automatic="false" twoHanded="true" noiseRadius="55"/>
+          spreadPerShot="1.5" spreadRecovery="4" recoilPitch="3.2" magazineSize="6" maxReserveAmmo="36" pelletCount="9" automatic="false" twoHanded="true" noiseRadius="55">
+    <!-- 무거운 방아쇠: 걸렸다가 풀린다 -->
+    <TriggerEffect trigger="Right" mode="Weapon" start="0.2" end="0.5" strength="1"/>
+    <TriggerEffect trigger="Left" mode="Feedback" start="0.2" strength="0.4"/>
+  </Weapon>
   <Weapon id="pistol" fireSound="WeaponPistolFire" reloadSound="WeaponPistolReload" emptySound="WeaponEmpty" item="scifi_pistol" projectile="pistol_round" accepts="tag(Ammo.Pistol)" fireInterval="0.16" reloadTime="1.3" minSpread="0.2" maxSpread="2.2"
-          spreadPerShot="0.8" spreadRecovery="6" recoilPitch="1.1" magazineSize="12" maxReserveAmmo="96" pelletCount="1" automatic="false"/>
+          spreadPerShot="0.8" spreadRecovery="6" recoilPitch="1.1" magazineSize="12" maxReserveAmmo="96" pelletCount="1" automatic="false">
+    <!-- 가벼운 방아쇠. 조준(왼쪽)에는 효과가 없다 -->
+    <TriggerEffect trigger="Right" mode="Weapon" start="0.3" end="0.5" strength="0.5"/>
+  </Weapon>
   <!-- 기체 대전 미니게임(minigames/mech_arena)의 주무기 — 기체(*.mechs.xml)의 Shot 슬롯이 가리킨다. 사격장은 이 탄을 받지 않는다. -->
   <Weapon id="mech_rifle" fireSound="WeaponMechFire" reloadSound="WeaponMechReload" emptySound="WeaponEmpty" projectile="mech_beam" accepts="tag(Ammo.MechBeam)" fireInterval="0.35" reloadTime="1.6" minSpread="0.5" maxSpread="2" spreadPerShot="0.4" spreadRecovery="4" magazineSize="8" maxReserveAmmo="400" pelletCount="1" automatic="true"/>
   <!-- 액션 플랫포머 싸움 시연(kitdemos)의 볼트 총 — 날아가는 탄 arena_bolt 를 쓰고 퍼짐이 없어 화면 평면에서 곧게 간다. 사격장은 Ammo.Bolt 를 받는 무기가 이것뿐이다. -->

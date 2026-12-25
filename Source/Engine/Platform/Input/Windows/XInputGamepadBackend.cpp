@@ -58,6 +58,21 @@ namespace sw
                 return s_pfn;
             }
 
+            /** @brief 지금 패드가 꽂혀 있는 XInput 사용자 번호의 비트입니다. XInput 라이브러리가 없으면 0 입니다. */
+            static uint32 readConnectedUserMask()
+            {
+                static_assert( kMaxGamepadSlot <= XUSER_MAX_COUNT, "패드 칸마다 XInput 사용자 하나를 쥘 수 있어야 한다" );
+                const PFN_XInputGetState pfnGetState = resolveXInputGetState();
+                uint32                   mask        = 0;
+                for ( uint32 userIndex = 0; pfnGetState != nullptr && userIndex < kMaxGamepadSlot; ++userIndex )
+                {
+                    XINPUT_STATE state{};
+                    if ( pfnGetState( userIndex, &state ) == ERROR_SUCCESS )
+                        mask |= 1u << userIndex;
+                }
+                return mask;
+            }
+
             using PFN_XInputGetBatteryInformation = DWORD( WINAPI* )( DWORD, BYTE, XINPUT_BATTERY_INFORMATION* );
 
             static PFN_XInputGetBatteryInformation resolveXInputGetBatteryInformation()
@@ -92,37 +107,59 @@ namespace sw
         };
     } // namespace
 
-    XInputGamepadBackend::XInputGamepadBackend( uint32 userIndex )
-        : _userIndex{ userIndex }
+    XInputGamepadBackend::XInputGamepadBackend( uint32 slotIndex, shared_ptr<PadClaimTracker> pClaimTracker )
+        : _slotIndex{ slotIndex }
+        , _xInputUser{}
         , _reconnectTimer{}
-        , _hidPad{}
+        , _pClaimTracker{ std::move( pClaimTracker ) }
+        , _hidPad{ slotIndex, _pClaimTracker }
     {
     }
 
     void XInputGamepadBackend::poll( GamepadDevice& pad, float32 deltaTime )
     {
         // 직전 버튼 값은 GamepadDevice::onFrameBegin() 이 poll() 을 부르기 직전에 이미 갱신한다.
+        // 패드를 쥔 칸은 매 프레임 그 패드만 읽는다. 다른 패드가 꽂혔는지는 묻지 않는다 — 쥔 패드는 뽑힐 때까지 이 칸의 것이다.
+        if ( _xInputUser.has_value() )
+        {
+            pollXInput( pad );
+            return;
+        }
         if ( _hidPad.isOpen() )
         {
             pollHidPad( pad, deltaTime );
             return;
         }
-        if ( pad.isHardwareConnected() == false && _reconnectTimer.updateRepeat( RealSeconds{ deltaTime }, Duration::fromSeconds( kReconnectIntervalSeconds ), true ) == false )
+        // 빈 칸은 간격마다 패드를 찾는다(없는 패드를 매 프레임 물으면 느리다). 가장 낮은 빈 칸 하나만 찾는다
+        const bool bIntervalOver = _reconnectTimer.updateRepeat( RealSeconds{ deltaTime }, Duration::fromSeconds( kReconnectIntervalSeconds ), true );
+        if ( bIntervalOver == false || _pClaimTracker->startScan( _slotIndex ) == false )
             return;
-
-        // 함수를 찾지 못했거나 호출이 실패하면 끊긴 패드다(패드가 버튼 · 스틱 · 트리거를 비우고, 이번에 끊겼으면 알린다).
-        XInputGamepadBackendInternal::PFN_XInputGetState pfnGetState = XInputGamepadBackendInternal::resolveXInputGetState();
-        XINPUT_STATE                                     state{};
-        if ( pfnGetState == nullptr || pfnGetState( _userIndex, &state ) != ERROR_SUCCESS )
+        _xInputUser = _pClaimTracker->claimXInputUser( XInputGamepadBackendInternal::readConnectedUserMask() );
+        if ( _xInputUser.has_value() )
         {
-            // XInput 이 없는 0 번 칸만 HID 패드를 찾는다. 연결은 읽을 수 있게 된 폴링(`pollHidPad`)이 알린다
-            if ( _userIndex != 0 || _hidPad.open() == false )
-                pad.setHardwareConnected( false );
+            _pClaimTracker->stopSeeking( _slotIndex );
+            pollXInput( pad );
             return;
         }
+        // XInput 패드가 없으면 HID 패드를 찾는다. 연결은 읽을 수 있게 된 폴링(`pollHidPad`)이 알린다
+        if ( _hidPad.open() )
+            _pClaimTracker->stopSeeking( _slotIndex );
+    }
 
+    void XInputGamepadBackend::pollXInput( GamepadDevice& pad )
+    {
+        const XInputGamepadBackendInternal::PFN_XInputGetState pfnGetState = XInputGamepadBackendInternal::resolveXInputGetState();
+        XINPUT_STATE                                           state{};
+        if ( pfnGetState == nullptr || pfnGetState( *_xInputUser, &state ) != ERROR_SUCCESS )
+        {
+            // 뽑혔다. 번호를 놓아야 다시 꽂힌 패드를 쥘 수 있다. 이 칸이 다시 찾는 칸이 되어 잠깐 끊긴 패드가 제 칸으로 돌아온다
+            _pClaimTracker->releaseXInputUser( _slotIndex, *_xInputUser );
+            _xInputUser.reset();
+            pad.setHardwareConnected( false );                                           // 패드가 버튼 · 스틱 · 트리거를 비우고 끊김을 알린다
+            _reconnectTimer.start( Duration::fromSeconds( kReconnectIntervalSeconds ) ); // 한 간격 뒤에 다시 찾는다
+            return;
+        }
         pad.setHardwareConnected( true );
-        _reconnectTimer.start( Duration::fromSeconds( kReconnectIntervalSeconds ) ); // 끊기면 한 간격 뒤에 다시 묻는다
 
         const WORD buttons = state.Gamepad.wButtons;
         uint32     mask    = 0;
@@ -150,6 +187,7 @@ namespace sw
         {
             _hidPad.close();
             pad.setHardwareConnected( false );
+            _reconnectTimer.start( Duration::fromSeconds( kReconnectIntervalSeconds ) ); // 한 간격 뒤에 다시 찾는다
             return;
         }
         if ( _hidPad.isReady() == false )
@@ -173,7 +211,7 @@ namespace sw
             return _hidPad.setVibration( MathUtil::clamp( leftMotor, 0.0f, 1.0f ), MathUtil::clamp( rightMotor, 0.0f, 1.0f ) );
 
         XInputGamepadBackendInternal::PFN_XInputSetState pfnSetState = XInputGamepadBackendInternal::resolveXInputSetState();
-        if ( pfnSetState == nullptr )
+        if ( pfnSetState == nullptr || _xInputUser.has_value() == false )
             return true;
 
         XINPUT_VIBRATION vibration{};
@@ -181,7 +219,7 @@ namespace sw
         const float32    clampedRight = MathUtil::clamp( rightMotor, 0.0f, 1.0f );
         vibration.wLeftMotorSpeed     = static_cast<WORD>( clampedLeft * 65535.0f );
         vibration.wRightMotorSpeed    = static_cast<WORD>( clampedRight * 65535.0f );
-        pfnSetState( _userIndex, &vibration );
+        pfnSetState( *_xInputUser, &vibration );
         return true;
     }
 
@@ -190,15 +228,26 @@ namespace sw
         setVibration( 0.0f, 0.0f );
     }
 
+    bool XInputGamepadBackend::setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect )
+    {
+        return _hidPad.isOpen() && _hidPad.setTriggerEffect( trigger, effect );
+    }
+
+    void XInputGamepadBackend::flushOutput( float32 deltaTime )
+    {
+        _hidPad.flushOutput( deltaTime );
+    }
+
     GamepadBatteryInfo XInputGamepadBackend::getBatteryInfo() const
     {
         GamepadBatteryInfo                                            info{};
         XInputGamepadBackendInternal::PFN_XInputGetBatteryInformation pfnGetBatteryInformation = XInputGamepadBackendInternal::resolveXInputGetBatteryInformation();
-        if ( pfnGetBatteryInformation == nullptr )
+        // HID 로 연 패드의 배터리는 읽지 않는다(모르면 기본값)
+        if ( pfnGetBatteryInformation == nullptr || _xInputUser.has_value() == false )
             return info;
 
         XINPUT_BATTERY_INFORMATION batteryInfo{};
-        if ( pfnGetBatteryInformation( _userIndex, BATTERY_DEVTYPE_GAMEPAD, &batteryInfo ) == ERROR_SUCCESS )
+        if ( pfnGetBatteryInformation( *_xInputUser, BATTERY_DEVTYPE_GAMEPAD, &batteryInfo ) == ERROR_SUCCESS )
         {
             static const map<BYTE, GamepadBatteryType> s_mapBatteryType{
                 {       BATTERY_TYPE_WIRED,        GamepadBatteryType::Wired},
