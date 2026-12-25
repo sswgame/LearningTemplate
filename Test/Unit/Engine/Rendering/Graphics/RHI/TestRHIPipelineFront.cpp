@@ -1,15 +1,19 @@
 /**
  * @file TestRHIPipelineFront.cpp
  * @brief PSO 앞단(`IRHIDevice::createPipelineState` · `RHIShaderRequest::populateGraphicsStages`)이 컴파일 전에 끊어야 할 것을 끊는가: 묶지 않은 앞단, 기동 능력에 없는 선택 스테이지 —
- *        그리고 정점 속성 마스크를 리플렉션(바이트코드가 아니라)에서 읽는가입니다(nogpu · 셰이더 캐시 없음).
+ *        그리고 정점 속성 마스크를 리플렉션(바이트코드가 아니라)에서 읽는가입니다(nogpu. 깊이 셰이더 변형 케이스만 DXC 로 컴파일한다).
  */
 #include "pch.h"
+
+#include "Core/Base/BuildConfig.h"
 
 #include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Rendering/Graphics/RHI/RHICompiledGraphicsStages.h"
 #include "Engine/Rendering/Graphics/RHI/RHIPipelineState.h"
 #include "Engine/Rendering/Graphics/RHI/RHIPipelineStateDesc.h"
+#include "Engine/Rendering/Graphics/RHI/RHIVertexAttributeFormat.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/RHIShaderRequest.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -120,21 +124,75 @@ SW_TEST_CASE( RHIPipelineFrontTest, WarmupListsEveryStageThePipelineCompiles )
 }
 
 /**
- * @brief [RHIPipelineFrontTest] 정점 속성 마스크는 리플렉션의 시맨틱으로 정한다 — 입력이 없으면 0, POSITION 을 읽으면 위치 슬롯이 켜진다
- * @details 변이: 시맨틱 대조를 빼거나 리플렉션 대신 늘 전체 표를 내면 둘째 · 셋째 단언이 진다.
+ * @brief [RHIPipelineFrontTest] 정점 속성 마스크는 리플렉션의 시맨틱으로 정한다 — 깊이 · 그림자 셰이더(위치 + 인스턴스 슬롯)는 속성 스트림을 묶지 않고, 노멀을 읽으면 묶는다
+ * @details 변이: 시맨틱 대조를 빼거나 리플렉션 대신 늘 전체 표를 내면, 또는 위치만 읽는 셰이더에 속성 슬롯을 켜면 슬롯 단언이 진다.
  */
 SW_TEST_CASE( RHIPipelineFrontTest, ConsumedMaskComesFromTheReflection )
 {
     ShaderReflectionData empty;
     SW_EXPECT_EQUAL( 0u, RHIShaderRequest::computeConsumedVertexAttributeMask( empty ) );
 
-    ShaderReflectionData  positionOnly;
-    ShaderVertexInputInfo input{};
-    input._semantic = "POSITION";
-    positionOnly._listVertexInput.push_back( input );
-    const uint32 mask = RHIShaderRequest::computeConsumedVertexAttributeMask( positionOnly );
-    SW_EXPECT_EQUAL( 1u, mask );
-    SW_EXPECT_NOT_EQUAL( 0u, RHIShaderRequest::toVertexSlotMask( mask ) );
+    ShaderReflectionData reflection;
+    const auto           addInput = [&reflection]( const utf8* pSemantic )
+    {
+        ShaderVertexInputInfo input{};
+        input._semantic = pSemantic;
+        reflection._listVertexInput.push_back( input );
+    };
+    addInput( "POSITION" );
+    SW_EXPECT_EQUAL( 1u, RHIShaderRequest::computeConsumedVertexAttributeMask( reflection ) );
+
+    const uint32 positionOnlySlots = ( 1u << constant::render::kMeshPositionSlot ) | ( 1u << constant::render::kInstanceSlotStreamSlot );
+    addInput( "SW_INSTANCESLOT" );
+    SW_EXPECT_EQUAL( positionOnlySlots, RHIShaderRequest::toVertexSlotMask( RHIShaderRequest::computeConsumedVertexAttributeMask( reflection ) ) );
+
+    addInput( "NORMAL" );
+    SW_EXPECT_EQUAL( positionOnlySlots | ( 1u << constant::render::kMeshAttributeSlot ),
+                     RHIShaderRequest::toVertexSlotMask( RHIShaderRequest::computeConsumedVertexAttributeMask( reflection ) ) );
 }
+
+#if defined( SW_PLATFORM_WINDOWS ) // DXIL 리플렉션은 Windows 에만 있다. DX 는 선언한 정점 입력이 모두 남아 셰이더의 입력 구조를 그대로 본다
+/**
+ * @brief [RHIPipelineFrontTest] 깊이 · 그림자 셰이더 변형이 속성 스트림을 읽는지는 읽을 훅이 있는지로 갈린다 — 머티리얼 없는 셰이더는 위치 스트림만 읽는다
+ * @details 변이: material_shader.hlsli 가 SW_MATERIAL_POSITION_ONLY 를 정의하지 않으면 앞의 두 줄이, 정점 변형 · 컷오프 머티리얼 셰이더까지 위치만 받게 하면 잎 줄이 진다.
+ */
+// 셰이더 DDC 가 빈 첫 실행은 변형마다 DXC 로 컴파일한다 — ASan · 바쁜 기계에서 기본 30 초에 가깝다.
+SW_TEST_CASE( RHIPipelineFrontTest, DepthShaderVariantsReadOnlyThePositionStream, ._timeout = Duration::fromSeconds( 120 ) )
+{
+    if constexpr ( build::kWithClientCode == false )
+        SW_TEST_SKIP( "전용 서버는 DXC 를 싣지 않는다(sw_deploy_runtime_dependencies 는 App 만 부른다)" );
+    struct Variant
+    {
+        const utf8*         _pShader;
+        vector<const utf8*> _listDefine;
+        bool                _bReadsAttributes;
+    };
+    const Variant arrVariant[] = {
+        { "engine/shaders/shadow_depth.hlsl", { "SW_PASS_SHADOW" }, false },
+        { "engine/shaders/shadow_depth.hlsl", { "SW_PASS_DEPTH_PREPASS" }, false },
+        { "engine/shaders/foliage.hlsl", { "SW_PASS_SHADOW", "MATERIAL_VERTEX_DEFORM", "MATERIAL_ALPHA_CUTOFF" }, true }, // foliage.material — 흔들림 훅과 컷오프가 색 · UV 를 읽는다
+    };
+    const uint32 positionOnlySlots = ( 1u << constant::render::kMeshPositionSlot ) | ( 1u << constant::render::kInstanceSlotStreamSlot );
+    for ( const Variant& variant : arrVariant )
+    {
+        ShaderCompileDesc desc{};
+        desc._source       = ShaderSourceID{ variant._pShader };
+        desc._entryPoint   = "VSMain";
+        desc._stage        = ShaderStage::Vertex;
+        desc._targetFormat = RHIBackend::DirectX12;
+        desc._enginePolicy = ShaderEnginePolicy::capture();
+        for ( const utf8* pDefine : variant._listDefine )
+        {
+            desc._listDefine.push_back( ShaderMacroDefine::parse( pDefine ) );
+        }
+        const ShaderCompileResult result = ShaderCompiler::compileHLSL( desc );
+        SW_REQUIRE_TRUE_MSG( result._bSuccess, result._errorMessage.c_str() );
+        const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( result._bytecode, desc._targetFormat );
+        SW_REQUIRE_TRUE( reflected.has_value() );
+        const uint32 slotMask = RHIShaderRequest::toVertexSlotMask( RHIShaderRequest::computeConsumedVertexAttributeMask( *reflected ) );
+        SW_EXPECT_EQUAL( variant._bReadsAttributes ? positionOnlySlots | ( 1u << constant::render::kMeshAttributeSlot ) : positionOnlySlots, slotMask );
+    }
+}
+#endif
 
 SW_TEST_FILE_END()
