@@ -6,9 +6,7 @@
 
 - 이어받기(2026-12-25 둘째 세션이 끊겼으면): `D:/Projects/Personal/LT-wt/notes/session-20261225b/handoff.md` 를 읽고 갈래를 잇는다. 워크트리를 지우거나 되돌리지 않는다. 모두 병합했으면 이 줄을 지운다.
 - 작업자 상한 50 은 2026-12-25 둘째 세션에만 쓴다(사용자 지시). 모델 · effort 는 그 세션 도중에 작업자 표 기본값으로 되돌렸고 UltraCode 는 쓰지 않는다(사용자 지시). 그 세션이 끝났으면 이 줄을 지운다.
-- 이름개편(사용자 결정 2026-12-26, 갈래 `w-typenames`): 상용 · 현업에서 안 쓰는 형식 이름을 바꾼다 — `KeyIssuer`, `…Registrar` 전부, 같은 모양의 지어낸 꼬리. 통합 때 `rename-symbol --reapply`.
 - 규약위반 정리(사용자 지적 2026-12-26, 갈래 `w-cppconv`): 헤더의 주인 없는 자유 함수(`DevSourcePath.h`) → `XxxUtil`, `std::atomic` 혼용 → `sw::atomic` 을 Base 로 옮겨 통일, 파일 통째 `printf` 예외 좁히기, 다시 연 `namespace` 합치기. 각각 `Source` 전수와 린트까지.
-- 이름만 보고 역할을 알 수 없는 형식 · 파일(사용자 지적 2026-12-26, 갈래 `w-typenames`): `InboxHub`(주제 발행 · 구독), `PathText`(`PathUtil`), `AsyncLoadSlot`(`AsyncResult`), `ConsumerLock`(잠금이 아닌 단일 소비자 표). `Source` 공개 이름 전수를 표로 만든다.
 - 린트 시간을 줄인다(사용자 지시 2026-12-26, 갈래 `w-linttime`).
 - 작업자가 `sleep N; cat …` 으로 폴링하는 것이 거절 규칙을 빠져나간다(2026-12-26 측정: 린트 시간 작업자 92 분 중 58 분). `.claude/hooks/HookRules.json` 의 폴링 규칙을 고치고 테스트를 더한다.
 - 임포트 결과의 `imported` 공유 저장소와 해시 이름을 없앤다(사용자 결정 2026-12-26, 갈래 `w-flatimport`): 다른 것은 원본(모델)별 폴더로 나누고 읽을 수 있는 이름을 쓴다. 클립 · 리그 · 머티리얼 · 꺼낸 이미지가 대상이다. 내용 키 · 안 쓰는 파일 지우기 · 정체성 건너뛰기 예외를 지우고, 같은 원본 안에서 이름이 겹치면 임포트 오류다. 배치는 텍스처와 같이 `raw/` 경로를 비춘다(사용자 지적 2026-12-26). 커밋 dd405c99d48 은 해시 이름을 남겨 다시 고친다.
@@ -71,6 +69,7 @@
 - Kenney 글꼴 둘을 지우고 기본 가족을 Pretendard 로 바꾼다(사용자 결정 2026-12-26: 불필요하면 지운다, `w-fonts`).
 - 범위 형식 정리(`w-scopes`, 머리 b8e9a4e780c): `ShardedCounter` 삭제, `ConsumerLock.h` 합침, `SeqlockCell` 유지, 한 곳짜리 `Scoped…` 를 `ScopeExit` 로. 검토를 통과해 병합 중.
 - 자체 형식과 `std::` 혼용 정리(`w-stdmix`, 머리 7f2a70bd9ce): 약 880 곳과 `cpp-style` 린트. 검토 중. `w-cppconv` 와 합치면 `_facilityOwner` 를 `경로|종류` 꼴로 더해야 한다.
+- 형식 · 파일 이름 개편(`w-typenames`, 734 파일): `PassKeyAccess` · `…AutoRegister` · `MessageBroker` · `PathUtil` · `AsyncLoadResult` · `ConsumerOwnership` 등. 검토 중. 코드 갈래 가운데 맨 뒤에 합치고 `rename-symbol --reapply` 를 돌린다.
 - 빠진 시나리오(`w-scenfill-s1` · `s2` · `s36` · `s45` · `s7`): 검토에서 컴파일 결함 1 · 필수 3 이 나와 고치는 중(합치는 차례 s1 → s7 → s36 → s2 → s45). `s2` 6 개 · `s36` 11 개는 실행 값을 알아야 해 남았다.
 - 데이터 접근 · 이름 하드코딩(`w-hardcode`): 경로 8 건은 커밋, 이름 · 아이디 36 묶음은 고치는 중.
 - 리눅스 빌드 고침(`w-linuxbuild`): WSL 빌드 · 단위 테스트 중.
