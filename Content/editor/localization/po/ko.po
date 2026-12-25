@@ -3223,12 +3223,12 @@ msgctxt "EdStatus.BrushNameRejected"
 msgid "Brush name ''{name}'' is empty or already used - the name stays ''{current}''"
 msgstr "브러시 이름 ''{name}'' 이 비었거나 이미 쓰였습니다 — 이름은 ''{current}'' 그대로입니다"
 
-#: Source/Editor/Panels/Catalog/CatalogPanelBase.cpp
+#: Source/Editor/Panels/Catalog/Model/CatalogFileSession.cpp
 msgctxt "EdStatus.CatalogDiskReadFailed"
 msgid "Could not read the file on disk - not overwritten"
 msgstr "디스크의 파일을 읽지 못해 덮어쓰지 않았습니다"
 
-#: Source/Editor/Panels/Catalog/CatalogPanelBase.cpp
+#: Source/Editor/Panels/Catalog/Model/CatalogFileSession.cpp
 msgctxt "EdStatus.CatalogFixXMLBeforeSave"
 msgid "Fix the XML before saving"
 msgstr "저장하기 전에 XML 을 고치세요"
@@ -3273,7 +3273,7 @@ msgctxt "EdStatus.CatalogValidationPassed"
 msgid "Validation passed"
 msgstr "검증 통과"
 
-#: Source/Editor/Panels/Catalog/CatalogPanelBase.cpp
+#: Source/Editor/Panels/Catalog/Model/CatalogFileSession.cpp
 msgctxt "EdStatus.CatalogWriteFailed"
 msgid "Could not write the file"
 msgstr "파일을 쓰지 못했습니다"

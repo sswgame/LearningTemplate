@@ -33,6 +33,11 @@ namespace sw::editor
         [[nodiscard]] bool load( string_view text );
         /** @brief 원문이 통째로 바뀐 뒤(되돌리기 · 저장한 글로 되돌리기) 런타임 사본과 행을 다시 짓습니다. 편집 명령은 스스로 맞춘다. */
         void rebuild();
+        /**
+         * @brief 편집 명령의 결과 @p bEdited 를 상태 줄 · 검증 결과에 남깁니다. 창이 명령을 부른 뒤 그 결과를 넘긴다.
+         * @details 넣었으면 앞 저장의 검증과 상태를 비운다(고친 글은 아직 검증하지 않았다). 넣지 못했으면 문서가 든 이유(로더가 남긴 줄)를 상태 줄에 둔다.
+         */
+        void reportEdit( bool bEdited );
 
         const CatalogFileSession& getSession() const { return _session; }
         CatalogFileSession&       editSession() { return _session; }

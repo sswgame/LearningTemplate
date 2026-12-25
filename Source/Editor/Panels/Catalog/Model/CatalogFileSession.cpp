@@ -7,6 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Panels/Catalog/Model/CatalogValidation.h"
@@ -58,6 +59,58 @@ namespace sw::editor
     void CatalogFileSession::applyDocument( string_view /*path*/, CatalogFileText&& staged, ToolAssetLoadResult /*result*/ ) noexcept
     {
         open( staged._kindLabel, staged._text );
+    }
+
+    CatalogWriteResult CatalogFileSession::writeDocument( const CatalogDocument& document, AssetWriter& writer, const optional<DiskPath>& diskPath, string_view assetID )
+    {
+        CatalogWriteResult result;
+        if ( document.isParsed() == false )
+        {
+            result._pStatus = SW_LOCKEY( "EdStatus", "CatalogFixXMLBeforeSave" );
+            return result;
+        }
+        if ( diskPath.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "CatalogPanel.CouldNotWriteCatalog", "Could not write catalog file '%#'", assetID );
+            result._pStatus = SW_LOCKEY( "EdStatus", "CatalogWriteFailed" );
+            return result;
+        }
+        // 덮기 전 디스크의 글을 "이전 파일" 로 남긴다. 밖에서 바뀐 글을 모르고 덮어도 되쓸 수 있다. 작은 XML 한 번 읽기라 되쓰기를 안 하는 창도 같은 차례를 탄다.
+        const ReadResult replacedRead = FileUtil::readOptionalTextFile( *diskPath, result._replacedText );
+        if ( replacedRead == ReadResult::Invalid )
+        {
+            // 못 읽은 글은 "이전 파일" 로 남길 수 없어 덮으면 되쓸 길이 없다. 이유는 읽기가 남겼다
+            result._pStatus = SW_LOCKEY( "EdStatus", "CatalogDiskReadFailed" );
+            return result;
+        }
+        if ( replacedRead == ReadResult::Missing )
+            result._replacedText = document.getSavedText(); // 지워진 파일은 다시 만든다
+        const AssetWriteResult written = writer.writeText( *diskPath, document.getText() );
+        if ( written == AssetWriteResult::Refused )
+            return result; // 문이 이미 알렸다
+        if ( written == AssetWriteResult::Failed )
+        {
+            SW_LOG_ERROR_ID( "CatalogPanel.CouldNotWriteCatalog", "Could not write catalog file '%#'", assetID );
+            result._pStatus = SW_LOCKEY( "EdStatus", "CatalogWriteFailed" );
+            return result;
+        }
+        SW_LOG_INFO_ID( "CatalogPanel.CatalogSaved", "Catalog saved %#", assetID );
+        result._bWritten = true;
+        return result;
+    }
+
+    bool CatalogFileSession::saveDocument( AssetWriter& writer, const optional<DiskPath>& diskPath, string_view assetID )
+    {
+        CatalogWriteResult written = writeDocument( _document, writer, diskPath, assetID );
+        if ( written._bWritten == false )
+        {
+            if ( written._pStatus != nullptr )
+                _status = written._pStatus;
+            return false;
+        }
+        onSaved( std::move( written._replacedText ) );
+        validateSavedFile( assetID );
+        return true;
     }
 
     void CatalogFileSession::onSaved( string replacedText )

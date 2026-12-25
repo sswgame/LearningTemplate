@@ -26,17 +26,7 @@ namespace sw::editor
 
     void CatalogDomainPanel::reportEdit( bool bEdited )
     {
-        CatalogFileSession& session = editDomainModel().editSession();
-        if ( bEdited )
-        {
-            // 고친 글은 아직 검증하지 않았다 — 앞 저장의 결과를 그대로 두면 지금 글의 판정처럼 읽힌다
-            session.clearValidation();
-            session.clearStatus();
-        }
-        else if ( session.getDocument().getError().empty() == false )
-        {
-            session.setStatus( session.getDocument().getError() );
-        }
+        editDomainModel().reportEdit( bEdited );
     }
 
     bool CatalogDomainPanel::drawLoadFailure()

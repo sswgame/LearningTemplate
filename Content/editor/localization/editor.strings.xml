@@ -3240,12 +3240,12 @@
 		</entry>
 		<entry key="EdStatus.CatalogDiskReadFailed" source="Could not read the file on disk - not overwritten">
 			<origins>
-				<item>Source/Editor/Panels/Catalog/CatalogPanelBase.cpp</item>
+				<item>Source/Editor/Panels/Catalog/Model/CatalogFileSession.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.CatalogFixXMLBeforeSave" source="Fix the XML before saving">
 			<origins>
-				<item>Source/Editor/Panels/Catalog/CatalogPanelBase.cpp</item>
+				<item>Source/Editor/Panels/Catalog/Model/CatalogFileSession.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.CatalogGameCannotLoad"
@@ -3292,7 +3292,7 @@
 		</entry>
 		<entry key="EdStatus.CatalogWriteFailed" source="Could not write the file">
 			<origins>
-				<item>Source/Editor/Panels/Catalog/CatalogPanelBase.cpp</item>
+				<item>Source/Editor/Panels/Catalog/Model/CatalogFileSession.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.ClipBodyHasNoAnimator"
