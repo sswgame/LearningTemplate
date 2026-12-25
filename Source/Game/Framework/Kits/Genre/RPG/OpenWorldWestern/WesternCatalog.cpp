@@ -84,6 +84,7 @@ namespace sw
         , _bondCurve{}
         , _survival{}
         , _weaponCare{}
+        , _store{}
         , _law{} // 화폐는 루트 `currency` 가 필수다(WesternCatalogRootDef)
         , _extraHitPenalty{ 1 }
     {
@@ -171,6 +172,7 @@ namespace sw
             Element::of<&WesternCatalog::_animalCatalog>( "Animal" ),
             Element::of<&WesternCatalog::_hitZoneCatalog>( "HitZone" ),
             Element::of<&WesternCatalog::_weaponCare>( "WeaponCare" ),
+            Element::of<&WesternCatalog::_store>( "Store" ),
             Element::of<&WesternCatalog::_businessCatalog>( "Business" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );

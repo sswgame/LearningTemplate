@@ -74,9 +74,12 @@ namespace sw
         {
             if ( io.validate( _pWesternCatalog->getLawCatalog().findRegion( _regionID.key() ) != nullptr ) == false )
                 return;
+            const WesternStoreDef* const pStoreRules = _pWesternCatalog->findStore();
+            if ( io.validate( _store.has_value() == false || pStoreRules != nullptr ) == false )
+                return;
             _outlaw->relinkCatalog( *_pWesternCatalog, *_pItemCatalog ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
             if ( _store.has_value() )
-                _store->relink( *_pShopCatalog, *_pItemCatalog );
+                _store->relink( *pStoreRules, *_pShopCatalog, *_pItemCatalog );
             _bGoodsDirty   = SW_TRUE;
             _bPossessDirty = _switchButton.empty() ? SW_FALSE : SW_TRUE; // 주인공이 하나인 맵의 빙의는 건드리지 않는다
         }
@@ -179,7 +182,13 @@ namespace sw
             SW_LOG_ERROR_ID( "WesternGameMode.StoreNeedsBag", "[Western] 가게가 있는 맵은 플레이어 상태에 열린 가방이 있어야 한다 - 판을 열 수 없다" );
             return false;
         }
-        _store.emplace( *_pShopCatalog, *_pItemCatalog, _shopID, wallet.getWallet(), pBag->requireInventory() );
+        const WesternStoreDef* const pStoreRules = _pWesternCatalog->findStore();
+        if ( pStoreRules == nullptr )
+        {
+            SW_LOG_ERROR_ID( "WesternGameMode.StoreRulesMissing", "[Western] 가게가 있는 맵의 WesternCatalog 에 <Store bagItem styleCategories> 가 없다 - 판을 열 수 없다" );
+            return false;
+        }
+        _store.emplace( *pStoreRules, *_pShopCatalog, *_pItemCatalog, _shopID, wallet.getWallet(), pBag->requireInventory() );
         if ( _store->isOpenable() == false )
         {
             SW_LOG_ERROR_ID( "WesternGameMode.StoreNotOpened", "[Western] 가게 '%#' 를 열지 못했다 - 판을 열 수 없다", _shopID.c_str() );
