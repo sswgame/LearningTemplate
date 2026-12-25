@@ -111,8 +111,11 @@ namespace sw
         /** @brief 단계를 진행합니다(기다림 · 응답 대기면 시한만 본다). 시나리오를 다 돌았거나 연결을 잃고 멈췄으면 false. */
         bool update( MonotonicNanoseconds now );
 
-        /** @brief 실행 시한이 지났을 때 실행기가 부릅니다. 시나리오를 다 돌지 못한 봇이면 하던 동작에 `run.timeout` 오류 하나를 적고 멈춥니다. 끝난 봇이면 아무것도 하지 않습니다. */
-        void failUnfinished();
+        /**
+         * @brief 시나리오를 다 돌지 못한 봇을 멈추고 하던 동작에 오류 @p errorKey 하나를 적습니다. 끝난 봇이면 아무것도 하지 않습니다.
+         * @details 실행 시한(실행기가 `run.timeout` 으로 부른다)과 연결을 잃은 봇이 같은 길로 멈춘다 — 다 돌지 못했는데 오류 없이 끝나는 길을 두지 않는다.
+         */
+        void fail( string_view errorKey );
 
         // 실행기가 넘긴다 — 이 봇의 연결 사건
         void handleOpened( StreamMessageEndpoint* pEndpoint, NetRequestClient* pRequestClient, StreamConnectionHandle handle );
@@ -172,7 +175,8 @@ namespace sw
         /** @brief 머리 @p prefix 에 씨앗 · 봇 번호를 붙인 이름입니다(계정 · 길드). */
         string makeBotName( string_view prefix ) const;
         string makeReceiptPayload( const string& productID );
-        void   stop();
+        /** @brief 연결과 게임 세션을 닫고 끝냅니다. 오류는 적지 않으므로 시나리오를 다 돈 봇에만 부릅니다(그 밖은 `fail`). */
+        void stop();
 
         /** @brief 키트 응답 처리기입니다(지연 · 오류만 본다). 응답 타입마다 하나가 생긴다 — 결과 칸이 없는 응답은 끝났으면 0 이다. */
         template <typename TReply>

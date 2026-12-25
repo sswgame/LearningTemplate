@@ -129,7 +129,7 @@ namespace sw
         {
             for ( int32 botIndex = 0; botIndex < _launchedCount; ++botIndex )
             {
-                _listBot[static_cast<size_t>( botIndex )]->failUnfinished();
+                _listBot[static_cast<size_t>( botIndex )]->fail( "run.timeout" );
             }
         }
         return bAllDone == false && bTimedOut == false;

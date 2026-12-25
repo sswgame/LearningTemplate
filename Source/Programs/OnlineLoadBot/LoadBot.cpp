@@ -196,11 +196,12 @@ namespace sw
 
     void LoadBot::start()
     {
-        _schedule.start( _pRunner->getNow() );
+        _requestStart = _pRunner->getNow(); // 첫 단계 전에 멈춘 봇의 지연은 띄운 때부터 잰다
+        _schedule.start( _requestStart );
         _connection  = _pRunner->connectBot( _botIndex );
         _bConnecting = _connection.isValid() ? SW_TRUE : SW_FALSE;
         if ( _connection.isValid() == false )
-            _bFinished = SW_TRUE;
+            fail( "connection.failed" );
     }
 
     void LoadBot::shutdown()
@@ -218,11 +219,11 @@ namespace sw
             _pRunner->closeBot( _connection );
     }
 
-    void LoadBot::failUnfinished()
+    void LoadBot::fail( string_view errorKey )
     {
         if ( _bFinished == SW_TRUE )
             return;
-        _pRunner->getMutableMetrics().recordLatency( _pendingAction, _pRunner->getNow() - _requestStart, "run.timeout" );
+        _pRunner->getMutableMetrics().recordLatency( _pendingAction, _pRunner->getNow() - _requestStart, errorKey );
         _awaitKind = AwaitKind::None; // 뒤늦은 닫힘이 `disconnect` 단계의 성공으로 적히지 않는다
         stop();
     }
@@ -234,7 +235,7 @@ namespace sw
         OnlineServiceClientDesc settings{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() }; // TLS 는 실행기의 공유 엔드포인트가 정한다. 다시 보내지 않는다 — 봇은 kBusy · kRateLimited 비율을 잰다
         settings._gameBuild = LoadBotInternal::kGameBuild;
         if ( _client.initializeOnSharedEndpoint( pEndpoint, pRequestClient, handle, settings ) == false )
-            stop();
+            fail( "connection.setup" );
     }
 
     void LoadBot::handleFrame( StreamFrameKind kind, const uint8* pBody, int32 bodySize )
@@ -244,18 +245,25 @@ namespace sw
 
     void LoadBot::handleClosed( StreamCloseReason reason )
     {
-        _bConnecting     = SW_FALSE;
-        _bConnectionOpen = SW_FALSE;
+        const bool bNeverOpened = _bConnecting == SW_TRUE;
+        _bConnecting            = SW_FALSE;
+        _bConnectionOpen        = SW_FALSE;
         _client.handleClosed( reason );
-        _client.shutdown(); // 다시 연결하면 새 연결로 다시 올린다(Hello — 계정 클라이언트는 토큰으로 재접속)
+        if ( _bFinished == SW_FALSE )
+            pollAccountReplies(); // 닫힘과 함께 온 답이 버퍼에 있다 — 마지막 로그아웃의 답이면 이 봇은 다 돌았다
+        _client.shutdown();       // 다시 연결하면 새 연결로 다시 올린다(Hello — 계정 클라이언트는 토큰으로 재접속)
         if ( _awaitKind == AwaitKind::Closed )
         {
             finishStep( string_view{} );
             return;
         }
-        if ( _bFinished == SW_FALSE && _awaitKind == AwaitKind::Ready ) // 내리는 중(`stop` · `shutdown`)에 닫힌 것은 지표에 적지 않는다
-            finishStep( "reconnect.closed" );                           // 다시 연결이 열리지 못했거나 Hello · 재접속 응답 전에 닫혔다. 그대로 두면 봇이 실행 시한까지 기다리기만 한다
-        _bFinished = SW_TRUE;                                           // 시나리오가 끊지 않았는데 끊겼다(로그아웃 뒤 · 서버가 닫음) — 더 돌 수 없다
+        // 시나리오가 끊지 않았는데 끊겼다 — 더 돌 수 없다. 기다리던 것 · 머무는 시간 · 남은 단계가 있으면 도중에 끊긴 것이라 오류 하나다(내리는 중에 닫힌 것은 `fail` 이 거른다).
+        // 날아가던 요청의 ConnectionLost 는 그 요청의 오류로 이미 세었고, 이것은 남은 단계를 못 돈 오류다.
+        const bool bCutShort = _awaitKind != AwaitKind::None || _pRunner->getNow() < _waitUntil || findCurrentStep() != nullptr;
+        if ( bCutShort )
+            fail( _awaitKind == AwaitKind::Ready ? "reconnect.closed" : ( bNeverOpened ? "connection.failed" : "connection.closed" ) );
+        else
+            stop();
     }
 
     bool LoadBot::update( MonotonicNanoseconds now )
@@ -315,7 +323,7 @@ namespace sw
         {
             if ( _bConnectionOpen == SW_FALSE )
             {
-                _bFinished = SW_TRUE; // 연결을 잃었다(열리지 못함)
+                fail( "connection.none" ); // `disconnect` 뒤에 `reconnect` 없이 이어진 단계다 — 조용히 끝내면 남은 단계를 돌지 않은 실행이 통과한다
                 return false;
             }
             if ( _client.isReady() == false )

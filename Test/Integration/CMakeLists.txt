@@ -170,6 +170,9 @@ if(TARGET OnlineLoadBot)
 	sw_add_test(OnlineLoadBot.RejectsGameWithoutTicket LABEL nogpu TIMEOUT 60
 		COMMAND $<TARGET_FILE:OnlineLoadBot> ${load_bot_base_argument} --server=127.0.0.1:1 --game=127.0.0.1:1 --game-server-id=hub_server
 		PROPERTIES PASS_REGULAR_EXPRESSION "ListenWireVersion")
+	sw_add_test(OnlineLoadBot.RejectsGameScenarioWithoutGame LABEL nogpu TIMEOUT 60
+		COMMAND $<TARGET_FILE:OnlineLoadBot> ${load_bot_base_argument} --server=127.0.0.1:1
+		PROPERTIES PASS_REGULAR_EXPRESSION "game_connect [^\n]*--game")
 	sw_add_test(OnlineLoadBot.RejectsMalformedWireVersion LABEL nogpu TIMEOUT 60
 		COMMAND $<TARGET_FILE:OnlineLoadBot> ${load_bot_base_argument} --server=127.0.0.1:1 --game=127.0.0.1:1 --game-server-id=hub_server --game-wire-version=12
 		PROPERTIES PASS_REGULAR_EXPRESSION "ListenWireVersion")

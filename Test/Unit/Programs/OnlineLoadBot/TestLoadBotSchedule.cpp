@@ -310,4 +310,78 @@ SW_TEST_CASE( LoadBotScheduleTest, RunLimitCountsUnfinishedBotsAsErrors )
     silentTransport->shutdown();
 }
 
+/** @brief [LoadBotScheduleTest] 단계가 남았는데 서버가 연결을 닫으면 봇마다 `connection.closed` 오류 하나다 — 오류 없이 끝나면 끊긴 실행이 통과한다 */
+SW_TEST_CASE( LoadBotScheduleTest, ServerCloseMidScenarioIsAnError )
+{
+    const expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText(
+        R"({ "_load": { "_clients": 2, "_rampUp": 0, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_listStep": [ { "_action": "logout" } ] })" );
+    SW_REQUIRE_TRUE( scenario.has_value() );
+    LoopbackStreamNetwork        network;
+    unique_ptr<IStreamTransport> silentTransport = network.createTransport();
+    unique_ptr<IStreamTransport> botTransport    = network.createTransport();
+    StreamMessageEndpoint        silentEndpoint; // 돌리지 않는다 — Hello 에 답하지 않는 서버다
+    StreamTransportDesc          transportSettings;
+    transportSettings._ioThreadCount = 0;
+    SW_REQUIRE_TRUE( silentEndpoint.initialize( silentTransport.get(), StreamEndpointDesc{} ) );
+    SW_REQUIRE_TRUE( silentTransport->initialize( &silentEndpoint, transportSettings ) );
+    SW_REQUIRE_TRUE( silentTransport->listen( NetAddress::makeLoopback( 0 ) ) );
+
+    ManualClock       clock{ MonotonicMilliseconds{ 0 } };
+    LoadBotRunnerDesc settings;
+    settings._serverAddress = NetAddress::makeLoopback( silentTransport->getListenPort() );
+    settings._pClock        = &clock;
+    LoadBotRunner runner;
+    SW_REQUIRE_TRUE( runner.initialize( botTransport.get(), *scenario, settings ).has_value() );
+    SW_EXPECT_TRUE( runner.update() ); // 연결을 건다
+    SW_EXPECT_TRUE( runner.update() ); // 열렸다 — Hello 의 답을 기다린다
+    SW_EXPECT_EQUAL( int64( 0 ), runner.getMetrics().getTotalErrorCount() );
+    silentTransport->shutdown();
+    SW_EXPECT_FALSE( runner.update() );
+    SW_EXPECT_EQUAL( int64( 2 ), runner.getMetrics().getErrorKeyCount( "connection.closed" ) );
+    clock.setMilliseconds( MonotonicMilliseconds{ 1000 } );
+    SW_EXPECT_FALSE( runner.update() ); // 시한이 지나도 끝난 봇을 다시 세지 않는다
+    SW_EXPECT_EQUAL( int64( 2 ), runner.getMetrics().getTotalErrorCount() );
+    SW_EXPECT_EQUAL( int64( 2 ), runner.getMetrics().getTotalCompletedCount() );
+    runner.shutdown();
+}
+
+/** @brief [LoadBotScheduleTest] 열리지 못한 연결은 `connection.failed` 오류이고, 시나리오를 다 돈 봇의 연결이 닫히는 것은 오류가 아니다 */
+SW_TEST_CASE( LoadBotScheduleTest, OnlyUnfinishedBotsCountTheCloseAsAnError )
+{
+    // `reconnect` 는 이미 붙어 있으면 Hello 를 기다리지 않고 성공한다 — 답하지 않는 서버와도 시나리오를 다 돈다
+    const expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText(
+        R"({ "_load": { "_clients": 1, "_rampUp": 0, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_listStep": [ { "_action": "reconnect" } ] })" );
+    SW_REQUIRE_TRUE( scenario.has_value() );
+    for ( const bool bListening : { true, false } )
+    {
+        LoopbackStreamNetwork        network;
+        unique_ptr<IStreamTransport> silentTransport = network.createTransport();
+        unique_ptr<IStreamTransport> botTransport    = network.createTransport();
+        StreamMessageEndpoint        silentEndpoint;
+        StreamTransportDesc          transportSettings;
+        transportSettings._ioThreadCount = 0;
+        SW_REQUIRE_TRUE( silentEndpoint.initialize( silentTransport.get(), StreamEndpointDesc{} ) );
+        SW_REQUIRE_TRUE( silentTransport->initialize( &silentEndpoint, transportSettings ) );
+        if ( bListening )
+            SW_REQUIRE_TRUE( silentTransport->listen( NetAddress::makeLoopback( 0 ) ) );
+
+        ManualClock       clock{ MonotonicMilliseconds{ 0 } };
+        LoadBotRunnerDesc settings;
+        settings._serverAddress = NetAddress::makeLoopback( bListening ? silentTransport->getListenPort() : uint16{ 1 } );
+        settings._pClock        = &clock;
+        LoadBotRunner runner;
+        SW_REQUIRE_TRUE( runner.initialize( botTransport.get(), *scenario, settings ).has_value() );
+        for ( int32 tick = 0; tick < 4; ++tick )
+        {
+            (void)runner.update();
+        }
+        silentTransport->shutdown();
+        (void)runner.update();
+        SW_EXPECT_EQUAL( int64( bListening ? 0 : 1 ), runner.getMetrics().getTotalErrorCount() );
+        SW_EXPECT_EQUAL( int64( bListening ? 0 : 1 ), runner.getMetrics().getErrorKeyCount( "connection.failed" ) );
+        SW_EXPECT_EQUAL( int64( 1 ), runner.getMetrics().getTotalCompletedCount() );
+        runner.shutdown();
+    }
+}
+
 SW_TEST_FILE_END()
