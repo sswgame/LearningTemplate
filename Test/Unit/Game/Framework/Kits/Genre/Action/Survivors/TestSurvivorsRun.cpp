@@ -101,6 +101,76 @@ SW_TEST_CASE( SurvivorsRunTest, GemsAreAbsorbedAndLevelUpOffersChoices )
     SW_EXPECT_TRUE( restored.getPhase() == SurvivorsPhase::Playing );
 }
 
+SW_TEST_CASE( SurvivorsRunTest, OverflowingGemsKeepTheirExperience )
+{
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSurvivorsCatalogXML, "SurvivorsRunTest" ) );
+    SurvivorsRules rules  = makeRules();
+    rules._maxEnemyCount = 2;
+    rules._magnetRadius  = 0.0f;
+    rules._xpBase        = 1000.0f;
+
+    SurvivorsRun run;
+    SW_REQUIRE_TRUE( run.initialize( catalog, rules, 3 ) );
+    SW_REQUIRE_TRUE( run.choose( catalog, rules, SurvivorsRun::kStartSlot ) );
+    for ( int32 kill = 1; kill <= 4; ++kill )
+    {
+        SW_REQUIRE_TRUE( run.spawnEnemy( rules, float2{ 2.0f, 0.0f }, false ) );
+        run.update( catalog, rules, 0.6f, float2{} );
+        SW_REQUIRE_EQUAL( kill, run.getKillCount() );
+    }
+    SW_EXPECT_EQUAL( 2, run.getGemCount() );
+    int32 totalXP = 0;
+    for ( const SurvivorsGem& gem : run.getGems() )
+    {
+        totalXP += gem._xp;
+    }
+    SW_EXPECT_EQUAL( 4 * rules._gemXP, totalXP );
+}
+
+SW_TEST_CASE( SurvivorsRunTest, NearestWeaponHitsTheClosestFew )
+{
+    constexpr const utf8* kFanXML = R"(<RunUpgradeCatalog>
+        <Upgrade id="knife" kind="Weapon" behavior="nearest"><Stats damage="10" cooldown="5" range="6" count="2"/></Upgrade>
+    </RunUpgradeCatalog>)";
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kFanXML, "SurvivorsRunTest" ) );
+    SurvivorsRules rules = makeRules();
+    rules._magnetRadius  = 0.0f;
+
+    SurvivorsRun run;
+    SW_REQUIRE_TRUE( run.initialize( catalog, rules, 3 ) );
+    SW_REQUIRE_TRUE( run.choose( catalog, rules, SurvivorsRun::kStartSlot ) );
+    for ( const float32 x : { 5.0f, 2.0f, 4.0f, 3.0f } )
+    {
+        SW_REQUIRE_TRUE( run.spawnEnemy( rules, float2{ x, 0.0f }, false ) );
+    }
+    run.update( catalog, rules, SurvivorsRun::kStepSeconds, float2{} );
+    SW_REQUIRE_EQUAL( 2, run.getEnemyCount() );
+    for ( const SurvivorsEnemy& enemy : run.getEnemies() )
+    {
+        SW_EXPECT_TRUE( enemy._position._x > 3.5f );
+    }
+}
+
+SW_TEST_CASE( SurvivorsRunTest, RefusedMapLeavesThePreparationOpen )
+{
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSurvivorsCatalogXML, "SurvivorsRunTest" ) );
+    const SurvivorsRules rules  = makeRules();
+    SurvivorsRules       broken = rules;
+    broken._columnCount         = 0;
+
+    SurvivorsRun run;
+    SW_REQUIRE_TRUE( run.initialize( catalog, rules, 3 ) );
+    const size_t choiceCount = run.getChoices().size();
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
+    SW_EXPECT_FALSE( run.choose( catalog, broken, SurvivorsRun::kStartSlot ) );
+    SW_EXPECT_TRUE( run.getPhase() == SurvivorsPhase::Prepare );
+    SW_EXPECT_EQUAL( choiceCount, run.getChoices().size() );
+    SW_EXPECT_TRUE( run.choose( catalog, rules, SurvivorsRun::kStartSlot ) );
+}
+
 SW_TEST_CASE( SurvivorsRunTest, WoundDeathAndPermanentUpgrade )
 {
     RunUpgradeCatalog catalog;
