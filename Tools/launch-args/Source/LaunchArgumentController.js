@@ -50,12 +50,15 @@ class LaunchArgumentController {
     /**
      * @param workspaceFolder 엔진 저장소 작업 폴더입니다.
      * @param logger `LogOutputChannel` 입니다.
+     * @param scanCache 소스 스캔 결과를 두는 `ScanCache` 입니다. null 이면 시작할 때마다 모든 소스를 읽습니다.
      */
-    constructor(workspaceFolder, logger) {
+    constructor(workspaceFolder, logger, scanCache) {
         /** @brief 엔진 저장소 작업 폴더입니다. */
         this._workspaceFolder = workspaceFolder;
         /** @brief 출력 채널입니다. */
         this._logger = logger;
+        /** @brief 소스 스캔 결과 캐시입니다. 없으면 null 입니다. */
+        this._scanCache = scanCache;
         /** @brief 지금 프로필입니다. 없으면 빈 프로필(카탈로그 없음)입니다. */
         this._profile = CatalogProfile.makeEmptyProfile();
         /** @brief 프로필 출처(`settings` · 파일 경로 · 빈 글)입니다. */
@@ -145,7 +148,7 @@ class LaunchArgumentController {
         this._selection = this._store.getSelection();
 
         this._loadProfile();
-        await this._scanCatalog();
+        await this._scanCatalog(true);
         this._syncFromSettings();
         this._listDisposable.push(vscode.workspace.onDidChangeConfiguration((event) => this._onConfigurationChanged(event)));
         this._listDisposable.push(this._buildContext.onDidChange(() => this._notifyView()));
@@ -199,10 +202,18 @@ class LaunchArgumentController {
         return this._writeChain;
     }
 
-    /** @brief 소스를 처음부터 다시 읽고 빌드 문맥을 다시 묻습니다. */
+    /** @brief 프로필과 소스를 캐시 없이 처음부터 다시 읽고 빌드 문맥을 다시 묻습니다(명령 `Rescan Source`). */
     async refresh() {
+        await this._reloadCatalog(false);
+    }
+
+    /**
+     * @brief 프로필을 다시 읽고 카탈로그를 다시 만듭니다.
+     * @param bReuseCached 바뀌지 않은 소스 파일의 결과를 캐시에서 가져올지입니다(프로필이 바뀐 때는 서명이 달라 어차피 다시 읽는다).
+     */
+    async _reloadCatalog(bReuseCached) {
         this._loadProfile();
-        await this._scanCatalog();
+        await this._scanCatalog(bReuseCached);
         if (LaunchArgumentUtil.adoptKnownCustomArguments(this._selection, this._catalog, this._makeOptions()))
             this._scheduleFlush();
         this._notifyView();
@@ -445,13 +456,14 @@ class LaunchArgumentController {
         return LaunchArgumentUtil.composeCommandLine(this._catalog, this._selection, this._makeOptions());
     }
 
-    /** @brief 소스 전체를 읽어 카탈로그를 바꿉니다. */
-    async _scanCatalog() {
+    /** @brief 소스 전체를 훑어 카탈로그를 바꿉니다. 캐시가 있으면 바뀐 파일만 읽습니다. */
+    async _scanCatalog(bReuseCached) {
         const startTime = Date.now();
-        await this._scanner.scanAll();
+        const scanned = await this._scanner.scanAll(this._scanCache, bReuseCached);
         this._catalog = this._scanner.makeCatalog();
         this._catalogVersion += 1;
-        this._logger.info(`scanned ${this._catalog.listGlobalVariable.length} global variables and ${this._catalog.listArgument.length} arguments in ${Date.now() - startTime} ms`);
+        this._logger.info(`scanned ${this._catalog.listGlobalVariable.length} global variables and ${this._catalog.listArgument.length} arguments in ${Date.now() - startTime} ms`
+            + ` (${scanned.fileCount} files, ${scanned.cachedCount} unchanged since the last scan)`);
         for (const problem of this._catalog.listProblem)
             this._logger.warn(problem);
     }
@@ -462,7 +474,7 @@ class LaunchArgumentController {
         this._uniquePendingRescanPath.clear();
         if (listPath.some((filePath) => this._isProfileFile(filePath))) {
             this._logger.info('profile file changed - reloading the profile');
-            await this.refresh();
+            await this._reloadCatalog(true);
             return;
         }
         let bChanged = false;
@@ -504,7 +516,7 @@ class LaunchArgumentController {
     _onConfigurationChanged(event) {
         if (event.affectsConfiguration(`${kProfileSection}.${kProfileKey}`, this._workspaceFolder.uri)) {
             this._logger.info('launchArgs.catalog changed - reloading the profile');
-            void this.refresh();
+            void this._reloadCatalog(true);
             return;
         }
         if (this._writer.isAffectedBy(event) === false)

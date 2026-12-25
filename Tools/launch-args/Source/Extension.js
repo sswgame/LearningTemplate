@@ -14,10 +14,12 @@ const vscode = require('vscode');
 const { DebugConfigurationInjector } = require('./DebugConfigurationInjector');
 const { LaunchArgumentController } = require('./LaunchArgumentController');
 const { LaunchArgumentViewProvider, kViewId } = require('./LaunchArgumentViewProvider');
+const { ScanCache } = require('./ScanCache');
 const { StatusBarIndicator } = require('./StatusBarIndicator');
 
 const kContextKey = 'launchArgs.isActive';
 const kOutputChannelName = 'Launch Args';
+const kScanCacheFileName = 'CatalogScan.json';
 /** @brief CMake 프로젝트 루트를 알아보는 파일입니다. */
 const kListCmakeRootFile = ['CMakePresets.json', 'CMakeLists.txt'];
 
@@ -56,7 +58,10 @@ async function activate(context) {
         return undefined;
 
     const logger = vscode.window.createOutputChannel(kOutputChannelName, { log: true });
-    const controller = new LaunchArgumentController(workspaceFolder, logger);
+    // 스캔 캐시는 작업 영역 저장 폴더(저장소 밖)에 둔다. 확장 판이 바뀌면 스캔 논리가 달라졌을 수 있어 버린다.
+    const scanCache = context.storageUri === undefined ? null
+        : new ScanCache(path.join(context.storageUri.fsPath, kScanCacheFileName), context.extension.packageJSON.version);
+    const controller = new LaunchArgumentController(workspaceFolder, logger, scanCache);
     const provider = new LaunchArgumentViewProvider(context.extensionUri, controller);
     context.subscriptions.push(
         logger,

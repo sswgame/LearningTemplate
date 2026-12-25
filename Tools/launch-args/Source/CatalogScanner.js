@@ -57,9 +57,41 @@ function readArgumentDefaultInternal(text, listStringType) {
 }
 
 const kEnumDefinitionRe = /\benum\s+(?:class|struct)\s+([A-Za-z_]\w*)\s*(?::\s*[A-Za-z_][\w:\s]*?)?\s*\{/g;
-const kReadConcurrency = 32;
+/**
+ * @brief 함께 여는 파일 · 폴더 수입니다.
+ * @details 하나씩 기다리면 호출마다 스레드 풀을 한 번 오가는 시간이 쌓입니다 — 이 저장소(폴더 961 · 파일 6680)에서 폴더를 하나씩 걸으면 7 ~ 8 초,
+ *          32 개씩 걸으면 0.1 ~ 1.7 초였습니다(같은 기계, 다른 작업이 도는 중).
+ */
+const kFileConcurrency = 32;
 /** @brief 걷지 않는 폴더 이름입니다(빌드 산출물 · 내려받은 것). */
 const kSkippedFolderNameSet = new Set(['.git', 'node_modules', 'build', 'out', '.vs', '.vscode']);
+
+/**
+ * @brief 일감 목록을 @p concurrency 개씩 함께 처리합니다. 처리 함수가 목록 끝에 일감을 더해도 됩니다(폴더 걷기).
+ * @param processWork `(일감) → Promise` 입니다. 거절하면 이 함수도 거절합니다.
+ */
+function runPooledInternal(listWork, concurrency, processWork) {
+    let nextIndex = 0;
+    let activeCount = 0;
+    return new Promise((resolve, reject) => {
+        const startNext = () => {
+            if (listWork.length <= nextIndex && activeCount === 0) {
+                resolve();
+                return;
+            }
+            while (activeCount < concurrency && nextIndex < listWork.length) {
+                const work = listWork[nextIndex];
+                nextIndex += 1;
+                activeCount += 1;
+                processWork(work).then(() => {
+                    activeCount -= 1;
+                    startNext();
+                }, reject);
+            }
+        };
+        startNext();
+    });
+}
 
 /** @brief 정규식 특수 글자를 이스케이프합니다. */
 function escapeRegExpInternal(text) {
@@ -280,12 +312,15 @@ class CatalogScanner {
     /**
      * @param workspaceRoot 작업 폴더 루트(절대 경로)입니다.
      * @param profile `CatalogProfile.normalizeProfile` 의 결과입니다.
+     * @param fileSystem `fs.promises` 모양의 파일 읽기(`readdir` · `readFile` · `stat`)입니다.
      */
-    constructor(workspaceRoot, profile) {
+    constructor(workspaceRoot, profile, fileSystem = fs.promises) {
         /** @brief 작업 폴더 루트 절대 경로입니다. */
         this._workspaceRoot = workspaceRoot;
         /** @brief 프로필입니다. */
         this._profile = profile;
+        /** @brief 파일 읽기입니다. */
+        this._fileSystem = fileSystem;
         /** @brief 전역 변수 소스 glob 의 정규식입니다. */
         this._listGlobalFileRe = profile.globalVariable.listFileGlob.map(CatalogProfile.makeGlobRegExp);
         /** @brief 인자 파일 glob 의 정규식입니다. */
@@ -313,26 +348,41 @@ class CatalogScanner {
         return this._profile.globalVariable.listFileGlob.concat(this._profile.argument.listFileGlob, Array.from(this._uniqueJsonFile));
     }
 
-    /** @brief 소스 전체와 인자 파일을 처음부터 다시 읽습니다. */
-    async scanAll() {
+    /**
+     * @brief 소스 전체와 인자 파일을 읽어 카탈로그 재료를 다시 만듭니다.
+     * @param scanCache 파일마다의 결과를 두는 `ScanCache` 입니다. null 이면 모든 파일을 읽습니다.
+     * @param bReuseCached false 면 캐시에 담긴 것을 버리고 모든 파일을 읽어 새로 채웁니다(사용자가 다시 읽기를 고른 때).
+     * @return `{ fileCount, cachedCount }` — 본 소스 파일 수와 그중 읽지 않고 캐시에서 가져온 수입니다.
+     */
+    async scanAll(scanCache = null, bReuseCached = true) {
+        if (scanCache !== null) {
+            // 파일 결과는 전역 변수 매크로 · 타입 표 · 모듈 규칙에만 달려 있다 — 그 칸이 같으면 프로필의 다른 칸이 바뀌어도 캐시를 쓴다.
+            const signature = JSON.stringify([this._profile.globalVariable, this._profile.module]);
+            if (bReuseCached)
+                await scanCache.load(signature);
+            else
+                scanCache.reset(signature);
+        }
         const listFile = await this._collectFiles(this._profile.globalVariable.listFileGlob, this._listGlobalFileRe);
+        const listFileResult = new Array(listFile.length).fill(null);
+        let cachedCount = 0;
+        await runPooledInternal(listFile.map((relativePath, fileIndex) => fileIndex), kFileConcurrency, async (fileIndex) => {
+            const scanned = await this._scanSourceFile(listFile[fileIndex], scanCache);
+            listFileResult[fileIndex] = scanned.fileResult;
+            if (scanned.bCached)
+                cachedCount += 1;
+        });
+        // 끝난 순서가 아니라 경로 순으로 담는다 — 같은 소스면 실행마다 같은 카탈로그가 나온다(같은 이름이 둘일 때 "먼저 정의된 곳" 포함).
         const mapFileResult = new Map();
-        let nextIndex = 0;
-        const readNext = async () => {
-            while (nextIndex < listFile.length) {
-                const relativePath = listFile[nextIndex];
-                nextIndex += 1;
-                const fileResult = await this._parseSourceFile(relativePath);
-                if (fileResult !== null)
-                    mapFileResult.set(relativePath, fileResult);
-            }
-        };
-        const listWorker = [];
-        for (let workerIndex = 0; workerIndex < kReadConcurrency; workerIndex += 1)
-            listWorker.push(readNext());
-        await Promise.all(listWorker);
+        for (let fileIndex = 0; fileIndex < listFile.length; fileIndex += 1) {
+            if (listFileResult[fileIndex] !== null)
+                mapFileResult.set(listFile[fileIndex], listFileResult[fileIndex]);
+        }
         this._mapFileResult = mapFileResult;
+        if (scanCache !== null)
+            await scanCache.save(listFile);
         await this._scanArguments();
+        return { fileCount: listFile.length, cachedCount };
     }
 
     /**
@@ -367,7 +417,10 @@ class CatalogScanner {
         const mapEnum = new Map();
         const listProblem = [];
         for (const fileResult of this._mapFileResult.values()) {
-            listGlobalVariable.push(...fileResult.listGlobalVariable);
+            // 사본을 고친다 — 아래에서 기본값 · enum 을 풀어 적는데, 파일 결과에 적으면 다음 `makeCatalog` 가 이미 풀린 값을 다시 풀지 못한다
+            // (enum 정의가 나중에 생겨도 글 칸으로 남고, JSON 표의 기본값이 바뀌어도 옛 값이 남는다).
+            for (const variable of fileResult.listGlobalVariable)
+                listGlobalVariable.push({ ...variable });
             listProblem.push(...fileResult.listProblem);
             for (const enumInfo of fileResult.listEnum) {
                 if (mapEnum.has(enumInfo.name) === false)
@@ -410,47 +463,83 @@ class CatalogScanner {
         };
     }
 
-    /** @brief glob 목록에 맞는 파일(저장소 기준 경로)을 경로 순으로 모읍니다. glob 의 고정 폴더 아래만 걷습니다. */
+    /** @brief glob 목록에 맞는 파일(저장소 기준 경로)을 경로 순으로 모읍니다. glob 의 고정 폴더 아래만, 폴더 여럿을 함께 걷습니다. */
     async _collectFiles(listGlob, listFileRe) {
         const uniqueBase = new Set(listGlob.map(CatalogProfile.getGlobBaseFolder));
         const uniqueFile = new Set();
-        for (const baseFolder of uniqueBase) {
-            const listPending = [path.join(this._workspaceRoot, ...baseFolder.split('/').filter((part) => part !== ''))];
-            while (listPending.length > 0) {
-                const directoryPath = listPending.pop();
-                let listDirent;
-                try {
-                    listDirent = await fs.promises.readdir(directoryPath, { withFileTypes: true });
-                } catch (error) {
+        const listDirectory = Array.from(uniqueBase, (baseFolder) => path.join(this._workspaceRoot, ...baseFolder.split('/').filter((part) => part !== '')));
+        await runPooledInternal(listDirectory, kFileConcurrency, async (directoryPath) => {
+            let listDirent;
+            try {
+                listDirent = await this._fileSystem.readdir(directoryPath, { withFileTypes: true });
+            } catch (error) {
+                return;
+            }
+            for (const dirent of listDirent) {
+                const entryPath = path.join(directoryPath, dirent.name);
+                if (dirent.isDirectory()) {
+                    if (kSkippedFolderNameSet.has(dirent.name) === false)
+                        listDirectory.push(entryPath);
                     continue;
                 }
-                for (const dirent of listDirent) {
-                    const entryPath = path.join(directoryPath, dirent.name);
-                    if (dirent.isDirectory()) {
-                        if (kSkippedFolderNameSet.has(dirent.name) === false)
-                            listPending.push(entryPath);
-                        continue;
-                    }
-                    const relativePath = makeRelativePathInternal(this._workspaceRoot, entryPath);
-                    if (dirent.isFile() && listFileRe.some((fileRe) => fileRe.test(relativePath)))
-                        uniqueFile.add(relativePath);
-                }
+                const relativePath = makeRelativePathInternal(this._workspaceRoot, entryPath);
+                if (dirent.isFile() && listFileRe.some((fileRe) => fileRe.test(relativePath)))
+                    uniqueFile.add(relativePath);
             }
-        }
+        });
         return Array.from(uniqueFile).sort();
+    }
+
+    /**
+     * @brief `scanAll` 의 파일 하나입니다. 캐시가 있고 고친 시각 · 크기가 같으면 읽지 않습니다.
+     * @return `{ fileResult, bCached }` — `fileResult` 는 담긴 것이 없거나 읽지 못하면 null 입니다.
+     */
+    async _scanSourceFile(relativePath, scanCache) {
+        if (scanCache === null)
+            return { fileResult: await this._parseSourceFile(relativePath), bCached: false };
+        // 읽기 전에 stat 한다 — 그 사이에 파일이 바뀌면 적어 둔 시각이 낡아 다음에 다시 읽는다(낡은 결과가 새 시각으로 남지 않는다).
+        let stat;
+        try {
+            stat = await this._fileSystem.stat(this._makeAbsolutePath(relativePath));
+        } catch (error) {
+            return { fileResult: null, bCached: false };
+        }
+        const cached = scanCache.find(relativePath, stat.mtimeMs, stat.size);
+        if (cached !== undefined)
+            return { fileResult: cached.result, bCached: true };
+        const text = await this._readSourceText(relativePath);
+        if (text === null)
+            return { fileResult: null, bCached: false };   // 읽지 못한 것(잠긴 파일)은 "담긴 것 없음" 으로 적지 않는다
+        const fileResult = this._parseSourceText(relativePath, text);
+        scanCache.put(relativePath, stat.mtimeMs, stat.size, fileResult);
+        return { fileResult, bCached: false };
+    }
+
+    /** @brief 저장소 기준 경로의 절대 경로입니다. */
+    _makeAbsolutePath(relativePath) {
+        return path.join(this._workspaceRoot, ...relativePath.split('/'));
+    }
+
+    /** @brief 소스 파일 글입니다. 읽지 못하면 null 입니다. */
+    async _readSourceText(relativePath) {
+        try {
+            return await this._fileSystem.readFile(this._makeAbsolutePath(relativePath), 'utf8');
+        } catch (error) {
+            return null;
+        }
+    }
+
+    /** @brief 소스 글 하나를 해석합니다. 담긴 것이 없으면 null 입니다. */
+    _parseSourceText(relativePath, text) {
+        const fileResult = parseSourceText(relativePath, text, this._profile);
+        const bEmpty = fileResult.listGlobalVariable.length === 0 && fileResult.listEnum.length === 0 && fileResult.listProblem.length === 0;
+        return bEmpty ? null : fileResult;
     }
 
     /** @brief 소스 파일 하나를 읽어 해석합니다. 담긴 것이 없거나 읽지 못하면 null 입니다. */
     async _parseSourceFile(relativePath) {
-        let text;
-        try {
-            text = await fs.promises.readFile(path.join(this._workspaceRoot, ...relativePath.split('/')), 'utf8');
-        } catch (error) {
-            return null;
-        }
-        const fileResult = parseSourceText(relativePath, text, this._profile);
-        const bEmpty = fileResult.listGlobalVariable.length === 0 && fileResult.listEnum.length === 0 && fileResult.listProblem.length === 0;
-        return bEmpty ? null : fileResult;
+        const text = await this._readSourceText(relativePath);
+        return text === null ? null : this._parseSourceText(relativePath, text);
     }
 
     /** @brief JSON 표와 인자 파일을 다시 읽습니다. */
@@ -459,7 +548,7 @@ class CatalogScanner {
         this._mapJson = new Map();
         for (const relativePath of this._uniqueJsonFile) {
             try {
-                this._mapJson.set(relativePath, JSON.parse(await fs.promises.readFile(path.join(this._workspaceRoot, ...relativePath.split('/')), 'utf8')));
+                this._mapJson.set(relativePath, JSON.parse(await this._fileSystem.readFile(this._makeAbsolutePath(relativePath), 'utf8')));
             } catch (error) {
                 this._mapJson.set(relativePath, null);
                 listProblem.push(`${relativePath}: ${error.message}`);
@@ -469,7 +558,7 @@ class CatalogScanner {
         for (const relativePath of await this._collectFiles(this._profile.argument.listFileGlob, this._listArgumentFileRe)) {
             let text;
             try {
-                text = await fs.promises.readFile(path.join(this._workspaceRoot, ...relativePath.split('/')), 'utf8');
+                text = await this._fileSystem.readFile(this._makeAbsolutePath(relativePath), 'utf8');
             } catch (error) {
                 listProblem.push(`${relativePath}: ${error.message}`);
                 continue;
