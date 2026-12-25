@@ -47,7 +47,8 @@ namespace
   <Monster id="gunner" name="Gunner"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="1" firstDelay="0.5"/><Shot projectile="bolt"/></Monster>
   <Monster id="sideGunner" name="SideGunner"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="4" firstDelay="0.25"/><Shot angle="90" projectile="bolt_long"/></Monster>
   <Monster id="slowGunner" name="SlowGunner"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="4" firstDelay="0.25"/><Shot projectile="drift"/></Monster>
-  <Monster id="forever" name="Forever"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="1"/><Shot projectile="endless"/></Monster>
+  <Monster id="sniper" name="Sniper"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="4" firstDelay="0.25"/><Shot projectile="bullet"/></Monster>
+  <Monster id="forever"name="Forever"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="1"/><Shot projectile="endless"/></Monster>
   <Monster id="ghostShot" name="GhostShot"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="1"/><Shot projectile="ghost"/></Monster>
 </MonsterCatalog>)";
 
@@ -56,7 +57,8 @@ namespace
   <Projectile id="bolt" speed="2" lifetime="1" range="0" radius="0.25" damage="9"/>
   <Projectile id="bolt_long" speed="2" lifetime="2" range="0" radius="0.25" damage="9"/>
   <Projectile id="drift" speed="1" lifetime="8" range="0" radius="0.1" damage="9"/>
-  <Projectile id="endless" speed="1" lifetime="0" range="0" radius="0.1" damage="9"/>
+  <Projectile id="bullet" speed="40" lifetime="1" range="0" radius="0.1" damage="9"/>
+  <Projectile id="endless"speed="1" lifetime="0" range="0" radius="0.1" damage="9"/>
 </ProjectileCatalog>)";
 
     constexpr float32 kRoomStep      = 0.25f;
@@ -505,6 +507,66 @@ SW_TEST_CASE( ActionCombatRoomTest, ProjectilesHitOrExpire )
     {
         SW_EXPECT_EQUAL( 0, distant.update( sw::GameSeconds{ kRoomStep }, input )._damageToPlayer );
     }
+}
+
+/**
+ * @brief [ActionCombatRoomTest] 결함: 탄의 끝 자리만 봐, 한 걸음에 몸을 지나친 빠른 탄이 맞지 않았다. 지난 길이 몸에 닿으면 맞고, 비켜 간 길은 맞지 않는다
+ */
+SW_TEST_CASE( ActionCombatRoomTest, FastProjectileHitsTheBodyItPassed )
+{
+    RoomBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    sw::game::ScopedGameScope scopedScope( bench._scope );
+
+    // x = 3 에서 쏜 탄은 한 걸음에 10 을 날아 몸(x = 0)을 지나 -7 에 선다.
+    sw::ActionCombatRoom hit;
+    hit.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    ActionCombatRoomTestUtil::startHallWith( hit, sw::hashed_string( "sniper" ), sw::float2{ 3.0f, 0.0f } );
+    SW_EXPECT_EQUAL( 9, hit.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() )._damageToPlayer );
+    SW_EXPECT_TRUE( hit.getProjectiles().empty() );
+
+    // 다음 걸음의 길(-7 → -17) 옆에 비켜 선 몸은 맞지 않고, 그 길 위에 선 몸은 맞는다.
+    const sw::float2 arrSpot[] = {
+        sw::float2{-12.0f, 1.0f},
+        sw::float2{-12.0f, 0.0f}
+    };
+    const int32 arrExpected[] = { 0, 9 };
+    for ( int32 caseIndex = 0; caseIndex < 2; ++caseIndex )
+    {
+        sw::ActionCombatRoom room;
+        room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+        ActionCombatRoomTestUtil::startHallWith( room, sw::hashed_string( "sniper" ), sw::float2{ 3.0f, 0.0f } );
+        const sw::ActionCombatRoomFrameInput dash = ActionCombatRoomTestUtil::makeInput( sw::float2{ 0.0f, 0.0f }, sw::FacingDirection::Right, false, true );
+        SW_EXPECT_EQUAL( 0, room.update( sw::GameSeconds{ kRoomStep }, dash )._damageToPlayer ); // 무적으로 흘린다
+        SW_EXPECT_EQUAL( arrExpected[caseIndex], room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput( arrSpot[caseIndex] ) )._damageToPlayer );
+    }
+}
+
+/**
+ * @brief [ActionCombatRoomTest] 결함: 허공을 갈라도 무기가 닳았다. `willAttackHit` 는 이 걸음의 공격이 적에게 닿을 때만 참이다(빗나감 · 쿨다운 · 맞은 뒤 무적 · 누르지 않음은 거짓)
+ */
+SW_TEST_CASE( ActionCombatRoomTest, WillAttackHitMatchesTheUpdate )
+{
+    RoomBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    sw::game::ScopedGameScope scopedScope( bench._scope );
+    sw::ActionCombatRoom      room;
+    const sw::GameSeconds     step{ kRoomStep };
+    room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    SW_EXPECT_FALSE( room.willAttackHit( step, ActionCombatRoomTestUtil::makeAttack() ) ); // 비활성 룸
+    ActionCombatRoomTestUtil::startBossWith( room, kHeavy, sw::float2{ 1.0f, 0.0f } );
+    SW_EXPECT_FALSE( room.willAttackHit( step, ActionCombatRoomTestUtil::makeInput() ) );
+    SW_EXPECT_FALSE( room.willAttackHit( step, ActionCombatRoomTestUtil::makeAttack( sw::FacingDirection::Left ) ) );
+    // 맞음 · 쿨다운 0.28 초 · 무적 1 초를 지나는 동안 예고와 결과가 같다.
+    int32 hitCount = 0;
+    for ( int32 frame = 0; frame < 12; ++frame )
+    {
+        const bool bExpected = room.willAttackHit( step, ActionCombatRoomTestUtil::makeAttack() );
+        const bool bHit      = room.update( step, ActionCombatRoomTestUtil::makeAttack() )._hitCount > 0;
+        SW_EXPECT_EQUAL( bExpected, bHit );
+        hitCount += bHit ? 1 : 0;
+    }
+    SW_EXPECT_TRUE( 1 < hitCount && hitCount < 6 );
 }
 
 /**
