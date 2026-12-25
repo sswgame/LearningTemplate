@@ -364,15 +364,7 @@
     "_staticAccessors": {
         "Source/Foundation/Reflection/TypeRegistry.h|TypeRegistry::findBound": "엔진이 묶은 서브시스템 칸을 읽는다. `getEnumName( value )` · `T::StaticType()` · `TypeInfo::getParentType` 은 값과 형식만 받아 문맥 인자가 없고, Foundation 은 위층의 engine::findSubsystem 을 부를 수 없다(layers). 엔진이 서기 전에는 비어 있어 nullptr 로 답한다. private 이라 반사 형식(friend)만 부른다.",
         "Source/Core/File/FileSession.h|FileSession::get": "프로세스 바닥이다. `FileUtil` 의 원자적 쓰기(정적 함수, 문맥 인자 없음)가 임시 파일을 기록하고, 로거 · 도구처럼 엔진 범위가 서기 전과 정적 소멸 중에도 쓴다. 저장소는 Process.cpp 의 s_session 이다.",
-        "Source/Core/File/ProcessRoots.h|ProcessRoots::get": "실행 파일 위치로 한 번 정하고 바뀌지 않는 경로 묶음이다. `FileSession::getDefaultRoot` · 로그 파일 · `DynamicLibrary` · Android 진입점이 엔진 범위가 서기 전에 읽는다(언리얼 FPaths 자리).",
-        "Source/Engine/Base/EngineSubsystems.h|findSubsystem": "소유 범위의 찾기 창구 자신이다 — 엔진 범위가 묶은 서브시스템 칸을 읽는다.",
-        "Source/Engine/Base/EngineSubsystems.h|getSubsystem": "소유 범위의 찾기 창구 자신이다 — 엔진 범위가 묶은 서브시스템 칸을 읽는다.",
-        "Source/Editor/Common/EditorSubsystem.h|findInEditorScope": "소유 범위의 찾기 창구 자신이다 — View 가 에디터 범위의 서브시스템을 찾는다.",
-        "Source/Editor/Common/EditorSubsystem.h|getInEditorScope": "소유 범위의 찾기 창구 자신이다 — View 가 에디터 범위의 서브시스템을 찾는다.",
-        "Source/Editor/Common/Workspace/EditorSubsystems.h|findSubsystem": "소유 범위의 찾기 창구 자신이다 — 에디터 범위와 호스트 범위를 본다.",
-        "Source/Editor/Common/Workspace/EditorSubsystems.h|getSubsystem": "소유 범위의 찾기 창구 자신이다 — 에디터 범위와 호스트 범위를 본다.",
-        "Source/Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h|findSubsystem": "소유 범위의 찾기 창구 자신이다 — 게임 범위와 엔진 범위를 본다.",
-        "Source/Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h|getSubsystem": "소유 범위의 찾기 창구 자신이다 — 게임 범위와 엔진 범위를 본다."
+        "Source/Core/File/ProcessRoots.h|ProcessRoots::get": "실행 파일 위치로 한 번 정하고 바뀌지 않는 경로 묶음이다. `FileSession::getDefaultRoot` · 로그 파일 · `DynamicLibrary` · Android 진입점이 엔진 범위가 서기 전에 읽는다(언리얼 FPaths 자리)."
     },
     "_owners": {
         "Source/Core/Concurrency/thread": "엔진 스레드 형식 자신이다(std::thread 를 감싸 정지 요청 · 소멸자 합류 · 교착 관찰자를 붙인다)",
