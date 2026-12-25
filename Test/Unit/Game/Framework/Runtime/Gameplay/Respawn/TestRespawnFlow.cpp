@@ -259,9 +259,13 @@ SW_TEST_CASE( RespawnFlowTest, PoliciesAreTriedInOrderAfterTheDelay )
     context._team         = 1;
 
     SW_EXPECT_FALSE( flow.update( sw::GameSeconds{ 5.0f }, context ).has_value() ); // 살아 있으면 쉰다
+    SW_EXPECT_FALSE( flow.isWaitingAfter( sw::GameSeconds{ 0.0f } ) );
     SW_REQUIRE_TRUE( flow.notifyDied( sw::float3{ 10.0f, 0.0f, 0.0f }, 0.0f ) );
     SW_EXPECT_FALSE( flow.notifyDied( sw::float3{}, 0.0f ) ); // 이미 죽었다
+    SW_EXPECT_TRUE( flow.isWaitingAfter( sw::GameSeconds{ 0.5f } ) ); // 묻기만 한다 — 시간은 흐르지 않는다
+    SW_EXPECT_FALSE( flow.isWaitingAfter( sw::GameSeconds{ 1.0f } ) );
     SW_EXPECT_FALSE( flow.update( sw::GameSeconds{ 0.5f }, context ).has_value() );
+    SW_EXPECT_FALSE( flow.isWaitingAfter( sw::GameSeconds{ 0.5f } ) );
     SW_EXPECT_TRUE( flow.getPhase() == sw::RespawnPhase::Waiting );
     SW_EXPECT_NEAR( 0.5f, sw::test::ReflectedFieldRead::readReference<sw::Countdown>( flow, "_delay" ).getRemaining(), kRespawnTolerance ); // `PROPERTY( RuntimeState )` 칸
 
