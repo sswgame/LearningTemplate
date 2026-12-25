@@ -59,7 +59,8 @@ namespace
             NetSimulationBenchGame game;
             NetSimulationHarness   harness;
             NetSimulationDesc      desc{};
-            desc._hostSettings._maxConnections = static_cast<int32>( clientCount );
+            desc._hostSettings._maxConnections          = static_cast<int32>( clientCount );
+            desc._hostSettings._maxConnectionsPerRemote = 0; // 상한 없음 — 클라이언트가 모두 한 주소에서 온다
             if ( harness.initialize( game::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), desc, &game ) == false )
                 return false;
             for ( uint32 index = 0; index < clientCount; ++index )
