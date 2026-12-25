@@ -41,7 +41,7 @@ namespace sw
         for ( int32 seat = kHostSeat + 1; seat < getSeatCount(); ++seat )
         {
             const SeatInput* pInput = server.findInput( seat );
-            pDirector->setRemoteMove( seat, pInput != nullptr ? pInput->_move : float2{} );
+            pDirector->setRemoteMove( seat, pInput != nullptr ? pInput->_move : float2{}, pInput != nullptr ? pInput->_sequence : 0u );
         }
         for ( const SeatAction& action : server.takeActions() )
         {
@@ -57,8 +57,11 @@ namespace sw
         const HiddenRoleGameModeComponent* pDirector = findDirector();
         if ( pDirector == nullptr )
             return;
-        Archive archive;
+        const NetInputAck ack = pDirector->findInputAck( seat );
+        Archive           archive;
         archive << manager.getSubsystem<SceneNetContextSubsystem>().getServerTick();
+        archive << ack.getInputKey();
+        archive << ack.computeServedTicks();
         pDirector->getRound().makeSeatView( pDirector->getRules(), seat ).writeState( archive );
         outBytes.assign( archive.getData(), archive.getData() + archive.getSize() );
     }
@@ -72,22 +75,26 @@ namespace sw
         if ( client.takeState( bytes ) && bytes.empty() == false )
         {
             Archive         archive( bytes.data(), bytes.size() );
-            uint32          serverTick = 0;
+            uint32          serverTick    = 0;
+            uint32          inputSequence = 0;
+            uint32          servedTicks   = 0;
             HiddenRoleRound round;
             archive >> serverTick;
+            archive >> inputSequence;
+            archive >> servedTicks;
             const bool   bRead = round.readState( archive );
             const size_t count = round.getPlayers().size();
             // 판은 비었거나(대기) 지도 데이터의 인원 그대로다 — 내 자리로 인덱싱한다
             const bool bFits = count == 0 || count == static_cast<size_t>( pDirector->getRules()._playerCount );
             if ( bRead && bFits )
-                pDirector->applyReplica( round, serverTick, Duration::fromSeconds( static_cast<float64>( kStateStride ) * NetClock::kTickStep ) );
+                pDirector->applyReplica( round, serverTick, Duration::fromSeconds( static_cast<float64>( kStateStride ) * NetClock::kTickStep ), inputSequence, servedTicks );
         }
         SceneNetContextSubsystem& link = manager.getSubsystem<SceneNetContextSubsystem>();
         if ( link.isBound() )
             pDirector->followServerClock( link.getServerClock() );
         SeatInput input;
-        input._move = pDirector->getMoveInput();
-        client.sendInput( input );
+        input._move = pDirector->getPredictedMove();
+        pDirector->recordSentInput( client.sendInput( input ) );
         for ( const HiddenRoleCommandEntry& command : pDirector->takeCommands() )
         {
             client.sendAction( static_cast<uint32>( command._command ), command._argument );

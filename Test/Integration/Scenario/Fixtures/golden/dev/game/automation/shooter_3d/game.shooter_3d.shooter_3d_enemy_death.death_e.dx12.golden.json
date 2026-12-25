@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/game/automation/shooter_3d/shooter_3d_enemy_death.scenario.xml",
+    "backend": "dx12",
+    "platform": "windows",
+    "commit": "cc19c905a5c40d001f3a36ccdc47f415930d4bcc-dirty",
+    "recordedUnixMs": 1798139523255,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

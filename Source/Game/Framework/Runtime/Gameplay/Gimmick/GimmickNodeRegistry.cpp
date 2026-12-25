@@ -8,7 +8,7 @@
 
 #include "Engine/Audio/Interface/AudioPlayableAsset.h"
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Data/Asset/PrefabAssetType.h"
 #include "Engine/Data/Curve/BlendCurve.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
@@ -81,7 +81,7 @@ namespace sw
             template <typename E>
             static bool isEnumerator( int32 value )
             {
-                return findEnumName( typeFqn<E>(), static_cast<int64>( value ) ) != nullptr;
+                return EnumNameCache::findEnumName( typeFqn<E>(), static_cast<int64>( value ) ) != nullptr;
             }
 
             static bool failParam( GimmickNodeContext& context, const utf8* pMessage )

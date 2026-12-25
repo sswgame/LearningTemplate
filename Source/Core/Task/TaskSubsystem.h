@@ -613,7 +613,7 @@ namespace sw
          */
         struct WaitSpinState
         {
-            uint32 _spinCount{ 0 };         ///< 이번 스핀 예산에서 쓴 `cpuPause` 수
+            uint32 _spinCount{ 0 };         ///< 이번 스핀 예산에서 쓴 `pauseCPU` 수
             uint32 _observedJobEpoch{ 0 };  ///< 마지막으로 큐를 볼 때 읽은 `_jobEpoch`
             bool   _bQueueCheckDue{ true }; ///< 세대와 상관없이 다음 걸음에 큐를 봐야 하면 true(처음 · 일을 하나 한 뒤 · 잠들었다 깬 뒤)
         };

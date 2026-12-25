@@ -1,13 +1,15 @@
 """
 Scripts/lint/rules/assets/assets.py
 
-에셋(Content) 글의 결함 — 두 갈래는 같은 에셋 파일과 같은 정체성 표(`Config/Dev/AssetIdentity.json`)를 보고, 고치는 명령이 다르다.
+에셋(Content) 글의 결함 — 1 · 2 갈래는 같은 에셋 파일과 같은 정체성 표(`Config/Dev/AssetIdentity.json`)를 보고, 고치는 명령이 다르다.
 
 1. 정체성(`identity`): 짝 없는 .meta · .meta 없는 파일, GUID 겹침, HEAD 경로의 GUID 바뀜, 대문자 파일 · 폴더 이름. 판정 · 고치기는 `assets/asset_guid.py`,
    고치는 명령은 `py -3 -m Scripts asset-ids --fix`.
 2. 참조(`references`): 끊어진 에셋 경로 · 옮긴 에셋의 옛 id(지우거나 옮긴 에셋을 가리키던 다른 파일도), 시나리오가 연 폴더에 없는 에셋 이름, 곁 .meta 가 있는 에셋을 `guid:` 대신 경로로 적은 경로 칸 · 글 칸. 칸 읽기 · 풀기는 `assets/asset_reference_scan.py`,
    옮기는 명령은 `py -3 -m Scripts move-asset`, 경로로 적은 참조를 `guid:` 로 고쳐 쓰는 명령은 `py -3 -m Scripts asset-ids --rewrite-references`.
 3. 이름(`snakeCase`): 낱말을 `_` 없이 붙여 쓴 파일 · 폴더 이름. 낱말은 이름 표(`NamingWords.json`)로 나누고 한 낱말은 `ContentFolders.json` 의 `_singleWords` 에 적는다.
+4. 폴더 모양(`structure`): 파일과 하위 폴더의 섞임, 형식 폴더와 겹치는 하위 폴더 이름, `<배포처>/<팩>` 두 단, 배포 도메인의 시험 자료, 미니게임 묶음 · 주제가 아닌 폴더, 없앤 폴더 이름(산출물도 본다). 이름은 `ContentFolders.json` 의 `_layout` 에서 온다.
+5. 팩 매니페스트(`packManifest`): `<Data>` 줄의 차례와 `kind` = 파일 접미사. 차례는 `py -3 -m Scripts sort-pack-manifest` 가 고친다.
 
   py -3 -m Scripts lint assets [--self-check]
 """
@@ -19,12 +21,13 @@ from typing import AbstractSet, Any, Iterable, Mapping
 
 from assets.asset_guid import (
     CONTENT_FOLDER, GUID_LENGTH, LAYOUT, META_EXTENSION, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_asset_id, find_staged_asset_guid_problems,
-    is_guid, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text, make_output_guid, make_output_id, make_source_disk_path, open_index_guid_rows, open_index_outputs, parse_meta,
+    is_extracted_source, is_guid, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text, make_output_guid, make_output_id, make_source_disk_path, open_index_guid_rows, open_index_outputs, parse_meta,
     read_output_ids, read_worktree_texts,
 )
 from common.content_roots import AUTHORED, DEVELOPMENT, SOURCE, AssetIDParts
 from common.cpp_text import get_line_of
 from common.project_constants import CONTENT_FOLDERS_FILE, DIR_CONFIG, DIR_RUNTIME_GAME_PRESET
+from assets.pack_manifest import MANIFEST_SUFFIX, read_data_rows, sort_data_lines
 from assets.asset_reference_scan import (CONFIG_PATH, MISSING_TABLE_MESSAGE, FieldConfig, Reference, collect_pattern_problems, collect_reference_problems, collect_undeclared_problems,
                                          extract_config_patterns, extract_references, find_path_reference_problems, find_undeclared_path_values, is_checked_path, is_config_referrer, list_pattern_files,
                                          find_field_table, list_referrers, load_config, make_asset_set, read_staged_texts, needs_guid_reference, rewrite_path_references)
@@ -83,7 +86,7 @@ class IdentityPart(RulePart):
 
         rules = load_rules(self.root)
         assert make_output_guid("0123456789abcdef0011223344556677", ".MESH") == "28016f06802dfbf1a257d90c3347b2fb"   # C++ AssetGUIDTest.OutputIdentityComesFromSourceAndOutputName 과 같은 글
-        assert make_output_guid("d9ed600a167bad934702f36c3592934b", ".dds") == "0aca38b81bc717fbf1700db82f217064"   # 커밋한 14e2857fcdbad500.png.meta 의 줄, 같은 C++ 테스트
+        assert make_output_guid("d9ed600a167bad934702f36c3592934b", ".dds") == "0aca38b81bc717fbf1700db82f217064"   # 같은 C++ 테스트와 같은 글 — 식이 바뀌면 커밋한 표와 어긋난다
         # 원본 자리는 배치 규칙(`ImportedFolder.make_source_path`)으로 짓는다 — 사례가 배치를 따로 적지 않게 한다.
         models = next(imported for imported in rules.list_imported if imported.folder == "models")
         glb = models.make_source_path("common", "a.glb")
@@ -91,7 +94,7 @@ class IdentityPart(RulePart):
             assert models.make_source_path(*(models.split_source_path(source_id) or ("", "x"))) == source_id, source_id
             assert find_asset_id(make_source_disk_path(source_id)) == source_id, source_id
         assert find_asset_id("Content/common/resource/a.xml") == "common/a.xml" and find_asset_id("Source/a.cpp") is None
-        # 산출물은 원본과 같은 콘텐츠 경로이고, 모델의 머티리얼만 형식 폴더 `materials/` 의 같은 상대 경로다(C++ `AssetDatabaseTest.ImportSourceSitsAtTheSameRelativePathInTheSourceDomain`)
+        # 산출물은 원본과 같은 콘텐츠 경로이고, 모델의 클립 · 머티리얼 · 스켈레톤만 형식 폴더의 같은 상대 경로다(C++ `AssetDatabaseTest.ImportSourceSitsAtTheSameRelativePathInTheSourceDomain`)
         assert next(iterate_imported_sources("common/models/a/b/c.mesh", rules.list_imported)) == (models.make_source_path("common", "a/b/c.glb"), ".mesh")
         assert next(iterate_imported_sources(models.make_source_path("common", "a/b/c.mesh"), rules.list_imported), None) is None   # 원본 트리는 산출물 자리가 아니다
         assert make_output_id(glb, "/b/c.mesh", rules.list_imported) == "common/models/a/b/c.mesh"
@@ -102,6 +105,8 @@ class IdentityPart(RulePart):
         deep = models.make_source_path("common", "a/b.glb")
         assert make_output_id(deep, "/materials/x.material", rules.list_imported) == "common/materials/a/b/x.material"
         assert (deep, "/materials/x.material") in iterate_imported_sources("common/materials/a/b/x.material", rules.list_imported)
+        assert make_output_id(deep, "/animation/run.animclip", rules.list_imported) == "common/animation/a/b/run.animclip"
+        assert make_output_id(deep, "/rigs/b.skeleton.xml", rules.list_imported) == "common/rigs/a/b/b.skeleton.xml"
         assert (deep, "/materials") in iterate_imported_sources("common/materials/a/b", rules.list_imported)   # 산출물 폴더
         assert next(iterate_imported_sources("common/models/a/b/materials/x.material", rules.list_imported), None) is None   # 모델 폴더 안의 옛 자리
         assert make_output_id("common/voice/a.ogg", ".visemes.xml", rules.list_imported) == "common/voice/a.visemes.xml"
@@ -123,7 +128,7 @@ class IdentityPart(RulePart):
         assert add_identity_redirect(table, sample, "0" * 31 + "1").count("IdentityRedirect") == 1   # 같은 옛 GUID 의 줄은 바꾼다
         list_issue, _ = collect_issues({"a/x.prefab.xml": "", "a/x.prefab.xml.meta": make_meta_text("x.prefab.xml", sample),
                                       "a/y.prefab.xml": "", "a/y.prefab.xml.meta": make_meta_text("y.prefab.xml", sample),
-                                      "a/z.ogg": "", "a/w.ogg.meta": make_meta_text("a/w.ogg", other), "a/imported/q.bin": ""}, rules)
+                                      "a/z.ogg": "", "a/w.ogg.meta": make_meta_text("a/w.ogg", other), "a/retargeted/q.animclip": ""}, rules)
         # 곁 .meta 없는 콘텐츠 파일은 원본 서술이 있으면 산출물이고(표에 없으면 원본 GUID + 이름), 없으면 .meta 가 빠진 결함이다. 곁 .meta 가 있으면 손 에셋이다
         outputs, map_output = collect_issues({glb: "", glb + ".meta": make_meta_text(glb, sample), "common/models/a/a.prefab.xml": "", "common/models/b/b.prefab.xml": "",
                                               "common/models/a/a.mirrortable.xml": "", "common/models/a/a.mirrortable.xml.meta": make_meta_text("a.mirrortable.xml", other)}, rules)
@@ -134,8 +139,8 @@ class IdentityPart(RulePart):
         assert not list_issue and map_guid == {sample: "a/horse.glb"}, list_issue
         list_issue, _ = collect_issues({"a/horse.glb.meta": stored, "a/horse.glb": ""}, rules)   # 곁에도 있으면 어느 쪽이 원본인지 둘이다
         assert [issue.kind for issue in list_issue] == ["invalid-meta"], list_issue
-        list_issue, _ = collect_issues({"a/B/hit.ogg": "", "a/B/hit.ogg.meta": make_meta_text("a/B/hit.ogg", sample), "a/b/imported/Q.bin": ""}, rules)   # 건너뛰는 파일도 이름 규칙은 본다
-        assert [(issue.kind, issue.asset_id) for issue in list_issue] == [("uppercase-name", "a/B/hit.ogg"), ("uppercase-name", "a/B/hit.ogg.meta"), ("uppercase-name", "a/b/imported/Q.bin")], list_issue
+        list_issue, _ = collect_issues({"a/B/hit.ogg": "", "a/B/hit.ogg.meta": make_meta_text("a/B/hit.ogg", sample), "a/b/retargeted/Q.animclip": ""}, rules)   # 건너뛰는 파일도 이름 규칙은 본다
+        assert [(issue.kind, issue.asset_id) for issue in list_issue] == [("uppercase-name", "a/B/hit.ogg"), ("uppercase-name", "a/B/hit.ogg.meta"), ("uppercase-name", "a/b/retargeted/Q.animclip")], list_issue
 
 
 SCENARIO_STEP = re.compile(r"<!--.*?-->|<(\w+)\b([^>]*)>", re.DOTALL)
@@ -245,6 +250,9 @@ class ReferencePart(RulePart):
 
 
 PLACEMENT = "placement"
+MAP_FOLDER = "maps"               # 미니게임 정의의 맵이 든 하위 폴더 이름이 묶음 이름이다 — 다른 형식 폴더의 묶음 폴더가 이 이름을 쓴다
+MINIGAMES_SUFFIX = ".minigames.xml"
+SCENE_META_SUFFIX = ".scene.xml" + META_EXTENSION
 AUTOMATION_FOLDER = "automation"   # 시나리오 접미사의 형식 폴더 — 개발 전용 폴더에만 있다
 CHECKED_DOUBLE_EXTENSIONS = (".xml", ".json")   # 이중 접미사(`.x.xml`)가 형식을 말하는 끝 확장자 — 그 밖(`foo.v2.png`)은 이름의 점일 수 있다
 
@@ -264,7 +272,7 @@ def _find_placement_problem(path: str, table: Mapping[str, Any]) -> str | None:
                 f"(도메인 폴더 {' · '.join(domain.folder for domain in LAYOUT.domains)}, DLC 는 {LAYOUT.dlc_parent}/<이름>)")
     is_raw = parts.kind == SOURCE   # 원본 폴더에는 임포트 종류 폴더(`_rawFolders`)만 둔다
     rest = parts.relative.split("/")
-    if len(rest) < 2 or (not is_raw and any(asset_id.startswith(prefix) for prefix in table["_exemptPaths"])):
+    if len(rest) < 2:
         return None   # 도메인 뿌리 파일(credits.md · *.pack.xml)은 형식 폴더 밖이다
     map_format: Mapping[str, str] = table["_formatFolders"]
     set_folder = set(table["_rawFolders"]) if is_raw else {*map_format.values(), *table["_folders"], *table["_importFolders"], *table["_exemptFolders"]}
@@ -321,17 +329,17 @@ class PlacementPart(RulePart):
 
     def self_check(self) -> None:
         table = {"_formatFolders": {".input.xml": "input", ".scene.xml": "maps", ".settings.xml": "settings"},
-                 "_folders": {"data": "", "sounds": ""}, "_importFolders": {"models": ""}, "_exemptFolders": {"automation": ""}, "_exemptPaths": {"engine/textures/test/": ""},
+                 "_folders": {"definitions": "", "sounds": ""}, "_importFolders": {"models": ""}, "_exemptFolders": {"automation": ""},
                  "_rawFolders": {"textures": "", "models": ""}}
         list_pass = ["Content/game/hub/raw/textures/p/a.png", "Content/game/hub/raw/models/p/a.glb", "Content/common/raw/textures/ui/a.png", "Content/engine/resource/input/a.input.xml", "Content/common/resource/credits.md",
-                     "Content/game/hub/resource/maps/p/a.scene.xml", "Content/game/hub/resource/data/p/a.xml", "Content/game/hub/resource/game.pack.xml", "Content/game/hub/resource/models/p/a.mirrortable.xml",
+                     "Content/game/hub/resource/maps/p/a.scene.xml", "Content/game/hub/resource/definitions/p/a.xml", "Content/game/hub/resource/game.pack.xml", "Content/game/hub/resource/models/p/a.mirrortable.xml",
                      "Content/game/hub/dev/automation/p/x/a.scene.xml", "Content/engine/dev/automation/engine/a.scenario.xml", "Content/common/dev/maps/a.scene.xml", "Content/engine/dev/engine.pack.xml",
-                     "Content/engine/raw/dev/textures/a.png", "Content/game/hub/dlc/winter/resource/maps/a.scene.xml", "Content/engine/resource/textures/test/a.sprite.xml", "Content/game/hub/resource/input/p/a.input.xml", "Content/common/resource/sounds/a.ogg",
+                     "Content/engine/raw/dev/textures/a.png", "Content/game/hub/dlc/winter/resource/maps/a.scene.xml", "Content/game/hub/resource/input/p/a.input.xml", "Content/common/resource/sounds/a.ogg",
                      "Content/game/hub/resource/maps/p/a.scene.xml.meta"]
         assert [path for path in list_pass if _find_placement_problem(path, table)] == [], [_find_placement_problem(path, table) for path in list_pass]
-        list_fail = ["Content/common/resource/data/a.input.xml", "Content/engine/resource/character/a.xml", "Content/game/hub/resource/p/maps/a.scene.xml", "Content/game/hub/resource/stuff/p/a.xml",
-                     "Content/common/resource/data/a.unknown.xml", "Content/game/hub/resource/input/p/a.scene.xml", "Content/game/hub/resource/data/dlc_w/a.input.xml", "Content/game/hub/resource/data/p/a.settings.xml",
-                     "Content/common/raw/data/a.png", "Content/game/hub/raw/maps/p/a.png", "Content/game/hub/resource/textures_raw/p/a.png",
+        list_fail = ["Content/common/resource/definitions/a.input.xml", "Content/engine/dev/textures/test/a.sprite.xml", "Content/engine/resource/character/a.xml", "Content/game/hub/resource/p/maps/a.scene.xml", "Content/game/hub/resource/stuff/p/a.xml",
+                     "Content/common/resource/definitions/a.unknown.xml", "Content/game/hub/resource/input/p/a.scene.xml", "Content/game/hub/resource/definitions/dlc_w/a.input.xml", "Content/game/hub/resource/definitions/p/a.settings.xml",
+                     "Content/common/raw/definitions/a.png", "Content/game/hub/raw/maps/p/a.png", "Content/game/hub/resource/textures_raw/p/a.png",
                      "Content/game/hub/resource/automation/p/x/a.scene.xml", "Content/engine/dev/maps/a.input.xml", "Content/engine/dev/stuff/a.xml",
                      "Content/engine/maps/a.scene.xml", "Content/engine/readme.md", "Content/dev/maps/a.scene.xml", "Content/game/resource/maps/a.scene.xml", "Content/game/other/resource/maps/a.scene.xml", "Content/game/hub/dlc/resource/a.xml"]
         assert all(_find_placement_problem(path, table) for path in list_fail), [(path, _find_placement_problem(path, table)) for path in list_fail]
@@ -339,7 +347,6 @@ class PlacementPart(RulePart):
         assert len(_find_game_list_problems(["Config/Game/Hub.json", "Content/game/other/resource/a.xml"])) == 2
 
 
-SETTINGS_PREFIX = "Content/engine/resource/settings/"   # 설정 표 — 파일 이름이 코드의 표 이름이다
 JOINED_WORD_LENGTH = 3   # 이보다 짧은 낱말은 아무 이름이나 나누므로 `SHORT_WORDS` 만 본다
 SHORT_WORDS = ("ui", "2d", "3d")
 
@@ -355,7 +362,7 @@ def _find_joined_words(meta_path: str, set_single: AbstractSet[str], joined: re.
     곁 `.meta` @p meta_path 의 에셋 이름에서 붙여 쓴 토막들. `.meta` 가 있는 것만 보면 임포트 산출물이 빠진다 — 산출물 이름은 원본이 정한다.
     형식 접미사(첫 `.` 뒤)는 이름이 아니다.
     """
-    if not meta_path.endswith(META_EXTENSION) or meta_path.startswith(SETTINGS_PREFIX):
+    if not meta_path.endswith(META_EXTENSION):
         return []
     list_segment = meta_path.split("/")[1:]
     list_segment[-1] = list_segment[-1].split(".", 1)[0]
@@ -363,9 +370,15 @@ def _find_joined_words(meta_path: str, set_single: AbstractSet[str], joined: re.
     return [token for token in dict.fromkeys(list_token) if token not in set_single and joined.fullmatch(token)]
 
 
+def _is_extracted_image(meta_path: str, meta_text: str) -> bool:
+    """모델에서 꺼낸 이미지의 곁 `.meta` 인가 — 산출물처럼 이름을 원본(모델 안 이미지 이름)이 정한다."""
+    meta, asset_id = parse_meta(meta_text), find_asset_id(meta_path.removesuffix(META_EXTENSION))
+    return meta is not None and asset_id is not None and is_extracted_source(asset_id, meta[0])
+
+
 def _make_name_words(table: Mapping[str, object]) -> tuple[set[str], set[str]]:
     """이름 표의 (나누는 데 쓰는 낱말, 그대로 낱말인 것). `_scopedWords` 는 뒤에만 넣는다 — 빠지면 `footprint` 를 `foot` + `print` 로 붙여 썼다고 보고,
-    나누는 낱말에 넣으면 `physicssettings` 같은 지금 이름까지 새로 걸린다."""
+    나누는 낱말에 넣으면 한 낱말인 지금 이름까지 새로 걸린다."""
     set_word = {word for key, list_word in table["_words"].items() if key != "_comment" for word in list_word}
     return set_word, set_word | {word for word in table["_scopedWords"] if word != "_comment"}
 
@@ -382,18 +395,24 @@ class SnakeCasePart(RulePart):
         set_word, set_known = _make_name_words(read_table(self.root, NAMING_WORDS_FILE))
         set_single = {word for key, list_word in read_table(self.root, CONTENT_FOLDERS_FILE)["_singleWords"].items() if key != "_comment" for word in list_word}
         joined = _make_joined_pattern(set_word)
+        map_token = {path: list_token for path in list_path if (list_token := _find_joined_words(path, set_known | set_single, joined))}
+        map_text = read_staged_texts(self.root, list(map_token))
         return [f"{path.removesuffix(META_EXTENSION)}: 이름의 '{token}' 은 붙여 쓴 낱말이다 — `move-asset` 으로 낱말을 `_` 로 나눈다(한 낱말이면 {CONTENT_FOLDERS_FILE} 의 _singleWords)"
-                for path in list_path for token in _find_joined_words(path, set_known | set_single, joined)]
+                for path, list_token in map_token.items() if not _is_extracted_image(path, map_text[path]) for token in list_token]
 
     def self_check(self) -> None:
         set_word = {"common", "tree", "hub", "match", "ability", "gate", "data", "break", "point"}
         assert _make_name_words({"_words": {"a": ["foot", "print"]}, "_scopedWords": {"_comment": "", "footprint": {}}}) == ({"foot", "print"}, {"foot", "print", "footprint"})
         joined = _make_joined_pattern(set_word)
         map_expected = {"Content/common/raw/models/commontree_1.gltf.meta": ["commontree"], "Content/game/hub/resource/hubmatch/abilitygate3d.scene.xml.meta": ["hubmatch", "abilitygate3d"],
-                        "Content/common/raw/models/common_tree_1.gltf.meta": [], "Content/game/hub/resource/data/a.datagate.xml.meta": [], "Content/common/resource/models/commontree_1/commontree_1.prefab.xml": [],
-                        "Content/engine/resource/settings/hubmatch.xml.meta": [], "Content/game/hub/resource/data/breakpoint.xml.meta": []}
+                        "Content/common/raw/models/common_tree_1.gltf.meta": [], "Content/game/hub/resource/definitions/a.datagate.xml.meta": [], "Content/common/resource/models/commontree_1/commontree_1.prefab.xml": [],
+                        "Content/engine/resource/settings/hubmatch.xml.meta": ["hubmatch"], "Content/game/hub/resource/definitions/breakpoint.xml.meta": []}
         found = {path: _find_joined_words(path, set_word | {"breakpoint"}, joined) for path in map_expected}
         assert found == map_expected, found
+        image_meta = "Content/common/raw/textures/a/hairback.png" + META_EXTENSION
+        image_id = find_asset_id(image_meta.removesuffix(META_EXTENSION)) or ""
+        assert _is_extracted_image(image_meta, make_meta_text(image_id, make_output_guid("", image_id)))
+        assert not _is_extracted_image(image_meta, make_meta_text(image_id, create_guid()))
 
 
 GUID_TOKEN = re.compile(r"(?<![0-9a-fA-F])[0-9a-f]{32}(?![0-9a-fA-F])")
@@ -464,7 +483,7 @@ class LayerPart(RulePart):
             assert find_problem(source, target) is not None, (source, target)
 
 
-CATALOG_TABLE_FILE = "Content/engine/resource/settings/datacatalogreferences.xml"
+CATALOG_TABLE_FILE = "Content/engine/resource/settings/data_catalog_references.xml"
 CATALOG_ROOT = re.compile(r'kXMLRootName\s*=\s*"(\w+)"')
 
 
@@ -491,15 +510,158 @@ class CookedRootPart(RulePart):
         assert len(_find_missing_cooked_rows({"a.h": ["A", "B"]}, '<Cooked root="A"/>')) == 1
 
 
+class StructurePart(RulePart):
+    """형식 폴더 안의 모양 — 이름은 `ContentFolders.json` 의 `_layout` 표에서 온다. 기준선 없이 바로 막는다."""
+
+    key = "structure"
+
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+        if not scope.touches((CONTENT_FOLDER,)) and not scope.whole_repo:
+            return []
+        map_key = get_index_keys(self.root)
+        list_path = [path for path in map_key if path.startswith(f"{CONTENT_FOLDER}/") and path.endswith((MINIGAMES_SUFFIX, SCENE_META_SUFFIX))]
+        facts = open_facts(self.root, "assets-minigame-folders", [__file__, str(self.root / CONTENT_FOLDERS_FILE)], list_path, _list_map_tokens, map_key=map_key,
+                           read_texts=lambda list_stale: dict(read_staged_texts(self.root, list_stale)), contribute=lambda _, list_token: list_token)
+        return _find_structure_problems(map_key.keys(), _collect_minigame_folders(facts.summary.keys()), read_table(self.root, CONTENT_FOLDERS_FILE))
+
+    def self_check(self) -> None:
+        table = {"_formatFolders": {".scene.xml": "maps", ".scenario.xml": "automation"}, "_folders": {"sounds": ""}, "_importFolders": {"textures": "", "models": ""},
+                 "_layout": {"_mixedFolders": {"automation": ""}, "_packFolders": ["sounds"], "_vendors": ["kenney"], "_testFolders": ["test"], "_retiredFolders": {"imported": "모델마다 둔다"}, "_topics": ["rendering"], "_gameFolders": {"vfx_sheets": ""},
+                             "_scenarioGroups": {"engine": "", "testbed": ""}}}
+        resource, dev = "Content/game/hub/resource/", "Content/game/hub/dev/"
+        automation = f"{dev}{AUTOMATION_FOLDER}/"
+        farm, stray = "0" * 31 + "1", "0" * 31 + "2"
+        definitions = f'<Minigames>\n  <!-- <Minigame name="old" map="guid:{stray}"/> -->\n  <Minigame name="farm" map="guid:{farm}"/>\n</Minigames>\n'
+        map_text = {resource + "definitions/hub/hub.minigames.xml": definitions}
+        for bundle, guid in (("farm", farm), ("stray", stray)):
+            map_text[f"{resource}maps/{bundle}/{bundle}{SCENE_META_SUFFIX}"] = make_meta_text(f"{bundle}.scene.xml", guid)
+        set_bundle = _collect_minigame_folders({token for path, text in map_text.items() for token in _list_map_tokens(path, text)})
+        assert set_bundle == {"farm"}, set_bundle   # 정의가 가리키지 않는 맵의 폴더는 묶음이 아니다
+
+        def find_problems(*list_path: str) -> list[str]:
+            return _find_structure_problems({name for path in list_path for name in (path, path + META_EXTENSION)}, set_bundle, table)
+
+        list_pass = [resource + "maps/farm/farm.scene.xml", resource + "textures/farm/a.png", resource + "textures/vfx_sheets/a.png", dev + "maps/rendering/a.scene.xml", automation + "farm/a.scenario.xml", automation + "rendering/a.scenario.xml",
+                     automation + "testbed/load/a.scenario.xml", "Content/common/resource/sounds/kenney/ui/a.ogg", "Content/game/hub/raw/models/farm/kenney/city/a.glb"]
+        assert find_problems(*list_pass) == [], find_problems(*list_pass)
+        assert len(find_problems(resource + "maps/farm/farm.scene.xml", resource + "maps/farm/deep/b.scene.xml")) == 1   # 파일과 하위 폴더가 섞였다
+        for path in (resource + "textures/farm/maps/a.png",                   # 형식 폴더 이름의 하위 폴더
+                     "Content/common/raw/textures/kenney_ui/a.png",           # <배포처>_<팩>
+                     "Content/common/resource/sounds/kenney/a.ogg",           # 팩 폴더가 없는 소리
+                     "Content/common/resource/textures/test/a.png",           # 배포 도메인의 시험 자료
+                     resource + "textures/stray/a.png",                       # 묶음도 표의 이름도 아닌 폴더
+                     resource + "maps/stray/stray.scene.xml",                 # 정의 없는 maps 폴더
+                     dev + "maps/stray/a.scene.xml", dev + "maps/rendering/deep/a.scene.xml", automation + "stray/a.scenario.xml", automation + "testbed/a.scenario.xml"):
+            assert len(find_problems(path)) == 1, (path, find_problems(path))
+        assert len(_find_structure_problems({resource + "materials/imported/a.material"}, set_bundle, table)) == 1   # 없앤 폴더 — 곁 `.meta` 없는 산출물도 막는다
+
+
+def _list_map_tokens(path: str, text: str) -> list[str]:
+    """묶음 판정의 색인 토큰 — 정의(`*.minigames.xml`)는 `map` 의 GUID 마다 `<GUID>`, 배포 game 맵의 `.meta` 는 `<GUID> <maps/ 의 폴더>`."""
+    if path.endswith(MINIGAMES_SUFFIX):
+        return re.findall(r'<Minigame\b[^>]*\smap="guid:([0-9a-f]{32})"', re.sub(r"<!--.*?-->", "", text, flags=re.S))
+    parts = LAYOUT.split_asset_id(find_asset_id(path) or "")
+    if parts is None or parts.kind != AUTHORED or parts.domain != "game" or (meta := parse_meta(text)) is None:
+        return []   # 깨진 .meta 는 정체성 검사가 알린다
+    rest = parts.relative.split("/")
+    return [f"{meta[0]} {rest[1]}"] if rest[0] == MAP_FOLDER and len(rest) > 2 else []
+
+
+def _collect_minigame_folders(set_token: AbstractSet[str]) -> set[str]:
+    """미니게임 묶음 이름 — 정의의 `map` 이 가리키는 배포 game 맵의 `maps/<폴더>`(`_list_map_tokens` 의 토큰에서)."""
+    return {bundle for guid, _, bundle in (token.partition(" ") for token in set_token) if bundle and guid in set_token}
+
+
+def _find_structure_problems(set_index: AbstractSet[str], set_minigame_folder: AbstractSet[str], table: Mapping[str, Any]) -> list[str]:
+    """정체성을 가진 콘텐츠 파일(곁 `.meta` 가 있는 것 — 임포트 산출물은 원본을 따른다)의 폴더 모양 문제들."""
+    layout = table["_layout"]
+    set_format = {*table["_formatFolders"].values(), *table["_folders"], *table["_importFolders"]}
+    list_entry = [(path, parts, parts.relative.split("/")) for path in set_index
+                  if not path.endswith(META_EXTENSION) and path.startswith(f"{CONTENT_FOLDER}/") and path + META_EXTENSION in set_index
+                  and (asset_id := find_asset_id(path)) is not None and (parts := LAYOUT.split_asset_id(asset_id)) is not None]
+    set_bundle = set_minigame_folder | layout["_gameFolders"].keys()
+    retired: Mapping[str, str] = layout["_retiredFolders"]   # 산출물 폴더도 막으려고 곁 `.meta` 를 묻지 않는다
+    list_problem = [f"{path}: '{name}' 폴더는 없앴다 — {retired[name]}" for path in sorted(set_index)
+                    if path.startswith(f"{CONTENT_FOLDER}/") and (name := next((name for name in path.split("/")[:-1] if name in retired), None)) is not None]
+    map_file: dict[str, str] = {}   # 폴더 → 그 폴더 바로 아래의 파일 하나
+    set_parent: set[str] = set()    # 하위 폴더가 있는 폴더
+
+    for path, parts, rest in sorted(list_entry, key=lambda entry: entry[0]):
+        if len(rest) < 2 or rest[0] == "layers":
+            continue   # 도메인 뿌리 파일, 덮는 경로를 흉내 내는 층
+        folder, list_middle = rest[0], rest[1:-1]
+        if folder not in layout["_mixedFolders"]:
+            root = path[:-len("/".join(rest[1:])) - 1]
+            for end in range(len(list_middle)):
+                set_parent.add("/".join([root, *list_middle[:end]]))
+            map_file.setdefault("/".join([root, *list_middle]), path)
+        list_reason = []
+        if folder != AUTOMATION_FOLDER and (name := next((name for name in list_middle if name in set_format), None)) is not None:
+            list_reason.append(f"하위 폴더 '{name}' 가 형식 폴더 이름과 겹친다 — 무엇을 담는지로 이름을 바꾼다")
+        if (name := next((name for name in list_middle if name.startswith(tuple(f"{vendor}_" for vendor in layout["_vendors"]))), None)) is not None:
+            list_reason.append(f"'{name}' 는 `<배포처>/<팩>` 두 단으로 나눈다")
+        if folder in layout["_packFolders"] and parts.domain == "common" and len(list_middle) < 2:
+            list_reason.append(f"{folder}/ 아래는 `<배포처>/<팩>/` 두 단이다")
+        if parts.kind == AUTHORED and (name := next((name for name in list_middle if name in layout["_testFolders"]), None)) is not None:
+            list_reason.append(f"배포 도메인에 시험 자료 폴더 '{name}' 를 두지 않는다 — {LAYOUT.development_domain}/<도메인>/ 으로 옮긴다")
+        if parts.kind == AUTHORED and parts.domain == "game" and list_middle and list_middle[0] not in set_bundle:
+            list_reason.append(f"'{list_middle[0]}' 는 미니게임 묶음(*.minigames.xml 의 맵이 든 maps/ 폴더)이 아니다 — 여럿이 쓰는 묶음이면 {CONTENT_FOLDERS_FILE} 의 _layout._gameFolders 에 적는다")
+        if parts.kind == DEVELOPMENT and folder == MAP_FOLDER and (len(list_middle) != 1 or list_middle[0] not in layout["_topics"]):
+            list_reason.append(f"개발 전용 맵은 `maps/<주제>/` 바로 아래에 둔다(주제: {' · '.join(layout['_topics'])})")
+        if folder == AUTOMATION_FOLDER and path.endswith(".scenario.xml"):
+            group = list_middle[0] if list_middle else ""
+            if group == "testbed" and len(list_middle) < 2:
+                list_reason.append(f"{AUTOMATION_FOLDER}/testbed/ 에는 실행 방식의 하위 폴더만 둔다 — 시나리오는 그 미니게임 묶음이나 주제 폴더로 옮긴다")
+            elif group not in set_bundle and group not in layout["_topics"] and group not in layout["_scenarioGroups"]:
+                list_reason.append(f"시나리오 폴더 '{group}' 가 미니게임 묶음도 주제(_layout._topics)도 아니다")
+        list_problem += [f"{path}: {reason}" for reason in list_reason]
+    return list_problem + [f"{map_file[folder]}: {folder}/ 에 파일과 하위 폴더가 섞여 있다 — 파일을 주제 하위 폴더로 옮긴다" for folder in sorted(set_parent & map_file.keys())]
+
+
+class PackManifestPart(RulePart):
+    """팩 매니페스트의 `<Data>` 줄 — 차례(owner 없는 줄이 먼저, owner · kind 순)와, `kind` 가 가리키는 파일의 접미사와 같은가."""
+
+    key = "packManifest"
+    roots = (f"{CONTENT_FOLDER}/",)
+    suffixes = (MANIFEST_SUFFIX,)
+
+    def inspect(self, file: SourceFile) -> dict[str, Any]:
+        return {"sorted": sort_data_lines(file.text) == file.text, "rows": [(row.get("kind", ""), row.get("asset", "")) for row in read_data_rows(file.text)]}
+
+    def evaluate(self, scope: LintScope, found: Mapping[str, Any]) -> list[str]:
+        list_problem = [f"{path}: <Data> 줄이 owner(없으면 앞) · kind 순이 아니다 — `py -3 -m Scripts sort-pack-manifest`" for path, fact in found.items() if not fact["sorted"]]
+        if not scope.whole_repo:
+            return list_problem   # shortcut: GUID 를 파일로 풀려면 저장소 전체 지도가 필요해 커밋 훅에서는 차례만 본다. 묶음 검증의 `lint --all` 이 본다.
+        map_guid = {guid: asset_id for list_row in open_index_guid_rows(self.root, load_rules(self.root)).map_fact.values() for guid, asset_id in list_row}
+        return list_problem + [problem for path, fact in found.items() for problem in _find_kind_problems(path, fact["rows"], map_guid)]
+
+    def self_check(self) -> None:
+        text = '<ContentPack>\n  <Depends pack="b"/>\n  <Data kind="z" owner="a" asset="1"/>\n  <Data kind="b" owner="a" asset="2"/>\n  <Data kind="y" asset="3"/>\n</ContentPack>\n'
+        assert sort_data_lines(text) == '<ContentPack>\n  <Depends pack="b"/>\n  <Data kind="y" asset="3"/>\n  <Data kind="b" owner="a" asset="2"/>\n  <Data kind="z" owner="a" asset="1"/>\n</ContentPack>\n'
+        map_guid = {"1": "game/definitions/a/a.monsters.xml", "2": "game/definitions/flags.xml"}
+        assert _find_kind_problems("p", [("monsters", "1"), ("flags", "2"), ("appearance", "")], map_guid) == []
+        assert len(_find_kind_problems("p", [("MonsterCatalog", "1")], map_guid)) == 1
+
+
+def _find_kind_problems(path: str, list_row: Iterable[tuple[str, str]], map_guid: Mapping[str, str]) -> list[str]:
+    """`kind` 는 가리키는 파일의 접미사(`a.monsters.xml` → `monsters`)다. 폴더 줄 · 끊어진 GUID 는 다른 검사가 본다."""
+    list_problem = []
+    for kind, guid in list_row:
+        name = map_guid.get(guid, "").rsplit("/", 1)[-1]
+        if name and kind != name.split(".")[-2]:
+            list_problem.append(f"{path}: kind '{kind}' 가 파일 접미사 '{name.split('.')[-2]}'({name})와 다르다 — 종류 이름은 접미사 하나로 쓴다(코드의 kDataKind 도 함께)")
+    return list_problem
+
+
 class AssetsRule(LintRule):
     id = "assets"
     group = "참조"
-    blocks = "에셋 정체성 결함(곁 .meta · GUID 겹침 · HEAD 경로의 GUID 바뀜 · 대문자 이름) · 끊어진 에셋 경로 · 옮긴 에셋의 옛 id · 곁 .meta 가 있는 에셋을 경로로 적은 참조 · 형식 폴더 · 소유자 층 밖의 Content 자리 · 낱말을 붙여 쓴 이름 · 층을 거슬러 가리키는 참조(engine → common, common → 게임 팩, 선언 없는 팩 → 팩)"
+    blocks = "에셋 정체성 결함(곁 .meta · GUID 겹침 · HEAD 경로의 GUID 바뀜 · 대문자 이름) · 끊어진 에셋 경로 · 옮긴 에셋의 옛 id · 곁 .meta 가 있는 에셋을 경로로 적은 참조 · 형식 폴더 · 소유자 층 밖의 Content 자리 · 낱말을 붙여 쓴 이름 · 층을 거슬러 가리키는 참조(engine → common, common → 게임 팩, 선언 없는 팩 → 팩) · 형식 폴더 안의 모양(섞임 · 묶음 · 주제 · 배포처/팩) · 팩 매니페스트의 <Data> 차례와 kind"
     why_not_type = ("정체성은 곁 .meta 의 글이라 형식이 말하지 못하고, 글로 남는 참조(CMake · 명령 줄 · 정체성 없는 폴더 · 작업 사본)가 있는지도 형식이 말하지 못한다"
                     "(고치는 것은 `asset-ids --fix` · `move-asset`). 에셋 자리는 파일 경로라 형식이 말하지 못한다")
     tables = ("Baseline",)
     inputs = ("Config/Dev/AssetIdentity.json", "Config/Dev/AssetReferenceFields.json", CONTENT_FOLDERS_FILE, CATALOG_TABLE_FILE)
-    parts = (IdentityPart, ReferencePart, PlacementPart, SnakeCasePart, LayerPart, CookedRootPart)
+    parts = (IdentityPart, ReferencePart, PlacementPart, SnakeCasePart, LayerPart, CookedRootPart, StructurePart, PackManifestPart)
     caches_inspect = True   # inspect 하는 갈래는 cookedRoot 하나이고 헤더 글만 본다. 저장소 전체 실행이 Source 헤더를 매번 다시 읽었다
     baseline_comment = ("Content 배치 이전 기준선(assets 의 placement) — ContentFolders.json 규칙 밖에 있는 옛 자리. 옮기면 `py -3 -m Scripts lint assets --ratchet` 으로 줄을 지운다. "
                         "새 줄을 더하지 않는다(새 파일은 규칙 자리에 둔다).")

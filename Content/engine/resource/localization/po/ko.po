@@ -9,53 +9,53 @@ msgstr ""
 "X-Generator: SWEngine LocalizationTools\n"
 
 #. Context: TextWidget._text
-#: engine/ui/replay_bar.ui.xml
+#: engine/ui/screens/replay_bar.ui.xml
 msgctxt "-1s"
 msgid "-1s"
 msgstr "-1초"
 
 #. Context: TextWidget._text
-#: engine/ui/key_rebind.ui.xml
+#: engine/ui/screens/key_rebind.ui.xml
 msgctxt "Already used by"
 msgid "Already used by"
 msgstr "이미 사용 중:"
 
 #. Context: SliderWidget._accessibleName
-#: engine/ui/quantity.ui.xml
+#: engine/ui/screens/quantity.ui.xml
 msgctxt "Amount"
 msgid "Amount"
 msgstr "양"
 
 #. Context: TextWidget._text
-#: engine/ui/confirm_unsaved.ui.xml
-#: engine/ui/options.ui.xml
+#: engine/ui/screens/confirm_unsaved.ui.xml
+#: engine/ui/screens/options.ui.xml
 msgctxt "Apply"
 msgid "Apply"
 msgstr "적용"
 
 #. Context: TextWidget._text
-#: engine/ui/confirm_unsaved.ui.xml
-#: engine/ui/key_rebind.ui.xml
-#: engine/ui/quantity.ui.xml
+#: engine/ui/screens/confirm_unsaved.ui.xml
+#: engine/ui/screens/key_rebind.ui.xml
+#: engine/ui/screens/quantity.ui.xml
 msgctxt "Cancel"
 msgid "Cancel"
 msgstr "취소"
 
 #. Context: TextWidget._text
-#: engine/ui/options.ui.xml
-#: engine/ui/replay_bar.ui.xml
+#: engine/ui/screens/options.ui.xml
+#: engine/ui/screens/replay_bar.ui.xml
 msgctxt "Close"
 msgid "Close"
 msgstr "닫기"
 
 #. Context: TextWidget._text
-#: engine/ui/options.ui.xml
+#: engine/ui/screens/options.ui.xml
 msgctxt "Defaults"
 msgid "Defaults"
 msgstr "기본값"
 
 #. Context: TextWidget._text
-#: engine/ui/confirm_unsaved.ui.xml
+#: engine/ui/screens/confirm_unsaved.ui.xml
 msgctxt "Discard"
 msgid "Discard"
 msgstr "버리기"
@@ -416,49 +416,49 @@ msgid "unknown"
 msgstr "알 수 없음"
 
 #. Context: TextWidget._text
-#: engine/ui/replay_bar.ui.xml
+#: engine/ui/screens/replay_bar.ui.xml
 msgctxt "Free camera"
 msgid "Free camera"
 msgstr "자유 카메라"
 
 #. Context: TextWidget._text
-#: engine/ui/pause.ui.xml
+#: engine/ui/screens/pause.ui.xml
 msgctxt "Game Rules"
 msgid "Game Rules"
 msgstr "게임 규칙"
 
 #. Context: TextWidget._text
-#: engine/ui/confirm_countdown.ui.xml
+#: engine/ui/screens/confirm_countdown.ui.xml
 msgctxt "Keep"
 msgid "Keep"
 msgstr "유지"
 
 #. Context: TextWidget._text
-#: engine/ui/confirm_countdown.ui.xml
+#: engine/ui/screens/confirm_countdown.ui.xml
 msgctxt "Keep these display settings?"
 msgid "Keep these display settings?"
 msgstr "이 디스플레이 설정을 유지할까요?"
 
 #. Context: TextWidget._text
-#: engine/ui/pause.ui.xml
+#: engine/ui/screens/pause.ui.xml
 msgctxt "Leave Minigame"
 msgid "Leave Minigame"
 msgstr "미니게임 나가기"
 
 #. Context: TextWidget._text
-#: engine/ui/replay_bar.ui.xml
+#: engine/ui/screens/replay_bar.ui.xml
 msgctxt "Load"
 msgid "Load"
 msgstr "불러오기"
 
 #. Context: TextWidget._text
-#: engine/ui/loading.ui.xml
+#: engine/ui/screens/loading.ui.xml
 msgctxt "Loading"
 msgid "Loading"
 msgstr "로딩 중"
 
 #. Context: TextWidget._text
-#: engine/ui/main_menu.ui.xml
+#: engine/ui/screens/main_menu.ui.xml
 msgctxt "Main Menu"
 msgid "Main Menu"
 msgstr "메인 메뉴"
@@ -474,89 +474,89 @@ msgid "Some changes take effect after a restart."
 msgstr "일부 변경은 다시 시작한 뒤 적용됩니다."
 
 #. Context: TextWidget._text
-#: engine/ui/quantity.ui.xml
+#: engine/ui/screens/quantity.ui.xml
 msgctxt "OK"
 msgid "OK"
 msgstr "확인"
 
 #. Context: TextWidget._text
-#: engine/ui/main_menu.ui.xml
-#: engine/ui/options.ui.xml
-#: engine/ui/pause.ui.xml
+#: engine/ui/screens/main_menu.ui.xml
+#: engine/ui/screens/options.ui.xml
+#: engine/ui/screens/pause.ui.xml
 msgctxt "Options"
 msgid "Options"
 msgstr "옵션"
 
 #. Context: TextWidget._text
-#: engine/ui/replay_bar.ui.xml
+#: engine/ui/screens/replay_bar.ui.xml
 msgctxt "Pause"
 msgid "Pause"
 msgstr "일시정지"
 
 #. Context: TextWidget._text
-#: engine/ui/pause.ui.xml
+#: engine/ui/screens/pause.ui.xml
 msgctxt "Paused"
 msgid "Paused"
 msgstr "일시 정지"
 
 #. Context: TextWidget._text
-#: engine/ui/key_rebind.ui.xml
+#: engine/ui/screens/key_rebind.ui.xml
 msgctxt "Press a key. Escape cancels; hold Escape for one second to bind it."
 msgid "Press a key. Escape cancels; hold Escape for one second to bind it."
 msgstr "키를 누르세요. Esc 는 취소, Esc 를 1초 누르고 있으면 Esc 를 지정합니다."
 
 #. Context: TextWidget._text
-#: engine/ui/main_menu.ui.xml
-#: engine/ui/pause.ui.xml
+#: engine/ui/screens/main_menu.ui.xml
+#: engine/ui/screens/pause.ui.xml
 msgctxt "Quit Game"
 msgid "Quit Game"
 msgstr "게임 종료"
 
 #. Context: TextInputWidget._hintText
-#: engine/ui/replay_bar.ui.xml
+#: engine/ui/screens/replay_bar.ui.xml
 msgctxt "Replay file (.swreplay, absolute path)"
 msgid "Replay file (.swreplay, absolute path)"
 msgstr "리플레이 파일(.swreplay, 절대 경로)"
 
 #. Context: TextWidget._text
-#: engine/ui/pause.ui.xml
+#: engine/ui/screens/pause.ui.xml
 msgctxt "Resume"
 msgid "Resume"
 msgstr "계속하기"
 
 #. Context: TextWidget._text
-#: engine/ui/pause.ui.xml
+#: engine/ui/screens/pause.ui.xml
 msgctxt "Return to Title"
 msgid "Return to Title"
 msgstr "타이틀로 돌아가기"
 
 #. Context: TextWidget._text
-#: engine/ui/confirm_countdown.ui.xml
-#: engine/ui/options.ui.xml
+#: engine/ui/screens/confirm_countdown.ui.xml
+#: engine/ui/screens/options.ui.xml
 msgctxt "Revert"
 msgid "Revert"
 msgstr "되돌리기"
 
 #. Context: TextWidget._text
-#: engine/ui/confirm_countdown.ui.xml
+#: engine/ui/screens/confirm_countdown.ui.xml
 msgctxt "Reverting in"
 msgid "Reverting in"
 msgstr "되돌리기까지"
 
 #. Context: TextWidget._text
-#: engine/ui/options.ui.xml
+#: engine/ui/screens/options.ui.xml
 msgctxt "Some changes take effect after a restart."
 msgid "Some changes take effect after a restart."
 msgstr "일부 변경은 다시 시작한 뒤 적용됩니다."
 
 #. Context: TextWidget._text
-#: engine/ui/main_menu.ui.xml
+#: engine/ui/screens/main_menu.ui.xml
 msgctxt "Start Game"
 msgid "Start Game"
 msgstr "게임 시작"
 
 #. Context: TextWidget._text
-#: engine/ui/key_rebind.ui.xml
+#: engine/ui/screens/key_rebind.ui.xml
 msgctxt "Swap"
 msgid "Swap"
 msgstr "맞바꾸기"
@@ -587,13 +587,13 @@ msgid "Island save slot {slot} of {count}"
 msgstr "섬 저장 칸 {slot} / {count}"
 
 #. Context: TextWidget._text
-#: engine/ui/confirm_unsaved.ui.xml
+#: engine/ui/screens/confirm_unsaved.ui.xml
 msgctxt "You have changes that are not applied."
 msgid "You have changes that are not applied."
 msgstr "적용하지 않은 변경이 있습니다."
 
 #. Context: TextWidget._text
-#: engine/ui/parts/input_hint.ui.xml
+#: engine/ui/parts/hud/input_hint.ui.xml
 msgctxt "[action=UI.Accept] Select"
 msgid "[action=UI.Accept] Select"
 msgstr "[action=UI.Accept] 선택"
@@ -810,7 +810,7 @@ msgstr "조작"
 
 #. Context: Options menu label
 #. Max length: 32
-#: engine/settings/debughud.settings.xml
+#: engine/settings/debug_hud.settings.xml
 msgctxt "settings.category.debug"
 msgid "Debug"
 msgstr "디버그"
@@ -1296,7 +1296,7 @@ msgid "Send usage data to help improve the game."
 msgstr "게임 개선에 쓰도록 사용 데이터를 보냅니다."
 
 #. Context: TextWidget._text
-#: engine/ui/replay_bar.ui.xml
+#: engine/ui/screens/replay_bar.ui.xml
 msgctxt "x1"
 msgid "x1"
 msgstr "x1"

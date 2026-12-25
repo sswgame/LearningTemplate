@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Base/ScopedRollback.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
@@ -324,14 +325,12 @@ SW_TEST_CASE( RegistrationListTest, ListAppearsInTheGlobalEnumerationWhileAlive 
         // 살아 있는 모든 목록에서 같은 이름이 둘 오르지 않았다(리로드 표지 밖의 중복은 목록이 거절한다).
         for ( const RegistrationListBase* pList : listRegistration )
         {
+            unordered_set<string> uniqueName; // 테스트 케이스 목록만 1 만 줄이 넘는다 — 이름 쌍마다 견주지 않는다
             for ( uint32 index = 0; index < pList->getCount(); ++index )
             {
-                if ( pList->getNameAt( index ).empty() )
-                    continue;
-                for ( uint32 other = index + 1; other < pList->getCount(); ++other )
-                {
-                    SW_EXPECT_FALSE_MSG( pList->getNameAt( index ) == pList->getNameAt( other ), pList->getListName() );
-                }
+                const string& name = pList->getNameAt( index );
+                if ( name.empty() == false )
+                    SW_EXPECT_TRUE_MSG( uniqueName.insert( name ).second, pList->getListName() );
             }
         }
     }

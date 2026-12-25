@@ -186,7 +186,7 @@ namespace sw
 
     bool StartupCaptureSubsystem::isScreenStable()
     {
-        const GameObjectManager* const pManager = engine::findActiveObjectManager();
+        const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
         // 첫 씬이 플레이를 시작하기 전(로딩 화면을 열기 전)은 자리 잡지 않았다 — 판정 자체는 편집 모드도 찍으므로 플레이를 보지 않는다.
         return pManager != nullptr && pManager->hasBegunPlay() && AutomationBlocker::isReadyForCapture( pManager );
     }
@@ -212,7 +212,7 @@ namespace sw
         if ( shotTotal > 1u )
         {
             StringBuilder<constant::buffer::kMax1024> numbered;
-            numbered.appendFormat( "%#_%03u%#", PathText::removeExtension( path ), _shotCount, PathText::getExtension( path ) );
+            numbered.appendFormat( "%#_%03u%#", PathUtil::removeExtension( path ), _shotCount, PathUtil::getExtension( path ) );
             path = numbered.toString();
         }
         ++_shotCount;

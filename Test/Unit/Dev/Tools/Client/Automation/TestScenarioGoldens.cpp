@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -106,12 +107,12 @@ SW_TEST_CASE( ScenarioGoldensTest, EveryChainBackendHasGoldens )
     for ( const string_view domain : { "engine", "editor", "game" } )
     {
         bool bAnyScenario = false; // 묶음마다 시나리오가 있지는 않지만 도메인 전체로는 하나 이상 있어야 한다
-        for ( const string& groupFolder : test::listAutomationFolders( engine::getSubsystem<AssetPaths>().getRootFolderPath(), domain, {} ) )
+        for ( const string& groupFolder : test::ScenarioFileCheck::listAutomationFolders( engine::getSubsystem<AssetPaths>().getRootFolderPath(), domain, {} ) )
         {
             bAnyScenario = Util::validateFolder( groupFolder, listTag ) || bAnyScenario;
             for ( const string_view subFolder : { "editor", "render", "rhi_swap", "desktop", "sequence", "showcase" } )
             {
-                bAnyScenario = Util::validateFolder( PathText::joinPath( groupFolder, subFolder ), listTag ) || bAnyScenario;
+                bAnyScenario = Util::validateFolder( PathUtil::joinPath( groupFolder, subFolder ), listTag ) || bAnyScenario;
             }
         }
         SW_EXPECT_TRUE( bAnyScenario );

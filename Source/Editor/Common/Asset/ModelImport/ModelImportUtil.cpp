@@ -87,7 +87,7 @@ namespace sw::editor
         for ( AbsolutePath folder = sourceFolder; folder.empty() == false; )
         {
             const AbsolutePath parent = folder.getParent();
-            if ( StringUtil::equals( PathText::getFileNamePart( folder.str() ), ModelImporter::kImportFolder, TextCase::IgnoreCase ) )
+            if ( StringUtil::equals( PathUtil::getFileNamePart( folder.str() ), ModelImporter::kImportFolder, TextCase::IgnoreCase ) )
                 return parent;
             if ( parent.empty() || parent.isSamePath( folder ) )
                 break;
@@ -138,7 +138,7 @@ namespace sw::editor
             if ( isExternalURI( pData->buffers[bufferIndex].uri ) )
                 mixFile( resolveURI( sourcePath, pData->buffers[bufferIndex].uri ) );
         }
-        // 텍스처 원본 폴더 밖의 이미지는 공유 원본으로 꺼낸다. 자리 · 쓰임은 머티리얼 칸이 정하므로(`ModelImportMaterial::writeEmbeddedImage`) 바이트만 섞는다.
+        // 텍스처 원본 폴더 밖의 이미지는 텍스처 원본으로 꺼낸다. 자리 · 쓰임은 머티리얼 칸이 정하므로(`ModelImportMaterial::writeEmbeddedImage`) 바이트만 섞는다.
         for ( cgltf_size imageIndex = 0; imageIndex < pData->images_count; ++imageIndex )
         {
             if ( isExternalURI( pData->images[imageIndex].uri ) == false )

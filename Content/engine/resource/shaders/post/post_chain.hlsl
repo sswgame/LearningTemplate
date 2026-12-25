@@ -12,8 +12,8 @@
  *          `SW_POST_*` 를 하나도 안 켜면 이 셰이더는 `fullscreen_blit.hlsl` 과 같다(원본을 그대로 낸다).
  */
 #include "binding/binding.hlsli"
-#include "fullscreen.hlsli"
-#include "present_output.hlsli"
+#include "common/fullscreen.hlsli"
+#include "common/present_output.hlsli"
 
 #if defined( SW_POST_FXAA )
     #include "post/post_fxaa.hlsli"
@@ -25,10 +25,10 @@
     #include "post/post_outline.hlsli"
 #endif
 #if defined( SW_POST_TONEMAP )
-    #include "display_encode.hlsli"
+    #include "post/display_encode.hlsli"
     #include "post/post_grade.hlsli"
 #elif defined( SW_POST_DISPLAY_ENCODE )
-    #include "display_encode.hlsli"
+    #include "post/display_encode.hlsli"
     #include "post/post_grade.hlsli" // 보기 모드의 화면 버퍼 합성(CameraGrade::applyScreenBuffer)만 쓴다
 #endif
 

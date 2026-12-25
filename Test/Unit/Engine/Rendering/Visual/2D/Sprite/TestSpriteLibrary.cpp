@@ -15,7 +15,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr string_view kBaseLibrary = R"(<SpriteLibrary _atlasPath="engine/textures/test/quadrants.dds" _atlasPixelSize="64,64">
+    constexpr string_view kBaseLibrary = R"(<SpriteLibrary _atlasPath="dev/engine/textures/test/quadrants.dds" _atlasPixelSize="64,64">
         <_listCategory>
             <SpriteLibraryCategory _name="Body">
                 <_listLabel>
@@ -53,7 +53,7 @@ SW_TEST_CASE( SpriteLibraryTest, ChildChangesOnlyWhatItNames )
                        baseID );
     SpriteLibrary library;
     SW_REQUIRE_TRUE( library.loadFromDetachedText( text.view(), "<test>" ) );
-    SW_EXPECT_EQUAL( string( "engine/textures/test/quadrants.dds" ), library._atlasPath.path() ); // 물려받음
+    SW_EXPECT_EQUAL( string( "dev/engine/textures/test/quadrants.dds" ), library._atlasPath.path() ); // 물려받음
     const SpriteLibraryLabel* pIdle = library.findLabel( "Body", "Idle" );
     SW_REQUIRE_TRUE( pIdle != nullptr );
     SW_EXPECT_NEAR( 0.5f, pIdle->_uvRect._y, 1e-6f );

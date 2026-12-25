@@ -114,7 +114,7 @@ namespace sw
 
     uint64 PackStreamWriter::makePathHash( string_view relativePath )
     {
-        return PackReader::makePathHash( PathText::normalizeSeparators( relativePath ) );
+        return PackReader::makePathHash( PathUtil::normalizeSeparators( relativePath ) );
     }
 
     unexpected<Error> PackStreamWriter::fail( Error error )
@@ -128,7 +128,7 @@ namespace sw
     {
         if ( _state != State::Closed || _packPath.empty() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack stream writer writes one pack - make a new writer for the next", packPath.str() } );
-        if ( isPackBlockSizeValid( desc._blockSize ) == false )
+        if ( PackHeader::isBlockSizeValid( desc._blockSize ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack block size must be a power of two within the format limits (PackConfig _blockSize)", packPath.str() } );
         if ( desc._writeWindowBytes == 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack write window must not be zero (PackConfig _writeWindowBytes)", packPath.str() } );
@@ -230,7 +230,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack stream writer is not open (or failed earlier)", relativePath } );
         PendingEntry entry;
         entry._storage      = storage;
-        entry._relativePath = PathText::normalizeSeparators( relativePath );
+        entry._relativePath = PathUtil::normalizeSeparators( relativePath );
         entry._pathHash     = PackReader::makePathHash( entry._relativePath );
         entry._bytes        = std::move( bytes );
         // FAT 은 경로 해시 오름차순이고 리더는 해시 하나에 항목 하나만 든다 — 같은 해시도 오류다(어느 쪽이 이길지 조용히 정하지 않는다).

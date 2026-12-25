@@ -34,7 +34,7 @@ namespace
     struct TickIntervalRig
     {
         TickBatchRegistrySubsystem         _batchRegistry;
-        TickBatchRegistrySubsystem::Entry  _intervalEntry{ makeDeclaredTickEntry<TickIntervalTestComponent, kIntervalBatchScopeName>() };
+        TickBatchRegistrySubsystem::Entry  _intervalEntry{ TickBatchOf<TickIntervalTestComponent, kIntervalBatchScopeName>::makeDeclaredTickEntry() };
         TickBatchRegistrySubsystem::Entry  _mainEntry{ &TickModeMainTestComponent::StaticType, nullptr, TickMode::Main };
         GameObjectManager                  _manager;
         Subscription                       _intervalBinding; ///< 매니저보다 뒤에 두어 매니저보다 먼저 등록을 지운다

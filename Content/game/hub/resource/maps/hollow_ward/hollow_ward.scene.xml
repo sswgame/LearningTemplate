@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="HollowWard">
-	<!-- 빈 병동(minigames/hollow_ward). +X 로 나아가는 2.5D 무대, 말 없이 구조물이 이야기한다. 카메라는 레일(cameras/hollow_ward), 해는 뒤에서 비춰 앞면이 실루엣이다.
+	<!-- 빈 병동(maps/hollow_ward). +X 로 나아가는 2.5D 무대, 말 없이 구조물이 이야기한다. 카메라는 레일(cameras/hollow_ward), 해는 뒤에서 비춰 앞면이 실루엣이다.
 	     x=8 숨는 곳과 감시자, x=34 저장 지점, x=46~54 추격자, x=76 등불에 굳는 그림자, x=94 낭떠러지(즉사), x=104 정신 조종하는 몸 둘, x=124 덩어리와 판자 벽,
 	     x=150 저장 지점, x=156~165 구덩이를 머리 위 보에 로프(Q)를 걸어 그네로 건너고, x=170 레버가 x=173 문을 올린다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">

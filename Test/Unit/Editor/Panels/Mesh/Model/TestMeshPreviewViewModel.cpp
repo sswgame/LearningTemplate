@@ -97,7 +97,7 @@ SW_TEST_CASE( MeshPreviewViewModelTest, OpeningADocumentResetsTheLODChoice )
 SW_TEST_CASE( MeshPreviewViewModelTest, OnlyGroomPathsAreGroomDocuments )
 {
     SW_EXPECT_TRUE( MeshPreviewViewModel::isGroomPath( "dev/game/grooms/side_part_bob.groom" ) );
-    SW_EXPECT_FALSE( MeshPreviewViewModel::isGroomPath( "common/models/crate_medium.mesh" ) );
+    SW_EXPECT_FALSE( MeshPreviewViewModel::isGroomPath( "common/models/fracture/crate_medium.mesh" ) );
     SW_EXPECT_FALSE( MeshPreviewViewModel::isGroomPath( "" ) );
 }
 

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  테이밍 성장 · 진화(무대 maps/gameplay/taming_growth, 규칙 definitions/gameplay/taming_demo.taming.xml 의 cub · direwolf).
+  길들인 새끼에게 먹이를 주면 레벨 2 · 충성도 60 이 되어 direwolf 프리팹으로 바뀌고, 경험치 · 충성도 · 주인이 이어진다. 진화한 direwolf 를 타고 내린다.
+  실행: ctest -R Scenario.hub (체인)
+-->
+<Scenario name="game.gameplay.taming_growth" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:e29a5c71f8b34d0c86a4190bd5f7c3a8"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="cheat.give taming_meat 3"/>
+	<DevCommand line="taming.tame Cub Player"/>
+	<Expect watch="Taming.Tamed" target="Cub" equals="1"/>
+	<Expect watch="Growth.Level" target="Cub" equals="1"/>
+	<Intent pawn="Player" buttons="Taming.Feed" frames="2"/>
+	<WaitUntil watch="Object.Exists" target="Cub" equals="0" timeoutFrames="60"/>
+	<Expect watch="Object.Exists" target="Evolved" equals="1"/>
+	<Expect watch="Taming.Species" target="Evolved" is="direwolf"/>
+	<Expect watch="Taming.Tamed" target="Evolved" equals="1"/>
+	<WaitUntil watch="Growth.Level" target="Evolved" equals="2" timeoutFrames="30"/>
+	<Expect watch="Taming.Loyalty" target="Evolved" equals="60"/>
+	<WaitUntil watch="Taming.Driven" target="Evolved" equals="1" timeoutFrames="60"/>
+	<!-- 보관 · 소환은 경험치를 기록으로 잇는다 -->
+	<Intent pawn="Player" buttons="Taming.Store" frames="2"/>
+	<WaitUntil watch="Object.Exists" target="Evolved" equals="0" timeoutFrames="30"/>
+	<Intent pawn="Player" buttons="Taming.Summon" frames="2"/>
+	<WaitUntil watch="Object.Exists" target="Summoned" equals="1" timeoutFrames="30"/>
+	<Expect watch="Taming.Species" target="Summoned" is="direwolf"/>
+	<WaitUntil watch="Growth.Level" target="Summoned" equals="2" timeoutFrames="30"/>
+	<WaitUntil watch="Taming.Driven" target="Summoned" equals="1" timeoutFrames="60"/>
+	<!-- 탈것: 주인이 타면 조종이 넘어가고, 타는 동안은 보관하지 않으며, 내리면 길든 조종자가 다시 쥔다.
+	     타기는 Mount 단계다(Intent 는 폰을 잠깐 빌린 조종자로 누르므로 그 조종자가 탈것에 넘어간다). -->
+	<Mount rider="Player" vehicle="Summoned"/>
+	<WaitUntil watch="Pawn.Seat" target="Player" is="Summoned" timeoutFrames="30"/>
+	<Expect watch="Pawn.Controller" target="Summoned" is="PlayerController"/>
+	<Expect watch="Taming.Driven" target="Summoned" equals="0"/>
+	<DevCommand line="taming.store Player Summoned" expect="Failed"/>
+	<Dismount rider="Player"/>
+	<WaitUntil watch="Pawn.Seat" target="Player" is="none" timeoutFrames="30"/>
+	<WaitUntil watch="Taming.Driven" target="Summoned" equals="1" timeoutFrames="60"/>
+	<!-- 쓰러지면 내린다: 탄 채 기수의 체력만 0 으로 두면 좌석이 빈다(DismountOnDeathComponent).
+	     cheat.attribute 는 씬의 모든 어빌리티 시스템에 걸려 탈것도 쓰러뜨리므로 오브젝트 하나만 고치는 명령을 쓴다. -->
+	<Mount rider="Player" vehicle="Summoned"/>
+	<WaitUntil watch="Pawn.Seat" target="Player" is="Summoned" timeoutFrames="30"/>
+	<Expect watch="Ability.Attribute" target="Player" key="Health" atLeast="1"/>
+	<DevCommand line="cheat.attribute.object Player Health 0"/>
+	<WaitUntil watch="Pawn.Seat" target="Player" is="none" timeoutFrames="30"/>
+	<Pass/>
+</Scenario>

@@ -127,7 +127,7 @@ namespace sw::editor
                 PlaySessionData* pData = EditorPlaySessionSubsystem::findData( key );
                 if ( pData != nullptr && EditorPlaySessionSubsystem::isStopped() )
                 {
-                    const CameraComponent* pEditorCamera = EditorCamera::find( editor::getActiveScene() );
+                    const CameraComponent* pEditorCamera = EditorCamera::find( editor::EditorSceneUtil::getActiveScene() );
                     if ( command._bStartAtCamera != SW_FALSE && pEditorCamera != nullptr )
                         EditorPlaySessionSubsystem::setStartPosition( *pData, pEditorCamera->getWorldPosition() );
                     else
@@ -171,7 +171,7 @@ namespace sw::editor
                 if ( bNoActivePlaySession )
                     return;
                 vector<GameObject*> listSelected;
-                editor::getMainSceneSelection().getSelectedObjects( listSelected );
+                editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjects( listSelected );
                 uint32 keptCount{ 0 };
                 for ( const GameObject* pObject : listSelected )
                 {

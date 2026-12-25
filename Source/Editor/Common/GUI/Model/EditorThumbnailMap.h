@@ -6,7 +6,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/LRUCache.h"
 #include "Core/Container/string.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 
 namespace sw::editor
 {
@@ -36,7 +36,7 @@ namespace sw::editor
         /** @brief @p assetID 의 항목을 이번 프레임에 쓴 것으로 표시해 돌려줍니다. 없으면 nullptr 이고, 접은 키는 `getLookupKey` 에 남습니다. */
         TEntry* findVisible( string_view assetID )
         {
-            PathText::normalizePathInto( assetID, _lookupKey ); // 보이는 칸마다 프레임마다 부른다 — 키를 새로 할당하지 않는다
+            PathUtil::normalizePathInto( assetID, _lookupKey ); // 보이는 칸마다 프레임마다 부른다 — 키를 새로 할당하지 않는다
             TEntry* pEntry = this->touch( _lookupKey );
             if ( pEntry != nullptr )
                 pEntry->_lastUsedFrame = _frame;

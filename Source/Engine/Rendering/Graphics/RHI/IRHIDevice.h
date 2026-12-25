@@ -6,8 +6,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/PassKey.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/ThreadRole.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/PagedArray.h"
 #include "Core/Container/unordered_map.h"
@@ -620,7 +620,7 @@ namespace sw
          *            넷(DX12 · Vulkan · GL · WebGPU)은 `Constant` 와 같은 버퍼이고, DX11 은 구간 갱신(`UpdateSubresource1`)이 되는 기본 용도 버퍼다(동적 버퍼의 WRITE_DISCARD 는 페이지 전체를 버린다).
          *          - `Structured`: 범용 GPU 버퍼(구조화 · UAV · 간접 인자 · raw). 서술은 `isValidBufferDesc` 를 지켜야 한다(원소 크기 · 원소 수가 0 이 아니고 바이트 수가 그 곱).
          *            처음 내용은 생성 때 받는 백엔드(DX11 원시 버퍼 · GL SSBO)가 아니면 만든 뒤 올린다(`uploadInitialContent`).
-         *          - `Vertex`: 내용을 담아 만드는 정점 버퍼. 레이아웃은 PSO 의 입력 레이아웃(`constant::render::getMeshVertexAttributes`)이 정한다.
+         *          - `Vertex`: 내용을 담아 만드는 정점 버퍼. 레이아웃은 PSO 의 입력 레이아웃(`constant::render::MeshVertexTable::getAttributes`)이 정한다.
          *          - `GPUVertex`: 내용 없이 GPU 쪽에만 있는 정점 버퍼. GPU 복사(`IRHICommandList::copyBufferRegion`)의 도착이다(감사 R-15, 정점 풀이 CPU 정점 대신 GPU 원본에서 채운다).
          *            내용은 GPU 복사나, 동적 메시면 `updateBufferRegions` 의 스테이징 복사로 들어온다(`GPUMeshVertexPool::queueMeshFill`). 백엔드: DX12 default 힙(상태 추적, COMMON 으로 시작) ·
          *            Vulkan 전송 도착 · 원본 용도(호스트 보임 메모리) · DX11 DEFAULT · GL 빈 `glBufferData` · WebGPU CopyDst · CopySrc. 처음 내용은 0 이다(DX12 · Vulkan 은 정해지지 않아 복사 전에는 읽지 않는다).
@@ -920,8 +920,7 @@ namespace sw
          * @details 입구가 검사한 서술만 온다. `Vertex` · `Index` 는 복사 정렬로 늘린 크기와 끝을 0 으로 채운 내용이, `GPUVertex` 는 늘린 크기가 온다.
          *          `ConstantPage` 는 그 종류로 오고, 입구가 만든 뒤 `Constant` 로 적는다.
          */
-        FUNCTION( DevOnly )
-        [[nodiscard]] virtual RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) = 0;
+        [[nodiscard]] FUNCTION( DevOnly ) virtual RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) = 0;
         /**
          * @brief 방금 만든 `Structured` 버퍼 @p buffer 에 서술의 처음 내용을 올리고 그 버퍼를 돌려줍니다. 내용이 없거나 버퍼가 0 이면 그대로 돌려준다.
          * @details 생성 때 내용을 받지 않는 백엔드가 쓴다. 첫 내용 갱신이 종류를 보므로 입구의 `trackCreated` 보다 먼저 종류를 적는다.
@@ -941,8 +940,7 @@ namespace sw
         /** @brief 방금 @p desc 로 만든 텍스처의 할당 바이트입니다. 기본은 서술로 계산한 크기다(`RHIMemorySizeBasis::Logical`). 할당 크기를 물을 API 가 있는 백엔드가 재정의한다. */
         [[nodiscard]] virtual uint64 findAllocationBytesNative( RHITextureHandle texture, const RHITextureDesc& desc ) const;
         [[nodiscard]] virtual bool   readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) = 0;
-        FUNCTION( DevOnly )
-        [[nodiscard]] virtual RHITextureHandle createTextureNative( const RHITextureDesc& desc ) = 0;
+        [[nodiscard]] FUNCTION( DevOnly ) virtual RHITextureHandle createTextureNative( const RHITextureDesc& desc )            = 0;
         /** @brief 네이티브 객체에 디버그 이름을 붙입니다. 진단용이라 수단이 없는 백엔드는 할 일이 없다. */
         virtual void                                   setTextureDebugNameNative( RHITextureHandle /*texture*/, const utf8* /*pName*/ ) {}
         [[nodiscard]] virtual RHITextureAllocationInfo getTextureAllocationInfoNative( const RHITextureDesc& /*desc*/ ) { return {}; }

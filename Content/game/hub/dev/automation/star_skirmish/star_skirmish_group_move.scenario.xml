@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  RTS 매치 미니게임(starskirmish)의 무리 이동 — 스무 병사가 유동장(flowFieldGroupSize 6)을 따라 벽을 돌아가 모두 멈춘다.
+  고르기 상한이 12 라 군대 전부를 보내는 skirmish.order 로 낸다. 벽은 x = 20 의 열두 칸이라 곧은 길을 막는다.
+  실행: App -scenario=dev/game/automation/star_skirmish/star_skirmish_group_move.scenario.xml -unattended
+-->
+<Scenario name="game.star_skirmish.star_skirmish_group_move" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="starskirmish"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Skirmish.MovingCount" equals="0" timeoutFrames="120"/> <!-- 판이 열리면 값이 생긴다. 일꾼은 채취 명령이다 -->
+	<DevCommand line="skirmish.spawn wall 20 12"/>
+	<DevCommand line="skirmish.spawn wall 20 13"/>
+	<DevCommand line="skirmish.spawn wall 20 14"/>
+	<DevCommand line="skirmish.spawn wall 20 15"/>
+	<DevCommand line="skirmish.spawn wall 20 16"/>
+	<DevCommand line="skirmish.spawn wall 20 17"/>
+	<DevCommand line="skirmish.spawn wall 20 18"/>
+	<DevCommand line="skirmish.spawn wall 20 19"/>
+	<DevCommand line="skirmish.spawn wall 20 20"/>
+	<DevCommand line="skirmish.spawn wall 20 21"/>
+	<DevCommand line="skirmish.spawn wall 20 22"/>
+	<DevCommand line="skirmish.spawn wall 20 23"/>
+	<DevCommand line="skirmish.spawn marine 14 16"/>
+	<DevCommand line="skirmish.spawn marine 14 17"/>
+	<DevCommand line="skirmish.spawn marine 14 18"/>
+	<DevCommand line="skirmish.spawn marine 14 19"/>
+	<DevCommand line="skirmish.spawn marine 14 20"/>
+	<DevCommand line="skirmish.spawn marine 15 16"/>
+	<DevCommand line="skirmish.spawn marine 15 17"/>
+	<DevCommand line="skirmish.spawn marine 15 18"/>
+	<DevCommand line="skirmish.spawn marine 15 19"/>
+	<DevCommand line="skirmish.spawn marine 15 20"/>
+	<DevCommand line="skirmish.spawn marine 16 16"/>
+	<DevCommand line="skirmish.spawn marine 16 17"/>
+	<DevCommand line="skirmish.spawn marine 16 18"/>
+	<DevCommand line="skirmish.spawn marine 16 19"/>
+	<DevCommand line="skirmish.spawn marine 16 20"/>
+	<DevCommand line="skirmish.spawn marine 17 16"/>
+	<DevCommand line="skirmish.spawn marine 17 17"/>
+	<DevCommand line="skirmish.spawn marine 17 18"/>
+	<DevCommand line="skirmish.spawn marine 17 19"/>
+	<DevCommand line="skirmish.spawn marine 17 20"/>
+	<DevCommand line="skirmish.order 26 18"/>
+	<WaitUntil watch="Skirmish.MovingCount" equals="20" timeoutFrames="30"/>
+	<WaitUntil watch="Skirmish.MovingCount" equals="0" timeoutFrames="1200"/>
+	<Expect watch="Skirmish.OwnUnitX" key="marine" atLeast="23"/> <!-- 벽 앞에서 멈춘 것이 아니다 -->
+	<Pass/>
+</Scenario>

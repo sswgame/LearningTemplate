@@ -36,7 +36,7 @@ namespace sw
 
     namespace shadermath
     {
-        struct VFXForceField; // `shared/vfx/vfx_module_math.hlsli` — CPU · GPU 가 함께 읽는 힘장
+        struct VFXForceField; // `shared/effects/vfx_module_math.hlsli` — CPU · GPU 가 함께 읽는 힘장
     } // namespace shadermath
 
     /** @brief 처리기가 대상 · 모듈 하나마다 드는 작은 기억입니다(주기 · 조건 전환 · 지연). */
@@ -143,11 +143,11 @@ namespace sw
     using ZoneBehaviorRegistry = NamedEntryRegistry<IZoneBehavior>;
 
     /** @brief `SW_GAME_ZONE_BEHAVIOR` 이 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( ZoneBehaviorRegistrar, IZoneBehavior );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( ZoneBehaviorAutoRegister, IZoneBehavior );
 } // namespace sw
 
 /**
  * @brief 처리기 @p TProcessor(기본 생성자 · `IZoneBehavior` 파생)를 그 .cpp 에서 등록합니다(`namespace sw` 안, 파일 범위).
  * @param varName 파일 안에서 유일한 이름 조각
  */
-#define SW_GAME_ZONE_BEHAVIOR( varName, TProcessor ) SW_STATIC_REGISTRATION( zoneModule, TProcessor, ::sw::ZoneBehaviorRegistrar, varName, )
+#define SW_GAME_ZONE_BEHAVIOR( varName, TProcessor ) SW_STATIC_REGISTRATION( zoneModule, TProcessor, ::sw::ZoneBehaviorAutoRegister, varName, )

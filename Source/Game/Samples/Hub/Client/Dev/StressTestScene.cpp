@@ -18,7 +18,7 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Content/GlobalAssetPath.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
@@ -211,7 +211,7 @@ namespace sw
     SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestCharacterColumns, 0, "벤치 캐릭터를 N 열 격자로 세운다 (0=한 줄)" );
 
     /**
-     * @brief `-gv_stressTestCharacterPrefab=<guid:… 나 에셋 경로>`: 벤치 캐릭터를 KayKit 기사 대신 이 프리팹으로 스폰합니다(예: 외형 · 병합을 쓰는 `common/prefabs/quaternius/townsfolk_merged.prefab.xml`).
+     * @brief `-gv_stressTestCharacterPrefab=<guid:… 나 에셋 경로>`: 벤치 캐릭터를 KayKit 기사 대신 이 프리팹으로 스폰합니다(예: 외형 · 병합을 쓰는 `common/prefabs/quaternius/bodies/townsfolk_merged.prefab.xml`).
      * @details 프리팹의 애니메이터 · 외형이 스스로 움직이고 차려입으므로 짝수 · 홀수 클립, 시작 시각 흩기, 부품 · 무기 유닛 스위치는 기사에만 걸린다. 위치 · 방향 · 격자는 같다.
      */
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_stressTestCharacterPrefab, "", "벤치 캐릭터 프리팹 (guid: 참조나 에셋 경로, 비우면 KayKit 기사)" );
@@ -529,7 +529,7 @@ namespace sw
 
     void StressTestScene::despawn()
     {
-        Scene* const       pScene       = game::findActiveScene();
+        Scene* const       pScene       = game::ActiveSceneUtil::findActiveScene();
         GameObjectManager* pObjects     = ( pScene != nullptr ) ? pScene->getObjectManager() : nullptr;
         uint32             removedCount = 0;
         if ( pObjects != nullptr )
@@ -1575,7 +1575,7 @@ namespace sw
 
     void StressTestScene::refreshFraming()
     {
-        Scene* const pScene = game::findActiveScene();
+        Scene* const pScene = game::ActiveSceneUtil::findActiveScene();
         if ( pScene == nullptr )
             return;
         applyFraming( pScene, _framingMode );
@@ -1688,7 +1688,7 @@ namespace sw
 
         // 큐브는 씬이 소유합니다. 여기에는 핸들만 있으므로 씬이 통째로 바뀌어도(상태 복원) 해제된 주소를
         // 건드릴 수 없습니다. 핸들로 찾은 결과가 nullptr 이면 그 큐브는 이미 없는 것입니다.
-        Scene* const       pScene   = game::findActiveScene();
+        Scene* const       pScene   = game::ActiveSceneUtil::findActiveScene();
         GameObjectManager* pObjects = ( pScene != nullptr ) ? pScene->getObjectManager() : nullptr;
         if ( pObjects == nullptr )
             return;

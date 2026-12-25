@@ -675,18 +675,18 @@ SW_TEST_CASE( ActionCombatRoomTest, EventsFollowTheFight )
     sw::string             lastReturn;
     uint8                  bLastBoss = SW_FALSE;
 
-    const sw::Subscription gateSubscription   = dispatcher.subscribe<sw::ClearGateStateChangedEvent>( sw::getGameEventChannel(), [&]( const sw::ClearGateStateChangedEvent& event )
+    const sw::Subscription gateSubscription   = dispatcher.subscribe<sw::ClearGateStateChangedEvent>( sw::GameEventUtil::getChannel(), [&]( const sw::ClearGateStateChangedEvent& event )
     {
         listLog.push_back( event._bLocked == SW_TRUE ? "locked" : "open" );
         lastZone = event._zoneID;
     } );
-    const sw::Subscription clearSubscription  = dispatcher.subscribe<sw::RoomClearedEvent>( sw::getGameEventChannel(), [&]( const sw::RoomClearedEvent& event )
+    const sw::Subscription clearSubscription  = dispatcher.subscribe<sw::RoomClearedEvent>( sw::GameEventUtil::getChannel(), [&]( const sw::RoomClearedEvent& event )
     {
         listLog.push_back( "cleared" );
         lastMap   = event._mapPath;
         bLastBoss = event._bBossDefeated;
     } );
-    const sw::Subscription defeatSubscription = dispatcher.subscribe<sw::PlayerDefeatedInRoomEvent>( sw::getGameEventChannel(), [&]( const sw::PlayerDefeatedInRoomEvent& event )
+    const sw::Subscription defeatSubscription = dispatcher.subscribe<sw::PlayerDefeatedInRoomEvent>( sw::GameEventUtil::getChannel(), [&]( const sw::PlayerDefeatedInRoomEvent& event )
     {
         listLog.push_back( "defeated" );
         lastReturn = event._returnMapPath;
@@ -739,7 +739,7 @@ SW_TEST_CASE( ActionCombatRoomTest, StateRoundTripResumes )
     sw::game::ScopedGameScope scopedScope( bench._scope );
 
     int32                  gateCount        = 0;
-    const sw::Subscription gateSubscription = dispatcher.subscribe<sw::ClearGateStateChangedEvent>( sw::getGameEventChannel(), [&gateCount]( const sw::ClearGateStateChangedEvent& ) { ++gateCount; } );
+    const sw::Subscription gateSubscription = dispatcher.subscribe<sw::ClearGateStateChangedEvent>( sw::GameEventUtil::getChannel(), [&gateCount]( const sw::ClearGateStateChangedEvent& ) { ++gateCount; } );
 
     sw::ActionCombatRoom original;
     ActionCombatRoomTestUtil::startBossWith( original, kGunner, sw::float2{ 1.5f, 0.0f } );
@@ -1020,9 +1020,9 @@ SW_TEST_CASE( MonsterCatalogTest, CombatantAbilitySetComesFromTheTable )
 /** @brief [MonsterCatalogTest] 게임 기능 ActionCombat 를 켜는 두 미니게임의 표는 `<Combatant>` 를 적었고, 그 세트는 공용 어빌리티 카탈로그에 있다 */
 SW_TEST_CASE( MonsterCatalogTest, ShippedTablesNameAnExistingCombatantSet )
 {
-    const sw::shared_ptr<const sw::AbilityCatalog> pAbilities = sw::SharedAssetCache<sw::AbilityCatalog>::acquire( "common/data/common.abilities.xml" ).snapshot();
+    const sw::shared_ptr<const sw::AbilityCatalog> pAbilities = sw::SharedAssetCache<sw::AbilityCatalog>::acquire( "common/definitions/catalogs/common.abilities.xml" ).snapshot();
     SW_REQUIRE_TRUE( pAbilities != nullptr );
-    for ( const utf8* const pPath : { "game/data/kit_demos/kit_demos.monsters.xml", "game/data/velmora/velmora.monsters.xml" } )
+    for ( const utf8* const pPath : { "game/definitions/kit_demos/kit_demos.monsters.xml", "game/definitions/velmora/velmora.monsters.xml" } )
     {
         const sw::shared_ptr<const sw::MonsterCatalog> pMonsters = sw::SharedAssetCache<sw::MonsterCatalog>::acquire( pPath ).snapshot();
         SW_REQUIRE_TRUE( pMonsters != nullptr );

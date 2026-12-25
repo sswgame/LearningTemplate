@@ -8,6 +8,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmLifeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 
@@ -181,12 +182,10 @@ namespace sw
             return false;
         for ( const RecipeDef& recipe : recipes.getAll() )
         {
-            if ( recipe._station != spot || bag.hasItems( recipe._inputs ) == false )
+            if ( recipe._station != spot || recipe.hasInputs( bag ) == false )
                 continue;
-            for ( const ItemStack& input : recipe._inputs.getItems() )
-            {
-                (void)bag.consumeItem( input._itemID, input._count ); // 위에서 hasItems 를 봤다
-            }
+            vector<InventorySlot> listTaken;
+            (void)recipe.takeInputs( bag, listTaken ); // 위에서 hasInputs 를 봤다. 가공은 물리지 않아 꺼낸 조각은 버린다
             _listMachine.push_back( FarmMachineSlot{ spot, recipe._id, nowMinute + static_cast<int32>( recipe._time ) } );
             return true;
         }
@@ -340,7 +339,7 @@ namespace sw
                 result      = FarmGiftResult::Married;
             }
         }
-        else if ( reputation.performRequired( npc, BondRules::kGiftActivity, day, item ) == BondResult::Ok )
+        else if ( reputation.performRequired( npc, BondRules::kGiftActivity, day, bag.getCatalog().find( item ) ) == BondResult::Ok )
         {
             result = FarmGiftResult::Gifted;
         }

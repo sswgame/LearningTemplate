@@ -349,7 +349,7 @@ namespace sw::editor
 
     const utf8* RenderTargetViewParams::getChannelLabel( RenderTargetChannel channel )
     {
-        static constexpr auto kArrChannelLabel = makeKeyedEnumTable<RenderTargetChannel, const utf8*>( {
+        static constexpr auto kArrChannelLabel = EnumArray<RenderTargetChannel, const utf8*>::makeKeyed( {
             { RenderTargetChannel::RGBA, "RGBA"},
             {  RenderTargetChannel::Red,    "R"},
             {RenderTargetChannel::Green,    "G"},

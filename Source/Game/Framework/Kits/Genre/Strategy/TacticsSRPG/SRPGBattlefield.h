@@ -33,7 +33,7 @@ namespace sw
     struct SRPGForecast;
     struct SRPGStrikePreview;
 
-    // 팀은 판의 int32 팀 번호다(`TeamAttitude.h`, 언리얼 Lyra 의 int32 TeamId 자리). 다른 팀끼리는 모두 적이라(`isHostileTeam`) 제3세력은 양쪽 모두와 싸운다.
+    // 팀은 판의 int32 팀 번호다(`TeamAttitude.h`, 언리얼 Lyra 의 int32 TeamId 자리). 다른 팀끼리는 모두 적이라(`TeamAttitudeInfo::isHostileTeam`) 제3세력은 양쪽 모두와 싸운다.
     static constexpr int32 kSRPGPlayerTeam = 0;
     static constexpr int32 kSRPGEnemyTeam  = 1;
     static constexpr int32 kSRPGThirdTeam  = 2;

@@ -36,5 +36,5 @@ namespace sw
     } // namespace
 } // namespace sw
 
-SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorRegistrar, TerrainPlacement, "TerrainComponent._size", &::sw::findStaticType<::sw::TerrainComponent>, "_size",
+SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorAutoRegister, TerrainPlacement, "TerrainComponent._size", &::sw::TypeCastUtil::findStaticType<::sw::TerrainComponent>, "_size",
                         &::sw::TerrainDataValidatorsInternal::validatePlacement );

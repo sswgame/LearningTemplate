@@ -20,7 +20,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Asset/Cache/SharedAssetLoadOperation.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 
@@ -217,7 +217,7 @@ namespace sw
 
         SubsystemInitResult initializeSubsystem() override
         {
-            _registration = SharedAssetCacheLookup::registerModuleCache( _cache, getAssetCacheReloadFunction<SharedAssetCache<AssetType>>() );
+            _registration = SharedAssetCacheLookup::registerModuleCache( _cache, AssetCacheRegistrationUtil::getReloadFunction<SharedAssetCache<AssetType>>() );
             return _registration.isActive() ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
         }
         /** @brief 레지스트리에서 내립니다. 쥔 쪽의 에셋은 그 `shared_ptr` 가 놓을 때까지 산다. */

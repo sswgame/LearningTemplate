@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  허브 농장(미니게임 harvestvalley — 옛 게임 HarvestValley) 액션 단계 — 키 대신 입력 맵 액션 이름(공통 묶음 · definitions/harvest_valley/farm.input.xml)으로 조작한다: Move 축으로 걷고, Farm.Tool1 로 괭이를 들고,
+  위로 걸어 밭 앞에 서서 Farm.Use 로 간다. 키 배치를 바꿔도 이 시나리오는 그대로다. 농부는 X 6, Z -1.2 에서 시작하고 걷는 빠르기는 4 m/s 이다.
+  끝 상태(농부 위치, 간 타일 수)를 보고의 records 에 남긴다.
+  실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/harvest_valley/harvest_valley_actions.scenario.xml -unattended
+-->
+<Scenario name="game.harvest_valley.harvest_valley_actions" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Farm.FarmerControllerKind" is="Player" timeoutFrames="60"/>
+	<Expect watch="Farm.FarmerX" near="6" tolerance="0.01"/>
+	<Expect watch="Farm.FarmerTool" is="Hoe"/>
+	<!-- 농부는 부품을 몸 메시 하나로 합쳐 한 번에 스키닝한다(_bMergeParts) — 구간 조각 열: 몸 2(피부 · 눈) · 머리 · 수염 · 눈썹 · 팔 2(옷 · 피부) · 상의 · 하의 · 신발. -->
+	<WaitUntil watch="Appearance.MergedSections" target="Farmer" equals="10" timeout="10"/>
+	<!-- 오른쪽으로 0.5 초(2 m) 걷고 선 뒤에 잰다. -->
+	<ActionAxis name="Move" x="1" holdTime="0.5"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/> <!-- 선 뒤에 잰다(농부는 물리 없이 옮겨 Object.Speed 가 없다) -->
+	<Expect watch="Farm.FarmerX" near="8" tolerance="0.2"/>
+	<!-- 물뿌리개를 들었다가 괭이로 돌아온다(연속 액션). -->
+	<Action name="Farm.Tool2"/>
+	<WaitUntil watch="Farm.FarmerTool" is="WateringCan" timeoutFrames="30"/>
+	<Action name="Farm.Tool1"/>
+	<WaitUntil watch="Farm.FarmerTool" is="Hoe" timeoutFrames="30"/>
+	<!-- 위로 0.45 초 걸어 밭(Z 0 부터) 앞 타일을 바라보고 선다 — 그리고 사용(괭이로 갈기, 체력 4). -->
+	<ActionAxis name="Move" y="1" holdTime="0.45"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/> <!-- 선 뒤에 잰다(농부는 물리 없이 옮겨 Object.Speed 가 없다) -->
+	<Action name="Farm.Use"/>
+	<WaitUntil watch="Farm.TilledCount" equals="1" timeoutFrames="60"/>
+	<Record watch="Farm.FarmerX"/>
+	<Record watch="Object.Z" target="Farmer"/>
+	<Record watch="Farm.TilledCount"/>
+	<!-- 비: 밤새 비가 오면(열흘 치 게임 초 — 아래 수확까지 이어진다) 아침에 갈아 둔 칸이 젖은 채 시작한다. 물뿌리개는 쓰지 않았다 -->
+	<Expect watch="Farm.WateredCount" equals="0"/>
+	<DevCommand line="cheat.weather rain 864000"/>
+	<WaitUntil watch="Farm.Raining" equals="1" timeoutFrames="30"/>
+	<Action name="Farm.Sleep"/>
+	<WaitUntil watch="Farm.WateredCount" equals="1" timeoutFrames="60"/>
+	<Expect watch="Farm.TilledCount" equals="1"/>
+	<ExpectLog id="FarmGameMode.GoodMorningYearShipped" contains="rain" count="1"/>
+	<!-- 쓰러짐: 자지 않고 새벽 2 시를 넘기면 쓰러져 아침에 기력이 반(최대 100 의 50)만 찬다 -->
+	<Expect watch="Farm.Stamina" equals="100"/>
+	<AdvanceGameTime toHour="3"/>
+	<WaitUntil watch="Farm.Stamina" equals="50" timeoutFrames="30"/>
+	<ExpectLog id="FarmGameMode.AMFarmerPassedOut" count="1"/>
+	<!-- 수확: 갈아 둔 칸에 순무(봄, 자라는 데 4 일)를 심고, 비가 날마다 물을 주는 나흘 밤을 자면 다 자란다. 손으로 거두면 가방에 든다.
+	     자고 나면 시작 자리에 서므로 처음과 같은 걸음(오른쪽 0.5 초 · 위 0.45 초)으로 같은 칸 앞에 선다. -->
+	<DevCommand line="farm.give FarmGameMode turnip_seed 1"/>
+	<ActionAxis name="Move" x="1" holdTime="0.5"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<ActionAxis name="Move" y="1" holdTime="0.45"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<Action name="Farm.Tool3"/>
+	<WaitUntil watch="Farm.FarmerTool" is="Seeds" timeoutFrames="30"/>
+	<Action name="Farm.Use"/>
+	<WaitUntil watch="Farm.CropCount" equals="1" timeoutFrames="60"/>
+	<Store watch="Clock.Day" as="plantDay"/>
+	<Action name="Farm.Sleep"/>
+	<WaitUntil watch="Clock.Day" increaseFrom="plantDay" increaseBy="1" timeoutFrames="30"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 사이(프레임 경계) -->
+	<Action name="Farm.Sleep"/>
+	<WaitUntil watch="Clock.Day" increaseFrom="plantDay" increaseBy="2" timeoutFrames="30"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 사이(프레임 경계) -->
+	<Action name="Farm.Sleep"/>
+	<WaitUntil watch="Clock.Day" increaseFrom="plantDay" increaseBy="3" timeoutFrames="30"/>
+	<!-- 사흘째에는 아직 거두지 못한다 -->
+	<ActionAxis name="Move" x="1" holdTime="0.5"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<ActionAxis name="Move" y="1" holdTime="0.45"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<Action name="Farm.Tool4"/>
+	<WaitUntil watch="Farm.FarmerTool" is="Hand" timeoutFrames="30"/>
+	<Action name="Farm.Use"/>
+	<AdvanceSimulation frames="10"/> <!-- 덜 자란 작물은 거둬지지 않는다(일어나지 않음 — 시간이 내용) -->
+	<Expect watch="Farm.CropCount" equals="1"/>
+	<ExpectLog id="FarmGameMode.HarvestedXBag" count="0"/>
+	<Action name="Farm.Sleep"/>
+	<WaitUntil watch="Clock.Day" increaseFrom="plantDay" increaseBy="4" timeoutFrames="30"/>
+	<ActionAxis name="Move" x="1" holdTime="0.5"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<ActionAxis name="Move" y="1" holdTime="0.45"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<Action name="Farm.Tool4"/>
+	<WaitUntil watch="Farm.FarmerTool" is="Hand" timeoutFrames="30"/>
+	<Action name="Farm.Use"/>
+	<WaitUntil watch="Farm.CropCount" equals="0" timeoutFrames="60"/>
+	<ExpectLog id="FarmGameMode.HarvestedXBag" contains="turnip x1" count="1"/>
+	<Pass/>
+</Scenario>

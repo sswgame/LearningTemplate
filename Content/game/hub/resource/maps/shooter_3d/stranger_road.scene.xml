@@ -1,5 +1,5 @@
 <Scene formatVersion="0" _base="guid:12d39350b79eb1e5903098fceef6374f" name="Shooter3DStrangerRoad">
-	<!-- "낯선 플레이어 동행" 무대(minigames/shooter3d_stranger_road) — 아레나를 물려받아 적을 내지 않고(_bSpawnEnemies), 전용 서버가 접속자 둘을 짝지어 동행 에너지를 채운다.
+	<!-- "낯선 플레이어 동행" 무대(hub.minigames.xml 의 shooter3d_stranger_road) — 아레나를 물려받아 적을 내지 않고(_bSpawnEnemies), 전용 서버가 접속자 둘을 짝지어 동행 에너지를 채운다.
 	     값(짝 거리 · 따뜻해지는 거리 · 차는 속도 · 신호)은 StrangerRoad 의 _rules 다. -->
 	<gameObjects>
 		<node id="51" name="ShooterGameMode">

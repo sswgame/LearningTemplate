@@ -1,7 +1,7 @@
 /**
  * @file PathRules.h
  * @brief 경로 글 규칙의 몸통입니다(구분자 · 뿌리 길이 · 끝 구분자 · 부모 · 파일 이름 · 확장자 점, 이 OS 의 대소문자 · 고유 구분자). 규칙마다 여기 한 곳이다.
- * @details 경로 값 형식(`AbsolutePath` · `DiskPath`, Path 층)과 경로 글 함수(`PathText`, File 층)가 같은 규칙을 따로 들면 한쪽만 고쳐 어긋난다(드라이브 루트 ·
+ * @details 경로 값 형식(`AbsolutePath` · `DiskPath`, Path 층)과 경로 글 함수(`PathUtil`, File 층)가 같은 규칙을 따로 들면 한쪽만 고쳐 어긋난다(드라이브 루트 ·
  *          UNC 뿌리 · 점으로 시작하는 이름의 확장자가 둘 사이에서 달랐다). Path 층이 File 층보다 아래라 몸통을 이 층에 두고 둘 다 이것을 부른다.
  *          로그 · 디스크를 쓰지 않는 순수 함수다. 언리얼 `FPaths` 의 내부 규칙(`GetPath` · `GetExtension`)을 한 곳에 두는 것과 같은 자리다.
  */

@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
-  폭파 미션 — 지점 하나(BombSiteComponent)와 상대 봇 하나. 1 라운드는 설치하는 쪽, 2 라운드부터 해체하는 쪽이고 2 선승이다.
-  허브 입구는 자리 36 이다(automation/hub/hub_portals). 시나리오 automation/hub/bomb_mission.scenario.xml 은 실행 전역 변수 gv_firstMinigame 로 바로 들어간다.
--->
-<Minigame name="bombmission" map="guid:f32833c499a63edd71ce57d5594ddaed" entry="SceneSwitch" portalSlot="36" inputContexts="Movement,Interaction"/>

@@ -79,7 +79,7 @@ namespace sw::editor
             static const string& findScenePath()
             {
                 static const string s_emptyPath{}; // 불변 — 매 프레임 빈 문자열을 짓지 않으려고 둔다
-                const Scene*        pScene = editor::getActiveScene();
+                const Scene*        pScene = editor::EditorSceneUtil::getActiveScene();
                 if ( pScene == nullptr )
                     return s_emptyPath;
                 return pScene->getSourcePath().empty() ? pScene->getName() : pScene->getSourcePath();

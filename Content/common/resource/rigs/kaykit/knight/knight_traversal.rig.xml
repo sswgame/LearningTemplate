@@ -1,0 +1,31 @@
+<!-- KayKit 기사 몸의 3D 이동 방식 리그(무대 dev/game/maps/motion/traversal). 발 디딤이 발을 땅(+ 타는 장비 높이)에 올리고, 점 대상은 CharacterMovementComponent 가 방식의 손 · 발 접점(난간 · 벽 · 로프 · 보드)을 넣는다.
+     접점이 없으면 대상 값이 없어 그 IK 노드는 쉰다. -->
+<RigAsset>
+	<targets>
+		<item name="TraversalHandL" point="true" blend_speed="8" />
+		<item name="TraversalHandR" point="true" blend_speed="8" />
+		<!-- translation 은 접점(발바닥)에서 발목 본까지다. 기사 레퍼런스 포즈의 foot.l 모델 y 는 약 0.14 m -->
+		<item name="TraversalFootL" point="true" blend_speed="8" translation="0,0.14,0" />
+		<item name="TraversalFootR" point="true" blend_speed="8" translation="0,0.14,0" />
+	</targets>
+	<nodes>
+		<item type="FootPlacement"
+		      name="Feet"
+		      pelvis="hips"
+		      trace_up="0.5"
+		      trace_down="0.5"
+		      max_pelvis_drop="0.3"
+		      max_raise="0.35"
+		      interp_speed="12"
+		      max_align_degrees="25">
+			<feet>
+				<item root="upperleg.l" mid="lowerleg.l" end="foot.l" />
+				<item root="upperleg.r" mid="lowerleg.r" end="foot.r" />
+			</feet>
+		</item>
+		<item type="TwoBoneIK" name="TraversalArmL" root="upperarm.l" mid="lowerarm.l" end="hand.l" target="TraversalHandL" />
+		<item type="TwoBoneIK" name="TraversalArmR" root="upperarm.r" mid="lowerarm.r" end="hand.r" target="TraversalHandR" />
+		<item type="TwoBoneIK" name="TraversalLegL" root="upperleg.l" mid="lowerleg.l" end="foot.l" target="TraversalFootL" />
+		<item type="TwoBoneIK" name="TraversalLegR" root="upperleg.r" mid="lowerleg.r" end="foot.r" target="TraversalFootR" />
+	</nodes>
+</RigAsset>

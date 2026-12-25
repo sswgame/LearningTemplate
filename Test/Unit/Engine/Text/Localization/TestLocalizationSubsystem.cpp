@@ -97,7 +97,7 @@ SW_TEST_CASE( LocalizationManagerTest, ModuleProjectsFollowTheirRegistration )
     const size_t linkedCount = loc.getMountedProjectNames().size();
     {
         const sw::LocalizationModuleProject          project{ projectID.c_str() };
-        const sw::LocalizationModuleProjectRegistrar registrar{ &project };
+        const sw::LocalizationModuleProjectAutoRegister autoRegister{ &project };
         SW_REQUIRE_TRUE( loc.syncModuleProjects() );
         SW_EXPECT_EQUAL( linkedCount + 1, loc.getMountedProjectNames().size() );
         SW_EXPECT_EQUAL( sw::string( "Mystery Island" ), Internal::text( loc.findString( sw::hashed_string( "ui.title" ) ) ) );

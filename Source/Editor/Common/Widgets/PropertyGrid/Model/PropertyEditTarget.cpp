@@ -280,11 +280,11 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "PropertyEditStep.CountMismatch", "Undo/redo property step has %# targets and %# values - skipped", listTarget.size(), listTextIndex.size() );
             return;
         }
-        const Scene* pScene = findSceneByKey( sceneKey );
+        const Scene* pScene = EditorSceneUtil::findSceneByKey( sceneKey );
         for ( size_t index = 0; index < listTarget.size(); ++index )
         {
             const uint32 textIndex = listTextIndex[index];
-            GameObject*  pObject   = findObjectInScene( pScene, listTarget[index]._objectID );
+            GameObject*  pObject   = EditorSceneUtil::findObjectInScene( pScene, listTarget[index]._objectID );
             const bool   bApplied  = pObject != nullptr && textIndex < listText.size() && listTarget[index].applyTo( *pObject, propertyPath, listText[textIndex] );
             if ( bApplied == false )
                 continue;
@@ -331,6 +331,6 @@ namespace sw::editor
 
     GameObject* PropertyEditTarget::findObject( const optional<SceneKey>& sceneKey ) const
     {
-        return sceneKey.has_value() ? findObjectInScene( findSceneByKey( *sceneKey ), _objectID ) : nullptr;
+        return sceneKey.has_value() ? EditorSceneUtil::findObjectInScene( EditorSceneUtil::findSceneByKey( *sceneKey ), _objectID ) : nullptr;
     }
 } // namespace sw::editor

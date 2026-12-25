@@ -44,7 +44,7 @@ namespace sw
                 Till,
                 Count
             };
-            static constexpr auto kArrTileKey = makeKeyedEnumTable<TileJob, BlackboardKey<float3>>( {
+            static constexpr auto kArrTileKey = EnumArray<TileJob, BlackboardKey<float3>>::makeKeyed( {
                 {TileJob::Harvest, "HarvestTile"},
                 {  TileJob::Water,   "WaterTile"},
                 {    TileJob::Sow,     "SowTile"},

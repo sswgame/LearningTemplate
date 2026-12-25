@@ -6,9 +6,9 @@
  */
 #pragma once
 #include "Core/Base/StdHeaders.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/OnceInit.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/array.h"

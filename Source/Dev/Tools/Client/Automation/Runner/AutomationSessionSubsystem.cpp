@@ -31,7 +31,7 @@
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/IDevToolsModule.h"
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
@@ -81,14 +81,14 @@ namespace sw
                 settings._start    = MonotonicClock::now();
                 settings._limit    = limit;
                 settings._grace    = AutomationTimeLimits::kHangGrace;
-                settings._exitCode = getAutomationExitStatus( AutomationResult::TimedOut );
+                settings._exitCode = AutomationExitCodeUtil::getExitStatus( AutomationResult::TimedOut );
                 _watchdog.start( settings );
             }
 
             int32 resolveExitCode( int32 exitCode ) const override
             {
                 const uint64 errorCount = Logger::getErrorCount();
-                const int32  resolved   = resolveAutomationShutdownExitStatus( exitCode, _errorCountAtStart, errorCount );
+                const int32  resolved   = AutomationExitCodeUtil::resolveShutdownExitStatus( exitCode, _errorCountAtStart, errorCount );
                 if ( resolved != exitCode ) // 로거가 내려간 뒤라 이 줄은 stderr 로 간다. 오류 줄 자신은 로거가 내려가기 전이면 로그 파일에도 있다
                     SW_LOG_ERROR_ID( "AutomationSessionSubsystem.ShutdownErrors", "[Scenario] 시나리오는 통과했지만 종료 중 Error 줄이 %# 개 남았다 - 종료 코드를 %# 로 바꾼다", errorCount - _errorCountAtStart, resolved );
                 return resolved;
@@ -194,7 +194,7 @@ namespace sw
         if ( _recorder.isRecording() == false )
             return;
         ScenarioRecordParams settings;
-        settings._name                    = getAutomationScenarioStem( _recordPath );
+        settings._name                    = AutomationScenario::getScenarioStem( _recordPath );
         settings._fixedDelta              = _pRunner != nullptr ? _pRunner->getScenario().getFixedDelta() : settings._fixedDelta;
         settings._firstFrame              = 0;
         settings._bIncludeSynthetic       = true;
@@ -333,7 +333,7 @@ namespace sw
             // 패널 · 콘솔이 엔진 서브시스템에 써 둔 도구 상태(씬 뷰 보기 모드 · 프레임 디버거 멈춤 · 디버그 그리기 범주 · 믹서 버스 · 프로파일러 켬)는 패널을 새로 만들어도 남는다.
             // 서브시스템이 `ToolState` 칸으로 쥐므로 칸마다 시작 값으로 돌아간다.
             vector<Subsystem*> listSubsystem;
-            engine::collectInitializedSubsystems( listSubsystem );
+            engine::EngineScopeUtil::collectInitializedSubsystems( listSubsystem );
             for ( Subsystem* const pSubsystem : listSubsystem )
             {
                 pSubsystem->resetToolState();
@@ -353,7 +353,7 @@ namespace sw
         _pRunner->armHangWatchdog(); // 실제 프로세스를 구동하는 세션만 행 감시를 켠다(상한 + 유예 뒤 보고를 쓰고 종료 코드 12 로 끝낸다)
         _pRunner->startFromPath( AssetID{ _pChain->getCurrentPath() }, AutomationScenarioChain::makeStageReportPath( _reportPath, _pChain->getStageIndex(), _pChain->getStageCount() ), _loadRequest );
         // 겹친 정적 등록(감시 값 · 단계 · 차단 조건 …)이 있으면 단계를 돌리지 않는다 — 뒤의 등록이 조용히 빠진 채 도는 단계는 그 등록을 본 적이 없다. 단계마다 본다(뒤에 오른 모듈의 등록도).
-        const vector<string> listRejected = collectRejectedStaticRegistrations();
+        const vector<string> listRejected = RegistrationListBase::collectRejectedStaticRegistrations();
         if ( listRejected.empty() == false && _pRunner->isActive() )
         {
             for ( const string& rejectedLine : listRejected )
@@ -659,7 +659,7 @@ namespace sw
                 SW_LOG_INFO_ID( "AutomationSessionSubsystem.ChainFailedStage", "[Scenario] chain failed stage %#", failedLine.c_str() );
             }
         }
-        return getAutomationExitCode( _pChain->getFinalResult() );
+        return AutomationExitCodeUtil::getExitCode( _pChain->getFinalResult() );
     }
 
     EngineFrameExit AutomationSessionSubsystem::onWindowClosed( const EngineFrameContext& /*context*/ )
@@ -683,7 +683,7 @@ namespace sw
             }
             result = _pChain->getFinalResult();
         }
-        return getAutomationExitCode( result );
+        return AutomationExitCodeUtil::getExitCode( result );
     }
 
     void AutomationSessionSubsystem::onAfterSceneTick( [[maybe_unused]] const EngineFrameContext& context )
@@ -692,7 +692,7 @@ namespace sw
             _pRunner->forwardPendingScreenshot();
     }
 
-    // 실행기는 스스로 엔진 범위에 선다 — 개발 도구 이미지의 등록도 호스트 라이브러리 걷기(`engine::registerHostLibraryTypes`)가 "Engine" 이름으로 걷는다. 이 폴더를 짓지 않는 구성(배포 · 전용 서버)은 등록이 없어 호스트가 찾지 못한다(`IAutomationRuntime`).
+    // 실행기는 스스로 엔진 범위에 선다 — 개발 도구 이미지의 등록도 호스트 라이브러리 걷기(`engine::ModuleRegistrationUtil::registerHostLibraryTypes`)가 "Engine" 이름으로 걷는다. 이 폴더를 짓지 않는 구성(배포 · 전용 서버)은 등록이 없어 호스트가 찾지 못한다(`IAutomationRuntime`).
     SW_MODULE_SUBSYSTEM( Engine, AutomationSessionSubsystem, IAutomationRuntime );
 
     bool AutomationSessionSubsystem::Runtime::start( Engine& engine, const CommandLine& commandLine )
@@ -756,7 +756,7 @@ namespace sw
         const auto failLoad = [&inoutState]()
         {
             inoutState._bFailed = SW_TRUE;
-            inoutState._failureExitCode.emplace( getAutomationExitStatus( AutomationResult::LoadError ) );
+            inoutState._failureExitCode.emplace( AutomationExitCodeUtil::getExitStatus( AutomationResult::LoadError ) );
         };
         AutomationPerBackendParams params;
         commandLine.overrideIfGiven( EngineDevArguments::kScenario, params._scenarioPath );

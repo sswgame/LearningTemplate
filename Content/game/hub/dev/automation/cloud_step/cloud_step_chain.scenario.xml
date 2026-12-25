@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  연속 점프(minigames/cloud_step) — 착지하자마자 이어 뛰면 둘째, 셋째 점프가 더 높아진다.
+  연속 점프(maps/cloud_step) — 착지하자마자 이어 뛰면 둘째, 셋째 점프가 더 높아진다.
   실행: App -scenario=dev/game/automation/cloud_step/cloud_step_chain.scenario.xml -unattended
 -->
 <Scenario name="game.cloud_step.chain" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

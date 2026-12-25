@@ -33,7 +33,7 @@ namespace sw
             static optional<ShaderStage> findStage( string_view tag )
             {
                 ShaderStage stage{};
-                if ( tryGetEnumIf( [tag]( ShaderStage candidate )
+                if ( EnumTableUtil::tryGetEnumIf( [tag]( ShaderStage candidate )
                 { return string_view( ShaderStageInfo::find( candidate )._pTag ) == tag; }, stage ) )
                     return stage;
                 return nullopt;

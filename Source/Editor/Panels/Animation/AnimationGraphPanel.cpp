@@ -655,7 +655,7 @@ namespace sw::editor
         EditorWidth::fill().applyToNextItem();
         {
             // 첫 칸 "Default" 는 값 없음(클립의 반복 방식을 따른다)이고, 나머지는 LoopMode 열거자를 리플렉션에서 읽어 열거자가 늘어도 따라온다.
-            const EnumInfo*        pLoopInfo = findEnumInfo<LoopMode>();
+            const EnumInfo*        pLoopInfo = EnumNameCache::findEnumInfo<LoopMode>();
             const utf8*            pPreview  = pNode->_loopMode.has_value() ? EditorWidgets::findEnumLabel( pLoopInfo, static_cast<int64>( *pNode->_loopMode ) ) : "Default";
             const ScopedEditorMenu combo     = EditorWidgets::beginCombo( "##stateLoop", pPreview );
             if ( combo.isOpen() && pLoopInfo != nullptr )

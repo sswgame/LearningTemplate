@@ -762,22 +762,23 @@ SW_TEST_CASE( DataTableViewModelTest, GameDataEditNotifiesAndUndoTextRoundTrips 
     SW_EXPECT_TRUE( *model.getGameDataDocument().findCellValue( 0, "a" ) == "1" );
 }
 
-// 결함: 목록이 파일 이름만 보여 두 팩의 같은 이름 표(flags.xml)를 가를 수 없었다. 이름은 `<팩 폴더>/<파일 이름>` 이다.
+// 결함: 목록이 파일 이름만 보여 두 팩의 같은 이름 표(flags.xml)를 가를 수 없었다. 이름은 `<팩 뿌리>/<데이터 폴더 아래 경로>` 다.
+// 결함: 폴더 바로 아래만 훑어 묶음 폴더(`hub/`)로 나뉜 표가 목록에서 빠졌다.
 SW_TEST_CASE( DataTableViewModelTest, GameDataListNamesThePackOfEachTable )
 {
     const AbsolutePath root = test::makeScratchPath( "SwDataTablePacks" );
     vector<string>     listLabel;
     for ( const string_view pack : { "packa", "packb" } )
     {
-        const AbsolutePath dataFolder = root.join( pack ).join( "data" );
-        SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( dataFolder ).has_value() );
-        SW_REQUIRE_TRUE( FileUtil::writeFile( dataFolder.join( "flags.xml" ), "<Flags/>" ).has_value() );
+        const AbsolutePath dataFolder = root.join( pack ).join( "resource" ).join( "definitions" );
+        SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( dataFolder.join( "hub" ) ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( dataFolder.join( "hub/flags.xml" ), "<Flags/>" ).has_value() );
         vector<GameDataFileEntry> listEntry;
-        SW_REQUIRE_TRUE( EditorLocalizationCommands::collectGameDataFiles( dataFolder, listEntry ) );
+        SW_REQUIRE_TRUE( EditorLocalizationCommands::collectGameDataFiles( GameDataFolder{ string{ pack }, dataFolder }, listEntry ) );
         SW_REQUIRE_EQUAL( size_t{ 1 }, listEntry.size() );
         listLabel.push_back( listEntry.front()._label );
     }
-    SW_EXPECT_TRUE( ( listLabel == vector<string>{ "packa/flags.xml", "packb/flags.xml" } ) );
+    SW_EXPECT_TRUE( ( listLabel == vector<string>{ "packa/hub/flags.xml", "packb/hub/flags.xml" } ) );
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 

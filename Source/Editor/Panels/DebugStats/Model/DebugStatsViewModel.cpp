@@ -151,11 +151,11 @@ namespace sw::editor
     {
         if ( handle.isValid() == false )
             return false;
-        GameObjectManager* const pManager = engine::findActiveObjectManager();
+        GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
         GameObject* const        pObject  = pManager != nullptr ? pManager->resolveGameObject( handle ) : nullptr;
         if ( pObject == nullptr )
             return false;
-        editor::getMainSceneSelection().selectObject( pObject );
+        editor::EditorFocusUtil::getMainSceneSelection().selectObject( pObject );
         editor::getSubsystem<DebugHUDRegistrySubsystem>().setTarget( handle );
         const SceneComponent* const pRoot = pObject->getPrimarySceneComponent();
         if ( pRoot != nullptr )
@@ -242,7 +242,7 @@ namespace sw::editor
 
     void DebugStatsViewModel::rebuildMap( DebugStatsViewState& outState )
     {
-        const GameObjectManager* const pManager = engine::findActiveObjectManager();
+        const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
         if ( pManager == nullptr )
             return;
         DebugLevelMapData data;

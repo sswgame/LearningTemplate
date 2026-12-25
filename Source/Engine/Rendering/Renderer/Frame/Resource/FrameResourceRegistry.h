@@ -1,7 +1,7 @@
 /**
  * @file FrameResourceRegistry.h
  * @brief 패스 스코프 엔진 텍스처 역할 · 엔진 구조 버퍼에서 {텍스처 또는 버퍼, bindless 인덱스}로의 레지스트리입니다.
- * @details ShaderParameterBinder 가 엔진 CB 의 bindless 번호 칸(`shaderslot::tryParseBindlessIndexField`)을 채울 때 씁니다.
+ * @details ShaderParameterBinder 가 엔진 CB 의 bindless 번호 칸(`shaderslot::BindlessIndexField::tryParse`)을 채울 때 씁니다.
  */
 #pragma once
 #include "Core/Container/EnumArray.h"

@@ -289,9 +289,9 @@ SW_TEST_CASE( MemorySnapshotTest, LatestFolderComparesSuffixNumbers )
     {
         SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( pName ) ).has_value() );
     }
-    SW_EXPECT_EQUAL( string( "20261216-101010-10" ), string( PathText::getFileNamePart( MemorySnapshotExport::findLatestFolder( root ).str() ) ) );
+    SW_EXPECT_EQUAL( string( "20261216-101010-10" ), string( PathUtil::getFileNamePart( MemorySnapshotExport::findLatestFolder( root ).str() ) ) );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "20261216-101011" ) ).has_value() );
-    SW_EXPECT_EQUAL( string( "20261216-101011" ), string( PathText::getFileNamePart( MemorySnapshotExport::findLatestFolder( root ).str() ) ) );
+    SW_EXPECT_EQUAL( string( "20261216-101011" ), string( PathUtil::getFileNamePart( MemorySnapshotExport::findLatestFolder( root ).str() ) ) );
     SW_EXPECT_TRUE( FileUtil::isReservedNameBefore( "20261216-101010", "20261216-101010-2" ) );
     SW_EXPECT_FALSE( FileUtil::isReservedNameBefore( "20261216-101010-10", "20261216-101010-9" ) );
 }

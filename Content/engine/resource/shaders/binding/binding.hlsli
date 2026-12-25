@@ -77,10 +77,10 @@
 #ifndef SW_ENGINE_BINDING_HLSLI
 #define SW_ENGINE_BINDING_HLSLI
 
-#include "common.hlsli"
-#include "octahedral.hlsli"
+#include "common/common.hlsli"
+#include "common/octahedral.hlsli"
 #include "shared/instance/instance_data.hlsli"
-#include "shared/light_grid_common.hlsli"
+#include "shared/lighting/light_grid_common.hlsli"
 
 // 외곽선 깊이 패스는 외곽선 패스의 깊이 판이다 — 머티리얼 셰이더는 SW_PASS_MESH_OUTLINE 하나만 본다.
 #if defined( SW_PASS_MESH_OUTLINE_DEPTH ) && !defined( SW_PASS_MESH_OUTLINE )
@@ -372,7 +372,7 @@ SW_DECLARE_CBUFFER( FrameCB, SW_SLOT_FRAME_CB )
     float4 g_WaterRippleParams;
     float4 g_WaterRippleControl;
     // 전역 머티리얼 값(C++ MaterialGlobals) — 머티리얼마다 같은 값을 원소에 들지 않고 여기서 읽는다. 값이 바뀌어도 머티리얼을 다시 패킹하지 않는다.
-    float4 g_MaterialGlobalWeather;     // x 젖음(0..1), y 웅덩이(0..1), z 눈(0..1), w 설선 높이(m) — 파라미터 묶음 engine/materials/weather.matparams.xml 의 Weather
+    float4 g_MaterialGlobalWeather;     // x 젖음(0..1), y 웅덩이(0..1), z 눈(0..1), w 설선 높이(m) — 파라미터 묶음 engine/materials/nature/weather.matparams.xml 의 Weather
     float4 g_MaterialGlobalRain;        // x 비 세기(0..1 — 웅덩이 빗방울 링), yzw 0(예비) — 같은 묶음의 Rain
     float4 g_MaterialGlobalEnvironment; // xyz 환경의 기준 시점(게임 카메라 위치 — 식생 거리 페이드), w 환경 시간(초 — 바람, 결정적 사진은 멈춘다)
     float4 g_MaterialGlobalWind;        // xy 바람 방향(xz), z 풍속(m/s), w 흔들림 세기(m) — 씬의 WindComponent. 없으면 0(C++ MaterialGlobals::_wind)
@@ -710,7 +710,7 @@ SW_DECLARE_STRUCTURED_BUFFER( InstanceData, g_SwInstances, SW_SLOT_INSTANCE_SRV 
 //    배치마다 다른 값은 전부 여기 있다. 정점은 인스턴스(InstanceData::load)의 meshBatchIndex 로 자기 배치를 찾는다.
 // ------------------------------------------------------------------------------
 // 원소 정의는 batch_data.hlsli 하나다(컬링 컴퓨트도 같은 파일을 쓴다).
-#include "shared/batch_data.hlsli"
+#include "shared/common/batch_data.hlsli"
 
 SW_DECLARE_STRUCTURED_BUFFER( BatchData, g_SwBatches, SW_SLOT_BATCH_SRV );
 
@@ -1242,7 +1242,7 @@ static uint MaterialBuffer::clampIndex( uint index )
 }
 // 원소 크기는 16 바이트의 배수, 3 · 4 성분 벡터는 16 바이트 경계에서 시작해야 한다(DX 의 촘촘한 배치 = GL std430 — ShaderBindingValidator 가 막는다).
 // 모자라면 끝에 `SW_MATERIAL_PADDING( 0 );` 처럼 번호를 붙여 채움 칸을 둔다. 이름 앞말은 엔진이 주고(shaderslot::kMaterialPaddingFieldPrefix) 머티리얼은 같은 값으로
-// 채움 칸을 가린다(shaderslot::isMaterialPaddingField). 손으로 이름을 지어 적지 않는다.
+// 채움 칸을 가린다(shaderslot::ShaderFieldNameUtil::isMaterialPaddingField). 손으로 이름을 지어 적지 않는다.
 #if !defined( SW_MATERIAL_PADDING_FIELD )
     #error "SW_MATERIAL_PADDING_FIELD 가 없다 - ShaderCompiler::appendEngineDefines 가 shaderslot::kMaterialPaddingFieldPrefix 로 넣는다"
 #endif

@@ -36,5 +36,5 @@ namespace sw
     };
 
     /** @brief 데이터 검증 함수 하나를 올리는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( DataValidatorRegistrar, DataValidator );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( DataValidatorAutoRegister, DataValidator );
 } // namespace sw

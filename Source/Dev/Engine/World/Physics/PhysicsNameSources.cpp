@@ -1,6 +1,6 @@
 /**
  * @file PhysicsNameSources.cpp
- * @brief 물리 설정(`physicssettings.xml`)의 이름 표 셋(충돌 프로필 · 충돌 채널 · 물리 재질)을 이름 칸 출처(`PropertyNameSource`)로 올립니다. 개발 전용 소스다.
+ * @brief 물리 설정(`physics_settings.xml`)의 이름 표 셋(충돌 프로필 · 충돌 채널 · 물리 재질)을 이름 칸 출처(`PropertyNameSource`)로 올립니다. 개발 전용 소스다.
  * @details 표는 초기화된 `PhysicsSubsystem` 의 설정(다시 읽기를 따른다)이고, 그 전(물리보다 먼저 서는 단계)이나 물리를 세우지 않은 실행에서는 기동이 `EngineDefaultAssets::_physicsSettings` 를
  *          한 번 읽어 둔 것이다(`EngineDefaultSettings`).
  */
@@ -43,10 +43,10 @@ namespace sw
     } // namespace
 } // namespace sw
 
-SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceRegistrar, CollisionProfile, "CollisionProfile",
-                        "collision profiles (physicssettings.xml)", "no body is created", ::sw::PropertyNameEmpty::Error, &::sw::PhysicsNameSourcesInternal::collectProfileNames );
-SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceRegistrar, CollisionChannel, "CollisionChannel",
-                        "collision channels (physicssettings.xml)", "the channel is ignored", ::sw::PropertyNameEmpty::Error, &::sw::PhysicsNameSourcesInternal::collectChannelNames );
+SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceAutoRegister, CollisionProfile, "CollisionProfile",
+                        "collision profiles (physics_settings.xml)", "no body is created", ::sw::PropertyNameEmpty::Error, &::sw::PhysicsNameSourcesInternal::collectProfileNames );
+SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceAutoRegister, CollisionChannel, "CollisionChannel",
+                        "collision channels (physics_settings.xml)", "the channel is ignored", ::sw::PropertyNameEmpty::Error, &::sw::PhysicsNameSourcesInternal::collectChannelNames );
 // 빈 재질 이름은 설정의 `_defaultMaterial`(셰이프는 바디의 재질)이다.
-SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceRegistrar, PhysicsMaterial, "PhysicsMaterial",
-                        "physics materials (physicssettings.xml)", "no shape or body is created", ::sw::PropertyNameEmpty::Allowed, &::sw::PhysicsNameSourcesInternal::collectMaterialNames );
+SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceAutoRegister, PhysicsMaterial, "PhysicsMaterial",
+                        "physics materials (physics_settings.xml)", "no shape or body is created", ::sw::PropertyNameEmpty::Allowed, &::sw::PhysicsNameSourcesInternal::collectMaterialNames );

@@ -3,8 +3,8 @@
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 
 #include "Core/Base/Duration.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/DynamicBitset.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/array.h"

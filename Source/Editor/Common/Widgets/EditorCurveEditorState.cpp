@@ -185,7 +185,7 @@ namespace sw::editor
                         state.selectKey( constant::invalid_index::kUint32 );
                         bEdited = true;
                     }
-                    const EnumInfo* pInterpolationInfo = findEnumInfo<CurveInterpolation>();
+                    const EnumInfo* pInterpolationInfo = EnumNameCache::findEnumInfo<CurveInterpolation>();
                     SW_ASSERT( pInterpolationInfo != nullptr ); // ENUM() 열거형이고 에디터는 엔진 서비스를 묶은 뒤에 그린다
                     for ( const EnumeratorInfo& enumerator : pInterpolationInfo->_listEnumerator )
                     {
@@ -201,7 +201,7 @@ namespace sw::editor
                     {
                         if ( const ScopedEditorMenu easingMenu = EditorWidgets::beginMenu( SW_LOCKEY( "EdText", "Easing" ) ) )
                         {
-                            const EnumInfo* pEasingInfo = findEnumInfo<BlendCurve>();
+                            const EnumInfo* pEasingInfo = EnumNameCache::findEnumInfo<BlendCurve>();
                             SW_ASSERT( pEasingInfo != nullptr );
                             for ( const EnumeratorInfo& enumerator : pEasingInfo->_listEnumerator )
                             {

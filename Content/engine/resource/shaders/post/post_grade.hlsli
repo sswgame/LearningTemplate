@@ -9,9 +9,9 @@
 #ifndef SW_ENGINE_POSTGRADE_HLSLI
 #define SW_ENGINE_POSTGRADE_HLSLI
 
-#include "color_vision.hlsli"
-#include "display_encode.hlsli" // applyScreenBuffer 가 DisplayEncode 를 부른다 — include 하는 쪽(post_fxaa.hlsli 등)이 먼저 넣어 주기를 기대하지 않는다
-#include "shared/hash.hlsli"
+#include "common/color_vision.hlsli"
+#include "post/display_encode.hlsli" // applyScreenBuffer 가 DisplayEncode 를 부른다 — include 하는 쪽(post_fxaa.hlsli 등)이 먼저 넣어 주기를 기대하지 않는다
+#include "shared/common/hash.hlsli"
 #include "shared/post/post_grade_math.hlsli"
 
 struct CameraGrade

@@ -12,18 +12,18 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#if defined( SW_ENABLE_STL_CONTAINER )
-namespace sw
-{
-    /** @brief std::map 그 자체입니다(파일 머리말). */
-    template <typename Key, typename T, typename Compare = std::less<void>, typename Allocator = ContainerAllocator<std::pair<const Key, T>>>
-    using map = std::map<Key, T, Compare, Allocator>;
-} // namespace sw
-#else
+#if !defined( SW_ENABLE_STL_CONTAINER )
     #include "Core/Container/SortedContainerBase.h"
+#endif
 
 namespace sw
 {
+#if defined( SW_ENABLE_STL_CONTAINER )
+    /** @brief std::map 그 자체입니다(파일 머리말). */
+    template <typename Key, typename T, typename Compare = std::less<void>, typename Allocator = ContainerAllocator<std::pair<const Key, T>>>
+    using map = std::map<Key, T, Compare, Allocator>;
+#else
+
     /** @brief 키 순서로 도는 맵입니다. 조회는 O(log n) 이고, 삽입 · 삭제 뒤에는 원소 주소가 무효다. */
     template <typename Key, typename T, typename Compare = std::less<void>, typename Allocator = ContainerAllocator<pair<Key, T>>>
     class map : public internal::SortedContainerBase<Key, T, Compare, Allocator>
@@ -92,5 +92,5 @@ namespace sw
     struct is_bitwise_relocatable<map<Key, T, Compare, Allocator>> : std::bool_constant<internal::SortedStorage<Key, T, Compare, Allocator>::kBitwiseRelocatable>
     {
     };
-} // namespace sw
 #endif
+} // namespace sw

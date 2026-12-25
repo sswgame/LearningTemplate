@@ -27,11 +27,6 @@
 
 #include "Foundation/Object/GameObjectHandle.h"
 
-namespace sw::editor
-{
-    class AssetWriter;
-} // namespace sw::editor
-
 namespace sw
 {
     class GameObject;
@@ -41,6 +36,8 @@ namespace sw
 
 namespace sw::editor
 {
+    class AssetWriter;
+
     class EditorDocument;
 
     /**

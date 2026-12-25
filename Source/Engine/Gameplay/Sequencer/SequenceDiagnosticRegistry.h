@@ -108,8 +108,8 @@ namespace sw
     };
 
     /** @brief `SW_SEQUENCE_DIAGNOSTIC` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( SequenceDiagnosticRegistrar, SequenceDiagnosticRegistration );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( SequenceDiagnosticAutoRegister, SequenceDiagnosticRegistration );
 } // namespace sw
 
 /** @brief 진단 제공자를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 모듈이 내려가면 빠진다. */
-#define SW_SEQUENCE_DIAGNOSTIC( id, pName, pFunction ) SW_STATIC_REGISTRATION( sequenceDiagnostic, ::sw::SequenceDiagnosticRegistration, ::sw::SequenceDiagnosticRegistrar, id, pName, pFunction )
+#define SW_SEQUENCE_DIAGNOSTIC( id, pName, pFunction ) SW_STATIC_REGISTRATION( sequenceDiagnostic, ::sw::SequenceDiagnosticRegistration, ::sw::SequenceDiagnosticAutoRegister, id, pName, pFunction )

@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
-  빈 병동 — 탐험 · 공포 플랫포머의 묶은 무대. 숨는 곳, 추격과 단계 연출 즉사, 빛에 굳는 그림자, 낭떠러지, 정신 조종하는 몸 둘, 덩어리를 차례로 지난다.
-  규칙은 GameFramework 컴포넌트이고 판 값은 맵(maps/hollow_ward)이 든다. 시나리오 automation/testbed/hollow_ward 가 실행 전역 변수 gv_firstMinigame 로 들어간다.
--->
-<Minigame name="hollowward" map="guid:59b6e9299db935556439ccc6ac1dd3e5" entry="SceneSwitch" portalSlot="55" inputContexts="Movement,Interaction"/>

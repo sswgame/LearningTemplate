@@ -116,7 +116,7 @@ namespace
         /** @brief 에디터 도구 시드는 정한 자리 하나에서만 읽는다(`EditorToolDefaults::getHostPath` — 표가 찾은 파일과 같은 자리다). */
         [[nodiscard]] static bool loadEditorToolDefaults( const sw::AbsolutePath& absolutePath )
         {
-            SW_EXPECT_TRUE_MSG( sw::PathText::isSameDiskPath( absolutePath.str(), sw::editor::EditorToolDefaults::getHostPath().str() ), absolutePath.c_str() );
+            SW_EXPECT_TRUE_MSG( sw::PathUtil::isSameDiskPath( absolutePath.str(), sw::editor::EditorToolDefaults::getHostPath().str() ), absolutePath.c_str() );
             sw::editor::EditorToolDefaults defaults;
             return defaults.loadFromHost();
         }
@@ -164,7 +164,7 @@ SW_TEST_CASE( EditorConfigFileSchemaTest, EveryEditorAndDevConfigFileLoadsStrict
             const EditorConfigFileSchemaInternal::ConfigKind* pKind = nullptr;
             for ( const EditorConfigFileSchemaInternal::ConfigKind& kind : EditorConfigFileSchemaInternal::kArrKind )
             {
-                if ( sw::PathText::isSameDiskPath( filePath.str(), projectRoot.join( kind._pPath ).str() ) )
+                if ( sw::PathUtil::isSameDiskPath( filePath.str(), projectRoot.join( kind._pPath ).str() ) )
                     pKind = &kind;
             }
             sw::fixed_string<sw::constant::buffer::kMax512> kindMessage;

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   에디터 시나리오 — 콘텐츠 브라우저 썸네일(R9): engine/textures 를 열면 DDS 가 썸네일 캐시에 올라가 실제 텍스처로 그려지고(Editor.ThumbnailCacheCount),
-  그림 썸네일이 없는 종류(engine/data 의 Data)는 종류 아이콘을 가운데에 그린다(Editor.ThumbnailFallbackGlyphCount).
+  그림 썸네일이 없는 종류(engine/definitions 의 Data)는 종류 아이콘을 가운데에 그린다(Editor.ThumbnailFallbackGlyphCount).
   머티리얼(engine/materials)은 그 머티리얼이 적은 색 텍스처를 공 모양으로 그린다(Editor.ThumbnailRoundImageCount — 그림은 에디터 에셋 색인의 의존에서 고른다).
   렌더 썸네일(gv_editorRenderedThumbnails)은 여기까지 꺼 두고, 켠 뒤 머티리얼 · 메시(kaykit/dungeon) · 프리팹(props) 폴더의 카드가
   미리보기 씬에서 렌더한 그림으로 그려지는지(Editor.ThumbnailRenderedImageCount), 다 그리면 그 씬이 내려가는지(Editor.PreviewSceneCount) 본다.
@@ -33,7 +33,7 @@
 	<!-- engine/textures 에는 빠진 텍스처 그림 자체(missing.dds — 마젠타 체크무늬)가 있어 그 썸네일 한 칸(약 0.07 %)만 허용한다 -->
 	<CaptureEditorUI file="textures.png" maxMagentaFraction="0.001" everyBackend="true"/>
 	<EditorWaitStable/>
-	<DevCommand line="content.open engine/data"/>
+	<DevCommand line="content.open engine/definitions/catalogs"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ThumbnailFallbackGlyphCount" atLeast="1" timeoutFrames="800"/>
 	<EditorWaitStable/>
@@ -56,7 +56,7 @@
 	<CaptureEditorUI file="materials_rendered.png" maxMagentaFraction="0.004" everyBackend="true"/>
 	<EditorWaitStable/>
 	<!-- 렌더할 것이 없는 폴더를 거친다 — 폴더 목록은 워커 잡이라, 바로 열면 앞 머티리얼 카드가 메시의 기다림을 통과시킨다 -->
-	<DevCommand line="content.open engine/data"/>
+	<DevCommand line="content.open engine/definitions/catalogs"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ThumbnailRenderedImageCount" equals="0" timeoutFrames="600"/>
 	<EditorWaitStable/>

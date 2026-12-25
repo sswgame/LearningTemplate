@@ -21,8 +21,8 @@
 
 namespace sw
 {
-    // NetSimulation 확장의 글(엔진 현지화 폴더의 `editor_plugins/net_simulation/`) — 이 모듈이 올라온 동안 조회 사슬에 든다. 에디터 모듈이라 배포 팩에 담지 않는다(언리얼 플러그인 현지화 타깃)
-    SW_LOCALIZATION_PROJECT( NetSimulationKit, "engine/localization/editor_plugins/net_simulation/net_simulation.locproject.xml" );
+    // NetSimulation 확장의 글(에디터 현지화 폴더의 `plugins/net_simulation/`) — 이 모듈이 올라온 동안 조회 사슬에 든다. 에디터 모듈이라 배포 팩에 담지 않는다(언리얼 플러그인 현지화 타깃)
+    SW_LOCALIZATION_PROJECT( NetSimulationKit, "editor/localization/plugins/net_simulation/net_simulation.locproject.xml" );
 } // namespace sw
 
 namespace sw::editor

@@ -42,7 +42,7 @@ ENGINE_PCH = "Engine/pch.h"
 INTERFACE_FOLDER = "Interface"   # 서버가 보는 창구 폴더(FolderLayout 4 절)
 CORE_PCH = "Core/pch.h"
 GENERATED_INLINE_SUFFIX = ".cpp.gen.inl"   # .cpp 의 REFLECT 가 끝에서 include 하는 생성 파일 — 저장소에 없어 그 파일이 include 하는 헤더로 바꿔 읽는다
-GENERATED_INLINE_TYPE_INCLUDE = "Engine/World/Object/HasSerializeState.h"   # ReflectionParser `CodeGenerator` 가 쓰는 줄
+GENERATED_INLINE_TYPE_INCLUDE = "Engine/World/Object/GeneratedCodeIncludes.h"   # ReflectionParser `CodeGenerator` 가 쓰는 줄
 GENERATED_INLINE_ENUM_INCLUDE = "Foundation/Reflection/TypeDesc.h"
 REFLECTED_TYPE = re.compile(r"\bREFLECT\s*\(")
 

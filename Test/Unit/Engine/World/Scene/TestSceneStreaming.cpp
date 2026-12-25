@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -732,7 +732,7 @@ SW_TEST_CASE( SceneStreamingTest, ObjectArrivingAtABuildingCellIsBuiltWithIt )
 /** @brief [SceneStreamingTest] 앵커에서 뗀 하위 레벨 멤버는 자리가 있는 루트여도 셀에 들지 않는다 — 셀과 함께 지워지지 않고 하위 레벨 몫으로 남는다 */
 SW_TEST_CASE( SceneStreamingTest, DetachedSubLevelMemberStaysOutOfCells )
 {
-    const string shopScene = test::makeMinimalSceneXML(
+    const string shopScene = test::SceneXMLTestUtil::makeMinimal(
         "Shop", "<gameObjects><node id=\"1\" name=\"Box\"><GameObject _schemaVersion=\"0\" _name=\"Box\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" "
                 "_localPosition=\"0,1,0\" /></_listComponent></GameObject></node></gameObjects>" );
     const test::ScopedDeterministicRunPolicy   policy{ false };

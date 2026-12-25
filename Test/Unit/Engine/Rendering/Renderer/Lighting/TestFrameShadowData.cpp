@@ -111,7 +111,7 @@ namespace
             return pLight;
         }
 
-        /** @brief 원소 번호마다 그림자 빛(정체 = 1000 + 번호)을 만듭니다 — `collectSceneLights` 가 컴포넌트 id 를 싣는 자리. */
+        /** @brief 원소 번호마다 그림자 빛(정체 = 1000 + 번호)을 만듭니다 — `GPULightBuffer::collectSceneLights` 가 컴포넌트 id 를 싣는 자리. */
         static vector<LocalShadowLight> makeShadowLights( std::initializer_list<uint32> listIndex )
         {
             vector<LocalShadowLight> listShadowLight;

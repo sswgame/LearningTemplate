@@ -44,7 +44,7 @@ namespace
     static_assert( kViewConstant[2] == 30 );
     static_assert( kViewConstant.front() == 10 && kViewConstant.back() == 30 );
     static_assert( kViewConstant.subspan( 1, 2 ).size() == 2 );
-    constexpr EnumArray<BoundsCheckColor, int32> kArrColorConstant = makeKeyedEnumTable<BoundsCheckColor, int32>( {
+    constexpr EnumArray<BoundsCheckColor, int32> kArrColorConstant = EnumArray<BoundsCheckColor, int32>::makeKeyed( {
         {  BoundsCheckColor::Red, 1},
         {BoundsCheckColor::Green, 2},
         { BoundsCheckColor::Blue, 3},

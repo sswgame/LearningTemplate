@@ -8,9 +8,9 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `<도메인>/pipeline/*.xml` (`RenderPipelineDesc`) | 첨부, 패스 그래프, 패스별 PSO 설정 |
+| `<도메인>/pipelines/**/*.xml` (`RenderPipelineDesc`) | 첨부, 패스 그래프, 패스별 PSO 설정 |
 | `engine/render/*.renderfeature.xml` (`RenderFeatureDesc`) | 여러 파이프라인이 함께 쓰는 묶음(`_listRenderFeatureRef`) |
-| `engine/render/default.blendpresets.xml` | 블렌드 프리셋. 줄을 더하면 코드 없이 새 프리셋 |
+| `engine/render/blend_presets/default.blendpresets.xml` | 블렌드 프리셋. 줄을 더하면 코드 없이 새 프리셋 |
 | `*.material` (`MaterialDef`) | 렌더 상태 칸은 패스와 같은 형식(앞 `_` 와 `b` 를 뗀 이름) |
 
 - 파이프라인 고르기는 `-gv_renderPipeline`(파일 그대로, 요구를 보지 않음) → `-gv_deferredShading`(계열 = 디퍼드) → 엔진 렌더 설정 계열 `_render._listRenderPipeline`(필수, 플랫폼 층 · `RenderQuality.json` 이 목록째 덮는다) 가운데 팩 `_listRequiredRenderFeature` 를 모두 받는 파일을 기본 칸 `_render._defaultRenderPipeline`(필수, 계열 밖 이름은 읽기 오류, 목록을 덮는 층은 함께 적는다), 그다음 목록 차례로 찾는다(`RenderPipelineRequest::choose`). 받는 파일이 없으면 기동 오류다. 품질 단계가 바뀌어 고른 경로가 달라지거나 파이프라인 XML 이 다시 읽히면(공유 캐시 `SharedAssetCache<RenderPipelineAsset>`) 렌더러가 다시 고른다.
@@ -39,7 +39,7 @@
 ### 화면 속도 · 왜곡
 
 - 속도 첨부는 `SceneVelocity`(`R16G16_FLOAT`, 클리어 0). 쓰는 것은 깊이를 쓰는 불투명 패스(`kWritesVelocity`)뿐이고 포워드는 둘째 출력이다. TAA · MotionBlur 는 `_listInput` 에 적는다. 반투명 · 외곽선 껍질은 쓰지 않는다. 읽는 패스가 없는 파이프라인(2D)은 첨부도 두지 않는다.
-- `Distortion` · `DistortionApply` 는 장면 색 사본 뒤 · 반투명 앞에 둔다(뒤에 두면 앞의 반투명이 끌려 들어온다). 머티리얼은 `_alwaysDefines` 에 `MATERIAL_DISTORTION` · `MATERIAL_BLEND_TRANSLUCENT`(본보기 `engine/materials/distortion.material`).
+- `Distortion` · `DistortionApply` 는 장면 색 사본 뒤 · 반투명 앞에 둔다(뒤에 두면 앞의 반투명이 끌려 들어온다). 머티리얼은 `_alwaysDefines` 에 `MATERIAL_DISTORTION` · `MATERIAL_BLEND_TRANSLUCENT`(본보기 `engine/materials/effects/distortion.material`).
 
 ### 순서 무관 반투명
 
@@ -75,7 +75,7 @@
 - 그레이딩 · 렌즈 · 색수차 · 선명화 · 그레인은 톤맵 셰이더 안 함수, 블룸 먼지 · 고스트는 `post_bloom.hlsli` 안에 둔다. **이런 효과에 패스를 따로 두지 않는다**(왕복 하나). 값이 중립이면 C++ 가 켬 상수를 0 으로 둔다.
 - 디퍼드 기본 파이프라인을 후처리 체인(`post_chain.hlsl`)으로 합치지 않는다(순서 · AO · 품질 단계가 달라 골든이 바뀐다). 합치려면 TAA · DOF · 모션 블러를 블룸 앞에 둔 새 파이프라인과 새 골든.
 - 후처리 머티리얼(`_type="PostProcessMaterial"`)은 `_shaderPath` 를 적지 않고(머티리얼의 것), `_blendableLocation` 은 그 패스만 적고 자리마다 하나다. 머티리얼은 `MATERIAL_DOMAIN_POST_PROCESS`(본보기 `engine/materials/post_process/color_tint.material`).
-- 후처리 출력 사슬(머티리얼 세 자리 · `Tonemap` · `Present` · `Canvas`)은 `engine/render/post_output.pipelinebase.xml` 한 곳에만 선언한다. `forward_pipeline.xml` · `deferred_pipeline.xml` 이 `_base` 로 물려받아 제 칸만 덮고 `_after` 로 놓는다(파생은 다시 입력 · 형식만 덮는다). 톤맵 · 부호화를 바꾸는 파생은 `Present` 가 아니라 `Tonemap` 을 덮는다(`Present` 는 복사). 톤맵 뒤에 덧그릴 것이 없는 뷰는 `Tonemap` 이 주 출력에 바로 그리고 `Present` 는 복사하지 않는다(`FrameRecorder::canDrawTonemapToOutput`). 톤맵 뒤 첨부의 형식은 톤맵 앞 원본 색을 따른다. 게임용 파이프라인은 세 자리를 모두 그린다. 패스가 없는 자리의 블렌더블은 오류 로그를 남긴다. 패스를 두지 않는 개발 파이프라인은 `_listUnsupportedFeature` 에 `PostProcessMaterial` 을 적는다.
+- 후처리 출력 사슬(머티리얼 세 자리 · `Tonemap` · `Present` · `Canvas`)은 `engine/render/pipeline_bases/post_output.pipelinebase.xml` 한 곳에만 선언한다. `forward_pipeline.xml` · `deferred_pipeline.xml` 이 `_base` 로 물려받아 제 칸만 덮고 `_after` 로 놓는다(파생은 다시 입력 · 형식만 덮는다). 톤맵 · 부호화를 바꾸는 파생은 `Present` 가 아니라 `Tonemap` 을 덮는다(`Present` 는 복사). 톤맵 뒤에 덧그릴 것이 없는 뷰는 `Tonemap` 이 주 출력에 바로 그리고 `Present` 는 복사하지 않는다(`FrameRecorder::canDrawTonemapToOutput`). 톤맵 뒤 첨부의 형식은 톤맵 앞 원본 색을 따른다. 게임용 파이프라인은 세 자리를 모두 그린다. 패스가 없는 자리의 블렌더블은 오류 로그를 남긴다. 패스를 두지 않는 개발 파이프라인은 `_listUnsupportedFeature` 에 `PostProcessMaterial` 을 적는다.
 - 데칼(`_type="Decal"`)은 G버퍼 뒤 · 조명 · SSAO 앞, 출력은 G버퍼 알베도 · 노멀 · 머티리얼 차례. 포워드 파이프라인에는 두지 않는다. shortcut: 데칼마다 화면 전체, 수십 개를 넘으면 상자 래스터 · 타일 목록으로.
 
 ### 프레임 그래프
@@ -162,7 +162,7 @@ SW_MATERIAL_GRAPH_PARAMETER_NODE( ScalarParameter, "Parameter", "", "Out:float=%
 
 ## 렌더 · RHI 결정
 
-- **C++ · 셰이더 공유 헤더:** 양쪽이 컴파일하는 구조체 · 상수 · 순수 식은 `Content/engine/resource/shaders/shared/` 에 두고 `"shared/…"` 로 include 한다(언리얼 `Engine/Shaders/Shared`). C++ 는 그 밖의 `.hlsli` 를 include 하지 않고, shared 는 shared 만 include 하며, `.h`(`ShaderInterop.h`)를 include 하는 셰이더는 `shared/shader_shared.hlsli` 하나다. GPU 전용 코드(리소스 · `common.hlsli` 의존)는 shared 밖에 둔다. 강제: 린트 `shaders`.
+- **C++ · 셰이더 공유 헤더:** 양쪽이 컴파일하는 구조체 · 상수 · 순수 식은 `Content/engine/resource/shaders/shared/` 에 두고 `"shared/…"` 로 include 한다(언리얼 `Engine/Shaders/Shared`). C++ 는 그 밖의 `.hlsli` 를 include 하지 않고, shared 는 shared 만 include 하며, `.h`(`ShaderInterop.h`)를 include 하는 셰이더는 `shared/common/shader_shared.hlsli` 하나다. GPU 전용 코드(리소스 · `common.hlsli` 의존)는 shared 밖에 둔다. 강제: 린트 `shaders`.
 - **G버퍼:** 속성을 추가하면 남는 채널 · 정밀도를 검사한 뒤 `SW_GBUFFER_LAYOUT_VERSION` 을 올린다. 겹친 엽(박막 · 털 · 스타킹 · 비단)은 포워드 전용(`MATERIAL_FORWARD_ONLY`)이다. 칸을 늘리면 모든 디퍼드 픽셀이 대역폭을 치른다. 모바일 · 웹은 측정 전까지 포워드. 포워드 · 디퍼드 비교는 같은 장면 · 해상도 · 플랫폼에서 GPU 시간 · G버퍼 대역폭 · PSO 수 · 라이트 수로.
 - **메시:** 모든 메시는 인덱스를 가진다(색인 없는 이중 모드 금지). 스킨 결과는 칸(`AnimationSkinAllocation`)마다 두고 메시 사본을 만들지 않으며, 프레임마다 바뀌는 번호(팔레트 순서)를 인스턴스에 싣지 않는다. 변형이 필요한데 칸이 무효인 인스턴스는 그리지 않는다(레스트 포즈로 대신하지 않는다). GPU 인스턴스 LOD 와 CPU 선택은 한 규칙(`MeshLODSubsystem::isGPUSelectable`).
 - **구조 버퍼 범위:** 원소 수 상수(`g_Sw<Name>Count`)와 함께 넘기고 읽기 함수 한 곳에서 범위 밖이면 0 을 돌려준다(`if` 로, 삼항은 양쪽을 평가한다). 셰이더 `GetDimensions` 로 원소 수를 읽지 않는다(GLSL 변환 · DX12 루트 SRV 에서 뜻이 갈린다).

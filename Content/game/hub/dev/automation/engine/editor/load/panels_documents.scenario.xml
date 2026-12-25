@@ -10,7 +10,7 @@
 	<Scratch from="dev/editor/automation/engine/editor/sequencer_keys" as="scratch/panelsloadsequencer"/>
 	<Scratch from="dev/editor/automation/engine/editor/sprite_clip_region" as="scratch/panelsloadspriteclip"/>
 	<Scratch from="dev/editor/automation/engine/editor/audio_graph" as="scratch/panelsloadaudiograph"/>
-	<Scratch from="dev/editor/automation/testbed/shared_conditions" as="scratch/panelsloadconditions"/>
+	<Scratch from="dev/editor/automation/gameplay/shared_conditions" as="scratch/panelsloadconditions"/>
 	<Scratch from="game/audio/hub" as="scratch/panelsloadaudioevents"/>
 	<Scratch from="engine/input" as="scratch/panelsloadinputmap"/>
 	<Scratch from="engine/environment" as="scratch/panelsloaddatatable"/>
@@ -19,7 +19,7 @@
 	<Scratch from="dev/engine/materials/matgraph" as="scratch/materials/panelsloadmatgraph"/>
 	<Scratch from="common/rigs" as="scratch/panelsloadretarget"/>
 	<Scratch from="dev/editor/automation/engine/editor/vfx_auto_reload" as="scratch/panelsloadvfx"/>
-	<Scratch from="engine/physics/samples" as="scratch/panelsloadragdoll"/>
+	<Scratch from="dev/engine/physics/samples" as="scratch/panelsloadragdoll"/>
 	<Scratch from="dev/editor/automation/engine/editor/anim_graph_edit" as="scratch/panelsloadanimgraph"/>
 	<Scratch from="dev/editor/automation/engine/editor/ui_preview" as="scratch/panelsloaduipreview"/>
 	<Scratch from="editor/textures" as="scratch/panelsloadtexture"/>
@@ -117,7 +117,7 @@
 	<!-- collision_responses -->
 	<DevCommand line="panel.focus collision_responses"/>
 	<EditorWaitStable/>
-	<DevCommand line="asset.openScratch scratch/panelsloadphysics/physicssettings.xml"/>
+	<DevCommand line="asset.openScratch scratch/panelsloadphysics/physics_settings.xml"/>
 	<EditorWaitStable/>
 	<AdvanceSimulation frames="30" render="true"/>
 	<DevCommand line="panel.close collision_responses"/>
@@ -285,7 +285,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus content_browser"/>
 	<EditorWaitStable/>
-	<DevCommand line="content.open dev/engine/prefabs"/>
+	<DevCommand line="content.open dev/engine/prefabs/gameplay"/>
 	<EditorWaitStable/>
 	<EditorClick mark="contentBrowser.asset.test_prop.prefab.xml" count="2"/>
 	<EditorWaitStable/>

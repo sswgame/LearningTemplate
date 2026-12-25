@@ -2,46 +2,46 @@
 	<entries>
 		<entry key="-1s" source="-1s" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/replay_bar.ui.xml</item>
+				<item>engine/ui/screens/replay_bar.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Already used by" source="Already used by" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/key_rebind.ui.xml</item>
+				<item>engine/ui/screens/key_rebind.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Amount" source="Amount" context="SliderWidget._accessibleName">
 			<origins>
-				<item>engine/ui/quantity.ui.xml</item>
+				<item>engine/ui/screens/quantity.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Apply" source="Apply" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/confirm_unsaved.ui.xml</item>
-				<item>engine/ui/options.ui.xml</item>
+				<item>engine/ui/screens/confirm_unsaved.ui.xml</item>
+				<item>engine/ui/screens/options.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Cancel" source="Cancel" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/confirm_unsaved.ui.xml</item>
-				<item>engine/ui/key_rebind.ui.xml</item>
-				<item>engine/ui/quantity.ui.xml</item>
+				<item>engine/ui/screens/confirm_unsaved.ui.xml</item>
+				<item>engine/ui/screens/key_rebind.ui.xml</item>
+				<item>engine/ui/screens/quantity.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Close" source="Close" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/options.ui.xml</item>
-				<item>engine/ui/replay_bar.ui.xml</item>
+				<item>engine/ui/screens/options.ui.xml</item>
+				<item>engine/ui/screens/replay_bar.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Defaults" source="Defaults" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/options.ui.xml</item>
+				<item>engine/ui/screens/options.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Discard" source="Discard" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/confirm_unsaved.ui.xml</item>
+				<item>engine/ui/screens/confirm_unsaved.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Enum.CollisionResponse.Block" source="Block">
@@ -409,42 +409,42 @@
 		</entry>
 		<entry key="Free camera" source="Free camera" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/replay_bar.ui.xml</item>
+				<item>engine/ui/screens/replay_bar.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Game Rules" source="Game Rules" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/pause.ui.xml</item>
+				<item>engine/ui/screens/pause.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Keep" source="Keep" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/confirm_countdown.ui.xml</item>
+				<item>engine/ui/screens/confirm_countdown.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Keep these display settings?" source="Keep these display settings?" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/confirm_countdown.ui.xml</item>
+				<item>engine/ui/screens/confirm_countdown.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Leave Minigame" source="Leave Minigame" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/pause.ui.xml</item>
+				<item>engine/ui/screens/pause.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Load" source="Load" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/replay_bar.ui.xml</item>
+				<item>engine/ui/screens/replay_bar.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Loading" source="Loading" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/loading.ui.xml</item>
+				<item>engine/ui/screens/loading.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Main Menu" source="Main Menu" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/main_menu.ui.xml</item>
+				<item>engine/ui/screens/main_menu.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Notification.ClipboardWriteFailed" source="Could not copy to the clipboard.">
@@ -459,82 +459,82 @@
 		</entry>
 		<entry key="OK" source="OK" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/quantity.ui.xml</item>
+				<item>engine/ui/screens/quantity.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Options" source="Options" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/main_menu.ui.xml</item>
-				<item>engine/ui/options.ui.xml</item>
-				<item>engine/ui/pause.ui.xml</item>
+				<item>engine/ui/screens/main_menu.ui.xml</item>
+				<item>engine/ui/screens/options.ui.xml</item>
+				<item>engine/ui/screens/pause.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Pause" source="Pause" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/replay_bar.ui.xml</item>
+				<item>engine/ui/screens/replay_bar.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Paused" source="Paused" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/pause.ui.xml</item>
+				<item>engine/ui/screens/pause.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Press a key. Escape cancels; hold Escape for one second to bind it."
 		       source="Press a key. Escape cancels; hold Escape for one second to bind it."
 		       context="TextWidget._text">
 			<origins>
-				<item>engine/ui/key_rebind.ui.xml</item>
+				<item>engine/ui/screens/key_rebind.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Quit Game" source="Quit Game" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/main_menu.ui.xml</item>
-				<item>engine/ui/pause.ui.xml</item>
+				<item>engine/ui/screens/main_menu.ui.xml</item>
+				<item>engine/ui/screens/pause.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Replay file (.swreplay, absolute path)"
 		       source="Replay file (.swreplay, absolute path)"
 		       context="TextInputWidget._hintText">
 			<origins>
-				<item>engine/ui/replay_bar.ui.xml</item>
+				<item>engine/ui/screens/replay_bar.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Resume" source="Resume" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/pause.ui.xml</item>
+				<item>engine/ui/screens/pause.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Return to Title" source="Return to Title" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/pause.ui.xml</item>
+				<item>engine/ui/screens/pause.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Revert" source="Revert" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/confirm_countdown.ui.xml</item>
-				<item>engine/ui/options.ui.xml</item>
+				<item>engine/ui/screens/confirm_countdown.ui.xml</item>
+				<item>engine/ui/screens/options.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Reverting in" source="Reverting in" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/confirm_countdown.ui.xml</item>
+				<item>engine/ui/screens/confirm_countdown.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Some changes take effect after a restart."
 		       source="Some changes take effect after a restart."
 		       context="TextWidget._text">
 			<origins>
-				<item>engine/ui/options.ui.xml</item>
+				<item>engine/ui/screens/options.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Start Game" source="Start Game" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/main_menu.ui.xml</item>
+				<item>engine/ui/screens/main_menu.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Swap" source="Swap" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/key_rebind.ui.xml</item>
+				<item>engine/ui/screens/key_rebind.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="UIMenu.Cancel" source="Cancel">
@@ -566,12 +566,12 @@
 		       source="You have changes that are not applied."
 		       context="TextWidget._text">
 			<origins>
-				<item>engine/ui/confirm_unsaved.ui.xml</item>
+				<item>engine/ui/screens/confirm_unsaved.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="[action=UI.Accept] Select" source="[action=UI.Accept] Select" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/parts/input_hint.ui.xml</item>
+				<item>engine/ui/parts/hud/input_hint.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="settings.accessibility.colorVision"
@@ -750,7 +750,7 @@
 		</entry>
 		<entry key="settings.category.debug" source="Debug" context="Options menu label" maxLength="32">
 			<origins>
-				<item>engine/settings/debughud.settings.xml</item>
+				<item>engine/settings/debug_hud.settings.xml</item>
 			</origins>
 		</entry>
 		<entry key="settings.category.display" source="Display" context="Options menu label" maxLength="32">
@@ -1121,7 +1121,7 @@
 		</entry>
 		<entry key="x1" source="x1" context="TextWidget._text">
 			<origins>
-				<item>engine/ui/replay_bar.ui.xml</item>
+				<item>engine/ui/screens/replay_bar.ui.xml</item>
 			</origins>
 		</entry>
 	</entries>

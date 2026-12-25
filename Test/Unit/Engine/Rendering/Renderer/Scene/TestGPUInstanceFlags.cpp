@@ -254,8 +254,8 @@ SW_TEST_CASE( GPUInstanceFlagsTest, LightingChannelsMatchTheInstanceChannelBits 
     SW_EXPECT_EQUAL( GPUInstance::kLayerCount, shaderslot::kInstanceLayerCount );
 
     const string instanceText = test::EngineShaderText::read( "binding/binding.hlsli" ); // InstanceData 의 칸 풀기 정의
-    const string lightingText = test::EngineShaderText::read( "lighting.hlsli" );
-    const string deferredText = test::EngineShaderText::read( "deferred_lighting.hlsl" );
+    const string lightingText = test::EngineShaderText::read( "lighting/lighting.hlsli" );
+    const string deferredText = test::EngineShaderText::read( "lighting/deferred_lighting.hlsl" );
     const string materialText = test::EngineShaderText::read( "material/material_shader_main.hlsli" );
     SW_REQUIRE_FALSE( instanceText.empty() || lightingText.empty() || deferredText.empty() || materialText.empty() );
     SW_EXPECT_TRUE( instanceText.find( "return ( _instanceFlags >> SW_INSTANCE_CHANNEL_SHIFT ) & SW_LIGHTING_CHANNEL_ALL_MASK;" ) != string::npos );

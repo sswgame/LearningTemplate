@@ -15,7 +15,7 @@
 #include "Engine/Rendering/Graphics/Lighting/LightKind.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
-#include "shared/shading_model_ids.hlsli"
+#include "shared/surface/shading_model_ids.hlsli"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
@@ -45,7 +45,7 @@ namespace sw
 
     /**
      * @struct LightKindTable
-     * @brief 빛 종류마다 받는 처리(`LightFeatureFlags`)의 표입니다. 줄은 `LightKind` 순서이고 줄 수가 종류 수와 다르면 컴파일이 멈춘다(`makeKeyedEnumTable`).
+     * @brief 빛 종류마다 받는 처리(`LightFeatureFlags`)의 표입니다. 줄은 `LightKind` 순서이고 줄 수가 종류 수와 다르면 컴파일이 멈춘다(`EnumArray::makeKeyed`).
      * @details 면광원은 지금 PBR 조명 고리(와 그 LTC 표)만 받는다 — 그림자 · 베이크 · 안개 · 툰 · 렌즈 플레어는 구현이 없어 비트가 없다(RectLightComponent.h 의 언리얼 대비 범위).
      *          2D 빛은 빛 받는 스프라이트(lighting_2d.hlsli)만 읽어 3D 처리가 하나도 없다.
      */
@@ -58,7 +58,7 @@ namespace sw
         static const EnumArray<LightKind, uint32> kArrFeatureBits;
 
         /** @brief 셰이더가 처리마다 받는 종류 마스크 매크로 이름입니다(`ShaderCompiler::appendEngineDefines`). */
-        static constexpr EnumArray<LightFeatureFlags, const utf8*> kArrMaskMacroName = makeKeyedEnumTable<LightFeatureFlags, const utf8*>( {
+        static constexpr EnumArray<LightFeatureFlags, const utf8*> kArrMaskMacroName = EnumArray<LightFeatureFlags, const utf8*>::makeKeyed( {
             {          LightFeatureFlags::Lit,            "SW_LIGHT_KIND_LIT_MASK"},
             {     LightFeatureFlags::Punctual,       "SW_LIGHT_KIND_PUNCTUAL_MASK"},
             {    LightFeatureFlags::ProbeBake,     "SW_LIGHT_KIND_PROBE_BAKE_MASK"},
@@ -95,7 +95,7 @@ namespace sw
         }
     };
 
-    inline constexpr EnumArray<LightKind, uint32> LightKindTable::kArrFeatureBits = makeKeyedEnumTable<LightKind, uint32>( {
+    inline constexpr EnumArray<LightKind, uint32> LightKindTable::kArrFeatureBits = EnumArray<LightKind, uint32>::makeKeyed( {
         {LightKind::Directional,                                                                                                                         /* Directional */ makeFeatureBit( LightFeatureFlags::Lit ) | makeFeatureBit( LightFeatureFlags::Punctual ) | makeFeatureBit( LightFeatureFlags::ProbeBake ) | makeFeatureBit( LightFeatureFlags::RealtimeProbe ) | makeFeatureBit( LightFeatureFlags::ContactShadow ) |
                                                                                                                          makeFeatureBit( LightFeatureFlags::LensFlare ) | makeFeatureBit( LightFeatureFlags::Extension )                                     },
         {      LightKind::Point,                                                                                                                                                                             /* Point */ makeFeatureBit( LightFeatureFlags::Lit ) | makeFeatureBit( LightFeatureFlags::Punctual ) | makeFeatureBit( LightFeatureFlags::ProbeBake ) | makeFeatureBit( LightFeatureFlags::RealtimeProbe ) | makeFeatureBit( LightFeatureFlags::VolumetricFog ) |

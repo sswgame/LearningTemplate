@@ -20,7 +20,7 @@
 
 SW_TEST_FILE_BEGIN( TestServerBus )
 
-// ServerBusTest — 서버 간 버스: 주제 규칙, 프로세스 안 허브(LocalServerBus)의 구독 · 배달 · 순번, 주제 정의(ServerBusTopic · ServerBusTopicFamily)의
+// ServerBusTest — 서버 간 버스: 주제 규칙, 프로세스 안 브로커(LocalServerBus)의 구독 · 배달 · 순번, 주제 정의(ServerBusTopic · ServerBusTopicFamily)의
 // 쓰기 · 읽기와 거절(다른 주제 · 의미 버전 · 깨진 바이트), 캐시 발행/구독 위 버스(CacheServerBus)의 봉투와 라우터 묶기.
 // 본문 타입은 실제 버스 본문인 `ServiceSanctionChanged` 를 쓴다(nogpu).
 
@@ -55,10 +55,10 @@ namespace
         return changed;
     }
 
-    /** @brief 버스 발행과 같이 받는 받은편지함마다 @p message 의 사본을 넣습니다. 받은 수입니다. */
-    int32 deliverCopy( sw::LocalServerBusHub& hub, const sw::ServerBusMessage& message )
+    /** @brief 버스 발행과 같이 받는 구독자마다 @p message 의 사본을 넣습니다. 받은 수입니다. */
+    int32 deliverCopy( sw::LocalServerBusBroker& broker, const sw::ServerBusMessage& message )
     {
-        return hub.deliver( message.getTopic(), [&message]()
+        return broker.deliver( message.getTopic(), [&message]()
         { return message; } );
     }
 } // namespace
@@ -80,13 +80,13 @@ SW_TEST_CASE( ServerBusTest, TopicRuleAllowsOnlyLowerDigitUnderscoreDot )
 }
 
 /**
- * @brief [ServerBusTest] 허브 위 버스 둘: 구독한 버스만 받고, 보낸 버스 자신도 받으며, 보낸 서버 id 와 1 부터 세는 순번이 실린다
+ * @brief [ServerBusTest] 브로커 위 버스 둘: 구독한 버스만 받고, 보낸 버스 자신도 받으며, 보낸 서버 id 와 1 부터 세는 순번이 실린다
  */
 SW_TEST_CASE( ServerBusTest, LocalHubDeliversToSubscribersWithOriginAndSequence )
 {
-    sw::LocalServerBusHub hub;
-    sw::LocalServerBus    busA( &hub, kServerA );
-    sw::LocalServerBus    busB( &hub, kServerB );
+    sw::LocalServerBusBroker broker;
+    sw::LocalServerBus    busA( &broker, kServerA );
+    sw::LocalServerBus    busB( &broker, kServerB );
     busA.subscribe( "test.local" );
     busB.subscribe( "test.local" );
     busB.subscribe( "test.local" ); // 두 번 구독해도 한 번만 받는다
@@ -113,25 +113,25 @@ SW_TEST_CASE( ServerBusTest, LocalHubDeliversToSubscribersWithOriginAndSequence 
 }
 
 /**
- * @brief [ServerBusTest] 구독을 풀거나 버스가 사라지면 더 받지 않는다 — 허브의 배달 수가 줄어든다
+ * @brief [ServerBusTest] 구독을 풀거나 버스가 사라지면 더 받지 않는다 — 브로커의 배달 수가 줄어든다
  */
 SW_TEST_CASE( ServerBusTest, LocalHubStopsDeliveringAfterUnsubscribeOrDestroy )
 {
-    sw::LocalServerBusHub hub;
-    sw::LocalServerBus    busA( &hub, kServerA );
+    sw::LocalServerBusBroker broker;
+    sw::LocalServerBus    busA( &broker, kServerA );
     {
-        sw::LocalServerBus busB( &hub, kServerB );
+        sw::LocalServerBus busB( &broker, kServerB );
         busA.subscribe( "test.local" );
         busB.subscribe( "test.local" );
         const sw::ServerBusMessage message( {}, "test.local", kServerA, 1 );
-        SW_EXPECT_EQUAL( 2, deliverCopy( hub, message ) );
+        SW_EXPECT_EQUAL( 2, deliverCopy( broker, message ) );
 
         busA.unsubscribe( "test.local" );
-        SW_EXPECT_EQUAL( 1, deliverCopy( hub, message ) );
+        SW_EXPECT_EQUAL( 1, deliverCopy( broker, message ) );
         busA.unsubscribe( "test.never" ); // 구독하지 않은 주제를 풀어도 아무 일 없다
     }
     const sw::ServerBusMessage message( {}, "test.local", kServerA, 2 );
-    SW_EXPECT_EQUAL( 0, deliverCopy( hub, message ) ); // busB 가 사라지며 받은편지함도 지워졌다
+    SW_EXPECT_EQUAL( 0, deliverCopy( broker, message ) ); // busB 가 사라지며 구독자도 지워졌다
 
     sw::vector<sw::ServerBusMessage> listMessage;
     SW_REQUIRE_EQUAL( 1, busA.pollMessages( listMessage ) ); // 구독 중에 받은 첫 메시지만 남고, 푼 뒤의 메시지는 오지 않았다
@@ -145,8 +145,8 @@ SW_TEST_CASE( ServerBusTest, LocalBusDropsInvalidPublishAndSubscription )
 {
     SW_EXPECT_LOG( "ServerBus.InvalidMessage" );
     SW_EXPECT_LOG( "ServerBus.InvalidTopic" );
-    sw::LocalServerBusHub hub;
-    sw::LocalServerBus    bus( &hub, kServerA );
+    sw::LocalServerBusBroker broker;
+    sw::LocalServerBus    bus( &broker, kServerA );
     bus.subscribe( "Bad Topic" );
     bus.subscribe( "test.ok" );
 
@@ -172,8 +172,8 @@ SW_TEST_CASE( ServerBusTest, TopicPublishReadRoundTripsAndIgnoresOtherTopic )
 {
     sw::MetricRegistry    registry;
     sw::ServerBusReadLog  readLog( registry );
-    sw::LocalServerBusHub hub;
-    sw::LocalServerBus    transport( &hub, kServerA );
+    sw::LocalServerBusBroker broker;
+    sw::LocalServerBus    transport( &broker, kServerA );
     sw::ServerBus         bus( transport, readLog );
     SW_EXPECT_EQUAL( kServerA, bus.getServerID() );
     transport.subscribe( kTestTopic.getName() );
@@ -203,8 +203,8 @@ SW_TEST_CASE( ServerBusTest, TopicRejectsVersionMismatchAndBrokenBytes )
     SW_EXPECT_LOG( "ServerBus.MessageRejected" );
     sw::MetricRegistry    registry;
     sw::ServerBusReadLog  readLog( registry );
-    sw::LocalServerBusHub hub;
-    sw::LocalServerBus    transport( &hub, kServerA );
+    sw::LocalServerBusBroker broker;
+    sw::LocalServerBus    transport( &broker, kServerA );
     sw::ServerBus         bus( transport, readLog );
     sw::vector<uint8>     listNewerBytes;
     SW_REQUIRE_TRUE( sw::MixedBuildCodec::encode( sw::ServiceSanctionChanged::kBusVersion + 1, makeChanged( 99 ), listNewerBytes ) );
@@ -234,8 +234,8 @@ SW_TEST_CASE( ServerBusTest, ReadFromPeerSkipsOwnMessagesAndOtherTopics )
     SW_EXPECT_LOG( "ServerBus.MessageRejected" );
     sw::MetricRegistry    registry;
     sw::ServerBusReadLog  readLog( registry );
-    sw::LocalServerBusHub hub;
-    sw::LocalServerBus    transport( &hub, kServerA );
+    sw::LocalServerBusBroker broker;
+    sw::LocalServerBus    transport( &broker, kServerA );
     sw::ServerBus         bus( transport, readLog );
     sw::vector<uint8>     listBytes;
     SW_REQUIRE_TRUE( sw::MixedBuildCodec::encode( sw::ServiceSanctionChanged::kBusVersion, makeChanged( 11 ), listBytes ) );
@@ -268,8 +268,8 @@ SW_TEST_CASE( ServerBusTest, TopicFamilyMatchesPrefixWithNonEmptySuffix )
 
     sw::MetricRegistry    registry;
     sw::ServerBusReadLog  readLog( registry );
-    sw::LocalServerBusHub hub;
-    sw::LocalServerBus    transport( &hub, kServerA );
+    sw::LocalServerBusBroker broker;
+    sw::LocalServerBus    transport( &broker, kServerA );
     sw::ServerBus         bus( transport, readLog );
     transport.subscribe( kTestFamily.makeTopic( "room1" ) );
     transport.subscribe( kTestTopic.getName() );
@@ -297,8 +297,8 @@ SW_TEST_CASE( ServerBusTest, TopicFamilyPublishRefusesAnInvalidSuffix )
     SW_EXPECT_LOG( "ServerBus.PublishTopicInvalid" );
     sw::MetricRegistry    registry;
     sw::ServerBusReadLog  readLog( registry );
-    sw::LocalServerBusHub hub;
-    sw::LocalServerBus    transport( &hub, kServerA );
+    sw::LocalServerBusBroker broker;
+    sw::LocalServerBus    transport( &broker, kServerA );
     sw::ServerBus         bus( transport, readLog );
     transport.subscribe( kTestFamily.makeTopic( "room1" ) );
     SW_EXPECT_FALSE( kTestFamily.publish( bus, "Room 1", makeChanged( 31 ) ) );

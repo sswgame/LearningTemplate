@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  부하 시나리오 — 하우징 대량 가구: 24 x 24 칸 부지(maps/housing_bulk.scene.xml)에 housing.fill 로 바닥 {scale*2} · 탁자 {scale} 개를 놓고 부품 뷰가 배치 수와 같아진 뒤
+  부하 시나리오 — 하우징 대량 가구: 24 x 24 칸 부지(maps/gameplay/housing_bulk.scene.xml)에 housing.fill 로 바닥 {scale*2} · 탁자 {scale} 개를 놓고 부품 뷰가 배치 수와 같아진 뒤
   (중복 · 누락 없음) 프레임을 잰다. 가장 큰 규모가 부지를 가득 채운다(바닥 576 · 탁자 288). 창 앞에서 빈 부지 저장을 다시 읽어 비우고 새로 채워, 뷰를 지우고 만들어도 개체 수가 돌아오는지 본다.
   실행: ctest -L ^load$ -R testbed.load.housing_bulk · App -scenario=dev/game/automation/testbed/load/housing_bulk.scenario.xml -scenario-scale=288 -memory-tracking -unattended
 -->

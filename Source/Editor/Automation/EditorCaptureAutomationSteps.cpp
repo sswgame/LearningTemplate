@@ -200,14 +200,10 @@ namespace sw::editor
             return AutomationReadiness::notApplicable();
         return pCapture->isWritingFiles() ? AutomationReadiness::waiting( 0, "editor UI capture files are being written" ) : AutomationReadiness::ready();
     }
+    SW_AUTOMATION_STEP( editorCaptureUI, "CaptureEditorUI", &EditorCaptureAutomationStepsInternal::runCapture, AutomationStepSchema::of<EditorCaptureParams>( &EditorScenarioStepValidation::validateCapture ), AutomationStepDesc{}.withStepReadiness( &EditorCaptureAutomationStepsInternal::waitForCapture ).withWallBudget( EditorScenarioStepValidation::kCaptureWallSeconds ), Render );
 } // namespace sw::editor
 
 namespace sw
 {
     SW_AUTOMATION_BLOCKER( editorUICaptureWrites, "EditorUICaptureWrites", &editor::getCaptureFileWritesReadiness, Finish );
 } // namespace sw
-
-namespace sw::editor
-{
-    SW_AUTOMATION_STEP( editorCaptureUI, "CaptureEditorUI", &EditorCaptureAutomationStepsInternal::runCapture, AutomationStepSchema::of<EditorCaptureParams>( &EditorScenarioStepValidation::validateCapture ), AutomationStepDesc{}.withStepReadiness( &EditorCaptureAutomationStepsInternal::waitForCapture ).withWallBudget( EditorScenarioStepValidation::kCaptureWallSeconds ), Render );
-} // namespace sw::editor

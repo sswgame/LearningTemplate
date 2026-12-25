@@ -25,7 +25,7 @@ CONTENT = LAYOUT.make_content_path(GAME)   # 배포 콘텐츠의 디스크 자�
 UNIT = CtestItem("UnitTests.0", ("App", "--test"), "", labels=("nogpu",))
 IMPORT = CtestItem("Import.Assets", ("App", "--import"), "", labels=("import",))
 CHAIN = CtestItem("Scenario.hub", ("App", f"-scenario={GAME}/automation/a.scenario.xml,{GAME}/automation/b.scenario.xml"), "", labels=("hostgpu",))
-EDITOR = CtestItem("Scenario.editor", ("App", "-scenario=dev/game/automation/engine/editor/e.scenario.xml", f"-gv_firstScene={GAME}/maps/editor_test.scene.xml"), "", labels=("hostgpu",))
+EDITOR = CtestItem("Scenario.editor", ("App", "-scenario=dev/game/automation/engine/editor/e.scenario.xml", f"-gv_firstScene={GAME}/maps/world/editor_test.scene.xml"), "", labels=("hostgpu",))
 PAIR = CtestItem("Scenario.hub.sequence.s", ("cmake", f"-DSCENARIOS={GAME}/automation/sequence/s.1.scenario.xml,{GAME}/automation/sequence/s.2.scenario.xml",
                                               "-P", "RunStateDirPair.cmake"), "", labels=("hostgpu",))
 NET = CtestItem("Net.login.mmo", ("py", "-m", "Scripts", "login-session", "mmo"), "", labels=("net",))
@@ -40,7 +40,7 @@ FIND_SCENARIO = GOLDEN_SCENARIOS.__getitem__
 REFERENCES = {
     f"{GAME}/automation/a.scenario.xml": {f"{GAME}/maps/forest.scene.xml"},
     f"{GAME}/maps/forest.scene.xml": {f"{GAME}/materials/tree.material"},
-    f"{GAME}/maps/editor_test.scene.xml": {f"{GAME}/materials/rock.material"},
+    f"{GAME}/maps/world/editor_test.scene.xml": {f"{GAME}/materials/rock.material"},
 }
 
 

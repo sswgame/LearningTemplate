@@ -9,6 +9,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Subsystem/DelegateSubsystem.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/IClock.h"
@@ -70,6 +71,26 @@ namespace sw
             return layer;
         }
 
+        /** @brief 이 실행이 산 것으로 치는 DLC 의 AppID(`-own-dlc`)를 @p outListAppID 에 채웁니다. 숫자가 아닌 값이면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool readOwnedDLC( vector<uint32>& outListAppID )
+        {
+            string text;
+            if ( engine::isEveryEngineSubsystemBound() )
+                engine::getSubsystem<CommandLine>().overrideIfGiven( EngineDevArguments::kOwnDLC, text );
+            for ( const string_view token : StringUtil::split( text, ",", StringUtil::kSplitTrimDropEmpty ) )
+            {
+                int64      appID    = 0;
+                const bool bInRange = StringUtil::parseInt64( token, appID ) && 0 < appID && appID <= std::numeric_limits<uint32>::max();
+                if ( bInRange == false )
+                {
+                    SW_LOG_ERROR_ID( "AssetManager.OwnDLCInvalid", "-own-dlc 의 '%#' 은 DLC AppID(1 이상의 정수)가 아니다", token );
+                    return false;
+                }
+                outListAppID.push_back( static_cast<uint32>( appID ) );
+            }
+            return true;
+        }
+
         /** @brief 읽기가 싣는 설정 사본(데이터 상속 깊이 상한 — `AssetComposition::setInheritanceMaxDepth`)을 뜹니다. 게임 스레드(기동 · 다시 읽기 알림)만 부른다. */
         void publishLoadPolicy()
         {
@@ -90,7 +111,7 @@ namespace sw
         // 먼저 보아 도착 프레임이 실행마다 갈린다. 언리얼 자동화의 FlushAsyncLoading 과 같은 자리이고, 군중 VAT 굽기(`AnimationCrowd`)도 같은 규칙이다.
         // shortcut: 한 프레임에 낸 로드를 나란히 읽지 않는다. 시나리오 벽시계가 문제 되면 도착을 프레임 경계에서만 드러내는 판으로 바꾼다.
         // 디스크 IO 를 금지한 스레드(렌더 스레드의 패킷 — 셰이더 요청)는 낸 자리에서 읽지 못한다. 태스크로 내도 아래 로드 단계에 올라 프레임 경계 대기가 기다린다.
-        if ( engine::getRunPolicy().shouldFinishAssetJobsEachFrame() && ScopedDisallowDiskIO::isActive() == false )
+        if ( DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() && ScopedDisallowDiskIO::isActive() == false )
         {
             job();
             return;
@@ -187,6 +208,9 @@ namespace sw
 
         // 소스를 읽는 실행(개발 · 쿠킹)은 팩을 올리지 않는다 — 팩은 쿠킹의 산출물이라 소스와 섞어 읽으면 어긋난 쿠킹본을 모르고 읽는다.
         _pPackManager->setContentSource( source );
+        const bool bOwnDLCGiven = engine::isEveryEngineSubsystemBound() && engine::getSubsystem<CommandLine>().isArgumentProvided( EngineDevArguments::kOwnDLC );
+        if ( bOwnDLCGiven && source != ContentSource::Cooked )
+            SW_LOG_WARNING_ID( "AssetManager.OwnDLCIgnored", "-own-dlc 는 -cooked-content 와 함께만 듣는다 - 소스 실행은 DLC 를 모두 읽는다" );
         return source == ContentSource::Cooked && mountStartupPacks();
     }
 
@@ -207,6 +231,15 @@ namespace sw
                 return false;
         }
 
+        // DLC 팩은 소유를 확인한 뒤에만 붙는다. 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
+        // shortcut: 소유는 개발 인자 `-own-dlc` 만 안다(배포본은 아무 DLC 도 붙이지 않는다), 스토어 SDK 를 붙일 때 그 소유 조회를 여기에 건다.
+        vector<uint32> listOwnedAppID;
+        if ( readOwnedDLC( listOwnedAppID ) == false )
+            return false;
+        const shared_ptr<const vector<uint32>> pListOwnedAppID = sw::make_shared<const vector<uint32>>( std::move( listOwnedAppID ) );
+        _pPackManager->setDLCEntitlementValidator( SW_DELEGATE_LAMBDA( DLCEntitlementDelegate, [pListOwnedAppID]( uint32 appID )
+        { return VectorUtil::contains( *pListOwnedAppID, appID ); } ) );
+
         // 팩 폴더는 한 곳이다(`ProcessRoots::_packs` - 실행 파일 기준). 예전에는 실행 파일 · 작업 폴더 · 프로젝트 · "Bin/Packs" 를 차례로 찾았다(띄운 자리에 따라 다른 팩).
         // 서명 채널은 청크 목록의 서명도 본다(`mountPackFolder`). 목록이 청크의 색인 요약을 정하므로 패치 목록과 같은 키로 묶는다.
         PackFolderScan packFolder;
@@ -223,7 +256,7 @@ namespace sw
         // 목록 짓기가 진다(자동화 전용 의존만 배포본에 없어도 된다). 언리얼도 필수 pak 이 빠지면 기동하지 않는다.
         if ( pGameConfig != nullptr && pGameConfig->_packRoot.isSet() )
         {
-            const expected<ContentPackList> packs = ContentPackList::loadWith( pGameConfig->_packRoot.get(), [this]( string_view packRoot ) -> expected<ContentPackManifest>
+            const expected<ContentPackList> packs = ContentPackList::loadWith( pGameConfig->_packRoot.get(), ContentPackList::selectDLCPackRoots( _pPackManager->getMountedDomainsByPriority() ), [this]( string_view packRoot ) -> expected<ContentPackManifest>
             {
                 const string manifestID = ContentPackManifest::makeAssetID( packRoot );
                 string       text;
@@ -459,7 +492,7 @@ namespace sw
         AssetCacheBase* pCache = _registeredAssetCache.findByName( assetKindName );
         if ( pCache == nullptr || isBuiltInAssetCache( pCache ) == false )
             SW_LOG_ERROR_ID( "AssetManager.BuiltAssetCacheNot", "Built-in asset cache '%#' is not registered - its .cpp needs SW_BUILT_IN_ASSET_CACHE", assetKindName );
-        return ::sw::internal::requireNonNull( pCache, SW_FUNCTION_SIGNATURE ); // 위 오류가 어느 종류인지 남겼다 — Release 에서도 멈춘다
+        return ::sw::internal::LowLevelReportUtil::requireNonNull( pCache, SW_FUNCTION_SIGNATURE ); // 위 오류가 어느 종류인지 남겼다 — Release 에서도 멈춘다
     }
 
     PackManager& AssetManager::getPackManager()

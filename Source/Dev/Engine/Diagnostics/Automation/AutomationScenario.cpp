@@ -6,7 +6,7 @@
 #include "Core/Base/ReadResult.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -151,7 +151,7 @@ namespace sw
         };
     } // namespace
 
-    AbsolutePath makeAutomationOutputFolderPath()
+    AbsolutePath AutomationScenario::makeOutputFolderPath()
     {
         return ProcessRoots::get()._output.join( config::kDirAutomation ); // `kAutomationOutputFolder` 의 디스크 자리 - 작업 폴더가 아니라 실행 산출물 루트다
     }
@@ -251,9 +251,9 @@ namespace sw
         return AutomationResult::Failed;
     }
 
-    string getAutomationScenarioStem( string_view path )
+    string AutomationScenario::getScenarioStem( string_view path )
     {
-        const string_view fileName = PathText::getFileNamePart( path );
+        const string_view fileName = PathUtil::getFileNamePart( path );
         return string( fileName.substr( 0, fileName.find( '.' ) ) );
     }
 
@@ -266,7 +266,7 @@ namespace sw
             context.addError( "AutomationScratch.Invalid", "<Scratch> needs from=\"<asset id>\" and as=\"%#/<name>\"", scratchDomain );
             return;
         }
-        const bool bLeavesTree = PathText::hasParentComponent( _sourceID ) || PathText::hasParentComponent( _scratchID );
+        const bool bLeavesTree = PathUtil::hasParentComponent( _sourceID ) || PathUtil::hasParentComponent( _scratchID );
         if ( bLeavesTree )
         {
             context.addError( "AutomationScratch.Invalid", "<Scratch> ids may not use '..'" );

@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 분대전(maps/squad_battle)의 무기군: 연사(vela) · 차지 저격(koru, 차지 · 관통은 분대원 정의) · 유탄(mirel, 폭발은 분대원 정의) · 산탄(tabi) -->
-<WeaponCatalog>
-  <Weapon id="squad_rifle" projectile="squad_rifle_round" accepts="tag(Ammo.Rifle)" fireInterval="0.1" reloadTime="1" minSpread="0" maxSpread="0" spreadPerShot="0" spreadRecovery="0" recoilPitch="0" magazineSize="30" maxReserveAmmo="600" pelletCount="1" automatic="true"/>
-  <Weapon id="squad_sniper" projectile="squad_sniper_round" accepts="tag(Ammo.Rifle)" fireInterval="0.3" reloadTime="1" minSpread="0" maxSpread="0" spreadPerShot="0" spreadRecovery="0" recoilPitch="0" magazineSize="6" maxReserveAmmo="200" pelletCount="1" automatic="true"/>
-  <Weapon id="squad_shotgun" projectile="squad_buckshot" accepts="tag(Ammo.Rifle)" fireInterval="0.8" reloadTime="1.5" minSpread="4" maxSpread="4" spreadPerShot="0" spreadRecovery="0" recoilPitch="0" magazineSize="8" maxReserveAmmo="200" pelletCount="6" automatic="false"/>
-  <Weapon id="squad_launcher" projectile="squad_grenade" accepts="tag(Ammo.Rifle)" fireInterval="1" reloadTime="2" minSpread="0" maxSpread="0" spreadPerShot="0" spreadRecovery="0" recoilPitch="0" magazineSize="4" maxReserveAmmo="100" pelletCount="1" automatic="true"/>
-</WeaponCatalog>

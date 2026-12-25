@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  복셀 몹 싸움 — 지붕 있는 방에서(낮 햇빛에 타지 않게) 몹이 다가와 때리면 체력이 줄고, 누른 채 때리면 몹이 죽고, 몹 셋에게 맞아 죽으면 처음 자리에서 가득 찬 체력으로 다시 시작한다.
+  몹은 1.2 초마다 3 을 깎는다(island.scene.xml 의 _mobRules).
+  지형에 기대지 않게 하늘(y 55 이상, 땅은 높아야 54)에 자리를 짓는다. 청크 여덟 × 여덟이 모두 올라온 뒤 시작한다(가운데 청크에서 반경 5).
+  실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/voxel_craft/voxel_craft_mob.scenario.xml -unattended
+-->
+<Scenario name="game.voxel_craft.voxel_craft_mob" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="voxelcraft"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Voxel.OnGround" equals="1" timeoutFrames="120"/>
+	<WaitUntil watch="Voxel.ResidentChunks" equals="64" timeoutFrames="120"/>
+	<Expect watch="Voxel.Creative" equals="0"/>
+	<Expect watch="Voxel.IsNight" equals="0"/>
+	<DevCommand line="voxel.fill 98 55 98 106 60 106 stone"/>
+	<DevCommand line="voxel.fill 99 56 99 105 59 105 air"/>
+	<DevCommand line="voxel.move 102 56 100"/>
+	<WaitUntil watch="Voxel.OnGround" equals="1" timeoutFrames="60"/>
+	<Expect watch="Voxel.WalkedDistance" atLeast="10"/>
+	<Expect watch="Voxel.Health" equals="20"/>
+	<Expect watch="Voxel.MobCount" equals="0"/>
+	<DevCommand line="voxel.mob 102 56 102"/>
+	<Expect watch="Voxel.MobCount" equals="1"/>
+	<WaitUntil watch="Voxel.Health" atMost="17.5" timeoutFrames="300"/>
+
+	<!-- 마주 보고 누른 채 때린다. -->
+	<DevCommand line="voxel.look 102 57 103"/>
+	<Press slot="Mouse.Left"/>
+	<WaitUntil watch="Voxel.MobCount" equals="0" timeoutFrames="600"/>
+	<Release slot="Mouse.Left"/>
+	<Expect watch="Log.Count" key="VoxelPlayer.Died" equals="0"/>
+
+	<!-- 맞기만 하면 죽고, 처음 자리에서 다시 시작한다. -->
+	<DevCommand line="voxel.mob 101 56 102"/>
+	<DevCommand line="voxel.mob 102 56 102"/>
+	<DevCommand line="voxel.mob 103 56 102"/>
+	<WaitUntil watch="Log.Count" key="VoxelPlayer.Died" equals="1" timeoutFrames="900"/>
+	<Expect watch="Voxel.Health" atLeast="19.9"/>
+	<Expect watch="Voxel.WalkedDistance" atMost="1"/>
+	<Pass/>
+</Scenario>

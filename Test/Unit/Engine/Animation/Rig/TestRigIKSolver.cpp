@@ -35,9 +35,9 @@ namespace
     {
         Pose pose;
         pose.resize( 3 );
-        pose.setBoneTransform( kHip, test::makeBoneTransform( kHipPosition ) );
-        pose.setBoneTransform( kKnee, test::makeBoneTransform( kneeOffset ) );
-        pose.setBoneTransform( kFoot, test::makeBoneTransform( footOffset ) );
+        pose.setBoneTransform( kHip, test::PlayableTestUtil::makeBoneTransform( kHipPosition ) );
+        pose.setBoneTransform( kKnee, test::PlayableTestUtil::makeBoneTransform( kneeOffset ) );
+        pose.setBoneTransform( kFoot, test::PlayableTestUtil::makeBoneTransform( footOffset ) );
         outPose.initialize( pose, vector<int32>{ -1, 0, 1 } );
     }
 

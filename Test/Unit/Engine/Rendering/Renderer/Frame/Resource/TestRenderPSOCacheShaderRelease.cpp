@@ -491,11 +491,11 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, RestoresThePreviousVariantWhenReb
     RenderPSOCache cache;
     cache.registerDesc( kPassPSO, makeGraphicsDesc( "shaders/forward.hlsl" ) );
     cache.setEnginePSO( &device, RenderPassKind::ForwardOpaque, makePSO( kPassPSO ) );
-    cache.registerDesc( kVariantPSO, makeGraphicsDesc( "shaders/toon.hlsl" ) );
+    cache.registerDesc( kVariantPSO, makeGraphicsDesc( "shaders/surface/toon.hlsl" ) );
     cache.setMaterialPSO( &device, variantKey, RenderPSOCache::MaterialPSOEntry::ready( makePSO( kVariantPSO ) ) );
 
     // 머티리얼 셰이더만 바뀌었다 — 패스 PSO 는 그대로이고 변형만 빠진다.
-    SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "shaders/toon.hlsl" ) );
+    SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "shaders/surface/toon.hlsl" ) );
     SW_EXPECT_EQUAL( kPassPSO, cache.findEnginePSO( RenderPassKind::ForwardOpaque ) );
     SW_EXPECT_TRUE( cache.findMaterialPSO( variantKey )._state == RenderPSOCache::MaterialPSOState::Absent );
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( variantKey ) );
@@ -506,7 +506,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, RestoresThePreviousVariantWhenReb
     SW_EXPECT_TRUE( cache.setMaterialPSO( &device, otherKey, RenderPSOCache::MaterialPSOEntry::makeFailed( nullptr ) ) == RenderPSOCache::MaterialPSOState::Failed );
 
     // 고친 셰이더의 다음 리로드: 새 변형이 들어오면 옛 변형을 놓는다.
-    SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "shaders/toon.hlsl" ) );
+    SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "shaders/surface/toon.hlsl" ) );
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( variantKey ) );
     SW_EXPECT_TRUE( cache.setMaterialPSO( &device, variantKey, RenderPSOCache::MaterialPSOEntry::ready( makePSO( kNewVariantPSO ) ) ) == RenderPSOCache::MaterialPSOState::Ready );
     SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kVariantPSO } );
@@ -569,12 +569,12 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, FailedVariantBuildKeepsThePreviou
 
     const RHIPipelineStateHandle kVariantPSO{ 72 };
     RenderPSOCache               cache;
-    cache.registerDesc( kVariantPSO, makeGraphicsDesc( "shaders/toon.hlsl" ) );
+    cache.registerDesc( kVariantPSO, makeGraphicsDesc( "shaders/surface/toon.hlsl" ) );
     cache.setMaterialPSO( &device, makeVariantKey( 7 ), RenderPSOCache::MaterialPSOEntry::ready( makePSO( kVariantPSO ) ) );
-    SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "shaders/toon.hlsl" ) );
+    SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "shaders/surface/toon.hlsl" ) );
 
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( makeVariantKey( 7 ) ) );
-    cache.requestMaterialPSO( &device, makeVariantKey( 7 ), makeGraphicsDesc( "shaders/toon.hlsl" ), Priority::High, TaskExecutionThread::CallingThread );
+    cache.requestMaterialPSO( &device, makeVariantKey( 7 ), makeGraphicsDesc( "shaders/surface/toon.hlsl" ), Priority::High, TaskExecutionThread::CallingThread );
     SW_EXPECT_EQUAL( 0u, cache.pollMaterialPSOBuilds( &device, TaskExecutionThread::CallingThread, 0u ) );
     const RenderPSOCache::MaterialPSOLookup kept = cache.findMaterialPSO( makeVariantKey( 7 ) );
     SW_EXPECT_TRUE( kept._state == RenderPSOCache::MaterialPSOState::Ready );
@@ -601,18 +601,18 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, KeepsPreviousAsideWhenMaterialStr
     const ShaderBindingLayout    emptyLayout{};
 
     RenderPSOCache cache;
-    cache.linkLayout( kEnginePSO, oldLayout, makeGraphicsDesc( "shaders/toon.hlsl" ) );
+    cache.linkLayout( kEnginePSO, oldLayout, makeGraphicsDesc( "shaders/surface/toon.hlsl" ) );
     cache.setEnginePSO( &device, RenderPassKind::ForwardOpaque, makePSO( kEnginePSO ) );
-    cache.linkLayout( kGlobalPSO, oldLayout, makeGraphicsDesc( "shaders/toon.hlsl" ) );
+    cache.linkLayout( kGlobalPSO, oldLayout, makeGraphicsDesc( "shaders/surface/toon.hlsl" ) );
     cache.setGlobalPSO( &device, kGlobalDescHash, makePSO( kGlobalPSO ) );
-    SW_EXPECT_EQUAL( 2u, cache.invalidatePSOsUsingShader( "shaders/toon.hlsl" ) );
+    SW_EXPECT_EQUAL( 2u, cache.invalidatePSOsUsingShader( "shaders/surface/toon.hlsl" ) );
 
     SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.restoreEnginePSO( RenderPassKind::ForwardOpaque, &changedLayout ) );
     SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.findEnginePSO( RenderPassKind::ForwardOpaque ) );
     SW_EXPECT_EQUAL( kGlobalPSO, cache.restoreGlobalPSO( kGlobalDescHash, &emptyLayout ) );
 
     // 구조를 되돌린 다음 리로드에서도 PSO 생성이 졌다 — 맡아 둔 옛 PSO 를 다시 쓸 수 있다.
-    SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "shaders/toon.hlsl" ) );
+    SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "shaders/surface/toon.hlsl" ) );
     SW_EXPECT_EQUAL( kEnginePSO, cache.restoreEnginePSO( RenderPassKind::ForwardOpaque, &sameLayout ) );
     SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
 }
@@ -636,7 +636,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, FailedVariantBuildComparesTheNewM
     const RHIPipelineStateHandle kChangedPSO{ 92 };
     const ShaderBindingLayout    sameLayout    = makeMaterialLayout( kNewElementBytes );
     const ShaderBindingLayout    changedLayout = makeMaterialLayout( 16 );
-    RHIPipelineStateDesc         desc          = makeGraphicsDesc( "engine/shaders/toon.hlsl" );
+    RHIPipelineStateDesc         desc          = makeGraphicsDesc( "engine/shaders/surface/toon.hlsl" );
     desc._numRenderTargets                     = 1;
 
     RenderPSOCache cache;
@@ -644,7 +644,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, FailedVariantBuildComparesTheNewM
     cache.setMaterialPSO( &device, makeVariantKey( 1 ), RenderPSOCache::MaterialPSOEntry::ready( makePSO( kSamePSO ) ) );
     cache.linkLayout( kChangedPSO, changedLayout, desc );
     cache.setMaterialPSO( &device, makeVariantKey( 2 ), RenderPSOCache::MaterialPSOEntry::ready( makePSO( kChangedPSO ) ) );
-    SW_EXPECT_EQUAL( 2u, cache.invalidatePSOsUsingShader( "engine/shaders/toon.hlsl" ) );
+    SW_EXPECT_EQUAL( 2u, cache.invalidatePSOsUsingShader( "engine/shaders/surface/toon.hlsl" ) );
 
     for ( const uint64 permutationHash : { uint64{ 1 }, uint64{ 2 } } )
     {
@@ -658,7 +658,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, FailedVariantBuildComparesTheNewM
 
     // 다음 리로드: 되돌리지 않은 변형의 `Failed` 도 지워져 다시 시작할 수 있고, 새 변형이 서면 맡아 둔 옛 PSO 를 놓는다.
     const RHIPipelineStateHandle kNewPSO{ 93 };
-    SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "engine/shaders/toon.hlsl" ) );
+    SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "engine/shaders/surface/toon.hlsl" ) );
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( makeVariantKey( 2 ) ) );
     SW_EXPECT_TRUE( cache.setMaterialPSO( &device, makeVariantKey( 2 ), RenderPSOCache::MaterialPSOEntry::ready( makePSO( kNewPSO ) ) ) == RenderPSOCache::MaterialPSOState::Ready );
     SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kChangedPSO } );

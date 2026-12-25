@@ -360,7 +360,7 @@ namespace sw
             if ( role._phase == PairedAnimationRolePhase::Unbound || snapshot._listRole[roleIndex]._phase == PairedAnimationRolePhase::Waiting )
                 continue; // 기다리는 역할은 다음 갱신이 `start` 를 보고 들여보낸다
             // `assignParticipants` 가 해석했다.
-            SkeletalAnimatorComponent& animator  = internal::requireNonNull( resolveAnimator( manager, role ), SW_FUNCTION_SIGNATURE );
+            SkeletalAnimatorComponent& animator  = internal::LowLevelReportUtil::requireNonNull( resolveAnimator( manager, role ), SW_FUNCTION_SIGNATURE );
             const bool                 bAnchor   = roleIndex == anchorIndex;
             const float32              entryTime = bAnchor ? 0.0f : snapshot._listRole[roleIndex]._entryAnchorTime;
             const float32              roleTime  = MathUtil::max( snapshot._anchorTime - entryTime, 0.0f );
@@ -399,7 +399,7 @@ namespace sw
     {
         const PairedAnimationRoleDef& roleDef   = _def->getRoles()[roleIndex];
         RoleState&                    role      = _listRole[roleIndex];
-        SkeletalAnimatorComponent*    pAnimator = &::sw::internal::requireNonNull( resolveAnimator( manager, role ), SW_FUNCTION_SIGNATURE );
+        SkeletalAnimatorComponent*    pAnimator = &::sw::internal::LowLevelReportUtil::requireNonNull( resolveAnimator( manager, role ), SW_FUNCTION_SIGNATURE );
         startRolePlayback( *pAnimator, roleIndex, roleDef._enterBlend );
         role._entryAnchorTime = anchorTime;
 
@@ -415,7 +415,7 @@ namespace sw
             return;
         }
         // Warp — 창은 클립 시각 0 부터 `warpEnd` 까지다. 창 끝 프레임에 비율 1 이 되어 목표에 닿는다(`MotionWarpingComponent`).
-        MotionWarpingComponent* pWarping = &::sw::internal::requireNonNull( pAnimator->getOwner().getComponent<MotionWarpingComponent>(), SW_FUNCTION_SIGNATURE );
+        MotionWarpingComponent* pWarping = &::sw::internal::LowLevelReportUtil::requireNonNull( pAnimator->getOwner().getComponent<MotionWarpingComponent>(), SW_FUNCTION_SIGNATURE );
         pWarping->setWarpTarget( getWarpTargetName(), target, targetYaw );
         MotionWarpWindow window{};
         window._target       = getWarpTargetName();

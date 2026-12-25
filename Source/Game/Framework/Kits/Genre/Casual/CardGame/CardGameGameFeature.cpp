@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( CardGame, &activateCatalogFeature<CardBattleCatalog> );
+    SW_GAME_FEATURE( CardGame, &GameFeatureScope::activateCatalogFeature<CardBattleCatalog> );
 } // namespace sw

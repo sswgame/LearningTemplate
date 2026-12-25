@@ -280,7 +280,7 @@
             "_tableID": "common/redirects.xml"
         },
         {
-            "_assetID": "engine/textures/missing.dds",
+            "_assetID": "engine/textures/placeholder/missing.dds",
             "_tableID": "engine/redirects.xml"
         },
         {

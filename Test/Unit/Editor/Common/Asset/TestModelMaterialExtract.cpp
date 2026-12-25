@@ -8,11 +8,11 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/ModelImport/ModelMaterialExtract.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
@@ -28,13 +28,13 @@ namespace
     struct ModelMaterialExtractTestUtil
     {
         static constexpr const utf8* kTemplate = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="Template" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+<MaterialDef formatVersion="0" name="Template" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>
 		<item name="_roughness" type="Range" defaultValue="1" min="0.0" max="1.0" group="Surface"/>
 	</_properties>
 </MaterialDef>
 )";
-        static constexpr const utf8* kTemplatePath = "engine/materials/pbr_material.material";
+        static constexpr const utf8* kTemplatePath = "engine/materials/default/pbr_material.material";
 
         /** @brief 작업 도메인의 모델 원본 하나와 그 옆 폴더입니다. 없앨 때 원본 · 산출물 · 꺼낸 머티리얼 폴더를 지운다. */
         struct ScratchModel
@@ -57,7 +57,7 @@ namespace
                 (void)FileUtil::removeFolder( scratch.join( _domain ) );
             }
 
-            /** @brief 임포트처럼 슬롯 @p pSlot 의 공유 머티리얼(거칠기 @p pRoughness)과 슬롯 파일을 씁니다. 원본 서술의 리맵을 따른다. */
+            /** @brief 임포트처럼 슬롯 @p pSlot 의 머티리얼(거칠기 @p pRoughness)을 씁니다. 원본 서술의 리맵을 따른다. */
             bool writeSlot( const utf8* pSlot, const utf8* pRoughness ) const
             {
                 XMLDocument document;
@@ -68,7 +68,7 @@ namespace
                 root.findChild( "_properties" ).findChild( "item" ).setAttribute( "defaultValue", pRoughness );
                 AssetMeta sourceMeta;
                 return AssetImportPathFilter::readSourceMeta( _sourcePath, sourceMeta ) &&
-                       ModelImportMaterial::writeSharedMaterial( editor::getSubsystem<AssetPaths>(), document.saveToString(), kTemplate, kTemplatePath, pSlot, sourceMeta, _sourcePath, _sideFolder );
+                       ModelImportMaterial::writeSlotMaterial( document.saveToString(), kTemplate, kTemplatePath, pSlot, sourceMeta, _sideFolder );
             }
 
             /** @brief 원본 서술을 읽습니다. */
@@ -109,7 +109,7 @@ SW_TEST_CASE( ModelMaterialExtractTest, ExtractWritesHandMaterialsAndRemap )
     SW_REQUIRE_TRUE( extracted.has_value() );
     SW_EXPECT_EQUAL( uint32{ 1 }, *extracted );
 
-    // 손 머티리얼은 곁 `.meta` 의 GUID 를 갖고, 글은 공유 머티리얼의 값 · 부모를 들고 이름만 제 것이다. 부모(`_base`)는 견본의 GUID 참조로 적힌다(`DataInheritance::makeBaseText`).
+    // 손 머티리얼은 곁 `.meta` 의 GUID 를 갖고, 글은 슬롯 머티리얼의 값 · 부모를 들고 이름만 제 것이다. 부모(`_base`)는 견본의 GUID 참조로 적힌다(`DataInheritance::makeBaseText`).
     string text;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( target, text ).has_value() );
     string materialMetaText;
@@ -129,7 +129,8 @@ SW_TEST_CASE( ModelMaterialExtractTest, ExtractWritesHandMaterialsAndRemap )
 
     // 다시 임포트 — 슬롯이 손 머티리얼을 가리킨다. 표에는 리맵이 보이고 다시 꺼낼 것은 없다.
     SW_REQUIRE_TRUE( model.writeSlot( "body", "0.5" ) );
-    SW_EXPECT_EQUAL( meta._listMaterialRemap[0]._material, ModelImportMaterial::findSharedMaterial( model._sideFolder, "body" ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( ModelImportMaterial::makeSlotPath( model._sideFolder, "body" ), text ).has_value() );
+    SW_EXPECT_EQUAL( meta._listMaterialRemap[0]._material, DataInheritance::findBasePath( text ) );
     const expected<vector<ModelMaterialSlot>> after = ModelMaterialExtract::collectSlots( model._sourcePath );
     SW_REQUIRE_TRUE( after.has_value() && after->size() == 1 );
     SW_EXPECT_EQUAL( meta._listMaterialRemap[0]._material, ( *after )[0]._material );

@@ -10,8 +10,8 @@ namespace sw
 {
     expected<FileWriteTarget> FileWriteTarget::open( const AbsolutePath& path )
     {
-        const string trimmed = PathText::trimTrailingSlashes( path.str() );
-        const string name{ PathText::getFileNamePart( trimmed ) };
+        const string trimmed = PathUtil::trimTrailingSlashes( path.str() );
+        const string name{ PathUtil::getFileNamePart( trimmed ) };
         if ( path.empty() || name.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a write target needs a file or folder name", path.str() } );
 
@@ -19,11 +19,11 @@ namespace sw
         target._path = path;
         target._name = name;
         // 부모가 없으면 있는 조상까지 오른다. 있는데 열 수 없는 항목(파일 · 끊어진 링크 · 권한)은 거기에 만들면 엉뚱한 자리에 생기니 진다.
-        string folder{ PathText::getFolderPart( trimmed ) };
+        string folder{ PathUtil::getFolderPart( trimmed ) };
         while ( PlatformFileSystem::openHeldFolder( folder, target._folder ) == false )
         {
             PlatformFileSystem::FileStatus status{};
-            const string                   parent{ PathText::getFolderPart( folder ) };
+            const string                   parent{ PathUtil::getFolderPart( folder ) };
             const bool                     bExists = PlatformFileSystem::queryStatus( folder, status );
             // 열기와 조회 사이에 다른 스레드가 만든 평범한 폴더는 열 수 없는 항목이 아니다(병렬 임포트 · 쿠킹). 한 번 더 연다.
             const bool bPlainFolder = bExists && status._kind == PlatformFileSystem::FileKind::Folder && status._bLink == false;
@@ -33,7 +33,7 @@ namespace sw
             const bool bAtRoot  = parent.empty() || parent == folder;
             if ( bBlocked || bAtRoot )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "the parent folder of the write target cannot be opened", folder } );
-            target._listMissing.insert( target._listMissing.begin(), string{ PathText::getFileNamePart( folder ) } );
+            target._listMissing.insert( target._listMissing.begin(), string{ PathUtil::getFileNamePart( folder ) } );
             folder = parent;
         }
 
@@ -100,15 +100,15 @@ namespace sw
     bool FileWriteTarget::isUnder( const AbsolutePath& folder, const RootInclusion inclusion ) const
     {
         // 글이 밖이면 폴더를 풀지 않는다(풀기는 폴더를 열어 실제 자리를 읽는다).
-        if ( folder.empty() || PathText::isPathUnderRoot( folder.str(), _path.str(), inclusion ) == false )
+        if ( folder.empty() || PathUtil::isPathUnderRoot( folder.str(), _path.str(), inclusion ) == false )
             return false;
         return isUnder( ResolvedFolder::resolve( folder ), inclusion );
     }
 
     bool FileWriteTarget::isUnder( const ResolvedFolder& folder, const RootInclusion inclusion ) const
     {
-        const bool bTextUnder = folder._path.empty() == false && PathText::isPathUnderRoot( folder._path.str(), _path.str(), inclusion );
-        return bTextUnder && folder._realPath.empty() == false && PathText::isPathUnderRoot( folder._realPath.str(), _realPath.str(), inclusion );
+        const bool bTextUnder = folder._path.empty() == false && PathUtil::isPathUnderRoot( folder._path.str(), _path.str(), inclusion );
+        return bTextUnder && folder._realPath.empty() == false && PathUtil::isPathUnderRoot( folder._realPath.str(), _realPath.str(), inclusion );
     }
 
     bool FileWriteTarget::canReach( const AbsolutePath& folder, const RootInclusion inclusion ) const
@@ -116,7 +116,7 @@ namespace sw
         if ( folder.empty() )
             return false;
         // 글로 이미 닿으면 폴더를 풀지 않는다.
-        if ( PathText::isPathUnderRoot( folder.str(), _path.str(), inclusion ) || PathText::isPathUnderRoot( folder.str(), _realPath.str(), inclusion ) )
+        if ( PathUtil::isPathUnderRoot( folder.str(), _path.str(), inclusion ) || PathUtil::isPathUnderRoot( folder.str(), _realPath.str(), inclusion ) )
             return true;
         return canReach( ResolvedFolder::resolve( folder ), inclusion );
     }
@@ -125,9 +125,9 @@ namespace sw
     {
         if ( folder._path.empty() )
             return false;
-        if ( PathText::isPathUnderRoot( folder._path.str(), _path.str(), inclusion ) || PathText::isPathUnderRoot( folder._path.str(), _realPath.str(), inclusion ) )
+        if ( PathUtil::isPathUnderRoot( folder._path.str(), _path.str(), inclusion ) || PathUtil::isPathUnderRoot( folder._path.str(), _realPath.str(), inclusion ) )
             return true;
-        return folder._realPath.empty() == false && PathText::isPathUnderRoot( folder._realPath.str(), _realPath.str(), inclusion );
+        return folder._realPath.empty() == false && PathUtil::isPathUnderRoot( folder._realPath.str(), _realPath.str(), inclusion );
     }
 
     expected<bool> FileWriteTarget::createMissingParents()

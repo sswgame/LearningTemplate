@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
-  좀비 물결 생존 — 플레이어가 근접 무기 · 발차기로 물결 셋을 버티고, 나무를 주워 벽을 세우고, 약품함으로 물린 곳을 치료하고, 고립된 동료를 구한다.
-  규칙은 GameFramework 의 Gameplay/Survival 컴포넌트이고 판 값은 맵(maps/survival_horde)이 든다. 시나리오 automation/testbed/survival_minigame 이 실행 전역 변수 gv_firstMinigame 로 들어간다.
--->
-<Minigame name="survivalhorde" map="guid:91f2e80187c440bf9f32d3b4d00414ec" entry="SceneSwitch" portalSlot="38" saveAllowed="true" inputContexts="Movement,Interaction,SurvivalHorde"/>

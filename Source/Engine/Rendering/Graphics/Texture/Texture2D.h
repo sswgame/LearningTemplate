@@ -6,7 +6,7 @@
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/IRenderTargetDeclarationSink.h"
@@ -78,7 +78,7 @@ namespace sw
         Texture2D( const Texture2D& )            = delete;
         Texture2D& operator=( const Texture2D& ) = delete;
 
-        /** @brief 리소스 상대 경로(전역 id, 예: engine/textures/random/grass.dds)의 DDS 를 GPU 에 업로드합니다(`readImage` 다음 `loadFromImage`). */
+        /** @brief 리소스 상대 경로(전역 id, 예: engine/textures/surfaces/grass/grass.dds)의 DDS 를 GPU 에 업로드합니다(`readImage` 다음 `loadFromImage`). */
         [[nodiscard]] bool loadFromAsset( IRHIDevice* pDevice, const AssetID& assetID, int32 qualityMipDrop );
         /**
          * @brief 리소스의 DDS 를 읽고 이 엔진이 올릴 수 있는 형식인지 확인합니다. 디바이스를 쓰지 않으므로 어느 스레드에서든 부릅니다(비동기 로드의 워커 단계).

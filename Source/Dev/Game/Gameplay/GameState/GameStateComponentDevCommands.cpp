@@ -28,7 +28,7 @@ namespace sw
             /** @brief 활성 씬에서 열린 월드 상태(씬에 하나)입니다. 없으면 까닭을 담은 실패입니다. */
             static expected<GameStateComponent*, DevCommandFailure> findGameState()
             {
-                const GameObjectManager* pManager = engine::findActiveObjectManager();
+                const GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
                 GameStateComponent* const pFound = GameStateComponent::findOpen( pManager );

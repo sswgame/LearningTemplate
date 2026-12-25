@@ -2,7 +2,7 @@
 
 #include "Engine/World/Environment/Water/WaterWaveMath.h"
 
-#include "shared/gerstner_math.hlsli" // 파도 항 · 변위 · 접선 몫은 셰이더와 같은 글이다(부력이 GPU 수면과 같은 값을 읽는다)
+#include "shared/surface/gerstner_math.hlsli" // 파도 항 · 변위 · 접선 몫은 셰이더와 같은 글이다(부력이 GPU 수면과 같은 값을 읽는다)
 
 namespace sw
 {

@@ -2,8 +2,8 @@
 
 #include "Engine/Rendering/Renderer/Frame/View/RenderConvergenceSample.h"
 
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/SeqlockCell.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/Subsystem.h"

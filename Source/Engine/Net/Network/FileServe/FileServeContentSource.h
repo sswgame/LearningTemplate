@@ -132,7 +132,7 @@ namespace sw
         /** @brief 창구를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 창구가 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다. */
         [[nodiscard]] static Subscription subscribe( const IFileServeMount* pMount );
 
-        /** @struct Registrar @brief EngineDev 가 정적 객체로 창구를 겁니다(이미지에 하나). */
-        SW_DEFINE_STATIC_REGISTRAR( Registrar, const IFileServeMount*, &IFileServeMount::subscribe );
+        /** @struct AutoRegister @brief EngineDev 가 정적 객체로 창구를 겁니다(이미지에 하나). */
+        SW_DEFINE_STATIC_AUTO_REGISTER( AutoRegister, const IFileServeMount*, &IFileServeMount::subscribe );
     };
 } // namespace sw

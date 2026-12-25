@@ -2,6 +2,7 @@
 // 같은 트랜스폼을 낸다. 쓰는 쪽: 게임 스레드(`SceneNavigationSubsystem::completeFrameJob` — 군중 일을 기다린 뒤). 읽는 쪽: 군중 상태는 워커의 군중 진행이 썼고 게임 스레드가 읽는다.
 #include "pch.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"

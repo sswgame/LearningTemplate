@@ -29,15 +29,15 @@ SW_TEST_CASE( AssetGUIDTest, TextRoundTripsAndCreateGivesDistinctValues )
 }
 
 /**
- * @brief [AssetGUIDTest] 이름 기반 GUID 는 같은 이름(대소문자 무관)이면 같고, 이름이 다르면 다르며, 글 표기로 왕복한다 — 임포트 결과의 정체성이다
+ * @brief [AssetGUIDTest] 이름 기반 GUID 는 같은 이름(대소문자 무관)이면 같고, 이름이 다르면 다르며, 글 표기로 왕복한다 — 모델이 꺼낸 이미지의 정체성이다
  */
 SW_TEST_CASE( AssetGUIDTest, FromNameIsDeterministicAndDistinct )
 {
-    const AssetGUID first = AssetGUID::fromName( "common/models/kaykit/knight/knight/knight.skeleton.xml" );
-    SW_EXPECT_TRUE( first == AssetGUID::fromName( "common/models/kaykit/knight/knight/knight.skeleton.xml" ) );
-    SW_EXPECT_TRUE( first == AssetGUID::fromName( "Common/Models/KayKit/Knight/Knight/Knight.skeleton.xml" ) );
-    SW_EXPECT_TRUE( first != AssetGUID::fromName( "common/models/kaykit/knight/knight/knight.animset.xml" ) );
-    SW_EXPECT_TRUE( first != AssetGUID::fromName( "common/models/kaykit/rogue/rogue.skeleton.xml" ) );
+    const AssetGUID first = AssetGUID::fromName( "raw/common/textures/avatar/body/face.png" );
+    SW_EXPECT_TRUE( first == AssetGUID::fromName( "raw/common/textures/avatar/body/face.png" ) );
+    SW_EXPECT_TRUE( first == AssetGUID::fromName( "Raw/Common/Textures/Avatar/Body/Face.png" ) );
+    SW_EXPECT_TRUE( first != AssetGUID::fromName( "raw/common/textures/avatar/body/hair.png" ) );
+    SW_EXPECT_TRUE( first != AssetGUID::fromName( "raw/common/textures/avatar/other/face.png" ) );
     const optional<AssetGUID> parsed = AssetGUID::tryParse( first.toString() );
     SW_REQUIRE_TRUE( parsed.has_value() );
     SW_EXPECT_TRUE( *parsed == first );
@@ -55,7 +55,7 @@ SW_TEST_CASE( AssetGUIDTest, OutputIdentityComesFromSourceAndOutputName )
     SW_EXPECT_TRUE( mesh != AssetGUID::fromName( AssetGUID::create(), ".mesh" ) );
     SW_EXPECT_TRUE( mesh == AssetGUID::fromName( "0123456789abcdef0011223344556677.mesh" ) );
     SW_EXPECT_EQUAL( string( "28016f06802dfbf1a257d90c3347b2fb" ), mesh.toString() );
-    // 커밋한 `vrm_character_textures/14e2857fcdbad500.png.meta` 산출물 표의 줄이다. 식이 바뀌면 커밋한 표의 GUID 1674 줄과 어긋난다
+    // 식이 바뀌면 커밋한 산출물 표의 GUID 와 어긋난다 — 값은 파이썬 도구의 자체 검사와 같다
     const AssetGUID committedSource = *AssetGUID::tryParse( "d9ed600a167bad934702f36c3592934b" );
     SW_EXPECT_EQUAL( string( "0aca38b81bc717fbf1700db82f217064" ), AssetGUID::fromName( committedSource, ".dds" ).toString() );
 }

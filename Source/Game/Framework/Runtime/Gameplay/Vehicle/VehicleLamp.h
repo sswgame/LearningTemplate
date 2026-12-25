@@ -40,8 +40,9 @@ namespace sw
         int32   _turnIntent{ 0 };      ///< AI · 플레이어가 정한 방향지시(−1 왼쪽, 1 오른쪽, 0 자동)
         bool    _bHazard{ false };     ///< 비상등
         bool    _bDark{ false };       ///< 밤이거나 젖은 날씨
+
+        /** @brief 켜야 할 램프의 깃발(`toVehicleLampFlag` 의 합)입니다. */
+        [[nodiscard]] SW_GAME_API uint32 computeFlags() const;
     };
 
-    /** @brief 켜야 할 램프의 깃발(`toVehicleLampFlag` 의 합)입니다. */
-    [[nodiscard]] SW_GAME_API uint32 computeVehicleLampFlags( const VehicleLampInput& input );
 } // namespace sw

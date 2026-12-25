@@ -54,7 +54,7 @@ Windows: `py -3 -m Scripts scenario-bisect <체인> <단계> [--preset Ninja-Deb
 통과만 보지 않는다.
 
 - 입력 뒤에 효과를 보는 `Expect` 가 있는가. 없으면 글자를 잃거나 엉뚱한 곳을 눌러도 통과한다.
-- 끄고 켠 두 장이 실제로 다른가(`dev/game/automation/testbed/deferred_transparent` 처럼). 값을 바꿔도 그림이 같은 시나리오는 아무것도 보지 않는다.
+- 끄고 켠 두 장이 실제로 다른가(`dev/game/automation/rendering/deferred_transparent` 처럼). 값을 바꿔도 그림이 같은 시나리오는 아무것도 보지 않는다.
 - 기록 실행(`-scenario-update-golden` · Linux `chain --record`)은 그림이 틀려도 통과한다. 새 골든은 `-scenario-record-missing-golden` 으로 혼자 뜨고 그림을 본 뒤 커밋해 기록 없이 다시 돌린다([Test/Integration/Scenario/README](../../../Test/Integration/Scenario/README.md) "이미지 골든").
 - `MissingBaseline` 은 없던 골든 · 스냅숏을 처음 쓴 것이다. 그림 · 글을 보고 맞으면 커밋한다. 진 것을 `-scenario-update-golden` · `--update-snapshots` 로 다시 뜨지 않는다(진 기준 파일까지 덮어 회귀를 가린다).
 - 골든이 지면 판정 전에 `py -3 -m Scripts golden-review` 로 옛 골든 · 찍은 그림 · 차이를 나란히 본다(영역 골든은 그 영역만 잘라 견준다. 다시 뜬 뒤에는 옮겨 둔 옛 골든과 `--old <폴더>`). 비교 그림용 임시 스크립트는 만들지 않는다.

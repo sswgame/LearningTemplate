@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Memory/Memory.h"

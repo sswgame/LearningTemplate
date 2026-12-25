@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Rendering/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
@@ -30,7 +30,7 @@ namespace sw
         bool initialize() override
         {
             // 모듈 렌더 확장 시연(ExtensionRenderPass M3 · M4): 렌더 스레드 확장 객체(패스 둘)와 큐브 프록시를 등록한다. 패스의 셰이더는 파이프라인
-            // `dev/engine/pipeline/extension_pass_pipeline.xml` 의 `_listExtensionShader` 가 선언한다 — 확장 셰이더를 선언하지 않은 파이프라인에서는 확장이 쉰다(오류 아님).
+            // `dev/engine/pipelines/extension_pass_pipeline.xml` 의 `_listExtensionShader` 가 선언한다 — 확장 셰이더를 선언하지 않은 파이프라인에서는 확장이 쉰다(오류 아님).
             // 소멸(핫 리로드 · 종료)은 렌더 스레드의 모듈 구간이 끝나기를 기다린 뒤 등록을 푼다.
             RenderExtensionRegistrySubsystem* pPassRegistry = game::findSubsystem<RenderExtensionRegistrySubsystem>();
             StressTestSceneSettings           settings{};
@@ -78,8 +78,8 @@ namespace sw
         /** @brief 무대 씬이 활성이고 플레이를 시작했으면 벤치를 세웁니다. 아직이면 false 입니다. */
         [[nodiscard]] bool spawnOnStage()
         {
-            const Scene* const pScene = game::findActiveScene();
-            if ( pScene == nullptr || PathText::isSameAssetID( pScene->getSourcePath(), _stageScenePath ) == false )
+            const Scene* const pScene = game::ActiveSceneUtil::findActiveScene();
+            if ( pScene == nullptr || PathUtil::isSameAssetID( pScene->getSourcePath(), _stageScenePath ) == false )
                 return false;
             const GameObjectManager* const pObjects = pScene->getObjectManager();
             if ( pObjects == nullptr || pObjects->hasBegunPlay() == false )

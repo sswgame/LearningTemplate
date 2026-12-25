@@ -24,7 +24,7 @@ namespace
     struct SurfaceReactionTestUtil
     {
         static constexpr const utf8* kTableXML =
-            R"(<SurfaceKindCatalog _waterKind="Water" _deformResolution="64" _deformExtent="8" _deformDepthRange="0.1" _wetnessCollection="engine/materials/weather.matparams.xml" _wetnessParameter="Weather" _wetThreshold="0.5" _wetFeetSteps="4" _wetPrintSize="0.1,0.2" _wetPrintDrySpeed="0.1" _stepEffectPoolSize="4"><_listKind><SurfaceKindDef _name="Water"/><SurfaceKindDef _name="Wood"><_listReaction><SurfaceReactionDef _name="impact" _event="Impact" _sound="Hit.Wood"/><SurfaceReactionDef _name="slide" _event="Slide" _sound="Slide.Wood"/><SurfaceReactionDef _name="roll" _event="Roll" _sound="Roll.Wood"/></_listReaction></SurfaceKindDef></_listKind></SurfaceKindCatalog>)";
+            R"(<SurfaceKindCatalog _waterKind="Water" _deformResolution="64" _deformExtent="8" _deformDepthRange="0.1" _wetnessCollection="engine/materials/nature/weather.matparams.xml" _wetnessParameter="Weather" _wetThreshold="0.5" _wetFeetSteps="4" _wetPrintSize="0.1,0.2" _wetPrintDrySpeed="0.1" _stepEffectPoolSize="4"><_listKind><SurfaceKindDef _name="Water"/><SurfaceKindDef _name="Wood"><_listReaction><SurfaceReactionDef _name="impact" _event="Impact" _sound="Hit.Wood"/><SurfaceReactionDef _name="slide" _event="Slide" _sound="Slide.Wood"/><SurfaceReactionDef _name="roll" _event="Roll" _sound="Roll.Wood"/></_listReaction></SurfaceKindDef></_listKind></SurfaceKindCatalog>)";
 
         static RigidBodyReactionSettings makeConfig( uint32 maxLoopVoices )
         {

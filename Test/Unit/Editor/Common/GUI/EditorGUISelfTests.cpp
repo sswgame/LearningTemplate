@@ -261,7 +261,7 @@ namespace sw::editor
                 EditorWidgets::drawAssetKindIcon( "common/a.no_such_extension" );
                 ImGui::NewLine();
                 (void)context.expect( EditorWidgets::wasAssetKindIconDrawnRecently() == bDrawnElsewhere, "an empty path or an unknown kind counts as a drawn asset kind icon" );
-                EditorWidgets::drawAssetKindIcon( "engine/materials/bench_textured.material" );
+                EditorWidgets::drawAssetKindIcon( "engine/materials/default/bench_textured.material" );
                 ImGui::NewLine();
                 (void)context.expect( EditorWidgets::wasAssetKindIconDrawnRecently(), "the icon of a known asset kind was not recorded" );
                 ImGui::End();
@@ -373,8 +373,8 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             static test::TestStep runMaterialPreviewHoldsOneReference( test::TestStepContext& context )
             {
-                constexpr const utf8* kFirstPath  = "engine/materials/bench_textured.material";
-                constexpr const utf8* kSecondPath = "engine/materials/sprite_2d.material";
+                constexpr const utf8* kFirstPath  = "engine/materials/default/bench_textured.material";
+                constexpr const utf8* kSecondPath = "engine/materials/sprite/sprite_2d.material";
 
                 MaterialCache& cache = editor::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
                 (void)cache.collectUnused( 0 ); // 놓인 채 유예 중인 항목은 쥔 쪽이 없는 것이다
@@ -419,7 +419,7 @@ namespace sw::editor
                     (void)pViewport;
                     test::TestStepContext* pContext = test::findRunningStepContext();
                     const DPITestState*    pProbe   = pContext != nullptr ? pContext->findTestState<DPITestState>() : nullptr;
-                    return ::sw::internal::requireNonNull( pProbe, SW_FUNCTION_SIGNATURE )._fakeScale; // 프로브가 사라지면 소멸자가 콜백을 되돌리므로, 걸려 있는 동안에는 항상 있다
+                    return ::sw::internal::LowLevelReportUtil::requireNonNull( pProbe, SW_FUNCTION_SIGNATURE )._fakeScale; // 프로브가 사라지면 소멸자가 콜백을 되돌리므로, 걸려 있는 동안에는 항상 있다
                 }
                 static test::TestStep runDPIMonitorScaleFollows( test::TestStepContext& context )
                 {

@@ -2,7 +2,6 @@
   "_comment": "folder-layout 의 기준선 — 파일 → 종류(main-type: 파일 이름 = 주 형식, stem:<낱말>: 잡동사니 파일 줄기) → 수. 새 파일만 멈춘다. 줄면 `py -3 -m Scripts lint folder-layout --ratchet`, 올리는 것은 통합의 `--accept <파일 · 폴더>` 뿐이다(손으로 고치지 않는다).",
   "_files": {
     "Source/Core/Base/BuildConfig.h": {"main-type": 1},
-    "Source/Core/Base/DevSourcePath.h": {"main-type": 1},
     "Source/Core/Base/PlatformOSHeaders.h": {"main-type": 1},
     "Source/Core/Base/StdHeaders.h": {"main-type": 1},
     "Source/Core/Base/TargetMacroCheck.h": {"main-type": 1},
@@ -37,23 +36,21 @@
     "Source/Engine/Base/Module/EngineABIDigest.h": {"main-type": 1},
     "Source/Engine/Base/Module/EngineABIDigestMarker.h": {"main-type": 1},
     "Source/Engine/Platform/Input/Map/InputMapParams.h": {"main-type": 1},
-    "Source/Engine/Rendering/Graphics/Shader/ShaderInterop.h": {"main-type": 1},
     "Source/Engine/Rendering/Graphics/RHI/DX/DXGIAdapter.h": {"main-type": 1},
     "Source/Engine/Rendering/Graphics/RHI/DX/DXGITearing.h": {"main-type": 1},
     "Source/Engine/Rendering/Graphics/RHI/DX/RHIDxResultCheck.h": {"main-type": 1},
     "Source/Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIHandle.h": {"main-type": 1},
     "Source/Engine/Rendering/Graphics/RHI/Vulkan/VulkanResultCheck.h": {"main-type": 1},
     "Source/Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h": {"main-type": 1},
+    "Source/Engine/Rendering/Graphics/Shader/ShaderInterop.h": {"main-type": 1},
     "Source/Engine/Rendering/Renderer/Frame/PostProcess/TemporalMath.h": {"main-type": 1},
     "Source/Engine/System/Module/ModuleSharedAssetCache.h": {"main-type": 1},
     "Source/Engine/World/Character/CharacterDataCache.h": {"main-type": 1},
     "Source/Foundation/Reflection/ReflectionIntellisense.h": {"main-type": 1},
     "Source/Foundation/Reflection/TypeFqn.h": {"main-type": 1},
     "Source/Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h": {"main-type": 1},
-    "Test/Unit/Dev/Tools/Client/Automation/ScenarioFileCheck.h": {"main-type": 1},
     "Test/Unit/Engine/Data/Reflection/ReflectionTestSamples.h": {"main-type": 1},
     "Test/Unit/Engine/Text/ShapingTestFontBytes.h": {"main-type": 1},
-    "Test/Unit/Engine/World/Object/GameObject/AssetArrivalTestUtil.h": {"main-type": 1},
     "Test/Unit/Game/Framework/Runtime/Base/Flow/ContentPreparationTestToken.h": {"main-type": 1}
   }
 }

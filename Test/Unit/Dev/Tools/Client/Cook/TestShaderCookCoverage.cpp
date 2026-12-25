@@ -3,7 +3,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
@@ -49,17 +49,17 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     bool                 bGTAOFromPipeline     = false;
     bool                 bTableRequest         = false;
     bool                 bParticleFromReferrer = false; // 손 목록에 없는 원본은 글 에셋의 참조(6 단계)가 모으고, 참조한 에셋이 출처다
-    const vector<string> listGIPipeline{ "engine/pipeline/deferred_pipeline_gi.xml" };
-    const vector<string> listDefaultAsset{ "engine/data/engine.defaultassets.xml" };
+    const vector<string> listGIPipeline{ "engine/pipelines/deferred/deferred_pipeline_gi.xml" };
+    const vector<string> listDefaultAsset{ "engine/definitions/catalogs/engine.defaultassets.xml" };
     const auto           hasOrigin = []( const ShaderCookRequest& request, const vector<string>& listAsset )
     { return ContainerUtil::containsIf( request._listOrigin, [&listAsset]( const ShaderCookRequest::OriginAssets& pOrigin )
       { return *pOrigin == listAsset; } ); };
     for ( const ShaderCookRequest& request : listRequest )
     {
         SW_EXPECT_FALSE( request._listOrigin.empty() );
-        if ( request._shaderPath == "engine/shaders/gtao.hlsl" )
+        if ( request._shaderPath == "engine/shaders/lighting/gtao.hlsl" )
             bGTAOFromPipeline = bGTAOFromPipeline || hasOrigin( request, listGIPipeline );
-        if ( request._shaderPath == "engine/shaders/particle.hlsl" )
+        if ( request._shaderPath == "engine/shaders/surface/particle.hlsl" )
             bParticleFromReferrer = bParticleFromReferrer || hasOrigin( request, listDefaultAsset );
         bTableRequest = bTableRequest || hasOrigin( request, {} );
     }
@@ -106,7 +106,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
         ++shaderFieldCount;
         const DataPath* pPath = property.getValuePointer<DataPath>( static_cast<const void*>( pAssets.get() ) );
         SW_REQUIRE_NOT_NULL( pPath );
-        const string normPath = PathText::normalizeSeparators( pPath->get() );
+        const string normPath = PathUtil::normalizeSeparators( pPath->get() );
         bool         bCooked  = false;
         for ( const ShaderCookRequest& request : listRequest )
         {

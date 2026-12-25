@@ -6,7 +6,7 @@
  *          (조명 없음 · 사용자 보간 칸 없음, 월드 위치 오프셋 · 외곽선은 그 퍼뮤테이션이 없어 부르지 않는다).
  *          주사선의 줄 수와 세기는 머티리얼(cctv_monitor.material)이 정한다. 셰이더는 형식만 가진다.
  */
-#include "lighting.hlsli"
+#include "lighting/lighting.hlsli"
 
 // cctv_monitor.material 의 프로퍼티와 이름 · 순서 · 타입이 1:1 이다(어긋나면 머티리얼 로드가 오류로 멈춘다).
 SW_MATERIAL_BEGIN

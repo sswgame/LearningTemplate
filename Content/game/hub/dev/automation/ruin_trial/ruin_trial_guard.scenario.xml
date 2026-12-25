@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   폐허 시련의 방어 — 거인의 예고된 한 방을 받는 세 길: 닿기 직전에 막기(패링 → 되받아치기 2 배), 일찍 막기(20% 만 받음 → 가드 카운터 1.8 배), 막지 않기(전부 받음).
-  거인: 예고 1.1 초, 간격 2 초, 피해 30, 체력 900. 결투가의 한 타는 20 이다(data/ruin_trial/keep.ruintrial.xml).
+  거인: 예고 1.1 초, 간격 2 초, 피해 30, 체력 900. 결투가의 한 타는 20 이다(definitions/ruin_trial/keep.ruintrial.xml).
   실행: App -scenario=dev/game/automation/ruin_trial/ruin_trial_guard.scenario.xml -unattended
 -->
 <Scenario name="game.ruin_trial.ruin_trial_guard" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

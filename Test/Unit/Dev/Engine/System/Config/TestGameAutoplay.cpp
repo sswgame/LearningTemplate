@@ -48,7 +48,7 @@ SW_TEST_CASE( GameAutoplayTest, FakeGameRegistersAndTheSwitchFlipsItsVariable )
         s_autoPlayChangedCount                 = 0;
         {
             const GameAutoplayRegistration registration{ "FakeGame", "AI plays the fake game", "gv_fakeGameAutoPlay", &s_fakeGameAutoPlay };
-            const GameAutoplayRegistrar    registrar{ &registration };
+            const GameAutoplayAutoRegister    autoRegister{ &registration };
             SW_EXPECT_TRUE( GameAutoplayRegistration::getEntries().findLast() == &registration ); // 나중에 오른 등록이 쓰인다
             SW_EXPECT_FALSE( registration.isEnabled() );
 

@@ -201,7 +201,7 @@ namespace sw
                                     uint32 occlusionBits, int32 lightLevel, vector<MeshBuildVertex>& outList )
             {
                 const VoxelFaceFrame& frame     = kArrFaceFrame[static_cast<int32>( face )];
-                const VoxelCoord      normal    = getVoxelFaceOffset( face );
+                const VoxelCoord      normal    = VoxelCoord::getFaceOffset( face );
                 const VoxelCoord      extent    = VoxelCoord{ 1, 1, 1 } + unit( frame._axisU, width - 1 ) + unit( frame._axisV, height - 1 );
                 const int32           tile      = block._arrFaceTile[static_cast<int32>( face )];
                 const int32           atlasRow  = tile / catalog.getAtlasColumns();
@@ -236,7 +236,7 @@ namespace sw
                                            const VoxelCoord& chunkOrigin, VoxelFace face, int32 solidHeight, VoxelChunkMesh& outMesh )
             {
                 const VoxelFaceFrame& frame  = kArrFaceFrame[static_cast<int32>( face )];
-                const VoxelCoord      normal = getVoxelFaceOffset( face );
+                const VoxelCoord      normal = VoxelCoord::getFaceOffset( face );
                 // 면마다 축별 인덱스 걸음을 한 번 정해 칸마다 좌표 덧셈 · 축 분기를 하지 않는다.
                 const int32                  strideU     = VoxelMesherVolume::computeAxisStride( frame._axisU );
                 const int32                  strideV     = VoxelMesherVolume::computeAxisStride( frame._axisV );

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  액션 플랫포머의 사슬 팔(<Hook>): 건 적에게 돌진해 베기, 적을 던져 뒤의 적 맞히기, 적 탄을 걸어 되던지기, 조준 중 감속, 갈고리 지점에 당겨 붙기.
+  씬(maps/kit_demos/kit_demo_hook): 바닥 윗면 y 1, 적 x 6(세 방) · 10 · 14 · 24(쏘는 적), 갈고리 지점 (16.5, 5.5). 플레이어와 같은 입력(D 달리기, F 사슬, J 공격, Space 점프)으로만 움직인다.
+  실행: ctest -R Scenario.game.testbed.kit_demo_hook
+-->
+<Scenario name="game.kit_demos.kit_demo_hook" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="kitdemo_hook"/>
+	<WaitUntil watch="ActionPlatformer.State" is="Playing" timeoutFrames="120"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="60"/>
+	<Expect watch="ActionPlatformer.EnemiesAlive" equals="4"/>
+	<Expect watch="ActionPlatformer.Hooked" is="None"/>
+	<Expect watch="ActionPlatformer.TimeScale" equals="1"/>
+	<!-- 걸기: 눈앞의 적을 끌어온다. 쥔 동안 세상이 느려진다 -->
+	<Press slot="Key.F"/>
+	<WaitUntil watch="ActionPlatformer.Hooked" is="Enemy" timeoutFrames="10"/>
+	<WaitUntil watch="ActionPlatformer.TimeScale" near="0.35" tolerance="0.01" timeoutFrames="10"/>
+	<!-- 건 뒤 돌진 처치(세 방 적) -->
+	<Press slot="Key.J"/>
+	<WaitUntil watch="ActionPlatformer.EnemiesAlive" equals="3" timeoutFrames="30"/>
+	<Release slot="Key.J"/>
+	<Release slot="Key.F"/>
+	<Expect watch="ActionPlatformer.Hooked" is="None"/>
+	<AdvanceSimulation frames="30"/>
+	<!-- 던지기: 두 번째 적을 끌어와 놓으면 뒤의 세 번째 적에게 날아가 둘 다 쓰러진다 -->
+	<Press slot="Key.F"/>
+	<WaitUntil watch="ActionPlatformer.Hooked" is="Enemy" timeoutFrames="10"/>
+	<AdvanceSimulation frames="30"/>
+	<Release slot="Key.F"/>
+	<WaitUntil watch="ActionPlatformer.EnemiesAlive" equals="1" timeoutFrames="120"/>
+	<!-- 탄 걸기: 쏘는 적이 깨어날 만큼 다가가, 사슬 거리에 들어온 탄을 걸어 되던진다 -->
+	<Press slot="Key.D"/>
+	<WaitUntil watch="ActionPlatformer.PlayerX" atLeast="13.5" timeoutFrames="240"/>
+	<Release slot="Key.D"/>
+	<WaitUntil watch="ActionPlatformer.ShotInReach" equals="1" timeoutFrames="600"/>
+	<Press slot="Key.F"/>
+	<WaitUntil watch="ActionPlatformer.Hooked" is="Shot" timeoutFrames="10"/>
+	<AdvanceSimulation frames="30"/>
+	<Release slot="Key.F"/>
+	<WaitUntil watch="ActionPlatformer.EnemiesAlive" equals="0" timeoutFrames="240"/>
+	<!-- 당겨 붙기: 적이 없으면 지점에 걸고, 점프를 누르면 줄이 감긴다 -->
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="120"/>
+	<Press slot="Key.F"/>
+	<WaitUntil watch="ActionPlatformer.MoveMode" is="Grapple" timeoutFrames="10"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" atLeast="3.5" timeoutFrames="120"/>
+	<Release slot="Key.Space"/>
+	<Release slot="Key.F"/>
+	<!-- 벽 달리기: 오른쪽 끝 벽을 향해 달리며 점프를 누르고 있으면 점프 끝에서 벽을 타고 오른다 -->
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="180"/>
+	<Press slot="Key.D"/>
+	<WaitUntil watch="ActionPlatformer.PlayerX" atLeast="30.5" timeoutFrames="400"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="ActionPlatformer.MoveMode" is="WallRun" timeoutFrames="90"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" atLeast="4.8" timeoutFrames="90"/>
+	<Release slot="Key.Space"/>
+	<Release slot="Key.D"/>
+	<ExpectLog id="ActionPlatformer.HookDash" count="1"/>
+	<ExpectLog id="ActionPlatformer.Hooked" count="2"/>
+	<ExpectLog id="ActionPlatformer.HookedShot" count="1"/>
+	<ExpectLog id="ActionPlatformer.Thrown" count="2"/>
+	<ExpectLog id="ActionPlatformer.EnemyDefeated" count="4"/>
+	<Pass/>
+</Scenario>

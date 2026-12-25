@@ -6,7 +6,7 @@
   ],
   "packs": [
     {
-      "folder": "sounds/kenney_interface_sounds",
+      "folder": "sounds/kenney/interface_sounds",
       "page": "https://kenney.nl/assets/interface-sounds",
       "page_license_marker": "Creative Commons CC0",
       "download": "https://kenney.nl/media/pages/assets/interface-sounds/fa43c1dd4d-1677589452/kenney_interface-sounds.zip",
@@ -217,7 +217,7 @@
       ]
     },
     {
-      "folder": "sounds/kenney_impact_sounds",
+      "folder": "sounds/kenney/impact_sounds",
       "page": "https://kenney.nl/assets/impact-sounds",
       "page_license_marker": "Creative Commons CC0",
       "download": "https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip",
@@ -703,7 +703,7 @@
       ]
     },
     {
-      "folder": "sounds/kenney_rpg_audio",
+      "folder": "sounds/kenney/rpg_audio",
       "page": "https://kenney.nl/assets/rpg-audio",
       "page_license_marker": "Creative Commons CC0",
       "download": "https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip",
@@ -914,7 +914,7 @@
       ]
     },
     {
-      "folder": "sounds/kenney_scifi_sounds",
+      "folder": "sounds/kenney/scifi_sounds",
       "page": "https://kenney.nl/assets/sci-fi-sounds",
       "page_license_marker": "Creative Commons CC0",
       "download": "https://kenney.nl/media/pages/assets/sci-fi-sounds/6b296f9ecf-1677589334/kenney_sci-fi-sounds.zip",
@@ -1070,7 +1070,7 @@
       ]
     },
     {
-      "folder": "music/subspaceaudio_chiptune_adventures",
+      "folder": "music/subspaceaudio/chiptune_adventures",
       "page": "https://opengameart.org/content/4-chiptunes-adventure",
       "page_license_marker": "license-name'>CC0<",
       "download": "https://opengameart.org/sites/default/files/Juhani%20Junkala%20%5BChiptune%20Adventures%5D%20OGG.zip",
@@ -1086,7 +1086,7 @@
       ]
     },
     {
-      "folder": "sounds/rubber_duck_sfx100v2",
+      "folder": "sounds/rubber_duck/sfx100v2",
       "page": "https://opengameart.org/content/100-cc0-sfx-2",
       "page_license_marker": "license-name'>CC0<",
       "download": "https://opengameart.org/sites/default/files/sfx_100_v2.zip",
@@ -1117,7 +1117,7 @@
       ]
     },
     {
-      "folder": "sounds/rubber_duck_creature_sfx",
+      "folder": "sounds/rubber_duck/creature_sfx",
       "page": "https://opengameart.org/content/80-cc0-creature-sfx",
       "page_license_marker": "license-name'>CC0<",
       "download": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
@@ -1153,7 +1153,7 @@
       ]
     },
     {
-      "folder": "sounds/bretbernhoft_static",
+      "folder": "sounds/bretbernhoft/static",
       "page": "https://opengameart.org/content/frequency-static-sound-effects",
       "page_license_marker": "license-name'>CC0<",
       "download": "https://opengameart.org/sites/default/files/static5.wav",
@@ -1182,7 +1182,7 @@
       }
     },
     {
-      "folder": "sounds/kenney_music_jingles",
+      "folder": "sounds/kenney/music_jingles",
       "page": "https://opengameart.org/content/85-short-music-jingles",
       "page_license_marker": "license-name'>CC0<",
       "download": "https://opengameart.org/sites/default/files/jingleSounds_Kenney.zip",
@@ -1443,7 +1443,7 @@
       ]
     },
     {
-      "folder": "sounds/rubber_duck_rpg_sfx",
+      "folder": "sounds/rubber_duck/rpg_sfx",
       "page": "https://opengameart.org/content/80-cc0-rpg-sfx",
       "page_license_marker": "license-name'>CC0<",
       "download": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip",
@@ -1533,7 +1533,7 @@
       ]
     },
     {
-      "folder": "sounds/rubber_duck_bang_sfx",
+      "folder": "sounds/rubber_duck/bang_sfx",
       "page": "https://opengameart.org/content/25-cc0-bang-firework-sfx",
       "page_license_marker": "license-name'>CC0<",
       "download": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip",
@@ -1570,7 +1570,7 @@
       ]
     },
     {
-      "folder": "sounds/rubber_duck_breaking_sfx",
+      "folder": "sounds/rubber_duck/breaking_sfx",
       "page": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
       "page_license_marker": "license-name'>CC0<",
       "download": "https://opengameart.org/sites/default/files/sfx_breaking_and_falling.zip",
@@ -1622,7 +1622,7 @@
       ]
     },
     {
-      "folder": "sounds/star_ninjas_sword",
+      "folder": "sounds/star_ninjas/sword",
       "page": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
       "page_license_marker": "license-name'>CC0<",
       "download": "https://opengameart.org/sites/default/files/sword_-_starninjas_1.zip",
@@ -1666,7 +1666,7 @@
       ]
     },
     {
-      "folder": "sounds/artisticdude_swishes",
+      "folder": "sounds/artisticdude/swishes",
       "page": "https://opengameart.org/content/swishes-sound-pack",
       "page_license_marker": "license-name'>CC0<",
       "download": "https://opengameart.org/sites/default/files/swishes.zip",
@@ -1703,7 +1703,7 @@
       ]
     },
     {
-      "folder": "sounds/independent_nu_hits",
+      "folder": "sounds/independent_nu/hits",
       "page": "https://opengameart.org/content/37-hitspunches",
       "page_license_marker": "license-name'>CC0<",
       "download": "https://opengameart.org/sites/default/files/independent_nu_ljudbank-hits_and_punches.7z",
@@ -1740,7 +1740,7 @@
       ]
     },
     {
-      "folder": "sounds/hael_db_yells",
+      "folder": "sounds/hael_db/yells",
       "page": "https://opengameart.org/content/male-gruntyelling-sounds",
       "page_license_marker": "license-name'>CC0<",
       "download": "https://opengameart.org/sites/default/files/yelling%20sounds.zip",
@@ -1811,7 +1811,7 @@
       ]
     },
     {
-      "folder": "sounds/free_firearm_library",
+      "folder": "sounds/bart/free_firearm_library",
       "page": "https://opengameart.org/content/the-free-firearm-sound-library",
       "page_license_marker": "license-name'>CC0<",
       "download": "https://opengameart.org/sites/default/files/Prepared%20SFX%20Library.7z",
@@ -1924,7 +1924,7 @@
       ]
     },
     {
-      "folder": "music/cynicmusic_battle_theme",
+      "folder": "music/cynicmusic/battle_theme",
       "page": "https://opengameart.org/content/battle-theme-a",
       "page_license_marker": "license-name'>CC0<",
       "download": "https://opengameart.org/sites/default/files/battleThemeA.mp3",
@@ -1950,7 +1950,7 @@
       ]
     },
     {
-      "folder": "sounds/usc_optical_skids",
+      "folder": "sounds/usc_optical/skids",
       "page": "https://archive.org/details/SSE_Library_VEHICLES",
       "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
       "download": "https://archive.org/download/SSE_Library_VEHICLES/SKID/VEHSkid_Classic%20car%20skid_CS_USC.wav",

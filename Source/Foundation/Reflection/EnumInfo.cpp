@@ -5,7 +5,7 @@
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Foundation/Reflection/DescRegistrar.h"
+#include "Foundation/Reflection/DescAutoRegister.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"

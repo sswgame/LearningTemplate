@@ -6,19 +6,19 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
-#include "Core/Base/DevSourcePath.h"
 #include "Core/Base/Macros.h"
+#include "Core/Base/SourcePathUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/Registry/StaticRegistrar.h"
+#include "Core/Registry/StaticAutoRegister.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Base/Module/ModuleEntryRegistrar.h"
+#include "Engine/Base/Module/ModuleEntryAutoRegister.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 
@@ -92,8 +92,8 @@ namespace sw
         float32                getGraphMax() const { return _graphMax; }
         /**
          * @brief 씬 전체를 도는 섹션이 쓰는 순회 열쇠입니다(`GameplayDebugTarget::findTargetOrLowestIDComponent`).
-         * @details 열쇠는 복사할 수 없어 칸에 두지 않는다. 열쇠를 받아 만들어진 글쓴이가 부를 때마다 임시로 만든다(.cpp 의 `KeyIssuer` 접근 형식).
-         *          본문을 .cpp 에 둔 까닭: 내보내는 클래스가 `KeyIssuer` 를 물려받으면 MSVC 가 내보내지 않는 바탕 경고(C4275)를 낸다.
+         * @details 열쇠는 복사할 수 없어 칸에 두지 않는다. 열쇠를 받아 만들어진 글쓴이가 부를 때마다 임시로 만든다(.cpp 의 `PassKeyAccess` 접근 형식).
+         *          본문을 .cpp 에 둔 까닭: 내보내는 클래스가 `PassKeyAccess` 를 물려받으면 MSVC 가 내보내지 않는 바탕 경고(C4275)를 낸다.
          */
         [[nodiscard]] SceneIterationKey getSceneIterationKey() const;
 
@@ -272,7 +272,7 @@ namespace sw
     };
 
     /** @brief `SW_DEBUG_HUD_SECTION` 이 두는 정적 등록자입니다. */
-    using DebugHUDSectionRegistrar = ModuleEntryRegistrar<DebugHUDRegistrySubsystem, const DebugHUDSectionRegistration*>;
+    using DebugHUDSectionAutoRegister = ModuleEntryAutoRegister<DebugHUDRegistrySubsystem, const DebugHUDSectionRegistration*>;
 } // namespace sw
 
 /**
@@ -288,7 +288,7 @@ namespace sw
  */
 #define SW_DEBUG_HUD_CATEGORY( varName, pName, pTitle, order, flags, pFunc, pDrawFunc, pWatchGroup ) \
     SW_DEV_REGISTRATION_PATH_CHECK( "SW_DEBUG_HUD_CATEGORY" );                                       \
-    SW_STATIC_REGISTRATION( debugHUDSection, ::sw::DebugHUDSectionRegistration, ::sw::DebugHUDSectionRegistrar, varName, pName, pTitle, pFunc, order, static_cast<uint8>( flags ), pDrawFunc, pWatchGroup )
+    SW_STATIC_REGISTRATION( debugHUDSection, ::sw::DebugHUDSectionRegistration, ::sw::DebugHUDSectionAutoRegister, varName, pName, pTitle, pFunc, order, static_cast<uint8>( flags ), pDrawFunc, pWatchGroup )
 
 /** @brief HUD 줄만 있는 섹션입니다(`SW_DEBUG_HUD_CATEGORY`). */
 #define SW_DEBUG_HUD_SECTION( varName, pName, pTitle, order, flags, pFunc ) SW_DEBUG_HUD_CATEGORY( varName, pName, pTitle, order, flags, pFunc, nullptr, nullptr )

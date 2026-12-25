@@ -11,6 +11,8 @@
 
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 
+#include <stb_image.h>
+
 namespace sw::editor
 {
     namespace
@@ -59,16 +61,6 @@ namespace sw::editor
             static float32 decodeNormalComponent( float32 channelValue ) { return channelValue * kByteToUnit * 2.0f - 1.0f; }
         };
     } // namespace
-} // namespace sw::editor
-
-#define STBI_MALLOC( size )                          sw::Memory::allocate( size )
-#define STBI_REALLOC_SIZED( pOld, oldSize, newSize ) sw::editor::RawImageDataInternal::reallocate( pOld, oldSize, newSize )
-#define STBI_FREE( pAddress )                        sw::Memory::free( pAddress )
-#define STB_IMAGE_IMPLEMENTATION
-#include <stb_image.h>
-
-namespace sw::editor
-{
     bool RawImageData::tryReadImageSize( const uint8* pBuffer, size_t bufferSize, int32& outWidth, int32& outHeight )
     {
         const bool bReadable = pBuffer != nullptr && 0 < bufferSize && bufferSize <= static_cast<size_t>( MathUtil::kMaxInt32 ); // stb 는 길이를 int 로 받는다
@@ -426,3 +418,10 @@ namespace sw::editor
         return bUnitLength && bFacesOut ? ImageContentKind::NormalMap : ImageContentKind::Other;
     }
 } // namespace sw::editor
+
+// stb_image 의 구현이다(위 include 는 선언만). 할당 훅이 `RawImageDataInternal` 을 부르므로 파일 끝에서 펼친다.
+#define STBI_MALLOC( size )                          sw::Memory::allocate( size )
+#define STBI_REALLOC_SIZED( pOld, oldSize, newSize ) sw::editor::RawImageDataInternal::reallocate( pOld, oldSize, newSize )
+#define STBI_FREE( pAddress )                        sw::Memory::free( pAddress )
+#define STB_IMAGE_IMPLEMENTATION
+#include <stb_image.h>

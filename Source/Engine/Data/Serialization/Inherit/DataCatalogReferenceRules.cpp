@@ -465,7 +465,7 @@ namespace sw
         if ( field._attribute.empty() == false )
             return field._attribute;
         // 쿠커는 리플렉션을 못 보지만 철자 규칙은 `XMLFields::getAttributeName` 이 부르는 Core 함수 하나다. 표 줄이 리플렉션과 맞는지는 FieldTableMatchesReflection 이 본다.
-        return constant::reflection::makePropertyAttributeName( field._field );
+        return ReflectionNameUtil::makePropertyAttributeName( field._field );
     }
 
     void DataCatalogReferenceRules::collectEntryIDs( const XMLNode& root, const DataCatalogKeyTarget& target, vector<string_view>& inoutListID )

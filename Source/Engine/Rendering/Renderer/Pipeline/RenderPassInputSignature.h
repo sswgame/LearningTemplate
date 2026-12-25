@@ -30,7 +30,7 @@ namespace sw
     /** @brief 첨부가 맡을 수 있는 역할(`tryParseAttachmentRole` 이 받는 역할)이면 true 입니다. 칸 밖 값은 false 입니다. */
     [[nodiscard]] SW_API bool isAttachmentRole( EngineTextureRole role );
     /**
-     * @brief 셰이더 상수가 엔진 텍스처의 bindless 번호 칸(`shaderslot::tryParseBindlessIndexField`)이고 첨부가 그 역할을 맡을 수 있으면 역할을 읽습니다. 아니면 false 입니다.
+     * @brief 셰이더 상수가 엔진 텍스처의 bindless 번호 칸(`shaderslot::BindlessIndexField::tryParse`)이고 첨부가 그 역할을 맡을 수 있으면 역할을 읽습니다. 아니면 false 입니다.
      * @details 런타임 PSO 검사(`FramePSOManager`)와 쿠커(`ShaderBatchCooker`)가 같은 선언으로 셰이더 리플렉션을 읽는다.
      */
     [[nodiscard]] SW_API bool tryParseRoleIndexVariable( string_view variableName, EngineTextureRole& outRole );

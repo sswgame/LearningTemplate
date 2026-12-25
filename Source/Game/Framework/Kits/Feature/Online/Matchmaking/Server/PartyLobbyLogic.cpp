@@ -70,7 +70,7 @@ namespace sw
              */
             static bool isValidLobbyRequest( const LobbySnapshot& request )
             {
-                const bool bInvalidLobbyRequest = request._name.empty() || request._maxMemberCount < PartyLobbyLimit::kMinLobbySize || isValidMatchModeID( request._modeID ) == false;
+                const bool bInvalidLobbyRequest = request._name.empty() || request._maxMemberCount < PartyLobbyLimit::kMinLobbySize || MatchmakingLimit::isValidMatchModeID( request._modeID ) == false;
                 if ( bInvalidLobbyRequest )
                     return false;
                 for ( const LobbySetting& setting : request._listSetting )
@@ -676,7 +676,7 @@ namespace sw
     {
         Request request = PartyLobbyLogicInternal::makeRequest( PartyLobbyOperation::LobbyList, kInvalidAccountID, requestTag );
         request._modeID = string( modeID );
-        if ( isValidMatchModeID( modeID ) == false )
+        if ( MatchmakingLimit::isValidMatchModeID( modeID ) == false )
         {
             completeLobby( request, MatchmakingResult::UnknownMode, LobbySnapshot{} );
             return;

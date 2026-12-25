@@ -257,7 +257,7 @@ SW_TEST_CASE( HideSeekNetSimulationTest, LocalBodyIsCorrectedOnlyByTheServerDiff
     {
         if ( pClientNet->getLocalSeat() != SeatSessionMessage::kNoSeat )
             setPlayerX( *pClient, 1, getPlayerX( *pClient, 1 ) + kStep );
-        const uint32 applied = test::ReflectedFieldRead::readReference<SeatPawnFeed>( *pServerNet, "_feed" ).getAppliedInput( 1 );
+        const uint32 applied = test::ReflectedFieldRead::readReference<SeatPawnReplicationServer>( *pServerNet, "_replicationServer" ).getAppliedInput( 1 );
         if ( applied != 0 )
             setPlayerX( harness.getServer(), 1, base + kStep * static_cast<float32>( applied ) + pushed );
         harness.stepTicks( 1 );
@@ -280,8 +280,8 @@ SW_TEST_CASE( HideSeekNetSimulationTest, LocalBodyIsCorrectedOnlyByTheServerDiff
     {
         advance();
     }
-    const SeatPawnReplica& replica  = test::ReflectedFieldRead::readReference<SeatPawnReplica>( *pClientNet, "_replica" );
-    const uint32           sequence = test::ReflectedFieldRead::read<uint32>( replica, "_predictedSequence" );
+    const SeatPawnReplicationClient& replicationClient  = test::ReflectedFieldRead::readReference<SeatPawnReplicationClient>( *pClientNet, "_replicationClient" );
+    const uint32           sequence = test::ReflectedFieldRead::read<uint32>( replicationClient, "_predictedSequence" );
     SW_EXPECT_NEAR( base + kStep * static_cast<float32>( sequence ) + kPush, getPlayerX( *pClient, 1 ), kMatchTolerance );
 }
 

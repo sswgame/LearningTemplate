@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 성장 시연(maps/gameplay/zone_showcase 의 Walker)의 스킬 트리 — toughness 는 패시브, focus 는 액티브 버프 어빌리티를 준다. -->
+<SkillTreeCatalog>
+	<Tree id="zone_hero">
+		<Skill id="toughness" ability="GA_HeroToughness" maxRank="3"/>
+		<Skill id="focus" ability="GA_HeroFocus" maxRank="2">
+			<!-- 분기 진화: 레벨은 GA_HeroFocus 의 숙련 레벨이다. 둘째 분기는 아직 잠겨 있다. -->
+			<Evolve to="GA_HeroFocusSurge" level="2" revertible="true"/>
+			<Evolve to="GA_HeroFocusCalm" level="5"/>
+		</Skill>
+	</Tree>
+	<!-- 둘째 트리: 되돌리기에 골드 30 을 받는다(한 랭크씩 거저 내리지 못한다). -->
+	<Tree id="zone_scout" resetCost="30">
+		<Skill id="sprint" maxRank="2"/>
+		<Skill id="dash" requires="sprint"/>
+	</Tree>
+</SkillTreeCatalog>

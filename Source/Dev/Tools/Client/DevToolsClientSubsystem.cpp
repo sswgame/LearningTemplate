@@ -203,7 +203,7 @@ namespace sw
 
     /** @brief `-gv_meshLodForce=N` — 메시 LOD 를 화면 오차와 상관없이 단계 N 으로 그립니다(-1 이면 화면 오차로 고른다). 활성 씬에만 건다(에디터 미리보기 씬은 자기 고정을 쓴다). 언리얼 `r.ForceLOD` 자리. */
     SW_TEST_GLOBAL_VARIABLE( int32, gv_meshLodForce, MeshLODSubsystem::kPickByScreenError, "Draw every LOD mesh of the active scene at this LOD level regardless of screen error (-1 = pick by screen error)" );
-    /** @brief `-gv_autoRenderScaleForce=S` — 자동 렌더 배율을 S(0 초과 1 이하)로 고정합니다. 0 이면 끔(조정기 경로). 시나리오 dev/game/automation/testbed/render_scale_step 이 쓴다. 언리얼 `r.DynamicRes.TestScreenPercentage` 자리. */
+    /** @brief `-gv_autoRenderScaleForce=S` — 자동 렌더 배율을 S(0 초과 1 이하)로 고정합니다. 0 이면 끔(조정기 경로). 시나리오 dev/game/automation/effects/render_scale_step 이 쓴다. 언리얼 `r.DynamicRes.TestScreenPercentage` 자리. */
     SW_TEST_GLOBAL_VARIABLE( float32, gv_autoRenderScaleForce, 0.0f,
                              "Pin the auto render scale of the main view to this value (0..1] regardless of GPU time - deterministic scale steps for scenarios and measurement, 0 = off" );
     /** @brief `-gv_thermalStatusForce=<이름>` — 자동 렌더 배율이 볼 열 상태를 고정합니다(`ThermalStatus`, Unknown 이면 플랫폼 질의). 열 상태를 알려 주지 않는 데스크톱에서 열 반응을 시험한다. */
@@ -226,7 +226,7 @@ namespace sw
         [[nodiscard]] bool tryGetAssertDialogInstalled( const GameObjectManager* /*pManager*/, float64& outValue )
         {
 #if defined( SW_DO_CHECKS )
-            outValue = internal::hasAssertDialog() ? 1.0 : 0.0;
+            outValue = internal::AssertUtil::hasAssertDialog() ? 1.0 : 0.0;
 #else
             outValue = 0.0;
 #endif
@@ -294,7 +294,7 @@ namespace sw
             static void applyMeshLODForce()
             {
                 const int32              forcedLOD = gv_meshLodForce;
-                GameObjectManager* const pManager  = engine::findActiveObjectManager();
+                GameObjectManager* const pManager  = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return;
                 MeshLODSubsystem& lodSystem = pManager->getSubsystem<MeshLODSubsystem>();
@@ -373,7 +373,7 @@ namespace sw
 #if defined( SW_DO_CHECKS ) && defined( SW_PLATFORM_WINDOWS )
                 // 다시 불려도(호스트 모듈을 다시 세움) 이미 건 주인이면 다시 걸지 않는다 — 대화상자 칸은 하나라 둘째 등록은 단언이다.
                 if ( s_assertDialogRegistration.isActive() == false && isInteractiveEditorRun( commandLine ) )
-                    s_assertDialogRegistration = internal::registerAssertDialog( &DevToolsClientSubsystem::showAssertDialog );
+                    s_assertDialogRegistration = internal::LowLevelObserverUtil::registerAssertDialog( &DevToolsClientSubsystem::showAssertDialog );
 #endif
             }
 
@@ -516,7 +516,7 @@ namespace sw
             [[maybe_unused]] uint8 _reserved             : 7;
         };
 
-        DevToolsClientSubsystem                   s_devToolsClient;
-        const IDevToolsClientSubsystem::Registrar s_devToolsClientRegistrar{ &s_devToolsClient };
+        DevToolsClientSubsystem                      s_devToolsClient;
+        const IDevToolsClientSubsystem::AutoRegister s_devToolsClientAutoRegister{ &s_devToolsClient };
     } // namespace
 } // namespace sw

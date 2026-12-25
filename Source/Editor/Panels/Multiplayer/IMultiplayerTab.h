@@ -69,16 +69,9 @@ namespace sw::editor
         const utf8* _pLabel;
         unique_ptr<IMultiplayerTab> ( *_pCreate )();
     };
-
-    /** @brief 등록 항목이 가리키는 탭 생성 함수입니다. */
-    template <typename TTab>
-    unique_ptr<IMultiplayerTab> createMultiplayerTab()
-    {
-        return make_unique<TTab>();
-    }
 } // namespace sw::editor
 
 /** @code SW_EDITOR_MULTIPLAYER_TAB( MultiplayerConditionsTab, "conditions", 200, "Conditions" ); @endcode */
 #define SW_EDITOR_MULTIPLAYER_TAB( TTab, pID, order, pLabel )                                                          \
     SW_EDITOR_REGISTER( ::sw::editor::EditorMultiplayerTabRegistration, MultiplayerTab_##TTab, { pID, order }, pLabel, \
-                        &::sw::editor::createMultiplayerTab<TTab> )
+                        []() -> ::sw::unique_ptr<::sw::editor::IMultiplayerTab> { return ::sw::make_unique<TTab>(); } )

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  몬스터 수집 시험판(monstercollectorlab, 표는 data/monster_collector/lab)의 한 판: 정면 던지기 실패 → 상태이상 · 능력 단계 · 날씨 → 레벨업에 막힌 기술 바꾸기 → 갈래 둘인 진화의 취소와 고르기
+  몬스터 수집 시험판(monstercollectorlab, 표는 definitions/monster_collector/lab)의 한 판: 정면 던지기 실패 → 상태이상 · 능력 단계 · 날씨 → 레벨업에 막힌 기술 바꾸기 → 갈래 둘인 진화의 취소와 고르기
   → 교체와 도망 → PP 를 다 쓴 뒤 발버둥으로 이기는 트레이너전 → 2:2 에서 전멸. 걷지 않는다(시작 자리가 쉼터 · 트레이너 · 쌍둥이 곁이다).
   dummy(레벨 3)의 HP 는 73 이고 독과 가랑비는 라운드마다 9 씩 깎는다 — 수의 근거는 표의 머리말.
   실행: ctest -R Scenario.hub

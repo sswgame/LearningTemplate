@@ -58,7 +58,7 @@ namespace sw
             static const PolicyRow& getPolicyRow( ShaderEnginePolicy::Value value )
             {
                 using Value                      = ShaderEnginePolicy::Value;
-                static constexpr auto kArrPolicy = makeKeyedEnumTable<Value, PolicyRow>( {
+                static constexpr auto kArrPolicy = EnumArray<Value, PolicyRow>::makeKeyed( {
                     {           Value::TaaHistoryWeight,                   { "SW_TAA_HISTORY_WEIGHT", []( const RenderSettings& render )
                    { return render._taaHistoryWeight; } }},
                     {            Value::ProbeNormalBias,        { "SW_PROBE_NORMAL_BIAS", []( const RenderSettings& render )
@@ -94,7 +94,7 @@ namespace sw
              */
             static shared_ptr<const expected<DerivedDataCache>> openDerivedDataCache()
             {
-                if ( EngineDefaultSettingsRegistrar::isSourceTree() == false )
+                if ( EngineDefaultSettingsAutoRegister::isSourceTree() == false )
                     return make_shared<expected<DerivedDataCache>>( unexpected( Error{ ErrorKind::Unsupported, "a package does not compile shaders", "DerivedDataCache" } ) );
                 return make_shared<expected<DerivedDataCache>>( DerivedDataCache::open( DerivedDataBucket::Shader ) );
             }
@@ -105,7 +105,7 @@ namespace sw
              */
             static shared_ptr<const expected<ShaderWarningPolicy>> readWarningPolicy()
             {
-                if ( EngineDefaultSettingsRegistrar::isSourceTree() == false )
+                if ( EngineDefaultSettingsAutoRegister::isSourceTree() == false )
                     return make_shared<expected<ShaderWarningPolicy>>( unexpected( Error{ ErrorKind::Unsupported, "a package does not compile shaders", "ShaderWarningPolicy" } ) );
                 return make_shared<expected<ShaderWarningPolicy>>( ConfigSubsystem::readConfig( ShaderWarningPolicy::kConfigFile ) );
             }
@@ -965,7 +965,7 @@ namespace sw
 
     void ShaderCompiler::appendEngineDefines( vector<ShaderMacroDefine>& inoutList, const ShaderEnginePolicy& enginePolicy )
     {
-        // bindless 번호 칸의 필드 이름은 바인더가 대조하는 선언(shaderslot::tryParseBindlessIndexField)과 같은 앞말 · 뒷말로 짓는다.
+        // bindless 번호 칸의 필드 이름은 바인더가 대조하는 선언(shaderslot::BindlessIndexField::tryParse)과 같은 앞말 · 뒷말로 짓는다.
         const auto makeIndexFieldName = []( string_view key )
         {
             StringBuilder<constant::buffer::kMax64> fieldBuilder;

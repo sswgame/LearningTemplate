@@ -7,7 +7,7 @@
 
 #include "Core/Base/ObserverSlot.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Memory/Memory.h"
 
 #include "Framework/ScopedAllocationCount.h"

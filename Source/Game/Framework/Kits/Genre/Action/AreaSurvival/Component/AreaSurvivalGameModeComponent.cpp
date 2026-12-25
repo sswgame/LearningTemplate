@@ -78,11 +78,8 @@ namespace sw
             return false;
         if ( acquireRequired( _recipePath.path(), _pRecipes ) == false || acquireRequired( _lootPath.path(), _pLoot ) == false )
             return false;
-        if ( _match.initialize( *_pCatalog, *_pRecipes, *_pLoot, _seed ) == false )
-        {
-            SW_LOG_ERROR_ID( "AreaSurvival.UnknownLoot", "[AreaSurvival] '%#' names a loot table that '%#' does not have", _dataPath.path(), _lootPath.path() );
+        if ( restartMatch() == false )
             return false;
-        }
         _timer.reset();
         return applyPlayerBot();
     }

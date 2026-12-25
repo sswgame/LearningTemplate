@@ -17,8 +17,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -91,11 +91,11 @@ namespace sw
                 {
                     capacity <<= 1;
                 }
-                _pCells = sw_new_array_func<Cell<T>>( capacity );
+                _pCells = Memory::createArray<Cell<T>>( capacity );
                 _mask   = capacity - 1;
             }
 
-            ~Storage() { sw_delete_array_func( _pCells, static_cast<size_t>( _mask ) + 1 ); }
+            ~Storage() { Memory::destroyArray( _pCells, static_cast<size_t>( _mask ) + 1 ); }
 
             Storage( const Storage& )            = delete;
             Storage& operator=( const Storage& ) = delete;

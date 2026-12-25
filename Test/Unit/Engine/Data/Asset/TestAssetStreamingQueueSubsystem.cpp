@@ -36,7 +36,7 @@ namespace
  */
 SW_TEST_CASE( AssetStreamingQueueTest, CancelLeavesOtherRequesters )
 {
-    constexpr const utf8*            kPath = "materials/default_material.material";
+    constexpr const utf8*            kPath = "materials/default/default_material.material";
     sw::AssetStreamingQueueSubsystem queue;
 
     RequestResult              cancelled;

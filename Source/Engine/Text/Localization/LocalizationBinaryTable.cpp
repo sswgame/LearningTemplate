@@ -7,7 +7,7 @@
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 
 namespace sw
 {

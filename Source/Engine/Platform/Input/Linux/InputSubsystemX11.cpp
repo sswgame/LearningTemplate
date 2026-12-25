@@ -9,7 +9,7 @@
 
 #if defined( SW_PLATFORM_LINUX )
     #include "Core/Base/X11Headers.h"
-    #include "Core/Concurrency/atomic.h"
+    #include "Core/Base/atomic.h"
 
     #include "Engine/Platform/Input/Core/InputKeyTable.h"
     #include "Engine/Platform/Input/Devices/GamepadDevice.h"

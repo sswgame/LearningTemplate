@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 
 from common.cpp_text import BODY_OPEN, find_param_list_end, get_line_of, match_brace
-from lint.class_members import ClassInfo, collect_classes, is_constructor_head
+from lint.class_members import ClassInfo, collect_classes, collect_free_functions, FunctionDeclaration, is_constructor_head
 from lint.rules.cpp_style.finding import Finding, HINT
 from lint.rules.cpp_style.member_shapes import public_field_name
 
@@ -267,3 +267,36 @@ def find_std_member_problems(code: str, relative: str) -> list[Finding]:
                 problems.append((line, f"`{info.name}::{member}` 는 std 에 없는 공개 멤버다 — `ContainerUtil` · `VectorUtil` 로 옮긴다(CppStyle.md Core/Container). "
                                        f"불가피하면 {HINT.format('_stdMember')} 적는다", "_stdMember", f"{relative}|{member}"))
     return problems
+
+
+FREE_FUNCTION = "_freeFunction"
+ARGUMENT_LOOKUP_NAMES = frozenset({"toString", "to_string", "swap", "begin", "end"})   # 부르는 쪽이 한정 없이 불러 인자의 이름공간에서 찾는 이름
+ENUM_NAME = re.compile(r"\benum\s+(?:class\s+|struct\s+)?(?:SW_\w+\s+)?(\w+)")
+PLAIN_VALUE_TYPES = frozenset("void bool int8 int16 int32 int64 uint8 uint16 uint32 uint64 float32 float64 size_t utf8 string_view".split())
+TYPE_QUALIFIER = re.compile(r"\b(?:const|constexpr|inline|noexcept|static)\b|[*&]")
+
+
+def _get_value_type(text: str, has_name: bool) -> str:
+    """인자(@p has_name — 끝 낱말이 이름) · 반환 글의 형식 이름(이름공간 접두 · const · 포인터 · 참조를 지운 것)."""
+    words = TYPE_QUALIFIER.sub(" ", text).split()
+    if has_name and len(words) > 1:
+        words = words[:-1]
+    return words[0].rpartition("::")[2] if len(words) == 1 else ""
+
+
+def _is_enum_only_function(function: FunctionDeclaration, code: str, enums: set[str]) -> bool:
+    """예외 (1): 이 헤더의 열거와 기본 값만 받고 주는 함수이고, 그 열거에 딸린 형식(`XxxInfo` · `XxxDesc` · `XxxTable` · `XxxUtil`)이 이 헤더에 없는가."""
+    types = {_get_value_type(function.result, False), *(_get_value_type(parameter, True) for parameter in function.parameters)}
+    used = types & enums
+    return bool(used) and types <= enums | PLAIN_VALUE_TYPES and not any(re.search(rf"\b(?:struct|class)\s+(?:SW_\w+\s+)?{name}(?:Info|Desc|Table|Util)\b", code) for name in used)
+
+
+def find_free_function_problems(code: str, relative: str) -> list[Finding]:
+    """규칙 33: 헤더의 이름공간 범위에 놓인 자유 함수. 연산자 · 바깥 정의는 `collect_functions` 가 내지 않는다."""
+    if not relative.endswith((".h", ".inl")):
+        return []
+    enums = set(ENUM_NAME.findall(code))
+    return [(function.line, f"헤더의 자유 함수 `{function.name}` — 다루는 형식의 멤버로, 주인이 없으면 `XxxUtil` 정적 구조체로 옮긴다(CppStyle.md Helpers). "
+                            f"그 절의 예외에 드는 자리면 {HINT.format(FREE_FUNCTION)} 적는다", FREE_FUNCTION, f"{relative}|{function.name}")
+            for function in collect_free_functions(code)
+            if function.name not in ARGUMENT_LOOKUP_NAMES and not _is_enum_only_function(function, code, enums)]

@@ -463,7 +463,7 @@ namespace sw
         outDef._className     = params._class;
         // 클래스 이름은 여기서 찾지 않는다. 클래스는 게임 모듈이 등록하므로 데이터를 읽는 순서에 영향받으면 안 된다. 없는 클래스는 만들 때(`createAbility`) 경고한다.
 
-        // 없는 이펙트는 참조 표(`engine/settings/datacatalogreferences.xml` 의 AbilityCatalog 줄)가 오류로 알리고 로드를 멈춘다 — 여기서 따로 알리지 않는다.
+        // 없는 이펙트는 참조 표(`engine/settings/data_catalog_references.xml` 의 AbilityCatalog 줄)가 오류로 알리고 로드를 멈춘다 — 여기서 따로 알리지 않는다.
         outDef._pCostEffect                = params._cost.empty() ? nullptr : findEffect( params._cost );
         outDef._pCooldownEffect            = params._cooldown.empty() ? nullptr : findEffect( params._cooldown );
         outDef._bRetriggerInstancedAbility = params._bRetrigger ? SW_TRUE : SW_FALSE;

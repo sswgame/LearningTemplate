@@ -10,7 +10,7 @@
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/SpinLock.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Backend/AsyncLogBackend.h"

@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/CoreMinimal.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/StringUtil.h"
@@ -110,7 +110,7 @@ namespace sw
         }
         static void destroyValue( const T* pValue )
         {
-            sw_delete( const_cast<T*>( pValue ) );
+            Memory::destroy( const_cast<T*>( pValue ) );
         }
         static const Ops& getOps()
         {

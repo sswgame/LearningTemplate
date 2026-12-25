@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Base/Macros.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 
 #include "Foundation/Process/ShutdownSignal.h"
 

@@ -16,7 +16,7 @@
 	</codeRoots>
 	<assetRoots>
 		<item>engine/settings</item>
-		<item>engine/data</item>
+		<item>engine/definitions</item>
 		<item>engine/ui</item>
 	</assetRoots>
 	<assetRules>

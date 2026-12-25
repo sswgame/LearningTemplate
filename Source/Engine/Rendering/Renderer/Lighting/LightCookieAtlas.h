@@ -53,7 +53,7 @@ namespace sw
 
         /**
          * @brief 이번 프레임의 쿠키에 칸을 나누고 @p inoutListLight 의 그 원소에 칸 번호(`_extra.w`)를 적습니다. 아틀라스 렌더 타깃이 없으면 만듭니다.
-         * @param listCookie `collectSceneLights` 가 모은 쿠키 목록(원소 번호 · 경로)
+         * @param listCookie `GPULightBuffer::collectSceneLights` 가 모은 쿠키 목록(원소 번호 · 경로)
          */
         void assignCells( IRHIDevice* pDevice, const vector<GPULightCookie>& listCookie, vector<GPULight>& inoutListLight );
         /** @brief 이번 프레임에 그릴 칸들입니다(새 칸 · 다시 읽힌 텍스처). `clearPendingDraws` 까지 남습니다. */

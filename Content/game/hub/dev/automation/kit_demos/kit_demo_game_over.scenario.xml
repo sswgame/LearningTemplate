@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  액션 플랫포머 데모(kitdemo_actionplatformer, 판 demo-1 — 목숨 3)의 게임 오버: 죽을 때마다 목숨이 하나 줄고 곧바로 다시 서며, 마지막 목숨을 잃으면 판이 진다.
+  죽음은 개발 명령(actionplatformer.kill)으로 낸다 — 다시 서기 전에는 명령이 거절되므로 부활 단계가 Alive 로 돌아온 뒤에 낸다.
+  값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/kit_demos/kit_demo_game_over.scenario.xml -unattended
+-->
+<Scenario name="game.kit_demos.kit_demo_game_over" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="kitdemo_actionplatformer"/>
+	<WaitUntil watch="ActionPlatformer.State" is="Playing" timeoutFrames="120"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="60"/>
+	<Expect watch="ActionPlatformer.Lives" equals="3"/>
+	<DevCommand line="actionplatformer.kill"/>
+	<WaitUntil watch="ActionPlatformer.Lives" equals="2" timeoutFrames="30"/>
+	<WaitUntil watch="ActionPlatformer.RespawnPhase" is="Alive" timeoutFrames="120"/>
+	<Expect watch="ActionPlatformer.State" is="Playing"/>
+	<DevCommand line="actionplatformer.kill"/>
+	<WaitUntil watch="ActionPlatformer.Lives" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="ActionPlatformer.RespawnPhase" is="Alive" timeoutFrames="120"/>
+	<ExpectLog id="ActionPlatformer.Died" count="2"/>
+	<ExpectLog id="ActionPlatformer.GameOver" count="0"/>
+	<!-- 마지막 목숨 -->
+	<DevCommand line="actionplatformer.kill"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<Expect watch="ActionPlatformer.Lives" equals="0"/>
+	<Expect watch="ActionPlatformer.State" is="Finished"/>
+	<ExpectLog id="ActionPlatformer.GameOver" count="1"/>
+	<ExpectLog id="ActionPlatformer.Died" count="2"/>
+	<Pass/>
+</Scenario>

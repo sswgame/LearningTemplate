@@ -177,7 +177,7 @@ namespace sw
                 if ( buffer._buffer == nullptr || buffer._srv == kInvalidDescriptorIndex )
                     return false;
                 context._resourceRegistry.registerBuffer( slot, buffer._buffer, buffer._srv );
-                context._passValues.setUint( getEngineConstantNames().get( countConstant ), count );
+                context._passValues.setUint( EngineConstantNames::getBuiltin().get( countConstant ), count );
                 return true;
             }
         };
@@ -627,7 +627,7 @@ namespace sw
 
     void FrameRecorder::applyViewShadowConstants( FramePassContext& context, const ViewShadowData& shadow ) const
     {
-        const EngineConstantNames& names = getEngineConstantNames();
+        const EngineConstantNames& names = EngineConstantNames::getBuiltin();
         context._passValues.setMatrix( names.get( EngineConstant::LightViewProj ), shadow._lightViewProj );
         // 그림자 패스는 루트 상수 행렬로 투영한다(binding.hlsli View::getViewProjection) — 타일을 그리지 않는 그리기는 기준 볼륨 그대로다.
         context._drawRoot._matrix = shadow._lightViewProj;
@@ -659,41 +659,41 @@ namespace sw
         const TransientAttachmentPool& pool     = view._transientPool;
         const float32                  outlineY = pool.getWidth() > 0 ? ( 1.0f / static_cast<float32>( pool.getWidth() ) ) : 0.001f;
         const float32                  outlineZ = pool.getHeight() > 0 ? ( 1.0f / static_cast<float32>( pool.getHeight() ) ) : 0.001f;
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::OutlineParams ), float4{ 0.02f, outlineY, outlineZ, 0.0f } );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::OutlineParams ), float4{ 0.02f, outlineY, outlineZ, 0.0f } );
         // 원본 텍셀의 기본값은 프레임 텍셀이다. 원본 역할 입력을 바인딩하는 패스가 그 첨부의 실제 크기로 덮는다(registerPassTexture).
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SourceTexel ),
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SourceTexel ),
                                        float4{ outlineY, outlineZ, static_cast<float32>( pool.getWidth() ), static_cast<float32>( pool.getHeight() ) } );
         // 뷰 사각형 — 풀은 최대 크기 그대로이고 자동 렌더 배율은 이 사각형만 줄인다(`FrameViewTarget::updateViewRect`). 배율 1 이면 셰이더의 UV 변환이 값을 바꾸지 않는다.
         const FrameRendererUtil::ViewRectConstants viewRect =
             FrameRendererUtil::makeViewRectConstants( view._rect._width, view._rect._height, pool.getWidth(), pool.getHeight(), view._previousRectScale );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::ViewRectScale ), viewRect._scale );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::ViewRectSize ), viewRect._size );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::ViewRectScale ), viewRect._scale );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::ViewRectSize ), viewRect._size );
         // 출력 해상도 공간(TAA 뒤) — 사각형 배율은 렌더 공간과 같고 크기만 다르다(`FrameViewTarget::updateViewRect`). 업스케일하지 않으면 위 값과 같다.
         const FrameRendererUtil::ViewRectConstants outputRect =
             FrameRendererUtil::makeViewRectConstants( view._outputRect._width, view._outputRect._height, pool.getOutputWidth(), pool.getOutputHeight(), view._previousRectScale );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::OutputRectSize ), outputRect._size );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::OutputRectSize ), outputRect._size );
         const float32 renderToOutput = pool.getOutputWidth() > 0 ? static_cast<float32>( pool.getWidth() ) / static_cast<float32>( pool.getOutputWidth() ) : 1.0f;
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::TemporalUpscale ), float4{ pool.hasTemporalUpscale() ? 1.0f : 0.0f, renderToOutput, 0.0f, 0.0f } );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::TemporalUpscale ), float4{ pool.hasTemporalUpscale() ? 1.0f : 0.0f, renderToOutput, 0.0f, 0.0f } );
         // 카메라별 후처리 값(PostProcessSettings)도 뷰마다다. 중립 값(노출 0, 배율 1, 비네트 · 레터박스 0)이면 셰이더 결과가 전역 값과 같다.
         const PostProcessSettings& post = view._settings._postProcess;
         float4                     bloomParams{ kDefaultBloomParams };
         bloomParams._x = MathUtil::max( 0.0f, post._bloomThreshold );
         bloomParams._y *= MathUtil::max( 0.0f, post._bloomScale );
         bloomParams._w = MathUtil::clamp( post._bloomScatter, 0.0f, 1.0f );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::BloomParams ), bloomParams );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::BloomParams ), bloomParams );
         // 노출 배율 = 보정 2^EV × (자동 노출을 재지 않는 카메라의 고정 노출 2^-EV). 측정하는 카메라는 셰이더가 이번 EV(`g_AutoExposureIndex`)를 더 곱한다.
         float32 exposureScale = MathUtil::pow( 2.0f, post._exposureCompensation );
         // 적응 시계는 패킷의 게임 시계다(멈춘 게임은 적응도 멈춘다 — 언리얼 눈 적응의 월드 델타). 벽시계면 고정 프레임 시간 실행에서 같은 프레임이 다른 노출이 된다.
         _autoExposure.prepareAutoExposure( view, _state._gpuScene.getVertexAnimationTime(), exposureScale );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::CameraGrade ), float4{ exposureScale, MathUtil::max( 0.0f, post._saturation ), MathUtil::max( 0.0f, post._contrast ),
-                                                                                                            MathUtil::saturate( post._vignetteIntensity ) } );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::CameraGrade ), float4{ exposureScale, MathUtil::max( 0.0f, post._saturation ), MathUtil::max( 0.0f, post._contrast ),
+                                                                                                                     MathUtil::saturate( post._vignetteIntensity ) } );
         const float32 viewAspect = pool.getHeight() > 0 ? static_cast<float32>( pool.getWidth() ) / static_cast<float32>( pool.getHeight() ) : 0.0f;
         // 색각 보정은 화면 · 호스트 출력 뷰만 건다. 렌더 텍스처는 주 화면에 그려진 뒤 그 뷰의 톤맵에서 보정된다(두 번 걸지 않는다).
         const bool    bScreenOutput   = view._pOutputTexture == nullptr;
         const float32 colorVisionMode = bScreenOutput ? static_cast<float32>( _state._canvasFrame._colorVisionMode ) : 0.0f;
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::CameraFrame ), float4{ MathUtil::max( 0.0f, post._letterboxAspectRatio ), viewAspect, colorVisionMode, 0.0f } );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::CameraFrame ), float4{ MathUtil::max( 0.0f, post._letterboxAspectRatio ), viewAspect, colorVisionMode, 0.0f } );
         // 카메라 가림 구멍(binding.hlsli Appearance::computeHoleMask) — 뷰마다다. 구멍을 걸지 않은 카메라는 반지름 0 이라 구멍 방식 메시를 버리지 않는다.
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::CameraOcclusionHole ), view._settings._occlusionHole );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::CameraOcclusionHole ), view._settings._occlusionHole );
         // 톤 곡선 어깨는 SDR 이 1 이다. HDR 출력의 장면 출력 RT 에 그리는 뷰(화면 출력이고 주 출력이 호스트 RT 가 아닌 뷰)만 늘린다(display_encode.hlsli).
         const bool    bHDRSceneView = bScreenOutput && _state._outputRenderTarget == nullptr && _displayEncode.isActive();
         const float32 toneShoulder  = bHDRSceneView ? _displayEncode.getToneShoulder() : 1.0f;
@@ -702,7 +702,7 @@ namespace sw
         const bool bLinearOutput = bScreenOutput == false && view._pOutputTexture->getRenderTargetColorSpace() == RenderTargetColorSpace::Linear;
         // w 는 보기 모드가 고른 화면 버퍼다(RenderViewScreenBuffer 값 그대로, post_grade.hlsli CameraGrade::applyScreenBuffer). 톤맵하는 패스가 출력 대신 그 버퍼를 낸다.
         const float32 screenBuffer = static_cast<float32>( RenderViewModeInfo::find( view._settings._viewMode )._screenBuffer );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::DisplayOutput ),
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::DisplayOutput ),
                                        float4{ toneShoulder, static_cast<float32>( post._toneCurve ), bLinearOutput ? 1.0f : 0.0f, screenBuffer } );
         // 컬러 그레이딩(post_grade.hlsli) — 화이트 밸런스 · 범위 보정 · LUT. LUT 는 세기가 있는 후처리 뷰만 묻는다(안 쓰는 경로를 읽지 않는다). 띠 모양이 아니면 데이터 오류라 걸지 않는다.
         // 겹친 볼륨의 둘째 LUT(무게 _colorGradingLUTBlendWeight)도 같은 규칙으로 묻는다. 읽히지 않은 쪽은 항등 LUT 로 보고 남은 쪽의 무게만 세기에 곱한다(PostGradeConstants::make).
@@ -748,30 +748,30 @@ namespace sw
                        "화이트 밸런스 상수 이름 수가 상수 배치와 다르다" );
         for ( uint32 row = 0; row < SW_COUNT_OF( grade._arrWhiteBalance ); ++row )
         {
-            context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::GradeWhiteBalance0, row ), grade._arrWhiteBalance[row] );
+            context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::GradeWhiteBalance0, row ), grade._arrWhiteBalance[row] );
         }
         static_assert( EngineConstantInfo::getRunLength( EngineConstant::GradeShadowsSaturation, EngineConstant::GradeHighlightsOffset ) == SW_COUNT_OF( grade._arrRange ),
                        "그레이딩 범위 상수 이름 수가 상수 배치와 다르다" );
         for ( uint32 index = 0; index < SW_COUNT_OF( grade._arrRange ); ++index )
         {
-            context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::GradeShadowsSaturation, index ), grade._arrRange[index] );
+            context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::GradeShadowsSaturation, index ), grade._arrRange[index] );
         }
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::GradeParams ), grade._params );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::GradeLUT ), grade._lut );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::GradeParams ), grade._params );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::GradeLUT ), grade._lut );
         // 렌즈 · 필름(post_grade.hlsli) — 모두 0 이면 셰이더가 원본을 다시 읽지 않는다. 범위는 칸의 Min · Max 와 같게 자른다(데이터 오류가 화면 밖을 읽지 않게).
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::LensParams ), float4{ MathUtil::max( 0.0f, post._chromaticAberrationIntensity ), MathUtil::saturate( post._chromaticAberrationStart ),
-                                                                                                           MathUtil::clamp( post._lensDistortion, -1.0f, 1.0f ), MathUtil::max( 0.0f, post._sharpen ) } );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::GrainParams ), float4{ MathUtil::saturate( post._filmGrainIntensity ), MathUtil::max( 1.0f, post._filmGrainSize ), 0.0f, 0.0f } );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::LensParams ), float4{ MathUtil::max( 0.0f, post._chromaticAberrationIntensity ), MathUtil::saturate( post._chromaticAberrationStart ),
+                                                                                                                    MathUtil::clamp( post._lensDistortion, -1.0f, 1.0f ), MathUtil::max( 0.0f, post._sharpen ) } );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::GrainParams ), float4{ MathUtil::saturate( post._filmGrainIntensity ), MathUtil::max( 1.0f, post._filmGrainSize ), 0.0f, 0.0f } );
         // 블룸 렌즈(post_bloom.hlsli) — 먼지 마스크는 LUT 와 같이 세기가 있는 후처리 뷰만 묻고, 읽힌 마스크가 없으면 세기를 0 으로 보낸다(셰이더가 읽지 않는다).
         const bool       bWantsDirt = view._settings.usesPostProcess() && post._bloomDirtMaskIntensity > 0.0f;
         const Texture2D* pDirt      = bWantsDirt ? _state._pathTextures.requestReady( post._bloomDirtMask, "bloom dirt mask" ) : nullptr;
         view._pBloomDirtMask        = pDirt;
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::BloomLens ), float4{ pDirt != nullptr ? post._bloomDirtMaskIntensity : 0.0f, MathUtil::max( 0.0f, post._lensFlareIntensity ),
-                                                                                                          MathUtil::saturate( post._lensFlareGhostSpacing ), MathUtil::saturate( post._lensFlareHaloWidth ) } );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::FlareTint ), float4{ post._lensFlareTint._x, post._lensFlareTint._y, post._lensFlareTint._z, MathUtil::max( 0.0f, post._lensFlareThreshold ) } );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SSRParams ), float4{ MathUtil::saturate( post._screenSpaceReflectionIntensity ), MathUtil::max( 0.0f, post._screenSpaceReflectionMaxDistance ),
-                                                                                                          MathUtil::max( 0.0f, post._screenSpaceReflectionThickness ),
-                                                                                                          MathUtil::saturate( post._screenSpaceReflectionMaxRoughness ) } );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::BloomLens ), float4{ pDirt != nullptr ? post._bloomDirtMaskIntensity : 0.0f, MathUtil::max( 0.0f, post._lensFlareIntensity ),
+                                                                                                                   MathUtil::saturate( post._lensFlareGhostSpacing ), MathUtil::saturate( post._lensFlareHaloWidth ) } );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FlareTint ), float4{ post._lensFlareTint._x, post._lensFlareTint._y, post._lensFlareTint._z, MathUtil::max( 0.0f, post._lensFlareThreshold ) } );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SSRParams ), float4{ MathUtil::saturate( post._screenSpaceReflectionIntensity ), MathUtil::max( 0.0f, post._screenSpaceReflectionMaxDistance ),
+                                                                                                                   MathUtil::max( 0.0f, post._screenSpaceReflectionThickness ),
+                                                                                                                   MathUtil::saturate( post._screenSpaceReflectionMaxRoughness ) } );
         // 피사계 심도(depth_of_field.hlsl) — 얇은 렌즈의 착란원. 지름 / 센서 높이 = 센서 높이 · s² / ( 4 · N · 초점 거리 ) · |1 - 초점 거리 / 깊이|
         // (s = 1 / tan( fovY / 2 ) 라 초점 길이 = 센서 높이 · s / 2, 구경 = 초점 길이 / N, 초점 길이가 초점 거리보다 훨씬 짧다고 본다). y 는 그 반지름을 화면 높이 px 로 바꾼 배율이다.
         // 조리개 0(핀홀) · 직교 · 후처리를 끈 뷰는 패스를 기록하지 않는다(applyViewPassSelection). 그때는 배율을 0 으로 두고 w 도 0 이다(셰이더는 w 를 읽지 않는다).
@@ -786,7 +786,7 @@ namespace sw
             const uint32 passHeight = pool.getExtent( findPassResolutionSpace( RenderPassKind::DepthOfField ), false );
             cocScale                = 0.5f * static_cast<float32>( passHeight ) * sensorHeightMeters * scaleY * scaleY / ( 4.0f * lens._aperture * lens._focusDistance );
         }
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::CameraLens ),
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::CameraLens ),
                                        float4{ lens._focusDistance, cocScale, kMaxDepthOfFieldRadiusPixels, bDepthOfField ? 1.0f : 0.0f } );
         // 패스 플래그: 비트는 binding_slots.hlsli 의 SW_PASS_FLAG_*(C++ 는 shaderslot::kPassFlag*)가 기준이다. 후처리는 뷰마다 끌 수 있다(CCTV).
         uint32 flags = ( _pDevice != nullptr && _pDevice->supportsNativeBindlessSampling() ) ? shaderslot::kPassFlagNativeBindless : 0u;
@@ -799,7 +799,7 @@ namespace sw
         // 픽셀 퍼펙트 뷰는 FXAA 가 원본 픽셀 경계를 번지게 해 걸지 않는다.
         if ( _state._settings.resolveAntiAliasing( _pipelineResource.findTemporalJitterPass() != nullptr ) == AntiAliasingMethod::FXAA && view._settings._upscaleZoom == 0 )
             flags |= shaderslot::kPassFlagFXAA;
-        context._passValues.setUint( getEngineConstantNames().get( EngineConstant::Flags ), flags );
+        context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::Flags ), flags );
     }
 
     RenderResolutionSpace FrameRecorder::findPassResolutionSpace( RenderPassKind type ) const
@@ -832,24 +832,24 @@ namespace sw
         const float32  ditherShift = bJitter ? TemporalJitterSequence::getDitherOffset( sampleIndex ) : 0.0f;
         const float2   ndcJitter   = bJitter ? TemporalJitterSequence::computeNdcOffset( sampleIndex, pool.getWidth(), pool.getHeight() ) : float2{};
         const float4x4 raster      = TemporalJitterSequence::applyToViewProjection( viewProj, ndcJitter );
-        context._passValues.setMatrix( getEngineConstantNames().get( EngineConstant::ViewProj ), raster );
+        context._passValues.setMatrix( EngineConstantNames::getBuiltin().get( EngineConstant::ViewProj ), raster );
         // 역행렬은 여기서만 만든다. 디퍼드 조명이 깊이에서 월드 위치를 복원하는 데 쓰는데,
         // 뷰와 따로 채우면 언젠가 한쪽만 갱신되고, 그 증상은 "빛이 한 프레임 늦게 따라온다"이다. 깊이는 지터 든 행렬로 그렸으므로 역행렬도 그것이다.
-        context._passValues.setMatrix( getEngineConstantNames().get( EngineConstant::InvViewProj ), raster.inverse() );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::TemporalJitter ), float4{ ndcJitter._x, ndcJitter._y, ditherShift, 0.0f } );
+        context._passValues.setMatrix( EngineConstantNames::getBuiltin().get( EngineConstant::InvViewProj ), raster.inverse() );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::TemporalJitter ), float4{ ndcJitter._x, ndcJitter._y, ditherShift, 0.0f } );
         // 줄여 그려 키우는 뷰는 텍스처를 출력 해상도만큼 선명하게 읽는다(R-15 — 배율 1 이면 0). 렌더 크기는 첨부 풀, 출력 크기는 뷰가 든다.
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::TextureMipBias ), float4{ FrameRecorder::computeTextureMipBias( pool.getHeight(), view._outputHeight ), 0.0f, 0.0f, 0.0f } );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::TextureMipBias ), float4{ FrameRecorder::computeTextureMipBias( pool.getHeight(), view._outputHeight ), 0.0f, 0.0f, 0.0f } );
         // 컬링은 기록 시작 전에 도는데 그때는 상수 버퍼에서 도로 꺼낼 수 없다. 지금 그리는 뷰에 같은 값을 남긴다(지터 없는 것 — 절두체가 프레임마다 흔들리지 않는다).
         view._cullInput.setViewProjection( viewProj, _state._settings._bFreezeCulling != SW_FALSE );
 
         // 시간 누적 기록을 버릴지는 셋업이 뷰마다 프레임에 한 번 정했다(`beginViewHistory` — 처음 그리는 프레임과 컷). TAA · 모션 블러 · 자동 노출 · 가림 판정이
         // 모두 `_bHistoryReset` 하나를 본다 — 모션 블러는 지난 뷰-투영을 이번 것으로 둬 속도가 0 이다.
-        context._passValues.setMatrix( getEngineConstantNames().get( EngineConstant::PreviousViewProj ), view._bHistoryReset == SW_TRUE ? viewProj : view._previousViewProj );
+        context._passValues.setMatrix( EngineConstantNames::getBuiltin().get( EngineConstant::PreviousViewProj ), view._bHistoryReset == SW_TRUE ? viewProj : view._previousViewProj );
         view._previousViewProj = viewProj;
         const float3& eye      = view._cullInput._position;
         const float3& previous = view._bHistoryReset == SW_TRUE ? eye : view._previousViewPosition;
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::PreviousViewPosition ), float4{ previous._x, previous._y, previous._z, 0.0f } );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::ViewPosition ), float4{ eye._x, eye._y, eye._z, 0.0f } );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::PreviousViewPosition ), float4{ previous._x, previous._y, previous._z, 0.0f } );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::ViewPosition ), float4{ eye._x, eye._y, eye._z, 0.0f } );
         view._previousViewPosition = eye;
     }
 
@@ -993,7 +993,7 @@ namespace sw
         _pLastSwapchainWriter = nullptr;
         for ( const RenderGraphPassDesc& pass : listPass )
         {
-            if ( VectorUtil::contains( pass._listOutput, getSwapchainOutputName() ) )
+            if ( VectorUtil::contains( pass._listOutput, RenderGraphPassDesc::getSwapchainOutputName() ) )
                 _pLastSwapchainWriter = &pass;
         }
         ViewGraphResource::declarePersistentResources( _state._graph );
@@ -1127,7 +1127,7 @@ namespace sw
                 continue;
             // 2 단계 가림의 뒤 단계는 장면 깊이를 깊이 쓰기로 선언한다(패스 안에서 복사 동안만 셰이더 읽기로 옮기고 되돌린다. 돌지 않는 프레임에는 전이가 없다).
             if ( resource == RenderPassEngineResource::SceneDepthAttachment )
-                addAttachmentAccess( inoutListAccess, getAttachmentNames()._sceneDepth, RenderGraphAccess::DepthWrite );
+                addAttachmentAccess( inoutListAccess, AttachmentNames::getBuiltin()._sceneDepth, RenderGraphAccess::DepthWrite );
             else
                 inoutListAccess.push_back( ViewGraphResource::getEngineResource( resource ) );
         }
@@ -1423,7 +1423,7 @@ namespace sw
             if ( bAttachmentWrite )
             {
                 // 스왑체인은 전용 핸들(`kRHIBackBufferTexture`)이다. 이름으로는 트랜지언트에서 찾을 수 없다.
-                if ( barrier._resource == getSwapchainOutputName() )
+                if ( barrier._resource == RenderGraphPassDesc::getSwapchainOutputName() )
                 {
                     listTransition.push_back( RHITextureTransition{ kRHIBackBufferTexture, RHITextureState::RenderTarget } );
                     continue;
@@ -1724,11 +1724,11 @@ namespace sw
         // 패스 플래그는 뷰가 씨앗으로 채웠다(applyViewEngineConstants) — 이 패스의 비트 하나만 바꾼다.
         uint32       flags     = 0u;
         uint32       valueSize = 0u;
-        const uint8* pFlags    = context._passValues.find( getEngineConstantNames().get( EngineConstant::Flags ), valueSize );
+        const uint8* pFlags    = context._passValues.find( EngineConstantNames::getBuiltin().get( EngineConstant::Flags ), valueSize );
         if ( pFlags != nullptr && valueSize >= sizeof( flags ) )
             Memory::copy( &flags, pFlags, sizeof( flags ) );
         flags = bEnabled ? ( flags | flag ) : ( flags & ~flag );
-        context._passValues.setUint( getEngineConstantNames().get( EngineConstant::Flags ), flags );
+        context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::Flags ), flags );
     }
 
     void FrameRecorder::beginDepthOnlyPass( FramePassContext& context, const hashed_string& depthName, RHIRenderPassLoadOp depthLoad )
@@ -1836,7 +1836,7 @@ namespace sw
         if ( canMergeShadowTiles( pso, listTile ) )
         {
             context._resourceRegistry.registerBuffer( EngineStructuredBuffer::ShadowTiles, _state._shadowTileViews );
-            context._passValues.setUint( getEngineConstantNames().get( EngineConstant::SwShadowTileCount ), static_cast<uint32>( _state._listShadowTileView.size() ) );
+            context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::SwShadowTileCount ), static_cast<uint32>( _state._listShadowTileView.size() ) );
             // 가시 목록은 모든 슬롯이 나눠 쓰는 하나다 — 첫 타일의 슬롯으로 건다(`registerInstanceBuffer`). 타일마다의 인자 구간은 묶음이 고른다(`drawBatchGroup`).
             context._cullViewIndex = listTile[0]._cullSlot;
             drawGPUBatches( context, pso, bTransparentBatch, nullptr, listTile );
@@ -1948,7 +1948,7 @@ namespace sw
         // 원본을 비켜 읽는 효과(블룸)는 그 원본의 텍셀 크기로 비켜야 한다. 반해상도 첨부면 프레임 텍셀의 두 배다. context 는 패스마다 시드의 사본이라 다음 패스로 새지 않는다.
         const optional<float4> texel = computeRoleTexel( role, attachment._width, attachment._height );
         if ( texel.has_value() )
-            context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SourceTexel ), *texel );
+            context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SourceTexel ), *texel );
     }
 
     optional<float4> FrameRecorder::computeRoleTexel( EngineTextureRole role, uint32 width, uint32 height )
@@ -2184,8 +2184,8 @@ namespace sw
                                                                               EngineConstant::SwSkinResultOffsetCount, morphPool.getSkinResultOffsetCount() ) )
         {
             // 스킨 결과는 두 벌이다. 이번 벌의 이동과 지난 프레임 결과가 든 벌의 이동(없으면 무효, 셰이더가 이번 위치를 지난 위치로 쓴다).
-            context._passValues.setUint( getEngineConstantNames().get( EngineConstant::SwSkinResultShift ), morphPool.getSkinCurrentShift() );
-            context._passValues.setUint( getEngineConstantNames().get( EngineConstant::SwSkinPreviousShift ), morphPool.getSkinPreviousShift() );
+            context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::SwSkinResultShift ), morphPool.getSkinCurrentShift() );
+            context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::SwSkinPreviousShift ), morphPool.getSkinPreviousShift() );
         }
 
         // 지난 월드 행렬 — 패스당 한 번. 화면 속도를 쓰는 패스의 정점 셰이더만 읽는다. 안 걸리면 셰이더가 이번 행렬을 쓴다(속도는 카메라 움직임뿐).
@@ -2196,9 +2196,9 @@ namespace sw
         const GPUVertexAnimationPool& vertexAnimationPool = _state._deform._vertexAnimationPool;
         if ( FrameRecorderInternal::registerCountedBuffer( context, EngineStructuredBuffer::VertexAnimation, vertexAnimationPool.getBuffer(), EngineConstant::SwVertexAnimationCount,
                                                            vertexAnimationPool.getWordCount() ) )
-            context._passValues.setFloat( getEngineConstantNames().get( EngineConstant::SwVertexAnimationTime ), scene.getVertexAnimationTime() );
+            context._passValues.setFloat( EngineConstantNames::getBuiltin().get( EngineConstant::SwVertexAnimationTime ), scene.getVertexAnimationTime() );
         // 머티리얼 애니메이션 시계(툰 UV 애니메이션) — VAT 와 같은 장면 애니메이션 시계지만 VAT 표와 무관하게 늘 건다.
-        context._passValues.setFloat( getEngineConstantNames().get( EngineConstant::SwMaterialTime ), _state._gpuScene.getVertexAnimationTime() );
+        context._passValues.setFloat( EngineConstantNames::getBuiltin().get( EngineConstant::SwMaterialTime ), _state._gpuScene.getVertexAnimationTime() );
 
         // 컬링이 실제로 목록을 만들었을 때만 건다. 안 걸리면 셰이더가 g_SwVisibleInstanceIDsIndex 로 알아채고
         // 배치 시작 + 서수를 쓴다(컬링 없음 경로). 반대로 목록만 걸고 컬링을 안 돌리면 **비어 있는
@@ -2210,8 +2210,8 @@ namespace sw
         if ( bVisibleInstanceListReady )
         {
             context._resourceRegistry.registerBuffer( EngineStructuredBuffer::VisibleInstanceIDs, cullVisible._buffer, cullVisible._srv );
-            context._passValues.setUint( getEngineConstantNames().get( EngineConstant::SwVisibleSlotCount ), _state._gpuScene.getCullLayout().getVisibleCount() );
-            context._passValues.setUint( getEngineConstantNames().get( EngineConstant::SwVisiblePerSlot ), _state._gpuScene.getCullLayout()._visiblePerSlot );
+            context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::SwVisibleSlotCount ), _state._gpuScene.getCullLayout().getVisibleCount() );
+            context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::SwVisiblePerSlot ), _state._gpuScene.getCullLayout()._visiblePerSlot );
             return;
         }
         // 컬링이 없는 길 — 인스턴스 버퍼가 칸 순이라 차례(배치 시작 + 서수)로는 읽을 수 없다. 차례 → 칸 목록(패스 · 레이어로 거르는 슬롯이 있으면 슬롯별 목록)을 같은 자리에 건다.
@@ -2220,7 +2220,7 @@ namespace sw
         if ( cpuFilteredList._buffer != nullptr && cpuFilteredList._srv != kInvalidDescriptorIndex )
         {
             context._resourceRegistry.registerBuffer( EngineStructuredBuffer::VisibleInstanceIDs, cpuFilteredList._buffer, cpuFilteredList._srv );
-            context._passValues.setUint( getEngineConstantNames().get( EngineConstant::SwVisibleSlotCount ), _state._gpuScene.getCPUFilteredInstanceListCount() );
+            context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::SwVisibleSlotCount ), _state._gpuScene.getCPUFilteredInstanceListCount() );
         }
     }
 
@@ -2243,28 +2243,28 @@ namespace sw
         if ( pCookieAtlas != nullptr )
             context._resourceRegistry.registerTexture( EngineTextureRole::LightCookieAtlas, pCookieAtlas->getHandle(), pCookieAtlas->getSRV() );
         // 개수는 버퍼가 없어도 채운다. 셰이더는 0 이면 빛을 돌지 않는다(앰비언트만).
-        context._passValues.setUint( getEngineConstantNames().get( EngineConstant::SwLightCount ), _state._lightBuffer.isBindable() ? _state._lightBuffer.getCount() : 0u );
+        context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::SwLightCount ), _state._lightBuffer.isBindable() ? _state._lightBuffer.getCount() : 0u );
         // 셰이더 읽기 도우미의 범위(빛 · 그림자 타일 · 그리드 · 프로브) — 버퍼의 원소 수다. 걸지 않은 버퍼는 0 이라 아무것도 읽지 않는다.
-        context._passValues.setUint( getEngineConstantNames().get( EngineConstant::SwLightElementCount ), _state._lightBuffer.isBindable() ? _state._lightBuffer.getBuffer()._capacityElements : 0u );
+        context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::SwLightElementCount ), _state._lightBuffer.isBindable() ? _state._lightBuffer.getBuffer()._capacityElements : 0u );
         // 마스크 볼륨(라이트 버퍼 꼬리, mask_volume.hlsli) — 버퍼를 걸지 않으면 0 이라 읽지 않는다.
         // 가상 그림자의 머리(풀 텍스처 번호 포함) · 페이지 표는 라이트 버퍼에 실린다 — 버퍼를 걸지 않으면 끈다.
         const bool bVirtualShadow = _state._virtualShadow.isActive() && _state._lightBuffer.isBindable();
-        context._passValues.setUint( getEngineConstantNames().get( EngineConstant::VirtualShadowElement ), bVirtualShadow ? _state._virtualShadow.getElementIndex() : 0u );
-        context._passValues.setUint( getEngineConstantNames().get( EngineConstant::SwMaskVolumeFirst ), _state._lightBuffer.getMaskVolumeFirst() );
-        context._passValues.setUint( getEngineConstantNames().get( EngineConstant::SwMaskVolumeCount ), _state._lightBuffer.isBindable() ? _state._lightBuffer.getMaskVolumeCount() : 0u );
+        context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::VirtualShadowElement ), bVirtualShadow ? _state._virtualShadow.getElementIndex() : 0u );
+        context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::SwMaskVolumeFirst ), _state._lightBuffer.getMaskVolumeFirst() );
+        context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::SwMaskVolumeCount ), _state._lightBuffer.isBindable() ? _state._lightBuffer.getMaskVolumeCount() : 0u );
         // 지금 그리는 뷰의 라이트 그리드(t12). 없으면(생산자 None, 투영이 깨진 뷰) 셰이더는 목록 전체를 돈다.
         // 그리드 첫 단어와 버퍼는 같이 켜지고 같이 꺼진다 — 첫 단어만 있고 버퍼가 없으면 셰이더가 빈 슬롯을 읽는다(LightGrid::hasGrid 가 둘 다 본다).
         const RHIStructuredBuffer* pGridBuffer = _state._lightBuffer.isBindable() ? _state._lightBuffer.findGridBuffer() : nullptr;
         const bool                 bGridReady  = pGridBuffer != nullptr && pGridBuffer->_buffer != nullptr && pGridBuffer->_srv != kInvalidDescriptorIndex;
         const uint32               gridBase    = bGridReady ? _state._lightBuffer.getGridBase( _pActiveView->_lightGridIndex ) : constant::invalid_index::kUint32;
-        context._passValues.setUint( getEngineConstantNames().get( EngineConstant::SwLightGridBase ), gridBase );
-        context._passValues.setUint( getEngineConstantNames().get( EngineConstant::SwLightGridWordCount ), bGridReady ? pGridBuffer->_capacityElements : 0u );
+        context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::SwLightGridBase ), gridBase );
+        context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::SwLightGridWordCount ), bGridReady ? pGridBuffer->_capacityElements : 0u );
         // 라이트 프로브 SH9 · 반사 프로브 · 스카이 라이트(t13) — 올린 원소가 있는 프레임에만 있다. 셰이더는 g_SwLightProbesIndex 로 걸렸는지 본다.
         // 라이트 버퍼와 따로 건다: 스카이 라이트는 라이트가 하나도 없는 장면에도 있다.
         const RHIStructuredBuffer* pProbeBuffer = _state._lightBuffer.findProbeBuffer();
         if ( pProbeBuffer != nullptr )
             context._resourceRegistry.registerBuffer( EngineStructuredBuffer::LightProbes, *pProbeBuffer );
-        context._passValues.setUint( getEngineConstantNames().get( EngineConstant::SwLightProbeElementCount ), pProbeBuffer != nullptr ? pProbeBuffer->_capacityElements : 0u );
+        context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::SwLightProbeElementCount ), pProbeBuffer != nullptr ? pProbeBuffer->_capacityElements : 0u );
         if ( _state._lightBuffer.isBindable() == false )
             return;
         const RHIStructuredBuffer& buffer = _state._lightBuffer.getBuffer();
@@ -2972,7 +2972,7 @@ namespace sw
                 {
                     bindTexture( arrRead[slot], slot, constants.getTextureSlot( slot ) );
                 }
-                static_assert( sizeof( constants._arrDword ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/layer_bake.hlsl", shaderslot::cbname::kRootConstants ),
+                static_assert( sizeof( constants._arrDword ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/post/layer_bake.hlsl", shaderslot::cbname::kRootConstants ),
                                "layer_bake.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
                 _pCmd->setGraphicsRootConstants( TextureLayerBakeConstants::kRootDwordCount, constants._arrDword, 0 );
                 _pCmd->draw( 3, 0 );
@@ -3232,7 +3232,7 @@ namespace sw
         const TransientAttachmentPool::Attachment& target  = findTransientAttachment( output._attachment );
         const float3                               sample  = TemporalJitterSequence::computeHistorySample( _state._temporalJitter.getSampleIndex( view.computeTemporalJitterPhaseCount() ) );
         const float32                              divisor = target._width > 0 ? static_cast<float32>( view._transientPool.getWidth() ) / static_cast<float32>( target._width ) : 1.0f;
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::TemporalSample ), float4{ sample._x, sample._y, sample._z, divisor } );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::TemporalSample ), float4{ sample._x, sample._y, sample._z, divisor } );
 
         const EngineTextureRole historyRole = passDesc._resolvedHistoryRole;
         if ( historyRole == EngineTextureRole::Invalid )
@@ -3294,7 +3294,7 @@ namespace sw
     RHIRenderPassLoadOp FrameRecorder::getColorLoadFor( const hashed_string& name )
     {
         // 이름은 이미 intern 된 것만 받는다. string_view 를 받으면 패스마다 여기서 다시 intern 하게
-        // 된다(FNV + 32-way 샤드 뮤텍스). 타깃 이름은 모두 코드 리터럴이라 getAttachmentNames() 캐시로 충분하다.
+        // 된다(FNV + 32-way 샤드 뮤텍스). 타깃 이름은 모두 코드 리터럴이라 AttachmentNames::getBuiltin() 캐시로 충분하다.
         // 프레임의 첫 사용만 선언의 로드 동작을 따르고(풀에 없는 이름인 백버퍼는 Clear), 그 뒤의 패스는 앞 패스가 쓴 것을 읽는다.
         return markAttachmentCleared( name ) ? findTransientAttachment( name )._ops._loadOp : RHIRenderPassLoadOp::Load;
     }
@@ -3540,7 +3540,7 @@ namespace sw
         // 2) 종류마다 간접 그리기 — 인스턴스 하나가 타일 하나(정점 여섯). 타일 목록은 패스 전용 구조버퍼 칸(t11)에 PSO · 공통 바인딩 뒤에 건다(렌즈 플레어와 같다).
         if ( beginColorPass( context, target, hashed_string{}, getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
             return true;
-        context._passValues.setUint( getEngineConstantNames().get( EngineConstant::DeferredTileCapacity ), view._deferredTileCapacity );
+        context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::DeferredTileCapacity ), view._deferredTileCapacity );
         const RHIBufferSRVIndex tileListSRV = graphPass.getBufferSRV( ViewGraphResource::getDeferredTileList() );
         const RHIBufferHandle   tileArgs    = graphPass.getBuffer( ViewGraphResource::getDeferredTileArgs() );
         for ( uint32 tileClass = 0; tileClass < kDeferredTileClassCount; ++tileClass )
@@ -3609,10 +3609,10 @@ namespace sw
         // 엔진 상수(시드가 이미 채운 값)에서 효과의 값을 옮긴다 — 컴퓨트 PSO 에는 PassCB 가 묶이지 않는다.
         uint32       valueSize     = 0;
         const bool   bDepthOfField = passDesc._type == RenderPassKind::DepthOfField;
-        const uint8* pParam        = context._passValues.find( bDepthOfField ? getEngineConstantNames().get( EngineConstant::CameraLens ) : getEngineConstantNames().get( EngineConstant::BloomParams ), valueSize );
+        const uint8* pParam        = context._passValues.find( bDepthOfField ? EngineConstantNames::getBuiltin().get( EngineConstant::CameraLens ) : EngineConstantNames::getBuiltin().get( EngineConstant::BloomParams ), valueSize );
         if ( pParam != nullptr && valueSize >= sizeof( constants._arrParam ) )
             Memory::copy( constants._arrParam, pParam, sizeof( constants._arrParam ) );
-        const uint8* pInvViewProj = context._passValues.find( getEngineConstantNames().get( EngineConstant::InvViewProj ), valueSize );
+        const uint8* pInvViewProj = context._passValues.find( EngineConstantNames::getBuiltin().get( EngineConstant::InvViewProj ), valueSize );
         if ( pInvViewProj != nullptr && valueSize == sizeof( float4x4 ) )
         {
             // 셰이더는 mul( 행벡터, M ) 이다 — 동차 w 는 M 의 4 열(_14, _24, _34, _44)과의 내적이다(C++ float4x4 는 행 우선 _ij 그대로 올라간다).
@@ -4033,7 +4033,7 @@ namespace sw
         float4     volume    = _state._frameSky._cloudVolume;
         const bool bReadable = declarePassHistoryWeight( context, input._passDesc, volume._z );
         volume._z            = bReadable ? volume._z : 0.0f;
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyCloudVolume ), volume );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyCloudVolume ), volume );
         executeFullscreenInto( context, _psoManager.getPassPSO( input._passDesc ), target );
         // 기록 복사는 패스 끝의 공통 단계다(`copyOutputHistories`).
     }
@@ -4048,7 +4048,7 @@ namespace sw
         {
             // 기록 칸 · 표본(지터)은 공통 단계가 걸었다(`bindOutputHistory`). 버리는 프레임(처음 · 컷 · 쉬던 패스)은 기록 비율 0 으로 이번 표본만 남긴다 — 볼륨 구름과 같은 규칙이다.
             const bool bReadable = declarePassHistoryWeight( context, input._passDesc, _fog.getHistoryWeight() );
-            context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::FogVolumeTemporal ), _fog.makeTemporalParams( bReadable ) );
+            context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogVolumeTemporal ), _fog.makeTemporalParams( bReadable ) );
             // 지역 안개 볼륨 — 셋업이 볼륨이 없는 프레임에도 원소 하나짜리를 두었다(수 0 이면 셰이더가 읽지 않는다). 버퍼를 못 만든 프레임은 수도 0 이다.
             if ( _state._localFogVolumeBuffer._srv != kInvalidDescriptorIndex )
                 context._resourceRegistry.registerBuffer( EngineStructuredBuffer::LocalFogVolumes, _state._localFogVolumeBuffer );
@@ -4107,8 +4107,8 @@ namespace sw
         const bool                                     bVolume      = pVolumeInput != nullptr && isPassEnabledInView( _pipelineResource.findUniquePass<RenderPassKind::VolumetricFogIntegrate>() ) && findTransient( pVolumeInput->_attachment ) != nullptr;
         float4                                         volumeParams = _fog.getFrameFog()._volumeParams;
         volumeParams._x                                             = bVolume ? 1.0f : 0.0f;
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::FogVolumeParams ), volumeParams );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::FogDebugParams ), FrameFog::makeDebugParams( bVolume, _state._settings._diagnostics ) );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogVolumeParams ), volumeParams );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogDebugParams ), FrameFog::makeDebugParams( bVolume, _state._settings._diagnostics ) );
         executeFullscreenOverOutput( input, pso );
     }
 
@@ -4128,8 +4128,8 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "FrameRecorder.SSRWithoutHZB", "Screen space reflection is on but this view has no HZB (depth history, HZBBuild PSO or buffer missing) - reflections are not drawn" );
             return;
         }
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::ReflectionHZBParams ), float4{ static_cast<float32>( view._hzbLayout._depthWidth ), static_cast<float32>( view._hzbLayout._depthHeight ),
-                                                                                                                    static_cast<float32>( view._hzbLayout._mipCount ), 0.0f } );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::ReflectionHZBParams ), float4{ static_cast<float32>( view._hzbLayout._depthWidth ), static_cast<float32>( view._hzbLayout._depthHeight ),
+                                                                                                                             static_cast<float32>( view._hzbLayout._mipCount ), 0.0f } );
         executeFullscreenOverOutput( input, pso, view._hzb._srv );
     }
 
@@ -4220,7 +4220,7 @@ namespace sw
         {
             const bool bNativeBindless = _pDevice->supportsNativeBindlessSampling();
             context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Decals, _state._decalBuffer );
-            context._passValues.setUint( getEngineConstantNames().get( EngineConstant::DecalCount ), decalCount );
+            context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::DecalCount ), decalCount );
             const uint32 viewLayerMask = _pActiveView->_settings._renderLayerMask;
             uint32       first         = 0;
             while ( first < decalCount )

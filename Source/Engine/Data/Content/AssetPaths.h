@@ -8,10 +8,10 @@
  *   - `Content/` 는 표시와 감시용 최상위일 뿐, findLooseFile 의 검색 루트가 아닙니다.
  *   - 검색 루트는 설정 목록(`EngineConfig._assetSearch._listAssetSearchPriority`)의 도메인 폴더이고, 파일은 항상 이들 아래에 있습니다.
  *   - 키(소문자 정규형)는 두 종류입니다.
- *     - 팩 상대 키: `pipeline/foo.xml`, `shaders/bar.hlsl` 같은 키는 검색 루트를 차례로 봅니다.
+ *     - 팩 상대 키: `pipelines/foo.xml`, `shaders/bar.hlsl` 같은 키는 검색 루트를 차례로 봅니다.
  *     - 전역 ID: 도메인으로 시작하는 `engine/...`, `game/...`, `dev/game/...`, `dlc/<이름>/...` 는 그 도메인 루트만 봅니다.
  *   - 없으면 빈 문자열을 반환합니다. Content/ 에 붙여 억지로 성공시키지 않습니다.
- *   - 비교와 맵 키에는 PathText::normalizePath(전체 경로)를 씁니다.
+ *   - 비교와 맵 키에는 PathUtil::normalizePath(전체 경로)를 씁니다.
  *   - 상태(경로 표 · 검색 우선순위 · 붙인 디스크 도메인 · 해석 캐시)는 이 객체 하나가 가진다 — 프로세스 정적이 아니다. 엔진에서는 콘텐츠 루트 서브시스템
  *     (`ContentRootSubsystem`)이 하나를 소유하고 코어 범위에 걸어, 엔진 코드는 `engine::getSubsystem<AssetPaths>()`(모듈은 `editor::` · `game::` 창구)로 닿는다.
  *     서비스 표가 서기 전의 기동 코드는 그 객체를 참조로 받는다. 도메인을 떼면 `onDiskDomainUnmounted` 를 알리고, 합성 기록(`AssetComposition`, 직렬화 층)은
@@ -112,6 +112,15 @@ namespace sw
         /** @brief @p domain 이 검색 목록(`EngineConfig._assetSearch._listAssetSearchPriority`)에 적는 도메인이면 true 입니다 — 표의 도메인이나 `dlc`(고른 게임의 DLC 전부), 앞에 `dev/` 가 붙을 수 있다. */
         [[nodiscard]] static bool isSearchDomain( string_view domain );
         /**
+         * @brief 에셋 id(또는 도메인) @p assetID 가 든 DLC 의 도메인 `dlc/<이름>`(소문자)입니다. 그 DLC 의 개발 전용 · 원본(`dev/dlc/<이름>` · `raw/dlc/<이름>`)도 같은 답이고, DLC 가 아니면 빈 글입니다.
+         */
+        [[nodiscard]] static string findDLCDomain( string_view assetID );
+        /**
+         * @brief 팩 루트(마운트 도메인) @p packRoot 가 파는 DLC 팩 `dlc/<이름>` 자신이면 true 입니다(대소문자 · 끝 `/` 무시). 그 DLC 의 개발 전용 팩(`dev/dlc/<이름>`)은 파는 팩이 아니라 false 다.
+         * @details 이 팩만 스토어 AppID 를 갖는다. 매니페스트(`ContentPackManifest::validateForPack`)와 팩 헤더(`PackReader::open`)가 이 판정 하나로 본다.
+         */
+        [[nodiscard]] static bool isDLCPack( string_view packRoot );
+        /**
          * @brief 콘텐츠 뿌리 @p contentRoot 에 폴더가 있는 @p listKind 종류의 도메인(`engine` · `raw/engine` · `dev/game` · `dlc/<이름>` …)입니다. 도메인 차례이고 도메인 안은 @p listKind 차례다.
          * @details 콘텐츠를 종류로 훑는 곳(에셋 DB · 임포트 · 에디터 색인)이 쓴다. 폴더는 `joinContentPath( contentRoot, 도메인 )` 이다.
          */
@@ -163,7 +172,7 @@ namespace sw
         /**
          * @brief 디스크 경로 @p diskPath 가 든 체크아웃의 콘텐츠 루트입니다 — 가장 가까운 조상 `Content`(`constant::path::kContentFolder`).
          *        작업 도메인 폴더 아래는 그 부모(실행 뿌리)입니다. 콘텐츠 루트 아래가 아니면 없음입니다.
-         * @details 콘텐츠 루트를 받지 않는 임포터 내부(결과 글의 공유 저장소 참조 · 중첩 원본 자취)가 쓴다.
+         * @details 콘텐츠 루트를 받지 않는 임포터 내부(결과의 형식 폴더 · 중첩 원본 자취)가 쓴다.
          *          루트를 아는 쪽은 그 루트로 `toContentAssetID` 를 부른다. 돌려주는 루트는 쓰기 경로(`AbsolutePath`)라 받는 경로도 그 형식이다.
          *          읽기 전용 `DiskPath` 를 글로 되돌려 쓰기 경로를 다시 짓지 않는다.
          */

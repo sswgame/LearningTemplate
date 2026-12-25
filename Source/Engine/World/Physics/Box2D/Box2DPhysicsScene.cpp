@@ -54,7 +54,7 @@ namespace sw
                 b2Body_SetMassData( bodyID, massData );
             }
 
-            static constexpr auto kArrBodyType = makeKeyedEnumTable<PhysicsBodyType, b2BodyType>( {
+            static constexpr auto kArrBodyType = EnumArray<PhysicsBodyType, b2BodyType>::makeKeyed( {
                 {   PhysicsBodyType::Static,    b2_staticBody},
                 {PhysicsBodyType::Kinematic, b2_kinematicBody},
                 {  PhysicsBodyType::Dynamic,   b2_dynamicBody},

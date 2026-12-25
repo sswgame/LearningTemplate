@@ -68,6 +68,15 @@ namespace sw
                              _pCatalog->getDishes().size(), _shop.c_str() );
             return false;
         }
+        for ( const DishDef& dish : _pCatalog->getDishes() )
+        {
+            const RecipeDef* const pRecipe = _pRecipes->find( dish._recipeID );
+            if ( pRecipe == nullptr || pRecipe->_listTagInput.empty() )
+                continue;
+            // 식재료 원가 장부(`_stock`)는 id 로만 뺀다. 넘기면 태그 재료 없이 요리가 나간다
+            SW_LOG_ERROR_ID( "Restaurant.TagInputUnsupported", "[Restaurant] 요리 '%#' 의 레시피 '%#' 은 태그 재료를 쓸 수 없습니다", dish._id.c_str(), pRecipe->_id.c_str() );
+            return false;
+        }
         WorldClockRules clockSettings;
         clockSettings._startHour = static_cast<float32>( _pCatalog->getOpenHour() );
         _pantry.emplace( *_pItemCatalog, _pantrySlotCount ); // 식당은 위에서 비워 빌린 주소가 없다. 슬롯 수의 범위는 `PROPERTY( Min )` 가 거른다

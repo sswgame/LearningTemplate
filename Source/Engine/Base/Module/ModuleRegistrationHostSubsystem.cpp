@@ -10,7 +10,7 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 
 namespace sw
 {
@@ -93,25 +93,25 @@ namespace sw
         return scope == ModuleSubsystemScope::Process ? *_pProcessScope : *_pEngineScope;
     }
 
-    bool ModuleRegistrationHostSubsystem::mountModule( string_view moduleName, const ModuleSubsystemRegistrar* pHead )
+    bool ModuleRegistrationHostSubsystem::mountModule( string_view moduleName, const ModuleSubsystemAutoRegister* pHead )
     {
         // 사슬은 나중에 만든 것이 앞이다 — 만든 순서(정적 초기화 순서)로 더한다. 초기화 순서는 그와 상관없이 의존이 정한다.
-        vector<const ModuleSubsystemRegistrar*> listRegistrar;
-        for ( const ModuleSubsystemRegistrar* pRegistrar = pHead; pRegistrar != nullptr; pRegistrar = pRegistrar->getNext() )
+        vector<const ModuleSubsystemAutoRegister*> listAutoRegister;
+        for ( const ModuleSubsystemAutoRegister* pAutoRegister = pHead; pAutoRegister != nullptr; pAutoRegister = pAutoRegister->getNext() )
         {
-            listRegistrar.push_back( pRegistrar );
+            listAutoRegister.push_back( pAutoRegister );
         }
         bool bMounted = true;
         for ( uint8 scopeIndex = 0; scopeIndex < kScopeCount; ++scopeIndex )
         {
-            const ModuleSubsystemScope scope         = static_cast<ModuleSubsystemScope>( scopeIndex );
-            SubsystemCollection&       target        = resolveScope( scope );
-            bool                       bHasRegistrar = false;
-            for ( const ModuleSubsystemRegistrar* pRegistrar : listRegistrar )
+            const ModuleSubsystemScope scope            = static_cast<ModuleSubsystemScope>( scopeIndex );
+            SubsystemCollection&       target           = resolveScope( scope );
+            bool                       bHasAutoRegister = false;
+            for ( const ModuleSubsystemAutoRegister* pAutoRegister : listAutoRegister )
             {
-                bHasRegistrar = bHasRegistrar || pRegistrar->getTargetScope() == scope;
+                bHasAutoRegister = bHasAutoRegister || pAutoRegister->getTargetScope() == scope;
             }
-            if ( bHasRegistrar == false )
+            if ( bHasAutoRegister == false )
                 continue;
             // 같은 모듈을 내리지 않고 다시 올리면 앞 이미지의 서브시스템이 남는다 — 올리는 쪽의 잘못이라 덮지 않고 알린다.
             if ( target.findChildScope( moduleName ) != nullptr )
@@ -121,10 +121,10 @@ namespace sw
                 continue;
             }
             SubsystemCollection& moduleScope = target.mountChildScope( moduleName );
-            for ( size_t index = listRegistrar.size(); index > 0; --index )
+            for ( size_t index = listAutoRegister.size(); index > 0; --index )
             {
-                if ( listRegistrar[index - 1]->getTargetScope() == scope )
-                    listRegistrar[index - 1]->addTo( moduleScope );
+                if ( listAutoRegister[index - 1]->getTargetScope() == scope )
+                    listAutoRegister[index - 1]->addTo( moduleScope );
             }
             if ( moduleScope.initializeAll( _hostMask ) == false )
             {

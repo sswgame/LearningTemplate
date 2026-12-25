@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Base/PlatformOSHeaders.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/File/FileUtil.h"
@@ -27,7 +27,7 @@ namespace sw
             const string executablePath = FileUtil::getExecutablePath().str();
             if ( executablePath.empty() )
                 return;
-            const wstring executableFolder  = StringUtil::utf8ToUTF16( PathText::toNativeSeparators( PathText::getFolderPart( executablePath ) ).c_str() );
+            const wstring executableFolder  = StringUtil::utf8ToUTF16( PathUtil::toNativeSeparators( PathUtil::getFolderPart( executablePath ) ).c_str() );
             const utf16*  pExecutableFolder = executableFolder.c_str();
             // SymGetSearchPathW 는 필요한 크기를 알리지 않는다 - 끝 0 앞까지 꽉 차면 잘렸을 수 있어 버퍼를 키워 다시 묻는다.
             // 예전 4096 자 버퍼는 긴 `_NT_SYMBOL_PATH` 에서 우리 폴더를 소리 없이 빼먹었다.
@@ -57,7 +57,7 @@ namespace sw
             for ( const AbsolutePath& folder : listSymbolFolder )
             {
                 searchPath += L";";
-                searchPath += StringUtil::utf8ToUTF16( PathText::toNativeSeparators( folder.str() ).c_str() );
+                searchPath += StringUtil::utf8ToUTF16( PathUtil::toNativeSeparators( folder.str() ).c_str() );
             }
             (void)SymSetSearchPathW( process, searchPath.c_str() );
         }
@@ -142,7 +142,7 @@ namespace sw
         // (DbgHelp 와 backtrace_symbols).
         UniqueLock<mutex> lock{ s_symbolMutex, std::defer_lock };
         if ( lock.try_lock() == false )
-            return formatRawCallStackFrames( ppFrame, frameCount );
+            return CallStackCapture::formatRawFrames( ppFrame, frameCount );
 
         // 32프레임 × (심볼 + 전체 파일 경로 + 줄 번호)는 2KB 를 쉽게 넘긴다.
         StringBuilder<constant::buffer::kMax8192> sb;

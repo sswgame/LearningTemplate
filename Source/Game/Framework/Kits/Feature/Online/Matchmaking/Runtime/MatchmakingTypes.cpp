@@ -12,7 +12,7 @@
 
 namespace sw
 {
-    bool isValidMatchModeID( string_view modeID )
+    bool MatchmakingLimit::isValidMatchModeID( string_view modeID )
     {
         return StringUtil::isTokenText( modeID, MatchmakingLimit::kMaxIDSize, "_" );
     }
@@ -21,7 +21,7 @@ namespace sw
     {
         // 값을 범위 안으로 맞춰 돌지 않는다. 팀 수 20 을 준 모드가 16 으로 돌면 아무도 모른다.
         vector<string> listError;
-        if ( isValidMatchModeID( _modeID ) == false )
+        if ( MatchmakingLimit::isValidMatchModeID( _modeID ) == false )
             listError.push_back( "모드 id 는 0-9 a-z _ 로 된 1~32자여야 합니다" );
         const string rangeError = ConfigRangeUtil::describeRangeErrors( *this );
         if ( rangeError.empty() == false )

@@ -6,7 +6,7 @@
 #include "Core/Concurrency/StopToken.h"
 #include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringUtil.h"
 
@@ -37,7 +37,7 @@ namespace sw
              */
             static optional<AbsolutePath> resolveOutputFolder( const AbsolutePath& output, string_view relative )
             {
-                if ( relative.empty() || PathText::isAbsolutePath( relative ) )
+                if ( relative.empty() || PathUtil::isAbsolutePath( relative ) )
                     return nullopt;
                 const AbsolutePath joined = output.join( relative );
                 if ( FileUtil::isPathUnderFolder( output, joined ) == false ) // 종류 폴더 자신이 밖을 가리키는 링크일 때도 막는다

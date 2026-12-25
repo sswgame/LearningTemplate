@@ -1,14 +1,14 @@
 #include "pch.h"
 
 #include "Core/Memory/Memory.h"
-#include "Core/Registry/ModuleObjectRegistrar.h"
+#include "Core/Registry/ModuleObjectAutoRegister.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Unit/Core/Registry/ScopedChainHead.h"
 
 SW_TEST_FILE_BEGIN( TestAssetTypeRegistry )
@@ -62,11 +62,11 @@ SW_TEST_CASE( AssetTypeRegistryTest, PathRuleMatchesAllWrittenParts )
 /**
  * @brief [AssetTypeRegistryTest] 등록 줄 하나로 경로 · 이름 찾기가 되고 검사가 진짜 로더를 부르며, 내리면 사라지는지 검증
  */
-SW_TEST_CASE( AssetTypeRegistryTest, RegistrarCarriesRuleAndLoader )
+SW_TEST_CASE( AssetTypeRegistryTest, AutoRegisterCarriesRuleAndLoader )
 {
     AssetTypeTestAsset::s_loadCount = 0;
     {
-        const AssetTypeRegistrar registrar{ AssetTypeDesc::makeDataFile( "assettypetest", AssetPathRule{ {}, {}, ".assettypetest.xml" }, AssetTypeLoader::of<AssetTypeTestAsset>( MemoryTag::Game ) ) };
+        const AssetTypeAutoRegister autoRegister{ AssetTypeDesc::makeDataFile( "assettypetest", AssetPathRule{ {}, {}, ".assettypetest.xml" }, AssetTypeLoader::of<AssetTypeTestAsset>( MemoryTag::Game ) ) };
 
         const AssetTypeDesc* pType = AssetTypeRegistry::findType( "AssetTypeTest" ); // 이름은 대소문자를 가리지 않는다
         SW_REQUIRE_TRUE( pType != nullptr );
@@ -98,11 +98,11 @@ SW_TEST_CASE( AssetTypeRegistryTest, SuffixPathRuleListsTheKindAsACatalog )
     def._suffixCount = 1;
     def._loader      = AssetTypeLoader::of<AssetTypeTestAsset>( MemoryTag::Game );
     {
-        const AssetTypeRegistrar registrar{ def };
+        const AssetTypeAutoRegister autoRegister{ def };
         SW_EXPECT_TRUE( AssetTypeRegistry::findSuffix( "game/x/a.suffixruletest.xml" ).isMatched() );
         SW_EXPECT_NULL( AssetTypeRegistry::findSingleMatch( "game/x/a.suffixruletest.xml" ) );
     }
-    const AssetTypeRegistrar registrar{ def.withSuffixPathRule() };
+    const AssetTypeAutoRegister autoRegister{ def.withSuffixPathRule() };
     const AssetTypeDesc*     pType = AssetTypeRegistry::findSingleMatch( "game/x/A.SuffixRuleTest.xml" );
     SW_REQUIRE_NOT_NULL( pType );
     SW_EXPECT_TRUE( pType->_name == "suffixruletest" );
@@ -121,7 +121,7 @@ SW_TEST_CASE( AssetTypeRegistryTest, SuffixWithoutLeadingDotIsRejected )
     def._pSuffix     = kArrSuffix;
     def._suffixCount = 1;
     {
-        const AssetTypeRegistrar registrar{ def };
+        const AssetTypeAutoRegister autoRegister{ def };
         SW_EXPECT_TRUE( AssetTypeRegistry::findType( "nodotsuffixtest" ) == nullptr );
         vector<string> listProblem;
         AssetTypeRegistry::collectProblems( listProblem );
@@ -149,15 +149,15 @@ SW_TEST_CASE( AssetTypeRegistryTest, RejectedTypeIsPromotedWhenItsBlockerLeaves 
     blocked._pSuffix     = kArrSuffix;
     blocked._suffixCount = 1;
     {
-        unique_ptr<AssetTypeRegistrar> pOwnerRegistrar = make_unique<AssetTypeRegistrar>( owner );
-        const AssetTypeRegistrar     blockedRegistrar{ blocked };
+        unique_ptr<AssetTypeAutoRegister> pOwnerAutoRegister = make_unique<AssetTypeAutoRegister>( owner );
+        const AssetTypeAutoRegister     blockedAutoRegister{ blocked };
         SW_EXPECT_TRUE( AssetTypeRegistry::findType( "blockedsuffixwaiter" ) == nullptr );
         vector<string> listProblem;
         AssetTypeRegistry::collectProblems( listProblem );
         SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listProblem.size() );
         SW_EXPECT_TRUE( listProblem[0].find( "claimed by two types" ) != string::npos );
 
-        pOwnerRegistrar.reset();
+        pOwnerAutoRegister.reset();
         SW_EXPECT_TRUE( AssetTypeRegistry::findType( "blockedsuffixwaiter" ) != nullptr );
         listProblem.clear();
         AssetTypeRegistry::collectProblems( listProblem );
@@ -171,7 +171,7 @@ SW_TEST_CASE( AssetTypeRegistryTest, RejectedTypeIsPromotedWhenItsBlockerLeaves 
  * @details 프로세스 끝의 정적 소멸처럼 거절된 쪽이 먼저 죽는 순서다. 음성 대조: 먼저 죽은 등록을 거절 목록에 두면 막은 쪽이 내려갈 때 그 죽은 정의가 먼저 올라
  *          `findType( "gonesuffixwaiter" )` 가 보이고, 같은 접미사에 막힌 남은 등록은 표에 오르지 못한다.
  */
-SW_TEST_CASE( AssetTypeRegistryTest, RejectedRegistrarThatLeftFirstIsNotPromoted )
+SW_TEST_CASE( AssetTypeRegistryTest, RejectedAutoRegisterThatLeftFirstIsNotPromoted )
 {
     static constexpr AssetSuffix kArrSuffix[] = {
         { ".gonesuffixtest.xml", AssetSuffixRole::CookSource }
@@ -186,15 +186,15 @@ SW_TEST_CASE( AssetTypeRegistryTest, RejectedRegistrarThatLeftFirstIsNotPromoted
     stay._pSuffix     = kArrSuffix;
     stay._suffixCount = 1;
     {
-        unique_ptr<AssetTypeRegistrar> pOwnerRegistrar = make_unique<AssetTypeRegistrar>( owner );
-        unique_ptr<AssetTypeRegistrar> pGoneRegistrar  = make_unique<AssetTypeRegistrar>( gone );
-        const AssetTypeRegistrar       stayRegistrar{ stay };
+        unique_ptr<AssetTypeAutoRegister> pOwnerAutoRegister = make_unique<AssetTypeAutoRegister>( owner );
+        unique_ptr<AssetTypeAutoRegister> pGoneAutoRegister  = make_unique<AssetTypeAutoRegister>( gone );
+        const AssetTypeAutoRegister       stayAutoRegister{ stay };
         vector<string>                 listProblem;
         AssetTypeRegistry::collectProblems( listProblem );
         SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listProblem.size() );
 
-        pGoneRegistrar.reset();
-        pOwnerRegistrar.reset();
+        pGoneAutoRegister.reset();
+        pOwnerAutoRegister.reset();
         SW_EXPECT_TRUE( AssetTypeRegistry::findType( "gonesuffixwaiter" ) == nullptr );
         SW_EXPECT_TRUE( AssetTypeRegistry::findType( "staysuffixwaiter" ) != nullptr );
         listProblem.clear();
@@ -209,7 +209,7 @@ SW_TEST_CASE( AssetTypeRegistryTest, RejectedRegistrarThatLeftFirstIsNotPromoted
  * @details 막은 쪽이 내려가면 먼저 거절된 등록이 오르고, 같은 접미사의 다음 등록은 다시 막힌다. 오른 쪽이 내려가면 남은 등록이 오른다.
  *          음성 대조: 다시 올린 등록을 거절 목록에서 빼지 않으면 문제 보고가 하나 더 나오고, 사본 없이 훑으며 빼면 다음 등록을 건너뛴다.
  */
-SW_TEST_CASE( AssetTypeRegistryTest, RejectedRegistrarsArePromotedInTurnWhenBlockerLeavesFirst )
+SW_TEST_CASE( AssetTypeRegistryTest, RejectedAutoRegistersArePromotedInTurnWhenBlockerLeavesFirst )
 {
     static constexpr AssetSuffix kArrSuffix[] = {
         { ".turnsuffixtest.xml", AssetSuffixRole::CookSource }
@@ -224,11 +224,11 @@ SW_TEST_CASE( AssetTypeRegistryTest, RejectedRegistrarsArePromotedInTurnWhenBloc
     second._pSuffix     = kArrSuffix;
     second._suffixCount = 1;
     {
-        unique_ptr<AssetTypeRegistrar> pOwnerRegistrar = make_unique<AssetTypeRegistrar>( owner );
-        unique_ptr<AssetTypeRegistrar> pFirstRegistrar = make_unique<AssetTypeRegistrar>( first );
-        const AssetTypeRegistrar       secondRegistrar{ second };
+        unique_ptr<AssetTypeAutoRegister> pOwnerAutoRegister = make_unique<AssetTypeAutoRegister>( owner );
+        unique_ptr<AssetTypeAutoRegister> pFirstAutoRegister = make_unique<AssetTypeAutoRegister>( first );
+        const AssetTypeAutoRegister       secondAutoRegister{ second };
 
-        pOwnerRegistrar.reset();
+        pOwnerAutoRegister.reset();
         SW_EXPECT_TRUE( AssetTypeRegistry::findType( "turnsuffixfirst" ) != nullptr );
         SW_EXPECT_TRUE( AssetTypeRegistry::findType( "turnsuffixsecond" ) == nullptr );
         vector<string> listProblem;
@@ -236,7 +236,7 @@ SW_TEST_CASE( AssetTypeRegistryTest, RejectedRegistrarsArePromotedInTurnWhenBloc
         SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listProblem.size() );
         SW_EXPECT_TRUE( listProblem[0].find( "claimed by two types" ) != string::npos );
 
-        pFirstRegistrar.reset();
+        pFirstAutoRegister.reset();
         SW_EXPECT_TRUE( AssetTypeRegistry::findType( "turnsuffixsecond" ) != nullptr );
         listProblem.clear();
         AssetTypeRegistry::collectProblems( listProblem );
@@ -273,7 +273,7 @@ SW_TEST_CASE( AssetTypeRegistryTest, EveryDataKindHasALoaderAndOwnsItsPaths )
  * @details 핫 리로드는 옛 이미지를 언로드하지 않고 미루므로(`DeferredLibraryUnloadQueue`) 옛 등록자의 소멸이 늦다. 모듈 등록이 옛 종류를 뗀 뒤 새 종류를 붙여야 표가 새 로더를 가리킨다.
  *          음성 대조: 만들 때 바로 올리면 새 이미지의 같은 이름이 거절 목록에 남아 문제 보고("registered twice")가 나오고 사슬은 빈다.
  */
-SW_TEST_CASE( AssetTypeRegistryTest, RegistrarBuiltWhileAModuleImageLoadsWaitsForTheAttach )
+SW_TEST_CASE( AssetTypeRegistryTest, AutoRegisterBuiltWhileAModuleImageLoadsWaitsForTheAttach )
 {
     struct NoSubsystems final : ISubsystemLocator
     {
@@ -282,18 +282,18 @@ SW_TEST_CASE( AssetTypeRegistryTest, RegistrarBuiltWhileAModuleImageLoadsWaitsFo
     };
     const NoSubsystems scope;
 
-    RegistrationChain<ModuleObjectRegistrar>&           chain = ModuleObjectRegistrar::getChain();
-    const test::ScopedChainHead<ModuleObjectRegistrar> previousHead{ chain }; // 다른 이미지가 단 것은 끝에 되돌린다
+    RegistrationChain<ModuleObjectAutoRegister>&           chain = ModuleObjectAutoRegister::getChain();
+    const test::ScopedChainHead<ModuleObjectAutoRegister> previousHead{ chain }; // 다른 이미지가 단 것은 끝에 되돌린다
     (void)chain.takeAll();
     const AssetPathRule rule{ {}, {}, ".reloadtypetest.xml" };
     {
-        unique_ptr<AssetTypeRegistrar> pOldRegistrar = make_unique<AssetTypeRegistrar>( AssetTypeDesc::makeDataFile( "reloadtypetest", rule, AssetTypeLoader::of<AssetTypeTestAsset>( MemoryTag::Game ) ) );
-        optional<AssetTypeRegistrar>   newRegistrar;
+        unique_ptr<AssetTypeAutoRegister> pOldAutoRegister = make_unique<AssetTypeAutoRegister>( AssetTypeDesc::makeDataFile( "reloadtypetest", rule, AssetTypeLoader::of<AssetTypeTestAsset>( MemoryTag::Game ) ) );
+        optional<AssetTypeAutoRegister>   newAutoRegister;
         {
             const ScopedModuleLibraryLoad imageLoadScope;
-            newRegistrar.emplace( AssetTypeDesc::makeDataFile( "reloadtypetest", rule, AssetTypeLoader::of<AssetTypeTestAsset>( MemoryTag::EngineMisc ) ) );
+            newAutoRegister.emplace( AssetTypeDesc::makeDataFile( "reloadtypetest", rule, AssetTypeLoader::of<AssetTypeTestAsset>( MemoryTag::EngineMisc ) ) );
         }
-        ModuleObjectRegistrar* const pTaken = chain.takeAll();
+        ModuleObjectAutoRegister* const pTaken = chain.takeAll();
         SW_REQUIRE_NOT_NULL( pTaken );
         const AssetTypeDesc* pType = AssetTypeRegistry::findType( "reloadtypetest" );
         SW_REQUIRE_NOT_NULL( pType );
@@ -302,7 +302,7 @@ SW_TEST_CASE( AssetTypeRegistryTest, RegistrarBuiltWhileAModuleImageLoadsWaitsFo
         AssetTypeRegistry::collectProblems( listProblem );
         SW_EXPECT_TRUE( listProblem.empty() );
 
-        pOldRegistrar.reset(); // 옛 이미지의 종류를 뗀다
+        pOldAutoRegister.reset(); // 옛 이미지의 종류를 뗀다
         SW_EXPECT_NULL( AssetTypeRegistry::findType( "reloadtypetest" ) );
         pTaken->attach( scope ); // 새 이미지의 종류를 붙인다
         pType = AssetTypeRegistry::findType( "reloadtypetest" );

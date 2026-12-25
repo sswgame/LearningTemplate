@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( BossRaid, &activateCatalogFeature<BossRaidCatalog> );
+    SW_GAME_FEATURE( BossRaid, &GameFeatureScope::activateCatalogFeature<BossRaidCatalog> );
 } // namespace sw

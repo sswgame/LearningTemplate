@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
-  늪지 대형 괴물 수렵 미니게임 — BeastHunt 키트. 판은 맵의 BeastHuntGameModeComponent 가 돌리고 입력 · 모습은 같은 오브젝트의 BeastHuntViewComponent(Game_Client_BeastHunt)다.
-  시나리오 automation/beast_hunt 가 실행 전역 변수 gv_firstMinigame 로 들어간다.
--->
-<Minigame name="beasthunt" map="guid:989a27ef583e4d97bb8fea724d728962" entry="SceneSwitch" portalSlot="50" saveAllowed="false" features="BeastHunt" inputContexts="Movement,BeastHunt" catalogs="BeastHuntCatalog"/>

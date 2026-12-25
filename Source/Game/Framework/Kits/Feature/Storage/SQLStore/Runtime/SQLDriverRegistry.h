@@ -50,7 +50,7 @@ namespace sw
     public:
         explicit SQLDriverRegistration( ISQLDriver& driver, SourceLocation site = SourceLocation::current() )
             : _entry{ &driver }
-            , _registrar{ &_entry, &SQLDriverRegistry::subscribeEntry, site }
+            , _autoRegister{ &_entry, &SQLDriverRegistry::subscribeEntry, site }
         {
         }
 
@@ -58,8 +58,8 @@ namespace sw
         SQLDriverRegistration& operator=( const SQLDriverRegistration& ) = delete;
 
     private:
-        SQLDriverEntry                         _entry;     ///< 목록에 오르는 줄(이 등록 객체와 수명이 같다)
-        StaticRegistrar<const SQLDriverEntry*> _registrar; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
+        SQLDriverEntry                            _entry;        ///< 목록에 오르는 줄(이 등록 객체와 수명이 같다)
+        StaticAutoRegister<const SQLDriverEntry*> _autoRegister; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
     };
 
     /**

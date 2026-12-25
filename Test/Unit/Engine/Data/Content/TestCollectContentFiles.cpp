@@ -32,13 +32,13 @@ SW_TEST_CASE( CollectContentFilesTest, DomainlessFolderListsEveryDomain )
 {
     // 도메인 없는 폴더 나열은 검색 순서의 모든 도메인을 합친다 — 팩 나열과 같은 답(예전엔 이긴 도메인 폴더 하나만 나열했다).
     vector<AssetID> listID;
-    SW_REQUIRE_TRUE( AssetIO::collectAssets( AssetID{ "materials" }, ".material", listID ) == AssetFolderListing::Listed );
+    SW_REQUIRE_TRUE( AssetIO::collectAssets( AssetID{ "materials/gimmick" }, ".material", listID ) == AssetFolderListing::Listed );
     bool bEngine = false;
     bool bCommon = false;
     for ( const AssetID& id : listID )
     {
-        bEngine = bEngine || id.view() == "materials/default_material.material";
-        bCommon = bCommon || id.view() == "materials/blaster_palette.material";
+        bEngine = bEngine || id.view() == "materials/gimmick/gimmick_surface.material";
+        bCommon = bCommon || id.view() == "materials/gimmick/conveyor_belt.material";
     }
     SW_EXPECT_TRUE( bEngine );
     SW_EXPECT_TRUE( bCommon );
@@ -54,6 +54,32 @@ SW_TEST_CASE( CollectContentFilesTest, ProjectDomainsAreTheOnesWithAFolder )
     }
     SW_EXPECT_TRUE( ( AssetPaths::collectProjectDomains( root ) == vector<string>{ "game", "dev/engine", "dev/dlc/winter" } ) ); // 고르지 않은 게임(other)은 없다
     SW_EXPECT_TRUE( AssetPaths::collectProjectDomains( root.join( "game/hub" ) ).empty() );
+}
+
+/** @brief [CollectContentFilesTest] DLC 의 배포 · 개발 전용 · 원본 id 는 같은 DLC 를 답하고, 이름이 없거나 DLC 가 아니면 빈 글이다 */
+SW_TEST_CASE( CollectContentFilesTest, DLCDomainCoversItsDevelopmentAndSourceIDs )
+{
+    for ( const string_view assetID : { "dlc/winter", "DLC/Winter/maps/a.xml", "dev/dlc/winter/maps/a.xml", "raw/dlc/winter/a.png" } )
+    {
+        SW_EXPECT_EQUAL( string( "dlc/winter" ), AssetPaths::findDLCDomain( assetID ) );
+    }
+    for ( const string_view assetID : { "", "dlc", "dev/dlc", "game/dlc/a.xml", "dev/game/a.xml", "maps/a.xml" } )
+    {
+        SW_EXPECT_TRUE( AssetPaths::findDLCDomain( assetID ).empty() );
+    }
+}
+
+/** @brief [CollectContentFilesTest] 파는 DLC 팩은 도메인 `dlc/<이름>` 자신뿐이다(대소문자 · 끝 `/` 무시) — 그 개발 전용 · 원본 도메인, 팩 안의 에셋, 도메인 없는 패치 팩은 아니다 */
+SW_TEST_CASE( CollectContentFilesTest, OnlyTheDLCDomainItselfIsADLCPack )
+{
+    for ( const string_view packRoot : { "dlc/winter", "DLC/Winter", "dlc/winter/" } )
+    {
+        SW_EXPECT_TRUE( AssetPaths::isDLCPack( packRoot ) );
+    }
+    for ( const string_view packRoot : { "", "dlc", "dev/dlc/winter", "raw/dlc/winter", "dlc/winter/maps/a.xml", "game", "engine" } )
+    {
+        SW_EXPECT_FALSE( AssetPaths::isDLCPack( packRoot ) );
+    }
 }
 
 /** @brief [CollectContentFilesTest] 에셋 id 와 디스크 자리는 종류 · 도메인마다 서로 되돌아오고, 도메인이 빠졌거나 종류 폴더 밖이면 짝이 없다 */

@@ -217,7 +217,7 @@ SW_TEST_CASE( AnimationClipBytesTest, CorruptedACLBlobIsRefused )
     const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodecByName( "acl" );
     SW_REQUIRE_TRUE( pCodec != nullptr );
     AnimationClip source;
-    SW_REQUIRE_TRUE( source.compressFrom( test::makeChainRawClip( test::makeChainSkeleton( 2u ), 31u, 30.0f, 0.5f ), *pCodec, AnimationCodecSettings{}, nullptr ) );
+    SW_REQUIRE_TRUE( source.compressFrom( test::PlayableTestUtil::makeChainRawClip( test::PlayableTestUtil::makeChainSkeleton( 2u ), 31u, 30.0f, 0.5f ), *pCodec, AnimationCodecSettings{}, nullptr ) );
     vector<uint8> bytes;
     source.makeBytes( bytes );
     AnimationClip good;

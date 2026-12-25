@@ -122,8 +122,8 @@ namespace sw::editor
                 if ( scope == EditorPropertyGridScope::None )
                     return nullptr;
                 if ( scope == EditorPropertyGridScope::MainScene )
-                    return editor::getActiveScene();
-                const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
+                    return editor::EditorSceneUtil::getActiveScene();
+                const EditorSelectionSubsystem* pSelection = editor::EditorFocusUtil::getFocusedSelection();
                 return pSelection != nullptr && pSelection->isPreviewScope() ? pSelection->getScene() : nullptr;
             }
 
@@ -139,7 +139,7 @@ namespace sw::editor
             /** @brief @p scope 씬의 오브젝트 @p objectID 의 컴포넌트 @p componentID(0 이면 오브젝트 자신)를 찾습니다. 그 사이 사라졌거나 지우는 중이면 false 입니다. */
             static bool resolveSceneTarget( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, SceneTarget& outTarget )
             {
-                GameObject* pObject = editor::findObjectInScene( findScene( scope ), objectID );
+                GameObject* pObject = editor::EditorSceneUtil::findObjectInScene( findScene( scope ), objectID );
                 if ( pObject == nullptr )
                     return false;
                 Component* pComponent = componentID != 0 ? pObject->findComponentByID( componentID ) : nullptr;
@@ -1658,7 +1658,7 @@ namespace sw::editor
     // ------------------------------------------------------------------------------
     GameObject* PropertyGridViewModel::findGameObject( EditorPropertyGridScope scope, uint64 objectID )
     {
-        return editor::findObjectInScene( PropertyGridViewModelInternal::findScene( scope ), objectID );
+        return editor::EditorSceneUtil::findObjectInScene( PropertyGridViewModelInternal::findScene( scope ), objectID );
     }
 
     PropertyDrawerSubsystem& PropertyGridViewModel::getPropertyDrawerSubsystem()

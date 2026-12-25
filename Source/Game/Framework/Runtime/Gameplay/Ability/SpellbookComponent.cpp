@@ -18,7 +18,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
@@ -53,7 +53,7 @@ namespace sw
 
     namespace
     {
-        const StatefulComponentRegistrar<SpellbookComponent> s_spellbookComponentStateRegistration{ "SpellbookComponent" };
+        const StatefulComponentAutoRegister<SpellbookComponent> s_spellbookComponentStateRegistration{ "SpellbookComponent" };
 
         struct SpellbookComponentInternal
         {

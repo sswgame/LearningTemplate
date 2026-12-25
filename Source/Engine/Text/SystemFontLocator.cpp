@@ -24,11 +24,8 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
 #if defined( SW_PLATFORM_LINUX )
-namespace sw
-{
     AbsolutePath SystemFontLocator::findInRecursiveIndex( string_view fileName )
     {
         ScopedLock<mutex> lock{ _mutex };
@@ -42,7 +39,7 @@ namespace sw
                     continue;
                 for ( AbsolutePath& filePath : listFilePath )
                 {
-                    const string key = StringUtil::toLower( PathText::getFileNamePart( filePath.str() ) );
+                    const string key = StringUtil::toLower( PathUtil::getFileNamePart( filePath.str() ) );
                     if ( _mapFileNameToPath.find( key ) == _mapFileNameToPath.end() )
                         _mapFileNameToPath.emplace( key, std::move( filePath ) );
                 }
@@ -51,11 +48,8 @@ namespace sw
         const auto iter = _mapFileNameToPath.find( StringUtil::toLower( fileName ) );
         return iter != _mapFileNameToPath.end() ? iter->second : AbsolutePath{};
     }
-} // namespace sw
 #endif
 
-namespace sw
-{
     vector<AbsolutePath> SystemFontLocator::getSystemFontFolders()
     {
         vector<AbsolutePath> listFolder;

@@ -32,7 +32,7 @@ def record_rerun(run_dir: pathlib.Path) -> None:
 
 
 def resolve_target(names: dict[int, str], target: str) -> tuple[int, str]:
-    """@p target 은 전체 이름(`game.testbed.surface_footprint`)이나 끝 조각(`surface_footprint`)."""
+    """@p target 은 전체 이름(`game.outdoor.surface_footprint`)이나 끝 조각(`surface_footprint`)."""
     matches = _match_target(names, target)
     if len(matches) != 1:
         sys.exit(f'단계 {target!r} 를 체인 목록에서 {"찾지 못했다" if not matches else "하나로 정하지 못했다: " + ", ".join(n for _, n in matches)}')

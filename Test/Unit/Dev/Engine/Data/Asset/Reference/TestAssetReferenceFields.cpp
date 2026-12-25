@@ -102,9 +102,9 @@ SW_TEST_CASE( AssetReferenceFieldsTest, CatalogEntryBaseReferencesTheFileOnly )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
-    const vector<string> listPath = extractPaths( params, R"(<Root><Item _base="common/data/common.items.xml#helmet_knight"/><Item _base="helmet_knight"/></Root>)", AssetReferenceSyntax::XML );
+    const vector<string> listPath = extractPaths( params, R"(<Root><Item _base="common/definitions/catalogs/common.items.xml#helmet_knight"/><Item _base="helmet_knight"/></Root>)", AssetReferenceSyntax::XML );
     SW_REQUIRE_EQUAL( listPath.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_EQUAL( listPath[0], string( "common/data/common.items.xml" ) );
+    SW_EXPECT_EQUAL( listPath[0], string( "common/definitions/catalogs/common.items.xml" ) );
 }
 
 /**
@@ -156,7 +156,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, ExtractsJSONAndCMake )
 
 /**
  * @brief [AssetReferenceFieldsTest] 임포트 산출물(원본과 같은 콘텐츠 경로)은 그 파일이 있어야 있고, 원본이 있다는 것만으로는 통과하지 않는지 검증. 실행마다의 사본(`scratch/`)은 검사하지 않는다
- * @details 음성 대조: 원본으로 풀던 판은 원본(`knight.glb`)이 있으면 그 옆 폴더의 없는 이름(`knight/typo.material`)도 통과시켰다(감시자 6차).
+ * @details 음성 대조: 원본으로 풀던 판은 원본(`knight.glb`)이 있으면 그 산출물 자리의 없는 이름(`materials/…/knight/typo.material`)도 통과시켰다(감시자 6차).
  */
 SW_TEST_CASE( AssetReferenceFieldsTest, ImportedOutputsResolveOnlyWhenTheyExist )
 {
@@ -165,14 +165,14 @@ SW_TEST_CASE( AssetReferenceFieldsTest, ImportedOutputsResolveOnlyWhenTheyExist 
     AssetIDSet assets;
     assets.addFile( "raw/common/models/kaykit/knight/knight.glb" );
     assets.addFile( "common/models/kaykit/knight/knight.mesh" );
-    assets.addFile( "common/models/kaykit/knight/knight/clips/idle.animclip" );
+    assets.addFile( "common/animation/kaykit/knight/knight/idle.animclip" );
     SW_EXPECT_TRUE( assets.contains( "common/models/kaykit/knight/knight.mesh" ) );
-    SW_EXPECT_TRUE( assets.contains( "common/models/kaykit/knight/knight/clips" ) ); // 옆 폴더
+    SW_EXPECT_TRUE( assets.contains( "common/animation/kaykit/knight/knight" ) );       // 형식 폴더
     SW_EXPECT_TRUE( assets.contains( "common/models" ) );                               // 콘텐츠 폴더
     SW_EXPECT_TRUE( assets.contains( "raw/common/models" ) );                           // 원본 폴더
-    SW_EXPECT_FALSE( assets.contains( "common/models/kaykit/knight/knight/typo.material" ) ); // 원본은 있지만 산출물이 없다
-    SW_EXPECT_FALSE( assets.contains( "common/models/kaykit/knight/knight/knight.skeleton.xml" ) );
-    SW_EXPECT_FALSE( assets.contains( "common/models/kaykit/rogue.mesh" ) );
+    SW_EXPECT_FALSE( assets.contains( "common/materials/kaykit/knight/knight/typo.material" ) ); // 원본은 있지만 산출물이 없다
+    SW_EXPECT_FALSE( assets.contains( "common/rigs/kaykit/knight/knight/knight.skeleton.xml" ) );
+    SW_EXPECT_FALSE( assets.contains( "common/models/kaykit/adventurers/rogue.mesh" ) );
     SW_EXPECT_FALSE( params.isChecked( "scratch/assetmanage/probe.material" ) );
     // 산출물과 손 머티리얼은 id 로 갈리지 않는다 — 부르는 쪽이 이름 판정과 디스크 정체성(`isImportOutput`)을 함께 묻는다
     SW_EXPECT_TRUE( params.isReferrer( "common/materials/kaykit/knight/knight/a.material" ) );

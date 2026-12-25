@@ -245,7 +245,7 @@ namespace
 SW_TEST_CASE( GPUSpanPoolUploadTest, VertexPoolUploadBytesAndRepacks )
 {
     test::FakeRHIDevice device;
-    const uint64        vertexBytes = static_cast<uint64>( Util::kVertexCount ) * ( constant::render::kMeshPositionStride + constant::render::getMeshAttributeStride( MeshVertexFormat::Packed ) );
+    const uint64        vertexBytes = static_cast<uint64>( Util::kVertexCount ) * ( constant::render::kMeshPositionStride + constant::render::MeshVertexTable::getMeshAttributeStride( MeshVertexFormat::Packed ) );
     const uint64        indexBytes  = 3u * uint64{ sizeof( uint32 ) };
 
     vector<shared_ptr<Mesh>> listOwned = Util::makeMeshes( 2000 );

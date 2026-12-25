@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  폐허 시련(minigames/ruin_trial)의 입력. 걷기는 공통 Move 축이다. 레이어 RuinTrial 은 꺼져 있고 미니게임의 inputContexts 가 켠다.
+  폐허 시련(maps/ruin_trial)의 입력. 걷기는 공통 Move 축이다. 레이어 RuinTrial 은 꺼져 있고 미니게임의 inputContexts 가 켠다.
 -->
 <InputMap>
 	<layers>

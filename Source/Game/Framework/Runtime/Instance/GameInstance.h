@@ -196,7 +196,7 @@ namespace sw
 
         /**
          * @brief 상태 스냅샷 직렬화 직전에 부르는 준비 훅입니다.
-         * @details 컴포넌트 상태를 뜨고 세운 것을 걷은 뒤다. PROPERTY 밖의 상태는 컴포넌트가 코덱으로 싣는다(`registerStatefulComponent` · `StatefulComponentRegistrar`) — 여기서 싣지 않는다.
+         * @details 컴포넌트 상태를 뜨고 세운 것을 걷은 뒤다. PROPERTY 밖의 상태는 컴포넌트가 코덱으로 싣는다(`registerStatefulComponent` · `StatefulComponentAutoRegister`) — 여기서 싣지 않는다.
          *          파생이 세운 것 가운데 걷기에 걸리지 않는 것만 걷는다.
          */
         virtual void onBeforeStateSerialize() {}
@@ -207,7 +207,7 @@ namespace sw
         virtual void onAfterStateDeserialize() {}
 
         /**
-         * @brief 상태 스냅샷 봉투입니다. 파생 생성자가 PROPERTY 밖의 상태를 가진 컴포넌트 타입을 올린다(`registerStatefulComponent`. 프레임워크 타입은 정의한 .cpp 의 `StatefulComponentRegistrar`).
+         * @brief 상태 스냅샷 봉투입니다. 파생 생성자가 PROPERTY 밖의 상태를 가진 컴포넌트 타입을 올린다(`registerStatefulComponent`. 프레임워크 타입은 정의한 .cpp 의 `StatefulComponentAutoRegister`).
          */
         GameStateSnapshot& getStateSnapshot() { return _stateSnapshot; }
         /**

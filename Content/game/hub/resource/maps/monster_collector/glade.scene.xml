@@ -43,8 +43,8 @@
 					</RigidBodyComponent>
 					<!-- 모델은 바닥 가운데가 원점이라 몸(상자) 밑면으로 내리고, 부모 배율을 나눠 실제 배율 0.4 로 맞춘다 -->
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="0.5,0.266667,0.5" _attachOwner="None" _attachComponent="#63e709ac676dd304"
-					               _meshID="common/models/quaternius/nature/common_tree/common_tree_1.mesh" _materialPath="common/materials/quaternius/nature/common_tree/common_tree_1/bark_normaltree.material" _sectionName="bark_normaltree" _boundsRadius="7.6" _bVisible="true" />
-					<MeshSectionComponent _localID="163493842152903305" _attachComponent="#0244d8c8807cd288" _materialPath="common/materials/quaternius/nature/common_tree/common_tree_1/leaves_normaltree.material" _sectionName="leaves_normaltree" _boundsRadius="7.6" />
+					               _meshID="common/models/quaternius/nature/common_tree_1.mesh" _materialPath="common/materials/quaternius/nature/common_tree_1/bark_normaltree.material" _sectionName="bark_normaltree" _boundsRadius="7.6" _bVisible="true" />
+					<MeshSectionComponent _localID="163493842152903305" _attachComponent="#0244d8c8807cd288" _materialPath="common/materials/quaternius/nature/common_tree_1/leaves_normaltree.material" _sectionName="leaves_normaltree" _boundsRadius="7.6" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -61,8 +61,8 @@
 						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="0.5,0.266667,0.5" _attachOwner="None" _attachComponent="#63e709ac676dd304"
-					               _meshID="common/models/quaternius/nature/common_tree/common_tree_2.mesh" _materialPath="common/materials/quaternius/nature/common_tree/common_tree_2/bark_normaltree.material" _sectionName="bark_normaltree" _boundsRadius="7.9" _bVisible="true" />
-					<MeshSectionComponent _localID="163493842152903305" _attachComponent="#0244d8c8807cd288" _materialPath="common/materials/quaternius/nature/common_tree/common_tree_2/leaves_normaltree.material" _sectionName="leaves_normaltree" _boundsRadius="7.9" />
+					               _meshID="common/models/quaternius/nature/common_tree_2.mesh" _materialPath="common/materials/quaternius/nature/common_tree_2/bark_normaltree.material" _sectionName="bark_normaltree" _boundsRadius="7.9" _bVisible="true" />
+					<MeshSectionComponent _localID="163493842152903305" _attachComponent="#0244d8c8807cd288" _materialPath="common/materials/quaternius/nature/common_tree_2/leaves_normaltree.material" _sectionName="leaves_normaltree" _boundsRadius="7.9" />
 				</_listComponent>
 			</GameObject>
 		</node>

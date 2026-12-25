@@ -15,7 +15,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "shared/sky_atmosphere.hlsli"
+#include "shared/sky/sky_atmosphere.hlsli"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

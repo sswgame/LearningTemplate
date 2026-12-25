@@ -117,7 +117,7 @@ namespace sw
         _listRegistration.push_back( registry.registerOptionProvider( "localization.languages",
                                                                       SW_DELEGATE_METHOD( UserSettingOptionProviderDelegate, &UserSettingsEngineHandlers::collectLanguages, this ) ) );
         // 기능 폴더가 스스로 올린 묶음(오디오의 `audio.*`)도 스키마를 읽기 전에 올린다 — 그 폴더를 짓지 않는 구성에는 없다.
-        UserSettingsHandlerSetRegistrar::registerAll( registry, _listRegistration );
+        UserSettingsHandlerSetAutoRegister::registerAll( registry, _listRegistration );
     }
 
     void UserSettingsEngineHandlers::shutdown()

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  택틱스 SRPG 규칙 테스트(automation/kit_demos/srpg_initiative) — 개별 차례(반응 + 운동성이 큰 쪽부터) · ZOC · 이동하는 적.
+  차례: 척후 30 → 약탈병 20 → 경비병 15 → 기사 10(파일럿 반응 10 + 운동성). 피해는 1000 으로 딱 떨어진다(srpg_support 와 같은 셈).
+-->
+<SRPGCatalog _base="guid:4f1f6edd7e6e281918eb8d1426f35d1c">
+	<Rules moraleOnHit="0" moraleOnKill="0" moraleOnEvade="0" moraleOnDamaged="0" turnMode="Individual" zoneOfControl="true"/>
+	<Weapon id="rule_sword" name="Sword" kind="Melee" maxRange="1" power="1000" hit="999" crit="-999"/>
+	<Unit id="rule_knight" name="Rule Knight" hp="5000" en="0" move="4" armor="100" weapons="rule_sword"/>
+	<Unit id="rule_scout" name="Rule Scout" hp="5000" en="0" move="4" armor="100" mobility="20" weapons="rule_sword"/>
+	<Unit id="rule_guard" name="Rule Guard" hp="5000" en="0" move="0" armor="100" mobility="5" weapons="rule_sword"/>
+	<Unit id="rule_raider" name="Rule Raider" hp="5000" en="0" move="4" armor="100" mobility="10" weapons="rule_sword"/>
+</SRPGCatalog>

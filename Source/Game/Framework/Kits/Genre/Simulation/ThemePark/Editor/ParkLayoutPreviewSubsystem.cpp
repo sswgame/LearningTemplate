@@ -46,8 +46,8 @@ namespace sw::editor
         if ( pFolderWatch == nullptr )
             return;
         const IDirectoryWatcher::ChangedDelegate onChanged = SW_DELEGATE_METHOD( IDirectoryWatcher::ChangedDelegate, &ParkLayoutPreviewSubsystem::onDataFolderChanged, this );
-        const string                             layoutDir{ PathText::getFolderPart( _layoutPath ) };
-        const string                             coasterDir{ PathText::getFolderPart( coasterPath ) };
+        const string                             layoutDir{ PathUtil::getFolderPart( _layoutPath ) };
+        const string                             coasterDir{ PathUtil::getFolderPart( coasterPath ) };
         _layoutWatch = pFolderWatch->watchAssetFolder( layoutDir, { ".xml" }, onChanged );
         if ( coasterDir != layoutDir )
             _coasterWatch = pFolderWatch->watchAssetFolder( coasterDir, { ".xml" }, onChanged );
@@ -71,7 +71,7 @@ namespace sw::editor
     {
         const string& packRoot = editor::getSubsystem<const GameConfig>()._packRoot.get();
         // 미니게임 하나만 쓰는 배치는 그 미니게임 전용 줄이다 — 열린 씬을 맵으로 적은 미니게임이 소유다(런타임 미니게임 범위와 같은 규칙).
-        const Scene* const pScene = editor::getActiveScene();
+        const Scene* const pScene = editor::EditorSceneUtil::getActiveScene();
         const string&      owner  = refreshOwnerOfActiveScene( packRoot, pScene != nullptr ? string_view{ pScene->getSourcePath() } : string_view{}, bForce );
         // 패널과 시각화가 프레임마다 부른다 — 소유자 열쇠 · 폴더가 그대로이고 이미 읽었으면 경로 만들기와 파일 확인(디스크 조회)을 건너뛴다.
         const bool bAlreadyRead = _model.getState() != ParkLayoutLoadState::Unread && _model.getState() != ParkLayoutLoadState::Missing;

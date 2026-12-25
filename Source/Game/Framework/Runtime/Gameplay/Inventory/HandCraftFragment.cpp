@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/HandCraftFragment.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Game/Framework/Runtime/Character/Input/TimingJudge.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 

@@ -54,7 +54,7 @@ namespace sw
         void markHeaderError( ParsedHeader& header );
         /**
          * @brief @p cursor 의 바깥 형식 사슬에 public 이 아닌 고리가 있는지 @p outbHidden 에 적습니다.
-         * @details 생성 등록기(`sw::generated::Registrar<…>`)는 바깥 형식의 `REFLECT_BODY()` 가 주는 friend 로만 숨은 이름에 닿는다. 그래서 public 이 아닌 고리의 바깥 형식은
+         * @details 생성한 서술자 공급자(`sw::generated::DescProvider<…>`)는 바깥 형식의 `REFLECT_BODY()` 가 주는 friend 로만 숨은 이름에 닿는다. 그래서 public 이 아닌 고리의 바깥 형식은
          *          REFLECT 여야 한다 — 아니면 알리고 false 입니다(생성 코드가 컴파일에서야 접근 오류로 멈추지 않게).
          */
         [[nodiscard]] bool tryResolveHiddenNested( CXCursor cursor, const string& fqn, bool& outbHidden ) const;

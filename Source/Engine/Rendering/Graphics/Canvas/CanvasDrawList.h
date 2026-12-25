@@ -20,7 +20,7 @@
 #include "Engine/Rendering/Graphics/Core/RHISurfaceExtent.h"
 
 #include "shared/binding/binding_slots.hlsli"
-#include "shared/canvas_quad.hlsli"
+#include "shared/sprite/canvas_quad.hlsli"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

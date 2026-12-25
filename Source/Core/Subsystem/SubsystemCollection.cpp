@@ -103,7 +103,7 @@ namespace sw
           { return owned._pSubsystem == &subsystem; } ); };
         const bool bBothOwned = isOwned( dependent ) && isOwned( dependency );
         if ( &dependent == &dependency || bBothOwned == false )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
         _listAddedDependency.push_back( AddedDependency{ &dependent, &dependency } );
         _bSorted = SW_FALSE;
     }
@@ -293,15 +293,16 @@ namespace sw
         // 모두를 멈춘 뒤에 놓는다 — 한 서브시스템이 비우는 남은 일(완료 콜백)이 먼저 놓인 다른 서브시스템을 부르지 않게.
         // 시계가 없는 범위(코어)는 재지 않고 목록도 잡지 않는다 — 코어 범위의 소멸이 종료 누수 보고를 하므로 그때 산 목록이 보고에 찍힌다.
         _listShutdownTiming.clear();
+        const size_t ownedCount = _listInitialized.size();
         if ( _bTimingEnabled )
-            _listShutdownTiming.resize( _listInitialized.size() );
-        for ( size_t order = _listInitialized.size(); order > 0; --order )
+            _listShutdownTiming.resize( ownedCount );
+        for ( size_t order = ownedCount; order > 0; --order )
         {
             Subsystem* const           pSubsystem = _listOwned[_listInitialized[order - 1]]._pSubsystem;
             const MonotonicNanoseconds start      = _bTimingEnabled ? MonotonicClock::now() : MonotonicNanoseconds{};
             pSubsystem->stopSubsystem();
             if ( _bTimingEnabled )
-                _listShutdownTiming[order - 1] = { pSubsystem->getSubsystemName(), ( MonotonicClock::now() - start ).toMicroseconds() };
+                _listShutdownTiming[ownedCount - order] = { pSubsystem->getSubsystemName(), ( MonotonicClock::now() - start ).toMicroseconds() };
         }
         while ( _listInitialized.empty() == false )
         {
@@ -310,7 +311,7 @@ namespace sw
             const MonotonicNanoseconds start = _bTimingEnabled ? MonotonicClock::now() : MonotonicNanoseconds{};
             _listOwned[index]._pSubsystem->shutdownSubsystem();
             if ( _bTimingEnabled )
-                _listShutdownTiming[_listInitialized.size()]._micros += ( MonotonicClock::now() - start ).toMicroseconds();
+                _listShutdownTiming[ownedCount - 1 - _listInitialized.size()]._micros += ( MonotonicClock::now() - start ).toMicroseconds();
         }
     }
 

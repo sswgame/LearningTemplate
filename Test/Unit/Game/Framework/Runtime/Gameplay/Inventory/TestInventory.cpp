@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 
 #include <limits>
 
@@ -387,6 +388,100 @@ SW_TEST_CASE( CraftingTest, CancelReturnsWornInputWithSameDurability )
     SW_REQUIRE_TRUE( returnedSlot.has_value() );
     SW_EXPECT_EQUAL( 40.0f, inventory.getSlot( returnedSlot.value() )._durability );
     SW_EXPECT_EQUAL( 2, inventory.getItemCount( kStone ) );
+}
+
+/**
+ * @brief [CraftingTest] 태그 재료는 품질 하한을 지킨 것 가운데 낮은 품질부터 쓰고, id 재료로 쓴 것을 태그 재료로 다시 세지 않는다. 취소는 꺼낸 그 아이템을 돌려준다
+ */
+SW_TEST_CASE( CraftingTest, TagInputTakesTheLowestQualityThatFits )
+{
+    (void)sw::test::declareTestTag( "Test.Produce.Egg" );
+    sw::ItemCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog>
+        <Item id="egg" maxStack="9" tags="Test.Produce.Egg"/><Item id="fine_egg" maxStack="9" tags="Test.Produce.Egg" quality="1"/>
+        <Item id="best_egg" maxStack="9" tags="Test.Produce.Egg" quality="2"/><Item id="cake" maxStack="9"/>
+    </ItemCatalog>)",
+                                                   "CraftingTest" ) );
+    sw::RecipeCatalog recipes;
+    SW_REQUIRE_TRUE( recipes.loadFromDetachedText( R"(<RecipeCatalog>
+        <Recipe id="Fine" time="5"><InTag tag="Test.Produce" minQuality="1"/><Out item="cake"/></Recipe>
+        <Recipe id="Pair"><In item="egg"/><InTag tag="Test.Produce.Egg"/><Out item="cake"/></Recipe>
+    </RecipeCatalog>)",
+                                                   "CraftingTest" ) );
+    const sw::hashed_string kFine{ "Fine" };
+    const sw::hashed_string kPair{ "Pair" };
+    const sw::hashed_string kEgg{ "egg" };
+    const sw::hashed_string kFineEgg{ "fine_egg" };
+    const sw::hashed_string kBestEgg{ "best_egg" };
+    const sw::hashed_string kNoStation{};
+    sw::Crafter             crafter{ recipes };
+
+    sw::Inventory inventory{ catalog, 6 };
+    SW_REQUIRE_EQUAL( 1, inventory.addItem( kEgg, 1 ) );
+    SW_EXPECT_TRUE( crafter.evaluate( kFine, inventory, kNoStation, 1 ) == sw::CraftResult::MissingInputs ); // 품질이 모자라다
+    SW_EXPECT_TRUE( crafter.evaluate( kPair, inventory, kNoStation, 1 ) == sw::CraftResult::MissingInputs ); // 하나를 두 줄에 세지 않는다
+
+    SW_REQUIRE_EQUAL( 1, inventory.addItem( kFineEgg, 1 ) );
+    SW_REQUIRE_EQUAL( 1, inventory.addItem( kBestEgg, 1 ) );
+    SW_EXPECT_TRUE( crafter.evaluate( kFine, inventory, kNoStation, 1, 2 ) == sw::CraftResult::Ok );
+    SW_EXPECT_TRUE( crafter.evaluate( kFine, inventory, kNoStation, 1, 3 ) == sw::CraftResult::MissingInputs );
+
+    SW_REQUIRE_TRUE( crafter.enqueue( kFine, inventory, kNoStation, 1 ) == sw::CraftResult::Ok );
+    SW_EXPECT_EQUAL( 1, inventory.getItemCount( kEgg ) );
+    SW_EXPECT_EQUAL( 0, inventory.getItemCount( kFineEgg ) );
+    SW_EXPECT_EQUAL( 1, inventory.getItemCount( kBestEgg ) ); // 뒤쪽 칸이지만 더 좋은 것은 남긴다
+    SW_REQUIRE_TRUE( crafter.cancel( 0, inventory ) );
+    SW_EXPECT_EQUAL( 1, inventory.getItemCount( kFineEgg ) );
+
+    SW_REQUIRE_TRUE( crafter.craft( kPair, inventory, kNoStation, 1 ) == sw::CraftResult::Ok );
+    SW_EXPECT_EQUAL( 0, inventory.getItemCount( kEgg ) );
+    SW_EXPECT_EQUAL( 0, inventory.getItemCount( kFineEgg ) );
+    SW_EXPECT_EQUAL( 1, inventory.getItemCount( kBestEgg ) );
+}
+
+/**
+ * @brief [CraftingTest] 한 아이템이 여러 재료 줄에 맞으면 다른 줄이 다음 횟수에 쓸 것을 남긴다. 태그 줄을 적은 순서는 상관없다
+ * @details 결함: 태그 줄이 품질만 보고 egg 부터 먹어 둘째 횟수의 좁은 줄이 비었다. 변이: `MaterialSlot::_lineCount` 비교를 지우면 진다.
+ */
+SW_TEST_CASE( CraftingTest, OverlappingInputsLeaveEnoughForTheNextUnit )
+{
+    (void)sw::test::declareTestTag( "Test.Produce.Egg" );
+    (void)sw::test::declareTestTag( "Test.Produce.Milk" );
+    sw::ItemCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog>
+        <Item id="egg" maxStack="9" tags="Test.Produce.Egg"/><Item id="fine_egg" maxStack="9" tags="Test.Produce.Egg" quality="1"/>
+        <Item id="milk" maxStack="9" tags="Test.Produce.Milk" quality="1"/><Item id="cake" maxStack="9"/>
+    </ItemCatalog>)",
+                                                   "CraftingTest" ) );
+    sw::RecipeCatalog recipes;
+    SW_REQUIRE_TRUE( recipes.loadFromDetachedText( R"(<RecipeCatalog>
+        <Recipe id="IDAndTag"><In item="egg"/><InTag tag="Test.Produce.Egg"/><Out item="cake"/></Recipe>
+        <Recipe id="NarrowFirst"><InTag tag="Test.Produce.Egg"/><InTag tag="Test.Produce"/><Out item="cake"/></Recipe>
+        <Recipe id="WideFirst"><InTag tag="Test.Produce"/><InTag tag="Test.Produce.Egg"/><Out item="cake"/></Recipe>
+    </RecipeCatalog>)",
+                                                   "CraftingTest" ) );
+    struct OverlapCase
+    {
+        sw::hashed_string _recipe;
+        sw::hashed_string _otherItem;
+    };
+    const OverlapCase arrCase[] = {
+        { sw::hashed_string( "IDAndTag" ), sw::hashed_string( "fine_egg" ) },
+        { sw::hashed_string( "NarrowFirst" ), sw::hashed_string( "milk" ) },
+        { sw::hashed_string( "WideFirst" ), sw::hashed_string( "milk" ) },
+    };
+    for ( const OverlapCase& overlap : arrCase )
+    {
+        sw::Inventory inventory{ catalog, 6 };
+        sw::Crafter   crafter{ recipes };
+        SW_REQUIRE_EQUAL( 2, inventory.addItem( sw::hashed_string( "egg" ), 2 ) );
+        SW_REQUIRE_EQUAL( 2, inventory.addItem( overlap._otherItem, 2 ) );
+        SW_EXPECT_TRUE( crafter.evaluate( overlap._recipe, inventory, sw::hashed_string{}, 1, 3 ) == sw::CraftResult::MissingInputs );
+        SW_EXPECT_TRUE( crafter.craft( overlap._recipe, inventory, sw::hashed_string{}, 1, 2 ) == sw::CraftResult::Ok );
+        SW_EXPECT_EQUAL( 0, inventory.getItemCount( sw::hashed_string( "egg" ) ) );
+        SW_EXPECT_EQUAL( 0, inventory.getItemCount( overlap._otherItem ) );
+        SW_EXPECT_EQUAL( 2, inventory.getItemCount( sw::hashed_string( "cake" ) ) );
+    }
 }
 
 /**

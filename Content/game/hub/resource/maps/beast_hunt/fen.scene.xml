@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="BeastHuntFen">
-	<!-- 늪지 수렵장 쿼터뷰 — 괴물 · 무기 · 장비는 data/beast_hunt/fen.beasthunt.xml. -->
+	<!-- 늪지 수렵장 쿼터뷰 — 괴물 · 무기 · 장비는 definitions/beast_hunt/fen.beasthunt.xml. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>

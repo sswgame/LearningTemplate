@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 잠입 시연(maps/gameplay/stealth_demo)의 법. 죄 둘: 훔치기(형기 2일 분량), 탈옥(2일 분량). 수배는 시나리오 동안 식지 않게 길게 둔다. -->
+<LawCatalog currency="Dollar">
+	<Crime id="theft" bounty="50" wanted="1"/>
+	<Crime id="jailbreak" bounty="30" wanted="1"/>
+	<Region id="Keep" wantedCooldown="600" bountyPerJailDay="25" maxJailDays="7" bailScale="1.5" escapeCrime="jailbreak"/>
+	<Region id="Guild" wantedCooldown="600" bountyPerJailDay="25" maxJailDays="3" bailScale="2"/> <!-- 진영(상인 길드)의 관할. 수배 · 현상금이 Keep 과 따로 쌓인다 -->
+	<Pursuit name="guards" level="1" lawmen="2"/> <!-- Guard 다음으로 초소(Post)의 Deputy 가 나선다 -->
+</LawCatalog>

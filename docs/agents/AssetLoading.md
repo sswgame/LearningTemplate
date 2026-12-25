@@ -18,7 +18,7 @@
 | R8 같은 일은 하나 | 같은 판정 · 정규화 · 표 · 파서는 하나. 답을 아는 쪽이 값을 넘긴다 |
 | R9 구성 차이는 크기대로 | [CppStyle](CppStyle.md) "Build configuration switches" |
 
-- 디스크 입구는 `AbsolutePath`(`tryMake` · `tryResolve`, `FileUtil::toDiskPath`)로 받는다. `PathText::isAbsolutePath` 는 `C:foo` 도 절대로 본다.
+- 디스크 입구는 `AbsolutePath`(`tryMake` · `tryResolve`, `FileUtil::toDiskPath`)로 받는다. `PathUtil::isAbsolutePath` 는 `C:foo` 도 절대로 본다.
 - 루트는 `ProcessRoots`(실행 산출물 `Logs` · `Crashes` · `Screenshots` · `BugReports` · `Automation` 등 · `Cache` 다시 만드는 캐시 · `State` 잃으면 안 되는 상태, 폴더 이름 리터럴 · 작업 폴더 의존 금지), 사용자 폴더는 `UserDataPath`. 소스 트리의 `Cache` · `State` 는 `build/` 아래라, 새로 지을 때 `build/` 를 통째로 지우지 말고 `build/<프리셋>` 만 지운다.
 - 명령줄 디스크 경로는 `CommandLineDiskPath`, 개발 명령은 `readDiskPathArgument`.
 - 런타임 게임 코드는 디스크 경로 · `Content/` 의 `FileUtil` 읽기를 쓰지 않는다(`AssetIO` · 에셋 캐시). 데이터로 정한 경로는 `DataPath`.
@@ -61,4 +61,4 @@
 
 - 새 XML 형식은 견본 한 줄을 `TestXMLFormatRoundTrip.cpp` 의 표에 더한다(읽고 쓴 꼴이 견본과 같고 다시 읽은 값이 같다). JSON 형식과 엔진 밖 모듈의 형식은 그 모듈의 테스트에서 `FormatRoundTripTestUtil` 에 모든 칸을 적은 견본을 넘긴다. 설정 표가 서기 전에 엔진 설정이 필요하면 `BakedEngineConfig::readSection<T>` 로 그 섹션만 읽는다.
 - 실행 상태 저장 · 복원(세이브 몫 · 리플레이 키 · 되감기 키 포함)은 값 형식의 `SW_DECLARE_STATE_IO()` + `serializeState( StateIO& io )` 하나다. 이름과 상관없이 상태 바이트 함수가 칸을 손으로 맞추면 린트 `code-patterns` `statePair` 가 막는다.
-- **카탈로그 참조 엄격도**: 같은 파일 필수 id 연결은 로드 · 쿠킹 실패, 다른 팩 · 코드가 채울 연결은 `optional="true"` 경고, 코드 등록 이름 오류는 로드 실패, 다른 파일 카탈로그 연결은 둘을 쥐는 쪽이 시작 때 검사, 원소 자기 칸 오류는 그 원소 제외. 참조 검사는 `Content/engine/resource/settings/datacatalogreferences.xml` 의 `<Reference>` 줄 한 벌이다(카탈로그마다 `find( id ) == nullptr` 루프 금지). 카탈로그 항목을 가리키는 칸은 `CatalogKey<EntryDef>` + `<CatalogKey>` · `<Field>` 줄(테스트 `FieldTableMatchesReflection`).
+- **카탈로그 참조 엄격도**: 같은 파일 필수 id 연결은 로드 · 쿠킹 실패, 다른 팩 · 코드가 채울 연결은 `optional="true"` 경고, 코드 등록 이름 오류는 로드 실패, 다른 파일 카탈로그 연결은 둘을 쥐는 쪽이 시작 때 검사, 원소 자기 칸 오류는 그 원소 제외. 참조 검사는 `Content/engine/resource/settings/data_catalog_references.xml` 의 `<Reference>` 줄 한 벌이다(카탈로그마다 `find( id ) == nullptr` 루프 금지). 카탈로그 항목을 가리키는 칸은 `CatalogKey<EntryDef>` + `<CatalogKey>` · `<Field>` 줄(테스트 `FieldTableMatchesReflection`).

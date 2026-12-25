@@ -212,8 +212,8 @@ namespace sw
         const ServerImageMarker s_serverImageMarker{};
 
         /** @brief 서버 인자(`ServerArgumentList.xxx`)를 명령줄 표에 올립니다. 읽는 코드와 같은 이미지에 있어 링커가 버리지 않는다. */
-        const CommandLineOptionRegistrar s_arrArgumentRegistrar[] = {
-#define SW_REGISTER_ARGUMENT( name, valueSample, ... ) CommandLineOptionRegistrar{ ServerArguments::k##name, valueSample },
+        const CommandLineOptionAutoRegister s_arrArgumentAutoRegister[] = {
+#define SW_REGISTER_ARGUMENT( name, valueSample, ... ) CommandLineOptionAutoRegister{ ServerArguments::k##name, valueSample },
 #include "Host/Server/ServerArgumentList.xxx"
 
 #undef SW_REGISTER_ARGUMENT
@@ -547,7 +547,7 @@ namespace sw
         const Duration       maxBehind = _tickInterval * static_cast<int64>( _pServerConfig->_maxCatchUpTicks );
         MonotonicNanoseconds deadline  = MonotonicClock::now();
         // 프레임 장벽(여러 프로세스 실행, 개발 도구가 건다)이 있으면 틱 하나가 고정 시간 하나이고, 벽시계 마감 대신 장벽이 틱을 연다.
-        const bool bFrameBarrier = engine::getRunPolicy().getFrameBarrier() != nullptr;
+        const bool bFrameBarrier = DeterministicRunUtil::getRunPolicy().getFrameBarrier() != nullptr;
         if ( bFrameBarrier )
         {
             DeterministicRunSubsystem& deterministicRun = engine::getSubsystem<DeterministicRunSubsystem>();

@@ -15,6 +15,7 @@
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
@@ -272,7 +273,7 @@ namespace sw
         friend class XMLCatalog<BossRaidCatalog>;
 
     public:
-        static constexpr const utf8* kDataKind         = "BossRaidCatalog";
+        static constexpr const utf8* kDataKind         = "raid";
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".raid.xml", AssetSuffixRole::Plain },
         };

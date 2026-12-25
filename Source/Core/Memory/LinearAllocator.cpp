@@ -117,7 +117,7 @@ namespace sw
             if ( pBlock == nullptr )
                 continue;
 
-            sw_delete( pBlock ); // 블록 버퍼는 `Block::_data` 가 함께 푼다
+            Memory::destroy( pBlock ); // 블록 버퍼는 `Block::_data` 가 함께 푼다
             _arrBlock[blockIndex].store( nullptr, std::memory_order_relaxed );
         }
 
@@ -164,7 +164,7 @@ namespace sw
 
         MemoryBlock data = MemoryBlock::allocateAligned( capacity, alignof( std::max_align_t ) );
 
-        // 락 없이 읽는 표(`_arrBlock`)에 올릴 때만 소유를 놓는다. 표의 블록은 `clear()` 가 `sw_delete` 로 푼다.
+        // 락 없이 읽는 표(`_arrBlock`)에 올릴 때만 소유를 놓는다. 표의 블록은 `clear()` 가 `Memory::destroy` 로 푼다.
         unique_ptr<Block> block = make_unique<Block>();
         block->_capacity        = capacity;
         block->_offset.store( 0, std::memory_order_relaxed );

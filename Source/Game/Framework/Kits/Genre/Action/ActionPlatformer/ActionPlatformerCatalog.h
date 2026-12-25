@@ -17,6 +17,7 @@
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -32,7 +33,9 @@
 
 namespace sw
 {
+    class RunUpgradeCatalog;
     class XMLNode;
+    struct RunUpgradeDef;
 
     /** @brief 스테이지 하나입니다. */
     REFLECT()
@@ -254,8 +257,22 @@ namespace sw
         float32 _range{ 6.0f };
     };
 
+    /** @brief 구출한 NPC 가 준비 단계에 여는 시설(`<Facility npc="smith" room="Battle" upgrades="might"/>`)입니다. 구하기 전에는 그 영구 강화를 팔지 않는다. */
+    REFLECT()
+    struct ActionRogueFacilityDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "npc", Required )
+        hashed_string _npcID{};
+        PROPERTY( Name = "room", Required )
+        hashed_string _roomKind{}; ///< 이 종류의 방을 지나면 구한다
+        PROPERTY( Name = "upgrades", Required )
+        vector<CatalogKey<RunUpgradeDef>> _listUpgrade{}; ///< 이 시설이 파는 영구 강화. 한 판에서 강화 하나는 한 시설만 판다
+    };
+
     /**
-     * @brief 방 갈림길을 도는 판(`<Rogue>`)의 규칙입니다. 자식 `<Node>` · `<Floor>` 는 `RunMap` 의 것이다.
+     * @brief 방 갈림길을 도는 판(`<Rogue>`)의 규칙입니다. 자식 `<Node>` · `<Floor>` 는 `RunMap` 의 것이고 `<Facility>` 는 구출한 NPC 의 시설이다.
      * @details 판마다 `combos` · `spells` 에서 하나씩 뽑는다(Have a Nice Death 의 망토 무기 · 주문 조합).
      */
     REFLECT()
@@ -282,12 +299,15 @@ namespace sw
         PROPERTY( Name = "columns", Min = 1 )
         int32 _columnCount{ 1 };
         PROPERTY( Name = "paths", Min = 1 )
-        int32                     _pathCount{ 1 };
-        vector<RunNodeRule>       _listNodeRule{};
-        vector<RunForcedFloorDef> _listForcedFloor{};
+        int32                          _pathCount{ 1 };
+        vector<RunNodeRule>            _listNodeRule{};
+        vector<RunForcedFloorDef>      _listForcedFloor{};
+        vector<ActionRogueFacilityDef> _listFacility{};
 
         /** @brief 이 판의 갈림길 설정입니다(음수 층 번호는 끝에서 센다). */
         RunMapRules makeMapRules() const;
+        /** @brief 시설이 적은 강화가 모두 @p upgrades 의 영구 강화인지 봅니다. 아니면 오류를 남기고 false 입니다. 강화는 다른 파일이라 판을 여는 쪽이 부른다. */
+        [[nodiscard]] bool validateFacilityUpgrades( const RunUpgradeCatalog& upgrades ) const;
     };
 
     /**
@@ -298,7 +318,7 @@ namespace sw
      *        <Pattern id="gunner" start="patrol"><State id="patrol" frames="90" next="aim" onNear="aim" near="5" moveX="1"/>
      *        <State id="aim" frames="20" next="shoot"/><State id="shoot" frames="1" next="patrol" fire="true" fireSpeed="9"/></Pattern></ActionPlatformer>`
      * @details `<Grading>` 과 등급 하나 이상, 몸의 움직임 규칙 `<Motor runSpeed="7" .../>`(모든 칸 필수, 감사 K-4)는 반드시 적는다(없으면 읽기 실패다). 스키마를 어긴 원소는 넣지 않고 오류로 남긴다.
-     *          패턴의 시작 · 이어지는 상태 이름은 참조 표(`datacatalogreferences.xml` 의 `ActionPlatformer` 줄 — 같은 패턴 안)가 보고, 틀리면 읽기와 쿠킹이 실패한다.
+     *          패턴의 시작 · 이어지는 상태 이름은 참조 표(`data_catalog_references.xml` 의 `ActionPlatformer` 줄 — 같은 패턴 안)가 보고, 틀리면 읽기와 쿠킹이 실패한다.
      */
     class SW_KIT_API ActionPlatformerCatalog : public XMLCatalog<ActionPlatformerCatalog>
     {
@@ -306,7 +326,7 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.actionplatformer.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "ActionPlatformerCatalog";
+        static constexpr const utf8* kDataKind = "actionplatformer";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<ActionPlatformerCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".actionplatformer.xml", AssetSuffixRole::Plain },

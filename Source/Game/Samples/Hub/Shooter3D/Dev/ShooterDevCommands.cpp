@@ -37,7 +37,7 @@
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/GameMode/Interface/IHUDViewModelBinder.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
@@ -69,7 +69,7 @@ namespace sw
             /** @brief 활성 씬의 슈터 플레이어를 모읍니다. 씬이 없거나 하나도 없으면 그 까닭(문장이 명령 답이다)입니다. */
             [[nodiscard]] static expected<vector<ShooterPlayerComponent*>> collectPlayers()
             {
-                GameObjectManager* const pManager = game::findActiveObjectManager();
+                GameObjectManager* const pManager = game::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "cheat: no active scene" } );
                 vector<ShooterPlayerComponent*> listPlayer;
@@ -246,7 +246,7 @@ namespace sw
                     }
                     else if ( bEnemy == false )
                     {
-                        const expected<GameObject*> found = AutomationTarget::find( engine::findActiveObjectManager(), listArgument.front() );
+                        const expected<GameObject*> found = AutomationTarget::find( engine::ActiveSceneUtil::findActiveObjectManager(), listArgument.front() );
                         if ( found.has_value() == false )
                             return DevCommandFailure::make( found.error() );
                         const SceneComponent* pScene = ( *found )->getPrimarySceneComponent();

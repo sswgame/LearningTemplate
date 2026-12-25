@@ -7,7 +7,7 @@
 #include "Core/Concurrency/Queue/WorkStealingDeque.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/SpinLock.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/DynamicBitset.h"
 #include "Core/Container/array.h"
@@ -755,11 +755,11 @@ SW_TEST_CASE( DataStructureTest, WorkStealingDequeMultiThreadStress )
     constexpr int32              kStealCount = 3;
     sw::WorkStealingDeque<int32> deque( 2048 );
 
-    std::atomic<bool>  bProducerDone{ false };
-    std::atomic<int64> totalSumPopped{ 0 };
-    std::atomic<int32> totalCountPopped{ 0 };
-    std::atomic<int64> totalSumStolen{ 0 };
-    std::atomic<int32> totalCountStolen{ 0 };
+    sw::atomic<bool>  bProducerDone{ false };
+    sw::atomic<int64> totalSumPopped{ 0 };
+    sw::atomic<int32> totalCountPopped{ 0 };
+    sw::atomic<int64> totalSumStolen{ 0 };
+    sw::atomic<int32> totalCountStolen{ 0 };
 
     // 1) 3개 Stealer 스레드
     sw::vector<sw::thread> listStealer;
@@ -1269,7 +1269,7 @@ SW_TEST_CASE( DataStructureTest, DynamicBitsetBlockOperationsMatchBitModel )
  */
 SW_TEST_CASE( DataStructureTest, AssociativeContainersFindWithoutBuildingAKey )
 {
-    const sw::string      stored{ "engine/shaders/gbuffer.hlsl" };
+    const sw::string      stored{ "engine/shaders/surface/gbuffer.hlsl" };
     const sw::string_view probe{ stored.data(), stored.size() };
     const sw::string_view missing{ "engine/shaders/none.hlsl" };
 
@@ -1545,9 +1545,9 @@ SW_TEST_CASE( DataStructureTest, StringHashAgreesAcrossKeyFormsAndSeparatesKeys 
 
     // 조회도 세 모양으로 된다.
     sw::unordered_map<sw::string, int32> mapName;
-    mapName.emplace( sw::string( "engine/materials/glass_material.material" ), 7 );
-    SW_EXPECT_TRUE( ContainerUtil::find( mapName, sw::string_view( "engine/materials/glass_material.material" ) ) != mapName.end() );
-    SW_EXPECT_TRUE( mapName.find( sw::string( "engine/materials/glass_material.material" ) ) != mapName.end() );
+    mapName.emplace( sw::string( "engine/materials/effects/glass_material.material" ), 7 );
+    SW_EXPECT_TRUE( ContainerUtil::find( mapName, sw::string_view( "engine/materials/effects/glass_material.material" ) ) != mapName.end() );
+    SW_EXPECT_TRUE( mapName.find( sw::string( "engine/materials/effects/glass_material.material" ) ) != mapName.end() );
     SW_EXPECT_TRUE( ContainerUtil::find( mapName, sw::string_view( "engine/materials/glassmaterial.materia" ) ) == mapName.end() );
 }
 

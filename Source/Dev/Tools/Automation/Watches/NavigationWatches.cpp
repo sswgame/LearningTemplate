@@ -164,8 +164,8 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( navCompletedPathRequests, "Nav.CompletedPathRequests", "Async navmesh path requests harvested so far (cancelled ones are not counted)",
-                         &tryGetSceneSubsystemValue<&SceneNavigationSubsystem::getCompletedPathRequestCount>, Simulation );
-    SW_AUTOMATION_WATCH( navAgentCount, "Nav.AgentCount", "NavMesh agents registered in the scene", &tryGetSceneSubsystemValue<&SceneNavigationSubsystem::getAgentCount>, Simulation );
+                         &AutomationWatchUtil::tryGetSceneSubsystemValue<&SceneNavigationSubsystem::getCompletedPathRequestCount>, Simulation );
+    SW_AUTOMATION_WATCH( navAgentCount, "Nav.AgentCount", "NavMesh agents registered in the scene", &AutomationWatchUtil::tryGetSceneSubsystemValue<&SceneNavigationSubsystem::getAgentCount>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( navAreaCost, "Nav.AreaCost", "Path cost multiplier of a navigation area for an agent type (key = <agent type>:<area>; empty agent = default); -1 when the area is closed to it",
                                &NavigationWatchesInternal::tryGetAreaCost, false, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( navPathLength, "Nav.PathLength", "Length (m) of the navmesh path from the target to the object named by key (coarse points past streamed-out tiles included); absent without one reaching it",

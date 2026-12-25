@@ -13,7 +13,7 @@
 #include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
-#include "Engine/Data/Serialization/Serializer/StrictRead.h"
+#include "Engine/Data/Serialization/Serializer/StrictReadResult.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 
 #include "Foundation/Reflection/IContainerWrapper.h"
@@ -29,16 +29,16 @@ namespace sw
         struct JSONSerializerInternal
         {
             /** @brief 객체로 읽힌 @p root 를 엄격하게 읽습니다(엄격한 `deserialize` 의 몸통). */
-            [[nodiscard]] static StrictRead readStrictRoot( const JSONValue& root, void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )
+            [[nodiscard]] static StrictReadResult readStrictRoot( const JSONValue& root, void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )
             {
                 if ( pInstance == nullptr || root.isObject() == false )
-                    return StrictRead( typeInfo, SerializeReadResult::NotParsed, {}, {} );
+                    return StrictReadResult( typeInfo, SerializeReadResult::NotParsed, {}, {} );
                 vector<SchemaOrphanValue> listOrphan;
                 const SerializeReadResult result = JSONSerializer::readObject( root, pInstance, typeInfo, &listOrphan, nullptr, context ) == FieldReadResult::Read ? SerializeReadResult::Read : SerializeReadResult::Rejected;
                 // 필수 칸은 초기값으로 대신하지 않는다.
                 vector<string> listMissing;
                 JSONSerializer::collectMissingRequired( root, typeInfo, listMissing );
-                return StrictRead( typeInfo, result, std::move( listOrphan ), std::move( listMissing ) );
+                return StrictReadResult( typeInfo, result, std::move( listOrphan ), std::move( listMissing ) );
             }
 
             /**
@@ -318,7 +318,7 @@ namespace sw
                 // 키는 멤버 이름(글)이다 — XML 의 `key` 속성과 같은 길로 읽는다.
                 ContainerReadResult readMapKey( const MutableValueAddress key, const hashed_string& keyTypeName ) override
                 {
-                    const bool bRead = _pCurrentKey != nullptr && parseTextValueCoerced( key, keyTypeName, _shape.findBinding( keyTypeName ), *_pCurrentKey, _context );
+                    const bool bRead = _pCurrentKey != nullptr && SchemaReadUtil::parseTextValueCoerced( key, keyTypeName, _shape.findBinding( keyTypeName ), *_pCurrentKey, _context );
                     return bRead ? ContainerReadResult::Read : ContainerReadResult::FieldFailed;
                 }
 
@@ -442,9 +442,9 @@ namespace sw
                 }
 
                 if ( source.isString() )
-                    return ContainerVisitor::makeFieldResult( parseTextValueCoerced( value, typeName, pBinding, source.asString(), context ) );
+                    return ContainerVisitor::makeFieldResult( SchemaReadUtil::parseTextValueCoerced( value, typeName, pBinding, source.asString(), context ) );
                 const expected<string> text = source.dump();
-                return ContainerVisitor::makeFieldResult( text.has_value() && parseTextValueCoerced( value, typeName, pBinding, *text, context ) );
+                return ContainerVisitor::makeFieldResult( text.has_value() && SchemaReadUtil::parseTextValueCoerced( value, typeName, pBinding, *text, context ) );
             }
             /** @brief 이 목적이 쓰는 칸을 모두 @p destination(객체)에 씁니다. 차례(기반부터)는 걷기 한 곳(`ReflectPropertyVisitor`)이 정한다 — XML · 바이너리 쓰기와 같은 차례다. */
             static void writeProperties( JSONValue destination, const void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )
@@ -615,19 +615,19 @@ namespace sw
     {
         if ( params.hasVersionHeader() )
         {
-            // 절차는 세 형식이 공통이다(`runPayloadVersionedRead`). 판은 본문 안의 `_schemaVersion` 이다.
-            return runPayloadVersionedRead( MutableObjectAddress{ pInstance }, typeInfo, params,
-                                            SW_DELEGATE_LAMBDA( PayloadSoftReadFunction,
-                                                                [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outVersion )
+            // 절차는 세 형식이 공통이다(`SchemaReadUtil::runPayloadVersionedRead`). 판은 본문 안의 `_schemaVersion` 이다.
+            return SchemaReadUtil::runPayloadVersionedRead( MutableObjectAddress{ pInstance }, typeInfo, params,
+                                                            SW_DELEGATE_LAMBDA( PayloadSoftReadFunction,
+                                                                                [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outVersion )
             {
                 return JSONSerializerInternal::readSoft( target.get(), targetType, jsonString, &listOrphan, &outVersion, context );
             } ) );
         }
         if ( params.getStrictness() == ReadStrictness::Soft )
             return { JSONSerializerInternal::readSoft( pInstance, typeInfo, jsonString, params.getOrphanOutput(), nullptr, context ), 0 };
-        JSONDocument     document;
-        const StrictRead read = document.parse( jsonString ) ? JSONSerializerInternal::readStrictRoot( document.getRoot(), pInstance, typeInfo, context )
-                                                             : StrictRead( typeInfo, SerializeReadResult::NotParsed, {}, {} );
+        JSONDocument           document;
+        const StrictReadResult read = document.parse( jsonString ) ? JSONSerializerInternal::readStrictRoot( document.getRoot(), pInstance, typeInfo, context )
+                                                                   : StrictReadResult( typeInfo, SerializeReadResult::NotParsed, {}, {} );
         return { read.reportResult( params.getSourceName() ), 0 };
     }
 

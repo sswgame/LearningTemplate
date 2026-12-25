@@ -1,7 +1,7 @@
 /**
  * @file OnlineSocialWatches.cpp
  * @brief 허브 사람들(친구 · 거래 · 로비)의 개발 명령과 감시 값입니다. 규칙은 서버 키트(소셜 · 거래 · 매칭)가 정하고, 흐름(`HubOnlineFlow`)이 요청과 답을 잇습니다. 로비 시나리오는 `net_pair/lobby_owner` · `lobby_voter` · `lobby_target`(`online-service-session lobby`).
- * @details 시나리오: `dev/game/automation/testbed/online_people.scenario.xml`(거절 길), 두 계정의 친구 · 거래는 `dev/game/automation/testbed/net_pair/people_first.scenario.xml` · `people_second`(`py -3 -m Scripts online-service-session people`).
+ * @details 시나리오: `dev/game/automation/hub/online_people.scenario.xml`(거절 길), 두 계정의 친구 · 거래는 `dev/game/automation/testbed/net_pair/people_first.scenario.xml` · `people_second`(`py -3 -m Scripts online-service-session people`).
  */
 #include "pch.h"
 
@@ -205,7 +205,7 @@ namespace sw
             /** @brief 활성 씬의 서버 장비를 비추는 가방(`HubServerBagComponent`)입니다. 없으면 nullptr 입니다. */
             static const Inventory* findServerBag()
             {
-                GameObjectManager* const           pManager = game::findActiveObjectManager();
+                GameObjectManager* const           pManager = game::ActiveSceneUtil::findActiveObjectManager();
                 const HubServerBagComponent* const pMirror  = pManager != nullptr ? pManager->getComponentRegistry().findUniqueActive<HubServerBagComponent>() : nullptr;
                 return pMirror != nullptr ? pMirror->findBag() : nullptr;
             }

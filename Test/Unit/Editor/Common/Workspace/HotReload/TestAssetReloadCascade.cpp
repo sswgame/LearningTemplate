@@ -68,7 +68,7 @@ namespace
         if ( parentID.empty() == false )
             text.appendFormat( " _base=\"%#\"", parentID );
         else
-            text.append( " shaderPath=\"engine/shaders/forward_lit.hlsl\" surfaceModel=\"Lit\" alphaMode=\"Opaque\"" );
+            text.append( " shaderPath=\"engine/shaders/surface/forward_lit.hlsl\" surfaceModel=\"Lit\" alphaMode=\"Opaque\"" );
         text.append( "><_properties>" );
         if ( pRoughness != nullptr )
             text.appendFormat( "<item name=\"_roughness\" type=\"Range\" defaultValue=\"%#\" min=\"0.0\" max=\"1.0\" />", pRoughness );
@@ -117,7 +117,7 @@ SW_TEST_CASE( AssetReloadCascadeTest, ParentChangeReloadsLoadedChildWithNewValue
     sw::vector<sw::string> listOrder;
     SW_REQUIRE_TRUE( index.planDependents( parentID, &shouldInlineMaterial, listOrder ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listOrder.size() );
-    SW_EXPECT_EQUAL( sw::PathText::normalizePath( childID ).str(), listOrder[0] );
+    SW_EXPECT_EQUAL( sw::PathUtil::normalizePath( childID ).str(), listOrder[0] );
     SW_REQUIRE_TRUE( child->loadFromAsset( sw::AssetID{ listOrder[0] } ) );
     SW_EXPECT_EQUAL( sw::string( "0.9" ), readRoughness( *child ) );
 }

@@ -383,7 +383,7 @@ SW_TEST_CASE( GhostHuntTest, CatalogRefusesUnknownElement )
 }
 
 /**
- * @brief [GhostHuntTest] 방이 가리키는 유령은 뒤에 적혀도 되고, 끝까지 없으면 로드 실패다(필수 참조 — `engine/settings/datacatalogreferences.xml`)
+ * @brief [GhostHuntTest] 방이 가리키는 유령은 뒤에 적혀도 되고, 끝까지 없으면 로드 실패다(필수 참조 — `engine/settings/data_catalog_references.xml`)
  */
 SW_TEST_CASE( GhostHuntTest, CatalogReportsRoomWithUnknownGhost )
 {

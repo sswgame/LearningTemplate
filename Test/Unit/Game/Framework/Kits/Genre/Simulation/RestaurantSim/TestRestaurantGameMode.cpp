@@ -19,6 +19,7 @@
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -137,6 +138,21 @@ SW_TEST_CASE( RestaurantGameModeTest, RestaurantWithoutShopsDoesNotOpen )
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );
     manager.endPlay();
+}
+
+/** @brief [RestaurantGameModeTest] 요리의 레시피에 태그 재료가 있으면 오류를 남기고 열지 않는다 — 원가 장부가 id 로만 빼므로 열면 그 재료 없이 요리가 나간다 */
+SW_TEST_CASE( RestaurantGameModeTest, DishWithATagInputDoesNotOpen )
+{
+    SW_EXPECT_LOG( "Restaurant.TagInputUnsupported" );
+    (void)test::declareTestTag( "Test.Produce" );
+    const test::ScopedScratchDomain domain;
+    RestaurantGameModeFixture       fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain, 2, 100 ) );
+    SW_REQUIRE_TRUE( fixture._recipes.loadFromDetachedText( R"(<RecipeCatalog><Recipe id="bowl" station="Stove" time="1"><InTag tag="Test.Produce"/><Out item="bowl"/></Recipe></RecipeCatalog>)", "RestaurantGameModeTest" ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_EXPECT_FALSE( fixture._pGameMode->isStarted() );
+    fixture._manager.endPlay();
 }
 
 /** @brief [RestaurantGameModeTest] 산 재료만큼 손님을 받고, 결산 뒤 다음 날로 넘어가며, 마지막 날의 이익 합이 목표 이상이면 승리다 */

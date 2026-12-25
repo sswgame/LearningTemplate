@@ -30,18 +30,18 @@ namespace sw::editor
             {
                 EditorFolderListingEntry item;
                 item._absolutePath = path;
-                item._name         = PathText::getFileNamePart( item._absolutePath.str() );
+                item._name         = PathUtil::getFileNamePart( item._absolutePath.str() );
                 item._bIsFolder    = bIsFolder;
                 if ( item._bIsFolder == false )
                 {
-                    item._extension = PathText::getExtension( item._name );
+                    item._extension = PathUtil::getExtension( item._name );
                     item._bReadOnly = bReadOnly;
                 }
 
                 // 에셋 id(소문자) — 콘텐츠 루트 아래와 작업 도메인(실행 뿌리 아래 `scratch/`)을 한 규칙으로 푼다(`AssetPaths::toAssetID`, 대소문자는 OS 규칙).
                 item._relativePath = assetPaths.toAssetID( item._absolutePath );
                 if ( item._relativePath.empty() )
-                    item._relativePath = PathText::normalizePath( item._name ).str();
+                    item._relativePath = PathUtil::normalizePath( item._name ).str();
 
                 outList.push_back( std::move( item ) );
             }
@@ -75,17 +75,26 @@ namespace sw::editor
                     return false; // 도메인 없는 `raw` 는 짝 폴더가 없다
                 const AssetIdentityRules& rules     = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules();
                 const AbsolutePath        mirrorAbs = AssetPaths::joinContentPath( assetPaths.getRootFolderPath(), mirrorID );
-                if ( FileUtil::isFolder( mirrorAbs ) == false )
-                    return false;
-                // 형식 폴더로 나눈 산출물(모델 머티리얼)의 짝 폴더다. 직속만 볼 때는 원본 줄기 폴더(`materials/a/`)만 산출물이다.
-                const string       formatID  = rules.makeFormatFolderID( mirrorID );
-                const AbsolutePath formatAbs = formatID.empty() ? AbsolutePath{} : AssetPaths::joinContentPath( assetPaths.getRootFolderPath(), formatID );
-                const bool         bFormat   = formatAbs.empty() == false && FileUtil::isFolder( formatAbs );
+                // 형식 폴더로 나눈 산출물(모델의 머티리얼 · 클립 · 리그)의 짝 폴더들이다. 직속만 볼 때는 원본 줄기 폴더(`materials/a/`)만 산출물이다.
+                vector<AbsolutePath> listFormatAbs;
+                for ( const string& formatID : rules.makeFormatFolderIDs( mirrorID ) )
+                {
+                    AbsolutePath formatAbs = AssetPaths::joinContentPath( assetPaths.getRootFolderPath(), formatID );
+                    if ( FileUtil::isFolder( formatAbs ) )
+                        listFormatAbs.push_back( std::move( formatAbs ) );
+                }
+                const bool bMirror = FileUtil::isFolder( mirrorAbs ); // 클립만 내는 원본의 폴더는 짝 폴더 없이 형식 폴더에만 산출물이 있다
 
                 vector<EditorContentFile> listOutput;
-                (void)EditorContentScan::collectListedFiles( mirrorAbs, fileDepth, listOutput, stopToken ); // 표시용 — 멈춘 목록은 collect 가 알린다
-                if ( bFormat && fileDepth == ScanDepth::Recursive )
-                    (void)EditorContentScan::collectListedFiles( formatAbs, fileDepth, listOutput, stopToken );
+                if ( bMirror )
+                    (void)EditorContentScan::collectListedFiles( mirrorAbs, fileDepth, listOutput, stopToken ); // 표시용 — 멈춘 목록은 collect 가 알린다
+                if ( fileDepth == ScanDepth::Recursive )
+                {
+                    for ( const AbsolutePath& formatAbs : listFormatAbs )
+                    {
+                        (void)EditorContentScan::collectListedFiles( formatAbs, fileDepth, listOutput, stopToken );
+                    }
+                }
                 if ( fileDepth == ScanDepth::TopOnly )
                 {
                     vector<string> listOwnID;
@@ -97,9 +106,12 @@ namespace sw::editor
                     vector<AbsolutePath> listOutputFolder;
                     vector<string>       listOutputFolderID;
                     vector<size_t>       listOwnerIndex;
-                    (void)EditorContentScan::collectFolders( mirrorAbs, listOutputFolder, ScanDepth::TopOnly );
-                    if ( bFormat )
+                    if ( bMirror )
+                        (void)EditorContentScan::collectFolders( mirrorAbs, listOutputFolder, ScanDepth::TopOnly );
+                    for ( const AbsolutePath& formatAbs : listFormatAbs )
+                    {
                         (void)EditorContentScan::collectFolders( formatAbs, listOutputFolder, ScanDepth::TopOnly );
+                    }
                     for ( const AbsolutePath& outputFolder : listOutputFolder )
                     {
                         listOutputFolderID.push_back( assetPaths.toAssetID( outputFolder ) );
@@ -150,10 +162,10 @@ namespace sw::editor
         unordered_set<string> uniqueCompanion; // 파일마다 곁 파일 목록을 훑지 않는다(폴더 파일 수 × 곁 파일 후보 수)
         for ( const string& companion : listCompanion )
         {
-            uniqueCompanion.insert( PathText::normalizePath( companion ).str() );
+            uniqueCompanion.insert( PathUtil::normalizePath( companion ).str() );
         }
         (void)VectorUtil::removeIf( outList, [&uniqueCompanion]( const EditorFolderListingEntry& entry )
-        { return entry._bIsFolder == false && ContainerUtil::contains( uniqueCompanion, PathText::normalizePath( entry._relativePath ).str() ); } );
+        { return entry._bIsFolder == false && ContainerUtil::contains( uniqueCompanion, PathUtil::normalizePath( entry._relativePath ).str() ); } );
         if ( bOutputsAppended )
             attachImportedOutputs( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules(), outList );
     }

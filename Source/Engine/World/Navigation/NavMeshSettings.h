@@ -1,7 +1,7 @@
 /**
  * @file NavMeshSettings.h
  * @brief 사람이 고치는 내비게이션 테이블입니다. 에이전트 종류(몸 크기, 경사, 계단, 셀 크기, 타일), 영역(이름, 비용), 군중, 재베이크 예산을 담습니다.
- * @details 기본 테이블은 `engine/navigation/navmeshsettings.xml` 이다. 코드는 이름으로만 고른다(`findAgentType`, `findAreaIndex`).
+ * @details 기본 테이블은 `engine/navigation/nav_mesh_settings.xml` 이다. 코드는 이름으로만 고른다(`findAgentType`, `findAreaIndex`).
  *          모르는 키, 겹친 이름, 범위를 벗어난 값(NaN 포함)은 읽을 때 오류다. 영역 · 에이전트 종류가 하나도 없어도 오류다(코드가 채우지 않는다).
  *          에이전트 종류마다 내비메시가 하나씩 따로 베이크된다(언리얼의 `SupportedAgents`, 유니티의 Agent Type 에 해당한다).
  */

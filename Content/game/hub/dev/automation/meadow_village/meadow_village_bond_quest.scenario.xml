@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  호감 단계가 여는 전용 부탁 — meadow_village.quests.xml 의 meadow_keepsake(level="1")는 sprout 가 Friend 가 되어야 받는다.
+  첫 부탁(meadow_request)이 끝나면 호감도 50 이 되어 열리고, 말을 걸면 끝나 플래그가 남는다.
+  실행: App -scenario=dev/game/automation/meadow_village/meadow_village_bond_quest.scenario.xml -unattended
+-->
+<Scenario name="game.meadow_village.meadow_village_bond_quest" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="meadowvillage"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Clock.Hour" atLeast="5.8" timeoutFrames="10"/> <!-- 시계가 첫 틱을 돌았다 -->
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Clock.Day" equals="1" timeoutFrames="10"/>
+	<Expect watch="Quest.Status" target="meadow_keepsake" is="NotStarted"/> <!-- 친해지기 전 -->
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Clock.Day" equals="2" timeoutFrames="10"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Clock.Day" equals="3" timeoutFrames="10"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Clock.Day" equals="4" timeoutFrames="10"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Clock.Day" equals="5" timeoutFrames="10"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Clock.Day" equals="6" timeoutFrames="10"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Clock.Day" equals="7" timeoutFrames="10"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Clock.Day" equals="8" timeoutFrames="10"/>
+	<WaitUntil watch="Quest.Status" target="meadow_request" is="Completed" timeoutFrames="30"/>
+	<WaitUntil watch="Quest.Status" target="meadow_keepsake" is="Active" timeoutFrames="30"/>
+	<Action name="CreatureTown.Talk"/>
+	<WaitUntil watch="Quest.Status" target="meadow_keepsake" is="Completed" timeoutFrames="20"/>
+	<Expect watch="Session.Flag" key="meadow.sproutKeepsake" equals="1"/>
+	<!-- 협동 파티 자리: 연결이 앉고 떠난다(떠나면 PlayerStandIn 이 폰을 맡는다) -->
+	<DevCommand line="coop.join VillageState 1"/>
+	<Expect watch="Coop.HumanCount" target="VillageState" equals="1"/>
+	<DevCommand line="coop.leave VillageState 1"/>
+	<Expect watch="Coop.HumanCount" target="VillageState" equals="0"/>
+	<Pass/>
+</Scenario>

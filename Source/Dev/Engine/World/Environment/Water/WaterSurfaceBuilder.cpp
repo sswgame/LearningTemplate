@@ -296,10 +296,10 @@ namespace sw
             }
         };
 
-        WaterSurfacePreview                   s_waterSurfacePreview;
-        const IWaterSurfacePreview::Registrar s_waterSurfacePreviewRegistrar{ &s_waterSurfacePreview };
-        const SceneCookProcessorRegistrar     s_waterSurfaceCookRegistrar{ WaterSurfaceBuilder::kCookTransform, WaterSurfaceBuilder::kBakedMeshSuffix, "WaterBodyComponent",
-                                                                           &WaterSurfaceBuilder::bakeObject, &WaterSurfaceBuilder::writeBakedSurface };
+        WaterSurfacePreview                      s_waterSurfacePreview;
+        const IWaterSurfacePreview::AutoRegister s_waterSurfacePreviewAutoRegister{ &s_waterSurfacePreview };
+        const SceneCookProcessorAutoRegister     s_waterSurfaceCookAutoRegister{ WaterSurfaceBuilder::kCookTransform, WaterSurfaceBuilder::kBakedMeshSuffix, "WaterBodyComponent",
+                                                                                 &WaterSurfaceBuilder::bakeObject, &WaterSurfaceBuilder::writeBakedSurface };
     } // namespace
 
     bool WaterSurfaceBuilder::buildSurface( const WaterBodyComponent& water, const float3& origin, const TerrainHeightfield* pTerrain, MeshAssetData& outData )

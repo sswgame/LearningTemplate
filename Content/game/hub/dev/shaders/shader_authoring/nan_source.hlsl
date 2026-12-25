@@ -2,7 +2,7 @@
  * nan_source.hlsl — NaN 을 일부러 내는 머티리얼 셰이더입니다(시나리오 testbed/nan_check 가 GPU NaN 검사를 켜고 이 픽셀을 세는지 본다).
  * 음수 제곱근은 파라미터로 받는다. 상수로 적으면 컴파일러가 접어 경고를 내거나 없앤다.
  */
-#include "lighting.hlsli"
+#include "lighting/lighting.hlsli"
 
 SW_MATERIAL_BEGIN
 {

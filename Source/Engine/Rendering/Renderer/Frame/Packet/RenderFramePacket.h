@@ -103,9 +103,9 @@ namespace sw
          * @details 불변 공유 값이다 — 내용이 그대로면 프레임마다 같은 포인터라 렌더 스레드가 다시 올리지 않는다. 없으면 nullptr 입니다.
          */
         shared_ptr<const vector<float4>> _pLightProbe{};
-        /** @brief 쿠키(빛 텍스처)를 쓰는 빛들입니다(`collectSceneLights`). 렌더러가 쿠키 아틀라스 칸을 나눠 `_listLight` 원소의 `_extra.w` 에 적습니다. */
+        /** @brief 쿠키(빛 텍스처)를 쓰는 빛들입니다(`GPULightBuffer::collectSceneLights`). 렌더러가 쿠키 아틀라스 칸을 나눠 `_listLight` 원소의 `_extra.w` 에 적습니다. */
         vector<GPULightCookie> _listLightCookie{};
-        /** @brief 실시간으로 갱신할 라이트 프로브 볼륨들의 요청입니다(`collectSceneLights`). 볼륨 원소는 `_listLight` 에 있고 복셀 격자는 공유 포인터로 실린다(렌더 스레드는 읽기만 한다). */
+        /** @brief 실시간으로 갱신할 라이트 프로브 볼륨들의 요청입니다(`GPULightBuffer::collectSceneLights`). 볼륨 원소는 `_listLight` 에 있고 복셀 격자는 공유 포인터로 실린다(렌더 스레드는 읽기만 한다). */
         vector<RealtimeProbeRequest> _listRealtimeProbe{};
         /** @brief 렌즈 플레어를 단 빛들입니다(`RenderPacketSceneCollector::collectLensFlares`). 렌더 스레드가 주 시점에 투영해 스프라이트로 펼친다. */
         vector<LensFlareRequest> _listLensFlare{};

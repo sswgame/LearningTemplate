@@ -230,13 +230,13 @@ SW_TEST_CASE( WeaponTest, ReplacedDefinitionKeepsAmmoWithinTheNewMagazine )
 {
     WeaponDef   weapon = WeaponTestUtil::makeRifle();
     WeaponState state;
-    SW_REQUIRE_TRUE( state.equip( weapon, WeaponTestUtil::makeRound(), 7, WorldSeed::makeFixed( 1u ) ) );
+    SW_REQUIRE_TRUE( state.equip( weapon, WeaponTestUtil::makeRound(), 4, WorldSeed::makeFixed( 1u ) ) ); // 넘는 탄 둘이 예비탄 상한(7) 안에 들어갈 자리를 남긴다
     const int32 total = state.getMagazineAmmo() + state.getReserveAmmo();
 
     weapon._magazineSize = 8;
     SW_REQUIRE_TRUE( state.replaceDefinition( weapon, WeaponTestUtil::makeRound() ) );
     SW_EXPECT_EQUAL( 5, state.getMagazineAmmo() );
-    SW_EXPECT_EQUAL( 7, state.getReserveAmmo() );
+    SW_EXPECT_EQUAL( 4, state.getReserveAmmo() );
 
     weapon._magazineSize = 3;
     SW_REQUIRE_TRUE( state.replaceDefinition( weapon, WeaponTestUtil::makeRound() ) );

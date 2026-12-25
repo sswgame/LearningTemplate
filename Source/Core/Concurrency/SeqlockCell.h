@@ -12,7 +12,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 
 namespace sw
@@ -76,7 +76,7 @@ namespace sw
     public:
         static constexpr uint64 kWriting        = ~0ull; ///< 쓰는 중인 칸의 순번
         static constexpr uint32 kReadAttempts   = 64;    ///< `readRetrying` 이 읽어 보는 횟수(쓰기 하나는 낱말 몇 개를 담는 동안이라 넉넉하다)
-        static constexpr uint32 kWriteSpinCount = 64;    ///< `writeRetrying` · `readWaiting` 이 `cpuPause` 로 도는 횟수. 넘으면 차례를 내준다
+        static constexpr uint32 kWriteSpinCount = 64;    ///< `writeRetrying` · `readWaiting` 이 `pauseCPU` 로 도는 횟수. 넘으면 차례를 내준다
 
         /** @brief 쓴 적 없는 칸입니다(`tryRead` 는 false). */
         SeqlockCell() = default;
@@ -177,7 +177,7 @@ namespace sw
         {
             if ( inoutSpinCount < kWriteSpinCount )
             {
-                sw::cpuPause();
+                ThreadUtil::pauseCPU();
                 ++inoutSpinCount;
             }
             else

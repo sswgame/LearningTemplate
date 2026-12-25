@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
-  개발 전용 미니게임 — 액션 룸의 원거리 적(탄 · 회피 무적 · 쓰러짐). 시연 룸 kitdemo_actioncombat 의 적은 쏘지 않고 제자리에 서서 플레이어가 맞지 않는다.
-  시나리오 automation/testbed/kit_demo_action_combat_defeat.scenario.xml 이 실행 전역 변수 gv_firstMinigame 로 들어간다.
--->
-<Minigame name="kitdemo_actioncombat_ranged" map="guid:ac890fddc2f9412385eaf8d3f570acde" entry="SceneSwitch" saveAllowed="false" features="ActionCombat" catalogs="MonsterCatalog"/>

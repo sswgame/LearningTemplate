@@ -214,7 +214,7 @@ namespace sw
     class SW_API DataCatalogReferenceRules
     {
     public:
-        static constexpr const utf8* kTableAssetID = "engine/settings/datacatalogreferences.xml"; ///< 규칙 표(에셋 id). 코드 뿌리로 엔진 팩에 담긴다
+        static constexpr const utf8* kTableAssetID = "engine/settings/data_catalog_references.xml"; ///< 규칙 표(에셋 id). 코드 뿌리로 엔진 팩에 담긴다
 
         DataCatalogReferenceRules();
 

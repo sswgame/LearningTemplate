@@ -2,14 +2,12 @@
 
 #include "Core/Registry/RegistrationList.h"
 
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/SpinLock.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationChain.h"
 #include "Core/String/StringBuilder.h"
-
-#include <atomic>
 
 namespace sw
 {
@@ -33,25 +31,25 @@ namespace sw
 
         /**
          * @struct StaticRegistrationState
-         * @brief 살아 있는 정적 등록자(`StaticRegistrarSite`)의 사슬과, 겹친 이름으로 거절된 정적 등록의 수 · 앞의 몇 줄입니다.
-         * @details 시작 단계가 거절 줄을 읽어 로드 오류로 멈춘다(`collectRejectedStaticRegistrations`). 정적 초기화 중에 쓰므로 할당하지 않는 고정 칸이고 상수 초기화다 —
+         * @brief 살아 있는 정적 등록자(`StaticAutoRegisterSite`)의 사슬과, 겹친 이름으로 거절된 정적 등록의 수 · 앞의 몇 줄입니다.
+         * @details 시작 단계가 거절 줄을 읽어 로드 오류로 멈춘다(`RegistrationListBase::collectRejectedStaticRegistrations`). 정적 초기화 중에 쓰므로 할당하지 않는 고정 칸이고 상수 초기화다 —
          *          칸은 한 번 쓰면 바꾸지 않는다(수가 칸을 넘으면 수만 센다).
          */
         struct StaticRegistrationState
         {
-            static constexpr uint32            kKeptLineCount = 16;
-            static constexpr uint32            kLineBytes     = 512;
-            SpinLock                           _chainLock;
-            IntrusiveList<StaticRegistrarSite> _listSite;
-            SpinLock                           _rejectedLock;
-            uint32                             _rejectedCount{ 0 };
-            utf8                               _arrRejectedLine[kKeptLineCount][kLineBytes]{};
+            static constexpr uint32               kKeptLineCount = 16;
+            static constexpr uint32               kLineBytes     = 512;
+            SpinLock                              _chainLock;
+            IntrusiveList<StaticAutoRegisterSite> _listSite;
+            SpinLock                              _rejectedLock;
+            uint32                                _rejectedCount{ 0 };
+            utf8                                  _arrRejectedLine[kKeptLineCount][kLineBytes]{};
         };
 
         StaticRegistrationState s_staticRegistration; // 모든 멤버가 상수 초기화다
 
         /// @brief 이 스레드가 지금 올리는 중인 정적 등록자(등록 함수를 부르는 동안만). 정적 초기화와 모듈 등록은 이미지를 올리는 스레드에서 돈다.
-        thread_local const StaticRegistrarSite* t_pActiveRegistrar{ nullptr };
+        thread_local const StaticAutoRegisterSite* t_pActiveAutoRegister{ nullptr };
 
         /** @brief `파일(줄)` 글입니다. 모르는 자리는 `(unknown site)` 입니다. */
         string describeRegistrationSite( const optional<SourceLocation>& site )
@@ -87,13 +85,13 @@ namespace sw
         }
     } // namespace
 
-    StaticRegistrarSite::StaticRegistrarSite( const void* pItem, SourceLocation site ) noexcept
-        : StaticRegistrarSite{ pItem, site, ScopedModuleLibraryLoad::isActive() ? ModuleObjectAttachTiming::Deferred : ModuleObjectAttachTiming::Immediate }
+    StaticAutoRegisterSite::StaticAutoRegisterSite( const void* pItem, SourceLocation site ) noexcept
+        : StaticAutoRegisterSite{ pItem, site, ScopedModuleLibraryLoad::isActive() ? ModuleObjectAttachTiming::Deferred : ModuleObjectAttachTiming::Immediate }
     {
     }
 
-    StaticRegistrarSite::StaticRegistrarSite( const void* pItem, SourceLocation site, ModuleObjectAttachTiming attachTiming ) noexcept
-        : ModuleObjectRegistrar{ attachTiming }
+    StaticAutoRegisterSite::StaticAutoRegisterSite( const void* pItem, SourceLocation site, ModuleObjectAttachTiming attachTiming ) noexcept
+        : ModuleObjectAutoRegister{ attachTiming }
         , _pItem{ pItem }
         , _site{ site }
         , _attachTiming{ attachTiming }
@@ -102,44 +100,44 @@ namespace sw
         s_staticRegistration._listSite.pushFront( _link );
     }
 
-    StaticRegistrarSite::~StaticRegistrarSite()
+    StaticAutoRegisterSite::~StaticAutoRegisterSite()
     {
         ScopedLock<SpinLock> lock{ s_staticRegistration._chainLock };
         s_staticRegistration._listSite.remove( _link );
     }
 
-    const StaticRegistrarSite* StaticRegistrarSite::beginRegistration() const
+    const StaticAutoRegisterSite* StaticAutoRegisterSite::beginRegistration() const
     {
-        const StaticRegistrarSite* const pPrevious = t_pActiveRegistrar;
-        t_pActiveRegistrar                         = this;
+        const StaticAutoRegisterSite* const pPrevious = t_pActiveAutoRegister;
+        t_pActiveAutoRegister                         = this;
         return pPrevious;
     }
 
-    void StaticRegistrarSite::endRegistration( const StaticRegistrarSite* pPrevious )
+    void StaticAutoRegisterSite::endRegistration( const StaticAutoRegisterSite* pPrevious )
     {
-        t_pActiveRegistrar = pPrevious;
+        t_pActiveAutoRegister = pPrevious;
     }
 
-    optional<SourceLocation> StaticRegistrarSite::findActiveRegistrationSite()
+    optional<SourceLocation> StaticAutoRegisterSite::findActiveRegistrationSite()
     {
-        if ( t_pActiveRegistrar == nullptr )
+        if ( t_pActiveAutoRegister == nullptr )
             return nullopt;
-        return t_pActiveRegistrar->_site;
+        return t_pActiveAutoRegister->_site;
     }
 
-    optional<SourceLocation> StaticRegistrarSite::findSiteOf( const void* pItem )
+    optional<SourceLocation> StaticAutoRegisterSite::findSiteOf( const void* pItem )
     {
         if ( pItem == nullptr )
             return nullopt;
-        ScopedLock<SpinLock>             lock{ s_staticRegistration._chainLock };
-        const StaticRegistrarSite* const pSite = s_staticRegistration._listSite.findIf( [pItem]( const StaticRegistrarSite& site )
+        ScopedLock<SpinLock>                lock{ s_staticRegistration._chainLock };
+        const StaticAutoRegisterSite* const pSite = s_staticRegistration._listSite.findIf( [pItem]( const StaticAutoRegisterSite& site )
         { return site._pItem == pItem; } );
         if ( pSite == nullptr )
             return nullopt;
         return pSite->_site;
     }
 
-    vector<string> collectRejectedStaticRegistrations()
+    vector<string> RegistrationListBase::collectRejectedStaticRegistrations()
     {
         uint32 count = 0;
         {
@@ -161,25 +159,25 @@ namespace sw
         return listLine;
     }
 
-    void reportDevRegistrationMissing( const utf8* pSlotName )
+    void RegistrationListBase::reportDevRegistrationMissing( const utf8* pSlotName )
     {
         reportFatalError( "The registration slot '%#' is empty in a development build - the host does not link the development module that registers it (EngineDev, DevTools)", pSlotName );
     }
 
-    void reportDuplicateRegistrar( const utf8* pKinds, const utf8* pFirstName, const utf8* pSecondName )
+    void internal::RegistrationChainFailure::reportDuplicate( const utf8* pKinds, const utf8* pFirstName, const utf8* pSecondName )
     {
         reportFatalError( "Two %# are registered (%#, %#) - one platform build links one", pKinds, pFirstName, pSecondName );
     }
 
-    void reportRegistrationRejected( RegistrationResult result, const utf8* pWhat, string_view name, const void* pExistingItem, DuplicateNamePolicy policy )
+    void RegistrationUtil::reportRejected( RegistrationResult result, const utf8* pWhat, string_view name, const void* pExistingItem, DuplicateNamePolicy policy )
     {
         switch ( result )
         {
             case RegistrationResult::DuplicateName:
             {
                 // 정적 등록자가 올리는 중이면 시작 때의 겹침이다 — 두 자리를 찍고 센다. 실행 중 손으로 부른 등록(테스트가 일부러 겹치는 것)은 세지 않는다.
-                const optional<SourceLocation> rejected = StaticRegistrarSite::findActiveRegistrationSite();
-                reportDuplicateName( pWhat, name, StaticRegistrarSite::findSiteOf( pExistingItem ), rejected, rejected.has_value() );
+                const optional<SourceLocation> rejected = StaticAutoRegisterSite::findActiveRegistrationSite();
+                reportDuplicateName( pWhat, name, StaticAutoRegisterSite::findSiteOf( pExistingItem ), rejected, rejected.has_value() );
                 if ( policy == DuplicateNamePolicy::Fatal )
                     reportFatalError( "%# '%#' is registered twice (see the Registration.DuplicateName line) - this table does not run with one of them dropped", pWhat, name );
                 return;

@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
@@ -25,6 +26,15 @@ namespace sw
             static Duration updateCountdown( Duration remaining ) { return remaining > kStepDuration ? remaining - kStepDuration : Duration::zero(); }
 
             static float2 computeCenter( const SurvivalAreaDef& area ) { return float2{ area._x, area._y }; }
+
+            /** @brief 지역 · 야생 @p ownerID 가 적은 전리품 표 @p table 이 있으면 true 입니다. 없으면 오류를 남깁니다. */
+            static bool validateLootTable( const LootCatalog& loot, const hashed_string& ownerID, const hashed_string& table )
+            {
+                if ( loot.find( table ) != nullptr )
+                    return true;
+                SW_LOG_ERROR_ID( "AreaSurvival.UnknownLoot", "[AreaSurvival] '%#' 이 적은 전리품 표 '%#' 이 없습니다", ownerID.c_str(), table.c_str() );
+                return false;
+            }
         };
         using Internal = AreaSurvivalMatchInternal;
     } // namespace
@@ -33,13 +43,21 @@ namespace sw
     {
         for ( const SurvivalAreaDef& area : catalog.getAreas().getAll() )
         {
-            if ( loot.find( area._lootTable ) == nullptr )
+            if ( Internal::validateLootTable( loot, area._id, area._lootTable ) == false )
                 return false;
         }
         for ( const SurvivalWildlifeDef& wild : catalog.getWildlife().getAll() )
         {
-            if ( loot.find( wild._lootTable ) == nullptr )
+            if ( Internal::validateLootTable( loot, wild._id, wild._lootTable ) == false )
                 return false;
+        }
+        for ( const RecipeDef& recipe : recipes.getAll() )
+        {
+            if ( recipe._listTagInput.empty() )
+                continue;
+            // 판의 가방은 수만 담아 태그 · 품질을 모른다. 넘기면 그 재료 없이 만들어진다
+            SW_LOG_ERROR_ID( "AreaSurvival.TagInputUnsupported", "[AreaSurvival] 레시피 '%#' 은 태그 재료를 쓸 수 없습니다", recipe._id.c_str() );
+            return false;
         }
 
         *this     = AreaSurvivalMatch{};

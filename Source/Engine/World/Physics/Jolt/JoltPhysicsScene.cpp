@@ -47,6 +47,44 @@ namespace sw
 {
     namespace
     {
+        /**
+         * @brief 바깥에서 온 상태 바이트를 Jolt 에 읽어 줍니다. 바이트가 모자라면 남은 자리를 0 으로 채우고 실패로 남습니다.
+         * @details `StateRecorderImpl` 은 모자란 자리를 건드리지 않는데, Jolt `ManifoldCache::RestoreState`(v5.7.0)는 초기화하지 않은 수(`uint32 num_manifolds;`)로 읽어 고리를 돈다.
+         *          잘린 바이트면 스택에 남은 값만큼 같은 키를 접촉 캐시에 넣어 단언이 난다. 0 이면 고리가 돌지 않고, 부른 쪽이 `IsFailed` 로 거절한다.
+         */
+        class JoltStateReader final : public JPH::StateRecorder
+        {
+        public:
+            explicit JoltStateReader( span<const uint8> bytes )
+                : _bytes{ bytes }
+                , _offset{ 0 }
+                , _bFailed{ SW_FALSE }
+            {
+            }
+
+            void ReadBytes( void* pOutData, size_t byteCount ) override
+            {
+                const size_t readCount = MathUtil::min( byteCount, _bytes.size() - _offset );
+                if ( readCount > 0 )
+                    Memory::copy( pOutData, _bytes.data() + _offset, readCount );
+                if ( readCount < byteCount )
+                {
+                    Memory::set( static_cast<uint8*>( pOutData ) + readCount, 0, byteCount - readCount );
+                    _bFailed = SW_TRUE;
+                }
+                _offset += readCount;
+            }
+            /** @brief 읽기 전용입니다. 쓰면 실패로 남습니다. */
+            void WriteBytes( const void* /*pData*/, size_t /*byteCount*/ ) override { _bFailed = SW_TRUE; }
+            bool IsEOF() const override { return _bFailed == SW_TRUE; }
+            bool IsFailed() const override { return _bFailed == SW_TRUE; }
+
+        private:
+            span<const uint8> _bytes;
+            size_t            _offset;
+            uint8             _bFailed : 1;
+        };
+
         struct JoltPhysicsSceneInternal
         {
             /** @brief 삼각 메시 바디에 주는 질량 상자의 가장 얇은 변(m)입니다 — 평평한 메시의 질량이 0 이 되지 않게 한다. */
@@ -57,7 +95,7 @@ namespace sw
             /** @brief 일괄 이동을 나누는 가장 작은 청크 수입니다 — 청크가 하나면 호출 스레드가 바로 돈다. */
             static constexpr uint32 kCharacterChunkSerialThreshold = 2;
 
-            static constexpr auto kArrMotionType = makeKeyedEnumTable<PhysicsBodyType, JPH::EMotionType>( {
+            static constexpr auto kArrMotionType = EnumArray<PhysicsBodyType, JPH::EMotionType>::makeKeyed( {
                 {   PhysicsBodyType::Static,    JPH::EMotionType::Static},
                 {PhysicsBodyType::Kinematic, JPH::EMotionType::Kinematic},
                 {  PhysicsBodyType::Dynamic,   JPH::EMotionType::Dynamic},
@@ -381,11 +419,9 @@ namespace sw
             template <typename TJoltObject>
             static bool restoreRecorded( TJoltObject& object, span<const uint8> bytes )
             {
-                JPH::StateRecorderImpl recorder;
-                recorder.WriteBytes( bytes.data(), bytes.size() );
-                recorder.Rewind();
-                object.RestoreState( recorder );
-                return recorder.IsFailed() == false;
+                JoltStateReader reader( bytes );
+                object.RestoreState( reader );
+                return reader.IsFailed() == false;
             }
             /** @brief 기록기가 바로 내준 바이트(`StateRecorderImpl::GetData`)로 되돌립니다. */
             template <typename TJoltObject>
@@ -2581,10 +2617,8 @@ namespace sw
                 SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateRollbackFailed", "restoreSimulationState: the state taken before a failed restore could not be put back - the physics scene is left part restored" );
             return false;
         };
-        JPH::StateRecorderImpl recorder;
-        recorder.WriteBytes( state._systemBytes.data(), state._systemBytes.size() );
-        recorder.Rewind();
-        if ( _system.RestoreState( recorder ) == false || recorder.IsFailed() )
+        JoltStateReader reader( span<const uint8>{ state._systemBytes.data(), state._systemBytes.size() } );
+        if ( _system.RestoreState( reader ) == false || reader.IsFailed() )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateNotRestored", "restoreSimulationState: Jolt could not read the state bytes" );
             return rollBack();

@@ -38,7 +38,7 @@ namespace sw
         static void destroy( void* pHandle )
         {
             const ScopedMemoryTag moduleMemoryTag{ kModuleMemoryTag };
-            sw_delete( static_cast<Class*>( pHandle ) );
+            Memory::destroy( static_cast<Class*>( pHandle ) );
         }
 
         /**

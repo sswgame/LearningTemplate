@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  사격장 난입 — 난입을 부르면 예고 뒤 상대 저격수가 서고, 조준선을 비추다 쏜다(무적이라 체력 대신 발사 수를 본다). 저격수를 쓰러뜨리면 난입이 끝난다.
+  감독의 해골 적과 오브젝트 이름(프리셋 SkeletonMinion)이 같아 적 없는 판(gv_shooterNoEnemies)에서 부른다.
+  실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_invasion.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
+-->
+<Scenario name="game.shooter_3d.shooter_3d_invasion" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Launch variable="gv_shooterNoEnemies" value="1"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Object.Y" target="Player" near="1.69" tolerance="0.05" timeoutFrames="30"/>
+	<DevCommand line="cheat.shooter.god"/>
+	<Expect watch="Shooter.InvasionState" equals="0"/>
+	<DevCommand line="cheat.shooter.invade"/>
+	<WaitUntil watch="Shooter.InvasionState" equals="1" timeoutFrames="10"/>
+	<WaitUntil watch="Shooter.InvasionWarnings" equals="1" timeoutFrames="10"/>
+	<WaitUntil watch="Shooter.InvasionState" equals="2" timeoutFrames="360"/>
+	<WaitUntil watch="Shooter.InvaderShots" atLeast="1" timeoutFrames="1800"/>
+	<DevCommand line="combat.hit SkeletonMinion head 100000"/>
+	<WaitUntil watch="Shooter.InvasionState" equals="3" timeoutFrames="10"/>
+	<Pass/>
+</Scenario>

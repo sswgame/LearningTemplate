@@ -34,7 +34,7 @@
     #error "MATERIAL_DISPLACEMENT with custom varyings (SW_MATERIAL_CUSTOM_VARYINGS) is not supported - the domain stage cannot rebuild the material's own interpolants"
 #endif
 
-#include "shared/displacement_math.hlsli" // 계수 · 밉 · 이음매 · UV 풀이의 스칼라 식(C++ MaterialDisplacement 와 같은 글)
+#include "shared/surface/displacement_math.hlsli" // 계수 · 밉 · 이음매 · UV 풀이의 스칼라 식(C++ MaterialDisplacement 와 같은 글)
 
 /**
  * @brief 정점 → 헐 → 도메인 제어점. 위치는 SV_POSITION 이 아니라 일반 값이다(내장 위치는 GL 이 패치 사이에서 잃는다 — optional_stages.hlsl).

@@ -7,7 +7,6 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Editor/Common/Asset/ImportedAssetStore.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
@@ -18,6 +17,7 @@
 
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 namespace sw::editor
@@ -39,7 +39,7 @@ namespace sw::editor
             enum class Phase : uint8
             {
                 WaitExtracted, ///< 꺼낸 뒤 다시 임포트가 슬롯을 손 머티리얼로 돌리기를 기다린다
-                WaitCleared,   ///< 리맵을 지운 뒤 슬롯이 공유 저장소 머티리얼로 돌아오기를 기다린다
+                WaitCleared,   ///< 리맵을 지운 뒤 슬롯이 모델이 만든 머티리얼로 돌아오기를 기다린다
             };
 
             struct MaterialRemapTestState
@@ -49,7 +49,9 @@ namespace sw::editor
                     MaterialRemapTestState& probe = context.getTestState<MaterialRemapTestState>();
                     if ( context.getStepIndex() == 0 )
                         return probe.start( context );
-                    const string wood = ModelImportMaterial::findSharedMaterial( probe._sideFolder, "wood" );
+                    string woodText; // 다시 임포트가 바꿔 쓰는 사이라 못 읽으면 다음에 다시 본다
+                    (void)FileUtil::readOptionalTextFile( ModelImportMaterial::makeSlotPath( probe._sideFolder, "wood" ), woodText );
+                    const string wood = DataInheritance::findBasePath( woodText );
                     if ( probe._phase == Phase::WaitExtracted )
                     {
                         const bool bApplied = wood == probe._woodRemap;
@@ -64,7 +66,7 @@ namespace sw::editor
                         probe._phaseStep = context.getStepIndex();
                         return test::TestStep::WaitStable;
                     }
-                    const bool bReverted = ImportedAssetStore::isStoreID( wood );
+                    const bool bReverted = wood.empty() == false && ( wood == probe._woodRemap ) == false; // 만든 머티리얼은 엔진 견본을 부모로 든다
                     if ( bReverted == false && context.getStepIndex() - probe._phaseStep < kMaxWaitSteps )
                         return test::TestStep::WaitStable;
                     (void)context.expect( bReverted, "the reimport after clearing the remap did not bring back the generated material" );

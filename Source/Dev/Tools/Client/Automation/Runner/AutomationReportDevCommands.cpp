@@ -25,7 +25,7 @@ namespace sw
             const expected<AutomationStageReport> report = AutomationStageReport::load( *reportPath );
             if ( report.has_value() == false )
                 return DevCommandFailure::make( report.error() );
-            const bool bPassed = report->_exitCode == getAutomationExitStatus( AutomationResult::Passed );
+            const bool bPassed = report->_exitCode == AutomationExitCodeUtil::getExitStatus( AutomationResult::Passed );
             return DevCommandReply::okOrFailureFormat( bPassed, "시나리오 보고의 종료 코드 %#: %#", report->_exitCode, reportPath->str() );
         }
     } // namespace

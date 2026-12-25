@@ -233,7 +233,7 @@ namespace sw::editor
         const InputMap&     inputMap = _document.getInputMap();
         const hashed_string action( selectedAction.c_str() );
         ImGui::SeparatorText( selectedAction.c_str() );
-        // 묶음을 고칠 때는 저장이 어느 파일로 가는지 보인다 — 공통 파일을 고치면 다른 게임도 바뀐다.
+        // 묶음을 고칠 때는 저장이 어느 파일로 가는지 보인다 — 공통 맵을 고치면 모든 미니게임이 바뀐다.
         if ( InputMapViewModel::isSourceListPath( getLoadedAssetPath() ) )
         {
             const string sourceText = _document.describeActionSource( action );

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 장비 세트. Piece 의 items 는 그 칸에서 조각으로 치는 아이템(첫 것을 프리셋이 입힌다), Variant 는 몸 종류별로 칸의 조각을 바꾼다.
+     Complete 는 세트를 다 갖추면 그 칸들을 한 외형으로 바꾸는 "세트 완성 표현" 이다.
+     Bonus 는 조각 수가 pieces 이상인 동안 거는 이펙트(common.abilities.xml 의 무한 지속)이고, Exclusive 는 함께 낄 수 없는 아이템 묶음이다.
+     기사 세트 — 투구 · 망토 · 방패를 다 갖추면 도적 망토 대신 기사 망토(문장)로 보인다. -->
+<EquipmentSetCatalog>
+  <Set id="Knight">
+    <Piece slot="Head" items="helmet_knight"/>
+    <Piece slot="Back" items="cape_rogue"/>
+    <Piece slot="OffHand" items="shield_round"/>
+    <Complete visual="cape_knight" slots="Back"/>
+  </Set>
+  <!-- 파수꾼 세트 — 둘을 갖추면 최대 체력과 회복 어빌리티(maps/avatar/equipment_demo). -->
+  <Set id="Warden">
+    <Piece slot="Head" items="helm_warden"/>
+    <Piece slot="Feet" items="boots_warden"/>
+    <Bonus pieces="2" effects="GE_WardenOath"/>
+  </Set>
+  <!-- 긴 활은 두 손을 쓴다. -->
+  <Exclusive items="bow_long,shield_round"/>
+</EquipmentSetCatalog>

@@ -25,7 +25,7 @@ namespace sw
         {
             static DevCommandResult runPlay( const vector<string>& listArgument )
             {
-                GameObjectManager* const pManager = engine::findActiveObjectManager();
+                GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
                 const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );

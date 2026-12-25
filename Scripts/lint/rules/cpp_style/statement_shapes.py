@@ -236,6 +236,7 @@ def find_case_brace_problems(code: str) -> list[tuple[int, str]]:
 # `backtrace_symbols` · emscripten)가 malloc 으로 준 메모리를 돌려주는 자리다.
 BANNED_CALL = re.compile(r"(?=[:acdefgltuCFGLmnpQrsSvw_])(?:std::(?<!\wstd::)(?:(?P<function>function\b)|(?P<clock>chrono::(?:steady_clock|system_clock|high_resolution_clock)\b)|(?P<abort>abort\s*\()"
                          r"|(?P<lock>(?:mutex|shared_mutex|recursive_mutex|timed_mutex|lock_guard|unique_lock|scoped_lock|shared_lock)\b)"
+                         r"|(?P<atomic>atomic(?:\s*<(?!(?:[^<>;]|<[^<>;]*>)*>\s*::)|_(?!(?:thread|signal)_fence\b)\w+))"
                          r"|(?P<async>async\b)|(?P<optional>optional\b)|(?P<trig>(?:(?:a?(?:sin|cos|tan)|atan2|sqrt|fabs|floor|ceil|round|pow|exp|log2?|fmod)f?|abs|min|max|clamp|is(?:nan|inf|finite))\s*[(<])"
                          r"|(?P<container>(?:vector|array|deque|list|forward_list|(?:unordered_)?(?:multi)?(?:map|set)|queue|priority_queue|stack|basic_string|w?string|u(?:8|16|32)string)\b)"
                          r"|(?P<thread>(?:thread|jthread|this_thread)\b)|(?P<condition>(?:condition_variable(?:_any)?|cv_status)\b)|(?P<once>(?:call_once|once_flag)\b)"
@@ -244,7 +245,7 @@ BANNED_CALL = re.compile(r"(?=[:acdefgltuCFGLmnpQrsSvw_])(?:std::(?<!\wstd::)(?:
                          r"|(?P<range>(?:any_of|all_of|none_of|count_if|reverse|remove(?:_if)?)\s*\(\s*(?P<list>[\w.:>()\[\]-]+?)(?:\.|->)begin\(\)\s*,\s*(?P=list)(?:\.|->)end\(\)))"
                          r"|(?<![\w.>])(?:(?P<getenv>(?:(?:secure_|_w?)?getenv(?:_s)?|_w?dupenv_s|GetEnvironmentVariable\w*)\s*\()"
                          r"|(?P<setenv>(?:(?:un)?setenv|_?w?putenv(?:_s)?|SetEnvironmentVariable\w*)\s*\()|(?P<atoi>(?:ato(?:i|l|ll|f)|(?:str|wcs)to(?:u?ll?|[fd]|ld|u?imax))\s*\()"
-                         r"|(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<bytes>mem(?:cpy|move|set|cmp)\s*\()|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()"
+                         r"|(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<bytes>mem(?:cpy|move|set|cmp)\s*\()|(?P<stderr>stderr\b)|(?P<stdout>stdout\b)|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()"
                          r"|(?P<system>(?:_?w?system|_?w?popen|CreateProcess\w*|posix_spawnp?|fork|exec[lv]p?e?)\s*\()"
                          r"|(?P<osclock>(?:QueryPerformance(?:Counter|Frequency)|clock_gettime|gettimeofday|GetTickCount(?:64)?|timeGetTime)\s*\()"
                          r"|(?P<dlopen>(?:dlopen|dlsym|dlclose|dlerror|LoadLibrary\w*|FreeLibrary|GetProcAddress|GetModuleHandleEx\w*)\s*\()|(?P<sscanf>(?:sw|s)scanf(?:_s)?\s*\()"
@@ -257,6 +258,7 @@ BANNED_FACILITY = {
     "osclock": ("OS 시계(QueryPerformanceCounter · clock_gettime 류)", "MonotonicClock · WallClock"),
     "abort": ("std::abort", "reportFatalError · SW_LOW_LEVEL_FATAL"),
     "lock": ("std:: 잠금", "sw::mutex · sw::shared_mutex · SpinLock 과 ScopedLock.h 가드"),
+    "atomic": ("std::atomic", "sw::atomic(형질 조회 `std::atomic<T>::is_always_lock_free` 와 펜스는 둔다)"),
     "getenv": ("getenv 류", "Process::tryReadEnvironment"),
     "setenv": ("setenv · unsetenv · putenv 류", "Process::trySetEnvironment · Process::tryUnsetEnvironment"),
     "atoi": ("atoi · strtol 류", "StringUtil 의 수 읽기(parseInt · parseUint64 · parseDecimalPrefix)"),
@@ -264,6 +266,8 @@ BANNED_FACILITY = {
     "libm": ("표준 수학 함수", "MathUtil 의 같은 함수(삼각함수의 float32 판은 결정적 구현)"),
     # 아래는 규칙 24(Never 목록)
     "printf": ("printf", "SW_LOG_*_ID · Process::writeStandardOutput"),
+    "stderr": ("stderr 직접 쓰기", "internal::LowLevelReportUtil::writeStandardError · SW_LOW_LEVEL_*"),
+    "stdout": ("stdout 직접 쓰기", "Process::writeStandardOutput"),
     "assert": ("assert", "SW_ASSERT"),
     "rand": ("rand", "DeterministicRandom32 · SecureRandom"),
     "system": ("system · 프로세스 띄우기", "Process::execute · Process::launch"),
@@ -314,13 +318,14 @@ def _find_hand_split_loops(code: str) -> list[int]:
 
 
 def find_facility_ban_problems(code: str, relative: str) -> list[Finding]:
-    """엔진 시설이 있는 표준 · C 함수와 손으로 쓴 split 반복을 짚는다(규칙 23~26). 시설 자신의 구현 파일은 `_facilityOwner` 에 경로 → 까닭으로 둔다."""
-    hint = f"(CppStyle.md Existing facilities). 그 시설의 구현이면 {HINT.format('_facilityOwner')} 적는다"
+    """엔진 시설이 있는 표준 · C 함수와 손으로 쓴 split 반복을 짚는다(규칙 23~26). 시설 자신의 구현은 `_facilityOwner` 에 `경로|종류`(`BANNED_FACILITY` 의 열쇠 · `split`) → 까닭으로 둔다.
+    파일 하나를 통째로 빼지 않는다 — 한 종류의 구현이라는 까닭이 그 파일의 다른 금지까지 덮었다."""
+    hint = f"(CppStyle.md Existing facilities). 그 시설의 구현이면 {HINT.format('_facilityOwner')} `경로|종류` 로 적는다"
     list_finding: list[Finding] = []
     for match in BANNED_CALL.finditer(code):
         name, facility = BANNED_FACILITY[match.lastgroup]
-        list_finding.append((get_line_of(code, match.start()), f"{name} 대신 {facility} 를 쓴다{hint}", "_facilityOwner", relative))
-    list_finding += [(get_line_of(code, start), f"손으로 쓴 split 반복 대신 StringUtil::split · forEachToken · forEachLine 을 쓴다{hint}", "_facilityOwner", relative)
+        list_finding.append((get_line_of(code, match.start()), f"{name} 대신 {facility} 를 쓴다{hint}", "_facilityOwner", f"{relative}|{match.lastgroup}"))
+    list_finding += [(get_line_of(code, start), f"손으로 쓴 split 반복 대신 StringUtil::split · forEachToken · forEachLine 을 쓴다{hint}", "_facilityOwner", f"{relative}|split")
                      for start in _find_hand_split_loops(code)]
     return list_finding
 

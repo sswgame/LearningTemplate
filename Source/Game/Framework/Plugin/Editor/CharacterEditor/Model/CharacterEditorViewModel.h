@@ -37,6 +37,13 @@
 namespace sw
 {
     struct FitResult;
+
+    struct LocalStoreCompletion;
+
+    class SocketSet;
+
+    template <typename TAsset>
+    class AssetReloadWatch;
 } // namespace sw
 
 namespace sw::editor
@@ -79,20 +86,7 @@ namespace sw::editor
         /** @brief 푼 결과를 요약합니다. 관통의 부품 번호가 범위 밖이면 빈 이름으로 둡니다. */
         static FitCheckSummary fromResult( const FitResult& result );
     };
-} // namespace sw::editor
 
-namespace sw
-{
-    struct LocalStoreCompletion;
-
-    class SocketSet;
-
-    template <typename TAsset>
-    class AssetReloadWatch;
-} // namespace sw
-
-namespace sw::editor
-{
     /**
      * @struct CharacterEditorPaths
      * @brief 창의 입력칸이 그대로 고치는 경로 · 이름입니다. 팩 데이터(`CharacterEditorPackData`)가 채우고 사람이 바꿀 수 있습니다.

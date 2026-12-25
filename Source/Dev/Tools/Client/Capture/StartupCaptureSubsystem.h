@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Time/TimePoint.h"

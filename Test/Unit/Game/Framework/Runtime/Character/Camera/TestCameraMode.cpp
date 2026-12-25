@@ -67,17 +67,17 @@ namespace
     };
 } // namespace
 
-// 각과 회전은 같은 규약이어야 한다: `computeLookAngles` 로 구한 각으로 돈 카메라는 그 점을 본다.
+// 각과 회전은 같은 규약이어야 한다: `CameraModeState::computeLookAngles` 로 구한 각으로 돈 카메라는 그 점을 본다.
 SW_TEST_CASE( CameraModeTest, LookAnglesPointTheCameraAtTheTarget )
 {
     const float3 from{ 1.0f, 2.0f, 3.0f };
     const float3 to{ -4.0f, -1.0f, 9.0f };
-    const float2 angles = computeLookAngles( from, to );
+    const float2 angles = CameraModeState::computeLookAngles( from, to );
     float3       toward = to - from;
     toward              = toward.normalized();
     CameraModeTestUtil::expectPoint( float3::transform( float3{ 0.0f, 0.0f, 1.0f }, quaternion::makeFromYawPitchRoll( angles._x, angles._y, 0.0f ) ), toward );
 
-    const float2 same = computeLookAngles( from, from );
+    const float2 same = CameraModeState::computeLookAngles( from, from );
     SW_EXPECT_EQUAL( same._x, 0.0f );
     SW_EXPECT_EQUAL( same._y, 0.0f );
 }

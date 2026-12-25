@@ -340,7 +340,7 @@ namespace sw
     void D3D11RHIDevice::UploadStaging::attachTexture( Microsoft::WRL::ComPtr<ID3D11Texture2D> texture, uint64 sourceBytes )
     {
         if ( _pDevice == nullptr || texture == nullptr )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
         SW_ASSERT( _texture == nullptr );
         _texture = std::move( texture );
         // 추적기 크기는 소스 바이트(논리 크기)다 — 드라이버가 행 간격을 늘린 실제 할당은 물을 API 가 없다.
@@ -497,7 +497,7 @@ namespace sw
         // VSync 를 끄려면 티어링 허용 스왑체인이어야 한다. 동기화 간격 0 만으로는 DWM 합성이
         // vblank 에 맞춰 넘겨 주므로 화면 주사율에 그대로 붙는다(RHIDxgiTearing.h).
         // VSync 는 실행 중에도 바뀌므로(`IRHIDevice::setVSync`) 지원하면 늘 티어링 허용으로 만든다 — 켜진 VSync 는 Present( 1, 0 ) 이다.
-        const bool bAllowTearing = queryDXGIAllowTearing();
+        const bool bAllowTearing = DXGITearingUtil::queryAllowTearing();
         swapChainDesc.Flags      = bAllowTearing ? static_cast<UINT>( DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING ) : 0u;
 
         UINT createDeviceFlags{ 0 };
@@ -635,12 +635,12 @@ namespace sw
         {
             // 깊이 상태는 PSO 마다 만든다(createPipelineState). 장치 전역 깊이 상태는 두지 않는다 — PSO 없는 드로우를 대신 그리는 길이 된다.
             // 정적 샘플러 세트 s9..s15(서술은 RHIStaticSamplerDesc.h 의 표). 비교 샘플러(7)는 에뮬 경로가 깊이를 직접 비교하므로 없다.
-            constexpr auto kArrFilter  = makeKeyedEnumTable<RHISamplerFilter, D3D11_FILTER>( {
+            constexpr auto kArrFilter  = EnumArray<RHISamplerFilter, D3D11_FILTER>::makeKeyed( {
                 {      RHISamplerFilter::Point,  D3D11_FILTER_MIN_MAG_MIP_POINT},
                 {     RHISamplerFilter::Linear, D3D11_FILTER_MIN_MAG_MIP_LINEAR},
                 {RHISamplerFilter::Anisotropic,        D3D11_FILTER_ANISOTROPIC},
             } );
-            constexpr auto kArrAddress = makeKeyedEnumTable<RHISamplerAddress, D3D11_TEXTURE_ADDRESS_MODE>( {
+            constexpr auto kArrAddress = EnumArray<RHISamplerAddress, D3D11_TEXTURE_ADDRESS_MODE>::makeKeyed( {
                 {  RHISamplerAddress::Wrap,   D3D11_TEXTURE_ADDRESS_WRAP},
                 { RHISamplerAddress::Clamp,  D3D11_TEXTURE_ADDRESS_CLAMP},
                 {RHISamplerAddress::Mirror, D3D11_TEXTURE_ADDRESS_MIRROR},

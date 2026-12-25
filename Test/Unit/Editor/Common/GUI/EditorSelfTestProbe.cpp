@@ -32,14 +32,14 @@ namespace sw::editor
 
     GameObjectManager* EditorSelfTestProbe::getActiveManager( test::TestStepContext& context )
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         (void)context.expect( pManager != nullptr, "the editor has no active scene" );
         return pManager;
     }
 
     void EditorSelfTestProbe::destroyProbeObject( uint64 objectID )
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         editor::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
         GameObject* pObject = ( pManager != nullptr ) ? pManager->findGameObjectByID( objectID ) : nullptr;
         if ( pObject != nullptr )

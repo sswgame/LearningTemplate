@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  meshlet 컬링(meshlet_cull.hlsl · GPUMeshletCulling) — MATERIAL_MESHLET_CULLING 바닥을 컬링한 그림이 배치 단위로 그린 그림과 같다(컬링은 보이는 것을 빼지 않는다).
+  ① 켠 채 시작한다: 주 시점 패스가 meshlet 인자로 그리고(Render.MeshletDraws), 태양 그림자도 meshlet 인자로 그린다(Render.MeshletShadowDraws).
+     카메라 뒤 절반(절두체)과 벽 뒤(HZB 가림)의 meshlet 이 빠진다(Render.MeshletsCulled). 끄고 찍은 그림과 같아야 한다.
+  ② 음성 대조: 바닥을 치우면 그림이 달라진다 — 두 장이 같은 것이 "아무것도 안 그렸다" 가 아니다.
+  문턱 430 은 추정이다: 512 개 가운데 절두체만이면 350 ~ 400, 벽(z = 8, 높이 5)이 그 뒤를 가리면 470 이상.
+  개수 버퍼 간접 드로우가 없는 백엔드(DX11 · WebGPU)는 meshlet 컬링을 만들지 않아 건너뛴다.
+  실행: ctest -R Scenario.hub
+-->
+<Scenario name="game.rendering.meshlet_culling" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:2f3c4fb44201a78125b9e3e6b42aaf94"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<Launch variable="gv_meshletCulling" value="true"/>
+	<SkipUnless watch="RHI.DrawIndirectCount" reason="this backend has no indirect count buffer - meshlet batches draw per batch"/>
+	<WaitRenderStable/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Render.MeshletDraws" atLeast="1" timeoutFrames="120"/>
+	<WaitUntil watch="Render.MeshletShadowDraws" atLeast="1" timeoutFrames="120"/>
+	<WaitUntil watch="Render.MeshletsCulled" atLeast="430" timeoutFrames="120"/>
+	<DevCommand line="camera.cut"/> <!-- 두 사진을 같은 누적 출발점에서 찍는다 -->
+	<Screenshot file="meshlet_on.ppm"/>
+
+	<Variable name="gv_meshletCulling" value="false"/>
+	<WaitUntil watch="Render.MeshletDraws" equals="0" timeoutFrames="120"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="meshlet_off.ppm"/>
+	<ExpectImagesDiffer first="meshlet_on.ppm" second="meshlet_off.ppm" region="0,0,1,1" minDiffering="0" maxDiffering="0.001"/>
+
+	<DevCommand line="object.place Plate 0 -500 0"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="meshlet_no_plate.ppm"/>
+	<ExpectImagesDiffer first="meshlet_off.ppm" second="meshlet_no_plate.ppm" region="0,0.5,1,1" minDiffering="0.2"/>
+	<Pass/>
+</Scenario>

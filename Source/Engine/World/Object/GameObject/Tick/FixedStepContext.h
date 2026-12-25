@@ -67,6 +67,18 @@ namespace sw
         }
     };
 
+    class FixedStepContext;
+
+    /** @brief 고정 스텝 메서드 형식에서 그 클래스를 꺼냅니다. 서명이 `void ( T::* )( const FixedStepContext& )` 가 아니면 정의가 없어 컴파일이 멈춘다. */
+    template <typename TMethod>
+    struct FixedStepMethodClass;
+
+    template <typename TClass>
+    struct FixedStepMethodClass<void ( TClass::* )( const FixedStepContext& )>
+    {
+        using Type = TClass;
+    };
+
     /**
      * @class FixedStepContext
      * @brief 고정 스텝 훅 하나가 받는 문맥입니다 — 틱 문맥(`TickContext`)처럼 훅 서명을 하나로 맞춘다. 그룹마다 뜻 있는 칸만 읽는다.
@@ -103,6 +115,21 @@ namespace sw
         /** @brief 마지막 두 스텝 사이의 보간 비입니다(0..1). */
         float32 getAlpha() const { return _alpha; }
 
+        /**
+         * @brief 메서드 @p TMethod 를 같은 형식의 컴포넌트 묶음에 부르는 일괄 함수입니다 — 등록한 쪽(`FixedStepTickList::add<TMethod>`)의 TU 에서 인스턴스화된다.
+         * @details 등록 자리에서 메서드를 이름으로 집으므로(접근 검사도 그 자리) 이름은 자유이고, 서명이 틀리면 `FixedStepMethodClass` 에서 컴파일이 멈춘다.
+         */
+        template <auto TMethod>
+        static void runBatch( const FixedStepContext& context, Component* const* ppComponent, uint32 count )
+        {
+            using TClass = typename FixedStepMethodClass<decltype( TMethod )>::Type;
+            static_assert( std::is_base_of_v<Component, TClass>, "fixed step methods belong to a component type" );
+            for ( uint32 index = 0; index < count; ++index )
+            {
+                ( static_cast<TClass*>( ppComponent[index] )->*TMethod )( context );
+            }
+        }
+
     private:
         ScenePhysicsSubsystem* _pPhysics;
         FixedStepClockGroup    _group;
@@ -115,32 +142,7 @@ namespace sw
 
     /**
      * @brief 같은 메서드를 등록한 컴포넌트 @p count 개(@p ppComponent)에 그 메서드를 부르는 함수입니다(`TickBatchFunction` 과 같은 자리).
-     * @details 메서드마다 `runFixedStepBatch<&T::메서드>` 하나가 인스턴스화된다 — 메서드 포인터가 컴파일 시간 상수라 가상 호출이 아닌 직접 호출로 접힌다.
+     * @details 메서드마다 `FixedStepContext::runBatch<&T::메서드>` 하나가 인스턴스화된다 — 메서드 포인터가 컴파일 시간 상수라 가상 호출이 아닌 직접 호출로 접힌다.
      */
     using FixedStepBatchFunction = void ( * )( const FixedStepContext& context, Component* const* ppComponent, uint32 count );
-
-    /** @brief 고정 스텝 메서드 형식에서 그 클래스를 꺼냅니다. 서명이 `void ( T::* )( const FixedStepContext& )` 가 아니면 정의가 없어 컴파일이 멈춘다. */
-    template <typename TMethod>
-    struct FixedStepMethodClass;
-
-    template <typename TClass>
-    struct FixedStepMethodClass<void ( TClass::* )( const FixedStepContext& )>
-    {
-        using Type = TClass;
-    };
-
-    /**
-     * @brief 메서드 @p TMethod 의 일괄 함수입니다 — 등록한 쪽(`FixedStepTickList::add<TMethod>`)의 TU 에서 인스턴스화된다.
-     * @details 등록 자리에서 메서드를 이름으로 집으므로(접근 검사도 그 자리) 이름은 자유이고, 서명이 틀리면 `FixedStepMethodClass` 에서 컴파일이 멈춘다.
-     */
-    template <auto TMethod>
-    void runFixedStepBatch( const FixedStepContext& context, Component* const* ppComponent, uint32 count )
-    {
-        using TClass = typename FixedStepMethodClass<decltype( TMethod )>::Type;
-        static_assert( std::is_base_of_v<Component, TClass>, "fixed step methods belong to a component type" );
-        for ( uint32 index = 0; index < count; ++index )
-        {
-            ( static_cast<TClass*>( ppComponent[index] )->*TMethod )( context );
-        }
-    }
 } // namespace sw

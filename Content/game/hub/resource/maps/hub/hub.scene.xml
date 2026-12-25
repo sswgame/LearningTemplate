@@ -1,9 +1,9 @@
 <Scene formatVersion="0" _base="guid:efba2ec29be47bca685fe4f466e144fa" name="Hub">
 	<!-- 마을 — 팩의 시작 맵(gamesettings startMap). 서부 평원(maps/prairie — Game_OpenWorldWestern 의 말 · 법 · 날씨 · 도착 컷씬 · 자동 저장, 스트리밍 셀 16 m)을 바탕으로 물려받고,
 	     플레이어가 장소 · 사물로 장르 미니게임에 들어가고 돌아온다(MinigameSubsystem). 바탕을 고치면 마을도 따라간다(언리얼 레벨 인스턴스 · Godot 씬 상속과 같은 자리).
-	     CardTableGate(x -6): 카드 탁자 — minigames/cardtable(SubLevel)을 하위 레벨 maps/hub_cardtable 로 더한다(마을이 보인 채로).
-	     ArcadeGate(x 6): 오락실 기계 — minigames/kitdemo_actioncombat(SceneSwitch)으로 씬을 바꾼다. 마을은 돌아올 자리로 찍어 두고 돌아올 때 복원한다.
-	     MinigamePortals: 흡수한 미니게임의 입구 — portalSlot 을 적은 정의(minigames/*.minigame.xml)마다 prefabs/minigameportal 를 자리 격자에 세운다(정의 하나가 입구 하나 — 이 맵은 고치지 않는다). 둘레의 prefabs/minigamepreload 가 다가오면 그 맵의 파일을 미리 읽는다.
+	     CardTableGate(x -6): 카드 탁자 — hub.minigames.xml 의 cardtable(SubLevel)을 하위 레벨 maps/hub_cardtable 로 더한다(마을이 보인 채로).
+	     ArcadeGate(x 6): 오락실 기계 — hub.minigames.xml 의 kitdemo_actioncombat(SceneSwitch)으로 씬을 바꾼다. 마을은 돌아올 자리로 찍어 두고 돌아올 때 복원한다.
+	     MinigamePortals: 흡수한 미니게임의 입구 — portalSlot 을 적은 정의(*.minigames.xml)마다 prefabs/minigameportal 를 자리 격자에 세운다(정의 하나가 입구 하나 — 이 맵은 고치지 않는다). 둘레의 prefabs/minigamepreload 가 다가오면 그 맵의 파일을 미리 읽는다.
 	     입구들은 모두 Player 태그만 받고 다시 들어갈 수 있으며(_bOnce false), 안에서 나타난 플레이어(돌아와 복원된 자리)는 세지 않는다(_bIgnoreSpawnInside true — 나갔다 들어와야 다시 들어간다).
 	     Marker 는 마을 상태 표지다 — 시나리오 automation/hub 가 옮긴 자리가 미니게임에 다녀온 뒤에도 그대로인지 본다.
 	     Player(기수)는 어빌리티 시스템(세트 HubResident — 공용 전투 어트리뷰트 체력)을 더 가진다. HP 바는 체력 원천 계약(IHealthSource)으로 그것을 읽고,

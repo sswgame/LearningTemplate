@@ -45,7 +45,7 @@ namespace sw
     using SerializePostReadRegistry = NamedEntryRegistry<SerializePostReadEntry>;
 
     /** @brief `SW_SERIALIZE_POST_READ` 가 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( SerializePostReadRegistrar, SerializePostReadEntry );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( SerializePostReadAutoRegister, SerializePostReadEntry );
 
     /** @brief @p Function 이 @p T 의 멤버 함수든 `void( void* )` 함수든 `SerializePostReadFunction` 하나로 부릅니다. */
     template <typename T, auto Function>
@@ -68,4 +68,4 @@ namespace sw
  */
 #define SW_SERIALIZE_POST_READ( Type, id, function )                                                                  \
     static_assert( std::is_class_v<::Type>, "SW_SERIALIZE_POST_READ needs the fully qualified type name (sw::Foo)" ); \
-    SW_STATIC_REGISTRATION( serializePostRead, ::sw::SerializePostReadEntry, ::sw::SerializePostReadRegistrar, id, #Type, &::sw::SerializePostReadThunk<::Type, function>::call )
+    SW_STATIC_REGISTRATION( serializePostRead, ::sw::SerializePostReadEntry, ::sw::SerializePostReadAutoRegister, id, #Type, &::sw::SerializePostReadThunk<::Type, function>::call )

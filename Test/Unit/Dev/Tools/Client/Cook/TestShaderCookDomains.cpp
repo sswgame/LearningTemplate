@@ -15,10 +15,10 @@ using namespace sw;
 SW_TEST_CASE( ShaderCookDomainsTest, DomainsComeFromTheRequests )
 {
     vector<ShaderCookRequest> listRequest( 5 );
-    listRequest[0]._shaderPath = "engine/shaders/forward_lit.hlsl";
+    listRequest[0]._shaderPath = "engine/shaders/surface/forward_lit.hlsl";
     listRequest[1]._shaderPath = "game/shaders/hub/sub/demo.hlsl";
-    listRequest[2]._shaderPath = "engine/shaders/sky.hlsl";
-    listRequest[3]._shaderPath = "common/shaders/toon.hlsl";
+    listRequest[2]._shaderPath = "engine/shaders/sky/sky.hlsl";
+    listRequest[3]._shaderPath = "common/shaders/surface/toon.hlsl";
     listRequest[4]._shaderPath = "not/a/shader/path.hlsl";
 
     vector<string> listDomain{ "stale" };

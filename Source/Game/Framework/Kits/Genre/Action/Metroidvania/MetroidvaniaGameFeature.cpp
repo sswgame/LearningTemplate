@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( Metroidvania, &activateCatalogFeature<MetroidvaniaCatalog> );
+    SW_GAME_FEATURE( Metroidvania, &GameFeatureScope::activateCatalogFeature<MetroidvaniaCatalog> );
 } // namespace sw

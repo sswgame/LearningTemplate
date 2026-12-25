@@ -66,7 +66,7 @@ namespace sw
             }
 
             /** @brief 폰 버튼 이름입니다. `FarmButton` 순서이며 입력 맵 묶음의 액션 이름과 같습니다. */
-            static constexpr auto kArrButtonName = makeKeyedEnumTable<FarmButton, const utf8*>( {
+            static constexpr auto kArrButtonName = EnumArray<FarmButton, const utf8*>::makeKeyed( {
                 {       FarmButton::Tool1,                "Farm.Tool1"},
                 {       FarmButton::Tool2,                "Farm.Tool2"},
                 {       FarmButton::Tool3,                "Farm.Tool3"},

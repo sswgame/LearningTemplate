@@ -12,7 +12,7 @@
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Navigation/INavMesh.h"
 #include "Engine/World/Navigation/NavMeshGeometry.h"

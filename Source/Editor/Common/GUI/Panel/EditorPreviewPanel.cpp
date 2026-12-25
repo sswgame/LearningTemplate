@@ -6,7 +6,7 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -71,7 +71,7 @@ namespace sw::editor
             {
                 if ( prefabPath.empty() )
                     return SW_LOCKEY( "EdCommon", "PreviewSkyDefault" );
-                const string_view fileName = PathText::getFileNamePart( prefabPath );
+                const string_view fileName = PathUtil::getFileNamePart( prefabPath );
                 return EditorDisplayNameUtil::makeDisplayName( fileName.substr( 0, fileName.find( '.' ) ) );
             }
         };
@@ -499,7 +499,7 @@ namespace sw::editor
 
     bool EditorPreviewPanel::tryGetDocumentIsWatchAsset( float64& outValue ) const
     {
-        const optional<string> wanted = findWatchedAssetPath();
+        const optional<string> wanted = EditorWatchUtil::findWatchedAssetPath();
         if ( wanted.has_value() == false )
             return false;
         outValue = wanted->empty() == false && hasDocument( *wanted ) ? 1.0 : 0.0;
@@ -515,7 +515,7 @@ namespace sw::editor
                 return;
             (void)editor::getSubsystem<SceneSubsystem>().focusScene( pScene ); // 이 창의 씬이라 늘 알려진 씬이다
             if ( _pSelection->isPreviewScope() )
-                setFocusedSelection( _pSelection.get() ); // 포커스를 잃어도 남는다 — 인스펙터가 이 선택을 고친다(`getFocusedSelection`)
+                EditorFocusUtil::setFocusedSelection( _pSelection.get() ); // 포커스를 잃어도 남는다 — 인스펙터가 이 선택을 고친다(`EditorFocusUtil::getFocusedSelection`)
             _bFocusApplied = SW_TRUE;
             return;
         }

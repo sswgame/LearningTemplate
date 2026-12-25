@@ -1,5 +1,5 @@
-#include "common.hlsli"
-#include "shared/hash.hlsli"
+#include "common/common.hlsli"
+#include "shared/common/hash.hlsli"
 
 /**
  * instance_animation.hlsl — GPUScene 인스턴스 애니메이션 (컴퓨트).

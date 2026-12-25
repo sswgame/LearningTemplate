@@ -385,7 +385,7 @@ namespace sw
         if ( _pPacketBuilder == nullptr || _pPacketBuilder->isInitialized() == false )
             return;
         if ( _pRHI == nullptr )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE ); // 패킷 빌더는 RHI 가 있어야 선다(`FrameRendererSubsystem::initializeSubsystem`)
+            ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE ); // 패킷 빌더는 RHI 가 있어야 선다(`FrameRendererSubsystem::initializeSubsystem`)
         // 다시 읽힌 파이프라인 XML(에디터 핫 리로드)은 이번 패킷 앞에 렌더 스레드에 바꾸기를 맡긴다 — 렌더 스레드는 파일을 읽지 않는다.
         _frameRendererSubsystem.refreshReloadedPipeline();
 

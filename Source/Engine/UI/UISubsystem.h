@@ -100,7 +100,7 @@ namespace sw
          * @brief 입력을 연결하고 시작합니다.
          * @param inputManager 액션과 포인터를 읽는 입력입니다(테스트는 자기 것을 넘깁니다).
          * @param pFontSubsystem 텍스트 측정과 그리기가 쓰는 글꼴입니다(레이아웃부터 사용). 없으면 텍스트 위젯의 크기가 0 입니다.
-         * @param uiInputMapPath UI 액션 맵 에셋(`engine/input/ui.input.xml`)입니다. 비우면 UI 액션이 없습니다(포인터만 동작).
+         * @param uiInputMapPath UI 액션 맵 에셋(`engine/input/actions/ui.input.xml`)입니다. 비우면 UI 액션이 없습니다(포인터만 동작).
          * @return 액션 맵을 지정했는데 읽지 못하면 false 입니다.
          */
         [[nodiscard]] bool initialize( InputSubsystem& inputManager, FontSubsystem* pFontSubsystem, const AssetID& assetID = {} );
@@ -138,7 +138,7 @@ namespace sw
         void completePaint();
 
         // --- 화면 스택 ---------------------------------------------------------------
-        /** @brief 화면을 해당 레이어의 맨 위에 올립니다. 활성 화면이 바뀌면 포커스를 옮깁니다(탐색 방식이면 기본 포커스). */
+        /** @brief 화면을 해당 레이어의 맨 위에 올립니다. 활성 화면이 바뀌면 포커스를 옮깁니다(탐색 방식이면 기본 포커스 — 가상 목록의 줄처럼 배치에서 생기는 위젯은 첫 배치 뒤에). */
         UIScreenHandle pushScreen( unique_ptr<UIScreen> screen );
         /** @brief 화면을 찾습니다. 없거나 이미 지웠으면 nullptr 입니다(닫는 중인 화면은 찾을 수 있습니다). */
         UIScreen* findScreen( UIScreenHandle handle ) const;

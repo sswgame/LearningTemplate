@@ -74,7 +74,7 @@ namespace sw::editor
 
     void EditorSearchItem::appendGameObjects( vector<EditorSearchItem>& inoutListItem )
     {
-        GameObjectManager* pObjects = editor::getActiveObjectManager();
+        GameObjectManager* pObjects = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pObjects == nullptr )
             return;
         // `getAllGameObjects` 는 씬 전체를 목록에 복사한다. 순회만 하므로 복사하지 않는 쪽을 쓴다.
@@ -226,7 +226,7 @@ namespace sw::editor
             }
             case EditorSearchSource::GameObject:
             {
-                GameObjectManager* pObjects = editor::getActiveObjectManager();
+                GameObjectManager* pObjects = editor::EditorSceneUtil::getActiveObjectManager();
                 GameObject*        pFound   = pObjects != nullptr ? pObjects->findGameObjectByID( item._objectID ) : nullptr;
                 if ( pFound != nullptr )
                     EditorSceneCommands::select( pFound, SelectionMode::Replace );

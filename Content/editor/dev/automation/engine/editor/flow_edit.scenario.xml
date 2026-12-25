@@ -22,7 +22,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus content_browser"/>
 	<EditorWaitStable/>
-	<DevCommand line="content.open dev/editor/models"/>
+	<DevCommand line="content.open dev/editor/models/fracture"/>
 	<EditorWaitStable/>
 	<EditorClick mark="contentBrowser.search"/>
 	<EditorWaitStable/>

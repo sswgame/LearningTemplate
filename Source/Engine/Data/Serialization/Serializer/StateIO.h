@@ -66,33 +66,38 @@ namespace sw
         {
         };
 
-        /** @brief @p T 가 자기 상태 코덱을 가진 값 형식인지입니다. `serializeState` 가 있는 위층 형식이거나 `StateIO::value` 오버로드가 있는 Core 형식입니다. */
-        template <typename T>
-        constexpr bool isStateValue()
+        /** @brief `StateIO` 의 칸이 받는 형식인지 봅니다. */
+        struct StateTypeUtil
         {
-            if constexpr ( std::is_class_v<T> == false || HasReflectBody<T>::value )
+            /** @brief @p T 가 자기 상태 코덱을 가진 값 형식인지입니다. `serializeState` 가 있는 위층 형식이거나 `StateIO::value` 오버로드가 있는 Core 형식입니다. */
+            template <typename T>
+            static constexpr bool isStateValue()
             {
-                return false;
+                if constexpr ( std::is_class_v<T> == false || HasReflectBody<T>::value )
+                {
+                    return false;
+                }
+                else
+                {
+                    return HasSerializeState<T>::value || std::is_same_v<T, FlagName> || std::is_same_v<T, Countdown> || std::is_same_v<T, FixedStepTimer> || std::is_same_v<T, RateAccumulator> ||
+                           std::is_base_of_v<DeterministicRandom32, T>;
+                }
             }
-            else
-            {
-                return HasSerializeState<T>::value || std::is_same_v<T, FlagName> || std::is_same_v<T, Countdown> || std::is_same_v<T, FixedStepTimer> || std::is_same_v<T, RateAccumulator> ||
-                       std::is_base_of_v<DeterministicRandom32, T>;
-            }
-        }
 
-        /**
-         * @brief @p T 의 칸을 상태 바이트(`reflected` · `reflectedAs`)로 실어도 되는지입니다. 컴포넌트는 `Component::kStateBytesRoot` 를 켠 형식만 된다.
-         * @details `Component` 는 불완전 형식으로 충분하다(`is_base_of` 는 파생 쪽만 완전하면 된다). 컴포넌트 파생인 @p T 가 완전하면 `Component` 도 완전하다.
-         */
-        template <typename T>
-        constexpr bool isStateBytesCarried()
-        {
-            if constexpr ( std::is_base_of_v<Component, T> )
-                return T::kStateBytesRoot;
-            else
-                return true;
-        }
+            /**
+             * @brief @p T 의 칸을 상태 바이트(`reflected` · `reflectedAs`)로 실어도 되는지입니다. 컴포넌트는 `Component::kStateBytesRoot` 를 켠 형식만 된다.
+             * @details `Component` 는 불완전 형식으로 충분하다(`is_base_of` 는 파생 쪽만 완전하면 된다). 컴포넌트 파생인 @p T 가 완전하면 `Component` 도 완전하다.
+             */
+            template <typename T>
+            static constexpr bool isStateBytesCarried()
+            {
+                if constexpr ( std::is_base_of_v<Component, T> )
+                    return T::kStateBytesRoot;
+                else
+                    return true;
+            }
+        };
+
     } // namespace internal
 
     /**
@@ -289,7 +294,7 @@ namespace sw
         template <typename T>
         void reflected( T& inoutObject )
         {
-            static_assert( internal::isStateBytesCarried<T>(),
+            static_assert( internal::StateTypeUtil::isStateBytesCarried<T>(),
                            "a Component carries its RuntimeState fields through the object state (ObjectStateSerializer); set kStateBytesRoot = true on the base that carries them in state bytes" );
             const TypeInfo& type = requireReflectedType( typeFqn<T>() );
             reflectedObject( type, &inoutObject, findReflectedLayoutHash( type ) );
@@ -302,7 +307,7 @@ namespace sw
         template <typename T>
         void reflectedAs( const TypeInfo& dynamicType, T& inoutObject )
         {
-            static_assert( internal::isStateBytesCarried<T>(),
+            static_assert( internal::StateTypeUtil::isStateBytesCarried<T>(),
                            "a Component carries its RuntimeState fields through the object state (ObjectStateSerializer); set kStateBytesRoot = true on the base that carries them in state bytes" );
             reflectedDerived( dynamicType, typeFqn<T>(), &inoutObject );
         }
@@ -318,7 +323,7 @@ namespace sw
         static constexpr StateValueFunction findStateValue()
         {
             using Leaf = std::remove_all_extents_t<TField>;
-            if constexpr ( internal::isStateValue<Leaf>() )
+            if constexpr ( internal::StateTypeUtil::isStateValue<Leaf>() )
                 return &valueErased<Leaf>;
             else if constexpr ( internal::HasValueType<Leaf>::value )
                 return findStateValue<typename Leaf::value_type>();

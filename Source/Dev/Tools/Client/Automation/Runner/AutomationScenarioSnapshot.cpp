@@ -41,7 +41,7 @@ namespace sw
 
         // 게임 인스턴스 수명 서비스 — 경계가 비운 뒤다. 남은 이름이 있으면 그 서비스의 비우기가 빠뜨린 것이다.
         vector<Subsystem*> listSubsystem;
-        engine::collectInitializedSubsystems( listSubsystem );
+        engine::EngineScopeUtil::collectInitializedSubsystems( listSubsystem );
         for ( const Subsystem* const pSubsystem : listSubsystem )
         {
             const utf8* const pState = pSubsystem->findGameInstanceStateName();

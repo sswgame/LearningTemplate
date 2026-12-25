@@ -66,7 +66,7 @@ namespace
         {
             for ( const FileChangeEvent& changeEvent : listEvent )
             {
-                const string key = PathText::makeComparableDiskPath( changeEvent._filename ).str();
+                const string key = PathUtil::makeComparableDiskPath( changeEvent._filename ).str();
                 switch ( changeEvent._action )
                 {
                     case FileWatcherAction::Removed:
@@ -103,8 +103,8 @@ namespace
         for ( const AbsolutePath& path : listPath )
         {
             string relative;
-            if ( PathText::tryMakePathUnderRoot( root.str(), path.str(), relative ) )
-                uniqueSetFile.insert( PathText::makeComparableDiskPath( relative ).str() );
+            if ( PathUtil::tryMakePathUnderRoot( root.str(), path.str(), relative ) )
+                uniqueSetFile.insert( PathUtil::makeComparableDiskPath( relative ).str() );
         }
         return uniqueSetFile;
     }
@@ -262,20 +262,23 @@ SW_TEST_CASE( FileChangeWatcherTest, OneBatchPerFrameReachesOnlyMatchingWatches 
     const Subscription lateTreeWatch = fixture._service.watch( makeFolder( "Content" ), ScanDepth::Recursive, {}, lateTree.makeDelegate() );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listOpen.size() );
     FakeWatcher& watcher = *fixture._listOpen[0];
-    watcher.push( FileWatcherAction::Modified, "common/data/a.xml" );
-    watcher.push( FileWatcherAction::Modified, "common/data/b.xml" );
-    watcher.push( FileWatcherAction::Modified, "common/data/a.xml" ); // 다른 파일이 끼어도 같은 동작은 한 번
-    watcher.push( FileWatcherAction::Modified, "common/data/a.png" ); // 확장자 밖
-    watcher.push( FileWatcherAction::Removed, "common/data/a.xml" );
-    watcher.push( FileWatcherAction::Added, "common/data/a.xml" );
+    const string fileA = "common/resource/data/a.xml";
+    const string fileB = "common/resource/data/b.xml";
+    const string image = "common/resource/data/a.png"; // 확장자 밖
+    watcher.push( FileWatcherAction::Modified, fileA );
+    watcher.push( FileWatcherAction::Modified, fileB );
+    watcher.push( FileWatcherAction::Modified, fileA ); // 다른 파일이 끼어도 같은 동작은 한 번
+    watcher.push( FileWatcherAction::Modified, image );
+    watcher.push( FileWatcherAction::Removed, fileA );
+    watcher.push( FileWatcherAction::Added, fileA );
     watcher.push( FileWatcherAction::Modified, "top.txt" );
     fixture.runUntilIdle();
-    SW_EXPECT_TRUE( data._listName == ( vector<string>{ "common/data/a.xml", "common/data/b.xml", "common/data/a.xml", "common/data/a.xml" } ) );
+    SW_EXPECT_TRUE( data._listName == ( vector<string>{ fileA, fileB, fileA, fileA } ) );
     SW_EXPECT_TRUE( rootOnly._listName == vector<string>{ "top.txt" } );
     SW_EXPECT_EQUAL( uint32( 1 ), lateTree._batchCount );
     SW_EXPECT_EQUAL( size_t( 6 ), lateTree._listName.size() );
-    SW_EXPECT_TRUE( VectorUtil::contains( lateTree._listName, string{ "common/data/b.xml" } ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( lateTree._listName, string{ "common/data/a.png" } ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( lateTree._listName, fileB ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( lateTree._listName, image ) );
     SW_EXPECT_TRUE( VectorUtil::contains( lateTree._listName, string{ "top.txt" } ) );
     fixture.runUntilIdle(); // 비운 뒤에는 다시 오지 않는다
     SW_EXPECT_EQUAL( size_t( 4 ), data._listName.size() );

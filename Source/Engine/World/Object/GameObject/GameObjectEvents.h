@@ -120,11 +120,11 @@ namespace sw
         /**
          * @brief 겹침 칸을 듣는 열쇠입니다. 게임플레이 볼륨은 진입 거름(상대 트리거 · 태그 · 한 번 · 나타남 · 판정 자리)을 한 벌 가진 `TriggerComponent` 를 잇는다.
          * @details 컴포넌트마다 구독을 열어 두면 볼륨마다 같은 거름을 다시 적게 된다. 언리얼 · Godot 도 신호는 하나고 거름은 트리거 볼륨(`Area3D`) 쪽에 있다.
-         *          어느 볼륨이 듣는지는 `KeyIssuer<OverlapListenKey>` 를 물려받은 위 층 접근 형식(`GameFrameworkOverlapAccess`)과 테스트가 정한다.
+         *          어느 볼륨이 듣는지는 `PassKeyAccess<OverlapListenKey>` 를 물려받은 위 층 접근 형식(`GameFrameworkOverlapAccess`)과 테스트가 정한다.
          */
         class OverlapListenKey : public PassKey
         {
-            friend class KeyIssuer<OverlapListenKey>;
+            friend class PassKeyAccess<OverlapListenKey>;
             explicit OverlapListenKey() = default;
         };
         using OverlapEvent = MulticastDelegate<void( const OverlapInfo& )> GameObjectEvents::*;

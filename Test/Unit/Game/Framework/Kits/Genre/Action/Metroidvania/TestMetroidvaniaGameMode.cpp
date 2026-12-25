@@ -15,6 +15,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestMetroidvaniaGameMode )
@@ -37,7 +38,7 @@ namespace
 </Metroidvania>)";
 
     // 시작 자리에 쉬는 곳 · 날개가 있고 보스가 사거리 안 오른쪽에 선다. 보스는 준비 동작이 길어 한 방 전에 쓰러진다.
-    constexpr const utf8* kMetroidvaniaDirectorXML = R"(<MetroidvaniaGameModeComponent _areaDataPath="game/data/metroidvania/caverns.areas.xml" _startPosition="2.5,1.5" _goalFlag="boss_warden" _playerDamage="10" _playerReach="2" _bossDamageTakenScale="1" _enemyStartup="100" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
+    constexpr const utf8* kMetroidvaniaDirectorXML = R"(<MetroidvaniaGameModeComponent _areaDataPath="game/definitions/metroidvania/caverns.areas.xml" _startPosition="2.5,1.5" _goalFlag="boss_warden" _playerDamage="10" _playerReach="2" _bossDamageTakenScale="1" _enemyStartup="100" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
   <_arrEventSound>
     <entry key="Rested">MetroidvaniaRested</entry>
     <entry key="Died">MetroidvaniaDied</entry>
@@ -60,7 +61,7 @@ namespace
       <Part name="tail" zone="Back" severHealth="30" carveTable="husk_tail" carveCount="1"/>
     </Strike>
   </Enemy>)";
-    constexpr const utf8* kMetroidvaniaCarveDirectorXML = R"(<MetroidvaniaGameModeComponent _areaDataPath="game/data/metroidvania/caverns.areas.xml" _lootDataPath="game/data/metroidvania/caverns.loot.xml" _startPosition="2.5,1.5" _goalFlag="boss_warden" _playerDamage="10" _playerReach="2" _bossDamageTakenScale="1" _enemyStartup="100" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
+    constexpr const utf8* kMetroidvaniaCarveDirectorXML = R"(<MetroidvaniaGameModeComponent _areaDataPath="game/definitions/metroidvania/caverns.areas.xml" _lootDataPath="game/definitions/metroidvania/caverns.loot.xml" _startPosition="2.5,1.5" _goalFlag="boss_warden" _playerDamage="10" _playerReach="2" _bossDamageTakenScale="1" _enemyStartup="100" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
   <_arrEventSound>
     <entry key="Rested">MetroidvaniaRested</entry>
     <entry key="Died">MetroidvaniaDied</entry>
@@ -77,7 +78,7 @@ namespace
 </MetroidvaniaGameModeComponent>)";
 
     // 플레이어(2.5)와 보스(6) 사이에 한 칸 두께의 벽(3..4)이 선다.
-    constexpr const utf8* kMetroidvaniaThinWallDirectorXML = R"(<MetroidvaniaGameModeComponent _areaDataPath="game/data/metroidvania/caverns.areas.xml" _startPosition="2.5,1.5" _goalFlag="boss_warden" _playerDamage="10" _playerReach="2" _bossDamageTakenScale="1" _enemyReach="0.1" _enemyStartup="100" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
+    constexpr const utf8* kMetroidvaniaThinWallDirectorXML = R"(<MetroidvaniaGameModeComponent _areaDataPath="game/definitions/metroidvania/caverns.areas.xml" _startPosition="2.5,1.5" _goalFlag="boss_warden" _playerDamage="10" _playerReach="2" _bossDamageTakenScale="1" _enemyReach="0.1" _enemyStartup="100" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
   <_arrEventSound>
     <entry key="Rested">MetroidvaniaRested</entry>
     <entry key="Died">MetroidvaniaDied</entry>
@@ -167,7 +168,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, EmptyGoalFlagDoesNotOpen )
 {
     SW_EXPECT_LOG( "Metroidvania.GoalFlagMissing" );
     MetroidvaniaDirectorTest test;
-    SW_REQUIRE_TRUE( test.open( R"(<MetroidvaniaGameModeComponent _areaDataPath="game/data/metroidvania/caverns.areas.xml" _goalFlag="" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
+    SW_REQUIRE_TRUE( test.open( R"(<MetroidvaniaGameModeComponent _areaDataPath="game/definitions/metroidvania/caverns.areas.xml" _goalFlag="" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
   <_arrEventSound>
     <entry key="Rested">MetroidvaniaRested</entry>
     <entry key="Died">MetroidvaniaDied</entry>
@@ -583,6 +584,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathCutsTheFocusInProgress )
  */
 SW_TEST_CASE( MetroidvaniaGameModeTest, CarvedBossStaysCarvedAfterRest )
 {
+    sw::test::declareTestFlags( { "boss_brute" } );
     MetroidvaniaDirectorTest test;
     SW_REQUIRE_TRUE( test.open( kMetroidvaniaCarveDirectorXML ) );
     string catalogXML( kMetroidvaniaDirectorCatalogXML );

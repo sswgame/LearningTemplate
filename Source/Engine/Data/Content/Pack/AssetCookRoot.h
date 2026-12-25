@@ -38,7 +38,7 @@ namespace sw
     };
 
     /** @brief `SW_ASSET_COOK_ROOT` 가 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( AssetCookRootRegistrar, AssetCookRoot );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AssetCookRootAutoRegister, AssetCookRoot );
 } // namespace sw
 
 /**
@@ -48,4 +48,4 @@ namespace sw
  * @endcode
  */
 #define SW_ASSET_COOK_ROOT( id, assetID ) \
-    SW_STATIC_REGISTRATION( assetCookRoot, ::sw::AssetCookRoot, ::sw::AssetCookRootRegistrar, id, ::sw::string_view( assetID ) )
+    SW_STATIC_REGISTRATION( assetCookRoot, ::sw::AssetCookRoot, ::sw::AssetCookRootAutoRegister, id, ::sw::string_view( assetID ) )

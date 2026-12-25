@@ -359,7 +359,7 @@ namespace sw
 
         // 정점 입력: 셰이더가 읽는 속성만, 슬롯마다 한 레이아웃(슬롯 번호 = 버퍼 자리). 원소 크기는 슬롯이 정한다 — WebGPU 는 보폭이 파이프라인에 박힌다.
         const uint32              attributeMask = stages._consumedAttributeMask;
-        const RHIVertexAttribute* pAttribute    = constant::render::getMeshVertexAttributes( desc._meshVertexFormat );
+        const RHIVertexAttribute* pAttribute    = constant::render::MeshVertexTable::getAttributes( desc._meshVertexFormat );
         WGPUVertexAttribute       arrAttribute[constant::render::kVertexBufferSlotCount][constant::render::kVertexAttributeCount]{};
         uint32                    arrAttributeCount[constant::render::kVertexBufferSlotCount]{};
         WGPUVertexBufferLayout    arrBufferLayout[constant::render::kVertexBufferSlotCount]{};
@@ -384,7 +384,7 @@ namespace sw
             }
             const bool bInstance  = pAttribute[0]._inputSlot == slot ? false : constant::render::kInstanceSlotStreamSlot == slot;
             layout.stepMode       = bInstance ? WGPUVertexStepMode_Instance : WGPUVertexStepMode_Vertex;
-            layout.arrayStride    = constant::render::getVertexSlotStride( desc._meshVertexFormat, slot );
+            layout.arrayStride    = constant::render::MeshVertexTable::getVertexSlotStride( desc._meshVertexFormat, slot );
             layout.attributeCount = arrAttributeCount[slot];
             layout.attributes     = arrAttribute[slot];
             bufferLayoutCount     = slot + 1;

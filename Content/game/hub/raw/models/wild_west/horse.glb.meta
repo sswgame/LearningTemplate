@@ -1,7 +1,13 @@
 <AssetMeta _guid="d1dc69f9ce644c795940fe74ce70807d" _source="horse.glb">
 	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="623724c33e7fd32bfb1f7cac410166da" />
+		<AssetImportOutput _name="/animation/armature_death.animclip" _guid="864d1432716cec7826da1d7f2fe790f3" />
+		<AssetImportOutput _name="/animation/armature_idle.animclip" _guid="40afde88d8fa685fac933e4d4a108d2b" />
+		<AssetImportOutput _name="/animation/armature_jump.animclip" _guid="20cd29295dc5dcbf33279815d15cbfae" />
+		<AssetImportOutput _name="/animation/armature_run.animclip" _guid="273e291489505f792116662afe5c941e" />
+		<AssetImportOutput _name="/animation/armature_walk.animclip" _guid="0f25363e9d06229cd425bf3cdabfe172" />
+		<AssetImportOutput _name="/animation/armature_walkslow.animclip" _guid="374dd5f560c4626f66d3c7cd06ea9211" />
 		<AssetImportOutput _name="/horse.animset.xml" _guid="2f1635b5966e9397c2e51755334ac99b" />
-		<AssetImportOutput _name="/horse.skeleton.xml" _guid="95c92d73528ec4b31949aedf5d679245" />
+		<AssetImportOutput _name="/rigs/horse.skeleton.xml" _guid="95c92d73528ec4b31949aedf5d679245" />
 	</_listOutput>
 </AssetMeta>

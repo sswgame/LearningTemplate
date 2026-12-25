@@ -43,7 +43,7 @@ namespace sw
         , _pConvert{ pConvert }
         , _pushValue{ pushValue }
         , _kind{ kind }
-        , _registrar{ this, &OnlinePushRelayEntry::subscribeOrStop, site }
+        , _autoRegister{ this, &OnlinePushRelayEntry::subscribeOrStop, site }
     {
     }
 
@@ -62,7 +62,7 @@ namespace sw
         const hashed_string pushEnum = _pGetPushEnumFqn();
         if ( string_view( pushEnum.c_str() ) != string_view( relay._pushEnum ) )
             return false;
-        const utf8* pName = findEnumName( pushEnum, _pushValue );
+        const utf8* pName = EnumNameCache::findEnumName( pushEnum, _pushValue );
         return pName != nullptr && string_view( pName ) == string_view( relay._pushName );
     }
 

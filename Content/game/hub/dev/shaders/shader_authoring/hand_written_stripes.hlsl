@@ -3,7 +3,7 @@
  * materials/matgraph/custom_nodes 그래프(Custom · CustomFunction · 팩 노드)와 같은 식을 여기에 직접 적습니다. 시나리오 testbed/shader_authoring 이 두 그림이 같은지 보므로,
  * 그래프 쪽 본문(.matgraph.xml · shaders/custom/wave_bands.hlsli · testbed.matnodes.xml)이 바뀌면 판정이 집니다. 견줄 대상이라 wave_bands.hlsli 를 include 하지 않습니다.
  */
-#include "lighting.hlsli"
+#include "lighting/lighting.hlsli"
 
 SW_MATERIAL_BEGIN
 {

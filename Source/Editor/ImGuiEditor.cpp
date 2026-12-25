@@ -96,9 +96,9 @@
 
 namespace sw
 {
-    // 에디터 확장이 함께 쓰는 키(`EdPlugin.*` · `EdPluginWidget.*`)의 글(엔진 현지화 폴더의 `editor_plugins/common/`) — 에디터 모듈이 올라온 동안 조회 사슬에 든다.
+    // 에디터 확장이 함께 쓰는 키(`EdPlugin.*` · `EdPluginWidget.*`)의 글(에디터 현지화 폴더의 `plugins/common/`) — 에디터 모듈이 올라온 동안 조회 사슬에 든다.
     // 확장마다 같은 프로젝트를 등록하면 중복 등록이라, 확장들이 모두 기대는 에디터 모듈이 한 번 등록한다(언리얼 플러그인 현지화 타깃이 Editor 타깃에 기대는 자리). 배포 팩에 담지 않는다.
-    SW_LOCALIZATION_PROJECT( EditorPluginCommonText, "engine/localization/editor_plugins/common/common.locproject.xml" );
+    SW_LOCALIZATION_PROJECT( EditorPluginCommonText, "editor/localization/plugins/common/common.locproject.xml" );
 } // namespace sw
 
 // EditorRedrawUtil — 이 파일만 쓴다(한 파일 전용 도우미는 따로 헤더를 두지 않는다)
@@ -168,7 +168,7 @@ namespace sw::editor
      * @brief `-gv_editorStartupScene=<guid:… 나 에셋 경로>`: 에디터가 시작할 때 이 씬을 엽니다.
      * @details 빈 씬으로 기동 검증을 하면 오브젝트를 순회하는 코드가 실행되지 않습니다. 뷰포트 피킹, 컴포넌트 시각화, Hierarchy 트리,
      *          Profiler 분포 테이블, 씬 세대 변경 훅이 그 예입니다. 이 스위치로 테스트 씬을 열면 이 경로가 모두 실행됩니다.
-     *          예: `-gv_editorStartupScene=dev/engine/maps/editor_test.scene.xml`
+     *          예: `-gv_editorStartupScene=dev/engine/maps/world/editor_test.scene.xml`
      */
     SW_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_editorStartupScene, "", "에디터 시작 시 열 씬 (guid: 참조나 에셋 경로, 비우면 열지 않는다)" );
 
@@ -295,7 +295,7 @@ namespace sw::editor
                 if ( pStore == nullptr )
                     return;
                 const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
-                const EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
+                const EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
                 vector<uint64>                  listSelectedObjectID;
                 for ( const GameObjectHandle& handle : selection.getSelectedHandles() )
                 {
@@ -350,10 +350,10 @@ namespace sw::editor
                 vector<GameObject*> listObject;
                 for ( const uint64 objectID : listSelectedObjectID )
                 {
-                    if ( GameObject* pObject = editor::findGameObject( GameObjectHandle::fromValue( objectID ) ) )
+                    if ( GameObject* pObject = editor::EditorSceneUtil::findGameObject( GameObjectHandle::fromValue( objectID ) ) )
                         listObject.push_back( pObject );
                 }
-                EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
+                EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
                 if ( listObject.empty() == false )
                     selection.selectObjects( listObject, SelectionMode::Replace );
                 if ( listSelectedAsset.empty() == false )
@@ -839,7 +839,7 @@ namespace sw::editor
         // 되돌리기 알림이 남긴 선택 고칠 일 — 선택은 UI 상태라 기록 쪽은 id 만 남기고 UI 가 입힌다(`EditorSelectionUpdateQueue`). 게임 단계 · 자동화가 움직인 스택의 몫이다.
         {
             SW_EDITOR_PROFILE_SCOPE( "GT.Editor.selectionUpdates" );
-            _editorScope->get<EditorObjectEditBindingSubsystem>().applySelectionUpdates( editor::getMainSceneSelection() );
+            _editorScope->get<EditorObjectEditBindingSubsystem>().applySelectionUpdates( editor::EditorFocusUtil::getMainSceneSelection() );
         }
         // History 창이 읽는 되돌리기 스냅샷도 UI 바로 앞에서 다시 짓는다 — 게임 단계 끝 스냅샷 뒤에 스택이 바뀐 몫(씬 틱 · 자동화 · 리로드 뒤 첫 프레임 · 포커스 바뀜)이 한 프레임 늦지 않게(켜짐 값 묶음과 같은 자리).
         {
@@ -1098,7 +1098,7 @@ namespace sw::editor
     CameraComponent* ImGuiEditor::getSceneViewCamera() const
     {
         // 씬 뷰는 Play 와 Simulate 중에도 에디터 카메라를 쓴다. 게임 카메라 출력은 게임 뷰가 그린다.
-        return EditorCamera::ensure( editor::getActiveScene() );
+        return EditorCamera::ensure( editor::EditorSceneUtil::getActiveScene() );
     }
 
     bool ImGuiEditor::isPlaying() const
@@ -1120,7 +1120,7 @@ namespace sw::editor
     void ImGuiEditor::requestBackgroundStop()
     {
         _bAppExiting = SW_TRUE; // 호스트는 종료(`FlushReason::Shutdown`) 앞에서만 부른다 — 인스턴스를 내릴 때 자동 저장 세션을 닫는 근거다
-        requestEditorBackgroundStop();
+        EditorBackgroundJobSubsystem::requestStop();
     }
 
     void ImGuiEditor::onHostFrameEnd()

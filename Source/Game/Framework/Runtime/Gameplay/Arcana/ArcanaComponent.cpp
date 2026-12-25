@@ -14,7 +14,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -63,7 +63,7 @@ namespace sw
 
     namespace
     {
-        const StatefulComponentRegistrar<ArcanaComponent> s_arcanaComponentStateRegistration{ "ArcanaComponent" };
+        const StatefulComponentAutoRegister<ArcanaComponent> s_arcanaComponentStateRegistration{ "ArcanaComponent" };
 
         struct ArcanaComponentInternal
         {

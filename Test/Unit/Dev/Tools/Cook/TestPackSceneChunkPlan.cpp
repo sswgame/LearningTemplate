@@ -39,7 +39,7 @@ namespace
             return listScene;
         }
 
-        static unordered_set<string> makeStartup() { return { "engine/shaders/pbr.hlsl", "game/data/hub/hub.gamesettings.xml" }; }
+        static unordered_set<string> makeStartup() { return { "engine/shaders/pbr.hlsl", "game/definitions/hub/hub.gamesettings.xml" }; }
 
         /** @brief 계획에서 에셋의 청크입니다(계획 밖이면 `-`). */
         static string findChunk( const PackSceneChunkPlan& plan, const string& assetID )
@@ -234,7 +234,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
     SW_EXPECT_EQUAL( string( "common.shared.0.pack" ), listPack[0]._fileName );
     SW_EXPECT_EQUAL( string( "game.scene_hub_alpha.0.pack" ), listPack[1]._fileName );
     listPack.clear();
-    SW_EXPECT_TRUE( read.appendScenePackFiles( "dev/engine/maps/editor_test.scene.xml", listPack ) ); // 기동 필수 씬 — 목록에 없다
+    SW_EXPECT_TRUE( read.appendScenePackFiles( "dev/engine/maps/world/editor_test.scene.xml", listPack ) ); // 기동 필수 씬 — 목록에 없다
     SW_EXPECT_TRUE( listPack.empty() );
 
     SW_EXPECT_LOG( "PackChunkManifest.DuplicateChunk" );

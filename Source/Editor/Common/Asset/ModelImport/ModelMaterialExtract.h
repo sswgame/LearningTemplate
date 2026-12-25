@@ -3,7 +3,7 @@
  * @brief 모델 머티리얼 꺼내기(Extract Materials)입니다. 모델이 만든 슬롯 머티리얼을 사람이 적는 자리(`<주인>/materials/`)의 손 머티리얼로 베끼고,
  *        원본 `.meta` 의 머티리얼 리맵(`_listMaterialRemap`)에 슬롯 → 새 에셋 GUID 를 적습니다.
  * @details 유니티 ModelImporter 의 Extract Materials(externalObjects)와 같은 자리다. 슬롯 머티리얼은 임포트 산출물(하위 에셋)로 두고 고치려는 사람만 꺼낸다.
- *          슬롯이 손 머티리얼을 가리키게 하는 일은 다시 임포트(`ModelImportMaterial::writeSharedMaterial`)가 한다. 여기는 파일과 서술만 쓰고, 다시 임포트는 부른 쪽이 건다.
+ *          슬롯이 손 머티리얼을 가리키게 하는 일은 다시 임포트(`ModelImportMaterial::writeSlotMaterial`)가 한다. 여기는 파일과 서술만 쓰고, 다시 임포트는 부른 쪽이 건다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -28,8 +28,8 @@ namespace sw::editor
     struct SW_EDITOR_API ModelMaterialExtract
     {
         /**
-         * @brief 모델 원본 @p sourcePath 의 슬롯을 이름 순으로 모읍니다. 마지막 임포트가 공유 저장소 머티리얼로 채운 슬롯과, 서술의 리맵에 오른 슬롯(모델에서 사라졌어도)입니다.
-         * @details VRM 툰 머티리얼처럼 슬롯 파일에 값을 바로 적은 머티리얼은 리맵이 닿지 않아 넣지 않는다.
+         * @brief 모델 원본 @p sourcePath 의 슬롯을 이름 순으로 모읍니다. 마지막 임포트가 쓴 슬롯 머티리얼과, 서술의 리맵에 오른 슬롯(모델에서 사라졌어도)입니다.
+         * @details 사람이 둔 머티리얼(곁 `.meta`)은 넣지 않는다.
          * @return 모델 원본 자리가 아니거나 서술 · 슬롯 폴더를 읽지 못하면 오류입니다.
          */
         [[nodiscard]] static expected<vector<ModelMaterialSlot>> collectSlots( const AbsolutePath& sourcePath );

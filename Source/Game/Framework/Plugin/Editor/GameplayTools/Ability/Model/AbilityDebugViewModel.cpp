@@ -17,7 +17,7 @@ namespace sw::editor
 {
     GameObject* AbilityDebugViewModel::findSelectedOwner()
     {
-        return editor::getMainSceneSelection().findSelectedCandidate( []( const GameObject& object )
+        return editor::EditorFocusUtil::getMainSceneSelection().findSelectedCandidate( []( const GameObject& object )
         { return object.getComponent<AbilitySystemComponent>() != nullptr; } );
     }
 
@@ -30,7 +30,7 @@ namespace sw::editor
         // 선택한 오브젝트에 컴포넌트가 있으면 그것을 보고, 없으면 목록에서 고른 것을 이어서 본다.
         if ( GameObject* pSelected = findSelectedOwner() )
             _pickedHandle = pSelected->getHandle();
-        GameObjectManager* pObjects     = getActiveObjectManager();
+        GameObjectManager* pObjects     = EditorSceneUtil::getActiveObjectManager();
         outState._bHasScene             = pObjects != nullptr ? SW_TRUE : SW_FALSE;
         GameObject*             pOwner  = pObjects != nullptr && _pickedHandle.isValid() ? pObjects->resolveGameObject( _pickedHandle ) : nullptr;
         AbilitySystemComponent* pTarget = pOwner != nullptr ? pOwner->getComponent<AbilitySystemComponent>() : nullptr;
@@ -46,7 +46,7 @@ namespace sw::editor
     void AbilityDebugViewModel::gatherCandidates( vector<AbilityDebugCandidate>& outListCandidate ) const
     {
         outListCandidate.clear();
-        GameObjectManager* pObjects = getActiveObjectManager();
+        GameObjectManager* pObjects = EditorSceneUtil::getActiveObjectManager();
         if ( pObjects == nullptr )
             return;
         const GameObject* pCurrent = _pickedHandle.isValid() ? pObjects->resolveGameObject( _pickedHandle ) : nullptr;

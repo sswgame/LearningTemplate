@@ -5,7 +5,7 @@
  */
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 
 #include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
@@ -238,6 +238,6 @@ namespace sw
             atomic<uint8> _bMismatchLogged;
         };
 
-        const IFrameCapture::Registrar s_frameCaptureRegistrar{ &FrameCapture::create };
+        const IFrameCapture::AutoRegister s_frameCaptureAutoRegister{ &FrameCapture::create };
     } // namespace
 } // namespace sw

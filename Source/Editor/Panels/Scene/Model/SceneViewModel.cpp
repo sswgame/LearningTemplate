@@ -90,7 +90,7 @@ namespace sw::editor
 
     bool SceneViewModel::findCameraPosition( float3& outPosition )
     {
-        const CameraComponent* pCamera = EditorCamera::find( editor::getActiveScene() );
+        const CameraComponent* pCamera = EditorCamera::find( editor::EditorSceneUtil::getActiveScene() );
         if ( pCamera == nullptr )
             return false;
         outPosition = pCamera->getWorldPosition();

@@ -11,7 +11,7 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 
 #include "Game/Framework/Runtime/Base/Save/Local/LocalStoreChannel.h"
 

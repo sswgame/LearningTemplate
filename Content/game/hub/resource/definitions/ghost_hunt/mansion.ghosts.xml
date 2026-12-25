@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  유령 사냥 미니게임(maps/ghost_hunt)의 손전등 · 청소기 · 유령 · 방 · 문(GhostCatalog — 게임 기능 GhostHunt 가 미니게임 범위에 건다).
+  유령 goob(체력 40, 동전 10)은 숨음 1 초 · 나타남 1 초 · 공격 1 초다 — 공격 동작에 손전등을 비추면 기절하고, 단계 0 흡입(초당 20)으로 2 초에 잡힌다. 현관의 열쇠가 응접실 문을 연다.
+  서지는 반대로 0.5 초 당기면 찬다(단계 0 에서 1 초를 당기면 goob 이 먼저 잡혀 쓸 자리가 없다). 복도의 작업대가 동전 10 에 청소기를 단계 1 로 올린다.
+-->
+<GhostHunt currency="Coins">
+	<Flashlight range="8" angle="28.64789" strobeRange="10" strobeAngle="40.107045" strobeCharge="1"/>
+	<Vacuum range="6" stages="20 30" stageCosts="10" alignThreshold="0.7" alignBonus="2" surgeFill="0.5" surgeDamage="50" dragSpeed="0.3" dragReduction="0.5"/>
+	<Ghost id="goob" hp="40" hideTime="1" appearTime="1" attackTime="1" attackDamage="8" stunTime="3" pull="1" fleeInterval="1" coins="10"/>
+	<Room id="foyer" ghosts="goob" key="parlorKey" lightFlag="lit.foyer"/>
+	<Room id="parlor" ghosts="goob" lightFlag="lit.parlor"/>
+	<Lock id="parlorDoor" key="parlorKey" flag="door.parlor"/>
+	<Furniture id="dresser" room="foyer" loot="dresserLoot" search="Shake"/>
+	<Furniture id="wardrobe" room="parlor" loot="dresserLoot" search="Shake"/>
+	<Furniture id="workbench" room="gallery" workbench="true"/>
+	<Boo id="booA" room="foyer" furniture="dresser" hp="20" escapeTime="5"/>
+</GhostHunt>

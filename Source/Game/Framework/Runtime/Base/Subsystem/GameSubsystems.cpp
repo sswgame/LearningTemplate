@@ -11,7 +11,7 @@
 namespace sw
 {
     // GameFramework 의 Runtime · Client 글(엔진 현지화 폴더의 `kits/game_framework/`) — 이 모듈이 올라온 동안 조회 사슬에 든다(언리얼 플러그인 현지화 타깃)
-    SW_LOCALIZATION_PROJECT( GameFrameworkText, "engine/localization/kits/game_framework/game_framework.locproject.xml" );
+    SW_LOCALIZATION_PROJECT( GameFrameworkText, "common/localization/kits/game_framework/game_framework.locproject.xml" );
 
     namespace
     {
@@ -35,7 +35,7 @@ namespace sw
         public:
             void* findInScope( uint64 typeHash ) const override
             {
-                if ( engine::isHostOnlySubsystem( typeHash ) )
+                if ( engine::EngineScopeUtil::isHostOnlySubsystem( typeHash ) )
                     return nullptr;
                 for ( const ISubsystemLocator* pScope = engine::getEngineSubsystems(); pScope != nullptr; pScope = pScope->getParentScope() )
                 {
@@ -74,13 +74,13 @@ namespace sw
             s_gameSubsystemState._pGameScope = pScope;
         }
 
-        SW_GAME_API Scene* findActiveScene()
+        Scene* ActiveSceneUtil::findActiveScene()
         {
             const SceneSubsystem* const pSceneManager = findSubsystem<SceneSubsystem>();
             return pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
         }
 
-        SW_GAME_API GameObjectManager* findActiveObjectManager()
+        GameObjectManager* ActiveSceneUtil::findActiveObjectManager()
         {
             const SceneSubsystem* const pSceneManager = findSubsystem<SceneSubsystem>();
             return pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;

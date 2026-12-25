@@ -78,14 +78,14 @@ namespace sw
             /** @brief 알갱이 하나의 가장 짧은 길이(출력 프레임)입니다. 창이 0 으로 나뉘지 않게 한다. */
             static constexpr uint32 kMinGrainFrames = 2;
 
-            static constexpr auto kArrOscillatorParameter = makeKeyedEnumTable<OscillatorParameter, AudioEffectParameterInfo>( {
+            static constexpr auto kArrOscillatorParameter = EnumArray<OscillatorParameter, AudioEffectParameterInfo>::makeKeyed( {
                 {OscillatorParameter::Frequency, { "frequencyHz", 440.0f, 1.0f, 20000.0f }},
                 {OscillatorParameter::Amplitude,         { "amplitude", 1.0f, 0.0f, 1.0f }},
             } );
-            static constexpr auto kArrNoiseParameter      = makeKeyedEnumTable<NoiseParameter, AudioEffectParameterInfo>( {
+            static constexpr auto kArrNoiseParameter      = EnumArray<NoiseParameter, AudioEffectParameterInfo>::makeKeyed( {
                 { NoiseParameter::Amplitude, { "amplitude", 1.0f, 0.0f, 1.0f } },
             } );
-            static constexpr auto kArrGranularParameter   = makeKeyedEnumTable<GranularParameter, AudioEffectParameterInfo>( {
+            static constexpr auto kArrGranularParameter   = EnumArray<GranularParameter, AudioEffectParameterInfo>::makeKeyed( {
                 {      GranularParameter::Position,     { "positionSeconds", 0.0f, 0.0f, 3600.0f }},
                 {GranularParameter::PositionJitter, { "positionJitterSeconds", 0.0f, 0.0f, 60.0f }},
                 {        GranularParameter::Length,        { "grainSeconds", 0.08f, 0.005f, 1.0f }},
@@ -94,22 +94,22 @@ namespace sw
                 {   GranularParameter::PitchJitter,  { "pitchJitterSemitones", 0.0f, 0.0f, 24.0f }},
                 {     GranularParameter::Amplitude,              { "amplitude", 1.0f, 0.0f, 4.0f }},
             } );
-            static constexpr auto kArrEnvelopeParameter   = makeKeyedEnumTable<EnvelopeParameter, AudioEffectParameterInfo>( {
+            static constexpr auto kArrEnvelopeParameter   = EnumArray<EnvelopeParameter, AudioEffectParameterInfo>::makeKeyed( {
                 { EnvelopeParameter::Attack,     { "attack", 0.01f, 0.0f, 30.0f }},
                 {  EnvelopeParameter::Decay,       { "decay", 0.1f, 0.0f, 30.0f }},
                 {EnvelopeParameter::Sustain, { "sustainLevel", 1.0f, 0.0f, 1.0f }},
                 {EnvelopeParameter::Release,     { "release", 0.1f, 0.0f, 30.0f }},
             } );
-            static constexpr auto kArrFilterParameter     = makeKeyedEnumTable<FilterParameter, AudioEffectParameterInfo>( {
+            static constexpr auto kArrFilterParameter     = EnumArray<FilterParameter, AudioEffectParameterInfo>::makeKeyed( {
                 {FilterParameter::Frequency, { "frequencyHz", 1000.0f, 20.0f, 20000.0f }},
                 {        FilterParameter::Q,               { "q", 0.7071f, 0.1f, 20.0f }},
             } );
-            static constexpr auto kArrGainParameter       = makeKeyedEnumTable<GainParameter, AudioEffectParameterInfo>( {
+            static constexpr auto kArrGainParameter       = EnumArray<GainParameter, AudioEffectParameterInfo>::makeKeyed( {
                 { GainParameter::Volume, { "volumeDb", 0.0f, -96.0f, 24.0f } },
             } );
 
             /** @brief 종류 표입니다. */
-            static constexpr auto kArrNodeType = makeKeyedEnumTable<AudioGraphNodeKind, AudioGraphNodeKindInfo>( {
+            static constexpr auto kArrNodeType = EnumArray<AudioGraphNodeKind, AudioGraphNodeKindInfo>::makeKeyed( {
                 {    AudioGraphNodeKind::Sine,     { "Sine", kArrOscillatorParameter.data(), kArrOscillatorParameter.size(), true, false }},
                 {     AudioGraphNodeKind::Saw,      { "Saw", kArrOscillatorParameter.data(), kArrOscillatorParameter.size(), true, false }},
                 {  AudioGraphNodeKind::Square,   { "Square", kArrOscillatorParameter.data(), kArrOscillatorParameter.size(), true, false }},

@@ -50,7 +50,7 @@ namespace sw::editor
         outState._bLastSplitFailed = _bLastFailed;
         outState._bHasGameCamera   = SW_FALSE;
 
-        Scene* pScene = editor::getActiveScene();
+        Scene* pScene = editor::EditorSceneUtil::getActiveScene();
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             return;
         const SceneSettings& sceneSettings = pScene->getSceneSettings();
@@ -134,7 +134,7 @@ namespace sw::editor
     {
         *_pPreview                   = StreamingCellPreview{};
         _bHasPreview                 = SW_FALSE;
-        Scene*          pScene       = editor::getActiveScene();
+        Scene*          pScene       = editor::EditorSceneUtil::getActiveScene();
         SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
         if ( pScene == nullptr )
             return false; // 활성 씬이 없을 수 있다 — 패널이 빈 안내를 그린다
@@ -182,17 +182,17 @@ namespace sw::editor
 
     void StreamingCellsViewModel::selectObjects( const vector<uint64>& listObjectID )
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return;
         vector<GameObject*> listObject;
-        editor::collectObjectsByID( *pManager, listObjectID, listObject );
-        editor::getMainSceneSelection().selectObjects( listObject );
+        editor::EditorSceneUtil::collectObjectsByID( *pManager, listObjectID, listObject );
+        editor::EditorFocusUtil::getMainSceneSelection().selectObjects( listObject );
     }
 
     string StreamingCellsViewModel::findObjectName( const Scene& scene, uint64 objectID )
     {
-        const GameObject* pObject = editor::findObjectInScene( &scene, objectID );
+        const GameObject* pObject = editor::EditorSceneUtil::findObjectInScene( &scene, objectID );
         return pObject != nullptr ? string( pObject->getName().c_str() ) : string( "?" );
     }
 } // namespace sw::editor

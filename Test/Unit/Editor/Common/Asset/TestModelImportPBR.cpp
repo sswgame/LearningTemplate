@@ -150,7 +150,7 @@ SW_TEST_CASE( ModelImportPBRTest, SourceHashFollowsExternalImages )
     vector<AbsolutePath> listInput;
     const uint64         before = ModelImportUtil::mixExternalFiles( sourcePath, bytes, 1, listInput );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listInput.size() );
-    SW_EXPECT_TRUE( PathText::getFileNamePart( listInput[0].str() ) == "side tex.png" );
+    SW_EXPECT_TRUE( PathUtil::getFileNamePart( listInput[0].str() ) == "side tex.png" );
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content/engine/raw/textures/shared.png" ), "two" ).has_value() );
     SW_EXPECT_EQUAL( before, ModelImportUtil::mixExternalFiles( sourcePath, bytes, 1, listInput ) );

@@ -1,0 +1,4 @@
+<AnimationSet formatVersion="0">
+	<clip name="idle" path="guid:b09c0a591fa467fffd0e9edff5c8cf0f" />
+	<clip name="talk" path="guid:5d02d06341e1b52244c5f763207c7f2d" />
+</AnimationSet>

@@ -134,11 +134,11 @@ namespace sw
         vector<LODView> _listLODView;
         /** @brief 뷰 컷 때 지형 · 식생 컴포넌트를 도는 임시 목록입니다(재사용). */
         vector<ComponentHandle> _listCutScratch;
-        /** @brief 그림자를 켠 점광과 스폿의 라이트 원소 번호와 정체입니다(`collectSceneLights` → `FrameShadowData::populateFrame`). 프레임마다 재사용합니다. */
+        /** @brief 그림자를 켠 점광과 스폿의 라이트 원소 번호와 정체입니다(`GPULightBuffer::collectSceneLights` → `FrameShadowData::populateFrame`). 프레임마다 재사용합니다. */
         vector<LocalShadowLight> _listShadowLight;
         /** @brief 점광 · 스폿 아틀라스 할당기입니다. 서 있는 빛의 칸을 지키도록 프레임을 넘어 유지합니다(`LocalShadowAtlas`). */
         LocalShadowAtlas _localShadowAtlas;
-        /** @brief 프로브 버퍼 원소 묶음입니다(`collectSceneLights`). 내용이 그대로면 지난 묶음을 다시 주도록 프레임을 넘어 유지합니다. */
+        /** @brief 프로브 버퍼 원소 묶음입니다(`GPULightBuffer::collectSceneLights`). 내용이 그대로면 지난 묶음을 다시 주도록 프레임을 넘어 유지합니다. */
         LightProbeElementBuilder _lightProbeElement;
         /** @brief 지난번에 GPU 버퍼 만들기를 요청한 복셀 장면들(실시간 프로브 요청 차례)입니다(`requestVoxelMeshUploads`). */
         vector<shared_ptr<const SceneVoxelizeInput>> _listVoxelUploadScene;

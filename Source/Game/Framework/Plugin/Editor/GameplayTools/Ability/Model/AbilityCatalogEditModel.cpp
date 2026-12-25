@@ -27,13 +27,13 @@ namespace sw::editor
         struct AbilityCatalogEditModelInternal
         {
             /** @brief 종류마다 원소 이름 · 이름 칸입니다(`AbilityCatalog::loadRoot` 가 읽는 이름). */
-            static constexpr auto kArrElementName   = makeKeyedEnumTable<AbilityEntryKind, const utf8*>( {
+            static constexpr auto kArrElementName   = EnumArray<AbilityEntryKind, const utf8*>::makeKeyed( {
                 {      AbilityEntryKind::Effect, "AbilityEffect"},
                 {     AbilityEntryKind::Ability,       "Ability"},
                 {  AbilityEntryKind::AbilitySet,    "AbilitySet"},
                 {AbilityEntryKind::Presentation,    "AbilityCue"},
             } );
-            static constexpr auto kArrNameAttribute = makeKeyedEnumTable<AbilityEntryKind, const utf8*>( {
+            static constexpr auto kArrNameAttribute = EnumArray<AbilityEntryKind, const utf8*>::makeKeyed( {
                 {      AbilityEntryKind::Effect,  "id"},
                 {     AbilityEntryKind::Ability,  "id"},
                 {  AbilityEntryKind::AbilitySet,  "id"},

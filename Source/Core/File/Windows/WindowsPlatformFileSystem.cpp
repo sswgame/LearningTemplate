@@ -12,7 +12,7 @@
 #include "Core/Base/Windows/ScopedWindowsHandle.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileWriteTarget.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/File/PlatformFileSystem.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Math/MathUtil.h"
@@ -202,7 +202,7 @@ namespace sw
             [[nodiscard]] static ScopedWindowsHandle openChild( const HeldFolder& parent, string_view name, const ACCESS_MASK access, const ULONG createMode, const ULONG kindFlags,
                                                                 const LinkHandling linkHandling = LinkHandling::OpenLinkItself )
             {
-                wstring    wideName    = PathText::isPlainFileName( name ) ? StringUtil::utf8ToUTF16( string( name ).c_str() ) : wstring{};
+                wstring    wideName    = PathUtil::isPlainFileName( name ) ? StringUtil::utf8ToUTF16( string( name ).c_str() ) : wstring{};
                 const bool bNameUsable = wideName.empty() == false && wideName.size() < constant::file::kMaxPathSize;
                 if ( bNameUsable == false || parent._handle == kInvalidNativeFileHandle )
                 {
@@ -371,7 +371,7 @@ namespace sw
     bool PlatformFileSystem::renameChild( const HeldFolder& fromParent, string_view fromName, const HeldFolder& toParent, string_view toName, const bool bReplace )
     {
         using Internal = WindowsFileSystemInternal;
-        if ( PathText::isPlainFileName( toName ) == false || toParent._handle == kInvalidNativeFileHandle )
+        if ( PathUtil::isPlainFileName( toName ) == false || toParent._handle == kInvalidNativeFileHandle )
             return false;
         // 원본은 링크 자체를 연다(`rename(2)` 처럼 링크를 옮긴다). 새 이름은 늘 대상 폴더 핸들 + 이름이다(FILE_RENAME_INFORMATION 문서의 상대 이름 꼴) — 대상 자리를 경로 글로 다시 풀지 않는다.
         // Win32 `SetFileInformationByHandle` 은 쓰지 않는다. 그 층은 뿌리 없는 이름을 "프로세스의 현재 폴더 기준 경로" 로 풀어(FILE_RENAME_INFO 문서), 같은 폴더 안 이름 바꾸기가

@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/game/automation/shooter_3d/shooter_3d_killcam.scenario.xml",
+    "backend": "dx11",
+    "platform": "windows",
+    "commit": "a27170217fd265744dc7a65061e82edf2913bd96-dirty",
+    "recordedUnixMs": 1796226896071,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

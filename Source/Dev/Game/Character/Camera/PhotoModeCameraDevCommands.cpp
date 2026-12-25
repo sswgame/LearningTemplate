@@ -29,7 +29,7 @@ namespace sw
              */
             static CameraDirectorComponent* findDirector( uint32 playerIndex, bool bInPhotoMode )
             {
-                const GameObjectManager* pManager  = engine::findActiveObjectManager();
+                const GameObjectManager* pManager  = engine::ActiveSceneUtil::findActiveObjectManager();
                 CameraDirectorComponent* pDirector = pManager != nullptr ? CameraDirectorComponent::findViewDirector( *pManager, playerIndex ) : nullptr;
                 if ( pDirector == nullptr )
                     return nullptr;

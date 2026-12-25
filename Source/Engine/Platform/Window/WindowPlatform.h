@@ -1,13 +1,13 @@
 /**
  * @file WindowPlatform.h
  * @brief 플랫폼 창을 만드는 자리입니다. 플랫폼 폴더(`Window/<OS>/`)가 스스로 등록하고, `GenericWindow` · `SplashWindow` 는 구체 형식을 모릅니다.
- * @details 창 생성이 한 파일의 `#if` 사슬과 구체 형식 표면 플랫폼 하나가 늘 때마다 공용 파일이 그 플랫폼 헤더를 읽는다. `RHIStaticBackendRegistrar` 와 같은 모양이고,
+ * @details 창 생성이 한 파일의 `#if` 사슬과 구체 형식 표면 플랫폼 하나가 늘 때마다 공용 파일이 그 플랫폼 헤더를 읽는다. `RHIStaticBackendAutoRegister` 와 같은 모양이고,
  *          언리얼 `FPlatformApplicationMisc::CreateApplication` 이 플랫폼 파일에 있는 것과 같은 자리다(기억). 창이 없는 구성(리눅스 전용 서버)은 등록하지 않아 `find` 가 nullptr 이다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Registry/StaticRegistrar.h"
+#include "Core/Registry/StaticAutoRegister.h"
 
 namespace sw
 {
@@ -30,7 +30,7 @@ namespace sw
         /** @brief 공장을 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 공장이 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다(한 프로세스에 하나). */
         [[nodiscard]] SW_API static Subscription subscribe( const WindowPlatformFactory* pFactory );
 
-        /** @struct Registrar @brief 플랫폼 폴더의 `.cpp` 가 정적 변수로 둡니다. 둘째 등록은 두 자리와 함께 정적 등록 거절로 남아 시작 단계가 멈춘다. */
-        SW_DEFINE_STATIC_REGISTRAR( Registrar, const WindowPlatformFactory*, &WindowPlatform::subscribe );
+        /** @struct AutoRegister @brief 플랫폼 폴더의 `.cpp` 가 정적 변수로 둡니다. 둘째 등록은 두 자리와 함께 정적 등록 거절로 남아 시작 단계가 멈춘다. */
+        SW_DEFINE_STATIC_AUTO_REGISTER( AutoRegister, const WindowPlatformFactory*, &WindowPlatform::subscribe );
     };
 } // namespace sw

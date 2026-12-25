@@ -80,6 +80,23 @@
       "_bError": true
     },
     {
+      "_name": "a Depends line on a DLC pack is an error - a player who does not own it could not start the game",
+      "_game": "game/hub",
+      "_listManifest": [
+        { "_pack": "game/hub", "_text": "<ContentPack><Depends pack=\"dlc/arena\"/></ContentPack>" },
+        { "_pack": "dlc/arena", "_text": "<ContentPack dlcAppID=\"10\"/>" }
+      ],
+      "_bError": true
+    },
+    {
+      "_name": "dlcAppID on a pack that is not a DLC is an error",
+      "_game": "game/hub",
+      "_listManifest": [
+        { "_pack": "game/hub", "_text": "<ContentPack dlcAppID=\"10\"/>" }
+      ],
+      "_bError": true
+    },
+    {
       "_name": "an empty game pack root has no list",
       "_game": "",
       "_listManifest": [],

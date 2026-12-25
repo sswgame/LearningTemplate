@@ -90,7 +90,7 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, EveryGamePresetOpensEditsAndSaves )
     {
         string text;
         SW_REQUIRE_TRUE( FileUtil::readTextFile( sourcePath, text ).has_value() );
-        const AbsolutePath copyPath = root.join( PathText::getFileNamePart( sourcePath.str() ) );
+        const AbsolutePath copyPath = root.join( PathUtil::getFileNamePart( sourcePath.str() ) );
         SW_REQUIRE_TRUE( FileUtil::writeFile( copyPath, text ).has_value() );
 
         CommandStack            stack{ kTestLimit };

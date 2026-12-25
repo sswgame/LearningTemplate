@@ -39,7 +39,7 @@ namespace
     constexpr GameSeconds kAppearanceMergeHoldFrameSeconds{ 1.0f / 60.0f };
 
     /** @brief 외형 컴포넌트의 소켓 캐시를 낡게 하려고 다시 읽는 소켓 세트입니다. */
-    constexpr const utf8* kAppearanceTickSocketSetPath = "common/rigs/gun_pistol.sockets.xml";
+    constexpr const utf8* kAppearanceTickSocketSetPath = "common/rigs/weapons/gun_pistol.sockets.xml";
 
     /** @brief `CharacterAppearanceComponent` 의 조립 횟수 칸 이름입니다. */
     constexpr const utf8* kAppearanceAssembleCountField = "_assembleCount";

@@ -84,7 +84,7 @@ namespace sw
         , _sceneGeneration{ 0 }
         , _pRenderBinding{ nullptr }
         , _services{ SceneEngineSubsystems::makeFromBoundEngine() }
-        , _asyncLoad{ sw::make_shared<AsyncLoadSlot>() }
+        , _asyncLoad{ sw::make_shared<AsyncSceneLoadState>() }
         , _queuedPath{}
         , _inFlightPath{}
         , _inFlightKind{ SceneLoadKind::Travel }
@@ -132,7 +132,7 @@ namespace sw
     {
         _services = SceneEngineSubsystems::makeFromBoundEngine();
         if ( _asyncLoad == nullptr )
-            _asyncLoad = sw::make_shared<AsyncLoadSlot>();
+            _asyncLoad = sw::make_shared<AsyncSceneLoadState>();
         _asyncLoad->_services = _services;
         _asyncLoad->_bReady.store( false, std::memory_order_release );
         _asyncLoad->_bAccepting.store( true, std::memory_order_release );
@@ -321,7 +321,7 @@ namespace sw
 
             // 도는 로드가 다른 경로면 그 결과는 어차피 버린다(`updateTransitions` 의 대기열 처리) — 끝까지 짓지 않게 멈춘다. 멈춘 로드는 빈 결과를 내고
             // 그 뒤 대기열을 띄운다. 언리얼 `FlushAsyncLoading` 이 아니라 `CancelAsyncLoading` 자리다.
-            if ( PathText::isSameAssetID( _inFlightPath, path ) == false ) // 씬 경로는 에셋 id 다
+            if ( PathUtil::isSameAssetID( _inFlightPath, path ) == false ) // 씬 경로는 에셋 id 다
                 _asyncLoad->_stop.requestStop();
 
             _queuedPath    = path;
@@ -389,11 +389,11 @@ namespace sw
         _inFlightKind = kind;
         SW_LOG_TRACE_ID( "SceneSubsystem.DispatchLoad", "dispatchLoad: %#", path );
 
-        shared_ptr<AsyncLoadSlot> slot = _asyncLoad;
-        _loadHandle                    = _services._pTaskManager->emplaceTask(
+        shared_ptr<AsyncSceneLoadState> loadState = _asyncLoad;
+        _loadHandle                               = _services._pTaskManager->emplaceTask(
             "SceneLoadAsync",
             SW_DELEGATE_FUNCTION( TaskArgsDelegate, SceneSubsystem::loadSceneAsyncJob ),
-            MakeTaskArgs( slot, string( path ), _asyncLoad->_stop.getToken() ) );
+            TaskArgs::make( loadState, string( path ), _asyncLoad->_stop.getToken() ) );
 
         _services._pTaskManager->addToTaskGroup( _loadStage, _loadHandle, "SceneLoadAsync" ); // 제출 전에 넣는다
         _loadHandle.submit();
@@ -539,10 +539,10 @@ namespace sw
 
     void SceneSubsystem::loadSceneAsyncJob( const TaskArgs& args )
     {
-        shared_ptr<AsyncLoadSlot> slot       = args.get<shared_ptr<AsyncLoadSlot>>( 0 );
-        const string              pathString = args.get<string>( 1 );
-        const StopToken           stop       = args.get<StopToken>( 2 ); // 잡은 원천(`slot->_stop`)을 읽지 않는다 — 게임 스레드가 로드마다 바꾼다
-        if ( slot == nullptr || slot->_bAccepting.load( std::memory_order_acquire ) == false )
+        shared_ptr<AsyncSceneLoadState> loadState  = args.get<shared_ptr<AsyncSceneLoadState>>( 0 );
+        const string                    pathString = args.get<string>( 1 );
+        const StopToken                 stop       = args.get<StopToken>( 2 ); // 잡은 원천(`loadState->_stop`)을 읽지 않는다 — 게임 스레드가 로드마다 바꾼다
+        if ( loadState == nullptr || loadState->_bAccepting.load( std::memory_order_acquire ) == false )
             return;
 
         // 로드는 프레임 밖에서 한 번 일어난다. 그래서 `SW_PROFILE_SCOPE` 의 프레임 집계에는
@@ -560,20 +560,20 @@ namespace sw
         // 쿠킹본은 나누지 않는다 — 셀 없이 구워진 씬을 여기서 나누면 쿠킹의 결함이 가려진다.
         const bool bFromSource       = AssetIO::getContentSource() == ContentSource::Source;
         const bool bSplitSourceCells = bOk && bFromSource && gv_sceneStreamSourceCells && doc._sceneSettings._bStreaming && doc._listStreamingCell.empty();
-        if ( bSplitSourceCells && SceneCellSplitter::split( slot->_services, doc, doc._name ) == false )
+        if ( bSplitSourceCells && SceneCellSplitter::split( loadState->_services, doc, doc._name ) == false )
         {
             SW_LOG_ERROR_ID( "SceneSubsystem.SourceCellsNotSplit", "[SceneLoad] '%#' could not be split into streaming cells (gv_sceneStreamSourceCells) - it is not loaded", pathString );
             bOk = false;
         }
 
-        if ( slot->_bAccepting.load( std::memory_order_acquire ) == false )
+        if ( loadState->_bAccepting.load( std::memory_order_acquire ) == false )
             return; // 종료가 시작됐다 — 인스턴스화(긴 일)를 하지 않고 돌아간다
 
         sw::unique_ptr<Scene> newScene;
         if ( bOk && stop.isStopRequested() == false ) // 밀려난 로드는 파싱 뒤 인스턴스화(긴 일)를 하지 않는다
         {
             ScopedTimer instantiateTimer{ "Scene.load.instantiate" };
-            newScene = sw::make_unique<Scene>( doc._name.empty() ? "LoadedScene" : doc._name, slot->_services );
+            newScene = sw::make_unique<Scene>( doc._name.empty() ? "LoadedScene" : doc._name, loadState->_services );
             newScene->setSourcePath( pathString );
             newScene->deferRegistration(); // 훅은 씬을 받는 게임 스레드가 부른다(`applyScene`)
             const bool bInstantiated = newScene->instantiate( doc, stop );
@@ -586,7 +586,7 @@ namespace sw
 
         SW_LOG_INFO_ID( "SceneSubsystem.Entities", "[SceneLoad] '%#' %# entities", pathString, static_cast<uint32>( doc._listGameObjectNode.size() ) );
 
-        if ( slot->_bAccepting.load( std::memory_order_acquire ) == false )
+        if ( loadState->_bAccepting.load( std::memory_order_acquire ) == false )
             return; // 지은 씬(중간에 멈춘 부분 씬 포함)은 여기서 소멸하며 정리된다
 
         const bool bSuccess = ( newScene != nullptr );
@@ -601,11 +601,11 @@ namespace sw
             newScene->collectPreloadAssetPaths( listPreloadAsset );
         }
         {
-            ScopedLock<mutex> lock{ slot->_mutex };
-            slot->_scene            = std::move( newScene );
-            slot->_listPreloadAsset = std::move( listPreloadAsset );
+            ScopedLock<mutex> lock{ loadState->_mutex };
+            loadState->_scene            = std::move( newScene );
+            loadState->_listPreloadAsset = std::move( listPreloadAsset );
         }
-        slot->_bReady.store( true, std::memory_order_release );
+        loadState->_bReady.store( true, std::memory_order_release );
         if ( bSuccess )
             SW_LOG_TRACE_ID( "SceneSubsystem.AsyncLoadTaskCompleted", "Async load task completed for '%#'", pathString );
         else if ( bSuperseded )
@@ -795,7 +795,7 @@ namespace sw
     void SceneSubsystem::updateChunkWait()
     {
         // 다른 씬이 대기열에 들었으면 기다리던 씬은 버린다(`updateTransitions` 의 대기열 규칙과 같다).
-        if ( _queuedPath.empty() == false && PathText::isSameAssetID( _queuedPath, _chunkWaitPath ) == false )
+        if ( _queuedPath.empty() == false && PathUtil::isSameAssetID( _queuedPath, _chunkWaitPath ) == false )
         {
             _chunkWaitPath.clear();
             _asyncLoad->_promise.setValue( SceneHandle{} );
@@ -864,7 +864,7 @@ namespace sw
         const bool bSuspended             = _bRestartLoad == SW_TRUE;
         _bRestartLoad                     = SW_FALSE;
         const string loadedPath           = pendingScene != nullptr ? pendingScene->getSourcePath() : ( bSuspended ? _inFlightPath : string{} );
-        const bool   bQueuedSamePath      = _queuedPath.empty() == false && loadedPath.empty() == false && PathText::isSameAssetID( loadedPath, _queuedPath );
+        const bool   bQueuedSamePath      = _queuedPath.empty() == false && loadedPath.empty() == false && PathUtil::isSameAssetID( loadedPath, _queuedPath );
         const bool   bTypeTableChanged    = _services._pTypeRegistry != nullptr && _asyncLoad->_typeTableGeneration != _services._pTypeRegistry->getGeneration();
         const bool   bReloadForTypeChange = ( _queuedPath.empty() || bQueuedSamePath ) && ( bSuspended || ( pendingScene != nullptr && bTypeTableChanged ) );
         if ( bReloadForTypeChange )
@@ -881,7 +881,7 @@ namespace sw
         {
             const string nextPath = std::move( _queuedPath );
             _queuedPath.clear();
-            if ( pendingScene != nullptr && PathText::isSameAssetID( pendingScene->getSourcePath(), nextPath ) )
+            if ( pendingScene != nullptr && PathUtil::isSameAssetID( pendingScene->getSourcePath(), nextPath ) )
             {
                 // 같은 경로가 이미 로드됐다(대소문자 무관). 아래 스왑에서 대기열 요청자도 같이 채운다.
                 bQueuedSatisfiedByThisLoad = true;
@@ -939,7 +939,7 @@ namespace sw
             ScopedLock<mutex> lock{ _asyncLoad->_mutex }; // 워커는 끝났다(`_bReady`) — 칸만 읽고 훅은 잠금 밖에서 부른다
             pScene = _asyncLoad->_scene.get();
         }
-        const bool bDiscard = pScene == nullptr || bTypeTableChanged || ( _queuedPath.empty() == false && PathText::isSameAssetID( pScene->getSourcePath(), _queuedPath ) == false );
+        const bool bDiscard = pScene == nullptr || bTypeTableChanged || ( _queuedPath.empty() == false && PathUtil::isSameAssetID( pScene->getSourcePath(), _queuedPath ) == false );
         if ( bAllAtOnce || bDiscard )
             return true; // `applyScene` 이 끝낸다
         FrameTimeBudget budget = FrameTimeBudget::fromMicroseconds( gv_sceneRegisterBudgetMicroseconds );
@@ -1391,19 +1391,19 @@ namespace sw
 
     namespace engine
     {
-        GameObjectManager* findActiveObjectManager()
+        GameObjectManager* ActiveSceneUtil::findActiveObjectManager()
         {
             const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
             return pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
         }
 
-        Scene* findActiveScene()
+        Scene* ActiveSceneUtil::findActiveScene()
         {
             const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
             return pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
         }
 
-        GameObject* findActiveObject( const hashed_string& name )
+        GameObject* ActiveSceneUtil::findActiveObject( const hashed_string& name )
         {
             const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
             return pSceneManager != nullptr ? pSceneManager->findActiveObject( name ) : nullptr;

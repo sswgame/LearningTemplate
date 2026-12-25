@@ -8,7 +8,7 @@
 
 namespace sw
 {
-    expected<bool> resolveRHIDiagnosticSwitch( RHIDiagnosticSwitch configValue, string_view argumentSpelling, const CommandLine* pCommandLine, RHIDiagnosticBuild build )
+    expected<bool> RHIDiagnosticSwitches::resolveSwitch( RHIDiagnosticSwitch configValue, string_view argumentSpelling, const CommandLine* pCommandLine, RHIDiagnosticBuild build )
     {
         bool bConfigValue = false;
         switch ( configValue )
@@ -36,12 +36,12 @@ namespace sw
         return bConfigValue;
     }
 
-    expected<RHIDiagnosticSwitches> resolveRHIDiagnosticSwitches( const RHISettings& config, const CommandLine* pCommandLine, RHIDiagnosticBuild build )
+    expected<RHIDiagnosticSwitches> RHIDiagnosticSwitches::resolve( const RHISettings& config, const CommandLine* pCommandLine, RHIDiagnosticBuild build )
     {
-        const expected<bool> validation = resolveRHIDiagnosticSwitch( config._validationLayer, EngineDevArguments::kRHIValidation._pSpelling, pCommandLine, build );
-        const expected<bool> dred       = resolveRHIDiagnosticSwitch( config._dred, CommandLine::getArgumentSpelling( CommandLineArgument::RHI_DRED ), pCommandLine, build );
+        const expected<bool> validation = RHIDiagnosticSwitches::resolveSwitch( config._validationLayer, EngineDevArguments::kRHIValidation._pSpelling, pCommandLine, build );
+        const expected<bool> dred       = RHIDiagnosticSwitches::resolveSwitch( config._dred, CommandLine::getArgumentSpelling( CommandLineArgument::RHI_DRED ), pCommandLine, build );
         const expected<bool> breadcrumbs =
-            resolveRHIDiagnosticSwitch( config._gpuBreadcrumbs, CommandLine::getArgumentSpelling( CommandLineArgument::RHI_BREADCRUMBS ), pCommandLine, build );
+            RHIDiagnosticSwitches::resolveSwitch( config._gpuBreadcrumbs, CommandLine::getArgumentSpelling( CommandLineArgument::RHI_BREADCRUMBS ), pCommandLine, build );
         for ( const expected<bool>* pResult : { &validation, &dred, &breadcrumbs } )
         {
             if ( pResult->has_value() == false )

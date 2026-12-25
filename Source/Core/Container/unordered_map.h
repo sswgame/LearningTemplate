@@ -26,18 +26,18 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
 
-#if defined( SW_ENABLE_STL_CONTAINER )
-namespace sw
-{
-    /** @brief std::unordered_map 그 자체입니다(파일 머리말). */
-    template <typename Key, typename T, typename Hash = DefaultHash<Key>, typename KeyEqual = std::equal_to<>, typename Allocator = ContainerAllocator<std::pair<const Key, T>>>
-    using unordered_map = std::unordered_map<Key, T, Hash, KeyEqual, Allocator>;
-} // namespace sw
-#else
+#if !defined( SW_ENABLE_STL_CONTAINER )
     #include "Core/Container/DenseHashTable.h"
+#endif
 
 namespace sw
 {
+#if defined( SW_ENABLE_STL_CONTAINER )
+    /** @brief std::unordered_map 그 자체입니다(파일 머리말). */
+    template <typename Key, typename T, typename Hash = DefaultHash<Key>, typename KeyEqual = std::equal_to<>, typename Allocator = ContainerAllocator<std::pair<const Key, T>>>
+    using unordered_map = std::unordered_map<Key, T, Hash, KeyEqual, Allocator>;
+#else
+
     /**
      * @class unordered_map
      * @brief 데이터 지향(DoD) 밀집 배열 기반의 해시맵입니다.
@@ -269,5 +269,5 @@ namespace sw
     struct is_bitwise_relocatable<unordered_map<Key, T, Hash, KeyEqual, Allocator>> : std::bool_constant<std::is_empty_v<Hash> && std::is_empty_v<KeyEqual>>
     {
     };
-} // namespace sw
 #endif
+} // namespace sw

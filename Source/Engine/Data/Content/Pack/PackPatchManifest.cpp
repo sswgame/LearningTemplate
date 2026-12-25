@@ -7,7 +7,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Encoding/HexUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -75,7 +75,7 @@ namespace sw
 
     string PackContentEntry::makePathKey( string_view path )
     {
-        return PathText::normalizePath( path ).str();
+        return PathUtil::normalizePath( path ).str();
     }
 
     bool PackDelta::compute( const vector<PackContentEntry>& listBase, const vector<PackContentEntry>& listTarget, PackDelta& outDelta )
@@ -164,7 +164,7 @@ namespace sw
             return false;
         }
         // 패치 팩은 목록 파일과 같은 폴더의 파일이다. 폴더를 벗어나는 이름을 받지 않는다.
-        if ( PathText::isPlainFileName( manifest._packFileName ) == false )
+        if ( PathUtil::isPlainFileName( manifest._packFileName ) == false )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestNames", "Pack patch manifest %# names pack '%#' - it must be a plain file name next to the manifest", sourceLabel, manifest._packFileName );
             return false;

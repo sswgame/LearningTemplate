@@ -58,7 +58,7 @@ namespace sw::editor
                 data._snapshot._bStartedWithoutScene = SW_FALSE;
 
                 // 선택: 씬이 없는 상태에서도 플레이를 누를 수 있다. 플레이 전 상태는 "씬 없음" 이다 — Stop 이 플레이가 연 씬을 내린다.
-                Scene* pScene = editor::getActiveScene();
+                Scene* pScene = editor::EditorSceneUtil::getActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                 {
                     data._snapshot._bStartedWithoutScene = SW_TRUE;
@@ -197,8 +197,8 @@ namespace sw::editor
                     SW_LOG_INFO_ID( "EditorPlaySessionSubsystem.ActiveSceneChangedDuring", "The active scene changed during play - restoring the edited scene '%#'.", data._snapshot._sceneName.c_str() );
                 }
 
-                Scene*             pScene   = editor::getActiveScene();
-                GameObjectManager* pObjects = editor::getActiveObjectManager();
+                Scene*             pScene   = editor::EditorSceneUtil::getActiveScene();
+                GameObjectManager* pObjects = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pObjects == nullptr )
                 {
                     data._snapshot._listSnapshot.clear();
@@ -248,7 +248,7 @@ namespace sw::editor
              */
             static void applyKeptStates( PlaySessionData& data, EditorTransaction& transaction )
             {
-                GameObjectManager* pObjects = editor::getActiveObjectManager();
+                GameObjectManager* pObjects = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( data._snapshot._listKept.empty() || pObjects == nullptr )
                 {
                     data._snapshot._listKept.clear();
@@ -287,7 +287,7 @@ namespace sw::editor
              */
             [[nodiscard]] static bool moveToStartPosition( const PlaySessionData& data )
             {
-                Scene*             pScene   = editor::getActiveScene();
+                Scene*             pScene   = editor::EditorSceneUtil::getActiveScene();
                 GameObjectManager* pObjects = Scene::findObjectManager( pScene );
                 if ( pObjects == nullptr )
                     return false;
@@ -660,7 +660,7 @@ namespace sw::editor
             }
             if ( pCommandStack != nullptr )
                 pCommandStack->suspendHistory();
-            engine::notifyGameInstanceBoundary( GameInstanceBoundary::Starting );
+            engine::EngineScopeUtil::notifyGameInstanceBoundary( GameInstanceBoundary::Starting );
             EditorPlaySessionSubsystemInternal::setScenePlaying( true );
             // 카메라 위치에서 시작은 플레이어가 조종하는 세션만 해당한다. 월드가 시작한 뒤, 즉 onBeginPlay 가 스폰 위치를 정한 뒤에 옮긴다.
             if ( pData->_bStartAtPosition == SW_TRUE && pData->_bSimulate == SW_FALSE )
@@ -672,7 +672,7 @@ namespace sw::editor
             pData->_bEjected          = SW_FALSE; // 다음 세션은 조종으로 시작한다
             EditorPlaySessionSubsystemInternal::setScenePlaying( false );
             restoreSnapshot( *pData );
-            engine::notifyGameInstanceBoundary( GameInstanceBoundary::Ended ); // 게임 인스턴스는 에디터가 이어 쓰지만 하던 게임은 끝났다
+            engine::EngineScopeUtil::notifyGameInstanceBoundary( GameInstanceBoundary::Ended ); // 게임 인스턴스는 에디터가 이어 쓰지만 하던 게임은 끝났다
             // 스냅샷이 오브젝트를 원래 id 로 되돌린 뒤이므로 맡긴 명령의 대상(id)이 다시 맞는다.
             if ( pCommandStack != nullptr )
                 pCommandStack->resumeHistory();

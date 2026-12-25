@@ -115,7 +115,7 @@ namespace sw
         void shutdown();
         /**
          * @brief 문맥 줄의 `buildID` 를 지금 올라온 모듈까지 접은 값(`ModuleRegistrationHostSubsystem::findThisBuildIDText`)으로 다시 적습니다.
-         * @details 기동과 모듈 등록 · 내림(`engine::registerModuleTypes` · `unregisterModuleTypes`)이 부른다. 크래시 문맥(`CrashHandlerSubsystem::refreshBuildID`)과 같은 때라
+         * @details 기동과 모듈 등록 · 내림(`engine::ModuleRegistrationUtil::registerModuleTypes` · `ModuleRegistrationUtil::unregisterModuleTypes`)이 부른다. 크래시 문맥(`CrashHandlerSubsystem::refreshBuildID`)과 같은 때라
          *          두 값과 리플레이 머리가 같다. 이미 연 스풀 파일의 문맥 줄은 그대로이고, 새로 여는 파일부터 새 값이다.
          */
         void refreshBuildID();

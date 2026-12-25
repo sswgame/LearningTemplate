@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  겨울 저장고 DLC 의 레시피. 본편의 항구 식당과 같은 재료 · 스테이션을 쓴다. DLC 팩이 붙었는지는 이 카탈로그가 읽히는지로 본다(dev/game/automation/hub/dlc).
+-->
+<RecipeCatalog>
+	<Recipe id="larder_broth" station="Stove" time="6"><In item="broth_noodle"/><Out item="broth_bowl"/></Recipe>
+</RecipeCatalog>

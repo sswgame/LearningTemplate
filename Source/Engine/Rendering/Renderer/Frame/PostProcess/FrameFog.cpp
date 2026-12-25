@@ -8,7 +8,7 @@
 
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/Subsystem.h"

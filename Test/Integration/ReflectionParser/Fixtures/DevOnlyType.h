@@ -1,5 +1,5 @@
 // EXPECT-GEN: #if !defined( SW_SHIPPING )
-// EXPECT-GEN: struct Registrar<sw::fixture::DevOnlyType>
+// EXPECT-GEN: struct DescProvider<sw::fixture::DevOnlyType>
 // EXPECT-GEN: static constexpr PropertyDesc kDevProperties[] =
 // EXPECT-GEN: offsetof( Self, _hidden )
 // EXPECT-GEN: .withDevProperties( kDevProperties )

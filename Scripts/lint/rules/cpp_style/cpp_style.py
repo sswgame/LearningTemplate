@@ -61,14 +61,14 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
 22. case 중괄호(`docs/agents/CppStyle.md` Layout and branches): 문장 둘 이상인 case(끝 `break;` 는 세지 않는다)는 중괄호를 받고, 그러면 같은 switch 의 본문 있는 case 가 모두 받는다.
 23. 엔진 시설이 있는 표준 · C 함수(`docs/agents/CppStyle.md` Existing facilities · Locks): `std::function` · `std::chrono` 시계와 OS 시계(`QueryPerformanceCounter` ·
    `clock_gettime` 류) · 환경 변수 읽기 · 쓰기 · 지우기(`getenv` · `setenv` · `unsetenv` · `putenv` · `Get/SetEnvironmentVariable` 류) · `atoi` · `strtol` 류 · libm 삼각함수
-   (`std::sin` · `::atan2` · `sinf` 류) · `std::abort` · `std::` 잠금.
+   (`std::sin` · `::atan2` · `sinf` 류) · `std::abort` · `std::` 잠금 · `std::atomic` 값(형질 조회 `std::atomic<T>::…` 와 펜스는 둔다).
    자체 형식 · 창구가 있는 나머지 표준 이름도 같다(사용자 지시 2026-12-26 — 자체 것과 섞이지 않게): `std::thread` · `this_thread` · 조건 변수 · `call_once` · `string_view` · `pair` ·
    스마트 포인터 · `memcpy` 류 · `MathUtil` 에 있는 수학 함수(`sqrt` · `min` · `isnan` 류) · `std::sort` · 목록 전체를 도는 `any_of` · `all_of` · `none_of` · `count_if` · `reverse` · `remove_if`.
    마지막 갈래는 `X.begin(), X.end()` 꼴만 짚는다. 일부 구간만 도는 자리와 반복자를 돌려받는 `find_if` 는 표준 알고리즘이 맞는 도구라 두고, 창구가 없는 이름(`std::move` ·
    `lower_bound` · `fill` · `log10` · 형질)도 둔다.
-   std 헤더 include 를 막을 수 없어 형식으로 못 막는다. 시설 자신의 구현 파일(잠금 원시 · 시계 · 환경 읽기 · 치명 보고 · 일부러 죽는 개발 기능)은
-   `Scripts/lint/rules/cpp_style/CppStyle.json` 의 `_facilityOwner`(경로 → 까닭)에 둔다.
-24. Existing facilities 표의 "쓰지 않는 것" 열(`docs/agents/CppStyle.md`): `printf` · `assert` · `rand` · `system` 과 프로세스 띄우기(`popen` · `CreateProcess` · `fork` · `exec*`) ·
+   std 헤더 include 를 막을 수 없어 형식으로 못 막는다. 시설 자신의 구현(잠금 원시 · 시계 · 환경 읽기 · 치명 보고 · 일부러 죽는 개발 기능)은
+   `Scripts/lint/rules/cpp_style/CppStyle.json` 의 `_facilityOwner`(`경로|종류` → 까닭)에 둔다. 파일을 통째로 빼면 그 파일의 다른 금지까지 빠진다.
+24. Existing facilities 표의 "쓰지 않는 것" 열(`docs/agents/CppStyle.md`): `printf` · `stderr` · `stdout` 직접 쓰기 · `assert` · `rand` · `system` 과 프로세스 띄우기(`popen` · `CreateProcess` · `fork` · `exec*`) ·
    `dlopen` 류(`dlsym` · `dlclose` · `LoadLibrary` · `FreeLibrary` · `GetProcAddress`) · `sscanf` · `std::async` · `malloc` 류(정렬 할당 포함) · raw `new`.
    규칙 23 과 같은 정규식 · 같은 `_facilityOwner` 를 쓴다(로거 · 공유 라이브러리 · CRT 메모리 백엔드가 시설 자신이다). 주석 · 문자열 · 멤버 호출(`x.rand()`)은 보지 않는다.
 25. `std::` 컨테이너 금지(`docs/agents/CppStyle.md` Existing facilities 의 컨테이너 줄): `Core/Container/` 의 sw 형식을 쓴다. std 구성(`SW_ENABLE_STL_CONTAINER`)에서
@@ -90,9 +90,12 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
    합법 C++ 이고 Release 는 인라인으로 가려 Debug 링크에서야 진다(6dc328a348 — IServerService · IAutomationStepContext). 클래스 안 본문 · 본문 없는 선언 · static 멤버 ·
    선언을 모르는 매크로 줄(`REFLECT_BODY()` · `SW_SUBSYSTEM_SLOT`)이 있으면 매크로가 필요할 수 있어 보지 않는다. 예외는 없다.
 31. std 로 바꿔 끼우는 컨테이너에는 std 에 없는 공개 멤버 함수를 두지 않는다(`_find_std_member_problems`).
-32. 파일마다 `namespace sw` 블록 하나(`docs/agents/CppStyle.md` Helpers, 사용자 결정 2026-12-25): 같은 이름 블록 둘 사이에 코드 · include · 짝 없는 `#if` 가 없으면
-   `merge-namespaces` 가 합칠 수 있으므로 짚는다(판정은 `common/namespace_blocks.py` 하나 — 합칠 수 없는 틈은 세지 않는다). 다시 여는 것은 합법 C++ 이라 형식으로 못 막는다.
-   세울 때 있던 곳은 기준선 `CppStyleBaseline.json`(파일 → 틈 수)에 두고, 늘면 실패 · 줄면 `--ratchet` 이다.
+32. 파일마다 `namespace sw` 블록 하나(`docs/agents/CppStyle.md` Helpers, 사용자 결정 2026-12-25): 같은 이름(전체 경로)의 블록이 둘이면 사이에 무엇이 있든 짚는다. `#if` 갈래는 블록
+   안에 두고, include · 전역 매크로 · std 특수화는 블록 앞이나 뒤로 옮긴다. `namespace sw { namespace internal { … } }` 안쪽 블록도 센다(판정은 `common/namespace_blocks.py`).
+   블록 뒤에 둔 생성 코드(`.gen.inl`)의 특수화를 써야 해 합칠 수 없는 곳만 예외 `_splitNamespace` 에 까닭과 함께 둔다. 다시 여는 것은 합법 C++ 이라 형식으로 못 막는다.
+33. 헤더의 자유 함수(`docs/agents/CppStyle.md` Helpers): `.h` · `.inl` 의 이름공간 범위 함수를 짚는다. 규칙 4 는 정적 전용 형식만 보아 자유 함수 421 개가 남아 있었다(2026-12-26).
+   연산자 · ADL 이름(`toString` · `swap` · `begin`/`end`) · 딸린 형식이 없는 열거만의 함수는 판정이 빼고, 나머지 예외(서비스 창구 · 고칠 수 없는 형식 · 언어 시설)는
+   `_freeFunction` 에 `경로|함수` → 까닭으로 적는다. 자유 함수는 합법 C++ 이라 형식으로 못 막는다.
 
 `py -3 -m Scripts lint cpp-style` 로 돌리고, 커밋 훅이 staged 파일에 돌린다.
 """
@@ -115,8 +118,8 @@ from lint.class_members import collect_classes
 from lint.include_edges import read_edges
 from lint.index_cache import expand_facts, fold_facts, open_facts
 from lint.lint_rule import LintRule, SourceFile
-from lint.lint_scope import LintScope, list_repo_files, read_staged_renames
-from lint.rule_tables import Baseline, ExceptionTable
+from lint.lint_scope import LintScope, list_repo_files
+from lint.rule_tables import ExceptionTable
 from lint.rules.cpp_style.finding import Finding, HINT
 from lint.rules.cpp_style.member_shapes import (extract_header_property_defaults, find_bit_field_run_problems, find_bool_flag_problems,
                                                 find_declaration_order_problems, find_property_ctor_problems, inspect_property_ctor_constants,
@@ -124,8 +127,9 @@ from lint.rules.cpp_style.member_shapes import (extract_header_property_defaults
 from lint.rules.cpp_style.statement_shapes import (find_case_brace_problems, find_facility_ban_problems, find_if_brace_problems,
                                                    find_if_init_problems, find_long_condition_problems, find_loop_brace_problems,
                                                    find_range_check_problems)
-from lint.rules.cpp_style.type_shapes import (find_multiple_base_problems, find_pass_key_base_problems, find_pure_interface_export_problems,
-                                              find_state_mutator_problems, find_static_owner_problems, find_std_member_problems)
+from lint.rules.cpp_style.type_shapes import (find_free_function_problems, find_multiple_base_problems, find_pass_key_base_problems,
+                                              find_pure_interface_export_problems, find_state_mutator_problems, find_static_owner_problems,
+                                              find_std_member_problems, FREE_FUNCTION)
 
 
 ONLINE_CORE_FOLDER = ONLINE_KIT_ROOT + "OnlineCore/"  # 프로토콜 표의 기반(OnlineProtocolService)이 사는 곳 — 기반은 인터페이스를 잇는다
@@ -425,26 +429,28 @@ def _find_bare_delegate_create_problems(code: str, relative: str, names: frozens
     return [(line, DELEGATE_CREATE_MESSAGE) for line, name in _find_delegate_create_candidates(code, relative) if name in names]
 
 
-NAMESPACE_GAP = "_namespaceGap"   # 합칠 수 있는 `namespace sw` 틈 — 판정은 `evaluate` 가 기준선과 견준다(규칙 32)
-NAMESPACE_GAP_KIND = "namespaceGap"
+SPLIT_NAMESPACE = "_splitNamespace"
 
 
-def _find_split_namespace_problems(text: str, code: str) -> list[Finding]:
-    """규칙 32: `merge-namespaces` 가 합칠 수 있는 틈마다 뒤 블록의 줄. 블록이 하나면(대부분) 틈을 찾지 않는다."""
+def _find_split_namespace_problems(text: str, code: str, path: str) -> list[Finding]:
+    """규칙 32: 같은 이름의 `namespace sw…` 블록을 또 연 줄. 블록이 하나면(대부분) 틈을 찾지 않는다."""
     if len(NAMESPACE_OPEN.findall(code)) < 2:
         return []
-    return [(get_line_of(text, gap.second.start), f"`namespace {gap.second.name}` 블록을 또 열었다 — 앞 블록에 합친다(`py -3 -m Scripts merge-namespaces <파일>`)", NAMESPACE_GAP, "")
-            for gap in find_gap_list(text) or [] if not gap.reason]
+    list_gap = find_gap_list(text)
+    if list_gap is None:
+        return [(1, "`#if` 갈래마다 중괄호 짝이 달라 `namespace` 블록을 셀 수 없다 — 갈래를 블록 안에서 짝이 맞게 나눈다", SPLIT_NAMESPACE, f"{path}|brace")]
+    return [(get_line_of(text, gap.second.start),
+             f"`namespace {gap.second.name}` 블록을 또 열었다 — " + (f"순서를 바꿔 앞 블록에 합친다(사이에 있는 것: {gap.reason})" if gap.reason
+                                                          else "앞 블록에 합친다(`py -3 -m Scripts merge-namespaces <파일>`)"), SPLIT_NAMESPACE, f"{path}|{gap.second.name}")
+            for gap in list_gap]
 
 
 class CppStyleRule(LintRule):
     id = "cpp-style"
     group = "모양"
-    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · 반복문 중괄호 · 범위 검사 차례 · 세 부분 이상인 조건 · if 초기식 · PROPERTY 기본값 자리 · if/else 중괄호 · case 중괄호 · 시설 대신 쓴 표준 함수 · 머리 @file 이름 · 앞 선언으로 충분한 헤더 include · 순수 인터페이스의 내보내기 매크로 · 나눠 연 namespace sw"
+    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · 반복문 중괄호 · 범위 검사 차례 · 세 부분 이상인 조건 · if 초기식 · PROPERTY 기본값 자리 · if/else 중괄호 · case 중괄호 · 시설 대신 쓴 표준 함수 · 머리 @file 이름 · 앞 선언으로 충분한 헤더 include · 순수 인터페이스의 내보내기 매크로 · 나눠 연 namespace sw · 헤더의 자유 함수"
     why_not_type = "합법 C++ 의 배치 규칙이다"
-    tables = ("", "Baseline")
-    baseline_comment = ("cpp-style 규칙 32 의 기준선. 파일 → 합칠 수 있는 `namespace sw` 틈 수. 규칙을 세울 때 있던 곳만 둔다. 갈래를 모두 합친 뒤 "
-                        "`merge-namespaces` 를 돌리고 `py -3 -m Scripts lint cpp-style --ratchet` 으로 비운다(손으로 고치지 않는다).")
+    tables = ("",)
     caches_inspect = True   # 델리게이트 별칭처럼 저장소 전체가 정하는 판정은 evaluate 가 내고, inspect 는 파일 글만 본다
 
     @functools.cached_property
@@ -476,6 +482,7 @@ class CppStyleRule(LintRule):
             list_finding += find_state_mutator_problems(code, file.path, self.state_mutator_minimum)
         list_finding += find_static_owner_problems(code, file.path)
         list_finding += find_std_member_problems(code, file.path)
+        list_finding += find_free_function_problems(code, file.path)
         list_plain += _find_include_inside_brace_problems(file.text, code)
         list_plain += _find_file_tag_problems(file.text, file.path)
         list_plain += _find_shared_test_temp_problems(code, file.path)
@@ -500,11 +507,11 @@ class CppStyleRule(LintRule):
         list_plain += find_case_brace_problems(code)
         list_finding += find_facility_ban_problems(code, file.path)
         list_finding += _find_header_includes(file.text, file.path)
-        list_finding += _find_split_namespace_problems(file.text, code)
+        list_finding += _find_split_namespace_problems(file.text, code, file.path)
         return list_finding + [(line, message, "", "") for line, message in list_plain]
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:
-        table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_facilityOwner", "_stdMember", FORWARD_SECTION)
+        table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_facilityOwner", "_stdMember", SPLIT_NAMESPACE, FORWARD_SECTION, FREE_FUNCTION)
         has_delegate_create = any(section == DELEGATE_PENDING for list_finding in found.values() for _, _, section, _ in list_finding)
         delegate_names = _load_delegate_names(str(self.root)) if has_delegate_create else frozenset()
 
@@ -515,41 +522,32 @@ class CppStyleRule(LintRule):
                 if section == DELEGATE_PENDING:
                     if message in delegate_names:
                         set_problem.add((line, DELEGATE_CREATE_MESSAGE))
-                elif section not in (PROPERTY_CTOR_PENDING, FORWARD_PENDING, FORWARD_USES, NAMESPACE_GAP) and not (section and table.allows(section, key)):
+                elif section not in (PROPERTY_CTOR_PENDING, FORWARD_PENDING, FORWARD_USES) and not (section and table.allows(section, key)):
                     set_problem.add((line, message))
             return sorted(set_problem)
 
         list_problem = [f"{path}:{line}: {message}" for path, list_finding in found.items() for line, message in list_file_problems(list_finding)]
         list_problem += find_pending_property_ctor_problems(self.root, found)
         list_problem += _find_pending_forward_declaration_problems(self.root, found, table)
-        list_problem += self.find_split_namespace_growth(scope, found)
         return list_problem + table.list_problems(scope.whole_repo)
-
-    def count_baseline(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> dict[str, dict[str, int]]:
-        """기준선은 규칙 32 만 센다."""
-        map_count = {path: sum(section == NAMESPACE_GAP for _, _, section, _ in list_finding) for path, list_finding in found.items()}
-        return {path: {NAMESPACE_GAP_KIND: count} for path, count in map_count.items() if count}
-
-    def find_split_namespace_growth(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:
-        baseline = Baseline.load(self.root, self.id)
-        list_path = [path for path in scope.list_file if self.selects(path)]
-        map_old = read_staged_renames(self.root, scope) if list_path else {}
-        list_problem: list[str] = []
-        for path, _, limit, count in baseline.find_changes(self.count_baseline(scope, found), list_path, map_old):
-            if count > limit:
-                list_problem += [f"{path}:{line}: {message} ({limit} -> {count})" for line, message, section, _ in found[path] if section == NAMESPACE_GAP]
-            else:
-                list_problem.append(baseline.describe_lowered(path, NAMESPACE_GAP_KIND, limit, count, self.id))
-        return list_problem + (baseline.list_missing(set(scope.list_file)) if scope.whole_repo else [])
 
     def self_check(self) -> None:
         container = "class vector\n{\npublic:\n    void push_back( int32 v );\n    void resizeFast( int32 n );\n    int32& operator[]( int32 i );\nprivate:\n    void grow();\n};\n"
         assert [key for *_, key in find_std_member_problems(container, "Source/Core/Container/vector.h")] == ["Source/Core/Container/vector.h|resizeFast"], "only non-std public members"
         assert find_std_member_problems(container, "Source/Core/Container/span.h") == [], "types without a std twin pass"
         split = "namespace sw\n{\n    class A;\n} // namespace sw\n\nnamespace sw\n{\n    class B;\n} // namespace sw\n"
-        assert [line for line, *_ in _find_split_namespace_problems(split, strip_code(split))] == [6], "a reopened namespace sw is flagged"
-        for kept in (split.replace("\n\nnamespace", "\n\nSW_REGISTER( A );\n\nnamespace"), split.replace("sw\n{\n    class B", "sw::editor\n{\n    class B")):
-            assert _find_split_namespace_problems(kept, strip_code(kept)) == [], "global code between blocks · another name pass"
+        def split_lines(text: str) -> list[int]:
+            return [line for line, *_ in _find_split_namespace_problems(text, strip_code(text), "Source/X/A.h")]
+        assert split_lines(split) == [6], "a reopened namespace sw is flagged"
+        assert split_lines(split.replace("\n\nnamespace", "\n\nSW_REGISTER( A );\n\nnamespace")) == [8], "global code between the blocks does not excuse the second block"
+        assert split_lines(f"#if A\n{split.replace(chr(10) * 2, chr(10) + '#else' + chr(10))}#endif\n") == [7], "one block per #if branch is flagged"
+        nested = "namespace sw\n{\n    namespace internal\n    {\n    } // namespace internal\n    class A;\n    namespace internal\n    {\n    } // namespace internal\n} // namespace sw\n"
+        assert split_lines(nested) == [7], "a reopened inner block is flagged"
+        assert split_lines(split.replace("sw\n{\n    class B", "sw::editor\n{\n    class B")) == [], "another name passes"
+        free = ("namespace sw\n{\n    enum class Mode : uint8\n    {\n        A,\n    };\n    struct Foo\n    {\n        static void run();\n    };\n"
+                "    void reset( Foo& foo );\n    const utf8* toString( Mode mode );\n    bool isLit( Mode mode );\n} // namespace sw\n")
+        assert [key for *_, key in find_free_function_problems(free, "Source/X/A.h")] == ["Source/X/A.h|reset"], "only the free function on our type is flagged"
+        assert find_free_function_problems(free, "Source/X/A.cpp") == [], ".cpp free functions are not this rule's job"
         long_conditions = ("void f()\n{\n    if ( a && b && c ) {}\n    while ( a || g( b && c ) ) {}\n    if constexpr ( a || b || c ) {}\n    if ( a ) {}\n    else if ( a && ( b || c ) ) {}\n}\n")
         assert [line for line, _ in find_long_condition_problems(long_conditions)] == [3, 4, 5, 7], "three or more parts in if · while are flagged"
         short_conditions = ("void f()\n{\n    if ( a && b ) {}\n    if ( kMin <= value && value <= kMax ) {}\n    return a && b && c;\n"

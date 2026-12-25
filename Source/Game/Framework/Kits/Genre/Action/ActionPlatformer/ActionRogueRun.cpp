@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -34,23 +35,32 @@ namespace sw
         _random.setSeed( seed );
         _health = def._health;
         _mana   = def._mana;
-        openPreparePhase( upgrades );
+        openPreparePhase( def, upgrades );
     }
 
     RunAccountProgress ActionRogueRun::captureProgress() const
     {
         RunAccountProgress progress;
-        progress._permanent = _permanent;
-        progress._gold      = _gold;
-        progress._runCount  = _runCount;
+        progress._permanent   = _permanent;
+        progress._gold        = _gold;
+        progress._runCount    = _runCount;
+        progress._listRescued = _listRescued;
         return progress;
     }
 
-    void ActionRogueRun::applyProgress( const RunAccountProgress& progress )
+    bool ActionRogueRun::applyProgress( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, const RunAccountProgress& progress )
     {
-        _permanent = progress._permanent;
-        _gold      = progress._gold;
-        _runCount  = progress._runCount;
+        for ( const hashed_string& npcID : progress._listRescued )
+        {
+            if ( VectorUtil::containsBy<&ActionRogueFacilityDef::_npcID>( def._listFacility, npcID ) == false )
+                return false;
+        }
+        _permanent   = progress._permanent;
+        _gold        = progress._gold;
+        _runCount    = progress._runCount;
+        _listRescued = progress._listRescued;
+        openPreparePhase( def, upgrades );
+        return true;
     }
 
     bool ActionRogueRun::choose( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, int32 slot )
@@ -112,14 +122,20 @@ namespace sw
         openPath();
     }
 
-    void ActionRogueRun::openPreparePhase( const RunUpgradeCatalog& upgrades )
+    void ActionRogueRun::openPreparePhase( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
     {
+        vector<CatalogKey<RunUpgradeDef>> listLocked;
+        for ( const ActionRogueFacilityDef& facility : def._listFacility )
+        {
+            if ( VectorUtil::contains( _listRescued, facility._npcID ) == false )
+                listLocked.insert( listLocked.end(), facility._listUpgrade.begin(), facility._listUpgrade.end() );
+        }
         _phase = ActionRoguePhase::Prepare;
         _listChoice.clear();
         _listChoice.push_back( hashed_string( ActionRogueRunInternal::kStartChoiceID ) );
         for ( const RunUpgradeDef& upgrade : upgrades.getAll() )
         {
-            if ( upgrade._kind == RunUpgradeKind::Permanent )
+            if ( upgrade._kind == RunUpgradeKind::Permanent && VectorUtil::contains( listLocked, CatalogKey<RunUpgradeDef>{ upgrade._id } ) == false )
                 _listChoice.push_back( upgrade._id );
         }
     }
@@ -143,6 +159,15 @@ namespace sw
             return;
         _gold += def._gold + getBonus( upgrades, hashed_string( ActionRogueStat::kGold ) );
         _build.clearRoom();
+        // 방 하나에서 한 명만 구한다 — 같은 종류의 방에 적은 시설은 문서 순서로 하나씩 열린다.
+        const hashed_string roomKind = getRoomKind();
+        for ( const ActionRogueFacilityDef& facility : def._listFacility )
+        {
+            if ( facility._roomKind != roomKind || VectorUtil::contains( _listRescued, facility._npcID ) )
+                continue;
+            _listRescued.push_back( facility._npcID );
+            break;
+        }
         if ( _map.isFinished() )
         {
             _listChoice.clear();
@@ -156,10 +181,10 @@ namespace sw
             _phase = ActionRoguePhase::Boon;
     }
 
-    void ActionRogueRun::fail( const RunUpgradeCatalog& upgrades )
+    void ActionRogueRun::fail( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
     {
         _build.clear();
-        openPreparePhase( upgrades );
+        openPreparePhase( def, upgrades );
     }
 
     void ActionRogueRun::hurt( const RunUpgradeCatalog& upgrades, int32 damage )

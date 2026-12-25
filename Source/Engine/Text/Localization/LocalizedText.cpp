@@ -212,14 +212,14 @@ namespace sw
         const utf8* pName = pInfo != nullptr ? pInfo->getCStringByValue( value ) : nullptr;
         if ( pName == nullptr )
             return SW_LOCTEXT( "Enum", "Unknown", "unknown" );
-        const string& displayName = findEnumValueEditorMetadata( pInfo, value )._displayName;
+        const string& displayName = EnumNameCache::findEnumValueEditorMetadata( pInfo, value )._displayName;
         return find( makeEnumKey( pInfo->_name.toString(), pName ), displayName.empty() ? pName : displayName.c_str() );
     }
 
     const utf8* LocalizedText::findEnumTooltip( const EnumInfo* pInfo, int64 value )
     {
         const utf8*   pName   = pInfo != nullptr ? pInfo->getCStringByValue( value ) : nullptr;
-        const string& tooltip = findEnumValueEditorMetadata( pInfo, value )._tooltip;
+        const string& tooltip = EnumNameCache::findEnumValueEditorMetadata( pInfo, value )._tooltip;
         if ( pName == nullptr || tooltip.empty() )
             return "";
         StringBuilder<constant::buffer::kMax256> key;

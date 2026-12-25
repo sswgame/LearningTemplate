@@ -135,7 +135,7 @@ namespace sw::editor
                 if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "Edit" ) } ) )
                 {
                     // 창이 이 프리팹을 열고 있으면 그 안에서 중첩 부분만 보이게 하고, 아니면 중첩 프리팹을 창의 문서로 연다.
-                    const bool bWindowShowsThisPrefab = pIsolatingWindow != nullptr && PathText::isSameAssetID( pIsolatingWindow->getIsolatedPrefabPath(), _model.getPrefabPath() ); // 프리팹 경로는 에셋 id 다
+                    const bool bWindowShowsThisPrefab = pIsolatingWindow != nullptr && PathUtil::isSameAssetID( pIsolatingWindow->getIsolatedPrefabPath(), _model.getPrefabPath() ); // 프리팹 경로는 에셋 id 다
                     if ( bWindowShowsThisPrefab )
                         pIsolatingWindow->requestNestedIsolation( listNestedPrefab[prefabIndex] );
                     else

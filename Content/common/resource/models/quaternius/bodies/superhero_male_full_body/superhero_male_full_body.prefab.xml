@@ -1,0 +1,25 @@
+<Prefab formatVersion="0" name="superhero_male_full_body">
+	<GameObject _schemaVersion="0" _name="superhero_male_full_body" _bActive="true">
+		<_listComponent>
+			<SkeletalMeshComponent _componentName="SkeletalMeshComponent"
+			                       _localID="1"
+			                       _bActive="true"
+			                       _meshID="common/models/quaternius/bodies/superhero_male_full_body.mesh"
+			                       _materialPath="common/materials/quaternius/bodies/superhero_male_full_body/mi_hair_1.material"
+			                       _sectionName="mi_hair_1"
+			                       _skeletonPath="common/rigs/quaternius/bodies/superhero_male_full_body/superhero_male_full_body.skeleton.xml" />
+			<MeshSectionComponent _componentName="MeshSectionComponent"
+			                      _localID="2"
+			                      _bActive="true"
+			                      _attachComponent="#0000000000000001"
+			                      _materialPath="common/materials/quaternius/bodies/superhero_male_full_body/mi_eyes.material"
+			                      _sectionName="mi_eyes" />
+			<MeshSectionComponent _componentName="MeshSectionComponent"
+			                      _localID="3"
+			                      _bActive="true"
+			                      _attachComponent="#0000000000000001"
+			                      _materialPath="common/materials/quaternius/bodies/superhero_male_full_body/mi_superhero_male.material"
+			                      _sectionName="mi_superhero_male" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

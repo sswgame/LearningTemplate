@@ -147,7 +147,7 @@ namespace sw::editor
                 const string& path = _listOpenCandidate[_listOpenShown[static_cast<size_t>( shownIndex )]];
                 if ( EditorWidgets::drawSelectable( { path.c_str(), path == _loadedAssetPath } ) )
                     openPath = path;
-                EditorAutomationTags::recordFormat( "%#%#", markPrefix.view(), PathText::getFileNamePart( path ) );
+                EditorAutomationTags::recordFormat( "%#%#", markPrefix.view(), PathUtil::getFileNamePart( path ) );
             }
         }
         if ( _listOpenShown.empty() )

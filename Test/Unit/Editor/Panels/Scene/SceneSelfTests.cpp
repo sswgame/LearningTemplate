@@ -263,7 +263,7 @@ namespace sw::editor
                     OffscreenRowTestState& probe = context.getTestState<OffscreenRowTestState>();
                     (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<HierarchyPanel>( true );
                     HierarchyPanel*    pHierarchy = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<HierarchyPanel>();
-                    GameObjectManager* pManager   = editor::getActiveObjectManager();
+                    GameObjectManager* pManager   = editor::EditorSceneUtil::getActiveObjectManager();
                     if ( context.expect( pHierarchy != nullptr && pManager != nullptr, "no hierarchy panel or active scene" ) == false )
                         return test::TestStep::Done;
 

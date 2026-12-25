@@ -21,7 +21,7 @@ namespace sw
     {
         struct RHIContractCheckInternal
         {
-            static constexpr const utf8* kShaderPath     = "engine/shaders/rhi_contract.hlsl";
+            static constexpr const utf8* kShaderPath     = "engine/shaders/common/rhi_contract.hlsl";
             static constexpr uint32      kTargetWidth    = 5;
             static constexpr uint32      kBytesPerPixel  = 4;
             static constexpr uint32      kColorDwords    = sizeof( shadermath::RHIContractRootConstants ) / sizeof( uint32 );

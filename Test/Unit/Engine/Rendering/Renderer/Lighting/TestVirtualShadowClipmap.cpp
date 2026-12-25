@@ -12,7 +12,7 @@
 SW_TEST_FILE_BEGIN( TestVirtualShadowClipmap )
 using namespace sw;
 
-// 가상 그림자 클립맵의 CPU 규칙(주소 · 상한 · LRU · 무효화)을 GPU 없이 본다. 그림은 시나리오 game.testbed.virtual_shadow 가 본다.
+// 가상 그림자 클립맵의 CPU 규칙(주소 · 상한 · LRU · 무효화)을 GPU 없이 본다. 그림은 시나리오 game.lighting.virtual_shadow 가 본다.
 
 namespace
 {

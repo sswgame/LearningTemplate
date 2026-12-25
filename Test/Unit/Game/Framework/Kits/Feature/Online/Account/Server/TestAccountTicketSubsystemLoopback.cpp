@@ -184,7 +184,7 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, LoginSurvivesTheEndOfTheGame )
     SW_REQUIRE_TRUE( result.has_value() && *result == AccountTicketStep::Received );
     SW_REQUIRE_EQUAL( 1, rig._rig._server._host.getConnectionCount() );
 
-    engine::notifyGameInstanceBoundary( GameInstanceBoundary::Ended );
+    engine::EngineScopeUtil::notifyGameInstanceBoundary( GameInstanceBoundary::Ended );
     rig._connector.resetGameInstanceState( GameInstanceBoundary::Ended ); // 이 도우미는 테스트 것이라 엔진 범위에 없다 — 범위가 부르는 함수를 직접 부른다
     (void)rig.step();
     SW_EXPECT_EQUAL( 1, rig._rig._server._host.getConnectionCount() );

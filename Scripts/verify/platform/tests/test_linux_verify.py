@@ -140,7 +140,7 @@ class LinuxVerifyTest(unittest.TestCase):
         listed = [{"name": "Scenario.editor", "command": ["App"]}, {"name": "Scenario.hub.shooter3dreplay", "command": ["App"]}, {"name": "Scenario.off"}]
         with mock.patch.object(linux_clone, "run_in_shell", return_value=shell(listed)) as run_in_shell:
             self.assertEqual(linux_clone.read_linux_chains(), ("editor", "hub.shooter3dreplay"), "명령이 없는(꺼 둔) 항목은 뺀다")
-        self.assertIn("-L '^linux-chain$'", run_in_shell.call_args.args[0])
+        self.assertIn("-L '^linux-chain$' -FA .", run_in_shell.call_args.args[0], "고정 단계(Import.assets)를 목록에 끼우지 않는다 — 끼면 체인이 아닌 이름이라 멈춘다")
         for broken in (shell([]), shell([{"name": "Other.x", "command": ["App"]}]), shell(listed, returncode=8)):
             with self.subTest(broken=broken), mock.patch.object(linux_clone, "run_in_shell", return_value=broken), self.assertRaises(SystemExit):
                 linux_clone.read_linux_chains()
@@ -245,6 +245,24 @@ class LinuxVerifyTest(unittest.TestCase):
         self.assertEqual(LinuxRun.for_action("dzn", "chain", ["editor"]).failure_stage, "linux-verify chain")
         for module in LINUX_MODULES:
             self.assertNotRegex(Path(module.__file__).read_text(encoding="utf-8"), r"\n\s+global ", module.__name__)
+
+    def test_jobs_limit_reaches_every_build(self) -> None:
+        """`--jobs` 는 Release · 새니타이저 빌드 줄에 그대로, 단위 실행과 겹치는 서버 빌드에 절반으로 닿는다. 주지 않으면 그 기계의 코어 수다."""
+        self.assertEqual(linux_clone.make_build_command("/b", 6, ["App"]), "ninja -C /b -k 0 -j 6 App")
+        self.assertGreaterEqual(LinuxRun.for_action("dzn", "build", []).jobs, 1)
+        run = LinuxRun.for_action("dzn", "all", ["--only=server"], 6)
+        shell, job = mock.Mock(return_value=subprocess.CompletedProcess("", 0)), mock.Mock(return_value=0)
+        fakes = {"make_configure_command": mock.Mock(return_value="configure"), "build_clone": mock.Mock(return_value=0), "read_linux_chains": mock.Mock(return_value=CHAINS),
+                 "read_head_commit": mock.Mock(return_value="abc"), "run_in_shell": shell, "run_job": job}
+        with contextlib.ExitStack() as stack:
+            for name, fake in fakes.items():
+                _patch_each_module(stack, name, new=fake)
+            stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            self.assertEqual(linux_clone.configure_and_build(run, "Linux-Debug-ASan", ["App"]), 0)
+            self.assertEqual(ACTIONS["all"](run, ["--only=server"]), 0)
+        self.assertIn(" -k 0 -j 6 App ", shell.call_args.args[0])
+        server_build = next(command for title, command, _, _ in job.call_args.args[1] if title == "서버 빌드")
+        self.assertIn(" -k 0 -j 3 ", server_build)
 
 
 if __name__ == "__main__":

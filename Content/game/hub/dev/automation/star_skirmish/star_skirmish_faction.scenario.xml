@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  RTS 매치 미니게임(starskirmish)의 진영 — 파랑(0)은 earth, 빨강(1)은 raider 다. raider 의 속도 보너스 0.2 로 같은 벌처가 먼저 가고, 유닛은 진영 색으로 보인다.
+  상대 진영 영웅(warlord)을 훈련하지 못하는 것은 단위 테스트 RTSSimulationTest.ResearchAgesAndFactionsGateProduction 이 본다.
+  실행: App -scenario=dev/game/automation/star_skirmish/star_skirmish_faction.scenario.xml -unattended
+-->
+<Scenario name="game.star_skirmish.star_skirmish_faction" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="starskirmish"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Skirmish.StepCount" atLeast="1" timeoutFrames="120"/>
+	<!-- 같은 거리를 나란히(z 만 다르다) 달린다. 속도 4.4 대 5.28 이라 적이 18 을 갔을 때 내 것은 15 쯤이다. -->
+	<DevCommand line="skirmish.spawn vulture 14 18"/>
+	<DevCommand line="skirmish.spawnEnemy vulture 14 22"/>
+	<DevCommand line="skirmish.command smart vulture 36 18"/>
+	<DevCommand line="skirmish.commandEnemy smart vulture 36 22"/>
+	<WaitUntil watch="Skirmish.EnemyUnitX" key="vulture" atLeast="32" timeoutFrames="480"/>
+	<Expect watch="Skirmish.OwnUnitX" key="vulture" atLeast="20"/>
+	<Expect watch="Skirmish.OwnUnitX" key="vulture" atMost="30.5"/>
+	<!-- 진영 색: 화면 한가운데(리그 초점 14, 14)에 같은 보급고를 내 것으로 한 번, 판을 다시 열어 적 것으로 한 번 세운다. 적힌 명령은 이동이라 다시 연 판의 건물에는 듣지 않는다. -->
+	<DevCommand line="skirmish.replay"/>
+	<DevCommand line="skirmish.spawn supply_depot 13 13"/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Screenshot file="star_skirmish_faction_own.ppm"/>
+	<DevCommand line="skirmish.replay"/>
+	<DevCommand line="skirmish.spawnEnemy supply_depot 13 13"/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<Screenshot file="star_skirmish_faction_enemy.ppm"/>
+	<ExpectImagesDiffer first="star_skirmish_faction_own.ppm" second="star_skirmish_faction_enemy.ppm" region="0.47,0.45,0.53,0.55" minDiffering="0.1"/>
+	<Pass/>
+</Scenario>

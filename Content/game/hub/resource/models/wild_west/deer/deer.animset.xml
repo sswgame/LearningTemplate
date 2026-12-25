@@ -1,35 +1,28 @@
 <AnimationSet formatVersion="0">
-	<clip name="animalarmature_attack_headbutt"
-	      path="game/animation/imported/animalarmature_attack_headbutt_7e03d3ad39187197.animclip" />
-	<clip name="animalarmature_attack_kick"
-	      path="game/animation/imported/animalarmature_attack_kick_027703d3ac040143.animclip" />
-	<clip name="animalarmature_death" path="game/animation/imported/animalarmature_death_fa60cfecfbb07de1.animclip" />
-	<clip name="animalarmature_eating" path="game/animation/imported/animalarmature_eating_a650b3c49003535b.animclip" />
-	<clip name="animalarmature_gallop" path="game/animation/imported/animalarmature_gallop_769e6d5e14f2adcd.animclip" />
-	<clip name="animalarmature_gallop_jump"
-	      path="game/animation/imported/animalarmature_gallop_jump_b191b04e221234d4.animclip" />
-	<clip name="animalarmature_idle" path="game/animation/imported/animalarmature_idle_7cea620ce7cba615.animclip" />
-	<clip name="animalarmature_idle_2" path="game/animation/imported/animalarmature_idle_2_040712ff2977f333.animclip" />
-	<clip name="animalarmature_idle_headlow"
-	      path="game/animation/imported/animalarmature_idle_headlow_9f08e122fba3794c.animclip" />
-	<clip name="animalarmature_idle_hitreact_left"
-	      path="game/animation/imported/animalarmature_idle_hitreact_left_fd681bdddfcba0a5.animclip" />
-	<clip name="animalarmature_idle_hitreact_right"
-	      path="game/animation/imported/animalarmature_idle_hitreact_right_c39a0a489fe84939.animclip" />
-	<clip name="animalarmature_jump_toidle"
-	      path="game/animation/imported/animalarmature_jump_toidle_3c1c5e0f7043b8ef.animclip" />
-	<clip name="animalarmature_walk" path="game/animation/imported/animalarmature_walk_c8faec63a2619c19.animclip" />
-	<clip name="attack_headbutt" path="game/animation/imported/attack_headbutt_47025eafc8d6b07b.animclip" />
-	<clip name="attack_kick" path="game/animation/imported/attack_kick_d77cfc1f892ef727.animclip" />
-	<clip name="death" path="game/animation/imported/death_eae6d4712191a2bb.animclip" />
-	<clip name="eating" path="game/animation/imported/eating_37115f6cdb64a57e.animclip" />
-	<clip name="gallop" path="game/animation/imported/gallop_995c8c03f4884d09.animclip" />
-	<clip name="gallop_jump" path="game/animation/imported/gallop_jump_44b51a5dae33a9cc.animclip" />
-	<clip name="idle" path="game/animation/imported/idle_12c2f82ce79cf6bb.animclip" />
-	<clip name="idle_2" path="game/animation/imported/idle_2_bda07baf3f2b4036.animclip" />
-	<clip name="idle_headlow" path="game/animation/imported/idle_headlow_5b30f773f0c9bd2a.animclip" />
-	<clip name="idle_hitreact_left" path="game/animation/imported/idle_hitreact_left_fdbac4728160b64b.animclip" />
-	<clip name="idle_hitreact_right" path="game/animation/imported/idle_hitreact_right_7ea7f518a95a2268.animclip" />
-	<clip name="jump_toidle" path="game/animation/imported/jump_toidle_fc89b04813e37b30.animclip" />
-	<clip name="walk" path="game/animation/imported/walk_0ce30855ca714f27.animclip" />
+	<clip name="animalarmature_attack_headbutt" path="guid:82b9ab5b1371cb9e7e6fdedefe8e9977" />
+	<clip name="animalarmature_attack_kick" path="guid:05513bebcf6f2e0bac2a04b930ca633b" />
+	<clip name="animalarmature_death" path="guid:45abeae6061e6876cbb41722ec4745f9" />
+	<clip name="animalarmature_eating" path="guid:22f93f2deba873dc951c4550eeb4265c" />
+	<clip name="animalarmature_gallop" path="guid:f38f52881f986b3a62d9f75bf9f5787f" />
+	<clip name="animalarmature_gallop_jump" path="guid:931462bb71cf987d872653247492e6e1" />
+	<clip name="animalarmature_idle" path="guid:21c091a307bceb73e6516680c6a17f13" />
+	<clip name="animalarmature_idle_2" path="guid:81cb4992a5678e42db69e1bc08c1afeb" />
+	<clip name="animalarmature_idle_headlow" path="guid:4bc3bcbe9f3511edbbe25d5bd242300a" />
+	<clip name="animalarmature_idle_hitreact_left" path="guid:67df066985acb72f392a99ea57340af6" />
+	<clip name="animalarmature_idle_hitreact_right" path="guid:a9ebe1ed5b7e8abe65e3f8a25ee62581" />
+	<clip name="animalarmature_jump_toidle" path="guid:08f47254037e8270cc2b66519874d323" />
+	<clip name="animalarmature_walk" path="guid:b50ef8788a2c95cb925db42862fab81e" />
+	<clip name="attack_headbutt" path="guid:66e7d8d6e0afd0406a4a5f387f0943e3" />
+	<clip name="attack_kick" path="guid:bee718d2da9def28532cc6232e051404" />
+	<clip name="death" path="guid:2ea8fc1740ea0f620bff51980cda7413" />
+	<clip name="eating" path="guid:b14c3bde3deb83bdbe4136198efbe0ed" />
+	<clip name="gallop" path="guid:c0fc3f07765b1ff9286cf69604ddb35a" />
+	<clip name="gallop_jump" path="guid:0062e432e87bb0a260a899f9d24b07e0" />
+	<clip name="idle" path="guid:45c192c8cf029ba5f101d7baac7d4023" />
+	<clip name="idle_2" path="guid:4f8787d9741ce83c21d0df7dc62dde4e" />
+	<clip name="idle_headlow" path="guid:9ea161dce03631d0073c18dbbc6e3396" />
+	<clip name="idle_hitreact_left" path="guid:640fbcd2a4b69b987b5d8a216816a27d" />
+	<clip name="idle_hitreact_right" path="guid:1889392f51a58f869732f6de277ceb08" />
+	<clip name="jump_toidle" path="guid:7a437da5656093d4669ee2af41114273" />
+	<clip name="walk" path="guid:172f992a428148b6c2106a01f1730b29" />
 </AnimationSet>

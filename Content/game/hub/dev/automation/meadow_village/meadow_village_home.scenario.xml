@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  초원 마을 집의 생활(Game_Housing): 방 인식 → 가구 · 입주 · 방문. 자동 플레이 없이 개발 명령 housing.* 로 마을 부지(6 x 6 칸)에 짓고 값으로 판정한다(골든 없음).
+  실행: App -scenario=dev/game/automation/meadow_village/meadow_village_home.scenario.xml -unattended
+-->
+<Scenario name="game.meadow_village.meadow_village_home" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="meadowvillage"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Housing.LandBound" target="VillageState" equals="1" timeoutFrames="10"/>
+
+	<!-- ⓪ 부지: 사기 전에는 짓지 못한다. 500 에 산 뒤 6 x 6 -->
+	<DevCommand line="housing.place VillageState floor 0.5 0.5 0 0" expect="Failed"/>
+	<WaitUntil watch="Housing.LastResult" target="VillageState" is="NotOwner" timeoutFrames="10"/>
+	<DevCommand line="exec VillageState claim"/>
+	<WaitUntil watch="Housing.Funds" target="VillageState" equals="1500" timeoutFrames="10"/>
+	<Expect watch="Housing.PlotSizeX" target="VillageState" equals="6"/>
+
+	<!-- ① 방: 바닥 36 칸(180 골드) 위에 5 x 5 벽 고리(16 개 160 골드), 안 3 x 3 에 침대(60 골드) -->
+	<DevCommand line="housing.fill VillageState floor 0"/>
+	<WaitUntil watch="Housing.PlacementCount" target="VillageState" equals="36" timeoutFrames="10"/>
+	<DevCommand line="housing.place VillageState wall 0.5 0.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 1.5 0.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 2.5 0.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 3.5 0.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 4.5 0.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 0.5 1.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 4.5 4.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 0.5 2.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 4.5 2.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 0.5 3.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 4.5 3.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 0.5 4.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 1.5 4.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 2.5 4.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 3.5 4.5 0 0"/>
+	<WaitUntil watch="Housing.PlacementCount" target="VillageState" equals="51" timeoutFrames="10"/>
+	<Expect watch="Housing.RoomCount" target="VillageState" equals="0"/> <!-- 옆벽 하나가 비어 아직 열려 있다(모서리는 비어도 상하좌우로는 닫힌다) -->
+	<DevCommand line="housing.place VillageState wall 4.5 1.5 0 0"/>
+	<WaitUntil watch="Housing.RoomCount" target="VillageState" equals="1" timeoutFrames="10"/>
+	<Expect watch="Housing.BedroomCount" target="VillageState" equals="0"/>
+	<Expect watch="Housing.BestRoomDecor" target="VillageState" equals="9"/> <!-- 안쪽 바닥 9 -->
+	<!-- 침대는 통나무 4 가 든다 — 가방에 없으면 놓지 못하고, 치우면 절반(2)을 돌려받는다 -->
+	<DevCommand line="housing.place VillageState bed 2 2 0 0" expect="Failed"/>
+	<WaitUntil watch="Housing.LastResult" target="VillageState" is="NotEnoughMaterials" timeoutFrames="10"/>
+	<DevCommand line="cheat.give wood_log 4"/>
+	<DevCommand line="housing.place VillageState bed 2 2 0 0"/>
+	<WaitUntil watch="Inventory.ItemCount" target="PlayerController" key="wood_log" equals="0" timeoutFrames="10"/>
+	<DevCommand line="housing.remove VillageState 53"/>
+	<WaitUntil watch="Inventory.ItemCount" target="PlayerController" key="wood_log" equals="2" timeoutFrames="10"/>
+	<Expect watch="Housing.Funds" target="VillageState" equals="1130"/> <!-- 골드도 절반(30) -->
+	<DevCommand line="cheat.give wood_log 2"/>
+	<DevCommand line="housing.place VillageState bed 2 2 0 0"/>
+	<WaitUntil watch="Housing.BedroomCount" target="VillageState" equals="1" timeoutFrames="10"/>
+	<Expect watch="Housing.BestRoomDecor" target="VillageState" equals="17"/>
+	<Expect watch="Housing.Funds" target="VillageState" equals="1070"/>
+
+	<!-- ② 가구: 상자 55 · 작업대 56 · 의자 57 · 등 58 (40 + 50 + 15 + 20 골드) -->
+	<DevCommand line="housing.place VillageState chest 3.5 1.5 0 0"/>
+	<DevCommand line="housing.place VillageState workbench 2 3.5 0 0"/>
+	<DevCommand line="housing.place VillageState chair 3.5 3.5 0 0"/>
+	<DevCommand line="housing.place VillageState lamp 3.5 2.5 0 0"/>
+	<WaitUntil watch="Housing.Funds" target="VillageState" equals="945" timeoutFrames="10"/>
+	<Expect watch="Housing.BestRoomDecor" target="VillageState" equals="28"/>
+	<!-- 조명은 켠 프리팹으로 다시 선다 -->
+	<Expect watch="Housing.LitCount" target="VillageState" equals="0"/>
+	<DevCommand line="housing.use VillageState 58"/>
+	<Expect watch="Housing.LitCount" target="VillageState" equals="1"/>
+	<WaitUntil watch="Housing.ViewCount" target="VillageState" equals="57" timeoutFrames="30"/> <!-- 바닥 36 · 벽 16 · 침대 1 · 가구 4 -->
+	<!-- 앉은 의자는 치우지 못하고, 다시 쓰면 일어난다 -->
+	<DevCommand line="housing.use VillageState 57"/>
+	<Expect watch="Housing.SeatPlacement" target="VillageState" equals="57"/>
+	<DevCommand line="housing.remove VillageState 57" expect="Failed"/>
+	<Expect watch="Housing.LastResult" target="VillageState" is="InUse"/>
+	<DevCommand line="housing.use VillageState 57"/>
+	<Expect watch="Housing.SeatPlacement" target="VillageState" equals="0"/>
+	<!-- 방 안 침대: 1 + 28 / 10 = 3 일 -->
+	<DevCommand line="housing.use VillageState 54"/>
+	<Expect watch="Housing.RestedDays" target="VillageState" equals="3"/>
+	<!-- 보관함: 내용이 있으면 치우지 못한다 -->
+	<!-- 바닥은 가구가 아니다 -->
+	<DevCommand line="housing.use VillageState 1" expect="Failed"/>
+	<Expect watch="Housing.LastUse" target="VillageState" is="NotFurniture"/>
+	<DevCommand line="cheat.give wood_log 3"/>
+	<DevCommand line="housing.deposit VillageState 55 wood_log 2"/>
+	<Expect watch="Housing.StoredItemCount" target="VillageState" equals="2"/>
+	<Expect watch="Inventory.ItemCount" target="PlayerController" key="wood_log" equals="1"/>
+	<DevCommand line="housing.remove VillageState 55" expect="Failed"/>
+	<!-- 작업대: 통나무 1 로 판자 2 -->
+	<DevCommand line="housing.craft VillageState 56 wood_plank"/>
+	<Expect watch="Inventory.ItemCount" target="PlayerController" key="wood_plank" equals="2"/>
+	<DevCommand line="housing.withdraw VillageState 55 wood_log 2"/>
+	<Expect watch="Housing.StoredItemCount" target="VillageState" equals="0"/>
+	<Expect watch="Inventory.ItemCount" target="PlayerController" key="wood_log" equals="2"/>
+
+	<!-- ③ 입주 · 동료: 꾸밈 28 인 침실에 willow 가 산다. bramble 은 펫(새싹이)이 파티에 없어 오지 않는다 -->
+	<Expect watch="Housing.ResidentCount" target="VillageState" equals="1"/>
+	<DevCommand line="housing.visit VillageState resident.bramble talk" expect="Failed"/>
+	<Expect watch="Housing.LastUse" target="VillageState" is="NotResident"/>
+	<!-- 말 5 + 휴식 버프 5(앞의 침대) = 10, 문턱 20 아래 -->
+	<DevCommand line="housing.visit VillageState resident.willow talk"/>
+	<Expect watch="Reputation.Value" target="resident.willow" equals="10"/>
+	<Expect watch="Party.MemberCount" target="PlayerController" equals="0"/>
+	<DevCommand line="cheat.give herb_wild 1"/>
+	<DevCommand line="housing.visit VillageState resident.willow gift herb_wild"/>
+	<Expect watch="Reputation.Value" target="resident.willow" equals="45"/> <!-- 선물 30 + 휴식 버프 5 -->
+	<Expect watch="Inventory.ItemCount" target="PlayerController" key="herb_wild" equals="0"/>
+	<Expect watch="Party.MemberCount" target="PlayerController" equals="1"/> <!-- willow 가 동료로 합류 -->
+
+	<!-- ④ 확장: 945 → 645(8 x 6) → 240(8 x 7). 넓힌 칸에 바닥을 놓고 더는 넓힐 수 없다 -->
+	<DevCommand line="housing.place VillageState floor 6.5 0.5 0 0" expect="Failed"/>
+	<WaitUntil watch="Housing.LastResult" target="VillageState" is="OutOfPlot" timeoutFrames="10"/>
+	<DevCommand line="exec VillageState expand"/>
+	<WaitUntil watch="Housing.PlotSizeX" target="VillageState" equals="8" timeoutFrames="10"/>
+	<Expect watch="Housing.Funds" target="VillageState" equals="645"/>
+	<DevCommand line="housing.place VillageState floor 6.5 0.5 0 0"/>
+	<WaitUntil watch="Housing.Funds" target="VillageState" equals="640" timeoutFrames="10"/>
+	<DevCommand line="exec VillageState expand"/>
+	<WaitUntil watch="Housing.PlotSizeZ" target="VillageState" equals="7" timeoutFrames="10"/>
+	<Expect watch="Housing.LandBound" target="VillageState" equals="1"/>
+	<Expect watch="Housing.Funds" target="VillageState" equals="240"/>
+	<DevCommand line="exec VillageState expand"/>
+	<Expect watch="Housing.LastResult" target="VillageState" is="MaxExpansion"/>
+
+	<!-- ⑤ 방문: 닫힌 부지는 받지 않는다. 연 동안 손님마다 한 번 센다 -->
+	<DevCommand line="housing.guest VillageState 100" expect="Failed"/>
+	<Expect watch="Housing.LastResult" target="VillageState" is="NotOpen"/>
+	<DevCommand line="exec VillageState openVisit"/>
+	<Expect watch="Housing.OpenToVisitors" target="VillageState" equals="1"/>
+	<DevCommand line="housing.guest VillageState 100"/>
+	<DevCommand line="housing.guest VillageState 100"/>
+	<DevCommand line="housing.guest VillageState 101"/>
+	<Expect watch="Housing.VisitCount" target="VillageState" equals="2"/>
+	<DevCommand line="exec VillageState closeVisit"/>
+	<Expect watch="Housing.OpenToVisitors" target="VillageState" equals="0"/>
+
+	<!-- 방치 보상: 보관함을 처음 열면 시각만 적고(쉼표 키), 그 뒤에는 쌓인 만큼(시간당 20, 최대 8 시간)을 받는다 -->
+	<DevCommand line="housing.use VillageState 1" expect="Failed"/> <!-- LastUse 를 Ok 가 아닌 값으로 두어 아래 기다림이 키 처리를 본다 -->
+	<Action name="Housing.Collect"/>
+	<WaitUntil watch="Housing.LastUse" target="VillageState" is="Ok" timeoutFrames="10"/>
+	<Expect watch="Housing.Funds" target="VillageState" equals="240"/>
+	<DevCommand line="housing.idle VillageState 3"/>
+	<Expect watch="Housing.Funds" target="VillageState" equals="300"/>
+	<DevCommand line="housing.idle VillageState 100"/>
+	<Expect watch="Housing.Funds" target="VillageState" equals="460"/>
+
+	<!-- ⑥ 플레이어 입력: 켜 둔 등을 끄고, 통나무 하나를 보관함에 넣고, 방문을 연다 -->
+	<Action name="Housing.Light"/>
+	<WaitUntil watch="Housing.LitCount" target="VillageState" equals="0" timeoutFrames="10"/>
+	<Action name="Housing.Deposit"/>
+	<WaitUntil watch="Housing.StoredItemCount" target="VillageState" equals="1" timeoutFrames="10"/>
+	<Action name="Housing.Open"/>
+	<WaitUntil watch="Housing.OpenToVisitors" target="VillageState" equals="1" timeoutFrames="10"/>
+	<Pass/>
+</Scenario>

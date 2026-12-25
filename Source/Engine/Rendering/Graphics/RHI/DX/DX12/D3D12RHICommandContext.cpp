@@ -138,7 +138,7 @@ namespace sw
         struct D3D12RHICommandContextInternal
         {
             /** @brief 엔진 load op 을 네이티브 패스의 시작 접근으로 옮깁니다. */
-            static constexpr auto kArrBeginningAccess = makeKeyedEnumTable<RHIRenderPassLoadOp, D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE>( {
+            static constexpr auto kArrBeginningAccess = EnumArray<RHIRenderPassLoadOp, D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE>::makeKeyed( {
                 {   RHIRenderPassLoadOp::Clear,    D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_CLEAR},
                 {    RHIRenderPassLoadOp::Load, D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_PRESERVE},
                 {RHIRenderPassLoadOp::DontCare,  D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_DISCARD},
@@ -156,7 +156,7 @@ namespace sw
 
     namespace
     {
-        constexpr auto kArrD3D12BufferState = makeKeyedEnumTable<RHIBufferState, D3D12_RESOURCE_STATES>( {
+        constexpr auto kArrD3D12BufferState = EnumArray<RHIBufferState, D3D12_RESOURCE_STATES>::makeKeyed( {
             {          RHIBufferState::Common,                                   D3D12_RESOURCE_STATE_COMMON                                              },
             {  RHIBufferState::ShaderResource,                 D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE},
             { RHIBufferState::UnorderedAccess,                                                                       D3D12_RESOURCE_STATE_UNORDERED_ACCESS},
@@ -704,7 +704,7 @@ namespace sw
         // 흉내 내 패스 안의 배리어 · 업로드가 DX12 에서만 그냥 지나갔고, load op 의 Load · DontCare 는 뜻이 사라졌다.
         ensureRecording();
         if ( _pDevice == nullptr )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE ); // 장치에서 뗀 컨텍스트(`detachFromDevice`)는 패스를 열지 않는다
+            ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE ); // 장치에서 뗀 컨텍스트(`detachFromDevice`)는 패스를 열지 않는다
 
         const bool bBindColor = beginInfo._bBindColor != SW_FALSE;
         const bool bHasDepth  = beginInfo._depthTarget != nullptr; // 둘 다 없는 패스는 공용 입구가 거절했다(`hasMissingTarget`)

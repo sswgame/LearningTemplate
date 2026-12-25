@@ -1,8 +1,8 @@
 // DiskIOScopeTest — 디스크 IO 를 금지한 구간: 겹치기 · 잠시 풀기, 구간 안의 파일 읽기 · 쓰기 단언, 다른 스레드와 도와 돌리는 태스크는 막지 않는다.
 #include "pch.h"
 
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/ThreadRole.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Task/TaskSubsystem.h"

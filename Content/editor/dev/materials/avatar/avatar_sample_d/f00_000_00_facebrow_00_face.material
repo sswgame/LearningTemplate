@@ -1,0 +1,32 @@
+<MaterialDef _base="guid:c53b70381487d19f77e50269c9f5bab2"
+             formatVersion="0"
+             name="f00_000_00_facebrow_00_face"
+             alphaMode="Blend"
+             cullMode="None"
+             twoSidedLighting="true">
+	<_properties>
+		<item defaultValue="0.0262412 0.0368895 0.171441 1" name="_baseColor" />
+		<item defaultValue="0.0122865 0.0137021 0.0423114 1" name="_shadeColor" />
+		<item defaultValue="0 0 0 0" name="_emissiveColor" />
+		<item defaultValue="0.0612461 0.00856812 0.0144438 1" name="_outlineColor" />
+		<item defaultValue="-0.35" name="_shadingShift" />
+		<item defaultValue="0.35" name="_shadingToony" />
+		<item defaultValue="1" name="_rimFresnelPower" />
+		<item defaultValue="0" name="_rimLightingMix" />
+		<item defaultValue="0.00193" name="_outlineWidth" />
+		<item defaultValue="0" name="_outlineWidthMode" />
+		<item assetPath="dev/editor/textures/avatar/avatar_sample_d/f00_000_facebrow_00.dds" name="_baseColorMap" />
+		<item assetPath="dev/editor/textures/avatar/avatar_sample_d/f00_000_facebrow_00.dds" name="_shadeMap" />
+		<item assetPath="dev/editor/textures/avatar/avatar_sample_d/shader_noneblack.dds" name="_emissiveMap" />
+		<item assetPath="dev/editor/textures/avatar/avatar_sample_d/shader_noneblack.dds" name="_matcapMap" />
+		<item assetPath="dev/editor/textures/avatar/avatar_sample_d/shader_nonenormal.dds" name="_normalMap" />
+	</_properties>
+	<_permutations>
+		<_alwaysDefines>
+			<item>MATERIAL_BLEND_TRANSLUCENT</item>
+		</_alwaysDefines>
+		<_staticSwitches>
+			<item bShaderFeature="1" name="Outline" />
+		</_staticSwitches>
+	</_permutations>
+</MaterialDef>

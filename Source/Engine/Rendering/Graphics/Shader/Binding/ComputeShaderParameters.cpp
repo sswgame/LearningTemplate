@@ -73,7 +73,7 @@ namespace sw
             }
             // 에뮬 RW 칸(g_SwRWSlot0..2)은 공용 도우미(`Bindless::loadRwTexture2D` · `storeRwTexture2D`)가 셋 모두 선언하고, 패스가 `bindComputeRWTexture` 로 칸 서수와 번호를 함께 건다.
             // 표 밖이고 걸지 않은 칸은 빈 채로 둔다(에뮬 백엔드의 빈 UAV 는 0 을 읽고 쓰기를 버린다). 다른 자원은 표가 모르면 거절한다.
-            if ( found == table._count && shaderslot::emulated::isRWTextureName( slot._name.view() ) )
+            if ( found == table._count && shaderslot::ShaderFieldNameUtil::isRWTextureName( slot._name.view() ) )
                 continue;
             if ( found == table._count )
             {

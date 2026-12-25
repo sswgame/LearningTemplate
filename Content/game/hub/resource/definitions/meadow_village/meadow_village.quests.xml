@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 초원 마을(maps/meadow_village)의 부탁 — 과수원 서식지 하나를 지으면 끝난다(공유 퀘스트 일지). -->
+<QuestCatalog>
+  <Quest id="meadow_request">
+    <Stage id="plant" next="done"><Objective kind="Habitat" target="orchard" count="1"/></Stage>
+    <Stage id="done" complete="true"/>
+  </Quest>
+  <!-- 두 사람이 앉으면 받는다(CoopGroupComponent 의 Shared Quests). 약초 묶음 둘을 주우면 끝나고 다른 자리가 주운 것도 센다 -->
+  <Quest id="meadow_forage">
+    <Stage id="gather" next="done"><Objective kind="Interact" target="PickUpItem" count="2"/></Stage>
+    <Stage id="done" complete="true"/>
+  </Quest>
+  <!-- 약초 하나를 가방에서 건네면 끝난다(CreatureTown.Deliver) -->
+  <Quest id="meadow_herbs">
+    <Stage id="bring" next="done"><Objective kind="Deliver" item="herb_wild" count="1"/></Stage>
+    <Stage id="done" complete="true"/>
+  </Quest>
+  <!-- 30 초 안에 sprout 에게 말을 걸어야 한다(CreatureTown.Talk). 놓치면 다시 받지 못하고 플래그 · 호감도가 남는다 -->
+  <Quest id="meadow_picnic" retry="Never">
+    <Stage id="invite" next="done" time="30"><Objective kind="Talk" target="sprout"/></Stage>
+    <Stage id="done" complete="true"/>
+    <Failure>
+      <Action call="flag.set(meadow.picnicMissed)"/>
+      <Action call="reputation.add(creature.sprout, -5)"/>
+    </Failure>
+  </Quest>
+  <!-- 소풍을 놓치면 열리는 분기. 약초를 건넨 뒤의 단계(checkpoint)는 시간을 넘겨도 거기서부터 다시 한다 -->
+  <Quest id="meadow_apology" requiresFailed="meadow_picnic" retry="Checkpoint">
+    <Stage id="bring" next="wait"><Objective kind="Deliver" item="herb_wild" count="1"/></Stage>
+    <Stage id="wait" next="done" time="10" checkpoint="true"><Objective kind="Talk" target="sprout"/></Stage>
+    <Stage id="done" complete="true"/>
+  </Quest>
+  <!-- 친해진(Friend, level="1" 은 호감 단계 번호) sprout 만 건네는 전용 부탁 -->
+  <Quest id="meadow_keepsake" level="1">
+    <Stage id="share" next="done"><Objective kind="Talk" target="sprout"/></Stage>
+    <Stage id="done" complete="true"><Reward><Action call="flag.set(meadow.sproutKeepsake)"/></Reward></Stage>
+  </Quest>
+  <!-- 10 초를 넘기면 3 초 뒤에 다시 받는다 -->
+  <Quest id="meadow_weeding" retry="Delayed" retryDelay="3">
+    <Stage id="weed" next="done" time="10"><Objective kind="Talk" target="sprout"/></Stage>
+    <Stage id="done" complete="true"/>
+  </Quest>
+</QuestCatalog>

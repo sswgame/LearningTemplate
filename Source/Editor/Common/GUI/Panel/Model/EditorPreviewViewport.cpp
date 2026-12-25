@@ -329,19 +329,19 @@ namespace sw::editor
 
     bool EditorPreviewViewport::hasFloor() const
     {
-        return findObjectInScene( _pScene, _floor ) != nullptr;
+        return EditorSceneUtil::findObjectInScene( _pScene, _floor ) != nullptr;
     }
 
     void EditorPreviewViewport::setFloorVisible( bool bVisible )
     {
-        GameObject* pFloor = findObjectInScene( _pScene, _floor );
+        GameObject* pFloor = EditorSceneUtil::findObjectInScene( _pScene, _floor );
         if ( pFloor != nullptr && pFloor->isActiveSelf() != bVisible )
             pFloor->setActive( bVisible );
     }
 
     bool EditorPreviewViewport::hasSky() const
     {
-        return findObjectInScene( _pScene, _sky ) != nullptr;
+        return EditorSceneUtil::findObjectInScene( _pScene, _sky ) != nullptr;
     }
 
     GameObject* EditorPreviewViewport::spawnSky( GameObjectManager& manager, string_view prefabPath )
@@ -367,7 +367,7 @@ namespace sw::editor
     bool EditorPreviewViewport::setSkyPrefab( string_view prefabPath )
     {
         GameObjectManager* pManager = Scene::findObjectManager( _pScene );
-        GameObject*        pOldSky  = findObjectInScene( _pScene, _sky );
+        GameObject*        pOldSky  = EditorSceneUtil::findObjectInScene( _pScene, _sky );
         if ( pManager == nullptr || pOldSky == nullptr )
             return false;
         GameObject* pNewSky = spawnSky( *pManager, prefabPath );
@@ -381,7 +381,7 @@ namespace sw::editor
 
     void EditorPreviewViewport::syncEnvironmentSky()
     {
-        GameObject* pSkyObject = findObjectInScene( _pScene, _sky );
+        GameObject* pSkyObject = EditorSceneUtil::findObjectInScene( _pScene, _sky );
         if ( pSkyObject == nullptr )
             return;
         bool bSubjectHasSky = false;

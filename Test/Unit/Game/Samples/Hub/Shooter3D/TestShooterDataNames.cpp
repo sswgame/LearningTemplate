@@ -21,7 +21,7 @@ using namespace sw;
 /** @brief [ShooterDataNamesTest] 감독이 올리는 두 통계는 허브 통계 표의 행이다 — 표에서 이름을 바꾸면 여기서 진다 */
 SW_TEST_CASE( ShooterDataNamesTest, DirectorStatsAreRowsOfTheHubStatTable )
 {
-    const shared_ptr<const StatCatalog> pStats = SharedAssetCache<StatCatalog>::acquire( "game/data/hub/hub.stats.xml" ).snapshot();
+    const shared_ptr<const StatCatalog> pStats = SharedAssetCache<StatCatalog>::acquire( "game/definitions/hub/hub.stats.xml" ).snapshot();
     SW_REQUIRE_TRUE( pStats != nullptr );
     GameObjectManager                     manager;
     const ShooterGameModeComponent* const pDirector = manager.createGameObject( hashed_string( "Director" ) )->addComponent<ShooterGameModeComponent>();
@@ -36,7 +36,7 @@ SW_TEST_CASE( ShooterDataNamesTest, DirectorStatsAreRowsOfTheHubStatTable )
 SW_TEST_CASE( ShooterDataNamesTest, WardElementsAreRowsOfTheElementTable )
 {
     ElementRuleCatalog table;
-    SW_REQUIRE_TRUE( table.loadFromAsset( AssetID{ "common/data/elements/default.elements.xml" } ) );
+    SW_REQUIRE_TRUE( table.loadFromAsset( AssetID{ "common/definitions/elements/default.elements.xml" } ) );
     GameObjectManager                 manager;
     const ShooterWardComponent* const pWard = manager.createGameObject( hashed_string( "Player" ) )->addComponent<ShooterWardComponent>();
     SW_REQUIRE_NOT_NULL( pWard );

@@ -3,8 +3,8 @@
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/atomic.h"
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Encoding/HexUtil.h"
@@ -26,7 +26,7 @@
 #include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
-#include "Editor/Common/EditorThreadKeyIssuer.h"
+#include "Editor/Common/EditorThreadAccess.h"
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetProfilerHistory.h"
@@ -404,7 +404,7 @@ namespace sw::editor
         pChild->_status._processID = pChild->_process.getProcessID();
         pChild->_status._bRunning  = true; // 끝남은 다음 `pollChildLines` 가 옮긴다
         SW_LOG_INFO_ID( "NetPlay.LaunchedPid", "Launched %# (pid %#): %#", label, pChild->_status._processID, commandText );
-        pChild->_reader = sw::thread( EditorThreadKeyIssuer::getKey(), "NetPlayChildOutput", &EditorNetPlaySessionSubsystem::readChildOutput, pChild.get() );
+        pChild->_reader = sw::thread( EditorThreadAccess::getKey(), "NetPlayChildOutput", &EditorNetPlaySessionSubsystem::readChildOutput, pChild.get() );
         _listProcess.push_back( std::move( pChild ) );
         return true;
     }

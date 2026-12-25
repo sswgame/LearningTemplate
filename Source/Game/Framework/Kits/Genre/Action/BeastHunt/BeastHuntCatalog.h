@@ -530,7 +530,7 @@ namespace sw
         friend class XMLCatalog<BeastHuntCatalog>;
 
     public:
-        static constexpr const utf8* kDataKind         = "BeastHuntCatalog";
+        static constexpr const utf8* kDataKind         = "beasthunt";
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".beasthunt.xml", AssetSuffixRole::Plain },
         };

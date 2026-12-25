@@ -1,5 +1,5 @@
 // ShooterWeaponSwitchTest — 폰의 의도가 고르는 무기 슬롯: 숫자 버튼은 그 슬롯, 교체 축은 부호대로 앞 · 뒤로 한 칸(끝에서 돈다), 발동이 없으면 그대로(nogpu, 에셋 없음).
-// 입력 층에서 한 번 누름이 한 칸인지는 시나리오 game.testbed.shooter_3d_weapon_switch 가 본다.
+// 입력 층에서 한 번 누름이 한 칸인지는 시나리오 game.shooter_3d.shooter_3d_weapon_switch 가 본다.
 #include "pch.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"

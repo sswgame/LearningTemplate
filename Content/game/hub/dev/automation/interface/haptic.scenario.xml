@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  진동 재생(HapticPlayback) — 패드 0 에 진동 효과를 걸고 모터에 낸 값을 본다. 장치가 없어도 재생과 합성은 같은 길을 지난다(GamepadDevice::setVibration).
+  ① 두 효과가 겹치면 모터마다 큰 값이다: impact_light 는 저 0.8 · 고 0.6, cine_flesh 는 저 0.9 · 고 0.2 로 시작한다.
+  ② 끝나면 재생 수와 두 모터가 0 이다(멈춘 뒤 모터가 남지 않는다). ③ 아홉을 걸면 상한 8 이고 가장 오래된(가장 센) 것이 빠진다.
+  실행: App -scenario=dev/game/automation/interface/haptic.scenario.xml -unattended
+-->
+<Scenario name="game.interface.haptic" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
+	<Expect watch="Input.HapticActive" equals="0"/>
+	<Expect watch="Input.HapticLow" equals="0"/>
+
+	<!-- ① 겹침 -->
+	<DevCommand line="haptic.play guid:f5f8752a13864380b802d0222c106d45"/>
+	<Expect watch="Input.HapticActive" equals="1"/>
+	<Expect watch="Input.HapticLow" atMost="0.801"/>
+	<Expect watch="Input.HapticHigh" atLeast="0.5"/>
+	<DevCommand line="haptic.play guid:cef00114765742e28d1503fcbdaf8e5a"/>
+	<Expect watch="Input.HapticActive" equals="2"/>
+	<Expect watch="Input.HapticLow" atLeast="0.81"/> <!-- cine_flesh 의 몫 -->
+	<Expect watch="Input.HapticHigh" atLeast="0.5"/> <!-- impact_light 의 몫 — 나중 것이 덮으면 0.2 다 -->
+
+	<!-- ② 끝: 긴 쪽이 0.22 초(14 프레임)다 -->
+	<AdvanceSimulation frames="20"/>
+	<Expect watch="Input.HapticActive" equals="0"/>
+	<Expect watch="Input.HapticLow" equals="0"/>
+	<Expect watch="Input.HapticHigh" equals="0"/>
+
+	<!-- ③ 상한 -->
+	<DevCommand line="haptic.play guid:cef00114765742e28d1503fcbdaf8e5a"/>
+	<Expect watch="Input.HapticLow" atLeast="0.8"/>
+	<DevCommand line="haptic.play guid:cef00114765742e28d1503fcbdaf8e5a 0.1"/>
+	<DevCommand line="haptic.play guid:cef00114765742e28d1503fcbdaf8e5a 0.1"/>
+	<DevCommand line="haptic.play guid:cef00114765742e28d1503fcbdaf8e5a 0.1"/>
+	<DevCommand line="haptic.play guid:cef00114765742e28d1503fcbdaf8e5a 0.1"/>
+	<DevCommand line="haptic.play guid:cef00114765742e28d1503fcbdaf8e5a 0.1"/>
+	<DevCommand line="haptic.play guid:cef00114765742e28d1503fcbdaf8e5a 0.1"/>
+	<DevCommand line="haptic.play guid:cef00114765742e28d1503fcbdaf8e5a 0.1"/>
+	<DevCommand line="haptic.play guid:cef00114765742e28d1503fcbdaf8e5a 0.1"/>
+	<Expect watch="Input.HapticActive" equals="8"/>
+	<AdvanceSimulation frames="1"/> <!-- 빠진 것을 뺀 합성 값은 다음 진행이 낸다 -->
+	<Expect watch="Input.HapticLow" atMost="0.1"/>
+	<AdvanceSimulation frames="20"/>
+	<Expect watch="Input.HapticActive" equals="0"/>
+	<Expect watch="Input.HapticLow" equals="0"/>
+	<Pass/>
+</Scenario>

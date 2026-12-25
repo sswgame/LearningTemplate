@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Base/Duration.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Delegate/Delegate.h"
@@ -171,10 +171,7 @@ namespace sw
                 return TContinuation{};
             }
         };
-    } // namespace internal
 
-    namespace internal
-    {
         template <typename T>
         struct SharedFutureState : SharedFutureSignal
         {
@@ -437,7 +434,7 @@ namespace sw
 
         const T& get() const
         {
-            return ::sw::internal::requireNonNull( _pState.get(), SW_FUNCTION_SIGNATURE ).get();
+            return ::sw::internal::LowLevelReportUtil::requireNonNull( _pState.get(), SW_FUNCTION_SIGNATURE ).get();
         }
 
         void wait() const
@@ -492,7 +489,7 @@ namespace sw
 
         void get() const
         {
-            ::sw::internal::requireNonNull( _pState.get(), SW_FUNCTION_SIGNATURE ).get();
+            ::sw::internal::LowLevelReportUtil::requireNonNull( _pState.get(), SW_FUNCTION_SIGNATURE ).get();
         }
 
         void wait() const

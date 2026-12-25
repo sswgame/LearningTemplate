@@ -3,7 +3,7 @@
  * 머티리얼은 engine/materials/post_process/tilt_shift.material 이고 카메라 · 볼륨의 블렌더블 목록에 넣어 쓴다.
  * 깊이를 보는 피사계 심도(DOF)와 달리 화면 자리만 본다 — 내려다보는 카메라의 장면이 모형처럼 보인다.
  */
-#include "lighting.hlsli"
+#include "lighting/lighting.hlsli"
 
 // tilt_shift.material 의 프로퍼티 순서 · 타입과 1:1 이다.
 SW_MATERIAL_BEGIN

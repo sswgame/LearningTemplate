@@ -4,6 +4,7 @@
  * @details 명령 헤더에서 값만 떼어 냈다 — MVVM View 가 명령 헤더를 보지 않고 계획을 그리게(`docs/agents/EditorUI.md` 'Model headers stay light').
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -16,8 +17,9 @@ namespace sw::editor
     {
         AbsolutePath _sourceAbs;
         AbsolutePath _destinationAbs;
-        string       _oldID{}; ///< 지금 에셋 id — 계획(`planAssetMoves`)이 채운다. 요청에서는 비어 있다
-        string       _newID{}; ///< 새 에셋 id — 위와 같다
+        string       _oldID{};                ///< 지금 에셋 id — 계획(`planAssetMoves`)이 채운다. 요청에서는 비어 있다
+        string       _newID{};                ///< 새 에셋 id — 위와 같다
+        uint8        _bRenewGUID{ SW_FALSE }; ///< 옮긴 모델을 따라가는 꺼낸 이미지의 `.meta` — GUID 를 새 id 에서 다시 짓는다(계획이 채운다)
     };
 
     /**

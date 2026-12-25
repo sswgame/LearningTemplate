@@ -45,8 +45,8 @@ from common.script_read_keys import StateLayoutKey  # noqa: E402
 
 #: 출시 스냅숏 — `released`(출시 전이면 false) · `customization`(스키마마다 판과 매개변수 이름 → 종류) · `states`(상태 타입마다 판과 칸 배치). `accept` 가 쓴다.
 SNAPSHOT_PATH = Path("Config/Build/Release/FormatSnapshot.json")
-#: 꾸미기 스키마가 있는 외형 데이터 폴더(`<게임>/data/appearance/*.xml`).
-CONTENT_GLOB = "**/data/appearance/*.xml"
+#: 꾸미기 스키마가 있는 외형 데이터 폴더(`<게임>/definitions/appearance/*.xml`).
+CONTENT_GLOB = "**/definitions/appearance/*.xml"
 CATALOG_TAG = "CustomizationSchemaCatalog"
 PARAMETER_KINDS = ("Slider", "Color", "Choice", "Attachment")
 

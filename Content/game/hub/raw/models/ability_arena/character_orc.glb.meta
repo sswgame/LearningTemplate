@@ -1,8 +1,40 @@
 <AssetMeta _guid="6268897c88e5487a5900c7d08b13fc31" _source="character_orc.glb">
 	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="9deba0b6b9ccc92386ad59e3b326a763" />
+		<AssetImportOutput _name="/animation/attack-kick-left.animclip" _guid="0b5a9b04d31b886474d7dc2ebac58b9c" />
+		<AssetImportOutput _name="/animation/attack-kick-right.animclip" _guid="065ebd23d0e5cd228a329970de37997b" />
+		<AssetImportOutput _name="/animation/attack-melee-left.animclip" _guid="daa25ccd4f9fdcba42f69c27b5b645a6" />
+		<AssetImportOutput _name="/animation/attack-melee-right.animclip" _guid="59d10c0432ad62fccb02675c1628e1bd" />
+		<AssetImportOutput _name="/animation/crouch.animclip" _guid="2ee35b145c874a72441ab1455a195e7f" />
+		<AssetImportOutput _name="/animation/die.animclip" _guid="3e49b11246bedbfe08ebe82a368f1c98" />
+		<AssetImportOutput _name="/animation/drive.animclip" _guid="54d44f340a509ad9ecd4f79730724795" />
+		<AssetImportOutput _name="/animation/emote-no.animclip" _guid="c4f8ea626f654b861d7afea60219c597" />
+		<AssetImportOutput _name="/animation/emote-yes.animclip" _guid="95f08d1a80c64eb7b53e8b92ad26402f" />
+		<AssetImportOutput _name="/animation/fall.animclip" _guid="992d4605aada9dec78477a03919486c4" />
+		<AssetImportOutput _name="/animation/holding-both-shoot.animclip" _guid="da021e09c8da5d0b3052363d666f9745" />
+		<AssetImportOutput _name="/animation/holding-both.animclip" _guid="bdc5a34225b6ca00699f1d5aba38404e" />
+		<AssetImportOutput _name="/animation/holding-left-shoot.animclip" _guid="7a5ec77b94b795f742ebd36304fc569b" />
+		<AssetImportOutput _name="/animation/holding-left.animclip" _guid="2e8974f7c86030e79df51cd70a3c76f0" />
+		<AssetImportOutput _name="/animation/holding-right-shoot.animclip" _guid="927203eb22c6bfc13696874b695c315e" />
+		<AssetImportOutput _name="/animation/holding-right.animclip" _guid="d23e56c84be3863dbcd9484bd2bf9521" />
+		<AssetImportOutput _name="/animation/idle.animclip" _guid="63243dc9cdead8235fb5ade61684c280" />
+		<AssetImportOutput _name="/animation/interact-left.animclip" _guid="d44f3ba4ace50dbe1c05a7a6d3d993d3" />
+		<AssetImportOutput _name="/animation/interact-right.animclip" _guid="c9a8ab5931052a67969bdb2626237406" />
+		<AssetImportOutput _name="/animation/jump.animclip" _guid="82f27c05d7e42c7c8d8aa26313b702d1" />
+		<AssetImportOutput _name="/animation/pick-up.animclip" _guid="4bb5d4d12ad977b8b074beb0a7bffd50" />
+		<AssetImportOutput _name="/animation/sit.animclip" _guid="d4b92b240a3a305dcc57c837a58f3812" />
+		<AssetImportOutput _name="/animation/sprint.animclip" _guid="04b97407c38837814aab9d5579eab25c" />
+		<AssetImportOutput _name="/animation/static.animclip" _guid="49e9d09da0e43f6ef6020964e92cb701" />
+		<AssetImportOutput _name="/animation/walk.animclip" _guid="31e40dc217aa19ede053346ce8aa9132" />
+		<AssetImportOutput _name="/animation/wheelchair-look-left.animclip" _guid="604011775b40aecb2da6d3f00d87a320" />
+		<AssetImportOutput _name="/animation/wheelchair-look-right.animclip" _guid="99d1c00f00ac3cc2d89af00ef772a763" />
+		<AssetImportOutput _name="/animation/wheelchair-move-back.animclip" _guid="56758a305cb97d8a53d5a50efb99ce26" />
+		<AssetImportOutput _name="/animation/wheelchair-move-forward.animclip" _guid="6c0b65f015d029da411b8c974958c3a2" />
+		<AssetImportOutput _name="/animation/wheelchair-move-left.animclip" _guid="14067ccb32db138f29f4f48f1752d7a1" />
+		<AssetImportOutput _name="/animation/wheelchair-move-right.animclip" _guid="09c5f7945401560c2da14ca3313b8752" />
+		<AssetImportOutput _name="/animation/wheelchair-sit.animclip" _guid="9652c2d411fa0db5ce0118aba3f60139" />
 		<AssetImportOutput _name="/character_orc.animset.xml" _guid="a91f5b4b2b4383a07d7d65f2bc1968fb" />
-		<AssetImportOutput _name="/character_orc.skeleton.xml" _guid="b6e49311dd98dc4e933bae2012860fc2" />
 		<AssetImportOutput _name="/materials/colormap.material" _guid="14723f8677b9e86ab95c271ef5c347ad" />
+		<AssetImportOutput _name="/rigs/character_orc.skeleton.xml" _guid="b6e49311dd98dc4e933bae2012860fc2" />
 	</_listOutput>
 </AssetMeta>

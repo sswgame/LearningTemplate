@@ -28,8 +28,6 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestReportWriter.h"
 
-#include <atomic>
-#include <cstdio>
 #include <cstdlib>
 
 namespace sw
@@ -94,7 +92,7 @@ namespace sw
         // 실행기 보고(`AutomationReportParams::write`)와 같은 공통 형식 · 같은 `run` 칸이다. 행은 실패 종류 `Hang` 이다. 읽는 쪽이 `<종류> - <까닭>` 을 짓는다.
         TestReportWriter report{ writer, TestReportKind::Scenario };
         AutomationReportRun{ string_view{ payload._backend }, string_view{ payload._game }, string_view{ payload._startedAt }, string_view{ payload._reproduce },
-                             payload._startedUnixMs > 0 ? payload._startedUnixMs : 0, getAutomationExitStatus( AutomationResult::TimedOut ), payload._wallLimitMilliseconds, true }
+                             payload._startedUnixMs > 0 ? payload._startedUnixMs : 0, AutomationExitCodeUtil::getExitStatus( AutomationResult::TimedOut ), payload._wallLimitMilliseconds, true }
             .write( writer );
         report.beginItems();
         report.beginItem( TestReportItem{ string_view{ payload._scenario }, resultName, failureKindName, reason.view(),
@@ -189,7 +187,7 @@ namespace sw
         utf8         arrReport[Internal::kReportCapacity]{};
         const uint32 length = AutomationHangPayload::format( payload, _arrResultName, _arrFailureKindName, elapsedMilliseconds, arrReport, Internal::kReportCapacity );
         if ( length == 0 )
-            (void)std::fputs( "\n[Scenario] ERROR hang watchdog: the hang report did not fit its buffer - no report written\n", stderr );
+            internal::LowLevelReportUtil::writeStandardError( "\n[Scenario] ERROR hang watchdog: the hang report did not fit its buffer - no report written\n" );
         else if ( payload._reportPath[0] != '\0' )
             (void)FileUtil::writeCrashFile( payload._reportPath, arrReport, length ); // 행 경로 — 못 써도 문맥 · 덤프를 이어 남긴다
         // 크래시와 같은 할당 없는 기록 — 컨텍스트 파일(`Scenario` 키)과 빵부스러기 파일.
@@ -199,10 +197,7 @@ namespace sw
             _settings._pCrashHandler->reportHang( "ScenarioHang" );                                          // 컨텍스트 + (Windows) 모든 스레드의 미니덤프 — 어디서 멈췄는지는 덤프가 말한다
         }
         // 로거를 거치지 않는다(비동기 로거는 크래시 직전 줄을 잃는다) — stderr 에 직접 적고 비운다.
-        (void)std::fputs( "\n[Scenario] ERROR hang watchdog: the runner did not end the scenario in time - report written, exiting. Last position: ", stderr );
-        (void)std::fputs( payload._lastStep, stderr );
-        (void)std::fputs( "\n", stderr );
-        (void)std::fflush( stderr );
+        internal::LowLevelReportUtil::writeStandardError( "\n[Scenario] ERROR hang watchdog: the runner did not end the scenario in time - report written, exiting. Last position: %s\n", payload._lastStep );
         const int32 exitCode = _settings._exitCode;
         if ( _settings._pTerminate != nullptr )
             _settings._pTerminate( exitCode );

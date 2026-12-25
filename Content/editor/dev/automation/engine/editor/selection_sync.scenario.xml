@@ -22,7 +22,7 @@
 	<!-- ① 메인 씬: 메시를 놓아 고른다 -->
 	<DevCommand line="panel.focus content_browser"/>
 	<EditorWaitStable/>
-	<DevCommand line="content.open dev/editor/models"/>
+	<DevCommand line="content.open dev/editor/models/fracture"/>
 	<EditorWaitStable/>
 	<EditorClick mark="contentBrowser.search"/>
 	<EditorWaitStable/>
@@ -47,7 +47,7 @@
 	<!-- 미리보기 칸 번호는 프리팹 창을 열기 전에 적는다 — 창은 열며 루트를 고른다(유니티 프리팹 모드와 같다). 연 뒤에 적으면 같은 부품을 다시 눌러도 번호가 그대로다. -->
 	<Store watch="Editor.SelectionSyncPreviewSequence" as="previewSequence"/>
 	<!-- ② 미리보기 창: 프리팹 창의 부품을 골라도 메인 씬 칸 · 메인 선택은 그대로다 -->
-	<DevCommand line="content.open dev/engine/prefabs"/>
+	<DevCommand line="content.open dev/engine/prefabs/gameplay"/>
 	<EditorWaitStable/>
 	<EditorClick mark="contentBrowser.search"/>
 	<EditorWaitStable/>

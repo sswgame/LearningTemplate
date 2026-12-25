@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  붙잡는 힘장 — 사수가 쏜 화살을 CaptureCore 가 붙잡아 S 자 궤도로 돌리고, 1 초 뒤 쏜 쪽으로 되돌려 사수를 맞힌다.
+  Jelly(격자 변형 구)는 붙잡는 동안의 소용돌이 힘장에, Shooter 는 되돌아온 화살에 맞아 눌린다. 곡선 누름은 _peakOffset 에 들지 않는다.
+  BurstCore 는 용량 1 인데 상자 둘이 들어와 넘치므로 둘 다 밖으로 터뜨린다.
+  왜곡 구(_distortionIntensity)는 쥔 동안만 켜지고 쥔 것이 없으면 0 이다.
+  실행: ctest -R Scenario.game.testbed.capture_field
+-->
+<Scenario name="game.gameplay.capture_field" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:7a1d4e93b0c24f8e9a5d2c6b81f03e57"/>
+	<WaitUntil watch="Object.Property" target="BurstCore" key="CaptureFieldComponent._overflowCount" atLeast="1" timeoutFrames="120"/>
+	<Expect watch="Object.Property" target="BurstCore" key="CaptureFieldComponent._releaseCount" equals="2"/>
+	<Expect watch="Object.Property" target="BurstCore" key="CaptureFieldComponent._heldCount" equals="0"/>
+	<Expect watch="Object.Property" target="BurstCore" key="CaptureFieldComponent._distortionIntensity" equals="0"/>
+	<Expect watch="Object.Property" target="Jelly" key="LatticeDeformComponent._peakOffset" atMost="0.001"/>
+	<WaitUntil watch="Object.Property" target="CaptureCore" key="CaptureFieldComponent._captureCount" atLeast="1" timeoutFrames="240"/>
+	<Expect watch="Object.Property" target="CaptureCore" key="CaptureFieldComponent._publishedFieldCount" equals="2"/>
+	<Expect watch="Object.Property" target="CaptureCore" key="CaptureFieldComponent._distortionIntensity" atLeast="0.01"/>
+	<Expect watch="Object.Property" target="CaptureCore_Distortion" key="MeshComponent._bVisible" equals="1"/>
+	<WaitUntil watch="Object.Property" target="CaptureCore" key="CaptureFieldComponent._releaseCount" atLeast="1" timeoutFrames="180"/>
+	<WaitUntil watch="Object.Property" target="CaptureCore" key="CaptureFieldComponent._hitCount" atLeast="1" timeoutFrames="180"/>
+	<WaitUntil watch="Object.Property" target="Jelly" key="LatticeDeformComponent._peakOffset" atLeast="0.02" timeoutFrames="30"/>
+	<WaitUntil watch="Object.Property" target="Shooter" key="LatticeDeformComponent._peakOffset" atLeast="0.02" timeoutFrames="30"/>
+	<Pass/>
+</Scenario>

@@ -37,6 +37,19 @@ namespace sw
         };
     } // namespace
 
+    bool RunMapRules::canAppear( const hashed_string& kind ) const
+    {
+        for ( int32 floor = 0; floor < _floorCount; ++floor )
+        {
+            const hashed_string forcedKind = getForcedKind( floor );
+            const bool          bAllowed   = ContainerUtil::containsIf( _listRule, [&kind, floor]( const RunNodeRule& rule )
+            { return rule._kind == kind && RunMapInternal::allowsKind( rule, floor, hashed_string{} ); } );
+            if ( forcedKind.empty() ? bAllowed : forcedKind == kind )
+                return true;
+        }
+        return false;
+    }
+
     bool RunMap::loadSettings( string_view xmlText, string_view sourceName, RunMapRules& outSettings )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 틀린 원소가 하나라도 있으면 설정 전체를 읽지 못한 것으로 본다(반쪽 지도를 만들지 않는다).

@@ -39,7 +39,7 @@ PatternField = ScriptMember.AssetReferenceConfigPattern
 GENERATED_PATH = FILE_ASSET_REFERENCE_FIELD_TABLE   # 리플렉션 파서가 낸 경로 칸 표 — 빌드(Scripts/generators/asset_reference_field_list.py)가 쓴다
 MISSING_TABLE_MESSAGE = f"경로 칸 표 {GENERATED_PATH} 가 없다 — 빌드가 만든다(cmake --build --preset Ninja-Debug, 워크트리는 메인 작업 폴더의 것을 읽는다)"
 # 경로 낱말을 가르는 글자(값 하나에 경로 여럿 — 쉼표 · 세미콜론 · 공백). 경로 안에는 오지 않는다(에셋 이름 규칙 `[a-z0-9_.-/]`).
-TOKEN_SEPARATORS = ",; \t\r\n#()='"  # `( ) =` 는 명령 글 안의 경로(`object.spawn(prefab=<경로>)`)를 가른다. `#` 뒤는 파일 안의 항목 id 다(`_base="common/data/common.items.xml#helmet_knight"`). `'` 는 로그 글이 경로를 감싼 따옴표다(`contains="'<경로>' (2 emitters)"`)
+TOKEN_SEPARATORS = ",; \t\r\n#()='"  # `( ) =` 는 명령 글 안의 경로(`object.spawn(prefab=<경로>)`)를 가른다. `#` 뒤는 파일 안의 항목 id 다(`_base="common/definitions/catalogs/common.items.xml#helmet_knight"`). `'` 는 로그 글이 경로를 감싼 따옴표다(`contains="'<경로>' (2 emitters)"`)
 # 이 글자가 든 낱말은 경로가 아니라 틀이다(`{bind:…}` · CMake `${…}` · 와일드카드).
 TEMPLATE_CHARACTERS = "{}$*%<>"
 

@@ -62,7 +62,7 @@ namespace sw
                          &tryGetExposureErrorEv, Render );
     SW_AUTOMATION_WALL_WATCH( renderPresentedFrames, "Render.PresentedFrames",
                               "Frames the render thread recorded and handed to the device's end of frame (the Present path; frames advanced without drawing do not count)",
-                              &tryGetPresentedFrames, &readValueAsActivity<&tryGetPresentedFrames>, Render );
+                              &tryGetPresentedFrames, &AutomationWatchUtil::readValueAsActivity<&tryGetPresentedFrames>, Render );
     SW_AUTOMATION_WATCH( renderExposureAdaptation, "Render.ExposureAdaptation",
                          "Read-back |current EV - target EV| of auto exposure on the main view (a few frames late; 0 = adapted or fixed exposure)", &tryGetExposureAdaptation, Render );
     SW_AUTOMATION_WATCH( renderGIError, "Render.GIError", "Share of the old realtime probe GI history that is still mixed in (1 = just restarted, no value without a realtime volume)", &tryGetGIError, Render );

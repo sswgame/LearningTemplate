@@ -65,7 +65,7 @@ namespace sw
         template <auto TMethod>
         bool add( Component& component, FixedStepGroup group, TickPhase phase, FixedStepScope scope = FixedStepScope::OwnerClock )
         {
-            return addFunction( component, group, phase, &runFixedStepBatch<TMethod>, scope );
+            return addFunction( component, group, phase, &FixedStepContext::runBatch<TMethod>, scope );
         }
         /**
          * @brief @p component 의 그룹 @p group 함수를 @p pFunction 으로 둡니다. 처음이면 단계 @p phase 의 끝에 켜진 구성원으로 넣습니다.

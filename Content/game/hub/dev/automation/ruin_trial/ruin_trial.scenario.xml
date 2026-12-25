@@ -3,7 +3,7 @@
   폐허 시련(3D 소울라이크) — 장비 고르기 → 바람 길 · 구르기 · 바닥 메시지 · 자세 · 마상 → 소환 · 변신 · 분신 · 상대 정지 · 올라타기 →
   일기토와 공포 도주 → 회생 · 죽음 · 혈흔 되찾기 → 침입 · 흑백 화면 → 거인 토벌 · 승리.
   조작은 플레이어 입력(RuinTrial.*)이고, 자리 잡기와 긴 싸움은 개발 명령(ruintrial.*)으로 건너뛴다.
-  규칙 값 · 적 순서는 data/ruin_trial/keep.ruintrial.xml.
+  규칙 값 · 적 순서는 definitions/ruin_trial/keep.ruintrial.xml.
 -->
 <Scenario name="game.ruin_trial.ruin_trial" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="ruintrial"/>

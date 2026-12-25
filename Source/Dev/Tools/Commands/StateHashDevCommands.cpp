@@ -32,7 +32,7 @@ namespace sw
             static DevCommandResult runStateHash( const SceneIterationKey& key, const vector<string>& /*listArgument*/ )
             {
                 string             reply;
-                GameObjectManager* pManager = engine::findActiveObjectManager();
+                GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
                 vector<StateHashSample> listSample;
@@ -78,7 +78,7 @@ namespace sw
                 StateHashSample latest;
                 if ( ( *history )->tryGetLatest( latest ) == false )
                     return unexpected( Error{ ErrorKind::NotFound, "state hash history has no tick yet" } );
-                GameObjectManager* pManager = engine::findActiveObjectManager();
+                GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "no active scene" } );
                 GameObjectHash::collectObjects( key, *pManager, outListObject );

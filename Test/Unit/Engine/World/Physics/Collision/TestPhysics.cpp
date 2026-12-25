@@ -59,10 +59,10 @@ SW_TEST_CASE( PhysicsTest, CollisionLayersFilter )
     a._min = float3( 0.0f, 0.0f, 0.0f );
     a._max = float3( 1.0f, 1.0f, 1.0f );
     AABB b = a;
-    SW_EXPECT_FALSE( isOverlapping( a, 0, b, 1, layers ) );
+    SW_EXPECT_FALSE( CollisionLayers::isOverlapping( a, 0, b, 1, layers ) );
 
     layers.setLayerCollision( 0, 1, true );
-    SW_EXPECT_TRUE( isOverlapping( a, 0, b, 1, layers ) );
+    SW_EXPECT_TRUE( CollisionLayers::isOverlapping( a, 0, b, 1, layers ) );
 }
 
 /**

@@ -1,3 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 항구 식당 시험판 — 비 오는 날만 있다. 시나리오 automation/restaurant_sim/restaurant_sim_weather 가 실행 전역 변수 gv_firstMinigame 로 들어간다. 허브 입구는 없다. -->
-<Minigame name="restaurantsimrain" map="guid:f06517416c32a68d3b6404be02572ddb" entry="SceneSwitch" features="RestaurantSim" inputContexts="Movement,Restaurant" catalogs="RestaurantCatalog,RecipeCatalog"/>

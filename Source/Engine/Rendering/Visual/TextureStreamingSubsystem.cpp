@@ -147,7 +147,7 @@ namespace sw
             const vector<MeshLODSubsystem::MeshSlotCopy>& listCopy         = lodSystem.getSlotCopies();
             const vector<MeshComponent*>&                 listPrimitive    = _manager.getPrimitiveRegistry().getAll();
             const SceneStreamingSubsystem&                streaming        = _manager.getSubsystem<SceneStreamingSubsystem>();
-            const bool                                    bFinishEachFrame = engine::getRunPolicy().shouldFinishAssetJobsEachFrame();
+            const bool                                    bFinishEachFrame = DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
             const TextureStreamingRound::Slice            slice            = _round.beginSlice( static_cast<uint32>( listCopy.size() ), bFinishEachFrame );
             inoutInput._views                                              = lodSystem.getViews();
             inoutInput._listSlot.resize( slice._count );

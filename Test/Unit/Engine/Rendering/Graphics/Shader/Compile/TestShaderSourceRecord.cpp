@@ -14,7 +14,7 @@ using namespace sw;
 SW_TEST_CASE( ShaderSourceRecordTest, RoundTripSharesEqualInputLists )
 {
     CookInput header;
-    header._source      = "engine/shaders/common.hlsli";
+    header._source      = "engine/shaders/common/common.hlsli";
     header._contentHash = 7;
     CookInput missing;
     missing._kind   = CookInputKind::DiskFile;
@@ -98,7 +98,7 @@ SW_TEST_CASE( ShaderSourceRecordTest, WrongHeadIsRefused )
 SW_TEST_CASE( ShaderSourceRecordTest, FreshEntriesCarryOver )
 {
     CookInput header;
-    header._source = "engine/shaders/common.hlsli";
+    header._source = "engine/shaders/common/common.hlsli";
     CookInput other;
     other._source = "engine/shaders/other.hlsli";
     ShaderSourceRecord old;

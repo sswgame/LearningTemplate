@@ -20,15 +20,16 @@
 
 namespace sw
 {
-    namespace ModifierKey
+    /** @brief 수정 키 비트입니다. */
+    struct ModifierKey
     {
-        inline constexpr uint8 None  = 0;
-        inline constexpr uint8 Ctrl  = BitUtil::bit( 0 );
-        inline constexpr uint8 Shift = BitUtil::bit( 1 );
-        inline constexpr uint8 Alt   = BitUtil::bit( 2 );
-        inline constexpr uint8 Super = BitUtil::bit( 3 );
+        static constexpr uint8 None  = 0;
+        static constexpr uint8 Ctrl  = BitUtil::bit( 0 );
+        static constexpr uint8 Shift = BitUtil::bit( 1 );
+        static constexpr uint8 Alt   = BitUtil::bit( 2 );
+        static constexpr uint8 Super = BitUtil::bit( 3 );
         /** @brief 아는 수정 키 비트 전부입니다. 이보다 큰 마스크는 모르는 비트를 가진 것입니다(파일에서 읽은 마스크의 범위 검사). */
-        inline constexpr uint8 All = Ctrl | Shift | Alt | Super;
+        static constexpr uint8 All = Ctrl | Shift | Alt | Super;
 
         /** @brief 수정 키 하나의 비트 · 좌우 키 · 데이터 이름(`<bind modifier="Ctrl+Shift">`) · 화면 표기입니다. 판정 · 리매핑 파일 · 글리프가 이 표 하나를 본다. */
         struct Info
@@ -39,7 +40,7 @@ namespace sw
             const utf8* _pName;
             const utf8* _pGlyph;
         };
-        inline constexpr Info kArrInfo[] = {
+        static constexpr Info kArrInfo[] = {
             { Ctrl, Key::LeftControl, Key::RightControl,  "Ctrl",  "Ctrl"},
             {Shift,   Key::LeftShift,   Key::RightShift, "Shift", "Shift"},
             {  Alt,     Key::LeftAlt,     Key::RightAlt,   "Alt",   "Alt"},
@@ -47,7 +48,7 @@ namespace sw
         };
 
         /** @brief @p key 가 수정 키(좌우 어느 쪽이든)면 그 비트, 아니면 `None` 입니다. */
-        inline constexpr uint8 findBit( Key key )
+        static constexpr uint8 findBit( Key key )
         {
             for ( const Info& info : kArrInfo )
             {
@@ -56,7 +57,7 @@ namespace sw
             }
             return None;
         }
-    } // namespace ModifierKey
+    };
 
     /** @brief 원시 입력 이벤트 종류입니다. */
     ENUM()

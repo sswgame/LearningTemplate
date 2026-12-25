@@ -64,27 +64,32 @@ namespace sw
         {
         };
 
-        template <typename T>
-        constexpr bool isKeyedRingElement()
+        /** @brief 감기는 키의 `KeyedRingBuffer` 원소가 밝힌 칸 재사용 방법을 읽습니다. */
+        struct KeyedRingElementUtil
         {
-            // 스칼라(정수 · 포인터)는 버퍼도 함수도 가질 수 없어 대입뿐이다. 이름을 틀릴 곳이 없다.
-            if constexpr ( std::is_scalar_v<T> )
-                return true;
-            else if constexpr ( DeclaresSlotReset<T>::value )
-                return T::kSlotReset == RingSlotReset::Assign || HasResetForReuse<T>::value;
-            else
-                return false;
-        }
+            template <typename T>
+            static constexpr bool isKeyedRingElement()
+            {
+                // 스칼라(정수 · 포인터)는 버퍼도 함수도 가질 수 없어 대입뿐이다. 이름을 틀릴 곳이 없다.
+                if constexpr ( std::is_scalar_v<T> )
+                    return true;
+                else if constexpr ( DeclaresSlotReset<T>::value )
+                    return T::kSlotReset == RingSlotReset::Assign || HasResetForReuse<T>::value;
+                else
+                    return false;
+            }
 
-        /** @brief 원소가 밝힌 칸 재사용 방법입니다. 스칼라는 대입입니다. */
-        template <typename T>
-        constexpr RingSlotReset getSlotReset()
-        {
-            if constexpr ( std::is_scalar_v<T> )
-                return RingSlotReset::Assign;
-            else
-                return T::kSlotReset;
-        }
+            /** @brief 원소가 밝힌 칸 재사용 방법입니다. 스칼라는 대입입니다. */
+            template <typename T>
+            static constexpr RingSlotReset getSlotReset()
+            {
+                if constexpr ( std::is_scalar_v<T> )
+                    return RingSlotReset::Assign;
+                else
+                    return T::kSlotReset;
+            }
+        };
+
     } // namespace internal
 
     /**
@@ -92,7 +97,7 @@ namespace sw
      *        감기는 키의 `KeyedRingBuffer` 가 컴파일 오류로 멈춥니다. 감지(SFINAE)는 이 검사에만 쓰고, 고르는 것은 원소가 밝힌 `kSlotReset` 입니다.
      */
     template <typename T>
-    struct IsKeyedRingElement : std::bool_constant<internal::isKeyedRingElement<T>()>
+    struct IsKeyedRingElement : std::bool_constant<internal::KeyedRingElementUtil::isKeyedRingElement<T>()>
     {
     };
 
@@ -194,7 +199,7 @@ namespace sw
                 _bHasNewest = SW_TRUE;
             }
             const size_t index = claimSlot( key );
-            if constexpr ( internal::getSlotReset<T>() == RingSlotReset::ReuseBuffer )
+            if constexpr ( internal::KeyedRingElementUtil::getSlotReset<T>() == RingSlotReset::ReuseBuffer )
                 _listEntry[index].resetForReuse();
             else
                 _listEntry[index] = T{};

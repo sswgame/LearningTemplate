@@ -96,7 +96,7 @@ namespace
         }
 
         static constexpr const utf8* kSchemaMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="Schema" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+<MaterialDef formatVersion="0" name="Schema" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>
 		<item name="_tint" type="Color" defaultValue="1 1 1 1"/>
 		<item name="_albedoMap" type="Texture2D"/>
@@ -106,7 +106,7 @@ namespace
 )";
 
         static constexpr const utf8* kNoPropertyMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="NoProperty" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+<MaterialDef formatVersion="0" name="NoProperty" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties/>
 </MaterialDef>
 )";

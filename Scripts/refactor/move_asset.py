@@ -9,7 +9,8 @@
 
 경로는 에셋 id(저장소 경로 `Content/<도메인>/<종류 폴더>/…` 로 적어도 된다. 개발 전용은 `dev/<도메인>/…`)다. 임포트 원본은 원본 도메인 id(`raw/<경로>`)로 옮기고,
 콘텐츠 쪽 폴더를 옮기면 같은 상대 경로의 원본(`raw/<옛>`)도 `raw/<새>` 로, 원본 폴더를 옮기면 같은 상대 경로의 콘텐츠 폴더(산출물)도 따라 옮긴다. 하는 일:
-  1. 파일 옮기기(색인에 함께 올린다): 원본 곁의 정체성 서술(`<파일>.meta`)도 함께 옮기고 그 안의 원본 이름을 새 이름으로 쓴다(GUID 는 그대로다. 옮겨도 정체성은 같다).
+  1. 파일 옮기기(색인에 함께 올린다. 새 자리가 `.gitattributes` 의 LFS 패턴을 벗어나면 옮기기 전에 멈춘다): 원본 곁의 정체성 서술(`<파일>.meta`)도 함께 옮기고 그 안의 원본 이름을 새 이름으로 쓴다(GUID 는 그대로다. 옮겨도 정체성은 같다).
+     모델 원본이면 그 모델이 꺼낸 이미지 원본(`raw/<x>/textures/<모델>/`)과 그 산출물도 따라 옮긴다. 꺼낸 이미지의 GUID 만 새 경로에서 다시 짓고(그 GUID 가 꺼낸 이미지의 표지다) 산출물 표는 그대로라 DDS 의 GUID 가 이어진다.
      원본 파일이면 그 산출물 표의 산출물도 새 원본 자리로 옮긴다(표의 이름은 원본 기준이라 GUID 가 그대로다. 원본 줄기를 딴 이름 `/<줄기>.prefab.xml` 은 새 줄기로 바꾼다. 언리얼이 `.uasset` 을 옮기듯 다시 임포트하지 않는다).
   2. 참조 파일(Content 의 글 에셋 · 테스트 CMake)에서 경로 글(GUID 참조는 옮겨도 그대로다)을 담은 칸(`Config/Dev/AssetReferenceFields.json` — 커밋 전 검사 · `App --check-asset-refs` ·
      에디터 이름 바꾸기와 같은 목록)의 값만 새 경로로. 폴더면 그 아래 경로 전부, 원본(파일 · 원본 폴더)이면 그 임포트 산출물 경로(`<…>/models/x…`)도.
@@ -41,13 +42,13 @@ from common.script_command import Command, ScriptContext
 from common.content_roots import DEVELOPMENT
 from common.cpp_text import CPP_TOKEN
 from common.exit_code import ExitCode
-from common.git import list_tracked_files, run_git
+from common.git import list_tracked_files, run_git, run_git_bytes_or_raise
 from common.project_constants import CPP_TEXT_SUFFIXES
 from common.golden_names import (GOLDEN_ROOT, IMAGE_SUFFIX, META_SUFFIX, SCENARIO_SUFFIX, is_golden_path, make_golden_folder, read_golden_scenario_id,
                                  read_scenario_name_text)
 from common.script_read_keys import GoldenMetaKey
-from assets.asset_guid import (CONTENT_FOLDER, LAYOUT, META_EXTENSION, find_asset_id, find_import_source_content_id, make_import_source_id, make_meta_text, make_output_id,
-                               make_source_disk_path, parse_meta)
+from assets.asset_guid import (CONTENT_FOLDER, LAYOUT, META_EXTENSION, ImportedFolder, find_asset_id, find_import_source_content_id, is_extracted_source, make_extracted_image_folder,
+                               make_extracted_source_guid, make_import_source_id, make_meta_text, make_output_id, make_source_disk_path, parse_meta)
 from assets.gltf_links import GLTF_SUFFIXES, find_missing_targets, rewrite_links
 from assets.asset_reference_scan import (FieldConfig, RewriteRules, find_working_tree_reference_problems, extract_references, is_referrer, REDIRECT_FILE_NAME, load_config,
                                          rewrite_asset_path, rewrite_config_patterns)
@@ -200,9 +201,10 @@ def _make_rules(old_id: str, new_id: str, is_folder: bool, config: FieldConfig) 
                 continue
             old_body, new_body = old_body[:-len(old_extension)], new_body[:-len(new_extension)]
         list_rule.append((old_body, new_body, True))   # 산출물은 `<이름>.mesh` · `<이름>/…` — 접두로 바꾼다
-        old_format, new_format = imported.make_format_folder(old_body), imported.make_format_folder(new_body)
-        if not is_folder and old_format and new_format:   # 폴더째 옮길 때는 산출물 표의 파일마다 규칙을 둔다(`_plan_pair` — 형식 폴더에는 손 에셋도 있다)
-            list_rule.append((old_format, new_format, True))
+        for _, format_folder in imported.list_format if not is_folder else ():   # 폴더째 옮길 때는 산출물 표의 파일마다 규칙을 둔다(`_plan_pair` — 형식 폴더에는 손 에셋도 있다)
+            old_format, new_format = imported.make_format_folder(old_body, format_folder), imported.make_format_folder(new_body, format_folder)
+            if old_format and new_format:
+                list_rule.append((old_format, new_format, True))
     return list(dict.fromkeys(list_rule))
 
 
@@ -307,9 +309,12 @@ def _add_rules(plan: MovePlan, list_rule: list[tuple[str, str, bool]]) -> None:
 
 
 def _follow_output_name(name: str, old_source: str, new_source: str) -> str:
-    """임포터가 원본 줄기로 지은 산출물 이름(`/<줄기>.prefab.xml`)을 새 원본의 줄기로. 그 밖의 이름(`.mesh` · `/materials/…`)은 그대로다."""
+    """임포터가 원본 줄기로 지은 산출물 이름(`/<줄기>.prefab.xml` · `/rigs/<줄기>.skeleton.xml`)을 새 원본의 줄기로. 그 밖의 이름(`.mesh` · 원본 안의 이름을 딴 `/materials/…` · `/animation/…`)은 그대로다."""
     old_stem, new_stem = (path.rsplit("/", 1)[-1].rsplit(".", 1)[0] for path in (old_source, new_source))
-    return f"/{new_stem}{name[len(old_stem) + 1:]}" if name.lower().startswith(f"/{old_stem.lower()}.") else name
+    for folder in ("/", "/rigs/"):
+        if name.lower().startswith(f"{folder}{old_stem.lower()}."):
+            return f"{folder}{new_stem}{name[len(folder) + len(old_stem):]}"
+    return name
 
 
 def _list_format_outputs(root: Path, config: FieldConfig, plan: MovePlan, old_path: str, new_path: str) -> list[tuple[str, str]]:
@@ -325,6 +330,47 @@ def _list_format_outputs(root: Path, config: FieldConfig, plan: MovePlan, old_pa
         if old_output and new_output and not old_output.startswith(old_content.rsplit(".", 1)[0]) and make_source_disk_path(old_output) in plan.tree.map_origin:
             list_result.append((old_output, new_output))
     return list_result
+
+
+def _move_file(root: Path, config: FieldConfig, plan: MovePlan, old_id: str, new_id: str) -> None:
+    """파일 하나를 곁 `.meta` 와 함께 가상 배치에 옮기고, 원본이면 산출물 표의 산출물도 새 원본 자리로 옮긴다. 디스크에 없는 줄은 건너뛴다."""
+    tree = plan.tree
+    old_path, new_path = make_source_disk_path(old_id), make_source_disk_path(new_id)
+    meta_path = old_path + META_EXTENSION
+    meta = None
+    if meta_path in tree.map_origin:
+        meta = parse_meta((root / tree.map_origin[meta_path]).read_text(encoding="utf-8"))
+        if meta is None:
+            raise ValueError(f"{meta_path} 를 읽지 못했다 — 손으로 고친 뒤 다시 옮긴다")
+        tree.move(meta_path, new_path + META_EXTENSION)
+    if meta is None or old_path in tree.map_origin:   # 원본이 저장소 밖에 있으면 서술만 있다
+        tree.move(old_path, new_path)
+    for name, _ in meta[3] if meta else ():
+        new_name = _follow_output_name(name, old_id, new_id)
+        old_output, new_output = make_output_id(old_id, name, config.list_imported), make_output_id(new_id, new_name, config.list_imported)
+        if old_output and new_output and make_source_disk_path(old_output) in tree.map_origin:
+            tree.move(make_source_disk_path(old_output), make_source_disk_path(new_output))
+            if new_name != name:
+                _add_rules(plan, [(old_output, new_output, False)])
+
+
+def _move_extracted_images(root: Path, config: FieldConfig, plan: MovePlan, old_model: str, new_model: str, resume: bool) -> None:
+    """옮긴 모델 원본이 꺼낸 이미지를 새 모델의 이미지 폴더로. 두면 다음 임포트가 새 경로에 새 GUID 로 다시 꺼내 손 데이터의 DDS 참조가 끊긴다. 같은 폴더의 손 텍스처는 그대로다."""
+    old_folder, new_folder = (make_extracted_image_folder(asset_id, config.list_imported) for asset_id in (old_model, new_model))
+    if not old_folder or not new_folder or old_folder == new_folder:
+        return
+    prefix = make_source_disk_path(new_folder if resume else old_folder) + "/"
+    for meta_path in plan.tree.list_under(prefix[:-1]):
+        name = meta_path[len(prefix):].removesuffix(META_EXTENSION)
+        origin = plan.tree.map_origin[meta_path]
+        if not meta_path.endswith(META_EXTENSION) or "/" in name:
+            continue
+        meta = parse_meta((root / origin).read_text(encoding="utf-8"))
+        if meta is None or not is_extracted_source(find_asset_id(origin.removesuffix(META_EXTENSION)) or "", meta[0]):
+            continue
+        _add_rules(plan, _make_rules(f"{old_folder}/{name}", f"{new_folder}/{name}", False, config))
+        if not resume:
+            _move_file(root, config, plan, f"{old_folder}/{name}", f"{new_folder}/{name}")
 
 
 def _plan_pair(root: Path, config: FieldConfig, plan: MovePlan, old_id: str, new_id: str, resume: bool) -> None:
@@ -364,22 +410,10 @@ def _plan_pair(root: Path, config: FieldConfig, plan: MovePlan, old_id: str, new
                     _add_rules(plan, [(old_output, new_output, False)])
                 tree.move(path, new_path + path[len(old_path):])
         else:
-            meta_path = old_path + META_EXTENSION
-            meta = None
-            if meta_path in tree.map_origin:
-                meta = parse_meta((root / tree.map_origin[meta_path]).read_text(encoding="utf-8"))
-                if meta is None:
-                    raise ValueError(f"{meta_path} 를 읽지 못했다 — 손으로 고친 뒤 다시 옮긴다")
-                tree.move(meta_path, new_path + META_EXTENSION)
-            tree.move(old_path, new_path)
-            # 원본 파일이면 산출물 표의 산출물도 새 원본 자리로 옮긴다. 디스크에 없는 줄은 건너뛴다.
-            for name, _ in meta[3] if meta else ():
-                new_name = _follow_output_name(name, old_id, new_id)
-                old_output, new_output = make_output_id(old_id, name, config.list_imported), make_output_id(new_id, new_name, config.list_imported)
-                if old_output and new_output and make_source_disk_path(old_output) in tree.map_origin:
-                    tree.move(make_source_disk_path(old_output), make_source_disk_path(new_output))
-                    if new_name != name:
-                        _add_rules(plan, [(old_output, new_output, False)])
+            _move_file(root, config, plan, old_id, new_id)
+    for path in tree.list_under(new_path) if is_folder else [new_path]:
+        moved_id = find_asset_id(path) or ""
+        _move_extracted_images(root, config, plan, old_id + moved_id[len(new_id):], moved_id, resume)
     if is_folder and not resume:
         for old_golden, new_golden in list_golden_folder_moves(tree.list_under(f"{GOLDEN_ROOT}/{old_id}"), old_id, new_id):
             tree.move(old_golden, new_golden)
@@ -401,9 +435,19 @@ def make_plan(root: Path, config: FieldConfig, list_pair: list[tuple[str, str]],
     return plan
 
 
-def apply_file_moves(root: Path, list_move: list[tuple[str, str]]) -> None:
+def find_files_leaving_lfs(root: Path, list_move: list[tuple[str, str]]) -> list[str]:
+    """옛 자리는 Git LFS 인데 새 자리는 `.gitattributes` 의 어느 LFS 패턴에도 안 닿는 파일의 새 경로 — 그대로 옮기면 포인터 대신 원본 바이트가 git 에 들어간다."""
+    text = "".join(f"{path}\0" for pair in list_move for path in pair)
+    list_field = run_git_bytes_or_raise(["check-attr", "-z", "--stdin", "filter"], cwd=root, input_bytes=text.encode("utf-8"), hook_repository=False).decode("utf-8").split("\0")
+    set_lfs = {path for path, value in zip(list_field[0::3], list_field[2::3]) if value == "lfs"}
+    return [new_path for old_path, new_path in list_move if old_path in set_lfs and new_path not in set_lfs]
+
+
+def apply_file_moves(root: Path, list_move: list[tuple[str, str]], list_imported: tuple[ImportedFolder, ...]) -> None:
     """디스크에서 옮기고 색인에 한 번에 올린다(파일마다 `git mv` 를 띄우지 않는다). 임시 폴더를 거쳐 서로 자리를 바꾸는 표도 된다."""
     tracked = set(list_tracked_files(root))
+    map_image_folder = {old_folder: make_extracted_image_folder(find_asset_id(new_path) or "", list_imported) for old_path, new_path in list_move
+                        if (old_folder := make_extracted_image_folder(find_asset_id(old_path) or "", list_imported))}
     with tempfile.TemporaryDirectory(dir=root, prefix=".move_asset_") as stage:
         list_staged = []
         for index, (old_path, new_path) in enumerate(list_move):
@@ -414,13 +458,20 @@ def apply_file_moves(root: Path, list_move: list[tuple[str, str]]) -> None:
             target.parent.mkdir(parents=True, exist_ok=True)
             staged.replace(target)
     for old_path, new_path in list_move:
-        if new_path.endswith(META_EXTENSION) and old_path.rsplit("/", 1)[-1] != new_path.rsplit("/", 1)[-1]:
-            # 곁 `.meta` 는 원본 이름을 적는다 — GUID · 내용 주소 · 임포트 예외는 그대로고, 산출물 표는 원본 줄기를 딴 이름만 바뀐다
-            meta = parse_meta((root / new_path).read_text(encoding="utf-8"))
-            if meta is not None:
-                old_source, new_source = old_path[:-len(META_EXTENSION)], new_path[:-len(META_EXTENSION)]
-                outputs = tuple((_follow_output_name(name, old_source, new_source), guid) for name, guid in meta[3])
-                (root / new_path).write_bytes(make_meta_text(new_source, meta[0], meta[2], meta[1], outputs, meta[4]).encode("utf-8"))
+        if not new_path.endswith(META_EXTENSION):
+            continue
+        old_source, new_source = old_path[:-len(META_EXTENSION)], new_path[:-len(META_EXTENSION)]
+        old_id, new_id = find_asset_id(old_source) or "", find_asset_id(new_source) or ""
+        # 모델을 따라간 자리의 꺼낸 이미지만 GUID 를 새 경로에서 다시 짓는다. 사람이 이미지만 옮겼으면 GUID 를 지켜 손 에셋이 된다
+        follows_model = map_image_folder.get(old_id.rpartition("/")[0], "") == new_id.rpartition("/")[0] != ""
+        if not follows_model and old_source.rsplit("/", 1)[-1] == new_source.rsplit("/", 1)[-1]:
+            continue
+        # 곁 `.meta` 는 원본 이름을 적는다 — 내용 주소 · 임포트 예외는 그대로고, 산출물 표는 원본 줄기를 딴 이름만 바뀐다
+        meta = parse_meta((root / new_path).read_text(encoding="utf-8"))
+        if meta is not None:
+            guid = make_extracted_source_guid(new_id) if follows_model and is_extracted_source(old_id, meta[0]) else meta[0]
+            outputs = tuple((_follow_output_name(name, old_source, new_source), output_guid) for name, output_guid in meta[3])
+            (root / new_path).write_bytes(make_meta_text(new_source, guid, meta[2], meta[1], outputs, meta[4]).encode("utf-8"))
     for folder in sorted({Path(old_path).parent.as_posix() for old_path, _ in list_move}, key=len, reverse=True):
         current = root / folder
         while current.parent != root and current.is_dir() and not any(current.iterdir()):   # 비워진 옛 폴더를 남기지 않는다
@@ -563,8 +614,12 @@ class MoveAssetCommand(Command):
             print(f"[move-asset] {problem} — 아무것도 옮기지 않았습니다")
             return ExitCode.USAGE_ERROR
         print(f"[move-asset] {len(list_pair)} 쌍, 옮길 파일 {len(plan.list_moved())} 개")
+        list_lost = find_files_leaving_lfs(root, plan.list_moved())
+        if list_lost:
+            print(f"[move-asset] 새 자리 {len(list_lost)} 개가 Git LFS 를 벗어난다(예: {list_lost[0]}) — .gitattributes 의 패턴을 새 자리로 먼저 고친다. 아무것도 옮기지 않았습니다")
+            return ExitCode.USAGE_ERROR
         if not args.dry_run:
-            apply_file_moves(root, plan.list_moved())
+            apply_file_moves(root, plan.list_moved(), config.list_imported)
             rewrite_gltf_sources(root, plan.list_moved())
         rewrite_tracked_files(root, config, plan, args.dry_run)
         if args.dry_run:

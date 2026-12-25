@@ -38,7 +38,7 @@ namespace
             "<node id=\"9\" name=\"Other\"><GameObject _schemaVersion=\"0\" _name=\"Other\" _bActive=\"true\"><_listComponent><SceneComponent /></_listComponent></GameObject></node>"
             "</gameObjects>";
 
-        static string makeScene() { return test::makeMinimalSceneXML( "WaterCook", kGameObjectNodes ); }
+        static string makeScene() { return test::SceneXMLTestUtil::makeMinimal( "WaterCook", kGameObjectNodes ); }
 
         /** @brief 이름이 @p name 인 구간입니다. 없으면 nullptr 입니다. */
         static const MeshSection* findSection( const MeshAssetData& data, const hashed_string& name )

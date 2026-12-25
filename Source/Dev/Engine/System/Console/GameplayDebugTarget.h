@@ -47,11 +47,11 @@ namespace sw
         /** @brief 섹션 첫 줄 `target` 입니다. @p pComponent 주인의 이름이고, 컴포넌트가 없으면 @p pNoneText 입니다. */
         static void addTargetLine( DebugHUDSectionWriter& writer, const Component* pComponent, const utf8* pNoneText );
 
-        /** @brief 활성 씬(`engine::findActiveObjectManager`)에서 `findTargetOrLowestIDComponent` 합니다. 씬이 없으면 nullptr 입니다. */
+        /** @brief 활성 씬(`engine::ActiveSceneUtil::findActiveObjectManager`)에서 `findTargetOrLowestIDComponent` 합니다. 씬이 없으면 nullptr 입니다. */
         template <typename T>
         static T* findInActiveScene( const SceneIterationKey& key )
         {
-            const GameObjectManager* const pManager = engine::findActiveObjectManager();
+            const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
             return pManager != nullptr ? findTargetOrLowestIDComponent<T>( key, *pManager ) : nullptr;
         }
 
@@ -72,7 +72,7 @@ namespace sw
                 if ( pComponent != nullptr )
                     return pComponent;
             }
-            const TypeInfo* const pType = findStaticType<T>();
+            const TypeInfo* const pType = TypeCastUtil::findStaticType<T>();
             if ( pType == nullptr )
                 return nullptr; // 형식이 아직 등록되지 않았다 — 원래 찾기도 이 형식을 찾지 못한다
             const GameObject* const pOwner = findLowestIDOwner( key, manager, *pType );

@@ -23,7 +23,7 @@ namespace
      * @brief 4 × 4 아틀라스 타일셋 — 땅(규칙 타일: 외톨이 0, 위가 비면 1, 기본 5), 물(애니메이션 12..15, 4 fps), 풀(그냥 타일 3).
      * @details 규칙은 앞에서부터 맞는다 — 외톨이가 "위가 빔" 보다 먼저라야 위도 빈 외톨이 칸이 외톨이 모습을 받는다.
      */
-    constexpr const utf8* kTileSetXML = "<TileSet atlas=\"engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\">"
+    constexpr const utf8* kTileSetXML = "<TileSet atlas=\"dev/engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\">"
                                         "  <RuleTile name=\"ground\" cell=\"5\" solid=\"true\">"
                                         "    <Rule pattern=\".x. x.x .x.\" cell=\"0\"/>"
                                         "    <Rule pattern=\".x. ... ...\" cell=\"1\"/>"
@@ -49,7 +49,7 @@ SW_TEST_CASE( TileSetTest, AnimationFrameRateIsCappedAndLongPlayStaysOnFrame )
 {
     sw::TileSetAsset tooFast;
     SW_EXPECT_LOG( "TileSet.Invalid" );
-    SW_EXPECT_FALSE( tooFast.loadFromDetachedText( "<TileSet atlas=\"engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\">"
+    SW_EXPECT_FALSE( tooFast.loadFromDetachedText( "<TileSet atlas=\"dev/engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\">"
                                                    "  <Tile name=\"water\" frames=\"12 13\" fps=\"1e30\"/>"
                                                    "</TileSet>",
                                                    "<test>" ) );

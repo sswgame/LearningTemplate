@@ -50,9 +50,9 @@ namespace sw
         string_view  _moduleName;
         AbsolutePath _originalModulePath;
         bool         _bReplacingLoadedLibrary{ false }; ///< 이미 올라온 라이브러리를 바꾸는 리로드다(거절 로그의 안내 문구만 바뀐다)
-        /** @brief 이 모듈이 의존하는 모듈 가운데 이 매니저가 올린 것입니다. 복사본의 import · NEEDED 를 그 의존의 지금 이름으로 바꿉니다. */
+        /** @brief 이 모듈이 의존하는 모듈 가운데 이 매니저가 올린 것입니다. Windows 가 복사본의 import 를 그 의존의 지금 이름으로 바꿉니다. */
         vector<ShadowCopyModuleLibrary> _listDependencyLibrary;
-        /** @brief 이 매니저에 등록된 모든 모듈입니다(자기 포함). Windows 에서 의존 목록에 없이 등록된 모듈을 import 하는지 봅니다. */
+        /** @brief 이 매니저에 등록된 모든 모듈입니다(자기 포함). 리눅스는 NEEDED(전이 의존 포함)를 지금 이름으로 바꾸고, Windows 는 의존 목록에 없이 등록된 모듈을 import 하는지 봅니다. */
         vector<ShadowCopyModuleLibrary> _listRegisteredLibrary;
     };
 

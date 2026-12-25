@@ -116,7 +116,7 @@ namespace sw
             return _tree.find( *opened ) != nullptr;
         }
 
-        Scene* const      pScene = game::findActiveScene();
+        Scene* const      pScene = game::ActiveSceneUtil::findActiveScene();
         SubLevelPlacement placement;
         placement._position = _worldOrigin + float3{ static_cast<float32>( domain._slot ) * _worldSpacing, 0.0f, 0.0f };
         domain._center      = placement._position;

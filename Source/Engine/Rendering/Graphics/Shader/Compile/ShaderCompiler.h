@@ -88,7 +88,7 @@ namespace sw
 
     inline const ShaderStageInfo& ShaderStageInfo::find( ShaderStage stage ) noexcept
     {
-        static constexpr auto kArrInfo = makeKeyedEnumTable<ShaderStage, ShaderStageInfo>( {
+        static constexpr auto kArrInfo = EnumArray<ShaderStage, ShaderStageInfo>::makeKeyed( {
             {  ShaderStage::Vertex,   { "vs", "VSMain", "vs_5_0", "vs_6_6", "SW_SHADER_STAGE_VERTEX" }},
             // Vertex
             {   ShaderStage::Pixel,    { "ps", "PSMain", "ps_5_0", "ps_6_6", "SW_SHADER_STAGE_PIXEL" }},
@@ -129,7 +129,7 @@ namespace sw
     /** @brief 형식 표입니다. 새 대상(WebGPU 의 SPIR-V → WGSL)은 여기와 컴파일러 표에 한 줄씩이다(언리얼 `IShaderFormat` 자리, 기억). 행 타입 안에는 자기 타입의 constexpr 배열을 둘 수 없어 표 타입이 따로다. */
     struct ShaderTargetFormatTable
     {
-        static constexpr auto kArrRow = makeKeyedEnumTable<RHIBackend, ShaderTargetFormatInfo>( {
+        static constexpr auto kArrRow = EnumArray<RHIBackend, ShaderTargetFormatInfo>::makeKeyed( {
             {RHIBackend::DirectX11, { ShaderCompilerTool::Fxc, ".dxbc", 0, 1 }}, // DXBC(d3dcompiler)
             {RHIBackend::DirectX12, { ShaderCompilerTool::Dxc, ".dxil", 0, 0 }}, // DXIL
             {   RHIBackend::Vulkan,  { ShaderCompilerTool::Dxc, ".spv", 1, 0 }}, // Vulkan 1.2 SPIR-V(dxc -spirv)

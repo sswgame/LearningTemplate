@@ -267,7 +267,7 @@ SW_TEST_CASE( ConfigManagerTest, DefaultRenderPipelineMustBeAFamilyFile )
 {
     JSONDocument document;
     SW_REQUIRE_TRUE( openEngineConfigDocument( document ) );
-    document.getRoot().get( "_render" ).set( "_defaultRenderPipeline" ).setString( "engine/pipeline/deferred_pipeline.xml" );
+    document.getRoot().get( "_render" ).set( "_defaultRenderPipeline" ).setString( "engine/pipelines/deferred/deferred_pipeline.xml" );
     const expected<string> outside = document.dump();
     SW_REQUIRE_TRUE( outside.has_value() );
     SW_EXPECT_LOG( "RenderSettings.DefaultPipelineNotInFamily" );
@@ -438,7 +438,7 @@ SW_TEST_CASE( ConfigManagerTest, PlatformOverrideMergesObjectsAndReplacesValues 
 
     SW_EXPECT_LOG( "Config.OverrideNotObject" );
     SW_EXPECT_FALSE( PlatformConfigOverride::apply( R"({"_a":1})", "[1]", "test override", merged ) );
-    SW_EXPECT_TRUE( PlatformConfigOverride::makeEngineConfigPath( "Android" ) == PathText::joinPath( PathText::joinPath( config::kDirRuntimePlatformConfig, "Android" ), "EngineConfig.json" ) );
+    SW_EXPECT_TRUE( PlatformConfigOverride::makeEngineConfigPath( "Android" ) == PathUtil::joinPath( PathUtil::joinPath( config::kDirRuntimePlatformConfig, "Android" ), "EngineConfig.json" ) );
 }
 
 /**
@@ -569,7 +569,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityTierLayersAfterPlatform )
         manager.forEachFileSource( [&]( const hashed_string&, string_view resolvedPath )
         {
             ++sourceCount;
-            SW_EXPECT_TRUE( PathText::isSameDiskPath( resolvedPath, basePath.str() ) );
+            SW_EXPECT_TRUE( PathUtil::isSameDiskPath( resolvedPath, basePath.str() ) );
         } );
         SW_EXPECT_EQUAL( 1u, sourceCount );
 
@@ -901,7 +901,7 @@ SW_TEST_CASE( ConfigManagerTest, BakedSourceKindDoesNotDependOnThePointer, ._tag
 SW_TEST_CHILD_ROLE( ConfigManagerTest, EmptyEngineSettingsSlotChild )
 {
     RegistrationSlot<const void> slot{ "TestEmptyEngineSettingsSlot" };
-    const void* const            pLoaded = EngineDefaultSettingsRegistrar::requireLoaded( slot, "empty slot probe" );
+    const void* const            pLoaded = EngineDefaultSettingsAutoRegister::requireLoaded( slot, "empty slot probe" );
     SW_EXPECT_TRUE( pLoaded == nullptr ); // 여기까지 오면 멈추지 않은 것이다
 }
 

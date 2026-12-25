@@ -25,7 +25,7 @@ namespace sw
             };
 
             /** @brief 종류마다 누름 슬롯입니다(조합 키는 트리거 키만 씁니다. 수정 키를 소비하면 달리기 Shift 가 묶이기 때문입니다). 스틱은 기울기로 따로 본다. */
-            static constexpr auto kArrPressSlotRange = makeKeyedEnumTable<BindingKind, PressSlotRange>( {
+            static constexpr auto kArrPressSlotRange = EnumArray<BindingKind, PressSlotRange>::makeKeyed( {
                 {       BindingKind::SingleSlot, { 0, 1 }},
                 {  BindingKind::Axis1DComposite, { 0, 2 }},
                 {BindingKind::Vector2DComposite, { 0, 4 }},
