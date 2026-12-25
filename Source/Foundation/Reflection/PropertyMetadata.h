@@ -128,26 +128,21 @@ namespace sw
          *          설정 파일 읽기(`readProperties`)는 이 표시와 상관없다.
          */
         static constexpr uint32 kLooseNumber = 1u << 15;
-        /**
-         * @brief 주인의 손 코드가 읽는 칸입니다(`PROPERTY( HandRead )`). 리플렉션 자동 읽기(`readProperties`)는 이 칸을 건너뛴다.
-         * @details 건너뛸 칸을 이름 목록으로 적으면 칸 이름을 바꿀 때 목록이 따라오지 않는다(언리얼 `UPROPERTY( SkipSerialization )` 자리).
-         */
-        static constexpr uint32 kHandRead = 1u << 16;
-        /** @brief 선언하지 않은 이름의 속성을 모두 받는 목록 칸입니다(`PROPERTY( ExtraAttributes )`). 원소 구조체의 첫 칸이 속성 이름, 둘째 칸이 값이다(`XMLFields::readProperties`). */
-        static constexpr uint32 kExtraAttributes = 1u << 17;
+        /** @brief 선언하지 않은 이름의 속성 · 키를 모두 받는 목록 칸입니다(`PROPERTY( ExtraAttributes )`). 원소 구조체의 첫 칸이 이름, 둘째 칸이 값이다(`XMLFields::readProperties` · `JSONFields`). */
+        static constexpr uint32 kExtraAttributes = 1u << 16;
         /**
          * @brief XML 에서 자식 원소로 적는 칸입니다(`PROPERTY( ChildElement )`). 구조체는 원소 하나, 목록은 감싼 원소 안의 줄(`PropertyMetadata::_itemElement`)이다.
          * @details 표시가 없는 칸은 속성 하나다. JSON · 바이너리는 이 표시와 상관없이 값 그대로 싣는다.
          */
-        static constexpr uint32 kChildElement = 1u << 18;
+        static constexpr uint32 kChildElement = 1u << 17;
         /** @brief XML 에서 부모 바로 아래 되풀이하는 자식 원소의 목록입니다(`PROPERTY( RepeatedElement )`). 원소 이름은 칸 이름이다. */
-        static constexpr uint32 kRepeatedElement = 1u << 19;
+        static constexpr uint32 kRepeatedElement = 1u << 18;
         /** @brief 적었으면 원소가 하나 이상이어야 하는 목록입니다(`PROPERTY( NonEmpty )`). 글 형식의 칸 읽기(`XMLFields` · `JSONFields`)가 본다. */
-        static constexpr uint32 kNonEmpty = 1u << 20;
+        static constexpr uint32 kNonEmpty = 1u << 19;
 
         /** @brief 비트 자리(`1u << 자리`)마다 플래그 이름입니다. 진단 · 문서가 이 표 하나를 읽는다. */
         static constexpr const utf8* kArrName[] = { "HasMinRange", "HasMaxRange", "ReadOnly", "XMLAttribute", "AssetPath", "Transient", "SkipIfEmpty", "Replicated", "Required",
-                                                    "InheritKey", "SaveGame", "Interp", "RuntimeState", "RequiredAtRoot", "InheritParent", "LooseNumber", "HandRead", "ExtraAttributes",
+                                                    "InheritKey", "SaveGame", "Interp", "RuntimeState", "RequiredAtRoot", "InheritParent", "LooseNumber", "ExtraAttributes",
                                                     "ChildElement", "RepeatedElement", "NonEmpty" };
         static_assert( ( kNonEmpty << 1 ) == ( 1u << SW_COUNT_OF( kArrName ) ), "kArrName must have one name per flag bit" );
     };

@@ -185,7 +185,6 @@ namespace sw
         , _bRequiredAtRoot{ SW_FALSE }
         , _bInheritParent{ SW_FALSE }
         , _bLooseNumber{ SW_FALSE }
-        , _bHandRead{ SW_FALSE }
         , _bExtraAttributes{ SW_FALSE }
         , _bChildElement{ SW_FALSE }
         , _bRepeatedElement{ SW_FALSE }

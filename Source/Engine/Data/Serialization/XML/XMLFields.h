@@ -2,7 +2,7 @@
  * @file XMLFields.h
  * @brief XML 원소 하나의 속성을 리플렉션 구조체 하나로 읽고 쓰는 창구입니다(`readProperties` · `writeProperties`). 엔진 · 게임 데이터가 모두 이 길로 칸을 읽는다.
  * @details 원소마다 받는 칸 · 필수 · 범위 · 기본값은 그 구조체의 `PROPERTY` 가 정본이다 — 읽는 코드가 속성 이름을 손으로 늘어놓지 않는다.
- *          속성 하나하나의 손 읽기(스키마 구조체가 없는 값)는 `XMLReadUtil` 이다.
+ *          로더는 이 창구로만 값을 읽는다. 원소의 값을 손으로 읽는 것(`XMLNode` 의 속성 읽기 · `XMLReadUtil`)은 문서를 가공하는 코드(에디터 편집 · 쿠커 · 직렬화 몸통)의 몫이다(`docs/agents/AssetLoading.md`).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -117,7 +117,8 @@ namespace sw
         [[nodiscard]] static string getFieldAttributeName( const void* pInstance, const TypeInfo& typeInfo, const void* pField );
         /**
          * @brief 원소 @p node 에 칸 @p field(@p def 의 멤버)를 적은 글입니다. 적지 않았으면 nullptr 입니다.
-         * @details 적었는지가 뜻인 칸 · 고유 문법 칸(`PROPERTY( HandRead )`)을 손으로 볼 때 속성 이름을 글자로 다시 적지 않는다(칸 이름을 바꾸면 읽기가 따라온다).
+         * @details 문서를 고쳐 쓰는 가공 코드(에디터 편집 · 상속 펼치기)가 속성 이름을 글자로 다시 적지 않으려고 쓴다(칸 이름을 바꾸면 따라온다).
+         *          로더는 쓰지 않는다 — 적었는지는 `optional<T>` 칸이나 적힌 칸 표(`PropertyWrittenSet`)로 묻는다(린트 `code-patterns` 의 로더 손 읽기 판정).
          */
         template <typename TDef, typename TField>
         [[nodiscard]] static const utf8* findFieldText( const XMLNode& node, const TDef& def, const TField& field )
@@ -136,7 +137,7 @@ namespace sw
         static void writeFieldText( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField, string_view text );
         /**
          * @brief 칸 @p field(@p def 의 멤버) 이름의 첫 자식 원소입니다. 없으면 무효 노드입니다.
-         * @details 자식 원소로 적는 칸(`PROPERTY( HandRead )` 목록 · 묶음)을 손으로 풀 때 원소 이름을 글자로 다시 적지 않는다.
+         * @details 문서를 고쳐 쓰는 가공 코드(에디터의 머티리얼 견본 편집)가 자식 원소 칸의 원소 이름을 글자로 다시 적지 않으려고 쓴다. 로더는 쓰지 않는다(자식 원소는 칸 읽기가 읽는다).
          *          노드 형식을 인자로 받는 것은 이 헤더가 `XMLNode` 를 앞선 선언만 알아서다(값 반환은 완전한 형식이 필요하다).
          */
         template <typename TNode, typename TDef, typename TField>
@@ -154,19 +155,11 @@ namespace sw
         }
         /** @brief `appendFieldChild` 의 몸통입니다. */
         static XMLNode appendFieldChild( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField );
-        /** @brief 원소 @p node 의 이름이 칸 @p field(@p def 의 멤버)의 이름이면 true 입니다(대소문자 무시). 자식 이름으로 갈래를 고를 때 쓴다. */
-        template <typename TDef, typename TField>
-        [[nodiscard]] static bool isField( const XMLNode& node, const TDef& def, const TField& field )
-        {
-            return isField( node, &def, *TDef::StaticType(), &field );
-        }
-        /** @brief `isField` 의 몸통입니다. */
-        [[nodiscard]] static bool isField( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField );
         /**
          * @brief 원소 @p node 의 속성을 리플렉션 Def(@p pInstance, @p typeInfo) 하나로 엄격하게 읽습니다 — 스키마(필드 표)가 기본값과 필수를 선언하고 이 함수가 로드 시점에 검증합니다.
          * @details 속성 이름은 PROPERTY 이름에서 앞의 `_` 를 뗀 것이고, 불리언은 `b` 도 떼고 첫 글자를 소문자로 쓴다(`_bShootOnSight` → `shootOnSight`, `_runningCost` → `runningCost`).
          *          적지 않은 칸은 형식의 기본값(@p pDefaults, 타입 지정 버전은 `TDef{}`)으로 되돌린다. 미리 채운 값이나 앞서 읽은 값 위에 읽어도 옛 값이 남지 않는다
-         *          (언리얼 CDO · 유니티 필드 초기값과 같은 뜻, XMLSerializer · JSONSerializer 의 `applyPropertyDefault` 와 같은 규칙). 손 읽기 속성 · 컨테이너 칸은 되돌리지 않는다.
+         *          (언리얼 CDO · 유니티 필드 초기값과 같은 뜻, XMLSerializer · JSONSerializer 의 `applyPropertyDefault` 와 같은 규칙). 표시 없는 컨테이너 칸은 되돌리지 않는다.
          *          적지 않은 칸이 지금 값을 지켜야 하면(물려받기 · 부르는 쪽이 정한 기본값) `overlayProperties` 다.
          *          목록 칸은 속성 하나에 낱말을 잇는다: 구조체 원소는 `:` 로 칸을 가르고(`archer:2`), 벡터 원소는 성분 수만큼이 하나고(`0,0 1,0`), 고정 배열은 칸 수가 맞아야 한다.
          *          칸이 하나뿐인 구조체 값(`TagContainer` · `LedgerAssetID`)은 그 칸의 글로 읽는다(`Required` 면 빈 글은 오류).`PROPERTY( Required )` 칸이 빠지면 오류다. 모르는 속성 · 읽지 못한 값 · `Min`/`Max` 밖 값도 이름과 함께 오류다.

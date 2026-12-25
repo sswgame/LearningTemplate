@@ -1143,14 +1143,12 @@ namespace sw
         int64 _quantity{ 0 };
     };
 
-    /** @brief 손 읽기 칸 표시 샘플입니다(`ReflectionPropertyInfoTest.HandReadMarksOnlyTheMarkedField`). */
+    /** @brief 수 칸 하나짜리 샘플입니다(`ReflectionContainersTest.FieldNameWinsOverOtherReaderPredicate`). */
     REFLECT()
-    struct HandReadSubject
+    struct SingleCountSubject
     {
         REFLECT_BODY();
 
-        PROPERTY( HandRead )
-        int32 _layout{ 0 };
         PROPERTY()
         int32 _count{ 0 };
     };

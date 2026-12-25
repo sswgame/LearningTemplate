@@ -512,10 +512,9 @@ namespace sw
 
     bool XMLFields::hasOnlyFieldChildren( const XMLNode& node, const TypeInfo& typeInfo, ValidationContext& context, AcceptAttributeFunction pfnOtherSchema )
     {
-        constexpr uint32 kElementFlags = PropertyMetadataFlag::kHandRead | PropertyMetadataFlag::kChildElement | PropertyMetadataFlag::kRepeatedElement;
-        const auto       isChildField  = [&typeInfo]( const utf8* pName )
+        const auto isChildField = [&typeInfo]( const utf8* pName )
         { return ContainerUtil::containsIf( typeInfo.getProperties(), [pName]( const PropertyInfo& prop )
-          { return prop._metadata->hasFlag( kElementFlags ) && hashed_string::matchesWrittenName( pName, getAttributeName( prop ) ); } ); };
+          { return XMLFieldsInternal::isElementField( prop ) && hashed_string::matchesWrittenName( pName, getAttributeName( prop ) ); } ); };
         bool bKnown = true;
         for ( const XMLNode child : node.children() )
         {
@@ -559,11 +558,6 @@ namespace sw
     XMLNode XMLFields::appendFieldChild( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField )
     {
         return node.appendChild( getFieldAttributeName( pInstance, typeInfo, pField ).c_str() );
-    }
-
-    bool XMLFields::isField( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField )
-    {
-        return hashed_string::matchesWrittenName( node.getName(), getFieldAttributeName( pInstance, typeInfo, pField ) );
     }
 
     bool XMLFields::readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,
@@ -621,9 +615,8 @@ namespace sw
                 const bool bNoAttribute = extraProperty == propIndex || Internal::isElementField( listProperty[propIndex] );
                 if ( bNoAttribute || hashed_string::matchesWrittenName( attributeName, listAttributeName[propIndex] ) == false )
                     continue;
-                pFound = &listProperty[propIndex];
-                // `PROPERTY( HandRead )` 칸은 이름만 이 형식의 칸으로 받는다. 값 · 기본값 되돌리기 · 범위는 주인의 손 코드가 맡는다.
-                listWritten[propIndex] = pFound->_metadata->hasFlag( PropertyMetadataFlag::kHandRead ) ? uint8{ 0 } : uint8{ 1 };
+                pFound                 = &listProperty[propIndex];
+                listWritten[propIndex] = uint8{ 1 };
             }
             // 형식의 칸이 먼저다. 다른 읽기가 맡는 이름(@p pfnOtherSchema) · 공용 머리는 칸이 아닌 이름에만 쓴다(술어가 칸 이름을 덮으면 그 칸이 조용히 기본값으로 남는다).
             const bool        bOtherReader = pfnOtherSchema != nullptr && pfnOtherSchema( pAttributeName );
@@ -651,8 +644,6 @@ namespace sw
                 bOk = false;
                 continue;
             }
-            if ( pFound->_metadata->hasFlag( PropertyMetadataFlag::kHandRead ) )
-                continue;
             if ( Internal::readAttributeText( *pFound, pInstance, pValue, serializeContext ) == false )
             {
                 context.addError( "XMLFields.ValueUnreadable", "<%# %#=\"%#\"> cannot be read as %#", pElement, attributeName, pValue, pFound->_typeName.c_str() );
@@ -675,7 +666,7 @@ namespace sw
         }
 
         // 2) 적지 않은 칸은 형식의 기본값으로 되돌린다. 값이 이미 같으면(새 인스턴스) 베끼지 않는다.
-        //    손 읽기 속성은 부르는 쪽 몫이고, 표시 없는 컨테이너는 두 직렬화기의 `applyPropertyDefault` 처럼 건드리지 않는다.
+        //    표시 없는 컨테이너는 두 직렬화기의 `applyPropertyDefault` 처럼 건드리지 않는다.
         if ( pDefaults != nullptr )
         {
             for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
@@ -683,9 +674,8 @@ namespace sw
                 const PropertyInfo& prop          = listProperty[propIndex];
                 const string&       attributeName = listAttributeName[propIndex];
                 const bool          bOptional     = PropertySerializer::findOptional( prop ) != nullptr;
-                const bool          bAlreadyRead  = listWritten[propIndex] != 0 || prop._metadata->hasFlag( PropertyMetadataFlag::kHandRead );
                 const bool          bList         = prop._bIsContainer == SW_TRUE && bOptional == false && Internal::isElementField( prop ) == false;
-                if ( bAlreadyRead || bList )
+                if ( listWritten[propIndex] != 0 || bList )
                     continue;
                 if ( PropertySerializer::restorePropertyValue( prop, ObjectAddress{ pDefaults }, MutableObjectAddress{ pInstance }, serializeContext ) == false )
                 {
@@ -790,8 +780,8 @@ namespace sw
             }
             // optional 칸은 원소 하나를 속성으로 쓰고, 비었으면 쓰지 않는다(읽기는 없는 속성을 빈 값으로 둔다).
             const bool bOptional = PropertySerializer::findOptional( prop ) != nullptr;
-            // 손 읽기 칸은 글 꼴도 주인 것이라 손 쓰기가 맡는다. 반사 글로 쓰면 손 읽기가 그 글을 못 읽는다.
-            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kHandRead ) || prop._metadata->hasFlag( PropertyMetadataFlag::kExtraAttributes ) )
+            // 열린 이름 목록은 원소마다 이름이 달라 칸 하나로 쓰지 않는다 — 쓰는 쪽이 이름 · 글 쌍을 속성으로 쓴다.
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kExtraAttributes ) )
                 continue;
             if ( const ISequenceContainerWrapper* const pList = PropertySerializer::findTextList( prop, context ) )
             {

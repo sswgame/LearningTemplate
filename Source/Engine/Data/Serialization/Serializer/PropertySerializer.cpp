@@ -204,7 +204,7 @@ namespace sw
         (void)propertyVisitor.visitProperties( type, sourceInstance.get(), [&]( const ReflectVisitConstField& field )
         {
             const PropertyMetadata& metadata = *field._property._metadata;
-            if ( metadata.isAuthored() && metadata.hasFlag( PropertyMetadataFlag::kHandRead ) == false ) // 손 읽기 칸은 이름만 선언하고 값이 없다
+            if ( metadata.isAuthored() )
                 bCopied = copyPropertyValue( field._property, sourceInstance, destinationInstance, context ) && bCopied;
             return ReflectVisitFlow::Continue;
         } );

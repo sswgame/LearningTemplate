@@ -32,10 +32,10 @@ namespace sw
         /**
          * @brief 객체 @p object 의 키를 리플렉션 구조체(@p pInstance, @p typeInfo)에 엄격하게 읽습니다.
          * @details 키 이름은 `XMLFields::getAttributeName` 규칙이다(`_bGenerateMips` → `generateMips`, `PROPERTY( Name = "clips" )` → `clips`).
-         *          적지 않은 칸은 형식의 기본값(@p pDefaults, 타입 지정 버전은 `TDef{}`)으로 되돌린다(`XMLFields::readProperties` 와 같은 규칙). 손 읽기 키는 되돌리지 않는다.
+         *          적지 않은 칸은 형식의 기본값(@p pDefaults, 타입 지정 버전은 `TDef{}`)으로 되돌린다(`XMLFields::readProperties` 와 같은 규칙).
          *          `PROPERTY( Required )` 칸이 빠지면 오류이고, 모르는 키 · 읽지 못한 값 · `Min`/`Max` 밖 값도 이름과 함께 오류다.
          *          리플렉션 구조체 칸은 객체를 받아 같은 규칙으로 들어간다. 구조체의 `vector` · `deque` 칸은 객체 배열을 받아 원소마다 같은 규칙으로 들어가고, 오류 글 · 무시 목록에 `<키>[<번호>]` 를 싣는다. 벡터 · 색 칸(`float3` · `float4` · `quaternion`)은 글 `"1,2,3"`, 숫자 배열 `[1, 2, 3]`, 축 객체 `{"x":1,"y":2,"z":3}` 를 모두 받는다.
-         *          손으로 읽는 키는 그 값을 담는 칸에 `PROPERTY( HandRead )` 를 달아 선언하고, 공용 머리(`XMLFields::isCommonHeaderName`)는 늘 받는다.
+         *          선언하지 않은 키는 열린 이름 목록(`PROPERTY( ExtraAttributes )`)이 있으면 그 목록이 받고(글 · 수는 그 글, 배열 · 객체는 한 줄 JSON 글), 공용 머리(`XMLFields::isCommonHeaderName`)는 늘 받는다.
          * @return 오류가 하나도 없으면 true 입니다. 오류가 있어도 읽을 수 있는 칸은 채웁니다.
          */
         [[nodiscard]] static bool readProperties( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName );
@@ -104,18 +104,18 @@ namespace sw
          */
         template <typename TDef>
         [[nodiscard]] static PropertyReadResult<TDef> readExternal( const JSONValue& object, string_view sourceName, vector<string>& outListIgnoredKey,
-                                                                    std::initializer_list<string_view> listHandRead = {} )
+                                                                    std::initializer_list<string_view> listOwnerReadKey = {} )
         {
             PropertyReadResult<TDef> result{};
-            result._bValid = readKeys( object, &result._value, nullptr, *TDef::StaticType(), sourceName, listHandRead, &outListIgnoredKey );
+            result._bValid = readKeys( object, &result._value, nullptr, *TDef::StaticType(), sourceName, listOwnerReadKey, &outListIgnoredKey );
             return result;
         }
         /** @brief `readExternal` 과 같되 적지 않은 칸은 @p inoutDef 의 지금 값을 둡니다(`overlayProperties` 의 바깥 문서 판). */
         template <typename TDef>
         [[nodiscard]] static bool overlayExternal( const JSONValue& object, TDef& inoutDef, string_view sourceName, vector<string>& outListIgnoredKey,
-                                                   std::initializer_list<string_view> listHandRead = {} )
+                                                   std::initializer_list<string_view> listOwnerReadKey = {} )
         {
-            return readKeys( object, &inoutDef, nullptr, *TDef::StaticType(), sourceName, listHandRead, &outListIgnoredKey );
+            return readKeys( object, &inoutDef, nullptr, *TDef::StaticType(), sourceName, listOwnerReadKey, &outListIgnoredKey );
         }
         /**
          * @brief 객체의 키가 모두 @p listKnownKey 안에 있는지 봅니다. 객체가 아니거나 모르는 키가 있으면 이름을 오류로 남기고 false 입니다.
@@ -129,7 +129,7 @@ namespace sw
          * @details @p pOutListIgnoredKey 가 nullptr 이면 모르는 키가 오류이고(설정 파일), 아니면 그 목록에 모읍니다(바깥 문서).
          */
         [[nodiscard]] static bool readKeys( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
-                                            std::initializer_list<string_view> listHandRead, vector<string>* pOutListIgnoredKey = nullptr,
+                                            std::initializer_list<string_view> listOwnerReadKey, vector<string>* pOutListIgnoredKey = nullptr,
                                             XMLFields::AcceptAttributeFunction pfnOtherSchema = nullptr );
         /** @brief `readText` · `readAsset` 의 몸통입니다 — 문서를 파싱하고 뿌리를 새 값에 읽는다. */
         [[nodiscard]] static bool readTextKeys( string_view jsonText, string_view sourceName, void* pInstance, const TypeInfo& typeInfo );

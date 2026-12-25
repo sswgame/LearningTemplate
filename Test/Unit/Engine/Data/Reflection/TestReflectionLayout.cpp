@@ -1008,39 +1008,24 @@ SW_TEST_CASE( ReflectionContainersTest, SchemaReadRestoresUnwrittenValuesAndOver
 }
 
 /**
- * @brief [ReflectionContainersTest] `PROPERTY( HandRead )` 칸은 스키마 읽기가 이름만 받고 값 · 기본값 되돌리기를 건너뛰며, 스키마 쓰기도 쓰지 않는다
- * @details 결함이면 손 꼴 글(`layout="grid 3x2"`)이 읽지 못한 값 오류가 되거나, 손 코드가 먼저 넣은 값이 기본값으로 지워지거나, 쓰기가 손 읽기가 못 읽는 반사 글을 낸다.
+ * @brief [ReflectionContainersTest] 공용 머리(`XMLFields::isCommonHeaderName` — 판 · 부모 · id · kind)는 어느 형식의 칸이 아니어도 받고, 그 밖의 모르는 이름은 오류다
+ * @details 주인이 손으로 읽는 칸을 이름만 선언하는 지정자는 없다 — 선언하지 않은 이름은 오타로 본다.
  */
-SW_TEST_CASE( ReflectionContainersTest, HandReadFieldIsAcceptedButLeftToTheOwner )
+SW_TEST_CASE( ReflectionContainersTest, CommonHeaderNamesAreAcceptedAndOtherNamesAreNot )
 {
     sw::XMLDocument   document;
     const sw::XMLNode root = document.appendRoot( "Row" );
-    root.setAttribute( "layout", "grid 3x2" );
     root.setAttribute( "count", "3" );
-    root.setAttribute( "formatVersion", "0" ); // 공용 머리(`XMLFields::isCommonHeaderName`)는 어느 형식의 칸이 아니어도 받는다
-
-    const sw::HandReadSubject defaults{};
-    const sw::TypeInfo&       typeInfo = *sw::HandReadSubject::StaticType();
-    sw::ValidationContext     context( "Row" );
-    sw::HandReadSubject       read{};
-    read._layout = 7;
-    SW_REQUIRE_TRUE( sw::XMLFields::readProperties( root, &read, &defaults, typeInfo, context ) );
-    SW_EXPECT_EQUAL( 7, read._layout );
+    root.setAttribute( "formatVersion", "0" );
+    sw::ValidationContext context( "Row" );
+    const auto [read, bRead] = sw::XMLFields::readProperties<sw::SingleCountSubject>( root, context );
+    SW_REQUIRE_TRUE_MSG( bRead, context.joinMessages().c_str() );
     SW_EXPECT_EQUAL( 3, read._count );
 
-    sw::XMLDocument   written;
-    const sw::XMLNode writtenRoot = written.appendRoot( "Row" );
-    sw::XMLFields::writeProperties( writtenRoot, read );
-    SW_EXPECT_TRUE( writtenRoot.findAttribute( "layout" ) == nullptr );
-    SW_EXPECT_TRUE( writtenRoot.findAttribute( "count" ) != nullptr );
-
-    sw::JSONDocument json;
-    SW_REQUIRE_TRUE( json.parse( R"({ "layout": "grid 3x2", "count": 4 })" ) );
-    sw::HandReadSubject jsonRead{};
-    jsonRead._layout = 7;
-    SW_REQUIRE_TRUE( sw::JSONFields::readProperties( json.getRoot(), &jsonRead, &defaults, typeInfo, "Row" ) );
-    SW_EXPECT_EQUAL( 7, jsonRead._layout );
-    SW_EXPECT_EQUAL( 4, jsonRead._count );
+    root.setAttribute( "layout", "grid 3x2" );
+    sw::ValidationContext unknownContext( "Row" );
+    SW_EXPECT_FALSE( sw::XMLFields::readProperties<sw::SingleCountSubject>( root, unknownContext )._bValid );
+    SW_EXPECT_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( unknownContext, "XMLFields.UnknownField" ) );
 }
 
 /**
@@ -1134,46 +1119,46 @@ SW_TEST_CASE( ReflectionContainersTest, FieldNameWinsOverOtherReaderPredicate )
     root.setAttribute( "weathers", "sunny" );
     const auto claimsCountAndWeathers = []( const utf8* pName ) { return sw::XMLNode::isSameName( pName, "count" ) || sw::XMLNode::isSameName( pName, "weathers" ); };
     sw::ValidationContext context( "Row" );
-    auto [read, bRead] = sw::XMLFields::readProperties<sw::HandReadSubject>( root, context, +claimsCountAndWeathers );
+    auto [read, bRead] = sw::XMLFields::readProperties<sw::SingleCountSubject>( root, context, +claimsCountAndWeathers );
     SW_EXPECT_TRUE( bRead );
     SW_EXPECT_EQUAL( 5, read._count );
 
     sw::JSONDocument json;
     SW_REQUIRE_TRUE( json.parse( R"({ "count": 6, "weathers": "sunny" })" ) );
-    const sw::PropertyReadResult<sw::HandReadSubject> jsonRead = sw::JSONFields::readProperties<sw::HandReadSubject>( json.getRoot(), "Row", +claimsCountAndWeathers );
+    const sw::PropertyReadResult<sw::SingleCountSubject> jsonRead = sw::JSONFields::readProperties<sw::SingleCountSubject>( json.getRoot(), "Row", +claimsCountAndWeathers );
     SW_EXPECT_TRUE( jsonRead._bValid );
     SW_EXPECT_EQUAL( 6, jsonRead._value._count );
 }
 
 /**
- * @brief [ReflectionContainersTest] 손 XML 형식의 자식 원소는 자식으로 받는 칸(`HandRead`)의 이름만 받는다(`XMLFields::hasOnlyFieldChildren`)
+ * @brief [ReflectionContainersTest] 자식 원소는 자식 원소 칸(`ChildElement` · `RepeatedElement`)의 이름만 받는다(`XMLFields::hasOnlyFieldChildren`)
  * @details 결함이면 철자가 틀린 자식 원소나 자식으로 적은 속성 칸이 읽히지 않은 채 지나가 그 내용이 조용히 빠진다.
  */
 SW_TEST_CASE( ReflectionContainersTest, FieldChildrenAcceptOnlyDeclaredNames )
 {
     SW_EXPECT_LOG( "Xml.UnknownElement" );
-    sw::XMLDocument   document;
-    const sw::XMLNode root = document.appendRoot( "Row" );
-    const sw::HandReadSubject subject{};
-    SW_EXPECT_FALSE( sw::XMLFields::findFieldChild( root, subject, subject._layout ).isValid() );
-    const sw::XMLNode layout = sw::XMLFields::appendFieldChild( root, subject, subject._layout );
-    SW_EXPECT_TRUE( layout.isNamed( "layout" ) );
-    SW_EXPECT_TRUE( sw::XMLFields::findFieldChild( root, subject, subject._layout ).isValid() );
+    sw::XMLDocument               document;
+    const sw::XMLNode             root = document.appendRoot( "Row" );
+    const sw::ElementFieldSubject subject{};
+    SW_EXPECT_FALSE( sw::XMLFields::findFieldChild( root, subject, subject._source ).isValid() );
+    const sw::XMLNode source = sw::XMLFields::appendFieldChild( root, subject, subject._source );
+    SW_EXPECT_TRUE( source.isNamed( "source" ) );
+    SW_EXPECT_TRUE( sw::XMLFields::findFieldChild( root, subject, subject._source ).isValid() );
     sw::ValidationContext context( "Row" );
-    SW_EXPECT_TRUE( sw::XMLFields::hasOnlyFieldChildren<sw::HandReadSubject>( root, context ) );
-    SW_EXPECT_TRUE( sw::XMLFields::isFieldName<sw::HandReadSubject>( "layout" ) );
-    SW_EXPECT_FALSE( sw::XMLFields::isFieldName<sw::HandReadSubject>( "layuot" ) );
+    SW_EXPECT_TRUE( sw::XMLFields::hasOnlyFieldChildren<sw::ElementFieldSubject>( root, context ) );
+    SW_EXPECT_TRUE( sw::XMLFields::isFieldName<sw::ElementFieldSubject>( "source" ) );
+    SW_EXPECT_FALSE( sw::XMLFields::isFieldName<sw::ElementFieldSubject>( "suorce" ) );
 
-    // `count` 는 속성 칸이라 자식 원소로 적으면 아무도 읽지 않는다.
-    const sw::XMLNode attributeAsChild = root.appendChild( "Row" );
-    (void)attributeAsChild.appendChild( "count" );
+    // `limit` 은 속성 칸이라 자식 원소로 적으면 아무도 읽지 않는다.
+    const sw::XMLNode attributeAsChild = root.appendChild( "clip" );
+    (void)attributeAsChild.appendChild( "limit" );
     sw::ValidationContext attributeContext( "Row" );
-    SW_EXPECT_FALSE( sw::XMLFields::hasOnlyFieldChildren<sw::HandReadSubject>( attributeAsChild, attributeContext ) );
+    SW_EXPECT_FALSE( sw::XMLFields::hasOnlyFieldChildren<sw::ElementFieldSubject>( attributeAsChild, attributeContext ) );
     (void)attributeContext.report();
 
-    (void)root.appendChild( "layuot" );
+    (void)root.appendChild( "suorce" );
     sw::ValidationContext typoContext( "Row" );
-    SW_EXPECT_FALSE( sw::XMLFields::hasOnlyFieldChildren<sw::HandReadSubject>( root, typoContext ) );
+    SW_EXPECT_FALSE( sw::XMLFields::hasOnlyFieldChildren<sw::ElementFieldSubject>( root, typoContext ) );
     (void)typoContext.report();
 }
 

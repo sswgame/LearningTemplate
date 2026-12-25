@@ -145,7 +145,7 @@ namespace sw
     }
 
     bool JSONFields::readKeys( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
-                               std::initializer_list<string_view> listHandRead, vector<string>* pOutListIgnoredKey, XMLFields::AcceptAttributeFunction pfnOtherSchema )
+                               std::initializer_list<string_view> listOwnerReadKey, vector<string>* pOutListIgnoredKey, XMLFields::AcceptAttributeFunction pfnOtherSchema )
     {
         if ( object.isObject() == false )
         {
@@ -176,8 +176,8 @@ namespace sw
         vector<uint8> listWritten( listProperty.size(), uint8{ 0 } );
         for ( const string& key : object.getMemberNames() )
         {
-            if ( ContainerUtil::containsIf( listHandRead, [&object, &key]( string_view handRead )
-            { return object.matchesKey( key, handRead ); } ) )
+            if ( ContainerUtil::containsIf( listOwnerReadKey, [&object, &key]( string_view ownerKey )
+            { return object.matchesKey( key, ownerKey ); } ) )
                 continue;
             // 열린 이름 목록은 제 칸 이름으로는 읽지 않는다 — 그 이름도 데이터가 정한 이름 하나다.
             const auto isKeyOfProperty = [&]( size_t index )
@@ -224,12 +224,9 @@ namespace sw
                 bOk = false;
                 continue;
             }
-            const PropertyInfo& prop = listProperty[propIndex];
-            // `PROPERTY( HandRead )` 칸은 키만 이 형식의 칸으로 받고 값은 주인의 손 코드가 읽는다(`XMLFields::readProperties` 와 같은 규칙).
-            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kHandRead ) )
-                continue;
-            const JSONValue field  = object.get( key );
-            listWritten[propIndex] = 1;
+            const PropertyInfo& prop  = listProperty[propIndex];
+            const JSONValue     field = object.get( key );
+            listWritten[propIndex]    = 1;
             // 비밀 칸은 DOM 의 글을 지우는 형식으로 바로 옮긴다. 오류 글에 값을 실으면 로그에 비밀이 남는다.
             const optional<bool> secretRead = field.readSecretField( prop._typeName, prop.getRawPointer( pInstance ) );
             if ( secretRead.has_value() )
@@ -324,13 +321,13 @@ namespace sw
             }
         }
 
-        // 2) 적지 않은 칸은 형식의 기본값으로 되돌린다(`XMLFields::readProperties` 와 같은 규칙). 손 읽기 키는 부르는 쪽 몫이다.
+        // 2) 적지 않은 칸은 형식의 기본값으로 되돌린다(`XMLFields::readProperties` 와 같은 규칙). 부르는 쪽이 읽는 키(@p listOwnerReadKey)는 부르는 쪽 몫이다.
         for ( size_t propIndex = 0; pDefaults != nullptr && propIndex < listProperty.size(); ++propIndex )
         {
             const string& keyName   = listKeyName[propIndex];
-            const bool    bHandRead = listProperty[propIndex]._metadata->hasFlag( PropertyMetadataFlag::kHandRead ) || ContainerUtil::containsIf( listHandRead, [&keyName]( string_view handRead )
-            { return hashed_string::matchesWrittenName( keyName, handRead ); } );
-            if ( listWritten[propIndex] != 0 || bHandRead )
+            const bool    bOwnerKey = ContainerUtil::containsIf( listOwnerReadKey, [&keyName]( string_view ownerKey )
+            { return hashed_string::matchesWrittenName( keyName, ownerKey ); } );
+            if ( listWritten[propIndex] != 0 || bOwnerKey )
                 continue;
             if ( PropertySerializer::restorePropertyValue( listProperty[propIndex], ObjectAddress{ pDefaults }, MutableObjectAddress{ pInstance }, context ) == false )
             {
