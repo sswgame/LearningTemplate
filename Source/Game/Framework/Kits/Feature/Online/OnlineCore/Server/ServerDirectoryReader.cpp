@@ -8,6 +8,7 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheRecordTable.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
+#include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 namespace sw
@@ -58,7 +59,7 @@ namespace sw
     {
         if ( _pRouter == nullptr || _outstandingCount > 0 )
             return;
-        if ( _bRefreshRequested == SW_FALSE && now - _lastRefreshStart < _refreshPeriod )
+        if ( _bRefreshRequested == SW_FALSE && ServicePeriodicJob::isPeriodDue( now, _lastRefreshStart + _refreshPeriod, _refreshPeriod ) == false )
             return;
         startRefresh( now );
     }

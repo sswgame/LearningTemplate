@@ -19,6 +19,7 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
+#include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
@@ -379,7 +380,8 @@ namespace sw
     {
         if ( state._bLeasePending != SW_FALSE )
             return; // 응답을 기다린다
-        if ( state._bLeaseAttempted != SW_FALSE && now - state._leaseAttempt < _dependencies._policy._leaseRenew )
+        const Duration leaseRenew = _dependencies._policy._leaseRenew;
+        if ( state._bLeaseAttempted != SW_FALSE && ServicePeriodicJob::isPeriodDue( now, state._leaseAttempt + leaseRenew, leaseRenew ) == false )
             return;
         const Duration     leaseTTL  = _dependencies._policy._leaseTTL;
         const CacheValue   selfValue = CacheValue::makeID( _dependencies._serverID );

@@ -1819,4 +1819,19 @@ SW_TEST_CASE( MatchQueueLogicTest, ClockSteppingBackEndsAWaitingLeave )
     SW_EXPECT_TRUE( world._serverB.takeCompletion()._result == MatchmakingResult::Ok );
 }
 
+/** @brief [MatchQueueLogicTest] 벽시계가 되돌아가도 권한 서버는 임대를 이어 간다 — 서면 되돌린 시간만큼 갱신이 없어 다른 서버가 권한을 가져가고 줄 선 티켓이 사라진다 */
+SW_TEST_CASE( MatchQueueLogicTest, ClockSteppingBackKeepsTheLease )
+{
+    PairWorld world;
+    world.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
+    const Duration         leaseTTL = test::MatchmakingTestPolicy::makeQueue()._leaseTTL;
+    const UnixMilliseconds stepped  = kNow - Duration::fromSeconds( 60 );
+    world._cache._clock.advance( leaseTTL - Duration::fromMilliseconds( 1 ) );
+    world._serverA.update( stepped );
+    world._cache._clock.advance( Duration::fromMilliseconds( 2 ) ); // 처음 잡은 임대라면 끝났다
+    world._serverB.update( kNow + leaseTTL );
+    SW_EXPECT_TRUE( world._serverA._queue.isAuthority( "duel" ) );
+    SW_EXPECT_FALSE( world._serverB._queue.isAuthority( "duel" ) );
+}
+
 SW_TEST_FILE_END()
