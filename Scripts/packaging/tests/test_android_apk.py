@@ -17,8 +17,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from packaging.android_apk_builder import (  # noqa: E402
-    ApkError, JAVA_SOURCE_ROOT, MANIFEST_TEMPLATE_PATH, collect_java_sources, make_d8_command, make_javac_command, read_preset_android, render_manifest,
-    resolve_settings,
+    ApkError, JAVA_SOURCE_ROOT, MANIFEST_TEMPLATE_PATH, collect_java_sources, make_d8_command, make_javac_command, read_preset_android, read_target_sdk,
+    render_manifest, resolve_settings,
 )
 from common.project_paths import get_project_root  # noqa: E402
 
@@ -57,6 +57,15 @@ class AndroidApkTest(unittest.TestCase):
         settings = resolve_settings(CONFIG, "Hub", 29, 36, "arm64-v8a", PROJECT_ROOT)
         with self.assertRaises(ApkError):
             render_manifest("<manifest package=\"${unknownName}\"/>", settings)
+
+    def test_target_api_is_separate_from_sdk_platform(self) -> None:
+        """SDK 플랫폼(android.jar)만 올려도 대상 API 는 제 키의 값이다. 플랫폼보다 높은 대상 API · 빠진 키 · 미리보기 플랫폼 이름은 멈춘다."""
+        self.assertEqual(36, read_target_sdk({"android_platform": "37.2", "android_target_sdk": "36"}))
+        self.assertEqual(36, read_target_sdk({"android_platform": "36", "android_target_sdk": "36"}))
+        for search in ({"android_platform": "36", "android_target_sdk": "37"}, {"android_platform": "37.2"}, {"android_target_sdk": "36"},
+                       {"android_platform": "38.0-beta2", "android_target_sdk": "36"}):
+            with self.assertRaises(ApkError):
+                read_target_sdk(search)
 
     def test_preset_gives_minimum_api_and_abi(self) -> None:
         list_preset = [{"name": "Android-Shipping", "cacheVariables": {"ANDROID_PLATFORM": "android-29", "ANDROID_ABI": "arm64-v8a"}}]

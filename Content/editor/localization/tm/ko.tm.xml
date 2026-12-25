@@ -2810,6 +2810,8 @@
 		       text="Tracy 뷰어를 띄웠고 127.0.0.1 에 연결하는 중입니다" />
 		<entry source="Tracy viewer not found at gv_tracyViewerPath: put tracy-profiler (0.14.1) there or point the variable at it"
 		       text="gv_tracyViewerPath 에서 Tracy 뷰어를 찾지 못했습니다. 그 자리에 tracy-profiler(0.14.1)를 두거나 변수가 뷰어를 가리키게 하세요" />
+		<entry source="Tracy viewer not found at gv_tracyViewerPath: put tracy-profiler (0.15.1) there or point the variable at it"
+		       text="gv_tracyViewerPath 에서 Tracy 뷰어를 찾지 못했습니다. 그 자리에 tracy-profiler(0.15.1)를 두거나 변수가 뷰어를 가리키게 하세요" />
 		<entry source="Tracy: not in this build" text="Tracy: 이 빌드에 없음" />
 		<entry source="Tracy: off" text="Tracy: 꺼짐" />
 		<entry source="Tracy: on (port {tracyPort}, viewer {viewerConnected, select, connected {connected} other {waiting}})"

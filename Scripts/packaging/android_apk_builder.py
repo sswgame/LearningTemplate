@@ -19,8 +19,8 @@ dex 로 바꾸는 d8, 매니페스트를 이진 XML 로 바꾸고 자산을 담�
 | align | zipalign | 압축하지 않은 항목 4 바이트, .so 는 페이지(`page_size_kb`, Android 15 의 16KB 페이지 기기) 경계 |
 | sign | keytool · apksigner | 디버그 키(`debug_keystore`, build/ 아래 — 저장소에 두지 않는다)로 서명하고 검증 |
 
-판 · 경로의 정본: 대상 API 와 build-tools 판은 `Config/Environment/SearchPaths.defaults.json`(`android_platform` · `android_build_tools`),
-최소 API · ABI 는 `CMakePresets.json` 의 묶는 프리셋(상속 사슬을 따라)의 `ANDROID_PLATFORM` · `ANDROID_ABI` 다.
+판 · 경로의 정본: 대상 API · SDK 플랫폼(android.jar) · build-tools 판은 `Config/Environment/SearchPaths.defaults.json`
+(`android_target_sdk` · `android_platform` · `android_build_tools`), 최소 API · ABI 는 `CMakePresets.json` 의 묶는 프리셋(상속 사슬을 따라)의 `ANDROID_PLATFORM` · `ANDROID_ABI` 다.
 같은 값을 두 번 적지 않는다. 값이 없으면 멈춘다(폴백 없음).
 
 입구는 `py -3 -m Scripts build-package --platform Android` 하나다(`build_package.py`).
@@ -131,6 +131,20 @@ def read_preset_android(list_preset: list[dict[str, Any]], preset_name: str) -> 
     return int(match.group(1)), str(_require_key(cache_variables, "ANDROID_ABI", f"{preset_name}.cacheVariables"))
 
 
+def read_target_sdk(search: dict[str, Any]) -> int:
+    """
+    매니페스트에 적을 대상 API(`android_target_sdk`)입니다. 묶는 SDK 플랫폼(`android_platform` — `37` · `37.2` 꼴, 앞 수가 API 레벨)보다 높으면 ApkError 입니다.
+    android.jar 가 모르는 API 를 대상으로 적으면 그 판의 동작 변경은 받으면서 그 API 로 컴파일하지는 않은 APK 가 된다.
+    """
+    platform = re.fullmatch(r"(\d+)(?:\.\d+)?", str(search.get("android_platform") or ""))
+    target_sdk = str(search.get("android_target_sdk") or "")
+    if platform is None or not target_sdk.isdigit():
+        raise ApkError("SearchPaths: android_platform (<api>[.<minor>]) and android_target_sdk (<api>) are required")
+    if int(target_sdk) > int(platform.group(1)):
+        raise ApkError(f"target API {target_sdk} (SearchPaths android_target_sdk) is above the SDK platform {platform.group(0)} (android_platform)")
+    return int(target_sdk)
+
+
 def resolve_settings(config: dict[str, Any], game: str, min_sdk: int, target_sdk: int, abi: str, project_root: Path) -> ApkSettings:
     """설정 @p config 의 값입니다(앱 id 는 접두사 + 게임 @p game). 틀린 방향 · 판 순서는 ApkError."""
     source = str(PACKAGE_CONFIG_PATH)
@@ -138,7 +152,7 @@ def resolve_settings(config: dict[str, Any], game: str, min_sdk: int, target_sdk
     if orientation not in SET_SCREEN_ORIENTATION:
         raise ApkError(f"{source}: screen_orientation '{orientation}' is not an Android screenOrientation value")
     if target_sdk < min_sdk:
-        raise ApkError(f"target API {target_sdk} (SearchPaths android_platform) is below the minimum API {min_sdk} (preset ANDROID_PLATFORM)")
+        raise ApkError(f"target API {target_sdk} (SearchPaths android_target_sdk) is below the minimum API {min_sdk} (preset ANDROID_PLATFORM)")
     application_id = str(_require_key(config, "application_id_prefix", source)) + re.sub(r"[^a-z0-9_]", "", game.lower())
     if re.fullmatch(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+", application_id) is None:
         raise ApkError(f"{source}: application id '{application_id}' is not a valid Java package name")
@@ -185,7 +199,7 @@ class AndroidTools:
         if not build_tools_version or not platform:
             raise ApkError("SearchPaths: android_build_tools and android_platform are required")
         build_tools = sdk_root / "build-tools" / build_tools_version
-        self.target_sdk = int(platform)
+        self.target_sdk = read_target_sdk(search)
         self.android_jar = sdk_root / "platforms" / f"android-{platform}" / "android.jar"
         self.aapt2 = build_tools / executable_name("aapt2")
         self.zipalign = build_tools / executable_name("zipalign")

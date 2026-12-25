@@ -10916,7 +10916,7 @@
 			</origins>
 		</entry>
 		<entry key="Enum.EditorTracyLaunchResult.ViewerNotFound"
-		       source="Tracy viewer not found at gv_tracyViewerPath: put tracy-profiler (0.14.1) there or point the variable at it">
+		       source="Tracy viewer not found at gv_tracyViewerPath: put tracy-profiler (0.15.1) there or point the variable at it">
 			<origins>
 				<item>Source/Editor/Panels/Profiler/Model/EditorTracyLauncher.h</item>
 			</origins>
