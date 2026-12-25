@@ -25,7 +25,6 @@ from __future__ import annotations
 import os
 import re
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Iterable, Mapping
 
 from common import project_constants
@@ -208,13 +207,6 @@ def make_table(**sections: dict[str, str]) -> ExceptionTable:
     return ExceptionTable.make(RULE_ID, **{**{section: {} for section in SECTIONS}, **sections})
 
 
-def _read_summary(project_root: Path) -> list[str]:
-    """저장소에 있는 파일만 본다(git 이 아는 파일 — 빌드 산출물 · 임포트 산출물을 줍지 않는다). 내용이 바뀐 파일만 다시 읽고(`index_cache`), 판정은 접은 토큰만 읽는다."""
-    list_path = [path for path in list_repo_files(project_root) if _classify_path(path) is not None]
-    return list(open_facts(project_root, "feature-refs", [__file__, cpp_text.__file__, project_constants.__file__], list_path, lambda path, text: _extract_facts(_classify_path(path), path, text), errors="ignore",
-                          contribute=_fold_tokens).summary)
-
-
 class FeatureRefsRule(LintRule):
     id = "feature-refs"
     group = "참조"
@@ -226,7 +218,12 @@ class FeatureRefsRule(LintRule):
         """커밋 훅은 훑는 파일이 바뀌었을 때만 돈다(지운 파일 포함 — 참조를 지우면 참조 0 이 생긴다)."""
         if not scope.whole_repo and not any(_classify_path(path) for path in (*scope.list_file, *scope.list_removed)):
             return []
-        return _evaluate_summary(_read_summary(self.root), self.load_exceptions(*SECTIONS))
+        # 저장소에 있는 파일만 본다(git 이 아는 파일 — 빌드 산출물 · 임포트 산출물을 줍지 않는다). 내용이 바뀐 파일만 다시 읽고(`index_cache`), 판정은 접은 토큰만 읽는다.
+        list_path = [path for path in list_repo_files(self.root) if _classify_path(path) is not None]
+        facts = open_facts(self.root, "feature-refs", [__file__, cpp_text.__file__, project_constants.__file__], list_path,
+                           lambda path, text: _extract_facts(_classify_path(path), path, text), errors="ignore", contribute=_fold_tokens)
+        # 정의 · 참조 토큰과 예외 표(규칙의 판)가 그대로면 다시 가리지 않는다.
+        return self.remember(scope, "", (facts.digest,), lambda: _evaluate_summary(list(facts.summary), self.load_exceptions(*SECTIONS)))
 
     def self_check(self) -> None:
         """규칙 자체의 테스트 — 저장소를 읽지 않는다."""

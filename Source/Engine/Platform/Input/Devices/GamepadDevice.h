@@ -62,6 +62,10 @@ namespace sw
 
         /** @brief 하드웨어를 읽어 @p pad 에 넣습니다. `GamepadDevice::poll` 이 부릅니다. */
         virtual void poll( GamepadDevice& pad, float32 deltaTime ) = 0;
+        /** @brief 방아쇠 한쪽의 적응형 효과를 장치에 둡니다. 적응형 방아쇠를 내지 못하는 장치 · 백엔드면 false 입니다. */
+        virtual bool setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect ) = 0;
+        /** @brief 실어 둔 진동 · 방아쇠 출력을 입력을 읽지 않고 장치로 내보냅니다. 폴링을 쉬는 프레임마다 옵니다(`GamepadDevice::pauseOutput`). 싣는 즉시 내는 백엔드는 할 일이 없습니다. */
+        virtual void flushOutput( float32 deltaTime ) = 0;
         /** @brief 연결된 패드의 배터리입니다. 패드는 하드웨어가 연결돼 있을 때만 묻습니다. 모르면 기본값입니다. */
         virtual GamepadBatteryInfo getBatteryInfo() const { return GamepadBatteryInfo{}; }
     };
@@ -116,6 +120,14 @@ namespace sw
             DeviceGyroRoll,
         };
 
+        /**
+         * @brief 방아쇠를 버튼으로 읽는 컨트롤 @p controlIndex 의 방아쇠 축입니다. 방아쇠 컨트롤이 아니면 빈 값입니다.
+         * @details 입력 맵 파일 · 슬롯 글 · 글리프가 방아쇠 컨트롤을 축 이름(`LeftTrigger` · `RightTrigger`)으로 적는다 — 이름을 따로 두지 않는다.
+         */
+        [[nodiscard]] static optional<Axis> findTriggerAxis( uint16 controlIndex );
+        /** @brief 방아쇠 축 @p axis 를 버튼으로 읽는 컨트롤 번호입니다. 방아쇠 축이 아니면 빈 값입니다. */
+        [[nodiscard]] static optional<uint16> findTriggerControl( Axis axis );
+
         /** @brief 칸 @p deviceIndex 의 패드입니다. @p pBackend 가 비면 폴링할 하드웨어가 없다(서버 · 이벤트로 밀어 주는 Android). */
         explicit GamepadDevice( uint32 deviceIndex = 0, unique_ptr<IGamepadBackend> pBackend = nullptr );
         ~GamepadDevice() override = default;
@@ -131,6 +143,7 @@ namespace sw
         uint32             getDeviceIndex() const override { return _deviceIndex; }
         GamepadBatteryInfo getBatteryInfo() const;
 
+        /** @brief 멈춘 출력(`pauseOutput`)을 되돌리고 하드웨어를 읽습니다. */
         void poll( float32 deltaTime ) override;
         void onFrameBegin( float32 deltaTime ) override;
         void onPolled() override;
@@ -179,6 +192,20 @@ namespace sw
         bool playHaptic( shared_ptr<const HapticEffectDef> pEffect, float32 scale = 1.0f );
         /** @brief 이 장치의 진동 출력입니다(`IInputFeedbackDevice` — 재생 · 다른 진동 장치와 같은 창구). */
         IInputFeedbackDevice& getFeedbackOutput() { return _feedbackOutput; }
+        /**
+         * @brief 방아쇠 한쪽의 적응형 효과를 둡니다(DualSense). 다시 둘 때까지 남고, 하드웨어가 다시 붙으면 다시 보냅니다.
+         * @details 게임은 이 함수 대신 `InputSubsystem::claimTriggerEffects` 로 건다 — 구독이 풀릴 때 꺼지고, 사용자의 패드를 서브시스템이 고른다.
+         * @return 연결된 패드가 적응형 방아쇠를 내지 못하면 false 입니다(값만 들고 장치에는 아무 일도 없다). 끊겼거나 출력을 멈춘 동안(`pauseOutput`)에는 값만 적고 true 입니다.
+         */
+        bool setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect );
+        /** @brief 방아쇠 @p trigger 에 둔 효과입니다(끊긴 동안 적어 둔 값 포함). */
+        const GamepadTriggerEffect& getTriggerEffect( GamepadTrigger trigger ) const { return _arrTriggerEffect[static_cast<uint32>( trigger )]; }
+        /**
+         * @brief 폴링을 쉬는 프레임에 `poll` 대신 부릅니다. 장치의 진동 · 방아쇠 효과를 끄고, 실린 끄기 명령을 내보냅니다.
+         * @details 든 세기 · 효과는 그대로 두고 멈춘 동안의 새 값도 적기만 한다. 다음 `poll` 이 든 값을 다시 보낸다.
+         *          패드는 마지막 명령을 계속 내므로, 쉬는 동안 끄지 않으면 다른 창을 쓰는 내내 떨린다.
+         */
+        void pauseOutput( float32 deltaTime );
 
         /** @brief 트리거 데드존과 눌림 문턱을 넣습니다. 값은 엔진 입력 설정 `_triggerDeadzone` · `_triggerPressThreshold` 이고 `InputSubsystem` 가 패드를 등록할 때 넣는다. */
         void    setTriggerSettings( float32 deadzone, float32 pressThreshold );
@@ -218,6 +245,10 @@ namespace sw
     private:
         /** @brief 트리거 눌림 문턱입니다. 설정을 받지 않은 패드(`setTriggerSettings` 전)로 판정하면 단언으로 멈춘다. */
         float32 getCheckedPressThreshold() const;
+        /** @brief 진동 · 방아쇠 효과를 지금 장치로 보낼 수 있으면 true 입니다(연결됐고 출력을 멈추지 않았다). */
+        bool canSendOutput() const;
+        /** @brief 든 진동 · 방아쇠 효과 가운데 켜진 것만 백엔드로 보냅니다. @p bSilent 면 값 대신 꺼진 값을 보냅니다. */
+        void sendHeldOutput( bool bSilent );
 
     private:
         unique_ptr<IGamepadBackend> _pBackend; /**< 하드웨어를 읽는 플랫폼 백엔드입니다. 비면 폴링하지 않는다. */
@@ -238,6 +269,7 @@ namespace sw
         float32                     _hiddenRightTrigger;     /**< 직전 오른쪽 트리거 값(같은 용도) */
         float32                     _leftMotorSpeed;         /**< 마지막으로 설정한 왼쪽(저주파) 진동 모터 세기 [0.0, 1.0] 입니다. */
         float32                     _rightMotorSpeed;        /**< 마지막으로 설정한 오른쪽(고주파) 진동 모터 세기 [0.0, 1.0] 입니다. */
+        GamepadTriggerEffect        _arrTriggerEffect[2];    /**< 방아쇠마다 걸어 둔 적응형 효과입니다(`GamepadTrigger` 순서). 하드웨어가 붙을 때 다시 보냅니다. */
         float32                     _triggerDeadzone;        /**< 트리거 축 노이즈를 거르는 데드존입니다. 이 값 미만이면 0 으로 취급한다. `setAxis` 가 적용합니다. */
         float32                     _triggerPressThreshold;  /**< 트리거를 버튼으로 읽을 때 눌림으로 보는 값입니다(`isControlDown` · `wasControlPressed`). 받기 전에는 0 이고 판정이 단언으로 멈춘다. */
         GamepadFeedbackOutput       _feedbackOutput;         /**< 진동 출력 창구(`getFeedbackOutput`) — 이 장치의 `setVibration` 으로 넘긴다. */
@@ -246,7 +278,8 @@ namespace sw
         uint8                       _bVirtualSession    : 1; /**< 배타 가상 입력 중인지 나타냅니다. 이 동안 연결 여부는 `_bVirtualConnected` 가 정합니다. */
         uint8                       _bVirtualConnected  : 1; /**< 가상 세션의 연결 여부입니다(가상 연결 이벤트가 정합니다). */
         uint8                       _bHardwareConnected : 1; /**< 실제 장치의 연결 여부입니다(`setHardwareConnected`). */
-        [[maybe_unused]] uint8      _reserved           : 4;
+        uint8                       _bOutputPaused      : 1; /**< 폴링을 쉬는 동안입니다(`pauseOutput`). 진동 · 방아쇠 값은 적기만 하고 장치는 꺼 둡니다. */
+        [[maybe_unused]] uint8      _reserved           : 3;
     };
 
     /**

@@ -1,9 +1,10 @@
 // Introduce field / typedef / namespace alias.
+import { linesBefore } from '../core/blocks';
 import { identifierAt, maskCode, Position, Range, eolOf } from '../core/text';
 import { normalizeType, qualifierStart } from '../core/signature';
 import { ancestor, isExpression, isFunctionNode, nodeAt, removal, Tree, treeOf, typeOf, walk, written } from './ast';
 import { Edits } from './inline';
-import { Document, emptyResult, FeatureResult, Host, Session } from './host';
+import { Document, emptyResult, FeatureResult, Host, isHeader, Session } from './host';
 
 /** 선택(비었으면 커서)의 [start, end) 를 공백 없이 */
 export function spanOf(document: Document, range: Range): [number, number] {
@@ -112,8 +113,7 @@ export async function introduceField(host: Host, uri: string, range: Range, name
         edits.replace(owner, after, after, `${eol}${owner.lines.indentAt(field.start)}${type} ${name}${initial};`);
     } else {
         const close = masked.lastIndexOf('}', record.end);
-        const line = masked.lastIndexOf('\n', close) + 1;
-        edits.replace(owner, line, line, `${eol}${classIndent}private:${eol}${classIndent}${indentUnit}${type} ${name}${initial};${eol}`);
+        edits.insert(owner, linesBefore(owner.text, close, `${eol}${classIndent}private:${eol}${classIndent}${indentUnit}${type} ${name}${initial};${eol}`));
     }
     return edits.finish();
 }
@@ -151,9 +151,7 @@ export async function introduceTypedef(host: Host, uri: string, range: Range, na
             edits.report(document, t.start, 'const 가 앞에 붙은 자리는 별칭으로 바꾸면 뜻이 달라져 그대로 둡니다');
         } else edits.replace(document, t.start, t.end, name);
     }
-    const line = document.text.lastIndexOf('\n', scope.start - 1) + 1;
-    const indent = document.lines.indentAt(scope.start);
-    edits.replace(document, line, line, `${indent}using ${name} = ${source};${eolOf(document.text)}`);
+    edits.insert(document, linesBefore(document.text, scope.start, `${document.lines.indentAt(scope.start)}using ${name} = ${source};${eolOf(document.text)}`));
     return edits.finish();
 }
 
@@ -178,28 +176,25 @@ export async function introduceNamespaceAlias(host: Host, uri: string, position:
     const written = masked.slice(from, at + word.length).replace(/\s+/g, '');
     const root = await treeOf(session, document);
     const fn = nodeAt(root, at, at, isFunctionNode);
-    const header = /\.(h|hh|hpp|hxx|inl)$/i.test(document.uri);
+    const header = isHeader(document.uri);
     if (header && !fn?.children.some(c => c.kind === 'Compound')) return emptyResult('헤더의 namespace 범위에는 별칭을 만들지 않습니다(함수 안에서 쓰세요)');
     const eol = eolOf(document.text);
     const edits = new Edits();
     let insert: number;
-    let indent: string;
     let limit = document.text.length;
     if (header) {
         const body = fn!.children.find(c => c.kind === 'Compound')!;
         const first = body.children.find(c => c.start >= 0)!;
-        insert = document.text.lastIndexOf('\n', first.start - 1) + 1;
-        indent = document.lines.indentAt(first.start);
+        insert = first.start;
         limit = body.end;
     } else {
         const scope = topLevel(nodeAt(root, at, at, t => t.start >= 0 && t.kind !== 'Namespace' && t.kind !== 'TranslationUnit')!);
-        insert = document.text.lastIndexOf('\n', scope.start - 1) + 1;
-        indent = document.lines.indentAt(scope.start);
+        insert = scope.start;
     }
     const pattern = new RegExp(`(?<![\\w:])(::)?${written.replace(/^::/, '').split('::').join('\\s*::\\s*')}(?=\\s*::)`, 'g');
     for (const match of masked.matchAll(pattern)) {
         if (match.index >= insert && match.index < limit) edits.replace(document, match.index, match.index + match[0].length, name);
     }
-    edits.replace(document, insert, insert, `${indent}namespace ${name} = ${written};${eol}`);
+    edits.insert(document, linesBefore(document.text, insert, `${document.lines.indentAt(insert)}namespace ${name} = ${written};${eol}`));
     return edits.finish();
 }

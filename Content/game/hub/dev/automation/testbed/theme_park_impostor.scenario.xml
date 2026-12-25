@@ -11,6 +11,8 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Impostor.ShownCount" atLeast="1" timeoutFrames="300"/>
 	<Expect watch="Impostor.ShownCount" atLeast="1"/>
+	<!-- 소품 흩뿌리기: 공원 둘레(1100 m)에 9 m 간격으로 세운 나무가 플레이 시작에 서 있다 -->
+	<Expect watch="PropScatter.PlacedCount" target="EdgeTrees" atLeast="20"/>
 	<Screenshot file="theme_park_impostor.ppm"/>
 	<Pass/>
 </Scenario>

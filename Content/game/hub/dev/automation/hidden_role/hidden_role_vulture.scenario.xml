@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  숨은 역할(hiddenrole)의 독수리: 역할 자리 4 로 판을 열면 내가 독수리다. 시신 곁에서 쓰기(Role.Use)는 신고가 아니라 먹기이고,
+  정한 수(맵의 _vultureBodyCount 2)를 먹으면 혼자 이긴다. 시신은 개발 명령으로 만든다(hiddenrole.downcrew · gotobody), 봇은 세워 둔다(freeze).
+  값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/hidden_role/hidden_role_vulture.scenario.xml -unattended
+-->
+<Scenario name="game.hidden_role.hidden_role_vulture" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="hiddenrole"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="HiddenRole.Phase" is="Lobby" timeoutFrames="120"/>
+	<!-- 역할 자리: 0 임의 · 1 시민 · 2 보안관 · 3 임포스터 · 4 독수리. 누름마다 한 칸이라 사이에 뗀 구간을 둔다 -->
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="HiddenRole.SelectedSlot" equals="1" timeoutFrames="30"/>
+	<AdvanceSimulation frames="10"/> <!-- 누름이 끝나는 시간(시간이 내용) -->
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="HiddenRole.SelectedSlot" equals="2" timeoutFrames="30"/>
+	<AdvanceSimulation frames="10"/> <!-- 누름이 끝나는 시간(시간이 내용) -->
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="HiddenRole.SelectedSlot" equals="3" timeoutFrames="30"/>
+	<AdvanceSimulation frames="10"/> <!-- 누름이 끝나는 시간(시간이 내용) -->
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="HiddenRole.SelectedSlot" equals="4" timeoutFrames="30"/>
+	<AdvanceSimulation frames="10"/> <!-- 누름이 끝나는 시간(시간이 내용) -->
+	<Action name="Role.Use"/>
+	<WaitUntil watch="HiddenRole.Phase" is="Playing" timeoutFrames="30"/>
+	<DevCommand line="hiddenrole.freeze Director 1"/>
+	<Expect watch="HiddenRole.Alive" equals="6"/>
+	<!-- 첫 시신: 먹으면 회의가 열리지 않고 시신이 남지 않는다 -->
+	<DevCommand line="hiddenrole.downcrew Director"/>
+	<Expect watch="HiddenRole.Alive" equals="5"/>
+	<DevCommand line="hiddenrole.gotobody Director"/>
+	<Action name="Role.Use"/>
+	<AdvanceSimulation frames="10"/> <!-- 신고였다면 이 사이에 회의가 열린다(일어나지 않음 — 시간이 내용) -->
+	<Expect watch="HiddenRole.Phase" is="Playing"/>
+	<Expect watch="HiddenRole.Meetings" equals="0"/>
+	<DevCommand line="hiddenrole.gotobody Director" expect="Failed"/>
+	<!-- 둘째 시신을 먹으면 독수리가 이긴다 -->
+	<DevCommand line="hiddenrole.downcrew Director"/>
+	<Expect watch="HiddenRole.Alive" equals="4"/>
+	<DevCommand line="hiddenrole.gotobody Director"/>
+	<Action name="Role.Use"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<Pass/>
+</Scenario>

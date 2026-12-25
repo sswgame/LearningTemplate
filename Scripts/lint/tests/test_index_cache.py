@@ -1,6 +1,6 @@
 """
-사실 저장소(`index_cache.open_facts`) 회귀 검사 — 고치기 · 지우기 · 더하기 뒤, 다른 트리가 남긴 manifest 에서 열어도 요약이 처음부터 접은 것과 같고,
-조각 · manifest 를 망가뜨리거나 조각을 지우면 다시 지어 같은 답을 낸다. 작업 트리 키는 블롭 id 다.
+사실 저장소(`index_cache.open_facts`) 회귀 검사 — 고치기 · 지우기 · 더하기 뒤, 다른 트리가 남긴 manifest 에서 열어도 요약과 그 지문이 처음부터 접은 것과 같고,
+조각 · manifest 를 망가뜨리거나 조각을 지우면 다시 지어 같은 답을 낸다. 작업 트리 키는 블롭 id 다. 판정 기억(`remember_result`)은 입력이 같을 때만 지난 답을 준다.
 
 실행: python -X utf8 Scripts/lint/tests/test_index_cache.py (CTest `Scripts.IndexCache`). 임시 폴더에 짓는다.
 """
@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import collections
+import os
 import sys
 import tempfile
 import unittest
@@ -17,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.fixture_files import run_fixture_git  # noqa: E402
 from common.git import run_git  # noqa: E402
-from lint.index_cache import CACHE_FOLDER, compute_blob_id, open_facts  # noqa: E402
+from lint.index_cache import CACHE_FOLDER, REMEMBERED_FOLDER, compute_blob_id, fold_facts, open_facts, remember_result, expand_facts  # noqa: E402
 
 
 class IndexCacheTest(unittest.TestCase):
@@ -25,15 +26,19 @@ class IndexCacheTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
 
-            def run(map_text: dict[str, str], want: list[str]) -> tuple[dict, collections.Counter[str]]:
-                facts = open_facts(root, "probe", [], sorted(map_text), lambda _, text: text.split(), map_key={path: f"k{hash(text)}" for path, text in map_text.items()},
+            list_fresh: list[str] = []
+
+            def run(map_text: dict[str, str], want: list[str], name: str = "probe") -> tuple[dict, collections.Counter[str], int]:
+                facts = open_facts(root, name, [], sorted(map_text), lambda _, text: text.split(), map_key={path: f"k{hash(text)}" for path, text in map_text.items()},
                                   read_texts=lambda list_path: {path: map_text.get(path) for path in list_path}, want=want, contribute=lambda _, list_word: list_word)
-                return facts.map_fact, facts.summary
+                return facts.map_fact, facts.summary, facts.digest
 
             def expect(map_text: dict[str, str], want: list[str], what: str) -> None:
-                map_fact, summary = run(map_text, want)
+                map_fact, summary, digest = run(map_text, want)
                 self.assertEqual(summary, collections.Counter(word for text in map_text.values() for word in text.split()), f"사실 저장소: {what} 뒤 요약이 처음부터 접은 것과 다르다")
                 self.assertEqual(map_fact, {path: map_text[path].split() for path in sorted(want) if path in map_text}, f"사실 저장소: {what} 뒤 물은 사실이 다르다")
+                list_fresh.append(f"fresh{len(list_fresh)}")   # 이름마다 처음 짓는 색인
+                self.assertEqual(digest, run(map_text, [], list_fresh[-1])[2], f"사실 저장소: {what} 뒤 요약 지문이 처음부터 접은 것과 다르다")
 
             run_git(["init", "-q"], cwd=root)   # 캐시 뿌리는 메인 작업 폴더(공통 .git 의 부모)다
             map_text = {f"d{index % 7}/f{index}.txt": f"a b w{index % 3}" for index in range(40)}
@@ -83,6 +88,30 @@ class IndexCacheTest(unittest.TestCase):
             self.assertEqual(count_extracted(worktree, tree_other), 2, "새 워크트리는 다른 manifest 에서 시작해 다른 파일만 뽑는다")
             self.assertEqual(count_extracted(main, tree_main), 0, "다른 워크트리가 쓴 뒤에도 데운 트리는 다시 뽑지 않는다")
             self.assertEqual(count_extracted(worktree, tree_other), 0, "제 manifest 로 다시 연다")
+
+    def test_whole_facts_fold_into_one_token_each(self) -> None:
+        list_token = [*fold_facts("b.h", ["x"]), *fold_facts("a.h", {"k": "한글"}), *fold_facts("c.h", None)]
+        self.assertEqual(list(expand_facts(reversed(list_token)).items()), [("a.h", {"k": "한글"}), ("b.h", ["x"])], "경로 순으로 펴고 사실 없는 파일은 뺀다")
+
+    def test_result_is_remembered_only_for_the_same_input(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            run_git(["init", "-q"], cwd=root)
+            list_call: list[int] = []
+
+            def find_problems() -> list[str]:
+                list_call.append(len(list_call))
+                return [f"문제 {len(list_call)}"]
+
+            self.assertEqual(remember_result(root, "probe", ("v1", 7), find_problems), ["문제 1"])
+            self.assertEqual(remember_result(root, "probe", ("v1", 7), find_problems), ["문제 1"], "같은 입력은 다시 판정하지 않는다")
+            self.assertEqual(remember_result(root, "probe", ("v1", 8), find_problems), ["문제 2"], "입력이 바뀌면 다시 판정한다")
+            self.assertEqual(remember_result(root, "probe", ("v1", 7), find_problems), ["문제 3"], "지난번 것 하나만 기억한다")
+            self.assertEqual(remember_result(root, "other", ("v1", 7), find_problems), ["문제 4"], "이름마다 따로 기억한다")
+            old_path, new_path = sorted((root / CACHE_FOLDER / REMEMBERED_FOLDER).iterdir())   # other · probe
+            os.utime(old_path, (0, 0))   # 지운 워크트리가 남긴 기억
+            remember_result(root, "probe", ("v1", 9), find_problems)
+            self.assertEqual(list(new_path.parent.iterdir()), [new_path], "오래 쓰지 않은 기억은 다른 기억을 쓸 때 지운다")
 
     def test_working_tree_key_is_blob_id(self) -> None:
         """스테이지 전 파일의 키가 인덱스 블롭 id 와 같은 식이어야 커밋 훅과 손 린트가 서로의 조각을 낡았다고 보지 않는다."""

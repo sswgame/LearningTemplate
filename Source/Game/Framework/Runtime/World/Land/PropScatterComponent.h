@@ -135,6 +135,9 @@ namespace sw
         void setModels( const vector<PropScatterModel>& listModel ) { _listModel = listModel; }
         /** @brief 지금 PROPERTY 값으로 계산 입력을 만듭니다. */
         PropScatterParams makeParams() const;
+        /** @brief 플레이 시작에 스폰해 둔 소품 수입니다. */
+        FUNCTION( Watch = "PropScatter.PlacedCount", Tooltip = "Props the target's scatter spawned at play start" )
+        uint32 getPlacedCount() const { return static_cast<uint32>( _listSpawned.size() ); }
 
     private:
         void spawnProps();

@@ -1,4 +1,5 @@
 // clangd 의 textDocument/ast 를 부모 · 원문 오프셋이 달린 나무로 바꾼다. https://clangd.llvm.org/extensions#ast
+import { Conditionals } from '../core/blocks';
 import { eolOf, maskCode } from '../core/text';
 import { AstNode, Document, Session, SymbolKind, symbolPath, contains } from './host';
 
@@ -216,23 +217,31 @@ export function conditionallyEvaluated(tree: Tree, root: Tree): boolean {
 }
 
 /**
- * `#include <name>` 이 없으면 파일 앞의 include 묶음 뒤(없으면 `#pragma once` 뒤 · 파일 앞)에 넣는 편집.
+ * 파일 앞의 include 묶음 뒤(없으면 `#pragma once` · include guard 뒤 · 파일 앞)의 오프셋.
  * `#if` 안의 include 와 코드 뒤의 include(`.inl`)는 자리로 삼지 않는다.
  */
-export function includeEdits(text: string, names: string[]): { start: number; end: number; newText: string }[] {
-    const missing = [...new Set(names)].filter(n => !new RegExp(`^\\s*#\\s*include\\s*<${n}>`, 'm').test(text));
-    if (missing.length === 0) return [];
+export function afterIncludes(text: string): number {
     const masked = maskCode(text).split(/(?<=\n)/);
     let offset = 0;
     let depth = 0;
-    let best = { at: 0, depth: Number.MAX_SAFE_INTEGER };
+    const conditionals = new Conditionals(text);
+    let best = { at: conditionals.body.start, depth: Number.MAX_SAFE_INTEGER };
     for (const line of masked) {
         offset += line.length;
         const directive = /^\s*#\s*(\w+)/.exec(line)?.[1];
         if (!directive && line.trim() !== '') break;
         if (directive?.startsWith('if')) depth++;
         else if (directive === 'endif') depth--;
-        else if ((directive === 'include' || directive === 'pragma' && /\bonce\b/.test(line)) && depth <= best.depth) best = { at: offset, depth };
+        else if ((directive === 'include' || directive === 'pragma' && /\bonce\b/.test(line)) && depth <= best.depth
+            && conditionals.at(offset - line.length) === undefined) best = { at: offset, depth };
     }
-    return [{ start: best.at, end: best.at, newText: missing.map(n => `#include <${n}>${eolOf(text)}`).join('') }];
+    return best.at;
+}
+
+/** `#include <name>` 이 없으면 include 묶음 뒤에 넣는 편집. */
+export function includeEdits(text: string, names: string[]): { start: number; end: number; newText: string }[] {
+    const missing = [...new Set(names)].filter(n => !new RegExp(`^\\s*#\\s*include\\s*<${n}>`, 'm').test(text));
+    if (missing.length === 0) return [];
+    const at = afterIncludes(text);
+    return [{ start: at, end: at, newText: missing.map(n => `#include <${n}>${eolOf(text)}`).join('') }];
 }

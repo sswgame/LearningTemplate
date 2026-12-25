@@ -12,8 +12,9 @@ Scripts/lint/lint.py
 다시 계산해 쓴다. 규칙의 표 · 예외 · 모듈(그 규칙만 쓰는 도우미 포함)이 스테이지에 있으면 그 규칙만 저장소 전체를 보고(`LintRule.list_own_inputs` —
 바뀐 표 줄이 닿는 파일을 가를 수 있는 기준선 · 이름 이력은 그 파일만, `LintRule.list_table_reach`),
 여러 규칙이 함께 쓰는 도우미만 바뀌었으면 그것을 쓰는 규칙의 자체 검사를 돈다(`LintRule.list_inputs`). `--all` 은 모든 규칙의 자체 검사도 돈다.
-이 모양은 시간이 아니라 연 파일 수로 지킨다(`_find_read_bound_problems` — 린트 코드가 바뀐 커밋과 `--all` 이 돈다): 파일 하나를 스테이지하면 모든 규칙을 통틀어
+이 모양은 시간이 아니라 연 파일 수로 지킨다(`find_read_bound_problems` — 린트 코드가 바뀐 커밋과 `--all` 이 돈다): 파일 하나를 스테이지하면 모든 규칙을 통틀어
 그 파일을 한 번만 연다. 규칙은 파일 글을 `SourceFile` · `lint_scope.read_text` · `index_cache` 로만 얻는다.
+저장소 전체의 사실로 내는 판정(include 그래프 · 호출 범위)은 입력 지문이 지난 커밋과 같으면 다시 내지 않는다(`LintRule.remember` — `--all` 은 늘 다시 낸다).
 통과한 것은 찍지 않는다. 통과는 한 줄, 실패만 상세를 찍는다. 고치는 것은 `py -3 -m Scripts format` 하나다(clang-format — include 순서 포함, vcpkg format-manifest).
 """
 
@@ -62,7 +63,7 @@ PROBE_KINDS = (("Source/Engine/", ".cpp"), ("Source/Engine/", ".h"), ("Source/Ed
                ("Source/", "CMakeLists.txt"), ("Content/", ".xml"), ("Content/", ".hlsl"), ("Scripts/", ".py"))
 
 
-def _list_probe_files(project_root: Path) -> list[str]:
+def list_probe_files(project_root: Path) -> list[str]:
     list_repo = make_whole_scope(project_root).list_file
     return [next(path for path in list_repo if path.startswith(root) and path.endswith(suffix)) for root, suffix in PROBE_KINDS]
 
@@ -81,7 +82,7 @@ def list_blob_reads(list_argument: Sequence[str], input_data: bytes | str | None
     return [(spec.partition(":")[0], spec.partition(":")[2]) for spec in list_spec if ":" in spec and spec.partition(":")[2]]
 
 
-def _find_read_bound_problems(project_root: Path) -> list[str]:
+def find_read_bound_problems(project_root: Path) -> list[str]:
     """
     커밋 훅이 저장소 크기에 비례하지 않는다는 것을 형식으로 지킨다(시간을 재지 않는다): 파일 하나를 스테이지한 범위로 모든 규칙을 차례로 돌 때
     연 파일이 그 파일 한 번뿐이어야 한다. 사실 캐시(`index_cache`)를 먼저 데우므로 캐시 미스는 0 이다 — 넘으면 어떤 규칙이 스테이지 밖 파일을 읽거나
@@ -96,9 +97,9 @@ def _find_read_bound_problems(project_root: Path) -> list[str]:
     set_code |= {table for rule in map_rule.values() for table in rule.list_tables() if table.startswith(RULE_FOLDER)}   # 규칙 폴더의 표도 코드처럼 세지 않는다
     resolved_root = project_root.resolve()
     cache_root = get_cache_root(project_root).resolve()   # 워크트리에서는 저장소 밖(메인 작업 폴더)이다
-    list_probe = _list_probe_files(project_root)
+    list_probe = list_probe_files(project_root)
     for rule in map_rule.values():
-        rule.list_problems(LintScope(tuple(list_probe), (), False))   # 사실 캐시 데우기
+        rule.list_problems(LintScope(tuple(list_probe), (), False, remembers=False))   # 사실 캐시 데우기
     list_problem: list[str] = []
     original_open = io.open
     original_run = subprocess.run
@@ -129,7 +130,7 @@ def _find_read_bound_problems(project_root: Path) -> list[str]:
         io.open = builtins.open = counting_open   # Path.read_text · read_bytes 는 io.open, 맨 open 은 builtins.open 을 부른다
         subprocess.run = counting_run              # git 은 `run_process` · `run_git_bytes` 둘 다 subprocess.run 을 부른다
         try:
-            scope = LintScope((probe,), (), False)
+            scope = LintScope((probe,), (), False, remembers=False)   # 기억이 맞으면 판정이 돌지 않아 그 안의 읽기를 세지 못한다
             current[0] = "inspect"
             map_found, _ = inspect_file(project_root, probe, [rule for rule in map_rule.values() if rule.selects(probe)])
             for rule in map_rule.values():
@@ -216,7 +217,7 @@ def _run_lint(project_root: Path, scope: LintScope) -> int:
     # 린트 코드(규칙 · 도우미 · 이 파일) · 린트 표 폴더가 바뀌면 커밋 훅의 모양(스테이지 비례 읽기)과 린트 표마다 읽는 규칙이 하나인지를 다시 본다 — 시간을 재지 않고 연 파일을 센다.
     if scope.whole_repo or scope.touches(roots=("Scripts/lint/", "Config/Lint/")) or (
             scope.touches(roots=("Scripts/",)) and scope.touches(roots=sorted({path for rule in map_rule.values() for path in rule.list_inputs() if path.startswith("Scripts/")}))):
-        list_shape = _find_read_bound_problems(project_root) + find_orphan_tables(project_root)
+        list_shape = find_read_bound_problems(project_root) + find_orphan_tables(project_root)
         if list_shape:
             has_errors = True
             print(f"[lint-shape] FAIL — 커밋 훅의 모양 {len(list_shape)}건")

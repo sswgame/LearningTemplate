@@ -18,6 +18,9 @@
 	<WaitUntil watch="Metroidvania.Counters" equals="1" timeoutFrames="30"/>
 	<Release slot="Key.J"/>
 	<Expect watch="Metroidvania.Executions" equals="0"/>
+	<!-- 타격 정지: 카운터가 닿은 걸음에 0.08 초(5 걸음)가 걸리고, 다 쓰면 0 이다 -->
+	<Expect watch="Metroidvania.HitStopFrames" atLeast="1"/>
+	<WaitUntil watch="Metroidvania.HitStopFrames" equals="0" timeoutFrames="30"/>
 	<!-- 게이지가 무너진 동안(1.2 초) 다시 치면 일격 처치 -->
 	<WaitUntil watch="Metroidvania.AttackReady" equals="1" timeoutFrames="60"/>
 	<Press slot="Key.J"/>

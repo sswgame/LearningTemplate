@@ -10,5 +10,8 @@
 	<WaitUntil watch="Skirmish.AIPlayerCount" equals="2" timeoutFrames="120"/>
 	<WaitUntil watch="Skirmish.VeteranCount" atLeast="1" timeoutFrames="28800"/>
 	<Expect watch="Skirmish.VeteranCount" atLeast="1"/>
+	<!-- 진급한 유닛이 나오려면 누군가 싸웠다 — 먼저 치는 쪽(0 번, Rush)의 행동 트리가 군대 훈련과 공격 잎을 거쳤다 -->
+	<ExpectVisited watch="Skirmish.AITask" key="0" is="TrainArmy"/>
+	<ExpectVisited watch="Skirmish.AITask" key="0" is="Attack"/>
 	<Pass/>
 </Scenario>

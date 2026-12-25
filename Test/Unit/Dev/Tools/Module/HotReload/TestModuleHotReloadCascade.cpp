@@ -91,12 +91,12 @@ namespace
 
         void onBeforeReload() override
         {
-            _listEvent.push_back( _name + ".before" );
+            record( ".before" );
             _startedLibrary = DynamicLibraryView{};
         }
         [[nodiscard]] expected<void> onAfterReload( DynamicLibraryView library ) override
         {
-            _listEvent.push_back( _name + ".after" );
+            record( ".after" );
             if ( _failingStartCount > 0 )
             {
                 --_failingStartCount;
@@ -105,8 +105,17 @@ namespace
             _startedLibrary = library;
             return {};
         }
-        void               onReloadFault( uint32 /*faultCode*/ ) override { _listEvent.push_back( _name + ".fault" ); }
+        void               onReloadFault( uint32 /*faultCode*/ ) override { record( ".fault" ); }
         [[nodiscard]] bool isLibraryUsable( DynamicLibraryView /*library*/ ) override { return true; }
+
+    private:
+        /** @brief 이름 뒤에 @p event 를 붙여 적습니다. */
+        void record( string_view event )
+        {
+            string text{ _name };
+            text.append( event );
+            _listEvent.push_back( std::move( text ) );
+        }
 
     private:
         string             _name;
@@ -114,6 +123,13 @@ namespace
         DynamicLibraryView _startedLibrary; ///< 지금 인스턴스가 선 이미지(서지 않았으면 빈 뷰)
         uint32             _failingStartCount;
     };
+
+    HotReloadTrackerSubsystem& requireTracker()
+    {
+        HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
+        SW_EXPECT_TRUE( pTracker != nullptr ); // 테스트 호스트가 늘 세운다
+        return *pTracker;
+    }
 
     void flushNothing()
     {
@@ -142,7 +158,7 @@ namespace
             , _userClient{ "User", _listEvent }
             , _fileWatch{}
             , _manager{ _fileWatch, ModuleOpenMode::ShadowCopy, make_unique<ProbeImageSource>( _folder ) }
-            , _tracker{ engine::getSubsystem<HotReloadTrackerSubsystem>() }
+            , _tracker{ requireTracker() }
             , _flushSubscription{ _manager.registerFlushWorkers( SW_DELEGATE_FUNCTION( ModuleHotReloadManager::FlushWorkersDelegate, flushNothing ) ) }
             , _baseSubscription{}
             , _userSubscription{}

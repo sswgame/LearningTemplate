@@ -37,5 +37,12 @@
 	<Dismount rider="Player"/>
 	<WaitUntil watch="Pawn.Seat" target="Player" is="none" timeoutFrames="30"/>
 	<WaitUntil watch="Taming.Driven" target="Summoned" equals="1" timeoutFrames="60"/>
+	<!-- 쓰러지면 내린다: 탄 채 기수의 체력만 0 으로 두면 좌석이 빈다(DismountOnDeathComponent).
+	     cheat.attribute 는 씬의 모든 어빌리티 시스템에 걸려 탈것도 쓰러뜨리므로 오브젝트 하나만 고치는 명령을 쓴다. -->
+	<Mount rider="Player" vehicle="Summoned"/>
+	<WaitUntil watch="Pawn.Seat" target="Player" is="Summoned" timeoutFrames="30"/>
+	<Expect watch="Ability.Attribute" target="Player" key="Health" atLeast="1"/>
+	<DevCommand line="cheat.attribute.object Player Health 0"/>
+	<WaitUntil watch="Pawn.Seat" target="Player" is="none" timeoutFrames="30"/>
 	<Pass/>
 </Scenario>
