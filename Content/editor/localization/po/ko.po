@@ -2074,6 +2074,11 @@ msgctxt "EdFormat.GameObjectID"
 msgid "GameObject  ID: {objectID}"
 msgstr "GameObject  ID: {objectID}"
 
+#: Source/Editor/Panels/Scene/StreamingCellsPanel.cpp
+msgctxt "EdFormat.GameObjectsCells"
+msgid "{alwaysLoadedIDCount, plural, one {# scene object} other {# scene objects}}, {cellCount, plural, one {# cell} other {# cells}}"
+msgstr "씬 오브젝트 {alwaysLoadedIDCount}개, 셀 {cellCount}개"
+
 #: Source/Editor/Panels/Inspector/InspectorPanel.cpp
 msgctxt "EdFormat.ID"
 msgid "ID: {componentID}"
@@ -2323,11 +2328,6 @@ msgstr "{externalTitle} — 실행 중..."
 msgctxt "EdFormat.SameScopeHereX"
 msgid "same scope here: {sameCount} x, total {sameTotalUs} us, max {sameMaxUs} us"
 msgstr "여기 같은 구간: {sameCount}번, 합계 {sameTotalUs} us, 최대 {sameMaxUs} us"
-
-#: Source/Editor/Panels/Scene/StreamingCellsPanel.cpp
-msgctxt "EdFormat.GameObjectsCells"
-msgid "{alwaysLoadedIDCount, plural, one {# scene object} other {# scene objects}}, {cellCount, plural, one {# cell} other {# cells}}"
-msgstr "씬 오브젝트 {alwaysLoadedIDCount}개, 셀 {cellCount}개"
 
 #: Source/Editor/Panels/Animation/BoneHierarchyPopup.cpp
 msgctxt "EdFormat.SelectedObject"
@@ -5173,11 +5173,6 @@ msgctxt "EdWidget.Lines"
 msgid "lines"
 msgstr "줄"
 
-#: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
-msgctxt "EdWidget.List"
-msgid "List"
-msgstr "목록"
-
 #: Source/Editor/Panels/Animation/AnimationGraphLayerEditor.cpp
 msgctxt "EdWidget.Loop"
 msgid "Loop"
@@ -5329,11 +5324,6 @@ msgstr "대상"
 msgctxt "EdWidget.Theme"
 msgid "Theme"
 msgstr "테마"
-
-#: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
-msgctxt "EdWidget.Tiles"
-msgid "Tiles"
-msgstr "타일"
 
 #: Source/Editor/Panels/GlobalVariables/GlobalVariablesPanel.cpp
 msgctxt "EdWidget.Variables"
@@ -6625,6 +6615,26 @@ msgstr "번역됨"
 msgctxt "EditorDataTable.TranslationCellTip"
 msgid "{context}\nState: {state}\nLength: {length}{overflow}"
 msgstr "{context}\n상태: {state}\n길이: {length}{overflow}"
+
+#: Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp
+msgctxt "EditorDebugStats.Export"
+msgid "Export CSV"
+msgstr ""
+
+#: Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp
+msgctxt "EditorDebugStats.ExportHistory"
+msgid "Export history"
+msgstr ""
+
+#: Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp
+msgctxt "EditorDebugStats.ExportHistoryTooltip"
+msgid "Write the values of the last minute, one row per sample, to DebugStats/"
+msgstr ""
+
+#: Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp
+msgctxt "EditorDebugStats.ExportTooltip"
+msgid "Write the rows shown here to DebugStats/"
+msgstr ""
 
 #: Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp
 msgctxt "EditorDebugStats.FilterHint"

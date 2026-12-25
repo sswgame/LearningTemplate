@@ -2062,6 +2062,12 @@
 				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdFormat.GameObjectsCells"
+		       source="{alwaysLoadedIDCount, plural, one {# scene object} other {# scene objects}}, {cellCount, plural, one {# cell} other {# cells}}">
+			<origins>
+				<item>Source/Editor/Panels/Scene/StreamingCellsPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdFormat.ID" source="ID: {componentID}">
 			<origins>
 				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
@@ -2321,12 +2327,6 @@
 		       source="same scope here: {sameCount} x, total {sameTotalUs} us, max {sameMaxUs} us">
 			<origins>
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdFormat.GameObjectsCells"
-		       source="{alwaysLoadedIDCount, plural, one {# scene object} other {# scene objects}}, {cellCount, plural, one {# cell} other {# cells}}">
-			<origins>
-				<item>Source/Editor/Panels/Scene/StreamingCellsPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.SelectedObject" source="Selected Object: {name}">
@@ -5249,11 +5249,6 @@
 				<item>Source/Editor/Panels/OutputLog/OutputLogPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdWidget.List" source="List">
-			<origins>
-				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdWidget.Loop" source="Loop">
 			<origins>
 				<item>Source/Editor/Panels/Animation/AnimationGraphLayerEditor.cpp</item>
@@ -5404,11 +5399,6 @@
 		<entry key="EdWidget.Theme" source="Theme">
 			<origins>
 				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdWidget.Tiles" source="Tiles">
-			<origins>
-				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.Variables" source="variables">
@@ -6786,7 +6776,8 @@
 				<item>Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorDebugStats.ExportHistoryTooltip" source="Write the values of the last minute, one row per sample, to DebugStats/">
+		<entry key="EditorDebugStats.ExportHistoryTooltip"
+		       source="Write the values of the last minute, one row per sample, to DebugStats/">
 			<origins>
 				<item>Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp</item>
 			</origins>

@@ -684,6 +684,9 @@
 		       text="창 {windowFrame}프레임, 캡처 {capturedFrames}"
 		       sourceHash="0f11bb3da51bfd2e" />
 		<entry key="EdFormat.GameObjectID" text="GameObject  ID: {objectID}" sourceHash="f68ebd5b37309415" />
+		<entry key="EdFormat.GameObjectsCells"
+		       text="씬 오브젝트 {alwaysLoadedIDCount}개, 셀 {cellCount}개"
+		       sourceHash="7d2a8ebe9d054944" />
 		<entry key="EdFormat.ID" text="ID: {componentID}" sourceHash="73e4e2bde40d573a" />
 		<entry key="EdFormat.If" text="조건({condition})" sourceHash="54375bb3db4dff02" />
 		<entry key="EdFormat.InheritsFrom" text="{base} 에서 물려받음" sourceHash="0de1ab51422d933e" />
@@ -784,9 +787,6 @@
 		<entry key="EdFormat.SameScopeHereX"
 		       text="여기 같은 구간: {sameCount}번, 합계 {sameTotalUs} us, 최대 {sameMaxUs} us"
 		       sourceHash="e5af4defc1063976" />
-		<entry key="EdFormat.GameObjectsCells"
-		       text="씬 오브젝트 {alwaysLoadedIDCount}개, 셀 {cellCount}개"
-		       sourceHash="7d2a8ebe9d054944" />
 		<entry key="EdFormat.SelectedObject" text="선택한 오브젝트: {name}" sourceHash="bad78023c3a91cc8" />
 		<entry key="EdFormat.SeparateFromAnimationGraph"
 		       text="{dirStateEditor}/{spriteClipDocumentFileName}(AnimationGraph 와 따로)"
@@ -1691,7 +1691,6 @@
 		<entry key="EdWidget.Layouts" text="레이아웃" sourceHash="a532f7cd312d4424" />
 		<entry key="EdWidget.LeftStick" text="왼쪽 스틱" sourceHash="f2923242876bbb30" />
 		<entry key="EdWidget.Lines" text="줄" sourceHash="5ce3f9a9f1d5001c" />
-		<entry key="EdWidget.List" text="목록" sourceHash="3d249bb480032121" />
 		<entry key="EdWidget.Loop" text="반복" sourceHash="4efee5b48a4593cb" />
 		<entry key="EdWidget.Mask" text="마스크" sourceHash="49c560aecfeb8c29" />
 		<entry key="EdWidget.Name" text="이름" sourceHash="ef49aec68fd1dc66" />
@@ -1722,7 +1721,6 @@
 		<entry key="EdWidget.TagFilter" text="태그" sourceHash="03aa3cfb08dff960" />
 		<entry key="EdWidget.Target" text="대상" sourceHash="ff5bb7742c2896c8" />
 		<entry key="EdWidget.Theme" text="테마" sourceHash="aab875d8cfcfe712" />
-		<entry key="EdWidget.Tiles" text="타일" sourceHash="de8252d2a4d268ce" />
 		<entry key="EdWidget.Variables" text="변수" sourceHash="b28f9fa3f23f63c2" />
 		<entry key="EdWidget.Weight" text="가중치" sourceHash="517acbf1f96324f9" />
 		<entry key="EdWidget.WeightParam" text="가중치 매개변수" sourceHash="2cb6ef7dc03afbb8" />
