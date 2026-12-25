@@ -86,9 +86,9 @@ namespace sw
         PROPERTY()
         bool _bRosterDirty{ true }; ///< 명단을 다시 모아 빈자리를 채워야 한다(`takeRosterChange`)
 
-        /** @brief 심각도와 사람 수를 바꿉니다. 달라졌으면 명단을 다시 모으게 합니다. */
+        /** @brief 심각도와 사람 수를 바꿉니다. 달라졌으면 명단을 다시 모으게 하고, 늘었으면 채우기를 기다리지 않습니다. */
         void setDemand( int32 severity, int32 crew );
-        /** @brief 사람이나 봉쇄 차를 잃었습니다. 붙든 사건이면 `refillDelay` 뒤에 채웁니다. 이미 기다리는 중이면 그 시간을 늘리지 않습니다. */
+        /** @brief 사람이나 봉쇄 차를 잃었습니다. 붙든 사건이면 `refillDelay` 뒤에 채웁니다. 이미 명단을 다시 모을 참이면(기다리는 중 · 증원) 늦추지 않습니다. */
         void reportLoss( const DispatchServiceDef& service );
         /** @brief 명단을 다시 모을 때면 표시를 지우고 true 입니다. 잃은 자리를 채우기를 기다리는 동안은 false 입니다. */
         bool takeRosterChange();

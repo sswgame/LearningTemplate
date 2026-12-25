@@ -129,6 +129,14 @@ SW_TEST_CASE( DispatchTest, RosterIsReadOnlyWhenItChanges )
     (void)incident.advance( service, 1.5f, 1, 1 );
     SW_EXPECT_TRUE( incident.takeRosterChange() );
 
+    // 단계가 오르면 잃은 것이 앞이든 뒤든 증원은 바로 나간다
+    incident.reportLoss( service );
+    incident.setDemand( 3, 4 );
+    SW_EXPECT_TRUE( incident.takeRosterChange() );
+    incident.setDemand( 4, 5 );
+    incident.reportLoss( service );
+    SW_EXPECT_TRUE( incident.takeRosterChange() );
+
     DispatchIncident once; // 붙들지 않은 신고는 잃은 사람을 채우지 않는다
     SW_EXPECT_TRUE( once.takeRosterChange() );
     once.reportLoss( service );

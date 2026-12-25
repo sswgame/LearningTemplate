@@ -368,8 +368,11 @@ namespace sw
         using Internal                             = DispatchComponentInternal;
         const DispatchCatalogRootParams& params    = _pCatalog->getParams();
         const float3                     target    = manager.getWorldOrigin().toLocal( inoutIncident._position );
-        const size_t                     lostCount = VectorUtil::removeIf( inoutIncident._listBlock, [&manager]( const DispatchBlock& block )
-        { return block._bRefused == false && manager.resolveGameObject( block._car ) == nullptr; } );
+        const size_t                     lostCount = VectorUtil::removeIf( inoutIncident._listBlock, [&manager, &inoutIncident]( const DispatchBlock& block )
+        {
+            const bool bRefill = inoutIncident._bHeld && block._bRefused == false; // 붙들지 않은 신고는 잃은 차를 다시 세우지 않는다
+            return bRefill && manager.resolveGameObject( block._car ) == nullptr;
+        } );
         if ( lostCount > 0 )
             inoutIncident.reportLoss( service );
         (void)VectorUtil::removeIf( inoutIncident._listBlock, [&]( const DispatchBlock& block )

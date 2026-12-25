@@ -10,6 +10,8 @@ namespace sw
     {
         if ( _severity == severity && _crew == crew )
             return;
+        if ( severity > _severity || crew > _crew )
+            _refill.clear(); // 증원은 잃은 자리를 채우는 대기에 걸리지 않는다
         _severity     = severity;
         _crew         = crew;
         _bRosterDirty = true;
@@ -17,11 +19,10 @@ namespace sw
 
     void DispatchIncident::reportLoss( const DispatchServiceDef& service )
     {
-        if ( _bHeld == false )
-            return;
+        if ( _bHeld == false || _bRosterDirty )
+            return; // 이미 다시 모을 참이면 그때 이 자리도 찬다
         _bRosterDirty = true;
-        if ( _refill.isActive() == false )
-            _refill.start( service._refillDelay );
+        _refill.start( service._refillDelay );
     }
 
     bool DispatchIncident::takeRosterChange()
