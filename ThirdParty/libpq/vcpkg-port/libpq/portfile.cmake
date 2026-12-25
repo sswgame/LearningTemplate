@@ -9,7 +9,7 @@ vcpkg_extract_source_archive(
     SOURCE_PATH
     ARCHIVE "${ARCHIVE}"
     PATCHES
-        library-linkage.diff
+        library-linkage.diff # 정적 트리플릿 몫: 오류 줄 삭제, libpq · ecpg 의 정적 타깃 연결, libpgcommon.a 가 인코딩 함수를 원래 이름으로 내보내기
         libpq-and-client-tools.diff
         libintl.diff
         zic.diff
