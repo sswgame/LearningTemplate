@@ -48,6 +48,8 @@ namespace sw::editor
      *          (`TextureImporter::importTexture` 의 작업 시스템 인자). 다른 스레드의 호출은 모든 구성에서 오류 로그를 남기고 멈춘다.
      */
     SW_EDITOR_API SubsystemCollection* findEditorScope();
+    /** @brief 지금 에디터 범위를 등록합니다(nullptr 이면 해제합니다). 셸이 서브시스템을 넣은 뒤(`ImGuiEditor::initializeEditorScope`) 부릅니다. */
+    SW_EDITOR_API void setEditorScope( SubsystemCollection* pScope );
     /**
      * @brief 에디터 범위의 서브시스템 @p T 입니다. 그 서비스가 등록되지 않았으면(셸 없는 테스트 · 종료 뒤 · 에디터를 켜지 않은 실행) nullptr 입니다.
      * @details 셸이 섰는지를 따로 묻지 않는다 — 쓰는 서비스가 있는지가 곧 "에디터가 있나" 의 답이다(언리얼의 `GEditor` 검사 대신 서브시스템 컬렉션이 없으면 널을 받는 꼴).

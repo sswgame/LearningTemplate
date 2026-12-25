@@ -1,6 +1,6 @@
 /**
  * @file EditorDefaultCommands.cpp
- * @brief 기본 커맨드의 등록 줄(동작 · 활성 조건)과 레지스트리 다시 만들기입니다. 씬 · 선택 · 작업 공간을 보는 쪽이다 — 메뉴 · 단추 그리기(`EditorCommandGUI.cpp`)는 이 파일을 보지 않는다.
+ * @brief 기본 커맨드의 등록 줄(동작 · 활성 조건)입니다. 씬 · 선택 · 작업 공간을 보는 쪽이다 — 메뉴 · 단추 그리기(`EditorCommandGUI.cpp`)는 이 파일을 보지 않는다.
  * @details 등록 줄은 명령의 동작만 든다. 표시 · 배치는 `editor/commands/editor.commands.xml` 의 같은 id 줄이다(`EditorCommandInfoSet`).
  */
 #include "pch.h"

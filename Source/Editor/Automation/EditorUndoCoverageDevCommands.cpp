@@ -125,17 +125,17 @@ namespace sw::editor
              */
             static bool validateCommand( const EditorCommandDesc& desc, const EditorCommandTarget& target, CommandStack& stack )
             {
-                const string commandID = desc._id; // 실행이 레지스트리를 다시 지으면 desc 가 사라진다 — 알림에 쓸 id 는 미리 둔다
-                uint64       before    = 0;
-                if ( computeEditedSceneHash( before ) == false )
+                const string           commandID = desc._id; // 실행이 레지스트리를 다시 지으면 desc 가 사라진다 — 알림에 쓸 id 는 미리 둔다
+                const optional<uint64> before    = computeEditedSceneHash();
+                if ( before.has_value() == false )
                     return false;
                 const size_t indexBefore = stack.getCurrentIndex();
                 (void)EditorCommandSubsystem::executeDesc( desc, target ); // 켜짐은 부른 쪽이 이미 봤다
-                uint64 after = 0;
-                if ( computeEditedSceneHash( after ) == false )
+                const optional<uint64> after = computeEditedSceneHash();
+                if ( after.has_value() == false )
                     return false;
                 const size_t indexAfter = stack.getCurrentIndex();
-                if ( after != before && indexAfter == indexBefore )
+                if ( *after != *before && indexAfter == indexBefore )
                 {
                     SW_LOG_ERROR_ID( "Editor.UndoCoverageUnrecorded", "Undo coverage: '%#' changed the scene without an undo step", commandID.c_str() );
                     return false;
@@ -148,10 +148,10 @@ namespace sw::editor
                 while ( stack.getCurrentIndex() > indexBefore && stack.undo() ) // 거절되면(열린 편집) 멈춘다 — 아래 해시 비교가 실패로 알린다
                 {
                 }
-                uint64 restored = 0;
-                if ( computeEditedSceneHash( restored ) == false )
+                const optional<uint64> restored = computeEditedSceneHash();
+                if ( restored.has_value() == false )
                     return false;
-                if ( restored != before )
+                if ( *restored != *before )
                 {
                     SW_LOG_ERROR_ID( "Editor.UndoCoverageMismatch", "Undo coverage: undoing '%#' did not bring the scene back (scene hash differs - run with -gv_automationHashDump=1 to see which object)",
                                      commandID.c_str() );
@@ -286,14 +286,14 @@ namespace sw::editor
              */
             static void validatePropertyRow( PropertyGridViewModel& model, const PropertyValueRow& row, CommandStack& stack, PropertyCoverageCount& inoutCount )
             {
-                uint64 before = 0;
-                if ( computeEditedSceneHash( before ) == false )
+                const optional<uint64> before = computeEditedSceneHash();
+                if ( before.has_value() == false )
                 {
                     ++inoutCount._failed;
                     return;
                 }
-                const size_t indexBefore = stack.getCurrentIndex();
-                uint64       after       = before;
+                const size_t     indexBefore = stack.getCurrentIndex();
+                optional<uint64> after       = before;
                 // 범위 끝이라 +1 이 잘려 그대로면 -1 로 한 번 더 고친다(체크는 뒤집기 하나).
                 for ( const float64 delta : { 1.0, -1.0 } )
                 {
@@ -302,24 +302,25 @@ namespace sw::editor
                     model.endFrame();
                     // 씬 대상의 쓰기와 마감은 게임 단계 요청이다 — 콘솔은 게임 스레드라 그 단계를 지금 돌린다(호스트 프레임의 `applyUICommands` 자리와 같다).
                     getInEditorScope<EditorCommandSubsystem>().runRequestedSceneCommands();
-                    if ( computeEditedSceneHash( after ) == false )
+                    after = computeEditedSceneHash();
+                    if ( after.has_value() == false )
                     {
                         ++inoutCount._failed;
                         return;
                     }
-                    const bool bValueChanged = after != before || stack.getCurrentIndex() != indexBefore;
+                    const bool bValueChanged = *after != *before || stack.getCurrentIndex() != indexBefore;
                     const bool bToggleRow    = row._widget == PropertyGridValueWidget::Checkbox || row._kind == PropertyRowKind::BitField;
                     if ( bValueChanged || bToggleRow )
                         break;
                 }
                 const size_t indexAfter = stack.getCurrentIndex();
-                if ( after == before && indexAfter == indexBefore )
+                if ( *after == *before && indexAfter == indexBefore )
                 {
                     ++inoutCount._unchanged;
                     return;
                 }
                 ++inoutCount._checked;
-                if ( after != before && indexAfter == indexBefore )
+                if ( *after != *before && indexAfter == indexBefore )
                 {
                     ++inoutCount._failed;
                     SW_LOG_ERROR_ID( "Editor.UndoCoveragePropertyUnrecorded", "Undo coverage: editing '%#' changed the scene without an undo step", row._markName.c_str() );
@@ -333,8 +334,8 @@ namespace sw::editor
                 while ( stack.getCurrentIndex() > indexBefore && stack.undo() )
                 {
                 }
-                uint64 restored = 0;
-                if ( computeEditedSceneHash( restored ) == false || restored != before )
+                const optional<uint64> restored = computeEditedSceneHash();
+                if ( restored.has_value() == false || *restored != *before )
                 {
                     ++inoutCount._failed;
                     SW_LOG_ERROR_ID( "Editor.UndoCoveragePropertyMismatch",

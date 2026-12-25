@@ -1008,4 +1008,14 @@ namespace sw
             return nullopt;
         return string_view( outConverted );
     }
+
+    shared_ptr<const PrefabAsset> AssetRefCache<PrefabAsset>::acquire( string_view path )
+    {
+        return engine::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().loadPrefab( path );
+    }
+
+    PrefabHandle AssetRefCache<PrefabAsset>::request( string_view path )
+    {
+        return engine::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().request( path );
+    }
 } // namespace sw
