@@ -133,7 +133,7 @@ namespace sw
          *        `writeState` 의 바이트로 상태를 바꿉니다. 바이트가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
-        /** @brief 읽기 검사입니다(값은 최대 = 설정 + 보너스 이하). 게이지를 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        /** @brief 읽기 검사입니다(값은 최대 = 설정 + 보너스 이하). 게이지를 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. 설정을 받은 적 없는 게이지는 통과시키고 `replaceSettings` 가 본다. */
         void validateRead( ValidationContext& context ) const;
 
     private:
@@ -159,5 +159,7 @@ namespace sw
         Countdown _overheatPenalty{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bLocked{ SW_FALSE }; ///< 탈진 · 과열 잠금
+        PROPERTY( Transient )
+        uint8 _bSettingsGiven{ SW_FALSE }; ///< 주인이 설정을 줬다. 아니면 최대를 몰라 읽기 검사를 `replaceSettings` 로 미룬다(`HealthStateMachine` 과 같다)
     };
 } // namespace sw
