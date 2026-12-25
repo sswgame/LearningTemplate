@@ -42,6 +42,18 @@ namespace sw
             static size_t computeFighterSlot( size_t list, size_t index ) { return kFighterSlot + index * kFighterListCount + list; }
 
             static float32 computeYaw( const float2& forward ) { return OrientationUtil::computeYaw( float3{ forward._x, 0.0f, forward._y } ); }
+
+            /** @brief `NetSelfPose` 가 부를 갑판 걷기입니다. @p simulation 은 돌려준 것보다 오래 살아야 합니다. */
+            static auto makeWalk( const SeaVoyageSimulation& simulation )
+            {
+                return [&simulation]( const float2& position, const float2& move, float32 seconds )
+                {
+                    SeaFighter fighter;
+                    fighter._deck = position;
+                    simulation.walk( fighter, move, seconds );
+                    return fighter._deck;
+                };
+            }
         };
     } // namespace
 
@@ -51,6 +63,8 @@ namespace sw
         , _bReady{ SW_FALSE }
         , _bAnchorToggled{ SW_FALSE }
         , _bAnchored{ SW_FALSE }
+        , _bInputServed{ SW_FALSE }
+        , _bOtherWalking{ SW_FALSE }
     {
     }
 
@@ -58,13 +72,16 @@ namespace sw
 
     bool SeaVoyageGameModeComponent::startGame()
     {
-        _bReady    = SW_FALSE;
-        _walk      = float2{};
-        _helm      = float2{};
-        _crewWalk  = float2{};
-        _crewHelm  = float2{};
-        _bAnchored = SW_FALSE;
+        _bReady        = SW_FALSE;
+        _walk          = float2{};
+        _helm          = float2{};
+        _bAnchored     = SW_FALSE;
+        _bInputServed  = SW_FALSE;
+        _bOtherWalking = SW_FALSE;
+        _predictedDeck = SeaVoyageSimulation::kPlayerShip;
+        _crewRoster.clear();
         _hostTrack.clear();
+        _selfPose.reset();
         clearCrewRequests();
         if ( acquireBoundCatalog( _pCatalog ) == false )
             return false;
@@ -100,10 +117,20 @@ namespace sw
         _trimDelta = MathUtil::clamp( _trimDelta + delta, -1.0f, 1.0f );
     }
 
-    void SeaVoyageGameModeComponent::applyCrewInput( const SeaCrewInput& input )
+    void SeaVoyageGameModeComponent::releaseCrew( int32 crewID )
     {
-        _crewWalk = SeaCrewInput::clampStick( input.getWalk() );
-        _crewHelm = SeaCrewInput::clampStick( input.getHelm() );
+        _crewRoster.release( crewID );
+    }
+
+    void SeaVoyageGameModeComponent::writeCrewReply( int32 crewID, SeaVoyageSnapshot& inoutSnapshot ) const
+    {
+        inoutSnapshot._inputAck      = _crewRoster.computeInputAck( crewID );
+        inoutSnapshot._bOtherWalking = SeaCrewInput::isStickHeld( _walk ) || _crewRoster.isOtherWalking( crewID ) ? SW_TRUE : SW_FALSE;
+    }
+
+    void SeaVoyageGameModeComponent::applyCrewInput( int32 crewID, const SeaCrewInput& input )
+    {
+        _crewRoster.receiveInput( crewID, input );
         if ( input._trimDelta != 0.0f )
             _sailTrim = MathUtil::saturate( _sailTrim + MathUtil::clamp( input._trimDelta, -1.0f, 1.0f ) );
         if ( input._bAttack )
@@ -127,6 +154,7 @@ namespace sw
         const float2 walk = SeaCrewInput::clampStick( _walk );
         const float2 helm = SeaCrewInput::clampStick( _helm );
         SeaCrewInput input;
+        input._tick      = _selfPose.getTick();
         input._walkX     = walk._x;
         input._walkY     = walk._y;
         input._helmX     = helm._x;
@@ -199,8 +227,9 @@ namespace sw
             const SeaShip& state = _sim.getShip( ship );
             BoatHelmInput  helm;
             // 원격 선원이 조타를 잡으면 자동 조타보다 그것이 앞선다.
-            const float2 manualHelm       = SeaCrewInput::mergeStick( isAutoPlayOn() ? float2{} : _helm, _crewHelm );
-            const bool   bCrewHelm        = _crewHelm.getLengthSquared() > MathUtil::kEpsilon;
+            const float2 crewHelm         = _crewRoster.computeHelm();
+            const float2 manualHelm       = SeaCrewInput::mergeStick( isAutoPlayOn() ? float2{} : _helm, crewHelm );
+            const bool   bCrewHelm        = SeaCrewInput::isStickHeld( crewHelm );
             const bool   bSteeredByPlayer = ship == SeaVoyageSimulation::kPlayerShip && ( isAutoPlayOn() == false || bCrewHelm );
             helm._rudder                  = bSteeredByPlayer ? manualHelm._x : state._rudder;
             helm._throttle                = bSteeredByPlayer ? manualHelm._y : state._throttle;
@@ -242,7 +271,18 @@ namespace sw
             return false;
         GameObjectManager& manager = *getOwner().getMutableManager();
         if ( _hostTrack.beginSample( snapshot._serverTick, sendInterval ) )
+        {
             observeHostPoses();
+            _bInputServed  = snapshot._inputAck != 0 ? SW_TRUE : SW_FALSE;
+            _bOtherWalking = snapshot._bOtherWalking;
+            if ( _predictedDeck != _sim.getPlayerDeck() )
+            {
+                _predictedDeck = _sim.getPlayerDeck();
+                _selfPose.clearPrediction();
+            }
+            if ( _bInputServed == SW_TRUE )
+                (void)_selfPose.reconcile( snapshot._inputAck, _sim.getPlayer()._deck, SeaVoyageGameModeComponentInternal::makeWalk( _sim ) );
+        }
         SceneNetContextSubsystem& link = manager.getSubsystem<SceneNetContextSubsystem>();
         if ( link.isBound() )
             _hostTrack.follow( link.getServerClock() );
@@ -301,9 +341,43 @@ namespace sw
         return shown;
     }
 
-    SeaFighter SeaVoyageGameModeComponent::makeShownPlayer() const
+    SeaFighter SeaVoyageGameModeComponent::makeTrackedPlayer() const
     {
         return makeShownFighter( SeaVoyageGameModeComponentInternal::computePlayerSlot( _sim.getPlayerDeck() ), _sim.getPlayer() );
+    }
+
+    void SeaVoyageGameModeComponent::predictPlayer( GameSeconds frameTime, const SeaCrewInput& sent )
+    {
+        if ( isMatchEnded() )
+            _selfPose.clearPrediction(); // 이 프레임이 마지막이다 — 녹이다 만 보정이 결과 화면에 굳지 않는다
+        const float2     move     = sent.computeWalk();
+        const SeaFighter tracked  = makeTrackedPlayer();
+        const bool       bCanWalk = hasVoyage() && isMatchEnded() == false && _sim.canWalk();
+        // 호스트가 내 조작을 받기 전에는 견줄 확인이 없으므로 내가 걷는 동안만 예측한다
+        const bool bMine = _bOtherWalking == SW_FALSE && ( _bInputServed == SW_TRUE || SeaCrewInput::isStickHeld( move ) );
+        if ( _selfPose.isPredicted() == false )
+            _predictedPlayer = tracked;
+        _selfPose.update( frameTime, bCanWalk && bMine, tracked._deck, _sim.getPlayer()._deck, move, SeaVoyageGameModeComponentInternal::makeWalk( _sim ) );
+        // 속도 · 방향도 이쪽 걷기에서 낸다. 표본의 것은 몸보다 늦어 선 채로 미끄러진다
+        _predictedPlayer._deck = _selfPose.computeShown( tracked._deck );
+        SeaFighter probe       = _predictedPlayer;
+        _sim.walk( probe, move, NetClock::kTickStep );
+        _predictedPlayer._velocity = probe._velocity;
+        _predictedPlayer._facing   = probe._facing;
+    }
+
+    SeaFighter SeaVoyageGameModeComponent::makeShownPlayer() const
+    {
+        SeaFighter shown = makeTrackedPlayer();
+        if ( _hostTrack.findPose( SeaVoyageGameModeComponentInternal::computePlayerSlot( _sim.getPlayerDeck() ) ).has_value() == false )
+            return shown; // 스스로 돌리는 판이다
+        shown._deck = _selfPose.computeShown( shown._deck );
+        if ( _selfPose.isPredicted() )
+        {
+            shown._velocity = _predictedPlayer._velocity;
+            shown._facing   = _predictedPlayer._facing;
+        }
+        return shown;
     }
 
     SeaFighter SeaVoyageGameModeComponent::makeShownCrew( int32 ship, size_t index ) const
@@ -333,13 +407,14 @@ namespace sw
 
     void SeaVoyageGameModeComponent::updateMatch( GameSeconds frameTime )
     {
+        _crewRoster.advance( frameTime );                             // 잠수 중에도 센다 — 클라이언트의 예측 틱도 쉬지 않는다
         _hostTrack.clear();                                           // 규칙을 이쪽이 돌린다 — 앞서 받은 자세로 그리지 않는다
         GameObjectManager& manager = *getOwner().getMutableManager(); // 규칙은 틱 뒤 게임 스레드에서 돈다(`GameModeComponent::deferRules`)
         const bool         bShips  = hasVoyage() && readShips( manager );
         if ( bShips == false )
             return;
         SeaVoyageCommand orders = _orders;
-        orders._move            = SeaCrewInput::mergeStick( _walk, _crewWalk );
+        orders._move            = SeaCrewInput::mergeStick( _walk, _crewRoster.computeWalk() );
         _orders                 = SeaVoyageCommand{};
         if ( _bAnchorToggled == SW_TRUE )
         {

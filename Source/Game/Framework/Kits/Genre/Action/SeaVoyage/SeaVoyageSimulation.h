@@ -206,6 +206,10 @@ namespace sw
         void setPlayerFlood( float32 water );
         /** @brief 규칙을 한 걸음 진행합니다. */
         void step( const SeaVoyageCommand& orders, float32 deltaTime );
+        /** @brief 플레이어가 선 갑판에서 @p fighter 를 @p move 로 @p deltaTime 동안 걸립니다(갑판 끝에서 멈춘다). 규칙과 클라이언트의 자기 몸 예측이 함께 씁니다. */
+        void walk( SeaFighter& fighter, const float2& move, float32 deltaTime ) const;
+        /** @brief 플레이어가 살아 갑판에 서 있어 걸을 수 있으면 true 입니다. */
+        bool canWalk() const { return isDiving() == false && _player._health > 0.0f; }
 
         const SeaShip&              getShip( int32 ship ) const { return _arrShip[ship]; }
         const vector<SeaBall>&      getBalls() const { return _listBall; }
@@ -257,7 +261,6 @@ namespace sw
         void stepBalls( float32 deltaTime );
         void stepBoarding( const SeaVoyageCommand& orders, float32 deltaTime );
         void stepSites( const SeaVoyageCommand& orders, float32 deltaTime );
-        void walkPlayer( const float2& move, const SeaShipDef& deck, float32 deltaTime );
         void stepFishing( const SeaVoyageCommand& orders, float32 deltaTime );
         void buyNextUpgrade();
         /** @brief 목록 순서로 산 `_upgradeCount` 개의 강화 값(화력 · 누수 · 선원)을 내 배에 다시 계산합니다. */
