@@ -70,6 +70,8 @@
 	<WaitUntil watch="Survivors.Phase" is="Playing" timeoutFrames="30"/>
 	<WaitUntil watch="Survivors.Enemies" atLeast="3" timeoutFrames="300"/>
 	<WaitUntil watch="Survivors.Phase" is="LevelUp" timeoutFrames="1500"/>
+	<!-- 레벨이 오르려면 보석을 주웠다 — 뷰가 흡수 효과(GPU 방출기 gem_absorb)를 틀었다 -->
+	<WaitUntil watch="Survivors.GemAbsorbs" atLeast="1" timeoutFrames="30"/>
 	<Expect watch="Survivors.Level" equals="2"/>
 	<Expect watch="Survivors.Kills" atLeast="6"/>
 	<Expect watch="Survivors.Choices" equals="3"/>

@@ -466,6 +466,7 @@ namespace sw
             if ( distance <= pickupSquare )
             {
                 _pendingLevelCount += _level.addXP( curve, gem._xp );
+                ++_collectedGemCount;
                 VectorUtil::removeAtSwap( _listGem, index );
                 continue;
             }

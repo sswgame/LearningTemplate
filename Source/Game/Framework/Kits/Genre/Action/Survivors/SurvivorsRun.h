@@ -188,6 +188,8 @@ namespace sw
         int32                         getLevel() const { return _level.getLevel(); }
         int32                         getFloor() const;
         int32                         getGold() const { return _gold; }
+        /** @brief 이 상태가 주운 보석 수입니다(누적). 저장하지 않는 값이라 뷰는 늘어난 만큼만 읽는다(흡수 효과). */
+        int32 getCollectedGemCount() const { return _collectedGemCount; }
         /** @brief 금화를 더합니다(시나리오 · 확인용). */
         void    addGold( int32 amount ) { _gold = MathUtil::max( 0, _gold + amount ); }
         int32   getDeathCount() const { return _deathCount; }
@@ -285,5 +287,7 @@ namespace sw
         int32 _heatCleared{ 0 }; ///< 이긴 판의 가장 높은 열기
         PROPERTY( RuntimeState )
         SurvivorsPhase _phase{ SurvivorsPhase::Prepare };
+        PROPERTY( Transient )
+        int32 _collectedGemCount{ 0 }; ///< 주운 보석 수(누적). 규칙이 읽지 않는 그림용 값이라 상태에 싣지 않는다
     };
 } // namespace sw

@@ -88,11 +88,13 @@ SW_TEST_CASE( SurvivorsRunTest, GemsAreAbsorbedAndLevelUpOffersChoices )
 
     SW_EXPECT_EQUAL( 1, run.getKillCount() );
     SW_EXPECT_EQUAL( 0, run.getGemCount() );
+    SW_EXPECT_EQUAL( 1, run.getCollectedGemCount() );
     SW_EXPECT_EQUAL( 2, run.getLevel() );
     SW_REQUIRE_TRUE( run.getPhase() == SurvivorsPhase::LevelUp );
 
     SurvivorsRun restored;
     SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( run, restored ) );
+    SW_EXPECT_EQUAL( 0, restored.getCollectedGemCount() ); // 그림용 값이라 상태에 싣지 않는다 — 뷰는 늘어난 만큼만 읽는다
     SW_EXPECT_TRUE( restored.getPhase() == SurvivorsPhase::LevelUp );
     SW_EXPECT_EQUAL( 2, restored.getLevel() );
     SW_EXPECT_EQUAL( run.getChoices().size(), restored.getChoices().size() );
