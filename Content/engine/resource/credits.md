@@ -2,7 +2,6 @@
 
 | 파일 | 원본 | 라이선스 |
 |------|------|----------|
-| `fonts/kenney_future.ttf` · `fonts/kenney_future_narrow.ttf` | Kenney "Kenney Fonts" (<https://kenney.nl/assets/kenney-fonts>) — `Kenney Future.ttf` · `Kenney Future Narrow.ttf` | CC0 1.0 |
 | `fonts/pretendard_regular.otf` · `fonts/pretendard_bold.otf` | Kil Hyung-jin "Pretendard" 1.3.9 (<https://github.com/orioncactus/pretendard/releases/tag/v1.3.9>, 2026-12-25 받음) — `Pretendard-1.3.9.zip`(SHA-256 `04be351a74d6bf7d60c480a3087e51d185485d35a52023142af1df19eb8c428a`)의 `Pretendard-Regular.otf` · `Pretendard-Bold.otf`. 파일 이름만 바꿨다(바이트는 그대로) | OFL-1.1(예약 이름 Pretendard, 전문은 아래) |
 | `fonts/ui_icons.ttf` | ByteDance "IconPark" 커밋 `8dc132da4c85671ba6a5962c87aa2bdafbf158e9` (<https://github.com/bytedance/IconPark>, 2026-12-25 받음, 압축 SHA-256 `4069dbb6ccd8ebc67cf2451b633a8f900283baedae1d6a2c75ec01354ccbe479`)의 `source/` SVG 넷에서 만듦(아래 "IconPark 에서 옮긴 글리프") | Apache-2.0(고친 파일, 전문은 아래) |
 | `raw/engine/textures/terrain/terrain_detail.png` | 일회성 스크립트(저장소에 없음, git 이력)로 만든 절차 생성 데이터 | 이 저장소 |
@@ -22,8 +21,8 @@
 | `textures/test/mask_r8.dds` | 일회성 스크립트(저장소에 없음, git 이력)로 만든 1 채널 R8 마스크(왼쪽 반 255 · 오른쪽 반 96) | 이 저장소 |
 | `textures/test/checker.dds` · `textures/test/pixel_stripes.dds` | 이 저장소에서 만든 테스트 패턴(체커 · 줄무늬 — 커밋 `6361d2d54` · `bb857b284`) | 이 저장소 |
 
-- 내려받은 묶음의 `License.txt` 원문으로 CC0 인지 확인했다("License: (Creative Commons Zero, CC0)"). 파일 이름은 원본의 공백을 소문자 `_` 로 바꾼 것이다(바이트는 그대로).
-- 저장소에는 라틴(Kenney) · 한글(Pretendard) 글꼴만 둔다(라이선스는 docs/agents/FolderLayout.md "5 콘텐츠"). 한자 · 아랍 문자는 OS 시스템 글꼴로 대체한다. 넣지 않은 한글 글꼴과 까닭은 `Content/common/resource/asset_sources.md` 에 있다.
+- 내려받은 묶음의 `License.txt` 원문으로 CC0 인지 확인했다("License: (Creative Commons Zero, CC0)").
+- 이 팩에는 라틴 · 한글 글꼴 Pretendard 와 화면 아이콘 글꼴만 둔다(라이선스는 docs/agents/FolderLayout.md "5 콘텐츠"). 한자 · 아랍 문자는 OS 시스템 글꼴로 대체한다. 넣지 않은 한글 글꼴과 까닭은 `Content/common/resource/asset_sources.md` 에 있다.
 - 이 문서는 빌드가 `THIRD_PARTY_NOTICES.txt` 에 붙인다(`Scripts/generators/third_party_notices.py`). 라이선스 전문을 여기서 지우면 배포물의 고지가 빠진다.
 - ambientCG 는 라이선스 페이지 원문으로 CC0 인지 확인했다("Creative Commons CC0 1.0 Universal License").
 - Poly Haven 은 라이선스 페이지(<https://polyhaven.com/license>) 원문으로 CC0 인지 확인했다("Our assets are all licensed as CC0" · "You do not need to give credit or attribution when using them" · "You can redistribute them").

@@ -52,7 +52,7 @@ namespace
     };
 } // namespace
 
-/** @brief [FontSubsystemTest] 엔진 카탈로그가 읽히고 기본 가족(저장소 라틴 글꼴)이 열린다 — 'A' 는 사슬에서 글리프를 찾는다 */
+/** @brief [FontSubsystemTest] 엔진 카탈로그가 읽히고 기본 가족(저장소 글꼴)이 열린다 — 'A' 는 사슬에서 글리프를 찾는다 */
 SW_TEST_CASE( FontSubsystemTest, CatalogDefaultFamilyOpens )
 {
     sw::FontSubsystem fontService;
