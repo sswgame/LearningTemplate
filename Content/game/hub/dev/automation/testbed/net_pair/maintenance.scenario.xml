@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  점검 · 채널 비우기 · 공지 — `py -3 -m Scripts online-service-session maintenance` 의 실행기가 서버 콘솔로 점검과 공지를 올리고 내린다. 클라이언트는 다시 묻지 않고 서버의 알림으로 안다.
+  ① 채널 1 의 점검은 앉은 사람을 열린 채널로 옮기고 새 입장을 거절한다. ② 전체 점검은 채널을 모두 비운다. ③ 점검과 공지를 내리면 다시 들어간다.
+  실행기는 이 시나리오가 묻는 서비스 상태의 답(로그 `Hub.OnlineServiceStatus`)으로 걸음을 센다.
+-->
+<Scenario name="game.testbed.netpair.maintenance" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<Launch variable="gv_firstScene" value="dev/game/maps/equipment_demo.scene.xml"/>
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.Channel" equals="1" timeoutWall="30"/>
+	<Expect watch="Hub.AnnouncementCount" equals="0"/>
+	<Expect watch="Hub.MaintenanceCount" equals="0"/>
+	<DevCommand line="hub.online.servicestatus"/>
+	<WaitUntil watch="Log.Count" key="Hub.OnlineServiceStatus" equals="1" timeoutWall="30"/>
+	<!-- ① -->
+	<WaitUntil watch="Hub.AnnouncementCount" equals="1" timeoutWall="90"/>
+	<WaitUntil watch="Hub.MaintenanceCount" equals="1" timeoutWall="90"/>
+	<WaitUntil watch="Hub.Channel" equals="2" timeoutWall="90"/>
+	<DevCommand line="hub.online.channel enter 1"/>
+	<WaitUntil watch="Hub.ChannelResult" is="Closed" timeoutWall="30"/>
+	<Expect watch="Hub.Channel" equals="2"/>
+	<DevCommand line="hub.online.servicestatus"/>
+	<WaitUntil watch="Log.Count" key="Hub.OnlineServiceStatus" equals="2" timeoutWall="30"/>
+	<!-- ② -->
+	<WaitUntil watch="Hub.MaintenanceCount" equals="2" timeoutWall="90"/>
+	<WaitUntil watch="Hub.Channel" equals="0" timeoutWall="90"/>
+	<Expect watch="Hub.OnlineLoggedIn" equals="1"/>
+	<DevCommand line="hub.online.servicestatus"/>
+	<WaitUntil watch="Log.Count" key="Hub.OnlineServiceStatus" equals="3" timeoutWall="30"/>
+	<!-- ③ -->
+	<WaitUntil watch="Hub.MaintenanceCount" equals="0" timeoutWall="90"/>
+	<WaitUntil watch="Hub.AnnouncementCount" equals="0" timeoutWall="90"/>
+	<DevCommand line="hub.online.channel enter 1"/>
+	<WaitUntil watch="Hub.Channel" equals="1" timeoutWall="30"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

@@ -422,6 +422,26 @@ SW_TEST_CASE( LeaderboardLogicTest, GameServerScoresCarryTheAccountName )
     SW_EXPECT_EQUAL( string( "stored name" ), top._listEntry[0]._displayName );
 }
 
+/** @brief [LeaderboardLogicTest] 게임 서버의 누적 통계: 빈 계정 · 빈 키 · 규칙 밖 이름은 맡기지 않고, 맡긴 값은 판마다 더해지며 같은 키의 재시도는 두 번 세지 않는다 */
+SW_TEST_CASE( LeaderboardLogicTest, GameServerStatsAddUp )
+{
+    LeaderboardWorld        world;
+    LeaderboardFixture&     rig = world._rig;
+    LeaderboardScoreSink    sender{ rig._service };
+    const NetIdempotencyKey key = NetIdempotencyKey::create();
+
+    SW_EXPECT_TRUE( sender.addStat( "Bad Stat", 7, 3, key, kNow ) == LeaderboardResult::NotAllowed );
+    SW_EXPECT_TRUE( sender.addStat( "kills", kInvalidAccountID, 3, key, kNow ) == LeaderboardResult::NotAllowed );
+    SW_EXPECT_TRUE( sender.addStat( "kills", 7, 3, NetIdempotencyKey{}, kNow ) == LeaderboardResult::NotAllowed );
+
+    SW_REQUIRE_TRUE( sender.addStat( "kills", 7, 3, key, kNow ) == LeaderboardResult::Ok );
+    SW_EXPECT_EQUAL( int64( 3 ), rig.take( LeaderboardScoreSink::kRequestTag )._score );
+    SW_REQUIRE_TRUE( sender.addStat( "kills", 7, 3, key, kNow ) == LeaderboardResult::Ok );
+    SW_EXPECT_EQUAL( int64( 3 ), rig.take( LeaderboardScoreSink::kRequestTag )._score );
+    SW_REQUIRE_TRUE( sender.addStat( "kills", 7, 4, NetIdempotencyKey::create(), kNow ) == LeaderboardResult::Ok );
+    SW_EXPECT_EQUAL( int64( 7 ), rig.take( LeaderboardScoreSink::kRequestTag )._score );
+}
+
 /** @brief [LeaderboardLogicTest] 갱신 방식: Best 는 정렬 방향으로 더 좋을 때만, Latest 는 덮어쓰기, Sum 은 더하되 상한에서 멈춘다 */
 SW_TEST_CASE( LeaderboardLogicTest, UpdateModesApply )
 {

@@ -37,29 +37,103 @@ namespace sw
 {
     namespace
     {
-        /** @brief 스토어 화면을 여는 데까지만 세는 다리입니다(실제 결제 없음). */
-        class CountingBillingBridge final : public IStoreBillingBridge
+        /** @brief 바로 결제되는 가짜 스토어입니다(실제 결제 없음). 영수증 글은 서버의 가짜 검증기(`FakeReceiptValidator`)가 읽는 꼴이고, 연 화면의 차례가 거래 id 입니다. */
+        class FakeBillingBridge final : public IStoreBillingBridge
         {
         public:
-            int32 _openedCount{ 0 };
+            StoreBillingResult _paid{};
+            string             _transactionID{ "none" };
+            int32              _openedCount{ 0 };
+            int32              _finishedCount{ 0 };
 
-            const utf8* getStoreName() const override { return "dev"; }
-            bool        beginPurchase( const StoreBillingRequest& /*request*/ ) override
+            const utf8* getStoreName() const override { return "fake"; }
+            bool        beginPurchase( const StoreBillingRequest& request ) override
             {
                 ++_openedCount;
+                StringBuilder<constant::buffer::kMax32> transaction;
+                transaction.appendFormat( "dev%#", _openedCount );
+                _transactionID = transaction.toString();
+                StringBuilder<constant::buffer::kMax128> receipt;
+                receipt.appendFormat( "fake|%#|%#|ok", request._productID, _transactionID );
+                _paid._receiptPayload = receipt.toString();
+                _paid._status         = StoreBillingStatus::Purchased;
                 return true;
             }
-            void pollResults( vector<StoreBillingResult>& /*outListResult*/ ) override {}
-            void finishPurchase( string_view /*receiptPayload*/ ) override {}
+            void pollResults( vector<StoreBillingResult>& outListResult ) override
+            {
+                if ( _paid._status == StoreBillingStatus::Purchased )
+                    outListResult.push_back( std::exchange( _paid, StoreBillingResult{} ) );
+            }
+            void finishPurchase( string_view /*receiptPayload*/ ) override { ++_finishedCount; }
+        };
+
+        /** @brief 개발 명령이 연 결제 하나입니다. 상품 표와 흐름은 답이 올 때까지 살아야 해 함께 듭니다. */
+        struct StorePurchaseState
+        {
+            FakeBillingBridge              _bridge{};
+            shared_ptr<const OfferCatalog> _pOffers{};
+            unique_ptr<StorePurchaseFlow>  _flow{};
+            string                         _result{ "none" }; ///< 상환 · 청약 철회의 마지막 답
         };
 
         struct OnlineSocialWatchesInternal
         {
-            static inline CountingBillingBridge s_billing{};
-            static inline uint16                s_chatErrorCode{ OnlineError::kOk };
+            static constexpr const utf8* kPendingResult = "pending";
+
+            static inline StorePurchaseState s_billing{};
+            static inline uint16             s_chatErrorCode{ OnlineError::kOk };
+
+            template <typename TResult>
+            static void setStoreResult( uint16 errorCode, TResult result )
+            {
+                s_billing._result = errorCode != OnlineError::kOk ? OnlineError::getName( errorCode ) : getEnumName( result );
+            }
+
+            static void onStoreReport( const StorePurchaseReport& report ) { setStoreResult( report._result._errorCode, report._result._result ); }
+
+            static void onStoreWithdrawn( const OnlineResult<EconomyWithdrawReply>& result ) { setStoreResult( result._errorCode, result._reply._result ); }
+
+            /** @brief 가짜 스토어가 낸 영수증을 서버에 냅니다(`StorePurchaseFlow::update`). */
+            static DevCommandResult runStoreRedeem( const vector<string>& /*listArgument*/ )
+            {
+                if ( s_billing._flow == nullptr || s_billing._result == kPendingResult )
+                    return DevCommandFailure::make( "hub.online.storeredeem: no purchase to redeem" );
+                s_billing._result = kPendingResult;
+                s_billing._flow->update();
+                return DevCommandReply::ok( "hub.online.storeredeem: sent" );
+            }
+
+            /** @brief 마지막 결제의 청약을 철회합니다. */
+            static DevCommandResult runStoreWithdraw( const vector<string>& /*listArgument*/ )
+            {
+                OnlineSessionSubsystem* pSession = nullptr;
+                HubOnlineFlow*          pFlow    = nullptr;
+                if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
+                EconomyWithdrawRequest request;
+                request._storeName     = s_billing._bridge.getStoreName();
+                request._transactionID = s_billing._bridge._transactionID;
+                s_billing._result      = kPendingResult;
+                (void)pSession->get<EconomyClient>().call<EconomyMethod::WithdrawPurchase>( request, SW_DELEGATE_FUNCTION( OnlineReplyDelegate<EconomyMethod::WithdrawPurchase>, &onStoreWithdrawn ) );
+                return DevCommandReply::ok( "hub.online.storewithdraw: sent" );
+            }
+
+            [[nodiscard]] static bool tryGetStoreResult( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            {
+                outValue.setText( s_billing._result );
+                return true;
+            }
+
+            [[nodiscard]] static bool tryGetStoreFinished( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                outValue = static_cast<float64>( s_billing._bridge._finishedCount );
+                return true;
+            }
 
             static DevCommandResult runStorePurchase( const vector<string>& listArgument )
             {
+                if ( s_billing._result == kPendingResult )
+                    return DevCommandFailure::make( "hub.online.storepurchase: the last receipt is not answered yet" );
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
@@ -67,13 +141,16 @@ namespace sw
                 const DataPath& offerCatalog = pSession->getGameSettings()._onlineOfferCatalog;
                 if ( offerCatalog.isSet() == false )
                     return DevCommandFailure::make( "hub.online.storepurchase: no offer catalog setting" );
-                const shared_ptr<const OfferCatalog> pOffers = SharedAssetCache<OfferCatalog>::acquire( offerCatalog.get() ).snapshot();
-                if ( pOffers == nullptr )
+                s_billing._flow.reset(); // 앞 흐름은 앞 상품 표를 빌려 쓴다
+                s_billing._pOffers = SharedAssetCache<OfferCatalog>::acquire( offerCatalog.get() ).snapshot();
+                if ( s_billing._pOffers == nullptr )
                     return DevCommandFailure::make( "hub.online.storepurchase: offer catalog is not loaded" );
-                // shortcut: 흐름이 명령 하나만 살아 "앞 결제 열림" 이 남지 않는다. 화면의 흐름이 막는 것은 단위 테스트가 본다
-                StorePurchaseFlow purchase( s_billing, pSession->get<EconomyClient>(), *pOffers, StorePurchaseFlow::ReportDelegate{} );
-                if ( purchase.begin( pSession->get<AccountClient>().getIdentity()._accountID, listArgument[0] ) == false )
+                // shortcut: 명령마다 흐름을 새로 세워 "앞 결제 열림" 이 남지 않는다. 화면의 흐름이 막는 것은 단위 테스트가 본다
+                unique_ptr<StorePurchaseFlow> flow =
+                    make_unique<StorePurchaseFlow>( s_billing._bridge, pSession->get<EconomyClient>(), *s_billing._pOffers, SW_DELEGATE_FUNCTION( StorePurchaseFlow::ReportDelegate, &onStoreReport ) );
+                if ( flow->begin( pSession->get<AccountClient>().getIdentity()._accountID, listArgument[0] ) == false )
                     return DevCommandFailure::make( "hub.online.storepurchase: refused" );
+                s_billing._flow = std::move( flow );
                 return DevCommandReply::ok( "hub.online.storepurchase: opened" );
             }
 
@@ -88,7 +165,7 @@ namespace sw
 
             [[nodiscard]] static bool tryGetStorePurchaseOpened( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                outValue = static_cast<float64>( s_billing._openedCount );
+                outValue = static_cast<float64>( s_billing._bridge._openedCount );
                 return true;
             }
 
@@ -480,11 +557,17 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( hubLiveEventOpen, "Hub.LiveEventOpen", "1 while the live events received by this client include one of kind key", &OnlineSocialWatchesInternal::tryGetLiveEventOpen, false, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubLobbyResult, "Hub.LobbyResult", "Result of the last lobby request: a MatchmakingResult name or an OnlineError name", &HubOnlineDevContext::readFlowResult<&HubOnlineFlow::getLastLobbyResult>, false, false, Simulation );
 
-    SW_DEV_COMMAND( HubOnlineStorePurchase, "hub.online.storepurchase", "hub.online.storepurchase <product>", "Start a store purchase through StorePurchaseFlow with a counting bridge (no real payment)",
+    SW_DEV_COMMAND( HubOnlineStorePurchase, "hub.online.storepurchase", "hub.online.storepurchase <product>", "Start a store purchase through StorePurchaseFlow with a fake store (no real payment)",
                     &OnlineSocialWatchesInternal::runStorePurchase );
+    SW_DEV_COMMAND( HubOnlineStoreRedeem, "hub.online.storeredeem", "hub.online.storeredeem", "Send the receipt of the last fake store purchase to the server", &OnlineSocialWatchesInternal::runStoreRedeem );
+    SW_DEV_COMMAND( HubOnlineStoreWithdraw, "hub.online.storewithdraw", "hub.online.storewithdraw", "Withdraw the last fake store purchase (cooling-off refund)", &OnlineSocialWatchesInternal::runStoreWithdraw );
     SW_DEV_COMMAND( HubOnlineChat, "hub.online.chat", "hub.online.chat <text>", "Send one chat line through a ChatLog that has no server, to see the age rule",
                     &OnlineSocialWatchesInternal::runChat );
     SW_AUTOMATION_WATCH( hubStorePurchaseOpened, "Hub.StorePurchaseOpened", "Store purchases that reached the billing bridge", &OnlineSocialWatchesInternal::tryGetStorePurchaseOpened, Simulation );
+    SW_AUTOMATION_WATCH( hubStorePurchaseFinished, "Hub.StorePurchaseFinished", "Store transactions the purchase flow finished after the server granted them", &OnlineSocialWatchesInternal::tryGetStoreFinished,
+                         Simulation );
+    SW_AUTOMATION_QUERY_WATCH( hubStoreResult, "Hub.StoreResult", "Last answer to storeredeem or storewithdraw: none, pending, an EconomyResult or an OnlineError name", &OnlineSocialWatchesInternal::tryGetStoreResult, false, false,
+                               Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubChatRefusal, "Hub.ChatRefusal", "OnlineError name of the last dev chat send", &OnlineSocialWatchesInternal::tryGetChatRefusal, false, false, Simulation );
 
     SW_AUTOMATION_WATCH( hubFriendCount, "Hub.FriendCount", "Friends in the friend list model", &OnlineSocialWatchesInternal::tryGetFriendCount, Simulation );

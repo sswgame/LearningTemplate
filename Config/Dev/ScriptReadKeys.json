@@ -113,6 +113,7 @@
                     "_gamePort",
                     "_servicePort",
                     "_adminServicePort",
+                    "_adminChannelPort",
                     "_opsPort",
                     "_drainWait",
                     "_shutdownGrace",

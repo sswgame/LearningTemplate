@@ -48,8 +48,10 @@ namespace sw
 
         uint64 getGuildID() const { return _browse._myGuildID; }
         int32  getMemberCount() const { return _guild._memberCount; }
-        int32  getApplicationCount() const { return static_cast<int32>( _listApplication.size() ); }
-        int64  getFunds() const { return _activity._funds; }
+        /** @brief 내 길드의 임원(`Officer`) 수입니다. */
+        int32 getOfficerCount() const;
+        int32 getApplicationCount() const { return static_cast<int32>( _listApplication.size() ); }
+        int64 getFunds() const { return _activity._funds; }
         /** @brief 길드 창고에 든 양의 합입니다. */
         int64 getStorageAmount() const;
         /** @brief 내 길드가 가진 거점 수입니다. */

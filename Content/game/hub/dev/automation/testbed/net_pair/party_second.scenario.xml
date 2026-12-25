@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  온라인 파티(파티원) — `party_first` 의 짝. 초대를 받아 들어가고, 파티장이 줄에서 빠지면 취소 알림을 받고, 내보내지면 파티가 없다.
+-->
+<Scenario name="game.testbed.netpair.party_second" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<Launch variable="gv_firstScene" value="dev/game/maps/equipment_demo.scene.xml"/>
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 2"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.friend list"/>
+	<WaitUntil watch="Log.Count" key="Hub.FriendList" atLeast="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.FriendPendingCount" equals="1" timeoutWall="90"/>
+	<DevCommand line="hub.online.friend accept"/>
+	<WaitUntil watch="Hub.FriendCount" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.PartyInvited" equals="1" timeoutWall="90"/>
+	<DevCommand line="hub.online.party accept"/>
+	<WaitUntil watch="Hub.PartyResult" is="Ok" timeoutWall="30"/>
+	<Expect watch="Hub.PartyMemberCount" equals="2"/>
+	<WaitUntil watch="Log.Count" key="Hub.OnlineQueueLeft" equals="1" timeoutWall="90"/>
+	<WaitUntil watch="Hub.PartyMemberCount" equals="0" timeoutWall="90"/>
+	<Expect watch="Hub.OnlineMatchFound" equals="0"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

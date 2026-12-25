@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  결제 상품의 영수증 지급과 청약 철회(경제 키트) — 프로세스 안 서버(Config/Server/Online/Hub.dev.json — 가짜 영수증 제공자). 실제 결제는 없다.
+  ① 가짜 스토어로 gem_pack 을 결제하고 영수증을 내면 결제 젬 100 이 들어오고 스토어 거래를 마친다. ② 한 번 더 사면 200 이다.
+  ③ 마지막 결제를 철회하면 그 몫만 회수된다. ④ 같은 거래를 다시 철회해도 한 번만 적용된다(지난 답을 돌려준다).
+-->
+<Scenario name="game.testbed.online_store_redeem" fixedDelta="0.0166667" timeoutFrames="20000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" needsModule="Game_Server_Economy">
+	<AllowLog id="LoginTicketKey.AccountKitNoTicketKeySecretEnvironment" reason="프로세스 안 개발 서버는 티켓 주 키 없이 개발 키를 쓴다 - 게임 접속 티켓을 쓰지 않는다"/>
+	<DevCommand line="online.local.start Config/Server/Online/Hub.dev.json"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeout="20"/>
+	<Expect watch="Online.SessionState" is="Ready"/>
+	<DevCommand line="hub.online.login 1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="rating.answer 1990 1"/>
+	<DevCommand line="hub.online.wallet"/>
+	<WaitUntil watch="Hub.EconomyMonthPaid" equals="0" timeoutWall="30"/>
+	<Expect watch="Hub.OnlinePaidGem" equals="0"/>
+	<!-- ① -->
+	<DevCommand line="hub.online.storepurchase gem_pack"/>
+	<Expect watch="Hub.StorePurchaseFinished" equals="0"/>
+	<DevCommand line="hub.online.storeredeem"/>
+	<WaitUntil watch="Hub.StoreResult" is="Ok" timeoutWall="30"/>
+	<Expect watch="Hub.StorePurchaseFinished" equals="1"/>
+	<WaitUntil watch="Hub.OnlinePaidGem" equals="100" timeoutWall="30"/>
+	<WaitUntil watch="Hub.EconomyMonthPaid" equals="1200" timeoutWall="30"/>
+	<!-- ② -->
+	<DevCommand line="hub.online.storepurchase gem_pack"/>
+	<DevCommand line="hub.online.storeredeem"/>
+	<WaitUntil watch="Hub.StoreResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlinePaidGem" equals="200" timeoutWall="30"/>
+	<!-- ③ -->
+	<DevCommand line="hub.online.storewithdraw"/>
+	<WaitUntil watch="Hub.StoreResult" is="Ok" timeoutWall="30"/>
+	<DevCommand line="hub.online.wallet"/>
+	<WaitUntil watch="Hub.OnlinePaidGem" equals="100" timeoutWall="30"/>
+	<!-- ④ -->
+	<DevCommand line="hub.online.storewithdraw"/>
+	<WaitUntil watch="Hub.StoreResult" is="Ok" timeoutWall="30"/>
+	<DevCommand line="hub.online.wallet"/>
+	<AdvanceSimulation frames="60"/>
+	<Expect watch="Hub.OnlinePaidGem" equals="100"/>
+	<DevCommand line="rating.reset"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

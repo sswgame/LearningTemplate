@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  온라인 파티(파티장) — `py -3 -m Scripts online-service-session party` 가 서버 하나와 클라이언트 둘(`party_second` 가 짝)로 돈다.
+  ① 친구를 초대해 둘이 된다. ② 파티째 줄을 선다(arena_squad 는 넷이 모여야 서므로 둘은 기다린다). ③ 줄에서 빠진다. ④ 파티원을 내보낸다.
+-->
+<Scenario name="game.testbed.netpair.party_first" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<Launch variable="gv_firstScene" value="dev/game/maps/equipment_demo.scene.xml"/>
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<!-- ① -->
+	<DevCommand line="hub.online.friend list"/>
+	<WaitUntil watch="Log.Count" key="Hub.FriendList" atLeast="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.friend request hub_dev2"/>
+	<WaitUntil watch="Hub.FriendCount" equals="1" timeoutWall="90"/>
+	<DevCommand line="hub.online.party create"/>
+	<WaitUntil watch="Hub.PartyResult" is="Ok" timeoutWall="30"/>
+	<Expect watch="Hub.PartyMemberCount" equals="1"/>
+	<DevCommand line="hub.online.party invite"/>
+	<WaitUntil watch="Hub.PartyResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.PartyMemberCount" equals="2" timeoutWall="90"/>
+	<!-- ② -->
+	<Expect watch="Hub.PartyQueued" equals="0"/>
+	<DevCommand line="hub.online.party queue arena_squad"/>
+	<WaitUntil watch="Hub.PartyResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.PartyQueued" equals="1" timeoutWall="30"/>
+	<!-- ③ -->
+	<DevCommand line="hub.online.party unqueue"/>
+	<WaitUntil watch="Hub.PartyResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.PartyQueued" equals="0" timeoutWall="30"/>
+	<!-- ④ -->
+	<DevCommand line="hub.online.party kick 1"/>
+	<WaitUntil watch="Hub.PartyResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.PartyMemberCount" equals="1" timeoutWall="30"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>
