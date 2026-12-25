@@ -259,6 +259,7 @@ namespace sw
         float32                  _throttleTime{ 0.0f }; ///< 카운트다운 중 가속을 이어서 누른 시간
         int32                    _slipstreamCount{ 0 }; ///< 뒤 바람 부스트를 받은 횟수
         int32                    _startBoostCount{ 0 }; ///< 출발 부스트를 받은 횟수(0 또는 1)
+        int32                    _spinBoostCount{ 0 };  ///< 반중력 구간에서 맞닿아 부스트를 받은 횟수
         float32                  _coinScale{ 1.0f };    ///< 코인이 올린 최고 속도 배율
         int32                    _coinCount{ 0 };
         int32                    _lastCoin{ constant::invalid_index::kInt32 };

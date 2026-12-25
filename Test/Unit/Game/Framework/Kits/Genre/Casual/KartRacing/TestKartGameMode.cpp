@@ -179,6 +179,39 @@ SW_TEST_CASE_F( KartGameModeTest, DriverCommandsMoveTheKartAndTheStateRoundTrips
     _manager.endPlay();
 }
 
+/** @brief [KartGameModeTest] 차를 놓는 명령은 중심선 비율로 세우고 없는 차 · 틀린 방향은 거절하며, 거꾸로 출발선을 넘은 사람 차의 알림을 센다 */
+SW_TEST_CASE_F( KartGameModeTest, PlacedKartRevokesTheLapBackward )
+{
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    SW_EXPECT_FALSE( _pGameMode->placeRacerOnTrack( 0, 0.25f, 0.0f, 0 ) );
+    SW_EXPECT_FALSE( _pGameMode->placeRacerOnTrack( 9, 0.25f, 0.0f, 1 ) );
+    SW_EXPECT_FALSE( _pGameMode->giveRacerItem( 0, hashed_string( "green" ) ) ); // 아이템을 끈 경기다
+    SW_REQUIRE_TRUE( _pGameMode->placeRacerOnTrack( 0, 0.25f, 0.0f, 1 ) );
+    SW_EXPECT_NEAR( 0.0f, float3::getDistance( float3{ 0.0f, 0.0f, 40.0f }, _pGameMode->getRacerPosition( 0 )._value ), 0.5f );
+
+    KartRacerInput input;
+    input._vehicle._throttle = 1.0f;
+    const auto drive         = [&]( int32 lap )
+    {
+        for ( int32 frame = 0; frame < 180 && _pGameMode->getPlayerLap() != lap; ++frame )
+        {
+            SW_EXPECT_TRUE( _pGameMode->submitDriverInput( 0, input ) );
+            advance( 1 );
+        }
+    };
+    SW_REQUIRE_TRUE( _pGameMode->placeRacerOnTrack( 0, 0.98f, 0.0f, 1 ) );
+    drive( 1 );
+    SW_EXPECT_EQUAL( 1, _pGameMode->getPlayerLap() );
+    SW_EXPECT_EQUAL( 0, _pGameMode->findPlayerEventCount( hashed_string( "LapRevoked" ) ).value_or( -1 ) );
+    SW_REQUIRE_TRUE( _pGameMode->placeRacerOnTrack( 0, 0.02f, 0.0f, -1 ) );
+    drive( 0 );
+    SW_EXPECT_EQUAL( 0, _pGameMode->getPlayerLap() );
+    SW_EXPECT_EQUAL( 1, _pGameMode->findPlayerEventCount( hashed_string( "LapRevoked" ) ).value_or( -1 ) );
+    SW_EXPECT_FALSE( _pGameMode->findPlayerEventCount( hashed_string( "Nothing" ) ).has_value() );
+    _manager.endPlay();
+}
+
 /** @brief [KartGameModeTest] 화면 분할 판은 사람 둘이 각자 차를 몬다(AI 가 아니다) */
 SW_TEST_CASE_F( KartGameModeTest, SplitScreenDrivesTwoPlayerKarts )
 {
