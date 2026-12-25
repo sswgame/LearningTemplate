@@ -46,8 +46,9 @@ namespace sw
 
         /** @brief 켜져 있고 물의 수면 가까이에 있는 원천을 @p outList 에 채웁니다(앞의 내용은 지운다). 게임 스레드, 틱 밖(패킷 수집)에서 부릅니다. */
         static void collectDrawData( const GameObjectManager& manager, vector<WaterWakeDrawData>& outList );
-        /** @brief 높이 @p height 가 수면 높이 @p surfaceHeight 에서 `_surfaceReach` 안이면 true 입니다. */
-        bool isNearSurface( float32 height, float32 surfaceHeight ) const;
+        /** @brief 켜져 있고 오브젝트 자리가 물의 수면에서 `_surfaceReach` 안이면 true 입니다. 이때 움직이면 항적이 남는다. */
+        FUNCTION( Watch = "Water.WakeOnSurface", Tooltip = "1 while the wake source on target is close enough to a water surface to leave a wake when it moves" )
+        bool isOnWaterSurface() const;
 
     private:
         PROPERTY( Category = "Wake", DisplayName = "Radius", Min = 0.05, Units = m, Tooltip = "Radius of the water pressed down under the object" )

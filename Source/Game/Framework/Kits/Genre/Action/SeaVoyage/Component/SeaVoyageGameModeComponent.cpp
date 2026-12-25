@@ -220,7 +220,7 @@ namespace sw
         }
     }
 
-    bool SeaVoyageGameModeComponent::applyHostSnapshot( const SeaVoyageSnapshot& snapshot, GameSeconds frameTime )
+    bool SeaVoyageGameModeComponent::applyHostSnapshot( const SeaVoyageSnapshot& snapshot )
     {
         if ( hasVoyage() == false || _sim.applySnapshot( snapshot ) == false )
             return false;
@@ -243,7 +243,6 @@ namespace sw
                 0.0f } );
         }
         writeFlood( manager );
-        _sim.stepWake( frameTime.count() );
         finishIfDecided();
         return true;
     }
@@ -328,14 +327,6 @@ namespace sw
         if ( hasVoyage() == false )
             return nullopt;
         return optional<int32>{ _sim.getChartedCount() };
-    }
-
-    optional<int32> SeaVoyageGameModeComponent::findWakeCount() const
-    {
-        if ( hasVoyage() == false )
-            return nullopt;
-        const size_t count = _sim.getShip( SeaVoyageSimulation::kPlayerShip )._listWake.size() + _sim.getShip( SeaVoyageSimulation::kEnemyShip )._listWake.size();
-        return optional<int32>{ static_cast<int32>( count ) };
     }
 
     optional<int32> SeaVoyageGameModeComponent::findBoarding() const

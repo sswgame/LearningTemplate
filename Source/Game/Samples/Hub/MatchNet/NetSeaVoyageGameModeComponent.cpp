@@ -95,7 +95,7 @@ namespace sw
         if ( const SeaVoyageSnapshot* const pRemote = _session.findRemoteSea() )
         {
             // 호스트의 상태가 있으면 이쪽 규칙을 돌리지 않는다. 판이 맞지 않는 상태(카탈로그가 다른 빌드)는 메시지 판이 이미 끊는다.
-            if ( applyHostSnapshot( *pRemote, frameTime ) )
+            if ( applyHostSnapshot( *pRemote ) )
             {
                 sendInput( frameTime );
                 return;

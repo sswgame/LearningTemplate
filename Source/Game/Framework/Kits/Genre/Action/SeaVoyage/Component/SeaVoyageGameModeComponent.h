@@ -88,8 +88,6 @@ namespace sw
         optional<float32> findPlayerFlood() const;
         FUNCTION( Watch = "SeaVoyage.Charted", Tooltip = "Sites already on the sea chart" )
         optional<int32> findChartedCount() const;
-        FUNCTION( Watch = "SeaVoyage.Wake", Tooltip = "Wake points behind both ships" )
-        optional<int32> findWakeCount() const;
         FUNCTION( Watch = "SeaVoyage.Boarding", Tooltip = "1 while crews fight on one deck" )
         optional<int32> findBoarding() const;
         FUNCTION( Watch = "SeaVoyage.Gold", Tooltip = "Gold salvaged from wrecks" )
@@ -129,7 +127,7 @@ namespace sw
          * @brief 규칙을 돌리는 대신 호스트가 보낸 상태를 덮습니다(클라이언트). 배 두 척을 그 자세로 옮기고 침수를 폰툰에 싣고, 판이 끝났으면 결과를 냅니다.
          * @return 칸 수가 이 판과 맞지 않으면 false 입니다.
          */
-        [[nodiscard]] bool applyHostSnapshot( const SeaVoyageSnapshot& snapshot, GameSeconds frameTime );
+        [[nodiscard]] bool applyHostSnapshot( const SeaVoyageSnapshot& snapshot );
 
     private:
         /** @brief 두 배의 자세를 규칙에 넣습니다. 배가 없으면 false 입니다. */

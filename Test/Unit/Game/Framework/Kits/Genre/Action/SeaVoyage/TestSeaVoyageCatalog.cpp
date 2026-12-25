@@ -105,11 +105,9 @@ SW_TEST_CASE( SeaVoyageSimulationTest, BoardingFightsInDeckSpace )
     SW_EXPECT_FALSE( sim.isBoarding() );
 
     sw::SeaPose turned;
-    turned._position       = sw::float2{ 10.0f, 0.0f };
-    turned._forward        = sw::float2{ 1.0f, 0.0f };
-    const sw::float2 world = sw::SeaVoyageSimulation::toWorld( turned, sw::float2{ 1.0f, 2.0f } );
-    const sw::float2 deck  = sw::SeaVoyageSimulation::toDeck( turned, world );
-    SW_EXPECT_TRUE( world._x == 12.0f && world._y == -1.0f );
+    turned._position      = sw::float2{ 10.0f, 0.0f };
+    turned._forward       = sw::float2{ 1.0f, 0.0f };
+    const sw::float2 deck = sw::SeaVoyageSimulation::toDeck( turned, sw::float2{ 12.0f, -1.0f } );
     SW_EXPECT_TRUE( deck._x == 1.0f && deck._y == 2.0f );
 }
 

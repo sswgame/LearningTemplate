@@ -8,7 +8,9 @@
 #include "Engine/World/Environment/EnvironmentMaterial.h"
 #include "Engine/World/Environment/Fog/FogSettings.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
+#include "Engine/World/Environment/Water/WaterWakeComponent.h"
 #include "Engine/World/Environment/Water/WaterWaveMath.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
@@ -481,6 +483,35 @@ SW_TEST_CASE( WaterTest, EmptyMaterialIsAReadError )
     SW_EXPECT_EQUAL( 1u, ObjectValidation::reportEmptyRequired( *pWater ) );
     pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
     SW_EXPECT_EQUAL( 0u, ObjectValidation::reportEmptyRequired( *pWater ) );
+}
+
+/** @brief [WaterTest] 항적 원천은 물의 수면 가까이에 있을 때만 그리기 값을 낸다. 물 밖 · 물에서 뜬 자리는 내지 않는다 */
+SW_TEST_CASE( WaterTest, WakeSourceNeedsTheSurfaceNearby )
+{
+    GameObjectManager   manager;
+    WaterBodyComponent* pLake = manager.createGameObject( hashed_string( "Lake" ) )->addComponent<WaterBodyComponent>();
+    pLake->setLocalPosition( float3{ 0.0f, 5.0f, 0.0f } );
+    pLake->setSize( float2{ 10.0f, 10.0f } );
+    pLake->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
+    pLake->rebuildSurface();
+    GameObject*         pShip = manager.createGameObject( hashed_string( "Ship" ) );
+    SceneComponent*     pRoot = pShip->addComponent<SceneComponent>();
+    WaterWakeComponent* pWake = pShip->addComponent<WaterWakeComponent>();
+    SW_REQUIRE_NOT_NULL( pRoot );
+    SW_REQUIRE_NOT_NULL( pWake );
+
+    vector<WaterWakeDrawData> listSource;
+    pRoot->setLocalPosition( float3{ 1.0f, 5.3f, 1.0f } );
+    WaterWakeComponent::collectDrawData( manager, listSource );
+    SW_EXPECT_TRUE( pWake->isOnWaterSurface() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listSource.size() );
+    SW_EXPECT_NEAR( 5.3f, listSource[0]._position._y, 1.0e-5f );
+
+    pRoot->setLocalPosition( float3{ 1.0f, 8.0f, 1.0f } ); // 수면에서 3 m 떴다
+    SW_EXPECT_FALSE( pWake->isOnWaterSurface() );
+    pRoot->setLocalPosition( float3{ 50.0f, 5.0f, 1.0f } ); // 호수 밖
+    WaterWakeComponent::collectDrawData( manager, listSource );
+    SW_EXPECT_TRUE( listSource.empty() );
 }
 
 SW_TEST_FILE_END()
