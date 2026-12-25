@@ -24,6 +24,11 @@ namespace sw
     {
     }
 
+    optional<int32> PlayerStateComponent::findProgressFlag( string_view flag ) const
+    {
+        return _progressFlags.findDeclaredFlag( flag );
+    }
+
     void PlayerStateComponent::serializeState( StateIO& io )
     {
         io.reflected( *this );

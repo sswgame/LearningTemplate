@@ -19,7 +19,11 @@
 	<WaitUntil watch="Skirmish.PowerShortage" equals="0" timeoutFrames="30"/>
 	<!-- 충전 45 초(배속 1). -->
 	<WaitUntil watch="Skirmish.SuperweaponReadyCount" equals="1" timeoutFrames="3600"/>
-	<DevCommand line="skirmish.launch 30 30"/>
+	<!-- 착탄 자리의 적 건물(미사일 포탑, 체력 200)은 폭발(피해 250, 반경 4)에 부서진다. 내 사일로 · 발전소는 5 넘게 떨어져 있다 -->
+	<DevCommand line="skirmish.spawnEnemy missile_turret 24 26"/>
+	<Expect watch="Skirmish.EnemyUnitCount" key="missile_turret" equals="1"/>
+	<DevCommand line="skirmish.launch 25 27"/>
 	<WaitUntil watch="Skirmish.SuperweaponReadyCount" equals="0" timeoutFrames="30"/>
+	<WaitUntil watch="Skirmish.EnemyUnitCount" key="missile_turret" equals="0" timeoutFrames="30"/>
 	<Pass/>
 </Scenario>

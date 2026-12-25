@@ -260,7 +260,9 @@ namespace sw
         /**
          * @brief base 값을 정합니다. 세트의 훅으로 클램프하고, current 를 다시 집계한 뒤 알립니다. 어트리뷰트가 없으면 false, @p value 가 유한하지 않으면 오류를 남기고 false 입니다.
          * @details 즉시 이펙트가 아니라 코드에서 직접 바꿀 때 씁니다. 레벨 업, 세이브 불러오기, 디버그가 해당합니다.
+         *          개발 명령 `cheat.attribute.object` 는 이름 붙은 오브젝트 하나만 고친다(`cheat.attribute` 는 씬의 모든 어빌리티 시스템에 걸려 기수와 탈것을 가를 수 없다).
          */
+        FUNCTION( DevCommand = "cheat.attribute.object", Tooltip = "Set an attribute's base value on the named object's ability system only" )
         bool setAttributeBaseValue( const hashed_string& name, float32 value );
         /**
          * @brief current 가 바뀔 때 부를 델리게이트를 겁니다(언리얼 `GetGameplayAttributeValueChangeDelegate`).

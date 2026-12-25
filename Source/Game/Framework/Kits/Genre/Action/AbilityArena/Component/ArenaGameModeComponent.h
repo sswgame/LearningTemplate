@@ -353,7 +353,7 @@ namespace sw
         AutoPlayPossession _autoPlay; ///< 자동 전투 AI 조종자(켜 있는 동안 산다)와 플레이어 폰의 빙의
         PROPERTY( RuntimeState )
         optional<Countdown> _playerRespawn{}; ///< 플레이어가 없으면 다시 등장하기까지 남은 시간
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Watch = "Arena.Wave", Tooltip = "Wave the arena is on (1 = the first wave)" )
         uint32 _wave{ 0 };
         PROPERTY( RuntimeState, Watch = "Arena.KillCount", Tooltip = "Enemies felled this game" )
         uint32 _killCount{ 0 };

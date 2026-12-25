@@ -11,7 +11,6 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/Gameplay/Behavior/FlagRegistry.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -248,10 +247,9 @@ namespace sw
     optional<int32> GameStateComponent::findGameFlag( string_view flag ) const
     {
         const GameStateComponent* const pState = findOpenInOwnScene();
-        const optional<FlagName>        name   = FlagRegistry::find( flag ); // 선언되지 않은 플래그(*.flags.xml 에 없음)는 읽지 못한다
-        if ( pState == nullptr || name.has_value() == false )
+        if ( pState == nullptr )
             return nullopt;
-        return pState->getFlags().getFlag( *name );
+        return pState->getFlags().findDeclaredFlag( flag );
     }
 
     optional<bool> GameStateComponent::findSoundPlaying( string_view event ) const

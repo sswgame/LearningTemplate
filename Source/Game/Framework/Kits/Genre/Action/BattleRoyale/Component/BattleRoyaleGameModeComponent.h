@@ -200,6 +200,25 @@ namespace sw
             return _match.transform( []( const BattleRoyaleMatch& match )
             { return match.getZone().getRadius(); } );
         }
+        FUNCTION( Watch = "BattleRoyale.ZoneCenterX", Tooltip = "X of the current safe zone centre" )
+        optional<float32> findZoneCenterX() const
+        {
+            return _match.transform( []( const BattleRoyaleMatch& match )
+            { return match.getZone().getCenter()._x; } );
+        }
+        /** @brief 다음 안전 구역의 중심입니다. 판을 열 때 판 씨앗으로 고르므로 씨앗이 같으면 판마다 같다(`WorldSeed`). */
+        FUNCTION( Watch = "BattleRoyale.NextZoneX", Tooltip = "X of the next safe zone centre (the same every match opened with the same seed)" )
+        optional<float32> findNextZoneX() const
+        {
+            return _match.transform( []( const BattleRoyaleMatch& match )
+            { return match.getZone().getNextCenter()._x; } );
+        }
+        FUNCTION( Watch = "BattleRoyale.NextZoneY", Tooltip = "Y of the next safe zone centre (the same every match opened with the same seed)" )
+        optional<float32> findNextZoneY() const
+        {
+            return _match.transform( []( const BattleRoyaleMatch& match )
+            { return match.getZone().getNextCenter()._y; } );
+        }
         FUNCTION( Watch = "BattleRoyale.PlayerDropStage", Tooltip = "BattleRoyaleDropPhase name of the player" )
         BattleRoyaleDropPhase getPlayerDropPhase() const;
 

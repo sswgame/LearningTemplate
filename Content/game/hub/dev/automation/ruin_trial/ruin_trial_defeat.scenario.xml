@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  유적 시련(ruintrial)의 호리병 · 낙마 · 패배: 호리병은 깎인 체력에서만 줄고 50 을 채운다. 탄 채 큰 한 방을 맞으면 떨어진다.
+  목숨마다 회생이 한 번(revives 1) 있고, 죽음이 한도(maxDeaths 3)를 넘는 네 번째 죽음에 시련이 실패한다.
+  치명 피해는 개발 명령(ruintrial.hurt)으로 준다. 회생 직후에는 무적이라 150 프레임 뒤에 다시 준다. 적은 가만히 둔다(ruintrial.pacify — 되살아날 때마다 다시 건다).
+  값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/ruin_trial/ruin_trial_defeat.scenario.xml -unattended
+-->
+<Scenario name="game.ruin_trial.ruin_trial_defeat" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="ruintrial"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="RuinTrial.Preparing" equals="1" timeoutFrames="120"/>
+	<Action name="RuinTrial.Start"/>
+	<WaitUntil watch="RuinTrial.Phase" is="Explore" timeoutFrames="30"/>
+	<DevCommand line="ruintrial.pacify Director 1"/>
+	<Expect watch="RuinTrial.Deaths" equals="0"/>
+	<Expect watch="RuinTrial.Revives" equals="0"/>
+
+	<!-- 호리병: 피해 60 을 받고(체력 100 가운데 40) 마시면 50 이 차고 수가 3 → 2 다. 체력이 가득이면 마시지 않는다 -->
+	<Expect watch="RuinTrial.Flasks" equals="3"/>
+	<Action name="RuinTrial.Flask"/>
+	<AdvanceSimulation frames="10"/> <!-- 가득 찬 체력에서는 줄지 않는다(일어나지 않음 — 시간이 내용) -->
+	<Expect watch="RuinTrial.Flasks" equals="3"/>
+	<DevCommand line="ruintrial.hurt Director 60"/>
+	<WaitUntil watch="RuinTrial.PlayerHealth" near="0.4" tolerance="0.01" timeoutFrames="30"/>
+	<Action name="RuinTrial.Flask"/>
+	<WaitUntil watch="RuinTrial.Flasks" equals="2" timeoutFrames="30"/>
+	<WaitUntil watch="RuinTrial.PlayerHealth" near="0.9" tolerance="0.01" timeoutFrames="30"/>
+	<!-- 낙마: 탄 채 한 방 21(한도 mountThrowDamage 20 초과)을 맞으면 떨어진다 -->
+	<Action name="RuinTrial.Mount"/>
+	<WaitUntil watch="RuinTrial.Mounted" equals="1" timeoutFrames="30"/>
+	<Expect watch="RuinTrial.Dismounts" equals="0"/>
+	<DevCommand line="ruintrial.hurt Director 21"/>
+	<WaitUntil watch="RuinTrial.Dismounts" equals="1" timeoutFrames="30"/>
+	<Expect watch="RuinTrial.Mounted" equals="0"/>
+	<WaitUntil watch="RuinTrial.PlayerHealth" near="0.69" tolerance="0.01" timeoutFrames="30"/>
+
+	<!-- 첫 목숨: 회생 → 죽음(말뚝에서 다시 선다) -->
+	<DevCommand line="ruintrial.hurt Director 500"/>
+	<WaitUntil watch="RuinTrial.Revives" equals="1" timeoutFrames="30"/>
+	<Expect watch="RuinTrial.Deaths" equals="0"/>
+	<AdvanceSimulation frames="150"/> <!-- 회생 뒤 무적이 끝나는 시간(시간이 내용) -->
+	<DevCommand line="ruintrial.hurt Director 500"/>
+	<WaitUntil watch="RuinTrial.Deaths" equals="1" timeoutFrames="30"/>
+	<Expect watch="RuinTrial.Phase" is="Explore"/>
+	<DevCommand line="ruintrial.pacify Director 1"/>
+
+	<!-- 둘째 · 셋째 목숨: 회생은 목숨마다 다시 찬다 -->
+	<DevCommand line="ruintrial.hurt Director 500"/>
+	<WaitUntil watch="RuinTrial.Revives" equals="2" timeoutFrames="30"/>
+	<AdvanceSimulation frames="150"/> <!-- 회생 뒤 무적이 끝나는 시간(시간이 내용) -->
+	<DevCommand line="ruintrial.hurt Director 500"/>
+	<WaitUntil watch="RuinTrial.Deaths" equals="2" timeoutFrames="30"/>
+	<DevCommand line="ruintrial.pacify Director 1"/>
+	<DevCommand line="ruintrial.hurt Director 500"/>
+	<WaitUntil watch="RuinTrial.Revives" equals="3" timeoutFrames="30"/>
+	<AdvanceSimulation frames="150"/> <!-- 회생 뒤 무적이 끝나는 시간(시간이 내용) -->
+	<DevCommand line="ruintrial.hurt Director 500"/>
+	<WaitUntil watch="RuinTrial.Deaths" equals="3" timeoutFrames="30"/>
+	<Expect watch="RuinTrial.Phase" is="Explore"/> <!-- 한도(3)까지는 다시 선다 -->
+	<DevCommand line="ruintrial.pacify Director 1"/>
+
+	<!-- 넷째 목숨: 한도를 넘는 죽음에 실패한다 -->
+	<DevCommand line="ruintrial.hurt Director 500"/>
+	<WaitUntil watch="RuinTrial.Revives" equals="4" timeoutFrames="30"/>
+	<AdvanceSimulation frames="150"/> <!-- 회생 뒤 무적이 끝나는 시간(시간이 내용) -->
+	<DevCommand line="ruintrial.hurt Director 500"/>
+	<WaitUntil watch="RuinTrial.Deaths" equals="4" timeoutFrames="30"/>
+	<WaitUntil watch="RuinTrial.Phase" is="Failed" timeoutFrames="30"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<ExpectLog id="RuinTrial.Result" count="1"/>
+	<Pass/>
+</Scenario>

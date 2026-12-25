@@ -102,6 +102,10 @@ namespace sw
         optional<int32> findDeaths() const;
         FUNCTION( Watch = "RuinTrial.Revives", Tooltip = "Player revives in this run" )
         optional<int32> findRevives() const;
+        FUNCTION( Watch = "RuinTrial.Dismounts", Tooltip = "Times a heavy hit threw the player off the mount in this run" )
+        optional<int32> findDismounts() const;
+        FUNCTION( Watch = "RuinTrial.Flasks", Tooltip = "Healing flasks left in this life" )
+        optional<int32> findFlasks() const;
         FUNCTION( Watch = "RuinTrial.Recoveries", Tooltip = "Bloodstains recovered in this run" )
         optional<int32> findRecoveries() const;
         FUNCTION( Watch = "RuinTrial.StandoffWins", Tooltip = "Standoffs won in this run" )
