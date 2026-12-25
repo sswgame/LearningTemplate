@@ -13,6 +13,7 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Registry/ScopedChainHead.h"
 
 SW_TEST_FILE_BEGIN( TestModuleRegistrarHeads )
 
@@ -60,20 +61,13 @@ namespace
          */
         struct HeadGuard
         {
-            RegistrationChain<ModuleObjectRegistrar>&    _objectChain{ ModuleObjectRegistrar::getChain() };
-            RegistrationChain<ModuleSubsystemRegistrar>& _subsystemChain{ ModuleSubsystemRegistrar::getChain() };
-            ModuleObjectRegistrar*                       _pSavedObject{ _objectChain.getHead() };
-            ModuleSubsystemRegistrar*                    _pSavedSubsystem{ _subsystemChain.getHead() };
+            test::ScopedChainHead<ModuleObjectRegistrar>    _objectHead{ ModuleObjectRegistrar::getChain() };
+            test::ScopedChainHead<ModuleSubsystemRegistrar> _subsystemHead{ ModuleSubsystemRegistrar::getChain() };
 
             HeadGuard()
             {
-                _objectChain.resetHead( nullptr );
-                _subsystemChain.resetHead( nullptr );
-            }
-            ~HeadGuard()
-            {
-                _objectChain.resetHead( _pSavedObject );
-                _subsystemChain.resetHead( _pSavedSubsystem );
+                ModuleObjectRegistrar::getChain().resetHead( nullptr );
+                ModuleSubsystemRegistrar::getChain().resetHead( nullptr );
             }
         };
 

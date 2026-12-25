@@ -1,6 +1,7 @@
 // NetSecurityTest — TLS 컨텍스트 도우미: 설정 경로 풀기, 짝 없는 인증서 · 키와 없는 파일의 거절, 이름도 지문도 없는 클라이언트를 만들지 않는 것, 모드 팩이 덮은 믿을 인증서의 거절(nogpu).
 #include "pch.h"
 
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -131,12 +132,7 @@ SW_TEST_CASE( NetSecurityTest, ClientRefusesATrustAssetFromAModPack )
 
     PackManager& packs = game::getSubsystem<AssetManager>().getPackManager();
     SW_REQUIRE_TRUE( packs.mountPatchPack( modPack, packs.getTopPriority() + 1000, {} ) );
-    struct UnmountOnExit
-    {
-        PackManager&        _packs;
-        const AbsolutePath& _pack;
-        ~UnmountOnExit() { (void)_packs.unmountPack( _pack ); }
-    } unmount{ packs, modPack };
+    const ScopeExit unmountPack{ [&packs, &modPack]() { (void)packs.unmountPack( modPack ); } };
 
     GameSettings settings;
     SW_REQUIRE_TRUE( PropertySerializer::applyPropertyText( settings, hashed_string( "_onlineTrustFile" ), kTrustAssetID ) );

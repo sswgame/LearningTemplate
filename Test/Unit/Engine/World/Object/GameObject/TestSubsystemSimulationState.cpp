@@ -178,18 +178,6 @@ namespace
         return listSubsystem;
     }
 
-    /** @brief 테스트 동안만 등록 줄을 올립니다. */
-    struct ScopedSubsystemRegistration
-    {
-        Subscription _binding;
-
-        explicit ScopedSubsystemRegistration( const SceneSubsystemRegistration& registration )
-            : _binding{ SceneSubsystemRegistry::subscribeEntry( &registration ) }
-        {
-            SW_ASSERT( _binding.isActive() );
-        }
-    };
-
     SceneSubsystemRegistration makeProbeLine( uint32 version )
     {
         SW_ASSERT( version <= 1 );
@@ -201,7 +189,9 @@ namespace
     bool captureWithProbe( uint32 value, vector<uint8>& outBytes )
     {
         const SceneSubsystemRegistration  line = makeProbeLine( 0 );
-        const ScopedSubsystemRegistration scope{ line };
+        const Subscription scope = SceneSubsystemRegistry::subscribeEntry( &line );
+        if ( scope.isActive() == false )
+            return false;
         GameObjectManager                 manager;
         manager.getSubsystem<StateProbeSubsystem>()._value = value;
         return manager.writeSimulationState( outBytes );
@@ -214,7 +204,8 @@ SW_TEST_CASE( SceneSimulationStateTest, RegisteredChunkRoundTrips )
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( captureWithProbe( 0x5eedu, bytes ) );
     const SceneSubsystemRegistration    line = makeProbeLine( 0 );
-    const ScopedSubsystemRegistration   scope{ line };
+    const Subscription scope = SceneSubsystemRegistry::subscribeEntry( &line );
+    SW_REQUIRE_TRUE( scope.isActive() );
     GameObjectManager                   manager;
     const unordered_map<uint64, uint64> mapObjectID;
     SW_REQUIRE_TRUE( manager.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
@@ -241,7 +232,8 @@ SW_TEST_CASE( SceneSimulationStateTest, MissingChunkIsRejected )
         SW_REQUIRE_TRUE( recorded.writeSimulationState( bytes ) );
     }
     const SceneSubsystemRegistration  line = makeProbeLine( 0 );
-    const ScopedSubsystemRegistration scope{ line };
+    const Subscription scope = SceneSubsystemRegistry::subscribeEntry( &line );
+    SW_REQUIRE_TRUE( scope.isActive() );
     GameObjectManager                 manager;
     manager.getSubsystem<StateProbeSubsystem>()._value = 3u;
     const unordered_map<uint64, uint64> mapObjectID;
@@ -293,7 +285,8 @@ SW_TEST_CASE( SceneSimulationStateTest, OtherVersionIsRejected )
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( captureWithProbe( 9u, bytes ) );
     const SceneSubsystemRegistration    line = makeProbeLine( 1 );
-    const ScopedSubsystemRegistration   scope{ line };
+    const Subscription scope = SceneSubsystemRegistry::subscribeEntry( &line );
+    SW_REQUIRE_TRUE( scope.isActive() );
     GameObjectManager                   manager;
     const unordered_map<uint64, uint64> mapObjectID;
     SW_EXPECT_LOG( "SubsystemSimulationChunks.Version" );

@@ -4,8 +4,8 @@
 #include "Core/File/PathText.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/File/UserDataPath.h"
-#include "Core/Process/Process.h"
 
+#include "Framework/ScopedEnvironmentVariable.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestProcessRoots )
@@ -35,10 +35,8 @@ SW_TEST_CASE( ProcessRootsTest, SourceTreeIsReadOnlyFromTheBuildBinaryFolder )
 SW_TEST_CASE( ProcessRootsTest, InstalledDataFolderIsUnderTheUserDataFolder )
 {
     const AbsolutePath binary = test::makeScratchPath( "install/Bin" );
-    string             previous;
-    const bool         bHadValue = Process::tryReadEnvironment( kUserDataRootVariable, previous );
-    const AbsolutePath userRoot  = test::makeScratchPath( "userdata" );
-    SW_REQUIRE_TRUE( Process::trySetEnvironment( kUserDataRootVariable, userRoot.str() ) );
+    const AbsolutePath userRoot = test::makeScratchPath( "userdata" );
+    const test::ScopedEnvironmentVariable rootOverride{ kUserDataRootVariable, userRoot.str() };
 #if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX )
     SW_EXPECT_TRUE( ProcessRoots::findInstalledDataFolder( binary, "Hub" ) == userRoot.join( "hub" ) );
     SW_EXPECT_FALSE( ProcessRoots::findInstalledDataFolder( binary, "Hub" ) == ProcessRoots::findInstalledDataFolder( binary, "Other" ) );
@@ -47,10 +45,6 @@ SW_TEST_CASE( ProcessRootsTest, InstalledDataFolderIsUnderTheUserDataFolder )
 #else
     #error "Unsupported platform"
 #endif
-    if ( bHadValue )
-        SW_EXPECT_TRUE( Process::trySetEnvironment( kUserDataRootVariable, previous ) );
-    else
-        SW_EXPECT_TRUE( Process::tryUnsetEnvironment( kUserDataRootVariable ) );
 }
 
 /**

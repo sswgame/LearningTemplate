@@ -3,6 +3,7 @@
 
 #include "Core/Process/Process.h"
 
+#include "Framework/ScopedEnvironmentVariable.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestProcessEnvironment )
@@ -11,33 +12,6 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 케이스가 건드린 환경 변수의 옛 상태(없음 · 값)를 저장했다가 끝날 때 되돌립니다 — 프로세스 환경은 케이스 사이에 새지 않게 한다. */
-    class ScopedEnvironmentVariable
-    {
-    public:
-        explicit ScopedEnvironmentVariable( string name )
-            : _name{ std::move( name ) }
-            , _bHadValue{ Process::tryReadEnvironment( _name, _previous ) }
-        {
-        }
-
-        ~ScopedEnvironmentVariable()
-        {
-            if ( _bHadValue )
-                (void)Process::trySetEnvironment( _name, _previous ); // 소멸자에서는 알릴 길이 없다 - 이름은 읽을 때 검증된 유효한 이름이다
-            else
-                (void)Process::tryUnsetEnvironment( _name ); // 위와 같다
-        }
-
-        ScopedEnvironmentVariable( const ScopedEnvironmentVariable& )            = delete;
-        ScopedEnvironmentVariable& operator=( const ScopedEnvironmentVariable& ) = delete;
-
-    private:
-        string _name;
-        string _previous;
-        uint8  _bHadValue : 1;
-    };
-
     constexpr const utf8* kProcessEnvironmentTestVariable = "SW_TEST_PROCESS_ENVIRONMENT_VARIABLE";
 } // namespace
 
@@ -46,7 +20,7 @@ namespace
  */
 SW_TEST_CASE( ProcessEnvironmentTest, DistinguishesUnsetEmptyAndSet )
 {
-    ScopedEnvironmentVariable restore{ kProcessEnvironmentTestVariable };
+    const test::ScopedEnvironmentVariable restore{ kProcessEnvironmentTestVariable };
     string                    value{ "stale" };
 
     SW_REQUIRE_TRUE( Process::tryUnsetEnvironment( kProcessEnvironmentTestVariable ) );
@@ -71,7 +45,7 @@ SW_TEST_CASE( ProcessEnvironmentTest, DistinguishesUnsetEmptyAndSet )
  */
 SW_TEST_CASE( ProcessEnvironmentTest, SetOverwritesUnsetRemovesAndKeepsUTF8 )
 {
-    ScopedEnvironmentVariable restore{ kProcessEnvironmentTestVariable };
+    const test::ScopedEnvironmentVariable restore{ kProcessEnvironmentTestVariable };
     string                    value;
 
     SW_REQUIRE_TRUE( Process::trySetEnvironment( kProcessEnvironmentTestVariable, "first" ) );

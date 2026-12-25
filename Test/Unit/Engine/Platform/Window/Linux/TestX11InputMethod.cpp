@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Base/PlatformOSHeaders.h"
+#include "Core/Base/ScopedRollback.h"
 
 #include "Engine/Platform/Window/Linux/X11InputMethod.h"
 
@@ -13,35 +14,12 @@ SW_TEST_FILE_BEGIN( TestX11InputMethod )
 
 using namespace sw;
 
-namespace
-{
-    /** @brief 케이스 동안 `LC_CTYPE` 를 바꾸고 끝나면 되돌립니다. */
-    class CharacterLocaleScope
-    {
-    public:
-        explicit CharacterLocaleScope( const char* pLocale )
-            : _previous{ std::setlocale( LC_CTYPE, nullptr ) }
-            , _bApplied{ SW_FALSE }
-        {
-            _bApplied = std::setlocale( LC_CTYPE, pLocale ) != nullptr ? SW_TRUE : SW_FALSE;
-        }
-        ~CharacterLocaleScope() { (void)std::setlocale( LC_CTYPE, _previous.c_str() ); }
-        CharacterLocaleScope( const CharacterLocaleScope& )            = delete;
-        CharacterLocaleScope& operator=( const CharacterLocaleScope& ) = delete;
-
-        bool isApplied() const { return _bApplied == SW_TRUE; }
-
-    private:
-        string _previous;
-        uint8  _bApplied : 1;
-    };
-} // namespace
-
 /** @brief [X11InputMethodTest] UTF-8 로캘의 한글 조합 글은 그대로 UTF-8 이고, 로캘에서 틀린 바이트는 오류로 멈춘다(그 앞까지만 붙는다) */
 SW_TEST_CASE( X11InputMethodTest, PreeditTextIsDecodedWithTheLocale )
 {
-    const CharacterLocaleScope locale{ "C.UTF-8" };
-    SW_REQUIRE_TRUE_MSG( locale.isApplied(), "the C.UTF-8 locale is part of glibc 2.35+ - the Linux test machine must have it" );
+    const string previousLocale{ std::setlocale( LC_CTYPE, nullptr ) };
+    const ScopeExit restoreLocale{ [&previousLocale]() { (void)std::setlocale( LC_CTYPE, previousLocale.c_str() ); } };
+    SW_REQUIRE_TRUE_MSG( std::setlocale( LC_CTYPE, "C.UTF-8" ) != nullptr, "the C.UTF-8 locale is part of glibc 2.35+ - the Linux test machine must have it" );
 
     string text;
     SW_EXPECT_TRUE( X11InputMethod::appendLocaleText( "\xEA\xB0\x80\xEB\x82\x98", text ) ); // 가나
