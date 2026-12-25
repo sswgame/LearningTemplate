@@ -152,6 +152,17 @@ namespace sw
             _listCell.erase( _listCell.begin() + static_cast<ptrdiff_t>( *found ) );
     }
 
+    void VoxelSignal::collectCells( const VoxelWorld& world )
+    {
+        clear();
+        world.forEachStoredBlock( [this]( const VoxelCoord& coord, VoxelBlockIndex block )
+        {
+            if ( isSignalBlock( block ) )
+                _listCell.push_back( coord );
+        } );
+        std::sort( _listCell.begin(), _listCell.end(), &VoxelSignalInternal::isBefore ); // 저장본 사전의 차례가 상태 바이트에 들지 않게
+    }
+
     void VoxelSignal::clear()
     {
         _listCell.clear();

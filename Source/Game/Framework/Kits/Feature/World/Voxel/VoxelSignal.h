@@ -46,6 +46,8 @@ namespace sw
         static optional<VoxelBlockIndex> findToggled( const VoxelBlockCatalog& catalog, VoxelBlockIndex block );
         /** @brief 바뀐 칸이 회로 블록이면 목록에 넣고, 아니면 뺍니다. */
         void notifyEdit( const VoxelWorld& world, const VoxelCoord& coord );
+        /** @brief 월드를 통째로 바꾼(섬 불러오기) 뒤 @p world 의 저장본에서 회로 칸을 다시 모읍니다. 섬 바이트에는 회로 칸이 없다 — 모으지 않으면 다시 손댈 때까지 회로가 돌지 않는다. */
+        void collectCells( const VoxelWorld& world );
         /**
          * @brief 회로를 한 번 계산해 전선 · 피스톤 블록을 바꿉니다. @p feetCell 은 서 있는 몸의 발 칸입니다(감지기).
          * @details 걸음이 읽는 것(칸 · 블록 · 감지기 위의 발 · 피스톤 위 두 칸)이 앞 걸음과 같으면 결과도 같아 회로를 다시 만들지 않습니다.

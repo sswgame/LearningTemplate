@@ -1580,6 +1580,38 @@ SW_TEST_CASE( VoxelSignalTest, LeverPowersWireAndStickyPistonLiftsTheBlockAbove 
     SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 4, 2, 2 } ) == rig._stone );
 }
 
+// 섬 바이트에는 회로 칸이 없다. 불러온 월드에서 칸을 다시 모으면 손대지 않아도 회로가 돈다.
+SW_TEST_CASE( VoxelSignalTest, LoadedIslandCircuitRunsWithoutAnEdit )
+{
+    VoxelFixture rig;
+    rig.layFloor( 0 );
+    const auto addRole = [&rig]( const utf8* pID, VoxelSignalRole role )
+    {
+        VoxelBlockDef block;
+        block._id     = hashed_string( pID );
+        block._name   = pID;
+        block._signal = role;
+        return rig._catalog.addBlock( block ).value();
+    };
+    const VoxelBlockIndex leverOn = addRole( "lever_on", VoxelSignalRole::LeverOn );
+    const VoxelBlockIndex wire    = addRole( "wire", VoxelSignalRole::Wire );
+    const VoxelBlockIndex wireOn  = addRole( "wire_on", VoxelSignalRole::WireOn );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 2, 3, 5, leverOn ) );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 3, 3, 5, wire ) );
+    Archive written;
+    rig._world.writeState( written );
+    Archive reader( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( rig._world.readState( reader ) );
+
+    VoxelSignal signal;
+    signal.setBlocks( rig._catalog );
+    signal.collectCells( rig._world );
+    vector<VoxelCoord> listMoved;
+    signal.step( rig._world, VoxelCoord{ 20, 1, 20 }, listMoved );
+    SW_EXPECT_EQUAL( uint32( 2 ), signal.getPoweredCount() );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 3, 5 } ) == wireOn );
+}
+
 // 피스톤은 단단하고 부술 수 있는 블록만 옮긴다. 기반암과 물은 밀리지 않고, 막고 있던 것이 사라지면 다음 걸음에 펴진다.
 SW_TEST_CASE( VoxelSignalTest, PistonLeavesBedrockAndWaterInPlace )
 {

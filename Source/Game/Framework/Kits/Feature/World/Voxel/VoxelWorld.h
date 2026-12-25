@@ -132,6 +132,30 @@ namespace sw
                 }
             }
         }
+        /**
+         * @brief 저장본(바뀐 청크)의 공기가 아닌 블록마다 @p visit( 좌표, 블록 번호 ) 를 부릅니다. 청크가 올라와 있지 않아도 봅니다. 청크의 차례는 정해져 있지 않습니다.
+         * @details `readState` 바로 뒤에는 읽은 월드의 바뀐 청크가 모두 저장본에 있다 — 블록에서 다시 세우는 상태(회로 칸)가 여기서 모은다.
+         */
+        template <typename TVisit>
+        void forEachStoredBlock( const TVisit& visit ) const
+        {
+            constexpr int32 kLayerCount = kVoxelChunkSize * kVoxelChunkSize;
+            for ( const auto& [key, listRun] : _mapStoredChunk )
+            {
+                const int32 baseX = toChunkX( key ) * kVoxelChunkSize;
+                const int32 baseZ = toChunkZ( key ) * kVoxelChunkSize;
+                int32       index = 0; // `VoxelChunk::computeLocalIndex` 의 차례
+                for ( const VoxelBlockRun& run : listRun )
+                {
+                    const int32 end = index + run._count;
+                    for ( ; run._block != kVoxelAirBlock && index < end; ++index )
+                    {
+                        visit( VoxelCoord{ baseX + index % kVoxelChunkSize, index / kLayerCount, baseZ + ( index % kLayerCount ) / kVoxelChunkSize }, run._block );
+                    }
+                    index = end;
+                }
+            }
+        }
         /** @brief 블록 좌표 → 그 블록이 든 청크 좌표(내림 나눗셈 — 음수도 바르다)입니다. */
         static constexpr int32 toChunkCoord( int32 blockCoord ) { return static_cast<int32>( MathUtil::floorDivide( blockCoord, kVoxelChunkSize ) ); }
 

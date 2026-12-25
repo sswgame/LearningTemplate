@@ -254,8 +254,8 @@ namespace sw
         }
         // 흐르던 물 · 신호 · 수레 · 몹은 바뀌기 전 블록을 가리킨다(앞 섬의 몹은 새 섬의 블록 속에 남는다)
         _fluid.clear();
-        _signal.clear();
         _signal.setBlocks( *_pCatalog );
+        _signal.collectCells( _world );
         _mobs.removeAll();
         (void)_cart.remove(); // 수레가 없으면 할 일이 없다
         VoxelPlayerComponent* const pPlayer = findOn<VoxelPlayerComponent>( _player );
