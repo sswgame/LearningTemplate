@@ -228,6 +228,20 @@ class LinuxVerifyTest(unittest.TestCase):
         self.assertEqual(LinuxRun.for_action("dzn", "chain", ["editor"]).failure_stage, "linux-verify chain")
         self.assertNotRegex(Path(linux_verify.__file__).read_text(encoding="utf-8"), r"\n\s+global ")
 
+    def test_jobs_limit_reaches_every_build(self) -> None:
+        """`--jobs` 는 Release · 새니타이저 빌드 줄에 그대로, 단위 실행과 겹치는 서버 빌드에 절반으로 닿는다. 주지 않으면 그 기계의 코어 수다."""
+        self.assertEqual(linux_verify.make_build_command("/b", 6, ["App"]), "ninja -C /b -k 0 -j 6 App")
+        self.assertGreaterEqual(LinuxRun.for_action("dzn", "build", []).jobs, 1)
+        run = LinuxRun.for_action("dzn", "all", ["--only=server"], 6)
+        fakes = {"make_configure_command": mock.Mock(return_value="configure"), "build_clone": mock.Mock(return_value=0), "read_linux_chains": mock.Mock(return_value=CHAINS),
+                 "read_head_commit": mock.Mock(return_value="abc"), "run_in_shell": mock.Mock(return_value=subprocess.CompletedProcess("", 0)), "run_job": mock.Mock(return_value=0)}
+        with mock.patch.multiple(linux_verify, **fakes), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(linux_verify.configure_and_build(run, "Linux-Debug-ASan", ["App"]), 0)
+            self.assertEqual(ACTIONS["all"](run, ["--only=server"]), 0)
+        self.assertIn(" -k 0 -j 6 App ", fakes["run_in_shell"].call_args.args[0])
+        server_build = next(command for title, command, _, _ in fakes["run_job"].call_args.args[1] if title == "서버 빌드")
+        self.assertIn(" -k 0 -j 3 ", server_build)
+
 
 if __name__ == "__main__":
     unittest.main()

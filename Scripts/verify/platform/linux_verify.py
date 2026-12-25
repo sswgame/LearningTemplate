@@ -8,6 +8,7 @@ Windows 의 하드웨어 GPU 테스트와 함께 돌려도 된다. 체인은 저
   setup                  Xvfb · 글꼴을 sudo 없이 ~/lt-deps 에 푼다(한 번)
   setup-dzn              GPU Vulkan(dzn, Mesa 의 Vulkan-on-D3D12)을 sudo 없이 ~/lt-deps/dzn 에 짓는다(한 번). 시나리오의 기본 드라이버다
   --gpu software         (어느 명령 앞에든) 시나리오를 WSL GPU(dzn Vulkan · d3d12 GL, 기본) 대신 소프트웨어(lavapipe · llvmpipe)로 돌린다
+  --jobs N               (어느 명령 앞에든) 빌드가 쓸 코어 수(기본은 WSL 의 코어 수). 같은 기계에서 다른 빌드가 돌 때 줄인다
   build                  본 저장소 HEAD 를 클론으로 옮겨 Linux-Release 를 짓고 임포트 결과를 복사한다
   chain [--record] 이름… Scenario.<이름> 체인을 돌리고 진 단계와 까닭을 낸다(--record 는 .linux 골든 기록)
   stages [--record] 묶음… 쉼표로 이은 단계 묶음을 부분 체인으로 돌린다(예: focus_loss,graph_add_node — 게임 단계는 에셋 경로로)
@@ -112,11 +113,12 @@ class LinuxRun:
     gpu: str = DEFAULT_GPU
     failure_stage: str = 'linux-verify'
     rerun: str = 'py -3 -m Scripts linux-verify'
+    jobs: int = dataclasses.field(default_factory=lambda: os.cpu_count() or 1)  # 빌드가 쓸 코어 수(--jobs)
 
     @classmethod
-    def for_action(cls, gpu: str, action: str, arguments: Sequence[str]) -> LinuxRun:
+    def for_action(cls, gpu: str, action: str, arguments: Sequence[str], jobs: int | None = None) -> LinuxRun:
         words = _make_linux_words(gpu, action, *arguments)
-        return cls(gpu, PREFLIGHT_STAGE_BY_ACTION.get(action, f'linux-verify {action}'), words)
+        return cls(gpu, PREFLIGHT_STAGE_BY_ACTION.get(action, f'linux-verify {action}'), words, *([jobs] if jobs else []))
 
     def make_command(self, *words: str) -> str:
         """Windows 저장소 루트에서 그대로 돌리는 linux-verify 명령(실패 요약의 다시 돌릴 명령)."""
@@ -172,7 +174,7 @@ def record_unit_failures(run: LinuxRun, title: str, log: str, rerun_case: str) -
     record_failures(list_failure)
 
 
-def _run_in_wsl(gpu: str, action: str, arguments: list[str]) -> int:
+def _run_in_wsl(gpu: str, jobs: int | None, action: str, arguments: list[str]) -> int:
     """Windows 쪽: HEAD 를 refs/linux-verify 에 적고 같은 명령을 WSL 에서 띄운다."""
     head = read_head_commit(REPO)
     if action in ('build', 'all', 'sanitize', 'fuzz'):  # sanitize 도 클론을 되돌린다 — 옮기지 않으면 따로 돌린 sanitize 가 옛 커밋을 짓는다
@@ -184,7 +186,7 @@ def _run_in_wsl(gpu: str, action: str, arguments: list[str]) -> int:
     common_dir = pathlib.Path(run_git_or_raise(['rev-parse', '--path-format=absolute', '--git-common-dir'], cwd=REPO).strip())
     env[GIT_SOURCE_ENV] = to_wsl_path(common_dir, DISTRO, env)
     env['WSLENV'] = ':'.join(filter(None, (os.environ.get('WSLENV'), GIT_SOURCE_ENV, HEAD_ENV)))
-    result = run_process(['wsl.exe', '-d', DISTRO, '--', 'python3', f'{wsl_repo}/Scripts', 'linux-verify', '--gpu', gpu, action, *arguments], capture=False, environment=env)
+    result = run_process(['wsl.exe', '-d', DISTRO, '--', 'python3', f'{wsl_repo}/Scripts', 'linux-verify', '--gpu', gpu, *(['--jobs', str(jobs)] if jobs else []), action, *arguments], capture=False, environment=env)
     if not result.launched:
         print(result.stderr)
     return result.return_code
@@ -326,7 +328,7 @@ def _require_current_build() -> None:
         sys.exit(f'Release 바이너리가 지금 커밋이 아니다 (지은 커밋 {built[:10]} · 클론 {clone_head[:10]} · HEAD {head[:10]}) - build 를 먼저 돌린다(기록한 골든은 그 전에 _goldens 로 옮긴다)')
 
 
-def _ensure_vcpkg_manifest(installed_dir: str) -> bool:
+def _ensure_vcpkg_manifest(installed_dir: str, jobs: int) -> bool:
     """
     공유 설치본(Linux-Debug 의 vcpkg_installed)이 지금 매니페스트로 깔렸는지 본다. 매니페스트(vcpkg.json)가 바뀌었으면 Linux-Debug 를
     -DSW_VCPKG_FORCE_INSTALL=ON 으로 한 번 다시 구성해 새 포트를 깐다(클론은 혼자 쓰므로 공유 설치본 보호 장치를 넘는다 — linux-verify 스킬 "클론 환경").
@@ -339,7 +341,8 @@ def _ensure_vcpkg_manifest(installed_dir: str) -> bool:
         return True
     debug_dir = f'{CLONE}/build/Linux-Debug'
     print(f'vcpkg 매니페스트가 바뀌었다 - {debug_dir} 를 강제 설치로 다시 구성한다(오래 걸릴 수 있다)')
-    if run_in_shell(f'cmake -S {CLONE} -B {debug_dir} -DSW_VCPKG_FORCE_INSTALL=ON > {debug_dir}.vcpkg.log 2>&1').returncode != 0:
+    # 포트 빌드의 동시 작업 수도 같은 상한을 받는다. https://learn.microsoft.com/vcpkg/users/config-environment#vcpkg_max_concurrency
+    if run_in_shell(f'VCPKG_MAX_CONCURRENCY={jobs} cmake -S {CLONE} -B {debug_dir} -DSW_VCPKG_FORCE_INSTALL=ON > {debug_dir}.vcpkg.log 2>&1').returncode != 0:
         print(f'vcpkg 설치 실패 - {debug_dir}.vcpkg.log')
         return False
     run_in_shell(f'echo {current} > {stamp}')
@@ -362,10 +365,15 @@ def make_configure_command(preset: str, build_dir: str, definitions: str = '', i
             f'-DCMAKE_TOOLCHAIN_FILE="{_read_debug_cache("CMAKE_TOOLCHAIN_FILE")}" -DVCPKG_INSTALLED_DIR="{installed_dir or _read_debug_cache("VCPKG_INSTALLED_DIR")}"')
 
 
+def make_build_command(build_dir: str, jobs: int, targets: Sequence[str] = ()) -> str:
+    """빌드 폴더를 jobs 개씩 끝까지 짓는 ninja 줄. `-k 0` 이라 한 번에 모든 오류가 나온다(Release · 서버 · 새니타이저 · 퍼저가 함께 쓴다)."""
+    return ' '.join(['ninja', '-C', build_dir, '-k', '0', '-j', str(jobs), *targets])
+
+
 def build_clone(run: LinuxRun) -> int:
     sync_clone()
     rerun = run.make_command('build')
-    if _ensure_vcpkg_manifest(_read_debug_cache('VCPKG_INSTALLED_DIR')) is False:
+    if _ensure_vcpkg_manifest(_read_debug_cache('VCPKG_INSTALLED_DIR'), run.jobs) is False:
         _record_failure(run, 'Linux vcpkg', 'Build', 'vcpkg 설치 실패', f'{CLONE}/build/Linux-Debug.vcpkg.log', rerun)
         return 1
     # 유니티 빌드는 끈다 - TU 하나씩 지어 빠진 include 를 잡는다(유니티 Release 는 Windows 가 짓는다).
@@ -375,7 +383,7 @@ def build_clone(run: LinuxRun) -> int:
         _record_failure(run, 'Linux-Release configure', 'Build', '구성이 졌다', f'{RELEASE}.configure.log', rerun)
         return 1
     pathlib.Path(BUILT_COMMIT).unlink(missing_ok=True)  # 지다 만 빌드는 어느 커밋의 바이너리도 아니다
-    built = run_in_shell(f'ninja -C {RELEASE} -k 0 > {RELEASE}.build.log 2>&1').returncode
+    built = run_in_shell(f'{make_build_command(RELEASE, run.jobs)} > {RELEASE}.build.log 2>&1').returncode
     log = pathlib.Path(f'{RELEASE}.build.log').read_text(encoding='utf-8', errors='replace').splitlines()
     for line in [l for l in log if 'error:' in l or 'FAILED:' in l][:40]:
         print(line[:240])
@@ -699,7 +707,8 @@ def _verify_all(run: LinuxRun, arguments: list[str]) -> tuple[int, str]:
               f'{unit}.log', f'cd {RELEASE} && ./Bin/App --test -unattended')],
              [('서버 구성', f'cd {CLONE} && {make_configure_command("Linux-Debug", server_dir, "-DSW_TARGET_TYPE=Server")} > {VERIFY_LOGS}/srv.configure.log 2>&1',
                f'{VERIFY_LOGS}/srv.configure.log', ''),
-              ('서버 빌드', f'cmake --build {server_dir} -j8 > {VERIFY_LOGS}/srv.build.log 2>&1; rc=$?; grep -E "error:|FAILED:|undefined reference" {VERIFY_LOGS}/srv.build.log | head -n 20 | cut -c1-220; exit $rc',
+              # 서버 빌드는 Release 단위 실행과 겹쳐 코어를 절반만 쓴다.
+              ('서버 빌드', f'{make_build_command(server_dir, max(1, run.jobs // 2))} > {VERIFY_LOGS}/srv.build.log 2>&1; rc=$?; grep -E "error:|FAILED:|undefined reference" {VERIFY_LOGS}/srv.build.log | head -n 20 | cut -c1-220; exit $rc',
                f'{VERIFY_LOGS}/srv.build.log', ''),
               ('서버 기동', f'cd {server_dir} && timeout {read_script_time_limit("_linuxServerStartSeconds"):g} ./Bin/Server -gv_serverExitAfterTicks=60 > {VERIFY_LOGS}/srv.run.log 2>&1',
                f'{VERIFY_LOGS}/srv.run.log', ''),
@@ -785,7 +794,7 @@ def configure_and_build(run: LinuxRun, preset: str, targets: Sequence[str], tsan
         print(f'구성 실패 - {build_dir}.configure.log')
         _record_failure(run, f'{preset} configure', 'Build', '구성이 졌다', f'{build_dir}.configure.log')
         return 1
-    if run_in_shell(f'ninja -C {build_dir} -k 0 {" ".join(targets)} > {build_dir}.build.log 2>&1').returncode != 0:
+    if run_in_shell(f'{make_build_command(build_dir, run.jobs, targets)} > {build_dir}.build.log 2>&1').returncode != 0:
         print(f'빌드 실패 - {build_dir}.build.log')
         first = next((line for line in _read_log(f'{build_dir}.build.log').splitlines() if 'error:' in line or 'FAILED:' in line), '빌드가 졌다')
         _record_failure(run, f'{preset} build', 'Build', first, f'{build_dir}.build.log')
@@ -948,6 +957,7 @@ class LinuxVerifyCommand(Command):
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument('--gpu', choices=('dzn', 'software'), default=DEFAULT_GPU, help='시나리오 드라이버 — WSL GPU(dzn · d3d12) 또는 소프트웨어(lavapipe · llvmpipe)')
+        parser.add_argument('--jobs', type=int, help='빌드가 쓸 코어 수(기본은 WSL 의 코어 수) — 같은 기계에서 다른 빌드가 돌 때 줄인다. 단위 실행과 겹치는 서버 빌드는 그 절반')
         parser.add_argument('action', choices=tuple(ACTIONS))
         parser.add_argument('arguments', nargs=argparse.REMAINDER, help='그 명령의 인자')
 
@@ -957,10 +967,10 @@ class LinuxVerifyCommand(Command):
         if args.action == 'server':   # 이 체크아웃에서 돈다 — WSL 로 넘기지 않고, 클론 폴더 · 리눅스 PATH 고정(사용자가 둔 cmake 를 잃는다)도 쓰지 않는다
             if is_windows_host():
                 self.parser.error('server 는 리눅스 서버 장비에서 돌린다(python3 Scripts linux-verify server). Windows 의 서버 검증은 preflight 다')
-            return ACTIONS[args.action](LinuxRun.for_action(args.gpu, args.action, args.arguments), args.arguments)
+            return ACTIONS[args.action](LinuxRun.for_action(args.gpu, args.action, args.arguments, args.jobs), args.arguments)
         if is_windows_host():
-            return _run_in_wsl(args.gpu, args.action, args.arguments)
+            return _run_in_wsl(args.gpu, args.jobs, args.action, args.arguments)
         os.makedirs(VERIFY_LOGS, exist_ok=True)
         os.environ['PATH'] = PATH_LINUX  # git(common.git)도 run_in_shell() 과 같은 도구를 본다 — 물려받은 PATH 에는 git-lfs 가 없어 클론 reset 이 졌다
-        return ACTIONS[args.action](LinuxRun.for_action(args.gpu, args.action, args.arguments), args.arguments)
+        return ACTIONS[args.action](LinuxRun.for_action(args.gpu, args.action, args.arguments, args.jobs), args.arguments)
 
