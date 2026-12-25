@@ -215,6 +215,8 @@ namespace sw
         bool                             isTransformed() const { return _transformTimer.isActive(); }
         bool                             isBossImmobilized() const { return _immobilizeTimer.isActive(); }
         bool                             isBossWindingUp() const { return _bossWindup.isActive(); }
+        /** @brief 거인의 일격이 닿기까지 남은 초입니다. 예고 중이 아니면 0 입니다. */
+        float32 getBossWindup() const { return _bossWindup.getRemaining(); }
         /** @brief 다음 목표(가장 가까운 살아 있는 적, 없으면 거인)로 가는 방향입니다(바람 길 안내). */
         float2 computeWind() const;
 
