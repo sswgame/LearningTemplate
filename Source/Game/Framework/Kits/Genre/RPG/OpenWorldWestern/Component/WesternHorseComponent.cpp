@@ -115,6 +115,17 @@ namespace sw
             SW_LOG_ERROR_ID( "WesternHorse.HorseNoWesternCatalog", "[Western] horse '%#' has no western catalog - %#", pName, pGameMode == nullptr ? "Game Mode does not point at a western game mode" : "the game mode did not start" );
             return false;
         }
+        // 모르는 활동은 돌봄이 말없이 건너뛴다. 씬 데이터 오류라 말을 열 때 멈춘다.
+        if ( const RaisingComponent* const pRaising = getOwner().getComponent<RaisingComponent>() )
+        {
+            for ( const RaisingActivityDef& activity : pRaising->getActivities() )
+            {
+                if ( WesternHorse::isCareActivity( activity._id ) )
+                    continue;
+                SW_LOG_ERROR_ID( "WesternHorse.UnknownCareActivity", "[Western] 말 '%#' 의 RaisingComponent 활동 '%#' 은 말이 모르는 돌봄입니다", pName, activity._id.c_str() );
+                return false;
+            }
+        }
         _horse = WesternHorse::make( *pCatalog, *pItems, _breed.key(), static_cast<uint32>( _seed ) );
         if ( _horse.has_value() == false )
         {
