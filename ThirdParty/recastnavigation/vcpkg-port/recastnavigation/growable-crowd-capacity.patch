@@ -1,0 +1,355 @@
+diff --git a/DetourCrowd/Include/DetourCrowd.h b/DetourCrowd/Include/DetourCrowd.h
+index 55a3819..c935b02 100644
+--- a/DetourCrowd/Include/DetourCrowd.h
++++ b/DetourCrowd/Include/DetourCrowd.h
+@@ -203,6 +203,7 @@ struct dtCrowdAgentDebugInfo
+ class dtCrowd
+ {
+ 	int m_maxAgents;
++	int m_firstFreeAgent;	///< No slot below this index is free.
+ 	dtCrowdAgent* m_agents;
+ 	dtCrowdAgent** m_activeAgents;
+ 	dtCrowdAgentAnimation* m_agentAnims;
+@@ -247,6 +248,12 @@ public:
+ 	///  @param[in]		nav				The navigation mesh to use for planning.
+ 	/// @return True if the initialization succeeded.
+ 	bool init(const int maxAgents, const float maxAgentRadius, dtNavMesh* nav);
++
++	/// Grows the agent pool so that it holds at least @p maxAgents agents. Agent indices and the state of the agents are kept.
++	/// Agent pointers obtained before the call are invalid afterwards. The size of the pool does not change the result of #update().
++	///  @param[in]		maxAgents		The number of agents the pool has to hold.
++	/// @return False if the memory could not be allocated. The crowd is unchanged in that case.
++	bool reserveAgents(const int maxAgents);
+ 	
+ 	/// Sets the shared avoidance configuration for the specified index.
+ 	///  @param[in]		idx		The index. [Limits: 0 <= value < #DT_CROWD_MAX_OBSTAVOIDANCE_PARAMS]
+@@ -281,8 +288,9 @@ public:
+ 	/// Adds a new agent to the crowd.
+ 	///  @param[in]		pos		The requested position of the agent. [(x, y, z)]
+ 	///  @param[in]		params	The configutation of the agent.
++	///  @param[in]		slot	The index to use. The lowest free index is used if it is negative.
+ 	/// @return The index of the agent in the agent pool. Or -1 if the agent could not be added.
+-	int addAgent(const float* pos, const dtCrowdAgentParams* params);
++	int addAgent(const float* pos, const dtCrowdAgentParams* params, const int slot = -1);
+ 
+ 	/// Updates the specified agent's configuration.
+ 	///  @param[in]		idx		The agent index. [Limits: 0 <= value < #getAgentCount()]
+diff --git a/DetourCrowd/Include/DetourPathQueue.h b/DetourCrowd/Include/DetourPathQueue.h
+index 310721e..6ee3085 100644
+--- a/DetourCrowd/Include/DetourPathQueue.h
++++ b/DetourCrowd/Include/DetourPathQueue.h
+@@ -24,6 +24,9 @@
+ 
+ static const unsigned int DT_PATHQ_INVALID = 0;
+ 
++/// The number of path requests a queue holds at once, and the number of requests a crowd hands to it per update.
++static const int DT_PATHQ_MAX_REQUESTS = 32;
++
+ typedef unsigned int dtPathQueueRef;
+ 
+ class dtPathQueue
+@@ -43,7 +46,7 @@ class dtPathQueue
+ 		const dtQueryFilter* filter; ///< TODO: This is potentially dangerous!
+ 	};
+ 	
+-	static const int MAX_QUEUE = 8;
++	static const int MAX_QUEUE = DT_PATHQ_MAX_REQUESTS;
+ 	PathQuery m_queue[MAX_QUEUE];
+ 	dtPathQueueRef m_nextHandle;
+ 	int m_maxPathSize;
+diff --git a/DetourCrowd/Include/DetourProximityGrid.h b/DetourCrowd/Include/DetourProximityGrid.h
+index d8968ef..7998e43 100644
+--- a/DetourCrowd/Include/DetourProximityGrid.h
++++ b/DetourCrowd/Include/DetourProximityGrid.h
+@@ -26,19 +26,21 @@ class dtProximityGrid
+ 	
+ 	struct Item
+ 	{
+-		unsigned short id;
+-		short x,y;
+-		unsigned short next;
++		unsigned int id;
++		int x,y;
++		unsigned int next;
+ 	};
+ 	Item* m_pool;
+ 	int m_poolHead;
+ 	int m_poolSize;
+ 	
+-	unsigned short* m_buckets;
++	unsigned int* m_buckets;
+ 	int m_bucketsSize;
+ 	
+ 	int m_bounds[4];
+ 	
++	bool growPool();
++	
+ public:
+ 	dtProximityGrid();
+ 	~dtProximityGrid();
+@@ -47,13 +49,14 @@ public:
+ 	
+ 	void clear();
+ 	
+-	void addItem(const unsigned short id,
++	/// The item pool grows when it is full, so no item is dropped however many cells an item covers.
++	void addItem(const unsigned int id,
+ 				 const float minx, const float miny,
+ 				 const float maxx, const float maxy);
+ 	
+ 	int queryItems(const float minx, const float miny,
+ 				   const float maxx, const float maxy,
+-				   unsigned short* ids, const int maxIds) const;
++				   unsigned int* ids, const int maxIds) const;
+ 	
+ 	int getItemCountAt(const int x, const int y) const;
+ 	
+diff --git a/DetourCrowd/Source/DetourCrowd.cpp b/DetourCrowd/Source/DetourCrowd.cpp
+index d7cdae0..d0a9bf4 100644
+--- a/DetourCrowd/Source/DetourCrowd.cpp
++++ b/DetourCrowd/Source/DetourCrowd.cpp
+@@ -191,7 +191,7 @@ static int getNeighbours(const float* pos, const float height, const float range
+ 	int n = 0;
+ 	
+ 	static const int MAX_NEIS = 32;
+-	unsigned short ids[MAX_NEIS];
++	unsigned int ids[MAX_NEIS];
+ 	int nids = grid->queryItems(pos[0]-range, pos[2]-range,
+ 								pos[0]+range, pos[2]+range,
+ 								ids, MAX_NEIS);
+@@ -330,6 +330,7 @@ Notes:
+ 
+ dtCrowd::dtCrowd() :
+ 	m_maxAgents(0),
++	m_firstFreeAgent(0),
+ 	m_agents(0),
+ 	m_activeAgents(0),
+ 	m_agentAnims(0),
+@@ -355,6 +356,7 @@ void dtCrowd::purge()
+ 	dtFree(m_agents);
+ 	m_agents = 0;
+ 	m_maxAgents = 0;
++	m_firstFreeAgent = 0;
+ 	
+ 	dtFree(m_activeAgents);
+ 	m_activeAgents = 0;
+@@ -461,6 +463,55 @@ bool dtCrowd::init(const int maxAgents, const float maxAgentRadius, dtNavMesh* n
+ 	return true;
+ }
+ 
++bool dtCrowd::reserveAgents(const int maxAgents)
++{
++	if (maxAgents <= m_maxAgents)
++		return true;
++
++	// Allocate everything first, so that a failure leaves the crowd as it was.
++	dtProximityGrid* grid = dtAllocProximityGrid();
++	dtCrowdAgent* agents = (dtCrowdAgent*)dtAlloc(sizeof(dtCrowdAgent)*maxAgents, DT_ALLOC_PERM);
++	dtCrowdAgent** activeAgents = (dtCrowdAgent**)dtAlloc(sizeof(dtCrowdAgent*)*maxAgents, DT_ALLOC_PERM);
++	dtCrowdAgentAnimation* agentAnims = (dtCrowdAgentAnimation*)dtAlloc(sizeof(dtCrowdAgentAnimation)*maxAgents, DT_ALLOC_PERM);
++	bool succeeded = grid && agents && activeAgents && agentAnims && grid->init(maxAgents*4, m_maxAgentRadius*3);
++
++	int built = m_maxAgents;
++	for (; succeeded && built < maxAgents; ++built)
++	{
++		new(&agents[built]) dtCrowdAgent();
++		agents[built].active = false;
++		agentAnims[built].active = false;
++		succeeded = agents[built].corridor.init(m_maxPathResult);
++	}
++
++	if (!succeeded)
++	{
++		for (int i = m_maxAgents; i < built; ++i)
++			agents[i].~dtCrowdAgent();
++		dtFreeProximityGrid(grid);
++		dtFree(agents);
++		dtFree(activeAgents);
++		dtFree(agentAnims);
++		return false;
++	}
++
++	// The agents only hold values and the corridor's path buffer, so moving the bytes hands the buffer over.
++	memcpy((void*)agents, (const void*)m_agents, sizeof(dtCrowdAgent)*m_maxAgents);
++	memcpy(agentAnims, m_agentAnims, sizeof(dtCrowdAgentAnimation)*m_maxAgents);
++	dtFree(m_agents);
++	dtFree(m_activeAgents);
++	dtFree(m_agentAnims);
++	dtFreeProximityGrid(m_grid);
++
++	m_agents = agents;
++	m_activeAgents = activeAgents;
++	m_agentAnims = agentAnims;
++	m_grid = grid;
++	m_maxAgents = maxAgents;
++
++	return true;
++}
++
+ void dtCrowd::setObstacleAvoidanceParams(const int idx, const dtObstacleAvoidanceParams* params)
+ {
+ 	if (idx >= 0 && idx < DT_CROWD_MAX_OBSTAVOIDANCE_PARAMS)
+@@ -508,19 +559,17 @@ void dtCrowd::updateAgentParameters(const int idx, const dtCrowdAgentParams* par
+ /// @par
+ ///
+ /// The agent's position will be constrained to the surface of the navigation mesh.
+-int dtCrowd::addAgent(const float* pos, const dtCrowdAgentParams* params)
++int dtCrowd::addAgent(const float* pos, const dtCrowdAgentParams* params, const int slot)
+ {
+-	// Find empty slot.
+-	int idx = -1;
+-	for (int i = 0; i < m_maxAgents; ++i)
++	int idx = slot;
++	if (idx < 0)
+ 	{
+-		if (!m_agents[i].active)
+-		{
+-			idx = i;
+-			break;
+-		}
++		// Find the lowest empty slot.
++		while (m_firstFreeAgent < m_maxAgents && m_agents[m_firstFreeAgent].active)
++			++m_firstFreeAgent;
++		idx = m_firstFreeAgent;
+ 	}
+-	if (idx == -1)
++	if (idx >= m_maxAgents || m_agents[idx].active)
+ 		return -1;
+ 	
+ 	dtCrowdAgent* ag = &m_agents[idx];		
+@@ -574,6 +623,7 @@ void dtCrowd::removeAgent(const int idx)
+ 	if (idx >= 0 && idx < m_maxAgents)
+ 	{
+ 		m_agents[idx].active = false;
++		m_firstFreeAgent = dtMin(m_firstFreeAgent, idx);
+ 	}
+ }
+ 
+@@ -676,7 +726,7 @@ int dtCrowd::getActiveAgents(dtCrowdAgent** agents, const int maxAgents)
+ 
+ void dtCrowd::updateMoveRequest(const float /*dt*/)
+ {
+-	const int PATH_MAX_AGENTS = 8;
++	const int PATH_MAX_AGENTS = DT_PATHQ_MAX_REQUESTS;
+ 	dtCrowdAgent* queue[PATH_MAX_AGENTS];
+ 	int nqueue = 0;
+ 	
+@@ -1068,7 +1118,7 @@ void dtCrowd::update(const float dt, dtCrowdAgentDebugInfo* debug)
+ 		dtCrowdAgent* ag = agents[i];
+ 		const float* p = ag->npos;
+ 		const float r = ag->params.radius;
+-		m_grid->addItem((unsigned short)i, p[0]-r, p[2]-r, p[0]+r, p[2]+r);
++		m_grid->addItem((unsigned int)i, p[0]-r, p[2]-r, p[0]+r, p[2]+r);
+ 	}
+ 	
+ 	// Get nearby navmesh segments and agents to collide with.
+diff --git a/DetourCrowd/Source/DetourProximityGrid.cpp b/DetourCrowd/Source/DetourProximityGrid.cpp
+index fc1e2e1..c20c8da 100644
+--- a/DetourCrowd/Source/DetourProximityGrid.cpp
++++ b/DetourCrowd/Source/DetourProximityGrid.cpp
+@@ -73,7 +73,7 @@ bool dtProximityGrid::init(const int poolSize, const float cellSize)
+ 	
+ 	// Allocate hashs buckets
+ 	m_bucketsSize = dtNextPow2(poolSize);
+-	m_buckets = (unsigned short*)dtAlloc(sizeof(unsigned short)*m_bucketsSize, DT_ALLOC_PERM);
++	m_buckets = (unsigned int*)dtAlloc(sizeof(unsigned int)*m_bucketsSize, DT_ALLOC_PERM);
+ 	if (!m_buckets)
+ 		return false;
+ 	
+@@ -89,9 +89,22 @@ bool dtProximityGrid::init(const int poolSize, const float cellSize)
+ 	return true;
+ }
+ 
++bool dtProximityGrid::growPool()
++{
++	const int poolSize = m_poolSize*2;
++	Item* pool = (Item*)dtAlloc(sizeof(Item)*poolSize, DT_ALLOC_PERM);
++	if (!pool)
++		return false;
++	memcpy(pool, m_pool, sizeof(Item)*m_poolHead);
++	dtFree(m_pool);
++	m_pool = pool;
++	m_poolSize = poolSize;
++	return true;
++}
++
+ void dtProximityGrid::clear()
+ {
+-	memset(m_buckets, 0xff, sizeof(unsigned short)*m_bucketsSize);
++	memset(m_buckets, 0xff, sizeof(unsigned int)*m_bucketsSize);
+ 	m_poolHead = 0;
+ 	m_bounds[0] = 0xffff;
+ 	m_bounds[1] = 0xffff;
+@@ -99,7 +112,7 @@ void dtProximityGrid::clear()
+ 	m_bounds[3] = -0xffff;
+ }
+ 
+-void dtProximityGrid::addItem(const unsigned short id,
++void dtProximityGrid::addItem(const unsigned int id,
+ 							  const float minx, const float miny,
+ 							  const float maxx, const float maxy)
+ {
+@@ -117,14 +130,14 @@ void dtProximityGrid::addItem(const unsigned short id,
+ 	{
+ 		for (int x = iminx; x <= imaxx; ++x)
+ 		{
+-			if (m_poolHead < m_poolSize)
++			if (m_poolHead < m_poolSize || growPool())
+ 			{
+ 				const int h = hashPos2(x, y, m_bucketsSize);
+-				const unsigned short idx = (unsigned short)m_poolHead;
++				const unsigned int idx = (unsigned int)m_poolHead;
+ 				m_poolHead++;
+ 				Item& item = m_pool[idx];
+-				item.x = (short)x;
+-				item.y = (short)y;
++				item.x = x;
++				item.y = y;
+ 				item.id = id;
+ 				item.next = m_buckets[h];
+ 				m_buckets[h] = idx;
+@@ -135,7 +148,7 @@ void dtProximityGrid::addItem(const unsigned short id,
+ 
+ int dtProximityGrid::queryItems(const float minx, const float miny,
+ 								const float maxx, const float maxy,
+-								unsigned short* ids, const int maxIds) const
++								unsigned int* ids, const int maxIds) const
+ {
+ 	const int iminx = (int)dtMathFloorf(minx * m_invCellSize);
+ 	const int iminy = (int)dtMathFloorf(miny * m_invCellSize);
+@@ -149,15 +162,15 @@ int dtProximityGrid::queryItems(const float minx, const float miny,
+ 		for (int x = iminx; x <= imaxx; ++x)
+ 		{
+ 			const int h = hashPos2(x, y, m_bucketsSize);
+-			unsigned short idx = m_buckets[h];
+-			while (idx != 0xffff)
++			unsigned int idx = m_buckets[h];
++			while (idx != 0xffffffff)
+ 			{
+ 				Item& item = m_pool[idx];
+-				if ((int)item.x == x && (int)item.y == y)
++				if (item.x == x && item.y == y)
+ 				{
+ 					// Check if the id exists already.
+-					const unsigned short* end = ids + n;
+-					unsigned short* i = ids;
++					const unsigned int* end = ids + n;
++					unsigned int* i = ids;
+ 					while (i != end && *i != item.id)
+ 						++i;
+ 					// Item not found, add it.
+@@ -181,11 +194,11 @@ int dtProximityGrid::getItemCountAt(const int x, const int y) const
+ 	int n = 0;
+ 	
+ 	const int h = hashPos2(x, y, m_bucketsSize);
+-	unsigned short idx = m_buckets[h];
+-	while (idx != 0xffff)
++	unsigned int idx = m_buckets[h];
++	while (idx != 0xffffffff)
+ 	{
+ 		Item& item = m_pool[idx];
+-		if ((int)item.x == x && (int)item.y == y)
++		if (item.x == x && item.y == y)
+ 			n++;
+ 		idx = item.next;
+ 	}
