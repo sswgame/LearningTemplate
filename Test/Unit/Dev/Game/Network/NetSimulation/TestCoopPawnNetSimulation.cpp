@@ -20,6 +20,8 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopPawnNetSessionComponent.h"
@@ -69,6 +71,7 @@ namespace
             GameObject* const pRewindHerb = findObject( world, "HerbB" );
             pRewindHerb->addComponent<TimeClockComponent>();
             pRewindHerb->addComponent<RewindComponent>()->setUndoLifetime( true, false );
+            pRewindHerb->getComponent<PickupComponent>()->setItem( makeGem() );
 
             GameObject* pGroupObject = manager.createGameObject( hashed_string( "Group" ) );
             pGroupObject->addComponent<SceneComponent>();
@@ -85,6 +88,25 @@ namespace
             test::ReflectedFieldRead::edit<vector<CoopSeatDef>>( *pGroup, "_listSeatDef" )  = std::move( listSeat );
             test::ReflectedFieldRead::edit<AssetRef<PrefabAsset>>( *pGroup, "_pawnPrefab" ) = string_view{ _prefabID };
             return nullptr;
+        }
+
+        /** @brief 되감는 테스트가 줍는 조각입니다(`initializeBag` 의 카탈로그에 있다). */
+        static InventorySlot makeGem()
+        {
+            InventorySlot item;
+            item._itemID = hashed_string( "gem" );
+            item._count  = 1;
+            return item;
+        }
+
+        /** @brief 월드에 @p items 의 빈 가방을 세웁니다. 못 열면 nullptr 입니다. */
+        static InventoryComponent* initializeBag( NetSimulationWorld& world, ItemCatalog& items )
+        {
+            InventoryComponent* const pBag = world.getObjectManager().createGameObject( hashed_string( "Bag" ) )->addComponent<InventoryComponent>();
+            InventoryDesc             bagDesc;
+            bagDesc._slotCount = 2;
+            const bool bLoaded = items.loadFromDetachedText( R"(<ItemCatalog><Item id="gem" name="Gem" category="Loot" maxStack="5" value="1"/></ItemCatalog>)", "TestCoopPawnNetSimulation" );
+            return bLoaded && pBag->initialize( items, bagDesc ) == GameStateInitResult::Fresh ? pBag : nullptr;
         }
 
         static GameObject* findObject( NetSimulationWorld& world, const utf8* pName ) { return world.getObjectManager().findGameObjectByName( hashed_string( pName ) ); }
@@ -258,10 +280,95 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, ServerPickupRemovalReachesClients, ._ti
     SW_EXPECT_TRUE( CoopPawnNetSimulationGame::isShown( *pSecondClient, "HerbB" ) );
 }
 
-/** @brief [CoopPawnNetSimulationTest] 되감을 수 있는 픽업은 서버가 꺼 둔 채 들고 있는 동안에도 클라이언트에서 사라지고, 파괴를 되감으면 다시 보인다 */
+/** @brief [CoopPawnNetSimulationTest] 서버가 주운 씬 픽업은 되감기가 꺼 둔 채 들고 있는 동안에도 클라이언트에서 사라지고, 줍기를 되감으면 가방에서 빠져 클라이언트에 다시 보인다 */
 SW_TEST_CASE( CoopPawnNetSimulationTest, RewoundServerPickupReturnsToClients, ._timeout = Duration::fromSeconds( 120 ) )
 {
     constexpr uint32 kWaitTickLimit = 600;
+
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" );
+
+    test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "coop_pawn.prefab.xml" ), string( kPawnPrefab ) ).has_value() );
+
+    CoopPawnNetSimulationGame game;
+    game._prefabID = test::ScopedScratchDomain::makeID( "coop_pawn.prefab.xml" ).str();
+    ItemCatalog          items; // 서버 월드의 가방이 읽는다
+    NetSimulationHarness harness;
+    SW_REQUIRE_TRUE( harness.initialize( game::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
+    const expected<int32> added = harness.addClient( NetSimulationLinkConditions{} );
+    SW_REQUIRE_TRUE( added.has_value() );
+    int32 clientIndex = *added;
+    SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasFirstBody, &clientIndex, kWaitTickLimit ).has_value() );
+    SW_REQUIRE_TRUE( CoopPawnNetSimulationGame::hasSecondHerb( harness, &clientIndex ) );
+
+    GameObject* const pServerHerb = CoopPawnNetSimulationGame::findObject( harness.getServer(), "HerbB" );
+    SW_REQUIRE_NOT_NULL( pServerHerb );
+    InventoryComponent* const pBag = CoopPawnNetSimulationGame::initializeBag( harness.getServer(), items );
+    SW_REQUIRE_NOT_NULL( pBag );
+    PickupComponent* const pPickup = pServerHerb->getComponent<PickupComponent>();
+    const hashed_string    gem     = CoopPawnNetSimulationGame::makeGem()._itemID;
+    SW_REQUIRE_TRUE( pPickup->giveTo( pBag->getOwner() ) );
+    SW_REQUIRE_EQUAL( 1, pBag->countItem( gem ) );
+    SW_REQUIRE_TRUE( pServerHerb->isDestroyed() );
+    SW_REQUIRE_FALSE( pServerHerb->isPendingDestroy() ); // 지우지 않고 맡았다
+    SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasLostSecondHerb, &clientIndex, kWaitTickLimit ).has_value() );
+
+    SW_REQUIRE_TRUE( CoopPawnNetSimulationGame::findObject( harness.getServer(), "HerbB" ) == pServerHerb ); // 아직 들고 있다
+    SW_REQUIRE_TRUE( pServerHerb->getComponent<TimeClockComponent>()->setTimeScale( -1.0f ) );
+    SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasSecondHerb, &clientIndex, kWaitTickLimit ).has_value() );
+    SW_EXPECT_FALSE( pServerHerb->isDestroyed() );
+    SW_EXPECT_EQUAL( 0, pBag->countItem( gem ) ); // 조각은 한 곳에만 있다
+    SW_EXPECT_EQUAL( 1, pPickup->getItem()._count );
+}
+
+/** @brief [CoopPawnNetSimulationTest] 서버가 주운 떨군 픽업은 클라이언트에서 지워지고, 줍기를 되감으면 새 칸을 받아 클라이언트에 조각째 다시 선다 */
+SW_TEST_CASE( CoopPawnNetSimulationTest, RewoundDroppedPickupStandsAgainOnClients, ._timeout = Duration::fromSeconds( 120 ) )
+{
+    constexpr uint32 kWaitTickLimit = 600;
+
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" );
+
+    test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "coop_pawn.prefab.xml" ), string( kPawnPrefab ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "pickup.prefab.xml" ), string( kPickupPrefab ) ).has_value() );
+
+    CoopPawnNetSimulationGame game;
+    game._prefabID = test::ScopedScratchDomain::makeID( "coop_pawn.prefab.xml" ).str();
+    ItemCatalog          items; // 서버 월드의 가방이 읽는다
+    NetSimulationHarness harness;
+    SW_REQUIRE_TRUE( harness.initialize( game::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
+    InventoryComponent* const pBag = CoopPawnNetSimulationGame::initializeBag( harness.getServer(), items );
+    SW_REQUIRE_NOT_NULL( pBag );
+    const InventorySlot gem      = CoopPawnNetSimulationGame::makeGem();
+    GameObject* const   pDropped = PickupComponent::spawn( harness.getServer().getObjectManager(), test::ScopedScratchDomain::makeID( "pickup.prefab.xml" ).str(), gem, float3{ 3.0f, 0.0f, 2.0f } );
+    SW_REQUIRE_NOT_NULL( pDropped );
+    TimeClockComponent* const pClock = pDropped->addComponent<TimeClockComponent>();
+    pDropped->addComponent<RewindComponent>()->setUndoLifetime( true, false );
+    const expected<int32> added = harness.addClient( NetSimulationLinkConditions{} );
+    SW_REQUIRE_TRUE( added.has_value() );
+    int32 clientIndex = *added;
+    SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasDroppedPickup, &clientIndex, kWaitTickLimit ).has_value() );
+
+    SW_REQUIRE_TRUE( pDropped->getComponent<PickupComponent>()->giveTo( pBag->getOwner() ) );
+    SW_REQUIRE_FALSE( pDropped->isPendingDestroy() ); // 지우지 않고 맡았다
+    SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasNoDroppedPickup, &clientIndex, kWaitTickLimit ).has_value() );
+
+    SW_REQUIRE_TRUE( pClock->setTimeScale( -1.0f ) );
+    SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasDroppedPickup, &clientIndex, kWaitTickLimit ).has_value() );
+    SW_EXPECT_FALSE( pDropped->isDestroyed() );
+    SW_EXPECT_EQUAL( 0, pBag->countItem( gem._itemID ) );
+    NetSimulationWorld* const pClient = harness.findClient( clientIndex );
+    SW_REQUIRE_NOT_NULL( pClient );
+    const PickupComponent* const pShown = CoopPawnNetSimulationGame::findObject( *pClient, PickupComponent::kSpawnedName )->getComponent<PickupComponent>();
+    SW_REQUIRE_NOT_NULL( pShown );
+    SW_EXPECT_TRUE( pShown->getItem().isSameContent( gem ) );
+}
+
+/** @brief [CoopPawnNetSimulationTest] 서버에서 사라질 때 클라이언트에서 이미 꺼져 있던 씬 픽업은, 클라이언트의 다른 장치가 나중에 켜도 다시 감춘다 */
+SW_TEST_CASE( CoopPawnNetSimulationTest, GonePickupTurnedOnLaterStaysHidden, ._timeout = Duration::fromSeconds( 120 ) )
+{
+    constexpr uint32 kWaitTickLimit = 600;
+    constexpr uint32 kRecheckTicks  = 4;
 
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" );
 
@@ -276,19 +383,24 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, RewoundServerPickupReturnsToClients, ._
     SW_REQUIRE_TRUE( added.has_value() );
     int32 clientIndex = *added;
     SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasFirstBody, &clientIndex, kWaitTickLimit ).has_value() );
-    SW_REQUIRE_TRUE( CoopPawnNetSimulationGame::hasSecondHerb( harness, &clientIndex ) );
+    NetSimulationWorld* const pClient = harness.findClient( clientIndex );
+    SW_REQUIRE_NOT_NULL( pClient );
+    GameObject* const pClientHerb = CoopPawnNetSimulationGame::findObject( *pClient, "HerbA" );
+    SW_REQUIRE_NOT_NULL( pClientHerb );
+    pClientHerb->setActive( false );
 
-    GameObject* const pServerHerb = CoopPawnNetSimulationGame::findObject( harness.getServer(), "HerbB" );
-    SW_REQUIRE_NOT_NULL( pServerHerb );
-    harness.getServer().getObjectManager().destroyGameObject( pServerHerb );
-    SW_REQUIRE_TRUE( pServerHerb->isDestroyed() );
-    SW_REQUIRE_FALSE( pServerHerb->isPendingDestroy() ); // 지우지 않고 맡았다
+    // 둘을 함께 지워 같은 레코드에 싣는다 — 켜져 있던 HerbB 가 사라지면 레코드가 온 것이다
+    GameObjectManager& serverManager = harness.getServer().getObjectManager();
+    for ( const utf8* pName : { "HerbA", "HerbB" } )
+    {
+        serverManager.destroyGameObject( CoopPawnNetSimulationGame::findObject( harness.getServer(), pName ) );
+    }
     SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasLostSecondHerb, &clientIndex, kWaitTickLimit ).has_value() );
 
-    SW_REQUIRE_TRUE( CoopPawnNetSimulationGame::findObject( harness.getServer(), "HerbB" ) == pServerHerb ); // 아직 들고 있다
-    SW_REQUIRE_TRUE( pServerHerb->getComponent<TimeClockComponent>()->setTimeScale( -1.0f ) );
-    SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasSecondHerb, &clientIndex, kWaitTickLimit ).has_value() );
-    SW_EXPECT_FALSE( pServerHerb->isDestroyed() );
+    pClientHerb->setActive( true );
+    SW_REQUIRE_TRUE( CoopPawnNetSimulationGame::isShown( *pClient, "HerbA" ) );
+    harness.stepTicks( kRecheckTicks );
+    SW_EXPECT_FALSE( CoopPawnNetSimulationGame::isShown( *pClient, "HerbA" ) );
 }
 
 /** @brief [CoopPawnNetSimulationTest] 접속 앞에 떨군 픽업과 접속 뒤에 떨군 픽업이 클라이언트에 내구도째 같은 자리에 서고, 서버에서 사라지면 지워진다 */

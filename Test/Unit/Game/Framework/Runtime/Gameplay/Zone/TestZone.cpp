@@ -7,6 +7,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Gameplay/Behavior/GameActionCall.h"
+#include "Engine/Gameplay/Time/RewindComponent.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -358,6 +359,89 @@ SW_TEST_CASE( ZoneTest, ConditionTransitionsFireOnceWithDelay )
     SW_EXPECT_FALSE( rooted() );
     // 체류 주기: 0.25 + 0.5 + 0.5 + 0.5 + 1.5 초를 0.5 초 간격으로 — 프레임마다 많아야 한 번(밀린 주기는 따라잡지 않는다).
     SW_EXPECT_NEAR( 5.0f, fixture._pHero->getAttributeValue( ZoneFixture::kBurn ).value_or( -1.0f ), 1.0e-4f );
+}
+
+/**
+ * @brief [ZoneTest] 앞 모듈이 지운 대상은 되감기가 꺼 둔 채 남겨도 뒤 모듈이 부르지 않고, 이미 들어와 있던 모듈의 이탈은 한 번 온다(들어온 대상 · 근처 역할)
+ * @details 변이: `updateModuleTargets` 의 부서진 대상 거름을 지우면 근처 역할의 이탈이 오지 않아 화상이 0 이고, 진입 반복의 `isDestroyed` 검사까지 지우면 셋째 모듈이 불러 10 이 된다.
+ */
+SW_TEST_CASE( ZoneTest, ModulesSkipATargetDestroyedByAnEarlierModule )
+{
+    for ( const ZoneTargetRole role : { ZoneTargetRole::Occupant, ZoneTargetRole::Nearby } )
+    {
+        ZoneFixture fixture;
+        ZoneProfile profile;
+        profile._listModule.push_back( ZoneFixture::makeModule( "farewell", "Action", {
+                                                                                          {    "on",                                                                            "Exit"},
+                                                                                          {"damage",                                                                               "1"},
+                                                                                          {    "do", "ability.applyEffect(effect=GE_Test_Burn, setByCaller=Data.Damage, value=damage)"}
+        } ) );
+        profile._listModule.push_back( ZoneFixture::makeModule( "crush", "Action", {
+                                                                                       {"on",            "Enter"},
+                                                                                       {"do", "object.destroy()"}
+        } ) );
+        profile._listModule.push_back( ZoneFixture::makeModule( "scorch", "Action", {
+                                                                                        {    "on",                                                                           "Enter"},
+                                                                                        {"damage",                                                                              "10"},
+                                                                                        {    "do", "ability.applyEffect(effect=GE_Test_Burn, setByCaller=Data.Damage, value=damage)"}
+        } ) );
+        for ( ZoneBehaviorDef& module : profile._listModule )
+        {
+            module._target = role;
+        }
+        ZoneCompiledProfile compiled;
+        SW_REQUIRE_TRUE( compiled.compile( profile, "test", &fixture._catalog ) );
+
+        // 지워질 대상은 움직이는 강체다(근처 역할이 물리 층에서 찾는다). 들어온 대상 역할이면 그것이 들어오고, 근처 역할이면 영웅 옆에 있다.
+        GameObject* const pVictim = fixture._manager.createGameObject( hashed_string( "Victim" ) );
+        SW_REQUIRE_NOT_NULL( pVictim );
+        RigidBodyComponent* const pBody = pVictim->addComponent<RigidBodyComponent>();
+        SW_REQUIRE_NOT_NULL( pBody );
+        PhysicsShapeDesc3D box;
+        box._halfExtents = float3{ 0.25f, 0.25f, 0.25f };
+        pBody->setShape( box );
+        pBody->setBodyType( PhysicsBodyType::Dynamic );
+        pBody->setMass( 1.0f );
+        pBody->setLocalPosition( float3{ 1.0f, 0.0f, 0.0f } );
+        AbilitySystemComponent* const pAbility = pVictim->addComponent<AbilitySystemComponent>();
+        SW_REQUIRE_NOT_NULL( pAbility );
+        unique_ptr<AttributeSet> pSet = make_unique<AttributeSet>();
+        pSet->defineAttribute( ZoneFixture::kBurn, 0.0f );
+        (void)pAbility->addAttributeSet( std::move( pSet ) );
+        pAbility->setCatalog( &fixture._catalog );
+        RewindComponent* const pRewind = pVictim->addComponent<RewindComponent>();
+        SW_REQUIRE_NOT_NULL( pRewind );
+        pRewind->setUndoLifetime( true, false );
+        SW_REQUIRE_NOT_NULL( fixture.hero().addComponent<SceneComponent>() );
+
+        ZoneOccupantIndex::addLayerReader( fixture._manager );
+        fixture._manager.beginPlay();
+        fixture._manager.update( GameSeconds{ 1.0f / 60.0f } );
+
+        GameObject& occupant = role == ZoneTargetRole::Occupant ? *pVictim : fixture.hero();
+        ZoneTracker tracker;
+        const auto  step = [&]( bool bInside )
+        {
+            tracker.beginFrame();
+            if ( bInside )
+                tracker.touch( occupant, ZoneSample{} );
+            tracker.dispatchOverlapEvents( fixture._manager, compiled, ActionSource{ hashed_string( "volume:Press" ), GameObjectHandle{} }, 0.1f );
+        };
+        const auto readBurn = [pAbility]()
+        { return pAbility->getAttributeValue( ZoneFixture::kBurn ).value_or( -1.0f ); };
+
+        step( true );
+        SW_REQUIRE_TRUE( pVictim->isDestroyed() ); // 둘째 모듈이 지웠고
+        SW_REQUIRE_FALSE( pVictim->isPendingDestroy() ); // 되감기가 맡아 핸들은 산다
+        SW_EXPECT_NEAR( 0.0f, readBurn(), 1.0e-4f );     // 셋째 모듈은 부르지 않는다
+
+        const bool bStillInside = role == ZoneTargetRole::Nearby; // 근처 역할은 영웅이 안에 남아 있어도 이탈이 온다
+        step( bStillInside );
+        SW_EXPECT_NEAR( 1.0f, readBurn(), 1.0e-4f );
+        step( bStillInside );
+        SW_EXPECT_NEAR( 1.0f, readBurn(), 1.0e-4f );
+        ZoneOccupantIndex::removeLayerReader( fixture._manager );
+    }
 }
 
 /** @brief [ZoneTest] 처리기는 칸을 표 번호로 읽는다 — 글의 칸 순서가 표와 다르고 표 밖 값이 앞에 와도, 같은 프로필을 다른 값으로 다시 컴파일해도 그 칸의 값을 읽는다 */

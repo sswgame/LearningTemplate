@@ -175,8 +175,11 @@ namespace sw
          * @details 쥔 조종자가 다른 자리의 것이고, `_questShareRange` 가 0 이거나 그 거리 안이어야 한다. 일지마다 따로 세므로 다시 나누는 일은 없다.
          */
         [[nodiscard]] bool isSharedCredit( const GameObject& logOwner, const GameObject& pawnObject ) const;
-        /** @brief @p collector 가 주운 전리품을 받을 오브젝트입니다. 자리가 아니거나 사람이 둘보다 적으면 @p collector 입니다(게임 스레드). 차례는 `commitLootTurn` 이 넘긴다. */
-        [[nodiscard]] const GameObject& chooseLootRecipient( const GameObject& collector );
+        /**
+         * @brief 전리품 규칙(차례 · 굴림)이 고른 받을 사람입니다. 규칙이 고르지 않으면 nullptr 이고 주운 쪽이 받습니다(게임 스레드).
+         * @details 고르지 않는 때는 주운 사람이 갖는 규칙, 파티 밖의 @p collector, 가방(`IItemCollector`)을 가진 사람 자리가 둘보다 적을 때다. 차례는 고른 사람에게 준 뒤에만 `commitLootTurn` 이 넘긴다.
+         */
+        [[nodiscard]] const GameObject* chooseLootRecipient( const GameObject& collector );
         /** @brief 지급에 성공했을 때 차례를 넘깁니다(`TakeTurns`). 가방이 차서 못 받으면 차례가 그대로다. */
         void commitLootTurn() { ++_lootCursor; }
         /** @brief 넘긴 차례 하나를 되돌립니다(주운 것의 파괴를 되감았다 — `PickupComponent::undoPickUp`). 마지막 차례 하나만 물리므로 그 사이 다른 줍기가 차례를 넘겼으면 순서가 어림이고, 굴림 규칙의 난수는 되돌리지 않습니다. */
