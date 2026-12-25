@@ -1027,7 +1027,14 @@ namespace sw
         {
             // SPIR-V 타깃 환경(-fspv-target-env)은 Vulkan 요구 판이다.
             constexpr uint32 kVulkanTargetVersion = constant::render::kVulkanRequiredMajor * 1000 + constant::render::kVulkanRequiredMinor;
-            const uint64     digest               = makeToolchainDigest( CookCodeDigest::find( CookerID::Shader ), kVulkanTargetVersion, CookCodeDigest::getShaderCompilerVersion() );
+            // WebGPU 의 바인딩 시프트는 DXC 인자인데 코드 지문이 보는 파일 밖(ShaderBindingSlots.h)에 있어 따로 섞는다. Vulkan · GL 의 시프트는 binding_slots.hlsli 라 소스 해시가 본다.
+            namespace wgpu      = shaderslot::wgpu;
+            const uint64 digest = Hasher{}
+                                      .add( makeToolchainDigest( CookCodeDigest::find( CookerID::Shader ), kVulkanTargetVersion, CookCodeDigest::getShaderCompilerVersion() ) )
+                                      .add( wgpu::kTShift )
+                                      .add( wgpu::kSShift )
+                                      .add( wgpu::kUShift )
+                                      .finish();
             // 경고 목록을 좁히면 받아 준 경고로 캐시에 든 바이트코드도 다시 컴파일해야 한다. 목록을 못 읽으면 컴파일이 모두 실패하므로 섞을 값이 없어도 된다.
             const expected<ShaderWarningPolicy>& policy = ShaderCompilerInternal::getWarningPolicy();
             return policy.has_value() ? Hasher{}.add( digest ).add( policy->computeHash() ).finish() : digest;

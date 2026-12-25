@@ -896,7 +896,7 @@ namespace sw
         /// @brief 그림자 캐스케이드 몫(`getMeshletShadowDrawCount`).
         atomic<uint32> _meshletShadowDrawCount;
         /// @brief `setInputRoleEnabled( role, false )` 가 켠 비트입니다. 그 역할의 입력은 바인딩하지 않습니다.
-        uint32 _disabledInputRoleMask;
+        uint64 _disabledInputRoleMask;
 
         // 아래는 패스 콜백 안에서 갱신되고, 패스 콜백은 같은 레벨끼리 병렬로 돈다(RenderGraph::executeParallel).
         // 비트필드로 두면 인접 비트를 쓰는 다른 패스와 같은 바이트를 read-modify-write 해서

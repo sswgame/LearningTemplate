@@ -1609,7 +1609,7 @@ namespace sw
 
     void FrameRecorder::setInputRoleEnabled( EngineTextureRole role, bool bEnabled )
     {
-        const uint32 bit = EnumUtil::bit<uint32>( role );
+        const uint64 bit = EnumUtil::bit<uint64>( role );
         if ( bEnabled )
             _disabledInputRoleMask &= ~bit;
         else
@@ -1627,7 +1627,7 @@ namespace sw
         for ( const RenderGraphPassDesc::ResolvedAttachment& input : passDesc._listResolvedInput )
         {
             const EngineTextureRole role = input._role;
-            if ( ( _disabledInputRoleMask & EnumUtil::bit<uint32>( role ) ) != 0 || passDesc.usesAttachmentAsTarget( input._attachment ) )
+            if ( ( _disabledInputRoleMask & EnumUtil::bit<uint64>( role ) ) != 0 || passDesc.usesAttachmentAsTarget( input._attachment ) )
                 continue;
             // 이 뷰에서 빠진 패스의 출력은 걸리지 않는다(`registerPassTexture`) — 로드 검증 3-7 이 선택 입력만 그렇게 읽게 한다.
             registerPassTexture( context, resolveInputRole( role ), input._attachment );
@@ -3757,7 +3757,7 @@ namespace sw
         // 셰이더가 PassCB 끝에 적은 칸(`SW_PASS_CB_USER_PARAMS`)을 이름으로 채운다: 입력 `g_<입력>Index` · 출력 기록 `g_<출력>HistoryIndex` 는 텍스처 번호, 값 `g_<이름>` 은 패스 상수다.
         // 열쇠는 모두 로드가 intern 했다(`ResolvedAttachment::_indexConstant` · `RenderPassValue::_resolvedConstant`).
         // 텍스처는 입력 차례 다음 기록으로 머티리얼 칸 띠를 빌린다(칸 k). 에뮬 백엔드는 t16+k 에 걸고 셰이더는 서수 k 를, 네이티브는 SRV 번호를 받는다 — 같은 규약을 머티리얼 칸이 이미 쓴다.
-        // 엔진 칸(역할 32 개)은 다 찼고 t64 부터는 칸 비트 마스크(`RHIShaderSlots::kShaderResourceCount`)를 넘어, 머티리얼을 읽지 않는 이 패스가 머티리얼 띠를 쓴다.
+        // 엔진 역할은 이름이 정해진 텍스처의 칸이고 여기 입력의 이름은 파이프라인 데이터가 짓는다 — 머티리얼을 읽지 않는 이 패스가 서수로 고르는 머티리얼 띠를 쓴다.
         static_assert( RenderGraphPassDesc::kMaxNamedPassCBParams <= shaderslot::kMaterialTextureCount, "named fullscreen textures must fit the material texture band" );
         FramePassContext&                              context  = input._context;
         const RenderGraphPassDesc&                     passDesc = input._passDesc;

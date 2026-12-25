@@ -582,9 +582,8 @@ namespace sw
         const GLuint                                      name    = pRecord != nullptr ? pRecord->_texture : 0;
         if ( bBound && name == 0 )
             _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "t", slot, index );
-        // GL 텍스처 유닛은 레지스터 번호 그대로다(머티리얼 t16..t31 · 엔진 t32..). 유닛 번호는 결합 유닛 수(GL 4.5 최소 80) 안이면 되고,
-        // 스테이지 한도(프래그먼트 32)는 한 셰이더가 실제로 쓰는 유닛 수에 걸린다 — 초기화가 결합 유닛 수를 확인한다.
-        static_assert( RHIShaderSlots::kShaderResourceCount <= shaderslot::gl::kTextureUnitLimit, "엔진 텍스처 유닛이 GL 텍스처 유닛 한도를 넘는다" );
+        // GL 텍스처 유닛은 레지스터 번호 그대로다(머티리얼 t16..t31 · 엔진 t32..). 유닛 번호는 결합 유닛 수 안이면 되고(초기화가 확인한다),
+        // 스테이지 한도(프래그먼트 32)는 한 셰이더가 실제로 쓰는 유닛 수에 걸린다.
         glBindTextureUnit( slot, name ); // 초기화가 GL 4.5 함수를 확인했다
     }
 

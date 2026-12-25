@@ -47,6 +47,7 @@
     X( SkyView, 60 )              /* 하늘 보기 LUT(SkyViewLUT 패스 출력, 해 방위 기준 위도 · 경도) — 스카이 패스가 읽는다. 대기 모드인 뷰만 */                                                                       \
     X( SkyAerialPerspective, 61 ) /* 공중 원근 LUT(SkyAerialPerspective 패스 출력, 깊이 조각을 가로로 이은 2D) — 안개 패스가 읽는다. 대기 모드인 뷰만 */                                                             \
     X( CloudShadow, 62 )          /* 구름 그림자 맵(CloudShadow 패스 출력, 해 쪽 전달률) — 조명 · 포워드 불투명이 방향광에 곱한다. 볼륨 구름이 있고 gv_cloudShadows 가 켠 뷰만(웹은 읽지 않는다) */                  \
-    X( FogVolume, 63 )            /* 볼륨 안개의 누적 froxel(VolumetricFogIntegrate 출력) — 안개 패스가 선언했고 이번 뷰에 볼륨 안개 패스가 돌았을 때만 */
+    X( FogVolume, 63 )            /* 볼륨 안개의 누적 froxel(VolumetricFogIntegrate 출력) — 안개 패스가 선언했고 이번 뷰에 볼륨 안개 패스가 돌았을 때만 */                                                           \
+    X( WaterRipple, 64 )          /* 물 잔물결 층의 상태(WaterRippleRenderer — 높이 m · 수직 속도 · 거품) — 물 픽셀이 읽는다. 항적이 남은 프레임만 */
 
 #endif // SW_ENGINE_TEXTUREROLES_HLSLI

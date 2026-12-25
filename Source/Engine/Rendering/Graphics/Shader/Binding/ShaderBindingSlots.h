@@ -32,6 +32,8 @@
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
+#include <limits>
+
 namespace sw
 {
     /**
@@ -371,6 +373,7 @@ namespace sw
          */
         inline constexpr uint32 kEngineTexture0     = SW_SLOT_ENGINE_TEX0;
         inline constexpr uint32 kEngineTextureCount = static_cast<uint32>( kEnumCount<EngineTextureRole> );
+        static_assert( kEngineTextureCount <= std::numeric_limits<uint64>::digits, "역할 집합(FrameRecorder · RenderPassInputSignature · 쿠커의 역할 비트)은 uint64 하나다" );
         /**
          * @brief 엔진 텍스처 칸(풀스크린 입력, G버퍼, 깊이, 그림자 맵 …)을 읽는 샘플러(SW_SAMPLER_*)입니다. 선형 필터와 클램프 주소를 씁니다.
          * @details 네이티브 bindless(DX12, Vulkan)와 DX11(정적 세트)은 셰이더가 이 번호로 고르고, 결합 샘플러뿐인 GL 은 엔진이 엔진 텍스처 유닛에
@@ -688,9 +691,9 @@ namespace sw
         /// @brief OpenGL SSBO 번호입니다. u# 는 t# 와 겹치지 않게 SW_GL_UAV_BINDING0 부터 셉니다(DXC -fvk-u-shift 값이기도 합니다).
         namespace gl
         {
-            inline constexpr uint32 kUAVBinding0      = SW_GL_UAV_BINDING0;
-            inline constexpr uint32 kImageUnit0       = SW_GL_IMAGE_UNIT0; ///< 컴퓨트 RW 텍스처 u5..u7이 이미지 유닛 0..2 에 대응한다.
-            inline constexpr uint32 kTextureUnitLimit = 64;                ///< GL 백엔드가 묶고 추적하는 텍스처 유닛 수(유닛 = 레지스터 — 엔진 칸 끝이 이 안이어야 한다)
+            inline constexpr uint32 kUAVBinding0          = SW_GL_UAV_BINDING0;
+            inline constexpr uint32 kImageUnit0           = SW_GL_IMAGE_UNIT0; ///< 컴퓨트 RW 텍스처 u5..u7이 이미지 유닛 0..2 에 대응한다.
+            inline constexpr uint32 kMinCombinedUnitCount = 80;                ///< 모든 GL 4 드라이버가 주는 GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS 의 최솟값(단계 다섯 × 16). 엔진 칸 끝이 이 안이면 어느 드라이버에서도 묶인다
 
             /// @brief 결합 샘플러를 쓰는 유닛 번호의 끝(머티리얼 t16..t31 · 엔진 t32..)입니다. GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS 가 이 이상이어야 한다.
             inline constexpr uint32 kCombinedTextureUnitCount = kEngineTexture0 + kEngineTextureCount;
@@ -708,7 +711,7 @@ namespace sw
     #error "Config/Build/CookContract.json: the OpenGL row needs stage_texture_unit_limit (the GL fragment texture unit budget)"
 #endif
             inline constexpr uint32 kFragmentTextureUnitBudget = SW_STAGE_TEXTURE_UNIT_LIMIT_OpenGL;
-            static_assert( kMaterialTextureCount <= kFragmentTextureUnitBudget && kCombinedTextureUnitCount <= kTextureUnitLimit, "GL 텍스처 유닛 예산이 칸 계약보다 작다" );
+            static_assert( kMaterialTextureCount <= kFragmentTextureUnitBudget && kCombinedTextureUnitCount <= kMinCombinedUnitCount, "GL 텍스처 유닛 예산이 칸 계약보다 작다" );
 
             /** @brief 드라이버 한도가 모자란 쪽입니다. */
             ENUM()
@@ -733,17 +736,17 @@ namespace sw
         /**
          * @brief WebGPU 바인드 그룹 0 의 번호입니다. binding = 레지스터 종류별 시프트 + 번호(DXC -fvk-b/t/s/u-shift 와 같은 값)이고 그룹은 하나다.
          * @details 셰이더는 이 값을 읽지 않는다 — DXC 인자(ShaderCompiler)와 백엔드의 바인드 그룹(WebGPURHICommandContext)과 리플렉션의 번호 되돌림(ShaderReflectionData)만 쓴다.
-         *          t 띠가 엔진 텍스처 칸(t32..t63)까지 가므로 t 폭이 가장 넓다. 샘플러가 따로 있다 — WGSL 은 텍스처 · 샘플러를 나눠 받는다(DX11 과 같은 모양, GL 의 결합 샘플러가 아니다).
+         *          t 띠가 엔진 텍스처 칸(t32..)까지 가므로 t 폭이 가장 넓다(DX11 의 단계 SRV 칸 수 128 과 같다). 값은 셰이더 도구 지문에 섞는다(`ShaderCompiler::getToolchainDigest`). 샘플러가 따로 있다 — WGSL 은 텍스처 · 샘플러를 나눠 받는다(DX11 과 같은 모양, GL 의 결합 샘플러가 아니다).
          */
         namespace wgpu
         {
             inline constexpr uint32 kBShift    = 0;
             inline constexpr uint32 kBRange    = 16;
             inline constexpr uint32 kTShift    = 64;
-            inline constexpr uint32 kTRange    = 64;
-            inline constexpr uint32 kSShift    = 128;
+            inline constexpr uint32 kTRange    = 128;
+            inline constexpr uint32 kSShift    = 192;
             inline constexpr uint32 kSRange    = 32;
-            inline constexpr uint32 kUShift    = 160;
+            inline constexpr uint32 kUShift    = 224;
             inline constexpr uint32 kURange    = 32;
             inline constexpr uint32 kGroupSize = kUShift + kURange; ///< 바인딩 번호의 끝(그룹 하나 — WebGPU 기본 한도 maxBindingsPerBindGroup 1000 안)
             static_assert( kBShift + kBRange <= kTShift && kTShift + kTRange <= kSShift && kSShift + kSRange <= kUShift, "WebGPU 시프트 띠가 겹친다" );
@@ -753,7 +756,7 @@ namespace sw
             /**
              * @brief 셰이더 단계 하나가 선언해도 되는 샘플 텍스처 수 — 장치가 어댑터에 요구하는 maxSampledTexturesPerShaderStage 의 하한입니다.
              * @details 값은 Config/Build/CookContract.json 의 WebGPU stage_texture_unit_limit 하나다(WebGPU 명세의 기본 한도 16 — 모든 어댑터가 준다).
-             *          칸 에뮬 전체(머티리얼 16 + 엔진 32)는 이보다 커서 셰이더가 쓰는 칸만 남는 것이 전제다 — 쿠킹의 계약 검사가 넘는 바이너리를
+             *          칸 에뮬 전체(머티리얼 칸 + 엔진 칸)는 이보다 커서 셰이더가 쓰는 칸만 남는 것이 전제다 — 쿠킹의 계약 검사가 넘는 바이너리를
              *          오류로 멈추고(ShaderBindingValidator), 장치 생성이 한도가 이보다 작은 어댑터를 거절한다(WebGPURHIDevice). GL 의 kFragmentTextureUnitBudget 과 같은 모양이다.
              */
 #if !defined( SW_STAGE_TEXTURE_UNIT_LIMIT_WebGPU )
