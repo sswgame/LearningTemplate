@@ -4,66 +4,14 @@
 
 ## 00. 진행 중인 물결
 
-- 이어받기(2026-12-25 둘째 세션이 끊겼으면): `D:/Projects/Personal/LT-wt/notes/session-20261225b/handoff.md` 를 읽고 갈래를 잇는다. 워크트리를 지우거나 되돌리지 않는다. 모두 병합했으면 이 줄을 지운다.
-- 작업자 상한 50 은 2026-12-25 둘째 세션에만 쓴다(사용자 지시). 모델 · effort 는 그 세션 도중에 작업자 표 기본값으로 되돌렸고 UltraCode 는 쓰지 않는다(사용자 지시). 그 세션이 끝났으면 이 줄을 지운다.
-- 에디터를 글자 위주에서 직관적인 화면으로 바꾼다(사용자 지시 2026-12-25): 아이콘 · 섬네일 · 미리 보기와 그에 쓸 무료 상용 리소스.
-- `Tools/` 의 VS Code 확장(`clangd-assist` · `comment-fold` · `launch-args`)을 개편 · 성능 최적화하고 ReSharper C++ · Visual Assist 를 참고해 기능을 더한다(사용자 지시 2026-12-25).
-- `github.com/Ria9993/IRC_server` 를 참고해 서버에 들일 개선을 검토 · 도입한다(사용자 지시 2026-12-25, 갈래 w-ircsrv).
-- 게임 요소 줄을 모두 구현한다(사용자 지시 2026-12-24). 기능마다 단위 테스트 · 콘텐츠 연결 · `Expect` 시나리오를 만들고, 마지막에 preflight 를 돌린다. 갈래는 게임이 아니라 공용 시스템(욕구 · 관계 · 수배 · 체간 · 총기 · 로그라이트 · 렌더 …)으로 나눈다. 착수할 때 사용자가 말한 게임들에 그 시스템과 이어지는 특이 요소가 더 있는지 웹에서 검색해 빌릴 것을 함께 넣는다(사용자 지시 2026-12-24).
-- 남은 일의 차례(사용자 지시 2026-12-25): 갈래 병합 → namespace 합치기 · 서식 → 개명 일괄(`SceneObject` → `GameObject` 포함) → `Source` 폴더 이동 · 콘텐츠 뿌리 → 컴파일 통과 → 데이터 손 읽기 0 · 저장 형식 판 0 · 기능 갈래 → 기능 ↔ 시나리오 대조의 빈 곳 채우기 · 부하 테스트 개편 → 측정 → 성능 · 결함 수정 → 폴더별 code-simplifier → `new-api-names` 이름 검토 → preflight 한 번 → push. 병합 · 단순화가 남은 동안 preflight 를 띄우지 않는다. 컨벤션 위반 · 헤더 하나와 cpp 합치기 · 에셋 참조 guid · `module.json` · `clangd` 줄도 이번 차례 안에서 끝낸다(사용자 지적 2026-12-25): 파이썬 · CMake · 데이터 몫은 개명과 나란히, C++ 몫은 컴파일 통과 뒤 code-simplifier 앞. 이 폴더별 code-simplifier 는 갈래가 닿은 폴더만이 아니라 `Source` 전체 폴더를 돌며 전체 리팩토링(과설계 · 과분할 · 중복 · 공통화)을 함께 한다(사용자 지시 2026-12-25). 문서의 나머지 줄도 "사용자에게 받을 것" · 보류 · 이 기계에 장비가 없는 확인을 빼고 모두 이번에 한다(사용자 지시 2026-12-25).
-- `Scripts` · CMake 를 개편하고 실행 · configure · 빌드 시간을 줄인다(사용자 지시 2026-12-25). 기준: 명령 · 린트 · 생성기 · 모듈 · 타깃 · 플랫폼을 더하고 빼고 바꿀 때 고칠 곳이 한 곳이다.
-- 무료 상용 이용 가능 리소스를 웹에서 더 찾아 넣는다(사용자 지시 2026-12-25 "지금 너무 적어"). 라이선스는 FolderLayout "5 콘텐츠". 받은 것은 `D:/Projects/Personal/LT-wt/asset-staging/` 에 두고 콘텐츠 뿌리 이동 뒤에 들인다.
-- 저장소의 데이터 읽기에서 손 읽기를 0 으로 한다(사용자 지시 2026-12-25). XML · JSON 유틸은 데이터를 가공하는 쪽이 쓰도록 남기고, 저장소의 로더는 모두 리플렉션으로만 읽는다. 남은 몫(2026-12-25, 갈래 w-nohandread): `HandRead` 칸 18(동적 키 맵 · 종류 키로 형식을 고르는 목록 · UserSettingsSchema 글 문법 · 머티리얼), 노드 직접 읽기 161 곳 가운데 로더 몫, 예외 표 없는 린트 문, 옮긴 형식의 왕복 테스트. 린트에 예외 표를 두지 않는다. 리플렉션에 빠진 것(동적 키 맵 · 글 매개변수의 형식 · 적었는지 여부 · 곡선)은 리플렉션에 더한다.
-- 함수 · 형식 이름을 한 번에 바꾼다(사용자 지시 2026-12-25). 정한 이름 전부와 `SceneObject` → `GameObject`(파일 레코드는 `Node` 접미사, 씬 태그 `<entity>` 포함)를 code-simplifier 앞에 끝내, 같은 파일을 이름 때문에 다시 고치지 않는다.
-- `Source` · `Test` 폴더 이동(2026-12-25 조사, 개명 뒤 `move-source`): 파일만 모인 큰 폴더를 기능별로 나눈다(`Engine/Audio` · `RHI` · `System/Config` · `Editor/Panels` 를 `Asset`/`Diagnostics`/`Level`/`Session`/`Settings` 로, `Dev` 를 영역별로), `Editor/Common` 을 `Editor/Base` · `Shell` 로 풀고 규칙(FolderLayout · EditorLayers · editor_layers.py)을 함께 고친다, `Engine/Net/Network` 를 `Net/HTTP` · `Net/Session` 으로(include 방향을 먼저 잰다), `Foundation/File` 을 `Foundation/AsyncFile` 로. 키트의 `Component/` 하위 폴더는 그대로 둔다.
-- 콘텐츠 안쪽 정리(2026-12-25 조사, 뿌리를 옮긴 뒤 `move-asset`): 미니게임 폴더 이름 = 콘텐츠 묶음 이름, dev 맵 · 미니게임 시나리오는 주제 폴더 하나, 형식 폴더에는 파일과 하위 폴더를 섞지 않고 하위 폴더 이름이 형식 폴더 이름과 겹치지 않는다, 배포 도메인의 테스트 자료는 dev 로, 원본 팩은 `<배포처>/<팩>` 두 단, 셰이더는 기능 폴더(`#include` 함께), 파일 이름은 snake_case, 낱개를 세는 형식 폴더는 복수형. `data/` 폴더는 이름이 모호해 `definitions/` 로 바꾼다(사용자 지적 2026-12-25. 안의 것은 코드의 `*Def` 가 읽는 정의 파일이다). 재발은 린트로 막는다.
-- 정적 접근자 예외(`_staticAccessors`) 38 곳을 없애고 표를 비운다(사용자 지시 2026-12-25, 숨은 싱글턴 금지).
-- 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 평평한 옛 `generated` · `Lib` · `Bin/Packs`, `ActiveGame.txt` · `ResolvedModules.txt`, 옛 `LocalState` · `DerivedData`)을 지우고 다시 쿠킹해 새 배치를 확인한다(preflight 뒤).
-- 말 안장을 말 뼈 소켓에 붙인다(지금은 말 뿌리에 붙어 달릴 때 밑이 최대 0.15 m 뜬다).
-- 헤더 하나를 cpp 둘 이상이 나눠 구현하는 곳을 합친다(사용자 지시 2026-12-22, 라이브러리 래퍼 · 플랫폼 종속 제외): `ThemeParkSimulation`, `CharacterEditorPanel`, `EditorCommandGUI`+`EditorDefaultCommands`, 에디터 `EditorDebugHUDControls` · `EditorDockLayout` · `EditorDocumentPanel` · `EditorFontSetup` · `EditorNodeGraph` · `EditorPreviewGizmo` · `EditorPreviewPanel` · `EditorPreviewViewport` · `EditorViewportCamera` · `EditorWidgets` 와 `Model/` 짝. 남의 cpp 에 든 멤버(`EditorChrome` · `AssetIdentityRules` · `ServerRecord` · `ShaderCompiler` · `AutomationRunner`)도 제 파일로 옮긴다.
-- 코딩 컨벤션 검사 결과를 고친다(사용자 지시 2026-12-25): C++ 확정 위반 2006 · 후보 3881(이름 접두사 · `ENUM()` 빠진 열거 · Internal 이름), `TargetMacroCheck.h` 오류 글의 옛 cmake 경로. 이름은 개명 일괄 뒤 남은 것을 다시 세고, 고친 규칙은 린트로 올린다. 셰이더의 낱말(고유 549) · 약어(58) · 꼴 3 곳은 콘텐츠를 옮긴 뒤 고친다. `Scripts/` 의 죽은 코드 · 중복 · 큰 파일 분해와 `Tools/DCC` 파이썬 4 파일도 함께 한다. 상세 목록은 `D:/Projects/Personal/LT-wt/notes/convention/`.
-- 에셋 참조 표기의 남은 곳을 `guid:` 로 바꾼다(사용자 지적 2026-12-23): 시나리오 `Launch.value` 357 · `DevCommand.line` 103 · `ExpectLog.contains` 3 은 전역 변수 · 개발 명령이 guid 를 풀게 C++ 를 고친 뒤 바꾸고, `lava.zone.xml` · `sulfur_vent.zone.xml` 의 글 칸은 참조 검사 · 쿠킹(`AssetReferenceFields` 의 `bFreeText`)이 `guid:` 를 따라가게 한 뒤 바꾼다. 린트가 못 보는 글 칸(시나리오 `Variable.value` · `WaitUntil.target` 등 42)도 함께 본다.
-
-- 서드파티 · 도구를 최신 판으로 올린다(vcpkg 기준선 · overlay 포트 · 벤더링 · `SearchPaths.defaults.json` 도구 · Android SDK/NDK/Gradle, 사용자 지시 2026-12-24). vcpkg 최신 기준선보다 상류 안정 릴리스가 새로우면 overlay 포트로 상류 판까지 올린다(OpenSSL 처럼 기준선이 내려가는 것도 상류 최신으로). 기준선 밖 대상: OpenSSL 4.1.1 · glad 2.0.8 · Tracy 0.15.1(뷰어 포함) · Vulkan 1.4.370 · Dawn 20261222 · HarfBuzz 15.2.0 · mimalloc 3.7.3 · ACL 2.2.0 · RTM 2.4.0 · libpq 19.0 · imgui-node-editor 0.9.4. 판 고정은 그대로 두고 해시를 함께 바꾸며, 성능 갈래의 전 · 후를 잰 뒤에 빌드해 섞이지 않게 한다.
-
-- 프레임 나눠 처리: 이번 프레임에 끝낼 필요가 없는 일을 주기 · 예산으로 나눈다. 에디터 hierarchy 패널 · visualizer, 그다음 메시 LOD 고르기 · 먼 로컬 라이트의 동적 그림자 갱신(그림이 바뀌므로 골든 확인)을 잰다. 결정적 실행은 지금처럼 매 프레임 모두 한다.
-
-- 패스 기록 비용: material_params 는 GPU 0.41 ms 인데 `RT.Packet.submitGraph` 0.90 ms 다. 일이 작은 패스까지 병렬로 나눈 비용을 재고 줄인다.
-- LightGrid: DX12 0.49~0.85 ms 대 Vulkan 0.02 ms 의 원인(타임스탬프에 잡힌 큐 대기인지 실제 비용인지)을 가리고 고친다.
-- 장면의 GPU 한계: instance_churn 의 ForwardOpaque 1.11 · DepthPrepass 0.89 ms 를 8000 개의 LOD · 삼각형 수로, locomotion_2d · townsfolk 의 ForwardOpaque · Shadow · MeshSkin 을 패스별로 줄인다.
-- 게임 스레드 · 에디터: 애니메이션 평가(locomotion_2d 2.61 · townsfolk 1.33 ms), panels8000 `Editor.updateUI` 0.89 · GPUScene 갱신 0.37 ms.
-- 오버월드 선택지를 고르는 화면을 만든다(지금은 선택지 데이터만 있고 화면이 없다, 결함 대조 #45).
-- 깊이 · 그림자 패스에 위치 전용 정점 스트림을 쓴다(정점 64 B → 12 B, 언리얼의 position-only stream). 전 · 후를 잰다. 텍스처 에디터에는 채널 · 밉 보기를 더한다(RenderTargetViewParams 재사용).
-- 컴퓨트 셰이더 후보(사용자 질문 2026-12-24, 옮기기 전 · 후를 잰다): 먼 · 군중 캐릭터의 애니메이션 평가를 `instance_animation` 길로(소켓 · 루트 모션 · 히트 판정이 없는 것만), 인스턴스 메시 LOD 고르기를 `gpu_cull` 에 합치기. 새 기능은 처음부터 컴퓨트로: 군집 이웃 탐색, 눈 · 모래 도장(도장 수를 잰 뒤), 바다 파도 · 항적 · 물거품, 가닥 머리카락 · meshlet 컬링 · 가상 그림자 맵, 그림용 대량 입자(경험치 보석 등). 게임 판정(내비 군중 · 캐릭터 이동 · 탄도 · 붙잡는 힘장 · 트래픽)은 리플레이 · 서버 결정성 때문에 CPU 에 둔다.
 
 
-- 게임 · 렌더 스레드가 겹친 4 백엔드 값으로 `load-budget fill` 을 다시 돌린다.
-- Vulkan `GPU.DepthPrepass`: instance_churn 에서 DX12 892 대 Vulkan 1115 µs(`GPU.Frame` 차이 +0.28 ms 의 대부분). `robustBufferAccess` 는 원인이 아니다(끄고 1125). 다음은 깊이 이미지의 전송 usage, 렌더 패스 load · store · 레이아웃 전이 순서로 가린다.
-- `Source` 전체를 성능(1 ms 넘는 비용, 측정 먼저) · 과설계 · 과분할 최소화 · 단일화 / 공통화 기준으로 리팩토링한다. 새 헤더 · 파일 분리는 하지 않고, 안 읽은 파일 읽기로 갈음하지 않는다. 동작 설명이 어긋난 주석은 그 파일을 고칠 때 함께 고친다.
-- clang-tidy 진단(`0ac0f77891` 의 preflight 비동기 tidy 에서 1234 건, `615899a010` 때 362 건)을 고치고, `py -3 -m Scripts tidy --out <파일>.json` 에서 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트 · `clang-analyzer-core.*` 0 을 본다.
-- 구성(`Configuring done`)은 4.7~4.9 s 다(시작 21.8 s, 목표 5 s 이내 — 사용자 지시 2026-12-23). 더 없앨 수 있는 것(어림 실제 시간): 모듈 해석 · 도구 체인 `setup` 파이썬 실행을 `run-generators` 에 합친다(실행마다 시작 · import 0.1 s. 해석 인자 가운데 RHI 모듈 이름은 `run-generators` 가 내는 CookContract 에서 와서 파이썬이 직접 읽게 해야 한다) · 유니티 묶음 직접 배정 함수 1.0 s 는 층 타깃의 `Source` + `Test/Unit` 혼합을 풀어야(단위 테스트 별도 타깃) 없어진다. `Generating done` 4 s 는 따로 본다.
-- 금지 이름 표(`_bannedNames` 9190 줄)를 줄인다(사용자 질문 2026-12-23). 개명 이력 줄은 옛 바탕 갈래를 합칠 때(`rename-symbol --reapply`)만 쓰므로, 병합 안 된 갈래가 없어지는 묶음 끝에 비운다(기록은 git). 다시 만들면 안 되는 모양은 낱말 · 구 규칙으로 올리고, 규칙으로 못 쓰는 것만 손으로 남긴다. `CLAUDE.md` · `NamingCpp.md` · `preflight` 의 해당 문장을 함께 고친다.
-- codegraph 1.6.7(설치함)의 인덱스 반영 시간을 다시 잰다. MCP 서버를 다시 띄운 뒤 `%APPDATA%\npm\node_modules\@colbymchenry\.codegraph-*` 남은 폴더를 지운다.
-- 캐릭터 8000 의 개수 상한을 푼다(래그돌 바디 약 4096 명 · 내비 1024 · 자기 칸 스킨 약 2000 명). 이어서 "이번 프레임에 할 일이 있는 유닛 목록"으로 서브시스템의 전원 순회를 없앤다(중요도 + 차례 온 유닛만, 래그돌 히트 존은 가까운 유닛만, 보이고 바뀐 유닛만 스키닝 · 팔레트). 애니메이션 마무리 순회는 갈래 w-perfanim 에서 끝났다.
-- 장비 개체 거래 나머지: 게임이 내구도 마모를 저절로 서버에 보고하는 자리가 없다. 선물 · 환불 · 현금 상품의 장비 지급은 거절된다. 지급 경로를 잇는다.
-- 렌더 · 사냥 추가분: meshlet, 가상 그림자 맵, 가닥 머리카락, 먼 구름 굽기.
-- 적응형 방아쇠를 무기 데이터에 연결하고, 뒤늦게 꽂힌 XInput 패드가 이미 쓰는 HID 패드의 번호를 바꾸지 않게 한다(갈래 w-pad).
-- 히어로 슈터 나머지: 병동 무대의 체간 일격 · 부활을 히어로 슈터에 연결, 3D 갈고리 이동, 모래 비탈 미끄럼의 콘텐츠 연결, 전투 강도에 따르는 겹 음악의 음악 데이터 · 시나리오.
-- 게임 여러 개 구조(사용자 결정 2026-12-25): game 아래에 게임마다 폴더를 두고(지금 것은 hub) 그것을 인식한다. DLC 는 게임 폴더의 dlc 아래 이름별 폴더다. engine · common · editor · 게임 · DLC 뿌리는 모두 형식 · 묶음 · 파일의 같은 상대 경로를 쓴다(형식 · 묶음 이름이 서로 같다). 콘텐츠 뿌리 묶기와 함께 옮기고, 도메인 수집 · 게임 이름 상수 · 게임 프리셋의 팩 루트를 목록으로 바꾸고, 린트가 같은 모양을 지킨다.
-- DLC 팩 쿠킹: 마운트의 소유권 확인만 있고 쿠커가 DLC 식별자를 적는 곳 · DLC 팩을 따로 굽는 길 · 소유권 확인기를 거는 곳이 없다. 팩 매니페스트에 식별자를 두고 DLC 도메인을 굽고 확인기를 잇고 시나리오로 확인한다.
-- 젤다 나머지: 빛 · 어둠 겹세계.
-- Linux ARM64 서버를 지원한다(사용자 결정 2026-12-24, 사용자에게 장비가 있다. GPU 는 없으므로 전용 서버만 대상이고, 쿠킹처럼 GPU · x64 전용 도구가 드는 단계는 x64 에서 해 결과만 가져간다): 트리플릿 · LLVM 도구 · 서버 프리셋 · 컨테이너를 잇고, 실기에서 빌드 · 단위 테스트 · 서버 기동 · x64 기록 리플레이 대조를 돌린다.
-- automation 이 배속(`gv_timeScale`)을 쓰게 한다(사용자 결정 2026-12-24). 적용한 시나리오의 판정이 1 배속과 같은지 본다.
-- 시나리오 실행 시간을 줄인다(사용자 지시 2026-12-24): 단계별 시간을 재서 느린 것부터 고치고, 긴 고정 진행은 조건 대기로 바꾸고 작은 시나리오는 모은다. 게임 걸음(프레임 시간)은 그대로 둔다.
-- 시나리오 전수 점검(사용자 지시 2026-12-25): 코드의 기능(키트 · 런타임 · 엔진 · 에디터 · 온라인)과 사용자가 요청한 기능 목록을 대조해, 누락됐다가 넣은 기능까지 결과를 `Expect` 로 단언하는 시나리오가 있게 한다. 파일만 있고 단언이 없으면 없는 것으로 친다. 구현이 없는 요청 기능은 구현한다. `Source/Core` · `Source/Foundation`(리플렉션) · `Source/Dev` · `Source/Host/App` · `Source/Programs` 도 대조한다(사용자 지적 2026-12-25). 화면이 없는 층은 시나리오 대신 결과를 단언하는 단위 테스트 · 벤치로 본다.
-- 기능에 맞는 에디터 플러그인(사용자 지적 2026-12-25): 키트 · 런타임 · 엔진 기능마다 데이터를 만들고 고치고 보는 에디터 도구가 있는지 대조해 빠진 것을 만든다(상용 엔진이 그 일에 전용 에디터를 두는 것을 기준으로 한다). 지금 키트의 에디터 플러그인은 `NetSequence` · `Admin` · `Housing` · `ThemePark` · `RealTimeStrategy` 5 개다. 만든 도구는 에디터 시나리오로 단언한다.
-- 부하 테스트 개편(사용자 지시 2026-12-25, 성능 최적화와 결함 찾기 겸용): 공통 틀 하나로 규모 두 단계 이상(N · 4N)의 증가율, 도중 생성 · 삭제 반복, 여러 시스템을 겹친 장면, 로그 오류 · 메모리 증가 · 종료 누수 판정을 둔다. 검증 층 · 교착 탐지는 시간 측정과 다른 실행으로 돌린다. 대조에서 비용이 개체 수에 따라 느는 기능을 모두 담고, 잰 값으로 고친 뒤 다시 잰다.
-- 보류(사용자 지시 2026-12-22): `REFLECT_CONTAINER` 삭제 여부.
-- 파괴 되감기 남은 틈: 받는 쪽의 되감기 예산이 다했거나 Wait 로 막히면 아이템이 가방에 남고, 같은 id 의 다른 개체를 뺄 수 있으며, 협동 파티의 줍기 차례는 되돌리지 않는다.
+
+
+
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
-- 1 ms 에 가깝거나 넘는 구간을 줄일 수 있는 만큼 줄인다(Release · D3D12, load 시나리오, 2026-12-23 재측정):
   - `GT.Scene.serviceJob.SceneNavigationSubsystem` 3.2 ms · 그 안의 `GT.Navigation.waitCrowd` 2.8 ms(`nav_crowd`)
   - `GT.Editor.publishDrawSnapshot` 2.5 ms · `GT.Editor.step.panels` 1.1 ms(`panels8000`)
   - `GT.Physics.moveCharacters` 2.3 ms(`character_move`, 개수 비례, 감시)
@@ -71,58 +19,20 @@
   - `RT.Packet.submitGraph` 1.4 ~ 1.7 ms(안쪽 스코프로 나눠 본다)
   - `RT.PrepareHook`: 지난 값 1.9 ms. 이번 load 보고에는 없어 어느 실행에서 도는지부터 본다(에디터 실행)
   - `CharacterAppearanceComponent` 틱: 지난 값 6.7 ms CPU 합(400 명)을 같은 조건으로 다시 잰다
-- load 시나리오가 밟지 않는 게임플레이 키트 · 에디터 패널 · 온라인 · UI 를 잰다.
-- `TickDispatchOrderBench` 를 벤치를 더한 커밋과 풀 칸 순서를 바꾼 뒤에서 돌려 전 · 후를 잰다.
-- 감시 값 `Editor.CharacterEditorBodyDataSerializeMicros` 로 몸 데이터 편집 한 번의 직렬화 시간을 잰다.
-- `ui_widgets` 의 `Job.UI.Paint`(분할 전 2.15 ms)를 다시 잰다.
 
 ## 1. 통합 빌드에서 할 일(메인 폴더)
 
 시나리오는 `App -scenario=<Content 기준 경로> -unattended -scenario-keep-going`(`engine/automation/editor/` 는 `-EnableEditor`)로 돌리고, 아래 짧은 이름은 `game/testbed/automation/<이름>.scenario.xml` 이다.
 
-- 생성물 · 골든을 다시 뜨는 큰 통합을 `preflight` 차례로 한다. sky · skyclouds · 톤 곡선 · 볼륨 안개 · LOD · 임포스터 골든은 `py -3 -m Scripts golden-review` 로 보고 `regen-goldens <체인>` 으로 함께 다시 뜬다. `engine/automation/editor/flowterrain` 의 카메라가 바뀌었는지 본다.
-- 처음 확인할 것: `linux-verify` 의 TestNetTransport(epoll) · 응답 형식 복사 불가(Linux 전용 TU) · 대소문자만 다른 include · dzn 체인 `RHI.PipelineFeatureMissing`. `cmake --build --preset Android-Release` 의 Android 전용 TU. `passvisibility` · `vfxgpumeshslots` 를 `-scenario-backends=dx11 -rhi-validation` 으로 돌려 RAW → BUFFER_STRUCTURED 되읽기 복사. `load/locomotion2d` 가 8 명을 그리는지.
-- 그림을 본다: `camerashake`, 메시 모디파이어 노이즈(`engine/automation/editor/meshmodifiers`), RigIK 방향 -q(`engine/automation/editor/rigdebugpanel` · `kaykitrig`), TAA(`taalinegrid`) · 구름 기록 칸(`skyclouds`), 픽셀 마을 `walk_Down`(`pixeltown_slice`). `-gv_transientAliasing=0` 을 붙여 비교해 TAA 출력의 앨리어싱 제외를 지울지 정한다.
-- 웹 · Android 링크를 `cmake --preset Web-Release`(`Android-Release`) 뒤 `cmake --build --preset` 으로 본다.
-- 네 백엔드 체인을 `-scenario-backends=all -rhi-validation` 으로 돌리고 장치 소실 · 창 크기 · 되읽기, 종료 로그 `RHI.AllocationLeak` 0 을 본다.
-- 데스크톱 WebGPU(Dawn) 로 시나리오 체인과 `py -3 -m Scripts web-package-check` 를 돌려 PSO 생성 오류(`WebGPU.ShaderBindingUnreadable` · `WebGPU.StorageTexelFormatUnknown` · `WebGPU.StageBindingMismatch`)와 바인드 그룹 · 동적 오프셋 검증 오류가 0 인지 본다. 그룹 0 을 명시 레이아웃 · 동적 오프셋으로 바꿨다.
-- vector 복사를 잰다: `Ninja-Release-NoChecks` 빌드에서 `App --test --test-run-disabled --test-filter=ContainerBenchTest.*` 를 5 번 돌려 줄마다 중앙값을 본다(잡음 10 %). `VectorCopyCost` 의 vector<uint32> 65536 복사가 STL 보다 느리면(지난 값 8.5M 대 6.1M ns/1000) 환경 변수 `MIMALLOC_PURGE_DELAY=-1`(되돌림 끔, mimalloc 3.5.3 기본 1000 ms)을 주고 다시 잰다. 그래서 빨라지면 해제 뒤 새 블록의 첫 쓰기 페이지 폴트가 원인이니 되돌림 지연을 기동 설정으로 둔다. `SmallVectorCopyCost` 가 STL 보다 느리면 small_vector size · capacity 를 4 바이트로 좁힌다(좁히는 변환 약 50 곳, 빌드하며).
-- 쓰기 입구 비용을 잰다: `App -scenario=engine/automation/editor/saveroundtripcatalog.scenario.xml -EnableEditor -unattended` 를 Tracy(또는 VS 성능 프로파일러 샘플링)로 떠서 `FileWriteTarget::open`(쓰기마다 폴더 핸들 열기 + 실제 경로 읽기)과 `AutomationScratchWorkspace` 의 `allowWrite`(`canReach` · `isUnder` 의 `resolveRealPath` 최대 4 번) 몫을 본다. 걸리면 지킬 뿌리의 실제 경로를 쓰기 문을 세울 때 한 번 잡는다(쓰기 문 서명을 상태를 쥐는 델리게이트로).
-- `py -3 -m Scripts server-image` 를 돌린다.
-- `App -renderdoc` 로 뜬 dx12 · vk 캡처(`<DevCommand line="renderdoc.capture"/>`, `-unattended` 없이)에 `py -3 -m Scripts render-doc-inspect --png` 를 돌려 패스 트리 · 마지막 드로우 그림이 나오는지 본다(처음 띄울 때 qrenderdoc 분석 동의 창에 한 번 답한다).
-- 임포트 산출물을 Content 로 옮긴 뒤(커밋 05a813673e) 남은 확인: 에디터 콘텐츠 브라우저 시나리오(`contentbrowser` · `savedsearch` · `placement` · `flowedit` · `selectionsync` — `content.open game/testbed/models`)를 돌린다. 이어서 `App --gather-text` 결과를 커밋한다.
-- 슈터 적 풀링: `shooter3d_enemydeath` · `shooter3d_dismemberment` · `shooter3d_effectpool` 로 다시 꺼낸 적이 래그돌 · 절단 · 무기 · 빙의 없이 서는지 본다.
-- `impostorforest` 여유(9.1 %/10 %)가 `-scenario-backends=all` 에서 남는지 보고, 판 자기 그림자 PDO 를 머티리얼 훅으로 넣는다(`impostor.hlsl` 은 깊이를 내지 않는다).
-- 모듈 관리를 본다: `cmake --preset Ninja-Release` 의 `[Module] N of M modules active` · `Bin/Modules` · configure 시간. `Linux-Fuzz` 빌드 뒤 `ctest --test-dir build/Linux-Fuzz -R Fuzz.SaveHeader.Smoke`. `Ninja-Release-Server` 의 Server 를 `-gv_serverStartPaused=1` 로 띄워 개발 콘솔. `module.reload SWGame` 뒤 로그 `GameHostLoop.GameObjectStateRestored`.
-- 리로드 · 캡처 음성 테스트를 돌린다: `ctest --test-dir build/Ninja-Release -R "Scenario.hub.desktop.editor.playreload|Scenario.engine.negative.capturewindowminimized"` 와 단위 테스트 `-test-filter=AutomationHotReloadStepsTest.*`. playreload 는 판 probe-foreign 이 리로드 준비에서 지고(`ModuleTypeRegistry.GlobalVariableBelongsModule` 2 번) 판 101 로 계속 도는지, 캡처는 이유 글 `the window is not in front` 로 통과하는지 본다.
-- 개발 기능 DLL 리로드: `App -scenario=engine/automation/devfeaturereload.scenario.xml -unattended` 가 지나는지(`DevFeature_RHIValidation` 을 다시 올린 뒤 `RHI.BindlessValidatorLayers` 1) 보고, 웹 · Android 개발(정적 링크)에서 같은 기능이 엔진이 선 뒤에 붙는지(`DevFeature.Attached` 1, 오류 `DevToolsHostSubsystem.DevFeatureRegistryMissing` 없음) 본다.
-- RHI 검증 겹 비용: Release 에서 `App -scenario=game/testbed/automation/load/characters.scenario.xml -unattended -rhi-validation=0 -gv_stressTestCharacters=200 -gv_stressTestCharacterColumns=20` 의 `<Load>` 창 프레임 시간을 세 판으로 견준다. (2) 지금(검증 겹이 붙고 수준 Off), (3) (2) 에 `-gv_validateBindlessIndex=DeadIndex`, (4) `Source/Dev/Features/RHIValidation/DevFeature_RHIValidation.module.json` 의 `_bEnabledByDefault` 를 false 로 두고 다시 configure 한 판(겹 없음). (2) 와 (4) 의 차이가 잡음(약 10 %)을 넘으면 `BindlessIndexCheckSite::isEnabled` 를 바인드 묶음 밖으로 올린다.
-- `py -3 -m Scripts import-assets --textures` · `--models` 로 산출물(`pixel_gallery` 텍스처, 놀이공원 손님 메시 · 손님 · RTS 임포스터 아틀라스, 사슴 · 늑대)을 만들어 커밋한다.
-- `wild_west_heist` · `wild_west_ecology` · `wild_west_wildlife` · `voxel_craft_island` 시나리오를 돌리고 사슴 · 늑대의 방향 · 크기 · 색을 본다.
-- 후처리 머티리얼 없는 씬 · 대신/뒤 머티리얼 · HDR(FSR 유무) · `screen_rotation` 캡처 · 렌더 텍스처 뷰를 돌린다.
-- 포워드 계열 · `lane_battle` ridge · `meadow_village_housing` 의 house 4 개 골든을 다시 뜬다.
 
 ## 4. 리플레이
 
-- 다른 CRT(MSVC · glibc) 수학 확인: Windows 에서 기록한 `.swreplay` 를 Linux(WSL) 에서 재생해 끝까지 갈라지지 않는지 본다(같은 기계의 워커 수 · 키 복원은 `IntentRewindTest.PhysicsSceneReplaysWithTheSameHashes` 가 본다). ARM 기기 대조는 8 절 실기기 몫이다.
 
 ## 7. Linux
 
-- `.linux` 골든을 다시 뜬다(빈 장면까지 거의 모두 100 % 차이, 기록 없는 골든 30 개 남짓). WSL D3D12 드라이버가 바뀐 뒤 GL 체인 editor.flowterrain 이 `libd3d12core.so` 안에서 죽는 것도 본다.
-- `linux-verify` 를 돌리고 진 것을 고친다: sequencercuts · sequencerkeys `SequencerUnboundCount`(`--gpu software chain editor`), netresourcedigest, 에디터 체인 약 18 단계(입력 초점), themepark 체인 멈춤, lavapipe `blendEnable` + `R16G16_SNORM`(재현 안 되면 지운다), `editor.screenrectview`(사진 앞 대기를 정착 조건으로). `scenario_bisect.py --golden-coverage` 로 빈 골든을 채운다. Android · Linux · Web 오디오 백엔드 3 TU 의 include, ATSPI, PlatformFileUtil, autoplay cctv `.vk.linux` 골든을 본다.
-- 흔들리는 게임 골든은 다시 지면 단계 · 백엔드 · 직전 `Assets.Pending` 을 커밋 본문에 적고 원인을 고친다.
 
 ## 8. 플랫폼 · 실기기
 
-- Web-Shipping → `py -3 -m Scripts web-package-check`(WebGPU · 오류 0 · IDBFS · `[WebAudio] output started` · 프리패스 포워드 팩 파이프라인), 입력 시나리오 `game/testbed/automation/web/dominput`, 링 컨테이너.
-- `wss://` · WebSocket 게임 세션을 실제 브라우저 · 서버로 한 번 돌린다.
-- Android 실기기: `CookAssets` → `py -3 -m Scripts build-package --platform Android --skip-build` → 기동 · 회전 · APK 팩 읽기 · 터치 · 클립보드 · AAudio 다시 열기 · IME 조합(P-4 [14]). `adb reverse` + `-fileserve` 기동.
-- 실장치에서 Vulkan AMD 브레드크럼 · 128 타임스탬프 슬롯을 본다.
-- 원장 경로 부하(O-12 [30]): PostgreSQL · RESP 로 `OnlineLoadBot` `ledger_mix`(`--store-config=Config/Server/Online/Hub.external.json`)를 돌려 재시도 · busy · 버린 도착 수를 본다(종료 코드 5 는 재화 보존 깨짐).
 
 ## 사용자에게 받을 것
 
-- 에셋(받으면 쓰는 파일만 `Content_Raw/common/<종류>/<출처>/<묶음>/` 에 넣고 `credits.md` 에 올린다. 목록은 `Content/common/asset_sources.md`): KayKit itch 전용(Character Animations 등), 3dmodelscc0 City · Guns · Melee, Avramania, GGBotNet PSX Cars, cgbookcase, 3DTextures.me, TextureCan, 0x72 Dungeon I · II, Ninja Adventure, SunnyLand, LuizMelo, Urizen 1Bit, PlayPug UI, BigSoundBank, Abstraction Music Loop Bundle.
-- 계정 · 비용: 영수증 · 푸시 · 외부 로그인 계정 · 키, 인코더 라이선스, 공유 DDC 머신, 원본 Git LFS(S1)와 이력 다시 쓰기, 원본 별도 저장소, 외부 CI 러너, 온라인 서버 호스팅.
-- 확률 상품의 연령 검사: 연령 기록이 기기에만 있어 클라이언트에서만 한다. 서버가 거절하려면 연령 정보를 서버에 모아야 한다(개인정보) — 모을지 정해 주면 구현한다.
-- 캐시 상점의 실제 결제 연동: 구현 전에 사용자에게 묻는다(지금은 개발 다리 "dev").
