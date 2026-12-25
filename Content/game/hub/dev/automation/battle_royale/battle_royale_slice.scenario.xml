@@ -19,6 +19,9 @@
 	<WaitUntil watch="Nav.PathLength" target="RouteSouth" key="RouteNorth" atLeast="10" timeoutFrames="120"/>
 	<Expect watch="BattleRoyale.ZoneRadius" near="70.71" tolerance="0.1"/>
 	<!-- 다음 구역 중심은 판을 열 때 판 씨앗으로 고른다 — 끝에서 판을 다시 열어 같은 자리인지 본다 -->
+	<!-- 중심 고르기가 실패하면 지금 중심에 머물러 두 판이 늘 같으므로, 고른 중심이 처음 중심과 다른지 먼저 본다 -->
+	<Store watch="BattleRoyale.ZoneCenterX" as="startZoneCenterX"/>
+	<Expect watch="BattleRoyale.NextZoneX" differsFrom="startZoneCenterX"/>
 	<Store watch="BattleRoyale.NextZoneX" as="firstNextZoneX"/>
 	<Store watch="BattleRoyale.NextZoneY" as="firstNextZoneY"/>
 	<AdvanceSimulation frames="96"/> <!-- 뛰어내릴 수 있는 구간(비행 1.6 초 — 시간이 내용) -->

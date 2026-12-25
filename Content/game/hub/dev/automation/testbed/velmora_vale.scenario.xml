@@ -135,7 +135,7 @@
 	<!-- 쓰러짐: 요리(Sturdy 2 단계)가 두 칸을 막아도 100 칸은 치명이다 — 마지막으로 쉰 야영지의 지역(fernwood)의 부활 자리(12, 0)에서 체력이 찬 채 일어선다 -->
 	<Expect watch="Adventure.Falls" equals="0"/>
 	<Store watch="Adventure.Health" as="healthBeforeHit"/>
-	<DevCommand line="adventure.hurt Valley 1" expect="Failed"/> <!-- 쓰러지지 않는 피해는 실패로 답한다(요리가 막아도 4분의 1 하트는 든다) -->
+	<DevCommand line="adventure.hurt Valley 1"/> <!-- 요리가 막아도 4분의 1 하트는 든다 -->
 	<Expect watch="Adventure.Health" differsFrom="healthBeforeHit"/>
 	<Expect watch="Adventure.Falls" equals="0"/>
 	<DevCommand line="adventure.hurt Valley 100"/>

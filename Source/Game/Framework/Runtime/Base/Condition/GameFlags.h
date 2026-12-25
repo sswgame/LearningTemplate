@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
@@ -40,7 +41,7 @@ namespace sw
      * @class GameFlags
      * @brief 이름에서 정수로 가는 플래그 표입니다. 값이 0 인 플래그는 없는 것과 같으므로 0 을 넣으면 지웁니다.
      * @details 조건식은 `ConditionExpr` 이다. 플래그는 팩의 플래그 표(`*.flags.xml`, `FlagRegistry`)에 선언된 것만 읽는다 — 그냥 이름(`hasKey && count>=3`)도 `flag(hasKey)` 도 같다(`makeNameResolver`).
-     *          읽을 때 컴파일하므로 여기는 글을 받지 않는다. 리비전은 값이 실제로 바뀔 때마다 오른다. 조건 결과를 캐시하는 쪽이 다시 셀 때를 알 수 있다.
+     *          조건식은 읽을 때 컴파일하므로 값을 바꾸는 함수는 글을 받지 않는다(감시 값이 글로 묻는 읽기는 `findDeclaredFlag` 하나다). 리비전은 값이 실제로 바뀔 때마다 오른다. 조건 결과를 캐시하는 쪽이 다시 셀 때를 알 수 있다.
      */
     class SW_GAME_API GameFlags
     {
@@ -65,6 +66,8 @@ namespace sw
         int32 addFlag( const FlagName& flag, int32 delta );
         /** @brief 값입니다. 0 은 "지움" 과 같은 뜻이라 없는 플래그는 0 입니다(값 0 을 따로 저장하지 않는다). */
         int32 getFlag( const FlagName& flag ) const;
+        /** @brief 이름이 @p name 인 선언된 플래그의 값입니다(세운 적 없으면 0). 선언되지 않은 이름(`*.flags.xml` 에 없음)이면 값이 없습니다. */
+        optional<int32> findDeclaredFlag( string_view name ) const;
         /** @brief 0 이 아닌 값이 있으면 true 입니다. */
         bool hasFlag( const FlagName& flag ) const;
         /** @brief 지웁니다. 있었으면 true 입니다. */

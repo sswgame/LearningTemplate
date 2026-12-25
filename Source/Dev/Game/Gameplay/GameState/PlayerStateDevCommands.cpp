@@ -1,7 +1,7 @@
 /**
  * @file PlayerStateDevCommands.cpp
  * @brief 플레이어 상태(`PlayerStateComponent`)의 개발 명령입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
- * @details 모두 개발 도구라 컴포넌트의 공개 API 에 두지 않는다. 씬 하나를 읽으므로 열린 컴포넌트가 둘이면 `PlayerComponentUtil::findOpen` 이 오류로 멈춘다.
+ * @details 모두 개발 도구라 컴포넌트의 공개 API 에 두지 않는다. 대상을 받지 않는 명령은 씬 하나를 읽으므로 열린 컴포넌트가 둘이면 `PlayerComponentUtil::findOpen` 이 오류로 멈춘다(`cheat.playerflag` 는 오브젝트 이름을 받는다).
  */
 #include "pch.h"
 
