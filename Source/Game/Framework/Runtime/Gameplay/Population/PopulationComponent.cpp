@@ -74,9 +74,15 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "Population.ClockMissing", "'%#': 열린 판 상태가 없어 시각을 모른다 - 인구를 세우지 않는다", getOwnerName().c_str() );
             return;
         }
-        const PopulationCatalog&       catalog    = *_pCatalog.get();
-        const float32                  hour       = pState->getClock().getHour();
-        const vector<PopulationViewer> listViewer = PopulationViewer::collect( manager, catalog );
+        vector<PopulationViewer> listViewer = PopulationViewer::collect( manager );
+        if ( listViewer.empty() )
+            return; // 리스폰 · 컷신 · 폰 교체 사이다. 카메라 앞의 사람과 차를 그대로 둔다
+        const PopulationCatalog& catalog = *_pCatalog.get();
+        const float32            hour    = pState->getClock().getHour();
+        for ( PopulationViewer& viewer : listViewer )
+        {
+            viewer._zone = viewer.findZone( manager, catalog );
+        }
         updateKind( manager, catalog, listViewer, PopulationKind::Crowd, hour );
         updateKind( manager, catalog, listViewer, PopulationKind::Traffic, hour );
         updateWander( manager, catalog.getParams() );
@@ -119,17 +125,18 @@ namespace sw
             const SceneComponent* pRoot   = pMember != nullptr ? pMember->getPrimarySceneComponent() : nullptr;
             if ( pRoot == nullptr )
                 continue; // 게임이 지웠다(사고 · 전투)
-            const float3  position = pRoot->getWorldPosition();
-            const float32 nearest  = PopulationViewer::computeNearestDistance( listViewer, position );
-            const bool    bSeen    = PopulationViewer::isSeen( manager, params, listViewer, position, handle.objectID() );
+            const float3            position = pRoot->getWorldPosition();
+            const optional<float32> nearest  = PopulationViewer::computeNearestDistance( listViewer, position );
             // 둘레에 든 플레이어 모두에게 남을 때만 거둔다 — 한 사람에게 남아도 다른 사람 둘레에서는 모자랄 수 있다
-            bool bExtra = bSeen == false && nearest >= params._spawnInner;
+            bool bExtra = nearest.has_value() && *nearest >= params._spawnInner;
             for ( size_t index = 0; index < listViewer.size(); ++index )
             {
                 if ( listViewer[index].isAround( params, *pMember ) )
                     bExtra = bExtra && inoutListExtraCount[index] > 0;
             }
-            if ( bExtra == false && params.shouldRecycle( nearest, bSeen ) == false )
+            // 보이지 않아야 거둘 후보만 시야선을 긋는다. 너무 먼 것은 보여도 거둔다
+            const bool bHidden = ( bExtra || params.shouldRecycle( nearest, false ) ) && PopulationViewer::isSeen( manager, params.makeSight(), listViewer, position, handle.objectID() ) == false;
+            if ( bHidden == false && params.shouldRecycle( nearest, true ) == false )
             {
                 listKept.push_back( handle );
                 continue;

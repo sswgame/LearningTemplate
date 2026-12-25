@@ -7,6 +7,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -50,6 +51,8 @@ namespace sw
         Duration _stay{ Duration::fromSeconds( 15 ) }; ///< 닿은 뒤 머무는 시간. 수배는 풀릴 때까지 머문다
         PROPERTY( Min = 0.5 )
         float32 _arriveDistance{ 4.0f }; ///< 이 안에 들면 닿은 것이다(m)
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _refillDelay{ Duration::fromSeconds( 10 ) }; ///< 수배 동안 잃은 사람 · 봉쇄 차의 자리를 다시 채우기까지. 쓰러뜨리는 족족 나오지 않게 한다
     };
 
     /** @brief 서비스가 보내는 한 줄입니다(`<Unit service="Police" prefab="guid:…" count="2" minSeverity="2" block="true"/>`). */
@@ -84,6 +87,14 @@ namespace sw
         float32 _blockAhead{ 30.0f }; ///< 사건에 가장 가까운 곳에서 차로를 따라 이만큼 앞을 막는다(m)
         PROPERTY( Min = 1.0 )
         float32 _blockSpacing{ 8.0f }; ///< 다른 차와 이만큼 떨어져야 봉쇄 차를 세운다(m)
+        PROPERTY( Min = 0.05, Units = s )
+        Duration _interval{ Duration::fromSeconds( 0.5 ) }; ///< 봉쇄 자리를 찾고(한 번에 사건마다 한 대) 떠난 것을 치우는 주기
+        PROPERTY( Min = 0.1 )
+        float32 _removeDistance{ 160.0f }; ///< 일을 마친 사람 · 차는 보이지 않을 때 치운다. 이보다 멀면 보여도 치운다(m)
+        PROPERTY()
+        Radians _viewHalfAngle{ Radians::fromDegrees( 60.0f ) }; ///< 플레이어 시선에서 이 안이면 보인다고 친다(화면보다 넓게)
+        PROPERTY( Min = 0.0 )
+        float32 _eyeHeight{ 1.6f }; ///< 시야선을 긋는 높이(m)
     };
 
     /**

@@ -13,19 +13,19 @@
 	<Expect watch="Dispatch.Active" target="City" equals="0"/>
 	<!-- ① 구급 -->
 	<DevCommand line="object.place Player -14 0.05 0"/>
-	<WaitUntil watch="Dispatch.Radio" target="City" is="radio_medic_called" timeoutFrames="30"/>
-	<WaitUntil watch="Dispatch.Radio" target="City" is="radio_medic_assigned" timeoutFrames="150"/>
-	<WaitUntil watch="Dispatch.Radio" target="City" is="radio_medic_arrived" timeoutFrames="1200"/>
+	<WaitUntil watch="Dispatch.Radio" target="City" is="부상자 신고 접수." timeoutFrames="30"/>
+	<WaitUntil watch="Dispatch.Radio" target="City" is="구급대가 출발했다." timeoutFrames="150"/>
+	<WaitUntil watch="Dispatch.Radio" target="City" is="구급대가 현장에 도착했다." timeoutFrames="1200"/>
 	<Expect watch="Dispatch.OnScene" target="City" equals="1"/>
 	<Expect watch="Dispatch.Blocks" target="City" equals="0"/>
-	<WaitUntil watch="Dispatch.Radio" target="City" is="radio_medic_cleared" timeoutFrames="300"/>
+	<WaitUntil watch="Dispatch.Radio" target="City" is="구급대가 복귀한다." timeoutFrames="300"/>
 	<WaitUntil watch="Dispatch.Active" target="City" equals="0" timeoutFrames="1200"/>
 	<!-- ② 수배 -->
 	<DevCommand line="object.place Player 0 0.05 0"/>
 	<AdvanceSimulation frames="5"/>
 	<DevCommand line="stealth.crime Law theft"/>
 	<Expect watch="Object.Property" target="Law" key="StealthDemoComponent._wantedLevel" equals="1"/>
-	<WaitUntil watch="Dispatch.Radio" target="City" is="radio_police_called" timeoutFrames="30"/>
+	<WaitUntil watch="Dispatch.Radio" target="City" is="수배자 신고 접수." timeoutFrames="30"/>
 	<WaitUntil watch="Dispatch.OnScene" target="City" equals="1" timeoutFrames="1200"/>
 	<Expect watch="Dispatch.Blocks" target="City" equals="0"/>
 	<DevCommand line="stealth.crime Law robbery"/>
@@ -36,7 +36,7 @@
 	<!-- ③ 항복 -->
 	<DevCommand line="stealth.surrender Law"/>
 	<WaitUntil watch="Dispatch.Blocks" target="City" equals="0" timeoutFrames="10"/>
-	<WaitUntil watch="Dispatch.Radio" target="City" is="radio_police_cleared" timeoutFrames="10"/>
+	<WaitUntil watch="Dispatch.Radio" target="City" is="상황 종료. 모두 복귀한다." timeoutFrames="10"/>
 	<WaitUntil watch="Dispatch.Active" target="City" equals="0" timeoutFrames="1200"/>
 	<Pass/>
 </Scenario>

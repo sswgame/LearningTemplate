@@ -150,7 +150,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Min = 0.0, Max = 24.0, Tooltip = "Hour of day of this key" )
+        PROPERTY( Required, Min = 0.0, Max = 23.99, Tooltip = "Hour of day of this key (midnight is 0)" )
         float32 _hour{ 0.0f };
         PROPERTY( Tooltip = "Weather id this key belongs to; empty is used by every weather without keys of its own" )
         hashed_string _weather{};

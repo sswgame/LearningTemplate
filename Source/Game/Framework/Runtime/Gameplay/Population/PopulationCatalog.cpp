@@ -99,8 +99,16 @@ namespace sw
             context.addError( "PopulationCatalog.DistanceOrder", "distances need spawnInner < spawnOuter < recycleDistance <= maxDistance (%#, %#, %#, %#)", _params._spawnInner,
                               _params._spawnOuter, _params._recycleDistance, _params._maxDistance );
         }
-        for ( const PopulationDensityKey& key : _listDensity )
+        for ( size_t index = 0; index < _listDensity.size(); ++index )
         {
+            const PopulationDensityKey& key = _listDensity[index];
+            for ( size_t later = index + 1; later < _listDensity.size(); ++later )
+            {
+                if ( _listDensity[later]._zone != key._zone || _listDensity[later]._hour != key._hour )
+                    continue;
+                context.addError( "PopulationCatalog.DensityDuplicate", "<Density hour='%#' zone='%#'> is written twice", key._hour, key._zone.c_str() );
+                bValid = false;
+            }
             for ( const PopulationKind kind : { PopulationKind::Crowd, PopulationKind::Traffic } )
             {
                 const bool bCovered = hasMember( kind, key._zone ) || hasMember( kind, hashed_string{} );

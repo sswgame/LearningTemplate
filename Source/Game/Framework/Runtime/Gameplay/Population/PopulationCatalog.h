@@ -18,6 +18,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Population/PopulationViewer.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -40,7 +41,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Min = 0.0, Max = 24.0, Tooltip = "Hour of day of this key" )
+        PROPERTY( Required, Min = 0.0, Max = 23.99, Tooltip = "Hour of day of this key (midnight is 0)" )
         float32 _hour{ 0.0f };
         PROPERTY( Tooltip = "Name of the zone volume object this key belongs to; empty is used by every zone without keys of its own" )
         hashed_string _zone{};
@@ -95,8 +96,10 @@ namespace sw
         PROPERTY( Tooltip = "Navigation agent type of the pedestrians (empty: the default type)" )
         hashed_string _agentType{};
 
-        /** @brief 가장 가까운 플레이어까지 @p nearestDistance 이고 보임이 @p bSeen 인 것을 거둘 때면 true 입니다. */
-        bool shouldRecycle( float32 nearestDistance, bool bSeen ) const { return nearestDistance > ( bSeen ? _maxDistance : _recycleDistance ); }
+        /** @brief 가장 가까운 플레이어까지 @p nearestDistance 이고 보임이 @p bSeen 인 것을 거둘 때면 true 입니다. 거리가 비었으면(플레이어가 없다) 거두지 않습니다. */
+        bool shouldRecycle( const optional<float32>& nearestDistance, bool bSeen ) const { return nearestDistance.has_value() && *nearestDistance > ( bSeen ? _maxDistance : _recycleDistance ); }
+        /** @brief `PopulationViewer::isSeen` 에 넘기는 시야입니다. */
+        PopulationSight makeSight() const { return PopulationSight{ _viewHalfAngle, _maxDistance, _eyeHeight }; }
     };
 
     /**
@@ -135,7 +138,7 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadDensity( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadMember( const XMLNode& node, ValidationContext& context );
-        /** @brief 거리 차례가 어긋났거나, 수가 0 보다 큰 구역에 세울 후보가 없으면 오류를 적고 false 입니다. */
+        /** @brief 거리 차례가 어긋났거나, 같은 구역 · 시각의 밀도가 둘이거나, 수가 0 보다 큰 구역에 세울 후보가 없으면 오류를 적고 false 입니다. */
         [[nodiscard]] bool validate( ValidationContext& context ) const;
         bool               hasMember( PopulationKind kind, const hashed_string& zone ) const;
 

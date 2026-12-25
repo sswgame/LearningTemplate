@@ -61,6 +61,22 @@ SW_TEST_CASE( PopulationTest, BrokenTablesAreRefused )
     SW_EXPECT_LOG( "PopulationCatalog.MemberMissing" );
     PopulationCatalog missing;
     SW_EXPECT_FALSE( missing.loadFromDetachedText( R"(<PopulationCatalog><Density hour="0" traffic="1"/></PopulationCatalog>)", "population" ) );
+    SW_EXPECT_LOG( "PopulationCatalog.DensityDuplicate" );
+    PopulationCatalog twice;
+    SW_EXPECT_FALSE( twice.loadFromDetachedText( R"(<PopulationCatalog><Density hour="6" zone="Market"/><Density hour="6"/><Density hour="6" zone="Market"/></PopulationCatalog>)", "population" ) );
+}
+
+/** @brief [PopulationTest] 플레이어 폰이 없으면(리스폰 · 컷신) 아무리 멀어도 거두지 않고, 새로 세우지도 않는다 */
+SW_TEST_CASE( PopulationTest, NobodyIsRemovedWithoutViewer )
+{
+    PopulationCatalog catalog;
+    SW_REQUIRE_TRUE( PopulationTestUtil::load( catalog ) );
+    const PopulationCatalogRootParams& params = catalog.getParams();
+    const float3                       point{ 0.0f, 0.0f, 500.0f };
+    const vector<PopulationViewer>     listNobody;
+    SW_EXPECT_FALSE( params.shouldRecycle( PopulationViewer::computeNearestDistance( listNobody, point ), false ) );
+    SW_EXPECT_FALSE( PopulationViewer::canSpawnAt( GameObjectManager{}, params, listNobody, point ) );
+    SW_EXPECT_TRUE( params.shouldRecycle( PopulationViewer::computeNearestDistance( { PopulationViewer{} }, point ), true ) );
 }
 
 /** @brief [PopulationTest] 멀고 보이지 않는 것은 거두고 보이는 것은 더 멀 때만 거두며, 새로 세우는 자리는 시야 밖 · 안쪽 거리 밖이다 */

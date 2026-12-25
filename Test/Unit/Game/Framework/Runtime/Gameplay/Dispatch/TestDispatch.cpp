@@ -106,4 +106,33 @@ SW_TEST_CASE( DispatchTest, HeldIncidentStaysUntilReleased )
     SW_EXPECT_FALSE( held._bHeld );
 }
 
+/** @brief [DispatchTest] 명단은 규모가 바뀌거나 잃은 자리를 채울 때만 다시 모으고, 잃은 자리는 기다렸다 채운다. 기다리는 동안 또 잃어도 늦춰지지 않는다 */
+SW_TEST_CASE( DispatchTest, RosterIsReadOnlyWhenItChanges )
+{
+    DispatchServiceDef service;
+    service._refillDelay = Duration::fromSeconds( 4 );
+    DispatchIncident incident;
+    incident._phase = DispatchPhase::OnScene;
+    incident._bHeld = true;
+    SW_EXPECT_TRUE( incident.takeRosterChange() ); // 처음 내보낸다
+    SW_EXPECT_FALSE( incident.takeRosterChange() );
+
+    incident.setDemand( 2, 3 );
+    SW_EXPECT_TRUE( incident.takeRosterChange() );
+    incident.setDemand( 2, 3 );
+    SW_EXPECT_FALSE( incident.takeRosterChange() );
+
+    incident.reportLoss( service );
+    SW_EXPECT_FALSE( incident.takeRosterChange() );
+    (void)incident.advance( service, 3.0f, 2, 2 );
+    incident.reportLoss( service );
+    (void)incident.advance( service, 1.5f, 1, 1 );
+    SW_EXPECT_TRUE( incident.takeRosterChange() );
+
+    DispatchIncident once; // 붙들지 않은 신고는 잃은 사람을 채우지 않는다
+    SW_EXPECT_TRUE( once.takeRosterChange() );
+    once.reportLoss( service );
+    SW_EXPECT_FALSE( once.takeRosterChange() );
+}
+
 SW_TEST_FILE_END()

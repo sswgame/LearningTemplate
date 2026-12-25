@@ -8,6 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
@@ -17,6 +18,7 @@
 #include "Game/Framework/Runtime/Gameplay/Dispatch/DispatchCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Dispatch/DispatchIncident.h"
 
+#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -75,15 +77,22 @@ namespace sw
         DispatchIncident* addIncident( const GameObjectManager& manager, const hashed_string& serviceID, const float3& position, int32 severity );
         /** @brief 한 프레임의 일입니다(틱 뒤). */
         void update( GameObjectManager& manager, float32 deltaSeconds );
-        void updateIncident( GameObjectManager& manager, DispatchIncident& inoutIncident, float32 deltaSeconds );
-        /** @brief 돌아온 사람 · 돌아갈 길이 없는 사람을 지웁니다. */
+        /** @param bInterval 이번 프레임이 주기(`DispatchCatalogRootParams::_interval`)면 true 입니다. 봉쇄는 이때만 봅니다. */
+        void updateIncident( GameObjectManager& manager, DispatchIncident& inoutIncident, float32 deltaSeconds, bool bInterval );
+        /** @brief 돌아온 사람 · 돌아갈 길이 없는 사람을 떠난 것으로 넘깁니다. */
         void updateReturn( GameObjectManager& manager, DispatchIncident& inoutIncident );
-        /** @brief 모자란 사람을 거점에서 내보냅니다. */
+        /** @brief 명단이 바뀌었으면 빈자리의 사람을 거점에서 내보냅니다. */
         void sendCrew( GameObjectManager& manager, DispatchIncident& inoutIncident );
-        /** @brief 모자란 봉쇄 차를 둘레의 차로에 세웁니다. 자리가 막혔으면 다음 프레임에 다시 봅니다. */
-        void sendBlocks( GameObjectManager& manager, DispatchIncident& inoutIncident );
-        /** @brief 거두기 시작합니다. 봉쇄 차는 다시 달리게 두고, 사건이 끝날 때 지웁니다. */
-        void startReturn( GameObjectManager& manager, const DispatchIncident& incident );
+        /** @brief 명단의 @p rosterIndex 자리를 맡을 @p unit 하나를 거점에 세웁니다. */
+        void spawnResponder( GameObjectManager& manager, DispatchIncident& inoutIncident, const DispatchUnitDef& unit, int32 rosterIndex );
+        /** @brief 사라졌거나 사건에서 멀어진 봉쇄를 빼고, 모자라면 아직 막지 않은 가까운 차로에 한 대를 세웁니다. 자리가 막혔으면 다음 주기에 다시 봅니다. */
+        void updateBlocks( GameObjectManager& manager, DispatchIncident& inoutIncident, const DispatchServiceDef& service );
+        /** @brief 거두기 시작합니다. 봉쇄를 풉니다. */
+        void startReturn( GameObjectManager& manager, DispatchIncident& inoutIncident );
+        /** @brief 봉쇄 차를 다시 달리게 하고 떠난 것으로 넘깁니다. */
+        void releaseBlock( GameObjectManager& manager, const DispatchBlock& block );
+        /** @brief 떠난 것 가운데 아무도 보지 않는 것을 지웁니다. 플레이어 폰이 없으면(리스폰 · 컷신) 그대로 둡니다. */
+        void removeLeaving( GameObjectManager& manager );
         /** @brief 무전 한 줄을 냅니다. 말할 줄이 없거나 다른 줄을 말하는 중이면 넘어갑니다. */
         void speak( const hashed_string& serviceID, DispatchRadioEvent radioEvent );
 
@@ -93,6 +102,10 @@ namespace sw
 
         PROPERTY( Transient )
         vector<DispatchIncident> _listIncident{};
+        PROPERTY( Transient )
+        vector<GameObjectHandle> _listLeaving{}; ///< 일을 마친 사람 · 풀린 봉쇄 차 · 쓰러진 몸. 보이지 않을 때 지운다
+        PROPERTY( Transient )
+        Countdown _untilInterval{};
         PROPERTY( Transient )
         BarkState _radio{};
         PROPERTY( Transient )
