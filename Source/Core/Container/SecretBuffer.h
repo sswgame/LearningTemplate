@@ -212,7 +212,7 @@ namespace sw
      * @class SecretReceiveBuffer
      * @brief 받은 바이트를 뒤에 붙이고 앞에서 읽어 가는 버퍼입니다(프레임 해독기 `StreamFrameDecoder` · `WebSocketFrameDecoder`).
      * @details 읽은 앞부분은 크기의 절반 이상일 때만 덜어 낸다. 받을 때마다 당기면 작은 조각이 이어질 때 남은 바이트를 거듭 옮겨 O(n²) 다.
-     *          남는 바이트는 프레임 하나보다 작으니 버퍼는 프레임 두 개 크기를 넘지 않는다. 덜고 늘고 사라질 때 지우기는 `SecretBuffer` 가 맡는다.
+     *          남는 바이트는 프레임 하나보다 작으니 버퍼는 프레임 두 개 크기를 넘지 않는다(읽는 쪽이 프레임을 남긴 채 멈추면 그 앞의 `append` 몫이 더 남는다). 덜고 늘고 사라질 때 지우기는 `SecretBuffer` 가 맡는다.
      *          다 읽은 채 `kMaxIdleCapacity` 를 넘는 블록은 다음 `append` 가 놓는다 — 큰 프레임 한 번이 연결마다 그 용량을 붙잡으면 메모리가
      *          연결 수 × 가장 큰 프레임이 된다. 읽은 자리의 보기(프레임 몸)는 다음 `append` 까지만 유효하므로 놓는 때는 `consume` 이 아니라 `append` 다.
      */

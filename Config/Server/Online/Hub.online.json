@@ -21,6 +21,8 @@
     "_ttlSweepMinuteOfDay": 300,
     "_backfillRolloutHours": 24,
     "_maxPendingCallsPerService": 1024,
+    "_maxTotalPendingReceiveBytes": 67108864,
+    "_sendStallTimeout": 60,
     "_maxDecompressRatio": 256,
     "_maxPingsPerSecond": 4,
     "_maxOutstandingPings": 4,

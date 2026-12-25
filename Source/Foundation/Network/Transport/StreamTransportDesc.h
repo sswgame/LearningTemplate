@@ -57,6 +57,7 @@ namespace sw
         Shutdown,          ///< 전송을 내렸다
         HandshakeTimeout,  ///< 받은 연결이 `_handshakeTimeout` 안에 위 층의 핸드셰이크를 끝내지 못했다(`markHandshakeComplete`)
         SendStalled,       ///< 보낼 줄이 남았는데 `_sendStallTimeout` 동안 한 바이트도 나가지 않았다(읽지 않는 상대)
+        ReceiveOverflow,   ///< 모든 연결의 받은 줄 합이 단단한 상한에 닿아 이 연결의 프레임을 쌓지 못했다(메시지 층이 닫았다)
         Count
     };
 

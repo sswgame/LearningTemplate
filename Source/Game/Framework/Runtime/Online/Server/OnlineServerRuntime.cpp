@@ -588,26 +588,28 @@ namespace sw
     {
         Parts&                parts = *_parts;
         OnlineServiceHostDesc hostSettings;
-        hostSettings._transportSettings._ioThreadCount           = parts._config._ioThreadCount;
-        hostSettings._transportSettings._maxConnections          = parts._config._maxConnections;
-        hostSettings._transportSettings._maxReadsPerEvent        = parts._config._maxReadsPerEvent;
-        hostSettings._transportSettings._maxReadBytesPerEvent    = parts._config._maxReadBytesPerEvent;
-        hostSettings._transportSettings._maxConnectionsPerRemote = parts._config._maxConnectionsPerRemote;
-        hostSettings._transportSettings._handshakeTimeout        = parts._config._handshakeTimeout;
-        hostSettings._listenAddress                              = settings._listenAddress;
-        hostSettings._pServiceStore                              = parts._store.get();
-        hostSettings._pCacheStore                                = parts._cache.get();
-        hostSettings._pServerBusTransport                        = parts._bus.get();
-        hostSettings._pServerBusReadLog                          = &parts._busReadLog;
-        hostSettings._pMetricRegistry                            = &parts._metricRegistry; // 서비스 스트림의 닫힘 사유 · 받지 않은 수락 · 바이트를 올린다
-        hostSettings._pRemoteConfig                              = &parts._remoteConfig;
-        hostSettings._requestBurstPerRemote                      = parts._config._requestBurstPerRemote;
-        hostSettings._maxPendingCallsPerService                  = parts._config._maxPendingCallsPerService;
-        hostSettings._requestBurstPerAccount                     = parts._config._requestBurstPerAccount;
-        hostSettings._endpointSettings._maxDecompressRatio       = parts._config._maxDecompressRatio;
-        hostSettings._endpointSettings._maxPingsPerSecond        = parts._config._maxPingsPerSecond;
-        hostSettings._endpointSettings._maxOutstandingPings      = parts._config._maxOutstandingPings;
-        hostSettings._requestSettings._maxRequestTimeout         = parts._config._maxRequestTimeout;
+        hostSettings._transportSettings._ioThreadCount              = parts._config._ioThreadCount;
+        hostSettings._transportSettings._maxConnections             = parts._config._maxConnections;
+        hostSettings._transportSettings._maxReadsPerEvent           = parts._config._maxReadsPerEvent;
+        hostSettings._transportSettings._maxReadBytesPerEvent       = parts._config._maxReadBytesPerEvent;
+        hostSettings._transportSettings._maxConnectionsPerRemote    = parts._config._maxConnectionsPerRemote;
+        hostSettings._transportSettings._handshakeTimeout           = parts._config._handshakeTimeout;
+        hostSettings._transportSettings._sendStallTimeout           = parts._config._sendStallTimeout;
+        hostSettings._listenAddress                                 = settings._listenAddress;
+        hostSettings._pServiceStore                                 = parts._store.get();
+        hostSettings._pCacheStore                                   = parts._cache.get();
+        hostSettings._pServerBusTransport                           = parts._bus.get();
+        hostSettings._pServerBusReadLog                             = &parts._busReadLog;
+        hostSettings._pMetricRegistry                               = &parts._metricRegistry; // 서비스 스트림의 닫힘 사유 · 받지 않은 수락 · 바이트를 올린다
+        hostSettings._pRemoteConfig                                 = &parts._remoteConfig;
+        hostSettings._requestBurstPerRemote                         = parts._config._requestBurstPerRemote;
+        hostSettings._maxPendingCallsPerService                     = parts._config._maxPendingCallsPerService;
+        hostSettings._requestBurstPerAccount                        = parts._config._requestBurstPerAccount;
+        hostSettings._endpointSettings._maxTotalPendingReceiveBytes = parts._config._maxTotalPendingReceiveBytes;
+        hostSettings._endpointSettings._maxDecompressRatio          = parts._config._maxDecompressRatio;
+        hostSettings._endpointSettings._maxPingsPerSecond           = parts._config._maxPingsPerSecond;
+        hostSettings._endpointSettings._maxOutstandingPings         = parts._config._maxOutstandingPings;
+        hostSettings._requestSettings._maxRequestTimeout            = parts._config._maxRequestTimeout;
         if ( settings._bTLS == SW_TRUE )
         {
             // 서비스 스트림은 TLS 1.3 이다. 경로가 둘 다 비면 Dev 만 개발용 인증서를 쓰고 Shipping 은 여기서 멈춘다.

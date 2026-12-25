@@ -279,7 +279,7 @@ SW_TEST_CASE( StreamEndpointTest, OutstandingPingsCloseWithIdleTimeout )
 /**
  * @brief [StreamEndpointTest] 과부하 — 연결마다의 상한에는 못 미쳐도 모든 연결의 받은 줄 합이 전체 예산을 넘으면 읽기를 멈춘다. poll 하면 연결마다 순서대로 모두 받는다
  * @details 연결 8 개가 60 KB 씩 보낸다(연결 상한 1 MiB 에는 닿지 않는다). 고치기 전에는 poll 하지 않는 동안 서버가 480 KB 를 모두 받아 쌓았다 —
- *          받은 줄이 연결 수 × 연결 상한까지 자란다. 이제는 예산(16 KiB)에 연결마다 읽기 한 번 몫을 더한 만큼에서 멈춘다.
+ *          받은 줄이 연결 수 × 연결 상한까지 자란다. 이제는 예산(16 KiB)에 연결마다 프레임 하나와 읽기 한 번 몫을 더한 만큼에서 멈춘다.
  */
 SW_TEST_CASE( StreamEndpointTest, TotalPendingBudgetBoundsTheBacklogAcrossConnections )
 {
@@ -356,6 +356,117 @@ SW_TEST_CASE( StreamEndpointTest, TruncatedFramesUnderTotalPendingPressureStillA
     }
     expectOrderedPerConnection( serverRecord._listMessage, kConnectionCount, kMessageCount, kBodySize );
     SW_EXPECT_TRUE( serverRecord._listClosedReason.empty() );
+}
+
+/**
+ * @brief [StreamEndpointTest] 예산은 프레임마다 본다 — 한 번에 온 바이트에 프레임이 여럿 들어도 예산을 넘긴 프레임에서 멈추고, 남은 프레임은 poll 이 줄을 비우며 순서대로 잇는다
+ * @details 고치기 전에는 받은 바이트를 다 자른 뒤에 한 번 보아서 첫 poll 에 20 개가 모두 나왔다.
+ */
+SW_TEST_CASE( StreamEndpointTest, FramesInOneReadStopAtTheTotalPendingBudget )
+{
+    constexpr int32    kMessageCount = 20;
+    constexpr int32    kBodySize     = 1000;
+    StreamEndpointDesc serverSettings;
+    serverSettings._maxTotalPendingReceiveBytes = 4096; // 프레임 넷(4 x 1064)이면 넘친다
+    StreamEndpointTestRecord serverRecord;
+    StreamEndpointTestRecord clientRecord;
+    test::StreamEndpointPair pair( serverRecord, clientRecord, serverSettings, StreamEndpointDesc{}, LoopbackStreamConditions{} ); // 쌓인 것을 한 덩어리로 넘긴다
+    SW_REQUIRE_TRUE( pair._bReady );
+    pair.step( 2 );
+    sendNumberedMessages( pair._client, { pair._clientHandle }, kMessageCount, kBodySize );
+    (void)pair._serverTransport->pollIO( 0 );
+    SW_EXPECT_EQUAL( 4, pair._server.poll( serverRecord ) );
+    pair.step( 40 );
+    expectOrderedPerConnection( serverRecord._listMessage, 1, kMessageCount, kBodySize );
+    SW_EXPECT_TRUE( serverRecord._listClosedReason.empty() );
+}
+
+/**
+ * @brief [StreamEndpointTest] 단단한 상한 — 줄이 빈 연결마다 큰 프레임 하나씩 쌓여 합이 상한에 닿으면, 그 프레임을 쌓지 않고 연결을 ReceiveOverflow 로 끊는다. 남은 연결은 계속 받는다
+ * @details 프레임이 여러 조각으로 와서 다 올 때까지 해독기에 있다(받은 줄이 비어 읽기를 멈추지 않는다). 고치기 전에는 여덟 프레임이 모두 쌓여 합이 연결 수 × 프레임 크기로 자랐다.
+ *          상한은 4 x ( 4096 + 64 ) = 16640 바이트라 넷까지 든다. 둘째 묶음의 넷이 모두 닿는 것이 끊긴 프레임의 예약을 되돌렸다는 증거다.
+ */
+SW_TEST_CASE( StreamEndpointTest, LargeFramesPastTheHardReceiveLimitCloseTheirConnections )
+{
+    constexpr int32    kConnectionCount = 8;
+    constexpr int32    kFittingCount    = 4;
+    constexpr int32    kBodySize        = 4096;
+    StreamEndpointDesc serverSettings;
+    serverSettings._maxFrameBodySize            = kBodySize;
+    serverSettings._maxTotalPendingReceiveBytes = 1024;
+    StreamEndpointTestRecord serverRecord;
+    StreamEndpointTestRecord clientRecord;
+    test::StreamEndpointPair pair( serverRecord, clientRecord, serverSettings, StreamEndpointDesc{}, LoopbackStreamConditions{ 512, 0 } ); // 1..512 바이트 조각
+    SW_REQUIRE_TRUE( pair._bReady );
+    vector<StreamConnectionHandle> listClient{ pair._clientHandle };
+    while ( static_cast<int32>( listClient.size() ) < kConnectionCount )
+    {
+        listClient.push_back( pair._client.connect( NetAddress::makeLoopback( pair._serverTransport->getListenPort() ) ) );
+    }
+    pair.step( 2 );
+    SW_REQUIRE_EQUAL( kConnectionCount, static_cast<int32>( serverRecord._listOpened.size() ) );
+
+    SW_EXPECT_LOG( "Stream.ClosedForError" );
+    sendNumberedMessages( pair._client, listClient, 1, kBodySize );
+    for ( int32 round = 0; round < 4; ++round ) // 서버는 poll 하지 않고 전송만 돈다
+    {
+        (void)pair._serverTransport->pollIO( 0 );
+        (void)pair._clientTransport->pollIO( 0 );
+    }
+    SW_EXPECT_EQUAL( kFittingCount, pair._server.poll( serverRecord ) );
+    SW_REQUIRE_EQUAL( kFittingCount, static_cast<int32>( serverRecord._listMessage.size() ) );
+    SW_REQUIRE_EQUAL( kConnectionCount - kFittingCount, static_cast<int32>( serverRecord._listClosedReason.size() ) );
+    for ( const StreamCloseReason reason : serverRecord._listClosedReason )
+    {
+        SW_EXPECT_TRUE( reason == StreamCloseReason::ReceiveOverflow );
+    }
+
+    // 살아남은 연결(몸의 첫 바이트가 연결 번호다)이 상한을 꼭 채우는 묶음을 한 번 더 보낸다.
+    vector<StreamConnectionHandle> listSurvivor;
+    for ( const vector<uint8>& message : serverRecord._listMessage )
+    {
+        SW_REQUIRE_TRUE( message[0] < kConnectionCount );
+        listSurvivor.push_back( listClient[message[0]] );
+    }
+    serverRecord._listMessage.clear();
+    sendNumberedMessages( pair._client, listSurvivor, 1, kBodySize );
+    for ( int32 round = 0; round < 4; ++round )
+    {
+        (void)pair._serverTransport->pollIO( 0 );
+        (void)pair._clientTransport->pollIO( 0 );
+    }
+    pair.step( 4 );
+    expectOrderedPerConnection( serverRecord._listMessage, kFittingCount, 1, kBodySize );
+    SW_EXPECT_EQUAL( kConnectionCount - kFittingCount, static_cast<int32>( serverRecord._listClosedReason.size() ) );
+}
+
+/**
+ * @brief [StreamEndpointTest] 예산을 채운 채 끊긴 연결은 제 몫을 돌려준다 — 쌓인 프레임은 poll 로 나가고, 멈춘 채 남긴 프레임은 버리며, 다른 연결은 이어서 받는다
+ */
+SW_TEST_CASE( StreamEndpointTest, ConnectionClosedWhilePausedReturnsItsBudget )
+{
+    constexpr int32    kBodySize = 1000;
+    StreamEndpointDesc serverSettings;
+    serverSettings._maxTotalPendingReceiveBytes = 4096;
+    StreamEndpointTestRecord serverRecord;
+    StreamEndpointTestRecord clientRecord;
+    test::StreamEndpointPair pair( serverRecord, clientRecord, serverSettings, StreamEndpointDesc{}, LoopbackStreamConditions{} );
+    SW_REQUIRE_TRUE( pair._bReady );
+    const StreamConnectionHandle otherClient = pair._client.connect( NetAddress::makeLoopback( pair._serverTransport->getListenPort() ) );
+    pair.step( 2 );
+    SW_REQUIRE_EQUAL( 2, static_cast<int32>( serverRecord._listOpened.size() ) );
+    sendNumberedMessages( pair._client, { pair._clientHandle }, 20, kBodySize );
+    (void)pair._serverTransport->pollIO( 0 ); // 넷을 쌓고 멈춘다
+    pair._client.close( pair._clientHandle, StreamCloseMode::Abort );
+    (void)pair._serverTransport->pollIO( 0 );
+    SW_EXPECT_EQUAL( 4, pair._server.poll( serverRecord ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listClosedReason.size() ) );
+
+    serverRecord._listMessage.clear();
+    sendNumberedMessages( pair._client, { otherClient }, 12, kBodySize );
+    pair.step( 40 );
+    expectOrderedPerConnection( serverRecord._listMessage, 1, 12, kBodySize );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( serverRecord._listClosedReason.size() ) );
 }
 
 /**
