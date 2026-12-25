@@ -108,7 +108,6 @@ namespace sw
         , _publishedOcclusionLatePhase{ 0 }
         , _publishedStrandHairShadowDraws{ 0 }
         , _publishedWaterRippleSources{ 0 }
-        , _publishedWaterRippleSteps{ 0 }
     {
     }
 
@@ -448,7 +447,7 @@ namespace sw
             const float4& environment      = _state._materialGlobals._environment;
             const bool    bRippleCapable   = pDevice->getCapabilities()._bCompute != SW_FALSE && pDevice->supportsNativeBindlessSampling();
             const bool    bRippleSupported = _state._settings._bWaterRipple != SW_FALSE && bRippleCapable;
-            _state._waterRipple.beginFrame( _state._listFrameWaterWake, float3{ environment._x, environment._y, environment._z }, environment._w, bRippleSupported );
+            _state._waterRipple.beginFrame( _state._listFrameWaterWake, packet._environmentIdentity, float3{ environment._x, environment._y, environment._z }, environment._w, bRippleSupported );
         }
 
         {
@@ -868,7 +867,6 @@ namespace sw
         _publishedStrandHairStrands.store( _state._strandHairRenderer.computeSimulatedStrandCount() );
         _publishedStrandHairShadowDraws.store( _state._strandHairRenderer.getShadowDrawCount() );
         _publishedWaterRippleSources.store( _state._waterRipple.getSourceCount() );
-        _publishedWaterRippleSteps.store( _state._waterRipple.getStepCount() );
         _lastPendingPSOBatchCount = _passExecutor.getPendingPSOBatchCount();
         _publishedPSOBaseFallbackBatches.store( _passExecutor.getBaseFallbackPSOBatchCount() );
         _publishedPSOBaseFallbackBatchesTotal.add( _passExecutor.getBaseFallbackPSOBatchCount() );
@@ -1778,6 +1776,7 @@ namespace sw
         _publishedViewTransientRebuildCount.reset();
         _publishedPSOBaseFallbackBatchesTotal.reset();
         _state._passVisibility.resetCounters();
+        _state._waterRipple.resetCounters();
     }
 
     void FrameRenderer::releaseMaterialPSOVariants()

@@ -173,13 +173,6 @@
 				</_listComponent>
 			</GameObject>
 		</node>
-		<node id="22" name="Flock">
-			<GameObject _schemaVersion="0" _name="Flock" _bActive="true">
-				<_listComponent>
-					<VFXComponent _localID="7647927963071728401" _localPosition="0,14,25" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:ca14e2fe3cc64a2dafa080bdea36b8a5" _seed="7" _bPlayOnBegin="true" />
-				</_listComponent>
-			</GameObject>
-		</node>
 		<node id="17" name="Sand">
 			<GameObject _schemaVersion="0" _name="Sand" _bActive="true">
 				<_listComponent>

@@ -27,8 +27,9 @@ namespace sw
         outList.clear();
         for ( const WaterWakeComponent* pWake : manager.getComponentRegistry().getAll<WaterWakeComponent>() )
         {
-            const SceneComponent* pScene = pWake != nullptr ? pWake->getOwner().getPrimarySceneComponent() : nullptr;
-            if ( pScene == nullptr || pWake->isActiveInHierarchy() == false )
+            const SceneComponent* pScene  = pWake != nullptr ? pWake->getOwner().getPrimarySceneComponent() : nullptr;
+            const bool            bHidden = pScene == nullptr || pWake->isPendingDestroy();
+            if ( bHidden || pWake->isActiveInHierarchy() == false )
                 continue;
             const float3 position = pScene->getWorldPosition();
             float32      surfaceHeight{ 0.0f };

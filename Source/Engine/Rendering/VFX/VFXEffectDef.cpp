@@ -271,6 +271,8 @@ namespace sw
 
         const bool bBoidsValid = _boids.isEnabled() == false || _boids._separationRadius <= _boids._neighborRadius;
         Check::expect( bBoidsValid, context, _name, "_boids needs _separationRadius within _neighborRadius" );
+        if ( _boids.isEnabled() && _maxParticles > kMaxGPUBoidParticles )
+            context.addError( "VFXEffectDef.VFXEmitter", "emitter '%#' _boids flocks at most %# particles - lower _maxParticles", _name, kMaxGPUBoidParticles );
 
         const bool bVelocityOrdered = _velocityMin._x <= _velocityMax._x && _velocityMin._y <= _velocityMax._y && _velocityMin._z <= _velocityMax._z;
         Check::expect( bVelocityOrdered, context, _name, "_velocityMax must not be below _velocityMin on any axis" );

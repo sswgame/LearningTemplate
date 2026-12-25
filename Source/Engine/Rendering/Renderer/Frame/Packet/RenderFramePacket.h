@@ -3,6 +3,8 @@
  * @brief 게임 스레드 → 렌더 스레드로 넘기는 프레임 제출 데이터입니다.
  */
 #pragma once
+#include "Core/Container/IdentityToken.h"
+
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Base/SceneKey.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
@@ -134,6 +136,8 @@ namespace sw
         RainOcclusionSettings _rainOcclusion{};
         /** @brief 이 프레임의 전역 머티리얼 값(날씨 · 환경 시간)입니다(`SceneEnvironmentSubsystem::collectMaterialGlobals` → PassCB `g_MaterialGlobal*`). */
         MaterialGlobals _materialGlobals{};
+        /** @brief 이 프레임의 환경이 든 씬의 정체성입니다(`SceneEnvironmentSubsystem::getIdentity`). 바뀌면 렌더러가 지난 씬에서 쌓은 월드 공간 상태(`WaterRippleRenderer`)를 버린다. */
+        IdentityToken _environmentIdentity{};
         /** @brief 이번 프레임의 추가 뷰(CCTV, 백미러, 분할 화면, PiP)입니다. 쉬는 뷰도 실립니다(`RenderViewRequest::_bRender`). */
         vector<RenderViewRequest> _listView{};
         /**
@@ -234,6 +238,7 @@ namespace sw
             _surfaceDeform   = SurfaceDeformBinding{};
             _rainOcclusion   = RainOcclusionSettings{};
             _materialGlobals = MaterialGlobals{};
+            _environmentIdentity.reset();
             _listView.clear();
             _canvas.clear();
             _mainView          = RenderViewSettings{};

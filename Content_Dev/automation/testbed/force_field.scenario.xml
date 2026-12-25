@@ -5,8 +5,7 @@
   ② 반중력: 옮겨 둔 Walker 가 뜨고, 그 안의 먼지(CPU)가 태어난 상자 위로 올라가고, 고정하지 않은 천이 떨어지지 않는다.
   ③ 회오리: 볼륨이 움직이고 상자가 들리며 천이 날린다.
   ④ 모래폭풍: 풍속 10 m/s, 바람 상자가 밀리고, 모래가 태어난 상자 밖 바람 아래로 흘러간다.
-  ⑤ 군집(GPU): 입자가 GPU 에 있어 값이 없다. 떼를 시야 밖으로 옮겨 가운데 그림이 달라지는지로 그려지는 것만 본다(분리 · 정렬 · 응집 식은 `VFXModulesTest`).
-  ⑥ 큰 떼(풀 8192): 같은 방법으로 하늘 쪽 영역을 본다(격자 순서 식은 `VFXModulesTest.BoidGridOrderIgnoresTheLinkOrder`).
+  ⑤ 군집(GPU): 입자가 GPU 에 있어 값이 없다. 떼를 시야 밖으로 옮겨 가운데 그림이 달라지는지로 그려지는 것만 본다(분리 · 정렬 · 응집 식은 `VFXModulesTest`, 격자는 시나리오 vfx_flock).
   실행: App -scenario=dev/automation/testbed/force_field.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.force_field" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -55,11 +54,5 @@
 	<AdvanceSimulation frames="4"/>
 	<Screenshot file="forcefield_noswarm.ppm"/>
 	<ExpectImagesDiffer first="forcefield_swarm.ppm" second="forcefield_noswarm.ppm" region="0.4,0.3,0.6,0.56" minDiffering="0.002"/>
-
-	<!-- ⑥ 큰 떼(Flock, 풀 8192 — 격자를 입자마다 한 스레드로 짓는다)가 그려지는지. 떼는 하늘 쪽 영역에만 있고 바람 · 힘장을 읽지 않는다. -->
-	<DevCommand line="object.place Flock 0 14 -80"/>
-	<AdvanceSimulation frames="4"/>
-	<Screenshot file="forcefield_noflock.ppm"/>
-	<ExpectImagesDiffer first="forcefield_noswarm.ppm" second="forcefield_noflock.ppm" region="0.42,0.03,0.58,0.25" minDiffering="0.01"/>
 	<Pass/>
 </Scenario>

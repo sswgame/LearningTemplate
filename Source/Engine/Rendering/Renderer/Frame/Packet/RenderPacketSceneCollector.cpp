@@ -194,7 +194,8 @@ namespace sw
         // 비 가림 맵 — 씬이 켜고 품질이 크기를 정한다(0 이면 없다).
         if ( pEnvironment != nullptr && pEnvironment->findRainOcclusion( packet._rainOcclusion ) )
             packet._rainOcclusion._resolution = engine::getSubsystem<EngineConfig>()._render._rainOcclusionResolution;
-        packet._materialGlobals = pEnvironment != nullptr ? pEnvironment->collectMaterialGlobals() : MaterialGlobals{};
+        packet._materialGlobals     = pEnvironment != nullptr ? pEnvironment->collectMaterialGlobals() : MaterialGlobals{};
+        packet._environmentIdentity = pEnvironment != nullptr ? pEnvironment->getIdentity() : IdentityToken{};
         return lights;
     }
 

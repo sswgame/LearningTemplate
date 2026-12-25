@@ -282,7 +282,7 @@ SW_TEST_CASE( VFXModulesTest, BoidsSteerAndRunOnTheGPUOnly )
     }
 }
 
-/** @brief [VFXModulesTest] 군집 격자 — 임시 목록을 어느 순서로 엮어도 번호순 목록이 같고(실행마다 같은 이웃 순서), 큰 풀도 읽힌다 */
+/** @brief [VFXModulesTest] 군집 격자 — 임시 목록을 어느 순서로 엮어도 번호순 목록이 같고(실행마다 같은 이웃 순서), 상한까지의 풀만 읽힌다(한 칸에 몰린 무리의 비용이 제곱이다) */
 SW_TEST_CASE( VFXModulesTest, BoidGridOrderIgnoresTheLinkOrder )
 {
     constexpr uint32 kCount = 64;
@@ -310,13 +310,22 @@ SW_TEST_CASE( VFXModulesTest, BoidGridOrderIgnoresTheLinkOrder )
     SW_EXPECT_EQUAL( 3u, VFXModuleMath::pickBoidLower( 3u, 9u, 5u ) );
     SW_EXPECT_EQUAL( 4u, VFXModuleMath::pickBoidLower( 3u, 4u, 5u ) );
 
-    VFXEmitterDef emitter            = Util::makeBurstEmitter( 65536 );
+    constexpr uint32 kPool           = VFXEmitterDef::kMaxGPUBoidParticles;
+    VFXEmitterDef    emitter         = Util::makeBurstEmitter( kPool );
     emitter._boids._neighborRadius   = 1.0f;
     emitter._boids._separationRadius = 0.5f;
     SW_EXPECT_TRUE( ValidationContext::validateAndReport( emitter, "test" ) );
+    emitter._maxParticles = kPool + 1u;
+    {
+        SW_EXPECT_LOG( "VFXEffectDef.VFXEmitter" );
+        SW_EXPECT_FALSE( ValidationContext::validateAndReport( emitter, "test" ) );
+    }
+    emitter._boids._neighborRadius = 0.0f; // 군집을 끄면 상한이 걸리지 않는다
+    emitter._boids._separationRadius = 0.0f;
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( emitter, "test" ) );
     // 격자 단어: 번호순 목록(칸 머리 + 다음 번호)과 같은 크기의 임시 목록.
-    SW_EXPECT_EQUAL( ( SW_VFX_BOIDS_CELL_COUNT + 65536u ) * 2u, SW_VFX_BOIDS_GRID_WORD_COUNT( 65536u ) );
-    SW_EXPECT_EQUAL( SW_VFX_ARGS_WORD_GRID_FIRST( 65536u ) + SW_VFX_BOIDS_CELL_COUNT + 65536u, SW_VFX_ARGS_WORD_GRID_LINK_FIRST( 65536u ) );
+    SW_EXPECT_EQUAL( ( SW_VFX_BOIDS_CELL_COUNT + kPool ) * 2u, SW_VFX_BOIDS_GRID_WORD_COUNT( kPool ) );
+    SW_EXPECT_EQUAL( SW_VFX_ARGS_WORD_GRID_FIRST( kPool ) + SW_VFX_BOIDS_CELL_COUNT + kPool, SW_VFX_ARGS_WORD_GRID_LINK_FIRST( kPool ) );
 }
 
 /** @brief [VFXModulesTest] 컬 노이즈 난류는 발산이 0 이고(입자가 모이지 않는다) 세기에 비례하며, 격자 해시는 [-1, 1) 안이다 */

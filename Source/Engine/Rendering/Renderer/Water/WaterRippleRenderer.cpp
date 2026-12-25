@@ -36,13 +36,14 @@ namespace sw
         , _listTracked{}
         , _listSourceElement{}
         , _constants{}
+        , _sceneIdentity{}
         , _originCellX{ 0 }
         , _originCellZ{ 0 }
         , _previousTime{ 0.0f }
         , _readIndex{ 0 }
         , _sourceCount{ 0 }
-        , _stepCount{ 0 }
-        , _idleStepCount{ 0 }
+        , _stepCount{}
+        , _idleTime{}
         , _bStepPending{ SW_FALSE }
         , _bHasState{ SW_FALSE }
     {
@@ -106,25 +107,37 @@ namespace sw
         return sourceCount;
     }
 
-    void WaterRippleRenderer::beginFrame( const vector<WaterWakeDrawData>& listSource, const float3& viewPosition, float32 time, bool bSupported )
+    void WaterRippleRenderer::discardState()
     {
-        _bStepPending           = SW_FALSE;
-        const float32 deltaTime = MathUtil::clamp( time - _previousTime, 0.0f, kMaxStepSeconds );
-        _previousTime           = time;
+        _listTracked.clear();
+        _sourceCount = 0;
+        _idleTime    = Duration{};
+        _bHasState   = SW_FALSE;
+    }
+
+    void WaterRippleRenderer::beginFrame( const vector<WaterWakeDrawData>& listSource, const IdentityToken& sceneIdentity, const float3& viewPosition, float32 time, bool bSupported )
+    {
+        // 창은 걸음을 정할 때 옮기므로, 디스패치하지 못한 걸음(PSO 준비 전 · 버린 프레임)이 남았으면 상태는 옛 창의 것이다.
+        if ( _bStepPending != SW_FALSE )
+            _bHasState = SW_FALSE;
+        _bStepPending              = SW_FALSE;
+        const float32 frameSeconds = MathUtil::max( time - _previousTime, 0.0f );
+        const float32 deltaTime    = MathUtil::min( frameSeconds, kMaxStepSeconds );
+        _previousTime              = time;
+        const bool bSceneChanged   = _sceneIdentity != sceneIdentity;
+        _sceneIdentity             = sceneIdentity;
+        // 다른 씬의 물결도, 껐다 켠 층의 옛 상태도 잇지 않는다.
+        if ( bSceneChanged || bSupported == false )
+            discardState();
         if ( bSupported == false )
-        {
-            // 끈 층은 상태를 잇지 않는다 — 다시 켜면 빈 물에서 시작한다.
-            _listTracked.clear();
-            _sourceCount = 0;
-            _bHasState   = SW_FALSE;
             return;
-        }
-        _sourceCount = writeSources( listSource, deltaTime );
+        // 속력은 자르지 않은 프레임 길이로 잰다 — 자른 길이로 나누면 30 fps 아래에서 원천이 실제보다 빠르게 움직인 것이 된다.
+        _sourceCount = writeSources( listSource, frameSeconds );
         if ( _sourceCount > 0 )
-            _idleStepCount = 0;
+            _idleTime = Duration{};
         // 원천이 없고 물이 이미 가라앉았으면(상태가 없거나 쉰 지 오래다) 걷지 않고 층을 끈다.
         const bool bHadState = _bHasState != SW_FALSE;
-        const bool bIdle     = _sourceCount == 0 && ( bHadState == false || _idleStepCount >= kIdleStepLimit );
+        const bool bIdle     = _sourceCount == 0 && ( bHadState == false || _idleTime >= kIdleLimit );
         if ( bIdle )
         {
             _bHasState = SW_FALSE;
@@ -140,6 +153,7 @@ namespace sw
         _constants._windowMinX  = static_cast<float32>( originCellX ) * kTexelSize;
         _constants._windowMinZ  = static_cast<float32>( originCellZ ) * kTexelSize;
         _constants._texelSize   = kTexelSize;
+        _constants._deltaTime   = deltaTime;
         _constants._propagation = shadermath::WaterRippleMath::computePropagation( kWaveSpeed, deltaTime, kTexelSize );
         _constants._heightKeep  = MathUtil::exp( -kHeightDamping * deltaTime );
         _constants._foamKeep    = MathUtil::exp( -kFoamDecay * deltaTime );
@@ -151,7 +165,7 @@ namespace sw
         _originCellZ            = originCellZ;
         _bStepPending           = SW_TRUE;
         if ( _sourceCount == 0 )
-            ++_idleStepCount;
+            _idleTime += Duration::fromSeconds( deltaTime );
     }
 
     bool WaterRippleRenderer::ensureResources( IRHIDevice& device )
@@ -204,7 +218,6 @@ namespace sw
     {
         if ( _bStepPending == SW_FALSE || pipeline.isValid() == false )
             return;
-        _bStepPending                       = SW_FALSE;
         const RHIStructuredBuffer& previous = _arrState[_readIndex];
         const RHIStructuredBuffer& next     = _arrState[1u - _readIndex];
         cmd.transitionBuffer( previous._buffer, RHIBufferState::ShaderResource );
@@ -220,9 +233,10 @@ namespace sw
             constants._outputIndex                         = cmd.bindComputeRWTexture( WaterRippleSimulateShader::kOutputSlot, _output._uav );
             cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
             cmd.dispatchThreads( SW_WATER_RIPPLE_SIZE, SW_WATER_RIPPLE_SIZE, 1 );
-            _readIndex = 1u - _readIndex;
-            _bHasState = SW_TRUE;
-            ++_stepCount;
+            _readIndex    = 1u - _readIndex;
+            _bStepPending = SW_FALSE;
+            _bHasState    = SW_TRUE;
+            _stepCount.add();
         }
         cmd.transitionBuffer( next._buffer, RHIBufferState::ShaderResource );
         cmd.transitionTextureToShaderRead( _output._texture );
@@ -248,11 +262,9 @@ namespace sw
         }
         _sources.release( pDevice );
         _output.release( pDevice );
-        _listTracked.clear();
-        _sourceCount   = 0;
-        _idleStepCount = 0;
-        _readIndex     = 0;
-        _bStepPending  = SW_FALSE;
-        _bHasState     = SW_FALSE;
+        discardState();
+        _sceneIdentity.reset();
+        _readIndex    = 0;
+        _bStepPending = SW_FALSE;
     }
 } // namespace sw

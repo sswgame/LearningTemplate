@@ -1,0 +1,93 @@
+<Scene formatVersion="0" name="VfxFlock">
+	<!-- 군집 격자 시나리오(dev/automation/testbed/vfx_flock)의 무대 — 새 떼 둘(Flock · Twin)과 군집 가중만 0 인 떼(Still)가 같은 자리 · 같은 시드로 함께 돈다.
+	     시나리오가 하나씩만 켜고 찍는다. 떼는 어두운 색이라 밝은 하늘 쪽에 둔다. 구름 · 안개 · 바람은 없다(두 장을 그대로 견준다). -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,1.5,-8"
+					                 _localRotation="0,0,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachComponent="None"
+					                 _fovY="51.5662"
+					                 _nearZ="0.1"
+					                 _farZ="60"
+					                 _orthoHeight="10"
+					                 _priority="0"
+					                 _role="Game"
+					                 _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
+					                           _localRotation="0.628882,0.93002,0"
+					                           _localScale="1,1,1"
+					                           _attachOwner="None"
+					                           _attachComponent="None"
+					                           _color="1,0.96,0.9,1"
+					                           _intensity="1"
+					                           _ambient="0.3"
+					                           _shadowExtent="8"
+					                           _shadowDistance="20"
+					                           _bCastShadow="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="3" name="Sky">
+			<GameObject _schemaVersion="0" _name="Sky" _bActive="true">
+				<_listComponent>
+					<SkyComponent _localID="14376368575749838118" _zenithColor="0.3,0.45,0.7,1" _horizonColor="0.85,0.87,0.9,1" _groundColor="0.16,0.15,0.14,1" _intensity="1" _horizonExponent="2" _mode="Gradient" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="4" name="Flock">
+			<GameObject _schemaVersion="0" _name="Flock" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="0,8,18"
+					              _localRotation="0,0,0"
+					              _localScale="1,1,1"
+					              _attachOwner="None"
+					              _attachComponent="None"
+					              _effectPath="guid:ca14e2fe3cc64a2dafa080bdea36b8a5"
+					              _seed="7"
+					              _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="5" name="Twin">
+			<GameObject _schemaVersion="0" _name="Twin" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="0,8,18"
+					              _localRotation="0,0,0"
+					              _localScale="1,1,1"
+					              _attachOwner="None"
+					              _attachComponent="None"
+					              _effectPath="guid:ca14e2fe3cc64a2dafa080bdea36b8a5"
+					              _seed="7"
+					              _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="6" name="Still">
+			<GameObject _schemaVersion="0" _name="Still" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="0,8,18"
+					              _localRotation="0,0,0"
+					              _localScale="1,1,1"
+					              _attachOwner="None"
+					              _attachComponent="None"
+					              _effectPath="guid:5dd1c7ab19b541b19a4b0b28c929cb3d"
+					              _seed="7"
+					              _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>
