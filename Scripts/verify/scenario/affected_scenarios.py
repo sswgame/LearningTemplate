@@ -25,6 +25,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Iterable, Mapping, Sequence
+from assets import asset_guid  # noqa: E402
+from common import compile_database, golden_names  # noqa: E402
 from common.compile_database import INCLUDE_CACHE_RACY_NS, INCLUDE_INDEX_CACHE_DIR, QUOTED_INCLUDE  # noqa: E402
 from common.config_file import read_json  # noqa: E402
 from common.git import get_main_working_tree  # noqa: E402
@@ -53,8 +55,9 @@ LOG_USE = re.compile(r'<ExpectLog\b[^>]*\bid="([^"]+)"')
 #: 시나리오 글이 쓰는 이름의 (종류, 꼴) — 종류는 소스 쪽 정의(`find_source_reach`)와 짝을 짓는 글이다.
 USE_PATTERNS = (("watch", SCENARIO_WATCH_USE), ("step", STEP_USE), ("log", LOG_USE))
 SHADER_SUFFIXES = (".hlsl", ".hlsli")
-#: 낱말 캐시 항목 꼴의 판. `FileTokens` 의 칸이나 낱말을 뽑는 법을 바꾸면 올린다(정규식 글은 파일 이름의 지문에 따로 든다).
-TOKEN_CACHE_FORMAT = "1"
+#: 글에서 낱말을 뽑는 코드(`extract_tokens` 와 그것이 쓰는 메타 읽기 · 정규식)가 있는 파일. 내용이 낱말 캐시의 지문에 든다. 메타 칸 이름은 `ScriptMember.<형식>.<칸>` 의
+#: 철자가 곧 값이라 바뀌면 asset_guid.py 도 바뀐다.
+TOKEN_CODE_FILES = tuple(Path(file) for file in (__file__, asset_guid.__file__, compile_database.__file__, golden_names.__file__))
 
 
 @dataclass(frozen=True)
@@ -227,12 +230,13 @@ def read_reach(project_root: Path, list_changed: Sequence[str], list_content: Se
     return find_asset_reach(list_changed_content, map_reference) + find_source_reach(map_source, map_scenario_use)
 
 
-def _find_token_cache(project_root: Path) -> Path:
+def find_token_cache(project_root: Path) -> Path:
     """@p project_root 의 낱말 캐시 파일(본 트리 `build/Cache/IncludeIndexCache` — 역 포함 표와 같은 꼴의 캐시라 그 폴더를 같이 쓰고 `clean-dev-caches` 가 정리한다).
-    트리 자리와 낱말을 뽑는 꼴(판 · 정규식)이 이름에 든다. 꼴이 바뀌면 옛 파일을 믿지 않고 새 파일로 다시 뽑는다."""
-    list_pattern = [COMMENT, PATH_TOKEN, GUID_TOKEN, QUOTED_INCLUDE, *(pattern for _, pattern in USE_PATTERNS)]
-    digest = hashlib.sha256(repr([TOKEN_CACHE_FORMAT, str(project_root), *(pattern.pattern for pattern in list_pattern)]).encode("utf-8")).hexdigest()[:16]
-    return get_main_working_tree(project_root) / INCLUDE_INDEX_CACHE_DIR / f"content-tokens.{digest}.json"
+    트리 자리와 낱말을 뽑는 코드(`TOKEN_CODE_FILES`)의 내용이 이름에 든다. 코드가 바뀌면 옛 파일을 믿지 않고 새 파일로 다시 뽑는다."""
+    digest = hashlib.sha256(str(project_root).encode("utf-8"))
+    for path in TOKEN_CODE_FILES:
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return get_main_working_tree(project_root) / INCLUDE_INDEX_CACHE_DIR / f"content-tokens.{digest.hexdigest()[:16]}.json"
 
 
 def read_file_tokens(project_root: Path, list_id: Sequence[str], cache_file: Path | None) -> dict[str, FileTokens]:
@@ -268,7 +272,7 @@ def read_reference_map(project_root: Path, list_content: Sequence[str]) -> tuple
     from assets.asset_guid import load_rules
     list_id = [asset_id for path in list_content if (asset_id := find_asset_id(path)) is not None]
     set_content = frozenset(path for path in list_id if not path.endswith(META_EXTENSION))
-    map_tokens = read_file_tokens(project_root, [path for path in list_id if path.endswith((*TEXT_SUFFIXES, META_EXTENSION))], _find_token_cache(project_root))
+    map_tokens = read_file_tokens(project_root, [path for path in list_id if path.endswith((*TEXT_SUFFIXES, META_EXTENSION))], find_token_cache(project_root))
     map_guid = {guid: find_asset_of(path) for path, tokens in map_tokens.items() if path.endswith(META_EXTENSION) for guid in tokens.guids}
     list_imported = load_rules(project_root).list_imported
     map_reference = {path: resolve_references(path, tokens, set_content, map_guid, list_imported) for path, tokens in map_tokens.items() if not path.endswith(META_EXTENSION)}

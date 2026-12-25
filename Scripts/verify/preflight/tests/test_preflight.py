@@ -15,6 +15,7 @@ import threading
 import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from pathlib import Path
 from typing import Callable, Sequence
 from unittest import mock
@@ -41,7 +42,7 @@ from verify.preflight.preflight_stages import (  # noqa: E402
 from verify.preflight.gpu_scope import GpuPlan  # noqa: E402
 from verify.preflight.load_scope import LoadPlan  # noqa: E402
 from common.project_constants import FILE_ASSET_REFERENCE_FIELD_TABLE  # noqa: E402
-from verify.preflight.verify_record import VERIFY_FOLDER, read_failures, reset_failures  # noqa: E402
+from verify.preflight.verify_record import VERIFY_FOLDER, LoadGroupRecord, read_failures, reset_failures  # noqa: E402
 
 def _wait_process_exit(pid: int, timeout_seconds: float) -> bool:
     return wait_until(lambda: is_process_alive(pid) is False, timeout_seconds)
@@ -68,8 +69,9 @@ class FakeShell(StageContext):
         self.list_scope: list[tuple[str, ...]] = []   # find_scope_base 에 넘긴 기록 이름
         self.list_plan_base: list[str | None] = []    # plan_gpu_release 에 넘긴 기준(None 이면 전체)
         self.gpu_plan = GpuPlan(None, (), "가짜")
-        self.load_plan = LoadPlan(None, (), "가짜")
-        self.list_load_plan_call: list[tuple[str, str | None, float]] = []   # plan_load 에 넘긴 (ctest 이름, 기준, 첫 측정 몫)
+        self.load_plan = LoadPlan((), (), "가짜")
+        self.list_load_plan_call: list[tuple[str | None, float]] = []   # plan_load 에 넘긴 (기준, 첫 측정 몫)
+        self.load_groups: dict[str, LoadGroupRecord] = {}
         self.map_resume: dict[str, tuple[str, tuple[str, ...]]] = {}   # find_resume 이 돌려줄 앞 실행의 기록 칸 → (진 커밋, 진 이름)
         self.list_plan_pending: list[tuple[str, ...]] = []       # plan_gpu_release 에 넘긴 진 이름
         self.output: list[str] = []   # 자식이 로그에 쓰는 줄(`on_line` 에도 차례로 넘긴다)
@@ -120,9 +122,12 @@ class FakeShell(StageContext):
         self.list_plan_pending.append(tuple(list_pending))
         return self.gpu_plan   # git · 빌드 폴더 없이 — 범위 판정은 test_gpu_scope 가 본다
 
-    def plan_load(self, preset: str, name: str, base: str | None, seconds: float) -> LoadPlan:
-        self.list_load_plan_call.append((name, base, seconds))
+    def plan_load(self, preset: str, base: str | None, seconds: float) -> LoadPlan:
+        self.list_load_plan_call.append((base, seconds))
         return self.load_plan   # git · 빌드 폴더 없이 — 고르기는 test_load_scope 가 본다
+
+    def update_load_groups(self, change: Callable[[dict[str, LoadGroupRecord]], None]) -> None:
+        change(self.load_groups)   # 메인 작업 폴더의 기록을 건드리지 않는다
 
     def write_line(self, text: str) -> None:
         self.list_line.append(text)
@@ -345,6 +350,7 @@ class StageTest(PreflightTest):
         self.assertEqual(shell.list_call, ["py -3 -m Scripts verify-history changed --preset Ninja-Release --base origin/main"])
         self.assertEqual(shell.list_scope, [("changed", "gpu-release")], "gpu-release 통과 커밋도 changed 가 고르는 항목을 모두 돌았다")
         self.expect_failure(ChangedStage(), "changed", f"CHANGED_FAILED sha={SHA} - build/Verify/changed.log (cpu · gpu-release 를 시작하지 않는다)")
+        self.assertNotIn("changed.log", ChangedStage().make_failure("Ninja-Release Pack.CookedContent", SHA), "팩 굽기로 지면 changed 로그는 쓰이지 않았다")
 
     def test_gpu_release(self) -> None:
         shell = self.shell()
@@ -525,12 +531,74 @@ class StageTest(PreflightTest):
             LoadStage().run(shell)
         self.assertEqual(self.commands(shell), [run, budget, r"ctest -j6 --output-on-failure -L ^load$ -R ^Scenario\.a\.load\.x\.x4$ --repeat until-fail:2", budget])
         self.assertEqual(shell.stage_notes["load"], ("미룬 항목 2", "load.scope"), "일부만 돈 시간은 전부 돈 실행의 p50 과 따로 쌓는다")
-        self.assertEqual(shell.list_load_plan_call, [("load", "origin/main", read_script_time_limit("_preflightLoadFirstPassSeconds"))])
+        self.assertEqual(shell.list_load_plan_call, [("origin/main", read_script_time_limit("_preflightLoadFirstPassSeconds"))])
         self.assertLess(read_script_time_limit("_preflightLoadFirstPassSeconds"), read_script_time_limit(LoadStage.time_limit), "다시 돌릴 몫이 남아야 한다")
         shell = self.shell(full=True)
         LoadStage().run(shell)
-        self.assertEqual(shell.list_load_plan_call, [("load", None, read_script_time_limit("_preflightLoadFirstPassSeconds"))], "--full 은 바뀐 것을 차례에 쓰지 않는다")
+        self.assertEqual(shell.list_load_plan_call, [(None, read_script_time_limit("_preflightLoadFirstPassSeconds"))], "--full 은 바뀐 것을 차례에 쓰지 않는다")
         self.assertNotIn("load", shell.stage_notes)
+
+    LOAD_PLAN = LoadPlan(("S.load.a.x1", "S.load.a.x4", "S.load.b.x1"), ("S.load.c.x1",), "가짜")
+
+    def run_recorded_load(self, fails: Fails, output: Sequence[str] = (), budget_log: Sequence[str] = ()) -> tuple[FakeShell, bool]:
+        """기록을 보는 load 하나 — a · b 를 돌고 c 를 미룬다. (가짜 셸, 통과했나)."""
+        shell = self.shell(fails)
+        shell.load_plan, shell.output = self.LOAD_PLAN, list(output)
+        shell.load_groups = {group: LoadGroupRecord(deferred=2) for group in ("S.load.a", "S.load.b", "S.load.c")}
+        with mock.patch.object(preflight_stages, "read_lines", return_value=list(budget_log)):
+            try:
+                LoadStage().run(shell)
+            except StageFailedError:
+                return shell, False
+        return shell, True
+
+    def test_load_records_passed_and_deferred(self) -> None:
+        shell, passed = self.run_recorded_load(lambda line: False, ["1/3 Test #1: S.load.a.x1 ...   Passed   12.00 sec"])
+        self.assertTrue(passed)
+        self.assertEqual({group: (record.deferred, record.failed) for group, record in shell.load_groups.items()}, {"S.load.a": (0, False), "S.load.b": (0, False), "S.load.c": (3, False)})
+        self.assertEqual(shell.load_groups["S.load.a"].seconds, {"S.load.a.x1": 12.0})
+
+    def test_load_records_what_failed(self) -> None:
+        """어느 길로 져도 진 시나리오가 남고, 함께 돈 것 · 미룬 것의 미룬 수는 그대로다. 옛 통과 기록은 지운다(되돌린 커밋이 그 기록으로 단계를 건너뛰지 않게)."""
+        failed_line, passed_line = "2/3 Test #2: S.load.a.x4 ...***Failed   3.00 sec", "1/3 Test #1: S.load.b.x1 ...   Passed   12.00 sec"
+        over = ["LOAD_OVER_BUDGET=S.load.a.x4"]
+
+        def fails_in(word: str) -> Fails:
+            return lambda line: word in line
+
+        cases = (
+            ("ctest 항목", fails_in("-L ^load$"), [passed_line, failed_line], [], {"S.load.a"}),
+            ("단계 시한이 끊음", fails_in("-L ^load$"), [passed_line, "    Start 2: S.load.a.x4"], [], {"S.load.a"}),
+            ("중앙값도 예산을 넘음", fails_in("load-budget check"), [passed_line], over, {"S.load.a"}),
+            ("다시 돌린 ctest", lambda line: "load-budget check" in line or "--repeat" in line, [passed_line], over, {"S.load.a"}),
+            ("다시 돌려도 같은 결함", fails_in("load-budget check"), [passed_line], ["LOAD_FAILED_GROUPS=S.load.b"], {"S.load.b"}),
+            ("판정이 끊김", fails_in("load-budget check"), [passed_line], ["Traceback"], {"S.load.a", "S.load.b"}),
+        )
+        for label, fails, output, budget_log, want in cases:
+            with self.subTest(label):
+                shell, passed = self.run_recorded_load(fails, output, budget_log)
+                self.assertFalse(passed)
+                self.assertEqual({group for group, record in shell.load_groups.items() if record.failed}, want)
+                self.assertEqual({record.deferred for record in shell.load_groups.values()}, {2})
+                self.assertIn("py -3 -m Scripts verify-history clear load", shell.list_call)
+
+    def test_load_passed_by_median_clears_the_failure(self) -> None:
+        results = iter([True, False])
+        shell, passed = self.run_recorded_load(lambda line: "load-budget check" in line and next(results), (), ["LOAD_OVER_BUDGET=S.load.a.x4"])
+        self.assertTrue(passed)
+        self.assertEqual({record.failed for record in shell.load_groups.values()}, {False})
+
+    def test_load_fails_while_a_failed_scenario_is_left(self) -> None:
+        """이번에 돈 것이 모두 통과해도 앞에서 진 것이 몫에 들지 않아 남았으면 진다. 통과한 만큼은 적는다."""
+        with mock.patch.object(self, "LOAD_PLAN", replace(self.LOAD_PLAN, list_failed_left=("S.load.c",))):
+            shell, passed = self.run_recorded_load(lambda line: False)
+        self.assertFalse(passed)
+        self.assertEqual(shell.load_groups["S.load.a"].deferred, 0)
+
+    def test_load_dry_run_records_nothing(self) -> None:
+        shell = self.shell(dry_run=True)
+        with mock.patch.object(shell, "update_load_groups", side_effect=AssertionError):
+            LoadStage().run(shell)
 
     def test_load_plan_failure(self) -> None:
         for dry_run in (False, True):
@@ -755,6 +823,18 @@ class RunTest(PreflightTest):
         self.assertIn("changed: --from 으로 건너뛴다 - 기록이 이 커밋을 덮지 않아 옮기지 않는다(진 기록에 면제로 적는다)", shell.list_line)
         self.assertFalse(any("verify-history changed" in line for line in shell.list_call), "덮지 않아도 범위 밖 단계는 돌지 않는다")
         self.assertFalse(any("shipping-check" in line for line in shell.list_call), "build 기록이 덮었으면 cpu 가 배포를 다시 짓지 않는다")
+
+    def test_rebuilt_server_clears_stale_shipping_record(self) -> None:
+        """cpu 의 입력으로 서버 폴더를 이 커밋으로 다시 지으면, 그 폴더를 함께 지은 배포 갈래의 다른 커밋 기록을 지운다. 이 커밋을 덮는 기록은 둔다."""
+        clear = "py -3 -m Scripts verify-history clear build.shipping"
+        for skipped, cleared in (((), True), (("build.shipping",), False)):
+            with self.subTest(skipped=skipped):
+                shell = self.shell(skipped=skipped, start="cpu", no_linux=True)
+                self.assertEqual(self.run_all(shell), 0)
+                self.assertEqual(clear in shell.list_call, cleared)
+        shell = self.shell(start="cpu", no_linux=True)
+        self.run_all(shell)
+        self.assertLess(shell.list_call.index(clear), shell.list_call.index("cmake --preset Ninja-Release-Server"), "짓기 전에 지운다")
 
     def test_failed_run_records_skipped_stages(self) -> None:
         """--from 으로 건너뛰고 기록이 덮지 못한 앞 단계는 실행기가 모아 둔다(뒤 단계가 그 단계의 산출물을 직접 짓는다). 진 기록은 이름만 적는다."""

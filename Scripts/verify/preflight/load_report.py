@@ -32,6 +32,7 @@ ReportField = ScriptMember.FrameProfileReport   # 보고의 칸 이름
 TagField = ScriptMember.FrameProfileMemoryTag
 ScopeField = ScriptMember.FrameProfileScopeSummary
 OnlineField = ScriptMember.LoadBotReport
+ConnectionField = ScriptMember.LoadBotConnectionReport
 ActionField = ScriptMember.LoadBotActionSummary
 # 부하 시나리오 자리 — Test/Integration/Scenario/CMakeLists.txt 의 `sw_add_load_scenario_internal` 가 줍는 폴더와 같다.
 LOAD_SCENARIO_GLOBS = (f"dev/automation/*/load/*{SCENARIO_SUFFIX}", f"dev/automation/engine/editor/load/*{SCENARIO_SUFFIX}")
@@ -89,6 +90,7 @@ class OnlineSample:
     error_count: float
     dropped_arrival_count: float
     p95_ms: Mapping[str, float]      # 동작 이름 → 지연 p95
+    failed_connection_count: float = 0
 
 
 def read_load_scenario(path: Path) -> LoadScenario:
@@ -175,7 +177,8 @@ def read_online_sample(path: Path) -> tuple[int, OnlineSample]:
     return int(report[OnlineField._botCount]), OnlineSample(
         error_count=sum(int(row[ActionField._errorCount]) for row in rows),
         dropped_arrival_count=int(report[OnlineField._droppedArrivalCount]),
-        p95_ms={str(row[ActionField._actionName]): int(row[ActionField._p95Us]) / MICROSECONDS_PER_MILLISECOND for row in rows})
+        p95_ms={str(row[ActionField._actionName]): int(row[ActionField._p95Us]) / MICROSECONDS_PER_MILLISECOND for row in rows},
+        failed_connection_count=int(report[OnlineField._connection][ConnectionField._failed]))
 
 
 def list_new_reports(automation_dir: Path, pattern: str, since: float) -> list[Path]:
@@ -211,6 +214,6 @@ def make_median_sample(list_sample: Sequence[LoadSample]) -> LoadSample:
 
 
 def make_median_online_sample(list_sample: Sequence[OnlineSample]) -> OnlineSample:
-    """지연은 중앙값, 오류 · 버린 도착은 가장 많은 실행의 것(한 번이라도 나면 결함이다)."""
+    """지연은 중앙값, 오류 · 버린 도착 · 접속 실패는 가장 많은 실행의 것(한 번이라도 나면 결함이다)."""
     return OnlineSample(max(sample.error_count for sample in list_sample), max(sample.dropped_arrival_count for sample in list_sample),
-                        _median_by_name([sample.p95_ms for sample in list_sample]))
+                        _median_by_name([sample.p95_ms for sample in list_sample]), max(sample.failed_connection_count for sample in list_sample))

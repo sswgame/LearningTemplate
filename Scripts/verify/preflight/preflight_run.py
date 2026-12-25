@@ -348,7 +348,13 @@ class PreflightRun:
         건너뛴 단계의 것을 뒤 단계의 입력으로 다시 마련하고 그 하위 기록을 이 커밋으로 옮긴다. 기록이 지은 커밋을 가리켜야 다음 실행의 하위 일 건너뛰기
         (`_is_step_covered`)가 방금 지은 것을 다시 짓지 않는다. 돌기 전에 기록을 지우는 까닭도 `_is_step_covered` 와 같다.
         """
-        record = f"{stage.record}.{item.record}" if stage.record and item.record and item in stage.steps else None   # 갈래가 함께 마련한 것은 하위 기록이 없다(읽는 곳이 없다)
+        for job in stage.steps:
+            # 갈래가 함께 마련하는 것(배포 갈래의 서버 빌드)만 다시 지으면 그 폴더는 이 커밋 것이 된다. 다른 커밋의 갈래 기록이 남으면 그 커밋으로 돌아왔을 때 이 폴더를 그대로 쓴다.
+            if isinstance(job, Job) and job.record and item in job.provides and not self._dry:
+                job_record = f"{stage.record}.{job.record}"
+                if not self.shell.run_record_command("verify-history", "skip", job_record, self.shell.sha) and not self.shell.run_record_command("verify-history", "clear", job_record):
+                    raise StageFailedError(f"{job_record} 통과 기록 지우기")
+        record = f"{stage.record}.{item.record}" if stage.record and item.record and item in stage.steps else None
         if record is not None and not self._dry and not self.shell.run_record_command("verify-history", "clear", record):
             raise StageFailedError(f"{record} 통과 기록 지우기")
         self._prepare(item)

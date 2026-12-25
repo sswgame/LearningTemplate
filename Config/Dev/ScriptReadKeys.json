@@ -319,7 +319,11 @@
                 "LoadBotReport": [
                     "_botCount",
                     "_listAction",
-                    "_droppedArrivalCount"
+                    "_droppedArrivalCount",
+                    "_connection"
+                ],
+                "LoadBotConnectionReport": [
+                    "_failed"
                 ],
                 "LoadBotActionSummary": [
                     "_actionName",

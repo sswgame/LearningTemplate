@@ -9,4 +9,5 @@ from __future__ import annotations
 
 LINUX_FAILED_TESTS = "LINUX_FAILED_TESTS="   # `linux-verify all` 이 빌드 뒤 지면 찍는 줄 — 통과하지 못한 일 · 체인 이름(공백으로 잇는다). linux 단계가 읽는다
 LINUX_ONLY_OPTION = "--only="                # `linux-verify all` 이 빌드 뒤 이 일 · 체인만 돈다(쉼표로 잇는다). linux 단계의 이어 돌기가 넘긴다
+LOAD_FAILED_LINE = "LOAD_FAILED_GROUPS="     # `load-budget check` 가 다시 돌려도 같은 결함을 찾으면 찍는 끝 줄 — 문제가 있는 부하 묶음(규모를 뗀 ctest 이름, 공백으로 잇는다). load 단계가 읽는다
 OVER_BUDGET_LINE = "LOAD_OVER_BUDGET="       # `load-budget check` 가 퇴행이면 찍는 끝 줄 — 다시 돌릴 ctest 항목(공백으로 잇는다). load 단계가 읽는다

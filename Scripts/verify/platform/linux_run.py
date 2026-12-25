@@ -110,7 +110,7 @@ def record_unit_failures(run: LinuxRun, title: str, log: str, rerun_case: str) -
 
 def run_in_shell(command: str, **kwargs: Any) -> subprocess.CompletedProcess:
     """셸 줄(파이프 · `&&` · 리디렉션)을 bash 로 돌린다. run_process 는 셸 줄 · `check=True` 예외를 받지 않아 여기는 subprocess 를 그대로 쓴다.
-    이 파일의 셸 줄 입구다(`env` 를 주지 않으면 리눅스 PATH 만 바꾼 환경)."""
+    Linux 검증의 셸 줄 입구다(`env` 를 주지 않으면 리눅스 PATH 만 바꾼 환경)."""
     kwargs.setdefault('env', dict(os.environ, PATH=PATH_LINUX))
     return subprocess.run(make_shell_line(command), shell=True, executable='/bin/bash', **kwargs)
 

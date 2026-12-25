@@ -28,9 +28,9 @@ from common.time_limits import read_script_time_limit
 from common.verify_config import OUT_OF_MEMORY_PATTERN, count_memory_jobs
 from verify.preflight.gpu_scope import GpuPlan, read_gpu_plan
 from verify.preflight.history_store import make_ctest_name_regex
-from verify.preflight.load_scope import LoadPlan, read_load_plan
-from verify.preflight.verify_record import (VerifyFailure, append_failures, find_resume_point, find_scope_base, format_progress_line, format_remaining, list_resume_records, make_one_line,
-                                            read_stages)
+from verify.preflight.load_scope import LoadPlan, add_seconds, mark_failed, read_load_plan
+from verify.preflight.verify_record import (LoadGroupRecord, VerifyFailure, append_failures, find_resume_point, find_scope_base, format_progress_line, format_remaining, list_resume_records, make_one_line,
+                                            read_load_groups, read_stages, update_load_groups)
 
 
 SCRIPTS = ("py", "-3", "-m", "Scripts")
@@ -40,6 +40,7 @@ PER_BACKEND_FAILURE = re.compile(r"per-backend failure: .*")
 CTEST_DONE_LINE = re.compile(r"^\s*(\d+)/(\d+) Test\s+#\d+: (\S+) [ .]*(?:\*\*\*(.+?)|Passed)\s+([\d.]+) sec\s*$")
 MAX_SHOWN_LINES = 30
 MAX_RESULT_LINES = 40
+CTEST_START_LINE = re.compile(r"^\s*Start\s+\d+: (\S+)\s*$")
 CTEST_FAILED_HEADER = "The following tests FAILED:"
 CTEST_FAILED_LINE = re.compile(r"^\s*\d+\s+-\s+(\S+)\s+\(")
 # 체인에서 뺄 단계 표(빌드 폴더 기준)와 App 이 읽는 환경 변수(`kScenarioSkipFileVariable`, AutomationScenarioChain.h 와 같은 철자)
@@ -79,8 +80,19 @@ def count_out_of_memory(list_path: Iterable[Path]) -> int:
 
 
 def read_ctest_seconds(list_line: Iterable[str]) -> dict[str, float]:
-    """ctest 로그의 끝난 항목 → 걸린 초. 되풀이(`--repeat`)한 항목은 마지막 것."""
-    return {match.group(3): float(match.group(5)) for line in list_line if (match := CTEST_DONE_LINE.match(line))}
+    """ctest 로그의 통과한 항목 → 걸린 초. 진 항목의 초(기동 크래시는 몇 초, 멈춤은 시한)는 다음 실행의 어림이 되지 못해 뺀다."""
+    return {match.group(3): float(match.group(5)) for line in list_line if (match := CTEST_DONE_LINE.match(line)) and match.group(4) is None}
+
+
+def list_unfinished_ctest(list_line: Iterable[str]) -> list[str]:
+    """ctest 로그에서 시작했지만 끝난 줄이 없는 항목 — 단계 시한이 ctest 를 끊을 때 돌던 것이다(끝 요약도 없다)."""
+    map_running: dict[str, None] = {}
+    for line in list_line:
+        if match := CTEST_START_LINE.match(line):
+            map_running[match.group(1)] = None
+        elif match := CTEST_DONE_LINE.match(line):
+            map_running.pop(match.group(3), None)
+    return list(map_running)
 
 
 def list_failed_ctest(list_line: Iterable[str]) -> list[str]:
@@ -343,11 +355,13 @@ class StageContext:
         if not self.options.dry_run:
             self.write_line(f"build warnings: {sum('warning:' in line for line in read_lines(self.root / logs / 'verify.build.log'))}")
 
-    def run_tests(self, preset: str, name: str, *filters: str, exclude: Sequence[str] = (), skip_scenarios: Sequence[str] = ()) -> bool:
+    def run_tests(self, preset: str, name: str, *filters: str, exclude: Sequence[str] = (), skip_scenarios: Sequence[str] = (),
+                  on_failed: Callable[[str], None] | None = None) -> bool:
         """
         ctest 를 돌리고 이력에 쌓는다(진 실행도 — 흔들림 · p95 추세는 여러 묶음을 모아야 보인다, verify-history report). 갈래도 부르므로 여기서 끝내지 않는다.
         @p exclude 는 격리 표와 함께 `-E` 로 뺄 ctest 이름이다(ctest 는 `-E` 를 하나만 받는다).
         @p skip_scenarios 는 체인 안에서 뺄 단계다. 파일(`SKIP_SCENARIOS_FILE`)에 적어 환경 변수 SW_SCENARIO_SKIP_FILE 로 App 에 건다.
+        @p on_failed 는 진 항목의 이름을 그 줄이 온 때 받는다(남은 항목이 도는 동안 실행이 끊겨도 진 것이 남게).
         """
         log = f"Testing/Logs/verify.ctest.{name}.log"
         folder = f"build/{preset}"
@@ -374,6 +388,8 @@ class StageContext:
             if match is None or match.group(4) is None:
                 return
             done, total, test, kind = int(match.group(1)), int(match.group(2)), match.group(3), match.group(4).strip()
+            if on_failed is not None:
+                on_failed(test)
             remaining = format_remaining(done, total, time.monotonic() - started_at)
             self.write_line(f"{preset} ctest {done}/{total} 졌다 {test} ({kind}){f' · 남은 {remaining}' if remaining else ''}")
             item_log = f"{folder}/Testing/Logs/{test}.log"
@@ -467,10 +483,33 @@ class StageContext:
         """gpu-release 가 돌 항목(`gpu_scope.read_gpu_plan`, @p base 가 None 이면 전체). 테스트는 이것만 갈아 끼운다."""
         return read_gpu_plan(self.root, preset, self.sha, base, list_pending)
 
-    def plan_load(self, preset: str, name: str, base: str | None, seconds: float) -> LoadPlan:
-        """load 가 @p seconds 안에 돌 부하 항목(`load_scope.read_load_plan`). 항목마다 걸린 초는 지난 `run_tests(preset, name)` 의 로그에서 읽는다. 테스트는 이것만 갈아 끼운다."""
-        map_seconds = read_ctest_seconds(read_lines(self.root / f"build/{preset}/Testing/Logs/verify.ctest.{name}.log"))
-        return read_load_plan(self.root, preset, self.sha, base, seconds, map_seconds)
+    def plan_load(self, preset: str, base: str | None, seconds: float) -> LoadPlan:
+        """load 가 @p seconds 안에 돌 부하 항목(`load_scope.read_load_plan`). 테스트는 이것만 갈아 끼운다."""
+        return read_load_plan(self.root, preset, self.sha, base, seconds, read_load_groups(self.root))
+
+    def update_load_groups(self, change: Callable[[dict[str, LoadGroupRecord]], None]) -> None:
+        """부하 묶음의 기록(`verify_record.update_load_groups`)을 고친다. 테스트는 이것만 갈아 끼운다."""
+        update_load_groups(self.root, change)
+
+    def record_failed_load(self, record: str, list_test: Iterable[str]) -> None:
+        """
+        진 부하 항목(이나 묶음)을 적고 단계 통과 기록 @p record 를 지운다. 기록이 남으면 고친 것을 되돌린 커밋이 그 기록으로 단계를 건너뛰어, 그때 미뤘던 것이 진 채로 통과한다.
+        """
+        list_test = list(list_test)
+        if self.options.dry_run or not list_test:
+            return
+        self.update_load_groups(lambda map_record: mark_failed(map_record, list_test))
+        if not self.run_record_command("verify-history", "clear", record):
+            raise StageFailedError(f"{record} 통과 기록 지우기")
+
+    def run_load_tests(self, record: str, preset: str, name: str, *filters: str) -> bool:
+        """부하 항목의 `run_tests`. 통과한 항목의 초와, 진 항목(단계 시한이 끊은 항목도)을 부하 묶음의 기록에 적는다."""
+        passed = self.run_tests(preset, name, *filters, on_failed=lambda test: self.record_failed_load(record, [test]))
+        if not self.options.dry_run:
+            list_line = read_lines(self.root / f"build/{preset}/Testing/Logs/verify.ctest.{name}.log")
+            self.update_load_groups(lambda map_record: add_seconds(map_record, read_ctest_seconds(list_line)))
+            self.record_failed_load(record, () if passed else list_unfinished_ctest(list_line))
+        return passed
 
     def count_ctest_jobs(self, preset: str) -> int:
         """ctest -j: Verify.json 의 슬롯 수 안에서 지금 남은 커밋 메모리에 들어가는 만큼. --dry-run 은 슬롯 수 그대로 찍는다. 테스트는 이것만 갈아 끼운다."""

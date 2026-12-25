@@ -7,7 +7,9 @@
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
+import io
 import json
 import os
 import sys
@@ -21,11 +23,11 @@ from common.config_file import require_table  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.script_command import CommandError  # noqa: E402
 from verify.preflight.load_budget import (  # noqa: E402
-    BUDGETS_PATH, Problem, collect_load_samples, collect_online_samples, find_budget_problems, find_online_problems, list_empty_budget_tests, make_budget_row, make_filled_table,
+    BUDGETS_PATH, LoadBudgetCommand, Problem, collect_load_samples, collect_online_samples, find_budget_problems, find_online_problems, list_failed_groups, list_empty_budget_tests, make_budget_row, make_filled_table,
     make_report_lines,
 )
 from verify.preflight.load_report import (  # noqa: E402
-    ActionField, LoadSample, LoadScenario, MemorySample, OnlineField, OnlineSample, ReportField, ScopeField, ScopeSample, TagField, read_load_scenario,
+    ActionField, ConnectionField, LoadSample, LoadScenario, MemorySample, OnlineField, OnlineSample, ReportField, ScopeField, ScopeSample, TagField, read_load_scenario,
 )
 
 REPO_ROOT = get_project_root()
@@ -194,6 +196,17 @@ class OnlineTest(unittest.TestCase):
 
     def test_errors_and_dropped_arrivals_fail_without_rerun(self) -> None:
         self.assertEqual(self.find(OnlineSample(1, 0, {"chat": 1.0}), OnlineSample(0, 2, {"chat": 1.0})), [("x100", "오류", ()), ("x400", "오류", ())])
+        self.assertEqual(self.find(OnlineSample(0, 0, {"chat": 1.0}, 1), OnlineSample(0, 0, {"chat": 1.0})), [("x100", "오류", ())], "첫 접속에 진 봇은 오류 수에 없다")
+
+    def test_item_without_row_and_report(self) -> None:
+        """예산 줄이 없는 새 항목이 보고를 남기지 않으면 표에도 보고에도 이름이 없다. ctest 목록으로 찾는다."""
+        self.assertEqual(find_online_problems(_make_table({}), {}), [])
+        self.assertEqual([problem.subject for problem in find_online_problems(_make_table({}), {}, list_test=[SMALL_TEST, ONLINE_SMALL_TEST])], [f"{ONLINE} x100"])
+        self.assertEqual(find_online_problems(_make_table({}), {}, frozenset({ONLINE_SMALL_TEST}), [ONLINE_SMALL_TEST]), [], "미룬 항목")
+
+    def test_failed_groups_are_ctest_names_without_scale(self) -> None:
+        problems = [Problem(f"{SCENARIO.name} x50", "a"), Problem(f"{SCENARIO.name} x50→x200", "b", (SMALL_TEST,)), Problem(f"{ONLINE} x100", "c"), Problem("game.testbed.load.removed", "d")]
+        self.assertEqual(list_failed_groups(problems, [SCENARIO]), sorted([SCENARIO.test, ONLINE_SMALL_TEST.removesuffix(".x100")]), "표에만 남은 시나리오는 돌 항목이 없다")
 
     def test_missing_report_and_missing_row(self) -> None:
         passing = OnlineSample(0, 0, {"chat": 1.0})
@@ -201,6 +214,14 @@ class OnlineTest(unittest.TestCase):
         self.assertEqual(self.find(passing, None, frozenset({ONLINE_LARGE_TEST})), [], "미룬 항목은 보고가 없어도 된다")
         self.assertEqual(self.find(passing, OnlineSample(0, 0, {"login": 1.0})), [("x400", "예산이", ())], "잰 동작이 예산 줄과 다르다")
         self.assertEqual([problem.text.split(" ")[0] for problem in find_online_problems(_make_table({}), {ONLINE: {100: [passing]}})], ["예산이"])
+
+    def test_check_names_failed_groups_on_the_last_line(self) -> None:
+        """다시 돌려도 같은 결함(보고 없음)이면 load 단계가 진 시나리오를 적을 이름을 끝 줄에 찍는다."""
+        output = io.StringIO()
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(output):
+            code = LoadBudgetCommand._validate_budgets(_make_table(), TAGS, [SCENARIO], Path(folder), [SMALL_TEST, LARGE_TEST], 0.0, frozenset())
+        self.assertNotEqual(code, 0)
+        self.assertEqual(output.getvalue().splitlines()[-1], f"LOAD_FAILED_GROUPS={SCENARIO.test}")
 
 
 class FillTest(unittest.TestCase):
@@ -292,9 +313,9 @@ class ReadTest(unittest.TestCase):
 
     def test_reads_online_report_by_bot_count(self) -> None:
         actions = [{ActionField._actionName: "chat", ActionField._p95Us: 12500, ActionField._errorCount: 1}, {ActionField._actionName: "login", ActionField._p95Us: 800, ActionField._errorCount: 2}]
-        self.write(f"{ONLINE}/9/loadbot.report.json", {OnlineField._botCount: 400, OnlineField._droppedArrivalCount: 4, OnlineField._listAction: actions}, 200.0)
+        self.write(f"{ONLINE}/9/loadbot.report.json", {OnlineField._botCount: 400, OnlineField._droppedArrivalCount: 4, OnlineField._listAction: actions, OnlineField._connection: {ConnectionField._failed: 5}}, 200.0)
         measured, list_problem = collect_online_samples(self.root, 150.0)
-        self.assertEqual((measured, list_problem), ({ONLINE: {400: [OnlineSample(3, 4, {"chat": 12.5, "login": 0.8})]}}, []))
+        self.assertEqual((measured, list_problem), ({ONLINE: {400: [OnlineSample(3, 4, {"chat": 12.5, "login": 0.8}, 5)]}}, []))
 
     def test_scenario_declaration(self) -> None:
         def read(load: str) -> LoadScenario:

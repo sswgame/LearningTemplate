@@ -36,7 +36,7 @@ Linux 검증은 사용자가 요청할 때만 돌린다. 아래는 요청받았�
 
 ## 클론 환경 (WSL `~/LT-linux`)
 
-클론 · vcpkg 다시 깔기(`-DSW_VCPKG_FORCE_INSTALL=ON`) · Xvfb(`2560x1440x24`, 창 관리자 없음) · 드라이버 환경 · 글꼴 · 콘텐츠 복사 · 전용 서버 Debug 구성(`build/Linux-Server`)은 `Scripts/verify/platform/linux_verify.py` 가 맡는다(머리 상수와 `setup` · `build` · `all`). 그 값을 여기 다시 적지 않는다. 손으로 하는 것만 남긴다.
+클론 · vcpkg 다시 깔기(`-DSW_VCPKG_FORCE_INSTALL=ON`) · Xvfb(`2560x1440x24`, 창 관리자 없음) · 드라이버 환경 · 글꼴 · 콘텐츠 복사 · 전용 서버 Debug 구성(`build/Linux-Server`)은 `Scripts/verify/platform/linux_verify.py` 가 맡는다(`setup` · `build` · `all`. 자리 · 배포판 상수는 `linux_run.py` 머리). 그 값을 여기 다시 적지 않는다. 손으로 하는 것만 남긴다.
 
 - 창 관리자가 없어 `dev/automation/engine/window_present` 의 최소화 단계는 건너뛴다. 골든은 `<시나리오>.<이름>.<백엔드>.linux.ppm`.
 - Wayland(`SW_ENABLE_WAYLAND`, 기본 빌드에 없음): `~/lt-deps/root` 에 sudo 없이 푼 `libxkbcommon-dev` · `wayland-protocols`(.pc 의 prefix 를 그 폴더로)를 `PKG_CONFIG_PATH` 로 주고 `cmake --preset Linux-Debug -B build/Linux-Wayland -DSW_ENABLE_WAYLAND=ON`. 실행은 `SW_WINDOW_BACKEND=wayland`.

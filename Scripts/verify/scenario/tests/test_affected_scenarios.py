@@ -6,6 +6,7 @@ affected_scenarios 회귀 검사 — 참조 닫힘(경로 · GUID · 임포트 �
 
 from __future__ import annotations
 
+import inspect
 import os
 import sys
 import tempfile
@@ -116,6 +117,21 @@ class ScenarioReachTest(unittest.TestCase):
             self.assertEqual([call.args[0] for call in extract.call_args_list], [changed], "고친 파일만 다시 연다")
             self.assertEqual(got[changed].paths, ("engine/shaders/other.hlsl",))
             self.assertEqual({asset_id: tokens for asset_id, tokens in got.items() if asset_id != changed}, {asset_id: tokens for asset_id, tokens in want.items() if asset_id != changed})
+
+
+    def test_token_code_change_uses_a_new_cache(self) -> None:
+        """낱말을 뽑는 코드가 바뀌면 에셋 파일이 그대로여도 새 캐시 파일을 쓴다. 메타를 읽는 코드가 GUID 를 못 읽던 때의 빈 낱말이 남지 않게."""
+        set_code = {path.resolve() for path in affected_scenarios.TOKEN_CODE_FILES}
+        for function in (extract_tokens, affected_scenarios.parse_meta):
+            self.assertIn(Path(inspect.getfile(function)).resolve(), set_code, function.__name__)
+        with tempfile.TemporaryDirectory() as folder:
+            code = Path(folder) / "asset_guid.py"
+            code.write_text("a", encoding="utf-8")
+            with mock.patch.object(affected_scenarios, "TOKEN_CODE_FILES", (code,)), mock.patch.object(affected_scenarios, "get_main_working_tree", return_value=Path(folder)):
+                before = affected_scenarios.find_token_cache(Path(folder))
+                self.assertEqual(affected_scenarios.find_token_cache(Path(folder)), before)
+                code.write_text("b", encoding="utf-8")
+                self.assertNotEqual(affected_scenarios.find_token_cache(Path(folder)), before)
 
 
 if __name__ == "__main__":
