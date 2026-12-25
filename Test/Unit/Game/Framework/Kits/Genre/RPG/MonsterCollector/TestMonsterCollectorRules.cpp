@@ -510,8 +510,8 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, Evolution )
     SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, pal, {} ) == sw::hashed_string( "flamor" ) );
 
     sw::MonsterInstance adult = make( "flamo", 50 );
-    SW_EXPECT_FALSE( sw::MonsterInstance::evolve( _catalog, adult, "nope" ) );
-    SW_EXPECT_TRUE( sw::MonsterInstance::evolve( _catalog, adult, "flamor" ) );
+    SW_EXPECT_FALSE( sw::MonsterInstance::evolve( _catalog, adult, "nope", _listGrowth ) );
+    SW_EXPECT_TRUE( sw::MonsterInstance::evolve( _catalog, adult, "flamor", _listGrowth ) );
     SW_EXPECT_TRUE( adult._speciesID == sw::hashed_string( "flamor" ) );
     SW_EXPECT_TRUE( adult._nickname == "Flamor" );
     SW_EXPECT_EQUAL( 85, adult.getStat( sw::MonsterStat::Attack ) ); // 160 × 50 / 100 + 5
@@ -521,7 +521,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, Evolution )
     sw::MonsterInstance named = make( "flamo", 50 );
     named._nickname           = "Sparky";
     named._hp                 = 0;
-    SW_EXPECT_TRUE( sw::MonsterInstance::evolve( _catalog, named, "flamor" ) );
+    SW_EXPECT_TRUE( sw::MonsterInstance::evolve( _catalog, named, "flamor", _listGrowth ) );
     SW_EXPECT_TRUE( named._nickname == "Sparky" );
     SW_EXPECT_EQUAL( 0, named._hp );
 
@@ -1132,6 +1132,32 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, PpAndImmunity )
     SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Kind::Immune ) );
     SW_EXPECT_EQUAL( 110, _battle.getActive( foe )._hp );
     SW_EXPECT_EQUAL( 9, _battle.getActive( player )._arrMove[0]._pp );
+}
+
+/**
+ * @brief [MonsterCollectorRulesTest] 결함: 모든 기술의 PP 가 떨어지면 할 수 있는 행동이 없어 볼 · 도망이 없는 트레이너전이 끝나지 않았다. 발버둥이 나가고 반동(최대 HP 의 1/4)이 있어 끝난다
+ */
+SW_TEST_CASE_F( MonsterCollectorRulesTest, NoPpLeftStrugglesUntilTheBattleEnds )
+{
+    const int32         player    = sw::MonsterBattle::kPlayerTeam;
+    const int32         foe       = sw::MonsterBattle::kFoeTeam;
+    sw::MonsterInstance exhausted = make( "swift", 50, "strike" );
+    exhausted._arrMove[0]._pp     = 0;
+    open( exhausted, exhausted );
+
+    SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 1 ) ) ); // 빈 칸이어도 발버둥이다
+    _battle.resolveRound();
+    SW_EXPECT_EQUAL( 110 - 27, _battle.getActive( player )._hp ); // 110 / 4
+    SW_EXPECT_TRUE( _battle.getActive( foe )._hp < 110 );
+    SW_EXPECT_EQUAL( 0, countEvents( sw::MonsterBattleEvent::Kind::NoPp ) );
+
+    for ( int32 round = 0; round < 8 && _battle.getResult() == sw::MatchResult::Ongoing; ++round )
+    {
+        SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 0 ) ) );
+        SW_EXPECT_TRUE( _battle.setAction( foe, sw::MonsterAction::makeMove( 0 ) ) );
+        _battle.resolveRound();
+    }
+    SW_EXPECT_TRUE( _battle.getResult() != sw::MatchResult::Ongoing );
 }
 
 /**
