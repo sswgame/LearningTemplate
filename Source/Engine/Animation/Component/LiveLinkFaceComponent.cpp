@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -55,6 +56,8 @@ namespace sw
         AssetRef<LiveLinkFaceMapping> _mappingPath{};
         PROPERTY( Category = "Live Link Face", DisplayName = "Port", Min = 0, Max = 65535, Tooltip = "UDP port the Live Link Face app sends to (0 lets the OS pick)" )
         int32 _port;
+        PROPERTY( Category = "Live Link Face", DisplayName = "Packet Timeout", Min = 0.0, Units = s, Tooltip = "Without packets for this long the live expressions return to 0 (0 keeps the last face)" )
+        Duration _packetTimeout{ Duration::fromSeconds( 1 ) }; ///< 앱은 60 Hz 로 보낸다 — 1 초면 망이 흔들린 것이 아니라 끊긴 것이다
 
         PROPERTY( Transient )
         LiveLinkFaceLayout _layout;
@@ -64,6 +67,8 @@ namespace sw
         LiveLinkFaceFrame _frame;
         PROPERTY( Transient )
         SecretBuffer _listReceive;
+        PROPERTY( Transient, Units = ms )
+        Duration _sincePacket{}; ///< 마지막 유효 패킷 뒤로 흐른 게임 시간
         PROPERTY( Transient )
         unique_ptr<UDPNetTransport> _transport;
         PROPERTY( Transient )
@@ -134,7 +139,7 @@ namespace sw
         Component::onEndPlay();
     }
 
-    void LiveLinkFaceComponent::onTick( TickContext& /*context*/ )
+    void LiveLinkFaceComponent::onTick( TickContext& context )
     {
         if ( _transport == nullptr )
             return;
@@ -158,9 +163,18 @@ namespace sw
                 SW_LOG_ERROR_ID( "LiveLinkFace.LiveLinkFacePacket", "Live Link Face packet rejected (further rejections are not logged): %#", parsed.error() );
             _bReportedError = SW_TRUE;
         }
-        if ( bApplied == false )
+        if ( bApplied )
+        {
+            _sincePacket = Duration::zero();
+            _source.applyFrame( _frame );
             return;
-        _source.applyFrame( _frame );
+        }
+        // 끊긴 뒤에도 마지막 표정이 굳어 남지 않게 한다.
+        if ( _source.hasFrame() == false || _packetTimeout <= Duration::zero() )
+            return;
+        _sincePacket += Duration::fromSeconds( context.getDeltaTime().count() );
+        if ( _sincePacket >= _packetTimeout )
+            _source.clearFrame();
     }
 
     uint16 LiveLinkFaceComponent::getBoundPort() const
