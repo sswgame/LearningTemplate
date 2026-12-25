@@ -433,6 +433,7 @@ msgid "Data Table Editor"
 msgstr "데이터 테이블 편집기"
 
 #. Context: EditorPanelTitles._label
+#: editor/commands/editor.commands.xml
 #: editor/panels/editor.panels.xml
 msgctxt "Debug Stats"
 msgid "Debug Stats"
@@ -449,6 +450,12 @@ msgstr "삭제"
 msgctxt "Delete..."
 msgid "Delete..."
 msgstr "삭제..."
+
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
+msgctxt "Destruction Preview"
+msgid "Destruction Preview"
+msgstr "파괴 미리 보기"
 
 #. Context: EditorPanelTitles._label
 #: editor/panels/editor.panels.xml
@@ -677,6 +684,166 @@ msgstr "N 프레임"
 msgctxt "EdButton.ThemeLookAndFeel"
 msgid "Theme & Look and Feel"
 msgstr "테마 · 모양"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.AddCurve"
+msgid "Add Curve"
+msgstr "커브 추가"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.AddCurveTip"
+msgid "Add an empty float curve of this name (the runtime reads it by name)"
+msgstr "이 이름의 빈 실수 커브를 더합니다(런타임이 이름으로 읽습니다)"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.AddKey"
+msgid "Add Key"
+msgstr "키 추가"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.AddKeyTip"
+msgid "Add a key to the selected curve at the playhead, with the value the curve has there"
+msgstr "재생 위치에 고른 커브의 키를 더합니다. 값은 그 자리의 커브 값입니다"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.AddNotify"
+msgid "Add Notify"
+msgstr "알림 추가"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.AddNotifyTip"
+msgid "Add a notify of this name at the playhead"
+msgstr "재생 위치에 이 이름의 알림을 더합니다"
+
+#: Source/Editor/Panels/Animation/Model/ClipTrackEditModel.cpp
+msgctxt "EdClipTrack.ClipDataUnreadable"
+msgid "The clip data of {source} could not be read - see the log"
+msgstr "{source} 의 클립 데이터를 읽지 못했습니다 — 로그를 보세요"
+
+#: Source/Editor/Panels/Animation/Model/ClipTrackEditModel.cpp
+msgctxt "EdClipTrack.ClipUnreadable"
+msgid "The clip could not be read - its notifies and curves cannot be edited"
+msgstr "클립을 읽지 못해 알림과 커브를 고칠 수 없습니다"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.DurationSeconds"
+msgid "Duration (s)"
+msgstr "길이(초)"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.DurationTip"
+msgid "Length of a state notify - 0 is a one-shot notify. Drag the end of its bar on the track to change it"
+msgstr "상태 알림의 길이 — 0 이면 한 번 울리는 알림입니다. 트랙에서 막대의 끝을 끌어 바꿉니다"
+
+#: Source/Editor/Panels/Animation/Model/ClipTrackEditModel.cpp
+msgctxt "EdClipTrack.EditingSource"
+msgid "Editing clip {clip} of {source}"
+msgstr "{source} 의 클립 {clip} 편집 중"
+
+#: Source/Editor/Panels/Animation/Model/ClipTrackEditModel.cpp
+msgctxt "EdClipTrack.IndexScanning"
+msgid "Looking for the source model of this clip..."
+msgstr "이 클립의 원본 모델을 찾는 중..."
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.KeyTimeSeconds"
+msgid "Key time (s)"
+msgstr "키 시각(초)"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.KeyValue"
+msgid "Value"
+msgstr "값"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.LoopClipDefault"
+msgid "Clip default"
+msgstr "클립 기본값"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.LoopLoop"
+msgid "Loop"
+msgstr "반복"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.LoopOnce"
+msgid "Once"
+msgstr "한 번"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.LoopOverride"
+msgid "Loop override"
+msgstr "반복 덮어쓰기"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.LoopOverrideTip"
+msgid "Loop mode the import writes into the clip instead of the source default"
+msgstr "임포트가 원본의 기본값 대신 클립에 적을 반복 방식입니다"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.NoKeysHint"
+msgid "No keys - click this row to select the curve, then Add Key"
+msgstr "키가 없습니다 — 이 줄을 눌러 커브를 고른 뒤 키 추가를 누르세요"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.NoNotifiesHint"
+msgid "No notifies - name one above and press Add Notify"
+msgstr "알림이 없습니다 — 위에 이름을 적고 알림 추가를 누르세요"
+
+#: Source/Editor/Panels/Animation/Model/ClipTrackEditModel.cpp
+msgctxt "EdClipTrack.NoSourceModel"
+msgid "No imported model lists this clip - its notifies and curves cannot be edited"
+msgstr "이 클립을 적은 임포트 모델이 없어 알림과 커브를 고칠 수 없습니다"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.NotifiesRow"
+msgid "Notifies"
+msgstr "알림"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.NotifyName"
+msgid "Notify"
+msgstr "알림"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.NotifyNameTip"
+msgid "Name the notify table (.notifies.xml) maps to a handler"
+msgstr "알림 표(.notifies.xml)가 처리기에 잇는 이름입니다"
+
+#: Source/Editor/Panels/Animation/Model/ClipTrackEditModel.cpp
+msgctxt "EdClipTrack.ReimportLostClip"
+msgid "The source model was imported again but no longer lists this clip - see the log"
+msgstr "원본 모델을 다시 임포트했지만 이 클립이 더는 없습니다 — 로그를 보세요"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.RemoveCurve"
+msgid "Remove Curve"
+msgstr "커브 제거"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.RemoveKey"
+msgid "Remove Key"
+msgstr "키 제거"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.RemoveNotify"
+msgid "Remove Notify"
+msgstr "알림 제거"
+
+#: Source/Editor/Panels/Animation/Model/ClipTrackEditModel.cpp
+msgctxt "EdClipTrack.Saved"
+msgid "Saved"
+msgstr "저장했습니다"
+
+#: Source/Editor/Panels/Animation/Model/ClipTrackEditModel.cpp
+msgctxt "EdClipTrack.SavedReimporting"
+msgid "Saved - the source model is importing again"
+msgstr "저장했습니다 — 원본 모델을 다시 임포트하는 중입니다"
+
+#: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "EdClipTrack.TimeSeconds"
+msgid "Time (s)"
+msgstr "시각(초)"
 
 #: Source/Editor/Common/Widgets/EditorWidgets.cpp
 msgctxt "EdCommon.Advanced"
@@ -1117,8 +1284,8 @@ msgid "No saved layouts."
 msgstr "저장된 레이아웃이 없습니다."
 
 #: Source/Editor/Common/Widgets/PropertyGrid/DeclaredNameCombo.cpp
-#: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
 #: Source/Editor/Common/Widgets/PropertyGrid/GameObjectReferencePropertyDrawer.cpp
+#: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EdCommon.NoneChoice"
 msgid "(none)"
 msgstr "(없음)"
@@ -1660,6 +1827,146 @@ msgstr "이 뷰에 디버그 HUD 상자(뷰 크기 · HUD 섹션)를 보입니�
 msgctxt "EdCommon.ViewportOrientationCube"
 msgid "Show or hide the orientation cube that shows which way the camera faces."
 msgstr "카메라가 어느 쪽을 보는지 나타내는 방향 큐브를 보이거나 숨깁니다."
+
+#: Source/Editor/Panels/Animation/Model/FacialEditModel.cpp
+msgctxt "EdFacial.BodyHasNoSkeletalMesh"
+msgid "{path} has no skeletal mesh on its root - a facial rig moves the morph targets of one"
+msgstr "{path} 의 루트에 스켈레탈 메시가 없습니다 — 얼굴 리그는 그 모프 타깃을 움직입니다"
+
+#: Source/Editor/Panels/Animation/FacialPanel.cpp
+msgctxt "EdFacial.DuplicatePoseTip"
+msgid "Copy the picked pose right after it - rename the copy to make a new pose"
+msgstr "고른 포즈를 바로 뒤에 복사합니다 — 사본의 이름을 바꿔 새 포즈를 만드세요"
+
+#: Source/Editor/Panels/Animation/Model/FacialEditModel.cpp
+msgctxt "EdFacial.FaceNotAdded"
+msgid "The facial animation component could not be added to the preview head"
+msgstr "미리 보기 머리에 얼굴 애니메이션 컴포넌트를 더하지 못했습니다"
+
+#: Source/Editor/Panels/Animation/Model/FacialEditModel.cpp
+msgctxt "EdFacial.HeadPlaced"
+msgid "Head placed - pick a pose or scrub a viseme track to preview"
+msgstr "머리를 놓았습니다 — 포즈를 고르거나 비즘 트랙을 훑어 미리 보세요"
+
+#: Source/Editor/Panels/Animation/FacialPanel.cpp
+msgctxt "EdFacial.HeadPrefab"
+msgid "Head prefab (skeletal mesh with morph targets on its root)"
+msgstr "머리 프리팹(루트에 모프 타깃이 있는 스켈레탈 메시)"
+
+#: Source/Editor/Panels/Animation/FacialPanel.cpp
+msgctxt "EdFacial.KindExpression"
+msgid "Expression"
+msgstr "표정"
+
+#: Source/Editor/Panels/Animation/FacialPanel.cpp
+msgctxt "EdFacial.KindViseme"
+msgid "Viseme"
+msgstr "비즘"
+
+#: Source/Editor/Panels/Animation/FacialPanel.cpp
+msgctxt "EdFacial.LoadTrack"
+msgid "Load Track"
+msgstr "트랙 불러오기"
+
+#: Source/Editor/Panels/Animation/FacialPanel.cpp
+msgctxt "EdFacial.LoadTrackTip"
+msgid "Read the viseme track of this voice - scrub it with the playback bar or the time field"
+msgstr "이 음성의 비즘 트랙을 읽습니다 — 재생 막대나 시각 칸으로 훑어보세요"
+
+#: Source/Editor/Panels/Animation/FacialPanel.cpp
+msgctxt "EdFacial.NotEditable"
+msgid "This facial rig cannot be edited - its file could not be opened as an edit copy"
+msgstr "이 얼굴 리그는 고칠 수 없습니다 — 파일을 편집 사본으로 열지 못했습니다"
+
+#: Source/Editor/Panels/Animation/FacialPanel.cpp
+msgctxt "EdFacial.OpenHint"
+msgid "Open a .facial.xml facial rig, pick a head prefab and press Spawn"
+msgstr ".facial.xml 얼굴 리그를 열고 머리 프리팹을 고른 뒤 스폰을 누르세요"
+
+#: Source/Editor/Panels/Animation/FacialPanel.cpp
+msgctxt "EdFacial.PreviewWeight"
+msgid "Preview weight"
+msgstr "미리 보기 가중치"
+
+#: Source/Editor/Panels/Animation/FacialPanel.cpp
+msgctxt "EdFacial.PreviewWeightTip"
+msgid "Weight the picked pose is shown at on the preview head - not saved"
+msgstr "미리 보기 머리에 고른 포즈를 보이는 가중치입니다 — 저장하지 않습니다"
+
+#: Source/Editor/Panels/Animation/Model/FacialEditModel.cpp
+msgctxt "EdFacial.ReadFailed"
+msgid "The facial rig file could not be read"
+msgstr "얼굴 리그 파일을 읽지 못했습니다"
+
+#: Source/Editor/Panels/Animation/Model/FacialEditModel.cpp
+msgctxt "EdFacial.RigInvalid"
+msgid "The facial rig breaks a rule - see the log"
+msgstr "얼굴 리그가 규칙을 어깁니다 — 로그를 보세요"
+
+#: Source/Editor/Panels/Animation/Model/FacialEditModel.cpp
+msgctxt "EdFacial.RigNotPreviewed"
+msgid "The edited rig cannot be read (see the log) - the preview keeps the last rig that could"
+msgstr "고친 리그를 읽지 못했습니다(로그를 보세요) — 미리 보기는 마지막으로 읽힌 리그를 유지합니다"
+
+#: Source/Editor/Panels/Animation/Model/FacialEditModel.cpp
+msgctxt "EdFacial.SaveFailed"
+msgid "The facial rig could not be saved - see the log"
+msgstr "얼굴 리그를 저장하지 못했습니다 — 로그를 보세요"
+
+#: Source/Editor/Panels/Animation/FacialPanel.cpp
+msgctxt "EdFacial.SelectPose"
+msgid "Pick a pose in the table to edit its name and morph targets"
+msgstr "표에서 포즈를 골라 이름과 모프 타깃을 고치세요"
+
+#: Source/Editor/Panels/Animation/FacialPanel.cpp
+msgctxt "EdFacial.SpawnTip"
+msgid "Place the head in the preview scene - the edited rig drives its morph targets"
+msgstr "미리 보기 씬에 머리를 놓습니다 — 고친 리그가 모프 타깃을 움직입니다"
+
+#: Source/Editor/Panels/Animation/FacialPanel.cpp
+msgctxt "EdFacial.Speak"
+msgid "Speak"
+msgstr "말하기"
+
+#: Source/Editor/Panels/Animation/FacialPanel.cpp
+msgctxt "EdFacial.SpeakTip"
+msgid "Let the head speak this voice the way the game does"
+msgstr "게임과 같은 방식으로 머리가 이 음성을 말하게 합니다"
+
+#: Source/Editor/Panels/Animation/Model/FacialEditModel.cpp
+msgctxt "EdFacial.Speaking"
+msgid "Speaking the voice"
+msgstr "음성을 말하는 중입니다"
+
+#: Source/Editor/Panels/Animation/Model/FacialEditModel.cpp
+msgctxt "EdFacial.TrackLoaded"
+msgid "Viseme track read: {frameCount} frames"
+msgstr "비즘 트랙을 읽었습니다: {frameCount} 프레임"
+
+#: Source/Editor/Panels/Animation/Model/FacialEditModel.cpp
+msgctxt "EdFacial.TrackNotRead"
+msgid "No viseme track could be read for {path} - the voice must be imported from a voice folder"
+msgstr "{path} 의 비즘 트랙을 읽지 못했습니다 — 음성은 voice 폴더에서 임포트해야 합니다"
+
+#: Source/Editor/Panels/Animation/FacialPanel.cpp
+msgctxt "EdFacial.TrackTime"
+msgid "Track time (s)"
+msgstr "트랙 시각(초)"
+
+#: Source/Editor/Panels/Animation/FacialPanel.cpp
+msgctxt "EdFacial.TrackViseme"
+msgid "Strongest viseme: {viseme}"
+msgstr "가장 강한 비즘: {viseme}"
+
+#: Source/Editor/Panels/Animation/FacialPanel.cpp
+msgctxt "EdFacial.Voice"
+msgid "Voice (its imported viseme track drives the visemes)"
+msgstr "음성(임포트한 비즘 트랙이 비즘을 움직입니다)"
+
+#: Source/Editor/Panels/Animation/Model/FacialEditModel.cpp
+msgctxt "EdFacial.VoiceNotSpoken"
+msgid "{path} could not be spoken - see the log"
+msgstr "{path} 을(를) 말하지 못했습니다 — 로그를 보세요"
 
 #: Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp
 msgctxt "EdField.AccentColor"
@@ -3405,6 +3712,7 @@ msgid "Brush name ''{name}'' is empty or already used - the name stays ''{curren
 msgstr "브러시 이름 ''{name}'' 이 비었거나 이미 쓰였습니다 — 이름은 ''{current}'' 그대로입니다"
 
 #: Source/Editor/Panels/Catalog/CatalogDomainPanel.cpp
+#: Source/Editor/Panels/Catalog/Model/CatalogDomainEditModel.cpp
 msgctxt "EdStatus.CatalogConditionMismatch"
 msgid "Conditions (_when) remove entries of this file, so its rows do not match what the game reads. This window cannot edit it - edit the file as text."
 msgstr "조건(_when)으로 빠진 항목이 있어 원소 수가 게임이 읽은 값과 다릅니다. 이 창에서는 고칠 수 없으니 파일을 글로 고치세요."
@@ -3495,6 +3803,7 @@ msgid "The response could not be written"
 msgstr "응답을 쓰지 못했습니다"
 
 #: Source/Editor/Panels/Physics/Model/CollisionResponseEditModel.cpp
+#: Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp
 msgctxt "EdStatus.FileNotWellFormedXML"
 msgid "The file is not well-formed XML"
 msgstr "파일이 올바른 XML 이 아닙니다"
@@ -3505,8 +3814,11 @@ msgid "The game data table could not be read"
 msgstr "게임 데이터 표를 읽지 못했습니다"
 
 #: Source/Editor/Panels/Animation/Model/AnimationClipPreviewViewModel.cpp
+#: Source/Editor/Panels/Animation/Model/FacialEditModel.cpp
 #: Source/Editor/Panels/Mesh/Model/MeshPreviewViewModel.cpp
+#: Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp
 #: Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.cpp
+#: Source/Editor/Panels/Texture/Model/TexturePreviewViewModel.cpp
 #: Source/Editor/Panels/VFX/Model/VFXPreviewViewModel.cpp
 msgctxt "EdStatus.Loaded"
 msgid "Loaded"
@@ -3528,11 +3840,13 @@ msgid "Not saved: {reason}"
 msgstr "저장하지 않았습니다: {reason}"
 
 #: Source/Editor/Panels/Physics/Model/CollisionResponseEditModel.cpp
+#: Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp
 msgctxt "EdStatus.NotSavedReadOnly"
 msgid "Not saved: the file is read-only or changed on disk"
 msgstr "저장하지 않았습니다: 파일이 읽기 전용이거나 디스크에서 바뀌었습니다"
 
 #: Source/Editor/Panels/Physics/Model/CollisionResponseEditModel.cpp
+#: Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp
 msgctxt "EdStatus.NotSavedWriteFailed"
 msgid "Not saved: the file could not be written (see the log)"
 msgstr "저장하지 않았습니다: 파일을 쓰지 못했습니다(로그를 확인하십시오)"
@@ -3593,6 +3907,7 @@ msgid "Could not spawn the prefab"
 msgstr "프리팹을 스폰하지 못했습니다"
 
 #: Source/Editor/Panels/Animation/Model/AnimationClipPreviewViewModel.cpp
+#: Source/Editor/Panels/Animation/Model/FacialEditModel.cpp
 #: Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.cpp
 #: Source/Editor/Panels/VFX/Model/VFXPreviewViewModel.cpp
 msgctxt "EdStatus.PreviewPrefabSpawnFailed"
@@ -3629,7 +3944,9 @@ msgctxt "EdStatus.SaveFailedSeeLog"
 msgid "Save failed - see the log"
 msgstr "저장하지 못했습니다 — 로그를 보세요"
 
+#: Source/Editor/Panels/Animation/Model/FacialEditModel.cpp
 #: Source/Editor/Panels/Physics/Model/CollisionResponseEditModel.cpp
+#: Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp
 #: Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.cpp
 #: Source/Editor/Panels/Prefab/Model/PrefabEditorViewModel.cpp
 #: Source/Editor/Panels/VFX/Model/VFXPreviewViewModel.cpp
@@ -4030,6 +4347,7 @@ msgid "Down (receive)"
 msgstr "내려받기(받음)"
 
 #: Source/Editor/Common/Widgets/EditorCurveEditorState.cpp
+#: Source/Editor/Panels/Animation/SequencerPanel.cpp
 msgctxt "EdText.Easing"
 msgid "Easing"
 msgstr "이징"
@@ -4644,6 +4962,8 @@ msgid "Show in Explorer"
 msgstr "탐색기에서 보기"
 
 #: Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp
+#: Source/Editor/Panels/Animation/FacialPanel.cpp
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
 #: Source/Editor/Panels/Physics/RagdollPreviewPanel.cpp
 #: Source/Editor/Panels/VFX/VFXPreviewPanel.cpp
 msgctxt "EdText.Spawn"
@@ -5102,7 +5422,6 @@ msgstr "다시 실행"
 #: Source/Editor/Automation/TestRunnerPanel.cpp
 #: Source/Editor/Panels/BugReport/BugReportPanel.cpp
 #: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
-#: Source/Editor/Panels/Modules/ModulesPanel.cpp
 #: Source/Editor/Panels/Multiplayer/MultiplayerInspectorTab.cpp
 #: Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp
 #: Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp
@@ -5132,6 +5451,7 @@ msgstr "제거"
 
 #: Source/Editor/Panels/Animation/AnimationGraphLayerEditor.cpp
 #: Source/Editor/Panels/GlobalVariables/GlobalVariablesPanel.cpp
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
 #: Source/Editor/Panels/Physics/RagdollPreviewPanel.cpp
 #: Source/Editor/Panels/Preferences/ShortcutsPanel.cpp
 msgctxt "EdVerb.Reset"
@@ -6821,22 +7141,22 @@ msgstr "{context}\n상태: {state}\n길이: {length}{overflow}"
 #: Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp
 msgctxt "EditorDebugStats.Export"
 msgid "Export CSV"
-msgstr ""
+msgstr "CSV 내보내기"
 
 #: Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp
 msgctxt "EditorDebugStats.ExportHistory"
 msgid "Export history"
-msgstr ""
+msgstr "기록 내보내기"
 
 #: Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp
 msgctxt "EditorDebugStats.ExportHistoryTooltip"
 msgid "Write the values of the last minute, one row per sample, to DebugStats/"
-msgstr ""
+msgstr "지난 1 분의 값을 표본마다 한 줄로 DebugStats/ 에 씁니다"
 
 #: Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp
 msgctxt "EditorDebugStats.ExportTooltip"
 msgid "Write the rows shown here to DebugStats/"
-msgstr ""
+msgstr "여기 보이는 줄을 DebugStats/ 에 씁니다"
 
 #: Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp
 msgctxt "EditorDebugStats.FilterHint"
@@ -6857,6 +7177,176 @@ msgstr "보일 줄이 없습니다"
 msgctxt "EditorDebugStats.Value"
 msgid "Value"
 msgstr "값"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.AddDepth"
+msgid "Add depth"
+msgstr "깊이 추가"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.AddDepthTip"
+msgid "Give the next depth its own threshold (starts at the last value, so nothing changes until it is edited)"
+msgstr "다음 깊이에 자기 문턱을 줍니다(마지막 값에서 시작하므로 고치기 전에는 달라지지 않습니다)"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.AnchorBottom"
+msgid "Anchor bottom"
+msgstr "바닥 고정"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.AnchorBottomTip"
+msgid "Pieces touching the lowest face hold the rest up (walls, pillars). Off: the whole object is loose (crates)"
+msgstr "가장 낮은 면에 닿은 조각이 나머지를 받칩니다(벽 · 기둥). 끄면 전체가 풀려 있습니다(상자)"
+
+#: Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp
+msgctxt "EditorDestruction.EditRefused"
+msgid "The value does not fit the destruction profile rules - see the log"
+msgstr "값이 파괴 프로필 규칙에 맞지 않습니다 — 로그를 보세요"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.Impact"
+msgid "Impact"
+msgstr "충격"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.ImpactImpulse"
+msgid "Impulse (N*s)"
+msgstr "충격(N*s)"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.ImpactRadius"
+msgid "Radius (m)"
+msgstr "반경(m)"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.ImpactStrain"
+msgid "Strain"
+msgstr "변형"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.ImpactTip"
+msgid "Radial damage at the middle of the subject with the strain, radius and impulse below"
+msgstr "아래의 변형 · 반경 · 충격량으로 대상 가운데에 방사형 피해를 줍니다"
+
+#: Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp
+msgctxt "EditorDestruction.NewProfile"
+msgid "New destruction profile - saving creates the file"
+msgstr "새 파괴 프로필 — 저장하면 파일을 만듭니다"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.NoFractureData"
+msgid "No fracture data yet - the mesh needs a .fracture beside it (import the model with fracturing on)"
+msgstr "파괴 데이터가 없습니다 — 메시 옆에 .fracture 가 있어야 합니다(파괴를 켜고 모델을 임포트하세요)"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.NoSubject"
+msgid "No destructible yet - enter a mesh path and press Spawn"
+msgstr "파괴 대상이 없습니다 — 메시 경로를 넣고 스폰을 누르세요"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.OpenProfileHint"
+msgid "Open a destruction profile (*.destruction.xml), then pick a mesh that has a .fracture beside it"
+msgstr "파괴 프로필(*.destruction.xml)을 연 뒤 옆에 .fracture 가 있는 메시를 고르세요"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.PieceCounts"
+msgid "{pieceCount} pieces  {detachedCount} detached  {dynamicCount} moving bodies  {staticCount} anchored bodies"
+msgstr "조각 {pieceCount}  떨어진 것 {detachedCount}  움직이는 바디 {dynamicCount}  고정된 바디 {staticCount}"
+
+#: Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp
+msgctxt "EditorDestruction.ProfileReadFailed"
+msgid "The destruction profile could not be read"
+msgstr "파괴 프로필을 읽지 못했습니다"
+
+#: Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp
+msgctxt "EditorDestruction.ProfileUnreadable"
+msgid "The destruction profile does not read - see the log"
+msgstr "파괴 프로필이 읽히지 않습니다 — 로그를 보세요"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.ReloadTip"
+msgid "Read the profile file again and discard the edits"
+msgstr "프로필 파일을 다시 읽고 고친 것을 버립니다"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.RemoveDepth"
+msgid "Remove depth"
+msgstr "깊이 제거"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.RemoveDepthNeedsTwo"
+msgid "A profile keeps at least one threshold"
+msgstr "프로필에는 문턱이 하나 이상 있어야 합니다"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.RemoveDepthTip"
+msgid "Drop the last threshold; that depth uses the value before it"
+msgstr "마지막 문턱을 뺍니다. 그 깊이는 앞의 값을 씁니다"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.ResetTip"
+msgid "Place the subject again, intact"
+msgstr "대상을 온전한 상태로 다시 놓습니다"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.SaveTip"
+msgid "Write the profile. The subject is placed again and breaks with the saved values"
+msgstr "프로필을 씁니다. 대상을 다시 놓고 저장한 값으로 부서집니다"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.SectionDebris"
+msgid "Debris"
+msgstr "잔해"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.SectionImpact"
+msgid "Impact"
+msgstr "충격"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.SectionLinks"
+msgid "Links"
+msgstr "연결"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.SectionMaterial"
+msgid "Material"
+msgstr "머티리얼"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.SectionNetwork"
+msgid "Network"
+msgstr "네트워크"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.SectionStrain"
+msgid "Strain thresholds"
+msgstr "변형 문턱"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.SpawnTip"
+msgid "Place the mesh in the preview scene as a destructible that uses the open profile"
+msgstr "연 프로필을 쓰는 파괴 대상으로 미리 보기 씬에 메시를 놓습니다"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.StrainDepthTip"
+msgid "Strain at which a cluster of this depth splits (depth 0 is the whole object). Deeper clusters use the last value"
+msgstr "이 깊이의 묶음이 갈라지는 변형입니다(깊이 0 은 전체). 더 깊은 묶음은 마지막 값을 씁니다"
+
+#: Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.SubjectMesh"
+msgid "Mesh to break (.mesh with a .fracture beside it)"
+msgstr "부술 메시(옆에 .fracture 가 있는 .mesh)"
+
+#: Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp
+msgctxt "EditorDestruction.SubjectNotPlaced"
+msgid "The destructible could not be placed in the preview scene"
+msgstr "미리 보기 씬에 파괴 대상을 놓지 못했습니다"
+
+#: Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp
+msgctxt "EditorDestruction.SubjectPlaced"
+msgid "Destructible placed - Impact breaks it"
+msgstr "파괴 대상을 놓았습니다 — 충격을 누르면 부서집니다"
 
 #: Source/Editor/Panels/Dialogue/DialogueGraphPanel.cpp
 msgctxt "EditorDialogueGraph.AddChoiceTip"
@@ -7876,6 +8366,27 @@ msgctxt "EditorMemory.TotalsLine"
 msgid "CPU {cpu}   GPU {gpu}   ({source})"
 msgstr "CPU {cpu}   GPU {gpu}   ({source})"
 
+#: Source/Editor/Panels/Mesh/MeshPreviewPanel.cpp
+#: Source/Editor/Panels/Mesh/Model/MeshPreviewViewModel.cpp
+msgctxt "EditorMeshPreview.GroomReadFailed"
+msgid "The groom could not be read - see the log"
+msgstr "그룸을 읽지 못했습니다 — 로그를 보세요"
+
+#: Source/Editor/Panels/Mesh/MeshPreviewPanel.cpp
+msgctxt "EditorMeshPreview.GroomStrands"
+msgid "{strandCount} strands  {pointCount} points per strand"
+msgstr "가닥 {strandCount}  가닥마다 점 {pointCount}"
+
+#: Source/Editor/Panels/Mesh/MeshPreviewPanel.cpp
+msgctxt "EditorMeshPreview.GroomWidth"
+msgid "Strand width (mm)"
+msgstr "가닥 굵기(mm)"
+
+#: Source/Editor/Panels/Mesh/MeshPreviewPanel.cpp
+msgctxt "EditorMeshPreview.GroomWidthTip"
+msgid "Root width of the previewed strands. Preview only - a scene's Strand Hair component keeps its own width"
+msgstr "미리 보는 가닥의 뿌리 굵기입니다. 미리 보기에만 쓰며 씬의 Strand Hair 컴포넌트는 자기 굵기를 유지합니다"
+
 #: Source/Editor/Panels/Multiplayer/MultiplayerSessionTab.cpp
 msgctxt "EditorMultiplayer.ArrangeWindows"
 msgid "Place the client windows side by side (window size and position per App process) instead of letting them overlap"
@@ -8609,9 +9120,69 @@ msgid "Preview scale, 0 to 2. At 0 the image fits the panel; set 1 to inspect pi
 msgstr "미리보기 배율(0~2)입니다. 0이면 패널에 맞추고, 원본 해상도로 픽셀을 보려면 1로 둡니다."
 
 #: Source/Editor/Panels/Animation/RigDebugPanel.cpp
+msgctxt "EditorRigDebug.AddNode"
+msgid "Add node"
+msgstr "노드 추가"
+
+#: Source/Editor/Panels/Animation/RigDebugPanel.cpp
+msgctxt "EditorRigDebug.AddNodeNeedsPick"
+msgid "Pick a node type and a bone first"
+msgstr "노드 종류와 본을 먼저 고르세요"
+
+#: Source/Editor/Panels/Animation/RigDebugPanel.cpp
+msgctxt "EditorRigDebug.AddNodeTip"
+msgid "Append a node of the picked type to the rig file (one undo step). Chain and IK types take the bone's parents as the rest of the chain; types that follow a target need one picked"
+msgstr "고른 종류의 노드를 리그 파일 끝에 더합니다(되돌리기 한 단계). 체인 · IK 종류는 본의 부모들을 나머지 체인으로 쓰고, 대상을 따라가는 종류는 대상을 골라야 합니다"
+
+#: Source/Editor/Panels/Animation/RigDebugPanel.cpp
 msgctxt "EditorRigDebug.BoneMarkersTip"
 msgid "Draw the bones written by the selected node in the viewport"
 msgstr "고른 노드가 쓰는 본을 뷰포트에 표시합니다"
+
+#: Source/Editor/Panels/Animation/RigDebugPanel.cpp
+msgctxt "EditorRigDebug.EditingRigFile"
+msgid "Editing the rig file - play to tune weights, on/off and target offsets on the running rig"
+msgstr "리그 파일을 고치는 중 — 재생하면 도는 리그의 가중치 · 켜기 · 대상 오프셋을 맞출 수 있습니다"
+
+#: Source/Editor/Panels/Animation/RigDebugPanel.cpp
+msgctxt "EditorRigDebug.NodeHasNoFields"
+msgid "This node has no fields in this rig file (a variant inherits it from its base rig)"
+msgstr "이 노드는 이 리그 파일에 적은 칸이 없습니다(변형이 바탕 리그에서 물려받습니다)"
+
+#: Source/Editor/Panels/Animation/RigDebugPanel.cpp
+msgctxt "EditorRigDebug.OnlyWrittenFields"
+msgid "Only fields written in the rig file are listed - add optional fields in the file"
+msgstr "리그 파일에 적힌 칸만 보입니다 — 선택 칸은 파일에서 더하세요"
+
+#: Source/Editor/Panels/Animation/RigDebugPanel.cpp
+msgctxt "EditorRigDebug.PickBone"
+msgid "Bone"
+msgstr "본"
+
+#: Source/Editor/Panels/Animation/RigDebugPanel.cpp
+msgctxt "EditorRigDebug.PickNodeType"
+msgid "Node type"
+msgstr "노드 종류"
+
+#: Source/Editor/Panels/Animation/RigDebugPanel.cpp
+msgctxt "EditorRigDebug.PickTarget"
+msgid "Target"
+msgstr "대상"
+
+#: Source/Editor/Panels/Animation/RigDebugPanel.cpp
+msgctxt "EditorRigDebug.RemoveNode"
+msgid "Remove node"
+msgstr "노드 제거"
+
+#: Source/Editor/Panels/Animation/RigDebugPanel.cpp
+msgctxt "EditorRigDebug.RemoveNodeNeedsTwo"
+msgid "A rig keeps at least one node"
+msgstr "리그에는 노드가 하나 이상 있어야 합니다"
+
+#: Source/Editor/Panels/Animation/RigDebugPanel.cpp
+msgctxt "EditorRigDebug.RemoveNodeTip"
+msgid "Remove the selected node from the rig file (one undo step)"
+msgstr "고른 노드를 리그 파일에서 뺍니다(되돌리기 한 단계)"
 
 #: Source/Editor/Panels/Animation/RigDebugPanel.cpp
 msgctxt "EditorRigDebug.RigNotReady"
@@ -8619,9 +9190,19 @@ msgid "The rig is not bound yet (check the rig asset and skeleton)"
 msgstr "리그가 아직 바인딩되지 않았습니다(리그 에셋과 스켈레톤을 확인하세요)"
 
 #: Source/Editor/Panels/Animation/RigDebugPanel.cpp
+msgctxt "EditorRigDebug.SelectNodeToEdit"
+msgid "Select a node row to pick its bone, edit its fields or remove it"
+msgstr "노드 줄을 골라 본을 정하거나 칸을 고치거나 노드를 빼세요"
+
+#: Source/Editor/Panels/Animation/RigDebugPanel.cpp
 msgctxt "EditorRigDebug.SelectRig"
 msgid "Select an object with a Pose Modifier component"
 msgstr "Pose Modifier 컴포넌트가 있는 오브젝트를 고르세요"
+
+#: Source/Editor/Panels/Animation/RigDebugPanel.cpp
+msgctxt "EditorRigDebug.StopToEditNodes"
+msgid "Stop play to add, remove or edit nodes - reloading the rig during play would drop unsaved weights"
+msgstr "노드를 더하거나 빼거나 고치려면 재생을 멈추세요 — 재생 중에 리그를 다시 읽으면 저장하지 않은 가중치가 사라집니다"
 
 #: Source/Editor/Panels/Scene/PrefabOverridesPanel.cpp
 msgctxt "EditorScene.ApplyAllOverrides"
@@ -9507,11 +10088,6 @@ msgstr "이름 붙인 전역 변수 값 묶음을 저장하거나 불러옵니�
 msgctxt "EditorSettings.PressKeyCombo"
 msgid "Press a key combo (Esc cancels, Backspace clears)"
 msgstr "키 조합을 누르세요 (Esc 취소, Backspace 지우기)"
-
-#: Source/Editor/Panels/Modules/ModulesPanel.cpp
-msgctxt "EditorSettings.ReadingModules"
-msgid "Reading modules..."
-msgstr "모듈을 읽는 중..."
 
 #: Source/Editor/Panels/Preferences/ShortcutsPanel.cpp
 msgctxt "EditorSettings.ReplaceShortcut"
@@ -10720,8 +11296,10 @@ msgid "Failed to launch the Tracy viewer (see the log)"
 msgstr "Tracy 뷰어를 띄우지 못했습니다(로그를 보세요)"
 
 #: Source/Editor/Panels/Profiler/Model/EditorTracyLauncher.h
+#, fuzzy
+#| msgid "Tracy viewer not found at gv_tracyViewerPath: put tracy-profiler (0.14.1) there or point the variable at it"
 msgctxt "Enum.EditorTracyLaunchResult.ViewerNotFound"
-msgid "Tracy viewer not found at gv_tracyViewerPath: put tracy-profiler (0.14.1) there or point the variable at it"
+msgid "Tracy viewer not found at gv_tracyViewerPath: put tracy-profiler (0.15.1) there or point the variable at it"
 msgstr "gv_tracyViewerPath 에서 Tracy 뷰어를 찾지 못했습니다. 그 자리에 tracy-profiler(0.14.1)를 두거나 변수가 뷰어를 가리키게 하세요"
 
 #: Source/Editor/Panels/Animation/Model/SequenceEditModel.h
@@ -10888,6 +11466,12 @@ msgstr "종료"
 msgctxt "Exits the editor"
 msgid "Exits the editor"
 msgstr "에디터를 종료합니다"
+
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
+msgctxt "Facial Rig"
+msgid "Facial Rig"
+msgstr "얼굴 리그"
 
 #. Context: EditorMenuText._label
 #: editor/commands/editor.commands.xml
@@ -11181,6 +11765,12 @@ msgctxt "Open a .scene.xml from disk"
 msgid "Open a .scene.xml from disk"
 msgstr "디스크에서 .scene.xml 을 엽니다"
 
+#. Context: EditorCommandInfo._detail
+#: editor/commands/editor.commands.xml
+msgctxt "Open debug statistics"
+msgid "Open debug statistics"
+msgstr "디버그 통계 열기"
+
 #. Context: Editor command palette detail
 #: editor/commands/editor.commands.xml
 msgctxt "Open editor preferences"
@@ -11288,6 +11878,12 @@ msgstr "오디오 믹서 창을 엽니다(버스 미터 · 음소거 · 솔로 �
 msgctxt "Opens the character editor panel"
 msgid "Opens the character editor panel"
 msgstr "캐릭터 편집 패널을 엽니다"
+
+#. Context: EditorCommandInfo._tooltip
+#: editor/commands/editor.commands.xml
+msgctxt "Opens the debug statistics window (per system counters, search, map)"
+msgid "Opens the debug statistics window (per system counters, search, map)"
+msgstr "디버그 통계 창을 엽니다(시스템별 카운터 · 검색 · 지도)"
 
 #. Context: Editor command tooltip
 #: editor/commands/editor.commands.xml

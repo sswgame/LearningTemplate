@@ -224,7 +224,7 @@
 		       sourceHash="24c64e9684181abf" />
 		<entry key="EdQuestFlow.PickNextHint"
 		       text="リストかグラフで次のステージをクリックしてください。リストでこのステージをクリックするとやめます。"
-		       sourceHash="f0dfc171e0a05a0b" />
+		       sourceHash="45f719b28d802e27" />
 		<entry key="EdQuestFlow.PickStageHint"
 		       text="リストかグラフのステージをクリックすると編集できます。"
 		       sourceHash="3c04da1db5225302" />
@@ -269,7 +269,7 @@
 		<entry key="EdSkillTree.AddRequirement" text="前提を追加..." sourceHash="e0525355e0d4de68" />
 		<entry key="EdSkillTree.AddRequirementHint"
 		       text="リストかグラフで前提スキルをクリックしてください。リストでこのスキルをクリックするとやめます。"
-		       sourceHash="7feb628957f4de31" />
+		       sourceHash="a1f9b1b5a54ed0ed" />
 		<entry key="EdSkillTree.AddSkill" text="スキルを追加" sourceHash="df50aeeff4f85851" />
 		<entry key="EdSkillTree.NoFileHint"
 		       text="Open... でスキルツリーファイル(*.skilltrees.xml)を開くとスキルと前提を編集できます。"

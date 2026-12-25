@@ -37,6 +37,12 @@
 	<Document root="AudioMusicDef">
 		<Field name="_listSegment" key="_name"/>
 	</Document>
+	<Document root="FacialRig">
+		<Field name="_listExpression" key="_name"/>
+		<Field name="_listViseme" key="_name"/>
+		<Field name="_blink"/>
+		<Field name="_gaze"/>
+	</Document>
 	<Document root="FontCatalogDef">
 		<Field name="_listFamily" key="_name"/>
 		<Field name="_listSystemFamily" key="_name"/>

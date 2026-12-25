@@ -397,6 +397,11 @@
 				<item>game/ui/side_scroll_conquest/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Common Soul Gem" source="Common Soul Gem" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Companions" source="Companions" context="TextWidget._text">
 			<origins>
 				<item>game/ui/survival_horde/hud.ui.xml</item>
@@ -554,6 +559,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Ember Amulet" source="Ember Amulet" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Ember Burst" source="Ember Burst" context="JRPG name">
 			<origins>
 				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
@@ -665,7 +675,22 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Fen Herb" source="Fen Herb" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Fen Hide" source="Fen Hide" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Fen Meat" source="Fen Meat" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Fen Mushroom" source="Fen Mushroom" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
@@ -730,6 +755,11 @@
 				<item>game/ui/battle_royale/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Flashlight" source="Flashlight" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Flashlight on" source="Flashlight on" context="TextWidget._text">
 			<origins>
 				<item>game/ui/coop_scavenger/hud.ui.xml</item>
@@ -777,6 +807,11 @@
 		       context="TextWidget._text">
 			<origins>
 				<item>game/ui/battlefield/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Gale Charm" source="Gale Charm" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Game Meat" source="Game Meat" context="Item name">
@@ -1457,6 +1492,11 @@
 				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
+		<entry key="Lantern Overcharge" source="Lantern Overcharge" context="JRPG name">
+			<origins>
+				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
+			</origins>
+		</entry>
 		<entry key="Lap" source="Lap" context="TextWidget._text">
 			<origins>
 				<item>game/ui/kart_racing/hud.ui.xml</item>
@@ -1633,6 +1673,11 @@
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Moonbell" source="Moonbell" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Move" source="Move" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_collector/hud.ui.xml</item>
@@ -1791,6 +1836,21 @@
 		<entry key="Porter" source="Porter" context="Dialogue speaker name">
 			<origins>
 				<item>game/dialogue/court/porter.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Potion of Vigor" source="Potion of Vigor" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Power Core" source="Power Core" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Power Suit" source="Power Suit" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Praise his watch." source="Praise his watch." context="Dialogue choice">
@@ -2086,6 +2146,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Shovel" source="Shovel" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Sign power" source="Sign power" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
@@ -2144,6 +2209,11 @@
 		<entry key="Snow" source="Snow" context="Item name">
 			<origins>
 				<item>game/definitions/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Snowroot" source="Snowroot" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Something fights back" source="Something fights back" context="TextWidget._text">
@@ -2652,6 +2722,11 @@
 				<item>game/ui/monster_collector/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Walkie-Talkie" source="Walkie-Talkie" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Ward Gem" source="Ward Gem" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
@@ -2720,6 +2795,11 @@
 		<entry key="Why would I have such a thing?" source="Why would I have such a thing?" context="Dialogue line">
 			<origins>
 				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Wick Flare" source="Wick Flare" context="JRPG name">
+			<origins>
+				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Wick Mage" source="Wick Mage" context="JRPG name">

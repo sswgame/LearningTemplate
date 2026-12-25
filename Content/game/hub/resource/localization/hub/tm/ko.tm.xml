@@ -95,6 +95,7 @@
 		<entry source="Combo" text="콤보" />
 		<entry source="Come back later" text="나중에 다시 온다" />
 		<entry source="Commander" text="지휘관" />
+		<entry source="Common Soul Gem" text="평범한 영혼석" />
 		<entry source="Companions" text="동료" />
 		<entry source="Confirm buying {item}   {price} {currency}" text="구매 확인 {item}   {price} {currency}" />
 		<entry source="Confirm gifting {item}   {price} {currency}" text="선물 확인 {item}   {price} {currency}" />
@@ -132,6 +133,7 @@
 		<entry source="Egg" text="달걀" />
 		<entry source="Elder" text="장로" />
 		<entry source="Elite Warden Helm" text="정예 감시자 투구" />
+		<entry source="Ember Amulet" text="잉걸 목걸이" />
 		<entry source="Ember Burst" text="잉걸 폭발" />
 		<entry source="Ember Lash" text="잉걸 채찍" />
 		<entry source="Ember Sage" text="잉걸현자" />
@@ -159,7 +161,10 @@
 		       text="빠르게 (J)   강하게 (K)   회피 (Shift)   표식 (Q)   쌍표식 (R)   오일 (1)   물약 (2)   만들기 (B)" />
 		<entry source="Fatigues" text="전투복" />
 		<entry source="Fen Fang" text="늪 송곳니" />
+		<entry source="Fen Herb" text="늪 약초" />
 		<entry source="Fen Hide" text="늪 가죽" />
+		<entry source="Fen Meat" text="늪 고기" />
+		<entry source="Fen Mushroom" text="늪 버섯" />
 		<entry source="Fen Scale" text="늪 비늘" />
 		<entry source="Fen Tail" text="늪 꼬리" />
 		<entry source="Fernling" text="고사리돌이" />
@@ -175,6 +180,7 @@
 		<entry source="Flare Gun" text="신호탄 총" />
 		<entry source="Flash Grenade" text="섬광탄" />
 		<entry source="Flashed - you cannot see" text="섬광에 맞아 앞이 보이지 않는다" />
+		<entry source="Flashlight" text="손전등" />
 		<entry source="Flashlight on" text="손전등 켜짐" />
 		<entry source="Flasks" text="물약" />
 		<entry source="Follow the lantern path to the old bridge." text="등불 길을 따라 옛 다리로 가세요." />
@@ -187,6 +193,7 @@
 		<entry source="G" text="초록" />
 		<entry source="G: order - H: squad - J: target - F: support - R: rescue - V: spot - N: guard - B: swing - Z: push - X: pull"
 		       text="G: 명령 - H: 분대 - J: 목표 - F: 지원 - R: 구조 - V: 적 발견 - N: 가드 - B: 베기 - Z: 밀기 - X: 당기기" />
+		<entry source="Gale Charm" text="돌풍 부적" />
 		<entry source="Game Meat" text="사냥 고기" />
 		<entry source="Gate locked" text="문 잠김" />
 		<entry source="GateCut" text="문 컷" />
@@ -286,6 +293,7 @@
 		<entry source="Lamp oil, sold to the witness at eleven at night." text="밤 열한 시에 증인에게 판 등유." />
 		<entry source="Lantern Blade" text="등불의 검" />
 		<entry source="Lantern Guard" text="등불지기" />
+		<entry source="Lantern Overcharge" text="등불 과충전" />
 		<entry source="Lap" text="바퀴" />
 		<entry source="Laps to race" text="모두 몇 바퀴" />
 		<entry source="Large Egg" text="큰 달걀" />
@@ -327,6 +335,7 @@
 		<entry source="Mire Fat" text="늪 기름" />
 		<entry source="Mixed Herbs" text="조합 허브" />
 		<entry source="Monster" text="괴물" />
+		<entry source="Moonbell" text="달방울꽃" />
 		<entry source="Move" text="기술" />
 		<entry source="Movement on the ridge. Stay low." text="능선에 움직임이 있다. 몸을 낮춰." />
 		<entry source="Mushroom" text="버섯" />
@@ -371,6 +380,9 @@
 		<entry source="Population" text="인구" />
 		<entry source="Population cap" text="인구 한도" />
 		<entry source="Porter" text="문지기" />
+		<entry source="Potion of Vigor" text="활력의 물약" />
+		<entry source="Power Core" text="동력 코어" />
+		<entry source="Power Suit" text="강화복" />
 		<entry source="Praise his watch." text="그의 야경을 칭찬한다." />
 		<entry source="Press J as the bar fills to block" text="막대가 찰 때 J 를 눌러 막으세요" />
 		<entry source="Press J as the bar fills to strike twice" text="막대가 찰 때 J 를 눌러 두 번 치세요" />
@@ -446,6 +458,7 @@
 		<entry source="Ship monitor - crew member" text="우주선 화면 - 승무원" />
 		<entry source="Shop lantern" text="가게 랜턴" />
 		<entry source="Shotgun Shells" text="산탄" />
+		<entry source="Shovel" text="삽" />
 		<entry source="Show all listings" text="모든 등록 보기" />
 		<entry source="Show my listings" text="내 등록 보기" />
 		<entry source="Sign power" text="표식 위력" />
@@ -460,6 +473,7 @@
 		<entry source="Smith's Breastplate" text="대장장이의 흉갑" />
 		<entry source="Smoke Grenade" text="연막탄" />
 		<entry source="Snow" text="눈" />
+		<entry source="Snowroot" text="눈뿌리" />
 		<entry source="Something fights back" text="무언가가 맞서 싸웁니다" />
 		<entry source="Something is here (E)" text="무언가 있습니다 (E)" />
 		<entry source="Something is not real" text="무언가가 진짜가 아닙니다" />
@@ -576,6 +590,7 @@
 		<entry source="W" text="와일드" />
 		<entry source="W+4" text="와일드+4" />
 		<entry source="Walk the glade to meet wild monsters" text="풀밭을 걸어 야생 몬스터를 만나세요" />
+		<entry source="Walkie-Talkie" text="무전기" />
 		<entry source="Ward Gem" text="수호 보석" />
 		<entry source="Warden Boots" text="파수꾼 장화" />
 		<entry source="Warden Helm" text="파수꾼 투구" />
@@ -592,6 +607,7 @@
 		<entry source="Welcome to Dry Gulch." text="드라이 걸치에 온 것을 환영하네." />
 		<entry source="Welcome to Pixel Town, traveller." text="픽셀 마을에 온 것을 환영하네, 여행자여." />
 		<entry source="Why would I have such a thing?" text="내가 왜 그런 걸 갖고 있겠소?" />
+		<entry source="Wick Flare" text="심지 불꽃" />
 		<entry source="Wick Mage" text="심지술사" />
 		<entry source="Wick Robe" text="심지 옷" />
 		<entry source="Wild" text="야생" />

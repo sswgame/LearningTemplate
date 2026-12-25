@@ -450,6 +450,12 @@ msgctxt "Commander"
 msgid "Commander"
 msgstr "지휘관"
 
+#. Context: Item name
+#: common/definitions/catalogs/common.items.xml
+msgctxt "Common Soul Gem"
+msgid "Common Soul Gem"
+msgstr "평범한 영혼석"
+
 #. Context: TextWidget._text
 #: game/ui/survival_horde/hud.ui.xml
 msgctxt "Companions"
@@ -636,6 +642,12 @@ msgctxt "Elite Warden Helm"
 msgid "Elite Warden Helm"
 msgstr "정예 감시자 투구"
 
+#. Context: Item name
+#: common/definitions/catalogs/common.items.xml
+msgctxt "Ember Amulet"
+msgid "Ember Amulet"
+msgstr "잉걸 목걸이"
+
 #. Context: JRPG name
 #: game/definitions/classic_jrpg/classic_jrpg.jrpg.xml
 msgctxt "Ember Burst"
@@ -764,9 +776,27 @@ msgstr "늪 송곳니"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
+msgctxt "Fen Herb"
+msgid "Fen Herb"
+msgstr "늪 약초"
+
+#. Context: Item name
+#: common/definitions/catalogs/common.items.xml
 msgctxt "Fen Hide"
 msgid "Fen Hide"
 msgstr "늪 가죽"
+
+#. Context: Item name
+#: common/definitions/catalogs/common.items.xml
+msgctxt "Fen Meat"
+msgid "Fen Meat"
+msgstr "늪 고기"
+
+#. Context: Item name
+#: common/definitions/catalogs/common.items.xml
+msgctxt "Fen Mushroom"
+msgid "Fen Mushroom"
+msgstr "늪 버섯"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -840,6 +870,12 @@ msgctxt "Flashed - you cannot see"
 msgid "Flashed - you cannot see"
 msgstr "섬광에 맞아 앞이 보이지 않는다"
 
+#. Context: Item name
+#: common/definitions/catalogs/common.items.xml
+msgctxt "Flashlight"
+msgid "Flashlight"
+msgstr "손전등"
+
 #. Context: TextWidget._text
 #: game/ui/coop_scavenger/hud.ui.xml
 msgctxt "Flashlight on"
@@ -893,6 +929,12 @@ msgstr "화로"
 msgctxt "G: order - H: squad - J: target - F: support - R: rescue - V: spot - N: guard - B: swing - Z: push - X: pull"
 msgid "G: order - H: squad - J: target - F: support - R: rescue - V: spot - N: guard - B: swing - Z: push - X: pull"
 msgstr "G: 명령 - H: 분대 - J: 목표 - F: 지원 - R: 구조 - V: 적 발견 - N: 가드 - B: 베기 - Z: 밀기 - X: 당기기"
+
+#. Context: Item name
+#: common/definitions/catalogs/common.items.xml
+msgctxt "Gale Charm"
+msgid "Gale Charm"
+msgstr "돌풍 부적"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -1631,6 +1673,12 @@ msgctxt "Lantern Guard"
 msgid "Lantern Guard"
 msgstr "등불지기"
 
+#. Context: JRPG name
+#: game/definitions/classic_jrpg/classic_jrpg.jrpg.xml
+msgctxt "Lantern Overcharge"
+msgid "Lantern Overcharge"
+msgstr "등불 과충전"
+
 #. Context: TextWidget._text
 #: game/ui/kart_racing/hud.ui.xml
 msgctxt "Lap"
@@ -1835,6 +1883,12 @@ msgctxt "Monster"
 msgid "Monster"
 msgstr "괴물"
 
+#. Context: Item name
+#: common/definitions/catalogs/common.items.xml
+msgctxt "Moonbell"
+msgid "Moonbell"
+msgstr "달방울꽃"
+
 #. Context: TextWidget._text
 #: game/ui/monster_collector/hud.ui.xml
 msgctxt "Move"
@@ -2014,6 +2068,24 @@ msgstr "인구 한도"
 msgctxt "Porter"
 msgid "Porter"
 msgstr "문지기"
+
+#. Context: Item name
+#: common/definitions/catalogs/common.items.xml
+msgctxt "Potion of Vigor"
+msgid "Potion of Vigor"
+msgstr "활력의 물약"
+
+#. Context: Item name
+#: common/definitions/catalogs/common.items.xml
+msgctxt "Power Core"
+msgid "Power Core"
+msgstr "동력 코어"
+
+#. Context: Item name
+#: common/definitions/catalogs/common.items.xml
+msgctxt "Power Suit"
+msgid "Power Suit"
+msgstr "강화복"
 
 #. Context: Dialogue choice
 #: game/dialogue/court/porter.dialogue.xml
@@ -2363,6 +2435,12 @@ msgctxt "Shotgun Shells"
 msgid "Shotgun Shells"
 msgstr "산탄"
 
+#. Context: Item name
+#: common/definitions/catalogs/common.items.xml
+msgctxt "Shovel"
+msgid "Shovel"
+msgstr "삽"
+
 #. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml
 msgctxt "Sign power"
@@ -2434,6 +2512,12 @@ msgstr "연막탄"
 msgctxt "Snow"
 msgid "Snow"
 msgstr "눈"
+
+#. Context: Item name
+#: common/definitions/catalogs/common.items.xml
+msgctxt "Snowroot"
+msgid "Snowroot"
+msgstr "눈뿌리"
 
 #. Context: TextWidget._text
 #: game/ui/survival_horror/hud.ui.xml
@@ -2993,6 +3077,12 @@ msgstr "풀밭을 걸어 야생 몬스터를 만나세요"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
+msgctxt "Walkie-Talkie"
+msgid "Walkie-Talkie"
+msgstr "무전기"
+
+#. Context: Item name
+#: common/definitions/catalogs/common.items.xml
 msgctxt "Ward Gem"
 msgid "Ward Gem"
 msgstr "수호 보석"
@@ -3074,6 +3164,12 @@ msgstr "픽셀 마을에 온 것을 환영하네, 여행자여."
 msgctxt "Why would I have such a thing?"
 msgid "Why would I have such a thing?"
 msgstr "내가 왜 그런 걸 갖고 있겠소?"
+
+#. Context: JRPG name
+#: game/definitions/classic_jrpg/classic_jrpg.jrpg.xml
+msgctxt "Wick Flare"
+msgid "Wick Flare"
+msgstr "심지 불꽃"
 
 #. Context: JRPG name
 #: game/definitions/classic_jrpg/classic_jrpg.jrpg.xml
