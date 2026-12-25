@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  편집기 부하 시나리오 — 큐브 {scale*400} 개 씬의 계층 · 선택 비용. 씬은 커밋하지 않고 빈 씬에서 명령으로 짓는다(select.multiply 는 고른 것마다 모두 N 개가 되게 복제하고 다 고른다).
+  규모 1 은 큐브 400 개다(트리의 루트 하나 = 마디 20 × 잎 20). 5 · 20 이 큐브 2000 · 8000 이다.
+  ① 루트로 늘어놓은 큐브. 행 다시 짓기 · 전체 선택을 보고 지운다(생성 · 삭제).
+  ② 루트 {scale} × 마디 20 × 잎 20 트리: 루트(NavMeshModifierComponent 표지) 아래 마디(TagComponent 표지) 아래 잎(큐브)을 잎 · 마디 · 루트 차례로 늘린다(복제는 하위를 함께 옮긴다).
+     표지 컴포넌트는 층마다 select.type 으로 그 층만 고르려는 것이다(편집기에서는 아무 일도 하지 않는다).
+  측정 창은 트리를 다 지은 자리에서 연다: 아무것도 안 하는 프레임(계층 정지) 뒤 Ctrl+A(전체 선택). 구조가 그대로면 행을 다시 짓지 않는다.
+  실행: ctest -L ^load$ -R editor.load.hierarchy · App -EnableEditor -gv_traceSlowTickMs=100 -scenario=dev/editor/automation/engine/editor/load/hierarchy.scenario.xml -scenario-scale=20 -memory-tracking -unattended
+-->
+<Scenario name="editor.load.hierarchy" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="Immediately" input="exclusive">
+	<Launch variable="gv_traceSlowTickMs" value="100"/>
+	<AllowLog id="ProfilerTraceFile.SlowTickUsBudget" reason="이 측정은 100 ms 넘는 프레임을 트레이스로 남기려고 느린 틱 추적을 켠다 — 그 알림은 측정 산출물이라 나와도 된다(시간 문턱은 판정하지 않는다)"/>
+	<Load frames="240" scales="5,20" scope="GT.Editor.panel.hierarchy,GT.Editor.hierarchy.gather"/>
+	<EditorWaitStable/>
+	<DevCommand line="editor scene.new"/>
+	<EditorWaitStable/>
+	<!-- 복제는 사본을 원점에 겹쳐 놓는다. 씬 뷰 카메라를 반대쪽(yaw 180)으로 돌려 큐브의 겹쳐 그리기가 비용에 섞이지 않게 한다 -->
+	<DevCommand line="camera.set 0 5 -100 0 180"/>
+	<EditorWaitStable/>
+	<!-- ① 루트로 늘어놓은 큐브 -->
+	<DevCommand line="editor scene.object.create"/>
+	<DevCommand line="component.add MeshComponent"/>
+	<EditorWaitStable/>
+	<DevCommand line="select.type MeshComponent"/>
+	<Expect watch="Editor.SelectionCount" equals="1"/>
+	<DevCommand line="select.multiply 20"/>
+	<EditorWaitStable/>
+	<DevCommand line="select.multiply 20"/>
+	<EditorWaitStable/>
+	<DevCommand line="select.multiply {scale}"/>
+	<EditorWaitStable/>
+	<DevCommand line="select.type MeshComponent"/>
+	<Expect watch="Editor.SelectionCount" equals="{scale*400}"/>
+	<DevCommand line="panel.focus hierarchy"/>
+	<EditorKey key="Escape"/>
+	<EditorWaitStable/>
+	<Store watch="Editor.HierarchyRowRebuildCount" as="flatRows"/>
+	<AdvanceSimulation frames="120" render="true"/>
+	<Expect watch="Editor.HierarchyRowRebuildCount" sameAs="flatRows"/>
+	<!-- 전체 선택(Ctrl+A) — 그 프레임의 시간은 느린 프레임 트레이스가 남긴다 -->
+	<EditorKey key="Ctrl+A"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.SelectionCount" equals="{scale*400}"/>
+	<Record watch="Editor.ObjectCount"/>
+	<!-- 모두 지운다(새 씬은 저장 묻기를 띄울 수 있어 지우기로 비운다) -->
+	<DevCommand line="select.type MeshComponent"/>
+	<DevCommand line="editor scene.delete"/>
+	<EditorWaitStable/>
+	<DevCommand line="select.type MeshComponent"/>
+	<Expect watch="Editor.SelectionCount" equals="0"/>
+	<!-- ② 트리: 루트 → 마디 → 잎 -->
+	<DevCommand line="editor scene.object.create"/>
+	<DevCommand line="component.add NavMeshModifierComponent"/>
+	<DevCommand line="editor scene.object.createChild"/>
+	<DevCommand line="component.add TagComponent"/>
+	<DevCommand line="editor scene.object.createChild"/>
+	<DevCommand line="component.add MeshComponent"/>
+	<EditorWaitStable/>
+	<DevCommand line="select.type MeshComponent"/>
+	<DevCommand line="select.multiply 20"/>
+	<EditorWaitStable/>
+	<DevCommand line="select.type TagComponent"/>
+	<Expect watch="Editor.SelectionCount" equals="1"/>
+	<DevCommand line="select.multiply 20"/>
+	<EditorWaitStable/>
+	<DevCommand line="select.type NavMeshModifierComponent"/>
+	<Expect watch="Editor.SelectionCount" equals="1"/>
+	<DevCommand line="select.multiply {scale}"/>
+	<EditorWaitStable/>
+	<DevCommand line="select.type MeshComponent"/>
+	<Expect watch="Editor.SelectionCount" equals="{scale*400}"/>
+	<DevCommand line="select.type TagComponent"/>
+	<Expect watch="Editor.SelectionCount" equals="{scale*20}"/>
+	<DevCommand line="select.type NavMeshModifierComponent"/>
+	<Expect watch="Editor.SelectionCount" equals="{scale}"/>
+	<DevCommand line="panel.focus hierarchy"/>
+	<EditorKey key="Escape"/>
+	<EditorWaitStable/>
+	<Store watch="Editor.HierarchyRowRebuildCount" as="treeRows"/>
+	<BeginLoadWindow/>
+	<AdvanceSimulation frames="180" render="true"/>
+	<Expect watch="Editor.HierarchyRowRebuildCount" sameAs="treeRows"/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.SelectionCount" atLeast="{scale}"/>
+	<AdvanceSimulation frames="120" render="true"/>
+	<Record watch="Editor.ObjectCount"/>
+</Scenario>

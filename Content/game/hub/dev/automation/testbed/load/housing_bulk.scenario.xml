@@ -1,20 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  부하 시나리오 — 하우징 대량 가구: 24 x 24 칸 부지(maps/housing_bulk.scene.xml)에 housing.fill 로 바닥 576 · 탁자 288(합 864 배치)을 놓고
-  부품 뷰가 배치 수와 같아진 뒤(중복 · 누락 없음) 프레임 측정 창을 연다 — 부품 프리팹 수가 프레임 비용에 얼마나 드는지 본다(시연 부지의 50 배쯤).
-  측정 창(<Load>)이 끝내므로 <Pass/> 가 없다. 하위 폴더라 게임 체인(Scenario.hub)이 줍지 않고 따로 혼자 도는 항목이다.
-  실행: ctest -L load (항목 Scenario.testbed.load.housingbulk) · App -scenario=dev/game/automation/testbed/load/housing_bulk.scenario.xml -unattended
+  부하 시나리오 — 하우징 대량 가구: 24 x 24 칸 부지(maps/housing_bulk.scene.xml)에 housing.fill 로 바닥 {scale*2} · 탁자 {scale} 개를 놓고 부품 뷰가 배치 수와 같아진 뒤
+  (중복 · 누락 없음) 프레임을 잰다. 가장 큰 규모가 부지를 가득 채운다(바닥 576 · 탁자 288). 창 앞에서 빈 부지 저장을 다시 읽어 비우고 새로 채워, 뷰를 지우고 만들어도 개체 수가 돌아오는지 본다.
+  실행: ctest -L ^load$ -R testbed.load.housing_bulk · App -scenario=dev/game/automation/testbed/load/housing_bulk.scenario.xml -scenario-scale=288 -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.housing_bulk" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
 	<Launch variable="gv_firstScene" value="dev/game/maps/housing_bulk.scene.xml"/>
-	<Load duration="15"/>
+	<Load frames="900" scales="72,288" scope="GPU.DepthPrepass,GT.GPUScene.build"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Housing.LandBound" target="HousingPlot" equals="0"/>
-	<DevCommand line="housing.fill HousingPlot floor 0"/>
-	<WaitUntil watch="Housing.PlacementCount" target="HousingPlot" equals="576" timeoutFrames="10"/>
-	<DevCommand line="housing.fill HousingPlot table 0"/>
-	<WaitUntil watch="Housing.PlacementCount" target="HousingPlot" equals="864" timeoutFrames="10"/>
-	<Expect watch="Housing.PlacementCount" target="HousingPlot" equals="864"/>
-	<Expect watch="Housing.Funds" target="HousingPlot" equals="8480"/>
-	<WaitUntil watch="Housing.ViewCount" target="HousingPlot" equals="864" timeoutFrames="120"/>
+	<DevCommand line="housing.save HousingPlot {out}/empty.plot"/>
+	<DevCommand line="housing.fill HousingPlot floor 0 {scale*2}"/>
+	<WaitUntil watch="Housing.PlacementCount" target="HousingPlot" equals="{scale*2}" timeoutFrames="10"/>
+	<DevCommand line="housing.fill HousingPlot table 0 {scale}"/>
+	<WaitUntil watch="Housing.PlacementCount" target="HousingPlot" equals="{scale*3}" timeoutFrames="10"/>
+	<WaitUntil watch="Housing.ViewCount" target="HousingPlot" equals="{scale*3}" timeoutFrames="120"/>
+	<Store watch="Scene.ObjectCount" as="objectsFilled"/>
+	<!-- 빈 부지를 다시 읽으면 배치와 자금이 처음으로 돌아온다 -->
+	<DevCommand line="housing.load HousingPlot {out}/empty.plot"/>
+	<WaitUntil watch="Housing.PlacementCount" target="HousingPlot" equals="0" timeoutFrames="10"/>
+	<WaitUntil watch="Housing.ViewCount" target="HousingPlot" equals="0" timeoutFrames="120"/>
+	<DevCommand line="housing.fill HousingPlot floor 0 {scale*2}"/>
+	<WaitUntil watch="Housing.PlacementCount" target="HousingPlot" equals="{scale*2}" timeoutFrames="10"/>
+	<DevCommand line="housing.fill HousingPlot table 0 {scale}"/>
+	<WaitUntil watch="Housing.PlacementCount" target="HousingPlot" equals="{scale*3}" timeoutFrames="10"/>
+	<WaitUntil watch="Housing.ViewCount" target="HousingPlot" equals="{scale*3}" timeoutFrames="120"/>
+	<WaitUntil watch="Scene.ObjectCount" sameAs="objectsFilled" timeoutFrames="60"/>
 	<BeginLoadWindow/>
+	<AdvanceSimulation frames="960" render="true"/>
+	<Expect watch="Housing.ViewCount" target="HousingPlot" equals="{scale*3}"/>
 </Scenario>

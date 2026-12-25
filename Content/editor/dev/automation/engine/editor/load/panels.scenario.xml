@@ -1,65 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  편집기 부하 시나리오 — 큐브 8000 을 모두 고른 채 패널을 하나씩 앞으로 가져와 그린다. 읽을 구간은 패널마다 `GT.Editor.panel.<id>`(전체 `GT.Editor.step.panels`).
-  씬은 빈 씬에서 명령으로 짓고(hierarchy8000 ① 과 같은 복제 사슬), 측정 창은 다 고른 자리(<BeginLoadWindow/>)에서 연다. 창이 닫힌 뒤에 그린 패널은 보고에 없으므로
-  duration 은 패널 수 × 30 프레임이 다 들어갈 만큼 둔다. 값은 판정하지 않고 <Record> · 프로파일 보고로 남긴다.
+  편집기 부하 시나리오 — 큐브 {scale*400} 개를 모두 고른 채 패널을 하나씩 앞으로 가져와 그린다. 읽을 구간은 패널마다 `GT.Editor.panel.<id>`(전체 `GT.Editor.step.panels`).
+  규모 1 은 큐브 400 개다(트리의 루트 하나 = 마디 20 × 잎 20). 5 · 20 이 큐브 2000 · 8000 이다. 씬은 빈 씬에서 명령으로 짓고(hierarchy ① 과 같다), 측정 창은 다 고른 자리에서 연다.
+  창이 닫힌 뒤에 그린 패널은 보고에 없으므로 frames 는 아래 진행 프레임의 합(90 + 패널 16 × 30)에서 워밍업 60 을 뺀 510 이다. 패널을 더하면 함께 늘린다.
   패널별 평균 · 최대 · gather 몫은 로그 `EditorPanelTime|<id>|…` 에도 한 번 남는다(창을 연 뒤 570 프레임, gv_editorPanelTimes).
-  실행: ctest -L load (항목 Scenario.engine.editor.load.panels8000) · App -EnableEditor -scenario=dev/editor/automation/engine/editor/load/panels8000.scenario.xml -unattended
+  실행: ctest -L ^load$ -R editor.load.panels · App -EnableEditor -scenario=dev/editor/automation/engine/editor/load/panels.scenario.xml -scenario-scale=20 -memory-tracking -unattended
 -->
-<Scenario name="editor.load.panels8000" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="Immediately" input="exclusive">
-	<Load duration="90"/>
+<Scenario name="editor.load.panels" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="Immediately" input="exclusive">
+	<!-- 패널마다 처음 열릴 때 제 상태를 만들어 창 안의 메모리가 늘어난다 -->
+	<Load frames="510" scales="5,20" scope="GT.Editor.step.panels" steadyMemory="false"/>
 	<EditorWaitStable/>
 	<DevCommand line="editor scene.new"/>
 	<EditorWaitStable/>
-	<!-- 복제는 사본을 원점에 겹쳐 놓는다. 씬 뷰 카메라를 반대쪽(yaw 180)으로 돌려 큐브 8000 의 겹쳐 그리기가 패널 비용에 섞이지 않게 한다 -->
+	<!-- 복제는 사본을 원점에 겹쳐 놓는다. 씬 뷰 카메라를 반대쪽(yaw 180)으로 돌려 큐브의 겹쳐 그리기가 비용에 섞이지 않게 한다 -->
 	<DevCommand line="camera.set 0 5 -100 0 180"/>
 	<EditorWaitStable/>
 	<DevCommand line="editor scene.object.create"/>
 	<DevCommand line="component.add MeshComponent"/>
 	<EditorWaitStable/>
-	<!-- 1 → 5 → 25 → 125 -->
 	<DevCommand line="select.type MeshComponent"/>
-	<DevCommand line="editor scene.duplicate"/>
-	<DevCommand line="editor scene.duplicate"/>
-	<DevCommand line="editor scene.duplicate"/>
-	<DevCommand line="editor scene.duplicate"/>
+	<Expect watch="Editor.SelectionCount" equals="1"/>
+	<DevCommand line="select.multiply 20"/>
 	<EditorWaitStable/>
-	<DevCommand line="select.type MeshComponent"/>
-	<DevCommand line="editor scene.duplicate"/>
+	<DevCommand line="select.multiply 20"/>
 	<EditorWaitStable/>
-	<DevCommand line="editor scene.duplicate"/>
-	<DevCommand line="editor scene.duplicate"/>
-	<DevCommand line="editor scene.duplicate"/>
+	<DevCommand line="select.multiply {scale}"/>
 	<EditorWaitStable/>
 	<DevCommand line="select.type MeshComponent"/>
-	<DevCommand line="editor scene.duplicate"/>
-	<EditorWaitStable/>
-	<DevCommand line="editor scene.duplicate"/>
-	<DevCommand line="editor scene.duplicate"/>
-	<DevCommand line="editor scene.duplicate"/>
-	<EditorWaitStable/>
-	<DevCommand line="select.type MeshComponent"/>
-	<Expect watch="Editor.SelectionCount" equals="125"/>
-	<!-- 125 → 8000 -->
-	<DevCommand line="editor scene.duplicate"/>
-	<EditorWaitStable/>
-	<DevCommand line="select.type MeshComponent"/>
-	<DevCommand line="editor scene.duplicate"/>
-	<EditorWaitStable/>
-	<DevCommand line="select.type MeshComponent"/>
-	<DevCommand line="editor scene.duplicate"/>
-	<EditorWaitStable/>
-	<DevCommand line="select.type MeshComponent"/>
-	<DevCommand line="editor scene.duplicate"/>
-	<EditorWaitStable/>
-	<DevCommand line="select.type MeshComponent"/>
-	<DevCommand line="editor scene.duplicate"/>
-	<EditorWaitStable/>
-	<DevCommand line="select.type MeshComponent"/>
-	<DevCommand line="editor scene.duplicate"/>
-	<EditorWaitStable/>
-	<DevCommand line="select.type MeshComponent"/>
-	<Expect watch="Editor.SelectionCount" equals="8000"/>
+	<Expect watch="Editor.SelectionCount" equals="{scale*400}"/>
 	<BeginLoadWindow/>
 	<Variable name="gv_editorPanelTimes" value="570"/>
 	<AdvanceSimulation frames="90" render="true"/> <!-- 측정 워밍업 60 프레임을 넘긴다 -->
@@ -104,7 +72,7 @@
 	<DevCommand line="panel.focus map_check"/>
 	<AdvanceSimulation frames="30" render="true"/>
 	<DevCommand line="panel.close map_check"/>
-	<Expect watch="Editor.SelectionCount" equals="8000"/>
+	<Expect watch="Editor.SelectionCount" equals="{scale*400}"/>
 	<Record watch="Editor.SelectionCount"/>
 	<Record watch="Editor.ObjectCount"/>
 </Scenario>
