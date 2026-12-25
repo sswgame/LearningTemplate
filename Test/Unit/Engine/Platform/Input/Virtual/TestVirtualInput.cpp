@@ -46,6 +46,33 @@ SW_TEST_CASE( VirtualInputScriptTest, EmitsInFrameOrder )
     SW_EXPECT_TRUE( script.isFinished( 0 ) );
 }
 
+/**
+ * @brief [VirtualInputScriptTest] 뗌 없는 누름 · 0 으로 돌리지 않은 축은 끝까지 쥔 채 남고, 탭 · 눌렀다 뗀 키 · 0 으로 돌린 축은 남지 않는다
+ * @details 변이: 종류만 보고 "누름이 있다" 로 답하면 탭뿐인 시나리오가 배속을 받지 못하고, 뗌을 다른 컨트롤과 섞어 보면 쥔 채 끝나는 시나리오가 배속을 받는다.
+ */
+SW_TEST_CASE( VirtualInputScriptTest, ReportsControlsLeftHeldAtEnd )
+{
+    VirtualInputScript released;
+    SW_EXPECT_FALSE( released.hasHeldControlAtEnd() ); // 빈 원천
+    SW_REQUIRE_TRUE( released.addTap( 1, InputKey::fromKey( Key::A ), 2 ) );
+    SW_REQUIRE_TRUE( released.addSlot( 4, InputKey::fromKey( Key::W ), true ) );
+    SW_REQUIRE_TRUE( released.addSlot( 9, InputKey::fromKey( Key::W ), false ) );
+    released.addGamepadAxisHold( 2, 5, RawInputEvent::kLeftStickAxisX, 1.0f );
+    released.addMouseDelta( 3, 4.0f, 0.0f ); // 순간 이벤트
+    SW_EXPECT_FALSE( released.hasHeldControlAtEnd() );
+
+    VirtualInputScript heldKey;
+    SW_REQUIRE_TRUE( heldKey.addSlot( 4, InputKey::fromKey( Key::W ), true ) );
+    SW_REQUIRE_TRUE( heldKey.addSlot( 6, InputKey::fromKey( Key::A ), false ) ); // 다른 키의 뗌은 W 를 놓지 않는다
+    SW_EXPECT_TRUE( heldKey.hasHeldControlAtEnd() );
+
+    VirtualInputScript heldAxis;
+    heldAxis.addGamepadAxis( 1, RawInputEvent::kLeftStickAxisX, 0.5f );
+    SW_EXPECT_TRUE( heldAxis.hasHeldControlAtEnd() );
+    heldAxis.addGamepadAxis( 7, RawInputEvent::kLeftStickAxisX, 0.0f );
+    SW_EXPECT_FALSE( heldAxis.hasHeldControlAtEnd() );
+}
+
 /** @brief [VirtualInputScriptTest] 탭은 누르고 그 프레임 수 뒤에 뗀다. 만들 수 없는 슬롯은 거절하고 아무것도 더하지 않는다 */
 SW_TEST_CASE( VirtualInputScriptTest, TapsAndBadSlots )
 {
