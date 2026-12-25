@@ -6,7 +6,7 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/ScopedDisallowDiskIO.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
