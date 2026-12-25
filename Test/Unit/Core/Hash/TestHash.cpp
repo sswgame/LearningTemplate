@@ -52,6 +52,18 @@ SW_TEST_CASE( RandomMixTest, DeriveSeedMatchesBoostFormula )
 }
 
 /**
+ * @brief [RandomMixTest] finalMix32 는 MurmurHash3 fmix32 의 값이다. 값이 바뀌면 노이즈 지형이 달라진다
+ * @details 기대값은 MurmurHash3 의 fmix32 식을 따로 계산한 값이다.
+ */
+SW_TEST_CASE( RandomMixTest, FinalMix32KeepsItsKnownValues )
+{
+    SW_EXPECT_EQUAL( 0u, RandomMix::finalMix32( 0u ) );
+    SW_EXPECT_EQUAL( 0x514E28B7u, RandomMix::finalMix32( 1u ) );
+    SW_EXPECT_EQUAL( 0x0DE5C6A9u, RandomMix::finalMix32( 0xDEADBEEFu ) );
+    SW_EXPECT_EQUAL( 0x81F16F39u, RandomMix::finalMix32( 0xFFFFFFFFu ) );
+}
+
+/**
  * @brief [HashLocalTest] Local 은 값마다 DefaultHash 를 차례로 섞은 값이고(옛 `make` 와 같은 값이라 컨테이너 키의 비용 · 분포가 그대로다), 순서가 바뀌면 값도 바뀐다
  */
 SW_TEST_CASE( HashLocalTest, CombinesInOrder )

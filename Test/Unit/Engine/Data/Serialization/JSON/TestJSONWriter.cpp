@@ -102,6 +102,28 @@ SW_TEST_CASE( JSONWriterTest, NestsObjectsAndArrays )
 }
 
 /**
+ * @brief [JSONWriterTest] 읽은 JSON 값(`valueJSON`)도 다른 값과 같은 자리 규칙을 따른다 — 쉼표를 쓰기기가 놓고 다시 읽힌다
+ */
+SW_TEST_CASE( JSONWriterTest, ParsedValuesTakeTheirPlaceInTheStream )
+{
+    sw::JSONDocument source;
+    SW_REQUIRE_TRUE( source.parse( R"({"list":[1,2],"text":"x,y"})" ) );
+    sw::string     json;
+    sw::JSONWriter writer{ json };
+    writer.beginArray();
+    writer.valueJSON( source.getRoot().get( "list" ) );
+    writer.valueJSON( source.getRoot().get( "text" ) );
+    writer.valueInt( 3 );
+    writer.endArray();
+    SW_EXPECT_TRUE( writer.isComplete() );
+    SW_EXPECT_EQUAL( sw::string( R"([[1,2],"x,y",3])" ), json );
+
+    sw::JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( json ) );
+    SW_EXPECT_EQUAL( sw::string( "x,y" ), document.getRoot().at( 1 ).asString() );
+}
+
+/**
  * @brief [JSONWriterTest] 빈 객체 · 배열은 한 줄이든 들여쓰기든 `{}` · `[]` 이고, 들여쓰기는 `JSONDocument::dump( 2 )` 와 같은 모양이다
  */
 SW_TEST_CASE( JSONWriterTest, EmptyContainersAndIndentation )
