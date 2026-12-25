@@ -812,7 +812,7 @@ namespace sw
     {
         float3 focus = float3::fromHorizontal( _playerPosition ); // 지역 표 · 자리는 절대 자리다
         focus._y     = _relicState.getAltitude();
-        return tryGetCameraFocus( focus, outFocusObject, outFocusPosition );
+        return tryMakeCameraFocus( focus, outFocusObject, outFocusPosition );
     }
 
     bool AdventureGameModeComponent::isUniqueInScene() const

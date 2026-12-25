@@ -301,8 +301,8 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitiveTangentsAreOrthonormalToNormals )
     const float32         dv2         = vertex2._arrUV[1] - vertex0._arrUV[1];
     const float32         determinant = du1 * dv2 - du2 * dv1;
     SW_REQUIRE_TRUE( determinant != 0.0f );
-    const sw::float3 expectedTangent   = ( ( edge1 * dv2 - edge2 * dv1 ) / determinant ).normalize();
-    const sw::float3 expectedBitangent = ( ( edge1 * du2 - edge2 * du1 ) / determinant ).normalize();
+    const sw::float3 expectedTangent   = ( ( edge1 * dv2 - edge2 * dv1 ) / determinant ).normalized();
+    const sw::float3 expectedBitangent = ( ( edge1 * du2 - edge2 * du1 ) / determinant ).normalized();
     const sw::float3 normal = vertex0.getNormal();
     const sw::float3 tangent{ vertex0._arrTangent[0], vertex0._arrTangent[1], vertex0._arrTangent[2] };
     const sw::float3 bitangent = normal.cross( tangent ) * vertex0._arrTangent[3];

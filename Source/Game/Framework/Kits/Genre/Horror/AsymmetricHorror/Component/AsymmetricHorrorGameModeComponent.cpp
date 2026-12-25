@@ -227,7 +227,7 @@ namespace sw
     bool AsymmetricHorrorGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         const AsymmetricHorrorSurvivor* pPlayer = _match.has_value() ? _match->findSurvivor( AsymmetricHorrorGameModeComponentInternal::kPlayer ) : nullptr; // 카메라는 판을 열기 전에도 묻는다
-        return tryGetCameraFocus( toAbsolute( pPlayer != nullptr ? pPlayer->_position : float3{} )._value, outFocusObject, outFocusPosition );
+        return tryMakeCameraFocus( toAbsolute( pPlayer != nullptr ? pPlayer->_position : float3{} )._value, outFocusObject, outFocusPosition );
     }
 
     int32 AsymmetricHorrorGameModeComponent::countOpenGates() const

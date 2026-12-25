@@ -759,7 +759,7 @@ namespace sw
             const quaternion localRotation  = pRotation[boneIndex];
             const float3     currentForward = float3::transform( gaze._forwardAxis, localRotation ).normalized();
             const quaternion delta          = quaternion::rotateTowards( quaternion::Identity, quaternion::fromToRotation( currentForward, desired ), maxAngle );
-            pRotation[boneIndex]            = quaternion::concatenate( localRotation, delta ).normalize();
+            pRotation[boneIndex]            = quaternion::concatenate( localRotation, delta ).normalized();
         }
     }
 } // namespace sw

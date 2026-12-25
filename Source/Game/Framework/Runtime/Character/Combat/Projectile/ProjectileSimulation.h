@@ -146,8 +146,8 @@ namespace sw
             constexpr float32 kTinySquared = 1.0e-10f;
             const float3      outward      = point - center;
             if ( outward.getLengthSquared() > kTinySquared )
-                return float3{ outward }.normalize();
-            return travel.getLengthSquared() > kTinySquared ? float3{ travel }.normalize() * -1.0f : float3{};
+                return float3{ outward }.normalized();
+            return travel.getLengthSquared() > kTinySquared ? float3{ travel }.normalized() * -1.0f : float3{};
         }
     };
 

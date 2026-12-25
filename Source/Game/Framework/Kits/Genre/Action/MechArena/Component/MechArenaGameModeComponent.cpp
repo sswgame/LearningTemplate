@@ -270,7 +270,7 @@ namespace sw
 
     bool MechArenaGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return tryGetCameraFocus( getPilotPosition( kPlayer )._value, outFocusObject, outFocusPosition );
+        return tryMakeCameraFocus( getPilotPosition( kPlayer )._value, outFocusObject, outFocusPosition );
     }
 
     MechInput MechArenaGameModeComponent::consumePlayerInput()

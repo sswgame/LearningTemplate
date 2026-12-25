@@ -122,7 +122,7 @@ namespace sw
     FrameProfilerSubsystem::ScopedProfile& FrameProfilerSubsystem::requireScope( uint32 slot )
     {
         // 같은 쪽의 슬롯을 다른 스레드도 동시에 잡을 수 있다. 표가 잠금 없이 하나만 세운다.
-        Scope* const pScope = _scopeTable.getOrCreate( slot );
+        ScopedProfile* const pScope = _scopeTable.getOrCreate( slot );
         SW_ASSERT( pScope != nullptr );
         return *pScope;
     }

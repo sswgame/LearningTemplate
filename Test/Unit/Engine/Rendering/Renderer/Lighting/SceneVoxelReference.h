@@ -61,7 +61,7 @@ namespace sw::test
         /** @brief 칠한 단어 버퍼 @p listWord 의 @p wordOffset 부터를 점유 비트로 듭니다. */
         SceneVoxelReference( const SceneVoxelGrid& grid, const vector<uint32>& listWord, uint32 wordOffset )
             : _grid{ grid }
-            , _listWord( words.begin() + wordOffset, words.begin() + wordOffset + grid.getWordCount() )
+            , _listWord( listWord.begin() + wordOffset, listWord.begin() + wordOffset + grid.getWordCount() )
         {
         }
 

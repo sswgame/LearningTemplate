@@ -326,7 +326,7 @@ namespace sw::editor
         }
 
         // 복사 · 잘라내기 · 붙여 넣기 · 복제(Ctrl+C · X · V · D). 잘라내기는 지우기 요청을 내므로 지우기 처리보다 먼저다.
-        processCanvasEditCommands( &linkNodes, &remapLink, "Paste Dialogue Nodes" );
+        processCanvasEditCommands( &getLinkEndpoints, &remapLink, "Paste Dialogue Nodes" );
 
         // 삭제 처리. 링크가 노드에 닿는지는 핀 번호를 해석해서 판단한다. 핀을 해석하는 원본은 `DialogueGraphAsset` 이다.
         // 핀을 해석하는 기준(`kPinScale`)은 `decodePinNodeID` 한 곳에만 있다. 여기서 직접 해석하면

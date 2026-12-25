@@ -81,7 +81,7 @@ namespace sw
         if ( frame.capacity() > static_cast<size_t>( kMaxRetainedSendFrameBytes ) )
             frame = SecretBuffer{};
         else
-            frame.secureClear(); // 다음 보내기까지 토큰을 들고 있지 않게
+            frame.secureZero(); // 다음 보내기까지 토큰을 들고 있지 않게
         return result;
     }
 
@@ -174,8 +174,8 @@ namespace sw
     {
         ScopedLock<mutex> lock{ connection._sendMutex };
         connection._mode = ConnectionMode::Rejected;
-        connection._pendingSend.secureClear();
-        connection._handshake.secureClear();
+        connection._pendingSend.secureZero();
+        connection._handshake.secureZero();
     }
 
     void WebSocketAcceptTransport::detectProtocol( StreamConnectionHandle handle, Connection& connection )

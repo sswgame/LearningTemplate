@@ -38,7 +38,7 @@ namespace sw
                 PhysicsQueryFilter filter;
                 filter._ignoreUserData = ignoreObjectID;
                 inoutListScratch.clear();
-                (void)pScene->raycastAll( origin, float3{ direction }.normalize(), reach, filter, inoutListScratch ); // 가까운 순서다
+                (void)pScene->raycastAll( origin, float3{ direction }.normalized(), reach, filter, inoutListScratch ); // 가까운 순서다
                 for ( const PhysicsCastHit3D& hit : inoutListScratch )
                 {
                     const GameObject*         pObject = hit._userData != 0 ? manager.findGameObjectByID( hit._userData ) : nullptr;

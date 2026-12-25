@@ -511,7 +511,7 @@ namespace sw
                 }
                 else if constexpr ( std::is_same_v<T, ComponentHandle> )
                 {
-                    formatstring( textBuffer, "%#/%#", value.objectID(), value.componentID() );
+                    formatstring( textBuffer, "%#/%#", value.objectID(), value.getComponentID() );
                 }
                 else if constexpr ( std::is_same_v<T, GameObjectHandle> )
                 {

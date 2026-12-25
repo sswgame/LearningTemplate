@@ -112,7 +112,7 @@ namespace sw
         const Slot* getOrAssignSlot( const hashed_string& action, Query query ) const;
         /** @brief `tryGetCursorPoint` 두 가지의 몸통입니다. @p findGround 는 화면 점(0..1)이 가리키는 땅을 씬 로컬 점으로 답합니다. */
         template <typename FN>
-        bool tryGetCursorPoint( const FN& findGround, float3& outPoint ) const;
+        bool tryProjectCursor( const FN& findGround, float3& outPoint ) const;
         /** @brief 값 칸 @p index(0 은 위아래, 1~ 는 아날로그)입니다. */
         static float32& findValueSlot( ControlIntent& intent, uint8 index );
         static float32  readValueSlot( const ControlIntent& intent, uint8 index );

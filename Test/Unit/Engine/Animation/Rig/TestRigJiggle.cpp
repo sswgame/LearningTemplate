@@ -45,7 +45,7 @@ namespace
     /** @brief 끝 입자가 애니메이션 방향(+z)에서 벌어진 각(도)입니다. */
     float32 measureSwingDegrees( const sw::RigSpringChain& chain )
     {
-        const sw::float3 direction = ( chain.getParticles()[1] - chain.getParticles()[0] ).normalize();
+        const sw::float3 direction = ( chain.getParticles()[1] - chain.getParticles()[0] ).normalized();
         return sw::MathUtil::acos( sw::MathUtil::clamp( direction._z, -1.0f, 1.0f ) ) * sw::MathUtil::kRadianToDegree;
     }
 } // namespace

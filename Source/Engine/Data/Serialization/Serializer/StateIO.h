@@ -106,7 +106,7 @@ namespace sw
      *
      *          규칙은 다음과 같다.
      *          - 실패는 아카이브의 끈적한 오류 하나다(`validate` 가 거기에 남긴다). `serializeState` 는 값을 돌려주지 않으므로 실패한 읽기를 성공으로 돌려줄 길이 없다.
-     *            뒤따르는 코드가 깨진 값으로 범위를 넘을 수 있으면 `if ( io.check( … ) == false ) return;` 으로 바로 나간다.
+     *            뒤따르는 코드가 깨진 값으로 범위를 넘을 수 있으면 `if ( io.validate( … ) == false ) return;` 으로 바로 나간다.
      *          - `validate` 는 읽을 때만 거절한다. 쓸 때도 식은 평가되므로, 쓸 때 없는 포인터(읽을 때만 필수인 카탈로그)를 보는 식은 `if ( io.isReading() )` 안에 둔다.
      *          - 값으로 구한 칸은 지역 변수에 지금 값을 넣고 `io.value( local )` 뒤 `if ( io.isReading() )` 에서 되돌린다. 쓰기 쪽은 그 값을 그대로 쓴다.
      *          - 반쯤 읽은 상태를 남기지 않는 일은 입구가 맡는다. `SW_DECLARE_STATE_IO` 의 `readState` 가 사본에 읽고 끝까지 맞으면 옮긴다(`readAtomic`).
@@ -467,7 +467,7 @@ namespace sw
 
         /**
          * @brief 읽는 중이고 @p bCondition 이 거짓이면 거절합니다. 지금까지 맞으면 true 입니다. 쓰는 중에는 늘 true 입니다.
-         * @details 헤더에 둔다. 정적 분석기가 "읽는 중 거짓이면 false" 를 보아야 `io.check( p != nullptr )` 뒤의 역참조를 널로 보지 않는다.
+         * @details 헤더에 둔다. 정적 분석기가 "읽는 중 거짓이면 false" 를 보아야 `io.validate( p != nullptr )` 뒤의 역참조를 널로 보지 않는다.
          */
         bool validate( bool bCondition )
         {

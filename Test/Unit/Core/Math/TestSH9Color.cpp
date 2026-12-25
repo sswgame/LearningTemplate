@@ -59,7 +59,7 @@ SW_TEST_CASE( SphericalHarmonicsTest, ConstantSkyIsTheSameInEveryDirection )
         {0.0f, 1.0f,  0.0f},
         {0.0f, 0.0f, -1.0f},
         sw::float3{1.0f, 1.0f,  1.0f}
-            .normalize()
+            .normalized()
     };
     for ( const sw::float3& normal : arrNormal )
     {
@@ -76,7 +76,7 @@ SW_TEST_CASE( SphericalHarmonicsTest, ConstantSkyIsTheSameInEveryDirection )
  */
 SW_TEST_CASE( SphericalHarmonicsTest, DirectionalLightPeaksTowardTheLight )
 {
-    const sw::float3   toLight = sw::float3{ 0.3f, 0.8f, -0.5f }.normalize();
+    const sw::float3   toLight = sw::float3{ 0.3f, 0.8f, -0.5f }.normalized();
     const sw::SH9Color color   = sw::SH9Color::makeDirectional( toLight, sw::float3{ 1.0f, 1.0f, 1.0f } );
     const float32      facing  = color.evaluateIrradiance( toLight )._x;
     const float32      away    = color.evaluateIrradiance( toLight * -1.0f )._x;
@@ -119,7 +119,7 @@ SW_TEST_CASE( SphericalHarmonicsTest, ProjectionIsDeterministicAndAdditive )
     sw::SH9Color       sum = first;
     const sw::SH9Color sky = sw::SH9Color::makeConstant( sw::float3{ 0.1f, 0.1f, 0.1f } );
     sum.add( sky );
-    const sw::float3 normal = sw::float3{ 0.2f, 0.9f, 0.1f }.normalize();
+    const sw::float3 normal = sw::float3{ 0.2f, 0.9f, 0.1f }.normalized();
     SW_EXPECT_NEAR( first.evaluateIrradiance( normal )._y + sky.evaluateIrradiance( normal )._y, sum.evaluateIrradiance( normal )._y, 1e-4f );
 }
 
@@ -130,7 +130,7 @@ SW_TEST_CASE( SphericalHarmonicsTest, ProjectionIsDeterministicAndAdditive )
 SW_TEST_CASE( SphericalHarmonicsTest, GPUElementEvaluatesToIrradianceOverPi )
 {
     using Internal     = SH9ColorTestInternal;
-    sw::SH9Color color = Internal::projectHemisphere( sw::float3{ 0.3f, 0.9f, 0.2f }.normalize(), sw::float3{ 0.9f, 0.6f, 0.3f } );
+    sw::SH9Color color = Internal::projectHemisphere( sw::float3{ 0.3f, 0.9f, 0.2f }.normalized(), sw::float3{ 0.9f, 0.6f, 0.3f } );
     color.add( sw::SH9Color::makeDirectional( sw::float3{ -0.5f, 0.2f, 0.8f }, sw::float3{ 0.4f, 0.8f, 1.2f } ) );
     sw::float4 arrElement[sw::SH9Color::kGPUFloat4Count];
     color.makeGPUElement( arrElement );
@@ -139,9 +139,9 @@ SW_TEST_CASE( SphericalHarmonicsTest, GPUElementEvaluatesToIrradianceOverPi )
         { 1.0f,  0.0f,  0.0f},
         { 0.0f, -1.0f,  0.0f},
         sw::float3{ 0.3f,  0.5f, -0.8f}
-            .normalize(),
+            .normalized(),
         sw::float3{-0.7f,  0.1f,  0.7f}
-            .normalize()
+            .normalized()
     };
     for ( const sw::float3& normal : arrNormal )
     {

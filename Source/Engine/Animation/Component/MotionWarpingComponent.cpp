@@ -176,7 +176,7 @@ namespace sw
                 const float32    remainingYaw = OrientationUtil::computeYawFromRotation( remaining._rotation );
                 const float32    needed       = MathUtil::wrapAngle( pTarget->_yaw - currentYaw - frameYaw - remainingYaw );
                 const quaternion turn         = quaternion::makeFromAxisAngle( float3{ 0.0f, 1.0f, 0.0f }, needed * fraction );
-                inoutFrame._rotation          = ( inoutFrame._rotation * turn ).normalize();
+                inoutFrame._rotation          = ( inoutFrame._rotation * turn ).normalized();
             }
         }
         // 끝이 울린 창은 이번 프레임까지 휘고 닫는다.

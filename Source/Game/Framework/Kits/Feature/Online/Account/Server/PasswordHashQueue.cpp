@@ -173,7 +173,7 @@ namespace sw
         (void)pollCompletions( outListCompletion );
         for ( unique_ptr<HashJob>& pWaiting : listWaiting )
         {
-            pWaiting->_request._password.secureClear();
+            pWaiting->_request._password.secureZero();
             pWaiting->_completion._bCancelled = SW_TRUE;
             outListCompletion.push_back( pWaiting->_completion );
             releaseReservation();

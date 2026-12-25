@@ -104,7 +104,7 @@ namespace sw
         inoutSide = right;
 
         const float3 position  = speakerHead - forward * _distance + right * _shoulderOffset;
-        const float3 direction = ( speakerHead - position ).normalize();
+        const float3 direction = ( speakerHead - position ).normalized();
         outShot._position      = position;
         outShot._euler         = float3{ -MathUtil::asin( MathUtil::clamp( direction._y, -1.0f, 1.0f ) ), OrientationUtil::computeYaw( direction ), 0.0f };
         outShot._fieldOfViewY  = _fieldOfView.radians();

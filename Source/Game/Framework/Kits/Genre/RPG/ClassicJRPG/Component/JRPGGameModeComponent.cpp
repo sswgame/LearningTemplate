@@ -593,7 +593,7 @@ namespace sw
 
     bool JRPGGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return tryGetCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
+        return tryMakeCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
     }
 
     bool JRPGGameModeComponent::submitMove( float2 move )

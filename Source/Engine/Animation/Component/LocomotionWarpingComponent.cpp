@@ -168,7 +168,7 @@ namespace sw
             const float3     axis        = float3::transformVector( characterUp, parentModel.inverseAffine() ).normalized();
             const quaternion turn        = quaternion::makeFromAxisAngle( axis, _orientationAngle * entry._weight );
             BoneTransform    local       = pose.getBoneTransform( *boneIndex );
-            local._rotation              = quaternion::concatenate( local._rotation, turn ).normalize(); // 로컬 회전 뒤에 돈다
+            local._rotation              = quaternion::concatenate( local._rotation, turn ).normalized(); // 로컬 회전 뒤에 돈다
             pose.setBoneTransform( *boneIndex, local );
         }
     }

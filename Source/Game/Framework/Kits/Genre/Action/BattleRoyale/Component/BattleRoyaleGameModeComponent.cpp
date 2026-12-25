@@ -245,7 +245,7 @@ namespace sw
 
     bool BattleRoyaleGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return tryGetCameraFocus( getPersonPosition( getCameraPerson() )._value, outFocusObject, outFocusPosition );
+        return tryMakeCameraFocus( getPersonPosition( getCameraPerson() )._value, outFocusObject, outFocusPosition );
     }
 
     int32 BattleRoyaleGameModeComponent::getCameraPerson() const

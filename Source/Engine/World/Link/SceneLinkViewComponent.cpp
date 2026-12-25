@@ -26,9 +26,9 @@ namespace sw
         if ( through.has_value() == false )
             return nullopt;
         const float4x4 world   = link.getWorldMatrix();
-        const float3   right   = float3{ world._11, world._12, world._13 }.normalize();
-        const float3   up      = float3{ world._21, world._22, world._23 }.normalize();
-        const float3   front   = float3{ world._31, world._32, world._33 }.normalize();
+        const float3   right   = float3{ world._11, world._12, world._13 }.normalized();
+        const float3   up      = float3{ world._21, world._22, world._23 }.normalized();
+        const float3   front   = float3{ world._31, world._32, world._33 }.normalized();
         const float3&  extents = link.getHalfExtents(); // 링크 경계는 배율을 따르지 않는다
         // 창의 바깥 법선 · 반 폭. 사각형은 앞면이 링크 자리에 있고, 상자의 옆면은 가운데에서 반 깊이만큼 나가 있다
         float3  normal    = front;

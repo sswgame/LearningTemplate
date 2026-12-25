@@ -768,7 +768,7 @@ namespace sw
     bool SocialLogic::writePresenceRecord( const SocialPresence& presence ) const
     {
         CacheValue value;
-        if ( CacheRecordTable<SocialPresence>{}.makeValue( presence, value ) == false )
+        if ( CacheRecordTable<SocialPresence>{}.tryMakeValue( presence, value ) == false )
             return false;
         if ( _dependencies._pRouter == nullptr )
             return true;

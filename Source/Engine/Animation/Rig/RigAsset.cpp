@@ -236,7 +236,7 @@ namespace sw
         if ( bTrace )
         {
             target._bone                 = params._traceFrom;
-            target._trace._direction     = params._traceDirection.normalize();
+            target._trace._direction     = params._traceDirection.normalized();
             target._trace._distance      = params._traceDistance;
             target._trace._surfaceOffset = params._surfaceOffset;
             target._trace._blendSpeed    = params._blendSpeed;

@@ -472,7 +472,7 @@ namespace sw
         _listHashCompletionScratch.clear();
         for ( auto& entry : _mapPasswordCall )
         {
-            entry.second->_input._credential._password.secureClear();
+            entry.second->_input._credential._password.secureZero();
         }
         _mapPasswordCall.clear();
         _mapHashJobToCall.clear();

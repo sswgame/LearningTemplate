@@ -63,7 +63,7 @@ namespace sw
                 io.value( open._attacker );
                 io.value( open._age );
             } );
-            io.check( _listOpen.size() <= kMaxOpen );
+            io.validate( _listOpen.size() <= kMaxOpen );
         }
 
     private:

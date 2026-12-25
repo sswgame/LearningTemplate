@@ -171,7 +171,7 @@ namespace sw
     {
         if ( _simulation.has_value() == false )
             return false; // 열리기 전에는 비출 곳이 없다
-        return tryGetCameraFocus( makePosition( getCommanderX() )._value, outFocusObject, outFocusPosition );
+        return tryMakeCameraFocus( makePosition( getCommanderX() )._value, outFocusObject, outFocusPosition );
     }
 
     void ConquestGameModeComponent::stepAutoPlay()

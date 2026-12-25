@@ -256,7 +256,7 @@ namespace sw
             spanStep._currentTime     = span._end;
             const BoneTransform delta = source.computeRootMotion( *_pInput, spanStep );
             total._translation        = total._translation + delta._translation;
-            total._rotation           = ( total._rotation * delta._rotation ).normalize();
+            total._rotation           = ( total._rotation * delta._rotation ).normalized();
         }
         return total;
     }

@@ -347,7 +347,7 @@ namespace sw
 
     bool MetroidvaniaGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return tryGetCameraFocus( toAbsolute( _motor.getPosition() )._value, outFocusObject, outFocusPosition );
+        return tryMakeCameraFocus( toAbsolute( _motor.getPosition() )._value, outFocusObject, outFocusPosition );
     }
 
     optional<int32> MetroidvaniaGameModeComponent::findSiteInReach() const

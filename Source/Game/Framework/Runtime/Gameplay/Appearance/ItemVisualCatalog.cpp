@@ -70,7 +70,7 @@ namespace sw
                 forEachAssetField( def, [&]( const auto& field, AppearancePartKind owner )
                 {
                     if ( owner == kind )
-                        asset = field.key();
+                        asset = field.getKey();
                 } );
                 return asset;
             }

@@ -350,7 +350,7 @@ namespace sw
         record._bGuest      = identity._bGuest;
         record._displayName = identity._displayName;
         CacheValue value;
-        (void)CacheRecordTable<CacheAccountPresenceNameRecord>{}.makeValue( record, value ); // 이름 규칙 밖이면 표가 오류 로그를 남기고 빈 값 — 찾기가 없는 것으로 읽는다
+        (void)CacheRecordTable<CacheAccountPresenceNameRecord>{}.tryMakeValue( record, value ); // 이름 규칙 밖이면 표가 오류 로그를 남기고 빈 값 — 찾기가 없는 것으로 읽는다
         return value;
     }
 } // namespace sw

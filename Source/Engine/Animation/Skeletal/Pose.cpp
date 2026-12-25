@@ -189,7 +189,7 @@ namespace sw
         }
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            pOutRotation[boneIndex] = pOutRotation[boneIndex].normalize();
+            pOutRotation[boneIndex] = pOutRotation[boneIndex].normalized();
         }
     }
 
@@ -209,7 +209,7 @@ namespace sw
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
             pOutTranslation[boneIndex] = pTranslation[boneIndex] - pReferenceTranslation[boneIndex];
-            pOutRotation[boneIndex]    = ( pReferenceRotation[boneIndex].inverse() * pRotation[boneIndex] ).normalize();
+            pOutRotation[boneIndex]    = ( pReferenceRotation[boneIndex].inverse() * pRotation[boneIndex] ).normalized();
             pOutScale[boneIndex]       = PoseInternal::computeScaleRatio( pScale[boneIndex], pReferenceScale[boneIndex] );
         }
     }
@@ -229,7 +229,7 @@ namespace sw
             if ( boneWeight <= 0.0f )
                 continue;
             pTranslation[boneIndex] = pTranslation[boneIndex] + pAdditiveTranslation[boneIndex] * boneWeight;
-            pRotation[boneIndex]    = ( pRotation[boneIndex] * PoseInternal::scaleRotation( pAdditiveRotation[boneIndex], boneWeight ) ).normalize();
+            pRotation[boneIndex]    = ( pRotation[boneIndex] * PoseInternal::scaleRotation( pAdditiveRotation[boneIndex], boneWeight ) ).normalized();
             const float3 scaleRatio = float3::lerp( float3{ 1.0f, 1.0f, 1.0f }, pAdditiveScale[boneIndex], boneWeight );
             pScale[boneIndex]       = float3::multiply( pScale[boneIndex], scaleRatio );
         }

@@ -591,7 +591,7 @@ namespace sw
             pParty->restoreBody( request._memberID, *pObject ); // 복원한 유닛이면 뒤에 입히는 짝 열쇠 상태가 덮는다
         pMesh->setZeroOriginPosition( request._position );
         // 다시 세운 몸이면 읽은 상태(바라보는 쪽 포함)를 이 꾸미기 뒤, 다음 시작 단계 앞에 입힌다(`GameObjectManager::restoreDerivedStates`).
-        pUnitComponent->linkGameMode( getOwner().getHandle(), ( float3{ 0.0f, 0.0f, 0.0f } - request._position ).getHorizontal().normalizedOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kLooseEpsilon ) );
+        pUnitComponent->initializeUnit( getOwner().getHandle(), ( float3{ 0.0f, 0.0f, 0.0f } - request._position ).getHorizontal().normalizedOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kLooseEpsilon ) );
 
         ArenaUnit unit;
         unit._object   = pObject->getHandle();

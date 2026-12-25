@@ -61,9 +61,9 @@ namespace sw
         const float4x4 world   = link.getWorldMatrix();
         const float3   offset  = position - link.getWorldPosition();
         const float3&  extents = link.getHalfExtents();
-        const float32  across  = offset.dot( float3{ world._11, world._12, world._13 }.normalize() );
-        const float32  along   = offset.dot( float3{ world._21, world._22, world._23 }.normalize() );
-        const float32  depth   = offset.dot( float3{ world._31, world._32, world._33 }.normalize() );
+        const float32  across  = offset.dot( float3{ world._11, world._12, world._13 }.normalized() );
+        const float32  along   = offset.dot( float3{ world._21, world._22, world._23 }.normalized() );
+        const float32  depth   = offset.dot( float3{ world._31, world._32, world._33 }.normalized() );
         const bool     bInside = MathUtil::abs( across ) <= extents._x && MathUtil::abs( along ) <= extents._y;
         return bInside && MathUtil::abs( depth ) <= halfDepth;
     }

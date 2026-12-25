@@ -608,7 +608,7 @@ SW_TEST_CASE( MathTest, VectorTransformIsADirectionTransform )
 
     // 기운 면(법선 (1,1,0)/√2, 면 위의 방향 (1,-1,0))에 비균등 스케일 — 방향 변환으로 옮긴 법선은 옮긴 면 방향과 수직이 아니다.
     const sw::float4x4 nonUniformScale = sw::float4x4::makeScale( sw::float3{ 2.0f, 5.0f, 2.0f } );
-    const sw::float3   normal          = sw::float3{ 1.0f, 1.0f, 0.0f }.normalize();
+    const sw::float3   normal          = sw::float3{ 1.0f, 1.0f, 0.0f }.normalized();
     const sw::float3   tangent         = sw::float3::transformVector( sw::float3{ 1.0f, -1.0f, 0.0f }, nonUniformScale );
     const sw::float3   wrongNormal     = sw::float3::transformVector( normal, nonUniformScale ).normalized();
     const sw::float3   rightNormal     = sw::float3::transformVector( normal, nonUniformScale.inverse().transpose() ).normalized();
@@ -829,7 +829,7 @@ SW_TEST_CASE( MathTest, SmallDeterminantMirrorRefractAndNullConstruct )
     }
 
     // 굴절: 굴절률 1 이면 그대로, 전반사면 영 벡터
-    const sw::float3 incident = sw::float3{ 1.f, -1.f, 0.f }.normalize();
+    const sw::float3 incident = sw::float3{ 1.f, -1.f, 0.f }.normalized();
     const sw::float3 same     = sw::float3::refract( incident, sw::float3{ 0.f, 1.f, 0.f }, 1.f );
     SW_EXPECT_NEAR( incident._x, same._x, 1e-4f );
     SW_EXPECT_NEAR( incident._y, same._y, 1e-4f );
@@ -1167,7 +1167,7 @@ SW_TEST_CASE( MathTest, QuaternionSwingTwistRecomposesAndFromToKeepsSmallAngles 
     const float3     axis     = float3::UnitY;
     const quaternion twistIn  = quaternion::makeFromAxisAngle( axis, -0.7f );
     const quaternion swingIn  = quaternion::makeFromAxisAngle( float3( 1.0f, 0.0f, 1.0f ).normalized(), 0.4f );
-    const quaternion combined = ( swingIn * twistIn ).normalize();
+    const quaternion combined = ( swingIn * twistIn ).normalized();
     quaternion       swing{};
     quaternion       twist{};
     combined.toSwingTwist( axis, swing, twist );

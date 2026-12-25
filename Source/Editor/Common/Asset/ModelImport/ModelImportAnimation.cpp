@@ -71,7 +71,7 @@ namespace sw::editor
         if ( node.has_translation != 0 )
             transform._translation = float3{ node.translation[0], node.translation[1], node.translation[2] };
         if ( node.has_rotation != 0 )
-            transform._rotation = quaternion{ node.rotation[0], node.rotation[1], node.rotation[2], node.rotation[3] }.normalize();
+            transform._rotation = quaternion{ node.rotation[0], node.rotation[1], node.rotation[2], node.rotation[3] }.normalized();
         if ( node.has_scale != 0 )
             transform._scale = float3{ node.scale[0], node.scale[1], node.scale[2] };
         return transform;
@@ -168,7 +168,7 @@ namespace sw::editor
         if ( evaluateChannel( channels._translation, time, false, arrValue ) )
             sample._translation = float3{ arrValue };
         if ( evaluateChannel( channels._rotation, time, true, arrValue ) )
-            sample._rotation = quaternion{ arrValue }.normalize();
+            sample._rotation = quaternion{ arrValue }.normalized();
         if ( evaluateChannel( channels._scale, time, false, arrValue ) )
             sample._scale = float3{ arrValue };
         return sample;

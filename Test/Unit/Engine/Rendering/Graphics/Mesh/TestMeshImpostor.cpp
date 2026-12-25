@@ -66,8 +66,8 @@ namespace
 /** @brief [MeshImpostorTest] 위쪽 반구의 방향은 팔면체 사상으로 폈다 되돌려도 같은 방향이다(수평 · 꼭대기 포함) */
 SW_TEST_CASE( MeshImpostorTest, HemisphereOctahedralRoundTrips )
 {
-    const float3 tilted         = float3{ 0.3f, 0.8f, -0.5f }.normalize();
-    const float3 lowAngle       = float3{ -0.7f, 0.1f, 0.7f }.normalize();
+    const float3 tilted         = float3{ 0.3f, 0.8f, -0.5f }.normalized();
+    const float3 lowAngle       = float3{ -0.7f, 0.1f, 0.7f }.normalized();
     const float3 arrDirection[] = {
         float3{0.0f, 1.0f,  0.0f},
         float3{1.0f, 0.0f,  0.0f},
@@ -105,7 +105,7 @@ SW_TEST_CASE( MeshImpostorTest, SelectFramesBlendsNearestThree )
             SW_EXPECT_NEAR( 1.0f, own, 1.0e-4f );
         }
     }
-    const float3                   view  = float3{ 0.21f, 0.55f, -0.37f }.normalize();
+    const float3                   view  = float3{ 0.21f, 0.55f, -0.37f }.normalized();
     const MeshImpostor::FrameBlend blend = impostor.selectFrames( view );
     float32                        sum   = 0.0f;
     for ( uint32 slot = 0; slot < 3; ++slot )

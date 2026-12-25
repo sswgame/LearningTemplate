@@ -99,7 +99,7 @@ namespace sw::editor
                 }
                 else if constexpr ( std::is_same_v<T, ComponentHandle> )
                 {
-                    formatTruncated( pOutBuffer, capacity, "object %# / component %#", value.objectID(), value.componentID() );
+                    formatTruncated( pOutBuffer, capacity, "object %# / component %#", value.objectID(), value.getComponentID() );
                 }
                 else if constexpr ( std::is_same_v<T, GameObjectHandle> )
                 {

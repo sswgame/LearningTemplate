@@ -41,7 +41,7 @@ namespace sw
             const float32 angle    = StrandHairShapeInternal::kGoldenAngle * static_cast<float32>( strandIndex );
             const float3  normal{ ring * MathUtil::cos( angle ), height, ring * MathUtil::sin( angle ) };
             const float3  root      = normal * _rootRadius;
-            const float3  direction = ( normal + float3{ 0.0f, -_droop, 0.0f } ).normalize();
+            const float3  direction = ( normal + float3{ 0.0f, -_droop, 0.0f } ).normalized();
             for ( uint32 pointIndex = 0; pointIndex < _pointCount; ++pointIndex )
             {
                 const float3 position = root + direction * ( segmentLength * static_cast<float32>( pointIndex ) );

@@ -100,7 +100,7 @@ namespace sw
             {
                 if ( _listFreeBuffer.size() < StreamConnectionStateInternal::kMaxFreeBuffers )
                 {
-                    front._bytes.secureClear(); // 쓴 바이트만 지우고 용량은 다음 덩이가 쓴다
+                    front._bytes.secureZero(); // 쓴 바이트만 지우고 용량은 다음 덩이가 쓴다
                     _listFreeBuffer.push_back( std::move( front._bytes ) );
                 }
                 _listChunk.pop_front(); // 돌려놓지 못한 덩이는 사라지며 지운다

@@ -357,11 +357,11 @@ namespace sw
     {
         if ( session._http1RequestID == 0 )
         {
-            session._plainBytes.secureClear(); // 끝난 요청 뒤에 온 바이트다
+            session._plainBytes.secureZero(); // 끝난 요청 뒤에 온 바이트다
             return;
         }
         const StreamParseResult state = session._parser.append( session._plainBytes.data(), session._plainBytes.size() );
-        session._plainBytes.secureClear();
+        session._plainBytes.secureZero();
         if ( state == StreamParseResult::NeedMore )
             return;
         finishHTTP1Locked( session, state == StreamParseResult::Failed ? session._parser.getFailureText().c_str() : nullptr );
@@ -403,7 +403,7 @@ namespace sw
         bool bWritten = true;
         if ( session._outBytes.empty() == false )
             bWritten = session._link->writePlain( *_transport.get(), session._outBytes.data(), session._outBytes.size() );
-        session._outBytes.secureClear();
+        session._outBytes.secureZero();
         collectLocked( session );
         return bWritten;
     }
@@ -637,7 +637,7 @@ namespace sw
         if ( pSession == nullptr )
             return;
         Session& session = *pSession;
-        session._plainBytes.secureClear();
+        session._plainBytes.secureZero();
         if ( session._link->readReceived( *_transport.get(), pData, size, session._plainBytes ) == false )
         {
             failSessionLocked( session, session._link->getFailureText() );
@@ -658,7 +658,7 @@ namespace sw
         if ( session._state != SessionState::HTTP2 || session._plainBytes.empty() )
             return;
         const expected<void> fed = session._connection->feed( session._plainBytes.data(), session._plainBytes.size(), _clock.nowMilliseconds(), session._outBytes );
-        session._plainBytes.secureClear();
+        session._plainBytes.secureZero();
         const bool bWritten = pollLocked( session ); // 연결 오류로 끝난 요청의 실패 응답도 여기서 회수한다
         if ( fed.has_value() == false || bWritten == false )
         {

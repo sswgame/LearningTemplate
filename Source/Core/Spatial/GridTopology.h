@@ -159,7 +159,7 @@ namespace sw
             int32 height = _height;
             io.value( width );
             io.value( height );
-            if ( io.isReading() && io.check( isValidSize( width, height ) ) )
+            if ( io.isReading() && io.validate( isValidSize( width, height ) ) )
             {
                 _width  = width;
                 _height = height;

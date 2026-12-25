@@ -122,7 +122,7 @@ namespace sw
     {
         using Internal = SurfaceReactionSubsystemInternal;
         // 법선은 A → B 다 — A 표면의 밖은 +법선, B 표면의 밖은 −법선이다.
-        const float3 unitNormal  = normal.getLengthSquared() > MathUtil::kEpsilon ? float3{ normal }.normalize() : float3{ 0.0f, 1.0f, 0.0f };
+        const float3 unitNormal  = normal.getLengthSquared() > MathUtil::kEpsilon ? float3{ normal }.normalized() : float3{ 0.0f, 1.0f, 0.0f };
         const auto   makeRequest = [&]( const SurfaceReactionDef* pReaction, bool bSideB, float32 speed, SurfaceReactionAction action )
         {
             SurfaceReactionRequest request;

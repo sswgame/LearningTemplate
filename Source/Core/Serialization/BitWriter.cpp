@@ -546,7 +546,7 @@ namespace sw
 
     bool BitReader::readBlob( SecretBuffer& outBuffer, int32 maxSize )
     {
-        outBuffer.secureClear();
+        outBuffer.secureZero();
         int32 size = 0;
         if ( readBlobSize( maxSize, size ) == false )
             return false;

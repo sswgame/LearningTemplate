@@ -429,7 +429,7 @@ namespace sw
 
         unique_ptr<IHubServer> createServer( INetPeers& peers, NetMessageRouter& router, const HubRules& rules, const StreamingCellGridDef& gridDef ) override
         {
-            const expected<void> verified = HubServerKits::verify( game::findSubsystem<IServerKitLocator>() );
+            const expected<void> verified = HubServerKits::validateRequiredKits( game::findSubsystem<IServerKitLocator>() );
             if ( verified.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "Hub.ServerKitMissing", "[Hub] the server was not started: %#", verified.error() );

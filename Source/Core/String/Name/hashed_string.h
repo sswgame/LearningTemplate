@@ -101,8 +101,8 @@ namespace sw
 
         /** @brief 배열 버퍼를 intern 하고 그 인덱스를 가집니다. */
         template <size_t U>
-        explicit hashed_string( const array<value_type, U>& arrScopedString ) noexcept
-            : hashed_string{ intern( scopedString.data() ) } {}
+        explicit hashed_string( const array<value_type, U>& arrText ) noexcept
+            : hashed_string{ intern( arrText.data() ) } {}
 
         /**
          * @brief 리터럴 배열을 intern 하고 그 인덱스를 가집니다. 암시적 변환이라 `isActionDown( "Jump" )` 처럼 쓸 수 있습니다.

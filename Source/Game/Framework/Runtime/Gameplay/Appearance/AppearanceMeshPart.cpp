@@ -364,7 +364,7 @@ namespace sw
         // 이름 없는 구간은 메시 전체다(구간을 나누지 않은 메시) — 고를 구간 없이 그 머티리얼로 부품을 통째로 합친다.
         if ( part._listSection.size() == 1 && part._listSection.front()._name.empty() )
         {
-            merge._material = part._listSection.front()._material.key();
+            merge._material = part._listSection.front()._material.getKey();
             return merge;
         }
         for ( const AppearanceSectionDef& section : part._listSection ) // 변형 · 규칙을 반영한 구간 머티리얼 — 병합해도 구간마다 머티리얼이 남는다

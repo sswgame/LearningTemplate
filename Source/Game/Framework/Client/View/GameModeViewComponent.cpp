@@ -194,13 +194,13 @@ namespace sw
 
     bool GameModeInput::tryGetCursorPoint( const CameraDirectorComponent* pRig, float3& outPoint ) const
     {
-        return tryGetCursorPoint( [pRig]( const float2& mouse, float3& point )
+        return tryProjectCursor( [pRig]( const float2& mouse, float3& point )
         { return pRig != nullptr && pRig->tryGetGroundPoint( mouse, 0.0f, point ); }, outPoint );
     }
 
     bool GameModeInput::tryGetCursorPoint( const CameraComponent& camera, float3& outPoint ) const
     {
-        return tryGetCursorPoint( [&camera]( const float2& mouse, float3& point )
+        return tryProjectCursor( [&camera]( const float2& mouse, float3& point )
         {
             const CameraPose pose     = CameraPose::makePoseFromCamera( camera );
             const Ray        ray      = CameraPose::computeScreenRay( pose, CameraPose::computeAspectRatio( camera ), mouse );
@@ -213,7 +213,7 @@ namespace sw
     }
 
     template <typename FN>
-    bool GameModeInput::tryGetCursorPoint( const FN& findGround, float3& outPoint ) const
+    bool GameModeInput::tryProjectCursor( const FN& findGround, float3& outPoint ) const
     {
         if ( _bCursorRead == SW_FALSE )
         {

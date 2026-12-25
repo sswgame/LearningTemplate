@@ -171,7 +171,7 @@ namespace sw::editor
     {
         // 오른쪽은 위쪽 축과 시선의 외적, 카메라 위쪽은 시선과 오른쪽의 외적이다.
         outForward = float3{ -MathUtil::sin( _orbitYaw ) * MathUtil::cos( _orbitPitch ), -MathUtil::sin( _orbitPitch ), -MathUtil::cos( _orbitYaw ) * MathUtil::cos( _orbitPitch ) };
-        outRight   = float3{ outForward._z, 0.0f, -outForward._x }.normalize();
+        outRight   = float3{ outForward._z, 0.0f, -outForward._x }.normalized();
         outUp      = float3{ outForward._y * outRight._z, outForward._z * outRight._x - outForward._x * outRight._z, -outForward._y * outRight._x };
     }
 

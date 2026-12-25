@@ -31,8 +31,8 @@ namespace
             float3 sum{};
             for ( uint32 index = 0; index < 4; ++index )
             {
-                const float3 from = arrCorner[index].normalize();
-                const float3 to   = arrCorner[( index + 1 ) % 4].normalize();
+                const float3 from = arrCorner[index].normalized();
+                const float3 to   = arrCorner[( index + 1 ) % 4].normalized();
                 sum               = sum + from.cross( to ) * ShadingMath::computeLTCEdgeWeight( from.dot( to ) );
             }
             return sum;
@@ -178,7 +178,7 @@ SW_TEST_CASE( RectLightTest, TinyRectMatchesAnInverseSquarePointLight )
         {
             // 빛은 받는 점을 바라본다(cos θ빛 = 1). 받는 면의 노멀(+Z)과는 tilt 만큼 기운다.
             const float3  center{ MathUtil::sin( tilt ) * distance, 0.0f, MathUtil::cos( tilt ) * distance };
-            const float3  lightNormal = ( float3::Zero - center ).normalize();
+            const float3  lightNormal = ( float3::Zero - center ).normalized();
             const float3  widthAxis{ MathUtil::cos( tilt ), 0.0f, -MathUtil::sin( tilt ) };
             const float32 diffuse  = Util::computeDiffuse( center, lightNormal, widthAxis, halfSize, halfSize, intensity );
             const float32 expected = intensity * MathUtil::cos( tilt ) / ( distance * distance );

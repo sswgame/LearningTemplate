@@ -45,7 +45,7 @@ namespace sw
         static constexpr RHIHandle fromSlot( TSlot slot ) noexcept
         {
             static_assert( std::is_same_v<TSlot, SlotHandle>, "RHIHandle::fromSlot takes a SlotHandle" );
-            return RHIHandle{ slot.packed() };
+            return RHIHandle{ slot.getPacked() };
         }
         /** @brief 백엔드 핸들 표의 칸 핸들(칸 번호 · 세대)입니다. 드로우마다 불리므로 비트 나누기만 한다. */
         template <typename TSlot = SlotHandle>

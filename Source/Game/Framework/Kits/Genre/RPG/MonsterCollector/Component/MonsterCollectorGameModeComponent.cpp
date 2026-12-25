@@ -166,7 +166,7 @@ namespace sw
 
     bool MonsterCollectorGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return tryGetCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
+        return tryMakeCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
     }
 
     bool MonsterCollectorGameModeComponent::submitMove( float2 move )

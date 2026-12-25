@@ -43,7 +43,7 @@ namespace sw
             static float3 readAxis( const float4x4& viewProj, uint32 columnIndex )
             {
                 const float4 column = viewProj.getColumn( columnIndex );
-                return float3{ column._x, column._y, column._z }.normalize();
+                return float3{ column._x, column._y, column._z }.normalized();
             }
         };
     } // namespace

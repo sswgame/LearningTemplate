@@ -97,7 +97,7 @@ namespace sw
                 AdminRole                role    = AdminRole::None;
                 uint64                   version = 0;
                 const ServiceStoreResult read    = AdminStoreLogic::readRole( connection, accountID, role, version );
-                outStaff                         = role != AdminRole::None;
+                outbStaff                        = role != AdminRole::None;
                 return read;
             }
         };

@@ -192,7 +192,7 @@ namespace sw
                 return true;
             }
         }
-        outBuffer.secureClear(); // 마지막 시도의 잘린 · 깨진 데이터그램
+        outBuffer.secureZero(); // 마지막 시도의 잘린 · 깨진 데이터그램
         return false;
     }
 } // namespace sw

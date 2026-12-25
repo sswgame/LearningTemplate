@@ -439,7 +439,7 @@ SW_TEST_CASE( MeshLODSystemTest, IncrementalCopyFollowsMovesAcrossConsumeDirty )
     manager.flushSceneTransforms();
     manager.getPrimitiveRegistry().consumeDirty( listStateSlot, listTransformSlot ); // GPUScene 빌더 자리
     lodSystem.update( GameSeconds{ 0.0f } );
-    SW_REQUIRE_TRUE( getSlot < static_cast<uint32>( lodSystem.getSlotCopies().size() ) );
+    SW_REQUIRE_TRUE( slot < static_cast<uint32>( lodSystem.getSlotCopies().size() ) );
     SW_EXPECT_NEAR( 50.0f, lodSystem.getSlotCopies()[slot]._position._z, 1.0e-4f );
 
     pMesh->setWorldPosition( float3{ 0.0f, 0.0f, 20.0f } );

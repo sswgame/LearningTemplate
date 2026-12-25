@@ -26,7 +26,7 @@ namespace sw
     float4x4 DecalComponent::computeSurfaceWorld( const float3& point, const float3& normal, float32 angle, float32 size, float32 depth )
     {
         // 법선에 가장 덜 나란한 축에서 접선을 만든다(행-벡터: 행 0 · 1 · 2 가 상자의 축).
-        const float3 up        = float3{ normal }.normalize();
+        const float3 up        = float3{ normal }.normalized();
         const float3 reference = MathUtil::abs( up._y ) < MathUtil::abs( up._x ) ? float3{ 0.0f, 1.0f, 0.0f } : float3{ 1.0f, 0.0f, 0.0f };
         const float3 tangent   = reference.cross( up ).normalized();
         const float3 bitangent = tangent.cross( up );

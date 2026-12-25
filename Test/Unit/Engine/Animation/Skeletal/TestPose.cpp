@@ -138,7 +138,7 @@ SW_TEST_CASE( PoseTest, BlendsMatchPerBoneMath )
             const bool bOpposite = first.getBoneTransform( boneIndex )._rotation.dot( source._rotation ) < 0.0f;
             expected._rotation += source._rotation * ( bOpposite ? -weight : weight );
         }
-        expected._rotation = expected._rotation.normalize();
+        expected._rotation = expected._rotation.normalized();
         PoseTestUtil::expectBone( blended, boneIndex, expected );
         PoseTestUtil::expectBone( inPlace, boneIndex, BoneTransform::blend( first.getBoneTransform( boneIndex ), second.getBoneTransform( boneIndex ), 0.25f ) );
     }

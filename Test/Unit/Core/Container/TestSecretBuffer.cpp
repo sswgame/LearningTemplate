@@ -22,7 +22,7 @@ SW_TEST_CASE( SecretBufferTest, GrowsAndConsumesLines )
     }
     SW_EXPECT_EQUAL( expected, string( buffer.view() ) );
 
-    buffer.secureClear();
+    buffer.secureZero();
     buffer.append( "first line\nsecond" );
     const size_t lineEnd = buffer.view().find( '\n' );
     buffer.consumeFront( lineEnd + 1 );
@@ -101,7 +101,7 @@ SW_TEST_CASE( SecretBufferTest, WritableDataSurvivesConsumeAndTruncate )
 
     const size_t capacity = buffer.capacity();
     SW_EXPECT_TRUE( capacity >= 12 );
-    buffer.secureClear();
+    buffer.secureZero();
     SW_EXPECT_EQUAL( capacity, buffer.capacity() );
     buffer = SecretBuffer{};
     SW_EXPECT_EQUAL( size_t( 0 ), buffer.capacity() );
@@ -140,7 +140,7 @@ SW_TEST_CASE( SecretBufferTest, SwapExchangesBlocksWithoutCopies )
     const uint8* const pInboxBlock = inbox.data();
     SecretBuffer       polling;
     polling.append( "old" );
-    polling.secureClear();
+    polling.secureZero();
     polling.swap( inbox );
     SW_EXPECT_EQUAL( string( "frame-a" ), string( polling.view() ) );
     SW_EXPECT_TRUE( polling.data() == pInboxBlock ); // 사본이 아니라 같은 블록이다

@@ -53,14 +53,14 @@ namespace
 } // namespace
 
 // 증표는 줄 · 내비게이션만 만든다 — 기다림(수확)을 건너뛰고 타일을 바꾸는 코드는 컴파일되지 않는다.
-static_assert( std::is_default_constructible_v<DoublingQueue::Fence> == false, "only PathRequestQueue::complete / clear may create a fence" );
-static_assert( std::is_constructible_v<sw::NavMeshWriteAccess, const sw::PathRequestQueue<sw::NavPathSolver>::Fence&> == false,
+static_assert( std::is_default_constructible_v<DoublingQueue::IdleToken> == false, "only PathRequestQueue::complete / clear may create a fence" );
+static_assert( std::is_constructible_v<sw::NavMeshWriteAccess, const sw::PathRequestQueue<sw::NavPathSolver>::IdleToken&> == false,
                "only SceneNavigationSubsystem may turn a path-query fence into navmesh write access" );
-static_assert( std::is_constructible_v<sw::NavMeshWriteAccess, const DoublingQueue::Fence&> == false, "another queue's fence never grants navmesh write access" );
+static_assert( std::is_constructible_v<sw::NavMeshWriteAccess, const DoublingQueue::IdleToken&> == false, "another queue's fence never grants navmesh write access" );
 
 // 표는 이동만 된다 — 같은 요청을 둘이 쥐거나 핸들 값을 들고 다니다 취소를 빠뜨리는 길이 없다(감사 S-9).
-static_assert( std::is_copy_constructible_v<DoublingQueue::Ticket> == false && std::is_copy_assignable_v<DoublingQueue::Ticket> == false, "a path request ticket is move-only" );
-static_assert( std::is_nothrow_move_constructible_v<DoublingQueue::Ticket>, "tickets live in containers" );
+static_assert( std::is_copy_constructible_v<DoublingQueue::Handle> == false && std::is_copy_assignable_v<DoublingQueue::Handle> == false, "a path request ticket is move-only" );
+static_assert( std::is_nothrow_move_constructible_v<DoublingQueue::Handle>, "tickets live in containers" );
 
 namespace
 {
@@ -75,7 +75,7 @@ SW_TEST_CASE( PathRequestQueueTest, ResultIsReadyOnlyAfterComplete )
 {
     DoublingSolver        solver;
     DoublingQueue         queue{ solver };
-    DoublingQueue::Ticket ticket = queue.request( makeJob( 21 ) );
+    DoublingQueue::Handle ticket = queue.request( makeJob( 21 ) );
     SW_REQUIRE_TRUE( ticket.isValid() );
     SW_EXPECT_TRUE( queue.getState( ticket ) == sw::PathRequestState::Pending );
 
@@ -105,9 +105,9 @@ SW_TEST_CASE( PathRequestQueueTest, CancelledRequestsNeverDeliver )
     DoublingSolver solver;
     DoublingQueue  queue{ solver };
 
-    DoublingQueue::Ticket beforeLaunch = queue.request( makeJob( 1 ) );
+    DoublingQueue::Handle beforeLaunch = queue.request( makeJob( 1 ) );
     beforeLaunch.cancel();
-    DoublingQueue::Ticket afterLaunch = queue.request( makeJob( 2 ) );
+    DoublingQueue::Handle afterLaunch = queue.request( makeJob( 2 ) );
     queue.launch( "Test", nullptr, kAll );
     SW_EXPECT_EQUAL( 1u, solver._preparedCount ); // 버린 요청은 넘기지 않았다
     afterLaunch.cancel();
@@ -131,14 +131,14 @@ SW_TEST_CASE( PathRequestQueueTest, DroppedTicketFreesSlot )
     DoublingSolver solver;
     DoublingQueue  queue{ solver };
     {
-        DoublingQueue::Ticket dropped = queue.request( makeJob( 3 ) );
+        DoublingQueue::Handle dropped = queue.request( makeJob( 3 ) );
         queue.launch( "Test", nullptr, kAll );
     } // 받지 않고 사라진다
     (void)queue.complete();
     SW_EXPECT_EQUAL( uint64{ 0 }, queue.getCompletedCount() ); // 수확에서 버렸다
     SW_EXPECT_EQUAL( 0u, queue.getPendingCount() );
 
-    DoublingQueue::Ticket overwritten = queue.request( makeJob( 4 ) );
+    DoublingQueue::Handle overwritten = queue.request( makeJob( 4 ) );
     overwritten                       = queue.request( makeJob( 5 ) ); // 앞 요청을 덮으면 버려진다
     const uint32 preparedBefore       = solver._preparedCount;         // 앞 구간의 넘기기는 누적 수에 이미 들었다
     queue.launch( "Test", nullptr, kAll );
@@ -157,7 +157,7 @@ SW_TEST_CASE( PathRequestQueueTest, LaunchStopsAtTheBudget )
 {
     DoublingSolver                    solver;
     DoublingQueue                     queue{ solver };
-    sw::vector<DoublingQueue::Ticket> listTicket;
+    sw::vector<DoublingQueue::Handle> listTicket;
     for ( int32 query = 0; query < 5; ++query )
     {
         listTicket.push_back( queue.request( makeJob( query ) ) );
@@ -183,9 +183,9 @@ SW_TEST_CASE( PathRequestQueueTest, RelaunchHarvestsThePreviousBatch )
 {
     DoublingSolver        solver;
     DoublingQueue         queue{ solver };
-    DoublingQueue::Ticket first = queue.request( makeJob( 5 ) );
+    DoublingQueue::Handle first = queue.request( makeJob( 5 ) );
     queue.launch( "Test", nullptr, kAll );
-    DoublingQueue::Ticket second = queue.request( makeJob( 6 ) );
+    DoublingQueue::Handle second = queue.request( makeJob( 6 ) );
     queue.launch( "Test", nullptr, kAll ); // 앞 묶음을 수확한 뒤 둘째를 넘긴다
     SW_EXPECT_TRUE( queue.getState( first ) == sw::PathRequestState::Ready );
     SW_EXPECT_TRUE( queue.getState( second ) == sw::PathRequestState::Pending );
@@ -200,12 +200,12 @@ SW_TEST_CASE( PathRequestQueueTest, ClearDropsEveryRequest )
 {
     DoublingSolver        solver;
     DoublingQueue         queue{ solver };
-    DoublingQueue::Ticket ready = queue.request( makeJob( 7 ) );
+    DoublingQueue::Handle ready = queue.request( makeJob( 7 ) );
     queue.launch( "Test", nullptr, kAll );
     (void)queue.complete();
-    DoublingQueue::Ticket inFlight = queue.request( makeJob( 8 ) );
+    DoublingQueue::Handle inFlight = queue.request( makeJob( 8 ) );
     queue.launch( "Test", nullptr, kAll );
-    DoublingQueue::Ticket queued = queue.request( makeJob( 9 ) );
+    DoublingQueue::Handle queued = queue.request( makeJob( 9 ) );
 
     (void)queue.clear();
     SW_EXPECT_TRUE( queue.getState( ready ) == sw::PathRequestState::Unknown );
@@ -213,7 +213,7 @@ SW_TEST_CASE( PathRequestQueueTest, ClearDropsEveryRequest )
     SW_EXPECT_TRUE( queue.getState( queued ) == sw::PathRequestState::Unknown );
     SW_EXPECT_EQUAL( 0u, queue.getPendingCount() );
     // 비운 뒤에도 줄은 다시 쓴다 — 옛 표의 칸을 새 요청이 다시 써도 옛 표는 새 결과를 받지 못한다(세대).
-    DoublingQueue::Ticket fresh = queue.request( makeJob( 10 ) );
+    DoublingQueue::Handle fresh = queue.request( makeJob( 10 ) );
     queue.launch( "Test", nullptr, kAll );
     (void)queue.complete();
     DoublingJob job;
@@ -229,7 +229,7 @@ SW_TEST_CASE( PathRequestQueueTest, EveryHandleGetsItsOwnResult )
 {
     DoublingSolver                    solver;
     DoublingQueue                     queue{ solver };
-    sw::vector<DoublingQueue::Ticket> listTicket;
+    sw::vector<DoublingQueue::Handle> listTicket;
     for ( int32 query = 0; query < 500; ++query )
     {
         listTicket.push_back( queue.request( makeJob( query ) ) );

@@ -124,7 +124,7 @@ namespace sw
         const bool               bHasPin   = profile.hasPin();
         const auto               addRow    = [&outListRow]( const utf8* pLabel, Command verb, bool bEnabled )
         { outListRow.push_back( PanelRow{ string( pLabel ), hashed_string{}, static_cast<int32>( verb ), 0, bEnabled } ); };
-        addRow( bAnswered ? "Reset age check (PIN)" : "Age check: enter your birth date", bAnswered ? Command::ResetAge : Verb::AgeCheck, bAnswered == false || bHasPin );
+        addRow( bAnswered ? "Reset age check (PIN)" : "Age check: enter your birth date", bAnswered ? Command::ResetAge : Command::AgeCheck, bAnswered == false || bHasPin );
         addRow( bHasPin ? "Change parental PIN" : "Set parental PIN", Command::SetPin, true );
         builder.clear();
         builder.append( "Parental limit: " );

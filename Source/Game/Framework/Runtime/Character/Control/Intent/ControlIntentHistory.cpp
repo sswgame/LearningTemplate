@@ -57,7 +57,7 @@ namespace sw
 
     void ControlIntentHistory::record( uint32 tick, const TComponentHandle<PawnComponent>& pawn, const hashed_string& pawnName, const ControlIntent& intent )
     {
-        const unordered_map<uint64, int32>::const_iterator found      = _mapComponentIDToTrack.find( pawn.getObjectID() );
+        const unordered_map<uint64, int32>::const_iterator found      = _mapComponentIDToTrack.find( pawn.getComponentID() );
         const int32                                        trackIndex = found != _mapComponentIDToTrack.end() ? found->second : static_cast<int32>( _listTrack.size() );
         if ( found == _mapComponentIDToTrack.end() )
         {
@@ -66,7 +66,7 @@ namespace sw
             created._ring.initialize( _capacityTicks );
             created._pawnName = pawnName;
             created._pawn     = pawn;
-            _mapComponentIDToTrack.emplace( pawn.getObjectID(), trackIndex );
+            _mapComponentIDToTrack.emplace( pawn.getComponentID(), trackIndex );
         }
         appendTick( trackIndex, tick, intent );
     }

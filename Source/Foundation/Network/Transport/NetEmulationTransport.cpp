@@ -388,7 +388,7 @@ namespace sw
             if ( bOutage || _random.nextFloat() < conditions._lossRate )
             {
                 ++( bOutage ? _stats._outageDroppedCount : _stats._incomingDroppedCount );
-                _receivedBytes.secureClear(); // 버린 데이터그램을 다음 받기까지 들고 있지 않는다
+                _receivedBytes.secureZero(); // 버린 데이터그램을 다음 받기까지 들고 있지 않는다
                 continue;
             }
             bool           bReordered = false; // 받는 쪽 뒤바꿈은 `_incomingDelayedCount` 로만 센다
