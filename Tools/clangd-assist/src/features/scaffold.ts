@@ -90,7 +90,7 @@ export async function generateMock(host: Host, uri: string, position: Position, 
     return edits.finish();
 }
 
-/** 함수 위에 `///` 문서 주석 뼈대 */
+// 함수 위에 블록 문서 주석 뼈대(이 저장소 헤더의 꼴). 인자 · 반환이 없으면 한 줄이고, 줄 끝 공백을 남기지 않는다
 export async function generateDocComment(host: Host, uri: string, position: Position): Promise<FeatureResult> {
     const session = new Session(host);
     const document = await session.document(uri);
@@ -103,9 +103,10 @@ export async function generateDocComment(host: Host, uri: string, position: Posi
     const span = findReturnType(document.text, start, declarator);
     const returns = span && document.text.slice(...span) !== 'void';
     const indent = document.lines.indentAt(start);
-    const lines = ['@brief ', ...declarator.params.filter(p => p.name).map(p => `@param ${p.name} `), ...(returns ? ['@return '] : [])];
+    const tags = [...declarator.params.filter(p => p.name).map(p => `@param ${p.name}`), ...(returns ? ['@return'] : [])];
+    const lines = tags.length ? ['/**', ' * @brief', ...tags.map(tag => ` * ${tag}`), ' */'] : ['/** @brief */'];
     const edits = new Edits();
-    edits.replace(document, line, line, lines.map(l => `${indent}/// ${l}${eolOf(document.text)}`).join(''));
+    edits.replace(document, line, line, lines.map(l => `${indent}${l}${eolOf(document.text)}`).join(''));
     return edits.finish();
 }
 

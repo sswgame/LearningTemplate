@@ -94,6 +94,19 @@ const CASES: [string, () => Promise<string | void>][] = [
             await vscode.commands.executeCommand('workbench.action.files.revert');
         }
     }],
+    ['스니펫이 편집기 들여쓰기로 들어간다', async () => {
+        const editor = await open('shapes.cpp', '#include');
+        const end = editor.document.lineAt(editor.document.lineCount - 1).range.end;
+        editor.selection = new vscode.Selection(end, end);
+        try {
+            await vscode.commands.executeCommand('editor.action.insertSnippet', { langId: 'cpp', name: '클래스' });
+            await until('클래스 스니펫', () => /class Name\r?\n\{\r?\npublic:\r?\n {4}Name\(\);\r?\n\r?\nprivate:\r?\n {4}\r?\n\};/.test(editor.document.getText()),
+                10000, () => JSON.stringify(editor.document.getText().slice(-120)));
+        } finally {
+            await vscode.window.showTextDocument(editor.document);
+            await vscode.commands.executeCommand('workbench.action.files.revert');
+        }
+    }],
     ['짝 선언 · 정의로 이동', async () => {
         await open('shapes.cpp', 'return _width');
         await vscode.commands.executeCommand('clangdAssist.goToCounterpart');

@@ -1,10 +1,10 @@
 # clangd Assist
 
-clangd 에 없는 ReSharper C++ 의 편의 기능을 더하는 VS Code 확장입니다. C++ 를 직접 분석하지 않고 [vscode-clangd](https://github.com/clangd/vscode-clangd) 가 띄운 clangd 에 물어(`documentSymbol` · `references` · `implementation` · `definition` · `declaration` · `typeDefinition` · `completion` · `textDocument/ast` · `textDocument/symbolInfo`) 편집을 만듭니다.
+ReSharper C++ · Visual Assist 가 주는 편의 기능 가운데 clangd 와 VS Code 에 없는 것(이동 · 사용처 강조 · 리팩터링 · 코드 생성)을 더하는 VS Code 확장입니다. C++ 를 직접 분석하지 않고 [vscode-clangd](https://github.com/clangd/vscode-clangd) 가 띄운 clangd 에 물어(`documentSymbol` · `references` · `implementation` · `definition` · `declaration` · `typeDefinition` · `typeHierarchy` · `documentHighlight` · `documentLink` · `completion` · `textDocument/ast` · `textDocument/symbolInfo` · `textDocument/switchSourceHeader`) 이동할 곳과 편집을 만듭니다.
 
 ## 쓰는 법
 
-전구(코드 액션) 또는 명령 팔레트의 `clangd Assist:` 명령입니다.
+전구(코드 액션), 명령 팔레트의 `clangd Assist:` 명령, 단축키입니다. 단축키는 C · C++ 편집기에서만 걸리고 VS Code 기본 키와 겹치지 않습니다(사용자 키 설정이 앞섭니다).
 
 <!-- 명령 표: src/commands.ts 에서 만든다(npm run compile) -->
 ### 이동
@@ -54,9 +54,32 @@ clangd 에 없는 ReSharper C++ 의 편의 기능을 더하는 VS Code 확장입
 | 가상 함수 재정의… | 클래스 이름 | 아직 재정의하지 않은 가상 함수(순수 포함)를 골라 선언합니다 |
 | 파생 클래스 만들기… | 클래스 이름 | 생성자를 상속하는 뼈대. 순수 가상은 clangd 의 Override pure virtual methods 로 채웁니다 |
 | Google Mock 클래스 생성 | 클래스 이름 | 이 클래스가 선언한 가상 함수의 `MOCK_METHOD` |
-| 문서 주석 생성 | 함수 | `@brief` · `@param` · `@return` 뼈대 |
+| 문서 주석 생성 | 함수 | 블록 문서 주석 뼈대(`@brief` · `@param` · `@return`). 인자 · 반환이 없으면 한 줄 |
 | 사용에서 선언 생성 | 선언 없는 호출 · 멤버 | 자유 함수 선언, 객체의 클래스에 멤버 함수 · 멤버 변수 선언 |
 <!-- 명령 표 끝 -->
+
+### 스니펫
+
+이 저장소 서식(Allman 중괄호 · 괄호 안 공백 · 제어문 뒤 공백)으로 쓴 스니펫입니다. 앞말을 치고 고르거나, 글을 선택한 뒤 명령 팔레트의 `Snippets: Surround with Snippet...` 에서 감싸는 것을 고릅니다. 들여쓰기는 편집기 설정을 따릅니다.
+
+<!-- 스니펫 표: snippets/cpp.json 에서 만든다(npm run compile) -->
+| 앞말 | 이름 | 넣는 것 |
+| --- | --- | --- |
+| `once` | 헤더 뼈대 | #pragma once 와 namespace |
+| `cls` | 클래스 | 생성자가 있는 클래스(public 함수, private 필드 순서) |
+| `stc` | 구조체 | 구조체 |
+| `enumc` | enum class | 바탕 형식을 적은 enum class(전방 선언할 수 있다) |
+| `ns` | namespace 로 감싸기 | 선택한 글을 namespace 로 감싼다 |
+| `ifb` | if 로 감싸기 | 선택한 글을 중괄호 if 로 감싼다 |
+| `ife` | if else | if · else(한 갈래가 중괄호를 쓰면 모두 쓴다) |
+| `forr` | 범위 for 로 감싸기 | 선택한 글을 범위 for 로 감싼다 |
+| `fori` | 색인 for 로 감싸기 | 선택한 글을 색인 for 로 감싼다 |
+| `whl` | while 로 감싸기 | 선택한 글을 while 로 감싼다 |
+| `swc` | switch | 열거 switch(열거자를 모두 처리하면 default 를 두지 않는다) |
+| `#if` | #if 로 감싸기 | 선택한 글을 #if · #endif 로 감싼다 |
+| `blk` | 블록으로 감싸기 | 선택한 글을 중괄호 블록으로 감싼다 |
+| `doc` | 문서 주석 | 한 줄 문서 주석 |
+<!-- 스니펫 표 끝 -->
 
 ## 고치지 않는 곳
 
@@ -82,6 +105,10 @@ clangd 에 없는 ReSharper C++ 의 편의 기능을 더하는 VS Code 확장입
 - 편집은 한 번에 적용하며 실행 취소 한 번으로 되돌립니다.
 - 전처리 지시문이 섞인 초기화 목록, function-try-block, 템플릿 클래스의 정의 · 연산자 생성은 하지 않습니다.
 - 인자를 `a<b, c>d` 처럼 공백 없이 쓴 비교 둘로 넘기는 호출은 템플릿 인자로 읽습니다.
+- 만드는 글은 괄호 안 공백(`f( a )`) · Allman 중괄호로 쓰고, `if` 표기는 그 파일의 첫 `if` 를 따릅니다(없으면 `if ( x )`). 줄 맞춤은 저장할 때 clang-format 이 합니다.
+- `#include 추가` 는 clangd 가 코드 완성에 붙여 주는 편집을 씁니다. clangd 를 `--header-insertion=never` 로 띄웠거나 그 헤더를 이미 직접 포함했으면 넣을 것이 없습니다.
+- `관련 위치로 이동` 의 기반 함수는 `override` · `final` 을 적은 선언에서만 찾습니다.
+- 고정한 강조는 그 파일 안의 사용처만 칠합니다(다른 파일은 참조 찾기). 파일을 닫으면 풀립니다.
 
 ## 설정
 
@@ -94,46 +121,64 @@ clangd 에 없는 ReSharper C++ 의 편의 기능을 더하는 VS Code 확장입
 
 들여쓰기는 편집기의 `editor.tabSize` · `editor.insertSpaces` 를 따릅니다.
 
-## ReSharper C++ 와의 차이
+## ReSharper C++ · Visual Assist 와의 차이
 
-기준은 ReSharper C++ 도움말의 [리팩터링](https://www.jetbrains.com/help/resharper/Refactorings_for_CPP.html) · [컨텍스트 액션](https://www.jetbrains.com/help/resharper/Reference__Options__Languages__CPP__Context_Actions.html) · [코드 생성](https://www.jetbrains.com/help/resharper/Code_Generation_in_CPP.html) 목록과 clangd 의 [기능](https://clangd.llvm.org/features) · [22.1.6 tweak 소스](https://github.com/llvm/llvm-project/tree/llvmorg-22.1.6/clang-tools-extra/clangd/refactor/tweaks) 입니다.
+기준은 ReSharper C++ 도움말의 [이동과 검색](https://www.jetbrains.com/help/resharper/Navigation_in_CPP.html) · [코딩 보조](https://www.jetbrains.com/help/resharper/Coding_Assistance_in_CPP.html) · [리팩터링](https://www.jetbrains.com/help/resharper/Refactorings_for_CPP.html) · [컨텍스트 액션](https://www.jetbrains.com/help/resharper/Reference__Options__Languages__CPP__Context_Actions.html) · [코드 생성](https://www.jetbrains.com/help/resharper/Code_Generation_in_CPP.html), Visual Assist 의 [기능 목록](https://www.wholetomato.com/features), clangd 의 [기능](https://clangd.llvm.org/features) · [확장 요청](https://clangd.llvm.org/extensions) · [22.1.6 tweak 소스](https://github.com/llvm/llvm-project/tree/llvmorg-22.1.6/clang-tools-extra/clangd/refactor/tweaks) 입니다.
 
-### clangd 가 제공(만들지 않음)
+### clangd · VS Code 가 제공(만들지 않음)
 
-| ReSharper | clangd |
+| ReSharper C++ · Visual Assist | clangd · VS Code |
 | --- | --- |
+| Go to File · Open File in Solution | VS Code 의 파일로 이동(`Ctrl+P`) |
+| Go to Symbol · Find Symbol in Solution | 작업 영역 심볼(`Ctrl+T`, clangd 색인) |
+| Go to File Member · List Methods in File · File Structure · VA Outline | 파일 심볼(`Ctrl+Shift+O`) · 개요 보기 · 이동 경로(breadcrumbs) |
+| Go to Declaration · GoTo Implementation(이름 위에서) | 정의 · 선언으로 이동(이름 위에서 서로 건너간다) |
+| Find Usages · Find References | 참조 찾기 |
+| Go to Derived Symbols · Type hierarchy | 구현으로 이동 · 형식 계층 보기 |
+| Open Corresponding File · Switch header/source(파일) | `clangd.switchheadersource` |
+| Highlight References to Symbol Under Cursor · 짝 괄호 강조 | 문서 강조(커서가 있는 동안) · VS Code 의 괄호 짝 |
+| Enhanced Syntax Coloring · Parameter Info · Quick Info · Smart Select | 의미 토큰 · 서명 도움말 · hover · 선택 넓히기 |
 | Rename | rename |
 | Extract method / Introduce variable | ExtractFunction / ExtractVariable |
-| Move function definition(클래스 안 ↔ 밖 · 소스 파일) | DefineInline / DefineOutline |
-| Generate case-stubs | PopulateSwitch |
+| Move function definition(클래스 안 ↔ 밖 · 소스 파일) · Move Implementation to Source/Header File | DefineInline / DefineOutline |
+| Generate case-stubs · Add Missing Case Statements | PopulateSwitch |
 | Generate constructor | MemberwiseConstructor |
 | Copy and move operations | SpecialMembers |
-| Generate missing members(순수 가상) | OverridePureVirtuals |
+| Generate missing members(순수 가상) · Implement Interface | OverridePureVirtuals |
 | Convert to scoped enum | ScopifyEnum |
-| Introduce using directive / 제거 | AddUsing / RemoveUsingNamespace |
+| Introduce using directive / 제거 · Add Using Directive | AddUsing / RemoveUsingNamespace |
 | Replace `auto` / `decltype` | ExpandDeducedType |
 | Substitute macro call | ExpandMacro |
 | Convert to raw string literal | RawStringLiteral |
 | `if` 가지 바꾸기(조건은 그대로) / Flip operator arguments | SwapIfBranches / SwapBinaryOperands |
-| `#include` 추가 · 안 쓰는 것 지우기 | include 삽입 · Include Cleaner |
-| 형식 정리 | clang-format |
+| 안 쓰는 `#include` 지우기 · 고르면서 넣는 `#include` | Include Cleaner · 코드 완성의 include 삽입 |
+| 형식 정리 · Sort `#include` · Arrange cv-qualifiers · Format After Paste | clang-format · `editor.formatOnPaste` |
 | 선언 여럿을 하나씩 나누기 | clang-tidy `readability-isolate-declaration` 수정 |
 | 중괄호 추가, `override` 정리, const 멤버 함수, 기본 멤버 초기값, 중첩 namespace, typedef → using, 지정 초기화, 후행 반환 형식 | clang-tidy 수정(`.clang-tidy` 에서 해당 검사를 켠 경우) |
 | Visualize class layout | hover 의 크기 · 오프셋(일부) |
+| Sort Selected Lines · Multiple Clipboards · Navigate Back and Forward | VS Code 의 줄 정렬 · 클립보드 이력 · 뒤로 · 앞으로 |
 
 ### 이 확장이 하는 것
 
-| ReSharper | 상태 |
+| ReSharper C++ · Visual Assist | 상태 |
 | --- | --- |
+| Navigate To · Go to Related Files · GoTo Related | 관련 위치로 이동(선언 · 정의 · 형식 정의 · 기반 함수 · 재정의 · 기반 · 파생 형식 · 짝 파일 · include) |
+| Switch header/source(함수 안에서 선언 ↔ 정의) | 짝 선언 · 정의로 이동 |
+| Go to Next / Previous Member · Move Scope · Go to Containing Declaration | 구현(함수 · 형식만 선다) |
+| Highlight Usages in File | 사용처 강조 고정(읽기 · 쓰기 구분, 여섯 개까지) |
+| Create Declaration | 선언 생성 |
+| Add Forward Declaration | 전방 선언 추가 |
+| Add Include | #include 추가(경로는 clangd 가 정한다) |
+| VA Snippets · Surround With | 스니펫(선택한 글 감싸기 포함) |
 | 빠진 멤버 초기화 · Initialize field from constructor parameter | 구현 |
 | Sort member initializers by the order of initialization | 구현 |
 | Change Signature | 구현. 템플릿 특수화와 연산자 호출 꼴(`a + b`)의 호출부는 목록으로만 보여 줍니다 |
-| Generate definition(s) by declaration | 구현(템플릿 제외) |
-| Generate getters and setters | 구현 |
+| Generate definition(s) by declaration · Create Implementation | 구현(템플릿 제외) |
+| Generate getters and setters · Encapsulate Field(접근자 만들기까지) | 구현 |
 | 선언 · 정의 동기화 | 구현 |
-| Generate overriding members | 구현(clangd 코드 완성이 주는 목록을 여럿 골라 넣습니다) |
+| Generate overriding members · Implement Virtual Methods | 구현(clangd 코드 완성이 주는 목록을 여럿 골라 넣습니다) |
 | Generate equality / relational / stream / hash / swap | 구현(템플릿 제외, 배열 멤버의 순서 비교 제외) |
-| Generate code from usage | 일부. 함수 · 멤버 함수 · 멤버 변수. 새 형식 · 변수는 인자 형식처럼 근거가 될 것이 없어 만들지 않습니다 |
+| Generate code from usage · Create from Usage | 일부. 함수 · 멤버 함수 · 멤버 변수. 새 형식 · 변수는 인자 형식처럼 근거가 될 것이 없어 만들지 않습니다 |
 | Safe Delete | 구현. 인자는 시그니처 변경으로 지웁니다 |
 | Move to Folder | 구현(파일 하나, `-I` 를 읽지 않음) |
 | Inline variable / function / typedef | 구현 |
@@ -141,7 +186,22 @@ clangd 에 없는 ReSharper C++ 의 편의 기능을 더하는 VS Code 확장입
 | Sort definitions by the order of declaration | 구현 |
 | `= default` · `= delete` · pure 붙이기 | 구현 |
 | `?:` ↔ `if`, 중첩 `if` 합치기, DeMorgan, 조건 부정, 선언 나누기 · 합치기 | 구현 |
-| Create derived class, Google Mock 메서드, 문서 주석 생성 | 구현 |
+| Create derived class, Google Mock 메서드, 문서 주석 생성 · Document Method | 구현 |
+
+### 만들지 않은 것
+
+| ReSharper C++ · Visual Assist | 까닭 |
+| --- | --- |
+| Encapsulate Field 의 사용처 바꾸기 | 필드를 처음부터 private 로 두는 코드에서는 바꿀 사용처가 클래스 안뿐이다. 접근자 생성으로 끝난다 |
+| Convert Between Pointer and Instance · Simplify Instance Declaration | `.` ↔ `->` 와 함께 수명 · 소유가 바뀐다. 사용처를 고쳐도 뜻이 같은지 clangd 의 답으로 판정할 수 없다 |
+| Rename Files · Move Selection to New File · Create File | 파일 자리와 빌드 목록은 프로젝트 규칙이 정한다(이 저장소는 `py -3 -m Scripts move-source`). 뼈대는 스니펫 `once` · `cls` |
+| Convert an enum to a string | 열거자 이름은 리플렉션(`ENUM`)이 준다 |
+| Introduce Using Enum · concept 관련 액션 · Convert to structured bindings | C++20 이거나 `auto` 를 좁게 쓰는 규칙과 어긋난다 |
+| Inline Macro(모든 사용) | clangd 의 ExpandMacro 가 한 곳씩 펼친다. 매크로 본문 · 인자 안의 사용은 사람이 봐야 한다 |
+| Replace explicit type with `auto` · Remove braces | 규칙이 `auto` 를 반복자 · 구조적 바인딩으로 제한하고 중괄호는 린트가 정한다 |
+| VA Hashtags · To-do Explorer · 책갈피 · Source Links · 맞춤법 | C++ 분석이 필요 없고 전용 확장이 있다 |
+| Postfix templates · Complete Statement · Rearrange Code · Acronyms · Shorthand | 입력 보조. 스니펫과 VS Code 의 줄 옮기기 · 다중 커서로 한다 |
+| Address Resolver · PDB Explorer · VA Memory View · VA Step Filter | 디버거의 일이다 |
 
 ## 개발
 
@@ -150,9 +210,9 @@ npm ci
 npm test            # 컴파일 + 단위 테스트 + 실제 clangd 테스트(clangd 가 없으면 건너뜀, CLANGD_PATH 로 지정)
 npm run test:vscode # 설치된 VS Code 를 임시 프로필로 띄워 명령 · 편집 적용 확인(VSCODE_EXE)
 npm run package     # clangd-assist-<판>.vsix
-code --install-extension clangd-assist-0.2.1.vsix
+code --install-extension clangd-assist-0.3.0.vsix
 ```
 
 `src/core/` 는 VS Code · clangd 를 모르는 함수, `src/features/` 는 `Host`(LSP 요청 + 문서 열기)만 아는 기능, `src/extension.ts` 는 VS Code 배선입니다.
 
-명령은 `src/commands.ts` 의 표 한 곳에서 더하고 뺍니다(이름 · 제목 · 전구 조건 · 단축키 · 실행 · 이 문서의 표 한 줄). `npm run compile` 이 그 표에서 `package.json` 의 `contributes.commands` · `keybindings` 와 위 "쓰는 법" 의 표를 다시 만듭니다(`src/manifest.ts`). 두 곳은 손으로 고치지 않습니다. 사용자에게 묻는 창은 `src/ui.ts` 의 `Ui` 를 거치므로 명령 흐름을 VS Code 없이 테스트합니다(`Tests/fakeUi.ts`).
+명령은 `src/commands.ts` 의 표 한 곳에서 더하고 뺍니다(이름 · 제목 · 전구 조건 · 단축키 · 실행 · 이 문서의 표 한 줄). 스니펫은 `snippets/cpp.json` 한 곳입니다. `npm run compile` 이 그 둘에서 `package.json` 의 `contributes.commands` · `keybindings` · `snippets` 와 위 "쓰는 법" 의 표를 다시 만듭니다(`src/manifest.ts`). 만든 곳은 손으로 고치지 않습니다. 사용자에게 묻는 창은 `src/ui.ts` 의 `Ui` 를 거치므로 명령 흐름을 VS Code 없이 테스트합니다(`Tests/fakeUi.ts`).

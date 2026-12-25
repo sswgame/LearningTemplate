@@ -210,6 +210,8 @@ export const COMMANDS: Command[] = [
         id: 'addForwardDeclaration', title: '전방 선언 추가', group: '만들기', place: '형식 이름 · 그 형식의 변수',
         does: '`class X;` 를 이 파일에 열린 그 namespace 의 전방 선언 묶음에 이름 순으로(없으면 include 뒤에 namespace 와 함께) 넣고, '
             + '그 헤더를 직접 include 한 줄을 알려 줍니다. 템플릿 · 클래스 안 형식 · 바탕 형식 없는 enum 은 만들지 않습니다',
+        // 전방 선언으로 충분한 자리는 함수 밖의 포인터 · 참조 선언이다
+        light: { kind: 'refactor.rewrite', when: c => !c.inFunction && /[*&]/.test(c.line) },
         run: i => addForwardDeclaration(i.host, i.uri, i.position, i.style.indentUnit),
     },
     {
@@ -304,7 +306,7 @@ export const COMMANDS: Command[] = [
     },
     {
         id: 'generateDocComment', title: '문서 주석 생성', group: '만들기', place: '함수',
-        does: '`@brief` · `@param` · `@return` 뼈대',
+        does: '블록 문서 주석 뼈대(`@brief` · `@param` · `@return`). 인자 · 반환이 없으면 한 줄',
         light: { kind: 'refactor.rewrite', when: onFunctionName },
         run: i => generateDocComment(i.host, i.uri, i.position),
     },

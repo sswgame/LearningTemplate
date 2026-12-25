@@ -1,12 +1,16 @@
-// 명령 표(commands.ts)에서 package.json 의 contributes 와 README 의 명령 표를 만든다. `npm run compile` 이 부른다.
+// 명령 표(commands.ts)와 스니펫(snippets/cpp.json)에서 package.json 의 contributes 와 README 의 표를 만든다. `npm run compile` 이 부른다.
 // VS Code 는 명령 · 단축키를 정적 매니페스트에서만 읽으므로 표를 한 곳에 두려면 만들어 넣어야 한다.
-// 출처: https://code.visualstudio.com/api/references/contribution-points#contributes.commands · #contributes.keybindings
+// 출처: https://code.visualstudio.com/api/references/contribution-points#contributes.commands · #contributes.keybindings · #contributes.snippets
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Command, commandId, COMMANDS, GROUPS } from './commands';
 
 const CATEGORY = 'clangd Assist';
 const EDITOR = 'editorTextFocus && editorLangId =~ /^(c|cpp)$/';
+const SNIPPETS = './snippets/cpp.json';
+
+/** 출처: https://code.visualstudio.com/docs/editing/userdefinedsnippets#_create-your-own-snippets */
+export interface Snippet { prefix: string; description: string; body: string[] }
 
 interface Manifest { contributes: Record<string, unknown> }
 
@@ -17,6 +21,7 @@ export function renderManifest(manifest: Manifest, commands: Command[]): Manifes
             ...manifest.contributes,
             commands: commands.map(c => ({ command: commandId(c), title: c.title, category: CATEGORY })),
             keybindings: commands.filter(c => c.key).map(c => ({ command: commandId(c), key: c.key, when: EDITOR })),
+            snippets: [{ language: 'cpp', path: SNIPPETS }],
         },
     };
 }
@@ -44,14 +49,22 @@ export function renderCommandTables(commands: Command[]): string {
     return sections.join('\n\n');
 }
 
-const BEGIN = '<!-- 명령 표: src/commands.ts 에서 만든다(npm run compile) -->';
-const END = '<!-- 명령 표 끝 -->';
+export function renderSnippetTable(snippets: Record<string, Snippet>): string {
+    const rows = Object.entries(snippets).map(([name, snippet]) => `| \`${snippet.prefix}\` | ${cell(name)} | ${cell(snippet.description)} |`);
+    return ['| 앞말 | 이름 | 넣는 것 |', '| --- | --- | --- |', ...rows].join('\n');
+}
 
-export function renderReadme(readme: string, commands: Command[]): string {
-    const start = readme.indexOf(BEGIN);
-    const end = readme.indexOf(END);
-    if (start < 0 || end < start) throw new Error(`README.md 에 '${BEGIN}' … '${END}' 구간이 없습니다`);
-    return `${readme.slice(0, start)}${BEGIN}\n${renderCommandTables(commands)}\n${readme.slice(end)}`;
+/** README 의 `<!-- name: … -->` 과 `<!-- name 끝 -->` 사이를 body 로 바꾼다 */
+function replaceRegion(readme: string, name: string, body: string): string {
+    const begin = readme.indexOf(`<!-- ${name}:`);
+    const head = readme.indexOf('-->', begin) + 3;
+    const end = readme.indexOf(`<!-- ${name} 끝 -->`);
+    if (begin < 0 || end < head) throw new Error(`README.md 에 '<!-- ${name}: … -->' … '<!-- ${name} 끝 -->' 구간이 없습니다`);
+    return `${readme.slice(0, head)}\n${body}\n${readme.slice(end)}`;
+}
+
+export function renderReadme(readme: string, commands: Command[], snippets: Record<string, Snippet>): string {
+    return replaceRegion(replaceRegion(readme, '명령 표', renderCommandTables(commands)), '스니펫 표', renderSnippetTable(snippets));
 }
 
 function rewrite(path: string, render: (text: string) => string): void {
@@ -64,5 +77,6 @@ if (require.main === module) {
     // out/src/manifest.js → 확장 폴더
     const root = join(__dirname, '..', '..');
     rewrite(join(root, 'package.json'), text => `${JSON.stringify(renderManifest(JSON.parse(text) as Manifest, COMMANDS), null, 4)}\n`);
-    rewrite(join(root, 'README.md'), text => renderReadme(text, COMMANDS));
+    const snippets = JSON.parse(readFileSync(join(root, SNIPPETS), 'utf8')) as Record<string, Snippet>;
+    rewrite(join(root, 'README.md'), text => renderReadme(text, COMMANDS, snippets));
 }

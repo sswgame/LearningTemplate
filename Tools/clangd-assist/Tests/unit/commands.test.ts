@@ -50,27 +50,34 @@ test('전구는 커서 자리에 맞는 명령만 띄운다', () => {
     assert.ok(inBody.includes('mergeIf') && inBody.includes('deMorgan') && inBody.includes('introduceField'));
     assert.ok(!inBody.includes('generateEquality') && !inBody.includes('toIf') && !inBody.includes('introduceTypedef'));
     assert.ok(lights(12, '    return a ? 1 : 2;', true).includes('introduceTypedef'));
+    // 선언 생성은 정의 줄에만, 전방 선언은 함수 밖의 포인터 · 참조 줄에만
+    assert.ok(lights(10, 'int pick(bool a, bool b)').includes('generateDeclaration') && !onMethod.includes('generateDeclaration'));
+    assert.ok(lights(5, '    const Shape* _shape;').includes('addForwardDeclaration'));
+    assert.ok(!inBody.includes('addForwardDeclaration') && !lights(5, '    int _width;').includes('addForwardDeclaration'));
     assert.deepEqual(lights(30, '#include "box.h"'), ['moveToFolder']);
 });
 
 test('매니페스트: 명령 · 단축키는 표에서 나오고 다른 칸은 그대로다', () => {
     const before = { name: 'x', contributes: { commands: [{ command: 'old' }], configuration: { title: 't' } } };
-    const { contributes } = renderManifest(before, COMMANDS) as { contributes: { commands: { command: string; title: string }[]; keybindings: { command: string; key: string; when: string }[]; configuration: unknown } };
+    const { contributes } = renderManifest(before, COMMANDS) as { contributes: { commands: { command: string; title: string }[]; keybindings: { command: string; key: string; when: string }[]; snippets: { language: string; path: string }[]; configuration: unknown } };
     assert.deepEqual(contributes.commands.map(c => c.command), COMMANDS.map(commandId));
     assert.deepEqual(contributes.configuration, { title: 't' });
     assert.deepEqual(contributes.keybindings.map(k => k.command), COMMANDS.filter(c => c.key).map(commandId));
     assert.ok(contributes.keybindings.every(k => /editorLangId/.test(k.when)));
+    assert.deepEqual(contributes.snippets, [{ language: 'cpp', path: './snippets/cpp.json' }]);
 });
 
 test('README: 표 구간만 바꾸고 같은 설명의 이웃 명령은 한 줄로 묶는다', () => {
     const tables = renderCommandTables(COMMANDS);
     for (const command of COMMANDS) assert.ok(tables.includes(command.title), command.title);
     assert.match(tables, /\| = default 로 바꾸기 \/ = delete 로 바꾸기 \/ 순수 가상\(= 0\)으로 바꾸기 \|/);
-    const readme = 'head\n<!-- 명령 표: src/commands.ts 에서 만든다(npm run compile) -->\nold\n<!-- 명령 표 끝 -->\ntail\n';
-    const out = renderReadme(readme, COMMANDS);
-    assert.ok(out.startsWith('head\n') && out.endsWith('<!-- 명령 표 끝 -->\ntail\n') && !out.includes('old'));
-    assert.equal(renderReadme(out, COMMANDS), out);
-    assert.throws(() => renderReadme('표 구간 없음', COMMANDS));
+    const snippets = { 이름: { prefix: 'pre', description: '설명', body: ['x'] } };
+    const readme = 'head\n<!-- 명령 표: 만든다 -->\nold\n<!-- 명령 표 끝 -->\nmiddle\n<!-- 스니펫 표: 만든다 -->\nold\n<!-- 스니펫 표 끝 -->\ntail\n';
+    const out = renderReadme(readme, COMMANDS, snippets);
+    assert.ok(out.startsWith('head\n<!-- 명령 표: 만든다 -->\n### 이동') && out.endsWith('| `pre` | 이름 | 설명 |\n<!-- 스니펫 표 끝 -->\ntail\n'), out.slice(-200));
+    assert.ok(out.includes('<!-- 명령 표 끝 -->\nmiddle\n<!-- 스니펫 표: 만든다 -->\n| 앞말') && !out.includes('old'));
+    assert.equal(renderReadme(out, COMMANDS, snippets), out);
+    assert.throws(() => renderReadme('표 구간 없음', COMMANDS, snippets));
 });
 
 test('시그니처 창: 인자를 더하고 옮기고 지워도 옛 번호를 지킨다', async () => {

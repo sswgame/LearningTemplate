@@ -182,7 +182,7 @@ struct Square : Shape
     });
     await withProject({ 'shape.h': header, 'shape.cpp': source }, async ({ host, uri, read, check }) => {
         write(await generateDocComment(host, uri('shape.h'), at(header, 'area')));
-        assert.ok(read('shape.h').includes('    /// @brief \n    /// @param scale \n    /// @return \n    virtual int area'), read('shape.h'));
+        assert.ok(read('shape.h').includes('    /**\n     * @brief\n     * @param scale\n     * @return\n     */\n    virtual int area'), read('shape.h'));
         await check(['shape.cpp']);
     });
 });

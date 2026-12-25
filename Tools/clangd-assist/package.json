@@ -1,8 +1,8 @@
 {
     "name": "clangd-assist",
     "displayName": "clangd Assist",
-    "description": "clangd 를 보조하는 C++ 리팩터링 · 코드 생성: 시그니처 변경, inline · introduce, 안전 삭제, 연산자 · 정의 생성, 식 다시 쓰기",
-    "version": "0.2.1",
+    "description": "clangd 를 보조하는 C++ 이동 · 사용처 강조 · 리팩터링 · 코드 생성: 짝 선언 · 정의와 관련 위치 이동, 강조 고정, 시그니처 변경, inline · introduce, 안전 삭제, 선언 · 정의 · 연산자 생성, 전방 선언 · include 추가, 스니펫",
+    "version": "0.3.0",
     "publisher": "sw",
     "private": true,
     "license": "MIT",
@@ -306,6 +306,12 @@
                 "command": "clangdAssist.pinHighlight",
                 "key": "ctrl+shift+f7",
                 "when": "editorTextFocus && editorLangId =~ /^(c|cpp)$/"
+            }
+        ],
+        "snippets": [
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp.json"
             }
         ]
     },
