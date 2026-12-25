@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  출하 정산 — 출하함에 순무 하나를 넣고 자면 그날 밤 판매가(harvest_valley.crops.xml 의 sellPrice 60)만큼 돈이 는다. 시작 돈은 500(FarmGameModeComponent::_startingGold)이다.
+  출하함(13.4, 1)은 거리 1.7 m 안에서 받는다. 다리 게시판(14, 4.5)에서 아래로 2.4 m 걸으면 (14, 2.1)로 1.25 m 앞이다.
+  실행: App -scenario=dev/game/automation/testbed/harvest_valley_ship.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.harvest_valley_ship" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Object.Exists" target="Villager.pierre" equals="1" timeoutFrames="60"/>
+	<Expect watch="Session.Money" equals="500"/>
+	<Expect watch="Farm.ShippedCount" equals="0"/>
+	<DevCommand line="farm.give FarmGameMode turnip 1"/>
+	<!-- 멀리서는 넣지 못한다 -->
+	<Action name="Farm.Ship"/>
+	<AdvanceSimulation frames="5"/> <!-- 거절은 상태가 바뀌지 않는다(일어나지 않음 — 시간이 내용) -->
+	<Expect watch="Farm.ShippedCount" equals="0"/>
+	<ExpectLog id="FarmGameMode.StandNextShippingBin" count="1"/>
+	<DevCommand line="farm.goto FarmGameMode bridge"/>
+	<ActionAxis name="Move" y="-1" holdTime="0.6"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<Action name="Farm.Ship"/>
+	<WaitUntil watch="Farm.ShippedCount" equals="1" timeoutFrames="20"/>
+	<!-- 돈은 하루 끝에 들어온다 -->
+	<Expect watch="Session.Money" equals="500"/>
+	<Expect watch="Inventory.ItemCount" target="PlayerController" key="turnip" equals="0"/>
+	<Action name="Farm.Sleep"/>
+	<WaitUntil watch="Farm.ShippedCount" equals="0" timeoutFrames="30"/>
+	<Expect watch="Clock.Day" equals="1"/>
+	<Expect watch="Session.Money" equals="560"/>
+	<ExpectLog id="FarmGameMode.GoodMorningYearShipped" contains="shipped for 60G" count="1"/>
+	<Pass/>
+</Scenario>
