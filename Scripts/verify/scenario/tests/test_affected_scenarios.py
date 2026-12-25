@@ -17,7 +17,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # Scripts
 
 from verify.scenario import affected_scenarios  # noqa: E402
-from verify.scenario.affected_scenarios import Reach, collect_references, extract_tokens, find_asset_reach, find_source_reach, map_meta_identities, read_file_tokens, resolve_token, select_reached  # noqa: E402
+from verify.scenario.affected_scenarios import Reach, extract_tokens, find_asset_reach, find_source_reach, read_file_tokens, resolve_references, resolve_token, select_reached  # noqa: E402
 from assets.asset_guid import ImportedFolder, make_meta_text  # noqa: E402
 
 IMPORTED = [ImportedFolder("models", (".glb",), (".mesh",), True)]
@@ -32,7 +32,7 @@ TEXT = {
     "game/g/materials/stone.material": '<MaterialDef shader="engine/shaders/lit.hlsl"/>',
     "engine/shaders/lit.hlsl": '  #include "light.hlsli"\n',
 }
-REFERENCES = {path: collect_references(path, text, CONTENT, {GUID: "game/g/textures/wall.png"}, IMPORTED) for path, text in TEXT.items()}
+REFERENCES = {path: resolve_references(path, extract_tokens(path, text), CONTENT, {GUID: "game/g/textures/wall.png"}, IMPORTED) for path, text in TEXT.items()}
 
 
 class ScenarioReachTest(unittest.TestCase):
@@ -45,13 +45,15 @@ class ScenarioReachTest(unittest.TestCase):
         source_guid = "0123456789abcdef0011223344556677"
         output_guid = "a1b2c3d4e5f60718293a4b5c6d7e8f90"   # 표의 줄 — 이름에서 짐작하지 않는다
         meta_text = make_meta_text(SOURCE, source_guid, outputs=((".mesh", output_guid),))
-        map_guid = map_meta_identities(SOURCE + ".meta", meta_text)
+        map_guid = dict.fromkeys(extract_tokens(SOURCE + ".meta", meta_text).guids, SOURCE)   # 메타의 GUID 는 모두 그 원본을 가리킨다(`read_reference_map`)
         self.assertEqual(map_guid, {source_guid: SOURCE, output_guid: SOURCE})
-        self.assertEqual(collect_references("game/g/maps/a.scene.xml", f'<Mesh mesh="guid:{output_guid}"/>', CONTENT, map_guid, IMPORTED), {SOURCE})
-        self.assertEqual(map_meta_identities(SOURCE + ".meta", "<NotMeta/>"), {})
+        scene = "game/g/maps/a.scene.xml"
+        self.assertEqual(resolve_references(scene, extract_tokens(scene, f'<Mesh mesh="guid:{output_guid}"/>'), CONTENT, map_guid, IMPORTED), {SOURCE})
+        self.assertEqual(extract_tokens(SOURCE + ".meta", "<NotMeta/>").guids, (), "읽지 못한 메타는 GUID 가 없다")
 
     def test_include_resolves_from_the_shader_root_of_a_domain(self) -> None:
-        reference = collect_references("game/g/shaders/water.hlsl", '#include "post/tone.hlsli"\n#include "missing.hlsli"\n', CONTENT, {}, IMPORTED)
+        shader = "game/g/shaders/water.hlsl"
+        reference = resolve_references(shader, extract_tokens(shader, '#include "post/tone.hlsli"\n#include "missing.hlsli"\n'), CONTENT, {}, IMPORTED)
         self.assertEqual(reference, {"engine/shaders/post/tone.hlsli"})
 
     def test_changed_include_model_and_guid_target_reach_the_scenario(self) -> None:

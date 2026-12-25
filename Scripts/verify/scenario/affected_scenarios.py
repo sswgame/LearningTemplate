@@ -67,7 +67,7 @@ class Reach:
 
 @dataclass(frozen=True)
 class FileTokens:
-    """글 에셋 · 메타 하나에서 뽑은 낱말. 낱말이 가리키는 파일은 Content 목록 전체가 있어야 정해지므로(`_resolve_references`) 캐시에는 낱말만 둔다."""
+    """글 에셋 · 메타 하나에서 뽑은 낱말. 낱말이 가리키는 파일은 Content 목록 전체가 있어야 정해지므로(`resolve_references`) 캐시에는 낱말만 둔다."""
 
     paths: tuple[str, ...]                # 주석 밖의 경로 낱말
     guids: tuple[str, ...]                # 주석 밖의 GUID 낱말. 메타는 원본 GUID 와 산출물 표의 GUID
@@ -116,7 +116,7 @@ def resolve_token(token: str, set_content: frozenset[str] | set[str], list_impor
     return None
 
 
-def _resolve_references(path: str, tokens: FileTokens, set_content: frozenset[str] | set[str], map_guid: Mapping[str, str], list_imported: Sequence[ImportedFolder]) -> set[str]:
+def resolve_references(path: str, tokens: FileTokens, set_content: frozenset[str] | set[str], map_guid: Mapping[str, str], list_imported: Sequence[ImportedFolder]) -> set[str]:
     """글 파일 하나의 낱말(@p tokens)이 가리키는 Content 파일들."""
     set_reference = {resolved for token in tokens.paths if (resolved := resolve_token(token, set_content, list_imported)) is not None}
     set_reference |= {map_guid[guid] for guid in tokens.guids if guid in map_guid}
@@ -127,16 +127,6 @@ def _resolve_references(path: str, tokens: FileTokens, set_content: frozenset[st
             set_reference.add(candidate)
     set_reference.discard(path)
     return set_reference
-
-
-def collect_references(path: str, text: str, set_content: frozenset[str] | set[str], map_guid: Mapping[str, str], list_imported: Sequence[ImportedFolder]) -> set[str]:
-    """글 파일 하나가 가리키는 Content 파일들."""
-    return _resolve_references(path, extract_tokens(path, text), set_content, map_guid, list_imported)
-
-
-def map_meta_identities(meta_path: str, text: str) -> dict[str, str]:
-    """원본 `.meta` 하나가 든 GUID → 그 원본(Content 기준). 원본 GUID 와 산출물 표의 줄 — 산출물은 커밋하지 않으므로 원본으로 잇는다. 읽지 못하면 빈 표다(`asset-ids` 가 알린다)."""
-    return dict.fromkeys(extract_tokens(meta_path, text).guids, find_asset_of(meta_path))
 
 
 def find_asset_of(content_path: str) -> str:
@@ -281,5 +271,5 @@ def read_reference_map(project_root: Path, list_content: Sequence[str]) -> tuple
     map_tokens = read_file_tokens(project_root, [path for path in list_id if path.endswith((*TEXT_SUFFIXES, META_EXTENSION))], _find_token_cache(project_root))
     map_guid = {guid: find_asset_of(path) for path, tokens in map_tokens.items() if path.endswith(META_EXTENSION) for guid in tokens.guids}
     list_imported = load_rules(project_root).list_imported
-    map_reference = {path: _resolve_references(path, tokens, set_content, map_guid, list_imported) for path, tokens in map_tokens.items() if not path.endswith(META_EXTENSION)}
+    map_reference = {path: resolve_references(path, tokens, set_content, map_guid, list_imported) for path, tokens in map_tokens.items() if not path.endswith(META_EXTENSION)}
     return {path: tokens.uses for path, tokens in map_tokens.items() if path.endswith(SCENARIO_SUFFIX)}, map_reference
