@@ -38,7 +38,7 @@ from common.script_command import Command, CommandError, ScriptContext
 from common.script_read_keys import ScriptMember
 from common.verify_lines import LOAD_FAILED_LINE, OVER_BUDGET_LINE
 from verify.preflight.changed_tests import CTEST_LIST_TIMEOUT_SECONDS, parse_ctest_items
-from verify.preflight.history_store import make_ctest_name_regex
+from verify.preflight.history_store import make_ctest_name_regex, read_marker_time
 from verify.preflight.load_report import (ONLINE_PREFIX, ONLINE_REPORT_NAME, ONLINE_TEST_PREFIX, REPORT_NAME, LoadSample, LoadScenario, OnlineSample,
                                           list_load_scenarios, list_new_reports, make_median_online_sample, make_median_sample, read_load_sample, read_online_sample)
 
@@ -455,7 +455,7 @@ class LoadBudgetCommand(Command):
         if args.since is None:
             self.parser.error("check 는 --since 가 필요하다")
         set_deferred = frozenset(name for name in args.deferred.split(",") if name)
-        return self._validate_budgets(table, tags, list_scenario, automation_dir, _list_load_tests(build_dir), (context.main_root / args.since).stat().st_mtime, set_deferred)
+        return self._validate_budgets(table, tags, list_scenario, automation_dir, _list_load_tests(build_dir), read_marker_time(context.main_root / args.since), set_deferred)
 
     @staticmethod
     def _fill_budgets(table: Mapping[str, Any], tags: Sequence[str], list_scenario: Sequence[LoadScenario], automation_dir: Path, build_dir: Path, table_path: Path,
