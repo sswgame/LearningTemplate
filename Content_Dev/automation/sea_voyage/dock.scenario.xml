@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  항해 입항. 시작 자리의 난파선에서 보물(120G)을 건지고, 북쪽 항구까지 몰고 가 닻을 내린 뒤 수리하고 첫 강화(80G)를 산다. 끝에 저장 · 불러오기로 판 상태가 실리는지 본다.
+  항해 입항. 시작 자리의 난파선에서 보물(120G)을 건지고, 북쪽 항구까지 몰고 가 닻을 내린 뒤 수리하고 첫 강화(80G)를 산다. 끝에 저장 · 불러오기로 판 상태와 배의 자리 · 속도가 실리는지 본다.
   실행: App -scenario=dev/automation/sea_voyage/dock.scenario.xml -unattended
 -->
-<Scenario name="game.sea_voyage.dock" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.sea_voyage.dock" fixedDelta="0.0166667" timeoutFrames="9600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="seavoyage"/>
 	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="SeaVoyage.Charted" atLeast="1" timeoutFrames="120"/>
@@ -34,12 +34,20 @@
 	<Screenshot file="seavoyage_shore_off.ppm"/>
 	<Variable name="gv_timeScale" value="1"/>
 	<ExpectImagesDiffer first="seavoyage_shore_on.ppm" second="seavoyage_shore_off.ppm" minDiffering="0.002"/>
-	<!-- 항해 저장: 저장한 뒤 한 번 더 수리하고(입항 2) 불러오면 저장 때의 판이다 — 입항 1, 산 강화 1, 금화와 해도가 남아 있다(새 판이면 모두 0) -->
+	<!-- 항해 저장: 닻을 내린 항구에서 저장하고, 한 번 더 수리한 뒤(입항 2) 후진으로 항구를 나가며 다른 슬롯에 저장한다. 첫 저장을 불러오면 저장 때의 판이다 — 입항 1, 산 강화 1, 금화와 해도가 남아 있고(새 판이면 모두 0), 배는 항구에 닻으로 서 있다 -->
 	<Store watch="Save.Written" as="writtenBefore"/>
 	<DevCommand line="game.save sea_voyage/dock"/>
 	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWall="10"/>
 	<Action name="SeaVoyage.Dock"/>
 	<WaitUntil watch="SeaVoyage.Docks" atLeast="2" timeoutFrames="60"/>
+	<Action name="SeaVoyage.Anchor"/>
+	<Press slot="Key.K"/>
+	<WaitUntil watch="Boat.ForwardSpeed" target="PlayerShip" atMost="-2" timeoutFrames="600"/>
+	<WaitUntil watch="SeaVoyage.InPort" equals="0" timeoutFrames="600"/>
+	<Store watch="Save.Written" as="writtenBefore"/>
+	<DevCommand line="game.save sea_voyage/under_way"/>
+	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWall="10"/>
+	<Release slot="Key.K"/>
 	<Store watch="Save.Loaded" as="loadedBefore"/>
 	<DevCommand line="game.load sea_voyage/dock"/>
 	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWall="10"/>
@@ -47,5 +55,15 @@
 	<Expect watch="SeaVoyage.Upgrades" equals="1"/>
 	<Expect watch="SeaVoyage.Gold" atLeast="1"/>
 	<Expect watch="SeaVoyage.Charted" atLeast="1"/>
+	<AdvanceSimulation frames="30"/>
+	<Expect watch="SeaVoyage.InPort" equals="1"/>
+	<Expect watch="Boat.ForwardSpeed" target="PlayerShip" near="0" tolerance="0.7"/>
+	<!-- 나가던 저장: 항구 밖의 자리이고, 키를 놓은 채로도 물러나던 속도가 남아 있다(속도를 싣지 않으면 0 에서 다시 선다) -->
+	<Store watch="Save.Loaded" as="loadedBefore"/>
+	<DevCommand line="game.load sea_voyage/under_way"/>
+	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWall="10"/>
+	<WaitUntil watch="SeaVoyage.Docks" equals="2" timeoutFrames="120"/>
+	<WaitUntil watch="Boat.ForwardSpeed" target="PlayerShip" atMost="-1.2" timeoutFrames="10"/>
+	<Expect watch="SeaVoyage.InPort" equals="0"/>
 	<Pass/>
 </Scenario>

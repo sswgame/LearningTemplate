@@ -334,12 +334,11 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _amount{ 1 };
 
-        /** @brief 단계가 @p fromTier 에서 @p toTier 로 오를 때 이 줄이 주는 수입니다(새로 오른 단계 가운데 이 줄의 범위에 든 수 × `_amount`). */
-        int64 computeAmount( int32 fromTier, int32 toTier ) const
+        /** @brief 단계 @p tier 까지 오르며 이 줄이 준 수의 합입니다(오른 단계 가운데 이 줄의 범위에 든 수 × `_amount`). */
+        int64 computeTotalAmount( int32 tier ) const
         {
-            const int32 first = _firstTier > fromTier ? _firstTier : fromTier + 1;
-            const int32 last  = _lastTier < toTier ? _lastTier : toTier;
-            return last >= first ? static_cast<int64>( last - first + 1 ) * _amount : 0;
+            const int32 last = _lastTier < tier ? _lastTier : tier;
+            return last >= _firstTier ? static_cast<int64>( last - _firstTier + 1 ) * _amount : 0;
         }
     };
 

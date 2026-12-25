@@ -816,7 +816,7 @@ namespace sw
         if ( _bStowQueued == SW_TRUE )
             _relicState.toggleStow();
         _bStowQueued = SW_FALSE;
-        if ( _bSwapOrbRewardQueued == SW_TRUE )
+        if ( _bSwapOrbRewardQueued == SW_TRUE && _encounterRegion.empty() ) // 전투 중에는 같은 패드 버튼이 처형이다
             _orbReward = _orbReward == AdventureOrbReward::HeartContainer ? AdventureOrbReward::StaminaVessel : AdventureOrbReward::HeartContainer;
         _bSwapOrbRewardQueued = SW_FALSE;
         updateBody( frameTime, *pRegions, *pState );

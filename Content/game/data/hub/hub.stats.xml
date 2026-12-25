@@ -28,7 +28,7 @@
 		<Condition statID="enemies_killed" threshold="25"/>
 		<Condition statID="best_wave" threshold="3"/>
 	</Achievement>
-	<!-- 배틀로얄 전적 · 시즌(배틀 패스) 경험치 — 판이 끝날 때 BattleRoyaleGameModeComponent 가 올린다. -->
+	<!-- 배틀로얄 전적 · 시즌(배틀 패스) 경험치 — 판이 끝날 때 BattleRoyaleGameModeComponent 가 올린다(단계는 판을 열 때도 맞춘다). -->
 	<Stat id="br_matches" kind="Counter" name="Royale Matches"/>
 	<Stat id="br_wins" kind="Counter" name="Royale Wins"/>
 	<Stat id="br_kills" kind="Counter" name="Royale Kills"/>

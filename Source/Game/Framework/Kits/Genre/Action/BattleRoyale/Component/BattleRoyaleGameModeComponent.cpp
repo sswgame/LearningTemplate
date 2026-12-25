@@ -29,6 +29,7 @@ namespace sw
         struct BattleRoyaleGameModeComponentInternal
         {
             static constexpr StateFormatDesc kStateFormat{ "BRGM" };
+            static constexpr const utf8*     kSeasonXPStat = "br_season_xp"; ///< 시즌 경험치 통계. 이 경험치에서 나온 보상의 받기 이름이기도 하다
 
             // 한 씨앗에서 갈래마다 다른 수열을 뽑는 소금이다.
             static constexpr uint32 kFlightSalt = 1;
@@ -897,17 +898,16 @@ namespace sw
         {
             _listVehicle.push_back( BattleRoyaleVehicle::makeAt( _pCatalog->getVehicleSettings(), position ) );
         }
-        _fieldRandom      = DeterministicRandom32( DeterministicRandom32::deriveSeed( _matchSeed, BattleRoyaleGameModeComponentInternal::kFieldSalt ) );
-        _bombingIndex     = 0;
-        _bFirstPerson     = _viewPolicy == BattleRoyaleViewPolicy::FirstOnly ? SW_TRUE : SW_FALSE;
-        _killer           = constant::invalid_index::kInt32;
-        _deathcam         = Countdown{};
-        _heardHold        = Countdown{};
-        _shotsHeard       = 0;
-        _stepsHeard       = 0;
-        _seasonXP         = 0;
-        _seasonTierBefore = 0;
-        _seasonTier       = 0;
+        _fieldRandom  = DeterministicRandom32( DeterministicRandom32::deriveSeed( _matchSeed, BattleRoyaleGameModeComponentInternal::kFieldSalt ) );
+        _bombingIndex = 0;
+        _bFirstPerson = _viewPolicy == BattleRoyaleViewPolicy::FirstOnly ? SW_TRUE : SW_FALSE;
+        _killer       = constant::invalid_index::kInt32;
+        _deathcam     = Countdown{};
+        _heardHold    = Countdown{};
+        _shotsHeard   = 0;
+        _stepsHeard   = 0;
+        _seasonXP     = 0;
+        syncSeasonTier();
     }
 
     float2 BattleRoyaleGameModeComponent::updateStance( float32 deltaTime )
@@ -1392,27 +1392,33 @@ namespace sw
         PlayerStatsSubsystem* const pStats  = game::findSubsystem<PlayerStatsSubsystem>();
         if ( pStats == nullptr || pStats->isActive() == false )
             return; // 통계를 두지 않는 호스트(전용 서버 · 테스트)
-        PlayerStats&        stats = pStats->requireStats();
-        const hashed_string seasonXPStat( "br_season_xp" );
-        _seasonTierBefore = season.computeTier( stats.getCount( seasonXPStat ) );
+        PlayerStats& stats = pStats->requireStats();
         (void)stats.increment( hashed_string( "br_matches" ), 1 );
         (void)stats.increment( hashed_string( "br_wins" ), bWon ? 1 : 0 );
         (void)stats.increment( hashed_string( "br_kills" ), kills );
-        (void)stats.increment( seasonXPStat, _seasonXP );
-        _seasonTier = season.computeTier( stats.getCount( seasonXPStat ) );
-        (void)stats.submit( hashed_string( "br_season_tier" ), static_cast<float64>( _seasonTier ) ); // 오르지 않았으면 그대로다
+        (void)stats.increment( hashed_string( BattleRoyaleGameModeComponentInternal::kSeasonXPStat ), _seasonXP );
+        syncSeasonTier();
         SW_LOG_INFO_ID( "BattleRoyale.Season", "[BattleRoyale] 시즌 경험치 +%#, 단계 %#", _seasonXP, _seasonTier );
+    }
+
+    void BattleRoyaleGameModeComponent::syncSeasonTier()
+    {
+        _seasonTier                        = 0;
+        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        if ( pStats == nullptr || pStats->isActive() == false )
+            return; // 통계를 두지 않는 호스트(전용 서버 · 테스트)
+        PlayerStats& stats = pStats->requireStats();
+        _seasonTier        = _pCatalog->getSeasonSettings().computeTier( stats.getCount( hashed_string( BattleRoyaleGameModeComponentInternal::kSeasonXPStat ) ) );
+        if ( _seasonTier > 0 )
+            (void)stats.submit( hashed_string( "br_season_tier" ), static_cast<float64>( _seasonTier ) ); // 오르지 않았으면 그대로다
     }
 
     void BattleRoyaleGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
-        if ( _seasonTier <= _seasonTierBefore )
-            return; // 오른 단계가 없다(판이 끝나지 않았거나 통계가 없는 호스트)
+        const hashed_string claimKey( BattleRoyaleGameModeComponentInternal::kSeasonXPStat ); // 보상은 이 경험치에서 나온다
         for ( const BattleRoyaleSeasonRewardDef& reward : _pCatalog->getSeasonSettings()._listReward )
         {
-            const int64 amount = reward.computeAmount( _seasonTierBefore, _seasonTier );
-            if ( amount > 0 )
-                outListValue.push_back( MinigameResultValue{ reward._value, amount } );
+            MinigameResultValue::addCumulative( outListValue, claimKey, reward._value, reward.computeTotalAmount( _seasonTier ) );
         }
     }
 

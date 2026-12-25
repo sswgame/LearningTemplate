@@ -47,6 +47,11 @@
 	<WaitUntil watch="VelmoraHero.Bodies" equals="1" timeoutFrames="10"/>
 	<Expect watch="Velmora.Alive" equals="2"/>
 
+	<!-- 그릇 바꾸기는 처형과 같은 패드 버튼이라 전투 중에는 듣지 않는다 -->
+	<Action name="Velmora.OrbReward"/>
+	<AdvanceSimulation frames="10"/>
+	<Expect watch="Adventure.OrbReward" is="HeartContainer"/>
+
 	<!-- 분노 중 동행이 붙잡은 적을 처형한다: 회복하고, 카메라는 컷 없이 다가간다 -->
 	<WaitUntil watch="Adventure.Health" atMost="11" timeoutFrames="1200"/>
 	<Action name="Velmora.Rage"/>

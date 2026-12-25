@@ -17,9 +17,9 @@ namespace sw
     {
         struct MinigameStackInternal
         {
-            static constexpr uint32 kMinBytesPerFrame  = sizeof( uint32 ) + sizeof( uint8 ); ///< 이름 길이 + 갈래 번호
-            static constexpr uint32 kMinBytesPerResult = sizeof( uint32 ) * 4;               ///< 씬 · 미니게임 · 결과 이름 길이 + 값 수
-            static constexpr uint32 kMinBytesPerValue  = sizeof( uint32 ) + sizeof( int64 ); ///< 이름 길이 + 수
+            static constexpr uint32 kMinBytesPerFrame  = sizeof( uint32 ) + sizeof( uint8 );     ///< 이름 길이 + 갈래 번호
+            static constexpr uint32 kMinBytesPerResult = sizeof( uint32 ) * 4;                   ///< 씬 · 미니게임 · 결과 이름 길이 + 값 수
+            static constexpr uint32 kMinBytesPerValue  = sizeof( uint32 ) * 2 + sizeof( int64 ); ///< 이름 · 받기 이름의 길이 + 수
 
             /** @brief 씬을 GUID 참조로 놓습니다 — 세이브가 남은 뒤 씬을 옮겨도 풀린다. 읽을 때 풀리지 않거나 빈 씬이면 거절합니다. */
             static void serializeScene( StateIO& io, string& inoutScenePath )
@@ -43,6 +43,7 @@ namespace sw
                 {
                     io.value( value._name );
                     io.value( value._amount );
+                    io.value( value._claimKey );
                 } );
             }
 
@@ -109,6 +110,20 @@ namespace sw
             }
         };
     } // namespace
+
+    void MinigameResultValue::addCumulative( vector<MinigameResultValue>& outListValue, const hashed_string& claimKey, const hashed_string& name, int64 total )
+    {
+        if ( total <= 0 )
+            return;
+        for ( MinigameResultValue& value : outListValue )
+        {
+            if ( value._claimKey != claimKey || value._name != name )
+                continue;
+            value._amount += total;
+            return;
+        }
+        outListValue.push_back( MinigameResultValue{ name, total, claimKey } );
+    }
 
     bool MinigameFrame::canSave() const
     {
