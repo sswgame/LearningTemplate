@@ -113,8 +113,8 @@ namespace sw
         [[nodiscard]] const AdventureRegionDef* openEncounter();
         /** @brief 열린 전투의 보스가 곧 나옵니다 — 자동 저장에 보스 앞을 알립니다. */
         void announceBoss();
-        /** @brief 4분의 1 하트 단위 피해입니다. 이번에 쓰러졌으면 true 이고, 전투를 닫고 일어설 지역의 자리에서 일어서 있습니다. */
-        [[nodiscard]] bool applyPlayerDamage( int32 quarters );
+        /** @brief 4분의 1 하트 단위 피해입니다. 이번에 쓰러졌으면 true 이고, 전투를 닫고 일어설 지역의 자리에서 일어서 있습니다. 개발 명령은 쓰러지지 않으면 실패로 답한다. */
+        [[nodiscard]] FUNCTION( DevCommand = "adventure.hurt", Tooltip = "Damage the player by this many quarter hearts; fails unless the player falls" ) bool applyPlayerDamage( int32 quarters );
         /** @brief 4분의 1 하트 단위로 회복합니다(처형 회복). 가득 찬 몫은 버립니다. */
         void healPlayer( int32 quarters ) { (void)_campaign.getVitals().heal( quarters ); }
         /** @brief 걷기 속도 배율입니다(듣기 모드의 감속). 부르는 쪽이 걸음마다 다시 정합니다. */

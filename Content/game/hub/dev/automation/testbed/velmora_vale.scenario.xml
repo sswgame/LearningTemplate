@@ -132,5 +132,18 @@
 	<WaitUntil watch="Adventure.BurningCells" atLeast="1" timeoutFrames="30"/>
 	<ExpectLog id="Adventure.Torched" count="1"/>
 	<WaitUntil watch="Adventure.BurningCells" equals="0" timeoutFrames="600"/>
+	<!-- 쓰러짐: 요리(Sturdy 2 단계)가 두 칸을 막아도 100 칸은 치명이다 — 마지막으로 쉰 야영지의 지역(fernwood)의 부활 자리(12, 0)에서 체력이 찬 채 일어선다 -->
+	<Expect watch="Adventure.Falls" equals="0"/>
+	<Store watch="Adventure.Health" as="healthBeforeHit"/>
+	<DevCommand line="adventure.hurt Valley 1" expect="Failed"/> <!-- 쓰러지지 않는 피해는 실패로 답한다(요리가 막아도 4분의 1 하트는 든다) -->
+	<Expect watch="Adventure.Health" differsFrom="healthBeforeHit"/>
+	<Expect watch="Adventure.Falls" equals="0"/>
+	<DevCommand line="adventure.hurt Valley 100"/>
+	<WaitUntil watch="Adventure.Falls" equals="1" timeoutFrames="10"/>
+	<ExpectLog id="Adventure.Fell" count="1"/>
+	<Expect watch="Adventure.Respawn" is="fernwood"/>
+	<WaitUntil watch="Adventure.PlayerX" near="12" tolerance="0.05" timeoutFrames="30"/>
+	<WaitUntil watch="Adventure.Region" is="fernwood" timeoutFrames="30"/>
+	<Expect watch="Adventure.Health" atLeast="4"/> <!-- 일어선 몸은 체력이 있다 -->
 	<Pass/>
 </Scenario>
