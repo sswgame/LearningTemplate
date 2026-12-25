@@ -68,9 +68,9 @@
 - 글꼴 · 아이콘 들이기(`w-fonts`, 머리 dda693e1b3d): Pretendard · IconPark, Kenney 글꼴 삭제. 검토 지적을 고쳐 병합 중. 통합 때 골든을 다시 기록한다.
 - 범위 형식 정리(`w-scopes`, 머리 b8e9a4e780c): `ShardedCounter` 삭제, `ConsumerLock.h` 합침, `SeqlockCell` 유지, 한 곳짜리 `Scoped…` 를 `ScopeExit` 로. 검토를 통과해 병합 중.
 - 자체 형식과 `std::` 혼용 정리(`w-stdmix`, 머리 98f3dfdae61): 약 880 곳과 `cpp-style` 린트. 검토 지적을 고쳐 병합 중. `w-cppconv` 와 합치면 `_facilityOwner` 를 `경로|종류` 꼴로 더해야 한다.
-- 형식 · 파일 이름 개편(`w-typenames`, 734 파일): `PassKeyAccess` · `…AutoRegister` · `MessageBroker` · `PathUtil` · `AsyncLoadResult` · `ConsumerOwnership` 등. 검토 중. 코드 갈래 가운데 맨 뒤에 합치고 `rename-symbol --reapply` 를 돌린다.
+- 형식 · 파일 이름 개편(`w-typenames`, 734 파일): `PassKeyAccess` · `…AutoRegister` · `MessageBroker` · `PathUtil` · `AsyncLoadResult` · `ConsumerOwnership` 등. 검토 필수 2 건을 고치는 중. 코드 갈래 가운데 맨 뒤에 합치고 `rename-symbol --reapply` 를 돌린다.
 - 린트 시간 개편(`w-linttime`): 색인을 sqlite 하나로. 검토 중.
-- 빠진 시나리오(`w-scenfill-s1` · `s2` · `s36` · `s45` · `s7`): 검토에서 컴파일 결함 1 · 필수 3 이 나와 고치는 중(합치는 차례 s1 → s7 → s36 → s2 → s45). `s2` 6 개 · `s36` 11 개는 실행 값을 알아야 해 남았다.
+- 빠진 시나리오(`w-scenfill-s1` · `s2` · `s36` · `s45` · `s7`): 검토 지적을 고쳐 병합 중(합치는 차례 s1 → s7 → s36 → s2 → s45). `s2` 6 개 · `s36` 11 개는 실행 값을 알아야 해 남았다.
 - 데이터 접근 · 이름 하드코딩(`w-hardcode`): 경로 8 건은 커밋, 이름 · 아이디 36 묶음은 고치는 중.
 - 리눅스 빌드 고침(`w-linuxbuild`): WSL 빌드 · 단위 테스트 중.
 
