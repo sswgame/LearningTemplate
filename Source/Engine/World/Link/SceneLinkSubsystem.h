@@ -111,19 +111,24 @@ namespace sw
         void collectSources();
         void collectRequests();
         void addRequest( const SubLevelRequest& request );
+        /** @brief 누가 든 세계 @p world 를 거리 · 상한과 상관없이 남긴다. 이미 요청이 있으면 표시만 바꾼다(넘어온 오브젝트마다 불린다). */
+        void addKeepRequest( const string& world );
         void applyRequests( Scene& scene );
         void updateLinks();
         bool isHeld( string_view name ) const;
+        /** @brief `findWorld` 의 복사 없는 판입니다. 하위 레벨이나 소속이 바뀌기 전까지만 씁니다. */
+        string_view findWorldName( const GameObject& object ) const;
 
     private:
-        GameObjectManager&      _manager;
-        vector<string>          _listHeld; ///< 링크가 올린(또는 이어받은) 하위 레벨 이름
-        vector<Source>          _listSource;
-        vector<SubLevelRequest> _listRequest;
-        vector<LinkFrame>       _listLink;
-        vector<StreamingSource> _listStreamingSource;
-        vector<SubLevelClock>   _listClock;         ///< 배속이 다른 세계의 시계. 세계를 놓을 때 지운다
-        vector<DeclaredScale>   _listDeclaredScale; ///< 링크 없이 연 세계의 배속(`setWorldTimeScale`)
-        uint8                   _bFedSources : 1;   ///< 링크 원점을 넣어 두었다 — 비면 빈 목록을 한 번 더 넣는다
+        GameObjectManager&                _manager;
+        vector<string>                    _listHeld; ///< 링크가 올린(또는 이어받은) 하위 레벨 이름
+        vector<Source>                    _listSource;
+        vector<SubLevelRequest>           _listRequest;
+        vector<LinkFrame>                 _listLink;
+        vector<const SceneLinkComponent*> _listOpenDoor; ///< 이번 프레임에 걸칠 수 있는 열린 문
+        vector<StreamingSource>           _listStreamingSource;
+        vector<SubLevelClock>             _listClock;         ///< 배속이 다른 세계의 시계. 세계를 놓을 때 지운다
+        vector<DeclaredScale>             _listDeclaredScale; ///< 링크 없이 연 세계의 배속(`setWorldTimeScale`)
+        uint8                             _bFedSources : 1;   ///< 링크 원점을 넣어 두었다 — 비면 빈 목록을 한 번 더 넣는다
     };
 } // namespace sw

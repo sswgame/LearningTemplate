@@ -9,6 +9,7 @@
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
+#include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -95,8 +96,8 @@ namespace sw
             ++_fetchGeneration;
         }
 
-        const bool bStale     = _keyCache.hasKeys() && now - _keyCache.getFetchedAt() >= _settings._jwksRefreshInterval;
-        const bool bMayFetch  = _jwksFetchCount == 0 || now - _lastFetchStart >= _settings._minRefetchInterval;
+        const bool bStale     = _keyCache.hasKeys() && ServicePeriodicJob::isPeriodDue( now, _keyCache.getFetchedAt() + _settings._jwksRefreshInterval, _settings._jwksRefreshInterval );
+        const bool bMayFetch  = _jwksFetchCount == 0 || ServicePeriodicJob::isPeriodDue( now, _lastFetchStart + _settings._minRefetchInterval, _settings._minRefetchInterval );
         const bool bWantFirst = _keyCache.hasKeys() == false && _listPending.empty() == false;
         const bool bFetchKeys = _jwksRequestID == 0 && ( bStale || bWantFirst ) && bMayFetch;
         if ( bFetchKeys )
@@ -113,7 +114,7 @@ namespace sw
             if ( evaluate( pending, now, verification ) == Decision::NeedKey )
             {
                 const bool bAlreadyWaited = pending._waitedFetchGeneration != 0;
-                const bool bCanRefetch    = _jwksRequestID != 0 || _jwksFetchCount == 0 || now - _lastFetchStart >= _settings._minRefetchInterval;
+                const bool bCanRefetch    = _jwksRequestID != 0 || _jwksFetchCount == 0 || ServicePeriodicJob::isPeriodDue( now, _lastFetchStart + _settings._minRefetchInterval, _settings._minRefetchInterval );
                 if ( bAlreadyWaited == false && bCanRefetch )
                 {
                     if ( _jwksRequestID == 0 )

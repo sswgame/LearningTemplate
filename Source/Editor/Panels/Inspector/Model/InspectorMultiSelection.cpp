@@ -6,7 +6,6 @@
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
-#include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -43,10 +42,7 @@ namespace sw::editor
 
     uint32 InspectorMixedScan::computeValuesPerStep( uint32 stepCount )
     {
-        const FrameCountLimit limit = FrameCountLimit::fromCount( kValuesPerFrame );
-        if ( limit.isUnlimited() )
-            return limit.getMaxCount();
-        return MathUtil::max( kMinValuesPerStep, limit.getMaxCount() / MathUtil::max( stepCount, 1u ) );
+        return MathUtil::max( kMinValuesPerStep, kValuesPerFrame / MathUtil::max( stepCount, 1u ) );
     }
 
     InspectorMultiSelection::ActiveState InspectorMixedScan::updateActiveState( const vector<GameObject*>& listObject )

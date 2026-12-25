@@ -5,7 +5,7 @@
  * 셰이더 파일이 훅을 정의한 **뒤에** include 한다(순서는 material_shader.hlsli 머리말). 훅의 형식 · 선택 규칙은 거기에 있다.
  *
  * 패스마다 다른 점은 이 파일 한 곳에 있다 — 셰이더 파일은 패스를 가르는 `#if` 를 쓰지 않는다.
- *   본 패스(포워드)   `SurfaceOutput` 하나: 표면 훅 → DBuffer 데칼 → 날씨 → 스페큘러 AA → 조명 훅 → 보기 모드 → SurfaceOutput::store
+ *   본 패스(포워드)   `SurfaceOutput` 하나: 표면 훅 → 픽셀 깊이 오프셋 → DBuffer 데칼 → 날씨 → 스페큘러 AA → 조명 훅 → 보기 모드 → SurfaceOutput::store
  *   G버퍼(SW_PASS_GBUFFER)  조명 훅을 컴파일 아웃하고 표면만 적는다(셰이딩은 디퍼드 조명 패스가 한다)
  *   깊이(SW_PASS_SHADOW · SW_PASS_DEPTH_PREPASS)  위치만 만든다. 픽셀은 알파 컷오프 머티리얼만 오린다
  *   머티리얼 없는 사용자(SW_MATERIAL_NONE)  위치 오프셋 훅이 없다. 그림자를 끈 머티리얼의 배치는 그림자 패스에서 한 점으로 모아 뺀다
@@ -150,6 +150,19 @@ void MaterialInterpolants::storeUserVaryings( VertexContext context, float4 vert
 }
     #endif
 
+    #if defined( SW_MATERIAL_PIXEL_DEPTH_OFFSET ) && defined( SW_PASS_SHADOW )
+/** @brief 이 인스턴스를 그리는 뷰-투영의 z · w 열을 넘긴다(행 벡터 규약이라 클립 z = 월드 벡터 · z 열). */
+void MaterialInterpolants::storePixelDepthColumns( VertexContext context )
+{
+    _depthClipZ = float4( context._viewProj[0].z, context._viewProj[1].z, context._viewProj[2].z, context._viewProj[3].z );
+    _depthClipW = float4( context._viewProj[0].w, context._viewProj[1].w, context._viewProj[2].w, context._viewProj[3].w );
+}
+    #else
+void MaterialInterpolants::storePixelDepthColumns( VertexContext context )
+{
+}
+    #endif
+
 void MaterialInterpolants::storeVaryings( VertexContext context, float4 vertexWorldPosition, float4 vertexClipPosition )
 {
     _worldPosition = vertexWorldPosition.xyz;
@@ -160,6 +173,7 @@ void MaterialInterpolants::storeVaryings( VertexContext context, float4 vertexWo
     storeTangent( context );
     storeMaterialIndex( context );
     storeUserVaryings( context, vertexClipPosition );
+    storePixelDepthColumns( context );
 }
 #endif // SW_MATERIAL_DEPTH_ONLY
 
@@ -385,6 +399,52 @@ void MaterialSurface::applyAlphaCutoff()
 }
 #endif
 
+#if defined( SW_MATERIAL_PIXEL_DEPTH_OFFSET )
+    #if defined( SW_PASS_SHADOW )
+/** @brief 월드 벡터(w = 1 위치, w = 0 방향)의 클립 z · w — 그림자 패스는 정점 단계가 넘긴 인스턴스 뷰-투영의 두 열로 구한다(MaterialInterpolants::storePixelDepthColumns). */
+float2 MaterialInterpolants::computeClipDepth( float4 worldVector )
+{
+    return float2( dot( worldVector, _depthClipZ ), dot( worldVector, _depthClipW ) );
+}
+    #else
+/** @brief 월드 벡터(w = 1 위치, w = 0 방향)의 클립 z · w — 카메라 패스는 뷰-투영을 상수로 읽는다(TAA 지터는 x · y 열만 바꾼다). */
+float2 MaterialInterpolants::computeClipDepth( float4 worldVector )
+{
+    return mul( worldVector, View::getViewProjection() ).zw;
+}
+    #endif
+
+    // 깊이 프리패스가 쓴 깊이를 본 패스 · G버퍼가 LessEqual 로 다시 견준다(RenderState 의 기본 비교 — 가까울수록 작다). 두 변형의 픽셀 깊이는 몇 ulp 안에서만 같으므로
+    // 다시 견주는 쪽을 16 ulp 가깝게 낸다. 깊이를 쓰는 패스에서는 그만큼 가까운 깊이가 남을 뿐이다.
+    #if defined( SW_MATERIAL_DEPTH_PASS )
+static const float kPixelDepthRetestScale = 1.0f;
+    #else
+static const float kPixelDepthRetestScale = 1.0f - 16.0f * 1.1920929e-7f;
+    #endif
+
+/**
+ * @brief 표면 훅이 실은 오프셋만큼 월드 위치를 옮기고(뒤 단계의 날씨 · 조명 · G버퍼가 그 자리에서 한다) 그 자리의 깊이를 낸다.
+ * @details 깊이는 래스터가 낸 깊이(SV_Position.z)에 오프셋이 바꾸는 클립 z · w 만 얹어 구한다: ( 깊이 × w + Δz ) / ( w + Δw ). 옮긴 위치를 통째로 다시 투영하면 월드 좌표 크기의
+ *          항이 서로 지워져 변형마다 수십 ulp 가 달라진다. 래스터 깊이는 깊이 프리패스와 본 패스가 비트까지 같고(Transform::computeClipPosition 의 precise), 이 식은 w 의 오차에
+ *          둔해( ∂/∂w ≈ 오프셋 / w² ) 차이가 몇 ulp 에 머문다. 직교 투영(방향광 그림자)은 w 가 1 이라 깊이에 Δz 를 더한 값이다.
+ *          진입점이 보수적 깊이로 내는 형식이 있으므로(SW_MATERIAL_PIXEL_DEPTH_SEMANTIC) 래스터 깊이보다 가까운 값은 래스터 깊이로 자른다 — 약속을 어긴 값의 깊이 시험은
+ *          GL · Vulkan 에서 정해져 있지 않다. 그냥 깊이로 내는 형식도 같은 값을 내 형식마다 그림이 같다.
+ */
+float PixelContext::applyPixelDepthOffset( MaterialSurface surface, MaterialInterpolants input )
+{
+    const float  clipW      = input.computeClipDepth( float4( _worldPosition, 1.0f ) ).y;
+    const float2 clipOffset = input.computeClipDepth( float4( surface._pixelDepthOffset, 0.0f ) );
+    _worldPosition += surface._pixelDepthOffset;
+    const float depth = saturate( ( _position.z * clipW + clipOffset.x ) / max( clipW + clipOffset.y, 1e-6f ) ) * kPixelDepthRetestScale;
+    return max( depth, _position.z );
+}
+#else
+float PixelContext::applyPixelDepthOffset( MaterialSurface surface, MaterialInterpolants input )
+{
+    return _position.z;
+}
+#endif
+
 #if defined( SW_MATERIAL_DEPTH_PASS )
 
     #if defined( MATERIAL_ALPHA_CUTOFF )
@@ -393,25 +453,36 @@ void MaterialSurface::applyAlphaCutoff()
  * @details 오리기는 표면 훅(텍스처 읽기) **뒤**다. Vulkan 1.2 타깃에서 `clip` 은 OpKill 이라 버린 픽셀이 쿼드 이웃의 미분에 끼지 않는다 —
  *          미분을 쓰는 읽기가 모두 끝난 뒤 버려야 이웃의 밉 선택이 맞다(1.3 의 demote 없이 같은 그림, 언리얼 · 유니티도 clip 을 표면 계산 뒤에 둔다).
  */
-void MaterialInterpolants::shadeDepthPixel( bool bFrontFace )
+void MaterialInterpolants::shadeDepthPixel( bool bFrontFace, out float outPixelDepth )
 {
-    const PixelContext    context = PixelContext::make( this, bFrontFace );
+    PixelContext          context = PixelContext::make( this, bFrontFace );
     const MaterialSurface surface = computeMaterialSurface( context );
+    outPixelDepth                 = context.applyPixelDepthOffset( surface, this );
     SW_APPEARANCE_CLIP( this )
     surface.applyAlphaCutoff();
 }
     #else
 /** @brief 깊이 패스의 픽셀 — 등장 디더만 오린다(알파 컷오프가 아니면 표면을 읽지 않는다). */
-void MaterialInterpolants::shadeDepthPixel( bool bFrontFace )
+void MaterialInterpolants::shadeDepthPixel( bool bFrontFace, out float outPixelDepth )
 {
+    outPixelDepth = _position.z;
     SW_APPEARANCE_CLIP( this )
 }
     #endif
 
+    // 픽셀 깊이 오프셋 셰이더의 진입점만 깊이를 낸다 — 다른 셰이더에 붙이면 이른 깊이 시험을 잃는다. 시맨틱은 형식이 고른다(material_shader.hlsli 1 절).
+    #if defined( SW_MATERIAL_PIXEL_DEPTH_OFFSET )
+void PSMain( MaterialInterpolants input, out float outPixelDepth : SW_MATERIAL_PIXEL_DEPTH_SEMANTIC )
+{
+    input.shadeDepthPixel( true, outPixelDepth );
+}
+    #else
 void PSMain( MaterialInterpolants input )
 {
-    input.shadeDepthPixel( true );
+    float rasterDepth;
+    input.shadeDepthPixel( true, rasterDepth );
 }
+    #endif
 
 #else
 
@@ -520,14 +591,15 @@ void MaterialSurface::applySpecularAntiAliasing()
 }
 
 /**
- * @brief 본 패스 · G버퍼 패스의 픽셀 — 표면 훅 → DBuffer 데칼 → 날씨 → 스페큘러 AA → (G버퍼가 아니면) 조명 훅 → 출력 → 등장 디더 · 알파 컷오프.
+ * @brief 본 패스 · G버퍼 패스의 픽셀 — 표면 훅 → 픽셀 깊이 오프셋 → DBuffer 데칼 → 날씨 → 스페큘러 AA → (G버퍼가 아니면) 조명 훅 → 출력 → 등장 디더 · 알파 컷오프.
  * @details 오리기는 출력을 다 만든 **뒤**다(깊이 패스와 같은 까닭). 표면 · 조명 훅의 미분 읽기가 모두 끝난 뒤 버리므로 `clip` 이 OpKill 이어도
  *          이웃 픽셀의 미분이 맞다. 남는 픽셀의 값은 앞에서 버릴 때와 같다.
  */
-SurfaceOutput MaterialInterpolants::shadePixel( bool bFrontFace )
+SurfaceOutput MaterialInterpolants::shadePixel( bool bFrontFace, out float outPixelDepth )
 {
-    const PixelContext context = PixelContext::make( this, bFrontFace );
-    MaterialSurface    surface = computeMaterialSurface( context );
+    PixelContext    context = PixelContext::make( this, bFrontFace );
+    MaterialSurface surface = computeMaterialSurface( context );
+    outPixelDepth           = context.applyPixelDepthOffset( surface, this );
     surface.applyDBuffer( context._position.xy );
     surface.applyWeather( context._worldPosition );
     surface.applySpecularAntiAliasing(); // 날씨가 낮춘 젖은 거칠기도 노멀 분산만큼 다시 올린다
@@ -537,15 +609,30 @@ SurfaceOutput MaterialInterpolants::shadePixel( bool bFrontFace )
     return output;
 }
 
-    #if defined( MATERIAL_TWO_SIDED )
+    // 픽셀 깊이 오프셋 셰이더의 진입점만 깊이를 낸다(깊이 패스의 진입점과 같은 시맨틱).
+    #if defined( SW_MATERIAL_PIXEL_DEPTH_OFFSET )
+        #if defined( MATERIAL_TWO_SIDED )
+SurfaceOutput PSMain( MaterialInterpolants input, bool bFrontFace : SV_IsFrontFace, out float outPixelDepth : SW_MATERIAL_PIXEL_DEPTH_SEMANTIC )
+{
+    return input.shadePixel( bFrontFace, outPixelDepth );
+}
+        #else
+SurfaceOutput PSMain( MaterialInterpolants input, out float outPixelDepth : SW_MATERIAL_PIXEL_DEPTH_SEMANTIC )
+{
+    return input.shadePixel( true, outPixelDepth );
+}
+        #endif
+    #elif defined( MATERIAL_TWO_SIDED )
 SurfaceOutput PSMain( MaterialInterpolants input, bool bFrontFace : SV_IsFrontFace )
 {
-    return input.shadePixel( bFrontFace );
+    float rasterDepth;
+    return input.shadePixel( bFrontFace, rasterDepth );
 }
     #else
 SurfaceOutput PSMain( MaterialInterpolants input )
 {
-    return input.shadePixel( true );
+    float rasterDepth;
+    return input.shadePixel( true, rasterDepth );
 }
     #endif
 

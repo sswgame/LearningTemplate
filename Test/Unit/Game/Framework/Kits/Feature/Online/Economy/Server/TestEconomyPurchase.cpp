@@ -12,6 +12,7 @@
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -636,15 +637,17 @@ namespace
     EconomyMarketSettings makeMarketPolicy( EconomyMarketScope scope, string_view world, string_view channel )
     {
         EconomyMarketSettings policy;
-        policy._scope           = scope;
-        policy._worldName       = string( world );
-        policy._channelName     = string( channel );
-        policy._priceCurrency   = "cur.gold";
-        policy._feePercent      = 5;
-        policy._minPrice        = 1;
-        policy._maxPrice        = 1000;
-        policy._maxListingCount = 1;
-        policy._listingDuration = Duration::fromHours( 1 );
+        policy._scope               = scope;
+        policy._worldName           = string( world );
+        policy._channelName         = string( channel );
+        policy._priceCurrency       = "cur.gold";
+        policy._feePercent          = 5;
+        policy._minPrice            = 1;
+        policy._maxPrice            = 1000;
+        policy._maxListingCount     = 1;
+        policy._listingDuration     = Duration::fromHours( 1 );
+        policy._expirySweepInterval = Duration::fromSeconds( 60 );
+        policy._expirySweepMaxCount = 64;
         return policy;
     }
 
@@ -677,6 +680,15 @@ namespace
         vector<LedgerBalance>    listSellerChange;
         return EconomyMarketLogic::buy( fixture.database, fixture.currencies, policy, input, reply, sellerID, listSellerChange );
     }
+
+    EconomyMarketSweepStats sweepListings( ShopFixture& fixture, UnixMilliseconds now, int32 maxCount = 64, const ServiceTTLDuePass& pass = {} )
+    {
+        EconomyMarketSweepStats stats;
+        EconomyMarketLogic::sweepExpired( fixture.database, fixture.currencies, now, maxCount, pass, stats );
+        return stats;
+    }
+
+    int32 countExpiryRows( ShopFixture& fixture ) { return fixture.database.countRecords( EconomyMarketLogic::getExpiryTable() ); }
 
     size_t countListings( ShopFixture& fixture, const EconomyMarketSettings& policy, uint64 accountID )
     {
@@ -834,6 +846,171 @@ SW_TEST_CASE( EconomyPurchaseTest, MarketDeletionKeepsMalformedListingKey )
     const uint64 hashBroken = fixture.database.computeContentHash();
     SW_EXPECT_TRUE( EconomyMarketLogic::deleteAccount( fixture.database, kBuyer, kNow ) == ServiceStoreResult::Corrupt );
     SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashBroken );
+}
+
+/** @brief [EconomyPurchaseTest] 기간이 끝난 등록은 정리가 판 사람에게 한 번만 돌려주고 등록 상한을 푼다. 끝나기 전에는 건드리지 않고, 다시 돌려도 바뀌지 않는다 */
+SW_TEST_CASE( EconomyPurchaseTest, MarketExpiryReturnsTheAssetOnce )
+{
+    ShopFixture                 fixture;
+    const EconomyMarketSettings policy  = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    const UnixMilliseconds      expires = kNow + policy._listingDuration;
+    grant( fixture.database, "item.hat", 1 );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 10, 1 ) == EconomyResult::Ok );
+    const uint64 hashListed = fixture.database.computeContentHash();
+    SW_EXPECT_EQUAL( sweepListings( fixture, expires - Duration::fromMilliseconds( 1 ) )._returnedCount, 0 );
+    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashListed );
+
+    const EconomyMarketSweepStats stats = sweepListings( fixture, expires );
+    SW_EXPECT_EQUAL( stats._returnedCount, 1 );
+    SW_EXPECT_EQUAL( stats._pass._failedCount, 0 );
+    SW_REQUIRE_EQUAL( stats._listChange.size(), size_t( 1 ) );
+    SW_EXPECT_EQUAL( stats._listChange[0]._accountID, kBuyer );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "item.hat" ), int64( 1 ) );
+    SW_EXPECT_EQUAL( countListings( fixture, policy, kOtherAccount ), size_t( 0 ) );
+    SW_EXPECT_EQUAL( countExpiryRows( fixture ), 0 );
+    const uint64 hashReturned = fixture.database.computeContentHash();
+    SW_EXPECT_EQUAL( sweepListings( fixture, expires )._returnedCount, 0 );
+    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashReturned );
+    SW_EXPECT_TRUE( sellHat( fixture, policy, "l2", 10, 2 ) == EconomyResult::Ok ); // 등록 상한(1)이 풀렸다
+}
+
+/** @brief [EconomyPurchaseTest] 팔리거나 거두거나 탈퇴로 지운 등록은 만료 색인도 함께 지운다. 색인만 남은 등록(이미 사라졌다)은 정리가 색인만 지우고 아무것도 돌려주지 않는다 */
+SW_TEST_CASE( EconomyPurchaseTest, MarketRemovalsClearTheExpiryIndex )
+{
+    ShopFixture                 fixture;
+    const EconomyMarketSettings policy = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    grant( fixture.database, "item.hat", 3 );
+    test::LedgerTestUtil::grant( fixture.database, test::OpenLedgerPolicy::get(), kOtherAccount, "cur.gold", 100, "test/other/gold" );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 10, 1 ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( countExpiryRows( fixture ), 1 );
+    SW_REQUIRE_TRUE( buyListing( fixture, policy, kOtherAccount, "l1", 1 ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( countExpiryRows( fixture ), 0 );
+
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l2", 10, 2 ) == EconomyResult::Ok );
+    EconomyPurchaseReply reply;
+    SW_REQUIRE_TRUE( EconomyMarketLogic::cancel( fixture.database, fixture.currencies, policy, makeMarketInput( kBuyer, "l2", 3 ), reply ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( countExpiryRows( fixture ), 0 );
+
+    ServiceTransaction stale;
+    stale.put( EconomyMarketLogic::getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( kNow, "s-alpha/l2" ), ServiceRecord::kAbsentVersion );
+    SW_REQUIRE_TRUE( fixture.database.commit( stale ) == ServiceStoreResult::Ok );
+    const EconomyMarketSweepStats stats = sweepListings( fixture, kNow );
+    SW_EXPECT_EQUAL( stats._returnedCount, 0 );
+    SW_EXPECT_EQUAL( stats._pass._failedCount, 0 );
+    SW_EXPECT_EQUAL( countExpiryRows( fixture ), 0 );
+
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l3", 10, 4 ) == EconomyResult::Ok );
+    SW_REQUIRE_TRUE( EconomyMarketLogic::deleteAccount( fixture.database, kBuyer, kNow ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( countExpiryRows( fixture ), 0 );
+}
+
+/** @brief [EconomyPurchaseTest] 정리는 상한만큼만 돌려주고 남았다고 알린다. 다음 정리가 나머지를 돌려준다 */
+SW_TEST_CASE( EconomyPurchaseTest, MarketExpiryStopsAtTheBatchLimit )
+{
+    ShopFixture           fixture;
+    EconomyMarketSettings policy = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    policy._maxListingCount      = 3;
+    grant( fixture.database, "item.hat", 3 );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 10, 1 ) == EconomyResult::Ok );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l2", 10, 2 ) == EconomyResult::Ok );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l3", 10, 3 ) == EconomyResult::Ok );
+    const UnixMilliseconds        expires = kNow + policy._listingDuration;
+    const EconomyMarketSweepStats first   = sweepListings( fixture, expires, 2 );
+    SW_EXPECT_EQUAL( first._returnedCount, 2 );
+    SW_EXPECT_TRUE( first._pass.hasMore() );
+    const EconomyMarketSweepStats second = sweepListings( fixture, expires, 2, first._pass );
+    SW_EXPECT_EQUAL( second._returnedCount, 1 );
+    SW_EXPECT_FALSE( second._pass.hasMore() );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "item.hat" ), int64( 3 ) );
+}
+
+/**
+ * @brief [EconomyPurchaseTest] 같은 등록 id 로 다시 올린 등록도 만료되면 한 번 돌려받는다. 앞 등록의 반환 분개를 재생해 돌려준 것으로 세지 않는다
+ * @details 변이: 만료 분개 키를 등록 id 로만 만들면(옛 코드) 두 번째 반환이 재생이 되어 돌려준 수만 오르고 모자는 맡김에 남는다.
+ */
+SW_TEST_CASE( EconomyPurchaseTest, MarketExpiryReturnsARelistedID )
+{
+    ShopFixture           fixture;
+    EconomyMarketSettings policy = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    grant( fixture.database, "item.hat", 1 );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 10, 1 ) == EconomyResult::Ok );
+    SW_REQUIRE_EQUAL( 1, sweepListings( fixture, kNow + policy._listingDuration )._returnedCount );
+
+    policy._listingDuration = Duration::fromHours( 3 );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 10, 2 ) == EconomyResult::Ok );
+    ServiceTransaction stale; // 다시 올린 등록보다 이른 색인 줄이 남아 있어도 파는 중인 등록을 거두지 않는다
+    stale.put( EconomyMarketLogic::getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( kNow, "s-alpha/l1" ), ServiceRecord::kAbsentVersion );
+    SW_REQUIRE_TRUE( fixture.database.commit( stale ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 0, sweepListings( fixture, kNow + Duration::fromHours( 2 ) )._returnedCount );
+    SW_EXPECT_EQUAL( 1, countExpiryRows( fixture ) );
+    SW_EXPECT_EQUAL( int64( 0 ), getBalanceOf( fixture.database, "item.hat" ) );
+
+    const EconomyMarketSweepStats stats = sweepListings( fixture, kNow + policy._listingDuration );
+    SW_EXPECT_EQUAL( 1, stats._returnedCount );
+    SW_EXPECT_EQUAL( 0, stats._pass._failedCount );
+    SW_EXPECT_EQUAL( int64( 1 ), getBalanceOf( fixture.database, "item.hat" ) );
+    SW_EXPECT_EQUAL( 0, countExpiryRows( fixture ) );
+}
+
+/**
+ * @brief [EconomyPurchaseTest] 반환 분개가 이미 있는데 등록이 남아 있으면 돌려준 것으로 세지 않고 남긴다. 옛 분개의 절대 잔액도 알리지 않는다
+ * @details 변이: 재생을 성공으로 받으면(옛 코드) 등록 · 색인은 그대로인데 `_returnedCount` 와 `_listChange` 가 오른다.
+ */
+SW_TEST_CASE( EconomyPurchaseTest, MarketExpiryDoesNotCountAReplay )
+{
+    SW_EXPECT_LOG( "ServiceStore.ConflictRetriesExhausted" );
+    ShopFixture                 fixture;
+    const EconomyMarketSettings policy  = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    const UnixMilliseconds      expires = kNow + policy._listingDuration;
+    grant( fixture.database, "item.hat", 1 );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 10, 1 ) == EconomyResult::Ok );
+    SW_REQUIRE_EQUAL( 1, sweepListings( fixture, expires )._returnedCount );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 10, 2 ) == EconomyResult::Ok ); // 만료 시각까지 같은 등록이라 분개 키가 같다
+
+    const EconomyMarketSweepStats stats = sweepListings( fixture, expires );
+    SW_EXPECT_EQUAL( 0, stats._returnedCount );
+    SW_EXPECT_TRUE( stats._listChange.empty() );
+    SW_EXPECT_EQUAL( 1, stats._pass._failedCount );
+    SW_EXPECT_EQUAL( 1, countExpiryRows( fixture ) );
+}
+
+/** @brief [EconomyPurchaseTest] 판 사람이 탈퇴로 지워진 등록의 만료는 소각하고 색인을 지운다 — 돌려주기가 AccountDeleted 로 져 만료 줄이 영영 남지 않는다. 키 형식이 틀린 줄도 지운다 */
+SW_TEST_CASE( EconomyPurchaseTest, MarketExpiryBurnsForADeletedSeller )
+{
+    ShopFixture                 fixture;
+    const EconomyMarketSettings policy = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    grant( fixture.database, "item.hat", 1 );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 10, 1 ) == EconomyResult::Ok );
+    ServiceTransaction deletion;
+    LedgerStore::stageAccountDeletion( kBuyer, kNow.count(), deletion );
+    deletion.put( EconomyMarketLogic::getExpiryTable(), "-malformed" );
+    SW_REQUIRE_TRUE( fixture.database.commit( deletion ) == ServiceStoreResult::Ok );
+
+    const EconomyMarketSweepStats stats = sweepListings( fixture, kNow + policy._listingDuration );
+    SW_EXPECT_EQUAL( 0, stats._pass._failedCount );
+    SW_EXPECT_EQUAL( 0, stats._returnedCount );
+    SW_EXPECT_TRUE( stats._listChange.empty() );
+    SW_EXPECT_EQUAL( 0, countExpiryRows( fixture ) );
+    vector<LedgerBalance> listLeft;
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( fixture.database, EconomyMarketLogic::makeEscrowHolder( "l1" ), listLeft ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( listLeft.empty() );
+}
+
+/** @brief [EconomyPurchaseTest] 내 등록 하나라도 읽지 못하면 그 등록을 빼고 Ok 로 답하지 않는다. 맡긴 자산이 사라진 것으로 보인다 */
+SW_TEST_CASE( EconomyPurchaseTest, MarketMineFailsWhenAListingCannotBeRead )
+{
+    ShopFixture                 fixture;
+    const EconomyMarketSettings policy = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    grant( fixture.database, "item.hat", 1 );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 10, 1 ) == EconomyResult::Ok );
+    EconomyMarketRequest request;
+    request._bMineOnly = SW_TRUE;
+    EconomyMarketReply reply;
+    SW_REQUIRE_TRUE( EconomyMarketLogic::browse( fixture.database, policy, kBuyer, request, kNow, reply ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( reply._listListing.size(), size_t( 1 ) );
+    fixture.database.armFault( ServiceStoreFault::RejectRead, 1 ); // 판 사람 레코드는 읽고 등록에서 진다
+    SW_EXPECT_TRUE( EconomyMarketLogic::browse( fixture.database, policy, kBuyer, request, kNow, reply ).hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( reply._listListing.empty() );
 }
 
 SW_TEST_FILE_END()

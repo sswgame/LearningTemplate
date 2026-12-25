@@ -53,6 +53,7 @@ namespace sw
         , _listSource{}
         , _listRequest{}
         , _listLink{}
+        , _listOpenDoor{}
         , _listStreamingSource{}
         , _listClock{}
         , _listDeclaredScale{}
@@ -93,17 +94,21 @@ namespace sw
 
     void SceneLinkSubsystem::applyStraddles()
     {
+        _listOpenDoor.clear();
+        for ( const LinkFrame& frame : _listLink )
+        {
+            if ( frame._pLink->_state == SceneLinkState::Open && frame._pLink->getBoundary() == SceneLinkBoundary::Rectangle )
+                _listOpenDoor.push_back( frame._pLink );
+        }
         for ( SceneLinkStraddleComponent* pStraddle : _manager.getComponentRegistry().getAll<SceneLinkStraddleComponent>() )
         {
-            const SceneComponent* const  pRoot = pStraddle->getOwner().getPrimarySceneComponent();
+            const SceneComponent* const  pRoot    = pStraddle->getOwner().getPrimarySceneComponent();
+            const float3                 position = pRoot != nullptr ? pRoot->getWorldPosition() : float3{};
             optional<SceneLinkTransform> through;
-            for ( const LinkFrame& frame : _listLink )
+            for ( const SceneLinkComponent* pLink : _listOpenDoor )
             {
-                const SceneLinkComponent& link     = *frame._pLink;
-                const bool                bOpen    = link._state == SceneLinkState::Open && link.getBoundary() == SceneLinkBoundary::Rectangle;
-                const bool                bCanTest = bOpen && pRoot != nullptr;
-                if ( bCanTest && SceneLinkStraddleComponent::isAcrossDoor( link, pRoot->getWorldPosition(), pStraddle->getHalfDepth() ) )
-                    through = link.computeTransform();
+                if ( pRoot != nullptr && SceneLinkStraddleComponent::isAcrossDoor( *pLink, position, pStraddle->getHalfDepth() ) )
+                    through = pLink->computeTransform();
                 if ( through.has_value() )
                     break;
             }
@@ -154,7 +159,7 @@ namespace sw
             if ( through.has_value() == false )
                 continue;
             // 건너편의 거리는 문까지 가서 문 너머로 잰다 — 곧장 재면 공간에 떨어뜨려 놓은 세계가 모두 가장 낮은 단계다
-            const string world = findWorld( link.getOwner() );
+            const string_view world = findWorldName( link.getOwner() );
             for ( const Source& source : _listSource )
             {
                 if ( source._world == world )
@@ -184,10 +189,15 @@ namespace sw
 
     string SceneLinkSubsystem::findWorld( const GameObject& object ) const
     {
+        return string( findWorldName( object ) );
+    }
+
+    string_view SceneLinkSubsystem::findWorldName( const GameObject& object ) const
+    {
         const SubLevelMemberComponent* const pMember = object.getComponent<SubLevelMemberComponent>();
         if ( pMember != nullptr )
             return pMember->getWorldName();
-        return string( _manager.getSubsystem<SceneSubLevelSubsystem>().findSubLevelName( object.getObjectID() ) );
+        return _manager.getSubsystem<SceneSubLevelSubsystem>().findSubLevelName( object.getObjectID() );
     }
 
     bool SceneLinkSubsystem::isHeld( string_view name ) const
@@ -252,6 +262,18 @@ namespace sw
         _listRequest.push_back( request );
     }
 
+    void SceneLinkSubsystem::addKeepRequest( const string& world )
+    {
+        SubLevelRequest* const pExisting = VectorUtil::findBy<&SubLevelRequest::_name>( _listRequest, world );
+        if ( pExisting == nullptr )
+        {
+            _listRequest.push_back( SubLevelRequest{ world, nullptr, 0.0f, false, true } );
+            return;
+        }
+        pExisting->_score = 0.0f;
+        pExisting->_bKeep = true;
+    }
+
     void SceneLinkSubsystem::collectRequests()
     {
         _listRequest.clear();
@@ -260,9 +282,9 @@ namespace sw
             SceneLinkComponent& link = *frame._pLink;
             if ( link.isActiveInHierarchy() == false )
                 continue;
-            const string ownerWorld = findWorld( link.getOwner() );
-            const bool   bCurrent   = _listSource.empty() || VectorUtil::containsBy<&Source::_world>( _listSource, ownerWorld );
-            float32      score      = 0.0f;
+            const string_view ownerWorld = findWorldName( link.getOwner() );
+            const bool        bCurrent   = _listSource.empty() || VectorUtil::containsBy<&Source::_world>( _listSource, ownerWorld );
+            float32           score      = 0.0f;
             if ( _listSource.empty() == false )
             {
                 const float3 position = link.getWorldPosition();
@@ -301,12 +323,12 @@ namespace sw
         for ( const SubLevelMemberComponent* pMember : _manager.getComponentRegistry().getAll<SubLevelMemberComponent>() )
         {
             if ( isHeld( pMember->getWorldName() ) )
-                addRequest( SubLevelRequest{ pMember->getWorldName(), nullptr, 0.0f, false, true } );
+                addKeepRequest( pMember->getWorldName() );
         }
         for ( const Source& source : _listSource )
         {
             if ( isHeld( source._world ) )
-                addRequest( SubLevelRequest{ source._world, nullptr, 0.0f, false, true } );
+                addKeepRequest( source._world );
         }
         keepReturnWorlds();
 
@@ -342,10 +364,10 @@ namespace sw
             {
                 const SceneLinkComponent& link    = *frame._pLink;
                 const bool                bReturn = link.isWorldLink() == false && isHeld( link._worldName );
-                if ( bReturn == false || findWorld( link.getOwner() ) != world )
+                if ( bReturn == false || findWorldName( link.getOwner() ) != world )
                     continue;
                 if ( VectorUtil::addUnique( listKept, link._worldName ) )
-                    addRequest( SubLevelRequest{ link._worldName, nullptr, 0.0f, false, true } );
+                    addKeepRequest( link._worldName );
             }
         }
     }
@@ -455,19 +477,19 @@ namespace sw
 
     void SceneLinkSubsystem::applyWorldEnvironment()
     {
-        const auto listEnvironment = _manager.getComponentRegistry().getAll<SubLevelEnvironmentComponent>();
-        string     viewWorld       = _listSource.empty() ? string{} : _listSource[0]._world;
-        bool       bOwnEnvironment{ false };
+        const auto  listEnvironment = _manager.getComponentRegistry().getAll<SubLevelEnvironmentComponent>();
+        string_view viewWorld       = _listSource.empty() ? string_view{} : string_view( _listSource[0]._world );
+        bool        bOwnEnvironment{ false };
         for ( const SubLevelEnvironmentComponent* pEnvironment : listEnvironment )
         {
-            bOwnEnvironment = bOwnEnvironment || findWorld( pEnvironment->getOwner() ) == viewWorld;
+            bOwnEnvironment = bOwnEnvironment || findWorldName( pEnvironment->getOwner() ) == viewWorld;
         }
         if ( bOwnEnvironment == false )
-            viewWorld.clear(); // 제 환경이 없는 세계는 바탕 씬의 것을 쓴다
+            viewWorld = string_view{}; // 제 환경이 없는 세계는 바탕 씬의 것을 쓴다
         for ( SubLevelEnvironmentComponent* pEnvironment : listEnvironment )
         {
             GameObject& object = pEnvironment->getOwner();
-            const bool  bShow  = findWorld( object ) == viewWorld;
+            const bool  bShow  = findWorldName( object ) == viewWorld;
             if ( object.isActiveSelf() != bShow )
                 object.setActive( bShow );
             pEnvironment->_bShown = bShow ? SW_TRUE : SW_FALSE;

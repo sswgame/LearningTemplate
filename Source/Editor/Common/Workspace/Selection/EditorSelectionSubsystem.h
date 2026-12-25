@@ -70,10 +70,18 @@ namespace sw::editor
         /** @brief 선택 여부입니다. 해시 집합 조회라 행마다 불러도 된다(계층 · 프리팹 행 그리기). */
         bool hasObject( const GameObject* pObject ) const;
         /**
-         * @brief 선택 차례 · 씬 구조 세대 · 트랜스폼 세대를 접은 값입니다. 같으면 선택한 대상과 그 월드 행렬이 그대로입니다. 씬이 없으면 0 이고 견주지 않습니다.
+         * @brief 선택 차례 · 씬 구조 세대 · 편집 트랜스폼 세대(`getEditTransformGeneration`)를 접은 값입니다. 같으면 선택한 대상과 그 월드 행렬이 그대로입니다. 씬이 없으면 0 이고 견주지 않습니다.
          * @details 선택 전체의 월드 행렬 · 상자를 모으는 뷰포트(기즈모 · 선택 상자)가 안 바뀐 프레임을 건너뛰는 열쇠다. 숨김 · 메시 도착은 담지 않는다.
          */
         uint64 makeSceneDigest() const;
+        /**
+         * @brief 이 선택의 씬에서 선택에 들지 않은 오브젝트(씬 뷰를 그리는 에디터 카메라)가 스스로 쓴 트랜스폼을 알립니다. @p writeCount 는 그 쓰기가 올린 트랜스폼 세대 수입니다.
+         * @details 트랜스폼 세대는 씬에 하나라 카메라를 날리는 프레임마다 올라, 선택 전체의 월드 행렬(기즈모) · 상자(선택 상자)를 선택 수만큼 다시 모았다. 쓴 쪽이 "이 쓰기는 선택과
+         *          무관하다" 를 아는 자리에서 알린다 — 그 오브젝트가 선택에 들어 있으면 알리지 않는다(상자가 따라 움직여야 한다).
+         */
+        void excludeTransformWrites( uint64 writeCount ) { _excludedTransformWrites += writeCount; }
+        /** @brief 선택의 씬의 트랜스폼 세대에서 `excludeTransformWrites` 로 알린 쓰기를 뺀 값입니다. 같으면 선택한 대상의 트랜스폼이 그대로입니다. 씬이 없으면 0 입니다. */
+        uint64 getEditTransformGeneration() const;
         /** @brief 처음 선택한 오브젝트입니다. 선택이 없거나 사라졌으면 nullptr 입니다. */
         GameObject* getPrimaryObject() const;
         uint64      getPrimaryObjectID() const;
@@ -212,11 +220,12 @@ namespace sw::editor
         UniqueList<GameObjectHandle>     _selectedObject; ///< 선택한 순서(주 선택은 맨 앞). 포함 확인은 상수 시간이다(언리얼은 오브젝트 선택 플래그)
         UniqueList<string>               _selectedAsset;  ///< 고른 순서(주 선택은 맨 앞). 오브젝트 선택과 같은 모양
         Delegate<void()>                 _onSelectionChanged;
-        uint64                           _revision{ 0 };            ///< `notifyChanged` 마다 오른다(`getRevision`)
-        Scene*                           _pPreviewScene{ nullptr }; ///< 묶인 미리보기 씬(빌림). nullptr 이면 메인 선택이다
-        CommandStack*                    _pPreviewStack{ nullptr }; ///< 묶인 창의 Undo 스택(빌림)
-        Subscription                     _previewRegistration;      ///< 미리보기 목록 등록(`editor::registerPreviewSelection`) — 풀리면 목록 · 대상 선택에서 빠진다
-        mutable AnswerKey                _parentedKey;              ///< `_bHasParented` 를 낸 때
+        uint64                           _revision{ 0 };                ///< `notifyChanged` 마다 오른다(`getRevision`)
+        uint64                           _excludedTransformWrites{ 0 }; ///< `excludeTransformWrites` 로 알린 쓰기의 합(트랜스폼 세대에서 뺀다)
+        Scene*                           _pPreviewScene{ nullptr };     ///< 묶인 미리보기 씬(빌림). nullptr 이면 메인 선택이다
+        CommandStack*                    _pPreviewStack{ nullptr };     ///< 묶인 창의 Undo 스택(빌림)
+        Subscription                     _previewRegistration;          ///< 미리보기 목록 등록(`editor::registerPreviewSelection`) — 풀리면 목록 · 대상 선택에서 빠진다
+        mutable AnswerKey                _parentedKey;                  ///< `_bHasParented` 를 낸 때
         mutable uint8                    _bHasParented{ SW_FALSE };
         mutable AnswerKey                _topLevelKey;    ///< `_listTopLevel` 을 거른 때
         mutable vector<GameObjectHandle> _listTopLevel;   ///< `getTopLevelObjects` 의 지난 답

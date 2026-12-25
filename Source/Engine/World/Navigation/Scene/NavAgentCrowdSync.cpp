@@ -181,13 +181,19 @@ namespace sw
         return bMovedOutside ? NavExternalMove::Push : NavExternalMove::None;
     }
 
-    bool NavAgentCrowdSync::canWriteOnWorker( const NavMeshAgentComponent& agent )
+    bool NavAgentCrowdSync::canWriteOnWorker( const NavMeshAgentComponent& agent, const INavCrowd& crowd )
     {
-        // 가상 이동은 군중을 옮기고, 컨트롤러와 부모 있는 트랜스폼은 세터로 다른 상태를 쓴다.
-        if ( agent._bVirtualMove == SW_TRUE || agent._driveMode == NavAgentDriveMode::CharacterController )
+        // 가상 이동은 군중을 옮기고, 부모 있는 트랜스폼은 세터로 다른 상태를 쓴다.
+        if ( agent._bVirtualMove == SW_TRUE )
             return false;
         const SceneComponent* pScene = agent.findOwnerScene();
-        return pScene == nullptr || pScene->getParent() == nullptr;
+        if ( pScene != nullptr && pScene->getParent() != nullptr )
+            return false;
+        if ( agent._driveMode != NavAgentDriveMode::CharacterController )
+            return true;
+        // 컨트롤러 방식: 속도 넘기기(`setMoveVelocity`)는 잠근 입력 칸에 적는 것이라 아무 스레드에서 된다. 링크 위에서는 컨트롤러를 군중의 자리로 옮기므로(세터) 게임 스레드 몫이다.
+        NavCrowdAgentState state;
+        return crowd.tryGetAgentState( agent._crowdAgentID, state ) && state._bOnOffMeshLink == false;
     }
 
     NavAgentWriteResult NavAgentCrowdSync::writeAgentResult( NavMeshAgentComponent& agent, NavMeshState& runtime, float32 deltaTime )

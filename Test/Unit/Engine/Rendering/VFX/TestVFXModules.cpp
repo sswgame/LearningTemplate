@@ -226,6 +226,17 @@ SW_TEST_CASE( VFXModulesTest, EnvironmentPushesOnlyOptedInEmitters )
     SW_EXPECT_NEAR( 6.0f * Util::kStep * Util::kStep, listLifted[0]._positionSize._y, 1.0e-5f );
 }
 
+/** @brief [VFXModulesTest] 바람만 받는 방출기는 환경을 읽되 힘장은 하나도 훑지 않는다 — 두 시뮬레이션이 이 수만큼만 입자마다 깊이를 구한다 */
+SW_TEST_CASE( VFXModulesTest, WindOnlyEmitterSkipsForceFieldList )
+{
+    VFXForceDef force;
+    force._windResponse = 1.0f;
+    SW_EXPECT_TRUE( force.needsEnvironment() );
+    SW_EXPECT_EQUAL( 0u, force.computeFieldCount( 8u ) );
+    force._fieldScale = 0.5f;
+    SW_EXPECT_EQUAL( 8u, force.computeFieldCount( 8u ) );
+}
+
 /** @brief [VFXModulesTest] 군집 식 — 이웃 반지름 밖 · 자기 자신은 세지 않고, 가까우면 밀고 멀면 모이며 속력은 상한을 넘지 않는다. 켜면 GPU 전용이다 */
 SW_TEST_CASE( VFXModulesTest, BoidsSteerAndRunOnTheGPUOnly )
 {
