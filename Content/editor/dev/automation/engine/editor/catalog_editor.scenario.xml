@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   에디터 시나리오 — 카탈로그 편집기(Panels/Catalog): 데이터 파일 종류 레지스트리에 올라온 카탈로그 파일이 목록에 서고, 첫 파일을 열면 원소별 표로 보이며,
-  셀 편집 · 되돌리기 · 행 더하기 · 되돌리기 단추가 돌고, 그 종류의 실제 로더로 검증이 통과한다. 파일은 저장하지 않는다(저장소의 데이터를 건드리지 않는다).
+  셀 편집 · 되돌리기 · 행 더하기 · 되돌리기 단추가 돌고, 그 종류의 실제 로더로 검증이 통과한다. 접미사로만 가르는 종류의 파일도 목록에서 열린다.
+  파일은 저장하지 않는다(저장소의 데이터를 건드리지 않는다).
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/catalog_editor.scenario.xml -unattended
 -->
 <Scenario name="editor.catalog_editor" fixedDelta="0.0166667" timeoutFrames="1400" startAfter="Immediately" input="exclusive">
@@ -56,6 +57,19 @@
 	<EditorWaitStable/>
 	<ExpectLog id="Catalog.ValidationPassed" count="1"/>
 	<Expect watch="Editor.CatalogValidation" is="Passed"/>
+	<!-- 접미사로만 가르는 종류(지역 그래프 · 상점 · 전리품 · 날씨 …)도 목록에 서고, 종류 이름으로 걸러 연 파일이 그 종류의 로더로 읽힌다 -->
+	<EditorWaitStable/>
+	<EditorClick mark="catalog.filter"/>
+	<EditorWaitStable/>
+	<EditorText value="AreaGraph"/>
+	<EditorWaitStable/>
+	<EditorClick mark="catalog.file.first"/>
+	<EditorWaitStable/>
+	<ExpectLog id="Catalog.Opened" contains=".areas.xml" count="1"/>
+	<Expect watch="Editor.CatalogRowCount" atLeast="1"/>
+	<EditorClick mark="catalog.validate"/>
+	<EditorWaitStable/>
+	<ExpectLog id="Catalog.ValidationPassed" count="2"/>
 	<EditorWaitStable/>
 	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>

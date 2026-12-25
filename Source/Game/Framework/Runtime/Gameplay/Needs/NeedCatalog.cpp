@@ -226,5 +226,5 @@ namespace sw
         return true;
     }
 
-    SW_MODULE_SHARED_ASSET_CACHE( NeedCatalog, NeedCatalog, SW_GAME_API, NeedCatalog::kAssetType.withLoader( AssetTypeLoader::of<NeedCatalog>( MemoryTag::Game ) ) );
+    SW_MODULE_SHARED_ASSET_CACHE( NeedCatalog, NeedCatalog, SW_GAME_API, NeedCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<NeedCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

@@ -102,5 +102,5 @@ namespace sw
     }
 
     /** @brief VAT 쿠킹 목록 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
-    SW_ASSET_TYPE( VertexAnimationCookList, VertexAnimationCookList::kAssetType.withPathRule( AssetPathRule{ {}, {}, VertexAnimationCookList::kExtension } ).withLoader( AssetTypeLoader::of<VertexAnimationCookList>() ) );
+    SW_ASSET_TYPE( VertexAnimationCookList, VertexAnimationCookList::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<VertexAnimationCookList>() ) );
 } // namespace sw
