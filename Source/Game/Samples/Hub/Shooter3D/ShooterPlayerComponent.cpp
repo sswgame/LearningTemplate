@@ -434,6 +434,8 @@ namespace sw
     {
         if ( _hudViewModel != nullptr )
             IHUDViewModelBinder::bindIfPresent( getOwner(), nullptr ); // 뷰모델은 이 컴포넌트와 함께 사라진다 — HUD 에서 먼저 뗀다
+        _triggerEffects.reset();                                       // 플레이가 끝나면 패드 방아쇠의 효과를 끈다
+        _triggerEffectUser.reset();
         despawnViews();
         _restore.close();
         Component::onEndPlay();
@@ -1937,6 +1939,34 @@ namespace sw
         pViewModel->setItemName( _aimDistance > 0.0f ? string_view( line.c_str() ) : itemName );
     }
 
+    void ShooterPlayerComponent::syncTriggerEffects()
+    {
+        const GameObjectManager* const   pManager    = findManager();
+        GameObject* const                pController = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, getOwner() ) : nullptr;
+        PlayerControllerComponent* const pPlayer     = pController != nullptr ? pController->getComponent<PlayerControllerComponent>() : nullptr;
+        const bool                       bStanding   = _bRemoteBody == SW_FALSE && isAlive() && isServerDown() == false;
+        const bool                       bGunInHand  = _bFlashlight == SW_FALSE && isHandsFull() == false;
+        const bool                       bCanShoot   = bStanding && bGunInHand; // 방아쇠를 당겨 쏠 수 있는 몸이다
+        if ( pPlayer == nullptr || bCanShoot == false )
+        {
+            _triggerEffects.reset();
+            _triggerEffectUser.reset();
+            return;
+        }
+        const uint32 userIndex = pPlayer->getPlayerIndex();
+        const bool   bSameUser = _triggerEffectUser.has_value() && *_triggerEffectUser == userIndex;
+        if ( bSameUser && _triggerEffectWeapon == _weaponIndex )
+            return;
+        InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
+        if ( pInput == nullptr )
+            return;
+        // 새 효과를 먼저 걸고 앞 구독을 놓는다 — 총을 바꾸는 사이에 방아쇠가 꺼졌다 켜지지 않는다
+        const WeaponDef& weapon = getCurrentWeapon().getDef();
+        _triggerEffects         = pInput->claimTriggerEffects( userIndex, weapon.getTriggerEffect( GamepadTrigger::Left ), weapon.getTriggerEffect( GamepadTrigger::Right ) );
+        _triggerEffectUser      = userIndex;
+        _triggerEffectWeapon    = _weaponIndex;
+    }
+
     void ShooterPlayerComponent::onWorldOriginShifted( const float3& delta )
     {
         Component::onWorldOriginShifted( delta );
@@ -2110,6 +2140,7 @@ namespace sw
         if ( _bViewModeDirty == SW_TRUE )
             applyViewMode();
         updateHUD();
+        syncTriggerEffects();
         const bool bDownTimeOver = _healthStateMachine.isAlive() == false && _downTimer >= _down.toSecondsFloat32();
         if ( bDownTimeOver && _bOut == SW_FALSE )
             finishDown( *pManager, pGameMode );

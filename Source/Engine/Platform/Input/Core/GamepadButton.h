@@ -6,7 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -64,15 +64,24 @@ namespace sw
      * @struct GamepadTriggerEffect
      * @brief 적응형 방아쇠(DualSense) 한쪽의 효과입니다. 위치 · 세기는 [0, 1] 이고 패드가 제 눈금으로 옮깁니다.
      * @details 언리얼 `UInputDeviceTriggerFeedbackProperty` · `UInputDeviceTriggerResistanceProperty` · `UInputDeviceTriggerVibrationProperty` 의 세 갈래와 같은 값이다.
-     *          다시 둘 때까지 패드에 남으므로 무기를 바꾸거나 메뉴로 나갈 때 `Off` 로 되돌린다.
+     *          다시 둘 때까지 패드에 남는다. 게임은 패드에 직접 두지 않고 `InputSubsystem::claimTriggerEffects` 로 걸어, 구독이 풀릴 때 꺼지게 한다.
+     *          칸이 리플렉션 칸이라 데이터 줄(`TriggerEffectDef`)이 같은 칸을 그대로 읽는다(값을 두 형식에 따로 적지 않는다).
      */
-    struct GamepadTriggerEffect
+    REFLECT()
+    struct SW_API GamepadTriggerEffect
     {
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "Force the trigger gives back" )
         GamepadTriggerEffectMode _mode{ GamepadTriggerEffectMode::Off };
-        float32                  _start{ 0.0f };     ///< 효과가 시작하는 당김 위치
-        float32                  _end{ 1.0f };       ///< `Weapon` 만: 걸림이 풀리는 당김 위치
-        float32                  _strength{ 0.0f };  ///< 버티는 힘 · 떨림의 세기. 0 이면 `Off` 와 같다
-        float32                  _frequency{ 0.0f }; ///< `Vibration` 만: 떨림 주파수(Hz)
+        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Pull position where the effect starts" )
+        float32 _start{ 0.0f };
+        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Weapon only: pull position where the catch lets go" )
+        float32 _end{ 1.0f };
+        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Resistance or shake strength; 0 is the same as Off" )
+        float32 _strength{ 0.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Vibration only: shake frequency in Hz" )
+        float32 _frequency{ 0.0f };
 
         bool operator==( const GamepadTriggerEffect& other ) const
         {
@@ -81,5 +90,19 @@ namespace sw
             return _mode == other._mode && bSameRange && bSameForce;
         }
         bool operator!=( const GamepadTriggerEffect& other ) const { return ( *this == other ) == false; }
+    };
+
+    /**
+     * @struct TriggerEffectDef
+     * @brief 데이터에 적는 방아쇠 효과 한 줄입니다(`<TriggerEffect trigger="Right" mode="Weapon" start="0.3" end="0.6" strength="0.8"/>`). 효과 값에 어느 방아쇠인지를 더합니다.
+     * @details 언리얼의 방아쇠 효과 속성이 AffectedTriggers 를 드는 것처럼 데이터가 방아쇠를 고른다. 무기 표(`WeaponDef`)의 줄이 쓴다.
+     */
+    REFLECT()
+    struct SW_API TriggerEffectDef : public GamepadTriggerEffect
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Trigger the effect goes to" )
+        GamepadTrigger _trigger{ GamepadTrigger::Right }; ///< 줄마다 적는다 — 카탈로그 상속이 이 값으로 줄을 맞춘다
     };
 } // namespace sw

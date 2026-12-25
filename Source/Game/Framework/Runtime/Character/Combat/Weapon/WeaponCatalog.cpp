@@ -77,7 +77,14 @@ namespace sw
         , _acceptsExpr{}
         , _listModifier{}
         , _listRecoil{}
+        , _listTriggerEffect{}
     {
+    }
+
+    GamepadTriggerEffect WeaponDef::getTriggerEffect( GamepadTrigger trigger ) const
+    {
+        const TriggerEffectDef* const pEffect = VectorUtil::findBy<&TriggerEffectDef::_trigger>( _listTriggerEffect, trigger );
+        return pEffect != nullptr ? static_cast<const GamepadTriggerEffect&>( *pEffect ) : GamepadTriggerEffect{};
     }
 
     bool WeaponDef::compileAccepts( string_view sourceName )
@@ -152,6 +159,15 @@ namespace sw
         bValid = weapon.compileAccepts( context.getSourceLabel() ) && bValid;
         bValid = GameDataXML::readChildrenInto( node, "Modifier", context, weapon._listModifier ) && bValid;
         bValid = GameDataXML::readChildrenInto( node, "Recoil", context, weapon._listRecoil ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "TriggerEffect", context, weapon._listTriggerEffect ) && bValid;
+        // 방아쇠 하나에 줄 하나다 — 둘이면 어느 쪽이 걸리는지 줄 차례에 달린다
+        const size_t effectCount  = weapon._listTriggerEffect.size();
+        const bool   bSameTrigger = effectCount == 2 && weapon._listTriggerEffect[0]._trigger == weapon._listTriggerEffect[1]._trigger;
+        if ( effectCount > 2 || bSameTrigger )
+        {
+            context.addError( "Weapon.TriggerEffectRepeated", "weapon '%#' has more than one <TriggerEffect> for the same trigger", pID );
+            bValid = false;
+        }
         if ( bValid == false )
         {
             context.addError( "Weapon.WeaponInvalidFieldsSkipped", "weapon '%#' has invalid fields - skipped", pID );

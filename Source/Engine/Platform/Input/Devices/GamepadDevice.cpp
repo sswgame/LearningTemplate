@@ -64,6 +64,24 @@ namespace sw
     {
     }
 
+    optional<GamepadDevice::Axis> GamepadDevice::findTriggerAxis( uint16 controlIndex )
+    {
+        if ( controlIndex == kLeftTriggerControl )
+            return Axis::LeftTrigger;
+        if ( controlIndex == kRightTriggerControl )
+            return Axis::RightTrigger;
+        return nullopt;
+    }
+
+    optional<uint16> GamepadDevice::findTriggerControl( Axis axis )
+    {
+        if ( axis == Axis::LeftTrigger )
+            return kLeftTriggerControl;
+        if ( axis == Axis::RightTrigger )
+            return kRightTriggerControl;
+        return nullopt;
+    }
+
     void GamepadDevice::poll( float32 deltaTime )
     {
         if ( _pBackend != nullptr )

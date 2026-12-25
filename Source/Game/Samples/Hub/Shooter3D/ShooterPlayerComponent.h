@@ -9,6 +9,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/Math/Ray.h"
@@ -424,6 +425,11 @@ namespace sw
         bool isViewCameraFirstPerson() const;
         /** @brief 같은 오브젝트의 HUD 뷰모델에 조준선과 맞음 표시의 가시성, 체력, 탄약, 무기 이름을 넣습니다(틱이 끝난 뒤 게임 스레드에서). HUD 가 없으면 아무것도 하지 않습니다. */
         void updateHUD();
+        /**
+         * @brief 든 총의 방아쇠 효과(무기 표의 `<TriggerEffect>`)를 이 몸을 쥔 사람의 패드에 걸고, 걸 까닭이 없으면 풉니다(틱이 끝난 뒤 게임 스레드에서).
+         * @details 사람이 쥔 이 화면의 산 몸이 총을 들고 있을 때만 건다 — 자동 플레이 AI · 서버가 세운 몸 · 쓰러진 몸 · 손전등이나 시체를 든 손에는 걸지 않는다. 총을 바꾸면 새 총의 효과로 바꾼다.
+         */
+        void syncTriggerEffects();
         void resetRound();
         /** @brief 쓰러짐 클립이 끝났습니다(틱 뒤 · 게임 스레드) — 혼자면 판을 끝내거나 다시 열고, 서버면 다시 태어나게 하거나 매치의 판을 끝냅니다. */
         void finishDown( GameObjectManager& manager, ShooterGameModeComponent* pGameMode );
@@ -610,6 +616,13 @@ namespace sw
         float32 _serverHealth; ///< 서버가 알려 준 체력(`_bServerHealth` 일 때 HUD 가 이 값을 보인다)
         PROPERTY( Transient )
         unique_ptr<ShooterHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다). 처음 `updateHUD` 에 만든다
+        // 방아쇠 효과는 패드에 남는 값이라 구독으로 든다 — 플레이가 끝나거나 이 컴포넌트가 사라지면 꺼진다. 싣지 않는다(틱 뒤마다 `syncTriggerEffects` 가 다시 맞춘다).
+        PROPERTY( Transient )
+        Subscription _triggerEffects; ///< 든 총의 적응형 방아쇠 효과(`InputSubsystem::claimTriggerEffects`)
+        PROPERTY( Transient )
+        optional<uint32> _triggerEffectUser; ///< 방아쇠 효과를 건 로컬 사용자. 비었으면 건 것이 없다
+        PROPERTY( Transient )
+        int32 _triggerEffectWeapon{ 0 }; ///< 그 효과의 무기 슬롯(`_triggerEffectUser` 가 있을 때만 뜻이 있다)
         PROPERTY( RuntimeState, Min = 0 )
         float32 _meleeElapsed{ 0.0f }; ///< 근접 창이 시작하고 지난 시간
         PROPERTY( RuntimeState, Min = 0, Watch = "Shooter.WeaponIndex", Tooltip = "Weapon slot of the first shooter player (0 rifle, 1 shotgun, 2 pistol)" )

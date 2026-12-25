@@ -101,6 +101,8 @@ namespace sw
         , _listConnectedPad{}
         , _listMouseLockClaim{}
         , _lastMouseLockID{ 0 }
+        , _listTriggerEffectClaim{}
+        , _lastTriggerEffectID{ 0 }
         , _listSharedLayer{}
         , _lastSharedLayerID{ 0 }
         , _listPolledEvent{}
@@ -140,6 +142,7 @@ namespace sw
         , _bAccessibilityShortcutsDisabled{ SW_FALSE }
         , _bBackgroundGamepadInput{ SW_TRUE }
         , _mouseLockSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &InputSubsystem::releaseMouseLock, this ) }
+        , _triggerEffectSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &InputSubsystem::releaseTriggerEffects, this ) }
         , _sharedLayerSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &InputSubsystem::releaseSharedLayer, this ) }
         , _keyboardFocusSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &InputSubsystem::releaseKeyboardFocus, this ) }
         , _virtualInputSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &InputSubsystem::releaseVirtualInput, this ) }
@@ -555,6 +558,9 @@ namespace sw
         // 5) 통합 InputMap 을 이번 프레임 입력으로 갱신한다(게임플레이가 읽는 맵). 갱신은 맵의 주인이 한다.
         //    엔진 루프, 리플레이 재동기화, 테스트가 같은 경로를 탄다.
         pairLocalUsers();
+        // 건 방아쇠 효과를 지금의 짝 · 포커스에 맞춘다(패드가 든 값과 같으면 아무것도 하지 않는다). 건 것이 없으면 패드를 건드리지 않는다.
+        if ( _listTriggerEffectClaim.empty() == false )
+            syncTriggerEffects();
         if ( _pInputMap != nullptr )
             _pInputMap->update( unscaledDeltaSeconds );
         for ( const unique_ptr<InputMap>& pUserMap : _listUserMap )
@@ -1449,6 +1455,60 @@ namespace sw
         (void)VectorUtil::removeIf( _listMouseLockClaim, [id]( const MouseLockClaim& claim )
         { return claim._id == id; } );
         syncMouseLockClaims();
+    }
+
+    Subscription InputSubsystem::claimTriggerEffects( uint32 userIndex, const GamepadTriggerEffect& left, const GamepadTriggerEffect& right )
+    {
+        TriggerEffectClaim claim;
+        claim._id                                                      = ++_lastTriggerEffectID;
+        claim._userIndex                                               = userIndex;
+        claim._arrEffect[static_cast<uint32>( GamepadTrigger::Left )]  = left;
+        claim._arrEffect[static_cast<uint32>( GamepadTrigger::Right )] = right;
+        _listTriggerEffectClaim.push_back( claim );
+        syncTriggerEffects();
+        return _triggerEffectSubscriptions.issue( _lastTriggerEffectID );
+    }
+
+    void InputSubsystem::releaseTriggerEffects( uint64 id )
+    {
+        (void)VectorUtil::removeIf( _listTriggerEffectClaim, [id]( const TriggerEffectClaim& claim )
+        { return claim._id == id; } );
+        syncTriggerEffects();
+    }
+
+    bool InputSubsystem::isUserGamepad( uint32 userIndex, uint32 padIndex ) const
+    {
+        if ( _listUserDevices.empty() )
+            return userIndex == 0;
+        if ( userIndex >= _listUserDevices.size() )
+            return false;
+        const optional<uint32>& pairedPad = _listUserDevices[userIndex]._padIndex;
+        return pairedPad.has_value() && *pairedPad == padIndex;
+    }
+
+    void InputSubsystem::syncTriggerEffects()
+    {
+        for ( uint32 padIndex = 0; padIndex < kMaxGamepadSlot; ++padIndex )
+        {
+            GamepadDevice* const pPad = getGamepad( padIndex );
+            if ( pPad == nullptr )
+                continue;
+            // 이 패드를 쓰는 사용자가 마지막으로 건 것이 이긴다. 포커스가 없으면 건 것이 없는 것과 같다
+            const TriggerEffectClaim* pClaim = nullptr;
+            for ( const TriggerEffectClaim& claim : _listTriggerEffectClaim )
+            {
+                if ( _bWindowFocused == SW_TRUE && isUserGamepad( claim._userIndex, padIndex ) )
+                    pClaim = &claim;
+            }
+            for ( uint32 triggerIndex = 0; triggerIndex < TriggerEffectClaim::kTriggerCount; ++triggerIndex )
+            {
+                const GamepadTrigger       trigger = static_cast<GamepadTrigger>( triggerIndex );
+                const GamepadTriggerEffect effect  = pClaim != nullptr ? pClaim->_arrEffect[triggerIndex] : GamepadTriggerEffect{};
+                // 적응형 방아쇠가 없는 패드는 거절하고 값만 든다 — 다음 프레임에는 같은 값이라 다시 묻지 않는다
+                if ( pPad->getTriggerEffect( trigger ) != effect )
+                    (void)pPad->setTriggerEffect( trigger, effect );
+            }
+        }
     }
 
     void InputSubsystem::syncMouseLockClaims()

@@ -514,4 +514,56 @@ SW_TEST_CASE( WeaponTest, SoundQueueTakesNamesInOrder )
     SW_EXPECT_TRUE( queue.isEmpty() );
 }
 
+/** @brief [WeaponTest] 무기 표의 `<TriggerEffect>` 줄은 방아쇠마다 효과가 되고, 줄이 없는 방아쇠와 줄이 없는 무기는 꺼진 효과다 */
+SW_TEST_CASE( WeaponTest, TriggerEffectRowsReadPerTrigger )
+{
+    WeaponCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"xml(<WeaponCatalog>
+  <Weapon id="shotgun" projectile="shell">
+    <TriggerEffect trigger="Right" mode="Weapon" start="0.2" end="0.5" strength="1"/>
+    <TriggerEffect trigger="Left" mode="Feedback" start="0.25" strength="0.5"/>
+  </Weapon>
+  <Weapon id="rifle" projectile="round">
+    <TriggerEffect trigger="Right" mode="Vibration" start="0.3" strength="0.5" frequency="10"/>
+  </Weapon>
+  <Weapon id="plain" projectile="round"/>
+</WeaponCatalog>)xml",
+                                                   "WeaponTest" ) );
+    const WeaponDef* const pShotgun = catalog.find( hashed_string( "shotgun" ) );
+    const WeaponDef* const pRifle   = catalog.find( hashed_string( "rifle" ) );
+    const WeaponDef* const pPlain   = catalog.find( hashed_string( "plain" ) );
+    SW_REQUIRE_TRUE( pShotgun != nullptr && pRifle != nullptr && pPlain != nullptr );
+
+    const GamepadTriggerEffect pull = pShotgun->getTriggerEffect( GamepadTrigger::Right );
+    SW_EXPECT_TRUE( pull._mode == GamepadTriggerEffectMode::Weapon );
+    SW_EXPECT_NEAR( 0.2f, pull._start, 0.0001f );
+    SW_EXPECT_EQUAL( 0.5f, pull._end );
+    SW_EXPECT_EQUAL( 1.0f, pull._strength );
+    const GamepadTriggerEffect aim = pShotgun->getTriggerEffect( GamepadTrigger::Left );
+    SW_EXPECT_TRUE( aim._mode == GamepadTriggerEffectMode::Feedback );
+    SW_EXPECT_EQUAL( 0.25f, aim._start );
+    SW_EXPECT_EQUAL( 0.5f, aim._strength );
+
+    const GamepadTriggerEffect shake = pRifle->getTriggerEffect( GamepadTrigger::Right );
+    SW_EXPECT_TRUE( shake._mode == GamepadTriggerEffectMode::Vibration );
+    SW_EXPECT_EQUAL( 10.0f, shake._frequency );
+    SW_EXPECT_TRUE( pRifle->getTriggerEffect( GamepadTrigger::Left ) == GamepadTriggerEffect{} ); // 줄이 없는 방아쇠
+    SW_EXPECT_TRUE( pPlain->getTriggerEffect( GamepadTrigger::Right ) == GamepadTriggerEffect{} ); // 줄이 없는 무기
+}
+
+/** @brief [WeaponTest] 한 방아쇠에 `<TriggerEffect>` 줄이 둘이면 어느 쪽이 걸릴지 줄 차례에 달리므로 오류를 남기고 파일째 거절한다 */
+SW_TEST_CASE( WeaponTest, TriggerEffectRowsRefuseRepeats )
+{
+    SW_EXPECT_LOG( "Weapon.TriggerEffectRepeated" );
+    SW_EXPECT_LOG( "Weapon.WeaponInvalidFieldsSkipped" );
+    WeaponCatalog repeated;
+    SW_EXPECT_FALSE( repeated.loadFromDetachedText( R"xml(<WeaponCatalog>
+  <Weapon id="twice" projectile="round">
+    <TriggerEffect trigger="Right" mode="Weapon" strength="1"/>
+    <TriggerEffect trigger="Right" mode="Feedback" strength="0.5"/>
+  </Weapon>
+</WeaponCatalog>)xml",
+                                                   "WeaponTest" ) );
+}
+
 SW_TEST_FILE_END()

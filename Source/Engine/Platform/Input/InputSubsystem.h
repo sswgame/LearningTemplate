@@ -355,6 +355,13 @@ namespace sw
         void syncMouseLock();
 
         // 6) 게임패드의 방아쇠 · 배터리 · 진동은 장치에 직접 묻는다(`getGamepad( index )->getLeftTrigger()` · `getBatteryInfo()` · `playVibration(…)`).
+        /**
+         * @brief 로컬 사용자 @p userIndex 의 패드 두 방아쇠에 적응형 효과(DualSense)를 겁니다. 돌려준 구독이 풀리면 끕니다 — 한 사용자에 여럿이 걸면 나중에 건 쪽의 효과다.
+         * @details 효과는 다시 둘 때까지 패드에 남는 값이라, 거는 쪽이 끄기를 잊거나 떠나는 쪽의 끄기가 새로 건 효과를 지우지 않게 구독으로 든다(`claimMouseLock` 과 같은 까닭).
+         *          로컬 멀티가 닫혔으면 사용자 0 이 모든 패드를 쓰므로 모든 패드에, 열렸으면 그 사용자와 짝지은 패드에 둔다. 짝 · 연결이 나중에 생겨도 `beginFrame` 이 맞춘다.
+         *          창이 포커스를 잃은 동안은 끈다(진동도 그때 멈춘다). 적응형 방아쇠가 없는 패드는 값만 들고 장치에는 아무 일도 없다.
+         */
+        [[nodiscard]] Subscription claimTriggerEffects( uint32 userIndex, const GamepadTriggerEffect& left, const GamepadTriggerEffect& right );
 
         // ------------------------------------------------------------------------------
         // 7) 가상 입력(Virtual Input). 테스트, 시나리오, 입력 리플레이가 OS 이벤트와 같은 경로로 입력을 넣는다
@@ -457,6 +464,23 @@ namespace sw
             uint64        _id{ 0 };
             MouseLockMode _mode{ MouseLockMode::None };
         };
+
+        /** @brief 방아쇠 효과를 건 것 하나입니다(`claimTriggerEffects`). */
+        struct TriggerEffectClaim
+        {
+            static constexpr uint32 kTriggerCount = 2; ///< 왼쪽 · 오른쪽
+
+            uint64               _id{ 0 };
+            uint32               _userIndex{ 0 };
+            GamepadTriggerEffect _arrEffect[kTriggerCount]{}; ///< `GamepadTrigger` 순서
+        };
+
+        /** @brief 방아쇠 효과 @p id 의 구독이 풀렸습니다. */
+        void releaseTriggerEffects( uint64 id );
+        /** @brief 건 것들에서 패드마다 방아쇠 효과를 다시 정해, 패드가 든 값과 다를 때만 둡니다. */
+        void syncTriggerEffects();
+        /** @brief 로컬 사용자 @p userIndex 가 패드 @p padIndex 를 쓰면 true 입니다. 로컬 멀티가 닫혔으면 사용자 0 이 모든 패드를 씁니다. */
+        bool isUserGamepad( uint32 userIndex, uint32 padIndex ) const;
 
         /** @brief 마우스 잠금 @p id 의 구독이 풀렸습니다. */
         void releaseMouseLock( uint64 id );
@@ -629,6 +653,8 @@ namespace sw
         vector<uint32>                            _listConnectedPad;        /**< `pairLocalUsers` 가 프레임마다 연결된 패드 번호를 담는 버퍼입니다(재사용). */
         vector<MouseLockClaim>                    _listMouseLockClaim;      /**< 마우스 잠금을 쥔 것들입니다(뒤가 이긴다). */
         uint64                                    _lastMouseLockID;         /**< 마지막으로 내준 잠금의 id 입니다. */
+        vector<TriggerEffectClaim>                _listTriggerEffectClaim;  /**< 방아쇠 효과를 건 것들입니다(한 사용자에서는 뒤가 이긴다). */
+        uint64                                    _lastTriggerEffectID;     /**< 마지막으로 내준 방아쇠 효과의 id 입니다. */
         vector<SharedLayer>                       _listSharedLayer;         /**< 모든 사용자의 맵에 건 레이어입니다. */
         uint64                                    _lastSharedLayerID;       /**< 마지막으로 내준 공유 레이어의 id 입니다. */
         vector<RawInputEvent>                     _listPolledEvent;         /**< beginFrame() 에서 큐를 비워 담아 두는 임시 버퍼입니다(매 프레임 재사용). */
@@ -671,6 +697,7 @@ namespace sw
         uint8                                     _bBackgroundGamepadInput         : 1; /**< 배경에서도 패드를 폴링하는지입니다 — 엔진은 설정이 정한다(`initializeSubsystem`), 설정 없이 만든 단위 테스트는 켠 채로 시작한다. */
         DevCounter                                _rawMouseEventCount;                  /**< OS 에서 받은 원시 마우스 이동 보고 수(`getRawMouseEventCount`) */
         SubscriptionList<>                        _mouseLockSubscriptions;              /**< 마우스 잠금의 구독입니다(`claimMouseLock`). */
+        SubscriptionList<>                        _triggerEffectSubscriptions;          /**< 방아쇠 효과의 구독입니다(`claimTriggerEffects`). */
         SubscriptionList<>                        _sharedLayerSubscriptions;            /**< 공유 레이어의 구독입니다. */
         SubscriptionList<>                        _keyboardFocusSubscriptions;          /**< 키보드를 쥔 구독입니다(`claimKeyboardFocus`). */
         SubscriptionList<>                        _virtualInputSubscriptions;           /**< 가상 입력 붙임의 구독입니다. 다른 멤버보다 먼저 닫히게 맨 끝에 둔다. */

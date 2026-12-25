@@ -25,6 +25,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 #include "Engine/Gameplay/Behavior/ConditionExpr.h"
+#include "Engine/Platform/Input/Core/GamepadButton.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
@@ -200,8 +201,14 @@ namespace sw
         ConditionExpr            _acceptsExpr;  ///< `_accepts` 를 읽을 때 컴파일한 것
         vector<ShotModifierDef>  _listModifier; ///< `<Modifier>` 줄 — 탄 값에 이 무기가 얹는 배율 · 합
         vector<WeaponRecoilStep> _listRecoil;   ///< `<Recoil>` 줄 — 발마다의 반동. 비면 `_recoilPitch` 와 좌우 번갈아
+        /// `<TriggerEffect trigger="Right" mode="Weapon" …/>` 줄 — 이 총을 든 사람의 패드 방아쇠에 거는 적응형 효과(방아쇠마다 한 줄까지). 없으면 효과가 없다.
+        /// 거는 것은 총을 든 화면 쪽이다(`InputSubsystem::claimTriggerEffects`). 무기 상태 · 서버는 읽지 않는다.
+        vector<TriggerEffectDef> _listTriggerEffect;
 
         WeaponDef();
+
+        /** @brief 방아쇠 @p trigger 에 거는 효과입니다. 그 방아쇠의 줄이 없으면 꺼진 효과입니다. */
+        GamepadTriggerEffect getTriggerEffect( GamepadTrigger trigger ) const;
 
         /** @brief @p from ~ @p to 로 날아간 탄이 @p target 을 제압할 만큼(`_suppressRadius` 안) 스쳤으면 true 입니다. */
         bool isSuppressing( const float3& from, const float3& to, const float3& target ) const;
@@ -221,7 +228,7 @@ namespace sw
 
     /**
      * @brief `<WeaponCatalog><Weapon id="rifle" projectile="rifle_round" accepts="tag(Ammo.Rifle)" fireInterval="0.1" ...><Modifier field="Damage" value="1.1"/></Weapon></WeaponCatalog>` 를 읽습니다.
-     * @details 속성 이름은 필드 이름에서 `_` 를 뺀 것입니다. 항목은 `_base` 로 다른 무기를 물려받고 `<Modifier>` 는 `field` 가 열쇠다(`datacataloginheritance.xml`).
+     * @details 속성 이름은 필드 이름에서 `_` 를 뺀 것입니다. 항목은 `_base` 로 다른 무기를 물려받고 `<Modifier>` 는 `field`, `<TriggerEffect>` 는 `trigger` 가 열쇠다(`datacataloginheritance.xml`).
      */
     class SW_GAME_API WeaponCatalog : public GameCatalog<WeaponDef, XMLCatalog<WeaponCatalog>>
     {

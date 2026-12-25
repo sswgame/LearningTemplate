@@ -130,4 +130,118 @@ SW_TEST_CASE( InputUsersTest, SettingsChangedWhileOpenReachEveryUser )
     input.shutdown();
 }
 
+/**
+ * @brief [InputUsersTest] 방아쇠 효과는 구독이 쥔 동안만 패드에 걸린다. 혼자 하는 판은 모든 패드에 걸고, 나중에 건 쪽이 이기며, 풀리면 앞의 것으로 · 다 풀리면 꺼진 값으로 돌아간다
+ * @details 패드는 연결되지 않아도 걸어 둔 값을 든다 — 장치 없이 값만 본다. 적응형 방아쇠가 없는 패드는 그 값을 장치로 내지 못할 뿐이다(`GamepadGyroTest.TriggerEffectIsResentOnConnect`).
+ */
+SW_TEST_CASE( InputUsersTest, TriggerEffectsLastWhileClaimed )
+{
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    GamepadTriggerEffect weapon;
+    weapon._mode     = GamepadTriggerEffectMode::Weapon;
+    weapon._start    = 0.25f;
+    weapon._end      = 0.5f;
+    weapon._strength = 1.0f;
+    GamepadTriggerEffect feedback;
+    feedback._mode     = GamepadTriggerEffectMode::Feedback;
+    feedback._strength = 0.5f;
+    const GamepadTriggerEffect off{};
+
+    Subscription first = input.claimTriggerEffects( 0, feedback, weapon );
+    for ( uint32 padIndex = 0; padIndex < kMaxGamepadSlot; ++padIndex )
+    {
+        const GamepadDevice* const pPad = input.getGamepad( padIndex );
+        SW_REQUIRE_NOT_NULL( pPad );
+        SW_EXPECT_TRUE( pPad->getTriggerEffect( GamepadTrigger::Left ) == feedback ); // 혼자면 사용자 0 이 모든 패드를 쓴다
+        SW_EXPECT_TRUE( pPad->getTriggerEffect( GamepadTrigger::Right ) == weapon );
+    }
+
+    Subscription second = input.claimTriggerEffects( 0, off, feedback ); // 총을 바꿨다 — 새 효과를 먼저 걸고 앞 구독을 놓는 차례
+    SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Left ) == off );
+    SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == feedback );
+    first.reset();
+    SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == feedback ); // 앞의 것을 놓아도 나중에 건 효과가 남는다
+
+    second.reset();
+    for ( uint32 padIndex = 0; padIndex < kMaxGamepadSlot; ++padIndex )
+    {
+        SW_EXPECT_TRUE( input.getGamepad( padIndex )->getTriggerEffect( GamepadTrigger::Left ) == off );
+        SW_EXPECT_TRUE( input.getGamepad( padIndex )->getTriggerEffect( GamepadTrigger::Right ) == off );
+    }
+    input.shutdown();
+}
+
+/** @brief [InputUsersTest] 로컬 멀티에서는 방아쇠 효과가 건 사용자와 짝지은 패드에만 걸린다. 짝이 나중에 지어져도 따라가고, 다른 사람의 패드에는 걸리지 않는다 */
+SW_TEST_CASE( InputUsersTest, TriggerEffectsGoToTheUsersPad )
+{
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "users.input.xml" ),
+                                          "<InputMap><layers><layer name=\"Game\"/></layers><action name=\"Jump\" layer=\"Game\"><bind source=\"Key\" code=\"Space\"/><bind source=\"Gamepad\" code=\"A\"/></action></InputMap>" )
+                         .has_value() );
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "users.input.xml" ) } ) );
+    SW_REQUIRE_TRUE( input.openLocalUsers( 2 ) );
+    GamepadTriggerEffect weapon;
+    weapon._mode     = GamepadTriggerEffectMode::Weapon;
+    weapon._strength = 1.0f;
+
+    Subscription claim = input.claimTriggerEffects( 1, GamepadTriggerEffect{}, weapon );
+    SW_EXPECT_TRUE( input.getGamepad( 1 )->getTriggerEffect( GamepadTrigger::Right ) == GamepadTriggerEffect{} ); // 사용자 1 은 아직 패드가 없다
+
+    // 배타 가상 입력이라 이 컴퓨터에 꽂힌 패드가 끼지 않는다.
+    VirtualInputScript script;
+    script.addGamepadConnection( 0, 1 );
+    Subscription attachment = input.attachVirtualInput( script, VirtualInputMode::Exclusive );
+    input.beginFrame( RealSeconds{ 0.016f } ); // 1 번 패드가 사용자 1 과 짝지어지고 걸어 둔 효과가 따라간다
+    SW_EXPECT_TRUE( input.getGamepad( 1 )->getTriggerEffect( GamepadTrigger::Right ) == weapon );
+    SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == GamepadTriggerEffect{} ); // 다른 사람의 패드
+    input.endFrame();
+
+    claim.reset();
+    SW_EXPECT_TRUE( input.getGamepad( 1 )->getTriggerEffect( GamepadTrigger::Right ) == GamepadTriggerEffect{} );
+    attachment.reset();
+    input.closeLocalUsers();
+    input.shutdown();
+}
+
+/**
+ * @brief [InputUsersTest] 입력 맵 파일은 방아쇠를 축 이름(`RightTrigger`)으로 묶고, 방아쇠가 눌림 문턱을 넘으면 그 액션이 눌린다. 슬롯 글(`Gamepad.RightTrigger`)도 같은 이름으로 오간다
+ * @details 결함: 파일의 패드 이름은 버튼 열거만 받아 방아쇠에 액션을 묶을 수 없었다 — 적응형 방아쇠 효과를 건 방아쇠로 쏠 수 없었다.
+ */
+SW_TEST_CASE( InputUsersTest, TriggerBindsAsButtonByAxisName )
+{
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "trigger.input.xml" ),
+                                          "<InputMap><layers><layer name=\"Game\"/></layers><action name=\"Fire\" layer=\"Game\" trigger=\"Down\"><bind source=\"Gamepad\" code=\"RightTrigger\"/></action></InputMap>" )
+                         .has_value() );
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "trigger.input.xml" ) } ) );
+    const hashed_string fire( "Fire" );
+
+    VirtualInputScript script;
+    script.addGamepadConnection( 0 );
+    script.addGamepadAxis( 0, static_cast<uint16>( GamepadDevice::Axis::RightTrigger ), 0.25f ); // 눌림 문턱(0.5) 아래
+    script.addGamepadAxis( 1, static_cast<uint16>( GamepadDevice::Axis::RightTrigger ), 0.75f );
+    Subscription attachment = input.attachVirtualInput( script, VirtualInputMode::Exclusive );
+
+    input.beginFrame( RealSeconds{ 0.016f } );
+    SW_EXPECT_FALSE( input.getInputMap().isActionDown( fire ) );
+    input.endFrame();
+    input.beginFrame( RealSeconds{ 0.016f } );
+    SW_EXPECT_TRUE( input.getInputMap().isActionDown( fire ) );
+    input.endFrame();
+    attachment.reset();
+
+    InputKey slot{};
+    SW_REQUIRE_TRUE( InputKey::tryParse( "Gamepad.RightTrigger", slot ) );
+    SW_EXPECT_TRUE( slot._deviceKind == InputDeviceKind::Gamepad );
+    SW_EXPECT_EQUAL( GamepadDevice::kRightTriggerControl, slot._controlIndex );
+    SW_EXPECT_TRUE( InputKey::toText( slot ) == "Gamepad.RightTrigger" );
+    SW_EXPECT_FALSE( InputKey::tryParse( "Gamepad.RightX", slot ) ); // 방아쇠가 아닌 축은 버튼으로 읽지 않는다
+    input.shutdown();
+}
+
 SW_TEST_FILE_END()

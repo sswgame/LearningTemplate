@@ -118,6 +118,14 @@ namespace sw
             DeviceGyroRoll,
         };
 
+        /**
+         * @brief 방아쇠를 버튼으로 읽는 컨트롤 @p controlIndex 의 방아쇠 축입니다. 방아쇠 컨트롤이 아니면 빈 값입니다.
+         * @details 입력 맵 파일 · 슬롯 글 · 글리프가 방아쇠 컨트롤을 축 이름(`LeftTrigger` · `RightTrigger`)으로 적는다 — 이름을 따로 두지 않는다.
+         */
+        [[nodiscard]] static optional<Axis> findTriggerAxis( uint16 controlIndex );
+        /** @brief 방아쇠 축 @p axis 를 버튼으로 읽는 컨트롤 번호입니다. 방아쇠 축이 아니면 빈 값입니다. */
+        [[nodiscard]] static optional<uint16> findTriggerControl( Axis axis );
+
         /** @brief 칸 @p deviceIndex 의 패드입니다. @p pBackend 가 비면 폴링할 하드웨어가 없다(서버 · 이벤트로 밀어 주는 Android). */
         explicit GamepadDevice( uint32 deviceIndex = 0, unique_ptr<IGamepadBackend> pBackend = nullptr );
         ~GamepadDevice() override = default;
@@ -183,9 +191,12 @@ namespace sw
         IInputFeedbackDevice& getFeedbackOutput() { return _feedbackOutput; }
         /**
          * @brief 방아쇠 한쪽의 적응형 효과를 둡니다(DualSense). 다시 둘 때까지 남고, 하드웨어가 다시 붙으면 다시 보냅니다.
-         * @return 연결된 패드가 적응형 방아쇠를 내지 못하면 false 입니다. 끊긴 동안에는 값만 적고 true 입니다.
+         * @details 게임은 이 함수 대신 `InputSubsystem::claimTriggerEffects` 로 건다 — 구독이 풀릴 때 꺼지고, 사용자의 패드를 서브시스템이 고른다.
+         * @return 연결된 패드가 적응형 방아쇠를 내지 못하면 false 입니다(값만 들고 장치에는 아무 일도 없다). 끊긴 동안에는 값만 적고 true 입니다.
          */
         bool setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect );
+        /** @brief 방아쇠 @p trigger 에 둔 효과입니다(끊긴 동안 적어 둔 값 포함). */
+        const GamepadTriggerEffect& getTriggerEffect( GamepadTrigger trigger ) const { return _arrTriggerEffect[static_cast<uint32>( trigger )]; }
 
         /** @brief 트리거 데드존과 눌림 문턱을 넣습니다. 값은 엔진 입력 설정 `_triggerDeadzone` · `_triggerPressThreshold` 이고 `InputSubsystem` 가 패드를 등록할 때 넣는다. */
         void    setTriggerSettings( float32 deadzone, float32 pressThreshold );
