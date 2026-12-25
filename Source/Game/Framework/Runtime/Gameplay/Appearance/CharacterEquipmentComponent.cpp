@@ -133,14 +133,10 @@ namespace sw
         return pBag->resize( slotCount );
     }
 
-    DestroyUndo CharacterEquipmentComponent::makeTakeBack( const InventorySlot& stack )
+    bool CharacterEquipmentComponent::removeStack( const InventorySlot& stack )
     {
-        return IItemCollector::makeBagTakeBack( getOwner().getHandle(), stack, []( GameObject& bagObject, const hashed_string& itemID, int32 count )
-        {
-            CharacterEquipmentComponent* const pEquipment = bagObject.getComponent<CharacterEquipmentComponent>();
-            Inventory* const                   pBag       = pEquipment != nullptr ? pEquipment->findStartedBag() : nullptr;
-            return pBag != nullptr && pBag->consumeItem( itemID, count ); // 걸쳤으면 가방에 없어 거절한다
-        } );
+        Inventory* const pBag = findStartedBag();
+        return pBag != nullptr && pBag->removeStack( stack );
     }
 
     optional<int32> CharacterEquipmentComponent::findBagSlotCount( int32 bagSlot ) const
@@ -631,7 +627,7 @@ namespace sw
         PickupComponent* const   pPickup  = pObject != nullptr ? pObject->getComponent<PickupComponent>() : nullptr;
         if ( pPickup == nullptr )
             return InventoryCommandResult::InvalidSlot;
-        return pPickup->pickUp( *_bag, makeTakeBack( pPickup->getItem() ) );
+        return pPickup->pickUp( *_bag, getOwner() );
     }
 
     bool CharacterEquipmentComponent::setEquippedValue( const hashed_string& slot, const CustomizationValue& value )

@@ -123,7 +123,7 @@ namespace sw::editor
         params._clientWidth                 = pWindow != nullptr ? pWindow->getWidth() : 0;
         params._clientHeight                = pWindow != nullptr ? pWindow->getHeight() : 0;
         const ScenarioRecordOutput output   = _pRecorder->stop( params );
-        AssetWriter                writer;
+        AssetWriter                writer{ AssetWriteBaseline::None };
         if ( writer.writeText( ScenarioRecorder::makeOutputDiskPath( _outputPath ), output._xmlText ) != AssetWriteResult::Written )
             return DevCommandFailure::make( Error{ ErrorKind::ExternalFailure, "could not write the recording", _outputPath } );
         return DevCommandReply::okFormat( "wrote %# (%# steps, %# events skipped)", _outputPath, output._writtenStepCount, output._skippedEventCount );

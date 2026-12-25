@@ -71,9 +71,10 @@ namespace sw
          * @param id 에셋 id. 풀지 못하면 false 입니다(작업 폴더 기준 경로로 다시 열어 보지 않는다)
          * @param outText 읽은 UTF-8 본문
          * @param pOutOrigin 실제로 읽은 자리(낱개 파일 · 팩 항목, nullptr 가능)
+         * @param pOutContentHash BOM 을 떼기 전 파일 바이트의 해시(nullptr 가능). `ContentHash::computeFile` 과 같은 값이다 — @p outText 를 해시하면 BOM 이 있는 파일에서 어긋난다.
          * @return 파일을 읽었으면 true 입니다.
          */
-        [[nodiscard]] static bool readTextAsset( const AssetID& id, string& outText, AssetReadOrigin* pOutOrigin = nullptr );
+        [[nodiscard]] static bool readTextAsset( const AssetID& id, string& outText, AssetReadOrigin* pOutOrigin = nullptr, uint64* pOutContentHash = nullptr );
         /**
          * @brief 디스크 경로(절대 경로 또는 작업 폴더 기준)의 파일을 텍스트로 읽습니다. 에셋 id 로 풀지 않습니다.
          * @details 경로로 읽는 문서 로더(`XMLDocument::loadFromFile` · `JSONDocument::loadFromFile`)가 쓴다. 쿠킹 작업 안이면 그 작업의 입력으로 기록하고,

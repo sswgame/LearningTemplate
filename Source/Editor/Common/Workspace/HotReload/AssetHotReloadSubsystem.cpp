@@ -479,6 +479,29 @@ namespace sw::editor
         }
     }
 
+    bool AssetHotReloadSubsystem::pollContentChange( const DiskPath& diskPath, uint64 serial, uint64& inoutSeenSerial, uint64& inoutHash )
+    {
+        if ( serial == inoutSeenSerial )
+            return false; // 감시가 아무 변경도 알리지 않았다
+        const expected<uint64> hash = ContentHash::computeFile( diskPath );
+        if ( hash.has_value() == false )
+            return false; // 쓰는 중이라 못 읽었다. 번호를 남겨 두어야 다음 틱이 다시 본다
+        inoutSeenSerial = serial;
+        if ( *hash == inoutHash )
+            return false;
+        inoutHash = *hash;
+        return true;
+    }
+
+    bool AssetHotReloadSubsystem::updateContentHash( const DiskPath& diskPath, uint64& inoutHash )
+    {
+        const expected<uint64> hash = ContentHash::computeFile( diskPath );
+        if ( hash.has_value() == false || *hash == inoutHash ) // 읽지 못하면(쓰는 중) 다음 틱에 다시 본다
+            return false;
+        inoutHash = *hash;
+        return true;
+    }
+
     bool AssetHotReloadSubsystem::takeChangedPaths( vector<string>& outListPath )
     {
         outListPath.clear();

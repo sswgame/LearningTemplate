@@ -9,7 +9,6 @@
 
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/formatString.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
@@ -68,18 +67,9 @@ namespace sw::editor
     {
         struct ScheduleDebugPanelInternal
         {
-            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 120.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            /** @brief 시계 눈금 걸음(분)입니다. 60 진수라 1 · 2 · 5 × 10^n 대신 이것을 쓴다. */
-            static constexpr float64 kArrClockTickStep[] = { 1.0, 5.0, 15.0, 30.0, 60.0, 120.0, 180.0, 360.0, 720.0 };
-            static constexpr float32 kPlanRowLines       = 1.5f; ///< 계획 트랙 행 높이(글자 줄)
-            static constexpr float32 kPastSectionAlpha   = 0.4f; ///< 계획을 세우기 전에 끝난 칸의 불투명도(표의 흐린 글과 같다)
-
-            /** @brief 눈금 글을 "HH:MM" 으로 씁니다(`EditorTimelineScale::FormatFunction`). */
-            static void formatClockTick( float64 minute, utf8* pOut, size_t capacity )
-            {
-                const ScheduleTimelineRows::ClockText text = ScheduleTimelineRows::formatClock( MathUtil::roundToInt<int32>( minute ) );
-                formatTruncated( pOut, capacity, "%#", text.c_str() );
-            }
+            static constexpr EditorPanelSize kInitialSize      = EditorPanelSize::ofText( 120.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr float32         kPlanRowLines     = 1.5f;                                     ///< 계획 트랙 행 높이(글자 줄)
+            static constexpr float32         kPastSectionAlpha = 0.4f;                                     ///< 계획을 세우기 전에 끝난 칸의 불투명도(표의 흐린 글과 같다)
         };
 
         /** @brief 고른 NPC 의 오늘 계획을 한 행의 구간으로 줍니다(언리얼 Sequencer 섹션 트랙 꼴). 누른 시각으로 가는 것은 위젯이 한다. */
@@ -186,8 +176,8 @@ namespace sw::editor
         ImGui::TextDisabled( "%s %s (day %d)", SW_LOCKEY( "EdSchedule", "GameTime" ), ScheduleTimelineRows::formatClock( _state._nowMinute ).c_str(), _state._day );
 
         // 하루 시간축: 눈금자와 계획 트랙. 누르거나 끌면 미리 볼 시각이 그리로 가고 시계 따라가기가 꺼진다. 보이는 범위는 하루로 고정한다.
-        using Internal = ScheduleDebugPanelInternal;
-        static constexpr EditorTimelineScale kClockScale{ &Internal::formatClockTick, Internal::kArrClockTickStep, static_cast<uint32>( SW_COUNT_OF( Internal::kArrClockTickStep ) ) };
+        static constexpr EditorTimelineScale kClockScale{ &ScheduleTimelineRows::formatClockTick, ScheduleTimelineRows::kArrClockTickStep,
+                                                          static_cast<uint32>( SW_COUNT_OF( ScheduleTimelineRows::kArrClockTickStep ) ) };
         EditorTimeline                       timeline;
         timeline._pID      = "##scheduleDay";
         timeline._viewEnd  = static_cast<float64>( constant::time::kMinutesPerDay );

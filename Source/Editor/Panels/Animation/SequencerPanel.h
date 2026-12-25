@@ -30,7 +30,7 @@ namespace sw::editor
      *          그 채널의 키가 생기고(언리얼 Sequencer 의 자동 키), Key 단추는 대상의 지금 상태를 모든 채널의 키로 찍습니다. 키 띠의 마름모는 눌러 고르고(Ctrl 은 더하기 · 빼기) 끌어 옮긴다(정수 프레임 스냅).
      *          이름: 시간 막대 `sequencer.scrub`, 트랙 줄 `sequencer.track.<n>`, 키 띠 `sequencer.keyStrip.<n>`, `sequencer.addKey`, 채널 값 `sequencer.channel.<n>`,
      *          커브 단추 `sequencer.curve.<n>`, 트랙 더하기 `sequencer.addTrack.<종류 열거자 이름>`(종류 표를 돈다), 고른 키 지우기 `sequencer.deleteSelectedKeys`,
-     *          트랙 순서 `sequencer.moveTrackUp` · `sequencer.moveTrackDown`, 키 복사 · 붙여넣기 `sequencer.copyKeys` · `sequencer.pasteKeys`, 오류 배지 `sequencer.trackIssue.<n>`,
+     *          트랙 순서 `sequencer.moveTrackUp` · `sequencer.moveTrackDown`, 키 복사 · 붙여넣기 `sequencer.copyKeys` · `sequencer.pasteKeys`, 오류 배지 `sequencer.trackIssue.<n>`, 트랙 칸 `sequencer.trackName` · `sequencer.trackPath`,
      *          보기 `sequencer.zoomIn` · `sequencer.zoomOut` · `sequencer.zoomFit` · `sequencer.viewScroll`(Ctrl+휠 확대, Shift+휠 스크롤 — 눈금자 · 키 띠 · 컷 차선 위),
      *          바인딩 줄 `sequencer.binding.<n>`, `sequencer.bindSelection`, `sequencer.addBindingFromSelection`, 컷 차선 `sequencer.cutLane`, `sequencer.addCut`,
      *          쇼트 도구 `sequencer.splitCut` · `sequencer.deleteCut` · `sequencer.cutCamera` · 쇼트 목록 줄 `sequencer.shot.<n>`, 항목 복사 · 붙여넣기 `sequencer.copyItem` · `sequencer.pasteItem`,
@@ -137,7 +137,7 @@ namespace sw::editor
         /** @brief 고른 트랙의 이름 · 바인딩 · 키 단추 · 채널 값을 그립니다. */
         void drawSelectedTrack( SequenceKeyTrack& track );
         /** @brief 트랙 텍스트 필드 하나입니다. 손을 놓으며 바뀌었으면 편집으로 기록하고, @p bPreviewOnEdit 이면 현재 프레임을 다시 미리 봅니다. */
-        void drawTrackTextField( const utf8* pLabel, string& inoutText, const utf8* pTooltip, bool bPreviewOnEdit );
+        void drawTrackTextField( const utf8* pLabel, string& inoutText, const utf8* pTooltip, const utf8* pMark, bool bPreviewOnEdit );
         /** @brief 프로퍼티 트랙의 채널 수가 대상 값의 성분 수와 다르면 맞추는 단추를 그립니다. */
         void drawPropertyChannelFit( SequenceKeyTrack& track );
         /** @brief 키 추가 · 삭제 · 이전 · 다음 키 이동 단추와 대상을 못 찾았다는 안내입니다. @p pArrCurrent 는 대상의 지금 채널 값입니다. */

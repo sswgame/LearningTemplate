@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Callable, Iterable, Mapping, Sequence
 from common.compile_database import QUOTED_INCLUDE  # noqa: E402
+from common.cpp_text import DEV_STEP, DEV_WATCH, find_dev_registrations, find_reflected_dev_entries  # noqa: E402
 
 from common.golden_names import SCENARIO_SUFFIX, SCENARIO_WATCH_USE  # noqa: E402
 from common.project_constants import CPP_TEXT_SUFFIXES  # noqa: E402
@@ -34,9 +35,6 @@ COMMENT = re.compile(r"<!--.*?-->|/\*.*?\*/", re.S)
 # 길이의 제곱으로 느려진다(Content 2053 개에 2.6 초). 찾는 낱말은 같다.
 PATH_TOKEN = re.compile(r"(?<![A-Za-z0-9_\-])[A-Za-z0-9_\-]++(?:/[A-Za-z0-9_.\-]+)+")
 GUID_TOKEN = re.compile(r"\b[0-9a-f]{32}\b")
-WATCH_DEFINITION = re.compile(r'\bSW_AUTOMATION_(?:\w+_)?WATCH\(\s*\w+,\s*"([^"]+)"')
-REFLECTED_WATCH_DEFINITION = re.compile(r'\bFUNCTION\([^)]*\bWatch\s*=\s*"([^"]+)"')  # 반사 감시 값은 런타임 헤더의 `FUNCTION( Watch = "…" )` 다(`ReflectedDevEntrySubsystem`)
-STEP_DEFINITION = re.compile(r'\bSW_AUTOMATION_STEP\(\s*\w+,\s*"([^"]+)"')
 LOG_DEFINITION = re.compile(r'\bSW_LOG_\w+_ID\(\s*"([^"]+)"')
 STEP_USE = re.compile(r"<([A-Za-z]\w*)\b")
 SHADER_INCLUDE_ROOTS = ("engine/shaders", "common/shaders")   # 자기 폴더 다음에 찾는 자리(C++ ShaderSourceResolver 의 include 루트 도메인)
@@ -155,15 +153,18 @@ def find_source_reach(map_source: Mapping[str, str], map_scenario_text: Mapping[
     map_use: dict[tuple[str, str], set[str]] = {}
     for scenario, text in map_scenario_text.items():
         plain = _strip_comments(text)
-        for kind, pattern in (("watch", SCENARIO_WATCH_USE), ("step", STEP_USE), ("log", LOG_USE)):
+        for kind, pattern in ((DEV_WATCH, SCENARIO_WATCH_USE), (DEV_STEP, STEP_USE), ("log", LOG_USE)):
             for name in pattern.findall(plain):
                 map_use.setdefault((kind, name), set()).add(scenario)
     list_reach: list[Reach] = []
     for path, text in map_source.items():
         set_scenario: set[str] = set()
-        for kind, pattern in (("watch", WATCH_DEFINITION), ("watch", REFLECTED_WATCH_DEFINITION), ("step", STEP_DEFINITION), ("log", LOG_DEFINITION)):
-            for name in pattern.findall(text):
-                set_scenario |= map_use.get((kind, name), set())
+        # 감시 값 · 단계의 등록 줄은 린트 feature-refs 와 같은 읽기다(`common.cpp_text`). 반사 감시 값은 런타임 헤더의 `PROPERTY | FUNCTION( Watch = "…" )` 다.
+        list_name = [(registration.kind, registration.name) for registration in find_dev_registrations(text) if registration.kind in (DEV_WATCH, DEV_STEP)]
+        list_name += [(DEV_WATCH, name) for name in find_reflected_dev_entries(text, "Watch")]
+        list_name += [("log", name) for name in LOG_DEFINITION.findall(text)]
+        for kind, name in list_name:
+            set_scenario |= map_use.get((kind, name), set())
         if set_scenario:
             list_reach.append(Reach(path, tuple(sorted(set_scenario))))
     return list_reach

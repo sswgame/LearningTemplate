@@ -112,9 +112,22 @@ namespace sw
         PROPERTY()
         LedgerItemState _state{};
         PROPERTY()
+        LedgerAssetID _originID{}; ///< 진화로 생긴 개체의 처음 개체. 빈 id 는 자기가 처음이다
+        PROPERTY()
+        LedgerAssetID _currentID{}; ///< 처음 개체의 레코드만. 진화한 지금 개체이며 빈 id 는 그대로라는 뜻이다. 산 기록(분개)의 개체 id 로 지금 것을 한 번에 찾는다
+        PROPERTY()
         uint64 _ownerID{ 0 };
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bModified{ SW_FALSE }; ///< 작업장이 손봤거나 다른 계정으로 넘어간 적이 있다. 수리 · 되돌려받기로 지워지지 않는다(쓴 것의 환불을 막는다)
 
         ServiceRecordUnknownFields _unknownProperties{};
+    };
+
+    /** @brief 산 기록의 개체 id 로 찾은 지금 상태입니다(`LedgerStore::readItemTrace`). */
+    struct LedgerItemTrace
+    {
+        LedgerAssetID _currentID{}; ///< 진화했으면 지금 개체, 아니면 물어본 개체
+        uint8         _bModified{ SW_FALSE };
     };
 
     /** @brief 지운 분개의 발행 · 소각 이월(`ledger_carry`, 키는 자산)입니다. */
@@ -165,6 +178,8 @@ namespace sw
         static const ServiceRecordTable<LedgerCarryRecord>&   getCarryTable(); ///< "ledger_carry" — 키 `<자산>`, 지운 분개의 공급 합이며 지우지 않는다
         /** @brief 인스턴스 아이템 @p assetID 의 상태를 읽습니다. Ok 일 때만 @p outState 를 채운다. */
         [[nodiscard]] static ServiceStoreResult readItem( IServiceStoreConnection& connection, const LedgerAssetID& assetID, LedgerItemState& outState );
+        /** @brief 발행한 개체 @p assetID 가 지금 어느 개체이고 손댄 적이 있는지 읽습니다. 환불 · 회수가 지급 분개의 개체로 부릅니다. Ok 일 때만 @p outTrace 를 채운다. */
+        [[nodiscard]] static ServiceStoreResult readItemTrace( IServiceStoreConnection& connection, const LedgerAssetID& assetID, LedgerItemTrace& outTrace );
         /**
          * @brief 계정 @p accountID 가 가진 개체 @p assetID 의 상태를 제자리에서 @p state 로 바꾸는 쓰기를 붙입니다(강화 · 마모 · 수리). 읽은 버전이 커밋 조건입니다.
          * @details 이전 규칙(귀속 · 남은 이전 횟수)은 저장된 값을 지키고 @p state 의 값을 쓰지 않는다. 소유(잔액)는 부르는 쪽이 같은 시도에서 읽어 확인한다.
@@ -179,6 +194,8 @@ namespace sw
          * @details 함께 커밋되므로 탈퇴가 취소돼 계정 커밋이 지면 묘비도 서지 않는다. 잔액은 커밋 뒤 `burnDeletedAccounts` 가 소각한다.
          */
         static void stageAccountDeletion( uint64 accountID, int64 timeMs, ServiceTransaction& inoutTransaction );
+        /** @brief 계정 @p accountID 가 탈퇴로 지워졌는지(묘비가 섰는지) 읽습니다. 읽은 결과는 @p outbDeleted 이고, 저장소가 답하지 못하면 Ok 가 아닙니다. */
+        [[nodiscard]] static ServiceStoreResult readIsAccountDeleted( IServiceStoreConnection& connection, uint64 accountID, bool& outbDeleted );
         /**
          * @brief 계정 @p accountID 에 묘비가 없어야 함을 @p inoutTransaction 의 조건으로 겁니다. 새 계정을 만드는 트랜잭션이 넣습니다.
          * @details 계정 id 는 64 비트 난수이고 지운 계정의 프로필은 사라지므로 같은 id 가 다시 뽑힐 수 있다(확률 2^-64). 그 id 는 묘비가 막아 커밋이 Conflict 이고, 만드는 쪽이 새 id 로 다시 한다 —

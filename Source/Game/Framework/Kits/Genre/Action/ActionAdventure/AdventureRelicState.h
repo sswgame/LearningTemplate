@@ -1,6 +1,6 @@
 /**
  * @file AdventureRelicState.h
- * @brief 액션 어드벤처의 유물 능력과 환경 퍼즐 규칙입니다 — 자석 · 시간 정지 · 되돌리기 · 얼음 기둥 · 원격 폭탄 · 무기 합치기 · 조립해 타기 · 베껴 불러내기 · 곡 · 가면 · 천장 오르기 · 방패 타기.
+ * @brief 액션 어드벤처의 유물 능력과 환경 퍼즐 규칙입니다 — 자석 · 시간 정지 · 되돌리기 · 얼음 기둥 · 원격 폭탄 · 무기 합치기 · 조립해 타기 · 베껴 불러내기 · 곡 · 가면 · 천장 오르기 · 방패 타기 · 겹세계 거울.
  * @details 엔진 오브젝트를 모르는 보통 클래스다. 세계의 물체 · 발판은 지역 표(`*.regions.xml` 의 `<Prop>` · `<Plate>`)가 놓고, 판 상태(자리 · 손에 든 것 · 시각)는 반사 칸으로 저장한다.
  *          화학 격자 · 물 · 피해 · 깃발처럼 판 밖의 것은 결과(`AdventureRelicUseResult` · `AdventureRelicStepResult`)로 돌려주고 디렉터가 적용한다.
  *          같은 입력 열이면 같은 결과다(난수 없음).
@@ -39,7 +39,8 @@ namespace sw
         Song,       ///< 악기 곡 — 해질녘 · 새벽 · 폭풍 · 귀환을 차례로 연주한다
         Mask,       ///< 가면을 바꿔 쓴다
         Ascend,     ///< 천장을 뚫고 오른다(다시 쓰면 내려온다)
-        ShieldSurf  ///< 방패를 타고 미끄러진다
+        ShieldSurf, ///< 방패를 타고 미끄러진다
+        Mirror      ///< 세계의 겹을 넘는다 — 빛 세계에서는 틈 곁에서 어둠으로, 어둠에서는 그 자리의 빛 세계로(`AdventureShadowWorld`)
     };
 
     /** @brief 놓인 물체의 재질입니다. */
@@ -97,7 +98,8 @@ namespace sw
         Ascended,
         Descended,
         Surfing,
-        ShieldWorn
+        ShieldWorn,
+        MirrorRequested ///< 겹을 넘을지는 디렉터가 `AdventureShadowWorld::shift` 로 정한다
     };
 
     /** @brief `<Prop id at kind/>` 한 줄입니다. */

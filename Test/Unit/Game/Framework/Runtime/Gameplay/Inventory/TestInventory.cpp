@@ -321,6 +321,37 @@ SW_TEST_CASE( InventoryTest, FreshDurableStackStartsAtMaxDurability )
 }
 
 /**
+ * @brief [InventoryTest] 서버가 가진 장비 개체는 내구도가 0 이 되어도 칸에 남고, 깎인 만큼만 개체별로 모아 한 번 넘긴다
+ */
+SW_TEST_CASE( InventoryTest, ServerInstanceWearIsCollectedAndNeverRemovesTheSlot )
+{
+    sw::ItemCatalog catalog;
+    registerCatalog( catalog );
+    sw::Inventory inventory{ catalog, 2 };
+
+    sw::InventorySlot serverSword;
+    serverSword._itemID     = kSword;
+    serverSword._count      = 1;
+    serverSword._durability = 10.0f;
+    serverSword._instanceID = uint64( 0xab );
+    SW_REQUIRE_TRUE( inventory.addStack( serverSword ) );
+    SW_REQUIRE_EQUAL( 1, inventory.addItem( kSword, 1 ) );
+
+    SW_EXPECT_FALSE( inventory.reduceSlotDurability( 0, 4.0f ) );
+    SW_EXPECT_FALSE( inventory.reduceSlotDurability( 0, 9.0f ) ); // 남은 6 만 닳는다
+    SW_EXPECT_FALSE( inventory.reduceSlotDurability( 0, 1.0f ) ); // 이미 0 이다
+    SW_EXPECT_FALSE( inventory.reduceSlotDurability( 1, 5.0f ) ); // 로컬 아이템은 서버에 넘길 마모가 없다
+    SW_EXPECT_EQUAL( 1, inventory.getSlot( 0 )._count );
+    SW_EXPECT_NEAR( 0.0f, inventory.getSlot( 0 )._durability, 0.0001f );
+
+    const sw::vector<sw::InventoryServerWear> listWear = inventory.takeServerWear();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listWear.size() );
+    SW_EXPECT_EQUAL( uint64( 0xab ), listWear[0]._instanceID );
+    SW_EXPECT_NEAR( 10.0f, listWear[0]._wear, 0.0001f );
+    SW_EXPECT_TRUE( inventory.takeServerWear().empty() );
+}
+
+/**
  * @brief [CraftingTest] 닳은 장비가 재료인 작업을 대기열에 넣었다 취소하면 같은 내구도로 돌아온다(새것이 되지 않는다, 감사 G-3). 저장 · 복원한 대기열도 같다
  */
 SW_TEST_CASE( CraftingTest, CancelReturnsWornInputWithSameDurability )

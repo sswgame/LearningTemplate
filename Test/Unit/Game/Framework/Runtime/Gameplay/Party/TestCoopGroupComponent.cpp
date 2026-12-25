@@ -575,6 +575,11 @@ SW_TEST_CASE( CoopGroupComponentTest, SharesCreditAndRotatesLoot )
     SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] ); // 넣지 못한 줍기는 차례를 쓰지 않는다
     seats._pGroup->commitLootTurn();
     SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[1] );
+    seats._pGroup->revertLootTurn(); // 주운 것의 파괴를 되감았다 — 차례가 돌아온다
+    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] );
+    seats._pGroup->revertLootTurn(); // 넘긴 차례가 없으면 그대로다
+    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] );
+    seats._pGroup->commitLootTurn();
     seats._pGroup->leave( 2 );
     SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == &collector );
 }
@@ -658,7 +663,7 @@ SW_TEST_CASE( CoopGroupComponentTest, QuestAndPickupGoThroughComponents )
     SW_REQUIRE_TRUE( bag.consumeItem( gem, 1 ) );
     PickupComponent* const pReplica = spawnPickup( "GemE" );
     SW_EXPECT_FALSE( pReplica->giveTo( collector ) );
-    SW_EXPECT_TRUE( pReplica->pickUp( bag, DestroyUndo{} ) == InventoryCommandResult::NotUsable );
+    SW_EXPECT_TRUE( pReplica->pickUp( bag, *seats._arrPlayer[1] ) == InventoryCommandResult::NotUsable );
     SW_EXPECT_TRUE( bag.getItemCount( gem ) == 0 && pReplica->getItem().isEmpty() == false );
 }
 

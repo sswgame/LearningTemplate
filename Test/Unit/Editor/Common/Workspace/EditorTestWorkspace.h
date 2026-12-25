@@ -1,14 +1,17 @@
 /**
  * @file EditorTestWorkspace.h
- * @brief 에디터 테스트가 함께 쓰는 되돌리기 한도와 미리보기 선택 준비입니다.
+ * @brief 에디터 테스트가 함께 쓰는 되돌리기 한도 · 미리보기 선택 준비 · 맡김 칸 대역입니다.
  */
 #pragma once
+#include "Core/Container/map.h"
+
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
+#include "Engine/Base/Module/IModuleStateTable.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -16,6 +19,26 @@
 
 namespace sw::test
 {
+    /** @brief 호스트 맡김 칸의 테스트 대역입니다(`ModuleStateTable` 와 같은 동작). */
+    class FakeModuleStateTable final : public IModuleStateTable
+    {
+    public:
+        void               store( string_view key, vector<uint8>&& bytes ) override { _mapStored[string( key )] = std::move( bytes ); }
+        [[nodiscard]] bool take( string_view key, vector<uint8>& outBytes ) override
+        {
+            const auto it = _mapStored.find( string( key ) );
+            if ( it == _mapStored.end() )
+                return false;
+            outBytes = std::move( it->second );
+            _mapStored.erase( it );
+            return true;
+        }
+        size_t getStoredCount() const { return _mapStored.size(); }
+
+    private:
+        map<string, vector<uint8>> _mapStored;
+    };
+
     /** @brief 에디터 테스트의 작업 공간 준비입니다. */
     struct EditorTestWorkspace
     {

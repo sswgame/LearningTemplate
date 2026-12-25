@@ -108,6 +108,9 @@ namespace sw
         const IAccountExternalLinks* _pExternalLinks{ nullptr }; ///< 구매자를 외부 로그인으로 묶는 제공자가 있으면 필수다(서비스가 기동 때 확인한다)
         uint64                       _accountID{ 0 };
         UnixMilliseconds             _now{};
+        uint64                       _randomRoll{ 0 };         ///< 장비 개체의 id · 부옵션 굴림(서버 보안 난수). 이미 지급한 영수증은 레코드의 것을 쓴다
+        const ItemCatalog*           _pItemCatalog{ nullptr }; ///< `EconomyPurchaseInput::_pItemCatalog` 와 같다
+        uint8                        _bRandomReady{ SW_FALSE };
         uint8                        _bAcceptSandbox{ SW_FALSE };
     };
 
@@ -158,7 +161,7 @@ namespace sw
         /** @brief 한도 있는 상품마다 이번 주기에 산 수를 읽습니다(0 인 것은 담지 않는다). 읽지 못하면 false 입니다. */
         [[nodiscard]] static bool readPurchaseUse( IServiceStoreConnection& connection, const OfferCatalog& offers, uint64 accountID, UnixMilliseconds now, vector<EconomyPurchaseUse>& outListUse );
         /**
-         * @brief 상점 구매를 환불합니다. 상품의 `refundDays` 안이고 확정 상품일 때만 구매 분개를 거꾸로 냅니다. 받은 것을 이미 써서 모자라면 `kInsufficientFunds` 입니다.
+         * @brief 상점 구매를 환불합니다. 상품의 `refundDays` 안이고 확정 상품일 때만 구매 분개를 거꾸로 냅니다. 받은 것을 이미 써서 모자라면 `kInsufficientFunds`, 산 장비를 손댔거나 갖고 있지 않으면 `ItemUsed` 입니다.
          * @details 분개 키는 구매 키에서 만들어(`shop.refund/<구매 키의 16 진>`) 한 번만 적용된다. 구매 한도의 산 수는 같은 주기 안의 환불만 되돌린다.
          */
         static EconomyServiceResult refundPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers, const EconomyRefundInput& input,
@@ -206,12 +209,13 @@ namespace sw
          *          지급 전에 환불이 먼저 오면 상태만 "지급 전 환불" 로 남기고, 뒤에 온 지급은 ReceiptRefunded 로 거절된다. 청약철회한 거래면 이미 돌려받았으므로 상태만 본다.
          *          지급 뒤면 지급 분개(`rcpt.<스토어>` 범위, 거래 id 토큰)의 다리를 거꾸로 소각으로 보내며, 양은 @p recovery 가 정한다(`Debt` 는 모두 · 빚 허용, `Unspent` 는 남은 잔액 안에서).
          *          지급 분개가 보존 정리로 지워졌으면 지급 내용을 모르므로 회수하지 않고 상태만 바꾸며 오류 로그를 남긴다. 그래서 기동이 분개 보존을 환불 창 이상으로 묶는다(`isValidRefundRetention`).
+         *          장비 개체는 지급 분개의 개체를 따라가(진화했으면 지금 형태) 계정이나 그 창고에 있는 것을 거둔다. 부서져 없는 개체는 빚으로 둘 수 없어 경고 로그만 남긴다.
          *          받은 계정이 탈퇴로 지워졌으면(`LedgerResult::AccountDeleted` — 잔액은 탈퇴 때 소각됐다) 회수하지 않고 상태만 바꾼다.
          */
         static EconomyServiceResult revokeRefund( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const ReceiptRefundNotification& notification,
                                                   EconomyRefundRecoveryMode recovery, UnixMilliseconds now, vector<LedgerBalanceChange>& outListChange );
         /**
-         * @brief 유상 구매를 청약철회합니다. 지급한 계정만, 기한 안에, 아직 쓰지 않은 만큼만 회수하며 빚은 만들지 않습니다. 회수한 양은 `_listWithdrawn` 입니다.
+         * @brief 유상 구매를 청약철회합니다. 지급한 계정만, 기한 안에, 아직 쓰지 않은 만큼만 회수하며 빚은 만들지 않습니다. 장비는 손대지 않고 가방에 둔 개체만 돌려받습니다. 회수한 양은 `_listWithdrawn` 입니다.
          * @details 사유는 "iap.withdraw" 이고 분개 키는 `withdraw.<스토어>` 범위의 거래 id 토큰이라 다시 와도 한 번만 적용된다. 실제 결제 환불은 스토어나 결제 대행이 회수한 양으로 한다.
          */
         static EconomyServiceResult withdrawPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyWithdrawInput& input,

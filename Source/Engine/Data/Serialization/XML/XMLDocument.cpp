@@ -1109,19 +1109,19 @@ namespace sw
         return parseComposed( text, absPath.str(), context );
     }
 
-    bool XMLDocument::loadAsset( const AssetID& assetID, AssetReadOrigin* pOutOrigin )
+    bool XMLDocument::loadAsset( const AssetID& assetID, AssetReadOrigin* pOutOrigin, uint64* pOutContentHash )
     {
-        return loadAssetAs( assetID, AssetComposeContext::forDocument(), pOutOrigin, nullptr );
+        return loadAssetAs( assetID, AssetComposeContext::forDocument(), pOutOrigin, nullptr, pOutContentHash );
     }
 
-    bool XMLDocument::loadAssetAs( const AssetID& assetID, const AssetComposeContext& context, AssetReadOrigin* pOutOrigin, string* pOutBaseID )
+    bool XMLDocument::loadAssetAs( const AssetID& assetID, const AssetComposeContext& context, AssetReadOrigin* pOutOrigin, string* pOutBaseID, uint64* pOutContentHash )
     {
         const string_view relativePath = assetID.view();
         if ( relativePath.empty() )
             return setError( "empty path" );
         string          text;
         AssetReadOrigin origin;
-        if ( AssetIO::readTextAsset( assetID, text, &origin ) == false )
+        if ( AssetIO::readTextAsset( assetID, text, &origin, pOutContentHash ) == false )
         {
             // 읽기는 bool 하나라 없는 것과 못 읽은 것을 가르지 못한다. 진 경우에만 같은 찾기 규칙(`hasAsset`)으로 다시 묻는다.
             const bool                               bNotFound = AssetIO::hasAsset( assetID ) == false;

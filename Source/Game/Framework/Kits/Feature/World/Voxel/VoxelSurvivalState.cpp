@@ -34,13 +34,9 @@ namespace sw
             {
             }
             ItemGrantResult receiveItem( const hashed_string& item, int32 count ) override { return addItemToBag( &_bag, item, count ); }
+            ItemGrantResult receiveStack( const InventorySlot& stack ) override { return addStackToBag( &_bag, stack ); }
             /** @brief 월드 아이템이 찾는 받는 쪽이 아니라 되감기로 거둘 일이 없다 — 거둘 수 없다고 답한다. */
-            ItemGrantResult receiveStack( const InventorySlot& stack, DestroyUndo& outTakeBack ) override
-            {
-                outTakeBack = SW_DELEGATE_LAMBDA( DestroyUndo, []( GameObjectManager&, const ObjectRemovalKey& )
-                { return false; } );
-                return addStackToBag( &_bag, stack );
-            }
+            bool removeStack( const InventorySlot& /*stack*/ ) override { return false; }
 
         private:
             Inventory& _bag;

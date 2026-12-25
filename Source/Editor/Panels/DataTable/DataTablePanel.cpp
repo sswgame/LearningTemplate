@@ -92,7 +92,7 @@ namespace sw::editor
 
     void DataTablePanel::revertDocument()
     {
-        _model.revertLocalization();
+        _model.revertLocalization( getAssetWriter() );
         EditorDocumentPanel::revertDocument(); // 게임 데이터 표는 디스크에서 다시 읽는다
         syncDocumentDirty();
     }
@@ -144,7 +144,7 @@ namespace sw::editor
     {
         updateFocusedDocument();
         ensureDocumentLoaded();
-        _model.pollBackgroundJobs();
+        _model.pollBackgroundJobs( getAssetWriter() );
 
         if ( const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "##DataTableTabs" ) )
         {

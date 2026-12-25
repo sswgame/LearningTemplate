@@ -253,7 +253,7 @@ SW_TEST_CASE( EconomyWorkshopTest, DestroyedItemIsBurnedOnce )
 }
 
 /**
- * @brief [EconomyWorkshopTest] 진화 · 되돌리기는 옛 개체를 소각하고 상태를 이어받은 새 개체 하나를 낸다. 귀속과 남은 이전 횟수는 더 좁은 쪽이 남고 재료는 돌아오지 않는다
+ * @brief [EconomyWorkshopTest] 진화 · 되돌리기는 옛 개체를 소각하고 상태를 이어받은 새 개체 하나를 낸다. 귀속과 남은 이전 횟수는 더 좁은 쪽이 남고 재료는 돌아오지 않는다. 처음 개체의 id 로 언제나 지금 개체를 찾는다(환불 회수)
  * @details 변이: 새 정의의 이전 횟수로 다시 채우면 진화와 되돌리기를 오가며 거래 제한을 씻는다.
  */
 SW_TEST_CASE( EconomyWorkshopTest, EvolutionKeepsTheNarrowerTransferRule )
@@ -275,6 +275,11 @@ SW_TEST_CASE( EconomyWorkshopTest, EvolutionKeepsTheNarrowerTransferRule )
     SW_EXPECT_EQUAL( int32( 1 ), evolved._transferLeft );
     SW_EXPECT_TRUE( evolved._bBound == SW_TRUE );
     SW_EXPECT_NEAR( 60.0f, evolved._durability, 1.0e-6f );
+    const LedgerAssetID cap = LedgerAssetID::parseOrEmpty( kCap );
+    LedgerItemTrace     trace;
+    SW_REQUIRE_TRUE( LedgerStore::readItemTrace( rig._database, cap, trace ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( evolvedID, trace._currentID.getText() );
+    SW_EXPECT_TRUE( trace._bModified == SW_TRUE );
 
     const uint64 hashAfterFirst = rig._database.computeContentHash();
     SW_REQUIRE_TRUE( rig.evolve( kCap, "item.cap_elite", 1, 6 ) == EconomyResult::Ok );
@@ -288,6 +293,8 @@ SW_TEST_CASE( EconomyWorkshopTest, EvolutionKeepsTheNarrowerTransferRule )
     SW_EXPECT_EQUAL( int32( 1 ), reverted._transferLeft );
     SW_EXPECT_TRUE( reverted._bBound == SW_TRUE );
     SW_EXPECT_TRUE( reverted._listPastForm.empty() );
+    SW_REQUIRE_TRUE( LedgerStore::readItemTrace( rig._database, cap, trace ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( revertedID, trace._currentID.getText() );
     SW_EXPECT_EQUAL( int64( 1 ), rig.getBalanceOf( "item.shard" ) );
     SW_EXPECT_EQUAL( 1, test::LedgerTestUtil::countAccountItems( rig._database, kSmith ) );
 }

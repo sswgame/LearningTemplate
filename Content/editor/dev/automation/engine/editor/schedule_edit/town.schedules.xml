@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 에디터 시나리오(editor/schedule_edit)의 테스트 일정 — 가게 주인 한 사람의 낮 칸 둘과 장소 둘. 시나리오는 실행마다 새 사본을 연다. -->
+<Schedules>
+	<Calendar days="Mon,Tue,Wed,Thu,Fri,Sat,Sun"/>
+	<!-- 집은 원점, 가게는 동쪽 -->
+	<Place id="home" position="0 0 0"/>
+	<Place id="shop" position="20 0 10" radius="2"/>
+	<NPC id="mira" home="home" speed="60">
+		<Routine id="day">
+			<Block start="9:00" end="12:00" activity="WorkAt" place="shop"/>
+			<Block start="14:00" end="17:00" activity="WorkAt" place="shop"/>
+		</Routine>
+	</NPC>
+</Schedules>

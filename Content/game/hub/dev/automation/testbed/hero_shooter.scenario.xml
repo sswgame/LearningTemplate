@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   히어로 슈터 시연 — 무대 maps/hero_shooter. 값으로 판정한다(골든 없음).
-  ① 영웅 고르기 · 역할 상한 ② 궁극기와 교체 ③ 공동 이벤트 · 겹 음악 · 시즌 보상 ④ 전술 일시정지 ⑤ 낯선 플레이어 동행.
+  ① 영웅 고르기 · 역할 상한 ② 궁극기와 교체 · 타격이 올리는 전투 강도 ③ 공동 이벤트 · 겹 음악 · 시즌 보상 ④ 전술 일시정지 ⑤ 낯선 플레이어 동행
+  ⑥ 레이드 보스의 체간 일격(세키로의 인살 — 표식 둘) ⑦ 쓰러진 영웅의 회생 · 동료 부활.
+  음악의 강도(_musicIntensity)는 둠의 겹 음악 갈래 네 단계다: 0 탐색 · 1 산발 · 2 중간 · 3 격전.
   실행: App -scenario=dev/game/automation/testbed/hero_shooter.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
-<Scenario name="game.testbed.hero_shooter" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.hero_shooter" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="guid:ab1c28a3d5504f24bf7386e59cfcdb2f"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
@@ -14,8 +16,10 @@
 	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._heroText" is="anvil:0 -:0"/>
 	<DevCommand line="hero.shooter HeroDemo pick 1 medic 1"/>
 
-	<!-- ② 게이지를 채우고, 스폰 밖에서는 못 바꾸고, 바꾸면 30% 만 남는다 -->
+	<!-- ② 게이지를 채우고, 스폰 밖에서는 못 바꾸고, 바꾸면 30% 만 남는다. 타격 넷(× 0.5)은 음악을 중간 전투(2)로 올린다 -->
+	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._musicIntensity" is="0"/>
 	<DevCommand line="hero.shooter HeroDemo hit 0 4"/>
+	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._musicIntensity" is="2"/>
 	<DevCommand line="hero.shooter HeroDemo pick 0 bastion 0"/>
 	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._heroText" is="anvil:100 medic:0"/>
 	<DevCommand line="hero.shooter HeroDemo pick 0 bastion 1"/>
@@ -24,7 +28,8 @@
 	<DevCommand line="hero.shooter HeroDemo ultimate 0"/>
 	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._heroText" is="bastion:0 medic:0"/>
 
-	<!-- ③ 이벤트가 도는 동안 음악 겹이 올라오고, 끝나면 보상 등급만큼 시즌 점수를 받는다 -->
+	<!-- ③ 싸움이 멎으면 0.3 초 뒤부터 식어 탐색(0)으로 돌아온다. 이벤트가 도는 동안은 바닥이 산발(1)이고, 끝나면 보상 등급만큼 시즌 점수를 받는다 -->
+	<WaitUntil watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._musicIntensity" is="0" timeoutFrames="120"/>
 	<DevCommand line="hero.shooter HeroDemo event"/>
 	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._musicIntensity" is="1"/>
 	<DevCommand line="hero.shooter HeroDemo contribute 0 7"/>
@@ -53,6 +58,40 @@
 	<DevCommand line="hero.shooter HeroDemo stranger 20"/>
 	<DevCommand line="hero.shooter HeroDemo dash 40"/>
 	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._bondText" is="60 100 ping 1"/>
+
+	<!-- ⑥ 체간 일격: 체간(30)을 깎아 무너뜨리면 일격 처치가 열린다. 첫 표식은 보스를 다시 세우고(체력 · 체간 가득) 둘째 표식에서 죽는다.
+	     처치는 격전(3)으로 올리고, 처치한 자리에 궁극기 두 타격 몫과 회생 표식 하나를 준다 -->
+	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._bossText" is="alive hp 300 posture 30 deathblows 0"/>
+	<DevCommand line="hero.shooter HeroDemo execute 0"/> <!-- 체간이 남아 있으면 처치하지 못한다 -->
+	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._bossText" is="alive hp 300 posture 30 deathblows 0"/>
+	<DevCommand line="hero.shooter HeroDemo strike 0 40 20"/>
+	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._bossText" is="alive hp 260 posture 10 deathblows 0"/>
+	<DevCommand line="hero.shooter HeroDemo strike 0 40 20"/>
+	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._bossText" is="broken hp 220 posture 0 deathblows 0"/>
+	<DevCommand line="hero.shooter HeroDemo execute 0"/>
+	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._bossText" is="alive hp 300 posture 30 deathblows 1"/>
+	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._musicIntensity" is="3"/>
+	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._heroText" is="bastion:100 medic:0"/>
+	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._lifeText" is="alive:1 alive:0"/>
+	<DevCommand line="hero.shooter HeroDemo strike 0 40 20"/>
+	<DevCommand line="hero.shooter HeroDemo strike 0 40 20"/>
+	<DevCommand line="hero.shooter HeroDemo execute 0"/>
+	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._bossText" is="dead deathblows 2"/>
+
+	<!-- ⑦ 회생 · 부활: 쓰러진 영웅은 누운 채 기다리고 그동안 음악의 바닥은 중간(2)이다. 회생 표식이 있으면 그 자리에서 일어나고(세키로),
+	     없으면 동료가 0.5 초에 걸쳐 일으킨다 — 일으킨 자리는 궁극기 한 타격 몫을 받는다 -->
+	<DevCommand line="hero.shooter HeroDemo down 0"/>
+	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._lifeText" is="downed:1 alive:0"/>
+	<WaitUntil watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._musicIntensity" is="2" timeoutFrames="120"/>
+	<DevCommand line="hero.shooter HeroDemo revive 0 0"/>
+	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._lifeText" is="alive:0 alive:0"/>
+	<DevCommand line="hero.shooter HeroDemo down 0"/>
+	<DevCommand line="hero.shooter HeroDemo revive 0 0"/> <!-- 표식을 다 썼다 -->
+	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._lifeText" is="downed:0 alive:0"/>
+	<DevCommand line="hero.shooter HeroDemo revive 1 0"/>
+	<WaitUntil watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._lifeText" is="alive:0 alive:0" timeoutFrames="120"/>
+	<Expect watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._heroText" is="bastion:100 medic:25"/>
+	<WaitUntil watch="Object.Property" target="HeroDemo" key="HeroShooterDemoComponent._musicIntensity" is="0" timeoutFrames="120"/>
 
 	<Pass/>
 </Scenario>

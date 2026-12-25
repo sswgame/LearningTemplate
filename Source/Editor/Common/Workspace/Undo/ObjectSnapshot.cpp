@@ -3,6 +3,7 @@
 #include "Editor/Common/Workspace/Undo/ObjectSnapshot.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Scene/EditorObjectRemoval.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -18,7 +19,7 @@ namespace sw
     static void writeUndoArgument( Archive& archive, const ObjectSnapshot& snapshot )
     {
         archive.writeString( snapshot._xml );
-        archive << snapshot._identity._objectID;
+        archive << snapshot._identity._objectID << snapshot._prefabSourceHash;
         archive << static_cast<uint32>( snapshot._identity._listComponent.size() );
         for ( const ObjectIdentity::ComponentEntry& entry : snapshot._identity._listComponent )
         {
@@ -35,7 +36,7 @@ namespace sw
         if ( archive.isError() )
             return false;
         outSnapshot._xml = std::move( loadedXML );
-        archive >> outSnapshot._identity._objectID;
+        archive >> outSnapshot._identity._objectID >> outSnapshot._prefabSourceHash;
         // 항목 하나는 적어도 이름 길이 · id · 키 길이다.
         componentCount = archive.readCount( sizeof( uint32 ) + sizeof( uint64 ) + sizeof( uint32 ) );
         if ( archive.isError() )
@@ -60,13 +61,13 @@ namespace sw
     /** @brief 중첩 프리팹 부품 표시를 되돌리기 단계 인자로 씁니다. 프리팹 경로는 적지 않는다(정체성으로 따로 든다, `editor::UndoAssetRef`). */
     static void writeUndoArgument( Archive& archive, const PrefabNestedPart& part )
     {
-        archive << part._ownerObjectID << part._registrationOrder;
+        archive << part._ownerObjectID << part._registrationOrder << part._sourceHash;
         archive.writeString( part._partKey );
     }
 
     [[nodiscard]] static bool readUndoArgument( Archive& archive, PrefabNestedPart& outPart )
     {
-        archive >> outPart._ownerObjectID >> outPart._registrationOrder;
+        archive >> outPart._ownerObjectID >> outPart._registrationOrder >> outPart._sourceHash;
         string loadedPartKey = archive.readString();
         if ( archive.isError() )
             return false;
@@ -87,14 +88,16 @@ namespace sw
                 return sceneKey;
             }
 
-            /** @brief 스냅샷을 오브젝트에 다시 읽습니다. 부모는 스냅샷의 런타임 id 로 찾습니다(같은 실행의 스냅샷이다). */
-            static void loadSnapshot( GameObject* pTarget, const ObjectSnapshot& snapshot )
+            /** @brief 스냅샷을 오브젝트에 다시 읽습니다. 부모는 스냅샷의 런타임 id 로 찾습니다(같은 실행의 스냅샷이다). 읽지 못하면 알리고 false 이며 오브젝트는 그대로입니다. */
+            static bool loadSnapshot( GameObject* pTarget, const ObjectSnapshot& snapshot )
             {
                 ObjectLoadContext context{ SerializePurpose::Authoring };
                 context._pIdentity = &snapshot._identity;
                 // 편집 중 상태라 복원 길이다(막 더해 필수 칸이 빈 컴포넌트도 되돌린다). 실패하면 로드가 읽기 전 상태로 되돌리고, 되돌리기 하나가 빠졌다고 알린다.
-                if ( ObjectStateSerializer::restore( pTarget, snapshot._xml, SerializeFormat::XML, context ) == false )
-                    SW_LOG_WARNING_ID( "ObjectSnapshot.UndoRedoCouldNot", "Undo/redo could not restore '%#' - it is left as it was", pTarget->getName().c_str() );
+                if ( ObjectStateSerializer::restore( pTarget, snapshot._xml, SerializeFormat::XML, context ) )
+                    return true;
+                SW_LOG_WARNING_ID( "ObjectSnapshot.UndoRedoCouldNot", "Undo/redo could not restore '%#' - it is left as it was", pTarget->getName().c_str() );
+                return false;
             }
 
             /** @brief 이 단계를 실행하는 스택에 알립니다. */
@@ -106,13 +109,16 @@ namespace sw
             /**
              * @brief 기록한 씬에서 @p objectID 를 찾아 @p snapshot 을 다시 읽습니다. 없으면 아무것도 하지 않습니다(데이터 단계, 언리얼 트랜잭션과 같다).
              * @details 대상은 id 로만 찾는다(`editor::findObjectInScene`). 지운 것을 되살리는 단계는 원래 id 로 만들므로 id 가 이어진다.
+             * @param bPrefabVersionChanged 이 편집이 인스턴스를 프리팹의 다른 판에 맞췄다(프리팹으로 되돌리기 · 적용 뒤 퍼뜨리기). 그때만 판도 돌려놓는다 — 보통 편집의 되돌리기가
+             *                              그 뒤에 적용하며 오른 판을 옛 값으로 내리면 다음 적용이 까닭 없이 거절된다.
              */
-            static void restore( editor::UndoStepContext& context, SceneKey sceneKey, uint64 objectID, const ObjectSnapshot& snapshot )
+            static void restore( editor::UndoStepContext& context, SceneKey sceneKey, uint64 objectID, const ObjectSnapshot& snapshot, bool bPrefabVersionChanged )
             {
                 GameObject* pTarget = editor::findObjectInScene( editor::findSceneByKey( sceneKey ), objectID );
                 if ( pTarget == nullptr )
                     return;
-                loadSnapshot( pTarget, snapshot );
+                if ( loadSnapshot( pTarget, snapshot ) && bPrefabVersionChanged )
+                    editor::EditorWorkspaceSubsystem::setPrefabSourceHash( *pTarget, snapshot._prefabSourceHash );
                 notify( context, pTarget->getObjectID(), ObjectEditKind::Modified );
             }
 
@@ -155,11 +161,11 @@ namespace sw
                     SW_LOG_WARNING_ID( "ObjectSnapshot.UndoRedoCouldNot2", "Undo/redo could not recreate '%#' with its id %#", name.c_str(), objectID );
                     return;
                 }
-                loadSnapshot( pCreated, snapshot );
+                (void)loadSnapshot( pCreated, snapshot ); // 못 읽으면 알렸다 — 빈 오브젝트라도 id 가 이어진다
                 // 프리팹은 정체성으로 들었다가 지금 경로로 푼다. 기록 뒤에 옮긴 프리팹도 연결이 이어지고, 지운 프리팹이면 연결 없이 되살린다(풀기가 경고).
                 const optional<string> prefabPath = prefab.resolve();
                 if ( prefabPath.has_value() )
-                    pScene->setGameObjectPrefabPath( pCreated->getObjectID(), *prefabPath );
+                    pScene->setGameObjectPrefabPath( pCreated->getObjectID(), *prefabPath, snapshot._prefabSourceHash );
                 // 중첩 프리팹 부품이었으면 표시도 같은 id 로 복원한다 — 레지스트리는 놓인 오브젝트의 표시를 거두므로 명령이 값으로 들고 있다.
                 const optional<string> nestedPrefabPath = bNestedPart ? nestedPrefab.resolve() : nullopt;
                 if ( nestedPrefabPath.has_value() )
@@ -184,8 +190,9 @@ namespace sw
             return unexpected( state.error() );
         }
         ObjectSnapshot snapshot;
-        snapshot._xml      = *state;
-        snapshot._identity = ObjectStateSerializer::captureIdentity( pObject );
+        snapshot._xml              = *state;
+        snapshot._identity         = ObjectStateSerializer::captureIdentity( pObject );
+        snapshot._prefabSourceHash = editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pObject );
         return snapshot;
     }
 
@@ -197,9 +204,10 @@ namespace sw
         CommandStack::Command    cmd{};
         if ( sceneKey.has_value() == false )
             return cmd;
-        cmd._label = string{ label };
-        cmd._undo  = SW_UNDO_STEP( ObjectSnapshotInternal::restore, *sceneKey, objectID, before );
-        cmd._redo  = SW_UNDO_STEP( ObjectSnapshotInternal::restore, *sceneKey, objectID, after );
+        const bool bPrefabVersionChanged = before._prefabSourceHash != after._prefabSourceHash;
+        cmd._label                       = string{ label };
+        cmd._undo                        = SW_UNDO_STEP( ObjectSnapshotInternal::restore, *sceneKey, objectID, before, bPrefabVersionChanged );
+        cmd._redo                        = SW_UNDO_STEP( ObjectSnapshotInternal::restore, *sceneKey, objectID, after, bPrefabVersionChanged );
         return cmd;
     }
 

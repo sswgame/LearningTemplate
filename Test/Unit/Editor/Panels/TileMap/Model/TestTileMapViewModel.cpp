@@ -674,7 +674,7 @@ SW_TEST_CASE( TileMapViewModelTest, SaveAndLoadRoundTripWithStatus )
         document.getMutablePath()  = path.c_str();
         document.setErase( true );
         (void)document.applyToolInput( Util::makeBrushInput( 1, 1 ) );
-        AssetWriter writer;
+        AssetWriter writer{ AssetWriteBaseline::Captured };
         SW_REQUIRE_TRUE( document.saveDocument( writer ) );
         SW_EXPECT_FALSE( document.getStatus().empty() );
     }

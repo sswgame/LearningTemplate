@@ -6,8 +6,10 @@
 #include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
+#include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
+#include "Engine/World/Character/Socket/SocketSetComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
@@ -101,6 +103,7 @@ namespace sw
         , _bRidePending{ 0 }
         , _bRestorePending{ 0 }
         , _bDriverSeat{ SW_TRUE }
+        , _bPoseSeat{ SW_FALSE }
         , _reservedRideFlags{ 0 }
     {
     }
@@ -275,10 +278,14 @@ namespace sw
         GameObject* pRider = manager.resolveGameObject( _occupant );
         if ( pRider == nullptr )
             return;
+        // 뼈를 따르는 좌석(말 안장)은 지금 포즈의 자리로 간다. 가속감은 탈 때의 자리(`_seatInVehicle`)로 재서 걸음새의 오르내림이 기울임 · 충격에 섞이지 않는다
+        float4x4 seatInVehicle = _seatInVehicle;
+        if ( _bPoseSeat == SW_TRUE )
+            (void)tryComputePoseSeat( seatInVehicle ); // 못 풀면 탈 때의 자리다
         // 기울임은 좌석 소켓 변환에 얹는 회전이다(행벡터 — 먼저 탑승자를 기울이고 소켓으로 옮긴다). 피치 +는 머리가 앞(+Z)으로, 롤 +는 머리가 왼쪽(−X)으로 간다.
         SocketAttachmentComponent* pBinding = pRider->getComponent<SocketAttachmentComponent>();
         if ( pBinding != nullptr && pBinding->getState() == SocketBindingState::Attached )
-            pBinding->updateSocketTransform( float4x4::makeRotationZ( _riderLean._y ) * float4x4::makeRotationX( _riderLean._x ) * _seatInVehicle );
+            pBinding->updateSocketTransform( float4x4::makeRotationZ( _riderLean._y ) * float4x4::makeRotationX( _riderLean._x ) * seatInVehicle );
         SkeletalAnimatorComponent* pAnimator = pRider->getComponent<SkeletalAnimatorComponent>();
         if ( pAnimator == nullptr || _rideFeel._maxLean <= Radians{} )
             return;
@@ -286,6 +293,20 @@ namespace sw
             (void)pAnimator->getParameters().setNumberByName( _rideFeel._leanForwardParameter, _riderLean._x / _rideFeel._maxLean.radians() );
         if ( _rideFeel._leanSideParameter.empty() == false )
             (void)pAnimator->getParameters().setNumberByName( _rideFeel._leanSideParameter, -_riderLean._y / _rideFeel._maxLean.radians() );
+    }
+
+    bool VehicleSeatComponent::tryComputePoseSeat( float4x4& outSeatInVehicle ) const
+    {
+        const SceneComponent* const pRoot = findOwnerScene();
+        float4x4                    socketWorld;
+        if ( pRoot == nullptr || SocketSetComponent::tryGetSocketWorldTransform( getOwner(), _socketName, socketWorld ) == false )
+            return false;
+        float3     scale;
+        quaternion rotation;
+        float3     translation;
+        (void)( socketWorld * pRoot->getWorldMatrix().inverse() ).decomposeLossy( scale, rotation, translation ); // 뼈의 배율(임포트한 스켈레톤의 루트 100 배)을 탑승자에게 물려주지 않는다
+        outSeatInVehicle = float4x4::makeFromQuaternion( rotation ) * float4x4::makeTranslation( translation );
+        return true;
     }
 
     void VehicleSeatComponent::applyRideFeedback()
@@ -421,11 +442,31 @@ namespace sw
 
         // 소켓 변환은 탈것 외형의 소켓을 쓴다. 이름이 비어 있으면 좌석 오프셋(탈것 루트 기준)을 쓴다.
         float4x4 socketInVehicle = float4x4::makeTranslation( seat.getSeatOffset() );
+        bool     bPoseSeat       = false;
         if ( seat.getSocketName().empty() == false )
         {
             const CharacterAppearanceComponent* pAppearance = ownerObject.getComponent<CharacterAppearanceComponent>();
-            if ( pAppearance == nullptr || pAppearance->tryGetBindSocketTransform( seat.getSocketName(), socketInVehicle ) == false )
-                return MountResult::NoSocket;
+            const SkeletalMeshComponent*        pUnit       = ownerObject.getComponent<SkeletalMeshComponent>();
+            if ( pAppearance != nullptr )
+            {
+                if ( pAppearance->tryGetBindSocketTransform( seat.getSocketName(), socketInVehicle ) == false )
+                    return MountResult::NoSocket;
+            }
+            else if ( pUnit == nullptr )
+            {
+                return MountResult::NoSocket; // 소켓을 가질 외형도 스킨 메시도 없다
+            }
+            else if ( pUnit->hasDataSkeleton() )
+            {
+                // 외형이 없는 탈것(스킨 메시 하나인 말)은 소켓 표 · 뼈에서 지금 포즈의 자리를 받고, 탄 동안 그 자리를 따라간다. 스켈레톤이 있는데 소켓이 없으면 데이터가 틀린 것이다.
+                bPoseSeat = true;
+                if ( seat.tryComputePoseSeat( socketInVehicle ) == false )
+                {
+                    SW_LOG_ERROR_ID( "VehicleSeat.SocketMissing", "'%#': 좌석 소켓 '%#' 가 탈것의 소켓 표와 스켈레톤에 없다", ownerObject.getName().c_str(), seat.getSocketName().c_str() );
+                    return MountResult::NoSocket;
+                }
+            }
+            // 데이터 스켈레톤을 받지 않은 월드(전용 서버)는 포즈가 없어 좌석 오프셋에 앉는다
         }
         SocketAttachmentComponent* pBinding = owner.getComponent<SocketAttachmentComponent>();
         if ( pBinding == nullptr )
@@ -445,6 +486,7 @@ namespace sw
         owner.setKeptWhenParentDestroyed( true ); // 소켓으로 붙어도 탈것의 일부가 아니다 — 탈것이 사라지면 내린다
         seat.setOccupant( pManager, owner.getHandle() );
         seat._seatInVehicle   = socketInVehicle; // 탑승 가속감의 기울임이 이 위에 얹힌다
+        seat._bPoseSeat       = bPoseSeat ? SW_TRUE : SW_FALSE;
         seat._rideSampleCount = 0;
         if ( seat.isDriverSeat() )
         {

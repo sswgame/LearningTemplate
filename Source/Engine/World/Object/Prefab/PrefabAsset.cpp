@@ -394,6 +394,7 @@ namespace sw
         , _variantOverrideXML{}
         , _listNestedInstance{}
         , _listVariantPart{}
+        , _sourceHash{ 0 }
         , _stateFormat{ SerializeFormat::XML }
         , _bValid{ SW_FALSE }
         , _reserved{ 0 }
@@ -402,6 +403,7 @@ namespace sw
 
     bool PrefabAsset::load( const AssetID& assetID, const SerializeFormat format )
     {
+        _sourceHash = 0;
         switch ( format )
         {
             case SerializeFormat::XML:
@@ -409,7 +411,7 @@ namespace sw
                 ScopedAssetLoad loadScope( "Prefab", assetID.view() );
                 XMLDocument     doc;
                 AssetReadOrigin origin;
-                const bool      bRead = doc.loadAsset( assetID, &origin );
+                const bool      bRead = doc.loadAsset( assetID, &origin, AssetIO::usesSource() ? &_sourceHash : nullptr );
                 return readXMLSource( doc, bRead, origin, loadScope );
             }
             case SerializeFormat::Binary:

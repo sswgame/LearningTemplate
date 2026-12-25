@@ -8,11 +8,14 @@
 		<entry source="AI" text="AI" />
 		<entry source="Abilities" text="アビリティ" />
 		<entry source="Ability sets" text="アビリティセット" />
-		<entry source="Active" text="有効" />
+		<entry source="Active" text="持続" />
 		<entry source="Active Effects" text="有効なエフェクト" />
 		<entry source="Activity" text="行動" />
 		<entry source="Add ability" text="アビリティを追加" />
+		<entry source="Add block" text="ブロックを追加" />
 		<entry source="Add effect" text="エフェクトを追加" />
+		<entry source="Add hitbox" text="ヒットボックスを追加" />
+		<entry source="Add move" text="技を追加" />
 		<entry source="Add node" text="ノードを追加" />
 		<entry source="Add set" text="セットを追加" />
 		<entry source="An entry other entries use is not removed. Change those references first."
@@ -22,7 +25,10 @@
 		<entry source="Base" text="基本値" />
 		<entry source="Bounds of zones, post-process volumes and reverb zones (blend radius included)"
 		       text="ゾーン・ポストプロセス・リバーブの各ボリュームの境界ボックス（ブレンド半径を含む）" />
+		<entry source="Cancel" text="キャンセル" />
 		<entry source="Clear target" text="ターゲットを解除" />
+		<entry source="Click a block on the timeline to edit it."
+		       text="タイムラインのブロックをクリックすると編集できます。" />
 		<entry source="Click a node to edit it" text="ノードをクリックして編集" />
 		<entry source="Connect" text="接続" />
 		<entry source="Cooldown" text="クールダウン" />
@@ -53,6 +59,7 @@
 		<entry source="Game time" text="ゲーム時刻" />
 		<entry source="Go" text="移動" />
 		<entry source="Granted Abilities" text="付与されたアビリティ" />
+		<entry source="Hitbox" text="ヒットボックス" />
 		<entry source="Infinite" text="無限" />
 		<entry source="Inherited from the base entry. Picking a value writes it on this entry."
 		       text="親項目から継承した値です。選ぶとこの項目に書き込みます。" />
@@ -71,26 +78,41 @@
 		<entry source="No plan for today" text="今日の予定はありません" />
 		<entry source="No schedule system is running. Start play with NPCs that have schedules."
 		       text="スケジュールシステムが動いていません。スケジュールを持つ NPC でプレイを始めてください。" />
+		<entry source="No timed block" text="時刻のあるブロックがありません" />
 		<entry source="Not saved - the file is read-only or changed on disk"
 		       text="保存していません — ファイルが読み取り専用か、ディスク上で変更されています" />
+		<entry source="On block" text="ガード時" />
+		<entry source="On hit" text="ヒット時" />
 		<entry source="Open a behavior tree file (*.bt.xml) with Open..."
 		       text="Open... でビヘイビアツリーファイル(*.bt.xml)を開きます" />
+		<entry source="Open a move catalog (*.moves.xml) with Open... to edit its frame data."
+		       text="Open... で技カタログ(*.moves.xml)を開くとフレームデータを編集できます。" />
+		<entry source="Open a schedule catalog (*.schedules.xml) with Open... to edit its day blocks and places."
+		       text="Open... でスケジュールカタログ(*.schedules.xml)を開くと一日のブロックと場所を編集できます。" />
 		<entry source="Opened {path}" text="{path} を開きました" />
 		<entry source="Override zone parameter" text="ゾーンパラメーターを上書き" />
 		<entry source="Owned Tags" text="所有タグ" />
+		<entry source="Phases" text="フェーズ" />
+		<entry source="Pick a move on the left." text="左で技を選んでください。" />
 		<entry source="Pick a zone profile (*.zone.xml) to see its modules."
 		       text="モジュールを見るにはゾーンプロファイル(*.zone.xml)を選んでください。" />
+		<entry source="Pick an NPC, archetype or event on the left."
+		       text="左で NPC・アーキタイプ・イベントを選んでください。" />
 		<entry source="Pick an ability system..." text="アビリティシステムを選択..." />
 		<entry source="Pick an entry on the left to see what it uses and what uses it."
 		       text="左で項目を選ぶと、その項目が使うものと使われている場所が見えます。" />
 		<entry source="Place" text="場所" />
+		<entry source="Places" text="場所" />
 		<entry source="Problems" text="問題" />
 		<entry source="Raw timeline" text="生のタイムライン" />
 		<entry source="Recent effects" text="最近のエフェクト" />
+		<entry source="Recovery" text="硬直" />
 		<entry source="Redo" text="やり直す" />
 		<entry source="Remaining" text="残り" />
 		<entry source="Remove" text="削除" />
+		<entry source="Remove block" text="ブロックを削除" />
 		<entry source="Remove broken wires" text="切れた配線を削除" />
+		<entry source="Remove hitbox" text="ヒットボックスを削除" />
 		<entry source="Revert" text="元に戻す" />
 		<entry source="Revert zone module" text="ゾーンモジュールを元に戻す" />
 		<entry source="Revert zone parameter" text="ゾーンパラメーターを元に戻す" />
@@ -116,6 +138,7 @@
 		<entry source="Source" text="出典" />
 		<entry source="Splines" text="スプライン" />
 		<entry source="Stacks" text="スタック" />
+		<entry source="Startup" text="発生" />
 		<entry source="Tag" text="タグ" />
 		<entry source="Target object" text="対象オブジェクト" />
 		<entry source="Task" text="タスク" />
@@ -137,8 +160,12 @@
 		       text="ランタイムローダーが保存したファイルを読み込みます。" />
 		<entry source="This file could not be opened: {statusText}"
 		       text="このファイルを開けません: {statusText}" />
+		<entry source="This file has no place." text="このファイルには場所がありません。" />
+		<entry source="This move has no hitbox. Add one to give it a hit area."
+		       text="この技にはヒットボックスがありません。追加すると当たり判定ができます。" />
 		<entry source="Time" text="時刻" />
 		<entry source="To" text="宛先" />
+		<entry source="Total" text="全体" />
 		<entry source="Travel" text="移動" />
 		<entry source="Undo" text="元に戻す" />
 		<entry source="Unknown node kind" text="不明なノードの種類" />

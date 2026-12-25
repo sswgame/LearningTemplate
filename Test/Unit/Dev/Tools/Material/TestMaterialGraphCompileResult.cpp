@@ -277,6 +277,93 @@ SW_TEST_CASE( MaterialGraphCompilerTest, EachNodeEmitsItsExpression )
     }
 }
 
+/**
+ * @brief [MaterialGraphCompilerTest] 엔진이 등록한 조각 노드는 모두, 기본값 없는 핀에 상수만 준 노드 하나짜리 그래프로 문제 없이 컴파일되고 출력 핀마다 제 변수 줄을 낸다
+ * @details `EverySnippetExpands` 는 식의 `$이름` 만 보고 `EachNodeEmitsItsExpression` 은 표에 적은 종류만 본다 — 기본값의 형식이 핀과 어긋나거나 출력 하나가 빠진 등록은 지나갔다.
+ *          영역(표면 · 후처리)은 등록이 고른다. 조각이 아닌 종류 여덟(출력 둘 · 하위 그래프 셋 · 층 · Custom 둘)은 이름 붙은 케이스가 본다 — 그 수가 바뀌면 케이스를 더한다.
+ */
+SW_TEST_CASE( MaterialGraphCompilerTest, EverySnippetKindCompilesAlone )
+{
+    using Util = MaterialGraphTestUtil;
+    // 기본값이 없는 핀에 줄 상수 — `MaterialGraphValueKind` 차례(Invalid · Float ~ Float4 · Any)
+    static constexpr const utf8*         kArrPinValue[] = { "", "1", "1 1", "1 1 1", "1 1 1 1", "1" };
+    vector<const MaterialGraphNodeKind*> listKind;
+    MaterialGraphNodeRegistry::collectKinds( listKind );
+    uint32 snippetCount = 0;
+    uint32 otherCount   = 0;
+    for ( const MaterialGraphNodeKind* pKind : listKind )
+    {
+        if ( pKind->getSourceFile().empty() == false )
+            continue; // 팩이 선언한 종류는 그 팩을 읽는 케이스가 본다(PackKindsComeFromLibraryData)
+        if ( pKind->getRole() != MaterialGraphNodeRole::Snippet )
+        {
+            ++otherCount;
+            continue;
+        }
+        ++snippetCount;
+        SW_REQUIRE_TRUE_MSG( pKind->getOutputCount() > 0, pKind->getName() );
+        string values;
+        for ( uint32 slot = 0; slot < pKind->getInputCount(); ++slot )
+        {
+            const MaterialGraphInputInfo& input = pKind->getInput( slot );
+            if ( input._default.empty() == false )
+                continue;
+            SW_REQUIRE_TRUE_MSG( static_cast<size_t>( input._type ) < SW_COUNT_OF( kArrPinValue ), pKind->getName() );
+            values.append( values.empty() ? "" : "," ).append( input._name ).append( "=" ).append( kArrPinValue[static_cast<size_t>( input._type )] );
+        }
+        // 형식이 무엇이든 출력(float3)으로 잇게 Dot 하나를 거친다 — 검사할 노드가 첫 변수(n1)다.
+        const string_view firstPin = pKind->getOutput( 0 )._name;
+        string            link{ "A=N." };
+        link.append( firstPin ).append( ",B=N." ).append( firstPin );
+        const bool bPostProcess = pKind->getDomain() == MaterialGraphNodeDomain::PostProcess;
+        string     nodes        = Util::makeNode( "N", pKind->getName(), {}, values );
+        nodes.append( Util::makeNode( "D", "Dot", link ) );
+        nodes.append( bPostProcess ? Util::makeNode( "Out", "PostProcessOutput", "Color=D.Out" ) : Util::makeNode( "Out", "Output", "BaseColor=D.Out" ) );
+        MaterialGraphCompileResult result;
+        const bool                 bCompiled = Util::compileNodes( nodes, result );
+        SW_EXPECT_TRUE_MSG( bCompiled, pKind->getName() );
+        for ( const MaterialGraphIssue& issue : result._listIssue )
+        {
+            string text{ pKind->getName() };
+            text.append( ": " ).append( issue._id ).append( " - " ).append( issue._message );
+            SW_EXPECT_EQUAL( string{}, text ); // 어느 종류가 무슨 문제로 졌는지 보인다
+        }
+        SW_EXPECT_EQUAL( bPostProcess, result._bPostProcess );
+        for ( uint32 slot = 0; slot < pKind->getOutputCount() && bCompiled; ++slot )
+        {
+            // 상수 1 만 준 `any` 핀은 float 로 정해진다.
+            const MaterialGraphOutputInfo& output = pKind->getOutput( slot );
+            const MaterialGraphValueKind   type   = output._type == MaterialGraphValueKind::Any ? MaterialGraphValueKind::Float : output._type;
+            string                         line{ "    const " };
+            line.append( MaterialGraphNodeRegistry::getHLSLTypeName( type ) ).append( " n1_" ).append( output._name ).append( " = " );
+            SW_EXPECT_TRUE_MSG( StringUtil::contains( result._hlsl, line ), line );
+        }
+    }
+    SW_EXPECT_TRUE( snippetCount > 0 ); // 등록이 통째로 빠지면(정적 초기화 · 링크) 빈 표로 통과하지 않는다 — 지금 99 종이 한 TU 에 있다
+    SW_EXPECT_EQUAL( 8u, otherCount );
+}
+
+/**
+ * @brief [MaterialGraphCompilerTest] 머티리얼 그래프에 놓인 GraphInput 은 값이 없어 문제다. 하위 그래프 안에서는 부르는 노드의 핀 값을 낸다(SubgraphIsInlined)
+ * @details 결함: 인자가 없는 GraphInput 이 말없이 빈 출력을 내, 그것을 읽는 출력 칸의 대입이 생성물에서 빠진 채 컴파일이 통과했다(셰이더 컴파일러가 초기화하지 않은 칸으로 뒤늦게 멈춘다).
+ */
+SW_TEST_CASE( MaterialGraphCompilerTest, GraphInputInMaterialGraphIsReported )
+{
+    using Util   = MaterialGraphTestUtil;
+    string nodes = Util::makeNode( "In", "GraphInput", {}, "Name=Tint,Type=float3" );
+    nodes.append( Util::makeNode( "Out", "Output", "BaseColor=In.Out" ) );
+    MaterialGraphCompileResult result;
+    SW_EXPECT_FALSE( Util::compileNodes( nodes, result ) );
+    SW_EXPECT_TRUE( Util::hasIssue( result, "GraphInputOutsideSubgraph", "In" ) );
+    SW_EXPECT_TRUE( result._hlsl.empty() );
+
+    // 출력에 닿지 않는 GraphInput 은 다른 쓰이지 않는 노드처럼 펼치지 않는다.
+    string unreachedNodes = Util::makeNode( "In", "GraphInput", {}, "Name=Tint,Type=float3" );
+    unreachedNodes.append( Util::makeNode( "Out", "Output", {}, "BaseColor=1 1 1" ) );
+    MaterialGraphCompileResult unreached;
+    SW_EXPECT_TRUE( Util::compileNodes( unreachedNodes, unreached ) );
+}
+
 /** @brief [MaterialGraphCompilerTest] 정점 단계 입력을 읽는 그래프만 그 보간 칸을 뼈대 앞에, 채우는 정점 식을 뼈대 뒤에 적는다. 읽지 않는 그래프의 생성물은 그대로다 */
 SW_TEST_CASE( MaterialGraphCompilerTest, ObjectPositionOpensVaryingOnlyWhenRead )
 {
