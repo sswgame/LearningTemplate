@@ -26,7 +26,7 @@ namespace sw
     struct SW_API PreparedGraphicsPSO
     {
         RHICompiledGraphicsStages  _stages{};
-        const ShaderBindingLayout* _pLayout{ nullptr }; ///< @p desc 의 바인딩 레이아웃(캐시가 소유). 앞단이 실패하면 nullptr 이다
+        const ShaderBindingLayout* _pLayout{ nullptr }; ///< @p desc 의 바인딩 레이아웃(캐시가 소유). 셰이더 컴파일이 지면 nullptr 이다. 앞단이 섰는지는 `_bCompiled` 가 답한다
         bool                       _bCompiled{ false }; ///< 앞단이 성공했다(실패 이유는 앞단이 남겼다)
 
         /** @brief 앞단을 짓습니다. 장치 자원 · 공유 상태를 쓰지 않아(캐시는 자기 잠금) 작업 풀 본문에서 서로 다른 칸으로 함께 불러도 된다. */
