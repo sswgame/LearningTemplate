@@ -19,17 +19,17 @@ namespace sw
     {
         struct LockpickComponentInternal
         {
-            static constexpr float32 kTurnRange = 180.0f; ///< 이 각도만큼 어긋나면 전혀 돌지 않는다
+            static constexpr Radians kTurnRange = Radians::fromDegrees( 180.0f ); ///< 이 각도만큼 어긋나면 전혀 돌지 않는다
         };
     } // namespace
 
-    float32 LockpickState::computeTurnRatio( float32 angle, float32 sweetAngle, float32 tolerance )
+    float32 LockpickState::computeTurnRatio( Radians angle, Radians sweetAngle, Radians tolerance )
     {
-        const float32 miss = MathUtil::max( 0.0f, MathUtil::abs( angle - sweetAngle ) - tolerance );
-        return MathUtil::clamp( 1.0f - miss / LockpickComponentInternal::kTurnRange, 0.0f, 1.0f );
+        const float32 miss = MathUtil::max( 0.0f, MathUtil::abs( ( angle - sweetAngle ).radians() ) - tolerance.radians() );
+        return MathUtil::clamp( 1.0f - miss / LockpickComponentInternal::kTurnRange.radians(), 0.0f, 1.0f );
     }
 
-    bool LockpickState::attempt( float32 sweetAngle, float32 tolerance, int32 pickDurability )
+    bool LockpickState::attempt( Radians sweetAngle, Radians tolerance, int32 pickDurability )
     {
         if ( _bOpen == SW_TRUE )
             return false;

@@ -105,10 +105,11 @@ namespace sw
 
         void setInteractionID( const hashed_string& id );
         /** @brief 상호작용 테이블 경로를 바꾸고 정의를 다시 찾습니다. 필수 필드입니다. 비어 있으면 정의를 찾지 않고 오류로 알립니다. */
-        void    setCatalogPath( string_view path );
-        void    setEnabled( bool bEnabled ) { _bEnabled = bEnabled; }
-        bool    isEnabled() const { return _bEnabled; }
-        int32   getPriority() const { return _priority; }
+        void  setCatalogPath( string_view path );
+        void  setEnabled( bool bEnabled ) { _bEnabled = bEnabled; }
+        bool  isEnabled() const { return _bEnabled; }
+        int32 getPriority() const { return _priority; }
+        FUNCTION( Watch = "Interaction.CooldownRemaining", Tooltip = "Seconds left before the interactable on target can be used again" )
         float32 getCooldownRemaining() const { return _cooldownLeft.getRemaining(); }
 
         /** @brief @p source 의 강조를 요청하거나 취소합니다. 원천 하나라도 요청하면 강조합니다. 아무 스레드에서 불러도 됩니다. */

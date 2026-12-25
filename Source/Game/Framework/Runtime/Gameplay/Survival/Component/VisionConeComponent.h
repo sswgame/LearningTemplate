@@ -36,7 +36,7 @@ namespace sw
         void applyVisibility( GameObjectManager& manager );
 
         /** @brief @p target 이 보이면 true 입니다. 평면(XZ)에서 @p nearRadius 안이면 방향과 무관하게 보이고, 그 밖은 사거리와 반각 안이어야 합니다. */
-        [[nodiscard]] static bool isVisible( const float3& eye, const float3& forward, const float3& target, float32 range, float32 halfAngleDegrees, float32 nearRadius );
+        [[nodiscard]] static bool isVisible( const float3& eye, const float3& forward, const float3& target, float32 range, Radians halfAngle, float32 nearRadius );
 
         FUNCTION( Watch = "Vision.HiddenCount", Tooltip = "Threats hidden by the view cone" )
         int32 getHiddenCount() const { return _hiddenCount; }
@@ -51,7 +51,7 @@ namespace sw
         PROPERTY( Category = "Vision", DisplayName = "Range", Min = 0.0, Units = m )
         float32 _range{ 20.0f };
         PROPERTY( Category = "Vision", DisplayName = "Half Angle", Min = 1.0, Max = 180.0 )
-        float32 _halfAngle{ 70.0f };
+        Radians _halfAngle{ Radians::fromDegrees( 70.0f ) };
         PROPERTY( Category = "Vision", DisplayName = "Near Radius", Min = 0.0, Units = m, Tooltip = "Heard or felt even behind the back" )
         float32 _nearRadius{ 1.0f };
         PROPERTY( Transient )

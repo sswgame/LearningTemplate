@@ -47,18 +47,20 @@ namespace sw
     {
         if ( team == _team )
             return;
-        _team                             = team;
-        const GameObjectManager* pManager = findManager();
-        if ( pManager == nullptr || isRegistered() == false )
-            return;
-        pManager->executeOrDeferPostTickOnComponent( *this, []( AIStimulusSourceComponent& component )
-        {
-            GameObjectManager* pTarget = component.findMutableManager();
-            if ( pTarget == nullptr )
-                return;
-            component.removeFromIndex( *pTarget );
-            component.addToIndex( *pTarget );
-        } );
+        _team = team;
+        refreshIndex();
+    }
+
+    void AIStimulusSourceComponent::onPostLoad()
+    {
+        Component::onPostLoad();
+        refreshIndex(); // 세이브를 읽어 다시 만든 원천은 기본값으로 먼저 등록된다. 읽은 팀 · 보임으로 층을 다시 고른다
+    }
+
+    void AIStimulusSourceComponent::onPropertyChanged( PropertyName propertyName )
+    {
+        Component::onPropertyChanged( propertyName );
+        refreshIndex();
     }
 
     void AIStimulusSourceComponent::onRegister( GameObjectManager& manager )
@@ -71,6 +73,21 @@ namespace sw
     {
         removeFromIndex( manager );
         Component::onUnregister( manager );
+    }
+
+    void AIStimulusSourceComponent::refreshIndex()
+    {
+        const GameObjectManager* pManager = findManager();
+        if ( pManager == nullptr || isRegistered() == false )
+            return;
+        pManager->executeOrDeferPostTickOnComponent( *this, []( AIStimulusSourceComponent& component )
+        {
+            GameObjectManager* pTarget = component.findMutableManager();
+            if ( pTarget == nullptr )
+                return;
+            component.removeFromIndex( *pTarget );
+            component.addToIndex( *pTarget );
+        } );
     }
 
     void AIStimulusSourceComponent::addToIndex( GameObjectManager& manager )

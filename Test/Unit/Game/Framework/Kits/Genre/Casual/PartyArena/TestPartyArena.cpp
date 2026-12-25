@@ -873,7 +873,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerStateRoundTrips )
     source.writeState( written );
 
     PartyItemSpawnState restored{ catalog, float3{}, kPartySpawnRadius, 99u };
-    Archive                reading( written.getData(), written.getSize() );
+    Archive             reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_NEAR( PartyArenaTestUtil::readSpawnTimer( source ), PartyArenaTestUtil::readSpawnTimer( restored ), 0.0f );
 
@@ -1069,12 +1069,10 @@ SW_TEST_CASE( PartyArenaTest, SeriesTiesGoToSuddenDeath )
  */
 SW_TEST_CASE( PartyArenaTest, SeriesLoadsXMLAllOrNothing )
 {
-    SW_EXPECT_LOG( "Xml.AttributeTypeMismatch" );
-    SW_EXPECT_LOG( "Xml.AttributeOutOfRange" );
-    SW_EXPECT_LOG( "PartyRoundSeries.PlacementPointsNeedsIntegersMore" );
     SW_EXPECT_LOG( "XMLCatalog.NoEntries" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     PartyRoundSeries series;
     SW_REQUIRE_TRUE( series.loadFromDetachedText( R"(<PartySeries winScore="9" placementPoints="4,2"><Round id="a" timeLimit="60" scoreLimit="5"/><Round id="b"/></PartySeries>)", "PartyArenaTest" ) );

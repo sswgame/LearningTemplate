@@ -166,6 +166,8 @@ namespace sw
                 float32 degrees = 0.0f;
                 if ( StringUtil::parseFloat( listArgument[1], degrees ) == false )
                     return DevCommandFailure::invalidArguments();
+                if ( degrees == 0.0f )
+                    return DevCommandFailure::make( "the angle is relative to the current yaw - 0 turns nothing" ); // 절대 요로 알고 적은 `object.turn X 0` 이 조용히 지나갔다
                 const expected<SceneComponent*, DevCommandFailure> scene = findSceneComponent( listArgument[0] );
                 if ( scene.has_value() == false )
                     return DevCommandFailure::make( scene.error() );
@@ -213,7 +215,7 @@ namespace sw
                     &SceneInspectDevCommandsInternal::runObjectPlace );
     SW_DEV_COMMAND( ObjectMove, "object.move", "object.move <name> <x> <y> <z>", "Move a named object of the active scene to a local position as ordinary motion, not a teleport (trail and drag checks)",
                     &SceneInspectDevCommandsInternal::runObjectMove );
-    SW_DEV_COMMAND( ObjectTurn, "object.turn", "object.turn <name> <yaw degrees>", "Turn a named object of the active scene about its local up axis in one frame (spring hair and cloth checks)",
+    SW_DEV_COMMAND( ObjectTurn, "object.turn", "object.turn <name> <yaw degrees>", "Turn a named object of the active scene by an angle relative to its current yaw in one frame (spring hair and cloth checks)",
                     &SceneInspectDevCommandsInternal::runObjectTurn );
     SW_DEV_COMMAND( ObjectActive, "object.active", "object.active <name> <0|1>", "Deactivate or activate a named object of the active scene (trigger and zone exit and enter checks)",
                     &SceneInspectDevCommandsInternal::runObjectActive );

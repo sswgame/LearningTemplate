@@ -51,12 +51,12 @@ namespace sw
         setCanEverTick( false );
     }
 
-    bool VisionConeComponent::isVisible( const float3& eye, const float3& forward, const float3& target, float32 range, float32 halfAngleDegrees, float32 nearRadius )
+    bool VisionConeComponent::isVisible( const float3& eye, const float3& forward, const float3& target, float32 range, Radians halfAngle, float32 nearRadius )
     {
         const float32 distance = float3{ target._x - eye._x, 0.0f, target._z - eye._z }.getLength();
         if ( distance <= nearRadius )
             return true;
-        return distance <= range && InfectedComponent::isFacing( eye, forward, target, Radians::fromDegrees( halfAngleDegrees ) );
+        return distance <= range && InfectedComponent::isFacing( eye, forward, target, halfAngle );
     }
 
     void VisionConeComponent::onRegister( GameObjectManager& manager )

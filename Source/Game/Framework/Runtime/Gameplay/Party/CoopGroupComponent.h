@@ -73,9 +73,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( RuntimeState )
+        PROPERTY()
         GameObjectHandle _spawnedPlayer{}; ///< 씬에 플레이어 오브젝트가 없는 자리에 접속이 세운 것
-        PROPERTY( RuntimeState )
+        PROPERTY()
         uint64 _principal{ 0 }; ///< 마지막에 앉은 주체(0 은 이름 없는 접속)
     };
 
