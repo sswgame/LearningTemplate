@@ -98,10 +98,10 @@ namespace sw
      */
     struct CoopDroppedPickupNetState
     {
-        static constexpr FormatDesc kFormat{ "CODP" };
-        static constexpr uint32     kFirstRecordKey = CoopPickupNetState::kRecordKey + 1u;
-        static constexpr uint32     kMaxDropped     = 64;  ///< 함께 놓여 있을 수 있는 수. 넘은 것은 칸이 빌 때까지 클라이언트에 서지 않는다
-        static constexpr size_t     kMaxPathBytes   = 256; ///< 이보다 긴 프리팹 경로는 거절한다
+        static constexpr StateFormatDesc kFormat{ "CODP" };
+        static constexpr uint32          kFirstRecordKey = CoopPickupNetState::kRecordKey + 1u;
+        static constexpr uint32          kMaxDropped     = 64;  ///< 함께 놓여 있을 수 있는 수. 넘은 것은 칸이 빌 때까지 클라이언트에 서지 않는다
+        static constexpr size_t          kMaxPathBytes   = 256; ///< 이보다 긴 프리팹 경로는 거절한다
         static_assert( kFirstRecordKey + kMaxDropped <= SeatSessionMessage::kMaxRecordKeys, "every dropped pickup needs its own record key" );
 
         InventorySlot _item{};
