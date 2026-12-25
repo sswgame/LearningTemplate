@@ -221,11 +221,8 @@ namespace sw::editor
             inoutRule._bFracture = SW_TRUE;
         if ( ruleValue.has( "impostor" ) )
             inoutRule._bImpostor = SW_TRUE;
-        if ( bRead && ruleValue.has( "lods" ) )
-        {
-            inoutRule._listLOD.clear(); // 서술의 `lods` 는 규칙의 단계를 통째로 바꾼다(단계 사이 순서 검사가 한 목록 안에서만 뜻이 있다)
-            bRead = parseLODKeys( ruleValue.get( "lods" ), inoutRule );
-        }
+        // 서술의 `lods` 는 규칙의 단계를 통째로 바꾼다(적은 목록 칸은 비우고 읽는다). 단계 사이 순서는 한 목록 안에서만 뜻이 있다.
+        bRead = bRead && validateLODOrder( inoutRule );
         // 경로 조건은 읽는 경계에서 한 번 `/마디/` 로 다듬는다(`matchesPath` 가 원본마다 다시 다듬지 않는다).
         if ( bRead && inoutRule._filter.normalizePaths() == false )
         {
@@ -241,30 +238,18 @@ namespace sw::editor
         return bRead;
     }
 
-    bool ModelImportConfig::parseLODKeys( const JSONValue& lodsValue, ModelImportRule& inoutRule )
+    bool ModelImportConfig::validateLODOrder( const ModelImportRule& rule )
     {
-        fixed_string<constant::buffer::kMax256> context;
-        formatTruncated( context, "ModelImportConfig rule '%#' lods", inoutRule._name );
-        if ( lodsValue.isArray() == false )
-        {
-            SW_LOG_ERROR_ID( "ModelImportConfig.MustArrayObjects", "%#: must be an array of objects.", context.c_str() );
-            return false;
-        }
         float32 previousRatio = 1.0f;
-        for ( size_t lodIndex = 0; lodIndex < lodsValue.size(); ++lodIndex )
+        for ( size_t lodIndex = 0; lodIndex < rule._listLOD.size(); ++lodIndex )
         {
-            StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( "%# %#", context, lodIndex );
-            auto [lod, bRead]    = JSONFields::readProperties<ModelImportLODRule>( lodsValue.at( lodIndex ), textBuilder.view() );
-            const bool bRatio    = 0.0f < lod._triangleRatio && lod._triangleRatio < previousRatio;
-            const bool bValidLOD = bRead && bRatio && lod._maxError >= 0.0f;
-            if ( bValidLOD == false )
+            const float32 ratio = rule._listLOD[lodIndex]._triangleRatio;
+            if ( ( 0.0f < ratio && ratio < previousRatio ) == false )
             {
-                SW_LOG_ERROR_ID( "ModelImportConfig.EntryNeedsNumbersTriangle", "%#: entry %# needs numbers with 0 < triangleRatio < %# and maxError >= 0.", context.c_str(), lodIndex, previousRatio );
+                SW_LOG_ERROR_ID( "ModelImportConfig.EntryNeedsNumbersTriangle", "ModelImportConfig rule '%#' lods: entry %# needs 0 < triangleRatio < %#.", rule._name.c_str(), lodIndex, previousRatio );
                 return false;
             }
-            previousRatio = lod._triangleRatio;
-            inoutRule._listLOD.push_back( lod );
+            previousRatio = ratio;
         }
         return true;
     }

@@ -91,8 +91,8 @@ namespace sw::editor
         FractureSettings _fracture{}; ///< 적으면 `.mesh` 옆에 `.fracture` 를 쓴다(스킨 없는 메시만). 읽기가 `_bFracture` 를 켠다
         PROPERTY()
         ModelImportImpostorRule _impostor{}; ///< 적으면 팔면체 임포스터를 굽는다(스킨 없는 메시만 — 식생의 먼 거리 단계). 읽기가 `_bImpostor` 를 켠다
-        /** @brief 메시 LOD 1 이상(`lods`, 순서대로 단계 — 단계 사이 순서 검사가 있어 `ModelImportConfig::parseLODKeys` 가 읽는다). 비면 LOD 0 하나입니다. 스킨 · 모프 · 머티리얼 구간이 없는 메시만 받는다(`Mesh::setLODs`). */
-        PROPERTY( HandRead, Name = "lods" )
+        /** @brief 메시 LOD 1 이상(`lods`, 순서대로 단계 — 비율은 단계마다 줄어야 한다). 비면 LOD 0 하나입니다. 스킨 · 모프 · 머티리얼 구간이 없는 메시만 받는다(`Mesh::setLODs`). */
+        PROPERTY( Name = "lods" )
         vector<ModelImportLODRule> _listLOD{};
         /** @brief 모든 노드의 월드 위치에 더하는 이동입니다. glTF 원본 공간이며 축 변환 전입니다. 원본이 배치 오프셋을 포함하고 있을 때 씁니다. */
         PROPERTY( Name = "translation" )
@@ -195,10 +195,8 @@ namespace sw::editor
         /** @brief 규칙 객체 @p ruleValue 의 키를 @p inoutRule 에 읽습니다(적지 않은 칸은 그대로). 규칙 파일과 서술의 예외가 함께 쓴다. 오류가 있으면 false 입니다. */
         [[nodiscard]] static bool readRuleKeys( const JSONValue& ruleValue, ModelImportRule& inoutRule, string_view source );
 
-        /**
-         * @brief 규칙의 `lods` 배열을 읽습니다. 모르는 키, (0, 1) 밖의 비율, 음수 오차, 앞 단계보다 크거나 같은 비율이 있으면 false 입니다.
-         */
-        [[nodiscard]] static bool parseLODKeys( const JSONValue& lodsValue, ModelImportRule& inoutRule );
+        /** @brief 읽은 `lods` 의 비율이 단계마다 줄어드는지 봅니다(칸 · 범위는 `ModelImportLODRule` 의 PROPERTY 가 본다). 앞 단계보다 크거나 같으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] static bool validateLODOrder( const ModelImportRule& rule );
 
         vector<ModelImportRule> _listRule;
     };
