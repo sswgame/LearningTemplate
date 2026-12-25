@@ -102,7 +102,7 @@ namespace sw
         friend class XMLCatalog<RunUpgradeCatalog>;
 
     public:
-        static constexpr const utf8* kDataKind         = "RunUpgradeCatalog";
+        static constexpr const utf8* kDataKind         = "runupgrades";
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".runupgrades.xml", AssetSuffixRole::Plain },
         };

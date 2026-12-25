@@ -48,7 +48,7 @@ namespace sw::editor
         PROPERTY( Name = "items", Required )
         AssetRef<ItemCatalog> _itemsPath; ///< 장비 아이템 카탈로그(`*.items.xml`) — 저장 꼴은 GUID 참조(`AssetRefBase`)
         PROPERTY( Name = "appearance", Required )
-        DataPath _appearanceFolder; ///< 외형 데이터 폴더(`data/appearance` — 폴더는 정체성이 없어 경로 글이다)
+        DataPath _appearanceFolder; ///< 외형 데이터 폴더(`definitions/appearance` — 폴더는 정체성이 없어 경로 글이다)
         PROPERTY( Required )
         AssetRef<AnimationSet> _animationSet; ///< 미리보기 몸이 재생하는 애니메이션 셋(`*.animset.xml` — 임포트가 스켈레톤 옆에 쓴다)
         PROPERTY( Required )

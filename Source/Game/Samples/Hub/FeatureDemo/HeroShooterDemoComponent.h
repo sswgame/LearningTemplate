@@ -4,7 +4,7 @@
  *        `GameSpeedControl`), 낯선 플레이어 동행(`StrangerBond`), 시즌 등급(`PeriodicProgress`), 레이드 보스의 체간 일격(`StrikeState`)과 쓰러진 영웅의 부활 · 회생
  *        (`HealthStateMachine`), 전투 강도에 따르는 겹 음악(`AIDirectorIntensityModel`)을 개발 명령으로 몹니다.
  * @details 일시정지 중에는 궁극기 · 이벤트 시한 · 동행 충전 · 체력 · 전투 강도가 멈추고 명령만 모입니다. 체간 일격 · 회생은 세키로, 동료 부활은 히어로 슈터의 것이고,
- *          음악의 강도 네 단계(탐색 0 · 산발 1 · 중간 2 · 격전 3)는 둠의 겹 음악 갈래를 빌렸다. 시나리오: `dev/game/automation/testbed/hero_shooter.scenario.xml`.
+ *          음악의 강도 네 단계(탐색 0 · 산발 1 · 중간 2 · 격전 3)는 둠의 겹 음악 갈래를 빌렸다. 시나리오: `dev/game/automation/gameplay/hero_shooter.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

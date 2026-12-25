@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   공용 타격 판정(StrikeState)을 메트로배니아 판에서 확인한다 — 허물(x 9)의 준비 동작 끝에 쳐서 카운터(게이지 붕괴), 무너진 허물을 일격 처치, 시체의 꼬리를 갈무리한다.
-  플레이어와 같은 입력(키 D · J · E)만 쓴다. 규칙은 data/metroidvania/caverns.metroidvania.xml 의 허물 <Strike>. 통화는 처치 5 + 갈무리 7.
+  플레이어와 같은 입력(키 D · J · E)만 쓴다. 규칙은 definitions/metroidvania/caverns.metroidvania.xml 의 허물 <Strike>. 통화는 처치 5 + 갈무리 7.
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/metroidvania/metroidvania_strike.scenario.xml -unattended
 -->
 <Scenario name="game.metroidvania.metroidvania_strike" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  스크린 리더 길(UIAccessibilitySnapshot · UIAccessibilityActions) — 첫 화면의 단추마다 읽을 이름이 있고, 누르기 동작이 포인터 · 패드 없이 화면을 바꾸는지 본다.
+  모달(끝내기 확인)이 열리면 아래 메뉴는 읽히지 않는다: 메뉴의 단추가 스냅샷에서 빠져 노드 수가 다시 메뉴 값으로 돌아오는 것으로 본다.
+  플랫폼 브리지(UI Automation · TalkBack)는 이 트리를 옮길 뿐이라 여기서 보지 않는다.
+  실행: App -scenario=dev/game/automation/interface/accessibility.scenario.xml -unattended
+-->
+<Scenario name="game.interface.accessibility" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:ac9a07ae3c134a3f76c5d51792e7e6cd"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:bf80ccef202c6b984f26e57be78425bd" timeoutFrames="60"/>
+	<AdvanceSimulation frames="2"/> <!-- 글을 해석한 배치 뒤 -->
+	<Expect watch="UI.AccessibleNodeCount" atLeast="4"/> <!-- 제목과 단추 셋 -->
+	<Expect watch="UI.AccessibleUnnamedCount" equals="0"/>
+	<Store watch="UI.AccessibleNodeCount" as="menuNodes"/>
+	<Store watch="UI.AccessibleName" key="StartGame" as="startName"/>
+	<Store watch="UI.AccessibleName" key="Options" as="optionsName"/>
+	<Expect watch="UI.AccessibleName" key="Options" differsFrom="startName"/>
+	<Expect watch="UI.AccessibleName" key="QuitGame" differsFrom="optionsName"/>
+
+	<!-- 끝내기 → 확인 대화 상자 → 취소 -->
+	<DevCommand line="accessibility.press QuitGame"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:7380c60af64226c592f196082c98f89d" timeoutFrames="20"/>
+	<AdvanceSimulation frames="2"/>
+	<Expect watch="UI.AccessibleUnnamedCount" equals="0"/>
+	<Expect watch="UI.AccessibleName" key="Cancel" differsFrom="startName"/>
+	<DevCommand line="accessibility.press Cancel"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:bf80ccef202c6b984f26e57be78425bd" timeoutFrames="30"/>
+	<WaitUntil watch="UI.AccessibleNodeCount" sameAs="menuNodes" timeoutFrames="30"/>
+	<ExpectLog id="App.QuitRequested" count="0"/>
+
+	<!-- 옵션 화면: 슬라이더 · 고르기 단추까지 이름이 있다 -->
+	<DevCommand line="accessibility.press Options"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:db7b591135294205db91782a0cbdc89f" timeoutFrames="30"/>
+	<AdvanceSimulation frames="2"/>
+	<Expect watch="UI.AccessibleUnnamedCount" equals="0"/>
+	<Pass/>
+</Scenario>

@@ -2972,7 +2972,7 @@ namespace sw
                 {
                     bindTexture( arrRead[slot], slot, constants.getTextureSlot( slot ) );
                 }
-                static_assert( sizeof( constants._arrDword ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/layer_bake.hlsl", shaderslot::cbname::kRootConstants ),
+                static_assert( sizeof( constants._arrDword ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/post/layer_bake.hlsl", shaderslot::cbname::kRootConstants ),
                                "layer_bake.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
                 _pCmd->setGraphicsRootConstants( TextureLayerBakeConstants::kRootDwordCount, constants._arrDword, 0 );
                 _pCmd->draw( 3, 0 );

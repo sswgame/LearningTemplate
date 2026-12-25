@@ -8,7 +8,7 @@
  *          시계 · 날씨는 같은 오브젝트의 월드 상태(`GameStateComponent`, 맨 앞)의 것이다 — 하루 길이는 카탈로그를 따르고 내려 있는 동안만 흐르며, 날씨는 해 · 하늘(`<SceneBinding>`)과 고철 값 · 위협에 걸린다.
  *          터미널에서 산 물건은 우주선 창고에 들어 판이 끝날 때까지 승무원 모두가 쓴다: 자물쇠 따개(`_unlockItem`)는 잠긴 문을 열게 하고, 장화(`_speedItem`)는 걸음을 줄이고,
  *          무전기(`_radioItem`)는 말을 어디서든 들리게 한다(음성은 `ScavengerNetSessionComponent`). 서버의 판을 받는 클라이언트의 디렉터는 판을 돌리지 않는다.
- *          시나리오: `dev/game/automation/testbed/coop_scavenger_slice.scenario.xml`.
+ *          시나리오: `dev/game/automation/coop_scavenger/coop_scavenger_slice.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"

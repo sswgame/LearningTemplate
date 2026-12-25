@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="ConquestFront">
-	<!-- 정복 한 판 — 규칙 · 병종 · 거점은 data/side_scroll_conquest/side_scroll_conquest.conquest.xml. 거점 · 병사 · 지휘관은 뷰가 원시 도형 프리팹으로 세운다. 카메라는 지휘관을 옆에서 따라간다. -->
+	<!-- 정복 한 판 — 규칙 · 병종 · 거점은 definitions/side_scroll_conquest/side_scroll_conquest.conquest.xml. 거점 · 병사 · 지휘관은 뷰가 원시 도형 프리팹으로 세운다. 카메라는 지휘관을 옆에서 따라간다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>

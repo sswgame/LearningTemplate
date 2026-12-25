@@ -56,7 +56,7 @@
   {
    "mimeType": "image/png",
    "name": "furniturebits_texture",
-   "uri": "../../../textures/kaykit_furniture.png"
+   "uri": "../../../textures/kaykit/kaykit_furniture.png"
   }
  ],
  "accessors": [

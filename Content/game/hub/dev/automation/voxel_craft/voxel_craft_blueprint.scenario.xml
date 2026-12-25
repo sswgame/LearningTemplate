@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  복셀 설계도 — 창작 모드에서 돌 3 × 3 × 3 의 아랫줄 가운데를 겨눠 뜨고(C), 빈 바닥을 겨눠 붙이면(V) 돌이 27 개 는다.
+  뜨는 상자는 겨눈 칸 둘레 5 × 5, 위로 4 칸이라 바닥 판자는 들지 않는다.
+  지형에 기대지 않게 하늘(y 55 이상, 땅은 높아야 54)에 자리를 짓는다. 청크 여덟 × 여덟이 모두 올라온 뒤 시작한다(가운데 청크에서 반경 5).
+  실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/voxel_craft/voxel_craft_blueprint.scenario.xml -unattended
+-->
+<Scenario name="game.voxel_craft.voxel_craft_blueprint" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="voxelcraft"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Voxel.OnGround" equals="1" timeoutFrames="120"/>
+	<WaitUntil watch="Voxel.ResidentChunks" equals="64" timeoutFrames="120"/>
+	<Tap slot="Key.M" hold="1"/>
+	<WaitUntil watch="Voxel.Creative" equals="1" timeoutFrames="30"/>
+	<DevCommand line="voxel.fill 60 55 54 76 55 68 planks"/>
+	<DevCommand line="voxel.fill 63 56 60 65 58 62 stone"/>
+	<DevCommand line="voxel.move 64 56 56"/>
+	<WaitUntil watch="Voxel.OnGround" equals="1" timeoutFrames="60"/>
+	<DevCommand line="voxel.look 64 56 60"/>
+	<AdvanceSimulation frames="10"/>
+	<Tap slot="Key.C" hold="1"/>
+	<WaitUntil watch="Voxel.BlueprintCells" equals="27" timeoutFrames="30"/>
+	<Store watch="Voxel.BlockCount" key="stone" as="stone"/>
+	<DevCommand line="voxel.move 71 56 57"/>
+	<WaitUntil watch="Voxel.OnGround" equals="1" timeoutFrames="60"/>
+	<DevCommand line="voxel.look 71 55 62"/>
+	<AdvanceSimulation frames="10"/>
+	<Tap slot="Key.V" hold="1"/>
+	<WaitUntil watch="Voxel.BlockCount" key="stone" increaseFrom="stone" increaseBy="27" timeoutFrames="30"/>
+	<Expect watch="Voxel.BlockAt" key="71,56,62" is="stone"/>
+	<Expect watch="Voxel.PlacedCount" equals="27"/>
+	<Pass/>
+</Scenario>

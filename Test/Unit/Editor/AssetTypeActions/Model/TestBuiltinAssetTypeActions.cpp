@@ -39,8 +39,8 @@ SW_TEST_CASE( BuiltinAssetTypesTest, PathsResolveToOneKind )
     SW_EXPECT_EQUAL( string( "Material" ), Util::findID( "game/a/rock.material" ) );
     SW_EXPECT_EQUAL( string( "Prefab" ), Util::findID( "common/prefabs/props/bow.prefab.xml" ) );
     SW_EXPECT_EQUAL( string( "Scene" ), Util::findID( "game/maps/hub/hub.scene.xml" ) );
-    SW_EXPECT_EQUAL( string( "Shader" ), Util::findID( "engine/shaders/pbr_lit.hlsl" ) );
-    SW_EXPECT_EQUAL( string( "Shader" ), Util::findID( "engine/shaders/common.hlsli" ) );
+    SW_EXPECT_EQUAL( string( "Shader" ), Util::findID( "engine/shaders/surface/pbr_lit.hlsl" ) );
+    SW_EXPECT_EQUAL( string( "Shader" ), Util::findID( "engine/shaders/common/common.hlsli" ) );
     SW_EXPECT_EQUAL( string( "Audio" ), Util::findID( "common/sounds/hit.ogg" ) );
     SW_EXPECT_EQUAL( Util::findID( "common/models/rock.mesh" ), Util::findID( "raw/common/models/rock.glb" ) );
     SW_EXPECT_EQUAL( Util::findID( "common/textures/rock.dds" ), Util::findID( "raw/common/textures/rock.png" ) );
@@ -190,7 +190,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, MaterialGraphInputsRegenerateOnChange )
     SW_REQUIRE_TRUE( pfnRefresh != nullptr );
     SW_EXPECT_TRUE( EditorAssetTypeRegistry::findReloadRoute( "game/x/shaders/custom/wave.hlsli" )._pfnImportSource == pfnRefresh );
     SW_EXPECT_TRUE( EditorAssetTypeRegistry::findReloadRoute( "game/x/materials/testbed.matnodes.xml" )._pfnImportSource == pfnRefresh );
-    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findReloadRoute( "engine/shaders/pbr_lit.hlsl" )._pfnImportSource == nullptr );
+    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findReloadRoute( "engine/shaders/surface/pbr_lit.hlsl" )._pfnImportSource == nullptr );
 }
 
 /**

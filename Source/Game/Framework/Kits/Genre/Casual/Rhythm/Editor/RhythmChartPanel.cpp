@@ -33,7 +33,7 @@
 namespace sw
 {
     // Rhythm 키트의 에디터 확장 글(엔진 현지화 폴더의 `editor_plugins/rhythm/`) — 이 모듈이 올라온 동안만 조회 사슬에 든다. 에디터 모듈이라 배포 팩에 담지 않는다.
-    SW_LOCALIZATION_PROJECT( RhythmKitEditor, "engine/localization/editor_plugins/rhythm/rhythm.locproject.xml" );
+    SW_LOCALIZATION_PROJECT( RhythmKitEditor, "editor/localization/plugins/rhythm/rhythm.locproject.xml" );
 } // namespace sw
 
 namespace sw::editor

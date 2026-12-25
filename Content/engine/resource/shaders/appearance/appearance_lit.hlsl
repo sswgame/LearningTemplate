@@ -43,7 +43,7 @@
 #if defined( MATERIAL_EYE )
     #define MATERIAL_LOBE_IRIS
 #endif
-#include "lighting.hlsli"
+#include "lighting/lighting.hlsli"
 
 // appearance.material(라이브러리 뿌리)의 프로퍼티 순서 · 타입과 1:1 이다.
 SW_MATERIAL_BEGIN
@@ -164,9 +164,9 @@ struct MaterialVaryings
     float3 _axisZ         : TEXCOORD13;
 #endif
 };
+#include "common/normal_map.hlsli"
 #include "material/material_shader.hlsli"
 #include "material/surface_channels.hlsli"
-#include "normal_map.hlsli"
 #if defined( MATERIAL_REFRACTION )
     #include "scene/scene_refraction.hlsli"
 #endif

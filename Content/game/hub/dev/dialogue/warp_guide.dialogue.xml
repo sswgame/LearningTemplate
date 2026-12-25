@@ -1,4 +1,4 @@
-<!-- 오버월드 선택지 테스트(automation/testbed/pixel_town_warp). 고른 줄마다 다른 노드(3 · 4)로 가고 한 줄 뒤에 끝난다. -->
+<!-- 오버월드 선택지 테스트(automation/pixel_town/pixel_town_warp). 고른 줄마다 다른 노드(3 · 4)로 가고 한 줄 뒤에 끝난다. -->
 <DialogueGraphAsset>
 	<_listSpeaker>
 		<DialogueSpeaker _id="1" _name="Guide" />

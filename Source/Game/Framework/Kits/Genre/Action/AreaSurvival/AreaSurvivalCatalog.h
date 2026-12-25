@@ -158,7 +158,7 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. */
-        static constexpr const utf8* kDataKind         = "AreaSurvivalCatalog";
+        static constexpr const utf8* kDataKind         = "areasurvival";
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".areasurvival.xml", AssetSuffixRole::Plain },
         };

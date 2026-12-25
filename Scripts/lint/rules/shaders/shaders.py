@@ -357,7 +357,7 @@ class KillOrderPart(RulePart):
 
 INCLUDE_PATTERN = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.M)
 SHARED_FOLDER = "Content/engine/resource/shaders/shared/"
-SHARED_FLOOR = SHARED_FOLDER + "shader_shared.hlsli"
+SHARED_FLOOR = SHARED_FOLDER + "common/shader_shared.hlsli"
 
 
 def _find_boundary_problems(path: str, text: str) -> list[str]:
@@ -392,7 +392,7 @@ class IncludeBoundaryPart(RulePart):
         for path, target in (("Source/a.cpp", "light_data.hlsli"), ("Test/a.h", "binding/binding.hlsli"), (SHARED_FOLDER + "a.hlsli", "common.hlsli"),
                              (SHARED_FOLDER + "a.hlsli", "Core/Math/VectorMath.h"), ("Content/engine/resource/shaders/a.hlsl", "Core/Base/TypeAliases.h")):
             assert len(_find_boundary_problems(path, include(target))) == 1, (path, target)
-        for path, target in (("Source/a.cpp", "shared/light_data.hlsli"), ("Source/a.cpp", "Core/Math/VectorMath.h"), (SHARED_FOLDER + "a.hlsli", "shared/hash.hlsli"),
+        for path, target in (("Source/a.cpp", "shared/lighting/light_data.hlsli"), ("Source/a.cpp", "Core/Math/VectorMath.h"), (SHARED_FOLDER + "a.hlsli", "shared/common/hash.hlsli"),
                              (SHARED_FLOOR, "Engine/Rendering/Graphics/Shader/ShaderInterop.h"), ("Content/engine/resource/shaders/a.hlsl", "common.hlsli")):
             assert _find_boundary_problems(path, include(target)) == [], (path, target)
         assert _find_boundary_problems("Source/a.cpp", '// #include "light_data.hlsli"\n') == []

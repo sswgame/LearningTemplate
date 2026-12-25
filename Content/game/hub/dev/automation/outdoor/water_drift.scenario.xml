@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  흐르는 강에 띄운 물체가 물살을 따라 굽이를 돈다(BuoyancyComponent + WaterBodyComponent 흐름) — 무대 maps/outdoor/water_drift. 값으로 판정한다(골든 없음).
+  ① Apple 은 (-10, 2) 에서 떠내려가 x = -6 · 0 · 4 를 지날 때 강의 굽은 중심선(z = 0 · 4 · 7.46) 위에 있다. 흐름이 곧게 밀면 z 가 벗어난다.
+  ② BlockedApple 은 마루의 벽(x = 6) 앞에서 멈추고 뚫지 않는다.
+  ③ BareApple(BuoyancyComponent 없음)은 셰이프 · 질량만으로 떠서 흘러간다.
+  실행: App -scenario=dev/game/automation/outdoor/water_drift.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.outdoor.water_drift" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:b9ecd0b40cff4b25ab5d942cc3ce484c"/>
+	<WaitUntil watch="Object.X" target="Apple" atLeast="-6" timeoutFrames="900"/>
+	<Expect watch="Object.Z" target="Apple" near="0" tolerance="0.8"/>
+	<WaitUntil watch="Object.X" target="Apple" atLeast="0" timeoutFrames="900"/>
+	<Expect watch="Object.Z" target="Apple" near="4" tolerance="0.8"/>
+	<WaitUntil watch="Object.X" target="Apple" atLeast="4" timeoutFrames="900"/>
+	<Expect watch="Object.Z" target="Apple" near="7.46" tolerance="0.8"/>
+	<Expect watch="Object.Y" target="Apple" near="0" tolerance="0.3"/>
+	<Expect watch="Object.X" target="BlockedApple" atLeast="5.3"/>
+	<Expect watch="Object.X" target="BlockedApple" atMost="5.9"/>
+	<Expect watch="Object.Y" target="BlockedApple" near="0" tolerance="0.3"/>
+	<WaitUntil watch="Object.X" target="BareApple" atLeast="0" timeoutFrames="900"/>
+	<Expect watch="Object.Y" target="BareApple" near="0" tolerance="0.3"/>
+	<Pass/>
+</Scenario>

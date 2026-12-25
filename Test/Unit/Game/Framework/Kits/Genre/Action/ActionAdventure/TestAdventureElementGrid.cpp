@@ -43,7 +43,7 @@ namespace
     /** @brief 출하한 기본표입니다. 빌리는 격자가 함께 쥔다. */
     sw::shared_ptr<const sw::ElementRuleCatalog> acquireShippedTable()
     {
-        return sw::SharedAssetCache<sw::ElementRuleCatalog>::acquire( "common/data/elements/default.elements.xml" ).snapshot();
+        return sw::SharedAssetCache<sw::ElementRuleCatalog>::acquire( "common/definitions/elements/default.elements.xml" ).snapshot();
     }
 
     /** @brief 재질 선언 @p pMaterials 와 번짐 칸 @p pSpread 만 바꾼 표입니다. 글이 읽히지 않으면 비어 있습니다. */

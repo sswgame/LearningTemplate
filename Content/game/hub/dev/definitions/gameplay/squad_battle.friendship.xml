@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 분대전 일러스트(maps/gameplay/squad_battle)의 호감도. 대화(상담)는 종류마다 하루 한 번만 올린다. -->
+<ReputationCatalog>
+  <Faction id="squad.iris" min="0" max="100" start="0">
+    <Tier name="Stranger" min="0"/><Tier name="Trusted" min="20"/>
+    <Activity id="talk" points="10" perDay="1"/>
+    <Activity id="gift" points="20" perDay="1"/>
+  </Faction>
+</ReputationCatalog>

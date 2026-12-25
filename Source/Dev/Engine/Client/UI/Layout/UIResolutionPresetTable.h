@@ -1,6 +1,6 @@
 /**
  * @file UIResolutionPresetTable.h
- * @brief 화면 해상도 견본 표(`engine/settings/uiresolutions.xml`)입니다. 에디터 UI 미리보기가 견본 목록으로 씁니다.
+ * @brief 화면 해상도 견본 표(`engine/settings/ui_resolutions.xml`)입니다. 에디터 UI 미리보기가 견본 목록으로 씁니다.
  * @details 유니티 Game 뷰의 해상도 목록 · Device Simulator, UMG 디자이너의 화면 크기 목록과 같은 자리입니다. 코드에 내장 견본이 없습니다 —
  *          표를 읽지 못하면 오류이고 목록이 빕니다. 읽는 곳이 에디터뿐이라 EngineDev 에 있다(엔진 기본 에셋 표는 형식 없는 경로만 든다).
  */

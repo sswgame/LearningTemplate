@@ -203,7 +203,7 @@ namespace sw
      *        <Weapon combo="fists"/></Fighter><Stage id="ring" name="Ring" halfSize="4" startDistance="2.4"/></FighterCatalog>`     * @details 기술의 프레임 데이터는 기반 `MoveCatalog` 에서 같은 id 로 복사해 온다(`frames="다른id"` 로 다른 id 를 지정할 수 있다).
      *          파일에서 읽는 길은 공유 캐시 하나다(`SharedAssetCache<FighterCatalog>::acquire`) — 경로만으로 나눠 주므로 기반은 루트의 `moves`(기술 카탈로그 경로)가 정하고,
      *          로더가 그 카탈로그를 공유 캐시에서 받는다(호출하는 쪽이 문맥을 넘기지 않는다). 테스트 · 에디터 미리 보기는 `loadFromDetachedText` 에 기반을 넘긴다.
-     *          파일의 기술(`frames`, 없으면 자기 id)이 `moves` 의 기술 카탈로그에 있는지는 참조 표(`datacatalogreferences.xml` 의 `FighterCatalog` 줄 — `file="moves"`)가 보고,
+     *          파일의 기술(`frames`, 없으면 자기 id)이 `moves` 의 기술 카탈로그에 있는지는 참조 표(`data_catalog_references.xml` 의 `FighterCatalog` 줄 — `file="moves"`)가 보고,
      *          없으면 카탈로그 읽기와 팩 쿠킹이 실패한다. 표가 볼 파일이 없는 글 읽기(넘긴 기술 카탈로그)도 아래처럼 실패한다.
      *          프레임 데이터가 없거나 커맨드 · 자세 · 풀기 버튼을 읽지 못한 기술, 틀린 칸 · 횡이동 · 점프 커맨드, 겹친 id 는 오류이고 카탈로그 전체가 실패한다.
      *          `stance` 가 있으면 시작 자세는 `Stance` 다. `breakButtons` 는 커맨드 표기("1" 또는 "1+2")로 쓴다.
@@ -214,7 +214,7 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.fighters.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "FighterCatalog";
+        static constexpr const utf8* kDataKind = "fighters";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<FighterCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".fighters.xml", AssetSuffixRole::Plain },
@@ -244,6 +244,6 @@ namespace sw
         vector<FighterStageDef> _listStage{};
     };
 
-    /** @brief 캐릭터 카탈로그를 경로마다 한 벌 나눠 줍니다("FighterCatalog", 인스턴스화는 `FighterCatalog.cpp`). 제자리에서 다시 읽습니다(쥔 쪽은 id 로 찾는다). */
+    /** @brief 캐릭터 카탈로그를 경로마다 한 벌 나눠 줍니다("fighters", 인스턴스화는 `FighterCatalog.cpp`). 제자리에서 다시 읽습니다(쥔 쪽은 id 로 찾는다). */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_KIT_API_EXTERN_TEMPLATE, FighterCatalog );
 } // namespace sw

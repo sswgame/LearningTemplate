@@ -30,7 +30,7 @@ namespace
         static constexpr float32 kFrame = 1.0f / 60.0f;
 
         /** @brief 칸 한 변 1 미터, 벽 브러시 하나인 타일셋입니다(`TileMapCollisionTest` 와 같은 글). */
-        static constexpr const utf8* kTileSetXML = "<TileSet atlas=\"engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\">"
+        static constexpr const utf8* kTileSetXML = "<TileSet atlas=\"dev/engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\">"
                                                    "  <Tile name=\"wall\" cell=\"0\" solid=\"true\"/>"
                                                    "</TileSet>";
         /** @brief 땅 맵의 에셋 id 입니다(워프 도착이 맞춰 보는 값 — 파일은 읽지 않는다). */

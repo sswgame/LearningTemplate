@@ -17,7 +17,7 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 씬 데이터(`dev/game/maps/hero_shooter`)와 같은 규칙으로 연 시연입니다. 칸 이름은 여기 한 곳에 둡니다. */
+    /** @brief 씬 데이터(`dev/game/maps/gameplay/hero_shooter`)와 같은 규칙으로 연 시연입니다. 칸 이름은 여기 한 곳에 둡니다. */
     struct HeroShooterDemoRig
     {
         GameObjectManager         _manager;

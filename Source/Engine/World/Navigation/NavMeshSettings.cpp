@@ -117,5 +117,5 @@ namespace sw
     }
 
     /** @brief 내비메시 설정 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
-    SW_ASSET_TYPE( NavMeshSettings, AssetTypeDesc::makeDataFile( "navmeshsettings", AssetPathRule{ {}, {}, "navmeshsettings.xml" }, AssetTypeLoader::of<NavMeshSettings>() ) );
+    SW_ASSET_TYPE( NavMeshSettings, AssetTypeDesc::makeDataFile( "navmeshsettings", AssetPathRule{ {}, {}, "nav_mesh_settings.xml" }, AssetTypeLoader::of<NavMeshSettings>() ) );
 } // namespace sw

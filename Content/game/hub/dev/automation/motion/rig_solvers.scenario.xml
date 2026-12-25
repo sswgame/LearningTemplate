@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  리그의 풀이 · 제약 노드 여덟(FABRIKChain · CCDChain · FullBodyIK · Position · ParentSwitch · Distance · LimitRotation · PoseDriver) — 게임 데이터가 쓰지 않아 시나리오가 지킨다.
+  무대 maps/motion/rig_solvers 의 해골 하나에 리그 rigs/kaykit/rig_solvers.rig.xml 을 걸고, 목표 오브젝트를 옮겨 본의 월드 X(Animation.BoneX)와 끝 본이 목표에서 남긴 거리(Rig.Output 의 reach_error)로 본다.
+  실행: App -scenario=dev/game/automation/motion/rig_solvers.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.motion.rig_solvers" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:e27b61d0843c4c59970fa4c1d6be3582"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Appearance.Idle" target="Solver" equals="1" timeoutFrames="300"/>
+	<WaitUntil watch="Animation.BoneX" target="Solver" key="elbowIK.r" near="0.4535" tolerance="0.01" timeoutFrames="60"/>
+
+	<!-- ① 사슬 · 전신 IK: 닿는 목표 -->
+	<DevCommand line="object.place ArmLeftGoal -0.45 1.2 0.35"/>
+	<DevCommand line="object.place ArmRightGoal 0.45 1.2 0.35"/>
+	<DevCommand line="object.place FootLeftGoal -0.4 0.25 0.2"/>
+	<WaitUntil watch="Animation.BoneX" target="Solver" key="hand.l" near="-0.45" tolerance="0.05" timeoutFrames="10"/>
+	<WaitUntil watch="Animation.BoneX" target="Solver" key="hand.r" near="0.45" tolerance="0.05" timeoutFrames="10"/>
+	<WaitUntil watch="Animation.BoneX" target="Solver" key="foot.l" near="-0.4" tolerance="0.05" timeoutFrames="10"/>
+	<WaitUntil watch="Rig.Output" target="Solver" key="FABRIKChain.reach_error" atMost="0.05" timeoutFrames="10"/>
+	<WaitUntil watch="Rig.Output" target="Solver" key="CCDChain.reach_error" atMost="0.05" timeoutFrames="10"/>
+	<WaitUntil watch="Rig.Output" target="Solver" key="FullBodyIK.reach_error" atMost="0.05" timeoutFrames="10"/>
+
+	<!-- ② 닿지 않는 먼 목표: 남은 거리를 그대로 알리고, 끝 본은 팔다리 길이 안에 머문다(NaN 이면 두 비교가 모두 진다) -->
+	<DevCommand line="object.place ArmLeftGoal -5 1.2 0"/>
+	<DevCommand line="object.place ArmRightGoal 5 1.2 0"/>
+	<DevCommand line="object.place FootLeftGoal -5 0.25 0.2"/>
+	<WaitUntil watch="Rig.Output" target="Solver" key="FABRIKChain.reach_error" atLeast="3" timeoutFrames="10"/>
+	<WaitUntil watch="Rig.Output" target="Solver" key="CCDChain.reach_error" atLeast="3" timeoutFrames="10"/>
+	<WaitUntil watch="Rig.Output" target="Solver" key="FullBodyIK.reach_error" atLeast="3" timeoutFrames="10"/>
+	<Expect watch="Animation.BoneX" target="Solver" key="hand.l" atLeast="-1.1"/>
+	<Expect watch="Animation.BoneX" target="Solver" key="hand.l" atMost="-0.6"/>
+	<Expect watch="Animation.BoneX" target="Solver" key="hand.r" atLeast="0.4"/>
+	<Expect watch="Animation.BoneX" target="Solver" key="hand.r" atMost="0.9"/>
+	<Expect watch="Animation.BoneX" target="Solver" key="foot.l" atLeast="-0.9"/>
+	<Expect watch="Animation.BoneX" target="Solver" key="foot.l" atMost="-0.4"/>
+
+	<!-- ③ 위치 제약 -->
+	<DevCommand line="object.place PointGoal 1.5 1 0"/>
+	<WaitUntil watch="Animation.BoneX" target="Solver" key="elbowIK.l" near="1.5" tolerance="0.01" timeoutFrames="10"/>
+
+	<!-- ④ 부모 바꾸기: 지금 부모를 따르고, 바꾸는 순간 튀지 않으며, 그 뒤로는 새 부모만 따른다 -->
+	<DevCommand line="object.place ParentA 1.5 1 0"/>
+	<WaitUntil watch="Animation.BoneX" target="Solver" key="elbowIK.r" near="0.9535" tolerance="0.01" timeoutFrames="10"/>
+	<DevCommand line="exec Solver setNodeControl ParentSwitch parent 1"/>
+	<AdvanceSimulation frames="5"/>
+	<Expect watch="Animation.BoneX" target="Solver" key="elbowIK.r" near="0.9535" tolerance="0.01"/>
+	<DevCommand line="object.place ParentA 5 1 0"/>
+	<DevCommand line="object.place ParentB 2.3 1 0"/>
+	<WaitUntil watch="Animation.BoneX" target="Solver" key="elbowIK.r" near="1.2535" tolerance="0.01" timeoutFrames="10"/>
+
+	<!-- ⑤ 거리 제한(0.2 .. 0.5 m): 안이면 그대로, 멀면 끌려오고, 가까우면 밀려난다 -->
+	<Expect watch="Animation.BoneX" target="Solver" key="handIK.l" near="-0.713" tolerance="0.01"/>
+	<DevCommand line="object.place LeashGoal -2.713 1.107 0"/>
+	<WaitUntil watch="Animation.BoneX" target="Solver" key="handIK.l" near="-2.213" tolerance="0.01" timeoutFrames="10"/>
+	<DevCommand line="object.place LeashGoal -0.763 1.107 0"/>
+	<WaitUntil watch="Animation.BoneX" target="Solver" key="handIK.l" near="-0.563" tolerance="0.01" timeoutFrames="10"/>
+
+	<!-- ⑥ 회전 제한(±30 도): 15 도는 그대로 돌고, 90 도는 30 도에서 멈춘다. 자식 본이 0.363 m 뒤에 있어 X 가 sin 만큼 옮긴다 -->
+	<DevCommand line="object.turn TwistGoal 15"/>
+	<WaitUntil watch="Animation.BoneX" target="Solver" key="control-heel-roll.l" near="-0.265" tolerance="0.01" timeoutFrames="10"/>
+	<DevCommand line="object.turn TwistGoal 75"/>
+	<WaitUntil watch="Animation.BoneX" target="Solver" key="control-heel-roll.l" near="-0.352" tolerance="0.01" timeoutFrames="10"/>
+	<AdvanceSimulation frames="5"/>
+	<Expect watch="Animation.BoneX" target="Solver" key="control-heel-roll.l" near="-0.352" tolerance="0.01"/>
+
+	<!-- ⑦ 포즈 구동: 쉬는 포즈에서는 보정이 없고, 60 도 포즈에서 보정 본이 0.5 m 옮긴다 -->
+	<Expect watch="Animation.BoneX" target="Solver" key="handIK.r" near="0.713" tolerance="0.01"/>
+	<DevCommand line="object.turn DriverGoal 60"/>
+	<WaitUntil watch="Animation.BoneX" target="Solver" key="handIK.r" near="1.213" tolerance="0.02" timeoutFrames="10"/>
+	<Pass/>
+</Scenario>

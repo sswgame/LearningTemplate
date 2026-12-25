@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  카트 풍선 배틀(맵 maps/kart_racing/arena) — 아이템으로 상대의 풍선을 터뜨린다. 혼자 남거나 시간이 다 되면 풍선이 많은 차가 이긴다.
+-->
+<Minigame name="kartbattle" map="guid:6172c080b9b74e7b98feb729360dc430" entry="SceneSwitch" portalSlot="40" saveAllowed="false" features="KartRacing" inputContexts="Movement,KartRacing" catalogs="karttracks"/>

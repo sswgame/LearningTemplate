@@ -6,7 +6,7 @@
  *          정의에 게임 모드 칸을 두지 않는다(어디에도 적용되지 않던 `<GameMode>` 원소를 지웠다). 읽기는 루트 속성을 리플렉션 스키마로(`XMLFields::readProperties`), 자식 원소는 없다.
  * @code
  *     <Minigame name="kitdemo_actionplatformer" map="game/maps/kit_demos/kit_demo_action_platformer.scene.xml" entry="SceneSwitch" portalSlot="3"
- *               features="ActionPlatformer" inputContexts="platformer" ui="game/ui/hub/platformer_hud.ui.xml" catalogs="ActionPlatformerCatalog"/>
+ *               features="ActionPlatformer" inputContexts="platformer" ui="game/ui/hub/platformer_hud.ui.xml" catalogs="actionplatformer"/>
  * @endcode
  */
 #pragma once

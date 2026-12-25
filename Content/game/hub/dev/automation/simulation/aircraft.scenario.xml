@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  항공기(maps/simulation/aircraft) — 값으로 판정한다(골든 없음). 조종은 Intent: move="좌우,앞뒤"(뒤 = 기수 올림), up = 스로틀 · 콜렉티브.
+  ① 고정익은 스로틀을 올려 활주하고 기수를 들어 뜬다. ② 회전익은 콜렉티브로 뜨고, 손을 놓으면 그 높이에 선다.
+  실행: App -scenario=dev/game/automation/simulation/aircraft.scenario.xml -unattended
+-->
+<Scenario name="game.simulation.aircraft" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:5c1f8a2e9d4b47b6a0e3c7d9125f6a84"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Aircraft.Throttle" target="Plane" atMost="0"/>
+
+	<!-- ① 고정익: 스로틀을 끝까지 올려 달린 뒤 기수를 든다 -->
+	<!-- 조종자 없는 기체는 스로틀 0 이다 — 다음 <Intent> 가 이어받을 때까지 쥐고 있을 만큼 길게 적는다(활주 · 상승) -->
+	<Intent pawn="Plane" up="1" frames="300"/>
+	<WaitUntil watch="Aircraft.Throttle" target="Plane" atLeast="0.99" timeoutFrames="200"/>
+	<WaitUntil watch="Aircraft.Airspeed" target="Plane" atLeast="20" timeoutFrames="300"/>
+	<Intent pawn="Plane" move="0,-0.5" frames="360"/>
+	<WaitUntil watch="Object.Y" target="Plane" atLeast="8" timeoutFrames="360"/>
+
+	<!-- ② 회전익: 오른 뒤 손을 놓으면 제자리 비행 -->
+	<Intent pawn="Helicopter" up="1" frames="240"/>
+	<WaitUntil watch="Object.Y" target="Helicopter" atLeast="5" timeoutFrames="240"/>
+	<Intent pawn="Helicopter" frames="200"/> <!-- 조종간 · 콜렉티브만 놓는다(쥔 채) — 조종자 없는 기체는 떨어진다 -->
+	<AdvanceSimulation frames="150"/> <!-- 오르던 속도가 감쇠로 죽는다(일어나지 않음 — 시간이 내용) -->
+	<Expect watch="Aircraft.Airspeed" target="Helicopter" atMost="0.3"/>
+	<Expect watch="Object.Y" target="Helicopter" atLeast="5"/>
+	<Pass/>
+</Scenario>

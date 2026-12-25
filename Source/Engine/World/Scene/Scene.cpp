@@ -51,7 +51,7 @@ namespace sw
 {
     /**
      * @brief `-gv_defaultMaterial=<guid:… 나 에셋 경로>` 는 씬 기본 머티리얼을 EngineDefaultAssets 대신 이 머티리얼로 정합니다.
-     * @details 벤치와 시각 검증용입니다(예: engine/materials/bench_textured.material 로 텍스처 샘플링 경로를 봅니다).
+     * @details 벤치와 시각 검증용입니다(예: engine/materials/default/bench_textured.material 로 텍스처 샘플링 경로를 봅니다).
      *          비어 있으면 EngineDefaultAssets._defaultMaterial 을 씁니다.
      */
     SW_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_defaultMaterial, "", "씬 기본 머티리얼 덮어쓰기 (guid: 참조나 에셋 경로, 비면 EngineDefaultAssets)" );

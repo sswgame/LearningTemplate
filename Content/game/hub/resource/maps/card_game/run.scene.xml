@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="CardRunTable">
-	<!-- 갈림길 덱 빌딩 한 판 — 카드 · 상대 · 판은 data/card_run/card_run.deckbattle.xml. 고를 자리와 상대는 뷰가 원시 도형 프리팹으로 세운다. -->
+	<!-- 갈림길 덱 빌딩 한 판 — 카드 · 상대 · 판은 definitions/card_game/card_run.deckbattle.xml. 고를 자리와 상대는 뷰가 원시 도형 프리팹으로 세운다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>

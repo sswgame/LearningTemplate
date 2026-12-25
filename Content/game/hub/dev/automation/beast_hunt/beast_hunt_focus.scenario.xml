@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   대형 괴물 수렵 — 집중 모드. 머리를 두 번 쳐 상처를 내고, 집중 모드(BeastHunt.Focus 를 누른 채)에서 공격해 상처를 겨눠 터뜨리고 그 보상을 얻는다.
-  괴물 · 무기 수치는 data/beast_hunt/fen.beasthunt.xml.
+  괴물 · 무기 수치는 definitions/beast_hunt/fen.beasthunt.xml.
 -->
 <Scenario name="game.beast_hunt.beast_hunt_focus" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="beasthunt"/>

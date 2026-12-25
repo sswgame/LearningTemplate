@@ -49,7 +49,7 @@ namespace
 {
     struct CatalogTestUtil
     {
-        /** @brief 규칙 표(`datacataloginheritance.xml`)가 `Item` 의 열쇠를 `id` 로 선언한 카탈로그입니다. `Other` 는 선언이 없다. */
+        /** @brief 규칙 표(`data_catalog_inheritance.xml`)가 `Item` 의 열쇠를 `id` 로 선언한 카탈로그입니다. `Other` 는 선언이 없다. */
         static constexpr const utf8* kItems = "<?xml version=\"1.0\"?>\n"
                                               "<!-- 머리 <주석> -->\n"
                                               "<ItemCatalog version=\"2\">\n"
@@ -944,13 +944,13 @@ namespace
         static constexpr const utf8* kItems = "<ItemCatalog>\n"
                                               "\t<Item id=\"a\" name=\"A\" category=\"Armor\"/>\n"
                                               "\t<Item id=\"b\" _base=\"a\" name=\"B\"/>\n"
-                                              "\t<Item id=\"c\" _base=\"common/data/common.items.xml#far\"/>\n"
+                                              "\t<Item id=\"c\" _base=\"common/definitions/catalogs/common.items.xml#far\"/>\n"
                                               "</ItemCatalog>\n";
 
-        /** @brief 항목 상속의 다른 파일 부모(`common/data/common.items.xml` 의 `far`)를 @p source 에 올립니다. */
+        /** @brief 항목 상속의 다른 파일 부모(`common/definitions/catalogs/common.items.xml` 의 `far`)를 @p source 에 올립니다. */
         static void addFarCatalog( test::MapDataInheritanceSource& source )
         {
-            source.add( "common/data/common.items.xml", R"(<ItemCatalog><Item id="far" category="Armor" slot="Head" /></ItemCatalog>)" );
+            source.add( "common/definitions/catalogs/common.items.xml", R"(<ItemCatalog><Item id="far" category="Armor" slot="Head" /></ItemCatalog>)" );
         }
     };
 } // namespace

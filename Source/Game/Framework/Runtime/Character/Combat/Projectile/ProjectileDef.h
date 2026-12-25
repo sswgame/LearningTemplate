@@ -5,7 +5,7 @@
  *          무기가 어떤 탄을 받는지는 조합 표가 아니라 탄의 태그에 대한 조건식이다(`WeaponDef::_accepts`). 표로 적으면 M × N 이 그대로 돌아온다.
  *          맞음 효과는 탄과 표면의 조합이라 탄이 들지 않고 표면 종류 표의 반응 표(`SurfaceKindDef::findReaction`, 사건 `ProjectileHit`, 탄 태그 조건)에서 찾는다
  *          (언리얼 Physical Material 의 Surface Type 에 거는 반응과 같은 자리).
- *          탄 항목은 `_base` 로 다른 탄을 물려받는다(`Content/engine/resource/settings/datacataloginheritance.xml` 의 `ProjectileCatalog` 줄).
+ *          탄 항목은 `_base` 로 다른 탄을 물려받는다(`Content/engine/resource/settings/data_catalog_inheritance.xml` 의 `ProjectileCatalog` 줄).
  */
 #pragma once
 #include "Core/Base/Duration.h"

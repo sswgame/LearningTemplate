@@ -17,7 +17,7 @@
 #define SW_ENGINE_INSTANCEDATA_HLSLI
 
 #include "shared/binding/binding_slots.hlsli"
-#include "shared/shader_shared.hlsli"
+#include "shared/common/shader_shared.hlsli"
 
 SW_SHADER_SHARED_BEGIN
 

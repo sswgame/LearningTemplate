@@ -2,7 +2,7 @@
  * @file QuestFlowEditModel.h
  * @brief 퀘스트 카탈로그(`*.quests.xml`)의 편집 모델 — 퀘스트마다의 단계와 흐름(다음 단계 · 선택지), 단계의 글 · 제한 시간 · 끝 표시. ImGui 를 모릅니다.
  * @details 값은 런타임(`QuestCatalog`)이 읽은 것이다. 끝나지 못하는 단계 · 겹친 선택지 · 재도전 정책의 판정은 로더의 것이고 기반(`CatalogDomainEditModel`)이 그런 편집을 넣지 않는다.
- *          없는 단계를 가리키는 흐름이 남으면 로더(참조 표 `datacatalogreferences.xml`)가 거절하므로, 단계를 뺄 때 그것을 가리키던 흐름을 이 모델이 함께 고친다.
+ *          없는 단계를 가리키는 흐름이 남으면 로더(참조 표 `data_catalog_references.xml`)가 거절하므로, 단계를 뺄 때 그것을 가리키던 흐름을 이 모델이 함께 고친다.
  *          단계 id 를 바꾸는 명령은 없다: 세이브의 퀘스트 일지가 id 로 단계를 가리킨다. 목표 · 보상 · 퀘스트의 선행과 재도전 칸은 카탈로그 편집기의 표에서 고친다.
  */
 #pragma once

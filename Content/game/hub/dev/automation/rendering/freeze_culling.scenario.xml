@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  컬링 고정(gv_freezeCulling). 절두체를 붙잡은 채 카메라를 옮기면 지금 보이는 것도 잘린 채고, 풀면 바로 돌아온다.
+  무대: 디퍼드 반투명(pass_visibility 와 같다). 먼 곳(0 5 -400)에서는 물 · 유리가 먼 평면 밖이라 그 패스들이 빠진다. 판정은 빠진 패스 수다 —
+  고정이 없으면 가까이 돌아온 첫 프레임에 CPU 절두체 판정이 패스를 다시 켠다(pass_visibility 가 본다).
+  실행: ctest -R Scenario.game.testbed.freezeculling
+-->
+<Scenario name="game.rendering.freeze_culling" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:01080102fa3667fa9246caa043bd346a"/>
+	<Launch variable="gv_deferredShading" value="1"/>
+	<Launch variable="gv_postQuality" value="2"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<Launch variable="gv_environmentAnimate" value="0"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Render.VisibilitySkippedPasses" equals="0"/>
+
+	<DevCommand line="object.place GameCamera 0 5 -400"/>
+	<WaitUntil watch="Render.VisibilitySkippedPasses" atLeast="1" timeoutFrames="180"/>
+
+	<Variable name="gv_freezeCulling" value="1"/>
+	<AdvanceSimulation frames="3"/>
+	<DevCommand line="object.place GameCamera 0 5 -7"/>
+	<AdvanceSimulation frames="10"/>
+	<Expect watch="Render.VisibilitySkippedPasses" atLeast="1"/> <!-- 카메라는 돌아왔고 절두체는 먼 곳의 것이다 -->
+
+	<Variable name="gv_freezeCulling" value="0"/>
+	<WaitUntil watch="Render.VisibilitySkippedPasses" equals="0" timeoutFrames="30"/>
+	<Pass/>
+</Scenario>

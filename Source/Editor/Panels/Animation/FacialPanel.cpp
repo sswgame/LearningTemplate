@@ -132,7 +132,7 @@ namespace sw::editor
     ScenePreviewPolicy FacialPanel::getPreviewPolicy() const
     {
         ScenePreviewPolicy policy = EditorPreviewPanel::getPreviewPolicy();
-        policy._bPlay             = true; // 얼굴 컴포넌트의 onBeginPlay 가 돈다 — 표정 · 립싱크 무대(maps/facial)와 같은 길이다
+        policy._bPlay             = true; // 얼굴 컴포넌트의 onBeginPlay 가 돈다 — 표정 · 립싱크 무대(maps/motion/facial)와 같은 길이다
         return policy;
     }
 

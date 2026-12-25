@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 아이템 외형. ItemDef 는 visual id 만 가리키고 한 외형을 여러 아이템이 나눈다(형상 변경은 이 id 를 바꾼다).
+     _base 는 다른 칸만 적는 부모 항목이다(docs/agents/DataInheritance.md) — Part 는 이름으로 합치고 _before · _after · _op 를 쓴다.
+     Part kind: Skinned(캐릭터 스켈레톤을 따르는 mesh) · SocketPrefab(prefab 을 socket 에 — 후보는 쉼표, 앞의 것이 있으면 그것) ·
+     BodyModification(Morph · Material · HideRegion) · Sprite(2D). sockets 는 부품의 소켓 에셋 — 해석된 외형에서는 "<칸>.<소켓>" 이름이 된다(MainHand.Muzzle).
+     몸은 KayKit 캐릭터(41 관절 리그 — 몸 소켓은 rigs/kaykit/kaykit_humanoid.sockets.xml)를 임포트한 models/kaykit/*.mesh, 장비는 원본에서 본에 붙어 있던
+     강체 메시를 프리팹(prefabs/kaykit/)으로 감싼 것이다. 총은 Quaternius Sci-Fi Essentials(CC0, prefabs/quaternius/scifi/) — offset 은 손잡이를 손에 맞추는 Gun 소켓 기준 자리다. -->
+<ItemVisualCatalog>
+  <ItemVisual id="body_knight">
+    <Part name="Body" kind="Skinned" mesh="guid:0a55fa69f6f749e88ca135bc3d803483" skeleton="guid:03273c012fee9c977aa7fb87663429b1"
+          material="guid:0b440989e7fbcb53768a75149e9b6bdb" sockets="guid:65901d6696c541a34bd64e5757c69d66"/>
+  </ItemVisual>
+  <ItemVisual id="body_rogue">
+    <Part name="Body" kind="Skinned" mesh="guid:280e04fea2b71b78b96d6d5cfc90a04c" skeleton="guid:da44ca46ec3e5fa38917b725d5eb227d"
+          material="guid:eab2332dcf9f011cb2733c761c7a0cc5" sockets="guid:65901d6696c541a34bd64e5757c69d66"/>
+  </ItemVisual>
+  <!-- 사격장 적 생물(Quaternius Sci-Fi Essentials, CC0) — 자기 스켈레톤 · 클립 · 맞음 상자를 가진 몸이라 프리팹이 종류마다 따로다(game/prefabs/shooter_3d/). -->
+  <ItemVisual id="body_quadshell">
+    <Part name="Body" kind="Skinned" mesh="guid:bad1c6ff17aa64d3fb7e312980333ba3" skeleton="guid:ec39c97e9a8959def26b9b64f43a2bba"
+          material="guid:7faeeb1c61b3e8ab295021e7a9f66b42" sockets="guid:bd5f4a3c59696eb0db82050f5d18a545"/>
+  </ItemVisual>
+  <ItemVisual id="body_trilobite">
+    <Part name="Body" kind="Skinned" mesh="guid:20238087668992581c760d907e22092f" skeleton="guid:60469180c7958015c8c043aa9e648a96"
+          material="guid:2ee2cc5a8c5ef91df95775000145e476" sockets="guid:44eed0ec2de4166fbf3a9a159d52413a"/>
+  </ItemVisual>
+  <ItemVisual id="body_skeleton_minion">
+    <Part name="Body" kind="Skinned" mesh="guid:856b0fd05101fd718f434ea3541798bd" skeleton="guid:c076ebfb891cd0f193e835d52eca1898"
+          material="guid:f20c72a82580d41a01e67363572af6e1" sockets="guid:65901d6696c541a34bd64e5757c69d66"
+          fitTables="guid:9fb8f706daaf99963cf9c891924fce5a" fit="guid:8c95382ba23e1c1538a8352102e1d2c4"/>
+  </ItemVisual>
+  <ItemVisual id="body_skeleton_warrior" _base="body_skeleton_minion">
+    <Part name="Body" mesh="guid:0cc992c7d9fd8f937dae3b221b7660a5" skeleton="guid:1dc4e94180a5227a8cfb7e4234ff232d"/>
+  </ItemVisual>
+  <!-- 몸 동작 무대(maps/avatar/body_customization)의 해골 — 전사 몸에 몸 채널 매핑(굽 높이 · 어깨 · 허리)을 단다. 다른 전사는 매핑 없이 그대로다. -->
+  <ItemVisual id="body_skeleton_bodydemo" _base="body_skeleton_warrior">
+    <Part name="Body" bodyShapes="guid:be7949e2b1849128f391952f531f8a94"/>
+  </ItemVisual>
+  <ItemVisual id="body_skeleton_rogue" _base="body_skeleton_minion">
+    <Part name="Body" mesh="guid:bd00d0714b3d7788269776f432ede6a5" skeleton="guid:90e44a76905d59eaa6a1316b83fc769b"/>
+  </ItemVisual>
+
+  <ItemVisual id="helmet_knight" tags="Helmet.Full">
+    <Part name="Shell" kind="SocketPrefab" prefab="guid:73be3aa73dc4412155047fa80cb6838a" socket="Helmet"/>
+  </ItemVisual>
+  <!-- 같은 메시 · 다른 머티리얼의 두 길 — 고정된 변형은 항목을 물려받아 material 만 적고, 꾸미기로 고르는 변형은 MaterialVariant 를 둔다(시나리오 showcase/item_variant). -->
+  <ItemVisual id="helmet_knight_gilded" _base="helmet_knight">
+    <Part name="Shell" material="guid:a9050f74edcf521276954af2d494db12"/>
+  </ItemVisual>
+  <ItemVisual id="helmet_knight_dyeable" _base="helmet_knight" customization="HelmetFinish">
+    <Part name="Shell">
+      <MaterialVariant name="Gilded" material="guid:a9050f74edcf521276954af2d494db12"/>
+    </Part>
+  </ItemVisual>
+  <!-- 염색하는 투구 — 아이템 인스턴스마다 색(스키마 ArmorDye)이 다르다. 메시 · 머티리얼은 helmet_knight 그대로다. -->
+  <ItemVisual id="helmet_knight_tinted" _base="helmet_knight" customization="ArmorDye"/>
+  <!-- 굽 신발 — 메시 없이 몸 채널 층만 올린다(Heel.Height, 섞기 Max — 여러 층 중 가장 높은 굽). 체형 축 데이터가 발목을 굽히고 발 디딤 IK 가 골반을 든다(footLiftAxis).
+       시나리오 dev/game/automation/avatar/customize_heels. -->
+  <ItemVisual id="heels_high"><BodyChannel name="Heel.Height" value="0.1" blend="Max"/></ItemVisual>
+  <ItemVisual id="boots_low"><BodyChannel name="Heel.Height" value="0.03" blend="Max"/></ItemVisual>
+  <!-- 인라인 스케이트 — 바퀴 높이를 신발이 준다. 이것을 신고 타는 캐릭터는 탈것 장비(_rideGear)의 _footLift 를 0 으로 둔다(두 값은 더해진다). 시나리오 dev/game/automation/shooter_3d/shooter_3d_shoes. -->
+  <ItemVisual id="skates_inline"><BodyChannel name="Heel.Height" value="0.09" blend="Max"/></ItemVisual>
+  <ItemVisual id="helmet_skeleton" _base="helmet_knight">
+    <Part name="Shell" prefab="guid:2e9cf7406dc866621fd2206e04ca469f"/>
+  </ItemVisual>
+  <ItemVisual id="hood_skeleton" tags="Hood">
+    <Part name="Hood" kind="SocketPrefab" prefab="guid:39429c347eeae0bdaea02ec240018ce2" socket="Helmet"/>
+  </ItemVisual>
+  <ItemVisual id="cape_rogue" tags="Cape">
+    <Part name="Cape" kind="SocketPrefab" prefab="guid:75e20f04788a717f0f48de8da5c0fcd9" socket="Back"/>
+  </ItemVisual>
+  <ItemVisual id="cape_knight" tags="Cape.Heraldic">
+    <Part name="Cape" kind="Skinned" mesh="guid:19c26666376db6e9d283eac6160c83ea" skeleton="guid:a21aa11620d90edb6aa14aad5fe67d86"
+          rig="guid:3e8ceeba845e62f010ddabfd422f0d83" material="guid:0b440989e7fbcb53768a75149e9b6bdb" socket="Back"/>
+    <!-- UBC 몸은 KayKit 골격(chest · hips)이 없다 — 같은 기사 망토를 UBC 뼈에 붙는 망토로 입는다(세트 완성 표현도 이 길을 탄다) -->
+    <ForBody bodies="body_ubc_male body_ubc_female" visual="cape_heraldic_ubc"/>
+  </ItemVisual>
+  <!-- UBC 몸(Quaternius 기본 캐릭터)용 스프링 망토 — 기사 망토 사슬을 UBC 어깨 폭으로 줄인 메시(ubc_cape_chain), 리그는 UBC 뼈에 붙는다. -->
+  <ItemVisual id="cape_heraldic_ubc" tags="Cape.Heraldic">
+    <Part name="Cape" kind="Skinned" mesh="guid:021a9870d88a4b63b530413ad0f55b93" skeleton="guid:64e0ce68188bacaf35fd124d2c1c39ed"
+          rig="guid:30c48795e843ed4300365afaad82f31f" material="guid:0b440989e7fbcb53768a75149e9b6bdb" socket="Back"/>
+  </ItemVisual>
+  <ItemVisual id="cape_skeleton" _base="cape_rogue">
+    <Part name="Cape" prefab="guid:29c331e32bb5778df30f5ba8786a1d09"/>
+  </ItemVisual>
+  <ItemVisual id="shield_round" tags="Shield">
+    <Part name="Shield" kind="SocketPrefab" prefab="guid:5288c309f1fa54916c03185bcffe1ef0" socket="Shield"/>
+  </ItemVisual>
+  <ItemVisual id="shield_skeleton" _base="shield_round">
+    <Part name="Shield" prefab="guid:ec4c8e81f97d9626f3cd568b3e7f8730"/>
+  </ItemVisual>
+  <ItemVisual id="blade_skeleton" tags="Weapon.Melee">
+    <Part name="Blade" kind="SocketPrefab" prefab="guid:62da916a064a5fecdf3c07a888d5ecfb" socket="Blade"/>
+  </ItemVisual>
+  <ItemVisual id="axe_skeleton" tags="Weapon.Melee">
+    <Part name="Axe" kind="SocketPrefab" prefab="guid:4069c4bdcc294bac6dade12803e675ae" socket="Blade"/>
+  </ItemVisual>
+
+  <!-- 병합 부품(CharacterAppearance 의 Merge Parts) — 몸과 같은 41 관절 리그에 묶은 스킨드 메시라 skeleton · rig 를 적지 않는다(적으면 따로 그리는 부품이다).
+       raw/common/models/kaykit/knight_merge_*.glb 는 knight.glb 의 본에 붙은 강체 부품(투구 · 둥근 방패 · 한손검)을 부모 본 하나에 가중치 1 로 묶어 만든 것이고(credits.md),
+       몸과 같은 머티리얼(kaykit_knight)이라 병합 메시에서 한 구간이 된다. 소켓 부품(helmet_knight 등)과 달리 오브젝트가 없고 몸 한 유닛이 한 번에 스키닝한다. -->
+  <ItemVisual id="helmet_knight_merged" tags="Helmet.Full">
+    <Part name="Shell" kind="Skinned" mesh="guid:2ad5dd228d5be23bdeebe382449c84a5" material="guid:0b440989e7fbcb53768a75149e9b6bdb"/>
+  </ItemVisual>
+  <ItemVisual id="shield_round_merged" tags="Shield">
+    <Part name="Shield" kind="Skinned" mesh="guid:8a36a6fb0d440cd579f6b5e5a909436a" material="guid:0b440989e7fbcb53768a75149e9b6bdb"/>
+  </ItemVisual>
+  <ItemVisual id="sword_knight_merged" tags="Weapon.Melee">
+    <Part name="Blade" kind="Skinned" mesh="guid:e01c8c987be2f59b584fa37db3dc558b" material="guid:0b440989e7fbcb53768a75149e9b6bdb"/>
+  </ItemVisual>
+
+  <ItemVisual id="scifi_rifle" customization="Gun" tags="Weapon.Gun">
+    <Part name="Body" kind="SocketPrefab" prefab="guid:b41783a03cd8bcbdb412a64c25c64270" sockets="guid:4208f1999da465baca6c2bc0797a677f" socket="Gun"
+          offset="0 0 0"/>
+  </ItemVisual>
+  <ItemVisual id="scifi_shotgun" _base="scifi_rifle">
+    <Part name="Body" prefab="guid:d687f2105939ea466a470a4dd4d6ad2d" sockets="guid:62224108c79b0fa906ce9bd6664cda5e"/>
+  </ItemVisual>
+  <ItemVisual id="scifi_pistol" _base="scifi_rifle">
+    <Part name="Body" prefab="guid:c6c38a5ca3efac580433f428be03803c" sockets="guid:a07578ecd0f60f8e1c1ad26e3d1e390d"/>
+  </ItemVisual>
+
+  <!-- 활 쇼케이스(maps/shooter_3d/bow_showcase.scene.xml) — 활과 메긴 화살이 앞으로 뻗은 왼손 소켓(BowGrip)에 붙고, 둘 다 페어드 애니메이션 역할(Bow · Arrow)을 프리팹 데이터로 든다. -->
+  <ItemVisual id="bow_long" tags="Weapon.Bow">
+    <Part name="Bow" kind="SocketPrefab" prefab="guid:76f9aad5290360d3ee649bb9055d42f3" socket="BowGrip"/>
+    <Part name="Arrow" kind="SocketPrefab" prefab="guid:8258ab7c5f236ecfa69ddb071b23f7a1" socket="BowGrip"/>
+  </ItemVisual>
+
+  <!-- 마을 사람 몸 — Quaternius Universal Base Characters(전신, 65 뼈 리그 — UAL 클립과 같은 리그). 머리카락 구간(mi_hair_*)은 그리지 않고 머리 꾸미기(hair_*)가 고른다.
+       옷(outfit_*)은 Outfits 묶음의 부품이고, 덮는 몸은 피팅 표(ubc.fit.xml)의 숨김 영역 · 피부 × 천 잘라 내기가 뺀다. -->
+  <ItemVisual id="body_ubc_male">
+    <Part name="Body" kind="Skinned" mesh="guid:ec3163ce674598cf46d324476b23d553" skeleton="guid:ac7f26d4121404fb8213cef8aa0a6ed8"
+          sockets="guid:89d2b1466b6b74523be3316c9f791976" fitTables="guid:5c0a422d5a727ce7aaed19a746802f10" fit="guid:f53d87c773c4998a3769bfe89af9b96c" bodyShapes="guid:f549d6ea71184b4db8d07a439514d4a8">
+      <Section name="mi_superhero_male" material="guid:a85d7649e43085562eef19f734b61092"/>
+      <Section name="mi_eyes" material="guid:ce2a0ffa572ee49a5e76d3e7069b6ff6"/>
+      <MaterialVariant name="TintedIris"><Section name="mi_eyes" material="guid:5f0c2a9d7e1b4c38a6d94b21f7e8c301"/></MaterialVariant>
+    </Part>
+  </ItemVisual>
+  <ItemVisual id="body_ubc_female">
+    <Part name="Body" kind="Skinned" mesh="guid:c06746431c4c955088274303d347eb01" skeleton="guid:e0076f23e62ad574c908eecd007c8e72"
+          sockets="guid:89d2b1466b6b74523be3316c9f791976" fitTables="guid:5c0a422d5a727ce7aaed19a746802f10" fit="guid:273ff62e5ff767bd1d8e3fd1bdc64bfa" bodyShapes="guid:f549d6ea71184b4db8d07a439514d4a8">
+      <Section name="mi_superhero_female" material="guid:46deafb5d7510788f488c175310edaee"/>
+      <Section name="mi_eyes" material="guid:ebf75801bbc740b0b7be96afd829c2d8"/>
+      <MaterialVariant name="TintedIris"><Section name="mi_eyes" material="guid:5f0c2a9d7e1b4c38a6d94b21f7e8c301"/></MaterialVariant>
+    </Part>
+  </ItemVisual>
+  <ItemVisual id="hair_simpleparted">
+    <Part name="Hair" kind="Skinned" mesh="guid:7fc7ca91fbf1d36db485e8494222de6d" material="guid:0ce7ebadacf3e963f227506afd1fa9cd">
+      <ChannelMaterial channel="Hair.Length" name="_length" channelMin="-1" channelMax="0" valueMin="0.35" valueMax="1"/>
+    </Part>
+    <Part name="Brows" kind="Skinned" mesh="guid:a246f98be0cd21d85e751f83b86ba32b" material="guid:53bc46c67eaf9d254b27c00cd31ac275"/>
+  </ItemVisual>
+  <ItemVisual id="hair_buzzed" _base="hair_simpleparted">
+    <Part name="Hair" mesh="guid:ab0308bfe24bef5176054038b6875733" material="guid:0ce7ebadacf3e963f227506afd1fa9cd"/>
+  </ItemVisual>
+  <ItemVisual id="hair_bearded" _base="hair_buzzed">
+    <Part name="Beard" kind="Skinned" mesh="guid:a28556afcce94fc7e5090a2958548a89" material="guid:0ce7ebadacf3e963f227506afd1fa9cd" _before="Brows"/>
+  </ItemVisual>
+  <ItemVisual id="hair_long">
+    <Part name="Hair" kind="Skinned" mesh="guid:42e9e184fc86eeac849da37e4a7a14ef" material="guid:d23db9d78fcff06250df9abaa7540b48">
+      <ChannelMaterial channel="Hair.Length" name="_length" channelMin="-1" channelMax="0" valueMin="0.35" valueMax="1"/>
+    </Part>
+    <Part name="Brows" kind="Skinned" mesh="guid:74af75a10e49eb0b7f294eebe9cd6f51" material="guid:21dc8314209701eb88f87923521386f4"/>
+  </ItemVisual>
+  <!-- 긴 머리 스프링 — hair_long 메시를 사슬 4 뼈에 다시 묶은 hair_long_chain(자기 스켈레톤)과 리그 ubc_hair_long(뿌리는 몸의 Head, 사슬은 SpringChain)이다.
+       자기 리그가 있어 몸을 리더로 따르지 않고 몸에 합치지 않는다(망토와 같은 길). hair_buns 는 hair_long(스프링 없음)을 잇는다. -->
+  <ItemVisual id="hair_long_spring">
+    <Part name="Hair" kind="Skinned" mesh="guid:615467a7c84ab1e862e39d2da0c55003" skeleton="guid:2ac18b821d19869af07eb7fdf08ecd96"
+          rig="guid:442724e2c790421b864452745e9de723" material="guid:d23db9d78fcff06250df9abaa7540b48">
+      <ChannelMaterial channel="Hair.Length" name="_length" channelMin="-1" channelMax="0" valueMin="0.35" valueMax="1"/>
+    </Part>
+    <Part name="Brows" kind="Skinned" mesh="guid:74af75a10e49eb0b7f294eebe9cd6f51" material="guid:21dc8314209701eb88f87923521386f4"/>
+  </ItemVisual>
+  <ItemVisual id="hair_buns" _base="hair_long">
+    <Part name="Hair" mesh="guid:688786b6dbbabc7d1e590a2e21a695dc" material="guid:d23db9d78fcff06250df9abaa7540b48"/>
+  </ItemVisual>
+  <ItemVisual id="hair_buzzed_female" _base="hair_long">
+    <Part name="Hair" mesh="guid:cd4e5c7d653cd6f8aab320dfabc72b35" material="guid:0ce7ebadacf3e963f227506afd1fa9cd"/>
+  </ItemVisual>  <ItemVisual id="outfit_peasant_male" tags="Outfit.Peasant">
+    <Part name="Arms" kind="Skinned" mesh="guid:3c583f57407c477c49fe377ca04a7454" fit="guid:2872da9ec56132e9f8634f9943fb4f4d">
+      <Section name="mi_peasant" alias="top" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
+      <Section name="mi_regular_male" material="guid:351449027397627d2d4f61daed823747" dyeable="false"/>
+    </Part>
+    <Part name="Body" kind="Skinned" mesh="guid:fe1d53f46218cf772de342f1552bd23d" fit="guid:730a2049f02ecddd32ed4b0852f5e111">
+      <Section alias="top" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
+    </Part>
+    <Part name="Legs" kind="Skinned" mesh="guid:b112d2ff7edf1b2b2641d23bcb5e57e7" fit="guid:448438516209afe9e03ac30cc02e98cd">
+      <Section alias="legs" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
+    </Part>
+    <Part name="Feet" kind="Skinned" mesh="guid:f2af80afe7e818d8f08782800d82c27a" fit="guid:8e39b99ee0e210e567d3738659a13767">
+      <Section alias="boots" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
+    </Part>
+  </ItemVisual>
+  <ItemVisual id="outfit_peasant_female" tags="Outfit.Peasant">
+    <Part name="Arms" kind="Skinned" mesh="guid:ca00103bd567fe34b6f979db95b4a427" fit="guid:991bce2a13c990d13c4fbab6f68f69e0">
+      <Section alias="top" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
+    </Part>
+    <Part name="Body" kind="Skinned" mesh="guid:22d3db7afc0ea277a4a273587c42029d" fit="guid:85edcd44b574a64c1244f578eec495be">
+      <Section alias="top" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
+    </Part>
+    <Part name="Legs" kind="Skinned" mesh="guid:9039fc5f4ee84be0b6fcc5c905fb17b7" fit="guid:797bf970da2fdf17e010ee0e6595c25f">
+      <Section alias="legs" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
+    </Part>
+    <Part name="Feet" kind="Skinned" mesh="guid:81a8d3a01045e63967f9e0a45f2c1d10" fit="guid:6de1330e81b0a608f9eb3cc85c503fb3">
+      <Section alias="boots" material="guid:8965a7c3e904f37318f73f5744acd63f"/>
+    </Part>
+  </ItemVisual>
+  <ItemVisual id="outfit_ranger_male" tags="Outfit.Ranger">
+    <Part name="Arms" kind="Skinned" mesh="guid:fbb2f2de46e0b49af9574769a00725de" fit="guid:0293d9bd58dd01c28b216f99e832979a">
+      <Section name="mi_ranger" alias="top" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+      <Section name="mi_regular_male" material="guid:351449027397627d2d4f61daed823747" dyeable="false"/>
+    </Part>
+    <Part name="Body" kind="Skinned" mesh="guid:c9688c3dd8d7ade8705d1ebb2a6508fe" fit="guid:a429bf0ac4bbf4f4c922f4e12249e530">
+      <Section alias="top" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+    </Part>
+    <Part name="Legs" kind="Skinned" mesh="guid:0a485783ecb570a4ff78c94fb4138f10" fit="guid:8dd035ab94eaa24a869e06e7cb02a76d">
+      <Section alias="legs" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+    </Part>
+    <Part name="Feet_boots" kind="Skinned" mesh="guid:c7e1c96a7e8001b775cd7c719d718360" fit="guid:b5ec0bea2e6ada30f5886bd37ee1ee65">
+      <Section alias="boots" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+    </Part>
+    <Part name="Pauldron" kind="Skinned" mesh="guid:d803893b6817ad6f7c89299f74641626" fit="guid:d13fe600144ca3f37391b139d1d2e9d8">
+      <Section alias="trim" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+    </Part>
+  </ItemVisual>
+  <ItemVisual id="outfit_ranger_female" tags="Outfit.Ranger">
+    <Part name="Arms" kind="Skinned" mesh="guid:3f46ae3a8fdbb15fe2e2bedcaa9c2ade" fit="guid:f5d9e980742fe19e399dbbe87d7a46f5">
+      <Section name="mi_ranger" alias="top" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+      <Section name="mi_regular_female" material="guid:102257686e902ec35b352f408395cb93" dyeable="false"/>
+    </Part>
+    <Part name="Body" kind="Skinned" mesh="guid:419cb73cc46cf9e06e6d4e0cc8624314" fit="guid:83e6746f3eef6c65c8e8584604ba7ac3">
+      <Section alias="top" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+    </Part>
+    <Part name="Legs" kind="Skinned" mesh="guid:c9546a67f1a517dc29200920696fd571" fit="guid:792c8d9caec19b5873c7362c68501b44">
+      <Section alias="legs" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+    </Part>
+    <Part name="Feet" kind="Skinned" mesh="guid:c259809e5c49a8b0f0f331d592fdccac" fit="guid:056799a1f289e6fa03a8515682af75d8">
+      <Section alias="boots" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+    </Part>
+    <Part name="Pauldrons" kind="Skinned" mesh="guid:a7398cac61cd82ca3d591cd351600343" fit="guid:0dde1a4954b910270a682d7252a298e8">
+      <Section alias="trim" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+    </Part>
+  </ItemVisual>
+  <!-- 레인저 두건(Quaternius Modular Character Outfits — Fantasy, 몸과 같은 UBC 리그) — 꾸미기 고르기 "Hood" 의 외형. 머리카락은 규칙이 감춘다(*.appearancerules.xml). -->
+  <ItemVisual id="hood_ranger_male" tags="Hood.Ranger">
+    <Part name="Hood" kind="Skinned" mesh="guid:b73666b1083d8186d22c3ff63426b3e8" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+  </ItemVisual>
+  <ItemVisual id="hood_ranger_female" tags="Hood.Ranger">
+    <Part name="Hood" kind="Skinned" mesh="guid:c5cd45e0b3cb9c94ae5b954543710a46" material="guid:4b37aa65bb6c2b910f0f82f2eeb72383"/>
+  </ItemVisual>
+  <!-- 종족 부위 — 단위 상자 메시 프리팹을 몸 소켓에 단다(왼 · 오른이 한 프리팹이라 메시는 좌우 대칭)(자리 · 크기는 ubc_humanoid.sockets.xml). -->
+  <ItemVisual id="horns_straight" tags="Race.Horns">
+    <Part name="HornL" kind="SocketPrefab" prefab="guid:a1d4f7c2b9e84a6f8c3d5e1f70429b61" socket="HornL"/>
+    <Part name="HornR" kind="SocketPrefab" prefab="guid:a1d4f7c2b9e84a6f8c3d5e1f70429b61" socket="HornR"/>
+  </ItemVisual>
+  <ItemVisual id="horns_swept" tags="Race.Horns">
+    <Part name="HornL" kind="SocketPrefab" prefab="guid:a1d4f7c2b9e84a6f8c3d5e1f70429b61" socket="HornSweptL"/>
+    <Part name="HornR" kind="SocketPrefab" prefab="guid:a1d4f7c2b9e84a6f8c3d5e1f70429b61" socket="HornSweptR"/>
+  </ItemVisual>
+  <ItemVisual id="ears_pointed" tags="Race.Ears">
+    <Part name="EarL" kind="SocketPrefab" prefab="guid:b2e5a8d3c0f94b709d4e6f20815a3c72" socket="EarL"/>
+    <Part name="EarR" kind="SocketPrefab" prefab="guid:b2e5a8d3c0f94b709d4e6f20815a3c72" socket="EarR"/>
+  </ItemVisual>
+  <ItemVisual id="ears_long" tags="Race.Ears">
+    <Part name="EarL" kind="SocketPrefab" prefab="guid:b2e5a8d3c0f94b709d4e6f20815a3c72" socket="EarLongL"/>
+    <Part name="EarR" kind="SocketPrefab" prefab="guid:b2e5a8d3c0f94b709d4e6f20815a3c72" socket="EarLongR"/>
+  </ItemVisual>
+  <ItemVisual id="tail_thin" tags="Race.Tail">
+    <Part name="Tail" kind="SocketPrefab" prefab="guid:c3f6b9e4d10a4c81ae5f7031926b4d83" socket="Tail"/>
+  </ItemVisual>
+  <ItemVisual id="tail_thick" tags="Race.Tail">
+    <Part name="Tail" kind="SocketPrefab" prefab="guid:c3f6b9e4d10a4c81ae5f7031926b4d83" socket="TailThick"/>
+  </ItemVisual>
+</ItemVisualCatalog>

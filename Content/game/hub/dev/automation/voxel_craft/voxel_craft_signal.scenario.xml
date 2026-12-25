@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  복셀 신호 — 스위치를 우클릭하면 전선 다섯을 지나 끈끈이 피스톤이 머리 위 돌을 한 칸 밀고, 끄면 도로 당긴다. 머리 위가 기반암이면 접힌 채다. 감지기는 위에 몸이 서 있을 때만 켜진다.
+  켜진 칸 수 = 스위치 1 + 전선 5 + 신호를 받은 피스톤 2.
+  지형에 기대지 않게 하늘(y 55 이상, 땅은 높아야 54)에 자리를 짓는다. 청크 여덟 × 여덟이 모두 올라온 뒤 시작한다(가운데 청크에서 반경 5).
+  실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/voxel_craft/voxel_craft_signal.scenario.xml -unattended
+-->
+<Scenario name="game.voxel_craft.voxel_craft_signal" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="voxelcraft"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Voxel.OnGround" equals="1" timeoutFrames="120"/>
+	<WaitUntil watch="Voxel.ResidentChunks" equals="64" timeoutFrames="120"/>
+	<Tap slot="Key.M" hold="1"/>
+	<WaitUntil watch="Voxel.Creative" equals="1" timeoutFrames="30"/>
+	<DevCommand line="voxel.fill 57 55 59 66 55 64 stone"/>
+	<DevCommand line="voxel.set 58 56 60 lever"/>
+	<DevCommand line="voxel.fill 59 56 60 63 56 60 signal_wire"/>
+	<DevCommand line="voxel.set 64 56 60 piston"/>
+	<DevCommand line="voxel.set 64 57 60 stone"/>
+	<DevCommand line="voxel.set 62 56 61 piston"/>
+	<DevCommand line="voxel.set 62 57 61 bedrock"/>
+	<DevCommand line="voxel.move 58 56 63"/>
+	<WaitUntil watch="Voxel.OnGround" equals="1" timeoutFrames="60"/>
+	<DevCommand line="voxel.look 58 56 60"/>
+	<AdvanceSimulation frames="30"/>
+	<Expect watch="Voxel.PoweredCells" equals="0"/>
+	<Expect watch="Voxel.BlockAt" key="64,57,60" is="stone"/>
+
+	<!-- 켠다. -->
+	<Tap slot="Mouse.Right" hold="1"/>
+	<WaitUntil watch="Voxel.BlockAt" key="58,56,60" is="lever_on" timeoutFrames="600"/>
+	<WaitUntil watch="Voxel.PoweredCells" equals="8" timeoutFrames="60"/>
+	<Expect watch="Voxel.BlockAt" key="63,56,60" is="signal_wire_on"/>
+	<Expect watch="Voxel.BlockAt" key="64,56,60" is="piston_extended"/>
+	<Expect watch="Voxel.BlockAt" key="64,58,60" is="stone"/>
+	<Expect watch="Voxel.BlockAt" key="64,57,60" is="air"/>
+	<Expect watch="Voxel.BlockAt" key="62,56,61" is="piston"/>
+	<Expect watch="Voxel.BlockAt" key="62,57,61" is="bedrock"/>
+
+	<!-- 끈다. -->
+	<Tap slot="Mouse.Right" hold="1"/>
+	<WaitUntil watch="Voxel.BlockAt" key="58,56,60" is="lever" timeoutFrames="600"/>
+	<WaitUntil watch="Voxel.PoweredCells" equals="0" timeoutFrames="60"/>
+	<Expect watch="Voxel.BlockAt" key="64,56,60" is="piston"/>
+	<Expect watch="Voxel.BlockAt" key="64,57,60" is="stone"/>
+	<Expect watch="Voxel.BlockAt" key="64,58,60" is="air"/>
+
+	<!-- 감지기 위에 올라섰다가 비킨다. -->
+	<DevCommand line="voxel.set 65 56 63 sensor"/>
+	<AdvanceSimulation frames="30"/>
+	<Expect watch="Voxel.PoweredCells" equals="0"/>
+	<DevCommand line="voxel.move 65 57 63"/>
+	<WaitUntil watch="Voxel.PoweredCells" equals="1" timeoutFrames="60"/>
+	<DevCommand line="voxel.move 58 56 63"/>
+	<WaitUntil watch="Voxel.PoweredCells" equals="0" timeoutFrames="60"/>
+	<Pass/>
+</Scenario>

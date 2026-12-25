@@ -92,7 +92,7 @@ SW_TEST_CASE( AssetDatabaseTest, ClassifiesByRuleTable )
 {
     const AssetIdentityRules rules = AssetDatabaseTestUtil::makeRules();
     SW_EXPECT_TRUE( rules.classify( "common/prefabs/bow.prefab.xml" ) == AssetIdentityKind::Source );
-    SW_EXPECT_TRUE( rules.classify( "engine/materials/grass.material" ) == AssetIdentityKind::Source );
+    SW_EXPECT_TRUE( rules.classify( "engine/materials/nature/grass.material" ) == AssetIdentityKind::Source );
     SW_EXPECT_TRUE( rules.classify( "common/audio/hit.ogg" ) == AssetIdentityKind::Source );
     SW_EXPECT_TRUE( rules.classify( "common/audio/hit.ogg.meta" ) == AssetIdentityKind::Sidecar );
     SW_EXPECT_TRUE( rules.classify( "common/credits.md" ) == AssetIdentityKind::Skipped );
@@ -679,7 +679,7 @@ SW_TEST_CASE( AssetDatabaseTest, ScanCacheReopensOnlyChangedFiles )
 SW_TEST_CASE( AssetDatabaseTest, ImportSourceSitsAtTheSameRelativePathInTheSourceDomain )
 {
     const AssetIdentityRules rules = AssetDatabaseTestUtil::makeRules();
-    SW_EXPECT_EQUAL( string( "raw/engine/textures/ui/a.png" ), AssetIdentityRules::makeImportSourceID( "Engine/Textures/UI/a.png" ) );
+    SW_EXPECT_EQUAL( string( "raw/engine/textures/widgets/a.png" ), AssetIdentityRules::makeImportSourceID( "Engine/Textures/UI/a.png" ) );
     SW_EXPECT_EQUAL( string( "raw/game/x/models" ), AssetIdentityRules::makeImportSourceID( "game/x/models" ) ); // 폴더
     SW_EXPECT_TRUE( AssetIdentityRules::makeImportSourceID( "../outside.png" ).empty() );
     SW_EXPECT_EQUAL( string( "engine/textures/a.png" ), AssetIdentityRules::findImportSourceContentID( "RAW/engine/textures/a.png" ) );

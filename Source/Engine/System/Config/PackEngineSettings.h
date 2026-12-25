@@ -7,8 +7,8 @@
  *
  *          쓰는 법:
  *            <GameSettings startMap="…" defaultLanguage="ko_kr">
- *              <Engine _windowTitle="SWEngine" _uiScaleSettings="engine/ui/ui_scale.xml" _uiThemes="engine/ui/ui_themes.xml" _uiOptionsMenu="engine/ui/options.ui.xml"
- *                      _uiPauseMenu="engine/ui/pause.ui.xml" _userSettingsSchema="game/settings/hub/hub.settings.xml" />
+ *              <Engine _windowTitle="SWEngine" _uiScaleSettings="engine/settings/ui_scale.xml" _uiThemes="engine/settings/ui_themes.xml" _uiOptionsMenu="engine/ui/screens/options.ui.xml"
+ *                      _uiPauseMenu="engine/ui/screens/pause.ui.xml" _userSettingsSchema="game/settings/hub/hub.settings.xml" />
  *            </GameSettings>
  */
 #pragma once
@@ -49,7 +49,7 @@ namespace sw
 
     /**
      * @struct PackEngineSettings
-     * @brief 팩 `*.gamesettings.xml` 의 `<Engine>` 요소입니다. 경로 칸은 도메인을 포함한 에셋 id(`game/data/<팩>/…`)입니다.
+     * @brief 팩 `*.gamesettings.xml` 의 `<Engine>` 요소입니다. 경로 칸은 도메인을 포함한 에셋 id(`game/definitions/<팩>/…`)입니다.
      * @details 창 제목과 UI 규칙 파일은 필수다. 나머지 경로 칸은 적지 않으면 `DataPath` 가 "읽지 않음" 으로 남고 그 기능을 쓰지 않는다(엔진 파일로 대신하지 않는다).
      *          비었는지는 `isSet` 으로 묻는다(`get` 은 Debug 에서 어서션이 난다). 모르는 속성 · 자식은 로드 오류다(`ConfigSubsystem::readConfigXMLElement`).
      *          플랫폼별 파일은 팩의 경로 교체 표(`_assetRemap`, `when="platform.android"`)가 읽을 때 바꾼다(언리얼 DefaultEngine.ini → 플랫폼 ini 차례).

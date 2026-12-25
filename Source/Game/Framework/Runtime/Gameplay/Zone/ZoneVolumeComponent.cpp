@@ -20,7 +20,7 @@
 #include "Game/Framework/Runtime/Gameplay/Zone/IZoneBehavior.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneSystem.h"
 
-#include "shared/vfx/vfx_module_math.hlsli"
+#include "shared/effects/vfx_module_math.hlsli"
 
 namespace sw
 {

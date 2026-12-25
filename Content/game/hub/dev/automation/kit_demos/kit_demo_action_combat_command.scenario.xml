@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  액션 컴뱃의 커맨드 입력 · 후딜 캔슬 · 각성 게이지. 플레이어 입력(Move · KitDemo.Attack · KitDemo.Dash)만 쓴다.
+  평타(strike, 후딜 15 프레임)를 내고 후딜 중에 f,f+1(rush)로 캔슬하면 졸개(HP 50)가 30 + 64 로 쓰러진다. 두 번 맞혀 게이지(50)가 차면 1+2 로 각성한다.
+  감시 값: ActionCombat.Cancels · ActionCombat.AwakeningFill · ActionCombat.Awakened · ActionCombat.Phase.
+-->
+<Scenario name="game.kit_demos.kit_demo_action_combat_command" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="kitdemo_actioncombat"/>
+	<WaitUntil watch="ActionCombat.Alive" equals="1" timeoutFrames="120"/>
+	<Expect watch="ActionCombat.Cancels" equals="0"/>
+	<Expect watch="ActionCombat.Awakened" equals="0"/>
+	<Action name="KitDemo.Attack"/>
+	<ActionAxis name="Move" x="1" holdTime="0.05"/>
+	<AdvanceSimulation frames="6"/>
+	<ActionAxis name="Move" x="1" holdTime="0.05"/>
+	<Action name="KitDemo.Attack"/>
+	<WaitUntil watch="ActionCombat.Phase" is="Hall" timeoutFrames="60"/>
+	<Expect watch="ActionCombat.Cancels" equals="1"/>
+	<Expect watch="ActionCombat.AwakeningFill" equals="1"/>
+	<AdvanceSimulation frames="40"/> <!-- 진행 중인 기술의 후딜이 끝난다 -->
+	<Action name="KitDemo.Attack"/>
+	<Action name="KitDemo.Dash"/>
+	<WaitUntil watch="ActionCombat.Awakened" equals="1" timeoutFrames="30"/>
+	<Expect watch="ActionCombat.AwakeningFill" equals="0"/>
+	<Pass/>
+</Scenario>

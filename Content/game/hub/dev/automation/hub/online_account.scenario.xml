@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  계정 만들기 · 게스트 · 이름 잇기 · 탈퇴 예약과 취소(계정 키트) — 프로세스 안 서버(Config/Server/Online/Hub.json).
+  ① 게스트로 들어간다. ② 게스트 계정에 이름과 비밀번호를 잇는다. ③ 로그아웃한 뒤 이은 이름으로 다시 들어온다.
+  ④ 탈퇴 예약은 틀린 비밀번호면 거절되고, 맞으면 예약된 뒤에도 접속이 남아 취소할 수 있다.
+  계정 이름과 비밀번호는 이 실행의 메모리 저장소에만 생긴다.
+-->
+<Scenario name="game.hub.online_account" fixedDelta="0.0166667" timeoutFrames="20000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" needsModule="Game_Server_Account">
+	<AllowLog id="LoginTicketKey.AccountKitNoTicketKeySecretEnvironment" reason="프로세스 안 개발 서버는 티켓 주 키 없이 개발 키를 쓴다 - 게임 접속 티켓을 쓰지 않는다"/>
+	<AllowLog id="Hub.OnlineAccountFailed" reason="틀린 비밀번호의 탈퇴 예약을 서버가 거절하는 것을 본다"/>
+	<DevCommand line="online.local.start Config/Server/Online/Hub.json"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeout="20"/>
+	<Expect watch="Online.SessionState" is="Ready"/>
+	<!-- ① -->
+	<Expect watch="Hub.OnlineLoggedIn" equals="0"/>
+	<DevCommand line="hub.online.guest"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<Expect watch="Hub.AccountLastMethod" is="GuestLogin"/>
+	<!-- ② -->
+	<DevCommand line="hub.online.linkname hub_new hub_new_pw_1"/>
+	<WaitUntil watch="Hub.AccountLastMethod" is="LinkCredential" timeoutWall="30"/>
+	<Expect watch="Hub.AccountResult" is="Ok"/>
+	<!-- ③ -->
+	<DevCommand line="hub.online.logout"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Disconnected,Connecting,Negotiating" timeoutWall="30"/>
+	<WaitUntil watch="Online.SessionState" is="Ready" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineLoggedIn" equals="0"/>
+	<DevCommand line="hub.online.login hub_new hub_new_pw_1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<Expect watch="Hub.AccountLastMethod" is="Login"/>
+	<!-- ④ -->
+	<DevCommand line="hub.online.deletion request hub_new_pw_2"/>
+	<WaitUntil watch="Hub.AccountResult" is="WrongCredentials" timeoutWall="30"/>
+	<DevCommand line="hub.online.deletion request hub_new_pw_1"/>
+	<WaitUntil watch="Hub.AccountResult" is="Ok" timeoutWall="30"/>
+	<Expect watch="Hub.AccountLastMethod" is="RequestDeletion"/>
+	<Expect watch="Hub.OnlineLoggedIn" equals="1"/>
+	<DevCommand line="hub.online.deletion cancel"/>
+	<WaitUntil watch="Hub.AccountLastMethod" is="CancelDeletion" timeoutWall="30"/>
+	<Expect watch="Hub.AccountResult" is="Ok"/>
+	<ExpectLog id="Hub.OnlineAccountFailed" count="1"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

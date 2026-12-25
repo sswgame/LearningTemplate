@@ -130,7 +130,7 @@ SW_TEST_CASE( DomainTreeTest, CatalogRejectsNewWorldWithoutScene )
 {
     DomainCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText(
-        R"(<DomainCatalog><Entry id="arena" name="Arena" mode="NewWorld" radius="6" duration="10" scene="dev/game/maps/domain_arena.scene.xml"/></DomainCatalog>)", "test" ) );
+        R"(<DomainCatalog><Entry id="arena" name="Arena" mode="NewWorld" radius="6" duration="10" scene="dev/game/maps/world/domain_arena.scene.xml"/></DomainCatalog>)", "test" ) );
     const DomainDef* const pDef = catalog.findEntry( hashed_string( "arena" ) );
     SW_REQUIRE_TRUE( pDef != nullptr );
     SW_EXPECT_TRUE( pDef->_duration == Duration::fromSeconds( 10 ) );
@@ -144,7 +144,7 @@ SW_TEST_CASE( DomainTreeTest, CatalogReadsPreloadOnlyForNewWorlds )
 {
     DomainCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText(
-        R"(<DomainCatalog><Entry id="arena" name="Arena" mode="NewWorld" radius="6" preload="true" scene="dev/game/maps/domain_arena.scene.xml"/><Entry id="field" name="Field" mode="InPlace" radius="4"/></DomainCatalog>)",
+        R"(<DomainCatalog><Entry id="arena" name="Arena" mode="NewWorld" radius="6" preload="true" scene="dev/game/maps/world/domain_arena.scene.xml"/><Entry id="field" name="Field" mode="InPlace" radius="4"/></DomainCatalog>)",
         "test" ) );
     SW_EXPECT_TRUE( catalog.findEntry( hashed_string( "arena" ) )->_bPreload );
     SW_EXPECT_FALSE( catalog.findEntry( hashed_string( "field" ) )->_bPreload );

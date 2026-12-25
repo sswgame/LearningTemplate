@@ -39,7 +39,7 @@ namespace
         }
 
         static constexpr const utf8* kMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="Sample" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+<MaterialDef formatVersion="0" name="Sample" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>
 		<item name="_color" type="Color" defaultValue="1 1 1 1"/>
 		<item name="_roughness" type="Range" defaultValue="1" min="0.0" max="1.0"/>
@@ -48,7 +48,7 @@ namespace
 )";
 
         static constexpr const utf8* kTexturedMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="Textured" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+<MaterialDef formatVersion="0" name="Textured" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>
 		<item name="_color" type="Color" defaultValue="1 1 1 1"/>
 		<item name="_albedoMap" type="Texture2D"/>
@@ -249,7 +249,7 @@ namespace
     {
         /** @brief 런타임 스위치(Detail, 끔 키워드 있음) · 에셋 전용 스위치(Wet)를 선언한 부모입니다. */
         static constexpr const utf8* kSwitchMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="Switches" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+<MaterialDef formatVersion="0" name="Switches" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>
 		<item name="_color" type="Color" defaultValue="1 1 1 1"/>
 	</_properties>
@@ -421,7 +421,7 @@ namespace
     {
         /** @brief 키워드를 내는 Bool 칸(`_detailMask` → `MATERIAL_DETAIL_MASK`, 기본 끔)을 선언한 부모입니다. */
         static constexpr const utf8* kKeywordValueMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="KeywordValue" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+<MaterialDef formatVersion="0" name="KeywordValue" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>
 		<item name="_color" type="Color" defaultValue="1 1 1 1"/>
 		<item name="_detailMask" type="Bool" defaultValue="0" shaderKeyword="MATERIAL_DETAIL_MASK"/>
@@ -467,7 +467,7 @@ namespace
         static string makeParent( const utf8* pKeyword, const utf8* pColor )
         {
             StringBuilder text;
-            text.appendFormat( R"(<MaterialDef formatVersion="0" name="Reload" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+            text.appendFormat( R"(<MaterialDef formatVersion="0" name="Reload" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>
 		<item name="_color" type="Color" defaultValue="%#"/>
 		<item name="_roughness" type="Range" defaultValue="1" min="0.0" max="1.0"/>

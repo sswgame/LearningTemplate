@@ -32,8 +32,8 @@ QUALIFIED_MEMBER = re.compile(r"(?<![\w])([A-Za-z]\w*)\.(_[A-Za-z]\w*)")
 #: 어느 형식의 칸도 아닌 공용 머리 — `XMLFields::isCommonHeaderName` · `DataInheritance` 의 속성 · 판 번호.
 COMMON_NAMES = frozenset({"id", "kind", "_base", "formatversion", "_schemaversion", "_op", "_before", "_after", "_if", "_when", "_comment"})
 CONTAINER_ITEMS = ("item", "entry")
-REFERENCE_TABLE = "datacatalogreferences.xml"
-INHERITANCE_TABLE = "datacataloginheritance.xml"
+REFERENCE_TABLE = "data_catalog_references.xml"
+INHERITANCE_TABLE = "data_catalog_inheritance.xml"
 #: 값이 칸 이름인 속성 · 키(`Config/Engine/PackConfig.json` · `Config/Dev/*.json`). 상속 규칙 표는 `name` · `key` 도 그렇다.
 FIELD_VALUE_KEYS = frozenset({"_field", "_keyPath", "_withinKey"})
 BINDING = re.compile(r"\{\s*(?:bind|poll)\s*:")

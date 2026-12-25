@@ -96,9 +96,9 @@ SW_TEST_CASE( WriteIDTest, NewNamesUnderContentMustBeLowercase )
 SW_TEST_CASE( WriteIDTest, RelativeKeyWritesTheFileReadingPicked )
 {
     // engine 에만 있는 상대 키 — 읽기가 고른 그 파일에 쓴다(검색 순서의 앞 도메인에 새로 만들지 않는다).
-    const optional<DiskPath> path = engine::getSubsystem<AssetPaths>().toDiskPath( "shaders/forward_lit.hlsl" );
+    const optional<DiskPath> path = engine::getSubsystem<AssetPaths>().toDiskPath( "shaders/surface/forward_lit.hlsl" );
     SW_REQUIRE_TRUE( path.has_value() );
-    SW_EXPECT_EQUAL( engine::getSubsystem<AssetPaths>().toAssetID( *path ), string( "engine/shaders/forward_lit.hlsl" ) );
+    SW_EXPECT_EQUAL( engine::getSubsystem<AssetPaths>().toAssetID( *path ), string( "engine/shaders/surface/forward_lit.hlsl" ) );
 }
 
 // 작업 도메인은 폴더가 아직 없어도 도메인이다(빈 트리의 첫 쓰기) — 상대 키로 거절하지 않는다.

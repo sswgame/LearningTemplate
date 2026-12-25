@@ -63,7 +63,7 @@ namespace sw
         uint8         _bRepeat{ SW_FALSE };  ///< 누르고 있는 동안의 반복 발화이면 SW_TRUE 입니다.
     };
 
-    /** @brief UI 액션 맵(`engine/input/ui.input.xml`)의 액션 이름입니다. `UISubsystem` 과 위젯(버튼, 슬라이더, 스크롤)이 같은 이름을 씁니다. */
+    /** @brief UI 액션 맵(`engine/input/actions/ui.input.xml`)의 액션 이름입니다. `UISubsystem` 과 위젯(버튼, 슬라이더, 스크롤)이 같은 이름을 씁니다. */
     struct UIActionName
     {
         static constexpr utf8 kNavigateUp[]    = "UI.NavigateUp";

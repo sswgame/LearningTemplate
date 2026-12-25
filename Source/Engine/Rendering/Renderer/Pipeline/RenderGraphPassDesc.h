@@ -174,7 +174,7 @@ namespace sw
          * @brief 화면 공간 간접 확산광(SSGI)입니다(ssgi.hlsl). 반투명 앞에 떠 둔 장면 색(`SceneColorCopy`)을 깊이 · G버퍼 노멀로 반구에서 걸어 가까운 면이 튕긴 빛을 모으고,
          *        G버퍼 알베도를 곱해 선언한 컬러 출력(조명 첨부)에 더한다(XML `_blendPreset="Additive"`). 프로브 GI(먼 빛)는 조명 패스가 이미 그렸고 이 패스는 가까운 튐만 더한다
          *        (언리얼 UE4 의 화면 공간 GI 가 라이트맵 · 스카이 위에 더하는 것과 같은 자리). 세기 · 반경 · 걸음 수는 XML 퍼뮤테이션 값이다(셰이더에 기본값이 없다 — `kRequiresPassDesc`).
-         *        출력(조명 첨부)을 여러 패스가 쓰므로 뷰마다 건너뛰는 효과가 아니다 — 켜고 끄는 것은 파이프라인 XML 이다(engine/pipeline/deferred_pipeline_gi.xml). SceneColorCopy 뒤 · 반투명 앞에 둔다.
+         *        출력(조명 첨부)을 여러 패스가 쓰므로 뷰마다 건너뛰는 효과가 아니다 — 켜고 끄는 것은 파이프라인 XML 이다(engine/pipelines/deferred/deferred_pipeline_gi.xml). SceneColorCopy 뒤 · 반투명 앞에 둔다.
          */
         ScreenSpaceGI,
         /**
@@ -864,7 +864,7 @@ namespace sw
         MaterialPassFilter _resolvedMaterialFilter;
 
         /**
-         * @brief 모든 렌더 타깃의 블렌드 프리셋 이름입니다(`engine/render/default.blendpresets.xml`). 비면 불투명입니다. `_listBlendTarget` 과 함께 적을 수 없습니다(검증).
+         * @brief 모든 렌더 타깃의 블렌드 프리셋 이름입니다(`engine/render/blend_presets/default.blendpresets.xml`). 비면 불투명입니다. `_listBlendTarget` 과 함께 적을 수 없습니다(검증).
          * @details 셰이더의 출력 규약(알파를 곱했는가)에 맞춰 고른다 — 캔버스 · 안개는 `Premultiplied` 다.
          */
         PROPERTY( SkipIfEmpty )

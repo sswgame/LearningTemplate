@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  부하 시나리오 — 2D 이동 블렌드 스페이스(9 표본, dev/editor/animation/ubc_locomotion_2d.animgraph.xml)를 쓰는 Quaternius 마을 사람 {scale} 명(20 열 격자).
+  부하 시나리오 — 2D 이동 블렌드 스페이스(9 표본, dev/editor/animation/authored/ubc_locomotion_2d.animgraph.xml)를 쓰는 Quaternius 마을 사람 {scale} 명(20 열 격자).
   인원의 상한은 스킨 변형 풀(GPUDeformPool::kMaxPoolVertices 4M 정점)이다. 스폰 프레임에는 합친 메시가 걸리기 전이라 캐릭터마다 LOD 없는 원본 몸(8483 정점)을 변형해 494 명이 한계다.
   -gv_stressTestCharacterBlend=1 이 캐릭터마다 Speed · Posture 를 범위 안에 흩어(벤치 데이터 _characterBlend*) 표본 위가 아니라 삼각형 안을 섞게 한다. 볼 값은 GT.Animation 의 BasePose 구간이다.
   실행: ctest -L ^load$ -R testbed.load.locomotion_2d · App -scenario=dev/game/automation/testbed/load/locomotion_2d.scenario.xml -scenario-scale=200 -memory-tracking -unattended

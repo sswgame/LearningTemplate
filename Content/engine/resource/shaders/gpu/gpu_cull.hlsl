@@ -1,6 +1,6 @@
-#include "common.hlsli"
+#include "common/common.hlsli"
 #include "gpu/gpu_message.hlsli"
-#include "shared/batch_data.hlsli"
+#include "shared/common/batch_data.hlsli"
 
 /**
  * gpu_cull.hlsl — GPU 컬링 + **드로우 커맨드 생성** (언리얼 FInstanceCullingContext 와 같은 자리).
@@ -54,7 +54,7 @@
 #include "scene/scene_draw_args.hlsli"
 
 // HZB 피라미드 배치 식(밉 크기 · 시작 원소 · 밉 고르기)은 짓는 쪽과 같은 정의 하나다.
-#include "hzb.hlsli"
+#include "post/hzb.hlsli"
 
 /**
  * 배치의 인스턴스 구간. 컬링은 이 버퍼로 배치마다의 시작점을 안다. GPU 장면은 간접 인자의 startInstanceLocation 에 배치 시작을 적고
@@ -92,7 +92,7 @@ SW_DECLARE_STRUCTURED_BUFFER( InstanceData, g_Instances, 0 );
 SW_DECLARE_STRUCTURED_BUFFER( BatchData, g_BatchInfo, 1 );
 SW_DECLARE_STRUCTURED_BUFFER( float2, g_HZB, 2 );         // HZB 피라미드(x 최소 · y 최대 깊이 — 판정은 최대만 읽는다)
 SW_DECLARE_STRUCTURED_BUFFER( uint, g_InstanceOrder, 3 ); // 그리는 차례 → GPUScene 칸(C++ GPUSceneSnapshot::_pListInstanceSlot)
-#include "hzb_occlusion.hlsli"                            // g_HZB 뒤에 둔다
+#include "post/hzb_occlusion.hlsli"                       // g_HZB 뒤에 둔다
 SW_DECLARE_RW_BYTE_ADDRESS_BUFFER( g_IndirectArgs, 0 );   // SceneDrawArgs 원소의 원시 버퍼(scene_draw_args.hlsli)
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_VisibleInstanceIDs, 1 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_LODState, 2 );

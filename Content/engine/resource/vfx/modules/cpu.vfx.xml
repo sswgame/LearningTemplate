@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 입자 모듈 시나리오(dev/game/automation/testbed/vfx_modules)의 CPU 방출기. 모듈 값은 GPU 판(modules/gpu)과 같고,
+<!-- 입자 모듈 시나리오(dev/game/automation/effects/vfx_modules)의 CPU 방출기. 모듈 값은 GPU 판(modules/gpu)과 같고,
      CPU 전용 모듈(물리 레이캐스트 충돌, 레이어 0 이라 아무것에도 닿지 않는다)로 CPU 에서 돈다. -->
 <VFXEffectDef>
 	<_listEmitter>

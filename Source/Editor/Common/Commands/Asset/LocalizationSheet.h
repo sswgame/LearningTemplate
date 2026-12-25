@@ -46,10 +46,17 @@ namespace sw::editor
         vector<string>             _listRemovedKey; ///< 테이블에서 지운 키. 저장할 때 원문 테이블과 번역 테이블에서 지운다
     };
 
+    /** @brief 팩 하나의 데이터 폴더입니다. 팩 이름은 디스크 경로에서 되짚지 않는다(경로의 끝 폴더는 팩이 아니라 종류 `resource` 다). */
+    struct GameDataFolder
+    {
+        string   _packRoot; ///< 팩 뿌리 id(`game` · `common`)
+        DiskPath _absolutePath;
+    };
+
     /** @brief 게임 데이터 XML 파일 항목 */
     struct GameDataFileEntry
     {
-        string   _label; ///< 목록에 보일 `<팩 폴더>/<파일 이름>`(`velmora/quests.xml`). 게임이 싣는 팩마다 같은 이름의 표(flags · tags · quests)가 있어 파일 이름만으로는 가를 수 없다
+        string   _label; ///< 목록에 보일 `<팩 뿌리>/<데이터 폴더 아래 경로>`(`game/velmora/velmora.quests.xml`). 묶음 폴더마다 같은 이름의 표(flags · tags · quests)가 있어 파일 이름만으로는 가를 수 없다
         DiskPath _absolutePath;
     };
 } // namespace sw::editor

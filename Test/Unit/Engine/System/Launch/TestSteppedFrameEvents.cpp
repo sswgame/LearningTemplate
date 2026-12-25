@@ -71,7 +71,7 @@ SW_TEST_CASE( SteppedFrameEventsTest, ClosedFrameDoesNotRunStepServicesAgain )
     uint32       completionCount = 0;
     Subscription handler         = engine::getSubsystem<GameTimeScaleSubsystem>().registerStepHandler( SW_DELEGATE_LAMBDA( GameStepHandlerDelegate, [&queue, &completionCount]()
     {
-        const StreamingRequest request = queue.requestAssetData( "materials/default_material.material", Priority::Normal,
+        const StreamingRequest request = queue.requestAssetData( "materials/default/default_material.material", Priority::Normal,
                                                                  SW_DELEGATE_LAMBDA( OnStreamingDataCompleteDelegate, [&completionCount]( string_view, bool, const vector<uint8>& )
         { ++completionCount; } ) );
         SW_EXPECT_TRUE( request.isValid() );

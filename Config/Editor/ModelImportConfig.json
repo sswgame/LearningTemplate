@@ -2,25 +2,25 @@
   "rules": [
     {
       "name": "StarSkirmish_KayKitSpaceBase",
-      "filter": { "includePatterns": ["raw/game/models/star_skirmish/kaykit_space/**"] }
+      "filter": { "includePatterns": ["raw/game/models/star_skirmish/kaykit/space/**"] }
     },
     {
       "name": "StarSkirmish_KitLayoutOffset",
       "filter": {
         "includePatterns": ["raw/common/models/kenney/space_kit/**"],
-        "excludePatterns": ["raw/common/models/kenney/space_kit/craft/**"]
+        "excludePatterns": ["raw/common/models/kenney/space_kit/craft_*"]
       },
       "translation": [-2.0, 0.0, -1.5]
     },
     {
       "name": "StarSkirmish_Craft",
-      "filter": { "includePatterns": ["raw/common/models/kenney/space_kit/craft/**"] },
+      "filter": { "includePatterns": ["raw/common/models/kenney/space_kit/craft_*"] },
       "translation": [-2.0, 0.0, -1.5],
       "impostor": { "framesPerAxis": 8, "frameResolution": 64 }
     },
     {
       "name": "Shooter_KayKitDungeon",
-      "filter": { "includePatterns": ["raw/game/models/shooter_3d/kaykit_dungeon/**"] },
+      "filter": { "includePatterns": ["raw/game/models/shooter_3d/kaykit/dungeon/**"] },
       "importMaterials": false
     },
     {
@@ -39,14 +39,14 @@
     },
     {
       "name": "Quaternius_NatureTrees",
-      "filter": { "includePatterns": ["raw/common/models/quaternius/nature/common_tree/**", "raw/common/models/quaternius/nature/pine_*"] },
+      "filter": { "includePatterns": ["raw/common/models/quaternius/nature/common_tree_*", "raw/common/models/quaternius/nature/pine_*"] },
       "impostor": { "framesPerAxis": 8, "frameResolution": 128 }
     },
     {
       "name": "Quaternius_Characters",
       "filter": {
         "includePatterns": ["raw/common/models/quaternius/**"],
-        "excludePatterns": ["raw/common/models/quaternius/nature/common_tree/**", "raw/common/models/quaternius/nature/pine_*"]
+        "excludePatterns": ["raw/common/models/quaternius/nature/common_tree_*", "raw/common/models/quaternius/nature/pine_*"]
       },
       "animationCodec": "acl",
       "animationSampleRate": 30,

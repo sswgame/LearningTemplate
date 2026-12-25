@@ -279,13 +279,13 @@ SW_TEST_CASE( WeatherStateTest, RefusedStateLeavesTheSystemAlone )
 SW_TEST_CASE( WeatherStateTest, MaterialBindingsMapWeatherValuesToChannels )
 {
     WeatherCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog transition="10" materialCollection="engine/materials/weather.matparams.xml">
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog transition="10" materialCollection="engine/materials/nature/weather.matparams.xml">
         <MaterialBinding parameter="Weather" valueX="wetness" valueY="puddle"/>
         <Weather id="Rain" minDuration="50" maxDuration="50"><Values wetness="1" puddle="0.5"/></Weather>
     </WeatherCatalog>)",
                                                    "weather" ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( catalog.getMaterialBindings().size() ) );
-    SW_EXPECT_TRUE( catalog.getMaterialCollection() == "engine/materials/weather.matparams.xml" );
+    SW_EXPECT_TRUE( catalog.getMaterialCollection() == "engine/materials/nature/weather.matparams.xml" );
     WeatherState weather;
     weather.initialize( &catalog, 1, WeatherStateTestUtil::kSpring );
     const float4 fileValue{ 0.25f, 0.5f, 0.75f, 18.0f };

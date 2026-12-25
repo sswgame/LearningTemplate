@@ -18,9 +18,9 @@ SW_TEST_CASE( StrandHairRendererTest, DepthPSOKeepsPassDepthState )
     passDesc._renderState._bEnableDepthWrite  = SW_TRUE;
     passDesc._renderState._cullMode           = CullMode::Back;
 
-    const RHIPipelineStateDesc desc = StrandHairRenderer::makeDepthPSODesc( passDesc, "engine/shaders/strand_hair_depth.hlsl" );
+    const RHIPipelineStateDesc desc = StrandHairRenderer::makeDepthPSODesc( passDesc, "engine/shaders/surface/strand_hair_depth.hlsl" );
 
-    SW_EXPECT_TRUE( desc._vertexShaderPath == "engine/shaders/strand_hair_depth.hlsl" );
+    SW_EXPECT_TRUE( desc._vertexShaderPath == "engine/shaders/surface/strand_hair_depth.hlsl" );
     SW_EXPECT_TRUE( desc._pixelShaderPath.empty() );
     SW_EXPECT_TRUE( desc._listShaderDefine.empty() );
     SW_EXPECT_EQUAL( desc._numRenderTargets, 0u );

@@ -183,7 +183,7 @@ namespace sw
                 context.addError( "QuestCatalog.StageRewardBeforeComplete", "quest '%#' stage '%#' gives a reward but is not the complete stage - abandoning and taking the quest again would repeat it; move the reward to the complete stage", pID, stage._id.c_str() );
                 bValid = false;
             }
-            // 없는 단계로 가는 다음 · 갈래는 참조 표(`engine/settings/datacatalogreferences.xml` — 같은 퀘스트 안)가 오류로 알리고 로드를 멈춘다(예전에는 경고만 하고 영원히 도는 퀘스트가 섰다).
+            // 없는 단계로 가는 다음 · 갈래는 참조 표(`engine/settings/data_catalog_references.xml` — 같은 퀘스트 안)가 오류로 알리고 로드를 멈춘다(예전에는 경고만 하고 영원히 도는 퀘스트가 섰다).
         }
         if ( quest._listStage.empty() )
         {

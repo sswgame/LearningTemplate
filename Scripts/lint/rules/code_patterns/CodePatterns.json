@@ -72,7 +72,7 @@
     },
     "_editorContentScan": {
         "Source/Editor/Common/Asset/EditorContentScan.cpp|folder": "입구 자신이다(훑은 뒤 원본 곁 서술을 뺀다)",
-        "Source/Editor/Common/Job/EditorFileCollectJob.cpp|folder": "프리셋 폴더 몇 개(인스펙터는 게임이 싣는 팩마다의 data/presets, 전역 변수는 상태 폴더 하나, 재귀 아님)를 훑는 일반 잡이다 — 트리를 걷지 않는다. 콘텐츠 트리를 훑는 곳은 EditorContentScan 을 쓴다",
+        "Source/Editor/Common/Job/EditorFileCollectJob.cpp|folder": "프리셋 폴더 몇 개(인스펙터는 게임이 싣는 팩마다의 definitions/presets, 전역 변수는 상태 폴더 하나, 재귀 아님)를 훑는 일반 잡이다 — 트리를 걷지 않는다. 콘텐츠 트리를 훑는 곳은 EditorContentScan 을 쓴다",
         "Source/Editor/Common/Asset/EditorFileTransaction.cpp|journalRoot": "파일 세션 폴더의 저널 폴더(State/Sessions/<세션 id>/FileJournal) 한 층이다(재귀 아님) — 콘텐츠 트리 밖",
         "Source/Editor/Common/Commands/Scene/EditorAutosaveCommands.cpp|EditorAutosaveCommandsInternal::getFolder()": "자동 저장 칸(에디터 상태 폴더 아래)이다 — 콘텐츠 트리 밖",
         "Source/Editor/Common/Commands/Scene/EditorAutosaveCommands.cpp|root": "자동 저장 칸(에디터 상태 폴더 아래)의 세션 폴더 목록이다 — 콘텐츠 트리 밖",
@@ -82,11 +82,9 @@
         "Source/Editor/Panels/BugReport/Model/BugReportViewModel.cpp|_rootFolder": "버그 보고 폴더(BugReports 또는 실행 뿌리 아래)다 — 콘텐츠 트리 밖",
         "Source/Editor/Common/Workspace/Layout/EditorLayoutStore.cpp|folder": "에디터 배치 ini 폴더(에디터 상태 폴더)다 — 콘텐츠 트리 밖",
         "Source/Editor/Common/Localization/LocalizationTools.cpp|codeFolder": "소스 코드 폴더(Source)다 — 콘텐츠 트리 밖",
-        "Source/Editor/Common/Localization/LocalizationTools.cpp|gameFolder": "게임 팩의 현지화 폴더(game/localization)다 — scratch 를 지나지 않는다",
         "Source/Editor/Common/Asset/ModelImport/ModelImporter.cpp|sideFolder": "모델 하나의 곁 폴더(그 원본 옆)만 훑는다 — 트리를 걷지 않아 남의 사본으로 건너가지 않는다",
         "Source/Editor/Common/Commands/Asset/EditorAssetFileCommands.cpp|source": "사람이 옮기거나 복사하려고 고른 폴더 하나의 내용이다 — 그 폴더를 통째로 다룬다",
         "Source/Editor/Common/Asset/AssetWriter.cpp|path": "옮기거나 지우려고 고른 폴더 하나의 모든 파일이다 — 그 폴더를 통째로 다루니 남의 사본까지 읽기 전용을 본다",
-        "Source/Editor/Common/Commands/Asset/EditorLocalizationCommands.cpp|dataFolder": "데이터 표 폴더 하나(재귀 아님)다 — scratch 를 지나지 않는다",
         "Source/Editor/Panels/ContentBrowser/Model/ContentBrowserFileActions.cpp|sourceAbs": "사람이 옮기려고 고른 폴더 하나에 남은 파일이다 — 그 폴더를 통째로 다룬다",
         "Source/Editor/Panels/ProjectSettings/Model/ProjectSettingsPage.cpp|configFolder": "프로젝트 설정 창이 표 페이지로 여는 `Config/` 다 — 콘텐츠 트리(Content) 밖이라 다른 프로세스의 시나리오 사본이 없다"
     },

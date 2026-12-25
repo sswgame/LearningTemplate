@@ -3,12 +3,12 @@
 <MaterialDef formatVersion="0" name="UBCMaleSkin" _base="guid:840a34cee276109e0b3866e08bd97f76" cullMode="None" twoSidedLighting="true">
 	<_properties>
 		<item defaultValue="1 1 1 1" name="_color" />
-		<item assetPath="common/textures/quaternius/characters/t_superhero_male_dark.dds" name="_albedoMap" />
-		<item assetPath="common/textures/quaternius/characters/t_superhero_male_normal.dds" name="_normalMap" />
+		<item assetPath="common/textures/quaternius/bodies/t_superhero_male_dark.dds" name="_albedoMap" />
+		<item assetPath="common/textures/quaternius/bodies/t_superhero_male_normal.dds" name="_normalMap" />
 		<item assetPath="guid:19e15e052cda4f51907c9883f24a72f4" name="_maskMap" />
 		<item defaultValue="1" name="_roughness" />
 		<item defaultValue="0" name="_metallic" />
 		<item defaultValue="0" name="_occlusionStrength" />
-		<item assetPath="common/textures/quaternius/characters/t_superhero_male_roughness.dds" name="_ormMap" />
+		<item assetPath="common/textures/quaternius/bodies/t_superhero_male_roughness.dds" name="_ormMap" />
 	</_properties>
 </MaterialDef>

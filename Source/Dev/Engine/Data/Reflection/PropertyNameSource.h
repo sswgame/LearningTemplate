@@ -38,7 +38,7 @@ namespace sw
         static constexpr const utf8* kEntryKind = "Property name source";
 
         const utf8*       _pName{ nullptr };                      ///< `NameSource = ` 에 적는 출처 이름
-        const utf8*       _pTableLabel{ nullptr };                ///< 오류 글의 표 이름(`"physics materials (physicssettings.xml)"`)
+        const utf8*       _pTableLabel{ nullptr };                ///< 오류 글의 표 이름(`"physics materials (physics_settings.xml)"`)
         const utf8*       _pFallback{ nullptr };                  ///< 런타임이 모르는 이름에 하는 일(`"the channel is ignored"`) — 오류 글에 붙는다
         PropertyNameEmpty _emptyName{ PropertyNameEmpty::Error }; ///< 등록 줄이 반드시 적는다(자리가 `_pCollect` 앞이라 빠뜨리면 컴파일되지 않는다)
         CollectFunction   _pCollect{ nullptr };

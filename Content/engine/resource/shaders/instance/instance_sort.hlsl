@@ -1,5 +1,5 @@
-#include "common.hlsli"
-#include "shared/batch_data.hlsli"
+#include "common/common.hlsli"
+#include "shared/common/batch_data.hlsli"
 
 /**
  * instance_sort.hlsl — 배치 안의 **가시 인스턴스를 CPU 정렬 순서로 되돌린다** (컴퓨트).
@@ -28,7 +28,7 @@
 #define SW_SORT_MAX_ELEMENTS SW_GPU_SORT_GROUP_ELEMENTS
 #define SW_SORT_THREADS      SW_GPU_SORT_GROUP_THREADS // = SW_SORT_MAX_ELEMENTS / 2 (스레드마다 비교·교환 한 쌍)
 // 바이토닉 정렬 본체는 GPU 입자 정렬(vfx_particle_sort.hlsl)과 함께 쓴다.
-#include "bitonic_sort.hlsli"
+#include "common/bitonic_sort.hlsli"
 
 // 인스턴스 원소(InstanceData)는 그래픽스와 같은 정의 하나를 쓴다(베낀 구조체는 계약 검사가 보지 않는다).
 #include "shared/instance/instance_data.hlsli"
@@ -60,7 +60,7 @@ uint loadVisibleCount( uint batchIndex )
 }
 
 #if defined( SW_SORT_MULTI_PASS )
-    #include "shared/root_constant_blocks.hlsli"
+    #include "shared/common/root_constant_blocks.hlsli"
 SW_ROOT_CONSTANTS_BEGIN
 {
     InstanceSortRootConstants g_Root;

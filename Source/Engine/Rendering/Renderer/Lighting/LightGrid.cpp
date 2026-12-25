@@ -7,7 +7,7 @@
 
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
 
-#include "shared/light_grid_common.hlsli" // 칸 · 조각 식은 셰이더와 같은 글 한 벌(sw::shadermath::LightGrid)
+#include "shared/lighting/light_grid_common.hlsli" // 칸 · 조각 식은 셰이더와 같은 글 한 벌(sw::shadermath::LightGrid)
 
 namespace sw
 {

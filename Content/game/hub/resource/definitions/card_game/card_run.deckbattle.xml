@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  갈림길 덱 빌딩(minigames/card_game/card_run)의 카드 · 덱 · 상대 · 판. 시작 덱은 같은 공격 여섯 장이라 섞인 순서와 상관없이 같은 판이다(시나리오 automation/card_game/card_run 이 기댄다).
+  맹수는 손의 다른 카드 하나를 제물로 내야 나가고(tribute), 다람쥐는 비용 없는 제물감이다. 제단은 카드를 바쳐 그 효과를 다른 카드에 새긴다.
+-->
+<CardBattleCatalog>
+	<Card id="strike" name="Strike" cost="1" effects="Damage:6"/>
+	<Card id="guard" name="Guard" cost="1" effects="Block:5"/>
+	<Card id="squirrel" name="Squirrel" cost="0" effects="Block:1" exhaust="true"/>
+	<Card id="beast" name="Beast" cost="1" tribute="1" effects="Damage:16"/>
+	<Card id="lantern_moth" name="Lantern Moth" cost="0" effects="Damage:3,Block:3"/>
+	<Deck id="descent_start" cards="strike,strike,strike,strike,strike,strike"/>
+	<Enemy id="imp" name="Imp" hp="12" intents="Damage:5,Block:4"/>
+	<Enemy id="warden" name="Warden" hp="18" intents="Damage:9,Block:6,Damage:12"/>
+	<Run id="descent" deck="descent_start" maxHP="40" restHeal="12" floors="4" columns="1" paths="1" rewards="beast,squirrel,guard" secret="lantern_moth">
+		<Node kind="Battle"/>
+		<Floor index="1" kind="Altar"/>
+		<Floor index="2" kind="Rest"/>
+		<Floor index="-1" kind="Boss"/>
+		<Encounter kind="Battle" enemy="imp"/>
+		<Encounter kind="Boss" enemy="warden"/>
+	</Run>
+	<!-- 갈라지는 지도 — 첫 층은 두 열 이상에서 시작하고 셋째 층은 전투와 제단이 섞인다(시나리오 card_run_branch) -->
+	<Run id="crossroads" deck="descent_start" maxHP="40" restHeal="12" floors="4" columns="3" paths="3" rewards="beast,squirrel,guard">
+		<Node kind="Battle"/>
+		<Node kind="Altar"/>
+		<Floor index="0" kind="Battle"/>
+		<Floor index="1" kind="Rest"/>
+		<Floor index="-1" kind="Boss"/>
+		<Encounter kind="Battle" enemy="imp"/>
+		<Encounter kind="Boss" enemy="warden"/>
+	</Run>
+</CardBattleCatalog>

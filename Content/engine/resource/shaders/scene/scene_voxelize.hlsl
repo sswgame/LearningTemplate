@@ -1,4 +1,4 @@
-#include "common.hlsli"
+#include "common/common.hlsli"
 
 /**
  * scene_voxelize.hlsl — 실시간 프로브가 광선을 쏠 점유 복셀을 메시의 GPU 원본 정점에서 칠하는 컴퓨트(RenderPassKind::SceneVoxelize).

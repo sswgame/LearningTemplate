@@ -1,7 +1,7 @@
 /**
  * @file CommerceDemoComponent.cpp
  * @brief 상점 · 진열대 · 은행 · 창고 · 택배 · 배달 의뢰 · 노점 · 거래소 시연입니다. 같은 씬 캐릭터의 가방 위에 규칙 객체들을 한 지갑으로 묶습니다.
- * @details 시나리오: `dev/game/automation/testbed/commerce.scenario.xml`. 조작은 개발 명령 `exec <오브젝트> <함수> …` 이고 모두 명령 입구(`ControlSystem::acceptCommand`)를 지나 리플레이에 실립니다.
+ * @details 시나리오: `dev/game/automation/gameplay/commerce.scenario.xml`. 조작은 개발 명령 `exec <오브젝트> <함수> …` 이고 모두 명령 입구(`ControlSystem::acceptCommand`)를 지나 리플레이에 실립니다.
  *          진열대는 이름이 `Shelf_<아이템>_<번호>` 인 오브젝트이며 보이는 수는 가게 재고에서 바구니 몫을 뺀 값입니다. 종이가방은 `PaperBag` 오브젝트입니다.
  */
 #include "pch.h"

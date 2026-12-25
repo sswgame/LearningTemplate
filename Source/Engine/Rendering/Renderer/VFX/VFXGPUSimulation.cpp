@@ -23,7 +23,7 @@
 #include "Engine/Rendering/Renderer/Scene/GPUTransparentSorter.h"
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 
-#include "shared/vfx/vfx_simulate.hlsli"
+#include "shared/effects/vfx_simulate.hlsli"
 
 namespace sw
 {
@@ -927,7 +927,7 @@ namespace sw
             parameters.set( VFXParticleSortShader::Order, _orderBuffer._uav );
             if ( parameters.apply( cmd, pipeline ) == false )
                 return;
-            static_assert( sizeof( dispatch._paramRow ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/vfx/vfx_particle_sort.hlsl", shaderslot::cbname::kRootConstants ),
+            static_assert( sizeof( dispatch._paramRow ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/effects/vfx_particle_sort.hlsl", shaderslot::cbname::kRootConstants ),
                            "vfx_particle_sort.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
             cmd.setComputeRootConstants( 1, &dispatch._paramRow, 0 );
             cmd.dispatchCompute( 1, 1, 1 );
@@ -955,7 +955,7 @@ namespace sw
             parameters.set( VFXMeshInstanceShader::Instances, _frameInput._instanceUAV );
             if ( parameters.apply( cmd, pipeline ) == false )
                 return;
-            static_assert( sizeof( dispatch._paramRow ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/vfx/vfx_mesh_instance.hlsl", shaderslot::cbname::kRootConstants ),
+            static_assert( sizeof( dispatch._paramRow ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/effects/vfx_mesh_instance.hlsl", shaderslot::cbname::kRootConstants ),
                            "vfx_mesh_instance.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
             cmd.setComputeRootConstants( 1, &dispatch._paramRow, 0 );
             cmd.dispatchCompute( dispatch._groupCount, 1, 1 );

@@ -221,7 +221,7 @@ namespace sw
             return {};
         }
 
-        /** @brief 공백 없이 `/` 뒤 끝 칸에 확장자가 있는 글(`engine/ui/pause.ui.xml`)이면 true 입니다. 이름 · 상태 글(`1/1:Rename X`, `A / B#0`)은 공백이 있어 아니다. */
+        /** @brief 공백 없이 `/` 뒤 끝 칸에 확장자가 있는 글(`engine/ui/screens/pause.ui.xml`)이면 true 입니다. 이름 · 상태 글(`1/1:Rename X`, `A / B#0`)은 공백이 있어 아니다. */
         static bool isAssetPathText( string_view text )
         {
             const size_t slash = text.rfind( '/' );

@@ -107,8 +107,8 @@
             "_captureSunAngle": 0.5
         },
         "_rainOcclusionResolution": 512,
-        "_listRenderPipeline": [ "engine/pipeline/forward/forward_pipeline.xml", "engine/pipeline/forward/forward_prepass_pipeline.xml" ],
-        "_defaultRenderPipeline": "engine/pipeline/forward/forward_pipeline.xml",
+        "_listRenderPipeline": [ "engine/pipelines/forward/forward_pipeline.xml", "engine/pipelines/forward/forward_prepass_pipeline.xml" ],
+        "_defaultRenderPipeline": "engine/pipelines/forward/forward_pipeline.xml",
         "_materialQualityLevel": "High",
         "_maxShaderLOD": 600,
         "_skyClouds": {

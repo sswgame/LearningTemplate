@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  RTS 매치 미니게임(starskirmish)의 명령 시나리오 — 순찰 · 태세 · 대형 · 영웅. 고르기는 조작 시나리오와 같은 사각형이다.
+  실행: App -scenario=dev/game/automation/star_skirmish/star_skirmish_orders.scenario.xml -unattended
+-->
+<Scenario name="game.star_skirmish.star_skirmish_orders" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="starskirmish"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Input.VirtualCursorEnabled" equals="1" timeoutFrames="60"/>
+	<DevCommand line="skirmish.spawn marine 13 12"/> <!-- 태세를 볼 병사. 아래 사각형 안이라 일꾼 넷과 함께 골라진다 -->
+	<MousePosition x="0.3" y="0.45"/>
+	<Press slot="Mouse.Left"/>
+	<AdvanceSimulation frames="5"/>
+	<MousePosition x="0.6" y="0.85"/>
+	<AdvanceSimulation frames="4"/>
+	<Release slot="Mouse.Left"/>
+	<WaitUntil watch="Skirmish.SelectedCount" atLeast="1" timeoutFrames="30"/>
+	<Action name="Skirmish.Stance"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="Skirmish.Formation"/>
+	<AdvanceSimulation frames="2"/>
+	<ExpectLog id="RTSCommandInput.Stance" count="1"/>
+	<ExpectLog id="RTSCommandInput.Formation" count="1"/>
+	<!-- 태세: 적 보급고는 병사의 사거리(4) 밖 · 시야(7) 안이다. 방어 태세(F 한 번)는 제자리라 닿지 않고, 두 번 더 눌러 공격 태세로 돌리면 다가가 친다. -->
+	<DevCommand line="skirmish.spawnEnemy supply_depot 18 12"/>
+	<AdvanceSimulation frames="180"/>
+	<Expect watch="Skirmish.EnemyHealth" key="supply_depot" equals="500"/>
+	<Action name="Skirmish.Stance"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="Skirmish.Stance"/>
+	<WaitUntil watch="Skirmish.EnemyHealth" key="supply_depot" atMost="490" timeoutFrames="300"/>
+	<!-- 대형: 켠 채 빈 땅으로 보내면 다섯의 목표 자리가 갈라지고(자리 사이 1.2, 세 줄이면 2.4 이상), 끄고 같은 곳을 누르면 모두 한 점이다. -->
+	<MousePosition x="0.7" y="0.3"/>
+	<AdvanceSimulation frames="2"/>
+	<Tap slot="Mouse.Right" hold="1"/>
+	<WaitUntil watch="Skirmish.SelectedMovingCount" atLeast="5" timeoutFrames="30"/>
+	<Expect watch="Skirmish.FormationSpread" atLeast="2.3"/>
+	<Action name="Skirmish.Formation"/>
+	<AdvanceSimulation frames="2"/>
+	<Tap slot="Mouse.Right" hold="1"/>
+	<WaitUntil watch="Skirmish.FormationSpread" near="0" tolerance="0.01" timeoutFrames="30"/>
+	<Expect watch="Skirmish.SelectedMovingCount" atLeast="5"/>
+	<Action name="Skirmish.Formation"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="Skirmish.Patrol"/>
+	<AdvanceSimulation frames="2"/>
+	<MousePosition x="0.7" y="0.3"/>
+	<AdvanceSimulation frames="2"/>
+	<Tap slot="Mouse.Left" hold="1"/>
+	<WaitUntil watch="Skirmish.PatrolCount" atLeast="1" timeoutFrames="30"/>
+	<!-- 영웅은 개발 명령으로 놓는다(생산 조건은 단위 테스트가 본다). -->
+	<Expect watch="Skirmish.HeroCount" equals="0"/>
+	<DevCommand line="skirmish.spawn commander 16 16"/>
+	<WaitUntil watch="Skirmish.HeroCount" equals="1" timeoutFrames="30"/>
+	<Pass/>
+</Scenario>

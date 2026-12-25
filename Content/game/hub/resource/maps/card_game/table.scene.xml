@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="CardTable">
-	<!-- 덱 전투 한 판 — 카드 · 덱 · 상대는 data/card_game/card_game.deckbattle.xml. 손패 · 더미 · 상대는 뷰가 원시 도형 프리팹으로 세운다. -->
+	<!-- 덱 전투 한 판 — 카드 · 덱 · 상대는 definitions/card_game/card_game.deckbattle.xml. 손패 · 더미 · 상대는 뷰가 원시 도형 프리팹으로 세운다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>

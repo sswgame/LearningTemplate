@@ -12,7 +12,7 @@
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 
-#include "shared/impostor_math.hlsli"
+#include "shared/surface/impostor_math.hlsli"
 
 #include "Framework/TestCaseRegistration.h"
 

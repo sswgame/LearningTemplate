@@ -4,14 +4,14 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "shared/shading_math.hlsli"
+#include "shared/surface/shading_math.hlsli"
 #include "Engine/Rendering/Renderer/Lighting/ShadowFilter.h"
 
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestShadowFilter )
 
-// PCSS 커널 크기 식(셰이더 lighting.hlsli 의 Shadow::sampleCascade · LightData::sampleLocalShadow)을 셰이더와 같은 글(shading_math.hlsli `ShadingMath`)로 본다. 픽셀은 시나리오 game.testbed.shadow_pcss 가 본다.
+// PCSS 커널 크기 식(셰이더 lighting.hlsli 의 Shadow::sampleCascade · LightData::sampleLocalShadow)을 셰이더와 같은 글(shading_math.hlsli `ShadingMath`)로 본다. 픽셀은 시나리오 game.lighting.shadow_pcss 가 본다.
 
 namespace
 {

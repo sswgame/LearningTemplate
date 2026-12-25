@@ -43,7 +43,7 @@ SW_TEST_CASE( PairedAnimationEditModelTest, DragIsOneUndoStep )
 // 고른 알림은 번호라, 새 문서를 읽거나 알림을 지운 뒤에도 남으면 고르지 않은 키가 강조된다.
 SW_TEST_CASE( PairedAnimationEditModelTest, LoadAndRemoveClearNotifySelection )
 {
-    constexpr const utf8*    kAsset = "common/animation/bow_shoot.pairedanim.xml"; // 알림 ReleaseArrow 하나
+    constexpr const utf8*    kAsset = "common/animation/bow/bow_shoot.pairedanim.xml"; // 알림 ReleaseArrow 하나
     CommandStack             modelStack{ kTestLimit };
     PairedAnimationEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.loadDocument( kAsset ) == ToolAssetLoadResult::Loaded );

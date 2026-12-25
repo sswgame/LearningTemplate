@@ -72,7 +72,7 @@
         "game.testbed.load.nav_crowd": null,
         "game.testbed.load.nav_path_budget": null,
         "game.testbed.load.online_services": null,
-        "game.testbed.load.star_skirmish_ai_skirmish": null,
+        "game.star_skirmish.load.star_skirmish_ai_skirmish": null,
         "game.testbed.load.streaming_cells": null,
         "game.testbed.load.townsfolk": null,
         "game.testbed.load.ui_screens": null,

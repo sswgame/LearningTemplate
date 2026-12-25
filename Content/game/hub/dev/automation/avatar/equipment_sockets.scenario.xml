@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  장비 어빌리티 칸(common.items.xml 의 sockets · socketKind) — 어빌리티 아이템을 끼우고 뺀다. 무대 maps/avatar/equipment_demo. 값으로 판정한다(골든 없음).
+  ① 끼운 동안만 어빌리티 · 태그가 있다 ② 벗으면 함께 거두고 다시 끼면 함께 돌아온다(장비 개체의 상태) ③ 저장한 뒤 새 판에서 불러와도 남는다 ④ 빼면 가방으로 돌아온다.
+  실행: App -scenario=dev/game/automation/avatar/equipment_sockets.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.testbed.equipmentSockets" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:4cd776aa6dd12caa8c73a82f2577c153"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
+	<DevCommand line="equipment.give Player blade_rune"/>
+	<DevCommand line="equipment.give Player gem_nova"/>
+	<DevCommand line="equipment.give Player gem_ward"/>
+	<DevCommand line="equipment.equip Player 0"/>
+	<Expect watch="Equipment.Sockets" target="Player" key="MainHand" is="-,-"/>
+	<Expect watch="Equipment.EffectCount" target="Player" equals="0"/>
+	<Expect watch="Ability.Attribute" target="Player" key="AttackPower" equals="16"/>
+	<DevCommand line="ability.activate GA_ZoneNova" expect="Failed"/>
+
+	<!-- ① 끼우기 — 없는 칸은 거절 -->
+	<DevCommand line="equipment.socket Player MainHand 1 5" expect="Failed"/>
+	<Expect watch="Equipment.ItemCount" target="Player" key="gem_nova" equals="1"/>
+	<DevCommand line="equipment.socket Player MainHand 1 0"/>
+	<Expect watch="Equipment.Sockets" target="Player" key="MainHand" is="gem_nova,-"/>
+	<Expect watch="Equipment.ItemCount" target="Player" key="gem_nova" equals="0"/>
+	<Expect watch="Equipment.EffectCount" target="Player" equals="1"/>
+	<DevCommand line="ability.activate GA_ZoneNova"/>
+	<Expect watch="Ability.HasTag" target="Player" key="State.Empowered" equals="1"/>
+	<DevCommand line="equipment.socket Player MainHand 2 1"/>
+	<Expect watch="Equipment.Sockets" target="Player" key="MainHand" is="gem_nova,gem_ward"/>
+	<Expect watch="Ability.HasTag" target="Player" key="State.Fireproof" equals="1"/>
+	<Expect watch="Equipment.EffectCount" target="Player" equals="2"/>
+
+	<!-- ② 벗기 · 다시 끼기 -->
+	<DevCommand line="equipment.unequip Player MainHand"/>
+	<Expect watch="Equipment.EffectCount" target="Player" equals="0"/>
+	<Expect watch="Ability.HasTag" target="Player" key="State.Fireproof" equals="0"/>
+	<Expect watch="Ability.Attribute" target="Player" key="AttackPower" equals="10"/>
+	<DevCommand line="ability.activate GA_ZoneNova" expect="Failed"/>
+	<DevCommand line="equipment.equip Player 0"/>
+	<Expect watch="Equipment.Sockets" target="Player" key="MainHand" is="gem_nova,gem_ward"/>
+	<Expect watch="Equipment.EffectCount" target="Player" equals="2"/>
+
+	<!-- ③ 저장 → 새 판 → 불러오기 -->
+	<Store watch="Save.Written" as="writtenBefore"/>
+	<DevCommand line="game.save testbed/equipment_sockets"/>
+	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWall="10"/>
+	<LoadScene path="guid:4cd776aa6dd12caa8c73a82f2577c153" timeoutFrames="600"/>
+	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
+	<Expect watch="Equipment.EffectCount" target="Player" equals="0"/> <!-- 새 판 — 불러오기가 정말 되돌리는지 가린다 -->
+	<Store watch="Save.Loaded" as="loadedBefore"/>
+	<DevCommand line="game.load testbed/equipment_sockets"/>
+	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWall="60"/>
+	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
+	<WaitUntil watch="Equipment.EffectCount" target="Player" equals="2" timeoutFrames="60"/>
+	<Expect watch="Equipment.Sockets" target="Player" key="MainHand" is="gem_nova,gem_ward"/>
+	<Expect watch="Ability.Attribute" target="Player" key="AttackPower" equals="16"/>
+	<Expect watch="Ability.HasTag" target="Player" key="State.Fireproof" equals="1"/>
+	<DevCommand line="ability.activate GA_ZoneNova"/>
+
+	<!-- ④ 빼기 -->
+	<DevCommand line="equipment.unsocket Player MainHand 0"/>
+	<Expect watch="Equipment.Sockets" target="Player" key="MainHand" is="-,gem_ward"/>
+	<Expect watch="Equipment.ItemCount" target="Player" key="gem_nova" equals="1"/>
+	<Expect watch="Equipment.EffectCount" target="Player" equals="1"/>
+	<DevCommand line="ability.activate GA_ZoneNova" expect="Failed"/>
+	<Pass/>
+</Scenario>

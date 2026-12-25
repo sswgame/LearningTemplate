@@ -1,4 +1,4 @@
-#include "common.hlsli"
+#include "common/common.hlsli"
 
 /**
  * meshlet_cull.hlsl — 메시렛 컬링 + 간접 그리기 인자 생성(언리얼 Nanite 클러스터 컬링 · 유니티 GPU Resident Drawer 의 클러스터 판정 자리를 컴퓨트로).
@@ -21,8 +21,8 @@
  */
 
 #include "scene/scene_draw_args.hlsli"
+#include "shared/common/root_constant_blocks.hlsli"
 #include "shared/instance/instance_data.hlsli"
-#include "shared/root_constant_blocks.hlsli"
 #include "shared/scene/scene_compute_params.hlsli"
 
 SW_DECLARE_CBUFFER( MeshletCullParams, SW_SLOT_COMPUTE_CB )
@@ -41,7 +41,7 @@ SW_DECLARE_STRUCTURED_BUFFER( GPUMeshlet, g_Meshlets, 1 );
 SW_DECLARE_STRUCTURED_BUFFER( float2, g_HZB, 2 );       // 주 시점 HZB 피라미드(가림을 보지 않는 슬롯은 자리표)
 SW_DECLARE_RW_BYTE_ADDRESS_BUFFER( g_IndirectArgs, 0 ); // SceneDrawArgs 원소의 원시 버퍼(scene_draw_args.hlsli)
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_VisibleInstanceIDs, 1 );
-#include "hzb_occlusion.hlsli" // g_HZB 뒤에 둔다
+#include "post/hzb_occlusion.hlsli" // g_HZB 뒤에 둔다
 
 #define SW_MESHLET_THREAD_COUNT 64
 

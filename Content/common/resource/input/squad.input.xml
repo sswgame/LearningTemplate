@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 분대전(maps/squad_battle) — 폰의 _listButton 이름이 같고 SquadBattleDemoComponent 가 읽는다. 폰의 _listInputLayer 가 켠다. -->
+<!-- 분대전(maps/gameplay/squad_battle) — 폰의 _listButton 이름이 같고 SquadBattleDemoComponent 가 읽는다. 폰의 _listInputLayer 가 켠다. -->
 <InputMap>
 	<layers>
 		<layer name="Squad" enabled="0" blockLower="0"/>

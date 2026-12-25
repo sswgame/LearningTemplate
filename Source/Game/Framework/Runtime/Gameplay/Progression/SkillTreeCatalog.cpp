@@ -168,7 +168,7 @@ namespace sw
             }
             tree._listSkill.push_back( skill );
         }
-        // 없는 선행 스킬은 참조 표(`engine/settings/datacatalogreferences.xml` — 같은 트리 안)가 오류로 알리고 로드를 멈춘다(예전에는 경고만 하고 영원히 못 배우는 스킬이 섰다).
+        // 없는 선행 스킬은 참조 표(`engine/settings/data_catalog_references.xml` — 같은 트리 안)가 오류로 알리고 로드를 멈춘다(예전에는 경고만 하고 영원히 못 배우는 스킬이 섰다).
         for ( const hashed_string& skillID : tree.collectUnlearnableSkills() )
         {
             context.addError( "SkillTree.SkillNeverLearnable", "skill '%#' of tree '%#' can never be learned (missing, unreachable or circular requirements)", skillID.c_str(), tree._id.c_str() );

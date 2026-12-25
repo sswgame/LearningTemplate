@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  오버월드 선택지 · 워프 · 야생 조우(maps/gameplay/warp_town → warp_cave).
+  ① 선택지: 안내인이 물으면 선택 화면이 열리고, 고를 때까지 걷지 못한다. 고른 줄의 대사가 이어지고 대화가 끝난다.
+  ② 같은 맵 워프 둘: 대상이 빈 글인 것(칸 3,2 → 6,2)과 자기 맵의 GUID 인 것(8,2 → 1,4).
+  ③ 다른 맵 워프(3,4): 동굴 씬이 열리고 주인공이 스폰(0,0)이 아니라 도착 칸 (2,1)에 선다.
+  ④ 조우 칸 (3,1): 조우율 1 이라 한 걸음에 전투 미니게임(classicjrpg)으로 들어간다.
+  값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/pixel_town/pixel_town_warp.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.pixel_town.pixel_town_warp" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:fea4e65b8c97426883b1bdd5c61b3e41"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Overworld.HeroTileX" equals="1" timeoutFrames="30"/>
+	<Expect watch="Overworld.HeroTileY" equals="2"/>
+
+	<!-- ① 선택지 -->
+	<Tap slot="Key.W" hold="2"/> <!-- 안내인이 선 칸이라 막히고 위를 본다 -->
+	<WaitUntil watch="Overworld.HeroFacing" is="Up" timeoutFrames="10"/>
+	<Tap slot="Key.E" hold="1"/>
+	<WaitUntil watch="Dialogue.State" target="Guide" is="WaitingForChoice" timeoutFrames="30"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:d7e61971f0de455cb16e48d7216dd360" timeoutFrames="30"/>
+	<Expect watch="Overworld.Talking" equals="1"/>
+	<Tap slot="Key.D" hold="2"/>
+	<AdvanceSimulation frames="19"/> <!-- 한 칸 걸음 길이 동안 걷지 않는다(일어나지 않음 — 시간이 내용) -->
+	<Expect watch="Overworld.HeroTileX" equals="1"/>
+	<Expect watch="Dialogue.State" target="Guide" is="WaitingForChoice"/>
+	<DevCommand line="exec Guide pickChoice 1"/>
+	<WaitUntil watch="Dialogue.Node" target="Guide" equals="4" timeoutFrames="10"/> <!-- 둘째 줄의 대사 -->
+	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
+	<Expect watch="Dialogue.Choices" target="Guide" equals="1"/>
+	<Expect watch="Overworld.Talking" equals="1"/>
+	<Tap slot="Key.E" hold="1"/>
+	<WaitUntil watch="Overworld.Talking" equals="0" timeoutFrames="30"/>
+	<Expect watch="Overworld.FinishedTalks" equals="1"/>
+	<AdvanceSimulation frames="30"/> <!-- 대화를 닫은 직후의 상호작용 잠금 동안은 걷기 입력을 받지 않는다 -->
+
+	<!-- ② 같은 맵 워프 -->
+	<Tap slot="Key.D" hold="2"/>
+	<WaitUntil watch="Overworld.HeroTileX" equals="2" timeoutFrames="40"/>
+	<Expect watch="Overworld.HeroTileY" equals="2"/>
+	<WaitUntil watch="Overworld.HeroWalking" equals="0" timeoutFrames="40"/>
+	<Tap slot="Key.D" hold="2"/>
+	<WaitUntil watch="Overworld.HeroTileX" equals="6" timeoutFrames="40"/>
+	<Expect watch="Overworld.HeroTileY" equals="2"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:fea4e65b8c97426883b1bdd5c61b3e41"/>
+	<WaitUntil watch="Overworld.HeroWalking" equals="0" timeoutFrames="40"/>
+	<Tap slot="Key.D" hold="2"/>
+	<WaitUntil watch="Overworld.HeroTileX" equals="7" timeoutFrames="40"/>
+	<Expect watch="Overworld.HeroTileY" equals="2"/>
+	<WaitUntil watch="Overworld.HeroWalking" equals="0" timeoutFrames="40"/>
+	<Tap slot="Key.D" hold="2"/>
+	<WaitUntil watch="Overworld.HeroTileX" equals="1" timeoutFrames="40"/>
+	<Expect watch="Overworld.HeroTileY" equals="4"/>
+	<WaitUntil watch="Overworld.HeroWalking" equals="0" timeoutFrames="40"/>
+
+	<!-- ③ 다른 맵 워프 -->
+	<Tap slot="Key.D" hold="2"/>
+	<WaitUntil watch="Overworld.HeroTileX" equals="2" timeoutFrames="40"/>
+	<Expect watch="Overworld.HeroTileY" equals="4"/>
+	<WaitUntil watch="Overworld.HeroWalking" equals="0" timeoutFrames="40"/>
+	<Tap slot="Key.D" hold="2"/>
+	<WaitUntil watch="Scene.ActivePath" isAsset="guid:a29e1c26cf4847899c38a80ba649ecf9" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Overworld.HeroTileX" equals="2" timeoutFrames="30"/>
+	<Expect watch="Overworld.HeroTileY" equals="1"/>
+	<Expect watch="Minigame.Active" is="none"/>
+
+	<!-- ④ 야생 조우 -->
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Minigame.Active" is="classicjrpg" timeoutWall="60"/>
+	<Release slot="Key.D"/>
+	<WaitUntil watch="JRPG.Gold" equals="10" timeoutWall="60"/> <!-- 전투 미니게임의 판이 섰다 -->
+	<Pass/>
+</Scenario>

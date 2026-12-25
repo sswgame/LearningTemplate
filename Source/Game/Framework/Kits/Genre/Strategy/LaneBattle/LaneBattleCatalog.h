@@ -262,7 +262,7 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. */
-        static constexpr const utf8* kDataKind         = "LaneBattleCatalog";
+        static constexpr const utf8* kDataKind         = "lanebattle";
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".lanebattle.xml", AssetSuffixRole::Plain },
         };

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  놀이기구 고장(theme_park.parklayout.xml 의 rideBreakdownChance) — 자동 건설한 공원에서 손님이 타다 보면 고장이 난다.
+  실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/theme_park/theme_park_breakdown.scenario.xml -unattended
+-->
+<Scenario name="game.theme_park.theme_park_breakdown" fixedDelta="0.0166667" timeoutFrames="20000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:d23c8112e4cd8e4e73bdbb3575df4281"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
+	<!-- 고장은 한 바퀴마다 10% 라 5 분(놀이기구 운행 20 번 안팎)으로는 한 번도 안 날 수 있다 — 시한은 게임 시간 20 분이다. 게임 상태만 읽는 대기라 실행기가 배속을 건다(gv_scenarioTimeScale). -->
+	<WaitUntil watch="ThemePark.BreakdownCount" atLeast="1" timeoutFrames="72000"/>
+	<Expect watch="ThemePark.BreakdownCount" atLeast="1"/>
+	<Pass/>
+</Scenario>

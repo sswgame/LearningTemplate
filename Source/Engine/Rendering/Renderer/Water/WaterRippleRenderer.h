@@ -24,7 +24,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHITextureSlot.h"
 #include "Engine/World/Environment/Water/WaterWakeComponent.h"
 
-#include "shared/root_constant_blocks.hlsli"
+#include "shared/common/root_constant_blocks.hlsli"
 #include "shared/water/water_ripple_math.hlsli"
 
 namespace sw

@@ -33,8 +33,8 @@
 
 namespace sw
 {
-    // 에디터 확장 CameraPresets 의 글(엔진 현지화 폴더의 `editor_plugins/camera_presets/`) — 이 모듈이 올라온 동안만 조회 사슬에 든다. 배포 팩에 담지 않는다.
-    SW_LOCALIZATION_PROJECT( EditorPluginCameraPresetsText, "engine/localization/editor_plugins/camera_presets/camera_presets.locproject.xml" );
+    // 에디터 확장 CameraPresets 의 글(에디터 현지화 폴더의 `plugins/camera_presets/`) — 이 모듈이 올라온 동안만 조회 사슬에 든다. 배포 팩에 담지 않는다.
+    SW_LOCALIZATION_PROJECT( EditorPluginCameraPresetsText, "editor/localization/plugins/camera_presets/camera_presets.locproject.xml" );
 } // namespace sw
 
 namespace sw::editor

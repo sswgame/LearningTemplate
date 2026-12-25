@@ -19,7 +19,7 @@ using namespace sw::editor;
 namespace
 {
     /** @brief 4 × 4 아틀라스의 규칙 타일 하나(위가 비면 1, 기본 5)입니다. */
-    constexpr const utf8* kTileSetXML = "<TileSet atlas=\"engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\">"
+    constexpr const utf8* kTileSetXML = "<TileSet atlas=\"dev/engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\">"
                                         "  <RuleTile name=\"ground\" cell=\"5\" solid=\"true\" outside=\"same\">"
                                         "    <Rule pattern=\".x. ... ...\" cell=\"1\"/>"
                                         "  </RuleTile>"

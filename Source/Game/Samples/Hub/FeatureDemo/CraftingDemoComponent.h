@@ -2,7 +2,7 @@
  * @file CraftingDemoComponent.h
  * @brief 제작(`Crafter`)의 시연입니다 — 같은 씬 캐릭터의 가방에서 재료를 꺼내 작업대 대기열에 넣고, 끝난 결과를 가방에 넣습니다.
  * @details 레시피는 데이터(`*.recipes.xml`)이고 명령은 `craft.enqueue` · `craft.cancel` · `craft.learn` · `craft.level` 이다. 대기열과 배운 레시피는 세이브가 싣는다(가방은 장비 컴포넌트가 싣는다).
- *          시나리오: `dev/game/automation/testbed/crafting.scenario.xml`(무대 maps/inventory_demo).
+ *          시나리오: `dev/game/automation/gameplay/crafting.scenario.xml`(무대 maps/gameplay/inventory_demo).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

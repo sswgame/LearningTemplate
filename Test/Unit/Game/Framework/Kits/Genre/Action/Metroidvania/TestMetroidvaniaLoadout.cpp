@@ -147,7 +147,7 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, BrokenElementsAreSkipped )
 }
 
 /**
- * @brief [MetroidvaniaCatalogTest] 없는 능력을 주는 줍는 것은 로드 실패다(필수 참조 — `engine/settings/datacatalogreferences.xml`). 부적은 아이템 카탈로그의 id 라 판을 열 때 본다
+ * @brief [MetroidvaniaCatalogTest] 없는 능력을 주는 줍는 것은 로드 실패다(필수 참조 — `engine/settings/data_catalog_references.xml`). 부적은 아이템 카탈로그의 id 라 판을 열 때 본다
  */
 SW_TEST_CASE( MetroidvaniaCatalogTest, PickupNamingAnUnknownGrantFailsTheLoad )
 {

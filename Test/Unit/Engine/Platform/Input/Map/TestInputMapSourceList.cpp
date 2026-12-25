@@ -53,7 +53,7 @@ namespace
 SW_TEST_CASE( InputMapSourceListTest, SettingsFileStacksMapsInOrder )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( InputMapSourceList::loadFromSettings( map, AssetID{ "dev/engine/data/bundle_test/bundle_test.gamesettings.xml" } ) );
+    SW_REQUIRE_TRUE( InputMapSourceList::loadFromSettings( map, AssetID{ "dev/engine/definitions/catalogs/bundle_test.gamesettings.xml" } ) );
 
     SW_EXPECT_EQUAL( uint32{ 2 }, map.getSourceCount() );
     SW_EXPECT_TRUE( map.hasAction( hashed_string( "Move" ) ) );
@@ -70,7 +70,7 @@ SW_TEST_CASE( InputMapSourceListTest, SettingsFileStacksMapsInOrder )
  */
 SW_TEST_CASE( InputMapSourceListTest, SettingsFileIsRecognizedByItsPlace )
 {
-    SW_EXPECT_TRUE( InputMapSourceList::isSettingsFile( "game/data/hub/hub.gamesettings.xml" ) );
+    SW_EXPECT_TRUE( InputMapSourceList::isSettingsFile( "game/definitions/hub/hub.gamesettings.xml" ) );
     SW_EXPECT_FALSE( InputMapSourceList::isSettingsFile( "game/input/shooter_3d/shooter.input.xml" ) );
     SW_EXPECT_FALSE( InputMapSourceList::isSettingsFile( "gamesettings.xml" ) );
 }

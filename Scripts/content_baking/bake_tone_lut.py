@@ -10,7 +10,7 @@
 `--dds` 는 남의 LUT(Tony McMapface 의 48³ RGB9E5 3D DDS)를 같은 띠로 옮긴다. 그 결과물의 라이선스 고지는 Content/common/resource/credits.md 에 있다.
 
   py -3 -m Scripts bake-tone-lut --curve agx --out Content/engine/raw/dev/textures/post_process/lut_tone_agx.png
-  py -3 -m Scripts bake-tone-lut --dds <받은 폴더>/tony_mc_mapface.dds --out Content/common/raw/textures/tonymcmapface/lut_tone_tonymcmapface.png
+  py -3 -m Scripts bake-tone-lut --dds <받은 폴더>/tony_mc_mapface.dds --out Content/common/raw/textures/h3r2tic/tony_mc_mapface/lut_tone_tonymcmapface.png
 """
 
 from __future__ import annotations

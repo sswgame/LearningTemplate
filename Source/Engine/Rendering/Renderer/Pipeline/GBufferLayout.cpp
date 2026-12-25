@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 
-#include "shared/shading_math.hlsli"
+#include "shared/surface/shading_math.hlsli"
 
 namespace sw
 {

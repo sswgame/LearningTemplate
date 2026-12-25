@@ -1,4 +1,4 @@
-// FlagTableTest: 팩 플래그 표 파일(<팩>/data/flags.xml)의 선언 꼴과 선언 표(FlagRegistry). 선언된 이름만 플래그이고(대소문자 무시), 두 팩이 다른 철자로 적으면 오류다.
+// FlagTableTest: 팩 플래그 표 파일(<팩>/definitions/**/*.flags.xml)의 선언 꼴과 선언 표(FlagRegistry). 선언된 이름만 플래그이고(대소문자 무시), 두 팩이 다른 철자로 적으면 오류다.
 #include "pch.h"
 
 #include "Core/String/StringUtil.h"
@@ -43,13 +43,13 @@ SW_TEST_CASE( FlagTableTest, SameFlagInTwoTablesMustMatchItsSpelling )
     SW_EXPECT_FALSE( FlagRegistry::declare( hashed_string{} ).has_value() );
 }
 
-/** @brief [FlagTableTest] 기동은 게임 목록의 팩마다 플래그 표를 읽는다(testbed · ghosthunt · coopscavenger 의 data/flags.xml). 확장 팩(모드)의 깃발은 기본 팩이 선언하지 않는다 */
+/** @brief [FlagTableTest] 기동은 게임 목록의 팩마다 플래그 표를 읽는다(testbed · ghosthunt · coopscavenger 의 *.flags.xml). 확장 팩(모드)의 깃발은 기본 팩이 선언하지 않는다 */
 SW_TEST_CASE( FlagTableTest, PackTableIsDeclaredAtStartup )
 {
     SW_EXPECT_TRUE( FlagRegistry::isDeclared( "alarm" ) );
     SW_EXPECT_TRUE( FlagRegistry::isDeclared( "door.parlor" ) );
     SW_EXPECT_TRUE( FlagRegistry::isDeclared( "scavenger.unlocked.room1" ) );
-    SW_EXPECT_FALSE( FlagRegistry::isDeclared( "velmora.visited.tidecaves" ) ); // mods/velmora_tidecaves/data/flags.xml
+    SW_EXPECT_FALSE( FlagRegistry::isDeclared( "velmora.visited.tidecaves" ) ); // mods/velmora_tidecaves/definitions/velmora_tidecaves.flags.xml
 }
 
 /** @brief [FlagTableTest] 세션 중에 붙는 팩이 더한 플래그만 모아 뺀다. 다른 표가 이미 선언한 플래그는 남고, 선택기 목록(`collectAll`)은 이름순이다 */

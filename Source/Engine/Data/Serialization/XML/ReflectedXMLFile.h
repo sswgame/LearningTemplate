@@ -80,7 +80,7 @@ namespace sw
     {
         /**
          * @brief 리플렉션 desc 를 XML 에서 읽습니다.
-         * @param assetID 에셋 id (`engine/pipeline/forward/forward_pipeline.xml` 등).
+         * @param assetID 에셋 id (`engine/pipelines/forward/forward_pipeline.xml` 등).
          * @param outDesc 읽어 채울 desc. 실패하면 부르기 전 값 그대로입니다(새 desc 에 읽고 다 읽었을 때만 옮긴다 — `readStaged`).
          * @return 성공 여부. TypeInfo 가 없거나(리플렉션 생성 누락) 파일을 못 읽으면 false.
          * @details 실패 로그는 이 함수가 남깁니다. 부르는 쪽마다 다른 문장을 적으면 무엇이 실패했는지

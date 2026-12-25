@@ -1,6 +1,6 @@
 /**
  * @file NetEmulationPresetTable.h
- * @brief 회선 흉내 프리셋 표(`engine/settings/netemulation.presets.xml`)입니다. 개발 명령 · 에디터 회선 조절 · 부하 시나리오가 이 표 하나를 읽습니다.
+ * @brief 회선 흉내 프리셋 표(`engine/settings/net_emulation.presets.xml`)입니다. 개발 명령 · 에디터 회선 조절 · 부하 시나리오가 이 표 하나를 읽습니다.
  * @details 언리얼 `DefaultEngine.ini` 의 `[PacketSimulationProfile.*]`, 유니티 Network Simulator 프리셋 자산과 같은 자리입니다. 값은 한 방향(보내는 쪽)이고,
  *          표는 이름 · 표시 이름 · 여섯 값만 듭니다. 흉내 자체(`NetEmulationConditions`)는 Core 가 하고 이 표는 그 조건을 만듭니다(Core 는 리플렉션 아래 티어라 표를 읽지 못합니다).
  */

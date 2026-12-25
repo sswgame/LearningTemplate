@@ -2,7 +2,7 @@
 <!--
   메트로배니아 미니게임(동굴 세 방 — 2단 점프를 주워 알현실의 파수꾼을 쓰러뜨린다) — Metroidvania 키트. 규칙(*.metroidvania.xml)은 게임 기능 Metroidvania 가 미니게임 범위에 건다.
   맵의 MetroidvaniaGameMode 오브젝트에 MetroidvaniaGameModeComponent → MetroidvaniaViewComponent(Game_Client_Metroidvania) → HUDControllerComponent 가 그 순서로 붙는다.
-  입력은 걷기 공통 레이어와 Metroidvania 레이어(data/metroidvania/metroidvania.input.xml)만 켠다. 탐험이라 안에서 저장한다.
+  입력은 걷기 공통 레이어와 Metroidvania 레이어(definitions/metroidvania/metroidvania.input.xml)만 켠다. 탐험이라 안에서 저장한다.
   시나리오 automation/metroidvania_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다.
 -->
-<Minigame name="metroidvania" map="guid:0efedf80b1bc41639e55f62b4dd7ab27" entry="SceneSwitch" portalSlot="14" saveAllowed="true" features="Metroidvania" inputContexts="Movement,Metroidvania" catalogs="MetroidvaniaCatalog"/>
+<Minigame name="metroidvania" map="guid:0efedf80b1bc41639e55f62b4dd7ab27" entry="SceneSwitch" portalSlot="14" saveAllowed="true" features="Metroidvania" inputContexts="Movement,Metroidvania" catalogs="metroidvania"/>

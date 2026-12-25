@@ -579,7 +579,7 @@ namespace sw::editor
     {
         _bGameDataLoaded = SW_FALSE;
         // data 폴더(활성 게임이 싣는 팩마다)는 여기(에디터 스레드)서 찾아 넘긴다 — 에디터 상태는 워커가 읽지 않는다.
-        _gameDataJob.start<&EditorLocalizationCommands::collectGameDataJob>( "EditorGameDataScan", EditorLocalizationCommands::collectGameDataFolderPaths() );
+        _gameDataJob.start<&EditorLocalizationCommands::collectGameDataJob>( "EditorGameDataScan", EditorLocalizationCommands::collectGameDataFolders() );
     }
 
     void DataTableViewModel::replaceGameDataRawText( string_view text )

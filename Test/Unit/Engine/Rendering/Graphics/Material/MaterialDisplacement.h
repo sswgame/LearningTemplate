@@ -10,7 +10,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "shared/binding/binding_slots.hlsli"
-#include "shared/displacement_math.hlsli"
+#include "shared/surface/displacement_math.hlsli"
 
 namespace sw
 {

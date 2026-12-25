@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 진열대 상점 시연(maps/gameplay/commerce_demo)의 점원 호감도. 대화(exec CommerceDemo talk)는 하루 한 번만 호감을 올린다. -->
+<ReputationCatalog>
+  <Faction id="npc.merchant" min="0" max="100" start="0">
+    <Tier name="Stranger" min="0"/><Tier name="Regular" min="10"/>
+    <Activity id="talk" points="10" perDay="1"/>
+  </Faction>
+</ReputationCatalog>

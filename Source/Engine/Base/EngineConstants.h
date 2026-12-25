@@ -61,14 +61,14 @@ namespace sw
         /** @brief 씬(맵) 폴더 이름입니다. */
         inline constexpr const utf8* kMapsFolder = "maps";
         /** @brief 데이터 테이블 폴더 이름입니다. */
-        inline constexpr const utf8* kDataFolder = "data";
+        inline constexpr const utf8* kDefinitionsFolder = "definitions";
         /** @brief 현지화 폴더 이름입니다. */
         inline constexpr const utf8* kLocalizationFolder = "localization";
         /** @brief 프리셋 폴더 이름입니다. */
         inline constexpr const utf8* kPresetsFolder = "presets";
 
         /** @brief 엔진 셸 기동 XML 입니다(Content 기준 상대 경로). */
-        inline constexpr const utf8* kEngineDefaultAssets = "engine/data/engine.defaultassets.xml";
+        inline constexpr const utf8* kEngineDefaultAssets = "engine/definitions/catalogs/engine.defaultassets.xml";
         /** @brief 팩 매니페스트(`ContentPackManifest`)가 게임 설정 파일을 적는 종류 이름입니다. 런타임은 이 줄로 설정 파일을 찾는다. */
         inline constexpr const utf8* kGameSettingsKind = "gamesettings";
     } // namespace constant::path

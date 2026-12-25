@@ -1,6 +1,6 @@
 /**
  * @file PhysicsSettings.h
- * @brief 사람이 고치는 물리 설정입니다. 충돌 채널 · 충돌 프로필(응답), 물리 재질, 중력, 고정 스텝을 담습니다(`engine/physics/physicssettings.xml`).
+ * @brief 사람이 고치는 물리 설정입니다. 충돌 채널 · 충돌 프로필(응답), 물리 재질, 중력, 고정 스텝을 담습니다(`engine/physics/physics_settings.xml`).
  * @details 충돌은 언리얼 충돌 체계와 같은 세 층이다.
  *          - 채널(`CollisionChannelDef`): 이름 있는 칸 32 개 이하. 오브젝트 채널(바디의 종류: WorldStatic · Pawn · Projectile …)과 트레이스 채널(질의의 종류: Visibility · Camera).
  *          - 프로필(`CollisionProfileDef`): 오브젝트 채널 하나 + 채널마다의 응답(막음 · 겹침 · 무시, 적지 않은 채널은 그 채널의 기본 응답) + 질의 · 물리 켜기. 32 개 이하이고 차례가 바디의 레이어 번호다.
@@ -134,7 +134,7 @@ namespace sw
         /** @brief 3D 캐릭터 일괄 이동 청크 수의 상한입니다(`_characterChunkCount`). */
         static constexpr uint32 kMaxCharacterChunkCount = 64;
         /** @brief 물리 설정 데이터 파일 종류입니다(등록은 `PhysicsSettings.cpp` 의 `SW_ASSET_TYPE` 가 로더를 더한다). 충돌 응답 창이 이 정의로 문서를 가른다. */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "physicssettings", AssetPathRule{ {}, {}, "physicssettings.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "physicssettings", AssetPathRule{ {}, {}, "physics_settings.xml" }, {} );
 
         PROPERTY( Tooltip = "3D gravity", Units = "m/s2" )
         float3 _gravity{ 0.0f, -constant::physics::kDefaultGravity, 0.0f };

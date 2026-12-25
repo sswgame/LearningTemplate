@@ -255,7 +255,7 @@ test('the SW profile on this repository: every macro call under Source is in the
     assert.ok(fs.existsSync(path.join(kRepositoryRoot, 'Content/editor/dev', listScenario.find((value) => value.startsWith('dev/editor/')).slice('dev/editor/'.length))));
     assert.equal(scenarioSource.separator, ',', '-scenario takes several paths joined by a comma');
     const listScene = await ValueSource.collectValueCandidates(kRepositoryRoot, ValueSource.findValueSource(loaded.profile, EntryKind.GlobalVariable, 'gv_firstScene'));
-    assert.ok(listScene.includes('dev/engine/maps/editor_test.scene.xml'), 'a development scene carries the dev/ domain');
+    assert.ok(listScene.includes('dev/engine/maps/world/editor_test.scene.xml'), 'a development scene carries the dev/ domain');
     assert.ok(listScene.some((value) => value.startsWith('game/maps/')), 'a content scene has no root folder in its asset path');
 });
 

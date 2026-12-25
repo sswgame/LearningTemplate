@@ -267,7 +267,7 @@ SW_TEST_CASE( ConfigManagerTest, DefaultRenderPipelineMustBeAFamilyFile )
 {
     JSONDocument document;
     SW_REQUIRE_TRUE( openEngineConfigDocument( document ) );
-    document.getRoot().get( "_render" ).set( "_defaultRenderPipeline" ).setString( "engine/pipeline/deferred_pipeline.xml" );
+    document.getRoot().get( "_render" ).set( "_defaultRenderPipeline" ).setString( "engine/pipelines/deferred/deferred_pipeline.xml" );
     const expected<string> outside = document.dump();
     SW_REQUIRE_TRUE( outside.has_value() );
     SW_EXPECT_LOG( "RenderSettings.DefaultPipelineNotInFamily" );

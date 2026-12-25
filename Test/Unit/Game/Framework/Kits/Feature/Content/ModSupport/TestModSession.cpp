@@ -525,7 +525,7 @@ SW_TEST_CASE( ModSessionTest, ModMaterialsJoinTheTagIndexWhileApplied )
     const AbsolutePath      source  = request._installFolder.join( "lantern" ).join( ModPackBuilder::kSourceFolderName );
     SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
     SW_REQUIRE_TRUE( Internal::writeAsset( source.join( "mods/lantern/materials/glow.material" ), "0000000000000000000000000000c0ff", R"(
-<MaterialDef formatVersion="0" name="Glow" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+<MaterialDef formatVersion="0" name="Glow" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
 		<_staticSwitches>
 			<item name="Glow" keyword="MATERIAL_GLOW" bEnabled="1" bShaderFeature="1"/>

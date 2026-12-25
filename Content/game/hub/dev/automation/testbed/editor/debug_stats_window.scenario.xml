@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  에디터 시나리오 — 게임 디버거 통계 창(debugStats). 무대 maps/gimmick_showcase 의 값을 감시 값으로 판정한다.
+  에디터 시나리오 — 게임 디버거 통계 창(debugStats). 무대 maps/gameplay/gimmick_showcase 의 값을 감시 값으로 판정한다.
   ① levels 섹션의 줄이 뜨고 손으로 건 예산을 넘은 줄 하나만 경고다. ② 줄을 누르면 그 값의 시간 그래프가 쌓인다. ③ CSV 내보내기 두 가지.
   ④ gameplay 섹션을 거르고 RotatingPlatform 줄을 누르면 선택과 디버그 대상이 그 오브젝트다.
   데이터 예산은 끄고 보고 끝에서 되살린다. 에디터 단계를 쓰므로 게임 체인이 줍지 않게 하위 폴더 editor/ 에 둔다.

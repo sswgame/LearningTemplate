@@ -1,7 +1,7 @@
 /**
  * @file SurfaceKindCatalog.h
  * @brief 표면 종류 표입니다. 바닥이 무엇인지(눈 · 모래 · 돌 · 물)와 그 표면이 하는 일(사건 반응 · 이동 계수 · 구름 저항 · 그립 · 지역 프로필)을 한 곳에 둡니다.
- * @details 표면 종류의 이름은 물리 재질 이름과 같다(`physicssettings.xml` 의 `_listMaterial`) — 콜라이더는 재질을, 지형 레이어는 그 레이어가 뜻하는 재질
+ * @details 표면 종류의 이름은 물리 재질 이름과 같다(`physics_settings.xml` 의 `_listMaterial`) — 콜라이더는 재질을, 지형 레이어는 그 레이어가 뜻하는 재질
  *          (`TerrainLayer::_physicsMaterial`)을, 물은 표의 `_waterKind` 를 낸다(`SurfaceSample`). 언리얼 `UPhysicalMaterial::SurfaceType` · 랜드스케이프 레이어의
  *          물리 재질과 같은 자리다 — 형식(콜라이더 · 높이장 · 물)마다 데이터를 합치지 않고, 각 형식이 재질 이름 하나를 내는 어댑터가 된다.
  *          물리 마찰(`PhysicsMaterialDef::_friction`)과 게임 이동 계수(`_moveScale`)는 같은 값이라고 가정하지 않는다 — 얼음은 미끄럽지만 걷는 속도는 그대로다.
@@ -19,7 +19,7 @@
  *
  *          XML 예(`ReflectedXMLFile`):
  *          @code
- *          <SurfaceKindCatalog _waterKind="Water" _deformResolution="512" _deformExtent="16" _deformDepthRange="0.15" _wetnessCollection="engine/materials/weather.matparams.xml"
+ *          <SurfaceKindCatalog _waterKind="Water" _deformResolution="512" _deformExtent="16" _deformDepthRange="0.15" _wetnessCollection="engine/materials/nature/weather.matparams.xml"
  *                            _wetnessParameter="Weather" _wetThreshold="0.5" _wetFeetSteps="6" _wetPrintSize="0.12,0.26" _wetPrintDrySpeed="0.05" _stepEffectPoolSize="16">
  *            <_listKind>
  *              <SurfaceKindDef _name="Snow" _moveScale="0.85">

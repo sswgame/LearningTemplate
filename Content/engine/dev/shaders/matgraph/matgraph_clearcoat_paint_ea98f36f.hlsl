@@ -4,7 +4,7 @@
 #define MATERIAL_LOBE_COAT
 #define SW_MATERIAL_GRAPH_SHADING_MODEL 5
 #define SW_MATERIAL_GRAPH_COAT_SHADING_MODEL 5
-#include "lighting.hlsli"
+#include "lighting/lighting.hlsli"
 
 SW_MATERIAL_BEGIN
 {

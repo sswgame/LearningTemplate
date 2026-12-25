@@ -1,6 +1,6 @@
 /**
  * @file PackStorageSettings.h
- * @brief 팩 항목의 저장 방식 설정(`engine/settings/packstorage.xml`, `EngineDefaultAssets::_packStorage`)입니다 - 압축하지 않고 담는 확장자.
+ * @brief 팩 항목의 저장 방식 설정(`engine/settings/pack_storage.xml`, `EngineDefaultAssets::_packStorage`)입니다 - 압축하지 않고 담는 확장자.
  * @details 쿠커(`PackCooker`)와 모드 팩 빌더(`ModPackBuilder`)가 같은 파일을 읽는다. 모드 팩은 배포본(`Config/` 가 없다)에서도 묶을 수 있어야 해서 팩 설정(`PackConfig.json`)이 아니라 엔진 데이터다 -
  *          예전에는 같은 목록을 팩 설정과 게임마다의 모드 설정이 따로 들어 한쪽만 고칠 수 있었다.
  */

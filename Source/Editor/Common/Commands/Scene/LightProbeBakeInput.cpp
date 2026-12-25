@@ -17,7 +17,7 @@
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 
-#include "shared/shading_math.hlsli"
+#include "shared/surface/shading_math.hlsli"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"

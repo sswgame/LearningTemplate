@@ -12,7 +12,7 @@
 namespace sw
 {
     /** @brief 해상도 견본 표의 데이터 파일 종류입니다(스키마 테스트가 이 줄로 표를 읽어 본다). */
-    SW_ASSET_TYPE( UIResolutionPresets, AssetTypeDesc::makeDataFile( "uiresolutions", AssetPathRule{ "engine/", {}, "/settings/uiresolutions.xml" }, AssetTypeLoader::of<UIResolutionPresetTable>() ) );
+    SW_ASSET_TYPE( UIResolutionPresets, AssetTypeDesc::makeDataFile( "uiresolutions", AssetPathRule{ "engine/", {}, "/settings/ui_resolutions.xml" }, AssetTypeLoader::of<UIResolutionPresetTable>() ) );
 
     uint32 UIResolutionPresetTable::findDefaultIndex() const
     {

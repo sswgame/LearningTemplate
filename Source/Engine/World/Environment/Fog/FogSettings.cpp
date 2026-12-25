@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "shared/fog_height_math.hlsli"
+#include "shared/sky/fog_height_math.hlsli"
 
 namespace sw
 {

@@ -86,7 +86,7 @@ class ScenarioReachTest(unittest.TestCase):
         self.assertEqual([(reach.path, reach.list_scenario) for reach in list_reach], [("Source/Game/Probe.h", ("dev/game/automation/g/idle.scenario.xml",))])
 
     def test_wide_file_is_sampled_and_the_narrow_file_goes_first(self) -> None:
-        wide = Reach("engine/shaders/common.hlsli", tuple(f"s{index}.scenario.xml" for index in range(10)))
+        wide = Reach("engine/shaders/common/common.hlsli", tuple(f"s{index}.scenario.xml" for index in range(10)))
         narrow = Reach("game/g/a.material", ("z.scenario.xml",))
         chosen, list_line = select_reached([wide, narrow], {"s0.scenario.xml"}, per_file=3, total=3)
         self.assertEqual(len(chosen), 3)

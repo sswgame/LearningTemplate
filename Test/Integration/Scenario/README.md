@@ -6,7 +6,7 @@
 
 ```xml
 <Scenario name="engine.debughud" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:18182025ed2be61069d33dff8765efc9"/>     <!-- 기동 때만 정해지는 값(체인은 부모 App 이 자식 명령줄로 옮긴다). 에셋은 guid: 로 적는다(dev/editor/maps/fog/fog_showcase.scene.xml) -->
+	<Launch variable="gv_firstScene" value="guid:18182025ed2be61069d33dff8765efc9"/>     <!-- 기동 때만 정해지는 값(체인은 부모 App 이 자식 명령줄로 옮긴다). 에셋은 guid: 로 적는다(dev/editor/maps/outdoor/fog_showcase.scene.xml) -->
 	<AllowLog id="Audio.DeviceLost" reason="CI 러너에 오디오 장치가 없다"/>           <!-- 이 시나리오에서 나와도 되는 로그 id -->
 	<DevCommand line="hud off"/>
 	<WaitUntil watch="DebugHUDSubsystem.Shown" equals="0" timeoutFrames="60"/>                  <!-- 조건이 설 때까지 -->
@@ -72,7 +72,7 @@
 
 - 값 안의 `{scale}` 은 이번 규모로, `{scale*K}` 는 K(양의 정수) 배로 바뀐다(`<Launch>` 값 · 개발 명령 · `<Expect>`). 규모는 `-scenario-scale=` 로 받고 없으면 `scales` 의 첫 값이다. 목록에 없는 규모와 틀린 모양은 읽기 오류다.
 - `<BeginLoadWindow/>` 가 하나 있어야 한다. 준비가 끝난 자리에 두면 그 프레임에 측정 창이 열린다.
-- 손으로 돌릴 때: `App -scenario=dev/game/automation/testbed/load/<이름>.scenario.xml -scenario-scale=<규모> -memory-tracking -unattended`. 보고는 `Automation/<시나리오>/<프로세스>/profile.report.json` 이고 구간 기록(`<EndFrameStats file>`)이 옆에 남는다.
+- 손으로 돌릴 때: `App -scenario=dev/game/automation/star_skirmish/load/<이름>.scenario.xml -scenario-scale=<규모> -memory-tracking -unattended`. 보고는 `Automation/<시나리오>/<프로세스>/profile.report.json` 이고 구간 기록(`<EndFrameStats file>`)이 옆에 남는다.
 - `-scenario-load-check` 는 측정 창과 보고를 열지 않고 같은 단계를 돈다(체인용). `-scenario-load-frames=N` 은 프레임 수를 바꾼다(긴 실행).
 - 판정은 `py -3 -m Scripts load-budget check`(묶음 검증의 load 단계)가 예산 표 `Config/Verify/LoadBudgets.json` 으로 한다. 문턱은 그 표의 머리 칸에 있다: 규모마다 프레임 중앙값 · p95 · 선언한 스코프 · 구간의 시간과 프레임당 할당 수 · 메모리 태그 최고치, 이웃한 두 규모의 증가율, 창 안의 메모리 기울기. 판정과 별개로 개체 하나가 늘 때 드는 시간과 가장 작은 규모에서 느린 스코프를 표로 찍는다.
 

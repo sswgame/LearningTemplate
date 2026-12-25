@@ -30,7 +30,7 @@ namespace sw
      *          성공은 루트 읽기의 답(`isLoaded` 오버로드)이 참이고 문맥에 오류가 없을 때뿐이다(전부 아니면 없음 — 언리얼 `UDataTable` 가져오기처럼 틀린 행이 있는 표는 받지 않는다).
      *          루트 표 읽기(`readInDocumentOrder` · `readInTableOrder`)는 엔진 표 읽기의 결과(`XMLElementReadResult`)를 그대로 돌려주고, 빈 파일 경고(`XMLCatalog.NoEntries`)만 더한다.
      *          선언은 여기, 몸통은 표 줄(`XMLCatalogElement`)과 함께 `XMLCatalogElement.h` 에 둔다(몸통은 XML 헤더를 끌어온다).
-     *          루트 읽기 뒤에 카탈로그 참조 규칙(데이터 표 `engine/settings/datacatalogreferences.xml` — `DataCatalogReferenceRules`)을 보고 필수 참조가 깨졌으면 실패다.
+     *          루트 읽기 뒤에 카탈로그 참조 규칙(데이터 표 `engine/settings/data_catalog_references.xml` — `DataCatalogReferenceRules`)을 보고 필수 참조가 깨졌으면 실패다.
      *          쿠커가 팩에 담기 전에 같은 표로 같은 검사를 한다 — 에디터 · 쿠커 · 런타임이 같은 답을 낸다. 팩의 카탈로그는 이진 쿠킹본(`XMLBinary`)이라 배포 읽기는 글자 해석도 이 검사도 하지 않는다.
      *          `GameDataXML::loadFromAsset` · `loadFromDetachedText`(다른 카탈로그를 함께 받는 문맥 버전 포함)도 이 몸통을 쓴다 — 문서 열기 · 루트 찾기는 여기 하나다.
      */

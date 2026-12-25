@@ -51,8 +51,8 @@ namespace
 SW_TEST_CASE( DestructionPreviewViewModelTest, OnlyProfilePathsAreDocuments )
 {
     SW_EXPECT_TRUE( DestructionPreviewViewModel::isProfilePath( "engine/destruction/wood.destruction.xml" ) );
-    SW_EXPECT_FALSE( DestructionPreviewViewModel::isProfilePath( "engine/physics/samples/chain.physics.xml" ) );
-    SW_EXPECT_FALSE( DestructionPreviewViewModel::isProfilePath( "dev/editor/models/crate_medium.fracture" ) );
+    SW_EXPECT_FALSE( DestructionPreviewViewModel::isProfilePath( "dev/engine/physics/samples/chain.physics.xml" ) );
+    SW_EXPECT_FALSE( DestructionPreviewViewModel::isProfilePath( "dev/editor/models/fracture/crate_medium.fracture" ) );
 }
 
 /** @brief [DestructionPreviewViewModelTest] 연 문서는 파일 글 그대로이고 편집 사본이 그 값을 든다. 없는 파일은 기본값의 새 문서다 */
@@ -197,7 +197,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, SavedProfileRoundTripsToTheSameBy
 SW_TEST_CASE( DestructionPreviewViewModelTest, NoSceneHasNoSubject )
 {
     DestructionPreviewViewModel model;
-    model.editSubjectMeshPath() = "dev/editor/models/crate_medium.mesh";
+    model.editSubjectMeshPath() = "dev/editor/models/fracture/crate_medium.mesh";
     model.commitSubjectMeshPath();
     model.syncSubject( nullptr, "engine/destruction/wood.destruction.xml" );
     model.applyImpact( nullptr );

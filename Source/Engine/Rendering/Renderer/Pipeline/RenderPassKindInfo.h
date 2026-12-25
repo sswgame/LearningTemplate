@@ -27,7 +27,7 @@
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
-#include "shared/deferred_tile_class.hlsli"
+#include "shared/lighting/deferred_tile_class.hlsli"
 
 namespace sw
 {

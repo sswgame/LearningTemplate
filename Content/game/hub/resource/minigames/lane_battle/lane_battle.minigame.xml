@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   공격로 대전 미니게임(2 대 2, 플레이어 말고는 봇) — LaneBattle 키트. 밴픽 → 웨이브 · 포탑 · 정글 · 본진.
-  규칙 · 맵 수치는 data/lane_battle/ridge.lanebattle.xml(디렉터의 _dataPath). 짧은 대전이라 안에서 저장하지 않는다.
+  규칙 · 맵 수치는 definitions/lane_battle/ridge.lanebattle.xml(디렉터의 _dataPath). 짧은 대전이라 안에서 저장하지 않는다.
   시나리오 automation/lane_battle/lane_battle_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다.
 -->
 <Minigame name="lanebattle" map="guid:be5639cc65da4fb1a30f49225164c3a9" entry="SceneSwitch" portalSlot="44" saveAllowed="false" features="LaneBattle" inputContexts="Movement,LaneBattle"/>

@@ -936,7 +936,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, RootConstantSizeMatchesShaderRow )
     using Util = ShaderBindingValidatorTestUtil;
     SW_EXPECT_LOG( Util::kViolationLogID );
 
-    const utf8* const pShader = "engine/shaders/fsr1.hlsl";
+    const utf8* const pShader = "engine/shaders/post/fsr1.hlsl";
     const uint32      bytes   = shaderslot::GPUStructSize::findBytes( pShader, shaderslot::cbname::kRootConstants );
     SW_REQUIRE_TRUE( bytes != 0 && bytes % sizeof( uint32 ) == 0 );
     // 블록을 dword 멤버로 채워 그 백엔드의 계약 자리에 둔 리플렉션입니다. cbuffer 크기는 16 바이트로 올린 값이라 판정이 보지 않는다.

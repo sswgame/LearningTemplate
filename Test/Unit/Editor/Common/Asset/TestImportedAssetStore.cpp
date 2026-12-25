@@ -36,7 +36,7 @@ namespace
     struct ImportedAssetStoreTestUtil
     {
         static constexpr const utf8* kTemplate = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="Template" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+<MaterialDef formatVersion="0" name="Template" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>
 		<item name="_color" type="Color" defaultValue="1 1 1 1" displayName="Base Color" group="Surface" bHdr="0" bSrgb="1"/>
 		<item name="_roughness" type="Range" defaultValue="1" min="0.0" max="1.0" group="Surface"/>
@@ -166,7 +166,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, SharedMaterialKeepsOnlyDifferencesAndIgnor
     ModelImportMaterial::SharedMaterialText renamed;
     ModelImportMaterial::SharedMaterialText otherValue;
     ModelImportMaterial::SharedMaterialText otherTexture;
-    const string                            parent = "engine/materials/pbr_material.material";
+    const string                            parent = "engine/materials/default/pbr_material.material";
     SW_REQUIRE_TRUE( ModelImportMaterial::makeSharedMaterialText( Util::makeFull( "mi_trim", "0.5", "common/textures/a.dds" ), Util::kTemplate, parent, first ) );
     SW_REQUIRE_TRUE( ModelImportMaterial::makeSharedMaterialText( Util::makeFull( "mi_other", "0.5", "common/textures/a.dds" ), Util::kTemplate, parent, renamed ) );
     SW_REQUIRE_TRUE( ModelImportMaterial::makeSharedMaterialText( Util::makeFull( "mi_trim", "0.25", "common/textures/a.dds" ), Util::kTemplate, parent, otherValue ) );
@@ -203,7 +203,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, SlotRoundTripsAndInstanceValuesDoNotMix )
     shared_ptr<Material> material = Material::create();
     SW_REQUIRE_TRUE( material->loadFromAsset( AssetID{ test::EditorScratchDomain::makeID( "slot_a.material" ) } ) );
     SW_EXPECT_EQUAL( string( "slot_a" ), material->getName() );
-    SW_EXPECT_EQUAL( string( "engine/shaders/pbr_lit.hlsl" ), material->getShaderPath() );
+    SW_EXPECT_EQUAL( string( "engine/shaders/surface/pbr_lit.hlsl" ), material->getShaderPath() );
     const MaterialProperty* pRoughness = material->findProperty( hashed_string( "_roughness" ) );
     const MaterialProperty* pAlbedo    = material->findProperty( hashed_string( "_albedoMap" ) );
     const MaterialProperty* pColor     = material->findProperty( hashed_string( "_color" ) );
@@ -243,7 +243,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, MaterialRemapPointsTheSlotAtTheHandMateria
     SW_REQUIRE_TRUE( AssetMeta::saveSidecar( sourcePath, AssetGUID::create(), {}, { remap } ) );
 
     const AssetPaths& assetPaths = editor::getSubsystem<AssetPaths>();
-    const string      parent     = "engine/materials/pbr_material.material";
+    const string      parent     = "engine/materials/default/pbr_material.material";
     AssetMeta sourceMeta;
     SW_REQUIRE_TRUE( AssetImportPathFilter::readSourceMeta( sourcePath, sourceMeta ) );
     SW_REQUIRE_TRUE( ModelImportMaterial::writeSharedMaterial( assetPaths, Util::makeFull( "body", "0.5", "common/textures/a.dds" ), Util::kTemplate, parent, "body", sourceMeta, sourcePath, sideFolder ) );
