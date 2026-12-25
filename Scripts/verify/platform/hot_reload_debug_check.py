@@ -1,6 +1,6 @@
 """핫 리로드 뒤 디버거 브레이크포인트가 새 모듈에서 잡히는지 자동으로 본다(py -3 -m Scripts hot-reload-debug-check [--preset 프리셋] [--variant code|layout]).
 
-lldb(Tools/LLVM — `Scripts/environment_setup/llvm.py` 가 둔다) 아래에서 Hub 의 확인 시나리오(`dev/automation/testbed/debugger/hotreload<변형>.scenario.xml`)를 띄우고:
+lldb(Tools/LLVM — `Scripts/environment_setup/llvm.py` 가 둔다) 아래에서 Hub 의 확인 시나리오(`dev/game/automation/testbed/debugger/hot_reload_<변형>.scenario.xml`)를 띄우고:
 1. `HotReloadTestComponent::computeVersion` 브레이크포인트가 처음 멈추면(리로드 전 모듈) 소스를 바꿔 SWGame 만 다시 짓는다 — 디버거가 PDB 를 쥔 채 링크가 되는지.
    변형 code 는 판 숫자만, layout 은 클래스에 PROPERTY 칸 하나와 그 생성자 값 7 을 더한다(리로드가 리플렉션 칸으로 상태를 옮기는지 — 시나리오가 본다).
 2. 이어서 시나리오가 `module.reload SWGame` 을 하고, 같은 브레이크포인트가 다른 모듈 파일(새 섀도 복사본)에서 멈추고 소스 줄이 풀리는지 본다.
@@ -96,7 +96,7 @@ class HotReloadDebugCheckCommand(Command):
             raise CommandError(f'{lldb} 이 없다 — py -3 -m Scripts setup --install 로 둔다')
         original = PROBE.read_bytes()
         patched = make_patched_probe(original.decode('utf-8'), args.variant)   # 표지가 어긋나면 짓기 전에 멈춘다
-        scenario = 'dev/automation/testbed/debugger/hot_reload_breakpoint.scenario.xml' if args.variant == 'code' else 'dev/automation/testbed/debugger/hot_reload_layout.scenario.xml'
+        scenario = 'dev/game/automation/testbed/debugger/hot_reload_breakpoint.scenario.xml' if args.variant == 'code' else 'dev/game/automation/testbed/debugger/hot_reload_layout.scenario.xml'
         log_path = get_build_dir(args.preset) / 'Testing' / 'Logs' / f'HotReloadDebug.{args.variant}.log'
         build = ['cmake', '--build', '--preset', args.preset, '--target', GAME_TARGET]
         # 리로드 전 모듈이 지금 소스와 같아야 한다(확인 컴포넌트가 없는 옛 SWGame 으로 띄우면 씬이 읽히지 않는다).

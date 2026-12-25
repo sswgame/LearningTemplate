@@ -104,11 +104,11 @@ namespace sw::editor
 
             /**
              * @brief 디스크 경로 @p diskPath 의 에셋 id 를 디스크 표기(대소문자 그대로, `/` 구분)로 돌려줍니다 — 감시 사건과 저장이 같은 규칙으로 쓴다. 트리 밖이면 빈 글입니다.
-             * @details 콘텐츠 루트 · 작업 도메인 · 원본 뿌리를 한 규칙(`AssetPaths::toContentAssetID`, 짝은 `joinContentPath`)으로 푼다.
+             * @details 콘텐츠 루트(임포트 원본도 그 아래다) · 작업 도메인을 한 규칙(`AssetPaths::toContentAssetID`, 짝은 `joinContentPath`)으로 푼다.
              */
             static string makeTreePath( string_view diskPath ) { return AssetPaths::toContentAssetID( editor::getSubsystem<AssetPaths>().getRootFolderPath(), diskPath ); }
 
-            /** @brief 감시 사건의 트리 표기(`makeTreePath`)입니다. 사건의 `_folder` 는 감시 루트(콘텐츠 루트 · 작업 도메인 폴더 · 원본 폴더)이고 `_filename` 은 그 아래 상대 경로다(`FileWatcher::pushChange`). */
+            /** @brief 감시 사건의 트리 표기(`makeTreePath`)입니다. 사건의 `_folder` 는 감시 루트(콘텐츠 루트 · 작업 도메인 폴더)이고 `_filename` 은 그 아래 상대 경로다(`FileWatcher::pushChange`). */
             static string makeEventPath( const FileChangeEvent& changeEvent ) { return makeTreePath( changeEvent.makePath().str() ); }
 
             /** @brief 울타리 표지 파일의 절대 경로입니다. */
@@ -228,7 +228,6 @@ namespace sw::editor
         , _contentWatch{}
         , _scratchAssetWatch{}
         , _scratchContentWatch{}
-        , _listSiblingRootWatch{}
         , _contentChangeSerial{ 0 }
         , _changedPath{}
         , _pIdentityRules{}
@@ -266,7 +265,8 @@ namespace sw::editor
         const FileChangeDelegate fileWatchDelegate{ SW_DELEGATE_METHOD( FileChangeDelegate, &AssetHotReloadSubsystem::onAssetFileChanged, this ) };
         const FileChangeDelegate treeWatchDelegate{ SW_DELEGATE_METHOD( FileChangeDelegate, &AssetHotReloadSubsystem::onAssetTreeChanged, this ) };
         const AbsolutePath&      rootFolder = editor::getSubsystem<AssetPaths>().getRootFolderPath();
-        _assetWatch                         = fileWatch.watch( rootFolder, ScanDepth::Recursive, listExtension, fileWatchDelegate );
+        // 임포트 원본(도메인 폴더의 `raw/`)도 이 아래다. 원본은 언리얼 Auto Reimport 처럼 다시 임포트하고, 그 산출물의 변경은 같은 감시가 다시 알린다.
+        _assetWatch = fileWatch.watch( rootFolder, ScanDepth::Recursive, listExtension, fileWatchDelegate );
         if ( _assetWatch.isActive() == false )
             return false; // 감시 창구가 이유를 남겼다
         // 디스크 목록을 가진 화면(콘텐츠 브라우저)이 다시 읽을 때를 알도록, 종류와 무관하게 모든 변경을 센다.
@@ -277,17 +277,6 @@ namespace sw::editor
         {
             _scratchAssetWatch   = fileWatch.watch( scratchFolder, ScanDepth::Recursive, listExtension, fileWatchDelegate );
             _scratchContentWatch = fileWatch.watch( scratchFolder, ScanDepth::Recursive, {}, treeWatchDelegate );
-        }
-        // 원본 뿌리도 콘텐츠 루트 밖(이웃 `Content_Raw/`)이라 따로 건다. 원본은 언리얼 Auto Reimport 처럼 다시 임포트한다(산출물은 `Content/` 감시가 다시 읽는다).
-        // 원본 트리가 없는 체크아웃은 걸 것이 없다.
-        vector<AbsolutePath> listSiblingRoot;
-        AssetPaths::collectSiblingRoots( rootFolder, listSiblingRoot );
-        for ( const AbsolutePath& siblingRoot : listSiblingRoot )
-        {
-            if ( FileUtil::isFolder( siblingRoot ) == false )
-                continue;
-            _listSiblingRootWatch.push_back( fileWatch.watch( siblingRoot, ScanDepth::Recursive, listExtension, fileWatchDelegate ) );
-            _listSiblingRootWatch.push_back( fileWatch.watch( siblingRoot, ScanDepth::Recursive, {}, treeWatchDelegate ) );
         }
         // 선택 조회(②): 맡김 칸이 없는 호스트(테스트 · 도구)는 이어받을 것이 없다.
         IModuleStateTable* const pStore = editor::findSubsystem<IModuleStateTable>();
@@ -374,7 +363,6 @@ namespace sw::editor
         _contentWatch.reset();
         _scratchAssetWatch.reset();
         _scratchContentWatch.reset();
-        _listSiblingRootWatch.clear(); // 구독을 놓으면 감시가 풀린다
     }
 
     void AssetHotReloadSubsystem::update()

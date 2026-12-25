@@ -92,7 +92,7 @@ class PackagePlatformTest(unittest.TestCase):
                         f"{BIN_MODULE_FOLDER}/AppMain{library}",
                         "Mods/demo_lantern/content/lantern.prefab.xml", "Packs/base.packbuild.xml", "Packs/engine.pack", "Packs/engine.packchunks", "Packs/other/a.pack",
                         "Packs/chunks/game.packchunks", "Packs/patch_2.packpatch",
-                        "Content/game/data/hub/hub.gamesettings.xml"]),
+                        "Content/game/hub/resource/data/hub/hub.gamesettings.xml"]),
             "Server": ([MAP_TARGET_EXECUTABLE["Server"], server_config, "Packs/engine/engine.pack"],
                        ["Config/Server/Online/Hub.online.json", MAP_TARGET_EXECUTABLE["Client"], f"{BIN_MODULE_FOLDER}/Engine/AppMain{library}"]),
         }

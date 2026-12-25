@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from lint.rules.comment_refs.comment_refs import extract_facts, find_missing, fold_tokens  # noqa: E402
 
 CODE = "class Widget { void draw(); int _count; }; enum class Mode { Fast };\nconstexpr int kLimit = 1;\n"
-LIST_REPO = ["Source/Engine/Data/Widget.h", "Content_Dev/automation/testbed/a.scenario.xml", "Scripts/tool.py"]
+LIST_REPO = ["Source/Engine/Data/Widget.h", "Content/game/hub/dev/automation/testbed/a.scenario.xml", "Scripts/tool.py"]
 
 
 def missing_names(comment: str, path: str = "Source/Engine/Data/Widget.h") -> list[str]:
@@ -30,7 +30,7 @@ class CommentRefsTest(unittest.TestCase):
 
     def test_existing_names_and_paths(self) -> None:
         comment = ("// `_count` · `kLimit` · `Widget::draw` · `Mode::Fast` · `Engine/Data` · `Engine/Data/Widget` · "
-                   "`Source/Engine/Data/Widget.h:3` · `dev/automation/testbed/a.scenario.xml`")
+                   "`Source/Engine/Data/Widget.h:3` · `dev/game/automation/testbed/a.scenario.xml` · `Content/game/hub/dev/automation`")
         self.assertEqual(missing_names(comment), [])
 
     def test_outside_names_and_placeholders(self) -> None:

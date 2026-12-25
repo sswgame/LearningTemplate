@@ -179,7 +179,7 @@ namespace
 SW_TEST_CASE( ZoneTest, ShippedZoneDataActionsCompile )
 {
     uint32 callCount = 0;
-    for ( const utf8* pFolder : { "common/zones", "game/zones/hub", "dev/zones" } )
+    for ( const utf8* pFolder : { "common/zones", "game/zones/hub", "dev/common/zones", "dev/editor/zones", "dev/game/zones" } )
     {
         vector<AssetID> listZone;
         SW_REQUIRE_TRUE( AssetIO::collectAssets( AssetID{ pFolder }, ".xml", listZone ) == AssetFolderListing::Listed );

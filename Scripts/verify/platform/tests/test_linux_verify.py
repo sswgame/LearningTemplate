@@ -184,10 +184,10 @@ class LinuxVerifyTest(unittest.TestCase):
         """시나리오 실행 시한은 Config/Dev/TimeLimits.json 의 `_scripts` 값이고, 명령줄은 단계 묶음 함수(`make_stage_run_command`) 하나가 짠다."""
         sections = read_time_limit_sections()["_scripts"]
         with mock.patch.object(linux_verify, "run_process", return_value=ProcessResult(return_code=0)) as run:
-            self.assertEqual(linux_verify.run_stage_set(["focus"], {}, "x_stages"), 0)
+            self.assertEqual(linux_verify.run_stage_set(["focus_loss"], {}, "x_stages"), 0)
         command = run.call_args.args[0]
         self.assertEqual(run.call_args.kwargs["timeout_seconds"], sections["_linuxStageSetSeconds"])
-        self.assertIn("-scenario=dev/automation/engine/editor/focus.scenario.xml", command)
+        self.assertIn("-scenario=dev/editor/automation/engine/editor/focus_loss.scenario.xml", command)
         self.assertEqual(command.count("-scenario-keep-going"), 1)
         self.assertIn("-scenario-backends=vk", command)
         source = Path(linux_verify.__file__).read_text(encoding="utf-8")

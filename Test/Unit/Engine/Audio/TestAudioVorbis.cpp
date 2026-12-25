@@ -20,7 +20,7 @@ SW_TEST_FILE_BEGIN( TestAudioVorbis )
 SW_TEST_CASE( AudioVorbisTest, DecodesARealOggFile )
 {
     sw::StringBuilder<sw::constant::buffer::kMax512> path;
-    path.appendFormat( "%#/Content/common/sounds/kenney_impact_sounds/footstep/footstep_concrete_000.ogg", sw::ProcessRoots::get()._project.str() );
+    path.appendFormat( "%#/Content/common/resource/sounds/kenney_impact_sounds/footstep/footstep_concrete_000.ogg", sw::ProcessRoots::get()._project.str() );
     sw::vector<uint8> bytes;
     SW_REQUIRE_TRUE( sw::FileUtil::readFile( sw::FileUtil::toDiskPath( path.view() ), bytes ).has_value() );
     SW_REQUIRE_TRUE( bytes.size() > 4 );

@@ -486,7 +486,7 @@ namespace sw
             const bool bCookedGiven = commandLine.isFlagGiven( EngineDevArguments::kCookedContent );
             if ( bReadsSource && bCookedGiven )
             {
-                // 쿠킹본 정책에서는 원본 뿌리(`raw/…`)를 읽지 못하고 템플릿 · 입력을 팩의 사본에서 읽는다. 한쪽을 조용히 고르지 않고 멈춘다.
+                // 쿠킹본 정책에서는 임포트 원본(`raw/…`)을 읽지 못하고 템플릿 · 입력을 팩의 사본에서 읽는다. 한쪽을 조용히 고르지 않고 멈춘다.
                 SW_LOG_ERROR_ID( "AssetManager.CookedContentWithSourceTask", "-cooked-content 은 소스를 읽는 작업(쿠킹 · 임포트 · 대조 · 글 수집 · 베이크)이나 에디터와 함께 줄 수 없다 - 둘 중 하나만 준다" );
                 return SubsystemInitResult::Failed;
             }

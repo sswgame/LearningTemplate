@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Iterator
 
 from common.config_file import require_config
-from common.content_roots import SOURCE as SOURCE_ROOT, load_content_roots, make_content_path
+from common.content_roots import get_content_layout
 from common.git import read_blobs, run_git_bytes_or_raise, run_git_in_hook_repository
 from common.project_paths import get_project_root
 from common.script_read_keys import ScriptMember
@@ -44,13 +44,9 @@ MetaField = ScriptMember.AssetMeta
 OverrideField = ScriptMember.AssetImportOverride
 OutputField = ScriptMember.AssetImportOutput
 RemapField = ScriptMember.AssetMaterialRemap
-# 콘텐츠 뿌리 셋(폴더 · 종류 · id 도메인)은 `Config/Build/ContentFolders.json` 의 `_roots` 하나다 — C++ `AssetPaths`(`ContentRootKind`)가 같은 표를 생성 헤더로 읽는다.
-CONTENT_ROOTS = load_content_roots(get_project_root())
-CONTENT_FOLDER = CONTENT_ROOTS[0].folder         # 사람이 적는 뿌리(맨 id)
-CONTENT_RAW_FOLDER = CONTENT_ROOTS[1].folder     # 임포트 원본 뿌리
-CONTENT_FOLDERS = tuple(content_root.folder for content_root in CONTENT_ROOTS)   # 에셋이 놓이는 모든 뿌리 폴더
-ASSET_FOLDERS = tuple(content_root.folder for content_root in CONTENT_ROOTS if content_root.kind != SOURCE_ROOT)   # 원본이 아닌 에셋 뿌리(게임 · 개발 전용)
-IMPORT_SOURCE_DOMAIN = CONTENT_ROOTS[1].domain   # C++ `AssetPaths::getDomainName( AssetDomainRole::ImportSource )`
+LAYOUT = get_content_layout(get_project_root())
+CONTENT_FOLDER = LAYOUT.root_folder           # 콘텐츠 뿌리. 배포 · 원본 · 개발 전용은 그 아래 도메인마다의 종류 폴더다
+IMPORT_SOURCE_DOMAIN = LAYOUT.source_domain   # C++ `AssetPaths::getDomainName( AssetDomainRole::ImportSource )`
 META_EXTENSION = ".meta"
 REDIRECT_FILE_NAME = "redirects.xml"   # 런타임 `AssetRedirect::kFileName` 과 같은 이름 — 도메인 뿌리마다 하나
 GUID_LENGTH = 32
@@ -134,15 +130,16 @@ class Issue:
 
     def __str__(self) -> str:
         path = make_source_disk_path(self.asset_id)
+        other = make_source_disk_path(self.other) if self.kind == "duplicate" else self.other
         return {
-            "duplicate": f"{path}: GUID 가 {make_source_disk_path(self.other)} 와 겹친다 — 복사본에는 새 GUID 를 준다(`asset-ids --fix`)",
+            "duplicate": f"{path}: GUID 가 {other} 와 겹친다 — 복사본에는 새 GUID 를 준다(`asset-ids --fix`)",
             "missing-meta": f"{path}: 곁에 .meta 가 없다(`asset-ids --fix`)",
             "orphan-meta": f"{path}: 원본이 없다 — 원본과 함께 옮기거나 지운다(`asset-ids --fix` 가 옮긴 원본을 내용 · 이름으로 찾아 다시 붙인다)",
             "invalid-meta": f"{path}: .meta 를 읽지 못했거나 다른 원본을 적었다(임포트하지 않는 자리의 원본에 산출물 표가 있어도 그렇다) — 손으로 고친다",
             "invalid-redirect": f"{path}: 리다이렉트 표의 정체성 대체 줄이 틀렸다(<IdentityRedirect from to> — 다른 두 GUID, from 은 한 번씩) — 손으로 고친다",
             "unreadable": f"{path}: 읽지 못했다(UTF-8 이 아니다)",
-            "uppercase-name": f"{path}: {' · '.join(CONTENT_FOLDERS)} 아래 파일 · 폴더 이름은 소문자다(에셋 id 가 소문자라 Linux 에서 다시 찾지 못한다) — 소문자 이름으로 옮긴다(`move-asset`)",
-            "changed": f"{path}: HEAD 의 GUID {self.other} 가 바뀌었다 — 같은 경로를 지우고 다시 만들었나? 내용 바꾸기는 GUID 를 지킨다(`asset-ids --fix` 는 바뀐 GUID 를 되돌리지 않는다 — HEAD 의 .meta 를 되살린다)",
+            "uppercase-name": f"{path}: {CONTENT_FOLDER} 아래 파일 · 폴더 이름은 소문자다(에셋 id 가 소문자라 Linux 에서 다시 찾지 못한다) — 소문자 이름으로 옮긴다(`move-asset`)",
+            "changed": f"{path}: HEAD 의 GUID {other} 가 바뀌었다 — 같은 경로를 지우고 다시 만들었나? 내용 바꾸기는 GUID 를 지킨다(`asset-ids --fix` 는 바뀐 GUID 를 되돌리지 않는다 — HEAD 의 .meta 를 되살린다)",
         }[self.kind]
 
 
@@ -184,18 +181,13 @@ def find_import_source_content_id(source_id: str) -> str:
 
 
 def make_source_disk_path(asset_id: str) -> str:
-    """에셋 id 의 저장소 기준 경로 — 뿌리 표의 도메인(`raw/…`)은 그 뿌리 폴더, 나머지는 `Content/…`(C++ `AssetPaths::joinContentPath`)."""
-    return make_content_path(CONTENT_ROOTS, asset_id)
+    """에셋 id 의 저장소 기준 경로(`ContentLayout.make_content_path`)."""
+    return LAYOUT.make_content_path(asset_id)
 
 
 def find_asset_id(relative_path: str) -> str | None:
-    """저장소 기준 경로의 에셋 id — `make_source_disk_path` 의 짝. 뿌리 셋 밖이면 None."""
-    normalized = relative_path.replace("\\", "/")
-    for content_root in CONTENT_ROOTS:
-        folder, prefix = content_root.folder, content_root.domain + "/" if content_root.domain else ""
-        if normalized[:len(folder) + 1].lower() == folder.lower() + "/" and len(normalized) > len(folder) + 1:
-            return prefix + normalized[len(folder) + 1:]
-    return None
+    """저장소 기준 경로의 에셋 id(`ContentLayout.find_asset_id`) — `make_source_disk_path` 의 짝. 종류 폴더 밖이면 None."""
+    return LAYOUT.find_asset_id(relative_path)
 
 
 def iterate_imported_sources(output_id: str, list_imported: tuple[ImportedFolder, ...]) -> Iterator[tuple[str, str]]:
@@ -213,7 +205,9 @@ def iterate_imported_sources(output_id: str, list_imported: tuple[ImportedFolder
             continue
         side_id = imported.find_side_output(content_id)
         segment_end = len(side_id)
-        while segment_end > 0:
+        parts = LAYOUT.split_asset_id(side_id)
+        domain_end = len(parts.domain) if parts is not None else -1   # 도메인 마디는 원본 줄기가 아니다(`raw/game.glb` 는 자리가 없는 id 다)
+        while segment_end > max(domain_end, 0):
             slash = side_id.rfind("/", 0, segment_end)
             segment = side_id[slash + 1:segment_end]
             for stem_length in dict.fromkeys(end if end >= 0 else len(segment) for end in (segment.find("."), segment.rfind("."))):
@@ -293,8 +287,9 @@ def classify(asset_id: str, rules: Rules) -> str:
 
 
 def make_redirect_table_id(asset_id: str) -> str:
-    """에셋 id 가 속한 도메인(첫 마디)의 리다이렉트 표 id(`<도메인>/redirects.xml`, C++ `AssetRedirect::makeTableID`)."""
-    return f"{asset_id.split('/', 1)[0]}/{REDIRECT_FILE_NAME}"
+    """에셋 id 가 속한 도메인(`engine` · `dev/engine` · `dlc/<이름>`, 표에 없는 도메인은 첫 마디)의 리다이렉트 표 id — C++ `AssetRedirect::makeTableID`."""
+    parts = LAYOUT.split_asset_id(asset_id)
+    return f"{parts.domain if parts is not None else asset_id.split('/', 1)[0]}/{REDIRECT_FILE_NAME}"
 
 
 def _is_valid_redirect_table(text: str) -> bool:
@@ -508,8 +503,8 @@ def _decode(data: bytes | None) -> str | None:
 
 
 def list_worktree_ids(project_root: Path) -> list[str]:
-    """작업 트리에 있는 콘텐츠 뿌리 셋의 파일(추적 + 무시하지 않는 새 파일)의 에셋 id."""
-    output = run_git_bytes_or_raise(["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", *CONTENT_FOLDERS], cwd=project_root, hook_repository=True)
+    """작업 트리에 있는 콘텐츠 파일(추적 + 무시하지 않는 새 파일)의 에셋 id."""
+    output = run_git_bytes_or_raise(["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", CONTENT_FOLDER], cwd=project_root, hook_repository=True)
     list_id = {asset_id for path in output.decode("utf-8").split("\0") if (asset_id := find_asset_id(path)) is not None}
     return sorted(asset_id for asset_id in list_id if (project_root / make_source_disk_path(asset_id)).is_file())
 

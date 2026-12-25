@@ -33,7 +33,7 @@ function(sw_run_parser_internal out_exit_code out_text)
 			--module-local
 			--config "${config}"
 			--include "${GENERATED_DIR}"
-			--include "${SOURCE_ROOT}/Content/engine/shaders"
+			--include "${SOURCE_ROOT}/Content/engine/resource/shaders"
 			--include "${SOURCE_ROOT}/Source"
 			${list_target_arg}
 		WORKING_DIRECTORY "${WORK_DIR}"

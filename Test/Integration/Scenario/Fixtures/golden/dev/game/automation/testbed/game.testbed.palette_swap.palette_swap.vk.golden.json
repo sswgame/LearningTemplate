@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/game/automation/testbed/palette_swap.scenario.xml",
+    "backend": "vk",
+    "platform": "windows",
+    "commit": "2ce021112066ac1f3b07631dc36ba88741bd30cd",
+    "recordedUnixMs": 1798118112728,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

@@ -5,7 +5,7 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/Log.cmake")
 set(profile "common/rigs/knight_to_minion.retarget.xml")
-set(animset "${CONTENT_DIR}/common/models/kaykit/knight/knight/knight.animset.xml")
+set(animset "${CONTENT_DIR}/common/resource/models/kaykit/knight/knight/knight.animset.xml")
 set(out_clip "${OUT_DIR}/knight_on_minion.animclip")
 set(log_path "${LOG_DIR}/Tool.BakeRetarget.log")
 file(REMOVE_RECURSE "${OUT_DIR}")

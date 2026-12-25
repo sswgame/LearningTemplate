@@ -12,7 +12,7 @@
 # 훑고(CONFIGURE_DEPENDS — 빌드마다 훑기 한 번), 소스 · 헤더 목록은 모두 이 목록을 걸러 얻는다. 언리얼 UBT 도 모듈 폴더를 한 번 훑어
 # 캐시(DirectoryItem)한 것을 나눠 쓴다. 대가는 뿌리 아래 아무 파일(.md 등)을 더하거나 지워도 다시 구성한다는 것이다.
 #
-# 뿌리는 `Source/` · 개발 구성의 `Test/` 와, 부르는 쪽이 `sw_add_source_tree_root` 로 더한 폴더(시나리오의 `Content_Dev/automation` — `Content/` 전체는
+# 뿌리는 `Source/` · 개발 구성의 `Test/` 와, 부르는 쪽이 `sw_add_source_tree_root` 로 더한 폴더(도메인마다 시나리오의 `dev/automation` — `Content/` 전체는
 # 에셋이라 훑지 않는다)다. `Source/` 는 include 때 훑고(ExcludedSources 가 목록을 바로 읽는다) 나머지는 처음 걸러 낼 때 훑는다.
 # 이 뿌리들 아래를 `file(GLOB … CONFIGURE_DEPENDS)` 로 직접 훑는 코드는 빌드가 멈춘다(`sw_add_configure_glob_check` — 생성된 VerifyGlobs.cmake 를 본다).
 # ------------------------------------------------------------------------------

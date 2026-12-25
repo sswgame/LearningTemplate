@@ -32,7 +32,7 @@ namespace sw
     {
         AbsolutePath _binary;  ///< 엔진 바이너리 폴더(`Bin` - 실행 파일의 폴더)
         AbsolutePath _project; ///< 프로젝트 루트 - 소스 트리 루트(`findSourceTreeRoot`). 없으면(패키지 - `Packs` 만 있다) 바이너리 폴더
-        AbsolutePath _content; ///< 콘텐츠 도메인 루트(`<프로젝트>/Content`) - 패키지에는 없는 폴더다(읽는 쪽이 있는지 본다). 원본 뿌리는 엔진의 뿌리 표(`ContentRootKind`)가 `_project` 아래로 정한다
+        AbsolutePath _content; ///< 콘텐츠 도메인 루트(`<프로젝트>/Content`) - 패키지에는 없는 폴더다(읽는 쪽이 있는지 본다). 그 아래 배치(도메인 폴더 · 종류 폴더)는 엔진의 콘텐츠 배치 표(`AssetPaths`)가 정한다
         AbsolutePath _packs;   ///< 구운 팩 폴더(`<바이너리>/Packs`)
         AbsolutePath _output;  ///< 실행 산출물의 부모(`<바이너리>`) — 그 아래 종류별 폴더(`constant::path::k*Folder` · `config::kDirAutomation`)를 둔다. 배포본은 `<findInstalledDataFolder>`
         AbsolutePath _cache;   ///< 파생물 — 지워도 다시 만들어진다(`<프로젝트>/build/Cache` - DDC · 쿠킹 기록 · 스캔 캐시 · 파이프라인 캐시 · 개발 인증서). 빌드 구성이 함께 쓴다. 배포본은 `<findInstalledDataFolder>/Cache`

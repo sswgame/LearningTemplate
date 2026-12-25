@@ -17,7 +17,7 @@
 #include "Engine/Rendering/Renderer/RHISubsystem.h"
 
 // RHI 검증 개발 기능 — bindless 바인드 검사 겹을 RHI 칸에 붙인다. 언리얼이 `-rhivalidation` 으로 검증 RHI 를 끼우는 자리를 DLL 로 붙였다 뗀다.
-// 리로드 시나리오(`dev/automation/engine/dev_feature_reload.scenario.xml`)가 `module.reload` 앞뒤로 다시 붙는지 본다.
+// 리로드 시나리오(`dev/engine/automation/engine/dev_feature_reload.scenario.xml`)가 `module.reload` 앞뒤로 다시 붙는지 본다.
 namespace sw
 {
     namespace

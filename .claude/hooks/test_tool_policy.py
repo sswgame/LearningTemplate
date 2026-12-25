@@ -71,7 +71,7 @@ class RefusalTest(PolicyTestCase):
                            "py -3 tool.py --note \"then git stash\" 2>&1 | tail -3", "NOTE='git stash 는 쓰지 않는다'; py -3 tool.py --note \"$NOTE\"", "# git stash\ngit status"])
 
     def test_git_move(self):
-        self.assert_shell("move-with-tools", ["git mv Source/Engine/A.h Source/Engine/B/A.h", "cd x && git -C D:/P mv -f Content/game/a.png Content/game/b.png"], ["git mv docs/a.md docs/b.md"])
+        self.assert_shell("move-with-tools", ["git mv Source/Engine/A.h Source/Engine/B/A.h", "cd x && git -C D:/P mv -f Content/game/hub/resource/a.png Content/game/hub/resource/b.png"], ["git mv docs/a.md docs/b.md"])
 
     def test_polling_loop(self):
         self.assert_shell("no-polling-wait",
@@ -144,14 +144,14 @@ class RefusalTest(PolicyTestCase):
         """Edit · Write 와 셸 쓰기를 같은 경로 규칙으로 본다."""
         marked = os.path.join(tempfile.mkdtemp(), "Table.json").replace("\\", "/")
         Path(marked).write_text('{"_generated": "x"}', encoding="utf-8")
-        for rule, path in (("no-hand-edit-generated", "D:/P/Content/game/testbed/materials/matgraph/stone.gen.material"), ("no-hand-edit-generated", "D:/P/Content/shaders/matgraph/x_1a2b.hlsl"),
+        for rule, path in (("no-hand-edit-generated", "D:/P/Content/game/hub/resource/testbed/materials/matgraph/stone.gen.material"), ("no-hand-edit-generated", "D:/P/Content/shaders/matgraph/x_1a2b.hlsl"),
                            ("no-hand-edit-generated-json", marked), ("no-hand-edit-lint-baseline", "D:/P/Config/Lint/MagicLiteralsBaseline.json"),
                            ("no-hand-edit-lint-baseline", "D:/P/Scripts/lint/rules/naming_words/NamingWordsBaseline.json"), ("no-agent-write-local-rules", "D:\\P\\.claude\\hooks\\hookrules.LOCAL.json")):
             self.assertIn(f" {rule}]", self.find_refusal("Edit", {"file_path": path}), path)
             for command in (f"echo x > '{path}'", f"sed -i s/a/b/ '{path}'", f"cp a.json '{path}'", f"echo x | tee '{path}'"):
                 self.assertIn(f" {rule}]", self.find_shell_refusal(command), command)
         self.assertIn("no-agent-write-local-rules", self.find_shell_refusal("Set-Content -Path .claude/hooks/HookRules.local.json -Value '{}'", "PowerShell"))
-        for path in ("D:/P/Content/game/testbed/materials/matgraph/stone.matgraph.xml", "D:/P/Config/Dev/Hand.generated.json", "D:/P/.claude/hooks/HookRules.json"):
+        for path in ("D:/P/Content/game/hub/resource/testbed/materials/matgraph/stone.matgraph.xml", "D:/P/Config/Dev/Hand.generated.json", "D:/P/.claude/hooks/HookRules.json"):
             self.assertEqual(self.find_refusal("Edit", {"file_path": path}), "", path)
 
     def test_workers_stay_out_of_the_main_tree(self):
@@ -187,7 +187,7 @@ class AdviceTest(PolicyTestCase):
 
     def test_paths_pick_their_documents(self):
         for path, names in (("D:/P/Scripts/lint/a.py", ["NamingCpp.md"]), ("D:/P/Content/shaders/a.hlsl", ["NamingCpp.md", "Rendering.md"]), ("D:/P/Test/Unit/Core/TestA.cpp", ["CppStyle.md", "Testing.md"]),
-                            ("D:/P/Content/engine/automation/ui.scenario.xml", ["Testing.md", "ponytail"]), ("D:/P/Source/Engine/Platform/Input/Android/A.cpp", ["Platform.md", "source-driven-development"]),
+                            ("D:/P/Content/engine/resource/automation/ui.scenario.xml", ["Testing.md", "ponytail"]), ("D:/P/Source/Engine/Platform/Input/Android/A.cpp", ["Platform.md", "source-driven-development"]),
                             ("D:/P/Source/Engine/Rendering/Graphics/RHI/Vulkan/V.cpp", ["source-driven-development"]), ("D:/P/docs/a.md", ["ponytail"]),
                             ("D:/P/Source/Engine/Net/Network/NetConnection.cpp", ["security-and-hardening"]), ("D:/P/Scripts/online/receipt_check.py", ["security-and-hardening"]),
                             ("D:/P/Source/Engine/System/Config/NetSendThrottleSettings.h", ["security-and-hardening"]), ("D:/P/Test/Unit/Engine/Net/Server/TestOpsHTTPEndpoint.cpp", ["security-and-hardening"])):

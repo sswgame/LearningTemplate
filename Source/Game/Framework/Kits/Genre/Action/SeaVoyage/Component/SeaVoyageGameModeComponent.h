@@ -2,7 +2,7 @@
  * @file SeaVoyageGameModeComponent.h
  * @brief 항해 키트(`Game_SeaVoyage`)의 디렉터 — 씬의 물리 배 두 척과 규칙(`SeaVoyageSimulation`)을 잇고 판을 돌립니다.
  * @details 배의 움직임은 `BoatComponent` · `BuoyancyComponent` 가 내고, 디렉터는 자세를 읽어 규칙에 넣은 뒤 조타 · 돛 · 닻 · 칸 침수를 돌려줍니다.
- *          적선을 가라앉히거나 빼앗으면 이기고, 내 배가 가라앉거나 플레이어가 쓰러지면 집니다. 시나리오: `dev/automation/sea_voyage/voyage.scenario.xml`.
+ *          적선을 가라앉히거나 빼앗으면 이기고, 내 배가 가라앉거나 플레이어가 쓰러지면 집니다. 시나리오: `dev/game/automation/sea_voyage/voyage.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Macros.h"

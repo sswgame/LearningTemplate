@@ -5,7 +5,7 @@
 `git diff --name-status <base>...HEAD` 로 가른다(이력 DB 는 기계마다 달라 쓰지 않는다). 묶음 검증이 build 와 cpu 사이에 부른다(`preflight.sh` 의 `changed` 단계).
   (a) 바뀐 테스트 파일 · 스냅숏과, 바뀐 소스를 (헤더 · 짝 .cpp 를 거쳐서라도) 포함하는 테스트 TU(`affected_unit_tests`, merge-branch 와 같은 닿음 · 상한)를 그것을 싣는 단위 항목
       (`UnitTests` · `UnitTests.OnlineKits` — ctest 의 명령을 `ctest --show-only=json-v1` 에서 읽는다)에 `--test-source=` 로 좁혀 돈다.
-      에디터 쪽(`/Editor/` 소스 · 그 소스가 닿는 에디터 테스트 · 편집기 시나리오 · `Content/editor` 데이터)이나 리플렉션 선언(`REFLECT` 이 있는 헤더: 메타 `Icon=` · 분류 · 표시 이름)이 바뀌었으면 에디터 단위 테스트(`UnitTests.Editor`, 창 · GPU 없는 `App --test-editor`)를 돈다. 단위라 시나리오보다 먼저다.
+      에디터 쪽(`/Editor/` 소스 · 그 소스가 닿는 에디터 테스트 · 편집기 시나리오 · `Content/editor/resource` 데이터)이나 리플렉션 선언(`REFLECT` 이 있는 헤더: 메타 `Icon=` · 분류 · 표시 이름)이 바뀌었으면 에디터 단위 테스트(`UnitTests.Editor`, 창 · GPU 없는 `App --test-editor`)를 돈다. 단위라 시나리오보다 먼저다.
   (b) 더해지거나 바뀐 `*.scenario.xml`(골든이 바뀌면 그 시나리오)을 그 시나리오가 든 ctest 항목의 백엔드마다 돈다. 같은 항목의 시나리오는 `_changedScenarioBatch`
       (Config/Verify/Verify.json) 개씩 한 프로세스(체인과 같은 `-scenario=a,b,c`)로 묶고, 표 · Crash 판정은 시나리오마다 낸다.
   돌 것이 있으면 먼저 프리셋을 증분 빌드한다 — HEAD 와 다른 옛 바이너리로 판정하지 않는다(지면 `CHANGED_FAILED`).
@@ -48,12 +48,11 @@ from verify.preflight.history_store import BackendRun, QuarantineEntry, read_par
 from verify.scenario.affected_scenarios import read_reach, select_reached
 from verify.preflight.affected_unit_tests import DEPENDENT_TEST_LIMIT, DependentSelection, Reach, find_dependent_tests, select_nearest
 from common.compile_database import make_include_index
-from assets.asset_guid import ASSET_FOLDERS, CONTENT_FOLDERS, find_asset_id, make_source_disk_path
+from assets.asset_guid import CONTENT_FOLDER, LAYOUT, find_asset_id, make_source_disk_path
 from verify.preflight.verify_record import FAILURES_TABLE, VerifyFailure, append_failures, find_resume_point, format_progress_line, format_remaining, make_one_line, write_failed_tests
 from common.cpp_text import is_reflection_input
 from network_sessions.network_test_items import read_items as read_net_items
 
-ASSET_PREFIXES = tuple(folder + "/" for folder in ASSET_FOLDERS)   # 시나리오 · 편집기 데이터가 놓이는 뿌리(원본 뿌리는 뺀다)
 CHANGED_OUTPUT = Path("Bin") / DIR_AUTOMATION / "Changed"   # 빌드 폴더 아래 이 단계의 로그 · 보고 — 돌 때마다 비운다
 # {"sha", "tests": 통째로 통과한 ctest 이름, "scenarios": 묶음으로 모든 백엔드에서 통과한 시나리오}. 같은 sha 의 gpu-release 가 그 항목을 빼고,
 # 그 시나리오는 체인 안에서 단계로 뺀다(gpu_scope.read_changed_passed). 진 실행도 통과한 몫을 쓰고, 이어 도는 실행은 앞 실행 몫을 이어 받는다(`accumulate_passed`).
@@ -220,7 +219,7 @@ def select_scenarios(list_changed: Sequence[ChangedFile], find_scenario: Callabl
     """
     map_scenario: dict[str, list[ChangedFile]] = {}
     for changed in list_changed:
-        if changed.path.startswith(ASSET_PREFIXES) and changed.path.endswith(SCENARIO_SUFFIX):
+        if changed.path.endswith(SCENARIO_SUFFIX) and LAYOUT.is_asset_path(changed.path):
             scenario: str | None = changed.path
         elif is_golden_path(changed.path):
             scenario = find_scenario(changed.path)
@@ -241,8 +240,8 @@ def select_editor_files(list_changed: Sequence[ChangedFile], read_text: Callable
     return [changed for changed in list_changed
             if (find_module_path(changed.path) is not None and "/Editor/" in changed.path)
             or _has_reflected_type(changed.path, read_text)
-            or (changed.path.startswith(ASSET_PREFIXES) and "/editor/" in changed.path and changed.path.endswith(SCENARIO_SUFFIX))
-            or changed.path.startswith("Content/editor/")]
+            or (changed.path.endswith(SCENARIO_SUFFIX) and "/editor/" in changed.path and LAYOUT.is_asset_path(changed.path))
+            or changed.path.startswith("Content/editor/resource/")]
 
 
 @dataclass(frozen=True)
@@ -813,7 +812,7 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
     since_previous = None if previous_passed is None else run_git(["diff", "--name-status", "-M", str(previous_passed.get("sha")), sha], cwd=project_root)
     carried_passed = select_carried_passed(previous_passed, parse_name_status(since_previous.stdout) if since_previous is not None and since_previous.succeeded else None, list_changed)
     write_failed_tests(project_root, CHANGED_RECORD, sha, [changed.path for changed in list_changed])
-    list_content_file = list_tracked_files(project_root, *CONTENT_FOLDERS)
+    list_content_file = list_tracked_files(project_root, CONTENT_FOLDER)
     unit_scope = _select_unit_scope(project_root, list_changed)
     map_folder, unit_selection, list_editor_file = unit_scope.map_folder, unit_scope.selection, unit_scope.list_editor_file
     map_scenario = select_scenarios(list_changed, lambda golden: find_golden_scenario(project_root, golden))
@@ -825,7 +824,7 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
         print(f"[Changed] {line}")
     map_changed_file = {changed.path: changed for changed in list_changed}
     for scenario, list_path in map_reached.items():
-        # 닿음은 에셋 id 로 온다 — 원본 도메인(`raw/…`)은 Content_Raw 에 있다(정본 `make_source_disk_path`)
+        # 닿음은 에셋 id 로 온다(저장소 경로는 `make_source_disk_path`)
         map_scenario[scenario] = [map_changed_file.get(path) or map_changed_file[make_source_disk_path(path)] for path in list_path]
     # 닿음 상한에 걸려 이번에 돌지 않는 시나리오도 입력은 바뀌었다 — 앞 실행의 통과 몫에서 뺀다.
     set_touched_scenario = {*map_scenario, *(scenario for reach in list_reach for scenario in reach.list_scenario)}
@@ -932,7 +931,7 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
         list_row += map_run_row[id(key)]
     for line in format_changed_summary(list_row):
         print(line)
-    list_recorded = list_new_references(run_git_or_raise(["status", "--porcelain", "--untracked-files=all", "--", *ASSET_FOLDERS, "Source"], cwd=project_root))
+    list_recorded = list_new_references(run_git_or_raise(["status", "--porcelain", "--untracked-files=all", "--", "Test"], cwd=project_root))
     if list_recorded:
         print(f"[Changed] 처음 쓴 기준 파일 {len(list_recorded)} 개 — 그림 · 글을 보고 커밋한 뒤 `preflight.sh --from changed` 로 기록 없이 통과시킨다:")
         for path in list_recorded:

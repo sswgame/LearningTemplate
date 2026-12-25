@@ -220,7 +220,7 @@
     },
     {
       "name": "content",
-      "path": "/(?:Content|Content_Dev|Config|docs|\\.claude)/|/(?:CLAUDE|AGENTS)\\.md$",
+      "path": "/(?:Content|Config|docs|\\.claude)/|/(?:CLAUDE|AGENTS)\\.md$",
       "exceptPath": "/docs/agents/\\w+\\.md$|/SKILL\\.md$|/(?:CLAUDE|AGENTS)\\.md$|/docs/NEXT\\.md$",
       "names": ["skill:ponytail"]
     },

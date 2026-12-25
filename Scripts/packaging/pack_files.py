@@ -9,7 +9,7 @@ from pathlib import Path
 
 from common.project_constants import DIR_RUNTIME_GAME_PRESET
 from common.config_file import ConfigError, require_config, require_value
-from common.content_roots import load_content_roots, make_content_path
+from common.content_roots import get_content_layout
 from common.project_paths import get_project_root
 from common.script_read_keys import ScriptMember
 
@@ -18,7 +18,8 @@ PACK_FOLDER_NAME = "Packs"
 #: 팩 폴더의 하위 폴더(C++ `PackFolderLayout`). 도메인의 기동 팩은 도메인 첫 마디 폴더에, 미룬 청크 팩(씬을 열 때 올린다)은 `chunks/` 에 있다.
 #: 청크 목록과 그 서명은 도메인 기본 팩 안의 항목이라 따로 담을 파일이 없다.
 CHUNK_FOLDER_NAME = "chunks"
-LIST_DOMAIN_FOLDER_NAME: tuple[str, ...] = ("engine", "common", "game", "dev")
+_LAYOUT = get_content_layout(get_project_root())
+LIST_DOMAIN_FOLDER_NAME: tuple[str, ...] = _LAYOUT.reference_domains
 #: 설치된 빌드의 기록(`PackBuildRecord::kFileName`). 팩 쿠킹이 늘 팩 폴더에 쓴다(빌드 번호가 없으면 패치를 받지 않는 기록).
 #: 패키지에서 빠지면 나중에 얹는 패치가 설치된 빌드를 몰라 기동이 멈춘다(`PackManager::mountPatchChain`).
 BUILD_RECORD_FILE_NAME = "base.packbuild"
@@ -27,11 +28,10 @@ BUILD_RECORD_FILE_NAME = "base.packbuild"
 #: 런타임이 늘 올리는 공용 팩. 게임 팩은 `game/game.pack` 이다(파일 이름은 `PackCooker::makePackFileName`). 팩 이름은 팩 폴더 기준 상대 경로(`/` 구분)다.
 LIST_SHARED_PACK: tuple[str, ...] = ("engine", "common")
 LIST_SHARED_PACK_NAME: tuple[str, ...] = tuple(f"{pack}/{pack}.pack" for pack in LIST_SHARED_PACK)
-_CONTENT_ROOTS = load_content_roots(get_project_root())
 
 
 def _make_pack_name(pack_root: str) -> str:
-    """팩 루트(`game` · `dev`)의 기본 팩 상대 경로(C++ `PackCooker::makePackFileName` · `PackFolderLayout::findDomainFolder`)."""
+    """팩 루트(`game` · `dev/engine`)의 기본 팩 상대 경로(`game/game.pack` · `dev/dev_engine.pack`, C++ `PackCooker::makePackFileName` · `PackFolderLayout::findDomainFolder`)."""
     return f"{pack_root.split('/', 1)[0]}/{pack_root.lower().replace('/', '_')}.pack"
 
 
@@ -39,7 +39,7 @@ def list_pack_name_of_game(project_root: Path, game: str, *, include_automation:
     """그 게임의 배포 패키지가 담는 기본 팩의 상대 경로들입니다 — 공용 팩, 그 게임이 싣는 팩 목록(`read_pack_list`)의 나머지.
 
     게임 팩은 게임 프리셋(`Config/Game/<게임>.json`)의 `_packRoot` 에서 읽고, 매니페스트의 `<Depends pack=…/>` 를 따라 닿는 팩이 함께 담을 팩이다.
-    자동화 · 편집기 전용 팩(매니페스트 머리 `automationOnly`, `dev`)은 @p include_automation 일 때만 담는다 — 배포 패키지는 거짓, 시나리오를 돌리는
+    자동화 · 편집기 전용 팩(매니페스트 머리 `automationOnly`, `dev/<도메인>`)은 @p include_automation 일 때만 담는다 — 배포 패키지는 거짓, 시나리오를 돌리는
     개발 빌드 묶기(`web-package-check --scenario`)만 참이다. 쿠커도 자동화 실행기가 없는 구성에서는 그 팩을 굽지 않는다(`PackCooker` 도메인 고르기).
     프리셋 · 키 · 매니페스트가 없으면 ConfigError 로 멈춘다.
     """
@@ -66,7 +66,7 @@ class PackManifest:
 def make_manifest_path(project_root: Path, pack_root: str) -> Path:
     """팩 @p pack_root 의 매니페스트 파일(`<팩 루트>/<팩 이름>.pack.xml`, C++ `ContentPackManifest::makeAssetID` 와 같은 자리)."""
     root = pack_root.rstrip("/")
-    return project_root / make_content_path(_CONTENT_ROOTS, root) / f"{root.rsplit('/', 1)[-1]}.pack.xml"
+    return project_root / _LAYOUT.make_content_path(root) / f"{root.rsplit('/', 1)[-1]}.pack.xml"
 
 
 def _read_flag(manifest_path: Path, element, name: str) -> bool:

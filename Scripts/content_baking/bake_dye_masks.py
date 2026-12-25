@@ -20,9 +20,9 @@ from common.exit_code import ExitCode  # noqa: E402
 from common.png import read_png, write_rgb_png  # noqa: E402
 from common.script_command import Command, ScriptContext  # noqa: E402
 
-_TEXTURE_FOLDER = "Content_Raw/common/textures/quaternius/outfits"
-_MODEL_FOLDER = "Content_Raw/common/models/quaternius/outfits"
-_OUTPUT_FOLDER = "Content/common/textures/dye"
+_TEXTURE_FOLDER = "Content/common/raw/textures/quaternius/outfits"
+_MODEL_FOLDER = "Content/common/raw/models/quaternius/outfits"
+_OUTPUT_FOLDER = "Content/common/resource/textures/dye"
 # 옷 → ORM 과 상관없이 천인 부품
 _CLOTH_PARTS_BY_OUTFIT: dict[str, tuple[str, ...]] = {"ranger": (), "peasant": ("legs",)}
 _SIZE = 1024

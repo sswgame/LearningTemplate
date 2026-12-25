@@ -11,7 +11,7 @@ Scripts/lint/rules/shaders/shaders.py
    1.3 의 demote 를 요구하지 않으려고 순서로 막는다. 미분 · 버리기를 부르는 함수는 셰이더 전체의 호출 닫힘이라 저장소 전체 색인(바뀐 파일만 다시 뽑는다)으로 판정한다.
    이름은 `::` 뒤의 마지막 이름으로 본다 — 같은 이름의 정의가 여럿(`#if` 갈래)이면 하나라도 쓰면 쓴다고 본다. 전처리 갈래는 보지 않는다(보수적).
 
-3. C++ · 셰이더 경계(`includeBoundary`): C++ 와 함께 컴파일하는 셰이더 헤더는 `Content/engine/shaders/shared/` 에만 둔다(언리얼의 Shaders/Shared 와 같은 자리).
+3. C++ · 셰이더 경계(`includeBoundary`): C++ 와 함께 컴파일하는 셰이더 헤더는 `Content/engine/resource/shaders/shared/` 에만 둔다(언리얼의 Shaders/Shared 와 같은 자리).
    C++ 는 `"shared/…"` 의 .hlsli 만 include 하고, shared 의 파일은 shared 만 include 하며, .h 를 include 하는 셰이더 파일은 바닥 파일(`shader_shared.hlsli`) 하나다.
 
 왜 형식이 아니라 린트인가. HLSL 에는 분기 모양 · "이 함수는 미분을 쓴다" 를 형식으로 적을 자리가 없고, C++ 와 셰이더가 include 디렉터리 하나를 함께 써 컴파일러는 경계를 모른다.
@@ -127,7 +127,7 @@ def _find_problems_in_text(path: str, text: str) -> list[str]:
 
 class BranchChainPart(RulePart):
     key = "branchChains"
-    roots = ("Content/", "Content_Dev/", "Source/")
+    roots = ("Content/", "Source/")
     suffixes = EXTENSIONS
     skip_parts = SKIP_THIRD_PARTY
 
@@ -294,10 +294,10 @@ class KillOrderPart(RulePart):
         Content · Source 의 셰이더 함수 — 함수마다의 요약 행(`_fold_functions`)만 읽어 버리기 · 미분 닫힘을 내고(역방향 간선), 버리기에 닿는 함수의 판정은
         `result.json` 에 둔다. 본문 조각은 판정이 없는(바뀐 파일 · 닫힘 소속이 바뀐 이름을 부르는) 함수의 파일만 읽는다(`_evaluate_incremental`).
         """
-        if not scope.whole_repo and not scope.touches(("Content", "Content_Dev", "Source"), EXTENSIONS):
+        if not scope.whole_repo and not scope.touches(("Content", "Source"), EXTENSIONS):
             return []
         list_path = [path for path in list_repo_files(self.root)
-                    if path.startswith(("Content/", "Content_Dev/", "Source/")) and path.endswith(EXTENSIONS) and THIRD_PARTY_FOLDER not in path.split("/")]
+                    if path.startswith(("Content/", "Source/")) and path.endswith(EXTENSIONS) and THIRD_PARTY_FOLDER not in path.split("/")]
 
         def open_functions(want: Iterable[str]) -> Facts:
             return open_facts(self.root, "shaders-kill-order", [__file__], list_path, lambda path, text: [[name, body] for _, name, body in _collect_functions(path, text)],
@@ -356,7 +356,7 @@ class KillOrderPart(RulePart):
 
 
 INCLUDE_PATTERN = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.M)
-SHARED_FOLDER = "Content/engine/shaders/shared/"
+SHARED_FOLDER = "Content/engine/resource/shaders/shared/"
 SHARED_FLOOR = SHARED_FOLDER + "shader_shared.hlsli"
 
 
@@ -377,7 +377,7 @@ def _find_boundary_problems(path: str, text: str) -> list[str]:
 
 class IncludeBoundaryPart(RulePart):
     key = "includeBoundary"
-    roots = ("Content/", "Content_Dev/", "Source/", "Test/")
+    roots = ("Content/", "Source/", "Test/")
     suffixes = EXTENSIONS + (".h", ".cpp", ".inl")
     skip_parts = SKIP_THIRD_PARTY
 
@@ -390,10 +390,10 @@ class IncludeBoundaryPart(RulePart):
     def self_check(self) -> None:
         include = '#include "{}"\n'.format
         for path, target in (("Source/a.cpp", "light_data.hlsli"), ("Test/a.h", "binding/binding.hlsli"), (SHARED_FOLDER + "a.hlsli", "common.hlsli"),
-                             (SHARED_FOLDER + "a.hlsli", "Core/Math/VectorMath.h"), ("Content/engine/shaders/a.hlsl", "Core/Base/TypeAliases.h")):
+                             (SHARED_FOLDER + "a.hlsli", "Core/Math/VectorMath.h"), ("Content/engine/resource/shaders/a.hlsl", "Core/Base/TypeAliases.h")):
             assert len(_find_boundary_problems(path, include(target))) == 1, (path, target)
         for path, target in (("Source/a.cpp", "shared/light_data.hlsli"), ("Source/a.cpp", "Core/Math/VectorMath.h"), (SHARED_FOLDER + "a.hlsli", "shared/hash.hlsli"),
-                             (SHARED_FLOOR, "Engine/Rendering/Graphics/Shader/ShaderInterop.h"), ("Content/engine/shaders/a.hlsl", "common.hlsli")):
+                             (SHARED_FLOOR, "Engine/Rendering/Graphics/Shader/ShaderInterop.h"), ("Content/engine/resource/shaders/a.hlsl", "common.hlsli")):
             assert _find_boundary_problems(path, include(target)) == [], (path, target)
         assert _find_boundary_problems("Source/a.cpp", '// #include "light_data.hlsli"\n') == []
 

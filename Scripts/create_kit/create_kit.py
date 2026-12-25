@@ -30,7 +30,7 @@ from common.project_constants import GAME_NAME
 from create_kit import create_online_kit as online_kit
 
 KIT_ROOT = online_kit.KITS_ROOT
-REFERENCE_TABLE = "Content/engine/settings/datacatalogreferences.xml"
+REFERENCE_TABLE = "Content/engine/resource/settings/datacatalogreferences.xml"
 REFERENCE_TABLE_END = "</DataCatalogReferenceTable>"
 ONLINE_GROUP = online_kit.GROUP
 

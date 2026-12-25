@@ -24,8 +24,8 @@ from common.golden_names import (  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from verify.golden.regen_goldens import make_regen_command, record_mismatched_goldens, resolve_golden  # noqa: E402
 
-GOLDEN = "fixture/golden/dev/automation/p/game.p.ppmat_shot.view.dx12.ppm"
-GOLDEN_PATH = f"{GOLDEN_ROOT}/dev/automation/p/game.p.ppmat_shot.view.dx12.ppm"
+GOLDEN = "fixture/golden/dev/game/automation/p/game.p.ppmat_shot.view.dx12.ppm"
+GOLDEN_PATH = f"{GOLDEN_ROOT}/dev/game/automation/p/game.p.ppmat_shot.view.dx12.ppm"
 
 
 def mismatch_line(golden: str) -> str:
@@ -45,9 +45,9 @@ class GoldenNamesTest(unittest.TestCase):
         root = get_project_root()
         self.assertEqual(make_golden_path(root, GOLDEN), GOLDEN_PATH)
         self.assertEqual(make_golden_id(root, GOLDEN_PATH), GOLDEN)
-        self.assertIsNone(make_golden_path(root, "dev/automation/p/golden/game.p.view.dx12.ppm"))
-        self.assertIsNone(make_golden_id(root, "Content_Dev/automation/p/golden/game.p.view.dx12.ppm"))
-        self.assertEqual(make_golden_folder("Content_Dev/automation/p/view.scenario.xml"), f"{GOLDEN_ROOT}/dev/automation/p")
+        self.assertIsNone(make_golden_path(root, "dev/game/automation/p/golden/game.p.view.dx12.ppm"))
+        self.assertIsNone(make_golden_id(root, "Content/game/hub/dev/automation/p/golden/game.p.view.dx12.ppm"))
+        self.assertEqual(make_golden_folder("Content/game/hub/dev/automation/p/view.scenario.xml"), f"{GOLDEN_ROOT}/dev/game/automation/p")
         with self.assertRaises(ValueError):
             make_golden_folder("Test/x/view.scenario.xml")
 
@@ -57,7 +57,7 @@ class GoldenNamesTest(unittest.TestCase):
         self.assertIsNone(read_scenario_name_text("<Scenario version='0'>"))
 
     def test_meta_declares_the_scenario(self) -> None:
-        self.assertEqual(read_meta_scenario('{\n    "scenario": "dev/automation/x/a.scenario.xml",\n    "backend": "vk"\n}\n', "m"), "dev/automation/x/a.scenario.xml")
+        self.assertEqual(read_meta_scenario('{\n    "scenario": "dev/game/automation/x/a.scenario.xml",\n    "backend": "vk"\n}\n', "m"), "dev/game/automation/x/a.scenario.xml")
         for text in ('{"backend": "vk"}', '{"scenario": ""}', "[]", "not json"):
             with self.assertRaises(GoldenMetaError, msg=text):
                 read_meta_scenario(text, "m")
@@ -88,7 +88,7 @@ class RegenGoldensTest(unittest.TestCase):
 
     def test_mismatched_image_only_is_recorded(self) -> None:
         calls: list[tuple[int, bool]] = []
-        extra = "fixture/golden/dev/automation/p/game.p.view.new.dx12.ppm"
+        extra = "fixture/golden/dev/game/automation/p/game.p.view.new.dx12.ppm"
         extra_path = self.root / str(make_golden_path(self.root, extra))
 
         def run_chain(round_number: int, record: bool) -> tuple[int, str]:
@@ -117,7 +117,7 @@ class RegenGoldensTest(unittest.TestCase):
             self.assertEqual(record_mismatched_goldens(lambda round_number, record: (1, "" if record else mismatch_line(GOLDEN)), self.root, 2), 1)
 
     def test_rejects_paths_outside_golden_folder(self) -> None:
-        for golden_id in ("game/p/scene.ppm", "dev/automation/p/golden/a.dx12.ppm", "fixture/golden/../../x/a.ppm", "fixture/golden/game/p/a.golden.json",
+        for golden_id in ("game/p/scene.ppm", "dev/game/automation/p/golden/a.dx12.ppm", "fixture/golden/../../x/a.ppm", "fixture/golden/game/p/a.golden.json",
                           "fixture/osfiledrop/notes.ppm"):
             with self.assertRaises(SystemExit, msg=golden_id):
                 resolve_golden(self.root, golden_id)

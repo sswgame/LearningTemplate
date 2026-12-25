@@ -73,10 +73,12 @@ if(WIN32)
 	set(CMAKE_PDB_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/Bin/Symbols")
 endif()
 
-# 개발 전용 뿌리(Content_Dev)는 배포하지 않으므로 설치하지 않는다.
-if(EXISTS "${CMAKE_SOURCE_DIR}/Content")
-	install(DIRECTORY "${CMAKE_SOURCE_DIR}/Content" DESTINATION .)
-endif()
+# 배포 폴더(`resource`)만 설치한다 — 임포트 원본(`raw`)과 개발 전용(`dev`)은 같은 `Content/` 아래에 있어 폴더째 담으면 섞인다.
+sw_list_content_folders(authored list_authored_domain list_authored_folder)
+foreach(authored_folder IN LISTS list_authored_folder)
+	file(RELATIVE_PATH install_folder "${CMAKE_SOURCE_DIR}" "${authored_folder}")
+	install(DIRECTORY "${authored_folder}/" DESTINATION "${install_folder}")
+endforeach()
 
 # ------------------------------------------------------------------------------
 # Dev / Shipping 레이아웃 및 글로벌 옵션 (Modern CMake INTERFACE)

@@ -20,4 +20,4 @@ function(sw_run_cooked_content_step_internal step_name)
 endfunction()
 
 sw_run_cooked_content_step_internal(cook --cook-all --cooked-dir=../Intermediate/Cook/Cooked --pack-dir=./Packs -dx12)
-sw_run_cooked_content_step_internal(run -scenario=dev/automation/testbed/load/streaming_cells.scenario.xml -cooked-content -dx12)
+sw_run_cooked_content_step_internal(run -scenario=dev/game/automation/testbed/load/streaming_cells.scenario.xml -cooked-content -dx12)

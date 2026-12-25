@@ -30,7 +30,7 @@ from common.content_roots import SCRATCH, load_domain_roles
 from common.git import get_main_working_tree, list_tracked_files, read_blobs
 from common.project_constants import FILE_ASSET_REFERENCE_FIELD_TABLE
 from common.script_read_keys import ScriptMember
-from assets.asset_guid import ASSET_FOLDERS, CONTENT_ROOTS, REDIRECT_FILE_NAME, ImportedFolder, Rules, find_asset_id, load_rules, open_index_outputs
+from assets.asset_guid import LAYOUT, REDIRECT_FILE_NAME, ImportedFolder, Rules, find_asset_id, load_rules, open_index_outputs
 
 CONFIG_PATH = "Config/Dev/AssetReferenceFields.json"
 ConfigField = ScriptMember.AssetReferenceFieldsConfig     # 설정의 칸 이름(C++ `AssetReferenceFields.h` 의 멤버)
@@ -42,8 +42,6 @@ TOKEN_SEPARATORS = ",; \t\r\n#()="  # `( ) =` 는 명령 글 안의 경로(`obje
 # 이 글자가 든 낱말은 경로가 아니라 틀이다(`{bind:…}` · CMake `${…}` · 와일드카드).
 TEMPLATE_CHARACTERS = "{}$*%<>"
 
-
-ASSET_FOLDER_PREFIXES = tuple(folder.lower() + "/" for folder in ASSET_FOLDERS)
 
 PATTERN_ASSET_ID = "AssetID"                 # 에셋 id 패턴(뿌리 칸이 있으면 그 글 뒤) — 맞는 에셋이 있어야 하고 옮기기가 고친다
 PATTERN_DOMAIN_RELATIVE = "DomainRelative"   # 도메인(`engine` · `game`) 뒤 경로 패턴 — 어느 도메인에서든 맞으면 된다. 도메인마다 닿아 옮기기가 고치지 않는다
@@ -124,7 +122,7 @@ def load_config(project_root: Path) -> FieldConfig:
         raise ValueError(f"{CONFIG_PATH}: {ConfigField._listConfigPattern} 의 {PatternField._kind} {list_bad_kind} 는 {PATTERN_KINDS} 가운데 하나여야 한다")
     # 작업 도메인은 경로지만 실행마다의 사본이라 있는지 보지 않는다. 이름은 도메인 역할 표가 정한다(C++ `AssetReferenceFields::load` 와 같다).
     scratch_domain = load_domain_roles(project_root)[SCRATCH]
-    return FieldConfig((*require_value(document, ConfigField._listDomain, list, config_path), scratch_domain), (*require_value(document, ConfigField._listUncheckedDomain, list, config_path), scratch_domain),
+    return FieldConfig((*LAYOUT.reference_domains, scratch_domain), (*require_value(document, ConfigField._listUncheckedDomain, list, config_path), scratch_domain),
                        tuple(require_value(document, ConfigField._listTextExtension, list, config_path)), frozenset(set_field), rules.list_imported,
                        tuple(require_value(document, ConfigField._listCMakeFile, list, config_path)), tuple(require_value(document, ConfigField._listCMakeArgument, list, config_path)),
                        tuple(require_value(document, ConfigField._listTagAttribute, list, config_path)), tuple(require_value(document, ConfigField._listConfigFile, list, config_path)), list_config_pattern,
@@ -317,12 +315,12 @@ def is_checked_path(asset_id: str, config: FieldConfig) -> bool:
 
 
 def is_referrer(relative_path: str, config: FieldConfig) -> bool:
-    """참조를 훑는 파일인지 — Content · Content_Dev 의 글 에셋(사본 도메인 밖)과 CMake 파일. 임포터가 참조를 맞추는 산출물은 `list_referrers` 가 뺀다."""
+    """참조를 훑는 파일인지 — 배포 · 개발 전용 콘텐츠의 글 에셋(사본 도메인 밖)과 CMake 파일. 임포터가 참조를 맞추는 산출물은 `list_referrers` 가 뺀다."""
     normalized = relative_path.replace("\\", "/")
     if normalized in config.list_cmake_file or is_config_referrer(normalized, config):
         return True
     lowered = normalized.lower()
-    if not lowered.startswith(ASSET_FOLDER_PREFIXES) or not lowered.endswith(config.list_text_extension):
+    if not lowered.endswith(config.list_text_extension) or not LAYOUT.is_asset_path(lowered):
         return False
     if lowered.rsplit("/", 1)[-1] == REDIRECT_FILE_NAME:
         return False   # 리다이렉트 표는 저장된 기록의 옛 경로를 적는 글이다 — 참조가 아니다(`from` 은 다른 형식의 경로 칸 이름이기도 하다, C++ `AssetReferenceFields::isReferrer` 와 같다)
@@ -429,6 +427,12 @@ def extract_config_patterns(relative_path: str, text: str, config: FieldConfig) 
     return list_row
 
 
+def _strip_domain(asset_id: str) -> str:
+    """도메인 아래 경로. 콘텐츠 도메인이 아니면 첫 마디만 뗀다."""
+    parts = LAYOUT.split_asset_id(asset_id)
+    return parts.relative if parts is not None else asset_id.partition("/")[2]
+
+
 def _find_unmatched(list_row: Iterable[list], assets: AssetSet, config: FieldConfig) -> list[tuple[str, str]]:
     """
     `extract_config_patterns` 의 줄 가운데 맞는 에셋이 없는 패턴을 `(키 길, 패턴 소문자)` 로 냅니다.
@@ -439,7 +443,7 @@ def _find_unmatched(list_row: Iterable[list], assets: AssetSet, config: FieldCon
     out: list[tuple[str, str]] = []
     for key_path, pattern, list_within, is_domain_relative in list_row:
         if is_domain_relative and set_domain_relative is None:
-            set_domain_relative = {owner_id.partition("/")[2] for owner_id in set_owner_id if "/" in owner_id}
+            set_domain_relative = {_strip_domain(owner_id) for owner_id in set_owner_id if "/" in owner_id}
         set_candidate = set_domain_relative if is_domain_relative else set_owner_id
         list_within_match = [compile_path_pattern(within) for within in list_within] if list_within is not None else None
         matches = compile_path_pattern(pattern)
@@ -501,8 +505,9 @@ def find_undeclared_path_values(relative_path: str, text: str, config: FieldConf
         value = text[start:end]
         lowered = value.replace("\\", "/").lower()
         # 경로 · 패턴에는 빈칸이 오지 않는다(에셋 이름 규칙) — 설명 글(`$schema_note`)의 `*` 는 패턴이 아니다.
-        # 원본 뿌리의 id(`raw/…`)도 경로다 — 참조 도메인 목록(`_listDomain`)에는 원본 도메인이 없어 원본 경로 칸이 선언을 비켜 갔다(L7 의 모델 임포트 규칙).
-        is_domain_path = any(lowered.startswith(domain + "/") for domain in config.list_domain) or any(lowered.startswith(root.domain + "/") for root in CONTENT_ROOTS if root.domain)
+        # 원본 id(`raw/…`)도 경로다 — 참조 도메인 목록(`list_domain`)에는 원본 도메인이 없어 원본 경로 칸이 선언을 비켜 갔다(L7 의 모델 임포트 규칙).
+        # 도메인 이름뿐인 `dev/<도메인>` · `dev/dlc`(에셋 검색 목록)는 에셋을 가리키지 않는다.
+        is_domain_path = lowered.removeprefix(LAYOUT.development_domain + "/") not in LAYOUT.reference_domains and any(lowered.startswith(domain + "/") for domain in (*config.list_domain, LAYOUT.source_domain))
         is_path_shape = not any(character.isspace() for character in value) and (is_domain_path or "*" in value)
         if is_path_shape and key_path.rsplit(".", 1)[-1] not in config.set_field and key_path not in set_declared:
             out.append((key_path, value))

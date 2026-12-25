@@ -4,7 +4,7 @@
   골든 그림   저장소 `Test/Integration/Scenario/Fixtures/golden/<시나리오 폴더>/<Scenario name>.<골든 이름>.<백엔드 꼬리><플랫폼 꼬리>.ppm`
               (Windows 는 플랫폼 꼬리가 빈 글). 엔진 id 는 픽스처 도메인(`ContentFolders.json` 의 ScenarioFixture 역할) 아래 `golden/<시나리오 폴더>/…` 다
   기록 메타   같은 이름의 `.golden.json`(`AutomationGoldenUtil::makeMetaID`). `scenario` 칸이 그 골든을 쓴 시나리오의 에셋 id 다
-  시나리오    에셋 id `<시나리오 폴더>/<줄기>.scenario.xml`(디스크 `Content_Dev/automation/…` = `dev/automation/…`), 이름은 파일 속 `<Scenario name="…">`(파일 줄기와 다를 수 있다)
+  시나리오    에셋 id `<시나리오 폴더>/<줄기>.scenario.xml`(`dev/<도메인>/automation/…` = 디스크 `Content/<도메인>/dev/automation/…`), 이름은 파일 속 `<Scenario name="…">`(파일 줄기와 다를 수 있다)
 
 골든의 시나리오는 메타의 `scenario` 칸으로 고른다. 파일 이름 앞머리로 짐작하면 시나리오 이름을 바꿀 때 조용히 어긋난다. 칸이 없으면 오류다.
 
@@ -18,14 +18,14 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from .content_roots import SCENARIO_FIXTURE, SOURCE, load_content_roots, load_domain_roles, make_content_path
+from .content_roots import DEVELOPMENT, SCENARIO_FIXTURE, get_content_layout, load_domain_roles
 from .project_paths import get_project_root
 from .script_read_keys import GoldenMetaKey
 
 SCENARIO_SUFFIX = ".scenario.xml"
 #: 시나리오 XML 이 감시 값을 쓰는 자리(`<Expect watch="…">` · `<WaitUntil watch="…">`). 린트 feature-refs 와 바뀐 시나리오 고르기가 함께 읽는다
 SCENARIO_WATCH_USE = re.compile(r'\bwatch="([^"]+)"')
-ASSET_ROOTS = tuple(content_root for content_root in load_content_roots(get_project_root()) if content_root.kind != SOURCE)   # 시나리오가 놓이는 뿌리(`assets.asset_guid.ASSET_FOLDERS` 와 같은 표 줄)
+LAYOUT = get_content_layout(get_project_root())
 #: 픽스처 도메인을 붙이는 소스 트리 폴더(C++ `kAutomationFixtureFolder` 와 같은 글)
 FIXTURE_FOLDER = "Test/Integration/Scenario/Fixtures"
 GOLDEN_FOLDER = "golden"
@@ -77,17 +77,24 @@ def make_golden_folder(scenario_path: str) -> str:
 
 
 def _make_scenario_id(scenario_path: str) -> str:
-    """시나리오 저장소 경로의 에셋 id(`Content/<id>` · `Content_Dev/<…>` → `dev/<…>`). 두 뿌리 밖이면 ValueError."""
-    for content_root in ASSET_ROOTS:
-        if scenario_path.startswith(content_root.folder + "/"):
-            rest = scenario_path[len(content_root.folder) + 1:]
-            return f"{content_root.domain}/{rest}" if content_root.domain else rest
-    raise ValueError(f"콘텐츠 뿌리 밖 시나리오다: {scenario_path}")
+    """시나리오 저장소 경로의 에셋 id. 배포 · 개발 전용 콘텐츠 밖이면 ValueError."""
+    if (asset_id := LAYOUT.find_asset_id(scenario_path)) is None or not LAYOUT.is_asset_path(scenario_path):
+        raise ValueError(f"콘텐츠 뿌리 밖 시나리오다: {scenario_path}")
+    return asset_id
 
 
 def make_scenario_path(scenario_id: str) -> str:
     """시나리오 에셋 id 의 저장소 경로 — `_make_scenario_id` 의 짝이다."""
-    return make_content_path(ASSET_ROOTS, scenario_id)
+    return LAYOUT.make_content_path(scenario_id)
+
+
+def find_editor_stage_id(root: Path, stage: str) -> str:
+    """편집기 단계 이름의 시나리오 에셋 id. 편집기 묶음은 닿는 에셋에 따라 여러 도메인에 나뉘어 있어 디스크에서 찾는다. 하나로 정해지지 않으면 ValueError."""
+    list_path = [f"{folder}/automation/engine/editor/{stage}{SCENARIO_SUFFIX}" for folder in LAYOUT.list_kind_folders(root, DEVELOPMENT)]
+    list_found = [path for path in list_path if (root / path).is_file()]
+    if len(list_found) != 1:
+        raise ValueError(f"편집기 단계 '{stage}' 의 시나리오가 하나가 아니다: {list_found or list_path}")
+    return _make_scenario_id(list_found[0])
 
 
 def parse_golden_image(path: str) -> GoldenImageName | None:

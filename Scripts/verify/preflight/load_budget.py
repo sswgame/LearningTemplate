@@ -17,6 +17,7 @@ Scripts/verify/preflight/load_budget.py
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import statistics
 import time
@@ -25,8 +26,9 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from common.config_file import ConfigError, require_config, require_table, require_value
+from common.content_roots import AUTOMATION, DEVELOPMENT, get_content_layout, load_domain_roles
 from common.exit_code import ExitCode
-from common.golden_names import make_scenario_path, read_scenario_name_text
+from common.golden_names import read_scenario_name_text
 from common.project_constants import DIR_AUTOMATION, RELEASE_PRESET
 from common.project_paths import get_bin_dir, get_build_dir
 from common.run_process import run_process
@@ -39,8 +41,8 @@ REPORT_NAME = "profile.report.json"
 ReportField = ScriptMember.FrameProfileReport     # 보고의 칸 이름
 TagField = ScriptMember.FrameProfileMemoryTag
 OVER_BUDGET_LINE = "LOAD_OVER_BUDGET="
-# 부하 시나리오 자리 — Test/Integration/Scenario/CMakeLists.txt 의 `sw_add_load_scenario_internal` 가 줍는 폴더와 같다.
-LOAD_SCENARIO_GLOBS = ("dev/automation/*/load/*.scenario.xml", "dev/automation/engine/editor/load/*.scenario.xml")
+# 부하 시나리오 자리(자동화 폴더 기준) — Test/Integration/Scenario/CMakeLists.txt 의 `sw_add_load_scenario_internal` 가 줍는 폴더와 같다.
+LOAD_SCENARIO_GLOBS = ("*/load/*.scenario.xml", "engine/editor/load/*.scenario.xml")
 BYTES_PER_MEGABYTE = 1024 * 1024
 MICROSECONDS_PER_MILLISECOND = 1000
 
@@ -71,8 +73,10 @@ class Problem:
 def list_load_scenarios(project_root: Path) -> list[LoadScenario]:
     """개발 전용 콘텐츠의 부하 시나리오 전부(이름 차례). 이름이 없거나 겹치면 멈춘다."""
     list_scenario: list[LoadScenario] = []
-    for pattern in LOAD_SCENARIO_GLOBS:
-        for path in sorted(project_root.glob(make_scenario_path(pattern))):
+    layout = get_content_layout(project_root)
+    automation_folder = load_domain_roles(project_root)[AUTOMATION]
+    for folder, pattern in itertools.product(layout.list_kind_folders(project_root, DEVELOPMENT), LOAD_SCENARIO_GLOBS):
+        for path in sorted((project_root / folder / automation_folder).glob(pattern)):
             name = read_scenario_name_text(path.read_text(encoding="utf-8"))
             if name is None:
                 raise CommandError(f"{path.as_posix()}: <Scenario name=\"…\"> 이 없다")

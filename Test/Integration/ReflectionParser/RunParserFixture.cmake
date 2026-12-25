@@ -113,7 +113,7 @@ execute_process(
 		--config "${CONFIG}"
 		--include "${GENERATED_DIR}"
 		--include "${GENERATED_DIR}/sw/pchentry/engine"
-		--include "${SOURCE_ROOT}/Content/engine/shaders"
+		--include "${SOURCE_ROOT}/Content/engine/resource/shaders"
 		--include "${SOURCE_ROOT}/Source"
 		${list_target_arg}
 	WORKING_DIRECTORY "${WORK_DIR}"

@@ -1,7 +1,7 @@
 /**
  * @file CinematicActionDemoComponent.h
  * @brief 시네마틱 액션 어드벤처 요소의 시연입니다. 회수 무기 · 처형 · 분노 · 듣기 · 동행 · 장치 · 수집품 · 제작 · 진동을 런타임 규칙에 잇습니다.
- * @details 시나리오: `dev/automation/testbed/action_adventure.scenario.xml`(무대 maps/action_adventure_demo). 조작은 개발 명령 `cine.*` 입니다.
+ * @details 시나리오: `dev/game/automation/testbed/action_adventure.scenario.xml`(무대 maps/action_adventure_demo). 조작은 개발 명령 `cine.*` 입니다.
  */
 #pragma once
 #include "Core/Base/Duration.h"

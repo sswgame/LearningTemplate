@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from common.dds import DXGI_R8_UNORM, make_dds  # noqa: E402
 from content_baking.bake_face_masks import FEMALE_CHEEKS, FEMALE_EYES, FEMALE_LIPS, MALE_CHEEKS, SIZE, bake_blush, bake_flush_mask, bake_freckles, bake_spots  # noqa: E402
 
-_CHARACTERS = Path(__file__).resolve().parents[3] / "Content" / "common" / "models" / "quaternius" / "characters"
+_CHARACTERS = Path(__file__).resolve().parents[3] / "Content" / "common" / "resource" / "models" / "quaternius" / "characters"
 
 
 def _value(texels: bytes, u: float, v: float) -> int:
