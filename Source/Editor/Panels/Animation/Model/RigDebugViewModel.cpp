@@ -246,11 +246,12 @@ namespace sw::editor
             {
                 _listTargetName.emplace_back( instance.getTargetDef( targetIndex )._name.c_str() );
             }
-            // 틀이 없는 종류(키트가 등록한 종류 · `Jiggle`)는 창에서 더하지 못한다 — 목록에 넣지 않는다.
+            // 틀 없이 등록한 종류(`Jiggle`)는 창에서 더하지 못한다 — 목록에 넣지 않는다.
             _listNodeType.clear();
-            for ( const hashed_string& typeName : editor::getSubsystem<RigNodeRegistrySubsystem>().getTypeNames() )
+            const RigNodeRegistrySubsystem& registry = editor::getSubsystem<RigNodeRegistrySubsystem>();
+            for ( const hashed_string& typeName : registry.getTypeNames() )
             {
-                if ( RigSaveParams::hasNodeTemplate( typeName ) )
+                if ( RigSaveParams::hasNodeTemplate( registry, typeName ) )
                     _listNodeType.emplace_back( typeName.c_str() );
             }
         }
@@ -401,7 +402,7 @@ namespace sw::editor
         templateParams._listBone       = Internal::collectBoneChain( pUnit->getSkeleton(), boneName );
         templateParams._name           = EditorNaming::makeUniqueInterned( typeName, "", [&instance]( const hashed_string& name )
         { return instance.findNode( name ) != nullptr; } );
-        const expected<string> itemXML = RigSaveParams::makeNodeXML( templateParams );
+        const expected<string> itemXML = RigSaveParams::makeNodeXML( editor::getSubsystem<RigNodeRegistrySubsystem>(), templateParams );
         if ( itemXML.has_value() == false )
         {
             _status = toString( itemXML.error() );

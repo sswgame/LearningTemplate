@@ -76,7 +76,7 @@ namespace sw
         bool bAllAdded = true;
         for ( const RigNodeType& type : listType )
         {
-            if ( _registry.addOwnedLogged( make_unique<RigNodeFactory>( type._factory ), "Rig node type", type._name ) != RegistrationResult::Added )
+            if ( _registry.addOwnedLogged( make_unique<RigNodeType>( type ), "Rig node type", type._name ) != RegistrationResult::Added )
                 bAllAdded = false;
         }
         return bAllAdded;
@@ -87,11 +87,16 @@ namespace sw
         const optional<uint32> found = _registry.findIndexByName( typeName.view() ); // 목록이 대소문자를 무시한다
         if ( found.has_value() == false )
             return nullptr;
-        const RigNodeFactory pFactory = *_registry.getAt( *found );
+        const RigNodeFactory pFactory = _registry.getAt( *found )->_factory;
         unique_ptr<RigNode>  node     = pFactory != nullptr ? pFactory() : nullptr;
         if ( node != nullptr )
             node->_typeName = hashed_string( string_view{ _registry.getNameAt( *found ) } ); // 데이터의 철자가 아니라 등록 이름이다 — 이름 찾기는 대소문자를 무시해 "jiggle" 로 적은 노드가 종류 비교(`kTypeName`)에서 빠졌다
         return node;
+    }
+
+    const RigNodeType* RigNodeRegistrySubsystem::findType( const hashed_string& typeName ) const
+    {
+        return _registry.findByName( typeName.view() );
     }
 
     vector<hashed_string> RigNodeRegistrySubsystem::getTypeNames() const

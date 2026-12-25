@@ -389,7 +389,7 @@ namespace sw::editor
             }
         }
         if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorDialogueGraph", "AddSpeaker" ) } ) )
-            (void)DialogueGraphEditModel::addSpeaker( _graph, getDocumentEditRecorder(), "Speaker" );
+            (void)DialogueGraphEditModel::addSpeaker( _graph, getDocumentEditRecorder(), DialogueGraphEditModel::kNewSpeakerName );
     }
 
     void DialogueGraphPanel::ensureDefaults()

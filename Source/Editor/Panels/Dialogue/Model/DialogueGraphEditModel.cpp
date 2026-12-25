@@ -34,47 +34,22 @@ namespace sw::editor
         outGraph._listSpeaker.clear();
         outGraph._listNode.clear();
         outGraph._listLink.clear();
-        outGraph._listSpeaker.push_back( DialogueSpeaker{ 1, "Elder" } );
+        outGraph._listSpeaker.push_back( DialogueSpeaker{ 1, kNewSpeakerName } );
 
-        DialogueAssetNode startNode{};
-        startNode._id          = 1;
-        startNode._type        = DialogueAssetNodeKind::Start;
-        startNode._position._x = 50.0f;
-        startNode._position._y = 100.0f;
-        outGraph._listNode.push_back( startNode );
-
-        DialogueAssetNode dialogueNode{};
-        dialogueNode._id          = 2;
-        dialogueNode._type        = DialogueAssetNodeKind::Dialogue;
-        dialogueNode._speaker     = 1;
-        dialogueNode._text        = "Greetings adventurer! The ancient ruins ahead are full of peril.";
-        dialogueNode._position._x = 250.0f;
-        dialogueNode._position._y = 100.0f;
-        outGraph._listNode.push_back( dialogueNode );
-
-        DialogueAssetNode choiceNode{};
-        choiceNode._id          = 3;
-        choiceNode._type        = DialogueAssetNodeKind::Choice;
-        choiceNode._text        = "How do you respond?";
-        choiceNode._listChoice  = { "I am ready for any challenge!", "Could you give me some supplies first?" };
-        choiceNode._position._x = 650.0f;
-        choiceNode._position._y = 100.0f;
-        outGraph._listNode.push_back( choiceNode );
-
-        DialogueAssetNode actionNode{};
-        actionNode._id            = 4;
-        actionNode._type          = DialogueAssetNodeKind::Action;
-        actionNode._actionCommand = "event(give_healing_potion)";
-        actionNode._position._x   = 1050.0f;
-        actionNode._position._y   = 220.0f;
-        outGraph._listNode.push_back( actionNode );
-
-        DialogueAssetNode endNode{};
-        endNode._id          = 5;
-        endNode._type        = DialogueAssetNodeKind::End;
-        endNode._position._x = 1350.0f;
-        endNode._position._y = 120.0f;
-        outGraph._listNode.push_back( endNode );
+        // 본문 · 선택지는 종류 표의 새 노드 값이다(`DialogueCursor::makeNode`). 이 그래프만의 대사나 사건 이름을 두지 않는다.
+        const auto addDefaultNode = [&outGraph]( DialogueAssetNodeKind type, const float2& position )
+        {
+            DialogueAssetNode node = DialogueCursor::makeNode( type, static_cast<uint32>( outGraph._listNode.size() ) + 1 );
+            node._position         = position;
+            if ( type == DialogueAssetNodeKind::Dialogue )
+                node._speaker = 1;
+            outGraph._listNode.push_back( std::move( node ) );
+        };
+        addDefaultNode( DialogueAssetNodeKind::Start, float2{ 50.0f, 100.0f } );
+        addDefaultNode( DialogueAssetNodeKind::Dialogue, float2{ 250.0f, 100.0f } );
+        addDefaultNode( DialogueAssetNodeKind::Choice, float2{ 650.0f, 100.0f } );
+        addDefaultNode( DialogueAssetNodeKind::Action, float2{ 1050.0f, 220.0f } );
+        addDefaultNode( DialogueAssetNodeKind::End, float2{ 1350.0f, 120.0f } );
 
         const auto pinIn  = &DialogueGraphAsset::encodeInputPin;
         const auto pinOut = &DialogueGraphAsset::encodeOutputPin;

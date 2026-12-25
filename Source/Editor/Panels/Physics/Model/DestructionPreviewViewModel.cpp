@@ -313,14 +313,12 @@ namespace sw::editor
         RigidBodyComponent* pBody    = pFloor != nullptr ? pFloor->addComponent<RigidBodyComponent>() : nullptr;
         if ( pBody != nullptr )
         {
-            // 보이는 바닥(환경)과 같은 높이의 정적 바디다 — 떨어진 조각이 그 위에 쌓인다.
+            // 보이는 바닥(환경)과 같은 높이의 정적 바디다 — 떨어진 조각이 그 위에 쌓인다. 층 · 재질은 컴포넌트 기본값을 쓴다.
             PhysicsShapeDesc3D floorBox;
             floorBox._halfExtents   = DestructionPreviewViewModelInternal::kFloorHalfExtents;
             floorBox._localPosition = float3{ 0.0f, -DestructionPreviewViewModelInternal::kFloorHalfExtents._y, 0.0f };
             pBody->setShape( floorBox );
             pBody->setBodyType( PhysicsBodyType::Static );
-            pBody->setLayer( hashed_string( "Static" ) );
-            pBody->setMaterial( hashed_string( "Stone" ) );
         }
         _subject = GameObjectHandle{}; // 새 씬에는 대상이 없다
         requestRespawn();

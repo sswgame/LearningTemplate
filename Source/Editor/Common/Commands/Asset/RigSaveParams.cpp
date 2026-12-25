@@ -46,53 +46,15 @@ namespace sw::editor
 
         struct RigSaveParamsInternal
         {
-            /**
-             * @brief 노드 종류 하나의 새 노드 틀입니다 — 그 종류가 요구하는 칸만 적은 `<item>` 원소이고, 값의 자리 표시를 고른 본 · 대상으로 푼다(`RigSaveParams::makeNodeXML`).
-             * @details 자리 표시는 `{bone}`(고른 본) · `{bone1}`(부모) · `{bone2}`(조부모) · `{bone3}` · `{target}` 이다. 사슬은 뿌리부터 적는다(노드가 조상 차례를 본다).
-             *          같은 자리 표시가 그 칸을 본 · 대상 고르기 칸으로 그릴지도 정한다(`RigSaveParams::collectNodeAttributes`).
-             *          필수 칸의 정본은 `RigNodeParams.h` 와 노드의 `parse` 다 — 틀이 어긋나면 `RigFileRewriteTest.EveryNodeTypeTemplateLoads` 가 진다.
-             *          언리얼 Control Rig 는 새 노드의 핀 기본값을 노드 구조체가 들지만 여기 필수 칸은 본 이름이라 기본값이 없다(유니티 Animation Rigging 의 "Auto Setup from Tip" 자리).
-             */
-            struct NodeTemplate
-            {
-                string_view _type;
-                string_view _xml;
-            };
-
             static constexpr const utf8* kRootElement          = "RigAsset";
             static constexpr string_view kTargetPlaceholder    = "{target}";
             static constexpr string_view kArrBonePlaceholder[] = { "{bone}", "{bone1}", "{bone2}", "{bone3}" };
 
-            // `Jiggle` 은 틀이 없다 — 묶음 이름(`group`)이 몸 프로필의 것이라 리그 창이 고를 수 없다(`RigJiggleNode::validateGroups`).
-            static constexpr NodeTemplate kArrNodeTemplate[] = {
-                {        "TwoBoneIK",                                                                                                             R"(<item root="{bone2}" mid="{bone1}" end="{bone}" target="{target}" />)"},
-                {      "FABRIKChain",                                                                        R"(<item target="{target}"><bones><item>{bone2}</item><item>{bone1}</item><item>{bone}</item></bones></item>)"},
-                {         "CCDChain",                                                                        R"(<item target="{target}"><bones><item>{bone2}</item><item>{bone1}</item><item>{bone}</item></bones></item>)"},
-                {              "Aim",                                                                                                                                         R"(<item bone="{bone}" target="{target}" />)"},
-                {    "FootPlacement",                                                                                    R"(<item pelvis="{bone3}"><feet><item root="{bone2}" mid="{bone1}" end="{bone}" /></feet></item>)"},
-                {    "StrideWarping",                              R"(<item pelvis="{bone3}" min_scale="0.5" max_scale="1.5" max_pelvis_drop="0.2"><feet><item root="{bone2}" mid="{bone1}" end="{bone}" /></feet></item>)"},
-                {       "FullBodyIK", R"(<item pelvis="{bone3}" max_pelvis_offset="0.2"><chains><item target="{target}"><bones><item>{bone2}</item><item>{bone1}</item><item>{bone}</item></bones></item></chains></item>)"},
-                {    "CopyTransform",                                                                                                                                         R"(<item bone="{bone}" target="{target}" />)"},
-                {         "Position",                                                                                                                                         R"(<item bone="{bone}" target="{target}" />)"},
-                {         "Rotation",                                                                                                                                         R"(<item bone="{bone}" target="{target}" />)"},
-                {     "ParentSwitch",                                                                                                              R"(<item bone="{bone}"><parents><item>{target}</item></parents></item>)"},
-                {         "Distance",                                                                                                                                 R"(<item bone="{bone}" target="{target}" max="1" />)"},
-                {    "LimitRotation",                                                                                                          R"(<item bone="{bone}" min_degrees="-45,-45,-45" max_degrees="45,45,45" />)"},
-                {"TwistDistribution",                                                                                                 R"(<item source="{bone}"><bones><item bone="{bone1}" weight="0.5" /></bones></item>)"},
-                {        "ScaleBone",                                                                                                                                             R"(<item bone="{bone}" scale="1,1,1" />)"},
-                {      "SpringChain",                                                                                                              R"(<item><bones><item>{bone1}</item><item>{bone}</item></bones></item>)"},
-                {       "PoseDriver",                                                                                                R"(<item driver="{bone}"><poses><item name="Pose" rotation="0,0,0" /></poses></item>)"},
-            };
-
-            /** @brief 종류 @p type 의 틀입니다. 없으면 nullptr 입니다. */
-            static const NodeTemplate* findNodeTemplate( const hashed_string& type )
+            /** @brief 종류 @p type 의 새 노드 틀입니다. 모르는 종류이거나 틀 없이 등록했으면 빈 글입니다. */
+            static string_view findNodeTemplate( const RigNodeRegistrySubsystem& registry, const hashed_string& type )
             {
-                for ( const NodeTemplate& row : kArrNodeTemplate )
-                {
-                    if ( hashed_string( row._type ) == type )
-                        return &row;
-                }
-                return nullptr;
+                const RigNodeType* const pType = registry.findType( type );
+                return pType != nullptr ? pType->_newNodeXML : string_view{};
             }
 
             /** @brief 틀의 값 @p value 가 본 자리 표시면 그 조상 깊이(0 = 고른 본)입니다. 아니면 값이 없습니다. */
@@ -395,15 +357,15 @@ namespace sw::editor
         return true;
     }
 
-    expected<string> RigSaveParams::makeNodeXML( const RigNodeTemplateParams& params )
+    expected<string> RigSaveParams::makeNodeXML( const RigNodeRegistrySubsystem& registry, const RigNodeTemplateParams& params )
     {
-        using Internal                                = RigSaveParamsInternal;
-        const Internal::NodeTemplate* const pTemplate = Internal::findNodeTemplate( params._type );
-        if ( pTemplate == nullptr )
+        using Internal                 = RigSaveParamsInternal;
+        const string_view templateText = Internal::findNodeTemplate( registry, params._type );
+        if ( templateText.empty() )
             return unexpected( Error{ ErrorKind::NotFound, "this node type has no template - write the node in the rig file", params._type.view() } );
         XMLDocument templateDocument;
-        if ( templateDocument.parse( pTemplate->_xml, pTemplate->_type ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the node template is malformed XML", pTemplate->_type } );
+        if ( templateDocument.parse( templateText, params._type.view() ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the node template is malformed XML", params._type.view() } );
         // 종류 · 이름을 앞에 둔 새 원소에 틀의 속성과 자식을 옮긴 뒤 자리 표시를 푼다.
         XMLDocument   itemDocument;
         const XMLNode item         = itemDocument.appendRoot( kXMLItemTag );
@@ -425,12 +387,12 @@ namespace sw::editor
         return item.toString();
     }
 
-    bool RigSaveParams::hasNodeTemplate( const hashed_string& type )
+    bool RigSaveParams::hasNodeTemplate( const RigNodeRegistrySubsystem& registry, const hashed_string& type )
     {
-        return RigSaveParamsInternal::findNodeTemplate( type ) != nullptr;
+        return RigSaveParamsInternal::findNodeTemplate( registry, type ).empty() == false;
     }
 
-    void RigSaveParams::collectNodeAttributes( string_view xmlText, string_view sourceLabel, const hashed_string& nodeName, vector<RigNodeAttribute>& outListAttribute )
+    void RigSaveParams::collectNodeAttributes( const RigNodeRegistrySubsystem& registry, string_view xmlText, string_view sourceLabel, const hashed_string& nodeName, vector<RigNodeAttribute>& outListAttribute )
     {
         using Internal = RigSaveParamsInternal;
         outListAttribute.clear();
@@ -451,10 +413,11 @@ namespace sw::editor
             if ( Internal::isNamedValueItem( item, nameKey, nodeName ) == false )
                 continue;
             // 본 · 대상 칸인지는 그 종류의 틀이 정한다.
-            const Internal::NodeTemplate* const pTemplate = Internal::findNodeTemplate( hashed_string( string_view{ item.getAttributeText( typeKey.c_str() ) } ) );
-            XMLDocument                         templateDocument;
-            const bool                          bTemplateRead = pTemplate != nullptr && templateDocument.parse( pTemplate->_xml, pTemplate->_type );
-            const XMLNode                       templateRoot  = bTemplateRead ? templateDocument.getRoot() : XMLNode{};
+            const string_view typeName     = item.getAttributeText( typeKey.c_str() );
+            const string_view templateText = Internal::findNodeTemplate( registry, hashed_string( typeName ) );
+            XMLDocument       templateDocument;
+            const bool        bTemplateRead = templateText.empty() == false && templateDocument.parse( templateText, typeName );
+            const XMLNode     templateRoot  = bTemplateRead ? templateDocument.getRoot() : XMLNode{};
             for ( XMLAttribute attribute = item.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
             {
                 // 이름 · 종류는 노드의 정체성이고 가중치 · 켜짐은 노드 표가 고친다. 밑줄로 시작하는 칸은 상속 표지(`_op` · `_before` · `_after`)다.
@@ -480,7 +443,7 @@ namespace sw::editor
         string                   text;
         if ( readPath.has_value() == false || FileUtil::readTextFile( *readPath, text ).has_value() == false )
             return;
-        collectNodeAttributes( text, rigPath, nodeName, outListAttribute );
+        collectNodeAttributes( editor::getSubsystem<RigNodeRegistrySubsystem>(), text, rigPath, nodeName, outListAttribute );
     }
 
     bool RigSaveParams::bindEditInstance( RigInstance& outInstance, const shared_ptr<const RigAsset>& asset, const Skeleton& skeleton, string_view sourceLabel )
