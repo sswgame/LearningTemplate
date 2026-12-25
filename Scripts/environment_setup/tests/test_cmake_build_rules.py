@@ -404,6 +404,37 @@ class UnityGroupTest(unittest.TestCase):
         self.assertEqual(_unity_groups(self.SOURCE, self.BINARY, 12, []), {})
 
 
+class PathPrefixFilterTest(unittest.TestCase):
+    """`sw_remove_paths_under`(cmake/Modules/Config/CMakeUtility.cmake) — 에디터 View 의 빠짐 표(`[panelViewExempt]` · `[extensionViewExempt]`)가 이 함수로 가른다."""
+
+    BASE = "D:/repo.x/Source/Editor"
+    PREFIXES = ["Common/GUI/Panel", "Panels/Asset/AssetPanel.cpp", "Common/GUI", "Viewport/Gizmo", "Panels/Unused"]
+    NAMES = ["Panels/Asset/AssetPanel.cpp", "Common/GUI/Panel/EditorPanel.cpp", "Panels/Asset/AssetPanelView.cpp", "Common/GUI/EditorChrome.cpp",
+             "Common/GUIExtra/Other.cpp", "Viewport/GizmoDraw.cpp", "Viewport/Gizmo/Handle.cpp", "Panels/Level/LevelPanel.cpp"]
+
+    def test_paths_match_the_per_path_rule(self) -> None:
+        paths = [f"{self.BASE}/{name}" for name in self.NAMES]
+        lines = ["cmake_minimum_required(VERSION 3.24)", f'include("{(PROJECT_ROOT / "cmake/Modules/Config/CMakeUtility.cmake").as_posix()}")',
+                 f'sw_remove_paths_under(kept used "{self.BASE}" "{";".join(self.PREFIXES)}" {" ".join(f"[[{path}]]" for path in paths)})',
+                 'string(REPLACE ";" "|" kept "${kept}")', 'string(REPLACE ";" "|" used "${used}")', 'message(NOTICE "kept=[${kept}]")', 'message(NOTICE "used=[${used}]")',
+                 f'sw_remove_paths_under(kept used "{self.BASE}" "" [[{paths[0]}]])', 'message(NOTICE "no_table=[${kept}|${used}]")',
+                 f'sw_remove_paths_under(kept used "{self.BASE}" "Panels")', 'message(NOTICE "no_path=[${kept}|${used}]")']
+        found = _run_cmake_script("\n".join(lines) + "\n")
+        # 경로마다 줄을 도는 기준 구현 — 마디 경계로 맞추고, 처음 맞는 줄 하나만 쓰인 것으로 센다
+        kept, used = [], []
+        for name in self.NAMES:
+            row = next((prefix for prefix in self.PREFIXES if f"{name}/".startswith(f"{prefix}/")), None)
+            if row is None:
+                kept.append(f"{self.BASE}/{name}")
+            elif row not in used:
+                used.append(row)
+        self.assertEqual(found["kept"].split("|"), kept)
+        self.assertEqual(sorted(found["used"].split("|")), sorted(used))
+        self.assertEqual(kept, [f"{self.BASE}/{name}" for name in ("Panels/Asset/AssetPanelView.cpp", "Common/GUIExtra/Other.cpp", "Viewport/GizmoDraw.cpp", "Panels/Level/LevelPanel.cpp")])
+        self.assertNotIn("Panels/Unused", used)   # 파일을 하나도 빼지 않은 줄 — 부르는 쪽이 낡은 줄로 멈춘다
+        self.assertEqual((found["no_table"], found["no_path"]), (f"{paths[0]}|", "|"))
+
+
 class CMakeConstantsRoundTripTest(unittest.TestCase):
     def test_generated_constants_read_back_with_the_same_values(self) -> None:
         tricky = 'a "quoted" path\\with'

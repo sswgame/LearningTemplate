@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file cmake/Modules/Config/CMakeUtility.cmake
-# @brief CMake 언어에 없는 작은 도구 — 정규식 이스케이프, 모든 타깃 모으기, 타깃의 컴파일 소스. 함수만 둔다
+# @brief CMake 언어에 없는 작은 도구 — 정규식 이스케이프, 경로 표로 목록 거르기, 모든 타깃 모으기, 타깃의 컴파일 소스. 함수만 둔다
 # ==============================================================================
 include_guard(GLOBAL)
 
@@ -8,6 +8,26 @@ include_guard(GLOBAL)
 function(sw_escape_regex OUT_VAR TEXT)
 	string(REGEX REPLACE "([][\\.+*?^$()|{}])" "\\\\\\1" escaped "${TEXT}")
 	set(${OUT_VAR} "${escaped}" PARENT_SCOPE)
+endfunction()
+
+# 경로 목록(ARGN, 절대 경로)에서 BASE_DIR 기준 경로가 LIST_PREFIX 의 줄(폴더나 파일 — 마디 경계로 맞춘다) 아래인 것을 뺀다.
+#   OUT_KEPT: 남은 경로(받은 차례 그대로). OUT_USED: 경로를 하나라도 뺀 줄 — 부르는 쪽이 한 번도 쓰이지 않은 줄을 낡은 줄로 멈춘다.
+#   경로마다 줄을 돌지 않고 줄마다 목록을 한 번 거른다(경로 수 × 줄 수만큼 돌던 자리다 — 에디터 View 의 빠짐 표). 경로 하나에 줄 둘이 맞으면 앞 줄만 쓰인 것으로 센다.
+function(sw_remove_paths_under OUT_KEPT OUT_USED BASE_DIR LIST_PREFIX)
+	set(list_kept "${ARGN}")
+	set(list_used "")
+	sw_escape_regex(base_regex "${BASE_DIR}")
+	foreach(prefix IN LISTS LIST_PREFIX)
+		sw_escape_regex(prefix_regex "${prefix}")
+		set(list_match "${list_kept}")
+		list(FILTER list_match INCLUDE REGEX "^${base_regex}/${prefix_regex}(/|$)")
+		if(list_match)
+			list(APPEND list_used "${prefix}")
+			list(REMOVE_ITEM list_kept ${list_match})
+		endif()
+	endforeach()
+	set(${OUT_KEPT} "${list_kept}" PARENT_SCOPE)
+	set(${OUT_USED} "${list_used}" PARENT_SCOPE)
 endfunction()
 
 # 이 구성의 모든 빌드 타깃(OUT_VAR). 루트부터 모든 디렉터리의 BUILDSYSTEM_TARGETS 를 모은다(구성 끝 검사와 표 적용이 이 함수로 훑는다).
