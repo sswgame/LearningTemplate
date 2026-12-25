@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  항구 식당 미니게임(maps/restaurant_sim/diner)의 메뉴 · 손님 · 도착. 재료의 유통 기한은 common/data/common.items.xml 의 <RestaurantIngredient> 조각이다. 하루는 11 ~ 13 시, 손님은 시간당 6 명이 온다(날씨 clear 는 그대로).
+  항구 식당 미니게임(maps/restaurant_sim/diner)의 메뉴 · 손님 · 도착. 재료의 유통 기한은 common/data/common.items.xml 의 <RestaurantIngredient> 조각이다. 하루는 11 ~ 13 시, 손님은 시간당 6 명이 온다(날씨 clear 는 그대로, rain 은 0.4 배).
   직원은 요리 하나에 경험치 10 을 받아 20 마다 레벨이 오르고(레벨이 품질 · 조리 시간을 바꾼다), 손님 평판은 *.friendship.xml 이다.
   수치가 시나리오(automation/restaurantsim_slice)의 바탕이다: 요리사 둘 · 서버 하나라 손님 사이(10 분)가 넉넉해 하루에 다섯 명 넘게 계산하고, 손님마다 25 넘게 남는다.
 -->
@@ -12,5 +12,6 @@
 	<Arrival hour="11" rate="6"/>
 	<Arrival hour="12" rate="6"/>
 	<Weather id="clear" arrival="1"/>
+	<Weather id="rain" arrival="0.4"/>
 	<ExperienceCurve base="20" exponent="0" maxLevel="5"/>
 </RestaurantCatalog>

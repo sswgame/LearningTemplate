@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  식당 경영 — 메뉴를 모두 내린 식당은 손님이 없고, 산 생선은 상하고, 마지막 날에 목표를 놓쳐 진다.
+  돈: 시작 200, 생선 열 개 80, 일당 15 x 3 명이 이틀(90) — 상한 생선 80 까지 이익 합이 -170 이다. 생선의 기한은 하루(common.items.xml).
+  메뉴에 요리가 하나도 없으면 도착 배율이 0 이라(computePriceDemandScale) 손님 수도 난수에 흔들리지 않는다.
+  실행: ctest -R Scenario.hub
+-->
+<Scenario name="game.restaurant_sim.restaurant_sim_defeat" fixedDelta="0.0166667" timeoutFrames="5000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="restaurantsim"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Restaurant.Gold" equals="200" timeoutFrames="120"/>
+	<Action name="Restaurant.Menu"/>
+	<WaitUntil watch="Restaurant.FirstDishOnMenu" equals="0" timeoutFrames="30"/>
+	<ActionAxis name="Move" x="1" holdTime="0.2"/>
+	<AdvanceSimulation frames="20"/> <!-- 줄이 하나 옮는 시간(시간이 내용) -->
+	<Action name="Restaurant.Buy"/>
+	<WaitUntil watch="Restaurant.Gold" equals="120" timeoutFrames="30"/>
+	<Action name="Restaurant.Menu"/>
+	<AdvanceSimulation frames="5"/> <!-- 둘째 요리도 내려간 뒤에 연다 -->
+	<ExpectLog id="Restaurant.MenuToggled" count="2"/>
+	<Action name="Restaurant.Open"/>
+	<WaitUntil watch="Restaurant.Phase" is="Open" timeoutFrames="30"/>
+	<WaitUntil watch="Restaurant.Phase" is="Closed" timeoutFrames="1500"/>
+	<Expect watch="Restaurant.ArrivalCount" equals="0"/>
+	<Expect watch="Restaurant.Served" equals="0"/>
+	<Expect watch="Restaurant.Gold" equals="75"/>
+	<Expect watch="Restaurant.TotalProfit" equals="-45"/>
+	<ExpectLog id="Restaurant.IngredientSpoiled" count="0"/>
+	<!-- 다음 날 — 생선이 상한다 -->
+	<Action name="Restaurant.Open"/>
+	<WaitUntil watch="Restaurant.Day" equals="2" timeoutFrames="30"/>
+	<ExpectLog id="Restaurant.IngredientSpoiled" count="1"/>
+	<Action name="Restaurant.Open"/>
+	<WaitUntil watch="Restaurant.Phase" is="Open" timeoutFrames="30"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="1500"/>
+	<ExpectLog id="Restaurant.Defeat" count="1"/>
+	<ExpectLog id="Restaurant.Victory" count="0"/>
+	<Expect watch="Restaurant.TotalProfit" equals="-170"/>
+	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
+	<Pass/>
+</Scenario>
