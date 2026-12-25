@@ -6,6 +6,7 @@ cmake 입구(`cmake_build.run_cmake`) — 연결된 워크트리(`.git` 이 파�
 
 from __future__ import annotations
 
+import json
 import sys
 import tempfile
 import unittest
@@ -18,7 +19,7 @@ from common.run_process import ProcessResult  # noqa: E402
 
 from common.cmake_build import require_preset_build, find_preset_argument, read_preset_names, require_preset, run_cmake  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from common.project_constants import ALL_PRESETS  # noqa: E402
+from common.project_constants import ALL_PRESETS, CMAKE_PRESETS_FILE, WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_SERVER_PRESET  # noqa: E402
 from common.script_command import CommandError  # noqa: E402
 
 
@@ -28,6 +29,13 @@ class PresetNameTest(unittest.TestCase):
         for section in ("configurePresets", "buildPresets"):
             missing = sorted(set(ALL_PRESETS) - read_preset_names(root, section))
             self.assertEqual([], missing, f"CMakePresets.json {section}")
+
+    def test_windows_server_presets_are_limited_to_windows_host(self) -> None:
+        """Linux 에서 Windows 서버 프리셋을 고르면 구성이 멈춘다(clang-cl · 유니티 빌드를 물려받는다). Linux 쌍은 `base-linux` 가 한정한다."""
+        presets = json.loads((get_project_root() / CMAKE_PRESETS_FILE).read_text(encoding="utf-8"))["configurePresets"]
+        conditions = {preset["name"]: preset.get("condition", {}).get("rhs") for preset in presets}
+        for name in (WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_SERVER_PRESET):
+            self.assertEqual("Windows", conditions[name], name)
 
     def test_preset_argument_picks_the_section(self) -> None:
         self.assertEqual(("Web-Shipping", "buildPresets"), find_preset_argument(["--build", "--preset", "Web-Shipping"]))

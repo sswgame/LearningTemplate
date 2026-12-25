@@ -274,7 +274,7 @@ set(VCPKG_OVERLAY_TRIPLETS "${generated_triplet_dir}" CACHE STRING "vcpkg 오버
 unset(ENV{VCPKG_OVERLAY_TRIPLETS})
 
 # 데스크톱(Windows · Linux) 포트는 위에서 만든 오버레이 triplet 으로만 짓는다. 생성기에 없는 triplet(arm64 · x86 호스트의 `<arch>-windows` · `<arch>-linux`)이면
-# vcpkg 가 기본 triplet(MSVC · 시스템 GCC)으로 조용히 지어 본 구성과 ABI 가 갈린다 — 생성기(VcpkgTriplets.cmake)에 더하기 전에는 멈춘다. Android · 웹 triplet 은 vcpkg 것을 그대로 쓴다.
+# vcpkg 가 기본 triplet(MSVC · 시스템 GCC)으로 조용히 지어 본 구성과 ABI 가 갈린다 — 생성기(VcpkgTriplets.cmake)에 더하기 전에는 멈춘다. Android · 웹 triplet 은 생성기가 vcpkg 것을 include 하고 깃발만 더한다.
 foreach(desktop_triplet IN ITEMS "${VCPKG_TARGET_TRIPLET}" "${VCPKG_HOST_TRIPLET}")
     if(desktop_triplet MATCHES "-(windows|linux)" AND NOT EXISTS "${generated_triplet_dir}/${desktop_triplet}.cmake")
         sw_log(ThirdParty FATAL_ERROR "vcpkg: triplet '${desktop_triplet}' has no generated overlay in ${generated_triplet_dir} - add it to sw_write_vcpkg_overlay_triplets (cmake/Toolchain/Vcpkg/VcpkgTriplets.cmake) before building on this host")

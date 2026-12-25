@@ -56,14 +56,14 @@ from common.cmake_build import run_cmake  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.host_platform import executable_name, is_windows_host, HOST  # noqa: E402
 from common.project_constants import (  # noqa: E402
-    ANDROID_SHIPPING_PRESET, DIR_CACHE, GAME_NAME, LINUX_SHIPPING_SERVER_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET, WEB_SHIPPING_PRESET,
+    ANDROID_SHIPPING_PRESET, DIR_CACHE, GAME_NAME, HOST_SHIPPING_SERVER_PRESET, SHIPPING_CLIENT_PRESET, WEB_SHIPPING_PRESET,
 )
 from packaging.pack_files import BUILD_RECORD_FILE_NAME, CHUNK_FOLDER_NAME, LIST_DOMAIN_FOLDER_NAME, PACK_FOLDER_NAME, PackageError, select_staged_packs  # noqa: E402
 
 #: 단계 이름 — 창이 `[package] step k/n <이름>` 으로 읽는다. 순서가 진행 순서다.
 LIST_STEP_NAME: tuple[str, ...] = ("build", "cook", "stage", "verify")
-#: 타깃마다 이 호스트의 Shipping 프리셋. 서버는 호스트 OS 마다 다르다 — Linux 장비(x64 · ARM64)는 `Linux-Shipping-Server` 다(Windows 것은 clang-cl · 유니티 빌드를 물려받는다).
-MAP_TARGET_PRESET: dict[str, str] = {"Client": SHIPPING_CLIENT_PRESET, "Server": SHIPPING_SERVER_PRESET if is_windows_host() else LINUX_SHIPPING_SERVER_PRESET}
+#: 타깃마다 이 호스트의 Shipping 프리셋.
+MAP_TARGET_PRESET: dict[str, str] = {"Client": SHIPPING_CLIENT_PRESET, "Server": HOST_SHIPPING_SERVER_PRESET}
 #: 플랫폼마다 타깃의 Shipping 프리셋. Desktop 은 이 호스트다.
 DESKTOP_PLATFORM = "Desktop"
 WEB_PLATFORM = "Web"

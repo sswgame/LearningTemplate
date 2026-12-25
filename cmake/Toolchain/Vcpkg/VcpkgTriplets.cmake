@@ -56,7 +56,7 @@ function(sw_write_vcpkg_overlay_triplets OUT_DIR)
 	set(dir "${SW_INTERMEDIATE_DIR}/vcpkg_triplets")
 	file(MAKE_DIRECTORY "${dir}")
 
-	# 리눅스 포트 컴파일러는 프리셋 환경의 CC · CXX(clang)가 정한다 — 설치 스탬프가 그 값을 센다(Vcpkg.cmake 1 절).
+	# 리눅스 포트 컴파일러는 DetectToolchain 이 건 CC · CXX(clang)가 정한다 — 설치 스탬프가 그 값을 센다(Vcpkg.cmake 1 절).
 	# arm64 는 전용 서버만이다 — 서버에 필요 없는 포트는 vcpkg.json 의 platform 식이 뺀다.
 	# 정적으로 링크하는 포트의 `__FILE__`(opus · abseil 의 단언)은 배포 실행 파일에 들어간다. 본 프로젝트(Clang.cmake)처럼 vcpkg 뿌리를 지워 빌드 기계의 경로를 남기지 않는다.
 	# arm64 는 기본 명령어 집합에 FMA 가 있어 clang 기본값(-ffp-contract=on)이 포트의 a * b + c 를 한 명령으로 합친다. x64 포트는 기본 수준(SSE2)으로 지어 합칠 명령이 없으므로,
@@ -143,6 +143,13 @@ function(sw_write_vcpkg_overlay_triplets OUT_DIR)
 		"include(\"\${VCPKG_ROOT_DIR}/triplets/community/wasm32-emscripten.cmake\")"
 		"set(VCPKG_C_FLAGS \"-pthread -msimd128 -fmacro-prefix-map=\${VCPKG_ROOT_DIR}/=\")"
 		"set(VCPKG_CXX_FLAGS \"-pthread -msimd128 -fmacro-prefix-map=\${VCPKG_ROOT_DIR}/=\")"
+	)
+
+	# Android(arm64): 위 arm64-linux 와 같은 까닭으로 FMA 축약을 끄고, 배포 실행 파일에 vcpkg 뿌리 경로를 남기지 않는다. 나머지는 vcpkg 기본 triplet 을 따른다.
+	sw_write_vcpkg_file_if_changed_internal("${dir}/arm64-android.cmake"
+		"include(\"\${VCPKG_ROOT_DIR}/triplets/arm64-android.cmake\")"
+		"set(VCPKG_C_FLAGS \"-fmacro-prefix-map=\${VCPKG_ROOT_DIR}/= -ffp-contract=off\")"
+		"set(VCPKG_CXX_FLAGS \"-fmacro-prefix-map=\${VCPKG_ROOT_DIR}/= -ffp-contract=off\")"
 	)
 
 	set(${OUT_DIR} "${dir}" PARENT_SCOPE)
