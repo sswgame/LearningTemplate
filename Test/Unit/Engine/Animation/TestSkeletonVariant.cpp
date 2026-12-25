@@ -383,7 +383,7 @@ SW_TEST_CASE( SkeletonVariantTest, CookFlattensToAPlainSkeleton )
     const BoneTransform sampled = fromSource.getBone( 1 )._referencePose;
     SW_EXPECT_NEAR( fromSource.applyClipRule( 1, sampled )._translation._x, fromCooked.applyClipRule( 1, sampled )._translation._x, 0.0001f );
 
-    // 평범한 스켈레톤의 글에는 이 칸이 없다 — 공용 스켈레톤 파일 이름이 글의 지문이다.
+    // 평범한 스켈레톤의 글에는 이 칸이 없다 — 변형을 합친 결과에만 쓴다.
     SW_EXPECT_TRUE( Util::makeBase().toXML().find( "_listVariantState" ) == string::npos );
 }
 

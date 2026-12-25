@@ -526,7 +526,7 @@ namespace sw::editor
         if ( bTwoSided == false )
             return;
         XMLFields::writeFieldText( _root, stateShape, stateShape._cullMode, getEnumName( CullMode::None ) );
-        XMLFields::writeFieldText( _root, rootShape, rootShape._bTwoSidedLighting, "true" ); // 글을 바꾸면 공유 머티리얼 파일의 키(내용 해시)가 바뀐다
+        XMLFields::writeFieldText( _root, rootShape, rootShape._bTwoSidedLighting, "true" );
     }
 
     string ToonMaterialDef::makeMaterialXML( const ToonMaterialDef& desc, const EnumArray<ToonTextureSlot, string>& arrTexturePath, string_view templateText )

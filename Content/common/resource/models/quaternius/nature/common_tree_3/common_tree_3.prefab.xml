@@ -5,13 +5,13 @@
 			               _localID="1"
 			               _bActive="true"
 			               _meshID="common/models/quaternius/nature/common_tree_3.mesh"
-			               _materialPath="common/materials/imported/f97886b1015c8bda.material"
+			               _materialPath="common/materials/quaternius/nature/common_tree_3/bark_normaltree.material"
 			               _sectionName="bark_normaltree" />
 			<MeshSectionComponent _componentName="MeshSectionComponent"
 			                      _localID="2"
 			                      _bActive="true"
 			                      _attachComponent="#0000000000000001"
-			                      _materialPath="common/materials/imported/d032e41d5f2be409.material"
+			                      _materialPath="common/materials/quaternius/nature/common_tree_3/leaves_normaltree.material"
 			                      _sectionName="leaves_normaltree" />
 		</_listComponent>
 	</GameObject>

@@ -106,7 +106,7 @@ namespace sw::editor
     {
         _playedClipPath = clipPath; // 실패해도 같은 클립을 매 프레임 다시 읽지 않는다(Restart 나 다른 클립)
         _clipLength     = Duration::zero();
-        // 클립은 공유 저장소에 키 이름으로 있어 폴더가 묶음이 아니다 — 고른 파일 하나를 경로로 재생한다.
+        // 셋에 없는 클립도 미리 본다 — 고른 파일 하나를 경로로 재생한다.
         const string         stem{ PathText::removeExtension( PathText::getFileNamePart( clipPath ) ) };
         const hashed_string  clipName{ PathText::removeExtension( clipPath ) };
         const AnimationClip* pClip = animator.preloadClipFile( clipName, AssetID{ clipPath } ) ? animator.findClip( clipName ) : nullptr;

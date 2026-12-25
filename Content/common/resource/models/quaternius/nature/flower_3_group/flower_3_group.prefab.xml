@@ -5,13 +5,13 @@
 			               _localID="1"
 			               _bActive="true"
 			               _meshID="common/models/quaternius/nature/flower_3_group.mesh"
-			               _materialPath="common/materials/imported/f58c1200c3d2fd38.material"
+			               _materialPath="common/materials/quaternius/nature/flower_3_group/leaves.material"
 			               _sectionName="leaves" />
 			<MeshSectionComponent _componentName="MeshSectionComponent"
 			                      _localID="2"
 			                      _bActive="true"
 			                      _attachComponent="#0000000000000001"
-			                      _materialPath="common/materials/imported/3f9a9c41c91f52f8.material"
+			                      _materialPath="common/materials/quaternius/nature/flower_3_group/flowers.material"
 			                      _sectionName="flowers" />
 		</_listComponent>
 	</GameObject>

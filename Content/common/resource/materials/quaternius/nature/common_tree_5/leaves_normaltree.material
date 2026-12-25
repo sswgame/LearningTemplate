@@ -1,1 +1,13 @@
-<MaterialDef formatVersion="0" name="leaves_normaltree" _base="common/materials/imported/d032e41d5f2be409.material" />
+<MaterialDef _base="guid:027f22b2a80340535c5b72aeb67190a7"
+             formatVersion="0"
+             name="leaves_normaltree"
+             alphaMode="Mask"
+             cullMode="None"
+             twoSidedLighting="true">
+	<_properties>
+		<item defaultValue="0" name="_metallic" />
+		<item defaultValue="0" name="_occlusionStrength" />
+		<item defaultValue="0.2" name="_alphaCutoff" />
+		<item assetPath="common/textures/quaternius/nature/leaves_normal_tree_c.dds" name="_albedoMap" />
+	</_properties>
+</MaterialDef>

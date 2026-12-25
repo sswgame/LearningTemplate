@@ -182,8 +182,11 @@
                     "_listOutputSuffix",
                     "_bGeneratedReferrers",
                     "_bPackedSource",
-                    "_formatFolderSuffix",
-                    "_formatFolder"
+                    "_listFormatFolder"
+                ],
+                "AssetFormatFolder": [
+                    "_suffix",
+                    "_folder"
                 ],
                 "AssetMeta": [
                     "_guid",

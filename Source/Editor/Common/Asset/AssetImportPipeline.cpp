@@ -22,7 +22,6 @@
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Asset/EditorFileTransaction.h"
-#include "Editor/Common/Asset/ImportedAssetStore.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Base/PathRemovalKind.h"
@@ -375,23 +374,23 @@ namespace sw::editor
                 return file._importedPath.getParent().join( relative );
             }
 
-            /** @brief 콘텐츠 루트 @p contentRoot 기준 @p path 가 공유 저장소 파일(`ImportedAssetStore::isStoreID`)인지 봅니다. 다른 원본도 쓰는 파일이라 지우지 않고 `writeIfAbsent` 로만 쓴다. */
-            static bool isSharedStorePath( const AbsolutePath& contentRoot, string_view path ) { return ImportedAssetStore::isStoreID( AssetPaths::toContentAssetID( contentRoot, path ) ); }
-
-            /** @brief @p path 가 제 산출물이 아닌 파일(곁 `.meta` 를 든 손 에셋, `AssetIdentityRules::hasOwnIdentity`)이면 true 입니다. 산출물은 원본과 같은 폴더에 있어 손 에셋과 섞인다. */
+            /**
+             * @brief @p path 가 제 산출물이 아닌 파일(곁 `.meta` 를 든 손 에셋, `AssetIdentityRules::hasOwnIdentity`)이면 true 입니다. 산출물은 원본과 같은 폴더에 있어 손 에셋과 섞인다.
+             * @details 모델이 꺼낸 이미지는 텍스처 원본이라 곁 `.meta` 가 있어도 제 산출물이다(`AssetImportPipeline::isExtractedSource`).
+             */
             static bool isForeignFile( const AbsolutePath& contentRoot, const AbsolutePath& path )
             {
-                return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().hasOwnIdentity( path, AssetPaths::toContentAssetID( contentRoot, path.str() ) );
+                return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().hasOwnIdentity( path, AssetPaths::toContentAssetID( contentRoot, path.str() ) ) && AssetImportPipeline::isExtractedSource( path ) == false;
             }
 
-            /** @brief 결과 자리 @p importedPath 에 지금 있는 파일(`collectImportedFiles`) 가운데 제 산출물이 아닌 것을 모읍니다. 공유 저장소 파일은 덮지 않고(`writeIfAbsent`) 지우지도 않아 뺀다. */
+            /** @brief 결과 자리 @p importedPath 에 지금 있는 파일(`collectImportedFiles`) 가운데 제 산출물이 아닌 것을 모읍니다. */
             static void collectForeignFiles( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, const AbsolutePath& importedPath, vector<AbsolutePath>& outListForeign )
             {
                 vector<AbsolutePath> listResult;
                 importer.collectImportedFiles( importedPath, listResult );
                 for ( AbsolutePath& result : listResult )
                 {
-                    if ( isSharedStorePath( contentRoot, result.str() ) == false && isForeignFile( contentRoot, result ) )
+                    if ( isForeignFile( contentRoot, result ) )
                         outListForeign.push_back( std::move( result ) );
                 }
             }
@@ -426,7 +425,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief `packImportedFiles` 의 덩어리를 결과 자리에 씁니다. 지금 결과 파일(공유 파일 빼고)은 먼저 지운다 — 옛 임포트가 남긴 클립이 섞이지 않게.
+             * @brief `packImportedFiles` 의 덩어리를 결과 자리에 씁니다. 지금 결과 파일은 먼저 지운다 — 옛 임포트가 남긴 클립이 섞이지 않게.
              * @details 이름은 신뢰 경계다(공유 층은 다른 머신이 쓴 바이트) — 빈 이름 · 절대 경로 · `..` 구간이 든 이름은 덩어리 전체를 거절한다.
              */
             [[nodiscard]] static bool unpackImportedFiles( const IAssetSourceImporter& importer, const SourceFile& file, const vector<uint8>& payload )
@@ -463,7 +462,6 @@ namespace sw::editor
                     return false;
 
                 // 앞 판을 저널의 백업으로 옮기고 새 판을 쓴다. 도중에 지거나 죽으면 앞 판으로 되돌린다(`EditorFileTransaction`) — 지운 뒤 하나씩 쓰다 멈추면 반쪽 판이 남았다.
-                // 공유 저장소 파일은 내용 주소라 바꾸지 않는다(없을 때만 쓴다).
                 EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "restore imported files" };
                 if ( transaction.begin() == false )
                     return false;
@@ -476,7 +474,7 @@ namespace sw::editor
                 importer.collectImportedFiles( file._importedPath, listOld );
                 for ( const AbsolutePath& oldPath : listOld )
                 {
-                    if ( isSharedStorePath( file._contentRoot, oldPath.str() ) == false && transaction.remove( oldPath ) == false )
+                    if ( transaction.remove( oldPath ) == false )
                         return abandon();
                 }
                 for ( const Entry& entry : listEntry )
@@ -484,12 +482,17 @@ namespace sw::editor
                     const AbsolutePath path = findCachePath( importer, file, entry._name );
                     if ( path.empty() )
                         return abandon();
-                    const uint8* pBytes   = payload.data() + entry._offset;
-                    const bool   bShared  = isSharedStorePath( file._contentRoot, path.str() );
-                    const bool   bWritten = bShared ? ImportedAssetStore::writeIfAbsent( path, pBytes, entry._size )
-                                                    : transaction.setAside( path ) && FileUtil::writeFile( path, string_view( reinterpret_cast<const char*>( pBytes ), entry._size ) ).has_value();
-                    if ( bWritten == false )
+                    // 앞 판을 치운 뒤에도 남은 파일은 사람이 둔 것이다. 덮지 않고 임포트로 넘긴다(이름이 겹쳤으면 임포터가 알린다).
+                    const string_view bytes = text.substr( entry._offset, entry._size );
+                    if ( isForeignFile( file._contentRoot, path ) || AssetImportPipeline::isExtractedSourceTaken( file._contentRoot, path, bytes ) )
                         return abandon();
+                    if ( transaction.setAside( path ) == false || FileUtil::writeFile( path, bytes ).has_value() == false )
+                        return abandon();
+                }
+                for ( const AbsolutePath& oldPath : listOld )
+                {
+                    if ( FileUtil::isRegularFile( oldPath ) == false && transaction.remove( AssetMeta::makePath( oldPath ) ) == false )
+                        return abandon(); // 새 판이 꺼내지 않은 이미지의 서술
                 }
                 return transaction.finish( true ) == EditorFileTransaction::FinishResult::Committed;
             }
@@ -603,7 +606,7 @@ namespace sw::editor
                             return;
                         }
                         cacheKeyDescription = makeCacheKeyDescription( *_pImporter, file, current._sourceHash, codeDigest );
-                        // 되살린 결과가 다 서지 않았으면(항목에 없는 결과, 예: 모델이 꺼낸 이미지 원본) 임포트한다. 그대로 두면 실행마다 같은 항목을 풀고도 결과가 비어 있다.
+                        // 되살린 결과가 다 서지 않았으면(항목에 없는 결과, 예: 모델이 꺼낸 이미지의 `.meta`) 임포트한다. 그대로 두면 실행마다 같은 항목을 풀고도 결과가 비어 있다.
                         bServedFromCache = restoreFromCache( *_pImporter, *_pDerivedDataCache, file, cacheKeyDescription ) && _pImporter->computeImportedHash( file._importedPath ) != 0;
                     }
                     if ( bServedFromCache == false )
@@ -867,7 +870,7 @@ namespace sw::editor
                 vector<AssetImportedSource> listSource;
                 for ( const AbsolutePath& importedPath : listImported )
                 {
-                    // 산출물 id 는 원본과 같은 콘텐츠 경로다(공유 저장소 파일은 원본으로 풀리지 않아 표에 들지 않는다).
+                    // 산출물 id 는 원본과 같은 콘텐츠 경로다(모델이 꺼낸 이미지는 원본 도메인에 있고 제 서술이 있어 표에 들지 않는다).
                     const string outputID = AssetPaths::toContentAssetID( contentRoot, importedPath.str() );
                     if ( outputID.empty() )
                         continue;
@@ -1000,7 +1003,7 @@ namespace sw::editor
             /**
              * @brief 원본이 사라진 결과를 지웁니다 — 임포터가 자기 결과라고 답한 파일(`collectImportedFiles`)만 지우고, 비게 된 결과 폴더를 거둡니다. 못 지우면 문제로 남깁니다.
              * @details 이름이 같다고 옆 폴더를 통째로 지우지 않는다 — 텍스처처럼 옆 폴더를 만들지 않는 종류의 같은 이름 폴더(`textures/rock/`)에는 커밋한 파일이 있을 수 있다.
-             *          공유 저장소 파일은 다른 원본도 쓰므로 두고(`ImportedAssetStore::removeUnreferenced` 가 거둔다), 옆 폴더 아래에 남은 원본의 결과 자리가 있으면
+             *          옆 폴더 아래에 남은 원본의 결과 자리가 있으면
              *          (@p uniqueLiveAncestor — 남은 자리의 조상 `collectStemAncestors`) 옆 폴더 안은 두고 나머지만 지운다.
              */
             static void removeOrphanedResult( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, const AbsolutePath& importedPath, const unordered_set<string>& uniqueLiveAncestor,
@@ -1020,9 +1023,13 @@ namespace sw::editor
                     // 글 판정으로 된다: 이 판정은 지우지 않고 남길 것을 고를 뿐이고, 지울 목록은 임포터가 결과 경로에서 만든다.
                     const bool bInSideFolder = PathText::isPathUnderRoot( sideFolder.str(), PathText::normalizeSeparators( result.str() ), RootInclusion::IncludeRoot );
                     // 제 산출물이 아닌 파일(옆 폴더에 둔 손 에셋)은 원본이 사라져도 지우지 않는다 — 임포트가 묻지 않고 덮지 않는 것과 같은 규칙이다.
-                    const bool bKept = isSharedStorePath( contentRoot, result.str() ) || isForeignFile( contentRoot, result ) || ( bSideInUse && bInSideFolder );
-                    if ( bKept == false )
-                        listStaleResult.push_back( result );
+                    const bool bKept = isForeignFile( contentRoot, result ) || ( bSideInUse && bInSideFolder );
+                    if ( bKept )
+                        continue;
+                    listStaleResult.push_back( result );
+                    const AbsolutePath metaPath = AssetMeta::makePath( result ); // 꺼낸 이미지의 서술
+                    if ( FileUtil::isRegularFile( metaPath ) )
+                        listStaleResult.push_back( metaPath );
                 }
                 vector<uint8> listStaleRemoved;
                 (void)engine::removePaths( listStaleResult, engine::PathRemovalKind::File, listStaleRemoved );
@@ -1035,7 +1042,7 @@ namespace sw::editor
                     inoutSummary._listProblem.push_back( problemBuilder.toString() );
                 }
 
-                // 결과 파일의 폴더는 옆 폴더 밖에도 있다(모델의 슬롯 머티리얼 폴더). 결과 자리의 폴더 자신은 다른 원본과 함께 쓰므로 두고 본다.
+                // 결과 파일의 폴더는 옆 폴더 밖에도 있다(모델의 형식 폴더 · 꺼낸 이미지 폴더). 결과 자리의 폴더 자신은 다른 원본과 함께 쓰므로 두고 본다.
                 vector<AbsolutePath> listEmptied{ sideFolder };
                 for ( const AbsolutePath& result : listStaleResult )
                 {
@@ -1235,7 +1242,7 @@ namespace sw::editor
         {
             if ( file == importedPath )
                 continue;
-            // 이름도 섞어 같은 바이트의 파일이 사라지거나 이름이 바뀌어도 어긋나게 한다. 결과 폴더 밖(공유 저장소)은 내용 키인 파일 이름만 섞는다(클론 자리가 달라도 같은 값).
+            // 이름도 섞어 같은 바이트의 파일이 사라지거나 이름이 바뀌어도 어긋나게 한다. 결과 폴더 밖(형식 폴더 · 꺼낸 이미지)은 파일 이름만 섞는다(클론 자리가 달라도 같은 값).
             if ( StringUtil::startsWith( file.str(), folder ) )
                 hasher.add( string_view( file.str() ).substr( folder.size() ), TextCase::Exact );
             else
@@ -1463,6 +1470,40 @@ namespace sw::editor
         return AssetSourcePath{ contentRoot, string( PathText::getFolderPart( rawFolder ) ), std::move( relativePath ) };
     }
 
+    bool AssetImportPipeline::isExtractedSource( const AbsolutePath& sourcePath )
+    {
+        const optional<AbsolutePath> contentRoot = AssetPaths::findContentRootOf( sourcePath );
+        string                       metaText;
+        if ( contentRoot.has_value() == false || FileUtil::readOptionalTextFile( AssetMeta::makePath( sourcePath ), metaText ) != ReadResult::Read )
+            return false;
+        const optional<AssetGUID> guid = AssetMeta::findGUID( metaText );
+        return guid.has_value() && *guid == AssetGUID::fromName( AssetPaths::toContentAssetID( *contentRoot, sourcePath.str() ) );
+    }
+
+    bool AssetImportPipeline::isExtractedSourceTaken( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath, string_view bytes )
+    {
+        const string sourceID = AssetPaths::toContentAssetID( contentRoot, sourcePath.str() );
+        if ( AssetIdentityRules::findImportSourceContentID( sourceID ).empty() )
+            return false;
+        for ( const AssetImportedFolder& imported : getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules()._listImportedFolder )
+        {
+            if ( isUnderSourceFolder( sourceID, imported._folder ) == false )
+                continue;
+            for ( const string& extension : imported._listSourceExtension )
+            {
+                const AbsolutePath sibling = sourcePath.removeExtension().appendSuffix( extension );
+                if ( ( sibling == sourcePath ) == false && FileUtil::isRegularFile( sibling ) )
+                    return true;
+            }
+        }
+        if ( FileUtil::isRegularFile( sourcePath ) )
+        {
+            string existing;
+            return FileUtil::readTextFile( sourcePath, existing ).has_value() == false || string_view{ existing } != bytes;
+        }
+        return FileUtil::isRegularFile( AssetMeta::makePath( sourcePath ) ) && isExtractedSource( sourcePath ) == false;
+    }
+
     AbsolutePath AssetImportPipeline::AssetSourcePath::makeOutputDomainFolder() const
     {
         return AssetPaths::joinContentPath( _contentRoot, _domainFolder );
@@ -1510,7 +1551,7 @@ namespace sw::editor
             _listAssetID.emplace_back( reference );
             return;
         }
-        // 경로 id 는 정체성으로 바꿔 적는다 — 그 에셋을 옮겨도(GUID 그대로) 기록이 깨지지 않는다. 정체성이 없는 에셋(공유 산출물)만 경로다.
+        // 경로 id 는 정체성으로 바꿔 적는다 — 그 에셋을 옮겨도(GUID 그대로) 기록이 깨지지 않는다. 정체성이 없는 에셋만 경로다.
         const optional<AssetGUID> guid = AssetIndex::resolveGUID( reference );
         _listAssetID.push_back( guid.has_value() ? AssetIndex::makeReferenceText( *guid ) : AssetPaths::normalizeAssetID( reference ) );
     }

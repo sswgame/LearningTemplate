@@ -1,4 +1,4 @@
 <AnimationSet formatVersion="0">
-	<clip name="rifle_aim" path="common/animation/imported/rifle_aim_85423985368b0d8f.animclip" />
-	<clip name="rifle_shoot" path="common/animation/imported/rifle_shoot_04bbd8b1daa8036d.animclip" />
+	<clip name="rifle_aim" path="guid:c47468eb6586cab36ac2c30a344f2748" />
+	<clip name="rifle_shoot" path="guid:51ba99c3aa8c91d058af9f282c6d7235" />
 </AnimationSet>
