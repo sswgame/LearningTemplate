@@ -374,8 +374,13 @@ namespace sw::editor
 
     string_view EditorDocumentPanel::getMatchingFocusedPath() const
     {
-        const string_view focused = EditorAssetTypeRegistry::matchingFocusedPath( _kind );
-        return focused.empty() == false && canAcceptDocumentPath( focused ) ? focused : string_view{};
+        const string_view focused = editor::getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
+        return isDocumentPathAccepted( focused ) ? focused : string_view{};
+    }
+
+    bool EditorDocumentPanel::isDocumentPathAccepted( string_view assetPath ) const
+    {
+        return EditorAssetTypeRegistry::matches( _kind, assetPath ) && canAcceptDocumentPath( assetPath ); // 빈 경로는 어느 종류에도 맞지 않는다
     }
 
     const utf8* EditorDocumentPanel::getPanelTitle() const

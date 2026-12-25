@@ -264,7 +264,16 @@ namespace sw::editor
         const EditorPanelCollectionSubsystem& panelManager = getInEditorScope<EditorPanelCollectionSubsystem>();
         for ( const EditorPanelOpenRequest& request : listRequest )
         {
-            EditorPanel* pPanel = request._documentKind.isUnknown() == false ? panelManager.findDocumentPanel( request._documentKind ) : panelManager.findPanelByID( request._panelID );
+            const bool   bByPath = request._documentPath.empty() == false;
+            EditorPanel* pPanel  = nullptr;
+            if ( bByPath )
+                pPanel = panelManager.findPanelForDocument( request._documentPath );
+            else if ( request._documentKind.isUnknown() == false )
+                pPanel = panelManager.findDocumentPanel( request._documentKind );
+            else
+                pPanel = panelManager.findPanelByID( request._panelID );
+            if ( pPanel == nullptr && bByPath )
+                continue; // 받는 창이 없는 데이터 파일이다. 고른 것만 남는다
             if ( pPanel == nullptr )
             {
                 SW_LOG_ERROR_ID( "Editor.OpenPanelRequestFound", "Open panel request found no panel (id '%#', document kind '%#')", request._panelID.c_str(), request._documentKind.getID() );
