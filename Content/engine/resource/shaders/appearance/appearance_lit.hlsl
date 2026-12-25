@@ -44,6 +44,9 @@
     #define MATERIAL_LOBE_IRIS
 #endif
 #define SW_MATERIAL_CUSTOM_LIGHTING // 조명 include 보다 먼저 — SSAO 를 읽지 않는 조명임을 단계 텍스처 예산(common.hlsli)이 안다
+#if !defined( MATERIAL_WEATHER_OFF )
+    #define MATERIAL_WEATHER_OFF // 비 가림도 읽지 않는다(아래 SW_MATERIAL_OWN_WEATHER). 예산이 그 칸을 구름 그림자 · 모멘트에 쓴다
+#endif
 #include "lighting/lighting.hlsli"
 
 // appearance.material(라이브러리 뿌리)의 프로퍼티 순서 · 타입과 1:1 이다.
