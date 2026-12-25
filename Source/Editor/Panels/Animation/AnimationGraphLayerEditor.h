@@ -3,7 +3,7 @@
  * @brief 애니메이션 그래프 패널의 레이어 · 본 마스크 편집 영역입니다(그래프 에셋의 "layers" · "bone_masks").
  * @details 유니티 Animator 의 Layers 탭(레이어마다 가중치 · 마스크 · 합치기)과 Avatar Mask, 언리얼 Layered Blend Per Bone 의 Branch Filter 에 해당한다.
  *          편집은 저장했을 때 다시 읽히는 값만 만든다 — 이름은 비지 않고 겹치지 않으며, 레이어가 쓰는 마스크는 지울 수 없고, 마스크는 항목이 하나 이상이다.
- *          그래서 로드 오류(`AnimationGraphAsset::parseLayers`)가 될 파일을 에디터가 쓰지 않는다. 그래프는 스켈레톤을 모르므로 본 이름은 고른 검증 스켈레톤
+ *          그래서 로드 오류(`AnimationGraphAsset::addLayers`)가 될 파일을 에디터가 쓰지 않는다. 그래프는 스켈레톤을 모르므로 본 이름은 고른 검증 스켈레톤
  *          (`_skeletonPath`, 그래프에 저장하지 않는다)이 있을 때 계층 보기(`BoneMaskHierarchy`)가 맞춰 보고, 없는 본은 이름으로 알린다(애니메이터도 스켈레톤에 맞출 때 오류로 알린다).
  */
 #pragma once

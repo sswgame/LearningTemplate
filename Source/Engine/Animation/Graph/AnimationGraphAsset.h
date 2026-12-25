@@ -1,7 +1,7 @@
 /**
  * @file AnimationGraphAsset.h
  * @brief 에디터와 런타임이 함께 쓰는 애니메이션 그래프 XML 에셋입니다.
- * @details 원소마다 받는 칸은 스키마(`AnimationGraphParams.h`)의 `PROPERTY` 가 정본이고 `XMLFields::readProperties` · `writeProperties` 가 읽고 쓴다. 여기 코드는 원소 구조와 칸 사이의 의미만 본다.
+ * @details 원소마다 받는 칸은 스키마(`AnimationGraphParams.h`)의 `PROPERTY` 가 정본이고 `XMLFields::readProperties` · `writeProperties` 가 읽고 쓴다. 여기 코드는 칸 사이의 의미만 본다.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -26,6 +26,8 @@
 
 namespace sw
 {
+    struct AnimationGraphBlendSpaceParams;
+    struct AnimationGraphRootParams;
     struct AssetComposeContext;
 
     /**
@@ -159,7 +161,7 @@ namespace sw
      * @details XML 형식은 `<pose_node type="BlendPoses" weight="WaveWeight"><inputs><item>Idle</item><item>Wave</item></inputs></pose_node>` 이다.
      *          종류는 포즈 노드 표(`AnimationPoseNodeRegistrySubsystem`)의 이름이고, 입력 수와 종류가 요구하는 칸(`BlendPoses` 의 weight, `Mirror` 의 mirror_axis, `Montage` 의 sections)은
      *          그 종류의 계약이다(`AnimationPoseNodeType::_validate`). 모르는 종류 · 계약 위반은 로드 오류다(기본값으로 채우지 않는다).
-     *          PROPERTY 가 `<pose_node>` 속성의 정본이다. 입력(`<inputs><item>`)과 섹션(`<sections>`)은 자식 원소라 `PROPERTY( HandRead )` 칸이고 `AnimationGraphAsset` 이 채운다.
+     *          PROPERTY 가 `<pose_node>` 의 정본이다.
      */
     REFLECT()
     struct SW_API AnimationGraphPoseNodeDef
@@ -168,13 +170,13 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _type{}; /**< 노드 종류 이름(`AnimationPoseNodeRegistrySubsystem`)입니다. 비면 포즈 노드 상태가 아닙니다. */
-        PROPERTY( HandRead, Name = "inputs" )
+        PROPERTY( ChildElement, Name = "inputs" )
         vector<hashed_string> _listInput; /**< 입력 클립 이름입니다(그래프 플레이어의 클립 풀이로 찾습니다). */
         PROPERTY( Name = "weight" )
         hashed_string _weightParameter; /**< 섞기 가중치 파라미터 이름(`AnimationParameterSet`)입니다. */
         PROPERTY( Name = "mirror_axis" )
         AnimationMirrorAxis _mirrorAxis{ AnimationMirrorAxis::None }; /**< `Mirror` 가 뒤집는 축입니다. */
-        PROPERTY( HandRead, Name = "sections" )
+        PROPERTY( ChildElement, ItemElement = "section", Name = "sections" )
         vector<AnimationMontageSection> _listSection; /**< `Montage` 의 섹션입니다(XML `<sections>`, 적은 순서 = 시작 시각 순서). */
     };
 
@@ -237,7 +239,7 @@ namespace sw
 
     /**
      * @brief 애니메이션 그래프 링크(상태 전이)입니다.
-     * @details PROPERTY 가 `<link>` 속성의 정본이다(칸 순서가 쓰는 속성 순서다). 조건은 자식 원소(`<condition>` · `<trigger>`, `AnimationGraphLinkShape`)에서 옮겨 담는다.
+     * @details PROPERTY 가 `<link>` 속성의 정본이다(칸 순서가 쓰는 속성 순서다). 조건은 자식 원소(`<condition>` · `<trigger>`, `AnimationGraphLinkParams`)에서 옮겨 담는다.
      */
     REFLECT()
     struct SW_API AnimationStateTransition
@@ -391,8 +393,8 @@ namespace sw
 
         /** @brief 글을 펼치고(`_base`) 읽습니다. 세 읽기 입구의 공통 단계입니다. @p sourceLabel 은 오류에 적는 이름입니다. 틀리면 그래프는 부르기 전 그대로입니다(`StagedRead::into`). */
         [[nodiscard]] bool parseText( string_view text, string_view sourceLabel, const AssetComposeContext& context );
-        /** @brief "parameters" 를 읽습니다. 이름이 비거나 겹치면 @p context 에 오류를 적고 false 입니다. */
-        [[nodiscard]] bool parseParameters( const XMLNode& root, ValidationContext& context );
+        /** @brief 파라미터 선언을 더합니다. 이름이 비거나 겹치면 @p context 에 오류를 적고 false 입니다. */
+        [[nodiscard]] bool addParameters( const AnimationGraphRootParams& params, ValidationContext& context );
         /** @brief 그래프 안에서 이름으로 부르는 파라미터가 선언에 있고 종류가 맞는지 봅니다. 아니면 @p context 에 오류를 적고 false 입니다. */
         [[nodiscard]] bool validateParameterUses( ValidationContext& context ) const;
         /** @brief 노드 id 가 겹치거나, 링크 id 가 겹치거나, 링크가 없는 노드를 가리키면 @p context 에 오류를 적고 false 입니다(차이 파일이 부모와 어긋난 것이 여기서 드러난다). */
@@ -400,31 +402,23 @@ namespace sw
         /** @brief 노드가 있는데 "entry" 가 비었거나, "entry" 가 없는 노드를 가리키면 @p context 에 오류를 적고 false 입니다. 들어오는 링크로 추정하지 않는다. */
         [[nodiscard]] bool validateEntryNode( ValidationContext& context ) const;
         /**
-         * @brief 이미 파싱된 XML 루트에서 노드와 링크를 읽습니다. 모르는 조건 표기나 잘못된 블렌드 스페이스면 false 를 반환합니다.
-         * @details 그래프 판정은 문맥 하나(출처 이름 @p sourceLabel)에 적고 읽기 끝에서 낸다.
+         * @brief 이미 파싱된 XML 루트를 칸(`AnimationGraphRootParams`)으로 읽고 실행 형식으로 옮깁니다. 칸이나 그 사이의 의미가 틀리면 @p context 에 적고 false 입니다.
+         * @details 칸이 틀린 파일은 의미를 보지 않는다 — 반쯤 읽힌 값의 의미까지 알리면 같은 원인이 두 번 나온다.
          */
         [[nodiscard]] bool parseRoot( const XMLNode& root, ValidationContext& context );
-        /** @brief "nodes" 의 노드를 읽어 목록에 더합니다. 깨진 노드는 @p context 에 오류를 적고 건너뛰며 false 를 돌려줍니다. */
-        [[nodiscard]] bool loadNodes( const XMLNode& root, ValidationContext& context );
-        /** @brief "comments" 의 주석 상자를 읽어 목록에 더합니다. id 가 1 미만이거나 겹치면 @p context 에 오류를 적고 false 를 돌려줍니다. */
-        [[nodiscard]] bool parseComments( const XMLNode& root, ValidationContext& context );
-        /** @brief "links" 의 링크를 읽어 목록에 더합니다. 깨진 링크는 @p context 에 오류를 적고 건너뛰며 false 를 돌려줍니다. */
-        [[nodiscard]] bool readTransitions( const XMLNode& root, ValidationContext& context );
-        /** @brief "bone_masks" 를 읽어 목록에 더합니다. 이름이 비거나 겹치거나 본문이 깨졌으면 @p context 에 오류를 적고 건너뛰며 false 를 돌려줍니다. */
-        [[nodiscard]] bool parseBoneMasks( const XMLNode& root, ValidationContext& context );
-        /** @brief "layers" 를 읽어 목록에 더합니다(`parseBoneMasks` 뒤에 부른다 — 마스크 이름을 확인한다). 깨진 레이어는 @p context 에 오류를 적고 건너뛰며 false 를 돌려줍니다. */
-        [[nodiscard]] bool parseLayerDefs( const XMLNode& root, ValidationContext& context );
-        /** @brief 노드의 "blend_space" 객체를 읽습니다. 잘못되었으면 @p context 에 오류를 적고 false 입니다. */
-        [[nodiscard]] static bool parseBlendSpace( const XMLNode& blendSpaceXML, AnimationGraphNode& inoutNode, ValidationContext& context );
-        /** @brief 노드의 "pose_node" 객체를 읽습니다. 모르는 종류면 @p context 에 오류를 적고 false 입니다. 종류가 요구하는 값은 종류의 계약이 알린다. */
-        [[nodiscard]] static bool parsePoseNode( const XMLNode& poseNodeXML, AnimationGraphNode& inoutNode, ValidationContext& context );
-        /** @brief "bone_masks" 와 "layers" 를 읽습니다. 이름이 비거나 겹치거나, 레이어가 없는 마스크를 가리키면 @p context 에 오류를 적고 false 입니다. */
-        [[nodiscard]] bool parseLayers( const XMLNode& root, ValidationContext& context );
-        /** @brief "bone_masks" 와 "layers" 를 씁니다. */
-        void writeLayers( const XMLNode& root ) const;
-        /** @brief 노드 하나(블렌드 스페이스 · 포즈 노드 포함)를 씁니다. */
-        static void writeNode( const XMLNode& nodesXML, const AnimationGraphNode& node );
-        /** @brief 링크 하나(조건 포함)를 씁니다. */
-        static void writeLink( const XMLNode& linksXML, const AnimationStateTransition& link );
+        /** @brief 노드를 목록에 더합니다. 틀린 노드는 @p context 에 오류를 적고 건너뛰며 false 를 돌려줍니다. */
+        [[nodiscard]] bool addNodes( const AnimationGraphRootParams& params, ValidationContext& context );
+        /** @brief 주석 상자를 목록에 더합니다. id 가 1 미만이거나 겹치면 @p context 에 오류를 적고 false 를 돌려줍니다. */
+        [[nodiscard]] bool addComments( const AnimationGraphRootParams& params, ValidationContext& context );
+        /** @brief 링크를 목록에 더합니다. 틀린 링크는 @p context 에 오류를 적고 false 를 돌려줍니다. */
+        [[nodiscard]] bool addTransitions( const AnimationGraphRootParams& params, ValidationContext& context );
+        /** @brief 본 마스크를 목록에 더합니다. 이름이 비거나 겹치거나 본문이 없으면 @p context 에 오류를 적고 건너뛰며 false 를 돌려줍니다. */
+        [[nodiscard]] bool addBoneMasks( const AnimationGraphRootParams& params, ValidationContext& context );
+        /** @brief 레이어를 목록에 더합니다(`addBoneMasks` 뒤에 부른다 — 마스크 이름을 확인한다). 틀린 레이어는 @p context 에 오류를 적고 건너뛰며 false 를 돌려줍니다. */
+        [[nodiscard]] bool addLayers( const AnimationGraphRootParams& params, ValidationContext& context );
+        /** @brief 노드에 블렌드 스페이스를 둡니다. 잘못되었으면 @p context 에 오류를 적고 false 입니다. */
+        [[nodiscard]] static bool assignBlendSpace( const AnimationGraphBlendSpaceParams& params, AnimationGraphNode& inoutNode, ValidationContext& context );
+        /** @brief 노드에 포즈 노드를 둡니다. 모르는 종류면 @p context 에 오류를 적고 false 입니다. 종류가 요구하는 값은 종류의 계약이 알린다. */
+        [[nodiscard]] static bool assignPoseNode( const AnimationGraphPoseNodeDef& def, AnimationGraphNode& inoutNode, ValidationContext& context );
     };
 } // namespace sw

@@ -6,81 +6,29 @@
 #include "Core/Base/ReadResult.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Animation/Graph/AnimationGraphParams.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Data/Content/AssetTypeRegistrar.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
-    namespace
-    {
-        struct AnimationBoneMaskDefInternal
-        {
-            /** @brief 목록 요소 하나의 항목을 읽어 덧붙입니다. 요소가 없으면 항목이 없는 것입니다. 잘못되었으면 @p context 에 오류를 적고 false 입니다. */
-            [[nodiscard]] static bool readEntries( const XMLNode& listNode, bool bPropagate, ValidationContext& context, vector<AnimationBoneMaskEntry>& inoutListEntry )
-            {
-                if ( listNode.isValid() == false )
-                    return true;
-                const AnimationGraphRowShape rows{};
-                const string                 rowTag = XMLFields::getFieldAttributeName( rows, rows._entry );
-                bool                         bValid = true;
-                size_t                       itemCount{ 0 };
-                for ( const XMLNode entryNode : listNode.children() )
-                {
-                    const size_t index = itemCount++;
-                    if ( entryNode.isNamed( rowTag.c_str() ) == false )
-                    {
-                        context.addError( "AnimationBoneMask.BoneMaskItemNot", "bone mask '%#' item %# is not an <%#> element", listNode.getName(), index, rowTag );
-                        bValid = false;
-                        continue;
-                    }
-                    auto [params, bParamsRead] = XMLFields::readProperties<AnimationBoneMaskEntryParams>( entryNode, context );
-                    if ( bParamsRead == false || entryNode.reportUnknownChildren( nullptr, 0, context ) == false )
-                    {
-                        bValid = false;
-                        continue;
-                    }
-                    if ( params._bone.empty() )
-                    {
-                        context.addError( "AnimationBoneMask.BoneMaskItemNo", "bone mask '%#' item %# has an empty 'bone'", listNode.getName(), index );
-                        bValid = false;
-                        continue;
-                    }
-                    AnimationBoneMaskEntry entry{};
-                    entry._bone       = params._bone;
-                    entry._weight     = params._weight;
-                    entry._bPropagate = bPropagate ? SW_TRUE : SW_FALSE;
-                    inoutListEntry.push_back( entry );
-                }
-                return bValid;
-            }
-        };
-    } // namespace
-
-    bool AnimationBoneMaskDef::parseObject( const XMLNode& element, ValidationContext& context )
+    bool AnimationBoneMaskDef::assignEntries( const AnimationBoneMaskRootParams& params, ValidationContext& context )
     {
         _listEntry.clear();
-        if ( element.isValid() == false )
+        for ( const AnimationBoneMaskEntryParams& root : params._listRoot )
         {
-            context.addError( "AnimationBoneMask.BoneMaskMustElement", "bone mask must be an element" );
-            return false;
+            _listEntry.push_back( AnimationBoneMaskEntry{ root._bone, root._weight, SW_TRUE } );
         }
-        // 알려진 이름은 목록 둘뿐이다. 그래프 안에 적을 때는 `name` · `file` 속성이 더해진다(`AnimationGraphAsset`) — 그 이름은 부르는 쪽이 이미 걸렀다.
-        if ( XMLFields::hasOnlyFieldChildren<AnimationBoneMaskRootParams>( element, context ) == false )
-            return false;
-        const AnimationBoneMaskRootParams shape{};
-        const bool                        bRootsValid = AnimationBoneMaskDefInternal::readEntries( XMLFields::findFieldChild( element, shape, shape._roots ), true, context, _listEntry );
-        const bool                        bBonesValid = AnimationBoneMaskDefInternal::readEntries( XMLFields::findFieldChild( element, shape, shape._bones ), false, context, _listEntry );
-        if ( bRootsValid == false || bBonesValid == false )
-            return false;
+        for ( const AnimationBoneMaskEntryParams& bone : params._listBone )
+        {
+            _listEntry.push_back( AnimationBoneMaskEntry{ bone._bone, bone._weight, SW_FALSE } );
+        }
         if ( _listEntry.empty() )
         {
-            context.addError( "AnimationBoneMask.BoneMaskNeitherRoots", "bone mask has neither 'roots' nor 'bones'" );
+            context.addError( "AnimationBoneMask.BoneMaskNeitherRoots", "bone mask '%#' has neither 'roots' nor 'bones'", _name.c_str() );
             return false;
         }
         return true;
@@ -100,46 +48,32 @@ namespace sw
                 context.addError( "AnimationBoneMask.BoneMaskFileCould", "the bone mask file could not be read" );
                 return context.report();
             }
-            const XMLNode root   = doc.getRoot( "AnimationBoneMaskDef" );
-            const bool    bShape = root.isValid() && XMLFields::readProperties<AnimationBoneMaskRootParams>( root, context )._bValid;
-            if ( bShape == false )
+            const XMLNode root = doc.getRoot( "AnimationBoneMaskDef" );
+            if ( root.isValid() == false )
             {
                 context.addError( "AnimationBoneMask.BoneMaskFileMust", "the bone mask file must be an <AnimationBoneMaskDef> element" );
                 return context.report();
             }
-            const bool bParsed = staged.parseObject( root, context );
-            if ( context.report() == false || bParsed == false )
+            const auto [params, bRead] = XMLFields::readProperties<AnimationBoneMaskRootParams>( root, context );
+            const bool bAssigned       = bRead && staged.assignEntries( params, context );
+            if ( context.report() == false || bAssigned == false )
                 return false;
             staged._filePath = string{ path };
             return true;
         } );
     }
 
-    void AnimationBoneMaskDef::writeObject( const XMLNode& element ) const
+    AnimationBoneMaskRootParams AnimationBoneMaskDef::makeParams() const
     {
-        const AnimationBoneMaskRootParams shape{};
-        const AnimationGraphRowShape      rows{};
-        for ( uint32 listIndex = 0; listIndex < 2; ++listIndex )
+        AnimationBoneMaskRootParams params;
+        for ( const AnimationBoneMaskEntry& entry : _listEntry )
         {
-            const uint8 bPropagate = listIndex == 0 ? SW_TRUE : SW_FALSE;
-            bool        bAny       = false;
-            for ( const AnimationBoneMaskEntry& entry : _listEntry )
-            {
-                bAny = bAny || entry._bPropagate == bPropagate;
-            }
-            if ( bAny == false )
-                continue;
-            const XMLNode listNode = XMLFields::appendFieldChild( element, shape, bPropagate == SW_TRUE ? shape._roots : shape._bones );
-            for ( const AnimationBoneMaskEntry& entry : _listEntry )
-            {
-                if ( entry._bPropagate != bPropagate )
-                    continue;
-                AnimationBoneMaskEntryParams params;
-                params._bone   = entry._bone;
-                params._weight = entry._weight;
-                XMLFields::writeProperties( XMLFields::appendFieldChild( listNode, rows, rows._entry ), params );
-            }
+            AnimationBoneMaskEntryParams entryParams;
+            entryParams._bone   = entry._bone;
+            entryParams._weight = entry._weight;
+            ( entry._bPropagate == SW_TRUE ? params._listRoot : params._listBone ).push_back( entryParams );
         }
+        return params;
     }
 
     bool AnimationBoneMaskDef::computeBoneWeights( const Skeleton& skeleton, vector<float32>& outListWeight ) const
