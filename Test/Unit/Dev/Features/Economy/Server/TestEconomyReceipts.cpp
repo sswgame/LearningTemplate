@@ -232,6 +232,30 @@ namespace
             journalKey.appendFormat( "test/spend/%#/%#", accountID, amount );
             test::LedgerTestUtil::spend( _database, accountID, assetID, amount, journalKey.view() );
         }
+
+        /** @brief 401 일 뒤 운영과 같은 분개 쓸기 규칙을 돌려 분개(감사 내역)를 모두 지웁니다. 공급 합은 이월로 남는다. */
+        void sweepJournal()
+        {
+            constexpr Duration    kRetention = Duration::fromSeconds( 401 * constant::time::kSecondsPerDay );
+            ServiceTTLRule        rule       = LedgerStore::makeJournalTTLRule( kRetention );
+            ServiceTTLSweepReport sweepReport;
+            SW_REQUIRE_TRUE( ServiceTTLRule::sweep( _database, rule, kNow + kRetention, 1000, 1000, sweepReport ) == ServiceStoreResult::Ok );
+            SW_REQUIRE_TRUE( sweepReport._deletedCount > 0 );
+            vector<ServiceRecord> listJournal;
+            SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( _database, LedgerStore::getJournalTable(), { "", "", 1000 }, listJournal ) == ServiceStoreResult::Ok );
+            SW_REQUIRE_TRUE( listJournal.empty() );
+        }
+
+        /** @brief 계정 @p accountID 를 탈퇴 정리와 같은 원장 길(묘비 · 소각 대기, 그 뒤 소각)로 지웁니다. */
+        void deleteAccount( AccountID accountID )
+        {
+            ServiceTransaction deletion;
+            LedgerStore::stageAccountDeletion( accountID, ( kNow + Duration::fromMilliseconds( 1 ) ).count(), deletion );
+            SW_REQUIRE_TRUE( _database.commit( deletion ) == ServiceStoreResult::Ok );
+            int32 burnedCount = 0;
+            SW_REQUIRE_TRUE( LedgerStore::burnDeletedAccounts( _database, ( kNow + Duration::fromMilliseconds( 2 ) ).count(), 8, burnedCount ) == ServiceStoreResult::Ok );
+            SW_EXPECT_EQUAL( 1, burnedCount );
+        }
     };
 
     /**
@@ -651,21 +675,23 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemStaysSpentAfterTheJournalIsSwept )
     SW_REQUIRE_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
     SW_REQUIRE_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
 
-    // 401 일 뒤 운영과 같은 분개 쓸기 규칙 — 분개(감사 내역)는 지워지고 공급 합은 이월로 남는다
-    constexpr Duration    kRetention = Duration::fromSeconds( 401 * constant::time::kSecondsPerDay );
-    ServiceTTLRule        rule       = LedgerStore::makeJournalTTLRule( kRetention );
-    ServiceTTLSweepReport sweepReport;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow + kRetention, 1000, 1000, sweepReport ) == ServiceStoreResult::Ok );
-    SW_REQUIRE_TRUE( sweepReport._deletedCount > 0 );
-    vector<ServiceRecord> listJournal;
-    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, LedgerStore::getJournalTable(), { "", "", 1000 }, listJournal ) == ServiceStoreResult::Ok );
-    SW_REQUIRE_TRUE( listJournal.empty() );
-
+    rig.sweepJournal();
     SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::AlreadyRedeemed );
     SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
     LedgerAuditReport audit;
     SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( rig._database, audit ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( audit.isBalanced() );
+}
+
+/** @brief [EconomyReceiptsTest] 분개가 지워진 뒤 다시 낸 영수증은 잔액이 상한에 차 새 지급이면 거절될 때도 AlreadyRedeemed 다(결함: 원장이 새 지급으로 보고 낸 상한 오류가 나갔다) */
+SW_TEST_CASE( EconomyReceiptsTest, SweptReceiptAtTheBalanceCapIsAlreadyRedeemed )
+{
+    ReceiptFixture rig;
+    SW_REQUIRE_TRUE( rig._currencies.loadFromDetachedText( R"(<CurrencyCatalog><Currency id="cur.gold"/><Currency id="cur.gem_paid" paid="true" cap="100"/></CurrencyCatalog>)", "test" ) );
+    SW_REQUIRE_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
+    rig.sweepJournal();
+    SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::AlreadyRedeemed );
+    SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
 }
 
 /**
@@ -680,12 +706,7 @@ SW_TEST_CASE( EconomyReceiptsTest, AccountDeletionKeepsAuditBalancedAndReceiptAn
     SW_REQUIRE_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
     SW_REQUIRE_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
 
-    ServiceTransaction deletion;
-    LedgerStore::stageAccountDeletion( kBuyer, ( kNow + Duration::fromMilliseconds( 1 ) ).count(), deletion );
-    SW_REQUIRE_TRUE( rig._database.commit( deletion ) == ServiceStoreResult::Ok );
-    int32 burnedCount = 0;
-    SW_REQUIRE_TRUE( LedgerStore::burnDeletedAccounts( rig._database, ( kNow + Duration::fromMilliseconds( 2 ) ).count(), 8, burnedCount ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 1, burnedCount );
+    rig.deleteAccount( kBuyer );
     vector<LedgerBalance> listBalance;
     SW_REQUIRE_TRUE( LedgerStore::listBalances( rig._database, LedgerHolder::makeAccount( kBuyer ), listBalance ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listBalance.empty() );
@@ -1088,6 +1109,34 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemedEquipmentIsBoundAndIssuedOnce )
     SW_EXPECT_TRUE( replayed._bReplayed == SW_TRUE );
     SW_EXPECT_TRUE( rig.listOwnedItems( buyer ) == listFirst );
     SW_EXPECT_TRUE( rig.moveBlade( listFirst[0], LedgerHolder::makeAccount( kOther ), "test/move/other", false ) == LedgerResult::Invalid );
+}
+
+/** @brief [EconomyReceiptsTest] 분개가 보존 정리로 지워진 뒤 같은 장비 영수증을 다시 내면 AlreadyRedeemed 이고 개체가 늘지 않는다(결함: 이미 있는 개체를 다시 발행하려 해 잘못된 요청이 나갔다) */
+SW_TEST_CASE( EconomyReceiptsTest, RedeemedEquipmentStaysSpentAfterTheJournalIsSwept )
+{
+    EquipmentReceiptFixture rig;
+    const LedgerHolder      buyer = LedgerHolder::makeAccount( kBuyer );
+    SW_REQUIRE_TRUE( rig.redeemBlade( 1, 0x1111 )._result == EconomyResult::Ok );
+    const vector<LedgerAssetID> listFirst = rig.listOwnedItems( buyer );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listFirst.size() );
+    rig.sweepJournal();
+
+    SW_EXPECT_TRUE( rig.redeemBlade( 1, 0x2222 )._result == EconomyResult::AlreadyRedeemed );
+    SW_EXPECT_TRUE( rig.listOwnedItems( buyer ) == listFirst );
+    LedgerAuditReport audit;
+    SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( rig._database, audit ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( audit.isBalanced() );
+}
+
+/** @brief [EconomyReceiptsTest] 탈퇴가 소각한 장비의 환불은 상태만 바꾸고 거두지 못했다는 경고를 남기지 않는다(운영이 거둘 것이 없다 — 남기면 기대하지 않은 경고로 진다) */
+SW_TEST_CASE( EconomyReceiptsTest, EquipmentRefundOfADeletedAccountIsQuiet )
+{
+    EquipmentReceiptFixture rig;
+    SW_REQUIRE_TRUE( rig.redeemBlade( 1, 0x1111 )._result == EconomyResult::Ok );
+    rig.deleteAccount( kBuyer );
+    SW_REQUIRE_TRUE( rig.listOwnedItems( LedgerHolder::makeAccount( kBuyer ) ).empty() );
+    SW_EXPECT_TRUE( rig.refund() == EconomyResult::Ok );
+    SW_EXPECT_TRUE( rig.refund() == EconomyResult::AlreadyRefunded );
 }
 
 /** @brief [EconomyReceiptsTest] 장비의 부분 환불은 개체를 하나씩 거두고 창고에 넣은 것도 거둔다. 모두 거둔 뒤 빚이 남지 않는다 */

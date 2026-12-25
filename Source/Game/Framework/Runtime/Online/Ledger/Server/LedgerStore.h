@@ -194,6 +194,8 @@ namespace sw
          * @details 함께 커밋되므로 탈퇴가 취소돼 계정 커밋이 지면 묘비도 서지 않는다. 잔액은 커밋 뒤 `burnDeletedAccounts` 가 소각한다.
          */
         static void stageAccountDeletion( uint64 accountID, int64 timeMs, ServiceTransaction& inoutTransaction );
+        /** @brief 계정 @p accountID 가 탈퇴로 지워졌는지(묘비가 섰는지) 읽습니다. 읽은 결과는 @p outbDeleted 이고, 저장소가 답하지 못하면 Ok 가 아닙니다. */
+        [[nodiscard]] static ServiceStoreResult readIsAccountDeleted( IServiceStoreConnection& connection, uint64 accountID, bool& outbDeleted );
         /**
          * @brief 계정 @p accountID 에 묘비가 없어야 함을 @p inoutTransaction 의 조건으로 겁니다. 새 계정을 만드는 트랜잭션이 넣습니다.
          * @details 계정 id 는 64 비트 난수이고 지운 계정의 프로필은 사라지므로 같은 id 가 다시 뽑힐 수 있다(확률 2^-64). 그 id 는 묘비가 막아 커밋이 Conflict 이고, 만드는 쪽이 새 id 로 다시 한다 —

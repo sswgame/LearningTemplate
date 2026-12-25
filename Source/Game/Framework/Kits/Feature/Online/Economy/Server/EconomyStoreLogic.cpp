@@ -444,13 +444,16 @@ namespace sw
                     const LedgerResult staged = LedgerStore::stageTransfer( attempt, request, transaction, outServiceResult );
                     if ( staged == LedgerResult::JournalKeyReused && bFreshSeed )
                         return nullopt;
+                    const bool bReplayed    = staged == LedgerResult::Ok && outServiceResult._bReplayed == SW_TRUE;
+                    const bool bRetryLater  = staged == LedgerResult::Unavailable || staged == LedgerResult::Conflict;
+                    const bool bAnsweredNew = bReplayed == false && bRetryLater == false;
+                    // 이미 지급했는데 재생이 아니면 분개가 보존 정리로 지워졌거나 내용이 다르다. 원장은 새 지급으로 보고 답하므로(개체 레코드가 있어 Invalid · 상한 · 탈퇴) 그 답은 쓰지 않는다
+                    if ( mark._value._state == ReceiptState::Redeemed && bAnsweredNew )
+                        return EconomyResult::AlreadyRedeemed;
                     if ( staged != LedgerResult::Ok )
                         return toRedeemResult( staged );
-                    const bool bReplayed = outServiceResult._bReplayed == SW_TRUE;
                     if ( bReplayed == false )
                     {
-                        if ( mark._value._state == ReceiptState::Redeemed )
-                            return EconomyResult::AlreadyRedeemed;                                     // 분개는 보존 정리로 지워졌지만 이 거래는 이미 지급했다
                         transaction.put( receiptTable, request._journalKey, redeemed, mark._version ); // 없거나(지급 전 부분 환불이면) 읽은 버전이어야 한다
                         const int64 paidAmount = computePaidAmount( offers, receipt );
                         if ( paidAmount > 0 && stagePaid( attempt, request._instigatorID, request._time, paidAmount, transaction ) == false )
@@ -1399,6 +1402,14 @@ namespace sw
             int64                       missingCount  = 0;
             if ( Internal::appendItemRevokeLegs( attempt, account, redeem, listEquipment, request, missingCount ) == false )
                 return EconomyServiceResult::fail( OnlineError::kUnavailable );
+            if ( missingCount > 0 )
+            {
+                bool bDeleted = false;
+                if ( LedgerStore::readIsAccountDeleted( attempt, account._accountID, bDeleted ) != ServiceStoreResult::Ok )
+                    return EconomyServiceResult::fail( OnlineError::kUnavailable );
+                if ( bDeleted )
+                    missingCount = 0; // 탈퇴가 소각한 장비다 — 운영이 따로 거둘 것이 없다
+            }
             for ( LedgerPosting& posting : listRevoke )
             {
                 if ( recovery == EconomyRefundRecoveryMode::Unspent )

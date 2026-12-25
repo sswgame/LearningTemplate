@@ -379,12 +379,11 @@ namespace sw
                 {
                     if ( pDelta->_holder._kind != LedgerHolderKind::Account )
                         continue;
-                    ServiceRecord            tombstone;
-                    const ServiceStoreResult read = connection.readRecord( LedgerStore::getTombstoneTable(), pDelta->_holderKey, tombstone );
-                    if ( read == ServiceStoreResult::Ok )
-                        return LedgerResult::AccountDeleted;
-                    if ( read != ServiceStoreResult::NotFound )
+                    bool bDeleted = false;
+                    if ( LedgerStore::readIsAccountDeleted( connection, pDelta->_holder._accountID, bDeleted ) != ServiceStoreResult::Ok )
                         return LedgerResult::Unavailable;
+                    if ( bDeleted )
+                        return LedgerResult::AccountDeleted;
                     inoutTransaction.requireVersion( LedgerStore::getTombstoneTable(), pDelta->_holderKey, ServiceRecord::kAbsentVersion ); // 읽은 뒤 선 묘비에 잔액을 만들지 않는다
                 }
                 return LedgerResult::Ok;
@@ -778,6 +777,14 @@ namespace sw
         const string key = LedgerHolder::makeAccountKey( accountID );
         inoutTransaction.put( getTombstoneTable(), key, LedgerTombstoneRecord{ UnixMilliseconds{ timeMs }, {} } );
         inoutTransaction.put( getDeletionQueueTable(), key );
+    }
+
+    ServiceStoreResult LedgerStore::readIsAccountDeleted( IServiceStoreConnection& connection, uint64 accountID, bool& outbDeleted )
+    {
+        ServiceRecord            tombstone;
+        const ServiceStoreResult read = connection.readRecord( getTombstoneTable(), LedgerHolder::makeAccountKey( accountID ), tombstone );
+        outbDeleted                   = read == ServiceStoreResult::Ok;
+        return read == ServiceStoreResult::NotFound ? ServiceStoreResult::Ok : read;
     }
 
     void LedgerStore::requireNoTombstone( uint64 accountID, ServiceTransaction& inoutTransaction )
