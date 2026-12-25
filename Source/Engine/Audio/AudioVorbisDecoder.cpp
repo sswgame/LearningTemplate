@@ -21,15 +21,16 @@
 #undef CODEBOOK_ELEMENT
 #undef CODEBOOK_ELEMENT_BASE
 #undef CODEBOOK_ELEMENT_FAST
+#undef CODEBOOK_LIMIT
 #undef CRC32_POLY
 #undef DECODE
 #undef DECODE_RAW
-#undef DIVTAB_DENOM
-#undef DIVTAB_NUMER
+#undef DECODE_VQ
 #undef EOP
 #undef FAST_HUFFMAN_TABLE_MASK
 #undef FAST_HUFFMAN_TABLE_SIZE
 #undef INVALID_BITS
+#undef IS_PUSH_MODE
 #undef L
 #undef LIBVORBIS_MDCT
 #undef LINE_OP
@@ -46,6 +47,7 @@
 #undef SAMPLE_unknown
 #undef STBV_CDECL
 #undef STBV_NOTUSED
+#undef USE_MEMORY
 #if defined( SW_STB_VORBIS_DEFINES_TRUE_FALSE )
     #undef FALSE
     #undef TRUE
@@ -73,8 +75,9 @@ namespace sw
     {
         /**
          * @brief stb_vorbis 에 넘기기 전에, Vorbis 주석 헤더(두 번째 패킷)의 길이 필드들이 패킷 안에 들어오는지 확인합니다.
-         * @details stb_vorbis 1.22 는 주석 헤더의 공급자 길이, 주석 수, 주석 길이를 패킷 크기와 대조하지 않는다. 값이 크면 할당이 실패하고,
-         *          실패 뒤 정리(`vorbis_deinit`)가 아직 채우지 않은 주석 필드까지 `free` 해서 프로세스가 죽는다(CVE-2023-45675, 45676, 45677 계열이며 퍼징이 찾았다).
+         * @details stb_vorbis 는 주석 헤더의 공급자 길이, 주석 수, 주석 길이를 패킷 크기와 대조하지 않는다. 1.22 는 값이 커 할당이 실패하면
+         *          정리(`vorbis_deinit`)가 아직 채우지 않은 주석 필드까지 `free` 해서 프로세스가 죽었다(CVE-2023-45675, 45676, 45677 계열이며 퍼징이 찾았다).
+         *          1.25 는 그 해제를 고쳤지만 큰 길이는 여전히 VORBIS_outofmem 으로 돌아와 아레나를 상한까지 키우게 한다(`OGGOpenUtil::openWithArena`).
          *          서드파티를 고치지 않고 입구에서 막는다. 길이가 패킷 밖을 가리키는 파일은 어차피 망가진 파일이다.
          */
         struct OGGCommentHeaderGuard
@@ -145,7 +148,7 @@ namespace sw
 
         /**
          * @brief 디코더 메모리를 우리 버퍼 한 덩어리에서 나눠 주며 stb_vorbis 를 엽니다. 모자라면(VORBIS_outofmem) 두 배로 다시 열고, 상한을 넘으면 실패합니다.
-         * @details stb 는 깨진 헤더의 오류 경로에서 `setup_temp_malloc` 으로 잡은 임시 버퍼를 해제하지 않는데(변이한 Ogg 로 재현된다), 우리 버퍼 안이면 함께 버려진다.
+         * @details stb_vorbis 1.22 는 깨진 헤더의 오류 경로에서 `setup_temp_malloc` 으로 잡은 임시 버퍼를 해제하지 않았는데(변이한 Ogg 로 재현됐다), 우리 버퍼 안이면 함께 버려진다.
          *          조작한 헤더가 수백 MB 를 요구하는 경우도 여기서 막힌다. 열린 디코더는 @p inoutListArena 를 닫을 때까지 써서 호출한 쪽이 디코더와 같이 쥐어야 한다.
          */
         struct OGGOpenUtil
