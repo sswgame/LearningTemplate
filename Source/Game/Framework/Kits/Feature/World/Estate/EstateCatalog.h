@@ -180,6 +180,8 @@ namespace sw
     {
         REFLECT_BODY();
 
+        PROPERTY( Required )
+        hashed_string _currency{}; ///< 품삯을 내고 판 값을 받는 통화
         PROPERTY( Min = 0 )
         int32 _contribution{ 0 }; ///< 거점에 나눠 쓰는 기여도
         PROPERTY( Min = 0.1 )

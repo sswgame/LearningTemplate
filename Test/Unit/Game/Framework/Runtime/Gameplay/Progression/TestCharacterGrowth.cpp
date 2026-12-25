@@ -399,10 +399,10 @@ SW_TEST_CASE( CharacterGrowthTest, ExtraTreeResetCostAndPresets )
 
     SW_EXPECT_FALSE( pGrowth->resetSkills( 1 ) ); // 지갑이 비었다
     SW_EXPECT_EQUAL( 1, pGrowth->findSkillRank( hashed_string( "dash" ) ) );
-    pWallet->getWallet().setBalance( Wallet::getDefaultCurrency(), 50 );
+    pWallet->getWallet().setBalance( pWallet->getCurrency(), 50 );
     SW_REQUIRE_TRUE( pGrowth->resetSkills( 1 ) );
     SW_EXPECT_EQUAL( 0, pGrowth->findSkillRank( hashed_string( "sprint" ) ) );
-    SW_EXPECT_EQUAL( 20, static_cast<int32>( pWallet->getWallet().getBalance( Wallet::getDefaultCurrency() ) ) );
+    SW_EXPECT_EQUAL( 20, static_cast<int32>( pWallet->getWallet().getBalance( pWallet->getCurrency() ) ) );
 
     SW_REQUIRE_TRUE( pGrowth->applySkillPreset( 0 ) ); // 올리기만 하면 거저다
     SW_EXPECT_EQUAL( 1, pGrowth->findSkillRank( hashed_string( "dash" ) ) );

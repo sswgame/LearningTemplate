@@ -41,7 +41,7 @@ namespace
 
     constexpr const utf8* kRestaurantItemXML = R"(<ItemCatalog><Item id="noodle" maxStack="10"/></ItemCatalog>)";
 
-    constexpr const utf8* kRestaurantShopXML = R"(<ShopCatalog><Shop id="market" buybackLimit="0"><Stock item="noodle" price="5"/></Shop></ShopCatalog>)";
+    constexpr const utf8* kRestaurantShopXML = R"(<ShopCatalog><Shop id="market" currency="Gold" buybackLimit="0"><Stock item="noodle" price="5"/></Shop></ShopCatalog>)";
 
     constexpr float32 kRestaurantFrame = 0.125f; ///< 분당 8 초 설정이면 한 프레임이 1 분이다
 

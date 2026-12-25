@@ -58,7 +58,7 @@ namespace sw
                 return DevCommandReply::okFormat( "cheat.give added %# of %# '%#'", addedCount, count, listArgument[0] );
             }
 
-            /** @brief `cheat.money <amount> [currency]` — 플레이어 지갑에 돈을 더합니다(양수만). 통화를 적지 않으면 기본 통화입니다. */
+            /** @brief `cheat.money <amount> [currency]` — 플레이어 지갑에 돈을 더합니다(양수만). 통화를 적지 않으면 지갑의 통화(`WalletComponent::getCurrency`)입니다. */
             static DevCommandResult runMoney( const vector<string>& listArgument )
             {
                 int64      amount                  = 0;
@@ -68,7 +68,7 @@ namespace sw
                 const expected<WalletComponent*, DevCommandFailure> walletComponent = findInActiveScene<WalletComponent>();
                 if ( walletComponent.has_value() == false )
                     return DevCommandFailure::make( walletComponent.error() );
-                const hashed_string currency = listArgument.size() == 2 ? hashed_string( listArgument[1] ) : Wallet::getDefaultCurrency();
+                const hashed_string currency = listArgument.size() == 2 ? hashed_string( listArgument[1] ) : ( *walletComponent )->getCurrency();
                 Wallet&             wallet   = ( *walletComponent )->getWallet();
                 wallet.add( currency, amount );
                 if ( listArgument.size() == 2 )

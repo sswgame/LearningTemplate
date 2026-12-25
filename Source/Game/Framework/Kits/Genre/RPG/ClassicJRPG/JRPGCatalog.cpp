@@ -64,6 +64,7 @@ namespace sw
         , _curve{}
         , _passiveCatalog{}
         , _passiveRules{}
+        , _currency{}
     {
     }
 
@@ -78,10 +79,15 @@ namespace sw
         _curve = ExperienceCurve{};
         _passiveCatalog.clear();
         _passiveRules = PassiveRules{};
+        _currency     = hashed_string{};
     }
 
     XMLElementReadResult JRPGCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
+        auto [rootDef, bRootRead] = root.readProperties<JRPGCatalogRootDef>( context );
+        if ( bRootRead == false )
+            return XMLElementReadResult::makeFailed();
+        _currency = rootDef._currency;
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<JRPGCatalog>;
         static constexpr Element kArrElement[] = {

@@ -104,7 +104,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "resetCost", Min = 0 )
-        int64 _resetCost{ 0 }; ///< 랭크를 되돌릴 때 내는 기본 화폐(디아블로 · WoW 의 특성 초기화 비용)
+        int64 _resetCost{ 0 }; ///< 랭크를 되돌릴 때 내는 돈. 지갑의 통화로 낸다(디아블로 · WoW 의 특성 초기화 비용)
     };
 
     /** @brief 트리 하나입니다. */

@@ -91,8 +91,8 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY()
-        hashed_string           _currency{};     ///< 이 가게가 받고 주는 통화(비어 있으면 `Wallet::getDefaultCurrency`)
+        PROPERTY( Required )
+        hashed_string           _currency{};     ///< 이 가게가 받고 주는 통화
         vector<ShopStockDef>    _listStock{};    ///< 진열 순서(`<Stock>`)
         vector<ShopDiscountDef> _listDiscount{}; ///< 조건이 맞는 것 가운데 가장 싼 하나만 걸린다(겹쳐 곱하지 않는다)
         PROPERTY( Name = "refuses" )

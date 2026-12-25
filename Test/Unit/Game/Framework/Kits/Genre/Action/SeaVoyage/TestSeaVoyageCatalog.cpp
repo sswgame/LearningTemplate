@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -16,6 +17,8 @@ namespace
     struct SeaVoyageCatalogTestInternal
     {
         static constexpr float32 kStep = 0.1f;
+
+        static sw::hashed_string getCurrency() { return sw::hashed_string( "Doubloon" ); }
 
         static sw::SeaPose makePose( float32 x, float32 z )
         {
@@ -40,17 +43,18 @@ namespace
 SW_TEST_CASE( SeaVoyageCatalogTest, ReadsShipsAndSitesAndRejectsDuplicates )
 {
     sw::SeaVoyageCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<SeaVoyageCatalog><Ship id="sloop" name="Sloop" cannonsPerSide="3"/><Site id="quay" name="Quay" x="5" z="9"/></SeaVoyageCatalog>)",
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<SeaVoyageCatalog currency="Doubloon"><Ship id="sloop" name="Sloop" cannonsPerSide="3"/><Site id="quay" name="Quay" x="5" z="9"/></SeaVoyageCatalog>)",
                                                    "SeaVoyageCatalogTest" ) );
     const sw::SeaShipDef* pShip = catalog.findShip( sw::hashed_string( "sloop" ) );
     SW_REQUIRE_TRUE( pShip != nullptr );
     SW_EXPECT_TRUE( pShip->_cannonsPerSide == 3 );
+    SW_EXPECT_TRUE( catalog.getCurrency() == SeaVoyageCatalogTestInternal::getCurrency() );
     SW_REQUIRE_TRUE( catalog.getSites().size() == 1 );
     SW_EXPECT_TRUE( catalog.getSites()[0]._z == 9.0f );
 
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     sw::SeaVoyageCatalog duplicated;
-    SW_EXPECT_FALSE( duplicated.loadFromDetachedText( R"(<SeaVoyageCatalog><Ship id="a" name="A"/><Ship id="a" name="B"/></SeaVoyageCatalog>)", "SeaVoyageCatalogTest" ) );
+    SW_EXPECT_FALSE( duplicated.loadFromDetachedText( R"(<SeaVoyageCatalog currency="Doubloon"><Ship id="a" name="A"/><Ship id="a" name="B"/></SeaVoyageCatalog>)", "SeaVoyageCatalogTest" ) );
 }
 
 /**
@@ -64,7 +68,7 @@ SW_TEST_CASE( SeaVoyageSimulationTest, BroadsideBreachesAndCrewRepairs )
     target._bailRate       = 0.0f;
     target._cannonsPerSide = 0;
     sw::SeaVoyageSimulation sim;
-    sim.initialize( ship, target, {} );
+    sim.initialize( ship, target, SeaVoyageCatalogTestInternal::getCurrency(), {} );
     sw::SeaVoyageCommand fire;
     fire._bFire = SW_TRUE;
 
@@ -96,7 +100,7 @@ SW_TEST_CASE( SeaVoyageSimulationTest, BoardingFightsInDeckSpace )
     weak._crewCount     = 1;
     weak._crewHealth    = 10.0f;
     sw::SeaVoyageSimulation sim;
-    sim.initialize( ship, weak, {} );
+    sim.initialize( ship, weak, SeaVoyageCatalogTestInternal::getCurrency(), {} );
     sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 4.0f, 0.0f ) );
     sw::SeaVoyageCommand attack;
     attack._bAttack = SW_TRUE;
@@ -125,7 +129,7 @@ SW_TEST_CASE( SeaVoyageSimulationTest, AnchorAllowsDiveForTreasure )
     island._x      = -16.0f;
     island._radius = 10.0f;
     sw::SeaVoyageSimulation sim;
-    sim.initialize( ship, ship, { wreck }, { island } );
+    sim.initialize( ship, ship, SeaVoyageCatalogTestInternal::getCurrency(), { wreck }, { island } );
     sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 500.0f, 0.0f ) );
     sw::SeaVoyageCommand dive;
     dive._bDive = SW_TRUE;
@@ -152,7 +156,7 @@ SW_TEST_CASE( SeaVoyageSimulationTest, SeabedDecidesAnchorAndGrounding )
     sw::SeaIslandDef island;
     island._radius = 10.0f;
     sw::SeaVoyageSimulation sim;
-    sim.initialize( ship, ship, {}, { island } );
+    sim.initialize( ship, ship, SeaVoyageCatalogTestInternal::getCurrency(), {}, { island } );
     sim.setAnchorDown( true );
     sim.setPose( sw::SeaVoyageSimulation::kPlayerShip, SeaVoyageCatalogTestInternal::makePose( 100.0f, 0.0f ) );
     SW_EXPECT_FALSE( sim.doesAnchorHold() );
@@ -181,7 +185,7 @@ SW_TEST_CASE( SeaVoyageSimulationTest, LargerCrewRaidsPlayerDeck )
     raider._crewDamage     = 1.0f;
     raider._cannonsPerSide = 0;
     sw::SeaVoyageSimulation sim;
-    sim.initialize( ship, raider, {} );
+    sim.initialize( ship, raider, SeaVoyageCatalogTestInternal::getCurrency(), {} );
     // 멀리 둔 채 교전 시간을 보낸 뒤 붙인다 — 붙으러 오기 전에 갈고리 거리 안이면 내가 건너간다
     sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 500.0f, 0.0f ) );
     sim.step( sw::SeaVoyageCommand{}, SeaVoyageCatalogTestInternal::kStep );
@@ -206,7 +210,7 @@ SW_TEST_CASE( SeaVoyageSimulationTest, FishesOnBiteAndDocksAtAnchor )
     island._x      = 20.0f;
     island._radius = 10.0f;
     sw::SeaVoyageSimulation sim;
-    sim.initialize( ship, ship, { port }, { island } );
+    sim.initialize( ship, ship, SeaVoyageCatalogTestInternal::getCurrency(), { port }, { island } );
     sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 500.0f, 0.0f ) );
 
     sw::SeaVoyageCommand fish;
@@ -259,7 +263,7 @@ SW_TEST_CASE( SeaVoyageSimulationTest, GroundedHelmBacksOffWithMargin )
     sw::SeaIslandDef island;
     island._radius = 10.0f; // 물가에서 1 m 나갈 때마다 0.5 m 깊어진다
     sw::SeaVoyageSimulation sim;
-    sim.initialize( ship, ship, {}, { island } );
+    sim.initialize( ship, ship, SeaVoyageCatalogTestInternal::getCurrency(), {}, { island } );
     sim.setPose( sw::SeaVoyageSimulation::kPlayerShip, SeaVoyageCatalogTestInternal::makePose( -60.0f, 0.0f ) );
     const sw::SeaShip& enemy  = sim.getShip( sw::SeaVoyageSimulation::kEnemyShip );
     sw::SeaPose        toward = SeaVoyageCatalogTestInternal::makePose( 13.0f, 0.0f ); // 수심 1.5 m, 섬 너머 플레이어를 본다
@@ -302,7 +306,7 @@ SW_TEST_CASE( SeaVoyageSimulationTest, UpgradeNeedsPortAndGold )
     guns._cost         = 80;
     guns._cannonDamage = 0.1f;
     sw::SeaVoyageSimulation sim;
-    sim.initialize( ship, ship, { port }, { island }, { guns } );
+    sim.initialize( ship, ship, SeaVoyageCatalogTestInternal::getCurrency(), { port }, { island }, { guns } );
     sim.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 500.0f, 0.0f ) );
     sw::SeaVoyageSnapshot snapshot;
     sim.makeSnapshot( snapshot );
@@ -326,7 +330,7 @@ SW_TEST_CASE( SeaVoyageSimulationTest, UpgradeNeedsPortAndGold )
     // 호스트가 산 강화의 값은 클라이언트 배에도 붙는다. 같은 상태를 다시 덮어도 쌓이지 않는다.
     sim.makeSnapshot( snapshot );
     sw::SeaVoyageSimulation client;
-    client.initialize( ship, ship, { port }, { island }, { guns } );
+    client.initialize( ship, ship, SeaVoyageCatalogTestInternal::getCurrency(), { port }, { island }, { guns } );
     SW_REQUIRE_TRUE( client.applySnapshot( snapshot ) );
     SW_REQUIRE_TRUE( client.applySnapshot( snapshot ) );
     SW_EXPECT_TRUE( client.getShip( sw::SeaVoyageSimulation::kPlayerShip )._damageBonus == sim.getShip( sw::SeaVoyageSimulation::kPlayerShip )._damageBonus );
@@ -362,7 +366,7 @@ SW_TEST_CASE( SeaVoyageSimulationTest, SnapshotRoundTripsAndRejectsBadShape )
     sw::SeaShipDef ship;
     ship._crewCount = 3;
     sw::SeaVoyageSimulation host;
-    host.initialize( ship, ship, {} );
+    host.initialize( ship, ship, SeaVoyageCatalogTestInternal::getCurrency(), {} );
     host.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 20.0f, 0.0f ) );
     sw::SeaVoyageCommand fire;
     fire._bFire = SW_TRUE;
@@ -371,7 +375,7 @@ SW_TEST_CASE( SeaVoyageSimulationTest, SnapshotRoundTripsAndRejectsBadShape )
     host.makeSnapshot( snapshot );
 
     sw::SeaVoyageSimulation client;
-    client.initialize( ship, ship, {} );
+    client.initialize( ship, ship, SeaVoyageCatalogTestInternal::getCurrency(), {} );
     SW_REQUIRE_TRUE( client.applySnapshot( snapshot ) );
     SW_EXPECT_TRUE( client.getShip( sw::SeaVoyageSimulation::kEnemyShip ).computeHull() == host.getShip( sw::SeaVoyageSimulation::kEnemyShip ).computeHull() );
     SW_EXPECT_TRUE( client.getShip( sw::SeaVoyageSimulation::kPlayerShip )._listCrew.size() == host.getShip( sw::SeaVoyageSimulation::kPlayerShip )._listCrew.size() );
@@ -399,7 +403,7 @@ SW_TEST_CASE( SeaVoyageSimulationTest, StateRoundTripResumesTheVoyage )
     guns._cost         = 80;
     guns._cannonDamage = 0.1f;
     sw::SeaVoyageSimulation original;
-    original.initialize( ship, ship, { port }, { island }, { guns } );
+    original.initialize( ship, ship, SeaVoyageCatalogTestInternal::getCurrency(), { port }, { island }, { guns } );
     original.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 500.0f, 0.0f ) );
     sw::SeaVoyageSnapshot snapshot;
     original.makeSnapshot( snapshot );
@@ -432,9 +436,10 @@ SW_TEST_CASE( SeaVoyageSimulationTest, StateRoundTripResumesTheVoyage )
     };
 
     sw::SeaVoyageSimulation restored;
-    restored.initialize( ship, ship, { port }, { island }, { guns } );
+    restored.initialize( ship, ship, SeaVoyageCatalogTestInternal::getCurrency(), { port }, { island }, { guns } );
     SW_REQUIRE_TRUE( readInto( restored ) );
     SW_EXPECT_TRUE( restored.getGold() == 20 );
+    SW_EXPECT_EQUAL( int64( 20 ), sw::test::ReflectedFieldRead::readReference<sw::Wallet>( restored, "_wallet" ).getBalance( SeaVoyageCatalogTestInternal::getCurrency() ) );
     SW_EXPECT_TRUE( restored.getUpgradeCount() == 1 );
     SW_EXPECT_TRUE( restored.getChartedCount() == original.getChartedCount() );
     SW_EXPECT_TRUE( restored.getBalls().size() == original.getBalls().size() );
@@ -449,7 +454,7 @@ SW_TEST_CASE( SeaVoyageSimulationTest, StateRoundTripResumesTheVoyage )
 
     // 지점 · 강화가 없는 판에는 이 상태가 맞지 않는다(해도 칸 수 · 산 강화 수).
     sw::SeaVoyageSimulation other;
-    other.initialize( ship, ship, {} );
+    other.initialize( ship, ship, SeaVoyageCatalogTestInternal::getCurrency(), {} );
     SW_EXPECT_FALSE( readInto( other ) );
 }
 
@@ -461,8 +466,8 @@ SW_TEST_CASE( SeaVoyageSimulationTest, DeckVelocityIgnoresShipSpeed )
     sw::SeaShipDef   ship;
     sw::SeaVoyageSimulation still;
     sw::SeaVoyageSimulation moving;
-    still.initialize( ship, ship, {} );
-    moving.initialize( ship, ship, {} );
+    still.initialize( ship, ship, SeaVoyageCatalogTestInternal::getCurrency(), {} );
+    moving.initialize( ship, ship, SeaVoyageCatalogTestInternal::getCurrency(), {} );
     // 처음 두 배는 같은 자리라 적선을 멀리 둔다(붙어 있으면 승선한다)
     still.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 500.0f, 0.0f ) );
     moving.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 500.0f, 0.0f ) );

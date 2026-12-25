@@ -50,6 +50,6 @@ namespace sw
         const WalletComponent* const pWallet = PlayerComponentUtil::findOpen<WalletComponent>( findManager() );
         if ( pWallet == nullptr )
             return nullopt;
-        return pWallet->getWallet().getBalance( Wallet::getDefaultCurrency() );
+        return pWallet->getWallet().getBalance( pWallet->getCurrency() );
     }
 } // namespace sw

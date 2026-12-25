@@ -224,7 +224,7 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RestaurantDeterminism )
     SW_REQUIRE_TRUE( recipes.loadFromDetachedText( kDeterminismRecipeXML, "RestaurantReadStateTest" ) );
     const auto setup = [this, &recipes]( RestaurantRun& run )
     {
-        run._wallet.add( sw::Wallet::getDefaultCurrency(), 1000 );
+        run._wallet.add( sw::RestaurantRules{}._currency, 1000 );
         run._simulation.emplace( _catalog, recipes, run._items, _shops, run._wallet, run._reputation, _clock, run._pantry, sw::RestaurantRules{} );
         return true;
     };

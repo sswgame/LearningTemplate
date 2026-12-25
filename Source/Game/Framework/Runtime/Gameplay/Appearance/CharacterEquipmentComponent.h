@@ -212,7 +212,7 @@ namespace sw
         [[nodiscard]] InventoryCommandResult enhanceItem( const InventoryCommand& command );
         /** @brief `Reroll` 명령의 적용입니다. 돈이 모자라면 `Refused` 이고 아무것도 바뀌지 않습니다. */
         [[nodiscard]] InventoryCommandResult rerollItem( const InventoryCommand& command );
-        /** @brief 기본 화폐 @p gold 를 냅니다(0 이하면 늘 true). 지갑이 없거나 모자라면 false 입니다. */
+        /** @brief 플레이어 지갑의 통화로 @p gold 를 냅니다(0 이하면 늘 true). 지갑이 없거나 모자라면 false 입니다. */
         [[nodiscard]] bool trySpendGold( int32 gold );
         /** @brief 오브젝트의 태그가 바뀌었습니다(`GameObjectEvents::_tagsChanged`). */
         void handleTagsChanged( const TagContainer& tags );

@@ -637,7 +637,7 @@ namespace sw
             SW_LOG_ERROR_ID( "CharacterGrowthComponent.NoWallet", "Character growth of '%#': resetting skills costs %# but there is no WalletComponent to pay it", getOwnerName().c_str(), cost );
             return false;
         }
-        return pWallet->getWallet().trySpend( Wallet::getDefaultCurrency(), cost );
+        return pWallet->getWallet().trySpend( pWallet->getCurrency(), cost );
     }
 
     bool CharacterGrowthComponent::grantSkill( const hashed_string& skillID )

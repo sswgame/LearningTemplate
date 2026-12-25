@@ -51,6 +51,7 @@ namespace sw
 {
     class GameStateComponent;
     class QuestCatalog;
+    class WalletComponent;
 
     /** @brief 플레이어 입력 한 걸음치입니다(이동 축 + 이번 프레임에 누른 행동). */
     struct AdventurePlayerCommand
@@ -310,7 +311,7 @@ namespace sw
         /** @brief 전투를 깬(또는 전투 없는) 지역에서 같은 id 의 던전의 닫힌 상자를 하나 엽니다. */
         void searchRuins( const AdventureRegionDef& region, GameStateComponent& state );
         /** @brief 쌓인 퀘스트 알림을 보상으로 바꿉니다. */
-        void applyQuestEvents( QuestLog& questLog, Wallet& wallet );
+        void applyQuestEvents( QuestLog& questLog, WalletComponent& wallet );
         /** @brief 쓰러졌습니다. 전투를 닫고 일어설 지역의 자리에서 일어섭니다. */
         void handlePlayerDowned( const AdventureRegionCatalog& regions );
         /** @brief 불러온 판이 지금 표에 없는 지역을 가리키면 일어설 자리로 옮깁니다. */

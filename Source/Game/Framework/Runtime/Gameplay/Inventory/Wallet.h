@@ -51,9 +51,6 @@ namespace sw
 
         static constexpr StateFormatDesc kStateFormat{ "WALT" };
 
-        /** @brief 통화를 적지 않으면 쓰는 기본 통화 "Gold" 입니다. */
-        static hashed_string getDefaultCurrency();
-
         /** @brief @p amount 를 더하고 true 를 반환합니다. 0 이하이거나 통화가 비었거나 잔액이 int64 를 넘으면(오류 로그) 그대로 두고 false 입니다. */
         bool add( const hashed_string& currency, int64 amount );
         /** @brief 잔액이 @p amount 이상이면 빼고 true 를 반환합니다. 모자라면 그대로 두고 false 를 반환합니다. */

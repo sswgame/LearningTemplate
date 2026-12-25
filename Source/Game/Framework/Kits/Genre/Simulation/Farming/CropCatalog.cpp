@@ -11,7 +11,6 @@
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 #include <algorithm>
 
@@ -22,7 +21,7 @@ namespace sw
         , _mapSeedIndex{}
         , _mapProduceIndex{}
         , _listKnownSeason{}
-        , _currency{ Wallet::getDefaultCurrency() }
+        , _currency{}
     {
     }
 
@@ -72,9 +71,8 @@ namespace sw
     XMLElementReadResult CropCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-        CropCatalogRootParams rootParams;
-        rootParams._currency = Wallet::getDefaultCurrency();
-        if ( root.overlayProperties( rootParams, context ) == false )
+        auto [rootParams, bRootRead] = root.readProperties<CropCatalogRootParams>( context );
+        if ( bRootRead == false )
             return XMLElementReadResult::makeFailed();
         _listKnownSeason                       = std::move( rootParams._listKnownSeason );
         _currency                              = rootParams._currency;

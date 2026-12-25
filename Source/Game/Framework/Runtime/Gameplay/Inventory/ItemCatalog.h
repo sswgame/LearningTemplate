@@ -145,7 +145,7 @@ namespace sw
         PROPERTY()
         EnhanceFailResult _fail{ EnhanceFailResult::Keep };
         PROPERTY( Min = 0 )
-        int32 _gold{ 0 }; ///< 게임 안 통화(`Wallet::getDefaultCurrency`) 비용. 유료 재화와 잇지 않는다
+        int32 _gold{ 0 }; ///< 플레이어 지갑의 통화(`WalletComponent::getCurrency`) 비용. 유료 재화와 잇지 않는다
 
         /** @brief 지금까지 @p failCount 번 실패한 장비의 성공 확률(0..1)입니다. 굴림과 화면 표시가 이것 하나를 봅니다. */
         float32 computeChance( int32 failCount ) const

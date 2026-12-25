@@ -306,7 +306,7 @@ namespace sw
             return false; // 가방이 차면 다음에 다시 묻는다
         if ( pNearest->_gold > 0 )
         {
-            _wallet.add( Wallet::getDefaultCurrency(), pNearest->_gold );
+            _wallet.add( _pCatalog->getCurrency(), pNearest->_gold );
             _runFieldGold += pNearest->_gold;
             _progress._fieldGold += pNearest->_gold;
         }
@@ -542,7 +542,7 @@ namespace sw
         _wallet.clear();
         _runFieldGold = 0;
         if ( _startGold > 0 )
-            _wallet.add( Wallet::getDefaultCurrency(), _startGold );
+            _wallet.add( _pCatalog->getCurrency(), _startGold );
         _run.emplace( std::move( *party ), JRPGRandomEncounter{ *_pCatalog, _seed }, JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, _seed } );
         _run->_walker.restartGrace(); // 첫 걸음에 조우하지 않는다
         _playerPosition = _startPosition;
@@ -595,7 +595,9 @@ namespace sw
 
     int32 JRPGGameModeComponent::getGold() const
     {
-        return static_cast<int32>( _wallet.getBalance( Wallet::getDefaultCurrency() ) );
+        if ( _pCatalog.get() == nullptr )
+            return 0; // 열리지 않은 판은 카탈로그가 없다
+        return static_cast<int32>( _wallet.getBalance( _pCatalog->getCurrency() ) );
     }
 
     int32 JRPGGameModeComponent::getLeaderHP() const
@@ -1070,8 +1072,8 @@ namespace sw
 
     void JRPGGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
-        if ( getMatchResult() != MatchResult::Lose )
-            MinigameResultValue::addMoney( outListValue, _wallet.getBalance( Wallet::getDefaultCurrency() ) - _startGold - _runFieldGold );
+        if ( getMatchResult() != MatchResult::Lose && _pCatalog.get() != nullptr )
+            MinigameResultValue::addMoney( outListValue, _wallet.getBalance( _pCatalog->getCurrency() ) - _startGold - _runFieldGold );
         MinigameResultValue::addCumulative( outListValue, hashed_string( JRPGGameModeComponentInternal::kFieldGoldClaim ), hashed_string( MinigameResultValue::kMoneyName ), _progress._fieldGold );
     }
 

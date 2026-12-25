@@ -74,7 +74,7 @@ namespace sw
             return false;
         _reputation.emplace( RestaurantGameModeComponentInternal::getReputationCatalog( _pReputationCatalog.get() ) );
         if ( _startGold > 0 )
-            _wallet.add( Wallet::getDefaultCurrency(), _startGold );
+            _wallet.add( _settings._currency, _startGold );
         RestaurantSimulation& simulation = _simulation.emplace( makeSimulation() );
         for ( const hashed_string& station : _listStation )
         {
@@ -98,7 +98,7 @@ namespace sw
 
     int32 RestaurantGameModeComponent::getGold() const
     {
-        return static_cast<int32>( _wallet.getBalance( Wallet::getDefaultCurrency() ) );
+        return static_cast<int32>( _wallet.getBalance( _settings._currency ) );
     }
 
     hashed_string RestaurantGameModeComponent::findDishStation( int32 dishIndex ) const
@@ -119,7 +119,7 @@ namespace sw
     {
         const hashed_string station = findDishStation( dishIndex );
         const bool          bCanAdd = _phase == RestaurantPhase::Prepare && station.empty() == false;
-        const bool          bPaid   = bCanAdd && ( _stationPrice <= 0 || _wallet.trySpend( Wallet::getDefaultCurrency(), _stationPrice ) );
+        const bool          bPaid   = bCanAdd && ( _stationPrice <= 0 || _wallet.trySpend( _settings._currency, _stationPrice ) );
         if ( bPaid == false )
             return false;
         RestaurantSimulation& simulation = requireSimulation();

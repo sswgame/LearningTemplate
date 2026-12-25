@@ -50,7 +50,7 @@ namespace
         return sw::test::ReflectedFieldRead::readReference<sw::StepEncounterCounter>( walker, kCounterField ).getTotalSteps();
     }
 
-    constexpr const utf8* kJRPGXML = R"(<JRPGCatalog>
+    constexpr const utf8* kJRPGXML = R"(<JRPGCatalog currency="Rupee">
   <ExperienceCurve base="100" exponent="0" maxLevel="30"/>
   <Class id="hero" name="Hero" hp="100" mp="10" str="40" agi="50" vit="20" intellect="10" luck="5" attackType="Sword">
     <Growth hp="10" mp="2" str="2" agi="1" vit="2" intellect="2" luck="0"/>
@@ -743,7 +743,7 @@ SW_TEST_CASE_F( JRPGRulesTest, VictoryDistributesRewards )
     SW_EXPECT_EQUAL( sw::MatchResult::Win, _battle.getResult() );
     SW_EXPECT_EQUAL( 31, _battle.getRewardXP() );
     SW_EXPECT_EQUAL( 7, _battle.getRewardGold() );
-    SW_EXPECT_EQUAL( 7, _wallet.getBalance( sw::Wallet::getDefaultCurrency() ) );
+    SW_EXPECT_EQUAL( 7, _wallet.getBalance( sw::hashed_string( "Rupee" ) ) );
     SW_EXPECT_EQUAL( 15, _party.getMember( 0 )._level.getXP() );
     SW_EXPECT_EQUAL( 15, _party.getMember( 1 )._level.getXP() );
     SW_EXPECT_EQUAL( 2, countPartyEvents( sw::JRPGPartyEvent::Kind::ExpGained ) );
@@ -939,7 +939,7 @@ SW_TEST_CASE_F( JRPGRulesTest, InnAndChurch )
     _party.getMember( 0 )._hp        = 10;
     _party.getMember( 0 )._mp        = 1;
     _party.getMember( 1 )._hp        = 0;
-    const sw::hashed_string currency = sw::Wallet::getDefaultCurrency();
+    const sw::hashed_string currency = sw::hashed_string( "Rupee" );
 
     SW_EXPECT_FALSE( _party.restAtInn( 10 ) );
     SW_EXPECT_EQUAL( 10, _party.getMember( 0 )._hp );
@@ -1388,7 +1388,7 @@ SW_TEST_CASE( JRPGTest, DuplicateIDFailsTheLoad )
 {
     sw::JRPGCatalog catalog;
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<JRPGCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<JRPGCatalog currency="Rupee">
   <Enemy id="slime" name="First" hp="10"/><Enemy id="slime" name="Second" hp="20"/>
   <Class id="hero" name="First" hp="10"/><Class id="hero" name="Second" hp="20"/>
   <Combo id="c" name="First" members="a,b" power="1"/><Combo id="c" name="Second" members="a,b" power="2"/>
@@ -1417,7 +1417,7 @@ SW_TEST_CASE( JRPGTest, CatalogRefusesBrokenElements )
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<JRPGCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<JRPGCatalog currency="Rupee">
   <Enemy id="good" name="Good"/>
   <Enemy id="negative" name="Negative" str="-1"/>
   <Enemy id="deadborn" name="Deadborn" hp="0"/>
@@ -1453,7 +1453,7 @@ SW_TEST_CASE( JRPGTest, CatalogReportsUnknownReferences )
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<JRPGCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<JRPGCatalog currency="Rupee">
   <Class id="hero" name="Hero"><Learn spell="nope"/></Class>
   <Manual id="m" name="M"><Stage technique="nope"/></Manual>
   <Area id="a"><Group enemies="nope"/></Area>

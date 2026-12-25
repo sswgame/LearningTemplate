@@ -99,9 +99,7 @@ namespace sw
         if ( def._id.empty() )
             return false;
         const utf8* const pID = def._id.c_str();
-        if ( def._currency.empty() )
-            def._currency = Wallet::getDefaultCurrency();
-        bValid = GameDataXML::readChildrenInto( node, "Stock", def._listStock, [&]( const XMLNode& stockNode ) // item 필수 · 재고 범위는 PROPERTY 가 본다
+        bValid                = GameDataXML::readChildrenInto( node, "Stock", def._listStock, [&]( const XMLNode& stockNode ) // item 필수 · 재고 범위는 PROPERTY 가 본다
         {
             PropertyReadResult<ShopStockDef> read  = XMLFields::readProperties<ShopStockDef>( stockNode, context );
             ShopStockDef&                    stock = read._value;
@@ -115,7 +113,7 @@ namespace sw
             read._bValid = stock._cost.readLines( stockNode, "Cost", context ) && read._bValid;
             return read;
         } ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Discount", def._listDiscount, [&]( const XMLNode& discountNode )
+        bValid                = GameDataXML::readChildrenInto( node, "Discount", def._listDiscount, [&]( const XMLNode& discountNode )
         {
             PropertyReadResult<ShopDiscountDef> read     = XMLFields::readProperties<ShopDiscountDef>( discountNode, context );
             ShopDiscountDef&                    discount = read._value;
@@ -572,7 +570,7 @@ namespace sw
     hashed_string ShopManager::getCurrency( const hashed_string& shopID ) const
     {
         const ShopDef* pShop = _pShopCatalog->find( shopID );
-        return pShop != nullptr ? pShop->_currency : Wallet::getDefaultCurrency();
+        return pShop != nullptr ? pShop->_currency : hashed_string{};
     }
 
     const ShopState* ShopManager::findRuntime( const hashed_string& shopID ) const

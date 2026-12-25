@@ -133,8 +133,8 @@ SW_TEST_CASE( AdventureCampaignTest, RegionLoopCompletesTheQuest )
 
     vector<QuestEvent> listEvent;
     log.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 1, campaign.applyQuestEvents( listEvent, wallet ) );
-    SW_EXPECT_EQUAL( int64{ 50 }, wallet.getBalance( Wallet::getDefaultCurrency() ) );
+    SW_EXPECT_EQUAL( 1, campaign.applyQuestEvents( listEvent, wallet, hashed_string( "Ruby" ) ) );
+    SW_EXPECT_EQUAL( int64{ 50 }, wallet.getBalance( hashed_string( "Ruby" ) ) );
     SW_EXPECT_EQUAL( 4, campaign.getVitals().getHeartCount() );
 }
 
@@ -148,16 +148,16 @@ SW_TEST_CASE( AdventureCampaignTest, StaminaAndMagicRewardsGrowTheBody )
     Wallet              wallet;
     const hashed_string stamina( AdventureCampaign::kRewardStamina );
     const hashed_string magic( AdventureCampaign::kRewardMagic );
-    campaign.applyReward( stamina, 2, wallet, "AdventureCampaignTest" );
+    campaign.applyReward( stamina, 2, wallet, hashed_string( "Ruby" ), "AdventureCampaignTest" );
     const float32 grownMax = settings._staminaMax + settings._staminaVesselMax;
     SW_EXPECT_NEAR( grownMax, campaign.getVitals().getStaminaMax(), 0.001f );
     SW_EXPECT_LOG( "Adventure.StaminaAtLimit" );
-    campaign.applyReward( stamina, 1, wallet, "AdventureCampaignTest" );
+    campaign.applyReward( stamina, 1, wallet, hashed_string( "Ruby" ), "AdventureCampaignTest" );
     SW_EXPECT_NEAR( grownMax, campaign.getVitals().getStaminaMax(), 0.001f );
 
-    campaign.applyReward( magic, 1, wallet, "AdventureCampaignTest" );
+    campaign.applyReward( magic, 1, wallet, hashed_string( "Ruby" ), "AdventureCampaignTest" );
     SW_EXPECT_LOG( "Adventure.MagicAtLimit" );
-    campaign.applyReward( magic, 1, wallet, "AdventureCampaignTest" );
+    campaign.applyReward( magic, 1, wallet, hashed_string( "Ruby" ), "AdventureCampaignTest" );
 }
 
 /** @brief [AdventureCampaignTest] 진행 깃발은 지역 표가 적은 선언된 플래그다. 클리어는 그 지역의 `clearedFlag` 를 세운다 */

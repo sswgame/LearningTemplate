@@ -59,7 +59,7 @@ namespace sw
             SW_LOG_ERROR_ID( "SeaVoyage.UnknownShip", "[SeaVoyage] ship kind '%#' or '%#' is not in the catalog", _playerShipKind.c_str(), _enemyShipKind.c_str() );
             return false;
         }
-        _sim.initialize( *pPlayer, *pEnemy, _pCatalog->getSites(), _pCatalog->getIslands(), _pCatalog->getUpgrades() );
+        _sim.initialize( *pPlayer, *pEnemy, _pCatalog->getCurrency(), _pCatalog->getSites(), _pCatalog->getIslands(), _pCatalog->getUpgrades() );
         // 바다는 지형이 없어 규칙의 섬을 물가 원으로 알려야 섬 둘레가 얕은 색 · 거품이 된다(깊이 식은 `SeaVoyageSimulation::computeDepth` 와 같다).
         const GameObjectManager* const pManager = getOwner().getManager();
         WaterBodyComponent* const      pSea     = pManager != nullptr ? WaterBodyComponent::findWaterAt( *pManager, 0.0f, 0.0f ) : nullptr;

@@ -149,11 +149,12 @@ namespace sw
         int32                        getSelectedSeedIndex() const { return _selectedSeedIndex; }
         const vector<hashed_string>& getSeeds() const { return _listSeed; }
         const CropCatalog&           getCropCatalog() const { return *_pCropCatalog; }
-        const hashed_string&         getCurrency() const { return _shipment.getCurrency(); }
-        AbsolutePosition             getShippingBinPosition() const { return _shippingBinPosition; }
-        AbsolutePosition             getShopPosition() const { return _shopPosition; }
-        bool                         isNearShippingBin() const;
-        bool                         isNearShop() const;
+        /** @brief 정산 · 씨앗 값 · 시작 돈이 쓰는 작물 카탈로그의 통화입니다. 판이 열리기 전이면 비어 있습니다. */
+        hashed_string    getCurrency() const;
+        AbsolutePosition getShippingBinPosition() const { return _shippingBinPosition; }
+        AbsolutePosition getShopPosition() const { return _shopPosition; }
+        bool             isNearShippingBin() const;
+        bool             isNearShop() const;
         /** @brief 농부 폰을 쥔 조종자의 종류입니다(`ControlSystem::findControllerKind`). 폰이 없으면 값이 없다. */
         FUNCTION( Watch = "Farm.FarmerControllerKind", Tooltip = "PawnControllerKind name of who holds the farmer (AI is the auto farmer AI)" )
         optional<PawnControllerKind> findFarmerControllerKind() const;

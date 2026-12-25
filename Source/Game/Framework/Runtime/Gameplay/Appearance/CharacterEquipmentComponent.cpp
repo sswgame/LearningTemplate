@@ -479,9 +479,9 @@ namespace sw
     {
         if ( gold <= 0 )
             return true;
-        // 강화 · 재설정 비용은 게임 안 돈(기본 화폐)만 받는다 — 유료 화폐와 잇지 않는다.
+        // 강화 · 재설정 비용은 게임 안 돈(지갑의 통화)만 받는다 — 유료 화폐와 잇지 않는다.
         WalletComponent* const pWallet = PlayerComponentUtil::findOpen<WalletComponent>( getOwner().getMutableManager() );
-        return pWallet != nullptr && pWallet->getWallet().trySpend( Wallet::getDefaultCurrency(), gold );
+        return pWallet != nullptr && pWallet->getWallet().trySpend( pWallet->getCurrency(), gold );
     }
 
     void CharacterEquipmentComponent::rebuildCharacter( const TagContainer& ownerTags )
