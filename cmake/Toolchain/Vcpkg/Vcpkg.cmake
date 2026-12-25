@@ -271,25 +271,6 @@ if(VCPKG_TARGET_TRIPLET MATCHES "-windows-static-md$")
     set(VCPKG_APPLOCAL_DEPS OFF CACHE BOOL "vcpkg applocal" FORCE)
 endif()
 
-# 패키지 트리(설치 폴더/triplet)가 지난 구성과 다르면 옛 트리를 가리키는 캐시 항목(find_package · find_path 결과 — ZLIB_INCLUDE_DIR · PNG_LIBRARY · *_DIR …)을
-# 지운다. 남겨 두면 find 가 캐시 값을 믿고 다시 찾지 않아, 지워진 옛 폴더를 가리키는 IMPORTED 타깃으로 생성이 멈췄다(Android 설치 폴더 분리 · 웹 pthread triplet 때 두 번).
-set(vcpkg_tree_now "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}")
-if(DEFINED SW_VCPKG_LAST_TREE AND NOT SW_VCPKG_LAST_TREE STREQUAL vcpkg_tree_now)
-    set(vcpkg_tree_old "${SW_VCPKG_LAST_TREE}") # 기록 변수도 옛 트리 값이라 아래에서 함께 지워진다 — 먼저 받아 둔다
-    get_cmake_property(cache_names CACHE_VARIABLES)
-    set(cleared_count 0)
-    foreach(cache_name IN LISTS cache_names)
-        get_property(cache_value CACHE "${cache_name}" PROPERTY VALUE)
-        string(FIND "${cache_value}" "${vcpkg_tree_old}/" old_tree_at)
-        if(NOT old_tree_at EQUAL -1 OR cache_value STREQUAL vcpkg_tree_old)
-            unset("${cache_name}" CACHE)
-            math(EXPR cleared_count "${cleared_count} + 1")
-        endif()
-    endforeach()
-    sw_log(ThirdParty STATUS "vcpkg: package tree changed (${vcpkg_tree_old} -> ${vcpkg_tree_now}) - cleared ${cleared_count} cached paths into the old tree")
-endif()
-set(SW_VCPKG_LAST_TREE "${vcpkg_tree_now}" CACHE INTERNAL "지난 구성의 vcpkg 패키지 트리 — 바뀌면 옛 트리를 가리키는 캐시를 지운다")
-
 # 바이너리 캐시는 환경 변수로만 전달된다. CMakePresets.json 의 `environment` 는 `cmake --preset` 으로 구성할 때만 걸리고,
 # ninja 가 부르는 재구성(`cmake --regenerate-during-build`)과 `cmake -S -B` 에는 없다 — 그러면 vcpkg 가 기본 캐시(%LOCALAPPDATA%)를 보고
 # 포트 전체를 소스에서 다시 짓는다(35 개 포트 · 20 분, 새 결과는 저장소 캐시에 안 쌓인다). 프리셋과 같은 값을 여기서도 정한다.
@@ -327,6 +308,27 @@ endif()
 sw_compute_vcpkg_manifest_hash_internal(manifest_hash)
 
 set(vcpkg_tree "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}")
+
+# 패키지 트리(설치 폴더/triplet)나 매니페스트(포트 판)가 지난 구성과 다르면 그 트리를 가리키는 캐시 항목(find_package · find_path 결과 — ZLIB_INCLUDE_DIR · PNG_LIBRARY · *_DIR …)을
+# 지운다. 남겨 두면 find 가 캐시 값을 믿고 다시 찾지 않아, 지워진 옛 폴더를 가리키는 IMPORTED 타깃으로 생성이 멈췄고(Android 설치 폴더 분리 · 웹 pthread triplet),
+# 폴더가 같아도 새 판이 라이브러리 이름을 바꾸면 없는 파일에 링크했다(zlib 1.4: z.lib → libz.lib).
+string(SHA256 manifest_id "${manifest_hash}") # 해시 글은 파일마다 이어 붙인 것이라 길다
+if(DEFINED SW_VCPKG_LAST_TREE AND NOT "${SW_VCPKG_LAST_TREE}|${SW_VCPKG_LAST_MANIFEST}" STREQUAL "${vcpkg_tree}|${manifest_id}")
+    set(vcpkg_tree_old "${SW_VCPKG_LAST_TREE}") # 기록 변수도 옛 트리 값이라 아래에서 함께 지워진다 — 먼저 받아 둔다
+    get_cmake_property(cache_names CACHE_VARIABLES)
+    set(cleared_count 0)
+    foreach(cache_name IN LISTS cache_names)
+        get_property(cache_value CACHE "${cache_name}" PROPERTY VALUE)
+        string(FIND "${cache_value}" "${vcpkg_tree_old}/" old_tree_at)
+        if(NOT old_tree_at EQUAL -1 OR cache_value STREQUAL vcpkg_tree_old)
+            unset("${cache_name}" CACHE)
+            math(EXPR cleared_count "${cleared_count} + 1")
+        endif()
+    endforeach()
+    sw_log(ThirdParty STATUS "vcpkg: package tree or manifest changed (${vcpkg_tree_old} -> ${vcpkg_tree}) - cleared ${cleared_count} cached paths into the old tree")
+endif()
+set(SW_VCPKG_LAST_TREE "${vcpkg_tree}" CACHE INTERNAL "지난 구성의 vcpkg 패키지 트리 — 바뀌면 옛 트리를 가리키는 캐시를 지운다")
+set(SW_VCPKG_LAST_MANIFEST "${manifest_id}" CACHE INTERNAL "지난 구성의 매니페스트 해시 — 바뀌면 옛 포트를 가리키는 캐시를 지운다")
 set(stamp "${VCPKG_INSTALLED_DIR}/.sw_vcpkg_manifest_sha_${VCPKG_TARGET_TRIPLET}") # triplet 마다 — 한 폴더에 triplet 이 여럿이면 한쪽 스탬프가 다른 쪽 설치를 가렸다
 set(tree_ready FALSE)
 

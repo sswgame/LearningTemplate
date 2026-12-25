@@ -292,8 +292,8 @@ namespace sw
         // 레이어(클립 · 상체 마스크)는 그래프 데이터("layers" · "bone_masks")가 갖는다 — 코드는 가중치 파라미터만 쓴다.
         parameters.set( ShooterAnimationParameter::kAimWeight, _aimWeight );
         parameters.set( ShooterAnimationParameter::kShootWeight, _shootWeight );
-        // 두 손 무기는 리그가 몸을 돌리고 오른손을 견착 자리에 IK 로 둔다(왼손은 총의 SupportHand). 상체 층(권총 클립)은 손가락 쥠과 몸의 반동만 맡는다 —
-        // 한 손 권총 자세로 소총을 들면 머리 옆으로 간다. 언리얼 ALS · 유니티 Animation Rigging 의 두 손 무기 IK 와 같은 자리다.
+        // 두 손 무기는 리그가 몸을 돌리고 오른손을 견착 자리에 IK 로 둔다(왼손은 총의 SupportHand). 상체 층(rifle_aim · rifle_shoot)은 손가락 쥠 · 왼손 받침 · 반동을 맡고
+        // 권총도 같은 층을 쓴다. 언리얼 ALS · 유니티 Animation Rigging 의 두 손 무기 IK 와 같은 자리다.
         const bool             bTwoHanded = pose._bTwoHanded == SW_TRUE;
         PoseModifierComponent* pRig       = getOwner().getComponent<PoseModifierComponent>();
         if ( pRig != nullptr )
