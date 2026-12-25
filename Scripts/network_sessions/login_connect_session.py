@@ -22,9 +22,6 @@ import argparse
 import json
 import shutil
 import socket
-import socketserver
-import threading
-import time
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext
@@ -38,11 +35,11 @@ from network_sessions.process_session import (DEFAULT_PRESET, HUB_SERVER_CONFIG,
                                               ChildProcess, MultiProcessSession, finish_session)
 from common.http_server import free_port
 from network_sessions.network_test_items import CtestItem
+from network_sessions.resp_cache_server import RESPCacheServer
 
 # 서버 설정의 칸 이름(C++ 멤버)
 _ServerField = ScriptMember.ServerConfig
 _StoreField = ScriptMember.ServerStoreEntry
-_CacheField = ScriptMember.ServerCacheEntry
 _OnlineField = ScriptMember.OnlineServerConfig
 _AccountField = ScriptMember.AccountKitConfig
 _SeedField = ScriptMember.AccountSeedEntry
@@ -178,7 +175,7 @@ def _run_mmo(argument: argparse.Namespace) -> int:
                    "hub server login -> combat/gathering -> level 2 -> leave (saved) -> return with the same progress -> two predicted pawns see each other, no errors or warnings")
 
 
-# 접속한 허브 → 매치 서버 → 허브(서버 둘). 두 서버는 저장소(SQLite 파일 하나)와 캐시(아래 RESP 서버)를 나눠 가진다 - 배정 명단 · 서버 디렉터리 · 순위가 캐시를 지난다.
+# 접속한 허브 → 매치 서버 → 허브(서버 둘). 두 서버는 저장소(SQLite 파일 하나)와 캐시(`resp_cache_server`)를 나눠 가진다 - 배정 명단 · 서버 디렉터리 · 순위가 캐시를 지난다.
 # 계정 · 허브 이름은 온라인 흐름의 개발 계정 · gamesettings onlineHubServerID 와 같아야 한다.
 _MATCH_ACCOUNTS = (("hub_dev", "hub_dev_pw"), ("hub_dev2", "hub_dev2_pw"))
 _MATCH_SERVER_ID = 2
@@ -207,195 +204,6 @@ CTEST_ITEMS = (
 _MAP_ITEM = {item.arguments[1]: item for item in CTEST_ITEMS}   # 하위 명령 → 항목(세션 마감은 그 항목의 시한에서 온다)
 
 
-class _CacheState:
-    """RESP 서버의 값 - 모든 연결이 나눠 가진다(명령 하나가 잠금 하나 안에서 끝난다)."""
-
-    def __init__(self) -> None:
-        self.lock = threading.RLock()
-        self.values: dict[bytes, bytes] = {}
-        self.scores: dict[bytes, dict[bytes, float]] = {}
-        self.expires: dict[bytes, float] = {}
-        self.channels: dict[bytes, set[_CacheHandler]] = {}
-        self.watchers: dict[bytes, set[_CacheHandler]] = {}
-
-    def drop_expired(self, key: bytes) -> None:
-        if key in self.expires and time.monotonic() >= self.expires[key]:
-            self.remove(key)
-
-    def remove(self, key: bytes) -> bool:
-        self.expires.pop(key, None)
-        return (self.values.pop(key, None) is not None) | (self.scores.pop(key, None) is not None)
-
-    def touch(self, key: bytes) -> None:
-        for handler in self.watchers.pop(key, set()):
-            handler.watch_broken = True
-
-
-class _CacheHandler(socketserver.StreamRequestHandler):
-    """RESP2 연결 하나 - `RESPCacheStore` 가 보내는 명령만 안다(모르는 명령은 오류로 답해 판정에 드러난다)."""
-
-    state: _CacheState
-
-    def setup(self) -> None:
-        super().setup()
-        self.watch_broken = False
-        self.queue: list[list[bytes]] | None = None
-        self.send_lock = threading.Lock()
-
-    def handle(self) -> None:
-        try:
-            while True:
-                command = self._read_command()
-                if command is None:
-                    return
-                with self.state.lock:
-                    reply = self._answer(command)
-                self.write(reply)
-        except (ConnectionError, OSError, ValueError):
-            return
-        finally:
-            with self.state.lock:
-                for group in (*self.state.channels.values(), *self.state.watchers.values()):
-                    group.discard(self)
-
-    def write(self, data: bytes) -> None:
-        with self.send_lock:
-            self.wfile.write(data)
-
-    def _read_command(self) -> list[bytes] | None:
-        head = self.rfile.readline()
-        if not head:
-            return None
-        list_part = []
-        for _ in range(int(head[1:])):
-            size = int(self.rfile.readline()[1:])
-            list_part.append(self.rfile.read(size + 2)[:size])
-        return list_part
-
-    @staticmethod
-    def _bulk(value: bytes | None) -> bytes:
-        return b"$-1\r\n" if value is None else b"$%d\r\n%s\r\n" % (len(value), value)
-
-    @staticmethod
-    def _array(list_item: list[bytes]) -> bytes:
-        return b"*%d\r\n" % len(list_item) + b"".join(list_item)
-
-    @staticmethod
-    def _number(value: float) -> bytes:
-        return b"%d" % int(value)
-
-    def _answer(self, command: list[bytes]) -> bytes:
-        name = command[0].upper()
-        if self.queue is not None and name not in (b"EXEC", b"MULTI"):
-            self.queue.append(command)
-            return b"+QUEUED\r\n"
-        if name == b"MULTI":
-            self.queue = []
-            return b"+OK\r\n"
-        if name == b"EXEC":
-            list_queued, self.queue = self.queue or [], None
-            broken, self.watch_broken = self.watch_broken, False
-            self._unwatch()
-            return b"*-1\r\n" if broken else self._array([self._run(queued) for queued in list_queued])
-        if name == b"WATCH":
-            self.state.drop_expired(command[1])
-            self.state.watchers.setdefault(command[1], set()).add(self)
-            return b"+OK\r\n"
-        if name == b"UNWATCH":
-            self.watch_broken = False
-            self._unwatch()
-            return b"+OK\r\n"
-        return self._run(command)
-
-    def _unwatch(self) -> None:
-        for group in self.state.watchers.values():
-            group.discard(self)
-
-    def _run(self, command: list[bytes]) -> bytes:
-        state, name = self.state, command[0].upper()
-        if name == b"PING":
-            return self._array([self._bulk(b"pong"), self._bulk(b"")])
-        if name in (b"SUBSCRIBE", b"UNSUBSCRIBE"):
-            group = state.channels.setdefault(command[1], set())
-            group.add(self) if name == b"SUBSCRIBE" else group.discard(self)
-            return self._array([self._bulk(name.lower()), self._bulk(command[1]), b":%d\r\n" % len(group)])
-        if name == b"PUBLISH":
-            list_handler = list(state.channels.get(command[1], set()))
-            for handler in list_handler:
-                try:
-                    handler.write(self._array([self._bulk(b"message"), self._bulk(command[1]), self._bulk(command[2])]))
-                except OSError:
-                    state.channels[command[1]].discard(handler)
-            return b":%d\r\n" % len(list_handler)
-        key = command[1]
-        state.drop_expired(key)
-        if name == b"GET":
-            return self._bulk(state.values.get(key))
-        if name == b"SET":
-            list_option = [option.upper() for option in command[3:]]
-            exists = key in state.values or key in state.scores
-            if (b"NX" in list_option and exists) or (b"XX" in list_option and not exists):
-                return b"$-1\r\n"
-            state.remove(key)
-            state.values[key] = command[2]
-            if b"PX" in list_option:
-                state.expires[key] = time.monotonic() + int(command[3 + list_option.index(b"PX") + 1]) / 1000.0
-            state.touch(key)
-            return b"+OK\r\n"
-        if name == b"DEL":
-            removed = state.remove(key)
-            state.touch(key)
-            return b":%d\r\n" % removed
-        if name == b"PEXPIRE":
-            exists = key in state.values or key in state.scores
-            if exists:
-                state.expires[key] = time.monotonic() + int(command[2]) / 1000.0
-            return b":%d\r\n" % exists
-        if name == b"INCRBY":
-            value = int(state.values.get(key, b"0")) + int(command[2])
-            state.values[key] = b"%d" % value
-            state.touch(key)
-            return b":%d\r\n" % value
-        table = state.scores.get(key, {})
-        order = sorted(table, key=lambda member: (table[member], member), reverse=True)  # Valkey 의 ZREV* 차례(같은 점수는 멤버 역순)
-        if name in (b"ZADD", b"ZINCRBY"):
-            score, member = int(command[2]), command[3]
-            added = member not in table
-            table[member] = score if name == b"ZADD" else table.get(member, 0) + score
-            state.scores[key] = table
-            state.touch(key)
-            return b":%d\r\n" % added if name == b"ZADD" else self._bulk(self._number(table[member]))
-        if name == b"ZREM":
-            removed = table.pop(command[2], None) is not None
-            if not table:
-                state.remove(key)
-            state.touch(key)
-            return b":%d\r\n" % removed
-        if name == b"ZREVRANK":
-            return b":%d\r\n" % order.index(command[2]) if command[2] in table else b"$-1\r\n"
-        if name == b"ZSCORE":
-            return self._bulk(self._number(table[command[2]]) if command[2] in table else None)
-        if name == b"ZREVRANGE":
-            first, last = int(command[2]), int(command[3])
-            list_member = order[first:] if last < 0 else order[first:last + 1]
-            return self._array([part for member in list_member for part in (self._bulk(member), self._bulk(self._number(table[member])))])
-        return b"-ERR unknown command '%s'\r\n" % name
-
-
-class _CacheServer(socketserver.ThreadingTCPServer):
-    """짝 실행의 캐시 서버(RESP) - 서버 프로세스 둘이 `resp` 드라이버로 나눠 가진다. 블록을 나가면 닫는다."""
-
-    daemon_threads = True
-
-    def __init__(self) -> None:
-        super().__init__(("127.0.0.1", 0), type("_BoundCacheHandler", (_CacheHandler,), {"state": _CacheState()}))
-        threading.Thread(target=self.serve_forever, daemon=True).start()
-
-    def __exit__(self, *exc: object) -> None:
-        self.shutdown()
-        super().__exit__(*exc)
-
-
 def make_match_online_configs(accounts: tuple[tuple[str, str], ...], server_kind: str) -> tuple[dict, dict]:
     """저장소 · 캐시를 나눠 가지는 (허브 서버, 매치 서버)의 온라인 설정. 허브는 배정받는 서버가 아니다(`_publicAddress` 없음) - 매치 서버만 디렉터리에 선다."""
     hub, match = _make_online_config(_MATCH_KITS, accounts, _MMO_SERVER_NAME), _make_online_config(_MATCH_KITS, (), f"{_MATCH_SERVER_ID:016x}")
@@ -407,11 +215,11 @@ def make_match_online_configs(accounts: tuple[tuple[str, str], ...], server_kind
     return hub, match
 
 
-def _start_match_servers(group: MultiProcessSession, server_exe: Path, cache_server: _CacheServer, accounts: tuple[tuple[str, str], ...], match_arguments: tuple[str, ...] = (),
+def _start_match_servers(group: MultiProcessSession, server_exe: Path, cache_server: RESPCacheServer, accounts: tuple[tuple[str, str], ...], match_arguments: tuple[str, ...] = (),
                          minigame: str = MATCH_MINIGAME, server_kind: str = "game") -> tuple[list[ChildProcess], dict[str, str]] | None:
     """허브 서버와 매치 서버를 띄운다(저장소 SQLite 파일 하나 · 캐시 하나를 나눠 가진다). (서버들, 클라이언트에 줄 주소 변수)이고, 게임 포트를 열지 못하면 까닭을 찍고 None."""
     store = {_StoreField._driver: "sqlite", _StoreField._connection: (group.out_dir / "match.sqlite").as_posix()}
-    cache = {_CacheField._driver: "resp", _CacheField._endpoint: f"127.0.0.1:{cache_server.server_address[1]}?prefix=netpair:"}
+    cache = cache_server.make_config_entry("netpair")
     hub_port, hub_service_port = free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM)
     hub_online, match_online = make_match_online_configs(accounts, server_kind)
     hub_config = _write_server(group.out_dir, "Hub", hub_port, hub_service_port, hub_online, store, cache)
@@ -437,7 +245,7 @@ def _stop_servers(list_server: list[ChildProcess]) -> None:
 
 
 def _run_match(argument: argparse.Namespace) -> int:
-    with _CacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/match", clean=True,
+    with RESPCacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/match", clean=True,
                                                              budget_seconds=_MAP_ITEM["match"].session_seconds, frame_barrier_paced=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
@@ -459,7 +267,7 @@ def _run_match(argument: argparse.Namespace) -> int:
 def _run_two_players(argument: argparse.Namespace, mode: str, scenarios: tuple[str, str], minigame: str, server_kind: str, match_arguments: tuple[str, ...],
                      match_counts: tuple[tuple[str, int], ...], first_watches: tuple[str, str] | None, second_watches: tuple[str, str] | None, ok_message: str) -> int:
     """허브 · 매치 서버와 두 클라이언트를 돌린다 — 첫 사람이 매치에 들어간 뒤 둘째가 같은 서버의 빈 자리로 들어간다. 바닥 감시 값을 주면 첫 사람의 자기 자리와 둘째가 본 자리를 견준다."""
-    with _CacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, f"NetPairRun/{mode}", clean=True,
+    with RESPCacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, f"NetPairRun/{mode}", clean=True,
                                                              budget_seconds=_MAP_ITEM[mode].session_seconds, frame_barrier_paced=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
@@ -498,7 +306,7 @@ def _run_floor(argument: argparse.Namespace) -> int:
 
 def _run_kick(argument: argparse.Namespace) -> int:
     """투표자 둘 → 대상 순으로 하나씩 들인다(명단 차례가 시나리오의 대상 번호다). 대상의 재입장이 거절된 뒤 다른 계정이 들어온다."""
-    with _CacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/kick", clean=True,
+    with RESPCacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/kick", clean=True,
                                                              budget_seconds=_MAP_ITEM["kick"].session_seconds, frame_barrier_paced=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
@@ -526,7 +334,7 @@ def _run_kick(argument: argparse.Namespace) -> int:
 
 def _run_room(argument: argparse.Namespace) -> int:
     """방장이 허브에 선 뒤 손님을 들인다 — 로비 만들기 → 준비 → 시작 → 매치 서버에서 방장 추방 → 손님은 허브로 돌아온다."""
-    with _CacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/room", clean=True,
+    with RESPCacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/room", clean=True,
                                                              budget_seconds=_MAP_ITEM["room"].session_seconds, frame_barrier_paced=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:

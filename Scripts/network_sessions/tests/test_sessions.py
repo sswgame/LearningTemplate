@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import socket
 import sys
 import tempfile
 import unittest
@@ -19,10 +20,11 @@ sys.path.insert(0, str(SCRIPTS_ROOT))
 
 from common.golden_names import make_scenario_path  # noqa: E402
 from common.script_read_keys import DestructionHashLineKey, ScriptMember  # noqa: E402
-from network_sessions import login_connect_session, process_session, telemetry_session  # noqa: E402
+from network_sessions import local_store_session, login_connect_session, process_session, telemetry_session  # noqa: E402
 from network_sessions.network_test_items import read_items  # noqa: E402
 from network_sessions.destruction_session import compare_logs  # noqa: E402
-from network_sessions.online_service_session import write_server_config  # noqa: E402
+from network_sessions.online_service_session import find_external_store_problems, write_server_config  # noqa: E402
+from network_sessions.resp_cache_server import RESPCacheServer  # noqa: E402
 
 
 def _hash_line(side: str, events: int, value: str) -> str:
@@ -60,6 +62,40 @@ class NetChecks(unittest.TestCase):
             self.assertEqual(Path(config["_base"]), (Path(folder) / "Base.json").resolve())
             self.assertNotIn(config[field._gamePort], (1, 2))
             self.assertTrue((out / "Game.online.json").is_file())
+
+    def test_external_store_replaces_every_store_line_of_the_copy(self) -> None:
+        field, cache_field = ScriptMember.ServerConfig, ScriptMember.ServerCacheEntry
+        with tempfile.TemporaryDirectory() as folder, RESPCacheServer() as cache_server:
+            out = Path(folder)
+            source = SCRIPTS_ROOT.parent / process_session.HUB_SERVER_CONFIG
+            store = {ScriptMember.ServerStoreEntry._driver: "sqlite"}
+            copied, _ = write_server_config(out, source, store=store, cache=cache_server.make_config_entry("test"))
+            config, original = json.loads(copied.read_text(encoding="utf-8")), json.loads(source.read_text(encoding="utf-8"))
+            self.assertEqual(config[field._mapStore], {name: store for name in original[field._mapStore]})
+            self.assertEqual(set(config[field._mapCache]), set(original[field._mapCache]))
+            self.assertTrue(all(entry[cache_field._driver] == "resp" for entry in config[field._mapCache].values()))
+
+            database = out / "online.sqlite"
+            self.assertEqual(len(find_external_store_problems(database, cache_server.state.command_counts)), 3)
+            database.write_bytes(b"x")
+            with socket.create_connection(cache_server.server_address) as client, client.makefile("rb") as reply:
+                for command in (b"*2\r\n$3\r\nGET\r\n$1\r\nk\r\n", b"*2\r\n$9\r\nSUBSCRIBE\r\n$1\r\nc\r\n"):
+                    client.sendall(command)
+                    reply.readline()
+            self.assertEqual(find_external_store_problems(database, cache_server.state.command_counts), [])
+
+    def test_only_one_saved_file_is_corrupted(self) -> None:
+        """직전 세대 사본이 있으면 저장소가 되돌아가 거절을 볼 수 없으므로 고치지 않고 까닭을 낸다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            self.assertNotEqual(local_store_session.corrupt_only_file(root, "ghost/kart_*"), "")
+            saved = root / "hub/SaveGames/ghost/kart_a.swls"
+            saved.parent.mkdir(parents=True)
+            saved.write_bytes(bytes(8))
+            self.assertEqual(local_store_session.corrupt_only_file(root, "ghost/kart_*"), "")
+            self.assertEqual(sum(byte != 0 for byte in saved.read_bytes()), 1)
+            (saved.parent / "kart_a.swls.prev").write_bytes(b"old")
+            self.assertIn("found", local_store_session.corrupt_only_file(root, "ghost/kart_*"))
 
     def test_match_servers_are_copies_of_the_hub_config(self) -> None:
         """세션 설정은 저장소 설정의 사본이라 필수 칸이 늘어도 따라온다. 두 서버가 달라야 하는 칸(신원 · 배정 주소 · 게임 서버 여부)과 시드 계정만 본다."""
