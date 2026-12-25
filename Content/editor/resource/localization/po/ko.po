@@ -1399,6 +1399,11 @@ msgid "Bring the camera back to the preview subject (F)"
 msgstr "카메라를 미리보기 대상으로 되돌립니다(F)"
 
 #: Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp
+msgctxt "EdCommon.PreviewModelTip"
+msgid "Shape the material is shown on"
+msgstr "머티리얼을 입혀 보일 도형"
+
+#: Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp
 msgctxt "EdCommon.PreviewPause"
 msgid "Pause"
 msgstr "멈춤"
@@ -1417,6 +1422,16 @@ msgstr "재생"
 msgctxt "EdCommon.PreviewScrubTip"
 msgid "Drag to move through the timeline; dragging pauses playback"
 msgstr "끌어서 시간축을 오갑니다. 끄는 동안 재생을 멈춥니다"
+
+#: Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp
+msgctxt "EdCommon.PreviewSkyDefault"
+msgid "Default sky"
+msgstr "기본 하늘"
+
+#: Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp
+msgctxt "EdCommon.PreviewSkyTip"
+msgid "Sky that lights the preview"
+msgstr "미리보기를 비추는 하늘"
 
 #: Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp
 msgctxt "EdCommon.PreviewSpeedTip"

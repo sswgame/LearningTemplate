@@ -6,18 +6,28 @@
 
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/pair.h"
+#include "Core/Encoding/HexUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+
+#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
+#include "Dev/Tools/DevToolsVariables.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
+#include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -103,5 +113,52 @@ namespace sw::editor
             return false;
         outRotation = pScene->getLocalRotation();
         return true;
+    }
+
+    /**
+     * @brief 편집 중인 씬의 내용 해시입니다. 오브젝트마다 (이름, 부모 이름, 상태 XML — 다른 오브젝트 참조는 빼고)를 이름 순으로 접습니다.
+     * @details 씬 뷰 카메라(에디터 카메라 오브젝트)는 뺀다 — 카메라를 움직이는 것은 편집이 아니다. 상태 XML 은 저장과 같은 직렬화기라 인스펙터로 고친 값이 다 들어간다.
+     *          `-gv_automationHashDump=1` 이면 오브젝트마다 해시를 로그로 남긴다(두 시점의 로그를 비교해 바뀐 오브젝트를 찾는다).
+     */
+    optional<uint64> computeEditedSceneHash()
+    {
+        const GameObjectManager* pActive = editor::getActiveObjectManager();
+        if ( pActive == nullptr )
+            return nullopt;
+        vector<pair<string, uint64>> listEntry;
+        ObjectSaveParams             params{ SerializePurpose::Authoring };
+        params._bOmitExternalParent = SW_TRUE;
+        pActive->forEachGameObject( DevSceneIterationAccess::getKey(), [&listEntry, &params]( const GameObject* pObject )
+        {
+            if ( pObject == nullptr || pObject->isPendingDestroy() )
+                return;
+            const CameraComponent* pCamera = pObject->getComponent<CameraComponent>();
+            if ( pCamera != nullptr && pCamera->getRole() == CameraRole::Viewport )
+                return;
+            const GameObject*                        pParent = pObject->getParent();
+            StringBuilder<constant::buffer::kMax256> keyBuilder;
+            keyBuilder.appendFormat( "%#|%#", pObject->getName().c_str(), pParent != nullptr ? pParent->getName().c_str() : "" );
+            string                 key   = keyBuilder.toString();
+            const expected<string> state = ObjectStateSerializer::save( pObject, SerializeFormat::XML, params );
+            if ( state.has_value() == false )
+            {
+                // 저장하지 못한 오브젝트는 0 으로 접는다 — 해시가 같아 보이지 않게 오류를 남긴다.
+                SW_LOG_ERROR_ID( "EditorWorkspaceWatches.StateNotSaved", "Scene hash: '%#' could not be saved: %#", pObject->getName().c_str(), state.error() );
+                listEntry.emplace_back( std::move( key ), uint64{ 0 } );
+                return;
+            }
+            listEntry.emplace_back( std::move( key ), Hash::compute( *state, TextCase::Exact ) );
+        } );
+        VectorUtil::sort( listEntry );
+        const bool bDump = gv_automationHashDump != 0;
+        uint64     hash  = Hash::kSeed64;
+        for ( const pair<string, uint64>& entry : listEntry )
+        {
+            hash = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute( entry.first, TextCase::Exact ) );
+            hash = Hash::compute<HashAlgorithm::Local>( hash, entry.second );
+            if ( bDump )
+                SW_LOG_INFO_ID( "EditorWorkspaceWatches.SceneHashItem", "[Scenario] scene hash item %# %#", entry.first.c_str(), HexUtil::encodeUint64( entry.second ).c_str() );
+        }
+        return hash;
     }
 } // namespace sw::editor

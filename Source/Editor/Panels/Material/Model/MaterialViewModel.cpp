@@ -27,6 +27,7 @@ namespace sw::editor
         , _name{}
         , _shaderPath{}
         , _previewMaterialPath{}
+        , _previewModel{ MeshAssetFormat::kBuiltinSphere }
         , _previewSubject{}
         , _previewRedMinusBlue{ 0.0f }
         , _bPreviewDrawn{ SW_FALSE }
@@ -145,9 +146,17 @@ namespace sw::editor
         GameObject*    pSubject = editor::spawnPreviewSubject( scene );
         MeshComponent* pMesh    = pSubject != nullptr ? pSubject->addComponent<MeshComponent>() : nullptr;
         if ( pMesh != nullptr )
-            pMesh->setMeshID( MeshAssetFormat::kBuiltinSphere );
+            pMesh->setMeshID( _previewModel );
         _previewSubject = pSubject != nullptr ? pSubject->getHandle() : GameObjectHandle{};
         _previewMaterialPath.clear(); // 새 씬의 구에는 아직 머티리얼이 없다
+    }
+
+    void MaterialViewModel::setPreviewModel( Scene* pScene, string_view meshID )
+    {
+        _previewModel        = meshID;
+        MeshComponent* pMesh = findPreviewSubject( pScene );
+        if ( pMesh != nullptr )
+            pMesh->setMeshID( _previewModel );
     }
 
     void MaterialViewModel::syncPreviewSubject( Scene* pScene, string_view path )

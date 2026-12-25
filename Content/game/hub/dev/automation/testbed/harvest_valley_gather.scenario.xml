@@ -20,7 +20,7 @@
 	<!-- 낚시 (6 시대, 맑음) -->
 	<DevCommand line="farm.goto FarmGameMode pond"/>
 	<Action name="Farm.Interact"/>
-	<WaitUntil watch="FarmLife.FishPhase" is="Bite" timeoutFrames="300"/>
+	<WaitUntil watch="FarmLife.FishPhase" is="Open" timeoutFrames="300"/>
 	<Action name="Farm.Interact"/>
 	<WaitUntil watch="FarmLife.FishCaught" equals="1" timeoutFrames="10"/>
 

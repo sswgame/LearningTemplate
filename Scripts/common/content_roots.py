@@ -66,6 +66,7 @@ class ContentLayout:
     kinds: tuple[ContentKind, ...]         # KINDS 순서
     domains: tuple[ContentDomain, ...]
     dlc_folder: str                        # 게임 폴더 아래 DLC 의 부모 폴더 이름이자 id 첫 마디(`dlc`)
+    table_path: Path                       # 읽은 표 파일. 이 배치로 사실을 뽑는 색인이 판에 넣는다
 
     @property
     def source_domain(self) -> str:
@@ -199,7 +200,7 @@ def load_content_layout(root: Path) -> ContentLayout:
     marks = [kind.domain for kind in by_kind.values() if kind.domain] + [domain.name for domain in domains] + [dlc_folder]
     if any(_DOMAIN_SHAPE.fullmatch(name) is None for name in names) or len(set(names)) != len(names) or len(set(marks)) != len(marks):
         raise ConfigError(path, f"종류 폴더 · 도메인 · DLC 이름은 서로 겹치지 않는 소문자 한 마디다: {names}")
-    return ContentLayout(root_folder, tuple(by_kind[kind] for kind in KINDS), tuple(domains), dlc_folder)
+    return ContentLayout(root_folder, tuple(by_kind[kind] for kind in KINDS), tuple(domains), dlc_folder, path)
 
 
 @functools.lru_cache(maxsize=None)

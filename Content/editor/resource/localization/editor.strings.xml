@@ -1368,6 +1368,11 @@
 				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdCommon.PreviewModelTip" source="Shape the material is shown on">
+			<origins>
+				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdCommon.PreviewPause" source="Pause">
 			<origins>
 				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
@@ -1385,6 +1390,16 @@
 			</origins>
 		</entry>
 		<entry key="EdCommon.PreviewScrubTip" source="Drag to move through the timeline; dragging pauses playback">
+			<origins>
+				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCommon.PreviewSkyDefault" source="Default sky">
+			<origins>
+				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCommon.PreviewSkyTip" source="Sky that lights the preview">
 			<origins>
 				<item>Source/Editor/Common/GUI/Panel/EditorPreviewPanel.cpp</item>
 			</origins>

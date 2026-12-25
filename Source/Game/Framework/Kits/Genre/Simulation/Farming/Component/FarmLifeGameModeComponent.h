@@ -57,8 +57,8 @@ namespace sw
         hashed_string getHeldItem() const { return _state._heldItem; }
         FUNCTION( Watch = "FarmLife.ItemCount", Tooltip = "Count in the bag of the item named by key" )
         int32 findItemCount( const hashed_string& itemID ) const;
-        FUNCTION( Watch = "FarmLife.FishPhase", Tooltip = "FarmFishPhase name of the fishing line" )
-        FarmFishPhase getFishPhase() const { return _state._fishPhase; }
+        FUNCTION( Watch = "FarmLife.FishPhase", Tooltip = "TimedReactionPhase name of the fishing line (Open while a fish bites)" )
+        TimedReactionPhase getFishPhase() const { return _state._fishLine.getPhase(); }
         FUNCTION( Watch = "FarmLife.FishCaught", Tooltip = "Fish caught this game" )
         int32 getFishCaught() const { return _state._fishCaught; }
         FUNCTION( Watch = "FarmLife.Foraged", Tooltip = "Forage picked this game" )

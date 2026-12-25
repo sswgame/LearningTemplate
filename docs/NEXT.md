@@ -39,6 +39,7 @@
 - 장면의 GPU 한계: instance_churn 의 ForwardOpaque 1.11 · DepthPrepass 0.89 ms 를 8000 개의 LOD · 삼각형 수로, locomotion_2d · townsfolk 의 ForwardOpaque · Shadow · MeshSkin 을 패스별로 줄인다.
 - 게임 스레드 · 에디터: 애니메이션 평가(locomotion_2d 2.61 · townsfolk 1.33 ms), panels(규모 20 = 큐브 8000) `Editor.updateUI` 0.89 · GPUScene 갱신 0.37 ms.
 - 깊이 · 그림자 패스의 읽는 정점 바이트와 프레임 시간을 dx12 에서 전 · 후로 잰다(스트림과 텍스처 채널 · 밉 보기는 main 에 있다. 남은 틈은 그림자를 끈 풀 36 → 12 B, `w-posstream` 6533ea61cc0, 병합 대기).
+- bindless 가 없는 백엔드(DX11 · GL · WebGPU)의 텍스처 칸을 다시 짠다(사용자 지적 2026-12-26 — 문제가 되풀이된다): 전역 고정 역할 32 칸을 없애고 셰이더(변형)마다 실제 쓰는 텍스처에만 칸을 붙여 리플렉션의 이름으로 건다. 세 백엔드에서 조용히 꺼지는 기능은 0 이 되어야 하고, 못 거는 경우는 쿠킹 오류다. 설계: `LT-wt/notes/session-20261225b/reports/plan_texture_slots.md`, 구현은 `w-rendertech` · `w-wake` 병합 뒤.
 - 렌더러에 없는 기법 넷을 들인다(DirectX11-With-Windows-SDK 대조, w-dxref): 순서 무관 반투명(OIT) · VSM/ESM 그림자 필터 · 동적 큐브맵 반사 · MSAA.
 - 컴퓨트 셰이더 후보(사용자 질문 2026-12-24, 옮기기 전 · 후를 잰다): 먼 · 군중 캐릭터의 애니메이션 평가를 `instance_animation` 길로(소켓 · 루트 모션 · 히트 판정이 없는 것만), 인스턴스 메시 LOD 고르기를 `gpu_cull` 에 합치기. 새 기능은 처음부터 컴퓨트로: 군집 이웃 탐색, 눈 · 모래 도장(도장 수를 잰 뒤), 바다 파도 · 항적 · 물거품, 가닥 머리카락 · meshlet 컬링 · 가상 그림자 맵, 그림용 대량 입자(경험치 보석 등). 게임 판정(내비 군중 · 캐릭터 이동 · 탄도 · 붙잡는 힘장 · 트래픽)은 리플레이 · 서버 결정성 때문에 CPU 에 둔다.
 
@@ -80,13 +81,16 @@
 - 데이터 접근 · 이름 하드코딩(`w-hardcode`, 머리 63bd88c337c): 경로 · 이름 · 아이디를 고치고 검토 중. 컴파일 전이고, 데이터의 이름이 틀리면 시작 · 로드가 실패하는 모드가 늘었다. `StatBlock` 을 변수에 담아 읽는 이름(JRPGParty · TrampolineArena)은 남았다.
 - 리눅스 빌드 고침(`w-linuxbuild`): WSL 빌드 · 단위 테스트 중.
 - w-accessors baaf1131088: 검토 중. 병합 때 `FormatRoundTripTestUtil.h` 두 줄을 `engine::getSubsystem<TypeRegistry>()` 로 바꾼다. 예외 표는 16줄 남음.
-- w-plugins 82156ad2a1a: 검토 중. 남은 몫은 순위표 · 매칭 규칙 검증, 스프라이트 라이브러리 창, 렌즈 플레어 · 진동 미리보기, 전리품 · 스폰 · 거점 그림 보기, 머티리얼 그래프 노드 · 문화권 표 로더.
+- w-plugins f0695507ad6: 검토 지적을 고쳐 병합 중. 남은 몫은 순위표 · 매칭 규칙 검증, 스프라이트 라이브러리 창, 렌즈 플레어 · 진동 미리보기, 전리품 · 스폰 · 거점 그림 보기, 머티리얼 그래프 노드 · 문화권 표 로더.
 - w-arm64 32a0ac3f4ac: 검토 중. main 과 `Scripts/packaging/` 세 파일이 충돌한다(import 는 합집합, 상수는 둘 다). ARM64 실기 확인이 남아 ARM 서버 줄은 지우지 않는다.
 - 폴링 거절 보강(`w-hookpoll`, 머리 0f615e37732): 병합 대기. `sleep N` 만 따로 부르고 다음 호출에서 읽는 꼴, `bash -c` 안의 명령은 못 잡는다.
 - `imported` · 해시 이름 제거(`w-flatimport`, 머리 e4e3fdc7aa6): 검토 중. `w-contentin` 뒤에 합치고 재임포트로 스탬프 말고 바뀌는 파일 · 골든 · 팩 쿠킹을 본다. `.partfit.xml` 은 21 → 7 개(옷 종류마다 하나)로 모았다.
-- 낚시 판정 합치기(`w-fishing`, 머리 894ec8240cf): 검토 중. 통합에서 `harvest_valley_gather` · `sea_voyage/deck` 시나리오를 돌린다. 병합 뒤 젤다 · GTA3 줄의 낚시 문장과 다음 줄의 `w-fishing` 언급을 지운다.
+- 낚시 판정 합치기(`w-fishing`, 머리 60491d87e15): 검토 승인, 병합 중. 통합에서 `harvest_valley_gather` · `sea_voyage/deck` 시나리오를 돌린다. 병합 뒤 젤다 · GTA3 줄의 낚시 문장과 다음 줄의 `w-fishing` 언급을 지운다.
 - 남의 cpp 에 든 멤버 옮기기(`w-onecpp`, 머리 6770184e6ec): 병합 대기. NEXT 의 나머지 대상은 12-25 커밋으로 이미 cpp 하나였고, 병합 뒤 그 줄을 지운다.
-- 액션 플랫포머 대시 · 세로 입력 · 한 방향 발판(`w-dashinput`, 머리 48c48cce4e4): 검토 중. 시나리오 거리 문턱은 계산값이라 통합에서 돌려 본다.
+- 액션 플랫포머 대시 · 세로 입력 · 한 방향 발판(`w-dashinput`, 머리 e9c982052e4): 검토 지적을 고쳐 병합 중. 시나리오 거리 문턱은 계산값이라 통합에서 돌려 본다.
+- 항해 CPU 항적 옮기기(`w-wake`, 머리 f7b248bfc01): 검토 중. DX11 · GL · WebGPU 에서 항적이 사라지는 것을 풀기 전에는 합치지 않는다. 병합 뒤 항해 항적 문장만 지운다.
+- 규약위반 정리(`w-cppconv`, 03f50c67e09 위 커밋 6 개, 785 파일): 검토 중. 컴파일 전. main 과 36 파일이 충돌하고, 병합 뒤 그 NEXT 줄을 지운다. 자유 함수 예외 124 곳은 `CppStyle.json` 의 `_freeFunction` 에 까닭이 있다.
+- 레이드 협동의 픽업 결함 둘(`w-raidcoop`, 머리 9848332fb75): 검토 중. 사람 협동 복제는 이미 main 에 있었다. 병합 뒤 "히어로 슈터 나머지" 줄을 지운다.
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 

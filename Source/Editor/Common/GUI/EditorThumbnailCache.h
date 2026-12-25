@@ -4,12 +4,13 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/LRUCache.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
+
+#include "Editor/Common/GUI/Model/EditorThumbnailMap.h"
 
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 
@@ -34,8 +35,6 @@ namespace sw::editor
     class EditorThumbnailCache
     {
     public:
-        /** @brief 남겨 두는 최대 썸네일 수입니다. 넘으면 가장 오래 그리지 않은 것부터 놓습니다. */
-        static constexpr uint32 kCapacity = 64;
         /** @brief 한 번에 워커에 맡겨 두는 읽기 수의 상한입니다. 폴더를 열어 수백 장이 예약돼도 워커 큐를 채우지 않게, 나머지는 예약에 둡니다. */
         static constexpr uint32 kMaxLoading = 8;
 
@@ -88,8 +87,6 @@ namespace sw::editor
         void finishLoads();
         /** @brief 끝난 로드 @p pOperation(참조를 쥔다)의 텍스처를 ImGui 에 등록합니다. 못 쓰는 텍스처면 false 이고 아무것도 쥐지 않습니다. 디바이스를 쓰지 않는다. */
         bool applyReady( const string& assetID, const shared_ptr<TextureLoadOperation>& pOperation );
-        /** @brief 이번 프레임에 쓰지 않은 것 가운데 오래된 것부터 용량까지 놓습니다. */
-        void evictOverCapacity();
 
         /** @brief 실패 경로를 기억하는 수의 상한입니다. 넘으면 가장 오래된 실패부터 잊어, 폴더를 계속 넘겨 보아도 목록이 끝없이 쌓이지 않습니다(잊힌 경로는 다시 보이면 한 번 더 읽어 본다). */
         static constexpr uint32 kMaxFailed = 2048;
@@ -99,13 +96,11 @@ namespace sw::editor
         void recordFailure( string assetID );
 
     private:
-        LRUCache<string, Entry> _mapEntry;      ///< 경로 → 썸네일(그린 순서를 함께 든다 — 앞이 가장 오래 그리지 않은 것)
-        deque<string>           _listPendingID; ///< 읽기를 기다리는 경로(앞에서 꺼낸다)
-        vector<Loading>         _listLoading;
-        deque<string>           _listFailedID;      ///< 실패한 경로, 오래된 것이 앞이다(`kMaxFailed` 까지)
-        unordered_set<string>   _uniqueKnownID;     ///< 예약 · 읽는 중 · 실패 경로 모두 — `findTexture` 가 프레임마다 목록을 훑지 않고 한 번에 묻는다
-        string                  _lookupKey;         ///< `findTexture` 가 다시 쓰는 접은 키 버퍼(칸마다 할당하지 않는다)
-        uint64                  _textureGeneration; ///< 마지막으로 훑은 `TextureCache::getGeneration` — 같으면 `update` 가 항목의 텍스처를 다시 찾지 않는다
-        uint64                  _frame;
+        EditorThumbnailMap<Entry> _mapEntry;
+        deque<string>             _listPendingID; ///< 읽기를 기다리는 경로(앞에서 꺼낸다)
+        vector<Loading>           _listLoading;
+        deque<string>             _listFailedID;      ///< 실패한 경로, 오래된 것이 앞이다(`kMaxFailed` 까지)
+        unordered_set<string>     _uniqueKnownID;     ///< 예약 · 읽는 중 · 실패 경로 모두 — `findTexture` 가 프레임마다 목록을 훑지 않고 한 번에 묻는다
+        uint64                    _textureGeneration; ///< 마지막으로 훑은 `TextureCache::getGeneration` — 같으면 `update` 가 항목의 텍스처를 다시 찾지 않는다
     };
 } // namespace sw::editor

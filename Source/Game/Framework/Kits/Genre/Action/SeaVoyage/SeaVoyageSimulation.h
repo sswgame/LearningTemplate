@@ -15,6 +15,7 @@
 #include "Core/Time/Countdown.h"
 
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/TimedReaction.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -232,7 +233,7 @@ namespace sw
         bool                        isBoarding() const { return _bBoarding == SW_TRUE; }
         bool                        isRaided() const { return _bRaided == SW_TRUE; } ///< 적이 내 배로 넘어왔다
         bool                        isClosingIn() const;                             ///< 적이 현측전을 그만두고 붙으러 온다
-        bool                        isBiting() const { return _bBiting == SW_TRUE; }
+        bool                        isBiting() const { return _fishLine.isOpen(); }
         int32                       getFishCount() const { return _fishCount; }
         const vector<SeaIslandDef>& getIslands() const { return _listIsland; }
         bool                        isCaptured() const { return _bCaptured == SW_TRUE; }
@@ -302,17 +303,13 @@ namespace sw
         PROPERTY( RuntimeState )
         Countdown _strikeCooldown{};
         PROPERTY( RuntimeState )
-        Countdown _fishTimer{}; ///< 입질까지, 입질 중이면 챌 수 있는 남은 시간
+        TimedReaction _fishLine{}; ///< 낚싯줄. 열린 동안이 입질이다
         PROPERTY( RuntimeState, Min = 0 )
         int32 _fishCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         float32 _engageTime{ 0.0f }; ///< 판이 열린 뒤 지난 시간(초)
         PROPERTY( RuntimeState )
         uint8 _bRaided{ SW_FALSE };
-        PROPERTY( RuntimeState )
-        uint8 _bFishing{ SW_FALSE };
-        PROPERTY( RuntimeState )
-        uint8 _bBiting{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         float32 _breath{ 1.0f };
         PROPERTY( RuntimeState, Min = 0 )

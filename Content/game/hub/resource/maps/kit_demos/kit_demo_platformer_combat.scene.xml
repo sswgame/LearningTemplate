@@ -57,6 +57,7 @@
 					                                 _bActive="true"
 					                                 _moveAction="Move"
 					                                 _jumpAction="KitDemo.Jump"
+					                                 _dashAction="KitDemo.Dash"
 					                                 _glideAction="KitDemo.Glide"
 					                                 _grappleAction="KitDemo.Grapple"
 					                                 _drillAction="KitDemo.Drill"

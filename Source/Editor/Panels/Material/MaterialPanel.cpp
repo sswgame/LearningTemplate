@@ -217,7 +217,9 @@ namespace sw::editor
         void onPanelCollapsed() override { _model.beginFrame(); }
 
         /** @brief 미리보기 씬에 구 하나(`PreviewSubject`)를 스폰하고 카메라를 맞춥니다. */
-        void populatePreviewScene( Scene& scene ) override;
+        void        populatePreviewScene( Scene& scene ) override;
+        string_view getPreviewModel() const override { return _model.getPreviewModel(); }
+        void        setPreviewModel( string_view meshID ) override { _model.setPreviewModel( getPreviewScene(), meshID ); }
 
     private:
         /** @brief 문서를 읽어 내용을 채웁니다. 읽음 표시는 기반이 결과로 합니다(`EditorDocumentPanel::reloadDocument`). */

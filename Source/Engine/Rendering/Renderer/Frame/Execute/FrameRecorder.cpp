@@ -256,6 +256,7 @@ namespace sw
         , _pMainOutputCanvasView{ nullptr }
         , _frameArena{}
         , _pendingPSOBatchCount{ 0 }
+        , _failedBatchCount{ 0 }
         , _fallbackPSOBatchCount{ 0 }
         , _baseFallbackPSOBatchCount{ 0 }
         , _meshletDrawCount{ 0 }
@@ -343,6 +344,7 @@ namespace sw
 
         _pCmd->beginCommandList();
         _pendingPSOBatchCount.store( 0, std::memory_order_relaxed );
+        _failedBatchCount.store( 0, std::memory_order_relaxed );
         _fallbackPSOBatchCount.store( 0, std::memory_order_relaxed );
         _baseFallbackPSOBatchCount.store( 0, std::memory_order_relaxed );
         _meshletDrawCount.store( 0, std::memory_order_relaxed );
@@ -1745,7 +1747,7 @@ namespace sw
                                          .setExtent( RHIPhysicalExtent{ layer._width, layer._height } ) );
             const RHIPipelineStateHandle                         pso      = _psoManager.getPassPSO( *context._pPassDesc );
             const uint32                                         viewCull = context._cullViewIndex;
-            const uint32                                         pending  = _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed );
+            const uint32                                         pending  = getBuildingPSOBatchCount();
             const vector<ShadowTileDraw>&                        listTile = _state._frameShadow._listLocalTile;
             vector<ShadowTileRef, FrameAllocator<ShadowTileRef>> listCachedTile{ FrameAllocator<ShadowTileRef>{ _frameArena } }; // 패스마다 기록하는 지역 목록이라 아레나에 둔다
             listCachedTile.reserve( listTile.size() );
@@ -1762,7 +1764,7 @@ namespace sw
             context.endRenderPass();
             cache.markRebuilt();
             // PSO 를 만드는 중인 배치는 이 층에서 빠졌거나 직전 변형으로 그려졌다(병렬 기록 중인 다른 패스의 몫이 섞일 수 있다 — 한 번 더 다시 그릴 뿐이다).
-            if ( _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed ) != pending )
+            if ( getBuildingPSOBatchCount() != pending )
                 cache.markIncomplete();
             // 층은 이 패스가 깊이 쓰기로 선언했고 다시 그리는 프레임에만 등록했다(`registerViewResources`) — 복원이 읽도록 셰이더 읽기로 옮긴다.
             // 다시 그리지 않는 프레임은 지난번 다시 그린 뒤의 셰이더 읽기 그대로다(전이 없음).
@@ -2089,7 +2091,7 @@ namespace sw
         registerSurfaceDeformLayer( context );
         context._shadowCasterFilter = ShadowCasterFilter::StaticOnly;
 
-        const uint32          pending = _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed );
+        const uint32          pending = getBuildingPSOBatchCount();
         const RHITextureSlot& pool    = pages.getPool();
         _pCmd->transitionTextureToRenderTarget( pool._texture );
         // 풀은 캐시다 — 지우지 않고 열고, 새 페이지의 칸만 1 로 지운 뒤 그린다.
@@ -2107,7 +2109,7 @@ namespace sw
         _pCmd->transitionTextureToShaderRead( pool._texture );
         pages.markDrawn();
         // 머티리얼 PSO 를 만드는 중이라 빠진 배치가 있으면 다음 프레임에 다시 그린다.
-        if ( _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed ) != pending )
+        if ( getBuildingPSOBatchCount() != pending )
             pages.markIncomplete();
     }
 
@@ -2507,6 +2509,7 @@ namespace sw
         {
             SW_LOG_ERROR_ONCE_ID( "FrameRecorder.SceneDrawWithoutCulling",
                                   "Pass '%#' draws scene batches with GPU-filled indirect counts, but GPU culling did not run this frame - the batches are not drawn", context._passName );
+            _failedBatchCount.fetch_add( 1, std::memory_order_relaxed );
             return;
         }
 
@@ -2573,6 +2576,7 @@ namespace sw
             {
                 SW_LOG_ERROR_ONCE_ID( "FrameRecorder.NoBatchPSORow", "Pass '%#' draws scene batches with a PSO that the frame PSO table does not have (view mode %#) - the batches are not drawn", context._passName,
                                       getEnumName( arrDrawMode[drawRound] ) );
+                _failedBatchCount.fetch_add( 1, std::memory_order_relaxed );
                 continue;
             }
             SW_ASSERT( state._listVariant.size() == state._batches.size() );
@@ -2635,7 +2639,11 @@ namespace sw
             if ( headPSO._bBaseFallback != SW_FALSE )
                 _baseFallbackPSOBatchCount.fetch_add( 1, std::memory_order_relaxed );
         }
-        // 변형이 없는 묶음(0)은 그리지 않는다 — 앞 묶음의 PSO 로 그리면 틀린 그림이다. 실패는 만들 때 오류를 남겼다.
+        else if ( batchPSO == nullptr )
+        {
+            _failedBatchCount.fetch_add( 1, std::memory_order_relaxed ); // 만들지 못했다 — 오류는 만들 때 남겼다
+        }
+        // 변형이 없는 묶음(0)은 그리지 않는다 — 앞 묶음의 PSO 로 그리면 틀린 그림이다.
         if ( batchPSO == nullptr )
             return false;
         if ( context._lastLayoutPSO != batchPSO )
@@ -2658,7 +2666,10 @@ namespace sw
 
         // 루트 상수 = { 머티리얼 원소 수 }. 그룹 안에서 같다(머티리얼 버퍼가 같은 배치만 묶인다 — `findMaterialBindingBreak`).
         if ( registerMaterialBuffer( context, headBinding, batchPSO ) == false )
+        {
+            _failedBatchCount.fetch_add( 1, std::memory_order_relaxed );
             return false;
+        }
         // 네이티브 bindless 는 배치 텍스처 칸이 비어 있다(번호는 머티리얼 원소에 있고, 생존 검사는 GPUScene::upload 가 한다).
         const RHITextureSRVIndex* pEmulatedTextureSRV = _pDevice->supportsNativeBindlessSampling() ? nullptr : headBinding._emulatedMaterialTextures._arrSRV;
         if ( bindForDraw( context, batchPSO, headBinding._materialCb, pEmulatedTextureSRV ) == false )

@@ -29,7 +29,8 @@ from verify.golden import render_doc_inspect as inspect_module  # noqa: E402
 from verify.golden.render_doc_inspect import REPLAY_SCRIPT, REQUEST_VARIABLE, RenderDocInspectCommand, find_latest_capture, find_replay_program, format_report, run_replay  # noqa: E402
 
 RESULT = {"error": None, "png": None, "png_error": None, "api": "GraphicsAPI.D3D12", "event_count": 9, "draw_count": 2,
-          "list_action": [[1, 0, "Frame"], [4, 1, "Draw"], [9, 1, "Draw"]], "list_marker": [[1, 0, "Frame", 2]], "last_draw": [9, "Draw"]}
+          "list_action": [[1, 0, "Frame"], [4, 1, "Draw"], [9, 1, "Draw"]], "list_marker": [[1, 0, "Frame", 2, 100, 1200]],
+          "uncounted_draw": 1, "last_draw": [9, "Draw"]}
 
 
 class ActionFlags(enum.IntFlag):
@@ -67,6 +68,7 @@ def _make_fake_module(controller: mock.MagicMock) -> types.ModuleType:
     module.ReplayOptions = object
     module.TextureSave = lambda: types.SimpleNamespace(slice=types.SimpleNamespace())
     module.AlphaMapping = types.SimpleNamespace(Preserve="Preserve")
+    module.GPUCounter = types.SimpleNamespace(VSInvocations="VSInvocations")
     module.FileType = types.SimpleNamespace(PNG="PNG")
     return module
 
@@ -129,7 +131,7 @@ class RenderDocInspectTest(unittest.TestCase):
                 Path(request["result"]).write_text(json.dumps(result), encoding="utf-8")
             return process
         with mock.patch.object(inspect_module, "run_process", fake_run):
-            return run_replay(self._root / "qrenderdoc.exe", self._root / "a.rdc", None, 5)
+            return run_replay(self._root / "qrenderdoc.exe", self._root / "a.rdc", None, False, 5)
 
     def test_replay_failures_stop(self) -> None:
         with self.assertRaisesRegex(CommandError, "분석 동의 창 같은 UI 창"):
@@ -143,21 +145,24 @@ class RenderDocInspectTest(unittest.TestCase):
         self.assertEqual(self._replay_with(ProcessResult(return_code=0), RESULT)["draw_count"], 2)
 
     def test_report_lines(self) -> None:
-        lines = format_report(Path("a.rdc"), RESULT, show_events=True)
+        lines = format_report(Path("a.rdc"), RESULT, show_events=True, show_vertices=False)
         self.assertIn("  API GraphicsAPI.D3D12 · 이벤트 9 · 액션 3 · 드로우 2", lines)
         self.assertIn("  1: Frame (드로우 2)", lines)
         self.assertIn("    9: Draw", lines)
         self.assertEqual(lines[-1], "마지막 드로우 9: Draw")
-        self.assertNotIn("액션", format_report(Path("a.rdc"), RESULT, show_events=False))
+        self.assertNotIn("액션", format_report(Path("a.rdc"), RESULT, show_events=False, show_vertices=False))
+        with_vertices = format_report(Path("a.rdc"), RESULT, show_events=False, show_vertices=True)
+        self.assertIn("  1: Frame (드로우 2 · 정점 100 · 1200 B · 정점당 12.0 B)", with_vertices)
+        self.assertIn("정점 수를 세지 못한 드로우 1", with_vertices)
 
     def test_replay_script_parses_as_python_3_8(self) -> None:
         ast.parse(REPLAY_SCRIPT, feature_version=(3, 8))   # qrenderdoc 내장 파이썬 판
 
-    def _exec_replay_script(self, controller: mock.MagicMock | None, png: str) -> dict:
+    def _exec_replay_script(self, controller: mock.MagicMock | None, png: str, vertices: bool = False) -> dict:
         """controller 가 None 이면 renderdoc 모듈을 import 하지 못하는 qrenderdoc 이다."""
         request = self._root / "request.json"
         result = self._root / "result.json"
-        request.write_text(json.dumps({"capture": "a.rdc", "png": png, "result": str(result)}), encoding="utf-8")
+        request.write_text(json.dumps({"capture": "a.rdc", "png": png, "vertices": vertices, "result": str(result)}), encoding="utf-8")
         module = _make_fake_module(controller) if controller is not None else None   # sys.modules 의 None 은 import 를 ImportError 로 막는다
         with mock.patch.dict(sys.modules, {"renderdoc": module}), mock.patch.dict(os.environ, {REQUEST_VARIABLE: str(request)}):
             with self.assertRaises(SystemExit) as stop:
@@ -176,12 +181,34 @@ class RenderDocInspectTest(unittest.TestCase):
         self.assertIsNone(result["error"])
         self.assertEqual(result["draw_count"], 2)
         self.assertEqual(result["event_count"], 7)
-        self.assertEqual(result["list_marker"], [[1, 0, "Frame", 2], [2, 1, "Shadow", 1]])
+        self.assertEqual(result["list_marker"], [[1, 0, "Frame", 2, 0, 0], [2, 1, "Shadow", 1, 0, 0]])
         self.assertEqual(result["last_draw"], [5, "Draw"])
         controller.SetFrameEvent.assert_called_once_with(5, True)
         controller.Shutdown.assert_called_once_with()
         self.assertEqual(result["png"], str(png))
         self.assertTrue(png.is_file())
+
+    def test_replay_script_measures_vertex_bytes(self) -> None:
+        """그림자 드로우는 위치 스트림만, 본 패스 드로우는 속성 스트림까지 읽는다. 인스턴스 스트림(슬롯 1)과 카운터가 없는 드로우는 세지 않는다."""
+        controller = _make_controller([
+            _make_action(1, "Shadow", ActionFlags.PushMarker, [_make_action(2, "Draw", ActionFlags.Drawcall)]),
+            _make_action(3, "Main", ActionFlags.PushMarker, [_make_action(4, "Draw", ActionFlags.Drawcall), _make_action(5, "Draw", ActionFlags.Drawcall)])])
+
+        def make_input(slot: int, used: bool = True) -> types.SimpleNamespace:
+            return types.SimpleNamespace(vertexBuffer=slot, used=used, perInstance=slot == 1)
+        inputs = {2: [make_input(0), make_input(1), make_input(2, used=False)], 4: [make_input(0), make_input(1), make_input(2), make_input(2)]}
+        pipeline = mock.MagicMock()
+        pipeline.GetVBuffers.return_value = [types.SimpleNamespace(byteStride=stride) for stride in (12, 4, 24)]
+        controller.GetPipelineState.return_value = pipeline
+        controller.SetFrameEvent.side_effect = lambda event_id, force: setattr(pipeline.GetVertexInputs, "return_value", inputs[event_id])
+        controller.EnumerateCounters.return_value = ["VSInvocations"]
+        controller.FetchCounters.return_value = [types.SimpleNamespace(eventId=event_id, value=types.SimpleNamespace(u64=100)) for event_id in (2, 4)]
+        result = self._exec_replay_script(controller, "", vertices=True)
+        self.assertIsNone(result["error"])
+        self.assertEqual(result["list_marker"], [[1, 0, "Shadow", 1, 100, 1200], [3, 0, "Main", 2, 100, 3600]])
+        self.assertEqual(result["uncounted_draw"], 1)
+        controller.EnumerateCounters.return_value = []
+        self.assertIn("세지 못한다", self._exec_replay_script(controller, "", vertices=True)["error"])
 
     def test_replay_script_reports_errors_and_exits(self) -> None:
         result = self._exec_replay_script(_make_controller([_make_action(1, "Draw", ActionFlags.Drawcall, output="null")]), str(self._root / "out.png"))

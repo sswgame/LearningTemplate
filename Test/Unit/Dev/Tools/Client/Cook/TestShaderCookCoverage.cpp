@@ -33,7 +33,8 @@ using namespace sw;
  *             원본만 손 목록에 있다. 칸을 리플렉션으로 훑어 두 길 어디서든 빠짐을 여기서 잡는다.
  *          3) 그림자 · 깊이 프리패스의 표 단계는 컬러 출력이 없어 PS 가 없고, 픽셀에서 버리는 변형만 PS 를 붙인다(`RenderPassKindInfo::hasMaterialDepthPixelStage` ·
  *             `needsFadeDitherPixelStage`, 런타임 `MaterialPSOVariantManager` 와 같은 판정). 그 PS 요청이 빠지면 Shipping 에서 PSO 를 못 만들어 배치가 사라진다.
- *             변이: 쿠커의 `bHasPixelStage` 계산에서 `needsFadeDitherPixelStage` 를 빼면 3) 이 진다.
+ *             그림자를 끈 머티리얼의 그림자 변형은 요청에 없다.
+ *             변이: 쿠커의 `bHasPixelStage` 계산에서 `needsFadeDitherPixelStage` 를 빼거나 표의 그림자 줄에서 `excludedMaterialDefine` 을 빼면 3) 이 진다.
  */
 // 엔진 파이프라인 열둘을 모두 읽어 ASan 에서 25 초 안팎이다 — 기본 30 초는 기계가 바쁘면 넘는다.
 SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEveryShaderField, ._tags = "slow", ._timeout = Duration::fromSeconds( 120 ) )
@@ -73,11 +74,13 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
         SW_REQUIRE_NOT_NULL( info.getPassDefine() );
         const string passDefine{ info.getPassDefine() };
         uint32       discardVariantCount = 0;
+        uint32       shadowOffCount      = 0;
         for ( const ShaderCookRequest& request : listRequest )
         {
             if ( request._stage != ShaderStage::Vertex || VectorUtil::contains( request._listPermutation, passDefine ) == false )
                 continue;
             const vector<string>& listDefine  = request._listPermutation;
+            shadowOffCount += VectorUtil::contains( listDefine, kMaterialShadowCastOffDefine ) ? 1u : 0u;
             const bool            bNeedsPixel = info.usesMaterialShaderForDepth( &listDefine ) ? info.hasMaterialDepthPixelStage( &listDefine )
                                                                                                : info.needsFadeDitherPixelStage( &listDefine );
             if ( bNeedsPixel == false )
@@ -90,6 +93,8 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
             SW_EXPECT_TRUE_MSG( bHasPixel, message );
         }
         SW_EXPECT_TRUE( discardVariantCount > 0u ); // 불투명 머티리얼마다 등장 디더 변형을 굽는다(4 단계)
+        // 그림자를 끈 머티리얼(풀)은 그림자 패스가 그리지 않으므로 그 변형도 굽지 않는다. 프리패스는 그린다.
+        SW_EXPECT_EQUAL( depthKind == RenderPassKind::DepthPrepass, shadowOffCount > 0u );
     }
 
     uint32 shaderFieldCount = 0;

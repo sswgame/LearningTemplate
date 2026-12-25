@@ -82,8 +82,12 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 3) 미리보기
         // ------------------------------------------------------------------------------
-        /** @brief 새 미리보기 씬 @p scene 에 구 하나(`PreviewSubject`)를 스폰합니다. 머티리얼은 `syncPreviewSubject` 가 건다. */
+        /** @brief 새 미리보기 씬 @p scene 에 고른 도형(처음은 구) 하나(`PreviewSubject`)를 스폰합니다. 머티리얼은 `syncPreviewSubject` 가 건다. */
         void populateScene( Scene& scene );
+        /** @brief 머티리얼을 입혀 보일 내장 도형의 이름입니다. */
+        const string& getPreviewModel() const { return _previewModel; }
+        /** @brief 내장 도형 @p meshID 로 바꿉니다. @p pScene 에 이미 놓인 대상도 바로 바꾸고, 다시 연 씬도 이 도형을 씁니다. 문서는 바뀌지 않습니다. */
+        void setPreviewModel( Scene* pScene, string_view meshID );
         /** @brief @p pScene 의 구가 @p path 의 머티리얼을 쓰게 합니다(경로가 바뀌었을 때만). 문서를 읽지 못했으면 부르는 쪽이 부르지 않는다. */
         void syncPreviewSubject( Scene* pScene, string_view path );
         /** @brief 그리기를 시작한다 — 이번 프레임에 CPU 구를 그리기 전까지 감시 값이 없다(창이 접히면 그대로 없다). */
@@ -106,6 +110,7 @@ namespace sw::editor
         string               _name;
         string               _shaderPath;
         string               _previewMaterialPath; ///< 미리보기 구에 건 머티리얼 경로(비면 다음 `syncPreviewSubject` 가 다시 건다)
+        string               _previewModel;        ///< 미리보기 대상의 내장 도형 이름
         GameObjectHandle     _previewSubject;      ///< `populateScene` 이 놓은 구(이름으로 다시 찾지 않는다 — 같은 이름의 다른 오브젝트를 집지 않게)
         float32              _previewRedMinusBlue; ///< 지난 그리기의 미리보기 평균 (R - B)
         uint8                _bPreviewDrawn : 1;   ///< 지난 그리기에서 미리보기를 그렸다

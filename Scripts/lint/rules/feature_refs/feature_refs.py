@@ -257,7 +257,7 @@ class FeatureRefsRule(LintRule):
             return []
         # 저장소에 있는 파일만 본다(git 이 아는 파일 — 빌드 산출물 · 임포트 산출물을 줍지 않는다). 내용이 바뀐 파일만 다시 읽고(`index_cache`), 판정은 접은 토큰만 읽는다.
         list_path = [path for path in list_repo_files(self.root) if _classify_path(path) is not None]
-        facts = open_facts(self.root, "feature-refs", [__file__, cpp_text.__file__, project_constants.__file__], list_path,
+        facts = open_facts(self.root, "feature-refs", [__file__, cpp_text.__file__, project_constants.__file__, str(LAYOUT.table_path)], list_path,
                            lambda path, text: _extract_facts(_classify_path(path), path, text), errors="ignore", contribute=_fold_tokens)
         # 정의 · 참조 토큰과 예외 표(규칙의 판)가 그대로면 다시 가리지 않는다.
         return self.remember(scope, "", (facts.digest,), lambda: _evaluate_summary(list(facts.summary), self.load_exceptions(*SECTIONS)))

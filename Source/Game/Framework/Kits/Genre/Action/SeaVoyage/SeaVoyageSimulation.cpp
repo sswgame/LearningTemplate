@@ -291,37 +291,17 @@ namespace sw
         const bool bCanFish = bStill && isBoarding() == false && isDiving() == false;
         if ( bCanFish == false )
         {
-            _bFishing = SW_FALSE;
-            _bBiting  = SW_FALSE;
+            _fishLine.cancel();
             return;
         }
-        (void)_fishTimer.update( GameSeconds{ deltaTime } ); // 끝난 걸음인지는 isActive 로 본다
-        if ( _bFishing == SW_FALSE )
+        if ( _fishLine.isActive() == false )
         {
             if ( orders._bFish == SW_TRUE )
-            {
-                _bFishing = SW_TRUE;
-                _fishTimer.start( kBiteDelay );
-            }
+                _fishLine.start( kBiteDelay );
             return;
         }
-        if ( orders._bFish == SW_TRUE )
-        {
-            _fishCount += isBiting() ? 1 : 0; // 입질 전에 채면 놓친다
-            _bFishing = SW_FALSE;
-            _bBiting  = SW_FALSE;
-            return;
-        }
-        if ( _fishTimer.isActive() )
-            return;
-        if ( isBiting() )
-        {
-            _bFishing = SW_FALSE;
-            _bBiting  = SW_FALSE;
-            return;
-        }
-        _bBiting = SW_TRUE;
-        _fishTimer.start( kBiteWindow );
+        if ( _fishLine.updateWithPress( GameSeconds{ deltaTime }, kBiteWindow, orders._bFish == SW_TRUE ) )
+            ++_fishCount;
     }
 
     void SeaVoyageSimulation::initialize( const SeaShipDef& playerShip, const SeaShipDef& enemyShip, const hashed_string& currency, const vector<SeaSiteDef>& listSite, const vector<SeaIslandDef>& listIsland,
@@ -787,7 +767,7 @@ namespace sw
         outSnapshot._bRaided      = _bRaided;
         outSnapshot._bCaptured    = _bCaptured;
         outSnapshot._bDiving      = _bDiving;
-        outSnapshot._bBiting      = _bBiting;
+        outSnapshot._bBiting      = isBiting() ? SW_TRUE : SW_FALSE;
     }
 
     bool SeaVoyageSimulation::applySnapshot( const SeaVoyageSnapshot& snapshot )
@@ -834,7 +814,10 @@ namespace sw
         _bRaided   = snapshot._bRaided;
         _bCaptured = snapshot._bCaptured;
         _bDiving   = snapshot._bDiving;
-        _bBiting   = snapshot._bBiting;
+        if ( snapshot._bBiting == SW_TRUE )
+            _fishLine.open( kBiteWindow ); // 클라이언트는 규칙을 돌리지 않는다. 닫는 것도 다음 스냅숏이다
+        else
+            _fishLine.cancel();
         return true;
     }
 } // namespace sw

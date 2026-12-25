@@ -22,6 +22,15 @@ namespace sw::editor
 
     struct EditorPlacementPose;
 
+    /** @brief 콘텐츠 브라우저가 3D 로 렌더해 썸네일로 쓰는 대상입니다(`EditorRenderedThumbnailCache`). */
+    enum class EditorThumbnailSubject : uint8
+    {
+        None,     ///< 렌더하지 않는다 — 이미지 미리보기나 종류 그림을 쓴다
+        Material, ///< 구에 그 머티리얼을 입힌다
+        Mesh,     ///< 그 메시 하나를 놓는다
+        Prefab,   ///< 그 프리팹을 스폰한다
+    };
+
     /**
      * @class IEditorAssetTypeActions
      * @brief 애셋 종류 하나가 에디터에서 하는 일을 정의합니다. 언리얼의 `FAssetTypeActions` 에 해당합니다.
@@ -46,6 +55,11 @@ namespace sw::editor
         virtual string findImagePreviewPath( string_view /*path*/, const EditorAssetIndex& /*index*/ ) const { return {}; }
         /** @brief 미리보기 이미지를 공 모양(가운데 정사각을 원으로)으로 그리는 종류면 true 입니다(머티리얼 — 언리얼 · 유니티의 머티리얼 썸네일이 구인 것과 같은 자리). 기본은 비율을 지킨 사각이다. */
         virtual bool isImagePreviewRound() const { return false; }
+        /**
+         * @brief @p path 를 3D 로 렌더해 썸네일로 쓸 대상입니다(기본은 렌더하지 않음). 렌더가 끝나기 전과 그릴 것이 없는 에셋은 이미지 미리보기 · 종류 그림이 그 자리를 채운다.
+         * @details 언리얼의 `UThumbnailRenderer`(머티리얼 · 스태틱 메시 · 블루프린트) 자리다. 보이는 카드마다 부르므로 디스크를 열지 않는다.
+         */
+        virtual EditorThumbnailSubject findThumbnailSubject( string_view /*path*/ ) const { return EditorThumbnailSubject::None; }
         /** @brief 전용 도구 패널이 없는 종류를 엽니다. 이 종류가 열기를 하지 않거나 열지 못했으면 false 입니다. */
         [[nodiscard]] virtual bool open( string_view relativePath ) const;
         /**
@@ -85,6 +99,8 @@ namespace sw::editor
         /** @brief `EditorThumbnailImage` 가 정한 텍스처의 미리보기 경로입니다. 이 파일이 그 텍스처를 적지 않았으면 `_base` 로 이은 부모를 따라가고, 거기에도 없으면 빈 글입니다. */
         string findImagePreviewPath( string_view path, const EditorAssetIndex& index ) const override;
         bool   isImagePreviewRound() const override { return _image == EditorThumbnailImage::MaterialBall; }
+        /** @brief 머티리얼만 구로 렌더합니다. */
+        EditorThumbnailSubject findThumbnailSubject( string_view /*path*/ ) const override { return _image == EditorThumbnailImage::MaterialBall ? EditorThumbnailSubject::Material : EditorThumbnailSubject::None; }
 
     private:
         DrawFunction         _pfnDraw;

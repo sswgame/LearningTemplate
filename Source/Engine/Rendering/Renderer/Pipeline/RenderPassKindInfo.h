@@ -133,7 +133,7 @@ namespace sw
     // 머티리얼이 내는 기능 define(`kMaterialForwardOnlyDefine` · `kMaterialDistortionDefine` · `kMaterialOutlineDefine` · `kMaterialVertexDeformDefine` · `kMaterialDisplacementDefine` ·
     // `kMaterialDomainPostProcessDefine`)은 MaterialPermutation.h 에 있다 — 머티리얼 읽기가 조합을 검사한다(`MaterialPermutation::validateFeatures`).
 
-    /** @brief 그림자를 드리우지 않는 머티리얼의 define 입니다. 그림자 패스 셰이더가 정점을 클립 공간 밖으로 모아 그리지 않습니다. */
+    /** @brief 그림자를 드리우지 않는 머티리얼의 define 입니다. 그림자 패스의 머티리얼 거르기(`getDefaultMaterialFilter`)가 그 배치를 뺍니다. */
     inline constexpr const utf8* kMaterialShadowCastOffDefine = "MATERIAL_SHADOW_CAST_OFF";
 
     /**
@@ -408,7 +408,7 @@ namespace sw
          * @details 파이프라인 패스 서술의 `_requiredMaterialDefine` 이 덮는다(`RenderGraphPassDesc::_resolvedMaterialFilter`). 판정은 `MaterialPassFilter` 하나다(`getDefaultMaterialFilter`).
          */
         constexpr const utf8* getRequiredMaterialDefine() const { return _pRequiredMaterialDefine; }
-        /** @brief 빼는 배치의 머티리얼 define 의 기본값입니다(G버퍼의 `MATERIAL_FORWARD_ONLY`, 서술의 `_excludedMaterialDefine` 이 덮는다). nullptr 이면 빼지 않는다. */
+        /** @brief 빼는 배치의 머티리얼 define 의 기본값입니다(G버퍼의 `MATERIAL_FORWARD_ONLY`, 그림자의 `MATERIAL_SHADOW_CAST_OFF`, 서술의 `_excludedMaterialDefine` 이 덮는다). nullptr 이면 빼지 않는다. */
         constexpr const utf8* getExcludedMaterialDefine() const { return _pExcludedMaterialDefine; }
         /** @brief 고정 컬러 포맷(`getColorTargetCount` 개)입니다. nullptr 이면 패스가 선언한 출력의 포맷을 쓴다. */
         constexpr const RHIFormat* getColorFormats() const { return _pColorFormat; }
@@ -573,15 +573,12 @@ namespace sw
          *          깊이 프리패스는 모양을 바꾸는 머티리얼(컷오프 · 변위 · 정점 변형)을 모두 갈아탄다. 프리패스가 돈 프레임의 불투명 패스는 깊이를 쓰지 않아
          *          (`ForwardOpaqueNoDepthWrite`) 프리패스에서 빠진 배치는 장면 깊이에 남지 않는다(지형이 빠지자 그 아래의 물이 지형을 덮었다).
          *          언리얼 EarlyZ(r.EarlyZPass 의 전체 불투명) · 유니티 URP Depth Priming 도 WPO 머티리얼을 자기 깊이 셰이더로 프리패스에 넣는다.
-         *          그림자를 끈 머티리얼은 패스 셰이더가 정점을 모아 그리지 않으므로 그림자 패스에서는 갈아타지 않는다.
          *          갈아타는 머티리얼 셰이더는 `SW_PASS_SHADOW` · `SW_PASS_DEPTH_PREPASS` 퍼뮤테이션을 가져야 한다(뼈대 material_shader_main.hlsli 가 둘 다 만든다).
          *          런타임 PSO 변형(`MaterialPSOVariantManager::createMaterialPSOVariant`)과 셰이더 쿠커가 같은 함수를 부른다.
          */
         bool usesMaterialShaderForDepth( const vector<string>* pListMaterialDefine ) const
         {
             if ( isDepthOnly() == false )
-                return false;
-            if ( _type == RenderPassKind::Shadow && hasMaterialDefine( pListMaterialDefine, kMaterialShadowCastOffDefine ) )
                 return false;
             return hasMaterialDefine( pListMaterialDefine, kMaterialAlphaCutoffDefine ) || hasMaterialDefine( pListMaterialDefine, kMaterialDisplacementDefine ) ||
                    hasMaterialDefine( pListMaterialDefine, kMaterialVertexDeformDefine );

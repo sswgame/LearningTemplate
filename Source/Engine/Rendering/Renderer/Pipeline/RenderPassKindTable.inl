@@ -218,6 +218,7 @@ namespace sw
                     .scope( Scope::RepeatableView )
                     .shader( &EngineDefaultAssets::_shaderShadowDepth )
                     .passDefine( kPassShadowDefine )
+                    .excludedMaterialDefine( kMaterialShadowCastOffDefine )
                     .colorTargets( 0 )
                     .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kDepthOnly | Flag::kDrawsSceneMeshes | Flag::kOverlapsAsyncCompute )
                     .engineResources( { RenderPassEngineResource::ShadowCacheLayer } ),

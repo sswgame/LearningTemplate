@@ -1,9 +1,11 @@
 """
 RenderDoc 캡처(.rdc)를 RenderDoc 파이썬 API 로 읽어 패스(마커) 이름 · 드로우 수 · 이벤트 목록을 찍고, 마지막 드로우의 첫 렌더 타깃을 PNG 로 낸다.
+`--vertices` 는 패스마다 읽은 정점 바이트를 잰다(정점 셰이더 호출 수 × 그 PSO 가 읽는 정점 버퍼의 보폭 합. 인스턴스 스트림은 빼고 센다).
 
   py -3 -m Scripts render-doc-inspect                     # 가장 최근 캡처(메인 작업 폴더 build/*/Bin/RenderDoc/capture_frame*.rdc, --preset 으로 좁힌다)
   py -3 -m Scripts render-doc-inspect <캡처.rdc>
   py -3 -m Scripts render-doc-inspect --events --png out.png
+  py -3 -m Scripts render-doc-inspect --vertices          # 깊이 · 그림자 패스가 위치 스트림(정점당 12 B)만 읽는가
 
 캡처는 App 을 `-renderdoc` 로 띄워 `renderdoc.capture` 개발 명령으로 뜬다(`RenderDocCapture` 가 `<바이너리>/RenderDoc/capture` 를 경로 틀로 준다).
 RenderDoc 배포판에는 바깥 파이썬이 import 하는 renderdoc 모듈이 없다(모듈은 그것을 지은 파이썬 판에서만 읽힌다). 그래서 qrenderdoc 의 내장
@@ -13,6 +15,9 @@ sys.exit 하면 UI 없이 끝난다. renderdoccmd 에는 파이썬을 돌리는 
   https://renderdoc.org/docs/python_api/python_module.html (모듈을 배포하지 않는다)
   https://renderdoc.org/docs/python_api/faq.html#can-i-run-python-scripts-from-the-command-line (--py)
   https://github.com/baldurk/renderdoc/blob/v1.47/qrenderdoc/Code/qrenderdoc.cpp (InitialiseReplay 뒤 --py, SystemExit 만 UI 를 건너뛴다)
+  https://renderdoc.org/docs/python_api/renderdoc/counters.html (GPUCounter.VSInvocations · CounterResult)
+  https://renderdoc.org/docs/python_api/renderdoc/pipelines/common.html (GetVertexInputs · GetVBuffers)
+  https://github.com/baldurk/renderdoc/blob/v1.47/renderdoc/driver/d3d12/d3d12_counters.cpp (VSInvocations 는 8 바이트 정수)
 """
 
 from __future__ import annotations
@@ -46,25 +51,52 @@ import traceback
 rd = None   # main 이 try 안에서 import 한다 — import 실패도 결과 JSON 의 error 로 남긴다
 
 
-def collect_actions(list_action, depth, structured, state):
-    """액션 트리를 차례로 돌며 액션 · 마커를 모으고 이 줄 아래 드로우 수를 돌려준다."""
-    draw_count = 0
+def find_vertex_invocations(controller):
+    """드로우 이벤트마다 정점 셰이더 호출 수. 이 GPU · API 가 세지 못하면 멈춘다."""
+    counter = rd.GPUCounter.VSInvocations
+    if counter not in controller.EnumerateCounters():
+        raise RuntimeError("이 GPU · API 의 리플레이는 정점 셰이더 호출 수를 세지 못한다")
+    return {entry.eventId: entry.value.u64 for entry in controller.FetchCounters([counter])}
+
+
+def measure_vertex_read(controller, action, state):
+    """드로우 하나의 [정점 셰이더 호출 수, 읽은 정점 바이트]. 카운터가 값을 주지 않은 드로우는 세지 않고 그 수를 남긴다."""
+    invocations = state["invocations"].get(action.eventId)
+    if invocations is None:
+        state["uncounted_draw"] += 1
+        return 0, 0
+    if invocations == 0:
+        return 0, 0
+    controller.SetFrameEvent(action.eventId, False)
+    pipeline = controller.GetPipelineState()
+    slots = {entry.vertexBuffer for entry in pipeline.GetVertexInputs() if entry.used and not entry.perInstance}
+    buffers = pipeline.GetVBuffers()
+    return invocations, invocations * sum(buffers[slot].byteStride for slot in slots)
+
+
+def collect_actions(controller, list_action, depth, structured, state):
+    """액션 트리를 차례로 돌며 액션 · 마커를 모으고 이 줄 아래 [드로우 수, 정점 수, 정점 바이트] 를 돌려준다."""
+    total = [0, 0, 0]
     for action in list_action:
         name = action.GetName(structured)
         state["list_action"].append([action.eventId, depth, name])
         state["event_count"] = max(state["event_count"], action.eventId)
         marker = None
         if action.flags & rd.ActionFlags.PushMarker:
-            marker = [action.eventId, depth, name, 0]
+            marker = [action.eventId, depth, name, 0, 0, 0]
             state["list_marker"].append(marker)
         if action.flags & rd.ActionFlags.Drawcall:
-            draw_count += 1
+            total[0] += 1
             state["last_draw"] = action
-        child_draws = collect_actions(action.children, depth + 1, structured, state)
+            if state["invocations"] is not None:
+                vertices, vertex_bytes = measure_vertex_read(controller, action, state)
+                total[1] += vertices
+                total[2] += vertex_bytes
+        child_total = collect_actions(controller, action.children, depth + 1, structured, state)
         if marker is not None:
-            marker[3] = child_draws
-        draw_count += child_draws
-    return draw_count
+            marker[3:] = child_total
+        total = [mine + below for mine, below in zip(total, child_total)]
+    return total
 
 
 def save_png(controller, action, path, result):
@@ -103,10 +135,11 @@ def read_capture(request, result):
         if replayed != rd.ResultCode.Succeeded:
             raise RuntimeError("리플레이를 시작하지 못했다: " + str(replayed))
         structured = controller.GetStructuredFile()
-        state = {"list_action": [], "list_marker": [], "event_count": 0, "last_draw": None}
-        result["draw_count"] = collect_actions(controller.GetRootActions(), 0, structured, state)
+        state = {"list_action": [], "list_marker": [], "event_count": 0, "last_draw": None, "uncounted_draw": 0,
+                 "invocations": find_vertex_invocations(controller) if request["vertices"] else None}
+        result["draw_count"] = collect_actions(controller, controller.GetRootActions(), 0, structured, state)[0]
         result["api"] = str(controller.GetAPIProperties().pipelineType)
-        for key in ("list_action", "list_marker", "event_count"):
+        for key in ("list_action", "list_marker", "event_count", "uncounted_draw"):
             result[key] = state[key]
         last = state["last_draw"]
         result["last_draw"] = None if last is None else [last.eventId, last.GetName(structured)]
@@ -167,7 +200,7 @@ def find_latest_capture(main_root: Path, preset: str | None) -> Path:
     return max(list_found, key=lambda path: path.stat().st_mtime)
 
 
-def run_replay(qrenderdoc: Path, capture: Path, png: Path | None, timeout_seconds: float) -> dict[str, Any]:
+def run_replay(qrenderdoc: Path, capture: Path, png: Path | None, vertices: bool, timeout_seconds: float) -> dict[str, Any]:
     """qrenderdoc 내장 파이썬으로 캡처를 읽은 결과. 스크립트가 결과를 남기지 못했거나 오류를 적었으면 멈춘다."""
     with tempfile.TemporaryDirectory(prefix="render-doc-inspect-") as folder:
         work = Path(folder)
@@ -175,7 +208,7 @@ def run_replay(qrenderdoc: Path, capture: Path, png: Path | None, timeout_second
         script.write_text(REPLAY_SCRIPT, encoding="utf-8")
         request = work / "request.json"
         result_path = work / "result.json"
-        request.write_text(json.dumps({"capture": str(capture), "png": str(png) if png else "", "result": str(result_path)}), encoding="utf-8")
+        request.write_text(json.dumps({"capture": str(capture), "png": str(png) if png else "", "vertices": vertices, "result": str(result_path)}), encoding="utf-8")
         environment = {**os.environ, REQUEST_VARIABLE: str(request)}
         process = run_process([qrenderdoc, "--py", script], cwd=work, timeout_seconds=timeout_seconds, environment=environment)
         if process.timed_out:
@@ -192,12 +225,17 @@ def run_replay(qrenderdoc: Path, capture: Path, png: Path | None, timeout_second
     return result
 
 
-def format_report(capture: Path, result: dict[str, Any], show_events: bool) -> list[str]:
-    """찍을 줄. 마커는 깊이대로 들여 쓰고 그 아래 드로우 수를 붙인다."""
+def format_report(capture: Path, result: dict[str, Any], show_events: bool, show_vertices: bool) -> list[str]:
+    """찍을 줄. 마커는 깊이대로 들여 쓰고 그 아래 드로우 수(@p show_vertices 면 읽은 정점 바이트도)를 붙인다."""
+    def format_vertices(vertices: int, vertex_bytes: int) -> str:
+        return f" · 정점 {vertices} · {vertex_bytes} B · 정점당 {vertex_bytes / vertices:.1f} B" if show_vertices and vertices else ""
     list_line = [f"[render-doc-inspect] {capture}",
                  f"  API {result['api']} · 이벤트 {result['event_count']} · 액션 {len(result['list_action'])} · 드로우 {result['draw_count']}",
                  f"패스(마커) {len(result['list_marker'])}"]
-    list_line.extend(f"  {'  ' * depth}{event_id}: {name} (드로우 {draws})" for event_id, depth, name, draws in result["list_marker"])
+    list_line.extend(f"  {'  ' * depth}{event_id}: {name} (드로우 {draws}{format_vertices(vertices, vertex_bytes)})"
+                     for event_id, depth, name, draws, vertices, vertex_bytes in result["list_marker"])
+    if show_vertices:
+        list_line.append(f"정점 수를 세지 못한 드로우 {result['uncounted_draw']}")
     if show_events:
         list_line.append("액션")
         list_line.extend(f"  {'  ' * depth}{event_id}: {name}" for event_id, depth, name in result["list_action"])
@@ -210,12 +248,13 @@ def format_report(capture: Path, result: dict[str, Any], show_events: bool) -> l
 
 class RenderDocInspectCommand(Command):
     name = "render-doc-inspect"
-    help = "RenderDoc 캡처(.rdc)를 qrenderdoc 내장 파이썬으로 읽어 패스(마커) · 드로우 수 · 이벤트 목록을 찍고 마지막 드로우의 렌더 타깃을 PNG 로 낸다(--events · --png)"
+    help = "RenderDoc 캡처(.rdc)를 qrenderdoc 내장 파이썬으로 읽어 패스(마커) · 드로우 수 · 이벤트 목록을 찍고 마지막 드로우의 렌더 타깃을 PNG 로 낸다(--events · --vertices · --png)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("capture", nargs="?", type=Path, help="읽을 .rdc. 없으면 메인 작업 폴더 build/*/Bin/RenderDoc 의 가장 최근 캡처")
         parser.add_argument("--preset", help="capture 를 주지 않았을 때 이 빌드 프리셋의 캡처만 본다")
         parser.add_argument("--events", action="store_true", help="모든 액션(이벤트 id · 이름)을 트리대로 찍는다")
+        parser.add_argument("--vertices", action="store_true", help="마커마다 정점 셰이더 호출 수와 읽은 정점 바이트(호출 수 × 읽는 정점 버퍼의 보폭 합)를 붙인다. 드로우마다 리플레이해 느리다")
         parser.add_argument("--png", type=Path, help="마지막 드로우 직후의 첫 렌더 타깃을 쓸 PNG")
         parser.add_argument("--timeout", type=float, default=300.0, help="qrenderdoc 을 기다릴 초(큰 캡처는 리플레이를 여는 데 오래 걸린다)")
 
@@ -234,8 +273,8 @@ class RenderDocInspectCommand(Command):
         png = args.png.resolve() if args.png is not None else None
         if png is not None:
             png.parent.mkdir(parents=True, exist_ok=True)
-        result = run_replay(qrenderdoc, capture, png, args.timeout)
-        for line in format_report(capture, result, args.events):
+        result = run_replay(qrenderdoc, capture, png, args.vertices, args.timeout)
+        for line in format_report(capture, result, args.events, args.vertices):
             print(line)
         if png is not None and not result["png"]:
             raise CommandError(f"PNG 를 쓰지 못했다: {result['png_error']}")

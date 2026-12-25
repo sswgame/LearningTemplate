@@ -8,6 +8,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/DependencyGraph.h"
 #include "Core/Container/unordered_set.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
@@ -174,6 +175,12 @@ namespace sw::editor
                 link._bInlined = isBaseAttributeValue( text, offset );
                 link._slotName = string( inoutElement.acquireName( text, offset ) );
                 return link;
+            }
+
+            /** @brief 줄 하나의 id 와 도장을 접은 값입니다. */
+            static uint64 computeEntryDigest( const string& assetID, const FileStat& fileStat )
+            {
+                return Hasher{}.add( assetID, TextCase::Exact ).add( fileStat._sizeBytes ).add( fileStat._writeTime ).finish();
             }
 
             /** @brief 색인의 열쇠(소문자 에셋 id)입니다. */
@@ -727,6 +734,30 @@ namespace sw::editor
         EditorAssetIndexInternal::forEachReferrerLink( _data, targetID, findGUID( targetID ), [&uniqueReferrer]( const string& referrerID, const EditorAssetLink& )
         { uniqueReferrer.insert( referrerID ); } );
         return static_cast<uint32>( uniqueReferrer.size() );
+    }
+
+    uint64 EditorAssetIndex::computeDependencyDigest( string_view assetID ) const
+    {
+        // 0 번이 자신이고 나머지는 사슬로 적은 대상이다. 방문 집합이 같은 대상을 두 번 넣지 않고 순환에서도 끝나게 한다.
+        vector<string>               listNode{ PathText::normalizePath( assetID ).str() };
+        unordered_set<string>        uniqueNode;
+        vector<EditorAssetReference> listReference;
+        Hasher                       hasher;
+        uniqueNode.insert( listNode[0] );
+        for ( size_t cursor = 0; cursor < listNode.size(); ++cursor )
+        {
+            const auto itEntry = _data._mapEntry.find( listNode[cursor] );
+            if ( itEntry == _data._mapEntry.end() )
+                continue;
+            hasher.add( EditorAssetIndexInternal::computeEntryDigest( itEntry->first, itEntry->second._fileStat ) );
+            findDependencies( listNode[cursor], listReference );
+            for ( const EditorAssetReference& reference : listReference )
+            {
+                if ( uniqueNode.insert( reference._targetPath ).second )
+                    listNode.push_back( reference._targetPath );
+            }
+        }
+        return hasher.finish();
     }
 
     void EditorAssetIndex::collectDisplayPaths( vector<string>& outListPath ) const

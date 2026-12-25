@@ -601,6 +601,7 @@
 		<entry source="Dedicated Server" text="전용 서버" />
 		<entry source="Default" text="기본값" />
 		<entry source="Default look" text="기본 모습" />
+		<entry source="Default sky" text="기본 하늘" />
 		<entry source="Defaults (no folder rule matches)" text="기본값(맞는 폴더 규칙 없음)" />
 		<entry source="Del" text="삭제" />
 		<entry source="Delete" text="삭제" />
@@ -2375,6 +2376,7 @@
 		<entry source="Shader" text="셰이더" />
 		<entry source="Shaders" text="셰이더" />
 		<entry source="Shading Path" text="셰이딩 경로" />
+		<entry source="Shape the material is shown on" text="머티리얼을 입혀 보일 도형" />
 		<entry source="Shapes" text="모양" />
 		<entry source="Shared entries are written to Config/Editor/ContentCollections.txt and committed with the project; the others stay on this machine"
 		       text="공유 항목은 Config/Editor/ContentCollections.txt 에 써서 프로젝트와 함께 커밋합니다. 나머지는 이 컴퓨터에만 남습니다" />
@@ -2490,6 +2492,7 @@
 		       text="팩 쿠킹을 건너뜁니다(빌드를 하면 빌드가 쿠킹한다)" />
 		<entry source="Skip cooking the resource packs (a build cooks them itself)"
 		       text="리소스 팩 쿠킹을 건너뜁니다(빌드를 하면 빌드가 쿠킹한다)" />
+		<entry source="Sky that lights the preview" text="미리보기를 비추는 하늘" />
 		<entry source="Slot" text="슬롯" />
 		<entry source="Smooth Delta: ({smoothDx}, {smoothDy})" text="부드러운 변화량: ({smoothDx}, {smoothDy})" />
 		<entry source="Snap selected objects onto the ground plane"

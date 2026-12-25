@@ -4,10 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/atomic.h"
-#include "Core/Concurrency/thread.h"
 #include "Core/Delegate/SubscriptionList.h"
-#include "Core/Log/Logger.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/EditorSubsystem.h"
@@ -20,8 +17,6 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
-
-#include <atomic>
 
 namespace sw::editor
 {
@@ -59,39 +54,7 @@ namespace sw::editor
 
     namespace
     {
-        /** @brief 지금 에디터 범위와 그 범위를 등록한 스레드입니다. 둘은 `setEditorScope` 가 함께 바꾸는 한 칸이다. */
-        struct EditorScopeSlot
-        {
-            SubsystemCollection* _pScope{ nullptr }; ///< 지금 에디터 범위(에디터 범위 · 테스트가 건다)
-            /// 지금 범위를 등록한 스레드(에디터 UI 가 도는 스레드)입니다. 범위가 없으면 기본값입니다. 읽는 쪽이 다른 스레드일 수 있어 atomic 입니다.
-            atomic<thread::id> _ownerThreadID{};
-        };
-
         const ISubsystemLocator* s_pHostSubsystems{ nullptr }; ///< App 이 넘긴 호스트 서브시스템 범위
-        EditorScopeSlot          s_editorScope{};
-
-        /**
-         * @brief 에디터 상태(범위 · 포커스 · 미리보기 선택)를 만지는 스레드가 범위를 등록한 스레드인지 모든 구성에서 확인합니다.
-         * @details 이 상태는 락 없이 읽고 쓴다 — 워커가 읽는 동안 종료가 범위를 허물면 해제된 메모리를 본다. 워커 본문은 에디터 상태를 직접 찾지 않고,
-         *          제출 시점(범위를 등록한 스레드)에 서비스를 찾아 값으로 받는다. 어기면 여기서 멈춘다. 범위가 없으면 어느 스레드든 통과한다.
-         *          Release 에서도 확인하는 이유: 비용이 원자 읽기 한 번과 스레드 번호 비교뿐이고, 어긴 호출은 Debug 가 돌지 않은 경로에서만 드러나
-         *          종료 경합(해제된 범위 읽기)으로 나타나기 때문이다.
-         */
-        void assertEditorThread()
-        {
-            const thread::id scopeThreadID = s_editorScope._ownerThreadID.load( std::memory_order_relaxed );
-            if ( scopeThreadID == thread::id{} || scopeThreadID == ThreadUtil::getCurrentThreadID() )
-                return;
-#if defined( SW_DO_CHECKS )
-            if ( sw::internal::tryCaptureAssert() )
-            {
-                // 단언 가로채기를 건 테스트(`ScopedAssertCapture`)만 멈추지 않고 개수를 센다 — 가로채기는 검사 구성에만 있다
-                SW_LOG_ERROR_ID( "EditorService.EditorStateReadOff", "Editor state is read off the editor thread - look the service up on the editor thread and pass it by value (see findEditorScope)" );
-                return;
-            }
-#endif
-            reportFatalError( "Editor state is read off the editor thread - look the service up on the editor thread and pass it by value (see findEditorScope)" );
-        }
     } // namespace
 
     void linkEditorSubsystems( const ISubsystemLocator& hostServices )
@@ -102,18 +65,6 @@ namespace sw::editor
     void unlinkEditorSubsystems()
     {
         s_pHostSubsystems = nullptr;
-    }
-
-    SubsystemCollection* findEditorScope()
-    {
-        assertEditorThread();
-        return s_editorScope._pScope;
-    }
-
-    void setEditorScope( SubsystemCollection* pScope )
-    {
-        s_editorScope._ownerThreadID.store( pScope != nullptr ? ThreadUtil::getCurrentThreadID() : thread::id{} );
-        s_editorScope._pScope = pScope;
     }
 
     namespace internal
@@ -138,7 +89,6 @@ namespace sw::editor
 
     CommandStack* getFocusedCommandStack()
     {
-        assertEditorThread();
         const EditorFocusSubsystem* const  pFocus  = findSubsystem<EditorFocusSubsystem>();
         CommandStack* const                pMain   = findSubsystem<CommandStack>();
         const IEditorPanelSubsystem* const pPanels = findSubsystem<IEditorPanelSubsystem>(); // 셸 없는 테스트 호스트에는 패널이 없다
@@ -152,7 +102,6 @@ namespace sw::editor
 
     void setFocusedPanel( string_view panelID )
     {
-        assertEditorThread();
         EditorFocusSubsystem* const pFocus = findSubsystem<EditorFocusSubsystem>(); // 에디터 범위가 내려간 뒤(종료 중 패널 소멸)에는 걸 곳이 없다
         if ( pFocus != nullptr && pFocus->_focusedPanelID != panelID )
             pFocus->_focusedPanelID = string{ panelID };
@@ -160,7 +109,6 @@ namespace sw::editor
 
     EditorSelectionSubsystem* getFocusedSelection()
     {
-        assertEditorThread();
         const EditorFocusSubsystem* const pFocus = findSubsystem<EditorFocusSubsystem>();
         if ( pFocus != nullptr && pFocus->_pFocusedSelection != nullptr )
             return pFocus->_pFocusedSelection;
@@ -178,7 +126,6 @@ namespace sw::editor
 
     void setFocusedSelection( EditorSelectionSubsystem* pSelection )
     {
-        assertEditorThread();
         EditorFocusSubsystem* const pFocus = findSubsystem<EditorFocusSubsystem>();
         if ( pFocus == nullptr )
             return;
@@ -189,7 +136,7 @@ namespace sw::editor
     EditorSelectionSubsystem* findMainSceneSelection()
     {
         // 타입 조회(`findSubsystem<EditorSelectionSubsystem>`)는 막혀 있다 — 범위를 직접 본다. 이 파일만 메인 선택이 어디 있는지 안다.
-        return findSubsystemFrom<EditorSelectionSubsystem>( s_editorScope._pScope );
+        return findInEditorScope<EditorSelectionSubsystem>();
     }
 
     EditorSelectionSubsystem& getMainSceneSelection()
@@ -199,7 +146,6 @@ namespace sw::editor
 
     EditorSelectionSubsystem* findSelectionOf( const GameObjectManager& manager )
     {
-        assertEditorThread();
         for ( EditorSelectionSubsystem* pSelection : getPreviewSelections() )
         {
             const Scene* pScene = pSelection->getScene();
@@ -211,7 +157,6 @@ namespace sw::editor
 
     const vector<EditorSelectionSubsystem*>& getPreviewSelections()
     {
-        assertEditorThread();
         static const vector<EditorSelectionSubsystem*> s_empty; // 에디터 범위가 없을 때(테스트 · 종료)의 빈 목록
         const EditorFocusSubsystem* const              pFocus = findSubsystem<EditorFocusSubsystem>();
         return pFocus != nullptr ? pFocus->_listPreviewSelection : s_empty;
@@ -219,7 +164,6 @@ namespace sw::editor
 
     Subscription registerPreviewSelection( EditorSelectionSubsystem& selection )
     {
-        assertEditorThread();
         EditorFocusSubsystem* const pFocus = findSubsystem<EditorFocusSubsystem>();
         if ( pFocus == nullptr )
             return Subscription{};

@@ -84,7 +84,7 @@ namespace sw
         _state.updateFishing( frameTime.count() );
 
         // 낚시터 · 광산에서 걸어 나가면 끝난다
-        const bool bBusy = _state._fishPhase != FarmFishPhase::Idle || _state._mineFloor > 0;
+        const bool bBusy = _state._fishLine.isActive() || _state._mineFloor > 0;
         if ( bBusy == false )
             return;
         const FarmInteractionPointComponent* const pSpot = findSpot( pFarm->getPlayerPosition()._value );
@@ -153,7 +153,7 @@ namespace sw
             }
             case FarmInteractionPointKind::Fishing:
             {
-                if ( _state._fishPhase == FarmFishPhase::Idle )
+                if ( _state._fishLine.isActive() == false )
                 {
                     const FarmGameModeComponent* const pFarm = getOwner().getComponent<FarmGameModeComponent>();
                     return _state.castLine( *_pLife, season, clock.getWholeHour(), pFarm != nullptr && pFarm->isRaining(), _seed );
@@ -161,7 +161,7 @@ namespace sw
                 const optional<hashed_string> fish = _state.reelIn( *pBag, computeYield( LifeSkillKind::Fishing ) );
                 if ( fish.has_value() == false )
                 {
-                    if ( _state._fishPhase == FarmFishPhase::Bite )
+                    if ( _state._fishLine.isOpen() )
                         FarmLifeGameModeComponentInternal::logBagFull( _state._fish );
                     return false;
                 }

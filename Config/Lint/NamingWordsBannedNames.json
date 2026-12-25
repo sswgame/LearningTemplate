@@ -3811,7 +3811,7 @@
     "_accountServer": "_accountService — 온라인 요청 끝점은 Service, Server 는 프로세스 전체(OnlineServerRuntime · ServerRecord)만 — Economy · Mailbox · Admin 의 XService 와 같게",
     "_socialServer": "_socialService — 온라인 요청 끝점은 Service, Server 는 프로세스 전체(OnlineServerRuntime · ServerRecord)만 — Economy · Mailbox · Admin 의 XService 와 같게",
     "_specCount": "_hashCount — 이번 요청이 계산할 해시 수",
-    "_sourceStamp": "_sourceStat — 원본 모듈 파일의 FileStat 칸",
+    "_sourceDigest": "_sourceStat — 원본 모듈 파일의 FileStat 칸",
     "_stageFingerprint": "_stageSnapshot — 마지막 단계 시작의 상태 스냅숏 칸",
     "_tradeServer": "_tradeService — 온라인 요청 끝점은 Service, Server 는 프로세스 전체(OnlineServerRuntime · ServerRecord)만 — Economy · Mailbox · Admin 의 XService 와 같게",
     "makeAccountServerLoginSettings": "makeAccountServiceLoginSettings — 온라인 요청 끝점은 Service, Server 는 프로세스 전체(OnlineServerRuntime · ServerRecord)만 — Economy · Mailbox · Admin 의 XService 와 같게",
@@ -11629,6 +11629,7 @@
     "PhysicsSettingsRestore": "ScopeExit — 한 문장 되돌림",
     "ScopedUserDataRoot": "ScopedEnvironmentVariable — 환경 변수 되돌림은 한 벌이다",
     "ScopedSubsystemRegistration": "Subscription — 감싼 형식 없이 그대로 쥔다",
+    "findPendingMaterialPSOBatchCount": "findSceneReadiness — 만드는 중인 수만 답해 PSO 가 실패한 배치 · 렌더러 실패가 '남은 일 0' 으로 읽혔다 — 만드는 중 · 실패를 함께 답한다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

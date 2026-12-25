@@ -48,6 +48,7 @@
 					                                 _bActive="true"
 					                                 _moveAction="Move"
 					                                 _jumpAction="KitDemo.Jump"
+					                                 _dashAction="KitDemo.Dash"
 					                                 _grappleAction="KitDemo.Grapple"
 					                                 _aimAction="KitDemo.Aim"
                                  _spellAction="KitDemo.Spell"
