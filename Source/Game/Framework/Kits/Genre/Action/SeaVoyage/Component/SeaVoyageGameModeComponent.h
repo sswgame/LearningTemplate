@@ -108,6 +108,18 @@ namespace sw
         optional<float32> findDeckForward() const;
         FUNCTION( Watch = "SeaVoyage.Depth", Tooltip = "Sea depth under the player ship, in metres" )
         optional<float32> findDepth() const;
+        FUNCTION( Watch = "SeaVoyage.SailTrim", Tooltip = "How far the sail boom is let out (0 hauled in, 1 let out)" )
+        float32 getSailTrim() const { return _sailTrim; }
+        FUNCTION( Watch = "SeaVoyage.Grounded", Tooltip = "1 while the player ship sits on a shoal" )
+        optional<int32> findGrounded() const;
+        FUNCTION( Watch = "SeaVoyage.PlayerHealth", Tooltip = "Health of the player on deck" )
+        optional<float32> findPlayerHealth() const;
+        FUNCTION( Watch = "SeaVoyage.PlayerDeck", Tooltip = "Ship whose deck the player stands on (0 own, 1 enemy after boarding it)" )
+        optional<int32> findPlayerDeck() const;
+        FUNCTION( Watch = "SeaVoyage.Diving", Tooltip = "1 while the player dives" )
+        optional<int32> findDiving() const;
+
+        [[nodiscard]] FUNCTION( DevCommand = "seavoyage.flood", Tooltip = "Fill every section of the player ship with water (0..1)" ) bool devFlood( float32 water );
 
     protected:
         [[nodiscard]] bool startGame() override;

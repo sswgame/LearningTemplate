@@ -52,8 +52,9 @@ namespace sw
             _room.startEntrance();
             _phase = ActionCombatPhase::Entrance;
         }
-        _facing   = FacingDirection::Right;
-        _playerHP = _playerMaxHP;
+        _facing         = FacingDirection::Right;
+        _playerHP       = _playerMaxHP;
+        _playerHitCount = 0;
         _bossDelay.clear();
         _commandMove   = float2{ 0.0f, 0.0f };
         _bAttackQueued = SW_FALSE;
@@ -176,6 +177,8 @@ namespace sw
     {
         _awakening.addHits( _awakeningRules, result._hitCount );
         _awakening.addDamageTaken( _awakeningRules, result._damageToPlayer );
+        if ( result._damageToPlayer > 0 )
+            ++_playerHitCount;
         if ( DepletionUtil::take( _playerHP, result._damageToPlayer )._bDepleted == SW_TRUE )
         {
             _room.onPlayerDefeated();

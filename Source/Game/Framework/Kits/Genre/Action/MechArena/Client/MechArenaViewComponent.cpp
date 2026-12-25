@@ -87,6 +87,10 @@ namespace sw
         hashed_string _jumpAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Lock Action", Tooltip = "InputMap action that locks on or picks the next target (required)" )
         hashed_string _lockAction{};
+        PROPERTY( Category = "Input", DisplayName = "Transform Action", Tooltip = "InputMap action that changes the mode of a mech with several modes; empty = none" )
+        hashed_string _transformAction{};
+        PROPERTY( Category = "Input", DisplayName = "Skill Actions", Tooltip = "InputMap actions that start the manual skills, in skill slot order (Player Skills of the game mode); empty = none" )
+        vector<hashed_string> _listSkillAction{};
         PROPERTY( Category = "Input", DisplayName = "Develop Action", Tooltip = "InputMap action that develops the next mech of the development tree; empty = none" )
         hashed_string _developAction{};
         PROPERTY( Category = "Input", DisplayName = "Paint Action", Tooltip = "InputMap action that paints the next livery on the player's mech; empty = none" )
@@ -163,6 +167,13 @@ namespace sw
         input._bJump    = view.wasActionTriggered( _jumpAction ) ? SW_TRUE : SW_FALSE;
         input._bHover   = view.isActionDown( _jumpAction ) ? SW_TRUE : SW_FALSE;
         input._bLockOn  = view.wasActionTriggered( _lockAction ) ? SW_TRUE : SW_FALSE;
+        if ( _transformAction.empty() == false && view.wasActionTriggered( _transformAction ) )
+            input._bTransform = SW_TRUE;
+        for ( size_t slot = 0; slot < _listSkillAction.size(); ++slot )
+        {
+            if ( view.wasActionTriggered( _listSkillAction[slot] ) )
+                input._skillSlot = static_cast<int32>( slot );
+        }
         // 판이 끝났거나 덱이 하나면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         const bool bDestroyed = director.findPlayerState() == MechPilotState::Destroyed;
         if ( bDestroyed && input._bSpecial == SW_TRUE )

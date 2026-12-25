@@ -186,6 +186,26 @@ namespace sw
         return RuinTrialGameModeComponentInternal::when( isPlaying(), _encounter.getBossHealth().getHealthRatio() );
     }
 
+    optional<float32> RuinTrialGameModeComponent::findBossWindup() const
+    {
+        return RuinTrialGameModeComponentInternal::when( isPlaying(), _encounter.getBossWindup() );
+    }
+
+    optional<int32> RuinTrialGameModeComponent::findParries() const
+    {
+        return RuinTrialGameModeComponentInternal::when( isPlaying(), _encounter.getStats()._parries );
+    }
+
+    optional<int32> RuinTrialGameModeComponent::findGuardCounters() const
+    {
+        return RuinTrialGameModeComponentInternal::when( isPlaying(), _encounter.getStats()._guardCounters );
+    }
+
+    optional<int32> RuinTrialGameModeComponent::findCriticals() const
+    {
+        return RuinTrialGameModeComponentInternal::when( isPlaying(), _encounter.getStats()._criticals );
+    }
+
     optional<float32> RuinTrialGameModeComponent::findPlayerX() const
     {
         return RuinTrialGameModeComponentInternal::when( isPlaying(), _encounter.getPosition()._x );

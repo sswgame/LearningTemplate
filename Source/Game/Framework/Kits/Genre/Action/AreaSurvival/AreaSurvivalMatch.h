@@ -112,6 +112,14 @@ namespace sw
         /** @brief 명령을 검사해 적용하고, 받았으면 기록합니다. */
         [[nodiscard]] bool submit( const SurvivalCommand& command );
 
+        // ---- 시나리오 · 확인용. 명령 기록에 남지 않으므로(서버가 받는 명령도 아니다) 이것을 쓴 판은 `replay` 로 같은 판이 되지 않는다 ----
+        /** @brief 살아 있는 생존자의 가방에 아이템을 넣습니다. */
+        [[nodiscard]] bool giveItem( int32 survivor, const hashed_string& itemID, int32 count );
+        /** @brief 살아 있는 생존자를 @p position 에 세우고 하던 일을 멈춥니다. */
+        [[nodiscard]] bool placeSurvivor( int32 survivor, const float2& position );
+        /** @brief 살아 있는 생존자의 체력을 깎습니다. 0 이 되면 탈락합니다. */
+        [[nodiscard]] bool hurtSurvivor( int32 survivor, float32 damage );
+
         const AreaSurvivalCatalog*      getCatalog() const { return _pCatalog; }
         const vector<Survivor>&         getSurvivors() const { return _listSurvivor; }
         const vector<SurvivalChest>&    getChests() const { return _listChest; }
@@ -139,6 +147,8 @@ namespace sw
 
     private:
         [[nodiscard]] bool apply( const SurvivalCommand& command );
+        /** @brief 도는 판의 살아 있는 생존자입니다. 아니면 nullptr 입니다. */
+        Survivor*          findLiving( int32 survivor );
         void               stepSurvivor( int32 index );
         void               stepWild( int32 index );
         void               stepBot( int32 index );

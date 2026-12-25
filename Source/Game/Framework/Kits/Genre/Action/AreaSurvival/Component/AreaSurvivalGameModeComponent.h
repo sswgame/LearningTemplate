@@ -47,6 +47,18 @@ namespace sw
         int32 getPlayerItemCount() const { return _match.getSurvivors().empty() ? 0 : _match.getSurvivors()[static_cast<size_t>( getLocalPlayer() )]._bag.getTotalCount(); }
         FUNCTION( Watch = "AreaSurvival.PlayerRank", Tooltip = "Final rank of the player team, 0 while it still stands" )
         int32 getPlayerRank() const { return _match.getSurvivors().empty() ? 0 : _match.getTeamRank( _match.getSurvivors()[static_cast<size_t>( getLocalPlayer() )]._team ); }
+        FUNCTION( Watch = "AreaSurvival.PlayerHealth", Tooltip = "Health of the player survivor" )
+        float32 getPlayerHealth() const { return _match.getSurvivors().empty() ? 0.0f : _match.getSurvivors()[static_cast<size_t>( getLocalPlayer() )]._health; }
+        FUNCTION( Watch = "AreaSurvival.PlayerAttack", Tooltip = "Damage of one player hit with the worn weapon and its mastery" )
+        float32 getPlayerAttack() const { return _match.getSurvivors().empty() ? 0.0f : _match.computeAttack( getLocalPlayer() ); }
+        FUNCTION( Watch = "AreaSurvival.WildHealth", Tooltip = "Health of the wild animal given as key, 0 while it is down" )
+        optional<float32> findWildHealth( const hashed_string& wildID ) const;
+
+        // ---- 개발 명령(자동화 시나리오가 상황을 만든다) ----
+        [[nodiscard]] FUNCTION( DevCommand = "areasurvival.give", Tooltip = "Put items in the player survivor's bag" ) bool devGive( const hashed_string& itemID, int32 count );
+        [[nodiscard]] FUNCTION( DevCommand = "areasurvival.place", Tooltip = "Move a survivor to a map position" ) bool devPlace( int32 survivor, float32 x, float32 y );
+        [[nodiscard]] FUNCTION( DevCommand = "areasurvival.hurt", Tooltip = "Take health from a survivor" ) bool devHurt( int32 survivor, float32 damage );
+        [[nodiscard]] FUNCTION( DevCommand = "areasurvival.bots", Tooltip = "Let the computer play the other survivors (1) or leave them standing (0)" ) bool devSetBots( int32 enabled );
 
     protected:
         [[nodiscard]] bool startGame() override;

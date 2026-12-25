@@ -277,6 +277,14 @@ namespace sw
         return state._pDef != nullptr && computeDepth( state._pose._position ) < state._pDef->_draft;
     }
 
+    void SeaVoyageSimulation::setPlayerFlood( float32 water )
+    {
+        for ( float32& section : _arrShip[kPlayerShip]._arrWater )
+        {
+            section = MathUtil::saturate( water );
+        }
+    }
+
     void SeaVoyageSimulation::stepFishing( const SeaVoyageCommand& orders, float32 deltaTime )
     {
         const bool bStill   = MathUtil::abs( _arrShip[kPlayerShip]._pose._speed ) <= kDockSpeed;

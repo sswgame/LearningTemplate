@@ -314,6 +314,29 @@ SW_TEST_CASE_F( MechArenaRulesTest, TeammatesAreNeitherLockedNorHit )
 }
 
 /**
+ * @brief [MechArenaRulesTest] 록온 버튼은 다음 적으로 넘기고, 오른쪽 끝에서는 왼쪽 끝으로 돌아온다
+ */
+SW_TEST_CASE_F( MechArenaRulesTest, LockButtonWrapsAroundTheEnemies )
+{
+    SW_REQUIRE_TRUE( open() );
+    SW_REQUIRE_TRUE( addPilot( 0, float3{}, { hashed_string( "gunner" ) } ) == 0 );
+    SW_REQUIRE_TRUE( addPilot( 1, float3{ -3.0f, 0.0f, 10.0f }, { hashed_string( "gunner" ) } ) == 1 );
+    SW_REQUIRE_TRUE( addPilot( 1, float3{ 4.0f, 0.0f, 10.0f }, { hashed_string( "gunner" ) } ) == 2 );
+    _world->start();
+    SW_EXPECT_FALSE( _world->findLockedPilot(0 ).has_value() );
+    MechInput lock;
+    lock._bLockOn = SW_TRUE;
+    for ( const int32 expected : { 1, 2, 1, 2 } )
+    {
+        _world->setInput( 0, lock );
+        step( 1 );
+        SW_EXPECT_EQUAL( expected, _world->findLockedPilot(0 ).value_or( -1 ) );
+        _world->setInput( 0, MechInput{} );
+        step( 1 );
+    }
+}
+
+/**
  * @brief [MechArenaRulesTest] 특수기는 탄을 날리고 쿨다운이 돌며, 유도탄은 옮겨 간 대상을 따라가 맞힌다
  */
 SW_TEST_CASE_F( MechArenaRulesTest, HomingSpecialFollowsItsTarget )

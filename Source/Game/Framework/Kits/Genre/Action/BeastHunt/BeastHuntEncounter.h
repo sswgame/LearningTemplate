@@ -167,6 +167,8 @@ namespace sw
         void placeQuarry( const float2& point );
         /** @brief 괴물 체력을 최대의 @p ratio 로 깎습니다. */
         void weaken( float32 ratio );
+        /** @brief 사냥꾼이 피해를 받습니다. 쓰러지면 야영지에서 되살아나고 횟수를 넘기면 판이 실패로 끝납니다. */
+        void hurtHunter( float32 damage );
 
         // ---- 도구 읽기 ----
         bool          isScanning() const { return _scan.isActive(); }
@@ -195,6 +197,7 @@ namespace sw
         float32 getElementGauge() const;
         float32 getElementThreshold() const;
         float32 getStunRemaining() const { return _stun.getRemaining(); }
+        float32 getSlowRemaining() const { return _slow.getRemaining(); }
         /** @brief 고른 속성의 데이터입니다. 보통 탄이면 nullptr 입니다. */
         const BeastHuntElementDef* findElement() const;
 
@@ -269,7 +272,6 @@ namespace sw
         void                      updateQuarry( GameSeconds frameTime );
         void                      attackTargets();
         void                      updateRival( GameSeconds frameTime );
-        void                      hurtHunter( float32 damage );
         void                      rollHaul( const hashed_string& table );
         void                      updateTools( GameSeconds frameTime, const BeastHuntCommand& command );
         /** @brief 회피 버튼입니다. 처한 자리에 따라 구르기 · 방패 활공 · 잠수 · 물 밖으로 나오기가 됩니다. */

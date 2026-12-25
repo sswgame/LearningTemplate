@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  벨모라의 주목(AdventureTargeting) — 잡기 · 옆걸음 · 뒤로 공중제비의 무적 · 놓기. Velmora.Target 은 누르고 있는 액션이라 키(K)로 누른다.
+  자리: 재의 요새 x 30.5. 회피 무적은 씬의 _targetingRules._evadeInvulnerable 이고 도깨비는 제자리에 선다.
+  실행: App -scenario=dev/game/automation/testbed/velmora_target.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.velmora_target" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="velmora"/>
+	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
+	<ActionAxis name="Move" x="1" holdTime="5.0833"/>
+	<WaitUntil watch="Adventure.PlayerX" near="30.5" tolerance="0.05" timeout="6"/>
+	<WaitUntil watch="Velmora.Phase" is="Hall" timeoutFrames="10"/>
+	<Expect watch="Velmora.Targeting" is="Free"/>
+	<AdvanceSimulation frames="1"/>
+	<!-- 주목: 앞 1.2 m 의 도깨비(31.7,0)를 잡는다 -->
+	<Press slot="Key.K"/>
+	<WaitUntil watch="Velmora.Targeting" is="Locked" timeoutFrames="10"/>
+	<!-- 옆 입력은 대상을 도는 걸음이다 -->
+	<ActionAxis name="Move" y="1" holdTime="0.1"/>
+	<WaitUntil watch="Velmora.Targeting" is="StrafeLeft" timeoutFrames="10"/>
+	<WaitUntil watch="Velmora.Targeting" is="Locked" timeoutFrames="20"/>
+	<ActionAxis name="Move" y="-1" holdTime="0.1"/>
+	<WaitUntil watch="Velmora.Targeting" is="StrafeRight" timeoutFrames="10"/>
+	<WaitUntil watch="Velmora.Targeting" is="Locked" timeoutFrames="20"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="0" tolerance="0.15" timeoutFrames="10"/>
+	<Expect watch="Adventure.Health" equals="12"/>
+	<AdvanceSimulation frames="1"/>
+	<!-- 뒤 입력과 대시는 뒤로 공중제비다. 무적 0.45 초 안에 도깨비 몸(x 31.2 부터, 플레이어 반경 0.28)에 들어갔다 나와도 다치지 않는다 -->
+	<ActionAxis name="Move" x="-1" holdTime="0.0667"/>
+	<Action name="Velmora.Dash"/>
+	<WaitUntil watch="Velmora.Targeting" is="Backflip" timeoutFrames="5"/>
+	<AdvanceSimulation frames="3"/>
+	<ActionAxis name="Move" x="1" holdTime="0.1667"/>
+	<WaitUntil watch="Adventure.PlayerX" atLeast="30.95" timeoutFrames="14"/>
+	<AdvanceSimulation frames="1"/>
+	<Expect watch="Adventure.Health" equals="12"/>
+	<AdvanceSimulation frames="1"/>
+	<ActionAxis name="Move" x="-1" holdTime="0.1667"/>
+	<WaitUntil watch="Adventure.PlayerX" atMost="30.6" timeoutFrames="14"/>
+	<Expect watch="Adventure.Health" equals="12"/>
+	<WaitUntil watch="Velmora.Targeting" is="Locked" timeoutFrames="60"/>
+	<!-- 회피가 없으면 같은 걸음에 다친다(도깨비의 닿은 피해 2) -->
+	<AdvanceSimulation frames="10"/>
+	<ActionAxis name="Move" x="1" holdTime="0.1667"/>
+	<WaitUntil watch="Adventure.Health" equals="10" timeoutFrames="30"/>
+	<!-- 버튼을 떼면 대상을 놓는다 -->
+	<Release slot="Key.K"/>
+	<WaitUntil watch="Velmora.Targeting" is="Free" timeoutFrames="10"/>
+	<Pass/>
+</Scenario>

@@ -74,7 +74,9 @@ namespace sw
         FUNCTION( Watch = "ActionCombat.Phase", Tooltip = "ActionCombatPhase name of the action combat game" )
         ActionCombatPhase getPhase() const { return _phase; }
         FUNCTION( Watch = "ActionCombat.Alive", Tooltip = "Living enemies in the action combat room" )
-        int32         getAliveEnemyCount() const { return _room.getAliveEnemyCount(); }
+        int32 getAliveEnemyCount() const { return _room.getAliveEnemyCount(); }
+        FUNCTION( Watch = "ActionCombat.Projectiles", Tooltip = "Enemy projectiles in flight in the action combat room" )
+        int32         getProjectileCount() const { return static_cast<int32>( _room.getProjectiles().size() ); }
         int32         getPlayerHP() const { return _playerHP; }
         int32         getPlayerMaxHP() const { return _playerMaxHP; }
         const float2& getPlayerPosition() const { return _playerPosition; }
@@ -149,6 +151,8 @@ namespace sw
         FacingDirection _facing{ FacingDirection::Right };
         PROPERTY( RuntimeState, Watch = "ActionCombat.PlayerHP", Tooltip = "Player HP in the action combat run" )
         int32 _playerHP{ 100 };
+        PROPERTY( RuntimeState, Min = 0, Watch = "ActionCombat.PlayerHits", Tooltip = "Hits that damaged the player in this run" )
+        int32 _playerHitCount{ 0 };
         PROPERTY( RuntimeState )
         ActionCombatPhase _phase{ ActionCombatPhase::Hall };
         PROPERTY( RuntimeState )

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  대형 괴물 수렵 — 물약과 쓰러짐. 물약은 다쳤을 때만 줄고 50 을 채운다. 쓰러지면 야영지에서 가득 찬 체력으로 되살아나고, 세 번째에 진다(faints="2").
+  실행: App -scenario=dev/game/automation/beast_hunt/beast_hunt_faint.scenario.xml -unattended
+-->
+<Scenario name="game.beast_hunt.beast_hunt_faint" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="beasthunt"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutFrames="120"/>
+	<Action name="BeastHunt.Start"/>
+	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
+	<DevCommand line="beasthunt.pacify Director 1"/>
+	<Expect watch="BeastHunt.Potions" equals="3"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="BeastHunt.Potion"/>
+	<AdvanceSimulation frames="5"/> <!-- 헛누름이 반영될 시간(시간이 내용) -->
+	<Expect watch="BeastHunt.Potions" equals="3"/>
+	<DevCommand line="beasthunt.hurt Director 70"/>
+	<Expect watch="BeastHunt.HunterHealth" near="0.3" tolerance="0.001"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="BeastHunt.Potion"/>
+	<WaitUntil watch="BeastHunt.Potions" equals="2" timeoutFrames="30"/>
+	<Expect watch="BeastHunt.HunterHealth" near="0.8" tolerance="0.001"/>
+	<DevCommand line="beasthunt.hurt Director 1000"/>
+	<Expect watch="BeastHunt.Faints" equals="1"/>
+	<Expect watch="BeastHunt.HunterHealth" equals="1"/>
+	<!-- 되살아난 직후 2 초는 무적이다 -->
+	<DevCommand line="beasthunt.hurt Director 1000"/>
+	<Expect watch="BeastHunt.Faints" equals="1"/>
+	<AdvanceSimulation frames="130"/> <!-- 무적이 풀리는 시간(시간이 내용) -->
+	<DevCommand line="beasthunt.hurt Director 1000"/>
+	<Expect watch="BeastHunt.Faints" equals="2"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<AdvanceSimulation frames="130"/> <!-- 무적이 풀리는 시간(시간이 내용) -->
+	<DevCommand line="beasthunt.hurt Director 1000"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<Pass/>
+</Scenario>
