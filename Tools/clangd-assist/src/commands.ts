@@ -1,0 +1,261 @@
+// 명령 표: 명령을 더하고 빼는 한 곳. package.json 의 contributes 와 README 의 명령 표는 여기서 만든다(src/manifest.ts).
+// VS Code 를 모른다(묻는 것은 Ui 로) — 표를 Node 에서 읽어 매니페스트를 만들고 단위 테스트한다.
+import type { Style } from './core/initializerList';
+import type { Position, Range } from './core/text';
+import { changeSignature, readSignature } from './features/changeSignature';
+import { addMissingInitializers, sortInitializers } from './features/constructors';
+import { AccessorStyle, generateAccessors, generateDefinitions } from './features/generate';
+import { contains, DocumentSymbol, FeatureResult, Host, isClassKind, isFunctionKind, SymbolKind } from './features/host';
+import { inlineAt } from './features/inline';
+import { introduceField, introduceNamespaceAlias, introduceTypedef } from './features/introduce';
+import { moveToFolder } from './features/moveFile';
+import { generateOperators, OperatorKind } from './features/operators';
+import { rewrite, Rewrite } from './features/rewrite';
+import { safeDelete } from './features/safeDelete';
+import { createDerivedClass, generateDocComment, generateFromUsage, generateMock, generateOverrides, overridable } from './features/scaffold';
+import { sortDefinitions } from './features/sortDefinitions';
+import { addSpecifier, Specifier } from './features/specifiers';
+import { syncSignature } from './features/syncSignature';
+import { askName, editSignature, Ui } from './ui';
+
+/** 전구를 띄울지 정하는 데 쓰는 커서 자리. 커서가 움직일 때마다 보므로 문서 심볼만으로 정한다. */
+export interface Cursor {
+    /** 커서를 담는 가장 안쪽 심볼의 LSP SymbolKind */
+    kind: number | undefined;
+    name: string;
+    onName: boolean;
+    isClass: boolean;
+    isFunction: boolean;
+    inFunction: boolean;
+    line: string;
+    selected: boolean;
+}
+
+export function cursorAt(symbols: DocumentSymbol[], position: Position, line: string, selected: boolean): Cursor {
+    const chain: DocumentSymbol[] = [];
+    for (let list = symbols; ;) {
+        const found = list.find(s => contains(s.range, position));
+        if (!found) break;
+        chain.push(found);
+        list = found.children ?? [];
+    }
+    const symbol = chain[chain.length - 1];
+    return {
+        kind: symbol?.kind,
+        name: symbol?.name ?? '',
+        onName: !!symbol && symbol.selectionRange.start.line === position.line,
+        isClass: !!symbol && isClassKind(symbol.kind),
+        isFunction: !!symbol && isFunctionKind(symbol.kind),
+        inFunction: chain.some(s => isFunctionKind(s.kind)),
+        line,
+        selected,
+    };
+}
+
+/** 명령 하나를 돌릴 때 받는 것 */
+export interface Invocation {
+    host: Host;
+    ui: Ui;
+    uri: string;
+    position: Position;
+    selection: Range;
+    style: Style & AccessorStyle;
+}
+
+/** VS Code 의 CodeActionKind 값. https://code.visualstudio.com/api/references/vscode-api#CodeActionKind */
+export type ActionKind = 'quickfix' | 'refactor' | 'refactor.rewrite' | 'refactor.inline' | 'refactor.extract';
+
+export const GROUPS = ['고치기', '만들기'] as const;
+
+export interface Command {
+    /** `clangdAssist.<id>` 가 명령 이름이다 */
+    id: string;
+    title: string;
+    /** README 의 절. place · does 가 같은 이웃 명령은 한 줄로 묶인다 */
+    group: typeof GROUPS[number];
+    place: string;
+    does: string;
+    /** 전구에 띄울 때의 종류와 조건. 없으면 명령 팔레트 · 단축키로만 부른다 */
+    light?: { kind: ActionKind; when: (cursor: Cursor) => boolean };
+    /** 기본 단축키(C · C++ 편집기에서만) */
+    key?: string;
+    run: (invocation: Invocation) => Promise<FeatureResult | undefined>;
+}
+
+export const commandId = (command: Command): string => `clangdAssist.${command.id}`;
+
+const onClassName = (c: Cursor): boolean => c.isClass && c.onName;
+const onFunctionName = (c: Cursor): boolean => c.isFunction && c.onName;
+const atConstructor = (c: Cursor): boolean => c.kind === SymbolKind.Constructor || onClassName(c);
+
+const specifier = (kind: Specifier, id: string, title: string): Command => ({
+    id, title, group: '고치기', place: '함수 선언 · 정의',
+    does: '클래스 밖 정의도 함께 고칩니다. `= delete` 는 쓰는 곳을 알립니다',
+    light: { kind: 'refactor.rewrite', when: onFunctionName },
+    run: i => addSpecifier(i.host, i.uri, i.position, kind),
+});
+
+const operators = (kind: OperatorKind, id: string, title: string): Command => ({
+    id, title, group: '만들기', place: '클래스 이름', does: '클래스 안 `friend` 함수와 필요한 `#include`. C++17',
+    light: { kind: 'refactor.rewrite', when: onClassName },
+    run: i => generateOperators(i.host, i.uri, i.position, kind, i.style.indentUnit),
+});
+
+const rewriting = (kind: Rewrite, title: string, pattern: RegExp): Command => ({
+    id: kind, title, group: '고치기', place: '그 문장 · 식',
+    does: '뜻이 바뀌는 모양(부동소수 순서 비교, else 가 있는 중첩, 형식이 다른 가지)은 바꾸지 않거나 `!( )` 로 감쌉니다',
+    light: { kind: 'refactor.rewrite', when: c => c.inFunction && pattern.test(c.line) },
+    run: i => rewrite(i.host, i.uri, i.position, kind, i.style.indentUnit),
+});
+
+export const COMMANDS: Command[] = [
+    {
+        id: 'addMissingInitializers', title: '빠진 멤버 초기화 추가', group: '고치기', place: '클래스 이름 · 생성자',
+        does: '모든 생성자의 초기화 목록에 빠진 멤버를 선언 순서 자리에 넣습니다. 위임 생성자, `= default`, 헤더 기본값이 있는 멤버는 뺍니다. '
+            + '이름 · 형식이 같은 생성자 인자가 있으면 그 값을, 복사 · 이동 생성자는 원본의 멤버를 넣습니다',
+        light: { kind: 'quickfix', when: atConstructor },
+        run: i => addMissingInitializers(i.host, i.uri, i.position, i.style),
+    },
+    {
+        id: 'sortInitializers', title: '초기화 목록을 선언 순서로 정렬', group: '고치기', place: '클래스 이름 · 생성자',
+        does: '기반 클래스, 멤버 선언 순서로 정렬합니다',
+        light: { kind: 'refactor.rewrite', when: atConstructor },
+        run: i => sortInitializers(i.host, i.uri, i.position, i.style),
+    },
+    {
+        id: 'changeSignature', title: '함수 시그니처 변경…', group: '고치기', place: '선언 · 정의 · 호출',
+        does: '반환 형식, 인자 형식 · 이름, 인자 추가 · 삭제 · 순서를 바꾸고 선언 · 정의 · 오버라이드 · 호출부를 함께 고칩니다',
+        light: { kind: 'refactor', when: onFunctionName },
+        run: async i => {
+            const found = await readSignature(i.host, i.uri, i.position);
+            if (!found) throw new Error('커서 위치에서 함수를 찾지 못했습니다');
+            const next = await editSignature(i.ui, found.signature, found.target.isConstructor);
+            return next && changeSignature(found.target, next);
+        },
+    },
+    {
+        id: 'syncSignature', title: '선언 · 정의를 이 시그니처에 맞추기', group: '고치기', place: '손으로 고친 쪽',
+        does: '반대쪽의 반환 형식 · 인자 · cv/ref/noexcept 와 본문의 인자 이름을 맞춥니다. 짝이 끊긴 경우는 같은 이름의 후보가 하나일 때만',
+        light: { kind: 'quickfix', when: onFunctionName },
+        run: i => syncSignature(i.host, i.uri, i.position),
+    },
+    {
+        id: 'generateDefinitions', title: '정의 생성', group: '만들기', place: '선언 · 클래스 이름',
+        does: '정의가 없는 선언의 몸통을 짝 소스 파일에 만듭니다(없으면 헤더에 `inline`)',
+        light: { kind: 'refactor.rewrite', when: c => (c.isFunction || c.isClass) && c.onName },
+        run: i => generateDefinitions(i.host, i.uri, i.position),
+    },
+    {
+        id: 'generateAccessors', title: 'getter · setter 생성', group: '만들기', place: '멤버 · 클래스 이름',
+        does: 'public 구역에 만듭니다',
+        light: { kind: 'refactor.rewrite', when: c => onClassName(c) || c.kind === SymbolKind.Field },
+        run: i => generateAccessors(i.host, i.uri, i.position, i.style),
+    },
+    {
+        id: 'inline', title: '인라인(변수 · 함수 · 형식 별칭)', group: '고치기', place: '변수 · 함수 · 형식 별칭',
+        does: '사용처를 값 · 본문 · 형식으로 바꿉니다. 모두 바꾼 때만 선언을 지웁니다',
+        light: { kind: 'refactor.inline', when: c => onFunctionName(c) || c.inFunction || /\b(using|typedef|const|constexpr)\b/.test(c.line) },
+        run: i => inlineAt(i.host, i.uri, i.position),
+    },
+    {
+        id: 'introduceField', title: '멤버 만들기…', group: '고치기', place: '멤버 함수 안의 선택한 식 · 지역 변수',
+        does: '멤버를 선언하고 대입합니다',
+        light: { kind: 'refactor.extract', when: c => c.inFunction },
+        run: async i => {
+            const name = await askName(i.ui, '새 멤버 이름', '_');
+            return name ? introduceField(i.host, i.uri, i.selection, name, i.style.indentUnit) : undefined;
+        },
+    },
+    {
+        id: 'introduceTypedef', title: '형식 별칭 만들기…', group: '고치기', place: '선택한 형식',
+        does: '`using` 을 만들고 파일의 같은 형식을 바꿉니다',
+        light: { kind: 'refactor.extract', when: c => c.selected },
+        run: async i => {
+            const name = await askName(i.ui, '새 별칭 이름', '');
+            return name ? introduceTypedef(i.host, i.uri, i.selection, name) : undefined;
+        },
+    },
+    {
+        id: 'introduceNamespaceAlias', title: 'namespace 별칭 만들기…', group: '고치기', place: '`a::b::` 한정자',
+        does: '`.cpp` 는 파일 범위, 헤더는 함수 안에만 만듭니다',
+        light: { kind: 'refactor.extract', when: c => c.line.includes('::') },
+        run: async i => {
+            const name = await askName(i.ui, '새 별칭 이름', '');
+            return name ? introduceNamespaceAlias(i.host, i.uri, i.position, name) : undefined;
+        },
+    },
+    {
+        id: 'safeDelete', title: '안전 삭제', group: '고치기', place: '함수 · 멤버 · 형식 · 전역',
+        does: '선언 · 정의 밖에서 쓰거나 재정의하는 곳이 없을 때만 지웁니다',
+        light: { kind: 'refactor', when: c => c.onName },
+        run: i => safeDelete(i.host, i.uri, i.position),
+    },
+    {
+        id: 'sortDefinitions', title: '정의를 선언 순서로 정렬', group: '고치기', place: '클래스 · `.cpp`',
+        does: '정의를 주석과 함께 옮깁니다. 사이에 도우미 · 매크로 · `#if` 가 있으면 그 앞뒤를 따로 정렬하고 알립니다',
+        light: { kind: 'refactor.rewrite', when: c => onClassName(c) || c.name.includes('::') && c.onName },
+        run: i => sortDefinitions(i.host, i.uri, i.position),
+    },
+    specifier('default', 'makeDefault', '= default 로 바꾸기'),
+    specifier('delete', 'makeDelete', '= delete 로 바꾸기'),
+    specifier('pure', 'makePure', '순수 가상(= 0)으로 바꾸기'),
+    operators('equality', 'generateEquality', '== · != 생성'),
+    operators('relational', 'generateRelational', '< · > · <= · >= 생성'),
+    operators('stream', 'generateStream', '스트림 출력 << 생성'),
+    operators('hash', 'generateHash', 'std::hash 생성'),
+    operators('swap', 'generateSwap', 'swap 생성'),
+    {
+        id: 'generateOverrides', title: '가상 함수 재정의…', group: '만들기', place: '클래스 이름',
+        does: '아직 재정의하지 않은 가상 함수(순수 포함)를 골라 선언합니다',
+        light: { kind: 'refactor.rewrite', when: onClassName },
+        run: async i => {
+            const choices = await overridable(i.host, i.uri, i.position);
+            if (choices.length === 0) throw new Error('재정의할 가상 함수가 없습니다');
+            const chosen = await i.ui.pickMany('재정의할 함수', choices);
+            return chosen && generateOverrides(i.host, i.uri, i.position, chosen, i.style.indentUnit);
+        },
+    },
+    {
+        id: 'createDerivedClass', title: '파생 클래스 만들기…', group: '만들기', place: '클래스 이름',
+        does: '생성자를 상속하는 뼈대. 순수 가상은 clangd 의 Override pure virtual methods 로 채웁니다',
+        light: { kind: 'refactor', when: onClassName },
+        run: async i => {
+            const name = await askName(i.ui, '파생 클래스 이름', '');
+            return name ? createDerivedClass(i.host, i.uri, i.position, name, i.style.indentUnit) : undefined;
+        },
+    },
+    {
+        id: 'generateMock', title: 'Google Mock 클래스 생성', group: '만들기', place: '클래스 이름',
+        does: '이 클래스가 선언한 가상 함수의 `MOCK_METHOD`',
+        light: { kind: 'refactor.rewrite', when: onClassName },
+        run: i => generateMock(i.host, i.uri, i.position, i.style.indentUnit),
+    },
+    {
+        id: 'generateDocComment', title: '문서 주석 생성', group: '만들기', place: '함수',
+        does: '`@brief` · `@param` · `@return` 뼈대',
+        light: { kind: 'refactor.rewrite', when: onFunctionName },
+        run: i => generateDocComment(i.host, i.uri, i.position),
+    },
+    {
+        id: 'generateFromUsage', title: '사용에서 선언 생성', group: '만들기', place: '선언 없는 호출 · 멤버',
+        does: '자유 함수 선언, 객체의 클래스에 멤버 함수 · 멤버 변수 선언',
+        light: { kind: 'quickfix', when: c => c.inFunction && /[\w\]]\s*\(|\.|->/.test(c.line) },
+        run: i => generateFromUsage(i.host, i.uri, i.position, i.style.indentUnit),
+    },
+    rewriting('toIf', '?: 를 if 로', /\?/),
+    rewriting('toConditional', 'if 를 ?: 로', /\bif\b/),
+    rewriting('mergeIf', '중첩 if 합치기', /\bif\b/),
+    rewriting('invertIf', '조건을 부정하고 가지 바꾸기', /\bif\b/),
+    rewriting('deMorgan', 'De Morgan 적용', /&&|\|\|/),
+    rewriting('splitDeclaration', '선언과 대입 나누기', /[^=!<>]=[^=]/),
+    rewriting('joinDeclaration', '선언과 대입 합치기', /^\s*[\w:<>*& ]+\s+\w+;/),
+    {
+        id: 'moveToFolder', title: '파일을 다른 폴더로 옮기기(#include 갱신)…', group: '고치기', place: '`#include` · `#pragma once` 줄',
+        does: '파일을 옮기고 그 파일을 가리키는 include 와 그 파일의 상대 include 를 고칩니다',
+        light: { kind: 'refactor', when: c => /^\s*#\s*(include|pragma once)/.test(c.line) },
+        run: async i => {
+            const folder = await i.ui.folder('여기로 옮기기', i.uri);
+            return folder ? moveToFolder(i.host, i.uri, folder, await i.ui.sourceFiles()) : undefined;
+        },
+    },
+];

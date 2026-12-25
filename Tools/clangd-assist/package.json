@@ -83,36 +83,6 @@
                 "category": "clangd Assist"
             },
             {
-                "command": "clangdAssist.generateOverrides",
-                "title": "가상 함수 재정의…",
-                "category": "clangd Assist"
-            },
-            {
-                "command": "clangdAssist.createDerivedClass",
-                "title": "파생 클래스 만들기…",
-                "category": "clangd Assist"
-            },
-            {
-                "command": "clangdAssist.generateMock",
-                "title": "Google Mock 클래스 생성",
-                "category": "clangd Assist"
-            },
-            {
-                "command": "clangdAssist.generateDocComment",
-                "title": "문서 주석 생성",
-                "category": "clangd Assist"
-            },
-            {
-                "command": "clangdAssist.generateFromUsage",
-                "title": "사용에서 선언 생성",
-                "category": "clangd Assist"
-            },
-            {
-                "command": "clangdAssist.moveToFolder",
-                "title": "파일을 다른 폴더로 옮기기(#include 갱신)…",
-                "category": "clangd Assist"
-            },
-            {
                 "command": "clangdAssist.makeDefault",
                 "title": "= default 로 바꾸기",
                 "category": "clangd Assist"
@@ -153,6 +123,31 @@
                 "category": "clangd Assist"
             },
             {
+                "command": "clangdAssist.generateOverrides",
+                "title": "가상 함수 재정의…",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.createDerivedClass",
+                "title": "파생 클래스 만들기…",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.generateMock",
+                "title": "Google Mock 클래스 생성",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.generateDocComment",
+                "title": "문서 주석 생성",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.generateFromUsage",
+                "title": "사용에서 선언 생성",
+                "category": "clangd Assist"
+            },
+            {
                 "command": "clangdAssist.toIf",
                 "title": "?: 를 if 로",
                 "category": "clangd Assist"
@@ -185,6 +180,11 @@
             {
                 "command": "clangdAssist.joinDeclaration",
                 "title": "선언과 대입 합치기",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.moveToFolder",
+                "title": "파일을 다른 폴더로 옮기기(#include 갱신)…",
                 "category": "clangd Assist"
             }
         ],
@@ -225,10 +225,11 @@
                     "description": "setter 앞말."
                 }
             }
-        }
+        },
+        "keybindings": []
     },
     "scripts": {
-        "compile": "tsc -p .",
+        "compile": "tsc -p . && node out/src/manifest.js",
         "pretest": "npm run compile",
         "test": "node --test \"out/Tests/**/*.test.js\"",
         "test:vscode": "npm run compile && node out/Tests/vscode/run.js",

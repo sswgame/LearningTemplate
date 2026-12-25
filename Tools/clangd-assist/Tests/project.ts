@@ -4,9 +4,12 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { COMMANDS } from '../src/commands';
 import { applyEdits } from '../src/core/edits';
+import { DEFAULT_STYLE } from '../src/core/initializerList';
 import { Lines, Position, Range } from '../src/core/text';
-import { FeatureResult } from '../src/features/host';
+import { FeatureResult, Host } from '../src/features/host';
+import { Ui } from '../src/ui';
 import { findClangd, StdioHost } from './stdioHost';
 
 export const clangd = findClangd();
@@ -48,6 +51,16 @@ export async function withProject(files: Record<string, string>, body: (project:
         await host.stop();
         rmSync(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
     }
+}
+
+/** 명령 표의 명령을 VS Code 가 부르듯 돌린다(표 → 기능 배선까지 본다). */
+export function invoke(id: string, host: Host, uri: string, position: Position, ui: Ui, selection?: Range): Promise<FeatureResult | undefined> {
+    const command = COMMANDS.find(c => c.id === id);
+    assert.ok(command, id);
+    return command.run({
+        host, ui, uri, position, selection: selection ?? { start: position, end: position },
+        style: { ...DEFAULT_STYLE, getterPrefix: 'get', setterPrefix: 'set' },
+    });
 }
 
 export const at = (text: string, needle: string, offset = 0): Position => {
