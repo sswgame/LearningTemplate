@@ -8,4 +8,6 @@
   <Data kind="weapons" owner="squadbattle" asset="b27d40e6a1c95f38bd042e7a9c16f503"/>
   <Data kind="projectiles" owner="squadbattle" asset="c94e1b75d38a40269fa7c0b5e2d68f14"/>
   <Data kind="law" owner="stealthdemo" asset="7c4f1a9e2b6d48d3a0e5f21b9c8d4e67"/>
+  <Data kind="minigame" owner="kitdemo_actioncombat_ranged" asset="0e9b3538467b470e9388cba7d634a994"/>
+  <Data kind="MonsterCatalog" owner="kitdemo_actioncombat_ranged" asset="7ef48f078c2d4350971992c78d3712b5"/>
 </ContentPack>
