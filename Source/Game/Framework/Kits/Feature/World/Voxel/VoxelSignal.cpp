@@ -9,6 +9,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Gimmick.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeRegistry.h"
@@ -316,10 +317,9 @@ namespace sw
         Gimmick circuit;
         if ( listSource.empty() == false )
         {
-            GimmickNodeRegistry registry;
-            GimmickNodeRegistry::registerBuiltinKinds( registry );
+            // 회로는 종류를 소유하지 않고 가리킨다 — 걸음마다 지역 레지스트리를 지으면 회로보다 먼저 사라진다.
             ValidationContext context;
-            if ( circuit.populate( def, registry, context ) == false )
+            if ( circuit.populate( def, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), context ) == false )
             {
                 SW_LOG_ERROR_ID( "VoxelSignal.CircuitRejected", "[Voxel] the signal circuit of %# cells could not be built", static_cast<uint32>( cellCount ) );
                 return;

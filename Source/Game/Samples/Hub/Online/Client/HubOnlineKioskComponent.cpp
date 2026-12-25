@@ -37,8 +37,8 @@ namespace sw
             static constexpr const utf8* kLevelNames[] = { "smooth", "normal", "crowded" }; ///< `ChannelEntry::_level` 차례
             static_assert( std::size( kLevelNames ) == ChannelEntry::kCrowdedLevel + 1 );
             /** @brief 서버 설정(`Hub.online.json`)의 `_nameKey` 가 가리키는 채널 이름입니다. 글 수집이 이 자리로 원문 표에 남깁니다. */
-            static constexpr const utf8* kChannelNameKeys[] = { SW_LOCKEYREF( "Hub", "ChannelNormal" ), SW_LOCKEYREF( "Hub", "ChannelPvp" ),
-                                                                SW_LOCKEYREF( "Hub", "ChannelVeteran" ) };
+            [[maybe_unused]] static constexpr const utf8* kChannelNameKeys[] = { SW_LOCKEYREF( "Hub", "ChannelNormal" ), SW_LOCKEYREF( "Hub", "ChannelPvp" ),
+                                                                                 SW_LOCKEYREF( "Hub", "ChannelVeteran" ) };
 
             static const utf8* getRoleName( GuildRole role )
             {

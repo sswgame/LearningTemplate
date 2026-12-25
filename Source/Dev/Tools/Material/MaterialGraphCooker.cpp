@@ -10,6 +10,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 

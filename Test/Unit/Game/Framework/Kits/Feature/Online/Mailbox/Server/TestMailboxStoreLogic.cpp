@@ -726,7 +726,8 @@ SW_TEST_CASE( MailboxStoreLogicTest, EquipmentMailIssuesInstancesOnce )
     MemoryServiceDatabase mail;
     const string          mailKey    = sendReward( mail, "reward.equip", kEquipment, 2 );
     const uint64          hashBefore = mail.computeContentHash();
-    SW_EXPECT_TRUE( claimEquipment( mail, makeEquipmentClaim( mailKey, MailboxMailKind::Account, 0 ) ).hasError( OnlineError::kInvalidRequest ) );
+    // 난수는 요청이 아니라 서버(`MailboxService` 의 `SecureRandom`)가 뽑는다. 없는 것은 요청 잘못이 아니라 `toResult( LedgerResult::Invalid )` 의 `kUnavailable` 이다
+    SW_EXPECT_TRUE( claimEquipment( mail, makeEquipmentClaim( mailKey, MailboxMailKind::Account, 0 ) ).hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_EQUAL( hashBefore, mail.computeContentHash() );
     SW_REQUIRE_TRUE( claimEquipment( mail, makeEquipmentClaim( mailKey, MailboxMailKind::Account, 5 ) ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( 2, test::LedgerTestUtil::countAccountItems( mail, kRecipient ) );

@@ -201,7 +201,7 @@ namespace sw
         float32 _longJumpBoost{ 1.25f }; ///< 슬라이드 중 점프는 수평 속도에 이 배율
         PROPERTY( DisplayName = "Slip Surfaces", Tooltip = "Surfaces that start a slide by themselves on a slope (Journey sand); friction scales the slide friction" )
         vector<SurfaceGripDef> _listSlipSurface{};
-        PROPERTY( DisplayName = "Slip Slope", Min = 0.0, Max = 1.57 )
+        PROPERTY( DisplayName = "Slip Slope", Min = 0.0, Max = 1.57, Units = rad )
         float32 _slipSlopeAngle{ 0.2f }; ///< 이보다 가파른 `_listSlipSurface` 비탈에서 단추 없이 미끄러진다(rad). `_bParkour` 와 상관없다
 
         PROPERTY( DisplayName = "Ride Gear" )

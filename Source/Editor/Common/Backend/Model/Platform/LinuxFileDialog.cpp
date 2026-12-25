@@ -5,6 +5,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/File/PathText.h"
 #include "Core/Log/Logger.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"

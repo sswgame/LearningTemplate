@@ -2350,6 +2350,7 @@
       "env",
       "envelope",
       "environment",
+      "eof",
       "ephemeral",
       "epic",
       "epoch",

@@ -9,6 +9,21 @@ diff --git a/meson.build b/meson.build
  endif
  
  
+diff --git a/src/common/meson.build b/src/common/meson.build
+--- a/src/common/meson.build
++++ b/src/common/meson.build
+@@ -145,7 +145,10 @@
+     'dependencies': [frontend_common_code],
+     # Files in libpgcommon.a should use/export the "xxx_private" versions
+     # of pg_char_to_encoding() and friends.
+-    'c_args': ['-DUSE_PRIVATE_ENCODING_FUNCS'],
++    # SW overlay: the shared libpq exports the plain names itself, but a static
++    # libpq.a has no copy of them and takes them from this library (see
++    # src/include/mb/pg_wchar.h), so keep the plain names when no shared lib is built.
++    'c_args': build_shared_lib ? ['-DUSE_PRIVATE_ENCODING_FUNCS'] : [],
+   },
+   '_shlib': default_lib_args + {
+     'pic': true,
 diff --git a/src/interfaces/ecpg/compatlib/meson.build b/src/interfaces/ecpg/compatlib/meson.build
 --- a/src/interfaces/ecpg/compatlib/meson.build
 +++ b/src/interfaces/ecpg/compatlib/meson.build

@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 

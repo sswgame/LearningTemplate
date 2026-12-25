@@ -1033,21 +1033,24 @@ SW_TEST_CASE( VectorTest, GrowthCallsTheMoveConstructorOnlyForUnmarkedTypes )
     static_assert( sw::is_bitwise_relocatable_v<Moved> == false, "사용자 소멸자가 있어 기본 판정은 거짓" );
     constexpr int32 kElementCount = 40;
 
-    Moved::s_moveCount = 0;
+    // 채운 뒤 `reserve` 로만 키워 센다. 꽉 찬 `emplace_back` 은 새 원소를 임시로 만들어 옮기므로(인자가 자기 원소일 수 있다) 그 이동이 섞인다.
     sw::vector<Moved> listMoved;
     for ( int32 index = 0; index < kElementCount; ++index )
     {
         listMoved.emplace_back( index );
     }
-    SW_EXPECT_TRUE( Moved::s_moveCount > 0 ); // 키울 때마다 앞의 원소를 이동 생성으로 옮겼다
+    Moved::s_moveCount = 0;
+    listMoved.reserve( listMoved.capacity() * 2 );
+    SW_EXPECT_EQUAL( kElementCount, Moved::s_moveCount ); // 원소마다 이동 생성 한 번
     SW_EXPECT_EQUAL( kElementCount - 1, listMoved.back()._value );
 
-    Relocatable::s_moveCount = 0;
     sw::vector<Relocatable> listRelocatable;
     for ( int32 index = 0; index < kElementCount; ++index )
     {
         listRelocatable.emplace_back( index );
     }
+    Relocatable::s_moveCount = 0;
+    listRelocatable.reserve( listRelocatable.capacity() * 2 );
     SW_EXPECT_TRUE( Relocatable::s_moveCount == 0 || sw::kUsesStdContainers ); // std 저장은 이 판정을 모른다
     SW_REQUIRE_EQUAL( static_cast<size_t>( kElementCount ), listRelocatable.size() );
     SW_EXPECT_EQUAL( 0, listRelocatable.front()._value );

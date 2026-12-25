@@ -137,20 +137,12 @@ SW_TEST_CASE( MountedDiskDomainTest, AssetEntryRefusesOSPathsInEveryContentSourc
 }
 
 /**
- * @brief [MountedDiskDomainTest] 원본 뿌리(`raw`)는 붙인 도메인이어도 콘텐츠라 낱개 파일 정책을 따른다(디스크만 보는 도메인이 아니다)
- * @details 디스크만 보는 도메인으로 치면 배포본 판정이 이 뿌리를 팩 밖 자리로 읽는다. 음성 대조: 원본 뿌리를 디스크 전용으로 두면 마지막 판정이 참이 된다.
+ * @brief [MountedDiskDomainTest] 원본 id(`raw/<도메인>/…`)는 콘텐츠 도메인 안 폴더라 낱개 파일 정책을 따른다(붙인 디스크 도메인이 아니다)
+ * @details 디스크만 보는 도메인으로 치면 배포본 판정이 원본을 팩 밖 자리로 읽는다. 변이: 원본 뿌리를 디스크 도메인으로 붙이면 첫 판정이 참이 된다.
  */
-SW_TEST_CASE( MountedDiskDomainTest, ContentSiblingRootsFollowTheLooseFilePolicy )
+SW_TEST_CASE( MountedDiskDomainTest, ImportSourceFollowsTheLooseFilePolicy )
 {
     const AssetPaths& paths = engine::getSubsystem<AssetPaths>();
-    vector<string>    listDomain;
-    paths.collectMountedDiskDomains( listDomain );
-    bool bSourceMounted = false;
-    for ( const string& domain : listDomain )
-    {
-        bSourceMounted = bSourceMounted || string_view( domain ) == AssetPaths::getDomainName( AssetDomainRole::ImportSource );
-    }
-    SW_REQUIRE_TRUE( bSourceMounted ); // 소스 트리의 테스트 호스트는 원본 뿌리를 붙인다(`AssetPaths::initialize`)
     SW_EXPECT_FALSE( paths.isMountedDiskDomainID( "raw/common/models/probe.gltf" ) );
     SW_EXPECT_TRUE( paths.isLocalOnlyID( "raw/common/models/probe.gltf" ) ); // 합성 해시 보내기가 원본 뿌리를 서버로 내보내지 않는다
     SW_EXPECT_FALSE( paths.isLocalOnlyID( "common/models/probe.gltf" ) );

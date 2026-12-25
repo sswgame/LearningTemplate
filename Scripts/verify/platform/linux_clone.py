@@ -45,7 +45,7 @@ def require_current_build() -> None:
         sys.exit(f'Release 바이너리가 지금 커밋이 아니다 (지은 커밋 {built[:10]} · 클론 {clone_head[:10]} · HEAD {head[:10]}) - build 를 먼저 돌린다(기록한 골든은 그 전에 goldens 로 옮긴다)')
 
 
-def _ensure_vcpkg_manifest(installed_dir: str) -> bool:
+def _ensure_vcpkg_manifest(installed_dir: str, jobs: int) -> bool:
     """
     공유 설치본(Linux-Debug 의 vcpkg_installed)이 지금 매니페스트로 깔렸는지 본다. 매니페스트(vcpkg.json)가 바뀌었으면 Linux-Debug 를
     -DSW_VCPKG_FORCE_INSTALL=ON 으로 한 번 다시 구성해 새 포트를 깐다(클론은 혼자 쓰므로 공유 설치본 보호 장치를 넘는다 — linux-verify 스킬 "클론 환경").
@@ -58,7 +58,8 @@ def _ensure_vcpkg_manifest(installed_dir: str) -> bool:
         return True
     debug_dir = f'{CLONE}/build/Linux-Debug'
     print(f'vcpkg 매니페스트가 바뀌었다 - {debug_dir} 를 강제 설치로 다시 구성한다(오래 걸릴 수 있다)')
-    if run_in_shell(f'cmake -S {CLONE} -B {debug_dir} -DSW_VCPKG_FORCE_INSTALL=ON > {debug_dir}.vcpkg.log 2>&1').returncode != 0:
+    # 포트 빌드의 동시 작업 수도 같은 상한을 받는다. https://learn.microsoft.com/vcpkg/users/config-environment#vcpkg_max_concurrency
+    if run_in_shell(f'VCPKG_MAX_CONCURRENCY={jobs} cmake -S {CLONE} -B {debug_dir} -DSW_VCPKG_FORCE_INSTALL=ON > {debug_dir}.vcpkg.log 2>&1').returncode != 0:
         print(f'vcpkg 설치 실패 - {debug_dir}.vcpkg.log')
         return False
     run_in_shell(f'echo {current} > {stamp}')
@@ -81,10 +82,15 @@ def make_configure_command(preset: str, build_dir: str, definitions: str = '', i
             f'-DCMAKE_TOOLCHAIN_FILE="{_read_debug_cache("CMAKE_TOOLCHAIN_FILE")}" -DVCPKG_INSTALLED_DIR="{installed_dir or _read_debug_cache("VCPKG_INSTALLED_DIR")}"')
 
 
+def make_build_command(build_dir: str, jobs: int, targets: Sequence[str] = ()) -> str:
+    """빌드 폴더를 jobs 개씩 끝까지 짓는 ninja 줄. `-k 0` 이라 한 번에 모든 오류가 나온다(Release · 서버 · 새니타이저 · 퍼저가 함께 쓴다)."""
+    return ' '.join(['ninja', '-C', build_dir, '-k', '0', '-j', str(jobs), *targets])
+
+
 def build_clone(run: LinuxRun) -> int:
     sync_clone()
     rerun = run.make_command('build')
-    if _ensure_vcpkg_manifest(_read_debug_cache('VCPKG_INSTALLED_DIR')) is False:
+    if _ensure_vcpkg_manifest(_read_debug_cache('VCPKG_INSTALLED_DIR'), run.jobs) is False:
         record_failure(run, 'Linux vcpkg', 'Build', 'vcpkg 설치 실패', f'{CLONE}/build/Linux-Debug.vcpkg.log', rerun)
         return 1
     # 유니티 빌드는 끈다 - TU 하나씩 지어 빠진 include 를 잡는다(유니티 Release 는 Windows 가 짓는다).
@@ -94,7 +100,7 @@ def build_clone(run: LinuxRun) -> int:
         record_failure(run, 'Linux-Release configure', 'Build', '구성이 졌다', f'{RELEASE}.configure.log', rerun)
         return 1
     pathlib.Path(BUILT_COMMIT).unlink(missing_ok=True)  # 지다 만 빌드는 어느 커밋의 바이너리도 아니다
-    built = run_in_shell(f'ninja -C {RELEASE} -k 0 > {RELEASE}.build.log 2>&1').returncode
+    built = run_in_shell(f'{make_build_command(RELEASE, run.jobs)} > {RELEASE}.build.log 2>&1').returncode
     log = pathlib.Path(f'{RELEASE}.build.log').read_text(encoding='utf-8', errors='replace').splitlines()
     for line in [l for l in log if 'error:' in l or 'FAILED:' in l][:40]:
         print(line[:240])
@@ -109,7 +115,9 @@ def build_clone(run: LinuxRun) -> int:
 
 def read_linux_chains() -> tuple[str, ...]:
     """Release 빌드의 ctest 에서 라벨 linux-chain 인 체인 이름(`Scenario.<체인>` 의 <체인>, ctest 차례). 읽지 못하거나 하나도 없거나 이름 꼴이 다르면 멈춘다."""
-    shown = run_in_shell(f"cd {RELEASE} && ctest --show-only=json-v1 -L '^{LINUX_CHAIN_LABEL}$'", capture_output=True, text=True)
+    # `-FA .` — 라벨로 고른 항목이 요구하는 고정 단계(FIXTURES_SETUP — `Import.assets`)를 ctest 가 목록에 끼워 넣지 않게 한다. 체인만 남아야 한다.
+    # https://cmake.org/cmake/help/latest/manual/ctest.1.html#cmdoption-ctest-FA
+    shown = run_in_shell(f"cd {RELEASE} && ctest --show-only=json-v1 -L '^{LINUX_CHAIN_LABEL}$' -FA .", capture_output=True, text=True)
     if shown.returncode != 0:
         sys.exit(f'{RELEASE} 의 ctest 항목을 읽지 못했다: {(shown.stderr or shown.stdout).strip()[:200]}')
     names = [test['name'] for test in json.loads(shown.stdout).get('tests', []) if test.get('command')]
@@ -131,7 +139,7 @@ def configure_and_build(run: LinuxRun, preset: str, targets: Sequence[str], tsan
         print(f'구성 실패 - {build_dir}.configure.log')
         record_failure(run, f'{preset} configure', 'Build', '구성이 졌다', f'{build_dir}.configure.log')
         return 1
-    if run_in_shell(f'ninja -C {build_dir} -k 0 {" ".join(targets)} > {build_dir}.build.log 2>&1').returncode != 0:
+    if run_in_shell(f'{make_build_command(build_dir, run.jobs, targets)} > {build_dir}.build.log 2>&1').returncode != 0:
         print(f'빌드 실패 - {build_dir}.build.log')
         first = next((line for line in read_log(f'{build_dir}.build.log').splitlines() if 'error:' in line or 'FAILED:' in line), '빌드가 졌다')
         record_failure(run, f'{preset} build', 'Build', first, f'{build_dir}.build.log')

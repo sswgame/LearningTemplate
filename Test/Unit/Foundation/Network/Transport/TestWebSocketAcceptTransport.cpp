@@ -3,6 +3,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Network/Transport/WebSocketAcceptTransport.h"
 #include "Foundation/Network/Transport/WebSocketProtocol.h"

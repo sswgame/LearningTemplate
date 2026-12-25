@@ -49,7 +49,7 @@ SW_TEST_CASE( VFXEffectPoolTest, PlaysUpToTheLimitThenReusesTheOldest )
 SW_TEST_CASE( VFXEffectPoolTest, FollowsTheGivenClockAndResetsItOnReuse )
 {
     if constexpr ( build::kWithClientCode == false )
-        return;
+        SW_TEST_SKIP( "a server build plays no effects" );
     GameObjectManager       manager;
     VFXEffectPoolSubsystem& pool  = manager.getSubsystem<VFXEffectPoolSubsystem>();
     const uint16            clock = manager.getTimeClocks().addClock( SceneTimeClocks::kDefaultGroupClock );
