@@ -398,7 +398,9 @@ def build_clone(run: LinuxRun) -> int:
 
 def read_linux_chains() -> tuple[str, ...]:
     """Release 빌드의 ctest 에서 라벨 linux-chain 인 체인 이름(`Scenario.<체인>` 의 <체인>, ctest 차례). 읽지 못하거나 하나도 없거나 이름 꼴이 다르면 멈춘다."""
-    shown = run_in_shell(f"cd {RELEASE} && ctest --show-only=json-v1 -L '^{LINUX_CHAIN_LABEL}$'", capture_output=True, text=True)
+    # `-FA .` — 라벨로 고른 항목이 요구하는 고정 단계(FIXTURES_SETUP — `Import.assets`)를 ctest 가 목록에 끼워 넣지 않게 한다. 체인만 남아야 한다.
+    # https://cmake.org/cmake/help/latest/manual/ctest.1.html#cmdoption-ctest-FA
+    shown = run_in_shell(f"cd {RELEASE} && ctest --show-only=json-v1 -L '^{LINUX_CHAIN_LABEL}$' -FA .", capture_output=True, text=True)
     if shown.returncode != 0:
         sys.exit(f'{RELEASE} 의 ctest 항목을 읽지 못했다: {(shown.stderr or shown.stdout).strip()[:200]}')
     names = [test['name'] for test in json.loads(shown.stdout).get('tests', []) if test.get('command')]

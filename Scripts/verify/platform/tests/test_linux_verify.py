@@ -123,7 +123,7 @@ class LinuxVerifyTest(unittest.TestCase):
         listed = [{"name": "Scenario.editor", "command": ["App"]}, {"name": "Scenario.hub.shooter3dreplay", "command": ["App"]}, {"name": "Scenario.off"}]
         with mock.patch.object(linux_verify, "run_in_shell", return_value=shell(listed)) as run_in_shell:
             self.assertEqual(linux_verify.read_linux_chains(), ("editor", "hub.shooter3dreplay"), "명령이 없는(꺼 둔) 항목은 뺀다")
-        self.assertIn("-L '^linux-chain$'", run_in_shell.call_args.args[0])
+        self.assertIn("-L '^linux-chain$' -FA .", run_in_shell.call_args.args[0], "고정 단계(Import.assets)를 목록에 끼우지 않는다 — 끼면 체인이 아닌 이름이라 멈춘다")
         for broken in (shell([]), shell([{"name": "Other.x", "command": ["App"]}]), shell(listed, returncode=8)):
             with self.subTest(broken=broken), mock.patch.object(linux_verify, "run_in_shell", return_value=broken), self.assertRaises(SystemExit):
                 linux_verify.read_linux_chains()
