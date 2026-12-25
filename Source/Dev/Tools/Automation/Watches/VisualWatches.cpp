@@ -6,6 +6,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -185,6 +186,16 @@ namespace sw
                 return true;
             }
 
+            /** @brief 감시 값 `Texture.ResidentMegabytes` 입니다. 올라온 파일 텍스처의 밉 바이트 합(MiB)입니다. */
+            [[nodiscard]] static bool tryGetTextureResidentMegabytes( const GameObjectManager* pManager, float64& outValue )
+            {
+                AssetManager* pAssets = pManager != nullptr ? pManager->getSceneEngineSubsystems()._pAssetManager : nullptr;
+                if ( pAssets == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pAssets->getAssetCache<TextureCache>().computeResidentBytes() ) / constant::memory::kBytesPerMegabyte;
+                return true;
+            }
+
             /** @brief 감시 값 `Render.Shadow2DSegments` 입니다. 패킷 수집과 같은 길(`collectSubsystemLights`)로 2D 가림막 토막을 모아 셉니다. */
             [[nodiscard]] static bool tryGetShadow2DSegments( const GameObjectManager* pManager, float64& outValue )
             {
@@ -211,6 +222,9 @@ namespace sw
     SW_AUTOMATION_WATCH( textureStreamingQueueCount, "Texture.StreamingQueueCount",
                          "Texture mip requests waiting, reading or uploading (the texture load queue, ordered by streaming priority then screen size; world.streamqueue lists them)",
                          &VisualWatchesInternal::tryGetTextureStreamingQueueCount, Render );
+
+    SW_AUTOMATION_WATCH( textureResidentMegabytes, "Texture.ResidentMegabytes", "GPU megabytes of the file textures in the texture cache (resident mips only)",
+                         &VisualWatchesInternal::tryGetTextureResidentMegabytes, Render );
 
     SW_AUTOMATION_WATCH( renderShadow2DSegments, "Render.Shadow2DSegments", "2D shadow occluder segments the scene adds to the light list (a box caster adds 4)",
                          &VisualWatchesInternal::tryGetShadow2DSegments, Simulation );

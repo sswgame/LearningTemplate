@@ -31,6 +31,7 @@ namespace sw
         , _renderViewClock{ 0.0 }
         , _lastHiddenViewCount{ 0 }
         , _lastOverflowViewCount{ 0 }
+        , _lastDrawnViewCount{ 0 }
         , _postProcessMaterials{}
         , _dynamicResolutionController{ nullptr }
         , _lastAutoRenderScale{ 1.0f }
@@ -222,6 +223,7 @@ namespace sw
                                                                                                                packet._listView );
             _lastHiddenViewCount                                     = result._hiddenCount;
             _lastOverflowViewCount                                   = result._overflowCount;
+            _lastDrawnViewCount                                      = result._drawnCount;
         }
         // 씬 뷰 — 주 출력이면 게임 화면의 일부(화면 사각형 뷰)를 빼고, 게임 뷰와 함께면 자기 RT 에 그리는 추가 뷰로 싣는다.
         auto isScreenRectView = []( const RenderViewRequest& request )

@@ -293,9 +293,9 @@ namespace sw
         vector<uint8>& listRender = scheduler._listScratchRender;
         listListed.assign( candidateCount, SW_FALSE );
         listRender.assign( candidateCount, SW_FALSE );
-        (void)scheduler.schedule( now, listCandidate.data(), candidateCount, maxExtraViewCount, budget, listListed.data(), listRender.data() );
-        // 자리를 얻지 못한 뷰는 목록에서 뺀다(렌더러는 자리 수만큼만 뷰 자원을 둔다). 남은 순서는 등록 순서 그대로다.
         RenderViewCollectResult result;
+        result._drawnCount = scheduler.schedule( now, listCandidate.data(), candidateCount, maxExtraViewCount, budget, listListed.data(), listRender.data() );
+        // 자리를 얻지 못한 뷰는 목록에서 뺀다(렌더러는 자리 수만큼만 뷰 자원을 둔다). 남은 순서는 등록 순서 그대로다.
         result._hiddenCount = hiddenViewCount;
         uint32 keptCount    = 0;
         for ( uint32 index = 0; index < candidateCount; ++index )
