@@ -2664,6 +2664,8 @@
 		<entry source="The file is not valid XML: {error}" text="올바른 XML 파일이 아닙니다: {error}" />
 		<entry source="The file is not well-formed XML" text="파일이 올바른 XML 이 아닙니다" />
 		<entry source="The first rule that matches its neighbors wins." text="이웃이 맞는 첫 규칙이 이깁니다." />
+		<entry source="The game cannot load this file as it is. Fix it in the Catalog Editor - the Output Log has the reason."
+		       text="게임이 이 파일을 지금 그대로는 읽지 못합니다. 카탈로그 편집기에서 고치세요 — 이유는 출력 로그에 있습니다." />
 		<entry source="The game data table could not be read" text="게임 데이터 표를 읽지 못했습니다" />
 		<entry source="The game is paused." text="게임 일시 정지됨" />
 		<entry source="The game is running. The game view draws the game camera, and the scene view lets you look around with the editor camera."

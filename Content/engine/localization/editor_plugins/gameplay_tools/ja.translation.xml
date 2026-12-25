@@ -68,6 +68,25 @@
 		<entry key="EdAbilityDebug.SectionTags" text="所有タグ" sourceHash="35d4aac5d07d7ce3" />
 		<entry key="EdButton.ZoneRevert" text="元に戻す" sourceHash="d89a2e529b31ef43" />
 		<entry key="EdLabel.ZoneCondition" text="条件" sourceHash="c683c10250a1b719" />
+		<entry key="EdMoveCatalog.Active" text="持続" sourceHash="a45a194b58837e4f" />
+		<entry key="EdMoveCatalog.AddHitbox" text="ヒットボックスを追加" sourceHash="423defffd2a0a40e" />
+		<entry key="EdMoveCatalog.AddMove" text="技を追加" sourceHash="f8b46c7b7689ba69" />
+		<entry key="EdMoveCatalog.Cancel" text="キャンセル" sourceHash="2ceb11be2290bb1b" />
+		<entry key="EdMoveCatalog.Hitbox" text="ヒットボックス" sourceHash="7f0f936eb671e277" />
+		<entry key="EdMoveCatalog.NoFileHint"
+		       text="Open... で技カタログ(*.moves.xml)を開くとフレームデータを編集できます。"
+		       sourceHash="733e330c1b1da518" />
+		<entry key="EdMoveCatalog.NoHitboxHint"
+		       text="この技にはヒットボックスがありません。追加すると当たり判定ができます。"
+		       sourceHash="46109bd79bc1e0a6" />
+		<entry key="EdMoveCatalog.OnBlock" text="ガード時" sourceHash="72471e54c027a121" />
+		<entry key="EdMoveCatalog.OnHit" text="ヒット時" sourceHash="8c39455ac0771be5" />
+		<entry key="EdMoveCatalog.Phases" text="フェーズ" sourceHash="e4ad372eccea1ed1" />
+		<entry key="EdMoveCatalog.PickMoveHint" text="左で技を選んでください。" sourceHash="20fb01bfc37a4c5b" />
+		<entry key="EdMoveCatalog.Recovery" text="硬直" sourceHash="6ac670086eb137c6" />
+		<entry key="EdMoveCatalog.RemoveHitbox" text="ヒットボックスを削除" sourceHash="d5043ab7f39c0cd1" />
+		<entry key="EdMoveCatalog.Startup" text="発生" sourceHash="3f9fd199e3c7854a" />
+		<entry key="EdMoveCatalog.TotalFrames" text="全体" sourceHash="ed8ec5e3c64fa25d" />
 		<entry key="EdPlugin.AbilityCatalogEntryHasNoName"
 		       text="{kind} に {attribute} がありません"
 		       sourceHash="c6004f7abca4f280" />

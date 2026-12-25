@@ -70,6 +70,25 @@
 		<entry key="EdAbilityDebug.SectionTags" text="소유 태그" sourceHash="35d4aac5d07d7ce3" />
 		<entry key="EdButton.ZoneRevert" text="되돌리기" sourceHash="d89a2e529b31ef43" />
 		<entry key="EdLabel.ZoneCondition" text="조건" sourceHash="c683c10250a1b719" />
+		<entry key="EdMoveCatalog.Active" text="지속" sourceHash="a45a194b58837e4f" />
+		<entry key="EdMoveCatalog.AddHitbox" text="히트박스 더하기" sourceHash="423defffd2a0a40e" />
+		<entry key="EdMoveCatalog.AddMove" text="기술 더하기" sourceHash="f8b46c7b7689ba69" />
+		<entry key="EdMoveCatalog.Cancel" text="캔슬" sourceHash="2ceb11be2290bb1b" />
+		<entry key="EdMoveCatalog.Hitbox" text="히트박스" sourceHash="7f0f936eb671e277" />
+		<entry key="EdMoveCatalog.NoFileHint"
+		       text="Open... 으로 기술 카탈로그(*.moves.xml)를 열면 프레임 데이터를 고칠 수 있습니다."
+		       sourceHash="733e330c1b1da518" />
+		<entry key="EdMoveCatalog.NoHitboxHint"
+		       text="이 기술에는 히트박스가 없습니다. 하나 더하면 판정 영역이 생깁니다."
+		       sourceHash="46109bd79bc1e0a6" />
+		<entry key="EdMoveCatalog.OnBlock" text="가드 시" sourceHash="72471e54c027a121" />
+		<entry key="EdMoveCatalog.OnHit" text="히트 시" sourceHash="8c39455ac0771be5" />
+		<entry key="EdMoveCatalog.Phases" text="구간" sourceHash="e4ad372eccea1ed1" />
+		<entry key="EdMoveCatalog.PickMoveHint" text="왼쪽에서 기술을 고르세요." sourceHash="20fb01bfc37a4c5b" />
+		<entry key="EdMoveCatalog.Recovery" text="후딜" sourceHash="6ac670086eb137c6" />
+		<entry key="EdMoveCatalog.RemoveHitbox" text="히트박스 빼기" sourceHash="d5043ab7f39c0cd1" />
+		<entry key="EdMoveCatalog.Startup" text="발생" sourceHash="3f9fd199e3c7854a" />
+		<entry key="EdMoveCatalog.TotalFrames" text="전체" sourceHash="ed8ec5e3c64fa25d" />
 		<entry key="EdPlugin.AbilityCatalogEntryHasNoName"
 		       text="{kind} 에 {attribute} 가 없습니다"
 		       sourceHash="c6004f7abca4f280" />

@@ -684,6 +684,9 @@
 		       text="창 {windowFrame}프레임, 캡처 {capturedFrames}"
 		       sourceHash="0f11bb3da51bfd2e" />
 		<entry key="EdFormat.GameObjectID" text="GameObject  ID: {objectID}" sourceHash="f68ebd5b37309415" />
+		<entry key="EdFormat.GameObjectsCells"
+		       text="씬 오브젝트 {alwaysLoadedIDCount}개, 셀 {cellCount}개"
+		       sourceHash="7d2a8ebe9d054944" />
 		<entry key="EdFormat.ID" text="ID: {componentID}" sourceHash="73e4e2bde40d573a" />
 		<entry key="EdFormat.If" text="조건({condition})" sourceHash="54375bb3db4dff02" />
 		<entry key="EdFormat.InheritsFrom" text="{base} 에서 물려받음" sourceHash="0de1ab51422d933e" />
@@ -784,9 +787,6 @@
 		<entry key="EdFormat.SameScopeHereX"
 		       text="여기 같은 구간: {sameCount}번, 합계 {sameTotalUs} us, 최대 {sameMaxUs} us"
 		       sourceHash="e5af4defc1063976" />
-		<entry key="EdFormat.GameObjectsCells"
-		       text="씬 오브젝트 {alwaysLoadedIDCount}개, 셀 {cellCount}개"
-		       sourceHash="7d2a8ebe9d054944" />
 		<entry key="EdFormat.SelectedObject" text="선택한 오브젝트: {name}" sourceHash="bad78023c3a91cc8" />
 		<entry key="EdFormat.SeparateFromAnimationGraph"
 		       text="{dirStateEditor}/{spriteClipDocumentFileName}(AnimationGraph 와 따로)"
@@ -1054,6 +1054,9 @@
 		<entry key="EdStatus.CatalogFixXMLBeforeSave"
 		       text="저장하기 전에 XML 을 고치세요"
 		       sourceHash="01ac3d2427b0b829" />
+		<entry key="EdStatus.CatalogGameCannotLoad"
+		       text="게임이 이 파일을 지금 그대로는 읽지 못합니다. 카탈로그 편집기에서 고치세요 — 이유는 출력 로그에 있습니다."
+		       sourceHash="30b925464a50a1cc" />
 		<entry key="EdStatus.CatalogKindNotRegistered"
 		       text="등록된 종류가 없어 검증할 수 없습니다"
 		       sourceHash="ae079038300e207d" />

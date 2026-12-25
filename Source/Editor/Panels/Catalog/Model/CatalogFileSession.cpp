@@ -9,6 +9,7 @@
 
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
+#include "Editor/Panels/Catalog/Model/CatalogValidation.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
@@ -81,6 +82,24 @@ namespace sw::editor
         _listWarning     = std::move( listWarning );
         _validationState = bLoaded && _listWarning.empty() ? ValidationState::Passed : ValidationState::Failed;
         _status          = _document.isUnsaved() ? string{ SW_LOCKEY( "EdStatus", "CatalogValidatedSavedFileOnly" ) } : string();
+    }
+
+    void CatalogFileSession::validateSavedFile( string_view assetPath )
+    {
+        clearValidation();
+        const AssetTypeDesc* pKind = _kindLabel.empty() ? nullptr : AssetTypeRegistry::findType( _kindLabel );
+        if ( pKind == nullptr )
+        {
+            _status = SW_LOCKEY( "EdStatus", "CatalogKindNotRegistered" );
+            return;
+        }
+        vector<string> listWarning;
+        const bool     bLoaded = CatalogValidation::validate( *pKind, assetPath, listWarning );
+        onValidated( bLoaded, std::move( listWarning ) );
+        if ( _validationState == ValidationState::Passed )
+            SW_LOG_INFO_ID( "Catalog.ValidationPassed", "Catalog validation passed (%#)", _kindLabel.c_str() );
+        else
+            SW_LOG_INFO_ID( "CatalogPanel.CatalogValidationFailedWarnings", "Catalog validation failed (%#): %# warnings", _kindLabel.c_str(), _listWarning.size() );
     }
 
     bool CatalogFileRow::isBefore( const CatalogFileRow& lhs, const CatalogFileRow& rhs )

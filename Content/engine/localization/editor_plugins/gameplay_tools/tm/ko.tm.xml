@@ -13,6 +13,8 @@
 		<entry source="Activity" text="행동" />
 		<entry source="Add ability" text="어빌리티 더하기" />
 		<entry source="Add effect" text="이펙트 더하기" />
+		<entry source="Add hitbox" text="히트박스 더하기" />
+		<entry source="Add move" text="기술 더하기" />
 		<entry source="Add node" text="노드 추가" />
 		<entry source="Add set" text="세트 더하기" />
 		<entry source="An entry other entries use is not removed. Change those references first."
@@ -22,6 +24,7 @@
 		<entry source="Base" text="기본값" />
 		<entry source="Bounds of zones, post-process volumes and reverb zones (blend radius included)"
 		       text="지역 · 후처리 · 리버브 볼륨의 경계 상자(블렌드 반경 포함)" />
+		<entry source="Cancel" text="캔슬" />
 		<entry source="Clear target" text="대상 지우기" />
 		<entry source="Click a node to edit it" text="노드를 누르면 편집합니다" />
 		<entry source="Connect" text="연결" />
@@ -53,6 +56,7 @@
 		<entry source="Game time" text="게임 시각" />
 		<entry source="Go" text="가기" />
 		<entry source="Granted Abilities" text="부여된 어빌리티" />
+		<entry source="Hitbox" text="히트박스" />
 		<entry source="Infinite" text="무한" />
 		<entry source="Inherited from the base entry. Picking a value writes it on this entry."
 		       text="부모 항목에서 물려받은 값입니다. 고르면 이 항목에 적습니다." />
@@ -73,11 +77,17 @@
 		       text="실행 중인 일정 시스템이 없습니다. 일정을 가진 NPC 가 있는 상태로 플레이를 시작하세요." />
 		<entry source="Not saved - the file is read-only or changed on disk"
 		       text="저장하지 않았습니다 — 파일이 읽기 전용이거나 디스크에서 바뀌었습니다" />
+		<entry source="On block" text="가드 시" />
+		<entry source="On hit" text="히트 시" />
 		<entry source="Open a behavior tree file (*.bt.xml) with Open..."
 		       text="Open... 으로 행동 트리 파일(*.bt.xml)을 엽니다" />
+		<entry source="Open a move catalog (*.moves.xml) with Open... to edit its frame data."
+		       text="Open... 으로 기술 카탈로그(*.moves.xml)를 열면 프레임 데이터를 고칠 수 있습니다." />
 		<entry source="Opened {path}" text="{path} 를 열었습니다" />
 		<entry source="Override zone parameter" text="지역 매개변수 덮어쓰기" />
 		<entry source="Owned Tags" text="소유 태그" />
+		<entry source="Phases" text="구간" />
+		<entry source="Pick a move on the left." text="왼쪽에서 기술을 고르세요." />
 		<entry source="Pick a zone profile (*.zone.xml) to see its modules."
 		       text="모듈을 보려면 지역 프로필(*.zone.xml)을 고르세요." />
 		<entry source="Pick an ability system..." text="어빌리티 시스템 고르기..." />
@@ -87,10 +97,12 @@
 		<entry source="Problems" text="문제" />
 		<entry source="Raw timeline" text="타임라인 원문" />
 		<entry source="Recent effects" text="최근 이펙트" />
+		<entry source="Recovery" text="후딜" />
 		<entry source="Redo" text="다시 실행" />
 		<entry source="Remaining" text="남은 시간" />
 		<entry source="Remove" text="지우기" />
 		<entry source="Remove broken wires" text="끊어진 선 지우기" />
+		<entry source="Remove hitbox" text="히트박스 빼기" />
 		<entry source="Revert" text="되돌리기" />
 		<entry source="Revert zone module" text="지역 모듈 되돌리기" />
 		<entry source="Revert zone parameter" text="지역 매개변수 되돌리기" />
@@ -115,6 +127,7 @@
 		<entry source="Source" text="출처" />
 		<entry source="Splines" text="스플라인" />
 		<entry source="Stacks" text="스택" />
+		<entry source="Startup" text="발생" />
 		<entry source="Tag" text="태그" />
 		<entry source="Target object" text="대상 오브젝트" />
 		<entry source="Task" text="작업" />
@@ -135,8 +148,11 @@
 		<entry source="The runtime loader reads the saved file."
 		       text="런타임 로더가 저장한 파일을 읽습니다." />
 		<entry source="This file could not be opened: {statusText}" text="이 파일을 열 수 없습니다: {statusText}" />
+		<entry source="This move has no hitbox. Add one to give it a hit area."
+		       text="이 기술에는 히트박스가 없습니다. 하나 더하면 판정 영역이 생깁니다." />
 		<entry source="Time" text="시각" />
 		<entry source="To" text="받는 곳" />
+		<entry source="Total" text="전체" />
 		<entry source="Travel" text="이동" />
 		<entry source="Undo" text="실행 취소" />
 		<entry source="Unknown node kind" text="알 수 없는 노드 종류" />

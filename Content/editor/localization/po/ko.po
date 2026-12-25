@@ -2074,6 +2074,11 @@ msgctxt "EdFormat.GameObjectID"
 msgid "GameObject  ID: {objectID}"
 msgstr "GameObject  ID: {objectID}"
 
+#: Source/Editor/Panels/Scene/StreamingCellsPanel.cpp
+msgctxt "EdFormat.GameObjectsCells"
+msgid "{alwaysLoadedIDCount, plural, one {# scene object} other {# scene objects}}, {cellCount, plural, one {# cell} other {# cells}}"
+msgstr "씬 오브젝트 {alwaysLoadedIDCount}개, 셀 {cellCount}개"
+
 #: Source/Editor/Panels/Inspector/InspectorPanel.cpp
 msgctxt "EdFormat.ID"
 msgid "ID: {componentID}"
@@ -2323,11 +2328,6 @@ msgstr "{externalTitle} — 실행 중..."
 msgctxt "EdFormat.SameScopeHereX"
 msgid "same scope here: {sameCount} x, total {sameTotalUs} us, max {sameMaxUs} us"
 msgstr "여기 같은 구간: {sameCount}번, 합계 {sameTotalUs} us, 최대 {sameMaxUs} us"
-
-#: Source/Editor/Panels/Scene/StreamingCellsPanel.cpp
-msgctxt "EdFormat.GameObjectsCells"
-msgid "{alwaysLoadedIDCount, plural, one {# scene object} other {# scene objects}}, {cellCount, plural, one {# cell} other {# cells}}"
-msgstr "씬 오브젝트 {alwaysLoadedIDCount}개, 셀 {cellCount}개"
 
 #: Source/Editor/Panels/Animation/BoneHierarchyPopup.cpp
 msgctxt "EdFormat.SelectedObject"
@@ -3233,7 +3233,12 @@ msgctxt "EdStatus.CatalogFixXMLBeforeSave"
 msgid "Fix the XML before saving"
 msgstr "저장하기 전에 XML 을 고치세요"
 
-#: Source/Editor/Panels/Catalog/CatalogPanel.cpp
+#: Source/Editor/Panels/Catalog/CatalogDomainPanel.cpp
+msgctxt "EdStatus.CatalogGameCannotLoad"
+msgid "The game cannot load this file as it is. Fix it in the Catalog Editor - the Output Log has the reason."
+msgstr "게임이 이 파일을 지금 그대로는 읽지 못합니다. 카탈로그 편집기에서 고치세요 — 이유는 출력 로그에 있습니다."
+
+#: Source/Editor/Panels/Catalog/Model/CatalogFileSession.cpp
 msgctxt "EdStatus.CatalogKindNotRegistered"
 msgid "No registered kind - nothing to validate with"
 msgstr "등록된 종류가 없어 검증할 수 없습니다"
@@ -6625,6 +6630,26 @@ msgstr "번역됨"
 msgctxt "EditorDataTable.TranslationCellTip"
 msgid "{context}\nState: {state}\nLength: {length}{overflow}"
 msgstr "{context}\n상태: {state}\n길이: {length}{overflow}"
+
+#: Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp
+msgctxt "EditorDebugStats.Export"
+msgid "Export CSV"
+msgstr ""
+
+#: Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp
+msgctxt "EditorDebugStats.ExportHistory"
+msgid "Export history"
+msgstr ""
+
+#: Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp
+msgctxt "EditorDebugStats.ExportHistoryTooltip"
+msgid "Write the values of the last minute, one row per sample, to DebugStats/"
+msgstr ""
+
+#: Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp
+msgctxt "EditorDebugStats.ExportTooltip"
+msgid "Write the rows shown here to DebugStats/"
+msgstr ""
 
 #: Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp
 msgctxt "EditorDebugStats.FilterHint"

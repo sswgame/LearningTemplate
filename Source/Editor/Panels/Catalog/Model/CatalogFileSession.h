@@ -81,8 +81,11 @@ namespace sw::editor
         string _text{};
     };
 
-    /** @class CatalogFileSession @brief 파일 머리말을 참고하세요. */
-    class CatalogFileSession : public EditorDocumentModel<CatalogFileText>
+    /**
+     * @class CatalogFileSession
+     * @brief 파일 머리말을 참고하세요. 도메인 편집 모델(`CatalogDomainEditModel` — 확장 모듈의 기술 · 일정 · 채보 · 코스 창)도 열린 파일의 상태를 이것 하나로 들려고 내보낸다.
+     */
+    class SW_EDITOR_API CatalogFileSession : public EditorDocumentModel<CatalogFileText>
     {
     public:
         /** @brief 마지막 검증의 결과입니다(`CatalogValidationState`). */
@@ -118,6 +121,11 @@ namespace sw::editor
         void clearValidation();
         /** @brief 로더를 돌린 결과입니다. 읽혔고 경고가 없으면 통과입니다. 고치던 글이 있으면 상태 줄이 "저장된 파일을 봤다" 고 알립니다. */
         void onValidated( bool bLoaded, vector<string>&& listWarning );
+        /**
+         * @brief 저장한 파일 @p assetPath(에셋 id)를 이 파일 종류의 실제 로더로 읽어 결과를 남깁니다(`CatalogValidation::validate` → `onValidated`).
+         * @details 종류가 등록돼 있지 않으면 상태 줄에 알리고 결과는 없음이다. 카탈로그 창의 저장 · Validate 와 도메인 창의 저장이 같은 판정을 쓴다.
+         */
+        void validateSavedFile( string_view assetPath );
 
     private:
         /** @brief 에셋 id @p path 의 글을 읽고 종류를 찾습니다. 읽지 못하면 `Malformed` 이고 열린 파일은 그대로다(앞 파일의 글을 이 파일에 저장하지 않는다). */

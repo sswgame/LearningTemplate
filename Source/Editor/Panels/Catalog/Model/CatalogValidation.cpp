@@ -91,9 +91,16 @@ namespace sw::editor
 
     bool CatalogValidation::validate( const AssetTypeDesc& kind, string_view assetID, vector<string>& outListWarning )
     {
+        return validateWithLoader( SW_DELEGATE_LAMBDA( Delegate<bool()>, [&kind, assetID]()
+        { return AssetTypeRegistry::validateLoad( kind, AssetID{ assetID } ); } ),
+                                   outListWarning );
+    }
+
+    bool CatalogValidation::validateWithLoader( const Delegate<bool()>& load, vector<string>& outListWarning )
+    {
         CatalogWarningCollector collector;
         const ScopedLogContext  context{ collector.makeContext() };
-        const bool              bLoaded = AssetTypeRegistry::validateLoad( kind, AssetID{ assetID } );
+        const bool              bLoaded = load();
         outListWarning                  = collector.take();
         return bLoaded;
     }
