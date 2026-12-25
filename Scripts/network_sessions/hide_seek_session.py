@@ -1,5 +1,5 @@
 """
-칠하기 숨바꼭질 2 인 실행(ctest `Net.hideSeek.run`) — `dev/game/maps/hide_seek` 의 판(GamePaint)을 리슨 호스트(0 번 자리)와 클라이언트(1 번 자리) 두 프로세스로 띄워,
+칠하기 숨바꼭질 2 인 실행(ctest `Net.hideSeek.run`) — `dev/game/maps/gameplay/hide_seek` 의 판(GamePaint)을 리슨 호스트(0 번 자리)와 클라이언트(1 번 자리) 두 프로세스로 띄워,
 클라이언트의 입력이 서버 몸을 움직이고 서버의 몸 · 붓칠이 클라이언트에 닿는지 본다.
 
   py -3 -m Scripts hide-seek-session run --preset Ninja-Release
@@ -33,7 +33,7 @@ def _run(preset: str) -> int:
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
         port = free_port(socket.SOCK_DGRAM)
-        common = {"gv_firstScene": "dev/game/maps/hide_seek.scene.xml"}
+        common = {"gv_firstScene": "dev/game/maps/gameplay/hide_seek.scene.xml"}
         host = group.start_scenario("host", list_exe[0], _HOST_SCENARIO, {**common, "gv_netListenPort": port, "gv_userSettingsFile": group.out_dir / "host.usersettings.json"})
         client = group.start_scenario("client", list_exe[0], _CLIENT_SCENARIO,
                                       {**common, "gv_netConnectAddress": f"127.0.0.1:{port}", "gv_userSettingsFile": group.out_dir / "client.usersettings.json"})
@@ -47,7 +47,7 @@ def _run(preset: str) -> int:
 
 class HideSeekSessionCommand(Command):
     name = "hide-seek-session"
-    help = "칠하기 숨바꼭질 2 인 — dev/game/maps/hide_seek 를 호스트 · 클라이언트 두 프로세스로 띄워 입력 · 몸 · 붓칠 복제를 본다(run)"
+    help = "칠하기 숨바꼭질 2 인 — dev/game/maps/gameplay/hide_seek 를 호스트 · 클라이언트 두 프로세스로 띄워 입력 · 몸 · 붓칠 복제를 본다(run)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=("run",), help="호스트와 클라이언트를 띄워 판정한다")

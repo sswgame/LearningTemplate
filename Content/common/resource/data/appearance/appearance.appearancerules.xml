@@ -35,12 +35,12 @@
     <Hide target="Outfit" part="Pauldron"/>
   </Rule>
   <!-- 구간 머티리얼 쇼케이스 — 태그를 단 캐릭터만 레인저 팔(꾸미기 "Outfit" 의 "Arms" 부품)의 옷 구간 mi_ranger 를 금빛으로 바꾼다. 피부 구간 mi_regular_male 은 그대로다
-       (시나리오 dev/game/automation/testbed/section_material). -->
+       (시나리오 dev/game/automation/avatar/section_material). -->
   <Rule id="SectionShowcaseGilded" priority="0">
     <When characterTag="Showcase.SectionGilded"/>
     <SwapMaterial target="Outfit" part="Arms" section="mi_ranger" material="guid:a9050f74edcf521276954af2d494db12"/>
   </Rule>
-  <!-- 표면 쇼케이스 — 마을 옷의 몸통 · 다리는 무명, 소매는 망사(표면 채널을 그리는 외형 머티리얼). 찢김은 소매의 실을 끊는다(시나리오 dev/game/automation/testbed/character_surface). -->
+  <!-- 표면 쇼케이스 — 마을 옷의 몸통 · 다리는 무명, 소매는 망사(표면 채널을 그리는 외형 머티리얼). 찢김은 소매의 실을 끊는다(시나리오 dev/game/automation/avatar/character_surface). -->
   <Rule id="SurfaceShowcaseTorso" priority="0">
     <When characterTag="Showcase.Surface"/>
     <SwapMaterial target="Outfit" part="Body" material="guid:ad2b8dd5126840f936cf6eb1ecdf3e9e"/>

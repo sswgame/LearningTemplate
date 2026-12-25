@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 잠입 시연(maps/stealth_demo)의 법. 죄 둘: 훔치기(형기 2일 분량), 탈옥(2일 분량). 수배는 시나리오 동안 식지 않게 길게 둔다. -->
+<!-- 잠입 시연(maps/gameplay/stealth_demo)의 법. 죄 둘: 훔치기(형기 2일 분량), 탈옥(2일 분량). 수배는 시나리오 동안 식지 않게 길게 둔다. -->
 <LawCatalog currency="Dollar">
 	<Crime id="theft" bounty="50" wanted="1"/>
 	<Crime id="jailbreak" bounty="30" wanted="1"/>

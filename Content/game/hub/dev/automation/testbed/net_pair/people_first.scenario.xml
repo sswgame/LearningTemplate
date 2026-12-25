@@ -6,7 +6,7 @@
 -->
 <Scenario name="game.testbed.netpair.people_first" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<!-- 서버 장비를 받는 가방(HubServerBagComponent)이 있는 씬 -->
-	<Launch variable="gv_firstScene" value="dev/game/maps/equipment_demo.scene.xml"/>
+	<Launch variable="gv_firstScene" value="dev/game/maps/avatar/equipment_demo.scene.xml"/>
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login 1"/>

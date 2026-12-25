@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/game/automation/rendering/post_process_lens.scenario.xml",
+    "backend": "vk",
+    "platform": "windows",
+    "commit": "6c0dc701732656b8d6328b8a8f3b3107326ad10a-dirty",
+    "recordedUnixMs": 1796282503466,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

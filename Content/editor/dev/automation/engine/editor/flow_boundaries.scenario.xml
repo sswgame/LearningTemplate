@@ -8,7 +8,7 @@
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/flow_boundaries.scenario.xml -unattended
 -->
 <Scenario name="editor.flow_boundaries" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="Immediately" input="exclusive">
-	<DevCommand line="scene.open dev/engine/maps/editor_test.scene.xml"/>
+	<DevCommand line="scene.open dev/engine/maps/world/editor_test.scene.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>

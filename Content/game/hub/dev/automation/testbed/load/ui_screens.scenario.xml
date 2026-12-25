@@ -5,7 +5,7 @@
   실행: ctest -L load (항목 Scenario.testbed.load.uiscreens) · App -scenario=dev/game/automation/testbed/load/ui_screens.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.load.ui_screens" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/inventory_demo.scene.xml"/>
+	<Launch variable="gv_firstScene" value="dev/game/maps/gameplay/inventory_demo.scene.xml"/>
 	<Load duration="90"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>

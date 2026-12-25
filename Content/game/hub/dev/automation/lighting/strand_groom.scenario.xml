@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  가닥 머리카락 그룸 에셋(StrandGroomImporter · StrandGroomAsset · StrandHairComponent `_groom`) — Alembic 원본에서 임포트한 가닥을 시뮬레이션하고 그린다.
+  ① 가닥 수가 에셋의 2400 이다. 컴포넌트의 절차 가닥 수는 기본 1024 라, 에셋을 읽지 못하면 1024 가 되어 진다.
+  ② 해의 그림자 타일에도 그린다. 끄면 머리 자리에 뒤 배경이 보인다.
+  무대 maps/lighting/shadow_test_groom. 절차 모양 · 순간이동은 testbed.strand_hair 가 본다.
+  실행: ctest -R Scenario.game.testbed.strand_groom
+-->
+<Scenario name="game.lighting.strand_groom" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/game/maps/lighting/shadow_test_groom.scene.xml"/>
+	<Launch variable="gv_postQuality" value="2"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<Launch variable="gv_strandHair" value="true"/>
+	<WaitRenderStable/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Render.StrandHairStrands" equals="2400" timeoutFrames="120"/>
+	<WaitUntil watch="Render.StrandHairShadowDraws" atLeast="1" timeoutFrames="120"/>
+	<DevCommand line="camera.cut"/> <!-- 사진마다 같은 누적 출발점 -->
+	<Screenshot file="groom_on.ppm"/>
+
+	<Variable name="gv_strandHair" value="false"/>
+	<WaitUntil watch="Render.StrandHairStrands" equals="0" timeoutFrames="120"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="groom_off.ppm"/>
+	<!-- 영역은 뒤통수와 아래로 늘어진 가닥이 덮는 자리다(기둥 · 상자 밖) -->
+	<ExpectImagesDiffer first="groom_on.ppm" second="groom_off.ppm" region="0.44,0.28,0.56,0.42" minDiffering="0.2"/>
+	<Pass/>
+</Scenario>

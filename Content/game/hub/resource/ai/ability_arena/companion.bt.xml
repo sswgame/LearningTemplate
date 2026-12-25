@@ -2,7 +2,7 @@
 <!--
   아레나 동료의 판단. 편성 명령(OrderWait · OrderAttack), 적 감각(TargetPosition · TargetDistance), 주인 거리(OwnerDistance), 함께 하기의 맡은 자리(CoopPosition · CoopDistance)를 읽는다.
   대기면 제자리. 맡은 자리가 있으면 가서 Arena.Assist 를 누르고 있는다(자리가 없어지면 뗀다). 닿는 거리(1.4 m) 안의 적은 친다. 공격 명령이거나 5 m 안의 적에게는 다가간다. 그 밖에는 주인에게서 3 m 넘게 멀면 따라간다.
-  상태 이름(ai.state)은 시나리오 automation/testbed/ability_arena_party.scenario.xml 의 데이터다(Wait, Assist, Strike, Chase, Follow).
+  상태 이름(ai.state)은 시나리오 automation/ability_arena/ability_arena_party.scenario.xml 의 데이터다(Wait, Assist, Strike, Chase, Follow).
 -->
 <BehaviorTree>
 	<Sequence id="main" name="Companion">

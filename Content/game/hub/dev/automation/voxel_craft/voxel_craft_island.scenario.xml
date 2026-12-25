@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  만든 섬의 저장 칸. K 로 고른 칸에 쓰고 L 로 읽어 적용하며, J 로 칸(0 → 1 → 2 → 0)을 넘긴다.
+  실행: App -scenario=dev/game/automation/voxel_craft/voxel_craft_island.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.voxel_craft.voxel_craft_island" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="voxelcraft"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Voxel.IslandSaves" target="VoxelGameMode" equals="0"/>
+	<Expect watch="Voxel.IslandSlot" target="VoxelGameMode" equals="0"/>
+	<Tap slot="Key.K" hold="1"/>
+	<WaitUntil watch="Voxel.IslandSaves" target="VoxelGameMode" equals="1" timeoutWall="30"/>
+	<Tap slot="Key.J" hold="1"/>
+	<WaitUntil watch="Voxel.IslandSlot" target="VoxelGameMode" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="UI.NotificationShown" key="Voxel.IslandSlot" equals="1" timeoutFrames="30"/>
+	<Tap slot="Key.K" hold="1"/>
+	<WaitUntil watch="Voxel.IslandSaves" target="VoxelGameMode" equals="2" timeoutWall="30"/>
+	<Tap slot="Key.J" hold="1"/>
+	<WaitUntil watch="Voxel.IslandSlot" target="VoxelGameMode" equals="2" timeoutFrames="30"/>
+	<Tap slot="Key.J" hold="1"/>
+	<WaitUntil watch="Voxel.IslandSlot" target="VoxelGameMode" equals="0" timeoutFrames="30"/>
+	<Tap slot="Key.L" hold="1"/>
+	<WaitUntil watch="Voxel.IslandLoads" target="VoxelGameMode" equals="1" timeoutWall="30"/>
+	<Pass/>
+</Scenario>

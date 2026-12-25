@@ -1,0 +1,30 @@
+<Scene formatVersion="0" name="SceneLinkCells">
+	<!-- 스트리밍하는 씬을 링크 세계로 여는 테스트 장소. 시나리오 automation/world/scene_link_cells 가 쓴다. 보는 자가 문에서 3 m 라 곧 연다. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340728020" _localPosition="0,3,-6" _localRotation="0.26,0,0" _fovY="51.5662" _nearZ="0.1" _farZ="300" _priority="10" _role="Game" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Door">
+			<GameObject _schemaVersion="0" _name="Door" _bActive="true">
+				<_listComponent>
+					<SceneLinkComponent _localID="6301528874120931041" _localPosition="0,1,3" _boundary="Rectangle" _halfExtents="1,1.2,1" _worldName="Depot" _worldScene="guid:3b7d0c5e9a144f2c8d61a0b5f7e2c901" _worldPosition="600,0,0" _exitName="Exit" _preloadDistance="12" _openDistance="10" _releaseDistance="20" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="3" name="Viewer">
+			<GameObject _schemaVersion="0" _name="Viewer" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="6301528874120931042" _localPosition="0,1,0" />
+					<SignificanceSourceComponent _localID="6301528874120931043" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

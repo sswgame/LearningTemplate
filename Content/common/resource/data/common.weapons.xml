@@ -25,7 +25,7 @@
   <!-- 액션 플랫포머 싸움 시연(kitdemos)의 볼트 총 — 날아가는 탄 arena_bolt 를 쓰고 퍼짐이 없어 화면 평면에서 곧게 간다. 사격장은 Ammo.Bolt 를 받는 무기가 이것뿐이다. -->
   <Weapon id="platformer_bolter" projectile="arena_bolt" accepts="tag(Ammo.Bolt)" fireInterval="0.3" reloadTime="1" minSpread="0" maxSpread="0" spreadPerShot="0" spreadRecovery="0" recoilPitch="0" magazineSize="6" maxReserveAmmo="100" pelletCount="1"
           automatic="true"/>
-  <!-- 부착물 — 자리(slot)마다 하나이고, fits 는 총이 기본으로 장전하는 탄의 태그 조건이다. 치트 cheat.shooter.attach 로 붙인다(시나리오 game.testbed.shooter_3d_gun_handling). -->
+  <!-- 부착물 — 자리(slot)마다 하나이고, fits 는 총이 기본으로 장전하는 탄의 태그 조건이다. 치트 cheat.shooter.attach 로 붙인다(시나리오 game.shooter_3d.shooter_3d_gun_handling). -->
   <Attachment id="suppressor" slot="Muzzle" fits="tag(Ammo.Rifle) || tag(Ammo.Pistol)" fireSound="WeaponPistolFire" recoilScale="0.85" noiseScale="0.25">
     <Modifier field="Damage" value="0.9"/>
   </Attachment>

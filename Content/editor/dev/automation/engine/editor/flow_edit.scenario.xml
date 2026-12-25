@@ -13,7 +13,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="panel.resetOptional"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/engine/maps/editor_test.scene.xml"/>
+	<DevCommand line="scene.open dev/engine/maps/world/editor_test.scene.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
@@ -103,7 +103,7 @@
 	<EditorExpectObject name="PlacedCrate" selected="1"/>
 	<!-- ⑦ 다른 씬 → 저장한 씬 다시 열기(되돌리기 · 다시 실행으로 변경 표시가 켜져 있어 scene.new 는 확인 상자를 띄운다 — 확인 없이 여는 scene.open 을 쓴다) -->
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/engine/maps/editor_test.scene.xml"/>
+	<DevCommand line="scene.open dev/engine/maps/world/editor_test.scene.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>

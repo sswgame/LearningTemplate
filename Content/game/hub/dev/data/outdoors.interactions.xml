@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 야외 활동 장소(maps/outdoors)의 상호작용 — 상자 열기 · 줍기 · 나무 베기(도끼 태그, 연타) · 낚시(던지기 → 입질을 기다려 제때 누르기 → 감기 연타). -->
+<!-- 야외 활동 장소(maps/outdoor/outdoors)의 상호작용 — 상자 열기 · 줍기 · 나무 베기(도끼 태그, 연타) · 낚시(던지기 → 입질을 기다려 제때 누르기 → 감기 연타). -->
 <Interactions>
   <Interaction id="OpenChest" prompt="ui.interact.open" mode="Press" maxDistance="3" lineOfSight="false"/>
   <Interaction id="PickUp" prompt="ui.interact.pickup" mode="Press" maxDistance="3" lineOfSight="false"/>

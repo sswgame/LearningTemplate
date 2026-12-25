@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  RTS 매치 미니게임(starskirmish)의 리플레이 — 일꾼에게 낸 명령을 다시 연 판이 그대로 내는지 본다.
+  실행: App -scenario=dev/game/automation/star_skirmish/star_skirmish_replay.scenario.xml -unattended
+-->
+<Scenario name="game.star_skirmish.star_skirmish_replay" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="starskirmish"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Skirmish.Replaying" equals="0" timeoutFrames="120"/> <!-- 판이 열리면 값이 생긴다 -->
+	<WaitUntil watch="Skirmish.TriggerCount" equals="1" timeoutFrames="180"/>
+	<DevCommand line="skirmish.command smart worker 16 16"/>
+	<DevCommand line="skirmish.replay"/>
+	<Expect watch="Skirmish.Replaying" equals="1"/>
+	<Expect watch="Skirmish.PendingReplayCount" equals="1"/>
+	<WaitUntil watch="Skirmish.PendingReplayCount" equals="0" timeoutFrames="600"/>
+	<Pass/>
+</Scenario>

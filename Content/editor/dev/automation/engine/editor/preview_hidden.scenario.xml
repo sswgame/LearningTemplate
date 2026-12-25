@@ -7,7 +7,7 @@
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/preview_hidden.scenario.xml -unattended
 -->
 <Scenario name="editor.preview_hidden" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="Immediately" input="exclusive">
-	<DevCommand line="scene.open dev/engine/maps/editor_test.scene.xml"/>
+	<DevCommand line="scene.open dev/engine/maps/world/editor_test.scene.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>

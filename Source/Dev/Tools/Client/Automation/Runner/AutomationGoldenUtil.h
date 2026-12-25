@@ -100,7 +100,7 @@ namespace sw
     /** @struct AutomationGoldenMeta @brief 골든 옆 `*.golden.json` 한 편의 내용입니다 — 언제(커밋) · 어디서(백엔드) · 왜 · 그때 무엇을 쟀는지. */
     struct AutomationGoldenMeta
     {
-        string                    _scenarioID{}; ///< 골든을 쓴 시나리오의 에셋 id(`dev/game/automation/testbed/fog.scenario.xml`). 스크립트는 파일 이름 대신 이 칸으로 시나리오를 고른다
+        string                    _scenarioID{}; ///< 골든을 쓴 시나리오의 에셋 id(`dev/game/automation/outdoor/fog.scenario.xml`). 스크립트는 파일 이름 대신 이 칸으로 시나리오를 고른다
         string                    _backendTag{}; ///< `dx12` …(쿠킹 표의 명령줄 이름)
         string                    _platform{};   ///< `windows` · `linux`
         string                    _commit{};     ///< 기록한 작업 트리의 커밋(`git describe --always --dirty`, 고친 채면 `-dirty`)
@@ -142,7 +142,7 @@ namespace sw
         /** @brief 이 플랫폼의 골든 꼬리(Windows 는 빈 글, 나머지는 `.linux` · `.android` · `.web`)입니다. */
         [[nodiscard]] static string_view getPlatformTag();
         /**
-         * @brief 시나리오 @p scenarioSourceID(`dev/game/automation/testbed/fog.scenario.xml`)의 골든 폴더 id(`fixture/golden/dev/automation/testbed`)입니다.
+         * @brief 시나리오 @p scenarioSourceID(`dev/game/automation/outdoor/fog.scenario.xml`)의 골든 폴더 id(`fixture/golden/dev/automation/testbed`)입니다.
          * @details 콘텐츠 폴더 구조를 픽스처 도메인 아래에 그대로 비춘다 — 시나리오를 옮기면 골든 폴더도 같은 상대 자리로 따라간다(`move-asset`).
          */
         [[nodiscard]] static string makeGoldenFolderID( string_view scenarioSourceID );

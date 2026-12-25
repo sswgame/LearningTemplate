@@ -280,7 +280,7 @@
             "_p95FrameMilliseconds": null,
             "_peakMegabytes": null
         },
-        "game.testbed.load.star_skirmish_ai_skirmish": {
+        "game.star_skirmish.load.star_skirmish_ai_skirmish": {
             "_p95FrameMilliseconds": 4.35,
             "_peakMegabytes": {
                 "Animation": 0.0,

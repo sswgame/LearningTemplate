@@ -6,7 +6,7 @@
   실행: ctest -L load (항목 Scenario.testbed.load.kitroundstrategy) · App -scenario=dev/game/automation/testbed/load/kit_round_strategy.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.load.kit_round_strategy" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/editor/maps/fog/fog_showcase.scene.xml"/>
+	<Launch variable="gv_firstScene" value="dev/editor/maps/outdoor/fog_showcase.scene.xml"/>
 	<Load duration="170"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>
 	<!-- battlefield -->

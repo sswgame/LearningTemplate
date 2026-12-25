@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  허기 · 갈증 · 피로 · 마음 상태다(maps/survival_outdoors_demo 의 Homebody, 자율 행동). 시간 단위는 1 초(시연용).
+  허기 · 갈증 · 피로 · 마음 상태다(maps/gameplay/survival_outdoors_demo 의 Homebody, 자율 행동). 시간 단위는 1 초(시연용).
   음식은 `spoilAfter`(시간 단위)를 넘기면 상한 쪽 행동이 되고, 더러운 물은 배탈을 남긴다(끓이면 안전하다). 책은 지루함을 푼다.
 -->
 <NeedCatalog>

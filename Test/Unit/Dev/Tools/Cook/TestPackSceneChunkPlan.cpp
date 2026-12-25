@@ -234,7 +234,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
     SW_EXPECT_EQUAL( string( "common.shared.0.pack" ), listPack[0]._fileName );
     SW_EXPECT_EQUAL( string( "game.scene_hub_alpha.0.pack" ), listPack[1]._fileName );
     listPack.clear();
-    SW_EXPECT_TRUE( read.appendScenePackFiles( "dev/engine/maps/editor_test.scene.xml", listPack ) ); // 기동 필수 씬 — 목록에 없다
+    SW_EXPECT_TRUE( read.appendScenePackFiles( "dev/engine/maps/world/editor_test.scene.xml", listPack ) ); // 기동 필수 씬 — 목록에 없다
     SW_EXPECT_TRUE( listPack.empty() );
 
     SW_EXPECT_LOG( "PackChunkManifest.DuplicateChunk" );

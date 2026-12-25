@@ -8,7 +8,7 @@
 
 	조립은 그대로다: 무엇을 적용할지는 아래 `_listPermutation` 한 줄씩이고, 효과 자체는 각각
 	`post_bloom.hlsli` · `post_outline.hlsli` 의 함수다. 패스 단위로 나눠 쓰고 싶으면
-	`forward_pipeline_staged.xml` 이 그 형태 그대로 있다(시나리오 dev/game/automation/testbed/anti_aliasing 이 FXAA 그림을 대조한다).
+	`forward_pipeline_staged.xml` 이 그 형태 그대로 있다(시나리오 dev/game/automation/rendering/anti_aliasing 이 FXAA 그림을 대조한다).
 -->
 <RenderPipelineDesc _base="guid:5363b9b07b39f19f7739e3a91381eb30" _name="ForwardPipeline" _shadingModel="Forward">
 	<!-- 일부러 그리지 않는 기능. 데칼 · AO · 접촉 그림자는 장면 깊이를 기본 패스보다 먼저 읽어야 해 깊이 프리패스 판(forward_prepass_pipeline.xml)이 그린다.

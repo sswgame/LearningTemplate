@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/game/automation/rendering/fx_3d.scenario.xml",
+    "backend": "gl",
+    "platform": "windows",
+    "commit": "7445c515eba195eeeaa183b314da65c02c28ce4e-dirty",
+    "recordedUnixMs": 1798080278979,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

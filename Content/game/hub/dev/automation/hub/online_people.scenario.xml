@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  허브 사람들(소셜 · 거래 키트) — 프로세스 안 서버(Config/Server/Online/Hub.json)에 혼자 붙어 거절 길과 화면을 본다. 두 계정의 친구 · 거래 정산은 py -3 -m Scripts online-service-session people.
+  ① 없는 이름의 친구 신청은 서버가 거절한다(PeopleRefusedCount 1).
+  ② 접속하지 않은 상대에게 거는 거래는 서버가 거절한다(2).
+  ③ 친구 목록 화면(FriendListScreen — 게임 범위의 FriendList 모델)이 열리고 닫힌다.
+  실행: ctest -R Scenario.hub (체인)
+-->
+<Scenario name="game.hub.online_people" fixedDelta="0.0166667" timeoutFrames="20000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" needsModule="Game_Server_Social,Game_Server_Trade,Game_Server_Economy,Game_Client_Social">
+	<AllowLog id="LoginTicketKey.AccountKitNoTicketKeySecretEnvironment" reason="프로세스 안 개발 서버는 티켓 주 키 없이 개발 키를 쓴다 - 게임 접속 티켓을 쓰지 않는다"/>
+	<DevCommand line="online.local.start Config/Server/Online/Hub.json"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeout="20"/>
+	<DevCommand line="hub.online.login"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="20"/>
+	<!-- ① -->
+	<DevCommand line="hub.online.friend request nobody_here"/>
+	<WaitUntil watch="Hub.PeopleRefusedCount" equals="1" timeout="10"/>
+	<!-- ② -->
+	<DevCommand line="hub.online.trade invite hub_dev2"/>
+	<WaitUntil watch="Hub.PeopleRefusedCount" equals="2" timeout="10"/>
+	<Expect watch="Hub.TradeSettledCount" equals="0"/>
+	<!-- ③ 첫 패드 입력은 기본 포커스(Refresh), 오른쪽이 Close -->
+	<DevCommand line="social.friendlist common/ui/online/friend_list.ui.xml"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:27cd0e45d2cf8ca5ec7be85ff3a37560" timeoutFrames="30"/>
+	<Expect watch="Hub.FriendCount" equals="0"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Refresh" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Close" timeoutFrames="10"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
+	<!-- ④ 연령 규칙: 결제는 나이를 확인하지 않으면 막히고 성인은 스토어 화면까지 간다(가짜 다리 — 실제 결제 없음). 채팅은 미상이면 켜져 있고(서버 없는 기록이라 Unavailable),
+	     14 세 미만(2020 년생)으로 답하면 채팅 · 거래가 Forbidden 으로 끝난다. -->
+	<DevCommand line="rating.reset"/>
+	<DevCommand line="hub.online.storepurchase gem_pack" expect="Failed"/>
+	<Expect watch="Hub.StorePurchaseOpened" equals="0"/>
+	<DevCommand line="hub.online.chat hello"/>
+	<Expect watch="Hub.ChatRefusal" is="Unavailable"/>
+	<!-- 월 결제 한도 판정에는 이번 달 결제 금액이 필요하다(지갑 응답). 성인은 열리고, 19 세 미만은 7 만 원을 넘는 gem_whale(99,000 원)이 막힌다 -->
+	<DevCommand line="hub.online.wallet"/>
+	<WaitUntil watch="Hub.EconomyMonthPaid" atLeast="0" timeout="10"/>
+	<DevCommand line="rating.answer 1990 1"/>
+	<DevCommand line="hub.online.storepurchase gem_pack"/>
+	<Expect watch="Hub.StorePurchaseOpened" equals="1"/>
+	<DevCommand line="rating.reset"/>
+	<DevCommand line="rating.answer 2010 1"/>
+	<DevCommand line="hub.online.storepurchase gem_whale" expect="Failed"/>
+	<ExpectLog id="StorePurchaseFlow.AgeRestricted" count="1"/> <!-- 나이 미상의 gem_pack -->
+	<ExpectLog id="StorePurchaseFlow.MonthlyLimit" count="1"/> <!-- 19 세 미만의 gem_whale(99,000 원) -->
+	<Expect watch="Hub.StorePurchaseOpened" equals="1"/>
+	<DevCommand line="hub.online.storepurchase gem_pack"/>
+	<Expect watch="Hub.StorePurchaseOpened" equals="2"/>
+	<DevCommand line="rating.reset"/>
+	<DevCommand line="rating.answer 2020 1"/>
+	<DevCommand line="hub.online.chat hello"/>
+	<Expect watch="Hub.ChatRefusal" is="Forbidden"/>
+	<DevCommand line="hub.online.trade invite hub_dev2"/>
+	<WaitUntil watch="Hub.PeopleRefusedCount" equals="3" timeout="10"/>
+	<Expect watch="Hub.TradeRefusal" is="Forbidden"/>
+	<DevCommand line="rating.reset"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

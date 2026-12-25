@@ -33,7 +33,7 @@
     <Wrinkle region="EyeCorner" mask="2"><Source expression="Happy" weight="0.8"/></Wrinkle>
     <Wrinkle region="Smile" mask="4"><Source expression="Happy" weight="1"/></Wrinkle>
   </BodyProfile>
-  <!-- 몸 동작 무대(maps/body_customization)의 해골 — 굽 높이 0.08 m(몸 채널 층), 몸통은 조금 더 출렁인다. -->
+  <!-- 몸 동작 무대(maps/avatar/body_customization)의 해골 — 굽 높이 0.08 m(몸 채널 층), 몸통은 조금 더 출렁인다. -->
   <BodyProfile id="BodyDemoWarrior" _base="HumanoidBase">
     <BodyChannel name="Heel.Height" value="0.08" priority="-10" blend="Max"/>
     <Jiggle group="Torso" stiffness="0.25" maxSwingDegrees="12"/>

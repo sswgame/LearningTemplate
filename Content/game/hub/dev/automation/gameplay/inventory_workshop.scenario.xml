@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  가방 화면의 장비 손보기 — 무대 maps/gameplay/inventory_demo 의 Player. 패드만으로 동작 메뉴(X)를 연다. 값으로 판정한다(골든 없음).
+  ① 보석을 집고(A) 검의 메뉴 → Socket 으로 끼운다 ② 메뉴 → Remove 로 빼면 가방으로 돌아온다 ③ 메뉴 → Disassemble 은 확인 창을 거쳐 재료가 된다.
+  실행: App -scenario=dev/game/automation/gameplay/inventory_workshop.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.testbed.inventoryWorkshop" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/game/maps/gameplay/inventory_demo.scene.xml"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
+	<DevCommand line="equipment.give Player blade_rune"/>
+	<DevCommand line="equipment.give Player gem_nova"/>
+
+	<DevCommand line="exec InventoryDemo openInventory"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:d4b9aba48e79036f07eeadf7ef2ccbc4" timeoutFrames="30"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Slot0" timeoutFrames="10"/>
+
+	<!-- ① 보석(Slot1)을 집고 검(Slot0)의 메뉴 → Socket -->
+	<Tap slot="Gamepad.DPadRight" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Slot1" timeoutFrames="10"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="Inventory.HeldSlot" equals="1" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadLeft" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Slot0" timeoutFrames="10"/>
+	<Tap slot="Gamepad.X" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="ActUse" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="ActEquip" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/> <!-- Split 은 꺼져 있어 건너뛴다 -->
+	<WaitUntil watch="UI.FocusedWidget" is="ActDrop" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="ActSocket" timeoutFrames="10"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="Equipment.ItemCount" target="Player" key="gem_nova" equals="0" timeoutFrames="10"/>
+	<Expect watch="Inventory.LastResult" is="Ok"/>
+
+	<!-- ② 메뉴 → Remove(끼운 것이 있어 켜진다. 집은 것이 없어 Socket 은 꺼져 있다) -->
+	<WaitUntil watch="UI.FocusedWidget" is="Slot0" timeoutFrames="10"/>
+	<Tap slot="Gamepad.X" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="ActUse" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="ActEquip" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="ActDrop" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="ActUnsocket" timeoutFrames="10"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="Equipment.ItemCount" target="Player" key="gem_nova" equals="1" timeoutFrames="10"/>
+
+	<!-- ③ 분해(확인 창의 기본 포커스는 Accept). 강화는 재료(iron_shard)가 없어 꺼져 있다 -->
+	<WaitUntil watch="UI.FocusedWidget" is="Slot0" timeoutFrames="10"/>
+	<Tap slot="Gamepad.X" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="ActUse" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="ActEquip" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="ActDrop" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="ActDisassemble" timeoutFrames="10"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:7380c60af64226c592f196082c98f89d" timeoutFrames="30"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Accept" timeoutFrames="10"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="Equipment.ItemCount" target="Player" key="blade_rune" equals="0" timeoutFrames="20"/>
+	<Expect watch="Equipment.ItemCount" target="Player" key="iron_shard" equals="2"/>
+	<Pass/>
+</Scenario>

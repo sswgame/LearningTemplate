@@ -12,7 +12,7 @@
 	<DevCommand line="panel.resetOptional"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/editor/maps/env_showcase.scene.xml"/>
+	<DevCommand line="scene.open dev/editor/maps/surface/env_showcase.scene.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>

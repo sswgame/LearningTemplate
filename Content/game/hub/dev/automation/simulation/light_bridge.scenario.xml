@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  빛 다리 — 방출구에서 8 m 앞 벽까지 판이 늘어나 상자를 받친다. 곁에서 떨어진 상자만 바닥 감지 볼륨에 든다.
+  실행: ctest -R Scenario.game.testbed.light_bridge
+-->
+<Scenario name="game.simulation.light_bridge" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/game/maps/simulation/light_bridge.scene.xml"/>
+	<WaitUntil watch="Object.Property" target="Bridge" key="LightBridgeComponent._length" atLeast="7.9" timeoutFrames="180"/>
+	<Expect watch="Object.Property" target="Bridge" key="LightBridgeComponent._length" atMost="8.1"/>
+	<WaitUntil watch="Object.Property" target="UnderBeside" key="TriggerComponent._fireCount" atLeast="1" timeoutFrames="240"/>
+	<Expect watch="Object.Property" target="UnderBridge" key="TriggerComponent._fireCount" atMost="0"/>
+	<Pass/>
+</Scenario>

@@ -37,7 +37,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus scene_view"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/engine/maps/editor_test.scene.xml"/>
+	<DevCommand line="scene.open dev/engine/maps/world/editor_test.scene.xml"/>
 	<EditorWaitStable/>
 	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>

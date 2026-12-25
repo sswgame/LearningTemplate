@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  공용 어빌리티 카탈로그(게임 기능 HubAbilities 가 게임 범위에 건다) — 지역 효과 시연(maps/zone_showcase · surfaceinteraction)과 마을(maps/hub) 주민, 아레나 미니게임(minigames/ability_arena)의 이펙트 · 어빌리티 · 세트.
+  공용 어빌리티 카탈로그(게임 기능 HubAbilities 가 게임 범위에 건다) — 지역 효과 시연(maps/gameplay/zone_showcase · surfaceinteraction)과 마을(maps/hub) 주민, 아레나 미니게임(minigames/ability_arena)의 이펙트 · 어빌리티 · 세트.
   지역 프로필(zones/*.zone.xml)은 이펙트를 정본으로 쓴다: 가라앉음은 머문 시간만큼 쌓이는 스택(SinkDepth · MoveSpeedScale 를 스택 수만큼 바꾼다),
   감속은 MovementConstraint 가 읽는 속성(MoveSpeedScale), 상태는 태그(삼켜짐 · 끌려감 · 화상 · 중독). 저항 · 면역은 대상 쪽이다 —
   화염 면역은 이펙트의 BlockedTag(State.Fireproof), 저항은 지역의 식이 대상 속성(FireResist)을 읽는다.
@@ -120,7 +120,7 @@
       <Attribute name="Armor" base="0"/>
     </AttributeSet>
   </AbilitySet>
-  <!-- 근접 판정 무대(maps/melee_duel)의 휘두르는 쪽 -->
+  <!-- 근접 판정 무대(maps/avatar/melee_duel)의 휘두르는 쪽 -->
   <AbilitySet id="MeleeDuel.Fighter">
     <AttributeSet class="Combat">
       <Attribute name="Health" base="50"/>
@@ -174,7 +174,7 @@
     </AttributeSet>
   </AbilitySet>
 
-  <!-- 가방 규칙 · 퀵슬롯 · 매크로 무대(dev maps/inventory_rules_demo): 회복 스킬 하나를 가진 걷는 캐릭터. -->
+  <!-- 가방 규칙 · 퀵슬롯 · 매크로 무대(dev maps/gameplay/inventory_rules_demo): 회복 스킬 하나를 가진 걷는 캐릭터. -->
   <AbilitySet id="InventoryWalker">
     <AttributeSet class="Combat">
       <Attribute name="Health" base="100"/>
@@ -527,7 +527,7 @@
   </AbilitySet>
 
   <!-- ===================================================================== -->
-  <!-- 캐릭터 성장(maps/zone_showcase 의 Walker, CharacterGrowthComponent). 이펙트 레벨 = 캐릭터 레벨 · 스탯에 쓴 점수 + 1 · 어빌리티 레벨 -->
+  <!-- 캐릭터 성장(maps/gameplay/zone_showcase 의 Walker, CharacterGrowthComponent). 이펙트 레벨 = 캐릭터 레벨 · 스탯에 쓴 점수 + 1 · 어빌리티 레벨 -->
   <!-- ===================================================================== -->
 
   <!-- 성장 표 — 레벨 1 은 0, 4 부터는 마지막 값 -->

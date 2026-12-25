@@ -140,7 +140,7 @@
   <Item id="husk_charm" name="Husk Charm" category="Trinket"><Stats damage="1"/><MetroidvaniaCharm cost="1"/></Item>
   <!-- 게시판 의뢰 보상(caverns.metroidvania.xml 의 <Quest charm>). 끼고 그 지역 지도를 사면 HUD 가 지금 방을 보인다. -->
   <Item id="compass" name="Wayward Compass" category="Trinket"><MetroidvaniaCharm cost="1" compass="true"/></Item>
-  <!-- 파수꾼 장비(시연 maps/equipment_demo) — 낀 동안의 효과(wornEffects) · 어빌리티 칸(sockets) · 강화(enhance) · 분해(<Salvage>) · 귀속(bound).
+  <!-- 파수꾼 장비(시연 maps/avatar/equipment_demo) — 낀 동안의 효과(wornEffects) · 어빌리티 칸(sockets) · 강화(enhance) · 분해(<Salvage>) · 귀속(bound).
        투구와 장화는 세트 Warden 이다(appearance.equipmentsets.xml). -->
   <Item id="helm_warden" name="Warden Helm" category="Armor" slot="Head" visual="helmet_knight_gilded" tags="Armor.Heavy" wornEffects="GE_WardenVigor" sockets="Gem" enhance="ForgeArmor"><Stats armor="3"/><Salvage item="iron_shard" count="1"/>
     <!-- 진화 — 두 단계 강화한 투구는 조각 하나로 정예 투구(되돌릴 수 있다), 수호 보석을 쓰면 현자 투구(되돌릴 수 없다). -->
@@ -192,7 +192,7 @@
   <!-- 좀비 생존의 착용 강화복(PowerArmorComponent)과 동력 코어. 외형이 없다. -->
   <Item id="power_suit" name="Power Suit" category="Armor" weight="6"/>
   <Item id="power_core" name="Power Core" category="Material" maxStack="10" weight="1"/>
-  <!-- 사실주의 중세 RPG(maps/medieval, MedievalDemoComponent). 겹 갑옷(ArmorLayer)의 피해 감소는 덮는 부위마다 곱한다. 외형이 없다. -->
+  <!-- 사실주의 중세 RPG(maps/gameplay/medieval, MedievalDemoComponent). 겹 갑옷(ArmorLayer)의 피해 감소는 덮는 부위마다 곱한다. 외형이 없다. -->
   <Item id="med_gambeson" name="Quilted Aketon" category="Armor" slot="Gambeson" tags="Cloth"><ArmorLayer parts="Torso,Arm" blunt="0.4" slash="0.2" pierce="0.1"/></Item>
   <Item id="med_hauberk" name="Riveted Hauberk" category="Armor" slot="Mail" tags="Armor.Heavy"><ArmorLayer parts="Torso,Arm" blunt="0.1" slash="0.6" pierce="0.3"/></Item>
   <Item id="med_breastplate" name="Smith's Breastplate" category="Armor" slot="Plate" tags="Armor.Heavy"><ArmorLayer parts="Torso" blunt="0.2" slash="0.5" pierce="0.5"/></Item>

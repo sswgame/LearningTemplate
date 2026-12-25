@@ -1,7 +1,7 @@
 /**
  * @file SquadBattleDemoComponent.h
  * @brief 수집형 분대전(`SquadBattle`)의 게임 연결입니다. 폰의 버튼으로 교체 · 엄폐 사격 · 조준 · 버스트를 하고, 탑 · 반복 던전(축복) · 길드 협동 보스 순위 · 일러스트 터치 대화를 돌립니다.
- * @details 시나리오: `dev/game/automation/testbed/squad_battle.scenario.xml`(무대 maps/squad_battle). 폰이 있는 오브젝트에 붙인다.
+ * @details 시나리오: `dev/game/automation/gameplay/squad_battle.scenario.xml`(무대 maps/gameplay/squad_battle). 폰이 있는 오브젝트에 붙인다.
  */
 #pragma once
 #include "Core/Base/Duration.h"

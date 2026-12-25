@@ -7,7 +7,7 @@
 -->
 <Scenario name="game.testbed.load.online_services" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive" needsModule="Game_Server_Mailbox,Game_Server_Economy,Game_Server_Social,Game_Server_Trade,Game_Server_Matchmaking,Game_Client_Social">
 	<AllowLog id="LoginTicketKey.AccountKitNoTicketKeySecretEnvironment" reason="프로세스 안 개발 서버는 티켓 주 키 없이 개발 키를 쓴다 - 게임 접속 티켓을 쓰지 않는다"/>
-	<Launch variable="gv_firstScene" value="dev/game/maps/commerce_demo.scene.xml"/>
+	<Launch variable="gv_firstScene" value="dev/game/maps/gameplay/commerce_demo.scene.xml"/>
 	<Load duration="40"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="online.local.start Config/Server/Online/Hub.json"/>

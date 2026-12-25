@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  씬 회로의 Flag 노드가 월드 플래그를 출력 수준에 맞추는지 본다(GimmickComponent → GameStateComponent, 소스 엔진 env_global 자리).
+  무대 maps/gameplay/gimmick_showcase 의 ShowcaseLogic: Timer(2 초) → Toggle → Flag(showcase.flip). 같은 오브젝트에 GameStateComponent 가 플래그 주인이다.
+  ① Toggle 이 켜지면 플래그가 1 이 된다. ② 다시 꺼지면 회로가 주인이라 플래그를 지운다(0).
+  판정은 감시 값 Session.Flag 다(사진 없음).
+  실행: App -scenario=dev/game/automation/gameplay/gimmick_flag.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.gameplay.gimmick_flag" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/editor/maps/gameplay/gimmick_showcase.scene.xml"/>
+	<WaitUntil watch="Session.Flag" key="showcase.flip" equals="1" timeoutFrames="240"/>
+	<WaitUntil watch="Session.Flag" key="showcase.flip" equals="0" timeoutFrames="240"/>
+	<WaitUntil watch="Session.Flag" key="showcase.flip" equals="1" timeoutFrames="240"/>
+	<ExpectLog id="GimmickComponent.FlagOwnerMissing" count="0"/>
+	<!-- 콘텐츠 규칙 showcase.rule 의 `_flag`: 값이 바뀌면 월드 플래그가 따라간다 -->
+	<WaitUntil watch="Session.Flag" key="showcase.rule" equals="1" timeoutFrames="60"/>
+	<DevCommand line="exec ShowcaseLogic setRule showcase.rule 0"/>
+	<WaitUntil watch="Session.Flag" key="showcase.rule" equals="0" timeoutFrames="60"/>
+	<Pass/>
+</Scenario>

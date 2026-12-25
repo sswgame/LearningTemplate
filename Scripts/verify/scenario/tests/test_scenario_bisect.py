@@ -54,14 +54,14 @@ class FindLatestPerBackendFolderTest(unittest.TestCase):
             root = Path(temp)
             now = time.time()
             _write_reports(root / 'kitmodulereload' / 'per-backend-1', ['editor.bug_report', 'kitmodulereload'], now - 100)
-            _write_reports(root / 'kitmodulereload' / 'per-backend-2', ['game.testbed.boat', 'kitmodulereload'], now)
+            _write_reports(root / 'kitmodulereload' / 'per-backend-2', ['game.simulation.boat', 'kitmodulereload'], now)
             chosen = find_latest_per_backend_folder(root, {'editor.bug_report', 'kitmodulereload'}, root / 'no-chain.log')
             self.assertEqual(chosen, root / 'kitmodulereload' / 'per-backend-1')
 
     def test_no_matching_folder_is_none(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            _write_reports(root / 'x' / 'per-backend-1', ['game.testbed.boat'], time.time())
+            _write_reports(root / 'x' / 'per-backend-1', ['game.simulation.boat'], time.time())
             self.assertIsNone(find_latest_per_backend_folder(root, {'editor.bug_report'}, root / 'no-chain.log'))
 
 

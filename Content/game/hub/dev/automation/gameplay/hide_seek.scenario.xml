@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  숨바꼭질. GameChain 은 잡힌 사람이 술래가 되어 옆 사람까지 잡고(A-C 는 잡는 반지름 밖), 2 라운드는 첫 술래가 B 로 바뀐다.
+  GamePenalty 는 미끼를 찍어 5 초 벌점을 받아 6 초 판이 1 초 만에 끝난다(150 걸음 시한이 벌점을 가른다).
+  GameClone: 숨는 시간에 복제를 세우고 자리를 뜨면, 술래가 복제를 건드려 주인이 잡힌다. 파란 벽 곁의 스포이트는 파란색을 딴다.
+  GamePaint: 빨간 벽 색을 따 칠하고 자세를 고정하면 걷지 못하고, 섞여 있어 잡는 반지름 1.8 m 거리에서도 살아남는다. 자세를 풀면 잡히고 자리가 드러난다.
+  붓칠 단추(V)를 누르면 캐릭터별 색 텍스처에 자국이 남는다.
+  놓은 소품을 저장한 뒤 하나 더 놓고 불러오면 저장한 수로 돌아간다.
+  실행: ctest -R Scenario.game.testbed.hide_seek
+-->
+<Scenario name="game.gameplay.hide_seek" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/game/maps/gameplay/hide_seek.scene.xml"/>
+	<WaitUntil watch="Object.Property" target="GamePenalty" key="HideSeekComponent._winner" equals="1" timeoutFrames="150"/>
+	<Expect watch="Object.Property" target="GamePenalty" key="HideSeekComponent._wrongPickCount" equals="1"/>
+	<WaitUntil watch="Object.Property" target="GameChain" key="HideSeekComponent._round" equals="1" timeoutFrames="150"/>
+	<WaitUntil watch="Object.Property" target="GameChain" key="HideSeekComponent._seekerCount" equals="3" timeoutFrames="150"/>
+	<Expect watch="Object.Property" target="GameChain" key="HideSeekComponent._winner" equals="0"/>
+
+	<!-- 복제: 숨는 시간(6 초) 안에 세우고 벗어난다 -->
+	<Intent pawn="CloneHider" buttons="HS.Clone" frames="2"/>
+	<WaitUntil watch="HideSeek.Clones" target="CloneHider" equals="1" timeoutFrames="30"/>
+	<Intent pawn="CloneHider" move="1,0" frames="60"/>
+	<WaitUntil watch="Object.X" target="CloneHider" atLeast="4.5" timeoutFrames="90"/>
+	<AdvanceSimulation frames="20"/>
+	<Intent pawn="CloneHider" buttons="HS.Pick" frames="2"/>
+	<WaitUntil watch="HideSeek.BrushRed" target="CloneHider" near="0.2" tolerance="0.01" timeoutFrames="30"/>
+
+	<!-- 스포이트 · 칠하기 · 자세 고정 · 휘파람 -->
+	<Intent pawn="PaintHider" buttons="HS.Pick,HS.Paint" frames="2"/>
+	<WaitUntil watch="Paint.Red" target="PaintHider" near="0.8" tolerance="0.01" timeoutFrames="30"/>
+	<Expect watch="HideSeek.BrushRed" target="PaintHider" near="0.8" tolerance="0.01"/>
+	<WaitUntil watch="Object.Property" target="PaintHider" key="HideSeekViewComponent._colorMatch" equals="1" timeoutFrames="30"/>
+	<!-- 붓칠: 누르는 동안 보는 쪽 면에 자국이 남고, 보는 쪽을 돌리면 다른 면이 칠해진다 -->
+	<Expect watch="Paint.Strokes" target="PaintHider" equals="0"/>
+	<Intent pawn="PaintHider" buttons="HS.Brush" frames="4"/>
+	<WaitUntil watch="Paint.Strokes" target="PaintHider" equals="1" timeoutFrames="30"/>
+	<Intent pawn="PaintHider" buttons="HS.Brush" yaw="90" frames="4"/>
+	<WaitUntil watch="Paint.Strokes" target="PaintHider" equals="2" timeoutFrames="30"/>
+	<Expect watch="Paint.Red" target="PaintHider" near="0.8" tolerance="0.01"/>
+	<Intent pawn="PaintHider" buttons="HS.Pose" frames="2"/>
+	<WaitUntil watch="Object.Property" target="PaintHider" key="HideSeekViewComponent._pose" equals="1" timeoutFrames="30"/>
+	<Intent pawn="PaintHider" move="1,0" frames="30"/>
+	<AdvanceSimulation frames="40"/>
+	<Expect watch="Object.X" target="PaintHider" near="1.8" tolerance="0.1"/>
+	<Intent pawn="PaintHider" buttons="HS.Whistle" frames="2"/>
+	<WaitUntil watch="Object.Property" target="PaintHider" key="HideSeekViewComponent._revealed" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Object.Property" target="PaintHider" key="HideSeekViewComponent._revealed" equals="0" timeoutFrames="120"/>
+
+	<!-- 술래가 복제를 건드려 주인이 잡힌다. 본체는 반지름 밖이다 -->
+	<WaitUntil watch="Object.Property" target="GameClone" key="HideSeekComponent._seekerCount" equals="2" timeoutFrames="480"/>
+	<Expect watch="Object.X" target="CloneHider" atLeast="4.5"/>
+	<Expect watch="HideSeek.Clones" target="CloneHider" equals="0"/>
+
+	<!-- 찾는 시간이 흘러도 섞인 숨는 사람은 살아 있고, 자세를 풀면 잡힌다 -->
+	<WaitUntil watch="Object.Property" target="GamePaint" key="HideSeekComponent._elapsed" atLeast="0.5" timeoutFrames="600"/>
+	<Expect watch="Object.Property" target="GamePaint" key="HideSeekComponent._seekerCount" equals="1"/>
+	<Intent pawn="PaintHider" buttons="HS.Pose" frames="2"/>
+	<WaitUntil watch="Object.Property" target="GamePaint" key="HideSeekComponent._winner" equals="0" timeoutFrames="30"/>
+	<WaitUntil watch="Object.Property" target="PaintHider" key="HideSeekViewComponent._revealed" equals="1" timeoutFrames="30"/>
+
+	<!-- 사용자 맵: 놓기 → 저장 → 하나 더 → 불러오기 -->
+	<Intent pawn="PaintHider" buttons="HS.Place" frames="2"/>
+	<WaitUntil watch="HideSeek.Placed" target="GamePaint" equals="1" timeoutFrames="30"/>
+	<Intent pawn="PaintHider" buttons="HS.SaveMap" frames="2"/>
+	<WaitUntil watch="HideSeek.Saved" target="GamePaint" equals="1" timeoutFrames="120"/>
+	<Intent pawn="PaintHider" buttons="HS.Place" frames="2"/>
+	<WaitUntil watch="HideSeek.Placed" target="GamePaint" equals="2" timeoutFrames="30"/>
+	<Intent pawn="PaintHider" buttons="HS.LoadMap" frames="2"/>
+	<WaitUntil watch="HideSeek.Placed" target="GamePaint" equals="1" timeoutFrames="120"/>
+	<Pass/>
+</Scenario>

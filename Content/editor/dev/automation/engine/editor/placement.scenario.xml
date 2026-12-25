@@ -16,7 +16,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="panel.resetOptional"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/engine/maps/editor_test.scene.xml"/>
+	<DevCommand line="scene.open dev/engine/maps/world/editor_test.scene.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>

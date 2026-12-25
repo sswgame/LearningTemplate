@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 폭파 라운드 시험장(maps/bomb_round.scene.xml)의 설치 · 해체. 0.5 초 누르고 있기다. -->
+<!-- 폭파 라운드 시험장(maps/gameplay/bomb_round.scene.xml)의 설치 · 해체. 0.5 초 누르고 있기다. -->
 <Interactions>
   <Interaction id="BombPlant" prompt="ui.interact.plant" mode="Hold" duration="0.5" maxDistance="3" lineOfSight="false"/>
   <Interaction id="BombDefuse" prompt="ui.interact.defuse" mode="Hold" duration="0.5" maxDistance="3" lineOfSight="false"/>

@@ -12,7 +12,7 @@
   "_split": {
     "_maxPackBytes": 4294967040,
     "_listChunkRule": [],
-    "_listScenePattern": [ "game/maps/*/*.scene.xml", "dev/*/maps/*.scene.xml", "dev/*/maps/*/*.scene.xml" ]
+    "_listScenePattern": [ "game/maps/*/*.scene.xml", "dev/*/maps/*/*.scene.xml" ]
   },
   "_bExcludeRawShaderSource": true,
   "_listGlobalExcludeFolder": [

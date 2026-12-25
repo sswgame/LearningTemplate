@@ -10,7 +10,7 @@
 	<Scratch from="dev/editor/automation/engine/editor/sequencer_keys" as="scratch/panelsloadsequencer"/>
 	<Scratch from="dev/editor/automation/engine/editor/sprite_clip_region" as="scratch/panelsloadspriteclip"/>
 	<Scratch from="dev/editor/automation/engine/editor/audio_graph" as="scratch/panelsloadaudiograph"/>
-	<Scratch from="dev/editor/automation/testbed/shared_conditions" as="scratch/panelsloadconditions"/>
+	<Scratch from="dev/editor/automation/gameplay/shared_conditions" as="scratch/panelsloadconditions"/>
 	<Scratch from="game/audio/hub" as="scratch/panelsloadaudioevents"/>
 	<Scratch from="engine/input" as="scratch/panelsloadinputmap"/>
 	<Scratch from="engine/environment" as="scratch/panelsloaddatatable"/>
@@ -30,7 +30,7 @@
 	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/engine/maps/editor_test.scene.xml"/>
+	<DevCommand line="scene.open dev/engine/maps/world/editor_test.scene.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>

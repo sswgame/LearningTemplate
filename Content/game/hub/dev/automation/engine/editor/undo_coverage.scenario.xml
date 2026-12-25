@@ -19,7 +19,7 @@
 	<Scratch from="dev/editor/automation/engine/editor/sequencer_keys" as="scratch/undocoveragesequencer"/>
 	<Scratch from="dev/editor/automation/engine/editor/sprite_clip_region" as="scratch/undocoveragespriteclip"/>
 	<Scratch from="dev/editor/automation/engine/editor/audio_graph" as="scratch/undocoverageaudiograph"/>
-	<Scratch from="dev/editor/automation/testbed/shared_conditions" as="scratch/undocoveragebehaviortree"/>
+	<Scratch from="dev/editor/automation/gameplay/shared_conditions" as="scratch/undocoveragebehaviortree"/>
 	<Scratch from="game/audio/hub" as="scratch/undocoverageaudioevents"/>
 	<Scratch from="engine/input" as="scratch/undocoverageinputmap"/>
 	<Scratch from="engine/environment" as="scratch/undocoveragedatatable"/>
@@ -29,7 +29,7 @@
 	<Scratch from="dev/engine/materials/matgraph" as="scratch/materials/undocoveragematgraph"/>
 	<Scratch from="common/rigs" as="scratch/undocoverageretarget"/>
 	<Scratch from="dev/editor/automation/engine/editor/vfx_auto_reload" as="scratch/undocoveragevfx"/>
-	<DevCommand line="scene.open dev/engine/maps/editor_test.scene.xml"/>
+	<DevCommand line="scene.open dev/engine/maps/world/editor_test.scene.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>

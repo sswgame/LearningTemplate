@@ -11,7 +11,7 @@
 <AdventureRegionCatalog>
 	<Region id="hearth" name="Hearthstead" min="-10,-8" max="10,8" respawn="0,0" startQuest="ember_oath" visitedFlag="velmora.visited.hearth">
 		<Camp id="hearth_camp" at="-3,3"/>
-		<!-- 유물 능력의 물체 · 발판 · 주민(automation/testbed/velmora_relics 가 차례로 쓴다). at 은 평면 (x, z). -->
+		<!-- 유물 능력의 물체 · 발판 · 주민(automation/velmora/velmora_relics 가 차례로 쓴다). at 은 평면 (x, z). -->
 		<Prop id="iron_crate" at="2,0" kind="Metal"/>
 		<Prop id="cracked_rock" at="2,-2.2" kind="Rock"/>
 		<Prop id="fallen_log" at="-2,2.5" kind="Wood"/>
@@ -32,7 +32,7 @@
 		<!-- 흩어진 퍼즐: 쇳덩이를 자석으로 옮겨 판에 올린다. -->
 		<Prop id="fern_ingot" at="16,5" kind="Metal"/>
 		<Plate id="fern_plate" at="16,2" radius="1" flag="velmora.relic.fern_plate" gold="8"/>
-		<!-- 흩어진 퍼즐(automation/testbed/velmora_puzzles): 3 초 달리기, 금속 · 물 띠에 전기 잇기(쇠막대를 띠에 놓고 폭풍), 화로 자리에 불 붙이기. -->
+		<!-- 흩어진 퍼즐(automation/velmora/velmora_puzzles): 3 초 달리기, 금속 · 물 띠에 전기 잇기(쇠막대를 띠에 놓고 폭풍), 화로 자리에 불 붙이기. -->
 		<Plate id="fern_race" at="12,-4" radius="1" flag="velmora.relic.fern_race" gold="6" kind="Race" end="12,4" time="3"/>
 		<Prop id="fern_rod" at="13,-4.5" kind="Metal"/>
 		<Cell at="15.5,-4.5" material="Metal"/>
@@ -43,7 +43,7 @@
 		<Plate id="wire_plate" at="19.5,-4.5" radius="0.5" flag="velmora.relic.wire_plate" gold="8" kind="Charge"/>
 		<Plate id="brazier_plate" at="19.5,-2.5" radius="0.5" flag="velmora.relic.brazier_plate" gold="4" kind="Burn"/>
 	</Region>
-	<!-- 난롯마을 북쪽의 어스름 분지(automation/testbed/velmora_hero). 병사는 플레이어를 알아채기 전에는 서 있다. 둘은 부름이 닿는 거리(4 m), 셋째는 부름 밖 · 몸을 보는 거리(6 m) 안이다. -->
+	<!-- 난롯마을 북쪽의 어스름 분지(automation/velmora/velmora_hero). 병사는 플레이어를 알아채기 전에는 서 있다. 둘은 부름이 닿는 거리(4 m), 셋째는 부름 밖 · 몸을 보는 거리(6 m) 안이다. -->
 	<Region id="duskhollow" name="Duskhollow" min="-10,8" max="10,28" respawn="0,9" visitedFlag="velmora.visited.duskhollow" clearedFlag="velmora.cleared.duskhollow">
 		<Hall monster="husk_soldier" at="0,16"/>
 		<Hall monster="husk_soldier" at="3,16"/>

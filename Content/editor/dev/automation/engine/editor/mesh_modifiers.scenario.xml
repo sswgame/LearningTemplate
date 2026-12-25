@@ -15,7 +15,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="panel.resetOptional"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/editor/maps/destruction_showcase.scene.xml"/>
+	<DevCommand line="scene.open dev/editor/maps/simulation/destruction_showcase.scene.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ObjectCount" atLeast="9" timeoutFrames="600"/>
 	<EditorWaitStable/>

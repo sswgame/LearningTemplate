@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 성장 시연(maps/zone_showcase 의 Walker)의 스킬 트리 — toughness 는 패시브, focus 는 액티브 버프 어빌리티를 준다. -->
+<!-- 성장 시연(maps/gameplay/zone_showcase 의 Walker)의 스킬 트리 — toughness 는 패시브, focus 는 액티브 버프 어빌리티를 준다. -->
 <SkillTreeCatalog>
 	<Tree id="zone_hero">
 		<Skill id="toughness" ability="GA_HeroToughness" maxRank="3"/>

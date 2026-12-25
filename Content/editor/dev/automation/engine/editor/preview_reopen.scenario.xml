@@ -14,7 +14,7 @@
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/preview_reopen.scenario.xml -unattended (백엔드 vk · dx11 · gl 도 같다)
 -->
 <Scenario name="editor.preview_reopen" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="Immediately" input="exclusive">
-	<DevCommand line="scene.open dev/engine/maps/editor_test.scene.xml"/>
+	<DevCommand line="scene.open dev/engine/maps/world/editor_test.scene.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>

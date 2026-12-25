@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  사격장 난입 — 난입을 부르면 예고 뒤 상대 저격수가 서고, 조준선을 비추다 쏜다(무적이라 체력 대신 발사 수를 본다). 쓰러뜨려 끝나는 것은 단위 테스트가 본다.
+  실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_invasion.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
+-->
+<Scenario name="game.shooter_3d.shooter_3d_invasion" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Object.Y" target="Player" near="1.69" tolerance="0.05" timeoutFrames="30"/>
+	<DevCommand line="cheat.shooter.god"/>
+	<Expect watch="Shooter.InvasionState" equals="0"/>
+	<DevCommand line="cheat.shooter.invade"/>
+	<WaitUntil watch="Shooter.InvasionState" equals="1" timeoutFrames="10"/>
+	<WaitUntil watch="Shooter.InvasionWarnings" equals="1" timeoutFrames="10"/>
+	<WaitUntil watch="Shooter.InvasionState" equals="2" timeoutFrames="360"/>
+	<WaitUntil watch="Shooter.InvaderShots" atLeast="1" timeoutFrames="1800"/>
+	<Pass/>
+</Scenario>

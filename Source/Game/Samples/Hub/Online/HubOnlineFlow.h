@@ -8,7 +8,7 @@
  *          (`MatchAssignment`)을 받으면 배정된 게임 서버의 접속 티켓을 청해 허브 세션을 떠나 그 서버에 붙은 뒤 그 미니게임으로 들어간다. 혼자 하는 허브도 같다 — 판은 늘 매치 서버가 돈다.
  *          붙지 못하거나 판 도중 서버를 잃으면 허브로 돌아온다. 판이 끝나면 점수는 매치 서버가 정의의 순위표에 내고(`ILeaderboardScoreSink` — 클라이언트 제출은 그 보드가 거절한다),
  *          접속했던 허브로 새 티켓을 받아 돌아온다. 줄 · 배정 · 접속 허가(티켓 · 명단) · 점수는 서버가 판정한다 — 이 흐름은 요청하고 옮길 뿐이다.
- *          화면은 아직 없고 개발 명령(`hub.online.*`)과 감시 값(`Hub.Online*`)으로 시나리오가 끝단을 판정합니다(`automation/testbed/shooter_3d_online_session.scenario.xml` · `shooter_3d_online_match.scenario.xml`).
+ *          화면은 아직 없고 개발 명령(`hub.online.*`)과 감시 값(`Hub.Online*`)으로 시나리오가 끝단을 판정합니다(`automation/shooter_3d/shooter_3d_online_session.scenario.xml` · `shooter_3d_online_match.scenario.xml`).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

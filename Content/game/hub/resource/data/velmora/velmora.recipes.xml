@@ -4,7 +4,7 @@
 -->
 <RecipeCatalog>
 	<Recipe id="sturdy_stew" station="CookingPot" known="true"><In item="herb_sturdy" count="2"/><Out item="sturdy_stew"/></Recipe>
-	<!-- 영웅의 현장 제작과 작업대 개조(automation/testbed/velmora_hero). 쇳조각은 어스름 분지의 껍데기 병사가 떨어뜨린다. -->
+	<!-- 영웅의 현장 제작과 작업대 개조(automation/velmora/velmora_hero). 쇳조각은 어스름 분지의 껍데기 병사가 떨어뜨린다. -->
 	<Recipe id="field_tonic" known="true"><In item="iron_shard" count="1"/><Out item="potion_health"/></Recipe>
 	<Recipe id="keen_edge" station="Workbench" known="true"><In item="iron_shard" count="2"/><Out item="blade_rune"/></Recipe>
 </RecipeCatalog>

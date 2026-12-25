@@ -6,7 +6,7 @@
   실행: ctest -L load (항목 Scenario.testbed.load.kitroundaction) · App -scenario=dev/game/automation/testbed/load/kit_round_action.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.load.kit_round_action" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/editor/maps/fog/fog_showcase.scene.xml"/>
+	<Launch variable="gv_firstScene" value="dev/editor/maps/outdoor/fog_showcase.scene.xml"/>
 	<Launch variable="gv_modList" value="demo_lantern"/>
 	<Load duration="170"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>

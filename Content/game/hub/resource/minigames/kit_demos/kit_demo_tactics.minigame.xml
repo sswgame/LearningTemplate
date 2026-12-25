@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   장르 키트 시연 미니게임 — TacticsSRPG 키트. 맵의 디렉터(GameModeComponent 파생)가 읽는 지형 · 무기 · 유닛 · 파일럿(*.srpg.xml)을 게임 기능 TacticsSRPG 가 미니게임 범위에 건다.
-  허브 입구는 자리 31 이다(automation/hub/hub_portals). 시나리오 automation/testbed/kit_demo_tactics.scenario.xml 은 실행 전역 변수 gv_firstMinigame 로 바로 들어간다.
+  허브 입구는 자리 31 이다(automation/hub/hub_portals). 시나리오 automation/kit_demo_tactics/kit_demo_tactics.scenario.xml 은 실행 전역 변수 gv_firstMinigame 로 바로 들어간다.
 -->
 <Minigame name="kitdemo_tactics" map="guid:48c8ff4a8e1b3f7aef57ff6b3c264b0e" entry="SceneSwitch" portalSlot="31" features="TacticsSRPG" catalogs="SRPGCatalog"/>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 중세 RPG(maps/medieval) 의 폰 버튼. -->
+<!-- 중세 RPG(maps/gameplay/medieval) 의 폰 버튼. -->
 <InputMap>
 	<layers>
 		<layer name="Medieval" enabled="0" blockLower="0"/>

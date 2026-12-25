@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  공원 운영(직원 · 동물 우리 · 손님 생각 화면 · 시승). 돌보지 않는 좁은 우리(rockpen)는 동물이 탈출하고, 고용 · 우리 짓기 · 손님 고르기 · 시승은 입력으로 한다.
+  실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/theme_park/theme_park_operations.scenario.xml -unattended
+-->
+<Scenario name="game.theme_park.theme_park_operations" fixedDelta="0.0166667" timeoutFrames="32000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/game/automation/testbed/theme_park_stage/stage.scene.xml"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<!-- 공원 입력 레이어는 미니게임이 켠다 — 무대에 하위 레벨로 얹는다 -->
+	<DevCommand line="minigame.enter themepark ParkEntrance"/>
+	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="ThemePark.GuestCount" atLeast="1" timeoutFrames="3000"/>
+	<Tap slot="Key.X" hold="1"/>
+	<WaitUntil watch="ThemePark.AnimalCount" atLeast="1" timeoutFrames="60"/>
+	<Tap slot="Key.H" hold="1"/>
+	<WaitUntil watch="ThemePark.StaffCount" atLeast="1" timeoutFrames="60"/>
+	<Tap slot="Key.M" hold="1"/>
+	<WaitUntil watch="ThemePark.StaffCount" atLeast="2" timeoutFrames="60"/>
+	<!-- 직원은 사람 메시(staff.prefab.xml)로 그린다 -->
+	<WaitUntil watch="ThemePark.StaffModelCount" atLeast="2" timeoutFrames="60"/>
+	<Expect watch="ThemePark.StaffModelCount" atLeast="2"/>
+	<Tap slot="Key.N" hold="1"/>
+	<WaitUntil watch="ThemePark.SelectedGuest" atLeast="1" timeoutFrames="60"/>
+	<Tap slot="Key.V" hold="1"/>
+	<WaitUntil watch="ThemePark.RidingPlacement" atLeast="0" timeoutFrames="60"/>
+	<Tap slot="Key.V" hold="1"/>
+	<Expect watch="ThemePark.AccidentCount" equals="0"/>
+	<WaitUntil watch="ThemePark.LitterCleaned" atLeast="1" timeoutFrames="12000"/>
+	<WaitUntil watch="ThemePark.EscapeCount" atLeast="1" timeoutFrames="12000"/>
+	<Expect watch="ThemePark.EscapeCount" atLeast="1"/>
+	<Pass/>
+</Scenario>

@@ -31,7 +31,7 @@
   <ItemVisual id="body_skeleton_warrior" _base="body_skeleton_minion">
     <Part name="Body" mesh="guid:0cc992c7d9fd8f937dae3b221b7660a5" skeleton="guid:1dc4e94180a5227a8cfb7e4234ff232d"/>
   </ItemVisual>
-  <!-- 몸 동작 무대(maps/body_customization)의 해골 — 전사 몸에 몸 채널 매핑(굽 높이 · 어깨 · 허리)을 단다. 다른 전사는 매핑 없이 그대로다. -->
+  <!-- 몸 동작 무대(maps/avatar/body_customization)의 해골 — 전사 몸에 몸 채널 매핑(굽 높이 · 어깨 · 허리)을 단다. 다른 전사는 매핑 없이 그대로다. -->
   <ItemVisual id="body_skeleton_bodydemo" _base="body_skeleton_warrior">
     <Part name="Body" bodyShapes="guid:be7949e2b1849128f391952f531f8a94"/>
   </ItemVisual>
@@ -54,10 +54,10 @@
   <!-- 염색하는 투구 — 아이템 인스턴스마다 색(스키마 ArmorDye)이 다르다. 메시 · 머티리얼은 helmet_knight 그대로다. -->
   <ItemVisual id="helmet_knight_tinted" _base="helmet_knight" customization="ArmorDye"/>
   <!-- 굽 신발 — 메시 없이 몸 채널 층만 올린다(Heel.Height, 섞기 Max — 여러 층 중 가장 높은 굽). 체형 축 데이터가 발목을 굽히고 발 디딤 IK 가 골반을 든다(footLiftAxis).
-       시나리오 dev/game/automation/testbed/customize_heels. -->
+       시나리오 dev/game/automation/avatar/customize_heels. -->
   <ItemVisual id="heels_high"><BodyChannel name="Heel.Height" value="0.1" blend="Max"/></ItemVisual>
   <ItemVisual id="boots_low"><BodyChannel name="Heel.Height" value="0.03" blend="Max"/></ItemVisual>
-  <!-- 인라인 스케이트 — 바퀴 높이를 신발이 준다. 이것을 신고 타는 캐릭터는 탈것 장비(_rideGear)의 _footLift 를 0 으로 둔다(두 값은 더해진다). 시나리오 dev/game/automation/testbed/shooter_3d_shoes. -->
+  <!-- 인라인 스케이트 — 바퀴 높이를 신발이 준다. 이것을 신고 타는 캐릭터는 탈것 장비(_rideGear)의 _footLift 를 0 으로 둔다(두 값은 더해진다). 시나리오 dev/game/automation/shooter_3d/shooter_3d_shoes. -->
   <ItemVisual id="skates_inline"><BodyChannel name="Heel.Height" value="0.09" blend="Max"/></ItemVisual>
   <ItemVisual id="helmet_skeleton" _base="helmet_knight">
     <Part name="Shell" prefab="guid:2e9cf7406dc866621fd2206e04ca469f"/>

@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/game/automation/rendering/user_options.scenario.xml",
+    "backend": "dx12",
+    "platform": "windows",
+    "commit": "d91670716cf3905ae53901a5c93a1df3ec22d0bf-dirty",
+    "recordedUnixMs": 1796248502547,
+    "reason": "missing",
+    "width": 160,
+    "height": 143,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  링크 너머 세계의 읽기 · 짓기 · 놓기(maps/world/scene_link_world). 플레이어를 키로 움직인다(Move W/S).
+  ① 문에서 멀면 별관을 올리지 않는다. ② 4 m 안: 읽되 짓지 않는다(Ready). ③ 3 m 안: 지어 연다(Open).
+  ④ 문을 넘으면 별관(x 200)에 서고 문에서 멀어도 별관은 남는다. 배속 0.5 와 별관의 해가 따른다. ⑤ 별관의 문으로 돌아와 8 m 밖으로 걸으면 별관을 놓는다.
+  ⑥ 더 걸어 로딩 전환 문(z -12)을 넘으면 그때 Cellar 를 지어 옮긴다.
+  ⑦ (⑤ 와 ⑥ 사이) 안에서 옮긴 Stranger 는 별관을 놓았다 다시 열어도 그 자리다(상태 보존).
+  값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/world/scene_link_world.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.world.scene_link_world" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/game/maps/world/scene_link_world.scene.xml"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="60"/>
+
+	<!-- 상자 경계의 뒷면 화면: 링크가 늘 열려 있고 카메라는 눈(x 0 근처)을 출구 쪽으로 옮긴 자리(x 4)에 선다 -->
+	<WaitUntil watch="Object.Property" target="BoxCamera" key="SceneLinkViewComponent._bShown" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Object.X" target="BoxCamera" near="4" tolerance="2" timeoutFrames="60"/>
+	<Expect watch="Object.Property" target="BoxCamera" key="SceneLinkViewComponent._bShown" equals="1"/>
+	<Expect watch="Object.X" target="BoxCamera" near="4" tolerance="2"/>
+
+	<!-- ① -->
+	<Expect watch="Scene.SubLevelCount" equals="0"/>
+	<Expect watch="Object.Property" target="Door" key="SceneLinkComponent._state" is="Closed"/>
+
+	<!-- ② -->
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Object.Z" target="Player" atLeast="1.4" timeoutFrames="120"/>
+	<Release slot="Key.W"/>
+	<WaitUntil watch="Object.Property" target="Door" key="SceneLinkComponent._state" is="Ready" timeoutFrames="180"/>
+	<Expect watch="Scene.SubLevelCount" equals="1"/>
+	<Expect watch="Object.Property" target="DoorCamera" key="SceneLinkViewComponent._bShown" equals="0"/>
+
+	<!-- ③ 문이 열리기 전에는 경비가 건너편을 보지 못한다 -->
+	<Expect watch="Object.Property" target="Guard" key="StealthObserverComponent._stageName" is="Unaware"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Object.Z" target="Player" atLeast="2.5" timeoutFrames="120"/>
+	<Release slot="Key.W"/>
+	<WaitUntil watch="Object.Property" target="Door" key="SceneLinkComponent._state" is="Open" timeoutFrames="180"/>
+	<!-- 문에 걸친 상자(Straddler)는 열린 동안 별관에도 그려진다 -->
+	<WaitUntil watch="Object.Property" target="Straddler" key="SceneLinkStraddleComponent._bMirrored" equals="1" timeoutFrames="10"/>
+	<Expect watch="Object.X" target="Straddler_Through" near="200.75" tolerance="0.1"/>
+	<!-- 열린 문 너머(200,1,3)의 Stranger 를 경비가 본다 -->
+	<WaitUntil watch="Object.Property" target="Guard" key="StealthObserverComponent._stageName" is="Alerted" timeoutFrames="300"/>
+	<!-- 그 Stranger 의 소리는 문 쪽에서 들린다(리스너는 게임 카메라) -->
+	<WaitUntil watch="Object.Property" target="Annex/Stranger" key="AudioEmitterComponent._bHeardThroughLink" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Object.Property" target="DoorCamera" key="SceneLinkViewComponent._bShown" equals="1" timeoutFrames="10"/>
+	<WaitUntil watch="Object.X" target="DoorCamera" near="200" tolerance="2" timeoutFrames="10"/> <!-- 저작 자리는 x 0 — 눈에 맞춰 건너편에 섰다 -->
+
+	<!-- ④ -->
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Object.X" target="Player" atLeast="199" timeoutFrames="300"/>
+	<WaitUntil watch="Object.Z" target="Player" atLeast="1" timeoutFrames="120"/>
+	<Release slot="Key.W"/>
+	<Expect watch="Object.Property" target="Door" key="TeleportTriggerComponent._fireCount" equals="1"/>
+	<Expect watch="Object.Property" target="Player" key="SubLevelMemberComponent._worldName" is="Annex"/>
+	<Expect watch="Scene.SubLevelCount" equals="1"/>
+	<Expect watch="Object.X" target="Annex/Exit" near="200" tolerance="0.1"/>
+	<Expect watch="Object.Property" target="Player" key="SubLevelMemberComponent._timeScale" near="0.5" tolerance="0.001"/>
+	<Expect watch="Object.Property" target="Annex/Sun" key="SubLevelEnvironmentComponent._bShown" equals="1"/>
+	<Expect watch="Object.Property" target="Sun" key="SubLevelEnvironmentComponent._bShown" equals="0"/>
+
+	<DevCommand line="object.move Annex/Stranger 7 1 7"/>
+
+	<!-- ⑤ -->
+	<Press slot="Key.S"/>
+	<WaitUntil watch="Object.X" target="Player" atMost="1" timeoutFrames="300"/>
+	<WaitUntil watch="Object.Z" target="Player" atMost="-4" timeoutFrames="300"/>
+	<Release slot="Key.S"/>
+	<Expect watch="Object.Property" target="Player" key="SubLevelMemberComponent._timeScale" near="1" tolerance="0.001"/>
+	<Expect watch="Object.Property" target="Sun" key="SubLevelEnvironmentComponent._bShown" equals="1"/>
+	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutFrames="60"/>
+	<Expect watch="Object.Property" target="Door" key="SceneLinkComponent._state" is="Closed"/>
+	<Expect watch="Object.Property" target="DoorCamera" key="SceneLinkViewComponent._bShown" equals="0"/>
+
+	<!-- ⑦ 놓았던 별관을 다시 열면 옮겨 둔 자리에 선다 -->
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Object.Z" target="Player" atLeast="2.5" timeoutFrames="300"/>
+	<Release slot="Key.W"/>
+	<WaitUntil watch="Object.Property" target="Door" key="SceneLinkComponent._state" is="Open" timeoutFrames="180"/>
+	<Expect watch="Object.X" target="Annex/Stranger" near="207" tolerance="0.5"/>
+	<Press slot="Key.S"/>
+	<WaitUntil watch="Object.Z" target="Player" atMost="-4" timeoutFrames="300"/>
+	<Release slot="Key.S"/>
+	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutFrames="60"/>
+
+	<!-- 게임 신호는 거리와 상관없이 읽되 짓지 않는다. 문에서 releaseDistance(8 m) 밖에서 본다 — 안이면 끈 뒤에도 거리 판정이 남긴다 -->
+	<DevCommand line="link.preload Door true"/>
+	<WaitUntil watch="Object.Property" target="Door" key="SceneLinkComponent._state" is="Ready" timeoutFrames="180"/>
+	<Expect watch="Scene.SubLevelCount" equals="1"/>
+	<DevCommand line="link.preload Door false"/>
+	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutFrames="60"/>
+
+	<!-- ⑥ 로딩 전환 -->
+	<Press slot="Key.S"/>
+	<WaitUntil watch="Object.X" target="Player" atLeast="399" timeoutFrames="600"/>
+	<Release slot="Key.S"/>
+	<Expect watch="Object.Property" target="LoadDoor" key="TeleportTriggerComponent._fireCount" equals="1"/>
+	<Expect watch="Object.Property" target="Player" key="SubLevelMemberComponent._worldName" is="Cellar"/>
+	<Expect watch="Scene.SubLevelCount" equals="1"/>
+	<Expect watch="Object.X" target="Cellar/Exit" near="400" tolerance="0.1"/>
+	<Pass/>
+</Scenario>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 인벤토리 · 상점 시연(maps/inventory_demo)의 가게 — 아이템은 공용 팩(common/data/common.items.xml)의 것이다. 투구는 재고 하나, 포션 · 장화는 무한. -->
+<!-- 인벤토리 · 상점 시연(maps/gameplay/inventory_demo)의 가게 — 아이템은 공용 팩(common/data/common.items.xml)의 것이다. 투구는 재고 하나, 포션 · 장화는 무한. -->
 <ShopCatalog>
   <Shop id="general" currency="Gold" buybackLimit="0">
     <Stock item="potion_health" price="20"/>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  먼 구름 맵(maps/outdoor/sky_clouds) — 낮은 시선(층까지 6 km 넘음)의 구름을 CloudFarMap 에 굽고 VolumetricClouds 패스가 읽는다. 씬의 바람은 0 이라 값이 그대로다.
+  ① 끔(기본): 굽지 않는다.  ② gv_cloudFarBake 1: 한 번 굽고, 값이 그대로인 동안 더 굽지 않는다(기록을 버려도). 그림은 ① 과 거의 같다 — 맵이 비거나 자리 식이 어긋나면 지평선 쪽 구름이 사라진다.
+  ③ 끄고 다시 켬: 빠진 프레임 뒤라 다시 굽는다.
+  실행: ctest -R Scenario.game.hub (체인)
+-->
+<Scenario name="game.outdoor.cloud_far_bake" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/game/maps/outdoor/sky_clouds.scene.xml"/>
+	<Launch variable="gv_renderQuality" value="high"/>
+	<WaitRenderStable/>
+	<Screenshot file="cloudfar_off.ppm"/>
+	<Store watch="Render.CloudFarBakes" as="bakesOff"/>
+	<Variable name="gv_cloudFarBake" value="true"/>
+	<WaitUntil watch="Render.CloudFarBakes" increaseFrom="bakesOff" increaseBy="1" timeoutFrames="120"/>
+	<DevCommand line="camera.cut"/> <!-- 기록을 버려 맵을 읽은 그림만 남긴다 -->
+	<WaitRenderStable/>
+	<Screenshot file="cloudfar_on.ppm"/>
+	<ExpectImagesDiffer first="cloudfar_off.ppm" second="cloudfar_on.ppm" region="0,0,1,0.8" minDiffering="0" maxDiffering="0.15"/>
+	<Store watch="Render.CloudFarBakes" as="bakesSettled"/>
+	<DevCommand line="camera.cut"/>
+	<WaitRenderStable/>
+	<Expect watch="Render.CloudFarBakes" sameAs="bakesSettled"/>
+	<Variable name="gv_cloudFarBake" value="false"/>
+	<WaitRenderStable/>
+	<Expect watch="Render.CloudFarBakes" sameAs="bakesSettled"/>
+	<Variable name="gv_cloudFarBake" value="true"/>
+	<WaitUntil watch="Render.CloudFarBakes" increaseFrom="bakesSettled" increaseBy="1" timeoutFrames="120"/>
+	<Variable name="gv_cloudFarBake" value="false"/>
+	<Pass/>
+</Scenario>

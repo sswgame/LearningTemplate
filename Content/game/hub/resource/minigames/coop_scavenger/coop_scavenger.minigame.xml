@@ -4,6 +4,6 @@
   위협 표(data/coop_scavenger/threats.spawns.xml)와 날씨(moon.weather.xml) · 터미널 가게(terminal.shops.xml)는 맵의 디렉터가 씬 참조로 받는다.
   맵의 Expedition 오브젝트에 GameStateComponent(시계 · 날씨) → ScavengerGameModeComponent → ScavengerViewComponent(Game_Client_CoopScavenger) → HUDControllerComponent 가 그 순서로 붙는다.
   한 화면 협동 둘이다(localPlayers) — 사용자 0 은 키보드, 사용자 1 은 짝지은 패드. 사용자 1 이 입력을 내기 전에는 봇이 그 승무원을 맡는다. 여러 날 이어지는 판이라 안에서 저장한다.
-  입력은 걷기 공통 레이어와 CoopScavenger 레이어(input/coop_scavenger/coop_scavenger.input.xml)만 켠다. 시나리오 automation/testbed/coop_scavenger_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다.
+  입력은 걷기 공통 레이어와 CoopScavenger 레이어(input/coop_scavenger/coop_scavenger.input.xml)만 켠다. 시나리오 automation/coop_scavenger/coop_scavenger_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다.
 -->
 <Minigame name="coopscavenger" map="guid:0ce278724b504308ab8cf9bba2c14903" entry="SceneSwitch" portalSlot="21" localPlayers="2" saveAllowed="true" features="CoopScavenger" inputContexts="Movement,CoopScavenger" catalogs="ScavengerCatalog"/>

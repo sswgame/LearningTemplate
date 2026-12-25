@@ -10,7 +10,7 @@
     <Piece slot="OffHand" items="shield_round"/>
     <Complete visual="cape_knight" slots="Back"/>
   </Set>
-  <!-- 파수꾼 세트 — 둘을 갖추면 최대 체력과 회복 어빌리티(maps/equipment_demo). -->
+  <!-- 파수꾼 세트 — 둘을 갖추면 최대 체력과 회복 어빌리티(maps/avatar/equipment_demo). -->
   <Set id="Warden">
     <Piece slot="Head" items="helm_warden"/>
     <Piece slot="Feet" items="boots_warden"/>

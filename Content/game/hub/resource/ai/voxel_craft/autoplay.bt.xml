@@ -7,7 +7,7 @@
   - 시선의 점을 보고 앞의 점으로 걷는다. 막혔거나 물 속이면 Voxel.Jump 를 누르고 있는다(물에서는 위로 헤엄).
   - 주기의 BreakStart ~ BreakEnd 에 Voxel.Break 를 누르고 있고, PlaceAt 을 지나는 판단 한 번에 Voxel.Place 를 누른다.
   버튼 이름은 플레이어(VoxelPlayerComponent)가 씬 데이터에서 받은 이름과 같다(maps/island.scene.xml 의 _jumpButton · _breakButton · _placeButton).
-  상태 이름(ai.state, 감시 값 AI.State)은 시나리오 automation/testbed/voxel_craft_ai.scenario.xml 의 데이터다: Walk · Break · Place(놓는 한 판단).
+  상태 이름(ai.state, 감시 값 AI.State)은 시나리오 automation/voxel_craft/voxel_craft_ai.scenario.xml 의 데이터다: Walk · Break · Place(놓는 한 판단).
 -->
 <BehaviorTree>
 	<Selector id="root" name="AutoPlay">

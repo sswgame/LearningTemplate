@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  설치 · 해체 라운드. 설치 · 해체는 `Interact` 를 0.5 초 누르고 있어야 끝난다(폰의 버튼 의도 — InteractorComponent).
+  SiteBlown: 공격 편이 설치하고 아무도 해체하지 않아 터진다. SiteEmpty: 누르다 놓기를 두 번(합 0.67 초) 해도 설치되지 않아 시간 초과다.
+  SiteDefused: 방어 편은 설치 전에 누를 수 없고, 1 라운드는 해체해 팀 1 이 이긴다. 1 라운드 뒤 공수가 바뀌어 2 라운드는 팀 1 이 설치해 터뜨려 2 선승한다.
+  실행: ctest -R Scenario.game.testbed.bomb_round
+-->
+<Scenario name="game.gameplay.bomb_round" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/game/maps/gameplay/bomb_round.scene.xml"/>
+	<Intent pawn="BlownAttacker" buttons="Interact" frames="45"/>
+	<Intent pawn="DefusedDefender" buttons="Interact" frames="10"/>
+	<Intent pawn="EmptyAttacker" buttons="Interact" frames="20"/>
+	<Intent pawn="DefusedAttacker" buttons="Interact" frames="45"/>
+	<WaitUntil watch="Object.Property" target="SiteDefused" key="BombSiteComponent._phase" is="Planted" timeoutFrames="60"/>
+	<Intent pawn="EmptyAttacker" buttons="Interact" frames="20"/>
+	<Intent pawn="DefusedDefender" buttons="Interact" frames="40"/>
+	<WaitUntil watch="Object.Property" target="SiteDefused" key="BombSiteComponent._winner" equals="1" timeoutFrames="60"/>
+	<!-- 2 라운드(공수 바뀜): 팀 1 이 설치한다. 바뀌지 않았으면 설치가 되지 않는다. -->
+	<WaitUntil watch="Object.Property" target="SiteDefused" key="BombSiteComponent._phase" is="Waiting" timeoutFrames="60"/>
+	<Intent pawn="DefusedDefender" buttons="Interact" frames="45"/>
+	<WaitUntil watch="Object.Property" target="SiteDefused" key="BombSiteComponent._phase" is="Planted" timeoutFrames="60"/>
+	<WaitUntil watch="Object.Property" target="SiteBlown" key="BombSiteComponent._winner" equals="0" timeoutFrames="200"/>
+	<WaitUntil watch="Object.Property" target="SiteEmpty" key="BombSiteComponent._winner" equals="1" timeoutFrames="200"/>
+	<WaitUntil watch="Object.Property" target="SiteDefused" key="BombSiteComponent._matchWinner" equals="1" timeoutFrames="200"/>
+	<Pass/>
+</Scenario>

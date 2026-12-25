@@ -105,7 +105,7 @@
 	<AdvanceSimulation frames="30" render="true"/>
 	<DevCommand line="panel.close admin.tool"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/editor/maps/fog/fog_showcase.scene.xml"/>
+	<DevCommand line="scene.open dev/editor/maps/outdoor/fog_showcase.scene.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
@@ -116,7 +116,7 @@
 	<AdvanceSimulation frames="30" render="true"/>
 	<DevCommand line="panel.close render_debugger"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/editor/maps/fog/fog_volumetric.scene.xml"/>
+	<DevCommand line="scene.open dev/editor/maps/outdoor/fog_volumetric.scene.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
@@ -153,7 +153,7 @@
 	<AdvanceSimulation frames="30" render="true"/>
 	<DevCommand line="panel.close themepark.layout"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/editor/maps/gimmick_showcase.scene.xml"/>
+	<DevCommand line="scene.open dev/editor/maps/gameplay/gimmick_showcase.scene.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
@@ -168,7 +168,7 @@
 	<AdvanceSimulation frames="30" render="true"/>
 	<DevCommand line="panel.close gimmick_graph"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/editor/maps/destruction_showcase.scene.xml"/>
+	<DevCommand line="scene.open dev/editor/maps/simulation/destruction_showcase.scene.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>

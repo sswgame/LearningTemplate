@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="PixelGallery">
-	<!-- 픽셀 아트 전시장: 위는 Sprite Fusion VFX 25 종(4x4 플립북), 아래는 타일셋 셋의 시트를 타일맵으로 편 것(dev/game/automation/testbed/pixel_gallery). -->
+	<!-- 픽셀 아트 전시장: 위는 Sprite Fusion VFX 25 종(4x4 플립북), 아래는 타일셋 셋의 시트를 타일맵으로 편 것(dev/game/automation/pixel_gallery/pixel_gallery). -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>

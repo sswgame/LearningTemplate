@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  액션 플랫포머의 갈림길 판(<Rogue>): 방 갈림길, 대가가 붙는 축복, 판마다 콤보 · 주문, 판을 넘는 영구 강화, 보스 패턴 단계.
+  씬(maps/kitdemo_rogue): 준비 → 1 시작 → 1 길 → 방(U 주문으로 정리) → 1 축복 → 길 → 죽음(개발 명령) → 금화로 영구 강화 → 다시 세 방을 지나 이긴다.
+  실행: ctest -R Scenario.game.testbed.kit_demo_rogue
+-->
+<Scenario name="game.kit_demos.kit_demo_rogue" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="kitdemo_rogue"/>
+	<WaitUntil watch="ActionPlatformer.State" is="Playing" timeoutFrames="120"/>
+	<!-- 앞 실행의 계정 진행을 지운다 -->
+	<DevCommand line="actionplatformer.reset_rogue Director"/>
+	<Expect watch="ActionPlatformer.RoguePhase" is="Prepare"/>
+	<Expect watch="ActionPlatformer.Gold" equals="0"/>
+	<!-- 첫 판: 시작 → 길 → 전투 방 -->
+	<Press slot="Key.Digit1"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.Digit1"/>
+	<AdvanceSimulation frames="4"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="30"/>
+	<Press slot="Key.Digit1"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.Digit1"/>
+	<AdvanceSimulation frames="4"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="30"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<Expect watch="ActionPlatformer.EnemiesAlive" equals="2"/>
+	<Expect watch="ActionPlatformer.Health" equals="12"/>
+	<Expect watch="ActionPlatformer.Mana" equals="10"/>
+	<Press slot="Key.U"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.U"/>
+	<AdvanceSimulation frames="8"/>
+	<Press slot="Key.U"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.U"/>
+	<AdvanceSimulation frames="8"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Boon" timeoutFrames="30"/>
+	<Expect watch="ActionPlatformer.Gold" equals="10"/>
+	<!-- 축복: 대가부터 걸린다 -->
+	<Press slot="Key.Digit1"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.Digit1"/>
+	<AdvanceSimulation frames="4"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="30"/>
+	<Expect watch="ActionPlatformer.Curses" equals="1"/>
+	<!-- 죽으면 준비로 돌아가고 금화만 남는다 -->
+	<Press slot="Key.Digit1"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.Digit1"/>
+	<AdvanceSimulation frames="4"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="30"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<DevCommand line="actionplatformer.kill"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Prepare" timeoutFrames="30"/>
+	<Expect watch="ActionPlatformer.Gold" equals="10"/>
+	<Expect watch="ActionPlatformer.Curses" equals="0"/>
+	<!-- 영구 강화: 2 번 칸(Vitality, 값 10) -->
+	<Press slot="Key.Digit2"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.Digit2"/>
+	<AdvanceSimulation frames="4"/>
+	<Expect watch="ActionPlatformer.Gold" equals="0"/>
+	<Expect watch="ActionPlatformer.Upgrades" equals="1"/>
+	<!-- 둘째 판: 체력이 늘어난 채로 방 셋 -->
+	<Press slot="Key.Digit1"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.Digit1"/>
+	<AdvanceSimulation frames="4"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="30"/>
+	<Press slot="Key.Digit1"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.Digit1"/>
+	<AdvanceSimulation frames="4"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="30"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<Expect watch="ActionPlatformer.Health" equals="14"/>
+	<Press slot="Key.U"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.U"/>
+	<AdvanceSimulation frames="8"/>
+	<Press slot="Key.U"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.U"/>
+	<AdvanceSimulation frames="8"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Boon" timeoutFrames="30"/>
+	<Press slot="Key.Digit1"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.Digit1"/>
+	<AdvanceSimulation frames="4"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="30"/>
+	<Press slot="Key.Digit1"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.Digit1"/>
+	<AdvanceSimulation frames="4"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="30"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<Press slot="Key.U"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.U"/>
+	<AdvanceSimulation frames="8"/>
+	<Press slot="Key.U"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.U"/>
+	<AdvanceSimulation frames="8"/>
+	<Press slot="Key.U"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.U"/>
+	<AdvanceSimulation frames="8"/>
+	<Press slot="Key.U"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.U"/>
+	<AdvanceSimulation frames="8"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Boon" timeoutFrames="30"/>
+	<Press slot="Key.Digit1"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.Digit1"/>
+	<AdvanceSimulation frames="4"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="30"/>
+	<Press slot="Key.Digit1"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.Digit1"/>
+	<AdvanceSimulation frames="4"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="30"/>
+	<!-- 보스 방: 도트 컷신이 두 장 넘어가는 것을 보고 공격 키로 건너뛴다 -->
+	<WaitUntil watch="ActionPlatformer.Cutscene" equals="0" timeoutFrames="10"/>
+	<WaitUntil watch="ActionPlatformer.Cutscene" equals="1" timeoutFrames="120"/>
+	<Press slot="Key.J"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.J"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<!-- 보스: 체력이 절반 아래로 내려가면 단계가 바뀐다 -->
+	<Expect watch="ActionPlatformer.EnemiesAlive" equals="1"/>
+	<Press slot="Key.U"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.U"/>
+	<AdvanceSimulation frames="8"/>
+	<Press slot="Key.U"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.U"/>
+	<AdvanceSimulation frames="8"/>
+	<Press slot="Key.U"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.U"/>
+	<AdvanceSimulation frames="8"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Won" timeoutFrames="30"/>
+	<ExpectLog id="ActionPlatformer.RogueRunStarted" count="2"/>
+	<ExpectLog id="ActionPlatformer.RogueRoomCleared" count="4"/>
+	<ExpectLog id="ActionPlatformer.RogueBoon" count="3"/>
+	<ExpectLog id="ActionPlatformer.RogueDied" count="1"/>
+	<ExpectLog id="ActionPlatformer.RogueBought" count="1"/>
+	<ExpectLog id="ActionPlatformer.BossPhase" count="1"/>
+	<ExpectLog id="ActionPlatformer.RogueWon" count="1"/>
+	<ExpectLog id="ActionPlatformer.CutsceneStarted" count="1"/>
+	<ExpectLog id="ActionPlatformer.CutsceneEnded" count="1"/>
+	<Pass/>
+</Scenario>

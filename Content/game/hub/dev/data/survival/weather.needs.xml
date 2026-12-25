@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  날씨 · 방사능 몸 상태다(maps/survival_outdoors_demo). 시간 단위는 1 초(시연용). 가득 찬 것이 멀쩡함이다.
+  날씨 · 방사능 몸 상태다(maps/gameplay/survival_outdoors_demo). 시간 단위는 1 초(시연용). 가득 찬 것이 멀쩡함이다.
   환경 입력은 지역(zones/cold · heat · rain · campfire · radiation)이 넣고, 보호(insulation 옷 보온 · cooling · waterproof · radshield 착용 강화복)는 몸이 `_listEnvironment` 에 든다.
 -->
 <NeedCatalog>
