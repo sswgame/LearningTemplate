@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import * as vscode from 'vscode';
+import { hasMixedEol } from '../../src/core/text';
 
 const delay = (ms: number): Promise<void> => new Promise(done => setTimeout(done, ms));
 
@@ -93,6 +94,27 @@ const CASES: [string, () => Promise<string | void>][] = [
             await vscode.window.showTextDocument(editor.document);
             await vscode.commands.executeCommand('workbench.action.files.revert');
         }
+    }],
+    ['고정한 줄을 지우면 남은 사용처로 다시 묻는다', async () => {
+        const editor = await open('shapes.cpp', '_width * _height');
+        const api = vscode.extensions.getExtension('sw.clangd-assist')!.exports as { pins(uri: string): readonly { marks: { range: { start: { line: number } } }[] }[] };
+        const lines = (): string => api.pins(editor.document.uri.toString()).flatMap(pin => pin.marks.map(mark => mark.range.start.line)).join(',');
+        await vscode.commands.executeCommand('clangdAssist.pinHighlight');
+        await until('초기화 목록과 area() 의 _width 고정', () => lines() === '3,8', 20000, lines);
+        try {
+            await editor.edit(builder => builder.delete(editor.document.lineAt(8).rangeIncludingLineBreak));
+            await delay(1500);
+            assert.equal(lines(), '3');
+            await vscode.commands.executeCommand('clangdAssist.clearHighlights');
+        } finally {
+            await vscode.window.showTextDocument(editor.document);
+            await vscode.commands.executeCommand('workbench.action.files.revert');
+        }
+    }],
+    ['VS Code 는 섞인 줄바꿈을 맞춰 연다(닫힌 파일도 연 글로 견주는 까닭)', async () => {
+        const raw = new TextDecoder().decode(await vscode.workspace.fs.readFile(uriOf('mixed.h')));
+        assert.ok(hasMixedEol(raw));
+        assert.ok(!hasMixedEol((await vscode.workspace.openTextDocument(uriOf('mixed.h'))).getText()));
     }],
     ['스니펫이 편집기 들여쓰기로 들어간다', async () => {
         const editor = await open('shapes.cpp', '#include');

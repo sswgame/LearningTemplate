@@ -54,3 +54,17 @@ test('고정한 강조는 편집을 따라 옮기고, 다시 물은 결과가 �
     board.refresh(pin, []);
     assert.equal(board.all.length, 0);
 });
+
+test('고정한 줄을 지우거나 고쳐도 고정이 다른 심볼로 옮겨 가지 않는다', () => {
+    const board = new PinBoard(6);
+    const pin = board.pin(at(5, 4), [mark(1, 4, 9), mark(5, 4, 9), mark(8, 0, 5)]);
+    board.shift(change(5, 0, 6, 0, ''));
+    assert.deepEqual([spans(pin.marks), pin.anchor], [['1:4-9', '7:0-5'], at(1, 4)], '고정한 줄을 지우면 남은 강조로 묻는다');
+    // 고정한 자리에 다른 이름을 덮어쓰거나 이어 쓴다
+    board.shift(change(1, 4, 1, 9, 'other'));
+    assert.deepEqual(pin.anchor, at(7, 0));
+    board.shift(change(7, 5, 7, 5, 'X'));
+    assert.deepEqual(pin.anchor, at(1, 4), '닿지 않은 강조가 있으면 그쪽');
+    board.shift(change(0, 0, 9, 0, ''));
+    assert.equal(board.all.length, 0, '하나도 남지 않으면 푼다');
+});

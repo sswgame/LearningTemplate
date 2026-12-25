@@ -5,7 +5,7 @@ import { Command, commandId, COMMANDS, cursorAt, Invocation } from './commands';
 import { databaseDirectory, unindexed } from './core/indexState';
 import { Style } from './core/initializerList';
 import { Pin } from './core/pins';
-import { Lines } from './core/text';
+import { hasMixedEol, Lines } from './core/text';
 import { VersionCache } from './core/versionCache';
 import { AccessorStyle } from './features/generate';
 import { marksAt } from './features/highlight';
@@ -39,7 +39,10 @@ async function clangdHost(): Promise<ClangdHost> {
         read: async uri => {
             const target = vscode.Uri.parse(uri);
             const open = vscode.workspace.textDocuments.find(d => d.uri.toString() === target.toString());
-            return open ? open.getText() : new TextDecoder().decode(await vscode.workspace.fs.readFile(target));
+            if (open) return open.getText();
+            const text = new TextDecoder().decode(await vscode.workspace.fs.readFile(target));
+            // VS Code 는 섞인 줄바꿈을 한 가지로 맞춰 연다. 편집 위치는 연 글을 기준으로 해야 맞는다
+            return hasMixedEol(text) ? (await vscode.workspace.openTextDocument(target)).getText() : text;
         },
         canonical: uri => vscode.Uri.parse(uri).toString(),
         referenceLimit: referenceLimit(clangdArguments()),

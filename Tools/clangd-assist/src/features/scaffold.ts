@@ -1,9 +1,10 @@
 // 재정의 멤버 · 파생 클래스 · Google Mock · 문서 주석 · 사용에서 선언 생성.
 import { eolOf, maskCode, padParens, Position } from '../core/text';
-import { findReturnType, parseDeclarator } from '../core/signature';
+import { linesBefore } from '../core/blocks';
+import { findReturnType, parseDeclarator, templateHeads } from '../core/signature';
 import { ancestor, bareTypeName, isExpression, isFunctionNode, nodeAt, Tree, treeOf, typeOf, walk, written } from './ast';
 import { classAt, ClassModel } from './classModel';
-import { publicInsertPoint } from './generate';
+import { publicEdit } from './generate';
 import { Edits } from './inline';
 import { contains, Document, emptyResult, FeatureResult, Host, isFunctionKind, Session, symbolPath } from './host';
 
@@ -31,11 +32,8 @@ export async function generateOverrides(host: Host, uri: string, position: Posit
 /** 클래스의 public 구역 끝에 줄들을 넣는다(public 이 없으면 `public:` 과 함께). */
 export function insertPublic(edits: Edits, model: ClassModel, lines: string[], indentUnit: string): void {
     const { document, symbol } = model;
-    const eol = eolOf(document.text);
-    const insert = publicInsertPoint(model);
-    const classIndent = document.lines.indentAt(document.lines.offsetAt(symbol.range.start));
-    const label = insert.needsLabel ? `${classIndent}public:${eol}` : '';
-    edits.replace(document, insert.offset, insert.offset, `${label}${lines.map(l => classIndent + indentUnit + l + eol).join('')}`);
+    const indent = document.lines.indentAt(document.lines.offsetAt(symbol.range.start)) + indentUnit;
+    edits.insert(document, publicEdit(model, lines.map(l => indent + l + eolOf(document.text)).join('')));
 }
 
 /** 클래스 뒤에 파생 클래스 뼈대를 만든다. 순수 가상은 clangd 의 Override pure virtual methods 로 채운다. */
@@ -98,15 +96,19 @@ export async function generateDocComment(host: Host, uri: string, position: Posi
     const declarator = symbol && parseDeclarator(document.text, document.lines.offsetAt(symbol.selectionRange.start));
     if (!symbol || !declarator) return emptyResult('함수에 커서를 두세요');
     const start = document.lines.offsetAt(symbol.range.start);
-    const line = document.text.lastIndexOf('\n', start - 1) + 1;
+    // 템플릿이면 `template <…>` 줄 위에
+    const masked = maskCode(document.text);
+    const [head] = templateHeads(masked, declarator.nameStart);
+    const top = head ? masked.lastIndexOf('template', head[0]) : start;
+    const line = document.text.lastIndexOf('\n', top - 1) + 1;
     if (/(\/\/\/|\*\/)[^\n]*\r?\n$/.test(document.text.slice(0, line))) return emptyResult('이미 주석이 있습니다');
     const span = findReturnType(document.text, start, declarator);
     const returns = span && document.text.slice(...span) !== 'void';
-    const indent = document.lines.indentAt(start);
+    const indent = document.lines.indentAt(top);
     const tags = [...declarator.params.filter(p => p.name).map(p => `@param ${p.name}`), ...(returns ? ['@return'] : [])];
     const lines = tags.length ? ['/**', ' * @brief', ...tags.map(tag => ` * ${tag}`), ' */'] : ['/** @brief */'];
     const edits = new Edits();
-    edits.replace(document, line, line, lines.map(l => `${indent}${l}${eolOf(document.text)}`).join(''));
+    edits.insert(document, linesBefore(document.text, top, lines.map(l => `${indent}${l}${eolOf(document.text)}`).join('')));
     return edits.finish();
 }
 
@@ -167,8 +169,7 @@ export async function generateFromUsage(host: Host, uri: string, position: Posit
         const returns = expectedType(call!) ?? 'void';
         let top: Tree = unknown;
         while (top.parent && top.parent.kind !== 'TranslationUnit' && top.parent.kind !== 'Namespace') top = top.parent;
-        const line = document.text.lastIndexOf('\n', top.start - 1) + 1;
-        edits.replace(document, line, line, `${document.lines.indentAt(top.start)}${returns} ${name}${list};${eol}${eol}`);
+        edits.insert(document, linesBefore(document.text, top.start, `${document.lines.indentAt(top.start)}${returns} ${name}${list};${eol}${eol}`));
         return edits.finish();
     }
 

@@ -29,6 +29,8 @@ export async function moveToFolder(host: Host, uri: string, folder: string, file
     if (newPath.toLowerCase() === oldPath.toLowerCase()) return emptyResult('이미 그 폴더에 있습니다');
     const paths = new Map(files.map(f => [pathOf(host, f), host.canonical(f)]));
     const index = new FileIndex([...paths.keys()]);
+    // 목록에 없으면 같은 끝 경로의 다른 파일을 가리키는 include 를 이 파일 것으로 보게 된다
+    if (!index.has(oldPath)) return emptyResult('작업 영역의 C++ 파일 목록에 없는 파일(build · out · .cache)은 옮기지 않습니다');
     if (index.has(newPath)) return emptyResult('대상 폴더에 같은 이름의 파일이 있습니다');
     const result = emptyResult();
     result.rename = { from: host.canonical(uri), to: pathToFileURL(newPath).href };

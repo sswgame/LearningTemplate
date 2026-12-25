@@ -1,5 +1,6 @@
 // 파일을 옮길 때 #include 경로 다시 쓰기(순수 함수). 경로는 `/` 로 적은 절대 경로다.
 import type { OffsetEdit } from './edits';
+import { maskCode } from './text';
 
 const directory = (path: string): string => path.slice(0, path.lastIndexOf('/'));
 
@@ -92,5 +93,9 @@ export function includeChanges(file: string, text: string, oldPath: string, newP
         }
         edits.push({ start: include.start, end: include.end, newText: newPath.slice(root.length) });
     }
-    return { edits, unresolved };
+    if (edits.length === 0 && unresolved.length === 0) return { edits, unresolved };
+    // 주석 · raw string 속의 글은 include 가 아니다. 파일마다 가리면 느려 고칠 곳이 있을 때만 본다
+    const masked = maskCode(text);
+    const isDirective = (at: number): boolean => /#[ \t]*include\b/.test(masked.slice(masked.lastIndexOf('\n', at) + 1, at));
+    return { edits: edits.filter(e => isDirective(e.start)), unresolved: unresolved.filter(isDirective) };
 }

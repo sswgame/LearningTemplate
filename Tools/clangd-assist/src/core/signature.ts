@@ -117,6 +117,30 @@ export function qualifierStart(masked: string, nameStart: number): number {
     }
 }
 
+/** nameStart 의 이름을 담은 선언의 처음: 앞 선언(`;` · `{` · `}`)과 전처리 줄 뒤. clangd 의 심볼 범위는 `template <…>` · 특성을 뺀다. */
+export function declarationHead(masked: string, nameStart: number): number {
+    let start = Math.max(...[';', '{', '}'].map(c => masked.lastIndexOf(c, nameStart - 1))) + 1;
+    const directives = [...masked.slice(start, nameStart).matchAll(/^[ \t]*#(?:[^\n]*\\\r?\n)*[^\n]*\n/gm)];
+    const last = directives.pop();
+    if (last) start += last.index + last[0].length;
+    return skipSpace(masked, start);
+}
+
+/** nameStart 의 이름을 담은 선언의 `template <…>` 마다 꺾쇠 안쪽 [시작, 끝) */
+export function templateHeads(masked: string, nameStart: number): [number, number][] {
+    const heads: [number, number][] = [];
+    const pattern = /\btemplate\s*</g;
+    pattern.lastIndex = declarationHead(masked, nameStart);
+    for (let m = pattern.exec(masked); m && m.index < nameStart; m = pattern.exec(masked)) {
+        const open = pattern.lastIndex - 1;
+        const close = findClose(masked, open);
+        if (close < 0 || close > nameStart) break;
+        heads.push([open + 1, close]);
+        pattern.lastIndex = close;
+    }
+    return heads;
+}
+
 /** 인자 목록 `)` 뒤의 cv · ref · noexcept */
 export const TRAILING_QUALIFIERS = /^(\s*(const\b|volatile\b|&&|&|noexcept\b(\s*\((?:[^()]|\([^()]*\))*\))?))*/;
 

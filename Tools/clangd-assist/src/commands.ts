@@ -202,7 +202,7 @@ export const COMMANDS: Command[] = [
     {
         id: 'generateDeclaration', title: '선언 생성', group: '만들기', place: '클래스 밖 정의 · 소스 파일의 함수 정의',
         does: '클래스 밖 멤버 정의는 그 클래스의 public 구역에, 자유 함수는 짝 헤더의 같은 namespace 에 선언을 만듭니다. '
-            + '`static` · `virtual` · 기본값은 정의에 없어 넣지 않습니다',
+            + '인자의 기본값은 선언으로 옮깁니다. `static` · `virtual` 은 정의에 없어 넣지 않고, 템플릿 함수 · `#if` 가 낀 시그니처 · 헤더에서 보이지 않는 형식이면 만들지 않습니다',
         light: { kind: 'quickfix', when: c => onFunctionName(c) && !/;\s*$/.test(c.line) },
         run: i => generateDeclaration(i.host, i.uri, i.position, i.style.indentUnit),
     },
@@ -216,7 +216,7 @@ export const COMMANDS: Command[] = [
     },
     {
         id: 'addInclude', title: '#include 추가', group: '만들기', place: '선언한 헤더를 직접 포함하지 않은 이름',
-        does: '그 이름을 선언한 헤더를 include 합니다. 경로와 넣을 자리는 clangd 가 코드 완성에 붙여 주는 편집을 그대로 씁니다. 후보가 여럿이면 고릅니다',
+        does: '그 이름을 선언한 헤더를 include 합니다. 경로와 넣을 자리는 clangd 가 코드 완성에 붙여 주는 편집을 그대로 씁니다. 후보가 여럿이거나 커서의 심볼과 맞는지 알 수 없으면 고릅니다',
         run: i => addInclude(i.host, i.uri, i.position, async includes => (await i.ui.pick('넣을 include', includes.map(label => ({ label }))))?.label),
     },
     {

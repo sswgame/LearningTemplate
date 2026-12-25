@@ -69,14 +69,24 @@ export class PinBoard {
         this.pins = [];
     }
 
-    /** 편집을 지나 자리를 옮긴다. 통째로 지워진 강조는 뺀다(남은 것은 다시 물어 맞춘다) */
+    /**
+     * 편집을 지나 자리를 옮긴다. 통째로 지워진 강조는 빼고, 하나도 남지 않으면 고정을 푼다.
+     * 다시 물을 자리는 편집이 닿지 않은 강조로 옮긴다: 닿은 자리는 이제 다른 이름일 수 있어 고정이 그 심볼로 옮겨 간다.
+     */
     shift(change: TextChange): void {
-        for (const pin of this.pins) {
-            pin.anchor = shiftPosition(pin.anchor, change, 'right');
-            pin.marks = pin.marks
-                .map(mark => ({ ...mark, range: { start: shiftPosition(mark.range.start, change, 'right'), end: shiftPosition(mark.range.end, change, 'left') } }))
-                .filter(mark => compare(mark.range.start, mark.range.end) < 0);
-        }
+        const isTouched = ({ range }: Mark): boolean => compare(change.range.start, range.end) <= 0 && compare(range.start, change.range.end) <= 0;
+        this.pins = this.pins.filter(pin => {
+            const moved = pin.marks
+                .map(mark => ({
+                    touched: isTouched(mark), isAnchor: compare(mark.range.start, pin.anchor) === 0,
+                    mark: { ...mark, range: { start: shiftPosition(mark.range.start, change, 'right'), end: shiftPosition(mark.range.end, change, 'left') } },
+                }))
+                .filter(({ mark }) => compare(mark.range.start, mark.range.end) < 0);
+            pin.marks = moved.map(m => m.mark);
+            const anchor = moved.find(m => m.isAnchor && !m.touched) ?? moved.find(m => !m.touched) ?? moved.find(m => m.isAnchor) ?? moved[0];
+            if (anchor) pin.anchor = anchor.mark.range.start;
+            return anchor !== undefined;
+        });
     }
 
     /** clangd 에 다시 물은 결과로 바꾼다. 심볼이 없어졌으면(빈 결과) 고정을 푼다 */
