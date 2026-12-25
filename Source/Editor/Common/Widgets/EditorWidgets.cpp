@@ -10,6 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
@@ -269,6 +270,16 @@ namespace sw::editor
                         ImGui::TextDisabled( "%s", shortcutLabel.c_str() );
                 }
             }
+
+            /** @brief 빈 상태 안내의 큰 그림 한 변입니다(글 줄 높이의 배수 — 글꼴 크기 · UI 배율을 따른다). */
+            static constexpr float32 kEmptyStateIconLines = 3.0f;
+            /** @brief 큰 그림을 둘 수 있는 빈 영역의 최소 높이(글 줄 수)와 최소 폭(그림 한 변의 배수)입니다. 모자라면 글만 그린다. */
+            static constexpr float32 kEmptyStateMinLines        = 8.0f;
+            static constexpr float32 kEmptyStateMinWidthInIcons = 3.0f;
+            /** @brief 빈 상태 묶음(그림 · 글 · 단추) 위에 두는 여백이 남는 높이에서 차지하는 비율입니다. 0.5 면 한가운데다. */
+            static constexpr float32 kEmptyStateTopFraction = 0.35f;
+            /** @brief 잰 글 폭에 더하는 줄바꿈 여유(px)입니다. 반올림으로 마지막 낱말이 다음 줄로 넘어가지 않게 한다. */
+            static constexpr float32 kEmptyStateWrapSlack = 1.0f;
 
             static constexpr size_t kCountTextBytes = 64; ///< 건수 글 버퍼(수 둘과 단위)
 
@@ -739,12 +750,53 @@ namespace sw::editor
         ImGui::SameLine();
     }
 
-    bool EditorWidgets::drawEmptyState( const utf8* pText, const utf8* pActionLabel )
+    bool EditorWidgets::drawEmptyState( const utf8* pIcon, const utf8* pText, const utf8* pActionLabel )
     {
-        drawEmptyHint( pText );
-        if ( StringUtil::isNullOrEmpty( pActionLabel ) )
+        SW_ASSERT( pText != nullptr ); // 안내문은 부르는 쪽이 현지화 글로 준다
+        const bool    bHasAction = StringUtil::isNullOrEmpty( pActionLabel ) == false;
+        const ImVec2  avail      = ImGui::GetContentRegionAvail();
+        const float32 lineHeight = ImGui::GetTextLineHeightWithSpacing();
+        const float32 iconSide   = lineHeight * EditorWidgetsInternal::kEmptyStateIconLines;
+        // 큰 그림은 자리가 넉넉한 빈 영역에만 둔다 — 좁은 도크 · 목록 안의 한 줄 자리는 글만 남긴다.
+        const bool bTallEnough = avail.y >= lineHeight * EditorWidgetsInternal::kEmptyStateMinLines;
+        const bool bWideEnough = avail.x >= iconSide * EditorWidgetsInternal::kEmptyStateMinWidthInIcons;
+        const bool bShowsIcon  = StringUtil::isNullOrEmpty( pIcon ) == false && bTallEnough && bWideEnough;
+        if ( bShowsIcon == false )
+        {
+            drawEmptyHint( pText );
+            return bHasAction && drawButton( { EditorButtonKind::Text, pActionLabel } );
+        }
+        recordEmptyStateIcon( static_cast<uint32>( ImGui::GetFrameCount() ) );
+
+        const float32 wrapWidth   = MathUtil::min( avail.x, EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "TooltipWrapEm" ) ) );
+        const ImVec2  textSize    = ImGui::CalcTextSize( pText, nullptr, false, wrapWidth );
+        const float32 blockHeight = iconSide + textSize.y + ( bHasAction ? ImGui::GetFrameHeightWithSpacing() : 0.0f );
+        // 묶음(그림 · 글 · 단추)은 영역 가운데보다 조금 위에 둔다 — 눈이 먼저 가는 자리다(유니티 · Godot 의 빈 뷰 안내).
+        const float32 topOffset = MathUtil::max( 0.0f, ( avail.y - blockHeight ) * EditorWidgetsInternal::kEmptyStateTopFraction );
+        const ImVec2  origin    = ImGui::GetCursorScreenPos();
+        const ImVec4  muted     = ImGui::GetStyleColorVec4( ImGuiCol_TextDisabled );
+        EditorThemeUtil::drawCenteredGlyph( ImGui::GetWindowDrawList(), float2{ origin.x, origin.y + topOffset }, float2{ origin.x + avail.x, origin.y + topOffset + iconSide }, pIcon,
+                                            EditorColorUtil::fromImVec4( muted ), 1.0f );
+        ImGui::Dummy( ImVec2{ avail.x, topOffset + iconSide } );
+
+        // 글은 줄바꿈한 묶음을 가운데에 둔다(한 줄이면 그 줄이 가운데다). 줄바꿈 자리는 잰 폭에 건다 — 잴 때와 그릴 때 줄이 갈리지 않는다.
+        const float32 textStartX = ImGui::GetCursorPosX() + MathUtil::max( 0.0f, ( avail.x - textSize.x ) * 0.5f );
+        ImGui::SetCursorPosX( textStartX );
+        ImGui::PushTextWrapPos( textStartX + textSize.x + EditorWidgetsInternal::kEmptyStateWrapSlack );
+        ImGui::PushStyleColor( ImGuiCol_Text, muted );
+        ImGui::TextUnformatted( pText );
+        ImGui::PopStyleColor();
+        ImGui::PopTextWrapPos();
+        if ( bHasAction == false )
             return false;
-        return EditorWidgets::drawButton( { EditorButtonKind::Text, pActionLabel } );
+        ImGui::SetCursorPosX( ImGui::GetCursorPosX() + MathUtil::max( 0.0f, ( avail.x - EditorChrome::measureSmallButton( pActionLabel ) ) * 0.5f ) );
+        return drawButton( { EditorButtonKind::Text, pActionLabel } );
+    }
+
+    bool EditorWidgets::wasEmptyStateIconDrawnRecently()
+    {
+        const uint32 frame = getEmptyStateIconFrame();
+        return frame != 0 && isCurrentOrPreviousFrame( static_cast<int32>( frame ) );
     }
 
     bool EditorWidgets::beginAdvancedSection( const utf8* pID )
@@ -1185,7 +1237,7 @@ namespace sw::editor
 
     void EditorWidgets::drawHelpMarker( const utf8* pDesc )
     {
-        ImGui::TextDisabled( "(?)" );
+        ImGui::TextDisabled( "%s", SW_EDITOR_ICON( "Help" ) ); // 글자 "(?)" 대신 물음표 아이콘(언리얼 · 유니티의 도움말 표지)
         drawTooltip( pDesc );
     }
 

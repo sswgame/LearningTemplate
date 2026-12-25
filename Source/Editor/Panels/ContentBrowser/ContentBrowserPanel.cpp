@@ -1139,7 +1139,7 @@ namespace sw::editor
     void ContentBrowserPanel::drawEmptyFolder()
     {
         // 첫 임포트의 다음 행동 — 단추는 도구줄의 Import 와 같은 길이고, 파일을 끌어 놓아도 된다.
-        const bool bImport = EditorWidgets::drawEmptyState( SW_LOCKEY( "EditorContentBrowser", "EmptyFolder" ), EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdText", "Import" ), "ImportEmptyFolder" ) );
+        const bool bImport = EditorWidgets::drawEmptyState( SW_EDITOR_ICON( "FolderOpen" ), SW_LOCKEY( "EditorContentBrowser", "EmptyFolder" ), EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdText", "Import" ), "ImportEmptyFolder" ) );
         EditorAutomationTags::record( "contentBrowser.emptyFolderImport" );
         if ( bImport )
             _model.importFilesFromDialog();

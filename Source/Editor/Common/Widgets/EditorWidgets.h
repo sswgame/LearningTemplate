@@ -514,9 +514,14 @@ namespace sw::editor
          * @brief 빈 목록 · 빈 패널의 안내(왜 비었는지 · 다음 할 일 한 문장)와 그 다음 할 일 단추를 그립니다. 단추가 눌렸으면 true 입니다.
          * @details 틀과 머리글은 부르는 쪽이 그대로 둔다(앱 화면 규칙: 빈 절은 틀을 지키고 한 문장을 더한다). 언리얼 Content Browser 의 빈 폴더 안내 ·
          *          Godot 빈 씬 독의 "루트 노드 만들기" 단추와 같은 자리다 — 안내만 있고 할 일 단추가 없으면 사람이 메뉴를 뒤진다.
+         *          @p pIcon 이 있고 남은 영역이 넉넉하면 그림을 크게 두고 그 아래 가운데에 글 · 단추를 놓는다(유니티 · Godot 의 빈 뷰 안내 — 글을 읽기 전에 무엇의 빈 자리인지 보인다).
+         *          좁은 도크 · 목록 안의 한 줄 자리면 `drawEmptyHint` 와 같은 모양(왼쪽 글)이다.
+         * @param pIcon 안내 위에 크게 그릴 아이콘 글리프입니다. 패널 전체가 빈 상태면 `EditorPanel::drawEmptyState` 가 그 패널의 아이콘을 넘긴다. nullptr 이면 글만 그립니다.
          * @param pActionLabel 다음 할 일 단추 이름표입니다. 비어 있으면 안내만 그리고 false 입니다.
          */
-        [[nodiscard]] static bool drawEmptyState( const utf8* pText, const utf8* pActionLabel );
+        [[nodiscard]] static bool drawEmptyState( const utf8* pIcon, const utf8* pText, const utf8* pActionLabel );
+        /** @brief 큰 그림을 곁들인 빈 상태 안내(`drawEmptyState`)를 이번 프레임이나 지난 프레임에 그렸으면 true 입니다. 자동화 시나리오의 감시 값 `Editor.EmptyStateIconShown` 이 씁니다. */
+        static bool wasEmptyStateIconDrawnRecently();
         /**
          * @brief 접힌 채로 시작하는 "고급" 절의 머리글을 그립니다. 펼쳐졌으면 true 이고, 그때만 고급 항목을 그립니다(짝 함수 없음).
          * @details 자주 쓰지 않는 설정을 기본 화면에서 걷어 내는 공용 입구다 — 언리얼 Details 패널의 Advanced 접기 · 유니티 Inspector 의 접힌 Debug 와 같다.
@@ -956,6 +961,10 @@ namespace sw::editor
         static void recordNoSearchResultHint( uint32 filteredFrame );
         /** @brief 검색어가 있는 0건 안내를 마지막으로 그린 ImGui 프레임입니다(0 = 그린 적 없음). */
         static uint32 getFilteredNoResultHintFrame();
+        /** @brief 큰 그림을 곁들인 빈 상태 안내를 그린 ImGui 프레임 @p frame 을 적습니다. */
+        static void recordEmptyStateIcon( uint32 frame );
+        /** @brief 큰 그림을 곁들인 빈 상태 안내를 마지막으로 그린 ImGui 프레임입니다(0 = 그린 적 없음). */
+        static uint32 getEmptyStateIconFrame();
         /** @brief 검색어 @p filter 의 0건 안내 글입니다. 검색어와 글 판이 그대로인 동안 다시 포맷하지 않는다. 다음 호출까지 유효합니다. */
         static const string& findNoSearchResultText( string_view filter );
     };

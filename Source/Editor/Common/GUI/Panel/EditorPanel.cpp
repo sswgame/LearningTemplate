@@ -4,6 +4,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
+#include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
@@ -66,6 +67,11 @@ namespace sw::editor
             _bClosedWhileDrawing = SW_FALSE;
             onPanelClosed(); // 그리기 중에 닫혔다 — 내용이 다 끝난 뒤에 자원을 놓는다
         }
+    }
+
+    void EditorPanel::drawEmptyState( const utf8* pText ) const
+    {
+        (void)EditorWidgets::drawEmptyState( EditorPanelTitles::findIcon( getPanelTitle() ), pText, nullptr ); // 단추가 없어 눌림도 없다
     }
 
     bool EditorPanel::hasUnsavedDocument() const

@@ -37,13 +37,13 @@ namespace sw::editor
         gatherViewState( _viewModel, _viewState );
         if ( _viewState._content == AnimationRewindContent::NoActiveScene )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
+            drawEmptyState( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
             return;
         }
         drawRecordingControls();
         if ( _viewState._content == AnimationRewindContent::NothingRecorded )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAnimationRewind", "NothingRecorded" ) );
+            drawEmptyState( SW_LOCKEY( "EditorAnimationRewind", "NothingRecorded" ) );
             return;
         }
         drawTimeline();

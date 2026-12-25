@@ -33,6 +33,8 @@ namespace sw::editor
 
         /** @brief "아이콘  보이는 이름###제목" 입니다. 표에 줄이 없으면 오류를 한 번 남기고 제목을 보인다(빠진 줄이 화면에 드러나게). 메뉴 항목의 이름표로도 쓴다(ID 는 제목). */
         static EditorWindowName makeWindowName( const utf8* pTitle );
+        /** @brief 제목 @p pTitle 인 패널의 아이콘 글리프입니다(패널의 빈 상태에 크게 그린다). 줄이 없거나 아이콘 이름이 비었으면 nullptr 입니다. 표를 다시 읽기(언어 바꿈) 전까지 유효하다 — 그리는 호출에 바로 넘긴다. */
+        static const utf8* findIcon( const utf8* pTitle );
         /** @brief "###제목" 입니다. 이름으로 창을 찾는 ImGui 호출에 넘긴다(보이는 이름과 무관하게 같은 창). */
         static EditorWindowName makeWindowID( const utf8* pTitle );
     };

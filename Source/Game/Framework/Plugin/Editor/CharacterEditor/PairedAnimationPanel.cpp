@@ -162,7 +162,7 @@ namespace sw::editor
 
         if ( getLoadedAssetPath().empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "OpenAPairedanimXmlToScrubItsRoles" ) );
+            drawEmptyState( SW_LOCKEY( "EdPlugin", "OpenAPairedanimXmlToScrubItsRoles" ) );
             return;
         }
         ImGui::TextDisabled( "%s%s", getLoadedAssetPath().c_str(), _model.isUnsaved() ? "  (modified)" : "" );

@@ -65,6 +65,13 @@ namespace sw::editor
         return name;
     }
 
+    const utf8* EditorPanelTitles::findIcon( const utf8* pTitle )
+    {
+        const EditorPanelTitleCache::ShownTitle* pRow     = getInEditorScope<EditorPanelCollectionSubsystem>().getTitleCache().acquireRow( pTitle );
+        const bool                               bHasIcon = pRow != nullptr && pRow->_iconGlyph.empty() == false;
+        return bHasIcon ? pRow->_iconGlyph.c_str() : nullptr;
+    }
+
     EditorWindowName EditorPanelTitles::makeWindowID( const utf8* pTitle )
     {
         EditorWindowName name;
