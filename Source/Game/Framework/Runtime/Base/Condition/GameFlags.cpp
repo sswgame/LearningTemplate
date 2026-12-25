@@ -71,6 +71,14 @@ namespace sw
         return mapIter != _mapFlag.end() ? mapIter->second : 0;
     }
 
+    optional<int32> GameFlags::findDeclaredFlag( string_view name ) const
+    {
+        const optional<FlagName> flag = FlagRegistry::find( name );
+        if ( flag.has_value() == false )
+            return nullopt;
+        return getFlag( *flag );
+    }
+
     bool GameFlags::hasFlag( const FlagName& flag ) const
     {
         return _mapFlag.find( flag ) != _mapFlag.end();

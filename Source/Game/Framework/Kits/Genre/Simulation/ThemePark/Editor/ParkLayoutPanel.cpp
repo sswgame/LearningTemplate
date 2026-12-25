@@ -122,7 +122,7 @@ namespace sw::editor
         {
             const string hint = preview.isMissing() ? SW_LOCKEYFORMAT( "EdPluginParkLayout", "NoLayoutHint", TextArgumentList().addText( "path", preview.getLayoutPath() ) )
                                                     : SW_LOCKEYFORMAT( "EdPluginParkLayout", "ReadFailedHint", TextArgumentList().addText( "path", preview.getLayoutPath() ) );
-            EditorWidgets::drawEmptyHint( hint.c_str() );
+            drawEmptyState( hint.c_str() );
             return;
         }
         if ( bReread && bForce )

@@ -13,7 +13,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="editor scene.new"/>
 	<EditorWaitStable/>
-	<DevCommand line="prefab.spawn dev/editor/automation/engine/editor/knight/knight.prefab.xml"/>
+	<DevCommand line="prefab.spawn guid:cf67cf926f671dfcd1472ca4fb611298"/>
 	<EditorWaitStable/>
 	<EditorExpectObject name="TestKnight" component="SkeletalAnimatorComponent" selected="1"/>
 	<DevCommand line="panel.focus animation_rewind"/>

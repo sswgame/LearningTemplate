@@ -292,6 +292,7 @@
 	<Catalog root="WeaponCatalog">
 		<Entry name="Weapon" key="id">
 			<Field name="Modifier" key="field"/>
+			<Field name="TriggerEffect" key="trigger"/>
 		</Entry>
 		<Entry name="Attachment" key="id">
 			<Field name="Modifier" key="field"/>

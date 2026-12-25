@@ -1,6 +1,6 @@
 /**
  * @file EditorPanelWatches.cpp
- * @brief 패널 매니저(`EditorPanelCollectionSubsystem`)의 자동화 감시 값입니다 — `Editor.PanelOpen` · `Editor.PanelDirty` · `Editor.HasPanel`.
+ * @brief 패널 매니저(`EditorPanelCollectionSubsystem`)의 자동화 감시 값입니다 — `Editor.PanelOpen` · `Editor.PanelDirty` · `Editor.EmptyStateIconShown` · `Editor.HasPanel`.
  * @details 감시 값 레지스트리(`Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry`)가 기능 층보다 아래라 기능이 자기 감시 값을 등록합니다. 패널 id 를 정하는 전역 변수 `gv_editorWatchPanel` 은 `EditorWatchState.h` 에 있습니다.
  */
 #include "pch.h"
@@ -12,6 +12,7 @@
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
 #include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
+#include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 namespace sw::editor
@@ -35,6 +36,16 @@ namespace sw::editor
             if ( pPanel == nullptr )
                 return false;
             outValue = pPanel->hasUnsavedDocument() ? 1.0 : 0.0;
+            return true;
+        }
+
+        /** @brief `-gv_editorWatchPanel` 의 패널이 큰 아이콘을 곁들인 빈 상태 안내를 이번 프레임이나 지난 프레임에 그렸으면 1 입니다. 그 id 의 패널이 없으면 값을 내지 않습니다. */
+        [[nodiscard]] bool tryGetWatchedEmptyStateIconShown( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const EditorPanel* pPanel = findWatchedPanel();
+            if ( pPanel == nullptr )
+                return false;
+            outValue = EditorWidgets::wasEmptyStateIconDrawnRecently( pPanel->getWindowID() ) ? 1.0 : 0.0;
             return true;
         }
 
@@ -69,6 +80,8 @@ namespace sw::editor
 
     SW_AUTOMATION_WATCH( editorWatchedPanelOpen, "Editor.PanelOpen", "1 when the panel named by gv_editorWatchPanel is open", &tryGetWatchedPanelOpen, Simulation );
     SW_AUTOMATION_WATCH( editorWatchedPanelDirty, "Editor.PanelDirty", "1 when the document of the panel named by gv_editorWatchPanel has unsaved edits", &tryGetWatchedPanelDirty, Simulation );
+    SW_AUTOMATION_WATCH( editorEmptyStateIconShown, "Editor.EmptyStateIconShown", "1 when the panel named by gv_editorWatchPanel drew its empty-state hint with the large icon this or last frame",
+                         &tryGetWatchedEmptyStateIconShown, Simulation );
     SW_AUTOMATION_WATCH( editorDocumentCaptureUs, "Editor.DocumentCaptureUs", "Microseconds the document panel named by gv_editorWatchPanel spent serializing its document on the last edit (undo diff threshold)",
                          &tryGetWatchedDocumentCapture, Simulation );
     SW_AUTOMATION_QUERY_WATCH( editorHasPanel, "Editor.HasPanel", "1 when the panel manager holds a panel whose id is the key, else 0", &tryGetPanelExists, false, true, Simulation );

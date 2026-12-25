@@ -15,7 +15,7 @@
 				<MaterialGraphLink _pin="Frequency" _fromNode="Frequency" _fromPin="Out" />
 			</_listLink>
 			<_listValue>
-				<MaterialGraphValue _name="File" _value="dev/engine/shaders/custom/wave_bands.hlsli" />
+				<MaterialGraphValue _name="File" _value="guid:ec1afa463ba24907d0e32789c7605830" />
 				<MaterialGraphValue _name="Function" _value="computeWaveBands" />
 				<MaterialGraphValue _name="Inputs" _value="UV:float2=context._uv|Frequency:float=6" />
 				<MaterialGraphValue _name="Output" _value="float" />

@@ -5,7 +5,7 @@
   실행: ctest -R Scenario.game.testbed.stomp_radio
 -->
 <Scenario name="game.testbed.stomp_radio" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/stomp_radio.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:e32a91d8478b4c3dbfa2a4b0a422946f"/>
 	<WaitUntil watch="Object.Property" target="Walker" key="StompTargetComponent._stompCount" atLeast="1" timeoutFrames="180"/>
 	<Expect watch="Object.Property" target="Radio" key="ThreatProximityComponent._strength" atLeast="0.45"/>
 	<Expect watch="Object.Property" target="Radio" key="ThreatProximityComponent._strength" atMost="0.55"/>

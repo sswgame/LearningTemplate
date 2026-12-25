@@ -387,6 +387,11 @@ namespace sw
 
         /// @brief GPU 방출기가 정렬할 수 있는 입자 수입니다(모든 정렬 모드 — 워크그룹 하나의 바이토닉 정렬, vfx_particle_sort.hlsl 의 SW_SORT_MAX_ELEMENTS 와 같은 정의).
         static constexpr uint32 kMaxGPUSortedParticles = SW_GPU_SORT_GROUP_ELEMENTS;
+        /**
+         * @brief 군집(`_boids`) 방출기의 풀 상한입니다. 격자 순서 짓기(vfx_simulate.hlsl passGridOrder)의 비용이 한 칸에 든 입자 수의 제곱이라, 무리가 한 칸에 몰려도 단계마다 6,700 만 번 방문에서 멈춘다.
+         * @details shortcut: 이 상한, 더 큰 무리가 필요하면 칸별 정렬(접두사 합)로 바꿔 비용을 입자 수에 비례하게 한 뒤 올린다.
+         */
+        static constexpr uint32 kMaxGPUBoidParticles = 8192;
 
         PROPERTY( InheritKey, Meta = "NotLocalizable", Tooltip = "Emitter name, unique inside the effect; a _base variant matches emitters by it" )
         string _name{};
@@ -432,7 +437,7 @@ namespace sw
         VFXForceDef _force{};
         PROPERTY( Tooltip = "Billboard angle at birth and angular velocity" )
         VFXRotationDef _rotation{};
-        PROPERTY( Tooltip = "Flocking with neighbor particles (GPU only, visual only)" )
+        PROPERTY( Tooltip = "Flocking with neighbor particles (GPU only, visual only; the pool holds at most kMaxGPUBoidParticles)" )
         VFXBoidsDef _boids{};
 
         PROPERTY( Tooltip = "Particle size over life ratio (required)" )

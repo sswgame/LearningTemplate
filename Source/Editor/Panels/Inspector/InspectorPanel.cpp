@@ -112,7 +112,8 @@ namespace sw::editor
             }
             case InspectorContent::NothingSelected:
             {
-                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NothingSelected" ) );
+                // 고른 것이 없다는 뜻이라 패널 아이콘 대신 고르기(포인터) 그림을 둔다
+                (void)EditorWidgets::drawEmptyState( SW_EDITOR_ICON( "Cursor" ), SW_LOCKEY( "EdCommon", "NothingSelected" ), nullptr );
                 return;
             }
             case InspectorContent::ImportParams:
@@ -122,12 +123,12 @@ namespace sw::editor
             }
             case InspectorContent::NoActiveScene:
             {
-                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
+                drawEmptyState( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
                 return;
             }
             case InspectorContent::SelectionGone:
             {
-                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorInspector", "SelectionGone" ) );
+                drawEmptyState( SW_LOCKEY( "EditorInspector", "SelectionGone" ) );
                 return;
             }
             case InspectorContent::Single:
@@ -370,7 +371,7 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", _state._previewSceneName.c_str() );
         if ( _state._content == InspectorContent::PreviewEmpty )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NothingSelected" ) );
+            (void)EditorWidgets::drawEmptyState( SW_EDITOR_ICON( "Cursor" ), SW_LOCKEY( "EdCommon", "NothingSelected" ), nullptr );
             return;
         }
         ImGui::TextUnformatted( _state._objectName.c_str() );

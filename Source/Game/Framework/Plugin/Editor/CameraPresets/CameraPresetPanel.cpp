@@ -153,7 +153,7 @@ namespace sw::editor
 
         if ( getLoadedAssetPath().empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "CameraPresetNoFileHint" ) );
+            drawEmptyState( SW_LOCKEY( "EdPlugin", "CameraPresetNoFileHint" ) );
             return;
         }
 

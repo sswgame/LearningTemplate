@@ -465,6 +465,7 @@ namespace sw
             if ( distance <= pickupSquare )
             {
                 gainedXP += gem._xp;
+                ++_collectedGemCount;
                 VectorUtil::removeAtSwap( _listGem, index );
                 continue;
             }

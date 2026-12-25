@@ -74,7 +74,7 @@ namespace sw::editor
         const bool bHasInstance = prefabPath.empty() == false || instanceName.empty() == false;
         if ( bHasInstance == false && pWindow == nullptr )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorScene", "PrefabNoInstance" ) );
+            drawEmptyState( SW_LOCKEY( "EditorScene", "PrefabNoInstance" ) );
             return;
         }
         // 이름표는 회색 이름표 열(인스펙터와 같다) — 강조색은 데이터 · 선택에만 쓴다.

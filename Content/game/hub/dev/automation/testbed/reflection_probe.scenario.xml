@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/testbed/reflection_probe.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.reflection_probe" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/reflection_probe.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:bc343cd20a9c78a86eed758628e0bad1"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>

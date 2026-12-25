@@ -180,7 +180,7 @@ namespace sw::editor
 
         if ( getLoadedAssetPath().empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCTEXT( "EditorDestruction", "OpenProfileHint", "Open a destruction profile (*.destruction.xml), then pick a mesh that has a .fracture beside it" ) );
+            drawEmptyState( SW_LOCTEXT( "EditorDestruction", "OpenProfileHint", "Open a destruction profile (*.destruction.xml), then pick a mesh that has a .fracture beside it" ) );
             return;
         }
 

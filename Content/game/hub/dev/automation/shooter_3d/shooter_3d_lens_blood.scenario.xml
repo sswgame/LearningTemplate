@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_lens_blood.scenario.xml -unattended
 -->
 <Scenario name="game.shooter_3d.shooter_3d_lens_blood" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/maps/shooter_3d/arena.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:12d39350b79eb1e5903098fceef6374f"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Zone.ScreenWeight" target="Player" near="0" tolerance="0.001"/>

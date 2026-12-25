@@ -124,7 +124,7 @@ namespace sw::editor
 
         if ( getLoadedAssetPath().empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "OpenAMeshAssetToLookAtIt" ) );
+            drawEmptyState( SW_LOCKEY( "EdLabel", "OpenAMeshAssetToLookAtIt" ) );
             return;
         }
 

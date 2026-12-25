@@ -10,6 +10,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/PackEngineSettingsSubsystem.h"
+#include "Engine/Data/Content/GlobalAssetPath.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/2D/Render2DSettingsSubsystem.h"
 #include "Engine/Rendering/Graphics/Debug/GPUPixelInspectorSubsystem.h"
@@ -53,7 +54,7 @@ namespace sw
          * @details 평소에는 플랫폼 · 품질 단계의 계열(`RenderSettings::_listRenderPipeline`)에서 팩 요구 기능(`PackEngineSettings::_listRequiredRenderFeature`)을 받는 파일을 고른다.
          *          이 스위치는 측정 · 검증용으로 그것을 덮는다(2D 시나리오의 `engine/pipeline/forward/forward_2d_pipeline.xml` — 그림자 맵과 톤맵이 없다).
          */
-        SW_GLOBAL_VARIABLE( sw::GlobalString, gv_renderPipeline, "", "이 파이프라인 XML 로 그린다 (비우면 gv_deferredShading · 엔진 렌더 설정의 계열)" );
+        SW_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_renderPipeline, "", "이 파이프라인 XML 로 그린다 (guid: 참조나 에셋 경로, 비우면 gv_deferredShading · 엔진 렌더 설정의 계열)" );
         /**
          * @brief `-gv_viewMode=<이름>` 은 주 출력(게임 창)의 보기 모드입니다. 에디터 씬 뷰 툴바와 같은 값을 가리킨다(`RenderViewMode`).
          * @details 여기 있는 이유는 검증이다 — 뷰 모드가 정말로 픽셀을 바꾸는지 `-gv_screenshot` 으로 확인하려면 에디터를 띄우지 않고 모드를 고를 수 있어야 한다.
@@ -66,7 +67,7 @@ namespace sw
             /** @brief 파이프라인을 골라 읽습니다(게임 스레드). 렌더러는 읽은 것을 받는다. 디퍼드 경로(와 그 위의 조명)를 측정하거나 검증하려면 `-gv_deferredShading=1` 을 준다. */
             static RenderPipelineRequest loadChosenPipeline()
             {
-                const string                  commandLinePath = gv_renderPipeline.get();
+                const string                  commandLinePath = gv_renderPipeline.getPath();
                 RenderPipelineRequest::Choice choice{};
                 choice._commandLinePath      = commandLinePath;
                 choice._deferredPath         = engine::getSubsystem<EngineDefaultAssets>()._defaultDeferredPipeline.get();

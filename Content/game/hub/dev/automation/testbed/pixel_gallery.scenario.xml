@@ -6,7 +6,7 @@
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.testbed.pixel_gallery" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/maps/pixel_gallery/pixel_gallery.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:c48ddae2d46e4a3291f4e037c0f00d40"/>
 	<Launch variable="gv_timeScale" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="pixel_gallery_empty.ppm"/>

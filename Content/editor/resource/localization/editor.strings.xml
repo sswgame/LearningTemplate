@@ -5295,11 +5295,6 @@
 				<item>Source/Editor/Panels/OutputLog/OutputLogPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdWidget.List" source="List">
-			<origins>
-				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdWidget.Loop" source="Loop">
 			<origins>
 				<item>Source/Editor/Panels/Animation/AnimationGraphLayerEditor.cpp</item>
@@ -5450,11 +5445,6 @@
 		<entry key="EdWidget.Theme" source="Theme">
 			<origins>
 				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdWidget.Tiles" source="Tiles">
-			<origins>
-				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.Variables" source="variables">
@@ -11212,6 +11202,11 @@
 				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
+		<entry key="Kart Track Editor" source="Kart Track Editor" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
 		<entry key="Keep Simulation Changes" source="Keep Simulation Changes" context="Editor command name">
 			<origins>
 				<item>editor/commands/editor.commands.xml</item>
@@ -11302,6 +11297,11 @@
 				<item>editor/commands/editor.commands.xml</item>
 			</origins>
 		</entry>
+		<entry key="Move Frame Data" source="Move Frame Data" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
 		<entry key="Move Up" source="Move Up" context="Editor command name">
 			<origins>
 				<item>editor/commands/editor.commands.xml</item>
@@ -11346,6 +11346,11 @@
 			</origins>
 		</entry>
 		<entry key="NPC Schedule" source="NPC Schedule" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
+		<entry key="NPC Schedule Editor" source="NPC Schedule Editor" context="EditorPanelTitles._label">
 			<origins>
 				<item>editor/panels/editor.panels.xml</item>
 			</origins>
@@ -11794,6 +11799,11 @@
 			</origins>
 		</entry>
 		<entry key="Retarget Profile" source="Retarget Profile" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
+		<entry key="Rhythm Chart Editor" source="Rhythm Chart Editor" context="EditorPanelTitles._label">
 			<origins>
 				<item>editor/panels/editor.panels.xml</item>
 			</origins>

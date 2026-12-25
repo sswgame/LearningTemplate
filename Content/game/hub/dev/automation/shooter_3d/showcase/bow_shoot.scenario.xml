@@ -7,7 +7,7 @@
   실행: App -scenario=dev/game/automation/shooter_3d/showcase/bow_shoot.scenario.xml -unattended -gv_firstScene=game/maps/shooter_3d/bow_showcase.scene.xml
 -->
 <Scenario name="game.shooter_3d.bow_shoot" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/maps/shooter_3d/bow_showcase.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:8f64b77192724d8ae7a907e7fcbe831b"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Appearance.SlotItem" target="Archer" key="MainHand" is="bow_long" timeoutFrames="5"/>
 	<WaitUntil watch="PairedAnimation.SessionState" target="Archer" is="Playing" timeoutFrames="60"/>

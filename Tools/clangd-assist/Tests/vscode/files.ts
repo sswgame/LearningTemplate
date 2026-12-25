@@ -49,6 +49,8 @@ struct Value
     int _number;
 };
 `,
+    // 줄바꿈이 섞인 파일
+    'mixed.h': '#pragma once\r\nstruct Mixed;\nstruct Other;\r\n',
     'value.cpp': `#include "value.h"
 int read(const Value& value) { return value._number; }
 `,

@@ -65,7 +65,7 @@ namespace sw::editor
         gatherViewState( _viewModel, _viewState );
         if ( _viewState._listPlayer.empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSequenceDebugger", "NoPlayersHint" ) );
+            drawEmptyState( SW_LOCKEY( "EditorSequenceDebugger", "NoPlayersHint" ) );
             return;
         }
         drawPlayerPicker();

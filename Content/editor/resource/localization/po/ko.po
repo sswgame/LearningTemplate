@@ -5218,11 +5218,6 @@ msgctxt "EdWidget.Lines"
 msgid "lines"
 msgstr "줄"
 
-#: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
-msgctxt "EdWidget.List"
-msgid "List"
-msgstr "목록"
-
 #: Source/Editor/Panels/Animation/AnimationGraphLayerEditor.cpp
 msgctxt "EdWidget.Loop"
 msgid "Loop"
@@ -5374,11 +5369,6 @@ msgstr "대상"
 msgctxt "EdWidget.Theme"
 msgid "Theme"
 msgstr "테마"
-
-#: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
-msgctxt "EdWidget.Tiles"
-msgid "Tiles"
-msgstr "타일"
 
 #: Source/Editor/Panels/GlobalVariables/GlobalVariablesPanel.cpp
 msgctxt "EdWidget.Variables"
@@ -10822,6 +10812,12 @@ msgctxt "Inspector"
 msgid "Inspector"
 msgstr "인스펙터"
 
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
+msgctxt "Kart Track Editor"
+msgid "Kart Track Editor"
+msgstr "카트 트랙 편집기"
+
 #. Context: Editor command name
 #: editor/commands/editor.commands.xml
 msgctxt "Keep Simulation Changes"
@@ -10920,6 +10916,12 @@ msgctxt "Move Down in Hierarchy"
 msgid "Move Down in Hierarchy"
 msgstr "계층에서 아래로"
 
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
+msgctxt "Move Frame Data"
+msgid "Move Frame Data"
+msgstr "기술 프레임 데이터"
+
 #. Context: Editor command name
 #: editor/commands/editor.commands.xml
 msgctxt "Move Up"
@@ -10967,6 +10969,12 @@ msgstr "멀티플레이어"
 msgctxt "NPC Schedule"
 msgid "NPC Schedule"
 msgstr "NPC 일정"
+
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
+msgctxt "NPC Schedule Editor"
+msgid "NPC Schedule Editor"
+msgstr "NPC 일정 편집기"
 
 #. Context: Editor command name
 #: editor/commands/theme_park.commands.xml
@@ -11437,6 +11445,12 @@ msgstr "버그 보고(BugReport)"
 msgctxt "Retarget Profile"
 msgid "Retarget Profile"
 msgstr "리타깃 프로필"
+
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
+msgctxt "Rhythm Chart Editor"
+msgid "Rhythm Chart Editor"
+msgstr "리듬 채보 편집기"
 
 #. Context: EditorPanelTitles._label
 #: editor/panels/editor.panels.xml

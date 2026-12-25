@@ -4,7 +4,7 @@
   무대 maps/commerce_demo(시작 돈 100, 요금 5 + 1 × 거리 2, 하루 거리 1, 대출 이자 2% 올림). 실행: ctest -R Scenario.hub (체인)
 -->
 <Scenario name="game.testbed.commerce_terminals" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/commerce_demo.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:f40da2a37d4e4854a4b3d7a7f9b38f15"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
 	<!-- ⑴ 창구 NPC 를 상호작용하면 은행 · 창고 화면이 열린다 -->

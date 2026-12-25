@@ -113,7 +113,7 @@ namespace sw::editor
 
         if ( getLoadedAssetPath().empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "OpenATextureToLookAtIt" ) );
+            drawEmptyState( SW_LOCKEY( "EdLabel", "OpenATextureToLookAtIt" ) );
             return;
         }
         ImGui::TextDisabled( "%s", _viewState._importedPath.c_str() );

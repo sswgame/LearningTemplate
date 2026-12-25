@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/hub/hub_card_table_foil.scenario.xml -unattended
 -->
 <Scenario name="game.hub.hub_card_table_foil" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/maps/hub/hub.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>

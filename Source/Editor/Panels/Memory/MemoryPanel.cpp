@@ -92,7 +92,7 @@ namespace sw::editor
             EditorThemeUtil::textMuted( _viewState._statusLine.c_str() );
         if ( _viewState._currentIndex < 0 )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorMemory", "NoSnapshots" ) );
+            drawEmptyState( SW_LOCKEY( "EditorMemory", "NoSnapshots" ) );
             return;
         }
         drawSummary();

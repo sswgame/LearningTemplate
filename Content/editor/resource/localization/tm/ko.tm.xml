@@ -1039,6 +1039,7 @@
 		<entry source="Item Name" text="아이템 이름" />
 		<entry source="Jitter (ms)" text="흔들림(ms)" />
 		<entry source="Joints" text="관절" />
+		<entry source="Kart Track Editor" text="카트 트랙 편집기" />
 		<entry source="Keep" text="남기기" />
 		<entry source="Keep Simulation Changes" text="시뮬레이션 변경 유지" />
 		<entry source="Keep asking the processes for net.stats while another tab is shown (off by default - every child process logs a line at 2 Hz)"
@@ -1230,6 +1231,7 @@
 		<entry source="Move '{file}' to the Recycle Bin?" text="'{file}' 을 휴지통으로 옮길까요?" />
 		<entry source="Move Down" text="아래로 옮기기" />
 		<entry source="Move Down in Hierarchy" text="계층에서 아래로" />
+		<entry source="Move Frame Data" text="기술 프레임 데이터" />
 		<entry source="Move Up" text="위로 옮기기" />
 		<entry source="Move Up in Hierarchy" text="계층에서 위로" />
 		<entry source="Move cost" text="이동 비용" />
@@ -1270,6 +1272,7 @@
 		       text="미리보기가 0..1 로 자르기 전에 색에 2^EV 를 곱합니다. 1 넘는 HDR 값을 보려면 내리고, 어두운 값을 보려면 올립니다. 알파 · 깊이에는 쓰지 않습니다." />
 		<entry source="Mute" text="음소거" />
 		<entry source="NPC Schedule" text="NPC 일정" />
+		<entry source="NPC Schedule Editor" text="NPC 일정 편집기" />
 		<entry source="Name" text="이름" />
 		<entry source="Name game code uses to play this animation."
 		       text="게임 코드가 이 애니메이션을 재생할 때 쓰는 이름입니다." />
@@ -2103,6 +2106,7 @@
 		<entry source="Reverted to the file" text="파일 내용으로 되돌렸습니다" />
 		<entry source="Reverted to the saved text - Undo brings the edits back"
 		       text="저장된 내용으로 되돌렸습니다 — 실행 취소로 편집을 되찾습니다" />
+		<entry source="Rhythm Chart Editor" text="리듬 채보 편집기" />
 		<entry source="Rig Debug" text="리그 디버그" />
 		<entry source="Rig Target" text="리그 대상" />
 		<entry source="Rig slot" text="리그 칸" />

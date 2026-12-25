@@ -6,7 +6,7 @@
   값으로 판정하고 그림은 골든이다(Expect · ExpectImage). 실행: App -scenario=dev/game/automation/testbed/character_surface.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.character_surface" fixedDelta="0.0166667" timeoutFrames="5400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/character_surface.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:b2324acd8af4e152e6508d384159f6dd"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Preset" target="Showcase" is="SurfaceShowcase" timeoutFrames="600"/>
 	<Expect watch="Appearance.SurfaceChannel" target="Showcase" key="Wound" atMost="0.01"/>

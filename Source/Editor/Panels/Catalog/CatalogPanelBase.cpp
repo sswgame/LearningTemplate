@@ -45,7 +45,7 @@ namespace sw::editor
         if ( hasFile() )
             drawCatalogEditor();
         else
-            EditorWidgets::drawEmptyHint( getNoFileHint() );
+            drawEmptyState( getNoFileHint() );
     }
 
     void CatalogPanelBase::drawToolbar()

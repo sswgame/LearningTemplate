@@ -131,6 +131,23 @@ struct NanCheckRootConstants
     uint _slot         SW_SHADER_SHARED_VALUE_INIT; // 카운터 슬롯
 };
 
+/** water/water_ripple_simulate.hlsl — C++ WaterRippleRenderer. */
+struct WaterRippleRootConstants
+{
+    float _windowMinX  SW_SHADER_SHARED_VALUE_INIT; // 이번 창의 최소 모서리(월드 x · z, m)
+    float _windowMinZ  SW_SHADER_SHARED_VALUE_INIT;
+    float _texelSize   SW_SHADER_SHARED_VALUE_INIT; // 텍셀 한 변(m)
+    float _deltaTime   SW_SHADER_SHARED_VALUE_INIT; // 이번 걸음의 길이(초, 0 보다 크다)
+    float _propagation SW_SHADER_SHARED_VALUE_INIT; // 전파 계수 c²(WaterRippleMath::computePropagation)
+    float _heightKeep  SW_SHADER_SHARED_VALUE_INIT; // 걸음마다 남는 높이 · 속도 비율(감쇠)
+    float _foamKeep    SW_SHADER_SHARED_VALUE_INIT; // 걸음마다 남는 거품 비율
+    int _shiftX        SW_SHADER_SHARED_VALUE_INIT; // 지난 창에서 이번 창까지 옮긴 텍셀 수(창이 시점을 따라간다)
+    int _shiftZ        SW_SHADER_SHARED_VALUE_INIT;
+    uint _sourceCount  SW_SHADER_SHARED_VALUE_INIT; // 원천 버퍼에 든 원천 수(SW_WATER_RIPPLE_SOURCE_CAPACITY 이하)
+    uint _reset        SW_SHADER_SHARED_VALUE_INIT; // 1 이면 지난 상태를 0 으로 읽는다(처음 · 쉬었다 다시 시작 · 씬이 바뀜)
+    uint _outputIndex  SW_SHADER_SHARED_VALUE_INIT; // 출력 텍스처의 RW 번호(네이티브) · RW 슬롯 서수(에뮬 — 0)
+};
+
 /** rhi_contract.hlsl — C++ RHIContractCheck(개발 도구). */
 struct RHIContractRootConstants
 {

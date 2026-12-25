@@ -1716,7 +1716,6 @@
 		<entry key="EdWidget.Layouts" text="레이아웃" sourceHash="a532f7cd312d4424" />
 		<entry key="EdWidget.LeftStick" text="왼쪽 스틱" sourceHash="f2923242876bbb30" />
 		<entry key="EdWidget.Lines" text="줄" sourceHash="5ce3f9a9f1d5001c" />
-		<entry key="EdWidget.List" text="목록" sourceHash="3d249bb480032121" />
 		<entry key="EdWidget.Loop" text="반복" sourceHash="4efee5b48a4593cb" />
 		<entry key="EdWidget.Mask" text="마스크" sourceHash="49c560aecfeb8c29" />
 		<entry key="EdWidget.Name" text="이름" sourceHash="ef49aec68fd1dc66" />
@@ -1747,7 +1746,6 @@
 		<entry key="EdWidget.TagFilter" text="태그" sourceHash="03aa3cfb08dff960" />
 		<entry key="EdWidget.Target" text="대상" sourceHash="ff5bb7742c2896c8" />
 		<entry key="EdWidget.Theme" text="테마" sourceHash="aab875d8cfcfe712" />
-		<entry key="EdWidget.Tiles" text="타일" sourceHash="de8252d2a4d268ce" />
 		<entry key="EdWidget.Variables" text="변수" sourceHash="b28f9fa3f23f63c2" />
 		<entry key="EdWidget.Weight" text="가중치" sourceHash="517acbf1f96324f9" />
 		<entry key="EdWidget.WeightParam" text="가중치 매개변수" sourceHash="2cb6ef7dc03afbb8" />
@@ -4189,6 +4187,7 @@
 		<entry key="History" text="기록" sourceHash="58c754018ec47b5f" />
 		<entry key="Input Map Editor" text="입력 맵 편집기" sourceHash="d29a6ef6f835031a" />
 		<entry key="Inspector" text="인스펙터" sourceHash="5f1dcc2e38de612e" />
+		<entry key="Kart Track Editor" text="카트 트랙 편집기" sourceHash="2198bcd57d6d97fd" />
 		<entry key="Keep Simulation Changes" text="시뮬레이션 변경 유지" sourceHash="2eafcb6b3964d6ea" />
 		<entry key="Keep the selected objects' play state after Stop"
 		       text="선택한 오브젝트의 플레이 상태를 멈춘 뒤에도 남깁니다"
@@ -4213,6 +4212,7 @@
 		<entry key="Modules" text="모듈" sourceHash="3d45160c8fa41e0a" />
 		<entry key="Move Down" text="아래로 옮기기" sourceHash="87a55464116c3f48" />
 		<entry key="Move Down in Hierarchy" text="계층에서 아래로" sourceHash="4f764c55a63b8e98" />
+		<entry key="Move Frame Data" text="기술 프레임 데이터" sourceHash="bd3136ab2d21f1c3" />
 		<entry key="Move Up" text="위로 옮기기" sourceHash="4e33f21fc24666c1" />
 		<entry key="Move Up in Hierarchy" text="계층에서 위로" sourceHash="b5a666cb7e524dc3" />
 		<entry key="Move the selected object down among its siblings"
@@ -4229,6 +4229,7 @@
 		       sourceHash="78421a0be17786c9" />
 		<entry key="Multiplayer" text="멀티플레이어" sourceHash="68f9d93cb9eb486b" />
 		<entry key="NPC Schedule" text="NPC 일정" sourceHash="ada9c31ad425db1d" />
+		<entry key="NPC Schedule Editor" text="NPC 일정 편집기" sourceHash="6a10f3dd3984f6da" />
 		<entry key="Nearest Park Ride" text="가장 가까운 놀이기구" sourceHash="7ce7dbc1d10ae09f" />
 		<entry key="New Scene" text="새 씬" sourceHash="3406045d57e6ab01" />
 		<entry key="Open Scene..." text="씬 열기..." sourceHash="373c4bc71f1e0c2d" />
@@ -4369,6 +4370,7 @@
 		       sourceHash="63ea90ea1bfcf160" />
 		<entry key="Report Bug (BugReport)" text="버그 보고(BugReport)" sourceHash="1f418bfaa2968a32" />
 		<entry key="Retarget Profile" text="리타깃 프로필" sourceHash="3c0135c4a9a5e804" />
+		<entry key="Rhythm Chart Editor" text="리듬 채보 편집기" sourceHash="62449699c967510a" />
 		<entry key="Rig Debug" text="리그 디버그" sourceHash="b86d4522288d8f82" />
 		<entry key="Run the saved active scene in a separate game process"
 		       text="저장한 활성 씬을 별도 게임 프로세스로 실행합니다"

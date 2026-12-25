@@ -4,7 +4,7 @@
   실행: App -scenario=dev/game/automation/testbed/commerce_discount.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.commerce_discount" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/commerce_demo.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:f40da2a37d4e4854a4b3d7a7f9b38f15"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
 	<Expect watch="Commerce.Gold" target="CommerceDemo" equals="100"/>

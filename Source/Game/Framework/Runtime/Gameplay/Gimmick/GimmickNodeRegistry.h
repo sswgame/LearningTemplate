@@ -17,12 +17,15 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 
+#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Gameplay/Behavior/FlagName.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    struct AssetTypeDesc;
+
     /** @brief 노드가 회로에서 맡는 역할입니다. 트리거는 바깥(씬이나 테스트)이 값을 넣고, 액추에이터는 바깥이 상태를 읽어서 오브젝트에 적용합니다. */
     ENUM()
     enum class GimmickNodeCategory : uint8
@@ -37,24 +40,27 @@ namespace sw
     {
         Number = 0, ///< 실수 하나
         Vector,     ///< 실수 1..4 개("0 3 0")
-        Text,       ///< 문자열 그대로(이름, 경로, 목록). 종류의 초기화가 해석한다
-        Flag        ///< 플래그 표에 선언된 게임 플래그 이름(`FlagName`). 회로를 읽을 때 표와 대조한다(비면 빈 플래그)
+        Text,       ///< 문자열 그대로(이름, 목록). 종류의 초기화가 해석한다. 에셋은 `Asset` 이다
+        Flag,       ///< 플래그 표에 선언된 게임 플래그 이름(`FlagName`). 회로를 읽을 때 표와 대조한다(비면 빈 플래그)
+        Asset       ///< 에셋 참조(`guid:<32자>` 나 경로). 회로를 읽을 때 지금 경로로 풀고 대상 종류를 본다(비면 가리키지 않음)
     };
 
     /** @brief 매개변수 하나의 이름, 형식, 기본값입니다. */
     struct GimmickParamInfo
     {
-        hashed_string    _name{};
-        string           _defaultText{};
-        GimmickParamKind _type{ GimmickParamKind::Number };
+        hashed_string        _name{};
+        string               _defaultText{};
+        const AssetTypeDesc* _pAssetType{ nullptr }; ///< `GimmickParamKind::Asset` 이 가리키는 에셋 종류. 다른 형식이면 nullptr 이다
+        GimmickParamKind     _type{ GimmickParamKind::Number };
     };
 
     /** @brief 노드 하나의 매개변수를 해석한 값입니다. 인덱스는 종류의 매개변수 테이블 순서와 같습니다. */
     struct GimmickParamValue
     {
         float4   _vector{};
-        string   _text{};
-        FlagName _flag{}; ///< `GimmickParamKind::Flag` 만 채운다
+        string   _text{};  ///< `GimmickParamKind::Asset` 은 비운다(적힌 글이 `guid:` 라 경로로 쓰지 못한다)
+        FlagName _flag{};  ///< `GimmickParamKind::Flag` 만 채운다
+        AssetID  _asset{}; ///< `GimmickParamKind::Asset` 만 채운다
     };
 
     /**
@@ -153,7 +159,7 @@ namespace sw
 
         /** @brief 종류를 모두 뺍니다(서브시스템이 다시 세울 때). */
         void clear();
-        /** @brief 종류를 추가합니다. 이름이 이미 있거나, 이름의 32 비트 해시가 다른 종류와 같거나(오류 로그), 포트가 32 개를 넘거나, 상태 슬롯이 `GimmickNodeState::kMaxSlotCount` 를 넘으면 false 입니다. */
+        /** @brief 종류를 추가합니다. 이름이 이미 있거나, 이름의 32 비트 해시가 다른 종류와 같거나(오류 로그), 포트가 32 개를 넘거나, 상태 슬롯이 `GimmickNodeState::kMaxSlotCount` 를 넘거나, 에셋 매개변수가 대상 종류를 선언하지 않았으면 false 입니다. */
         [[nodiscard]] bool registerKind( const GimmickNodeKind& kind );
         /** @brief 이름에 해당하는 종류입니다. 없으면 nullptr 입니다. */
         const GimmickNodeKind*          findKind( const hashed_string& name ) const;

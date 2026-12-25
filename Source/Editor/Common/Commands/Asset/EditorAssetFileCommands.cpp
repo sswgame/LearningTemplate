@@ -942,7 +942,10 @@ namespace sw::editor
     {
         if ( AbsolutePath::isStrictAbsolute( argument ) )
             return DevCommandRegistrySubsystem::readDiskPathArgument( argument );
-        const optional<AbsolutePath> diskPath = findOperationPath( argument );
+        const expected<string, DevCommandFailure> assetID = DevCommandRegistrySubsystem::readAssetArgument( argument );
+        if ( assetID.has_value() == false )
+            return DevCommandFailure::make( assetID.error() );
+        const optional<AbsolutePath> diskPath = findOperationPath( *assetID );
         if ( diskPath.has_value() == false || FileUtil::isRegularFile( *diskPath ) == false )
             return DevCommandFailure::makeFormat( "no resource '%#'", argument );
         return *diskPath;

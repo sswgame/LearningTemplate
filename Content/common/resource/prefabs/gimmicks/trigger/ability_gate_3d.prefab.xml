@@ -50,7 +50,7 @@
 			                      _bActive="true"
 			                      _openRadius="2"
 			                      _bStaysOpen="true"
-			                      _bPlanar="true">
+			                      _bPlanar="false">
 				<_requiredTags>
 					<_listTag>
 						<item>Ability.Bomb</item>

@@ -8,7 +8,7 @@
 	<Launch variable="gv_renderScale" value="1"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
-	<WaitUntil watch="Material.CollectionValue" target="engine/materials/weather.matparams.xml" key="Rain.x" equals="0" timeoutFrames="60"/>
+	<WaitUntil watch="Material.CollectionValue" target="guid:d4a6dcfaefbfafcfd96263788f8a8e54" key="Rain.x" equals="0" timeoutFrames="60"/>
 
 	<!-- ① 맑음 -->
 	<Variable name="gv_timeScale" value="0"/>
@@ -22,7 +22,7 @@
 
 	<!-- ② 비 -->
 	<DevCommand line="cheat.weather rain"/>
-	<WaitUntil watch="Material.CollectionValue" target="engine/materials/weather.matparams.xml" key="Rain.x" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Material.CollectionValue" target="guid:d4a6dcfaefbfafcfd96263788f8a8e54" key="Rain.x" equals="1" timeoutFrames="60"/>
 	<Variable name="gv_timeScale" value="0"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="lens_water_rain.ppm"/>

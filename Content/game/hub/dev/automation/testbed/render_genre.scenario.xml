@@ -5,7 +5,7 @@
   실행: ctest -R Scenario.game.testbed.render_genre
 -->
 <Scenario name="game.testbed.render_genre" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/render/render_genre.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:fac00ee0d904d1093062dc7eadfe4f9d"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<DevCommand line="scene.layer TeamRed on"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>

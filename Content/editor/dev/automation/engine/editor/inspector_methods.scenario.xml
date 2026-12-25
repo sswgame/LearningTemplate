@@ -13,7 +13,7 @@
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/inspector_methods.scenario.xml -unattended
 -->
 <Scenario name="editor.inspector_methods" fixedDelta="0.0166667" timeoutFrames="900" startAfter="Immediately" input="exclusive">
-	<DevCommand line="scene.open dev/engine/maps/editor_test.scene.xml"/>
+	<DevCommand line="scene.open guid:3fcd0f83c113a08accb7a73b7f3ca1bc"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>

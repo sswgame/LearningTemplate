@@ -28,17 +28,17 @@
         "key": "shift+alt+l",
         "command": "workbench.files.action.showActiveFileInExplorer"
     },
-    // Alt + G : 정의(Definition)로 바로 이동
+    // Alt + G : 커서가 든 함수의 선언 <-> 정의 이동, 함수 밖이면 짝 파일 (clangd-assist)
     {
         "key": "alt+g",
-        "command": "editor.action.revealDefinition",
-        "when": "editorHasDefinitionProvider && editorTextFocus"
+        "command": "clangdAssist.goToCounterpart",
+        "when": "editorTextFocus && editorLangId =~ /^(c|cpp)$/"
     },
-    // Shift + Alt + G : 구현부(Implementation) 이동
+    // Shift + Alt + G : 관련 위치(기반 · 재정의 · 파생 형식 · 짝 파일)를 목록에서 골라 이동 (clangd-assist)
     {
         "key": "shift+alt+g",
-        "command": "editor.action.goToImplementation",
-        "when": "editorHasImplementationProvider && editorTextFocus"
+        "command": "clangdAssist.goToRelated",
+        "when": "editorTextFocus && editorLangId =~ /^(c|cpp)$/"
     },
     // Shift + Alt + F : 참조/사용처 검색 (Find References)
     {

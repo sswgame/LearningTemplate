@@ -9,7 +9,7 @@
 <Scenario name="game.testbed.load.appearance_churn" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
 	<Launch variable="gv_stressTestCharacters" value="50"/>
 	<Launch variable="gv_stressTestCharacterColumns" value="10"/>
-	<Launch variable="gv_stressTestCharacterPrefab" value="common/prefabs/quaternius/townsfolk_merged.prefab.xml"/>
+	<Launch variable="gv_stressTestCharacterPrefab" value="guid:7055500ef1d8696c3deeea1e084e42a9"/>
 	<Launch variable="gv_stressTestAppearanceChurn" value="10"/>
 	<Load duration="15"/>
 	<!-- 측정 경로를 탔는지 스스로 본다 — 50 명이 다 서고 합친 몸을 그린다 -->

@@ -29,7 +29,7 @@
 	<Scratch from="dev/engine/materials/matgraph" as="scratch/materials/undocoveragematgraph"/>
 	<Scratch from="common/rigs" as="scratch/undocoverageretarget"/>
 	<Scratch from="dev/editor/automation/engine/editor/vfx_auto_reload" as="scratch/undocoveragevfx"/>
-	<DevCommand line="scene.open dev/engine/maps/editor_test.scene.xml"/>
+	<DevCommand line="scene.open guid:3fcd0f83c113a08accb7a73b7f3ca1bc"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>

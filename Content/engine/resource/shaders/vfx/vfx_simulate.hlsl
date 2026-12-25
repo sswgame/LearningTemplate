@@ -376,35 +376,77 @@ void applyForceEnvironment( inout VFXParticleState inoutParticle, float3 gravity
 
 // ------------------------------------------------------------------------------
 // 군집(VFXBoidsDef) — 해시 격자의 연결 목록을 인자 버퍼에 두고 이웃만 본다(언리얼 Niagara Neighbor Grid 3D). 그림에만 쓰는 값이라 강체를 밀지 않는다.
+// 한 단계 = 격자 비우기 -> 엮기 -> 번호순 목록 -> 이웃(passBoids) 이고 사이마다 C++ 가 UAV 장벽을 둔다(VFXGPUSimulation::recordEmitterPasses).
 // ------------------------------------------------------------------------------
 int3 boidCell( float3 position, float neighborRadius )
 {
     return int3( floor( position / neighborRadius ) );
 }
 
-/**
- * @brief 살아 있는 입자를 칸 목록에 넣습니다. 스레드 0 이 차례로 넣어 원자 연산이 없고 결정적이다.
- * @details shortcut: 직렬이라 풀 SW_VFX_BOIDS_MAX_PARTICLES 까지. 더 큰 군집이 필요하면 원자 연산 삽입이나 계수 정렬 패스로 바꾼다.
- */
-void passGrid( uint thread )
+/** @brief 살아 있는 입자 @p slot 이 든 해시 칸입니다. */
+uint boidBucket( uint poolSize, uint slot )
 {
-    if ( thread != 0u )
-        return;
-    const uint  poolSize   = loadParamRow( SW_VFX_PARAM_ROW_HEADER ).x;
     const float radius     = asfloat( loadParamRow( SW_VFX_PARAM_ROW_BOIDS ).x );
-    const uint  aliveCount = loadArgsWord( SW_VFX_ARGS_WORD_ALIVE );
     const uint  sourceBase = loadArgsWord( SW_VFX_ARGS_WORD_HALF ) * poolSize;
-    const uint  headFirst  = SW_VFX_ARGS_WORD_GRID_FIRST( poolSize );
-    const uint  nextFirst  = headFirst + SW_VFX_BOIDS_CELL_COUNT;
-    for ( uint cell = 0u; cell < SW_VFX_BOIDS_CELL_COUNT; ++cell )
-        storeArgsWord( headFirst + cell, 0xFFFFFFFFu );
-    for ( uint index = 0u; index < aliveCount; ++index )
+    const int3  cell       = boidCell( g_VFXStateRW[sourceBase + slot]._positionAge.xyz, radius );
+    return VFXModuleMath::hashBoidCell( cell.x, cell.y, cell.z, SW_VFX_BOIDS_CELL_COUNT );
+}
+
+/**
+ * 격자 짓기 — 패스 셋이고 모두 스레드 하나가 칸 · 입자 하나다.
+ *   CLEAR: 칸 머리(번호순 목록)와 임시 목록 머리를 비운다.
+ *   LINK:  입자마다 제 칸의 임시 목록 머리를 원자 교환으로 자기 번호 + 1 로 바꾸고, 받은 옛 머리를 제 다음 칸에 적는다. 목록 순서는 스레드가 돈 순서라 실행마다 다르다.
+ *   ORDER: 입자마다 제 칸의 임시 목록을 끝까지 훑어 자기 바로 앞 번호(VFXModuleMath::pickBoidLower)를 다음 번호로 적고, 더 큰 번호가 없으면 칸 머리에 자기를 적는다.
+ * 결과는 번호 내림차순 목록 하나뿐이라 실행마다 같고, 이웃 패스(passBoids)는 그 목록만 읽는다. 원자 연산은 LINK 의 교환 하나다(비교 교환은 약한 판이 헛실패해 쓰지 않는다).
+ * ORDER 의 비용은 칸에 든 입자 수의 제곱이다. 분리 가중이 0 이거나 응집이 이기면 무리가 한 칸에 몰리므로 C++ 가 풀 크기를 막는다(VFXEmitterDef::kMaxGPUBoidParticles).
+ */
+void passGridClear( uint thread, uint group )
+{
+    const uint poolSize = loadParamRow( SW_VFX_PARAM_ROW_HEADER ).x;
+    const uint cell     = group * SW_VFX_SIMULATE_THREAD_COUNT + thread;
+    if ( cell >= SW_VFX_BOIDS_CELL_COUNT )
+        return;
+    storeArgsWord( SW_VFX_ARGS_WORD_GRID_FIRST( poolSize ) + cell, 0xFFFFFFFFu );
+    storeArgsWord( SW_VFX_ARGS_WORD_GRID_LINK_FIRST( poolSize ) + cell, 0u );
+}
+
+void passGridLink( uint thread, uint group )
+{
+    const uint poolSize = loadParamRow( SW_VFX_PARAM_ROW_HEADER ).x;
+    const uint slot     = group * SW_VFX_SIMULATE_THREAD_COUNT + thread;
+    // fxc 는 원자 연산이 든 분기를 펴지 못한다(flattened side effect) — 이른 반환 대신 분기에 넣는다.
+    SW_BRANCH if ( slot < loadArgsWord( SW_VFX_ARGS_WORD_ALIVE ) )
     {
-        const int3 cell   = boidCell( g_VFXStateRW[sourceBase + index]._positionAge.xyz, radius );
-        const uint bucket = VFXModuleMath::hashBoidCell( cell.x, cell.y, cell.z, SW_VFX_BOIDS_CELL_COUNT );
-        storeArgsWord( nextFirst + index, loadArgsWord( headFirst + bucket ) );
-        storeArgsWord( headFirst + bucket, index );
+        const uint linkFirst = SW_VFX_ARGS_WORD_GRID_LINK_FIRST( poolSize );
+        uint       previous;
+        g_VFXArgsRW.InterlockedExchange( ( linkFirst + boidBucket( poolSize, slot ) ) * 4u, slot + 1u, previous );
+        storeArgsWord( linkFirst + SW_VFX_BOIDS_CELL_COUNT + slot, previous );
     }
+}
+
+void passGridOrder( uint thread, uint group )
+{
+    const uint poolSize   = loadParamRow( SW_VFX_PARAM_ROW_HEADER ).x;
+    const uint slot       = group * SW_VFX_SIMULATE_THREAD_COUNT + thread;
+    const uint aliveCount = loadArgsWord( SW_VFX_ARGS_WORD_ALIVE );
+    if ( slot >= aliveCount )
+        return;
+    const uint headFirst = SW_VFX_ARGS_WORD_GRID_FIRST( poolSize );
+    const uint linkFirst = SW_VFX_ARGS_WORD_GRID_LINK_FIRST( poolSize );
+    const uint bucket    = boidBucket( poolSize, slot );
+    const uint self      = slot + 1u;
+    uint       lower     = 0u;
+    bool       bLargest  = true;
+    uint       other     = loadArgsWord( linkFirst + bucket );
+    for ( uint visit = 0u; visit < aliveCount && other != 0u; ++visit )
+    {
+        lower    = VFXModuleMath::pickBoidLower( lower, other, self );
+        bLargest = bLargest && other <= self;
+        other    = loadArgsWord( linkFirst + SW_VFX_BOIDS_CELL_COUNT + other - 1u );
+    }
+    storeArgsWord( headFirst + SW_VFX_BOIDS_CELL_COUNT + slot, lower - 1u ); // 앞 번호가 없으면 0 - 1 = 끝 표시(0xFFFFFFFF)
+    if ( bLargest )
+        storeArgsWord( headFirst + bucket, slot );
 }
 
 /**
@@ -788,8 +830,12 @@ void CSMain( uint3 groupThreadID : SV_GroupThreadID, uint3 groupId : SV_GroupID 
         passCompact( groupThreadID.x, groupId.x );
     else if ( passKind == SW_VFX_PASS_OUTPUT )
         passOutput( groupThreadID.x, groupId.x );
-    else if ( passKind == SW_VFX_PASS_GRID )
-        passGrid( groupThreadID.x );
+    else if ( passKind == SW_VFX_PASS_GRID_CLEAR )
+        passGridClear( groupThreadID.x, groupId.x );
+    else if ( passKind == SW_VFX_PASS_GRID_LINK )
+        passGridLink( groupThreadID.x, groupId.x );
+    else if ( passKind == SW_VFX_PASS_GRID_ORDER )
+        passGridOrder( groupThreadID.x, groupId.x );
     else if ( passKind == SW_VFX_PASS_BOIDS )
         passBoids( groupThreadID.x, groupId.x );
     else

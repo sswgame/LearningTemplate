@@ -162,7 +162,7 @@ namespace sw::editor
             _model.clear();
             _listIssue.clear();
             _nodeGraph.setNodeIssues( {} ); // 캔버스는 받은 목록을 그대로 쥔다 — 회로가 없어졌으면 문제 표시도 비운다
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "SelectAnObjectThatHasAGimmickComponent" ) );
+            drawEmptyState( SW_LOCKEY( "EdPlugin", "SelectAnObjectThatHasAGimmickComponent" ) );
             return;
         }
         if ( sync != GimmickSyncResult::Unchanged )
@@ -433,7 +433,7 @@ namespace sw::editor
                 if ( ImGui::IsItemHovered() )
                     EditorWidgets::showTooltip( SW_LOCKEYFORMAT( "EdPluginFormat", "ParamDefault", TextArgumentList().addText( "hasDefault", paramInfo._defaultText.empty() ? "no" : "yes" ).addText( "value", paramInfo._defaultText ) ).c_str() );
                 string                                   newValue;
-                const string                             current = GimmickGraphEditModel::readParam( node._params, paramInfo._name.c_str() );
+                const string                             current = GimmickGraphEditModel::readParam( node._params, paramInfo );
                 StringBuilder<constant::buffer::kMax128> paramID;
                 paramID.appendFormat( "##gimmick.param.%#", paramInfo._name.c_str() );
                 if ( EditorWidgets::drawCommittedText( paramID.c_str(), _textDraft, current, newValue ) )

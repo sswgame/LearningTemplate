@@ -11,7 +11,7 @@
         (ctest 가 <Launch> 를 명령줄로 옮긴다. Shipping 은 개발 명령이 없어 건너뛴다)
 -->
 <Scenario name="game.testbed.vfx_gpu_lights" fixedDelta="0.0166667" timeoutFrames="400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/vfx/vfx_gpu_lights.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:8a71ac6c9c5ee68c06ad7236dfb12676"/>
 	<Screenshot file="settled.ppm"/>
 	<AdvanceSimulation frames="90"/>
 	<Screenshot file="lit.ppm" stability="None"/>
