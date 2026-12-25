@@ -627,17 +627,9 @@ namespace sw
         _state._listDecalUploadScratch.clear();
         // 이번 프레임에 그리는 뷰(주 시점 · 그리는 추가 뷰)의 절두체. 컬링을 멈춘 진단 실행(`_bFreezeCulling`)은 거르지 않는다 — 멈춘 절두체로 패스를 고르는 쪽과 목록이 어긋나지 않게.
         vector<Frustum>& listViewFrustum = _state._listDecalViewScratch;
-        listViewFrustum.clear();
-        const bool bCullToViews = _state._settings._bFreezeCulling == SW_FALSE;
+        const bool       bCullToViews    = _state._settings._bFreezeCulling == SW_FALSE;
         if ( bCullToViews )
-        {
-            listViewFrustum.push_back( Frustum::fromViewProjection( packet._viewProj ) );
-            for ( const RenderViewRequest& view : packet._listView )
-            {
-                if ( view._bRender == SW_TRUE )
-                    listViewFrustum.push_back( Frustum::fromViewProjection( view._viewProj ) );
-            }
-        }
+            RenderViewRequest::collectDrawnFrustums( packet._viewProj, packet._listView, listViewFrustum );
         for ( const DecalDrawData& decal : _state._listFrameDecal )
         {
             // 텍스처를 적었는데 아직 읽는 중이면 이 프레임은 그 데칼을 빼고 그린다(흰색 · 평평한 노멀로 대신 그리지 않는다).

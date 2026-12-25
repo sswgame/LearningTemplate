@@ -304,8 +304,8 @@ namespace sw
             listField.push_back( field );
         }
         _publishedFieldCount = static_cast<int32>( listField.size() );
-        manager.getSubsystem<ForceFieldSubsystem>().publishFieldList( getOwner().getObjectID() | Internal::kFieldOwnerBit, listField );
-        updateDistortion( manager, center, listField.empty() == false );
+        manager.getSubsystem<ForceFieldSubsystem>().publishFieldList( getOwner().getObjectID() | Internal::kFieldOwnerBit, std::move( listField ) );
+        updateDistortion( manager, center, _publishedFieldCount > 0 );
     }
 
     void CaptureFieldComponent::updateDistortion( GameObjectManager& manager, const float3& center, bool bHasField )

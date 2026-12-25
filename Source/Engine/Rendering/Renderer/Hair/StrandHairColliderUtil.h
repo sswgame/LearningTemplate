@@ -5,6 +5,7 @@
  *          shortcut: 상자 · 볼록 · 삼각형 메시 셰이프는 밀어내지 않는다. 몸을 그런 셰이프로 만드는 물리 에셋이 생기면 상자 밀어내기를 더한다.
  */
 #pragma once
+#include "Core/Algorithm/NearestTracker.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
@@ -16,6 +17,30 @@ namespace sw
 {
     class Scene;
     struct PhysicsShapeDesc3D;
+
+    /**
+     * @class StrandHairCapsulePicker
+     * @brief 몸 캡슐을 하나씩 받아 머리에 겉이 가까운 것부터 상한(`SW_STRAND_HAIR_CAPSULE_CAPACITY`)까지 쥐고 그리기 값에 옮깁니다.
+     * @details 바디를 모두 모아 정렬하지 않는다 — 머리카락마다 프레임마다 도는 길이라 고정 칸(`NearestList`)에 바로 끼운다.
+     */
+    class SW_API StrandHairCapsulePicker
+    {
+    public:
+        explicit StrandHairCapsulePicker( const float3& headCenter )
+            : _headCenter{ headCenter }
+            , _nearest{}
+        {
+        }
+
+        /** @brief 후보 @p capsule 하나를 받습니다. 가득 찼으면 머리에서 겉이 가장 먼 것이 빠집니다. */
+        void offer( const StrandHairCapsule& capsule );
+        /** @brief 쥔 캡슐을 가까운 차례로 @p outData 의 `_arrCapsule` · `_capsuleCount` 에 씁니다. */
+        void writeTo( StrandHairDrawData& outData ) const;
+
+    private:
+        float3                                                          _headCenter;
+        NearestList<StrandHairCapsule, SW_STRAND_HAIR_CAPSULE_CAPACITY> _nearest;
+    };
 
     /**
      * @class StrandHairColliderUtil

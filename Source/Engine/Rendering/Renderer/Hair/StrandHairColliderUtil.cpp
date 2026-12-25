@@ -2,8 +2,6 @@
 
 #include "Engine/Rendering/Renderer/Hair/StrandHairColliderUtil.h"
 
-#include "Core/Algorithm/NearestTracker.h"
-
 #include "Engine/World/Character/Hit/RagdollComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -20,10 +18,7 @@ namespace sw
     {
         struct StrandHairColliderUtilInternal
         {
-            /**
-             * @brief @p object 와 그 부모 가운데 처음 래그돌을 가진 것의 구 · 캡슐 바디를 @p headCenter 에 겉이 가까운 차례로 상한까지 @p outData 에 담습니다.
-             * @details 바디를 모두 모아 정렬하지 않는다 — 머리카락마다 프레임마다 도는 길이라 고정 칸(`NearestList`)에 바로 끼운다.
-             */
+            /** @brief @p object 와 그 부모 가운데 처음 래그돌을 가진 것의 구 · 캡슐 바디를 @p headCenter 에 겉이 가까운 차례로 상한까지 @p outData 에 담습니다(`StrandHairCapsulePicker`). */
             static void gatherNearestRagdoll( const GameObject& object, const IPhysicsScene3D& physics, const float3& headCenter, StrandHairDrawData& outData )
             {
                 const RagdollComponent* pRagdoll = nullptr;
@@ -33,9 +28,9 @@ namespace sw
                 }
                 if ( pRagdoll == nullptr || pRagdoll->findPhysicsAsset() == nullptr )
                     return;
-                const vector<PhysicsAssetBodyDef>&                              listBody = pRagdoll->findPhysicsAsset()->_listBody;
-                const vector<PhysicsBodyHandle>&                                listID   = pRagdoll->getRagdoll()._listBody;
-                NearestList<StrandHairCapsule, SW_STRAND_HAIR_CAPSULE_CAPACITY> nearest;
+                const vector<PhysicsAssetBodyDef>& listBody = pRagdoll->findPhysicsAsset()->_listBody;
+                const vector<PhysicsBodyHandle>&   listID   = pRagdoll->getRagdoll()._listBody;
+                StrandHairCapsulePicker            picker{ headCenter };
                 for ( size_t bodyIndex = 0; bodyIndex < listID.size() && bodyIndex < listBody.size(); ++bodyIndex )
                 {
                     float3     position;
@@ -46,17 +41,27 @@ namespace sw
                     {
                         StrandHairCapsule capsule{};
                         if ( StrandHairColliderUtil::tryMakeCapsule( shape, position, rotation, capsule ) )
-                            nearest.offer( StrandHairColliderUtil::computeSurfaceDistance( headCenter, capsule ), capsule );
+                            picker.offer( capsule );
                     }
                 }
-                outData._capsuleCount = nearest.size();
-                for ( uint32 capsuleIndex = 0; capsuleIndex < nearest.size(); ++capsuleIndex )
-                {
-                    outData._arrCapsule[capsuleIndex] = nearest[capsuleIndex];
-                }
+                picker.writeTo( outData );
             }
         };
     } // namespace
+
+    void StrandHairCapsulePicker::offer( const StrandHairCapsule& capsule )
+    {
+        _nearest.offer( StrandHairColliderUtil::computeSurfaceDistance( _headCenter, capsule ), capsule );
+    }
+
+    void StrandHairCapsulePicker::writeTo( StrandHairDrawData& outData ) const
+    {
+        outData._capsuleCount = _nearest.size();
+        for ( uint32 capsuleIndex = 0; capsuleIndex < _nearest.size(); ++capsuleIndex )
+        {
+            outData._arrCapsule[capsuleIndex] = _nearest[capsuleIndex];
+        }
+    }
 
     void StrandHairColliderUtil::collectDrawData( Scene& scene, vector<StrandHairDrawData>& outList )
     {

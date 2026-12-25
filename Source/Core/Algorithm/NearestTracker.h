@@ -4,6 +4,7 @@
  * @details 키가 같을 때 어느 쪽이 이기는지(`NearestTie`)는 형식 인자로 드러낸다. 같은 판이 같은 고르기를 하려면(결정적 재현) 훑는 순서와 동률 규칙이 곧 결과다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -92,7 +93,11 @@ namespace sw
         /** @brief 쥔 후보 수입니다(`kCapacity` 이하). */
         [[nodiscard]] uint32 size() const { return _count; }
         /** @brief 가까운 순서로 @p index 번째 후보입니다. @p index 는 `size()` 보다 작아야 합니다. */
-        [[nodiscard]] const TValue& operator[]( uint32 index ) const { return _arrValue[index]; }
+        [[nodiscard]] const TValue& operator[]( uint32 index ) const
+        {
+            SW_CHECK_INDEX( index, _count );
+            return _arrValue[index];
+        }
 
     private:
         float32 _arrKey[kCapacity]{};

@@ -3,6 +3,7 @@
 
 #include "Core/Algorithm/NearestTracker.h"
 
+#include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestNearestTracker )
@@ -79,6 +80,18 @@ SW_TEST_CASE( NearestListTest, EqualKeysKeepArrivalOrder )
     SW_REQUIRE_EQUAL( 2u, nearest.size() );
     SW_EXPECT_EQUAL( 2, nearest[0] );
     SW_EXPECT_EQUAL( 4, nearest[1] );
+}
+
+/** @brief [NearestListTest] 쥔 수를 넘는 번호는 상한 안이어도 단언한다 — 빈 칸의 기본값을 후보로 읽지 않는다 */
+SW_TEST_CASE( NearestListTest, IndexPastTheCountAsserts )
+{
+    NearestList<int32, 3> nearest;
+    nearest.offer( 1.0f, 7 );
+    const test::ScopedAssertCapture capture;
+    SW_EXPECT_EQUAL( 7, nearest[0] );
+    SW_EXPECT_EQUAL( 0u, capture.getCount() );
+    (void)nearest[1];
+    SW_EXPECT_EQUAL( test::ScopedAssertCapture::kAssertsAreActive ? 1u : 0u, capture.getCount() );
 }
 
 SW_TEST_FILE_END()

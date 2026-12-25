@@ -3,8 +3,12 @@
 #include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/span.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/World/Physics/PhysicsFieldSample.h"
@@ -27,8 +31,44 @@ namespace sw
                 const float32 outsideZ = MathUtil::max( MathUtil::abs( offset._z ) - field._halfExtents._z, 0.0f );
                 return float3{ outsideX, outsideY, outsideZ }.getLength();
             }
+
+            static void serializeField( StateIO& io, shadermath::VFXForceField& field )
+            {
+                io.value( field._center );
+                io.value( field._direction );
+                io.value( field._halfExtents );
+                io.value( field._shape );
+                io.value( field._axis );
+                io.value( field._drag );
+                io.value( field._strength );
+                io.value( field._gravityScale );
+                io.value( field._flow );
+            }
         };
     } // namespace
+
+    struct ForceFieldSubsystem::SimulationState
+    {
+        float32                           _windTime{ 0.0f };
+        vector<shadermath::VFXForceField> _listField;
+        vector<Impulse>                   _listImpulse;
+
+        SW_DECLARE_STATE_IO();
+    };
+
+    void ForceFieldSubsystem::SimulationState::serializeState( StateIO& io )
+    {
+        io.value( _windTime );
+        io.list( _listField, &ForceFieldSubsystemInternal::serializeField );
+        io.list( _listImpulse, []( StateIO& entryIO, Impulse& impulse )
+        {
+            // 이번 프레임의 몫(`_share`)은 다음 `update` 가 다시 센다.
+            ForceFieldSubsystemInternal::serializeField( entryIO, impulse._field );
+            entryIO.value( impulse._remaining );
+            entryIO.value( impulse._bPushBodies );
+        } );
+        io.end();
+    }
 
     ForceFieldSubsystem::ForceFieldSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }
@@ -37,6 +77,7 @@ namespace sw
         , _wind{}
         , _windTime{ 0.0f }
         , _bHasWind{ SW_FALSE }
+        , _bFieldRestored{ SW_FALSE }
         , _lock{}
         , _mapPublished{}
         , _listPendingImpulse{}
@@ -60,14 +101,9 @@ namespace sw
             _listImpulse.insert( _listImpulse.end(), _listPendingImpulse.begin(), _listPendingImpulse.end() );
             _listPendingImpulse.clear();
             if ( _bPublishedDirty )
-            {
-                _listField.clear();
-                for ( const auto& [ownerID, listOwnerField] : _mapPublished )
-                {
-                    _listField.insert( _listField.end(), listOwnerField.begin(), listOwnerField.end() );
-                }
-                _bPublishedDirty = false;
-            }
+                flattenPublished( _listField );
+            _bPublishedDirty = _bFieldRestored == SW_TRUE;
+            _bFieldRestored  = SW_FALSE;
         }
         const float32 frameSeconds = deltaTime.count();
         for ( Impulse& impulse : _listImpulse )
@@ -82,8 +118,9 @@ namespace sw
     {
         _listField.clear();
         _listImpulse.clear();
-        _bHasWind = SW_FALSE;
-        _windTime = 0.0f;
+        _bHasWind       = SW_FALSE;
+        _bFieldRestored = SW_FALSE;
+        _windTime       = 0.0f;
         ScopedLock<SpinLock> lock{ _lock };
         _mapPublished.clear();
         _listPendingImpulse.clear();
@@ -114,7 +151,52 @@ namespace sw
         }
     }
 
-    void ForceFieldSubsystem::publishFieldList( uint64 ownerID, vector<shadermath::VFXForceField> listField )
+    bool ForceFieldSubsystem::writeSimulationState( vector<uint8>& outBytes ) const
+    {
+        SimulationState state;
+        state._windTime    = _windTime;
+        state._listImpulse = _listImpulse;
+        {
+            ScopedLock<SpinLock> lock{ _lock };
+            state._listImpulse.insert( state._listImpulse.end(), _listPendingImpulse.begin(), _listPendingImpulse.end() );
+            if ( _bPublishedDirty )
+                flattenPublished( state._listField );
+            else
+                state._listField = _listField;
+        }
+        return StateIO::writeBytes( state, outBytes );
+    }
+
+    bool ForceFieldSubsystem::restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )
+    {
+        (void)context; // 오브젝트 id 를 싣지 않는다
+        SimulationState state;
+        Archive         arch( bytes.data(), bytes.size() );
+        if ( state.readState( arch ) == false )
+        {
+            SW_LOG_ERROR_ID( "ForceFieldSubsystem.SimulationStateUnread", "The force field state of the replay key could not be read - the wind phase and the force fields are not restored" );
+            return false;
+        }
+        _windTime       = state._windTime;
+        _listField      = std::move( state._listField );
+        _listImpulse    = std::move( state._listImpulse );
+        _bFieldRestored = SW_TRUE;
+        ScopedLock<SpinLock> lock{ _lock };
+        _listPendingImpulse.clear();
+        _bPublishedDirty = false;
+        return true;
+    }
+
+    void ForceFieldSubsystem::flattenPublished( vector<shadermath::VFXForceField>& outListField ) const
+    {
+        outListField.clear();
+        for ( const auto& [ownerID, listOwnerField] : _mapPublished )
+        {
+            outListField.insert( outListField.end(), listOwnerField.begin(), listOwnerField.end() );
+        }
+    }
+
+    void ForceFieldSubsystem::publishFieldList( uint64 ownerID, vector<shadermath::VFXForceField>&& listField )
     {
         ScopedLock<SpinLock> lock{ _lock };
         if ( listField.empty() )

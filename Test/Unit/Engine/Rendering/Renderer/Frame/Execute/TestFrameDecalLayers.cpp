@@ -63,13 +63,17 @@ SW_TEST_CASE( FrameDecalLayersTest, DrawRunsStopAtDecalsOutsideTheViewLayers )
 
 /**
  * @brief [FrameDecalLayersTest] 데칼은 이번 프레임에 그리는 뷰 가운데 하나에라도 닿아야 그리기 목록에 든다 — 어느 뷰에도 닿지 않으면 올리지도 그리지도 않는다
- * @details 셋업이 거르는 판정(`FrameRenderer::prepareFrameDecals`)이다. 항등 뷰-투영의 절두체는 x · y [-1, 1], z [0, 1] 상자이고, 둘째 뷰는 그 상자를 x 로 -10 옮긴 곳을 본다.
+ * @details 셋업이 거르는 판정과 뷰 목록(`FrameRenderer::prepareFrameDecals`)이다. 항등 뷰-투영의 절두체는 x · y [-1, 1], z [0, 1] 상자이고, 둘째 뷰는 그 상자를 x 로 -10 옮긴 곳을 본다.
  */
 SW_TEST_CASE( FrameDecalLayersTest, DecalsOutsideEveryViewAreCulled )
 {
     float4x4 shifted = float4x4::Identity;
     shifted._41      = 10.0f;
-    const vector<Frustum>      listView = { Frustum::fromViewProjection( float4x4::Identity ), Frustum::fromViewProjection( shifted ) };
+    vector<RenderViewRequest> listRequest( 1 );
+    listRequest[0]._viewProj = shifted;
+    vector<Frustum> listView;
+    RenderViewRequest::collectDrawnFrustums( float4x4::Identity, listRequest, listView );
+    SW_REQUIRE_TRUE( listView.size() == 2u );
     FrameRenderState::GPUDecal decal;
     decal._world     = float4x4::Identity; // 한 변 1 m 상자
     decal._world._43 = 0.5f;
@@ -79,6 +83,13 @@ SW_TEST_CASE( FrameDecalLayersTest, DecalsOutsideEveryViewAreCulled )
     decal._world._41 = -5.0f;
     SW_EXPECT_FALSE( decal.overlapsAny( listView ) ); // 두 뷰 사이
     SW_EXPECT_FALSE( decal.overlapsAny( vector<Frustum>{} ) );
+
+    // 쉬는 추가 뷰(`_bRender` 0)에만 닿는 데칼은 이번 프레임에 그리지 않는다. 목록은 다시 채워진다(쌓이지 않는다).
+    listRequest[0]._bRender = SW_FALSE;
+    RenderViewRequest::collectDrawnFrustums( float4x4::Identity, listRequest, listView );
+    SW_EXPECT_TRUE( listView.size() == 1u );
+    decal._world._41 = -10.0f;
+    SW_EXPECT_FALSE( decal.overlapsAny( listView ) );
 }
 
 SW_TEST_FILE_END()

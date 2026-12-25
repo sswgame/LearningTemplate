@@ -207,7 +207,7 @@ namespace sw
                     _forceEnvironment._windVelocity = forceField.computeWindVelocity( position );
                     bEnvironmentRead                = true;
                 }
-                // 필드 배율이 0 인 방출기도 목록은 받는다 — 두 시뮬레이션 모두 배율을 곱해 0 이 된다.
+                // 필드 배율이 0 인 방출기도 목록은 받는다 — 두 시뮬레이션이 `VFXForceDef::computeFieldCount` 로 하나도 보지 않는다.
                 if ( pCPUSimulation != nullptr )
                     pCPUSimulation->setForceEnvironment( _forceEnvironment, getEmitterWorldMatrix( emitterIndex ) );
                 else
