@@ -262,6 +262,10 @@ namespace sw
         // 대화 알림 칸은 칸마다 주인이 하나다(대화 UI) — 거는 쪽이 구독을 쥐고, 놓으면 칸이 빈다(이미 차 있으면 단언, `DelegateSlot`).
         [[nodiscard]] Subscription registerDialogueLine( OnDialogueLineDelegate func ) { return _onLine.bind( std::move( func ) ); }
         [[nodiscard]] Subscription registerDialogueChoices( OnDialogueChoicesDelegate func ) { return _onChoices.bind( std::move( func ) ); }
+        /** @brief 선택지를 받는 화면이 걸려 있는지입니다. 없으면 선택에서 멈춘 대화를 이을 길이 없다. */
+        bool hasChoiceView() const { return _onChoices.isBound(); }
+        /** @brief 대화가 열려 있는지입니다(줄을 보이는 중이거나 선택을 기다리는 중). */
+        bool                       isWaiting() const { return _state == DialogueRunnerState::ShowingDialogue || _state == DialogueRunnerState::WaitingForChoice; }
         [[nodiscard]] Subscription registerDialogueEvent( OnDialogueEventDelegate func ) { return _onEvent.bind( std::move( func ) ); }
         [[nodiscard]] Subscription registerDialogueFinished( DialogueFinishedDelegate func ) { return _onFinished.bind( std::move( func ) ); }
 
@@ -306,7 +310,6 @@ namespace sw
         void stepReveal( GameSeconds deltaTime );
         /** @brief Check 노드의 주사위 판정입니다. 성공한 판정과 다시 굴릴 수 없는 실패는 앞 결과를 그대로 씁니다. */
         bool rollCheck( const DialogueAssetNode& node );
-        bool isWaiting() const { return _state == DialogueRunnerState::ShowingDialogue || _state == DialogueRunnerState::WaitingForChoice; }
         /** @brief 지금 노드가 Statement 이면 그 노드, 아니면 nullptr 입니다. */
         const DialogueAssetNode* findCurrentStatement() const;
         /** @brief 노드를 지나 다음 노드의 id 입니다. 노드가 그새 사라졌거나 다음이 없으면 비어 있습니다. */
