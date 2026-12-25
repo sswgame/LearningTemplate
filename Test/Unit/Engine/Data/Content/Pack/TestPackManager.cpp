@@ -75,11 +75,15 @@ SW_TEST_CASE( PackManagerTest, FindsDLCDomainPacks )
     const AbsolutePath root = test::makeScratchPath( "Packs" );
     const AbsolutePath dlc  = root.join( "seasonal.pack" ); // 이름은 도메인을 말하지 않는다
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
-    SW_REQUIRE_TRUE( Internal::writePack( dlc, "dlc/winter", {
-                                                                 { "maps/snow.txt", "snow" }
+    PackWriterDesc desc = PackTestUtil::makeDesc( "dlc/winter" );
+    desc._dlcAppID      = 10;
+    SW_REQUIRE_TRUE( PackTestUtil::writePack( dlc, desc, {
+                                                             { "maps/snow.txt", vector<uint8>{ 's', 'n', 'o', 'w' } }
     } ) );
 
     PackManager packs;
+    packs.setDLCEntitlementValidator( SW_DELEGATE_LAMBDA( DLCEntitlementDelegate, []( uint32 appID )
+    { return appID == 10; } ) );
     SW_REQUIRE_TRUE( packs.mountPack( dlc, 1 ) );
     SW_EXPECT_EQUAL( string( "snow" ), Internal::read( packs, "dlc/winter/maps/snow.txt" ) );
 }
@@ -295,6 +299,36 @@ SW_TEST_CASE( PackManagerTest, DLCPackNeedsAnEntitlementValidator )
     { return appID == 4242; } ) );
     SW_EXPECT_TRUE( packs.mountPack( dlc, 1 ) );
     SW_EXPECT_EQUAL( string( "gold" ), TestPackManagerInternal::read( packs, "dlc/paid/maps/gold.txt" ) );
+}
+
+/**
+ * @brief [PackManagerTest] AppID 가 빠진 DLC 팩은 모두 소유했다고 답하는 검사기가 있어도 붙지 않는다. 그 DLC 의 개발 전용 팩은 AppID 없이 붙는다
+ * @details 소유 확인은 AppID 로 DLC 를 가린다. 빠진 팩을 붙이면 사지 않은 플레이어도 유료 콘텐츠를 읽는다.
+ */
+SW_TEST_CASE( PackManagerTest, DLCPackWithoutAnAppIDIsNotMounted )
+{
+    using Internal                 = TestPackManagerInternal;
+    const AbsolutePath root        = test::makeScratchPath( "Packs" );
+    const AbsolutePath dlc         = root.join( "paid.pack" );
+    const AbsolutePath development = root.join( "paid_dev.pack" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
+    SW_REQUIRE_TRUE( Internal::writePack( dlc, "dlc/paid", {
+                                                               { "maps/gold.txt", "gold" }
+    } ) );
+    SW_REQUIRE_TRUE( Internal::writePack( development, "dev/dlc/paid", {
+                                                                           { "maps/test.txt", "test" }
+    } ) );
+
+    PackManager packs;
+    packs.setDLCEntitlementValidator( SW_DELEGATE_LAMBDA( DLCEntitlementDelegate, []( uint32 /*appID*/ )
+    { return true; } ) );
+    {
+        SW_EXPECT_LOG( "PackReader.DLCAppIDMismatch" );
+        SW_EXPECT_LOG( "PackManager.FailedOpenMountPack" );
+        SW_EXPECT_FALSE( packs.mountPack( dlc, 1 ) );
+    }
+    SW_EXPECT_FALSE( packs.hasFile( "dlc/paid/maps/gold.txt" ) );
+    SW_EXPECT_TRUE( packs.mountPack( development, 1 ) );
 }
 
 /**

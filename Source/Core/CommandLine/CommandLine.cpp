@@ -104,6 +104,7 @@ namespace sw
         argument._minValue       = option._minValue;
         argument._maxValue       = option._maxValue;
         argument._bUnattendedRun = option._runKind == CommandLineRunKind::Unattended ? SW_TRUE : SW_FALSE;
+        argument._bNonEmptyText  = option._textRule == CommandLineTextRule::NonEmpty ? SW_TRUE : SW_FALSE;
     }
 
     CommandLineOptionRegistrar::CommandLineOptionRegistrar( const CommandLineOption& option, CommandLineValue valueSample ) noexcept
@@ -540,6 +541,8 @@ namespace sw
             std::get<vector<string>>( argument._value ).emplace_back( newValue );
             return {};
         }
+        if ( argument._bNonEmptyText == SW_TRUE && newValue.empty() )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the text is empty" } );
         argument._value = string( newValue );
         return {};
     }

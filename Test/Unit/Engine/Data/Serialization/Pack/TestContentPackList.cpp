@@ -131,6 +131,18 @@ SW_TEST_CASE( ContentPackListTest, DLCPacksFollowTheBaseGamePacks )
     SW_EXPECT_EQUAL( 20u, list->getPacks()[3]._manifest.getDLCAppID() );
 }
 
+/** @brief [ContentPackListTest] 두 DLC 가 같은 AppID 를 적으면 오류다 — 하나를 산 플레이어에게 둘 다 붙는다 */
+SW_TEST_CASE( ContentPackListTest, TwoDLCPacksCannotShareAnAppID )
+{
+    vector<std::pair<string, string>> listManifest;
+    listManifest.emplace_back( "game", "<ContentPack/>" );
+    listManifest.emplace_back( "dlc/summer", R"(<ContentPack dlcAppID="10"/>)" );
+    listManifest.emplace_back( "dlc/winter", R"(<ContentPack dlcAppID="10"/>)" );
+    const expected<ContentPackList> list = loadFromTexts( "game", listManifest, { "dlc/summer", "dlc/winter" } );
+    SW_REQUIRE_FALSE( list.has_value() );
+    SW_EXPECT_TRUE( list.error().kind() == ErrorKind::AlreadyExists );
+}
+
 /** @brief [ContentPackListTest] DLC 팩은 AppID 를 꼭 적고 다른 팩(그 DLC 의 개발 전용 팩 포함)은 적지 못한다. DLC 를 의존으로 적은 팩은 오류다 — 사지 않은 플레이어가 그 팩 없이 기동한다 */
 SW_TEST_CASE( ContentPackListTest, OnlyDLCPacksCarryAnAppID )
 {

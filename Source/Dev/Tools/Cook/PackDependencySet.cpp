@@ -949,7 +949,7 @@ namespace sw
         }
         for ( const string& assetID : listBaseInDLCOnly )
         {
-            SW_LOG_ERROR_ID( "PackReachability.DLCAddsToBaseGame", "팩 쿠킹: 본편 도메인의 '%#' 을 DLC 만 쓴다 - 내보낸 본편 팩에 없는 에셋이다. DLC 로 옮기거나 게임 쿠킹 규칙(_listAlwaysCook)에 넣어 본편이 늘 싣게 한다", assetID );
+            SW_LOG_ERROR_ID( "PackReachability.DLCAddsToBaseGame", "팩 쿠킹: 본편 도메인의 '%#' 을 DLC 만 쓴다 - 지금 소스로 구운 본편 팩에 없는 에셋이다. DLC 로 옮기거나 게임 쿠킹 규칙(_listAlwaysCook)에 넣어 본편이 늘 싣게 한다", assetID );
         }
         return listDLCInBase.empty() && listBaseInDLCOnly.empty();
     }

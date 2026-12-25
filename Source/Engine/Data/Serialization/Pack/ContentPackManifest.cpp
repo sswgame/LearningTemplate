@@ -131,11 +131,11 @@ namespace sw
 
     expected<void> ContentPackManifest::validateForPack( string_view packRoot ) const
     {
-        if ( ContentPackList::isDLCPack( packRoot ) != ( _dlcAppID != 0 ) )
+        if ( AssetPaths::isDLCPack( packRoot ) != ( _dlcAppID != 0 ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "dlcAppID=\"<스토어 AppID>\" 는 DLC 팩(dlc/<이름>)의 매니페스트에 꼭 적고 다른 팩에는 적지 않는다 - 없으면 사지 않은 플레이어에게도 붙는다(팩)", packRoot } );
         for ( const ContentPackDependency& dependency : _listDependency )
         {
-            if ( ContentPackList::isDLCPack( dependency._pack ) == false )
+            if ( AssetPaths::isDLCPack( dependency._pack ) == false )
                 continue;
             Error error{ ErrorKind::InvalidArgument, "<Depends> 가 DLC 팩을 적었다 - 그 DLC 를 사지 않은 플레이어는 게임을 띄우지 못한다(팩, 의존)", packRoot };
             error.appendDetail( ", " ).appendDetail( dependency._pack );
@@ -216,7 +216,7 @@ namespace sw
         vector<string> listDLCPackRoot;
         for ( const string& packRoot : listPackRoot )
         {
-            if ( isDLCPack( packRoot ) )
+            if ( AssetPaths::isDLCPack( packRoot ) )
                 listDLCPackRoot.push_back( packRoot );
         }
         VectorUtil::sort( listDLCPackRoot );
@@ -243,6 +243,15 @@ namespace sw
             const expected<void> valid = _listPack[packIndex]._manifest.validateForPack( _listPack[packIndex]._packRoot );
             if ( valid.has_value() == false )
                 return unexpected( valid.error() );
+            const uint32 dlcAppID = _listPack[packIndex]._manifest.getDLCAppID();
+            for ( size_t earlierIndex = 0; dlcAppID != 0 && earlierIndex < packIndex; ++earlierIndex )
+            {
+                if ( _listPack[earlierIndex]._manifest.getDLCAppID() != dlcAppID )
+                    continue;
+                Error error{ ErrorKind::AlreadyExists, "두 DLC 팩이 같은 dlcAppID 를 적었다 - 하나를 사면 둘 다 붙는다(팩, 팩)", _listPack[earlierIndex]._packRoot };
+                error.appendDetail( ", " ).appendDetail( _listPack[packIndex]._packRoot );
+                return unexpected( error );
+            }
             for ( const ContentPackDependency& dependency : _listPack[packIndex]._manifest.getDependencies() )
             {
                 const string root = PathText::trimTrailingSlashes( dependency._pack );
@@ -298,12 +307,6 @@ namespace sw
     {
         return ContainerUtil::containsIf( constant::path::kArrSharedPack, [packRoot]( const utf8* pShared )
         { return ContentPackManifest::isSamePackRoot( packRoot, pShared ); } );
-    }
-
-    bool ContentPackList::isDLCPack( string_view packRoot )
-    {
-        const string dlcDomain = AssetPaths::findDLCDomain( packRoot );
-        return dlcDomain.empty() == false && ContentPackManifest::isSamePackRoot( dlcDomain, packRoot );
     }
 
     bool ContentPackList::contains( string_view packRoot ) const

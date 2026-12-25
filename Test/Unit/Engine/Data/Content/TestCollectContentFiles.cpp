@@ -69,6 +69,19 @@ SW_TEST_CASE( CollectContentFilesTest, DLCDomainCoversItsDevelopmentAndSourceIDs
     }
 }
 
+/** @brief [CollectContentFilesTest] 파는 DLC 팩은 도메인 `dlc/<이름>` 자신뿐이다(대소문자 · 끝 `/` 무시) — 그 개발 전용 · 원본 도메인, 팩 안의 에셋, 도메인 없는 패치 팩은 아니다 */
+SW_TEST_CASE( CollectContentFilesTest, OnlyTheDLCDomainItselfIsADLCPack )
+{
+    for ( const string_view packRoot : { "dlc/winter", "DLC/Winter", "dlc/winter/" } )
+    {
+        SW_EXPECT_TRUE( AssetPaths::isDLCPack( packRoot ) );
+    }
+    for ( const string_view packRoot : { "", "dlc", "dev/dlc/winter", "raw/dlc/winter", "dlc/winter/maps/a.xml", "game", "engine" } )
+    {
+        SW_EXPECT_FALSE( AssetPaths::isDLCPack( packRoot ) );
+    }
+}
+
 /** @brief [CollectContentFilesTest] 에셋 id 와 디스크 자리는 종류 · 도메인마다 서로 되돌아오고, 도메인이 빠졌거나 종류 폴더 밖이면 짝이 없다 */
 SW_TEST_CASE( CollectContentFilesTest, AssetIDAndDiskPlaceRoundTrip )
 {

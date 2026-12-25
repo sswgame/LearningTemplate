@@ -102,6 +102,19 @@ SW_TEST_CASE( PackPatchBuilderTest, DLCPacksStayOutOfTheBuild )
     SW_EXPECT_EQUAL( string( "game/a.txt" ), listEntry[0]._path );
 }
 
+/** @brief [PackPatchBuilderTest] AppID 가 빠진 DLC 팩이 있는 폴더로는 만들지 않는다 — 본편 팩으로 세면 유료 파일이 패치에 담긴다 */
+SW_TEST_CASE( PackPatchBuilderTest, DLCPackWithoutAnAppIDStopsTheBuild )
+{
+    SW_EXPECT_LOG( "PackReader.DLCAppIDMismatch" );
+    SW_EXPECT_LOG( "PackPatchBuilder.PackCouldNotOpened" );
+    const AbsolutePath folder = test::makeScratchPath( "WithUnmarkedDLC" );
+    SW_REQUIRE_TRUE( Util::writePack( folder, "dlc_winter.pack", "dlc/winter", {
+                                                                                   { "a.txt", "d" }
+    } ) );
+    vector<PackContentEntry> listEntry;
+    SW_EXPECT_FALSE( PackPatchBuilder::collectBuildEntries( folder, listEntry ) );
+}
+
 /** @brief [PackPatchBuilderTest] 같은 전체 경로가 두 팩에 있으면 어느 쪽이 배포되는지 정할 수 없어 오류다 */
 SW_TEST_CASE( PackPatchBuilderTest, SamePathInTwoPacksIsRejected )
 {

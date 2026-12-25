@@ -178,7 +178,7 @@ namespace sw
          */
         template <typename TLoadManifest>
         [[nodiscard]] static expected<ContentPackList> loadWith( string_view gamePackRoot, const vector<string>& listDLCPackRoot, TLoadManifest&& loadManifest );
-        /** @brief 팩 루트 @p listPackRoot 가운데 DLC 팩(`isDLCPack`)을 이름 차례로 고릅니다. */
+        /** @brief 팩 루트 @p listPackRoot 가운데 DLC 팩(`AssetPaths::isDLCPack`)을 이름 차례로 고릅니다. */
         [[nodiscard]] static vector<string> selectDLCPackRoots( const vector<string>& listPackRoot );
 
         /**
@@ -202,8 +202,6 @@ namespace sw
         [[nodiscard]] vector<string> collectGameOwnedPackRoots() const;
         /** @brief @p packRoot 가 모든 게임이 늘 싣는 공용 팩(`constant::path::kArrSharedPack`)이면 true 입니다. */
         [[nodiscard]] static bool isSharedPack( string_view packRoot );
-        /** @brief @p packRoot 가 파는 DLC 팩 자신(`dlc/<이름>`)이면 true 입니다. 그 개발 전용 팩(`dev/dlc/<이름>`)은 아니다. */
-        [[nodiscard]] static bool isDLCPack( string_view packRoot );
 
         /** @brief 게임 팩(목록의 맨 앞)입니다. */
         const string&                       getGamePackRoot() const { return _listPack.front()._packRoot; }
@@ -221,7 +219,7 @@ namespace sw
         bool appendUnlisted( string_view packRoot, bool bAutomationOnly, vector<PackLoadState>& inoutListState );
         /**
          * @brief 읽기를 마칩니다 — 팩마다 `ContentPackManifest::validateForPack` 을 보고, 의존 줄마다 `automationOnly` 가 그 팩 머리와 같은지 보고, 매니페스트가 없어 건너뛴 자동화 전용 팩을 목록에서 뺍니다.
-         * @return 자동화 전용이 아닌 줄이 없는 팩에 기대거나 두 칸이 다르면 그 이유입니다.
+         * @return 자동화 전용이 아닌 줄이 없는 팩에 기대거나 두 칸이 다르거나, 두 DLC 가 같은 `dlcAppID` 를 적었으면 그 이유입니다.
          */
         [[nodiscard]] expected<void> finishLoad( const vector<PackLoadState>& listState );
 

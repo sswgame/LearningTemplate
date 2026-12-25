@@ -57,10 +57,11 @@ class AppArgumentsTest(unittest.TestCase):
         """층 표의 줄은 견본 값 · 범위 · 암시 칸이 뒤에 붙어도 철자와 값 모양을 읽고, 받는 범위는 표가 정한다(개발 표만 배포가 거절한다)."""
         text = ('SW_REGISTER_ARGUMENT( PortraitSize, 256, "portrait-size", 16, 4096 )\n'
                 'SW_REGISTER_ARGUMENT( Scenario, "", "scenario", CommandLineRunKind::Unattended )\n'
+                'SW_REGISTER_ARGUMENT( CookDLC, "", "cook-dlc", CommandLineTextRule::NonEmpty )\n'
                 'SW_REGISTER_ARGUMENT( CookedDir, CommandLineDiskPath{}, "cooked-dir" )\n'
                 'SW_REGISTER_ARGUMENT( TestRepeat, 1, "test-repeat", 1, std::numeric_limits<int32>::max() )\n'
                 'SW_REGISTER_ARGUMENT( CookAll, false, "cook-all" )\n')
-        assert parse_argument_lines(text, [], 'Dev') == (('portrait-size', True, 'Dev'), ('scenario', True, 'Dev'), ('cooked-dir', True, 'Dev'), ('test-repeat', True, 'Dev'), ('cook-all', False, 'Dev'))
+        assert parse_argument_lines(text, [], 'Dev') == (('portrait-size', True, 'Dev'), ('scenario', True, 'Dev'), ('cook-dlc', True, 'Dev'), ('cooked-dir', True, 'Dev'), ('test-repeat', True, 'Dev'), ('cook-all', False, 'Dev'))
         rejected = read_shipping_rejected_arguments()
         assert '-scenario=x' in rejected and '-rhi-validation' in rejected and '-cook-all' in rejected
         assert '-fileserve=x' in rejected, '장치 개발 표(AndroidDev)의 인자도 배포 App 이 거절해야 한다'

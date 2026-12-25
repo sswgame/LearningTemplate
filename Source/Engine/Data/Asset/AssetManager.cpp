@@ -207,6 +207,9 @@ namespace sw
 
         // 소스를 읽는 실행(개발 · 쿠킹)은 팩을 올리지 않는다 — 팩은 쿠킹의 산출물이라 소스와 섞어 읽으면 어긋난 쿠킹본을 모르고 읽는다.
         _pPackManager->setContentSource( source );
+        const bool bOwnDLCGiven = engine::isEveryEngineSubsystemBound() && engine::getSubsystem<CommandLine>().isArgumentProvided( EngineDevArguments::kOwnDLC );
+        if ( bOwnDLCGiven && source != ContentSource::Cooked )
+            SW_LOG_WARNING_ID( "AssetManager.OwnDLCIgnored", "-own-dlc 는 -cooked-content 와 함께만 듣는다 - 소스 실행은 DLC 를 모두 읽는다" );
         return source == ContentSource::Cooked && mountStartupPacks();
     }
 

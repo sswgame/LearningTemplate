@@ -47,6 +47,13 @@ namespace sw
         Unattended /**< `-unattended` 와 같은 자동화 실행이다(`CommandLine::isAutomatedRun`) — `-scenario` 가 그렇다 */
     };
 
+    /** @brief 글 인자가 빈 값(`-key=`)을 받는지입니다(`CommandLineOption`). */
+    enum class CommandLineTextRule : uint8
+    {
+        MayBeEmpty, /**< 받는다 — 빈 글은 "주지 않음" 이다(`CommandLine::readText`) */
+        NonEmpty    /**< `parse` 가 거절한다 — 적지 않은 것이 "전부" 를 뜻하는 인자가 쓴다(빈 셸 변수가 범위를 조용히 넓히지 않는다) */
+    };
+
     /**
      * @struct CommandLineOption
      * @brief 층이 스스로 선언하는 명령줄 인자의 철자 · 범위입니다(언리얼 `FParse::Param` 을 쓰는 곳이 철자를 갖는 자리, 유니티 `Application.arguments` 를 읽는 쪽이 이름을 아는 자리).
@@ -55,10 +62,11 @@ namespace sw
      */
     struct CommandLineOption
     {
-        const utf8*        _pSpelling; ///< 앞의 `-` 없는 명령줄 철자
-        int32              _minValue;  ///< int32 인자가 받는 가장 작은 값(정수가 아닌 인자는 읽지 않는다)
-        int32              _maxValue;  ///< int32 인자가 받는 가장 큰 값
-        CommandLineRunKind _runKind;
+        const utf8*         _pSpelling; ///< 앞의 `-` 없는 명령줄 철자
+        int32               _minValue;  ///< int32 인자가 받는 가장 작은 값(정수가 아닌 인자는 읽지 않는다)
+        int32               _maxValue;  ///< int32 인자가 받는 가장 큰 값
+        CommandLineRunKind  _runKind;
+        CommandLineTextRule _textRule; ///< 글 인자가 빈 값을 받는지(글이 아닌 인자는 읽지 않는다)
 
         /** @brief 범위 없는 인자입니다. */
         constexpr explicit CommandLineOption( const utf8* pSpelling )
@@ -72,6 +80,7 @@ namespace sw
             , _minValue{ minValue }
             , _maxValue{ maxValue }
             , _runKind{ CommandLineRunKind::None }
+            , _textRule{ CommandLineTextRule::MayBeEmpty }
         {
         }
 
@@ -81,6 +90,17 @@ namespace sw
             , _minValue{ std::numeric_limits<int32>::min() }
             , _maxValue{ std::numeric_limits<int32>::max() }
             , _runKind{ runKind }
+            , _textRule{ CommandLineTextRule::MayBeEmpty }
+        {
+        }
+
+        /** @brief 글 인자 — 빈 값을 받는지를 @p textRule 로 정한다. */
+        constexpr CommandLineOption( const utf8* pSpelling, CommandLineTextRule textRule )
+            : _pSpelling{ pSpelling }
+            , _minValue{ std::numeric_limits<int32>::min() }
+            , _maxValue{ std::numeric_limits<int32>::max() }
+            , _runKind{ CommandLineRunKind::None }
+            , _textRule{ textRule }
         {
         }
     };
@@ -211,7 +231,8 @@ namespace sw
             uint8                  _bParsed        : 1;
             uint8                  _bSeparateValue : 1; ///< `CommandLineValueForm::JoinedOrSeparate` 로 등록했다
             uint8                  _bUnattendedRun : 1; ///< 적으면 자동화 실행이다(`CommandLineRunKind::Unattended`)
-            [[maybe_unused]] uint8 _reserved       : 5;
+            uint8                  _bNonEmptyText  : 1; ///< 빈 글을 거절한다(`CommandLineTextRule::NonEmpty`)
+            [[maybe_unused]] uint8 _reserved       : 4;
 
             /**
              * @brief 값을 비우고 플래그를 끕니다.
@@ -227,6 +248,7 @@ namespace sw
                 , _bParsed{ SW_FALSE }
                 , _bSeparateValue{ SW_FALSE }
                 , _bUnattendedRun{ SW_FALSE }
+                , _bNonEmptyText{ SW_FALSE }
                 , _reserved{ 0 } {}
 
             /**
@@ -286,7 +308,7 @@ namespace sw
          * @param argc 인자 개수
          * @param pPpArgv 문자열 포인터 배열(UTF-8)
          * @param baseFolder 디스크 경로 인자(`CommandLineDiskPath`)의 상대 경로 기준 - 기동 때 한 번 정한 폴더다.
-         * @details 틀린 인자(모르는 이름 · 빠진 값 · 정수 아닌 정수 · 빈 경로)는 값을 추측해 넣지 않고 `getParseErrors` 에 모은다 - 호스트가 기동을 멈춘다.
+         * @details 틀린 인자(모르는 이름 · 빠진 값 · 정수 아닌 정수 · 빈 경로 · `NonEmpty` 인자의 빈 글)는 값을 추측해 넣지 않고 `getParseErrors` 에 모은다 - 호스트가 기동을 멈춘다.
          *          `@파일` 인자는 응답 파일이다. 줄 하나가 인자 하나이고(빈 줄은 건너뜀), 줄 전체를 `"…"` 로 감쌌으면 따옴표를 떼고 `\"` · `\\` 를 푼다.
          *          clang · MSVC 의 공백 나누기는 따르지 않는다. CMake 가 쓰는 줄은 공백 있는 경로와 `-DTAG="Tool"` 같은 따옴표를 그대로 담기 때문이다.
          *          상대 경로는 @p baseFolder 기준이고, 응답 파일 안의 `@` 줄은 다시 펼치지 않는다. 읽는 함수(`setResponseFileReader`)가 없으면 `@` 인자를 거절한다.
