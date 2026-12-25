@@ -576,7 +576,7 @@ def open_index_outputs(project_root: Path, rules: Rules) -> Facts:
     map_key = get_index_keys(project_root)
     # 접미사를 먼저 본다 — 곁 서술은 `.meta` 로 끝나므로 같은 결과이고, 저장소 경로 2 만 개마다 건너뛰는 패턴(fnmatch)을 돌리지 않는다.
     list_meta = [path for path in map_key if path.lower().endswith(META_EXTENSION) and (asset_id := find_asset_id(path)) is not None and classify(asset_id, rules) == SIDECAR]
-    return open_facts(project_root, "assets-outputs", [__file__, str(project_root / RULES_PATH)], list_meta,
+    return open_facts(project_root, "assets-outputs", [__file__, str(project_root / RULES_PATH), str(LAYOUT.table_path)], list_meta,
                       lambda path, text: read_output_ids((find_asset_id(path) or "")[:-len(META_EXTENSION)], text, rules), map_key=map_key,
                       read_texts=lambda list_path: {path: decode_text(data, "strict") for path, data in read_index_blobs(project_root, list_path).items()},
                       contribute=lambda _, list_output: list_output)
@@ -595,7 +595,7 @@ def open_index_guid_rows(project_root: Path, rules: Rules) -> Facts:
     """인덱스의 `.meta` 마다 든 [GUID, 에셋 id] 줄의 색인(`index_cache`) — 참조의 `guid:` 를 에셋 id 로 푸는 지도의 재료다. 사실은 파일마다 줄 목록이다."""
     map_key = get_index_keys(project_root)
     list_carrier = [path for path in map_key if (asset_id := find_asset_id(path)) is not None and classify(asset_id, rules) == SIDECAR]
-    return open_facts(project_root, "assets-guid-rows", [__file__, str(project_root / RULES_PATH)], list_carrier,
+    return open_facts(project_root, "assets-guid-rows", [__file__, str(project_root / RULES_PATH), str(LAYOUT.table_path)], list_carrier,
                       lambda path, text: _read_guid_rows(find_asset_id(path) or "", text, rules), map_key=map_key,
                       read_texts=lambda list_path: {path: decode_text(data, "strict") for path, data in read_index_blobs(project_root, list_path).items()},
                       contribute=lambda _, list_row: [row[0] for row in list_row], want=list_carrier)
