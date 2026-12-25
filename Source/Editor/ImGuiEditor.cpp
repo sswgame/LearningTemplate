@@ -82,6 +82,7 @@
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Scene/Scene.h"
@@ -510,7 +511,7 @@ namespace sw::editor
         _dockLayout.applyINIFilename();
 
         // 글꼴은 `SystemFontCandidates` 후보 표와 테마 글자 크기에서 온다. 못 찾으면 이유를 남겼고 기동을 멈춘다.
-        if ( _fontSetup.apply( *_pIconGlyphTable ) == false )
+        if ( _fontSetup.apply( *_pIconGlyphTable, getSubsystem<FontSubsystem>() ) == false )
         {
             shutdownImGuiContext();
             return false;

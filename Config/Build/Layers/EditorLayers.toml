@@ -175,7 +175,6 @@ Common = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토�
 "Editor/Common/GUI/Panel/EditorPreviewPanel.h" ="나눈 클래스 EditorPreviewPanel — 미리보기 씬 수명이 Panel/Model/EditorPreviewPanelScene.cpp 다"
 "Editor/Common/GUI/Panel/EditorPreviewViewport.h" = "나눈 클래스 EditorPreviewViewport — 미리보기 씬 · 카메라가 Panel/Model/EditorPreviewViewportScene.cpp 다"
 "Editor/Common/GUI/Theme/EditorComponentIconRow.h" = "나눈 클래스 EditorComponentIconRow — 컴포넌트 아이콘 고르기가 Theme/Model/EditorComponentIconRow.cpp 이고 계층 ViewModel · 비주얼라이저가 아이콘 값을 쓴다"
-"Editor/Common/GUI/Theme/EditorFontSetup.h" = "나눈 클래스 EditorFontSetup — 글꼴 파일 찾기가 Theme/Model/EditorFontSetupFiles.cpp 다"
 "Editor/Viewport/EditorViewportCamera.h" = "나눈 클래스 EditorViewportCamera — 씬 카메라 계산이 Viewport/Model/EditorViewportCameraScene.cpp 다"
 "Editor/Viewport/EditorViewportVisualizer.h" = "비주얼라이저 확장 인터페이스(언리얼 FComponentVisualizer). 구현이 Viewport/Model/Visualizers 에서 그리기 목록에 쌓는다"
 "Editor/Viewport/EditorPreviewGizmo.h" = "나눈 클래스 EditorPreviewGizmo — 씬 쪽이 Viewport/Model/EditorPreviewGizmoScene.cpp 다"
