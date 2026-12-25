@@ -1,0 +1,20 @@
+<!-- 오버월드 워프 테스트의 바탕 맵. 워프 셋: 빈 대상(같은 맵) · 자기 GUID(같은 맵) · 동굴 맵(다른 씬). -->
+<TileMap name="Warp Town" width="10" height="5" scene="guid:fea4e65b8c97426883b1bdd5c61b3e41">
+	<spawn x="1" y="2" />
+	<tiles />
+	<warps>
+		<warp x="3" y="2" map="" tx="6" ty="2" />
+		<warp x="8" y="2" map="guid:21c0b7b673c24be896cdd9c7377d3506" tx="1" ty="4" />
+		<warp x="3" y="4" map="guid:30eabffe5c404a6a92e45fc4bf36e825" tx="2" ty="1" />
+	</warps>
+	<tileLayer tileSet="guid:518eec34fff55918b191fc1fa5c1044f">
+		<palette>
+			<b name="grass" />
+		</palette>
+		<cells>1 1 1 1 1 1 1 1 1 1
+1 1 1 1 1 1 1 1 1 1
+1 1 1 1 1 1 1 1 1 1
+1 1 1 1 1 1 1 1 1 1
+1 1 1 1 1 1 1 1 1 1</cells>
+	</tileLayer>
+</TileMap>

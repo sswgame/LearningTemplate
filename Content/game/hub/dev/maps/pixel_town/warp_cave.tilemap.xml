@@ -1,0 +1,14 @@
+<!-- 오버월드 워프 테스트의 동굴 맵. 칸 (3,1) 이 조우 칸이다(열 번째 t). -->
+<TileMap name="Warp Cave" width="6" height="3" scene="guid:a29e1c26cf4847899c38a80ba649ecf9">
+	<spawn x="0" y="0" />
+	<tiles><t /><t /><t /><t /><t /><t /><t /><t /><t /><t enc="1" /></tiles>
+	<warps />
+	<tileLayer tileSet="guid:518eec34fff55918b191fc1fa5c1044f">
+		<palette>
+			<b name="grass" />
+		</palette>
+		<cells>1 1 1 1 1 1
+1 1 1 1 1 1
+1 1 1 1 1 1</cells>
+	</tileLayer>
+</TileMap>
