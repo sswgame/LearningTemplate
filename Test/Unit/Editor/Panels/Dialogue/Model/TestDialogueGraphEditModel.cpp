@@ -5,6 +5,8 @@
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Dialogue/Model/DialogueGraphEditModel.h"
 
+#include "Engine/Gameplay/Dialogue/DialogueCursor.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestDialogueGraphEditModel )
