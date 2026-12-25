@@ -17,6 +17,7 @@
 namespace sw
 {
     struct DeterministicRandom32;
+    struct Radians;
 
     /** @brief 위험 지대 하나입니다. `_delay` 가 남은 동안은 날아가는 중(폭격은 경고)이고, 그 뒤 `_lifetime` 동안 남습니다. */
     REFLECT()
@@ -74,10 +75,10 @@ namespace sw
         static float2  computeRight( float32 yaw );
         static float32 computeYaw( const float2& direction );
         /**
-         * @brief 탄도 낙차가 맞힘에 주는 배율(0..1)입니다. 영점 거리 @p zeroDistance(0 = 영점 없음)로 겨눴을 때 남는 낙차가 표적 반높이를 넘을수록 줍니다.
-         * @details 탄속 0(히트스캔)이면 1 입니다. 엎드린 표적은 반높이가 낮아 더 빨리 줍니다.
+         * @brief 빗나간 거리가 맞힘에 주는 배율(0..1)입니다. 영점 거리 @p zeroDistance(0 = 영점 없음)로 겨눴을 때 남는 낙차와 조준 오차 @p aimError(퍼짐 · 흔들림)를 합친 것이 표적 반높이를 넘을수록 줍니다.
+         * @details 탄속 0(히트스캔)이면 낙차가 없고 조준 오차만 남습니다. 엎드린 표적은 반높이가 낮아 더 빨리 줍니다.
          */
-        static float32 computeBallisticScale( float32 distance, float32 speed, float32 gravityScale, float32 zeroDistance, bool bTargetProne );
+        static float32 computeBallisticScale( float32 distance, float32 speed, float32 gravityScale, float32 zeroDistance, Radians aimError, bool bTargetProne );
         /** @brief @p from 에서 본 @p to 의 8 방위 이름(N, NE …)입니다. 판 좌표 +Y 가 북쪽입니다. */
         static const utf8* computeCompass( const float2& from, const float2& to );
     };

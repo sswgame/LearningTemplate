@@ -47,11 +47,12 @@
   <Attachment id="extended_magazine" slot="Magazine" magazineBonus="10" reloadScale="1.15"/>
   <!-- 배틀로얄의 부착물 — id 는 줍는 아이템 id 와 같다. -->
   <Attachment id="br_suppressor" slot="Muzzle" fits="tag(Ammo.RoyaleRifle) || tag(Ammo.RoyaleLight)" recoilScale="0.85" noiseScale="0.25"/>
-  <Attachment id="br_scope" slot="Optic" fits="tag(Ammo.RoyaleRifle)" spreadScale="0.7"/>
+  <Attachment id="br_scope" slot="Optic" fits="tag(Ammo.RoyaleRifle)" adsTimeScale="1.3" swayScale="1.5" spreadScale="0.7"/>
   <Attachment id="br_extmag" slot="Magazine" magazineBonus="10" reloadScale="1.15"/>
   <!-- 배틀로얄 미니게임(minigames/battle_royale)의 총 — 디렉터의 _listWeaponID 가 나쁜 것부터 든다. ammo 는 바닥에서 줍는 탄 아이템이다. 사격장은 이 탄을 받지 않는다. -->
+  <!-- 배틀로얄은 퍼짐과 정조준 흔들림이 거리만큼 벌어져 표적보다 커지면 명중 확률을 줄인다. 소총은 허리 사격이 사거리 끝(22 m)에서 빗나가고 정조준(adsSpreadScale)이 되돌린다. -->
   <Weapon id="br_pistol" fireSound="WeaponPistolFire" reloadSound="WeaponPistolReload" emptySound="WeaponEmpty" item="scifi_pistol" ammo="ammo_light" projectile="br_light_round" accepts="tag(Ammo.RoyaleLight)" fireInterval="0.4" reloadTime="1.4" minSpread="0.5" maxSpread="2" spreadPerShot="0.4" spreadRecovery="6" magazineSize="12" maxReserveAmmo="60" pelletCount="1" automatic="false"/>
   <Weapon id="br_shotgun" fireSound="WeaponShotgunFire" reloadSound="WeaponShotgunReload" emptySound="WeaponEmpty" item="scifi_shotgun" ammo="ammo_shell" projectile="br_shell" accepts="tag(Ammo.RoyaleShell)" fireInterval="0.9" reloadTime="2.2" minSpread="5" maxSpread="6.5" spreadPerShot="1.5" spreadRecovery="4" magazineSize="5" maxReserveAmmo="25" pelletCount="5" automatic="false" twoHanded="true"/>
   <Weapon id="br_rifle" fireSound="WeaponRifleFire" reloadSound="WeaponRifleReload" emptySound="WeaponEmpty" item="scifi_rifle" ammo="ammo_rifle" projectile="br_rifle_round" accepts="tag(Ammo.RoyaleRifle)" zeroStep="5" zeroMax="25" fireInterval="0.2"
- reloadTime="1.9" minSpread="0.4" maxSpread="3" spreadPerShot="0.4" spreadRecovery="7" magazineSize="24" maxReserveAmmo="120" pelletCount="1" automatic="true" twoHanded="true"/>
+ reloadTime="1.9" minSpread="1.5" maxSpread="3" spreadPerShot="0.4" spreadRecovery="7" adsTime="0.25" adsSpreadScale="0.4" swayAngle="0.3" magazineSize="24" maxReserveAmmo="120" pelletCount="1" automatic="true" twoHanded="true"/>
 </WeaponCatalog>

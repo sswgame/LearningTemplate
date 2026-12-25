@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  배틀로얄의 장비 · 전술 요소 — 착지한 뒤 입력 액션으로 엎드리기 · 기울여 보기 · 1인칭 · 부착물 · 차량 · 핑 · 투척 · 소모품 · 폭격 · 방향 표시 · 상자 · 데스캠 · 시즌을 차례로 본다.
+  배틀로얄의 장비 · 전술 요소 — 착지한 뒤 입력 액션으로 엎드리기 · 기울여 보기 · 1인칭 · 부착물 · 정조준 · 숨 참기 · 차량 · 핑 · 투척 · 소모품 · 폭격 · 방향 표시 · 상자 · 데스캠 · 시즌을 차례로 본다.
   상황은 개발 명령(br.give · br.place · br.hurt · br.bomb)으로 만든다. 0 · 1 번이 플레이어 분대이고 2 번부터 적이다. 차 0 은 (34, 44) 에 서 있다.
   실행: App -scenario=dev/game/automation/battle_royale/battle_royale_gear.scenario.xml -unattended
 -->
@@ -73,7 +73,23 @@
 	<DevCommand line="br.give BattleRoyaleGameMode scifi_rifle 1"/>
 	<Expect watch="BattleRoyale.LongShotScale" atMost="0.2"/>
 	<DevCommand line="br.give BattleRoyaleGameMode br_scope 1"/>
-	<Expect watch="BattleRoyale.LongShotScale" atLeast="0.2"/>
+	<!-- 퍼짐은 다음 걸음부터 조준경의 최소 퍼짐으로 돌아온다 -->
+	<WaitUntil watch="BattleRoyale.LongShotScale" atLeast="0.2" timeoutFrames="30"/>
+	<!-- 정조준 · 숨 참기: 허리 사격(0.211)보다 정조준이 높고(흔들려도 0.225), 숨을 참으면 흔들림이 거의 없다(0.233). 떼면 허리 사격으로 돌아온다. 그동안 컴퓨터는 세워 둔다 -->
+	<DevCommand line="br.hold BattleRoyaleGameMode 1"/>
+	<Expect watch="BattleRoyale.LongShotScale" atMost="0.215"/>
+	<ActionPress name="BattleRoyale.Aim"/>
+	<WaitUntil watch="BattleRoyale.AdsBlend" atLeast="0.99" timeoutFrames="60"/>
+	<Expect watch="BattleRoyale.LongShotScale" atLeast="0.22"/>
+	<Expect watch="BattleRoyale.Breath" atLeast="0.99"/>
+	<ActionPress name="BattleRoyale.HoldBreath"/>
+	<WaitUntil watch="BattleRoyale.Breath" atMost="0.9" timeoutFrames="60"/>
+	<Expect watch="BattleRoyale.LongShotScale" atLeast="0.23"/>
+	<ActionRelease name="BattleRoyale.HoldBreath"/>
+	<ActionRelease name="BattleRoyale.Aim"/>
+	<WaitUntil watch="BattleRoyale.AdsBlend" atMost="0.01" timeoutFrames="60"/>
+	<Expect watch="BattleRoyale.LongShotScale" atMost="0.215"/>
+	<DevCommand line="br.hold BattleRoyaleGameMode 0"/>
 	<!-- 폭격 구역 -->
 	<DevCommand line="br.bomb BattleRoyaleGameMode 90 90"/>
 	<ExpectLog id="BattleRoyale.Bombing" atLeast="1"/>

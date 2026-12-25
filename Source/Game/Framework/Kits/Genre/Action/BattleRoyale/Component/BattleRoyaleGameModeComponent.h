@@ -83,12 +83,14 @@ namespace sw
         bool   _bUseHeld{ false };
         bool   _bLeanLeftHeld{ false };
         bool   _bLeanRightHeld{ false };
-        bool   _bUsePressed{ false };   ///< 뛰어내리기 · 낙하산 · 차 타고 내리기 · 관전 대상 바꾸기
-        bool   _bPronePressed{ false }; ///< 엎드리기 · 일어서기
-        bool   _bViewPressed{ false };  ///< 1 · 3인칭 전환
-        bool   _bThrowPressed{ false }; ///< 가진 투척물 던지기
-        bool   _bItemPressed{ false };  ///< 가진 소모품 쓰기
-        bool   _bSeatPressed{ false };  ///< 차 안에서 자리 바꾸기
+        bool   _bAimHeld{ false };        ///< 정조준
+        bool   _bHoldBreathHeld{ false }; ///< 숨 참기(정조준하는 동안만 듣는다)
+        bool   _bUsePressed{ false };     ///< 뛰어내리기 · 낙하산 · 차 타고 내리기 · 관전 대상 바꾸기
+        bool   _bPronePressed{ false };   ///< 엎드리기 · 일어서기
+        bool   _bViewPressed{ false };    ///< 1 · 3인칭 전환
+        bool   _bThrowPressed{ false };   ///< 가진 투척물 던지기
+        bool   _bItemPressed{ false };    ///< 가진 소모품 쓰기
+        bool   _bSeatPressed{ false };    ///< 차 안에서 자리 바꾸기
     };
 
     /**
@@ -113,7 +115,8 @@ namespace sw
         /**
          * @brief 이번 프레임의 플레이어 입력을 넘깁니다. 누른 채인 것은 마지막 값으로 덮고, 새로 누름은 다음 걸음이 쓸 때까지 모읍니다.
          * @details 쓰기를 누른 채 기절한 동료 곁에 서 있으면 살린다. 1인칭에서는 좌우 축이 돌고 앞뒤 축이 보는 쪽으로 걷는다.
-         * @return 판이 열렸고 끝나지 않아 입력을 받으면 true 입니다(`isAcceptingInput`).
+         *          입력은 믿지 않는다: 버튼과 이동 축만 받아 정조준 정도 · 숨 · 명중은 여기서 셈하고, 이동 축은 길이 1 로 자른다.
+         * @return 판이 열렸고 끝나지 않아 입력을 받으면 true 입니다(`isAcceptingInput`). 이동 축이 유한하지 않으면 명령을 통째로 버리고 false 입니다.
          */
         [[nodiscard]] bool submitPlayerInput( const BattleRoyaleCommand& command );
 
@@ -152,7 +155,9 @@ namespace sw
         bool isFirstPerson() const { return _bFirstPerson == SW_TRUE; }
         /** @brief 1인칭 눈의 절대 자리(기울이기 · 엎드리기 반영)와 보는 요입니다. */
         AbsolutePosition getEyePosition( int32 person, float32& outYaw ) const;
-        bool             isPersonProne( int32 person ) const;
+        /** @brief 사람 @p person 의 조준선이 흔들린 각(라디안, x 오른쪽 · y 위)입니다. 정조준하지 않으면 0 입니다. */
+        float2 computeAimSway( int32 person ) const;
+        bool   isPersonProne( int32 person ) const;
         /** @brief 화면이 섬광에 먼 정도(0..1)입니다. */
         float32                            computeBlindRatio( int32 person ) const;
         const vector<BattleRoyaleHazard>&  getHazards() const { return _listHazard; }
@@ -172,6 +177,10 @@ namespace sw
         int32 getProneWatch() const { return isPersonProne( kPlayer ) ? 1 : 0; }
         FUNCTION( Watch = "BattleRoyale.Lean", Tooltip = "Lean of the player, -1 left to 1 right" )
         float32 getLeanWatch() const { return _listPerson.empty() ? 0.0f : _listPerson[kPlayer]._handling.getLeanBlend(); }
+        FUNCTION( Watch = "BattleRoyale.AdsBlend", Tooltip = "How far the player aims down the sights, 0 to 1" )
+        float32 getAimBlend() const { return _listPerson.empty() ? 0.0f : _listPerson[kPlayer]._handling.getAimBlend(); }
+        FUNCTION( Watch = "BattleRoyale.Breath", Tooltip = "Breath the player has left to steady the aim, 0 to 1" )
+        float32 getBreath() const { return _listPerson.empty() ? 0.0f : _listPerson[kPlayer]._handling.getBreath(); }
         FUNCTION( Watch = "BattleRoyale.Hazards", Tooltip = "Thrown, burning, smoking and bombing areas" )
         int32 getHazardCount() const { return static_cast<int32>( _listHazard.size() ); }
         FUNCTION( Watch = "BattleRoyale.Vehicle", Tooltip = "Vehicle index the player sits in, -1 on foot" )
@@ -266,7 +275,7 @@ namespace sw
             int32          _weaponIndex{ 0 };    ///< 든 총(`_listWeaponID` 의 자리 — 클수록 낫다)
             uint8          _bJumped{ SW_FALSE }; ///< 비행기에서 내렸다
 
-            WeaponHandling        _handling{};         ///< 좌우 기울여 보기
+            WeaponHandling        _handling{};         ///< 정조준 · 숨 · 흔들림 · 좌우 기울여 보기
             vector<hashed_string> _listAttachmentID{}; ///< 단 부착물(총을 바꿔 들면 새 총에 다시 단다)
             float32               _yaw{ 0.0f };        ///< 보는 방향(라디안)
             float32               _blind{ 0.0f };      ///< 섬광에 먼 남은 시간
@@ -296,7 +305,7 @@ namespace sw
         void walkRoute( int32 person, const float2& goal, StepSeconds step );
         /** @brief @p person 을 @p direction 으로 한 걸음 옮깁니다. 건물에 막히면 미끄러지고 맵 밖으로 나가지 않는다. */
         void movePerson( int32 person, const float2& direction, float32 speed, float32 deltaTime );
-        /** @brief 사거리 안의 가장 가까운 보이는 적에게 방아쇠를 당깁니다. 알마다 명중 확률로 맞힌다(퍼짐 광선은 쓰지 않는다 — 사람은 바디가 없다). */
+        /** @brief 사거리 안의 가장 가까운 보이는 적에게 방아쇠를 당깁니다. 알마다 명중 확률로 맞힌다(퍼짐 광선은 쓰지 않는다 — 사람은 바디가 없다. 퍼짐 · 흔들림은 확률 배율 `computeHitScale` 에 든다). */
         void fire( int32 person, bool bTriggerJustPressed, float32 hitChance );
         /** @brief 총 @p weaponIndex 를 탄창을 채워 듭니다(예비탄 없음). 표에 없는 총이면 false 입니다. */
         [[nodiscard]] bool equipWeapon( Person& inoutPerson, int32 weaponIndex ) const;
@@ -347,7 +356,7 @@ namespace sw
         void    applyRadialDamage( const BattleRoyaleBlast& blast );
         void    driveVehicle( int32 vehicleIndex, const float2& direction, float32 deltaTime );
         float32 computeMoveSpeed( int32 person, float32 baseSpeed ) const;
-        /** @brief @p shooter 가 @p target 을 @p distance 에서 맞힐 확률 배율(탄도 · 자세 · 탑승)입니다. */
+        /** @brief @p shooter 가 @p target 을 @p distance 에서 맞힐 확률 배율(탄도 · 정조준에 따른 퍼짐과 흔들림 · 자세 · 탑승)입니다. */
         float32 computeHitScale( int32 shooter, int32 target, float32 distance ) const;
         bool    canSee( int32 viewer, const float2& from, const BattleRoyalePlayer& other, int32 otherIndex ) const;
         void    reportShotNoise( int32 shooter );

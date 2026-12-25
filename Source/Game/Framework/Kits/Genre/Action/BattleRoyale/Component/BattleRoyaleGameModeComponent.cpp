@@ -182,7 +182,7 @@ namespace sw
 
     bool BattleRoyaleGameModeComponent::submitPlayerInput( const BattleRoyaleCommand& command )
     {
-        if ( isAcceptingInput() == false )
+        if ( isAcceptingInput() == false || command._move.isFinite() == false )
             return false;
         if ( command._bFireHeld && _command._bFireHeld == false )
             _bFireQueued = SW_TRUE;
@@ -198,6 +198,7 @@ namespace sw
             _bFirstPerson = _bFirstPerson == SW_TRUE ? SW_FALSE : SW_TRUE;
         const BattleRoyaleCommand previous = _command;
         _command                           = command;
+        _command._move                     = command._move.clampedToLength( 1.0f );
         _command._bUsePressed |= previous._bUsePressed;
         _command._bPronePressed |= previous._bPronePressed;
         _command._bThrowPressed |= previous._bThrowPressed;
@@ -514,14 +515,14 @@ namespace sw
         const float32 distance = float2::getDistance( from, to );
         const float2  aim      = BattleRoyaleGameModeComponentInternal::makeDirection( from, to );
         Ray           ray;
-        ray._origin    = float3{ from._x, _groundHeight + _eyeHeight, from._y };
-        ray._direction = float3::fromHorizontal( aim );
-        WeaponShot shot;
+        ray._origin                = float3{ from._x, _groundHeight + _eyeHeight, from._y };
+        ray._direction             = float3::fromHorizontal( aim );
+        const float32 scaledChance = hitChance * computeHitScale( person, *target, distance ); // 쏘면 퍼짐이 커지므로 당기기 전에 잰다
+        WeaponShot    shot;
         if ( weapon.pullTrigger( ray, bTriggerJustPressed, shot ) != WeaponFireResult::Fired )
             return;
         entry._yaw = BattleRoyaleField::computeYaw( aim );
         reportShotNoise( person );
-        const float32         scaledChance  = hitChance * computeHitScale( person, *target, distance );
         const optional<int32> targetVehicle = findVehicleOf( *target );
         for ( size_t pellet = 0; pellet < shot._listRay.size() && requireMatch().findPlayer( *target )->isAlive(); ++pellet )
         {
@@ -716,10 +717,17 @@ namespace sw
         const bool    bAutoPlay = isAutoPlayOn();
         for ( int32 person = 0; person < getPersonCount() && requireMatch().getMatchState().getPhase() == MatchPhase::InProgress; ++person )
         {
-            if ( requireMatch().findPlayer( person )->isAlive() == false )
+            const bool bAlive      = requireMatch().findPlayer( person )->isAlive();
+            const bool bControlled = person == kPlayer && bAutoPlay == false && bAlive;
+            if ( bControlled == false ) // 입력이 닿지 않는 사람(컴퓨터 · 기절 · 자동 플레이)은 정조준을 푼다
+            {
+                Person& entry = _listPerson[static_cast<size_t>( person )];
+                entry._handling.update( GameSeconds{ deltaTime }, entry._weapon.getDef(), WeaponHandlingInput{} );
+            }
+            if ( bAlive == false )
                 continue;
             updateWeapon( person, step );
-            if ( person == kPlayer && bAutoPlay == false )
+            if ( bControlled )
                 stepPlayer( deltaTime );
             else if ( _bBotHeld == SW_FALSE )
                 stepBot( person, step );
@@ -920,9 +928,12 @@ namespace sw
         if ( _command._bPronePressed && findVehicleOf( kPlayer ).has_value() == false )
             entry._bProne = entry._bProne == SW_TRUE ? SW_FALSE : SW_TRUE;
         WeaponHandlingInput handlingInput;
-        handlingInput._bMoving    = _command._move.getLength() >= Internal::kMinDirection;
-        handlingInput._bLeanLeft  = _command._bLeanLeftHeld;
-        handlingInput._bLeanRight = _command._bLeanRightHeld;
+        handlingInput._bAim        = _command._bAimHeld && getDrivingWatch() == 0; // 운전석에서는 쏘지 못하므로 겨누지도 못한다
+        handlingInput._bHoldBreath = _command._bHoldBreathHeld;
+        handlingInput._bMoving     = _command._move.getLength() >= Internal::kMinDirection;
+        handlingInput._bRested     = entry._bProne == SW_TRUE; // 엎드리면 땅에 받친다
+        handlingInput._bLeanLeft   = _command._bLeanLeftHeld;
+        handlingInput._bLeanRight  = _command._bLeanRightHeld;
         entry._handling.update( GameSeconds{ deltaTime }, entry._weapon.getDef(), handlingInput );
         if ( _bFirstPerson == SW_FALSE )
         {
@@ -961,7 +972,9 @@ namespace sw
             if ( bSightSlot && zeroStep > 0.0f )
                 zero = MathUtil::min( weapon.getDef()._zeroMax, MathUtil::floor( distance / zeroStep + 0.5f ) * zeroStep );
         }
-        float32 scale = BattleRoyaleField::computeBallisticScale( distance, weapon.getShot()._speed, weapon.getShot()._gravityScale, zero, bProne );
+        const float32 spread   = weapon.getCurrentSpread().radians() * shooterEntry._handling.getSpreadScale( weapon.getDef() );
+        const Radians aimError = Radians::fromRadians( float2{ spread, computeAimSway( shooter ).getLength() }.getLength() );
+        float32       scale    = BattleRoyaleField::computeBallisticScale( distance, weapon.getShot()._speed, weapon.getShot()._gravityScale, zero, aimError, bProne );
         if ( bProne )
             scale *= _pCatalog->getStanceSettings()._proneHitScale;
         if ( findVehicleOf( shooter ).has_value() )
@@ -1250,8 +1263,8 @@ namespace sw
         const int32           fuel        = vehicle.has_value() ? static_cast<int32>( _listVehicle[static_cast<size_t>( *vehicle )]._fuel ) : 0;
         const int32           brokenTires = vehicle.has_value() ? _listVehicle[static_cast<size_t>( *vehicle )].countBrokenTires( _pCatalog->getVehicleSettings() ) : 0;
         const int32           aim         = static_cast<int32>( getLongShotScale() * BattleRoyaleGameModeComponentInternal::kPercent );
-        formatstring( outText, "%# %# G:%# H:%# FUEL:%# TIRE-:%# AIM60:%#", isFirstPerson() ? "FPP" : "TPP", _listPerson[kPlayer]._bProne == SW_TRUE ? "PRONE" : "STAND", throwables, items, fuel,
-                      brokenTires, aim );
+        formatstring( outText, "%# %# G:%# H:%# FUEL:%# TIRE-:%# AIM60:%# BREATH:%#", isFirstPerson() ? "FPP" : "TPP", _listPerson[kPlayer]._bProne == SW_TRUE ? "PRONE" : "STAND", throwables, items, fuel,
+                      brokenTires, aim, static_cast<int32>( getBreath() * BattleRoyaleGameModeComponentInternal::kPercent ) );
     }
 
     optional<int32> BattleRoyaleGameModeComponent::findDeathcamTarget() const
@@ -1289,6 +1302,14 @@ namespace sw
         eye._y += entry._bProne == SW_TRUE ? BattleRoyaleGameModeComponentInternal::kProneEyeHeight : _eyeHeight;
         eye._z += side._y;
         return AbsolutePosition{ eye };
+    }
+
+    float2 BattleRoyaleGameModeComponent::computeAimSway( int32 person ) const
+    {
+        if ( person < 0 || person >= getPersonCount() )
+            return float2{};
+        const Person& entry = _listPerson[static_cast<size_t>( person )];
+        return entry._handling.computeSway( entry._weapon.getDef() );
     }
 
     int32 BattleRoyaleGameModeComponent::getDrivingWatch() const
