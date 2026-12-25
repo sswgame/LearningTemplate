@@ -51,12 +51,6 @@ namespace sw
     {
     }
 
-    void NavWanderComponent::setWander( const float3& homeCenter, const NavWanderSettings& settings )
-    {
-        _homeCenter = homeCenter;
-        _wander     = settings;
-    }
-
     void NavWanderComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
@@ -72,7 +66,9 @@ namespace sw
     void NavWanderComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _random.setSeed( DeterministicRandom32::deriveSeed( _wander._seed, NavWanderComponentInternal::kWanderSalt ) );
+        // 한 프리팹으로 세운 에이전트는 씨앗 칸이 같다. 이름을 섞지 않으면 모두 같은 쪽으로 걷는다.
+        const uint32 wanderSeed = DeterministicRandom32::deriveSeed( _wander._seed, NavWanderComponentInternal::kWanderSalt );
+        _random.setSeed( DeterministicRandom32::deriveSeed( wanderSeed, static_cast<uint32>( getOwner().getName().getHash() ) ) );
     }
 
     void NavWanderComponent::onEndPlay()

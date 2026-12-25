@@ -96,9 +96,14 @@ namespace sw
             publishFinishedSceneLoads();
     }
 
+    string GameSceneSubsystem::getFirstSceneOverride()
+    {
+        return gv_firstScene.get();
+    }
+
     string GameSceneSubsystem::getFirstScene() const
     {
-        string argumentScene = gv_firstScene.get();
+        string argumentScene = getFirstSceneOverride();
         if ( argumentScene.empty() == false )
             return argumentScene;
         // 시작 맵은 필수 칸이다 — 읽기(`GameSettings::loadRoot`)가 빠진 것을 오류로 멈춘다.
