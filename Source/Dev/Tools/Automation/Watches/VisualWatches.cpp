@@ -184,6 +184,17 @@ namespace sw
                 outValue                                     = static_cast<float64>( snapshot._listWaiting.size() + snapshot._readingCount + snapshot._uploadingCount );
                 return true;
             }
+
+            /** @brief 감시 값 `Render.Shadow2DSegments` 입니다. 패킷 수집과 같은 길(`collectSubsystemLights`)로 2D 가림막 토막을 모아 셉니다. */
+            [[nodiscard]] static bool tryGetShadow2DSegments( const GameObjectManager* pManager, float64& outValue )
+            {
+                if ( pManager == nullptr )
+                    return false;
+                vector<GPULight> listSegment;
+                pManager->collectSubsystemLights( SceneLightPhase::ShadowOccluders, listSegment );
+                outValue = static_cast<float64>( listSegment.size() );
+                return true;
+            }
         };
     } // namespace
 
@@ -200,6 +211,9 @@ namespace sw
     SW_AUTOMATION_WATCH( textureStreamingQueueCount, "Texture.StreamingQueueCount",
                          "Texture mip requests waiting, reading or uploading (the texture load queue, ordered by streaming priority then screen size; world.streamqueue lists them)",
                          &VisualWatchesInternal::tryGetTextureStreamingQueueCount, Render );
+
+    SW_AUTOMATION_WATCH( renderShadow2DSegments, "Render.Shadow2DSegments", "2D shadow occluder segments the scene adds to the light list (a box caster adds 4)",
+                         &VisualWatchesInternal::tryGetShadow2DSegments, Simulation );
 
     SW_AUTOMATION_QUERY_WATCH( materialCollectionValue, "Material.CollectionValue",
                                "Value channel of a material parameter collection a material holds (target = collection path, key = <parameter>.<x|y|z|w>)",
