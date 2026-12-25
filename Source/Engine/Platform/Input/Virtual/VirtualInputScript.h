@@ -40,6 +40,7 @@ namespace sw
          * @brief @p startFrameIndex 에 시작한 입력 구간(누름 · 축 · 터치)을 끝내는 이벤트를 @p frameIndex 에 더합니다.
          * @details 구간의 시작이 이미 나갔으면 시계를 멈춰도(`delayEventsFrom`) 이 끝은 제 프레임에 난다 — 누른 길이는 실제 프레임이다.
          *          같은 키 · 버튼 · 축의 구간이 겹치면 마지막 구간의 끝만 난다. 먼저 시작한 구간의 끝이 나중 구간을 끊지 않는다.
+         *          겹친 채 시작하는 구간은 사람이 다시 누르듯 먼저 떼고 다음 프레임에 누른다. 쥔 채로 두면 새 누름이 게임에 닿지 않는다(메뉴 한 칸 옮기기).
          */
         void addSpanEnd( uint32 frameIndex, const RawInputEvent& rawEvent, uint32 startFrameIndex );
         /** @brief 패드 축을 @p startFrameIndex 부터 @p holdFrameCount 프레임 동안 @p value 로 두고 0 으로 돌립니다(끝은 `addSpanEnd`). */
@@ -88,11 +89,17 @@ namespace sw
         size_t insertEvent( uint32 frameIndex, const RawInputEvent& rawEvent );
         /** @brief 구간의 끝 @p endIndex 를 낼 때, 같은 키 · 버튼 · 축을 쥔 다른 구간이 아직 끝나지 않았는지입니다. 그러면 이 끝을 내지 않습니다. */
         bool isHeldByLaterSpan( size_t endIndex ) const;
+        /** @brief 구간의 시작 @p startIndex 의 끝입니다. 시작이 아니면 null 입니다. */
+        const VirtualInputScriptEntry* findSpanEnd( size_t startIndex ) const;
+        /** @brief 항목 @p startIndex 를 낼 때, 같은 키 · 버튼 · 축을 먼저 쥔 구간의 끝입니다. 없으면 null 입니다. */
+        const VirtualInputScriptEntry* findEarlierHold( size_t startIndex ) const;
         /** @brief @p frameIndex 까지 더한 마지막 커서 위치(`addMousePosition`)입니다. 없으면 (0, 0) 입니다. */
         int2 getPointerPosition( uint32 frameIndex ) const;
 
     private:
-        vector<VirtualInputScriptEntry> _listEntry; ///< 프레임 번호 순(같은 프레임은 더한 순)으로 정렬한 목록입니다. `addEvent` 가 위치를 찾아 넣습니다.
-        uint32                          _cursor;    ///< 다음에 낼 항목입니다(프레임 번호가 되돌아가면 처음부터 찾습니다).
+        vector<VirtualInputScriptEntry> _listEntry;              ///< 프레임 번호 순(같은 프레임은 더한 순)으로 정렬한 목록입니다. `addEvent` 가 위치를 찾아 넣습니다.
+        vector<RawInputEvent>           _listDelayedPress;       ///< 앞 구간을 뗀 다음 프레임에 낼 누름이다. 시계를 멈춰도(`delayEventsFrom`) 밀리지 않는다
+        uint32                          _delayedPressFrameIndex; ///< `_listDelayedPress` 를 낼 프레임이다
+        uint32                          _cursor;                 ///< 다음에 낼 항목입니다(프레임 번호가 되돌아가면 처음부터 찾습니다).
     };
 } // namespace sw

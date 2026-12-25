@@ -163,11 +163,11 @@ namespace sw
             , _timeMicroseconds{ 0 }
             , _payload{} {}
 
-        /** @brief @p other 가 같은 장치의 같은 키 · 버튼 · 축 · 손가락에 대한 같은 종류의 이벤트인지입니다(값 · 위치는 견주지 않는다). 그 밖의 종류는 false 입니다. */
+        /** @brief @p other 가 같은 장치의 같은 키 · 버튼 · 축 · 손가락에 대한 이벤트인지입니다(누름 · 뗌 · 값 · 위치는 견주지 않는다). 그 밖의 종류는 false 입니다. */
         bool isSameControl( const RawInputEvent& other ) const
         {
             const bool bSameDevice = _deviceKind == other._deviceKind && _deviceIndex == other._deviceIndex;
-            if ( _type != other._type || bSameDevice == false )
+            if ( getPressKind( _type ) != getPressKind( other._type ) || bSameDevice == false )
                 return false;
             switch ( _type )
             {
@@ -188,6 +188,25 @@ namespace sw
                     return _payload._touchData._pointerIndex == other._payload._touchData._pointerIndex;
                 default:
                     return false;
+            }
+        }
+
+        /** @brief 뗌 · 손가락 이동을 그 누름 종류로 접습니다(`KeyUp` → `KeyDown`). 나머지는 그대로입니다. */
+        static RawInputEventKind getPressKind( RawInputEventKind type )
+        {
+            switch ( type )
+            {
+                case RawInputEventKind::KeyUp:
+                    return RawInputEventKind::KeyDown;
+                case RawInputEventKind::MouseButtonUp:
+                    return RawInputEventKind::MouseButtonDown;
+                case RawInputEventKind::GamepadButtonUp:
+                    return RawInputEventKind::GamepadButtonDown;
+                case RawInputEventKind::TouchMove:
+                case RawInputEventKind::TouchUp:
+                    return RawInputEventKind::TouchDown;
+                default:
+                    return type;
             }
         }
 

@@ -113,7 +113,7 @@ SW_TEST_CASE( VirtualInputScriptTest, DelayMovesOnlyLaterEvents )
 SW_TEST_CASE( VirtualInputScriptTest, DelayKeepsReleaseOfEmittedTap )
 {
     VirtualInputScript script;
-    const InputKey    keyW{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::W ) };
+    const InputKey     keyW{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::W ) };
     SW_REQUIRE_TRUE( script.addTap( 1, keyW, 2 ) );
     SW_REQUIRE_TRUE( script.addTap( 5, keyW, 2 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 1 ).size() ); // 첫 탭의 누르기가 나갔다
@@ -129,18 +129,23 @@ SW_TEST_CASE( VirtualInputScriptTest, DelayKeepsReleaseOfEmittedTap )
     SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 9 ).size() );
 }
 
-/** @brief [VirtualInputScriptTest] 같은 키의 구간이 겹치면 마지막 구간의 끝에서만 뗀다 — 앞 단계의 떼기가 다음 단계의 누름을 끊지 않는다. 맞닿은 구간은 떼고 다시 누른다 */
+/** @brief [VirtualInputScriptTest] 같은 키의 구간이 겹치면 마지막 구간의 끝에서만 뗀다 — 앞 단계의 떼기가 다음 단계의 누름을 끊지 않는다. 겹친 채 시작하면 떼고 다음 프레임에 누르고, 맞닿은 구간은 한 프레임에 떼고 누른다 */
 SW_TEST_CASE( VirtualInputScriptTest, OverlappingSpansReleaseOnce )
 {
-    const InputKey    keyD{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::D ) };
-    const InputKey    keyA{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::A ) };
+    const InputKey     keyD{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::D ) };
+    const InputKey     keyA{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::A ) };
     VirtualInputScript script;
     SW_REQUIRE_TRUE( script.addTap( 1, keyD, 6 ) );
     SW_REQUIRE_TRUE( script.addTap( 2, keyA, 3 ) ); // 다른 키는 상관없다
     SW_REQUIRE_TRUE( script.addTap( 3, keyD, 10 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 1 ).size() );
     script.delayEventsFrom( 2, 1 ); // 조건 대기 한 프레임: 뒤 구간은 4 ~ 14 가 되고 앞 구간의 끝은 7 에 남는다
-    SW_EXPECT_EQUAL( size_t( 1 ), emit( script, 4 ).size() );
+    const vector<RawInputEvent> listRelease = emit( script, 4 );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listRelease.size() ); // 앞 구간이 쥔 채라 먼저 뗀다 — 쥔 채로 두면 새 누름이 게임에 닿지 않는다
+    SW_EXPECT_TRUE( listRelease[0]._type == RawInputEventKind::KeyUp );
+    const vector<RawInputEvent> listDelayedPress = emit( script, 5 );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listDelayedPress.size() );
+    SW_EXPECT_TRUE( listDelayedPress[0]._type == RawInputEventKind::KeyDown );
     SW_EXPECT_EQUAL( size_t( 1 ), emit( script, 6 ).size() ); // A 떼기
     SW_EXPECT_TRUE( emit( script, 7 ).empty() );
     const vector<RawInputEvent> listRelease = emit( script, 14 );
@@ -151,9 +156,25 @@ SW_TEST_CASE( VirtualInputScriptTest, OverlappingSpansReleaseOnce )
     axis.addGamepadAxisHold( 1, 5, 0, 1.0f );
     axis.addGamepadAxisHold( 3, 5, 0, -1.0f );
     axis.addGamepadAxisHold( 3, 1, 1, 1.0f );
-    SW_EXPECT_EQUAL( size_t( 1 ), emit( axis, 4 ).size() ); // 다른 축의 되돌림
+    const vector<RawInputEvent> listCentered = emit( axis, 3 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listCentered.size() ); // 앞 구간을 되돌리고, 다른 축은 바로 기운다
+    SW_EXPECT_NEAR( 0.0f, listCentered[0]._payload._gamepadData._axisValue, 1e-6f );
+    const vector<RawInputEvent> listTilted = emit( axis, 4 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listTilted.size() ); // 다시 기울이기 · 다른 축의 되돌림
+    SW_EXPECT_NEAR( -1.0f, listTilted[0]._payload._gamepadData._axisValue, 1e-6f );
     SW_EXPECT_TRUE( emit( axis, 6 ).empty() );
     SW_EXPECT_EQUAL( size_t( 1 ), emit( axis, 8 ).size() );
+
+    // 긴 누름 안의 짧은 탭은 한 프레임에 떼고 누르며, 긴 누름은 제 끝까지 쥔다.
+    VirtualInputScript nested;
+    SW_REQUIRE_TRUE( nested.addTap( 1, keyD, 9 ) );
+    SW_REQUIRE_TRUE( nested.addTap( 4, keyD, 1 ) );
+    const vector<RawInputEvent> listNested = emit( nested, 4 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listNested.size() );
+    SW_EXPECT_TRUE( listNested[0]._type == RawInputEventKind::KeyUp );
+    SW_EXPECT_TRUE( listNested[1]._type == RawInputEventKind::KeyDown );
+    SW_EXPECT_TRUE( emit( nested, 5 ).empty() );
+    SW_EXPECT_EQUAL( size_t( 1 ), emit( nested, 10 ).size() );
 
     // 겹쳐 있던 누르기가 밀려 앞 구간의 끝과 같은 프레임에 닿으면 떼기가 먼저 난다.
     VirtualInputScript touching;
