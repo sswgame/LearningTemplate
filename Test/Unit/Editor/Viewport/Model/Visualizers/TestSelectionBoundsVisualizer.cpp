@@ -9,6 +9,7 @@
 #include "Editor/Viewport/Model/Visualizers/SelectionBoundsVisualizer.h"
 
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -90,6 +91,62 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ReflectsMovesAtOnceAndHidingWithinOneRou
         manager.flushSceneTransforms();
         sweep.update( selection, true );
         SW_EXPECT_EQUAL( -49.5f, sweep.getDrawnBoxes().front()._max._x );
+    } );
+}
+
+/**
+ * @brief [SelectionBoundsSweepTest] 선택에 들지 않은 오브젝트(씬 뷰 카메라)가 스스로 쓴 트랜스폼은 처음부터 다시 돌게 하지 않는다 — 큰 선택을 둔 채 카메라를 날려도 프레임의 일이 선택 수에 비례하지 않는다
+ * @details 처음부터 다시 돌면 한 갱신에 전부 봐서 알림 없는 숨김이 그 갱신에 반영된다. 나눠 돌면 바퀴가 끝나야 반영된다 — 그 차이로 가른다. 기즈모의 대상 모으기가 보는 열쇠(`makeSceneDigest`)도 같다.
+ */
+SW_TEST_CASE( SelectionBoundsSweepTest, ExcludedCameraWritesDoNotRestartTheSweep )
+{
+    sw::test::EditorTestWorkspace::runWithPreviewSelection( "SelectionCameraPreview", []( sw::GameObjectManager& manager, sw::editor::EditorSelectionSubsystem& selection, sw::CommandStack& )
+    {
+        const sw::test::ScopedDeterministicRunPolicy budgeted{ false }; // 나눠 도는 것을 본다
+
+        constexpr uint32            kCount = sw::editor::SelectionBoundsCollector::kObjectsPerUpdate + 100;
+        sw::vector<sw::GameObject*> listObject;
+        for ( uint32 index = 0; index < kCount; ++index )
+        {
+            sw::GameObject* pObject = manager.createGameObject( sw::hashed_string( "SweepObject" ) );
+            SW_REQUIRE_NOT_NULL( pObject );
+            sw::MeshComponent* pMesh = pObject->addComponent<sw::MeshComponent>();
+            SW_REQUIRE_NOT_NULL( pMesh );
+            pMesh->setLocalPosition( sw::float3{ static_cast<float32>( index ), 0.0f, 0.0f } );
+            listObject.push_back( pObject );
+        }
+        // 선택하지 않는 오브젝트 — 씬 뷰를 그리는 카메라 자리다
+        sw::GameObject* pCameraObject = manager.createGameObject( sw::hashed_string( "ViewCamera" ) );
+        SW_REQUIRE_NOT_NULL( pCameraObject );
+        sw::MeshComponent* pCameraPose = pCameraObject->addComponent<sw::MeshComponent>();
+        SW_REQUIRE_NOT_NULL( pCameraPose );
+
+        selection.selectObjects( listObject );
+        manager.flushSceneTransforms();
+        sw::editor::SelectionBoundsCollector sweep;
+        sweep.update( selection );
+        SW_REQUIRE_TRUE( sweep.getDrawnHandles().front() == listObject[0]->getHandle() );
+        const uint64 digest = selection.makeSceneDigest();
+
+        // 카메라만 움직인 프레임 — 쓴 쪽이 그 몫을 선택에 알린다
+        listObject[0]->setRenderHidden( true );
+        const uint64 generationBefore = manager.getTransformHierarchy().getGeneration();
+        pCameraPose->setLocalPosition( sw::float3{ 0.0f, 50.0f, 0.0f } );
+        SW_REQUIRE_TRUE( manager.getTransformHierarchy().getGeneration() != generationBefore );
+        selection.excludeTransformWrites( manager.getTransformHierarchy().getGeneration() - generationBefore );
+        manager.flushSceneTransforms();
+        SW_EXPECT_EQUAL( digest, selection.makeSceneDigest() );
+        sweep.update( selection );
+        SW_EXPECT_TRUE( sweep.getDrawnHandles().front() == listObject[0]->getHandle() ); // 바퀴가 끝나지 않았다 — 처음부터 다시 돌지 않았다
+
+        // 알리지 않은 쓰기(선택한 오브젝트의 이동)는 그 갱신에 처음부터 다시 돈다
+        sw::MeshComponent* pMovedMesh = listObject[1]->getComponent<sw::MeshComponent>();
+        SW_REQUIRE_NOT_NULL( pMovedMesh );
+        pMovedMesh->setLocalPosition( sw::float3{ -50.0f, 0.0f, 0.0f } );
+        manager.flushSceneTransforms();
+        SW_EXPECT_NOT_EQUAL( digest, selection.makeSceneDigest() );
+        sweep.update( selection );
+        SW_EXPECT_TRUE( sweep.getDrawnHandles().front() == listObject[1]->getHandle() );
     } );
 }
 
