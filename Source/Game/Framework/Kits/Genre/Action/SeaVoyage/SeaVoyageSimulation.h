@@ -75,7 +75,7 @@ namespace sw
         float32 _time{ 0.0f };
         PROPERTY( Min = 0 )
         float32 _flightTime{ 0.0f };
-        PROPERTY()
+        PROPERTY( Min = 0 )
         float32 _damage{ 0.0f };
         PROPERTY()
         int32 _target{ 0 };
