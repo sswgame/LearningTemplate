@@ -66,11 +66,6 @@ namespace sw
 
         /** @brief @p enumTypeFqn 의 EnumInfo 입니다. 엔진 서비스가 없거나 등록되지 않았으면 nullptr 입니다. */
         const EnumInfo* find( const hashed_string& enumTypeFqn ) const;
-        /**
-         * @brief `tryParseEnum` 이 열거형 정보를 찾지 못했을 때 오류(id `Reflection.EnumInfoMissing`)를 남깁니다. 까닭(엔진 서비스가 없다 · `ENUM()` 이 없다)을 함께 적는다.
-         * @details 글 읽기는 TypeRegistry 가 묶인 호스트에서만 된다. 묶지 않은 도구가 데이터를 읽으면 모든 값이 "모르는 이름" 으로 지는데, 그 알림만으로는 데이터 탓으로 보인다.
-         */
-        static void reportMissing( const hashed_string& enumTypeFqn );
     };
 
     /** @brief @p value 의 열거자 이름입니다. `ENUM()` 이 없거나 범위 밖(`Count` 포함)이면 `"Unknown"` 입니다. */
