@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  파괴 복제의 늦은 참가와 해시 복구 — `py -3 -m Scripts destruction-session late_join` 이 서버의 통이 터져 구조가 이미 부서진 뒤에 띄운다.
+  ① 늦은 참가: 사건을 하나도 받지 못한 클라이언트가 스냅숏으로 서버의 구조를 받고, 그 뒤 서버의 해시와 맞는다(어긋남 0).
+  ② 해시 복구: 이쪽 벽만 때려 사건 하나를 앞서게 한다(object.damage). 실행기가 그 로그를 보고 서버의 벽 다른 자리를 때리면 같은 사건 수의 해시가 어긋나고, 스냅숏을 다시 받아 맞춘다.
+  마지막 구조가 서버와 같은지는 실행기가 두 로그의 해시 줄로 본다.
+-->
+<Scenario name="game.testbed.netpair.destruction_late_join" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/game/maps/destruction_net.scene.xml"/>
+	<WaitUntil watch="DestructionNet.Snapshots" atLeast="1" timeoutWall="60"/>
+	<WaitUntil watch="DestructionNet.HashMatches" atLeast="8" timeoutWall="60"/> <!-- 파괴 오브젝트 여섯이 1 초마다 견준다 — 늦은 참가의 스냅숏이 모두 닿은 뒤다 -->
+	<Expect watch="DestructionNet.HashMismatches" equals="0"/>
+	<Store watch="DestructionNet.Snapshots" as="joined"/>
+	<DevCommand line="object.damage BrickWall -1.5 0.5 0 200 0.6"/>
+	<WaitUntil watch="DestructionNet.HashMismatches" atLeast="1" timeoutWall="60"/>
+	<WaitUntil watch="DestructionNet.Snapshots" differsFrom="joined" timeoutWall="30"/>
+	<Store watch="DestructionNet.HashMatches" as="recovered"/>
+	<WaitUntil watch="DestructionNet.HashMatches" differsFrom="recovered" timeoutWall="30"/>
+	<Expect watch="DestructionNet.HashMismatches" equals="1"/>
+	<Pass/>
+</Scenario>

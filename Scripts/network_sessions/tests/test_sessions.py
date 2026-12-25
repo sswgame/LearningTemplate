@@ -19,7 +19,7 @@ sys.path.insert(0, str(SCRIPTS_ROOT))
 
 from common.golden_names import make_scenario_path  # noqa: E402
 from common.script_read_keys import DestructionHashLineKey, PairedAnimationEventLineKey, ScriptMember  # noqa: E402
-from network_sessions import login_connect_session, paired_animation_session, process_session, telemetry_session  # noqa: E402
+from network_sessions import destruction_session, login_connect_session, paired_animation_session, process_session, telemetry_session  # noqa: E402
 from network_sessions.network_test_items import read_items  # noqa: E402
 from network_sessions.destruction_session import compare_logs  # noqa: E402
 from network_sessions.online_service_session import write_server_config  # noqa: E402
@@ -30,8 +30,8 @@ def _hash_line(side: str, events: int, value: str) -> str:
     return f"[t] [Game] [Info] [tick=3] - [id:DestructionNetSession.HashLine] {json.dumps(body, separators=(',', ':'))}\n"
 
 
-def _paired_line(event: str, session: int, anchor: float = 0.0) -> str:
-    body = {PairedAnimationEventLineKey.session: session, PairedAnimationEventLineKey.anchor: anchor}
+def _paired_line(event: str, session: int, anchor: float = 0.0, distance: float = 1.5) -> str:
+    body = {PairedAnimationEventLineKey.session: session, PairedAnimationEventLineKey.anchor: anchor, PairedAnimationEventLineKey.distance: distance}
     return f"[t] [Game] [Info] [tick=3] - [id:PairedAnimationReplication.{event}] {json.dumps(body, separators=(',', ':'))}\n"
 
 
@@ -44,6 +44,14 @@ class NetChecks(unittest.TestCase):
         self.assertIn("client stopped", compare_logs(server, _hash_line("client", 1, "aa")).problems[0])
         self.assertIn("nothing was compared", compare_logs(server, "").problems[0])
 
+    def test_a_mismatched_client_must_end_at_the_last_server_hash(self) -> None:
+        server = _hash_line("server", 1, "aa") + _hash_line("server", 2, "bb")
+        mismatched = _hash_line("client", 1, "aa") + _hash_line("client", 2, "xx") + _hash_line("client", 3, "yy")
+        self.assertEqual(destruction_session.find_unreached_problems(server, mismatched + _hash_line("client", 2, "bb")), [])
+        self.assertIn("the client has xx", destruction_session.find_unreached_problems(server, mismatched)[0])
+        self.assertIn("the client has nothing", destruction_session.find_unreached_problems(server, "")[0])
+        self.assertIn("nothing broke", destruction_session.find_unreached_problems("", "")[0])
+
     def test_paired_animation_sessions_are_compared_by_session(self) -> None:
         compare = paired_animation_session.compare_logs
         server = "".join(_paired_line("ServerStart", session, session * 0.5) + _paired_line("ServerEnd", session) for session in range(1, 6)) + _paired_line("ServerJoin", 2, 1.25)
@@ -51,6 +59,10 @@ class NetChecks(unittest.TestCase):
         client = joined + "".join(_paired_line("ClientRestore", session, session * 0.5) + _paired_line("ClientEnd", session) for session in range(3, 6))
         self.assertEqual(compare(server, client).problems, [])
         self.assertIn("never sent", compare(server, client.replace('"anchor":1.25', '"anchor":1.5')).problems[0])
+        apart = _paired_line("ClientRestore", 4, 2.0)
+        self.assertEqual(compare(server, client.replace(apart, _paired_line("ClientRestore", 4, 2.0, 1.54))).problems, [])
+        self.assertIn("the actors of session 4 stand 1.6 m apart", compare(server, client.replace(apart, _paired_line("ClientRestore", 4, 2.0, 1.6))).problems[0])
+        self.assertIn("measured no distance", compare(server.replace('"distance":1.5', '"distance":0.0'), client).problems[0])
         self.assertIn("never restored session 4", compare(server, client.replace(_paired_line("ClientRestore", 4, 2.0), "")).problems[0])
         self.assertIn("never ended session 3", compare(server, client.replace(_paired_line("ClientEnd", 3), "")).problems[0])
         self.assertIn("stopped at session 2", compare(server, joined).problems[-1])

@@ -101,7 +101,7 @@ _PARTY_ITEM = CtestItem(("online-service-session", "party"), 900, _PARTY_SCENARI
 _DUPLICATE_LOGIN_ITEM = CtestItem(("online-service-session", "duplicate_login"), 900, _DUPLICATE_LOGIN_SCENARIOS)
 _CHANNEL_QUEUE_ITEM = CtestItem(("online-service-session", "channel_queue"), 900, _CHANNEL_QUEUE_SCENARIOS)
 _MAINTENANCE_ITEM = CtestItem(("online-service-session", "maintenance"), 900, (_MAINTENANCE_SCENARIO,))
-_ADMIN_ITEM = CtestItem(("online-service-session", "admin_live"), 1500, (*_CHAT_SCENARIOS, _ADMIN_SCENARIO))
+_ADMIN_ITEM = CtestItem(("online-service-session", "admin_live"), 1500, (_ADMIN_SCENARIO,))   # 신고를 남기는 채팅 짝도 띄우지만 그 시나리오의 주인은 `chat` 항목이다(시나리오 → 항목은 하나)
 _SERVER_EXIT_ITEM = CtestItem(("online-service-session", "drain"), 900, (_SERVER_EXIT_SCENARIO,))
 CTEST_ITEMS = (_ADMIN_ITEM, _DUPLICATE_LOGIN_ITEM, _CHANNEL_QUEUE_ITEM, _MAINTENANCE_ITEM, _SERVER_EXIT_ITEM, _CHAT_ITEM, _FRIENDS_ITEM, _PARTY_ITEM, _RUN_ITEM, _PEOPLE_ITEM, _LOBBY_ITEM, _APPEAL_ITEM, _ROOM_ITEM, _CHANNEL_ITEM, _CHANNEL_KICK_ITEM, _RAID_ITEM, _STRANGER_ITEM, _WORLD_BOSS_ITEM)
 

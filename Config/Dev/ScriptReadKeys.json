@@ -16,7 +16,8 @@
         ],
         "PairedAnimationEventLineKey": [
             "session",
-            "anchor"
+            "anchor",
+            "distance"
         ],
         "ShaderPlanKey": [
             "includeRoots",
