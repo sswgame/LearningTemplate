@@ -2,7 +2,7 @@
  * @file SpriteLibraryEditModel.h
  * @brief 스프라이트 라이브러리(`*.spritelib.xml`)의 편집 모델 — 분류 · 라벨을 더하고 빼고, 라벨의 프레임을 아틀라스 칸으로 정합니다. ImGui 를 모릅니다.
  * @details 행은 부모 파일(`_base`)까지 합친 라이브러리의 라벨이고, 고침은 이 파일이 적은 원소만 바꾼다. 물려받은 라벨의 프레임을 정하면 그 라벨만 이 파일에 덮어쓴 원소로 적고,
- *          덮어쓴 라벨을 빼면 부모의 값으로 돌아간다. 유니티 Sprite Library Editor 의 Variant 편집과 같은 자리다.
+ *          덮어쓴 라벨을 빼면 부모의 값으로 돌아가고, 물려받은 라벨을 빼면 뺀 표시(`_op="Remove"`)를 이 파일에 적는다. 유니티 Sprite Library Editor 의 Variant 편집과 같은 자리다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -54,8 +54,8 @@ namespace sw::editor
         /** @brief 행 @p row 의 분류에 같은 프레임의 라벨을 더합니다. 넣었으면 더한 행 번호입니다. */
         [[nodiscard]] optional<uint32> addLabel( uint32 row );
         /**
-         * @brief 이 파일이 적은 라벨 @p row 를 뺍니다. 부모에도 있는 라벨이면 부모의 값으로 돌아간다. 물려받기만 한 행이면 false 입니다.
-         * @details 비게 되는 분류 · 목록까지 뺀다 — 라벨이 없는 분류는 행이 없어 창에서 다시 고를 수 없다.
+         * @brief 라벨 @p row 를 뺍니다. 이 파일이 덮어쓴 라벨이면 부모의 값으로 돌아가고, 물려받기만 한 라벨이면 이 파일에서 뺀다(부모 파일은 그대로다).
+         * @details 비게 되는 분류까지 뺀다 — 라벨이 없는 분류는 행이 없어 창에서 다시 고를 수 없다. 그 분류가 부모의 것이면 분류를 뺀 표시를 적는다.
          */
         [[nodiscard]] bool removeLabel( uint32 row );
         /** @brief 행 @p row 의 프레임을 @p uvRect(u, v, 폭, 높이)로 정합니다. 물려받은 행이면 덮어쓴 라벨을 이 파일에 적는다. */
@@ -68,6 +68,10 @@ namespace sw::editor
         void               rebuildRows() override;
         /** @brief 이 파일의 분류 @p category 끝에 라벨 하나를 더한 원문입니다. 분류 · 목록 원소가 없으면 함께 더한다. */
         [[nodiscard]] expected<string> makeTextWithLabel( string_view category, string_view label, const float4& uvRect ) const;
+        /** @brief 행 @p row 의 라벨을 뺀 원문입니다. 이 파일이 적은 원소는 비게 되는 목록 · 분류까지 지우고, 물려받은 라벨은 `_op="Remove"` 로 적는다. */
+        [[nodiscard]] expected<string> makeTextWithoutLabel( const SpriteLibraryRow& row ) const;
+        /** @brief @p text 에서 부모의 분류 @p category 를 뺀 원문입니다. 이 파일이 그 분류에 적은 것은 뺀 표시 하나로 바뀐다. */
+        [[nodiscard]] static expected<string> makeTextWithoutInheritedCategory( string text, string_view category );
         /** @brief 프레임 사각형을 문서에 적는 글(`u,v,폭,높이`)입니다. */
         [[nodiscard]] static string makeRectText( const float4& uvRect );
 

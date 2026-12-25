@@ -33,6 +33,16 @@ namespace
                                      "</SpriteLibrary>\n";
 
     constexpr float32 kTolerance = 1.0e-5f;
+
+    /** @brief 부모 파일(`kBodyXML`)을 @p domain 에 쓰고, 그것을 물려받기만 하는 변형의 원문을 돌려줍니다. */
+    string makeVariantXML( const test::ScopedScratchDomain& domain )
+    {
+        SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( "base.spritelib.xml" ), string{ kBodyXML } ).has_value() );
+        string variant = "<SpriteLibrary _base=\"";
+        variant += test::ScopedScratchDomain::makeID( "base.spritelib.xml" ).str();
+        variant += "\"/>\n";
+        return variant;
+    }
 } // namespace
 
 // 라벨 · 분류를 더하면 겹치지 않는 이름으로 서고, 빼면 비게 된 분류도 함께 사라진다. 되돌리면 원문이 그대로 돌아온다.
@@ -104,10 +114,7 @@ SW_TEST_CASE( SpriteLibraryEditModelTest, PickedCellBecomesTheFrame )
 SW_TEST_CASE( SpriteLibraryEditModelTest, VariantWritesOnlyItsOverrides )
 {
     const test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "base.spritelib.xml" ), string{ kBodyXML } ).has_value() );
-    string variant = "<SpriteLibrary _base=\"";
-    variant += test::ScopedScratchDomain::makeID( "base.spritelib.xml" ).str();
-    variant += "\"/>\n";
+    const string                    variant = makeVariantXML( domain );
 
     CommandStack           modelStack{ kTestLimit };
     SpriteLibraryEditModel model{ modelStack };
@@ -115,7 +122,6 @@ SW_TEST_CASE( SpriteLibraryEditModelTest, VariantWritesOnlyItsOverrides )
     SW_REQUIRE_EQUAL( size_t( 2 ), model.getRows().size() );
     SW_EXPECT_FALSE( model.getRows()[1]._element.has_value() );
     SW_EXPECT_FALSE( model.findCategoryElement( 1 ).has_value() );
-    SW_EXPECT_FALSE( model.removeLabel( 1 ) ); // 물려받기만 한 라벨은 이 파일에서 뺄 것이 없다
 
     SW_REQUIRE_TRUE( model.setLabelRect( 1, float4{ 0.5f, 0.0f, 0.5f, 0.5f } ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), model.getRows().size() );
@@ -139,6 +145,87 @@ SW_TEST_CASE( SpriteLibraryEditModelTest, VariantWritesOnlyItsOverrides )
     SW_REQUIRE_TRUE( added.has_value() );
     SW_EXPECT_EQUAL( size_t( 3 ), model.getRows().size() );
     SW_EXPECT_TRUE( model.getRows()[*added]._element.has_value() );
+}
+
+// 물려받은 라벨을 빼면 뺀 표시만 이 파일에 적히고 부모 파일은 그대로다. 되돌리면 돌아오고, 뺀 이름으로 다시 더하면 보인다.
+SW_TEST_CASE( SpriteLibraryEditModelTest, VariantRemovesInheritedLabels )
+{
+    const test::ScopedScratchDomain domain;
+    const string                    variant = makeVariantXML( domain );
+
+    CommandStack           modelStack{ kTestLimit };
+    SpriteLibraryEditModel model{ modelStack };
+    SW_REQUIRE_TRUE( model.load( variant ) );
+    SW_REQUIRE_TRUE( model.removeLabel( 1 ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), model.getRows().size() );
+    SW_EXPECT_EQUAL( string( "Idle" ), model.getLabel( model.getRows()[0] )._name );
+    SW_EXPECT_TRUE( model.getDocument().getText().find( "_op=\"Remove\"" ) != string::npos );
+    SW_EXPECT_TRUE( model.getDocument().getText().find( "\"Idle\"" ) == string::npos );
+
+    SpriteLibrary reloaded;
+    SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( model.getDocument().getText(), "SpriteLibraryEditModelTest" ) );
+    SW_EXPECT_TRUE( reloaded.findLabel( "Body", "Idle" ) != nullptr );
+    SW_EXPECT_TRUE( reloaded.findLabel( "Body", "Run" ) == nullptr );
+
+    SW_REQUIRE_TRUE( modelStack.undo() );
+    SW_EXPECT_EQUAL( variant, model.getDocument().getText() );
+    SW_EXPECT_EQUAL( size_t( 2 ), model.getRows().size() );
+}
+
+// 부모의 분류에서 마지막 라벨을 빼면 분류째 빠진다(빈 분류는 행이 없어 고를 수 없다). 이 파일이 더한 라벨이 마지막이어도 같다.
+SW_TEST_CASE( SpriteLibraryEditModelTest, VariantRemovesTheEmptiedCategory )
+{
+    const test::ScopedScratchDomain domain;
+    const string                    variant = makeVariantXML( domain );
+
+    CommandStack           modelStack{ kTestLimit };
+    SpriteLibraryEditModel model{ modelStack };
+    SW_REQUIRE_TRUE( model.load( variant ) );
+    SW_REQUIRE_TRUE( model.removeLabel( 1 ) );
+    SW_REQUIRE_TRUE( model.removeLabel( 0 ) );
+    SW_EXPECT_TRUE( model.getRows().empty() );
+    SW_EXPECT_TRUE( model.getLibrary()._listCategory.empty() );
+    SW_REQUIRE_TRUE( modelStack.undo() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), model.getRows().size() );
+
+    const optional<uint32> added = model.addLabel( 0 );
+    SW_REQUIRE_TRUE( added.has_value() );
+    SW_REQUIRE_TRUE( model.removeLabel( 0 ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), model.getRows().size() );
+    SW_REQUIRE_TRUE( model.removeLabel( 0 ) );
+    SW_EXPECT_TRUE( model.getLibrary()._listCategory.empty() );
+}
+
+// 뺀 이름으로 다시 더한 라벨 · 분류는 부모의 것이 아니라 새 것이다. 뺀 표시(`_op="Remove"`)가 남으면 더한 것이 보이지 않는다.
+SW_TEST_CASE( SpriteLibraryEditModelTest, RemovedNameCanBeAddedAgain )
+{
+    const test::ScopedScratchDomain domain;
+    const string                    parentXML = "<SpriteLibrary _atlasPath=\"engine/textures/test/quadrants.dds\"><_listCategory><SpriteLibraryCategory _name=\"Category\"><_listLabel>"
+                             "<SpriteLibraryLabel _name=\"Label\" _uvRect=\"0.5,0,0.5,0.5\"/><SpriteLibraryLabel _name=\"Idle\" _uvRect=\"0,0,0.5,0.5\"/>"
+                             "</_listLabel></SpriteLibraryCategory></_listCategory></SpriteLibrary>\n";
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "base.spritelib.xml" ), parentXML ).has_value() );
+    string variant = "<SpriteLibrary _base=\"";
+    variant += test::ScopedScratchDomain::makeID( "base.spritelib.xml" ).str();
+    variant += "\"/>\n";
+
+    CommandStack           modelStack{ kTestLimit };
+    SpriteLibraryEditModel model{ modelStack };
+    SW_REQUIRE_TRUE( model.load( variant ) );
+    const optional<uint32> inherited = model.findRow( "Category", "Label" );
+    SW_REQUIRE_TRUE( inherited.has_value() );
+    SW_REQUIRE_TRUE( model.removeLabel( *inherited ) );
+    const optional<uint32> label = model.addLabel( 0 );
+    SW_REQUIRE_TRUE( label.has_value() );
+    SW_EXPECT_EQUAL( string( "Label" ), model.getLabel( model.getRows()[*label] )._name );
+    SW_EXPECT_NEAR( 0.0f, model.getLabel( model.getRows()[*label] )._uvRect._x, kTolerance );
+    SW_REQUIRE_TRUE( modelStack.undo() );
+
+    SW_REQUIRE_TRUE( model.removeLabel( 0 ) );
+    SW_REQUIRE_TRUE( model.getRows().empty() );
+    const optional<uint32> category = model.addCategory();
+    SW_REQUIRE_TRUE( category.has_value() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), model.getRows().size() ); // 부모의 Idle 은 돌아오지 않는다
+    SW_EXPECT_EQUAL( string( "Category" ), model.getCategory( model.getRows()[*category] )._name );
 }
 
 SW_TEST_FILE_END()
