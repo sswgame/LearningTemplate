@@ -24,16 +24,13 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/RaceDetectContext.h"
 
-#if defined( SW_ENABLE_STL_CONTAINER )
 namespace sw
 {
+#if defined( SW_ENABLE_STL_CONTAINER )
     /** @brief std::array 그 자체입니다(파일 머리말). */
     template <typename T, size_t N>
     using array = std::array<T, N>;
-} // namespace sw
 #else
-namespace sw
-{
     /** @brief 고정 길이 배열에 디버그 레이스 탐지를 더한 것입니다. API 는 STL 과 같습니다. */
     template <typename T, size_t N>
     class array
@@ -309,11 +306,14 @@ namespace sw
         static_assert( I < N, "array index out of bounds" );
         return std::move( a[I] );
     }
-} // namespace sw
 
 // ------------------------------------------------------------------------------
 // 구조적 바인딩용 std::tuple_size · std::tuple_element 특수화
 // ------------------------------------------------------------------------------
+#endif
+} // namespace sw
+
+#if !defined( SW_ENABLE_STL_CONTAINER )
 namespace std
 {
     template <typename T, size_t N>

@@ -15,11 +15,6 @@
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
-namespace sw::editor
-{
-    class EditorAssetType;
-} // namespace sw::editor
-
 namespace sw
 {
     class PrefabAsset;
@@ -28,6 +23,8 @@ namespace sw
 
 namespace sw::editor
 {
+    class EditorAssetType;
+
     class AssetWriter;
 
     class EditorPrefabIsolation;

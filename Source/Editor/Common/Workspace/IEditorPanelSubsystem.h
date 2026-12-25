@@ -9,11 +9,6 @@
 
 #include "Editor/Common/EditorSubsystem.h"
 
-namespace sw::editor
-{
-    struct EditorPanelID;
-} // namespace sw::editor
-
 namespace sw
 {
     class CommandStack;
@@ -21,6 +16,8 @@ namespace sw
 
 namespace sw::editor
 {
+    struct EditorPanelID;
+
     /**
      * @brief 열린 패널 창 하나가 Ctrl+Z 에 답하는 스택입니다(`IEditorPanelSubsystem::collectPanelCommandStacks`).
      * @details Ctrl+Z 를 처리하는 순간 키보드 포커스 창을 이 줄들과 맞춰 스택을 고른다(`chooseFocusedCommandStack`) — 미리 걸어 둔 스택은 한 프레임 늦는다.

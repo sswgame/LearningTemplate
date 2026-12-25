@@ -60,21 +60,6 @@ namespace sw
         uint32                  _frameCount{ 0 };
     };
 
-} // namespace sw
-
-namespace std
-{
-    /** @brief CallStack 을 unordered_map 키로 쓸 때의 해시입니다. stack._hash 를 그대로 씁니다. */
-    template <>
-    struct hash<sw::CallStack>
-    {
-        /** @brief 미리 계산한 스택 해시를 size_t 로 반환합니다. */
-        size_t operator()( const sw::CallStack& stack ) const { return stack._hash; }
-    };
-} // namespace std
-
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 1-1) 심볼 변환의 공통 관문 — 플랫폼 구현이 시작하기 전에 함께 거치는 두 곳
     // ------------------------------------------------------------------------------
@@ -155,3 +140,14 @@ namespace sw
         static string symbolizeFrames( void* const* ppFrame, uint32 frameCount, atomic<uint32>* pFrameProgress );
     };
 } // namespace sw
+
+namespace std
+{
+    /** @brief CallStack 을 unordered_map 키로 쓸 때의 해시입니다. stack._hash 를 그대로 씁니다. */
+    template <>
+    struct hash<sw::CallStack>
+    {
+        /** @brief 미리 계산한 스택 해시를 size_t 로 반환합니다. */
+        size_t operator()( const sw::CallStack& stack ) const { return stack._hash; }
+    };
+} // namespace std

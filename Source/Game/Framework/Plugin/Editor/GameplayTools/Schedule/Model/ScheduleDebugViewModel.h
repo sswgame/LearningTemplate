@@ -17,6 +17,8 @@
 namespace sw
 {
     struct ScheduleSegment;
+
+    class ScheduleSimulation;
 } // namespace sw
 
 namespace sw::editor
@@ -55,15 +57,7 @@ namespace sw::editor
         /** @brief @p listSegment 를 행으로 바꿉니다. @p previewMinute 를 덮는 칸이 `_bActive` 입니다. */
         static void populate( const vector<ScheduleSegment>& listSegment, int32 previewMinute, vector<ScheduleTimelineRow>& outListRow );
     };
-} // namespace sw::editor
 
-namespace sw
-{
-    class ScheduleSimulation;
-} // namespace sw
-
-namespace sw::editor
-{
     /** @brief 자동화 감시 값이 읽는 값입니다. 창이 그릴 때마다 게시합니다(게임 스레드). 창이 닫히면 마지막 값이 남습니다. 값은 패널 인스턴스의 것이라 에디터마다 따로입니다. */
     struct ScheduleDebugWatchValues
     {

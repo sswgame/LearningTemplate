@@ -298,7 +298,7 @@ namespace sw
                 {
                     const uint32 remaining = _refCount.fetch_sub( 1 ) - 1;
                     if ( remaining == 0 )
-                        sw_delete( this );
+                        Memory::destroy( this );
                     return static_cast<ULONG>( remaining );
                 }
 

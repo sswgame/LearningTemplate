@@ -91,11 +91,11 @@ namespace sw
                 {
                     capacity <<= 1;
                 }
-                _pCells = sw_new_array_func<Cell<T>>( capacity );
+                _pCells = Memory::createArray<Cell<T>>( capacity );
                 _mask   = capacity - 1;
             }
 
-            ~Storage() { sw_delete_array_func( _pCells, static_cast<size_t>( _mask ) + 1 ); }
+            ~Storage() { Memory::destroyArray( _pCells, static_cast<size_t>( _mask ) + 1 ); }
 
             Storage( const Storage& )            = delete;
             Storage& operator=( const Storage& ) = delete;

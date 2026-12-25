@@ -101,142 +101,136 @@ namespace sw
     inline constexpr bool is_bitwise_copyable_v = std::is_trivially_copyable_v<T> && std::is_trivially_destructible_v<T>;
 
     struct VectorUtil; // 자체 구현의 `resizeForOverwrite` 를 여는 곳(std 에 없는 연산은 멤버로 공개하지 않는다)
-} // namespace sw
 
 #if !defined( SW_ENABLE_STL_CONTAINER )
     #if defined( SW_DO_CHECKS )
-namespace sw
-{
     template <typename T, typename Allocator>
     class vector;
-} // namespace sw
 
-namespace sw::internal
-{
-    /**
-     * @brief 검사 구성의 `sw::vector` 반복자입니다. 원소 포인터와 함께 벡터의 세대 칸을 가리키고, 만들 때의 세대와 지금 세대가 다르면 역참조 · 이동에서 단언합니다.
-     * @details 벡터는 크기나 버퍼를 바꾸는 연산마다 세대를 올린다. 순회 중 `push_back` 이 버퍼를 옮겨 `auto& x` 가 놓아 준 메모리를 가리키는 꼴을 다음 `++` 에서 잡는다
-     *          (MSVC `_ITERATOR_DEBUG_LEVEL` · 언리얼 `TArray` 범위 for 의 크기 검사 자리). 용량이 남아 버퍼가 그대로여도 단언해, 결과가 용량에 따라 갈리지 않는다.
-     *          배포 구성의 반복자는 `T*` 그대로다(크기 · 비용 0). std 구성은 std 반복자라 이 검사가 없다.
-     *          세대 칸은 힙 버퍼와 함께 사는 작은 힙 블록이다(MSVC `_Container_proxy` 자리). 벡터 이동 · swap · 바깥 벡터 재할당 때 버퍼와 함께 옮겨 가
-     *          std 처럼 반복자가 살아 있고, 벡터가 죽으면 놓아 죽은 벡터의 반복자 사용은 해제 뒤 사용으로 드러난다. 힙 버퍼가 없는 동안(빈 벡터 · 인라인 버퍼)은
-     *          벡터 안의 칸을 쓴다. 그때의 원소는 벡터 객체와 함께 옮겨져 이동 뒤 반복자가 어차피 무효다.
-     * @tparam T 원소 형식. const 가 붙으면 `const_iterator` 다.
-     */
-    template <typename T>
-    class VectorIterator
+    namespace internal
     {
-    public:
-        using iterator_category = std::random_access_iterator_tag;
-        using value_type        = std::remove_cv_t<T>;
-        using difference_type   = ptrdiff_t;
-        using pointer           = T*;
-        using reference         = T&;
+        /**
+         * @brief 검사 구성의 `sw::vector` 반복자입니다. 원소 포인터와 함께 벡터의 세대 칸을 가리키고, 만들 때의 세대와 지금 세대가 다르면 역참조 · 이동에서 단언합니다.
+         * @details 벡터는 크기나 버퍼를 바꾸는 연산마다 세대를 올린다. 순회 중 `push_back` 이 버퍼를 옮겨 `auto& x` 가 놓아 준 메모리를 가리키는 꼴을 다음 `++` 에서 잡는다
+         *          (MSVC `_ITERATOR_DEBUG_LEVEL` · 언리얼 `TArray` 범위 for 의 크기 검사 자리). 용량이 남아 버퍼가 그대로여도 단언해, 결과가 용량에 따라 갈리지 않는다.
+         *          배포 구성의 반복자는 `T*` 그대로다(크기 · 비용 0). std 구성은 std 반복자라 이 검사가 없다.
+         *          세대 칸은 힙 버퍼와 함께 사는 작은 힙 블록이다(MSVC `_Container_proxy` 자리). 벡터 이동 · swap · 바깥 벡터 재할당 때 버퍼와 함께 옮겨 가
+         *          std 처럼 반복자가 살아 있고, 벡터가 죽으면 놓아 죽은 벡터의 반복자 사용은 해제 뒤 사용으로 드러난다. 힙 버퍼가 없는 동안(빈 벡터 · 인라인 버퍼)은
+         *          벡터 안의 칸을 쓴다. 그때의 원소는 벡터 객체와 함께 옮겨져 이동 뒤 반복자가 어차피 무효다.
+         * @tparam T 원소 형식. const 가 붙으면 `const_iterator` 다.
+         */
+        template <typename T>
+        class VectorIterator
+        {
+        public:
+            using iterator_category = std::random_access_iterator_tag;
+            using value_type        = std::remove_cv_t<T>;
+            using difference_type   = ptrdiff_t;
+            using pointer           = T*;
+            using reference         = T&;
 
-        VectorIterator() = default;
-        /** @brief iterator → const_iterator 변환입니다. */
-        template <typename U = T, typename = std::enable_if_t<std::is_const_v<U>>>
-        VectorIterator( const VectorIterator<std::remove_const_t<U>>& other ) noexcept
-            : _pElement{ other._pElement }
-            , _pGeneration{ other._pGeneration }
-            , _generation{ other._generation }
-        {
-        }
+            VectorIterator() = default;
+            /** @brief iterator → const_iterator 변환입니다. */
+            template <typename U = T, typename = std::enable_if_t<std::is_const_v<U>>>
+            VectorIterator( const VectorIterator<std::remove_const_t<U>>& other ) noexcept
+                : _pElement{ other._pElement }
+                , _pGeneration{ other._pGeneration }
+                , _generation{ other._generation }
+            {
+            }
 
-        reference operator*() const
-        {
-            assertGeneration();
-            return *_pElement;
-        }
-        pointer operator->() const
-        {
-            assertGeneration();
-            return _pElement;
-        }
-        reference operator[]( difference_type offset ) const
-        {
-            assertGeneration();
-            return _pElement[offset];
-        }
+            reference operator*() const
+            {
+                assertGeneration();
+                return *_pElement;
+            }
+            pointer operator->() const
+            {
+                assertGeneration();
+                return _pElement;
+            }
+            reference operator[]( difference_type offset ) const
+            {
+                assertGeneration();
+                return _pElement[offset];
+            }
 
-        VectorIterator& operator++()
-        {
-            assertGeneration();
-            ++_pElement;
-            return *this;
-        }
-        VectorIterator operator++( int )
-        {
-            VectorIterator previous = *this;
-            ++*this;
-            return previous;
-        }
-        VectorIterator& operator--()
-        {
-            assertGeneration();
-            --_pElement;
-            return *this;
-        }
-        VectorIterator operator--( int )
-        {
-            VectorIterator previous = *this;
-            --*this;
-            return previous;
-        }
-        VectorIterator& operator+=( difference_type offset )
-        {
-            assertGeneration();
-            _pElement += offset;
-            return *this;
-        }
-        VectorIterator& operator-=( difference_type offset )
-        {
-            assertGeneration();
-            _pElement -= offset;
-            return *this;
-        }
+            VectorIterator& operator++()
+            {
+                assertGeneration();
+                ++_pElement;
+                return *this;
+            }
+            VectorIterator operator++( int )
+            {
+                VectorIterator previous = *this;
+                ++*this;
+                return previous;
+            }
+            VectorIterator& operator--()
+            {
+                assertGeneration();
+                --_pElement;
+                return *this;
+            }
+            VectorIterator operator--( int )
+            {
+                VectorIterator previous = *this;
+                --*this;
+                return previous;
+            }
+            VectorIterator& operator+=( difference_type offset )
+            {
+                assertGeneration();
+                _pElement += offset;
+                return *this;
+            }
+            VectorIterator& operator-=( difference_type offset )
+            {
+                assertGeneration();
+                _pElement -= offset;
+                return *this;
+            }
 
-        // 숨은 friend 라 iterator 와 const_iterator 를 섞어 견주면 const_iterator 쪽 판이 암시 변환으로 받는다
-        friend VectorIterator  operator+( VectorIterator it, difference_type offset ) { return it += offset; }
-        friend VectorIterator  operator+( difference_type offset, VectorIterator it ) { return it += offset; }
-        friend VectorIterator  operator-( VectorIterator it, difference_type offset ) { return it -= offset; }
-        friend difference_type operator-( const VectorIterator& left, const VectorIterator& right ) noexcept { return left._pElement - right._pElement; }
-        friend bool            operator==( const VectorIterator& left, const VectorIterator& right ) noexcept { return left._pElement == right._pElement; }
-        friend bool            operator!=( const VectorIterator& left, const VectorIterator& right ) noexcept { return left._pElement != right._pElement; }
-        friend bool            operator<( const VectorIterator& left, const VectorIterator& right ) noexcept { return left._pElement < right._pElement; }
-        friend bool            operator>( const VectorIterator& left, const VectorIterator& right ) noexcept { return left._pElement > right._pElement; }
-        friend bool            operator<=( const VectorIterator& left, const VectorIterator& right ) noexcept { return left._pElement <= right._pElement; }
-        friend bool            operator>=( const VectorIterator& left, const VectorIterator& right ) noexcept { return left._pElement >= right._pElement; }
+            // 숨은 friend 라 iterator 와 const_iterator 를 섞어 견주면 const_iterator 쪽 판이 암시 변환으로 받는다
+            friend VectorIterator  operator+( VectorIterator it, difference_type offset ) { return it += offset; }
+            friend VectorIterator  operator+( difference_type offset, VectorIterator it ) { return it += offset; }
+            friend VectorIterator  operator-( VectorIterator it, difference_type offset ) { return it -= offset; }
+            friend difference_type operator-( const VectorIterator& left, const VectorIterator& right ) noexcept { return left._pElement - right._pElement; }
+            friend bool            operator==( const VectorIterator& left, const VectorIterator& right ) noexcept { return left._pElement == right._pElement; }
+            friend bool            operator!=( const VectorIterator& left, const VectorIterator& right ) noexcept { return left._pElement != right._pElement; }
+            friend bool            operator<( const VectorIterator& left, const VectorIterator& right ) noexcept { return left._pElement < right._pElement; }
+            friend bool            operator>( const VectorIterator& left, const VectorIterator& right ) noexcept { return left._pElement > right._pElement; }
+            friend bool            operator<=( const VectorIterator& left, const VectorIterator& right ) noexcept { return left._pElement <= right._pElement; }
+            friend bool            operator>=( const VectorIterator& left, const VectorIterator& right ) noexcept { return left._pElement >= right._pElement; }
 
-    private:
-        template <typename>
-        friend class VectorIterator;
-        template <typename, typename>
-        friend class ::sw::vector;
+        private:
+            template <typename>
+            friend class VectorIterator;
+            template <typename, typename>
+            friend class ::sw::vector;
 
-        VectorIterator( T* pElement, const uint32* pGeneration ) noexcept
-            : _pElement{ pElement }
-            , _pGeneration{ pGeneration }
-            , _generation{ *pGeneration }
-        {
-        }
+            VectorIterator( T* pElement, const uint32* pGeneration ) noexcept
+                : _pElement{ pElement }
+                , _pGeneration{ pGeneration }
+                , _generation{ *pGeneration }
+            {
+            }
 
-        void assertGeneration() const noexcept
-        {
-            SW_LOW_LEVEL_ASSERT( _pGeneration == nullptr || *_pGeneration == _generation,
-                                 "vector iterator used after the vector changed size or buffer (push_back/insert/erase/resize/reserve/clear/assign/swap) - take the iterator again or loop by index" );
-        }
+            void assertGeneration() const noexcept
+            {
+                SW_LOW_LEVEL_ASSERT( _pGeneration == nullptr || *_pGeneration == _generation,
+                                     "vector iterator used after the vector changed size or buffer (push_back/insert/erase/resize/reserve/clear/assign/swap) - take the iterator again or loop by index" );
+            }
 
-    private:
-        T*            _pElement    = nullptr;
-        const uint32* _pGeneration = nullptr; ///< 만든 벡터의 세대 칸(기본 생성이면 없다)
-        uint32        _generation  = 0;       ///< 만들 때의 세대
-    };
-} // namespace sw::internal
+        private:
+            T*            _pElement    = nullptr;
+            const uint32* _pGeneration = nullptr; ///< 만든 벡터의 세대 칸(기본 생성이면 없다)
+            uint32        _generation  = 0;       ///< 만들 때의 세대
+        };
+    } // namespace internal
     #endif
 
-namespace sw
-{
     /** @brief 자체 구현 vector 입니다. API 는 STL 과 같고, SBO 와 레이스 탐지를 지원합니다. 검사 구성의 반복자는 세대를 듭니다(`internal::VectorIterator`). */
     template <typename T, typename Allocator = ContainerAllocator<T>>
     class vector : private Allocator
@@ -1540,11 +1534,8 @@ namespace sw
         }
         return _size < other._size;
     }
-} // namespace sw
 #endif
 
-namespace sw
-{
 #if defined( SW_ENABLE_STL_CONTAINER )
     /** @brief std::vector 그 자체입니다. 셋째 인자는 형식 검사(`VectorElementCheck`)라 쓰는 쪽은 적지 않습니다. */
     template <typename T, typename Allocator = ContainerAllocator<T>, typename = typename VectorElementCheck<T>::type>

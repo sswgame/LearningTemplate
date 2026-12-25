@@ -16,13 +16,6 @@
 
 #include <cgltf.h>
 
-namespace sw::editor
-{
-    struct ModelImportPBRMaterial;
-    struct ModelImportResult;
-    struct ModelImportTexture;
-} // namespace sw::editor
-
 namespace sw
 {
     class AssetPaths;
@@ -31,6 +24,10 @@ namespace sw
 
 namespace sw::editor
 {
+    struct ModelImportPBRMaterial;
+    struct ModelImportResult;
+    struct ModelImportTexture;
+
     /**
      * @struct ModelImportMaterial
      * @brief VRM 툰 머티리얼을 읽고, 합친 메시를 (머티리얼, 1인칭 가시성) 구간으로 나누고, 구간 텍스처 원본과 머티리얼 파일을 씁니다.

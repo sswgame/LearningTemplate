@@ -671,24 +671,6 @@ namespace sw
         uint8 RenderDiagnosticsPolicy::* _pDiagnosticRequest{ nullptr }; ///< nullptr 이면 진단 패스가 아니다
         uint8                            _highlightStyleMask{ 0 };
     };
-} // namespace sw
-
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindTable.inl"
-
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
-
-namespace sw
-{
-    /** @brief 표 밖의 종류 값(잘못된 캐스트 · 낡은 열거 값)을 오류로 남기고 멈춥니다. 조용히 Invalid 줄로 물러나면 그 패스가 아무것도 안 하는 채로 지나간다. */
-    [[noreturn]] SW_API void reportRenderPassKindOutOfRange( uint32 value );
-
-    constexpr const RenderPassKindInfo& RenderPassKindInfo::find( RenderPassKind type )
-    {
-        const uint32 index = static_cast<uint32>( type );
-        if ( index >= kRenderPassKindCount )
-            reportRenderPassKindOutOfRange( index );
-        return kRenderPassKindTable._arrRow[index];
-    }
 
     constexpr ComputeShaderParameterTable RenderPassKindInfo::getComputeParameterTable() const
     {
@@ -729,3 +711,7 @@ namespace sw
         }
     };
 } // namespace sw
+
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindTable.inl"
+
+#include "Foundation/Reflection/ReflectionEnumMacros.h"

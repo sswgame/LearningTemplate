@@ -44,13 +44,6 @@
 
 #if defined( SW_PLATFORM_WINDOWS )
 
-namespace sw
-{
-    struct RHIBufferSlice;
-    struct RHIDeviceDesc;
-    struct RHIReleasedResource;
-} // namespace sw
-
 namespace D3D12MA
 {
     class Allocation;
@@ -59,6 +52,10 @@ namespace D3D12MA
 
 namespace sw
 {
+    struct RHIBufferSlice;
+    struct RHIDeviceDesc;
+    struct RHIReleasedResource;
+
     class D3D12RHICommandContext;
 
     /**

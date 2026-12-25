@@ -42,10 +42,6 @@
     #include <cstring>
 #endif
 
-namespace sw
-{
-} // namespace sw
-
 #if defined( SW_WITH_WAYLAND )
 namespace sw
 {

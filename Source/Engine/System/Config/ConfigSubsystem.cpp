@@ -32,6 +32,11 @@
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
+// 언리얼 스케일러빌리티 그룹(`sg.*`) · 유니티 품질 단계 자리. 기본 단계 high 는 바탕 값 그대로다. 사용자 옵션 `graphics.renderQuality` 가 값을 넣고(명령줄이 이긴다),
+// 바뀌면 엔진 설정을 제자리에서 다시 읽는다(`ConfigSubsystem::applyRenderQuality`).
+SW_GLOBAL_VARIABLE( sw::GlobalString, gv_renderQuality, "high",
+                    "렌더 품질 단계 — Config/Engine/RenderQuality.json 의 단계 이름 low · medium · high · ultra (사용자 설정 graphics.renderQuality, 엔진 설정 _render 위에 합친다, 빈 글이면 단계 없음)" );
+
 namespace sw
 {
     namespace
@@ -67,15 +72,7 @@ namespace sw
             }
         }
     } // namespace
-} // namespace sw
 
-// 언리얼 스케일러빌리티 그룹(`sg.*`) · 유니티 품질 단계 자리. 기본 단계 high 는 바탕 값 그대로다. 사용자 옵션 `graphics.renderQuality` 가 값을 넣고(명령줄이 이긴다),
-// 바뀌면 엔진 설정을 제자리에서 다시 읽는다(`ConfigSubsystem::applyRenderQuality`).
-SW_GLOBAL_VARIABLE( sw::GlobalString, gv_renderQuality, "high",
-                    "렌더 품질 단계 — Config/Engine/RenderQuality.json 의 단계 이름 low · medium · high · ultra (사용자 설정 graphics.renderQuality, 엔진 설정 _render 위에 합친다, 빈 글이면 단계 없음)" );
-
-namespace sw
-{
     SubsystemInitResult ConfigSubsystem::initializeSubsystem()
     {
         // 읽은 값은 호스트 자리(`getHostEngineConfig` · `getHostGameConfig`)에 담긴다 - 서비스 표가 그 주소를 이미 쥐고 있다.

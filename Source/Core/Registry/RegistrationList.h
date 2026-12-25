@@ -184,6 +184,20 @@ namespace sw
             T*                   _pItem;
             RegistrationEntryKey _key;
         };
+
+        /** @brief `SW_DEFINE_REGISTRATION_LIST` 의 형식 인자를 목록 형식으로 바꿉니다. 항목 형식이면 기본 정책(`Reject`) 목록, 목록 형식이면 그대로다. */
+        template <typename T>
+        struct RegistrationListTypeSelector
+        {
+            using Type = RegistrationList<T>;
+        };
+        template <typename T, DuplicateNamePolicy kDuplicatePolicy>
+        struct RegistrationListTypeSelector<RegistrationList<T, kDuplicatePolicy>>
+        {
+            using Type = RegistrationList<T, kDuplicatePolicy>;
+        };
+        template <typename T>
+        using RegistrationListTypeOf = typename RegistrationListTypeSelector<T>::Type;
     } // namespace internal
 
     /**
@@ -968,23 +982,6 @@ namespace sw
         /** @brief `subscribe` 가 낸 구독입니다. 맨 끝 멤버라 먼저 닫혀, 진행 중인 해제가 잠금 · 목록이 사라지기 전에 끝난다. */
         SubscriptionList<T*> _subscriptions;
     };
-
-    namespace internal
-    {
-        /** @brief `SW_DEFINE_REGISTRATION_LIST` 의 형식 인자를 목록 형식으로 바꿉니다. 항목 형식이면 기본 정책(`Reject`) 목록, 목록 형식이면 그대로다. */
-        template <typename T>
-        struct RegistrationListTypeSelector
-        {
-            using Type = RegistrationList<T>;
-        };
-        template <typename T, DuplicateNamePolicy kDuplicatePolicy>
-        struct RegistrationListTypeSelector<RegistrationList<T, kDuplicatePolicy>>
-        {
-            using Type = RegistrationList<T, kDuplicatePolicy>;
-        };
-        template <typename T>
-        using RegistrationListTypeOf = typename RegistrationListTypeSelector<T>::Type;
-    } // namespace internal
 } // namespace sw
 
 /**

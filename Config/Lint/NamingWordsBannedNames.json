@@ -1157,7 +1157,7 @@
     "SW_MEMORY_SCOPE": "구조 자리가 태그를 건다 — 서브시스템 생성 · 초기화 · 등록 공장(`kSubsystemMemoryTag`), 에셋 로더(`AssetTypeLoader::of<T>( 태그 )`), 모듈 경계(`ModuleForwardUtil` · `kGameModuleMemoryTag` · `kEditorModuleMemoryTag`), 씬 서비스 틱, 스레드 · 태스크 상속, 그 밖은 주인 형식의 `kMemoryTag` 를 주인 함수가 `ScopedMemoryTag` 로 — 부르는 쪽마다 태그를 손으로 적던 매크로를 지웠다",
     "SW_MODULE_ENGINE_STAMP_EXPORT": "SW_MODULE_ENGINE_ABI_DIGEST_EXPORT — 모듈이 박는 엔진 ABI 다이제스트 상수의 내보내기 표시",
     "sw_moduleEngineABIStamp_": "sw_moduleEngineABIDigest_ — 모듈마다 박는 엔진 ABI 다이제스트 심볼 접두",
-    "sw_delete_func": "sw_delete — 함수 템플릿 이름 자체, 별칭 매크로를 두지 않는다(매크로 → constexpr 감사)",
+    "sw_delete_func": "Memory::destroy — 별칭 매크로를 두지 않는다(매크로 → constexpr 감사)",
     "SW_CPU_PAUSE": "ThreadUtil::pauseCPU() — 스핀 힌트는 함수 본문 안의 플랫폼 갈래로, 매크로를 두지 않는다(매크로 → constexpr 감사)",
     "SW_BIT": "BitUtil::bit<T>( index ) — 매크로 대신 constexpr 함수 템플릿, 범위 밖 시프트를 상수 평가가 잡는다(매크로 → constexpr 감사)",
     "recordScreenSizes": "recordStreamingDemand — 텍스처 스트리밍 요구가 화면 크기와 스트리밍 우선순위(셀 로드와 같은 값)를 함께 싣는다(씬 스트리밍 (라))",
@@ -11601,6 +11601,9 @@
     "findWatchPanelManager": "findInEditorScope<EditorPanelCollectionSubsystem>() — 범위 찾기를 감싼 정적 접근자를 지웠다",
     "cpuPause": "ThreadUtil::pauseCPU — 헤더의 주인 없는 자유 함수를 두지 않는다(지금 스레드를 다루는 정적 묶음이 이미 있다)",
     "getSpinLockOwnerToken": "SpinLock::getOwnerToken(비공개) — 주인 형식의 멤버로 둔다",
+    "sw_delete": "Memory::destroy — 전역 자유 함수를 두지 않는다(할당 · 해제의 주인은 Memory)",
+    "sw_new_array_func": "Memory::createArray — 전역 자유 함수를 두지 않는다",
+    "sw_delete_array_func": "Memory::destroyArray(원소 수를 안다) · Memory::freeArrayBlock(make_unique<T[]> 의 배열) — 전역 자유 함수를 두지 않는다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

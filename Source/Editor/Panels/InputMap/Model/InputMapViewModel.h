@@ -31,6 +31,9 @@
 namespace sw
 {
     class InputMap;
+
+    class InputSubsystem;
+    class ReplayRawInputTrack;
 } // namespace sw
 
 namespace sw::editor
@@ -68,16 +71,7 @@ namespace sw::editor
         uint32        _bindIndex{ 0 };      ///< 보는 액션의 바인딩 번호
         uint32        _otherBindIndex{ 0 }; ///< 상대 액션의 바인딩 번호
     };
-} // namespace sw::editor
 
-namespace sw
-{
-    class InputSubsystem;
-    class ReplayRawInputTrack;
-} // namespace sw
-
-namespace sw::editor
-{
     class AssetWriter;
     enum class AssetWriteResult : uint8; // AssetWriter.h
 

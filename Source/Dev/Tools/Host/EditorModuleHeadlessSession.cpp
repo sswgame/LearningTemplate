@@ -28,9 +28,11 @@
     #include "Engine/Base/Module/IModuleStateTable.h"
     #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
     #include "Engine/System/Module/ModuleCatalog.h"
+#endif
 
 namespace sw
 {
+#if SW_WITH_DYNAMIC_MODULES
     EditorModuleHeadlessSession::~EditorModuleHeadlessSession()
     {
         // 확장은 에디터 모듈에 의존한다 — 올린 순서의 거꾸로 내린다.
@@ -172,10 +174,7 @@ namespace sw
         ModuleInstanceUtil::destroyInstance( api, editor, false, []() {} ); // 타입 등록 · 라이브러리는 세션이 내린다(`_editorModule.unload`)
         return bPassed;
     }
-} // namespace sw
 #else
-namespace sw
-{
     // 정적 모듈 구성 — 에디터 모듈이 없다. 작업 표가 세션을 쥐지만 작업은 모듈을 찾기 전에 실패로 답한다(`build::kStaticModules`).
     EditorModuleHeadlessSession::~EditorModuleHeadlessSession() = default;
 
@@ -188,11 +187,8 @@ namespace sw
     {
         return false;
     }
-} // namespace sw
 #endif // SW_WITH_DYNAMIC_MODULES
 
-namespace sw
-{
     EditorModuleHeadlessSession::EditorModuleHeadlessSession()
         : _listExtension{}
         , _editorModule{}

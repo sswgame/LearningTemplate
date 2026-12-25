@@ -110,7 +110,7 @@ namespace sw
         }
         static void destroyValue( const T* pValue )
         {
-            sw_delete( const_cast<T*>( pValue ) );
+            Memory::destroy( const_cast<T*>( pValue ) );
         }
         static const Ops& getOps()
         {

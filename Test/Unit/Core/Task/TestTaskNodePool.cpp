@@ -370,7 +370,7 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWhileNodesAreReleasedConcurrentlyDeletesPo
             worker.join();
         }
         if ( bNoneLeft )
-            sw_delete( pDetached ); // 뗄 때 이미 모두 돌아왔다
+            Memory::destroy( pDetached ); // 뗄 때 이미 모두 돌아왔다
         mismatchedRoundCount += pMemory->getStats( MemoryTag::Task )._currentAllocationCount != before ? 1 : 0;
     }
     SW_EXPECT_EQUAL( 0, missingNodeCount );

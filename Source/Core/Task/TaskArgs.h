@@ -79,7 +79,7 @@ namespace sw
                 []( void* pStorage )
             {
                 T* pPointer = *reinterpret_cast<T**>( pStorage );
-                sw_delete( pPointer );
+                Memory::destroy( pPointer );
             },
                 []( const void* pSourceStorage, void* pDestination )
             {
@@ -167,7 +167,7 @@ namespace sw
             else
             {
                 _pVtable                                    = getHeapVtable<Decayed>();
-                *reinterpret_cast<Decayed**>( _arrStorage ) = make_unique<Decayed>( std::forward<T>( value ) ).release(); // 소유를 저장소의 포인터 칸에 놓는다. 해제는 함수 표(`sw_delete`)
+                *reinterpret_cast<Decayed**>( _arrStorage ) = make_unique<Decayed>( std::forward<T>( value ) ).release(); // 소유를 저장소의 포인터 칸에 놓는다. 해제는 함수 표(`Memory::destroy`)
             }
         }
 

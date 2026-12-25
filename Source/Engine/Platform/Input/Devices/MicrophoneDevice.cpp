@@ -23,6 +23,16 @@
 // 녹음 동의는 플레이어가 직접 켠다(기본 꺼짐). 장치가 이 값을 보므로 부르는 쪽이 확인을 빠뜨려도 열리지 않는다.
 SW_GLOBAL_VARIABLE( bool, gv_microphoneConsent, false, "마이크 사용 동의 — 입김 입력과 음성 대화(다른 플레이어에게 전송) (사용자 설정 privacy.microphone)" );
 
+#if defined( SW_PLATFORM_WEB )
+// 브라우저 쪽 본문은 Devices/Web/WebMicrophone.js(Emscripten JS 라이브러리)다. 메인(브라우저) 스레드로 넘겨 부른다(`__proxy: 'sync'`).
+extern "C"
+{
+    int  swMicrophoneStart( int sampleRate );
+    int  swMicrophoneRead( int streamID, int16* pSample, int capacity );
+    void swMicrophoneStop( int streamID );
+}
+#endif
+
 namespace sw
 {
     bool BreathDetector::update( const BreathRules& rules, GameSeconds frameTime, float32 level )
@@ -38,20 +48,7 @@ namespace sw
         _bFired             = _bFired || bFireNow;
         return bFireNow;
     }
-} // namespace sw
 
-#if defined( SW_PLATFORM_WEB )
-// 브라우저 쪽 본문은 Devices/Web/WebMicrophone.js(Emscripten JS 라이브러리)다. 메인(브라우저) 스레드로 넘겨 부른다(`__proxy: 'sync'`).
-extern "C"
-{
-    int  swMicrophoneStart( int sampleRate );
-    int  swMicrophoneRead( int streamID, int16* pSample, int capacity );
-    void swMicrophoneStop( int streamID );
-}
-#endif
-
-namespace sw
-{
     namespace
     {
         struct MicrophoneDeviceInternal

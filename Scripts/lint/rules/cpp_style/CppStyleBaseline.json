@@ -1,6 +1,0 @@
-{
-  "_comment": "cpp-style 규칙 32 의 기준선. 파일 → 합칠 수 있는 `namespace sw` 틈 수. 규칙을 세울 때 있던 곳만 둔다. 갈래를 모두 합친 뒤 `merge-namespaces` 를 돌리고 `py -3 -m Scripts lint cpp-style --ratchet` 으로 비운다(손으로 고치지 않는다).",
-  "_files": {
-
-  }
-}

@@ -172,10 +172,7 @@ namespace sw
                 return TContinuation{};
             }
         };
-    } // namespace internal
 
-    namespace internal
-    {
         template <typename T>
         struct SharedFutureState : SharedFutureSignal
         {

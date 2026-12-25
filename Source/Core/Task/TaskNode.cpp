@@ -269,7 +269,7 @@ namespace sw
     void TaskNodePool::releaseLiveReference()
     {
         if ( _liveCount.fetch_sub( 1, std::memory_order_acq_rel ) == ( kDetachedBit | 1u ) )
-            sw_delete( this );
+            Memory::destroy( this );
     }
 
     ParallelGroup* TaskNodePool::allocateGroup()
@@ -287,6 +287,6 @@ namespace sw
         if ( _groupPool.isOwnerOf( pGroup ) )
             _groupPool.free( pGroup );
         else
-            sw_delete( pGroup );
+            Memory::destroy( pGroup );
     }
 } // namespace sw

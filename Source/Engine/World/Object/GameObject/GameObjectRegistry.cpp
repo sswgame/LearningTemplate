@@ -555,7 +555,7 @@ namespace sw
             return;
         }
 
-        sw_delete( pComp );
+        Memory::destroy( pComp );
     }
 
     void GameObjectRegistry::processDeferredDestruction( vector<uint64>& outListDestroyedID )

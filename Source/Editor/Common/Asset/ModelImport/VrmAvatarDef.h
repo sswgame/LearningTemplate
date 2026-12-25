@@ -20,6 +20,8 @@
 namespace sw
 {
     class JSONValue;
+
+    class Skeleton;
 } // namespace sw
 
 namespace sw::editor
@@ -282,15 +284,7 @@ namespace sw::editor
         PROPERTY()
         float3 _offsetFromHeadBone{};
     };
-} // namespace sw::editor
 
-namespace sw
-{
-    class Skeleton;
-} // namespace sw
-
-namespace sw::editor
-{
     struct VrmGltfNames;
 
     /** @brief VRM 모델 하나의 아바타 정보 전부입니다. VRM 이 아니면 비어 있습니다(`isEmpty`). */

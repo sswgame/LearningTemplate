@@ -25,11 +25,6 @@
 #include "Editor/Common/Workspace/Undo/EditorDocument.h"
 #include "Editor/Common/Workspace/View/GizmoOperation.h"
 
-namespace sw::editor
-{
-    class EditorAssetType;
-} // namespace sw::editor
-
 namespace sw
 {
     class Component;
@@ -46,6 +41,8 @@ namespace sw
 
 namespace sw::editor
 {
+    class EditorAssetType;
+
     /** @brief 에디터 뷰포트 카메라 북마크입니다. 위치, 회전, 궤도 거리를 저장합니다. 궤도 중심은 이 셋에서 구하므로 따로 저장하지 않습니다. */
     struct CameraBookmark
     {

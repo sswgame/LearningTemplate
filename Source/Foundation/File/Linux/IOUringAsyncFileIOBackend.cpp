@@ -30,9 +30,9 @@
         #endif
     #endif
 
-    #if defined( SW_HAS_IO_URING )
 namespace sw
 {
+    #if defined( SW_HAS_IO_URING )
     namespace
     {
         /** @brief 커널에 걸린 읽기 하나입니다. iovec 은 SQE 가 커널로 넘어갈 때까지 살아 있어야 하므로 연산에 둔다. */
@@ -474,11 +474,8 @@ namespace sw
         AsyncReadOperationList<IOUringReadOperation> _listOperation;
         uint8                                        _bRingFailed : 1; ///< 제출이 다시 할 수 없는 오류를 냈다 — 새 SQE 를 채우지 않는다
     };
-} // namespace sw
     #endif // SW_HAS_IO_URING
 
-namespace sw
-{
     unique_ptr<IAsyncFileIOBackend> IAsyncFileIOBackend::createPlatform( [[maybe_unused]] AsyncFileIOQueue& queue, AsyncIOBackendKind kind, [[maybe_unused]] uint32 maxInFlightCount )
     {
         if ( kind != AsyncIOBackendKind::Auto && kind != AsyncIOBackendKind::IOUring )

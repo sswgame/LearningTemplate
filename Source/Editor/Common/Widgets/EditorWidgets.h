@@ -26,6 +26,15 @@
 #include <initializer_list>
 
 struct ImFont;
+struct ImVec2;
+struct ImGuiInputTextCallbackData;
+enum ImGuiDir : int; // imgui.h 도 같은 꼴로 앞서 선언한다(밑 형식이 정해진 열거라 칸 형식으로 쓸 수 있다)
+
+namespace sw
+{
+    struct float3;
+    struct float4;
+} // namespace sw
 
 namespace sw::editor
 {
@@ -68,23 +77,10 @@ namespace sw::editor
     private:
         const utf8* _pID;
     };
-} // namespace sw::editor
 
-/** @brief `##` 로 시작하는 리터럴에서 위젯 id 를 만듭니다. 아니면 컴파일 오류입니다. */
+    /** @brief `##` 로 시작하는 리터럴에서 위젯 id 를 만듭니다. 아니면 컴파일 오류입니다. */
 #define SW_WIDGET_ID( literalID ) ::sw::editor::EditorWidgetID::fromLiteral( ::sw::editor::EditorWidgetIDLiteralCheck<( sizeof( literalID ) >= 3 && ( literalID )[0] == '#' && ( literalID )[1] == '#' )>{}, literalID )
 
-struct ImVec2;
-struct ImGuiInputTextCallbackData;
-enum ImGuiDir : int; // imgui.h 도 같은 꼴로 앞서 선언한다(밑 형식이 정해진 열거라 칸 형식으로 쓸 수 있다)
-
-namespace sw
-{
-    struct float3;
-    struct float4;
-} // namespace sw
-
-namespace sw::editor
-{
     class EditableAssetPath;
 
     /**
