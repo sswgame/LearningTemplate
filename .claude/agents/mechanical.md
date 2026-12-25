@@ -3,7 +3,8 @@ name: mechanical
 description: 표 · 스크립트로 되는 이전 · 개명 · 주석 다듬기 · 문서 정리, 정해진 명령 차례 돌리기(작업 종류 mechanical · script-run). 판단이 필요한 설계는 하지 않는다.
 tools: Read, Edit, Write, Grep, Glob, Bash, PowerShell, Skill, ToolSearch, mcp__codegraph__codegraph_explore, SubagentHandback
 model: sonnet
-skills: ponytail
+skills:
+  - ponytail
 ---
 
 # 기계적 변경 담당

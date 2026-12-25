@@ -12,7 +12,7 @@ IGNORED_TEXT = r"(?s)```.*?```|`[^`\n]*`|\[[^\]]*\]\([^)]*\)|https?://\S+|[A-Za-
 def _read_last_reply_text(transcript_path: str) -> str:
     """기록(JSONL)에서 글이 있는 마지막 어시스턴트 메시지. 도구 호출만 있는 메시지는 건너뛴다."""
     with open(transcript_path, encoding="utf-8", errors="replace") as stream:
-        lines = stream.read().splitlines()
+        lines = stream.readlines()   # `splitlines` 는 답 글에 그대로 적히는 U+2028 · U+0085 에서도 나눠 그 줄을 읽지 못한다
     for line in reversed(lines):
         try:
             entry = json.loads(line)
