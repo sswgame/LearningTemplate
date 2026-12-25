@@ -377,6 +377,26 @@ namespace sw
         handleDeath( player, false );
     }
 
+    bool ScavengerExpedition::placeCrew( int32 player, const hashed_string& areaID )
+    {
+        ScavengerCrewMember* const pMember = _phase == ScavengerPhase::Landed ? findAliveMember( player ) : nullptr;
+        if ( pMember == nullptr || _facility.getGraph().findArea( areaID ) == nullptr )
+            return false;
+        pMember->_areaID = areaID;
+        return true;
+    }
+
+    bool ScavengerExpedition::skipToHour( float32 hour )
+    {
+        const ScavengerDayDef& day      = _pCatalog->getDaySettings();
+        const bool             bForward = day._arrivalHour + _hoursOnMoon < hour && hour < day._departHour;
+        if ( _phase != ScavengerPhase::Landed || bForward == false )
+            return false;
+        _hoursOnMoon = hour - day._arrivalHour;
+        _pClock->advanceToHour( hour );
+        return true;
+    }
+
     void ScavengerExpedition::notifyThreatDespawned( bool bIndoor, uint32 spawnID )
     {
         (void)( bIndoor ? _indoorDirector : _outdoorDirector ).notifyDespawned( spawnID );

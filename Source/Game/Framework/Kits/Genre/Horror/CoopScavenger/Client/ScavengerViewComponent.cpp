@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -81,8 +82,10 @@ namespace sw
         void updateVoice( const ScavengerGameModeComponent& director );
         /** @brief 입력 맵을 읽어 디렉터 명령으로 넘깁니다. */
         void submitInput( const GameModeInput& input, ScavengerGameModeComponent& director );
-        /** @brief 궤도의 터미널 — 걷기 축의 좌우로 물건을 고르고 쓰기로 고른 물건의 id 를 @p outCommand 에 적습니다. 사용자 0 만 쓴다. */
+        /** @brief 궤도의 터미널 — 걷기 축의 좌우로 물건 · 행선지를 고르고 쓰기로 고른 것의 id 를 @p outCommand 에 적습니다. 사용자 0 만 쓴다. */
         void updateTerminal( const ScavengerGameModeComponent& director, float32 axis, bool bBuy, ScavengerCommand& outCommand );
+        /** @brief 터미널에서 물건 다음에 놓인 행선지(회사를 뺀 위성)입니다. 고른 칸이 물건이면 nullptr 입니다. */
+        static const ScavengerMoonDef* findTerminalMoon( const ScavengerGameModeComponent& director, uint32 stockCount, uint32 terminalIndex );
         /** @brief 판을 표식으로 그립니다. */
         void drawGame( GameObjectManager& manager, const ScavengerGameModeComponent& director );
         /**
@@ -150,7 +153,7 @@ namespace sw
         PROPERTY( Transient )
         unique_ptr<ScavengerHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
         PROPERTY( Transient )
-        uint32 _terminalIndex; ///< 터미널에서 고른 진열 칸(화면의 상태라 싣지 않는다)
+        uint32 _terminalIndex; ///< 터미널에서 고른 칸(진열한 물건, 이어서 행선지 — 화면의 상태라 싣지 않는다)
         PROPERTY( Transient )
         AxisStepEdge _terminalEdge; ///< 눌린 동안 한 칸만 옮긴다
         PROPERTY( Transient )
@@ -216,17 +219,38 @@ namespace sw
         }
     }
 
+    const ScavengerMoonDef* ScavengerViewComponent::findTerminalMoon( const ScavengerGameModeComponent& director, uint32 stockCount, uint32 terminalIndex )
+    {
+        uint32 index = stockCount;
+        for ( const ScavengerMoonDef& moon : director.getMoons() )
+        {
+            if ( moon._bCompany )
+                continue; // 회사는 마감 날의 레버가 잡는다
+            if ( index == terminalIndex )
+                return &moon;
+            ++index;
+        }
+        return nullptr;
+    }
+
     void ScavengerViewComponent::updateTerminal( const ScavengerGameModeComponent& director, float32 axis, bool bBuy, ScavengerCommand& outCommand )
     {
         const ShopDef* const pTerminal = director.findTerminal();
         if ( pTerminal == nullptr || pTerminal->_listStock.empty() )
             return;
         const uint32 stockCount = static_cast<uint32>( pTerminal->_listStock.size() );
+        const uint32 moonCount  = static_cast<uint32>( ContainerUtil::countIf( director.getMoons(), []( const ScavengerMoonDef& moon )
+        { return moon._bCompany == false; } ) );
+        const uint32 entryCount = stockCount + moonCount;
         const int32  step       = _terminalEdge.consume( axis, kTerminalAxis );
         if ( step != 0 )
-            _terminalIndex = ( _terminalIndex + ( step > 0 ? 1u : stockCount - 1u ) ) % stockCount;
-        if ( bBuy )
-            outCommand._buyItemID = pTerminal->_listStock[_terminalIndex % stockCount]._itemID.key();
+            _terminalIndex = ( _terminalIndex + ( step > 0 ? 1u : entryCount - 1u ) ) % entryCount;
+        if ( bBuy == false )
+            return;
+        if ( const ScavengerMoonDef* const pMoon = findTerminalMoon( director, stockCount, _terminalIndex ) )
+            outCommand._routeMoonID = pMoon->_id;
+        else
+            outCommand._buyItemID = pTerminal->_listStock[_terminalIndex]._itemID.key();
     }
 
     void ScavengerViewComponent::submitInput( const GameModeInput& input, ScavengerGameModeComponent& director )
@@ -402,10 +426,13 @@ namespace sw
         outViewModel.setScrapPercent( director.computeWeatherPercent( ScavengerExpedition::getScrapValueWeatherName() ) );
         outViewModel.setThreatPercent( director.computeWeatherPercent( ScavengerExpedition::getThreatWeatherName() ) );
         const ShopDef* const pTerminal = director.findTerminal();
-        const bool           bStock    = pTerminal != nullptr && pTerminal->_listStock.empty() == false;
-        const hashed_string  itemID    = bStock ? pTerminal->_listStock[_terminalIndex % pTerminal->_listStock.size()]._itemID.key() : hashed_string{};
+        const uint32         stock     = pTerminal != nullptr ? static_cast<uint32>( pTerminal->_listStock.size() ) : 0;
+        const hashed_string  itemID    = _terminalIndex < stock ? pTerminal->_listStock[_terminalIndex]._itemID.key() : hashed_string{};
         const ItemDef* const pItem     = director.findItem( itemID );
-        outViewModel.setTerminalItem( pItem != nullptr ? string_view( pItem->_name ) : string_view{}, director.computeTerminalPrice( itemID ) );
+        if ( const ScavengerMoonDef* const pMoon = findTerminalMoon( director, stock, _terminalIndex ) )
+            outViewModel.setTerminalItem( string_view( pMoon->_name ), director.computeRouteCost( *pMoon ) );
+        else
+            outViewModel.setTerminalItem( pItem != nullptr ? string_view( pItem->_name ) : string_view{}, director.computeTerminalPrice( itemID ) );
         outViewModel.setOrbitShown( director.isAcceptingInput() && director.getExpedition().getPhase() == ScavengerPhase::InOrbit );
         outViewModel.setWinShown( director.getMatchResult() == MatchResult::Win );
         outViewModel.setLoseShown( director.getMatchResult() == MatchResult::Lose );
