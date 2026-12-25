@@ -61,13 +61,14 @@
 
 ## 00-1. 병합 대기 갈래(main 에 들어가면 그 줄을 지운다)
 
-- 콘텐츠 안쪽 정리(`w-contentin`): 미니게임 폴더 이름 = 묶음 이름 등 콘텐츠 배치. 병합 도구 결함을 고치는 중. 앞 차례 갈래는 모두 main 에 있다.
+- 구출 NPC 시설 · 태그 · 품질 조건(`w-village`, 머리 d1ae096d4ea): 검토 중. 컴파일 전. 품질은 아이템 정의에 하나라, 수확마다 다른 품질이 필요하면 인벤토리 칸으로 올린다.
+- 콘텐츠 안쪽 정리(`w-contentin`): 미니게임 폴더 이름 = 묶음 이름 등 콘텐츠 배치. 병합 도구를 고쳐 병합 담당에게 넘김(머리 eb0db29babf).
 - 입력 맵 합치기(`w-inputmaps`, `w-contentin` 위): 공통 맵 21 개 → `common.input.xml` 하나.
 - 오버월드 선택지 화면(`w-overworld`, `w-contentin` 위): 검토 필수 7 건을 고쳐 머리 d6a6bd80e7e. `w-contentin` 병합을 기다린다.
 - DLC 팩 쿠킹(`w-dlc`, `w-contentin` 위): 검토 필수 2 건을 고쳐 머리 1cc07ed58d0. `w-contentin` 병합을 기다린다.
 - 미니게임 정의를 팩마다 XML 하나로(`w-minigames`, `w-contentin` 위): 정의 69 개를 `hub.minigames.xml` · `dev.minigames.xml` 로 옮김. 검토 필수 2 건을 고쳐 머리 3ca6fd784bc, `w-contentin` 병합을 기다린다(`contentin_move/kinds.py` 를 먼저 돌린다). 합칠 때 옮김 스크립트를 다시 돌린다.
 - 형식 · 파일 이름 개편(`w-typenames`, 734 파일): `PassKeyAccess` · `…AutoRegister` · `MessageBroker` · `PathUtil` · `AsyncLoadResult` · `ConsumerOwnership` 등. 머리 769fd82f02a, 병합 대기. 코드 갈래 가운데 맨 뒤에 합치고 `rename-symbol --reapply` 를 돌린다.
-- 리눅스 빌드 고침(`w-linuxbuild`): WSL 빌드 · 단위 테스트 중.
+- 리눅스 빌드 고침(`w-linuxbuild`, 머리 ca909f013f0): 빌드 셋 오류 0, 병합 담당에게 넘김. 합친 뒤 리눅스에서 다시 지어 단위 테스트를 돌린다(`shader_authoring_graph` 골든이 없어 지는 1 건, 바쁜 기계에서 Debug 긴 테스트의 30 초 시한 초과가 남았다).
 - `imported` · 해시 이름 제거(`w-flatimport`, 머리 d0eb16c7361): 검토 지적 반영, 병합 담당에게 넘김. `w-contentin` 뒤에 합치고 재임포트로 스탬프 말고 바뀌는 파일 · 골든 · 팩 쿠킹을 본다. `.partfit.xml` 은 21 → 7 개(옷 종류마다 하나)로 모았다.
 - 규약위반 정리(`w-cppconv`, 머리 fb060c230a0, 785 파일): 검토 지적 반영, 병합 담당에게 넘김. 컴파일 전. main 과 36 파일이 충돌하고, 병합 뒤 그 NEXT 줄을 지운다. 합칠 때 `_facilityOwner` 를 `경로|종류` 꼴로 더한다. 자유 함수 예외 124 곳은 `CppStyle.json` 의 `_freeFunction` 에 까닭이 있다.
 
