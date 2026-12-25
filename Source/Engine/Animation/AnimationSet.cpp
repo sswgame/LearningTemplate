@@ -237,5 +237,5 @@ namespace sw
         return PathText::joinPath( PathText::joinPath( engine::getSubsystem<EngineConfig>()._retargetedClipFolder.get(), profileName ), PathText::getFileNamePart( sourceClipPath ) );
     }
 
-    SW_SHARED_ASSET_CACHE( AnimationSet, AnimationSet, AnimationSet::kAssetType.withLoader( AssetTypeLoader::of<AnimationSet>( MemoryTag::Animation ) ) );
+    SW_SHARED_ASSET_CACHE( AnimationSet, AnimationSet, AnimationSet::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<AnimationSet>( MemoryTag::Animation ) ) );
 } // namespace sw

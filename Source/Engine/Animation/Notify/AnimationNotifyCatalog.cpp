@@ -723,7 +723,7 @@ namespace sw
     }
 
     SW_SHARED_ASSET_CACHE( AnimationNotifyCatalog, AnimationNotifyCatalog,
-                           AnimationNotifyCatalog::kAssetType.withLoader( AssetTypeLoader::with<AnimationNotifyCatalog, &AnimationNotifyCatalogInternal::loadNotifyTable>( MemoryTag::Animation ) ) );
+                           AnimationNotifyCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::with<AnimationNotifyCatalog, &AnimationNotifyCatalogInternal::loadNotifyTable>( MemoryTag::Animation ) ) );
 
     AnimationFootContactTracker::AnimationFootContactTracker()
         : _previousHeight{ 0.0f }

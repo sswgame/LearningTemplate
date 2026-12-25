@@ -4,12 +4,15 @@
 
 #include "Core/Base/CharUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/TextCursor.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
@@ -196,6 +199,21 @@ namespace sw
                 }
             };
 
+            /** @brief 종류의 로더입니다(카탈로그 편집기 · 맵 검사의 검증). 화면은 `UITextAssetCache` 가 같은 문맥과 같은 `parse` 로 읽는다. */
+            [[nodiscard]] static bool loadSheet( const AssetID& assetID, UIStyleSheetAsset& outSheet )
+            {
+                string text;
+                if ( AssetIO::readTextAsset( assetID, text ) == false )
+                {
+                    SW_LOG_ERROR_ID( "UIStyleSheet.CouldNotRead", "[UI] 스타일 시트를 읽지 못했습니다: %#", assetID.view() );
+                    return false;
+                }
+                const expected<void> parsed = UIStyleSheetAsset::parse( text, assetID.view(), AssetComposeContext::forDocument().withAsset( assetID ), outSheet );
+                if ( parsed.has_value() == false )
+                    SW_LOG_ERROR_ID( "UIStyleSheet.LoadFailed", "[UI] 스타일 시트가 올바르지 않습니다: %#", parsed.error() );
+                return parsed.has_value();
+            }
+
             /** @brief 선택자의 이름 글자를 읽습니다(CSS 처럼 `-` 를 받는다). 하나도 없으면 빈 글입니다. */
             static string_view readIdentifier( TextCursor& cursor )
             {
@@ -375,5 +393,5 @@ namespace sw
         (void)PropertySerializer::applyPropertyText( *pNestedProperty, MutableObjectAddress{ pNested }, assignment._text, SerializeContext::getDefault( SerializePurpose::Authoring ) ); // 읽을 때 이미 확인했다
     }
 
-    SW_ASSET_TYPE( UIStyleSheetAsset, UIStyleSheetAsset::kAssetType );
+    SW_ASSET_TYPE( UIStyleSheetAsset, UIStyleSheetAsset::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::with<UIStyleSheetAsset, &UIStyleSheetAssetInternal::loadSheet>( MemoryTag::UI ) ) );
 } // namespace sw
