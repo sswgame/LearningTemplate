@@ -226,7 +226,8 @@
         "_topics": [ "avatar", "cutscene", "effects", "gameplay", "interface", "lighting", "motion", "outdoor", "rendering", "simulation", "surface", "world" ],
         "_gameFolders": {
             "ground": "여러 미니게임이 쓰는 바닥 머티리얼",
-            "sprite_fusion": "원본 배포처의 효과 묶음 — 여러 미니게임이 쓴다"
+            "sprite_fusion": "원본 배포처의 효과 묶음 — 여러 미니게임이 쓴다",
+            "wild_west": "서부 맵 묶음 — 미니게임 정의 없이 맵으로 바로 연다"
         },
         "_scenarioGroups": {
             "engine": "엔진 · 에디터 기능 시나리오",
