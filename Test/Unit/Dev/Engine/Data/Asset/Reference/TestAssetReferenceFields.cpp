@@ -303,9 +303,11 @@ SW_TEST_CASE( AssetReferenceFieldsTest, GUIDReferencesInTagAttributesAreFollowed
                                      "  <DevCommand line=\"netplay.start dedicated 1 scene=guid:0000000000000000000000000000f1e2\"/>\n"
                                      "  <ExpectLog id=\"Scene.Opened\" contains=\"'guid:0000000000000000000000000000f1e2' (2 objects)\" count=\"1\"/>\n"
                                      "  <DevCommand line=\"scene.open guid:0000000000000000000000000000dead\"/>\n"
+                                     "  <GimmickNodeDesc _kind=\"Spawner\" _params=\"maxCount=3; prefab=guid:0000000000000000000000000000f1e2; offset=0 1 0\"/>\n"
                                      "</Scenario>\n";
     const vector<string>  listPath = extractPaths( params, kText, AssetReferenceSyntax::XML );
-    SW_REQUIRE_EQUAL( listPath.size(), static_cast<size_t>( 4 ) );
+    SW_REQUIRE_EQUAL( listPath.size(), static_cast<size_t>( 5 ) );
+    SW_EXPECT_EQUAL( listPath[4], string( "game/x/maps/a.scene.xml" ) ); // 기믹 노드 매개변수 — 못 보면 쿠킹이 스폰할 프리팹을 팩에서 뺀다
     SW_EXPECT_EQUAL( listPath[0], string( "game/x/maps/a.scene.xml" ) );
     SW_EXPECT_EQUAL( listPath[1], string( "game/x/maps/a.scene.xml" ) ); // `=` 뒤의 낱말
     SW_EXPECT_EQUAL( listPath[2], string( "game/x/maps/a.scene.xml" ) ); // 따옴표 안의 낱말

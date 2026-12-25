@@ -108,7 +108,7 @@ SW_MATERIAL_GRAPH_PARAMETER_NODE( ScalarParameter, "Parameter", "", "Out:float=%
 | 입력 | `이름:형식`, 필수 `!`, 기본값 `=수치` 또는 `=HLSL 식`. `\|` 로 나눈다 |
 | 출력 | `이름:형식=HLSL 식`. `$이름` 입력 · 앞선 출력, `%이름` 설정 |
 | 설정 | `이름:형식=기본값`(잇지 못하는 값) |
-| 형식 | `float` · `float2` · `float3` · `float4` · `any`(이어진 입력 크기, `float` 만 넓어진다) · `string`(설정만) |
+| 형식 | `float` · `float2` · `float3` · `float4` · `any`(이어진 입력 크기, `float` 만 넓어진다) · `string`(설정만) · `asset`(설정만, 에셋 참조 — 창은 경로로 받아 `guid:` 로 적는다. 에셋을 가리키는 설정을 `string` 으로 두지 않는다) |
 | 머티리얼 칸 형식 | `float` · `float4` · `uint`(텍스처 번호)만 |
 
 - 식에는 `PixelContext` 칸(`context._uv` 등)과 `SurfaceFunction::*`(`material_functions.hlsli`) 같은 공용 함수만 쓴다. 식 안에 `|` 를 쓰지 않는다(비트 연산은 함수로 감싼 `.hlsli` 를 더한다).
@@ -119,7 +119,7 @@ SW_MATERIAL_GRAPH_PARAMETER_NODE( ScalarParameter, "Parameter", "", "Out:float=%
 `Custom` · `CustomFunction` 의 핀은 값 `Inputs`(입력 칸 문법, 형식은 `float` ~ `float4`만)와 `Output` 이 정하고 출력 핀은 `Out` 하나다.
 
 - `Custom` 은 `Body` 를 `sw_custom_<번호>( PixelContext context, 입력… )` 함수 본문으로 펼친다(언리얼 Custom 노드).
-- `CustomFunction` 은 `File`(도메인 `shaders` 아래 `.hlsli`)을 생성 셰이더에 한 번 붙여 넣고 `Function( 입력… )` 을 부른다(유니티 Custom Function File 모드). 붙여 넣는 이유는 미리보기 생성물이 작업 도메인에 있어 상대 include 가 닿지 않아서이고, 파일 글이 내용 해시에 들어 파일만 고쳐도 다시 쿠킹된다. 그래서 붙여 넣는 파일에 `#include`(엔진 헤더는 이미 들어와 있다), 본문에 전처리 줄을 쓰지 못한다.
+- `CustomFunction` 은 `File`(`asset` 설정, 도메인 `shaders` 아래 `.hlsli`)을 생성 셰이더에 한 번 붙여 넣고 `Function( 입력… )` 을 부른다(유니티 Custom Function File 모드). 붙여 넣는 이유는 미리보기 생성물이 작업 도메인에 있어 상대 include 가 닿지 않아서이고, 파일 글이 내용 해시에 들어 파일만 고쳐도 다시 쿠킹된다. 그래서 붙여 넣는 파일에 `#include`(엔진 헤더는 이미 들어와 있다), 본문에 전처리 줄을 쓰지 못한다.
 - 중괄호 짝 · 닫히지 않은 주석 · 겹친 입력 이름 · 설정 이름(`Inputs` · `Output` · `Body` · `File` · `Function`)과 같은 입력 이름 · HLSL 낱말 · `context` · `sw_custom_` 머리 · 다른 파일의 같은 함수 이름은 `BadCustom` · `FunctionConflict` 문제다. 견본은 `dev/engine/materials/matgraph/custom_nodes.matgraph.xml`.
 
 ### 하위 그래프 · 층

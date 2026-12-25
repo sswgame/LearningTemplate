@@ -4,7 +4,8 @@
     "_listCMakeFile": [ "Test/Integration/CMakeLists.txt", "Test/Integration/Scenario/CMakeLists.txt" ],
     "_listCMakeArgument": [ "--render-portraits", "-scenario", "-gv_firstScene" ],
     "_listTagAttribute": [
-        "Launch.value", "Variable.value", "DevCommand.line", "ExpectLog.contains", "ZoneParamDef._value", "ZoneCaseDef._do",
+        "Launch.value", "Variable.value", "DevCommand.line", "ExpectLog.contains", "EditorText.value", "ZoneParamDef._value", "ZoneCaseDef._do",
+        "GimmickNodeDesc._params", "MaterialGraphValue._value",
         "Record.target", "Record.key", "Store.target", "Store.key", "Expect.target", "Expect.key", "WaitUntil.target", "WaitUntil.key", "ExpectVisited.target", "ExpectVisited.key"
     ],
     "_listConfigFile": [ "Config/Engine/*.json", "Config/Game/*.json", "Config/Platform/**/*.json", "Config/Editor/*.json", "Config/Server/**/*.json" ],

@@ -147,6 +147,48 @@
                     "_path": "common/p/a.prefab.xml"
                 }
             ]
+        },
+        {
+            "_syntax": "XML",
+            "_path": "Content/common/resource/x/text_fields.xml",
+            "_text": "<Scenario>\n\t<GimmickNodeDesc _kind=\"Spawner\" _params=\"maxCount=3; prefab=common/p/a.prefab.xml; offset=0 1 0\"/>\n\t<EditorText value=\"common/data/a.items.xml\"/>\n\t<EditorText value=\"knight\"/>\n\t<MaterialGraphValue _name=\"File\" _value=\"dev/engine/shaders/custom/a.hlsli\"/>\n\t<Node id=\"s\" kind=\"Spawner\" prefab=\"common/p/b.prefab.xml\"/>\n\t<Node id=\"b\" kind=\"Sound\" sound=\"common/s/c.ogg\"/>\n</Scenario>\n",
+            "_listReference": [
+                {
+                    "_line": 2,
+                    "_field": "_params",
+                    "_offset": 73,
+                    "_length": 21,
+                    "_path": "common/p/a.prefab.xml"
+                },
+                {
+                    "_line": 3,
+                    "_field": "value",
+                    "_offset": 132,
+                    "_length": 23,
+                    "_path": "common/data/a.items.xml"
+                },
+                {
+                    "_line": 5,
+                    "_field": "_value",
+                    "_offset": 231,
+                    "_length": 33,
+                    "_path": "dev/engine/shaders/custom/a.hlsli"
+                },
+                {
+                    "_line": 6,
+                    "_field": "prefab",
+                    "_offset": 305,
+                    "_length": 21,
+                    "_path": "common/p/b.prefab.xml"
+                },
+                {
+                    "_line": 7,
+                    "_field": "sound",
+                    "_offset": 364,
+                    "_length": 14,
+                    "_path": "common/s/c.ogg"
+                }
+            ]
         }
     ],
     "_listPatternCase": [

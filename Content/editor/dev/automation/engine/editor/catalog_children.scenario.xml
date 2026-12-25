@@ -15,7 +15,7 @@
 	<EditorWaitStable/>
 	<EditorClick mark="catalog.filter"/>
 	<EditorWaitStable/>
-	<EditorText value="common/data/common.items.xml"/>
+	<EditorText value="guid:4badc0e51625bfd6a27973c9146fa095"/>
 	<EditorWaitStable/>
 	<EditorClick mark="catalog.file.first"/>
 	<EditorWaitStable/>

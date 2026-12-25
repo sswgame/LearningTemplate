@@ -138,16 +138,16 @@ namespace sw
             /** @brief 스폰 출력이 켜진 스텝마다(`recordPulse`) 프리팹을 대상 위치(오프셋 더함)에 스폰합니다. 스폰은 틱 뒤로 미룹니다. */
             static void applySpawner( const Gimmick& circuit, GimmickParamSlot prefabParam, GimmickParamSlot offsetParam, GameObjectManager& manager, const SceneComponent* pScene )
             {
-                const string& prefab       = circuit.getParamText( prefabParam );
-                const bool    bCannotSpawn = prefab.empty() || pScene == nullptr;
+                const AssetID& prefab       = circuit.getParamAsset( prefabParam );
+                const bool     bCannotSpawn = prefab.isEmpty() || pScene == nullptr;
                 if ( bCannotSpawn )
                     return;
                 const float3       position = pScene->getWorldPosition() + circuit.getParamVector( offsetParam );
                 GameObjectManager* pManager = &manager;
-                // 글을 값으로 캡처하면 인라인 버퍼(40 B)를 넘는다 — 공유 사본 하나로 넘긴다.
-                manager.executeOrDeferPostTick( [pManager, pPrefab = sw::make_shared<const string>( prefab ), position]()
+                // id 를 값으로 캡처하면 인라인 버퍼(40 B)를 넘는다 — 공유 사본 하나로 넘긴다.
+                manager.executeOrDeferPostTick( [pManager, pPrefab = sw::make_shared<const AssetID>( prefab ), position]()
                 {
-                    GameObject*     pSpawned      = PrefabCache::spawnInScene( *pManager, *pPrefab, SpawnLifetime::Persistent );
+                    GameObject*     pSpawned      = PrefabCache::spawnInScene( *pManager, pPrefab->view(), SpawnLifetime::Persistent );
                     SceneComponent* pSpawnedScene = pSpawned != nullptr ? pSpawned->getPrimarySceneComponent() : nullptr;
                     if ( pSpawnedScene != nullptr )
                         pSpawnedScene->setWorldPosition( position );
@@ -157,11 +157,11 @@ namespace sw
             /** @brief 재생 출력이 켜진 스텝마다(`recordPulse`) 소리를 냅니다. 재생은 틱 뒤로 미룹니다. */
             static void applySound( const Gimmick& circuit, GimmickParamSlot soundParam, GameObjectManager& manager )
             {
-                const string& sound = circuit.getParamText( soundParam );
-                if ( sound.empty() )
+                const AssetID& sound = circuit.getParamAsset( soundParam );
+                if ( sound.isEmpty() )
                     return;
-                manager.executeOrDeferPostTick( [pSound = sw::make_shared<const string>( sound )]()
-                { (void)GameSound::play( AssetID{ *pSound } ); } );
+                manager.executeOrDeferPostTick( [pSound = sw::make_shared<const AssetID>( sound )]()
+                { (void)GameSound::play( *pSound ); } );
             }
         };
 

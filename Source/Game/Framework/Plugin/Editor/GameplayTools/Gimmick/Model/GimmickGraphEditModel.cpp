@@ -11,6 +11,7 @@
 
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 
+#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Reflection/InstancedStruct.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
@@ -332,7 +333,11 @@ namespace sw::editor
         vector<string>    listName;
         vector<string>    listValue;
         parseParams( node._params, listName, listValue );
-        const optional<size_t> found = GimmickGraphEditModelInternal::findParamIndex( listName, name );
+        const optional<size_t> found      = GimmickGraphEditModelInternal::findParamIndex( listName, name );
+        const GimmickNodeKind* pKind      = findKind( node );
+        const optional<uint32> paramIndex = pKind != nullptr ? pKind->findParam( hashed_string( name ) ) : nullopt;
+        const bool             bAsset     = paramIndex.has_value() && pKind->_listParam[*paramIndex]._type == GimmickParamKind::Asset;
+        const string           written    = bAsset ? AssetIndex::makeIndexedReferenceText( value ) : string( value );
         if ( value.empty() )
         {
             if ( found.has_value() == false )
@@ -342,12 +347,12 @@ namespace sw::editor
         }
         else if ( found.has_value() )
         {
-            listValue[*found] = string( value );
+            listValue[*found] = written;
         }
         else
         {
             listName.push_back( string( name ) );
-            listValue.push_back( string( value ) );
+            listValue.push_back( written );
         }
         node._params = formatParams( listName, listValue );
         return true;
@@ -466,13 +471,16 @@ namespace sw::editor
         }
     }
 
-    string GimmickGraphEditModel::readParam( string_view params, string_view name )
+    string GimmickGraphEditModel::readParam( string_view params, const GimmickParamInfo& paramInfo )
     {
         vector<string> listName;
         vector<string> listValue;
         parseParams( params, listName, listValue );
-        const optional<size_t> found = GimmickGraphEditModelInternal::findParamIndex( listName, name );
-        return found.has_value() ? listValue[*found] : string();
+        const optional<size_t> found = GimmickGraphEditModelInternal::findParamIndex( listName, paramInfo._name.view() );
+        if ( found.has_value() == false )
+            return string();
+        const string& written = listValue[*found];
+        return paramInfo._type == GimmickParamKind::Asset ? AssetIndex::expandReferenceTexts( written ).value_or( written ) : written;
     }
 
     void GimmickGraphEditModel::parseParams( string_view params, vector<string>& outListName, vector<string>& outListValue )
