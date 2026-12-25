@@ -2,7 +2,7 @@
  * @file highlight_outline.hlsl
  * @brief 인스턴스 강조(상호작용 외곽선 · 감각 모드 · 가려진 실루엣)입니다. 외곽선은 뒤집은 껍질(inverted hull)로, 정점을 화면 공간 노멀 방향으로 밀어 그린다.
  * @details 머티리얼과 무관한 엔진 셰이더다. 강조는 인스턴스의 `highlight` 칸(instance_data.hlsli, C++ `GPUInstanceHighlight`)이 정하고,
- *          이 패스의 방식과 다른 인스턴스는 정점을 클립 공간 밖 한 점으로 모아 그리지 않는다(shadow_depth.hlsl 과 같은 방법).
+ *          이 패스의 방식과 다른 인스턴스는 정점을 클립 공간 밖 한 점으로 모아 그리지 않는다.
  *          - 패스 define 이 없으면 외곽선(Outline) 인스턴스만 깊이 테스트로 그린다. 보이는 곳에만 나온다.
  *          - `SW_PASS_HIGHLIGHT_SENSE` 면 감각(Sense) 인스턴스만 깊이 테스트 없이 그린다. 벽 너머에서도 보인다(패스가 깊이 테스트를 끈다).
  *          - `SW_PASS_HIGHLIGHT_OCCLUDED_MASK` · `SW_PASS_HIGHLIGHT_OCCLUDED` 는 실루엣(OccludedFill · OccludedOutline) 두 패스다(언리얼 CustomDepth 판정,

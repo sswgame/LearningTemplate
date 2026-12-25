@@ -59,8 +59,7 @@
  *                                오프셋은 눈에서 멀어지는 쪽이어야 한다 — 가까워지는 몫은 지오메트리 깊이로 잘린다(지오메트리를 표면 앞에 둔다). 그래서 보수적 깊이로 낼 수 있고,
  *                                그 형식에서는 가려진 픽셀을 이른 깊이 시험이 거른다(WGSL 은 그냥 깊이 — 1 절 SW_MATERIAL_PIXEL_DEPTH_SEMANTIC). 받지 않는 조합은 1 절의 `#error` 가 멈춘다
  *   SW_MATERIAL_NONE             머티리얼이 없는 사용자(gbuffer · shadow_depth — 머티리얼 없는 배치의 패스 셰이더). 머티리얼 구조체 · 읽기 · 위치 오프셋 훅이 없고,
- *                                알파 컷오프(MATERIAL_ALPHA_CUTOFF)는 쓸 수 없다. 그림자 패스에서는 그림자를 끈 머티리얼(MATERIAL_SHADOW_CAST_OFF)의 배치를
- *                                뼈대가 빼 준다. 모양을 바꾸는 머티리얼(컷오프 · 변위 · 정점 변형)은 깊이 패스도 머티리얼 셰이더가 그린다.
+ *                                알파 컷오프(MATERIAL_ALPHA_CUTOFF)는 쓸 수 없다. 모양을 바꾸는 머티리얼(컷오프 · 변위 · 정점 변형)은 깊이 패스도 머티리얼 셰이더가 그린다.
  *
  * 깊이 패스(SW_PASS_SHADOW · SW_PASS_DEPTH_PREPASS)에서 알파 컷오프가 아니면 정점 → 픽셀 칸은 위치(와 등장 디더)뿐이다 — 그림자 맵은 패스마다 모든 메시를 그리므로
  * 쓰이지 않는 색 · 노멀 · 사용자 칸을 정점 단계가 내보내지 않는다.
@@ -92,12 +91,6 @@
     #error "SW_PASS_SHADOW and SW_PASS_DEPTH_PREPASS are exclusive pass kinds"
 #endif
 
-// 그림자를 끈 머티리얼(풀 · 꽃 카드)의 그림자는 패스 셰이더가 그린다 — 뼈대가 배치를 한 점으로 모아 버리므로(`excludeFromDepthPass`) 오릴 표면이 없다.
-// 그 머티리얼이 알파 컷오프도 가지면(잎 카드) 컷오프를 지운다 — 남기면 머티리얼 없는 셰이더가 표면을 읽으려다 컴파일이 안 된다(아래 검사).
-#if defined( SW_MATERIAL_NONE ) && defined( SW_PASS_SHADOW ) && defined( MATERIAL_SHADOW_CAST_OFF )
-    #undef MATERIAL_ALPHA_CUTOFF
-#endif
-
 #if defined( SW_MATERIAL_DEPTH_PASS ) && !defined( MATERIAL_ALPHA_CUTOFF )
     #define SW_MATERIAL_DEPTH_ONLY 1 // 깊이만 쓰고 픽셀이 읽을 것이 없다 — 보간 칸이 위치뿐이다
 #endif
@@ -106,13 +99,8 @@
 // 입력 레이아웃에 넣으므로 `VertexInput` 을 받으면 쓰지 않아도 속성 스트림(슬롯 2)을 읽는다 — 그래서 입력 구조를 바꾼다. 정점 변형 훅(지형 지오모프 ·
 // 바람 · 파도)은 깊이 패스에서도 색 · UV · 탄젠트를 읽으므로 전체 입력을 받는다(그림자가 본 패스와 같은 자리여야 한다).
 // 변위(MATERIAL_DISPLACEMENT)는 깊이 패스에서도 노멀 · UV 로 표면을 옮기므로 전체 입력을 받는다.
-// 머티리얼 없는 셰이더에는 그 훅이 없다 — 그림자를 끈 풀 · 물의 그림자 배치가 MATERIAL_VERTEX_DEFORM 을 들고 와도 위치만 읽는다.
-#if defined( SW_MATERIAL_DEPTH_ONLY )
-    #if defined( SW_MATERIAL_NONE )
-        #define SW_MATERIAL_POSITION_ONLY 1
-    #elif !defined( MATERIAL_VERTEX_DEFORM ) && !defined( MATERIAL_DISPLACEMENT )
-        #define SW_MATERIAL_POSITION_ONLY 1
-    #endif
+#if defined( SW_MATERIAL_DEPTH_ONLY ) && !defined( MATERIAL_VERTEX_DEFORM ) && !defined( MATERIAL_DISPLACEMENT )
+    #define SW_MATERIAL_POSITION_ONLY 1
 #endif
 
 // 변위 머티리얼(material_displacement.hlsli)이 받지 않는 조합 — 정점 출력이 보간 칸이 아니라 제어점이라 아래 셋은 그 자리에 칸이 없다.
@@ -254,7 +242,6 @@ struct VertexContext
     float4        applyWorldPositionOffset( float4 worldPosition );                                                 // 위치 오프셋 훅(MATERIAL_VERTEX_DEFORM)
     static float4 computePreviousWorldPosition( VertexContext context, uint instanceSlot );                         // 화면 속도의 지난 월드 위치(지난 행렬 · 정점 · 시간으로 훅을 다시 푼다)
     float4        computeClipPosition( inout float4 inoutWorldPosition );                                           // 오프셋 · 외곽선을 더하고 클립 위치를 만든다
-    static float4 excludeFromDepthPass( float4 clipPosition );                                                      // 깊이 패스에서 그리지 않을 배치(그림자를 끈 머티리얼)를 뺀다
 };
 
 #if defined( SW_PASS_MESH_OUTLINE )

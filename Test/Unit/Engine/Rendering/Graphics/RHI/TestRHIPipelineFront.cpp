@@ -1,9 +1,11 @@
 /**
  * @file TestRHIPipelineFront.cpp
  * @brief PSO 앞단(`IRHIDevice::createPipelineState` · `RHIShaderRequest::populateGraphicsStages`)이 컴파일 전에 끊어야 할 것을 끊는가: 묶지 않은 앞단, 기동 능력에 없는 선택 스테이지 —
- *        그리고 정점 속성 마스크를 리플렉션(바이트코드가 아니라)에서 읽는가입니다(nogpu · 셰이더 캐시 없음).
+ *        그리고 정점 속성 마스크를 리플렉션(바이트코드가 아니라)에서 읽는가입니다(nogpu. 깊이 셰이더 변형 케이스만 DXC 로 컴파일한다).
  */
 #include "pch.h"
+
+#include "Core/Base/BuildConfig.h"
 
 #include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Rendering/Graphics/RHI/RHICompiledGraphicsStages.h"
@@ -151,11 +153,14 @@ SW_TEST_CASE( RHIPipelineFrontTest, ConsumedMaskComesFromTheReflection )
 
 #if defined( SW_PLATFORM_WINDOWS ) // DXIL 리플렉션은 Windows 에만 있다. DX 는 선언한 정점 입력이 모두 남아 셰이더의 입력 구조를 그대로 본다
 /**
- * @brief [RHIPipelineFrontTest] 깊이 · 그림자 셰이더 변형이 속성 스트림을 읽는지는 읽을 훅이 있는지로 갈린다 — 머티리얼 없는 셰이더는 정점 변형 머티리얼(풀 · 물)의 define 을 받아도 위치 스트림만 읽는다
- * @details 변이: material_shader.hlsli 의 SW_MATERIAL_POSITION_ONLY 가 SW_MATERIAL_NONE 을 보지 않으면 풀 · 물 줄이, 정점 변형 머티리얼 셰이더까지 위치만 받게 하면 잎 줄이 진다.
+ * @brief [RHIPipelineFrontTest] 깊이 · 그림자 셰이더 변형이 속성 스트림을 읽는지는 읽을 훅이 있는지로 갈린다 — 머티리얼 없는 셰이더는 위치 스트림만 읽는다
+ * @details 변이: material_shader.hlsli 가 SW_MATERIAL_POSITION_ONLY 를 정의하지 않으면 앞의 두 줄이, 정점 변형 · 컷오프 머티리얼 셰이더까지 위치만 받게 하면 잎 줄이 진다.
  */
-SW_TEST_CASE( RHIPipelineFrontTest, DepthShaderVariantsReadOnlyThePositionStream )
+// 셰이더 DDC 가 빈 첫 실행은 변형마다 DXC 로 컴파일한다 — ASan · 바쁜 기계에서 기본 30 초에 가깝다.
+SW_TEST_CASE( RHIPipelineFrontTest, DepthShaderVariantsReadOnlyThePositionStream, ._timeout = Duration::fromSeconds( 120 ) )
 {
+    if constexpr ( build::kWithClientCode == false )
+        SW_TEST_SKIP( "전용 서버는 DXC 를 싣지 않는다(sw_deploy_runtime_dependencies 는 App 만 부른다)" );
     struct Variant
     {
         const utf8*         _pShader;
@@ -165,9 +170,7 @@ SW_TEST_CASE( RHIPipelineFrontTest, DepthShaderVariantsReadOnlyThePositionStream
     const Variant arrVariant[] = {
         { "engine/shaders/shadow_depth.hlsl", { "SW_PASS_SHADOW" }, false },
         { "engine/shaders/shadow_depth.hlsl", { "SW_PASS_DEPTH_PREPASS" }, false },
-        { "engine/shaders/shadow_depth.hlsl", { "SW_PASS_SHADOW", "MATERIAL_SHADOW_CAST_OFF", "MATERIAL_VERTEX_DEFORM", "MATERIAL_ALPHA_CUTOFF" }, false },      // grass.material
-        { "engine/shaders/shadow_depth.hlsl", { "SW_PASS_SHADOW", "MATERIAL_SHADOW_CAST_OFF", "MATERIAL_VERTEX_DEFORM", "MATERIAL_BLEND_TRANSLUCENT" }, false }, // water.material
-        { "engine/shaders/foliage.hlsl", { "SW_PASS_SHADOW", "MATERIAL_VERTEX_DEFORM", "MATERIAL_ALPHA_CUTOFF" }, true },                                         // foliage.material — 흔들림 훅과 컷오프가 색 · UV 를 읽는다
+        { "engine/shaders/foliage.hlsl", { "SW_PASS_SHADOW", "MATERIAL_VERTEX_DEFORM", "MATERIAL_ALPHA_CUTOFF" }, true }, // foliage.material — 흔들림 훅과 컷오프가 색 · UV 를 읽는다
     };
     const uint32 positionOnlySlots = ( 1u << constant::render::kMeshPositionSlot ) | ( 1u << constant::render::kInstanceSlotStreamSlot );
     for ( const Variant& variant : arrVariant )

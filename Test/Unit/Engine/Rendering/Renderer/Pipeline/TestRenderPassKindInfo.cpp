@@ -152,9 +152,9 @@ SW_TEST_CASE( RenderPassKindInfoTest, ReadableRolesComeFromTheContract )
 }
 
 /**
- * @brief [RenderPassKindInfoTest] 깊이 프리패스는 모양을 바꾸는 머티리얼(정점 변형 · 컷오프 · 변위)을 머티리얼 셰이더로 그리고, 그림자를 끈 머티리얼도 빼지 않는다
+ * @brief [RenderPassKindInfoTest] 깊이 프리패스는 모양을 바꾸는 머티리얼(정점 변형 · 컷오프 · 변위)을 머티리얼 셰이더로 그리고, 그림자를 끈 머티리얼도 빼지 않는다(그림자 패스만 뺀다)
  * @details 프리패스가 돈 프레임의 불투명 패스는 깊이를 쓰지 않아 프리패스에서 빠진 배치는 장면 깊이에 없다 — 정점 변형(지형)을 빼자 그 아래 물이 지형을 덮었다.
- *          변이: 정점 변형을 그림자 패스만으로 되돌리면 첫 단언이, 등장 디더의 픽셀 스테이지를 빼면 마지막 단언이 진다.
+ *          변이: 정점 변형을 그림자 패스만으로 되돌리면 첫 단언이, 표의 그림자 줄에서 `excludedMaterialDefine` 을 빼면 그림자를 끈 머티리얼의 거르기 단언이, 등장 디더의 픽셀 스테이지를 빼면 마지막 단언이 진다.
  */
 SW_TEST_CASE( RenderPassKindInfoTest, DepthPrepassDrawsShapeChangingMaterialsWithTheirShader )
 {
@@ -167,7 +167,10 @@ SW_TEST_CASE( RenderPassKindInfoTest, DepthPrepassDrawsShapeChangingMaterialsWit
     SW_EXPECT_TRUE( prepass.usesMaterialShaderForDepth( &listDeform ) );
     SW_EXPECT_TRUE( shadow.usesMaterialShaderForDepth( &listDeform ) );
     SW_EXPECT_TRUE( prepass.usesMaterialShaderForDepth( &listDeformNoShadow ) );
-    SW_EXPECT_FALSE( shadow.usesMaterialShaderForDepth( &listDeformNoShadow ) );
+    SW_EXPECT_TRUE( prepass.getDefaultMaterialFilter().shouldDraw( &listDeformNoShadow ) );
+    SW_EXPECT_FALSE( shadow.getDefaultMaterialFilter().shouldDraw( &listDeformNoShadow ) );
+    SW_EXPECT_TRUE( shadow.getDefaultMaterialFilter().shouldDraw( &listDeform ) );
+    SW_EXPECT_TRUE( shadow.getDefaultMaterialFilter().shouldDraw( nullptr ) ); // 머티리얼 없는 배치는 그림자를 드리운다
     SW_EXPECT_FALSE( prepass.usesMaterialShaderForDepth( &listPlain ) );
     SW_EXPECT_FALSE( prepass.hasMaterialDepthPixelStage( &listDeform ) );
     SW_EXPECT_TRUE( prepass.hasMaterialDepthPixelStage( &listDeformDither ) );
