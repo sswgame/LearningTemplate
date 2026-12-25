@@ -21,6 +21,8 @@ namespace sw
 
 namespace sw::editor
 {
+    enum class ImageContentKind : uint8; // RawImageData.h — 값으로만 넘겨 헤더를 끌어오지 않는다
+
     /**
      * @enum TextureSwizzle
      * @brief 채널 순서입니다. 기본은 RGBA 이고, UI 용 BGRA(D3D9 의 `A8R8G8B8` 과 같은 메모리 순서), 불투명 RGB1 이 있습니다.
@@ -162,6 +164,14 @@ namespace sw::editor
             , _reserved{ 0 }
         {
         }
+
+        /**
+         * @brief 원본의 픽셀 값으로 본 내용 @p content 가 이 규칙의 쓰임과 어긋나면 true 입니다(`RawImageData::classifyContent`).
+         * @details 쓰임은 `.meta` 에 손으로 적어 틀려도 형식이 막지 못한다 — 노멀 맵을 Color 로 선언하면 sRGB 곡선이 걸리고, 색을 Normal 로 선언하면 BC5 가 B 를 버려 말없이 틀린 그림이 된다.
+         *          Normal 은 노멀 맵이 아닌 내용과, 색 · 마스크(Color · ORM · Roughness)는 노멀 맵인 내용과 어긋난다. 그림 · 표 · 데이터(UI · PixelArt · LUT · Data · HDR)는 어떤 색도 정상이라 보지 않는다.
+         *          언리얼은 임포트 뒤 내용으로 노멀 맵을 판별해 압축 설정을 바꾼다(기억에 의존한 비교). 이 엔진은 선언이 정본이라 바꾸지 않고 임포터가 경고한다(`TextureImporter.KindContentMismatch`).
+         */
+        [[nodiscard]] bool isMismatchedContent( ImageContentKind content ) const;
     };
 
     /** @brief 텍스처 규칙 해석의 결과입니다(`TextureImportConfig::resolveRule`). 오류가 없으면 `_bMatched` 가 참이다. */

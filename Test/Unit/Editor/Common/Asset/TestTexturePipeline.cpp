@@ -1,4 +1,4 @@
-// TexturePipeline — 임포트 후처리(커버리지 보존 밉 · 색 팽창 · 채널 팩)와, 임포터 형식 번호가 로더 표에 있는지를 본다.
+// TexturePipeline — 임포트 후처리(커버리지 보존 밉 · 색 팽창 · 채널 팩), 임포터 형식 번호가 로더 표에 있는지, 선언한 쓰임과 내용(노멀 맵 판별)의 대조를 본다.
 #include "pch.h"
 
 #include "Core/Base/StdHeaders.h"
@@ -156,6 +156,26 @@ namespace
         rule._bSRGB         = SW_FALSE;
         rule._bGenerateMips = bGenerateMips ? SW_TRUE : SW_FALSE;
         return rule;
+    }
+
+    /** @brief RGBA 텍셀 무늬 @p patternBytes(넷씩)를 행 우선으로 되풀이해 채운 이미지입니다. */
+    [[nodiscard]] RawImageData makePatternImage( int32 width, int32 height, const vector<uint8>& patternBytes )
+    {
+        RawImageData image;
+        image._width              = width;
+        image._height             = height;
+        image._sourceChannelCount = 4;
+        const size_t texelCount   = static_cast<size_t>( width ) * static_cast<size_t>( height );
+        const size_t patternCount = patternBytes.size() / 4;
+        image._bytes.resize( texelCount * 4 );
+        for ( size_t texel = 0; texel < texelCount; ++texel )
+        {
+            for ( size_t channel = 0; channel < 4; ++channel )
+            {
+                image._bytes[texel * 4 + channel] = patternBytes[( texel % patternCount ) * 4 + channel];
+            }
+        }
+        return image;
     }
 } // namespace
 
@@ -471,6 +491,115 @@ SW_TEST_CASE( EditorTexturePipelineTest, ResizeAndChannelCopyKeepTheChosenChanne
     SW_EXPECT_EQUAL( uint8{ 7 }, target._bytes[2 * 4] );
     SW_EXPECT_FALSE( target.copyChannelFrom( narrow, 1, 2 ) ); // 크기가 다르다
     SW_EXPECT_FALSE( target.copyChannelFrom( wide, 4, 2 ) );
+}
+
+/**
+ * @brief [EditorTexturePipelineTest] 노멀 맵 판별: 텍셀 벡터가 +Z 쪽 단위 길이에 모인 이미지만 노멀 맵이다. 여백(투명 · 검정)은 빼고 세고, 남은 표본이 4 분의 1 에 못 미치면 판정하지 않는다
+ * @details 단위 노멀의 바이트는 n × 127.5 + 127.5 다 — 평평(128, 128, 255)과 ±X · ±Y 로 37° 기운 넷(0.6, 0, 0.8 → 204, 128, 230 …). 회색은 길이 0, 흰색은 길이 1.73, ORM(B = 0)은 -Z 다.
+ */
+SW_TEST_CASE( EditorTexturePipelineTest, NormalMapContentIsClassified )
+{
+    const vector<uint8> normalBytes = { 128, 128, 255, 255, 204, 128, 230, 255, 51, 128, 230, 255, 128, 204, 230, 255, 128, 51, 230, 255 };
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, normalBytes ).classifyContent() == ImageContentKind::NormalMap );
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, { 128, 128, 128, 255 } ).classifyContent() == ImageContentKind::Other );
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, { 255, 255, 255, 255 } ).classifyContent() == ImageContentKind::Other );
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, { 255, 51, 0, 255 } ).classifyContent() == ImageContentKind::Other );
+    SW_EXPECT_TRUE( RawImageData{}.classifyContent() == ImageContentKind::Unknown );
+
+    // 여백: 절반이 검정이거나 투명이어도 남은 절반으로 판정한다. 4 분의 1 이면 판정하고, 8 분의 1 이면 판정하지 않는다
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, { 128, 128, 255, 255, 0, 0, 0, 255 } ).classifyContent() == ImageContentKind::NormalMap );
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, { 128, 128, 255, 255, 9, 9, 9, 0 } ).classifyContent() == ImageContentKind::NormalMap );
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, { 128, 128, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255 } ).classifyContent() == ImageContentKind::NormalMap );
+    vector<uint8> sparseBytes( size_t{ 8 } * 4, 0 ); // 8 칸 무늬: 노멀 1 칸 + 투명 7 칸
+    sparseBytes[0] = 128;
+    sparseBytes[1] = 128;
+    sparseBytes[2] = 255;
+    sparseBytes[3] = 255;
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, sparseBytes ).classifyContent() == ImageContentKind::Unknown );
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, { 0, 0, 0, 255 } ).classifyContent() == ImageContentKind::Unknown );
+
+    // -Z 를 보는 텍셀이 받은 표본의 3 분의 1 을 넘으면 노멀 맵이 아니다 — 8 칸 무늬에서 1 칸(1 / 7)은 노멀 맵, 3 칸(3 / 5)은 아니다
+    vector<uint8> mixedBytes = makePatternImage( 8, 1, { 128, 128, 255, 255 } )._bytes;
+    mixedBytes[2]            = 0;
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, mixedBytes ).classifyContent() == ImageContentKind::NormalMap );
+    mixedBytes[4 + 2] = 0;
+    mixedBytes[8 + 2] = 0;
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, mixedBytes ).classifyContent() == ImageContentKind::Other );
+
+    // 큰 이미지는 표본이 전체에 퍼진다 — 왼쪽 절반만 노멀 맵이고 오른쪽이 회색이면 노멀 맵이 아니다(왼쪽 위만 보면 노멀 맵으로 읽는다)
+    constexpr size_t kWideWidth = 256;
+    RawImageData     half       = makePatternImage( static_cast<int32>( kWideWidth ), 96, { 128, 128, 255, 255 } );
+    SW_EXPECT_TRUE( half.classifyContent() == ImageContentKind::NormalMap );
+    for ( size_t texel = 0; texel < half._bytes.size() / 4; ++texel )
+    {
+        if ( texel % kWideWidth >= kWideWidth / 2 )
+            half._bytes[texel * 4 + 2] = 128;
+    }
+    SW_EXPECT_TRUE( half.classifyContent() == ImageContentKind::Other );
+}
+
+/**
+ * @brief [EditorTexturePipelineTest] 쓰임과 내용의 어긋남: Normal 은 노멀 맵이 아닌 내용과, 색 · 마스크(Color · ORM · Roughness)는 노멀 맵인 내용과 어긋난다
+ * @details 그림 · 표 · 데이터 쓰임(연보라가 정상일 수 있다)과 판정하지 못한 내용은 어긋나지 않는다.
+ */
+SW_TEST_CASE( EditorTexturePipelineTest, KindIsMismatchedOnlyByTheOppositeContent )
+{
+    TextureImportRule rule;
+    rule._kind = TextureKind::Normal;
+    SW_EXPECT_TRUE( rule.isMismatchedContent( ImageContentKind::Other ) );
+    SW_EXPECT_FALSE( rule.isMismatchedContent( ImageContentKind::NormalMap ) );
+    SW_EXPECT_FALSE( rule.isMismatchedContent( ImageContentKind::Unknown ) );
+    for ( const TextureKind kind : { TextureKind::Color, TextureKind::ORM, TextureKind::Roughness } )
+    {
+        rule._kind = kind;
+        SW_EXPECT_TRUE( rule.isMismatchedContent( ImageContentKind::NormalMap ) );
+        SW_EXPECT_FALSE( rule.isMismatchedContent( ImageContentKind::Other ) );
+        SW_EXPECT_FALSE( rule.isMismatchedContent( ImageContentKind::Unknown ) );
+    }
+    for ( const TextureKind kind : { TextureKind::HDR, TextureKind::UI, TextureKind::LUT, TextureKind::PixelArt, TextureKind::Data } )
+    {
+        rule._kind = kind;
+        for ( const ImageContentKind content : { ImageContentKind::Unknown, ImageContentKind::NormalMap, ImageContentKind::Other } )
+        {
+            SW_EXPECT_FALSE( rule.isMismatchedContent( content ) );
+        }
+    }
+}
+
+/**
+ * @brief [EditorTexturePipelineTest] 노멀 맵을 Color 로 선언한 원본은 임포트가 경고하고 선언대로 굽는다. 같은 원본을 Normal 로 선언하면 조용하다(선언하지 않은 경고는 케이스 실패다)
+ */
+SW_TEST_CASE( EditorTexturePipelineTest, ImportWarnsWhenAColorKindHoldsANormalMap )
+{
+    const AbsolutePath root       = test::makeScratchPath( "TextureKindColorHoldsNormal" );
+    const AbsolutePath sourcePath = root.join( "Content_Raw/textures/flat_normal.tga" );
+    SW_REQUIRE_TRUE( writeUncompressedImage( sourcePath, 8, 8, makePatternImage( 8, 8, { 128, 128, 255, 255 } )._bytes, 4 ) );
+
+    TextureImportRule normalRule = makeRawRule( false );
+    normalRule._kind             = TextureKind::Normal;
+    SW_EXPECT_TRUE( TextureImporter::importTexture( sourcePath, root.join( "Content/textures/declared_normal.dds" ), normalRule ) );
+
+    SW_EXPECT_LOG( "TextureImporter.KindContentMismatch" );
+    SW_EXPECT_TRUE( TextureImporter::importTexture( sourcePath, root.join( "Content/textures/declared_color.dds" ), makeRawRule( false ) ) ); // 기본 쓰임은 Color
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
+}
+
+/**
+ * @brief [EditorTexturePipelineTest] 회색 그림을 Normal 로 선언한 원본은 임포트가 경고하고 선언대로 굽는다. 같은 원본을 Color 로 선언하면 조용하다
+ */
+SW_TEST_CASE( EditorTexturePipelineTest, ImportWarnsWhenANormalKindHoldsNoNormalMap )
+{
+    const AbsolutePath root       = test::makeScratchPath( "TextureKindNormalHoldsGray" );
+    const AbsolutePath sourcePath = root.join( "Content_Raw/textures/gray.tga" );
+    SW_REQUIRE_TRUE( writeUncompressedImage( sourcePath, 8, 8, makePatternImage( 8, 8, { 128, 128, 128, 255 } )._bytes, 4 ) );
+
+    SW_EXPECT_TRUE( TextureImporter::importTexture( sourcePath, root.join( "Content/textures/declared_color.dds" ), makeRawRule( false ) ) ); // 기본 쓰임은 Color
+
+    TextureImportRule normalRule = makeRawRule( false );
+    normalRule._kind             = TextureKind::Normal;
+    SW_EXPECT_LOG( "TextureImporter.KindContentMismatch" );
+    SW_EXPECT_TRUE( TextureImporter::importTexture( sourcePath, root.join( "Content/textures/declared_normal.dds" ), normalRule ) );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 SW_TEST_FILE_END()
