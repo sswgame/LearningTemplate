@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Catalog/Model/CatalogDomainEditModel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/String/StringUtil.h"
 
@@ -133,17 +134,45 @@ namespace sw::editor
 
     bool CatalogDomainEditModel::setAttributes( int32 element, const vector<CatalogXMLNewAttribute>& listAttribute )
     {
-        if ( findElement( element ) == nullptr )
-            return commitEdit( unexpected( makeNoElementError() ) );
-        // 속성 하나를 고치면 뒤 글의 자리가 밀린다 — 고칠 때마다 다시 훑어 그 원소를 번호로 다시 짚는다(속성만 바꾸므로 원소 번호는 그대로다).
+        vector<CatalogElementAttribute> listEdit;
+        listEdit.reserve( listAttribute.size() );
+        for ( const CatalogXMLNewAttribute& attribute : listAttribute )
+        {
+            listEdit.push_back( CatalogElementAttribute{ element, attribute._name, attribute._value } );
+        }
+        return editElements( listEdit, {} );
+    }
+
+    bool CatalogDomainEditModel::editElements( const vector<CatalogElementAttribute>& listAttribute, vector<int32> listRemovedElement )
+    {
+        // 한 곳을 고치면 뒤 글의 자리가 밀린다 — 고칠 때마다 다시 훑어 원소를 번호로 다시 짚는다. 속성은 원소 번호를 바꾸지 않고,
+        // 원소는 문서의 뒤에서 앞으로 빼서 남은 번호를 지킨다.
         string         text = _session.getDocument().getText();
         CatalogXMLText draft;
-        for ( const CatalogXMLNewAttribute& attribute : listAttribute )
+        for ( const CatalogElementAttribute& attribute : listAttribute )
         {
             const expected<void> parsed = draft.parse( text );
             if ( parsed.has_value() == false )
                 return commitEdit( unexpected( parsed.error() ) );
-            expected<string> edited = CatalogXMLText::setAttributeValue( text, draft.getElement( element ), attribute._name, attribute._value );
+            if ( draft.hasElement( attribute._element ) == false )
+                return commitEdit( unexpected( makeNoElementError() ) );
+            const CatalogXMLElement& element = draft.getElement( attribute._element );
+            expected<string>         edited  = attribute._value.has_value() ? CatalogXMLText::setAttributeValue( text, element, attribute._name, *attribute._value )
+                                                                            : CatalogXMLText::removeAttribute( text, element, attribute._name );
+            if ( edited.has_value() == false )
+                return commitEdit( edited );
+            text = std::move( *edited );
+        }
+        VectorUtil::sort( listRemovedElement, []( int32 left, int32 right )
+        { return left > right; } );
+        for ( const int32 removed : listRemovedElement )
+        {
+            const expected<void> parsed = draft.parse( text );
+            if ( parsed.has_value() == false )
+                return commitEdit( unexpected( parsed.error() ) );
+            if ( draft.hasElement( removed ) == false )
+                return commitEdit( unexpected( makeNoElementError() ) );
+            expected<string> edited = CatalogXMLText::removeElement( text, draft.getElement( removed ) );
             if ( edited.has_value() == false )
                 return commitEdit( edited );
             text = std::move( *edited );
@@ -157,6 +186,20 @@ namespace sw::editor
         if ( pElement == nullptr )
             return commitEdit( unexpected( makeNoElementError() ) );
         return commitEdit( CatalogXMLText::removeAttribute( _session.getDocument().getText(), *pElement, name ) );
+    }
+
+    bool CatalogDomainEditModel::setText( int32 element, string_view name, string_view value )
+    {
+        const CatalogXMLElement* pElement = findElement( element );
+        if ( pElement == nullptr )
+            return commitEdit( unexpected( makeNoElementError() ) );
+        if ( pElement->getAttributeValue( name ) == value )
+            return false;
+        if ( value.empty() )
+            return removeAttribute( element, name );
+        return setAttributes( element, {
+                                           CatalogXMLNewAttribute{ string( name ), string( value ) }
+        } );
     }
 
     bool CatalogDomainEditModel::addElement( int32 parent, string_view name, const vector<CatalogXMLNewAttribute>& listAttribute )

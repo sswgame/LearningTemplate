@@ -404,6 +404,6 @@ namespace sw
         return areaIndex.has_value() && _listDiscovered[static_cast<size_t>( *areaIndex )] == SW_TRUE;
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<AreaGraph>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
-    SW_MODULE_SHARED_ASSET_CACHE( AreaGraph, AreaGraph, SW_GAME_API, AreaGraph::kAssetType.withLoader( AssetTypeLoader::of<AreaGraph>( MemoryTag::Game ) ) );
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<AreaGraph>::acquire`). */
+    SW_MODULE_SHARED_ASSET_CACHE( AreaGraph, AreaGraph, SW_GAME_API, AreaGraph::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<AreaGraph>( MemoryTag::Game ) ) );
 } // namespace sw

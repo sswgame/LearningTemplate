@@ -68,6 +68,22 @@
 		<entry key="EdAbilityDebug.SectionEffects" text="걸린 이펙트" sourceHash="6991d93fa865e70d" />
 		<entry key="EdAbilityDebug.SectionLog" text="최근 이펙트" sourceHash="562c325175e2853c" />
 		<entry key="EdAbilityDebug.SectionTags" text="소유 태그" sourceHash="35d4aac5d07d7ce3" />
+		<entry key="EdAreaGraph.AddArea" text="방 더하기" sourceHash="d06e95e0d589becd" />
+		<entry key="EdAreaGraph.LinkTo" text="잇기..." sourceHash="b6b5d5af564a1c24" />
+		<entry key="EdAreaGraph.LinkToHint"
+		       text="지도나 목록에서 이을 방을 누르세요. 이 방을 다시 누르면 그만둡니다."
+		       sourceHash="6ca3a6722157de32" />
+		<entry key="EdAreaGraph.Links" text="연결" sourceHash="7859e0b546108aae" />
+		<entry key="EdAreaGraph.NoFileHint"
+		       text="Open... 으로 지역 그래프(*.areas.xml)를 열면 방과 문을 놓을 수 있습니다."
+		       sourceHash="c1e207b8f25f3e71" />
+		<entry key="EdAreaGraph.NoLinkHint" text="이 방에 닿은 연결이 없습니다." sourceHash="9ff6710635c1a65a" />
+		<entry key="EdAreaGraph.NotTouchingHint"
+		       text="두 방이 변을 맞대지 않아 이 연결로 걸어서 지날 수 없습니다."
+		       sourceHash="f73482e7a527f9f8" />
+		<entry key="EdAreaGraph.PickAreaHint"
+		       text="지도에서 방을 누르면 고칠 수 있습니다."
+		       sourceHash="c9c15bb1333ffb8f" />
 		<entry key="EdButton.ZoneRevert" text="되돌리기" sourceHash="d89a2e529b31ef43" />
 		<entry key="EdLabel.ZoneCondition" text="조건" sourceHash="c683c10250a1b719" />
 		<entry key="EdMoveCatalog.Active" text="지속" sourceHash="a45a194b58837e4f" />
@@ -193,6 +209,21 @@
 		<entry key="EdPluginWidget.Problems" text="문제" sourceHash="0e6bbd9fe1101fbd" />
 		<entry key="EdPluginWidget.To" text="받는 곳" sourceHash="09353907b5c79284" />
 		<entry key="EdPluginWidget.Wires" text="선" sourceHash="b1344bf526482d11" />
+		<entry key="EdQuestFlow.AddChoice" text="선택지 더하기..." sourceHash="c03227fbbe006eb3" />
+		<entry key="EdQuestFlow.AddStage" text="단계 더하기" sourceHash="92421d849c42c1da" />
+		<entry key="EdQuestFlow.Choices" text="선택지" sourceHash="97dc2365368a965f" />
+		<entry key="EdQuestFlow.NewChoice" text="새 선택지" sourceHash="8c29479d6d082950" />
+		<entry key="EdQuestFlow.NoFileHint"
+		       text="Open... 으로 퀘스트 파일(*.quests.xml)을 열면 단계를 고칠 수 있습니다."
+		       sourceHash="24c64e9684181abf" />
+		<entry key="EdQuestFlow.PickNextHint"
+		       text="목록이나 그래프에서 넘어갈 단계를 누르세요. 목록에서 이 단계를 다시 누르면 그만둡니다."
+		       sourceHash="f0dfc171e0a05a0b" />
+		<entry key="EdQuestFlow.PickStageHint"
+		       text="목록이나 그래프에서 단계를 누르면 고칠 수 있습니다."
+		       sourceHash="3c04da1db5225302" />
+		<entry key="EdQuestFlow.SetNext" text="다음 단계..." sourceHash="c101c9d1dccbdde4" />
+		<entry key="EdQuestFlow.Unreachable" text="닿지 못함" sourceHash="1bcc5e8c08fdb451" />
 		<entry key="EdSchedule.ColumnActivity" text="행동" sourceHash="6c76b294d740446c" />
 		<entry key="EdSchedule.ColumnPlace" text="장소" sourceHash="13b3f5afa0862d1c" />
 		<entry key="EdSchedule.ColumnSource" text="출처" sourceHash="5f43af3669b1e098" />
@@ -229,6 +260,21 @@
 		<entry key="EdScheduleCatalog.Places" text="장소" sourceHash="00f7e86dc3ff339d" />
 		<entry key="EdScheduleCatalog.RemoveBlock" text="칸 빼기" sourceHash="98d21e29b4ea5238" />
 		<entry key="EdSection.ZoneBehaviors" text="지역 모듈" sourceHash="643c9a42b27e108a" />
+		<entry key="EdSkillTree.AddRequirement" text="선행 더하기..." sourceHash="e0525355e0d4de68" />
+		<entry key="EdSkillTree.AddRequirementHint"
+		       text="목록이나 그래프에서 선행 스킬을 누르세요. 목록에서 이 스킬을 다시 누르면 그만둡니다."
+		       sourceHash="7feb628957f4de31" />
+		<entry key="EdSkillTree.AddSkill" text="스킬 더하기" sourceHash="df50aeeff4f85851" />
+		<entry key="EdSkillTree.NoFileHint"
+		       text="Open... 으로 스킬 트리 파일(*.skilltrees.xml)을 열면 스킬과 선행을 고칠 수 있습니다."
+		       sourceHash="0055984cd579c448" />
+		<entry key="EdSkillTree.NoRequirementHint"
+		       text="이 스킬에는 선행이 없습니다."
+		       sourceHash="0e90aecccb8e71c7" />
+		<entry key="EdSkillTree.PickSkillHint"
+		       text="목록이나 그래프에서 스킬을 누르면 고칠 수 있습니다."
+		       sourceHash="8125936b19e6804b" />
+		<entry key="EdSkillTree.Requirements" text="선행 스킬" sourceHash="b5f486d606728940" />
 		<entry key="EdUndo.ZoneOverrideParam" text="지역 매개변수 덮어쓰기" sourceHash="27a7315229ee3fbe" />
 		<entry key="EdUndo.ZoneRevertModule" text="지역 모듈 되돌리기" sourceHash="bdcc597ed31c7231" />
 		<entry key="EdUndo.ZoneRevertParam" text="지역 매개변수 되돌리기" sourceHash="ee424136ab42d00c" />

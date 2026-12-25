@@ -27,6 +27,7 @@
 		<entry key="Apply a .preset.xml to the selected component"
 		       text="선택한 컴포넌트에 .preset.xml 을 적용합니다"
 		       sourceHash="0894cec56c416daa" />
+		<entry key="Area Graph Editor" text="지역 그래프 편집기" sourceHash="1875794763a935b9" />
 		<entry key="Audio Events" text="오디오 이벤트" sourceHash="029182e461f73c8e" />
 		<entry key="Audio Graph" text="오디오 그래프" sourceHash="55bdde920020e1e9" />
 		<entry key="Audio Mixer" text="오디오 믹서" sourceHash="41855769680e93a8" />
@@ -4323,6 +4324,7 @@
 		<entry key="Profiler" text="프로파일러" sourceHash="30ae02472b93da94" />
 		<entry key="Project Settings" text="프로젝트 설정" sourceHash="cd15c4767c414dbf" />
 		<entry key="Project Settings..." text="프로젝트 설정..." sourceHash="d405f7910c2c621b" />
+		<entry key="Quest Flow Editor" text="퀘스트 흐름 편집기" sourceHash="6e35583ef36180ec" />
 		<entry key="Quick Open" text="빠르게 열기" sourceHash="c4ec8a73026744d4" />
 		<entry key="Quick Open..." text="빠르게 열기..." sourceHash="ec9a97783734f94a" />
 		<entry key="Quickly searches for and opens assets, scenes and scripts"
@@ -4422,6 +4424,7 @@
 		<entry key="Show the asset in the Content Browser"
 		       text="콘텐츠 브라우저에서 에셋을 보입니다"
 		       sourceHash="9b4535ef179707c8" />
+		<entry key="Skill Tree Editor" text="스킬 트리 편집기" sourceHash="39b290b8e2590e2b" />
 		<entry key="Snap selected objects onto the ground plane"
 		       text="선택한 오브젝트를 바닥 평면에 붙입니다"
 		       sourceHash="2381d6ed11c97f3e" />

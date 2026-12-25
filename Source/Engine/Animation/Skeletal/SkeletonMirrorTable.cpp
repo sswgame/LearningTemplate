@@ -120,5 +120,5 @@ SW_ASSET_COMPANION( SkeletonMirrorTable, &::sw::SkeletonMirrorTable::makePathFor
 
 namespace sw
 {
-    SW_SHARED_ASSET_CACHE( SkeletonMirrorTable, SkeletonMirrorTable, SkeletonMirrorTable::kAssetType.withLoader( AssetTypeLoader::of<SkeletonMirrorTable>( MemoryTag::Animation ) ) );
+    SW_SHARED_ASSET_CACHE( SkeletonMirrorTable, SkeletonMirrorTable, SkeletonMirrorTable::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<SkeletonMirrorTable>( MemoryTag::Animation ) ) );
 } // namespace sw

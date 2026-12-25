@@ -81,6 +81,11 @@
 				<item>editor/commands/editor.commands.xml</item>
 			</origins>
 		</entry>
+		<entry key="Area Graph Editor" source="Area Graph Editor" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
 		<entry key="Audio Events" source="Audio Events" context="Editor command name">
 			<origins>
 				<item>editor/commands/editor.commands.xml</item>
@@ -5038,6 +5043,7 @@
 			<origins>
 				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Catalog/CatalogGraphPanel.cpp</item>
 				<item>Source/Editor/Panels/Catalog/CatalogTableEditor.cpp</item>
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
@@ -11658,6 +11664,11 @@
 				<item>editor/commands/editor.commands.xml</item>
 			</origins>
 		</entry>
+		<entry key="Quest Flow Editor" source="Quest Flow Editor" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
 		<entry key="Quick Open" source="Quick Open" context="EditorPanelTitles._label">
 			<origins>
 				<item>editor/panels/editor.panels.xml</item>
@@ -11971,6 +11982,11 @@
 		       context="EditorCommandInfo._tooltip">
 			<origins>
 				<item>editor/commands/editor.commands.xml</item>
+			</origins>
+		</entry>
+		<entry key="Skill Tree Editor" source="Skill Tree Editor" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
 		<entry key="Snap selected objects onto the ground plane"
