@@ -78,6 +78,9 @@ class LoadSample:
     condition: tuple[str, str, str]
     frame_p50_ms: float
     p95_frame_ms: float
+    frame_mean_ms: float
+    worst_frame_ms: tuple[float, ...]   # 가장 긴 프레임(큰 순, C++ `kWorstFrameCount` 개)
+    peak_resident_megabytes: float      # 프로세스가 뜬 뒤 물리 메모리 최고치(태그 밖의 드라이버 · 코드 이미지도 든다)
     allocations_per_frame: float
     memory_baseline: bool            # 거짓이면 할당 추적이 창에서야 켜졌다 — 태그 값을 예산과 견줄 수 없다
     scopes: Mapping[str, ScopeSample]
@@ -153,10 +156,13 @@ def _read_scopes(rows: Iterable[Mapping[str, object]]) -> dict[str, ScopeSample]
 
 
 def read_load_sample(path: Path) -> tuple[int, LoadSample]:
-    """(규모, 보고 하나). 칸이 없거나 할당을 세지 않은 실행(메모리 프로파일러 없음)이면 ValueError · KeyError."""
+    """(규모, 보고 하나). 칸이 없거나 할당을 세지 않은 실행(메모리 프로파일러 없음) · 프로세스 메모리를 모르는 실행이면 ValueError · KeyError."""
     report = json.loads(path.read_text(encoding="utf-8"))
     if report.get(ReportField._allocationTracked) != 1:
         raise ValueError(f"{path}: 메모리 태그를 세지 않은 실행이다({ReportField._allocationTracked} != 1)")
+    peak_resident_bytes = int(report[ReportField._peakResidentBytes])
+    if peak_resident_bytes <= 0:
+        raise ValueError(f"{path}: 프로세스 메모리 최고치를 재지 못했다({ReportField._peakResidentBytes} = {peak_resident_bytes})")
     memory = {str(row[TagField._name]): MemorySample(int(row[TagField._peakBytes]) / BYTES_PER_MEGABYTE, int(row[TagField._budgetBytes]) / BYTES_PER_MEGABYTE,
                                                      int(row[TagField._slopeBytesPerRound]), int(row[TagField._slopeBlocksPerRound]))
               for row in report[ReportField._listMemoryTag]}
@@ -164,6 +170,9 @@ def read_load_sample(path: Path) -> tuple[int, LoadSample]:
         condition=(str(report[ReportField._build]), str(report[ReportField._platform]), str(report[ReportField._rhiBackend])),
         frame_p50_ms=int(report[ReportField._pacingMedianMicro]) / MICROSECONDS_PER_MILLISECOND,
         p95_frame_ms=int(report[ReportField._p95FrameMicro]) / MICROSECONDS_PER_MILLISECOND,
+        frame_mean_ms=int(report[ReportField._microPerFrame]) / MICROSECONDS_PER_MILLISECOND,
+        worst_frame_ms=tuple(int(micro) / MICROSECONDS_PER_MILLISECOND for micro in report[ReportField._listWorstFrameMicro]),
+        peak_resident_megabytes=peak_resident_bytes / BYTES_PER_MEGABYTE,
         allocations_per_frame=int(report[ReportField._allocationsPerFrameX10]) / 10,
         memory_baseline=report[ReportField._bMemoryBaseline] is True,
         scopes=_read_scopes(report[ReportField._listScope]),
@@ -207,6 +216,9 @@ def make_median_sample(list_sample: Sequence[LoadSample]) -> LoadSample:
     return LoadSample(condition=list_sample[0].condition,
                       frame_p50_ms=statistics.median(sample.frame_p50_ms for sample in list_sample),
                       p95_frame_ms=statistics.median(sample.p95_frame_ms for sample in list_sample),
+                      frame_mean_ms=statistics.median(sample.frame_mean_ms for sample in list_sample),
+                      worst_frame_ms=tuple(statistics.median(ranked) for ranked in zip(*(sample.worst_frame_ms for sample in list_sample))),
+                      peak_resident_megabytes=statistics.median(sample.peak_resident_megabytes for sample in list_sample),
                       allocations_per_frame=statistics.median(sample.allocations_per_frame for sample in list_sample),
                       memory_baseline=all(sample.memory_baseline for sample in list_sample),
                       scopes={name: ScopeSample(p50[name], calls[name]) for name in p50},

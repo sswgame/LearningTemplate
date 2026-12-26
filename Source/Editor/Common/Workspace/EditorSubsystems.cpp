@@ -29,7 +29,7 @@ namespace sw::editor
     class EditorFocusSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorFocusSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorFocusSubsystem", MemoryTag::Editor );
 
         string                            _focusedPanelID;               ///< 앞 포커스 패널의 등록 id(Ctrl+Z 를 그 패널의 지금 스택으로 보낸다). 비면 메인 스택
         EditorSelectionSubsystem*         _pFocusedSelection{ nullptr }; ///< 겨누는 미리보기 선택(목록에 오른 것만 — 그 구독이 풀리면 비운다). nullptr 이면 메인 선택

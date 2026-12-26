@@ -40,7 +40,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "SceneTransformStorageSubsystem" );
+        SW_SUBSYSTEM_NAME( "SceneTransformStorageSubsystem", MemoryTag::Scene );
 
         /**
          * @brief 페이지 표의 칸 수입니다. 페이지 16384 × 슬롯 256 = 씬 컴포넌트 약 400만 개까지입니다.

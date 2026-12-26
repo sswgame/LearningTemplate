@@ -1,6 +1,8 @@
 #include "pch.h"
 
 #if defined( SW_TEXT_COMPLEX_SHAPING )
+    #include "Core/Memory/Memory.h"
+
     #include "Engine/Text/SheenBidi/ComplexBidiUtil.h"
     #include "Engine/Text/TextBidi.h"
 
@@ -8,6 +10,33 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct ComplexBidiUtilInternal
+        {
+            static void* allocate( SBUInteger size, void* /*pInfo*/ ) { return Memory::allocate( static_cast<size_t>( size ) ); }
+            static void* reallocate( void* pBlock, SBUInteger newSize, void* /*pInfo*/ ) { return Memory::reallocate( pBlock, static_cast<size_t>( newSize ) ); }
+            static void  free( void* pBlock, void* /*pInfo*/ ) { Memory::free( pBlock ); }
+
+            /**
+             * @brief SheenBidi 의 기본 할당자를 엔진 할당기로 바꿉니다. 첫 객체보다 먼저 한 번 부르고 되돌리지 않습니다.
+             * @details 출처: https://github.com/Tehreer/SheenBidi/blob/v3.1.0/Headers/SheenBidi/SBAllocator.h ("All functions are optional except allocateBlock and deallocateBlock")
+             */
+            static void installAllocator()
+            {
+                [[maybe_unused]] static const bool s_bRouted = []()
+                {
+                    SBAllocatorProtocol protocol{};
+                    protocol.allocateBlock   = &ComplexBidiUtilInternal::allocate;
+                    protocol.reallocateBlock = &ComplexBidiUtilInternal::reallocate;
+                    protocol.deallocateBlock = &ComplexBidiUtilInternal::free;
+                    SBAllocatorSetDefault( SBAllocatorCreate( &protocol, nullptr ) );
+                    return true;
+                }();
+            }
+        };
+    } // namespace
+
     void ComplexBidiUtil::resolveLevels( const vector<uint32>& listCodepoint, TextDirection paragraphDirection, vector<uint8>& outListLevel )
     {
         const uint8 paragraphLevel = TextBidi::getParagraphLevel( paragraphDirection );
@@ -15,6 +44,7 @@ namespace sw
         if ( listCodepoint.empty() )
             return;
 
+        ComplexBidiUtilInternal::installAllocator();
         // 코드 포인트 열을 UTF-32 로 넘기면 SheenBidi 의 위치가 곧 코드 포인트 번호다(바이트 위치로 바꿀 일이 없다).
         SBCodepointSequence sequence{};
         sequence.stringEncoding  = SBStringEncodingUTF32;

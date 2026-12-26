@@ -213,8 +213,11 @@ namespace sw
         }
         timings.mark( "write" );
 
-        ModuleShadowCopyInternal::copyDebugSymbolsIfPresent( params._originalModulePath, shadowPath );
-        timings.mark( "pdbCopy" );
+        if ( params._bCopyDebugSymbols )
+        {
+            ModuleShadowCopyInternal::copyDebugSymbolsIfPresent( params._originalModulePath, shadowPath );
+            timings.mark( "pdbCopy" );
+        }
         SW_LOG_INFO_ID( "ModuleHotReloadManager.ShadowCopyPhases", "모듈 %# 사본 단계(%# 바이트): %#", params._moduleName, static_cast<uint64>( bytes.size() ), timings.describe() );
         outShadowPath = shadowPath;
         return true;

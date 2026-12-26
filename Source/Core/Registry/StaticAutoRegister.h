@@ -150,9 +150,9 @@ namespace sw
         StaticAutoRegisterSite& operator=( const StaticAutoRegisterSite& ) = delete;
 
         /** @brief 이 스레드가 지금 올리는 중인 정적 등록자의 자리입니다. 올리는 중이 아니면(실행 중 손으로 부른 등록) 빈 값입니다. */
-        [[nodiscard]] static optional<SourceLocation> findActiveRegistrationSite();
+        [[nodiscard]] static optional<source_location> findActiveRegistrationSite();
         /** @brief 항목 @p pItem 을 올린 살아 있는 정적 등록자의 자리입니다(사본). 없으면 빈 값입니다. */
-        [[nodiscard]] static optional<SourceLocation> findSiteOf( const void* pItem );
+        [[nodiscard]] static optional<source_location> findSiteOf( const void* pItem );
 
         ModuleObjectAttachStage getAttachStage() const override { return ModuleObjectAttachStage::BeforeTypes; }
 
@@ -162,7 +162,7 @@ namespace sw
          * @details 정적 등록자 생성자 사슬(`StaticAutoRegister` · 등록 매크로가 만드는 형식)은 모두 `noexcept` 다. 정적 초기화 중에는 예외를 잡을 곳이 없고, 던질 수 있는 길은
          *          메모리 부족(`bad_alloc`)뿐이라 던지면 종료하는 것이 계약이다(`bugprone-throwing-static-initialization`). 파싱 · 파일 읽기는 이 사슬에 두지 않는다.
          */
-        StaticAutoRegisterSite( const void* pItem, SourceLocation site ) noexcept;
+        StaticAutoRegisterSite( const void* pItem, source_location site ) noexcept;
         ~StaticAutoRegisterSite();
         /**
          * @brief 이 스레드의 "올리는 중" 자리가 되고 앞 자리(없으면 nullptr)를 돌려줍니다. 파생이 등록 함수를 부르기 전에 부르고, 끝나면 `endRegistration` 으로 되돌린다.
@@ -175,11 +175,11 @@ namespace sw
         bool isDeferred() const { return _attachTiming == ModuleObjectAttachTiming::Deferred; }
 
     private:
-        StaticAutoRegisterSite( const void* pItem, SourceLocation site, ModuleObjectAttachTiming attachTiming ) noexcept;
+        StaticAutoRegisterSite( const void* pItem, source_location site, ModuleObjectAttachTiming attachTiming ) noexcept;
 
     private:
         const void*                                       _pItem; ///< 올린 항목의 주소(함수 포인터 항목이면 nullptr — 찾지 않는다)
-        SourceLocation                                    _site;
+        source_location                                   _site;
         mutable IntrusiveListLink<StaticAutoRegisterSite> _link{ this }; ///< 사슬 자리 — 정적 `const` 등록자도 이웃이 오르내릴 때 고친다
         ModuleObjectAttachTiming                          _attachTiming; ///< 만들 때 모듈 이미지를 올리는 중이었는가
     };
@@ -203,8 +203,8 @@ namespace sw
         /** @brief 항목을 올리고 그 등록을 소유하는 구독을 돌려주는 함수입니다. 거절이면 빈 구독입니다(`NamedEntryRegistry::subscribeEntry`). */
         using SubscribeFunction = Subscription ( * )( TItem item );
 
-        /** @param site 등록 줄이 선 자리입니다(겹친 이름을 두 자리와 함께 알린다). 기본값이 없어 빠뜨리면 컴파일되지 않고, 등록자 형식의 생성자가 기본 인자 `SourceLocation::current()` 로 받아 넘긴다 */
-        StaticAutoRegister( TItem item, SubscribeFunction pSubscribe, SourceLocation site ) noexcept
+        /** @param site 등록 줄이 선 자리입니다(겹친 이름을 두 자리와 함께 알린다). 기본값이 없어 빠뜨리면 컴파일되지 않고, 등록자 형식의 생성자가 기본 인자 `source_location::current()` 로 받아 넘긴다 */
+        StaticAutoRegister( TItem item, SubscribeFunction pSubscribe, source_location site ) noexcept
             : StaticAutoRegisterSite{ toAddress( item ), site }
             , _item{ item }
             , _pSubscribe{ pSubscribe }
@@ -255,13 +255,13 @@ namespace sw
  * @details @p pSubscribe 는 등록을 소유하는 구독을 돌려주는 함수(`StaticAutoRegister::SubscribeFunction`)다. 인자가 하나라 올리기 · 내리기 함수 쌍은 컴파일되지 않는다.
  *          등록자를 만든 줄이 기본 인자로 들어와, 손으로 둔 정적 등록자(`const X::AutoRegister s_autoRegister{ &s_item };`)도 겹치면 제 자리가 로그에 나온다.
  */
-#define SW_DEFINE_STATIC_AUTO_REGISTER( AutoRegisterType, TItem, pSubscribe )                                         \
-    struct AutoRegisterType final : ::sw::StaticAutoRegister<TItem>                                                   \
-    {                                                                                                                 \
-        explicit AutoRegisterType( TItem item, ::sw::SourceLocation site = ::sw::SourceLocation::current() ) noexcept \
-            : ::sw::StaticAutoRegister<TItem>{ item, pSubscribe, site }                                               \
-        {                                                                                                             \
-        }                                                                                                             \
+#define SW_DEFINE_STATIC_AUTO_REGISTER( AutoRegisterType, TItem, pSubscribe )                                           \
+    struct AutoRegisterType final : ::sw::StaticAutoRegister<TItem>                                                     \
+    {                                                                                                                   \
+        explicit AutoRegisterType( TItem item, ::sw::source_location site = ::sw::source_location::current() ) noexcept \
+            : ::sw::StaticAutoRegister<TItem>{ item, pSubscribe, site }                                                 \
+        {                                                                                                               \
+        }                                                                                                               \
     }
 
 /**

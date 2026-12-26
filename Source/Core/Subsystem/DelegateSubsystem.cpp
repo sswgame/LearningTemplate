@@ -4,8 +4,8 @@
 
 namespace sw
 {
-    DelegateSubsystem::DelegateSubsystem( const utf8* pName, span<const utf8* const> listDependency, StartDelegate onStart, StopDelegate onStop, span<const utf8* const> listDependent,
-                                          MemoryTag memoryTag )
+    DelegateSubsystem::DelegateSubsystem( const utf8* pName, MemoryTag memoryTag, span<const utf8* const> listDependency, StartDelegate onStart, StopDelegate onStop,
+                                          span<const utf8* const> listDependent )
         : Subsystem{ memoryTag }
         , _pName{ pName }
         , _listDependency{ listDependency }

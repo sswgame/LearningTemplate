@@ -23,7 +23,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "SceneRHI" );
+        SW_SUBSYSTEM_NAME( "SceneRHI", MemoryTag::RenderCPU );
 
         /** @brief @p rhiSubsystem 은 이것보다 오래 삽니다(이것이 그것에 의존합니다). */
         explicit SceneRHISubsystem( const RHISubsystem& rhiSubsystem );
@@ -32,8 +32,7 @@ namespace sw
         void                               shutdownSubsystem() override;
         span<const utf8* const>            getSubsystemDependencies() const override;
         SubsystemHostMask                  getSubsystemHost() const override;
-        static constexpr MemoryTag         kSubsystemMemoryTag = MemoryTag::RenderCPU;
-        static constexpr SubsystemHostMask kSubsystemHost      = EngineSubsystemHost::kClient; ///< 전용 서버는 만들지 않는다(등록 줄이 읽는다)
+        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient; ///< 전용 서버는 만들지 않는다(등록 줄이 읽는다)
 
         /**
          * @brief GPU 자원을 가진 에셋 캐시(텍스처 · 머티리얼 · 메시)에 올릴 디바이스를 붙이거나(nullptr 면) 뗍니다.

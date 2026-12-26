@@ -1,0 +1,50 @@
+{
+  "name": "asset-guid",
+  "displayName": "Asset GUID",
+  "description": "See which asset a guid: reference points to - hover, go to definition, a dimmed path at the end of the line, and a search over every asset. Reads the .meta files next to the assets.",
+  "version": "1.0.1",
+  "publisher": "sw-engine",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "guid",
+    "asset",
+    "meta"
+  ],
+  "activationEvents": [
+    "workspaceContains:Config/Build/ContentFolders.json"
+  ],
+  "main": "./Source/Extension.js",
+  "files": [
+    "Source"
+  ],
+  "dependencies": {
+    "vscode-shared": "file:../vscode-shared"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "assetGuid.search",
+        "title": "Search Assets by GUID or Path",
+        "category": "Asset GUID"
+      }
+    ],
+    "configuration": {
+      "title": "Asset GUID",
+      "properties": {
+        "assetGuid.showPaths": {
+          "type": "boolean",
+          "default": true,
+          "scope": "language-overridable",
+          "description": "Show the asset path in dimmed text at the end of each line that has a guid: reference. Hover and Go to Definition work either way."
+        }
+      }
+    }
+  }
+}

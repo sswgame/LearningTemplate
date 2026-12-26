@@ -53,7 +53,7 @@ namespace sw::editor
             return SubsystemInitResult::Succeeded;
         }
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "EditorPopupSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorPopupSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override
         {
             clear();

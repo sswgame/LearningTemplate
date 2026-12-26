@@ -1,7 +1,7 @@
 /**
  * @file RenderDebuggerViewModel.h
  * @brief 렌더 디버거 창의 ViewModel — 프레임 디버거(이벤트 목록 · 멈춤 지점 · 바인딩), 렌더 그래프 그림(사본 · 배치 · 패스 GPU 시간), 버퍼 보기(목록 · 읽기 · 표 배치),
- *        가림 · 스트리밍(타일 요약 · 스트리밍 카운터)을 모읍니다. ImGui 를 모릅니다(`docs/agents/EditorUI.md` MVVM 계약).
+ *        가림 · 스트리밍(타일 요약 · 스트리밍 카운터), 보이는 것(주 시점의 메시 · 머티리얼, 시점마다 컬링 수), 머티리얼 변경(바꾼 코드 · 앞뒤 값)을 모읍니다. ImGui 를 모릅니다(`docs/agents/EditorUI.md` MVVM 계약).
  * @details 값은 `RenderDebugRegistrySubsystem` 의 공개 번호가 바뀔 때만 다시 복사한다. 원천(우편함 · 프로파일러 · 가림 사본)은 `RenderDebuggerSources` 로 받아 단위 테스트가 가짜 원천을 넘긴다.
  *          언리얼 RDG Insights · 유니티 Frame Debugger 와 Rendering Debugger 를 한 창의 탭으로 모은 자리다.
  */
@@ -25,6 +25,7 @@
 namespace sw
 {
     class FrameProfilerSubsystem;
+    class MaterialChangeHistorySubsystem;
     class RenderDebugRegistrySubsystem;
 } // namespace sw
 
@@ -124,6 +125,8 @@ namespace sw::editor
         RenderGraph,
         Buffers,
         Occlusion,
+        VisibleScene,
+        MaterialChanges,
         Count,
     };
 
@@ -134,6 +137,19 @@ namespace sw::editor
         FrameProfilerSubsystem*                 _pProfiler{ nullptr }; ///< 패스 GPU 시간(`GPU.<패스>`) · 스트리밍 카운터
         shared_ptr<const OcclusionTileSnapshot> _pOcclusion{};         ///< 가림 타일 CPU 사본(`FrameRenderer::getOcclusionSnapshot`)
         RenderCullStats                         _cull{};               ///< 주 시점 컬링 통계
+        vector<RenderViewCullStats>             _listCullView{};       ///< 컬링 시점마다의 수(장면 · 그림자)
+        MaterialChangeHistorySubsystem*         _pMaterialChange{ nullptr };
+    };
+
+    /** @brief 머티리얼 변경 표의 한 줄입니다(`MaterialChangeRecord` 를 보이는 글로 푼 것). */
+    struct RenderMaterialChangeRow
+    {
+        string      _target;   ///< 주인 이름과 파라미터 · 스위치 이름
+        string      _previous; ///< 앞 값
+        string      _current;  ///< 새 값
+        string      _caller;   ///< 바꾼 코드(`함수 (파일:줄)`)
+        const utf8* _pKindName{ "" };
+        uint32      _count{ 0 };
     };
 
     /** @brief 텍스처 스트리밍 카운터(`RT.TextureStreaming.*` · `RT.TextureUpload.waiting`)의 마지막 프레임 값입니다. */
@@ -172,7 +188,13 @@ namespace sw::editor
         shared_ptr<const OcclusionTileSnapshot> _pOcclusion{};
         RenderCullStats                         _cull{};
         RenderStreamingCounters                 _streaming{};
-        RenderDebuggerTab                       _tab{ RenderDebuggerTab::FrameDebugger };
+        // 보이는 것
+        RenderFrameStats            _stats{}; ///< 주 시점이 낸 메시 · 머티리얼 합(그 탭을 보는 동안만 센다)
+        vector<RenderViewCullStats> _listCullView{};
+        // 머티리얼 변경
+        vector<RenderMaterialChangeRow> _listMaterialChange{}; ///< 최근 것부터
+        uint8                           _bMaterialRecording{ SW_FALSE };
+        RenderDebuggerTab               _tab{ RenderDebuggerTab::FrameDebugger };
     };
 
     /** @brief 렌더 디버거 창의 ViewModel 입니다. */
@@ -212,12 +234,18 @@ namespace sw::editor
         void refreshBuffer();
         /** @brief 칸 해석을 정합니다. */
         void setBufferScalar( BufferViewScalar scalar );
+        /** @brief 머티리얼 변경 기록을 켜거나 끕니다. 창을 닫아도 남는다 — 게임을 하며 모은 뒤 열어 본다(HUD · `material.changes` 와 같은 기록). */
+        void setMaterialRecording( bool bRecording );
+        /** @brief 머티리얼 변경 기록을 비웁니다. */
+        void clearMaterialChanges();
 
     private:
         /** @brief 우편함의 번호가 바뀐 것만 다시 복사합니다. */
         void syncRegistry();
         /** @brief 고른 그래프의 배치와 패스 GPU 시간을 다시 만듭니다. */
         void rebuildGraphLayout();
+        /** @brief 변경 기록의 번호가 바뀌었으면 줄을 다시 풉니다. */
+        void syncMaterialChanges();
 
     private:
         /** @brief 읽은 버퍼의 원소 멤버입니다(목록 항목 — 모르면 비어 있다). */
@@ -229,6 +257,7 @@ namespace sw::editor
         uint64                _eventSerial{ 0 };
         uint64                _graphSerial{ 0 };
         uint64                _bufferListSerial{ 0 };
+        uint64                _materialChangeSerial{ 0 };
         uint32                _pendingBufferSerial{ 0 }; ///< 기다리는 읽기 요청 번호(0 이면 없음)
         BufferViewScalar      _scalar{ BufferViewScalar::Shader };
         uint8                 _bGraphRequested{ SW_FALSE };

@@ -91,7 +91,7 @@ namespace sw::editor
     class EditorUICaptureSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorUICaptureSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorUICaptureSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override {} // 캡처 요청은 번호로 묶이고 낸 쪽이 결과를 기다린다 — 남은 요청을 버리면 쓰는 중인 파일만 잃는다
 
         // ------------------------------------------------------------------------------

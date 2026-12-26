@@ -31,6 +31,8 @@
 
 namespace sw
 {
+    enum class MemoryTag : uint8; // 할당 태그(Core/Memory/MemoryTag.h) — 이 층 위라 이름만 안다. 읽고 거는 것은 thread.cpp 다
+
     // 스레드를 만들 수 있는 주인들 — `ThreadCreationKey` 의 친구다(OS 를 막고 기다려야 하는 곳만. 계산 · 짧은 IO 는 `engine::parallelFor` · 태스크 · 스테이지).
     class TaskSubsystem;        // 작업 풀의 워커 — 엔진의 나머지 병렬 일은 모두 여기로 간다
     class AsyncLogBackend;      // 로그 쓰기 — 작업 풀이 막히거나 멈춘 때(교착 · 크래시 직전)에도 나가야 한다
@@ -85,6 +87,7 @@ namespace sw
      * @class thread
      * @brief std::thread 와 같은 모양(생성 · `join` · `detach` · `joinable` · `get_id`)이고, 시작 · 끝 · 합류 대기를 잠금 관찰자에 알립니다.
      * @details `std::jthread` 처럼 소멸 · 이동 대입이 정지를 요청하고 합류합니다. 스레드 함수가 첫 인자로 `StopToken` 을 받을 수 있으면 토큰을 넘깁니다.
+     *          새 스레드는 만든 스레드의 할당 태그에서 시작한다. 스레드 함수마다 태그를 인자로 받아 걸던 때는 빠뜨린 스레드의 할당이 `Unknown` 으로 새었다.
      */
     class SW_API thread
     {
@@ -104,7 +107,7 @@ namespace sw
         template <typename TFunction, typename... TArgs>
         explicit thread( const ThreadCreationKey&, const utf8* pName, TFunction&& function, TArgs&&... args )
             : _stopSource{}
-            , _thread{ startThread( makeStartName( pName ), _stopSource.getToken(), std::forward<TFunction>( function ), std::forward<TArgs>( args )... ) }
+            , _thread{ startThread( makeStartContext( pName ), _stopSource.getToken(), std::forward<TFunction>( function ), std::forward<TArgs>( args )... ) }
         {
         }
         /** @brief 합류할 스레드가 있으면 정지를 요청하고 합류합니다(`std::jthread` 와 같이). */
@@ -142,39 +145,40 @@ namespace sw
         // 쓸 수 있는 프로세서 수는 `Process::getUsableProcessorCount` 다(컨트롤 그룹 CPU 몫을 읽어 이 층 위에 있다).
 
     private:
-        /** @brief 진입점에 값으로 넘기는 스레드 이름 사본입니다(`ThreadName::kMaxLength` 바이트 + 종료 문자). */
-        struct StartName
+        /** @brief 진입점에 값으로 넘기는 것 — 스레드 이름 사본(`ThreadName::kMaxLength` 바이트 + 종료 문자)과 만든 스레드의 할당 태그입니다. */
+        struct StartContext
         {
-            utf8 _arrText[ThreadName::kMaxLength + 1]{};
+            utf8      _arrName[ThreadName::kMaxLength + 1]{};
+            MemoryTag _memoryTag{};
         };
 
-        /** @brief @p pName 을 사본으로 만듭니다. 비었거나 nullptr 이면 멈춥니다(이름 없는 스레드를 두지 않는다). */
-        static StartName makeStartName( const utf8* pName );
+        /** @brief @p pName 의 사본과 지금 스레드의 할당 태그를 담습니다. 이름이 비었거나 nullptr 이면 멈춥니다(이름 없는 스레드를 두지 않는다). */
+        static StartContext makeStartContext( const utf8* pName );
 
         /** @brief 스레드를 띄웁니다. 함수가 정지 토큰을 첫 인자로(아니면 마지막 인자로) 받을 수 있으면 그 자리에 토큰을 넣습니다. */
         template <typename TFunction, typename... TArgs>
-        static std::thread startThread( const StartName& name, const StopToken& stopToken, TFunction&& function, TArgs&&... args )
+        static std::thread startThread( const StartContext& context, const StopToken& stopToken, TFunction&& function, TArgs&&... args )
         {
             if constexpr ( std::is_invocable_v<std::decay_t<TFunction>, StopToken, std::decay_t<TArgs>...> )
             {
-                return std::thread{ &thread::runThread<std::decay_t<TFunction>, StopToken, std::decay_t<TArgs>...>, name, std::forward<TFunction>( function ),
+                return std::thread{ &thread::runThread<std::decay_t<TFunction>, StopToken, std::decay_t<TArgs>...>, context, std::forward<TFunction>( function ),
                                     stopToken, std::forward<TArgs>( args )... };
             }
             else if constexpr ( std::is_invocable_v<std::decay_t<TFunction>, std::decay_t<TArgs>..., StopToken> )
             {
-                return std::thread{ &thread::runThread<std::decay_t<TFunction>, std::decay_t<TArgs>..., StopToken>, name, std::forward<TFunction>( function ),
+                return std::thread{ &thread::runThread<std::decay_t<TFunction>, std::decay_t<TArgs>..., StopToken>, context, std::forward<TFunction>( function ),
                                     std::forward<TArgs>( args )..., stopToken };
             }
             else
             {
-                return std::thread{ &thread::runThread<std::decay_t<TFunction>, std::decay_t<TArgs>...>, name, std::forward<TFunction>( function ), std::forward<TArgs>( args )... };
+                return std::thread{ &thread::runThread<std::decay_t<TFunction>, std::decay_t<TArgs>...>, context, std::forward<TFunction>( function ), std::forward<TArgs>( args )... };
             }
         }
 
         template <typename TFunction, typename... TArgs>
-        static void runThread( StartName name, TFunction function, TArgs... args )
+        static void runThread( StartContext context, TFunction function, TArgs... args )
         {
-            notifyStarted( name._arrText );
+            notifyStarted( context );
             std::invoke( std::move( function ), std::move( args )... );
             notifyExiting();
         }
@@ -188,8 +192,8 @@ namespace sw
             join();
         }
 
-        /** @brief 새 스레드에서 부릅니다. 이름 @p pName 을 OS 에 붙이고, 크래시 스택(`ThreadCrashStack`)을 깔고, 관찰자에 자기 합류 키를 잡았다고 알립니다. */
-        static void notifyStarted( const utf8* pName );
+        /** @brief 새 스레드에서 부릅니다. 만든 쪽의 할당 태그를 걸고, 이름을 OS 에 붙이고, 크래시 스택(`ThreadCrashStack`)을 깔고, 관찰자에 자기 합류 키를 잡았다고 알립니다. */
+        static void notifyStarted( const StartContext& context );
         /** @brief 끝나는 스레드에서 부릅니다 — 자기 합류 키를 놓았다고 알립니다. */
         static void notifyExiting();
 

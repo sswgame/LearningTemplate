@@ -988,6 +988,7 @@ namespace sw
                 DynamicLibrary     library     = DynamicLibrary::loadAt( libraryPath );
                 if ( library.isValid() == false )
                     return nullptr;
+                // `DxcCreateInstance2( IMalloc )` 로 엔진 할당기를 넘기지 않는다 — DXC 가 컴파일 중에 처음 만드는 전역(ManagedStatic)이 프로세스 끝까지 남아 종료 누수로 세인다.
                 void* const pCreateInstance = library.findSymbol( "DxcCreateInstance" );
                 if ( pCreateInstance == nullptr )
                 {

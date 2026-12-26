@@ -41,7 +41,7 @@ namespace sw
     public:
         // Subsystem — 엔진 범위의 서브시스템이다(`engine::getSubsystem<UIBindingConverterRegistrySubsystem>()`, 게임은 `game::getSubsystem<UIBindingConverterRegistrySubsystem>()`).
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "UIBindingConverters" );
+        SW_SUBSYSTEM_NAME( "UIBindingConverters", MemoryTag::UI );
         UIBindingConverterRegistrySubsystem();
 
         /**

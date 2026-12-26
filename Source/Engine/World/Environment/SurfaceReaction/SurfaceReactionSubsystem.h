@@ -139,7 +139,7 @@ namespace sw
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 접촉을 소리 · 효과 · 데칼로 바꾼다. 다음 틱 상태에 닿지 않는다.
         /** @brief 이 서비스의 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        SW_SUBSYSTEM_NAME( "SurfaceReactionSubsystem" );
+        SW_SUBSYSTEM_NAME( "SurfaceReactionSubsystem", MemoryTag::Scene );
 
         explicit SurfaceReactionSubsystem( GameObjectManager& manager );
         ~SurfaceReactionSubsystem() override;

@@ -3317,6 +3317,21 @@
 		<entry key="EditorRenderDebug.CaptureTip"
 		       text="다음 프레임에 컴파일한 렌더 그래프(뷰 · 프레임)를 복사합니다: 레벨별 패스, 자원, 전이, 패스마다 GPU 시간."
 		       sourceHash="a1f27c2e58ec5c16" />
+		<entry key="EditorRenderDebug.ClearMaterialChanges" text="비우기" sourceHash="b4f1dffbb6be6302" />
+		<entry key="EditorRenderDebug.ColumnBatches" text="배치" sourceHash="7000d4c33914e5eb" />
+		<entry key="EditorRenderDebug.ColumnCaller" text="바꾼 코드" sourceHash="b7d8020dddd72240" />
+		<entry key="EditorRenderDebug.ColumnCount" text="횟수" sourceHash="71a5c9f4b68ef4d4" />
+		<entry key="EditorRenderDebug.ColumnCurrent" text="새 값" sourceHash="3741f519c32ac391" />
+		<entry key="EditorRenderDebug.ColumnDrawn" text="그림" sourceHash="d5cda52f7f80b647" />
+		<entry key="EditorRenderDebug.ColumnFrustum" text="절두체 밖" sourceHash="40fdd4615c0e8502" />
+		<entry key="EditorRenderDebug.ColumnKind" text="종류" sourceHash="70af97de3ad8fb23" />
+		<entry key="EditorRenderDebug.ColumnName" text="이름" sourceHash="ef49aec68fd1dc66" />
+		<entry key="EditorRenderDebug.ColumnOccluded" text="가려짐" sourceHash="d2a0468630a2ef48" />
+		<entry key="EditorRenderDebug.ColumnPrevious" text="이전 값" sourceHash="f3ff78cc329d3528" />
+		<entry key="EditorRenderDebug.ColumnTarget" text="대상" sourceHash="ff5bb7742c2896c8" />
+		<entry key="EditorRenderDebug.ColumnTriangles" text="삼각형" sourceHash="9c4d02e6ea70c6e2" />
+		<entry key="EditorRenderDebug.ColumnView" text="시점" sourceHash="7f59f507e02a2f38" />
+		<entry key="EditorRenderDebug.CullViewsHeader" text="시점별 GPU 컬링" sourceHash="5fcf6c0a069ebabf" />
 		<entry key="EditorRenderDebug.DrawSummary"
 		       text="PSO {pso}  인덱스 {indexCount}  배치 {groupCount}  삼각형 최대 {triangleCount}"
 		       sourceHash="5be8fcde34fcdb05" />
@@ -3331,6 +3346,9 @@
 		<entry key="EditorRenderDebug.GraphSummary"
 		       text="패스 {passCount}  레벨 {levelCount}  자원 {resourceCount}  전이 {transitionCount}"
 		       sourceHash="99c4afe273d82ab6" />
+		<entry key="EditorRenderDebug.KindMaterial" text="머티리얼" sourceHash="026f7568983161e0" />
+		<entry key="EditorRenderDebug.KindMesh" text="메시" sourceHash="432408a2e33116bc" />
+		<entry key="EditorRenderDebug.MaterialChangesTab" text="머티리얼 변경" sourceHash="fefb8622fe3bb091" />
 		<entry key="EditorRenderDebug.Next" text="다음" sourceHash="0fbf6dc6a1966408" />
 		<entry key="EditorRenderDebug.NoBindings"
 		       text="이 PSO 의 바인딩 레이아웃이 없습니다."
@@ -3338,15 +3356,24 @@
 		<entry key="EditorRenderDebug.NoBuffers"
 		       text="아직 프레임 그래프 버퍼 목록이 없습니다. 목록 새로 고침을 누릅니다."
 		       sourceHash="b48bdcb8f74f1df9" />
+		<entry key="EditorRenderDebug.NoCullViews"
+		       text="아직 GPU 컬링 수가 없습니다. GPU 컬링이 없는 백엔드는 값을 내지 않습니다."
+		       sourceHash="5cfaa87aa00ad1cd" />
 		<entry key="EditorRenderDebug.NoGraph"
 		       text="아직 캡처한 렌더 그래프가 없습니다. 캡처를 누릅니다."
 		       sourceHash="a189d4198ec654fd" />
+		<entry key="EditorRenderDebug.NoMaterialChanges"
+		       text="기록된 머티리얼 변경이 없습니다. 기록을 켜고 게임을 돌리십시오."
+		       sourceHash="f4cbbf2bbe41bba1" />
 		<entry key="EditorRenderDebug.NoOcclusion"
 		       text="가림 타일이 없습니다. 가림 컬링이 꺼져 있거나(-gv_occlusionCulling) 이 백엔드에 GPU 컬링이 없습니다."
 		       sourceHash="2938fe7758c0f6af" />
 		<entry key="EditorRenderDebug.NoRenderer"
 		       text="이 프로세스에는 렌더러 디버그 데이터가 없습니다."
 		       sourceHash="e257f3621b3edb00" />
+		<entry key="EditorRenderDebug.NoVisibleBatches"
+		       text="주 시점이 아직 씬 배치를 그리지 않았습니다."
+		       sourceHash="043fe09327a1a4a4" />
 		<entry key="EditorRenderDebug.OcclusionHeader" text="가림 타일" sourceHash="86e15046c7bf9f23" />
 		<entry key="EditorRenderDebug.OcclusionSummary"
 		       text="타일 {columns} x {rows}, {tileCount} 중 {coveredCount} 덮임, 가장 가까운 깊이 {nearestDepth}"
@@ -3355,6 +3382,10 @@
 		<entry key="EditorRenderDebug.Previous" text="이전" sourceHash="f3ff78cc329d3528" />
 		<entry key="EditorRenderDebug.ReadBuffer" text="읽기" sourceHash="740d542bbe696de5" />
 		<entry key="EditorRenderDebug.ReadingBuffer" text="버퍼를 읽는 중..." sourceHash="463de26980138068" />
+		<entry key="EditorRenderDebug.RecordMaterialChanges" text="기록" sourceHash="8a4ff2bd9c13498c" />
+		<entry key="EditorRenderDebug.RecordMaterialChangesTip"
+		       text="실행 중 머티리얼 파라미터 · 텍스처 · 퍼뮤테이션 스위치 · 메시의 머티리얼이 바뀔 때마다 이전 값, 새 값, 바꾼 코드를 기록합니다. 머티리얼을 바꾸는 코드가 느려집니다."
+		       sourceHash="f0b0f99247128d2d" />
 		<entry key="EditorRenderDebug.RefreshList" text="목록 새로 고침" sourceHash="92c563806699b3c4" />
 		<entry key="EditorRenderDebug.RenderGraphTab" text="렌더 그래프" sourceHash="f63f73de8681a3e5" />
 		<entry key="EditorRenderDebug.StopAt"
@@ -3367,6 +3398,10 @@
 		<entry key="EditorRenderDebug.TargetsHint"
 		       text="렌더 타깃 창과 게임 뷰가 멈춘 드로우까지 그린 프레임을 보입니다."
 		       sourceHash="3043443c062bb43b" />
+		<entry key="EditorRenderDebug.VisibleBatchesHeader"
+		       text="주 시점이 그린 메시와 머티리얼"
+		       sourceHash="67f9c10883fd79d4" />
+		<entry key="EditorRenderDebug.VisibleSceneTab" text="보이는 것" sourceHash="83f26d02dd7aa681" />
 		<entry key="EditorRenderDebug.WholeFrame"
 		       text="프레임 전체를 기록하는 중(드로우 {eventCount})"
 		       sourceHash="53930348bc89e392" />

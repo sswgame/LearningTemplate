@@ -52,7 +52,7 @@ namespace
         uint32 _value{ 0 }; ///< 키에 싣는 값
 
         explicit StateProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
-        SW_SUBSYSTEM_NAME( "StateProbeSubsystem" );
+        SW_SUBSYSTEM_NAME( "StateProbeSubsystem", MemoryTag::Scene );
         void        onSceneCleared() override {}
 
         bool writeSimulationState( vector<uint8>& outBytes ) const
@@ -83,7 +83,7 @@ namespace
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived();
 
         explicit QuietProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
-        SW_SUBSYSTEM_NAME( "QuietProbeSubsystem" );
+        SW_SUBSYSTEM_NAME( "QuietProbeSubsystem", MemoryTag::Scene );
         void        onSceneCleared() override {}
     };
 
@@ -92,7 +92,7 @@ namespace
     {
     public:
         explicit UndeclaredProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
-        SW_SUBSYSTEM_NAME( "UndeclaredProbeSubsystem" );
+        SW_SUBSYSTEM_NAME( "UndeclaredProbeSubsystem", MemoryTag::Scene );
         void        onSceneCleared() override {}
     };
 
@@ -103,7 +103,7 @@ namespace
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived();
 
         explicit MismatchedProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
-        SW_SUBSYSTEM_NAME( "MismatchedProbeSubsystem" );
+        SW_SUBSYSTEM_NAME( "MismatchedProbeSubsystem", MemoryTag::Scene );
         void        onSceneCleared() override {}
         bool        writeSimulationState( vector<uint8>& outBytes ) const
         {
@@ -135,7 +135,7 @@ namespace
 
         uint32 _value{ 0 }; ///< 키에 싣는 값
 
-        SW_SUBSYSTEM_NAME( "InstanceStateProbe" );
+        SW_SUBSYSTEM_NAME( "InstanceStateProbe", MemoryTag::EngineMisc );
 
         bool writeSimulationState( vector<uint8>& outBytes ) const
         {
@@ -155,7 +155,7 @@ namespace
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
 
-        SW_SUBSYSTEM_NAME( "RejectingStateProbe" );
+        SW_SUBSYSTEM_NAME( "RejectingStateProbe", MemoryTag::EngineMisc );
 
         bool writeSimulationState( vector<uint8>& outBytes ) const
         {

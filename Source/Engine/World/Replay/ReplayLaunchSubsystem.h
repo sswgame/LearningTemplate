@@ -21,7 +21,7 @@ namespace sw
     class SW_API ReplayLaunchSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ReplayLaunchSubsystem" );
+        SW_SUBSYSTEM_NAME( "ReplayLaunchSubsystem", MemoryTag::EngineMisc );
 
         ReplayLaunchSubsystem();
 

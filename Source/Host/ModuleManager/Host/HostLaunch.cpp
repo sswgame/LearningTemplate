@@ -195,10 +195,10 @@ namespace sw
         return text;
     }
 
-    void HostLaunch::updateModuleReload()
+    void HostLaunch::updateModuleReload( const ScopedMemoryTag& memoryScope )
     {
         if ( _pDevToolsModule != nullptr )
-            _pDevToolsModule->updateModuleReload();
+            _pDevToolsModule->updateModuleReload( memoryScope );
     }
 
     void HostLaunch::stopHostSubsystems()

@@ -214,6 +214,11 @@ namespace sw
         t_pCurrentBroadcast = _pOuter;
     }
 
+    MemoryTag SubscriptionSource::resolveSubscriberMemoryTag( MemoryTag subscriberTag ) noexcept
+    {
+        return subscriberTag != MemoryTag::Unknown ? subscriberTag : Memory::getCurrentMemoryTag();
+    }
+
     bool SubscriptionSource::isInBroadcastOnThisThread() const noexcept
     {
         for ( const ScopedBroadcast* pScope = t_pCurrentBroadcast; pScope != nullptr; pScope = pScope->_pOuter )

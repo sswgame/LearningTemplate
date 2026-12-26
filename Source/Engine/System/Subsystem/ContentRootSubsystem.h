@@ -27,7 +27,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "ContentRoot" );
+        SW_SUBSYSTEM_NAME( "ContentRoot", MemoryTag::EngineMisc );
 
         /** @brief 크래시 서브시스템은 같은 범위의 것이다(이것보다 먼저 서고 나중에 사라진다). @p pFileSource 는 호스트가 넘긴 콘텐츠 소스이고 nullptr 이면 플랫폼 기본이다(`AssetPaths::getFileSource`). */
         ContentRootSubsystem( CrashHandlerSubsystem& crashHandler, const IContentFileSource* pFileSource );

@@ -4,6 +4,7 @@
  * @details 일은 막히는 꺼내기(조건 변수)로 받아 `start` 에 넘긴 처리 함수를 그 스레드에서 부릅니다. 넣는 쪽은 막히지 않습니다(뮤텍스 한 번).
  *          정지 계약: `stop` 은 새 일을 받지 않게 하고, 이미 받은 일은 버리지 않고 모두 처리 함수에 넘긴 뒤(`bStopping` 이 참) 스레드를 합류합니다.
  *          받은 일을 정지 때 버릴지(읽기)와 끝까지 할지(쓰기)는 처리 함수가 `bStopping` 을 보고 정합니다 — 큐가 일을 말없이 잃지 않습니다.
+ *          일마다 넣은 쪽의 할당 태그를 함께 담아 처리하는 동안 겁니다(태스크 노드와 같다 — `TaskSubsystem`).
  *          소유자는 자기 `shutdown` · 소멸자에서 `stop` 을 부릅니다(처리 함수가 소유자를 부르므로, 소유자가 사라진 뒤에 돌면 안 된다 — 소멸자가 단언한다).
  *          언리얼 `FRunnable` + `TQueue` 의 전용 스레드, 유니티 `Thread` + `BlockingCollection` 에 해당합니다.
  */
@@ -16,6 +17,7 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/deque.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
 
 namespace sw
@@ -73,7 +75,7 @@ namespace sw
                 ScopedLock<mutex> lock{ _mutex };
                 if ( _bAccepting == SW_FALSE )
                     return false;
-                _listQueuedJob.push_back( std::move( job ) );
+                _listQueuedJob.push_back( QueuedJob{ std::move( job ), Memory::getCurrentMemoryTag() } );
             }
             _jobReady.notify_one();
             return true;
@@ -95,12 +97,19 @@ namespace sw
         bool isRunning() const { return _thread.joinable(); }
 
     private:
+        /** @brief 큐에 든 일과 그 일을 넣은 스레드의 할당 태그입니다. */
+        struct QueuedJob
+        {
+            TJob      _job;
+            MemoryTag _memoryTag{ MemoryTag::Unknown };
+        };
+
         void run()
         {
             for ( ;; )
             {
-                TJob job;
-                bool bStopping = false;
+                QueuedJob queued;
+                bool      bStopping = false;
                 {
                     UniqueLock<mutex> lock{ _mutex };
                     while ( _listQueuedJob.empty() && _bAccepting == SW_TRUE )
@@ -109,16 +118,17 @@ namespace sw
                     }
                     if ( _listQueuedJob.empty() )
                         return; // 멈추는 중이고 남은 일이 없다
-                    job = std::move( _listQueuedJob.front() );
+                    queued = std::move( _listQueuedJob.front() );
                     _listQueuedJob.pop_front();
                     bStopping = _bAccepting == SW_FALSE;
                 }
-                _process( job, bStopping );
+                const ScopedMemoryTag jobMemoryTag{ queued._memoryTag };
+                _process( queued._job, bStopping );
             }
         }
 
     private:
-        deque<TJob>        _listQueuedJob;
+        deque<QueuedJob>   _listQueuedJob;
         ProcessDelegate    _process;
         sw::thread         _thread;
         mutex              _mutex;

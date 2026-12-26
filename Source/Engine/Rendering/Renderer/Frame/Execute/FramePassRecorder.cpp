@@ -398,7 +398,16 @@ namespace sw
         _state._vfxMeshReadback.requestReadback( *_pDevice, cmd, _listScratchMeshProbeSource, _state._gpuScene.getInstances(), _state._gpuScene.getCullArgs()._buffer,
                                                  isGPUCullingActive() );
         // 주 시점이 배치마다 그린 수 — 다음 프레임들의 패스 고르기가 숨은 굴절 · 왜곡 패스를 뺀다(`FrameRenderer::prepareViewPassSceneState`).
-        _state._passVisibility.requestReadback( *_pDevice, cmd, _state._gpuScene, isGPUCullingActive(), _pDevice->getFrameNumber() );
+        // 빠진 수를 세는 프레임이면 돈 시점마다의 수도 되읽는다(렌더 디버거 · HUD).
+        vector<PassVisibilityReadback::CullViewSlot> listView;
+        if ( _state._passVisibility.isCountingCullReasons() )
+        {
+            for ( const CullJob& job : _listCullJob )
+            {
+                listView.push_back( PassVisibilityReadback::CullViewSlot{ job._cullViewIndex, job._kind, job._kindIndex } );
+            }
+        }
+        _state._passVisibility.requestReadback( *_pDevice, cmd, _state._gpuScene, isGPUCullingActive(), _pDevice->getFrameNumber(), std::move( listView ) );
     }
 
     bool FramePassRecorder::usesGPUGeneratedCommands() const
@@ -753,8 +762,9 @@ namespace sw
         const bool bMainShadowSlotUnused =
             _state._cascadeCullCount > 0 && _state._localShadowCullCount == static_cast<uint32>( _state._frameShadow._listLocalTile.size() );
         // 슬롯마다의 패스 · 레이어는 슬롯을 나눌 때 정했다(`FrameRenderer::assignCullSlotVisibility` — 컬링이 없는 길과 같은 값).
-        for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
+        for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( _state._listView.size() ); ++viewIndex )
         {
+            unique_ptr<FrameViewTarget>& pView = _state._listView[viewIndex];
             // 그림자 패스도 이 뷰의 그림자 볼륨으로 따로 거른다 — 주 시점의 그림자 슬롯을 쓰면 이 뷰만 보는 곳의 가리는 물체가 빠진다.
             if ( pView->_bRenderThisFrame == SW_FALSE )
                 continue;
@@ -767,8 +777,9 @@ namespace sw
                 pView->_bRenderThisFrame = SW_FALSE;
                 continue;
             }
-            const bool bSceneQueued  = enqueueCullView( pView->_cullSlot, pView->_cullInput, pView.get() );
-            const bool bShadowQueued = ( bMainView && bMainShadowSlotUnused ) || enqueueCullView( pView->_shadowCullSlot, pView->_shadowCullInput, nullptr );
+            const bool bSceneQueued  = enqueueCullView( CullJob{ pView->_cullSlot, &pView->_cullInput, pView.get(), RenderCullViewKind::SceneView, viewIndex } );
+            const bool bShadowQueued = ( bMainView && bMainShadowSlotUnused ) ||
+                                       enqueueCullView( CullJob{ pView->_shadowCullSlot, &pView->_shadowCullInput, nullptr, RenderCullViewKind::ViewShadow, viewIndex } );
             if ( bMainView )
                 bAllViewsCulled = bSceneQueued && bShadowQueued;
         }
@@ -777,23 +788,29 @@ namespace sw
         {
             RenderView& cascadeInput = _state._arrCascadeCullInput[cascadeIndex];
             cascadeInput.setViewProjection( _state.getMainView()._shadow._arrCascadeTile[cascadeIndex]._viewProj );
-            bAllViewsCulled = enqueueCullView( _state._cascadeCullSlotBase + cascadeIndex, cascadeInput, nullptr ) && bAllViewsCulled;
+            bAllViewsCulled = enqueueCullView( CullJob{ _state._cascadeCullSlotBase + cascadeIndex, &cascadeInput, nullptr, RenderCullViewKind::SunCascade, cascadeIndex } ) && bAllViewsCulled;
         }
         // 점광 · 스폿 타일(점광은 면)마다 자기 절두체로 거른다(감사 RN-5). 타일은 모든 뷰가 같아 프레임에 한 번이다. 절두체는 prepareLocalShadowCullInputs 가 맞췄다.
         for ( uint32 tileIndex = 0; tileIndex < _state._localShadowCullCount; ++tileIndex )
         {
-            bAllViewsCulled = enqueueCullView( _state._localShadowCullSlotBase + tileIndex, _state._listLocalShadowCullInput[tileIndex], nullptr ) && bAllViewsCulled;
+            const CullJob job{ _state._localShadowCullSlotBase + tileIndex, &_state._listLocalShadowCullInput[tileIndex], nullptr, RenderCullViewKind::LocalShadow, tileIndex };
+            bAllViewsCulled = enqueueCullView( job ) && bAllViewsCulled;
         }
 
         // 비 가림 맵도 자기 정사영 상자로 거른다.
         if ( _state._rainOcclusion.isActive() )
-            bAllViewsCulled = enqueueCullView( _state._rainOcclusion.getCullSlot(), _state._rainOcclusion.getCullInput(), nullptr ) && bAllViewsCulled;
+        {
+            const CullJob job{ _state._rainOcclusion.getCullSlot(), &_state._rainOcclusion.getCullInput(), nullptr, RenderCullViewKind::RainOcclusion, 0 };
+            bAllViewsCulled = enqueueCullView( job ) && bAllViewsCulled;
+        }
 
         // 가상 그림자는 레벨마다 그 레벨에서 그릴 페이지를 덮는 볼륨으로 거른다.
         for ( uint32 level = 0; level < VirtualShadowClipmap::kLevelCount; ++level )
         {
-            if ( _state._virtualShadow.isLevelDrawn( level ) )
-                bAllViewsCulled = enqueueCullView( _state._virtualShadow.getCullSlot( level ), _state._virtualShadow.getCullInput( level ), nullptr ) && bAllViewsCulled;
+            if ( _state._virtualShadow.isLevelDrawn( level ) == false )
+                continue;
+            const CullJob job{ _state._virtualShadow.getCullSlot( level ), &_state._virtualShadow.getCullInput( level ), nullptr, RenderCullViewKind::VirtualShadow, level };
+            bAllViewsCulled = enqueueCullView( job ) && bAllViewsCulled;
         }
 
         // 2 단계 가림의 가려진 차례 목록: 주 시점 앞 단계가 모으고 프리패스 뒤 뒤 단계가 읽는다. 머리 + 차례 수만큼(만들지 못하면 한 단계로 돈다, dispatchCullGroup 이 본다).
@@ -1064,11 +1081,11 @@ namespace sw
         return _state._gpuScene.isCullSlotReady( cullViewIndex ) && renderView.isReadyForCulling();
     }
 
-    bool FramePassRecorder::enqueueCullView( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView )
+    bool FramePassRecorder::enqueueCullView( const CullJob& job )
     {
-        if ( isCullViewReady( cullViewIndex, renderView ) == false )
+        if ( isCullViewReady( job._cullViewIndex, *job._pRenderView ) == false )
             return false;
-        _listCullJob.push_back( CullJob{ cullViewIndex, &renderView, pView } );
+        _listCullJob.push_back( job );
         return true;
     }
 
@@ -1369,8 +1386,8 @@ namespace sw
         // 가림 판정은 장면을 그리는 뷰의 슬롯만 본다(주 시점 · 추가 뷰). 그림자 슬롯은 빛에서 본 것이라 카메라 깊이로 거르면 그림자가 빠진다.
         if ( pView != nullptr )
             HZBOcclusion::fillCullParams( *pView, _state._occlusionConfig, outParams );
-        // 빠진 수 나누기는 주 시점만, 읽는 쪽이 요청한 동안만 센다(원자 연산 — `PassVisibilityReadback::requestCullReasons`). 통계는 그 뷰 인자 버퍼의 끝 원소에 쌓인다.
-        if ( pView == &_state.getMainView() && _state._passVisibility.isCountingCullReasons() )
+        // 빠진 수 나누기는 읽는 쪽이 요청한 동안만 센다(원자 연산 — `PassVisibilityReadback::requestCullReasons`). 통계는 그 슬롯 구간의 끝 원소에 쌓인다.
+        if ( _state._passVisibility.isCountingCullReasons() )
         {
             outParams._cullStats[0] = 1u;
             outParams._cullStats[1] = _state._gpuScene.getCullStatsArgumentIndex();

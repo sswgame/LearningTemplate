@@ -77,6 +77,10 @@ class AppArgumentsTest(unittest.TestCase):
                  '-shader-request-log=S/c.shaderrequests', '-log-file=L/c.log', '-scenario-report=R/old.json', '-unattended']
         command = make_stage_run_command(chain, ['b'], 'vk', report='R/r.json', log_file='L/b.log')
         assert command == ['App', '-EnableEditor', '-unattended', '-scenario=b', '-scenario-keep-going', '-scenario-backends=vk', '-scenario-report=R/r.json', '-log-file=L/b.log'], command
+        split = make_stage_run_command(chain, ['a'], None, keep_split=True)
+        assert read_value(split, 'scenario-backend-split') == 'all' and read_value(split, 'scenario-backend-split-offset') == '1' and read_value(split, 'scenario-backends') == 'all', split
+        with self.assertRaises(AppArgumentError):
+            make_stage_run_command(chain, ['a'], 'vk', keep_split=True)
         every_backend = make_stage_run_command(chain, ['a', 'c'], None)
         assert read_value(every_backend, 'scenario-backends') == 'all' and every_backend.count('-scenario-backends=all') == 1, '백엔드를 주지 않으면 체인의 백엔드 목록 그대로'
         assert read_value(every_backend, 'scenario-backend-split-offset') is None and read_value(every_backend, 'shader-request-log') is None, every_backend

@@ -127,7 +127,7 @@ namespace sw
         // 빌드가 쓰는 모듈을 하나씩 올리지 않게 감시를 멈춘다 — 끝나면 `runBuildThread` 가 결과를 넘긴다.
         _buildWatch.notifyBuildStarted();
 
-        _workerThread = sw::thread( DevToolsThreadAccess::getKey(), "ModuleCompiler", &ModuleCompiler::runBuildThread, this, string( moduleName ), string( targetName ), Memory::getCurrentMemoryTag() );
+        _workerThread = sw::thread( DevToolsThreadAccess::getKey(), "ModuleCompiler", &ModuleCompiler::runBuildThread, this, string( moduleName ), string( targetName ) );
         return true;
     }
 
@@ -249,11 +249,9 @@ namespace sw
         return false;
     }
 
-    void ModuleCompiler::runBuildThread( const string& moduleName, const string& targetName, MemoryTag memoryTag, const StopToken& stopToken )
+    void ModuleCompiler::runBuildThread( const string& moduleName, const string& targetName, const StopToken& stopToken )
     {
-        // 이 스레드의 할당은 빌드를 요청한 쪽의 용도로 센다.
-        const ScopedMemoryTag threadMemoryTag{ memoryTag };
-        const AbsolutePath    buildDir = findBuildFolder();
+        const AbsolutePath buildDir = findBuildFolder();
         if ( buildDir.empty() || FileUtil::isFolder( buildDir ) == false )
         {
             SW_LOG_ERROR_ID( "ModuleCompiler.NoCMakeBuildTree", "No CMake build tree (build.ninja / CMakeCache.txt) next to the binary folder '%#' - this build cannot compile modules", ProcessRoots::get()._binary.str() );

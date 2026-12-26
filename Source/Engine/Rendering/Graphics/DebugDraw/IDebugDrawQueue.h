@@ -17,6 +17,8 @@
 
 namespace sw
 {
+    struct ScopedMemoryTag;
+
     /**
      * @class IDebugDrawQueue
      * @brief 파일 머리말 참고. 지속 시간 0 은 한 프레임, 그보다 크면 그 시간(초) 동안 남는다. 카테고리를 비우면 `Default` 다.
@@ -34,7 +36,7 @@ namespace sw
         virtual void drawText( const float3& position, string_view text, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} )      = 0;
 
         /** @brief 이번 프레임에 넣은 것과 남은 것을 보이는 목록으로 확정하고 시간을 흘립니다. 엔진 루프가 프레임 끝에 한 번 부릅니다(게임 스레드). 0 이면(일시정지) 아무것도 빼지 않는다. */
-        virtual void endFrame( GameSeconds deltaTime ) = 0;
+        virtual void endFrame( const ScopedMemoryTag& memoryScope, GameSeconds deltaTime ) = 0;
         /** @brief 남은 도형을 @p delta 만큼 옮깁니다(월드 원점이 옮겨졌을 때 — 게임 스레드). */
         virtual void applyWorldOffset( const float3& delta ) = 0;
 

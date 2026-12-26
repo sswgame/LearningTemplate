@@ -84,7 +84,7 @@ namespace sw::editor
     class EditorThemeSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorThemeSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorThemeSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override
         {
             _listMissingKey.clear();

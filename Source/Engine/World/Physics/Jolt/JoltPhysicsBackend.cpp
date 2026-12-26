@@ -30,16 +30,7 @@ namespace sw
             static constexpr uint32 kMaxBarrierCount = 16;
 
             static void* allocate( size_t size ) { return Memory::allocate( size ); }
-            static void* reallocate( void* pBlock, size_t oldSize, size_t newSize )
-            {
-                void* pNew = Memory::allocate( newSize );
-                if ( pBlock != nullptr && pNew != nullptr )
-                {
-                    Memory::copy( pNew, pBlock, oldSize < newSize ? oldSize : newSize );
-                    Memory::free( pBlock );
-                }
-                return pNew;
-            }
+            static void* reallocate( void* pBlock, size_t /*oldSize*/, size_t newSize ) { return Memory::reallocate( pBlock, newSize ); }
             static void  free( void* pBlock ) { Memory::free( pBlock ); }
             static void* allocateAligned( size_t size, size_t alignment ) { return Memory::allocateAligned( size, alignment ); }
 

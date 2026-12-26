@@ -202,7 +202,7 @@ namespace sw::editor
     class SW_EDITOR_API EditorRenderViewSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorRenderViewSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorRenderViewSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override;
         /** @brief 남은 뷰 렌더 타깃을 놓고 디바이스 · 백엔드를 잊습니다. */
         void shutdownSubsystem() override;

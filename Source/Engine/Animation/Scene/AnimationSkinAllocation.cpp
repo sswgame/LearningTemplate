@@ -26,8 +26,7 @@ namespace sw
         IDAllocator<uint32, IDPolicy::Reuse> _slotAllocator SW_GUARDED_BY( _spinLock ){};
         vector<uint32> _listGeneration                      SW_GUARDED_BY( _spinLock ){}; ///< 칸 번호 → 세대(놓을 때 올린다). 크기가 다음 새 번호다
 
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Animation; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        SW_SUBSYSTEM_NAME( "AnimationSkinAllocationRegistrySubsystem" );
+        SW_SUBSYSTEM_NAME( "AnimationSkinAllocationRegistrySubsystem", MemoryTag::Animation );
 
         SW_SUBSYSTEM_SLOT( AnimationSkinAllocationRegistrySubsystem, Required, HostOnly );
     };

@@ -192,11 +192,16 @@ STAGE_RUN_DROPPED = ('scenario-backend-split', 'scenario-backend-split-offset', 
                      'log-file', 'scenario', 'scenario-report', 'shader-request-log')
 
 
-def make_stage_run_command(base_command: Sequence[str], stage_paths: Sequence[str], backend: str | None, *, report: object | None = None, log_file: object | None = None) -> list[str]:
+def make_stage_run_command(base_command: Sequence[str], stage_paths: Sequence[str], backend: str | None, *, report: object | None = None, log_file: object | None = None,
+                           keep_split: bool = False) -> list[str]:
     """체인 명령(또는 `App` 과 고정 인자)을 단계 묶음 하나로. 백엔드 나누기를 빼고 @p backend 하나에서 돈다(None 이면 체인 명령의 백엔드 목록 그대로).
+    @p keep_split 이면 체인이 선언한 나누기도 그대로 둔다(@p backend 가 None 일 때만).
     앞 단계가 져도 뒤 단계가 돈다(`-scenario-keep-going`). 빼면 앞 단계의 실패가 대상 단계의 보고 없음(크래시처럼)으로 보인다.
     체인 명령에서 뺄 인자 목록은 여기 한 곳이다. scenario_bisect · scenario_determinism · linux_verify · changed_tests · watch_scenarios 가 함께 쓴다."""
-    dropped = STAGE_RUN_DROPPED if backend is not None else tuple(name for name in STAGE_RUN_DROPPED if name != 'scenario-backends')
+    if keep_split and backend is not None:
+        raise AppArgumentError('백엔드 하나에서 도는 명령은 나누기를 둘 수 없다')
+    kept = () if backend is not None else ('scenario-backends', 'scenario-backend-split', 'scenario-backend-split-offset') if keep_split else ('scenario-backends',)
+    dropped = tuple(name for name in STAGE_RUN_DROPPED if name not in kept)
     command = [*without(base_command, *dropped), option('scenario', ','.join(stage_paths)), flag('scenario-keep-going')]
     if backend is not None:
         command.append(option('scenario-backends', backend))
@@ -318,6 +323,7 @@ OVER_BUDGET_LINE = "LOAD_OVER_BUDGET="       # `load-budget check` 가 퇴행이
 PASSED_RESULTS = frozenset({"Passed", "Skipped"})
 # 부모 보고(`AutomationPerBackend`)에서 제 보고 없이 끝나도 크래시로 세지 않는 백엔드 결과(종료 코드 표의 label). 건너뜀은 보고 없이 끝날 수 있다.
 SKIP_EXIT_LABELS = frozenset({AppExitLabel.Skipped, AppExitLabel.RHIUnusableHere})
+UNFINISHED_RESULT = "unfinished"      # 부모 보고가 아직 거두지 않은 자식에 적는 결과(`AutomationPerBackend` — 부모가 시한에 끊기면 이대로 남는다)
 CRASH_RESULT = "Crash"               # 보고 없이 끝난 단계의 결과(`read_stage_runs` 가 짓는다)
 DUMP_PATH = re.compile(r"\S+\.dmp\b")
 

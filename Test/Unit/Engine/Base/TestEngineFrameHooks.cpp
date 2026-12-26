@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Delegate/Subscription.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineFrameHooks.h"
 
@@ -17,6 +18,11 @@ namespace
         static EngineFrameExit returnFailed( const EngineFrameContext& /*context*/ ) { return ProcessExitCode::Failed; }
         static EngineFrameExit returnPassed( const EngineFrameContext& /*context*/ ) { return ProcessExitCode::Passed; }
     };
+
+    // 프레임 단계는 용도 없이 부를 수 없다 — 단계가 태그 인자를 잃으면 여기서 컴파일이 멈춘다.
+    static_assert( std::is_invocable_v<decltype( &EngineFrameHookList::notifyFrameBegin ), EngineFrameHookList&, const EngineFrameContext&> == false );
+    static_assert( std::is_invocable_v<decltype( &EngineFrameHookList::notifyFrameBegin ), EngineFrameHookList&, MemoryTag, const EngineFrameContext&> == false );
+    static_assert( std::is_invocable_v<decltype( &EngineFrameHookList::notifyFrameBegin ), EngineFrameHookList&, ScopedMemoryTag, const EngineFrameContext&> );
 } // namespace
 
 /**
@@ -37,8 +43,31 @@ SW_TEST_CASE( EngineFrameHooksTest, FirstExitCodeWins )
     passedHooks._onFrameEnd           = SW_DELEGATE_FUNCTION( EngineFrameExitDelegate, &EngineFrameHooksTestUtil::returnPassed );
     const Subscription    failedHook  = list.add( failedHooks );
     const Subscription    passedHook  = list.add( passedHooks );
-    const EngineFrameExit frameExit   = list.notifyFrameEnd( EngineFrameContext{} );
+    const EngineFrameExit frameExit   = list.notifyFrameEnd( ScopedMemoryTag{ MemoryTag::EngineMisc }, EngineFrameContext{} );
     SW_EXPECT_TRUE( frameExit == EngineFrameExit{ ProcessExitCode::Failed } );
+}
+
+/**
+ * @brief [EngineFrameHooksTest] 부르는 줄이 연 용도 구간은 그 호출에만 걸리고, 끝나면 앞의 태그로 돌아온다
+ */
+SW_TEST_CASE( EngineFrameHooksTest, StepRunsUnderCallerMemoryTag )
+{
+    if constexpr ( kMemoryTagScopesEnabled )
+    {
+        const MemoryTag     previousTag = Memory::getCurrentMemoryTag();
+        MemoryTag           hookTag     = MemoryTag::Unknown;
+        EngineFrameHookList list;
+        EngineFrameHooks    hooks{};
+        hooks._onFrameBegin     = SW_DELEGATE_LAMBDA( EngineFrameDelegate, [&hookTag]( const EngineFrameContext& /*context*/ ) { hookTag = Memory::getCurrentMemoryTag(); } );
+        const Subscription hook = [&]()
+        {
+            const ScopedMemoryTag subscribeScope{ MemoryTag::Unknown };
+            return list.add( hooks );
+        }();
+        list.notifyFrameBegin( ScopedMemoryTag{ MemoryTag::Audio }, EngineFrameContext{} );
+        SW_EXPECT_TRUE( hookTag == MemoryTag::Audio );
+        SW_EXPECT_TRUE( Memory::getCurrentMemoryTag() == previousTag );
+    }
 }
 
 SW_TEST_FILE_END()

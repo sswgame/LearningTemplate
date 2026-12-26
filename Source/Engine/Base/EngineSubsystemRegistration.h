@@ -309,12 +309,13 @@ namespace sw
         };
 
         /**
-         * @brief 등록 줄 형식 @p T 의 할당 용도입니다 — 서브시스템이면 그 형식의 `kSubsystemMemoryTag`, 인터페이스만 거는 줄(서브시스템이 아닌 창구)은 `Subsystem` 기본값과 같은 EngineMisc 다.
+         * @brief 등록 줄 형식 @p T 의 할당 용도입니다 — 서브시스템이면 그 형식의 `kSubsystemMemoryTag`, 인터페이스만 거는 줄(서브시스템이 아닌 창구)은 EngineMisc 다. 용도를 적지 않은 서브시스템은 컴파일 오류다.
          * @details 공장 본문이 태그를 적지 않게 등록 줄이 형식에서 읽는다(`createSubsystems` 가 공장마다 건다). 등록 줄은 형식을 완전히 보는 .cpp 에 있다.
          */
         template <class T, class = void>
         struct EngineSubsystemMemoryTag
         {
+            static_assert( std::is_base_of_v<Subsystem, T> == false, "A subsystem states its memory tag (SW_SUBSYSTEM_NAME( Name, MemoryTag::... ))" );
             static constexpr MemoryTag kValue = MemoryTag::EngineMisc;
         };
         template <class T>

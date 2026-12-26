@@ -59,7 +59,7 @@ namespace sw::editor
         EditorInputActionSubsystem& operator=( const EditorInputActionSubsystem& ) = delete;
 
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
-        SW_SUBSYSTEM_NAME( "EditorInputActionSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorInputActionSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override
         {
             _listQueuedCommand.clear();

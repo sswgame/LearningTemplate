@@ -30,8 +30,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(창을 쓰는 서브시스템이 의존 항목으로 가리킨다). */
-        SW_SUBSYSTEM_NAME( "MainWindow" );
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
+        SW_SUBSYSTEM_NAME( "MainWindow", MemoryTag::EngineMisc );
 
         /**
          * @brief 보는 사람이 없는 실행인지입니다 — 무인(`-unattended`)이고, 사람이 검증을 지켜보는 표시(`SW_SHOW_WINDOWS=1`, `preflight.sh --show`)가 없을 때 true 입니다.

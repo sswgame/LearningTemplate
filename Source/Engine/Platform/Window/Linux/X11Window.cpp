@@ -607,7 +607,7 @@ namespace sw
         return true;
     }
 
-    bool X11Window::processMessages()
+    bool X11Window::processMessages( const ScopedMemoryTag& /*memoryScope*/ )
     {
         if ( _pX11Display == nullptr )
             return _bShouldClose == SW_FALSE;
@@ -830,7 +830,7 @@ namespace sw
         return false;
     }
 
-    void X11Window::waitForMessages( uint32 timeoutMilliseconds )
+    void X11Window::waitForMessages( const ScopedMemoryTag& /*memoryScope*/, uint32 timeoutMilliseconds )
     {
         if ( _pX11Display == nullptr )
             return;

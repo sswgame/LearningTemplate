@@ -39,7 +39,7 @@ namespace sw
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 진단 업로드
-        SW_SUBSYSTEM_NAME( "TelemetryUploadSubsystem" );
+        SW_SUBSYSTEM_NAME( "TelemetryUploadSubsystem", MemoryTag::Game );
 
         /** @param settings 팩 설정입니다. 게임 인스턴스의 칸이라 이 객체보다 오래 삽니다. */
         explicit TelemetryUploadSubsystem( const GameSettings& settings );

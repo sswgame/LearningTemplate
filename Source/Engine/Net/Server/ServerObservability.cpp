@@ -10,7 +10,6 @@
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
@@ -120,7 +119,7 @@ namespace sw
         transportSettings._maxConnections = config._ops._maxConnections;
         transportSettings._idleTimeout    = config._ops._idleTimeout;
         opsSettings._requestTimeout       = config._ops._requestTimeout;
-        _opsEndpoint                      = make_unique<OpsHTTPEndpoint>( engine::getSubsystem<DeterministicRunSubsystem>().getClock() );
+        _opsEndpoint                      = make_unique<OpsHTTPEndpoint>( ClockReference::realTime() ); // 바깥 감시자의 소켓을 기다린다 — 배속 실행의 엔진 시계로 재면 요청이 오기 전에 마감이 지난다
         if ( _opsEndpoint->initialize( std::move( opsTransport ), transportSettings, opsSettings, *_metricRegistry, _healthRegistry.get() ) == false )
         {
             _opsEndpoint.reset();
@@ -152,7 +151,7 @@ namespace sw
         _loadWindowBusyNanoseconds = 0;
     }
 
-    void ServerObservability::recordTick( Duration tickTime, uint64 tickCount, int32 connectionCount, uint32 droppedTickTotal, MonotonicNanoseconds now )
+    void ServerObservability::recordTick( const ScopedMemoryTag& /*memoryScope*/, Duration tickTime, uint64 tickCount, int32 connectionCount, uint32 droppedTickTotal, MonotonicNanoseconds now )
     {
         _pTickHistogram->observe( tickTime.toSeconds() );
         _healthRegistry->markTick( now );
@@ -180,7 +179,7 @@ namespace sw
         _pDroppedTickCounter->add( dropped );
     }
 
-    void ServerObservability::markAlive( MonotonicNanoseconds now )
+    void ServerObservability::markAlive( const ScopedMemoryTag& /*memoryScope*/, MonotonicNanoseconds now )
     {
         _healthRegistry->markTick( now );
     }
@@ -231,7 +230,7 @@ namespace sw
         }
     }
 
-    void ServerObservability::updateEverySecond( MonotonicNanoseconds now, int32 connectionCount )
+    void ServerObservability::updateEverySecond( const ScopedMemoryTag& /*memoryScope*/, MonotonicNanoseconds now, int32 connectionCount )
     {
         if ( now < _nextProcessSample )
             return;

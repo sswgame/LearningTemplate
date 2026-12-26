@@ -10,7 +10,6 @@
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
@@ -24,6 +23,7 @@
 namespace sw
 {
     struct FrameViewports;
+    struct ScopedMemoryTag;
     enum class RHIBackend : uint32;
     enum class RHIDeviceLostPolicy : uint8;
     enum class WindowLifecycleEvent : uint8;
@@ -55,9 +55,9 @@ namespace sw
         [[nodiscard]] RHIInitResult       getRHIInitResult() const override;
         [[nodiscard]] const IRHIDevice*   findDevice() const override;
         [[nodiscard]] RenderThread*       findRenderThread() const override { return _pRenderThread; }
-        void                              flushSubmittedPackets() override;
+        void                              flushSubmittedPackets( const ScopedMemoryTag& memoryScope ) override;
         void                              waitRenderThreadIdle( RHIWaitIdleReason reason ) override;
-        void                              submitFrame( RealSeconds renderDeltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, FrameDrawMode drawMode ) override;
+        void                              submitFrame( const ScopedMemoryTag& memoryScope, RealSeconds renderDeltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, FrameDrawMode drawMode ) override;
         [[nodiscard]] bool                hasPendingBackendChange() const override;
         [[nodiscard]] BackendChangeResult applyPendingBackendChange() override;
         void                              resetViewTargets() override;
@@ -147,9 +147,8 @@ namespace sw
     class SW_API EngineRendererSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EngineRenderer" );
-        static constexpr MemoryTag         kSubsystemMemoryTag = MemoryTag::RenderCPU;
-        static constexpr SubsystemHostMask kSubsystemHost      = EngineSubsystemHost::kClient; ///< 전용 서버는 만들지 않는다(등록 줄이 읽는다)
+        SW_SUBSYSTEM_NAME( "EngineRenderer", MemoryTag::RenderCPU );
+        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient; ///< 전용 서버는 만들지 않는다(등록 줄이 읽는다)
 
         /** @brief 인자는 `EngineRenderer` 의 것입니다. */
         EngineRendererSubsystem( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem );

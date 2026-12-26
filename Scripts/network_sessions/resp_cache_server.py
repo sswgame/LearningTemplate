@@ -9,6 +9,7 @@ import socketserver
 import threading
 import time
 from collections import Counter
+from typing import Callable
 
 from common.key_tables import ScriptMember
 
@@ -20,6 +21,7 @@ class _CacheState:
 
     def __init__(self) -> None:
         self.lock = threading.RLock()
+        self.clock: Callable[[], float] = time.monotonic   # 만료를 재는 초
         self.command_counts: Counter[str] = Counter()   # 받은 명령 이름 → 수. 서버가 이 캐시를 정말 썼는지 판정이 본다
         self.values: dict[bytes, bytes] = {}
         self.scores: dict[bytes, dict[bytes, float]] = {}
@@ -28,7 +30,7 @@ class _CacheState:
         self.watchers: dict[bytes, set[_CacheHandler]] = {}
 
     def drop_expired(self, key: bytes) -> None:
-        if key in self.expires and time.monotonic() >= self.expires[key]:
+        if key in self.expires and self.clock() >= self.expires[key]:
             self.remove(key)
 
     def remove(self, key: bytes) -> bool:
@@ -149,7 +151,7 @@ class _CacheHandler(socketserver.StreamRequestHandler):
             state.remove(key)
             state.values[key] = command[2]
             if b"PX" in list_option:
-                state.expires[key] = time.monotonic() + int(command[3 + list_option.index(b"PX") + 1]) / 1000.0
+                state.expires[key] = state.clock() + int(command[3 + list_option.index(b"PX") + 1]) / 1000.0
             state.touch(key)
             return b"+OK\r\n"
         if name == b"DEL":
@@ -159,7 +161,7 @@ class _CacheHandler(socketserver.StreamRequestHandler):
         if name == b"PEXPIRE":
             exists = key in state.values or key in state.scores
             if exists:
-                state.expires[key] = time.monotonic() + int(command[2]) / 1000.0
+                state.expires[key] = state.clock() + int(command[2]) / 1000.0
             return b":%d\r\n" % exists
         if name == b"INCRBY":
             value = int(state.values.get(key, b"0")) + int(command[2])
@@ -202,8 +204,9 @@ class RESPCacheServer(socketserver.ThreadingTCPServer):
         super().__init__(("127.0.0.1", 0), type("_BoundCacheHandler", (_CacheHandler,), {"state": self.state}))
         threading.Thread(target=self.serve_forever, daemon=True).start()
 
-    def make_config_entry(self, prefix: str) -> dict:
-        """서버 설정 `_mapCache` 의 한 줄 - 이 서버를 가리키고 키에 `<prefix>:` 를 붙인다."""
+    def make_config_entry(self, prefix: str, clock: Callable[[], float]) -> dict:
+        """서버 설정 `_mapCache` 의 한 줄 - 이 서버를 가리키고 키에 `<prefix>:` 를 붙인다. 만료는 그 서버들이 읽는 시계 @p clock(초, `MultiProcessSession.clock`)으로 잰다."""
+        self.state.clock = clock
         return {_CacheField._driver: "resp", _CacheField._endpoint: f"127.0.0.1:{self.server_address[1]}?prefix={prefix}:"}
 
     def __exit__(self, *exc: object) -> None:
