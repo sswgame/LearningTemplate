@@ -5,21 +5,21 @@
 
 from __future__ import annotations
 
-import contextlib
-import math
 import os
 import re
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Callable, Iterable, Iterator, Mapping, Sequence
+from typing import Callable, Iterable, Mapping, Sequence
 
 from common.key_tables import ReportKey, read_script_time_limit
 from common.script_command import COMMANDS, run_command
 from common.run_process import CancellationToken, ExitCode, run_process, spawn_process
 from common.git import get_main_working_tree
+from common.host_platform import create_named_semaphore, is_windows_host
 from common.app_run import PASSED_RESULTS, find_result_lines, is_passed_result, read_last_result_line, read_stage_report
 from common.project_constants import DIR_AUTOMATION, PUSHED_BASE
 from common.verify_config import OUT_OF_MEMORY_PATTERN, count_memory_jobs
@@ -139,7 +139,7 @@ class StageContext:
         self.quarantine_exclude = quarantine_exclude
         self._local = threading.local()
         self._build_lock = threading.Lock()
-        self._running_builds = 0
+        self._has_build_tokens = False
         # 기록 이름 → (단계 시간 표 · 끝 줄에 붙일 한 칸, 단계 시간을 쌓을 이름). 범위로 돈 gpu-release 는 제 이름으로 쌓아 전체 실행의 p50 을 흐리지 않는다.
         self.stage_notes: dict[str, tuple[str, str]] = {}
         # --from 이 건너뛰었고 기록이 이 커밋을 덮지 못한 앞 단계 기록 이름(실행기가 고를 때 채운다). 그 단계가 짓는 것을 뒤 단계가 직접 짓는다.
@@ -302,30 +302,51 @@ class StageContext:
             self.record_failure(title, "Exit", f"exit={code}{f' · {last}' if last else ''}", log=log, rerun=" ".join(command))
         return code
 
-    @contextlib.contextmanager
-    def _count_build(self) -> Iterator[None]:
-        """`build` 안에 있는 빌드를 센다(갈래 스레드끼리)."""
+    def _share_build_tokens(self) -> dict[str, str]:
+        """
+        이 실행의 모든 빌드(배포 굽기가 안에서 부르는 호스트 빌드도)가 논리 코어 수만큼의 토큰 하나를 나눠 쓰게 하는 환경 변수. ninja 1.13 의 GNU Make jobserver 다
+        (https://ninja-build.org/manual.html "GNU Jobserver support" — Windows 는 `--jobserver-auth=<세마포어 이름>`, 명령줄에 `-j` 가 있으면 쓰지 않는다).
+        예전에는 띄울 때의 빌드 수로 `-j` 를 나눠, 다른 갈래가 끝나도 Debug 가 끝까지 코어 절반만 썼다(2026-12-27, 링크 하나만 도는 325 초 동안에도).
+        토큰은 공평하지 않다. 늦게 뜬 빌드는 앞 빌드의 띄울 일이 떨어질 때까지 하나씩만 돈다(ninja 1.13.2 로 잰 결과).
+        그래도 띄울 일이 있는 한 토큰은 놀지 않아, 모두 끝나는 시각은 코어를 고정으로 나눌 때보다 이르다.
+        부하 상한 `-l` 은 쓰지 않는다. Windows 의 ninja 부하는 우선순위를 가리지 않는 CPU 사용률이라 idle 우선순위 일이 코어를 채우면 빌드가 일을 하나씩만 띄운다.
+        shortcut: Windows 만이다. Linux 는 fifo 방식이라 따로 만들어야 한다, 묶음 검증을 Linux 호스트에서 돌릴 때 더한다.
+        """
+        if not is_windows_host():
+            return {}
+        name = f"sw-preflight-{os.getpid()}"
         with self._build_lock:
-            self._running_builds += 1
-        try:
-            yield
-        finally:
-            with self._build_lock:
-                self._running_builds -= 1
+            if not self._has_build_tokens and not self.options.dry_run:
+                create_named_semaphore(name, os.cpu_count() or 1)
+                self._has_build_tokens = True
+        return {"MAKEFLAGS": f"--jobserver-auth={name}"}
+
+    def build_chains(self, *list_chain: Sequence[str]) -> None:
+        """
+        프리셋 사슬들을 겹쳐 짓는다. 사슬 안은 차례대로다(뒤 프리셋이 앞 프리셋의 산출물을 쓴다). 하나가 져도 나머지는 끝까지 짓고, 진 까닭을 모아 `StageFailedError` 로 낸다.
+        줄 머리 · 시한은 부른 스레드의 것이고, 사슬이 적은 실패 수도 부른 스레드에 더한다. --dry-run 은 차례로 찍는다.
+        """
+        scope, limit = self.stage_scope, self.time_limit
+
+        def build_chain(list_preset: Sequence[str]) -> tuple[str, int]:
+            self.enter_stage(*scope)
+            self.use_time_limit(limit)
+            try:
+                for preset in list_preset:
+                    self.build(preset)
+            except StageFailedError as failed:
+                return str(failed), self.recorded_count
+            return "", self.recorded_count
+
+        recorded = self.recorded_count
+        with ThreadPoolExecutor(max_workers=1 if self.options.dry_run else len(list_chain)) as executor:
+            list_result = list(executor.map(build_chain, list_chain))
+        self._local.recorded = recorded + sum(count for _, count in list_result)
+        if list_reason := [reason for reason, _ in list_result if reason]:
+            raise StageFailedError(" · ".join(list_reason))
 
     def build(self, preset: str) -> None:
-        """구성 → 빌드. 겹쳐 도는 빌드가 있으면 `-j` 를 나눠 받는다(`_build_counted`)."""
-        with self._count_build():
-            self._build_counted(preset)
-
-    def _build_counted(self, preset: str) -> None:
-        """
-        `cmake --build` 를 띄울 때 함께 도는 빌드 수로 논리 코어를 나눠 `-j` 를 준다(혼자면 ninja 기본값).
-        부하 상한 `-l` 은 쓰지 않는다. Windows 의 ninja 부하는 우선순위를 가리지 않는 CPU 사용률이라(ninja 1.12.1 util.cc GetLoadAverage), build 단계 중에 뜨는
-        idle 우선순위 tidy 가 남는 코어를 채우면 빌드가 일을 하나씩만 띄운다.
-        shortcut: -j 는 띄울 때 정해진다. 먼저 끝난 갈래의 코어는 다음에 띄우는 빌드부터 쓰고, 구성이 다른 갈래의 시작보다 먼저 끝나면 몫이 크게 잡힌다.
-        jobserver 를 받는 ninja(1.13)로 올리면 토큰 나눔으로 바꾼다.
-        """
+        """구성 → 빌드. 겹쳐 도는 빌드와 코어를 나눈다(`_share_build_tokens`)."""
         logs = f"build/{preset}/Testing/Logs"
         configure = ["cmake", "--preset", preset]
         self.announce(f"{preset} build")
@@ -334,11 +355,8 @@ class StageContext:
                 any(NINJA_DENIED_TEXT in line for line in read_lines(self.root / logs / "verify.configure.log")) and self.run(configure, f"{logs}/verify.configure.log") == 0):
             self.record_failure(f"{preset} configure", "Build", "구성이 졌다", log=f"{logs}/verify.configure.log", rerun=" ".join(configure))
             raise StageFailedError(f"{preset} configure")
-        with self._build_lock:
-            running = self._running_builds
-        share = ["-j", str(math.ceil((os.cpu_count() or 1) / running))] if running > 1 else []
-        build = ["cmake", "--build", "--preset", preset, "--", "-k", "0", *share]
-        if self.run(build, f"{logs}/verify.build.log") != 0:
+        build = ["cmake", "--build", "--preset", preset, "--", "-k", "0"]
+        if self.run(build, f"{logs}/verify.build.log", extra_environment=self._share_build_tokens()) != 0:
             self.show_matches(f"{logs}/verify.build.log", "error|FAILED", MAX_SHOWN_LINES)
             first = next((line for line in read_lines(self.root / logs / "verify.build.log") if re.search("error|FAILED", line)), "빌드가 졌다")
             self.record_failure(f"{preset} build", "Build", first, log=f"{logs}/verify.build.log", rerun=" ".join(build))

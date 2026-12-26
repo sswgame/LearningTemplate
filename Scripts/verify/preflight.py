@@ -9,7 +9,7 @@
   실제 실행은 시작에서 git 훅을 다시 깐다(`setup` 이 까는 것과 같다) — 훅이 부르는 명령 이름이 바뀌어도 이 검증 뒤의 push 는 새 꼴의 훅으로 간다.
 - 하위 명령 `startup-check`: 지어 둔 Ninja-Release App 을 짧은 시한으로 띄워 모듈 형식 등록을 마치고 주 창을 여는지 본다. build 단계가 Release 빌드 바로 뒤에 부르고, 지면 뒤 빌드 · 테스트를 돌리지 않는다.
 - 하위 명령 `shipping-check [--skip-build]`: 배포 구성 기동 · 종료 확인(`shipping_check.py`) 하나만 돈다. build 단계가 자식으로 이것을 부른다.
-- 하위 명령 `tidy --sha <sha>`: 바뀐 파일 clang-tidy 하나만 돌고 결과를 제 로그 끝 줄(TIDY_RESULT=) · 통과 기록(tidy)에만 남긴다. 묶음 검증이 Release 빌드 뒤 떼어 띄우고 기다리지 않는다.
+- 하위 명령 `tidy --sha <sha>`: 바뀐 파일 clang-tidy 하나만 돌고 결과를 제 로그 끝 줄(TIDY_RESULT=) · 통과 기록(tidy)에만 남긴다. 묶음 검증이 push 를 막는 단계를 끝낸 뒤 떼어 띄우고 기다리지 않는다.
   다음 실행이 시작에서 그 끝 줄을 찍는다(판정 · 끝 줄에 넣지 않는다). 떼어 띄우는 단계(`BackgroundStage`)마다 이 꼴의 하위 명령이 단계 표에서 생긴다.
 - 지면 끝 줄은 WINDOWS_FAILED · CHANGED_FAILED(뒤 단계를 시작하지 않는다), WINDOWS_OK 뒤에는 LINUX_FAILED 다.
 - load 는 gpu-release 뒤 묶음마다 돌고 push 를 막는다. 부하 시나리오의 profile.report.json 을 `load-budget check` 가 Scripts/verify/LoadBudgets.json 과 견준다(규모마다의 예산 · 증가율 · 메모리 기울기).
