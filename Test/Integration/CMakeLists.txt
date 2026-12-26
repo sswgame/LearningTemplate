@@ -120,11 +120,11 @@ sw_add_test(Build.RetiredLayout LABEL nogpu TIMEOUT 60
 sw_add_test(Build.Layout LABEL nogpu TIMEOUT 60
 	COMMAND ${CMAKE_COMMAND} "-DBUILD_DIR=${CMAKE_BINARY_DIR}" -P "${CMAKE_SOURCE_DIR}/cmake/ScriptMode/CheckBuildFolders.cmake")
 
-# 스크립트 자체 테스트 — `Scripts/<폴더>[/<하위 폴더>]/tests/test_*.py` 를 모두 돈다. 손으로 한 줄씩 등록하면 빠뜨린다(test_cook_code_digest ·
+# 스크립트 자체 테스트 — `Scripts/<폴더>/tests/test_*.py` 를 모두 돈다. 손으로 한 줄씩 등록하면 빠뜨린다(test_cook_code_digest ·
 # test_shipping_host_defaults 가 빠져 있었다). 무엇을 보는지는 각 파일 머리말에 있다.
 # 이름은 `Scripts.<줄기의 낙타 이름>`(test_move_asset.py → Scripts.MoveAsset). cmake 를 부르는 테스트는 손으로 돌릴 때와 같게 PATH 의 cmake 를 쓴다(`common.cmake_build.find_cmake`).
 # 도구 정책 훅의 판정 테스트(`.claude/hooks/test_*.py`)도 함께 돈다 — 손으로만 돌면 규칙 데이터가 바뀌어도 모른다.
-file(GLOB list_script_test CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Scripts/*/tests/test_*.py" "${CMAKE_SOURCE_DIR}/Scripts/*/*/tests/test_*.py" "${CMAKE_SOURCE_DIR}/.claude/hooks/test_*.py")
+file(GLOB list_script_test CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Scripts/*/tests/test_*.py" "${CMAKE_SOURCE_DIR}/.claude/hooks/test_*.py")
 foreach(script_test IN LISTS list_script_test)
 	get_filename_component(script_test_stem "${script_test}" NAME_WE)
 	string(REGEX REPLACE "^test_" "" script_test_stem "${script_test_stem}")
@@ -185,7 +185,7 @@ if(TARGET OnlineLoadBot)
 		PROPERTIES PASS_REGULAR_EXPRESSION "kMaxBotCount")
 
 	# 온라인 부하(라벨 `load`) — 시나리오마다 봇 수 둘(프로세스 하나씩). 이름 `OnlineLoadBot.load.<시나리오>.x<봇 수>` 와 보고 자리 `Automation/online.<시나리오>/<프로세스>/loadbot.report.json` 은
-	# 부하 예산 비교기(Scripts/verify/preflight/load_report.py)의 약속이다. 시나리오의 `_clients` 가 작은 규모이고 도착률은 봇이 같은 비율로 올린다. 오류 하나 · 원장 불균형이면 항목이 지고,
+	# 부하 예산 비교기(Scripts/verify/load_report.py)의 약속이다. 시나리오의 `_clients` 가 작은 규모이고 도착률은 봇이 같은 비율로 올린다. 오류 하나 · 원장 불균형이면 항목이 지고,
 	# 지연 · 버린 도착 · 규모 사이 증가율은 load 단계의 비교기가 본다. 외부 저장소(`--store-config`)는 띄울 서비스가 있어야 해 여기 없다.
 	foreach(online_load_scenario IN ITEMS login_storm chat_send_p99 friend_presence_fanout ledger_mix game_udp_session)
 		foreach(online_load_clients IN ITEMS 100 400)

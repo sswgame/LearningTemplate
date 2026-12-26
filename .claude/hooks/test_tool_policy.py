@@ -118,12 +118,12 @@ class RefusalTest(PolicyTestCase):
                           ["echo x | cat > /dev/null", "cat > /dev/null <<'EOF'\nx\nEOF", "cat < a.txt", "cat a.txt"])
 
     def test_preflight_in_a_pipe_or_shell_background(self) -> None:
-        script = "bash Scripts/verify/preflight/preflight.sh --no-linux"
+        script = "bash Scripts/verify/preflight.sh --no-linux"
         self.assert_shell("no-piped-preflight",
                           [f"{script} | tail -40", f"{script} 2>&1 | tee build/p.log", f"cd D:/P && {script} |& tail", f"{script} 2>&1|grep OK", f"{script} > build/p.log 2>&1 &",
                            f"(cd D:/P && {script} > p.log 2>&1) &", f"{script} >&p.log & echo started", "py -3 -m Scripts preflight --no-linux | tail -3"],
                           [f"{script} > build/p.log 2>&1", f"{script} &> build/p.log", f"{script} || echo failed", f"{script} && echo ok", f"{script} >&2", f"{script} > a.log 2>&1; tail -3 a.log | grep OK",
-                           "git show HEAD:Scripts/verify/preflight/preflight.sh | head -3", "bash Scripts/verify/preflight/preflight.sh --help | head", "py -3 -m Scripts preflight --dry-run 2>&1 | tail -5"])
+                           "git show HEAD:Scripts/verify/preflight.sh | head -3", "bash Scripts/verify/preflight.sh --help | head", "py -3 -m Scripts preflight --dry-run 2>&1 | tail -5"])
 
     def test_build_only_in_main_tree(self) -> None:
         self.assert_shell("one-build-in-main-tree",
@@ -234,7 +234,7 @@ class AdviceTest(PolicyTestCase):
         self.assertEqual(self.run_call("Read", {"file_path": "D:/P/Source/Core/A.h"}, agent_id="s", agent_type="scout"), {})
 
     def test_commands_pick_their_skills(self) -> None:
-        for index, (command, name) in enumerate((("git merge --no-ff w-x", "code-review-and-quality"), ("git push origin a:main", "preflight"), ("bash Scripts/verify/preflight/preflight.sh > p.log 2>&1", "preflight"),
+        for index, (command, name) in enumerate((("git merge --no-ff w-x", "code-review-and-quality"), ("git push origin a:main", "preflight"), ("bash Scripts/verify/preflight.sh > p.log 2>&1", "preflight"),
                                                  ("py -3 -m Scripts move-asset a b", "deprecation-and-migration"), ("py -3 -m Scripts linux-verify all", "linux-verify"),
                                                  ("cd build/Bin && ./App.exe -EnableEditor -scenario=a", "scenario-debug"), ("./App.exe -gv_profileFrames=300", "performance-optimization"),
                                                  ("git worktree add -b w-x D:/LT-wt/x main", "Integration.md"))):

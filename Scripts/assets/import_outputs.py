@@ -16,7 +16,7 @@ import argparse
 import sys
 from dataclasses import dataclass, field
 
-from common.console_prompt import ask
+from assets.console_prompt import ask
 from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
 from assets.asset_guid import (META_EXTENSION, SIDECAR, SOURCE, Rules, classify, iterate_imported_sources, list_worktree_ids, load_rules,

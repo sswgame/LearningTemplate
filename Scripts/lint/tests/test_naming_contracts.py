@@ -19,7 +19,7 @@ from common.fixture_files import run_fixture_git  # noqa: E402
 from lint.class_members import collect_functions  # noqa: E402
 from lint.lint_rule import SourceFile  # noqa: E402
 from lint.lint_scope import LintScope  # noqa: E402
-from lint.rules.naming_contracts.naming_contracts import NamingContractsRule  # noqa: E402
+from lint.rules.naming_contracts import NamingContractsRule  # noqa: E402
 
 HEADER = """namespace sw
 {

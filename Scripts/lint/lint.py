@@ -1,7 +1,7 @@
 """
 Scripts/lint/lint.py
 
-린트 입구 하나 — 규칙은 `Scripts/lint/rules/<규칙>/<규칙>.py` 의 `LintRule` 하위 클래스다(`lint_rule.py`).
+린트 입구 하나 — 규칙은 `Scripts/lint/rules/*.py` 의 `LintRule` 하위 클래스다(`lint_rule.py`).
 
   py -3 -m Scripts lint                 # 커밋 훅: 모든 규칙이 스테이지된 파일만 본다(LintScope) + 포맷
   py -3 -m Scripts lint --all           # 묶음 검증: 모든 규칙이 저장소 전체를 본다 + 포맷(preflight.sh 첫 단계)

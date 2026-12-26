@@ -1,7 +1,7 @@
 """
 Scripts/lint/lint_rule.py
 
-린트 규칙의 기반 — 규칙 하나 = `LintRule` 하위 클래스 하나 = `rules/<규칙>/` 폴더 하나(+ 표). 폴더를 더하면 규칙이 생기고 지우면 사라진다(clang-tidy 의 check 등록과 같은 자리).
+린트 규칙의 기반 — 규칙 하나 = `rules/` 모듈의 `LintRule` 하위 클래스 하나(+ 표). 클래스를 더하면 규칙이 생기고 지우면 사라진다(clang-tidy 의 check 등록과 같은 자리).
 
 린트는 형식 · 빌드로 막지 못하는 틈에만 둔다(CLAUDE.md 원칙 1). 규칙을 더하기 전에 형식 · API · 빌드 경계(`Config/Build/Layers/*.toml` 의 층
 `#error` 가드)로 막을 수 없는지 먼저 본다 — `why_not_type` 을 한 줄로 채우지 못하면 린트가 아니다.
@@ -36,7 +36,7 @@ from common.parallel import flat_map_in_processes
 from lint.index_cache import ResultStore, digest_file, get_working_tree_key, remember_result
 from lint.rule_tables import RULE_FOLDER, TABLE_FOLDER, Baseline, ExceptionTable, get_table_path, read_rule_table
 
-RULES_FOLDER = Path(__file__).resolve().parent / "rules"   # 규칙마다 폴더(규칙 · 그 규칙만 쓰는 도우미 · 표). 함께 쓰는 도우미 · 명령은 lint/ 에 남는다
+RULES_FOLDER = Path(__file__).resolve().parent / "rules"   # 규칙과 그 규칙만 쓰는 도우미. 함께 쓰는 도우미 · 명령은 lint/ 에 남는다
 GROUPS = ("경계", "모양", "이름", "셰이더", "참조", "래칫")   # `--list` 와 도는 차례
 
 
@@ -320,8 +320,7 @@ def import_rule_classes(list_module: Sequence[str]) -> list[type[LintRule]]:
 @functools.cache
 def find_rules(root: Path) -> dict[str, LintRule]:
     """id → 규칙. `Scripts/lint/rules/` 의 모듈이 정의한 `LintRule` 하위 클래스를 모두 모은다(차례는 갈래 · id). 갈래가 표에 없거나 id 가 겹치면 멈춘다(표 경로를 id 로 짓는다)."""
-    list_module = sorted(".".join(path.relative_to(RULES_FOLDER).with_suffix("").parts) for path in RULES_FOLDER.rglob("*.py"))
-    list_rule = [rule_class(root) for rule_class in import_rule_classes([f"lint.rules.{name}" for name in list_module])]
+    list_rule = [rule_class(root) for rule_class in import_rule_classes([f"lint.rules.{path.stem}" for path in sorted(RULES_FOLDER.glob("*.py"))])]
     id_count = collections.Counter(rule.id for rule in list_rule)
     list_bad = [rule.id for rule in list_rule if rule.group not in GROUPS or id_count[rule.id] > 1]
     if list_bad:

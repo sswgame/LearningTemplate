@@ -31,7 +31,7 @@ from packaging.build_package import (  # noqa: E402
     ANDROID_PLATFORM, DESKTOP_PLATFORM, MAP_TARGET_EXECUTABLE, WEB_PLATFORM, PackageCommand, PackageError, PackageRequest,
     find_preset, make_server_config_path, make_staging_dir, select_staged_entries, stage_package, verify_package,
 )
-from packaging.pack_files import BUILD_RECORD_FILE_NAME, COOK_RECORD_FILE_NAME, NOTICE_FILE_NAME, list_pack_name_of_game  # noqa: E402
+from assets.pack_files import BUILD_RECORD_FILE_NAME, COOK_RECORD_FILE_NAME, NOTICE_FILE_NAME, list_pack_name_of_game  # noqa: E402
 
 
 def _write_files(staging: Path, list_relative: list[str]) -> None:

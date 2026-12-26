@@ -577,7 +577,7 @@ function(sw_add_content_module_check)
 		INPUT_LIST "${SW_INTERMEDIATE_DIR}/Reflection/ContentModuleInputs.list"
 		STAMP "${SW_INTERMEDIATE_DIR}/Reflection/ContentModules.stamp"
 		COMMAND_NAME require-content-modules
-		SCRIPT build_checks/require_content_modules.py
+		SCRIPT assets/require_content_modules.py
 		COMMENT "[Reflection] Checking that content uses only modules its domain has"
 	)
 endfunction()

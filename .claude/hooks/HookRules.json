@@ -145,7 +145,7 @@
       "name": "no-piped-preflight",
       "kind": "shell",
       "shell": "(?m)^(?:(?:bash|sh) \\S*preflight\\.sh|(?:py|python3?)(?: -3)?(?: -X \\S+)? -m Scripts preflight\\b)(?!.* (?:--help|--dry-run)\\b).*(?: &$|\\n\\| )",
-      "hint": "파이프 · `&` 로 띄운 preflight 는 멈춰도 본체와 App.exe 가 남는다. 대신 `bash Scripts/verify/preflight/preflight.sh --no-linux > <파일> 2>&1` 을 run_in_background 로."
+      "hint": "파이프 · `&` 로 띄운 preflight 는 멈춰도 본체와 App.exe 가 남는다. 대신 `bash Scripts/verify/preflight.sh --no-linux > <파일> 2>&1` 을 run_in_background 로."
     },
     {
       "name": "one-build-in-main-tree",

@@ -22,7 +22,7 @@ from common.exit_code import ExitCode  # noqa: E402
 
 
 #: 명령이 든 폴더 → 목록 머리. 폴더 이름이 그대로 머리인 것은 적지 않는다. 빌드 내부 폴더는 `--help --all` 에서만 보인다(사람이 치지 않는다).
-FOLDER_TITLES = {"build_checks": "build_checks (빌드 중 CMake 가 부른다)", "network_sessions":"network_sessions (ctest 항목이 부른다)", "generators": "generators (빌드가 부른다)"}
+FOLDER_TITLES = {"network_sessions": "network_sessions (ctest 항목이 부른다)", "generators": "generators (빌드가 부른다)"}
 INTERNAL_FOLDERS = ("generators",)
 
 

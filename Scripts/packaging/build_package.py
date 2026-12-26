@@ -66,7 +66,7 @@ from common.host_platform import executable_name, is_windows_host, HOST  # noqa:
 from common.project_constants import (  # noqa: E402
     ANDROID_SHIPPING_PRESET, DIR_CACHE, GAME_NAME, HOST_SHIPPING_SERVER_PRESET, SHIPPING_CLIENT_PRESET, WEB_SHIPPING_PRESET,
 )
-from packaging.pack_files import (  # noqa: E402
+from assets.pack_files import (  # noqa: E402
     BUILD_RECORD_FILE_NAME, CHUNK_FOLDER_NAME, COOK_RECORD_FILE_NAME, LIST_DOMAIN_FOLDER_NAME, NOTICE_FILE_NAME, PACK_FOLDER_NAME, PackageError, require_notice_file, select_staged_packs,
 )
 

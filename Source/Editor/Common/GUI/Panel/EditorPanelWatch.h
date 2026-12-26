@@ -109,7 +109,7 @@ namespace sw::editor
 
 /**
  * @brief 열린 @p TPanel 의 const 게터 @p pGetter 를 그대로 읽는 감시 값을 등록합니다(.cpp 의 파일 범위). 인자 차례는 `SW_AUTOMATION_GETTER_WATCH` 와 같습니다.
- * @details 패널이 닫혀 있으면 값이 없다(`EditorPanelWatch::readPanel`). 등록 줄의 이름 글자는 `Scripts/verify/scenario/affected_scenarios.py` · `feature_refs` 가 읽는다.
+ * @details 패널이 닫혀 있으면 값이 없다(`EditorPanelWatch::readPanel`). 등록 줄의 이름 글자는 `Scripts/verify/affected_scenarios.py` · `feature_refs` 가 읽는다.
  */
 #define SW_AUTOMATION_PANEL_WATCH( id, pName, pTooltip, TPanel, pGetter, source ) SW_AUTOMATION_WATCH( id, pName, pTooltip, (&::sw::editor::EditorPanelWatch::readGetter<TPanel, pGetter>), source )
 

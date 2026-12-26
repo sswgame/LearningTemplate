@@ -21,7 +21,7 @@ from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E4
 from lint.lint_rule import LintRule  # noqa: E402
 from lint.lint_scope import (clear_read_cache, get_repo_digest, list_repo_files, list_repo_folders, list_staged_with_unstaged_changes, make_staged_scope,  # noqa: E402
                              read_checkout_changes)
-from lint.rules.naming_words.naming_words import NamingWordsRule  # noqa: E402
+from lint.rules.naming_words import NamingWordsRule  # noqa: E402
 
 
 class StagedWithUnstagedChangesTest(unittest.TestCase):

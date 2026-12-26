@@ -1,0 +1,446 @@
+"""
+Scripts/verify/preflight_run.py
+
+묶음 검증의 실행기 — 차례 · 겹침 · 통과 기록 · 실패 처리만 안다. 무엇을 도는지는 `preflight_stages.py` 의 단계 클래스가 적는다(언리얼 BuildGraph 의 노드,
+Buildkite 의 step 과 같은 자리).
+
+- `StageContext`(`stage_context.py`) : 명령 하나를 돌리는 자리(`--dry-run` 은 찍기만) — 빌드 · ctest · 로그 요약처럼 단계가 함께 쓰는 모양.
+- `Stage` · `BackgroundStage` · `Job` · `Prerequisite` : 단계의 형식. 단계 하나 = 클래스 하나, 차례는 파일에 적은 차례다.
+- `PreflightRun` : 단계를 차례로 돌고, 갈래를 겹치고 합류하고, 뒤쪽 단계를 떼어 띄우고, 통과 · 시간을 적고, 지면 끝 줄을 찍고 멈춘다.
+"""
+
+from __future__ import annotations
+
+import abc
+import contextlib
+import time
+import traceback
+from concurrent.futures import Future, ThreadPoolExecutor
+from pathlib import Path
+from typing import Sequence
+
+from common.exit_code import ExitCode
+from verify.history_store import DEFAULT_DATABASE, compute_stage_p50, open_database
+from verify.stage_context import StageContext, StageFailedError, TimeLimit, make_windows_failure, read_lines
+from verify.verify_record import FAILURES_TABLE, format_duration, read_failures, reset_failures
+
+
+class RunStop(Exception):
+    """검증을 멈춘다 — 글은 찍을 끝 줄이다."""
+
+
+class Prerequisite(abc.ABC):
+    """단계가 도는 데 있어야 하는 것 — 이것을 만드는 단계를 건너뛰면 실행기가 뒤 단계에 필요한 것만 다시 마련한다."""
+
+    record: str | None = None   # 단계 차례(`Stage.steps`)에서 따로 적는 하위 통과 기록(`<단계 기록>.<이것>`). 없으면 단계 기록만 따른다
+
+    @abc.abstractmethod
+    def prepare(self, shell: StageContext) -> None:
+        """마련한다 — 지면 `StageFailedError`."""
+
+
+class Job(abc.ABC):
+    """한 단계 안에서 겹쳐 도는 갈래."""
+
+    name: str
+    record: str | None = None                 # Prerequisite.record 와 같다
+    provides: tuple[Prerequisite, ...] = ()   # 통과하면 함께 마련된 것 — 뒤 단계의 입력이 된다(배포 빌드 갈래가 사이에 짓는 서버 개발 빌드)
+
+    @abc.abstractmethod
+    def run(self, shell: StageContext) -> bool:
+        """통과했나."""
+
+
+class Stage(abc.ABC):
+    """단계 하나. 앞 단계는 파일에서 위에 적은 클래스다."""
+
+    name: str
+    last_start: str                                 # `--from` 이 이 이름까지면 돈다(제 이름이면 `--from` 으로 고를 수 있는 단계)
+    record: str | None = None                       # 통과 기록 · 단계 시간의 이름(없으면 적지 않는다)
+    blocks_push: bool = True                        # 거짓이면 WINDOWS_OK 뒤에 돌고, 져도 다음 단계를 돈다(끝에서 진다)
+    time_limit: str | None                          # 단계와 그 갈래가 띄우는 자식의 시한 칸(TimeLimits.json `_scripts`). None 은 자식을 띄우지 않는 단계뿐이다(`StageContext.run` 이 막는다)
+    log: str = ""                                   # 진 단계의 로그(실패 요약에 적는다)
+    inputs: tuple[Prerequisite, ...] = ()           # 앞 단계가 만든 것 가운데 있어야 하는 것. 만드는 앞 단계가 없으면 실행기가 시작에서 멈춘다
+    steps: tuple[Prerequisite | Job, ...] = ()      # 차례 — 입력은 앞에서 마련하고 갈래는 뒤에서 띄운다(단계 끝에서 모두 합류). 여기 적은 것이 이 단계가 만드는 것이다
+    standing_jobs: tuple[Job, ...] = ()             # 통과 기록으로 건너뛰는 단계여도 도는 갈래
+
+    def run(self, shell: StageContext) -> None:
+        """갈래를 띄운 뒤 앞에서 도는 일 — 지면 `StageFailedError`."""
+
+    def list_products(self) -> list[Prerequisite]:
+        """이 단계가 만드는 것(차례대로) — `steps` 의 입력과 갈래가 함께 마련하는 것(`Job.provides`). 이 단계를 건너뛰면 뒤 단계의 입력에 든 것만 실행기가 다시 마련한다."""
+        return [item for step in self.steps for item in (step.provides if isinstance(step, Job) else (step,))]
+
+    def make_failure(self, reason: str, sha: str) -> str:
+        """졌을 때의 끝 줄."""
+        return make_windows_failure(reason, sha)
+
+    def make_rerun(self) -> str:
+        """이 단계를 다시 돌리는 명령 — 실패 요약에서 더 좁은 명령(ctest -R · 시나리오 재현 줄)을 모르는 줄에 적는다."""
+        return f"bash Scripts/verify/preflight.sh --from {self.last_start}{' --no-linux' if self.blocks_push else ''}"
+
+
+class BackgroundStage(Stage):
+    """
+    입력이 마련되면 따로 된 프로세스로 떼어 띄우고 손을 떼는 단계. 합류하지 않으므로 끝 줄 · WINDOWS_OK · build/Verify/ok 어디에도 들지 않고, 이 실행이 끝나도 계속 돈다.
+    결과는 그 프로세스가 제 로그 끝 줄과 단계 기록에만 남기고, 다음 실행이 시작에서 읽어 보고만 한다(사용자 결정 2026-11-30: tidy 를 기다리지 않는다).
+    언리얼 Horde 의 정적 분석처럼 제출과 따로 도는 작업이다.
+    """
+
+    blocks_push = False
+    title: str
+    log: str
+    lock: str            # 떼어 낸 프로세스가 끝날 때까지 쥔다 — 둘이 같은 로그 · 캐시 · 빌드 폴더에 쓰지 않게
+    result_prefix: str   # 로그 끝에 덧붙이는 결과 줄의 머리
+
+    def make_command(self, sha: str) -> list[str]:
+        """떼어 띄울 명령 — `preflight <단계 이름> --sha <sha>`."""
+        return ["py", "-3", "-m", "Scripts", "preflight", self.name, "--sha", sha]
+
+    @abc.abstractmethod
+    def run_body(self, shell: StageContext) -> tuple[int, str]:
+        """떼어 낸 프로세스가 하는 일. (종료 코드, 결과 줄의 꼬리)를 돌려준다."""
+
+    def run_detached(self, shell: StageContext) -> int:
+        """떼어 낸 프로세스의 몸통 — 로그 끝에 결과 줄을 덧붙이고, 통과하면 기록을 이 커밋으로 옮기고, 단계 시간을 쌓는다."""
+        started = time.monotonic()
+        shell.use_time_limit(TimeLimit.start(self.time_limit))   # 실행기 밖에서 돌므로 여기서 잰다
+        shell.writes_failure_summary = False   # 결과는 아래 끝 줄 · 기록에만 — 본 실행의 실패 요약에 섞지 않는다
+        code, detail = self.run_body(shell)
+        result = "passed" if code == 0 else "failed"
+        path = shell.root / self.log
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8", newline="\n") as stream:
+            stream.write(f"{self.result_prefix}{result.upper()} sha={shell.sha} {detail}\n")
+        if code == 0:
+            shell.run_record_command("verify-history", "pass", self.record, shell.sha)
+        shell.run_record_command("verify-history", "stage", self.record, "--commit", shell.sha, "--result", result, "--seconds", str(int(time.monotonic() - started)))
+        return code
+
+    def read_last_result(self, root: Path) -> str:
+        """앞 실행이 남긴 마지막 결과 줄(없으면 빈 글)."""
+        return next((line for line in reversed(read_lines(root / self.log)) if line.startswith(self.result_prefix)), "")
+
+
+class PreflightRun:
+    def __init__(self, shell: StageContext, stages: Sequence[Stage]) -> None:
+        self.shell = shell
+        self.stages = stages
+        self._start_names = list_start_names(stages)
+        self._selected: list[Stage] = []
+        self._executor = ThreadPoolExecutor(max_workers=16)   # 갈래는 자식을 기다리기만 한다 — 한 번에 도는 갈래 수보다 많으면 된다
+        self._jobs: list[tuple[Job, Future[bool]]] = []
+        self._prepared: set[Prerequisite] = set()
+        self._background: set[str] = set()   # 떼어 띄운 단계
+        self._current: tuple[str, float] | None = None
+        self._expected: dict[str, float] = {}   # 기록 이름 → 지난 통과 p50(초)
+        self._times: list[tuple[str, str, float]] = []   # 끝의 단계 시간 표 — (기록 이름, 결과, 초)
+        list_made: list[Prerequisite] = []
+        for stage in stages:   # 시한 칸이 빠졌거나 입력을 만드는 앞 단계가 없으면 그 단계에 닿기 전에 시작에서 멈춘다(--dry-run 도)
+            self._start_limit(stage)
+            list_orphan = [type(item).__name__ for item in stage.inputs if item not in list_made]
+            if list_orphan:   # 입력으로 적기만 하고 아무도 마련하지 않으면 말없이 옛 산출물로 돈다(구운 팩이 그랬다)
+                raise ValueError(f"{stage.name} 단계의 입력 {' · '.join(list_orphan)} 을 만드는 앞 단계가 없다 - 그 단계의 steps(갈래면 provides)에 적는다")
+            list_made += stage.list_products()
+
+    @property
+    def _dry(self) -> bool:
+        return self.shell.options.dry_run
+
+    def run(self) -> int:
+        if not self._dry:
+            reset_failures(self.shell.root)
+            with contextlib.closing(open_database(self.shell.root / DEFAULT_DATABASE)) as connection:
+                self._expected = compute_stage_p50(connection)
+        try:
+            self._select()
+            for stage in self.stages:
+                if stage.blocks_push:
+                    self._run_stage(stage)
+            self._write_ok()
+            return self._run_after_push()
+        except RunStop as stopped:
+            if self._current is not None:
+                self._record_time(self._current[0], "failed", self._current[1])
+            if not self._dry and not read_failures(self.shell.root):   # 기록 쓰기처럼 단계 밖에서 멈췄다
+                self.shell.record_failure("preflight", "Stop", str(stopped))
+            self._write_final(str(stopped))
+            return ExitCode.FAILURE
+        finally:
+            # 남은 갈래(배포 빌드 · 쿠킹 등 빌드 폴더에 쓰는 것)는 끝까지 기다린다. 두고 나가면 다음 실행과 같은 빌드 폴더를 다퉈 구성이
+            # "failed recompaction: Permission denied" 로 진다(2026-11-17).
+            self._executor.shutdown(wait=True)
+
+    # --- 고르기
+
+    @staticmethod
+    def _is_after_push(stage: Stage) -> bool:
+        """WINDOWS_OK 뒤에 차례로 도는 단계(--no-linux 가 뺀다). 떼어 띄우는 단계는 push 를 막지 않아도 --no-linux 에서 뜬다."""
+        return not stage.blocks_push and not isinstance(stage, BackgroundStage)
+
+    def _is_in_range(self, stage: Stage) -> bool:
+        return self._start_names.index(self.shell.options.start) <= self._start_names.index(stage.last_start)
+
+    def _select(self) -> None:
+        """
+        돌 단계 — 통과 기록이 이 sha 를 덮으면 건너뛰고 기록을 이 sha 로 옮긴다(같은 기록을 따르는 단계는 한 번만 묻는다).
+        `--from` 이 건너뛴 앞 단계도 기록이 덮으면 옮긴다. 덮지 못하면 면제로 모아(`skipped_records`) 진 기록에 함께 적는다.
+        """
+        map_record: dict[str, bool] = {}
+        for stage in self.stages:
+            if self.shell.options.no_linux and self._is_after_push(stage):
+                continue
+            in_range = self._is_in_range(stage)
+            record = stage.record
+            if record is None and not in_range:
+                continue
+            if record is not None and record not in map_record:
+                map_record[record] = not self.shell.run_record_command("verify-history", "skip", record, self.shell.sha)
+                if not map_record[record]:
+                    self._pass(record, "skipped", time.monotonic())
+                elif not in_range:
+                    self.shell.skipped_records.append(record)
+                    self.shell.write_line(f"{stage.name}: --from 으로 건너뛴다 - 기록이 이 커밋을 덮지 않아 옮기지 않는다(진 기록에 면제로 적는다)")
+            if in_range and (record is None or map_record[record]):
+                self._selected.append(stage)
+
+    # --- 단계
+
+    def _start_limit(self, stage: Stage) -> None:
+        """이 스레드의 시한을 @p stage 의 것으로 새로 잰다. 갈래는 띄울 때 이 시한을 물려받는다(`_start_job`)."""
+        self.shell.use_time_limit(None if stage.time_limit is None else TimeLimit.start(stage.time_limit))
+
+    def _run_stage(self, stage: Stage) -> None:
+        self._enter(stage)
+        self._start_limit(stage)
+        try:
+            if self._is_in_range(stage):
+                for job in stage.standing_jobs:
+                    self._start_job(job)
+            if stage not in self._selected:
+                for item in stage.list_products():
+                    if item not in self._prepared and any(item in other.inputs for other in self._selected):
+                        self._prepare_as_input(stage, item)
+                self._join_jobs()
+                return
+            if stage.record is not None:
+                self._current = (stage.record, time.monotonic())
+            for step in stage.steps:
+                record = f"{stage.record}.{step.record}" if stage.record and step.record else None
+                if record is not None and self._is_step_covered(record):
+                    for item in (step.provides if isinstance(step, Job) else (step,)):
+                        self._add_prepared(item)
+                    continue
+                if isinstance(step, Job):
+                    self._start_job(step, record)
+                else:
+                    self._prepare(step)
+                    self._pass_step(record)
+            stage.run(self.shell)
+            self._join_jobs()
+        except StageFailedError as failed:
+            self._record_stage_failure(stage, str(failed))
+            raise RunStop(stage.make_failure(str(failed), self.shell.sha)) from failed
+        if self._current is not None:
+            self._pass(self._current[0], "passed", self._current[1])
+
+    def _enter(self, stage: Stage) -> None:
+        """이 스레드의 줄 머리를 `단계 n/전체 이름` 으로(돌지 않고 입력만 마련하는 단계는 `-`) 하고, 도는 단계면 시작 줄에 지난 p50 을 적는다."""
+        index = next((position for position, other in enumerate(self._selected, 1) if other is stage), None)
+        self.shell.enter_stage(stage.name, f"단계 {index or '-'}/{len(self._selected)} {stage.name}", stage.make_rerun())
+        if index is not None:
+            expected = self._expected.get(stage.record or "")
+            self.shell.write_line(f"== {stage.name} 시작{f' - 지난 p50 {format_duration(expected)}' if expected else ''}")
+
+    def _record_stage_failure(self, stage: Stage, reason: str) -> None:
+        """단계 안에서 아무것도 적지 않았을 때만 단계를 한 줄로 적는다(진 갈래 · ctest 항목 · changed 표 줄이 이미 있으면 겹친다)."""
+        if not self._dry and all(failure.stage != stage.name for failure in read_failures(self.shell.root)):
+            self.shell.record_failure(stage.name, "Stage", reason, log=stage.log)
+
+    def _write_final(self, line: str) -> None:
+        """끝 줄 — 앞에 단계 시간 표, 뒤에 실패가 있으면 실패 요약 경로."""
+        if not self._dry and self._times:
+            self.shell.write_line("단계 시간:")
+            for record, result, seconds in self._times:
+                note, time_record = self.shell.stage_notes.get(record, ("", record))
+                expected = self._expected.get(time_record)
+                self.shell.write_line(f"  {record:<12} {result:<8} {format_duration(seconds):>10}{f'  (지난 p50 {format_duration(expected)})' if expected else ''}{f'  {note}' if note else ''}")
+        count = 0 if self._dry else len(read_failures(self.shell.root))
+        self.shell.write_line(f"{line} · 실패 {count} 건 {FAILURES_TABLE.as_posix()}" if count else line)
+
+    def _stop(self, reason: str) -> RunStop:
+        return RunStop(make_windows_failure(reason, self.shell.sha))
+
+    def _write_ok(self) -> None:
+        notes = "".join(f", {record} {note}" for record, (note, _) in self.shell.stage_notes.items())   # gpu-release 전체 / 범위(n 항목) · 뺀 항목 m
+        if self._dry:
+            self.shell.write_line(f"[dry] 통과 기록(build/Verify/ok)과 WINDOWS_OK 줄은 실제 실행만 남긴다{f' ({notes[2:]})' if notes else ''}")
+            return
+        if not self.shell.run_record_command("verify-history", "ok", self.shell.sha):
+            raise self._stop("build/Verify/ok 쓰기")
+        self.shell.write_line(f"WINDOWS_OK={self.shell.sha} (시작 단계 {self.shell.options.start}{notes})")
+
+    def _run_after_push(self) -> int:
+        """WINDOWS_OK 뒤 단계. 져도 다음을 돌고, 끝 줄은 모아 마지막에 찍는다. 떼어 띄운 단계는 기다리지 않는다."""
+        options, sha = self.shell.options, self.shell.sha
+        list_stage = [stage for stage in self._selected if self._is_after_push(stage)]
+        list_failure: list[str] = []
+        map_started: dict[str, float] = {}
+        for stage in list_stage:
+            self._enter(stage)
+            self._start_limit(stage)
+            if stage.record is not None:
+                map_started.setdefault(stage.record, time.monotonic())
+            started, result = time.monotonic(), "passed"
+            try:
+                stage.run(self.shell)
+            except StageFailedError as failed:
+                self._record_stage_failure(stage, str(failed))
+                list_failure.append(stage.make_failure(str(failed), sha))
+                result = "failed"
+            if not self._dry:
+                self.shell.write_line(f"== {stage.name} {result} - 걸린 {format_duration(time.monotonic() - started)}")
+        if list_stage:
+            self.shell.announce("done")
+        if list_failure:
+            self._write_final("\n".join(list_failure))
+            return ExitCode.FAILURE
+        if options.no_linux:
+            self._write_final("Linux 를 돌리지 않았다(--no-linux)")
+            return ExitCode.PASSED
+        if not list_stage:
+            if not self._dry:
+                self._write_final(f"VERIFIED={sha} (시작 단계 {options.start}, linux 는 단계 기록으로 건너뜀)")
+            return ExitCode.PASSED
+        if not options.record:   # 기록 실행은 골든을 새로 뜬 것이라 Linux 통과가 아니다
+            for record, started in map_started.items():
+                self._pass(record, "passed", started)
+        if not self._dry:
+            self._write_final(f"VERIFIED={sha} (시작 단계 {options.start})")
+        return ExitCode.PASSED
+
+    # --- 겹침
+
+    def _is_step_covered(self, record: str) -> bool:
+        """
+        하위 일의 통과 기록이 이 sha 를 덮나(`verify-history skip` 이 통과 sha 와 까닭을 찍는다). 단계 하나가 져도 통과한 하위 일은 다시 돌지 않는다
+        (2026-11-30 lint 기준선 한 줄로 진 build 를 다시 부르자 통과한 빌드 여섯 · shipping-check 까지 45 분을 다시 돌았다). 덮지 않으면 돌기 전에 기록을 지운다 —
+        지거나 끊긴 빌드가 폴더를 그 커밋으로 반쯤 바꿔 두므로, 옛 기록이 남으면 되돌린 커밋에서 그 폴더를 검증 없이 건너뛴다.
+        """
+        if self.shell.run_record_command("verify-history", "skip", record, self.shell.sha):
+            self.shell.write_line(f"{record}: 건너뜀(통과 기록이 이 커밋을 덮는다)")
+            return True
+        # 같은 단계의 칸이 이어 돌 진 커밋에서 통과한 하위 일은 다시 돌지 않는다(진 것만 돈다).
+        passed = self.shell.read_stage_record(record)
+        if passed and passed in self.shell.list_resume_commits(record.partition(".")[0]):
+            self.shell.write_line(f"{record}: 건너뜀(앞 실행이 진 커밋 {passed[:10]} 에서 통과했다 - 진 것만 돈다)")
+            return True
+        if not self._dry and not self.shell.run_record_command("verify-history", "clear", record):
+            raise StageFailedError(f"{record} 통과 기록 지우기")
+        return False
+
+    def _pass_step(self, record: str | None) -> None:
+        if record is not None and not self._dry and not self.shell.run_record_command("verify-history", "pass", record, self.shell.sha):
+            raise StageFailedError(f"{record} 통과 기록")
+
+    def _prepare_as_input(self, stage: Stage, item: Prerequisite) -> None:
+        """
+        건너뛴 단계의 것을 뒤 단계의 입력으로 다시 마련하고 그 하위 기록을 이 커밋으로 옮긴다. 기록이 지은 커밋을 가리켜야 다음 실행의 하위 일 건너뛰기
+        (`_is_step_covered`)가 방금 지은 것을 다시 짓지 않는다. 돌기 전에 기록을 지우는 까닭도 `_is_step_covered` 와 같다.
+        """
+        for job in stage.steps:
+            # 갈래가 함께 마련하는 것(배포 갈래의 서버 빌드)만 다시 지으면 그 폴더는 이 커밋 것이 된다. 다른 커밋의 갈래 기록이 남으면 그 커밋으로 돌아왔을 때 이 폴더를 그대로 쓴다.
+            if isinstance(job, Job) and job.record and item in job.provides and not self._dry:
+                job_record = f"{stage.record}.{job.record}"
+                if not self.shell.run_record_command("verify-history", "skip", job_record, self.shell.sha) and not self.shell.run_record_command("verify-history", "clear", job_record):
+                    raise StageFailedError(f"{job_record} 통과 기록 지우기")
+        record = f"{stage.record}.{item.record}" if stage.record and item.record and item in stage.steps else None
+        if record is not None and not self._dry and not self.shell.run_record_command("verify-history", "clear", record):
+            raise StageFailedError(f"{record} 통과 기록 지우기")
+        self._prepare(item)
+        self._pass_step(record)
+
+    def _prepare(self, item: Prerequisite) -> None:
+        item.prepare(self.shell)
+        self._add_prepared(item)
+
+    def _add_prepared(self, item: Prerequisite) -> None:
+        """마련된 것으로 친다 — 입력이 모두 마련된 떼어 띄울 단계를 띄운다."""
+        self._prepared.add(item)
+        for stage in self._selected:
+            if isinstance(stage, BackgroundStage) and stage.name not in self._background and self._prepared.issuperset(stage.inputs):
+                self._start_background(stage)
+
+    def _start_job(self, job: Job, record: str | None = None) -> None:
+        if self._dry:   # 차례로 찍는다(출력이 섞이지 않게)
+            self.shell.write_line(f"[dry] -- 갈래 {job.name} (겹쳐 돈다)")
+            job.run(self.shell)
+            self._add_provided(job)
+            return
+        self._jobs.append((job, self._executor.submit(self._run_job, job, self.shell.stage_scope, record, self.shell.time_limit)))
+
+    def _run_job(self, job: Job, scope: tuple[str, str, str], record: str | None, limit: TimeLimit | None) -> bool:
+        """갈래 스레드 — 줄 머리 · 실패의 단계 · 시한은 띄운 단계의 것이다. 통과하면 하위 기록(@p record)을 적는다. 갈래가 아무것도 적지 않고 지면 갈래를 한 줄로 적는다."""
+        self.shell.enter_stage(*scope)
+        self.shell.use_time_limit(limit)
+        reason = "갈래가 졌다 - 위 줄"
+        try:
+            if job.run(self.shell):
+                self._pass_step(record)
+                return True
+        except StageFailedError as failed:
+            reason = str(failed)
+            self.shell.write_line(make_windows_failure(reason, self.shell.sha))   # 까닭을 그 자리에서 — 갈래 이름은 합류가 찍는다
+        except Exception:   # 갈래의 예외가 합류 전까지 묻히지 않게
+            self.shell.write_line(traceback.format_exc())
+            reason = traceback.format_exc().strip().splitlines()[-1]
+        if self.shell.recorded_count == 0:
+            self.shell.record_failure(job.name, "Job", reason)
+        return False
+
+    def _join_jobs(self) -> None:
+        list_failed: list[str] = []
+        for job, future in self._jobs:
+            if future.result():
+                self._add_provided(job)
+            else:
+                list_failed.append(job.name)
+        self._jobs = []
+        if list_failed:
+            raise StageFailedError(" ".join(list_failed))
+
+    def _add_provided(self, job: Job) -> None:
+        for item in job.provides:
+            self._add_prepared(item)
+
+    def _start_background(self, stage: BackgroundStage) -> None:
+        """떼어 띄운다 — 시작 줄은 그 단계의 머리로 찍고 띄운 단계의 머리로 되돌린다. 통과 기록 · 단계 시간은 떼어 낸 프로세스가 적는다."""
+        scope = self.shell.stage_scope
+        self._enter(stage)
+        self.shell.launch_detached(stage.make_command(self.shell.sha))
+        self.shell.enter_stage(*scope)
+        self._background.add(stage.name)
+
+    # --- 기록
+
+    def _pass(self, record: str, result: str, started: float) -> None:
+        self._record_time(record, result, started)
+        self._current = None
+        if not self._dry and not self.shell.run_record_command("verify-history", "pass", record, self.shell.sha):
+            raise self._stop(f"{record} 통과 기록")
+
+    def _record_time(self, record: str, result: str, started: float) -> None:
+        seconds = time.monotonic() - started
+        if self._dry:
+            return
+        self._times.append((record, result, seconds))
+        note, time_record = self.shell.stage_notes.get(record, ("", record))
+        if result != "skipped":
+            self.shell.write_line(f"== {record} {result} - 걸린 {format_duration(seconds)}{f' ({note})' if note else ''}")
+        if not self.shell.run_record_command("verify-history", "stage", time_record, "--commit", self.shell.sha, "--result", result, "--seconds", str(int(seconds))):
+            self.shell.write_line(f"단계 시간을 쌓지 못했다({record})")
+
+
+def list_start_names(stages: Sequence[Stage]) -> list[str]:
+    """`--from` 으로 고를 수 있는 이름 — 차례대로."""
+    return [stage.name for stage in stages if stage.last_start == stage.name]

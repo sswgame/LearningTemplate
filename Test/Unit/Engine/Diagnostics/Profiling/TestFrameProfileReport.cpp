@@ -62,7 +62,7 @@ SW_TEST_CASE( FrameProfileReportTest, JSONRoundTrips )
     string text;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
     SW_EXPECT_TRUE( text.find( "\"_allocationsPerFrameX10\"" ) != string::npos );
-    // 부하 예산 비교기(Scripts/verify/preflight/load_budget.py)가 읽는 칸(Config/Dev/ScriptReadKeys.json)이 그 이름으로 직렬화된다(`PROPERTY( Name = … )` 로 갈리면 진다).
+    // 부하 예산 비교기(Scripts/verify/load_budget.py)가 읽는 칸(Config/Dev/ScriptReadKeys.json)이 그 이름으로 직렬화된다(`PROPERTY( Name = … )` 로 갈리면 진다).
     for ( const utf8* pName : ScriptReadMember::kFrameProfileReport )
     {
         SW_EXPECT_TRUE_MSG( hasKey( text, pName ), pName );

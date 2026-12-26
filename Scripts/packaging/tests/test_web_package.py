@@ -17,8 +17,8 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from verify.platform.web_package_check import RunReport, evaluate_run, evaluate_scenario, AUDIO_STARTED_LINE, PROBE_PATH, write_check_page, write_scenario_page  # noqa: E402
-from packaging.pack_files import NOTICE_FILE_NAME  # noqa: E402
+from verify.web_package_check import RunReport, evaluate_run, evaluate_scenario, AUDIO_STARTED_LINE, PROBE_PATH, write_check_page, write_scenario_page  # noqa: E402
+from assets.pack_files import NOTICE_FILE_NAME  # noqa: E402
 from packaging.web_package_builder import FILE_PACKAGER_PATH, IsolatedRequestHandler, WebPackageError, INDEX_HTML, PACK_LOADER_NAME, make_web_package  # noqa: E402
 from common.golden_names import make_scenario_path  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402

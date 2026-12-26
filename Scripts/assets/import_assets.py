@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Callable, Sequence
 
 from common.app_arguments import flag, option
-from common.console_prompt import ask
+from assets.console_prompt import ask
 from common.content_roots import AUTHORED, DEVELOPMENT
 from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode

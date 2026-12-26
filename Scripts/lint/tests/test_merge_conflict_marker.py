@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from lint.rules.merge_conflict_marker.merge_conflict_marker import MergeConflictMarkerRule, find_marker_lines  # noqa: E402
+from lint.rules.merge_conflict_marker import MergeConflictMarkerRule, find_marker_lines  # noqa: E402
 
 OPEN, MIDDLE, CLOSE = "<" * 7, "=" * 7, ">" * 7   # 이 파일에 표지가 줄 맨 앞에 오지 않게 조립한다
 

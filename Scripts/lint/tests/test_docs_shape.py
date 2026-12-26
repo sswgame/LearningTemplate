@@ -14,8 +14,8 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from lint.lint_scope import LintScope  # noqa: E402
-from lint.rules.docs_shape import docs_shape  # noqa: E402
-from lint.rules.docs_shape.docs_shape import DocsShapeRule, exists_in, find_index_problems, find_reference_problems, scan_document  # noqa: E402
+from lint.rules import docs_shape  # noqa: E402
+from lint.rules.docs_shape import DocsShapeRule, exists_in, find_index_problems, find_reference_problems, scan_document  # noqa: E402
 
 ROOTS = ("Source/", "Scripts/", "Config/", "docs/", ".claude/")
 SKIPS = ("[*?<>{}$]", "\\.\\.\\.|…")

@@ -37,7 +37,7 @@ REPOSITORY_ENVIRONMENT_NAMES = ("GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_CONFIG"
                                 "GIT_PREFIX", "GIT_SHALLOW_FILE", "GIT_COMMON_DIR")
 HOOK_GIT_ENVIRONMENT: dict[str, str] = {_name: _os.environ.pop(_name) for _name in REPOSITORY_ENVIRONMENT_NAMES if _name in _os.environ}
 
-# 읽기만 하는 git(status · diff)도 색인을 새로 쓰려고 `index.lock` 을 잡는다 — 그때 강제로 끝나면(시한 · 중단) 빈 잠금이 남아 다음 커밋 · 병합이 멈춘다(`verify/preflight/find_git_locks.py`).
+# 읽기만 하는 git(status · diff)도 색인을 새로 쓰려고 `index.lock` 을 잡는다 — 그때 강제로 끝나면(시한 · 중단) 빈 잠금이 남아 다음 커밋 · 병합이 멈춘다(`environment_setup/find_git_locks.py`).
 _os.environ["GIT_OPTIONAL_LOCKS"] = "0"
 
 # git 의 HTTP 전송에는 기본 시한이 없어 멈춘 clone · fetch 가 끝나지 않는다. 초당 1 바이트 미만이 300 초 이어지면 끊는다(서버가 팩을 만드는 동안의 keepalive 는 지난다).

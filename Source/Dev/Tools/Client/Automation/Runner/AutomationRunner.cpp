@@ -683,7 +683,7 @@ namespace sw
             finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "<Load> frames is outside the range of gv_profileFrames", {} ) );
             return;
         }
-        // 측정 창의 기계 판독 보고(`profile.report.json`)를 산출물 폴더에 쓴다. 예산과 견주는 `load-budget check`(Scripts/verify/preflight/load_budget.py)가 로그 글 대신 칸으로 읽는다. 명령줄로 경로를 이미 줬으면 그것을 둔다.
+        // 측정 창의 기계 판독 보고(`profile.report.json`)를 산출물 폴더에 쓴다. 예산과 견주는 `load-budget check`(Scripts/verify/load_budget.py)가 로그 글 대신 칸으로 읽는다. 명령줄로 경로를 이미 줬으면 그것을 둔다.
         if ( gv_profileReportPath.isEmpty() )
             gv_profileReportPath.set( _outputFolder.join( "profile.report.json" ).str() );
         SW_LOG_INFO_ID( "Automation.LoadWindowStarted", "[Scenario] 부하 측정 창 %# 프레임(규모 %#)", load._frames, _scenario.getTestParams()._loadScale );

@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.config_file import ConfigError, require_config  # noqa: E402
-from lint.rules.json_duplicate_keys.json_duplicate_keys import JsonDuplicateKeysRule, find_duplicate_key  # noqa: E402
+from lint.rules.json_duplicate_keys import JsonDuplicateKeysRule, find_duplicate_key  # noqa: E402
 
 
 class JsonDuplicateKeysTest(unittest.TestCase):

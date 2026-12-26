@@ -1,0 +1,191 @@
+"""
+소스 옮기기(`move_source.py`) 경로 규칙 회귀 검사 — 한 번만 바뀌고, 더 긴 이름 · 바깥 경로 · 곁 이름을 가른다.
+
+실행: python -X utf8 Scripts/source_edit/tests/test_move_source.py (CTest `Scripts.MoveSource`). 저장소를 읽지 않는다(표 테스트는 임시 폴더에 만든다).
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
+
+from common.exit_code import ExitCode  # noqa: E402
+from common.git import run_git_or_raise  # noqa: E402
+from common.layer_table import GRID_FILE, get_layer_table_path  # noqa: E402
+from common.script_command import ScriptContext  # noqa: E402
+from common.target_rules import TARGET_LAYERS_FILE  # noqa: E402
+from source_edit.move_source import (SOURCE_PREFIX,MoveSourceCommand, expand_moves, find_split_view_folders,make_bare_name_rule, make_file_tag_rules, make_path_rule,  # noqa: E402
+                                  map_include_paths, rewrite_bare_includes, rewrite_clang_format, rewrite_cmake_relative, rewrite_layer_tables, rewrite_own_file_tag,
+                                  rewrite_python_folder_tables, to_source_moves)
+
+
+class PathRuleTest(unittest.TestCase):
+    def test_include_root_crossing(self) -> None:
+        map_file = {"Source/Core/TestFramework/TestRunner.h": "Test/Framework/TestRunner.h", "Source/Engine/A/Tests/TestA.cpp": "Test/Unit/Engine/A/TestA.cpp"}
+        map_include = map_include_paths(map_file)
+        assert map_include == {"Core/TestFramework/TestRunner.h": "Framework/TestRunner.h"}, map_include   # .cpp 는 include 글이 없다
+        pattern, replacement = make_path_rule({**map_include, **map_file}, [], root_base=True)
+        text = '#include "Core/TestFramework/TestRunner.h"\nSource/Core/TestFramework/TestRunner.h\nSource/Engine/A/Tests/TestA.cpp'
+        expected = '#include "Framework/TestRunner.h"\nTest/Framework/TestRunner.h\nTest/Unit/Engine/A/TestA.cpp'
+        assert pattern.sub(replacement, text) == expected, pattern.sub(replacement, text)
+
+    def test_macro_table_include(self) -> None:
+        map_include = map_include_paths({"Source/Core/A/List.xxx": "Source/Core/B/List.xxx"})
+        assert map_include == {"Core/A/List.xxx": "Core/B/List.xxx"}, map_include
+
+    def test_single_pass(self) -> None:
+        pattern, replacement = make_path_rule({"A/X.h": "A/Server/X.h"}, [("A/", "A/Server/")])
+        text = '#include "A/X.h"\n#include "A/Y.h"\nMyA/X.h'
+        expected = '#include "A/Server/X.h"\n#include "A/Server/Y.h"\nMyA/X.h'
+        assert pattern.sub(replacement, text) == expected, pattern.sub(replacement, text)
+        pattern, replacement = make_path_rule({}, [("cmake/Modules/", "cmake/Toolchain/")], root_base=True)
+        text = "${CMAKE_SOURCE_DIR}/cmake/Modules/X.cmake emsdk/cmake/Modules/Platform/E.cmake cmake/Modules/Y.cmake"
+        expected = "${CMAKE_SOURCE_DIR}/cmake/Toolchain/X.cmake emsdk/cmake/Modules/Platform/E.cmake cmake/Toolchain/Y.cmake"
+        assert pattern.sub(replacement, text) == expected, pattern.sub(replacement, text)
+        pattern, replacement = make_path_rule({"Games/Old/G.cpp": "Games/New/G.cpp"}, [("Games/Old/", "Games/New/")])
+        text = "<item>Source/Games/Old</item> Games/Oldish Games/Old/G.cpp Engine Games/Old."
+        expected = "<item>Source/Games/New</item> Games/Oldish Games/New/G.cpp Engine Games/Old."   # 끝 `/` 없는 폴더 이름도, 더 긴 이름 · 문장 끝 점은 아니다
+        assert pattern.sub(replacement, text) == expected, pattern.sub(replacement, text)
+        pattern, replacement = make_path_rule({"Config/Server/Old.json": "Config/Server/New.json"}, [], root_base=True, list_stem=[("Config/Server/Old", "Config/Server/New")])
+        text = '"Config/Server/Old.json" "Config/Server/Old.online.json" "Config/Server/Old" Config/Server/Older.json'
+        expected = '"Config/Server/New.json" "Config/Server/New.online.json" "Config/Server/New" Config/Server/Older.json'   # 곁 이름 · 확장자 없는 이름
+        assert pattern.sub(replacement, text) == expected, pattern.sub(replacement, text)
+
+    def test_root_base_rewrites_folder_text_without_source_prefix(self) -> None:
+        """`--base .` 로 `Source/` 아래 폴더를 옮기면 `Source/` 를 뗀 두 마디 이상 글도 바뀐다. 홀로 선 한 마디 이름 · 다른 뿌리 아래 글은 그대로다."""
+        pattern, replacement = make_path_rule({}, [("Source/OldTop/", "Source/New/Top/"), ("Source/Top/Old/Dev/", "Source/Dev/")], root_base=True)
+        text = ('core = ["OldTop/Kits", "OldTop"]\n#include "OldTop/Kits/X.h"\nSource/OldTop/Kits OldTopX/Kits Test/Unit/OldTop/Kits\n'
+                'OldTop 모듈 OldTop/ "Top/Old/Dev" Top/Old/Dev/X.h')
+        expected = ('core = ["New/Top/Kits", "OldTop"]\n#include "New/Top/Kits/X.h"\nSource/New/Top/Kits OldTopX/Kits Test/Unit/OldTop/Kits\n'
+                    'OldTop 모듈 OldTop/ "Dev" Dev/X.h')
+        assert pattern.sub(replacement, text) == expected, pattern.sub(replacement, text)
+
+    def test_file_tag_keeps_bare_name(self) -> None:
+        text = "@file CMakeLists.txt @file Util/X.h"
+        for pattern, replacement in make_file_tag_rules({"IntegrationTests/CMakeLists.txt": "IntegrationTests/CMakeLists.txt", "Engine/Util/X.h": "Engine/Misc/X.h"}):
+            text = pattern.sub(replacement, text)
+        assert text == "@file CMakeLists.txt @file Engine/Misc/X.h", text   # 파일 이름만 남는 것은 다른 폴더의 같은 이름이다
+
+    def test_own_file_tag_follows_the_new_name(self) -> None:
+        text = "/**\n * @file Old.h\n * @brief `@file Old.hpp` 는 남는다\n */\n"
+        assert rewrite_own_file_tag(text, "New.h") == "/**\n * @file New.h\n * @brief `@file Old.hpp` 는 남는다\n */\n"
+        assert rewrite_own_file_tag("// @file Older.h (설명)\n", "New.h") == "// @file New.h (설명)\n"   # 이미 어긋난 머리도 새 이름으로
+
+    def test_cmake_relative_path_follows_the_move(self) -> None:
+        text = 'target_sources(App PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Resources/App.rc")\nset(list Resources/App.rc)\nset(other MyResources/App.rc)\n'
+        moves = {"App/Resources/App.rc": "App/Windows/App.rc", "Other/X.h": "App/X.h"}
+        assert rewrite_cmake_relative(text, "App", moves) == ('target_sources(App PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Windows/App.rc")\nset(list Windows/App.rc)\n'
+                                                            'set(other MyResources/App.rc)\n')
+        assert rewrite_cmake_relative(text, "Engine", moves) == text   # 다른 폴더의 CMake 는 그 폴더 기준이다
+
+    def test_bare_file_name_follows_only_when_unique(self) -> None:
+        moves = {"A/OldGuardConfig.h": "A/OldGuardMacros.h", "A/Panel.h": "B/Panel.h", "A/Same.h": "A/Other.h"}
+        pattern, replacement = make_bare_name_rule(moves, {"OldGuardMacros.h", "Panel.h", "Other.h", "Same.h"})
+        text = "`OldGuardConfig.h` 와 Same.h · A/OldGuardConfig.h · OldGuardConfig.hpp"
+        assert pattern.sub(replacement, text) == "`OldGuardMacros.h` 와 Same.h · A/OldGuardConfig.h · OldGuardConfig.hpp"   # 같은 이름이 남은 Same.h · 경로 · 다른 확장자는 둔다
+        assert make_bare_name_rule({"A/X.h": "B/X.h"}, {"X.h"}) is None   # 이름이 그대로인 이동
+
+    def test_pch_entry_include_stays_bare(self) -> None:
+        """뿌리의 pch.h 곁 파일을 옮겨도 PCH 진입 include 는 그대로다. 같은 폴더의 다른 헤더만 전체 경로가 된다."""
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            for relative in ("Engine/pch.h", "Engine/Near.h", "Engine/Engine.cpp"):
+                (source / relative).parent.mkdir(parents=True, exist_ok=True)
+                (source / relative).write_text("", encoding="utf-8")
+            text = '#include "pch.h"\n\n#include "Near.h"\n'
+            moves = {"Engine/Engine.cpp": "Engine/Launch/Engine.cpp"}
+            assert rewrite_bare_includes(text, "Engine", "Engine/Launch", source, moves) == '#include "pch.h"\n\n#include "Engine/Near.h"\n'
+
+    def test_case_only_rename_is_allowed(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            (source / "toolconfig.json").write_text("{}", encoding="utf-8")
+            assert expand_moves(source, ["toolconfig.json=ToolConfig.json"]) == {"toolconfig.json": "ToolConfig.json"}
+
+
+class TableRuleTest(unittest.TestCase):
+    """층 표 · `.clang-format` · View 허용 폴더 경고. 임시 저장소에 표를 만들고 고친다."""
+
+    def make_root(self, map_text: dict[str, str]) -> Path:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        for relative, text in map_text.items():
+            (root / relative).parent.mkdir(parents=True, exist_ok=True)
+            (root / relative).write_text(text, encoding="utf-8")
+        return root
+
+    def test_layer_table_keys_follow_each_base_folder(self) -> None:
+        layers = "Config/Build/Layers/"
+        root = self.make_root({f"{layers}{name}.toml": "" for name in ("CoreLayers", "GameFrameworkLayers", "EditorLayers")} | {
+            f"{layers}EngineLayers.toml": ('[layer]\nReflection = 1\n"Reflection/ReflectionEnumMacros.h" = 1   # Reflection/ReflectionEnumMacros.h 는 주석이라 둔다\n'
+                                           'Audio = 2\n[folderGuard]\nPhysics = ["Physics/X.h"]\n'),
+            f"{layers}TargetLayers.toml": '[guard]\ncore = ["App", "Engine/Graphics/RHI"]\n[guardFolder]\nserverbuild = ["App"]\n',
+            f"{layers}LayerGrid.toml": 'heights = ["App"]\n[cell]\n"App" = ["Host", "Runtime"]\nAppX = ["Host", "Runtime"]\n'})
+        list_move = to_source_moves([("Engine/Reflection/ReflectionEnumMacros.h", "Engine/Base/ReflectionEnumMacros.h"), ("Engine/Physics", "Engine/Sim/Physics"),
+                                     ("Engine/Audio", "Foundation/Audio"), ("App", "Host/App")], SOURCE_PREFIX)
+        list_warning = rewrite_layer_tables(root, list_move)
+        engine = (root / f"{layers}EngineLayers.toml").read_text(encoding="utf-8")
+        assert engine == ('[layer]\nReflection = 1\n"Base/ReflectionEnumMacros.h" = 1   # Reflection/ReflectionEnumMacros.h 는 주석이라 둔다\n'
+                          'Audio = 2\n[folderGuard]\n"Sim/Physics" = ["Physics/X.h"]\n'), engine   # 값은 Source 기준이라 경로 규칙이 맡는다
+        assert len(list_warning) == 1 and "'Audio'" in list_warning[0], list_warning   # 기준 폴더(Source/Engine) 밖으로 나간 키
+        target = (root / f"{layers}TargetLayers.toml").read_text(encoding="utf-8")
+        assert target == '[guard]\ncore = ["Host/App", "Engine/Graphics/RHI"]\n[guardFolder]\nserverbuild = ["App"]\n', target   # [guardFolder] 는 폴더 이름이다
+        grid = (root / f"{layers}LayerGrid.toml").read_text(encoding="utf-8")
+        assert grid == 'heights = ["App"]\n[cell]\n"Host/App" = ["Host", "Runtime"]\nAppX = ["Host", "Runtime"]\n', grid
+
+    def test_moving_the_layer_table_folder(self) -> None:
+        """층 표 파일을 옮기는 실행도 끝까지 간다(표를 옮긴 뒤 옛 자리에서 읽어 반쯤 옮긴 채 멈췄다)."""
+        root = self.make_root({"Scripts/common/layer_table.py": "MODULE_ROOT_FOLDER = {}\n", "Scripts/lint/rules/layers.py": "NAME_GUARDS = {}\n",
+                               ".clang-format": "", "Source/Engine/A.txt": ""})
+        list_table = [*(get_layer_table_path(module, root) for module in ("Core", "Engine", "GameFramework", "Editor")), root / TARGET_LAYERS_FILE, root / GRID_FILE]
+        for path in list_table:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("", encoding="utf-8")
+        run_git_or_raise(["init", "-q"], cwd=root)
+        run_git_or_raise(["add", "-A"], cwd=root)
+        folder = list_table[0].parent.relative_to(root).as_posix()
+        args = argparse.Namespace(pair=[f"{folder}=Config/Elsewhere"], pairs_file=None, base=".", dry_run=False)
+        assert MoveSourceCommand().run(ScriptContext(root), args) == ExitCode.PASSED
+        assert (root / "Config/Elsewhere" / list_table[0].name).is_file()
+
+    def test_python_folder_tables_follow_one_word_folders(self) -> None:
+        """`MODULE_ROOT_FOLDER` 값 · `NAME_GUARDS` 키의 한 마디 이름은 표 규칙이, 여러 마디 값(`OldTop/Runtime`)은 경로 규칙이 바꾼다."""
+        root = self.make_root({
+            "Scripts/common/layer_table.py": 'X = "OldTop"\nMODULE_ROOT_FOLDER = {"Core": "Core", "OldTop": "OldTop", "Kit": "OldTop/Runtime"}   # "OldTop" 주석\n',
+            "Scripts/lint/rules/layers.py": 'NAME_GUARDS = {"OldTop": "oldtop", "Core": "core"}\n'})
+        list_move = to_source_moves([("Source/OldTop", "Source/New/Top")], "")
+        assert rewrite_python_folder_tables(root, list_move) == []
+        table = (root / "Scripts/common/layer_table.py").read_text(encoding="utf-8")
+        assert table == 'X = "OldTop"\nMODULE_ROOT_FOLDER = {"Core": "Core", "OldTop": "New/Top", "Kit": "OldTop/Runtime"}   # "OldTop" 주석\n', table
+        pattern, replacement = make_path_rule({}, [("Source/OldTop/", "Source/New/Top/")], root_base=True)
+        assert '"Kit": "New/Top/Runtime"' in pattern.sub(replacement, table)
+        guards = (root / "Scripts/lint/rules/layers.py").read_text(encoding="utf-8")
+        assert guards == 'NAME_GUARDS = {"New/Top": "oldtop", "Core": "core"}\n', guards
+        (root / "Scripts/lint/rules/layers.py").write_text("GUARDS = {}\n", encoding="utf-8")
+        with self.assertRaises(ValueError):   # 변수 이름이 바뀌면 조용히 건너뛰지 않는다
+            rewrite_python_folder_tables(root, list_move)
+
+    def test_clang_format_category_follows_the_top_folder(self) -> None:
+        root = self.make_root({".clang-format": "IncludeCategories :\n  - Regex : '^\"App/'\n  - Regex : '^\"Engine/'\n  - Regex : '^\"Server/'\n"})
+        list_warning = rewrite_clang_format(root / ".clang-format", [("App", "Host/App"), ("Server", "Engine/Server")])
+        text = (root / ".clang-format").read_text(encoding="utf-8")
+        assert text == "IncludeCategories :\n  - Regex : '^\"Host/'\n  - Regex : '^\"Engine/'\n  - Regex : '^\"Server/'\n", text
+        assert len(list_warning) == 1 and "Server/" in list_warning[0], list_warning   # 이미 있는 묶음(Engine)으로 가면 사람이 합친다
+
+    def test_split_view_folder_has_warning(self) -> None:
+        root = self.make_root({"Config/Build/Layers/EditorLayers.toml": '[panelViewAllowedFolders]\n"Engine/Audio/" = "값"\n',
+                               "Source/Engine/Audio/A.h": "", "Source/Engine/Audio/B.h": ""})
+        list_warning = find_split_view_folders(root, [("Engine/Audio/A.h", "Engine/Sound/A.h")])
+        assert len(list_warning) == 1 and "Engine/Sound/" in list_warning[0], list_warning
+        assert find_split_view_folders(root, [("Engine/Audio/A.h", "Engine/Audio/Sub/A.h")]) == []   # 허용 폴더 안으로 옮긴 것은 덮인다
+        assert find_split_view_folders(root, [("Engine/Audio/A.h", "Engine/Sound/A.h"), ("Engine/Audio/B.h", "Engine/Sound/B.h")]) == []   # 폴더째 옮기면 쪼갠 것이 아니다
+
+
+if __name__ == "__main__":
+    unittest.main()
