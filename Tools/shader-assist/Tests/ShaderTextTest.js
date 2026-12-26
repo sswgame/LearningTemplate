@@ -28,6 +28,11 @@ test('macros keep their parameters, continued lines and the comment above', () =
     ]);
 });
 
+test('condition names leave out the include guard and other words', () => {
+    const { listConditionName } = parseShader('// top\n#ifndef A_HLSLI\n#define A_HLSLI\n#if defined( SW_A ) && ( SW_B >= 2u ) // SW_COMMENT\n#elif !SW_C\n#endif\n#ifndef SW_D\n#define SW_D 1\n#endif\n#endif\n');
+    assert.deepEqual(listConditionName, ['SW_A', 'SW_B', 'SW_C', 'SW_D']);
+});
+
 test('functions are declarations at the top level or in a struct, not calls', () => {
     assert.deepEqual(listNames([
         'struct Bloom : Base',                                   // 0

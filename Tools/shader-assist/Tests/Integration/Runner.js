@@ -4,7 +4,7 @@
  * @file Runner.js
  * @brief 실제 VS Code 확장 호스트 안에서 도는 통합 테스트입니다(`--extensionTestsPath`).
  * @details `py -3 -m Scripts vscode-extension test --integration Tools/shader-assist` 가 빈 작업 폴더로 격리된 VS Code 를 띄워 이 파일의 `run()` 을 부릅니다.
- *          작업 폴더에 저장소의 진짜 설정 표 · 메시지 헤더와 작은 셰이더를 써 놓고 정의로 이동 · 호버 · 자동 완성 · 저장할 때 진단을 봅니다.
+ *          작업 폴더에 저장소의 진짜 설정 표 · 메시지 헤더와 작은 셰이더를 써 놓고 정의로 이동 · 호버 · 머티리얼 목록 · 자동 완성 · 저장할 때 진단을 봅니다.
  *          검사 명령은 보고를 쓰는 가짜 `Scripts` 입니다. 진짜 명령은 단위 테스트(ShaderCheckerTest.js)가 돌립니다.
  */
 
@@ -55,11 +55,18 @@ async function waitUntil(predicate, description, timeoutMs = 15000) {
 }
 
 async function runChecks() {
-    for (const copiedPath of ['Config/Build/ContentFolders.json', 'Source/Engine/Base/EngineConstants.h', `${kShaderFolder}/gpu/gpu_message.hlsli`, `${kShaderFolder}/shared/gpu/gpu_message_ids.hlsli`])
+    for (const copiedPath of ['Config/Build/ContentFolders.json', 'Config/Dev/AssetIdentity.json', 'Source/Engine/Base/EngineConstants.h', `${kShaderFolder}/gpu/gpu_message.hlsli`, `${kShaderFolder}/shared/gpu/gpu_message_ids.hlsli`])
         writeFile(copiedPath, fs.readFileSync(path.join(kRepositoryRoot, copiedPath), 'utf8'));
     writeFile('Scripts/__main__.py', kFakeScripts);
     writeFile(`${kShaderFolder}/common/math.hlsli`, '/** @brief Halves it. */\n#define SW_HALF( x ) ( ( x ) * 0.5f )\nstruct MathUtil\n{\n    static float twice( float x );\n};\nstatic float MathUtil::twice( float x )\n{\n    return x * 2.0f;\n}\n');
     writeFile('Content/game/hub/resource/shaders/use.hlsl', '#include "common/math.hlsli"\n#include "gone.hlsli"\nfloat4 PSMain() : SV_Target\n{\n    return SW_HALF( MathUtil::twice( 1.0f ) );\n}\n\n');
+
+    writeFile('Source/Engine/Rendering/Pass.h', 'const utf8* kPass = "SW_PASS_FAKE";\n');
+    writeFile('Source/Dev/Tools/Material/Graph.cpp', '\n');
+    writeFile('Content/engine/resource/shaders/usage.hlsl', '#if defined( MATERIAL_FAKE )\n#endif\n#if SW_PASS_FAKE\n#endif\n');
+    writeFile('Content/engine/resource/materials/base.material', '<MaterialDef surfaceModel="Lit">\n\t<_permutations>\n\t\t<_alwaysDefines>\n\t\t\t<item>MATERIAL_FAKE</item>\n\t\t</_alwaysDefines>\n\t</_permutations>\n</MaterialDef>\n');
+    writeFile('Content/engine/resource/materials/base.material.meta', `<AssetMeta _guid="${'a'.repeat(32)}" />`);
+    writeFile('Content/game/hub/resource/materials/child.material', `<MaterialDef _base="guid:${'a'.repeat(32)}" />\n`);
 
     const extension = vscode.extensions.getExtension(kExtensionId);
     assert.ok(extension, `${kExtensionId} 가 올라왔다`);
@@ -107,6 +114,25 @@ async function runChecks() {
     assert.deepEqual(readDiagnostics(), expected);
     await replaceLast('// fixed');
     await waitUntil(() => readDiagnostics().length === 0 && controller.getStatusText() === '$(check) Shader', '고치면 사라진다');
+
+    // 6) 매크로를 켜는 머티리얼 — 호버의 수와 링크, 목록에서 고르면 켠 줄을 연다. 머티리얼이 정하지 않으면 정하는 곳, 머티리얼이 바뀌면 다시 센다
+    const usageDocument = await vscode.workspace.openTextDocument(path.join(getRoot(), 'Content/engine/resource/shaders/usage.hlsl'));
+    const readUsageHover = async (line) => (await vscode.commands.executeCommand('vscode.executeHoverProvider', usageDocument.uri, new vscode.Position(line, usageDocument.lineAt(line).text.search(/MATERIAL_|SW_/) + 1)))
+        .flatMap((hover) => hover.contents.map((content) => content.value.replace(/\\|&nbsp;/g, (match) => (match === '&nbsp;' ? ' ' : '')))).join('\n');
+    const materialHover = await readUsageHover(0);
+    assert.ok(materialHover.includes('Set by 2 materials (1 direct, 1 inherited)') && materialHover.includes('(command:shaderAssist.showMaterials?'), materialHover);
+    const passHover = await readUsageHover(2);
+    assert.ok(passHover.includes('Not set by a material') && passHover.includes('Source/Engine/Rendering/Pass.h:1'), passHover);
+    const [query] = JSON.parse(decodeURIComponent(/\(command:shaderAssist\.showMaterials\?([^)]*)\)/.exec(materialHover)[1]));
+    const showing = vscode.commands.executeCommand('shaderAssist.showMaterials', query);
+    await waitUntil(async () => {
+        await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
+        return path.basename(vscode.window.activeTextEditor.document.fileName) === 'base.material';
+    }, '목록에서 고르면 머티리얼이 열린다');
+    await showing;
+    assert.equal(vscode.window.activeTextEditor.selection.active.line, 3);
+    writeFile('Content/game/hub/resource/materials/second.material', `<MaterialDef _base="guid:${'a'.repeat(32)}" />\n`);
+    await waitUntil(async () => (await readUsageHover(0)).includes('2 inherited'), '머티리얼을 더하면 수가 는다');
 }
 
 /** @brief 결과(PASS, 또는 FAIL 과 오류)를 작업 폴더의 integration-result.txt 에 남깁니다 — 확장 호스트의 오류는 부른 쪽 콘솔에 나오지 않아 도구가 이 파일을 출력한다. */

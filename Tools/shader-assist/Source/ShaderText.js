@@ -2,7 +2,7 @@
 
 /**
  * @file ShaderText.js
- * @brief HLSL 글 하나에서 `#include` · 매크로 · 함수 선언을 읽습니다. VS Code 를 모르므로 테스트가 그대로 부릅니다.
+ * @brief HLSL 글 하나에서 `#include` · 매크로 · 함수 선언과 조건에 쓴 이름을 읽습니다. VS Code 를 모르므로 테스트가 그대로 부릅니다.
  * @details 전처리기를 돌리지 않습니다. `#if` 의 모든 갈래를 읽고, 갈래마다 중괄호 깊이를 되돌려 갈래 하나만 연 괄호가 뒤를 어긋나게 하지 않습니다.
  *          매크로가 만드는 이름(`##`)은 글에 없어 찾지 못합니다.
  */
@@ -128,8 +128,9 @@ function scanFunctionsInternal(code, listConditional) {
 
 /**
  * @brief HLSL 글 하나를 읽습니다.
- * @return `{ listInclude: [{ spec, line, start, end }], listSymbol: [{ kind, name, qualifier, bDefinition, line, character, listParameter, source, comment }] }`.
+ * @return `{ listInclude: [{ spec, line, start, end }], listConditionName: [이름], listSymbol: [{ kind, name, qualifier, bDefinition, line, character, listParameter, source, comment }] }`.
  *         `start` · `end` 는 따옴표를 뺀 경로의 글자 자리, `qualifier` 는 멤버 함수의 구조체 이름(없으면 빈 글), `source` 는 선언의 원문, `listParameter` 는 인자 있는 매크로의 인자 이름(그 밖은 null)입니다.
+ *         `listConditionName` 은 `#if` · `#ifdef` · `#ifndef` · `#elif` 가 묻는 이름입니다(파일 머리의 include 가드는 뺀다).
  */
 function parseShader(text) {
     const listLine = text.split(/\r?\n/);
@@ -137,13 +138,15 @@ function parseShader(text) {
     const listInclude = [];
     const listSymbol = [];
     const listConditional = [];
+    const uniqueConditionName = new Set();
     const addSymbol = (kind, name, qualifier, bDefinition, nameOffset, start, end, listParameter) => {
         listSymbol.push({
             kind, name, qualifier, bDefinition, listParameter, ...findPosition(nameOffset), source: text.slice(start, end).trim(), comment: readCommentAboveInternal(listLine, findPosition(start).line),
         });
     };
 
-    const code = maskComments(text).replace(/^[ \t]*#[ \t]*(\w+)(?:\\\r?\n|[^\r\n])*/gm, (directive, keyword, offset) => {
+    const maskedText = maskComments(text);
+    const code = maskedText.replace(/^[ \t]*#[ \t]*(\w+)(?:\\\r?\n|[^\r\n])*/gm, (directive, keyword, offset) => {
         const end = offset + directive.length;
         if (keyword === 'include') {
             const match = /"([^"]*)"|<([^>]*)>/.exec(directive);
@@ -158,6 +161,9 @@ function parseShader(text) {
                 addSymbol(SymbolKind.Macro, match[2], '', true, offset + match[1].length, offset, end, listParameter);
             }
         } else if (/^(?:if|ifdef|ifndef|elif|else|endif)$/.test(keyword)) {
+            const bGuard = keyword === 'ifndef' && listConditional.length === 0 && new RegExp(`^\\s*#\\s*ifndef\\s+(${kIdentifier})\\s*#\\s*define\\s+\\1\\b`).test(maskedText.slice(offset));
+            const listName = bGuard || /^(?:else|endif)$/.test(keyword) ? [] : directive.slice(directive.indexOf(keyword) + keyword.length).match(/(?<!\w)[A-Za-z_]\w*/g) || [];
+            listName.filter((name) => name !== 'defined').forEach((name) => uniqueConditionName.add(name));
             listConditional.push({ keyword, start: offset, end });
         }
         return blankInternal(directive);
@@ -165,7 +171,7 @@ function parseShader(text) {
 
     for (const { name, nameOffset, qualifier, bDefinition, start, end } of scanFunctionsInternal(code, listConditional))
         addSymbol(SymbolKind.Function, name, qualifier, bDefinition, nameOffset, start, end, null);
-    return { listInclude, listSymbol };
+    return { listInclude, listConditionName: Array.from(uniqueConditionName), listSymbol };
 }
 
 /**

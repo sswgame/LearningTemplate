@@ -12,9 +12,9 @@ const fs = require('fs');
 const path = require('path');
 const vscode = require('vscode');
 
-const { AssetIndex } = require('./AssetIndex');
-const { kLayoutTablePath, kIdentityTablePath } = require('./ContentLayout');
-const { kReferencePrefix, findGuidReferences } = require('./GuidReference');
+const { AssetIndex } = require('vscode-shared/Source/AssetIndex');
+const { kLayoutTablePath, kIdentityTablePath } = require('vscode-shared/Source/ContentLayout');
+const { kReferencePrefix, findGuidReferences } = require('vscode-shared/Source/GuidReference');
 
 const kConfigurationSection = 'assetGuid';
 const kDocumentSelector = Object.freeze({ scheme: 'file' });

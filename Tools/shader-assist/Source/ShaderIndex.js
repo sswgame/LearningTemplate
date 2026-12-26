@@ -10,9 +10,11 @@
 const fs = require('fs');
 const path = require('path');
 
+const { kLayoutTablePath } = require('vscode-shared/Source/ContentLayout');
+const { collectFiles, readFiles } = require('vscode-shared/Source/FileScan');
+
 const { parseShader } = require('./ShaderText');
 
-const kLayoutTablePath = 'Config/Build/ContentFolders.json';
 const kEngineConstantsPath = 'Source/Engine/Base/EngineConstants.h';
 const kShaderExtensionPattern = /\.hlsli?$/i;
 
@@ -43,19 +45,11 @@ class ShaderIndex {
     static async open(root) {
         const listText = await Promise.all([kLayoutTablePath, kEngineConstantsPath].map((tablePath) => fs.promises.readFile(path.join(root, tablePath), 'utf8')));
         const index = new ShaderIndex(root, readShaderLayout(...listText));
-        await index._readFolder(index.contentFolder);
+        await readFiles(root, await collectFiles(root, index.contentFolder, kShaderExtensionPattern), (filePath, text) => {
+            if (text !== null)
+                index.setText(filePath, text);
+        });
         return index;
-    }
-
-    async _readFolder(folderPath) {   // readdir 의 recursive 는 VS Code 1.85 의 Node(18.15)에 없다
-        const listEntry = await fs.promises.readdir(path.join(this.root, folderPath), { withFileTypes: true });
-        await Promise.all(listEntry.map(async (entry) => {
-            const entryPath = `${folderPath}/${entry.name}`;
-            if (entry.isDirectory())
-                await this._readFolder(entryPath);
-            else if (kShaderExtensionPattern.test(entry.name))
-                this.setText(entryPath, await fs.promises.readFile(path.join(this.root, entryPath), 'utf8'));
-        }));
     }
 
     /** @brief 절대 경로를 색인의 열쇠(저장소 경로)로 바꿉니다. */
@@ -115,7 +109,6 @@ class ShaderIndex {
 }
 
 module.exports = {
-    kLayoutTablePath,
     kEngineConstantsPath,
     readShaderLayout,
     ShaderIndex,

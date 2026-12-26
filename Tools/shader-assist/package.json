@@ -1,8 +1,8 @@
 {
   "name": "shader-assist",
   "displayName": "Shader Assist",
-  "description": "Help for writing HLSL in this engine - compile errors on save with the same arguments as the shader cooker, go to definition and hover for includes, macros and functions, and completions for the SW_GPU_* message macros.",
-  "version": "1.0.0",
+  "description": "Help for writing HLSL in this engine - compile errors on save with the same arguments as the shader cooker, go to definition and hover for includes, macros and functions, the materials that turn a macro on, and completions for the SW_GPU_* message macros.",
+  "version": "1.1.0",
   "publisher": "sw-engine",
   "license": "MIT",
   "private": true,
@@ -15,7 +15,8 @@
   ],
   "keywords": [
     "hlsl",
-    "shader"
+    "shader",
+    "material"
   ],
   "activationEvents": [
     "onLanguage:hlsl"
@@ -24,8 +25,16 @@
   "files": [
     "Source"
   ],
+  "dependencies": {
+    "vscode-shared": "file:../vscode-shared"
+  },
   "contributes": {
     "commands": [
+      {
+        "command": "shaderAssist.showMaterials",
+        "title": "Find Materials by Macro or Switch",
+        "category": "Shader Assist"
+      },
       {
         "command": "shaderAssist.showOutput",
         "title": "Show Output",

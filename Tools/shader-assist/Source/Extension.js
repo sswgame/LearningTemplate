@@ -2,7 +2,7 @@
 
 /**
  * @file Extension.js
- * @brief 확장 진입점입니다 — 저장할 때 진단(`ShaderChecker`), 정의로 이동 · 호버(`ShaderIndex`), `SW_GPU_*` 자동 완성(`MessageSnippet`)을 VS Code 에 잇습니다.
+ * @brief 확장 진입점입니다 — 저장할 때 진단(`ShaderChecker`), 정의로 이동 · 호버(`ShaderIndex`), 매크로를 켜는 머티리얼 목록(`MaterialReport`), `SW_GPU_*` 자동 완성(`MessageSnippet`)을 VS Code 에 잇습니다.
  * @details 저장소(콘텐츠 배치 표가 있는 작업 폴더)마다 하나씩 만들고, 색인은 처음 물을 때 읽습니다.
  *          API: https://github.com/microsoft/vscode/blob/release/1.85/src/vscode-dts/vscode.d.ts
  */
@@ -11,14 +11,44 @@ const fs = require('fs');
 const path = require('path');
 const vscode = require('vscode');
 
+const { kIdentityTablePath, kLayoutTablePath } = require('vscode-shared/Source/ContentLayout');
+
+const { kArrSourceFolder } = require('./MacroSource');
+const { NameKind } = require('./MaterialDefine');
+const { kOutsideTitle, MaterialReport } = require('./MaterialReport');
 const { kMessageHeaderSpec, kMessageIDHeaderSpec, makeMessageSnippets } = require('./MessageSnippet');
 const { ShaderChecker } = require('./ShaderChecker');
-const { kEngineConstantsPath, kLayoutTablePath, ShaderIndex } = require('./ShaderIndex');
+const { kEngineConstantsPath, ShaderIndex } = require('./ShaderIndex');
 const { findNameAt } = require('./ShaderText');
 
 const kDocumentSelector = Object.freeze({ scheme: 'file', pattern: '**/*.{hlsl,hlsli}' });
 /** @brief 호버 하나에 보이는 선언 수입니다. include 로 닿지 않는 이름은 셰이더마다 정의가 있어 수십 개가 나오기도 합니다. */
 const kMaxHoverSymbols = 5;
+const kShowMaterialsCommand = 'shaderAssist.showMaterials';
+
+/** @brief 처음 물을 때 읽고 `reset` 까지 붙드는 값입니다. 읽는 사이 `reset` 되면 다음 물음이 다시 읽습니다. */
+class CachedLoad {
+    constructor(load) {
+        this._load = load;
+        this._loading = null;
+    }
+
+    reset() {
+        this._loading = null;
+    }
+
+    get() {
+        if (this._loading === null) {
+            const loading = this._load();
+            this._loading = loading;
+            loading.catch(() => {   // 실패를 붙들지 않는다 — 다음에 다시 읽는다
+                if (this._loading === loading)
+                    this._loading = null;
+            });
+        }
+        return this._loading;
+    }
+}
 
 /** @brief 작업 폴더 하나의 색인과 검사입니다. */
 class ShaderProject {
@@ -26,16 +56,23 @@ class ShaderProject {
         this.folder = folder;
         this.root = folder.uri.fsPath;
         this.checker = new ShaderChecker(this.root, (state) => onDidCheck(this, state));
-        this._index = null;
-        const listWatcher = [`{${kLayoutTablePath},${kEngineConstantsPath}}`, '**/*.{hlsl,hlsli}'].map((glob) => vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(folder, glob)));
-        for (const watcher of listWatcher) {
+        this._index = new CachedLoad(() => ShaderIndex.open(this.root));
+        this._materialReport = new CachedLoad(async () => MaterialReport.open(this.root, (await this._index.get()).contentFolder));
+        const watch = (glob, listCache) => {
+            const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(folder, glob));
             for (const event of [watcher.onDidCreate, watcher.onDidChange, watcher.onDidDelete])
-                event(() => { this._index = null; });
-        }
+                event(() => listCache.forEach((cache) => cache.reset()));
+            return watcher;
+        };
+        const listWatcher = [
+            watch(`{${kLayoutTablePath},${kEngineConstantsPath}}`, [this._index, this._materialReport]),
+            watch('**/*.{hlsl,hlsli}', [this._index]),
+            ...[kIdentityTablePath, '**/*.{material,meta,xml}', ...kArrSourceFolder.map((sourceFolder) => `${sourceFolder}/**/*.{h,cpp,inl}`)].map((glob) => watch(glob, [this._materialReport])),
+        ];
         // 저장하지 않고 닫으면 덮은 글을 버리고 디스크의 글로 돌아간다.
         const closeSubscription = vscode.workspace.onDidCloseTextDocument((document) => {
             if (vscode.languages.match(kDocumentSelector, document) > 0)
-                this._index = null;
+                this._index.reset();
         });
         this._listSubscription = [...listWatcher, closeSubscription];
     }
@@ -47,21 +84,18 @@ class ShaderProject {
 
     /** @brief 색인입니다(없거나 셰이더가 바뀌었으면 다시 읽는다). 저장하지 않은 편집기의 글을 덮어 자리가 화면과 같습니다. */
     async getIndex() {
-        if (this._index === null) {
-            const loading = ShaderIndex.open(this.root);
-            this._index = loading;
-            loading.catch(() => {   // 실패를 붙들지 않는다 — 다음에 다시 읽는다
-                if (this._index === loading)
-                    this._index = null;
-            });
-        }
-        const index = await this._index;
+        const index = await this._index.get();
         for (const document of vscode.workspace.textDocuments) {
             const filePath = index.toRelativePath(document.uri.fsPath);
             if (document.uri.scheme === kDocumentSelector.scheme && index.getFile(filePath) !== undefined)
                 index.setText(filePath, document.getText());
         }
         return index;
+    }
+
+    /** @brief 매크로를 켜는 머티리얼의 색인입니다(없거나 머티리얼 · 파이프라인 · C++ 이 바뀌었으면 다시 읽는다). */
+    getMaterialReport() {
+        return this._materialReport.get();
     }
 
     toUri(filePath) {
@@ -157,12 +191,11 @@ class ShaderAssistController {
     }
 
     async provideHover(document, position) {
-        const resolved = await this.resolveAt(document, position);
+        const [resolved, materialHover] = await Promise.all([this.resolveAt(document, position), this._makeMaterialHover(document, position)]);
         if (resolved === null)
-            return null;
+            return materialHover;
         const { project, index, range, listSymbol, includePath, spec } = resolved;
-        const appendLink = (markdown, filePath, line) => markdown.appendMarkdown('[').appendText(line === 0 ? filePath : `${filePath}:${line}`)
-            .appendMarkdown(`](${project.toUri(filePath).with({ fragment: line === 0 ? '' : `L${line}` }).toString()})`);
+        const appendLink = (markdown, filePath, line) => appendFileLinkInternal(markdown, project, filePath, line);
         if (spec !== null) {
             if (includePath !== null)
                 return new vscode.Hover(appendLink(new vscode.MarkdownString(), includePath, 0), range);
@@ -176,7 +209,81 @@ class ShaderAssistController {
         });
         if (listSymbol.length > kMaxHoverSymbols)
             listContent.push(new vscode.MarkdownString(`${listSymbol.length - kMaxHoverSymbols} more - use Go to Definition to list them.`));
-        return new vscode.Hover(listContent, range);
+        return new vscode.Hover([...listContent, ...(materialHover === null ? [] : materialHover.contents)], range);
+    }
+
+    /** @brief 커서의 매크로를 켜는 머티리얼 수와 목록을 여는 링크, 머티리얼이 정하지 않으면 정하는 곳입니다. 매크로가 아니면 null 입니다. */
+    async _makeMaterialHover(document, position) {
+        const project = this.getProject(document.uri);
+        const name = findNameAt(document.lineAt(position.line).text, position.character);
+        if (project === null || name === null || name.qualifier !== '' || name.bMember)
+            return null;
+        const range = new vscode.Range(position.line, name.start, position.line, name.end);
+        const index = await project.getIndex();
+        let report;
+        try {
+            report = await project.getMaterialReport();
+        } catch (error) {   // 선언 호버까지 잃지 않게 한다
+            return new vscode.Hover(new vscode.MarkdownString('**Materials were not read** - ').appendText(error.message), range);
+        }
+        if (!report.hasMacro(name.name, index))
+            return null;
+        const { summary, listSection } = report.describe(NameKind.Macro, name.name, index);
+        const markdown = new vscode.MarkdownString().appendText(summary);
+        markdown.isTrusted = { enabledCommands: [kShowMaterialsCommand] };
+        const outside = listSection.find(({ title }) => title === kOutsideTitle);
+        if (outside !== undefined) {
+            const { listRow } = outside;
+            markdown.appendMarkdown(' - ');
+            if (listRow[0].path === null)
+                markdown.appendText(listRow[0].label);
+            else
+                appendFileLinkInternal(markdown.appendText(`${listRow[0].description}: `), project, listRow[0].path, listRow[0].line);
+            if (listRow.length > 1)
+                markdown.appendText(` and ${listRow.length - 1} more`);
+        }
+        const query = encodeURIComponent(JSON.stringify([{ folder: project.folder.uri.toString(), kind: NameKind.Macro, name: name.name }]));
+        markdown.appendMarkdown(` - [Show list](command:${kShowMaterialsCommand}?${query})`);
+        return new vscode.Hover(markdown, range);
+    }
+
+    /**
+     * @brief 이름을 켜는 머티리얼 목록을 보이고 고른 것을 엽니다.
+     * @param target 호버의 링크가 주는 `{ folder, kind, name }` 입니다. 명령 팔레트에서 부르면 없고, 이름부터 고릅니다.
+     */
+    async showMaterials(target) {
+        const activeEditor = vscode.window.activeTextEditor;
+        const listFolderUri = target !== undefined ? [vscode.Uri.parse(target.folder)]
+            : [...(activeEditor === undefined ? [] : [activeEditor.document.uri]), ...(vscode.workspace.workspaceFolders || []).map((folder) => folder.uri)];
+        const project = listFolderUri.map((uri) => this.getProject(uri)).find((candidate) => candidate !== null);
+        if (project === undefined) {
+            void vscode.window.showWarningMessage(`Shader Assist: no open folder has ${kLayoutTablePath}`);
+            return;
+        }
+        const [index, report] = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: 'Reading materials' }, () => Promise.all([project.getIndex(), project.getMaterialReport()]));
+        for (const problem of report.materialIndex.getProblems())
+            this._output.appendLine(`Material not listed: ${problem}`);
+
+        const makeSeparator = (label) => ({ label, kind: vscode.QuickPickItemKind.Separator });
+        let query = target;
+        if (query === undefined) {
+            const listName = report.listNames(index).map((row) => ({ label: row.name, description: row.kind === NameKind.Macro ? row.summary : `${row.kind} - ${row.summary}`, bMaterial: row.bMaterial, query: { kind: row.kind, name: row.name } }));
+            const picked = await vscode.window.showQuickPick([
+                makeSeparator('Declared by materials'), ...listName.filter(({ bMaterial }) => bMaterial),
+                makeSeparator('Not set by a material'), ...listName.filter(({ bMaterial }) => !bMaterial),
+            ], { title: `Macros and Switches - ${report.materialIndex.getMaterials().length} materials`, placeHolder: 'Pick a macro, static switch or multi compile name', matchOnDescription: true });
+            if (picked === undefined)
+                return;
+            query = picked.query;
+        }
+
+        const { summary, listSection } = report.describe(query.kind, query.name, index);
+        const listItem = listSection.flatMap(({ title, listRow }) => [makeSeparator(`${title} (${listRow.length})`), ...listRow.map(({ label, description, detail, path: filePath, line }) => ({ label, description, detail, filePath, line }))]);
+        const picked = await vscode.window.showQuickPick(listItem, { title: query.name, placeHolder: summary, matchOnDescription: true, matchOnDetail: true });
+        if (picked === undefined || picked.filePath === null)
+            return;
+        const position = new vscode.Position(Math.max(0, picked.line - 1), 0);
+        await vscode.window.showTextDocument(project.toUri(picked.filePath), { selection: new vscode.Range(position, position) });
     }
 
     async provideCompletionItems(document) {
@@ -252,6 +359,12 @@ class ShaderAssistController {
 
 let s_controller = null;
 
+/** @brief 저장소 파일로 가는 링크를 붙입니다. @p line 은 1 부터이고 0 이면 파일만 가리킵니다. */
+function appendFileLinkInternal(markdown, project, filePath, line) {
+    return markdown.appendMarkdown('[').appendText(line === 0 ? filePath : `${filePath}:${line}`)
+        .appendMarkdown(`](${project.toUri(filePath).with({ fragment: line === 0 ? '' : `L${line}` }).toString()})`);
+}
+
 /**
  * @brief VS Code 가 확장을 켤 때 부릅니다.
  * @return 통합 테스트가 쓰는 손잡이(컨트롤러)입니다.
@@ -261,6 +374,7 @@ function activate(context) {
     s_controller = controller;
     context.subscriptions.push(
         vscode.commands.registerCommand('shaderAssist.showOutput', () => controller.showOutput()),
+        vscode.commands.registerCommand(kShowMaterialsCommand, (target) => controller.showMaterials(target)),
         vscode.languages.registerDefinitionProvider(kDocumentSelector, controller),
         vscode.languages.registerHoverProvider(kDocumentSelector, controller),
         vscode.languages.registerCompletionItemProvider(kDocumentSelector, controller),

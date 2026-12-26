@@ -22,7 +22,7 @@
 | `Host` | App · Server · ModuleManager |
 | `Programs` | 따로 빌드하는 도구 실행 파일 |
 
-저장소의 편집기 확장은 모두 `Tools/<이름>/` 에 두며, 엔진 빌드 · 층 표 밖이고 확장마다 `package.json` · `Tests/` 를 갖는다. TypeScript 확장(`clangd-assist`)은 Node · npm 으로 짓고 저장소 전용 도구 확장은 Node 없이 `py -3 -m Scripts vscode-extension` 으로 묶는다.
+저장소의 편집기 확장은 모두 `Tools/<이름>/` 에 두며, 엔진 빌드 · 층 표 밖이고 확장마다 `package.json` · `Tests/` 를 갖는다. TypeScript 확장(`clangd-assist`)은 Node · npm 으로 짓고 저장소 전용 도구 확장은 Node 없이 `py -3 -m Scripts vscode-extension` 으로 묶는다. 두 확장이 함께 쓰는 코드는 `Tools/vscode-shared` 에 두고, 쓰는 확장의 package.json `dependencies` 에 `file:../vscode-shared` 로 적는다(도구가 VSIX 에 함께 담는다).
 
 층 바닥 폴더는 `Core/Base` · `Foundation/Base` · `Engine/Base` · `Game/Framework/Runtime/Base`, 엔진 pch 묶음은 `Engine/Base/EngineSharedPCH.h` 다(`Foundation` 이름은 최상위 층 `Source/Foundation` 만 쓴다. 언리얼의 HAL · Misc · Templates 나눔은 Misc 가 금지 폴더 이름이라 따르지 않는다).
 
