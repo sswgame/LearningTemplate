@@ -275,6 +275,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, SlotBackendsReadOnlyTheMaterialTextures, 
     SW_EXPECT_EQUAL( 2u, ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwMaterialTex" ) );
     SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwEngineTexVirtualShadowPool" ) );
 
+    SW_EXPECT_LOG( "ShaderCompiler.DXCFailed" );
     const ShaderCompileResult missing = ShaderEngineDefinesTestUtil::compileForwardPixel( RHIBackend::OpenGL, "SW_FORWARD=1" );
     SW_EXPECT_FALSE( missing._bSuccess );
     SW_EXPECT_TRUE( StringUtil::contains( missing._errorMessage, "MATERIAL_TEXTURE_COUNT" ) );
