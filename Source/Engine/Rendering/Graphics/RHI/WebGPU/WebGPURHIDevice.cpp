@@ -613,7 +613,7 @@ namespace sw
         _bTimestampQuery      = enableOptional( WGPUFeatureName_TimestampQuery ); // GPU 패스 시간(브라우저는 기본 100 µs 단위로 거칠게 준다 — 명세의 정밀도 제한)
 
         // 한도는 어댑터가 주는 최대를 그대로 요구한다. 쿠킹한 셰이더는 단계 한도(텍스처 16 · 저장 버퍼 8, https://www.w3.org/TR/webgpu/#limits 의 기본값)를 쿠킹 검사가 지킨다.
-        // 기본 한도를 넘는 것은 쿠킹하지 않는 개발 전용 메시지 변형(-gv_gpuMessages)뿐이다. 메시지 링 u7 이 더해져 컬링이 저장 버퍼 9 개가 된다.
+        // 기본 한도를 넘는 것은 쿠킹하지 않는 개발 전용 메시지 변형(-gv_gpuMessages)뿐이다. 메시지 링 u7 이 더해져 컬링이 저장 버퍼 9 개가 된다(픽셀 단계도 한 칸 더 쓴다).
         if ( wgpuAdapterGetLimits( _adapter.get(), &_limits ) != WGPUStatus_Success )
         {
             SW_LOG_ERROR_ID( "WebGPU.LimitsUnavailable", "WebGPU: adapter limits are unavailable" );

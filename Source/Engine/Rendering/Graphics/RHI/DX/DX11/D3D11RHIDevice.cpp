@@ -507,10 +507,12 @@ namespace sw
             createDeviceFlags |= D3D11_CREATE_DEVICE_DEBUG;
     #endif
 
-        // 셰이더는 SM5(vs_5_0 · cs_5_0 — ShaderStageInfo 표)로 쿠킹하므로 기능 수준 11_0 만 받는다. 10_0 으로 내려가면 셰이더 생성이 모두 실패하는데도
+        // 셰이더는 SM5(vs_5_0 · cs_5_0 — ShaderStageInfo 표)로 쿠킹하므로 기능 수준 11_0 미만은 받지 않는다. 10_0 으로 내려가면 셰이더 생성이 모두 실패하는데도
         // 초기화는 진행했다(R-14). 언리얼 D3D11RHI 도 11_0 미만을 받지 않는다.
+        // 11_1 을 먼저 청한다 — 정점 ~ 지오메트리 단계의 UAV 는 11_1 장치에만 있다(셰이더 메시지, `_bVertexPipelineShaderWrites`). 11.1 런타임이 없는 Windows 7 은 11_1 이 든 목록을
+        // 거절하지만 엔진은 이미 `ID3D11DeviceContext1` 을 요구한다. https://learn.microsoft.com/en-us/windows/win32/api/d3d11/nf-d3d11-d3d11createdeviceandswapchain
         D3D_FEATURE_LEVEL           featureLevel;
-        constexpr D3D_FEATURE_LEVEL arrFeatureLevel[] = { D3D_FEATURE_LEVEL_11_0 };
+        constexpr D3D_FEATURE_LEVEL arrFeatureLevel[] = { D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0 };
 
         Microsoft::WRL::ComPtr<IDXGISwapChain>      createdSwapChain;
         Microsoft::WRL::ComPtr<ID3D11DeviceContext> createdContext;

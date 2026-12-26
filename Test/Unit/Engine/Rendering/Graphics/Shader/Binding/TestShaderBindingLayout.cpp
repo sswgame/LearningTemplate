@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Rendering/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayoutCache.h"
@@ -510,12 +511,12 @@ SW_TEST_CASE( ShaderBindingLayoutTest, ClearedCacheKeepsHandedOutLayouts )
 {
     ShaderBindingLayoutCache   cache;
     const RHIPipelineStateDesc desc{};
-    const ShaderBindingLayout& before   = cache.getOrCreate( desc, RHIBackend::Vulkan );
+    const ShaderBindingLayout& before   = cache.getOrCreate( desc, RHIBackend::Vulkan, RHICapabilities{} );
     const IdentityToken        identity = before.getIdentity();
     cache.clear();
     SW_EXPECT_TRUE( before.isEmpty() );
     SW_EXPECT_TRUE( before.getIdentity() == identity );
-    const ShaderBindingLayout& after = cache.getOrCreate( desc, RHIBackend::Vulkan );
+    const ShaderBindingLayout& after = cache.getOrCreate( desc, RHIBackend::Vulkan, RHICapabilities{} );
     SW_EXPECT_TRUE( &after != &before );
     SW_EXPECT_TRUE( after.getIdentity() != identity );
 }

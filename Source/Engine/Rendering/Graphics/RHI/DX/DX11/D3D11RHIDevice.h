@@ -203,10 +203,11 @@ namespace sw
          */
         RHICapabilities getCapabilities() const override
         {
-            RHICapabilities caps            = RHIAvailability::getStaticCapabilities( RHIBackend::DirectX11 );
-            caps._bParallelCommandRecording = _bDriverCommandLists != SW_FALSE ? 1u : 0u;
-            caps._displayOutputSupport      = _swapChain.getDisplayOutputSupport()._mask;
-            caps._displayMaxLuminanceNits   = _swapChain.getDisplayOutputSupport()._maxLuminanceNits;
+            RHICapabilities caps              = RHIAvailability::getStaticCapabilities( RHIBackend::DirectX11 );
+            caps._bParallelCommandRecording   = _bDriverCommandLists != SW_FALSE ? 1u : 0u;
+            caps._bVertexPipelineShaderWrites = _device != nullptr && _device->GetFeatureLevel() >= D3D_FEATURE_LEVEL_11_1 ? SW_TRUE : SW_FALSE;
+            caps._displayOutputSupport        = _swapChain.getDisplayOutputSupport()._mask;
+            caps._displayMaxLuminanceNits     = _swapChain.getDisplayOutputSupport()._maxLuminanceNits;
             return caps;
         }
 

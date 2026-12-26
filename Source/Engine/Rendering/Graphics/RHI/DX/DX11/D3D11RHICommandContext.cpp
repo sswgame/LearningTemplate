@@ -392,7 +392,7 @@ namespace sw
 
     void D3D11RHICommandContext::setGraphicsUnorderedAccess( uint32 slot, ID3D11UnorderedAccessView* pUAV )
     {
-        // 픽셀 셰이더의 u 번호는 렌더 타깃 칸과 같은 자리다 — UAVStartSlot 은 건 렌더 타깃 수 이상이어야 한다. 모자라면 걸지 않는다(셰이더의 쓰기는 버려진다).
+        // OM 에 건 UAV 는 정점 ~ 픽셀 단계가 같은 번호로 본다(https://learn.microsoft.com/en-us/windows/win32/direct3d11/direct3d-11-1-features). 그 번호는 렌더 타깃 칸과 같은 자리다 — UAVStartSlot 은 건 렌더 타깃 수 이상이어야 한다. 모자라면 걸지 않는다(셰이더의 쓰기는 버려진다).
         // https://learn.microsoft.com/en-us/windows/win32/api/d3d11/nf-d3d11-id3d11devicecontext-omsetrendertargetsandunorderedaccessviews
         if ( slot < _pState->_boundRenderTargetCount || slot >= D3D11_PS_CS_UAV_REGISTER_COUNT )
         {

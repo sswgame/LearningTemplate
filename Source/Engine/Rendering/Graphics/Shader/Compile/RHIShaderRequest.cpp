@@ -2,6 +2,7 @@
 
 #include "Engine/Rendering/Graphics/Shader/Compile/RHIShaderRequest.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/String/StringUtil.h"
 
@@ -11,6 +12,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/RHI/RHIVertexAttributeFormat.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderMessageText.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionUtil.h"
 
@@ -84,7 +86,7 @@ namespace sw
         return listStage;
     }
 
-    RHIGraphicsShaderRequest RHIShaderRequest::resolveGraphics( const RHIPipelineStateDesc& desc, RHIBackend targetFormat )
+    RHIGraphicsShaderRequest RHIShaderRequest::resolveGraphics( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities )
     {
         RHIGraphicsShaderRequest request;
 
@@ -131,6 +133,14 @@ namespace sw
         for ( ShaderCompileDesc* pStage : request.collectStages() )
         {
             ShaderMacroDefine::appendParsed( desc._listShaderDefine, pStage->_listDefine );
+            // 예외는 셰이더 메시지 하나다. 픽셀 앞 단계가 버퍼에 쓰지 못하는 장치에서 붙인 채로 두면 PSO 가 서지 않는다(WebGPU 는 WGSL 변환부터 진다). 빠진다는 것은 채널이 켜질 때
+            // 알린다(`GPUMessage.VertexStagesUnsupported`).
+            const bool bCannotWrite = pStage->_stage != ShaderStage::Pixel && capabilities._bVertexPipelineShaderWrites == SW_FALSE;
+            if ( bCannotWrite )
+            {
+                (void)VectorUtil::removeIf( pStage->_listDefine, []( const ShaderMacroDefine& define )
+                { return define._name == kGPUMessagesDefine; } );
+            }
         }
         return request;
     }
@@ -146,9 +156,9 @@ namespace sw
         return desc;
     }
 
-    void RHIShaderRequest::appendGraphicsStages( RHIBackend targetFormat, const RHIPipelineStateDesc& desc, vector<ShaderCompileDesc>& inoutListShader )
+    void RHIShaderRequest::appendGraphicsStages( RHIBackend targetFormat, const RHICapabilities& capabilities, const RHIPipelineStateDesc& desc, vector<ShaderCompileDesc>& inoutListShader )
     {
-        RHIGraphicsShaderRequest request = resolveGraphics( desc, targetFormat );
+        RHIGraphicsShaderRequest request = resolveGraphics( desc, targetFormat, capabilities );
         for ( ShaderCompileDesc* pStage : request.collectStages() )
         {
             inoutListShader.push_back( std::move( *pStage ) );
@@ -157,7 +167,7 @@ namespace sw
 
     bool RHIShaderRequest::populateGraphicsStages( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities, RHICompiledGraphicsStages& outStages )
     {
-        RHIGraphicsShaderRequest request = resolveGraphics( desc, targetFormat );
+        RHIGraphicsShaderRequest request = resolveGraphics( desc, targetFormat, capabilities );
         outStages                        = RHICompiledGraphicsStages{};
         outStages._numRenderTargets      = request._numRenderTargets;
         if ( desc._vertexShaderPath.empty() == false )

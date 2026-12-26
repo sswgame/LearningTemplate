@@ -197,9 +197,10 @@
 // 쓰기 슬롯은 셋으로 나뉜다 — u0..u3 은 컴퓨트 셰이더가 제 버퍼로 쓰고(셰이더 소유, 최대 4 개 — vfx_simulate 가 4 개를 다 쓴다), u4..u6 은 RW 텍스처, u7 은 어느 셰이더든 같은 번호로 쓰는
 // 셰이더 메시지 링(gpu_message.hlsli — SW_GPU_PRINT_TEXT · SW_GPU_LOG · SW_GPU_ASSERT)이다. 그래서 메시지를 가진 컴퓨트도 쓰기 버퍼를 4 개까지 가질 수 있고 슬롯이 겹치지 않는다.
 // 겹침은 ShaderBindingSlots.h 의 static_assert 와 ShaderBindingValidator(쿠킹된 바이너리의 u7 을 g_GPUMessageRW 만 쓰는지)가 본다. DX11 의 컴퓨트 UAV 는 u0..u7 여덟 개뿐이라 꽉 찬 값이다.
-// 그래픽스(픽셀) 단계도 같은 u7 을 쓴다 — DX12 · Vulkan 은 u 테이블 · 슬롯 세트가 모든 단계에 보이고, GL 은 SSBO 번호가 단계를 가리지 않는다. DX11 은 픽셀 셰이더의 u 번호가
+// 그래픽스 단계도 모두 같은 u7 을 쓴다 — DX12 · Vulkan 은 u 테이블 · 슬롯 세트가 모든 단계에 보이고, GL 은 SSBO 번호가 단계를 가리지 않는다. DX11 은 OM 에 건 UAV 를 정점 ~ 픽셀 단계가 함께 보고 u 번호가
 // 렌더 타깃 칸과 같은 자리(UAVStartSlot >= 렌더 타깃 수)라 링이 맨 끝 칸이다 — 렌더 타깃 일곱 장까지 걸린다(G버퍼가 여섯 장이다. u4 이면 G버퍼에서 걸리지 않는다).
-// 출처: https://learn.microsoft.com/en-us/windows/win32/api/d3d11/nf-d3d11-id3d11devicecontext-omsetrendertargetsandunorderedaccessviews
+// 출처: https://learn.microsoft.com/en-us/windows/win32/api/d3d11/nf-d3d11-id3d11devicecontext-omsetrendertargetsandunorderedaccessviews ·
+//   https://learn.microsoft.com/en-us/windows/win32/direct3d11/direct3d-11-1-features (UAV 를 모든 단계에서 쓰기)
 // SRV t 띠(t4..t15)는 꽉 차 있어 메시지 링은 t 가 아니라 u 다.
 #define SW_COMPUTE_SHADER_UAV_SLOT_COUNT 4
 #define SW_SLOT_GPU_MESSAGE_UAV          7

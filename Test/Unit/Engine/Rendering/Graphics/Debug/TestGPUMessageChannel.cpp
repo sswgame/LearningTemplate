@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Base/atomic.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/BitUtil.h"
@@ -66,6 +67,36 @@ SW_TEST_CASE( GPUMessageTest, RingReadsNewRecordsInOrder )
 }
 
 /**
+ * @brief [GPUMessageTest] 기록의 y 칸 표지가 스레드 · 정점 · 프리미티브 기록을 픽셀 기록과 가른다
+ * @details 변이: `isPixel` 이 NO_COORD 만 거르면 정점 기록이 "pixel 7,4294967294" 로 나온다.
+ */
+SW_TEST_CASE( GPUMessageTest, RecordNamesTheStageItCameFrom )
+{
+    struct Row
+    {
+        uint32      _x;
+        uint32      _y;
+        const utf8* _pWhere;
+    };
+    const Row arrRow[] = {
+        {                      3u,                         4u,     "pixel 3,4"},
+        {                      7u,    SW_GPU_MESSAGE_Y_VERTEX,      "vertex 7"},
+        {                      0u, SW_GPU_MESSAGE_Y_PRIMITIVE,   "primitive 0"},
+        {                     37u,    SW_GPU_MESSAGE_NO_COORD,     "thread 37"},
+        {SW_GPU_MESSAGE_NO_COORD,    SW_GPU_MESSAGE_NO_COORD,     "no thread"},
+    };
+    for ( const Row& row : arrRow )
+    {
+        GPUMessageRecord record;
+        record._x = row._x;
+        record._y = row._y;
+        utf8 arrWhere[constant::buffer::kMax64];
+        record.formatWhere( arrWhere, sizeof( arrWhere ) );
+        SW_EXPECT_EQUAL( string( row._pWhere ), string( arrWhere ) );
+    }
+}
+
+/**
  * @brief [GPUMessageTest] 한 바퀴 넘게 적었으면 넘은 수가 버려지고, 32 비트 카운터가 돌아도 차가 맞는다
  */
 SW_TEST_CASE( GPUMessageTest, RingCountsOverflowAndWraps )
@@ -118,10 +149,14 @@ SW_TEST_CASE( GPUMessageTest, PixelSelectionReadsAsOneValue )
     GPUPixelInspectorSubsystem inspector;
     inspector.requestPixelInspection( 3u, 4u, "" );
     inspector.selectThread( 5u );
+    inspector.selectVertex( 6u );
+    inspector.selectPrimitive( 7u );
     const GPUMessageSelection picked = inspector.getSelection();
     SW_EXPECT_EQUAL( 3u, picked._pixelX );
     SW_EXPECT_EQUAL( 4u, picked._pixelY );
     SW_EXPECT_EQUAL( 5u, picked._thread );
+    SW_EXPECT_EQUAL( 6u, picked._vertex );
+    SW_EXPECT_EQUAL( 7u, picked._primitive );
 
     // 위의 (3, 4) 를 그대로 두면 쓰는 스레드가 뜨기 전의 읽기가 모두 어긋남으로 세어진다. 같은 값으로 두고 첫 쓰기 뒤에 읽기 시작한다.
     inspector.requestPixelInspection( 0u, 0u, "" );

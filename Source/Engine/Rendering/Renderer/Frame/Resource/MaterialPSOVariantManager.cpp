@@ -147,7 +147,7 @@ namespace sw
         if ( engine::isEveryEngineSubsystemBound() == false )
             return;
         vector<ShaderCompileDesc> listShader;
-        RHIShaderRequest::appendGraphicsStages( _pDevice->getBackendType(), desc, listShader );
+        RHIShaderRequest::appendGraphicsStages( _pDevice->getBackendType(), _pDevice->getCapabilities(), desc, listShader );
         ShaderCacheSubsystem& shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
         for ( const ShaderCompileDesc& shader : listShader )
         {

@@ -70,7 +70,7 @@ namespace sw
          * @param cmd 프레임 그래프를 기록할 리스트입니다 — 셰이더 메시지 링의 UAV 전이를 그래프 앞에 넣는다.
          */
         void beginFrame( IRHICommandList& cmd, RenderGraphImportedResourceTable& table );
-        /** @brief 이번 프레임의 셰이더 메시지 선택(`gpu.inspect` · `gpu.thread`)과 로그 예산을 링의 머리 칸에 올립니다. 렌더러의 준비 단계가 `beginFrame` 앞에 부릅니다. */
+        /** @brief 이번 프레임의 셰이더 메시지 선택(`GPUMessageSelection`)과 로그 예산을 링의 머리 칸에 올립니다. 렌더러의 준비 단계가 `beginFrame` 앞에 부릅니다. */
         void prepareGPUMessageControl( const RHIUploadPhase& phase );
         /**
          * @brief 프레임 패스 하나를 그래프 문맥 @p graphContext 의 리스트에 기록합니다(리스트는 부르는 쪽이 열고 닫는다. 없으면 기록하지 않는다). @p type 은 `RenderPassKindInfo::isFramePass` 이어야 합니다(로드 검증이 막는다).

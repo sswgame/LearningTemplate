@@ -30,6 +30,20 @@ namespace sw
         };
     } // namespace
 
+    void GPUMessageRecord::formatWhere( utf8* pOut, uint32 capacity ) const
+    {
+        if ( isPixel() )
+            formatTruncated( pOut, capacity, "pixel %#,%#", _x, _y );
+        else if ( _y == SW_GPU_MESSAGE_Y_VERTEX )
+            formatTruncated( pOut, capacity, "vertex %#", _x );
+        else if ( _y == SW_GPU_MESSAGE_Y_PRIMITIVE )
+            formatTruncated( pOut, capacity, "primitive %#", _x );
+        else if ( _x != SW_GPU_MESSAGE_NO_COORD )
+            formatTruncated( pOut, capacity, "thread %#", _x );
+        else
+            formatTruncated( pOut, capacity, "no thread" );
+    }
+
     GPUMessageRingRead GPUMessageRingRead::read( const uint32* pWords, uint32 wordCount, uint32 processedCounter )
     {
         GPUMessageRingRead result;
@@ -78,6 +92,7 @@ namespace sw
         , _processedCounter{ 0 }
         , _droppedCount{ 0 }
         , _mapText{}
+        , _pfnRingBarrier{ nullptr }
     {
     }
 
@@ -108,6 +123,11 @@ namespace sw
             SW_LOG_ERROR_ID( "GPUMessage.RequestedNoShaderWrites", "GPU messages are requested but this backend cannot write a buffer from compute (%#) and pixel shaders (%#)",
                              static_cast<uint32>( caps._bCompute ), static_cast<uint32>( caps._bGraphicsShaderWrites ) );
             return false;
+        }
+        if ( caps._bVertexPipelineShaderWrites == SW_FALSE )
+        {
+            SW_LOG_WARNING_ID( "GPUMessage.VertexStagesUnsupported", "%# 장치는 정점 · 헐 · 도메인 · 지오메트리 셰이더에서 버퍼에 쓰지 못한다 - 그 단계의 셰이더 메시지는 나오지 않는다(픽셀 · 컴퓨트는 나온다)",
+                               pDevice->getBackendName() );
         }
 
         // 0 으로 채워 만든다 — 순번 + 1 이 0 인 칸이 "빈 칸" 이고 선택 칸은 updateControl 이 첫 프레임 앞에 채운다. Vulkan 은 새 버퍼를 지우지 않는다.
@@ -151,24 +171,31 @@ namespace sw
             return;
         // 머리 [1..7] 과 예산 칸 — 예산 칸은 0 으로 되돌려 이번 프레임의 SW_GPU_LOG 가 다시 센다.
         uint32 arrControl[SW_GPU_MESSAGE_CONTROL_UINTS]{};
-        arrControl[SW_GPU_MESSAGE_HEADER_SELECT_X - 1]      = selection._pixelX;
-        arrControl[SW_GPU_MESSAGE_HEADER_SELECT_Y - 1]      = selection._pixelY;
-        arrControl[SW_GPU_MESSAGE_HEADER_SELECT_THREAD - 1] = selection._thread;
-        arrControl[SW_GPU_MESSAGE_HEADER_LOG_BUDGET - 1]    = logBudget;
+        arrControl[SW_GPU_MESSAGE_HEADER_SELECT_X - 1]         = selection._pixelX;
+        arrControl[SW_GPU_MESSAGE_HEADER_SELECT_Y - 1]         = selection._pixelY;
+        arrControl[SW_GPU_MESSAGE_HEADER_SELECT_THREAD - 1]    = selection._thread;
+        arrControl[SW_GPU_MESSAGE_HEADER_LOG_BUDGET - 1]       = logBudget;
+        arrControl[SW_GPU_MESSAGE_HEADER_SELECT_VERTEX - 1]    = selection._vertex;
+        arrControl[SW_GPU_MESSAGE_HEADER_SELECT_PRIMITIVE - 1] = selection._primitive;
         (void)_buffer.upload( phase, arrControl, sizeof( arrControl ), sizeof( uint32 ) * SW_GPU_MESSAGE_HEADER_SELECT_X ); // 프레임마다 다시 쓴다
     }
 
     void GPUMessageChannel::transitionForWrite( IRHIDevice& device, IRHICommandList& commands ) const
     {
         device.setGPUMessageUAV( isActive() ? _buffer._uav : RHIUnorderedAccessIndex{} );
-        if ( isActive() )
-            commands.transitionBuffer( _buffer._buffer, RHIBufferState::UnorderedAccess );
+        if ( isActive() == false )
+            return;
+        commands.transitionBuffer( _buffer._buffer, RHIBufferState::UnorderedAccess );
+        if ( _pfnRingBarrier != nullptr )
+            _pfnRingBarrier( commands );
     }
 
     void GPUMessageChannel::requestReadback( IRHICommandList& commands )
     {
         if ( isActive() == false )
             return;
+        if ( _pfnRingBarrier != nullptr )
+            _pfnRingBarrier( commands );
         const uint64 next = _frameSerial + 1;
         // 읽기 버퍼가 모두 GPU 가 쓰는 중이면 이 프레임의 사본은 건너뛴다 — 링은 지우지 않는 누적 카운터라 다음 사본이 이번 기록까지 담는다.
         if ( _readback.request( commands, _buffer._buffer, RHIBufferState::UnorderedAccess, next ) )
@@ -228,12 +255,7 @@ namespace sw
             utf8 arrText[constant::buffer::kMax256];
             text->format( group._first._arrArgument, arrText, sizeof( arrText ) );
             utf8 arrWhere[constant::buffer::kMax64];
-            if ( group._first.isPixel() )
-                formatTruncated( arrWhere, sizeof( arrWhere ), "pixel %#,%#", group._first._x, group._first._y );
-            else if ( group._first._x != SW_GPU_MESSAGE_NO_COORD )
-                formatTruncated( arrWhere, sizeof( arrWhere ), "thread %#", group._first._x );
-            else
-                formatTruncated( arrWhere, sizeof( arrWhere ), "no thread" );
+            group._first.formatWhere( arrWhere, sizeof( arrWhere ) );
             switch ( ShaderMessageText::getSeverity( id ) )
             {
                 case LogLevel::Info:

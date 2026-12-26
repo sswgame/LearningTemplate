@@ -25,6 +25,18 @@ namespace sw
         _selection._thread = thread;
     }
 
+    void GPUPixelInspectorSubsystem::selectVertex( uint32 vertex )
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        _selection._vertex = vertex;
+    }
+
+    void GPUPixelInspectorSubsystem::selectPrimitive( uint32 primitive )
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        _selection._primitive = primitive;
+    }
+
     void GPUPixelInspectorSubsystem::clearSelection()
     {
         ScopedLock<mutex> lock{ _mutex };

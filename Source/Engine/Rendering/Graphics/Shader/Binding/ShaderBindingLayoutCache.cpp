@@ -63,7 +63,7 @@ namespace sw
         return hashed_string( combined.c_str() );
     }
 
-    const ShaderBindingLayout& ShaderBindingLayoutCache::getOrCreate( const RHIPipelineStateDesc& desc, RHIBackend targetFormat )
+    const ShaderBindingLayout& ShaderBindingLayoutCache::getOrCreate( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         const hashed_string   key = makeCacheKey( desc, targetFormat );
@@ -93,7 +93,7 @@ namespace sw
                 listSourcePath.push_back( desc._vertexShaderPath );
             if ( desc._pixelShaderPath.empty() == false && desc._pixelShaderPath != desc._vertexShaderPath )
                 listSourcePath.push_back( desc._pixelShaderPath );
-            RHIShaderRequest::appendGraphicsStages( targetFormat, desc, listCompileDesc );
+            RHIShaderRequest::appendGraphicsStages( targetFormat, capabilities, desc, listCompileDesc );
         }
 
         vector<ShaderReflectionData>                           listReflection( listCompileDesc.size() );

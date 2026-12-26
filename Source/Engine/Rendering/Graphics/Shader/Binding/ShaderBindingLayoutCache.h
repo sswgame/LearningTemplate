@@ -19,6 +19,7 @@ namespace sw
 {
     enum class RHIBackend : uint32;
 
+    struct RHICapabilities;
     struct RHIPipelineStateDesc;
 
     /**
@@ -43,11 +44,12 @@ namespace sw
          *        셰이더 층은 RHI 를 모르므로 백엔드가 아니라 포맷을 받습니다. 전역 상태를 쓰지 않습니다. 한 프로세스에 여러 IRHIDevice 가 공존하는
          *        경로(멀티 백엔드 테스트 등)에서 전역값이 실제 디바이스와 어긋나면 엉뚱한 셰이더
          *        변형을 리플렉션해 바인딩 슬롯이 통째로 빠지는 문제가 생깁니다.
+         * @param capabilities 그 장치의 능력. PSO 를 만드는 쪽과 같은 스테이지 변형을 리플렉션하는 데 쓴다(`RHIShaderRequest::resolveGraphics`).
          * @details 그래픽스 PSO 는 VS+PS(있으면 GS 등), 컴퓨트 PSO 는 CS 를 리플렉션합니다.
          *          컴파일이나 리플렉션에 실패하면 빈 레이아웃을 캐시하고 반환합니다.
          * @return 캐시가 소유하는 레이아웃 참조입니다(캐시 수명 동안 유효합니다).
          */
-        const ShaderBindingLayout& getOrCreate( const RHIPipelineStateDesc& desc, RHIBackend targetFormat );
+        const ShaderBindingLayout& getOrCreate( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities );
 
         /**
          * @brief 주어진 셰이더 파일 경로에 의존하는 캐시 항목을 표에서 뺍니다(핫 리로드). 일치 규칙은 `matchesShaderPath` 입니다.

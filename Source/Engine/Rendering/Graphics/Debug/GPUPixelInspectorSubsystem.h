@@ -21,7 +21,7 @@ namespace sw
 {
     /**
      * @class GPUPixelInspectorSubsystem
-     * @brief 고른 픽셀 · 스레드와 첨부 값 읽기 요청입니다. 어느 스레드에서 불러도 됩니다.
+     * @brief 고른 픽셀 · 스레드 · 정점 · 프리미티브와 첨부 값 읽기 요청입니다. 어느 스레드에서 불러도 됩니다.
      */
     class SW_API GPUPixelInspectorSubsystem final : public Subsystem
     {
@@ -33,6 +33,10 @@ namespace sw
         void requestPixelInspection( uint32 x, uint32 y, string_view attachment );
         /** @brief 컴퓨트 스레드(디스패치 스레드 번호)를 고릅니다 — 그 스레드에서만 `SW_GPU_PRINT_TEXT` 가 적는다. */
         void selectThread( uint32 thread );
+        /** @brief 정점(SV_VertexID)을 고릅니다 — 그 정점의 정점 셰이더에서만 `SW_GPU_PRINT_TEXT` 가 적는다. */
+        void selectVertex( uint32 vertex );
+        /** @brief 프리미티브(SV_PrimitiveID)를 고릅니다 — 그 프리미티브의 헐 · 도메인 · 지오메트리 셰이더에서만 `SW_GPU_PRINT_TEXT` 가 적는다. */
+        void selectPrimitive( uint32 primitive );
         /** @brief 선택을 모두 지웁니다(셰이더 출력이 멈춘다). */
         void clearSelection();
         /** @brief 지금의 선택입니다(렌더 스레드가 프레임마다 읽는다). */
