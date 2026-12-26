@@ -19,6 +19,7 @@
 		<EditorPanelTitles _title="Clip Preview" _label="Clip Preview" _icon="AnimationClip" />
 		<EditorPanelTitles _title="Collision Responses" _label="Collision Responses" _icon="Collider" />
 		<EditorPanelTitles _title="Command Palette" _label="Command Palette" _icon="Terminal" />
+		<EditorPanelTitles _title="Conquest Map Editor" _label="Conquest Map Editor" _icon="Map" />
 		<EditorPanelTitles _title="Content Browser" _label="Content Browser" _icon="Folder" />
 		<EditorPanelTitles _title="Cutscene Debugger" _label="Cutscene Debugger" _icon="Sequence" />
 		<EditorPanelTitles _title="Data Layers" _label="Data Layers" _icon="Layers" />
@@ -41,6 +42,7 @@
 		<EditorPanelTitles _title="Keyboard Shortcuts" _label="Keyboard Shortcuts" _icon="Keyboard" />
 		<EditorPanelTitles _title="Leaderboard Editor" _label="Leaderboard Editor" _icon="ListChecks" />
 		<EditorPanelTitles _title="Lens Flare" _label="Lens Flare" _icon="LightPoint" />
+		<EditorPanelTitles _title="Loot Table Editor" _label="Loot Table Editor" _icon="Table" />
 		<EditorPanelTitles _title="Map Check" _label="Map Check" _icon="ListChecks" />
 		<EditorPanelTitles _title="Material" _label="Material" _icon="Material" />
 		<EditorPanelTitles _title="Material Graph" _label="Material Graph" _icon="Material" />
@@ -75,6 +77,7 @@
 		<EditorPanelTitles _title="Scene" _label="Scene" _icon="Scene" />
 		<EditorPanelTitles _title="Sequencer" _label="Sequencer" _icon="Sequence" />
 		<EditorPanelTitles _title="Skill Tree Editor" _label="Skill Tree Editor" _icon="Hierarchy" />
+		<EditorPanelTitles _title="Spawn Table Editor" _label="Spawn Table Editor" _icon="Table" />
 		<EditorPanelTitles _title="Sprite Clip" _label="Sprite Clip" _icon="Sprite" />
 		<EditorPanelTitles _title="Sprite Library" _label="Sprite Library" _icon="Sprite" />
 		<EditorPanelTitles _title="Streaming Cells" _label="Streaming Cells" _icon="Grid" />

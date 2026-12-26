@@ -91,6 +91,7 @@
 		<entry key="Compile All Modules" text="모든 모듈 컴파일" sourceHash="6667ee3ef3247a84" />
 		<entry key="Compile Editor (EditorModule)" text="에디터 컴파일(EditorModule)" sourceHash="39a0d71cc9fbbae9" />
 		<entry key="Compile Game (SWGame)" text="게임 컴파일(SWGame)" sourceHash="dd100d3b9a8de743" />
+		<entry key="Conquest Map Editor" text="정복 맵 편집기" sourceHash="0f6d6961f3e0475a" />
 		<entry key="Content Browser" text="콘텐츠 브라우저" sourceHash="e70e2ba9c05c8bfa" />
 		<entry key="Copy" text="복사" sourceHash="3687049d1af562c4" />
 		<entry key="Copy Absolute Path" text="절대 경로 복사" sourceHash="63ce1fb2f727965c" />
@@ -4502,6 +4503,7 @@
 		       sourceHash="149e4a20913a6086" />
 		<entry key="Lens Flare" text="렌즈 플레어" sourceHash="4e43ba388d15ff75" />
 		<entry key="Load Component Preset" text="컴포넌트 프리셋 불러오기" sourceHash="12d71a0eee04b169" />
+		<entry key="Loot Table Editor" text="전리품 테이블 편집기" sourceHash="efcf7e1d3de5f330" />
 		<entry key="Map Check" text="맵 검사" sourceHash="56e1a696a129d005" />
 		<entry key="Match Rule Editor" text="매칭 규칙 편집기" sourceHash="727147f4c74e8ae5" />
 		<entry key="Material" text="머티리얼" sourceHash="b19c9290038389c0" />
@@ -4729,6 +4731,7 @@
 		       text="선택한 오브젝트를 바닥 평면에 붙입니다"
 		       sourceHash="2381d6ed11c97f3e" />
 		<entry key="Snap to Ground (Y=0)" text="바닥에 붙이기(Y=0)" sourceHash="3062d3f77a7a99b4" />
+		<entry key="Spawn Table Editor" text="스폰 테이블 편집기" sourceHash="ceb07651bf86311d" />
 		<entry key="Sprite Clip" text="스프라이트 클립" sourceHash="147a1ff5240fde92" />
 		<entry key="Sprite Library" text="스프라이트 라이브러리" sourceHash="c5fe396fc03d96bf" />
 		<entry key="Start play-in-editor" text="에디터 안 플레이를 시작합니다" sourceHash="53d30c8e8bd48c09" />

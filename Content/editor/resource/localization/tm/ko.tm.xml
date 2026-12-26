@@ -533,6 +533,7 @@
 		<entry source="Connected clients / launched clients. The process list and server pause are in Window > Multiplayer."
 		       text="붙은 클라이언트 / 띄운 클라이언트 — 프로세스 목록 · 서버 일시정지는 Window > Multiplayer" />
 		<entry source="Connected to {address}" text="{address} 에 연결됨" />
+		<entry source="Conquest Map Editor" text="정복 맵 편집기" />
 		<entry source="Container" text="컨테이너" />
 		<entry source="Content Browser" text="콘텐츠 브라우저" />
 		<entry source="Context: {context}&#10;Comment: {comment}&#10;Max length: {maxLength}"
@@ -1233,6 +1234,7 @@
 		<entry source="Loop mode the import writes into the clip instead of the source default"
 		       text="임포트가 원본의 기본값 대신 클립에 적을 반복 방식입니다" />
 		<entry source="Loop override" text="반복 덮어쓰기" />
+		<entry source="Loot Table Editor" text="전리품 테이블 편집기" />
 		<entry source="Loss (%)" text="손실(%)" />
 		<entry source="Low-frequency motor" text="저주파 모터" />
 		<entry source="Make a collection - the selected asset goes in. Drop assets on a collection to add them"
@@ -2658,6 +2660,7 @@
 		<entry source="Sound" text="소리" />
 		<entry source="Sources" text="소스" />
 		<entry source="Spawn" text="만들기" />
+		<entry source="Spawn Table Editor" text="스폰 테이블 편집기" />
 		<entry source="Spawn X" text="스폰 X" />
 		<entry source="Spawn Y" text="스폰 Y" />
 		<entry source="Spawn not changed: the cell is outside the map"

@@ -332,6 +332,12 @@ msgstr "게임 컴파일(SWGame)"
 
 #. Context: EditorPanelTitles._label
 #: editor/panels/editor.panels.xml
+msgctxt "Conquest Map Editor"
+msgid "Conquest Map Editor"
+msgstr "정복 맵 편집기"
+
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
 msgctxt "Content Browser"
 msgid "Content Browser"
 msgstr "콘텐츠 브라우저"
@@ -11619,6 +11625,12 @@ msgstr "컴포넌트 프리셋 불러오기"
 
 #. Context: EditorPanelTitles._label
 #: editor/panels/editor.panels.xml
+msgctxt "Loot Table Editor"
+msgid "Loot Table Editor"
+msgstr "전리품 테이블 편집기"
+
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
 msgctxt "Map Check"
 msgid "Map Check"
 msgstr "맵 검사"
@@ -12406,6 +12418,12 @@ msgstr "선택한 오브젝트를 바닥 평면에 붙입니다"
 msgctxt "Snap to Ground (Y=0)"
 msgid "Snap to Ground (Y=0)"
 msgstr "바닥에 붙이기(Y=0)"
+
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
+msgctxt "Spawn Table Editor"
+msgid "Spawn Table Editor"
+msgstr "스폰 테이블 편집기"
 
 #. Context: EditorPanelTitles._label
 #: editor/panels/editor.panels.xml
