@@ -1337,6 +1337,7 @@ namespace sw
     {
         if ( _bWorldPlaying == bPlaying )
             return;
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 호스트 루프 · 에디터가 부르고 월드의 시작 · 끝 콜백이 이 안에서 돈다
         _bWorldPlaying = bPlaying;
         // 플레이를 멈추면 영속 표시를 잊는다(유니티는 플레이 모드를 나가면 영속 씬을 비운다). 편집 중 씬을 바꿀 때 옮겨 가면 안 된다.
         if ( bPlaying == false )

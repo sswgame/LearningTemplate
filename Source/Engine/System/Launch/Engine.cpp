@@ -537,7 +537,7 @@ namespace sw
         GameTimeScaleSubsystem& timeScale = engine::getSubsystem<GameTimeScaleSubsystem>();
         _steppedFrameEvents.consume( _pInputSubsystem, timeScale );
         // 걸음 처리기가 프레임을 닫으면 이 걸음이 이 프레임의 마지막이다 — 다음 걸음으로 잇지 않는다(1 배속에서 프레임이 여기서 끝난 것과 같다).
-        if ( timeScale.notifyStepEnded() == GameStepFlow::EndFrame )
+        if ( timeScale.notifyStepEnded( ScopedMemoryTag{ MemoryTag::EngineMisc } ) == GameStepFlow::EndFrame )
             return GameStepFlow::EndFrame;
         Scene* const pScene = _pSceneManager != nullptr ? _pSceneManager->getActiveScene() : nullptr;
         if ( pScene != nullptr && pScene->getObjectManager() != nullptr )
