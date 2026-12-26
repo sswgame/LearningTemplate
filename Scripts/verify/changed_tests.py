@@ -397,10 +397,14 @@ def _find_first_missing_stage(batch: ScenarioBatch, backend: str) -> int:
 def make_retry_batches(batch: ScenarioBatch) -> list[ScenarioBatch]:
     """
     자식이 묶음 중간에 끝났으면(크래시 · 시한) 그 백엔드에서 처음 빠진 단계 다음부터 끝까지를 다시 도는 묶음. 처음 빠진 단계는 그 자리의 판정(크래시)이라 다시 돌지 않는다.
+    초기화에서 끝난 백엔드(`BackendRun.is_startup_failed`)는 다시 돌지 않는다 — 시나리오마다 같은 기동 실패를 되풀이할 뿐이고, 단계마다의 줄은 `_read_stage_reports` 가 낸다.
     보고를 낸 백엔드가 하나도 없으면(부모가 첫 단계에서 끊겼다) 둘째 단계부터 모든 백엔드로 다시 돈다. 묶음이 줄어들기만 하므로 끝난다.
     """
     count = len(batch.list_stage)
-    list_backend = _list_batch_backends(batch, _read_batch_parent(batch))
+    list_parent = _read_batch_parent(batch)
+    if list_parent and not (list_parent := [run for run in list_parent if not run.is_startup_failed()]):
+        return []   # 모든 백엔드가 초기화에서 끝났다 — 빈 목록을 "부모 보고 없음" 으로 읽어 모든 백엔드를 다시 돌지 않는다
+    list_backend = _list_batch_backends(batch, list_parent)
     plan: list[tuple[str | None, int]] = [(backend, _find_first_missing_stage(batch, backend) + 1) for backend in list_backend] if list_backend else [(None, 1)]
     list_retry: list[ScenarioBatch] = []
     for backend, start in plan:
@@ -559,7 +563,9 @@ def _read_stage_reports(batch: ScenarioBatch, stage_index: int, list_parent: Seq
     없으면(시한에 끊긴 부모) 자식 보고 파일 이름(`report.<백엔드>[.<단계>].json`)으로 찾는다.
     """
     if list_parent:
-        return {run.backend: run.stages[stage_index].report for run in list_parent if run.stages[stage_index].report is not None}
+        # 초기화에서 끝난 백엔드는 모든 단계가 같은 까닭으로 진 것이다(첫 단계에 지은 `Crash` 보고) — 다른 백엔드만 보고 통과로 적지 않는다
+        by_run = ((run, run.stages[0 if run.is_startup_failed() else stage_index].report) for run in list_parent)
+        return {run.backend: report for run, report in by_run if report is not None}
     count = len(batch.list_stage)
     by_backend: dict[str, dict] = {}
     for path in sorted(batch.folder.glob("report.*.json")):

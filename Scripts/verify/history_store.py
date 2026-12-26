@@ -19,7 +19,7 @@ from common.git import run_git_or_raise
 from common.content_layout import SCENARIO_NAME
 from common.project_constants import DIR_STATE
 from common.script_command import CommandError
-from common.app_run import PASSED_RESULTS, SKIP_EXIT_LABELS, StageRun, read_json_object, read_stage_runs, to_stage_report
+from common.app_run import PASSED_RESULTS, SKIP_EXIT_LABELS, AppExitLabel, StageRun, read_json_object, read_stage_runs, to_stage_report
 
 
 DEFAULT_DATABASE = Path(DIR_STATE) / "TestHistory" / "history.sqlite"   # 지우면 잃는 이력이라 파생물 폴더가 아니다
@@ -87,6 +87,10 @@ class BackendRun:
 
     def is_skipped(self) -> bool:
         return self.result in SKIP_EXIT_LABELS
+
+    def is_startup_failed(self) -> bool:
+        """앱 · 백엔드 초기화에서 끝나 단계를 하나도 돌지 못했는가 — 시나리오와 무관하므로 남은 단계를 다시 돌려도 같은 자리에서 끝난다."""
+        return self.result == AppExitLabel.InitializationFailed
 
 
 def _is_parent_report(document: dict) -> bool:

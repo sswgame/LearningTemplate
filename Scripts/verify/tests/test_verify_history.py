@@ -328,6 +328,19 @@ class VerifyHistoryTest(unittest.TestCase):
             assert [(row.item, row.kind) for row in rows] == [("p/a.scenario.xml", ""), ("p/b.scenario.xml", "Crash"), ("p/c.scenario.xml", "")], rows
             assert "dx12" in rows[1].reason and "dx12" in rows[2].reason and "vk" in rows[2].reason, rows   # 줄의 백엔드는 부모가 적은 명령줄 이름이다
 
+            # 초기화에서 끝난 백엔드는 다시 돌지 않고 모든 단계를 그 까닭으로 적는다(벌칸 레이어가 열리지 않을 때 시나리오 수만큼 겹쳐 돌았다)
+            _, [dead], _ = make_scenario_runs([item], map_scenario, Path("B"), Path(temporary) / "dead", lambda path: "w", batch_size=3)
+            write_fixture_json(dead.folder / "report.json", _make_parent("p/a.scenario.xml,p/b.scenario.xml,p/c.scenario.xml", 1, [
+                entry("dx12", "passed", 0, dead.folder, "abc"), entry("vk", "initializationFailed", 17, dead.folder, "abc")]))
+            for index, name in enumerate("abc"):
+                write_fixture_json(dead.folder / f"report.dx12.{index + 1}.json", stage(name, "DirectX12"))
+            dead.result = ProcessResult(return_code=1)
+            assert make_retry_batches(dead) == []
+            dead_rows = read_batch_rows(dead, lambda path: "w")
+            assert [(row.item, row.kind) for row in dead_rows] == [(f"p/{name}.scenario.xml", "Crash") for name in "abc"], dead_rows
+            write_fixture_json(dead.folder / "report.json", _make_parent("p/a.scenario.xml,p/b.scenario.xml,p/c.scenario.xml", 1, [entry("vk", "initializationFailed", 17, dead.folder, "abc")]))
+            assert make_retry_batches(dead) == [], "모든 백엔드가 초기화에서 끝났다"
+
             # 부모가 시한에 끊겨 부모 보고가 없다 — 처음 빠진 단계는 Hang, 뒤 단계는 다시 돌기가 맡는다
             _, [cut], _ = make_scenario_runs([item], {"p/a.scenario.xml": changed, "p/b.scenario.xml": changed}, Path("B"), Path(temporary) / "cut", lambda path: "w", batch_size=2)
             write_fixture_json(cut.folder / "report.vk.1.json", stage("a", "Vulkan"))
