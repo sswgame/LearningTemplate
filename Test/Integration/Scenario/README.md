@@ -21,7 +21,7 @@
 ```
 
 - 시나리오 이름 · 속성은 단위 테스트 `ScenarioFilesTest` 가 앱을 띄우지 않고 모두 검사한다.
-- 곁 `.meta` 가 있는 에셋은 글 칸(`Launch` · `Variable` · `EditorText` 의 `value`, `DevCommand` 의 `line`, `ExpectLog` 의 `contains`, 감시 값의 `target` · `key`)에도 `guid:<32자>` 로 적는다(린트 `assets` 강제, 경로로 적은 것은 `py -3 -m Scripts asset-ids --rewrite-references` 가 고쳐 쓴다). 작업 사본(`scratch/…`) · 폴더는 경로다([AssetLoading](../../../docs/agents/AssetLoading.md)).
+- 곁 `.meta` 가 있는 에셋은 글 칸에도 `guid:<32자>` 로 적는다. 어느 칸이 글 칸인지와 경로로 적는 예외는 [AssetLoading](../../../docs/agents/AssetLoading.md).
 - 장치 능력이 없어 그 그림을 그리지 않는 백엔드는 `<SkipUnless watch="RHI.MaterialTessellation" reason="…"/>` 로 건너뛴다(감시 값 0 이면 Skipped, 못 읽으면 실패). 예: `automation/displacement`.
 - 키트 · 에디터 확장에 기대는 시나리오는 루트에 `needsModule="Game_EditorPlugin_Admin"`(쉼표로 여럿)을 적는다. 그 모듈이 꺼진 빌드에서는 건너뛰고 정적 검사도 이름을 보지 않는다.
 - 단계 종류는 그 기능의 모듈이 제 .cpp 에서 `SW_AUTOMATION_STEP` 로 등록한다(키트 · 게임 포함). 모듈을 내리면 빠지고 핫 리로드는 같은 이름을 갈아 끼운다.
@@ -30,7 +30,7 @@
 
 ## 대기
 
-단계는 적은 순서대로 돈다. 같은 프레임의 판정 아래 적은 입력은 읽기가 다음 프레임으로 넘긴다. `<At frame>` 과 `<Wait>` 는 없다(쓰면 읽기 오류). 실패 판정 시한 말고는 고정 대기가 없다.
+같은 프레임의 판정 아래 적은 입력은 읽기가 다음 프레임으로 넘긴다. `<At frame>` 과 `<Wait>` 는 없다(쓰면 읽기 오류). 실패 판정 시한 말고는 고정 대기가 없다.
 
 | 기다리는 것 | 단계 |
 |---|---|
@@ -47,7 +47,7 @@
 - 시한이 통과를 정하는 단계("일정 시간 동안 일어나지 않음")는 만들지 않는다. 그런 판정은 프레임 · 사건으로 센다. 단계의 벽시계 시한(`timeoutWall` · `ExpectExitWithin` · `CloseWindow within`)은 `gv_scenarioWallScale` 로 늘어난다.
 - `timeoutFrames` 는 시나리오에 적은 프레임만 센다. 시계를 붙잡는 대기(`<WaitUntil>` · `<LoadScene>` · 입력 대상 자리 잡기 · 스크린샷의 에셋 대기)는 저마다 시한이 있고, 전체는 벽시계 `wallTimeout` 이 묶는다. 마지막 단계가 시한 밖이면 읽기 오류. `<Pass/>` 가 끝 차단을 기다리는 프레임은 `kMaxFinishWaitFrames` 가 묶는다.
 - `<WaitUntil>` 이 기다리지 않고 지나가면 로그에 `was already true` 가 남는다. 고정 대기를 조건 대기로 바꿀 때 부정형 단언을 가려내는 표지다.
-- 그리지 않는 프레임(`<AdvanceSimulation>` 구간 · 게임 상태만 읽는 `<WaitUntil>`)에는 실행기가 배속을 건다(`-gv_scenarioTimeScale`, 기본 8 · 1 이면 걸지 않는다). 한 호스트 프레임에 같은 크기의 게임 걸음을 여러 번 돌고, 걸음마다 시나리오 프레임을 세고 조건을 판정해 단계가 1 배속과 같은 걸음에서 돈다. 시나리오의 입력이 모두 끝난 뒤에만 걸고(쥔 채 끝나면 걸지 않는다), 호스트 프레임마다 한 번 바뀌는 감시 값(`HostFrame` — `UI.*` · `Input.GlyphStyle` · `Camera.DrawnAspect`)의 대기, 에디터 · 프레임 장벽 · `<Load>` 실행과 시나리오가 `gv_timeScale` 을 1 이 아니게 둔 구간에는 걸지 않는다. 배속을 받은 시나리오는 끝에 `Automation.TimeScaleSteps` 줄을 남긴다 — 판정이 달라 보이면 `-gv_scenarioTimeScale=1` 실행과 견준다.
+- 그리지 않는 프레임(`<AdvanceSimulation>` 구간 · 게임 상태만 읽는 `<WaitUntil>`)에는 실행기가 배속을 건다(`-gv_scenarioTimeScale`, 기본 8 · 1 이면 걸지 않는다). 걸음마다 프레임을 세고 판정하므로 단계는 1 배속과 같은 걸음에서 돈다. 시나리오의 입력이 모두 끝난 뒤에만 걸고(쥔 채 끝나면 걸지 않는다), 호스트 프레임마다 한 번 바뀌는 감시 값(`HostFrame` — `UI.*` · `Input.GlyphStyle` · `Camera.DrawnAspect`)의 대기, 에디터 · 프레임 장벽 · `<Load>` 실행과 시나리오가 `gv_timeScale` 을 1 이 아니게 둔 구간에는 걸지 않는다. 배속을 받은 시나리오는 끝에 `Automation.TimeScaleSteps` 줄을 남긴다 — 판정이 달라 보이면 `-gv_scenarioTimeScale=1` 실행과 견준다.
 - 그리며 기다리는 구간(Render 감시 값 — 메워짐 · 노출 적응)만 시나리오가 `<Variable name="gv_timeScale" value="4"/>` … `value="1"` 로 감싼다(그 안에서는 호스트 프레임 하나가 시나리오 프레임 하나다). 사진과 그 앞 프레임은 배율 1. 시간을 멈춘 시나리오는 진행 길이를 가장 긴 갱신 주기의 배수까지 줄인다.
 
 ### 에디터 시나리오
@@ -75,12 +75,12 @@
 - 손으로 돌릴 때: `App -scenario=dev/game/automation/star_skirmish/load/<이름>.scenario.xml -scenario-scale=<규모> -memory-tracking -unattended`. 보고는 `Automation/<시나리오>/<프로세스>/profile.report.json` 이고 구간 기록(`<EndFrameStats file>`)이 옆에 남는다.
 - `-scenario-load-check` 는 측정 창과 보고를 열지 않고 같은 단계를 돈다(체인용). `-scenario-load-frames=N` 은 프레임 수를 바꾼다(긴 실행).
 - `-memory-tracking` 실행은 엔진을 다 내린 뒤 기동 기준선 뒤로 남은 바이트가 `Config/Dev/DevConfig.json:_scenarioRun` 의 `_maxShutdownLeakBytes` 를 넘으면 진다(종료 코드 `Failed`). 어느 용도가 남았는지는 stderr 의 `[MemoryLeak]` 줄에 있고, 할당한 자리는 `-gv_leakWindowFullStacks=1` 로 본다.
-- 판정은 `py -3 -m Scripts load-budget check`(묶음 검증의 load 단계)가 예산 표 `Scripts/verify/LoadBudgets.json` 으로 한다. 문턱은 그 표의 머리 칸에 있다: 규모마다 프레임 중앙값 · p95 · 선언한 스코프 · 구간의 시간과 프레임당 할당 수 · 메모리 태그 최고치, 이웃한 두 규모의 증가율, 창 안의 메모리 기울기. 판정과 별개로 개체 하나가 늘 때 드는 시간과 가장 작은 규모에서 느린 스코프를 표로 찍는다.
+- 판정은 `py -3 -m Scripts load-budget check`(묶음 검증의 load 단계)가 예산 표 `Scripts/verify/LoadBudgets.json` 으로 한다. 문턱은 그 표의 머리 칸에 있다. 판정과 별개로 개체 하나가 늘 때 드는 시간과 가장 작은 규모에서 느린 스코프를 표로 찍는다.
 
 ## 이미지 골든
 
 - 영역을 가로 160 화소 이하로 줄여 골든 `<시나리오>.<이름>.<백엔드>.ppm`(백엔드는 `dx12` · `vk` · `wgpu` …, Linux 는 `<백엔드>.linux.ppm`)과 견준다(`AutomationGoldenUtil`).
-- 골든과 시나리오 테스트 입력은 `Content/` 가 아니라 `Fixtures/`(이 폴더 아래)에 둔다. 골든은 `Fixtures/golden/<시나리오의 Content 폴더>/` 이고, 실행은 소스 트리에서만 이 폴더를 픽스처 도메인(`fixture/…`, `ContentFolders.json` 의 ScenarioFixture)으로 붙인다. 테스트 기준이라 팩에 굽지 않는다(언리얼 스크린샷 비교도 기준 그림을 프로젝트 `Test/` 아래 둔다). 기록 실행만 `Fixtures/golden/` 에 쓰고 다른 실행은 이 폴더에 쓰지 못한다(`AutomationScratchWorkspace::allowWrite`).
+- 골든과 시나리오 테스트 입력의 자리(`Fixtures/`, 픽스처 도메인 `fixture/…`)는 [FolderLayout](../../../docs/agents/FolderLayout.md) 3 절. 기록 실행만 `Fixtures/golden/` 에 쓰고 다른 실행은 이 폴더에 쓰지 못한다(`AutomationScratchWorkspace::allowWrite`).
 - 판정은 두 축 · 세 상한이다. 넓고 얕은 차이: 색 거리(R · G · B 차의 합) 12 이상인 화소 비율 ≤ `tolerance`, 평균 거리 ≤ `maxMeanDistance`. 좁고 깊은 차이: 거리 96 이상인 화소가 4 이웃으로 이어진 가장 큰 덩어리 ≤ `maxRegionPixels`. 기본 문턱은 `Config/Dev/DevConfig.json:_goldenImage`(칸이 없으면 이미지 단언이 진다)이고 `<ExpectImage>` 속성이 덮는다.
 - 결과는 `Pass` · `PassNearLimit`(한 축이라도 상한의 `_nearLimitRatio` 를 넘음) · `Fail`(`AutomationGoldenUtil::judge`). 근접은 통과이고 보고 `nearLimitGoldens[]` 와 경고 `Automation.GoldenNearLimit` 로 알린다(로그 게이트가 세지 않는다).
 - `-scenario-update-golden` 은 없거나 · 크기가 다르거나 · 근접이거나 · 진 골든만 다시 쓰고 옆에 메타 `*.golden.json`(시나리오 · 커밋 · 백엔드 · 까닭 · 측정값 · 상한)을 쓴다. 스크립트(changed · gpu-release · golden-review · move-asset)는 골든의 시나리오를 메타의 `scenario` 칸으로 고르고, 칸이 없으면 멈춘다. 보고의 `updatedGoldens` 그림을 확인한 뒤 커밋한다.
