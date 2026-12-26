@@ -166,6 +166,8 @@ namespace sw
             if ( _hostLoop != nullptr )
                 _hostLoop->shutdown();
             _hostLoop.reset();
+            // 되찾을 인스턴스가 더 없다. 에디터가 내려가며 맡긴 것(되돌리기 기록은 씬 크기를 따라 수십 MB)이 프로세스 끝까지 남지 않게 비운다.
+            _stateStore = ModuleStateTable{};
         } );
     }
 

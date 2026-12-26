@@ -315,7 +315,7 @@ namespace sw
 
     void GameHostLoop::suspendModules( ModuleScope scope, bool bReleaseAPITable, FlushReason reason )
     {
-        // 종료, RHI 교체, 에디터 리로드에는 게임 상태를 넘겨받을 새 게임 라이브러리가 없다. 저장에 실패해도 언로드를 막지 않는다.
+        // RHI 교체는 같은 라이브러리로 다시 세우고, 종료 · 에디터 리로드는 게임 상태를 저장하지 않는다. 저장에 실패해도 언로드를 막지 않는다.
         (void)suspendModulesInternal( scope, bReleaseAPITable, false, reason );
     }
 
@@ -330,7 +330,9 @@ namespace sw
         const bool bKeepWorldPlaying = _hostModule != nullptr && _hostModule->onBeforeSuspendModules( reason );
 
         // 무엇이든 언로드하기 전에 저장한다. 저장하지 못했으면(리로드 직전일 때만) 여기서 멈춘다. 아직 아무것도 언로드하지 않았다.
-        const bool bAbortOnCaptureFailure = bSuspendGame && captureGameState() == false && bKeepGameOnCaptureFailure;
+        // 종료는 저장하지 않는다 — 되찾을 게임이 없어 월드 전체를 직렬화한 바이트가 호스트 칸에 프로세스 끝까지 남기만 한다.
+        const bool bCaptureState          = bSuspendGame && reason != FlushReason::Shutdown;
+        const bool bAbortOnCaptureFailure = bCaptureState && captureGameState() == false && bKeepGameOnCaptureFailure;
         if ( bAbortOnCaptureFailure )
             return false;
         if ( bSuspendHostModule )

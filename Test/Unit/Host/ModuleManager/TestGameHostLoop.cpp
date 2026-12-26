@@ -237,6 +237,24 @@ SW_TEST_CASE( GameHostLoopTest, FailedStateCaptureKeepsTheGame )
     SW_EXPECT_EQUAL( uint32( 1 ), FakeGameModule::s_destroyCount );
 }
 
+/** @brief [GameHostLoopTest] 종료의 내리기는 게임 상태를 맡기지 않는다 — 되찾을 게임이 없어 월드 크기의 바이트가 호스트 칸에 프로세스 끝까지 남았다 */
+SW_TEST_CASE( GameHostLoopTest, ShutdownDoesNotStoreTheGameState )
+{
+    const HarnessStateRestore restore;
+    IModuleStateTable* const  pStateStore = restore._host.getStateStore();
+    if ( pStateStore == nullptr )
+        SW_TEST_SKIP( "this host scope has no IModuleStateTable - the state hand-over cannot be exercised" );
+    FakeDevToolsModule devTools;
+    GameHostLoop       loop{ devTools };
+    SW_REQUIRE_TRUE( loop.onAfterGameReload( DynamicLibraryView{} ).has_value() );
+
+    FakeGameModule::s_stateByteCount = FakeGameModule::kStateByteCount;
+    loop.shutdown();
+    SW_EXPECT_EQUAL( uint32( 1 ), FakeGameModule::s_destroyCount );
+    vector<uint8> listStored;
+    SW_EXPECT_FALSE( pStateStore->take( GameHostLoop::kGameStateKey, listStored ) );
+}
+
 /** @brief [GameHostLoopTest] 새 게임이 맡긴 상태를 되찾지 못하면 그 바이트가 맡김 칸에 남고 씬 저장 막기도 그대로다 — 고쳐 다시 올린 게임이 되찾는다 */
 SW_TEST_CASE( GameHostLoopTest, FailedRestoreKeepsTheSnapshot )
 {
